@@ -182,7 +182,7 @@
   "placeMapSmaller": "Reduzir o mapa",
   "placeSearchOffer": "Ativar pesquisa de locais",
   "placeSearchOfferNote": "Os termos de pesquisa são enviados para o Photon, o servidor público da komoot.",
-  "placeSearchOfferFailed": "Não foi possível ativar a pesquisa de locais. Pode ativá-la em Definições → Servidor → Mapa.",
+  "placeSearchOfferFailed": "Não foi possível ativar a pesquisa de locais. Pode ativá-la em Administração do servidor → Mapa.",
   "editProperty": "Editar propriedade",
   "deadline": {
     "label": "Prazo a não perder",
@@ -241,9 +241,15 @@
   "newRelatedPage": "Criar uma nova página relacionada",
   "newPageTitle": "Introduza um título…",
   "relationMoveHere": "Mover a ligação desta página para {{name}}?",
-  "relationMoveLeaves": "A ligação a {{database}} será removida.",
+  "relationMoveLeaves": "A ligação a {{name}} será removida.",
   "relationMoveContinue": "Continuar",
   "relationMoveHint": "Uma página nesta base de dados só pode estar ligada a um registo.",
+  "subitemCycle": {
+    "self": "Um item não pode estar acima ou abaixo de si próprio.",
+    "related": "Estes dois itens já são item superior e subitem. Um item não pode estar acima e abaixo do mesmo item.",
+    "loop": "Ligar estes itens criaria um ciclo entre eles. Um item não pode ficar sob os seus próprios subitens.",
+    "ok": "OK"
+  },
   "renamePage": "Renomear página",
   "linkAnotherPage": "Associar outra página",
   "addPage": "Adicionar uma página",

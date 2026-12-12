@@ -11,50 +11,47 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-func revokeSessionsForSAMLEnforcement(
-	app core.App,
-	organizationID string,
-	_ string,
-	enforcement string,
-	now int64,
-) error {
+// Single sign-on an SSO connection requires: of the accounts on its
+// verified domains, or of them and every person its directory sent. The
+// server's administrators and the connection's administrators, who keep the
+// sign-in settings, are left alone, so a broken identity provider never
+// shuts out everyone who could fix it.
+
+// samlHeldAccountsSQL selects the accounts a connection's enforcement holds
+// to its single sign-on, the connection bound as {:connectionId}.
+func samlHeldAccountsSQL(enforcement string) string {
+	held := `SELECT [[user]].[[id]] FROM {{users}} [[user]] WHERE EXISTS (` +
+		connectionManagedDomainSQL("{:connectionId}", "[[user]].[[id]]") + `)`
+	if enforcement == leafen.SAMLEnforcementAllMembers {
+		held += ` UNION SELECT [[person]].[[user_id]] FROM {{leafen_sso_people}} [[person]]
+			WHERE [[person]].[[connection_id]] = {:connectionId}`
+	}
+	return `SELECT [[id]] FROM (` + held + `) WHERE [[id]] NOT IN (SELECT [[user_id]] FROM {{leafen_administrators}})
+		AND [[id]] NOT IN (SELECT [[user_id]] FROM {{leafen_sso_connection_administrators}} WHERE [[connection_id]] = {:connectionId})`
+}
+
+// endAccessForSAMLEnforcement ends every way in of the accounts a
+// connection's enforcement now holds to single sign-on: their logins on
+// every browser and app, and what acts as them without one — their AI
+// connections, personal access tokens and the connection and device codes
+// not traded yet — as none of these went through the provider. Each signs
+// in again through it and connects again from there (leafen.EndAccountsAccess,
+// a statement of each kind for many).
+func endAccessForSAMLEnforcement(app core.App, connectionID string, enforcement string) error {
 	if enforcement == leafen.SAMLEnforcementOptional {
 		return nil
 	}
-	verifiedDomainPredicate := ""
-	if enforcement == leafen.SAMLEnforcementVerifiedDomains {
-		verifiedDomainPredicate = `
-			AND EXISTS (
-				SELECT 1 FROM {{leafen_organization_domains}} [[domain]]
-				WHERE [[domain]].[[organization_id]] = {:organizationId}
-					AND [[domain]].[[status]] = 'verified'
-					AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("[[user]].[[id]]") + `)
-			)
-		`
+	held := []string{}
+	if err := app.DB().NewQuery(samlHeldAccountsSQL(enforcement)).
+		Bind(dbx.Params{"connectionId": connectionID}).Column(&held); err != nil {
+		return err
 	}
-	_, err := app.DB().NewQuery(`
-		UPDATE {{leafen_auth_sessions}}
-		SET [[revoked_at]] = {:now}, [[updated_at]] = {:now}
-		WHERE [[revoked_at]] = 0 AND [[owner_id]] IN (
-			SELECT [[membership]].[[user]]
-			FROM {{leafen_organization_memberships}} [[membership]]
-			JOIN {{users}} [[user]] ON [[user]].[[id]] = [[membership]].[[user]]
-			WHERE [[membership]].[[organization]] = {:organizationId}
-				AND [[membership]].[[status]] = 'active'
-				AND [[membership]].[[role]] NOT IN ('owner', 'guest')
-				` + verifiedDomainPredicate + `
-		)
-	`).Bind(dbx.Params{
-		"now": now, "organizationId": organizationID,
-	}).Execute()
-	if err == nil {
-		leafen.RecheckCollaborationAccessAfterCommit(app)
-	}
+	_, err := leafen.EndAccountsAccess(app, held)
 	return err
 }
 
 // authorizeSSOSignIn refuses a sign-in other than through the SAML provider
-// of an organization that requires single sign-on of the person.
+// of a connection that requires single sign-on of the person.
 func authorizeSSOSignIn(
 	app core.App,
 	userID string,
@@ -63,38 +60,27 @@ func authorizeSSOSignIn(
 ) error {
 	method = strings.TrimSpace(method)
 	providerID = strings.TrimSpace(providerID)
-	var blockedOrganizationID string
-	err := app.DB().NewQuery(`
-		SELECT [[membership]].[[organization]]
-		FROM {{leafen_organization_memberships}} [[membership]]
-		JOIN {{leafen_saml_providers}} [[provider]]
-			ON [[provider]].[[organization_id]] = [[membership]].[[organization]]
-		JOIN {{users}} [[user]] ON [[user]].[[id]] = [[membership]].[[user]]
-		WHERE [[membership]].[[user]] = {:userId}
-			AND [[membership]].[[status]] = 'active'
-			AND [[membership]].[[role]] NOT IN ('owner', 'guest')
-			AND [[provider]].[[enabled]] = 1
-			AND [[provider]].[[enforcement]] != 'optional'
-			AND (
-				[[provider]].[[enforcement]] = 'required_for_all_members'
-				OR EXISTS (
-					SELECT 1 FROM {{leafen_organization_domains}} [[domain]]
-					WHERE [[domain]].[[organization_id]] = [[provider]].[[organization_id]]
-						AND [[domain]].[[status]] = 'verified'
-						AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("[[user]].[[id]]") + `)
-				)
-			)
-			AND NOT ({:method} = 'saml' AND [[provider]].[[id]] = {:providerId})
-		ORDER BY [[membership]].[[organization]]
-		LIMIT 1
-	`).Bind(dbx.Params{
-		"userId": userID, "method": method, "providerId": providerID,
-	}).Row(&blockedOrganizationID)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil
-	}
-	if err != nil {
+	providers := []struct {
+		ID           string `db:"id"`
+		ConnectionID string `db:"connection_id"`
+		Enforcement  string `db:"enforcement"`
+	}{}
+	if err := app.DB().NewQuery(`SELECT [[id]], [[connection_id]], [[enforcement]] FROM {{leafen_saml_providers}}
+		WHERE [[enabled]] = 1 AND [[enforcement]] != 'optional' AND NOT ({:method} = 'saml' AND [[id]] = {:providerId})
+		ORDER BY [[connection_id]]`).Bind(dbx.Params{"method": method, "providerId": providerID}).All(&providers); err != nil {
 		return err
 	}
-	return leafen.ErrSAMLRequired
+	for _, provider := range providers {
+		var held string
+		err := app.DB().NewQuery(`SELECT [[id]] FROM (` + samlHeldAccountsSQL(provider.Enforcement) + `) WHERE [[id]] = {:userId}`).
+			Bind(dbx.Params{"connectionId": provider.ConnectionID, "userId": userID}).Row(&held)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		return leafen.ErrSAMLRequired
+	}
+	return nil
 }

@@ -25,13 +25,14 @@ import { blockMoveRefusal, moveBlocksToPage } from "./blockMoveHistory";
 import { turnBlocksIntoPageIn } from "./turnIntoPageIn";
 import { blocksMoving, moveBlocksIntoDatabase } from "./blockMoveIntoDatabase";
 import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
-import { SlashMenu, type SlashMenuAnchor } from "./SlashMenu";
+import { SlashMenu, slashMadeHere, type SlashMenuAnchor } from "./SlashMenu";
 import { BlockActionMenu, type BlockPageInAnchor } from "./BlockActionMenu";
 import { BlockMenuFooter } from "./BlockMenuFooter";
 import { menuLettingGo, openViewLettingGo } from "./blockMenuLetGo";
 import { blockCaptionHeld, blockCaptionShown } from "./blockCaptionModel";
 import { applyBlockColor, blockMenuCountedTexts, blockMenuOwnTextReads, blockMenuSelection } from "./blockHandleModel";
 import { blockMenuActions } from "./blockMenuActions";
+import { chosenBlocksTakeColor } from "./blockMenuSeveral";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
 import { type BlockTurnChoice, chosenAfterTurn, turnBlocksInto } from "./blockTurnInto";
 import { PageInPicker } from "./PageInPicker";
@@ -105,10 +106,10 @@ export function ActiveBlockHandle({
   const editor = editorContext?.controller.editor;
   const caretHeld = useRef(false);
   // A menu a key opened for the chosen blocks (⌘/) gives the focus back where
-  // it was, the page or the text, not to the handle, as Notion's (seen 2026-11-06).
+  // it was, the page or the text, not to the handle.
   const openedByCommand = useRef(false);
   // From a touch screen's editing tools the menu is the phone's sheet, in the
-  // middle of a wider one, as Notion's iPad "전환" (seen 2026-11-13).
+  // middle of a wider one ("전환" on a tablet).
   const [actionSheet, setActionSheet] = useState(false);
   const phoneReturnFocus = useRef<HTMLElement | null>(null);
   phoneReturnFocus.current = editor && !editor.isDestroyed ? editor.view.dom : null;
@@ -130,9 +131,9 @@ export function ActiveBlockHandle({
   }
   // From the keyboard it opens at the block's own box instead (BlockActionMenu): from the group's top, a
   // heading's room above it in, to its foot or where its first nested block starts; 6px out from the
-  // block's start — before a to-do's box or a list's mark — or at a simple table's table itself, as Notion's
-  // (seen 2026-11-09: the table's left and foot; 2026-11-12: at 487.5 for a to-do as for a line; 2026-11-14
-  // and 11-15, two tabs: a heading 1's menu over it ends at its block's top, 501 and 564, as a to-do's, a list's).
+  // block's start — before a to-do's box or a list's mark — or at a simple table's table itself (the
+  // table's left and foot; a to-do's at the same place as a line's; a heading 1's menu over it ends at its
+  // block's top, as a to-do's and a list's do).
   // Its `left` is where the menu starts: the right edge read from the right.
   function textAnchor(): EditorBlockMenuAnchor | undefined {
     const group = actionButton.current?.closest("[data-block-id]");
@@ -169,7 +170,7 @@ export function ActiveBlockHandle({
   const linkedPageId = block.type !== "link_to_page" ? ""
     : [block.content.childPageId, block.content.pageId].find((id): id is string => typeof id === "string" && id.trim() !== "")?.trim() ?? "";
   const linkedPageOpens = useLinkedPageOpens(adapter, linkedPageId, () => setActionOpen(false), () => editorContext?.setSelection(new Set()));
-  // As in Notion's block menu, an inline database of its own becomes a
+  // In the block menu, an inline database of its own becomes a
   // full-page database in its place, and a full-page database's page block
   // an inline database.
   const session = adapter.session;
@@ -179,7 +180,7 @@ export function ActiveBlockHandle({
   const pageInBlocked = useMemo(() => (!pageInOpen && !pageInPlace) || !workspacePages ? undefined
     : pageInUnavailable(workspacePages, adapter.pageId, t("turnPageIn.unavailable")), [adapter.pageId, pageInOpen, pageInPlace, t, workspacePages]);
   const turnDatabase = session && adapter.moveContext && adapter.graphSync
-    // A linked database whose views are locked keeps no "페이지로 전환" (Notion's, seen 2026-10-13).
+    // A linked database whose views are locked keeps no "페이지로 전환".
     ? block.type === "inline_database" && !(block.content.linkedDatabaseSource === true && block.content.locked === true)
       ? { into: "page" as const, run: () => { setActionOpen(false); adapter.turnDatabaseIntoPage(block.id, pageGraph); } }
       : isPageBlock(block) && adapter.moveContext.pages.find((page) => page.id === block.id)?.kind === "database"
@@ -200,17 +201,17 @@ export function ActiveBlockHandle({
     readDatabasePageAhead(reader, block.id);
     return () => forgetDatabasePageAhead(aheadPrincipal, block.id);
   }, [aheadPrincipal, block.id]);
-  // What the menu's foot counts, from the handle only, as Notion's (seen
-  // 2026-11-04): the blocks' text with all inside them (blockMenuCountedTexts,
-  // blockMenuOwnTextReads, read as the foot counts them), none for blocks with no text (2026-11-13: two
-  // dividers chosen have no counts, a line and a divider the line's alone).
+  // What the menu's foot counts, from the handle only: the blocks' text with
+  // all inside them (blockMenuCountedTexts, blockMenuOwnTextReads, read as
+  // the foot counts them), none for blocks with no text (two dividers chosen
+  // have no counts, a line and a divider the line's alone).
   function menuTexts() {
     if (actionAnchor?.box) return [];
     const pageOf = (item: GraphBlock) => adapter.moveContext?.pages.find((page) => page.id === childPageBlockPageId(item));
     return blockMenuCountedTexts(adapter.graph, selectedIds, (item) => blockMenuOwnTextReads(adapter, item, pageOf));
   }
-  // Several blocks' foot names the pressed handle's block's last edit and maker from the handle only (2026-11-26); from
-  // a right click their counts alone, from the keys nothing, as Notion's (seen 2026-11-13).
+  // Several blocks' foot names the pressed handle's block's last edit and maker from the handle only; from
+  // a right click their counts alone, from the keys nothing.
   function footer() {
     const texts = menuTexts(), away = selectedIds.length > 1 && !actionAnchor?.handle && !phone;
     return away && texts.length === 0 ? undefined
@@ -222,22 +223,21 @@ export function ActiveBlockHandle({
     rememberUsedEditorColor(color);
     setActionOpen(false);
   }
-  // Shortcuts from the block's text or from selected blocks open what this
-  // handle owns.
+  // Shortcuts from the block's text or from selected blocks open what this handle owns.
   function runCommand(command: EditorBlockCommand, anchor?: EditorBlockMenuAnchor) {
-    // ⌘⇧H applies the color last used, as Notion's does (seen 2026-10-01):
-    // to the selected text, else to the selected blocks or the one typed in.
-    // Before any color was used, it opens the colors.
+    // ⌘⇧H applies the color last used (before any, opens the colors): to the selected
+    // text, else to the selected blocks or the one typed in where their menu has "색" (chosenBlocksTakeColor), else nothing.
     const recent = command === "color" ? storedEditorColor() : null;
+    if (command === "color" && !chosenBlocksTakeColor(adapter, selectedIds)) return;
     if (recent) {
       if (!requestEditorSelectionCommand("color")) applyColor(recent);
     } else if (command === "menu" || command === "color" || command === "colorMenu" || command === "turn") {
-      // A phone's "작업" sheet leaves no caret behind when it closes, as Notion's (seen 2026-11-11).
+      // A phone's "작업" sheet leaves no caret behind when it closes.
       caretHeld.current = !(phone && command === "menu") && Boolean(editor?.view.hasFocus());
       openedByCommand.current = true;
       setActionSheet(anchor?.sheet === true);
       setActionPanel(command === "turn" ? "turn" : command === "menu" ? "main" : "color");
-      setActionAnchor(anchor ?? textAnchor() ?? menuAnchor());
+      setActionAnchor(anchor?.bare ? { ...(textAnchor() ?? anchor), bare: true } : anchor ?? textAnchor() ?? menuAnchor());
       setActionOpen(true);
     } else if (command === "imageLink") {
       imageMenu.openLink();
@@ -250,20 +250,19 @@ export function ActiveBlockHandle({
     } else if (command === "comment" && adapter.session && !wordlessBlock(adapter, block)) {
       commentOnOwnBlock(adapter, block);
     } else if (command === "lineBelow") {
-      // Enter on a block with no text of its own makes a line after it, as
-      // Notion's does on a selected image (seen 2026-10-18).
+      // Enter on a block with no text of its own makes a line after it (a
+      // selected image's too).
       const line = adapter.insertAfter(block.id, "paragraph", {});
       if (line) focusEditableNextFrame(line.id, "start");
     } else if (command === "duplicate" || command === "duplicateWithoutContent") {
       duplicate(command === "duplicateWithoutContent");
     } else if (command === "delete" || command === "deleteToLineAbove") {
       // From the line itself ("/"): the caret goes to the start of the page's
-      // title, as Notion's (2026-11-15, worker Chrome, no script before the
-      // action: "/삭제" Enter on a middle line, then a letter went in before
-      // the title's words, in both), once the removal is answered (a database asks), what is typed meanwhile
+      // title ("/삭제" Enter on a middle line, then a letter goes in before
+      // the title's words), once the removal is answered (a database asks), what is typed meanwhile
       // typed there (caretOnceAnswered). From the phone's tools: to the end of the line above, moved there in the
-      // same step before the block goes, so the page keeps it and the keyboard and the tools stay (Notion's
-      // phone, seen 2026-11-08, not measured again since); at the page's top, the title's end.
+      // same step before the block goes, so the page keeps it and the keyboard and the tools stay; at the page's
+      // top, the title's end.
       const above = command === "deleteToLineAbove" && editor ? nativeTiptapLineAbove(editor) : undefined, land = above ? null : caretOnceAnswered();
       void deleteBlocks(above && editor ? () => focusNativeTiptapLineEnd(editor, above) : undefined).then((deleted) => {
         land?.(deleted ? { key: `title:${adapter.pageId}`, position: command === "delete" ? "start" : "end" } : null);
@@ -287,9 +286,9 @@ export function ActiveBlockHandle({
       if (blockCaptionHeld(block)) toggleCaption();
     } else if (command === "rename") {
       databaseMenu?.rows.find((row) => row.id === "rename" && !row.disabled)?.run();
-    } else if (command === "unsyncAll" && block.type === "synced_block" && !adapter.readOnly
-      && !syncedBlockSource(block, adapter.pageId).copy) {
-      void syncedBlockActions(adapter).unsyncAll(block);
+    } else if (command === "unsyncAll" && block.type === "synced_block" && !adapter.readOnly) {
+      // ⌘⇧G unsyncs a copy, and an original from all its copies, as their menus' rows.
+      void syncedBlockActions(adapter).unsyncAny(block, editorContext?.controller);
     }
   }
   useEditorBlockCommand(block.id, runCommand, () => actionButton.current);
@@ -343,17 +342,16 @@ export function ActiveBlockHandle({
       setPageInOpen(true);
       return;
     }
-    const left = turnBlocksInto(adapter, selectedIds, choice);
+    // One step of the page's history with what was held as it began: ⌘Z gives the lines back chosen as they were, no caret.
+    const turn = () => { const chosen = chosenAfterTurn(choice, selectedIds, turnBlocksInto(adapter, selectedIds, choice)); if (chosen) editorContext?.setSelection(chosen); };
+    if (editorContext) editorContext.controller.run(turn); else turn();
     setActionOpen(false);
-    const chosen = chosenAfterTurn(choice, selectedIds, left);
-    if (chosen) editorContext?.setSelection(chosen);
   }
 
   function toggleCaption() {
-    // "Caption" opens and focuses the block's caption, as Notion's does even
-    // when it already has words — never hides it: file media 2026-10-08, code
-    // 2026-11-13, a bookmark's and an embed's 2026-11-29 (two tabs at two
-    // times, the caret after its words). An empty one closes as the caret leaves.
+    // "Caption" opens and focuses the block's caption even when it already
+    // has words — never hides it (file media, code, a bookmark and an embed
+    // alike, the caret after its words). An empty one closes as the caret leaves.
     for (const id of selectedIds) {
       const candidate = editorBlockById(adapter.graph, id);
       if (candidate && blockCaptionHeld(candidate)) adapter.updateBlock(candidate, { captionVisible: true });
@@ -377,10 +375,10 @@ export function ActiveBlockHandle({
       setAddAnchor(buttonAnchor(button));
       return;
     }
-    // Notion's "+" makes a line below — or takes this one, an empty
-    // line — and filters the "/" menu by what is typed there (seen
-    // 2026-10-18; it opened a menu nothing could be typed into). With
-    // Option it makes the line above the block (seen 2026-11-08).
+    // "+" makes a line below — or takes this one, an empty line — and
+    // filters the "/" menu by what is typed there (it once opened a menu
+    // nothing could be typed into). With Option it makes the line above the
+    // block.
     const line = above ? lineAbove() : block.type === "paragraph" && !adapter.text(block).trim() ? block : adapter.insertAfter(block.id, "paragraph", {});
     if (!line) return;
     requestSlashLine(line.id);
@@ -389,7 +387,7 @@ export function ActiveBlockHandle({
 
   function toggleMenu() {
     // Opening the menu selects its block, which stays selected after
-    // the menu closes, as Notion's handle does (seen 2026-10-02).
+    // the menu closes, as a handle's press does.
     if (!actionOpen) onSelect?.();
     openedByCommand.current = false;
     setActionSheet(false);
@@ -399,7 +397,7 @@ export function ActiveBlockHandle({
   }
 
   // A menu a key opened from a line gives the caret back as it closes (useBlockMenuCaretReturn.ts).
-  const dismissMenu = useBlockMenuCaretReturn({ editor, pageId: adapter.pageId, open: actionOpen, caretHeld, mainMenu: actionPanel === "main", close: () => setActionOpen(false) });
+  const dismissMenu = useBlockMenuCaretReturn({ editor, pageId: adapter.pageId, block, open: actionOpen, caretHeld, mainMenu: actionPanel === "main", close: () => setActionOpen(false) });
 
   // What woke the handle is done once, as it comes up, in the same pass (a key's command: hearBlockCommands).
   const startDone = useRef(false);
@@ -436,7 +434,7 @@ export function ActiveBlockHandle({
         onClick={toggleMenu}><DragHandleIcon size="regular" aria-hidden="true" /></IconTipButton>
       {addAnchor ? (
         <SlashMenu anchor={addAnchor} bounds={slashBounds} query="" ownerBlockId={block.id} lineCommands={false} workspaceId={adapter.workspaceId}
-          syncedBlocks={syncedBlockMayGoIn(adapter.graph, block.parentId)}
+          madeHere={slashMadeHere(adapter.graph, block.parentId)}
           onClose={() => setAddAnchor(undefined)} onPick={(definition) => {
             // A block the menu adds goes right after this block; a database
             // starts as the view the menu names; an import opens the page's.
@@ -448,10 +446,8 @@ export function ActiveBlockHandle({
             }
             if (definition.inline) {
               // An inline item begins in a new line after this block, the
-              // caret at its start, as Notion's "+" (2026-11-15, Chrome, no
-              // script before the action; judged by the screen and one typed
-              // letter: "+" › "날짜 또는 리마인더" left "@" on a new line under
-              // the block and the letter went in after it).
+              // caret at its start ("+" › "날짜 또는 리마인더" leaves "@" on a
+              // new line under the block, and a letter typed goes in after it).
               const line = adapter.insertAfter(block.id, "paragraph", {});
               const kind = definition.inline;
               setAddAnchor(undefined);
@@ -490,7 +486,7 @@ export function ActiveBlockHandle({
           turnIntoSynced={selectedIds.every((id) => syncedBlockMayGoIn(adapter.graph, editorBlockById(adapter.graph, id)?.parentId ?? null))}
           // "목록 형식" stands on a list's first item alone, numbered or bulleted,
           // and sets that item's format, which the items after it without one
-          // of their own take, as Notion's (seen 2026-11-10, bullets 2026-11-11);
+          // of their own take (numbers and bullets alike);
           // "기본" leaves the item no format of its own.
           listFormat={block.type === "numbered_list_item" && numberedListRunStart(adapter.graph.blocks, block).first.id === block.id ? {
             formats: [["default", t("blockHandle:menu.formatDefault")],
@@ -520,8 +516,8 @@ export function ActiveBlockHandle({
           onClose={dismissMenu} pressed={!openedByCommand.current} onBlockKey={(key) => { setActionOpen(false); runChosenBlockKey(editorContext?.controller, key); }}
           onColor={applyColor}
           onComment={adapter.session && !wordlessBlock(adapter, block) ? () => {
-            // The block goes unchosen while its comment is written, as Notion's
-            // leaves only the words' mark (seen 2026-11-07).
+            // The block goes unchosen while its comment is written, leaving
+            // only the words' mark.
             setActionOpen(false);
             editorContext?.setSelection(new Set());
             commentOnOwnBlock(adapter, block);
@@ -532,9 +528,9 @@ export function ActiveBlockHandle({
           onCopyLink={() => void copyBlockLink()}
           onCopyLinks={() => void copyBlockLinks()}
           onDelete={() => void deleteBlocks()}
-          onDuplicate={() => duplicate()}
+          onDuplicate={() => duplicate(false, actionSheet)}
           onDuplicateWithoutContent={selectedIds.length > 1 || editorSelectionCopiesDatabase(adapter.graph, selectedIds) || databaseMenu?.copiesWithoutContent
-            ? () => duplicate(true)
+            ? () => duplicate(true, actionSheet)
             : undefined}
           onMove={() => { setMoveAnchor(popoverRectOf(actionButton.current)); setActionOpen(false); moveCaret.current = undefined; setMoveOpen(true); }} moveTip={moveTip}
           syncedBlock={block.type === "synced_block" && !adapter.readOnly
@@ -543,26 +539,25 @@ export function ActiveBlockHandle({
           onSyncedBlock={() => {
             setActionOpen(false);
             const actions = syncedBlockActions(adapter);
-            if (syncedBlockSource(block, adapter.pageId).copy) void actions.unsync(block);
-            else void actions.copy(block);
+            void (syncedBlockSource(block, adapter.pageId).copy ? actions.unsyncAny(block) : actions.copy(block));
           }}
           onUnsyncAll={block.type === "synced_block" && !adapter.readOnly && !syncedBlockSource(block, adapter.pageId).copy
             ? () => {
               setActionOpen(false);
-              void syncedBlockActions(adapter).unsyncAll(block);
+              void syncedBlockActions(adapter).unsyncAny(block, editorContext?.controller);
             }
             : undefined}
           toggleCaption={toggleCaption}
           turnInto={turnInto}
           onPageIn={adapter.moveContext && !adapter.readOnly ? setPageInPlace : undefined}
           onTurnDatabase={turnDatabase}
-          code={block.type === "code" && !adapter.readOnly ? codeMenu(adapter, block, () => setActionOpen(false), notify) : undefined}
+          code={block.type === "code" && !adapter.readOnly ? codeMenu(adapter, block, () => setActionOpen(false), notify, () => caretHeld.current && editor?.view.focus()) : undefined}
           {...blockOwnMenuRows(adapter, block, () => setActionOpen(false))}
           bookmark={bookmarkUrl && !adapter.readOnly ? {
-            onTurnMention: () => { setActionOpen(false); turnBookmarkIntoMention(adapter, block, bookmarkUrl); },
+            onTurnMention: () => { setActionOpen(false); turnBookmarkIntoMention(adapter, block, bookmarkUrl, editorContext?.controller.run); },
             onCopySource: () => {
               setActionOpen(false);
-              // Said as Notion's "링크 복사 완료" (seen 2026-11-11), as a link mention's copy says it.
+              // Said as "링크 복사 완료", as a link mention's copy says it.
               void copyText(bookmarkUrl).then((copied) => notify(t(copied ? "selectionToolbar:linkEditor.copiedLink" : "notifications.couldNotCopyLink"),
                 copied ? "success" : "error"));
             },
@@ -591,7 +586,7 @@ export function ActiveBlockHandle({
           unavailable={pageInBlocked} onChoose={(pageId) => void putInPage(pageId)}
           onClose={(leaveList) => {
             setPageInPlace(null);
-            // Enter on "〈이름〉 개인 페이지" closes the turn list too, as Notion's does (seen 2026-10-02).
+            // Enter on "〈이름〉 개인 페이지" closes the turn list too.
             if (leaveList) pageInPlace.onLeaveList();
           }} />
       ) : null}
@@ -600,7 +595,7 @@ export function ActiveBlockHandle({
       ) : moveOpen && adapter.moveContext ? (
         <BlockMoveToDialog anchor={moveAnchor} blockId={block.id} sourcePageId={adapter.pageId} workspaceId={adapter.workspaceId}
           pages={adapter.moveContext.pages} session={adapter.moveContext.session}
-          // A page opens to the databases its body holds too, as Notion's (seen 2026-11-11).
+          // A page opens to the databases its body holds too.
           databases
           // Blocks that are or hold a database go into none, nor into a page moving with them (blocksMoving).
           {...blocksMoving(adapter.graph, movingBlockIds(), adapter.moveContext.pages)}

@@ -66,8 +66,8 @@ type RolledBack struct {
 
 // updaterPlatform is what the updater keeps of an update: the version ready
 // to switch to, and while a newer one downloads, its bytes so far and in all,
-// for the app menu's "업데이트 다운로드 중(n%)" (app_menu_bar_darwin.go,
-// app_menu_windows.go).
+// for the update line's "업데이트 다운로드 중(n%)" (app_menu_bar_darwin.go, the
+// Windows tray in tray_desktop.go).
 type updaterPlatform struct {
 	staged         *StagedUpdate
 	downloading    bool
@@ -114,7 +114,7 @@ func (updater *Updater) Staged() *StagedUpdate {
 }
 
 // Downloading says how far a newer version has downloaded, in whole
-// percent rounded as Notion's app rounds it, while one is on its way: from
+// percent rounded to the nearest, while one is on its way: from
 // when the list names it until it is checked and ready, or has failed.
 func (updater *Updater) Downloading() (int, bool) {
 	updater.mu.Lock()
@@ -411,7 +411,7 @@ func (updater *Updater) check(ctx context.Context) error {
 		return nil
 	}
 	// The menu's line counts the download from here until the version is
-	// ready or has failed, as Notion's counts from when its list names one.
+	// ready or has failed.
 	updater.followDownload(true, 0, asset.Size)
 	defer updater.followDownload(false, 0, 0)
 	versionDir := filepath.Join(dir, release.Version)

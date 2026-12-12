@@ -9,8 +9,8 @@ const UNREAD_WORKSPACES_PER_ASK = 64;
 
 /**
  * Which of the person's other workspaces hold unread personal notifications,
- * for Notion's red dot on them in the workspace switcher and on the
- * sidebar's workspace mark (seen 2026-10-06). Asked when the list changes,
+ * for the red dot on them in the workspace switcher and on the
+ * sidebar's workspace mark. Asked when the list changes,
  * every minute and when the window comes back; the current workspace's
  * unread shows on the sidebar's inbox instead. One of the person's tabs in
  * sight asks about all their workspaces for every tab, whichever workspace

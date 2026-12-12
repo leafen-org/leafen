@@ -39,7 +39,7 @@ export type ListFollowState = {
 /**
  * Draws another screen's change to the list as a transition: the list a
  * 47,000-page workspace draws again for a page made, renamed or put in the
- * trash elsewhere held the main thread 130–260 ms at CPU ×2 (2026-11-15), and
+ * trash elsewhere held the main thread 130–260 ms at CPU ×2, and
  * a key or click the person pressed meanwhile waited for it; drawn so, it is
  * drawn in pieces a press goes between, and the press is answered first. The
  * list itself (listNow) changes at once, so a change made here meanwhile is
@@ -140,21 +140,30 @@ export function createListFollowReads(state: ListFollowState) {
   // in the sidebar head and workspace menu: the workspaces are read again
   // (the list's first part, its workspaces whole and a page) and each listed
   // one takes what was read of it, unless what it shows is newer — this
-  // screen's own save. The pages and their tokens stay the list's.
+  // screen's own save. It takes the read whole, so what the read no longer
+  // has goes too: an app's workspace whose data was kept when the app was
+  // removed is no longer the app's, and the menu lists it with the person's
+  // own. One the list doesn't hold yet has the list read whole. The pages
+  // and their tokens stay the list's.
   async function readWorkspaces(activeSession: Session): Promise<void> {
     if (shownPrincipalId.current !== activeSession.user.id) return;
     const read = await api.bootstrap(activeSession, null, undefined, { pageLimit: 1 });
     if (shownPrincipalId.current !== activeSession.user.id) return;
+    const listed = new Set(listNow.current.workspaces.map(({ id }) => id));
+    if (state.readWhole && read.workspaces.some(({ id }) => !listed.has(id))) {
+      await state.readWhole();
+      return;
+    }
     const readById = new Map(read.workspaces.map((workspace) => [workspace.id, workspace]));
     const withRead = (list: Bootstrap): Bootstrap => {
       let changed = false;
       const workspaces = list.workspaces.map((workspace) => {
         const now = readById.get(workspace.id);
         if (!now || (now.settingsRevision ?? 0) < (workspace.settingsRevision ?? 0)) return workspace;
-        const next = { ...workspace, ...now };
-        if ((Object.keys(next) as (keyof typeof next)[]).every((key) => next[key] === workspace[key])) return workspace;
+        const keys = new Set([...Object.keys(workspace), ...Object.keys(now)]) as Set<keyof typeof now>;
+        if ([...keys].every((key) => now[key] === workspace[key])) return workspace;
         changed = true;
-        return next;
+        return now;
       });
       return changed ? { ...list, workspaces } : list;
     };

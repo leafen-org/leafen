@@ -4,7 +4,6 @@ import { createRoot } from "react-dom/client";
 import { announce } from "react-aria/private/live-announcer/LiveAnnouncer";
 import { putPressStyleInAtStart } from "./lib/pressStyleAtStart";
 import { keepDroppedFilesInApp } from "./lib/fileDropGuard";
-import { keepStripTabDragsOffPage } from "./lib/stripTabDragGuard";
 import { composePastedText } from "./lib/composedPastes";
 import { appStylesReady } from "./lib/appStyles";
 import { KeychainPromptNotice } from "@/components/loading/KeychainPromptNotice";
@@ -21,7 +20,6 @@ import { FirstRunPending, LocalServerFailedError, startPackagedClient } from "@/
 import { followAgentSignIns } from "@/lib/agentCodeSignIn";
 import { followKeychainPrompt, keychainPromptShowing } from "@/lib/keychainPrompt";
 import { FirstInstall } from "@/components/firstInstall/FirstInstall";
-import { wakeTabsBehind } from "@/lib/desktopTabs";
 import { ServerKeyChangedError } from "@/lib/serverKeyPin";
 import { registerServiceWorker } from "@/lib/serviceWorker";
 import { reloadAfterStartWithoutServer } from "@/lib/reloadAtRest";
@@ -36,16 +34,19 @@ import { watchPointerMoves } from "@/lib/pointerHover";
 import { watchTypingFade } from "@/lib/typingFade";
 import { startEachInputFresh } from "@/lib/inputUpdateCount";
 import { watchFocusThroughWaits } from "@/lib/focusThroughWaits";
+import { watchPressesBehindHeldTyping } from "@/lib/pressBehindHeldTyping";
 import { watchSwitchTurns } from "@/lib/switchTurns";
 import { watchWebKitPressFocus } from "@/lib/webkitPressFocus";
-import { followDesktopMenuKeys } from "@/lib/desktopMenuKeys";
 import { settleViewportKeys } from "@/lib/iosViewport";
 import { watchSoftKeyboard } from "@/lib/softKeyboard";
 import { watchKeyboardDownEndsEditing } from "@/lib/keyboardDownEndsEditing";
 import { watchCommentBoxInSight } from "@/lib/commentBoxInSight";
 import { forgetRetiredGenerationValues, takeCarriedDeviceValues } from "@/lib/browserStorage";
 import { absorbSwitcherAddress } from "@/lib/switcherLists";
-import { absorbRemoteSignOutAddress, takeRemoteSignOutRequest } from "@/lib/remoteSignOut";
+import { absorbAppComputerMark } from "@/lib/appComputerMark";
+import { appWindowAccount, rememberAppWindowAccount } from "@/lib/appWindowAccount";
+import { absorbRemoteSignOutAddress, checkRemoteSignOutRequest, takeRemoteSignOutRequest } from "@/lib/remoteSignOut";
+import { openHandedAccount } from "@/lib/serverAccounts";
 import { forwardOldPageAddress } from "@/lib/router";
 import { markQuickSearchWindow } from "@/lib/quickSearchWindow";
 import { applyContrast, followContrastChanges, getContrastPref } from "@/lib/contrast";
@@ -69,8 +70,9 @@ import "./app/iconPalette.css";
 import "./app/optionColors.css";
 import "./app/reds.css";
 import "./app/fieldRefusal.css";
-import "./app/tabGroupColors.css";
 import "./app/pageFind.css";
+import "./app/titleChosen.css";
+import "./app/grounds.css";
 import "./styles.css";
 import "./app/print.css";
 
@@ -86,6 +88,8 @@ markScreenKind();
 startLocalBundleFreshnessWatch();
 // Letters that come fast all reach their fields.
 startEachInputFresh();
+// A press waits behind the words typed before it, still on their way to their place.
+watchPressesBehindHeldTyping();
 
 const rootElement = document.getElementById("root");
 
@@ -114,8 +118,6 @@ if (!rootElement) {
 }
 
 keepDroppedFilesInApp();
-// A tab dragged from the desktop app's strip is never the page's to take (stripTabDragGuard.ts).
-keepStripTabDragsOffPage();
 // Text pasted in is read composed (composedPastes.ts).
 composePastedText();
 // React Aria's live announcer puts its box at the start of the body the first
@@ -142,7 +144,7 @@ const root = { render: (node: ReactNode) => {
 followKeychainPrompt(() => {
   if (drawn || !keychainPromptShowing()) return;
   const render = () => { if (!drawn) root.render(<StrictMode><ProductLoadingScreen source="auth" /></StrictMode>); };
-  void initI18n("").then(render, render);
+  void initI18n(appWindowAccount()).then(render, render);
 });
 
 // The packaged client's page first finds its server, saying so while the
@@ -152,12 +154,16 @@ function boot() {
   // are free: asked as the app first drew, they waited behind its code and
   // fonts for a connection, up to 0.9 s on a NAS's first visit (2026-11-13).
   void fetchRuntimeConfig();
-  // Other servers' list keys handed over in the address, before routing.
+  // Other servers' list keys handed over in the address, before routing,
+  // and the desktop app's mark for this computer.
   absorbSwitcherAddress();
+  absorbAppComputerMark();
   absorbRemoteSignOutAddress();
   forwardOldPageAddress();
-  // A sign-in carried over from the server's earlier address comes first.
-  void takeAddressHandoff().then(() => {
+  // A sign-in carried over from the server's earlier address comes first;
+  // then the account another server's page asked this one to open in, or
+  // to sign out of, becomes the one used here.
+  void takeAddressHandoff().then(openHandedAccount).then(checkRemoteSignOutRequest).then(() => {
     const initialSession = loadSession();
     // Another server's page asking this one to sign out finds nobody signed
     // in here: nothing to end, so it goes straight back (a signed-in page
@@ -166,6 +172,7 @@ function boot() {
     const renderApp = () => root.render(
       <StrictMode><App initialSession={initialSession} /></StrictMode>,
     );
+    rememberAppWindowAccount(initialSession?.user.id);
     void initI18n(initialSession?.user.id ?? "").then(renderApp, renderApp);
     // Signed in, the product's code is asked for right behind the words the
     // first screen is drawn in, not once they have come: after the English
@@ -184,7 +191,7 @@ function showStarting(updating = false) {
   const render = () => {
     if (!started) root.render(<StrictMode><ProductLoadingScreen deferred source="device" updating={updating} /></StrictMode>);
   };
-  void initI18n("").then(render, render);
+  void initI18n(appWindowAccount()).then(render, render);
 }
 
 // A new version bringing its data up to date says so, not that it is slow.
@@ -198,18 +205,15 @@ function showSlow() {
   const render = () => {
     if (!started) root.render(<StrictMode><StartupRecoveryScreen problem={null} /></StrictMode>);
   };
-  void initI18n("").then(render, render);
+  void initI18n(appWindowAccount()).then(render, render);
 }
 
-function startPackaged(fromFirstScreen = false) {
+function startPackaged() {
   // An agent may add another Leafen to the app from its conversation, past
   // the first screen (which takes its own while it shows).
   followAgentSignIns();
   void startPackagedClient(showStarting, showSlow, showUpdating).then(() => {
     started = true;
-    // Started from the first screen, the server answers: the app's other
-    // tabs, which follow the start, go on awake (lib/desktopTabs.ts).
-    if (fromFirstScreen) wakeTabsBehind();
     boot();
   }, (error: unknown) => {
     started = true;
@@ -218,9 +222,9 @@ function startPackaged(fromFirstScreen = false) {
       // app's own server, and the page then finds it.
       const render = () => root.render(<StrictMode><FirstInstall onStartHere={() => {
         started = false;
-        startPackaged(true);
+        startPackaged();
       }} /></StrictMode>);
-      void initI18n("").then(render, render);
+      void initI18n(appWindowAccount()).then(render, render);
       return;
     }
     failed(error);
@@ -240,12 +244,12 @@ function failed(error: unknown) {
       started = false;
       startPackaged();
     }} /></StrictMode>);
-    void initI18n("").then(render, render);
+    void initI18n(appWindowAccount()).then(render, render);
     return;
   }
   if (error instanceof ServerKeyChangedError) {
     const render = () => root.render(<StrictMode><ServerKeyChangedScreen origin={error.origin} pin={error.pin} /></StrictMode>);
-    void initI18n("").then(render, render);
+    void initI18n(appWindowAccount()).then(render, render);
     return;
   }
   root.render(error instanceof Error ? error.message : String(error));
@@ -269,7 +273,6 @@ watchTypingFade();
 watchFocusThroughWaits();
 watchSwitchTurns();
 watchWebKitPressFocus();
-followDesktopMenuKeys();
 settleViewportKeys();
 watchSoftKeyboard();
 watchKeyboardDownEndsEditing();

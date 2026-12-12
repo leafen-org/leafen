@@ -9,7 +9,7 @@ import (
 )
 
 // A workspace's owner reads the organization audit log's lines of that
-// workspace, as Notion's workspace owners read their workspace's audit log:
+// workspace, as a workspace's owner expects to read its audit log:
 // a workspace passed to someone stays in the organization it was made in,
 // whose log only the organization's owner and its compliance admins read,
 // so its new owner had no way to see who joined it or who passed it on. The

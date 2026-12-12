@@ -1,5 +1,4 @@
-/* A notification's touch ways (InboxRow, useInboxRowGestures), as Notion's
-   Android app (seen 2026-11-21 on a Galaxy A90 at 411, light). */
+/* A notification's touch ways (InboxRow, useInboxRowGestures). */
 
 /* A swipe left slides the row over its one action. */
 .slide {
@@ -82,8 +81,8 @@
   color: var(--icon-primary);
 }
 
-/* In a phone's inbox, the Notion Android app's frame (InboxPhoneFrame.tsx,
-   measured 2026-11-21 on the A90 at 411): rows to the screen's edge on its
+/* In a phone's inbox, a phone app's frame (InboxPhoneFrame.tsx,
+   at 411): rows to the screen's edge on its
    warm ground, the mark 20 in and the words 56 in, the time and dot ending
    20 from the edge; the line under each, rgb(240, 239, 237), from the words'
    start to the screen's edge. */
@@ -110,9 +109,7 @@
   border-radius: 0;
 }
 
-/* A phone row's content, as the app's (measured 2026-11-21 on the A90 at
-   411 from a reminder row, glyph advances read against Leafen's own on
-   that phone): the words and the line under them 16px on 24 lines, 12.5
+/* A phone row's content, as the app's: the words and the line under them 16px on 24 lines, 12.5
    apart; the time 13px and its unread dot 6 round, 4 after it, both at the
    line's top; a reminder's alarm in a 24 round of rgb(240, 239, 237), its
    16 mark rgb(31, 31, 31); the mark 11 under the row's top, the words 14,

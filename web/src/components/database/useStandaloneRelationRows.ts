@@ -8,17 +8,21 @@ import { dataSourcePage } from "@/lib/dataSourcePage";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
 import type { DbProperty, Page } from "@/lib/types";
 import type { Session } from "@/types";
+import { lookupOver } from "@/lib/keptLookup";
+import { spliceItems } from "@/lib/rowsReplaced";
 import { nativeDatabaseFilterSnapshot, nativeDatabaseHydratedRelationTargetIds } from "./databaseFilterSnapshot";
+import { filterGraphInSlices } from "./databaseFilterSnapshotInSlices";
 
-const NOTHING_READ = Object.freeze({ pagesById: {}, propertiesByDataSourceId: {}, dataSourceIds: [] as string[], hydratedIds: [] as string[] });
+const NOTHING_READ = Object.freeze({ pagesById: {}, propertiesByDataSourceId: {}, dataSourceIds: [] as string[], hydratedIds: new Set<string>() as ReadonlySet<string> });
 
 /**
  * What a relation's picker offers on a row page away from its database: its
  * database page's read, asked for when a picker first opens; a row page holds
  * only its own row. The databases its relations reach are read as the page
- * shows them, without their rows (loadSources): a page section offers "새
- * 페이지 추가하기" into its database however the page was opened, as Notion's
- * (seen 2026-11-14 at a row's own address).
+ * shows them, without their rows (loadSources): a page section offers "새 페이지
+ * 추가하기" into its database however the page was opened. A read of 100,000
+ * rows is made into their pages in slices before it shows (filterGraphInSlices),
+ * and what reads it reads through them without copying them (lookupOver).
  */
 export function useStandaloneRelationRows(session: Session, containerPageId: string | undefined, workspaceId: string | undefined) {
   // Each read is the page's it was made for, another page's left unused.
@@ -39,8 +43,8 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
     const entry: { pageId: string; read: Promise<ContentGraph | null> } = { pageId, read: Promise.resolve(null) };
     reading.current = entry;
     const current = () => reading.current === entry;
-    entry.read = collectAuthenticatedContentGraph(session, pageId, null, current).then((got) => {
-      if (!got || !current()) return null;
+    entry.read = collectAuthenticatedContentGraph(session, pageId, null, current).then(async (got) => {
+      if (!got || !current() || workspaceId && !await filterGraphInSlices(got.graph, workspaceId, current)) return null;
       graphNow.current = got.graph;
       setHeld({ pageId, graph: got.graph });
       return got.graph;
@@ -49,7 +53,7 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
       return null;
     });
     return entry.read;
-  }, [containerPageId, session]);
+  }, [containerPageId, session, workspaceId]);
   const load = useCallback(() => { void read(); }, [read]);
   const loadSources = useCallback(() => {
     if (!containerPageId || sourcesStarted.current === containerPageId) return;
@@ -66,15 +70,14 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
   const rows = useMemo(() => {
     if (!graph || !workspaceId) return sourcePages ? { ...NOTHING_READ, pagesById: sourcePages } : NOTHING_READ;
     const filter = nativeDatabaseFilterSnapshot({ currentUserId: session.user.id, graph, snapshotIdentity: `standalone-relations:${containerPageId}`, workspaceId });
-    const sources = graph.dataSources.map((source, position) => dataSourcePage(source, workspaceId, position));
+    const sources = Object.fromEntries(graph.dataSources.map((source, position): [string, Page] => [source.id, dataSourcePage(source, workspaceId, position)]));
     return {
-      pagesById: Object.fromEntries([
-        ...Object.values(filter.pagesById).filter((page): page is Page => Boolean(page)), ...sources,
-      ].map((page) => [page.id, page])) as Record<string, Page>,
+      // Its rows' pages and its databases', read through, not copied: 100,000 copied held the tab ~0.3 s (CPU ×4).
+      pagesById: lookupOver(filter.pagesById as Readonly<Record<string, Page>>, sources),
       propertiesByDataSourceId: Object.fromEntries(Object.entries(filter.propertiesByDatabase).flatMap(([id, values]) => (
         values ? [[id, [...values]]] : []))) as Record<string, DbProperty[]>,
       dataSourceIds: graph.dataSources.map(({ id }) => id),
-      hydratedIds: [...nativeDatabaseHydratedRelationTargetIds(graph)],
+      hydratedIds: nativeDatabaseHydratedRelationTargetIds(graph),
     };
   }, [containerPageId, graph, session.user.id, sourcePages, workspaceId]);
   // A relation's "새로 만들기" makes a row in the database it relates to, then
@@ -86,9 +89,10 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
     // Kept for a server out of reach, it waits to be sent, as a change made in its database does.
     await sendContentGraphChange(session, source.pageId ?? containerPageId ?? "", [{ kind: "upsertRow", row }]);
     // The name typed follows at once, before this draws again, over the values the row read has.
-    const read = graphNow.current?.rows.find(({ id }) => id === row.id);
+    const rows = graphNow.current?.rows ?? [], at = rows.findIndex(({ id }) => id === row.id), read = rows[at];
     const shown = rowAsShown(read ? { ...read, ...row, values: { ...read.values, ...row.values } } : row);
-    const next = graphNow.current && { ...graphNow.current, rows: [...graphNow.current.rows.filter(({ id }) => id !== row.id), shown] };
+    // Last, as made from the rows before, whose pages are kept for the others (lib/rowsReplaced.ts).
+    const next = graphNow.current && { ...graphNow.current, rows: spliceItems(rows, at < 0 ? [] : [at], [[rows.length - (at < 0 ? 0 : 1), shown]]) };
     graphNow.current = next;
     if (next && containerPageId) setHeld({ pageId: containerPageId, graph: next });
     return true;
@@ -118,10 +122,10 @@ export function useStandaloneRelationRows(session: Session, containerPageId: str
   // A row just made, taken back: out of the read at once, then out of its database.
   const discardRow = useCallback(async (rowId: string) => {
     const current = graphNow.current;
-    const row = current?.rows.find(({ id }) => id === rowId);
+    const at = current ? current.rows.findIndex(({ id }) => id === rowId) : -1, row = current?.rows[at];
     const source = row && current?.dataSources.find(({ id }) => id === row.dataSourceId);
     if (!current || !source) return;
-    const next = { ...current, rows: current.rows.filter(({ id }) => id !== rowId) };
+    const next = { ...current, rows: spliceItems(current.rows, [at], []) };
     graphNow.current = next;
     if (containerPageId) setHeld({ pageId: containerPageId, graph: next });
     await sendContentGraphChange(session, source.pageId ?? containerPageId ?? "", [{ kind: "deleteRow", rowDeletion: { id: rowId } }]);

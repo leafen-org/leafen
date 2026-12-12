@@ -1,4 +1,4 @@
-import { type MouseEvent, type ReactNode, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { placeRowTip, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
@@ -8,23 +8,41 @@ import styles from "./ShareRowTip.module.css";
 
 /**
  * What a share window row's access means, in a dark tip while the pointer is
- * over its name, as Notion's (seen 2026-10-13): beside the row where the
- * window has room, else under its middle. It goes as the app's other tips go
- * (lib/tipTiming.ts): off the name or with a press anywhere.
+ * over the row: beside the row where the window has room, else under its middle. It
+ * goes as the app's other tips go (lib/tipTiming.ts): off the row or with a
+ * press anywhere. Where only the words carry it (`wordsOnly`), over them.
  */
-export function ShareRowTip({ text, className, children }: { text: ReactNode; className?: string; children: ReactNode }) {
+export function ShareRowTip({ text, className, children, wordsOnly = false }: {
+  text: ReactNode; className?: string; children: ReactNode; wordsOnly?: boolean;
+}) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const tipRef = useRef<HTMLDivElement>(null), own = useRef<HTMLSpanElement>(null);
-  const show = (event: MouseEvent<HTMLElement>) => {
-    // The row it stands beside: a person's, or a group's or general access's (data-share-tip-row).
-    if (mouseBringsTips()) setAnchor((event.currentTarget.closest("[data-share-row], [data-share-tip-row]") ?? event.currentTarget).getBoundingClientRect());
+  // The row it stands beside: a person's, or a group's or general access's (data-share-tip-row).
+  const row = () => own.current?.closest<HTMLElement>("[data-share-row], [data-share-tip-row]") ?? own.current;
+  const hovered = () => wordsOnly ? own.current : row();
+  const show = () => {
+    const place = row();
+    if (place && mouseBringsTips()) setAnchor(place.getBoundingClientRect());
   };
   const hide = () => setAnchor(null);
-  useTipPress(anchor !== null, hide, () => own.current);
-  // 6px off the row, as Notion's share window rows' (seen 2026-11-29 at 1440, dpr 2, two tabs: a person's own row, a teamspace's and its groups').
+  const latestShow = useRef(show);
+  useEffect(() => { latestShow.current = show; });
+  useEffect(() => {
+    const area = wordsOnly ? null : row();
+    if (!area) return;
+    const enter = () => latestShow.current(), leave = () => setAnchor(null);
+    area.addEventListener("mouseenter", enter);
+    area.addEventListener("mouseleave", leave);
+    return () => {
+      area.removeEventListener("mouseenter", enter);
+      area.removeEventListener("mouseleave", leave);
+    };
+  }, [wordsOnly]);
+  useTipPress(anchor !== null, hide, hovered);
+  // 6px off the row.
   const place = usePopoverPlacement(tipRef, anchor ? (size, viewport) => placeRowTip(anchor, size, viewport, 6) : null,
     [anchor], undefined, false);
-  return <span ref={own} className={className} onMouseEnter={show} onMouseLeave={hide}>
+  return <span ref={own} className={className} {...(wordsOnly ? { onMouseEnter: show, onMouseLeave: hide } : {})}>
     {children}
     {anchor && typeof document !== "undefined" ? createPortal(
       <div ref={tipRef} className={styles.tip} style={popoverPlacementStyle(place)} role="tooltip" data-share-row-tip>
@@ -33,7 +51,7 @@ export function ShareRowTip({ text, className, children }: { text: ReactNode; cl
   </span>;
 }
 
-/** A page named in a tip, with its icon, as Notion's. */
+/** A page named in a tip, with its icon. */
 export function ShareRowTipPage({ icon, children }: { icon?: ReactNode; children?: ReactNode }) {
   return <strong className={styles.page}>{icon ? <span className={styles.pageIcon} aria-hidden="true">{icon}</span> : null}{children}</strong>;
 }

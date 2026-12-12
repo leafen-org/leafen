@@ -4,7 +4,7 @@
   z-index: 220;
 }
 
-/* Nothing dims behind the window, as Notion's (seen 2026-11-05). */
+/* Nothing dims behind the window. */
 .backdrop {
   position: absolute;
   inset: 0;
@@ -15,14 +15,12 @@
   background: transparent;
 }
 
-/* At 9% from the top, as Notion's (seen 2026-10-07); with the highlights
+/* At 9% from the top; with the highlights
    beside the results, from a 1030px window, 1006px wide; else 600px, and the
-   whole window once narrower (seen 2026-11-01: 600 at 700px, 560 at 560px).
+   whole window once narrower.
    Its height stops 16px above the window's foot, 700px at most, whatever the
-   results, as Notion's without its AI's "페이지 · 채팅" tabs (seen 2026-11-14:
-   641.93 at 723px high, 700 at 790 and 900; with the tabs 708, 702.9 at 790).
-   Its ground is white at 0.9 over the page blurred 40px, as Notion's (its
-   popWaxPapBac, seen 2026-11-17 in two tabs at 1440). */
+   results.
+   Its ground is white at 0.9 over the page blurred 40px. */
 .dialog {
   position: relative;
   width: min(600px, 100vw);
@@ -45,7 +43,7 @@
 }
 
 /* The desktop app's command search window is the search itself, 755 × 700
-   as Notion's (desktop/quick_search_desktop.go); the window rounds it. */
+   (desktop/quick_search_desktop.go); the window rounds it. */
 :global(:root[data-quick-search-window]) .dialog {
   width: 100vw;
   height: 100vh;
@@ -70,7 +68,7 @@
   white-space: nowrap;
 }
 
-/* No line under the field or the filters, as Notion's (seen 2026-11-07). */
+/* No line under the field or the filters. */
 .searchRow {
   display: flex;
   flex: none;
@@ -78,7 +76,7 @@
   gap: 10px;
   height: 48px;
   padding-inline: 16px 8px;
-  /* The magnifier is icoSec, as Notion's (seen 2026-10-11), 16 in with the words 12 after it (its 22 box 4 into a field 12 in, the words 8 after its 4; seen 2026-11-21 at 1440). */
+  /* The magnifier is the secondary icon colour, 16 in with the words 12 after it (its 22 box 4 into a field 12 in, the words 8 after its 4). */
   color: var(--icon-secondary);
 }
 .searchRow > * > svg:first-child { margin-inline-end: 2px; }
@@ -95,7 +93,7 @@
   line-height: 24px;
 }
 
-/* The chips 6px apart, as Notion's (seen 2026-11-14). */
+/* The chips 6px apart. */
 .filters {
   display: flex;
   flex: none;
@@ -106,8 +104,7 @@
   overflow-x: auto;
 }
 
-/* A pill with its mark, name and ⌄, in gray 14px with no outline, as Notion's
-   (seen 2026-10-17: 75×24, border 0; 2026-11-14: 8px in, each 6px apart). */
+/* A pill with its mark, name and ⌄, in gray 14px with no outline. */
 .filterOption {
   display: inline-flex;
   flex: none;
@@ -128,7 +125,7 @@
   background: var(--bg-hover);
 }
 
-/* A chosen filter is blue on a blue tint, as Notion's (seen 2026-10-17). */
+/* A chosen filter is blue on a blue tint. */
 .filterOption[data-active="true"] {
   background: var(--action-mark-blue-bg);
   color: var(--accent-blue);
@@ -184,7 +181,7 @@
 }
 
 /* A group 4px in, its rows 1px apart under a 12px/500 label 6px down and
-   8px over them, as Notion's (seen 2026-11-07). */
+   8px over them. */
 .section {
   display: flex;
   flex-direction: column;
@@ -205,8 +202,8 @@
   color: var(--text-secondary);
 }
 
-/* The results' label on its own 14.4 line, as Notion's "검색 결과(N개)" (seen 2026-12-08 in two tabs);
-   visited pages' groups keep the menus' taller line, Notion's holding its loading mark's slot. */
+/* The results' label on its own 14.4 line ("검색 결과(N개)");
+   visited pages' groups keep the menus' taller line, holding a loading mark's slot. */
 .groupLabel[data-search-group="results"] { line-height: 14.4px; }
 
 /* Only the label's own pieces: a menu under the sort beside them is not cut. */
@@ -217,14 +214,14 @@
   white-space: nowrap;
 }
 
-/* The icon on the title line, the title 36px in (seen 2026-11-07). */
+/* The icon on the title line, the title 36px in. */
 .result {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   width: 100%;
   padding: 8px;
-  /* Rows round 12px, as Notion's (seen 2026-11-07). */
+  /* Rows round 12px. */
   border-radius: 12px;
   text-align: start;
 }
@@ -236,13 +233,12 @@
   outline: none;
 }
 /* The result the arrows moved to is ringed as well, the pointer grounding the
-   one under it apart and the preview staying with the ringed one, as
-   Notion's (seen 2026-11-14). */
+   one under it apart and the preview staying with the ringed one. */
 [data-keyed="true"] .result[data-active="true"] {
   box-shadow: var(--keyboard-focus-ring);
 }
 
-/* A row's icon in its 20px box, an emoji as Notion's sidebar draws it (seen 2026-12-08 in two tabs: its share
+/* A row's icon in its 20px box, an emoji as the sidebar draws it (its share
    of the box (typography.css; 14px) in the middle on a record icon's line, its 18 running past its end; a font stepping
    wider than it draws sizes its step, lib/emojiFit.ts), a built-in icon 19.2; a phone's card keeps its own. */
 .result > .pageIcon > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }
@@ -265,11 +261,8 @@
   min-width: 0;
 }
 
-/* A title keeps to one line and ends in "…", its marks and tags after it, as
-   Notion's (seen 2026-11-10: a 200,000-character title read "0aaa…" and then
-   "현재 페이지"). Its pieces stand in the middle of the 20px line 4px apart,
-   as Notion's (seen 2026-12-08 in two tabs: an 18.3 tag 0.85 under the line's
-   top, 4 after the title and the tag before it), so a tag leaves the line 20 tall. */
+/* A title keeps to one line and ends in "…", its marks and tags after it.
+   Its pieces stand in the middle of the 20px line 4px apart, so a tag leaves the line 20 tall. */
 .resultTitle {
   display: flex;
   align-items: center;
@@ -289,8 +282,7 @@
   text-overflow: ellipsis;
 }
 
-/* One of several sources' rows, as Notion's (seen 2026-11-11, its boxes 2026-11-15, 2026-12-08 in two
-   tabs): "A 및 B", a gray "/", the gray source mark in a 20px box — the size of the row's own icon —
+/* One of several sources' rows: "A 및 B", a gray "/", the gray source mark in a 20px box — the size of the row's own icon —
    and the source's name, 8px apart, in 14px/400 of the full color. */
 .resultSourceTitle {
   display: flex;
@@ -311,9 +303,8 @@
   color: var(--icon-secondary);
 }
 
-/* A gray tag, as Notion's "현재 페이지" (seen 2026-11-07: 2px 4px, 11px/14.3; 2026-12-08 in two
-   tabs: its words 1px further in, 5 from its start), in its gray accent text in both themes (its
-   graTexAccPri, seen 2026-11-11: rgb(142, 139, 134) on its "데이터베이스" and "현재 페이지" tags). */
+/* A gray tag, as "현재 페이지" (2px 4px, 11px/14.3, its words 5 from its start), in the gray accent
+   text in both themes (rgb(142, 139, 134) on the "데이터베이스" and "현재 페이지" tags). */
 .resultBadge {
   display: inline-flex;
   padding-block: 2px;
@@ -327,9 +318,9 @@
   flex: 0 0 auto;
 }
 
-/* Keywords read blue, and bold in a title, as Notion's search marks them. */
-/* As Notion's (seen 2026-11-05): a passage's matching words blue and 500, a
-   title's in its full color, the rest of it a step back. */
+/* Keywords read blue, and bold in a title. */
+/* A passage's matching words blue and 500, a title's in its full color, the rest of it a step back;
+   a phone's rows draw theirs otherwise (SearchPhoneApp.module.css). */
 .match {
   padding: 0;
   background: transparent;
@@ -346,9 +337,7 @@
 
 /* Room runs out on the place alone: the dots, who edited the page and when
    keep their whole width, and a line too narrow even for those is cut at its
-   end, as Notion's, a window's and a phone's alike (seen 2026-11-27 at 1440
-   and in an Android phone's Chrome at 344, 360 and 411: its name and time
-   never shrink). A name given a sliver of the shrink ended in "…" while the
+   end, a window's and a phone's alike. A name given a sliver of the shrink ended in "…" while the
    place still had room. */
 .resultMeta {
   display: flex;
@@ -376,8 +365,7 @@
   white-space: nowrap;
 }
 
-/* Dots part a result's place, editor and time, 4px either side as Notion's (seen 2026-12-08 in two
-   tabs; a phone's alike, 2026-11-14); a top-level page has no place. */
+/* Dots part a result's place, editor and time, 4px either side; a top-level page has no place. */
 :where(.resultMeta) > span:not(span:first-of-type)::before {
   content: "•";
   margin-inline-end: 4px;
@@ -413,6 +401,12 @@
   white-space: nowrap;
 }
 
+/* How many more of the page's files hold the words: kept whole as the name gives way. */
+.resultFile > .resultFileMore {
+  flex: none;
+  overflow: visible;
+}
+
 /* A page whose documents search reads only in part. */
 .resultPartial {
   color: var(--text-tertiary);
@@ -433,19 +427,17 @@
   font-size: 16px;
 }
 
-/* A phone keeps only the results, with no preview or filters in its field,
-   as Notion's in iPhone Safari (seen 2026-11-14); a narrow desktop window
-   keeps the desktop dialog, as Notion's (seen 2026-11-01 at 560px). */
+/* A phone keeps only the results, with no preview or filters in its field;
+   a narrow desktop window keeps the desktop dialog (at 560px too). */
 :global([data-phone="true"]) .highlightToggle {
   display: none;
 }
 
-/* On a phone the rows are cards, as Notion's in iPhone Safari (seen
-   2026-11-14, 402pt, light): under a 15px/500 label 16px in, each row a card
+/* On a phone the rows are cards: under a 15px/500 label 16px in, each row a card
    of the raised ground the list's width less 8px a side, a hairline under
    it, its icon's 24px box 12px in and the words 10px after it, 44px kept at
-   its end; the chosen row's ground goes 12px round about its card, the
-   first row chosen as the list opens. Before a search a visited page is one
+   its end; the chosen row's ground goes 12px round about its card, a row
+   chosen only by a keyboard's arrows. Before a search a visited page is one
    45px line, 8px from the next — its title in 17px/500, "—" in 12px and its
    place in 14px, 4px apart; under a search a row is its title over the
    place, who edited it and when in 14px, then the line holding the words,
@@ -528,7 +520,7 @@
 }
 
 /* A visited page before a search: one 36px line, the title in 14px/500 and
-   "— its place" in gray 12px, as Notion's (seen 2026-10-07). */
+   "— its place" in gray 12px. */
 .resultCompact {
   align-items: center;
   min-height: 36px;
@@ -536,13 +528,11 @@
   padding-bottom: 0;
 }
 
-/* The title, "—" and the place in one line 4px apart, as Notion's (seen
-   2026-11-14), where the row sets its icon 8px from the title; the title on
-   a 20px line, "—" and the place on 16.8 (seen 2026-12-08 in two tabs). While the line
+/* The title, "—" and the place in one line 4px apart, where the row sets its icon 8px from the title; the title on
+   a 20px line, "—" and the place on 16.8. While the line
    is too narrow the title and the place each give way by the same share of
-   their own widths and "—" keeps its own, as Notion's, a window's and a
-   phone's alike (seen 2026-11-27 at 1440 and in an Android phone's Chrome at
-   344, 360 and 411); the place's own titles share its cut so (PlaceLine). */
+   their own widths and "—" keeps its own, a window's and a
+   phone's alike; the place's own titles share its cut so (PlaceLine). */
 .compactLine {
   display: flex;
   flex: 1 1 auto;
@@ -553,7 +543,7 @@
   white-space: nowrap;
 }
 
-/* The title texAccPri, "—" texSec and the place texTer, as Notion's (seen 2026-10-11). */
+/* The title texAccPri, "—" texSec and the place texTer. */
 .compactTitle {
   flex: 0 1 auto;
   min-width: 0;
@@ -578,7 +568,7 @@
   font-size: 12px;
 }
 
-/* In a dark theme the frosted ground is rgb(32, 32, 32) at 0.9, raised by a ring (the window's shadow), as Notion's (seen 2026-11-05). */
+/* In a dark theme the frosted ground is rgb(32, 32, 32) at 0.9, raised by a ring (the window's shadow). */
 :global([data-theme="dark"]) .dialog {
   background: rgba(32, 32, 32, 0.9);
 }

@@ -5,14 +5,13 @@ import { suggestionSummaryParts, type SuggestionFacts } from "./suggestionModel"
 import styles from "./SuggestionSummary.module.css";
 
 /**
- * A suggestion's summary on its card, as Notion's margin and panel cards
- * draw it, open or closed (seen 2026-11-15, dark, twice): what it does in
+ * A suggestion's summary on its card open or closed: what it does in
  * the kind's faint color and the quoted text in its own — "추가:" and
  * "굵게:" in the tertiary blue before the text in blue, "삭제:" in the
  * tertiary gray before the text in the secondary gray — each part on a
- * line of its own (seen 2026-11-15 twice: a closed card shows the first);
+ * line of its own;
  * a replacement's old words in the deletion's colors, its new ones in the
- * addition's (seen 2026-11-22).
+ * addition's.
  */
 export function SuggestionSummary({ facts, inline = false }: {
   facts: SuggestionFacts;
@@ -29,8 +28,7 @@ export function SuggestionSummary({ facts, inline = false }: {
 }
 
 /**
- * A suggestion's summary in one line, as Notion's top bar "토론" list writes
- * it (seen 2026-11-22 twice at 1440 dpr 1, dark): its parts one after
+ * A suggestion's summary in one line: its parts one after
  * another a space apart, no " | "; each label fainter than a card's — a
  * removal's gray, an addition's blue at 0.57 — and the quoted words marked
  * as the page marks them (EditorInlineMarks: blue over a blue line, or the
@@ -61,10 +59,7 @@ function SuggestionLine({ facts }: { facts: SuggestionFacts }) {
  * its parts' spacing and the card's line height in
  * SuggestionSummary.module.css. Nothing follows it once the suggestion is
  * settled: accepted or rejected, it reads as it did, its thread marked
- * "✓ 해결됨" by its time, as Notion's (seen 2026-12-03 in Chrome, two pages
- * in two tabs at different times, each person viewing: an accepted "삭제:
- * “lima”" and a rejected "바꾸기: “quebec”" over "바꾼 내용:: “tango”" read
- * the same but for their words, with no word of how they were settled).
+ * "✓ 해결됨" by its time.
  */
 export function SuggestionCardSummary({ facts, listed }: {
   facts: SuggestionFacts;
@@ -79,11 +74,10 @@ export function SuggestionCardSummary({ facts, listed }: {
 }
 
 /**
- * The face of a suggestion's author with Notion's mark on its corner: a 16px
- * round of the card's blue tint holding a 10px pencil, its corner at the
- * face's middle, on every suggestion's card (seen 2026-11-15, dark: a 1px
- * rgba(35, 131, 226, 0.14) ring over black, a 0.07 tint, the pencil
- * rgb(35, 131, 226)).
+ * The face of a suggestion's author with a mark on its corner: a 16px round
+ * of the card's blue tint holding a 10px pencil, its corner at the face's
+ * middle, on every suggestion's card (dark: a 1px rgba(35, 131, 226, 0.14)
+ * ring over black, a 0.07 tint, the pencil rgb(35, 131, 226)).
  */
 export function SuggestionFace({ children }: { children: ReactNode }) {
   return (

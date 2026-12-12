@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} খুলুন",
   "openOrDownloadFile": "{{name}} খুলুন বা ডাউনলোড করুন",
-  "noAccess": "অ্যাক্সেস নেই"
+  "noAccess": "অ্যাক্সেস নেই",
+  "formulaError": "ত্রুটি"
 }

@@ -7,6 +7,7 @@
   "closed": "Formulir ditutup",
   "choose": "Pilih",
   "copyLink": "Salin tautan formulir",
+  "embedForm": "Sematkan formulir ini",
   "copyLinkFailed": "Tidak dapat menyalin tautan formulir",
   "description": "Deskripsi",
   "duplicateQuestion": "Duplikatkan pertanyaan",
@@ -65,7 +66,8 @@
   "questionType": "Tipe pertanyaan",
   "linkedProperty": "Lihat properti yang ditautkan",
   "shareForm": "Bagikan formulir",
-  "noticeWeb": "Siapa saja yang memiliki tautan dapat mengisi formulir ini.",
+  "noticeWeb": "Formulir ini bersifat publik, jadi siapa saja yang memiliki tautannya dapat mengirimkan tanggapan.",
+  "publicFormCaution": "Jangan masukkan kata sandi atau hal lain yang Anda rahasiakan ke dalam formulir ini.",
   "noticeWorkspace": "Hanya anggota ruang kerja ini yang dapat mengisi formulir ini.",
   "noticeWorkspaceNamed": "Formulir ini hanya terbuka untuk anggota {{workspace}}.",
   "noticeClosed": "Formulir ini ditutup dan tidak menerima tanggapan baru.",
@@ -112,6 +114,7 @@
   "responseCopy": "Kirimi saya salinan via email",
   "responseCopyPhone": "Kirim salinan",
   "responseCopySent": "Salinan dikirim ke email Anda",
+  "responseCopySentTo": "Salinan dikirim ke {{address}}.",
   "responseCopyFailed": "Tidak dapat mengirim salinan. Coba kembali sebentar lagi.",
   "buttonColorDefault": "Default",
   "buttonColors": {
@@ -126,6 +129,7 @@
     "red": "Merah"
   },
   "optionName": "Nama opsi",
+  "dragOption": "Tarik untuk memindahkan {{name}}",
   "removeOption": "Hapus opsi",
   "optionNameNoComma": "Nama opsi tidak boleh mengandung koma.",
   "addOption": "Tambahkan opsi",

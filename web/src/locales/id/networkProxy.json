@@ -29,6 +29,7 @@
   "saved": "Proxy tersimpan dan sedang digunakan",
   "loading": "Memuat proxy jaringan…",
   "managedByApp": "Server ini milik aplikasi desktop: proxinya ditetapkan di pengaturan aplikasi, Akun server → Proxy jaringan.",
+  "phoneServer": "Server ini adalah Leafen milik ponsel ini sendiri: terhubung langsung ke luar tanpa proxy.",
   "readFailed": "Tidak dapat membaca proxy jaringan",
   "saveFailed": "Tidak dapat menyimpan proxy jaringan"
 }

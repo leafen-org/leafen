@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Arquivo",
+      "insertLabel": "Arquivo",
       "description": "Fazer upload ou incorporar com um link"
     },
     "child_database": {

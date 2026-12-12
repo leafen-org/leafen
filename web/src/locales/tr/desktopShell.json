@@ -11,18 +11,11 @@
       "hide": "Leafen'ı Gizle",
       "hideOthers": "Diğerlerini Gizle",
       "showAll": "Tümünü Göster",
-      "quitWithoutSavingTabs": "Sekmeleri Kaydetmeden Çık",
-      "quit": "Çık",
-      "exitWithoutSavingTabs": "Sekmeleri Kaydetmeden Çıkış",
-      "exit": "Çıkış"
+      "quit": "Çık"
     },
     "file": {
       "title": "Dosya",
-      "newTab": "Yeni Sekme",
-      "newWindow": "Yeni Pencere",
-      "reopenClosedTab": "Son Kapatılan Sekmeyi Yeniden Aç",
-      "closeTab": "Sekmeyi Kapat",
-      "print": "Yazdır…"
+      "closeWindow": "Pencereyi Kapat"
     },
     "edit": {
       "title": "Düzen",
@@ -30,8 +23,6 @@
       "redo": "Yinele",
       "cut": "Kes",
       "copy": "Kopyala",
-      "copyPageLink": "Geçerli Sayfanın Bağlantısını Kopyala",
-      "copyPageName": "Geçerli Sayfanın Adını Kopyala",
       "paste": "Yapıştır",
       "pasteAndMatchStyle": "Yapıştır ve Stili Eşleştir",
       "selectAll": "Tümünü Seç",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Görünüm",
-      "reload": "Yeniden Yükle",
-      "forceReload": "Yeniden Yüklemeye Zorla",
-      "developerTools": "Geliştirici Araçlarını Aç/Kapat",
-      "sidebar": "Kenar Çubuğunu Göster/Gizle",
-      "zoomIn": "Yakınlaştır",
-      "zoomOut": "Uzaklaştır",
-      "actualSize": "Gerçek Boyut",
-      "fullScreen": "Tam Ekranı Aç/Kapat"
-    },
-    "history": {
-      "title": "Geçmiş",
-      "back": "Geri",
-      "forward": "İleri"
+      "developerTools": "Geliştirici Araçlarını Aç/Kapat"
     },
     "window": {
       "title": "Pencere",
       "minimize": "Simge Durumuna Küçült",
       "zoom": "Yakınlaştır",
-      "maximize": "Büyüt",
-      "previousTab": "Önceki Sekmeyi Göster",
-      "nextTab": "Sonraki Sekmeyi Göster",
       "bringAllToFront": "Tümünü Öne Getir"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Günlükleri Dosya Gezgini'nde Göster",
       "openConsole": "Konsolu Aç",
       "documentation": "Yardım ve Belgeleri Aç",
-      "whatsNewMac": "macOS için Leafen Yeniliklerini Aç",
-      "whatsNewWindows": "Windows için Leafen'deki Yenilikler'i aç"
+      "whatsNewMac": "macOS için Leafen Yeniliklerini Aç"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Bu çalışma alanı sunuluyor",
+    "open": "Leafen'i Aç",
     "toggleCommandSearch": "Komut Aramayı Aç/Kapat",
     "changeCommandSearchKey": "Komut Arama Kısayolunu Değiştir",
     "menuBarIcon": "Leafen'ı menü çubuğunda göster",
@@ -97,37 +73,10 @@
     "keepInBackground": "Arka Planda Çalıştır",
     "showImmediately": "Hemen Göster"
   },
-  "tabs": {
-    "newTab": "Yeni Sekme",
-    "newTabTip": "Yeni sekme",
-    "back": "Geri",
-    "forward": "İleri",
-    "openSidebar": "Kenar Çubuğunu Aç",
-    "closeSidebar": "Kenar Çubuğunu Kapat",
-    "closeTab": "{{title}} sekmesini kapat",
-    "untitled": "Sekme",
-    "appMenu": "Uygulama Menüsü",
-    "inbox": "Gelen Kutusu",
-    "compose": "Yeni",
-    "newPage": "Yeni sayfa",
-    "untitledGroup": "Başlıksız grup",
-    "groupHead_one": "{{name}}, {{count}} sekme",
-    "groupHead_other": "{{name}}, {{count}} sekme",
-    "expandGroup": "{{name}} grubunu genişlet",
-    "collapseGroup": "{{name}} öğesini daralt"
-  },
-  "caption": {
-    "minimize": "Simge durumuna küçült",
-    "maximize": "Ekranı kapla",
-    "restore": "Geri yükle",
-    "close": "Kapat"
-  },
   "text": {
     "addToDictionary": "Sözlüğe ekle",
     "disableSpellCheck": "Yazım denetimini kapat",
     "enableSpellCheck": "Yazım denetimini aç",
-    "openLinkInNewTab": "Bağlantıyı yeni sekmede aç",
-    "openLinkInNewWindow": "Bağlantıyı yeni pencerede aç",
     "openLinkInBrowser": "Bağlantıyı tarayıcıda aç",
     "copyEmail": "E-posta adresini kopyala",
     "copyLink": "Bağlantıyı kopyala",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen penceresini açamadı: {{error}}",
     "webviewMissing": "Leafen penceresini açmak için Microsoft Edge WebView2 Çalışma Zamanı gerekiyor. Sunulan sayfayı açmak için Tamam'ı seçin, yükleyin ve Leafen'i yeniden açın."
+  },
+  "systemAsk": {
+    "location": "Leafen konumunuzu yalnızca bir yer için “Mevcut konum”u seçtiğinizde kullanır.",
+    "camera": "Leafen kamerayı yalnızca bir sunucunun QR kodunu taramayı seçtiğinizde kullanır.",
+    "faceId": "Leafen, Face ID’yi yalnızca bu telefonun kendi Leafen’ine yeniden giriş yaptığınızda kullanır."
   }
 }

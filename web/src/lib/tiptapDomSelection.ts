@@ -1,4 +1,6 @@
+import { TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
+import { imeComposing } from "./fieldKeyBoundary";
 type SelectionRoot = Node & { getSelection?: () => Selection | null };
 type Snapshot = { selection: Selection; anchorNode: Node; anchorOffset: number; focusNode: Node; focusOffset: number };
 const snapshots = new WeakMap<Node, { value: Snapshot | null }>();
@@ -52,6 +54,48 @@ export function restoreNativeDomSelection(saved: Snapshot) {
       && selection.focusNode === saved.focusNode && selection.focusOffset === saved.focusOffset) return;
     try { selection.setBaseAndExtent(saved.anchorNode, saved.anchorOffset, saved.focusNode, saved.focusOffset); } catch { /* gone from the page */ }
   });
+}
+
+// A person's presses, drags, keys and typing, counted as they come; an editor
+// that drew its own selection since the last of them has seen none newer of theirs.
+let personActs = 0;
+const drawnAt = new WeakMap<EditorView, number>();
+if (typeof window !== "undefined") {
+  const act = () => { personActs += 1; };
+  for (const type of ["keydown", "pointerdown", "mousedown", "touchstart", "touchmove", "compositionstart", "beforeinput"]) {
+    window.addEventListener(type, act, { capture: true, passive: true });
+  }
+  window.addEventListener("pointermove", (event) => { if (event.buttons) act(); }, { capture: true, passive: true });
+}
+
+/**
+ * An editor has put its own selection on the page (a projection drawing
+ * blocks moved or changed). Until the person next presses, keys or types, a
+ * different selection the page shows there is a drawing's, not theirs: a
+ * block drawn anew in another frame takes it with its content, to that
+ * frame's start or the block beside.
+ */
+export function noteNativeDomSelectionDrawn(view: EditorView) { drawnAt.set(view, personActs); }
+
+/**
+ * Whether the selection the page shows in this editor may be where a drawing
+ * left it rather than where the person has it: the editor drew its own since
+ * the person last acted, or a node view's commit that moved it with its
+ * contentDOM has yet to put it back (restoreNativeDomSelection). A projection
+ * that read it then took it for the person's: a line ⌘⇧↓ moved kept its caret
+ * at its start, or in the line after it, and the letters and keys that came
+ * next went there (2026-12-09).
+ */
+export function nativeDomSelectionUnsettled(view: EditorView) { return drawnAt.get(view) === personActs || restoring.size > 0; }
+
+/** Puts the browser's selection where its editor has it, a drawing having moved it (nativeDomSelectionUnsettled). */
+export function putNativeDomSelectionBack(view: EditorView) {
+  const { selection } = view.state, shown = view.dom.ownerDocument.getSelection();
+  if (!(selection instanceof TextSelection) || !shown || imeComposing(view) || !view.hasFocus()) return;
+  const anchor = view.domAtPos(selection.anchor), head = view.domAtPos(selection.head);
+  if (shown.anchorNode === anchor.node && shown.anchorOffset === anchor.offset
+    && shown.focusNode === head.node && shown.focusOffset === head.offset) return;
+  try { shown.setBaseAndExtent(anchor.node, anchor.offset, head.node, head.offset); } catch { /* gone from the page */ }
 }
 
 export function invalidateNativeDomSelection(root: Node) { snapshots.delete(root); }

@@ -1,13 +1,12 @@
 /* A date window's lists of choices and of zones (DateEditorChoices), their windows the date window's (choiceMenu,
    zoneMenu, PropertyDateEditor.module.css). */
-/* Its rows stand 1px apart, as Notion's date lists (seen 2026-11-05: 4px in, 28px rows, 181 for six). */
+/* Its rows stand 1px apart, as the date lists (4px in, 28px rows, 181 for six). */
 .choiceList {
   display: flex;
   flex-direction: column;
   gap: 1px;
 }
-/* A row's words 14px on a 120% line, as Notion's date and schedule lists (seen 2026-12-08 in Chrome at 1440, dpr 1, in
-   two tabs at different times: "전체 날짜", "알림 없음", "일", "1일", "일요일" and "오전 3:15" 14px, 16.8 high). */
+/* A row's words 14px on a 120% line, as in the date and schedule lists. */
 .choiceOption {
   display: flex;
   align-items: center;
@@ -31,9 +30,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Two lines, as Notion's "자정 전후 / 자정~오전 3시" (seen 2026-10-25; 2026-12-08 at 1440, dpr 1, two tabs): 45px high, 4px
-   in at its top and foot, its 12px second line on the first's 16.8 line 2px under it, and its ✓ by the first line, 3px
-   under the row's inside top, not in the row's middle. */
+/* Two lines: 45px high, 4px in at its top and foot, its 12px second line on the first's 16.8 line 2px under it, and
+   its ✓ by the first line, 3px under the row's inside top, not in the row's middle. */
 .choiceTwoLine {
   min-height: 45px;
   padding-block: 4px;
@@ -51,8 +49,8 @@
   align-self: flex-start;
   margin-top: 3px;
 }
-/* A line between two rows, 4px from each, as Notion's: the weekday list's "일" and "일요일" 37 apart (seen 2026-12-08
-   at 1440, dpr 1, two tabs) — the list's 1px between rows on either side of the line's 3. */
+/* A line between two rows, 4px from each: the weekday list's "일" and "일요일" 37 apart — the list's 1px between rows
+   on either side of the line's 3. */
 .choiceRule {
   height: 1px;
   margin: 3px 8px;
@@ -65,9 +63,7 @@
 }
 /* A row the arrow keys moved to in a list whose search keeps the focus (the
    zones') has the hovered ground and the keyboard's ring, and the search
-   lets its own ring go meanwhile, as Notion's (seen 2026-11-14: "lon", ↓ —
-   the first zone rgba(255,255,255,.055) ringed 2px #191919, 4px #2383e2,
-   the search field unringed). A row the typing alone lit shows nothing. */
+   lets its own ring go meanwhile. A row the typing alone lit shows nothing. */
 .choiceOption[data-active="true"][data-focus-visible="true"] {
   background: var(--bg-hover);
   box-shadow: var(--keyboard-focus-ring);
@@ -107,10 +103,9 @@
    apart under a 12px label 6px under the group's top and 8px over its first
    row; each zone a 45px row, its city over its offset 2px under it, the two
    centred, each on one line cut short at its end, the offset in the
-   secondary grey, as Notion's (seen 2026-11-14: rows 8px in at 4px, the
-   city 14px and the offset 12px each 16.8px high — the row's 120% line
-   height — and the label's 14.4px on a 14.9px head, NotionSelect's
-   groupHeadLine). */
+   secondary grey (rows 8px in at 4px, the city 14px and the offset 12px each
+   16.8px high — the row's 120% line height — and the label's 14.4px on a
+   14.9px head, MenuSelect's groupHeadLine). */
 .zoneList [role="group"] {
   display: flex;
   flex-direction: column;
@@ -138,8 +133,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The chosen zone's check, 16px, at the row's end level with its city, as
-   Notion's (seen 2026-11-14: its box 3px under the row's padding). */
+/* The chosen zone's check, 16px, at the row's end level with its city (its
+   box 3px under the row's padding). */
 .zoneCheck {
   display: flex;
   flex: none;
@@ -152,7 +147,7 @@
   overflow-y: auto;
 }
 .zoneGroupLabel {
-  composes: groupHeadLine from "./NotionSelect.module.css";
+  composes: groupHeadLine from "./MenuSelect.module.css";
   margin-block: 6px 8px;
   padding-inline: 8px;
   color: var(--text-secondary);
@@ -162,7 +157,7 @@
   font-size: 12px;
 }
 /* A search nothing answers: under the zones' head a 28px row, its words
-   14px further in, in the secondary grey, as Notion's (seen 2026-11-14). */
+   14px further in, in the secondary grey. */
 .zoneEmpty {
   display: flex;
   align-items: center;

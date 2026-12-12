@@ -3,10 +3,9 @@ package app
 // An address the workspace invited to become a member, its invitation still
 // waiting, is a member to be and not a guest wherever the "@" menu and the
 // person pickers offer it (people_value_invitees.go): marked "제한됨" when
-// invited as a restricted member and nothing otherwise, as Notion's "@" marks
-// only guests and restricted members (seen 2026-11-07, 2026-11-11). An address
-// only a page is shared with stays a guest, as Notion's "@" marks a guest
-// invited by an address (seen 2026-11-12).
+// invited as a restricted member and nothing otherwise, as "@" marks only
+// guests and restricted members. An address only a page is shared with
+// stays a guest, as "@" marks a guest invited by an address.
 
 // pendingMembershipInvitationSQL is an EXISTS that holds while the workspace
 // workspaceExpression has a waiting membership invitation for the address

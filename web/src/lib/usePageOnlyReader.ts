@@ -7,6 +7,7 @@ import { answeredUnlessAway, isServerUnreachable } from "./serverReach";
 import { onServerAnswersAgain, serverAskSignal } from "./serverAnswers";
 import { usePageSharingRevision } from "./pageSharingEvents";
 import { keepRowPageReads, readKeptRowPage } from "./keptRowPage";
+import type { KeptRowPage } from "./localFirstProductCache";
 import { afterNextPaint } from "./afterPress";
 import type { Session } from "@/types";
 
@@ -19,6 +20,16 @@ export type PageReach = "private" | "people" | "workspace" | "web" | "site";
 // lock beside "공유" and its "개인 페이지" once the tab was reloaded).
 const lastKnown = new Map<string, PageReach>();
 
+// The pages, as their summary last said, that are another person's private
+// pages — shared with the reader, or under one shared with them: moved among
+// the reader's private pages, such a page becomes the reader's alone
+// (heldByAnotherNow).
+const anothersPrivate = new Map<string, boolean>();
+
+function noteHolder(state: PublicMutationState) {
+  anothersPrivate.set(state.pageId, Boolean(state.accessOwner?.privatePage && !state.accessOwner.isCurrent));
+}
+
 /** A page's reach as its sharing summary says. */
 function reachOf(state: PublicMutationState): PageReach {
   return state.site?.published ? "site" : state.webSharingEnabled || state.inheritedWebLink ? "web"
@@ -28,9 +39,8 @@ function reachOf(state: PublicMutationState): PageReach {
 // Pages moved from this tab, counted: a page's reach goes with its place —
 // under a page only its mover opens, only its mover's; at a teamspace's top,
 // its members' — and every page's under it with it, so what shows a page's
-// reach reads it again, as Notion's top bar shows the lock beside "공유" as
-// such a move lands (seen 2026-12-02 in its Business trial, two tabs at two
-// times; before, a teamspace's page moved under a private page kept its
+// reach reads it again, so the top bar shows the lock beside "공유" as such a
+// move lands (before, a teamspace's page moved under a private page kept its
 // teamspace's face until the tab was reloaded).
 let movedHere = 0;
 const moveListeners = new Set<() => void>();
@@ -52,7 +62,7 @@ const followMoves = (listener: () => void) => {
  * A page made on this device reaches, until the server says, as far as it
  * was made to: its parent's reach, or only its maker for a page made among
  * their private pages; its top bar shows that at once, "개인 페이지" and the
- * lock beside "공유" with it, as Notion's (2026-11-12: on a stalled network a
+ * lock beside "공유" with it (2026-11-12: on a stalled network a
  * page made here showed neither until the server could answer). Kept with its
  * copy here, as any page's reach (keptRowPage.ts).
  */
@@ -110,7 +120,7 @@ export function usePageReach(session: Session | undefined | null, pageId: string
     let answered = false;
     // Until the server answers, what this device kept.
     if (!lastKnown.has(pageId)) {
-      void readKeptRowPage(session, pageId).then((kept) => {
+      void readKeptReach(session, pageId).then((kept) => {
         if (!controller.signal.aborted && !answered && kept?.reach && !lastKnown.has(pageId)) setOnlyReader({ pageId, value: kept.reach });
       });
     }
@@ -119,6 +129,7 @@ export function usePageReach(session: Session | undefined | null, pageId: string
       ({ state }) => {
         if (controller.signal.aborted) return;
         answered = true;
+        noteHolder(state);
         heard(session, { pageId, value: reachOf(state) }, asked);
       },
       (error: unknown) => {
@@ -131,6 +142,20 @@ export function usePageReach(session: Session | undefined | null, pageId: string
     return () => controller.abort();
   }, [session, pageId, revision, changes, sharedElsewhere, moved]);
   return onlyReader && onlyReader.pageId === pageId ? onlyReader.value : pageId ? lastKnown.get(pageId) : undefined;
+}
+
+// What this device kept of a page, read once for the readers of its reach
+// that open with it (the top bar, the published site's band), not by each.
+const keptReading = new Map<string, Promise<KeptRowPage | null>>();
+
+function readKeptReach(session: Session, pageId: string): Promise<KeptRowPage | null> {
+  const key = `${session.user.id}\u0000${pageId}`;
+  const under = keptReading.get(key);
+  if (under) return under;
+  const read = readKeptRowPage(session, pageId);
+  keptReading.set(key, read);
+  void read.finally(() => { if (keptReading.get(key) === read) keptReading.delete(key); });
+  return read;
 }
 
 /**
@@ -164,12 +189,22 @@ async function readReach(session: Session, pageId: string, asked: number, known:
   try {
     const { state } = await answeredUnlessAway(publicMutationService.summary(session, pageId, serverAskSignal(), true));
     const reach = reachOf(state);
+    noteHolder(state);
     lastKnown.set(pageId, reach);
     heardAt.set(pageId, asked);
     return reach;
   } catch {
     return known;
   }
+}
+
+/**
+ * Whether a page is another person's private page as it is now, read as
+ * its reach is (pageReachNow): false where the server says nothing of it.
+ */
+export async function heldByAnotherNow(session: Session, pageId: string): Promise<boolean> {
+  await pageReachNow(session, pageId);
+  return anothersPrivate.get(pageId) ?? false;
 }
 
 /**

@@ -1,10 +1,10 @@
-import { readsRightToLeft } from "@/lib/readingDirection";
+import { inlineScrolled, readsRightToLeft } from "@/lib/readingDirection";
 
 /**
  * How far into a timeline's days, from their start edge along the reading
  * direction, the table laid over them reaches; 0 with it shut. The days
- * shown start past it: Notion's arrows and pulled-out titles stand beside
- * the table's edge (seen 2026-11-11).
+ * shown start past it: arrows and pulled-out titles stand beside
+ * the table's edge.
  */
 export function timelineTableCover(scroller: HTMLElement) {
   const table = scroller.parentElement?.querySelector("[data-timeline-table-pane]");
@@ -24,4 +24,15 @@ export function timelineMarginBleed(scroller: HTMLElement) {
   if (!box) return 0;
   const view = scroller.getBoundingClientRect(), own = box.getBoundingClientRect();
   return Math.max(0, readsRightToLeft(scroller) ? view.right - own.right : own.left - view.left);
+}
+
+/**
+ * The time ‹ or › brings to the middle of a timeline's box: half the days
+ * shown — past a table laid over them — before or after the time in its
+ * middle now, from wherever its viewer has scrolled it, at every zoom alike.
+ * `timeAt` reads the time a number of columns from the window's start.
+ */
+export function timelineSteppedMiddle(scroller: HTMLElement, direction: 1 | -1, dayWidth: number, timeAt: (columns: number) => number) {
+  const half = (scroller.clientWidth - timelineTableCover(scroller)) / 2;
+  return timeAt((inlineScrolled(scroller) + scroller.clientWidth / 2 + direction * half) / dayWidth);
 }

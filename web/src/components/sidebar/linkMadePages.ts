@@ -2,8 +2,7 @@ import { useSyncExternalStore } from "react";
 
 /**
  * The pages made with each page link row's "+" since this tab opened, listed
- * under that row from the press, as Notion's sidebar lists them there. Notion
- * keeps such a page under the link itself, in no page's body; here it is made
+ * under that row from the press. Such a page is made
  * in the linked page, where "추가 대상" says it goes, so the row lists it only
  * while this tab lives.
  */

@@ -10,8 +10,8 @@ import (
 )
 
 // A duplicated or copied database keeps its sub-item, dependency and task
-// settings and what it was made as (data_source_starter_identity.go), as
-// Notion's duplicate keeps a database's settings. The copy takes
+// settings and what it was made as (data_source_starter_identity.go). The
+// copy takes
 // them once all its rows are in place, so that no dependent task's dates move
 // for the rows the copy wrote; they name the copy's own properties.
 

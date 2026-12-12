@@ -12,10 +12,12 @@
 import { connect } from "./leafen-app-sdk.js";
 import { lightWords, showLight } from "./light.js";
 import { nameScreen, shapedWords, sharedWords } from "./screen-words.js";
+import { showUnopened } from "./unopened.js";
 import { addFonts, canDraw, engines, opened, openFile, readHangulFonts, startEngine } from "./craft-host.js";
 import { watchCellEditing } from "./cell-editing.js";
 import { closeOpeningMessage } from "./opening-message.js";
 import { keepInside } from "./outside.js";
+import { fitEngine, keepOneDocument } from "./engine-fit.js";
 import { savingState } from "./saving.js";
 import { closeByEscape } from "./closing-key.js";
 import { blank, readPlace, showPlace, watchReading } from "./handover.js";
@@ -47,6 +49,8 @@ const contentTypes = {
 // Leafen connects the frame no language is known, and a frame that never
 // connects says why in English.
 let say = { failed: "This document couldn’t be opened." };
+// The words said of a file that read but couldn't be opened (unopened.js), and the file's format.
+let unopened = {}, ext = "";
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 // Whether the editor has the file open and shows it.
 const editing = () => !stage.hidden && !stage.classList.contains("behind");
@@ -56,6 +60,7 @@ try {
   const korean = String(leafen.context.locale).startsWith("ko");
   say = { ...(korean ? lightWords.ko : lightWords.en), ...sharedWords(leafen.context, "light"),
     ...shapedWords(leafen.context, { functions: { slide: ["at", "of"] }, lists: [], keys: {} }) };
+  unopened = sharedWords(leafen.context, "unopened");
   nameScreen(leafen.context);
   document.documentElement.dataset.theme = leafen.context.theme;
   const escape = closeByEscape(leafen, { reading: () => !editing() });
@@ -64,8 +69,8 @@ try {
     state.textContent = say.none;
   } else {
     state.textContent = say.loading;
-    const ext = /\.(docx|xlsx|pptx)$/iu.exec(file.name)?.[1]?.toLowerCase()
-      ?? Object.keys(contentTypes).find((key) => contentTypes[key] === file.contentType);
+    ext = /\.(docx|xlsx|pptx)$/iu.exec(file.name)?.[1]?.toLowerCase()
+      ?? Object.keys(contentTypes).find((key) => contentTypes[key] === file.contentType) ?? "";
     if (!ext) throw new Error("not an Office file");
     const reading = leafen.api("GET", `/files/${encodeURIComponent(file.fileId)}`).then((read) => {
       if (read.status !== 200 || !(read.body instanceof ArrayBuffer)) throw new Error(`read ${read.status}`);
@@ -78,8 +83,10 @@ try {
       bar.hidden = false;
       status.textContent = why;
     };
+    // A file read whole that the light view can't make out is damaged, or another kind of file (unopened.js).
     const draw = () => reading.then((bytes) => showLight(ext, new Uint8Array(bytes), say, { root: page, tabs,
-      place: (text) => { if (page.isConnected) status.textContent = `${note} · ${text}`; } }));
+      place: (text) => { if (page.isConnected) status.textContent = `${note} · ${text}`; } })
+      .catch((error) => { throw Object.assign(error instanceof Error ? error : new Error(String(error)), { unreadable: true }); }));
     // Keys go to what shows: the editor once it has the file, else the light
     // view, which they scroll. Only while the window has the focus, which is
     // never taken from Leafen around it.
@@ -174,6 +181,7 @@ try {
           }
         }
         reveal(loaded);
+        keepOneDocument(loaded.control, canvas, ext, loaded.name, () => leafen.notice(say.newElsewhere).catch(() => undefined));
         if (ext === "xlsx") await closeOpeningMessage(loaded.control, canvas).catch(() => undefined);
         // A message still shown keeps Escape, which dismisses it.
         const { message, dialog } = await loaded.control.uiInspect().catch(() => ({}));
@@ -202,7 +210,7 @@ try {
   bar.hidden = true;
   stage.hidden = true;
   state.hidden = false;
-  state.textContent = say.failed;
+  showUnopened(state, say.failed, unopened, error?.unreadable ? ext : "");
   state.dataset.error = String(error?.message ?? error);
 }
 
@@ -226,8 +234,24 @@ function screenKind(context) {
 async function load(leafen, file, ext, reading, shown) {
   const engine = engines[ext];
   // The engine reads a document's format from its name, so a name without it gains it.
-  const name = file.name.toLowerCase().endsWith(`.${ext}`) ? file.name : `${file.name}.${ext}`;
-  const saving = savingState({ leafen, say, status, saveButton, contentType: contentTypes[ext] });
+  let name = file.name.toLowerCase().endsWith(`.${ext}`) ? file.name : `${file.name}.${ext}`;
+  // A copy kept in place of the file takes its name in the engine's title: the
+  // word processor renames its document (its Save hands it over under that
+  // name from then on); the spreadsheet and the presentations have no way to,
+  // and the bar names the copy instead (saving.js).
+  const copied = async (copy) => {
+    if (ext !== "docx") return false;
+    await globalThis[engine.app].execute("file.rename", { name: copy });
+    name = copy.toLowerCase().endsWith(`.${ext}`) ? copy : `${copy}.${ext}`;
+    return true;
+  };
+  const saving = savingState({ leafen, say, status, saveButton, contentType: contentTypes[ext], copied });
+  // A PDF the engine prints, or exports, Leafen prints, where it can be kept
+  // as a PDF too — the spreadsheet's with its text in fonts that have it,
+  // asking the engine which of its cells are bold.
+  const printable = engine.printable ?? ((pdf) => pdf);
+  const print = (bytes) => (bytes ? Promise.resolve(printable(new Uint8Array(bytes), globalThis[engine.app])).then((pdf) => leafen.printDocument(pdf)) : Promise.reject(new Error("no PDF")))
+    .catch(() => leafen.notice(say.printFailed)).catch(() => undefined);
   const handOver = ({ name: handed, bytes, export: exported }) => {
     if (!bytes) return;
     const kind = /\.([a-z0-9]+)$/iu.exec(String(handed ?? ""))?.[1]?.toLowerCase();
@@ -237,10 +261,10 @@ async function load(leafen, file, ext, reading, shown) {
       return leafen.notice(say.openElsewhere).catch(() => undefined);
     }
     if (kind === ext && !exported) return saving.save(bytes);
-    // A PDF prints — the engines' Print hands one over — where it can be kept
-    // as a PDF; any other export, or a copy, Leafen downloads, as the frame
-    // can't. A Leafen without downloads for apps says where to get the file.
-    if (kind === "pdf") return leafen.printDocument(new Uint8Array(bytes)).catch(() => leafen.notice(say.printFailed));
+    // A PDF prints — the presentations' Print hands one over — where it can
+    // be kept as a PDF; any other export, or a copy, Leafen downloads, as the
+    // frame can't. A Leafen without downloads for apps says where to get the file.
+    if (kind === "pdf") return print(bytes);
     const named = String(handed ?? "").split(/[\\/]/u).pop() || name;
     return leafen.downloadFile(new Uint8Array(bytes), named).catch((error) =>
       leafen.notice(error?.code === "LEAFEN_APP_BRIDGE_UNKNOWN_CALL" ? say.exportElsewhere : say.downloadFailed)).catch(() => undefined);
@@ -263,6 +287,7 @@ async function load(leafen, file, ext, reading, shown) {
     failed: ({ error }) => fail(new Error(String(error ?? "the editor couldn't start"))),
     dirty: ({ dirty }) => { if (dirty) saving.changed(); },
     save: handOver,
+    print,
   }).catch(fail);
   try {
     // The engine says it is ready while its module is still starting.
@@ -272,8 +297,9 @@ async function load(leafen, file, ext, reading, shown) {
   }
   const bytes = await reading;
   const control = globalThis[engine.app];
+  await fitEngine(control, ext, leafen.context);
   await addFonts(control, await fonts);
   openFile(engine, canvas, name, bytes.slice(0));
   await Promise.race([opened(control, name), broke]);
-  return { control, saving };
+  return { control, saving, name: () => name };
 }

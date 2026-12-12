@@ -1,6 +1,6 @@
-// What changed from one short text to another, as Notion's updates mark a
-// changed equation (seen 2026-11-13: "\int_0^1 x\,dx = \frac{1}{2}" to
-// "\int_0^2 x\,dx = 2" strikes the 1 and "\frac{1}{2}" and marks each 2):
+// What changed from one short text to another, as the updates mark a
+// changed equation ("\int_0^1 x\,dx = \frac{1}{2}" to "\int_0^2 x\,dx = 2"
+// strikes the 1 and "\frac{1}{2}" and marks each 2):
 // the characters both keep, the longest run of them in order, between what
 // went and what came; a kept run no longer than the change on each side of
 // it goes and comes back with them, so a word changes whole. Texts too long

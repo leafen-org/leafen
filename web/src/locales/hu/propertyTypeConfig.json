@@ -4,6 +4,8 @@
   "addRelationFirst": "Először adj hozzá egy kapcsolat típusú tulajdonságot",
   "choose": "Kiválasztás",
   "calculate": "Számítás",
+  "rollupTargetTypeChangedBand": "A tulajdonság, amelyet ez összesít, új típust kapott. Válaszd ki újra a tulajdonságot, hogy helyrehozd.",
+  "rollupTargetTypeChangedTip": "A tulajdonság, amelyet ez összesít, új típust kapott. Szerkeszd a tulajdonságot, hogy helyrehozd.",
   "cancelRelationCreation": "Kapcsolat létrehozásának megszakítása",
   "defaultOptionName": "Opció",
   "formula": "Képlet",

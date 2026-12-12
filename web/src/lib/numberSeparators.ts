@@ -1,9 +1,10 @@
 /**
- * The separators the account's "숫자 형식" chooses, as Notion's (seen
- * 2026-10-02): numbers, currencies and chart labels keep the language's form
+ * The separators the account's "숫자 형식" chooses: numbers, currencies and
+ * chart labels keep the language's form
  * but take "1,000,000.00"'s or "1.000.000,00"'s separators; the default
  * keeps the language's. The account's display preferences set it
- * (displayPreferences.ts), and a change restarts the app, as Notion's does.
+ * (displayPreferences.ts), and a change restarts the app, so every number on
+ * screen takes it at once.
  */
 export type NumberSeparatorChoice = "default" | "comma_period" | "period_comma";
 

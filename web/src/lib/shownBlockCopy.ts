@@ -1,11 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 // A block can be drawn twice: an inline database opened alone in a side or
-// center peek is drawn there and on the page under it, as Notion's is (seen
-// 2026-11-09). What is asked of the block — a window it opens, the place a
-// window is found from — goes to one of them, the copy that shows: the one
-// drawn alone while it is, as pressing the page beside Notion's peek closes
-// the peek first.
+// center peek is drawn there and on the page under it. What is asked of the
+// block — a window it opens, the place a window is found from — goes to one
+// of them, the copy that shows: the one drawn alone while it is, as pressing
+// the page beside the peek closes the peek first.
 
 // The copies drawn alone by block (a peek's, or the database's own page's,
 // where no other is drawn), counted as they come and go.

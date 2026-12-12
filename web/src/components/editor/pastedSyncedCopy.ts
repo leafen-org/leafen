@@ -16,12 +16,11 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 
 /**
  * Whether blocks of a page in this workspace can become a synced copy here:
- * only those of the edited page's own workspace, as Notion's (seen
- * 2026-12-02 in Chrome: blocks pasted from another workspace's page offered
- * "붙여넣기" and "페이지 링크" alone; a link to a block on another
- * workspace's page, pasted in an empty line, offered "멘션" and "URL" alone,
- * either way between two workspaces in two tabs, where a link to a block of
- * the same workspace offered "동기화된 블록" between them). The two
+ * only those of the edited page's own workspace (blocks pasted from another
+ * workspace's page offer "붙여넣기" and "페이지 링크" alone; a link to a block
+ * on another workspace's page, pasted in an empty line, offers "멘션" and
+ * "URL" alone, where a link to a block of the same workspace offers "동기화된
+ * 블록"). The two
  * workspaces' people and access differ, and one block would be changed from
  * both. A source whose workspace isn't known — a copy made before copies
  * named it, a page not in the page list — is taken as this one's.
@@ -80,9 +79,9 @@ function putSyncedCopy(adapter: NativeEditorGraphAdapter, spot: SyncedCopySpot, 
 }
 
 /**
- * Puts a synced copy of blocks where what was pasted here says, as Notion's
- * "동기화된 블록" for blocks pasted from another page and for a pasted link to
- * a block (seen 2026-11-05, 2026-11-11): the blocks become the original of a
+ * Puts a synced copy of blocks where what was pasted here says ("동기화된
+ * 블록" for blocks pasted from another page and for a pasted link to a
+ * block): the blocks become the original of a
  * new synced block where they stand, on their page or this one; a lone block
  * that already is a synced block is copied as it is. ⌘Z puts the blocks back
  * where they were as one step with the copy. `still` says whether what was

@@ -5,28 +5,35 @@ import { PhoneSheetGroup, PhoneSheetRow, phoneSheetStyles as sheet } from "@/com
 import { SettingsSectionIcon, useSettingsLabels } from "./settingsWindowLabels";
 import type { AccountSettingsSection } from "@/components/account/AccountSettingsPage";
 import { AccountPhoneDangerZone } from "@/components/account/AccountSecurityShare";
-import type { Session } from "@/types";
+import type { Session, Workspace } from "@/types";
+import { styles as accountStyles } from "@/components/account/accountSettingsStyles";
+import { useWorkspaceSettingsOverview } from "./useWorkspaceSettingsOverview";
+import { WorkspaceDeleteRow } from "./WorkspaceDeleteRow";
+import { WorkspaceLeaveRow } from "./WorkspaceLeaveRow";
+import { canManageWorkspace } from "./workspaceSettingsPageModel";
 import type { SettingsGroup, SettingsSection } from "./settingsWindowModel";
+import { SERVER_ADMIN_LINE } from "@/components/serverAdmin/serverAdminModel";
 import phoneStyles from "./SettingsPhone.module.css";
 import styles from "./SettingsWindow.module.css";
 
 /**
- * A phone's settings, as Notion's in iPhone Safari (seen 2026-11-14, 402pt):
+ * A phone's settings:
  * a whole screen under a 44px head — "‹" at its left, which leaves it, and
  * "설정" on the head's top line in its middle, over a hairline — and under it
  * one long screen of the person's own settings, a section after another,
  * each under its 20px title, "알림" first, the password and passkeys at the
  * top of "기본 설정". Leafen's account and its servers follow them, then
- * "위험 구역" with the account's deletion, which ends Notion's; the
+ * "위험 구역" with leaving the workspace and the workspace's and the
+ * account's deletion; the
  * workspace's, the features', the administration's and the server's
- * sections, which Notion's phone doesn't hold, are rows at its end, each
+ * sections are rows at its end, each
  * opening a screen of its own whose "‹" comes back to them.
  */
 export const PHONE_SETTINGS_SECTIONS: readonly AccountSettingsSection[] = ["notifications", "preferences", "account", "servers"];
 
 /**
  * The phone settings' head; a screen that stands alone has "완료" at its
- * end in place of "‹", as Notion's phone "멤버" (seen 2026-11-15 at 402).
+ * end in place of "‹".
  */
 export function SettingsPhoneHead({ title, titleId, onBack, onDone }: { title: string; titleId: string; onBack?(): void; onDone?(): void }) {
   const { t } = useTranslation("common");
@@ -78,20 +85,55 @@ export function SettingsPhoneSection({ part, title, children }: { part: string; 
   );
 }
 
-/** "위험 구역" after the person's own sections, as Notion's last (seen 2026-11-14): deleting the account. */
-export function SettingsPhoneDangerZone({ session, onDeleted }: { session: Session; onDeleted: () => void }) {
+/** What the phone's "위험 구역" needs for the workspace's own rows, besides the workspace: the window's. */
+export type SettingsPhoneWorkspace = {
+  workspaces: Workspace[];
+  onWorkspaceChange(workspace: Workspace): void;
+  onWorkspaceDeleted(workspaceId: string): void | Promise<void>;
+  onWorkspaceRefresh(): Promise<void>;
+};
+
+/**
+ * "위험 구역" after the person's own sections, the workspace's rows over
+ * deleting the account: "워크스페이스 나가기" for anyone in it, its owners
+ * too, then for its owner "워크스페이스 삭제하기", whose 일반 screen leaves
+ * it here (WorkspaceSettingsOverview) — one screen holds them all, as its
+ * 일반 holds a member's leaving too.
+ */
+export function SettingsPhoneDangerZone({ session, onDeleted, workspace, owned, onNavigate }: {
+  session: Session;
+  onDeleted: () => void;
+  workspace: Workspace | null;
+  owned: SettingsPhoneWorkspace;
+  /** Closes the settings on another of the app's addresses, as leaving does. */
+  onNavigate(path: string): void;
+}) {
   const { t } = useTranslation("workspaceSettingsDialog");
+  const ownWorkspace = workspace && !workspace.guest && canManageWorkspace(workspace) ? workspace : null;
   return (
     <SettingsPhoneSection part="section-danger" title={t("dangerZoneTitle")}>
-      <AccountPhoneDangerZone session={session} onDeleted={onDeleted} />
+      <AccountPhoneDangerZone session={session} onDeleted={onDeleted}
+        before={<>
+          {workspace ? <WorkspaceLeaveRow session={session} workspace={workspace} onNavigate={onNavigate}
+            onWorkspaceRefresh={owned.onWorkspaceRefresh} classes={accountStyles} /> : null}
+          {ownWorkspace ? <SettingsPhoneWorkspaceDelete session={session} workspace={ownWorkspace} owned={owned} /> : null}
+        </>} />
     </SettingsPhoneSection>
   );
+}
+
+function SettingsPhoneWorkspaceDelete({ session, workspace, owned: { workspaces, onWorkspaceChange, onWorkspaceDeleted } }:
+  { session: Session; workspace: Workspace; owned: SettingsPhoneWorkspace }) {
+  const { t } = useTranslation("workspaceSettingsDialog");
+  const overview = useWorkspaceSettingsOverview({ session, workspace, workspaces, canManageWorkspace: true,
+    onWorkspaceChange, onWorkspaceDeleted, message: t });
+  return <WorkspaceDeleteRow session={session} workspace={workspace} workspaces={workspaces} overview={overview} classes={accountStyles} />;
 }
 
 /** The sections past the person's own, as rows under their groups' names. */
 export function SettingsPhoneMore({ groups, newVersion, onOpen }: {
   groups: SettingsGroup[];
-  /** The server has a newer version: its updates' row is marked, as the list's item is. */
+  /** A newer version marks the server management page's row, as it does the list's item (updatesSeen.ts). */
   newVersion: boolean;
   onOpen(section: SettingsSection): void;
 }) {
@@ -103,7 +145,7 @@ export function SettingsPhoneMore({ groups, newVersion, onOpen }: {
         <PhoneSheetGroup key={group.id} label={labels.group(group.id)}>
           {group.sections.map((item) => (
             <PhoneSheetRow key={item} icon={<SettingsSectionIcon section={item} />} label={labels.section(item)}
-              value={item === "server-updates" && newVersion
+              value={item === SERVER_ADMIN_LINE && newVersion
                 ? <span className={styles.updateMarker} data-update-available aria-label={labels.newVersion} /> : undefined}
               data={{ "data-settings-section": item }} onPress={() => onOpen(item)} />
           ))}

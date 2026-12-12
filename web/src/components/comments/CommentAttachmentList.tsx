@@ -20,8 +20,7 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 export type { CommentFileEditor } from "./CommentFileMenu";
 
 /**
- * A comment's files after its text, as Notion's (seen 2026-09-30; laid out
- * as seen 2026-11-29 in Chrome at 1440, dpr 1): its pictures first — up to
+ * A comment's files after its text: its pictures first — up to
  * three under each other, each whole within 240 square; four as 48 squares
  * cut to fill on one line, 4 apart; from five the first three so and the
  * fourth under a "+N" naming the rest — then its other files' chips, each
@@ -30,12 +29,10 @@ export type { CommentFileEditor } from "./CommentFileMenu";
  * or the "+N" from the fourth, opens the comment's pictures in the picture
  * view (CommentPictureView); a chip, with its name and size, opens by the
  * one rule a file opens by (fileOpenRule.ts) — Leafen's preview of a Word,
- * Excel, PowerPoint or PDF file, as Notion's opens its preview (seen
- * 2026-11-29, a Word and a PDF file, two tabs) with its "페이지에 추가", with
+ * Excel, PowerPoint or PDF file, with
  * no app, which has no place to save a comment's file back to — else opens
- * at its address in a new tab, where the browser shows what it can, as
- * Notion's comment file does (a Markdown file, seen 2026-12-05 in two tabs;
- * an app's window, which opens no tab, saves it) — and its "…"
+ * at its address in a new tab, where the browser shows what it can (an
+ * app's window, which opens no tab, saves it) — and its "…"
  * offers deleting it from the comment (the comment's writer), viewing the
  * original and downloading (useCommentFileMenu). A picture whole within 240
  * shows its own "⋯" with that menu under the pointer (CommentPictureTools).
@@ -47,7 +44,7 @@ export function CommentAttachmentList({ comment, attachments, canRemove, editor,
   canRemove: boolean;
   editor?: CommentFileEditor;
   onRemove: (fileId: string) => void;
-  /** Whether its pictures show their tools under the pointer: not in a card under its block, as Notion's narrow page. */
+  /** Whether its pictures show their tools under the pointer: not in a card under its block. */
   pictureTools?: boolean;
 }) {
   const [viewing, setViewing] = useState<number | null>(null);
@@ -80,12 +77,9 @@ export function CommentAttachmentList({ comment, attachments, canRemove, editor,
 }
 
 // A picture that couldn't be loaded shows the page's failure state at the
-// picture's size, as an image in Notion's pages and feed does (seen
-// 2026-10-21); Notion's own comment files don't go missing. The fourth of
-// five or more carries "+N" over it, white bold on a 40% black veil (seen
-// 2026-11-29), and is named by it. Its file's name names it to a screen
-// reader but shows no browser tip under a resting pointer, as Notion's
-// picture shows none (seen 2026-12-02, two tabs, 3 s at rest).
+// picture's size, as an image in a page or a feed does. The fourth of
+// five or more carries "+N" over it, white bold on a 40% black veil, and is named by it. Its file's name names it to a screen
+// reader but shows no browser tip under a resting pointer.
 function CommentImage({ file, small, rest, onOpen, tools }: {
   file: CommentAttachment;
   small: boolean;
@@ -128,21 +122,17 @@ type PictureToolsProps = {
   onRemove: () => void;
 };
 
-/** How wide a picture is drawn, border and all, to carry full screen and download beside its "⋯" (Notion's 231, seen 2026-12-02). */
+/** How wide a picture is drawn, border and all, to carry full screen and download beside its "⋯". */
 const FULL_TOOLS_WIDTH = 231;
 
 /**
- * A sent picture's tools under the pointer, as Notion's (seen 2026-12-02 in
- * Chrome at 1440, the margin's resting and open card and a page's comment,
- * and at 1024 and 1280, by the writer, a page's owner and a guest): a dark
+ * A sent picture's tools under the pointer: a dark
  * group 4 inside its top right corner — the page's picture tools' look —
  * holding its "⋯", which opens the file menu headed "이미지"; for one who
- * may delete the file from the comment — its writer (useCommentPowers;
- * Notion's menu offers the workspace's owner too, but its server refuses
- * them) — a picture drawn at least 231 wide carries full screen (the picture
+ * may delete the file from the comment — its writer (useCommentPowers)
+ * — a picture drawn at least 231 wide carries full screen (the picture
  * view) and download before it; anyone else sees another's picture with the
  * "⋯" alone. None shows on a 48 square or in a card under its block
- * (Notion's narrow page).
  */
 function CommentPictureTools({ file, picture, onOpen, canRemove, editor, onRemove, children }: PictureToolsProps & { children: ReactNode }) {
   const { t } = useTranslation(["commentsPanel", "blockItem", "blockHandle"]);

@@ -5,18 +5,17 @@ import { NumberCardStyleContext } from "./pageLayoutCardStyle";
 import styles from "./NumberValueDisplay.module.css";
 
 // A ring on a 14 unit square: its track 2 thick round a line of radius 6, or 3 thick round one of 5.5 in a large
-// layout card, the line filling clockwise from the top, as Notion's (seen 2026-12-06 at 1440 dpr 2: a table cell and
-// a small card 2, a large card 3, on the page and in the builder alike, each line turned a quarter back).
+// layout card, the line filling clockwise from the top.
 const RINGS = {
   thin: { radius: 6, width: 2, track: "M 7 0 A 7 7 0 1 1 7 14 A 7 7 0 1 1 7 0 M 7 2 A 5 5 0 1 0 7 12 A 5 5 0 1 0 7 2 Z" },
   thick: { radius: 5.5, width: 3, track: "M 7 0 A 7 7 0 1 1 7 14 A 7 7 0 1 1 7 0 M 7 3 A 4 4 0 1 0 7 11 A 4 4 0 1 0 7 3 Z" },
 };
 
 /**
- * A number property's value as the property shows it, as Notion's table
- * does (seen 2026-09-30): the number alone; the number with a bar filling the
- * rest of the cell to its share of "divide by"; or the number with a small
- * ring at the end. The bar and ring take the property's color.
+ * A number property's value as the property shows it: the number alone; the
+ * number with a bar filling the rest of the cell to its share of "divide by";
+ * or the number with a small ring at the end. The bar and ring take the
+ * property's color.
  */
 export function NumberValueDisplay({ value, property }: {
   value: unknown;

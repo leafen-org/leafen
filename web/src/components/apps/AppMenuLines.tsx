@@ -7,6 +7,7 @@ import { NativeActionMenuItem, NativeMenuSeparator } from "@/lib/nativeActionMen
 import { useOptionalProductToast } from "@/lib/productToast";
 import { runAppMenuAction } from "./appMenuAction";
 import { useUsableAppList } from "./useUsableApps";
+import lineStyles from "./AppMenuLines.module.css";
 
 /**
  * Which of an app's lines a menu's search finds, best first and in the
@@ -70,7 +71,7 @@ export function AppMenuLines({ menu, targetId, query = "", className, dividerCla
           }}>
           <ServerAppsIcon size="regular" aria-hidden="true" />
           <span>{label}</span>
-          <span className={hintClassName} data-app-menu-mark>{t("appPlace.markNamed", { app: appName })}</span>
+          <span className={`${hintClassName} ${lineStyles.mark}`} data-app-menu-mark>{t("appPlace.markNamed", { app: appName })}</span>
         </NativeActionMenuItem>
       ))}
     </>

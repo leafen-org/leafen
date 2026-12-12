@@ -91,12 +91,19 @@ func notionConnectionListRefusal(app core.App, workspaceID, grantID, clientID st
 
 // internalConnectionAnswerOf is an API token connection as every answer of
 // its own gives it — its list's row, which its page reads, and the answers
-// of a change or its token made again on that page — with where its
+// of a change, its token made again or a signing key added or revoked on
+// that page — with its signing keys, where its
 // organization's key policy refuses its token now (notionTokenListRefusal),
 // whether it set its end (internalConnectionExpiryHeld), and what it leaves
 // the token a refresh would replace (revokeLaterBy).
 func internalConnectionAnswerOf(app core.App, stored storedInternalConnection) (internalConnectionResponse, error) {
 	answer := internalConnectionResponseOf(stored)
+	keys, err := loadInternalConnectionSigningKeys(app, stored.ID, false)
+	if err != nil {
+		return answer, err
+	}
+	answer.SigningKeys = keys
+	answer.internalConnectionRotationAnswer = internalConnectionRotationOf(stored, keys)
 	refusal, err := notionTokenListRefusal(app, stored.WorkspaceID, stored.TokenMadeAt, stored.ExpiresAt)
 	answer.KeyRefusal = refusal
 	if err != nil {
@@ -107,6 +114,7 @@ func internalConnectionAnswerOf(app core.App, stored storedInternalConnection) (
 	}
 	left := refreshLeftKey{MadeAt: max(stored.CreatedAt, stored.TokenMadeAt), ExpiresAt: stored.ExpiresAt}
 	answer.RevokeLaterBy, err = revokeLaterBy(app, []string{stored.WorkspaceID}, left, internalConnectionRevokeLaterMillis)
+	answer.RevokeLaterBy = internalConnectionRevokeLaterByOwnEnd(answer.RevokeLaterBy, stored.ExpiresAt)
 	return answer, err
 }
 

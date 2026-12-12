@@ -65,7 +65,7 @@ export function isInlineRichtextElement(element: HTMLElement) {
  * own tokens: plain code in a notion-inline-code-container, linked code as
  * the link token itself, '<a class="notion-link-token …" style="font-family:
  * SFMono-Regular, …, monospace">', with no code element or container around
- * it (seen 2026-11-16). Both stay code, as Notion's paste of its own copy
+ * it. Both stay code, as Notion's paste of its own copy
  * keeps them; another app's monospace type is read as words.
  */
 function notionCodeToken(element: HTMLElement, bounds: RichtextBounds, budget: RichtextBudget) {
@@ -165,13 +165,12 @@ function mentionContent(
 }
 
 /**
- * Spans from pasted HTML. A link stays a link, one to a page here too, as
- * Notion keeps a link to its own page pasted as HTML, marked as its mention
- * or not (seen 2026-11-11); only Leafen's own mention marks (data-mention)
+ * Spans from pasted HTML. A link stays a link, one to a page here too,
+ * marked as its mention or not; only Leafen's own mention marks (data-mention)
  * read as mentions, and of a page, database, person or emoji only when they
  * name this server (otherMentionServer). Words in big type (bigFontSize)
- * are bold, an inner normal weight too, as Notion's paste reads them (seen
- * 2026-11-13: '<span style="font-size:30px">큰</span> 글' is '큰' bold);
+ * are bold, an inner normal weight too ('<span style="font-size:30px">큰</span>
+ * 글' is '큰' bold);
  * `bigBold` false reads them as they are, for a heading they make.
  */
 export function htmlToSpans(root: Node, bounds: RichtextBounds, bigBold = true) {
@@ -180,7 +179,7 @@ export function htmlToSpans(root: Node, bounds: RichtextBounds, bigBold = true) 
   const stack: PendingNode[] = [{ node: root, marks: {}, depth: 0, root: true }];
   // Where a line break's span ends: a newline right after it is the HTML's
   // own layout, not a second break, as a browser draws it (Notion's copy of
-  // a ⇧Enter line is '가<br>\n나', seen 2026-11-16).
+  // a ⇧Enter line is '가<br>\n나').
   let breakEnd = -1;
   const push = (span: TextSpan) => {
     assertRichtextSpanCount(output.length + 1, bounds);

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import type { AdministratorNetworkProxy as NetworkProxy } from "../../administratorWire.generated";
+import { useAppPlatformMissing } from "../../lib/appPlatformAvailability";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
 import type { Session } from "../../types";
 import { NetworkProxyForm } from "../settings/NetworkProxyForm";
@@ -13,10 +14,12 @@ import { ReadFailed } from "../ReadFailed";
  * The proxy the server goes out by (network_proxy_settings.go): the
  * system's settings and the environment unless an administrator sets one,
  * for its requests out.
- * The desktop app's own server is set in the app's This computer.
+ * The desktop app's own server is set in the app's This computer; a
+ * phone's own server goes out without one.
  */
 export function AdministratorNetworkProxy({ session }: { session: Session }) {
   const { t } = useTranslation("networkProxy");
+  const phone = useAppPlatformMissing() === "phone";
   const [saved, setSaved] = useState<NetworkProxy | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -41,7 +44,8 @@ export function AdministratorNetworkProxy({ session }: { session: Session }) {
       <div id="administrator-network-proxy-title" className={styles.sectionTitle}>{t("title")}</div>
       <p className={`${styles.settingNote} ${styles.lead}`}>{t("serverMeta")}</p>
       {saved?.managedByApp ? (
-        <p className={styles.emailProviderMeta} data-network-proxy-app>{t("managedByApp")}</p>
+        // A phone's own server has no proxy to set, here or in its app: it says so in the phone's words.
+        <p className={styles.emailProviderMeta} data-network-proxy-app={phone ? "phone" : ""}>{t(phone ? "phoneServer" : "managedByApp")}</p>
       ) : saved ? (
         <div className={styles.emailProviderBlock}>
           <NetworkProxyForm setting={saved} inForce={{ source: saved.source, http: saved.http, https: saved.https, unfollowed: saved.unfollowed as "" }}

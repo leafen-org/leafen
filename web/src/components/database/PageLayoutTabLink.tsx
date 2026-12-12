@@ -12,11 +12,10 @@ import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
 /**
- * A relation tab's "기존 항목 연결" under its view, as Notion's (seen
- * 2026-10-12): the source's pages the open page doesn't relate to yet, found
- * by name; the one chosen joins the relation. With no page related yet it
- * is "기존 항목 연결하기", outlined beside the empty view's "+ 새 페이지"
- * (DatabaseNoResults; Notion's, seen 2026-11-12).
+ * A relation tab's "기존 항목 연결" under its view: the source's pages the open
+ * page doesn't relate to yet, found by name; the one chosen joins the
+ * relation. With no page related yet it is "기존 항목 연결하기", outlined beside the
+ * empty view's "+ 새 페이지" (DatabaseNoResults).
  */
 export function PageLayoutTabLink({ rows, properties, related, onLink, outlined = false }: {
   /** The tab's source's pages. */

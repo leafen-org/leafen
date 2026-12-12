@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -56,9 +55,9 @@ func readPublicMutationManagementState(event *core.RequestEvent) error {
 	// Someone below full access, or with it on a page that takes no changes
 	// for now (a copy still being made into it), reads the page's reach as
 	// their share reads it (redactPublicMutationStateForReader): how the page
-	// is open, which its share button shows as Notion's does for every role
-	// (2026-11-16: answered with no reach, a member's button said "shared
-	// with people" on a page open to the whole workspace).
+	// is open, which its share button shows for every role (2026-11-16:
+	// answered with no reach, a member's button said "shared with people" on a
+	// page open to the whole workspace).
 	if errors.Is(err, errPublicMutationNotFound) {
 		authorization, err = authorizePublicMutationReader(event.App, user.Id, pageID)
 	}
@@ -187,9 +186,8 @@ func applyPublicMutation(
 		} else if !errors.Is(readErr, sql.ErrNoRows) {
 			return result, readErr
 		}
-		err = updateSharedPermissionTelling(app, authorization, result.State, input, result.Changed, now)
-		if err == nil && !isDatabaseRowPageRecord(authorization.Page) {
-			err = dropShareOverrideMatchingAbove(app, result.State, input.PermissionID)
+		if err = updateSharedPermissionTelling(app, authorization, result.State, input, result.Changed, now); err == nil {
+			err = dropShareOverrideMatchingAbove(app, authorization.Page, result.State, input.PermissionID)
 		}
 	case publicMutationActionRemovePermission:
 		err = removeSharedPermissionTelling(app, authorization, result.State, input, now)
@@ -299,8 +297,8 @@ func grantPublicMutationPermission(
 }
 
 // A guest with full access shares a page with people, not with the workspace
-// or the web: its general access isn't theirs to change, as Notion's (seen
-// 2026-11-05). Nor is People's database's anyone's (people_database_access.go).
+// or the web: its general access isn't theirs to change. Nor is People's
+// database's anyone's (people_database_access.go).
 func refuseGeneralAccessChange(
 	app core.App, authorization pageAuthorization, state storedPublicMutationState, input publicMutationInput,
 ) error {
@@ -353,43 +351,6 @@ func updatePublicMutationPermission(
 		return errPublicMutationNoSuchShare
 	}
 	return nil
-}
-
-// dropShareOverrideMatchingAbove lets a linked page inherit someone again
-// once the role of its own it gives them is what the pages above give, as
-// Notion's share window does (seen 2026-11-06: an inherited person raised and
-// set back reads as inherited, and the "differs" note goes).
-func dropShareOverrideMatchingAbove(app core.App, state storedPublicMutationState, permissionID string) error {
-	unlinked, err := pageShareUnlinked(app, state.PageID)
-	if err != nil || unlinked {
-		return err
-	}
-	ids, err := loadPageAccessAncestorIDs(app, state.WorkspaceID, state.PageID)
-	if err != nil || len(ids) < 2 {
-		return err
-	}
-	encoded, err := json.Marshal(ids[1:])
-	if err != nil {
-		return err
-	}
-	_, err = app.DB().NewQuery(`
-		DELETE FROM {{leafen_page_permissions}}
-		WHERE [[id]]={:id} AND [[workspace_id]]={:workspaceId} AND [[page_id]]={:pageId} AND [[rule_id]]=''
-			AND [[principal_type]]!='workspace'
-			AND [[role]]=(
-				SELECT [[above]].[[role]] FROM {{leafen_page_permissions}} [[above]]
-				JOIN {{leafen_page_permissions}} [[own]] ON [[own]].[[id]]={:id}
-				WHERE [[above]].[[workspace_id]]={:workspaceId}
-					AND [[above]].[[principal_type]]=[[own]].[[principal_type]]
-					AND [[above]].[[principal_id]]=[[own]].[[principal_id]]
-					AND [[above]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
-				ORDER BY CASE [[above]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
-					WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END DESC
-				LIMIT 1)
-	`).Bind(dbx.Params{
-		"id": permissionID, "workspaceId": state.WorkspaceID, "pageId": state.PageID, "pages": string(encoded),
-	}).Execute()
-	return err
 }
 
 func removePublicMutationPermission(
@@ -480,8 +441,7 @@ func setPublicMutationWebSharing(
 		err = forgetPageLinkVisitors(app, share.ID)
 	}
 	// The web link sits beside the page's grant to its whole workspace, each
-	// on a row of its own, as Notion's (seen 2026-11-08): turning one on or
-	// off leaves the other as set.
+	// on a row of its own: turning one on or off leaves the other as set.
 	if err == nil && *input.Enabled {
 		err = markPublicFirstPublish(app, "leafen_public_share_links", share.ID, state.UpdatedBy, now)
 	}

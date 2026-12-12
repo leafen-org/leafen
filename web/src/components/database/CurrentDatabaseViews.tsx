@@ -42,7 +42,7 @@ export function FeedView({
   snapshot: CurrentDatabaseViewsReadSnapshot;
   /** A post's "⋯" opens its row's menu, the one the database's other views open. */
   rowMenu?: { open(rowId: string, trigger: HTMLElement): void; menu: ReactNode };
-  /** "더 불러오기" under the first posts, as many as the view first shows. */
+  /** "더 불러오기" after the first posts and their "+ 새 페이지". */
   loadMore?: CardsLoadMoreControl;
   /** Its "+ 새 페이지" after the posts, when it can make one. */
   onAddRow?: () => void;
@@ -58,7 +58,7 @@ export function FeedView({
   const labels = databaseViewLabels();
   const newPageLabel = useUntitledRowName();
   const rowTitle = useRowDisplayTitle();
-  // "페이지 아이콘 표시", "작성자 표시" and "속성 줄바꿈", as Notion's feed (seen 2026-10-05).
+  // "페이지 아이콘 표시", "작성자 표시" and "속성 줄바꿈".
   const showIcons = viewShowsPageIcons(view.config ?? {});
   const showAuthor = view.config?.feedShowAuthor !== false;
   const wrapProperties = view.config?.wrap === true;
@@ -100,11 +100,12 @@ export function FeedView({
             rowId={row.id}
             title={title}
             untitled={!row.title}
-            // A post shows its page's own icon only, and its author by name, as Notion's (seen 2026-10-20).
+            // A post shows its page's own icon only, and its author by name.
             icon={showIcons && hasExplicitPageIcon(pageIconSource(row)) ? <PageIconGlyph page={pageIconSource(row)} size={24} emojiBox={26} /> : undefined}
             author={showAuthor && row.createdBy ? editorName(row.createdBy, snapshot.propertyValueContext.userId ?? "") : undefined}
             authorId={row.createdBy || undefined}
-            createdAt={row.createdAt}
+            // "작성자 표시" off takes the whole line away, its time with the name.
+            createdAt={showAuthor ? row.createdAt : undefined}
             updatedAt={row.updatedAt}
             bodyRevision={row.bodyRevision}
             views={views[row.id]}
@@ -131,10 +132,10 @@ export function FeedView({
           />
         );
       })}
-      {loadMore ? <CardsLoadMore placement="view" {...loadMore} /> : null}
-      {/* After the posts, or alone with none, as Notion's feed (seen 2026-10-11). */}
+      {/* After the posts, or alone with none, in their column; "더 불러오기" under it, across the view. */}
       {onAddRow ? <button type="button" className={styles.feedNew} onClick={onAddRow}>
         <Plus size="small" aria-hidden="true" />{newPageLabel}</button> : null}
+      {loadMore ? <CardsLoadMore placement="view" {...loadMore} /> : null}
       {rowMenu?.menu}
     </div>
   );

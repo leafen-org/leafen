@@ -20,7 +20,7 @@ import { ConditionalColorPreview } from "./ConditionalColorPreview";
 import { ConditionalColorPropertySheet, ConditionalColorSheet } from "./ConditionalColorSheet";
 import { DatabasePropertyPicker } from "./DatabasePropertyPicker";
 import { withFilterAdded, withFilterRemoved, withGroupAdded, withGroupRemoved } from "./filterGroupTerms";
-import cardStyles from "./ConditionalColorCard.module.css";
+import cardStyles from "./ConditionalColorMenu.module.css";
 import filterStyles from "./filterGroups.module.css";
 import styles from "./databaseSheet";
 import { fieldEscape } from "@/lib/fieldKeyBoundary";
@@ -33,9 +33,9 @@ function colorSettingId() {
 
 const CONDITIONAL_COLOR_SKIPPED: ReadonlySet<string> = new Set(["unique_id", "url", "email", "phone", "files", "place", "button"]);
 
-/** The properties a new setting colors by, under its button, as Notion's (seen 2026-10-24). Escape gives the
- * button the keys back, ringed, as Notion's (2026-11-15, Chrome, no script before the action; judged by the
- * screen and one typed letter: "+ 새로운 색상 설정하기" pressed, Escape — it ringed, the letter landing nowhere). */
+/** The properties a new setting colors by, 4 under its button (over it where there is no room under): a 258 window
+ * holding the search 12 in and the rows 4 in, 4 under the last, as the filter's "+ 필터" window holds them. Escape gives
+ * the button the keys back, ringed. */
 function AddSetting({ label, first, properties, onPick }: {
   label: string; first: boolean; properties: DbProperty[]; onPick(property: DbProperty): void;
 }) {
@@ -44,7 +44,7 @@ function AddSetting({ label, first, properties, onPick }: {
   const buttonRef = useRef<HTMLButtonElement>(null), pickerRef = useRef<HTMLDivElement>(null);
   const close = (restore = false) => { setOpen(false); if (restore) buttonRef.current?.focus({ preventScroll: true }); };
   const place = usePopoverPlacement(pickerRef, open ? (size, viewport) => placeAround(popoverRectOf(buttonRef.current)!, size, viewport,
-    { gap: 6, align: "start", alignFallback: true }) : null, [open], undefined,
+    { gap: 4, align: "start", alignFallback: true }) : null, [open], undefined,
   { kind: "menu", restoreFocus: false, onEscape: () => close(true), onOutsidePress: () => close(), inside: () => [buttonRef.current] });
   return <>
     <button ref={buttonRef} type="button" className={first ? cardStyles.addFirst : cardStyles.addMore} data-conditional-color-add
@@ -53,7 +53,7 @@ function AddSetting({ label, first, properties, onPick }: {
       <Plus size="tiny" aria-hidden="true" />{label}
     </button>
     {open && typeof document !== "undefined" && createPortal(
-      <div ref={pickerRef} role="dialog" aria-label={labels.searchProperties} className={cardStyles.picker}
+      <div ref={pickerRef} role="dialog" aria-label={labels.searchProperties} className={cardStyles.picker} data-property-picker-window=""
         style={{ position: "fixed", ...popoverPlacementStyle(place) }} onKeyDown={(event) => {
           if (fieldEscape(event)) { event.preventDefault(); event.stopPropagation(); close(true); }
         }}>
@@ -68,10 +68,10 @@ function AddSetting({ label, first, properties, onPick }: {
 }
 
 /**
- * The Conditional color menu, as Notion's (seen 2026-10-24): with no
- * settings, a preview, a line on what it does and a blue "새로운 색상
- * 설정하기"; else a card per setting and "+ 더 추가하기" under them, each
- * asking first for the property it colors by.
+ * The Conditional color menu: with no settings, a preview, a line on
+ * what it does and a blue "새로운 색상 설정하기"; else a card per setting and
+ * "+ 더 추가하기" under them, each asking first for the property it
+ * colors by.
  */
 export function ConditionalColorMenu({
   view,
@@ -88,7 +88,7 @@ export function ConditionalColorMenu({
   filterSnapshot: DatabaseFilterSnapshot;
   /** Whether it names itself; the view settings panel's heading does it there. */
   heading?: boolean;
-  /** In a phone's settings sheet, its settings as Notion's sheet groups (ConditionalColorSheet). */
+  /** In a phone's settings sheet, its settings (ConditionalColorSheet). */
   sheet?: boolean;
   onUpdateView(view: GraphView): void;
 }) {
@@ -106,7 +106,7 @@ export function ConditionalColorMenu({
     order.splice(order.indexOf(targetId) + (side === "after" ? 1 : 0), 0, sourceId);
     commit(order.map((key) => settings[keys.indexOf(key)]));
   }, { live: true });
-  // An ID, a link, an email, a phone number, files, a place or a button colors nothing (Notion's list, seen 2026-11-02).
+  // An ID, a link, an email, a phone number, files, a place or a button colors nothing.
   const shown = dbProperties.filter(({ id, type }) => !CONDITIONAL_COLOR_SKIPPED.has(type) && properties.some((property) => property.id === id));
   const addable = shown.length ? shown : dbProperties;
   const addFor = (property: DbProperty) => commit([...settings, newConditionalColorSetting(property, colorSettingId(), dbProperties)]);

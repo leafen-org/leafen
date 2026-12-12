@@ -11,10 +11,8 @@ import (
 )
 
 // peopleRowPictureIcon is the icon a People row without one of its own
-// shows: its person's picture, as Notion's People row's page icon is its
-// person's photo — a relation's chip naming that row shows the photo, 17.76
-// px rounded 4, and one without a photo the page icon (seen 2026-11-15 twice,
-// a free workspace's owner in Chrome at 1440). It is read, not kept: the
+// shows: its person's picture — a relation's chip naming that row shows
+// the photo, and one without a photo the page icon. It is read, not kept: the
 // picture is whatever the person shows when the row is read, so a new photo
 // reaches every place the row shows at once, and the app draws it from its
 // list of people (PageIcon.tsx, "person:〈user〉"): a photo as a page's
@@ -86,8 +84,7 @@ func showPeopleRowPictures(app core.App, items []graphReadItem) error {
 // peopleRowPictureOf is the icon a People row without one of its own shows
 // where its person is known, as showPeopleRowPictures gives a read's rows:
 // their picture, "" for a person without a photo — a favourite person in the
-// sidebar and the library shows their photo, as Notion's (seen 2026-11-16, a
-// free workspace's owner at 1440: the photo, 18px rounded 4).
+// sidebar and the library shows their photo.
 func peopleRowPictureOf(app core.App, userID string) (string, error) {
 	var avatar string
 	if err := app.DB().NewQuery(`SELECT [[profile_avatar]] FROM {{users}} WHERE [[id]] = {:id}`).

@@ -1,0 +1,103 @@
+// The tab shows one of the server's screens at a time — the pages, the
+// service chooser at the root, the server's page, the account's page — and
+// moving to another takes the one shown down with what it holds: a file's
+// window whose app has changes not saved yet, a settings section's changes.
+// Moving within a screen keeps them (a file's window stays over the pages
+// while their address changes), so only a move to another screen asks first,
+// as closing each of them does: a link's (lib/router.ts navigate) and the
+// browser's back and forward (followHistoryMove), which the signed-in session
+// tells apart (components/auth/AuthenticatedSession.tsx). Kept, the screen
+// stays as it was; let go, they go with it.
+
+/** Something a screen holds that is lost when another screen takes its place. */
+export type ScreenLeaveAsk = {
+  /** Whether it holds something unsaved now. */
+  holds(): boolean;
+  /** Asks the person, its own way; true when they let it go. */
+  ask(): Promise<boolean>;
+};
+
+const asks = new Set<ScreenLeaveAsk>();
+
+/** Asks before the screen holding it goes; returns its removal. */
+export function askBeforeScreenGoes(ask: ScreenLeaveAsk): () => void {
+  asks.add(ask);
+  return () => { asks.delete(ask); };
+}
+
+/**
+ * Whether the screen shown may go: null at once when nothing on it holds
+ * anything unsaved, else the person's answer, each asking in turn until one
+ * is kept.
+ */
+function screenMayGo(): Promise<boolean> | null {
+  const holding = [...asks].filter((ask) => ask.holds());
+  if (!holding.length) return null;
+  return (async () => {
+    for (const ask of holding) if (!await ask.ask()) return false;
+    return true;
+  })().catch(() => false);
+}
+
+// Whether a move from one address to another shows another screen, as the signed-in session says.
+let leavesScreen: ((from: string, to: string) => boolean) | null = null;
+// The move the person let go, which then goes without asking again.
+let passing: string | null = null;
+// The question being asked: a move meanwhile to another screen is dropped.
+let asking: Promise<boolean> | null = null;
+
+/** Sets which moves show another screen; returns its removal. */
+export function askBeforeLeavingScreens(leaves: (from: string, to: string) => boolean): () => void {
+  leavesScreen = leaves;
+  return () => { if (leavesScreen === leaves) leavesScreen = null; };
+}
+
+/** What a move from one address of this tab to another waits for: null to go at once, else whether it may. */
+export function moveWaitsFor(from: string, to: string): Promise<boolean> | null {
+  const passed = passing === to;
+  passing = null;
+  if (passed || from === to || !leavesScreen?.(from, to)) return null;
+  if (asking) return asking.then(() => false);
+  const asked = screenMayGo();
+  if (!asked) return null;
+  asking = asked;
+  void asked.then((go) => {
+    if (asking === asked) asking = null;
+    if (go) passing = to;
+  });
+  return asked;
+}
+
+const addressNow = () => `${window.location.pathname}${window.location.search}${window.location.hash}`;
+// The step the tab shows as the router last followed it, with its history
+// state — the marks lib/historyStep.ts and lib/historyReach.ts give a step as
+// it is made, after the move is heard, hence a moment later.
+const routed = { address: "/", state: null as unknown };
+const noteRouted = () => {
+  routed.address = addressNow();
+  queueMicrotask(() => { routed.state = window.history.state; });
+};
+if (typeof window !== "undefined") {
+  routed.address = addressNow();
+  routed.state = window.history.state;
+  // lib/router.ts ROUTE_CHANGE_EVENT, named here as that module reads this one.
+  window.addEventListener("leafen:routechange", noteRouted);
+}
+
+/**
+ * Whether the browser's back or forward, just made, waits for the person
+ * (the router's way with them): the step left comes back in place, so the
+ * screen stays as it was while asked, and once the person lets it go the
+ * history goes back to the step reached.
+ */
+export function historyMoveHeld(): boolean {
+  const to = addressNow();
+  const waits = moveWaitsFor(routed.address, to);
+  if (!waits) {
+    noteRouted();
+    return false;
+  }
+  window.history.pushState(routed.state, "", routed.address);
+  void waits.then((go) => { if (go) window.history.back(); });
+  return true;
+}

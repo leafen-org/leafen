@@ -156,6 +156,18 @@ export function compositionEnds(view: () => { composing: boolean } | null, ended
       if (frame) cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => { frame = 0; run(ask); });
     },
+    /**
+     * Ends a composition its editor let go of itself, whose end will not
+     * come: Android's editor (ProseMirror) lets one go after five quiet
+     * seconds, and a phone keyboard's word left that way — the tools
+     * scrolled, a sheet taking the focus — heard no compositionend, what was
+     * held for it waiting for the next word typed. Asked where a field holds
+     * something for a composition; `ended` runs as an end's would, unless an
+     * end is under way or the editor composes.
+     */
+    settle() {
+      if (!frame) run(asked);
+    },
     /** Calls off what an end asked for (its field taken down, its editor's view gone). */
     stop() {
       asked += 1;

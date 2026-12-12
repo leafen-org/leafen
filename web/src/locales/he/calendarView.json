@@ -11,15 +11,6 @@
     "nextWeek": "השבוע הבא",
     "nextMonth": "החודש הבא"
   },
-  "weekdays": {
-    "sun": "א'",
-    "mon": "ב'",
-    "tue": "ג'",
-    "wed": "ד׳",
-    "thu": "ה'",
-    "fri": "ו׳",
-    "sat": "ש׳"
-  },
   "gridAriaLabel": "לוח שנה של {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} פריט",

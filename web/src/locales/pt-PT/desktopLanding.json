@@ -1,0 +1,46 @@
+{
+  "pages": "Páginas",
+  "pagesKinds": "Ferramentas como Notion · Confluence · Coda",
+  "messenger": "Mensageiro",
+  "messengerKinds": "Ferramentas como Slack · Microsoft Teams · Discord",
+  "building": "Em construção",
+  "messengerBuilding": "O mensageiro está a ser construído. Quando estiver pronto, abre-se aqui.",
+  "opening": "A abrir no seu navegador…",
+  "opened": "Aberto no seu navegador.",
+  "openFailed": "Não foi possível abri-lo no seu navegador. Volte a premir.",
+  "serverTitle": "Servidor",
+  "server": {
+    "updateWaits": "Está disponível uma versão mais recente"
+  },
+  "status": {
+    "ownHere": "Este computador é o servidor · só este computador o abre",
+    "ownOutside": "Este computador é o servidor · os outros dispositivos abrem-no em {{address}}",
+    "ownAway": "O servidor deste computador não está a responder",
+    "server": "Ligado a {{server}}",
+    "serverAway": "{{server}} não está a responder. Quando responder, pode abri-lo.",
+    "thisComputer": "Este computador",
+    "choose": "Servidor a abrir",
+    "addServer": "Adicionar outro servidor",
+    "openOwnSpace": "Abrir o meu espaço neste computador",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} e mais 1",
+    "moreWorkspaces_many": "{{names}} e mais {{count}}",
+    "moreWorkspaces_other": "{{names}} e mais {{count}}"
+  },
+  "preferences": "Este computador",
+  "close": "Fechar",
+  "handedOver": {
+    "title": "As páginas agora abrem no seu navegador",
+    "opened_one": "O separador que tinha aberto foi aberto no seu navegador tal como estava.",
+    "opened_many": "Os {{count}} separadores que tinha aberto foram abertos no seu navegador tal como estavam.",
+    "opened_other": "Os {{count}} separadores que tinha aberto foram abertos no seu navegador tal como estavam.",
+    "unopened_one": "Um separador de uma conta que já não tem sessão iniciada nesta aplicação não foi aberto.",
+    "unopened_many": "{{count}} separadores de contas que já não têm sessão iniciada nesta aplicação não foram abertos.",
+    "unopened_other": "{{count}} separadores de contas que já não têm sessão iniciada nesta aplicação não foram abertos.",
+    "left_one": "Uma página com texto que o servidor não recebeu fica apenas neste dispositivo.",
+    "left_many": "{{count}} páginas com texto que o servidor não recebeu ficam apenas neste dispositivo.",
+    "left_other": "{{count}} páginas com texto que o servidor não recebeu ficam apenas neste dispositivo.",
+    "noticesMac": "As notificações continuam a chegar do Leafen na barra de menus.",
+    "noticesWindows": "As notificações continuam a chegar do Leafen na área de notificação da barra de tarefas."
+  }
+}

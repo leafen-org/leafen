@@ -177,7 +177,7 @@
   "placeMapSmaller": "Gör kartan mindre",
   "placeSearchOffer": "Aktivera platssökning",
   "placeSearchOfferNote": "Sökord skickas till Photon, komoots publika server.",
-  "placeSearchOfferFailed": "Det gick inte att aktivera platssökningen. Du kan aktivera den i Inställningar → Server → Karta.",
+  "placeSearchOfferFailed": "Det gick inte att aktivera platssökning. Du kan aktivera den i Serveradmin → Karta.",
   "editProperty": "Redigera egenskap",
   "deadline": {
     "label": "Deadline som inte får missas",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Skapa en ny relaterad sida",
   "newPageTitle": "Ange en titel …",
   "relationMoveHere": "Vill du flytta den här sidans länk till {{name}}?",
-  "relationMoveLeaves": "Dess länk till {{database}} tas bort.",
+  "relationMoveLeaves": "Dess länk till {{name}} tas bort.",
   "relationMoveContinue": "Fortsätt",
   "relationMoveHint": "En sida i den här databasen kan bara länka till en enda post.",
+  "subitemCycle": {
+    "self": "Ett objekt kan inte vara överordnat eller underordnat sig självt.",
+    "related": "De här två objekten är redan överordnade och underordnade. Ett objekt kan inte vara både överordnat och underordnat samma objekt.",
+    "loop": "Om du länkar dem skulle objekten hamna i en cirkulär relation. Ett objekt kan inte läggas under sina egna underobjekt.",
+    "ok": "OK"
+  },
   "renamePage": "Byt namn på sida",
   "linkAnotherPage": "Länka till en annan sida",
   "addPage": "Lägga till en sida",

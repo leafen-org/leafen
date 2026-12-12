@@ -7,8 +7,8 @@ import (
 )
 
 // The sidebar lists a page's links to pages under it, each where it stands in
-// the body among the sub-pages and databases, as Notion's does (measured
-// 2026-11-29 in two Chrome tabs): one in a toggle, one repeated, one to a
+// the body among the sub-pages and databases: one in a toggle, one
+// repeated, one to a
 // sub-page of its own and one to a page in the trash each listed again, by the
 // linked page's icon with the link's arrow. A link to a database is listed so
 // too, by the database's icon, its views under it.

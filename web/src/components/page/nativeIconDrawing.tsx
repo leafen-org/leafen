@@ -9,22 +9,19 @@ import { turnCorners } from "./nativeIconGlyphCorners";
 import { inSlices } from "@/lib/afterPress";
 import { afterStart } from "@/lib/startSettled";
 
-// How a built-in icon is drawn, as Notion draws its set (its 884 icons seen
-// side by side 2026-11-16 at 1440 dark, each measured by the share of its
-// box it inks): solid glyphs. A thing's outline is filled, with the lines
+// How a built-in icon is drawn: solid glyphs. A thing's outline is filled, with the lines
 // drawn inside it cut out of the fill — a book's pages, a face's eyes, a
-// die's pips — and the lines outside it drawn at Notion's weight, 1.875 of
-// the 20 units (its plus, square, circle, search and arrow, 18–22 of 200 at
-// 200px). The icons Notion leaves as outlines — the shapes and their
+// die's pips — and the lines outside it drawn at one weight, 1.875 of
+// the 20 units. The icons drawn as outlines — the shapes and their
 // dashed and part-filled kinds, an outlined star, heart and bookmark, a
 // lens — stay outlines (nativeIconOutlined.ts); so do a glyph with no
 // closed outline, an icon cut out of a disc and an icon drawn filled.
-// Every line ends flat and turns in a sharp corner, as Notion's do
+// Every line ends flat and turns in a sharp corner
 // (nativeIconGlyphInk.ts) — an outline drawn solid has sharp corners so —
-// and a corner drawn round turns round only where Notion's does
+// and a corner drawn round turns round only where its icon's does
 // (nativeIconGlyphCorners.ts).
-// Leafen's glyphs stay its own drawings (nativeIconGlyphs.ts); how they are
-// painted follows Notion's, and so does the box each fills (its
+// Leafen's glyphs stay its own drawings (nativeIconGlyphs.ts), painted
+// by these rules, each in its box (its
 // proportions and offset, nativeIconBoxes.ts).
 
 const ARGUMENTS: Readonly<Record<string, number>> = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
@@ -94,7 +91,7 @@ export type PlacedGlyph = { glyph: NativeIconGlyph; line: number; ends: LineEnds
 
 export function placedGlyph(name: string): PlacedGlyph | null {
   const drawn = NATIVE_ICON_GLYPHS[name];
-  // A mark cut out of a disc that Notion draws as an outline is the mark inside a ring (inRing).
+  // A mark cut out of a disc that is drawn as an outline is the mark inside a ring (inRing).
   const inRing = drawn?.disc && NATIVE_ICON_OUTLINED.has(name) ? { stroke: `${ring}${drawn.stroke ?? ""}`, fill: drawn.fill } : drawn;
   if (!inRing) return null;
   const solidLines = Boolean(inRing.stroke && !inRing.disc && !inRing.dash && !NATIVE_ICON_OUTLINED.has(name));
@@ -104,7 +101,7 @@ export function placedGlyph(name: string): PlacedGlyph | null {
   // Measured with its corners turned as they will be (nativeIconGlyphCorners.ts), at their size as drawn.
   const turned = turnCorners(name, inRing, line);
   const lines = readLines(turned.stroke, !turned.dash, solid);
-  // Brought into the box Notion's icon inks (nativeIconBoxes.ts, nativeIconGlyphFit.ts); a disc stays on the round edge.
+  // Brought into the box its icon inks (nativeIconBoxes.ts, nativeIconGlyphFit.ts); a disc stays on the round edge.
   const box = inRing.disc ? undefined : NATIVE_ICON_BOXES.get(name);
   const placing = box ? placeInBox(fillPoints(turned.fill), lines, box, line, drawnAs(turned)) : null;
   // Written out again even where it stays as drawn: the lines' curves whole, their corners with a way to turn (nativeIconGlyphPath.ts).
@@ -120,7 +117,7 @@ export function nativeIconDrawing(name: string): NativeIconDrawing | undefined {
   const placed = placedGlyph(name);
   let drawing: NativeIconDrawing | null = null;
   if (placed) {
-    // Its corners turned sharp, or round as Notion's icon turns them at that place, at their size as placed (nativeIconGlyphCorners.ts).
+    // Its corners turned sharp, or round as its icon turns them at that place, at their size as placed (nativeIconGlyphCorners.ts).
     const turned = turnCorners(name, placed.glyph, placed.line);
     // Its lines' flat ends and the corners where two of them end are pieces of the same path (nativeIconGlyphInk.ts).
     const flat = endsPath(placed.ends, placed.line / 2);
@@ -141,7 +138,7 @@ export function nativeIconDrawing(name: string): NativeIconDrawing | undefined {
  * its first 108 on a NAS-class server with Chrome's CPU ×2 took the tab's
  * press to its first paint 136–184 ms (median 152), and 88–120 (104) worked
  * out ahead; a picker opened straight on the tab 136–168 (152) against
- * 88–120 (104) (2026-11-18, nine presses each; Notion's own 88).
+ * 88–120 (104).
  */
 export function drawNativeIconsAhead(names: () => readonly string[]) {
   afterStart(() => { void inSlices(names(), (name) => { nativeIconDrawing(name); }); });

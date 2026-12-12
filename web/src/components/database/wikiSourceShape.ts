@@ -11,13 +11,11 @@ export function useWikiSource(sourceId: string | undefined) {
 
 /**
  * A wiki's pages sit in the wiki under the page above them by their rows'
- * sub-item parent, which the sidebar shows; Notion's wikis list them in their
- * views flat (seen 2026-11-11: "모든 페이지" lists a page's sub-page as a row
- * of its own, beside the others, with no toggle and no "새 하위 항목"). Its
- * views show its pages so, until its Sub-pages are on: then they nest by its
- * Parent page, as Notion's "하위 페이지" do, a relation of their own that
- * leaves the pages' places in the wiki as they are (the server reads a
- * nesting made in a view as the Parent page it names).
+ * sub-item parent, which the sidebar shows; its views list them flat, until
+ * its Sub-pages are on: then
+ * they nest by its Parent page, a relation of their own that leaves the
+ * pages' places in the wiki as they are (the server reads a nesting made in a
+ * view as the Parent page it names).
  */
 export function useWikiSourceShape(
   sourceId: string,

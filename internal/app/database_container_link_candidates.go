@@ -12,9 +12,9 @@ import (
 func loadLinkedDatabaseReadCandidates(app core.App, owner, workspaceID, pageID string) ([]linkedDatabaseReadCandidate, error) {
 	// A source database in the trash — its block in the trash of blocks, or
 	// deleted from its page — still shows through the databases linking it, to
-	// read only, until its 30 days end, as Notion's does under "원본
-	// 데이터베이스가 휴지통으로 이동되어 편집할 수 없습니다." (seen 2026-11-30,
-	// its block sent to the trash from its block menu and through the API).
+	// read only, until its 30 days end, under "원본 데이터베이스가 휴지통으로
+	// 이동되어 편집할 수 없습니다." — its block sent to the trash from its block
+	// menu or through the API alike.
 	candidates := []linkedDatabaseReadCandidate{}
 	err := app.DB().NewQuery(`
 		SELECT DISTINCT [[membership]].[[source_container_id]],

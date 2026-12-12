@@ -220,10 +220,11 @@ func notifyPersonStep(app core.App, step storedPersonStep, operation personStepO
 	}
 }
 
-// personStepTarget is the settings place a step's notice opens.
+// personStepTarget is the settings place a step's notice opens: the person's
+// own settings, or a section of the server management page (/server/<section>).
 func personStepTarget(operation personStepOperation, fields []string) string {
 	if operation.personal {
 		return "/settings?section=" + operation.section(fields)
 	}
-	return "/admin/settings?section=" + operation.section(fields)
+	return "/server/" + operation.section(fields)
 }

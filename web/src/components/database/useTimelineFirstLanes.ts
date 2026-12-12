@@ -11,7 +11,7 @@ const LEAST_LANE = 36;
  * frame those of the lanes a window can show from its top, the rest once that
  * frame has painted, as work a press goes before. A 46-row timeline beside its
  * table made every bar's values and every row before its view tab's press
- * first painted (2026-11-15: 46 bars of seven values, ~200 ms at CPU ×2).
+ * first painted.
  * Opened with its top already scrolled past the window's top, it draws them
  * all before it paints, measured with its other first measures (heldStyleWrites).
  */

@@ -3,9 +3,8 @@ import {
 } from "@/lib/databasePageLayout";
 import { rowPagePropertyOrder } from "./rowPropertiesModel";
 
-// The layout builder's changes, each giving a new layout: what Notion's
-// builder does to its modules, its pinned properties and its property
-// group (seen 2026-10-12).
+// The layout builder's changes, each giving a new layout: what the builder
+// does to its modules, its pinned properties and its property group.
 
 export type PageLayoutPlace = "page" | "panel";
 
@@ -48,9 +47,7 @@ type ListedProperty = { id: string; type: string; name: string; config?: unknown
 /**
  * A database's properties but its title, as the builder lists them — the
  * property group's rows, the title's unpinned ones, "+"'s — in the order its
- * pages list them (rowPagePropertyOrder), as Notion's builder does (seen
- * 2026-12-05: a property made last in a table's columns, its name first by
- * the alphabet, comes first in each of them, as on the page).
+ * pages list them (rowPagePropertyOrder).
  */
 export function layoutPropertyOrder<Property extends ListedProperty>(properties: readonly Property[]): Property[] {
   return rowPagePropertyOrder(properties.filter((property) => property.type !== "title").map((property) => ({ property })))
@@ -58,15 +55,14 @@ export function layoutPropertyOrder<Property extends ListedProperty>(properties:
 }
 
 // The types "+" lists first among a database's properties: files, numbers,
-// text and people (Notion's, seen 2026-11-13).
+// text and people.
 const ADD_MENU_FIRST_TYPES: readonly string[] = ["files", "number", "rich_text", "person"];
 
 /**
- * "+"'s "기존 속성 사용", as Notion's (seen 2026-11-13): every property but
- * the title and those that are a card of their own already — pinned ones and
- * the property group's too, which the new card takes from there. Files,
- * numbers, text and people come first, then the rest, each in the pages'
- * order (layoutPropertyOrder).
+ * "+"'s "기존 속성 사용": every property but the title and those that are a card
+ * of their own already — pinned ones and the property group's too, which the
+ * new card takes from there. Files, numbers, text and people come first,
+ * then the rest, each in the pages' order (layoutPropertyOrder).
  */
 export function pageLayoutAddCandidates<Property extends ListedProperty>(
   layout: DatabasePageLayout, properties: readonly Property[],
@@ -112,10 +108,9 @@ export function moveModule(layout: DatabasePageLayout, moduleId: string, step: -
 }
 
 /**
- * Whether a module can take one step, as Notion's moves show (seen
- * 2026-11-01): the property group and the properties' own cards pass each
- * other, and the page's discussion and its content each other, but not a
- * discussion turned off.
+ * Whether a module can take one step: the property group and the
+ * properties' own cards pass each other, and the page's discussion and
+ * its content each other, but not a discussion turned off.
  */
 export function canMoveModule(layout: DatabasePageLayout, moduleId: string, step: -1 | 1) {
   const at = moduleLocation(layout, moduleId);
@@ -128,10 +123,7 @@ export function canMoveModule(layout: DatabasePageLayout, moduleId: string, step
 
 /**
  * Where the page's run of cards ends, before its discussion and content: the
- * page's "+" adds there and a card moved to the page lands there, as Notion's
- * (seen 2026-12-06 at 1440 and on the A90's Chrome at 411: a card moved up
- * first on the page, then to the panel and back, came back after the
- * property group, over the "+").
+ * page's "+" adds there and a card moved to the page lands there.
  */
 export function pageCardsEnd(layout: DatabasePageLayout) {
   const lower = layout.page.findIndex((module) => module.kind === "comments" || module.kind === "content");
@@ -158,7 +150,7 @@ export function removeModule(layout: DatabasePageLayout, moduleId: string): Data
   return { ...layout, [at.place]: layout[at.place].filter((item) => item.id !== moduleId) };
 }
 
-/** A relations group's relation drawn minimized, "↗ 작업 추가", or as a page section (Notion's "표시 옵션", seen 2026-11-06). */
+/** A relations group's relation drawn minimized, "↗ 작업 추가", or as a page section. */
 export function setRelationDisplay(layout: DatabasePageLayout, moduleId: string, propertyId: string, display: "minimized" | "section"): DatabasePageLayout {
   const show = (modules: readonly PageLayoutModule[]) => modules.map((module) => module.id === moduleId && module.kind === "relations"
     ? { ...module, relations: module.relations.map((relation) => relation.propertyId === propertyId ? { ...relation, display } : relation) } : module);
@@ -180,8 +172,7 @@ export function removeGroupRelation(layout: DatabasePageLayout, moduleId: string
 
 /**
  * How a relations group's relation shows: a page section only while it
- * holds pages; empty, it is "↗ 작업 추가" under "관계형" whichever is chosen
- * (Notion's, seen 2026-11-07 on the page and in the builder's preview).
+ * holds pages; empty, it is "↗ 작업 추가" under "관계형" whichever is chosen.
  */
 export function relationShownAs(display: "minimized" | "section", value: unknown): "minimized" | "section" {
   return display === "section" && Array.isArray(value) && value.length > 0 ? "section" : "minimized";
@@ -201,7 +192,7 @@ export function dropGroupRelation(layout: DatabasePageLayout, moduleId: string, 
   return { ...layout, page: move(layout.page), panel: move(layout.panel) };
 }
 
-/** "레이아웃에 추가": a group's relation becomes a module of its own right after the group (Notion's, seen 2026-11-06). */
+/** "레이아웃에 추가": a group's relation becomes a module of its own right after the group. */
 export function takeRelationOut(layout: DatabasePageLayout, moduleId: string, propertyId: string): DatabasePageLayout {
   const at = moduleLocation(layout, moduleId);
   if (!at) return layout;
@@ -211,9 +202,8 @@ export function takeRelationOut(layout: DatabasePageLayout, moduleId: string, pr
 }
 
 /**
- * "고급 › 관계형 그룹으로 전환": a relation's own card becomes a relations
- * group holding it in its place, still a page section (Notion's, seen
- * 2026-11-14: its pages under its name, "관계형" over it only while empty).
+ * "고급 › 관계형 그룹으로 전환": a relation's own card becomes a relations group
+ * holding it in its place, still a page section.
  */
 export function relationIntoGroup(layout: DatabasePageLayout, moduleId: string): DatabasePageLayout {
   const group = (modules: readonly PageLayoutModule[]) => modules.map((module): PageLayoutModule => module.id === moduleId && module.kind === "property"
@@ -252,10 +242,9 @@ export type PropertyGroupBlock = {
 };
 
 /**
- * The group's parts as Notion's settings draw them (seen 2026-12-05): the
- * rows over its first section (all of them, with none), then each section
- * with the rows under it, each part ending in its own "속성 추가". Indexes are
- * the items', as the rows are dragged by.
+ * The group's parts: the rows over its first section (all of them, with
+ * none), then each section with the rows under it, each part ending in its
+ * own "속성 추가". Indexes are the items', as the rows are dragged by.
  */
 export function propertyGroupBlocks(items: readonly PageLayoutGroupItem[]): PropertyGroupBlock[] {
   const blocks: PropertyGroupBlock[] = [];
@@ -272,9 +261,7 @@ export function propertyGroupBlocks(items: readonly PageLayoutGroupItem[]): Prop
 
 /**
  * "섹션 추가": a named section at the top of the group, over every property —
- * or, in a phone's sheet once the group has one, an empty one at its end, as
- * Notion's (seen 2026-12-05 in Android Chrome at 411 at two times: the first
- * over every property, the second and third under the last).
+ * or, in a phone's sheet once the group has one, an empty one at its end.
  */
 export function addSection(layout: DatabasePageLayout, propertyIds: readonly string[], section: { id: string; name: string }, atEnd = false): DatabasePageLayout {
   const items = propertyGroupItems(layout, propertyIds);
@@ -283,11 +270,10 @@ export function addSection(layout: DatabasePageLayout, propertyIds: readonly str
 }
 
 /**
- * A section's "위로 이동" / "아래로 이동" in a phone's sheet: it and the
- * properties under it change places with the section before or after it and
- * theirs, as Notion's (seen 2026-12-05 in Android Chrome at 411). The rows
- * over the first section stay where they are. The group's new items, or null
- * where there is no section that way.
+ * A section's "위로 이동" / "아래로 이동" in a phone's sheet: it and the properties
+ * under it change places with the section before or after it and theirs. The
+ * rows over the first section stay where they are. The group's new items, or
+ * null where there is no section that way.
  */
 export function moveSection(items: readonly PageLayoutGroupItem[], sectionId: string, step: -1 | 1): PageLayoutGroupItem[] | null {
   const parts = propertyGroupBlocks(items);
@@ -311,9 +297,9 @@ export function removeSection(layout: DatabasePageLayout, sectionId: string): Da
 }
 
 /**
- * A property made by a section's own "속성 추가" goes last in that section,
- * as Notion's; null is the rows over the first section. In the group's last
- * part it is left to come last of all, where a new property lands anyway.
+ * A property made by a section's own "속성 추가" goes last in that section;
+ * null is the rows over the first section. In the group's last part it is
+ * left to come last of all, where a new property lands anyway.
  */
 export function placeInSection(layout: DatabasePageLayout, propertyId: string, sectionId: string | null): DatabasePageLayout {
   const list = layout.propertyGroup.filter((item) => item.kind === "section" || item.propertyId !== propertyId);

@@ -172,7 +172,7 @@
   "placeMapSmaller": "缩小地图",
   "placeSearchOffer": "开启地点搜索",
   "placeSearchOfferNote": "搜索词会发送到 Photon，即 komoot 的公共服务器。",
-  "placeSearchOfferFailed": "无法开启地点搜索。你可以在“设置” → “服务器” → “地图”中开启。",
+  "placeSearchOfferFailed": "无法开启地点搜索。你可以在服务器管理 → 地图中开启。",
   "editProperty": "编辑属性",
   "deadline": {
     "label": "不可错过的截止日期",
@@ -223,9 +223,15 @@
   "newRelatedPage": "创建新关联页面",
   "newPageTitle": "输入标题…",
   "relationMoveHere": "要将此页面的链接移至 {{name}} 吗？",
-  "relationMoveLeaves": "其与 {{database}} 的链接将被移除。",
+  "relationMoveLeaves": "它与 {{name}} 的关联将被移除。",
   "relationMoveContinue": "继续",
   "relationMoveHint": "此数据库中的页面只能链接到一条记录。",
+  "subitemCycle": {
+    "self": "项目不能是自己的上级或子项目。",
+    "related": "这两个项目已经是上级和子项目关系。一个项目不能同时是同一项目的上级和子项目。",
+    "loop": "这样关联会形成循环关系。项目不能嵌套在自己的子项目下。",
+    "ok": "OK"
+  },
   "renamePage": "重命名页面",
   "linkAnotherPage": "链接另一个页面",
   "addPage": "添加页面",

@@ -484,11 +484,11 @@ func announceTakeover(app core.App) {
 		if language == accountLanguageKo {
 			subject = "리펜 예비 서버로 전환했습니다"
 			body = "주 서버" + takeoverMailOrigin("", from) + "가 응답하지 않아 예비 서버로 전환했습니다. 마지막 몇 초의 변경이 빠졌을 수 있습니다.\r\n" +
-				"옛 주 서버는 다시 켜져도 변경을 받지 않습니다. 설정 → 서버 → 예비 서버에서 새 예비 서버를 추가하세요.\r\n"
+				"옛 주 서버는 다시 켜져도 변경을 받지 않습니다. 서버 관리 → 예비 서버에서 새 예비 서버를 추가하세요.\r\n"
 		} else {
 			subject = "Leafen’s standby server took over"
 			body = "The primary" + takeoverMailOrigin(" ", from) + " stopped answering, so the standby took over. Changes from the last few seconds may be missing.\r\n" +
-				"The old primary takes no changes if it comes back. Pair a new standby in Settings → Server → Standby server.\r\n"
+				"The old primary takes no changes if it comes back. Pair a new standby in Server admin → Standby server.\r\n"
 		}
 		if origin := configuredPublicOrigin(); origin != "" {
 			body += "\r\n" + origin + "\r\n"

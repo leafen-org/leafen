@@ -50,7 +50,7 @@ func (request pageMarkdownReplacement) readWritten(
 	}
 	var warnings []notionMarkdownWarning
 	if request.Version2 {
-		if markdown, warnings, err = notionMarkdownVersion2Input(markdown); err != nil {
+		if markdown, warnings, err = notionMarkdownVersion2InputKeeping(markdown, before.Markdown); err != nil {
 			return "", nil, nil, notionMarkdownPlanFailure(err)
 		}
 	} else if request.Reader.APIForm {

@@ -7,6 +7,7 @@ import { NotionImportAgentFirst, type NotionEntryPhase } from "./NotionImportAge
 import { NotionFailureLine } from "./NotionFailureLine";
 import { NotionMigrationApprove, NotionMigrationDraftView } from "./NotionMigrationDraftView";
 import { useNotionMigrationDraft } from "./useNotionMigrationDraft";
+import { useNotionTokenStoppedRun } from "./useNotionTokenStoppedRun";
 import { UploadProgressBar } from "./UploadProgressBar";
 import { NotionMigrationTimeLeft } from "./NotionMigrationTimeLeft";
 import { api } from "../../api";
@@ -38,8 +39,8 @@ type NotionImportPanelProps = {
 };
 
 // Notion's page for making a connection's token, its developer tools'
-// "Developer connections" (notion.so/profile/integrations goes there, seen
-// 2026-10-19 and 2026-11-16), the page the guide's first scene opens.
+// "Developer connections" (notion.so/profile/integrations goes there),
+// the page the guide's first scene opens.
 const notionTokenPageUrl = "https://app.notion.com/developers/connections";
 
 const steps: Array<{
@@ -96,19 +97,23 @@ export function NotionImportPanel({
   const rejected = !connection && savedConnectionRejected;
   // By hand ("직접 가져오기", small at the start's foot) or the agent's way.
   const [direct, setDirect] = useState(arrival === "token" || arrival === "direct");
-  // The move's words went to an agent from here: it may start the migration any moment.
-  const [handed, setHanded] = useState(false);
+  // The start's foot shows with the start (NotionImportAgentFirst).
+  const [startShown, setStartShown] = useState(false);
   const phase: NotionEntryPhase | null = step !== "connect" ? null
     : !direct && arrival !== "agent" ? "start"
     : !saved || rejected ? "token" : "saved";
   // The import runs as a migration of the chosen roots as they are; one going on
   // shows again when the screen opens, and on the agent's way as soon as the
-  // agent starts it. Another tool's move has its own card.
+  // agent starts it — whatever brought the agent the move's words: the window
+  // stays open while the person hands them over, by this window's button or
+  // another way (2026-12-09: an agent connected and started a move while the
+  // window stood at its start, and the window said nothing until opened
+  // again). Another tool's move has its own card.
   const pick = useMemo(() => (migration: NativeNotionMigration) => !migration.source, []);
   const draft = useNotionMigrationDraft({
     // An agent may change the plan over MCP while this shows; follow reads it as it changes.
     active: true, connectionId: connection?.id ?? "", follow: true, pick, roots: selectedRoots, session, workspaceId,
-    watch: step === "connect" && !direct && (arrival === "agent" || handed || Boolean(saved)),
+    watch: step === "connect" && !direct,
     onResume: () => setStep("apply"),
   });
   // A run going on has no step to go back to; a draft goes back as far as its
@@ -140,7 +145,7 @@ export function NotionImportPanel({
   // foot line keeps the rest. Only the last press's line shows: another press
   // puts the one before away (2026-11-13: "더 찾기"'s line stayed, and a
   // failed "계속하기" stacked a second line under it).
-  const [pressed, setPressed] = useState<"list" | "more" | "start" | "rerun">("list");
+  const [pressed, setPressed] = useState<"list" | "more" | "start" | "rerun" | "retry">("list");
   const [startFailed, setStartFailed] = useState(false);
   useEffect(() => {
     setPressed("list");
@@ -148,7 +153,7 @@ export function NotionImportPanel({
   }, [step]);
   const footError = phase === "token" || step === "scope" ? "" : notionError;
   // An import that isn't a migration's — one this browser remembered from
-  // before an import by hand ran as a migration (2026-10-12), shown while it
+  // before an import by hand ran as a migration, shown while it
   // goes (useNotionImportController) — says what it read, how far it made it
   // and about how long it still takes, as a migration's window does
   // (notionMigrationRunProgress), not only that the server handles it.
@@ -166,6 +171,21 @@ export function NotionImportPanel({
     return () => controller.abort();
   }, [session, step, workspaceId]);
   const movedOf = (rootId: string) => moved.find((migration) => migration.roots.some((root) => root.id.replaceAll("-", "") === rootId.replaceAll("-", "")));
+  // Come to for a new token, the run Notion stopped goes on through it once
+  // it is saved, from here (useNotionTokenStoppedRun).
+  const stoppedRun = useNotionTokenStoppedRun({ active: arrival === "token", session, workspaceId });
+  const [retryError, setRetryError] = useState("");
+  const retryStopped = async (migration: NativeNotionMigration) => {
+    setPressed("retry");
+    setRetryError("");
+    try {
+      await api.retryNotionImportJob(session, workspaceId, migration.importJobId);
+      draft.show(await api.notionMigration(session, workspaceId, migration.id));
+      setStep("apply");
+    } catch (error) {
+      setRetryError(userErrorText(error, t("importDialog:migration.draftFailed")));
+    }
+  };
   const [rerunError, setRerunError] = useState({ rootId: "", text: "" });
   const rerun = async (rootId: string, migration: NativeNotionMigration) => {
     setPressed("rerun");
@@ -204,7 +224,7 @@ export function NotionImportPanel({
       {phase ? (
         <NotionImportAgentFirst controller={controller} phase={phase} byAgent={!direct} session={session} workspaceId={workspaceId}
           tokenArrival={!direct ? "agent" : arrival === "token" ? "token" : "direct"}
-          tokenPageUrl={notionTokenPageUrl} onHanded={() => setHanded(true)} />
+          tokenPageUrl={notionTokenPageUrl} onStartShown={setStartShown} />
       ) : step === "scope" ? (
         <fieldset className={styles.scopeList}>
           {/* The heading says what the list shows: the top ones, or what words found. */}
@@ -295,7 +315,9 @@ export function NotionImportPanel({
           )}
         </div>
       ) : null}
-      {phase === "start" ? (
+      {/* Why trying the stopped run again failed, over the footer. */}
+      {pressed === "retry" && retryError ? <NotionFailureLine text={retryError} /> : null}
+      {phase === "start" ? !startShown ? null : (
         <footer className={styles.wizardFooter} data-notion-agent-way-footer>
           <span className={styles.wizardHint}>
             <button type="button" className={agentFirst.directLink} data-notion-direct onClick={() => setDirect(true)}>
@@ -318,6 +340,11 @@ export function NotionImportPanel({
             <button type="button" className={styles.primary} data-notion-save-token disabled={!token.trim() || busy}
               aria-busy={busy || undefined} onClick={() => void connectNotion()}>
               {busy ? t("importDialog:handoff.checkingToken") : t("importDialog:handoff.saveToken")}
+            </button>
+          ) : stoppedRun ? (
+            <button type="button" className={styles.primary} data-notion-retry-stopped disabled={busy}
+              onClick={() => void retryStopped(stoppedRun)}>
+              {t("importDialog:retry")}
             </button>
           ) : (
             <button type="button" className={styles.primary} data-notion-continue disabled={busy}

@@ -11,7 +11,9 @@ import (
 
 // A clip as a clipper sends it: JSON with the names MarkSnip's templates
 // use ({title}, {content}, {pageURL}, …) or the common ones other tools
-// send, a form with the same names, or the markdown alone.
+// send, a form with the same names, the markdown alone, or HTML — a page or
+// a part of one, as webhooks and automation tools send it, made markdown
+// (clip_html.go) — alone or as a JSON or form clip's "html".
 
 type clipData struct {
 	Title, URL, Content, Excerpt, Byline, Keywords, Note, Source string
@@ -57,9 +59,24 @@ func readClip(contentType, rawQuery string, body []byte) (clipData, string) {
 		for key := range form {
 			fields[strings.ToLower(key)] = form.Get(key)
 		}
+	case media == "text/html" || media == "application/xhtml+xml":
+		// A page or a part of one, as markdown (clip_html.go); its <title>
+		// names it, else its first heading.
+		if !utf8.Valid(body) {
+			return clipData{}, "Send the clip as UTF-8 text."
+		}
+		fields["title"], fields["content"] = htmlClip(string(body))
 	default:
 		// The markdown alone: its first line names it.
 		fields["content"] = string(body)
+	}
+	// A JSON or form clip may carry its text as HTML alone, under "html".
+	if html := fields["html"]; strings.TrimSpace(html) != "" && strings.TrimSpace(fields[firstPresent(fields, clipNames["content"])]) == "" {
+		title, markdown := htmlClip(html)
+		fields["content"] = markdown
+		if strings.TrimSpace(fields[firstPresent(fields, clipNames["title"])]) == "" {
+			fields["title"] = title
+		}
 	}
 	for key := range query {
 		if name := strings.ToLower(key); fields[name] == "" {

@@ -8,11 +8,9 @@ import { EDITOR_CLIPBOARD_BOUNDS, EDITOR_MARKDOWN_BOUNDS } from "./editorClipboa
 import { escapeHtml } from "./richtextHtmlEscaping";
 
 /**
- * Copies a page's link as Notion's link copy does (seen 2026-11-07): its
- * address as plain text, the page's name linked to it for other apps' rich
- * text (Notion's web, seen 2026-11-09) — in the desktop app the address
- * alone, as Notion's app gives other apps (7.42.3, seen 2026-11-09) — and
- * the page's mention for a page here, which pastes it as that mention
+ * Copies a page's link: its address as plain text, the page's name linked
+ * to it for other apps' rich text — in the desktop app the address alone —
+ * and the page's mention for a page here, which pastes it as that mention
  * without asking how. An address pasted from elsewhere still asks
  * (PastedLinkMenu). Returns whether it copied.
  */
@@ -21,8 +19,8 @@ export async function copyPageLink(url: string, pageId: string, title: string): 
 }
 
 /**
- * Copies a page's name as a link, as Notion's app does for "현재 페이지의 이름
- * 복사" (⌥⌘L, seen 2026-11-09): the name linked to the page's address for
+ * Copies a page's name as a link, for "현재 페이지의 이름 복사" (⌥⌘L): the
+ * name linked to the page's address for
  * other apps' rich text, the address as plain text, and the page's mention
  * for a page here. Returns whether it copied.
  */

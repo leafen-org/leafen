@@ -1,4 +1,4 @@
-// The page menu's "실행 취소" (Notion's, ⌘Z) asks the page's own editor to
+// The page menu's "실행 취소" (⌘Z) asks the page's own editor to
 // undo its last change, as ⌘Z there does. One editor answers, however many
 // show the page.
 
@@ -32,7 +32,8 @@ export function requestPageUndoBegun(pageId: string, forward = false): Promise<v
 }
 
 const pageGraphChangeEvent = "leafen:page-graph-change";
-type PageGraphChange = { pageId: string; before: ContentGraph; after: ContentGraph; operations: readonly GraphOperation[]; titleLine?: string };
+// `unwritten`: the first line a press on an empty body's room made, no step while nothing is written on it (unwrittenFirstLine.ts).
+type PageGraphChange = { pageId: string; before: ContentGraph; after: ContentGraph; operations: readonly GraphOperation[]; titleLine?: string; unwritten?: string };
 const titleMade = new Map<string, Set<string>>();
 
 /** The lines on the page that its title's Enter made. */
@@ -63,15 +64,15 @@ type PageHistoryStep = { pageId: string; key: string; step: (forward: boolean) =
  * Whose history a change to a page joins: the page's own while it is open
  * (its editor drawn, alone or in a peek); else, made from the sidebar or a
  * database's row, the history ⌘Z takes from now — the open page's, which
- * takes back whatever was changed while it is open, as Notion's does (seen
- * 2026-11-11: a page renamed in the sidebar came back with ⌘Z on another).
+ * takes back whatever was changed while it is open (a page renamed in the
+ * sidebar comes back with ⌘Z on another).
  */
 function historyPageOf(changed: string) {
   const open = document.querySelector(`[data-editor-root][data-editor-page="${CSS.escape(changed)}"]:not([data-editor-nested])`);
   return open ? changed : pageOwningHistory() ?? changed;
 }
 
-/** What was typed in the page's title, or a change to its look, takes its place in a page's history (historyPageOf): there is one ⌘Z, as Notion's (seen 2026-11-05). */
+/** What was typed in the page's title, or a change to its look, takes its place in a page's history (historyPageOf): there is one ⌘Z. */
 export function notePageHistoryStep(pageId: string, key: string, step: (forward: boolean) => Promise<boolean>) {
   document.dispatchEvent(new CustomEvent<PageHistoryStep>(pageHistoryStepEvent, { detail: { pageId: historyPageOf(pageId), key, step } }));
 }
@@ -131,10 +132,9 @@ type PageUndoHeld = { pageId: string; held: boolean };
 /**
  * Whether the page's history holds a step "실행 취소" would take back now. The
  * page menu's "더 보기 › 실행 취소" is there only then, for whoever may edit
- * the page — its owner, a member or a guest given edit — as Notion's (seen
- * 2026-12-01 in Chrome at 1440, two tabs at different times each, on a
- * database's "⋯": none on opening, there once a cell was typed in, gone once
- * it had taken the letter back; never for a guest given view).
+ * the page — its owner, a member or a guest given edit (on a database's
+ * "⋯": none on opening, there once a cell is typed in, gone once it has
+ * taken the letter back; never for a guest given view).
  */
 export function pageHoldsUndo(pageId: string) {
   const detail: PageUndoHeld = { pageId, held: false };

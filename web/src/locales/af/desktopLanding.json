@@ -1,0 +1,42 @@
+{
+  "pages": "Bladsye",
+  "pagesKinds": "Gereedskap soos Notion · Confluence · Coda",
+  "messenger": "Boodskapper",
+  "messengerKinds": "Gereedskap soos Slack · Microsoft Teams · Discord",
+  "building": "In aanbou",
+  "messengerBuilding": "Die boodskapper word gebou. Sodra dit gereed is, open dit hier.",
+  "opening": "Besig om in jou blaaier oop te maak…",
+  "opened": "In jou blaaier oopgemaak.",
+  "openFailed": "Kon dit nie in jou blaaier oopmaak nie. Druk weer.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "’n Nuwer weergawe is gereed"
+  },
+  "status": {
+    "ownHere": "Hierdie rekenaar is die server · net hierdie rekenaar maak dit oop",
+    "ownOutside": "Hierdie rekenaar is die server · ander toestelle maak dit by {{address}} oop",
+    "ownAway": "Hierdie rekenaar se server antwoord nie",
+    "server": "Gekoppel aan {{server}}",
+    "serverAway": "{{server}} antwoord nie. Sodra dit weer antwoord, kan jy dit oopmaak.",
+    "thisComputer": "Hierdie rekenaar",
+    "choose": "Server om oop te maak",
+    "addServer": "Voeg nog ’n server by",
+    "openOwnSpace": "Maak my eie ruimte op hierdie rekenaar oop",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} en nog 1",
+    "moreWorkspaces_other": "{{names}} en nog {{count}}"
+  },
+  "preferences": "Hierdie rekenaar",
+  "close": "Sluit",
+  "handedOver": {
+    "title": "Bladsye open nou in jou blaaier",
+    "opened_one": "Die oortjie wat jy oop gehad het, is net soos dit was in jou blaaier oopgemaak.",
+    "opened_other": "Die {{count}} oortjies wat jy oop gehad het, is net soos hulle was in jou blaaier oopgemaak.",
+    "unopened_one": "’n Oortjie van ’n rekening wat nie meer by hierdie app aangemeld is nie, het nie oopgemaak nie.",
+    "unopened_other": "{{count}} oortjies van rekeninge wat nie meer by hierdie app aangemeld is nie, het nie oopgemaak nie.",
+    "left_one": "’n Bladsy met teks wat die server nie aanvaar het nie, bly net op hierdie toestel.",
+    "left_other": "{{count}} bladsye met teks wat die server nie aanvaar het nie, bly net op hierdie toestel.",
+    "noticesMac": "Kennisgewings kom steeds van Leafen in die kieslysbalk.",
+    "noticesWindows": "Kennisgewings kom steeds van Leafen in die kennisgewingarea van die taakbalk."
+  }
+}

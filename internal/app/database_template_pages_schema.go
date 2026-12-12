@@ -4,7 +4,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database template is a page of its data source, as in Notion: a page
+// A database template is a page of its data source: a page
 // record of the template's ID holds the template's body the way a page holds
 // its body, while the template keeps its name, order, default and property
 // values. The record follows its template: made with it, renamed and moved

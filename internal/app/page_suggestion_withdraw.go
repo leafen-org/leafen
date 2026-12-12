@@ -8,9 +8,9 @@ import (
 )
 
 // A suggested block is taken back alone by its suggester's undo in suggesting
-// mode, as Notion's ⌘Z there takes back the line Enter suggested (measured
-// 2026-11-29 in Chrome: "zeta" typed on the new line went with one ⌘Z, the
-// line with the next). A "withdraw" naming the block (newBlockId) removes
+// mode, as ⌘Z there takes back the line Enter suggested ("zeta" typed on
+// the new line goes with one ⌘Z, the line with the next). A "withdraw"
+// naming the block (newBlockId) removes
 // it while it holds no words and no blocks — the words typed into it are
 // taken back first, as they were suggested after it — and the suggestion it
 // was part of goes on with what else it holds, or is withdrawn with nothing

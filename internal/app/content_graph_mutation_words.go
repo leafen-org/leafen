@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/base64"
 	"net/http"
-	"slices"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -104,8 +103,13 @@ func (stored ygoTextStored) and(other ygoTextStored) ygoTextStored {
 	if other.actorID == "" {
 		other.actorID = stored.actorID
 	}
+	known := make(map[string]bool, len(other.textBlocks))
+	for _, block := range other.textBlocks {
+		known[block] = true
+	}
 	for _, block := range stored.textBlocks {
-		if !slices.Contains(other.textBlocks, block) {
+		if !known[block] {
+			known[block] = true
 			other.textBlocks = append(other.textBlocks, block)
 		}
 	}

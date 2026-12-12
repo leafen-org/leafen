@@ -7,27 +7,25 @@ import styles from "./PageLayoutCardPopover.module.css";
 const GAP = 8;
 
 /**
- * A layout card's settings, open beside the card while it is chosen, as
- * Notion's (seen 2026-11-01): 8px after it with its top on the card's, or
- * before it where the builder's canvas has no room after it — a panel
- * card's opens on its left, clear of the page settings (seen 2026-11-12) —
- * kept in the window. The builder's right column keeps the page's settings
- * meanwhile. The content tab's opens centred 22px under it. Its first move
- * takes the focus as it opens, unless a field in it has, so its first Escape
- * closes it wherever it was opened from — a card's press or a property just
- * added from a "+" menu — and the keyboard starts from that move, marked
- * while the keyboard is in use (seen 2026-11-12: Notion's focus goes into its
- * menu, "페이지로 옮기기" ringed after a key). A press outside it or Escape
- * closes it, the card no longer chosen.
+ * A layout card's settings, open beside the card while it is chosen: 8px
+ * after it with its top on the card's, or before it where the builder's
+ * canvas has no room after it — a panel card's opens on its left, clear of
+ * the page settings — kept in the window. The builder's right column keeps
+ * the page's settings meanwhile. The content tab's opens centred 22px under
+ * it. Its first move takes the focus as it opens, unless a field in it has,
+ * so its first Escape closes it wherever it was opened from — a card's press
+ * or a property just added from a "+" menu — and the keyboard starts from
+ * that move, marked while the keyboard is in use ("페이지로 옮기기" ringed
+ * after a key). A press outside it or Escape closes it, the card no longer
+ * chosen.
  */
 export function PageLayoutCardPopover({ card, under = false, menu = false, label, children, onClose }: {
   card: HTMLElement | null;
   under?: boolean;
   /**
-   * A card without settings of its own, its moves alone: a menu, as Notion's
-   * (seen 2026-11-12: "아래로 이동 · 페이지 토론 숨기기" for "페이지"). The
-   * menu itself takes the focus as it opens, no move marked, and ↓ ↑ go
-   * through its moves, round from the last to the first.
+   * A card without settings of its own, its moves alone: a menu. The menu
+   * itself takes the focus as it opens, no move marked, and ↓ ↑ go through
+   * its moves, round from the last to the first.
    */
   menu?: boolean;
   label: string;

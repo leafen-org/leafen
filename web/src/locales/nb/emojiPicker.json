@@ -93,7 +93,8 @@
       "or": "eller",
       "placeholder": "Lim inn en lenke til et bilde …",
       "next": "Neste",
-      "noImage": "Fant ingen bilder på denne lenken."
+      "noImage": "Fant ingen bilder på denne lenken.",
+      "pasteAnother": "Prøv en annen lenke med {{mod}}+V."
     },
     "pasteHint": "eller {{mod}}+V for å lime inn et bilde eller en lenke",
     "pasteLinkHint": "Lim inn en bildelenke med {{mod}}+V",

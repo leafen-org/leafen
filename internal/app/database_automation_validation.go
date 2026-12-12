@@ -37,6 +37,7 @@ func normalizeDatabaseAutomationDefinition(
 	authorization pageAuthorization,
 	databaseID string,
 	input databaseAutomationDefinitionInput,
+	slack databaseAutomationSlackRefusals,
 ) (normalizedDatabaseAutomationDefinition, error) {
 	input.Name = strings.TrimSpace(input.Name)
 	input.Scope.Type = strings.TrimSpace(input.Scope.Type)
@@ -47,26 +48,47 @@ func normalizeDatabaseAutomationDefinition(
 	// What every automation is made of — where it runs, when, and what it
 	// does — named when it is left out, so its description gives each as
 	// required and the refusal's fields name them (api_missing_input.go).
+	// Everything the request holds wrong is said at once
+	// (database_automation_refusals_all.go).
+	refusals := []error{}
 	if input.Scope.Type == "" {
-		return normalizedDatabaseAutomationDefinition{}, databaseAutomationRefused(
-			`scope is where the automation runs: {"type": "database"}, or {"type": "view", "viewId": …}`)
+		refusals = append(refusals, databaseAutomationRefusedField("scope",
+			`scope is where the automation runs: {"type": "database"}, or {"type": "view", "viewId": …}`))
+	}
+	if err := databaseAutomationNameAndScopeRefusal(input.Name, input.Scope); err != nil && input.Scope.Type != "" {
+		refusals = append(refusals, err)
 	}
 	if input.Trigger.Type == "" {
-		return normalizedDatabaseAutomationDefinition{}, databaseAutomationRefused(
-			`trigger is when it runs: {"type": "events", "mode": "any", "conditions": […]} or {"type": "schedule", …}`)
+		refusals = append(refusals, databaseAutomationRefusedField("trigger",
+			`trigger is when it runs: {"type": "events", "mode": "any", "conditions": […]} or {"type": "schedule", …}`))
 	}
 	if len(input.ActionDocument) == 0 {
-		return normalizedDatabaseAutomationDefinition{}, databaseAutomationRefused(
-			"actionDocument is what it does: its steps, as the operation's actionDocument record describes them")
+		refusals = append(refusals, databaseAutomationRefusedField("actionDocument",
+			"actionDocument is what it does: its steps, as the operation's actionDocument record describes them"))
 	}
-	if err := databaseAutomationNameAndScopeRefusal(input.Name, input.Scope); err != nil {
-		return normalizedDatabaseAutomationDefinition{}, err
-	}
-	if err := validateDatabaseAutomationSource(app, authorization, databaseID, input.Scope); err != nil {
-		return normalizedDatabaseAutomationDefinition{}, err
+	if input.Scope.Type == "" || input.Trigger.Type == "" || len(input.ActionDocument) == 0 {
+		// What is given of the rest is checked with them.
+		if input.Trigger.Type != "" && len(input.ActionDocument) > 0 {
+			if _, err := normalizeDatabaseAutomationRule(input.Trigger, input.ActionDocument, time.Now().UTC()); err != nil {
+				refusals = append(refusals, err)
+			}
+		} else if trigger := input.Trigger; trigger.Type == databaseAutomationTriggerSchedule {
+			normalizeDatabaseAutomationScheduleTrigger(&trigger)
+			if err := validateDatabaseAutomationScheduleTrigger(trigger); err != nil {
+				refusals = append(refusals, refusalAt(err, "trigger."))
+			}
+		}
+		return normalizedDatabaseAutomationDefinition{}, joinedDatabaseAutomationRefusals(append(refusals, slack.refusals()...))
 	}
 	normalized, err := normalizeDatabaseAutomationRule(input.Trigger, input.ActionDocument, time.Now().UTC())
 	if err != nil {
+		return normalizedDatabaseAutomationDefinition{}, joinedDatabaseAutomationRefusals(append(append(refusals, err), slack.refusals()...))
+	}
+	// Its Slack steps' refusals are said with the rest (database_automation_slack_steps.go).
+	if err := joinedDatabaseAutomationRefusals(append(refusals, slack.refusals()...)); err != nil {
+		return normalizedDatabaseAutomationDefinition{}, err
+	}
+	if err := validateDatabaseAutomationSource(app, authorization, databaseID, input.Scope); err != nil {
 		return normalizedDatabaseAutomationDefinition{}, err
 	}
 	if err := databaseAutomationPropertyRefusal(app, databaseID, normalized); err != nil {
@@ -109,10 +131,12 @@ func normalizeDatabaseAutomationRule(
 ) (normalizedDatabaseAutomationDefinition, error) {
 	input := databaseAutomationDefinitionInput{Trigger: typedDatabaseAutomationTrigger(trigger), ActionDocument: actionDocument}
 	nextRunAt := int64(0)
+	// The trigger's and the steps' refusals go out together.
+	refusals := []error{}
 	switch input.Trigger.Type {
 	case databaseAutomationTriggerEvents:
 		if err := databaseAutomationEventsRefusal(input.Trigger); err != nil {
-			return normalizedDatabaseAutomationDefinition{}, err
+			refusals = append(refusals, err)
 		}
 		seen := map[string]struct{}{}
 		for index := range input.Trigger.Conditions {
@@ -125,24 +149,21 @@ func normalizeDatabaseAutomationRule(
 			}
 			key := condition.Type + "\x00" + condition.PropertyID
 			if _, duplicate := seen[key]; duplicate {
-				return normalizedDatabaseAutomationDefinition{}, databaseAutomationRefused(
-					"trigger.conditions[%d] names the same type and property as one before it", index)
+				refusals = append(refusals, databaseAutomationRefused(
+					"trigger.conditions[%d] names the same type and property as one before it", index))
 			}
 			seen[key] = struct{}{}
 			if err := databaseAutomationConditionRefusal(index, *condition); err != nil {
-				return normalizedDatabaseAutomationDefinition{}, err
+				refusals = append(refusals, err)
 			}
 		}
 	case databaseAutomationTriggerSchedule:
 		normalizeDatabaseAutomationScheduleTrigger(&input.Trigger)
 		if err := validateDatabaseAutomationScheduleTrigger(input.Trigger); err != nil {
-			return normalizedDatabaseAutomationDefinition{}, refusalAt(err, "trigger.")
-		}
-		next, exists, err := nextDatabaseAutomationScheduleRun(input.Trigger, now)
-		if err != nil {
-			return normalizedDatabaseAutomationDefinition{}, databaseAutomationRefused("trigger's schedule has no run to make")
-		}
-		if exists {
+			refusals = append(refusals, refusalAt(err, "trigger."))
+		} else if next, exists, err := nextDatabaseAutomationScheduleRun(input.Trigger, now); err != nil {
+			refusals = append(refusals, databaseAutomationRefused("trigger's schedule has no run to make"))
+		} else if exists {
 			nextRunAt = next.UnixMilli()
 		}
 	default:
@@ -153,7 +174,10 @@ func normalizeDatabaseAutomationRule(
 		return normalizedDatabaseAutomationDefinition{}, errDatabaseAutomationUnsupported
 	}
 	if err != nil {
-		return normalizedDatabaseAutomationDefinition{}, databaseAutomationActionRefusal(err)
+		return normalizedDatabaseAutomationDefinition{}, joinedDatabaseAutomationRefusals(append(refusals, databaseAutomationActionRefusal(err)))
+	}
+	if err := joinedDatabaseAutomationRefusals(refusals); err != nil {
+		return normalizedDatabaseAutomationDefinition{}, err
 	}
 	for _, action := range normalizedAction.Document.Actions {
 		switch action.Type {

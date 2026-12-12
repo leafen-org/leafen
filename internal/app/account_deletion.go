@@ -14,11 +14,12 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A person deletes their own account as Notion lets them: the workspaces
+// A person deletes their own account: the workspaces
 // they alone administer are deleted with it, which in Leafen is every
 // workspace they own, since a Leafen workspace has one owner, and they leave
-// the others. They type their email to confirm. Two cases Notion doesn't
-// have wait for someone else first: a server's only administrator, and an
+// the others. They type their email to confirm. The server's owner hands
+// the seat on first (administrator_account_role.go), and two cases wait for
+// someone else: a server's only administrator, and an
 // owner whose organization holds workspaces other people own, whom a server
 // administrator's account deletion hands to a successor. The deletion is the
 // account cleanup a server administrator starts
@@ -52,6 +53,8 @@ func accountDeletionRefusal(blocker string) (status int, code, message string) {
 	case accountDeletionBlockerLastAdministrator:
 		return http.StatusConflict, errorCodeAccountDeletionBlocked,
 			"You're this server's only administrator. Make someone else an administrator before you delete your account."
+	case accountDeletionBlockerServerOwner:
+		return http.StatusConflict, errorCodeAccountDeletionBlocked, serverOwnerAccountDeletionRefusal
 	case accountDeletionBlockerSharedOrganization:
 		return http.StatusConflict, errorCodeAccountDeletionBlocked,
 			"Your organization holds workspaces other people own. Ask a server administrator to delete your account; " +
@@ -126,11 +129,18 @@ func accountDeletionPreview(app core.App, userID string) (accountDeletionPreview
 			return preview, err
 		}
 	}
-	var administrator, administrators int
+	var administrator, administrators, owner int
 	if err := app.DB().NewQuery(`SELECT
 			EXISTS (SELECT 1 FROM {{leafen_administrators}} WHERE [[user_id]]={:userId}),
-			(SELECT COUNT(*) FROM {{leafen_administrators}})`).Bind(params).Row(&administrator, &administrators); err != nil {
+			(SELECT COUNT(*) FROM {{leafen_administrators}}),
+			EXISTS (SELECT 1 FROM {{leafen_administrators}} WHERE [[user_id]]={:userId} AND [[server_owner]]=1)`).
+		Bind(params).Row(&administrator, &administrators, &owner); err != nil {
 		return preview, err
+	}
+	// The server's owner hands the seat on first (administrator_account_role.go).
+	if owner == 1 {
+		preview.Blocker = accountDeletionBlockerServerOwner
+		return preview, nil
 	}
 	if administrator == 1 && administrators == 1 {
 		preview.Blocker = accountDeletionBlockerLastAdministrator
@@ -253,11 +263,15 @@ func assertNoLegalHoldOnAccountAs(app core.App, userID string, custodian bool) e
 	if custodian {
 		custodians = []string{userID}
 	}
+	// A workspace they own alone goes with them, as its owner deleting it
+	// does: a hold on anything in it keeps it.
 	rows := []struct {
 		WorkspaceID    string `db:"id"`
 		OrganizationID string `db:"organization"`
+		Owned          bool   `db:"owned"`
 	}{}
-	if err := app.DB().NewQuery(`SELECT DISTINCT [[workspace]].[[id]], [[workspace]].[[organization]]
+	if err := app.DB().NewQuery(`SELECT DISTINCT [[workspace]].[[id]], [[workspace]].[[organization]],
+		` + accountOwnedWorkspaceSQL + ` AS [[owned]]
 		FROM {{leafen_workspaces}} AS [[workspace]]
 		WHERE [[workspace]].[[deletion_job_id]]='' AND (` + accountOwnedWorkspaceSQL + ` OR ` + accountLeftWorkspaceSQL + `)`).
 		Bind(dbx.Params{"userId": userID}).All(&rows); err != nil {
@@ -265,7 +279,7 @@ func assertNoLegalHoldOnAccountAs(app core.App, userID string, custodian bool) e
 	}
 	for _, row := range rows {
 		if err := assertNoActiveLegalHoldForPermanentDelete(app, row.OrganizationID, legalHoldDeletionTarget{
-			WorkspaceID: row.WorkspaceID, CustodianUserIDs: custodians,
+			WorkspaceID: row.WorkspaceID, CustodianUserIDs: custodians, EntireWorkspace: row.Owned,
 		}); err != nil {
 			return err
 		}

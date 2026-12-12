@@ -25,10 +25,10 @@ const DATED = new Set(["date", "created_time", "last_edited_time"]);
 const VALUE_ORDERED = new Set([...DATED, "number"]);
 
 /**
- * A board's sub-group settings, as Notion's "하위 그룹화" (seen 2026-10-11),
- * kept under the view's `subGroup` with the keys its groups use: the groups
- * hidden, their order by hand, how they sort, whether empty ones hide, the
- * ones made here, which show while empty, and the ones folded.
+ * A board's sub-group settings, kept under the view's `subGroup` with the
+ * keys its groups use: the groups hidden, their order by hand, how they
+ * sort, whether empty ones hide, the ones made here, which show while
+ * empty, and the ones folded.
  */
 export function boardSubgroupConfig(config: ViewConfigLike | undefined): Record<string, unknown> {
   const sub = config?.subGroup;
@@ -47,13 +47,11 @@ export function viewConfigWithSubgroup(config: ViewConfigLike, sub: ViewConfigLi
 
 /**
  * How a board's sub-groups sort, by the type their order goes by
- * (boardSubgroupOrderType), as Notion's: as the view's groups do
- * (tableGroupSort) — a text's, a relation's, a formula's or rollup's "알파벳순"
- * at first, a status's in its own order (seen 2026-11-12, picked on the
- * screen: "알파벳순"/"오름차순" and ascending through its API), an option's by
- * hand, a person's and a box's by hand alone, offering no sort — but a
- * number's and a date's by value alone, never by hand ("오름차순 · 내림차순",
- * listed without handles).
+ * (boardSubgroupOrderType): as the view's groups do (tableGroupSort) — a
+ * text's, a relation's, a formula's or rollup's "알파벳순" at first, a status's
+ * in its own order, an option's by hand, a person's and a box's by hand
+ * alone, offering no sort — but a number's and a date's by value alone,
+ * never by hand ("오름차순 · 내림차순", listed without handles).
  */
 export function boardSubgroupSort(sub: ViewConfigLike, propertyType = ""): BoardSubgroupSort {
   if (VALUE_ORDERED.has(propertyType)) return sub.groupSort === "descending" ? "descending" : "ascending";
@@ -68,13 +66,13 @@ export function boardSubgroupsByValueAlone(orderType: string) {
 /**
  * Whether the sub-groups of the type offer no sort, going by hand alone as
  * the view's groups do (tableGroupSort): a person's, who made or last
- * edited a card, a box's (seen 2026-11-12).
+ * edited a card, a box's.
  */
 export function boardSubgroupsUnsorted(orderType: string) {
   return tableGroupSort({ groupSort: "ascending" }, orderType) === "manual";
 }
 
-/** A status's sub-groups are its options until "상태 표시 기준" shows its groups (seen 2026-11-04). */
+/** A status's sub-groups are its options until "상태 표시 기준" shows its groups. */
 export function boardSubgroupMode(sub: ViewConfigLike) {
   return sub.groupByMode === "group" ? "group" as const : "option" as const;
 }
@@ -150,9 +148,7 @@ export type BoardSubgroupLanes = {
  * its cards, kept for them and followed for those an edit that arrives
  * changes (boardColumns.ts boardLanes) while their groups read a card
  * alone; then, while columns not shown hold cards, each sub-group's cards
- * in a shown column, followed alike (2026-11-11: a board sub-grouped by
- * values or people, with cards in several columns or in hidden ones,
- * grouped every card again each time it drew).
+ * in a shown column, followed alike.
  */
 export function boardSubgroupLanes(input: Omit<Parameters<typeof projectBoardSubgroupLanes<GraphRow>>[0], "rows" | "values" | "peopleIn"> & {
   graphProperty: GraphProperty;
@@ -207,13 +203,10 @@ export function boardSubgroupLanes(input: Omit<Parameters<typeof projectBoardSub
 
 /**
  * The type a sub-group's order goes by — a view's groups' too: a formula's
- * or a rollup's that gives dates goes by dates (groupsByComputedDates), as
- * Notion's (seen 2026-11-12: a rollup's "지난 30일 · 어제 · 오늘 · 다음 7일 ·
- * 다음 30일" oldest first, not by name), a formula's that gives numbers by
- * numbers ("숫자별", "오름차순", seen 2026-11-12), and a rollup's one number —
- * a count, a sum and the like, not a share — too (seen 2026-12-08 in Chrome
- * at 1440, a table by a sum: "숫자별 고유 · 범위", "정렬 오름차순 · 내림차순",
- * no handles), any other by its own.
+ * or a rollup's that gives dates goes by dates (groupsByComputedDates), a
+ * formula's that gives numbers by numbers ("숫자별", "오름차순"), and a rollup's
+ * one number — a count, a sum and the like, not a share — too, any other by
+ * its own.
  */
 export function boardSubgroupOrderType(property: SubgroupProperty | undefined, properties: readonly SubgroupProperty[],
   propsByDb?: Readonly<Record<string, readonly DbProperty[]>>) {
@@ -239,21 +232,19 @@ export function boardSubgroupsDated(orderType: string) {
 }
 
 /**
- * A board's sub-groups in their order, as Notion's (seen 2026-10-11): by
- * hand, the order kept by hand, a group it doesn't name yet coming before
- * the cards without a value; sorted, A to Z or Z to A, a status's in its own
- * order or the reverse. The cards without a value come first while they
- * sort, either way, as a board's columns and a table's groups
- * (noValueGroupLeads, seen 2026-11-08 and, for a text's, a relation's and a
- * formula's sub-groups, 2026-11-12); by hand where the order puts them, else
- * last, as a person's — a sub-grouping by options with no order kept yet
- * goes as a new one starts, by name with them as "uncategorized"
- * (optionGroupsStartOrder, seen 2026-11-24), and a text's made by hand with
- * no order by Notion's API or an MCP tool leaves them first
- * (noValueLeadsUnordered, seen 2026-11-12). Groups by what cards hold come as their groups are made
- * (boardValueGroups, by these settings): text and related pages by name
- * either way with "기타" last, a number's and a date's by value, never by
- * hand (propertyType the order type, boardSubgroupOrderType).
+ * A board's sub-groups in their order: by hand, the order kept by hand, a
+ * group it doesn't name yet coming before the cards without a value; sorted,
+ * A to Z or Z to A, a status's in its own order or the reverse. The cards
+ * without a value come first while they sort, either way, as a board's
+ * columns and a table's groups (noValueGroupLeads); by hand where the order
+ * puts them, else last, as a person's — a sub-grouping by options with no
+ * order kept yet goes as a new one starts, by name with them as
+ * "uncategorized"
+ * (optionGroupsStartOrder), and a text's made by hand with no order by the API or an MCP tool
+ * leaves them first (noValueLeadsUnordered). Groups by what cards hold come as their groups are
+ * made (boardValueGroups, by these settings): text and related pages by name either way with "기타"
+ * last, a number's and a date's by value, never by hand (propertyType the order type,
+ * boardSubgroupOrderType).
  */
 export function orderBoardSubgroups<Lane extends { key: string; label: string; statusOption?: boolean; statusStage?: unknown }>(lanes: readonly Lane[], sub: ViewConfigLike,
   propertyType = ""): Lane[] {

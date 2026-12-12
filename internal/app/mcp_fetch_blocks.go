@@ -36,7 +36,8 @@ func mcpPageBlockList(ctx context.Context, app core.App, pageID, cursor string) 
 	if err != nil {
 		return nil, "", err
 	}
-	if _, err := authorizePageBody(app, authority.PrincipalID, pageID, permissionWorkspaceRead); err != nil {
+	authorization, err := authorizePageBody(app, authority.PrincipalID, pageID, permissionWorkspaceRead)
+	if err != nil {
 		return nil, "", mcpRefusedUnlessStorage(errMCPCantRead, err)
 	}
 	// Every block's place, however many: the tree's order is read from all of
@@ -93,18 +94,28 @@ func mcpPageBlockList(ctx context.Context, app core.App, pageID, cursor string) 
 	if err != nil {
 		return nil, "", failedBecause(errMCPToolFailed, err)
 	}
+	standing := []string{}
+	for _, index := range order[start:end] {
+		if mcpFetchedBlockStandsFor(rows[index].Type) {
+			standing = append(standing, rows[index].ID)
+		}
+	}
+	names, err := mcpFetchedBlockNames(app, authority, authorization, pageID, standing)
+	if err != nil {
+		return nil, "", failedBecause(errMCPToolFailed, err)
+	}
 	listed := make([]notionMCPFetchedBlock, 0, end-start)
 	for _, index := range order[start:end] {
 		row := rows[index]
-		text := ""
-		if !graphBlockWordless(row.Type) {
+		text := names[row.ID].name
+		if !graphBlockWordless(row.Type) && !mcpFetchedBlockStandsFor(row.Type) {
 			_, text = rowPageBlockTextAsItStands(document, row.ID, false)
 		}
 		if utf8.RuneCountInString(text) > mcpFetchedBlockTextRunes {
 			text = string([]rune(text)[:mcpFetchedBlockTextRunes]) + "…"
 		}
 		listed = append(listed, notionMCPFetchedBlock{
-			ID: row.ID, Type: row.Type, ParentID: row.ParentID, Text: text,
+			ID: row.ID, Type: mcpFetchedBlockType(row.Type, names[row.ID]), ParentID: row.ParentID, Text: text,
 			URL: mcpPageURL(authority, pageID) + mcpDatabaseLinkFragment + row.ID,
 		})
 	}

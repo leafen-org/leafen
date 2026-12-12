@@ -1,14 +1,13 @@
 /* Simple table */
-/* Its table's edge 16px into the block and its rows' text on Notion's
-   baselines, the block 154px for three rows (measured 2026-11-08 under a
-   title, under a line, in a toggle and in a column). */
+/* Its table's edge 16px into the block and its rows' text on their
+   baselines, the block 154px for three rows (under a title, under a line,
+   in a toggle and in a column alike). */
 .simpleTableWrap {
   width: 100%;
-  margin: 11px 0 2px;
+  margin: 3px 0 2px;
 }
 /* One without width is the table block's own 8px above and below (the
-   block's 5px and 3px here), as Notion's draws one: 16px, nothing in it
-   (seen 2026-11-14). */
+   block's 5px and 3px here): 16px, nothing in it. */
 .simpleTableWrap[data-table-without-width="true"] {
   margin: 0;
   padding-block: 3px;
@@ -16,10 +15,9 @@
 /* Its table 8px into the block's box, whose text is 6px in; a top block's has
    the text's own edge, so 8px past that while the text has its whole 720px
    column, 10px on a full-width page, and 2px where the page's edges hold its
-   text narrower, as Notion's (measured 2026-10-24 at 1280 and 900px: its
-   scroller keeps 96px where the text keeps 102px; 2026-11-04 in a toggle, a
-   list and under a line, at both widths; 2026-11-12: first column 374 by
-   text at 372 at 1024, text + 8 at 1200, 1210 and 1440). The block's handle
+   text narrower (at 1280 and 900px its scroller keeps 96px where the text
+   keeps 102px, in a toggle, a list and under a line too; first column 374
+   by text at 372 at 1024, text + 8 at 1200, 1210 and 1440). The block's handle
    stands by the table wherever that is (EditorBlockHandles), so the inset is
    the block's: its percent is of the block's row (708 at its whole width),
    which the scroller's box spans too. */
@@ -33,21 +31,26 @@
   --simple-table-inset: 10px;
 }
 /* A phone's keeps the whole 8px though its screen holds the text narrower,
-   as Notion's (seen 2026-11-14 and 2026-11-15 on iOS Safari at 402: the
-   table's edge at 32.7 by the text's words at 26.7, its block's 24 in). */
+   (the table's edge at 32.7 by the text's words at 26.7, its block's 24
+   in). */
 :global([data-phone="true"]) .blockGroup[data-depth="0"][data-block-type="table"] {
   --simple-table-inset: 8px;
 }
+/* Its scroller starts 8px over the table, so a column's handle, 7px over its
+   top edge, is drawn whole and pressed whole, the scroller holding its
+   table 8px down (a chosen column's handle 22 by 14 at 7px over the cells,
+   the hovered one's 18 by 6 at 3px). */
 .simpleTableScroller {
   width: 100%;
+  padding-top: 8px;
   padding-inline-start: var(--simple-table-inset, 2px);
   overflow-x: auto;
 }
 /* Inside another block, one wider than its place is cut 2px short of the
    block's row, where a code block's box ends, and scrolls in a box 18px
-   before it, beside its handles, as Notion's (seen 2026-11-13: in a column
-   337 wide a box of 475.5..816.5 under a code box of 495.5..816.5, the
-   table at 495.5; in a toggle 507.5..1193.5). */
+   before it, beside its handles (in a column 337 wide a box of 475.5..816.5
+   under a code box of 495.5..816.5, the table at 495.5; in a toggle
+   507.5..1193.5). */
 .blockGroup:not([data-depth="0"])[data-block-type="table"] .simpleTableScroller {
   width: calc(100% + 16px);
   margin-inline-start: -18px;
@@ -81,11 +84,23 @@
   display: inline-block;
   /* On the scroller's top, not its line's baseline, whatever the page's text. */
   vertical-align: top;
-  padding-inline-end: 25px;
-  padding-bottom: 25px;
+  /* 24px of it after and under the table hold the "+" bars (padding 8px 24px
+     24px 0, the line under it 32px from the table's edge in both). */
+  --simple-table-add-room: 24px;
+  padding-inline-end: calc(var(--simple-table-add-room) + 1px);
+  padding-bottom: calc(var(--simple-table-add-room) + 1px);
 }
-/* A column's edge under the pointer or being dragged: Notion's blue grip
-   line and the resize cursor over the whole table (seen 2026-10-11). */
+/* A touch screen has no "+" bars and no room for them, on a phone or a
+   tablet (the next line's middle 27.5pt under the table's edge, where it
+   was 51.3). */
+:global([data-touch="true"]) .simpleTableCanvas {
+  --simple-table-add-room: 0px;
+}
+:global([data-touch="true"]) .simpleTableAdd {
+  display: none;
+}
+/* A column's edge under the pointer or being dragged: a blue grip line and
+   the resize cursor over the whole table. */
 .simpleTableColumnEdge {
   position: absolute;
   z-index: 2;
@@ -98,8 +113,7 @@
   cursor: col-resize !important;
 }
 /* A cell's 14px text sits 7px by 9px in on 20px lines, so a one-line row is
-   35px with its line, as Notion's (seen 2026-10-11); small text makes it
-   12px on the same lines (seen 2026-10-31). */
+   35px with its line; small text makes it 12px on the same lines. */
 .simpleTableCell {
   min-height: 34px;
   padding: 7px 9px;
@@ -123,13 +137,12 @@
 .simpleTableCell[aria-readonly="true"][data-empty="true"]::before {
   content: none;
 }
-/* The "+" bars, as Notion's (seen 2026-10-31): 16px, 8px off the table's
-   right edge and its foot, a 1px border rounded 4px around a 12px plus, in
-   borPri; the corner's in its buttons' own borPriTra (seen 2026-11-24 twice,
-   1685 dark). A cell of the last column shows the right one, of the last row
-   the foot's (SimpleTableHandles), and a bar under the pointer shows itself.
-   The 16px "+" over the table's corner adds a row and a column; Notion's
-   stayed unseen under every pointer tried. */
+/* The "+" bars: 16px, 8px off the table's right edge and its foot, a 1px
+   border rounded 4px around a 12px plus, in the primary border colour; the
+   corner's in its buttons' own translucent one. A cell of the last column
+   shows the right one, of the last row the foot's (SimpleTableHandles), and
+   a bar under the pointer shows itself. The 16px "+" over the table's corner
+   adds a row and a column. */
 .simpleTableAdd {
   position: absolute;
   z-index: 3;
@@ -146,7 +159,7 @@
     background 0.12s,
     opacity 0.15s 0.05s;
 }
-/* Their cursors say they drag, as Notion's (seen 2026-10-31). */
+/* Their cursors say they drag. */
 .simpleTableAdd[data-table-add="right"] {
   top: 0;
   inset-inline-end: 1px;
@@ -201,12 +214,12 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* A row's and a column's handle over a cell, as Notion's (seen 2026-10-29):
+/* A row's and a column's handle over a cell:
    a 6×18 grip across the row's left edge and an 18×6 one across the
    column's top edge; the chosen row or column is outlined blue while its
    menu is open, and a drag shows a blue line where it goes. */
-/* Grey in a 2px ring of the page's colour (Notion, seen 2026-10-31). */
-/* A row's or column's grip, as Notion's (seen 2026-11-07): a 14×22 button
+/* Grey in a 2px ring of the page's colour. */
+/* A row's or column's grip: a 14×22 button
    (22×14 on a column) across the edge's middle, drawn at rest as a 6×18 bar
    (18×6) with the page's ground around it; over it, its 16px six dots on the
    raised ground with a 1px line; its whole row or column chosen, blue with
@@ -284,8 +297,7 @@
   pointer-events: none;
 }
 /* The caret's cell's or the range's grip, 6×12 across its right edge's
-   middle: drag it to select cells, press it to select the table (Notion,
-   seen 2026-10-31). */
+   middle: drag it to select cells, press it to select the table. */
 .simpleTableRangeGrip {
   position: absolute;
   z-index: 4;

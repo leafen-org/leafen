@@ -9,12 +9,11 @@ import (
 )
 
 // A row moved to another database keeps the relations its new database has
-// nowhere to hold, and has them again when it moves back, as Notion's does
-// (seen 2026-11-29, twice by its API and once on its screen: a row's one-way
+// nowhere to hold, and has them again when it moves back: a row's one-way
 // relation to another database and to its own, and its two-way relation
-// within its own, were gone from the row in the other database and back as
-// they were when it returned; its text, select, date and number went with it
-// by name, and came back as written there). A one-way relation's value waits
+// within its own, are gone from the row in the other database and back as
+// they were when it returns, while its text, select, date and number go
+// with it by name and come back as written there. A one-way relation's value waits
 // with the row's page for the database it left, as a database page's values
 // wait while it is a page (database_row_kept_values.go), and the row takes it
 // again when it goes back into that database. A two-way relation needs none:

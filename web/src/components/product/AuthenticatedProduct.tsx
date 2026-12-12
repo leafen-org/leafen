@@ -6,8 +6,8 @@ import { pageBodyOfPageView } from "@/lib/pageDrawnAsRow";
 import { useOpenPageBody } from "@/lib/openPageBody";
 import { onWorkspaceListChanged } from "@/lib/workspaceListEvents";
 import { useNoWorkspaceRetry } from "./useNoWorkspaceRetry";
+import { useOpenBodyStatus } from "./useOpenBodyStatus";
 import { useRootPageCreation } from "./useRootPageCreation";
-import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
 import { PageActionAccessProvider } from "@/lib/pageActionAccessContext";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { useAppDirectoryRevision, useWorkspacePeopleDirectory } from "@/lib/workspacePeopleDirectory";
@@ -19,7 +19,6 @@ import { closeProductWindows, databasePickerStore, followTeamspaceWindowOpen, fo
 import { WithProductWindow } from "./WithProductWindow";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { useProductToast } from "@/lib/productToast";
-import { collaborationStatusMessage } from "@/lib/collaborationStatus";
 import { api } from "@/api";
 import { upsertBootstrapPage } from "@/lib/bootstrapPageProjection";
 import { readPageOutsideList, withOpenedPage } from "@/lib/pagesOutsideList";
@@ -33,10 +32,11 @@ import { createLocalFirstSnapshotLifecycle } from "@/lib/localFirstSnapshotLifec
 import { localFirstProductCache as recordCache } from "@/lib/localFirstProductCache";
 import { createBrowserLocalLockSettings } from "@/lib/localLockBrowserSettings";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
-import { useDesktopNotices } from "@/lib/desktopNotices";
+import { usePersonNotices } from "@/lib/appNotices";
 import { pageHref } from "@/lib/navigation";
 import { openPageInNewTab } from "@/lib/databasePageLink";
-import { HOME_PATH, libraryHref, pushRoute, replaceRoute, routeInfoFromPath, useInAppLinks, usePathname, useSearchParams } from "@/lib/router";
+import { libraryHref, PAGES_PATH, pushRoute, replaceRoute, routeInfoFromPath, useInAppLinks, usePathname, useSearchParams } from "@/lib/router";
+import { workspaceHomeHref } from "@/lib/workspaceHomeAddress";
 import { openPressedPastPaint } from "@/lib/openPastPaint";
 import { inlineDatabaseHolderPath } from "@/lib/inlineDatabaseAddress";
 import { inlineDatabaseFullPage, inlineDatabaseOpenedAlone, inlineDatabasePageView, sidebarOpenRowId } from "@/lib/inlineDatabaseFullPage";
@@ -141,7 +141,7 @@ export default function AuthenticatedProduct({
   const [creatingPage, setCreatingPage] = useState(false);
   const [pageProblem, setPageProblem] = useState<{ id: string; problem: "no-access" | "missing" } | null>(null);
   const rememberPageProblem = useCallback((id: string, problem: "no-access" | "missing") => setPageProblem({ id, problem }), []);
-  // Results and failures surface as toasts; progress and routine saves do not, nor does an always-present status line, as in Notion.
+  // Results and failures surface as toasts; progress and routine saves do not, nor does an always-present status line.
   const { notify } = useProductToast();
   const announce = useCallback<ProductStatusSink>((message, tone) => {
     if (tone && message) notify(message, tone);
@@ -156,12 +156,12 @@ export default function AuthenticatedProduct({
   useEffect(() => closeProductWindows, []);
   const openSettingsImport = useRef<(source: ImportSource, destination: ImportDestination | null) => void>(() => undefined);
   const openImport = useCallback((source: ImportSource, destination: ImportDestination | null = null) => {
-    // Notion's "가져오기" opens its settings' with the page as the place (seen 2026-11-05); a full database's asks first and "/csv" opens the CSV window alone (ImportDialog).
+    // A page's "가져오기" opens the settings' with the page as the place; a full database's asks first and "/csv" opens the CSV window alone (ImportDialog).
     if (source !== "notion" && !destination?.mergeIntoPage && !destination?.askFirst && destination?.format !== "csv") {
       openSettingsImport.current(source, destination);
       return;
     }
-    // A page's own "Import" imports into that page, as Notion's does.
+    // A page's own "Import" imports into that page.
     importWindowStore.set({ source, destination });
   }, []);
   const [recentPageIds, setRecentPageIds] = useState<string[]>([]);
@@ -236,7 +236,7 @@ export default function AuthenticatedProduct({
     return () => window.removeEventListener(OPEN_WORKSPACE_EVENT, open);
   }, []);
   useNoWorkspaceRetry(!listShown || data.workspaces.length ? undefined : listSettled ? "none" : "unread", () => void refresh(session).catch(() => undefined));
-  // The trash is a window over the page, as Notion's (trashPanelStore); its address opens it over home.
+  // The trash is a window over the page (trashPanelStore); its address opens it over home.
   const trashAddressed = route.kind === "trash";
   // A visit is kept for the page on screen, which the address names.
   const routePageId = route.kind === "page" ? route.pageId : route.kind === "database" ? route.databaseId : null;
@@ -328,7 +328,7 @@ export default function AuthenticatedProduct({
     (blockId) => readDatabaseViewChoice(session.user.id, blockId)), [session.user.id, viewChoices, wikiSourceId]);
   const wikiLayout = useMemo(() => wikiLayoutOf(graph), [graph, wikiLayoutOf]);
   // An inline database alone in the trash, opened alone, drawn beside the page (TrashedDatabaseBanner.tsx).
-  const trashedPage = useTrashedDatabasePage(session, selectedPage, graph, selectedWorkspace ? canManageNativeWorkspace(selectedWorkspace) : false);
+  const trashedPage = useTrashedDatabasePage(session, selectedPage, graph, selectedWorkspace ? canManageNativeWorkspace(selectedWorkspace) : false, graphCanEdit);
   const pageGraph = withTrashedDatabase(wikiLayout?.homeGraph ?? graph, trashedPage.trashed);
   // The body draws the graph as it is now, its rows' values too.
   const pickPageGraph = useCallback((of: ContentGraph) => withTrashedDatabase(wikiLayoutOf(of)?.homeGraph ?? of, trashedPage.trashed), [trashedPage.trashed, wikiLayoutOf]);
@@ -367,21 +367,10 @@ export default function AuthenticatedProduct({
     session,
   });
 
-  useEffect(() => {
-    if (!drawnPage) return;
-    // Losing the connection is the sync badge's to say; a local storage or
-    // recovery failure is an error to read, and its recovery a notice.
-    const { state } = openBody;
-    if (state.status === "storage-error" || state.status === "recovery-error") {
-      announce(collaborationStatusMessage(state) ?? "", "error");
-    } else if (state.status === "storage-recovered") {
-      announce(collaborationStatusMessage(state) ?? "", "default");
-    }
-    // The server is back: what the outbox kept goes out.
-    if (state.status === "synced") void syncStatus.service.flushAllPending().catch(() => undefined);
-  }, [openBody.state.diagnosticReference, openBody.state.status, drawnPage]);
+  useOpenBodyStatus({ announce, drawnPageId: drawnPage?.id ?? null,
+    flushPending: () => syncStatus.service.flushAllPending(), state: openBody.state });
 
-  useDesktopNotices(session, data.workspaces.map(({ id }) => id));
+  usePersonNotices(session, data.workspaces.map(({ id }) => id));
   usePendingShareLinkJoin(session);
   const firstRun = useFirstRun({
     session, workspaceId: selectedWorkspace?.id ?? null,
@@ -427,30 +416,28 @@ export default function AuthenticatedProduct({
     session, selectedWorkspace, setCreatingPage, setData, refreshPages, announce, openPage, pageMutationOutbox, pages: data.pages,
   });
 
-  // ⌘N's menu: a new page (in a new tab in the Mac and Windows apps) or a
-  // database, as "새로" offers them; with no workspace yet it asks for one.
+  // ⌘N's menu: a new page or a database, as "새로" offers them; with no
+  // workspace yet it asks for one.
   const newShortcutMenu = useNewShortcutMenu({
     blocked: creatingPage || Boolean(consent),
     canChoose: Boolean(selectedWorkspace && !selectedWorkspace.guest), unable: () => void createRootPage(),
-    onPage: () => void createRootPage(undefined, { inNewTab: true }),
+    onPage: () => void createRootPage(),
     onDatabase: () => openAddPageWindow({ place: { kind: "private" }, mode: "database" }),
   });
 
-  function openWorkspaceHome() {
-    // Home shows no page: the product lets the page go as home opens, the page
-    // a press left once home is painted (useAuthenticatedBootstrap, lib/pageLeftAfterPaint.ts).
-    pushRoute(HOME_PATH);
-  }
+  // A workspace's Home, at its own address (lib/workspaceHomeAddress.ts). Home shows no page: the product lets the
+  // page go as home opens, the page a press left once home is painted (useAuthenticatedBootstrap, lib/pageLeftAfterPaint.ts).
+  const openWorkspaceHome = (workspaceId = selectedWorkspace?.id) => pushRoute(workspaceHomeHref(workspaceId));
 
   function openTrash() {
     trashPanelStore.set({ query: "" });
   }
 
   // A workspace without a start page to open — one just joined — opens on
-  // its Home, as at the root (useStartPage).
+  // its Home, as at the pages' entrance (useStartPage).
   function selectWorkspace(workspace: Workspace) {
     setSelectedWorkspaceId(workspace.id);
-    void openStartPage(workspace, openWorkspaceHome);
+    void openStartPage(workspace, () => openWorkspaceHome(workspace.id));
   }
 
   const moveContext = usePageEditorMoveContext(editorBridge, editorPageMenu);
@@ -504,10 +491,6 @@ export default function AuthenticatedProduct({
               localBodyResults={(query) => localBodySearch(selectedPage, openBody.read().graph, openBody.read().document, query)}
               onOpenPage={openPage}
               onSearchTrash={(query) => trashPanelStore.set({ query })}
-              onCreatePage={selectedWorkspace.guest ? undefined : () => createRootPage(undefined, { open: false }).catch((error: unknown) => {
-                announce(authenticatedProductErrorMessage(error, "pageCreate"), "error");
-                return null;
-              })}
             />}
           <WithProductWindow store={trashPanelStore}>{(trashPanel) => (trashPanel || trashAddressed) && selectedWorkspace && !selectedWorkspace.guest ? <Suspense fallback={null}>
             <AuthenticatedTrashView
@@ -533,13 +516,13 @@ export default function AuthenticatedProduct({
               onClose={() => {
                 trashPanelStore.set(null);
                 // Leave the trash's own address, unless a page opened from it already has.
-                if (routeInfoFromPath(window.location.pathname).kind === "trash") replaceRoute("/");
+                if (routeInfoFromPath(window.location.pathname).kind === "trash") replaceRoute(PAGES_PATH);
               }}
             />
           </Suspense> : null}</WithProductWindow>
           {selectedWorkspace ? <ProductPageCards pages={data.pages} session={session} workspaceId={selectedWorkspace.id} /> : null}
           <PersonHoverCard session={session} />
-          <ProductDialogHosts />
+          <ProductDialogHosts session={session} workspace={selectedWorkspace} />
           {bodyPage && bodyPage.kind !== "database" && !inlineDatabase ? (
             <WithPageGraph store={graphStore} pick={pickPageGraph}>{(shown) => (
               <PagePresentationHost page={bodyPage} graph={shown} collaborationDocument={collaboration.document} session={session} />)}</WithPageGraph>
@@ -582,7 +565,7 @@ export default function AuthenticatedProduct({
         {selectedPageId ? <PageCopyFollow session={session} pageId={selectedPageId} onProgress={() => void refreshPages()} /> : null}
         <SyncStatusBadge bounds={syncStatus.bounds} degraded={syncStatus.degraded} service={syncStatus.service} userId={session.user.id}
           // The body drawn, a database's page drawn whole too (useDrawnPage.ts useDrawnPageSync).
-          serverRefuses={serverRefusal(serverPair)} realtimeLost={drawnPageSync.realtimeLost} readOnly={drawnPageSync.readOnly} />
+          serverRefuses={serverRefusal(serverPair)} realtimeLost={drawnPageSync.realtimeLost} readOnly={drawnPageSync.readOnly} held={drawnPageSync.held} />
         </>
       )}
       sidebar={(layout) => (
@@ -590,7 +573,7 @@ export default function AuthenticatedProduct({
           {...layout}
           session={session}
           workspace={selectedWorkspace}
-          workspaces={data.workspaces} workspacesShown={listShown} noWorkspaceOffer={noWorkspaceOffer}
+          workspaces={data.workspaces} workspacesShown={listShown} workspacesRead={listSettled} noWorkspaceOffer={noWorkspaceOffer}
           pages={selectedWorkspaceTreePages} trashedPages={selectedWorkspaceTrashedPages}
           sharedPageIds={data.sharedPageIds ?? noSharedPageIds}
           workspaceWidePageIds={data.workspaceWidePageIds ?? noSharedPageIds}
@@ -599,7 +582,7 @@ export default function AuthenticatedProduct({
           selectedPageId={sidebarOpenRowId(visitedPage)}
           trashActive={trashAddressed}
           creatingPage={creatingPage}
-          onCreatePage={(teamspaceId, options) => void createRootPage(teamspaceId, options)}
+          onCreatePage={(teamspaceId) => createRootPage(teamspaceId)}
           loadDatabaseSources={loadAddDatabaseSources}
           onCreateRootPage={(database, place) => createRootPage(place?.teamspaceId, { open: "asker", database, title: place?.title, databaseChoice: place?.databaseChoice, atEnd: place?.atEnd })}
           onCreateSubpage={sidebarPageTree.createSubpage}
@@ -614,7 +597,7 @@ export default function AuthenticatedProduct({
           onWorkspaceCreateOpenChange={followWorkspaceCreateOpen}
           onTeamspaceDialogOpenChange={followTeamspaceWindowOpen}
           onOpenSettings={settingsWindow.open}
-          onOpenHome={openWorkspaceHome}
+          onOpenHome={() => openWorkspaceHome()}
           onOpenPage={openPage}
           onOpenSearch={openSearch}
           onOpenTrash={openTrash}
@@ -628,7 +611,7 @@ export default function AuthenticatedProduct({
       <AuthenticatedProductRoute
         account={session.user.email || session.user.name}
         bootstrapLoaded={listSettled}
-        deletedWorkspaceName={deletedWorkspaces.deletedWorkspaceName(routePageId)}
+        deletedWorkspaceName={deletedWorkspaces.deletedWorkspaceName(routePageId)} homeWorkspaceId={selectedWorkspace?.id}
         onAddAccount={beginAddingAccount}
         onPageProblem={rememberPageProblem}
         onReadPageList={refreshPages}
@@ -646,7 +629,7 @@ export default function AuthenticatedProduct({
                 showRow({ id: rowId, title: shown.title, inTrash: shown.inTrash, parentId: shown.parentId });
                 if (shown.workspaceId !== selectedWorkspace?.id && data.workspaces.some(({ id }) => id === shown.workspaceId)) setSelectedWorkspaceId(shown.workspaceId);
               }}
-              organizationId={selectedWorkspace?.organizationId} fallback={missing} onClose={() => pushRoute("/")} /></Suspense>;
+              organizationId={selectedWorkspace?.organizationId} fallback={missing} onClose={() => pushRoute(PAGES_PATH)} /></Suspense>;
           const peeked = peekId && peekId !== routePageId ? rowView(peekId, fallback) : fallback;
           return routePageId ? (linkAsked === routePageId ? <Suspense fallback={<div aria-busy="true" />}><RowPageReading rowId={routePageId} /></Suspense> : rowView(routePageId, peeked)) : peeked;
         }}
@@ -655,7 +638,7 @@ export default function AuthenticatedProduct({
         pageView={selectedPage && !leadingToDatabase ? (guestMFARequired && bodyPage ? <GuestMFARequired session={session} /> : !bodyPage ? (
           <WikiPageView page={selectedPage} pages={data.pages} session={session} organizationId={selectedWorkspace?.organizationId}
             favorite={data.pageFavorites?.find(({ pageId }) => pageId === selectedPage.id)?.favorite ?? false}
-            onClose={() => pushRoute(selectedPage.parentId ? pageHref(selectedPage.parentId) : "/")}
+            onClose={() => pushRoute(selectedPage.parentId ? pageHref(selectedPage.parentId) : PAGES_PATH)}
             menu={{ onPageChange: applyPageProjection, onPageMetadataChange: pageMenuActions.changePageMetadata,
               onFavoriteChange: (favorite) => pageFavoriteService.setFavorite(selectedPage.id, favorite).then(() => undefined),
               onPresentationChange: (change) => pageMenuActions.changePagePresentation(selectedPage, change),
@@ -693,7 +676,7 @@ export default function AuthenticatedProduct({
             lockForMe={{ unlockedForMe: pageLock.unlockedForMe, change: pageLock.changeForMe }}
             onFocusBody={editorActions.focusFirstBody}
             onStatus={announce}
-            onPageDeleted={() => { void refresh(session); pushRoute("/"); }}
+            onPageDeleted={() => { void refresh(session); pushRoute(PAGES_PATH); }}
           >
               {inlineDatabase ? null : <PageContentField key={selectedPage.id} page={selectedPage}
                 readOnly={pageLock.lockedForMe || !graphCanEdit} onChange={(content) => void changePage(selectedPage, content)} />}

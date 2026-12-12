@@ -1,9 +1,8 @@
 /**
- * A CSV as Notion's "CSV를 Notion으로 가져오기" reads it (seen 2026-10-01):
- * its records, the names its first row gives the columns, the type a new
- * database's column takes at first in the window (inferCSVColumnType — a CSV
- * in a ZIP the server types by a stricter rule of Notion's ZIP import,
- * workspace_import_csv_values.go); and a cell's number, checkbox or day, as
+ * A CSV as the CSV import reads it: its records, the names its first row
+ * gives the columns, the type a new database's column takes at first in the
+ * window (inferCSVColumnType — a CSV in a ZIP the server types by a stricter
+ * rule, workspace_import_csv_values.go); and a cell's number, checkbox or day, as
  * the server reads it.
  */
 import { distinctPropertyName } from "@/contentGraph";
@@ -22,7 +21,7 @@ export const CSV_NEW_DATABASE_TYPES = [
 
 export type CSVNewDatabaseType = (typeof CSV_NEW_DATABASE_TYPES)[number];
 
-/** The formats "날짜" offers in its submenu (seen 2026-10-01), the new date property's. */
+/** The formats "날짜" offers in its submenu, the new date property's. */
 export const CSV_DATE_FORMATS = ["full", "short", "month_day_year", "day_month_year", "year_month_day"] as const;
 
 export type CSVDateFormat = (typeof CSV_DATE_FORMATS)[number];
@@ -61,9 +60,8 @@ const CSV_DELIMITERS = [",", "\t", "|", ";"];
 const CSV_DELIMITER_RECORDS = 10;
 
 /**
- * The delimiter a CSV is written with, found as the server finds it and as
- * Notion's window finds it (commas, tabs, pipes and semicolons, seen
- * 2026-11-05): of those whose first records split into two fields or more,
+ * The delimiter a CSV is written with, found as the server finds it (commas,
+ * tabs, pipes and semicolons): of those whose first records split into two fields or more,
  * the one whose records differ least and, among those, have the most fields.
  * A comma when none does.
  */
@@ -125,7 +123,7 @@ export function readCSVRecords(text: string, limit = Number.POSITIVE_INFINITY, d
 
 /**
  * The column names the first record gives, with the server's names for blank and repeated ones: a name an
- * earlier column took takes the first free " 1", " 2", … (distinctPropertyName), as Notion's merge names a
+ * earlier column took takes the first free " 1", " 2", … (distinctPropertyName), as a merge names a
  * CSV's repeated columns ("Dup", "Dup 1", "Dup 2").
  */
 export function csvColumnNames(first: readonly string[], width: number, names: { title: string; column: (index: number) => string }) {
@@ -163,7 +161,7 @@ export function readCSVCheckbox(value: string): boolean | null {
 /**
  * A cell's day ("YYYY-MM-DD"), as the server reads it: a Korean or
  * year-first date; a month-first one, or a day-first one when it can't be
- * month-first ("13/02/2026", as Notion reads it); a month's name; an ISO time.
+ * month-first ("13/02/2026"); a month's name; an ISO time.
  */
 export function readCSVDate(value: string): string | null {
   const raw = value.trim();
@@ -190,8 +188,7 @@ const CURRENCY_NUMBER = /^([+-]?)(?:[A-Z]{0,3}\p{Sc}|[A-Z]{3}[ \u00a0])\s*([+-]?
 /**
  * A cell's number as an import keeps it, in its importer's decimal mark
  * (csvNumbers.ts): a currency's number as the server reads it
- * (workspace_import_csv_values.go), a percent its number ("12%" is 12, as
- * Notion's import keeps it, seen 2026-11-12).
+ * (workspace_import_csv_values.go), a percent its number ("12%" is 12).
  */
 export function readCSVImportNumber(value: string, decimalComma = false): number | null {
   // Digits of any script first, so a currency of full-width digits ("₩１９，５００") reads as the server's does.
@@ -217,14 +214,14 @@ function csvClock(hour?: string, minute?: string) {
 }
 
 /**
- * A cell's day, or its day and time, written as Notion's import infers a
- * date column from (seen 2026-11-12): a year-first day with dashes or
+ * A cell's day, or its day and time, written as a date column is read from:
+ * a year-first day with dashes or
  * slashes, or a month-first one with slashes (day-first when it can't be
  * month-first), each with or without a 24-hour time after a space — or after
  * a "T" — kept to the minute; a time written with its zone keeps it; a day
  * written as Notion's export writes it ("November 1, 2026", or without the
  * comma); a day before an abbreviated month, with spaces or dashes ("5 Jan
- * 2027", "05-Jan-2027", seen 2026-12-01). A month spelled out after its day,
+ * 2027", "05-Jan-2027"). A month spelled out after its day,
  * an abbreviated one before it ("Jan 5, 2027"), a Korean date, dots and a
  * 12-hour time are not among them.
  */
@@ -308,15 +305,15 @@ export function csvColumnDayOrder(cells: readonly string[], format: string | und
   return both && !formatted ? { dayFirst, unsettled: "both" } : { dayFirst };
 }
 
-/** A URL cell as an import keeps it: one without a scheme gets "https://", as Notion's does ("example.com", seen 2026-11-12). */
+/** A URL cell as an import keeps it: one without a scheme gets "https://" ("example.com"), so it opens as a link. */
 export function csvURLValue(value: string) {
   const url = value.trim();
   return !url || URL_SCHEME.test(url) ? url : `https://${url}`;
 }
 
 /**
- * The type a column's values read as, as Notion's import infers it (seen
- * 2026-11-12, blank cells aside): a number when every value is one — signed,
+ * The type a column's values read as, blank cells aside: a number when every
+ * value is one — signed,
  * or a percent without a sign, with no thousands commas — then a checkbox
  * when every value is a checkbox word ("1" and "0" being numbers first); else
  * an email, a URL (with a scheme or a bare domain) or a date (readCSVDateTime)
@@ -325,8 +322,7 @@ export function csvURLValue(value: string) {
  * (csvOptionColumnType, no name of it longer than longestName); else text. A bare
  * name is a domain only where its host ends in a top-level domain the web has
  * (bareNameOnTheWeb): a column of files' names ("notes.txt", "report.pdf") is
- * text, one of "x.dev", "archive.zip" or "2019-memo.md" a URL, as Notion's
- * (seen 2026-12-05, twice, in fresh files).
+ * text, one of "x.dev", "archive.zip" or "2019-memo.md" a URL.
  */
 function inferCSVColumnType(values: readonly string[], longestName?: number, sample?: readonly string[]): CSVNewDatabaseType {
   const filled = values.map((value) => value.trim()).filter(Boolean);
@@ -351,10 +347,9 @@ export function csvOptionSampleRecords(text: string): string[][] {
 }
 
 /**
- * The type each column of a new database takes at first, as Notion's window
- * chooses (seen 2026-11-12): each as its rows read, and the first read as
- * text the title — a number, date, checkbox, email, URL or select column
- * before it keeps its type (a select's seen 2026-12-05). With no column read as text none is the title, and one is
+ * The type each column of a new database takes at first: each as its rows
+ * read, and the first read as text the title — a number, date, checkbox,
+ * email, URL or select column before it keeps its type. With no column read as text none is the title, and one is
  * chosen before the import can start. A merge's new properties read their
  * columns so too, a select's names no longer than longestName. A select's
  * names are counted in sample's records (csvOptionSampleRecords), every

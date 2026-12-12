@@ -118,9 +118,9 @@ func authorizeLegalHoldManagement(
 // says why, as the check that refused it does (NotionAdminInvalid: someone
 // not in the organization, all with particular people, a name too long, a
 // body that doesn't decode) and as the Notion-compatible Admin API says it,
-// after "Check the legal hold details:" — seen 2026-11-26, a real agent was
-// told only "Check the legal hold details." three times for people it named
-// by an ID this route didn't read then, and never learned which detail.
+// after "Check the legal hold details:" — a real agent was once told only
+// "Check the legal hold details." three times for people it named by an ID
+// this route didn't read then, and never learned which detail.
 func legalHoldManagementError(event *core.RequestEvent, err error, stage string) error {
 	status, code, message := http.StatusInternalServerError,
 		leafen.ErrorCodeLegalHoldUnavailable, "Couldn't process the legal hold."

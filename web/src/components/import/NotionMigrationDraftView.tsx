@@ -16,6 +16,7 @@ import { ImportPlaceButton } from "./ImportPlaceButton";
 import { NotionFailureLine } from "./NotionFailureLine";
 import { NotionImportBlockIssues } from "./NotionImportBlockIssues";
 import { NotionMigrationFormatsLeft } from "./NotionMigrationFormatsLeft";
+import { NotionMigrationMoved } from "./NotionMigrationMoved";
 import { NotionMigrationOmittedFiles } from "./NotionMigrationOmittedFiles";
 import { NotionMigrationStopLines } from "./NotionMigrationStopLines";
 import { NotionMigrationAgendaList, NotionMigrationPlanView, useNotionMigrationPlanChangeList } from "./NotionMigrationPlanView";
@@ -260,9 +261,7 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
           </button>
         </>
       ) : null}
-      {done && job ? (
-        <small data-notion-migration-moved>{t("importDialog:migration.moved", plan?.check?.expected ?? summary?.counts ?? job.report)}</small>
-      ) : null}
+      {done && job ? <NotionMigrationMoved report={report} job={job} source={tool} /> : null}
       {/* A run again says what it made new, changed and left as it was. */}
       {done && notionMigrationTallyAgain(report.tally) ? <small data-notion-migration-tally>{notionMigrationTallyText(t, report.tally)}</small> : null}
       {done && report.commentsUnavailable && !tool ? <p>{t("importDialog:migration.commentsUnavailable")}</p> : null}
@@ -301,7 +300,7 @@ export function NotionMigrationDraftView({ draft, agent = false, session, worksp
 /**
  * The draft's "가져오기" (approving it saves the plan and runs it), in its
  * window's foot where the steps before it have "계속하기", so a plan opened
- * above it doesn't push it out of sight (2026-11-07); dimmed while a saved
+ * above it doesn't push it out of sight; dimmed while a saved
  * plan has problems to fix. Nothing while there is no draft to approve.
  */
 export function NotionMigrationApprove({ draft }: { draft: NotionMigrationDraft }) {

@@ -47,7 +47,9 @@
     "remove": "移除",
     "clearChosen": "清除",
     "noPages": "沒有結果",
-    "unchoose": "移除{{name}}"
+    "unchoose": "移除{{name}}",
+    "sheet": "篩選條件",
+    "sortBy": "排序方式"
   },
   "date": {
     "today": "今天",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "在新分頁中打開",
-    "copyLink": "複製連結",
     "commandSearch": "搜尋命令",
     "commandSearchEdit": "點擊來編輯快速鍵",
     "commandSearchTipHeader": "隨時隨地使用搜尋",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "沒有結果",
-    "inTrash": "部分結果可能位於已刪除的頁面",
+    "inTrash": "刪除的頁面中可能會有你要找的內容。",
     "searchTrash": "搜尋已刪除頁面"
   },
   "visits": {
@@ -124,15 +125,5 @@
     "database": "資料庫",
     "databasePage": "資料庫"
   },
-  "copiedResultLink": "結果連結已複製到剪貼簿",
-  "newTab": {
-    "placeholder": "在新分頁中打開…",
-    "newPage": "新頁面",
-    "card": {
-      "badge": "設定",
-      "breadcrumb": "Leafen/建立新頁面",
-      "title": "建立新頁面",
-      "description": "建立新的 Leafen 頁面"
-    }
-  }
+  "moreFiles_other": "還有 {{count}} 個"
 }

@@ -11,7 +11,7 @@ import (
 )
 
 // A verification's reminder goes out through the server's own mail, the one
-// an administrator sets up in Settings → Server → Email delivery for the
+// an administrator sets up in Server admin → Email delivery for the
 // inbox's emails and invitations (notificationEmailConfigured), worded as its
 // inbox notice's email is (buildNotificationEmail). A server whose mail isn't
 // set up sends none: the reminder settles as skipped and the inbox notice
@@ -92,7 +92,7 @@ func (sender serverWikiVerificationEmail) Deliver(
 		return unread("recipient_unreadable", err)
 	}
 	message := buildNotificationEmail(settings, payload.RecipientEmail, language,
-		[]storedNotificationEmailItem{item}, nil, othersLinkOrigin(), "")
+		[]storedNotificationEmailItem{item}, nil, othersLinkOrigin(), "", accountLocation(sender.app, payload.UserID))
 	outcome, sendErr := sendConfiguredSMTP(settings, password, payload.RecipientEmail, message)
 	switch outcome {
 	case smtpDeliveryAccepted:

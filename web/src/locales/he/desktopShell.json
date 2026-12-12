@@ -11,18 +11,11 @@
       "hide": "הסתרת Leafen",
       "hideOthers": "הסתרת אחרים",
       "showAll": "הצגת הכול",
-      "quitWithoutSavingTabs": "יציאה ללא שמירת כרטיסיות",
-      "quit": "יציאה",
-      "exitWithoutSavingTabs": "יציאה ללא שמירת כרטיסיות",
-      "exit": "יציאה"
+      "quit": "יציאה"
     },
     "file": {
       "title": "קובץ",
-      "newTab": "כרטיסייה חדשה",
-      "newWindow": "חלון חדש",
-      "reopenClosedTab": "פתיחה מחדש של הכרטיסייה האחרונה שנסגרה",
-      "closeTab": "סגירת כרטיסייה",
-      "print": "הדפסה…"
+      "closeWindow": "סגירת חלון"
     },
     "edit": {
       "title": "עריכה",
@@ -30,8 +23,6 @@
       "redo": "ביצוע חוזר",
       "cut": "גזירה",
       "copy": "העתקה",
-      "copyPageLink": "העתקת קישור לדף הנוכחי",
-      "copyPageName": "העתקת שם הדף הנוכחי",
       "paste": "הדבקה",
       "pasteAndMatchStyle": "הדבקה והתאמת סגנון",
       "selectAll": "בחירת הכול",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "תצוגה",
-      "reload": "טעינה מחדש",
-      "forceReload": "טעינה מחדש מאולצת",
-      "developerTools": "החלפת מצב כלי הפיתוח",
-      "sidebar": "הצגת/הסתרת סרגל הצד",
-      "zoomIn": "הגדלה",
-      "zoomOut": "הקטנה",
-      "actualSize": "גודל מקורי",
-      "fullScreen": "החלפת מצב מסך מלא"
-    },
-    "history": {
-      "title": "היסטוריה",
-      "back": "חזרה",
-      "forward": "הבא"
+      "developerTools": "החלפת מצב כלי הפיתוח"
     },
     "window": {
       "title": "חלון",
       "minimize": "מזעור",
       "zoom": "זום",
-      "maximize": "הגדלה",
-      "previousTab": "הצגת הכרטיסייה הקודמת",
-      "nextTab": "הצגת הכרטיסייה הבאה",
       "bringAllToFront": "הבאת הכול לחזית"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "הצגת היומנים בסייר הקבצים",
       "openConsole": "פתיחת קונסול",
       "documentation": "פתיחת עזרה ותיעוד",
-      "whatsNewMac": "פתיחת מה חדש ב-Leafen ל-macOS",
-      "whatsNewWindows": "פתיחת מה חדש ב-Leafen ל-Windows"
+      "whatsNewMac": "פתיחת מה חדש ב-Leafen ל-macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "סביבת עבודה זו מוגשת",
+    "open": "פתיחת Leafen",
     "toggleCommandSearch": "החלפת חיפוש פקודה",
     "changeCommandSearchKey": "שינוי קיצור הדרך לחיפוש פקודה",
     "menuBarIcon": "הצגת Leafen בסרגל התפריטים",
@@ -97,38 +73,10 @@
     "keepInBackground": "השארה ברקע",
     "showImmediately": "הצגה מיידית"
   },
-  "tabs": {
-    "newTab": "כרטיסייה חדשה",
-    "newTabTip": "כרטיסייה חדשה",
-    "back": "חזרה",
-    "forward": "קדימה",
-    "openSidebar": "פתיחת סרגל הצד",
-    "closeSidebar": "סגירת סרגל הצד",
-    "closeTab": "סגירת כרטיסייה, {{title}}",
-    "untitled": "כרטיסייה",
-    "appMenu": "תפריט האפליקציה",
-    "inbox": "תיבת דואר נכנס",
-    "compose": "חדש",
-    "newPage": "דף חדש",
-    "untitledGroup": "קבוצה ללא שם",
-    "groupHead_one": "{{name}}, {{count}} כרטיסייה",
-    "groupHead_two": "{{name}}, {{count}} כרטיסיות",
-    "groupHead_other": "{{name}}, {{count}} כרטיסיות",
-    "expandGroup": "הרחבת {{name}}",
-    "collapseGroup": "כיווץ {{name}}"
-  },
-  "caption": {
-    "minimize": "מזעור",
-    "maximize": "הגדלה",
-    "restore": "שחזור",
-    "close": "סגירה"
-  },
   "text": {
     "addToDictionary": "הוספה למילון",
     "disableSpellCheck": "השבתת בדיקת איות",
     "enableSpellCheck": "הפעלת בדיקת איות",
-    "openLinkInNewTab": "פתיחת הקישור בכרטיסייה חדשה",
-    "openLinkInNewWindow": "פתיחת הקישור בחלון חדש",
     "openLinkInBrowser": "פתיחת הקישור בדפדפן",
     "copyEmail": "העתקת כתובת אימייל",
     "copyLink": "העתקת הקישור",
@@ -149,5 +97,10 @@
   "fatal": {
     "windowFailed": "לא ניתן היה לפתוח את החלון של Leafen: {{error}}",
     "webviewMissing": "כדי לפתוח את החלון של Leafen דרוש Microsoft Edge WebView2 Runtime. יש לבחור באישור כדי לפתוח את הדף שמציע אותו, להתקין אותו ולפתוח את Leafen שוב."
+  },
+  "systemAsk": {
+    "location": "Leafen משתמש במיקום שלכם רק כשאתם בוחרים ב'מיקום נוכחי' עבור מקום.",
+    "camera": "Leafen משתמש במצלמה רק כשאתם בוחרים לסרוק את קוד ה-QR של שרת.",
+    "faceId": "Leafen משתמש ב-Face ID רק כשאתם מתחברים מחדש ל-Leafen של הטלפון הזה."
   }
 }

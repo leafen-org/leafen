@@ -76,21 +76,38 @@ used. See [MCP.md](../MCP.md).
 
 A person logged in on several Leafen servers in one browser sees all their
 workspaces in the switcher. Each server's page holds, for every other server,
-a list key the person allowed on that server: `GET /api/leafen/v1/switcher/list`
-answers it with the person's workspace and app list (names, icons, guest,
-unread) and nothing else, and no other route accepts it. A full login never
-leaves its own server's pages. People see and take back the pages holding
-their keys in Settings → Server accounts; the administrator can turn the
-lists off. The packaged client asks the same route with the login it keeps
-for each server.
+a list key the person allowed on that server, and one for each other account
+signed in there, which that server's page hands over as the person goes from
+it: `GET /api/leafen/v1/switcher/list` answers a key with its account's ID,
+name and email and the workspace and app list (names, icons, guest, unread)
+and nothing else, and no other route accepts it. A page gives another
+server's pages a key only where none is out for that account, so a key one
+holds is never taken back by another. A full login never leaves its own
+server's pages. People see and take back the pages holding their keys in
+Settings → Server accounts; the administrator can turn the lists off. Each
+account signed in on another server is a group of its own in the switcher;
+opening it opens that server's page in that account, and logging out of it
+from a page's menu ends that account's login in the browser there, and the
+list keys it gave the page, so no copy of them reads the list any more; the
+server's other accounts stay logged in. However an account logs out on its
+own server's page, the keys it gave the other servers' pages in that browser
+end with it, and those pages drop it from their switchers
+(`LEAFEN_SWITCHER_KEY_SIGNED_OUT`); a key taken back in Settings → Server
+accounts leaves its group offering to connect again. The packaged client asks the same
+route with every login it keeps for each server, so each account signed in
+on a server is listed, and opened or logged out of, from any other.
 
 The packaged app opens `leafen:` links: `leafen://open?url=<address>`,
 `leafen://<host>/<path>` (the scheme of a server it knows, https otherwise),
 and a page's own `leafen://page/<id>`; a desktop also takes a server address
 as its one argument, and a second start hands its link to the running app.
-A link to the active or a known server goes straight there; one to a server
-the app hasn't used asks first. iOS and Android register the scheme in their
-build files; a desktop installer registers it when it installs the app.
+A link to the active or a known server goes straight there — on a computer
+into its browser, logged in, as the app's window shows its start screen and
+no pages, the window staying where it is; one to a server the app hasn't
+used asks first. A computer's window comes forward only for a link that
+shows in it (a login, that question, a page the browser couldn't open) or
+one it doesn't answer for within a few seconds. The phone apps register the
+scheme with their system; a desktop installer registers it when it installs the app.
 
 ## Frontend contracts
 
@@ -118,9 +135,19 @@ subscriber's keys (RFC 8291), so the browser vendor's push service carries what
 it cannot read. Only those push services are accepted as endpoints. Leafen
 runs no push relay of its own: a phone gets the same push in the browser, or
 in Leafen added to its home screen. The packaged apps read
-`GET /api/leafen/v1/account/desktop-notices` instead: a desktop's while it is
-open, a phone's when the system wakes it for a background refresh, the window
-having handed over the server, its workspaces and how far it has seen.
+`GET /api/leafen/v1/account/desktop-notices` instead: a desktop's menu bar or
+tray every twenty seconds while the app runs, for every server it keeps a
+sign-in for and the workspaces
+`GET /api/leafen/v1/account/desktop-notices/workspaces` lists there, whether
+a window is open or not; a phone's when the system wakes
+it for a background refresh, the window having handed over the server, its
+workspaces and how far it has seen. One computer shows a notice once: the
+desktop app names itself on each ask by a random mark it made for that
+server, a browser the app opens there keeps the same mark with its push
+subscription, and while that app asks for a workspace the server sends that
+browser no push of the workspace's notices; a minute after the app stops
+asking, it does again. An ask gives a workspace's newest twenty one by one,
+and one more notice says how many more came there, so none goes unshown.
 
 ## Deployment model
 

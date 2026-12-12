@@ -1,5 +1,5 @@
 /* A relink's changes, each person's name (12px gray) over their role before
-   and after (14px) with an arrow between, as Notion's (seen 2026-11-06). */
+   and after (14px) with an arrow between. */
 .relinkChange {
   display: flex;
   flex-direction: column;
@@ -29,8 +29,7 @@
 }
 
 /* The parent a relink matches, its page mark just before it, on its line's
-   top so the line stays 16px and its name level with the words around it,
-   as Notion's (seen 2026-11-21: the mark 2.8 under the line's top). */
+   top so the line stays 16px and its name level with the words around it. */
 .relinkPage {
   display: inline-flex;
   align-items: center;

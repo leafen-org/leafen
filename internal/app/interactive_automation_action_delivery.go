@@ -7,7 +7,7 @@ import (
 )
 
 const (
-	// People picked by name, as Notion's "up to 20 people"; a People
+	// People picked by name, up to 20; a People
 	// property, formula or the clicking person reaches everyone it names.
 	databaseAutomationMaxNotificationRecipients  = 20
 	databaseAutomationMaxEmailRunes              = 320
@@ -66,7 +66,7 @@ func normalizeInteractiveAutomationDeliveryAction(action *interactiveAutomationA
 	case interactiveAutomationActionSendWebhook:
 		normalized, err := normalizeDatabaseAutomationPublicURL(action.URL)
 		if err != nil {
-			return automationRefused("url is a public https address the webhook is sent to, not a private or local one")
+			return automationRefused("url is a public http or https address the webhook is sent to, not a private or local one")
 		}
 		action.URL = normalized
 		seenProperties := map[string]struct{}{}

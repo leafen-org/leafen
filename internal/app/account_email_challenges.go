@@ -31,7 +31,7 @@ type accountEmailChallenge struct {
 	Code         string
 	Dispatch     bool
 	// The account's own address when the address was asked for, which gets a
-	// code of its own: both codes are needed, as Notion's (seen 2026-11-09).
+	// code of its own: both codes are needed.
 	CurrentEmail string
 	CurrentCode  string
 }
@@ -59,8 +59,7 @@ func (claim *accountEmailChallenge) openCodes(app core.App) error {
 	return nil
 }
 
-// A code as Notion's address codes are ("dqYVcm"): six letters, read
-// without regard to case.
+// A code of six letters ("dqYVcm"), read without regard to case.
 const accountEmailCodeLetters = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ"
 
 func newAccountEmailCode() (string, error) {

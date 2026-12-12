@@ -11,7 +11,7 @@
   height: 100%;
   padding: 0;
   border: 0;
-  background: var(--modal-shade); /* Notion's window shade (seen 2026-11-05 on its export window) */
+  background: var(--modal-shade); /* the window shade */
 }
 
 .adminConsole {
@@ -140,7 +140,7 @@
   box-shadow: var(--keyboard-focus-ring);
 }
 
-/* A settings group, as Notion's (seen 2026-10-11): no box or line of its
+/* A settings group: no box or line of its
    own, 48px after its last row before the next group's heading. */
 .section {
   padding: 0;
@@ -150,13 +150,20 @@
   margin-top: 48px;
 }
 
+/* 설정 › 일반 sets its groups closer: past the first, each group's head starts
+   36px under the last row of the one before (its line and first row as
+   anywhere). A wider touch screen's keeps the 48 of its other pages. */
+[data-settings-content="general"]:not([data-settings-touch]) .section + .section {
+  margin-top: 36px;
+}
+
 /* Under 설정 › 계정's passkey suggestion the next group starts 24px below
-   its button, as Notion's (seen 2026-10-30: 48px between the other groups). */
+   its button (48px between the other groups). */
 .section:has([data-passkey-suggestion]) + .section {
   margin-top: 24px;
 }
 
-/* A group's heading, as Notion's: 16px, 500 on a 24px line, 12px over a
+/* A group's heading: 16px, 500 on a 24px line, 12px over a
    faint line, the group's first row 16px under it. */
 .sectionTitle,
 .sectionHeader {
@@ -222,11 +229,8 @@
   align-items: center;
 }
 
-/* A settings button has a 1px border on the page's ground, as Notion's
-   settings and the server console's (2026-10-16: the account's security
-   buttons were bare text). */
-/* A settings row's button, as Notion's (seen 2026-10-30: "이메일 관리",
-   "내보내기", "페이지 선택하기"): 28px, 8px in, a thin outline, 14px words. */
+/* A settings button has a 1px border on the page's ground. */
+/* A settings row's button: 28px, 8px in, a thin outline, 14px words. */
 .secondaryButton {
   height: 28px;
   padding: 0 8px;
@@ -259,10 +263,10 @@
   opacity: 0.72;
 }
 
-/* A settings row's red button, as Notion's "내 계정 삭제", "모든 기기에서
-   로그아웃" and "워크스페이스 삭제하기" (seen 2026-11-14, 1440 dark): a row
+/* A settings row's red button, "모든 기기에서
+   로그아웃" and "워크스페이스 삭제하기": a row
    button's size with no outline, its 14px/1.2 words centred in the 28px, on
-   Notion's soft red (--danger-soft-*) that grows under the pointer and
+   a soft red (--danger-soft-*) that grows under the pointer and
    pressed. Every settings row's red button is this one. */
 .softDangerButton {
   display: inline-flex;
@@ -353,7 +357,7 @@
 }
 
 /* A filled button that can't be used keeps its white words and dims, as
-   Notion's blue does (2026-10-16: gray words on blue read at about 1.1:1). */
+   the blue one does (2026-10-16: gray words on blue read at about 1.1:1). */
 .primaryButton:disabled,
 .dangerButton:disabled {
   color: white;

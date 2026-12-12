@@ -9,7 +9,7 @@ import { hasPublishedAddress, linkOrigin } from "./serverOrigin";
  * inviter's to hand on; not sent at all, where the server sends no mail;
  * held back by the limits on invitation mail per inviter and per address
  * (page_share_invite_emails.go), where it does; or failed, every try or the
- * last one. Notion always mails, so only the first is Notion's state.
+ * last one.
  */
 export type InviteMail = "sent" | "sentWithoutLink" | "notSent" | "limited" | "failed";
 

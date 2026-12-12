@@ -23,6 +23,7 @@
   "cancel": "Annuler",
   "export": "Exporter",
   "exporting": "Exportation en cours…",
+  "toldWhenEnded": "Nous vous enverrons également le lien de téléchargement dans votre boîte de réception.",
   "exported": "Exportation téléchargée",
   "printing": "Fenêtre d’impression ouverte",
   "failed": "Impossible d’exporter cette page. Réessayez.",
@@ -32,6 +33,7 @@
     "busy": "Le serveur était occupé par d’autres tâches, la page n’a donc pas été exportée. Réessayez dans un instant.",
     "permission": "Vous n’avez pas l’autorisation d’exporter cette page ou une page qu’elle contient.",
     "save": "Le fichier a été créé, mais ce navigateur n’a pas pu l’enregistrer. Vérifiez l’espace disponible et réessayez.",
+    "saveApp": "Le fichier a été créé, mais il n’a pas pu être enregistré sur cet appareil. Vérifiez l’espace disponible et réessayez.",
     "reference": "Référence d’erreur : {{reference}}"
   },
   "linkOutside": "Une base de données liée ou une relation sur cette page pointe vers une base de données extérieure à celle-ci, cette page ne peut donc pas être exportée seule en tant qu’archive Leafen. Utilisez l’exportation de l’archive de l’espace de travail pour l’emporter avec sa source.",

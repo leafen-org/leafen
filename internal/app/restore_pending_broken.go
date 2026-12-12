@@ -36,6 +36,9 @@ type restoreFailure struct {
 	Snapshot    string `json:"snapshot"`
 	RequestedAt int64  `json:"requestedAt"`
 	FailedAt    int64  `json:"failedAt"`
+	// Kept is the work's folder holding the data the start refused, kept
+	// as long as the word (restore_start_refused.go).
+	Kept string `json:"kept,omitempty"`
 }
 
 // leaveRestoreNote makes the put-together data at staged durable and only
@@ -85,6 +88,21 @@ func settleBrokenRestore(dataDir, work string, pending pendingRestore, now time.
 		if err := writeRestoreFile(work, restorePendingName, pending); err != nil {
 			return true, err
 		}
+	case restorePhaseRefused:
+		// The start refused what came in: it goes aside, whole (restore_start_refused.go).
+		if err := os.MkdirAll(source, 0o700); err != nil {
+			return true, err
+		}
+		if err := osutils.MoveDirContent(dataDir, source, stays...); err != nil {
+			return true, fmt.Errorf("moving a restore the start refused back out: %w", err)
+		}
+		if err := errors.Join(syncPath(source), syncPath(dataDir)); err != nil {
+			return true, err
+		}
+		pending.Phase = restorePhasePuttingBack
+		if err := writeRestoreFile(work, restorePendingName, pending); err != nil {
+			return true, err
+		}
 	case restorePhasePuttingBack:
 	default:
 		return false, nil
@@ -99,9 +117,17 @@ func settleBrokenRestore(dataDir, work string, pending pendingRestore, now time.
 			return true, err
 		}
 	}
-	if err := writeRestoreFile(work, restoreFailedName, restoreFailure{
+	failure := restoreFailure{
 		Kind: pending.Kind, Snapshot: pending.Snapshot, RequestedAt: pending.RequestedAt, FailedAt: now.UnixMilli(),
-	}); err != nil {
+	}
+	refused := restoreRefusedPattern.MatchString(pending.Source)
+	if refused {
+		failure.Kept = pending.Source
+		if err := settleRefusedRestoreRecord(work, pending); err != nil {
+			return true, err
+		}
+	}
+	if err := writeRestoreFile(work, restoreFailedName, failure); err != nil {
 		return true, err
 	}
 	// Put together here and not all there, it is of no use; data kept from
@@ -113,6 +139,16 @@ func settleBrokenRestore(dataDir, work string, pending pendingRestore, now time.
 	}
 	if err := errors.Join(os.Remove(filepath.Join(work, restorePendingName)), syncPath(work)); err != nil {
 		return true, err
+	}
+	if refused {
+		what := "the restore"
+		if pending.Kind == restoreKindUndo {
+			what = "undoing the restore"
+		}
+		log.Printf("leafen: %s asked for before the server stopped couldn't finish, as the start refused the data "+
+			"it brought (%s); the server starts on the data it held before, and the refused data stays a week in %s",
+			what, pending.Refusal, filepath.Join(work, pending.Source))
+		return true, nil
 	}
 	log.Printf("leafen: the restore asked for before the server stopped couldn't finish, as the data put together for it "+
 		"isn't all there; nothing was restored, and the server starts on the data it held before (%s)", work)
@@ -137,7 +173,7 @@ func expireRestoreFailure(work string, now time.Time) error {
 		now.Sub(time.UnixMilli(failure.FailedAt)) <= restoreKeepFor {
 		return nil
 	}
-	return removeIfThere(filepath.Join(work, restoreFailedName))
+	return forgetRestoreFailure(work)
 }
 
 // removeIfThere removes a file or an empty folder, if there is one.

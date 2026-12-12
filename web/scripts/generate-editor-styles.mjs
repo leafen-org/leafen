@@ -22,6 +22,7 @@ const sourceNames = [
   'EditorMediaBlocks.module.css',
   'EditorBookmarkBlocks.module.css',
   'EditorFileBlocks.module.css',
+  'EditorPdfTextLayer.module.css',
   'EditorSyncedBlocks.module.css',
   'EditorLayoutBlocks.module.css',
   'EditorSimpleTable.module.css',

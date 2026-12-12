@@ -35,6 +35,7 @@ import { useSidebarLayout } from "./shell/AppShell";
 import { TouchDiscussionSheet } from "./comments/TouchDiscussionSheet";
 import { GoneDiscussionCard, goneDiscussionLink } from "./comments/GoneDiscussionCard";
 import { DiscussionSide } from "./comments/DiscussionSideView";
+import { useListOpensAtEnd } from "./comments/listOpensAtEnd";
 import { giveNewCommentCaret } from "./editor/openedFieldCaret";
 import { focusedOpener } from "@/lib/lastPress";
 import { giveFocusBack } from "@/lib/focusGiveBack";
@@ -57,6 +58,8 @@ export type CommentsPanelProps = Pick<CommentsPanelControllerInput, "tableRowIds
   compose?: boolean;
   /** The words it quotes take no pending mark while it is written (OpenCommentsDetail). */
   unmarked?: boolean;
+  /** The new comment's field takes no caret (OpenCommentsDetail). */
+  keepCaret?: boolean;
   initialQuote?: string;
   initialQuoteEnd?: number;
   initialQuoteStart?: number;
@@ -77,8 +80,7 @@ export type CommentsPanelProps = Pick<CommentsPanelControllerInput, "tableRowIds
   /** A database row's own discussion, on the page that holds the row. */
   rowId?: string;
   /**
-   * The row or card a row's new comment is written under, as Notion's row
-   * menu "댓글" opens a field there (seen 2026-10-11), in a block's card.
+   * The row or card a row's new comment is written under, in a block's card.
    */
   anchorElement?: HTMLElement | null;
   session: Session;
@@ -87,7 +89,7 @@ export type CommentsPanelProps = Pick<CommentsPanelControllerInput, "tableRowIds
   /** Whether the viewer may comment; one who may only view reads the discussion without writing in it. */
   canComment?: boolean;
   /**
-   * "All discussions" beside the page, as Notion's (seen 2026-10-01): it
+   * "All discussions" beside the page: it
    * takes the page's right side without covering it, the page's bar closes
    * it, and the sidebar folds when the page would be left too narrow.
    */
@@ -115,22 +117,18 @@ export function CommentsPanel(props: CommentsPanelProps) {
 function DiscussionsPanel({
   inline = false, inlineHostId: givenInlineHostId, autoFocus: openedToWrite = true, onClose, canEditPage = false, canComment = true, ...input
 }: CommentsPanelProps) {
-  // On a phone "댓글 추가" over a title shows the field under it without the caret, no tools and no keyboard,
-  // as Notion's (seen 2026-11-29 in iPhone Safari and on a Galaxy A90, a letter typed after it going nowhere).
+  // On a phone "댓글 추가" over a title shows the field under it without the caret, no tools and no keyboard.
   const autoFocus = openedToWrite && !(inline && phoneScreen());
   const all = input.all === true && !inline;
   const docked = all && input.docked === true;
   // On a phone a new comment, the page's or a line's, is written in a sheet
-  // at the foot of the screen over the page darkened, as Notion's phone
-  // (seen 2026-11-10: the caret tools' comment in a title or a line, a
-  // line's "댓글"); a row's new comment from its menu stays under the row.
+  // at the foot of the screen over the page darkened; a row's new comment from its menu stays under the row.
   const { phone, touch } = useSidebarLayout(true);
   const sheet = phone && input.compose === true && !inline && !all && !input.anchorElement;
-  // A block's discussions open in a card under the block, as Notion's do
-  // (seen 2026-10-08), not in a drawer over the page; so does a row's new comment.
+  // A block's discussions open in a card under the block, not in a drawer over the page; so does a row's new comment.
   const anchored = !sheet && !inline && !all && Boolean(input.blockId || input.anchorElement), chose = anchored && input.activeQuiet === true && addressOpenChose(input.activeCommentId);
   // On a touch screen the card opened to read a block's discussion, from its
-  // side mark or its pressed text, is Notion's "토론" sheet (TouchDiscussionSheet).
+  // side mark or its pressed text, is a "토론" sheet (TouchDiscussionSheet).
   const readSheet = touch && anchored && !input.anchorElement && input.compose !== true && !input.initialQuote?.trim();
   const drawer = !inline && !docked && !anchored, modal = drawer && (sheet || touch);
   // The words the new comment quotes, in every block they run across.
@@ -149,9 +147,9 @@ function DiscussionsPanel({
     input.compose === true ? ANCHORED_COMPOSER_WIDTH : ANCHORED_WIDTH);
   const sheetTop = usePhoneSheetTop(controller.panelRef, sheet, input.blockId);
   // A comment sent from a sheet leaves the caret nowhere and the keyboard
-  // goes, as Notion's (seen 2026-11-10); closed unsent, the caret goes back.
+  // goes; closed unsent, the caret goes back.
   const sent = useRef(false);
-  // The page's own reactions (a feed post's) head its comments, as Notion's.
+  // The page's own reactions (a feed post's) head its comments.
   const pageReactionPicker = useReactionPicker((emoji) => controller.reactToPage(emoji, true),
     input.workspaceId ? { workspaceId: input.workspaceId, pageId: input.pageId } : undefined);
   // Open and resolved threads are two tabs over the same list.
@@ -174,21 +172,18 @@ function DiscussionsPanel({
   });
   const close = useCallback(() => onClose(), [onClose]);
   // On a comment's own buttons ("…", a reaction, resolve) Escape leaves the
-  // card and the focus where they are, as Notion's (seen 2026-11-06: a second
-  // Escape after closing a comment's "…" menu); from its reply field or the
+  // card and the focus where they are; from its reply field or the
   // card itself it closes the card.
   const escape = useCallback(() => { if (!onCommentButtons(document.activeElement)) close(); }, [close]);
   // The drawer over the page is a modal layer on a touch screen, holding the page still, Escape closing it once nothing
-  // over it takes the key; on a wide one a press beside it closes it and goes on, as Notion's side panel lets the sidebar's
-  // inbox open at that one press (seen 2026-12-02 in its Business trial, twice). A block's card is a layer a press outside
+  // over it takes the key; on a wide one a press beside it closes it and goes on, so the sidebar's
+  // inbox opens at that one press. A block's card is a layer a press outside
   // it closes. Docked or in the page, it is part of the page and Escape closes it from inside it. A new comment's card under
   // its block or row floats over the page, which takes no pointer under it (pageHoverShield.ts): a press anywhere
   // beside it, a page line, a to-do's box, the top bar's "공유", only closes it, no block shows its handle under the
-  // pointer and the wheel leaves the page still, as Notion's (2026-11-26, judged after the press by the screen and one
-  // typed letter, two tabs each: a block's at Chrome 1000, the box left unticked; a row's at 1440, the letter nowhere).
-  // A card reading a block's threads lets the press go on to the page whole (pressGoesOn), as Notion's does: the caret
-  // where pressed, and the top bar's "공유" or "⋯" opening at that one press, its field taking the focus (2026-11-26,
-  // Chrome 1000 wide, judged after the press by the screen: "공유" two tabs, "⋯" two tabs).
+  // pointer and the wheel leaves the page still.
+  // A card reading a block's threads lets the press go on to the page whole (pressGoesOn): the caret
+  // where pressed, and the top bar's "공유" or "⋯" opening at that one press, its field taking the focus.
   const { zIndex } = useOverlayLayer(drawer || (anchored && !readSheet), {
     kind: "card", ref: controller.panelRef, modal, modalOwned: modal ? () => [controller.backdropRef.current, controller.panelRef.current] : undefined,
     restoreFocus: false, onEscape: escape, onOutsidePress: anchored || drawer && !modal ? close : undefined, floats: anchored && input.compose === true,
@@ -199,7 +194,7 @@ function DiscussionsPanel({
   // or the block has none open yet; else it shows the block's open threads.
   // Taking back the last reaction of the only threads it showed, all begun by
   // reactions, turns the card into a new comment's field where it stands,
-  // the caret in it, as Notion's does (seen 2026-11-09).
+  // the caret in it.
   const [afterReaction, setAfterReaction] = useState(false);
   // A block's card steps aside as its comment goes, which counts at once
   // (commentService create), and comes back with its words if refused.
@@ -210,11 +205,10 @@ function DiscussionsPanel({
   useEffect(() => {
     restoreFocusRef.current = focusedOpener();
     // A new comment's card under its block, closed unsent by Escape or a press outside, leaves the focus on nothing,
-    // the letter typed next going nowhere, as Notion's (2026-11-26, Chrome 1000 wide, two tabs, judged after the action
-    // by the screen and one typed letter; 1440 wide, its margin field the same) and this page's wide margin field.
+    // the letter typed next going nowhere.
     const leavesFocus = anchored && input.compose === true && !input.anchorElement;
     const frame = window.requestAnimationFrame(() => {
-      if (!autoFocusRef.current || docked || input.threadIds) return;
+      if (!autoFocusRef.current || docked || input.threadIds || input.keepCaret) return;
       if (inline || sheet || input.initialQuote?.trim() || (anchored && input.compose)) giveNewCommentCaret(controller.panelRef.current, () => controller.draftRef.current?.focus());
       // A block's card opened by its mark leaves the focus on the mark (below).
       else if (!anchored || readSheet || (input.activeCommentId && !chose)) controller.panelRef.current?.focus();
@@ -227,17 +221,13 @@ function DiscussionsPanel({
       // Back where it was, the page staying where it is (a card's closing or
       // sending moved the page 220–344px when the editor scrolled to its focus),
       // only when the closing left it on nothing: a press that closed a card reading a block's threads went on to the
-      // page and its caret stays where pressed, and a window opened as it closed keeps it, as Notion's (2026-11-26,
-      // Chrome 1000 wide, the card opened from its 💬 mark: another line pressed, the letter typed next going into it,
-      // three tabs; the top bar's "공유" pressed, its field keeping the focus, one tab — judged after the press).
+      // page and its caret stays where pressed, and a window opened as it closed keeps it.
       if (autoFocusRef.current && restore?.isConnected && !sent.current && !leavesFocus) giveFocusBack({ to: restore, keepScroll: true, when: focusOnNothing });
     };
   }, [anchored, controller.backdropRef, controller.draftRef, controller.panelRef, docked, inline, input.compose, input.initialQuote, modal]);
   // Under the title, asked to write once it already shows (the page's
   // reactions alone: "댓글 추가" in the head), the field under them takes the
-  // caret, as Notion's. Measured after the press only (no script in the page before it), Notion in Chrome 1440:
-  // with no reactions (2026-11-15) and with the title's reaction alone (2026-11-16, two tabs 6 minutes apart),
-  // the head's "댓글 추가" pressed, "z" typed went into the field under the title (Leafen the same).
+  // caret.
   const askedToWrite = useRef(autoFocus);
   useEffect(() => {
     if (!autoFocus) {
@@ -253,10 +243,8 @@ function DiscussionsPanel({
   }, [autoFocus, controller.draftRef, inline]);
 
   // A block's card reading its threads leaves its reply fields unfocused,
-  // with "댓글 추가" showing, as Notion's does from the block's mark or its
-  // text; and once its last open thread is resolved or gone it closes, as
-  // Notion's does, rather than turning into a new comment's field (both seen
-  // 2026-11-06) — unless all it showed were begun by reactions (above).
+  // with "댓글 추가" showing; and once its last open thread is resolved or gone it closes,
+  // rather than turning into a new comment's field — unless all it showed were begun by reactions (above).
   const showedThreads = useRef(false);
   const showedReactionsOnly = useRef(false);
   useEffect(() => {
@@ -275,22 +263,22 @@ function DiscussionsPanel({
     return () => window.cancelAnimationFrame(frame);
   }, [afterReaction, controller.draftRef]);
   // The block's mark shows its card open, and a new comment being written
-  // counts there with a yellow dot, as Notion's (seen 2026-11-06).
+  // counts there with a yellow dot.
   useEffect(() => {
     if (!(anchored || sheet) || !input.blockId) return;
     return showOpenCommentCard({ blockId: input.blockId, composing: input.compose === true });
   }, [anchored, sheet, input.blockId, input.compose]);
   // "모든 토론" keeps the thread last pressed or reopened chosen, faintly
-  // yellow, as Notion's (seen 2026-11-06); the caret going into a thread's
-  // reply field chooses it too (seen 2026-11-12). Where the caret goes then
+  // yellow; the caret going into a thread's
+  // reply field chooses it too. Where the caret goes then
   // is the thread's own (CommentThreadCard).
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const select = useCallback((comment: NativeComment) => setSelectedId(comment.id), []);
   // The text of the threads a card shows stays dark while it is open: those
-  // of the pressed text, or all of a block's from its side mark, as Notion's
-  // (seen 2026-11-09). In "모든 토론", the chosen thread's and the one the
-  // pointer last went over (seen 2026-11-12).
+  // of the pressed text, or all of a block's from its side mark. In "모든 토론", the chosen thread's and the one the
+  // pointer last went over.
   const [pointedId, setPointedId] = useState<string | null>(null);
+  useListOpensAtEnd(controller.listRef, docked && !input.activeCommentId, !controller.loading && controller.visibleThreads.length > 0);
   const darkened = (input.threadIds ?? (anchored && input.blockId && !input.compose
     ? controller.visibleThreads.map((thread) => thread.id)
     : all ? [...new Set([selectedId, pointedId].filter((id): id is string => Boolean(id)))] : [])).join(" ");
@@ -301,7 +289,7 @@ function DiscussionsPanel({
   }, [darkened]);
 
   // The comment an address or a notice points at comes into view and takes focus; in a block's card its thread's
-  // reply field takes the caret once, as Notion's does from its inbox (seen 2026-11-06, 2026-12-02 at 1024 twice) —
+  // reply field takes the caret once —
   // its block chosen, opened at a copied link or with the page's load, no field takes it (`chose`, commentLinks.ts).
   const linkedCaret = useRef(false);
   const commentsNow = useRef(controller.comments);
@@ -309,15 +297,13 @@ function DiscussionsPanel({
   useEffect(() => {
     // Opened by its mark ("💬 1" by a line where the page has no room for the
     // margin), a block's card leaves the focus on the mark and its reply
-    // field empty, as Notion's. Measured 2026-11-16 after the press only (no script in the page before it), Notion in
-    // Chrome 1024: on a settled page the mark kept the focus, "z" typed went nowhere and ringed it, Escape closed the
-    // card (4 of 4, three tabs over 20 minutes); pressed while the page still loaded, the caret went into "댓글 추가"
-    // (2 of 2) — the 2026-11-06 sighting. Opened by pressing its text, the caret stays in the text. Measured 2026-11-15 after the
-    // press only, Notion in Chrome 1440: the words pressed, "q" typed went into them, the card lit with its reply
-    // field empty (Leafen the same).
+    // field empty: the mark keeps the focus, a letter typed goes nowhere and rings it, Escape closes the
+    // card; pressed while the page still loads, the caret goes into "댓글 추가".
+    // Opened by pressing its text, the caret stays in the text, the card lit with its reply
+    // field empty.
     // Once the caret is in the card's reply field, new comments don't take it; it waits for the card to be placed.
     if (!input.activeCommentId || (anchored && (linkedCaret.current || chose || (!readSheet && !anchoredPlace)))) return;
-    // A reply under a page's title, drawn as it unfolds (CommentCard), is sought a while; at an address or notice any comment comes mid-screen, clear of a phone's foot (Notion's, seen 2026-12-03).
+    // A reply under a page's title, drawn as it unfolds (CommentCard), is sought a while; at an address or notice any comment comes mid-screen, clear of a phone's foot.
     const id = input.activeCommentId, since = performance.now(), list = () => controller.listRef.current;
     let frame = window.requestAnimationFrame(function look() {
       const target = list()?.querySelector<HTMLElement>(`[data-comment-id="${CSS.escape(id)}"]`);
@@ -339,7 +325,7 @@ function DiscussionsPanel({
       if (modal) return;
       event.preventDefault();
       // A comment's menu or picker drawn over the card takes the key, and
-      // the card stays open as Notion's (seen 2026-11-06).
+      // the card stays open.
       if (escapeLayerOver(event.currentTarget, event.nativeEvent)) { event.stopPropagation(); return; }
       if (onCommentButtons(event.target)) { event.stopPropagation(); return; }
       close();
@@ -348,11 +334,10 @@ function DiscussionsPanel({
 
   }
 
-  // Under a page's title the field starts a thread, each answered from its own box (CommentCard), as Notion's (seen 2026-11-25).
+  // Under a page's title the field starts a thread, each answered from its own box (CommentCard).
   const composer = canComment && (
     <CommentComposer
-      // A comment line under a title, on a database page or in a block's card has Notion's 24px picture
-      // (seen 2026-10-25, 10-28, 11-09).
+      // A comment line under a title, on a database page or in a block's card has a 24px picture.
       avatarSize={inline || anchored || sheet ? 24 : undefined}
       attachments={controller.draftAttachments}
       blockId={controller.blockId}
@@ -376,7 +361,6 @@ function DiscussionsPanel({
   );
 
   // "모든 토론" draws its threads as under a page's title, without "▯ 열기"
-  // (Notion's, seen 2026-11-25 in Chrome at 1440, two tabs).
   const card = (comment: NativeComment) => (
     <CommentThreadCard key={comment.id} comment={comment} controller={controller} userId={input.session.user.id}
       canEditPage={canEditPage} canComment={canComment} activeCommentId={input.activeCommentId} activeQuiet={input.activeQuiet}
@@ -411,8 +395,8 @@ function DiscussionsPanel({
         data-page-side-panel={docked ? "docked" : undefined}
       >
         {all ? (
-          // As Notion's "All discussions": its filter and the page's notifications.
-          // Docked beside the page, headed "토론" as Notion's (seen 2026-11-25 in two tabs, AllDiscussions).
+          // Its filter and the page's notifications.
+          // Docked beside the page, headed "토론" (AllDiscussions).
           <div className={`${styles.header} ${docked ? allStyles.head : ""}`}>
             <div id={titleId} className={styles.title}>{t(docked ? "commentsPanel:discussions.title" : "commentsPanel:discussions.all")}</div>
             <div className={discussionStyles.headerActions}>
@@ -432,7 +416,7 @@ function DiscussionsPanel({
             <button type="button" className={styles.close} onClick={close} aria-label={t("commentsPanel:closeAria")}><X size="regular" /></button>
           </div>
         )}
-        {/* Under a page's title, as Notion's, its open threads show without tabs. */}
+        {/* Under a page's title, its open threads show without tabs. */}
         {!inline && !all && !anchored && !sheet && (
           <div {...statusTabs.tabListProps} ref={statusTabsRef} className={styles.tabs}>
             {(["open", "resolved"] as const).map((view) => (
@@ -469,7 +453,7 @@ function DiscussionsPanel({
           {!inline && !anchored && controller.ordered.length === 0 && !controller.loading && (
             <div className={styles.empty} role="status">{t("commentsPanel:list.empty")}</div>
           )}
-          {/* Under a page's title, as Notion's, resolved threads leave no line saying none are open. */}
+          {/* Under a page's title resolved threads leave no line saying none are open. */}
           {!inline && !anchored && controller.ordered.length > 0 && controller.visibleThreads.length === 0 && (
             <div className={styles.empty} role="status">
               {all
@@ -479,7 +463,7 @@ function DiscussionsPanel({
           )}
           {composing && (input.compose || input.initialQuote?.trim()) ? null : controller.visibleThreads.map(card)}
         </div>}
-        {/* Under a page's title the new comment's field follows the threads, as Notion's; a block's card writes one alone. */}
+        {/* Under a page's title the new comment's field follows the threads; a block's card writes one alone. */}
         {(inline || composing) && composer}
         {inline ? (
           <DiscussionSide threads={controller.ordered} owner={sideOwner} placeRef={controller.panelRef}>

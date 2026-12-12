@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Dette er en midlertidig adresse: den endres hver gang Leafen starter på nytt (etter en oppdatering, eller en omstart av denne datamaskinen eller av Docker) og når tunnelen slås av og på, og da slutter agenter, telefoner og lenker som bruker den å virke. For en adresse som blir værende, bruk ditt eget domene, din egen Cloudflare-tunnel eller Tailscale i Innstillinger → Server → Tilgang utenfra.",
+  "quickAddressChanges": "Dette er en midlertidig adresse: den endres hver gang Leafen starter på nytt (etter en oppdatering, eller en omstart av denne datamaskinen eller av Docker) og når tunnelen slås av og på, og da slutter agenter, telefoner og lenker som bruker den, å virke. Vil du ha en adresse som blir stående, bruker du ditt eget domene, din egen Cloudflare-tunnel eller Tailscale i Serveradministrasjon → Tilgang utenfra.",
   "serverBusy": "Serveren var for opptatt til å utføre dette. Prøv på nytt om et øyeblikk.",
   "retry": "Prøv på nytt",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Denne appen er ikke installert på denne serveren. Be en administrator installere den.",
       "notInstalledRequest": "Denne appen er ikke installert på denne serveren. Du kan be om den i applisten.",
-      "notInstalledManager": "Denne appen er ikke installert på denne serveren. Du kan finne og installere den i Server → Apper.",
+      "notInstalledManager": "Denne appen er ikke installert på denne serveren. Du finner og installerer den i Serveradministrasjon → Appkatalog.",
       "stopped": "En administrator har stoppet denne appen.",
-      "stoppedManager": "Denne appen er stoppet. Du kan slå den på igjen i Server → Apper.",
+      "stoppedManager": "Denne appen er stoppet. Du kan slå den på igjen i Serveradministrasjon → Appkatalog.",
       "trashed": "En administrator har fjernet denne appen.",
-      "trashedManager": "Denne appen ligger i papirkurven (slettes for godt {{date}}). Du kan gjenopprette den i Server → Apper.",
+      "trashedManager": "Denne appen ligger i papirkurven (slettes for godt {{date}}). Du kan gjenopprette den i Serveradministrasjon → Appkatalog.",
       "revoked": "En appkatalog trakk tilbake denne versjonen, så appen stoppet. Be en administrator oppdatere den til en annen versjon.",
-      "revokedManager": "En appkatalog trakk tilbake denne versjonen, så appen stoppet. Oppdater den til en annen versjon i Server → Apper for å bruke den igjen.",
+      "revokedManager": "En appkatalog trakk tilbake denne versjonen, så appen stoppet. Oppdater den til en annen versjon i Serveradministrasjon → Appkatalog for å bruke den igjen.",
       "notGranted": "Du er ikke blant personene som kan bruke denne appen. Spør en administrator.",
       "notGrantedAdd": "Du har ikke lagt til denne appen ennå. Du kan legge den til selv i applisten.",
-      "notGrantedManager": "Du er ikke blant personene som kan bruke denne appen ennå. Velg hvem som kan bruke den i Server → Apper.",
+      "notGrantedManager": "Du er ikke blant personene som får bruke denne appen ennå. Eieren eller administratorene i en organisasjon slår den på i Innstillinger → Organisasjon → Apper; for arbeidsområder utenfor en organisasjon ligger den i Serveradministrasjon → Appkatalog.",
       "otherOrganization": "Denne appen brukes i en annen av organisasjonene dine, ikke i dette arbeidsområdet.",
       "guest": "Du er gjest her, så du kan ikke bruke apper: de er for medlemmer av arbeidsområdet. En administrator kan først legge deg til i et arbeidsområde som medlem.",
-      "openServerApps": "Åpne Server → Apper",
-      "browseApps": "Bla gjennom apper"
+      "openServerApps": "Åpne appkatalogen",
+      "browseApps": "Bla gjennom apper",
+      "notGrantedOrganization": "Du er ikke blant personene som får bruke denne appen i denne organisasjonen. Du kan slå den på i Innstillinger → Organisasjon → Apper.",
+      "openOrganizationApps": "Åpne organisasjonens apper"
     },
     "unreachableTitle": "Kunne ikke åpne appen",
     "unreachable": "Kunne ikke nå Leafen. Prøv på nytt.",
@@ -248,7 +250,7 @@
       "admins": "På denne serveren er det serverens administratorer som installerer apper.",
       "request": "Be om en app, så gjennomgår og installerer en administrator den.",
       "allowlist": "Du kan legge til apper som serverens administratorer tillater.",
-      "manager": "Når du har installert en app, kan personene du velger bruke den med en gang. Endre hvem i Innstillinger → Server → Apper."
+      "manager": "Når du installerer en app, kan medlemmene i hver organisasjon bruke den med en gang; eieren eller administratorene i hver organisasjon slår den av i Innstillinger → Organisasjon → Apper."
     },
     "open": "Åpne",
     "opensFromFiles": "Åpnes fra filer",
@@ -266,6 +268,7 @@
     "requestFailed": "Kunne ikke sende forespørselen.",
     "addFailed": "Kunne ikke legge til appen",
     "inTrash": "Denne appen er i papirkurven. Be en administrator om å gjenopprette den.",
+    "inTrashShort": "I papirkurven",
     "credentials": {
       "title": "Det du ga appene",
       "note": "Apper ser aldri disse; Leafen fyller dem inn når en app kobler til for deg. Fjern én for å hindre at appen bruker den.",
@@ -418,5 +421,33 @@
     "two": "{{first}} og {{second}}",
     "more_one": "{{first}} og {{count}} annen",
     "more_other": "{{first}} og {{count}} andre"
+  },
+  "guide": {
+    "databases": "Lær om databaser",
+    "reminders": "Finn ut mer om påminnelser",
+    "automations": "Lær om automatisering",
+    "teamspaces": "Lær om teamområder",
+    "teamspaceSecurity": "Lær om sikkerhet for teamområder",
+    "help": "Hjelp",
+    "learnMore": "Finn ut mer",
+    "grouping": "Finn ut mer om gruppering",
+    "properties": "Finn ut mer om egenskaper",
+    "dataSources": "Finn ut mer om datakilder",
+    "relations": "Finn ut mer om relasjoner",
+    "rollups": "Finn ut mer om beregnede verdier",
+    "formulas": "Finn ut mer om formler",
+    "charts": "Lær mer om diagrammer",
+    "forms": "Lær om skjemaer",
+    "importing": "Lær om import",
+    "sites": "Lær om Leafen-nettsteder",
+    "tasks": "Lær om oppgavedatabaser",
+    "sprints": "Lær mer om sprinter",
+    "webhooks": "Finn ut mer om webhook-handlinger",
+    "roles": "Lær om hver rolle",
+    "deleteWorkspace": "Lær om sletting av arbeidsområde",
+    "notifications": "Finn ut mer om varsler",
+    "managedUsers": "Finn ut mer om administrerte brukere",
+    "singleSignOn": "Lær om SAML SSO",
+    "connections": "Lær om API-token-tilkoblinger."
   }
 }

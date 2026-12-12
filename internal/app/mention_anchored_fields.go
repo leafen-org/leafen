@@ -14,10 +14,10 @@ import (
 )
 
 // A sub-page made from "@" in a field that is no line's words hangs on that
-// field, as Notion's does (seen 2026-11-13 through its API: a table cell's
-// page has the table's row as its parent, a caption's the block it is the
-// caption of, a page title's that page, a database page's text cell's that
-// database page, and none has a block in any body). A table row's cells
+// field: a table cell's page has the table's row as its parent, a caption's
+// the block it is the caption of, a page title's that page, a database
+// page's text cell's that database page, and none has a block in any body.
+// A table row's cells
 // and a block's caption are that block's content, so such a page names the
 // block as a line's page does (mention_anchored_pages.go), the block's
 // content mentioning it. A page's title and a database page's cell are no
@@ -25,10 +25,10 @@ import (
 // page it is under. Each follows its field as a line's page follows its
 // line: the field's mention gone, it goes to the trash; back, it comes back.
 // A mention an integration takes out of a title or a cell leaves its page
-// there unmentioned, as of a line (mention_anchored_unmentioned.go; seen
-// 2026-11-18 in two tabs of a Notion test page: the page out of the trash,
-// still under that page, out of its sidebar until the title mentions it again,
-// and left so when a person then types in the title or the cell).
+// there unmentioned, as of a line (mention_anchored_unmentioned.go): the
+// page out of the trash, still under that page, out of its sidebar until
+// the title mentions it again, and left so when a person then types in the
+// title or the cell.
 
 const (
 	pageAnchorTitle      = "title"
@@ -397,8 +397,8 @@ func workspaceImportArchiveAnchor(db workspaceImportArchiveQueryer, anchor strin
 }
 
 // loadFieldAnchoredPageSet says which of the pages hang on a table row's
-// cells or a block's caption, which Notion's sidebar leaves out though it
-// lists the pages on a line or a title (seen 2026-11-13); search finds them
+// cells or a block's caption, which the sidebar leaves out though it lists
+// the pages on a line or a title; search finds them
 // all as their parent's sub-pages. A page hangs on a block's words only
 // where its block holds words that take a mention, which a code block's
 // don't: on any other block it hangs on its cells or its caption.

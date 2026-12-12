@@ -14,8 +14,8 @@ import (
 // A block copy may take a database of a page's own from a page of another
 // workspace: a database page's body copied into another workspace — a page
 // moved there takes its databases' rows with their bodies — takes the
-// body's own databases with it (database_template_body_databases.go), as
-// Notion's copy there takes what the body shows. The job then reads the
+// body's own databases with it (database_template_body_databases.go), so
+// the copy takes what the body shows. The job then reads the
 // source page in its workspace and writes the copy in the destination's,
 // as a page's copy into another workspace does (page_duplication_
 // workspaces.go), and hands over what doesn't cross by itself as that copy

@@ -236,12 +236,17 @@ func rowPageMoveSources(app core.App, authority databaseRowPageAuthority, parent
 	if identity, err := resolveNotionObjectIdentity(app, notionObjectIdentityDataSource, parentID); err == nil {
 		parentID = identity.InternalID
 	}
+	// Each way the parent names its sources is read by its key, not by
+	// reading the workspace's every source for any of them.
 	err := queryColumn(app.DB().NewQuery(`
 		SELECT [[id]] FROM {{leafen_data_sources}}
-		WHERE ([[id]] = {:parent}
-			OR [[page_id]] = {:parent} AND EXISTS (SELECT 1 FROM {{leafen_pages}} WHERE [[id]] = {:parent} AND [[kind]] = {:database})
-			OR [[id]] IN (SELECT [[data_source_id]] FROM {{leafen_database_container_sources}} WHERE [[container_id]] = {:parent}))
-			AND [[owner]] = {:owner} AND [[workspace_id]] = {:workspace}
+		WHERE [[id]] IN (
+				SELECT {:parent}
+				UNION ALL SELECT [[on_page]].[[id]] FROM {{leafen_data_sources}} AS [[on_page]]
+				WHERE [[on_page]].[[owner]] = {:owner} AND [[on_page]].[[page_id]] = {:parent}
+					AND EXISTS (SELECT 1 FROM {{leafen_pages}} WHERE [[id]] = {:parent} AND [[kind]] = {:database})
+				UNION ALL SELECT [[data_source_id]] FROM {{leafen_database_container_sources}} WHERE [[container_id]] = {:parent})
+			AND +[[owner]] = {:owner} AND +[[workspace_id]] = {:workspace}
 		ORDER BY [[id]]
 	`).Bind(dbx.Params{"parent": parentID, "owner": authority.OwnerID, "workspace": authority.WorkspaceID, "database": pageKindDatabase}), &sources)
 	return sources, err

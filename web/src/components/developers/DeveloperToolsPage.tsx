@@ -18,18 +18,15 @@ const TAB_ICONS = {
 } as const;
 
 /**
- * "개발자 도구" in the app, as Notion's /developers (seen 2026-10-30): its
+ * "개발자 도구" in the app: its
  * tabs 시작하기, 연결, 개인 액세스 토큰 and MCP 토큰, each at its own address,
  * the sidebar kept. Leafen's connections are the apps a person registers,
- * its MCP tokens the agents' connections. Notion's Worker tab, the CLI steps
- * and the platform's documentation cards have nothing to open here: Workers
- * are built with Notion's CLI and Leafen keeps no help site
- *.
+ * its MCP tokens the agents' connections. There is no Workers tab, no CLI
+ * steps and no documentation cards: Leafen keeps no help site.
  */
 /**
- * Two pieces fitting together over "연결 만들기", where Notion draws its own
- * picture (seen 2026-10-30) — Leafen's own drawing, as its icons are
- * (no Notion art is copied).
+ * Two pieces fitting together over "연결 만들기" — Leafen's own drawing, as
+ * its icons are.
  */
 function ConnectionsArt() {
   return (
@@ -57,7 +54,7 @@ export default function DeveloperToolsPage({ tab, connectionId }: { tab: Develop
   const setCreating = (open: boolean) => (open ? pushRoute : replaceRoute)(
     `${developerToolsHref("connections")}${open ? "?new=connection" : ""}`);
   const TabIcon = tab === "start" ? null : TAB_ICONS[tab];
-  // A connection opens on its own page under "연결", a token under "MCP 토큰", as Notion's.
+  // A connection opens on its own page under "연결", a token under "MCP 토큰".
   if (connectionId && session) return tab === "mcp-tokens"
     ? <DeveloperMcpTokenPage key={connectionId} session={session} connectionId={connectionId} />
     : <DeveloperConnectionPage session={session} connectionId={connectionId} />;

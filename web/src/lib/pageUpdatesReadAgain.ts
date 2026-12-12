@@ -4,11 +4,8 @@ import { pageUpdateChanged, pageUpdateKey, type PageUpdate, type PageUpdateDiff,
 // takes the new updates in, each with its changes read before it shows, and
 // an update it shows already stays as it shows it — its people, its changes
 // and its place — though its burst went on since, until the panel is opened
-// again: Notion's open panel listed an API edit, another tab's edit and a
-// lock as new updates within seconds, while an update it showed whose burst
-// another tab's typing and an API edit went on in kept its people and lines
-// (seen 2026-11-30 in Chrome twice, in different tabs: the panel opened again
-// named both and the lines added).
+// again, so what the person is reading doesn't shift under them (the panel
+// opened again names everyone and the lines added).
 
 type DiffedUpdate = Pick<PageUpdate, "version" | "first" | "before" | "made" | "part">;
 

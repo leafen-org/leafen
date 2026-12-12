@@ -11,7 +11,7 @@ import (
 )
 
 // A formula value in an automation or button is computed when its action
-// runs, as Notion's are. prop() reads the page that triggered it: its stored
+// runs. prop() reads the page that triggered it: its stored
 // values, with an automation's values as they were when it was triggered,
 // and its formulas and rollups as they read now. The automation's variables
 // are names the formula can use, and so is each page its earlier add steps
@@ -152,7 +152,7 @@ func (formulas *interactiveAutomationFormulas) evaluate(
 		return nil, err
 	}
 	// Rich text stays rich: its mentions stay mentions in a title or text
-	// cell, a variable and a message, as Notion's do (seen 2026-10-25).
+	// cell, a variable and a message.
 	return json.Marshal(databaseFormulaOutput(result, true))
 }
 

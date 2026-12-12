@@ -1,8 +1,9 @@
-import { useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { projectTeamspaceSnapshot, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
 import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage";
 import type { createNativeTeamspaceBrowser } from "@/lib/nativeTeamspaceBrowser";
 import type { TeamspaceArchivedPlace } from "@/teamspaceWire.generated";
+import { useTeamspacesShown } from "@/lib/teamspaceShownAtPress";
 
 type TeamspaceBrowser = ReturnType<typeof createNativeTeamspaceBrowser>;
 
@@ -111,13 +112,21 @@ export function requestTeamspacesRead(workspaceId: string) {
   for (const listener of readRequests) listener(workspaceId);
 }
 
-/** A workspace's teamspaces as this device last read them; null before any read. */
+const NO_TEAMSPACES: DialogTeamspace[] = [];
+
+/**
+ * A workspace's teamspaces as this device last read them, a name or icon
+ * changed in a teamspace's settings shown from its press
+ * (lib/teamspaceShownAtPress.ts); null before any read.
+ */
 export function useKeptTeamspaces(userId: string, workspaceId: string): WorkspaceTeamspaces | null {
   const key = `${userId}\u0000${workspaceId}`;
-  return useSyncExternalStore(listenForTeamspaces, () => {
+  const kept = useSyncExternalStore(listenForTeamspaces, () => {
     if (!latestTeamspaces.has(key)) latestTeamspaces.set(key, userId && workspaceId ? readKeptTeamspaces(userId, workspaceId) : null);
     return latestTeamspaces.get(key) ?? null;
   });
+  const teamspaces = useTeamspacesShown(kept?.teamspaces ?? NO_TEAMSPACES);
+  return useMemo(() => kept && teamspaces !== kept.teamspaces ? { ...kept, teamspaces: [...teamspaces] } : kept, [kept, teamspaces]);
 }
 
 /** Whether the reader may add pages at the top of the teamspace. */

@@ -261,8 +261,7 @@ func admitCommentNotificationEvent(
 		return err
 	}
 	// An untitled page stays so, named in each reader's language where shown.
-	// A comment on a database item names the item, as Notion's does (seen
-	// 2026-11-09; notification_item_now.go).
+	// A comment on a database item names the item (notification_item_now.go).
 	title := strings.TrimSpace(authorization.Page.Page.GetString("title"))
 	if row.TargetKind == "database_row" && row.TargetID != "" {
 		title = databaseRowPageTitle(app, row.TargetID)

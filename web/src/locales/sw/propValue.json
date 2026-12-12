@@ -8,5 +8,6 @@
   },
   "openRelation": "Fungua {{title}}",
   "openOrDownloadFile": "Fungua au pakua {{name}}",
-  "noAccess": "Hakuna ufikiaji"
+  "noAccess": "Hakuna ufikiaji",
+  "formulaError": "Hitilafu"
 }

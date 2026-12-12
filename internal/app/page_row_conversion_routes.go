@@ -21,8 +21,7 @@ import (
 // only when the request says so (leaveDatabase), as the Move to menu's
 // choice of a page does, and the answer says it did (databaseRowLeftWarning):
 // Notion's API makes a database page moved under a page a page of its own
-// without a word and drops its values (measured 2026-11-16 through its move
-// endpoint), and an agent that moved one so lost it from its database
+// without a word and drops its values through its move endpoint, and an agent that moved one so lost it from its database
 // unawares (2026-11-16).
 func (p *pocketBaseYgoPersistence) moveDatabaseRowPageOut(
 	event *core.RequestEvent, userID, rowID string, input databaseRowPageActionInput, preliminary databaseRowPageAuthority,
@@ -118,6 +117,17 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPageIn(event *core.RequestEven
 	if input.RequestID == "" || utf8.RuneCountInString(input.RequestID) > 1024 || input.DataSourceID == "" ||
 		len(input.Position) > maxGraphPositionLength || input.Position != "" && input.First {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, pageIntoDatabaseRequestWords)
+	}
+	// What a database row's page alone reads, going into another database
+	// (itemIntoDatabase), is refused for a page that isn't one, named: it goes
+	// in with nothing left behind, and a preview would move it.
+	// omitMissingProperties holds as sent, the page making the database no
+	// property.
+	if unread := rowPageOnlyFields("a database row's page", rowPageOnlyField{"expectedAuthorityRevision", input.ExpectedAuthorityRevision != 0},
+		rowPageOnlyField{"preview", input.Preview}, rowPageOnlyField{"acceptDroppedPropertyIds", len(input.AcceptDroppedPropertyIDs) > 0}); len(unread) > 0 {
+		apiErrorAbout(event, nil, unread...)
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, apiErrorWrongSentence(unread)+
+			" This page isn't a database row: it goes into the database with nothing left behind, so there's no preview, revision or value to accept.")
 	}
 	var containerPageID string
 	err := event.App.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id}`).

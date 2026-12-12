@@ -5,9 +5,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
-	"mime"
 	"net"
-	"net/mail"
 	"net/smtp"
 	"strings"
 	"time"
@@ -68,18 +66,13 @@ func authMessageContent(kind, language string) (string, string, string) {
 	}
 }
 
+// buildAuthEmail writes an account's mail — a link or code to sign in or
+// prove an address, a security notice, a form's copy, a test — as plain text
+// and as Leafen's mail page (mail_message.go).
 func buildAuthEmail(settings storedAdministratorSettings, recipient, subject, body string) []byte {
-	from := (&mail.Address{Name: settings.SenderName, Address: settings.SenderAddress}).String()
-	to := (&mail.Address{Address: recipient}).String()
-	headers := []string{
-		"From: " + from,
-		"To: " + to,
-		"Subject: " + mime.QEncoding.Encode("UTF-8", subject),
-		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=UTF-8",
-		"Content-Transfer-Encoding: 8bit",
-	}
-	return []byte(strings.Join(headers, "\r\n") + "\r\n\r\n" + body + "\r\n")
+	return writeLeafenMail(settings, recipient, leafenMail{
+		Subject: subject, Language: mailLanguageOf(subject), Plain: body, Origin: othersLinkOrigin(),
+	})
 }
 
 // The step of a delivery that failed: what the administrator's test says,

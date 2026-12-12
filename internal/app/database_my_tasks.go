@@ -18,12 +18,11 @@ import (
 // Archived rows and databases in the trash, or on a page there or under
 // one, stay out. The My tasks page asks for its sources only
 // (?scope=sources, database_my_task_sources.go), there
-// everyone's tasks with theirs first, as Notion's page filters by assignee and
+// everyone's tasks with theirs first, as the page filters by assignee and
 // by a task's status group; Home's My tasks the person's own there
 // (?assignee=me). Until the person picks a source there is none, and so no
-// task, as Notion's My tasks shows "나에게 할당된 모든 작업이 여기에 표시됩니다."
-// and its Home widget the card that asks for sources (seen 2026-11-24, two
-// tabs, with tasks assigned to the person in a task database). ?limit= and
+// task: My tasks shows "나에게 할당된 모든 작업이 여기에 표시됩니다." and
+// its Home widget the card that asks for sources. ?limit= and
 // ?cursor= read them all a window at a time (database_my_tasks_paged.go).
 
 const (
@@ -216,8 +215,8 @@ func readMyTaskDatabases(app core.App, workspace workspaceAuthorization) ([]stor
 // are whose says past after, a row of the database's own order
 // (myTasksCursor), and says whether more follow and the last row it read.
 // Each task says when it was made, its page's time as a row's createdAt
-// does: a view places the tasks it never placed newest first, as Notion's
-// "내 작업" does (myTasksViewOrder.ts).
+// does: a view places the tasks it never placed newest first
+// (myTasksViewOrder.ts).
 func loadMyTasksInDatabase(
 	ctx context.Context, app core.App, principalID, owner string, database storedMyTaskDatabase, roles databaseTaskRoles, whose myTasksWhose,
 	after myTasksCursor, limit int,
@@ -375,7 +374,7 @@ func myTaskDue(value any) *databaseMyTaskDueWire {
 	}
 }
 
-// The status groups a task's status sits in, by Notion's order.
+// The status groups a task's status sits in, in order.
 var myTaskStatusGroups = [3]string{"todo", "inProgress", "complete"}
 
 // myTaskStatus names a task's status value, its group and whether it is

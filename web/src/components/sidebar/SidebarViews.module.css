@@ -1,4 +1,4 @@
-/* A database view as a sidebar section (Notion, seen 2026-10-01): a 12px
+/* A database view as a sidebar section: a 12px
    gray heading "<view> · <database>", the view's rows as 30px page rows,
    and the 300×380 window that asks for the database. */
 .viewSectionTitle {
@@ -49,10 +49,8 @@
 
 /* The sidebar's pickers' window, one frame for both: as tall as its field and
    rows, up to 380 (SIDEBAR_PICKER_HEIGHT), one box 4px in that scrolls the
-   field away with the rows and ends 4 under the last — Notion's "데이터베이스
-   보기" and "단축키 추가 › 페이지" alike (seen 2026-11-18 at 1440, two tabs:
-   the field's top at -19 with the list scrolled 27; 102 high with two rows
-   found, 315 with seven, 380 and scrolling past that). */
+   field away with the rows and ends 4 under the last — "데이터베이스
+   보기" and "단축키 추가 › 페이지" alike. */
 .viewPicker {
   position: fixed;
   z-index: 1000;
@@ -70,9 +68,8 @@
 }
 
 /* The sidebar's pickers — "섹션 추가 › 데이터베이스 보기" (SidebarViewPicker)
-   and "단축키 추가 › 페이지" (SidebarPagePicker) — share one shape, as
-   Notion's (seen 2026-11-18 at 1440, the two side by side, twice in two
-   tabs; the page list 2026-10-31 and 2026-11-17 too): a filled 28px search
+   and "단축키 추가 › 페이지" (SidebarPagePicker) — share one shape:
+   a filled 28px search
    8px in without an icon, its words running up to its "입력 값 지우기"
    (SearchClearButton), rows 1px apart and 4px in, 5 under the field — 28px,
    or 45px with where the source or page sits under its name: 4px 8px
@@ -131,14 +128,13 @@
 }
 
 /* Two lines high, its icon stands by the name, 1px under the row's top
-   padding (Notion's, both pickers, seen 2026-11-18 twice). */
+   padding. */
 .viewPickerRow[data-described="true"] > :first-child {
   align-self: flex-start;
   margin-block-start: 1px;
 }
 
-/* The pointer grounds the row under it apart from the one the arrows lit,
-   as Notion's "단축키 추가 › 페이지" and "데이터베이스 보기" (seen 2026-11-14). */
+/* The pointer grounds the row under it apart from the one the arrows lit. */
 .viewPickerRow:hover,
 .viewPickerRow[data-active="true"] {
   background: var(--bg-hover);
@@ -172,8 +168,8 @@
 
 /* A search that finds nothing says "결과 없음" 12px in and 13 under the
    field, 12px words in the secondary color, the window ending 14 under
-   them — 80 in all, a page's (Notion's, seen twice 2026-11-17 at 1440) and
-   a data source's alike (seen 2026-11-18). */
+   them — 80 in all, a page's and
+   a data source's alike. */
 .viewPicker .customizeEmpty {
   padding: 8px 8px 10px;
   color: var(--text-secondary);
@@ -190,8 +186,10 @@
   height: 20px;
 }
 
-/* A tab's shortcuts (Notion, seen 2026-10-01): 30px rows of 14px words
-   above the sections, a new page's in gray. */
+/* A tab's shortcuts: 30px rows of 14px words
+   above the sections. Each reads as a page row and as the developer
+   section's links: grey words at 46px, 8px after a grey 22px icon.
+   */
 .shortcutList {
   display: flex;
   flex-direction: column;
@@ -202,26 +200,23 @@
 .shortcutRow {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   width: 100%;
   height: 30px;
   padding: 0 8px;
   border-radius: var(--radius);
-  color: var(--text-default);
+  color: var(--sidebar-row-text);
   font-size: 14px;
   text-align: start;
 }
 
-/* The developer section's links (Notion, seen 2026-10-30): a page row's grey
-   words at 46px, 8px after a grey 22px icon. */
-.developerRow {
-  gap: 8px;
-  color: var(--sidebar-row-text);
+.shortcutRow > .viewRowIcon {
+  color: var(--icon-secondary);
 }
 
+/* The developer section's links draw their icon 22px high. */
 .developerRow > .viewRowIcon {
   height: 22px;
-  color: var(--icon-secondary);
 }
 
 .shortcutRow:hover,
@@ -230,14 +225,19 @@
   outline: none;
 }
 
+/* The library's row while the library is open: lit as an open page's row, its words as the other rows'. */
+.shortcutRow[aria-current="page"] {
+  background: var(--bg-hover);
+  color: var(--text-default);
+}
+
 .shortcutMenuLabel {
   padding: 6px 8px 2px;
   color: var(--text-tertiary);
   font-size: 12px;
 }
 
-/* A shortcut's "…" at the end of its row under the pointer (Notion, seen
-   2026-10-02), and its name's field in its place while renamed. */
+/* A shortcut's "…" at the end of its row under the pointer, and its name's field in its place while renamed. */
 .shortcutItem {
   position: relative;
   display: flex;
@@ -294,14 +294,13 @@
   outline: none;
 }
 
-/* A menu row led by its icon, as Notion's shortcut and view menus have them
-   (seen 2026-10-02): its words take the room the value, in 12px, and the
+/* A menu row led by its icon: its words take the room the value, in 12px, and the
    chevron leave. */
 .sectionMenuItem:has(> svg:first-child) {
   gap: 6px;
 }
 
-/* The words after a first icon: the second child and the first span (an icon is an svg), not `svg:first-child + span`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere (2026-11-13). */
+/* The words after a first icon: the second child and the first span (an icon is an svg), not `svg:first-child + span`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere. */
 :where(.sectionMenuItem) > span:nth-child(2):nth-child(1 of span) {
   flex: 1;
   min-width: 0;
@@ -344,7 +343,7 @@
   margin: 3px 8px;
 }
 
-/* A view section's "이름 변경" (Notion, seen 2026-10-02): a 220×44 field
+/* A view section's "이름 변경": a 220×44 field
    beside its menu, the name shown as its placeholder. */
 /* The element in the selector outranks SidebarLayout.module.css .sectionMenu on the same element
    whatever order the stylesheets load in. */
@@ -352,7 +351,7 @@ div.viewRename {
   padding: 8px;
 }
 
-/* A name typed here is Notion's name field (seen 2026-10-17). */
+/* A name typed here is a name field. */
 .viewRename input {
   width: 100%;
   height: var(--name-field-height);
@@ -401,16 +400,14 @@ div.viewRename {
   outline: none;
 }
 
-/* "섹션 추가"'s menu, as Notion's (seen 2026-10-30): a filled 28px search
-   field 12px down and 8px in, without an icon, ringed blue while typed in;
-   each group's name in a menu group's head (seen 2026-11-18 in "섹션 추가"
-   and "단축키 추가") 13px after the rows above it and 8px over its own. */
+/* "섹션 추가"'s menu: a filled 28px search field 12px down and 8px in,
+   without an icon, ringed blue while typed in; each group's name in a menu
+   group's head ("섹션 추가" and "단축키 추가") 13px after the rows above it
+   and 8px over its own. */
 .customizeMenu.sectionAddMenu {
   padding: 8px 4px 4px;
   /* In a low window it is 70% of the window high at most and scrolls its
-     rows, each at its own height, under its search (Notion's "단축키 추가",
-     seen 2026-11-18 at 1440×383: 268px high, 12px off the window's foot, the
-     rows 28px) — less than the limit its placement sets on itself, the
+     rows, each at its own height, under its search — less than the limit its placement sets on itself, the
      window less its margins. */
   max-height: 70vh !important;
   overflow-y: auto;
@@ -420,8 +417,7 @@ div.viewRename {
   flex-shrink: 0;
 }
 
-/* Its rows as Notion's standard menu rows (seen 2026-11-18 at 1440, both add
-   menus): each icon 20px, its name 8px after it, at one place in every row,
+/* Its rows: each icon 20px, its name 8px after it, at one place in every row,
    one opening a list beside it ("›") too. */
 .sectionAddMenu .sectionMenuItem:has(> svg:first-child) {
   gap: 8px;
@@ -439,11 +435,10 @@ div.viewRename {
   --menu-search-rest-ring: var(--name-field-ring), 0 -12px 0 8px var(--bg-elevated);
 }
 
-/* The sidebar's customize list, as Notion's (seen 2026-11-18 at 1440, the
-   sidebar 270px): its shortcuts, sections and two add rows 12px in from the
+/* The sidebar's customize list: its shortcuts, sections and two add rows 12px in from the
    sidebar's edges (246px), "완료" at the body's foot 8px in (254px,
    SidebarCustomizeList.module.css); an add row's "+" in a 22px box 4px in,
-   its words 4px after it, the "+" in Notion's faint icon color (icoTer: #ada9a3,
+   its words 4px after it, the "+" in the faint icon color (#ada9a3,
    #7d7a75 dark) beside its faint words, both kept under the pointer. */
 .customizeList[data-in-sidebar] > * {
   margin-inline: 4px;
@@ -485,7 +480,7 @@ div.viewRename {
 }
 
 /* A view section's "모두 보기" sits right under its last row, 30px on, where a
-   page tree's keeps its 1px (Notion, seen 2026-11-05). */
+   page tree's keeps its 1px. */
 .viewShowAll {
   margin-top: -1px;
 }

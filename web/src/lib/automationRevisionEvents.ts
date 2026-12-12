@@ -4,9 +4,9 @@
 // revision (database_automation_room_word.go), and the screens showing the
 // page's databases read their automations again: the toolbar's count
 // (databaseAutomationCount.ts) and an open list (useAutomationListReadAgain).
-// Notion's open phone settings showed "자동화 1", and its open list
-// "중단됨", within seconds of the change made on a desktop (seen 2026-11-18
-// on a Galaxy A90 at 411); a phone here said none until it was reloaded.
+// An open phone's settings show "자동화 1", and its open list "중단됨",
+// within seconds of the change made on a desktop (a phone once said none
+// until it was reloaded).
 
 const AUTOMATION_REVISION_EVENT = "leafen:automation-revision";
 

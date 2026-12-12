@@ -1,6 +1,5 @@
 {
   "trash": "Roskakori",
-  "empty": "Poistamasi sivut päätyvät tänne. Roskakori on tyhjä.",
   "searchTrash": "Hae sivuja roskakorista",
   "deletedPages": "Sivut poistettiin",
   "noSearchMatches": "Ei vastaavuuksia",
@@ -66,5 +65,6 @@
     "meMark": "(sinä)",
     "removeChoice": "Poista {{name}}"
   },
-  "deleteForeverNotAllowed": "Tämän sivun pysyvä poistaminen edellyttää käyttöoikeutta, jota sinulla ei ole."
+  "deleteForeverNotAllowed": "Tämän sivun pysyvä poistaminen edellyttää käyttöoikeutta, jota sinulla ei ole.",
+  "restoreNotAllowed": "Tämän sivun palauttaminen vaatii muokkausoikeuden. Pyydä palauttamista joltakulta, joka voi muokata sivua."
 }

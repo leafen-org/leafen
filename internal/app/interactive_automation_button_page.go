@@ -1,7 +1,7 @@
 package app
 
-// A page button's formulas and mentions read the page it is on: Notion's
-// "이 페이지" — "이 버튼이 포함된 페이지" (seen 2026-10-25) — a page by its
+// A page button's formulas and mentions read the page it is on: "이
+// 페이지" — "이 버튼이 포함된 페이지" — a page by its
 // name, whose own fields follow its "." as a row's do: "Page Name" its
 // title, then who made it and when, who edited it last and when
 // (databaseFormulaPageFields).

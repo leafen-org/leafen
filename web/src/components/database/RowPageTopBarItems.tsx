@@ -21,8 +21,8 @@ import { caretAtPeekTitle, PEEK_TITLE } from "./peekFocusReturn";
 import { shortcutCompactLabel } from "@/lib/keyboardShortcuts";
 import { type RowPeekSiblings, useRowPeekSiblingKeys } from "./rowPeekSiblingKeys";
 
-// A database page's top bar, as Notion's: its view options, the time it was
-// last edited, its link and its favorite, beside its share and … menu.
+// A database page's top bar: its view options, the time it was last edited,
+// its link and its favorite, beside its share and … menu.
 
 type PeekMode = "side" | "center" | "full";
 
@@ -55,13 +55,11 @@ const CHANGE_DEFAULT = ["default", SlidersIcon, "peekModes.changeDefault"] as co
 
 /**
  * Under the bar's line and view options button together, its middle under
- * theirs and its top on the button's foot, as Notion's (seen 2026-11-13, 1440:
- * its 220 menu at 693.5,34 under a 39px line and button at 784–823, and at
- * 180,106 under 270.5–309.5 in a center peek) — reaching past the peek's edge.
+ * theirs and its top on the button's foot — reaching past the peek's edge.
  */
 function underViewOptions(button: HTMLElement | null): PopoverRequest {
   const box = button?.getBoundingClientRect() ?? { top: 0, bottom: 0, left: 0, right: 0 };
-  // Notion's line and button are 39px wide: their middle is 19.5 in from the button's end.
+  // The line and button are 39px wide: their middle is 19.5 in from the button's end.
   const middle = inlineEndX(box, -19.5, button);
   return { anchor: { top: box.top, bottom: box.bottom, left: middle, right: middle, contextElement: button ?? undefined },
     placement: "bottom", gap: 0, options: {} };
@@ -74,7 +72,7 @@ function underViewOptions(button: HTMLElement | null): PopoverRequest {
 export function RowPeekViewOptions({ mode, onOpenMode, onChangeDefault }: {
   mode: PeekMode;
   onOpenMode: (mode: DatabaseViewOpenMode) => void;
-  /** "기본 보기 변경", under a line: the view's "페이지 보기 선택", as Notion's (seen 2026-11-04). */
+  /** "기본 보기 변경", under a line: the view's "페이지 보기 선택". */
   onChangeDefault?: () => void;
 }) {
   const { t } = useTranslation("databaseView");
@@ -137,10 +135,9 @@ const SIBLINGS = [
 ] as const;
 
 /**
- * ∧ and ∨, which open the row before or after this one in its view's order,
- * as Notion's peek does (seen 2026-11-01): after a line like the view
- * options', shown with them, faded and inert at either end; ⌃⇧K and ⌃⇧J
- * do the same from anywhere while the peek is open.
+ * ∧ and ∨, which open the row before or after this one in its view's order:
+ * after a line like the view options', shown with them, faded and inert at
+ * either end; ⌃⇧K and ⌃⇧J do the same from anywhere while the peek is open.
  */
 export function RowPeekSiblingButtons({ siblings }: { siblings: RowPeekSiblings }) {
   const { t } = useTranslation("databaseView");
@@ -161,7 +158,7 @@ export function RowPeekSiblingButtons({ siblings }: { siblings: RowPeekSiblings 
   );
 }
 
-/** The bar's link button, named in the page bar's tip with its keys, as Notion's (seen 2026-11-13). */
+/** The bar's link button, named in the page bar's tip with its keys. */
 export function RowPageCopyLink({ onCopyLink, session, pageId, onOpenShare }: {
   onCopyLink: () => void; session?: Session; pageId: string; onOpenShare: () => void;
 }) {
@@ -199,10 +196,8 @@ export function RowPageFavorite({ favorite, onFavorite }: {
 
 /**
  * A page with a details panel shows it or hides it from its top bar, before
- * its favorite, as Notion's "페이지 정보" (seen 2026-11-11 in a page, a side
- * and a center peek and a template): "세부 정보 보기" closed, "상세정보
- * 숨기기" lit while the panel shows, the same panel "세부 정보 보기" under its
- * title opens.
+ * its favorite: "세부 정보 보기" closed, "상세정보 숨기기" lit while the panel shows,
+ * the same panel "세부 정보 보기" under its title opens.
  */
 export function RowPageDetailsButton({ details }: { details: RowPageDetails }) {
   const { t } = useTranslation("rowProperties");

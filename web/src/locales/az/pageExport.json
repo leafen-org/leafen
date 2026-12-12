@@ -23,6 +23,7 @@
   "cancel": "Ləğv et",
   "export": "İxrac et",
   "exporting": "İxrac edilir…",
+  "toldWhenEnded": "Yükləmə linkini gələnlər qutunuza da göndərəcəyik.",
   "exported": "İxrac yükləndi",
   "printing": "Çap pəncərəsi açıldı",
   "failed": "Bu səhifəni ixrac etmək mümkün olmadı. Yenidən cəhd edin.",
@@ -32,6 +33,7 @@
     "busy": "Server başqa işlərlə məşğul idi, ona görə səhifə ixrac edilmədi. Bir azdan yenidən cəhd edin.",
     "permission": "Bu səhifəni və ya onun içindəki səhifəni ixrac etmək üçün giriş hüququnuz yoxdur.",
     "save": "Fayl hazırlandı, amma bu brauzer onu saxlaya bilmədi. Boş yeri yoxlayın və yenidən cəhd edin.",
+    "saveApp": "Fayl yaradıldı, amma bu cihazda saxlanıla bilmədi. Cihazın boş yaddaşını yoxlayıb yenidən cəhd edin.",
     "reference": "Xəta istinadı: {{reference}}"
   },
   "linkOutside": "Bu səhifədəki bağlantılı verilənlər bazası və ya əlaqə ondan kənarda olan verilənlər bazasına istinad edir, buna görə bu səhifə təkbaşına Leafen arxivi kimi ixrac edilə bilməz. Onu mənbəyi ilə birlikdə ixrac etmək üçün “İş sahəsi arxivini ixrac et” seçimindən istifadə edin.",

@@ -23,6 +23,7 @@
   "cancel": "Cancelar",
   "export": "Exportar",
   "exporting": "Exportando…",
+  "toldWhenEnded": "También enviaremos el enlace de descarga a tu bandeja de entrada.",
   "exported": "Exportación descargada",
   "printing": "Se abrió el diálogo de impresión",
   "failed": "No se pudo exportar esta página. Inténtalo de nuevo.",
@@ -32,6 +33,7 @@
     "busy": "El servidor estaba ocupado con otro trabajo, así que no se exportó la página. Inténtalo de nuevo en un momento.",
     "permission": "No tienes acceso para exportar esta página ni una página dentro de ella.",
     "save": "El archivo se creó, pero este navegador no pudo guardarlo. Revisa su espacio libre e inténtalo de nuevo.",
+    "saveApp": "El archivo se creó, pero no se pudo guardar en este dispositivo. Comprueba el espacio libre e inténtalo de nuevo.",
     "reference": "Referencia del error: {{reference}}"
   },
   "linkOutside": "Una base de datos vinculada o una relación de esta página apunta a una base de datos fuera de ella, así que esta página no se puede exportar sola como archivo de Leafen. Usa Exportar archivo del espacio de trabajo para exportarla junto con su origen.",

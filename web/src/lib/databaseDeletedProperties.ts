@@ -11,9 +11,9 @@ import type { Session } from "@/types";
 /**
  * Brings back a deleted property, with its values and its places in the
  * views. Undoing its deletion (`together`) brings back what the deletion took
- * along too — a Verification's Owner, an Owner's Verification — as Notion's
- * ⌘Z does, where restoring it from Deleted properties brings it alone (seen
- * 2026-11-30).
+ * along too — a Verification's Owner, an Owner's Verification — as ⌘Z puts
+ * back what one step did, where restoring it from Deleted properties brings
+ * it alone.
  */
 export function restoreDatabaseProperty(session: Session, pageId: string, propertyId: string, together = false) {
   return request<unknown>(
@@ -29,11 +29,10 @@ export function restoreDatabaseProperty(session: Session, pageId: string, proper
 /**
  * A data source's Verification and the Owner it names are a pair, as the
  * server marks each with the other (verificationPair): deleting either takes
- * the other along, as Notion's does once asked (seen 2026-11-30 in two tabs
- * at two times, in a wiki and in a database), so the screen takes both off
+ * the other along once asked, in a wiki and in a database alike, so the screen takes both off
  * at once; undoing that deletion brings both back.
  */
-type Paired = { id: string; verificationPair?: string };
+type Paired = { id: string; verificationPair?: string; type?: string; dataSourceId?: string; config?: unknown };
 
 /** The other of a property's pair among those shown: the one it names that names it back. */
 export function verificationPartner<T extends Paired>(properties: readonly T[], id: string): T | undefined {
@@ -41,11 +40,24 @@ export function verificationPartner<T extends Paired>(properties: readonly T[], 
   return other ? properties.find((property) => property.id === other && property.verificationPair === id) : undefined;
 }
 
+// A two-way relation to its own database and its other side go together,
+// unasked, as the server takes both.
+function selfRelationPartner<T extends Paired>(properties: readonly T[], id: string): T | undefined {
+  const pairOf = (property: T | undefined) => {
+    const config = property?.type === "relation" ? property.config as { relationDatabaseId?: unknown; relatedPropertyId?: unknown } | undefined : undefined;
+    return config?.relationDatabaseId === property?.dataSourceId && typeof config?.relatedPropertyId === "string"
+      ? config.relatedPropertyId : undefined;
+  };
+  const other = pairOf(properties.find((property) => property.id === id));
+  const partner = other && other !== id ? properties.find((property) => property.id === other) : undefined;
+  return partner && pairOf(partner) === id ? partner : undefined;
+}
+
 /** The properties without those deleted and the other of each one's pair, which its deletion takes along. */
 export function withoutDeletedProperties<T extends Paired>(properties: readonly T[], ids: readonly string[]): T[] {
   const gone = new Set(ids);
   for (const id of ids) {
-    const other = verificationPartner(properties, id);
+    const other = verificationPartner(properties, id) ?? selfRelationPartner(properties, id);
     if (other) gone.add(other.id);
   }
   return properties.filter((property) => !gone.has(property.id));
@@ -53,7 +65,7 @@ export function withoutDeletedProperties<T extends Paired>(properties: readonly 
 
 /**
  * Says a view was shown: when the property it groups or dates by is in
- * Deleted properties, the server writes its fallback for good, as Notion's.
+ * Deleted properties, the server writes its fallback for good.
  */
 export function markDatabaseViewShown(session: Session, pageId: string, viewId: string) {
   return request<DatabaseViewShownResponse>(
@@ -64,7 +76,7 @@ export function markDatabaseViewShown(session: Session, pageId: string, viewId: 
 }
 
 /**
- * A database's Deleted properties, newest first a window at a time (with
+ * A database's Deleted properties, in the order they were deleted a window at a time (with
  * the cursor of the window before): restore one or delete it for good.
  */
 export type DatabaseDeletedPropertiesSurface = {

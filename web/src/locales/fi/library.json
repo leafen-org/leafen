@@ -164,6 +164,7 @@
     "empty": "Ei asiakirjatiedostoja näkyvillä sivuilla.",
     "noMatch": "Asiakirjoja ei löytynyt",
     "loadFailed": "Asiakirjojen lataaminen epäonnistui.",
+    "loading": "Ladataan asiakirjoja…",
     "open": "Avaa {{name}}",
     "newDocument": "Uusi asiakirja",
     "where": "Kohteessa",

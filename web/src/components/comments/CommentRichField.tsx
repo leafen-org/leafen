@@ -12,14 +12,13 @@ import styles from "../CommentsPanel.module.css";
 export type CommentFieldHandle = RichTextCellHandle;
 
 /**
- * A comment's text box, as Notion's (seen 2026-10-15): ⌘B, ⌘I, ⌘U, ⌘⇧S and
+ * A comment's text box: ⌘B, ⌘I, ⌘U, ⌘⇧S and
  * ⌘E mark the text, a selection shows the formatting bar, ⌘K links it, and @
  * mentions a date, a person or a page. Enter sends, or Cmd/Ctrl+Enter when
  * the account makes Enter break the line; Shift+Enter breaks it. An edit
- * saves the same way (Notion, seen 2026-10-29). On a phone the keyboard's
+ * saves the same way. On a phone the keyboard's
  * return breaks the line in every one, new, reply or edit, and the box's
- * button sends it (seen 2026-11-29: Notion in iPhone Safari, a title's new
- * comment, an edit and a line's comment sheet, and on a Galaxy A90).
+ * button sends it.
  */
 export function CommentRichField({
   ariaLabel,
@@ -44,13 +43,10 @@ export function CommentRichField({
   dataAttributes?: Record<`data-${string}`, string>;
   handleRef?: Ref<CommentFieldHandle>;
   /**
-   * Where files pasted in the box go: the comment's own files, as Notion's
-   * comment boxes take them (seen 2026-12-02 in Chrome in two tabs at
-   * different times: a page's new comment, its reply and an edit, and a
-   * block's margin comment; a picture and other files). Files that come with
+   * Where files pasted in the box go: the comment's own files. Files that come with
    * words in rich text stay out and the words go in, as on a page's line
    * (pastedFiles): a copy from Word or Excel carries a picture of itself.
-   * Notion's box takes the files then. Without it a paste puts in its words.
+   * The box takes the files then. Without it a paste puts in its words.
    */
   attach?: (files: File[]) => void;
   /** The page the comment is on, which the @ menu leaves out of its pages. */
@@ -113,16 +109,15 @@ export function CommentRichField({
           }
           // A picker opened over what the box sits in, the box keeping the
           // caret (a resting margin card's reaction, restingCardReaction.tsx):
-          // Escape leaves the box alone and the picker stays, as Notion's
-          // (seen 2026-11-26 in two tabs; its second Escape closes the picker).
+          // Escape leaves the box alone and the picker stays.
           if (event.target instanceof Element && layerOpenOver(event.target)) {
             if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
             event.stopPropagation();
             return true;
           }
           // Nothing of the box's own took it: Escape closes what the box sits
-          // in — a popover — before the field's editor can cancel the key, as
-          // Notion's do (2026-10-16: a property's discussion stayed open); a
+          // in — a popover — before the field's editor can cancel the key
+          // (2026-10-16: a property's discussion stayed open); a
           // margin card, which Escape leaves open, and a box in no layer leave
           // it to the page.
           routeOverlayKeyDown(event);

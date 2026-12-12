@@ -80,7 +80,7 @@ func noteQuickTunnelAddress(app core.App, address string) {
 		// A tab still open at the old one may go on here (socket_earlier_origins.go).
 		rememberEarlierQuickAddress(app, previous)
 		notifyAgentReconnect(app, previous, address)
-		notifyAdministratorsOfAddress(app, quickAddressChangedActivityPrefix, address, "", "/admin/settings?section=users")
+		notifyAdministratorsOfAddress(app, quickAddressChangedActivityPrefix, address, "", "/server/users")
 	}
 }
 

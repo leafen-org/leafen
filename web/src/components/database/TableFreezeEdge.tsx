@@ -10,13 +10,13 @@ import { inlineEndX, inlineScrolled, inlineSign, inlineStartX, readsRightToLeft 
 const GRIP_HEIGHT = 28;
 
 /**
- * The edge after a table's frozen columns, or before its first column, as
- * Notion's (seen 2026-11-03): an 8px strip down the rows that, pointed at,
- * shows a 2px line, a blue grip at the pointer and the tip "Drag
- * horizontally to freeze columns". Dragged sideways, it freezes the columns
- * up to the column edge nearest where it is let go, none before the first.
- * It sits at the head of the rows and moves as the row controls do, so it
- * sticks with frozen columns and scrolls with an unfrozen first one.
+ * The edge after a table's frozen columns, or before its first column: an
+ * 8px strip down the rows that, pointed at, shows a 2px line, a blue grip at
+ * the pointer and the tip "Drag horizontally to freeze columns". Dragged
+ * sideways, it freezes the columns up to the column edge nearest where it is
+ * let go, none before the first. It sits at the head of the rows and moves
+ * as the row controls do, so it sticks with frozen columns and scrolls with
+ * an unfrozen first one.
  */
 export function TableFreezeEdge({ frozen, frozenWidth, stickyLeft, onFreeze }: {
   frozen: number;
@@ -39,9 +39,8 @@ export function TableFreezeEdge({ frozen, frozenWidth, stickyLeft, onFreeze }: {
 
   // As tall as the rows it stands at the head of, read where the page is laid
   // out already (a ResizeObserver's first answer comes once it is), never by
-  // laying the page out in the task that drew it (2026-11-13: unlocking a
-  // page laid out its tables in the press's frame for this edge, 151–156 ms).
-  // It shows only once pointed at, by then measured.
+  // laying the page out in the task that drew it. It shows only once pointed
+  // at, by then measured.
   useEffect(() => {
     const rows = holderRef.current?.parentElement;
     if (!rows) return undefined;
@@ -119,8 +118,7 @@ export function TableFreezeEdge({ frozen, frozenWidth, stickyLeft, onFreeze }: {
 /**
  * Pressed, a table scrolled along goes back to its start, so the columns it
  * had under the frozen ones have edges to drop on: 8 short of where its first
- * column sits unscrolled, a smaller scroll staying as it is, as Notion's (seen
- * 2026-11-05: 600 → 96 with the column at 104; 40 stayed). A change from a
+ * column sits unscrolled, a smaller scroll staying as it is. A change from a
  * column's menu leaves the scroll alone there too.
  */
 function scrollBackToColumns(from: HTMLElement, frozen: number, frozenWidth: number) {

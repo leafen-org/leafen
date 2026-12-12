@@ -17,14 +17,14 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// A person @mentioned in a page's text is notified by the server, as in
-// Notion, however the text was written. Each projection of a page's text
+// A person @mentioned in a page's text is notified by the server, however
+// the text was written. Each projection of a page's text
 // compares the people its blocks mention with those it knew, admits one
 // mention notification event per block for the newly mentioned people, and
 // forgets mentions that were removed. A block notifies a person of its
 // mention once on a page, so undoing a removal does not notify again; moving
-// it to another page or turning it into a page does, as Notion's do (seen
-// 2026-11-05). Delivery checks again that the mention is still there and that
+// it to another page or turning it into a page does. Delivery checks again
+// that the mention is still there and that
 // the person can open the page.
 
 type blockPersonMentions struct {
@@ -32,8 +32,7 @@ type blockPersonMentions struct {
 	Users   []string
 	Preview string
 	// Connection names the integration that last wrote the block, when one
-	// did (noticeConnection): its mention's notice names it, as Notion's
-	// inbox does.
+	// did (noticeConnection): its mention's notice names it.
 	Connection string
 }
 
@@ -65,8 +64,8 @@ func blockTextPeople(text *crdt.YText) []string {
 }
 
 // expectPagePersonMentions tells that a page someone has just made has been
-// read: the mentions its first text makes are new and notify, as Notion's do
-// (seen 2026-11-05), a copy made in the app's among them. A page that comes
+// read: the mentions its first text makes are new and notify, a copy made
+// in the app's among them. A page that comes
 // with its text otherwise, as an import or a connection's copy does, is left to
 // its first reading, which notifies nobody.
 func expectPagePersonMentions(app core.App, pageID string, now int64) error {
@@ -120,7 +119,7 @@ func movePagePersonMentions(app core.App, workspaceID, actorID, blockID, fromPag
 }
 
 // tellChildPagePersonMentions tells the people a block turned into a page
-// mentions of that page, as Notion's does: its title carries them. Their
+// mentions of that page: its title carries them. Their
 // mention stays the block's, on the page holding it (pagePersonMentionCurrent).
 func tellChildPagePersonMentions(app core.App, workspaceID, title, blockID, actorID string, text *crdt.YText) error {
 	people := blockTextPeople(text)
@@ -206,8 +205,8 @@ func projectPagePersonMentions(
 				continue
 			}
 			// Someone who can't open the page isn't told of the mention, and
-			// the block's mention of them is spent all the same, as Notion's
-			// is (seen 2026-12-06, twice): sharing the page afterwards — by the
+			// the block's mention of them is spent all the same: sharing the page
+			// afterwards — by the
 			// share window or the mention's invite card — tells them of the
 			// invitation alone, and editing the block again or mentioning them
 			// again in it tells them nothing; a mention of them in another
@@ -377,8 +376,8 @@ func pageNotificationTarget(app core.App, pageID string) (string, error) {
 }
 
 // databaseRowPageTarget is where a notice about a database item opens it:
-// as a full page at its own address, as Notion's inbox opens an item it
-// names (seen 2026-11-09), not over the page holding its database. Emails
+// as a full page at its own address, not over the page holding its
+// database. Emails
 // and pushes link there too.
 func databaseRowPageTarget(rowID string) string {
 	return "/p/" + url.PathEscape(rowID)

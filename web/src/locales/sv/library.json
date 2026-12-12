@@ -164,6 +164,7 @@
     "empty": "Inga dokumentfiler på de sidor du kan se.",
     "noMatch": "Inga dokument hittades",
     "loadFailed": "Det gick inte att läsa in dokumenten",
+    "loading": "Läser in dokument …",
     "open": "Öppna {{name}}",
     "newDocument": "Nytt dokument",
     "where": "I",

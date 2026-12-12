@@ -7,6 +7,7 @@
   "closed": "Sarado ang form",
   "choose": "Pumili",
   "copyLink": "Kopyahin ang link ng form",
+  "embedForm": "I-embed ang form na ito",
   "copyLinkFailed": "Hindi nakopya ang link ng form",
   "description": "Paglalarawan",
   "duplicateQuestion": "I-duplicate ang tanong",
@@ -67,7 +68,8 @@
   "questionType": "Uri ng tanong",
   "linkedProperty": "Tingnan ang naka-link na property",
   "shareForm": "Ibahagi ang form",
-  "noticeWeb": "Maaaring sagutan ng sinumang may link ang form na ito.",
+  "noticeWeb": "Pampubliko ang form na ito, kaya sinumang may link nito ay makakasagot.",
+  "publicFormCaution": "Huwag ilagay sa form na ito ang mga password o anumang iba pang itinatago mong lihim.",
   "noticeWorkspace": "Mga miyembro lang ng workspace na ito ang makakasagot ng form na ito.",
   "noticeWorkspaceNamed": "Bukas lang ang form na ito sa mga miyembro ng {{workspace}}.",
   "noticeClosed": "Sarado ang form na ito at hindi na tumatanggap ng mga bagong sagot.",
@@ -118,6 +120,7 @@
   "responseCopy": "Padalhan ako ng kopya sa email",
   "responseCopyPhone": "Magpadala ng kopya",
   "responseCopySent": "Naipadala na ang kopya sa email mo",
+  "responseCopySentTo": "Ipinadala ang isang kopya sa {{address}}.",
   "responseCopyFailed": "Hindi naipadala ang kopya. Subukan muli sa ilang sandali.",
   "buttonColorDefault": "Default",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Pula"
   },
   "optionName": "Pangalan ng opsyon",
+  "dragOption": "I-drag para ilipat ang {{name}}",
   "removeOption": "Tanggalin ang opsyon",
   "optionNameNoComma": "Hindi maaaring magkaroon ng kuwit ang pangalan ng isang opsyon.",
   "addOption": "Magdagdag ng opsyon",

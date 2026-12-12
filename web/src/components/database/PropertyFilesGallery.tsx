@@ -15,16 +15,15 @@ import { DotsHorizontal, FileBlank, Plus } from "../icons";
 import styles from "./PropertyFilesGallery.module.css";
 
 /**
- * A files value in a page layout's card of its own, as Notion's (seen
- * 2026-12-06 at 1440 and on the A90's Chrome at 411, the builder's card and
- * the page): a grid of tiles in the card's style — landscape 170×100,
- * portrait 112×150, square 130×130, each column as wide as its tile and no
- * narrower than 150, 100 or 130, a tile shrinking to the column on a narrow
- * screen — 8 apart, each framed in the secondary border, rounded 8. A picture
- * fills its tile; another file shows its 22px page and its name. A tile opens
- * its file; its "⋯" in its top corner (on a hover, always on a touch screen)
- * holds the file's actions, and a last "+" tile of the same size adds files.
- * Read only, the tiles alone; in the builder's preview, drawn only.
+ * A files value in a page layout's card of its own: a grid of tiles in the
+ * card's style — landscape 170×100, portrait 112×150, square 130×130, each
+ * column as wide as its tile and no narrower than 150, 100 or 130, a tile
+ * shrinking to the column on a narrow screen — 8 apart, each framed in the
+ * secondary border, rounded 8. A picture fills its tile; another file shows
+ * its 22px page and its name. A tile opens its file; its "⋯" in its top
+ * corner (on a hover, always on a touch screen) holds the file's actions, and
+ * a last "+" tile of the same size adds files. Read only, the tiles alone; in
+ * the builder's preview, drawn only.
  */
 export function PropertyFilesGallery({ files, styleName, place, mode, addRef, adding = false, menuFor = null, onAdd, onMenu, children }: {
   files: readonly FileAttachment[];

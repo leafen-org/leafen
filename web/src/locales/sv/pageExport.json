@@ -23,6 +23,7 @@
   "cancel": "Avbryt",
   "export": "Exportera",
   "exporting": "Exporterar…",
+  "toldWhenEnded": "Vi skickar också nedladdningslänken till din inkorg.",
   "exported": "Exporten har laddats ner",
   "printing": "Utskriftsdialogen har öppnats",
   "failed": "Det gick inte att exportera den här sidan. Försök igen.",
@@ -32,6 +33,7 @@
     "busy": "Servern var upptagen med annat arbete, så sidan exporterades inte. Försök igen om en stund.",
     "permission": "Du har inte behörighet att exportera den här sidan eller en sida inuti den.",
     "save": "Filen skapades, men webbläsaren kunde inte spara den. Kontrollera det lediga utrymmet och försök igen.",
+    "saveApp": "Filen skapades, men det gick inte att spara den på den här enheten. Kontrollera det lediga utrymmet och försök igen.",
     "reference": "Felreferens: {{reference}}"
   },
   "linkOutside": "En länkad databas eller relation på den här sidan pekar på en databas utanför den, så sidan kan inte exporteras som ett Leafen-arkiv på egen hand. Använd Exportera arbetsytearkiv för att ta med den med sin källa.",

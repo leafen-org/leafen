@@ -85,6 +85,11 @@ func readMCPNotionMigrationStatus(
 		return nil, leafenMCPNotionMigrationStatusOutput{}, failedBecause(errMCPToolFailed, err)
 	}
 	result, output, err := mcpNotionMigrationStatusOf(app, authority, stored, listing, input.Detail)
+	// Read without migration_id, the move is one this conversation didn't
+	// run: a person asking to move from Notion now asks for its run again.
+	if err == nil {
+		output.Next = notionMigrationAskedAgain(stored) + output.Next
+	}
 	if err != nil || len(latest) == 1 {
 		return result, output, err
 	}

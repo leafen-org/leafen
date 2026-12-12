@@ -6,16 +6,14 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// An update line's filled lock (OnlyReader) is Notion's mark of a page only
+// An update line's filled lock (OnlyReader) marks a page only
 // its reader opens now — the lock its share button wears
 // (populatePublicMutationLinkAccess) — read when the line is shown, not when
-// it was written: a private page's lines lost the lock, the earlier ones
-// too, once everyone in the workspace was given it, and had it again once
-// that was taken back, the page above, still private, keeping its own
-// (seen 2026-11-17 03:2x in the free test workspace's '모든 워크스페이스
-// 업데이트'); and pages made private and later shared or moved out showed
-// none on any line, their "개인 페이지로 생성" among them (seen the same
-// night in another reading). Where the page is now names it in those
+// it was written: a private page's lines lose the lock, the earlier ones
+// too, once everyone in the workspace is given it, and have it again once
+// that is taken back, the page above, still private, keeping its own; and
+// pages made private and later shared or moved out show none on any line,
+// their "개인 페이지로 생성" among them. Where the page is now names it in those
 // sentences (Scope, workspace_activity_page_scope.go).
 
 // workspaceActivityOnlyReader keeps, for one read of the feed, whether only

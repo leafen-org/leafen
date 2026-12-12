@@ -11,18 +11,11 @@
       "hide": "Leafen ကို ဝှက်ရန်",
       "hideOthers": "အခြားအရာများကို ဝှက်ရန်",
       "showAll": "အားလုံးပြရန်",
-      "quitWithoutSavingTabs": "တဘ်များကို မသိမ်းဆည်းဘဲ ထွက်ရန်",
-      "quit": "ထွက်ရန်",
-      "exitWithoutSavingTabs": "တဘ်များကို မသိမ်းဆည်းဘဲ ထွက်ရန်",
-      "exit": "ထွက်ရန်"
+      "quit": "ထွက်ရန်"
     },
     "file": {
       "title": "ဖိုင်",
-      "newTab": "တဘ်အသစ်",
-      "newWindow": "ဝင်းဒိုးအသစ်",
-      "reopenClosedTab": "နောက်ဆုံးပိတ်ခဲ့သော တဘ်ကို ပြန်ဖွင့်ရန်",
-      "closeTab": "တဘ်ကို ပိတ်ရန်",
-      "print": "ပရင့်ထုတ်ရန်…"
+      "closeWindow": "ဝင်းဒိုး ပိတ်"
     },
     "edit": {
       "title": "တည်းဖြတ်ရန်",
@@ -30,8 +23,6 @@
       "redo": "ပြန်လုပ်ရန်",
       "cut": "ဖြတ်ရန်",
       "copy": "မိတ္တူကူးရန်",
-      "copyPageLink": "လက်ရှိစာမျက်နှာ၏ လင့်ခ်ကို မိတ္တူကူးရန်",
-      "copyPageName": "လက်ရှိစာမျက်နှာ၏ အမည်ကို မိတ္တူကူးရန်",
       "paste": "ကူးထည့်ရန်",
       "pasteAndMatchStyle": "ကူးထည့်ပြီး ပုံစံကို ကိုက်ညီစေရန်",
       "selectAll": "အားလုံးရွေးရန်",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "ကြည့်ရန်",
-      "reload": "ပြန်လည်တင်ရန်",
-      "forceReload": "အတင်းပြန်တင်ရန်",
-      "developerTools": "ဆော့ဖ်ဝဲရေးသူ ကိရိယာများ ဖွင့်/ပိတ်",
-      "sidebar": "ဘေးဘားပြ/ဖျောက်",
-      "zoomIn": "ချဲ့ရန်",
-      "zoomOut": "ချုံ့ရန်",
-      "actualSize": "အရွယ်အစားအမှန်",
-      "fullScreen": "မျက်နှာပြင်အပြည့် ဖွင့်/ပိတ်"
-    },
-    "history": {
-      "title": "မှတ်တမ်း",
-      "back": "နောက်သို့",
-      "forward": "ရှေ့သို့"
+      "developerTools": "ဆော့ဖ်ဝဲရေးသူ ကိရိယာများ ဖွင့်/ပိတ်"
     },
     "window": {
       "title": "ဝင်းဒိုး",
       "minimize": "ချုံ့ရန်",
       "zoom": "ချဲ့/ချုံ့ရန်",
-      "maximize": "အများဆုံးချဲ့ရန်",
-      "previousTab": "ယခင်တဘ်ကို ပြရန်",
-      "nextTab": "နောက်တဘ်ကို ပြရန်",
       "bringAllToFront": "အားလုံးကို ရှေ့သို့ ယူရန်"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "ဖိုင်ရှာဖွေသူတွင် လော့ဂ်များ ပြရန်",
       "openConsole": "ကွန်ဆိုးလ်ဖွင့်ရန်",
       "documentation": "အကူအညီနှင့် စာတမ်းများ ဖွင့်ရန်",
-      "whatsNewMac": "macOS အတွက် Leafen အသစ်များကို ဖွင့်ရန်",
-      "whatsNewWindows": "Windows အတွက် Leafen အသစ်များကို ဖွင့်ရန်"
+      "whatsNewMac": "macOS အတွက် Leafen အသစ်များကို ဖွင့်ရန်"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "ဤအလုပ်ခွင်ကို ဆာဗာအဖြစ် ဝန်ဆောင်နေသည်",
+    "open": "Leafen ဖွင့်",
     "toggleCommandSearch": "ကွန်မန့် ရှာဖွေမှု ဖွင့်/ပိတ်ရန်",
     "changeCommandSearchKey": "ကွန်မန့် ရှာဖွေမှု အတိုကောက်ခလုတ် ပြောင်းရန်",
     "menuBarIcon": "မီနူးဘားတွင် Leafen ပြရန်",
@@ -97,36 +73,10 @@
     "keepInBackground": "နောက်ခံတွင် ဆက်ထားရန်",
     "showImmediately": "ချက်ချင်းပြရန်"
   },
-  "tabs": {
-    "newTab": "တဘ်အသစ်",
-    "newTabTip": "တဘ်အသစ်",
-    "back": "နောက်သို့",
-    "forward": "ရှေ့သို့",
-    "openSidebar": "ဘေးဘားကို ဖွင့်ရန်",
-    "closeSidebar": "ဘေးဘားကို ပိတ်ရန်",
-    "closeTab": "{{title}} တဘ်ကို ပိတ်ရန်",
-    "untitled": "တဘ်",
-    "appMenu": "အက်ပ်မီနူး",
-    "inbox": "ဝင်စာ",
-    "compose": "အသစ်",
-    "newPage": "စာမျက်နှာအသစ်",
-    "untitledGroup": "အမည်မဲ့အုပ်စု",
-    "groupHead_other": "{{name}}၊ တဘ် {{count}} ခု",
-    "expandGroup": "{{name}} ကို ချဲ့ရန်",
-    "collapseGroup": "{{name}} ကို ခေါက်သိမ်းရန်"
-  },
-  "caption": {
-    "minimize": "ချုံ့ရန်",
-    "maximize": "ချဲ့ရန်",
-    "restore": "ပြန်လည်ရယူရန်",
-    "close": "ပိတ်ရန်"
-  },
   "text": {
     "addToDictionary": "အဘိဓာန်သို့ ထည့်ရန်",
     "disableSpellCheck": "စာလုံးပေါင်းစစ်ဆေးမှုကို ပိတ်ရန်",
     "enableSpellCheck": "စာလုံးပေါင်းစစ်ဆေးမှုကို ဖွင့်ရန်",
-    "openLinkInNewTab": "လင့်ကို တဘ်အသစ်တွင် ဖွင့်ရန်",
-    "openLinkInNewWindow": "လင့်ကို ဝင်းဒိုးအသစ်တွင် ဖွင့်ရန်",
     "openLinkInBrowser": "လင့်ကို ဘရောက်ဇာတွင် ဖွင့်ရန်",
     "copyEmail": "အီးမေးလ်လိပ်စာ ကူးယူရန်",
     "copyLink": "လင့် ကူးယူရန်",
@@ -147,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen ဝင်းဒိုးကို ဖွင့်နိုင်ခြင်း မရှိပါ: {{error}}",
     "webviewMissing": "Leafen ဝင်းဒိုးကို ဖွင့်ရန် Microsoft Edge WebView2 Runtime လိုအပ်ပါသည်။ ၎င်းကို ရယူနိုင်သော စာမျက်နှာကို ဖွင့်ရန် OK ကို ရွေးပါ၊ ၎င်းကို ထည့်သွင်းပြီး Leafen ကို ပြန်ဖွင့်ပါ။"
+  },
+  "systemAsk": {
+    "location": "Leafen သည် နေရာတစ်ခုအတွက် လက်ရှိတည်နေရာကို ရွေးချယ်သည့်အခါမှသာ သင့်တည်နေရာကို အသုံးပြုပါသည်။",
+    "camera": "Leafen သည် ဆာဗာ၏ QR ကုဒ်ကို စကန်ဖတ်ရန် ရွေးချယ်သည့်အခါမှသာ ကင်မရာကို အသုံးပြုပါသည်။",
+    "faceId": "Leafen သည် ဤဖုန်းပေါ်ရှိ Leafen သို့ ပြန်လည်လော့ဂ်အင်ဝင်သည့်အခါမှသာ Face ID ကို အသုံးပြုပါသည်။"
   }
 }

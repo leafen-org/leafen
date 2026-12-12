@@ -1,7 +1,6 @@
-/* The view settings' filter screen, as Notion's (seen 2026-09-30, 290px
-   panel): a row per filter of a 20x24 drag handle with its 16px glyph and
-   the filter's pill 4px past it (seen 2026-11-18 at 1440), then grey 28px
-   action rows with a 20px icon ("필터 추가"). */
+/* The view settings' filter screen (a 290px panel): a row per filter of a
+   20x24 drag handle with its 16px glyph and the filter's pill 4px past it,
+   then grey 28px action rows with a 20px icon ("필터 추가"). */
 .list {
   display: flex;
   flex-direction: column;
@@ -36,8 +35,7 @@
   cursor: default;
 }
 
-/* No box under the pointer, as Notion's ⠿ in its database menu lists (seen
-   2026-11-18). */
+/* No box under the pointer, as a ⠿ in a database menu's list has none. */
 .handle:focus-visible {
   background: var(--bg-hover);
   outline: none;
@@ -83,10 +81,7 @@
 }
 
 /* In the view settings panel, whose screens sit 8px in from its line, the
-   filters and their action rows reach 4px from it, as Notion's filter
-   screen's (seen 2026-11-18 in Chrome 1440, dpr 1: one block 4px in, its
-   rows and "필터 추가" 8px in from their edges, so the handle and "+" sit 12
-   from the panel's line and a lit row's shade 4 from it at each side). */
+   filters and their action rows reach 4px from it. */
 :global([data-view-settings-screen="filter"]) .list {
   margin-inline: -4px;
 }

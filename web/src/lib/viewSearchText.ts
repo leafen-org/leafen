@@ -5,8 +5,8 @@ import { foldedTextWithSourceMap, foldSearchLetters, type CanonicalTextRange } f
  * as search across the workspace folds it (foldSearchLetters — "cafe" finds
  * "café", "line" "ＬＩＮＥ", "リスティング" "ﾘｽﾃｨﾝｸﾞ", "مورد" "مُورِّد", "اسعار"
  * "أسعار", "strasse" "Straße"), either side, its letters left decomposed: a
- * Hangul syllable finds the syllables it begins ("해" finds "행"), as Notion's
- * view search does. The server's view search folds alike
+ * Hangul syllable finds the syllables it begins ("해" finds "행"), as a word
+ * being typed does. The server's view search folds alike
  * (foldDatabaseViewSearchText).
  */
 export function foldViewSearchText(value: string) {
@@ -14,8 +14,8 @@ export function foldViewSearchText(value: string) {
 }
 
 /**
- * Where a view's search marks what it found in a text, as Notion's paints a
- * row's title (seen 2026-11-16): each match of whole letters as written —
+ * Where a view's search marks what it found in a text, a row's title among
+ * them: each match of whole letters as written —
  * "cafe" marks "café", "nang" "Nẵng" — and none that ends inside a letter,
  * as "해" finds "행" with nothing painted.
  */

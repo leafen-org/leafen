@@ -1,28 +1,27 @@
-// A control drawn as an icon alone is named in Notion's dark tip, not the
-// browser's own title tip (2026-10-28, beside Notion and Hermes desktop: a
-// white system tip a second late on every icon button). One boundary for
+// A control drawn as an icon alone is named in a dark tip, not the browser's
+// own title tip (2026-10-28: a white system tip a second late on every icon
+// button). One boundary for
 // every such control: pointing at it, or the keyboard focusing it, takes its
 // `title` — kept as its accessible name — and shows the tip below it, above
 // when below has no room by the dark tip's edge rule (tipPlacement.ts): the
-// keyboard's at once, the pointer's once it has rested there Notion's wait —
-// 150 ms, or what the control's `data-tip-wait` names — fading in and out as
-// Notion's (tipTiming.ts). A control with words of its own needs no tip and
+// keyboard's at once, the pointer's once it has rested there a moment —
+// 150 ms, or what the control's `data-tip-wait` names — fading in and out
+// (tipTiming.ts). A control with words of its own needs no tip and
 // loses the title, unless it names one itself in `data-icon-tip`; a title
 // reading its words whole where they are cut stays, as cut-off text keeps its
 // whole in a title (overflowTitles.ts).
 // `data-tip-keys` adds a shortcut
-// on a dimmed line under the name, as Notion's tips do (seen 2026-10-28). A
-// name may run over lines and set words in bold, written with "\n" and
-// "**", as a table's "+" bars (seen 2026-10-31). The
-// keyboard shows a tip on a control Tab moved to, and on one focus came back
-// to as Escape closed the menu it opened, as Enter chose in the window it
-// opened (Notion's move window, seen 2026-11-06), or with the keyboard's ring
-// as a press outside closed the window keys were typed into (Notion's "필터"
-// after a value typed into its pill, seen 2026-11-15) — not a panel beside the page
-// (Notion, seen 2026-11-01: the page "⋯", a database's filter and sort tip
-// then; its view settings, inbox and comments don't) — or on one marked
-// `data-tip-on-focus`, which a window focuses as it opens and Notion tips then
-// (its teamspace window's "…", seen 2026-10-28). A finger's press brings none
+// on a dimmed line under the name. A name may run over lines and set words
+// in bold, written with "\n" and "**", as a table's "+" bars. The keyboard
+// shows a tip on a control Tab moved to, and on one focus came back to as
+// Escape closed the menu it opened, as Enter chose in the window it opened
+// (the move window), or with the keyboard's ring as a press outside closed
+// the window keys were typed into ("필터" after a value typed into its pill)
+// — not a panel beside the page (the page "⋯", a database's filter and sort
+// tip then; the view settings, inbox and comments don't) — or on one marked
+// `data-tip-on-focus`, which a window focuses as it opens and tips then (the
+// teamspace window's "…"), so the person moving by keys always learns what
+// the focused control is. A finger's press brings none
 // of these, nor what it leads to: the window a tap opens focuses its first
 // control without a tip, as a touch screen shows no tip (an iPad's teamspace
 // window had its "…" tip cover the member count under it).
@@ -35,51 +34,51 @@ import { TIP_EDGE, tipFitsAbove, tipFitsBelow } from "./tipPlacement";
 import { fadeTipOut, tipWaitOf } from "./tipTiming";
 import { fieldEnter, imeComposing } from "./fieldKeyBoundary";
 
-// A picture that names itself in a tip with a larger copy of it, as Notion's
-// workspace emoji in text (seen 2026-11-07): `data-tip-image` is the picture.
+// A picture that names itself in a tip with a larger copy of it, as a
+// workspace emoji in text: `data-tip-image` is the picture.
 const PICTURE = "data-tip-image";
-// A dimmed word after the name on the same line (Notion's "(삭제됨)" after a
-// deleted emoji's name, seen 2026-11-07): `data-tip-note`.
+// A dimmed word after the name on the same line ("(삭제됨)" after a deleted
+// emoji's name): `data-tip-note`.
 const NOTE = "data-tip-note";
-// The note half white, 4px after the name, as Notion's picture view tips have
-// it ("닫기 esc", "다음 5개 중 2번째", seen 2026-11-29 at 1440, dpr 1), where
-// its other tips' notes are #ada9a3 after a space (its "+" tip's "아래에 추가",
-// the same day): `data-tip-note-half`.
+// The note half white, 4px after the name, as the picture view's tips have
+// it ("닫기 esc", "다음 5개 중 2번째"), where the other tips' notes are grey
+// after a space (the "+" tip's "아래에 추가"): `data-tip-note-half`.
 const NOTE_HALF = "data-tip-note-half";
 const CONTROL = `button, a[href], summary, [role=button], [role=tab], [role=menuitem], [role=option], [role=switch], [role=checkbox], [role=radio], [${PICTURE}], [${NOTE}]`;
 const NAME = "data-icon-tip";
 const QUIET = "data-tip-quiet";
-// A control the keyboard's focus tips and the pointer doesn't, as Notion's "입력 값 지우기" (seen 2026-11-17 under the
-// pointer, no tip; 2026-11-26 Tab to it, its tip, in two tabs): `data-tip-keys-only`.
+// A control that does nothing but say why shows its tip as it is pressed too, the press not taking it, as a locked
+// view's filter pill (pressed, its tip at once, there while the pointer stays): `data-tip-on-press`.
+const ON_PRESS = "data-tip-on-press";
+// A control the keyboard's focus tips and the pointer doesn't, as "입력 값 지우기" (under the pointer no tip; Tab to it,
+// its tip): `data-tip-keys-only`.
 const KEYS_ONLY = "data-tip-keys-only";
-// A sentence that wraps at 200px, as Notion's tip on its top bar's "오프라인"
-// (seen 2026-11-14: 216 wide with its 8px sides): `data-tip-wrap`.
+// A sentence that wraps at 200px, as the tip on the top bar's "오프라인":
+// `data-tip-wrap`.
 const WRAP = "data-tip-wrap";
-// A sentence as wide as its words up to 300px, then wrapped, as Notion's tip
-// on a red automation card's head (seen 2026-11-21: 300 wide, two lines): `data-tip-wide`.
+// A sentence as wide as its words up to 300px, then wrapped, as the tip on a
+// red automation card's head: `data-tip-wide`.
 const WIDE = "data-tip-wide";
-// The same up to 400px, as Notion's on a guest's dimmed "휴지통으로 이동"
-// (seen 2026-11-29: 382 wide, one line): `data-tip-widest`.
+// The same up to 400px, as on a guest's dimmed "휴지통으로 이동":
+// `data-tip-widest`.
 const WIDEST = "data-tip-widest";
-// A sentence wrapped at 240px, as Notion's on a dimmed "옮기기"
-// (seen 2026-11-29: 240 wide, two lines): `data-tip-wrapped`.
+// A sentence wrapped at 240px, as on a dimmed "옮기기": `data-tip-wrapped`.
 const WRAPPED = "data-tip-wrapped";
-// A sentence wrapped at its row's width, as Notion's on a teamspace "…"'s
-// dimmed row (seen 2026-11-11): `data-tip-row-width`.
+// A sentence wrapped at its row's width, as on a teamspace "…"'s dimmed row:
+// `data-tip-row-width`.
 const ROW_WIDTH = "data-tip-row-width";
-// Its lines each centred, as Notion's on a table's "+" bars (seen 2026-12-07): `data-tip-centred`.
+// Its lines each centred, as on a table's "+" bars: `data-tip-centred`.
 const CENTRED = "data-tip-centred";
 // `data-tip-under` names a part of the control the tip goes 6px under, still
-// centred on the whole control: Notion's tip on a red automation card's head
-// stands under the head's 20px row, centred on the card (seen 2026-11-21 in a
-// database button's editor and a database automation's).
+// centred on the whole control: the tip on a red automation card's head
+// stands under the head's 20px row, centred on the card.
 const UNDER = "data-tip-under";
 // Our own accessible name, kept up with the title it came from.
 const LABEL = "data-icon-tip-label";
 const GAP = 6;
 const MARGIN = 8;
-// A tip under a control by the window's side keeps 4px from it, as Notion's
-// (seen 2026-11-13, 1440: the sidebar's close at 4.2, a peek's "…" ending at 1436.6).
+// A tip under a control by the window's side keeps 4px from it (the
+// sidebar's close, a peek's "…").
 const SIDE_MARGIN = TIP_EDGE;
 
 let tip: HTMLSpanElement | null = null;
@@ -92,13 +91,12 @@ let checking = 0;
 // The last key was Tab: the focus that follows was moved there by hand.
 let tabbed = false;
 // The tip up came with a control Tab moved to: it takes the next Escape alone, the menu or window under it staying
-// (Notion's, seen 2026-11-26 in Chrome 1440 in two tabs: a page "⋯"'s search, words typed, Tab to its "입력 값 지우기"
-// tipped; Escape took the tip, the menu stayed, a second Escape closed it; so a restore panel over a page's history,
-// Tab onto a control under it — the first Escape did nothing seen, the second closed the panel).
+// (a page "⋯"'s search, words typed, Tab to its "입력 값 지우기" tipped: Escape takes the tip, the menu stays, a second
+// Escape closes it; so a restore panel over a page's history).
 let tipTabbed = false;
 // The tip up came with a focus the keys led there: it stays while its control keeps the focus, the pointer gone off it
 // and keys that leave the focus there (a card's "⋯" after its menu closed on Escape, the pointer moved away, a letter or
-// ↓ moving the card chosen; the page's "⋯" so), as Notion's in a front window (seen 2026-12-07 in Edge at 1280).
+// ↓ moving the card chosen; the page's "⋯" so), so the person still sees what the focus is on.
 let tipHeld = false;
 // The last key was Escape in a menu (not a panel beside the page): the focus
 // that follows came back to what opened it.
@@ -110,15 +108,13 @@ let typedInPanel = false;
 let focusedAt = -Infinity;
 // A panel beside the page: the inbox, the comments, a view's settings. A
 // page shown in a peek, side, center or whole, is a page and no panel: its top
-// bar's "⋯" tips as its menu closes on Escape, as the page's own does
-// (Notion's side peek, seen 2026-11-14 and 2026-11-16 in Chrome at 1440, the
-// pointer still in the bar, no script before the key).
+// bar's "⋯" tips as its menu closes on Escape, as the page's own does.
 const PANEL = "aside:not([data-mode]), [data-docked-panel]";
 
 // Words of its own: a letter at least — an unread count beside an icon isn't,
 // nor a glyph drawn in letters and hidden from readers (the text menu's "B"),
 // nor a name kept for readers alone, clipped out of sight (a database
-// toolbar's "필터" and "정렬", which Notion tips — seen 2026-11-01).
+// toolbar's "필터" and "정렬", which take a tip).
 function words(element: HTMLElement) {
   if (!/\p{L}/u.test(element.innerText ?? element.textContent ?? "")) return false;
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -172,8 +168,8 @@ function take(element: HTMLElement) {
 
 // A mark that isn't a control but is named in a title and has no words of
 // its own — an ⓘ, a badge, a status icon, a person's picture — is named in
-// the tip too, as Notion's are (2026-11-06: settings' ⓘ showed the browser's
-// white tip a second late). Words keep their title: it names them whole
+// the tip too (2026-11-06: settings' ⓘ showed the browser's white tip a
+// second late). Words keep their title: it names them whole
 // where they are cut. A frame's or a field's title is its name, not a tip,
 // and a stretch holding controls (a block's gutter) isn't a mark.
 const NOT_A_MARK = "iframe, input, textarea, select";
@@ -240,8 +236,8 @@ function show(control: HTMLElement) {
     if (half && !name) dim.style.marginInlineStart = "0";
     tip.append(dim);
   }
-  // The picture on a white tile over its name, as Notion's (seen 2026-11-07:
-  // 48px tile, 40px picture, the name in 12px 500 under it).
+  // The picture on a white tile over its name (48px tile, 40px picture, the
+  // name in 12px 500 under it).
   const picture = control.getAttribute(PICTURE);
   if (picture) {
     tip.classList.add(styles.tipPicture);
@@ -254,7 +250,7 @@ function show(control: HTMLElement) {
     tip.prepend(tile);
   }
   // `data-tip-quiet` draws it as a small menu, grey words on the menus'
-  // ground, as Notion's tip on a template's "@지금" (seen 2026-11-09).
+  // ground, as the tip on a template's "@지금".
   if (control.hasAttribute(QUIET)) tip.classList.add(styles.tipQuiet);
   if (control.hasAttribute(WRAP)) tip.classList.add(styles.tipWrap);
   if (control.hasAttribute(WIDE)) tip.classList.add(styles.tipWide);
@@ -281,28 +277,30 @@ function show(control: HTMLElement) {
   const size = tip.getBoundingClientRect();
   const roomBelow = tipFitsBelow(rect, size.height);
   // `data-tip-side="start"` lines it up with the control's start, under it
-  // while there is room, as Notion's on a template's mention (seen
-  // 2026-11-09: 6px under its words, two thirds down the window).
+  // while there is room, as on a template's mention (6px under its words).
   const start = control.getAttribute("data-tip-side") === "start";
   // "start" and "end" are the control's reading direction's: its right and
   // left where it reads from the right.
   const rtl = readsRightToLeft(control);
   // `data-tip-side="end"` sets it beside the control, its top just over the
-  // control's, as Notion's tip on a private page's place (seen 2026-10-28).
-  const beside = control.getAttribute("data-tip-side") === "end"
+  // control's, as the tip on a private page's place; "end-level" with its
+  // top level with the control's, as on the top bar's ☰ with the sidebar
+  // folded (6px after it, tops level).
+  const level = control.getAttribute("data-tip-side") === "end-level";
+  const beside = (level || control.getAttribute("data-tip-side") === "end")
     && (rtl ? rect.left - GAP - size.width >= MARGIN : rect.right + GAP + size.width <= window.innerWidth - MARGIN);
-  // `data-tip-side="top"` sets it above while there is room, as Notion's tips
-  // on a menu row's "⋯" (the template menu's, seen 2026-10-30) and on a name
-  // field's ⓘ in a menu's head (describeButton.ts, measured 2026-11-18).
+  // `data-tip-side="top"` sets it above while there is room, as the tips on
+  // a menu row's "⋯" (the template menu's) and on a name field's ⓘ in a
+  // menu's head (describeButton.ts), so the tip covers none of the rows.
   const above = control.getAttribute("data-tip-side") === "top" && tipFitsAbove(rect, size.height);
-  const top = beside ? Math.max(0, rect.top - GAP)
+  const top = beside ? Math.max(0, rect.top - (level ? 0 : GAP))
     : roomBelow && !above ? rect.bottom + GAP : Math.max(MARGIN, rect.top - GAP - size.height);
   const left = beside ? (rtl ? rect.left - GAP - size.width : rect.right + GAP)
     : start ? Math.min(Math.max(SIDE_MARGIN, rtl ? rect.right - size.width : rect.left), window.innerWidth - SIDE_MARGIN - size.width)
     : Math.min(Math.max(SIDE_MARGIN, rect.left + rect.width / 2 - size.width / 2), window.innerWidth - SIDE_MARGIN - size.width);
   // `data-tip-side="beside"` sets it beside a menu row, its middle on the
   // row's, 6px off the row's start side, the end side where the start has no
-  // room, as Notion's tip on a dimmed row saying why it is dimmed
+  // room, as the tip on a dimmed row saying why it is dimmed
   // (dimmedRowTips.ts: a page's "⋯" at the window's right on its start side,
   // an inline database's block menu at the window's left on its end side).
   const row = control.getAttribute("data-tip-side") === "beside";
@@ -333,7 +331,7 @@ function point(control: HTMLElement) {
 
 // A tip comes as the pointer moves onto its control, not as the control
 // comes under a still pointer: a window closed over the page's "…" left its
-// tip up (2026-11-05; Notion's shows none until the pointer moves). The
+// tip up (2026-11-05). The
 // browser sends move events with the pointer where it was then too.
 let lastPoint: { x: number; y: number } | null = null;
 // The pointer went into a frame (an app's, a document's) or off the page,
@@ -360,10 +358,9 @@ function left(event: PointerEvent) {
   const next = event.relatedTarget;
   if (event.pointerType !== "touch" && (next === null || next instanceof HTMLIFrameElement)) arriving = true;
   // Only the pointer leaving the tip's own control takes it: a tip the keys
-  // brought stays as what lies under a still pointer changes, as Notion's
-  // on the table's "+" after Enter chose a type (seen 2026-11-17 in Chrome:
-  // the new column come under the pointer in one tab, the pointer away and
-  // the table rolled in another).
+  // brought stays as what lies under a still pointer changes (the table's
+  // "+" after Enter chose a type, the new column come under the pointer or
+  // the table rolled).
   const near = owner ?? pending;
   if (!near || !(event.target instanceof Node && near.contains(event.target)) || held()) return;
   if (!(next instanceof Node && near.contains(next))) hide();
@@ -395,10 +392,9 @@ function keyed(event: KeyboardEvent) {
   // A menu may hand the focus back while the key is still on its way here.
   // Escape with nothing open only rings a control the focus already sat on
   // — given back by a press that closed what it opened — and brings no tip,
-  // as Notion's (seen 2026-11-17 in Chrome, two tabs: the table's "+" after a
-  // type pressed or a press elsewhere, then Escape — the ring alone); so does
-  // Escape with only what it leaves open, an open margin card's "⋯" ringed
-  // keeping no tip (seen 2026-11-26 in Chrome at 1440, two tabs).
+  // (the table's "+" after a type pressed or a press elsewhere, then Escape
+  // — the ring alone); so does Escape with only what it leaves open, an open
+  // margin card's "⋯" ringed keeping no tip.
   if (escapedMenu && event.key === "Escape") {
     const menuOpen = topLayerTakesEscape(), keyAt = event.timeStamp;
     window.setTimeout(() => {
@@ -441,9 +437,11 @@ export function watchIconTips() {
   document.addEventListener("focusin", focused, true);
   document.addEventListener("focusout", blurred, true);
   // A press takes the tip, but a quiet one's: pressing a template's mention
-  // keeps saying what it becomes, as Notion's does (seen 2026-11-09).
+  // keeps saying what it becomes.
   document.addEventListener("pointerdown", (event) => {
     tabbed = false; escapedMenu = false;
+    const telling = event.pointerType !== "touch" && event.target instanceof Element ? event.target.closest<HTMLElement>(`[${ON_PRESS}]`) : null;
+    if (telling) { if (owner !== telling || !tip) show(telling); return; }
     if (!(owner?.hasAttribute(QUIET) && event.target instanceof Node && owner.contains(event.target))) hide();
   }, true);
   document.addEventListener("keydown", keyed, true);

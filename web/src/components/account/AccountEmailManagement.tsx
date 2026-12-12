@@ -16,8 +16,7 @@ import cardStyles from "./AccountCardDialog.module.css";
 // (added while the server sent no mail, signed up where nothing asked, or
 // given by an invitation link copied from the screen): its code, sent to it
 // alone, makes it count where an address decides — an invitation to it, a
-// workspace's allowed domain. Notion's addresses are all proven by their code
-// as they're added, so it has no such row.
+// workspace's allowed domain.
 type EmailAction = { kind: "add" | "verify" | "primary" | "remove"; email: string };
 
 export function AccountEmailManagement({ session, onSession }: {
@@ -28,6 +27,7 @@ export function AccountEmailManagement({ session, onSession }: {
   const toast = useOptionalProductToast();
   const [action, setAction] = useState<EmailAction | null>(null);
   const addRef = useRef<HTMLButtonElement>(null);
+  const addRefusedId = useId();
   const returnFocus = useRef<HTMLButtonElement | null>(null);
   // Only a server that sends mail can send the code that proves one.
   const [mail, setMail] = useState(false);
@@ -39,9 +39,7 @@ export function AccountEmailManagement({ session, onSession }: {
   // Opened from Settings › 계정's row, which it replaces, it takes no focus:
   // the row's button goes with it (data-focus-leaves), nothing is ringed, a
   // letter typed goes nowhere and Tab starts at the window's first field
-  // ("검색 설정"). Notion's, measured 2026-11-16 in two Chrome tabs at 1440,
-  // dark, with no script before the press: after "이메일 관리" no ring, "z"
-  // went nowhere (the focus the page's body), Tab went to "검색 설정".
+  // ("검색 설정").
 
   // An address already taken away elsewhere closes its window, and what
   // happened stays said below the list as it is now (useAccountEmails.ts).
@@ -61,6 +59,7 @@ export function AccountEmailManagement({ session, onSession }: {
         : <p className={`${styles.callout} ${styles.primaryNotice}`}><InfoIcon size="small" aria-hidden="true" />{t("emailPrimaryDescription")}</p>}
       <div className={styles.tableHeader}>
         <button ref={addRef} className={styles.add} type="button" disabled={emails.busy || !emails.state?.canAdd}
+          aria-describedby={emails.state && !emails.state.canAdd ? addRefusedId : undefined}
           onClick={(event) => { returnFocus.current = event.currentTarget; emails.clearError(); setAction({ kind: "add", email: "" }); }}>
           {t("emailAddress")}
         </button>
@@ -78,7 +77,7 @@ export function AccountEmailManagement({ session, onSession }: {
                 onClick={(event) => { returnFocus.current = event.currentTarget; emails.clearError(); setAction({ kind: "verify", email: address.email }); }}>{t("emailVerify")}</button> : null}
               {!address.primary ? <><button type="button" disabled={emails.busy}
                 onClick={(event) => { returnFocus.current = event.currentTarget; emails.clearError(); setAction({ kind: "primary", email: address.email }); }}>{t("emailMakePrimary")}</button>
-              {/* An address goes at once, no window asking first, as Notion's (seen 2026-11-09: "이메일 주소를 성공적으로 제거했습니다."). */}
+              {/* An address goes at once, no window asking first. */}
               <button type="button" disabled={emails.busy} onClick={() => {
                 emails.clearError();
                 void emails.change(address.email, false).then((done) => {
@@ -91,7 +90,7 @@ export function AccountEmailManagement({ session, onSession }: {
           </tr>;
         })}
       </tbody></table>
-      {emails.state && !emails.state.canAdd ? <p className={styles.description}>{emails.state.emails.length >= emails.state.limit + 1 ? t("emailLimit") : t("emailManaged")}</p> : null}
+      {emails.state && !emails.state.canAdd ? <p id={addRefusedId} className={styles.description}>{emails.state.emails.length >= emails.state.limit + 1 ? t("emailLimit") : t("emailManaged")}</p> : null}
       {emails.error && !action ? <div className={accountStyles.notice} role="alert">{emails.error}</div> : null}
     </section>
     {action ? <EmailActionDialog action={action} emails={emails} onClose={() => close()} onGone={() => close(true)} /> : null}
@@ -110,15 +109,15 @@ function EmailActionDialog({ action, emails, onClose, onGone }: {
   const [email, setEmail] = useState(action.email);
   const [code, setCode] = useState("");
   const [currentCode, setCurrentCode] = useState("");
-  // An address already on the account says so, not that another account has it (2026-10-16).
+  // An address already on the account says so, not that another account has it.
   const [ownAddress, setOwnAddress] = useState(false);
   const proving = action.kind === "verify";
   const verifying = (action.kind === "add" || proving) && emails.pending?.email === email.trim().toLowerCase();
   // Proving one shows its code's step at once, the field waiting for the code to be sent.
   const codeStep = verifying || proving;
-  // The account's own address took a code too, as Notion's asks for both (seen 2026-11-09).
+  // The account's own address took a code too.
   const currentEmail = verifying ? emails.pending?.currentEmail ?? "" : "";
-  // A server that sends no mail adds the address at once, unconfirmed (2026-10-20).
+  // A server that sends no mail adds the address at once, unconfirmed.
   const [noMail, setNoMail] = useState(false);
   useEffect(() => {
     if (action.kind !== "add") return;
@@ -143,7 +142,7 @@ function EmailActionDialog({ action, emails, onClose, onGone }: {
     event.preventDefault();
     if (codeStep) {
       if (!verifying) return;
-      // An address added says so, as Notion's "이메일 주소를 추가했습니다!" (seen 2026-11-09); one proven says that.
+      // An address added says so; one proven says that.
       if (await emails.confirm(code, currentCode)) { toast?.notify(t(proving ? "emailVerified" : "emailAdded")); onClose(); }
     } else if (action.kind === "add") {
       const typed = email.trim().toLowerCase();
@@ -159,10 +158,10 @@ function EmailActionDialog({ action, emails, onClose, onGone }: {
   const title = action.kind === "add" ? t("emailAddress") : action.kind === "primary" ? t("emailMakePrimary") : t("enterpriseRemove");
   // The field shown is the one a refusal is about; focus goes back to it (lib/focusThroughWaits.ts).
   const refused = ownAddress || emails.error ? { "aria-invalid": true as const, "aria-describedby": errorId } : {};
-  // Notion's email card (seen 2026-10-30, 400px): an envelope over the title and its words, the named field, and its buttons at the end.
+  // The email card (400px): an envelope over the title and its words, the named field, and its buttons at the end.
   return createPortal(<div className={styles.backdrop} style={{ zIndex }} onMouseDown={(event) => { if (event.target === event.currentTarget && !emails.busy) onClose(); }}>
     <section ref={dialogRef} className={`${styles.dialog} ${cardStyles.card}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={emails.busy}>
-      {/* Its codes asked for, Notion's "이메일 주소 인증" card: a shield over the title (seen 2026-11-09). */}
+      {/* Its codes asked for, the "이메일 주소 인증" card: a shield over the title. */}
       <span className={cardStyles.mark} aria-hidden="true">{codeStep ? <ShieldCheckIcon size="card" /> : <EnvelopeIcon size="card" />}</span>
       <h2 id={titleId} className={cardStyles.title}>{codeStep ? t("emailVerifyTitle") : title}</h2>
       <p className={cardStyles.words}>{proving ? t("emailProveDescription")

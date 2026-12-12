@@ -218,7 +218,7 @@ func discoverPageDuplicationWindow(
 	publicParams["workspaceId"], publicParams["parentId"] = job.sourceWorkspace(), item.SourcePageID
 	publicParams["cursor"], publicParams["limit"] = item.DiscoveryCursor, maxPageDuplicationItemsPerTurn+1
 	// A wiki page copied to private pages takes the wiki pages under it too,
-	// as sub-pages, as Notion's copy does (seen 2026-10-15): the rows under
+	// as sub-pages: the rows under
 	// its row, read along their sub-item index.
 	toPrivate, err := pageDuplicationToPrivatePages(app, job.ID)
 	if err != nil {

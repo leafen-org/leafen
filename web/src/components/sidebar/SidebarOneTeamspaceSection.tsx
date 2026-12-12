@@ -10,8 +10,7 @@ import { styles } from "./sidebarStyles";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A teamspace as a section of its own ("섹션 추가 › 팀스페이스 ›", Notion's,
- * seen 2026-11-11): its name heads the section as the others' do, folding it,
+ * A teamspace as a section of its own: its name heads the section as the others' do, folding it,
  * with "+" for a new page in it where the reader may add one and its "…"; its pages are the section's
  * top rows. As a teamspace in the teamspaces section, one of two pages or
  * fewer ends with "+ 새로 추가", and one with none the reader may not add to

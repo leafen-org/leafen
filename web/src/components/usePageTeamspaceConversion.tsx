@@ -16,8 +16,7 @@ import { confirmAction } from "./ConfirmActionDialog";
 
 /**
  * A teamspace's page turned into a teamspace of its own, from its sidebar
- * row's "전환 › 팀스페이스", as Notion's (seen 2026-12-03 in Chrome, two tabs
- * at two times): offered only to an owner of the teamspace the page is in,
+ * row's "전환 › 팀스페이스": offered only to an owner of the teamspace the page is in,
  * the others keeping "위키로 전환", and only where they may make teamspaces
  * and the page's full access lets it move (the menu's `turnsWiki`). Chosen,
  * the menu closes and the window asks; "팀스페이스 만들기" makes the

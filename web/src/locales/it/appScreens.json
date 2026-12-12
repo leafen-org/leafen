@@ -132,11 +132,12 @@
     "prepare": "Prepara la mia cassaforte",
     "masterNote": "La tua password principale è separata dalla password di Leafen e, se la dimentichi, nessuno può recuperarla.",
     "prepared": "Preparato per {{email}} · fino al {{until}}",
-    "steps": {
-      "item1": "Nella schermata di accesso dell'app Bitwarden, scegli ‘Self-hosted’ e inserisci l'indirizzo del server qui sopra.",
-      "item2": "In ‘Crea account’, usa questa email e scegli una nuova password principale.",
+    "signupSteps": {
+      "item1": "Premi “Crea account nella cassaforte web” qui sotto e scegli una nuova password principale per questa email.",
+      "item2": "Nella schermata di accesso dell'app Bitwarden, scegli “Self-hosted” e inserisci l'indirizzo del server qui sopra.",
       "item3": "Accedi con quell'email e la password principale."
     },
+    "makeAccount": "Crea account nella cassaforte web",
     "otherEmail": "Usa un'altra email",
     "made_one": "{{email}} · creato il {{date}} · {{count}} elemento",
     "made_many": "{{email}} · creato il {{date}} · {{count}} elementi",
@@ -150,7 +151,7 @@
     "resetWarning": "Tutto ciò che è nel caveau viene eliminato per sempre. Usalo solo se hai dimenticato la password principale.",
     "resetConfirm": "Elimina",
     "keep": "Mantienilo",
-    "footnote": "Se le app di Bitwarden non riescono a connettersi, l'opzione «Apri senza accedere» deve essere attiva in Impostazioni → Server → App → Utilizzo del caveau. Un amministratore del server può attivarla.",
+    "footnote": "Se le app di Bitwarden non riescono a connettersi, “Apri senza accedere” deve essere attiva in Amministrazione server → Catalogo app → Utilizzo della cassaforte. Può attivarla un amministratore del server.",
     "loading": "Caricamento in corso…",
     "noOrganization": "Il caveau si usa all'interno di un'organizzazione; aprilo da uno dei suoi spazi di lavoro.",
     "shared": "Caveau condivisi",
@@ -315,6 +316,7 @@
       "lossKept": "File che Leafen non conserva (SVG, HTML, file vuoti)",
       "lossKeptWhy": "Non spostati"
     },
+    "obsidianTitle": "Obsidian (salvataggio remoto)",
     "obsidianSteps": {
       "item1": "Installa Remotely Save dai plugin della community di Obsidian e scegli WebDAV come servizio remoto.",
       "item2": "Inserisci l'indirizzo qui sotto come indirizzo del server, il nome utente e la password dell'app come credenziali, il tipo di autenticazione basic e la profondità «supporta solo la profondità 1».",
@@ -358,6 +360,7 @@
     "unsaved": "Non ancora salvato",
     "notSaved": "Impossibile salvare",
     "notSavedNotice": "Impossibile salvare il file. Riprova.",
+    "printFailed": "Impossibile stampare. Riprova.",
     "select": "Seleziona"
   },
   "hwp-viewer": {
@@ -457,7 +460,7 @@
     "disconnect": "Disconnetti",
     "connected": "Connesso con la tua email e il tuo token API.",
     "notConnected": "Collega il tuo account con la tua email e un token API.",
-    "credentialsOff": "Un amministratore deve prima consentire di collegare account a questa app (le impostazioni dell'app in Impostazioni › Server › App).",
+    "credentialsOff": "Prima un amministratore deve consentire di collegare account a questa app (le impostazioni dell'app in Amministrazione server → Catalogo app).",
     "credentialsMissing": "Collega prima il tuo account Confluence.",
     "load": "Mostra spazi",
     "loadingSpaces": "Lettura degli spazi del sito in corso…",
@@ -630,11 +633,21 @@
     "printFailed": "Impossibile stampare",
     "downloadFailed": "Impossibile scaricare",
     "openElsewhere": "Gli altri file si aprono dalle loro pagine: questa finestra modifica solo il file aperto qui.",
+    "newElsewhere": "I nuovi documenti si creano in Libreria → Documenti di Leafen, con “Nuovo documento”: questa finestra modifica il file che hai aperto qui.",
     "exportElsewhere": "Non è possibile esportare altri formati da qui. Scarica il file dalla sua pagina oppure stampalo per conservarlo in PDF."
   },
   "outsideAddress": {
-    "administrator": "Attiva Tailscale (indirizzo pubblico gratuito) in Impostazioni → Server → Accesso dall'esterno: Leafen ottiene un indirizzo https e anche questo indirizzo cambia in quello.",
-    "member": "Quando un amministratore del server attiva Impostazioni → Server → Accesso dall'esterno, Leafen ottiene un indirizzo https e anche questo cambia in quello. Chiedi a un amministratore del server di attivarlo.",
+    "administrator": "Attiva Tailscale (indirizzo pubblico gratuito) in Amministrazione server → Accesso dall'esterno: Leafen ottiene un indirizzo https e questo viene sostituito da quello.",
+    "member": "Quando un amministratore del server attiva Amministrazione server → Accesso dall'esterno, Leafen ottiene un indirizzo https e questo viene sostituito da quello. Chiedi all'amministratore di attivarlo.",
     "turnOn": "Attiva l'accesso dall'esterno"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Il file è danneggiato o non è un documento PDF.",
+      "docx": "Il file è danneggiato o non è un documento Word.",
+      "pptx": "Il file è danneggiato o non è una presentazione PowerPoint.",
+      "hangul": "Il file è danneggiato o non è un documento Hangul."
+    },
+    "next": "Scaricalo per aprirlo con un'altra app."
   }
 }

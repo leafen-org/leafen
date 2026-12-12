@@ -3,8 +3,10 @@ import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach
 import type { Session } from "@/types";
 
 // An app was installed, removed or given to people, or what the server offers
-// changed, on this screen or in a window over it: the screens that list apps
-// read them again.
+// changed, on this screen or in a window over it, or elsewhere — by an
+// administrator on another device, say, which the workspace's change socket
+// tells of (useWorkspaceChangeFollow.ts): the screens that list apps read
+// them again.
 
 const APPS_CHANGED_EVENT = "leafen:apps-changed";
 

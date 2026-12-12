@@ -168,6 +168,7 @@
     "empty": "Nema dokumentnih datoteka na stranicama koje možete vidjeti.",
     "noMatch": "Nema pronađenih dokumenata",
     "loadFailed": "Nije moguće učitati dokumente",
+    "loading": "Učitavanje dokumenata…",
     "open": "Otvori {{name}}",
     "newDocument": "Novi dokument",
     "where": "U",

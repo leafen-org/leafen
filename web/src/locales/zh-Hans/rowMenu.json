@@ -27,7 +27,6 @@
     "openIn": "打开方式",
     "newTab": "新选项卡",
     "openInNewTab": "在新选项卡中打开",
-    "openInNewWindow": "在新窗口中打开",
     "openInSidePeek": "在侧边预览中打开",
     "copyLink": "拷贝链接",
     "copyAllLinks": "拷贝全部链接",
@@ -121,6 +120,10 @@
     "nothingToCopy": "此页面上没有可拷贝的内容",
     "alreadyDuplicatingPage": "已在为此页面创建副本。完成后，副本会显示在侧边栏中。",
     "couldntConvertToTeamspace": "无法将此页面设为团队协作区"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "你是唯一拥有此页面完整访问权限的人。在离开此页面前，请先向其他人授予完整访问权限，或将页面移至垃圾箱。",
+    "ok": "OK"
   },
   "notify": {
     "label": "通知我",

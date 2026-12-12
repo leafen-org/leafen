@@ -29,6 +29,7 @@
   "saved": "Der Proxy ist gespeichert und wird verwendet.",
   "loading": "Netzwerk-Proxy wird geladen …",
   "managedByApp": "Dieser Server gehört zur Desktop-App selbst: Sein Proxy wird in den Einstellungen der App unter Serverkonten → Netzwerk-Proxy festgelegt.",
+  "phoneServer": "Dieser Server ist Leafen auf dem Telefon selbst: Er verbindet sich direkt nach außen, ohne Proxy.",
   "readFailed": "Der Netzwerk-Proxy konnte nicht gelesen werden",
   "saveFailed": "Der Netzwerk-Proxy konnte nicht gespeichert werden"
 }

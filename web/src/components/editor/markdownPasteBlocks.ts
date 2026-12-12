@@ -41,15 +41,15 @@ export function createPastedBlock(
   return block;
 }
 
-// The blocks whose words Notion's Markdown paste closes up: a list item's
+// The blocks whose words a Markdown paste closes up: a list item's
 // (bulleted, numbered, to-do) and a heading's. A paragraph, a quote, a code
-// block, a table's cells and an equation keep theirs (seen 2026-11-14).
+// block, a table's cells and an equation keep theirs.
 const CLOSED_UP_BLOCKS = new Set<BlockType>(["bulleted_list_item", "numbered_list_item", "to_do",
   "heading_1", "heading_2", "heading_3", "heading_4"]);
 
 /**
  * A list item's or a heading's words with each run of spaces closed up to
- * its last one, as Notion's Markdown paste reads them (seen 2026-11-14: "a  b"
+ * its last one ("a  b"
  * is "a b", "a  b" is "a b", "a  b" is "a b", tabs too; in bold,
  * code and links alike). Line breaks stay, and so do equations and mentions.
  */
@@ -66,7 +66,7 @@ const ITEM_BLOCKS = new Set<BlockType>(["bulleted_list_item", "numbered_list_ite
 
 /**
  * A list item's underlined words ("<u>…</u>") that don't start its words, as
- * Notion's Markdown paste reads them (seen 2026-11-14): each run of them
+ * a Markdown paste reads them: each run of them
  * leaves the words for a paragraph of its own in the item, ahead of what it
  * holds, spaces as written ("- a<u>b  c</u>" is "a" holding "b  c"
  * underlined, "- a <u>b</u> c" is "a  c" holding "b"); the words keep the

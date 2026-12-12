@@ -21,7 +21,7 @@ import (
 // (web lib/pageUnlockSession.ts). An unlock reaching a page unlocked for
 // everyone meanwhile stands too, for when it is locked again: the person
 // pressed it on the page shown locked as another session unlocked it, and
-// Notion's tab keeps its own through that, its unlock never leaving the tab.
+// the tab keeps its own through that, its unlock never leaving the tab.
 
 // pageLockForMeChange is a change of a page's lock for one person: unlocked,
 // or locked again — then, with EndsMadeBy (Unix ms), only for an unlock made

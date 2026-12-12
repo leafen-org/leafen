@@ -5,12 +5,11 @@ import widgetStyles from "./DatabaseDashboardWidgets.module.css";
 import styles from "./DashboardRowSide.module.css";
 
 /**
- * A row's buttons at its left in Edit mode, as Notion's (seen 2026-11-15 at
- * 1440, a row of each kind): centred on the row, its moves over "화면 높이에
- * 맞게 조정" 12 apart — one move a 24 round button, both joined in one 24×44
- * pill of two 20 round buttons, up over down — and its "드래그" a 24×30 pill
- * over their middle, shown under the pointer. A row fitted to its content
- * has no "화면 높이에 맞게 조정" (read 2026-11-15).
+ * A row's buttons at its left in Edit mode: centred on the row, its moves
+ * over "화면 높이에 맞게 조정" 12 apart — one move a 24 round button, both joined in
+ * one 24×44 pill of two 20 round buttons, up over down — and its "드래그" a
+ * 24×30 pill over their middle, shown under the pointer. A row fitted to
+ * its content has no "화면 높이에 맞게 조정".
  */
 export function DashboardRowSide({ rowIndex, steps, fitted, onDragStart, onMove, onFit }: {
   rowIndex: number;

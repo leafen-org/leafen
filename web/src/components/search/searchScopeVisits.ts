@@ -2,10 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { api } from "@/api";
 import type { Page, Session } from "@/types";
 import { workspaceMembershipBounds, type LibraryPage, type PageVisit } from "@/workspaceMembershipWire.generated";
-import { libraryRowPage } from "../library/libraryModel";
-import type { SearchHit } from "./searchModel";
 import type { SearchScope } from "./searchScope";
-import type { SearchVisit } from "./searchVisits";
+import { visitedPageHit, type SearchVisit } from "./searchVisits";
 
 // As many visits as one workspace's list holds, the newest of them all.
 const VISITS_LISTED = 100;
@@ -63,18 +61,8 @@ export function useScopeVisits(here: SearchVisit[], { session, scope, open, page
   const otherVisits = read?.key === key ? read.visits : lastRead.get(key);
   return useMemo(() => {
     if (!scope.everywhere || !otherVisits?.length) return here;
-    const elsewhere = otherVisits.flatMap(({ workspaceId, visits, unlisted }) => visits.flatMap((visit): SearchVisit[] => {
-      const listed = pagesById[visit.pageId];
-      const shown = listed && searchable(listed) ? listed : null;
-      const detail = unlisted.get(visit.pageId);
-      const page = shown ?? (detail ? libraryRowPage(detail, workspaceId) : null);
-      if (!page || !outOfTrash(page)) return [];
-      const hit: SearchHit = { match: "title", page, preview: "", score: 0,
-        ...(visit.database && shown ? { database: visit.database } : {}),
-        ...(detail?.row && !shown ? { row: { rowId: page.id, containerPageId: detail.row.containerPageId, dataSourceId: detail.row.dataSourceId,
-          ...(detail.row.template ? { template: true } : {}) } } : {}) };
-      return [{ hit, visitedAt: visit.visitedAt, listed: Boolean(shown) }];
-    }));
+    const elsewhere = otherVisits.flatMap(({ workspaceId, visits, unlisted }) => visits.flatMap((visit) =>
+      visitedPageHit(visit, unlisted.get(visit.pageId), workspaceId, { pagesById, searchable, outOfTrash })));
     return [...here, ...elsewhere]
       .sort((left, right) => Date.parse(right.visitedAt) - Date.parse(left.visitedAt))
       .slice(0, VISITS_LISTED);

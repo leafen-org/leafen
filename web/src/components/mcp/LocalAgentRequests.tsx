@@ -6,6 +6,7 @@ import { followAcrossTabs, tellTabs } from "@/lib/followAcrossTabs";
 import { isPackagedClient } from "@/lib/packagedClient";
 import { activeProfileId, LOCAL_PROFILE_ID } from "@/lib/profileRegistry";
 import { useAfterTyping } from "@/lib/typingHold";
+import { useWindowBesideProduct } from "@/lib/windowsBesideProduct";
 import { ConfirmCard } from "@/components/ConfirmActionDialog";
 import type { Session } from "@/types";
 
@@ -18,7 +19,7 @@ const ASK_EVERY_MS = 3000;
  * A packaged app's own server takes web agents through the tunnel but has no
  * sign-in outside: their requests to connect wait for the
  * owner here, and opening one shows the usual consent screen. So do those of
- * agents on this computer, whose browser has no sign-in here (2026-11-09).
+ * agents on this computer, whose browser has no sign-in here.
  * One of the window's tabs in sight asks for all of them, which hear its
  * answer; a tab behind asks nothing (followAcrossTabs).
  */
@@ -41,7 +42,10 @@ export function LocalAgentRequests({ session }: { session: Session }) {
   const waiting = requests.find((item) => !later.includes(item.request)) ?? null;
 
   const clear = useAfterTyping(waiting !== null);
-  if (!waiting || !clear || new URLSearchParams(window.location.search).get("mcpAuthorization") === waiting.request) return null;
+  const asking = waiting !== null && clear && new URLSearchParams(window.location.search).get("mcpAuthorization") !== waiting.request;
+  // What the product opens by itself meanwhile waits for the answer (windowsBesideProduct.ts).
+  useWindowBesideProduct(asking);
+  if (!asking) return null;
   // Only an answer closes it, "나중에" among them.
   return createPortal((
     <ConfirmCard required message={t(waiting.here ? "localAgent.titleHere" : "localAgent.title", { client: waiting.client })}

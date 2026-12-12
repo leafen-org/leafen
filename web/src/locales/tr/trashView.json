@@ -1,6 +1,5 @@
 {
   "trash": "Çöp kutusu",
-  "empty": "Sildiğiniz sayfalar buraya gelir. Çöp kutusu boş.",
   "searchTrash": "Çöp kutusunda sayfa arayın",
   "deletedPages": "Silinen sayfalar",
   "noSearchMatches": "Eşleşme yok",
@@ -66,5 +65,6 @@
     "meMark": "(Siz)",
     "removeChoice": "{{name}} öğesini kaldır"
   },
-  "deleteForeverNotAllowed": "Bu sayfayı kalıcı olarak silmek için sahip olmadığınız bir izin gerekiyor."
+  "deleteForeverNotAllowed": "Bu sayfayı kalıcı olarak silmek için sahip olmadığınız bir izin gerekiyor.",
+  "restoreNotAllowed": "Bu sayfayı geri yüklemek için düzenleme erişimi gerekir. Düzenleyebilen birinden sayfayı geri yüklemesini isteyin."
 }

@@ -24,7 +24,7 @@
   "archive": "封存團隊協作區",
   "restore": "還原",
   "restoreTeamspace": "還原團隊協作區",
-  "restoreNoDefault": "還原此團隊協作區需要有未封存的預設團隊協作區。",
+  "restoreNoDefault": "還原此團隊協作區需要一個未封存的預設團隊協作區。請先在設定 → 團隊協作區中將另一個團隊協作區設為預設，若沒有可用的團隊協作區，請先建立一個。",
   "restoreNotOwner": "已封存的團隊協作區只能由擁有者還原",
   "loadMore": "載入更多",
   "fields": {

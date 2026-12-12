@@ -1,8 +1,7 @@
 package app
 
 import (
-	"strconv"
-	"strings"
+	"encoding/json"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -24,19 +23,20 @@ func workspaceImportPagesInSight(app core.App, workspaceID string, ids []string)
 	if len(ids) == 0 {
 		return inSight, nil
 	}
-	params := dbx.Params{"workspaceId": workspaceID}
-	names := make([]string, 0, len(ids))
-	for index, id := range ids {
-		name := "page" + strconv.Itoa(index)
-		params[name] = id
-		names = append(names, "{:"+name+"}")
+	// The pages go as one value, however many: an import of a Leafen file
+	// names every page whose parent was outside it as a root, tens of
+	// thousands of them, past what a statement may bind one by one.
+	encoded, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
 	}
 	found := []string{}
 	if err := app.DB().NewQuery(`
 		SELECT [[candidate]].[[id]] FROM {{leafen_pages}} AS [[candidate]]
-		WHERE [[candidate]].[[workspace]] = {:workspaceId} AND [[candidate]].[[id]] IN (` + strings.Join(names, ", ") + `)
+		WHERE [[candidate]].[[workspace]] = {:workspaceId}
+			AND [[candidate]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
 			AND ` + pageOutsideDeletionFenceSQL("[[candidate]].[[id]]", "{:workspaceId}"),
-	).Bind(params).Column(&found); err != nil {
+	).Bind(dbx.Params{"workspaceId": workspaceID, "ids": string(encoded)}).Column(&found); err != nil {
 		return nil, err
 	}
 	for _, id := range found {

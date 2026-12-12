@@ -52,10 +52,18 @@ func registerCoverImageRoutes(event *core.ServeEvent) {
 	})
 }
 
+// coverImageSearchOffMessage says why photo search answers nothing on a
+// server without an Unsplash access key, how its operator turns it on, and
+// what gives a page a cover meanwhile: an image's own address, or the
+// bundled gallery's.
+const coverImageSearchOffMessage = "Photo search is off on this server: its operator hasn't given it an Unsplash access key " +
+	"(" + unsplashAccessKeyEnv + ", then a restart). Give the page a cover by an image's own address instead — " +
+	"notion-update-page's cover, or the cover's external url in the Notion-compatible API — or pick one from the cover gallery."
+
 func coverImageRouteError(event *core.RequestEvent, err error) error {
 	status, code, message := http.StatusBadGateway, errorCodeCoverImageFailed, "Couldn't load the photos. Try again."
 	if errors.Is(err, errCoverProviderUnavailable) {
-		status, code, message = http.StatusServiceUnavailable, errorCodeCoverImageUnavailable, "Image search isn't configured on this server."
+		status, code, message = http.StatusServiceUnavailable, errorCodeCoverImageUnavailable, coverImageSearchOffMessage
 	} else if errors.Is(err, errCoverProviderRateLimited) {
 		status, code, message = http.StatusTooManyRequests, errorCodeCoverImageRateLimited, "Image search reached its rate limit. Try again later."
 	}

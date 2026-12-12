@@ -122,29 +122,15 @@ func (local *localServer) restart() error {
 	local.mu.Unlock()
 	local.start()
 	local.mu.RLock()
-	err, product := local.err, local.product
-	local.mu.RUnlock()
-	if err == nil && product != nil {
-		// Tabs kept on a page the restore took away open home (window_tabs_restored.go).
-		forgetGoneTabPages(product)
-	}
-	return err
+	defer local.mu.RUnlock()
+	return local.err
 }
 
 // restartToTakeOver starts the server again to finish a standby's takeover,
-// the primary's data in place of the app's; a tab shown on a page that went
-// with the app's opens home (window_tabs_restored.go).
+// the primary's data in place of the app's; the window's page learns of it
+// and opens afresh where it can (web/src/lib/restoredPlace.ts).
 func (local *localServer) restartToTakeOver() error {
-	if err := local.restart(); err != nil {
-		return err
-	}
-	local.mu.RLock()
-	product := local.product
-	local.mu.RUnlock()
-	if product != nil {
-		openGoneTabPagesHome(product)
-	}
-	return nil
+	return local.restart()
 }
 
 // current is the server as it is now, for those reading it while a restart
@@ -179,10 +165,13 @@ func (local *localServer) run() error {
 	// window starts it again to finish a restore, the app going on.
 	app.RestartsWith(product, local.restartToTakeOver)
 	// A screen the server opens for the person — an agent's `leafen setup
-	// notion`, or its wait for the Notion token — comes to the front in the
-	// window, as a link handed to the app does (links.go): the window is
-	// signed in, where a browser isn't (2026-11-19).
+	// notion`, or its wait for the Notion token — opens as a link handed to
+	// the app does (links.go): the window, signed in, opens it in the
+	// browser logged in, where a browser at the plain address isn't.
 	owner.ShowsScreens(func(path string) { links.opened(origin + path) })
+	// The backup settings, in the browser, choose this computer's folders
+	// through the server.
+	offerThisComputerFolders(owner)
 	product.OnServe().BindFunc(func(event *core.ServeEvent) error {
 		event.Listener = listener
 		return event.Next()
@@ -279,15 +268,6 @@ func (local *localServer) Client() http.Handler {
 		response.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(response).Encode(body)
 	})
-	// A Mac window's strip of tabs is the app's own page (window_tabs_strip.go).
-	if strip := tabStripFiles(); strip != nil {
-		mux.Handle("/desktop-tabs/", strip)
-	}
-	// The Windows app prints a PDF export from a window of its own
-	// (print_file_windows.go).
-	if prints := pdfPrintPages(); prints != nil {
-		mux.Handle(pdfPrintPath, prints)
-	}
 	mux.Handle("/", singlePageFiles(web.Dist()))
 	return mux
 }

@@ -215,12 +215,9 @@ func validateCommentAnchor(
 	return nil
 }
 
-// Who may change what of a comment, as Notion's (seen 2026-12-02 in Chrome,
-// a Business workspace's owner, a member with full access who made the page,
-// a member who may edit and a guest, two tabs): its words and its files are
-// its writer's alone — no one else is offered its edit, and Notion's own
-// server refuses taking a file out of another's comment where its menu offers
-// that to the workspace's owner; resolving or reopening its discussion is its
+// Who may change what of a comment: its words and its files are its
+// writer's alone — no one else is offered its edit or taking a file out of
+// another's comment; resolving or reopening its discussion is its
 // writer's or one's who may edit the page; deleting it is its writer's or the
 // workspace owner's at any role that may comment there — a member with full
 // access, the page's maker too, can't delete another's. The comment's screens

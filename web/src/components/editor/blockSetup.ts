@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 
-// A block just made from the "/" menu opens what it first needs, as Notion's
-// does (seen 2026-10-16): a button its settings, a file, image, video, audio
+// A block just made from the "/" menu opens what it first needs: a button
+// its settings, a file, image, video, audio
 // or PDF block its upload choice, a web bookmark or embed its link field, a
 // math block its TeX editor. The block may show before or after it is asked.
 

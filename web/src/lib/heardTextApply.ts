@@ -7,7 +7,7 @@ import * as Y from "yjs";
  * count changes), and for each line's text new to the page it finds that
  * text's name among all the page's texts, one by one: a 30,000-line page's
  * words taken at once held the page 3.3 s at CPU ×2 in that search alone, as
- * it opened (seen 2026-12-06). Here the listeners hear the bytes that came
+ * it opened. Here the listeners hear the bytes that came
  * instead: the same change, which applies the same anywhere, what was here
  * already of it changing nothing. A change that brought nothing new is told
  * to no one, as Yjs does. Inside another change it goes in as Yjs takes it.

@@ -67,7 +67,7 @@ func attach(pb *pocketbase.PocketBase) {
 		}
 		return serveNotionAdminAgentGovernance(event, workspaceID, agentID, route)
 	})
-	// An organization's SAML sign-in keeps its identity provider's values
+	// An SSO connection's SAML sign-in keeps its identity provider's values
 	// when the server's address changes (enterprise_saml_address.go).
 	leafen.FollowAddressChange(followSAMLAddressChange)
 	// The sign-in screen offers company sign-in where one is (enterprise_saml_find.go).
@@ -78,6 +78,7 @@ func attach(pb *pocketbase.PocketBase) {
 		registerOrganizationAuditExportRoutes(event, jobs)
 		registerOrganizationDiscoveryRoutes(event, jobs)
 		registerEnterpriseMCPGovernanceRoutes(event)
+		registerSSOConnectionRoutes(event)
 		registerEnterpriseSAMLRoutes(event)
 		registerEnterpriseSCIMRoutes(event, scimOperations)
 		rooms, _ := pb.Store().Get(leafen.WorkspaceRoomsStoreKey).(leafen.WorkspaceRoomInvalidator)
@@ -109,15 +110,16 @@ func policies(policy *leafen.OrganizationPolicy) {
 	policy.MCPClientApproved = assertApprovedMCPClient
 	// Members hold the admin roles the owner gives them.
 	policy.AdminRoles = adminRoleStore{}
-	// An organization may require sign-in through its SAML provider, or
-	// with a password and 2-step verification rather than by a registered
-	// device.
+	// An SSO connection may require sign-in through its SAML provider, and
+	// an organization a password and 2-step verification rather than a
+	// registered device.
 	policy.SSOSignIn = authorizeSSOSignIn
 	policy.DeviceSignIn = deviceSignInAllowed
 	policy.PasswordTwoStep = passwordTwoStepAsked
-	// An organization manages the accounts on the domains it verified: it
-	// may suspend them, keep their emails and name, end their sign-ins
-	// sooner, keep them to its workspaces and keep workspace creation to
+	// An SSO connection manages the accounts on its verified domains: its
+	// administrators may suspend them, keep their emails and name, end
+	// their sign-ins sooner and keep them to the workspaces of the
+	// organization that takes its people, which keeps workspace creation to
 	// its owners and admins.
 	policy.SuspendedUserSQL = suspendedUserSQL
 	policy.ManagedAccounts = managedAccounts{}

@@ -10,8 +10,8 @@ import (
 
 // A screen follows a page made elsewhere by reading its whole page list
 // again: in a workspace of 47,000 pages that is 48 windows, 17–25 s on a NAS
-// even compressed (2026-11-14), while Notion's sidebar shows another
-// screen's new page within a second. So the screen first asks for the pages
+// even compressed (2026-11-14), while a person expects another screen's
+// new page in the sidebar within a second. So the screen first asks for the pages
 // of the workspace made since the newest one its list holds —
 // GET /bootstrap?workspaceId=…&createdSince=… — one window by the
 // (workspace, created) index, in the list's own shape and under the same

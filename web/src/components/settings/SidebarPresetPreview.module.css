@@ -1,5 +1,4 @@
-/* "미리보기" under the preset editor's head, as Notion's (seen 2026-11-18 in Chrome at 1440, dpr 1, computed, its "홈"
-   and a new preset): the head keeps its place with the preset as its tab reads, a shaded chip 32px high (8px in, its
+/* "미리보기" under the preset editor's head: the head keeps its place with the preset as its tab reads, a shaded chip 32px high (8px in, its
    22px icon box and its name 6px apart, round 8px) in the space the name's field had; under it the sidebar the preset
    makes, as the sidebar draws it: 12px under the head and 8px from the panel's sides, 30px rows 1px apart (an icon in
    a 22px box 8px in, the name 8px on: icon 1030, name 1060 in a panel from 1014), a section's name a row of its own
@@ -74,7 +73,7 @@
   align-items: center;
   height: 30px;
   padding: 0 8px;
-  color: var(--text-tertiary); /* as Notion's preview's */
+  color: var(--text-tertiary);
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;

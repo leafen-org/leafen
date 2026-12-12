@@ -44,6 +44,17 @@
       ]
     },
     {
+      "tsName": "PublicSiteSearchSort",
+      "tsValuesName": "publicSiteSearchSorts",
+      "values": [
+        { "goName": "publicSiteSearchSortBest", "tsName": "best", "value": "best" },
+        { "goName": "publicSiteSearchSortEditedNewest", "tsName": "editedDesc", "value": "edited_desc" },
+        { "goName": "publicSiteSearchSortEditedOldest", "tsName": "editedAsc", "value": "edited_asc" },
+        { "goName": "publicSiteSearchSortCreatedNewest", "tsName": "createdDesc", "value": "created_desc" },
+        { "goName": "publicSiteSearchSortCreatedOldest", "tsName": "createdAsc", "value": "created_asc" }
+      ]
+    },
+    {
       "tsName": "PublicSiteTheme",
       "tsValuesName": "publicSiteThemes",
       "values": [
@@ -83,7 +94,8 @@
         { "goName": "SiteSlug", "jsonName": "siteSlug", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Query", "jsonName": "query", "goType": "string", "tsType": "string" },
         { "goName": "SourceRevision", "jsonName": "sourceRevision", "goType": "int", "tsType": "number" },
-        { "goName": "Cursor", "jsonName": "cursor", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Cursor", "jsonName": "cursor", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Sort", "jsonName": "sort", "goType": "string", "tsType": "PublicSiteSearchSort", "optional": true }
       ]
     },
     {
@@ -164,7 +176,19 @@
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
         { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean" },
         { "goName": "SourceRevision", "jsonName": "sourceRevision", "goType": "int", "tsType": "number" },
-        { "goName": "CustomEmoji", "jsonName": "customEmoji", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true }
+        { "goName": "CustomEmoji", "jsonName": "customEmoji", "goType": "map[string]string", "tsType": "Record<string, string>", "optional": true },
+        { "goName": "Hits", "jsonName": "hits", "goType": "[]publicContentSearchHit", "tsType": "PublicContentSearchHit[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "publicContentSearchHit",
+      "tsName": "PublicContentSearchHit",
+      "fields": [
+        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string" },
+        { "goName": "Preview", "jsonName": "preview", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "EditedAt", "jsonName": "editedAt", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Editor", "jsonName": "editor", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

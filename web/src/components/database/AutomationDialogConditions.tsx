@@ -29,16 +29,14 @@ type Open = { kind: "add" } | { kind: "menu"; id: string } | { kind: "mode" } | 
 const cardWords = (card: HTMLElement) => automationCardWords(card.querySelector("[data-card-label]"));
 
 /**
- * The desktop dialog's "다음 경우에 사용:", as Notion's (seen 2026-10-24 at
- * 1280px): each condition a white card of its mark and words 12px in, 44px
- * (46.4 with value chips), its "⋯" and its words' tip showing as the pointer
- * is on it (seen 2026-11-10, 2026-11-11),
- * "+ 새 조건" (then "+ 조건 추가") a ringed 46px row opening a menu of
- * "이벤트" — any property edited, a page added, "매..." while there is
- * nothing else — and "속성", "›" after one asking what its edit leaves.
+ * The desktop dialog's "다음 경우에 사용:": each condition a white card of its mark
+ * and words 12px in, 44px (46.4 with value chips), its "⋯" and its words'
+ * tip showing as the pointer is on it, "+ 새 조건" (then "+ 조건 추가") a ringed
+ * 46px row opening a menu of "이벤트" — any property edited, a page added,
+ * "매..." while there is nothing else — and "속성", "›" after one asking what
+ * its edit leaves.
  * "매..." asks its "주기" at once, and its details open under the chip as it
- * is picked; the chip opens them again (AutomationScheduleDetails, seen
- * 2026-10-25, 2026-11-08).
+ * is picked; the chip opens them again (AutomationScheduleDetails).
  * A property that can say what its edit leaves asks it in a window of its
  * own (AutomationConditionValuePopover), and its card opens that again. While
  * a condition names a property, "모든" or "하나라도" in a chip says how those
@@ -97,7 +95,7 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
     } else if (key === "row_added") {
       setDraftTrigger((current) => withTriggerCondition(current, { type: "row_added" }));
     } else if (key === "any_edit") {
-      // Any property's edit takes the place of each property's, once asked (Notion's, seen 2026-10-24).
+      // Any property's edit takes the place of each property's, once asked.
       if (triggerNamesProperties(draftTrigger) && !await confirmAction({ message: t("databaseView:automationReplaceTitle"),
         detail: t("databaseView:automationReplaceDetail"), confirmLabel: t("databaseView:automationReplace"), danger: true })) return;
       setDraftTrigger((current) => withAnyPropertyEdited(current));
@@ -114,8 +112,8 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
   const canAdd = events && (!hasTriggerCondition(draftTrigger, { type: "row_added" })
     || offered.some((property) => !hasTriggerCondition(draftTrigger, { type: "property_edited", propertyId: property.id })));
   // A property's sentence sets its own weights and lines (TriggerConditionSentence); a deleted property's words are 400.
-  // A deleted property's card tips what to do instead of its words (Notion's, seen 2026-11-11).
-  // A card deleted from its "⋯" leaves the keys on the page, nothing ringed (Notion's, seen 2026-11-15 in two tabs).
+  // A deleted property's card tips what to do instead of its words.
+  // A card deleted from its "⋯" leaves the keys on the page, nothing ringed.
   const card = (key: string, icon: ReactNode, label: ReactNode, onPress?: (element: HTMLElement) => void, gone = false,
     sentence = false) => (
     <div key={key} className={styles.card} data-automation-condition={key} data-gone={gone || undefined} data-focus-leaves
@@ -127,7 +125,7 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
           onClick={(event) => onPress(event.currentTarget)}>{label}</button>
         : <span className={styles.cardLabel} data-card-label data-sentence={sentence || undefined} data-gone={gone || undefined}>{label}</span>}
       {readOnly ? null : (
-        // Its tip hides while the pointer is on "⋯" and comes back off it (Notion's, seen 2026-11-11).
+        // Its tip hides while the pointer is on "⋯" and comes back off it.
         <span className={styles.cardTools} onMouseEnter={cardTip.leave} onMouseLeave={(event) => {
           const at = event.currentTarget.closest<HTMLElement>("[data-automation-condition]");
           if (at) cardTip.enter(at, at.dataset.gone ? goneTip : cardWords(at));
@@ -157,7 +155,7 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
         <>
           <div className={styles.card} data-automation-condition="schedule">
             <span className={styles.cardIcon} aria-hidden="true"><RepeatIcon size="small" /></span>
-            {/* "Every" before the chip in English, none in Korean (Notion's, seen 2026-11-19). */}
+            {/* "Every" before the chip in English, none in Korean. */}
             <span className={styles.scheduleTitle}>{around.before ? <span>{around.before}</span> : null}
               <button ref={chipRef} type="button" className={styles.scheduleChip} disabled={readOnly} data-automation-schedule-chip
                 aria-haspopup="dialog" aria-expanded={open?.kind === "details"}
@@ -182,9 +180,8 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
         : (() => {
           const property = properties.find(({ id }) => id === condition.propertyId);
           const asks = property && triggerConditionKind(property) !== "none";
-          // The value's window hangs from the card's edge, as Notion's; a property with no value to ask ("날짜 속성 편집")
-          // is words, not a button (seen 2026-11-10). A deleted property's is Notion's red card, which opens "속성 복원"
-          // and "조건 삭제" under it (seen 2026-11-11).
+          // The value's window hangs from the card's edge; a property with no value to ask ("날짜 속성 편집") is words,
+          // not a button. A deleted property's is a red card, which opens "속성 복원" and "조건 삭제" under it.
           if (!property) {
             return card(condition.id, <GonePropertyMark propertyId={condition.propertyId} fallback={<LightningIcon size="small" />} />,
               <GonePropertyWords propertyId={condition.propertyId} />,
@@ -212,7 +209,7 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
       {open?.kind === "condition" ? (() => {
         const property = properties.find(({ id }) => id === open.propertyId);
         // The window edits its condition as it goes: "완료", Escape and a press outside all keep it (a new one made then),
-        // "←" goes back to the list with a new one unmade, as Notion's (seen 2026-11-17 in Chrome at 1440 in two tabs).
+        // "←" goes back to the list with a new one unmade.
         const keep = () => { setDraftTrigger((current) => withConditionValue(current, open.id, open.propertyId, settledTriggerCondition(property, open.draft))); close(); };
         return property ? (
           <AutomationConditionValuePopover property={property} condition={open.draft} trigger={anchor} onClose={keep}
@@ -221,7 +218,7 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
         ) : null;
       })() : null}
       {open?.kind === "menu" ? (
-        // 180 wide, centred right under "⋯", as Notion's (seen 2026-11-15 at 1440 in two tabs: its middle on the dots', its top on their foot).
+        // 180 wide, centred right under "⋯".
         <AutomationChoicePopover label={t("databaseView:automationConditionMenu")} trigger={anchor} width={180} align="center" flush onClose={close} pickDropsFocus afterEmptyGroup
           choices={[{ key: "delete", icon: <Trash size="regular" />, text: t("common:actions.delete") }]}
           onPick={() => setDraftTrigger((current) => withoutTriggerCondition(current, open.id))} />
@@ -231,23 +228,23 @@ export function AutomationDialogConditions({ draftTrigger, setDraftTrigger, prop
           onDelete={() => setDraftTrigger((current) => withoutTriggerCondition(current, open.id))} />
       ) : null}
       {open?.kind === "mode" ? (
+        // 180 wide, 4px under the chip's start; the chip itself says which is picked, so no row has a ✓.
         <AutomationChoicePopover label={t("databaseView:automationModeHead", { mode: t(modeKey) })} trigger={anchor} width={180} onClose={close}
-          choices={(["all", "any"] as const).map((mode) => ({ key: mode, text: t(mode === "all" ? "databaseView:automationModeAll" : "databaseView:automationModeAny"),
-            chosen: draftTrigger.type === "events" && draftTrigger.mode === mode }))}
+          choices={(["all", "any"] as const).map((mode) => ({ key: mode, text: t(mode === "all" ? "databaseView:automationModeAll" : "databaseView:automationModeAny") }))}
           onPick={(mode) => setDraftTrigger((current) => current.type === "events" ? { ...current, mode: mode === "all" ? "all" : "any" } : current)} />
       ) : null}
       {open?.kind === "details" && draftTrigger.type === "schedule" && !draftTrigger.pending ? (
-        // Only what changes marks it changed: a field left as it was saves nothing, as Notion's.
+        // Only what changes marks it changed: a field left as it was saves nothing.
         <AutomationScheduleDetails draft={draftTrigger} readOnly={readOnly} chipRef={chipRef} onClose={close} onChange={setDraftTrigger} />
       ) : null}
       {open?.kind === "presets" && draftTrigger.type === "schedule" ? (
-        // The presets 180 wide, right at the chip's foot, as Notion's (seen 2026-12-08 in Chrome at 1440, dpr 1, two tabs).
+        // The presets 180 wide, right at the chip's foot.
         <AutomationChoicePopover label={t("databaseView:schedulePending")} trigger={anchor} width={180} flush onClose={close}
           choices={SCHEDULE_PRESETS.map((preset) => ({ key: preset, text: t(`databaseView:schedulePresets.${preset}`) }))}
           onPick={(preset) => {
             setDraftTrigger((current) => current.type === "schedule"
               ? { ...scheduleFromPreset(current, preset as typeof SCHEDULE_PRESETS[number]), pending: false } : current);
-            // Its details open at once under the chip, as Notion's (seen 2026-11-08).
+            // Its details open at once under the chip.
             openFrom({ kind: "details" }, chipRef.current);
           }} />
       ) : null}

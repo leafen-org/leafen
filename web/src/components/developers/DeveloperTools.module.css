@@ -1,5 +1,4 @@
-/* "개발자 도구" and the pages under it, as Notion's developer pages
-   (measured 2026-11-11 at windows 420–1975): a grid whose middle column
+/* "개발자 도구" and the pages under it: a grid whose middle column
    holds the content, at most 1248px wide, between two equal margins of at
    least 96px — 64px while the window is 1123px wide or narrower — so a wide
    window centres the content. A 26px title 32px under the bar, pill tabs
@@ -141,16 +140,15 @@
   color: var(--text-default);
   font-size: 14px;
 }
-/* The table scrolls sideways under both of the page's margins, as Notion's:
+/* The table scrolls sideways under both of the page's margins:
    it starts a margin in, and scrolled to its end its last column meets the
-   page's edge with no margin after it (measured 2026-11-11). */
+   page's edge with no margin after it. */
 .tableScroll {
   margin-inline: calc(-1 * var(--page-gutter));
   padding-inline: var(--page-gutter) 0;
   overflow-x: auto;
 }
-/* Cells keep one line and the table runs past the page's edge, as Notion's
-   (seen 2026-10-30 at 800: its last columns go under a sideways scroll);
+/* Cells keep one line and the table runs past the page's edge;
    it is at least as wide as the content. */
 .table {
   width: max-content;
@@ -158,8 +156,9 @@
   border-collapse: collapse;
   font-size: 14px;
 }
+/* A table's head row is 32 high, its lines inside it. */
 .table th {
-  height: 30px;
+  height: 32px;
   padding: 0 12px;
   border-top: 1px solid var(--border-secondary);
   border-bottom: 1px solid var(--border-secondary);
@@ -180,10 +179,9 @@
 .table td:first-child {
   min-width: 200px;
 }
-/* The connections' columns are at least Notion's 277, 203, 129, 185, 129
-   with their padding and share a wider content in those proportions, as
-   Notion's (seen 2026-11-11: 374, 275, 175, 250, 175 at 1248); a
-   connection's capabilities wrap in their column. */
+/* The connections' four columns share the content, the first at least
+   277, a connection's capabilities wrapping in it; the kind's cell names
+   where it was made under it ("API 토큰" over "〈워크스페이스〉 내부용"). */
 [data-developer-connections] .table {
   width: calc(100% - var(--page-gutter));
 }
@@ -194,18 +192,24 @@
 [data-developer-connections] .table th:nth-child(1) {
   width: 30%;
 }
-[data-developer-connections] .table th:nth-child(2) {
-  width: 22%;
-  min-width: 203px;
+[data-developer-connections] .table th:nth-child(2),
+[data-developer-connections] .table th:nth-child(3) {
+  width: 28%;
+  min-width: 185px;
 }
-[data-developer-connections] .table th:nth-child(3),
-[data-developer-connections] .table th:nth-child(5) {
+[data-developer-connections] .table th:nth-child(4) {
   width: 14%;
   min-width: 129px;
 }
-[data-developer-connections] .table th:nth-child(4) {
-  width: 20%;
-  min-width: 185px;
+.authType {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.authType small {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
 }
 .table td strong {
   font-weight: 500;
@@ -268,8 +272,7 @@
   font-size: 36px;
   line-height: 1;
 }
-/* The 정보 표시 square is larger than a list's, as Notion's portal (seen
-   2026-11-13): 64, its letter 26 on 32. */
+/* The 정보 표시 square is larger than a list's: 64, its letter 26 on 32. */
 .mark[data-size="display"] {
   width: 64px;
   height: 64px;
@@ -305,7 +308,7 @@
   color: var(--danger);
   font-size: 13px;
 }
-/* A row opens its connection's page: gray under the pointer, as Notion's. */
+/* A row opens its connection's page: gray under the pointer. */
 .openRow {
   cursor: pointer;
 }
@@ -318,8 +321,7 @@
   color: var(--accent-blue);
 }
 /* An icon button that can't act now — a token's eye or copy while its key
-   isn't kept — is faded, with the plain pointer and no hover, as Notion's
-   (0.4). */
+   isn't kept — is faded (0.4), with the plain pointer and no hover. */
 .icon:disabled {
   opacity: 0.4;
   cursor: default;
@@ -361,9 +363,8 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* A connection's page: Notion's cards, 24px in, 16px apart. */
-/* A developer page's card as Notion's (seen 2026-11-11 on a connection's
-   page): 24px in, rounded 10, 32px between cards; its title 17px semibold
+/* A connection's page: cards, 24px in, 16px apart. */
+/* A developer page's card: 24px in, rounded 10, 32px between cards; its title 17px semibold
    on a 22px line, the line under it 4px below (14px on 20, secondary) and
    what the card holds 12px under the two. */
 .card {
@@ -388,8 +389,7 @@
 .card > .cardTitle + .description {
   margin-bottom: 12px;
 }
-/* A card's fields, as Notion's portal (seen 2026-11-13 at 1440 and in
-   480–1100 frames): two even columns 24 apart from a 1025px window, one
+/* A card's fields: two even columns 24 apart from a 1025px window, one
    below it, 12 under the card's words. The 정보 표시 square shares the first
    column with the name, 24 before it, its tag's room 12 under it. */
 .fieldGrid {
@@ -417,7 +417,7 @@
 }
 /* A field: its grey 12/500 name on 16, 6 over a filled box with a faint
    ring — 34 for one to type in (14 on 26, 10 in), 32 for a value shown —
-   and the blue ring while one types, as Notion's portal (2026-11-13). */
+   and the blue ring while one types. */
 .cardField {
   display: flex;
   flex: 1;
@@ -474,7 +474,7 @@
 .secretRow[data-mcp-token-expiry] {
   color: var(--text-secondary);
 }
-/* The picture over "연결 만들기": black lines, as Notion's pictures are drawn. */
+/* The picture over "연결 만들기": black lines. */
 .art {
   display: block;
   margin-bottom: 16px;

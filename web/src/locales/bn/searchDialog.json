@@ -47,7 +47,9 @@
     "remove": "সরান",
     "clearChosen": "মুছুন",
     "noPages": "কোনো ফলাফল নেই",
-    "unchoose": "{{name}} সরান"
+    "unchoose": "{{name}} সরান",
+    "sheet": "ফিল্টার",
+    "sortBy": "সাজানোর ভিত্তি"
   },
   "date": {
     "today": "আজ",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "নতুন ট্যাবে খুলুন",
-    "copyLink": "লিঙ্ক কপি করুন",
     "commandSearch": "কমান্ড অনুসন্ধান",
     "commandSearchEdit": "শর্টকাট সম্পাদনা করতে ক্লিক করুন",
     "commandSearchTipHeader": "সর্বত্র সার্চ করুন",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "কোনো ফলাফল নেই",
-    "inTrash": "কিছু ফলাফল মুছে ফেলা পৃষ্ঠায় থাকতে পারে",
+    "inTrash": "মুছে ফেলা পৃষ্ঠাগুলোতে আপনি যা খুঁজছেন তা থাকতে পারে।",
     "searchTrash": "মুছে ফেলা পৃষ্ঠা খুঁজুন"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "ডেটাবেস",
     "databasePage": "ডেটাবেস"
   },
-  "copiedResultLink": "ফলাফলের লিঙ্ক ক্লিপবোর্ডে কপি করা হয়েছে",
-  "newTab": {
-    "placeholder": "নতুন ট্যাবে খুলুন…",
-    "newPage": "নতুন পৃষ্ঠা",
-    "card": {
-      "badge": "সেটিংস",
-      "breadcrumb": "Leafen / নতুন পৃষ্ঠা তৈরি করুন",
-      "title": "নতুন পৃষ্ঠা তৈরি করুন",
-      "description": "নতুন Leafen পৃষ্ঠা তৈরি করুন"
-    }
-  }
+  "moreFiles_one": "এবং আরও {{count}}টি",
+  "moreFiles_other": "এবং আরও {{count}}টি"
 }

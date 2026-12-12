@@ -19,12 +19,10 @@ export function storedDateReminder(value: unknown) {
 
 /**
  * A date's text with its reminder and deadline marks, the one way a table's
- * date cell and every card's date show them, as Notion's do (seen 2026-11-29
- * in two tabs — a table, a list, a gallery, a calendar's cards and a
- * timeline's bars): blue with its alarm clock while the reminder is to come,
- * red once it is due, a date without one as it is. A deadline not to miss is
- * Leafen's own flag after it. `reminder` is the one being set, where an
- * editor holds it ahead of the value.
+ * date cell and every card's date show them: blue with its alarm clock while
+ * the reminder is to come, red once it is due, a date without one as it is.
+ * A deadline not to miss is Leafen's own flag after it. `reminder` is the
+ * one being set, where an editor holds it ahead of the value.
  */
 export function DateValueMarks({ value, text, reminder = storedDateReminder(value), className }: {
   value: unknown; text: ReactNode; reminder?: string; className?: string;

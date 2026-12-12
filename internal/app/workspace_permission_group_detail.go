@@ -27,7 +27,7 @@ type workspacePermissionGroupDetail struct {
 	workspacePermissionGroupItem
 	Members []workspacePermissionGroupMember `json:"members"`
 	// The teamspaces the group is in that the reader sees, by name — the
-	// window's 팀스페이스 tab, as Notion's (seen 2026-11-09).
+	// window's 팀스페이스 tab.
 	Teamspaces []workspacePermissionGroupTeamspace `json:"teamspaces"`
 }
 
@@ -70,7 +70,7 @@ func workspacePermissionGroupError(event *core.RequestEvent, err error, stage st
 	case errors.Is(err, errWorkspacePermissionGroupMissing):
 		return apiError(event, http.StatusNotFound, errorCodeGroupNotFound, "Group not found.")
 	case errors.Is(err, errWorkspacePermissionGroupConflict), errors.Is(err, errNotionAdminSpaceGroupConflict):
-		return apiError(event, http.StatusConflict, errorCodeWorkspaceMemberConflict, "A group already has this name.")
+		return apiError(event, http.StatusConflict, errorCodeWorkspaceGroupNameTaken, "Another group of the workspace has this name.")
 	case errors.Is(err, errWorkspacePermissionGroupMember):
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, workspacePermissionGroupMemberRefusal("add", err))
 	case errors.Is(err, errWorkspacePermissionGroupIcon):
@@ -275,8 +275,8 @@ func renameWorkspacePermissionGroup(app core.App, workspaceID, groupID, actorID,
 	var duplicate int
 	if err := app.DB().NewQuery(`
 		SELECT COUNT(*) FROM {{leafen_workspace_permission_groups}}
-		WHERE [[workspace_id]] = {:workspaceId} AND [[normalized_name]] = {:normalizedName} AND [[deleted_at]] IS NULL AND [[id]] != {:id}
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "normalizedName": strings.ToLower(name), "id": groupID}).Row(&duplicate); err != nil {
+		WHERE [[workspace_id]] = {:workspaceId} AND [[name]] = {:name} AND [[deleted_at]] IS NULL AND [[id]] != {:id}
+	`).Bind(dbx.Params{"workspaceId": workspaceID, "name": name, "id": groupID}).Row(&duplicate); err != nil {
 		return err
 	}
 	if duplicate != 0 {

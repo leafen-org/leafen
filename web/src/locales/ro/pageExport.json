@@ -23,6 +23,7 @@
   "cancel": "Anulează",
   "export": "Exportă",
   "exporting": "Se exportă…",
+  "toldWhenEnded": "Îți trimitem linkul de descărcare și în Inbox.",
   "exported": "Exportul a fost descărcat",
   "printing": "Dialogul de imprimare s-a deschis",
   "failed": "Nu s-a putut exporta pagina. Încearcă din nou.",
@@ -32,6 +33,7 @@
     "busy": "Serverul era ocupat cu alte sarcini, așa că pagina nu a fost exportată. Încearcă din nou în câteva momente.",
     "permission": "Nu ai acces pentru a exporta această pagină sau o pagină din interiorul ei.",
     "save": "Fișierul a fost creat, dar acest browser nu l-a putut salva. Verifică spațiul liber și încearcă din nou.",
+    "saveApp": "Fișierul a fost creat, dar nu a putut fi salvat pe acest dispozitiv. Verifică spațiul liber al dispozitivului și încearcă din nou.",
     "reference": "Referință eroare: {{reference}}"
   },
   "linkOutside": "O bază de date conectată sau o relație de pe această pagină indică o bază de date din afara acesteia, așa că pagina nu poate fi exportată ca arhivă Leafen de sine stătătoare. Folosește opțiunea Exportă arhiva spațiului de lucru pentru a o exporta împreună cu sursa.",

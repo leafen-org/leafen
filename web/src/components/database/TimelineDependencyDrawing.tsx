@@ -23,10 +23,7 @@ export type TimelineDrawnLinkEnds = TimelineDependencyEnds & { back?: boolean };
  * measureBars): to the start of `successor`, the bar under the pointer that
  * would take the link, wherever that start stands; else to just past the
  * pointer at its height, `back` once the pointer stands more than 10px
- * before the source's end — on the source itself too, as Notion's (read
- * 2026-12-05 in Chrome at 1440, dpr 1, two tabs at different times, month
- * and week zoom: the same 10px at every zoom and height, the end at its
- * whole pixel on the timeline's own lanes).
+ * before the source's end — on the source itself too.
  */
 export function drawnLinkEnds(source: Element, clientX: number, clientY: number, successor: Element | null): TimelineDrawnLinkEnds | null {
   const lanes = source.closest("[data-timeline-lanes]");
@@ -42,20 +39,18 @@ export function drawnLinkEnds(source: Element, clientX: number, clientY: number,
 
 /**
  * The line a held pointer draws from a bar's end handle to make a new
- * dependency (useTimelineSuccessorChoice), as Notion's (read 2026-12-04 and
- * 2026-12-05 in Chrome, light and dark, two tabs at different times): in a
- * layer of its own over the bars that takes no pointer, shaped as a made link
- * at rest (timelineDependencyLine, its open arrowhead), from 1 inside the
- * bar's end. On another bar, anywhere on it, it runs to that bar's start, as
- * the link it would make, in the links' yellow wherever that bar starts, and
- * stays on it as the pointer leaves it until another bar is reached
- * (`successorUnder`, useTimelineSuccessorChoice); before any is reached its
- * tip stands just past the pointer, at the pointer's height,
- * running back past the bar's end where the pointer has gone before it, red
- * (Notion's #e56458, the ✕'s) once more than 10px before it, arrowhead and
- * all (drawnLinkEnds). While it is drawn its lanes are marked, so no bar
- * shows its handles and the bar pointed at points with the hand
- * (timelineDeps.module.css).
+ * dependency (useTimelineSuccessorChoice): in a layer of its own over the
+ * bars that takes no pointer, shaped as a made link at rest
+ * (timelineDependencyLine, its open arrowhead), from 1 inside the bar's end.
+ * On another bar, anywhere on it, it runs to that bar's start, as the link it
+ * would make, in the links' yellow wherever that bar starts, and stays on it
+ * as the pointer leaves it until another bar is reached (`successorUnder`,
+ * useTimelineSuccessorChoice); before any is reached its tip stands just past
+ * the pointer, at the pointer's height, running back past the bar's end where
+ * the pointer has gone before it, red (#e56458, the ✕'s) once more
+ * than 10px before it, arrowhead and all (drawnLinkEnds). While it is drawn
+ * its lanes are marked, so no bar shows its handles and the bar pointed at
+ * points with the hand (timelineDeps.module.css).
  *
  * It is drawn on the press's own frame from where the press measured it, and
  * after that once a frame as the pointer moves; only this layer is drawn

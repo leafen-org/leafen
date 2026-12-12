@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Endi agentingiz sizning ruxsatingiz bilan Leafen’ni o‘qishi va yozishi mumkin.",
   "agentsContinue": "Davom etish",
   "agentsSkipCost": "Keyinroq yon paneldagi ish maydoni nomi → {{connectAgent}} orqali agentni ulashingiz mumkin.",
+  "agentsSkipCostBrowser": "Keyinroq brauzeringizda yon paneldagi ish maydoni nomi → {{connectAgent}} orqali ulashingiz mumkin.",
   "managedServer": "Tashkilotingiz bu kompyuter ishlatadigan serverni belgilagan",
   "freshBody": "Agar birinchi marta boshlayotgan bo‘lsangiz. Leafen shu kompyuterda joylashadi va keyinroq uni boshqa joyga ko‘chirishingiz mumkin.",
   "phoneOnlyBody": "Agar birinchi marta boshlayotgan bo‘lsangiz. Sinab ko‘rish uchun Leafen shu telefonda joylashadi. Ilova yopilganda u to‘xtaydi va keyinroq uni boshqa joyga ko‘chirishingiz mumkin.",

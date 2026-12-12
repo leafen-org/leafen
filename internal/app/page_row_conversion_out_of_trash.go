@@ -9,12 +9,11 @@ import (
 // A database page in the trash, as a cut leaves it, comes out of the trash as
 // it moves out of its database when the move says so (OutOfTrash, the row
 // move's fromTrash): a cut row pasted on a page moves there as a sub-page, its
-// ID, body and comments with it, its values kept should it go back, as
-// Notion's does on the page it was cut from (seen 2026-11-27 in Chrome, two
-// tabs at two times: a table's, a board's, a list's and a gallery's items
-// cut and pasted there, or pasted with another database's item chosen, stood
-// as sub-pages by the same IDs; Notion pastes a copy on another page, which
-// Leafen moves too). One and the same change: it is never left back
+// ID, body and comments with it, its values kept should it go back — a
+// table's, a board's, a list's and a gallery's items cut and pasted there,
+// or pasted with another database's item chosen, stand as sub-pages by the
+// same IDs, on the page they were cut from and on another page alike. One
+// and the same change: it is never left back
 // in its database, nor out of the trash without having moved. A move that
 // doesn't say so leaves one in the trash refused, as before.
 
@@ -58,14 +57,15 @@ func takeRowOutOfTrashToMove(app core.App, request databaseRowToPageRequest, aut
 }
 
 // moveDatabaseRowPageToPlace puts the database page, now a page at the top,
-// and the pages under it in the place chosen; at the top of private pages
-// from elsewhere it is shared with no one, as a moved page is.
-func moveDatabaseRowPageToPlace(app core.App, authority databaseRowPageAuthority, principalID string, place pagePlace) error {
+// and the pages under it in the place chosen, from the place it had in its
+// database; at the top of private pages from elsewhere it is shared with no
+// one, as a moved page is.
+func moveDatabaseRowPageToPlace(app core.App, authority databaseRowPageAuthority, principalID string, from, place pagePlace) error {
 	record, err := app.FindRecordById(pagesCollection, authority.RowID)
 	if err != nil || pagePlaceOf(record) == place {
 		return err
 	}
-	if err := movePageTreeToPlace(app, authority.OwnerID, authority.WorkspaceID, authority.RowID, place); err != nil {
+	if err := movePageTreeToPlace(app, principalID, authority.OwnerID, authority.WorkspaceID, authority.RowID, from, place); err != nil {
 		return err
 	}
 	if place.TeamspaceID != "" {

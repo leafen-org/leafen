@@ -22,22 +22,20 @@ import { ownWords } from "@/lib/textDirection";
 
 const t = (key: string, options?: Record<string, unknown>) => i18next.t(`databaseView:${key}`, options);
 const NO_RECT = { top: 0, bottom: 0, left: 0, right: 0 };
-// Marks where the kind goes in its line, to set it apart in 500 (Notion's).
+// Marks where the kind goes in its line, to set it apart in 500.
 const KIND_MARK = "\u2063";
 
 /**
- * A dashboard filter's "다중 출처 필터링" window under its pill, as Notion's
- * (seen twice on 2026-11-17 at 1440): its head; its icon, a button that opens
- * the icon list, and its name, a field that takes a name only once it names
- * two or more properties, its first property's name standing in it until
- * then; a line saying the filter applies to the properties chosen below,
- * named by their kind; a row for each
- * property it names — the property's mark and name over its source's mark
- * and name, and "×" ("출처 제거하기"); "+ 더 추가하기" while another widget
- * source holds a property of its kind, which lists those; and "완료하기",
- * which, as the head's "×", hands its place to the filter's condition. With
- * its last property taken away it is the card of "+ 필터에 추가하기" again,
- * whose closing takes the filter away.
+ * A dashboard filter's "다중 출처 필터링" window under its pill: its head; its icon,
+ * a button that opens the icon list, and its name, a field that takes a name
+ * only once it names two or more properties, its first property's name
+ * standing in it until then; a line saying the filter applies to the
+ * properties chosen below, named by their kind; a row for each property it
+ * names — the property's mark and name over its source's mark and name, and
+ * "×" ("출처 제거하기"); "+ 더 추가하기" while another widget source holds a property of
+ * its kind, which lists those; and "완료하기", which, as the head's "×", hands
+ * its place to the filter's condition. With its last property taken away it
+ * is the card of "+ 필터에 추가하기" again, whose closing takes the filter away.
  */
 export function MultiSourceWindow({ anchor, filter, properties, sources, exclude, onChange, onRemove, onDone, onClose }: {
   anchor(): HTMLElement | null;
@@ -129,7 +127,7 @@ function MultiSourceEditor({ filter, named, sources, sheet, onChange, onDone }: 
           }}>
           {icon ? <BuiltInIconGlyph icon={icon} size={18} /> : <PropertyIcon property={first} size="regular" />}
         </button>
-        {/* Its first property's name stands in it, the field shut, until it names two or more (Notion's). */}
+        {/* Its first property's name stands in it, the field shut, until it names two or more. */}
         <input className={menuStyles.name} value={named.length > 1 ? multiSource.name ?? "" : ""} placeholder={first.name}
           aria-label={t("multiSourceName")} disabled={named.length < 2} data-multi-source-name
           onChange={(event) => set({ name: event.currentTarget.value })} />

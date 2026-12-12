@@ -1,5 +1,4 @@
-/* A chart's settings in its view's panel, as Notion's (read 2026-11-18 in
-   Chrome at 1440 from the panel's own boxes, bars, a donut and a number):
+/* A chart's settings in its view's panel:
    a group's name is a menu's label — 12px medium in the secondary text's
    color and a 15px line, 6 over it and 8 under, its words 8 in; a row is 28 high, its 20px mark 8 in and its
    name 8 past the mark, what is set in 14px gray giving way to the name, a
@@ -34,16 +33,16 @@
   outline: none;
 }
 
-/* A row that can't be opened is Notion's disabled menu row: the whole row at
-   40%, its words and mark in their own colours (seen 2026-11-18, a count's
-   "계산"), as the view settings' rows are. */
+/* A row that can't be opened is a disabled menu row: the whole row at
+   40%, its words and mark in their own colours, as the view settings' rows
+   are. */
 .row:disabled,
 .row[data-disabled="true"] {
   cursor: default;
   opacity: 0.4;
 }
 
-/* A row's › is icoTer and its mark icoPri, as the view settings' rows'. */
+/* A row's › is in the tertiary icon colour and its mark in the primary icon colour, as the view settings' rows'. */
 .row > svg {
   flex: none;
   color: var(--icon-tertiary);
@@ -92,11 +91,10 @@
   color: inherit;
 }
 
-/* A number's "색상" (Notion's, read 2026-11-18 in Chrome at 1440, dpr 1):
-   the chosen color's 16px swatch, 4 round, 8 before its name, and the
-   sidebar's chevron 4 past the name, turning a quarter to ⌄ in 0.2s while
-   its colors are open (swatch 1217.66–1233.66, name 1241.66–1278, chevron
-   1282–1298, row end 1306). */
+/* A number's "색상": the chosen color's 16px swatch, 4 round, 8 before its
+   name, and the sidebar's chevron 4 past the name, turning a quarter to ⌄
+   in 0.2s while its colors are open (swatch 1217.66–1233.66, name
+   1241.66–1278, chevron 1282–1298, row end 1306). */
 .swatch {
   flex: none;
   width: 16px;
@@ -117,8 +115,7 @@
 }
 
 /* A typed text under its switch: 28 high in a single line, 8 in from the
-   rows' sides and 4 from the rows over and under it, its words 6 in
-   (Notion's number chart title, read 2026-11-18). */
+   rows' sides and 4 from the rows over and under it, its words 6 in. */
 .field {
   width: calc(100% - 16px);
   min-height: 28px;
@@ -147,8 +144,8 @@
   background: transparent;
 }
 
-/* A menu is never under 180 wide (Notion's, read 2026-11-18 from each
-   menu's own style); how wide and how high at most is its own (ChartPopover). */
+/* A menu is never under 180 wide; how wide and how high at most is its own
+   (ChartPopover). */
 .popover {
   position: fixed;
   z-index: 2;
@@ -164,9 +161,8 @@
   box-shadow: var(--shadow-menu);
 }
 
-/* The line over a group's name, in the panel and in a menu (Notion's, read
-   2026-11-18 from the panel's type group and the sort menu's groups): 9
-   under the row over it and 8 in from the rows' sides, the name 12 under it. */
+/* The line over a group's name, in the panel and in a menu: 9 under the row
+   over it and 8 in from the rows' sides, the name 12 under it. */
 .sectionLine {
   flex: none;
   height: 1px;
@@ -175,13 +171,13 @@
 }
 
 /* The search field 12 inside the menu's top and sides, the first choice 12
-   under it (Notion's, read 2026-11-18: a 250 by 287 menu of eight). */
+   under it. */
 .search {
   flex: none;
   padding: 8px 8px 11px;
 }
 
-/* "속성 검색": 28 high, 6 in, 14px, the menu's search ring when typing (Notion's, seen 2026-11-12). */
+/* "속성 검색": 28 high, 6 in, 14px, the menu's search ring when typing. */
 .search > input {
   width: 100%;
   height: 28px;
@@ -206,8 +202,7 @@
 }
 
 /* Under a search or filter field the list rolls on its own, the field
-   staying over it (Notion's number formats, seen 2026-11-18: a 250 by 400
-   menu, its field fixed, the rows 227 wide beside the list's bar). */
+   staying over it. */
 .search + .list {
   min-height: 0;
   overflow-y: auto;
@@ -231,9 +226,7 @@
 }
 
 /* A select of its own (ChartChoiceList's `select`, a number rule's signs):
-   its rows touch and the chosen one keeps the hover's ground (Notion's,
-   read 2026-11-18 in Chrome at 1440 dpr 1: six 28 rows in a 180 by 176
-   box). */
+   its rows touch and the chosen one keeps the hover's ground. */
 .list[data-select="true"] {
   gap: 0;
 }
@@ -257,8 +250,7 @@
 }
 
 /* A choice's mark is a 20 place, a property's drawn 19.2 in the primary
-   icon color and a count's "123" in the words' (Notion's chart menus, read
-   2026-11-18 at 1440 in two tabs: X, Y, "그룹화" and a date's units). */
+   icon color and a count's "123" in the words'. */
 .choice > .icon {
   color: var(--icon-primary);
 }
@@ -268,8 +260,7 @@
 }
 
 /* A line between a menu's kinds of choices, 4 from the rows over and under
-   it — they stand 1 apart themselves (Notion's, read 2026-11-18: the Y
-   axis's 250 by 197 menu of six, a choice 9 under the one over a line). */
+   it — they stand 1 apart themselves. */
 .divider {
   flex: none;
   height: 1px;
@@ -277,14 +268,13 @@
   background: var(--menu-divider);
 }
 
-/* In a phone's settings sheet the chart's groups are the sheet's own, as
-   Notion's (seen 2026-11-18 on the A90 at 411 wide, light, a bar chart's
-   and a number's): a group's name 15px/500 in the secondary text's color,
-   a 16.5 line 16.83 under the group above and 8.83 over its own; the group
-   white and 12 round, its first row 1 down from its top and its last 44
-   high, its line cut; a row 45 high, parted by the sheet's 1px line, its
-   22px mark 13 in, its 17px name 11 on, what is set in 17px gray and an
-   18px › 6 past it, 16 from the end — the sheet's own rows' measures
+/* In a phone's settings sheet the chart's groups are the sheet's own: a
+   group's name 15px/500 in the secondary text's color, a 16.5 line 16.83
+   under the group above and 8.83 over its own; the group white and 12
+   round, its first row 1 down from its top and its last 44 high, its line
+   cut; a row 45 high, parted by the sheet's 1px line, its 22px mark 13 in,
+   its 17px name 11 on, what is set in 17px gray and an 18px › 6 past it, 16
+   from the end — the sheet's own rows' measures
    (DatabaseViewSettingsPanel.module.css .phoneList .item). A number's title
    is 16px, 8 in, in a row of its own under its switch. The line over the
    type's group is the panel's alone. Its menus are drawn on the page's
@@ -337,9 +327,9 @@
   width: 22px;
 }
 
-/* But for the "색상" of a chart with axes or a donut, whose palette Notion
-   keeps 20 in the middle of the 22 place; a number's, which drops its
-   colors down, is 22 (seen 2026-11-18 on the A90, twice each). */
+/* But for the "색상" of a chart with axes or a donut, whose palette stays
+   20 in the middle of the 22 place; a number's, which drops its
+   colors down, is 22. */
 :global([data-phone-settings]) .row[data-chart-setting="color"]:not([data-drop]) > .icon svg {
   width: 20px;
   height: 20px;

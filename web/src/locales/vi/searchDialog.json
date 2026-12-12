@@ -47,7 +47,9 @@
     "remove": "Xóa",
     "clearChosen": "Xóa",
     "noPages": "Không có kết quả",
-    "unchoose": "Xóa {{name}}"
+    "unchoose": "Xóa {{name}}",
+    "sheet": "Bộ lọc",
+    "sortBy": "Sắp xếp theo"
   },
   "date": {
     "today": "Hôm nay",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Mở trong tab mới",
-    "copyLink": "Sao chép liên kết",
     "commandSearch": "Tìm kiếm lệnh",
     "commandSearchEdit": "Nhấp để chỉnh sửa lối tắt",
     "commandSearchTipHeader": "Dùng tìm kiếm ở bất cứ đâu",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Không có kết quả",
-    "inTrash": "Một số kết quả có thể nằm trong các trang đã xóa.",
+    "inTrash": "Các trang đã xóa có thể chứa nội dung bạn đang tìm",
     "searchTrash": "Tìm kiếm trang đã xóa"
   },
   "visits": {
@@ -124,15 +125,5 @@
     "database": "Cơ sở dữ liệu",
     "databasePage": "Cơ sở dữ liệu"
   },
-  "copiedResultLink": "Đã sao chép liên kết kết quả vào khay nhớ tạm",
-  "newTab": {
-    "placeholder": "Mở trong tab mới…",
-    "newPage": "Trang mới",
-    "card": {
-      "badge": "Cài đặt",
-      "breadcrumb": "Leafen / Tạo trang mới",
-      "title": "Tạo trang mới",
-      "description": "Tạo trang Leafen mới"
-    }
-  }
+  "moreFiles_other": "và {{count}} nữa"
 }

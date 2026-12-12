@@ -1,0 +1,29 @@
+/* A phone's bar at the page's top names nothing: the page's name, its marks
+   and its lock wait until the title has scrolled up under the bar
+   (TopBarPhoneTitle.tsx). */
+.path[data-phone-title="top"] > * {
+  visibility: hidden;
+}
+/* Scrolled away, the name and its marks on one line, the page above it on a
+   second, both together in the bar's middle: the name 17px semibold, as a
+   phone app's bar title, the page above 12px medium in grey. */
+.path[data-phone-title="away"] {
+  flex-wrap: wrap;
+  align-content: center;
+}
+.path[data-phone-title="away"] [data-topbar-crumb-label] {
+  font-size: 17px;
+  font-weight: 600;
+}
+.parent {
+  flex: 1 0 100%;
+  min-width: 0;
+  padding-inline-start: 6px;
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

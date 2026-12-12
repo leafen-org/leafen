@@ -130,11 +130,12 @@
     "prepare": "Siapkan brankas saya",
     "masterNote": "Kata sandi master Anda terpisah dari kata sandi Leafen Anda, dan jika Anda melupakannya, tidak ada yang dapat memulihkannya.",
     "prepared": "Disiapkan untuk {{email}} · hingga {{until}}",
-    "steps": {
-      "item1": "Di layar login aplikasi Bitwarden, pilih ‘Dihosting sendiri’ dan masukkan alamat server di atas.",
-      "item2": "Di bagian ‘Buat akun’, gunakan email ini dan pilih kata sandi master baru.",
-      "item3": "Masuk dengan email dan kata sandi master tersebut."
+    "signupSteps": {
+      "item1": "Tekan ‘Buat akun di web vault’ di bawah dan pilih kata sandi utama baru untuk email ini.",
+      "item2": "Di layar login aplikasi Bitwarden, pilih ‘Dihosting sendiri’ dan masukkan alamat server di atas.",
+      "item3": "Masuk dengan email dan kata sandi utama itu."
     },
+    "makeAccount": "Buat akun di web vault",
     "otherEmail": "Gunakan email lain",
     "made_other": "{{email}} · dibuat {{date}} · {{count}} item",
     "devices": "Perangkat",
@@ -146,7 +147,7 @@
     "resetWarning": "Semua yang ada di brankas akan dihapus secara permanen. Gunakan ini hanya jika Anda lupa kata sandi utama.",
     "resetConfirm": "Hapus",
     "keep": "Simpan",
-    "footnote": "Jika aplikasi Bitwarden tidak dapat terhubung, “Buka tanpa masuk” harus aktif di Pengaturan → Server → Aplikasi → Penggunaan brankas. Administrator server dapat mengaktifkannya.",
+    "footnote": "Jika aplikasi Bitwarden tidak dapat terhubung, ‘Buka tanpa login’ harus aktif di Admin server → Katalog aplikasi → Penggunaan vault. Administrator server dapat mengaktifkannya.",
     "loading": "Memuat...",
     "noOrganization": "Brankas ini digunakan di dalam organisasi; buka dari salah satu ruang kerja organisasi tersebut.",
     "shared": "Brankas bersama",
@@ -297,6 +298,7 @@
       "lossKept": "File yang tidak disimpan Leafen (SVG, HTML, file kosong)",
       "lossKeptWhy": "Tidak dipindahkan"
     },
+    "obsidianTitle": "Obsidian (Simpan Jarak Jauh)",
     "obsidianSteps": {
       "item1": "Instal Remotely Save dari plugin komunitas Obsidian dan pilih WebDAV sebagai layanan jarak jauh.",
       "item2": "Masukkan alamat di bawah sebagai alamat server, nama pengguna dan kata sandi dari kata sandi aplikasi, jenis autentikasi basic, dan kedalaman ‘only supports depth 1’.",
@@ -336,6 +338,7 @@
     "unsaved": "Belum disimpan",
     "notSaved": "Tidak dapat menyimpan",
     "notSavedNotice": "Tidak dapat menyimpan file. Coba lagi.",
+    "printFailed": "Tidak dapat mencetak. Coba lagi.",
     "select": "Pilih"
   },
   "hwp-viewer": {
@@ -431,7 +434,7 @@
     "disconnect": "Putus koneksi",
     "connected": "Terhubung dengan email dan token API Anda.",
     "notConnected": "Hubungkan akun Anda dengan email dan token API.",
-    "credentialsOff": "Administrator harus mengizinkan orang menghubungkan akun ke aplikasi ini terlebih dahulu (pengaturan aplikasi ini di Pengaturan › Server › Aplikasi).",
+    "credentialsOff": "Administrator harus lebih dulu mengizinkan orang menghubungkan akun ke aplikasi ini (pengaturan aplikasi ini di Admin server → Katalog aplikasi).",
     "credentialsMissing": "Hubungkan akun Confluence Anda terlebih dahulu.",
     "load": "Tampilkan ruang",
     "loadingSpaces": "Membaca ruang situs…",
@@ -586,11 +589,21 @@
     "printFailed": "Tidak dapat mencetak",
     "downloadFailed": "Tidak dapat mengunduh",
     "openElsewhere": "File lain dibuka dari halamannya: jendela ini mengedit file yang Anda buka di sini.",
+    "newElsewhere": "Dokumen baru dibuat di Pustaka Leafen → Dokumen, lewat “Dokumen baru”: jendela ini hanya mengedit file yang Anda buka di sini.",
     "exportElsewhere": "Format lain tidak dapat diekspor dari sini. Unduh file dari halamannya, atau cetak untuk menyimpannya sebagai PDF."
   },
   "outsideAddress": {
-    "administrator": "Aktifkan Tailscale (alamat publik gratis) di Pengaturan → Server → Akses dari luar: Leafen akan mendapatkan alamat https, dan alamat ini akan berubah menjadi alamat tersebut.",
-    "member": "Setelah administrator server mengaktifkan Pengaturan → Server → Akses dari luar, Leafen akan memiliki alamat https dan alamat ini akan berubah menjadi alamat tersebut. Mintalah kepada administrator server.",
+    "administrator": "Aktifkan Tailscale (alamat publik gratis) di Admin server → Akses dari luar: Leafen mendapat alamat https, dan alamat ini berubah menjadi alamat itu.",
+    "member": "Setelah administrator server mengaktifkan Admin server → Akses dari luar, Leafen memiliki alamat https dan alamat ini berubah menjadi alamat itu. Mintalah kepada administrator.",
     "turnOn": "Aktifkan akses dari luar"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "File rusak atau bukan dokumen PDF.",
+      "docx": "File rusak atau bukan dokumen Word.",
+      "pptx": "File ini rusak atau bukan presentasi PowerPoint.",
+      "hangul": "File ini rusak atau bukan dokumen Hangul."
+    },
+    "next": "Unduh file ini untuk membukanya dengan aplikasi lain."
   }
 }

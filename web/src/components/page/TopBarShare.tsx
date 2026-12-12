@@ -46,6 +46,7 @@ import { pageTitle, shareParentTitle, topOfPagesAbove, type ShareMutationOutcome
 import { listWorkspaceApps } from "../settings/WorkspaceAppAccounts";
 import { shareSubjectOf, useShareRules } from "./useShareRules";
 import { tellShareEditedPage } from "./shareEditsPage";
+import { sharesThroughDevice, shareThroughDevice } from "./shareThroughDevice";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 
 type ShareTab = "share" | "publish";
@@ -61,7 +62,7 @@ function publicHref(state: PublicMutationState | null) {
   return serverUrl(`/share/${encodeURIComponent(link.token)}`);
 }
 
-/** The page's share window: a touch screen's is the phone's sheet, as Notion's iPad (TouchSheetLayout). */
+/** The page's share window: a touch screen's is the phone's sheet (TouchSheetLayout). */
 export function TopBarShare(props: Parameters<typeof ShareWindow>[0]) {
   return <TouchSheetLayout><ShareWindow {...props} /></TouchSheetLayout>;
 }
@@ -96,14 +97,14 @@ function ShareWindow({
   onClose: () => void;
   /** Where its results are said; without one (a row page's menu) the product's toasts, so every way in says the same. */
   onStatus?: ProductStatusSink;
-  /** "게시"'s "복원" for a page in the trash, whether it came out; the window stays and reads it again, as Notion's (seen 2026-11-13). */ onRestore?: () => Promise<boolean>;
+  /** "게시"'s "복원" for a page in the trash, whether it came out; the window stays and reads it again. */ onRestore?: () => Promise<boolean>;
 }) {
   const { t } = useTranslation(["topBar", "common", "siteBuilder"]), toast = useOptionalProductToast();
   const onStatus: ProductStatusSink = givenStatus ?? ((message, tone) => { if (tone && message) toast?.notify(message, tone); });
   const untitled = untitledPageDisplayTitle("page");
   const dialogRef = useRef<HTMLDivElement>(null);
   const inviteInputRef = useRef<HTMLInputElement>(null);
-  // No button on its notice: this window is the share window (Notion, 2026-11-07).
+  // No button on its notice: this window is the share window.
   const notifyPageLinkCopied = usePageLinkCopyNotice(session, page.id);
   const backdropRef = useRef<HTMLDivElement>(null);
   const operationRef = useRef<AbortController | null>(null);
@@ -231,7 +232,7 @@ function ShareWindow({
       invite.noteRefusal(error, input);
       // A change sent without the server's answer isn't read back now: that
       // read waits on the same network, and the window stayed locked under
-      // its words (2026-11-06). It is read again once the server answers.
+      // its words. It is read again once the server answers.
       if (isUncertainWrite(error)) return "failed";
       try {
         const recovered = await publicMutationService.state(session, subject, controller.signal);
@@ -273,10 +274,9 @@ function ShareWindow({
     onClose();
   }
 
-  // Closing with an invite not yet sent asks first, as Notion's (seen 2026-10-05): "예" drops it; "취소" gives the keys back where they
-  // were (confirmAction) — the field after Escape in it, nothing after a press outside or on 공유 — as Notion's (twice on 2026-11-15 in
-  // Chrome 1440, different tabs, no script before, the screen and a letter after). Chosen people, a message or a refused address make
-  // a draft; words typed in the field alone close at once, as Notion's (seen 2026-10-28, 2026-11-04).
+  // Closing with an invite not yet sent asks first: "예" drops it; "취소" gives the keys back where they
+  // were (confirmAction) — the field after Escape in it, nothing after a press outside or on 공유. Chosen people, a message or a refused address make
+  // a draft; words typed in the field alone close at once.
   function close() {
     if (!invite.unsent) {
       closeNow();
@@ -285,22 +285,24 @@ function ShareWindow({
     void askDiscardInvite(t).then(discard => { if (discard) closeNow(); });
   }
 
+  // A phone's link goes to the device's share window (shareThroughDevice.ts); refused there, it is copied.
+  async function sendLink(target: "web" | "page", value: string) { if (!sharesThroughDevice() || !(await shareThroughDevice(value))) await copyLink(target, value); }
   async function copyLink(target: "web" | "site" | "page", value: string) {
     if (!value || !(await copyText(value, clipboardBounds))) {
       onStatus(t("topBar:toast.couldntCopyLink"), "error");
       return;
     }
     setCopied(target);
-    // The page's own address says who can open it, as the top bar's copy does; a web link only that it was copied (Notion, 2026-11-13).
+    // The page's own address says who can open it, as the top bar's copy does; a web link only that it was copied.
     if (target === "page") { notifyPageLinkCopied(); return; }
     onStatus(target === "site" ? t("siteBuilder:copied") : t("topBar:copiedLink"), "default");
   }
 
   async function removePermission(permission: PublicMutationPermission) {
     const other = permission.otherAccess;
-    // As Notion's (seen 2026-10-06): taking a share away from someone who still opens the page another way says so first
+    // Taking a share away from someone who still opens the page another way says so first
     // (an untitled database above as "새 데이터베이스", shareParentTitle); else it just goes, its row leaving the list
-    // with no notice after it (seen 2026-12-03 for an address and twice for an account, two tabs at two times).
+    // with no notice after it.
     if (other) {
       const source = other.source === "teamspace" ? t("topBar:otherAccessTeamspace", { name: other.label })
         : other.source === "page" ? shareParentTitle({ title: other.label, database: other.database })
@@ -334,8 +336,7 @@ function ShareWindow({
 
   const updateGeneralAccess = (change: GeneralAccessChange) => changeAt("general", () => changeGeneralAccess(change));
 
-  // The workspace's row and the web's are each the page's own, as Notion's
-  // (seen 2026-11-08): choosing one adds it and leaves the other as set, a
+  // The workspace's row and the web's are each the page's own: choosing one adds it and leaves the other as set, a
   // row's "제거" takes it alone off and "초대받은 사용자만" takes both off.
   async function changeGeneralAccess(change: GeneralAccessChange) {
     if (change === "web") return await runMutation({ action: "set_web_sharing", enabled: true,
@@ -427,7 +428,7 @@ function ShareWindow({
           style={headHidden ? { display: "none" } : undefined}>
           {(["share", "publish"] as ShareTab[]).map(tab => <Tab key={tab} id={tab} className={styles.shareTab}
             data-active={activeShareTab === tab ? "true" : undefined}>{t(tab === "share" ? "topBar:share" : "topBar:publish")}
-            {/* A published page's "게시" carries a blue dot, as Notion's (seen 2026-11-05). */}
+            {/* A published page's "게시" carries a blue dot. */}
             {tab === "publish" && state?.site?.published ? <span className={styles.shareTabDot} aria-hidden="true" /> : null}</Tab>)}
         </TabList></TopBarShareHead>
         <TabPanel id="share">
@@ -449,7 +450,7 @@ function ShareWindow({
             onAgentGrantScope={scope => void runMutation({ agentGrantScope: scope })} pageRules={pageRules}
             propertyRules={PropertyRules && rules.database ? <PropertyRules session={session} workspaceId={page.workspaceId}
               pageId={page.id} databaseId={rules.databaseId} disabled={controlsDisabled} onCountChange={pageRules.countChanged} /> : null}
-            onCopy={() => void (webLink ? copyLink("web", webLink) : copyLink("page", (pageUrl ?? absolutePageUrl(page.id))))}
+            onCopy={() => void sendLink(webLink ? "web" : "page", webLink || (pageUrl ?? absolutePageUrl(page.id)))}
             editRequest={canRequestEdit ? <TopBarEditRequest page={page} session={session} onStatus={onStatus} className={access.readStripRequest} /> : null}
             pageTitle={pageTitle(page, untitled)} subjectTitle={subject !== page.id ? page.shareTitle : undefined} privateTop={privateTop ? pageTitle(privateTop, untitled) : undefined}
             onPrivateOwnerRole={role => void changePrivateOwner(role, Boolean(page.parentId) && !stateRef.current?.shareUnlink)}
@@ -477,7 +478,7 @@ function ShareWindow({
         </TabPanel>
       </Tabs>
   );
-  // A phone's share is Notion's "공유 설정" sheet (seen 2026-10-27), "완료" at its right, its help's "?" at its left (seen 2026-12-03).
+  // A phone's share is the "공유 설정" sheet, "완료" at its right, its help's "?" at its left.
   if (phone) return (
     <PhoneSheet title={t("topBar:shareSettings")} label={t("topBar:shareDialog", { pageTitle: page.shareTitle || pageTitle(page, untitled) })} sheetRef={dialogRef}
       headEven start={<SharePhoneHelp />} onClose={close} action={{ label: t("common:actions.done"), onPress: close }} onKeyDown={routeOverlayKeyDown} bodyClassName={fill.body}

@@ -1,8 +1,8 @@
-/* A database's automations on a desktop, as Notion's (seen 2026-10-25 at
-   1280px): a 290px panel at the right where the view settings open; a 42px
-   head (14/16/6/12 in) with "←" 24×22, "자동화" 14/600 and a round 20px "×";
-   a 266×28 search; 266px white cards 12px apart, 16/16/13 in, rounded 10;
-   a blue 258×28 "+ 새 자동화" in a 20px band. */
+/* A database's automations on a desktop: a 290px panel at the right where
+   the view settings open; a 42px head (14/16/6/12 in) with "←" 24×22,
+   "자동화" 14/600 and a round 20px "×"; a 266×28 search; 266px white cards
+   12px apart, 16/16/13 in, rounded 10; a blue 258×28 "+ 새 자동화" in a 20px
+   band. */
 .panel {
   position: fixed;
   z-index: 1001;
@@ -11,8 +11,8 @@
   bottom: 0;
   display: flex;
   flex-direction: column;
-  /* 290px inside its 1px line, as Notion's 12px + 266px card + 12px, in
-     the view settings' column (dockedPanelColumn.module.css). */
+  /* 290px inside its 1px line, 12px + a 266px card + 12px, in the view
+     settings' column (dockedPanelColumn.module.css). */
   width: min(291px, 100vw);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -21,10 +21,9 @@
   color: var(--text-default);
 }
 
-/* An inline database's, as Notion's (seen 2026-11-15 at 1440): a 290px
-   popover where its view settings open, rounded 10 with a menu's shadow, as
-   tall as its cards, the page beside it unchanged (automationListPopover);
-   on a menu's ground, #252525 in dark. */
+/* An inline database's: a 290px popover where its view settings open,
+   rounded 10 with a menu's shadow, as tall as its cards, the page beside it
+   unchanged (automationListPopover); on a menu's ground, #252525 in dark. */
 .panel.popover {
   inset-inline-end: auto;
   bottom: auto;
@@ -35,11 +34,7 @@
   box-shadow: var(--shadow-menu);
 }
 
-/* As beside the view settings, only a feed's column narrows beside it. */
-:global(html[data-database-automations-open] [data-page-scroll][data-page-scroll-feed="true"]) {
-  padding-inline-end: min(calc(291px + var(--dock-gap, 0px)), 100vw);
-}
-
+/* Its words 16px in, or its "←" 12 in (10 with its own -2) and the words 8 after it. */
 .head {
   display: flex;
   flex: none;
@@ -48,7 +43,11 @@
   min-height: 42px;
   box-sizing: border-box;
   padding-block: 14px 6px;
-  padding-inline: 12px 16px;
+  padding-inline: 16px;
+}
+
+.head[data-back] {
+  padding-inline-start: 12px;
 }
 
 .back {
@@ -67,8 +66,17 @@
   background: var(--bg-hover);
 }
 
-.title {
+/* The head's words and, 4px after them, their "?" to the guide. */
+.titleRow {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.title {
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   font-size: 14px;
@@ -86,8 +94,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  /* Notion's round close in either theme (seen 2026-11-15 dark: rgba(255, 255, 235, 0.1), under the
-     pointer 0.153). */
+  /* A round close in either theme. */
   background: var(--round-close-bg);
   color: var(--icon-secondary);
 }
@@ -132,12 +139,12 @@
   outline: none;
 }
 
-/* The first card 24px under the search, as Notion's (its help card's place, left out). */
+/* The first card 36px under the search, with no help card over it. */
 .list {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 24px 12px 12px;
+  padding: 36px 12px 12px;
 }
 
 .note {
@@ -147,8 +154,7 @@
   line-height: 18px;
 }
 
-/* Raised a step from the list's ground, as Notion's (seen 2026-11-15 dark:
-   #202020 in the panel and the popover alike, unchanged under the pointer). */
+/* Raised a step from the list's ground. */
 .card {
   position: relative;
   border: 1px solid var(--border-default);
@@ -189,7 +195,7 @@
 }
 
 /* "⏸ 중단됨" after its name: its 12px mark 3px before 10/500 words, 13px a line, grey on a 4px-round tint 2px 4px
-   in — 49 by 17, as Notion's chip of either kind (seen 2026-11-15 twice at 1440 dark: 48.95 by 17). */
+   in — 49 by 17, a chip of either kind. */
 .status {
   display: inline-flex;
   flex: none;
@@ -197,7 +203,7 @@
   gap: 3px;
   padding: 2px 4px;
   border-radius: 4px;
-  /* Notion's grey mark ground, rgba(255, 255, 235, 0.1) in dark; its grey the same in both themes (seen 2026-11-15). */
+  /* The grey mark ground, rgba(255, 255, 235, 0.1) in dark; its grey the same in both themes. */
   background: var(--action-mark-gray-bg);
   color: rgb(142, 139, 134);
   font-size: 10px;
@@ -210,9 +216,7 @@
   height: 12px;
 }
 
-/* "⚠ 유효하지 않음" red on red (Notion's as the page opens, seen 2026-11-11 for
-   an automation on a deleted property; grey only until the page is read again
-   right after the property goes): its accent red, rgb(229, 100, 88) light and dark. */
+/* "⚠ 유효하지 않음" red on red: its accent red, rgb(229, 100, 88) light and dark. */
 .status[data-invalid] {
   background: var(--action-mark-red-bg);
   color: var(--danger);
@@ -250,8 +254,8 @@
   width: 26px;
   height: 26px;
   box-sizing: border-box;
-  /* On the page's own ground in a thin line, as Notion's (seen 2026-11-15 dark: #191919 in
-     rgba(255, 255, 243, 0.082)); under the pointer that ground tinted as a hovered row. */
+  /* On the page's own ground in a thin line; under the pointer that ground tinted as a
+     hovered row. */
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   background: var(--bg-app);
@@ -261,7 +265,7 @@
 .card:hover .dots,
 .card[data-menu-open] .dots,
 .dots:focus-visible,
-/* A touch screen shows it on every card, no pointer bringing it (Notion's iPad, seen 2026-11-13). */
+/* A touch screen shows it on every card, no pointer bringing it. */
 :global([data-touch="true"]) .dots {
   opacity: 1;
   pointer-events: auto;
@@ -351,8 +355,7 @@
   content: "";
 }
 
-/* Each row's mark in its words' colour, as Notion's (seen 2026-11-11: "편집",
-   "복제", "삭제" rgb(240, 239, 237) dark). */
+/* Each row's mark in its words' colour. */
 .menuIcon {
   display: inline-flex;
   flex: none;
@@ -367,8 +370,8 @@
   min-width: 0;
 }
 
-/* A card's name and sentence in a dark tip at its left, as Notion's: 12px, 5px 8px in, rounded 6, at most 300 wide (seen 2026-11-15),
-   with every dark tip's shadow (--shadow-tip, seen 2026-11-21 at 1440, dpr 1, dark). */
+/* A card's name and sentence in a dark tip at its left: 12px, 5px 8px in, rounded 6, at most 300 wide, with every dark tip's shadow
+   (--shadow-tip). */
 .tip {
   position: fixed;
   z-index: 1200;

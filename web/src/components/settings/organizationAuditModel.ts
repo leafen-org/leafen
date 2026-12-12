@@ -1,6 +1,8 @@
 import type { OrganizationAdminRole, OrganizationRole, OrganizationSettingsAuditEvent } from "@/organizationWire.generated";
 import { formatFileSize } from "@/components/database/files";
 import { organizationAdminRoleLabel, organizationRoleLabel } from "./organizationSettingsModel";
+import { appText } from "@/components/admin/administratorAppsApi";
+import { i18next } from "@/i18n";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -22,9 +24,12 @@ function personTarget(event: OrganizationSettingsAuditEvent) {
   return PERSON_TARGETS.has(event.targetType) || (typeof event.metadata?.userId === "string" && Boolean(event.metadata.userId));
 }
 
-/** The member a group took or lost: by the name the line kept, or, their account gone, "알 수 없는 사용자". */
-function auditMember(metadata: Record<string, unknown>, t: Translate) {
-  if (typeof metadata.member === "string") return metadata.member;
+/**
+ * The member a group or a share took or lost: by the name the line kept — an app's own account as "〈앱〉 (앱)"
+ * (targetApp) — or, their account gone, "알 수 없는 사용자".
+ */
+function auditMember(metadata: Record<string, unknown>, t: Translate, app = "") {
+  if (typeof metadata.member === "string") return app && metadata.member ? t("appAccountName", { name: metadata.member }) : metadata.member;
   return typeof metadata.memberId === "string" && metadata.memberId ? t("auditUnknownPerson") : "";
 }
 
@@ -33,8 +38,7 @@ function auditMember(metadata: Record<string, unknown>, t: Translate) {
 const RECORD_ID = /^[a-z0-9]{15}$/;
 
 /**
- * An audit event's name, as Notion's audit log names its events ("멤버
- * 초대", "팀스페이스 생성됨", its guide read 2026-10-08). A call made with a
+ * An audit event's name. A call made with a
  * person's key names the key's connection. An event Leafen doesn't name yet
  * reads as "기타 이벤트", never as its stored action, which only the CSV
  * carries (2026-11-13: a workspace group's lines read
@@ -59,7 +63,7 @@ export function organizationAuditKindLabel(event: OrganizationSettingsAuditEvent
 /**
  * Every kind of event the log names, as the filter offers them: each one its
  * catalog words (`auditEvents`, nested by the action's dots), and a key's
- * policy change, which has its own words. Notion's audit log filter offers
+ * policy change, which has its own words. The filter offers
  * all its kinds, not only those on the page read so far (2026-12-01: a week
  * of content reads left only their kinds in the filter, and an
  * administrator's invites, teamspaces and settings changes couldn't be picked).
@@ -123,8 +127,9 @@ export function organizationAuditActor(
   if (event.actorId === "scim") return "SCIM";
   const self = organizationAuditSelf(event) ? organizationAuditTarget(event, t, names) : "";
   const person = names[event.actorId] || event.actorName || self || (event.actorId ? t("auditUnknownPerson") : "");
-  // A change through an agent's or an integration's connection names it beside the person, as the CSV's line does.
-  const through = event.action !== "connection.request" && (event.metadata?.via === "mcp" || event.metadata?.via === "api")
+  // A change through an agent's or an integration's connection names it beside the person, as the CSV's line does;
+  // an app's own account, which works through its app's connection alone, is named once ("〈앱〉 (앱)").
+  const through = event.action !== "connection.request" && !event.actorApp && (event.metadata?.via === "mcp" || event.metadata?.via === "api")
     && typeof event.metadata?.client === "string" ? event.metadata.client : "";
   return person && through ? t("auditThrough", { person, connection: through }) : person;
 }
@@ -184,7 +189,7 @@ function organizationAuditChange(event: OrganizationSettingsAuditEvent, t: Trans
   const word = (value: unknown) => organizationLine ? organizationValueWord(event.action, value, t)
     : typeof value === "string" && value ? t(`auditRoles.${value}`, { defaultValue: value }) : t("auditRoles.none");
   const parts: string[] = [];
-  const member = auditMember(metadata, t);
+  const member = auditMember(metadata, t, event.targetApp);
   if (member) parts.push(member);
   const property = metadata.creator === true ? t("auditRuleCreator") : typeof metadata.property === "string" ? metadata.property : "";
   if (property) parts.push(property);
@@ -205,7 +210,7 @@ function shareChange(event: OrganizationSettingsAuditEvent, t: Translate) {
   const role = (value: unknown) => typeof value === "string" && value ? t(`auditRoles.${value}`, { defaultValue: value }) : t("auditRoles.none");
   const parts: string[] = [];
   const member = metadata.principalType === "workspace" ? t("auditShareEveryone", { workspace: String(metadata.member ?? "") })
-    : auditMember(metadata, t);
+    : auditMember(metadata, t, event.targetApp);
   if (member) parts.push(member);
   if ("from" in metadata || "to" in metadata) parts.push(`${role(metadata.from)} → ${role(metadata.to)}`);
   return parts.join(" · ");
@@ -336,7 +341,17 @@ export function organizationAuditTargetName(
  */
 function organizationAuditTarget(event: OrganizationSettingsAuditEvent, t: Translate, names: Readonly<Record<string, string>>) {
   if (!event.targetId) return "";
-  if (typeof event.targetName === "string" && event.targetName) return event.targetName;
+  // An app is named in the screen's language as its listings name it, from
+  // the names its line kept; the server's one name (its English) otherwise.
+  const appNames = event.targetType === "app" ? event.metadata?.names : undefined;
+  if (appNames && typeof appNames === "object" && !Array.isArray(appNames)) {
+    const name = appText(appNames as Record<string, string>, i18next.language || "en");
+    if (name) return name;
+  }
+  // An app's own account reads "〈앱〉 (앱)" wherever the log names it.
+  if (typeof event.targetName === "string" && event.targetName) {
+    return event.targetApp && PERSON_TARGETS.has(event.targetType) ? t("appAccountName", { name: event.targetName }) : event.targetName;
+  }
   const known = names[event.targetId];
   if (known) return known;
   if (personTarget(event)) return t("auditUnknownPerson");

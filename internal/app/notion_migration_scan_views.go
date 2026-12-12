@@ -7,10 +7,11 @@ import (
 )
 
 // A database's views and templates are read once its rows are queued: how
-// many views Notion gives, and its data sources' templates by name, the
-// default marked, as the run makes them the database's templates
-// (notion_import_templates.go), not rows. The scan names them so the plan
-// talks them over, a template being a page Notion keeps apart from the rows.
+// many views Notion gives, and its data sources' templates by name (none for
+// one whose page has no title), the default marked, as the run makes them
+// the database's templates (notion_import_templates.go), not rows. The scan
+// names them so the plan talks them over, a template being a page Notion
+// keeps apart from the rows.
 
 func scanNotionMigrationViews(
 	ctx context.Context, client notionProviderClient, store notionMigrationScanStore, change *notionMigrationScanChange,
@@ -58,7 +59,19 @@ func notionMigrationScanTemplates(ctx context.Context, client notionProviderClie
 			return nil, err
 		}
 		for _, template := range templates {
-			found = append(found, notionMigrationTemplate{Name: template.Name, IsDefault: template.IsDefault})
+			// One listed by the word for a page with no title is named as the
+			// run names it, by its page's own title (notionImportTemplateName).
+			name := template.Name
+			if notionTemplateListedUntitled(name) {
+				page, err := client.page(ctx, template.ID)
+				if err != nil && !notionProviderRefused(err) {
+					return nil, err
+				}
+				if err == nil {
+					name = notionImportTemplateName(name, notionObjectTitle(page))
+				}
+			}
+			found = append(found, notionMigrationTemplate{Name: name, IsDefault: template.IsDefault})
 		}
 	}
 	return found, nil

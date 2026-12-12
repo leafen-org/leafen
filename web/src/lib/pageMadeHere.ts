@@ -82,9 +82,8 @@ export function openPageBeforeMade(session: Session, page: Page, reached: Promis
 
 /**
  * A sub-page made here edits its parent, as the server notes it
- * (placeMadeChildPageBlock) and Notion's shows it: the parent last edited
- * now, by this person, first in a sidebar section sorted by last edit (seen
- * 2026-11-17 twice, the sidebar's '+'), past the frame of the press
+ * (placeMadeChildPageBlock): the parent last edited now, by this person,
+ * first in a sidebar section sorted by last edit, past the frame of the press
  * (pageEditedHere.ts).
  */
 export function tellParentEditedHere(session: Session, page: Pick<Page, "parentId" | "createdAt">) {
@@ -92,8 +91,8 @@ export function tellParentEditedHere(session: Session, page: Pick<Page, "parentI
 }
 
 /**
- * Shows a page made on this device in the press's own frame, as Notion's new
- * page shows at once, though the server can't be reached (2026-11-07: on a
+ * Shows a page made on this device in the press's own frame, so a new page
+ * shows at once, though the server can't be reached (2026-11-07: on a
  * stalled network a new page waited for the server, gave up after 12
  * seconds, and its typed title went; a press
  * answers on the next frame — the add window's "빈 페이지" stayed up while

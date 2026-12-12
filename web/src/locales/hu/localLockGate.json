@@ -7,5 +7,8 @@
   "continueOnlineHint": "A „Folytatás csak online” választásával a készüléken lévő zárolt offline szerkesztések titkosítva maradnak – a készüléken maradnak, és nem szinkronizálódnak, amíg a megfelelő jelmondattal fel nem oldja őket.",
   "wrongPassphrase": "A jelmondat nem megfelelő.",
   "unsupportedBrowser": "A helyi zárolás nem érhető el ebben a böngészőben.",
-  "unsupportedBrowserApp": "Ebben az alkalmazásban nem érhető el a helyi zár."
+  "unsupportedBrowserApp": "Ebben az alkalmazásban nem érhető el a helyi zár.",
+  "awayHint": "A szerver jelenleg nem érhető el. Csak online módban folytathatod: amíg a szerver el nem érhető, egyetlen oldal sem nyílik meg.",
+  "onlineOnlyAwayTitle": "Ez a fül csak online érhető el.",
+  "onlineOnlyAway": "Amíg a szerver nem érhető el, semmi sem látható. Oldd fel a zárolást az eszközön tárolt oldalak megnyitásához."
 }

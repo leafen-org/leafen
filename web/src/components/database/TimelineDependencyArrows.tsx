@@ -25,28 +25,23 @@ export function useTimelineArrows(rects: Readonly<Record<string, TimelineBarRect
 }
 
 /**
- * The timeline's dependency links, as Notion's (read 2026-11-24 in Chrome
- * at 1440, dark, on an owner's synthetic timeline A→B→C, two tabs at
- * different times): a 2px line with an open arrowhead, which takes no
- * pointer, from just inside one bar's end to just before the next one's
- * start (timelineDependencyLine).
+ * The timeline's dependency links: a 2px line with an open arrowhead,
+ * which takes no pointer, from just inside one bar's end to just before
+ * the next one's start (timelineDependencyLine).
  * For one who may change the timeline each line has a 16px band along it
  * that does: pointed at, its arrowhead turns into a red ✕ in a 16px rounded
  * square, and pressing that takes the link away, with nothing asked; the
  * line itself neither changes nor does anything when pressed. For one who
  * only reads it (a published site's visitor) there is no band: nothing
- * changes under the pointer, as Notion's public timeline.
+ * changes under the pointer.
  *
  * Each link is drawn in a layer of its own under the bars, so a bar and its
  * handles take the pointer over a band; the one pointed at rises just over
  * the bars, its line, band and ✕ alike, so the ✕ by the next bar's start
- * takes the press over that bar's edge (Notion's, read 2026-12-03 in Chrome
- * at 1440, dpr 1: one svg per link at 83, bars at 85, the pointed link's at
- * 86; the ✕'s centre and its whole circle answer the press, the edge's
- * resize still takes the pointer above and below it). While a successor is
- * being chosen (`choosing`, the bars show the start handles that take a new
- * link) the one pointed at stays under the bars, so it never covers the
- * handle being aimed at; its ✕ still shows and answers where no bar is.
+ * takes the press over that bar's edge. While a successor is being chosen
+ * (`choosing`, the bars show the start handles that take a new link) the
+ * one pointed at stays under the bars, so it never covers the handle being
+ * aimed at; its ✕ still shows and answers where no bar is.
  *
  * The press hides the line on its own frame and hands the link to `onDelete`
  * after it is painted, which takes it out of the timeline's links and to the
@@ -83,7 +78,7 @@ export function TimelineDependencyArrows({ arrows, markerId, onDelete, choosing 
           <path className={depStyles.depPath} data-timeline-dependency-edge={arrow.key} d={path} markerEnd={shown ? undefined : `url(#${markerId})`} />
           {onDelete ? <g onPointerEnter={() => setPointed(arrow.key)} onPointerLeave={() => setPointed((current) => current === arrow.key ? null : current)}>
             <path className={depStyles.depHit} d={path} data-timeline-dependency-hit={arrow.key} />
-            {/* Its ✕ where its arrowhead was, its far side on the next bar's start, as Notion's. */}
+            {/* Its ✕ where its arrowhead was, its far side on the next bar's start. */}
             {shown ? <g className={depStyles.depDelete} transform={`translate(${mark.x} ${mark.y})`} data-timeline-dependency-delete={arrow.key}
               onPointerDown={hold} onClick={(event) => { event.stopPropagation(); take(arrow); }}>
               <rect width="16" height="16" rx="5" className={depStyles.depDeleteGround} />

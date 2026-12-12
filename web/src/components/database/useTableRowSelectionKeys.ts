@@ -17,35 +17,29 @@ type SelectionKey = Pick<globalThis.KeyboardEvent, "key" | "metaKey" | "ctrlKey"
   | "defaultPrevented" | "target" | "preventDefault" | "stopPropagation">;
 
 /**
- * The keys of a table's selected rows. ⌘D duplicates them, ⌘C copies them,
- * ⌘/ opens their menu and Delete moves them to the trash, unless a field is
- * being typed in. ↑ ↓ choose the row before the first selected or after the
- * last, Shift with them stretching the selection from where it began, past
- * an inline table's first or last row on to its page's blocks — joined to
- * them going down (viewChoiceJoin.ts), the page taking the keys while they
- * are —, and start it with none selected — the card views' rule
- * (viewChoiceSteps.ts), as
- * Notion's table (seen 2026-11-12: 일 4 chosen, ↓ chooses 일 3; Shift+↓
- * 일 4–일 2; ↑ from 일 4 chooses the database's block). Enter chooses the
- * head row's title cell in place of the rows, and Escape there chooses the
- * row again (Notion's, seen 2026-11-12). Escape lets the rows go, focus
- * staying where it is (seen 2026-10-06), and goes on to the layer on top as
- * from the page: a side peek beside them, or holding them, closes with it
- * (seen 2026-11-25, peekBesideEscape.ts). Focus can be left on the page itself,
- * as when a picker from the selection bar closes or Escape turns chosen cells
- * into their rows; the keys still act on them there, and on a control of
- * the view's that keeps them chosen (choiceKeyFromControl: the toolbar's
- * "필터" a filter's Escape gave the focus back to), Enter there doing that
- * control's own as well (controlTakingRowsEnter), and a plain press
- * anywhere but the rows' own controls, or a press that keeps a view's
- * choice (keepsViewChoice: a toolbar control that opens a window, a menu
- * over the rows), lets them go, as pressing a cell or the page does in
- * Notion (seen 2026-11-06). ⌘A chooses every line the table shows, drawn
- * or not, or hands the key to the page around an inline one, the focus
+ * The keys of a table's selected rows. ⌘D duplicates them, ⌘C copies them, ⌘/
+ * opens their menu and Delete moves them to the trash, unless a field is being
+ * typed in. ↑ ↓ choose the row before the first selected or after the last,
+ * Shift with them stretching the selection from where it began, past an inline
+ * table's first or last row on to its page's blocks — joined to them going down
+ * (viewChoiceJoin.ts), the page taking the keys while they are, and start it
+ * with none selected — the card views' rule (viewChoiceSteps.ts). Enter chooses
+ * the head row's title cell in place of the rows, and Escape there chooses the
+ * row again. Escape lets the rows go, focus staying where it is, and goes on to
+ * the layer on top as from the page: a side peek beside them, or holding them,
+ * closes with it. Focus can be left on the page itself, as when a picker from
+ * the selection bar closes or Escape turns chosen cells into their rows; the
+ * keys still act on them there, and on a control of the view's that keeps them
+ * chosen (choiceKeyFromControl: the toolbar's "필터" a filter's Escape gave the
+ * focus back to), Enter there doing that control's own as well
+ * (controlTakingRowsEnter), and a plain press anywhere but the rows' own
+ * controls, or a press that keeps a view's choice (keepsViewChoice: a toolbar
+ * control that opens a window, a menu over the rows), lets them go, as pressing
+ * a cell or the page does. ⌘A chooses every line the table shows,
+ * drawn or not, or hands the key to the page around an inline one, the focus
  * staying where it is (chooseAllInView). Gives back the table's own keydown,
- * and whether the rows are joined to the page's blocks, when the selection
- * bar stays away (Notion's, seen 2026-11-27: its "N개 선택됨" only on rows
- * chosen alone).
+ * and whether the rows are joined to the page's blocks, when the selection bar
+ * stays away.
  */
 export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSelectedRows, onDuplicate, onCopy, onMenu, onTrash }: {
   root: RefObject<HTMLDivElement | null>;
@@ -101,7 +95,7 @@ export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSele
   }
   // Enter: the head row's title cell, chosen as a press would choose it; from
   // a control that keeps the view's choice, held while the ring stays there
-  // (holdChosenCell), as Notion's.
+  // (holdChosenCell).
   function enter(from: Element) {
     const rowId = ends.current?.head ?? [...selectedRows][0];
     const cell = rowId ? rowOf(rowId)?.querySelector<HTMLElement>("[data-table-cell][data-title]")
@@ -121,17 +115,17 @@ export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSele
     if (command && !event.shiftKey && key === "a" && !onCell) chooseAllInView(root.current, ownPage, chooseAll, () => setSelectedRows(new Set()));
     else if (command && !event.shiftKey && key === "d") onDuplicate();
     else if (command && !event.shiftKey && key === "c") onCopy();
-    // ⌘X copies them as cut and moves them to the trash, one ⌘Z bringing them back chosen, as Notion's (seen 2026-11-27).
+    // ⌘X copies them as cut and moves them to the trash, one ⌘Z bringing them back chosen.
     else if (command && !event.shiftKey && key === "x") { onCopy(true); onTrash(); }
-    // ⌘/ opens several rows' menu as the bar's "⋯" does (seen 2026-11-03), one
-    // row's page item menu (TableView, seen 2026-11-12), as Notion's.
+    // ⌘/ opens several rows' menu as the bar's "⋯" does, one row's page item
+    // menu (TableView).
     else if (command && !event.shiftKey && key === "/") onMenu();
     else if (!command && !event.shiftKey && (event.key === "Delete" || event.key === "Backspace")) onTrash();
     else if (!command && !onCell && (event.key === "ArrowDown" || event.key === "ArrowUp")) step(event);
     else if (!command && !onCell && !event.shiftKey && fieldEnter(event)) enter(target);
     // A picker open over them, drawn elsewhere in the page, keeps its Escape: it closes only the picker, as does a
     // window open over the view wherever the focus is (viewWindowEscape.ts). One from them goes on to the layer on
-    // top as from the page, unprevented yet (Notion's: rows let go and peek closed at once).
+    // top as from the page, unprevented yet.
     else if (!command && !event.shiftKey && event.key === "Escape" && root.current?.contains(event.target as Node)
       && !escapeForWindowOver(root.current, event)) { letGo(); routeOverlayKeyDown(event); }
     else return;
@@ -163,9 +157,8 @@ export function useTableRowSelectionKeys({ root, readOnly, selectedRows, setSele
       if (event.key !== "Escape" && (onPage() || choiceKeyFromControl(event.target, event.key, root.current))) keys.current(event);
     };
     // Escape from there lets them go before a layer on top hears it, the document's turn coming before the window's
-    // (overlayLayer.ts): a side peek closes with them, as Notion's (seen 2026-11-25: a row chosen by a chosen cell's
-    // Escape, the peek open, one Escape let it go and closed the peek); a picker holding the focus keeps its own, and
-    // a window open over the view takes it alone (viewWindowEscape.ts).
+    // (overlayLayer.ts): a side peek closes with them; a picker holding the focus keeps its own, and a window open
+    // over the view takes it alone (viewWindowEscape.ts).
     const onEscape = (event: globalThis.KeyboardEvent) => {
       if (event.key === "Escape" && !event.defaultPrevented && !imeComposing(event) && onPage() && !join.joinedNow() && !escapeForWindowOver(root.current, event)) letGoNow.current();
     };

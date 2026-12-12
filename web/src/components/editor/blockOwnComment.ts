@@ -9,9 +9,8 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 /**
  * A block's own "댓글" — its menu's, its handle's, its mark's, ⌘⇧M with the
  * caret in it, a phone's tools — on its words (openBlockComment). A callout's
- * words are the line it opens with, which Leafen keeps as its first child, as
- * Notion's discussion on a callout carries its text (seen 2026-11-22:
- * text-context "알림 글").
+ * words are the line it opens with, which Leafen keeps as its first child,
+ * so a discussion on a callout carries its text.
  */
 export function commentOnOwnBlock(adapter: Pick<NativeEditorGraphAdapter, "pageId" | "graph" | "text">, block: GraphBlock, unmarked = false) {
   const opening = block.type === "callout" ? adapter.graph.blocks.find((candidate) => candidate.parentId === block.id) : undefined;
@@ -38,11 +37,10 @@ const openingLine = (adapter: WordsAdapter, block: GraphBlock) => block.type ===
  * Whether a block is a line of text of any kind with no character of its own
  * — a callout, none in the line it opens with either: it takes no comment of
  * its own, no "댓글" in its menu, ⌘⇧M with it chosen or the caret in it does
- * nothing and leaves it chosen, and its line has no "💬+" at its end, as
- * Notion's (seen 2026-12-03 in Chrome at 1440, dpr 1, in two tabs at two
- * times: an empty line, heading, list item, quote, toggle, callout and code,
- * and a toggle or a list item with no words but a line inside it; a line of
- * spaces takes one, as a mention or an equation alone did, seen once). Any
+ * nothing and leaves it chosen, and its line has no "💬+" at its end (an
+ * empty line, heading, list item, quote, toggle, callout and code, and a
+ * toggle or a list item with no words but a line inside it; a line of
+ * spaces takes one, as a mention or an equation alone does). Any
  * other block — a picture waiting for its file too — takes one.
  */
 export function wordlessBlock(adapter: WordsAdapter, block: GraphBlock) {
@@ -55,7 +53,7 @@ export function wordlessBlock(adapter: WordsAdapter, block: GraphBlock) {
  * Whether a block is such a line with nothing inside it either — a callout,
  * nothing but the empty line it opens with: its menu has no "여기에서 발표"
  * either, which a toggle or a list item with no words but a line inside it
- * keeps (Notion's, seen the same two ways).
+ * keeps.
  */
 export function emptyBlock(adapter: WordsAdapter, block: GraphBlock) {
   if (!wordlessBlock(adapter, block)) return false;

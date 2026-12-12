@@ -7,15 +7,14 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Two of Notion's request controls (Settings › Requests › Controls and
-// Security › Members & guests, seen 2026-11-21 in the business trial's
-// owner): "멤버가 게스트 초대를 요청할 수 있도록 허용" — while only owners
+// Two request controls (Settings › Requests › Controls and Security ›
+// Members & guests): "멤버가 게스트 초대를 요청할 수 있도록 허용" — while only owners
 // invite guests, whether a member may ask an owner to — and "제한된 멤버가
 // 개인 페이지를 만들 수 있도록 허용" (베타) — whether a restricted member makes
 // private pages. Both start on. With the first off a member's guest invite is
 // refused outright and no request is taken; with the second off a restricted
 // member makes no private page and moves none to the top of their private
-// pages, keeping those they have, as Notion's row says.
+// pages, keeping those they have, as its row says.
 
 // guestInviteRefusal is how a share bringing a guest from a member is refused
 // while only owners invite guests: an owner's approval to ask for, or, while
@@ -29,9 +28,9 @@ func guestInviteRefusal(policy storedOrganizationSharingSecurityPolicy) error {
 
 // errGuestRequestNeedsFullAccess refuses asking for a guest on a page by
 // someone who may open it but not share it: only someone with full access
-// shares a page or asks for a guest on it, as Notion's share window keeps
-// its invite field shut for anyone else and points them to asking for full
-// access (seen 2026-11-29 with a guest who may edit). It said there was no
+// shares a page or asks for a guest on it, the share window keeping its
+// invite field shut for anyone else and pointing them to asking for full
+// access. It said there was no
 // such request before.
 var errGuestRequestNeedsFullAccess = errors.New("guest request needs full access")
 

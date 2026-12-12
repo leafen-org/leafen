@@ -94,7 +94,7 @@
   "setupTitle": "Te damos la bienvenida a Leafen",
   "setupBody": "Elige tu nombre y listo. Como eres el primero aquí, tú te encargas de este Leafen.",
   "setupBodyCode": "Elige tu nombre, ingresa el código de configuración y listo. Como eres la primera persona aquí, te encargas de este Leafen.",
-  "setupBackupsOff": "Las copias de seguridad programadas están desactivadas por ahora: cuando entres, actívalas en Configuración → Servidor → Copias de seguridad.",
+  "setupBackupsOff": "Las copias de seguridad programadas están desactivadas por ahora: cuando entres, actívalas en Administración del servidor → Copias de seguridad.",
   "setupCode": "Código de configuración",
   "setupCodeRequired": "Ingresa el código de configuración.",
   "setupCta": "Continuar",
@@ -108,6 +108,13 @@
   "passwordMismatch": "Las contraseñas no coinciden.",
   "changePasswordCta": "Cambiar contraseña y continuar",
   "signOutInstead": "Cerrar sesión",
+  "authorizationFailed": {
+    "title": "No se puede conectar la app",
+    "client": "La app no envió ningún ID de cliente, o envió uno que no está registrado en este servidor. Avísale al desarrollador de la app.",
+    "redirect": "Falta la dirección a la que la app pidió volver, o no es una dirección registrada para ella. Avísale al desarrollador de la app.",
+    "capacity": "Este servidor no tiene espacio para otra app de agente en este momento. Inténtalo de nuevo más tarde o pregúntale al administrador del servidor.",
+    "cancel": "Cancelar"
+  },
   "notionConsent": {
     "titlePending": "Conectar una app",
     "title": "Conectar {{client}}",
@@ -198,7 +205,7 @@
     "later": "Más tarde",
     "open": "Abrir"
   },
-  "serverAdminSeesAll": "Los administradores de este servidor pueden ver todo lo que hay en el servidor.",
+  "serverAdminSeesAll": "Los administradores de este servidor gestionan las cuentas y la forma en que las personas inician sesión, y respaldan todo el servidor.",
   "deviceCodeTitle": "Iniciar sesión con código",
   "deviceCodeHint": "En un dispositivo con sesión iniciada, elige el nombre del espacio de trabajo en la barra lateral → Agregar un dispositivo para obtener un código y un QR.",
   "deviceCodeNoDevice": "¿No hay ningún dispositivo con sesión iniciada?",
@@ -412,6 +419,7 @@
   "setupRestoreManual": "La próxima vez que se inicie, el servidor abrirá lo que se restauró. Cierra el servidor o la app y vuelve a abrirlo. Cuando vuelva, este navegador entrará como la cuenta del propietario del servidor.",
   "setupRestoreManualApp": "El servidor abrirá con lo que se restauró la próxima vez que se inicie. Cierra la app y vuelve a abrirla. Cuando vuelva, esta app entrará con la cuenta del propietario del servidor.",
   "setupRestoreClosed": "Este servidor ya está configurado. Inicia sesión.",
+  "setupRestoreRefusedAtStart": "No se pudo restaurar la copia de seguridad: al reiniciarse el servidor, esta versión no pudo abrir los datos que contenía la copia, así que no se restauró nada. Elige otra copia de seguridad o configura este servidor sin ninguna.",
   "setupRestoreFolderUnreadable": "No se pudo leer esa carpeta. Revisa su ruta completa.",
   "setupRestoreFolderUnreadableContainer": "No se pudo leer esa carpeta. Este servidor se ejecuta en un contenedor, así que no puede leer una ruta de esta computadora. Ingresa una ruta dentro de {{folder}}, el lugar montado para las copias de seguridad.",
   "setupRestoreFolderUnreadableDevice": "No se pudo leer esa carpeta. Elígela de nuevo.",

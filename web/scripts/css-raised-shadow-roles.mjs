@@ -1,27 +1,25 @@
-// A raised surface's shadow reads its token, as Notion's raised things read
-// their own (each seen 2026-11-24 in Chrome at 1685, dark, from the thing's
-// own style; light from its token sheet): a chart's tip shaOutSm
+// A raised surface's shadow reads its token: a chart's tip
 // (--shadow-outline-small), a timeline's bar, a board card's tools and a
-// history change's author shaOutMd (--shadow-raised), a menu shaOutLg
-// (--shadow-menu), a window shaOutScr (--shadow-modal). Each token's value is
+// history change's author (--shadow-raised), a menu
+// (--shadow-menu), a window (--shadow-modal). Each token's value is
 // one per theme, so a rule that writes one theme's out draws that theme's in
-// both: the history's author chip and the chart's tip drew the dark shaOutSm
-// in the light theme, the timeline's bar the light one in the dark.
+// both: the history's author chip and the chart's tip drew the dark small
+// outline in the light theme, the timeline's bar the light one in the dark.
 //
 // So no rule in a screen's sheet writes out a box-shadow whose drop layers are
 // one theme's of those tokens (its ring may read any colour). The rules below
-// keep theirs, each with where Notion was seen drawing it — a borSec ring over
-// the light shaOutSm's 4% drop, not yet compared in the dark theme.
+// keep theirs, each with why — a secondary ring over
+// the light small outline's 4% drop, not yet compared in the dark theme.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 
 // [file, the rule's selector, why].
 const KEPT = [
-  ['components/ToastStack.module.css', '.toast', "Notion's corner notice keeps one look in both themes, dark ground and light words, under a 10% ink ring (seen 2026-10-31)"],
-  ['components/database/DatabaseAutomationPhone.module.css', '.dots', "Notion's phone automation card's \"⋯\" group, as its action cards' (seen 2026-11-15 on an A90)"],
-  ['components/editor/EditorLayoutBlocks.module.css', '.buttonConfigWhen', "Notion's page button settings' ringed \"when\" box (seen 2026-10-31)"],
-  ['components/automation/automationActionEditor.module.css', ':global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .card header::after', "Notion's action card's ringed fold-and-menu group (seen 2026-10-31)"],
+  ['components/ToastStack.module.css', '.toast', "the corner notice keeps one look in both themes, dark ground and light words, under a 10% ink ring"],
+  ['components/database/DatabaseAutomationPhone.module.css', '.dots', "the phone automation card's \"⋯\" group, as its action cards'"],
+  ['components/editor/EditorLayoutBlocks.module.css', '.buttonConfigWhen', "the page button settings' ringed \"when\" box"],
+  ['components/automation/automationActionEditor.module.css', ':global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .card header::after', "the action card's ringed fold-and-menu group"],
 ]
 // The drop layers of each theme's value: [token, theme, layers].
 // Each layer is "x y blur spread colour", lengths in px.

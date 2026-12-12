@@ -1,17 +1,15 @@
 import { find } from "linkifyjs";
 import type { DbProperty } from "@/lib/types";
 
-/** The protocols a URL value opens; another (ftp:, file:) is a link that opens nothing, as Notion's. */
+/** The protocols a URL value opens; another (ftp:, file:) is a link that opens nothing. */
 const OPENED_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
 
 /** A value's link: where it opens, null for a link that opens nothing. */
 export type PropertyLink = { href: string | null };
 
 /**
- * A URL, email or phone value's link, as Notion's (seen 2026-11-12 on 64
- * URL, 13 email and 13 phone values), or null for a URL value that reads as
- * plain text. Notion finds the value's first link with linkifyjs, as this
- * does:
+ * A URL, email or phone value's link, or null for a URL value that reads as
+ * plain text. The value's first link is found with linkifyjs:
  * - a URL opens that link as a browser reads it ("example.com/a" →
  *   "http://example.com/a", "www.example.com" → "http://www.example.com/",
  *   "a@example.com" → "mailto:a@example.com", "a b.com" → "http://b.com/");
@@ -51,11 +49,9 @@ function openedLink(found: string) {
 }
 
 /**
- * Where a URL, email or phone value made text links, as Notion's change
- * (seen 2026-11-12 on 16 URL, 13 email and 13 phone values; the server's
- * twin is databasePropertyTextLink): its first link as a browser reads it,
- * else a "tel:" value as written. Notion links any other value to itself, a
- * link that opens nothing; such a value stays plain text here.
+ * Where a URL, email or phone value made text links: its first link as a
+ * browser reads it, else a "tel:" value as written. Any other value stays
+ * plain text here.
  */
 export function propertyTextLink(value: string): string | null {
   const normalized = value.trim();

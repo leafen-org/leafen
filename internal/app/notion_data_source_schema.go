@@ -395,7 +395,7 @@ func notionDataSourceStatusConfig(
 			if !ok || optionID == "" {
 				return nil, false, errNotionDatabaseRowPageProjectionInvalid
 			}
-			optionIDs = append(optionIDs, optionID)
+			optionIDs = append(optionIDs, notionOptionPublicID(optionID))
 		}
 		if id == "" || name == "" {
 			return nil, false, errNotionDatabaseRowPageProjectionInvalid
@@ -404,7 +404,7 @@ func notionDataSourceStatusConfig(
 			name = notionStatusGroupNames[position]
 		}
 		projectedGroups = append(projectedGroups, map[string]any{
-			"id": id, "name": name, "color": color, "option_ids": optionIDs,
+			"id": notionOptionPublicID(id), "name": name, "color": color, "option_ids": optionIDs,
 		})
 	}
 	// Its default by name, which its rows that set none read; null for none,

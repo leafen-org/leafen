@@ -11,8 +11,7 @@ import (
 )
 
 // A suggested edit's new_text is Notion Markdown — Notion's tool takes it as
-// "Proposed Notion Markdown" (its description, read 2026-11-22; its answers
-// weren't seen, suggested edits run on Business only) — read as the page's
+// "Proposed Notion Markdown" — read as the page's
 // Markdown reads a line where it goes, as notion-update-page reads it: its
 // marks, colors, links and mentions are the suggested words' formatting,
 // <br> a line break in the block, an escape its character, so "<b>골프채</b>."

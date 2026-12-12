@@ -2,12 +2,12 @@ package app
 
 import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
-// Where a page shows its cover. Notion shows a cover no one has moved in its
-// middle (object-position center 50%, seen 2026-11-15 on a cover an
-// integration put on a page), and a cover the API changes keeps the place it
-// was moved to (seen 2026-11-15: moved to 41%, changed, still 41%). Notion's
-// API never says where a cover shows, so a cover put on a page that shows
-// none, with no place given — through the API, MCP or a Notion import — shows
+// Where a page shows its cover. A cover no one has moved shows in its
+// middle (object-position center 50%), and a cover the API changes keeps
+// the place it was moved to (moved to 41%, changed, still 41%). The
+// Notion-compatible API never says where a cover shows, so a cover put on a
+// page that shows none, with no place given — through the API, MCP or a
+// Notion import — shows
 // in the middle, and a changed cover keeps its page's place. The web gives
 // the middle with each cover it picks (PageCover.tsx).
 

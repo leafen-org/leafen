@@ -1,17 +1,14 @@
 import { triggerBrowserFileDownload } from "@/lib/browserFileDownload";
 /**
- * A chart's picture as "다른 이름으로 차트 저장" makes it, as Notion's (seen
- * 2026-10-05): the chart on a card over a background — a gradient, blue,
- * red, yellow, gray or none, each in the theme's own colors — copied or
- * saved as PNG, or saved as SVG.
- * Its size is the picture's own, whatever the chart's height or the
- * window's width, as Notion's (read 2026-11-18 in Chrome, two tabs at 1440
- * and 800, the chart 400 and 600 high, from the preview's canvas and the
- * saved files): a PNG 1168 by 820 drawn at twice that, the card 120 in from
- * its sides and 96 from its top and foot, 12 round, inside a black hairline,
- * and the chart 64 inside the card, so drawn 800 by 500; with no background
- * the card is the whole picture and the chart 1040 by 692. The SVG is the
- * chart alone at that size, on nothing.
+ * A chart's picture as "다른 이름으로 차트 저장" makes it: the chart on a card
+ * over a background — a gradient, blue, red, yellow, gray or none, each
+ * in the theme's own colors — copied or saved as PNG, or saved as SVG.
+ * Its size is the picture's own, whatever the chart's height or the window's
+ * width: a PNG 1168 by 820 drawn at twice that, the card 120 in from its
+ * sides and 96 from its top and foot, 12 round, inside a black hairline, and
+ * the chart 64 inside the card, so drawn 800 by 500; with no background the
+ * card is the whole picture and the chart 1040 by 692. The SVG is the chart
+ * alone at that size, on nothing.
  */
 
 export const CHART_BACKGROUNDS = ["gradient", "blue", "red", "yellow", "gray", "none"] as const;
@@ -20,14 +17,12 @@ export type ChartBackground = (typeof CHART_BACKGROUNDS)[number];
 export type ChartPictureTheme = "light" | "dark";
 
 /*
- * The backgrounds by theme, as Notion's (read 2026-11-18 in Chrome at 1440,
- * dark and light, from the swatches' styles and the saved PNGs' pixels). In
- * light the colors are solid; in dark blue, red and yellow are see-through
- * (0.65, 0.6, 0.6), and the PNG keeps them so. The gradient's swatch is a
- * 123° blend under the menu's hover tint, while the picture's is a glow of
- * its own: cool along its start and top, warming to its far corner — drawn
- * here as a circle about that corner whose six steps keep within 5 of
- * Notion's picture in each channel.
+ * The backgrounds by theme. In light the colors are solid; in dark blue,
+ * red and yellow are see-through (0.65, 0.6, 0.6), and the PNG keeps them
+ * so. The gradient's swatch is a 123° blend under the menu's hover tint,
+ * while the picture's is a glow of its own: cool along its start and top,
+ * warming to its far corner — drawn here as a circle about that corner
+ * whose six steps keep within 5 of the gradient's colours in each channel.
  */
 const SOLID: Record<ChartPictureTheme, Record<Exclude<ChartBackground, "gradient" | "none">, string>> = {
   light: { blue: "rgb(231, 243, 248)", red: "rgb(253, 235, 236)", yellow: "rgb(251, 243, 219)", gray: "rgb(248, 248, 247)" },
@@ -143,7 +138,7 @@ export function saveChartPicture(blob: Blob, name: string) {
   return triggerBrowserFileDownload(blob, name, { revokeAfterMs: 1000 });
 }
 
-/** A picture's file name: Notion's "차트.png" or "차트.svg" whatever the view is called (seen 2026-11-18, two tabs). */
+/** A picture's file name: "차트.png" or "차트.svg" whatever the view is called. */
 export function chartFileName(name: string, extension: "png" | "svg") {
   const base = name.trim().replace(/[\\/:*?"<>|]+/g, " ").trim() || "chart";
   return `${base}.${extension}`;

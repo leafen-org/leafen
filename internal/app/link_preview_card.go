@@ -25,10 +25,8 @@ import (
 // The server's own link preview: a messenger, chat app or search engine
 // that reads the server's address — its first screen, its sign-in, any
 // address of the app but a published page's — gets an Open Graph and
-// Twitter card, as Notion's addresses head themselves with Notion's own card
-// whatever page they name (seen 2026-11-23: app.notion.com/p/<private page>
-// read with no session says "Notion | …", the product's line, og:type
-// website, og:url the app's root and a 1200×625 picture). The card is the
+// Twitter card whatever page it names: og:type website, og:url the app's
+// root and a 1200×625 picture. The card is the
 // server's: its name, Leafen's one line in the server's language, and a
 // wide picture the server draws from its icon (KakaoTalk had made the
 // preview of the 180px touch icon, stretched and blurred, with its own

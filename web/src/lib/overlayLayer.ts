@@ -1,5 +1,5 @@
 import { type KeyboardEvent as ReactKeyboardEvent, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { enterBeingPressed, goOnToWhatWasPressed, keptFocusWhenPressed, keyCameLast, notePressOutsidePage, openerOf } from "./lastPress";
+import { enterBeingPressed, goOnToWhatWasPressed, keptFocusWhenPressed, keyCameLast, openerOf } from "./lastPress";
 import { pressOnOpener, usePopupOpener } from "./openerPress";
 import { useOverlay } from "react-aria";
 import { afterNextPaint } from "./afterPress";
@@ -16,7 +16,7 @@ import { handRingOn, holdUnderKind, type KindExceptions, type OverlayKind, takeH
 import { layScreenLayerOnPhonePage } from "./phoneBarGround";
 import { sheetPhoneWindow } from "./phoneWindowSheet";
 import { phoneScreen, raisesKeyboard } from "./screenKind";
-import { focusLayerItself, nameByHeading, phoneFieldWaits } from "./overlayLayerFocus";
+import { focusLayerItself, nameByHeading, phoneFieldWaits, pressedUpdateClock } from "./overlayLayerFocus";
 import { type PageShield, syncPageShield } from "./pageHoverShield";
 import { markOpenLayers } from "./pageFloats";
 import { usePreventPageScroll } from "./preventPageScroll";
@@ -90,7 +90,7 @@ export function topLayerZIndex(): number | undefined {
   return open.length ? Math.max(...open.map(layer => layer.zIndex)) : undefined;
 }
 // The top window or menu Escape closes, past a tip and one Escape goes on from (escapeGoesOn: a hover card, a margin card):
-// a menu's search field under its foot's activity card closes the menu, the card with it, as Notion's (2026-11-26).
+// a menu's search field under its foot's activity card closes the menu, the card with it.
 function escapeLayer() { return [...layers].reverse().find(layer => layer.ref.current?.isConnected && !layer.passive() && !layer.escapeGoesOn()); }
 /** Whether a window or menu Escape may close is open, under one it goes on from or not (hoverCard.ts, iconTips.ts). */ export const topLayerTakesEscape = () => escapeLayer() !== undefined, layerTakesEscape = topLayerTakesEscape;
 /** Hears each layer open and close. */
@@ -109,7 +109,7 @@ function takeHandedOff() {
 // the layer that held it (a menu's item, the menu closed as it opened this):
 // whatever opened that layer, while it is drawn and that layer is closed
 // (2026-10-28: settings opened from the workspace menu left the focus on the
-// page when it closed; Notion's page menu gives it back to its button).
+// page when it closed).
 function openerBehind(host: Layer | null): HTMLElement | null {
   for (let layer = host; layer && !layers.includes(layer); layer = layer.host) {
     if (layer.opener?.isConnected) return layer.opener;
@@ -127,32 +127,32 @@ function markedOpener(opener: HTMLElement | null, host: Layer | null) {
   }
   return null;
 }
-// Where a closed layer leaves the focus, as Notion's (seen 2026-11-10 menu by menu, opened by a press or a key, closed
-// by Escape or a press outside): a control of a bar — the top bar, a side peek's bar, the sidebar's head and foot, a
+// Where a closed layer leaves the focus, whether it was opened by a press or a key and closed by Escape or a press
+// outside: a control of a bar — the top bar, a side peek's bar, the sidebar's head and foot, a
 // database's title, tabs and toolbar, a table head's "+" — takes it back; one that belongs to an item of a page or of
 // the sidebar's tree — a block, a page's property (listed, pinned or a wiki's), a database's row, card, bar or column (not a chosen one's own
 // control, chosenItemFocus.ts), a tree's page, a row's comment count in its title cell — leaves it on the page, so no ring is left
 // on it and ⌘Z answers at once (the row page's "+ 속성 추가", a bookmark's window, a picture's preview, a sidebar page's "⋯"
-// and its rename, the discussions a row's count opened: 2026-12-03, two tabs; a pinned status's picker: 2026-12-08, two tabs). A file's row, itself the control its preview opened from, takes it back though
-// (seen 2026-11-12, and twice on 2026-11-15 in fresh Chrome tabs with no script before the action: × or Escape, then a
-// typed key landing nowhere, the focus on the row, Escape's ringed), as does a count the keys opened. Text being edited
+// and its rename, the discussions a row's count opened; a pinned status's picker). A file's row, itself the control its
+// preview opened from, takes it back though (× or Escape, then a typed key landing nowhere, the focus on the row,
+// Escape's ringed), as does a count the keys opened. Text being edited
 // and a table's cell, which its keys move from, keep it. A database's view counts as its own place, so an inline one's
 // controls answer as a full-page one's. A phone's drawer's control that closed while what it opened was open leaves it
-// on the page too (seen 2026-11-13 in iPhone Safari: search or the settings).
+// on the page too (search or the settings).
 const FOCUS_KEEPER = 'input, textarea, select, [contenteditable="true"], [role="gridcell"]:not([data-table-row-gutter-cell])';
 const FOCUS_BAR = '[data-database-chrome], [data-table-add-property], [data-database-view], [role="toolbar"], [role="tablist"]';
 const FOCUS_ITEM = '[data-block-id], [data-row-property-id], [data-row-pinned-property], [data-row-wiki-property], [data-row-add-property-row], [data-table-row-id], [data-timeline-table-row-id], [data-timeline-row-id], [data-list-row-id], [data-row-id], [data-table-head] [role="columnheader"], [role="treeitem"], [data-row-comment-count]';
 const CLOSED_DRAWER = "[data-mobile-sidebar-slot]:not([data-open])";
 export function focusGoesToPage(opener: HTMLElement | null, byKeys = false) { // A files value's chip the keys opened its preview from takes it back, as a page's file row does.
   if (!opener || opener.isContentEditable || opener.matches("[data-file-open]") && !phoneScreen() || byKeys && opener.matches("[data-attachment-open], [data-row-comment-count]") || chosenItemControl(opener)) return false;
-  if (opener.closest(CLOSED_DRAWER)) return true;
+  if (opener.closest(CLOSED_DRAWER) || pressedUpdateClock(opener, byKeys)) return true;
   const place = opener.closest(`${FOCUS_KEEPER}, ${FOCUS_BAR}, ${FOCUS_ITEM}`);
   return Boolean(place && !place.matches(`${FOCUS_KEEPER}, ${FOCUS_BAR}`)
     && place.closest("[data-page-scroll], [data-app-sidebar]"));
 }
 // A focus a layer held and dropped to the page while it stayed open (its line went with a step it replaced, or a
-// deletion) stays there when it closes, as Notion's (seen 2026-11-10: the view settings' "레이아웃" step, then
-// Escape). A modal window gives such a focus a stand-in instead (keepModalFocus). Layers opened so far, hover tips aside.
+// deletion) stays there when it closes (the view settings' "레이아웃" step, then Escape). A modal window gives such a
+// focus a stand-in instead (keepModalFocus). Layers opened so far, hover tips aside.
 let droppedAt = 0, openings = 0; export const layersOpened = () => openings;
 /** Gives the focus back, by those rules, to the control a menu that keeps its
  *  own opener came from (a chosen item's, chosenItemFocus.ts). */
@@ -184,13 +184,13 @@ let isolated: HTMLElement[] = [], restoreIsolation: (() => void) | undefined;
 function syncModalIsolation() {
   // Feedback reads above whatever layer is open, not only a modal one (2026-11-05: a legal hold's refusal sat under the
   // trash panel, half hidden); one drawn in the page rather than on the body takes the page's stacking (pageFloats.ts).
-  if (typeof document !== "undefined") markOpenLayers(layers.map(layer => layer.ref.current));
+  if (typeof document !== "undefined") markOpenLayers(layers.map(layer => layer.ref.current), layers.some(layer => layer.ref.current?.isConnected && !layer.passive()));
   const shield = floatingShield();
   const backdrop = syncPageShield(shield);
   const modal = topModalLayer();
   const modalIndex = modal ? layers.indexOf(modal) : -1;
   // A menu opened in a window (a center peek, the settings) shields the window
-  // under it too, as Notion's backdrop covers its search window.
+  // under it too, as a backdrop covers the search window.
   const targets = modalIndex < 0 ? [] : [...layers.slice(modalIndex).flatMap((layer) =>
     [layer.ref.current, ...layer.modalOwned(), layer.kept !== document.body ? layer.kept : null]), shield && modal && shield.zIndex > modal.zIndex ? backdrop : null]
     .filter((node): node is HTMLElement => node instanceof HTMLElement && node.isConnected);
@@ -219,7 +219,7 @@ function keepModalFocus(layer: Layer, root: HTMLElement) {
   // focus, failing that the first control of the nearest group around it still
   // drawn (2026-11-05: a settings save bar that went; 2026-11-06: "에이전트 연결"
   // drawn anew) — but not from a part marked data-focus-leaves, whose removal
-  // leaves the keys on the page (Notion's automation conditions, 2026-11-15).
+  // leaves the keys on the page (an automation's conditions).
   let gone: { parent: Node; before: Node | null } | null = null;
   let around: Element[] = [];
   const hold = (event: FocusEvent) => {
@@ -275,7 +275,7 @@ function holds(layer: Layer, node: EventTarget | null | undefined) {
   return node instanceof Node && (holdsPlaced(layer.ref.current, node) || layer.inside().some(part => holdsPlaced(part, node)));
 }
 // The menu a list beside its row stands beside (closesHost; the layer holding its first `inside` part, not a window)
-// answers the pointer through the page's shield whole, as Notion's: another row pointed at closes the list, pressed it
+// answers the pointer through the page's shield whole: another row pointed at closes the list, pressed it
 // acts (2026-11-18: shielded, "단축키 추가 › 페이지 ›" kept its picker under the pointer on "설정"). A press outside both
 // closes it too, and so on down to one holding the press or a window, or as a press on its shade (a view's settings).
 function menuBeside(layer: Layer) { const row = layer.closesHost() ? layer.inside()[0] : null, host = row ? layerHolding(row) : null; return host && host !== layer && !host.modal ? host : null; }
@@ -289,27 +289,12 @@ function closeHostsOutside(layer: Layer | null, target: Element | null) {
     if (shade) window.requestAnimationFrame(() => shade.click()); at = host;
   }
 }
-/**
- * A press outside the page, on the Mac and Windows apps' strip of tabs over it (desktopTabPage.ts): the top menu, list,
- * picker or card closes as at a press on nothing of the page — its own close or its shade — and the menus it stands
- * beside with it, as Notion's page menus close at a press on its tab bar's buttons and tabs (its Windows app, seen
- * 2026-12-03: "⋯", "신규" and the history menu); a window, a side peek, a panel and the text's toolbar stay.
- */
-export function pressOutsidePage() {
-  notePressOutsidePage();
-  const top = escapeLayer();
-  if (!top || top.modal || top.followsText() || top.surface()) return;
-  pressedAt = { x: -1, y: -1 };
-  const shade = top.outsidePress() ? null : top.modalOwned().find(isBackdrop);
-  shade?.click();
-  closeHostsOutside(top, document.documentElement);
-}
 // Native ownership picks the top layer and lets a child take a key first.
 // React Aria owns Escape dispatch and outside pointer lifetime; its public
 // keyboard props are forwarded once after the page's existing React handlers.
 export function routeOverlayKeyDown(event: LayerKey) {
   const plainTab = event.key === "Tab" && !event.altKey && !event.ctrlKey && !event.metaKey, top = topDrawnLayer();
-  // The text selection's toolbar goes as Tab does its work in the text (an indent, the text's own key), as Notion's (2026-11-26, two tabs).
+  // The text selection's toolbar goes as Tab does its work in the text (an indent, the text's own key).
   if (plainTab && !imeComposing(event) && top?.kind() === "toolbar" && !holdsPlaced(top.ref.current, document.activeElement)) top.outsidePress();
   if (event.defaultPrevented || imeComposing(event)) return;
   if (plainTab) {
@@ -331,12 +316,12 @@ function escapeTaker(event: Pick<LayerKey, "target">) {
     || escapeForPeekBeside(layer?.ref.current, active, layers.some(under => holds(under, active)));
   // A modal on top owns the keys even before the focus has gone into it: a confirmation with no field opens with the
   // focus still on its opener in the window under it, and its first Escape closed nothing (2026-11-09). So does a menu
-  // that leaves the focus on the control it is open from, as a page property's name (seen 2026-11-10: Notion's closes
-  // on the first Escape, the focus staying on the name).
+  // that leaves the focus on the control it is open from, as a page property's name: it closes on the first Escape,
+  // the focus staying on the name.
   const opensIt = active instanceof Element && active.matches('[aria-haspopup]:not([aria-haspopup="false"])[aria-expanded="true"]');
   // So does a popup drawn over the window that holds the focus, as on a surface (escapeLayerOver): a role menu opened
   // in the share window while the focus stayed on a control of the window kept its Escape, and neither closed
-  // (2026-11-14; Notion's Escape closes the menu on top).
+  // (2026-11-14); Escape closes the menu on top.
   const over = layer && !layer.followsText() && layers.slice(0, layers.indexOf(layer)).some(under => holds(under, active));
   return layer && (onPage || layer.modal || opensIt || over || holds(layer, active) || holds(layer, event.target)) ? layer : undefined;
 }
@@ -359,7 +344,7 @@ function unlisten() {
 }
 // A native editor keeps DOM focus at its caret. Only its top owned picker may forward navigation to Aria before the editor
 // consumes the same key: the top layer's, or the one under layers with no picker, no focus and no modal hold — a margin card
-// opened for what was typed leaves "/" and "@" their keys, as Notion's (seen 2026-11-18: suggesting, the card open, Enter picked "/"'s row).
+// opened for what was typed leaves "/" and "@" their keys (suggesting, the card open, Enter picks "/"'s row).
 function routeCaretKey(event: KeyboardEvent) {
   if (event.defaultPrevented || imeComposing(event)) return;
   for (const layer of [...layers].reverse()) if (layer.ref.current?.isConnected && !layer.passive() && (layer.caretKey(event) || layer.modal || holds(layer, document.activeElement))) return;
@@ -370,21 +355,21 @@ export type OverlayLayerOptions = KindExceptions & {
   /** A hover tip: drawn over the others yet taking none of their keys or presses. */
   passive?: boolean;
   /** Drawn for the selection of the text under it: Escape pressed in that text
-   * does the text's work, the layer going with the selection, as Notion's
-   * selection toolbar (seen 2026-11-06: one Escape chose the line, or went to
-   * a caption's start, with the toolbar up). */
+   * does the text's work, the layer going with the selection (the selection
+   * toolbar: one Escape chooses the line, or goes to a caption's start, with
+   * the toolbar up). */
   followsText?: boolean;
-  /** A press outside closes it and goes on whole (its click too) to what it pressed, as beside Notion's side peek, "/", "+" and ":" menus, text colour and
-   * turn lists and a card reading a block's threads (seen 2026-11-09, 11-16, 11-26: the top bar's "공유" or "⋯" opening at that one press). A layer that
-   * neither floats nor is modal takes it, else Aria's dismissal cancels the click: the caret moved, the button pressed doing nothing. A control that
-   * has it open, pressed, only closes it (openerPress.ts: a block's 💬 mark, Notion's seen 2026-11-06 and 11-27). */ pressGoesOn?: boolean;
+  /** A press outside closes it and goes on whole (its click too) to what it pressed, as beside a side peek, the "/", "+" and ":" menus, text colour and
+   * turn lists and a card reading a block's threads (the top bar's "공유" or "⋯" opening at that one press). A layer that neither floats nor is modal
+   * takes it, else Aria's dismissal cancels the click: the caret moved, the button pressed doing nothing. A control that has it open, pressed, only
+   * closes it (openerPress.ts: a block's 💬 mark). */ pressGoesOn?: boolean;
   /** With pressGoesOn, a side peek's: the press closes it once its click has
    * done its own work, so nothing moves under the pointer while it is down
    * (the page takes its room back as the peek goes), and not when that click
    * changed the address (it opened something there, or closed it) or the
    * press is one it keeps (`keepsPress`: any not on the page's room, as a
-   * row's "열기" turning it to that row) — Notion's peek is still there at the
-   * click (seen 2026-11-12). */
+   * row's "열기" turning it to that row) — the peek is still there at the
+   * click. */
   closesAfterClick?: boolean;
   keepsPress?: (target: Element) => boolean;
   /** A popover floating over the page (usePopoverPlacement): while it is
@@ -394,13 +379,13 @@ export type OverlayLayerOptions = KindExceptions & {
   onEscape?: () => void;
   /** Escape leaves it open, going on to what holds the focus under it (a margin card's discussion). */ escapeGoesOn?: boolean;
   onOutsidePress?: () => void;
-  /** A list beside a menu's row (its first `inside` part): a press outside both closes that menu too, as Notion's
-   * page "⋯" with "테마와 레이아웃 ›" or "알림 받기 ›" open closes at one press beside it (seen 2026-11-16). */
+  /** A list beside a menu's row (its first `inside` part): a press outside both closes that menu too, as the page
+   * "⋯" with "테마와 레이아웃 ›" or "알림 받기 ›" open closes at one press beside it. */
   closesHost?: boolean;
   onCaretKeyDown?: (event: KeyboardEvent) => void;
   inside?: () => ReadonlyArray<Element | null | undefined>;
   /** What of `inside` still answers the pointer through the page's shield, when not all of it: a link window's
-   * text it was opened from counts as its own for the focus, yet takes no wheel or press under it, as Notion's. */
+   * text it was opened from counts as its own for the focus, yet takes no wheel or press under it. */
   answersThroughShield?: () => ReadonlyArray<Element | null | undefined>;
   modal?: boolean;
   /** Backdrop/portal parts that share the layer's lifetime: a modal's, or a layer's over a modal, which stay
@@ -419,10 +404,9 @@ export type OverlayLayerOptions = KindExceptions & {
    * leaves it where it was. A layer already holding focus keeps it. */
   initialFocus?: RefObject<HTMLElement | null> | "first" | "opener";
   /** On a touch screen a window's field waits for a tap (phoneFieldWaits,
-   * below); this one is for typing and takes the focus as it opens, as
-   * Notion's phone search does (seen 2026-11-10) — on a phone, opened by a
-   * press, a frame after it, so the keyboard stays down until the field is
-   * pressed, as Notion's in iPhone Safari (seen 2026-11-14). */
+   * below); this one is for typing and takes the focus as it opens, as a
+   * phone's search does — on a phone, opened by a press, a frame after it, so
+   * the keyboard stays down until the field is pressed. */
   typesOnPhone?: boolean;
   /** Re-enter focus when the same layer replaces its content. */
   focusKey?: unknown;
@@ -479,9 +463,8 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
     },
   }, options.ref);
   // A layer drawn for the text's selection (or a side peek, pressGoesOn) goes with a press outside it, and the press
-  // goes on to do its own work, as Notion's selection toolbar does (seen 2026-11-08: with words chosen, one click under
-  // the page's last block makes a line there with the caret in it; here the click only closed the toolbar, and what was
-  // typed next went nowhere).
+  // goes on to do its own work: with words chosen, one click under the page's last block makes a line there with the
+  // caret in it (the click once only closed the toolbar, and what was typed next went nowhere).
   const pressGoesOn = open && (options.followsText === true || options.pressGoesOn === true);
   const afterClick = pressGoesOn && options.closesAfterClick === true;
   useEffect(() => {
@@ -630,7 +613,7 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
       dropped.current = false;
       if (leftOnPage) droppedAt = Date.now(); if (latest.current.ringsAfterPress) handRingOn();
       const drawnRoot = layer.ref.current, closing = document.activeElement, focusWasIn = !closing || closing === document.body || holdsPlaced(drawnRoot, closing) || closing === host?.ref.current;
-      // A phone sheet a press closed, or a layer a press on its shade closed that asks so, leaves the focus where Notion's does (sheetPressFocus.ts).
+      // A phone sheet a press closed, or a layer a press on its shade closed that asks so, leaves the focus on the page (sheetPressFocus.ts).
       const sheetLeaves = sheetPressLeavesPage(drawnRoot, closing, opener) || shadePressLeavesPage(latest.current, closing, opener);
       const index = layers.indexOf(layer); if (index >= 0) layers.splice(index, 1);
       if (current.current === layer) current.current = null;
@@ -662,14 +645,14 @@ export function useOverlayLayer(open: boolean, given: OverlayLayerOptions): {
           if (latest.current.canRestoreFocus?.() === false) return;
           pendingReturn.current = null;
           // An Enter that closed it ends there: its press would go on to the control the focus goes back to and open it
-          // again (seen 2026-11-11 from a cell's field), as Notion's doesn't.
+          // again (from a cell's field, say).
           enterBeingPressed()?.preventDefault();
           // An opener its action locked gets the focus once it is free. After a key at once, for the next key; after a
           // press once the closing is painted, if the focus is still nowhere then: a focus change works out styles
           // across a large page, which the press's frame need not wait for (iPhone Safari, 38k elements: 20–40 ms a
-          // focus, 2026-11-13); Notion's phone leaves it on the page.
+          // focus, 2026-11-13); a phone leaves it on the page.
           if (keyCameLast()) { focusWhenFree(target); return; }
-          afterNextPaint(() => { // The window it stands in (host), focused as itself as the focus in a menu drawn outside it went or by a press on its own empty room, holds none (2026-11-13: a share role picked by a press; 2026-12-05: Notion's "섹션 추가" takes it back as a press on its settings' empty head closes a name box).
+          afterNextPaint(() => { // The window it stands in (host), focused as itself as the focus in a menu drawn outside it went or by a press on its own empty room, holds none (2026-11-13: a share role picked by a press; "섹션 추가" takes it back as a press on its settings' empty head closes a name box).
             const now = document.activeElement;
             const kept = now && now !== document.body && now.isConnected && !holdsPlaced(drawnRoot, now) && !(focusWasIn && now === host?.ref.current);
             if (!current.current && !kept) focusWhenFree(target, latest.current.ringsAfterPress || takeHandedRing() || undefined);

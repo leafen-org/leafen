@@ -20,18 +20,17 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * The "관리" tab's "사용 권한 관리하기", as Notion's (seen 2026-10-02): who
+ * The "관리" tab's "사용 권한 관리하기": who
  * may make personal access tokens — every member or the workspace's owners
  * only, or the owners and chosen groups (the organization's), a member's
  * tokens stopping once the member may not — and whether automations and
  * buttons may send webhooks — and whether members connect their agents to
- * custom MCP servers, and to which (seen 2026-10-13: on by default; the list
- * of servers is what Notion's help describes). Notion's limits on installed
+ * custom MCP servers, and to which. Limits on installed
  * and internal connections aren't Leafen's.
  */
 export function WorkspaceConnectionPoliciesSection({ session, workspace, headingClassName }: {
   session: Session; workspace: Workspace;
-  /** The heading's look where the section sits (the connections 관리 tab's, as Notion's). */
+  /** The heading's look where the section sits (the connections 관리 tab's). */
   headingClassName?: string;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");

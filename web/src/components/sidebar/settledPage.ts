@@ -6,7 +6,7 @@ import { afterStart } from "@/lib/startSettled";
 // has (PageTreeItem), so a sidebar's dozens of small reads queue behind none
 // of the page's own. The first idle moment, which this waited for before,
 // comes while the start waits on the network, and the rows' reads went out
-// beside the start's (2026-11-13).
+// beside the start's.
 let settled = false;
 let waiting = false;
 const listeners = new Set<() => void>();

@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "A Notionban",
     "items": [
-      "Nyissa meg az app.notion.com/developers/connections oldalt (a Notion fejlesztői eszközeiben: „Fejlesztői kapcsolatok”), és jelentkezzen be a Notionba, ha kéri.",
-      "Ha a listán már szerepel egy korábban a Leafenhez készített kapcsolat, nyissa meg azt, és ne hozzon létre újat (a már nem használt kapcsolat a saját oldalának „Veszélyzóna” részében törölhető). Ellenkező esetben kattintson az „Új kapcsolat” elemre, írjon be egy nevet, például Leafen, a „Kapcsolat neve” mezőbe, hagyja az „API-token” beállítást a „Hitelesítési módszer” alatt, válassza ki az áthelyezni kívánt munkaterületet, ha kéri, majd kattintson a „Kapcsolat létrehozása” gombra. A kapcsolat létrehozásával elfogadja a Notion fejlesztői feltételeit.",
-      "A kapcsolat oldalán nyissa meg a „Tartalom-hozzáférés” részt, kattintson a „Hozzáférés szerkesztése” elemre, válassza ki az áthelyezni kívánt legfelső oldalakat, majd kattintson a „Mentés” gombra. Az alattuk lévő oldalak is velük jönnek.",
-      "A „Konfiguráció” részben pipálja be a „Képességek” alatt a „Tartalom olvasása” és a „Hozzászólások olvasása” lehetőséget („Hozzászólások olvasása” nélkül nem érkeznek hozzászólások). A Leafen csak olvas, így a „Tartalom frissítése”, a „Tartalom beszúrása” és a „Hozzászólások beszúrása” kikapcsolva maradhat. A „Felhasználói képességek” alatt válassza a „Felhasználói adatok olvasása, beleértve az e-mail-címeket” lehetőséget (így a Notion emberei e-mail alapján összekapcsolhatók a Leafen tagjaival, és meghívhatók). Ezután az „API-token” melletti másolás gombbal másolja ki a tokent (ntn_…)."
+      "Nyisd meg az app.notion.com/developers/connections oldalt (a Notion fejlesztői eszközeinek „Fejlesztői kapcsolatok” része), és ha kéri, jelentkezz be a Notionba.",
+      "Ha a listán már van korábban a Leafenhez készített kapcsolat, azt nyisd meg új helyett (a már nem használt kapcsolatot a saját oldalának „Veszélyzóna” részében törölheted). Egyébként kattints az „Új kapcsolat” elemre, írj be egy nevet, például Leafen, a „Kapcsolat neve” mezőbe, hagyd az „API token” beállítást a „Hitelesítési mód” alatt, ha kéri, válaszd ki az áthelyezni kívánt munkaterületet, majd kattints a „Kapcsolat létrehozása” gombra. A kapcsolat létrehozásával elfogadod a Notion fejlesztői feltételeit.",
+      "A kapcsolat oldalán nyisd meg a „Tartalom-hozzáférés” részt, és kattints a „Hozzáférés szerkesztése” elemre. A megnyíló ablakban az oldalak csoportokban jelennek meg (a csapattereid, a veled megosztott oldalak, a saját oldalaid): nyisd meg az egyes csoportokat, pipáld ki az áthelyezni kívánt legfelső oldalakat, majd kattints a „Mentés” elemre. Az alattuk lévő oldalak is velük jönnek.",
+      "A „Konfiguráció” részhez visszatérve a „Képességek” alatt pipáld ki a „Tartalom olvasása” és a „Hozzászólások olvasása” elemeket („Hozzászólások olvasása” nélkül nem jönnek hozzászólások). A Leafen csak olvas, így a „Tartalom frissítése”, a „Tartalom beszúrása” és a „Hozzászólások beszúrása” kikapcsolva maradhat. A „Felhasználói képességek” alatt válaszd a „Felhasználói adatok olvasása, az e-mail-címekkel együtt” lehetőséget (így a Notion emberei e-mail alapján párosíthatók a Leafen tagjaival, és meghívhatók). Végül az „API token” melletti másolásgombbal másold ki a tokent (ntn_…)."
     ],
     "token": "Ezután illessze be a tokent az alábbi „Notion API-token” mezőbe."
   },
@@ -96,7 +96,7 @@
     "back": "Vissza",
     "next": "Folytatás",
     "needCredentialHint": "A folytatáshoz adj meg egy Notion-tokent, vagy válassz egy mentett kapcsolatot.",
-    "serverRunningHint": "Bezárhatod ezt az ablakot. Az importálás folytatódik, és a Befejezve alatt jelenik meg.",
+    "serverRunningHint": "Ezt az ablakot bezárhatod. Az importálás tovább folytatódik, és amikor befejeződik vagy leáll, arról az értesítéseidben olvashatsz.",
     "serverRunnerStatus": "A Leafen kiszolgálója dolgozza fel ezt az importálást. A lap bezárása vagy újratöltése nem szakítja meg.",
     "chooseRoots": "Válaszd ki, mit helyezz át"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "{{count}} Notion-adatbázis-tulajdonság nem lett teljesen importálva.",
     "viewSummary_one": "{{count}} Notion-adatbázis-nézet nem lett teljesen importálva.",
     "viewSummary_other": "{{count}} Notion-adatbázis-nézet nem lett teljesen importálva.",
+    "viewDatabasesSummary_one": "{{count}} Notion-adatbázis nézetét nem sikerült teljesen importálni.",
+    "viewDatabasesSummary_other": "{{count}} Notion-adatbázis nézetét nem sikerült teljesen importálni.",
+    "viewMixedSummary": "Néhány Notion-adatbázis-nézetet nem sikerült teljesen importálni.",
     "hint": "Hasonlítsd össze ezeket az oldalakat a Notion eredeti oldalaival, mielőtt bármit törölnél a Notionben.",
     "toolSummary_one": "{{count}} blokk nem lett teljesen importálva.",
     "toolSummary_other": "{{count}} blokk nem lett teljesen importálva.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "{{count}} adatbázis-tulajdonság nem lett teljesen importálva.",
     "toolViewSummary_one": "{{count}} adatbázis-nézet nem lett teljesen importálva.",
     "toolViewSummary_other": "{{count}} adatbázis-nézet nem lett teljesen importálva.",
+    "toolViewDatabasesSummary_one": "{{count}} adatbázis nézetét nem sikerült teljesen importálni.",
+    "toolViewDatabasesSummary_other": "{{count}} adatbázis nézetét nem sikerült teljesen importálni.",
+    "toolViewMixedSummary": "Néhány adatbázisnézetet nem sikerült teljesen importálni.",
     "toolInReport": "Az importálási jelentés felsorolja az oldalakat. Mielőtt bármit törölne a {{name}} alkalmazásban, hasonlítsa össze őket az eredetivel.",
     "toolHint": "Hasonlítsd össze ezeket az oldalakat a {{name}} eredeti oldalaival, mielőtt bármit törölnél a {{name}} alkalmazásban.",
     "untitledPage": "Cím nélküli oldal",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Sablon",
       "why": {
         "unsupported_block_type": "a Leafenben nem létező blokktípus, kimaradt",
+        "block_not_given": "egy blokk, amelynek tartalmát a Notion nem adja ki a kapcsolatoknak, ezért kimaradt",
+        "block_not_given_remake": "kimaradt, mert a Notion nem adja ki a tartalmát a kapcsolatoknak; készítsd újra a Leafen saját, ilyen típusú blokkjával.",
         "block_content_invalid": "nem lehetett beolvasni vagy megtartani, kimaradt",
         "block_setting_omitted": "beállítás, például ikon vagy szín nélkül érkezett",
         "title_shortened": "a címe túl hosszú volt, ezért a végét levágtuk",
@@ -399,6 +407,9 @@
     "moveTitle": "Leafen-fájl behozása",
     "moveRefused": "Nem sikerült beolvasni a Leafen-fájlt. Exportáld újra a Leafenből, és próbáld meg még egyszer.",
     "moveRefusedWhy": "Nem sikerült beolvasni a Leafen-fájlt — {{detail}}. Exportáld újra a Leafenből, és próbáld meg még egyszer.",
+    "notLeafenFile": "Ez a ZIP nem Leafen-fájl. Ha egy másik alkalmazás exportálta, dobd be az importálás tetején lévő „{{box}}” mezőbe.",
+    "fileDamaged": "A Leafen-fájl megsérült, vagy egy másik program újra tömörítette, ezért nem lehetett beolvasni. Válaszd ki a fájlt úgy, ahogy a Leafen exportálta, vagy exportáld újra a Leafenből.",
+    "fileStopped": "A Leafen leállt, miközben behozta ezt a fájlt. Próbáld újra.",
     "moveEarlierFailed": "Nem sikerült betölteni a korábban Leafen-fájlokból importált elemeket.",
     "newWorkspace": "Új munkaterület létrehozása",
     "sourceName": "Leafen-fájl",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Felfedezés",
+    "running_one": "{{count}} folyamatban",
+    "running_other": "{{count}} folyamatban",
     "completed": "Befejezve"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "Importálások betöltése…",
     "loadFailed": "Nem sikerült betölteni az importálásokat.",
     "empty": "Még nincs befejezett importálás.",
+    "runningTitle": "Folyamatban",
     "open": "Megnyitás",
     "report": "Jelentés",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Notion-importálás",
     "rerun": "Változások újraimportálása",
     "rerunTakes": "Körülbelül {{time}} — a Notiont elölről újraolvassa, és csak azt változtatja meg, ami változott; ami nem változott, megtartja szerkesztési idejét és szerkesztőjét.",
+    "rerunTakesUnderMinute": "Egy percen belül – elölről újra beolvassa a Notiont, és csak azt módosítja, ami megváltozott; a változatlan elemek megtartják a szerkesztés idejét és a szerkesztőjüket.",
     "rootsMore_one": "és még {{count}}",
     "rootsMore_other": "és még {{count}}",
     "rerunning": "Újraimportálás…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Minden megvan a legutóbb befejezett átmozgatásig ({{time}}); amikor az olvasás véget ér, csak az változik, ami a Notionban megváltozott.",
     "tally": "{{made}} létrehozva · {{changed}} módosítva · {{kept}} változatlanul hagyva",
     "openReport": "Az importálási jelentés megnyitása",
-    "closeAnytime": "Bezárhatod ezt az ablakot. Az importálás folytatódik, és a Befejezve alatt jelenik meg.",
+    "closeAnytime": "Bezárhatod ezt az ablakot. Az importálás továbbra is fut, és a beérkező üzeneteid között értesítést kapsz, ha befejeződik vagy leáll.",
     "stopped": "Az importálás leállt.",
     "stoppedAt": "A következő szakaszban állt le: {{stage}}.",
     "openStopped": "A leállás helyének megnyitása",
@@ -699,6 +714,9 @@
     "draftFailed": "Nem sikerült előkészíteni az importálást. Próbáld újra.",
     "done": "Importálás kész",
     "moved": "Áthelyezve: {{pages}} oldal · {{databases}} adatbázis · {{rows}} sor",
+    "movedPlanned": "A terv: {{pages}} oldal · {{databases}} adatbázis · {{rows}} sor.",
+    "movedFewer": "A tervnél kevesebb az, amit a Notion nem adott meg a futásnak: a beolvasás óta törölt vagy áthelyezett elemek, vagy egy olyan forrás, amely nincs megosztva ezzel a kapcsolattal.",
+    "movedMore": "A tervnél több az, amit a futás a beolvasáson túl talált: beolvas a sorok törzsébe is, ahol olyan oldalakat és adatbázisokat talált, amelyeket a beolvasás nem talált meg, vagy amelyek a beolvasás óta készültek a Notionban.",
     "commentsUnavailable": "A Notion nem adta meg a megjegyzéseket, ezért azok nem kerültek át.",
     "commentsUnreadable_one": "A Notion nem adta meg {{count}} oldal vagy blokk megjegyzését, ezért azok nem kerültek át.",
     "commentsUnreadable_other": "A Notion nem adta meg {{count}} oldal vagy blokk megjegyzését, ezért azok nem kerültek át.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Átvitel a Notionból",
     "lead": "Helyezd át Notion-oldalaidat és adatbázisaidat a Leafenbe",
-    "leadInto": "Notion-oldalak és -adatbázisok áthelyezése a(z) {{workspace}} munkaterületre"
+    "leadInto": "Helyezd át Notion-oldalaidat és -adatbázisaidat a(z) {{workspace}} munkaterületre."
   },
   "plan": {
     "show": "Terv megnyitása",
@@ -812,6 +830,9 @@
     "stagingName": "Áthelyezés: {{name}}",
     "bundleRefused": "A csomag importálása nem sikerült. Próbáld meg újra létrehozni az alkalmazásban.",
     "bundleRefusedWhy": "A csomag importálása nem sikerült – {{detail}}. Javítsd az alkalmazásban, majd hozd létre újra.",
+    "bundleUnreadable": "Nem sikerült beolvasni az alkalmazás által készített csomagfájlt. Próbáld meg újra létrehozni az alkalmazásban.",
+    "bundleNotFitting": "A Leafen nem tudja importálni az alkalmazás által készített csomag egyes részeit. Hozd létre újra az alkalmazásban, és ha ez nem segít, értesítsd az alkalmazás készítőjét.",
+    "bundleStopped": "A Leafen leállt a csomag importálása közben. Próbáld újra.",
     "chooseRoot": "Válassza ki az áthelyezendő legfelső oldalt",
     "again": "Újraimportálás az új csomagból",
     "againLead": "Újra lefuttatja az utolsó tervet: az új elemek bekerülnek, a {{name}} forrásban történt változások frissülnek, a munkaterületen végzett módosítások pedig megmaradnak.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} oldal — teljes szélesség · kis szöveg · betűtípus",
       "page_other": "{{count}} oldal — teljes szélesség · kis szöveg · betűtípus",
+      "database_page_one": "{{count}} teljes oldalas adatbázis — teljes szélesség · kis szöveg · betűtípus",
+      "database_page_other": "{{count}} teljes oldalas adatbázis — teljes szélesség · kis szöveg · betűtípus",
       "rows_one": "{{count}} adatbázissor — teljes szélesség · kis szöveg · betűtípus",
       "rows_other": "{{count}} adatbázissor — teljes szélesség · kis szöveg · betűtípus",
       "template_one": "{{count}} adatbázissablon — teljes szélesség · kis szöveg · betűtípus",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} táblázatnézet — tördelés",
       "calculations_one": "{{count}} táblázat- vagy idővonalnézet — lábléc-számítások",
       "calculations_other": "{{count}} táblázat- és idővonalnézet — lábléc-számítások",
+      "wrap+calculations_one": "{{count}} táblázatnézet — sortördelés és láblécszámítások",
+      "wrap+calculations_other": "{{count}} táblázatnézet — sortördelés és láblécszámítások",
       "form_one": "{{count}} űrlap — kérdések · ki válaszolhat",
       "form_other": "{{count}} űrlap — kérdések · ki válaszolhat",
       "view_template_one": "{{count}} nézet — csak ehhez a nézethez beállított alapértelmezett sablon",

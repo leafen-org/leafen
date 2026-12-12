@@ -11,15 +11,9 @@ import type { Session } from "@/types";
  * member or a guest allowed to edit opens them; one who may only comment on
  * it or read it, guest or member alike, has no way in: the edited time is
  * only shown (no pointer, no hover, no focus stop), pressing it opens
- * nothing, and the "⋯" has no such row, nor finds one by its words, as
- * Notion's (seen 2026-11-28 in Chrome at 1440, dpr 1, two tabs at different
- * times each, nothing in the page before the press: a read guest's and a
- * comment guest's page, and a read member's in a Business workspace; the
- * owner's edited time took the pointer and a hover and opened them). A
+ * nothing, and the "⋯" has no such row, nor finds one by its words. A
  * phone's "…" sheet offers "페이지 업데이트" to one who may comment on it too
- * (`phoneCommenter`), as Notion's Android app does a comment guest's, the
- * row alone in its group (seen 2026-12-03 on the Galaxy A90, two app starts;
- * a read-only reader's sheet not seen); the server reads the versions a
+ * (`phoneCommenter`), the row alone in its group; the server reads the versions a
  * page's updates are made of to whoever may comment on it or edit it, never
  * to one who may only read it (page_history_contents_access.go).
  */

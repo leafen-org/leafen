@@ -184,6 +184,7 @@ var workspaceDeletionDirectAuthorities = []workspaceDeletionDirectAuthority{
 	{Table: "leafen_workspace_analytics_member_daily", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_workspace_activity", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_workspace_allowed_email_domains", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
+	{Table: "leafen_workspace_sso_arrivals", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_workspace_sidebar_presets", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	{Table: "leafen_workspace_search_daily", Key: "workspace_id", Disposition: workspaceDeletionAuthorityCascade},
 	// A workspace's move to another server (workspace_move_fence.go) goes with it.

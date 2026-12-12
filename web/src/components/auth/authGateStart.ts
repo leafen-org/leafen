@@ -31,7 +31,7 @@ export type AuthGateControllerStep = AuthGateStep | "checking" | "server-away";
 
 // How long the start waits for the server before saying it hasn't reached
 // it, or a few of its round trips where longer (answerWaitMs). A start on a
-// NAS-class server answers in about a second (2026-11-23).
+// NAS-class server answers in about a second.
 const SERVER_WAIT_MS = 5_000;
 
 type Set<T> = Dispatch<SetStateAction<T>>;
@@ -221,7 +221,7 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         errorContext = "auth.providerExchange";
         // Sign-in comes back to the address it started at, which takes the
         // way back as a path (2026-10-20: a whole address was refused).
-        leaveForSignInProvider(api.authSAMLStartURL(entry.organization, "/auth/saml/callback"));
+        leaveForSignInProvider(api.authSAMLStartURL(entry.organization, "/auth/saml/callback"), () => setBusy(false));
         return;
       }
       if (entry.pathname === "/reset-password") {
@@ -231,7 +231,7 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         setStep(entry.credential ? "password-reset" : "auth-action-result");
         setError(entry.credential ? "" : authWords("authGate:actionMissingToken"));
         setBusy(false);
-        // The link is checked as the page opens, not after both fields are typed (2026-10-16).
+        // The link is checked as the page opens, not after both fields are typed.
         if (entry.credential) {
           api.checkPasswordReset(entry.credential).catch((caught: unknown) => {
             if (!live() || !deadResetLink(caught)) return;
@@ -263,7 +263,7 @@ export function startAuthGate(gate: AuthGateStart): () => void {
         setError(authLine((t) => signupClosedNotice(t, runtime.config.signupContact, runtime.config.emailRecoveryAvailable)));
       }
       // An invitation in the address opens sign-up, with the invited
-      // address where it is an email invitation, as Notion's link does.
+      // address where it is an email invitation.
       if (!status?.setupAvailable && signupInvitation) {
         // An invitation asks only a name.
         setSuggestedName((current) => current || tabSuggestedName(i18next.language));

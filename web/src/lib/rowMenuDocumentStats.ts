@@ -15,12 +15,11 @@ const wordSegmenter = typeof Intl !== "undefined" && typeof Intl.Segmenter === "
 const HAN_RUN = /^\p{Script=Han}+$/u;
 
 /**
- * A text's words, as Notion's page, block and row menus count them (its code,
- * read 2026-11-16): the browser's word segments in the reader's language,
- * a run of Han characters counting one word for each character ("東京" is 2,
- * "中文测试句子" 6) and any other its one ("カタカナ café" 2, "사과나무 아래에서"
- * 2, "a5 x1y2 3.14 a-b c_d e.f g/h mixed한글English 42" 14 as seen
- * 2026-11-04); emoji and marks are no words.
+ * A text's words, as the page, block and row menus count them: the browser's
+ * word segments in the reader's language, a run of Han characters counting
+ * one word for each character ("東京" is 2, "中文测试句子" 6) and any other
+ * its one ("カタカナ café" 2, "사과나무 아래에서" 2, "a5 x1y2 3.14 a-b c_d e.f
+ * g/h mixed한글English 42" 14); emoji and marks are no words.
  */
 export function countWords(text: string) {
   if (!wordSegmenter) return text.match(WORD_PATTERN)?.length ?? 0;
@@ -36,10 +35,9 @@ const graphemeSegmenter = typeof Intl !== "undefined" && typeof Intl.Segmenter =
 const EMOJI = /\p{Extended_Pictographic}/u;
 
 /**
- * A text's characters, as Notion's menus count them (its code, read
- * 2026-11-16; seen 2026-11-19: "Party 🎉 👍🏽 👨‍👩‍👧 ok" is 14): its code
- * points, or its graphemes where it holds an emoji, a skin tone or a family
- * then being one.
+ * A text's characters, as the menus count them ("Party 🎉 👍🏽 👨‍👩‍👧 ok" is
+ * 14): its code points, or its graphemes where it holds an emoji, a skin tone
+ * or a family then being one.
  */
 export function countCharacters(text: string) {
   return graphemeSegmenter && EMOJI.test(text) ? Array.from(graphemeSegmenter.segment(text)).length : Array.from(text).length;
@@ -53,8 +51,7 @@ export function rowMenuDocumentStats(
   const text = texts.join(" ").trim();
   return {
     blocks,
-    // Each text's own characters, its spaces too, as Notion's row menu counts
-    // them ("Count probe" is 11, seen 2026-10-11).
+    // Each text's own characters, its spaces too ("Count probe" is 11).
     characters: texts.reduce((count, part) => count + countCharacters(part), 0),
     words: countWords(text),
   };

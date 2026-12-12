@@ -24,8 +24,8 @@ var (
 	errTeamspacePrivateDefault = errors.New("teamspace private default")
 	errTeamspaceDefaultMember  = errors.New("teamspace default member")
 	errTeamspaceLastOwner      = errors.New("teamspace last owner")
-	// A workspace keeps at least one default teamspace, as Notion's
-	// (atLeastOneDefaultTeam, teamspace_default_mutation.go).
+	// A workspace keeps at least one default teamspace
+	// (teamspace_default_mutation.go).
 	errTeamspaceDefaultRequired = errors.New("teamspace default required")
 )
 

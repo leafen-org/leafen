@@ -10,8 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A deleted template waits in the trash as a page does, as Notion's (seen
-// 2026-10-30): the trash lists it under its database with the rows there,
+// A deleted template waits in the trash as a page does: the trash lists it
+// under its database with the rows there,
 // its restore and permanent deletion are a row's (its id in a row's place),
 // and after the trash's 30 days, or deleted for good, it keeps the 30 days
 // a page deleted for good keeps (database_template_hold.go). The template

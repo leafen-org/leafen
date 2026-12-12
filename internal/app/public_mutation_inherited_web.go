@@ -13,8 +13,8 @@ import (
 
 // A page under a page whose web link is on opens by that link too (the
 // link's page graph, public_share_graph_upkeep.go), and its share window
-// says so, as Notion's does (seen 2026-11-06): general access reads "링크가
-// 있는 웹의 모든 사용자" with the role the nearest such page above gives.
+// says so: general access reads "링크가 있는 웹의 모든 사용자" with the role
+// the nearest such page above gives.
 func populatePublicMutationInheritedWebLink(ctx context.Context, app core.App, state *publicMutationState) error {
 	if state.WebSharingEnabled {
 		return nil
@@ -72,9 +72,9 @@ func loadInheritedWebLink(ctx context.Context, app core.App, workspaceID, pageID
 }
 
 // copyInheritedWebLink gives a page whose sharing leaves its parent's its own
-// web link, with the role and expiry of the link above that opened it, as
-// Notion's unlinked page keeps "링크가 있는 웹의 모든 사용자" (seen
-// 2026-11-06): the page's graph leaves the link above
+// web link, with the role and expiry of the link above that opened it, so
+// an unlinked page keeps "링크가 있는 웹의 모든 사용자": the page's graph
+// leaves the link above
 // (publicShareGraphLiveChildrenSQL), so it would close otherwise.
 func copyInheritedWebLink(app core.App, authorization pageAuthorization, now time.Time) error {
 	workspaceID, pageID := authorization.Workspace.WorkspaceID, authorization.Page.Id
@@ -165,7 +165,7 @@ func joinPublicShareGraphsAbove(app core.App, pageID string) error {
 		INSERT INTO {{leafen_public_share_graph_memberships}}
 			([[share_link_id]], [[root_page_id]], [[page_id]], [[source_revision]], [[state]], [[updated_at]], [[position]])
 		SELECT [[member]].[[share_link_id]], [[member]].[[root_page_id]], [[page]].[[id]], [[member]].[[source_revision]],
-			'building', {:now}, [[page]].[[id]]
+			'building', {:now}, [[member]].[[position]] || ' ' || ` + publicShareGraphPlaceSQL("[[page]]") + `
 		FROM {{leafen_pages}} [[page]]
 		JOIN {{leafen_public_share_graph_memberships}} [[member]] ON [[member]].[[page_id]] = ` + pageAncestryParentSQL("[[page]]") + `
 		JOIN {{leafen_public_share_links}} [[link]] ON [[link]].[[id]] = [[member]].[[share_link_id]]

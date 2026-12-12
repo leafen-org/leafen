@@ -27,11 +27,8 @@ const edgeOf = (scroller: HTMLElement) => { const rect = scroller.getBoundingCli
  *
  * Its box changing — settling after it opened (its page marking it wide or
  * boxed, its page's scrollbar), the window or the sidebar widening or
- * narrowing it — keeps the time at its middle there, as Notion's (seen
- * 2026-12-07 in a front Edge window at 1100–1280, its sidebar open and shut:
- * today put in the middle stayed there, moving half the width's change; it
- * opened with today where "오늘" puts it). Opening or shutting its table keeps
- * its days' places on the screen instead (TimelineCanvas).
+ * narrowing it — keeps the time at its middle there. Opening or shutting its
+ * table keeps its days' places on the screen instead (TimelineCanvas).
  *
  * Until its viewer first moves it, its days found back at their start are put
  * back where it put them: a page opened anew (a new tab, a reload) has its
@@ -39,8 +36,7 @@ const edgeOf = (scroller: HTMLElement) => { const rect = scroller.getBoundingCli
  * itself, and a box moved loses its scroll offset. Its days came back at their
  * start, half a year before now, which it took for its viewer's scrolling: it
  * was drawn again around that time and kept it as where its viewer left it,
- * opening there since (2026-11-15: 2026년 5월 17일–25일 on a phone, 5월 31일 in
- * the middle at 1440, opened on 11월 15일).
+ * opening there since.
  *
  * The time at its middle (`middle`) is the one it put there, to the fraction
  * of a pixel, while its days stay where it put them: a scroll stands on whole
@@ -48,8 +44,7 @@ const edgeOf = (scroller: HTMLElement) => { const rect = scroller.getBoundingCli
  * time put in the middle (now, by "오늘") came back up to half a pixel off, a
  * quarter hour under month and four minutes under week, which a closer zoom
  * kept in its middle widened: now's line 3–4.5px from the middle under day
- * after week or month (2026-12-07 in Chrome at 1440, dpr 1 and 2; 11px once
- * in Edge at 1264, dpr 1). Moved by its viewer, it is the scroll's.
+ * after week or month. Moved by its viewer, it is the scroll's.
  */
 export function useTimelineHeldPlace() {
   const opened = useRef<OpenedCenter | null>(null);
@@ -142,20 +137,16 @@ export function useTimelineHeldPlace() {
 }
 
 /**
- * Its zoom changed, the time at its middle stays in its middle, as Notion's
- * (seen 2026-12-07 in Chrome at 1440: now in the middle stayed there to the
- * pixel through month, week and day; scrolled 300px on under day, now stood
- * 43.5px before the middle under week and 9.5px under month, the same 5.8
- * hours; scrolled 12.7 days on under month, that time stayed in the middle
- * under week). Not the time it last opened or was drawn again around: the
- * viewer's scrolling since moved its middle, and a quarter hour of the day
- * zoom put its column's middle there, not now. Told the time at its middle as
- * it is drawn (`shown`, TimelineCanvas onViewportCenter), it hands that time
- * to `keep` in the drawing that first sees the new zoom, so the view is drawn
- * again at once around it before anything under it is: handed over after that
- * drawing, its days were drawn twice in the press, first around the old zoom's
- * window, a week of quarter hours for the day zoom thrown away at once
- * (2026-12-07 at 1440, CPU ×2). Drawn nowhere yet, `fallback`'s.
+ * Its zoom changed, the time at its middle stays in its middle. Not the time
+ * it last opened or was drawn again around: the viewer's scrolling since moved
+ * its middle, and a quarter hour of the day zoom put its column's middle
+ * there, not now. Told the time at its middle as it is drawn (`shown`,
+ * TimelineCanvas onViewportCenter), it hands that time to `keep` in the
+ * drawing that first sees the new zoom, so the view is drawn again at once
+ * around it before anything under it is: handed over after that drawing, its
+ * days were drawn twice in the press, first around the old zoom's window, a
+ * week of quarter hours for the day zoom thrown away at once. Drawn nowhere
+ * yet, `fallback`'s.
  */
 export function useZoomKeepsMiddle(zoom: string, fallback: () => number, keep: (center: number) => void) {
   const shown = useRef<number | null>(null);
@@ -165,4 +156,15 @@ export function useZoomKeepsMiddle(zoom: string, fallback: () => number, keep: (
     keep(shown.current ?? fallback());
   }
   return useMemo(() => ({ shown(center: number) { shown.current = center; } }), []);
+}
+
+/**
+ * The zoom a timeline shows: its view's, unless its viewer can't change the
+ * view (a locked database, or reading it only) and picked another, which
+ * stays theirs on this screen and isn't saved.
+ */
+export function useTimelineOwnZoom<Zoom extends string>(saved: Zoom, viewFixed: boolean, viewId: string) {
+  const [own, setOwn] = useState<{ viewId: string; zoom: Zoom } | null>(null);
+  const zoom = viewFixed && own?.viewId === viewId ? own.zoom : saved;
+  return { zoom, keepOwnZoom: (next: Zoom) => setOwn({ viewId, zoom: next }) };
 }

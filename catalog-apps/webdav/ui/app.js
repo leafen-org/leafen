@@ -15,9 +15,12 @@ const origin = new URL(app.context.homeUrl).origin;
 const address = `${origin}/app-endpoints/webdav/dav/`;
 // Remotely Save makes its folder where the address points: the person's own.
 const obsidianAddress = `${address}Files/My%20files/`;
-let copied = "";
+// The button last pressed says "Copied" for a moment. Only its words change:
+// drawing the screen again would close a section the person opened and move
+// the page under them as they copy from it.
+let copiedButton = null;
 
-async function copy(text) {
+async function copy(text, button) {
   try {
     await navigator.clipboard.writeText(text);
   } catch {
@@ -27,16 +30,28 @@ async function copy(text) {
     document.execCommand("copy");
     field.remove();
   }
-  copied = text;
-  render();
-  setTimeout(() => { if (copied === text) { copied = ""; render(); } }, 1600);
+  if (copiedButton && copiedButton !== button) copiedButton.textContent = w.copy;
+  copiedButton = button;
+  button.textContent = w.copied;
+  setTimeout(() => {
+    if (copiedButton !== button) return;
+    copiedButton = null;
+    button.textContent = w.copy;
+  }, 1600);
 }
 
-const copyButton = (text) => h("button", { class: "secondary", type: "button", on: { click: () => void copy(text) } }, copied === text ? w.copied : w.copy);
+const copyButton = (text) => {
+  const button = h("button", { class: "secondary", type: "button", on: { click: () => void copy(text, button) } }, w.copy);
+  return button;
+};
 
 const row = (title, description, control) => h("div", { class: "row" },
   h("div", { class: "row-text" }, h("div", { class: "row-title" }, title), h("div", { class: "row-desc" }, description)),
   control ? h("div", { class: "row-control" }, control) : null);
+
+// The Obsidian row's name; a Leafen older than this version of the app hands
+// none, and the two programs' own names say it there.
+const obsidianTitle = w.obsidianTitle ?? "Obsidian (Remotely Save)";
 
 function render() {
   root.replaceChildren(
@@ -60,10 +75,10 @@ function render() {
     h("section", { class: "box" },
       h("h2", {}, w.sync),
       h("details", { "data-drive-obsidian": true },
-        h("summary", {}, w.obsidian),
+        h("summary", {}, obsidianTitle),
         h("ol", { class: "steps" }, w.obsidianSteps.map((step) => h("li", {}, step))),
         h("div", { class: "address" },
-          h("input", { readonly: true, value: obsidianAddress, "aria-label": w.obsidian }),
+          h("input", { readonly: true, value: obsidianAddress, "aria-label": obsidianTitle }),
           copyButton(obsidianAddress))),
       h("details", { "data-drive-rclone": true },
         h("summary", {}, w.rcloneTitle),

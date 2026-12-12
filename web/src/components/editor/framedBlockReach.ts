@@ -4,7 +4,7 @@ import { readsRightToLeft } from "@/lib/readingDirection";
  * How far a framed block wider than its own block stands out of it on each
  * side of the screen, from the place its frame gave it (PictureHandlePlace);
  * 0 for one inside it. The pointer beside it reaches it that much further
- * out, as Notion's handle stands before the widened block (drawnHandles,
+ * out, so its handle stands before the widened block (drawnHandles,
  * useBlockHoverReach).
  */
 export function framedPast(group: HTMLElement) {

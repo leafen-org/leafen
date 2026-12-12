@@ -11,18 +11,11 @@
       "hide": "Ɓoye Leafen",
       "hideOthers": "Ɓoye sauran",
       "showAll": "Nuna duka",
-      "quitWithoutSavingTabs": "Fita ba tare da ajiye Tabs ba",
-      "quit": "Fita",
-      "exitWithoutSavingTabs": "Fita ba tare da ajiye Tabs ba",
-      "exit": "Fita"
+      "quit": "Fita"
     },
     "file": {
       "title": "Fayil",
-      "newTab": "Sabon Tab",
-      "newWindow": "Sabuwar taga",
-      "reopenClosedTab": "Sake buɗe Tab na ƙarshe da aka rufe",
-      "closeTab": "Rufe Tab",
-      "print": "Buga…"
+      "closeWindow": "Rufe Taga"
     },
     "edit": {
       "title": "Gyara",
@@ -30,8 +23,6 @@
       "redo": "Maimaita",
       "cut": "Yanka",
       "copy": "Kwafi",
-      "copyPageLink": "Kwafi hanyar haɗi zuwa shafin yanzu",
-      "copyPageName": "Kwafi sunan shafin yanzu",
       "paste": "Manna",
       "pasteAndMatchStyle": "Manna kuma daidaita salo",
       "selectAll": "Zaɓi duka",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Duba",
-      "reload": "Sake loda",
-      "forceReload": "Tilasta sake loda",
-      "developerTools": "Juya kayan aikin haɓakawa",
-      "sidebar": "Nuna/Ɓoye Sidebar",
-      "zoomIn": "Ƙara girma",
-      "zoomOut": "Rage girma",
-      "actualSize": "Girman ainihi",
-      "fullScreen": "Juya cikakken allo"
-    },
-    "history": {
-      "title": "Tarihi",
-      "back": "Baya",
-      "forward": "Gaba"
+      "developerTools": "Juya kayan aikin haɓakawa"
     },
     "window": {
       "title": "Taga",
       "minimize": "Ƙarama",
       "zoom": "Zuƙa",
-      "maximize": "Faɗaɗa",
-      "previousTab": "Nuna tabul na baya",
-      "nextTab": "Nuna tabul na gaba",
       "bringAllToFront": "Kawo duka gaba"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Nuna logs a cikin Explorer",
       "openConsole": "Buɗe Console",
       "documentation": "Buɗe taimako da takardun bayani",
-      "whatsNewMac": "Buɗe sabbin abubuwa a cikin Leafen don macOS",
-      "whatsNewWindows": "Buɗe Sabbin Abubuwa a cikin Leafen don Windows"
+      "whatsNewMac": "Buɗe sabbin abubuwa a cikin Leafen don macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Ana hidimar wannan wurin aiki",
+    "open": "Buɗe Leafen",
     "toggleCommandSearch": "Juyar da Binciken Umarni",
     "changeCommandSearchKey": "Canza Gajeriyar Hanyar Binciken Umarni",
     "menuBarIcon": "Nuna Leafen a sandar menu",
@@ -97,37 +73,10 @@
     "keepInBackground": "Ci gaba a baya",
     "showImmediately": "Nuna Nan Take"
   },
-  "tabs": {
-    "newTab": "Sabon Tab",
-    "newTabTip": "Sabon shafi",
-    "back": "Baya",
-    "forward": "Gaba",
-    "openSidebar": "Buɗe Sidebar",
-    "closeSidebar": "Rufe Sidebar",
-    "closeTab": "Rufe Tab, {{title}}",
-    "untitled": "Tab",
-    "appMenu": "Menu na Manhaja",
-    "inbox": "Akwatin Saƙo",
-    "compose": "Sabuwa",
-    "newPage": "Sabon shafi",
-    "untitledGroup": "Ƙungiya marar suna",
-    "groupHead_one": "{{name}}, tab {{count}}",
-    "groupHead_other": "{{name}}, tab {{count}}",
-    "expandGroup": "Faɗaɗa {{name}}",
-    "collapseGroup": "Naɗe {{name}}"
-  },
-  "caption": {
-    "minimize": "Rage",
-    "maximize": "Faɗaɗa",
-    "restore": "Maido",
-    "close": "Rufe"
-  },
   "text": {
     "addToDictionary": "Ƙara zuwa ƙamus",
     "disableSpellCheck": "Kashe duba kalmomi",
     "enableSpellCheck": "Kunna duba kalmomi",
-    "openLinkInNewTab": "Buɗe hanyar haɗi a sabon tab",
-    "openLinkInNewWindow": "Buɗe hanyar haɗi a sabuwar taga",
     "openLinkInBrowser": "Buɗe hanyar haɗi a burauza",
     "copyEmail": "Kwafi adireshin imel",
     "copyLink": "Kwafi hanyar haɗi",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen ya kasa buɗe tagarsa: {{error}}",
     "webviewMissing": "Leafen na buƙatar Microsoft Edge WebView2 Runtime domin buɗe tagarsa. Zaɓi OK domin buɗe shafin da ke bayar da shi, shigar da shi sannan ka sake buɗe Leafen."
+  },
+  "systemAsk": {
+    "location": "Leafen na amfani da wurin da kake ne kawai sa’ad da ka zaɓi “Wuri na yanzu” domin wani wuri.",
+    "camera": "Leafen na amfani da kyamara ne kawai sa’ad da ka zaɓi duba lambar QR ta uwar garke.",
+    "faceId": "Leafen na amfani da Face ID ne kawai sa’ad da ka sake shiga Leafen ɗin wannan wayar."
   }
 }

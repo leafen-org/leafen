@@ -6,9 +6,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A callout made a page gives the page its icon, as Notion's does (seen
-// 2026-11-11: a callout turned into a page, or moved into a full-page
-// database as its row, has the callout's icon there): its emoji, built-in
+// A callout made a page gives the page its icon — a callout turned into a
+// page, or moved into a full-page database as its row, has the callout's
+// icon there: its emoji, built-in
 // icon, workspace emoji or picture, the bulb a callout shows with no icon
 // set, and none when its icon was taken away.
 

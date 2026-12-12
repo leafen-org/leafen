@@ -7,5 +7,8 @@
   "continueOnlineHint": "„Pokračovat jen online“ ponechá uzamčené offline úpravy na tomto zařízení zašifrované – zůstanou zde a nesynchronizují se, dokud je neodemknete správnou přístupovou frází.",
   "wrongPassphrase": "Tato přístupová fráze není správná.",
   "unsupportedBrowser": "Místní zámek není v tomto prohlížeči dostupný.",
-  "unsupportedBrowserApp": "Místní zámek není v této aplikaci k dispozici."
+  "unsupportedBrowserApp": "Místní zámek není v této aplikaci k dispozici.",
+  "awayHint": "Server teď není dostupný. V režimu pouze online se žádná stránka neotevře, dokud nebude dostupný.",
+  "onlineOnlyAwayTitle": "Tato karta je pouze online",
+  "onlineOnlyAway": "Dokud není server dostupný, nic se nezobrazí. Odemkněte a otevřete stránky uložené v tomto zařízení."
 }

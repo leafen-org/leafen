@@ -15,13 +15,12 @@ export type ChartTipRow = { key: string; label: string; value: string; fill: str
 export type ChartTipAnchor = { x: number; y: number; place: "above" | "side"; gap: number };
 
 /**
- * The tip over a chart's hovered group, as Notion's (seen 2026-11-11, an
- * HTML box over its chart): 8px corners on the menu's color with a 1px
- * ring; the group's swatch (8px, 3px in), its name and its value in 12px
- * lines 18 high, 10px 12px around — or, when its Y axis stacks, its name
- * over each stacked group's line, 12px around; then, where the group's rows
- * open, a line and "☰ 데이터를 보려면 클릭하세요." 12px in. It keeps
- * inside the chart.
+ * The tip over a chart's hovered group: 8px corners on the menu's color
+ * with a 1px ring; the group's swatch (8px, 3px in), its name and its value
+ * in 12px lines 18 high, 10px 12px around — or, when its Y axis stacks, its
+ * name over each stacked group's line, 12px around; then, where the group's
+ * rows open, a line and "☰ 데이터를 보려면 클릭하세요." 12px in. It keeps inside the
+ * chart.
  */
 export function ChartTip({ anchor, title, rows, opens, width, height }: {
   anchor: ChartTipAnchor; title?: string; rows: readonly ChartTipRow[]; opens: boolean; width: number; height: number;

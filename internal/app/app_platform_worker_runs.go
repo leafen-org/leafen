@@ -57,7 +57,7 @@ type appWorkerHost struct {
 	install  storedAppInstall
 	manifest appManifest
 	run      appRun
-	logs     strings.Builder
+	logs     appRunLog
 	calls    int
 	// The run's open sockets (app_platform_sockets.go).
 	sockets    map[int]*appSocket
@@ -128,14 +128,7 @@ func (host *appWorkerHost) answer(name string, payload []byte) ([]byte, error) {
 	case "leafen_room_send":
 		return host.roomSend(payload)
 	case "leafen_log":
-		if room := appRunMaxLogBytes - host.logs.Len(); room > 0 {
-			line := string(payload)
-			if len(line) > room {
-				line = line[:room]
-			}
-			host.logs.WriteString(line)
-			host.logs.WriteByte('\n')
-		}
+		host.logs.write(payload)
 		return []byte("{}"), nil
 	case "leafen_tenancies":
 		workspaces, err := loadAppWorkspaces(host.app, host.install.ID)
@@ -324,7 +317,7 @@ func runAppWorkerWith(ctx context.Context, app core.App, install storedAppInstal
 		}
 	}
 	_, _ = app.DB().Update(appRunsTable, dbx.Params{
-		"status": status, "error": message, "logs": host.logs.String(), "host_calls": host.calls,
+		"status": status, "error": message, "logs": host.logs.String(), "log_cut": host.logs.cut, "host_calls": host.calls,
 		"duration_ms": time.Since(started).Milliseconds(), "finished": time.Now().UnixMilli(),
 		"effects": host.effects.encoded(), "writes": host.effects.writes,
 	}, dbx.HashExp{"id": runID}).Execute()

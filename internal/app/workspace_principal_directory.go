@@ -75,7 +75,7 @@ func loadWorkspacePrincipalOptions(
 }
 
 // workspaceGuestsSQL is the guests a share window offers beside the workspace's
-// people, as Notion's suggestions do (seen 2026-11-05): the workspace's guests
+// people: the workspace's guests
 // as its People and settings list them (workspaceGuestSharesSQL, whose
 // [[guest_share]] table the directory's read starts with) — someone outside
 // it whom a page here is shared with, by their account or an address they

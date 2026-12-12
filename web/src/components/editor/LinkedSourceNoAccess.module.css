@@ -1,6 +1,6 @@
 /*
- * A linked view without its source to this reader (LinkedSourceNoAccess), as
- * Notion's (seen 2026-12-06 in Chrome at 1440, dpr 1, two readers): under
+ * A linked view without its source to this reader (LinkedSourceNoAccess), a
+ * member's and a guest's alike: under
  * the view's tab row (DatabaseLinkPending's), 8 below it, a box 32 in with
  * its parts centred one under another 16px apart — a crossed-out eye in the
  * secondary icon colour, the name (17px, 600) with its line 8px under it

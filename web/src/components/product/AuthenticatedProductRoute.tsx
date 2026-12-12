@@ -6,6 +6,8 @@ import { TopBar } from "@/components/page/TopBar";
 import {
   HOME_PATH,
   homeRouteRedirectForPath,
+  PAGES_PATH,
+  pagesStartAt,
   replaceRoute,
   ROUTE_CHANGE_EVENT,
   routeInfoFromPath,
@@ -21,6 +23,7 @@ import { resolveAuthenticatedProductRoute } from "./authenticatedProductRouteMod
 import { PageNoAccess, PageNotFound, PageProblemPending } from "./PageNoAccess";
 import { useLeavingPage } from "./useLeavingPage";
 import { databaseAloneOn } from "@/lib/pagesOutsideList";
+import { workspaceHomeHref } from "@/lib/workspaceHomeAddress";
 
 // The screens a link opens at their top (not pages, which keep their own place).
 const SCREENS_FROM_TOP: ReadonlySet<string> = new Set(["apps", "app", "developers", "myTasks"]);
@@ -59,7 +62,7 @@ function PageProblem({ pageId, account, onAddAccount, onRequestAccess, onKnown, 
   const workspaceName = workspace?.name;
   // The list on screen may be older than the share: a page someone was just
   // given, opened from its notice, was called closed until the window was
-  // reloaded (2026-11-05). It is read once before saying so, beside the read
+  // reloaded. It is read once before saying so, beside the read
   // of the page's workspace rather than after it, and not at all when the page
   // was open here and a fresh list took it away (2026-11-07: a guest whose
   // access was removed waited on both reads in turn behind an empty page).
@@ -72,7 +75,7 @@ function PageProblem({ pageId, account, onAddAccount, onRequestAccess, onKnown, 
     return () => { current = false; };
   }, [listRead, onReadList, pageId]);
   // The page itself is read beside them: one no list holds (pagesOutsideList.ts)
-  // said by its address that it couldn't be opened (2026-11-14).
+  // said by its address that it couldn't be opened.
   const [pageReadFor, setPageReadFor] = useState<string | null>(null);
   const pageRead = pageReadFor === pageId || !onReadPage;
   const readPage = useRef(onReadPage);
@@ -88,7 +91,7 @@ function PageProblem({ pageId, account, onAddAccount, onRequestAccess, onKnown, 
   useEffect(() => {
     if (known) onKnown?.(pageId, workspaceName ? "no-access" : "missing");
   }, [known, onKnown, pageId, workspaceName]);
-  // Its outline, as Notion's comes before its card, not an empty page beside a list that holds nothing.
+  // Its outline, not an empty page beside a list that holds nothing.
   if (!known) return <PageProblemPending />;
   if (!workspaceName) return <PageNotFound account={account} onAddAccount={onAddAccount} />;
   return <PageNoAccess pageId={pageId} workspaceName={workspaceName} appSlug={workspace?.appSlug} account={account} onAddAccount={onAddAccount}
@@ -124,7 +127,7 @@ function RouteProblem({ kind, workspaceName = "" }: {
     <button
       type="button"
       className={styles.restoreButton}
-      onClick={() => replaceRoute("/")}
+      onClick={() => replaceRoute(PAGES_PATH)}
     >
       {t("routeState:openHome")}
     </button>
@@ -147,6 +150,7 @@ export function AuthenticatedProductRoute({
   bootstrapLoaded,
   deletedWorkspaceName,
   homeView,
+  homeWorkspaceId,
   libraryView,
   onAddAccount,
   onPageProblem,
@@ -176,6 +180,8 @@ export function AuthenticatedProductRoute({
   /** The workspace this tab deleted that the address's page was in. */
   deletedWorkspaceName?: string;
   homeView: ReactNode;
+  /** The workspace shown, whose Home's own address Home's one address and the pages' entrance go on to. */
+  homeWorkspaceId?: string;
   /** The library, which a reader without a workspace has none of. */
   libraryView?: ReactNode;
   /** Asks for a page the person can't open. */
@@ -205,21 +211,26 @@ export function AuthenticatedProductRoute({
   );
 
   useEffect(() => {
-    if (homeRedirect) replaceRoute("/");
+    if (homeRedirect) replaceRoute(homeRedirect);
   }, [homeRedirect]);
-  // Home shown at the root takes its own address once the start page is
-  // chosen, or none is: a reload there or the address opened again is home
-  // again, as Notion's (seen 2026-11-13), while the root stays where the app
-  // starts on its start page (useStartPage).
+  // Home shown at the pages' entrance takes its workspace's own address once
+  // the start page is chosen, or none is, and so does Home at its one address
+  // for every workspace (lib/workspaceHomeAddress.ts): a reload there, the
+  // address opened again or in a new tab is that workspace's Home again, while
+  // the entrance stays where the pages start on their start page (useStartPage).
   const startChoosing = useStartChoosing();
+  const homeAddress = workspaceHomeHref(homeWorkspaceId);
   useEffect(() => {
-    if (pathname === "/" && bootstrapLoaded && !startChoosing) replaceRoute(`${HOME_PATH}${window.location.search}${window.location.hash}`);
-  }, [pathname, bootstrapLoaded, startChoosing]);
+    const atHome = pagesStartAt(pathname) || pathname === HOME_PATH || pathname === `${HOME_PATH}/`;
+    if (atHome && bootstrapLoaded && !startChoosing && pathname !== homeAddress) {
+      replaceRoute(`${homeAddress}${window.location.search}${window.location.hash}`);
+    }
+  }, [pathname, bootstrapLoaded, startChoosing, homeAddress]);
 
   // Each screen names the window as it opens; till it does, the window shows
   // "Leafen", not the screen before it (2026-10-25: a new screen kept
-  // "시작하기 | Leafen"), and its tab in the Mac and Windows apps no name, as
-  // Notion's while a page loads. A screen with no name of its own says so
+  // "시작하기 | Leafen"), and its tab in the Mac and Windows apps no name
+  // while a page loads. A screen with no name of its own says so
   // (resetDocumentChrome). A layout effect, so it comes before the screen's own.
   const routeKey = route.kind === "app" ? `/apps/${route.slug}` : pathname;
   useLayoutEffect(() => { resetDocumentChrome(true); }, [routeKey]);

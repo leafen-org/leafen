@@ -1,6 +1,6 @@
-/* An option's pill — select, multi-select and status — as Notion's
-   (seen 2026-10-24 at 1280px, light and dark): a see-through wash of its
-   color and text in a shade of it (components/database/colors.ts). */
+/* An option's pill — select, multi-select and status — light and dark: a
+   see-through wash of its color and text in a shade of it
+   (components/database/colors.ts). */
 :root {
   --c-chip-bg-default: rgba(42, 28, 0, 0.07);
   --c-chip-bg-gray: rgba(28, 19, 1, 0.11);
@@ -23,8 +23,8 @@
   --c-chip-text-pink: rgb(104, 53, 78);
   --c-chip-text-red: rgb(109, 53, 49);
   /* A coloured column's card pointed at: its option's see-through wash a
-     shade darker, over the column's (Notion's hsl(from wash h s calc(l - 2.5)),
-     read 2026-11-16 in light); a default or empty column's from the grey
+     shade darker (2.5 down in lightness), over the column's; a default or
+     empty column's from the grey
      wash. In dark it is the card's own ground a shade lighter (below). */
   --c-card-hover-default: rgba(54, 29, 2, 0.031);
   --c-card-hover-gray: rgba(54, 29, 2, 0.031);
@@ -56,13 +56,11 @@
   --c-card-ring-pink: rgba(197, 0, 93, 0.086);
   --c-card-ring-red: rgba(223, 22, 0, 0.094);
   /* A card in no colour — a gallery's, or a board's without column colours —
-     wears the grey ring over a plain ground (Notion's, seen 2026-11-12), a
-     warm grey wash pointed at (its card hover, rgba(55,53,47,.04), 2026-11-16). */
+     wears the grey ring over a plain ground, a warm grey wash pointed at. */
   --c-card-bg-plain: var(--bg-element);
   --c-card-hover-plain: rgba(55, 53, 47, 0.04);
-  /* An add window card's see-through ground and its edge by its colour, Notion's *BacPriTra
-     and *BorPri (read 2026-12-08 in Chrome, both themes); its sketch's ground is --c-card-bg-*
-     (*BacEle) and its words --c-chip-text-* (*TexPri). */
+  /* An add window card's see-through ground and its edge by its colour, in both themes; its
+     sketch's ground is --c-card-bg-* and its words --c-chip-text-*. */
   --c-card-tint-gray: #42230308;
   --c-card-tint-brown: #733b0309;
   --c-card-tint-orange: #ba48030b;
@@ -104,7 +102,7 @@
   --c-chip-text-purple: rgb(243, 235, 249);
   --c-chip-text-pink: rgb(250, 233, 241);
   --c-chip-text-red: rgb(252, 233, 231);
-  /* The card's ground with its lightness 2.5 up (Notion's hsl(from ground h s calc(l + 2.5))). */
+  /* The card's ground with its lightness 2.5 up. */
   --c-card-hover-default: rgb(38, 38, 38);
   --c-card-hover-gray: rgb(50, 50, 49);
   --c-card-hover-brown: rgb(64, 51, 43);
@@ -154,7 +152,7 @@
   --c-card-edge-pink: #4e2b3c;
   --c-card-edge-red: #502c29;
   /* A colour's swatch ring on dark (a number's colour list, NumberPropertyConfig), where light rings it in its wash
-     (Notion's, seen 2026-12-06 at 1440 dpr 1, the ten). */
+     (all ten). */
   --c-swatch-ring-default: rgba(255, 255, 235, 0.1);
   --c-swatch-ring-gray: rgba(255, 255, 235, 0.1);
   --c-swatch-ring-brown: rgba(255, 177, 129, 0.192);

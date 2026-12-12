@@ -21,18 +21,18 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 
 /**
  * A view grouped by a relation: "+ 신규 그룹" lists the related database's
- * pages under a search box ("검색어를 입력하세요"), each with where it sits
- * under its title, and the one picked gets a group of its own, kept though
- * empty; one with a group already says "그룹이 이미 존재합니다.", the list
- * staying open (Notion's table, list and board, seen 2026-11-12). The list
- * hangs from the button's foot, its left on the button's, as the people's;
+ * pages under a search box ("검색어를 입력하세요"), each with where it sits under
+ * its title, and the one picked gets a group of its own, kept though
+ * empty; one with a group already says "그룹이 이미 존재합니다.", the list staying
+ * open. The list hangs from the button's foot, its left on the button's,
+ * as the people's;
  * a page with nothing in it shows the empty document (pageIconSource).
- * A search names a page to make there, "+ ⛁ T에 새 〈words〉 페이지 생성", in
- * the picker's words (RelationCreateWords): the list's last line, alone and
+ * A search names a page to make there, "+ ⛁ T에 새 〈words〉 페이지 생성", in the
+ * picker's words (RelationCreateWords): the list's last line, alone and
  * highlighted when no page is found, Enter making it then; pressed, the page
- * is made in the related database under that name and gets its group
- * (Notion's, seen 2026-11-12). Its keys are a person's window's
- * (useGroupAddPicker), the focus after it ViewGroupAdd's.
+ * is made in the related database under that name and gets its group. Its
+ * keys are a person's window's (useGroupAddPicker), the focus after it
+ * ViewGroupAdd's.
  */
 // The search's own line, "+ ⛁ T에 새 〈words〉 페이지 생성", among the pages' keys.
 const CREATE_ROW = "\u0000create";
@@ -56,14 +56,14 @@ export function RelationGroupAdd({ environment, property, className, keepsFocus 
   const listRef = useRef<HTMLDivElement>(null);
   const targetId = String((property.config as { relationDatabaseId?: unknown } | undefined)?.relationDatabaseId ?? property.dataSourceId ?? property.databaseId);
   // Where each sits, as a search lists it: the reader's pages and, above them, the path the
-  // server names — the database and the pages holding it — as Notion's "Top / ... / database"
-  // (seen 2026-11-12). The view's own stand-in for the database (its title alone) would end the path.
+  // server names — the database and the pages holding it
+  // . The view's own stand-in for the database (its title alone) would end the path.
   const appPages = useProductPagesSelect((pages) => pages?.pages);
 
   useEffect(() => {
     if (!open) return;
-    // Its search takes the keys. Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440: a board grouped by a
-    // relation, "+ 신규 그룹" pressed, "z" went into the search (Leafen by code, not seen).
+    // Its search takes the keys: on a board grouped by a relation, "+ 신규 그룹" pressed, what is typed goes into
+    // the search.
     const stopCaret = focusOpenedField(() => searchRef.current);
     const request = capturePropertyCellRequest(context);
     void operations.loadRelation(targetId, { rows: true, signal: request.signal }, context);
@@ -71,8 +71,8 @@ export function RelationGroupAdd({ environment, property, className, keepsFocus 
   }, [context, open, operations, targetId]);
 
   const placesById = useMemo(() => pagesByIdOf(appPages ?? []) as unknown as Record<string, Page>, [appPages]);
-  // In the relation picker's order and found as it finds them (relationPageOrder.ts): Notion's
-  // lists are one search of the database (seen 2026-11-12), the pages the reader opened first.
+  // In the relation picker's order and found as it finds them (relationPageOrder.ts): one
+  // search of the database, the pages the reader opened first.
   const visited = useRelationPageVisits(open);
   const ordered = useMemo(() => !open ? [] : relationPagesInOrder(Object.values(snapshot.pagesById)
     .filter((page) => page.parentType === "database" && page.parentId === targetId && !page.inTrash), visited), [open, snapshot.pagesById, targetId, visited]);
@@ -102,9 +102,7 @@ export function RelationGroupAdd({ environment, property, className, keepsFocus 
   }
 
   // Made, named, then its group added, the window closed at once — in the
-  // view's own database too (Notion's, seen 2026-11-12: "S에서 마바 페이지
-  // 생성" on a board and a table grouped by S's relation to itself makes
-  // "마바" under no value and its group).
+  // view's own database too.
   async function createPage(title: string) {
     close();
     const request = capturePropertyCellRequest(context);

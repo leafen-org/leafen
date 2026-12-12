@@ -18,9 +18,8 @@ export function useArchivedRowsMode(viewId: string): DatabaseArchivedRowsSurface
 }
 
 /**
- * Over a view showing its archived rows, as Notion's (seen 2026-10-12): a
- * rounded 40px bar across the view, "🗄 보관된 페이지 보는 중" and a blue
- * "나가기" back to the others.
+ * Over a view showing its archived rows: a rounded 40px bar across the
+ * view, "🗄 보관된 페이지 보는 중" and a blue "나가기" back to the others.
  */
 export function ArchivedRowsBar({ onExit }: { onExit(): void }) {
   const { t } = useTranslation("pageArchive");

@@ -10,7 +10,7 @@ import { ICON_SIZES, IconSvg, PhosphorIconSvg, smallMark, type LeafenIconProps }
 
 // A property's and a database's marks — number, checkbox, person, phone, a relation's limit,
 // formula, database, chart, layout, properties, filter, sort, select
-// and status — as Notion draws them (moved out of index.tsx).
+// and status (moved out of index.tsx).
 
 export const HashIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="hash">
@@ -29,8 +29,8 @@ export const CheckboxIcon = (p: LeafenIconProps) => (
 );
 
 // A person property's mark: two people side by side, drawn solid, the one
-// behind cut a step clear of the other's shoulders, as Notion's is (seen 2026-11-15:
-// 17.5 by 11.25 on its 20 box from 1.25, 3.75 — here on the 16 live area).
+// behind cut a step clear of the other's shoulders (17.5 by 11.25 on a 20 box
+// from 1.25, 3.75 — here on the 16 live area).
 export const PeoplePropertyIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="people-property">
     <g fill="currentColor" stroke="none">
@@ -61,10 +61,10 @@ export const PhoneIcon = (p: LeafenIconProps) => (
 );
 
 // A date property: a plain calendar whose top band is filled, two tabs over
-// it and its days left empty, as Notion's type icon in the column head, the
-// property lists and the type list (seen 2026-11-11, drawn here from its
-// measures on its 20 grid: 15 across and 14.4 high, sides 1.9 and foot 1.6
-// thick, the band 5 deep, the tabs 1.9 wide). The dotted calendar is the
+// it and its days left empty, the type's mark in the column head, the
+// property lists and the type list alike (on the 20 grid: 15 across and 14.4
+// high, sides 1.9 and foot 1.6 thick, the band 5 deep, the tabs 1.9 wide).
+// The dotted calendar is the
 // "날짜 형식" row's (CalendarViewIcon).
 export const DatePropertyIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="date-property">
@@ -72,12 +72,9 @@ export const DatePropertyIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// "123", as Notion marks a relation's "제한" (how many pages it holds, seen
-// 2026-11-08), a count in a chart's menus and a number chart's "계산" (its
-// numbers123, seen 2026-11-18 at 1440: inked 19.24 across and 8.97 high from
-// 0.38 and 5.52 on its 20 box) — a one with its flag, a two and a three side
-// by side, drawn here with 1.25 lines over where Notion's ink lies (overlap
-// 0.97 at 400px), not from its path.
+// "123", marking a relation's "제한" (how many pages it holds), a count in a
+// chart's menus and a number chart's "계산" — a one with its flag, a two and
+// a three side by side, drawn here with 1.25 lines on the 20 box.
 export const NumbersIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 20 20" glyph="numbers-123" strokeWidth="1.25">
     <path d="M1 7.35 3.13 6.15v7.7" />
@@ -87,7 +84,7 @@ export const NumbersIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// A chart's "소수점 이하 자리": ".00", as Notion marks that row (seen 2026-11-12) — a point and two zeros.
+// A chart's "소수점 이하 자리": ".00" — a point and two zeros.
 export const DecimalsIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="decimals-00">
     <circle cx="2.9" cy="13.4" r="0.9" fill="currentColor" stroke="none" />
@@ -96,7 +93,7 @@ export const DecimalsIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's Σ: a formula property and a column's calculation.
+// A Σ: a formula property and a column's calculation.
 export const FormulaIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorSigma} />
 );
@@ -114,9 +111,9 @@ export const LayoutIcon = (p: LeafenIconProps) => (
 );
 
 /**
- * A database page's layout, as Notion's "레이아웃 사용자 지정" (seen
- * 2026-11-16 in its row page "…", view settings, property menu and phone
- * "작업" sheet): a tall panel beside two stacked boxes, drawn on Leafen's grid.
+ * A database page's layout, "레이아웃 사용자 지정" (in its row page "…", view
+ * settings, property menu and phone "작업" sheet): a tall panel beside two
+ * stacked boxes, drawn on Leafen's grid.
  * Filled, as the page head's button draws it (14px), it fills its box.
  */
 export const PageLayoutIcon = ({ weight, ...p }: LeafenIconProps) => weight === "fill" ? (
@@ -144,8 +141,7 @@ export const PropertiesIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's filter: three lines, each shorter than the one above. Below 18px its small one (filterSmall), drawn where
-// Notion puts its ink (measured 2026-11-22 in Chrome at 1440 by its painted area, two tabs): 1.39 lines 3.6 apart,
+// A filter: three lines, each shorter than the one above. Below 18px a small one of its own: 1.39 lines 3.6 apart,
 // 12.58, 9.19 and 5.78 across, 12.6 by 8.6 of 16 in all.
 export const FilterIcon = (p: LeafenIconProps) => smallMark(p.pixels ?? ICON_SIZES[p.size ?? "small"]) ? (
   <IconSvg glyphWidth={12.61} {...p} glyph="filter" line={1.39}>
@@ -159,8 +155,8 @@ export const FilterIcon = (p: LeafenIconProps) => smallMark(p.pixels ?? ICON_SIZ
   </IconSvg>
 );
 
-// Notion's sort: an arrow down and one up side by side. Below 18px its small one (arrowUpDownSmall), drawn where
-// Notion puts its ink (measured as the filter's): 1.24 lines 5.8 apart, heads 5.6 across, 12.66 by 11.02 of 16.
+// A sort: an arrow down and one up side by side. Below 18px a small one of its own: 1.24 lines 5.8 apart, heads 5.6
+// across, 12.66 by 11.02 of 16.
 export const SortIcon = (p: LeafenIconProps) => smallMark(p.pixels ?? ICON_SIZES[p.size ?? "small"]) ? (
   <IconSvg glyphWidth={12.67} {...p} glyph="sort" line={1.24}>
     <path d="M7.1 5.11v9.78m-2.8-2.81 2.8 2.81 2.8-2.81M12.9 14.89V5.11m-2.8 2.81 2.8-2.81 2.8 2.81" />
@@ -174,13 +170,13 @@ export const SortIcon = (p: LeafenIconProps) => smallMark(p.pixels ?? ICON_SIZES
   </IconSvg>
 );
 
-// Notion's select, drawn here on its 20 box (a unit 0.8 of the view's 2–18):
-// its type's mark a heavy ring round a small filled triangle pointing down —
-// the ring 2.5–17.5 across and 1.875 thick, the triangle 7–13 across, 7.9 to
-// 13.1 down (seen 2026-11-16 in a column's head and the type list) — and a
-// select chosen among others ("다음과 같이 표시") a lighter, wider ring —
-// 2.375–17.625 and 1.25 thick round the same triangle, its corners rounder.
-// Their lines grow with the size they are drawn at, as Notion's.
+// A select, drawn here on a 20 box (a unit 0.8 of the view's 2–18): its
+// type's mark (a column's head, the type list) a heavy ring round a small
+// filled triangle pointing down — the ring 2.5–17.5 across and 1.875 thick,
+// the triangle 7–13 across, 7.9 to 13.1 down — and a select chosen among
+// others ("다음과 같이 표시") a lighter, wider ring — 2.375–17.625 and 1.25
+// thick round the same triangle, its corners rounder. Their lines grow with
+// the size they are drawn at.
 export const SelectIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="select">
     <circle cx="10" cy="10" r="5.25" strokeWidth={1.5} />
@@ -195,21 +191,19 @@ export const SelectChoiceIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's status: a dashed circle.
-/** A status property: short rays bursting from the middle, as Notion's (seen 2026-11-07). */
+/** A status property: short rays bursting from the middle. */
 export const StatusIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorSpinner} />
 );
 
 /**
- * A rollup's "대상 속성" row: a path turning twice from a dot to a ring, as
- * Notion's (pathRoundEnds, seen 2026-11-19 in Chrome 1440 from a column's
- * "속성 편집" and from the view's: on its 20 box a 1.25 line from a 2.13 dot
- * at 5.25, 14.75 to a ring of the same size at 14.75, 5.25, its turns 2.375
- * round), drawn on its 20 box as the select's is.
+ * A rollup's "대상 속성" row (a column's "속성 편집" and the view's): a path
+ * turning twice from a dot to a ring — on its 20 box a 1.25 line from a 2.13
+ * dot at 5.25, 14.75 to a ring of the same size at 14.75, 5.25, its turns
+ * 2.375 round — drawn on its 20 box as the select's is.
  */
-export const PathRoundEndsIcon = (p: LeafenIconProps) => (
-  <IconSvg {...p} glyph="path-round-ends">
+export const DotToRingPathIcon = (p: LeafenIconProps) => (
+  <IconSvg {...p} glyph="dot-to-ring-path">
     <path d="M12.6 6.2H7.05a1.9 1.9 0 0 0 0 3.8h6.05a1.9 1.9 0 0 1 0 3.8H7.4" strokeWidth={1} />
     <circle cx="13.8" cy="6.2" r="1.2" strokeWidth={1} />
     <circle cx="6.2" cy="13.8" r="1.2" fill="currentColor" strokeWidth={1} />

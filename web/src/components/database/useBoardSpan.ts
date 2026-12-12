@@ -5,7 +5,7 @@ import { holdStyleWrite } from "./heldStyleWrites";
  * How far a board's columns run, from its first column's start to the end of
  * what follows its last (its hidden groups and "+ 새 그룹"), kept on the board
  * as --board-span: the blue a chosen inline database draws over a board
- * spans that (EditorBlocks), as Notion's does past the page's text column.
+ * spans that (EditorBlocks), past the page's text column.
  * Measured after each of the board's renders, which any change of its
  * columns, their sizes or what they hold comes with.
  */

@@ -17,7 +17,7 @@ import { after, before, describe, test } from 'node:test'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import { callTool, connectAgent } from './agent.mjs'
-import { launchBrowser, personBrowser, screenText, setUpFromFirstScreen, startServer } from './harness.mjs'
+import { launchBrowser, openPagesFromChooser, personBrowser, screenText, setUpFromFirstScreen, startServer } from './harness.mjs'
 
 const ownerName = 'Number Owner'
 const stepTimeout = 120_000
@@ -117,7 +117,8 @@ describe('a login approved by an agent finishes only with its number on the scre
     await screen.getByRole('alert').filter({ hasText: '4 more tries' }).waitFor()
     await screen.locator('#auth-agent-sign-in-number').fill(number)
     await screen.keyboard.press('Enter')
-    await screen.locator('[data-sidebar-workspace-button]').waitFor()
+    // Logged in, the server's root shows its service chooser; its Pages card opens the workspace.
+    await openPagesFromChooser(screen, ownerName)
     assert.match(await screen.locator('[data-sidebar-workspace-button]').innerText(), new RegExp(ownerName, 'u'))
   })
 

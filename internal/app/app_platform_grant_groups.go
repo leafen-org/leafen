@@ -10,8 +10,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// An app may be granted to an organization's groups, made by hand or kept by
-// SCIM: the grant names the group,
+// An app may be granted to an organization's groups, made in its settings or
+// the company groups its members are on (sso_connections.go): the grant
+// names the group,
 // never its people, so whoever is in the group now may use the app, and one
 // SCIM takes out of the group may not. The hourly pass over app workspaces
 // takes people out of them as for any other grant change.
@@ -39,11 +40,12 @@ func appPersonGroupSubjects(app core.App, tenancyKey, userID string) ([]string, 
 		JOIN {{leafen_organization_memberships}} [[membership]] ON [[membership]].[[id]] = [[link]].[[organization_member_id]]
 		WHERE [[group]].[[organization_id]] = {:organizationId} AND [[membership]].[[user]] = {:userId} AND [[membership]].[[status]] = {:active}
 		UNION
-		SELECT {:prefix} || [[link]].[[group_id]] FROM {{leafen_scim_group_members}} [[link]]
-		JOIN {{leafen_scim_groups}} [[group]] ON [[group]].[[id]] = [[link]].[[group_id]]
+		SELECT {:prefix} || [[link]].[[group_id]] FROM {{leafen_company_group_members}} [[link]]
+		JOIN {{leafen_company_groups}} [[group]] ON [[group]].[[id]] = [[link]].[[group_id]]
 			AND [[link]].[[generation]] = [[group]].[[active_generation]] AND [[group]].[[deleted_at]] = 0
-		JOIN {{leafen_organization_memberships}} [[membership]] ON [[membership]].[[id]] = [[link]].[[organization_member_id]]
-		WHERE [[group]].[[organization_id]] = {:organizationId} AND [[membership]].[[user]] = {:userId} AND [[membership]].[[status]] = {:active}
+		JOIN {{leafen_organization_memberships}} [[membership]] ON [[membership]].[[organization]] = {:organizationId}
+			AND [[membership]].[[user]] = [[link]].[[user_id]]
+		WHERE [[link]].[[user_id]] = {:userId} AND [[membership]].[[status]] = {:active}
 	`).Bind(dbx.Params{"prefix": appGrantGroupPrefix, "organizationId": organizationID, "userId": userID,
 		"active": organizationMemberStatusActive}).Column(&subjects)
 	return subjects, err
@@ -83,10 +85,12 @@ func appGrantGroupWindow(app core.App, tenancyKey, cursor string) ([]appGroupWir
 		UNION ALL
 		SELECT * FROM (
 			SELECT [[group]].[[id]], [[group]].[[display_name]], 'scim', [[group]].[[normalized_name]],
-				(SELECT COUNT(*) FROM {{leafen_scim_group_members}} [[link]] WHERE [[link]].[[group_id]] = [[group]].[[id]]
-					AND [[link]].[[generation]] = [[group]].[[active_generation]])
-			FROM {{leafen_scim_groups}} [[group]]
-			WHERE [[group]].[[organization_id]] = {:organizationId} AND [[group]].[[deleted_at]] = 0
+				(SELECT COUNT(*) FROM {{leafen_company_group_members}} [[link]]
+					JOIN {{leafen_organization_memberships}} [[membership]] ON [[membership]].[[user]] = [[link]].[[user_id]]
+						AND [[membership]].[[organization]] = {:organizationId} AND [[membership]].[[status]] = 'active'
+					WHERE [[link]].[[group_id]] = [[group]].[[id]] AND [[link]].[[generation]] = [[group]].[[active_generation]])
+			FROM {{leafen_company_groups}} [[group]]
+			WHERE [[group]].[[deleted_at]] = 0 AND ` + organizationCompanyGroupSQL("[[group]].[[id]]", "{:organizationId}") + `
 				AND ([[group]].[[normalized_name]], [[group]].[[id]]) > ({:afterName}, {:afterID})
 			ORDER BY [[group]].[[normalized_name]], [[group]].[[id]] LIMIT {:limit}
 		)
@@ -122,7 +126,9 @@ func validAppGrantGroups(app core.App, tenancyKey string, groupIDs []string) (bo
 		var known bool
 		if err := app.DB().NewQuery(`
 			SELECT EXISTS (SELECT 1 FROM {{leafen_organization_groups}} WHERE [[id]] = {:id} AND [[organization_id]] = {:organizationId})
-				OR EXISTS (SELECT 1 FROM {{leafen_scim_groups}} WHERE [[id]] = {:id} AND [[organization_id]] = {:organizationId} AND [[deleted_at]] = 0)
+				OR EXISTS (SELECT 1 FROM {{leafen_company_groups}} [[group]]
+					WHERE [[group]].[[id]] = {:id} AND [[group]].[[deleted_at]] = 0
+						AND ` + organizationCompanyGroupSQL("[[group]].[[id]]", "{:organizationId}") + `)
 		`).Bind(dbx.Params{"id": strings.TrimSpace(id), "organizationId": organizationID}).Row(&known); err != nil {
 			return false, err
 		}

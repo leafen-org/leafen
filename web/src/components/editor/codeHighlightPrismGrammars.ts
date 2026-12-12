@@ -1,11 +1,10 @@
 import "./prismManual";
 import * as Prism from "prismjs";
 
-// The Prism grammar Notion colors each language with (seen 2026-11-01:
-// all 86 drew exactly as Prism's grammar reads them, bash as an older
-// Prism's below), each loaded the first time a block shows it. A grammar a
+// The Prism grammar each language is colored with (bash an older Prism's,
+// below), each loaded the first time a block shows it. A grammar a
 // language extends loads before it; markup, CSS, C-like and JavaScript come
-// with Prism itself. "plain text" and "ascii art" Notion leaves uncolored.
+// with Prism itself. "plain text" and "ascii art" stay uncolored.
 const PRISM_GRAMMAR: Readonly<Record<string, string>> = {
   abap: "abap", agda: "agda", arduino: "arduino", assembly: "nasm", bash: "bash", basic: "basic", bnf: "bnf", c: "c",
   "c#": "csharp", "c++": "cpp", clojure: "clojure", coffeescript: "coffeescript", coq: "coq", css: "css", dart: "dart",
@@ -75,8 +74,8 @@ const GRAMMAR_MODULES: Readonly<Record<string, () => Promise<unknown>>> = {
   yaml: () => import("prismjs/components/prism-yaml"),
 };
 
-// Notion's bash is an older Prism's, from before a command's options became
-// a token (seen 2026-11-01: "-v" and "-la" stay text); the grammar copies
+// Bash is an older Prism's, from before a command's options became a token
+// ("-v" and "-la" stay text); the grammar copies
 // the token into a command substitution's grammar too.
 function withoutBashOptions(grammar: Prism.Grammar, seen = new Set<Prism.Grammar>()) {
   if (seen.has(grammar)) return;
@@ -91,7 +90,7 @@ function withoutBashOptions(grammar: Prism.Grammar, seen = new Set<Prism.Grammar
 
 const GRAMMAR_LOADED: Readonly<Record<string, (grammar: Prism.Grammar) => void>> = { bash: withoutBashOptions };
 
-// Notion's own grammar for its formulas, as it colors one (seen 2026-11-01):
+// The formula language's own grammar:
 // "/* */" comments ("//" is two operators), its control words, booleans,
 // prop as a variable, a lowercase name before "(" as a function ("Now(" is
 // text), strings, numbers, operators, and the rest — ":" too — punctuation.
@@ -109,7 +108,7 @@ Prism.languages["notion-formula"] = {
 
 const loading = new Map<string, Promise<void>>();
 
-/** The Prism grammar Notion colors a code block's language with. */
+/** The Prism grammar a code block's language is colored with. */
 export function prismGrammarId(language: string): string | null {
   return PRISM_GRAMMAR[language] ?? null;
 }

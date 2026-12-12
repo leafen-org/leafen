@@ -3,8 +3,8 @@ import type { CommentBody, CommentQuoteBlock } from "@/commentWire.generated";
 /**
  * Where in its block a thread's first words lie besides the block's own text:
  * a media block's caption, or a simple table row's cell ("cell:<n>", counting
- * from 0) — Notion's comment on words chosen in one cell is its row's,
- * marking them in that cell (seen 2026-11-22).
+ * from 0) — a comment on words chosen in one cell is its row's,
+ * marking them in that cell.
  */
 export type CommentQuoteField = NonNullable<CommentBody["quoteField"]>;
 
@@ -30,9 +30,9 @@ export function commentQuoteCellField(cell: number): CommentQuoteField {
 /**
  * Where a thread's quote lies beyond its block's own text, as its first
  * comment names it: in its block's caption, and in the blocks the chosen
- * words run on into, in the page's order — Notion's discussion over words
+ * words run on into, in the page's order — a discussion over words
  * chosen across blocks is one thread marking each block's words, and a
- * media block's caption words take a thread too (both seen 2026-11-09). A
+ * media block's caption words take a thread too. A
  * thread on one block's text names neither and reads as it always has.
  */
 export type CommentQuotePlaces = { quoteField?: CommentQuoteField; quoteBlocks?: CommentQuoteBlock[] };

@@ -7,8 +7,7 @@ import "time"
 // end's. Two days make a range of days. Given a time at one end and a day at
 // the other, the day takes a time on that clock — a start the day's first
 // minute, an end its last, 23:59 — and a time kept on another clock keeps
-// its wall-clock time on the range's, as Notion's (seen 2026-11-15 through
-// its API in UTC and on screen in Seoul: dateRange(now(), d) of a day d ends
+// its wall-clock time on the range's (dateRange(now(), d) of a day d ends
 // at 23:59 of d, dateRange(d, now()) starts at 00:00, dateRange(t, d) of a
 // 10:30 +09:00 time ends at 23:59 +09:00, dateRange(now(), t) of a 10:30
 // New York time ends at 10:30 on the viewer's clock). The editor's is the
@@ -16,7 +15,7 @@ import "time"
 func (environment *databaseFormulaEnvironment) dateRange(startValue, endValue any) any {
 	start, startOK := environment.momentOf(startValue)
 	end, endOK := environment.momentOf(endValue)
-	// An end that can't be read stays Notion's invalid date, the other as it is.
+	// An end that can't be read stays the invalid date, the other as it is.
 	if (startOK || environment.unreadableDate(startValue)) && (endOK || environment.unreadableDate(endValue)) && (!startOK || !endOK) {
 		text := func(moment databaseFormulaMoment, ok bool) string {
 			if !ok {

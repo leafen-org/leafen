@@ -69,9 +69,10 @@ func mcpNotionMigrationPlanOutput(state notionMigrationPlanState) leafenMCPNotio
 // is a plan unless asked for, and the plan whole, as changes only, or left
 // out.
 func mcpNotionMigrationPlanAnswer(
-	app core.App, ownerID, workspaceID string, state notionMigrationPlanState, includeDraft, changesOnly, includePlan bool,
+	app core.App, authority mcpAuthority, workspaceID string, state notionMigrationPlanState, includeDraft, changesOnly, includePlan bool,
 ) leafenMCPNotionMigrationPlanOutput {
-	output := withNotionMigrationConfirm(app, ownerID, workspaceID, mcpNotionMigrationPlanOutput(state))
+	output := withNotionMigrationConfirm(app, authority.owner(), workspaceID, mcpNotionMigrationPlanOutput(state),
+		notionMigrationGuideReadBy(authority.ConnectionID, "plan"), notionMigrationFirstWordsGiven(authority.ConnectionID))
 	draft := output.Draft
 	if !includeDraft {
 		output.Draft = nil

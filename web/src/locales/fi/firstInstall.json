@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Palvelijasi voi nyt lukea ja kirjoittaa Leafeniä käyttöoikeuksillasi.",
   "agentsContinue": "Jatka",
   "agentsSkipCost": "Voit yhdistää yhden myöhemmin sivuvalikon työtilan nimestä → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Voit yhdistää palvelijan myöhemmin selaimessa sivuvalikon työtilan nimen kohdasta → {{connectAgent}}.",
   "managedServer": "Organisaatiosi on määrittänyt palvelimen, jota tämä tietokone käyttää.",
   "freshBody": "Jos olet uusi käyttäjä. Leafen on tällä tietokoneella, ja voit siirtää sen myöhemmin muualle.",
   "phoneOnlyBody": "Jos olet uusi käyttäjä. Leafen on tällä puhelimella kokeiltavana. Se pysähtyy, kun sovellus suljetaan, ja voit siirtää sen myöhemmin muualle.",

@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Fișier",
+      "insertLabel": "Fișier",
       "description": "Încarcă sau încorporează printr-un link"
     },
     "child_database": {

@@ -2,13 +2,11 @@ import { useSyncExternalStore } from "react";
 
 /**
  * A block washed as chosen for a moment, nothing chosen meanwhile: the block
- * a margin card is pressed open for, as Notion's (measured 2026-11-26 in
- * Chrome at 1440 dpr 2 in two tabs at different times, a frame watch armed
- * before the press: the block's own selection halo, rgba(35,131,226,.14) 2px
- * in with its 4px round, fading in over 0.2s from the press, held to about
- * 0.75s and gone by about 0.95s — the card pressed, a comment's 😊, a reaction
- * chip or the smiley after them; pressing the commented words, which leaves
- * the caret there, washes nothing). The wash is the block's selection halo
+ * a margin card is pressed open for, so the person sees which block the card
+ * is about: fading in over 0.2s from the press, held to about 0.75s and gone
+ * by about 0.95s — the card pressed, a comment's 😊, a reaction chip or the
+ * smiley after them; pressing the commented words, which leaves the caret
+ * there, washes nothing. The wash is the block's selection halo
  * (BlockFrame), drawn where a chosen block's is; a block chosen meanwhile
  * shows its own.
  */

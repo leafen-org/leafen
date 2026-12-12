@@ -18,8 +18,8 @@ type pageLeftRequest struct {
 
 // recordPageLeft moves a reader's "last seen" on a page to when they left
 // it, so whoever opens the page later sees when that person was last there
-// rather than when they opened it, as Notion's past viewers read (seen
-// 2026-11-06). It counts no view and keeps a reader who never had a view
+// rather than when they opened it. It counts no view and keeps a reader who
+// never had a view
 // recorded out of the list.
 func recordPageLeft(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)

@@ -16,9 +16,7 @@
   gap: 8px;
 }
 /* Where a dragged card would land: a 4px line as wide as the cards in the
-   middle of the gap between them, the cards staying where they are
-   (Notion's, seen 2026-11-15 in Chrome at 1440: 260x4 rgba(35,131,226,.43)
-   between cards 9.5px apart; past the last card in a column's empty part). */
+   middle of the gap between them, the cards staying where they are. */
 .boardDropLine {
   position: absolute;
   inset-inline: 0;
@@ -36,13 +34,11 @@
   height: 0;
   margin-top: -8px;
 }
-/* Notion's card (seen 2026-11-04): round 10, a window's ground, a soft shadow under its line. */
+/* A card: round 10, a window's ground, a soft shadow under its line. */
 /* A card's edge is a 1px ring around its box, and a coloured column's cards
-   take the column's colour in it and, in dark, in their ground (Notion's, seen
-   2026-11-05, light and dark; --c-card-* in app/optionColors.css). Without
-   column colours it is a card in no colour, as a gallery's: the grey ring
-   over the plain ground (Notion's, seen 2026-11-12: rgba(255,255,243,.082)
-   over rgba(255,255,255,.055), rgb(47,47,47) pointed at, in dark). */
+   take the column's colour in it and, in dark, in their ground. Without column
+   colours it is a card in no colour, as a gallery's: the grey ring over the
+   plain ground. */
 .card {
   position: relative;
   border-radius: 10px;
@@ -63,11 +59,11 @@
   cursor: grab;
 }
 /* The card dragged stays as it was where it was; the browser carries its
-   faint picture with the pointer (Notion's, seen 2026-11-15). */
+   faint picture with the pointer. */
 .card[data-dragging="true"] {
   cursor: grabbing;
 }
-/* The pointer lightens a card, and so does a focus among its tools, its "⋯" a menu gave it back to (Notion's, seen 2026-12-07 in a front Edge window, chosen or not). */
+/* The pointer lightens a card, and so does a focus among its tools, its "⋯" a menu gave it back to. */
 .card:hover,
 .card:focus-visible:not(:has(> [data-card-chosen])):not([data-choice-moved-on]),
 .card:has([data-row-card-tools] :focus) {
@@ -75,17 +71,14 @@
   outline: none;
 }
 /* A chosen card holding the focus itself wears its choice alone: its own
-   ground and edge, no keyboard ring, and so on once ↓ moved the choice off it
-   (Notion's, seen 2026-12-07 in a front Edge window, a card chosen by a right
-   press's menu closed with Escape and by ↓). The pointer still lightens it. */
+   ground and edge, no keyboard ring, and so on once ↓ moved the choice off it.
+   The pointer still lightens it. */
 .card:focus-visible:is(:has(> [data-card-chosen]), [data-choice-moved-on]) {
   outline: none;
   box-shadow: var(--board-card-shadow), 0 0 0 1px var(--card-ring, var(--c-card-ring-gray));
 }
 /* With column colours on, a default option's column and the empty one hold
-   cards on the window's ground, not the plain see-through one (Notion's
-   var(--c-bacEle), seen 2026-11-16: rgb(32,32,32) in dark, white in light;
-   a coloured column's own ground overrides it, DatabaseCardValues). */
+   cards on the window's ground, not the plain see-through one. */
 .board[data-column-colors="true"] .boardCol {
   --card-bg: var(--c-card-bg-default);
   --card-hover: var(--c-card-hover-default);
@@ -109,7 +102,7 @@
 .cardCover[data-fit-image="true"] {
   background-size: contain;
 }
-/* "페이지 콘텐츠" is taller, as Notion's medium card (148px, seen 2026-10-08). */
+/* "페이지 콘텐츠" is taller on a medium card (148px). */
 .cardCover[data-page-content-preview] {
   height: 148px;
 }
@@ -126,13 +119,12 @@
   font-size: 30px;
   line-height: 1;
 }
-/* A card's title as Notion's (seen 2026-11-04, every card size and both
-   layouts): 15px/500 on its 22.5px line, the line 8px down and the text 11px
-   in from the card's edge, a page icon 18px with the text 8px after it; 6px
-   under it its properties begin. */
+/* A card's title: 15px/500 on its 22.5px line, the line 8px down and the
+   text 11px in from the card's edge, a page icon 18px with the text 8px
+   after it; 6px under it its properties begin. */
 /* A title always wraps, in either layout and with "모든 콘텐츠 줄바꿈" off too:
-   that setting is for the values under it (Notion's, seen 2026-11-05). Its
-   line breaks show as lines, wrapped or not (seen 2026-11-11). */
+   that setting is for the values under it. Its line breaks show as lines,
+   wrapped or not. */
 .cardTitle {
   padding: 8px 10px 6px;
   font-size: 15px;
@@ -146,10 +138,9 @@
   cursor: text;
 }
 /* Nothing under the title, a card is 40 high, its title on a 24px row as
-   one with an icon has; so is a card being made (Notion's, seen 2026-11-03
-   and 11-04). Values left empty don't show, so their place goes too: a card
-   whose shown values are all empty is a title's card (Notion's, seen
-   2026-11-12: 40 high with its date and select shown and both empty). */
+   one with an icon has; so is a card being made. Values left empty don't
+   show, so their place goes too: a card whose shown values are all empty is
+   a title's card. */
 .cardMeta:empty,
 .card:not(:has(> .cardMeta :is(.cardLine, .cardFullLine):not(:empty), > .cardMeta [data-subitem-count])) > .cardMeta {
   display: none;

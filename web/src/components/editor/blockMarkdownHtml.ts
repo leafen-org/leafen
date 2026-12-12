@@ -15,8 +15,8 @@ import type {
 
 /**
  * A file uploaded to the workspace has no address another app can open: its
- * copy names it as Notion's names an uploaded one, "attachment:{id}:{name}"
- * (seen 2026-11-07), which no app fetches. Empty for a file from the web.
+ * copy names it "attachment:{id}:{name}", which no app fetches. Empty for a
+ * file from the web.
  */
 function uploadedFileAddress(block: Block) {
   const id = (block.content as Record<string, unknown> | undefined)?.fileId;
@@ -49,8 +49,8 @@ function spansBetween(spans: readonly TextSpan[], from: number, to: number) {
 }
 
 /**
- * A heading as its copy's Markdown reads, as Notion's copy gives one to
- * another app (seen 2026-11-15): its first line the heading, the lines after
+ * A heading as its copy's Markdown reads, given to another app: its first
+ * line the heading, the lines after
  * a line break a paragraph after it — "<h1>a</h1><p>b<br>c</p>" for a⇧↵b⇧↵c —
  * a toggle heading the same with what it holds after.
  */
@@ -66,9 +66,9 @@ function headingHtml(tag: "h1" | "h2" | "h3" | "h4", block: Block, childrenHtml:
 
 /**
  * A block's words in the paragraphs a blank line parts them into, those with
- * no words left out — as Notion's copy gives another app a line with blank
- * lines in it (seen 2026-11-11: "<p>a</p><p>b</p>" for "a\n\nb", a list
- * item's or a quote's words after the first as paragraphs after it).
+ * no words left out, as a copy gives another app a line with blank lines in
+ * it ("<p>a</p><p>b</p>" for "a\n\nb", a list item's or a quote's words
+ * after the first as paragraphs after it).
  */
 function blankLineParts(spans: readonly TextSpan[]): TextSpan[][] | null {
   const text = spans.map((span) => span.text ?? "").join("");
@@ -85,7 +85,7 @@ function blankLineParts(spans: readonly TextSpan[]): TextSpan[][] | null {
 }
 
 // A page or database block copies as a link to it, its whole address for
-// another app, an untitled one as "제목 없음", as Notion's (seen 2026-11-06).
+// another app, an untitled one as "제목 없음".
 function pageLinkHtml(block: Block, bounds: BlockMarkdownBounds) {
   const title = escapeHtml(block.plainText?.trim() || (typeof block.content?.childPageTitle === "string" && block.content.childPageTitle.trim())
     || activePersistentGeneratedLabels().untitled);
@@ -124,7 +124,7 @@ export type CopiedListItem = {
 /**
  * A list item as its copy's Markdown writes it: a bulleted, to-do or toggle
  * item a "- " line, a numbered one "1. ", a to-do's box its words "[ ]  " or
- * "[x]  " (Notion's, seen 2026-11-11); its words after a blank line no longer
+ * "[x]  "; its words after a blank line no longer
  * in it, so paragraphs after its list.
  */
 export function copiedListItem(
@@ -145,8 +145,8 @@ export function copiedListItem(
 }
 
 /**
- * Blocks side by side as Notion's copy gives them to another app: the HTML
- * its copy's Markdown reads as (seen 2026-11-14). List items next to each
+ * Blocks side by side as a copy gives them to another app: the HTML its
+ * copy's Markdown reads as. List items next to each
  * other are one list — bulleted, to-do and toggle items a `<ul>`, numbered
  * ones an `<ol>` counting on — also with an empty line, which gives nothing,
  * between them; a paragraph after an item's words ends its list. A list
@@ -202,10 +202,10 @@ export function blockHtml(
     return block.type === "callout" || !after ? first : `${first}${after}${block.type === "quote" ? `<blockquote>${childrenHtml}</blockquote>` : ""}`;
   }
   const text = blockTextHtml(block, bounds);
-  // A block's color goes to no other app, as Notion's copy gives none (seen
-  // 2026-11-14): a light background hid its words in a dark app.
+  // A block's color goes to no other app: a light background hid its words
+  // in a dark app.
   switch (block.type) {
-    // An empty line gives nothing, nor one of spaces alone (Notion's, seen 2026-11-11).
+    // An empty line gives nothing, nor one of spaces alone.
     case "paragraph": return text && !spacesAlone(block.content?.rich) ? `<p>${text}</p>${childrenHtml}` : childrenHtml;
     case "heading_1":
     case "toggle_heading_1": return headingHtml("h1", block, childrenHtml, bounds);
@@ -220,9 +220,9 @@ export function blockHtml(
     case "numbered_list_item":
     case "to_do":
     case "toggle": return copiedSiblingsHtml([copiedListItem(block, childrenHtml, { holdsBlocks: false, showsBlocks: false }, bounds)]);
-    // Its words a paragraph in it, then what it holds (Notion's, seen 2026-11-15).
+    // Its words a paragraph in it, then what it holds.
     case "quote": return `<blockquote>${text && !spacesAlone(block.content?.rich) ? `<p>${text}</p>` : ""}${childrenHtml}</blockquote>`;
-    // As Notion's copy (seen 2026-11-07): "<aside>" and the icon in a first
+    // As a copy writes it: "<aside>" and the icon in a first
     // paragraph, the callout's lines as paragraphs, "</aside>" in a last one.
     case "callout": {
       const icon = calloutCopyIcon(block.content as Record<string, unknown> | undefined);
@@ -231,9 +231,9 @@ export function blockHtml(
       return `<p>&lt;aside&gt;${head ? `<br>${head}` : ""}</p>${childrenHtml}<p>&lt;/aside&gt;</p>`;
     }
     case "code": {
-      // Named as Notion's copy names it: "language-jsx" for JavaScript.
+      // Named as its fence names it: "language-jsx" for JavaScript.
       const language = notionCodeLanguageName(block.content?.language);
-      // Its last line ends in a line break, as Notion's copy writes it (seen 2026-11-11).
+      // Its last line ends in a line break.
       return `<pre><code${language ? ` class="language-${escapeHtml(language)}"` : ""}>${text}\n</code></pre>${childrenHtml}`;
     }
     case "equation": return `<p>${escapeHtml(block.content?.expression ?? plainRichText(block.content?.rich, bounds))}</p>${childrenHtml}`;
@@ -241,11 +241,11 @@ export function blockHtml(
     case "table": return childrenHtml;
     case "table_row": return "";
     case "image": {
-      // An uploaded picture is a picture to another app too, named as its file (Notion's, seen 2026-11-07).
+      // An uploaded picture is a picture to another app too, named as its file.
       const src = safeUrl(block.content?.url) || uploadedFileAddress(block);
       const caption = clipboardInlineHtml(block.content?.caption, bounds);
       const alt = plainRichText(block.content?.caption, bounds) || block.content?.name || block.content?.fileName || "";
-      // With no caption it stands in a line of its own, as Notion's.
+      // With no caption it stands in a line of its own.
       const image = `<img src="${escapeHtml(src)}" alt="${escapeHtml(alt)}">`;
       return `${!src ? "" : caption ? `<figure>${image}<figcaption>${caption}</figcaption></figure>` : `<p>${image}</p>`}${childrenHtml}`;
     }
@@ -256,11 +256,11 @@ export function blockHtml(
     case "embed":
     case "pdf":
     case "file": {
-      // An uploaded file links to it as an attachment, as Notion's (seen 2026-11-07).
+      // An uploaded file links to it as an attachment.
       const href = safeUrl(block.content?.url) || uploadedFileAddress(block);
       // A frame from an address with no name of its own reads as its address,
-      // as Notion's copy of a video, audio, PDF or embed (seen 2026-11-06).
-      // A bookmark's link reads as its page's title (Notion's, seen 2026-11-07).
+      // a video's, audio's, PDF's or embed's alike.
+      // A bookmark's link reads as its page's title.
       const stored = block.type === "bookmark" ? (block.content as Record<string, unknown> | undefined)?.title : undefined;
       const title = typeof stored === "string" ? stored.trim() : "";
       const label = block.content?.name || block.content?.fileName || title || block.plainText || href || block.type;
@@ -272,7 +272,7 @@ export function blockHtml(
     case "inline_database": return `<p>${pageLinkHtml(block, bounds)}</p>${childrenHtml}`;
     case "button": return `<p>${escapeHtml(block.content?.buttonLabel ?? block.plainText ?? "New button")}</p>${childrenHtml}`;
     case "template": return `<p data-leafen-block-type="template">${escapeHtml(block.plainText ?? "Template")}</p>${childrenHtml}`;
-    // Nothing, as in its copy's Markdown (Notion's, seen 2026-11-15).
+    // Nothing, as in its copy's Markdown.
     case "table_of_contents":
     case "breadcrumb": return "";
     case "tab": return `<div data-leafen-block-type="tab"><strong>Tabs</strong>${childrenHtml}</div>`;
@@ -300,14 +300,14 @@ export function structuredTableHtml(
   if (tableRows.length > bounds.maxTableRows) {
     throw new RangeError("Block table rows exceed their caller-owned bound.");
   }
-  // One without width writes nothing, as Notion's exports leave it out.
+  // One without width writes nothing, as exports leave it out.
   const width = Number(table.content?.tableWidth) || 0;
   if (width < 1) return "";
   if (width > bounds.maxTableColumns) {
     throw new RangeError("Block table columns exceed their caller-owned bound.");
   }
-  // As its copied Markdown's table reads, as Notion's copy gives one (seen
-  // 2026-11-14): the first row the head, header row or not, the rest cells,
+  // As its copied Markdown's table reads: the first row the head, header
+  // row or not, the rest cells,
   // a header column too; no borders, shading or colors, which another app
   // draws in its own (a light head in a dark app hid its words).
   const renderedRows = tableRows.map((row, rowIndex) => {

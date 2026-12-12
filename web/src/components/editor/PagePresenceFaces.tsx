@@ -1,31 +1,35 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { usePagePresenceSnapshot } from "@/lib/pagePresenceStore";
+import { presencePlaceElement, presencePlaceIsRow } from "@/lib/pagePresencePlace";
 import type { PagePresenceAwarenessView } from "@/lib/pagePresenceView";
 import styles from "./PagePresenceFaces.module.css";
 import { simpleTableGridBoxes } from "./simpleTableMerges";
 import { inlineSign, readsRightToLeft } from "@/lib/readingDirection";
 import { touchScreen } from "@/lib/screenKind";
 
-/** Notion's face (seen 2026-11-05): 22px, 26px left of the block's frame, in the middle of its first line. */
+/** A face: 22px, 26px left of the block's frame, in the middle of its first line. */
 const FACE_SIZE = 22;
 const FACE_GAP = 26;
 /** Left of a table's edge, beside its first row. */
 const TABLE_FACE_GAP = 26;
 /**
- * A touch screen's face, as Notion's phone and iPad (seen 2026-11-12 in
- * iPhone Safari at 402pt and iPad Safari at 834, dark, measured 2026-11-15
- * from those pictures): 16px, 18 with its ring (17.3–18 there). Its ring
- * starts 28px before a line's text, as the desktop face starts 26px before
- * the 2px the text sits inside Notion's block frame (Leafen's frame on a
- * phone starts further out, so the text is the measure), and ends 1px before
- * a table's edge.
+ * A touch screen's face: 16px, 18 with its ring. Its ring starts 28px before
+ * a line's text, the desktop face's 26 and the 2 its text sits inside a
+ * block frame (a phone's frame starts further out, so the text is the
+ * measure), and ends 1px before a table's edge.
  */
 const TOUCH_FACE_SIZE = 16;
 const TOUCH_TEXT_GAP = 27;
 const TOUCH_TABLE_GAP = 2;
 /** Further left while the pointer is on the line and its + and handle show. */
 const HANDLE_SHIFT = 52;
+/**
+ * A row's first line: the box a line of the page's text takes (its 24px and
+ * 3 above and below), from the row's top, so a taller row's face stands
+ * where a line's would rather than in the row's middle.
+ */
+const ROW_LINE = 30;
 /** How far left of a block the pointer still counts as on its line, as far as the face past the handle. */
 const LINE_REACH = 90;
 /** Each further person on the same line, overlapping. */
@@ -34,34 +38,58 @@ const LEAVE_MS = 180;
 
 type Face = Pick<PagePresenceAwarenessView, "color" | "label" | "userId"> & { blockId: string };
 type Place = { x: number; y: number; moved: boolean };
+/** Where a face stands, and how much further out it steps for the line's own controls. */
+type Spot = { x: number; y: number; aside: number };
 type Pointer = { x: number; y: number };
 
-function blockElement(root: HTMLElement, blockId: string) {
-  return root.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(blockId)}"]`);
+/** Its left `gap` before a box's start: past its right where the page reads from the right. */
+function beforeBox(box: { left: number; width: number }, gap: number, origin: DOMRect, size: number, rtl: boolean) {
+  return rtl ? box.left + box.width - origin.left + gap - size : box.left - origin.left - gap;
+}
+
+/**
+ * Beside an inline database's row: across, where a line's face stands in the
+ * database's block (a touch screen's from where the block's words start, its
+ * title's); down, on the row's first line. Pointed at, the row's +, handle
+ * and box show past the block's edge, so the face steps out past them.
+ */
+function placeBesideRow(row: HTMLElement, origin: DOMRect, touch: boolean): Spot | null {
+  const frame = row.closest<HTMLElement>('[data-block-type="inline_database"]');
+  const rect = row.getBoundingClientRect();
+  if (!frame || rect.height === 0) return null;
+  const size = touch ? TOUCH_FACE_SIZE : FACE_SIZE;
+  const rtl = readsRightToLeft(frame);
+  const box = frame.getBoundingClientRect();
+  const title = frame.querySelector<HTMLElement>("[data-title-row]");
+  const words = touch && title && title.getClientRects().length > 0 ? title.getBoundingClientRect() : null;
+  const x = words ? beforeBox(words, TOUCH_TEXT_GAP, origin, size, rtl) : beforeBox(box, FACE_GAP, origin, size, rtl);
+  // The row's controls stand in its own box out past the block's edge.
+  const out = rtl ? rect.right - box.right : box.left - rect.left;
+  return { x, y: rect.top - origin.top + (Math.min(rect.height, ROW_LINE) - size) / 2, aside: Math.max(HANDLE_SHIFT, out) };
 }
 
 /** Beside a block's first line: a callout's at the top of its box, a table's at its first row. */
-function placeBeside(block: HTMLElement, origin: DOMRect, touch: boolean): Omit<Place, "moved"> | null {
+function placeBeside(block: HTMLElement, origin: DOMRect, touch: boolean): Spot | null {
+  if (presencePlaceIsRow(block)) return placeBesideRow(block, origin, touch);
   if (block.getClientRects().length === 0) return null;
   const size = touch ? TOUCH_FACE_SIZE : FACE_SIZE;
-  // Its left `gap` before the box's start: past its right where the page reads from the right.
   const rtl = readsRightToLeft(block);
-  const before = (box: { left: number; width: number }, gap: number) => rtl ? box.left + box.width - origin.left + gap - size : box.left - origin.left - gap;
+  const before = (box: { left: number; width: number }, gap: number) => beforeBox(box, gap, origin, size, rtl);
   const type = block.getAttribute("data-block-type");
   const row = type === "table" ? block.querySelector("[data-table-row-id]") : null;
   if (row) {
     // A table with merged cells has no row boxes: its grid's first row stands in.
     const grid = block.querySelector<HTMLElement>("[role=table][data-table-merged]");
     const rect = (grid ? simpleTableGridBoxes(grid, { left: 0, top: 0 }).rows[0] : null) ?? row.getBoundingClientRect();
-    return { x: before(rect, touch ? TOUCH_TABLE_GAP + size : TABLE_FACE_GAP), y: rect.top - origin.top + (rect.height - size) / 2 };
+    return { x: before(rect, touch ? TOUCH_TABLE_GAP + size : TABLE_FACE_GAP), y: rect.top - origin.top + (rect.height - size) / 2, aside: HANDLE_SHIFT };
   }
   const frame = block.getBoundingClientRect();
   const text = type === "callout" ? null : block.querySelector<HTMLElement>("[data-rt-editable]");
-  if (!text) return { x: before(frame, FACE_GAP), y: frame.top - origin.top + 3 };
+  if (!text) return { x: before(frame, FACE_GAP), y: frame.top - origin.top + 3, aside: HANDLE_SHIFT };
   const rect = text.getBoundingClientRect(), style = getComputedStyle(text);
   const line = Number.parseFloat(style.lineHeight) + Number.parseFloat(style.paddingTop) + Number.parseFloat(style.paddingBottom);
   const first = Number.isFinite(line) ? Math.min(rect.height, line) : rect.height;
-  return { x: touch ? before(textStart(text, rect), TOUCH_TEXT_GAP) : before(frame, FACE_GAP), y: rect.top - origin.top + (first - size) / 2 };
+  return { x: touch ? before(textStart(text, rect), TOUCH_TEXT_GAP) : before(frame, FACE_GAP), y: rect.top - origin.top + (first - size) / 2, aside: HANDLE_SHIFT };
 }
 
 /** Where a line's text starts across: its box less the padding before its words. */
@@ -78,14 +106,14 @@ function pointerOnLine(pointer: Pointer | null, block: HTMLElement) {
 }
 
 /**
- * The faces beside the lines others' carets are on, as Notion's: the only
+ * The faces beside the lines others' carets are on: the only
  * thing that shows in the page itself, with no caret or selection in the text.
  * A face grows in, slides from line to line and shrinks away, and steps aside
  * for the line's + and handle; there it can be pointed at for a name. Where the
  * page has no room left of its lines, as on a phone, it stands where it would,
- * cut by the page's edge, as Notion's phone (seen 2026-11-12 in iPhone Safari
- * at 402pt: half a face at the screen's left end beside a caret's, a chosen
- * text's or a chosen block's line); only one wholly past the edge shows none.
+ * cut by the page's edge (half a face at the screen's left end beside a
+ * caret's, a chosen text's or a chosen block's line); only one wholly past
+ * the edge shows none.
  */
 export function PagePresenceFaces({ pageId, rootRef }: { pageId: string; rootRef: RefObject<HTMLElement | null> }) {
   const { awareness } = usePagePresenceSnapshot(pageId);
@@ -109,7 +137,7 @@ export function PagePresenceFaces({ pageId, rootRef }: { pageId: string; rootRef
     const onLine = new Map<string, number>();
     const next: Record<string, Place> = {};
     for (const face of facesRef.current) {
-      const block = blockElement(root, face.blockId);
+      const block = presencePlaceElement(root, face.blockId);
       const place = block && placeBeside(block, origin, touch);
       if (!block || !place) continue;
       const before = onLine.get(face.blockId) ?? 0;
@@ -117,7 +145,7 @@ export function PagePresenceFaces({ pageId, rootRef }: { pageId: string; rootRef
       const moved = pointerOnLine(pointer.current, block);
       // Further out from the page past the faces before it and the handle: rightward read from the right.
       const sign = inlineSign(block);
-      const x = place.x - (before * sameLine + (moved ? HANDLE_SHIFT : 0)) * sign;
+      const x = place.x - (before * sameLine + (moved ? place.aside : 0)) * sign;
       const shownAt = origin.left + place.x - before * sameLine * sign;
       if (scroller && (sign < 0 ? shownAt >= scroller.right : shownAt + size <= scroller.left)) continue;
       next[face.userId] = { x, y: place.y, moved };

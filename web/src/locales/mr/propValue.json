@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} उघडा",
   "openOrDownloadFile": "{{name}} उघडा किंवा डाउनलोड करा",
-  "noAccess": "प्रवेश नाही"
+  "noAccess": "प्रवेश नाही",
+  "formulaError": "त्रुटी"
 }

@@ -97,7 +97,7 @@
 
 .table {
   --table-gutter-width: 0px;
-  /* Notion's table lines are its secondary border (borSec, seen 2026-10-11). */
+  /* The table lines are the secondary border. */
   --table-grid-border: var(--border-subtle);
   width: max-content;
   min-width: 100%;
@@ -330,8 +330,8 @@
   justify-content: flex-start;
   gap: 4px;
 }
-/* A rollup's checkboxes on a card stand in a row from its start, 6px apart
-   as Notion's (seen 2026-11-12), and a formula's list of them. */
+/* A rollup's checkboxes on a card stand in a row from its start, 6px
+   apart, and a formula's list of them. */
 .cardField[data-rollup-checks],
 .cardField[data-formula-checks] {
   justify-content: flex-start;
@@ -358,8 +358,7 @@
 :global([data-phone="true"]) .boardCol { flex-basis: min(280px, 82vw); width: min(280px, 82vw); }
 
 /* A card's value with an open discussion, marked as its table cell's: one
-   square mark round the whole value, as wide as it (PropValue; Notion's card,
-   seen 2026-11-11). */
+   square mark round the whole value, as wide as it (PropValue). */
 .discussedValue {
   display: inline-flex;
   flex-wrap: wrap;

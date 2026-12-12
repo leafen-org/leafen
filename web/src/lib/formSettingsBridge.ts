@@ -3,7 +3,7 @@ import type { FormViewConfig } from "./types";
 
 /**
  * A form view's builder lends its form to the view's settings panel —
- * Notion's "폼 설정" and its "제출 화면" (seen 2026-11-04) — which changes it
+ * "폼 설정" and its "제출 화면" — which changes it
  * through the builder, so the builder's saving owns every change.
  */
 export type FormSettingsSource = {

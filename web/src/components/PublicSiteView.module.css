@@ -18,8 +18,7 @@
   grid-template-columns: minmax(0, 1fr);
   width: 100%;
   /* The site is the window: its bar stays and the page scrolls under it, one
-     scroll, as Notion's published site (2026-10-16: the site grew with the
-     page past the window, a second scroll took the bar up out of view). */
+     scroll. */
   height: 100vh;
   height: 100dvh;
   min-height: 0;
@@ -45,7 +44,7 @@
   --site-surface: #252525;
 }
 
-/* Notion's site header (seen 2026-11-05 at 1280 and 1600px, signed out):
+/* The site header:
    one 44px row with no line under it — the page's title, or its path on a
    page under the site's first, in 14px on the left; the page shortcuts as
    plain links right before the icons. */
@@ -142,71 +141,25 @@
   min-width: 0;
 }
 
-.search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 0 1 220px;
-  width: 220px;
-  min-width: 0;
-  height: 34px;
-  gap: 7px;
-  padding: 0 9px;
-  border: 1px solid var(--site-border);
-  border-radius: 8px;
+/* Search is an icon whose press opens the site's search window
+   (PublicSiteSearch). */
+.searchToggle {
+  display: inline-grid;
+  flex: none;
+  width: 38px;
+  height: 28px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
   color: var(--site-muted);
 }
 
-.searchToggle {
-  display: none;
-}
-
-.searchField {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  gap: 7px;
-}
-
-.search input {
-  min-width: 0;
-  width: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--site-text);
-  outline: 0;
-  font-size: 13px;
-}
-
-.searchResults {
-  position: absolute;
-  top: calc(100% + 7px);
-  inset-inline-end: 0;
-  display: flex;
-  flex-direction: column;
-  width: 260px;
-  max-height: 280px;
-  padding: 6px;
-  overflow: auto;
-  border: 1px solid var(--site-border);
-  border-radius: 9px;
-  background: var(--site-bg);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
-}
-
-.searchResults > button,
-.searchResults > span {
-  padding: 8px 10px;
-  border-radius: 6px;
-  color: var(--site-text);
-  text-align: start;
-}
-
-.searchResults button:hover,
-.searchResults button:focus-visible {
+.searchToggle:hover,
+.searchToggle:focus-visible {
   background: color-mix(in srgb, var(--site-text) 7%, transparent);
+  color: var(--site-text);
   outline: none;
 }
 
@@ -263,61 +216,8 @@
   gap: 8px;
 }
 
-/* A narrow window's bar, as Notion's site at 768px (seen 2026-10-19): the
-   links follow the site's name, search and "복제" are icons, and search opens
-   over the bar. */
-@media (min-width: 761px) {
-
-  .search {
-    flex: 0 0 38px;
-    width: 38px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-  }
-
-  .searchToggle {
-    display: inline-grid;
-    width: 38px;
-    height: 28px;
-    padding: 0;
-    place-items: center;
-    border: 0;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--site-muted);
-  }
-
-  .searchToggle:hover,
-  .searchToggle:focus-visible {
-    background: color-mix(in srgb, var(--site-text) 7%, transparent);
-    color: var(--site-text);
-    outline: none;
-  }
-
-  .search:not([data-expanded="true"]) .searchField {
-    display: none;
-  }
-
-  .search[data-expanded="true"] {
-    position: absolute;
-    z-index: 1;
-    inset: 9px 12px auto;
-    width: auto;
-    height: 44px;
-    padding: 0 9px;
-    border: 1px solid var(--site-border);
-    background: var(--site-bg);
-  }
-
-  .search[data-expanded="true"] .searchToggle {
-    display: none;
-  }
-}
-
 /* A phone's bar: the site's name, then share and ☰ — the page links, search
-   and "복제" go into ☰'s sheet, as Notion's site (seen 2026-10-19 at 390 and
-   640px; at 768px they sit in the bar). Search opens over the bar. */
+   and "복제" go into ☰'s sheet. */
 @media (max-width: 760px) {
   .header {
     gap: 4px;
@@ -343,22 +243,9 @@
     gap: 0;
   }
 
-  .search:not([data-expanded="true"]) {
+  .searchToggle {
     display: none;
   }
-
-  /* Over the bar's buttons, which come after it. */
-  .search[data-expanded="true"] {
-    position: absolute;
-    z-index: 1;
-    inset: 0 8px auto;
-    width: auto;
-    height: 44px;
-    padding: 0 9px;
-    border: 1px solid var(--site-border);
-    background: var(--site-bg);
-  }
-
 }
 
 /* "이 페이지 임베드" without its title: the page's heading goes. */
@@ -366,8 +253,7 @@
   display: none;
 }
 
-/* In the site editor's frame, the header is a part to pick, as Notion's
-   (seen 2026-11-06): a box 12px in from the frame's sides right under its
+/* In the site editor's frame, the header is a part to pick: a box 12px in from the frame's sides right under its
    address bar, its title 16px in, outlined in a quiet blue, a full blue
    under the pointer and while its settings are open. */
 .header[data-site-preview] {
@@ -384,16 +270,13 @@
   border-color: var(--accent-blue);
 }
 
-/* Under it the page stands lower than on the site itself, as Notion's
-   preview (seen 2026-11-16 in Chrome at 1440, 1024 and 768: the title's top
-   134px under the header's button at every width, 37px further than the
-   site's own page, its text column where the site's has it). A page with a
+/* Under it the page stands lower than on the site itself. A page with a
    cover was not compared. */
 .header[data-site-preview] ~ .content :global([data-page-search-root]) {
   margin-block-start: 37px;
 }
 
-/* Picked, Notion's outline is 2px, a pixel more outward (seen 2026-11-06). */
+/* Picked, the outline is 2px, a pixel more outward. */
 .header[data-site-preview][data-picked] {
   box-shadow: 0 0 0 1px var(--accent-blue);
 }

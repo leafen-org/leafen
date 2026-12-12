@@ -1,4 +1,4 @@
-/* The Icons tab's color controls, as Notion's: the color button and its menu
+/* The Icons tab's color controls: the color button and its menu
    of colors with "choose every time", and the row of an icon in every color
    that the switch opens under an icon picked. */
 
@@ -7,13 +7,13 @@
   flex-shrink: 0;
 }
 
-/* A color's dot (IconColorDot): Notion's circle glyph, its box the icon size. */
+/* A color's dot (IconColorDot): a circle glyph, its box the icon size. */
 .iconColorDot {
   display: block;
   flex-shrink: 0;
 }
 
-/* The color menu, as Notion's (seen 2026-11-17 at 1440, two tabs): 10px
+/* The color menu: 10px
    round, as wide as its widest row, 4px over and under its rows; the colors
    five to a row in the middle, 22px rounded squares 4 apart and 4 in, a row
    30px high; "choose every time" past a line 4 under them, which turns the
@@ -123,7 +123,7 @@
 /* A swatch's ring (PageIconColorPalette SwatchFace): a circle of its color
    over the cell, whole on the chosen color and half on the one under the
    pointer or the keys, no wash behind it; the keys' one ringed in blue as
-   well (Notion's, seen 2026-11-17). */
+   well. */
 .swatchRing {
   position: absolute;
   inset: 0;
@@ -146,7 +146,7 @@
   box-shadow: var(--keyboard-focus-ring);
 }
 
-/* On a phone, as Notion's iPhone (seen 2026-11-17 at 402): 44px cells, their
+/* On a phone: 44px cells, their
    dots 28px and the ring 30 across, 1.5px; "choose every time" 45px high, its
    words 16px between 10px of room, its 51×31 switch 4 from its end. */
 [data-phone="true"] .iconColorSwatches {

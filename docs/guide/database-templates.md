@@ -21,9 +21,11 @@ the guide; a database's own properties are in [Properties](properties.md).
 1. In the database toolbar, press the arrow beside **New**
    (**More add options**). The menu lists the templates under
    "Templates 〈database〉", with **New template** and
-   **Add shortcut to sidebar**.
+   **Add shortcut to sidebar**; the question mark at the end of its head
+   opens this chapter in a new tab.
 2. Press **New template**. The template opens with the banner "You're editing
-   a template in 〈database〉".
+   a template in 〈database〉", whose question mark (**Learn more**) opens this
+   chapter too.
 3. Give it a title and fill in the properties and the body as new rows should
    start. The template's title becomes the title of the rows made from it.
 4. Close the window. The template is saved as you type.
@@ -34,7 +36,8 @@ default until you choose another.
 ## Use a template
 
 - Press the arrow beside **New** and choose a template: a new row is made
-  from it and opens.
+  from it and opens. In the menu, ‘↑’ and ‘↓’ walk its rows and ‘enter’ does
+  what the shaded one does.
 - Press **New**, or **New page** under a table: the new row's page opens and
   says "Choose a template with ‘↑’ and ‘↓’, or press ‘enter’ to start from
   an empty page", listing the templates and **New template**.
@@ -103,7 +106,6 @@ schedule ([Automations and buttons](automations-and-buttons.md#schedules)).
 
 ## Differences from Notion
 
-- The template banner has no help link.
 - A template's **Add a property** is in the reader's language.
 
 ## Related chapters

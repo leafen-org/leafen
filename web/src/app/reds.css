@@ -1,60 +1,49 @@
 /* Reds a screen draws with beyond globals.css's role tokens (--danger for a
    failure, --menu-danger and --danger-fill… for a dangerous action, --c-red
-   and --c-accent-red for text and data): steps of Notion's red scale, each
-   where Notion draws with it, a failure notice's soft ground, and Notion's
-   older red where it still writes that out. The scale is Notion's theme
-   rules, read 2026-11-24 in Chrome at 1685 (light from :root, dark from a
-   dark body). No screen writes a red out (scripts/css-red-roles.mjs). */
+   and --c-accent-red for text and data): steps of a red scale, each where a
+   screen draws with it, a failure notice's soft ground, and an older red a
+   few places still draw with, light from :root and dark from a dark body. No
+   screen writes a red out (scripts/css-red-roles.mjs). */
 :root,
 [data-theme="light"] {
-  /* redIcoSec: a bookmarked version's mark (seen 2026-11-06) and a webhook
-     address's note (dark seen 2026-10-24). */
+  /* A red icon: a bookmarked version's mark and a webhook address's note. */
   --red-icon-secondary: #cf5148;
-  /* redTexTer and redBorPri: a property's "none" level struck through in its
-     picture (seen 2026-11-18, light and dark). */
+  /* A faint red and its border: a property's "none" level struck through in
+     its picture, light and dark. */
   --red-text-tertiary: #d0988d;
   --red-border-primary: #f7d9d5;
-  /* redBorStr: a typed confirmation's refused field's line (read in Notion's
-     code 2026-11-29; its theme rules for both values). */
+  /* A strong red border: a typed confirmation's refused field's line, in
+     both themes. */
   --red-border-strong: #f0c5be;
   /* A failure notice's soft ground (Leafen's own settings notices). */
   --danger-wash: color-mix(in srgb, var(--danger) 8%, transparent);
   /* An error notice's deep ground under light words, Leafen's own, the same
      in both themes. */
   --toast-error-bg: rgb(143, 50, 48);
-  /* Notion's older red, written out where Notion still writes it: a trashed
-     page's band, under white words (inline rgb(235, 87, 87), seen 2026-11-24
-     in both themes), the task conversion window's required marks (seen
-     2026-11-18, dark) and a property menu's line on a name another property
-     has (seen 2026-12-05, dark). */
+  /* The older red, where a few places still draw with it: a trashed page's
+     band, under white words, in both themes; the task conversion window's
+     required marks; and a property menu's line on a name another property
+     has. */
   --older-red: rgb(235, 87, 87);
   /* A date window's field holding text that reads as no day or time: a 15%
-     wash of the older red under its 2px ring of it, both written out inline
-     by Notion, the same in both themes (seen 2026-11-29, dark). */
+     wash of the older red under its 2px ring of it, the same in both themes. */
   --date-field-refused-ground: color-mix(in srgb, var(--older-red) 15%, transparent);
-  /* A field that takes no such value, ringed 1px in and 1px out: Notion's
-     inpRedFocRin, #cd3c3a set once for both themes (its theme rules, read
-     2026-11-29 in Chrome on a date filter's day field, dark). */
+  /* A field that takes no such value, ringed 1px in and 1px out, set once for
+     both themes (a date filter's day field). */
   --field-red-ring: inset 0 0 0 1px #cd3c3a, 0 0 0 1px #cd3c3a;
-  /* A required question's "*" left unanswered at "보내기": Notion's palRed500
-     on its form, #cd3c3a light and #de5552 at 60% dark (seen 2026-11-29 in its
-     preview, dark; the light step from its theme rules). At rest the mark
-     stays the faint words', as Notion's. */
+  /* A required question's "*" left unanswered at "보내기": the palette's red,
+     softened in dark. At rest the mark stays the faint words', so it calls
+     only once something is missing. */
   --form-required-missing: #cd3c3a;
   /* An automation's unfinished chip, asked for with nothing chosen: its red
-     words (--danger) on this pale red, which Notion writes out inline, the
-     same in both themes (seen 2026-11-08 and 2026-11-15; 2026-11-24 dark,
-     the chip's inline background rgb(253, 245, 242) beside its
-     var(--c-redTexAccPri) words). */
+     words (--danger) on this pale red, the same in both themes. */
   --unfinished-chip-ground: rgb(253, 245, 242);
-  /* An unread count's words on its --unread-mark pill: redTexInvPri. */
+  /* An unread count's words on its --unread-mark pill: the red scale's words on red. */
   --unread-mark-text: #fdf6f6;
-  /* White words on the danger fill (--danger-fill), where Notion writes them
-     out white rather than in its redTexInvPri: its warning before a page is
-     copied to another workspace and its question before a teamspace is
-     archived (seen 2026-11-24 in Chrome at 1685 dark, the button's inline
-     color: white beside var(--c-redBacAccPri); the copy warning in two
-     tabs). A card picks it with danger: "filled-white". */
+  /* White words on the danger fill (--danger-fill) rather than the red
+     scale's words on red: the warning before a page is copied to another
+     workspace and the question before a teamspace is archived. A card picks
+     it with danger: "filled-white". */
   --danger-fill-white-text: #fff;
 }
 

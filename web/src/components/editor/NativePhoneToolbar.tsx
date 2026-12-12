@@ -23,6 +23,8 @@ import { wordsChosenByPerson } from "./inputMethodChoice";
 import { phoneStripTools } from "./phoneStripTools";
 import { closeStripPanel, currentStripPanel, useStripPanel, watchStripPanel, withStripPanels } from "./stripPanelState";
 import { usePhoneMedia } from "./PhoneMediaSheet";
+import { StripToolsRow } from "./StripToolsRow";
+import { caretAtLineStart, pageLines, sheetChangeTakenBack } from "./phoneSheetUndoCaret";
 import styles from "./NativePhoneToolbar.module.css";
 
 // The tools' height (NativePhoneToolbar.module.css); a touch screen wider
@@ -32,23 +34,23 @@ const TOOLS_HEIGHT = 42, STRIP_HEIGHT = 44;
 
 /**
  * Phone caret tools route through the same native editor and block owners.
- * A page's own tools (`title`) show for its title's caret too, as Notion's
- * do on a page with something in it, and on a database's page and a
- * template's with nothing in it (the Notion Android app, seen 2026-11-25 on
- * the A90); an empty page of its own has Notion's template bar there, which
- * Leafen leaves out.
+ * A page's own tools (`title`) show for its title's caret too. On a phone
+ * an empty page of its own (`starter`, its starter shown) keeps its title's
+ * caret for the template bar there, a database's page and a template's
+ * empty ones showing them; a touch screen wider than a phone's shows them
+ * under its title on every page, an empty new one's too, its starter left
+ * at the page's foot.
  * A phone's are a strip docked on the keyboard, the screen's width, wherever
- * the line is, as the Notion Android app's (measured 2026-11-21 on the A90 —
- * phones follow the app, phoneStripTools.tsx); its "+", "전환" and "A" open
+ * the line is (phoneStripTools.tsx); its "+", "전환" and "A" open
  * their lists in the keyboard's place, the strip on them (stripPanelState.ts),
  * and its picture the media sheet (PhoneMediaSheet). A touch screen wider than a
  * phone's (a tablet, an opened fold) has them as wide as its tools, from 12
- * in, 10 under the caret's line, a soft keyboard up or none, as Notion's iPad
- * (seen 2026-11-13 in iPad Safari at 834 and 1210: 720.8 wide at x 12), the
+ * in, 10 under the caret's line, a soft keyboard up or none, the
  * lists its tools open there in the middle as sheets (PhoneMenu.module.css).
  */
-export function NativePhoneToolbar({ title: withTitle = false }: { title?: boolean }) {
+export function NativePhoneToolbar({ title: ownTitle = false, starter = false }: { title?: boolean; starter?: boolean }) {
   const { phone, touch } = useSidebarLayout(true);
+  const withTitle = ownTitle && !(phone && starter);
   const live = useContext(NativeTiptapReactContext)!;
   const adapter = useNativeTiptapAdapter(live.adapter);
   const controller = live.controller, editor = controller.editor;
@@ -67,6 +69,10 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
   // a line Enter made is still brought up (2026-11-08: a new list line stayed
   // under the tools on Android).
   const topRef = useRef(top), titleShown = useRef(inTitle), latest = useRef(adapter), titled = useRef(withTitle), docked = useRef(phone);
+  // A line its "↑" or "↓" moved (a wider touch screen's) and an Undo of a
+  // phone sheet's change put the tools away, the keyboard and caret staying,
+  // until the next letter typed or press in the page.
+  const lowered = useRef(false);
   latest.current = adapter;
   titled.current = withTitle;
   docked.current = phone;
@@ -109,6 +115,7 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
       return title && (title.editor.isFocused || inTools && titleShown.current || phoneTitleCaretKept(title)) ? { field: title.editor, title } : null;
     }
     function update(reveal = false) {
+      if (lowered.current) { place(null); return; }
       const at = editor.isDestroyed || !latest.current.isCurrent() ? null : caretField();
       if (!at || !(at.field.state.selection instanceof TextSelection)) {
         owed ||= reveal;
@@ -138,11 +145,10 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
       if (keyboard && !typing) opening = true;
       typing = keyboard;
       // A phone's strip stands at the foot of what shows, on the keyboard,
-      // the line high or low (the Notion Android app's). A wider touch
-      // screen's tools stand 10 under the caret's line, over the rows of its
-      // block under it, with a soft keyboard up or none, as Notion's iPad (seen
-      // 2026-11-13); where that is past the foot of what shows they stand at
-      // that foot.
+      // the line high or low. A wider touch screen's tools stand 10 under the
+      // caret's line, over the rows of its block under it, with a soft
+      // keyboard up or none; where that is past the foot of what shows they
+      // stand at that foot.
       // A list a strip's tool opened stands in the keyboard's place, the
       // strip on it, once the keyboard has gone (stripPanelState.ts).
       const opened = docked.current && !keyboard ? currentStripPanel() : null;
@@ -169,8 +175,8 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => { const shown = revealing; revealing = false; update(shown); });
     };
-    // Typing ends a strip's "Aa" marks, as the app's (a letter typed after
-    // its B went in bold and the line's tools came back, 2026-11-21).
+    // Typing ends a strip's "Aa" marks (a letter typed after its B goes in
+    // bold and the line's tools come back).
     const changed = ({ transaction }: { transaction: { docChanged: boolean; selectionSet: boolean } }) => {
       if (transaction.docChanged) setStyling(null);
       schedule(transaction.docChanged || transaction.selectionSet);
@@ -182,6 +188,11 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
       window.clearTimeout(settled);
       settled = window.setTimeout(() => { opening = false; update(true); }, 250);
     };
+    const raise = (event: Event) => {
+      if (!lowered.current || event.type === "pointerdown" && toolbar.current?.contains(event.target as Node)) return;
+      lowered.current = false; schedule();
+    };
+    editor.view.dom.addEventListener("beforeinput", raise, true); document.addEventListener("pointerdown", raise, true);
     editor.on("transaction", changed); editor.on("focus", settle); editor.on("blur", settle);
     const unwatch = watchStripPanel(settle);
     // The title's focus comes and goes as the page's does.
@@ -191,6 +202,7 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
     update();
     return () => {
       cancelAnimationFrame(frame); window.clearTimeout(settled); hear(null); unwatch();
+      editor.view.dom.removeEventListener("beforeinput", raise, true); document.removeEventListener("pointerdown", raise, true);
       editor.off("transaction", changed); editor.off("focus", settle); editor.off("blur", settle);
       document.removeEventListener("focusin", settle); document.removeEventListener("focusout", settle);
       window.removeEventListener("scroll", moved, true); window.removeEventListener("resize", moved);
@@ -220,24 +232,40 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
   if (!title && !block && !words) return sheets;
   const field = title?.editor ?? editor;
   const usable = () => !editor.isDestroyed && !field.isDestroyed && adapter.isCurrent() && !adapter.readOnly && !suggesting.active;
-  function command(kind: Parameters<typeof requestEditorBlockCommand>[1]) {
+  // A tool's list is the phone's sheet ("작업", "전환", "색"); `sheet` false,
+  // the block's own menu under its line with no search (EditorBlockMenuAnchor.bare).
+  function command(kind: Parameters<typeof requestEditorBlockCommand>[1], sheet = true) {
     if (!usable() || !target || !block) return;
     const source = editor.view.dom.querySelector(`[data-native-occurrence="${CSS.escape(target.block.id)}"]`) ?? editor.view.dom;
-    requestEditorBlockCommand(block.id, kind, { x: 12, y: toolbar.current?.getBoundingClientRect().bottom ?? top! + 42, sheet: true }, source);
+    const y = toolbar.current?.getBoundingClientRect().bottom ?? top! + 42;
+    requestEditorBlockCommand(block.id, kind, sheet ? { x: 12, y, sheet: true } : { x: 12, y, bare: true }, source);
   }
   const blocks = target ? projectedBlocks(editor.state.doc) : [];
   const nest = (lift: boolean) => target ? nativeTiptapNestingTransaction(editor.state, blocks, target.block, lift) : null;
   const siblings = target ? blocks.filter(value => value.projectionParentId === target.block.projectionParentId) : [];
   const index = target ? siblings.findIndex(value => value.id === target.block.id) : -1;
+  // A phone's "↑" is taken back with the caret at the start of the line the
+  // moved one went past (its line above before the move), the keyboard
+  // staying; a "↓" taken back keeps the caret where it was in the moved line.
   function move(step: -1 | 1) {
     if (!usable() || !block) return;
     const after = siblings[index + step - (step === -1 ? 1 : 0)];
-    controller.run(() => adapter.move(block.id, block.parentId, after?.nativeId ?? null));
+    const past = strip && step === -1 ? siblings[index - 1] : undefined;
+    controller.run(() => adapter.move(block.id, block.parentId, after?.nativeId ?? null),
+      past ? caretAtLineStart(editor, adapter.collaborationDocument, past.nativeId) : undefined);
+    if (!strip) { lowered.current = true; place(null); }
     editor.view.focus();
   }
+  // An Undo that takes back a change made from the phone's "작업" sheet (a
+  // line's copy) puts the tools away as a moved line's do, the keyboard and the
+  // caret it gives back staying (phoneSheetUndoCaret.ts).
+  function undo() {
+    const before = pageLines(editor);
+    editor.commands.undo();
+    if (sheetChangeTakenBack(editor, before)) { lowered.current = true; place(null); }
+  }
   // "@" is typed into the line, after a space where the caret follows a
-  // letter, and opens the menu a typed "@" does, as Notion's: closing that
-  // leaves the "@" (seen 2026-11-08 at 375).
+  // letter, and opens the menu a typed "@" does: closing that leaves the "@".
   function typeMention() {
     const at = nativeTiptapSelectionContext(editor.state);
     if (!at || at.field !== "text" || !editor.state.selection.empty) return;
@@ -245,37 +273,36 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
     editor.view.dispatch(editor.state.tr.insertText(before === undefined || /\s/u.test(before) ? "@" : " @"));
   }
   // In a title the tools are a line's, but only its "@", a comment on the
-  // page and the page's own undo and redo work there, as Notion's (seen
-  // 2026-11-10 on an iPhone: the rest dimmed).
-  const comment = title?.comment();
+  // page and the page's own undo and redo work there; the rest are dimmed.
+  // In a row page's value only its "@" works (PhoneTitleTools' `value`).
+  const value = Boolean(title?.value);
+  const comment = value ? undefined : title?.comment();
   // A line's comment quotes its words, as its block's "댓글" does, but marks
-  // none while it is written, as Notion's (seen 2026-11-10 on an iPhone).
+  // none while it is written.
   function lineComment() {
     if (usable() && block) commentOnOwnBlock(adapter, block, true);
   }
-  // A tool leaves the keyboard as it is, down or up, as Notion's every tool
-  // does (seen 2026-11-14 in iPhone Safari with it down: B, "@" and 댓글
-  // changed the page, opened the "@" menu and the comment field, the keyboard
-  // staying down): its press keeps the field's focus (the tools' mousedown,
-  // as Notion's), gives it back only from a tool a key's focus is on, and
-  // the tool acts on the next frame. Focused again in the press, or its
-  // selection drawn again there, the field brought the keyboard up.
+  // A tool leaves the keyboard as it is, down or up: its press keeps the
+  // field's focus (the tools' mousedown), gives it back only from a tool a
+  // key's focus is on, and the tool acts on the next frame. Focused again in
+  // the press, or its selection drawn again there, the field brought the
+  // keyboard up.
   function pressTool(tool: PhoneTool, button: HTMLElement) {
     if (!field.view.hasFocus()) field.view.focus();
     requestAnimationFrame(() => { if (usable()) tool.run(button); });
   }
-  // A phone's strip takes the app's order (phoneStripTools.tsx); its "Aa"
+  // A phone's strip takes its own order (phoneStripTools.tsx); its "Aa"
   // turns it to the line's marks until typing or the caret's going elsewhere.
   const strip = phone;
   const emptyLine = Boolean(target && target.block.container.attrs.kind === "paragraph" && target.node.content.size === 0);
-  // A database's name has its "@" alone, the keyboard's beside it, as Notion's (seen 2026-11-16 in iPad Safari at 834).
+  // A database's name has its "@" alone, the keyboard's beside it.
   const wide: PhoneTool[] = [
     { key: "add", icon: ToolPlusIcon, disabled: Boolean(title), run: () => requestNativePhoneMenu(editor), arrow: true },
     { key: "turn", label: t("phoneToolbar.turn"), disabled: Boolean(title), run: () => command("turn"), arrow: true },
     { key: "mention", icon: AtIcon, run: title ? title.mention : typeMention },
     ...(adapter.session ? [{ key: "comment", icon: CommentIcon, disabled: Boolean(title) && !comment,
       run: () => comment ? comment() : lineComment() }] : []),
-    // A strip's picture opens the app's media sheet, in the title too (PhoneMediaSheet).
+    // A strip's picture opens the phone's media sheet, in the title too (PhoneMediaSheet).
     { key: "image", icon: ImageIcon, disabled: Boolean(title) && !strip,
       run: () => strip ? media.open(title ? null : block?.id ?? null, !title && emptyLine) : requestNativePhoneMenu(editor, "image") },
     { key: "delete", icon: Trash, disabled: Boolean(title), run: () => command("deleteToLineAbove") },
@@ -283,10 +310,11 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
     { key: "indent", icon: ArrowRightToLine, group: "nest", disabled: !nest(false), run: () => { const tr = nest(false); if (tr) editor.view.dispatch(tr); } },
     { key: "moveUp", icon: MoveUpIcon, group: "nest", disabled: index < 1, run: () => move(-1) },
     { key: "moveDown", icon: MoveDownIcon, group: "nest", disabled: index < 0 || index === siblings.length - 1, run: () => move(1) },
-    { key: "undo", icon: UndoIcon, group: "history", disabled: !editor.can().undo(), run: () => editor.commands.undo() },
-    { key: "redo", icon: UndoIcon, group: "history", disabled: !editor.can().redo(), run: () => editor.commands.redo(), flipped: true },
+    { key: "undo", icon: UndoIcon, group: "history", disabled: value || !editor.can().undo(), run: undo },
+    { key: "redo", icon: UndoIcon, group: "history", disabled: value || !editor.can().redo(), run: () => editor.commands.redo(), flipped: true },
     { key: "color", label: t("phoneToolbar.color"), disabled: Boolean(title), run: () => command("colorMenu"), arrow: true },
-    { key: "more", label: t("phoneToolbar.more"), disabled: Boolean(title), run: () => command("menu"), arrow: true },
+    // A wider touch screen's "더 보기" opens the block's menu under its line, its "+", "전환" and "색" their sheets.
+    { key: "more", label: t("phoneToolbar.more"), disabled: Boolean(title), run: () => command("menu", strip), arrow: true },
   ];
   const shown: PhoneTool[] = words ? chosen.tools(title, strip) : title?.name ? [{ key: "mention", icon: AtIcon, run: title.mention }]
     : !strip ? wide
@@ -296,7 +324,7 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
   const tools = strip ? withStripPanels(shown, field.view.dom, panel) : shown;
   return <>{createPortal(<div ref={toolbar} className={styles.toolbar} style={{ top }} data-native-phone-toolbar
     data-wide-touch={phone ? undefined : "true"} data-phone-strip={strip ? "" : undefined}
-    data-phone-tools-field={words ? "words" : title?.name ? "name" : title ? "title" : "line"}
+    data-phone-tools-field={words ? "words" : title?.name ? "name" : value ? "value" : title ? "title" : "line"}
     // iOS Safari still sends a touch's mousedown after a pointerdown held
     // back, and its focus went to the tool (2026-11-14): both are held back.
     role="toolbar" aria-label={t("phoneToolbar.ariaLabel")} onPointerDown={event => event.preventDefault()}
@@ -306,8 +334,9 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
       event.stopPropagation();
       if (event.key === "Escape") { event.preventDefault(); field.view.dom.blur(); place(null); }
     }}>
-    <div className={styles.tools}>
-      {/* Outdent, indent and the moves share one cell, as do undo and redo, as Notion's (seen 2026-11-13). */}
+    {/* A phone's strip goes back to its start as its tools change (StripToolsRow). */}
+    <StripToolsRow tools={tools} back={strip}>
+      {/* Outdent, indent and the moves share one cell, as do undo and redo. */}
       {toolCells(tools).map(cell => {
         const buttons = cell.map(tool => <button type="button" key={tool.key} data-phone-tool={tool.key} disabled={tool.disabled}
           aria-label={tool.name ?? t(`phoneToolbar.${tool.key}`)} title={tool.name ?? t(`phoneToolbar.${tool.key}`)}
@@ -317,13 +346,13 @@ export function NativePhoneToolbar({ title: withTitle = false }: { title?: boole
         </button>);
         return cell[0].group ? <div key={cell[0].group} className={styles.group} data-group={cell[0].group} role="group">{buttons}</div> : buttons;
       })}
-    </div>
-    {/* A list open in the keyboard's place turns the keyboard's cell to ⓧ, which brings the keyboard back, as the app's. */}
+    </StripToolsRow>
+    {/* A list open in the keyboard's place turns the keyboard's cell to ⓧ, which brings the keyboard back. */}
     {strip && panel ? <button type="button" className={styles.keyboard} data-phone-tool="closePanel" aria-label={t("phoneToolbar.closePanel")}
       onClick={() => closeStripPanel(true)}><XCircleOutlineIcon size="large" /></button>
     : <button type="button" className={styles.keyboard} data-phone-tool="keyboard" aria-label={t("phoneToolbar.keyboard")}
       onClick={() => {
-        // A name's caret goes with its tools, as Notion's (seen 2026-11-16 in iPad Safari): kept, they would stay.
+        // A name's caret goes with its tools: kept, they would stay.
         if (title?.name) window.getSelection()?.removeAllRanges();
         field.view.dom.blur();
         if (document.activeElement instanceof HTMLElement && toolbar.current?.contains(document.activeElement)) document.activeElement.blur();

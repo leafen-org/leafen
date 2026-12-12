@@ -2,6 +2,7 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -55,6 +56,30 @@ func notionImportIssuePlacesOf(issues []storedNotionImportBlockIssue) map[string
 	return places
 }
 
+// A full-page database sits on a page the import makes for it
+// (notionDatabaseRootPageSourceID), named as the database: a problem of the
+// database's goes on up to the page the database is under, as an inline
+// one's does, and is said there by the database's name, not by its own page
+// and the name again (2026-12-09: "프로젝트 DB · 프로젝트 DB" beside "견본 ·
+// 할 일 DB"). One the move took as a root has no page above it and stays on
+// its own page, said by that page alone (on_itself).
+const (
+	// notionImportIssueWalkOnSQL is whether a problem's step up goes on.
+	notionImportIssueWalkOnSQL = `([[issue]].[[ancestor_kind]] IN ('block', {:propertyParent}, {:viewParent})
+		OR [[issue]].[[ancestor_kind]] = 'page' AND substr([[issue]].[[ancestor_id]], 1, length({:databaseHolder})) = {:databaseHolder}
+			AND COALESCE([[parent]].[[parent_source_id]], '') <> '')`
+	// notionImportIssueOnPageSQL is whether a step is the page a problem was on.
+	notionImportIssueOnPageSQL = `[[issue]].[[ancestor_kind]] IN ('page', 'row') AND NOT (
+		substr([[issue]].[[ancestor_id]], 1, length({:databaseHolder})) = {:databaseHolder} AND EXISTS (
+			SELECT 1 FROM {{leafen_notion_import_sources}} AS [[held]]
+			WHERE [[held]].[[job_id]] = {:jobId} AND [[held]].[[source_id]] = [[issue]].[[ancestor_id]]
+				AND COALESCE([[held]].[[parent_source_id]], '') <> ''))`
+	// notionImportIssueOnItselfSQL is whether a place is a database's own page
+	// its problem names by the database's name.
+	notionImportIssueOnItselfSQL = `(substr([[page_source_id]], 1, length({:databaseHolder})) = {:databaseHolder}
+		AND [[subject]] <> '' AND [[subject]] = [[page_title]])`
+)
+
 // loadNotionImportIssuePlaces reads each item's first shown places, from
 // where its tally comes: a migration's standing problems once it keeps them
 // (notion_migration_issues.go), else the job's own, each gone up to the page
@@ -72,7 +97,7 @@ func loadNotionImportIssuePlaces(app core.App, jobID, migrationID string, shown 
 		"jobId": jobID, "migrationId": migrationID, "shown": shown, "outside": notionImportIssueLinkedSourceOutside,
 		"propertyParent": notionImportPropertyIssueParentKind, "viewParent": notionImportViewIssueParentKind,
 		"file": notionMigrationFileIssueKind, "template": notionMigrationLedgerTemplate,
-		"templateName": `$."` + notionImportRowTemplateKey + `".value.name`,
+		"templateName": `$."` + notionImportRowTemplateKey + `".value.name`, "databaseHolder": notionDatabaseRootPageSourceID(""),
 	}
 	settled := false
 	if migrationID != "" {
@@ -93,10 +118,10 @@ func loadNotionImportIssuePlaces(app core.App, jobID, migrationID string, shown 
 			FROM [[issue]]
 			JOIN {{leafen_notion_import_sources}} AS [[parent]]
 				ON [[parent]].[[job_id]]={:jobId} AND [[parent]].[[source_id]]=[[issue]].[[ancestor_id]]
-			WHERE [[issue]].[[ancestor_kind]] IN ('block', {:propertyParent}, {:viewParent})
+			WHERE ` + notionImportIssueWalkOnSQL + `
 		), [[problem]] AS (
 			SELECT [[issue_kind]], [[reason]], [[subject]], [[ancestor_id]] AS [[page_source_id]]
-			FROM [[issue]] WHERE [[ancestor_kind]] IN ('page', 'row')
+			FROM [[issue]] WHERE ` + notionImportIssueOnPageSQL + `
 		), [[placed]] AS (
 			SELECT [[problem]].*, COALESCE([[mapping]].[[native_id]], '') AS [[page_id]], COALESCE([[page]].[[title]], '') AS [[page_title]]
 			FROM [[problem]]
@@ -149,11 +174,19 @@ func loadNotionImportIssuePlaces(app core.App, jobID, migrationID string, shown 
 				COUNT(*) OVER (PARTITION BY [[item_kind]], [[reason]], [[source]]) AS [[places]]
 			FROM [[titled]]
 		)
-		SELECT [[item_kind]], [[reason]], [[page_id]], [[page_title]], [[in_template]], [[subject]] AS [[block_type]],
-			[[issue_count]], [[places]]
+		SELECT [[item_kind]], [[reason]], [[page_id]], [[page_title]], [[in_template]],
+			CASE WHEN ` + notionImportIssueOnItselfSQL + ` THEN '' ELSE [[subject]] END AS [[block_type]],
+			` + notionImportIssueOnItselfSQL + ` AS [[on_itself]], [[issue_count]], [[places]]
 		FROM [[ranked]] WHERE [[place]] <= {:shown}
 		ORDER BY [[item_kind]], [[reason]], [[source]], [[place]]
 	`).Bind(params).All(&rows)
+	// What the tally leaves to another list has no places here either, so
+	// the report's list by page doesn't say it on its own.
+	apart := notionImportNotWholeSaidApart(app, migrationID)
+	rows = slices.DeleteFunc(rows, func(row storedNotionImportBlockIssue) bool {
+		_, said := apart[row.Reason]
+		return said
+	})
 	return rows, err
 }
 

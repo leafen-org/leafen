@@ -29,6 +29,7 @@
   "saved": "Die proxy is gestoor en in gebruik",
   "loading": "Laai die netwerkproxy…",
   "managedByApp": "Hierdie bediener is die lessenaartoepassing se eie: sy proxy word in die toepassing se instellings ingestel, Bedienerrekeninge → Netwerkproxy.",
+  "phoneServer": "Hierdie bediener is die foon se eie Leafen: dit verbind direk na buite, sonder ’n instaanbediener.",
   "readFailed": "Die netwerkproxy kon nie gelees word nie",
   "saveFailed": "Die netwerkproxy kon nie gestoor word nie"
 }

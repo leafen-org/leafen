@@ -1,0 +1,22 @@
+/* A reader's "원본 보기" over a link's embed on a touch screen (a locked
+   page: a white chip 79 by 28, 4px in from the frame's top right, its words
+   14px in the tools' gray, 10px in either side). */
+.chip {
+  position: absolute;
+  top: 4px;
+  inset-inline-end: 4px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 28px;
+  padding-inline: 10px;
+  border-radius: 6px;
+  background: var(--media-tools-bg);
+  box-shadow: var(--media-tools-shadow);
+  color: rgb(142, 139, 134);
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+}

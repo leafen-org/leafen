@@ -4,12 +4,10 @@ import { inlineStartX } from "./readingDirection";
 /**
  * The windows that make a linked view — its source panel ("새 데이터베이스"),
  * its "새 보기" and the view settings a chosen view opens — stand one after
- * another where the one before stood, as one Notion window whose screens
- * change (seen 2026-11-08 in 723 and 779 high windows): on the same side of
- * the database's top row, its foot where the last one's was over the row
- * (447, 629, 428) or its top where it was under it (207, 227), the page
- * never scrolled for them; one too tall for that side moves into the window
- * whole on it (12..635 over a row at 436, 143..766 under one at 190), and
+ * another where the one before stood, as one window whose screens change: on
+ * the same side of the database's top row, its foot where the last one's was
+ * over the row or its top where it was under it, the page never scrolled for
+ * them; one too tall for that side moves into the window whole on it, and
  * the "⚙" button reads pressed meanwhile.
  */
 export type LinkedViewWindowPlace = { side: "above" | "below"; edge: number; left: number };
@@ -41,10 +39,8 @@ export function forgetLinkedViewWindowPlace() {
 /**
  * The next window, where the last stood. The view settings and a new view's
  * window stand there no taller than `cap`, four fifths of the window as
- * anywhere (toolbarListFit), scrolling inside: Notion's, seen 2026-11-18 in
- * a 723 window in two tabs — "+ 새 표 보기"'s "새 보기" and a picked view's
- * "설정 보기" both 578.4 high at 132.2..710.6 after a "새 보기" at 346, their
- * 536.4 bodies scrolling 599 — and 2026-11-08 in a 779 one (623 high).
+ * anywhere (toolbarListFit), scrolling inside ("+ 새 표 보기"'s "새 보기" and
+ * a picked view's "설정 보기" alike).
  */
 export function placeAtLinkedViewWindow(place: LinkedViewWindowPlace, size: PopoverSize, viewport: PopoverViewport, cap?: number): PopoverRequest {
   return placeAround(popoverRectAt({ top: place.edge, bottom: place.edge, left: place.left }), size, viewport,

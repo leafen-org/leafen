@@ -29,6 +29,7 @@
   "saved": "Proxyen er lagret og i bruk",
   "loading": "Laster inn nettverksproxyen …",
   "managedByApp": "Denne serveren er skrivebordsappens egen: proxyen angis i appens innstillinger, Serverkontoer → Nettverksproxy.",
+  "phoneServer": "Denne serveren er telefonens egen Leafen: den kobler til direkte, uten proxy.",
   "readFailed": "Kunne ikke lese nettverksproxyen",
   "saveFailed": "Kunne ikke lagre nettverksproxyen"
 }

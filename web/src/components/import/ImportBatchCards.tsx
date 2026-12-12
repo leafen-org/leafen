@@ -10,7 +10,6 @@ import {
   type WorkspaceImportJob,
 } from "@/workspaceImportWire.generated";
 import { workspaceImportIsTerminal } from "./directLeafenArchiveImportModel";
-import { ImportBatchProgress } from "./ImportBatchProgress";
 import { ImportBatchUnfinished } from "./ImportBatchUnfinished";
 
 type Stopped = {
@@ -26,22 +25,17 @@ type Stopped = {
 const allIn = (job: WorkspaceImportJob) => job.status === workspaceImportStatuses.completed && job.processedItems >= job.totalItems;
 
 /**
- * What the import window says when it opens about the batches under way or
- * cut short: the ones the server is carrying out, from this browser or another
- * and whether or not anyone stayed, each ending in its window (or, cancelled
- * while this browser keeps it, in the line below); and for files a reload, a
- * closed tab, a failure or a cancel stopped before they were all in, how far
- * they got and how to go on (ImportBatchUnfinished). One that completed while
- * away is in "완료됨" alone, as Notion's.
+ * What "둘러보기" says when it opens about the batches cut short: for files a
+ * reload, a closed tab, a failure or a cancel stopped before they were all
+ * in, how far they got and how to go on (ImportBatchUnfinished). The batches
+ * the server is carrying out, from this browser or another and whether or
+ * not anyone stayed, are under "N개 진행 중" (ImportHistory); one that
+ * completed is in "완료됨" alone.
  */
-export function ImportBatchCards({ session, workspaceId, onImported, onNavigate }: {
+export function ImportBatchCards({ session, workspaceId }: {
   session: Session;
   workspaceId: string;
-  onImported?: () => void;
-  /** Leaves the import screen for what an import made. */
-  onNavigate?: (path: string) => void;
 }) {
-  const [jobs, setJobs] = useState<WorkspaceImportJob[]>([]);
   const [stopped, setStopped] = useState<Stopped[]>([]);
 
   useEffect(() => {
@@ -53,15 +47,12 @@ export function ImportBatchCards({ session, workspaceId, onImported, onNavigate 
     void (async () => {
       const listed = await api.workspaceImports(session, workspaceId, { signal }).then((list) => list.jobs, () => [] as WorkspaceImportJob[]);
       const batches = new Map(listed.filter((job) => job.format === workspaceImportFormats.fileBatch).map((job) => [job.id, job]));
-      const shown: WorkspaceImportJob[] = [];
       const cut: Stopped[] = [];
-      const seen = new Set<string>();
       for (const kept of keptImportBatches(workspaceId)) {
         if (!kept.jobId) {
           cut.push(fromMemory(kept, 0, true));
           continue;
         }
-        seen.add(kept.jobId);
         let job = batches.get(kept.jobId);
         if (!job) {
           try {
@@ -79,34 +70,17 @@ export function ImportBatchCards({ session, workspaceId, onImported, onNavigate 
         // deleted for good, while its memory stays for one restored.
         if (job.phase === workspaceImportPhases.batchUpload) {
           if (job.resumable) cut.push(fromMemory(kept, job.processedItems, true));
-        } else if (!workspaceImportIsTerminal(job.status)) shown.push(job);
-        // One that completed is in "완료됨" alone, as Notion's: all in, it is
+        } else if (!workspaceImportIsTerminal(job.status)) continue;
+        // One that completed is in "완료됨" alone: all in, it is
         // forgotten; else the same files chosen again bring in the rest.
         else if (allIn(job)) finishImportBatch(kept.key);
         else if (job.status !== workspaceImportStatuses.completed && job.resumable) cut.push(fromMemory(kept, job.processedItems, false));
       }
-      for (const job of batches.values()) {
-        if (!seen.has(job.id) && !workspaceImportIsTerminal(job.status) && job.phase !== workspaceImportPhases.batchUpload) shown.push(job);
-      }
       if (signal.aborted) return;
-      setJobs(shown);
       setStopped(cut);
     })();
     return () => controller.abort();
   }, [session, workspaceId]);
 
-  return (
-    <>
-      {stopped.map((batch) => <ImportBatchUnfinished key={batch.key} kept={batch} done={batch.done} sending={batch.sending} />)}
-      {jobs.map((job) => (
-        <ImportBatchProgress key={job.id} initial={job} session={session} workspaceId={workspaceId} onOpen={onNavigate}
-          onFinished={(finished) => {
-            if (allIn(finished)) {
-              for (const kept of keptImportBatches(workspaceId)) if (kept.jobId === finished.id) finishImportBatch(kept.key);
-            }
-            if (finished.processedItems > 0) onImported?.();
-          }} />
-      ))}
-    </>
-  );
+  return <>{stopped.map((batch) => <ImportBatchUnfinished key={batch.key} kept={batch} done={batch.done} sending={batch.sending} />)}</>;
 }

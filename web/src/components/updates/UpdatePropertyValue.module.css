@@ -1,5 +1,5 @@
 /* A property's value as its cell shows it, an option's chip 18px in 12px
-   type, 3px into its 24px row (Notion's, seen 2026-11-13); the value it
+   type, 3px into its 24px row; the value it
    replaced, the faint "›" and the value 6px apart. */
 .value {
   display: inline-flex;
@@ -9,7 +9,7 @@
 }
 
 /* One value: several options 4px apart, several people 8px apart, a line
-   that runs out wrapping 4px under (Notion's page updates, seen 2026-11-30). */
+   that runs out wrapping 4px under. */
 .part {
   display: inline-flex;
   flex-wrap: wrap;
@@ -43,9 +43,17 @@
 }
 
 /* The faint "›" between a value and the one it replaced, in the faint icon
-   colour (Notion's arrowChevronSingleRightSmall, fill var(--c-icoTer)). */
+   colour (fill var(--c-icoTer)). */
 .value > svg {
   flex: none;
   align-self: center;
   color: var(--icon-tertiary);
+}
+
+/* "비어 있음" before a value where there was none, 12px on the value's 18px line.
+   */
+.none {
+  font-size: 12px;
+  line-height: 18px;
+  margin-block: 3px;
 }

@@ -56,7 +56,7 @@ var notionMigrationReportText = map[string]map[string]string{
 		"computed":                           "계산식: %s",
 		"computedEmpty":                      "계산식이 비어 있었습니다.",
 		"notMoved":                           "옮기지 못한 것",
-		"importIssues":                       "온전히 가져오지 못한 것: 블록 %d · 속성 %d · 보기 %d (어느 페이지인지는 까닭마다 접어 두었습니다)",
+		"importIssues":                       "온전히 가져오지 못한 것: 블록 %d · 속성 %d · %s (어느 페이지인지는 까닭마다 접어 두었습니다)",
 		"importerAuthored":                   "페이지·행 %d개는 만든 사람·마지막으로 편집한 사람이 멤버와 이어지지 않은 Notion 사람(통합 포함)입니다. 계정으로는 이 마이그레이션을 실행한 사람이 남고, 그 자리에는 Notion 이름(통합은 연결로)이 보입니다. 편집한 시각은 Notion 그대로입니다. 사람 속성과 멘션의 Notion 사람은 " + notionMigrationPeoplePlaceLink(accountLanguageKo) + "에서 멤버와 이을 수 있습니다.",
 		"importerAuthoredTool":               "페이지·행 %d개는 만든 사람·마지막으로 편집한 사람이 이 마이그레이션을 실행한 사람으로 보입니다.",
 		"comments":                           "댓글: Notion이 이 연결에 댓글을 주지 않아 옮기지 못했습니다.",
@@ -116,7 +116,7 @@ var notionMigrationReportText = map[string]map[string]string{
 		"computed":                           "Formula: %s",
 		"computedEmpty":                      "The formula was empty.",
 		"notMoved":                           "What didn’t move",
-		"importIssues":                       "Not fully imported: blocks %d · properties %d · views %d (which pages, folded under each why)",
+		"importIssues":                       "Not fully imported: blocks %d · properties %d · %s (which pages, folded under each why)",
 		"importerAuthored":                   "%d pages and rows were made or last changed by a Notion person matched to no member (an integration among them). The person who ran this migration stays as their account, and their Notion name (an integration’s as a connection) shows in its place. When they were last changed stays as in Notion. Notion people in person properties and mentions can be matched to members in " + notionMigrationPeoplePlaceLink(accountLanguageEn) + ".",
 		"importerAuthoredTool":               "%d pages and rows show the person who ran this migration as who made and last changed them.",
 		"comments":                           "Comments: Notion didn’t give this connection the comments, so they weren’t moved.",
@@ -432,6 +432,15 @@ func (r *durableJobRunner) writeNotionMigrationReport(ctx context.Context, app c
 		return err
 	}
 	details.Expected, details.AfterScan = &check.Expected, payload.AfterScan
+	// What moved, as the report counts it, is what Leafen's import window
+	// says at the end and an agent's status carries (runReport.moved).
+	_, planned := notionMigrationPlannedCounts(summary, details.Expected)
+	moved := notionMigrationMovedOf(details.Counts, &planned)
+	if err := updateNotionMigrationRunReport(r.app, stored.ID, func(kept *notionMigrationRunReport) {
+		kept.Moved = &moved
+	}); err != nil {
+		return err
+	}
 	cleanup, err := notionMigrationCleanupLines(r.app, job.ID, language, plan, summary, time.Now().In(personLocation(r.app, job.Owner)))
 	if err != nil {
 		return err

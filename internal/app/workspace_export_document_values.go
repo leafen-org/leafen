@@ -24,7 +24,7 @@ type workspaceExportCellPart struct {
 	RowID  string
 	FileID string
 	// LinkClass is the class its link carries: "url-value" for an address,
-	// an email and a phone, as Notion's export marks them (linkedValuePart).
+	// an email and a phone (linkedValuePart).
 	LinkClass string
 	// Runs keep a text value's formatting, links and mentions.
 	Runs []workspaceExportTextRun
@@ -48,7 +48,7 @@ type workspaceExportCellPart struct {
 	File       bool
 	FileFolder string
 	// Status is a status value's color, "default" for none of its own,
-	// which HTML writes as Notion's status (workspaceExportStatusHTML).
+	// which HTML writes as its status (workspaceExportStatusHTML).
 	Status string
 }
 
@@ -68,19 +68,17 @@ func (renderer *workspaceExportRenderer) cellText(cell workspaceExportCell) stri
 // relatedText is a part's text and, for a relation's page, where it is in
 // brackets — its file in the export from the file being written (from the
 // export's top in a CSV, databaseCSV), or its page on this server when the
-// export leaves it out — as Notion's export writes one (seen 2026-11-12:
-// "나 (w671%20…/%EB%82%98%20〈id〉.html)" in a CSV, "나
-// (%EB%82%98%20〈id〉.md)" on a row page, "밖일
-// (https://app.notion.com/p/〈id〉?pvs=21)" for one left out; 2026-11-13: a
-// Markdown & CSV export's CSV names the row page's ".md" file).
+// export leaves it out ("나 (w671%20…/%EB%82%98%20〈id〉.html)" in a CSV,
+// "나 (%EB%82%98%20〈id〉.md)" on a row page; a Markdown & CSV export's CSV
+// names the row page's ".md" file).
 func (renderer *workspaceExportRenderer) relatedText(part workspaceExportCellPart) string {
 	if part.Related {
 		if href := renderer.link(part.RowID); href != "" {
 			return part.Text + " (" + href + ")"
 		}
 	}
-	// A file is where it is, as Notion's CSV and Markdown write a file
-	// value (seen 2026-11-13): an address as it is, an uploaded file's
+	// A file is where it is, as the CSV and Markdown write a file value: an
+	// address as it is, an uploaded file's
 	// place in the export from the file being written, its name when the
 	// export leaves it out.
 	if part.File {
@@ -137,8 +135,7 @@ func (document *workspaceExportDocument) cell(property *workspaceExportDocProper
 	}
 	switch property.Type {
 	case graphValueTypeTitle:
-		// A title of spaces is written as it is, as Notion's CSV quotes it
-		// (seen 2026-11-13: "   ").
+		// A title of spaces is written as it is, quoted ("   ").
 		if row.Title != "" {
 			cell.Parts = append(cell.Parts, workspaceExportCellPart{Text: row.Title, RowID: row.ID})
 		}
@@ -171,8 +168,7 @@ func (document *workspaceExportDocument) cell(property *workspaceExportDocProper
 			}
 		}
 	case graphValueTypeMultiSelect:
-		// In its names' order, as Notion's export writes a multi-select in
-		// every format (seen 2026-11-14: "10, 9, Alpha, Gamma, beta, zeta,
+		// In its names' order, in every format ("10, 9, Alpha, Gamma, beta, zeta,
 		// 둘, 셋" for one set as 셋, 둘, zeta, Alpha, beta, Gamma, 10, 9).
 		chosen := []workspaceExportCellPart{}
 		for _, id := range workspaceExportStrings(value) {
@@ -238,8 +234,8 @@ func (document *workspaceExportDocument) cell(property *workspaceExportDocProper
 	case graphValueTypeFormula:
 		if computed, ok := document.computedValues(row)[property.ID]; ok {
 			part := document.formulaCellPart(computed.Value)
-			// A number that is not finite is written as Notion's export writes
-			// it (seen 2026-11-14: "Infinity", "-Infinity", "NaN").
+			// A number that is not finite is written as "Infinity", "-Infinity" or
+			// "NaN".
 			if _, ok := databaseComputedNonFinite(computed); ok && part.Text == "" {
 				part.Text = computed.Text
 			}
@@ -284,9 +280,9 @@ func (document *workspaceExportDocument) cell(property *workspaceExportDocProper
 }
 
 // linkedValuePart is an email's or a phone's value: a link to the value as
-// it is, marked an address's value, as Notion's export writes both (seen
-// 2026-11-14: <a href="w1065@example.com" class="url-value">, <a
-// href="010-1234-5678" class="url-value">) — words alone for one whose
+// it is, marked an address's value (<a href="w1065@example.com"
+// class="url-value">, <a href="010-1234-5678" class="url-value">) — words
+// alone for one whose
 // scheme no export links (workspaceExportSafeLink).
 func linkedValuePart(text string) workspaceExportCellPart {
 	href := strings.TrimSpace(text)
@@ -297,8 +293,7 @@ func linkedValuePart(text string) workspaceExportCellPart {
 }
 
 // relatedPart is a related row's page as a value names it: its title, its
-// spaces too, or the export's word for one without, as Notion's export names
-// it (seen 2026-11-13: "제목 없음 (…),     (…)").
+// spaces too, or the export's word for one without ("제목 없음 (…),     (…)").
 func (document *workspaceExportDocument) relatedPart(id string) (workspaceExportCellPart, bool) {
 	related := document.RowByID[id]
 	if related == nil {
@@ -354,13 +349,13 @@ func (renderer *workspaceExportRenderer) cellMarkdown(cell workspaceExportCell) 
 
 // cellHTML writes a value with links to exported row pages and files. A
 // person is their first letter's icon and their name, the people of a value
-// side by side, as Notion's HTML export writes them (seen 2026-11-12: <span
+// side by side (<span
 // class="user"><span class="icon text-icon user-icon"><span
 // class="user-icon-inner">〈첫 글자〉</span></span>〈이름〉</span>, a bot's and
 // a created-by value's alike), and the linked pages of a relation or of a
-// relation's rollup between ", " (seen 2026-11-12: <a>나</a>, <a>다, 라</a>),
+// relation's rollup between ", " (<a>나</a>, <a>다, 라</a>),
 // and a file value's files and a multi-select's options with nothing between
-// (filePartHTML; seen 2026-11-14: <span class="selected-value …">둘</span><span
+// (filePartHTML: <span class="selected-value …">둘</span><span
 // class="selected-value …">셋</span>).
 func (renderer *workspaceExportRenderer) cellHTML(cell workspaceExportCell) string {
 	var builder strings.Builder
@@ -457,8 +452,8 @@ func (document *workspaceExportDocument) orderedProperties(dataSourceID string) 
 	return ordered
 }
 
-// filePartHTML writes a file value's file as Notion's HTML export does (seen
-// 2026-11-13, a database's cell and a row page's property alike): in a span
+// filePartHTML writes a file value's file, in a database's cell and a row
+// page's property alike: in a span
 // with room after it, a link to where it is, a picture's holding its
 // thumbnail and any other's its name — <span
 // style="margin-inline-end:6px"><a href="…"><img
@@ -494,8 +489,8 @@ func workspaceExportPictureName(name string) bool {
 	return false
 }
 
-// workspaceExportStatusColor is a status option's color as Notion's export
-// names it: "default" for one drawn in its group's color, as a new status's
+// workspaceExportStatusColor is a status option's color as the export names
+// it: "default" for one drawn in its group's color, as a new status's
 // first option is (notionStatusOptionColorFromGroup), or with none.
 func workspaceExportStatusColor(property *workspaceExportDocProperty, id, color string) string {
 	options, _ := property.Config["options"].([]any)
@@ -511,13 +506,12 @@ func workspaceExportStatusColor(property *workspaceExportDocProperty, id, color 
 	return color
 }
 
-// workspaceExportStatusHTML writes a status value as Notion's HTML export
-// does, a database's cell and a row page's property alike (seen
-// 2026-11-13): its name after a dot, in its color's class unless it is
+// workspaceExportStatusHTML writes a status value, a database's cell and a
+// row page's property alike: its name after a dot, in its color's class unless it is
 // "default" — <span class="status-value select-value-color-blue"><div
 // class="status-dot status-dot-color-blue"></div>In progress</span>, <span
 // class="status-value"><div class="status-dot"></div>Not started</span>.
-// Neither class has a style of its own there.
+// Neither class has a style of its own.
 func workspaceExportStatusHTML(part workspaceExportCellPart) string {
 	value, dot := "status-value", "status-dot"
 	if part.Status != "default" {

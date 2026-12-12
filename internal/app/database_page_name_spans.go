@@ -15,7 +15,7 @@ import (
 // A full-page database whose page's title is its name — one of two or more
 // sources of its own (full_page_database_name.go), or a linked one — keeps
 // that name's formatting on its block beside the title, as pageTitleSpans,
-// as Notion's database name keeps it. The editor writes the name there as
+// so the name keeps it. The editor writes the name there as
 // it is typed, its formatting or none, and the page takes its words in the
 // same change, as a one-source database's page takes its source's name. The
 // page renamed to other words, from its rename box, the sidebar or the API,
@@ -131,8 +131,8 @@ func alignDatabasePageName(app core.App, ownerID string, page *core.Record, inpu
 
 // carrySourceNameToPage gives a full-page database's page its name's
 // formatting as a change makes the database one of several sources of its
-// own: its one source's until then, while that spells the page's title, as
-// Notion's database keeps its name when a second source is added.
+// own: its one source's until then, while that spells the page's title, so
+// the database keeps its name when a second source is added.
 func carrySourceNameToPage(app core.App, ownerID string, page *core.Record, sourceID string, operations []graphOperation) ([]graphOperation, error) {
 	stored, found := storedDatabasePageBlock{}, false
 	for index, operation := range operations {
@@ -185,8 +185,8 @@ func sourceNameSpansForPage(app core.App, sourceID, title string) []graphTextSpa
 }
 
 // databaseOwnName is the name a database goes by apart from its first
-// source's, as Notion's MCP fetch names a database (seen 2026-11-09: a
-// database of two sources by its own title, its formatting left out): a
+// source's, as MCP's fetch names a database of two sources by its own
+// title, its formatting left out: a
 // full-page one's that its page's title is, a linked one's own, or the one
 // an inline one of two or more sources keeps, as its name is decided
 // everywhere (databaseContainerNames). None otherwise, or for one not named

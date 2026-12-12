@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Fichier",
+      "insertLabel": "Fichier",
       "description": "Charger ou intégrer avec un lien"
     },
     "child_database": {

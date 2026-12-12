@@ -12,28 +12,28 @@ import styles from "./PageMentionPreview.module.css";
 import { mouseBringsTips } from "@/lib/tipTiming";
 import { namedByOwnTip } from "@/lib/overflowTitles";
 
-// Notion's card, and its tip for one in the trash, come some 420 ms after
-// the pointer comes onto the mention (seen 2026-11-24 in Chrome at 1440, two
-// tabs: 419–422 ms over eleven, cards and tips alike): a 400 ms wait and the
-// drawing.
+// The card, and its tip for one in the trash, come some 420 ms after
+// the pointer comes onto the mention: a 400 ms wait and the drawing.
 const SHOW_AFTER_MS = 400;
 const CARD_GAP = 6;
 // A data source's cylinder a size up and centred in the icon's 26px, as a database's table (PageIcon.tsx).
 const CYLINDER_PIXELS = Math.round((26 * 20) / 18);
-// A page block's or a link to a page's row shows its page's card too (Notion,
-// seen 2026-10-31), and a data source's mention its own (seen 2026-11-24).
+// A page block's or a link to a page's row shows its page's card too, as does a
+// map's pin its row's, and a data source's mention its own.
 const MENTION_SELECTOR = 'a[data-mention="page"][data-page-id], [data-mention="database"][data-database-id], '
-  + '[data-mention="database"][data-mention-data-source]:not([data-mention-data-source=""]), a[data-page-card][data-page-id]';
+  + '[data-mention="database"][data-mention-data-source]:not([data-mention-data-source=""]), [data-page-card][data-page-id]';
 namedByOwnTip(MENTION_SELECTOR);
 
 export type MentionKind = "page" | "database" | "dataSource";
 
-/** The mention a card shows, and the place the card goes by: below it, or above it near the window's foot. */
+/** The mention a card shows, and the place the card goes by: below it, or above it near the window's foot or for a map's pin. */
 export type ShownMention = {
   kind: MentionKind;
   id: string;
   element: HTMLElement;
   anchor: PopoverRect;
+  /** Over what it shows for, its middle on that one's (data-page-card="above": a map's pin, the card clear of the place it marks). */
+  above?: boolean;
 };
 
 export type MentionCard = {
@@ -55,11 +55,9 @@ export type MentionCard = {
 };
 
 /**
- * The page or database mention the pointer rests on, as Notion's cards
- * follow it (seen 2026-09-30): after 400 ms, while the pointer stays on the
- * mention. It goes at once as the pointer leaves the mention, as Notion's
- * card and tip do (seen 2026-11-24 in Chrome at 1440, dpr 1, two tabs: 5–11
- * ms) — for anywhere else, the gap below it, the card itself, which takes no
+ * The page or database mention the pointer rests on: after 400 ms, while
+ * the pointer stays on the mention. It goes at once as the pointer leaves
+ * the mention — for anywhere else, the gap below it, the card itself, which takes no
  * pointer, or another mention, whose own comes after its own wait; a press
  * or a scroll ends it, a key does not (listenHoverCardKeys).
  */
@@ -94,7 +92,7 @@ export function useMentionHover(): { shown: ShownMention | null; cardRef: RefObj
       showTimer = window.setTimeout(() => {
         waited = null;
         if (!mention.isConnected) return;
-        show({ kind, id, element: mention, anchor: hoverCardAnchor(mention)! });
+        show({ kind, id, element: mention, anchor: hoverCardAnchor(mention)!, above: mention.dataset.pageCard === "above" });
       }, SHOW_AFTER_MS);
     }
     function hideNow() {
@@ -121,12 +119,11 @@ export function useMentionHover(): { shown: ShownMention | null; cardRef: RefObj
 }
 
 /**
- * A mention's card, as Notion's (seen 2026-10-31, the same for a mention and
- * a page block): 260px, the icon 26px over the place and the title, then
- * the page's first blocks drawn small — or its first picture instead, as
- * Notion's (seen 2026-10-31) — for a database a picture of a table; no
- * buttons. A page with nothing in it ends 28px under its title (Notion's,
- * measured 2026-11-13: 119.4px tall, 179.4 with a body of any length).
+ * A mention's card, the same for a mention and a page block: 260px, the
+ * icon 26px over the place and the title, then the page's first blocks
+ * drawn small — or its first picture instead — for a database a picture of
+ * a table; no buttons. A page with nothing in it ends 28px under its title
+ * (119.4px tall, 179.4 with a body of any length).
  */
 export function MentionPreviewCard({ shown, card, cardRef, marginY }: {
   shown: ShownMention;
@@ -135,10 +132,11 @@ export function MentionPreviewCard({ shown, card, cardRef, marginY }: {
   /** How near the window's top it may go, where not the usual margin (a tab's card, under the strip). */
   marginY?: number;
 }) {
-  // Whole or not at all: near the window's foot the card goes above, as
-  // Notion's, rather than shrinking below — even once its blocks come in.
+  // Whole or not at all: near the window's foot the card goes above, rather
+  // than shrinking below — even once its blocks come in.
   const place = usePopoverPlacement(cardRef, (size, viewport) => placeAround(
-    shown.anchor, size, viewport, { gap: CARD_GAP, minHeight: size.height, ...(marginY === undefined ? {} : { marginY }) },
+    shown.anchor, size, viewport, { gap: CARD_GAP, minHeight: size.height, ...(marginY === undefined ? {} : { marginY }),
+      ...(shown.above ? { prefer: "above" as const, align: "center" as const } : {}) },
   ), [shown, marginY], undefined, { kind: "hovercard" });
   if (typeof document === "undefined") return null;
   const blocks: readonly PreviewLineBlock[] = card.blocks ?? card.lines.map((text) => ({ type: "paragraph", text, depth: 0 }));

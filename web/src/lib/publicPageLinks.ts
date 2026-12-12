@@ -1,7 +1,7 @@
 import { createContext, useContext } from "react";
 
 // A published page opens its page links inside the share link or site it was
-// opened from, as Notion's public pages do. The server projects each link:
+// opened from, so the visitor stays on the site. The server projects each link:
 // a target the visitor can open carries its current title, and one that is
 // not published carries only the "unavailable" mark.
 

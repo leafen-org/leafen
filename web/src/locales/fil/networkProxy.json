@@ -29,6 +29,7 @@
   "saved": "Nai-save ang proxy at ginagamit na",
   "loading": "Naglo-load ang network proxy…",
   "managedByApp": "Sariling server ito ng desktop app: itinatakda ang proxy nito sa mga setting ng app, Mga account ng server → Network proxy.",
+  "phoneServer": "Ang server na ito ang sariling Leafen ng telepono: direktang kumokonekta ito palabas, nang walang proxy.",
   "readFailed": "Hindi mabasa ang network proxy",
   "saveFailed": "Hindi ma-save ang network proxy"
 }

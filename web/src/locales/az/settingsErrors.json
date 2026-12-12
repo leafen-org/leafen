@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Səhifəni yaratmaq mümkün olmadı: serverə çatmaq mümkün deyil.",
   "unreachableSave": "Dəyişikliyi saxlamaq mümkün olmadı: serverə çatmaq mümkün deyil.",
   "backend": {
+    "groupNameTaken": "Bu adı artıq başqa qrup istifadə edir.",
     "workspaceAdminRequired": "İş sahəsi administratorunun icazəsi tələb olunur.",
     "workspaceOwnerRequired": "İş sahəsi sahibinin icazəsi tələb olunur.",
     "onlyOwnersAssignAdmin": "Administrator rolunu yalnız iş sahəsi sahibləri təyin edə bilər.",
     "onlyOwnersManageAdmins": "Administratorları yalnız iş sahəsi sahibləri idarə edə bilər.",
+    "serverOwnerOnly": "Server administratorlarını yalnız serverin sahibi əlavə edib çıxara və serverin sahibliyini başqasına ötürə bilər.",
+    "serverOwnerAccount": "Bu, server sahibinin hesabıdır və onu yalnız sahibi dəyişə bilər.",
+    "serverOwnerNeedsAdministrator": "Serverin sahibliyi yalnız başqa bir aktiv server administratoruna verilə bilər.",
     "onlyOwnersRemoveAdmins": "Administratorları yalnız iş sahəsi sahibləri çıxara bilər.",
     "ownersCannotChangeRole": "İş sahəsi sahibinin rolu burada dəyişdirilə bilməz. Əvvəlcə sahibliyi ötürün.",
     "ownersCannotBeRemoved": "İş sahəsi sahibi çıxarıla bilməz. Əvvəlcə sahibliyi ötürün.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Təşkilat üzvləri təsdiqlənmiş təşkilat domenindən istifadə etməlidir.",
     "workspaceUrlInUse": "Bu iş sahəsi URL-i artıq istifadə olunur.",
     "mcpConnectionsFull": "Agent bağlantı həddinə çatdınız. Artıq istifadə etmədiyiniz bir bağlantını Ayarlar → Funksiyalar → Agentlər bölməsində ayırın, sonra yenidən cəhd edin.",
-    "automationEmailOff": "Bu server hələ e-poçt göndərmir, ona görə e-poçt addımı işləyə bilməz. Administrator serverin poçtunu Parametrlər → Server → E-poçt çatdırılması bölməsində qurur; ya da e-poçt addımını çıxarın, sonra avtomatlaşdırmanı işə salın.",
+    "automationEmailOff": "Bu server hələ e-poçt göndərmir, ona görə e-poçt addımı işləyə bilməz. Administrator serverin poçtunu Server idarəetməsi → E-poçt çatdırılması bölməsində quraşdırsın, ya da e-poçt addımını çıxarın; sonra avtomatlaşdırmanı yandırın.",
     "mcpConnectionHttpsRequired": "Bu serverin ünvanı HTTPS deyil, ona görə agentlər ona qoşula bilməz. İctimai ünvanı aktivləşdirin və ya Leafen-i localhost ünvanında açıb oradan qoşulun.",
     "mcpConnectionCodesFull": "İstifadə olunmamış bağlantı kodlarının sayı çoxdur. Kodlar 10 dəqiqədən sonra etibarsız olur, ona görə bir az sonra yenidən cəhd edin.",
     "invitationsFull": "Gözləyən dəvətlər çoxdur. Əvvəlcə bəzilərini ləğv edin.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Bu şəxsin təşkilatı yalnız vahid giriş (SSO) ilə daxil olmağa icazə verir. Ona şirkət hesabı ilə daxil olmasını deyin.",
     "permissionDenied": "Buradakı icazəniz bu dəyişikliyə imkan vermir. Onu redaktə edə bilən birindən sizə icazə verməsini xahiş edin.",
     "notionMigrationMovedBefore": "Bu, artıq bu iş sahəsinə köçürülüb və ya köçürülür, ona görə yeni idxal hər səhifədən iki nüsxə yaradar. Notion-da yalnız dəyişənləri gətirmək üçün əvvəlki köçürmədə “Dəyişiklikləri yenidən idxal et” düyməsini basın.",
-    "deviceSignInRestricted": "Təşkilatınız cihaz kodu əvəzinə e-poçtunuzla, parolunuzla və iki addımlı doğrulama kodunuzla daxil olmağınızı tələb edir: yeni cihazda bu şəkildə daxil olun."
+    "deviceSignInRestricted": "Təşkilatınız cihaz kodu əvəzinə e-poçtunuzla, parolunuzla və iki addımlı doğrulama kodunuzla daxil olmağınızı tələb edir: yeni cihazda bu şəkildə daxil olun.",
+    "organizationDomainAdded": "Bu domen artıq bu təşkilata əlavə edilib. Statusu olduğu kimi qalır.",
+    "organizationDomainInvalid": "Domen adı daxil edin, məsələn example.com."
   }
 }

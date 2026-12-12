@@ -8,9 +8,8 @@ import styles from "./TeamspaceJoinButton.module.css";
 
 /**
  * The pill beside a teamspace's name — in its settings window's head and in
- * a page path's teamspace window — as Notion's (its code, read 2026-11-17:
- * one button for both, which picks by the reader's place; seen 2026-11-17 in
- * the settings window's head, its tip over it):
+ * a page path's teamspace window, one button for both, which picks by the
+ * reader's place, its tip over it:
  * - for its members "✓ 참여 중", which leaves it as the sidebar's "팀스페이스
  *   나가기" does, its tip "팀스페이스에서 나가려면 클릭하세요."; where one may
  *   not leave (TeamspaceLeaveLock) it is dim, its tip saying why, wrapped at

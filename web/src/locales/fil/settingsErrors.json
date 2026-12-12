@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Hindi makagawa ng pahina: hindi maabot ang server.",
   "unreachableSave": "Hindi mai-save ang pagbabago: hindi maabot ang server.",
   "backend": {
+    "groupNameTaken": "May ibang grupo nang gumagamit ng pangalang ito.",
     "workspaceAdminRequired": "Kailangan ang access bilang admin ng workspace.",
     "workspaceOwnerRequired": "Kailangan ang access bilang may-ari ng workspace.",
     "onlyOwnersAssignAdmin": "Tanging mga may-ari ng workspace ang makakapagtalaga ng role na admin.",
     "onlyOwnersManageAdmins": "Tanging mga may-ari ng workspace ang makakapamahala ng mga admin.",
+    "serverOwnerOnly": "Tanging ang may-ari ng server ang nagdadagdag at nag-aalis ng mga administrator ng server at nagpapasa ng pagmamay-ari ng server.",
+    "serverOwnerAccount": "Ito ang account ng may-ari ng server, at ang may-ari lang nito ang makakapagbago nito.",
+    "serverOwnerNeedsAdministrator": "Ang pagmamay-ari ng server ay naipapasa lamang sa isa pang aktibong administrator ng server.",
     "onlyOwnersRemoveAdmins": "Tanging mga may-ari ng workspace ang makakapag-alis ng mga admin.",
     "ownersCannotChangeRole": "Hindi mababago rito ang role ng may-ari ng workspace. Ilipat muna ang pagmamay-ari.",
     "ownersCannotBeRemoved": "Hindi maaalis ang may-ari ng workspace. Ilipat muna ang pagmamay-ari.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Dapat gumamit ang mga miyembro ng organisasyon ng na-verify na domain ng organisasyon.",
     "workspaceUrlInUse": "Ginagamit na ang workspace URL na iyon.",
     "mcpConnectionsFull": "Naabot mo na ang limitasyon sa mga koneksyon ng agent. I-disconnect ang isang hindi mo na ginagamit sa Mga Setting → Mga Feature → Mga Agent, pagkatapos ay subukan muli.",
-    "automationEmailOff": "Hindi pa nagpapadala ng email ang server na ito, kaya hindi maisasagawa ang hakbang na email. Mag-set up ang isang administrator ng mail ng server sa Mga Setting → Server → Paghahatid ng email, o alisin mo ang hakbang na email; pagkatapos, i-on ang automation.",
+    "automationEmailOff": "Hindi pa nagpapadala ng email ang server na ito, kaya hindi tumatakbo ang hakbang na email. Nagse-set up ang administrator ng mail ng server sa Admin ng server → Paghahatid ng email, o alisin ang hakbang na email; pagkatapos, i-on ang automation.",
     "mcpConnectionHttpsRequired": "Hindi HTTPS ang address ng server na ito, kaya hindi makakonekta ang mga agent dito. I-on ang pampublikong address, o buksan ang Leafen sa localhost address nito at kumonekta doon.",
     "mcpConnectionCodesFull": "Masyadong maraming connection code ang hindi pa nagagamit. Mag-e-expire ang mga code pagkatapos ng 10 minuto, kaya subukan muli maya-maya.",
     "invitationsFull": "Masyadong maraming nakabinbing imbitasyon. Kanselahin muna ang ilan.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Pinapayagan lamang ng organisasyon ng taong ito ang single sign-on (SSO). Sabihin sa kanya na mag-log in gamit ang account ng kanyang kumpanya.",
     "permissionDenied": "Hindi pinapayagan ng access mo dito ang pagbabagong ito. Hilingin sa taong makakapag-edit nito na bigyan ka ng access.",
     "notionMigrationMovedBefore": "Naipalipat na ito sa workspace na ito, o inililipat pa lang, kaya ang bagong import ay gagawing doble ang bawat page. Para kunin lang ang mga nagbago sa Notion, pindutin ang “I-import muli ang mga pagbabago” sa naunang paglipat.",
-    "deviceSignInRestricted": "Hinihiling ng organisasyon mo na mag-log in ka gamit ang email, password at 2-step code, hindi device code: mag-log in nang ganoon sa bagong device."
+    "deviceSignInRestricted": "Hinihiling ng organisasyon mo na mag-log in ka gamit ang email, password at 2-step code, hindi device code: mag-log in nang ganoon sa bagong device.",
+    "organizationDomainAdded": "Mayroon na ang organisasyong ito ng domain na ito. Mananatili ang status nito kung ano ito.",
+    "organizationDomainInvalid": "Maglagay ng pangalan ng domain, tulad ng example.com."
   }
 }

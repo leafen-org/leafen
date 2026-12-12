@@ -1,0 +1,6 @@
+/* The chosen row's ✓ at a card menu's row end, 8px in, in the words' color (a 16px check). */
+.check {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  color: var(--text-default);
+}

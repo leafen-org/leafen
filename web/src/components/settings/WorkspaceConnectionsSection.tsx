@@ -41,13 +41,13 @@ import { ownWords } from "@/lib/textDirection";
 type View = "installed" | "manage" | "all-connections" | "all-tokens" | "all-agent-keys";
 
 /**
- * The features' "연결" item, as Notion's (seen 2026-10-02, 2026-10-12):
+ * The features' "연결" item:
  * "설치됨" lists the connections added to the workspace and the person's own
  * services, "+ 연결 추가하기" connects a service by its MCP address or opens
  * the developer item, and for its owner "관리" counts the connections and the
  * working personal access tokens, each opening its full list, and opens
- * every agent key that reaches the workspace (WorkspaceAgentKeys). Notion's
- * "둘러보기" is its Marketplace; the permission rows are their own
+ * every agent key that reaches the workspace (WorkspaceAgentKeys). There is
+ * no "둘러보기" marketplace; the permission rows are their own
  * work.
  */
 export function WorkspaceConnectionsSection({
@@ -248,7 +248,7 @@ export function WorkspaceConnectionsSection({
         </section>
       ) : null}
       {view === "manage" && manage ? (
-        // Notion's 관리 tab (seen 2026-11-06, Business): 44px under the tabs, all
+        // The 관리 tab: 44px under the tabs, all
         // connections as a card with its button, all tokens as a row with the count.
         <section className={`${settingsStyles.section} ${styles.afterTabs}`} role="region" aria-label={t("connectionsManageTitle")}>
           <div className={`${settingsStyles.sectionTitle} ${styles.manageHeading}`}>{t("connectionsManageTitle")}</div>

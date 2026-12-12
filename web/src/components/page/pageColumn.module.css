@@ -1,6 +1,5 @@
 /* A page's column of blocks, a page's and a database page's opened as a full
-   page alike (PageView .doc, DatabaseRowPeekBody .rowPeekDoc), as Notion's
-   (seen 2026-11-12 at 1024–1920, on a page and a database page): its top
+   page alike (PageView .doc, DatabaseRowPeekBody .rowPeekDoc): its top
    blocks (EditorBlocks --page-block-max) keep 96px from each edge of the page
    as if its scrollbar stood, whether one does or not, while its title takes
    what the page has; with discussions beside the text they also give up
@@ -16,15 +15,12 @@
   --page-block-max: calc(var(--page-width) - 2 * var(--content-pad) + 12px - var(--page-scrollbar-room, 0px));
   /* Its blocks stand 6px inside the page's column, their words 2px more; its
      title's box is the column itself, the words 8px in where the blocks'
-     are (PageHeader .titleHeading), as Notion's h1 at every width (seen
-     2026-11-16 in Chrome dark, two tabs: 720 wide at 1440, 693 at 900 and
-     561 at 768 with a scroll bar, 96px from the page's edge; its words and a
-     text block's at 104, both wrapping by 649 at 768). So the bar a page
+     are (PageHeader .titleHeading). So the bar a page
      shows while its body is read (PageBodyReading) starts at the column. */
   --page-column-inset: 6px;
   /* How wide an uploaded video's or PDF's box may grow (EditorMediaBlocks):
-     the page as if its scrollbar stood, Notion's scroller inside its bar
-     (read 2026-11-15 at 1440: 1155). A touch screen's keeps to its column. */
+     the page as if its scrollbar stood, the scroller inside its bar.
+     A touch screen's keeps to its column. */
   --page-room: calc(var(--page-width) - var(--page-scrollbar-room, 0px));
   /* How wide a framed block dragged to its widest (full width) grows: a
      picture's, a video's and a PDF's to that page, an embed's to it less the
@@ -38,9 +34,7 @@
   --page-full-embed-room: initial;
 }
 /* A phone's full-width block, an embed's too, reaches the page's edges, its
-   frame 8px in from them, past the column's 24px margins, as Notion's (seen
-   2026-11-30 on a Galaxy A90 in Chrome, 411 wide: a full-width picture,
-   video and embed framed from 8 to 403). */
+   frame 8px in from them, past the column's 24px margins. */
 :where([data-phone="true"] .column) {
   --page-full-room: var(--page-width);
   --page-full-embed-room: var(--page-width);
@@ -64,10 +58,7 @@
   --page-block-max: calc(100% + 12px);
 }
 /* Behind a side peek a page keeps its own column, a page's and a database
-   page's opened whole alike, as Notion's (seen 2026-11-09 at 1054: scroll
-   width 900 = 708 + 96×2; 2026-11-17 at 1416, a wiki's page opened whole:
-   its text 708 wide from 96, the page 696 wide scrolling to 900, its title
-   cut by the peek): it isn't laid out again into what the peek leaves (at
+   page's opened whole alike: it isn't laid out again into what the peek leaves (at
    768 a page's title stacked a letter a line; a page opened whole stood in
    438, its title in two lines). Its top blocks keep to the column too,
    through --page-block-max (EditorBlocks), until a closing peek has slid out

@@ -12,7 +12,7 @@ const typedSpaces = new PluginKey<readonly number[]>("nativeFieldTypedSpaces");
  * keeps its white space (2026-11-17: a table cell's typed "now @Road" was
  * saved "now Roadmap " once its "@" became a page mention) — and does
  * not always turn it back as more is typed. With the stylesheet Chrome types
- * ordinary spaces (seen 2026-11-18 at 1440). The field keeps the characters
+ * ordinary spaces. The field keeps the characters
  * as the browser wrote them, so the caret and its spacing stay, and
  * remembers where they are; its words are saved with spaces there
  * (fieldWordsTyped). A U+00A0 pasted or already in the value stays one. The

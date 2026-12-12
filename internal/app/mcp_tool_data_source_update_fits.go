@@ -10,8 +10,8 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // (2026-11-26), so an agent told no had in fact changed them.
 
 // errMCPStatementsWithLayout refuses a call that gives statements and a
-// page_layout, as Notion's reference refuses it with a validation_error
-// (tools-databases-reference, read 2026-11-26): properties and the layout are
+// page_layout, as Notion's reference refuses it, with a
+// validation_error: properties and the layout are
 // changed in separate calls. A title or is_inline may come with either.
 var errMCPStatementsWithLayout = mcpInvalid("statements and page_layout go in separate calls, and this one changed nothing: " +
 	"send the statements first, then page_layout in a call of its own, naming the properties as they are then")

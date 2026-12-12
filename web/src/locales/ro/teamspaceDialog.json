@@ -24,7 +24,7 @@
   "archive": "Arhivează spațiul de echipă",
   "restore": "Restaurează",
   "restoreTeamspace": "Restaurează spațiul de echipă",
-  "restoreNoDefault": "Restaurarea acestui spațiu de echipă necesită un spațiu de echipă implicit care nu este arhivat.",
+  "restoreNoDefault": "Restaurarea acestui spațiu de echipă are nevoie de un spațiu de echipă implicit care nu este arhivat. Mai întâi fă un alt spațiu de echipă implicit în Setări → Spații de echipă, creând unul dacă nu există niciunul.",
   "restoreNotOwner": "Un spațiu de echipă arhivat poate fi restaurat doar de proprietarii săi",
   "loadMore": "Încarcă mai multe",
   "fields": {

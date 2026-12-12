@@ -53,18 +53,6 @@ func appKeptApprovalCovers(app core.App, appID, kept string, installed appManife
 	return appPermissionsHash(approved) == appPermissionsHash(installed), nil
 }
 
-// appConsentedPermissions is the list a person agreed to, from the version of
-// the app whose permissions match their consent, so agreeing again marks what
-// is new (2026-11-05: it said only that something changed). Nil when that
-// version is no longer kept.
-func appConsentedPermissions(app core.App, appID, consented string) ([]appPermissionWire, error) {
-	hash, manifest, found, err := appApprovedVersion(app, appID, consented)
-	if err != nil || !found {
-		return nil, err
-	}
-	return appPackagePermissions(app, hash, manifest), nil
-}
-
 // carryAppConsent says whether a person's consent kept for another version
 // covers the installed one, whose manifest is given: then it is kept for the
 // installed version, with the time it was given.

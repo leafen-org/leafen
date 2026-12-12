@@ -306,7 +306,16 @@ class DocumentConverter {
           if (types.includes("block-ref")) {
             const target = child.TextMarkBlockRefID ?? "";
             if (this.trees.has(target)) {
-              add(text || this.trees.get(target).Properties?.title || "", { ...marks, mention: "page", pageId: `doc-${target}` });
+              const title = this.trees.get(target).Properties?.title || "";
+              const mention = { ...marks, mention: "page", pageId: `doc-${target}` };
+              // A reference shown by words of its own keeps them, the
+              // document's mention after them, as a mention shows its title.
+              if (text.trim() && title && text.trim().toLowerCase() !== title.trim().toLowerCase()) {
+                add(text, marks);
+                add(" (", marks);
+                add(title, mention);
+                add(")", marks);
+              } else add(text || title, mention);
               return;
             }
             this.lose(this.labels.lossBlockRef, this.labels.lossBlockRefWhy);

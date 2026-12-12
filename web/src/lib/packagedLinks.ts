@@ -1,3 +1,4 @@
+import { desktopBackgroundAvailable } from "./desktopBackground";
 import { leafenPagePath } from "./pageLinks";
 
 // Links into the packaged app (docs/app-platform.md 17): a leafen: link
@@ -20,7 +21,7 @@ function webTarget(address: URL, activeOrigin: string): PackagedLinkTarget | nul
 
 /**
  * Where a link leads: leafen://open?url=<address>, leafen://<host>/<path>
- * as Notion's own links are (the scheme of a server this app knows, https
+ * as a desktop app's own links are (the scheme of a server this app knows, https
  * otherwise), a page's own leafen://page/<id> on the active server at its
  * path, a block's anchor kept (leafenPagePath), or a server's address itself.
  */
@@ -63,6 +64,31 @@ export function packagedLinkTarget(link: string, activeOrigin: string, knownServ
   } catch {
     return null;
   }
+}
+
+async function callLinks(method: string): Promise<void> {
+  const { Call } = await import("@wailsio/runtime");
+  await Call.ByName(`main.Links.${method}`);
+}
+
+/**
+ * Brings the app's window forward for a link it took that shows there: a
+ * sign-in, a server to confirm, a place the start screen doesn't hand the
+ * browser, a page the browser couldn't open. A computer's app leaves its
+ * window where it is, behind or hidden, for a link the window hands the
+ * browser (desktop/links.go) — the browser comes forward with the page —
+ * and brings it forward by itself for one the window says nothing about in
+ * a few seconds. Resolves once asked, so a window about to load another
+ * address asks first; a phone's app has nothing to bring forward.
+ */
+export async function showWindowForLink(): Promise<void> {
+  if (!desktopBackgroundAvailable()) return;
+  await callLinks("Show").catch(() => undefined);
+}
+
+/** Says the links the window took went to the browser: the window stays where it is. */
+export function linksHandedToBrowser(): void {
+  if (desktopBackgroundAvailable()) void callLinks("Handed").catch(() => undefined);
 }
 
 type AndroidLinks = {

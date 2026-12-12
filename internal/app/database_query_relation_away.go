@@ -9,9 +9,8 @@ import (
 
 // A query reads a relation without the rows it names that are now in
 // another database (database_relation_moved_targets.go): its filters do not
-// find them, as Notion's query neither finds a row by a relation naming a
-// row moved away nor counts the relation holding only it as not empty (seen
-// 2026-11-29), and its formulas read past them. Its rollups read the
+// find them — a relation holding only such a row is not counted as not
+// empty — and its formulas read past them.
 // relation's rows without them (loadDatabaseQueryRelationItemWindow).
 //
 // Where the named rows are is read for the query source's own rows, once

@@ -6,15 +6,15 @@ import (
 )
 
 // A numbered list item may carry a start number and a marker format of its
-// own, as Notion's does (seen 2026-11-10). One with a start counts anew from
+// own. One with a start counts anew from
 // it wherever it stands; one without counts on from the item before it, or
 // from 1, and one without a format takes the item before it's, or its
-// depth's (web/src/lib/numberedList.ts). Notion's public API reads each
-// item's own values and takes neither in a request; Notion's import brings
-// them over through the block normalization. A start is any whole number
-// from 1 a JavaScript number holds exactly, as Notion's page Markdown takes
-// one (seen 2026-11-11: <ol start="100000000000"> and 9007199254740991 kept,
-// 9007199254740993 refused).
+// depth's (web/src/lib/numberedList.ts). The public API reads each item's
+// own values and takes neither in a request; a Notion import brings them
+// over through the block normalization. A start is any whole number from 1
+// a JavaScript number holds exactly, as the page Markdown takes one (<ol
+// start="100000000000"> and 9007199254740991 kept, 9007199254740993
+// refused).
 
 const (
 	numberedListFormatNumbers = "numbers"

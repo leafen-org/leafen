@@ -13,7 +13,7 @@ import (
 // past it, one related row at a time, kept turn by turn
 // (databaseQueryComputedTargetState). One at a time, a database of 50 rows
 // each relating to 100 such rows took some 200 requests and 10 seconds to
-// query (seen 2026-11-12).
+// query.
 
 // databaseQueryTargetValues keeps the related rows' computed values a
 // request's steps work out, by property and row, for the steps after them:

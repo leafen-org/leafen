@@ -27,7 +27,6 @@
     "openIn": "Åbn i",
     "newTab": "Ny fane",
     "openInNewTab": "Åbn på ny fane",
-    "openInNewWindow": "Åbn i nyt vindue",
     "openInSidePeek": "Åbn i sidekig",
     "copyLink": "Kopiér link",
     "copyAllLinks": "Kopier links til alle",
@@ -122,6 +121,10 @@
     "nothingToCopy": "Der er intet på denne side at kopiere",
     "alreadyDuplicatingPage": "Denne side er allerede ved at blive duplikeret. Kopien vises i sidemenuen, når den er færdig.",
     "couldntConvertToTeamspace": "Kunne ikke gøre siden til et teamområde"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Du er den eneste med fuld adgang til denne side. Giv en anden fuld adgang, før du forlader siden, eller flyt den til papirkurven.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Giv mig besked",

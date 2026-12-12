@@ -191,8 +191,8 @@ export function trashedPageIdsOf<T extends Placed>(pages: readonly T[]): Readonl
  * Whether a page is out of the trash, by the list it was found in: the one
  * rule every list of pages to find, pick or open from goes by — search's
  * titles and visits, link, scope and target pickers. A page under a page in
- * the trash went there with it (trashedPageIdsOf), as Notion's search and
- * menus leave it out. A page the list hasn't — one a server search or a
+ * the trash went there with it (trashedPageIdsOf), so search and the menus
+ * leave it out. A page the list hasn't — one a server search or a
  * library read gave — is out unless it or the page holding it is in.
  */
 export function outOfTrashIn<T extends Placed>(pages: readonly T[]): (page: Placed) => boolean {

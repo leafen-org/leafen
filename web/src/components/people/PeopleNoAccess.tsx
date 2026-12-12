@@ -7,11 +7,10 @@ import type { Session, Workspace } from "@/types";
 
 /**
  * People to a restricted member, who doesn't open People's own page
- * (people_database_access.go): the window a page closed to them takes, as
- * Notion's restricted member gets on People's address — "<workspace>에서 이
+ * (people_database_access.go): the window a page closed to them takes —
+ * "<workspace>에서 이
  * 페이지에 대한 사용 권한 없음", "사용 권한 요청" and who is signed in, over a
- * page's outline, with no sidebar (seen 2026-11-16 in Chrome at 1440, in two
- * tabs at two times). Their own profile still opens (/people/<them>). The
+ * page's outline, with no sidebar. Their own profile still opens (/people/<them>). The
  * request asks for People's page, whose id People's read names.
  */
 export function PeopleNoAccess({ session, workspace }: { session: Session; workspace: Workspace }) {

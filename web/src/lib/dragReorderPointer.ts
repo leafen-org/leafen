@@ -27,24 +27,22 @@ export type PointerReorderList = {
 };
 
 /**
- * How far a press goes before its row goes with it, as Notion's property
- * list (seen 2026-11-16 in Chrome: its row stayed put with the pointer 6.5px
- * down and went with it from 7px).
+ * How far a press goes before its row goes with it, so a press that slips a
+ * little stays a press.
  */
 export const DRAG_START = 7;
 /**
  * Whether a release moved the pointer from where it last was. Let go where
  * it last moved, a drag lands on what that move chose — the row it was over,
  * and its side — though the list moved under the pointer at rest since:
- * someone's write sorting a section again by last edit, say, as Notion's
- * sidebar keeps on doing during a drag, its drop still going to the page the
- * pointer last chose (seen 2026-11-27 in Chrome, two tabs at two times; a
- * move after the list moved chose again from what was then under it). A
+ * someone's write sorting the sidebar's section again by last edit, say,
+ * the drop still going to the page the pointer last chose (a move after the
+ * list moved chooses again from what is then under it). A
  * release elsewhere is the pointer's last move (pointerDrag, follow below).
  */
 export const releaseMoves = (last: Input, release: Input) => release.clientX !== last.clientX || release.clientY !== last.clientY;
 
-/** How near a scrolling list's edge the pointer scrolls it, and how fast at most (px a frame); not measured against Notion. */
+/** How near a scrolling list's edge the pointer scrolls it, and how fast at most (px a frame). */
 const EDGE = 40;
 const EDGE_SPEED = 14;
 
@@ -63,11 +61,8 @@ export const takePress = (event: Event) => { taken.add(event); };
 /**
  * Heard as a press goes down, before the browser focuses what it pressed (a
  * handle, a card): the drag it starts takes that focus away again, to the
- * page's body. Notion's handles take no focus: after pressing and dragging a
- * list row's handle a letter typed went nowhere and the page's body had the
- * focus (seen 2026-11-17 00:4x and 03:2x in Chrome, two tabs, read after the
- * letter; the second time the view's tab had the focus before the press, as
- * a pressed view tab keeps it in Notion). A handle or card the press left
+ * page's body: a handle takes no focus, so after pressing and dragging a list
+ * row's handle a letter typed goes nowhere. A handle or card the press left
  * focused kept showing its tools once the row or card had gone from under
  * the pointer — dropped or put back with ⌘Z — and a view tab given the focus
  * back took the next key. Only a menu or window whose own field or frame had
@@ -92,9 +87,8 @@ function keepsKeys(before: HTMLElement, pressed: Node) {
 }
 
 /**
- * A list's rows dragged by the pointer's own events, as Notion drags the
- * rows of its menus' lists, its page's properties and its table's heads
- * (seen 2026-11-16 in Chrome, its lists and its page's properties): a press
+ * A list's rows dragged by the pointer's own events — a menu's lists, a
+ * page's properties and a table's heads: a press
  * on a row's grip moves the row once the pointer has gone DRAG_START, and
  * however long the pointer rests the row goes with it — live, the rows
  * making way (dragReorderLive), or as a copy over a list that shows a line
@@ -102,8 +96,8 @@ function keepsKeys(before: HTMLElement, pressed: Node) {
  * a live list's beside the list too; Escape puts it back and leaves the menu
  * open. The browser's own drag (HTML drag and drop) is not used here: in
  * WebKit, the desktop app's window, its drop was lost at times — let go
- * quickly (seen 2026-11-12) or after the pointer rested still a moment
- * (seen 2026-11-16) — and the list went back. A finger keeps the browser's
+ * quickly or after the pointer rested still a moment
+ * — and the list went back. A finger keeps the browser's
  * drag, which its long press starts (useDragReorder).
  */
 export function listenPointerReorder(list: () => PointerReorderList) {
@@ -212,7 +206,7 @@ function follow(list: () => PointerReorderList, source: string, press: PointerEv
   window.addEventListener("blur", (event) => { if (event.target === window) finish(false); }, options);
   window.addEventListener("keydown", (event) => {
     if (event.key !== "Escape" || !moving) return;
-    // The menu the list is in stays open, as Notion's (seen 2026-11-16 in Chrome); a view's rows let their choice go (carriedChoice.ts).
+    // The menu the list is in stays open, so the person can go on with it; a view's rows let their choice go (carriedChoice.ts).
     event.preventDefault();
     event.stopImmediatePropagation();
     window.addEventListener("pointerup", swallowClick, { capture: true, once: true });

@@ -5,9 +5,10 @@ import type {
 import { LEAFEN_ANONYMOUS_USER_ID, LEAFEN_SYSTEM_USER_ID, personAvatarValue, personName } from "@/lib/peopleDirectory";
 import type { Page } from "@/types";
 import { pageMapOf } from "@/lib/pageIndex";
+import { PAGES_PATH } from "@/lib/pagesEntrance";
 
 /**
- * What the inbox lists, as Notion's inbox filter's "상태": the personal
+ * What the inbox lists: the personal
  * notifications still in it, only the unread ones, the archived ones, or
  * every workspace update.
  */
@@ -15,7 +16,7 @@ export type InboxState = "inbox" | "unread" | "archived" | "workspace";
 
 export const INBOX_STATES: InboxState[] = ["inbox", "unread", "archived", "workspace"];
 
-/** The kinds of notification Notion's inbox filter's "유형" can hide. */
+/** The kinds of notification the inbox filter's "유형" can hide. */
 export type InboxType = "permissions" | "discussions" | "mentions" | "automations" | "updates" | "workspace";
 
 export const INBOX_TYPES: InboxType[] = ["permissions", "discussions", "mentions", "automations", "updates", "workspace"];
@@ -26,8 +27,8 @@ const inboxFilterKey = (userId: string) => `leafen:inbox-filter:${userId}`;
 
 /**
  * What the inbox lists and which kinds it hides, kept for the person on
- * this device: Notion's inbox opens with the filter last set, after a
- * reload too (seen 2026-11-06).
+ * this device: the inbox opens with the filter last set, after a
+ * reload too.
  */
 export function readInboxFilter(userId: string): InboxFilter {
   try {
@@ -72,8 +73,7 @@ export function notificationActivities(
   pages: Page[],
   userId: string,
 ) {
-  // A page in the trash still names its notices with its icon, as Notion's
-  // inbox does (seen 2026-11-13); the server keeps them listed.
+  // A page in the trash still names its notices with its icon; the server keeps them listed.
   const pagesById = pageMapOf(pages);
   return notifications
     // Hide the person's own actions, but not a reminder they set for
@@ -84,7 +84,7 @@ export function notificationActivities(
     .filter((notification) => notification.actorId !== userId || notification.kind === "reminder"
       || notification.activityKey.startsWith("automation-notification:") || notification.activityKey.startsWith("automation-paused:"))
     // A notice about a database item names the item, not the page holding its
-    // database, as Notion's inbox does (seen 2026-11-09); the server says which.
+    // database; the server says which.
     .map<NotificationActivity>((notification) => ({
       at: timestamp(notification.occurredAt),
       id: `notification:${notification.id || notification.activityKey}`,
@@ -158,11 +158,8 @@ export function inboxTypeOf(notification: NotificationInboxRecord): InboxType {
 }
 
 /**
- * Notion's inbox groups, by the calendar from the week's first day: what came
- * today, the rest of this week, last week, then everything earlier (seen
- * 2026-11-15, a Sunday, and 2026-11-16, a Monday, Sunday-first weeks: on the
- * Monday the Sunday's notices were "이번 주", Sunday 11-08 to Saturday 11-14
- * "지난주" and Saturday 11-07 "이전"). There is no "yesterday": Saturday's went
+ * The inbox groups, by the calendar from the week's first day: what came
+ * today, the rest of this week, last week, then everything earlier. There is no "yesterday": Saturday's went
  * under "지난주" on the Sunday.
  */
 export function inboxSection(at: number, now: number, weekStart: 0 | 1): "today" | "thisWeek" | "lastWeek" | "earlier" {
@@ -176,10 +173,9 @@ export function inboxSection(at: number, now: number, weekStart: 0 | 1): "today"
 }
 
 /**
- * How long ago, as Notion's inbox shows it: "8시간", then whole days ("2일")
- * until three days have passed, then the date (seen 2026-11-16 01:08: a notice
- * of 11-13 01:37 read "2일", one of 01:03 "11월 13일"). The workspace's
- * updates keep their days for a week (`relativeDays`; Notion's not measured).
+ * How long ago: "8시간", then whole days ("2일")
+ * until three days have passed, then the date. The workspace's
+ * updates keep their days for a week (`relativeDays`).
  */
 export function inboxAge(at: number, now: number, relativeDays = 3):
   | { unit: "now" }
@@ -191,6 +187,16 @@ export function inboxAge(at: number, now: number, relativeDays = 3):
   if (minutes < 24 * 60) return { unit: "hours", count: Math.floor(minutes / 60) };
   if (minutes < relativeDays * 24 * 60) return { unit: "days", count: Math.floor(minutes / (24 * 60)) };
   return { unit: "date" };
+}
+
+/**
+ * The page whose "알림 받기" a notification's bell sets: the database item it
+ * names — a row's change names its row, though its page slot holds the page
+ * holding its database (notification_item_now.go) — else its page. A database
+ * it names keeps its page's, as before.
+ */
+export function noticeNotifyPageId(notification: NotificationInboxRecord) {
+  return notification.itemId && notification.pageKind !== "database" ? notification.itemId : notification.pageId;
 }
 
 /** The sentence a notification's line reads as, by what it is about. */
@@ -223,13 +229,15 @@ export function inboxSentenceKey(notification: NotificationInboxRecord) {
     if (notification.activityKey.startsWith(PAGE_PERMISSION_NOTICE)) return "permission";
     return "system";
   }
-  // A comment that begins a suggested edit reads as a suggestion, as Notion's
-  // page updates say one ("〈page〉에서 제안했습니다.", seen 2026-11-29); the
+  // A comment that begins a suggested edit reads as a suggestion; the
   // server sends what it suggests (suggestion_thread_words.go).
   if ((notification.kind === "comment" || notification.kind === "mention") && notification.suggestion) return "suggestion";
-  // A comment that mentions the reader reads as a comment, as Notion's inbox
-  // says it (seen 2026-11-06); "나를 멘션함" is for a mention in a page's text.
+  // A comment that mentions the reader reads as a comment; "나를 멘션함" is for a mention in a page's text.
   if (notification.kind === "mention" && notification.commentId) return "comment";
+  // A followed database row's property change says it updated a property, its changes under it (InboxPropertyChanges).
+  if (notification.kind === "page_edit" && notification.changes?.length) return "propertyEdit";
+  // A member's request to add someone names the workspace, the address its title (access_request_member_notices.go).
+  if (notification.kind === "access_request" && isWorkspaceNotice(notification)) return "memberRequest";
   return {
     comment: "comment", mention: "mention", invite: "invite", access_request: "accessRequest",
     reminder: "reminder", link: "link", page_edit: "pageEdit",
@@ -270,9 +278,11 @@ export function isWorkspaceNotice(notification: NotificationInboxRecord) {
 /**
  * Where opening a notification goes: its target, except that one naming only
  * a window opened over the page (a teamspace's settings) opens it over the
- * page on screen.
+ * page on screen, and one naming the bare root, which is the service
+ * chooser, opens the pages' start, where the inbox is.
  */
 export function inboxOpenHref(target: string, current: URL) {
+  if (target === "/") return PAGES_PATH;
   if (!target.startsWith("/?")) return target;
   const asked = new URLSearchParams(target.slice(2));
   if (!asked.has("teamspace-settings")) return target;
@@ -291,7 +301,7 @@ export function accessRequestIdOf(notification: NotificationInboxRecord) {
 
 /**
  * The page a line standing for comments on two discussions or more opens,
- * with the top bar's "토론" list, as Notion's (seen 2026-11-11): its target
+ * with the top bar's "토론" list: its target
  * without the comment it names; null for any other line.
  */
 export function inboxDiscussionsPage(notification: NotificationInboxRecord) {

@@ -29,6 +29,7 @@
   "saved": "Proxy-ul a fost salvat și este în uz.",
   "loading": "Se încarcă proxy-ul de rețea…",
   "managedByApp": "Acest server aparține aplicației desktop: proxy-ul se configurează în setările aplicației, la Conturi de server → Proxy de rețea.",
+  "phoneServer": "Acest server este Leafenul propriu al telefonului: se conectează direct, fără proxy.",
   "readFailed": "Proxy-ul de rețea nu a putut fi citit",
   "saveFailed": "Proxy-ul de rețea nu a putut fi salvat"
 }

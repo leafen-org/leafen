@@ -2,11 +2,11 @@
   "schema": 1,
   "id": "app.leafen.importtoolbox",
   "slug": "import-toolbox",
-  "version": "1.5.21",
+  "version": "1.5.23",
   "name": { "en": "Import Toolbox", "ko": "가져오기 도구함" },
   "description": {
     "en": "Moves spaces and notes from other tools into Leafen through the migration's plan and report: Confluence, Evernote, Logseq, SiYuan, Obsidian vaults and Markdown exports.",
-    "ko": "다른 도구의 공간과 노트를 이사 계획·보고서와 함께 리펜으로 옮깁니다. Confluence·Evernote·Logseq·SiYuan·Obsidian 볼트·Markdown 내보내기."
+    "ko": "다른 도구의 공간과 노트를 이사 계획·보고서와 함께 리펜으로 옮깁니다. Confluence·Evernote·Logseq·SiYuan·Obsidian 보관함·Markdown 내보내기."
   },
   "developer": { "name": "Leafen" },
   "icon": "ui/icon.svg",
@@ -43,7 +43,7 @@
       {
         "key": "markdown",
         "name": { "en": "Markdown tools", "ko": "Markdown 도구" },
-        "description": { "en": "An Obsidian vault, or Bear, Joplin, Craft or Roam's Markdown export", "ko": "Obsidian 볼트나 Bear·Joplin·Craft·Roam의 Markdown 내보내기 옮기기" },
+        "description": { "en": "An Obsidian vault, or Bear, Joplin, Craft or Roam's Markdown export", "ko": "Obsidian 보관함이나 Bear·Joplin·Craft·Roam의 Markdown 내보내기 옮기기" },
         "entry": "ui/markdown.html"
       }
     ]

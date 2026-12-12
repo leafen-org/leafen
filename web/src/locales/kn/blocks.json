@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ಫೈಲ್",
+      "insertLabel": "ಫೈಲ್",
       "description": "ಅಪ್ಲೋಡ್ ಮಾಡಿ ಅಥವಾ ಲಿಂಕ್‌ನೊಂದಿಗೆ ಎಂಬೆಡ್ ಮಾಡಿ"
     },
     "child_database": {

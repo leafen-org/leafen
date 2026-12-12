@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { followAcrossTabs, readAndFollow, tellTabs } from "@/lib/followAcrossTabs";
+import { readAndFollow } from "@/lib/followAcrossTabs";
 import { activeDateLocale, countText } from "@/lib/i18n";
 import { pageHref } from "@/lib/navigation";
 import { productErrorMessage } from "@/lib/productErrorPresentation";
@@ -11,19 +11,22 @@ import type { Session } from "../../types";
 import { workspaceImportFormats, workspaceImportStatuses, type WorkspaceImportJob } from "../../workspaceImportWire.generated";
 import { newId } from "../../lib/ids";
 import {
-  notionImportJobTopic, notionImportStopLabel, notionMigrationDurationText, notionMigrationRunProgress, notionMigrationsTopic, notionMigrationTallyAgain,
+  notionImportJobTopic, notionImportStopLabel, notionMigrationRunProgress, notionMigrationTakesText, notionMigrationTallyAgain,
   notionMigrationTallyText,
 } from "../../lib/notionMigrationProgress";
 import { nativeNotionImportErrorCodes, nativeNotionImportStatuses, type NativeNotionImportJob, type NativeNotionMigration } from "../../notionImportWire.generated";
 import { NotionImportBlockIssues } from "./NotionImportBlockIssues";
 import { notionMigrationFilesOmittedText } from "./NotionMigrationOmittedFiles";
 import { NotionMigrationStopLines } from "./NotionMigrationStopLines";
-import { workspaceImportBatchShortfall, workspaceImportEndedAs } from "./directLeafenArchiveImportModel";
+import {
+  workspaceImportBatchShortfall, workspaceImportEndedAs, workspaceImportIsCancellable, workspaceImportJobHeading, workspaceImportJobItems,
+} from "./directLeafenArchiveImportModel";
 import { ImportFailureLine } from "./ImportFailureLine";
 import { requestSettingsWindow } from "@/components/settings/settingsWindowRequest";
 import { IMPORTED_PEOPLE_PART } from "@/lib/importedPeopleMappingView";
 import { bundleSourceWord } from "@/lib/bundleSourceWords";
 import type { NotionImportArrival } from "./useNotionImportController";
+import type { ImportRecords } from "./useImportRecords";
 import { NotionMigrationTimeLeft } from "./NotionMigrationTimeLeft";
 import styles from "./ImportBrowse.module.css";
 import { ReadFailed } from "@/components/ReadFailed";
@@ -32,135 +35,147 @@ import { sentenceGap } from "@/lib/sentenceGap";
 
 const FINISHED = new Set<string>([workspaceImportStatuses.completed, workspaceImportStatuses.failed, workspaceImportStatuses.cancelled]);
 
-// How often a list with a migration running looks again.
-const MIGRATION_POLL_MS = 3000;
-// Migrations with a run behind them. One running again stays on the list, with
-// what it brought before; one that stopped says why and goes on from here.
-// One the list shows stays while it runs again, to end there (2026-11-06: a
-// canceled first run started again from its row left the list empty).
-const ranMigrations = (items: NativeNotionMigration[], shown: readonly NativeNotionMigration[] = []) =>
-  items.filter((migration) => migration.runState === "done" || migration.runState === "failed" || migration.everDone
-    // A first run going on is here too, its window closed or never opened
-    // (an agent's), and ends here (2026-11-07: a closed window's run showed
-    // nowhere until the Notion card was opened again).
-    || (migration.status === "scanned" && migration.runState === "running")
-    || shown.some((item) => item.id === migration.id));
+// Migrations with a run behind it that ended: done, stopped (it says why and
+// goes on from here), or done once before. One whose run goes on is under
+// "N개 진행 중" until it ends.
+const endedMigrations = (items: readonly NativeNotionMigration[]) =>
+  items.filter((migration) => migration.runState !== "running"
+    && (migration.runState === "done" || migration.runState === "failed" || migration.everDone));
 
 /**
- * The import screen's "완료됨", as Notion's tab beside "둘러보기" (seen
- * 2026-10-08): the person's finished imports into this workspace, newest
- * first, each opening the page it made.
+ * The import screen's "완료됨" — the person's finished imports into this
+ * workspace, newest first, each opening the page it made — and "N개 진행 중",
+ * the imports and moves going on, each saying how far it is and stopping
+ * there; one that ends there goes to "완료됨".
  */
-export function ImportHistory({ onOpenNotion, session, workspaceId }: {
+export function ImportHistory({ onOpenNotion, onRunStarted, records, session, view, workspaceId }: {
   /** Opens the Notion window: to connect with another token, or to follow a run going on. */
   onOpenNotion?: (arrival?: NotionImportArrival) => void;
+  /** A run again began from a row: it goes on under "N개 진행 중". */
+  onRunStarted?: () => void;
+  records: ImportRecords;
   session: Session;
+  view: "running" | "completed";
   workspaceId: string;
 }) {
   const { t } = useTranslation("importDialog");
-  const [jobs, setJobs] = useState<WorkspaceImportJob[] | null>(null);
-  // Finished Notion migrations, each of which can bring what changed since.
-  const [migrations, setMigrations] = useState<NativeNotionMigration[]>([]);
   const [rerunning, setRerunning] = useState<Record<string, boolean>>({});
-  const going = migrations.some((migration) => migration.runState === "running");
-  // A failed read of the imports or the migrations, said in the list's place
-  // with a way to read again, never as no history (2026-11-20: a failed
-  // migrations read left only the imports, or "기록 없음").
-  const [readFailed, setReadFailed] = useState("");
-  const [readTurn, setReadTurn] = useState(0);
   // A run again that could not start, said under its row.
   const [rerunFailed, setRerunFailed] = useState<Record<string, string>>({});
-  useEffect(() => {
-    const controller = new AbortController();
-    Promise.all([
-      api.workspaceImports(session, workspaceId, { signal: controller.signal }),
-      api.notionMigrations(session, workspaceId, { signal: controller.signal }),
-    ]).then(([list, moved]) => {
-      setMigrations(ranMigrations(moved.items));
-      setJobs(list.jobs.filter((job) => FINISHED.has(job.status)));
-    }, (caught: unknown) => {
-      if (!controller.signal.aborted) setReadFailed(settingsErrorMessage(caught, t("history.loadFailed")));
-    });
-    return () => controller.abort();
-  }, [readTurn, session, t, workspaceId]);
-  // A run going on ends here too: done, or stopped and why.
-  useEffect(() => {
-    if (!going) return;
-    // One of the person's tabs in sight asks for all of them, and a tab
-    // behind asks nothing (followAcrossTabs).
-    const controller = new AbortController();
-    const topic = notionMigrationsTopic(session.user.id, workspaceId);
-    const stop = followAcrossTabs(topic, MIGRATION_POLL_MS,
-      () => api.notionMigrations(session, workspaceId, { signal: controller.signal }).then((list) => tellTabs(topic, list.items)),
-      (value) => { if (Array.isArray(value)) setMigrations((current) => ranMigrations(value as NativeNotionMigration[], current)); });
-    return () => {
-      stop();
-      controller.abort();
-    };
-  }, [going, session, workspaceId]);
-  // A row that retried or stopped its run reads the list again, so it shows
-  // how the run goes on.
-  const refresh = useCallback(() => {
-    api.notionMigrations(session, workspaceId)
-      .then((list) => setMigrations((current) => ranMigrations(list.items, current)))
-      .catch(() => undefined);
-  }, [session, workspaceId]);
+  const running = view === "running";
   async function rerun(migration: NativeNotionMigration) {
     setRerunning((current) => ({ ...current, [migration.id]: true }));
     setRerunFailed((current) => ({ ...current, [migration.id]: "" }));
     try {
       const plan = await api.notionMigrationPlan(session, workspaceId, migration.id);
-      const running = await api.runNotionMigration(session, workspaceId, migration.id, newId(), plan.revision);
+      const started = await api.runNotionMigration(session, workspaceId, migration.id, newId(), plan.revision);
       // The server's migration as it stands: an answer leaves a false or a 0
       // out (scripts/wire-field-tag.mjs), so the last run's end isn't kept.
-      setMigrations((current) => current.map((item) => item.id === running.id ? running : item));
+      records.putMigration(started);
+      onRunStarted?.();
     } catch (caught) {
       setRerunFailed((current) => ({ ...current, [migration.id]: productErrorMessage(caught, "workspaceImport.status") }));
     } finally {
       setRerunning((current) => ({ ...current, [migration.id]: false }));
     }
   }
-  if (readFailed) return (
+  // A failed read of the imports or the migrations, said in the list's place
+  // with a way to read again, never as no history (2026-11-20: a failed
+  // migrations read left only the imports, or "기록 없음").
+  if (records.readFailed) return (
     <div className={historyStyles.empty} data-error>
-      <ReadFailed message={readFailed} onRetry={() => { setReadFailed(""); setJobs(null); setReadTurn((turn) => turn + 1); }} />
+      <ReadFailed message={settingsErrorMessage(records.readFailed, t("history.loadFailed"))} onRetry={records.readAgainNow} />
     </div>
   );
-  if (!jobs) return <p className={historyStyles.empty} role="status">{t("history.loading")}</p>;
-  if (jobs.length === 0 && migrations.length === 0) return <p className={historyStyles.empty} data-import-history-empty>{t("history.empty")}</p>;
+  if (!records.jobs || !records.migrations) return <p className={historyStyles.empty} role="status">{t("history.loading")}</p>;
+  // A row pressed to run again stays until the server's answer moves it.
+  const migrations = running ? records.runningMigrations
+    : records.migrations.filter((migration) => rerunning[migration.id] || endedMigrations([migration]).length > 0);
+  const jobs = running ? records.runningJobs : records.jobs.filter((job) => FINISHED.has(job.status));
   const time = new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long", timeStyle: "short" });
+  const list = jobs.length === 0 && migrations.length === 0
+    ? (running ? null : <p className={historyStyles.empty} data-import-history-empty>{t("history.empty")}</p>)
+    : (
+      <ul className={historyStyles.list} data-import-history={view}>
+        {migrations.map((migration) => (
+          // A run that ended says when it ended; a plan saved since doesn't
+          // move it. One going on says when it began.
+          <MigrationRow key={migration.id} migration={migration} rerunning={rerunning[migration.id] ?? false} rerunFailed={rerunFailed[migration.id] ?? ""} session={session}
+            when={time.format(running ? migration.updatedAt : migration.runEndedAt || migration.updatedAt)}
+            workspaceId={workspaceId} onRerun={() => void rerun(migration)} onChanged={records.refreshMoves} onOpenNotion={onOpenNotion} />
+        ))}
+        {jobs.map((job) => running ? <RunningJobRow key={job.id} job={job} session={session} when={time.format(job.created)} workspaceId={workspaceId} />
+          : <EndedJobRow key={job.id} job={job} when={time.format(job.updated)} />)}
+      </ul>
+    );
+  return running ? (
+    <section className={historyStyles.running} data-import-running>
+      <h3>{t("history.runningTitle")}</h3>
+      {list}
+    </section>
+  ) : list;
+}
+
+/** A file import's name: a batch's, else its first page's, else its kind's. */
+const jobTitle = (job: WorkspaceImportJob, kind: string) => (job.format === workspaceImportFormats.fileBatch && job.title)
+  || job.rootPageTitle?.trim() || (job.rootPageId ? activePersistentGeneratedLabels().untitled : kind);
+
+/** A file import that ended: how, when, and the page it made. */
+function EndedJobRow({ job, when }: { job: WorkspaceImportJob; when: string }) {
+  const { t } = useTranslation("importDialog");
+  const batch = job.format === workspaceImportFormats.fileBatch;
+  // How it ended is the one its window said: a batch with nothing in failed.
+  const endedAs = workspaceImportEndedAs(job) ?? "failed";
   return (
-    <ul className={historyStyles.list} data-import-history>
-      {migrations.map((migration) => (
-        // A run that ended says when it ended; a plan saved since doesn't move it.
-        <MigrationRow key={migration.id} migration={migration} rerunning={rerunning[migration.id] ?? false} rerunFailed={rerunFailed[migration.id] ?? ""} session={session}
-          when={time.format(migration.runEndedAt || migration.updatedAt)}
-          workspaceId={workspaceId} onRerun={() => void rerun(migration)} onChanged={refresh} onOpenNotion={onOpenNotion} />
-      ))}
-      {jobs.map((job) => {
-        const batch = job.format === workspaceImportFormats.fileBatch;
-        const title = (batch && job.title) || job.rootPageTitle?.trim() || (job.rootPageId ? activePersistentGeneratedLabels().untitled : t(`history.formats.${job.format}`));
-        // How it ended is the one its window said: a batch with nothing in failed.
-        const endedAs = workspaceImportEndedAs(job) ?? "failed";
-        return (
-          <li key={job.id} className={historyStyles.row} data-import-history-job={endedAs}>
-            <span className={`${historyStyles.main} ${historyStyles.named}`}>
-              <strong>{title}</strong>
-              <span>{t(`history.status.${endedAs}`)}{batch ? ` · ${t("job.items", { count: job.totalItems, processed: countText(job.processedItems), total: countText(job.totalItems) })}` : ""} · {time.format(job.updated)}</span>
-            </span>
-            <span className={historyStyles.actions}>
-              {endedAs === "completed" && job.rootPageId ? (
-                <a className={`${styles.choose} ${historyStyles.open}`} href={pageHref(job.rootPageId)}>{t("history.open")}</a>
-              ) : null}
-            </span>
-            {/* Why it ended unfinished and what to do, as its window says it
-                (2026-11-20: an import whose page was deleted for good said
-                only "실패" here, or "진행 중" for the page's 30 days); a
-                batch with some of its files left out, how many and why. */}
-            {endedAs === "failed" || workspaceImportBatchShortfall(job) ? <ImportFailureLine job={job} session={session} workspaceId={workspaceId} /> : null}
-          </li>
-        );
-      })}
-    </ul>
+    <li className={historyStyles.row} data-import-history-job={endedAs}>
+      <span className={`${historyStyles.main} ${historyStyles.named}`}>
+        <strong>{jobTitle(job, t(`history.formats.${job.format}`))}</strong>
+        <span>{t(`history.status.${endedAs}`)}{batch ? ` · ${t("job.items", { count: job.totalItems, processed: countText(job.processedItems), total: countText(job.totalItems) })}` : ""} · {when}</span>
+      </span>
+      <span className={historyStyles.actions}>
+        {endedAs === "completed" && job.rootPageId ? (
+          <a className={`${styles.choose} ${historyStyles.open}`} href={pageHref(job.rootPageId)}>{t("history.open")}</a>
+        ) : null}
+      </span>
+      {/* Why it ended unfinished and what to do, as its window says it
+          (2026-11-20: an import whose page was deleted for good said
+          only "실패" here, or "진행 중" for the page's 30 days); a
+          batch with some of its files left out, how many and why. */}
+      {endedAs === "failed" || workspaceImportBatchShortfall(job) ? <ImportFailureLine job={job} /> : null}
+    </li>
+  );
+}
+
+/** A file import going on: its kind, when it began, how far it is, and a way to stop it. */
+function RunningJobRow({ job, session, when, workspaceId }: { job: WorkspaceImportJob; session: Session; when: string; workspaceId: string }) {
+  const { t } = useTranslation(["importDialog", "common"]);
+  const [stopping, setStopping] = useState(false);
+  async function stop() {
+    setStopping(true);
+    try {
+      await api.cancelWorkspaceImport(session, workspaceId, job.id);
+    } catch {
+      // It ended first; the next read says how.
+    } finally {
+      setStopping(false);
+    }
+  }
+  const items = workspaceImportJobItems(job);
+  const kind = t(`importDialog:history.formats.${job.format}`);
+  return (
+    <li className={historyStyles.row} data-import-history-job="running">
+      <span className={`${historyStyles.main} ${historyStyles.named}`}>
+        <strong>{jobTitle(job, kind)}</strong>
+        <span>{kind} · {workspaceImportJobHeading(job)} · {when}</span>
+      </span>
+      <span className={historyStyles.actions}>
+        {workspaceImportIsCancellable(job) ? (
+          <button type="button" className={`${styles.choose} ${historyStyles.open}`} data-import-history-job-cancel disabled={stopping}
+            onClick={() => void stop()}>{t("common:actions.cancel")}</button>
+        ) : null}
+      </span>
+      {items ? <span className={historyStyles.details}><small data-import-history-job-count>{items}</small></span> : null}
+    </li>
   );
 }
 
@@ -302,9 +317,10 @@ function MigrationRow({ migration, onChanged, onOpenNotion, onRerun, rerunFailed
         {planChanged ? <small data-import-history-plan-changed>{t("history.planChanged")}</small> : null}
         {/* Its press starts the run at once, so how long it takes and what it
             redoes are said before it, as its window and the agent say them
-            (2026-11-16: the row's button started a run of an hour unsaid). */}
+            (2026-11-16: the row's button started a run of an hour unsaid) —
+            within a minute as the server's sentence says a run that short. */}
         {rerunShown && againMinutes > 0 ? (
-          <small data-import-history-rerun-lead>{t("history.rerunTakes", { time: notionMigrationDurationText(t, againMinutes) })}</small>
+          <small data-import-history-rerun-lead>{notionMigrationTakesText(t, againMinutes)}</small>
         ) : null}
         {/* The step it stopped at, why, and what trying again does. */}
         {stopped && !canceled && job ? <NotionMigrationStopLines compact job={job} migration={migration} source={migration.source ?? ""} /> : null}

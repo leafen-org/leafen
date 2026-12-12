@@ -121,8 +121,8 @@ export function templateTitleAskedAtPress(templateId: string) {
 
 /**
  * Makes a template that opens at its title — "새 템플릿", a template's
- * "복제" — as Notion's, whose title takes what is typed right after the
- * press: what is typed from the press on is held, and its page, asked
+ * "복제" — whose title takes what is typed right after the press: what is
+ * typed from the press on is held, and its page, asked
  * before it is drawn, types it into its title once that can take it, as a
  * new row's page does (holdTypingWhileRowOpens: on a touch screen nothing
  * takes the focus at the press, the keyboard down until its title takes
@@ -151,11 +151,9 @@ export async function openTemplateAtItsTitle(templateId: string, make: () => Pro
 /**
  * Makes a template's copy, its "복제", that opens as the copy, and says whether
  * its title takes the caret: at its title's end on a pointer's screen or a
- * tablet's, as a new template does (openTemplateAtItsTitle; Notion's desktop,
- * seen 2026-11-04); on a phone with none, the keyboard down and a letter typed
- * going nowhere, as Notion's phone (seen 2026-11-25 on a Galaxy A90's Chrome at
- * 411 in two tabs: "⋯ › 복제" in its database's templates sheet opened the copy
- * whole, nothing focused).
+ * tablet's, as a new template does (openTemplateAtItsTitle); on a phone with
+ * none, the keyboard down and a letter typed going nowhere ("⋯ › 복제" in
+ * its database's templates sheet opens the copy whole, nothing focused).
  */
 export function openTemplateCopy(templateId: string, make: () => Promise<unknown>) {
   if (!phoneScreen()) {

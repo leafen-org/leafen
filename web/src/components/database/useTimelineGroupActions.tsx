@@ -13,8 +13,8 @@ import { ViewGroupOptions, type ViewGroupMenuAt } from "./ViewGroupOptions";
 
 /**
  * What a grouped timeline's "+ 신규 그룹" adds, as a table's, list's and
- * board's (viewGroupAddKind; Notion's timeline alike, seen 2026-11-12); an
- * option only where its property may be written.
+ * board's (viewGroupAddKind); an option only where its property may be
+ * written.
  */
 export function timelineGroupAddKind(groupProperty: GraphProperty | undefined, config: Record<string, unknown>, writable: boolean, writesProperty: boolean) {
   const kind = writable ? viewGroupAddKind(groupProperty, config) : undefined;
@@ -56,7 +56,7 @@ export function useTimelineGroupActions({ groupProperty, config, writable, group
   function addGroup(value: string) {
     if (!groupProperty || !kind || !value.trim()) return;
     if (kind !== "option") {
-      // A person's goes after the groups shown, as a table's (Notion's, seen 2026-11-12).
+      // A person's goes after the groups shown, as a table's.
       const key = viewGroupAddedKey(kind, value.trim());
       return updateConfig(tableConfigAfterGroupKept(config, key, kind === "person" ? groups.map((group) => group.key) : undefined));
     }

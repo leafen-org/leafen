@@ -1,0 +1,42 @@
+{
+  "pages": "Pagina's",
+  "pagesKinds": "Tools zoals Notion · Confluence · Coda",
+  "messenger": "Messenger",
+  "messengerKinds": "Tools zoals Slack · Microsoft Teams · Discord",
+  "building": "In aanbouw",
+  "messengerBuilding": "De messenger wordt gebouwd. Zodra hij klaar is, opent hij hier.",
+  "opening": "Openen in je browser…",
+  "opened": "Geopend in je browser.",
+  "openFailed": "Kan het niet openen in je browser. Druk nog eens.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "Er is een nieuwere versie beschikbaar"
+  },
+  "status": {
+    "ownHere": "Deze computer is de server · alleen deze computer opent het",
+    "ownOutside": "Deze computer is de server · andere apparaten openen het via {{address}}",
+    "ownAway": "De server van deze computer antwoordt niet",
+    "server": "Verbonden met {{server}}",
+    "serverAway": "{{server}} antwoordt niet. Zodra die weer bereikbaar is, kun je hem openen.",
+    "thisComputer": "Deze computer",
+    "choose": "Te openen server",
+    "addServer": "Nog een server toevoegen",
+    "openOwnSpace": "Mijn eigen ruimte op deze computer openen",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} en nog 1",
+    "moreWorkspaces_other": "{{names}} en nog {{count}}"
+  },
+  "preferences": "Deze computer",
+  "close": "Sluiten",
+  "handedOver": {
+    "title": "Pagina's worden nu in je browser geopend",
+    "opened_one": "Het tabblad dat je open had, is in je browser geopend zoals het was.",
+    "opened_other": "De {{count}} tabbladen die je open had, zijn in je browser geopend zoals ze waren.",
+    "unopened_one": "Een tabblad van een account dat niet meer bij deze app is ingelogd, is niet geopend.",
+    "unopened_other": "{{count}} tabbladen van accounts die niet meer bij deze app zijn ingelogd, zijn niet geopend.",
+    "left_one": "Een pagina met tekst die de server niet heeft overgenomen, blijft alleen op dit apparaat staan.",
+    "left_other": "{{count}} pagina's met tekst die de server niet heeft overgenomen, blijven alleen op dit apparaat staan.",
+    "noticesMac": "Meldingen blijven van Leafen komen in de menubalk.",
+    "noticesWindows": "Meldingen blijven van Leafen komen in het meldingsgebied van de taakbalk."
+  }
+}

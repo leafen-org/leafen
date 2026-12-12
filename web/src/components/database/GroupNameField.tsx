@@ -16,16 +16,12 @@ const GROUP_NAME_WIDTH = 300;
 const GROUP_NAME_HEIGHT = 36;
 
 /**
- * The small window a group is named in — "+ 신규 그룹"'s new name
- * (NewGroupName) and a group name chip's rename (GroupRename), one window in
- * Notion's table, list, gallery and board alike (seen 2026-11-28 in Chrome
- * at 1440, dpr 1: 300 by 36, the field 14px, "완료 ↵" 24 high, 14px/500,
- * 6px in from each side, 6 between its word and its sign) — `gap` under what
- * opened it, its left on that one's, or over it where it would come within
- * 12px of the window's foot. A name another group has (`taken`) is refused
- * with "그룹이 이미 존재합니다." and the name stays to change, as Notion's
- * says it (seen 2026-10-30 adding, 2026-11-28 renaming a select's and a
- * status's group, in a table and on a board);
+ * The small window a group is named in — "+ 신규 그룹"'s new name (NewGroupName)
+ * and a group name chip's rename (GroupRename), one window in a
+ * table, list, gallery and board alike — `gap` under what opened it, its
+ * left on that one's, or over it where it would come within 12px of the
+ * window's foot. A name another group has (`taken`) is refused with "그룹이 이미
+ * 존재합니다." and the name stays to change;
  * answered, the focus goes back where it was when the notice opened (the
  * notice's own return): the field after Enter in it, "완료 ↵" after a press of
  * it. `done` takes the name and says whether the focus goes back to what
@@ -77,10 +73,9 @@ function GroupNameBox({ anchor, gap, initial = "", placeholder, label, taken, es
 
 /**
  * The new group's name, asked under the button that adds it, its left on the
- * button's (GroupNameBox): measured 2026-11-16 in Chrome at 1440 in two tabs
- * 7 minutes apart with no script in the page before the action — after
- * "확인", a typed "z" went into the field after Enter and nowhere after the
- * press, the focus on "완료". Added or left with Escape, it gives the focus
+ * button's (GroupNameBox): after "확인", what is typed goes into the field
+ * after Enter and nowhere after the press, the focus on "완료". Added or
+ * left with Escape, it gives the focus
  * back to what held it as it opened (ViewGroupAdd).
  */
 export function NewGroupName({ anchor, taken = () => false, onDone }: {
@@ -94,18 +89,16 @@ export function NewGroupName({ anchor, taken = () => false, onDone }: {
 /**
  * A group's name renamed in place from its chip in the group's head — a
  * board's column or sub-group, a table's, list's, gallery's or timeline's
- * group — as Notion's (seen 2026-11-28 in Chrome at 1440 in two tabs at two
- * times, no script in the page before the action, a letter typed after it):
- * the window 4px under the chip's 3px-padded press area, its left on it, the
- * name in it chosen; Enter or "완료 ↵" renames the option (the property's
- * options written as `onRename` writes them), the focus left on the page; an
- * empty name keeps the old one. Escape from the field and a press outside
- * let the words go, the focus back on the chip, ringed after Escape; Tab
- * goes to "완료 ↵", where Escape does nothing. A select's, multi-select's or
- * status's option alike; another option's name is refused, whatever the case
- * of its letters (optionNameAmong — Notion's chip takes one differing by case
- * alone and then moves the cards between the two). While it is
- * open the words are kept on this device at each key as the change saving
+ * group —: the window 4px under the chip's 3px-padded press area, its left on
+ * it, the name in it chosen; Enter or "완료 ↵" renames the option (the
+ * property's options written as `onRename` writes them), the focus left on
+ * the page; an empty name keeps the old one. Escape from the field and a
+ * press outside let the words go, the focus back on the chip, ringed after
+ * Escape; Tab goes to "완료 ↵", where Escape does nothing. A select's,
+ * multi-select's or status's option alike; another option's name is refused,
+ * whatever the case of its letters (optionNameAmong), so two options never
+ * differ by case alone. While it
+ * is open the words are kept on this device at each key as the change saving
  * them makes, and saved should the page go first (useTypedName).
  */
 export function GroupRename({ property, optionId, name, returnTo, onRename, onClose }: {

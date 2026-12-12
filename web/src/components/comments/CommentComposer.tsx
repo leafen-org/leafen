@@ -37,7 +37,7 @@ export function CommentComposer({
   ariaLabel?: string;
   /** The files the comment will hold; without them it can't hold any. */
   attachments?: CommentAttachmentDraft;
-  /** The writer's face beside an inline composer: 22px, 24px in a feed post (Notion's, seen 2026-10-20). */
+  /** The writer's face beside an inline composer: 22px, 24px in a feed post. */
   avatarSize?: number;
   /** Without the writer's face, the field alone. */
   bare?: boolean;
@@ -47,18 +47,15 @@ export function CommentComposer({
   /** The words typed in the field: a letter redraws the composer alone, not the threads beside it. */
   draft: CommentDraftSource;
   /** Escape, the @ list closed, in an empty field leaves it and the composer
-   * stays, as a page's "댓글 추가" under its title (Notion's, seen 2026-11-09:
-   * the focus went to the page and the row stayed); without it, an empty
+   * stays, as a page's "댓글 추가" under its title; without it, an empty
    * field's Escape closes what it sits in. */
   escapeLeaves?: boolean;
   /** Escape in a field holding a draft puts the field away and keeps the
-   * draft for later, as a property value's words' field (Notion's, seen
-   * 2026-11-12); without it the field stays with its draft. */
+   * draft for later, as a property value's words' field; without it the field stays with its draft. */
   onEscapeDraft?: () => void;
   /** Escape, the @ list closed, in an empty field closes what it sits in
    * this way, whether its card stands open or rests with the caret left in
-   * it after a draft was put away and then emptied (a margin's new comment,
-   * Notion's, seen by the strike 2026-11-15). */
+   * it after a draft was put away and then emptied. */
   onEscapeEmpty?: () => void;
   fieldRef: RefObject<CommentFieldHandle | null>;
   inline: boolean;
@@ -96,8 +93,7 @@ export function CommentComposer({
           onChange={onUpdate}
           onSubmit={onSubmit}
           onEscape={() => {
-            // A field holding a draft keeps it, its caret and its composer,
-            // as Notion's block and page fields (seen 2026-11-11).
+            // A field holding a draft keeps it, its caret and its composer.
             if (!commentDraftEmpty(draft) || attachments?.fileIds.length) {
               onEscapeDraft?.();
               return true;
@@ -115,13 +111,13 @@ export function CommentComposer({
         <div className={styles.composerFoot} data-comment-composer-foot>
           <span>{blockId ? t("commentsPanel:subtitle.block") : t("commentsPanel:subtitle.page")}</span>
           <div className={styles.composerActions}>
-            {attachments ? <CommentAttachButton draft={attachments} /> : null}
+            {attachments ? <CommentAttachButton draft={attachments} onChosen={() => fieldRef.current?.focusEnd()} /> : null}
             <button type="button" className={toolStyles.tool} data-comment-mention
               aria-label={t("commentsPanel:mention.trigger")} title={t("commentsPanel:mention.trigger")}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => fieldRef.current?.mention()}><AtIcon size="regular" aria-hidden="true" /></button>
-            {/* The round send is named as a reply's is, "댓글 보내기" as Notion's new comment field names its
-                (seen 2026-12-02 at 1440), not "댓글" as a line's hidden comment button is. */}
+            {/* The round send is named as a reply's is, "댓글 보내기" as a new comment field names its,
+                not "댓글" as a line's hidden comment button is. */}
             <button type="button" className={sendLook} data-comment-send
               aria-label={inline ? t("commentsPanel:reply.send") : undefined}
               disabled={(commentDraftEmpty(draft) && !attachments?.fileIds.length) || attachments?.uploading || submitting}

@@ -47,7 +47,9 @@
     "remove": "Remover",
     "clearChosen": "Limpar",
     "noPages": "Nenhum resultado",
-    "unchoose": "Remover {{name}}"
+    "unchoose": "Remover {{name}}",
+    "sheet": "Filtros",
+    "sortBy": "Ordenar por"
   },
   "date": {
     "today": "Hoje",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Abrir em nova guia",
-    "copyLink": "Copiar link",
     "commandSearch": "Pesquisa por Atalho",
     "commandSearchEdit": "Clique para editar o atalho",
     "commandSearchTipHeader": "Use a busca em qualquer lugar",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Nenhum resultado",
-    "inTrash": "Alguns resultados podem estar em páginas excluídas",
+    "inTrash": "Páginas excluídas podem ter o que você procura.",
     "searchTrash": "Buscar páginas excluídas"
   },
   "visits": {
@@ -124,15 +125,7 @@
     "database": "Base de dados",
     "databasePage": "Base de dados"
   },
-  "copiedResultLink": "Link do resultado copiado para a área de transferência",
-  "newTab": {
-    "placeholder": "Abrir em nova guia…",
-    "newPage": "Nova página",
-    "card": {
-      "badge": "Configurações",
-      "breadcrumb": "Leafen/Criar página",
-      "title": "Criar uma nova página",
-      "description": "Crie uma página do Leafen"
-    }
-  }
+  "moreFiles_one": "e mais {{count}}",
+  "moreFiles_many": "e mais {{count}}",
+  "moreFiles_other": "e mais {{count}}"
 }

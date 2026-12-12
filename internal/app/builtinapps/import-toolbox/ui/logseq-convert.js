@@ -8,7 +8,7 @@
 // blocks' content, so the graph's next state carries the same migration on.
 
 import { codeLanguage, createBundle, isPicture } from "./bundle.js";
-import { markdownRuns } from "./markdown.js";
+import { linkedMention, markdownRuns } from "./markdown.js";
 import { readZip } from "./zip.js";
 
 const TASKS = /^(TODO|DOING|NOW|LATER|WAITING|IN-PROGRESS|DONE|CANCELED|CANCELLED)\s+/u;
@@ -294,7 +294,7 @@ class PageConverter {
     const mention = (name, label, marks, at, tag) => {
       const page = this.byName.get(name.trim().toLowerCase());
       if (page) {
-        at.add(label || (tag ? `#${name}` : name), { ...marks, mention: "page", pageId: page.id });
+        linkedMention(at, label, tag ? `#${name}` : name, { mention: "page", pageId: page.id }, marks);
         return;
       }
       at.add(label || (tag ? `#${name}` : `[[${name}]]`), marks);

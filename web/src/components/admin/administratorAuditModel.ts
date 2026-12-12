@@ -24,6 +24,9 @@ const accountActions: Record<string, string> = {
   "delete-start": "auditInstanceUserDelete",
   "administrator-grant": "auditInstanceAdminGrant",
   "administrator-revoke": "auditInstanceAdminRevoke",
+  // The server's ownership handed to the target by its owner, or set from the server's command line (administrator_account_role.go).
+  "owner-handover": "auditInstanceOwnerHandover",
+  "owner-command": "auditInstanceOwnerCommand",
 };
 
 const settingsFields: Record<string, string> = {
@@ -50,11 +53,41 @@ const settingsFields: Record<string, string> = {
   // The commercial license file put in, replaced or taken out (numbers), and its number found revoked or not (commercial_license_store.go).
   commercial_license: "auditCommercialLicenseUpdate",
   commercial_license_revoked: "auditCommercialLicenseRevokedUpdate",
+  // The rest of the server settings' saves (server_audit.go recordServerSettingsAudit), each by its name.
+  require_email_verification: "auditRequireEmailVerificationUpdate",
+  smtp: "auditSMTPUpdate",
+  google: "auditGoogleSignInUpdate",
+  oidc: "auditOIDCSignInUpdate",
+  place_search: "auditPlaceSearchUpdate",
+  map: "auditMapUpdate",
+  update_check: "auditUpdateCheckUpdate",
+  sponsor_credit: "auditSponsorCreditUpdate",
+  // An administrator's change in a workspace: from its name, to the page's or file's (administrator_workspace_content.go).
+  workspace_trash_page: "auditWorkspaceTrashPage",
+  workspace_delete_page: "auditWorkspaceDeletePage",
+  workspace_take_over_page: "auditWorkspaceTakeOverPage",
+  workspace_delete_file: "auditWorkspaceDeleteFile",
+  workspace_disable_public: "auditWorkspaceDisablePublic",
 };
 
+/** A server audit line's value in words: on and off as the organization's log says them, a policy by its name. */
+const settingsValueWords: Record<string, string> = {
+  true: "auditSettingOn", false: "auditSettingOff", enabled: "auditSettingOn", disabled: "auditSettingOff",
+};
+const settingsPolicyWords: Record<string, Record<string, string>> = {
+  signup_policy: { public: "auditSignupPublic", closed: "auditSignupInvited" },
+};
+
+function settingsValue(field: string, value: string, t: TFunction) {
+  const key = settingsPolicyWords[field]?.[value] ?? settingsValueWords[value];
+  return key ? t(key) : value;
+}
+
 // An administrator's change the route kept by itself, named by its route
-// ("PUT /admin/tunnel"): the big ones in words, any other as a server change
-// with its route beside it.
+// ("PUT /admin/tunnel"): each in words, any other as a server change, its
+// route not shown (2026-12-09: "대상: POST /admin/reports" said nothing a
+// person reads). A workspace's content changed before its change kept a line
+// of its own names what it did there.
 const administratorChanges: ReadonlyArray<readonly [route: RegExp, key: string]> = [
   [/^(PUT|POST|DELETE) \/admin\/tunnel\b/u, "auditChangeOutsideAccess"],
   [/^\S+ \/admin\/apps\b/u, "auditChangeApps"],
@@ -67,7 +100,17 @@ const administratorChanges: ReadonlyArray<readonly [route: RegExp, key: string]>
   [/^POST \/admin\/backups(\/schedule\/run)?$/u, "auditChangeBackupRun"],
   [/^\S+ \/admin\/backups\/protection\b/u, "auditChangeBackupProtection"],
   [/^\S+ \/admin\/backups\/(replica|schedule)\/restore\b/u, "auditChangeRestore"],
+  [/^POST \/admin\/backups\/[^/]+\/(cancel|retry)$/u, "auditChangeBackupJob"],
+  [/^POST \/admin\/settings\/smtp-test$/u, "auditChangeSMTPTest"],
+  [/^\S+ \/admin\/server-move\b/u, "auditChangeServerMove"],
+  [/^POST \/admin\/product-exports$/u, "auditChangeProductExport"],
+  [/^POST \/admin\/workspaces\/[^/]+\/pages\/[^/]+\/trash$/u, "auditWorkspaceTrashPage"],
+  [/^POST \/admin\/workspaces\/[^/]+\/pages\/[^/]+\/delete-permanently$/u, "auditWorkspaceDeletePage"],
+  [/^POST \/admin\/workspaces\/[^/]+\/pages\/[^/]+\/take-over$/u, "auditWorkspaceTakeOverPage"],
+  [/^POST \/admin\/workspaces\/[^/]+\/files\/[^/]+\/delete$/u, "auditWorkspaceDeleteFile"],
+  [/^POST \/admin\/workspaces\/[^/]+\/public\/[^/]+\/[^/]+\/disable$/u, "auditWorkspaceDisablePublic"],
   [/^\S+ \/admin\/workspaces\//u, "auditChangeWorkspaceContent"],
+  [/^\S+ \/admin\/sso\b/u, "auditChangeSSO"],
 ];
 
 function administratorChangeKey(route: string) {
@@ -94,6 +137,8 @@ const settingsValueKeys: Record<string, string> = {
 export function administratorAuditLabelKey(event: AdministratorAuditEvent): string {
   if (event.kind === "sign_in") return "auditLoginAttempt";
   if (event.kind === "settings" && event.action === "administrator_change") return administratorChangeKey(event.toValue) ?? "auditAdministratorChange";
+  // What was done in an SSO connection or to its people, by its directory or its administrators (sso_connections.go).
+  if (event.kind === "settings" && event.action.startsWith("sso.")) return "auditChangeSSO";
   if (event.kind === "settings") return settingsFields[event.action] ?? "auditSettingsUpdate";
   if (event.action === "state") {
     return event.toValue === "disabled" ? "auditInstanceUserDisable" : "auditInstanceUserRestore";
@@ -121,15 +166,20 @@ export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFu
     // a sign-in provider's start, before any account, stays a step's success.
     const continued = event.outcome === "success" && event.phase === "request" && event.targetId;
     details.push(["auditDetailMethod", authAuditMethodText(t, event.method)], ["auditDetailPhase", authAuditPhaseText(t, event.phase)],
-      ["auditDetailOutcome", continued ? authAuditSignInText(t, event.outcome, event.phase) : authAuditOutcomeText(t, event.outcome)]);
+      ["auditDetailOutcome", continued ? authAuditSignInText(t, event.outcome, event.phase, event.reasonCode) : authAuditOutcomeText(t, event.outcome)]);
     if (event.reasonCode) details.push(["accountHistory.reason", authAuditReasonText(t, event.method, event.reasonCode, event.reasonStatus)]);
     if (event.ip) details.push(["auditDetailPrincipal", shownAddress(t, event.ip, event.addressHidden)]);
     return details;
   }
   if (actor) details.push(["auditDetailActor", actor]);
-  if (event.kind === "settings" && event.action === "administrator_change") {
-    // The route only where no words name the change.
-    if (!administratorChangeKey(event.toValue)) details.push(["auditDetailTarget", event.toValue]);
+  if (event.kind === "settings" && event.action === "administrator_change") return details;
+  if (event.kind === "settings" && event.action.startsWith("workspace_") && settingsFields[event.action]) {
+    if (event.fromValue) details.push(["auditDetailWorkspace", event.fromValue]);
+    if (event.toValue) details.push(["auditDetailTarget", event.toValue]);
+    return details;
+  }
+  if (event.kind === "settings" && event.action.startsWith("sso.")) {
+    details.push(["auditDetailTarget", event.action.slice("sso.".length)]);
     return details;
   }
   if (event.kind === "settings" && event.action === "administrator_agent_connection") {
@@ -137,10 +187,13 @@ export function administratorAuditDetails(event: AdministratorAuditEvent, t: TFu
     return details;
   }
   if (event.kind === "settings") {
+    // Every setting the server keeps a line of has its name; one added later without one shows its field.
     if (!settingsFields[event.action]) details.push(["auditDetailTarget", event.action]);
     if (event.fromValue !== event.toValue) {
-      const change = `${event.fromValue} → ${event.toValue}`;
-      details.push([settingsValueKeys[event.action] ?? "auditDetailEnabled", change]);
+      const from = settingsValue(event.action, event.fromValue, t), to = settingsValue(event.action, event.toValue, t);
+      // A setting turned on or off says so as the organization's log does: "바뀜: 끔 → 켬".
+      const words = from !== event.fromValue || to !== event.toValue;
+      details.push([words ? "auditDetailChange" : settingsValueKeys[event.action] ?? "auditDetailEnabled", `${from} → ${to}`]);
     }
     return details;
   }

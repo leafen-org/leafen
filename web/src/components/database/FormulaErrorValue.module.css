@@ -1,0 +1,14 @@
+/* A formula that can't work out a value on any page: a 16px circled "!" in
+   its accent red and "오류" 3px after it in its red text, 14px. */
+.formulaError {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  color: var(--c-chip-text-red);
+  vertical-align: top;
+}
+.formulaError > svg {
+  flex: none;
+  color: var(--c-accent-red);
+}

@@ -8,12 +8,13 @@ import (
 )
 
 // A page moves between teamspaces, and between private pages and a
-// teamspace, as in Notion: under a page elsewhere, or to the top of a
+// teamspace: under a page elsewhere, or to the top of a
 // teamspace or of the mover's private pages. Only someone with full access
 // to the page moves it to another place, and only where they may add pages:
 // under a page they can edit, at the top of a teamspace they can edit in, or
 // at the top of their own private pages. The pages under it go with it, its
-// databases' pages and the pages under those included. A page moved to the
+// databases' pages and the pages under those included, but for one whose
+// access is its own, which keeps it (page_place_move_closed.go). A page moved to the
 // top of private pages is shared with no one; a page moved under a private
 // page, like the pages under a moved page, keeps its own shares. A restricted
 // member kept from making private pages moves none to the top of them, and a
@@ -89,28 +90,29 @@ func authorizeDatabaseRowPlaceMove(
 	return err
 }
 
-// movePageTreeToPlace puts the page and every page under it in the place.
-func movePageTreeToPlace(app core.App, ownerID, workspaceID, pageID string, place pagePlace) error {
+// movePageTreeToPlace puts the page and every page under it in the place,
+// but for the pages whose access is their own — their sharing set apart, or
+// their place not the one the page had before the move (from) — which keep
+// it with the pages under them when a person (actorID; "" for a move made by
+// no person, which reads no from) moves the page (page_place_move_closed.go).
+func movePageTreeToPlace(app core.App, actorID, ownerID, workspaceID, pageID string, from, place pagePlace) error {
+	kept, err := pagesWithOwnAccess(app, actorID, ownerID, workspaceID, pageID, from)
+	if err != nil {
+		return err
+	}
+	params, err := pageTreeParams(ownerID, workspaceID, []string{pageID}, kept)
+	if err != nil {
+		return err
+	}
+	params["teamspaceId"], params["privateOwnerId"] = place.TeamspaceID, place.PrivateOwnerID
 	// CROSS JOIN steps from the tree by key (parent, page): SQLite's own order
 	// read the workspace's every page and the owner's every source for each
 	// page of the tree.
-	_, err := app.DB().NewQuery(`
-		WITH RECURSIVE [[tree]]([[id]]) AS (
-			SELECT {:pageId}
-			UNION
-			SELECT [[page]].[[id]] FROM [[tree]]
-			CROSS JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[parent_id]] = [[tree]].[[id]]
-			UNION
-			SELECT [[source]].[[id]] FROM [[tree]]
-			CROSS JOIN {{leafen_data_sources}} AS [[source]] ON [[source]].[[owner]] = {:ownerId} AND [[source]].[[page_id]] = [[tree]].[[id]]
-		)
+	_, err = app.DB().NewQuery(pageTreeSQL + `
 		UPDATE {{leafen_pages}} SET [[teamspace_id]] = {:teamspaceId}, [[private_owner_id]] = {:privateOwnerId}
 		WHERE [[workspace]] = {:workspaceId} AND [[id]] IN (SELECT [[id]] FROM [[tree]])
 			AND ([[teamspace_id]] != {:teamspaceId} OR [[private_owner_id]] != {:privateOwnerId})
-	`).Bind(dbx.Params{
-		"pageId": pageID, "ownerId": ownerID, "workspaceId": workspaceID,
-		"teamspaceId": place.TeamspaceID, "privateOwnerId": place.PrivateOwnerID,
-	}).Execute()
+	`).Bind(params).Execute()
 	if err != nil {
 		return err
 	}

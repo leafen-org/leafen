@@ -186,6 +186,8 @@ var mcpPageScopedTools = map[string]bool{
 	"notion-get-comments": true, "notion-create-comment": true,
 	"notion-get-users": true, "notion-get-teams": true, "leafen_list_workspaces": true, "notion-get-tool-access": true,
 	"notion-query-data-sources": true, "notion-query-multiple-data-sources": true, "notion-get-self": true,
+	// It reaches no page.
+	"notion-complete-mcp-setup": true,
 }
 
 // mcpToolClosed says why a token can't use a tool, or "" when it can.

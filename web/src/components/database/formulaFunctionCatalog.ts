@@ -1,8 +1,8 @@
-// What the formula editor offers beside the formula, as Notion's does: the
-// built-in operators and the functions by kind, each with what it gives back
-// and examples the editor evaluates to show their results. The descriptions
-// live in the formulaEditor locale, by `key`. Groups and entries are in
-// Notion's order (seen 2026-10-08), the examples Notion's (seen 2026-11-04).
+// What the formula editor offers beside the formula: the built-in operators
+// and the functions by kind, each with what it gives back and examples the
+// editor evaluates to show their results. The descriptions live in the
+// formulaEditor locale, by `key`. Groups and entries are in their order,
+// each with its examples.
 
 import { FormulaDate, type FormulaValue } from "./formulaSyntax";
 
@@ -12,9 +12,8 @@ export type FormulaReturnType = "number" | "text" | "boolean" | "date" | "list" 
 
 /**
  * A kind of value the editor tells apart where the cursor follows one; "numbers" is a list of numbers, "unknown" one
- * whose type it can't tell, which only the functions taking any value take (Notion's, seen 2026-11-27: after
- * [1, "a"].first() no operator, and(), or(), not(), empty(), format(), equal(), unequal() and toNumber()), and
- * "undefined" what empty() gives, which takes those and == and != (seen 2026-11-28 in Chrome, two tabs).
+ * whose type it can't tell, which only the functions taking any value take, and "undefined" what empty gives, which
+ * takes those and == and !=.
  */
 export type FormulaValueKind = "number" | "text" | "boolean" | "date" | "person" | "page" | "list" | "numbers" | "unknown" | "undefined";
 
@@ -28,16 +27,16 @@ export type FormulaCatalogEntry = {
   insert: string;
   examples: readonly string[];
   // after: the values the entry is offered right after — an operator on
-  // them, or a function taking them first. Notion offers the others only
+  // them, or a function taking them first. The others are offered only
   // where a value is expected.
   after?: readonly FormulaValueKind[];
   // start: an operator offered only where an expression starts (not, true, false).
   start?: boolean;
-  // names: let() and lets(), which Notion offers only where a value is expected.
+  // names: let() and lets(), offered only where a value is expected.
   names?: boolean;
-  // unlisted: known to the evaluator but not in Notion's list.
+  // unlisted: known to the evaluator but not in the list.
   unlisted?: boolean;
-  // bare: examples Notion's help shows without results (id(), which reads the
+  // bare: examples the help shows without results (id(), which reads the
   // page it runs on).
   bare?: boolean;
 };
@@ -58,12 +57,9 @@ type Extra = Pick<FormulaCatalogEntry, "after" | "start" | "names" | "unlisted" 
 const operator = (key: string, label: string, returns: FormulaReturnType, examples: string[], extra: Extra,
   insert = ` ${label} |`): FormulaCatalogEntry => ({ key, label, group: "builtins", returns, insert, examples, ...extra });
 
-// The functions that take nothing: chosen, the cursor goes after their
-// "()", the others' between, as Notion's. Measured twice in the worker
-// Chrome, in different tabs and at different times on 2026-11-15, no script
-// in the page before the keys: the start of a name typed, the suggestion
-// chosen by Enter, one letter typed — today()x, now()x and pi()x, while
-// empty(x) and split(x) kept it between.
+// The functions that take nothing: chosen, the cursor goes after their "",
+// the others' between — a letter typed after today, now or pi lands past
+// them, while empty and split keep it between.
 const TAKES_NOTHING = new Set(["pi", "e", "now", "today"]);
 
 const call = (group: FormulaCatalogGroup, returns: FormulaReturnType, name: string, after: readonly FormulaValueKind[] | Extra,
@@ -181,7 +177,7 @@ export const FORMULA_CATALOG: readonly FormulaCatalogEntry[] = [
   call("date", "text", "formatDate", DATE, 'formatDate(now(), "MMMM D, Y")', 'formatDate(now(), "YYYY-MM-DD HH:mm")',
     'formatDate(now(), "h:mm A", "UTC+1")'),
   call("date", "date", "parseDate", TEXT, date("2022-01-01"), date("2022-01-01T00:00Z")),
-  // Leafen's, beside Notion's: working days on a calendar of public holidays.
+  // Leafen's own: working days on a calendar of public holidays.
   call("date", "date", "nextWorkday", DATE, `nextWorkday(${date("2026-09-26")})`),
   call("date", "date", "addWorkdays", DATE, `addWorkdays(${date("2026-09-23")}, 2)`),
 
@@ -211,8 +207,8 @@ export const FORMULA_CATALOG: readonly FormulaCatalogEntry[] = [
     'id(prop("Person").first())'),
 ];
 
-// The properties the examples name, with the values Notion's help shows
-// their results for (seen 2026-11-04); an example naming another shows none.
+// The properties the examples name, with the values the help shows
+// their results for; an example naming another shows none.
 export const FORMULA_EXAMPLE_SAMPLES: Readonly<Record<string, FormulaValue>> = {
   "Start Date": new FormulaDate("2022-09-07"),
   "End Date": new FormulaDate("2023-09-07"),
@@ -224,8 +220,8 @@ export const FORMULA_EXAMPLE_SAMPLES: Readonly<Record<string, FormulaValue>> = {
   ],
 };
 
-// What each function takes, as the editor's help titles a chosen one, in
-// Notion's words (seen 2026-11-04); the last four are Leafen's own.
+// What each function takes, as the editor's help titles a chosen one; the
+// last four are Leafen's own.
 export const FORMULA_SIGNATURES: Readonly<Record<string, string>> = {
   if: "condition, ifTrue, ifFalse", ifs: "condition, ifTrue, condition2, ifTrue2, ..., else",
   and: "boolean, boolean, ...", or: "boolean, boolean, ...", not: "boolean", empty: "value?", length: "value",

@@ -12,10 +12,10 @@ const MoveToDialog = lazyScreen(() => import("../MoveToDialog").then(({ MoveToDi
 /**
  * A page of a wiki is its wiki database's page: it opens with the wiki's
  * properties and its body, as a database page does, and its "⋯" is the
- * page menu (WikiPageMenu), as Notion's wiki pages (seen 2026-10-13);
- * Cmd/Ctrl+Shift+P opens its "옮기기" (seen 2026-11-14). Its "업데이트와
+ * page menu (WikiPageMenu);
+ * Cmd/Ctrl+Shift+P opens its "옮기기". Its "업데이트와
  * 애널리틱스" docks the updates beside it, the same panel its bar's edit time
- * opens, as Notion's wiki page (seen 2026-11-17, Chrome 1440). Its graph and
+ * opens. Its graph and
  * room are its database page's body's, the page's one room (lib/pageDrawnAsRow.ts).
  */
 export function WikiPageView({ page, pages, session, organizationId, favorite, onClose, menu }: {

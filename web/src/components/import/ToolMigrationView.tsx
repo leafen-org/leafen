@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { notionImportFailure, notionRequestFailureText } from "@/lib/notionImportFailure";
+import { notionImportFailure, notionImportFailureText, notionRequestFailureText } from "@/lib/notionImportFailure";
+import { errorField } from "@/lib/errorField";
 import { durableJobUnreachable } from "@/lib/durableJobPolling";
 import { userErrorText } from "@/lib/settingsErrors";
 
@@ -8,9 +9,12 @@ import { api } from "../../api";
 import type { BundleSource } from "../../bundleSourcesApi";
 import { newId } from "../../lib/ids";
 import { pageHref } from "../../lib/navigation";
-import type { NativeNotionImportRoot, NativeNotionMigration } from "../../notionImportWire.generated";
+import type { NativeNotionImportJob, NativeNotionImportRoot, NativeNotionMigration } from "../../notionImportWire.generated";
 import type { Session } from "../../types";
 import { MigrationReconnecting, NotionMigrationApprove, NotionMigrationDraftView } from "./NotionMigrationDraftView";
+import { NotionImportBlockIssues } from "./NotionImportBlockIssues";
+import { NotionMigrationMoved } from "./NotionMigrationMoved";
+import { notionMigrationTallyAgain, notionMigrationTallyText } from "@/lib/notionMigrationProgress";
 import { UploadProgressBar } from "./UploadProgressBar";
 import { useNotionMigrationDraft } from "./useNotionMigrationDraft";
 import styles from "./ImportDialog.module.css";
@@ -100,6 +104,8 @@ function ToolMigrationAgain({ migration: initial, session, workspaceId, onDone }
   const { t } = useTranslation(["importDialog", "common"]);
   const [migration, setMigration] = useState(initial);
   const [ran, setRan] = useState(false);
+  // The run's import, read once it ends: what it moved and what it left whole or not.
+  const [job, setJob] = useState<NativeNotionImportJob | null>(null);
   const [error, setError] = useState("");
   const [reconnecting, setReconnecting] = useState(false);
   // The run is followed until it ends, through a session renewed meanwhile
@@ -153,16 +159,26 @@ function ToolMigrationAgain({ migration: initial, session, workspaceId, onDone }
         setMigration(current);
         setError("");
         setReconnecting(false);
+        const ended = current.importJobId ? await api.notionImportJob(sessionRef.current, workspaceId, current.importJobId).catch(() => null) : null;
+        if (stopped()) return;
+        setJob(ended);
         setRan(current.runState === "done");
         // A run whose import failed says why; running again goes on from what moved.
         if (current.runState === "failed") {
-          const job = current.importJobId ? await api.notionImportJob(sessionRef.current, workspaceId, current.importJobId).catch(() => null) : null;
-          if (!stopped()) setReconnecting(false);
-          const failure = notionImportFailure(t, job, current.source ?? "", current.sourceTool);
-          if (!stopped()) setError(joinSentences([t("importDialog:migration.stopped"), failure.text, failure.reference]));
+          const failure = notionImportFailure(t, ended, current.source ?? "", current.sourceTool);
+          setError(joinSentences([t("importDialog:migration.stopped"), failure.text, failure.reference]));
         }
       }
-    })().catch((caught: unknown) => { if (!stopped()) setReconnecting(false); if (!stopped()) setError(userErrorText(caught, t("importDialog:migration.readFailed"))); });
+    })().catch((caught: unknown) => {
+      if (stopped()) return;
+      setReconnecting(false);
+      // A run the server refuses says why and what to do, as a stopped run
+      // does; only a read that failed says the state didn't read.
+      const code = String(errorField(caught, "code") ?? "");
+      setError(code.startsWith("LEAFEN_NOTION_MIGRATION_")
+        ? joinSentences([t("importDialog:migration.stopped"), notionImportFailureText(t, code, initial.source ?? "", initial.sourceTool)])
+        : userErrorText(caught, t("importDialog:migration.readFailed")));
+    });
     return () => controller.abort();
     // Once: a later session or language reads through the refs and t.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -170,6 +186,11 @@ function ToolMigrationAgain({ migration: initial, session, workspaceId, onDone }
   const done = ran;
   useEffect(() => { if (done) onDone(); }, [done, onDone]);
   const percent = useMemo(() => (migration.status === "scanning" ? 0 : done ? 100 : 50), [done, migration.status]);
+  const tool = migration.source ?? "";
+  const report = migration.runReport;
+  // Ended, it says what it brought, as a first run's window does: what moved,
+  // what it made new, changed and left as it was, and its report; what it was
+  // going to do is said only while it runs.
   return (
     <div className={styles.jobPanel} data-tool-migration-again={done ? "done" : "running"}>
       <strong>{done ? t("importDialog:migration.done") : t("importDialog:tools.again")}</strong>
@@ -177,12 +198,21 @@ function ToolMigrationAgain({ migration: initial, session, workspaceId, onDone }
         <UploadProgressBar className={styles.progressTrack} label={t("importDialog:tools.again")}
           progress={{ phase: migration.status === "scanning" ? "preparing" : "uploading", percent }} />
       ) : null}
-      <p>{t("importDialog:tools.againLead", { name: migration.source ?? "" })}</p>
+      {!done ? <p>{t("importDialog:tools.againLead", { name: tool })}</p> : null}
+      {done && job ? <NotionMigrationMoved report={report} job={job} source={tool} /> : null}
+      {done && notionMigrationTallyAgain(report.tally) ? <small data-notion-migration-tally>{notionMigrationTallyText(t, report.tally)}</small> : null}
+      {done && report.filesSkipped > 0 ? <p>{t("importDialog:tools.filesSkipped", { count: report.filesSkipped })}</p> : null}
+      {done && report.reportPageId ? (
+        <a className={styles.secondary} href={pageHref(report.reportPageId)} data-notion-migration-report>
+          {t("importDialog:migration.openReport")}
+        </a>
+      ) : null}
       {done && migration.importTopPageId ? (
         <a className={styles.primary} href={pageHref(migration.importTopPageId)} data-notion-migration-open>
           {t("importDialog:migration.open")}
         </a>
       ) : null}
+      {done && job ? <NotionImportBlockIssues job={job} source={tool} /> : null}
       {error ? <div className={styles.serverStatus} role="alert" data-error>{error}</div> : null}
       {reconnecting ? <MigrationReconnecting /> : null}
     </div>

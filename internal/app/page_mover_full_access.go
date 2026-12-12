@@ -2,14 +2,13 @@ package app
 
 import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
-// One who moves a page keeps its full access where it goes, as Notion's move
-// does: a member given a page in full by the page above it, who moves it
+// One who moves a page keeps its full access where it goes: a member given
+// a page in full by the page above it, who moves it
 // under a page shared with them only to edit — a database row out of its
 // database there too — finds "전체 허용" of their own on the moved page, its
 // share window saying its sharing differs from the page above's, with
-// "옮기기" still offered, and the move's "실행 취소" takes it back (seen
-// 2026-12-03 in Chrome, a page and a row in two tabs at different times; a
-// private page of the mover's moved so keeps it the same way, a third). So
+// "옮기기" still offered, and the move's "실행 취소" takes it back; a private
+// page of the mover's moved so keeps it the same way. So
 // the move's undo, and any later move or share of it, stays theirs. Nothing
 // else of the old place's sharing goes with it: the workspace's reading of
 // the page above the row stayed behind, the moved row taking the new page

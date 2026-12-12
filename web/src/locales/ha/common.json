@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Wannan adireshin na wucin gadi ne: yana canzawa duk lokacin da Leafen ya sake tashi (bayan sabuntawa, ko sake kunna wannan kwamfuta ko Docker) da kuma lokacin da aka kashe tunnel ɗin sannan aka kunna shi, sa'an nan wakilai, wayoyi da hanyoyin haɗi da suke amfani da shi su daina aiki. Don adireshin da zai tsaya, yi amfani da domain ɗin ku, tunnel ɗin Cloudflare na ku ko Tailscale a Saituna → Sabar → Shiga daga waje.",
+  "quickAddressChanges": "Adireshi ne na wucin gadi: yana canzawa duk lokacin da Leafen ya sake farawa (bayan sabuntawa, ko sake farawa da wannan kwamfutar ko Docker) da kuma lokacin da aka kashe sannan aka kunna tunel ɗin, sannan wakilai, wayoyi da hanyoyin haɗi da suke amfani da shi su daina aiki. Don adireshin da zai tsaya, yi amfani da yankin naka, tunel ɗin Cloudflare naka ko Tailscale a Gudanarwar uwar garke → Shiga daga waje.",
   "serverBusy": "Sabar ta shagaltu har ta kasa yin wannan. Sake gwadawa nan da ɗan lokaci.",
   "retry": "Sake gwadawa",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Ba a shigar da wannan manhaja a wannan uwar garke ba. Ku nemi mai gudanarwa ya shigar da ita.",
       "notInstalledRequest": "Ba a shigar da wannan manhaja a wannan uwar garke ba. Kuna iya neman ta a jerin manhajoji.",
-      "notInstalledManager": "Ba a shigar da wannan manhaja a wannan uwar garke ba. Kuna iya samun ta kuma shigar da ita a Uwar garke → Manhaja.",
+      "notInstalledManager": "Ba a shigar da wannan manhaja a wannan uwar garke ba. Za ka iya samun ta kuma shigar da ita a Gudanarwar uwar garke → Katalog ɗin manhajoji.",
       "stopped": "Wani mai gudanarwa ya dakatar da wannan manhaja.",
-      "stoppedManager": "An dakatar da wannan manhaja. Kuna iya sake kunna ta a Uwar garke → Manhaja.",
+      "stoppedManager": "Wannan manhaja ta tsaya. Za ka iya sake kunna ta a Gudanarwar uwar garke → Katalog ɗin manhajoji.",
       "trashed": "Wani mai gudanarwa ya cire wannan manhaja.",
-      "trashedManager": "Wannan manhaja tana cikin kwandon shara (za a share ta har abada a {{date}}). Kuna iya dawo da ita a Uwar garke → Manhaja.",
+      "trashedManager": "Wannan manhaja tana cikin kwandon shara (za a share ta har abada a {{date}}). Za ka iya dawo da ita a Gudanarwar uwar garke → Katalog ɗin manhajoji.",
       "revoked": "Wani katalogin manhaja ya soke wannan sigar, don haka manhajar ta tsaya. Ku nemi mai gudanarwa ya sabunta ta zuwa wata siga.",
-      "revokedManager": "Wani katalogin manhaja ya soke wannan sigar, don haka manhajar ta tsaya. Ku sabunta ta zuwa wata siga a Uwar garke → Manhaja domin sake amfani da ita.",
+      "revokedManager": "Wani katalog ɗin manhaja ya soke wannan sigar, don haka manhajar ta tsaya. Sabunta ta zuwa wata siga a Gudanarwar uwar garke → Katalog ɗin manhajoji don sake amfani da ita.",
       "notGranted": "Ba ku cikin mutanen da za su iya amfani da wannan manhaja. Ku tambayi mai gudanarwa.",
       "notGrantedAdd": "Ba ku ƙara wannan manhaja ba tukuna. Kuna iya ƙara ta da kanku a jerin manhajoji.",
-      "notGrantedManager": "Ba ku cikin mutanen da za su iya amfani da wannan manhaja ba tukuna. Ku zaɓi waɗanda za su iya amfani da ita a Uwar garke → Manhaja.",
+      "notGrantedManager": "Ba ka cikin mutanen da za su iya amfani da wannan manhaja ba tukuna. Mai shi ko masu gudanarwa na ƙungiya suna kunna ta a Saituna → Ƙungiya → Manhajoji; ga wuraren aiki da ba su cikin ƙungiya, tana cikin Gudanarwar uwar garke → Katalog ɗin manhajoji.",
       "otherOrganization": "Ana amfani da wannan manhaja a wata ƙungiyarku, ba a wannan wurin aiki ba.",
       "guest": "Kai baƙo ne a nan, don haka ba za ka iya amfani da manhajoji ba: na membobin wurin aiki ne. Mai gudanarwa zai iya ƙara ka a wurin aiki a matsayin memba tukuna.",
-      "openServerApps": "Buɗe Uwar garke → Manhaja",
-      "browseApps": "Duba manhajoji"
+      "openServerApps": "Buɗe katalog ɗin manhajoji",
+      "browseApps": "Duba manhajoji",
+      "notGrantedOrganization": "Ba ka cikin mutanen da za su iya amfani da wannan manhaja a wannan ƙungiya ba. Za ka iya kunna ta a Saituna → Ƙungiya → Manhajoji.",
+      "openOrganizationApps": "Buɗe manhajoji na ƙungiyar"
     },
     "unreachableTitle": "Ba a iya buɗe manhaja ba",
     "unreachable": "Ba a iya isa Leafen ba. Sake gwadawa.",
@@ -248,7 +250,7 @@
       "admins": "A wannan sabar, masu gudanar da sabar ne ke shigar da manhajoji.",
       "request": "Ku nemi manhaja, sai mai gudanarwa ya duba ya shigar da ita.",
       "allowlist": "Za ku iya ƙara manhajoji da masu gudanar da sabar ku suka yarda.",
-      "manager": "Da zarar kun shigar da manhaja, mutanen da kuka zaɓa za su iya amfani da ita nan take. Ku canza waɗanda za su yi amfani a Saiti → Sabar → Manhajoji."
+      "manager": "Da zarar ka shigar da manhaja, membobin kowace ƙungiya za su iya amfani da ita nan take; mai shi ko masu gudanarwa na kowace ƙungiya suna kashe ta a Saituna → Ƙungiya → Manhajoji."
     },
     "open": "Buɗe",
     "opensFromFiles": "Ana buɗewa daga fayiloli",
@@ -266,6 +268,7 @@
     "requestFailed": "Ba a iya aika buƙata ba.",
     "addFailed": "Ba a iya ƙara manhajar ba",
     "inTrash": "Wannan manhaja tana cikin Shara. Ku nemi mai gudanarwa ya dawo da ita.",
+    "inTrashShort": "Cikin shara",
     "credentials": {
       "title": "Abin da kuka ba manhajoji",
       "note": "Manhajoji ba sa ganin waɗannan; Leafen ne ke cika su lokacin da manhaja ta haɗa muku. Cire ɗaya don hana manhajar yin amfani da shi.",
@@ -418,5 +421,33 @@
     "two": "{{first}} da {{second}}",
     "more_one": "{{first}}, da wani {{count}}",
     "more_other": "{{first}}, da wasu {{count}}"
+  },
+  "guide": {
+    "databases": "Koyi game da rumbunan bayanai",
+    "reminders": "Koyi game da tunatarwa",
+    "automations": "Koyi game da aikin atomatik",
+    "teamspaces": "Koyi game da wuraren ƙungiya",
+    "teamspaceSecurity": "Koyi game da tsaron wuraren ƙungiya",
+    "help": "Taimako",
+    "learnMore": "Ƙara sani",
+    "grouping": "Koyi game da rukuni",
+    "properties": "Koyi game da halaye",
+    "dataSources": "Koyi game da tusoshin bayanai",
+    "relations": "Koyi game da dangantaka",
+    "rollups": "Koyi game da rollup",
+    "formulas": "Koyi game da tsarin lissafi",
+    "charts": "Koyi game da zane-zane",
+    "forms": "Koyi game da fom",
+    "importing": "Koyi game da shigo da bayanai",
+    "sites": "Koyi game da shafukan Leafen",
+    "tasks": "Koyi game da kundayen bayanai na ayyuka",
+    "sprints": "Koyi game da sprints",
+    "webhooks": "Koyi game da ayyukan webhook",
+    "roles": "Koyi game da kowane matsayi",
+    "deleteWorkspace": "Koyi game da share wurin aiki",
+    "notifications": "Koyi game da sanarwa",
+    "managedUsers": "Koyi game da masu amfani da ake gudanarwa",
+    "singleSignOn": "Koyi game da SAML SSO",
+    "connections": "Koyi game da haɗin token na API."
   }
 }

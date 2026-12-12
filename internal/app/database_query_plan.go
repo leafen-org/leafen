@@ -104,13 +104,14 @@ func compileDatabaseQueryPlan(
 	plan := databaseQueryPlan{}
 	if len(context.ViewConfig) > 0 {
 		// The view's rows as its screen shows them, filter bar included.
-		known := make([]string, 0, len(context.Properties))
+		known, checkboxes := make([]string, 0, len(context.Properties)), map[string]bool{}
 		for _, property := range context.Properties {
 			if property.DataSourceID == context.DataSourceID {
 				known = append(known, property.ID)
+				checkboxes[property.ID] = property.Type == "checkbox"
 			}
 		}
-		filterGroup, sorts, search, err := databaseViewQueryTerms(string(context.ViewConfig), known)
+		filterGroup, sorts, search, err := databaseViewQueryTerms(string(context.ViewConfig), known, checkboxes)
 		if err != nil {
 			return plan, errors.New(errorCodeDatabaseQueryInvalid)
 		}
@@ -186,7 +187,7 @@ func validateDatabaseQueryFilterGroup(
 	}
 	stack := []entry{{group: root, depth: 1}}
 	// As many conditions and groups as a view holds, nested three levels at
-	// most, as Notion's advanced filter (seen 2026-11-03 and 2026-11-19).
+	// most, as the advanced filter takes them.
 	for len(stack) > 0 {
 		current := stack[len(stack)-1]
 		stack = stack[:len(stack)-1]
@@ -279,8 +280,8 @@ func databaseQueryFilterGroupWithin(group *databaseQueryFilterGroup, depth int) 
 }
 
 // databaseQueryFilterAwaitsValue reports a filter whose value is still empty:
-// it doesn't filter yet, as a new filter in Notion shows every row until a
-// value is chosen (seen 2026-09-30). "Empty" and "not empty" and the fixed
+// it doesn't filter yet: a new filter shows every row until a value is
+// chosen. "Empty" and "not empty" and the fixed
 // relative dates ("this week") need no value.
 func databaseQueryFilterAwaitsValue(filter databaseQueryFilter) bool {
 	switch filter.Operator {

@@ -9,7 +9,7 @@ export type MCPService = {
   auth: "none" | "token" | "oauth";
   status: "signing_in" | "connected" | "sign_in_again" | "unreachable";
   failure?: string;
-  /** Notion's "항상 허용": every tool runs without asking. */
+  /** "항상 허용": every tool runs without asking. */
   alwaysAllow?: boolean;
   /** How many tools the service has on for agents; they read them a window at a time. */
   toolCount: number;
@@ -68,7 +68,7 @@ export function probeMCPService(session: Session, url: string, signal?: AbortSig
   return request<MCPServiceProbe>("/mcp-services/probe", { method: "POST", body: JSON.stringify({ url }), signal }, session);
 }
 
-/** How a service without a sign-in page signs in, as Notion's form gives it. */
+/** How a service without a sign-in page signs in, as the person's form gives it. */
 export type MCPServiceHeaderAuth =
   | { type: "bearer"; prefix: "Bearer" | "Token"; token: string }
   | { type: "basic"; username: string; password: string }

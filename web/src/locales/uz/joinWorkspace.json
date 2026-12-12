@@ -22,5 +22,5 @@
   "pending": "Siz qo‘shilishni so‘radingiz. Ish maydoni egasi tasdiqlagach, kira olasiz.",
   "alreadyMember": "Siz allaqachon bu ish maydonining a’zosisiz.",
   "open": "Ish maydonini ochish",
-  "serverAdminSeesAll": "Bu serverning administratorlari serverdagi hamma narsani ko‘ra oladi."
+  "serverAdminSeesAll": "Bu serverning administratorlari hisoblarni va foydalanuvchilarning kirishini boshqaradi hamda butun serverning zaxira nusxasini oladi."
 }

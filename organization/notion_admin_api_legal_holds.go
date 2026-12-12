@@ -3,6 +3,7 @@ package organization
 import (
 	"encoding/hex"
 	"errors"
+	"io"
 	"net/http"
 	"strings"
 
@@ -121,7 +122,7 @@ func serveNotionAdminLegalHoldCreate(event *core.RequestEvent) error {
 	if !notionAdminLegalHoldCreateScope(identity) {
 		return leafen.NotionAdminAPIError(
 			event, http.StatusForbidden, leafen.NotionAdminErrorForbidden,
-			"Creating a legal hold needs a token for all workspaces and all legal holds.", nil,
+			"Creating a legal hold needs a token for all workspaces and all legal holds: an organization owner makes one with workspaceIds [\"*\"] and legalHoldIds [\"*\"] (POST /api/leafen/v1/organizations/{organizationId}/notion-admin-tokens).", nil,
 		)
 	}
 	if len(event.Request.URL.Query()) != 0 {
@@ -133,18 +134,17 @@ func serveNotionAdminLegalHoldCreate(event *core.RequestEvent) error {
 	event.Request.Body = http.MaxBytesReader(
 		event.Response, event.Request.Body, notionAdminLegalHoldMaxBodyBytes,
 	)
+	raw, err := io.ReadAll(event.Request.Body)
+	if tooLarge, answer := notionAdminLegalHoldBodyTooLarge(event, err); tooLarge {
+		return answer
+	}
 	request := notionAdminLegalHoldCreateRequest{}
-	if err := event.BindBody(&request); err != nil {
-		if tooLarge, answer := notionAdminLegalHoldBodyTooLarge(event, err); tooLarge {
-			return answer
-		}
-		return leafen.NotionAdminAPIError(
-			event, http.StatusBadRequest, leafen.NotionAdminErrorValidation,
-			leafen.NotionAdminValidationReason(err), err,
-		)
+	body, err := leafen.ReadNotionAdminBody(raw, &request, errLegalHoldInvalid, false)
+	if err != nil {
+		return notionAdminLegalHoldCreateError(event, err)
 	}
 	normalized, err := normalizeNotionAdminLegalHoldCreate(
-		request, event.Request.Header.Values("Idempotency-Key"), identity,
+		request, body, event.Request.Header.Values("Idempotency-Key"), identity,
 	)
 	if err != nil {
 		return notionAdminLegalHoldCreateError(event, err)

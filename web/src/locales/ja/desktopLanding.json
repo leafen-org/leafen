@@ -1,0 +1,38 @@
+{
+  "pages": "ページ",
+  "pagesKinds": "Notion · Confluence · Coda などのツール",
+  "messenger": "メッセンジャー",
+  "messengerKinds": "Slack · Microsoft Teams · Discord などのツール",
+  "building": "準備中",
+  "messengerBuilding": "メッセンジャーは現在準備中です。準備ができ次第、ここで開きます。",
+  "opening": "ブラウザで開いています…",
+  "opened": "ブラウザで開きました。",
+  "openFailed": "ブラウザで開けませんでした。もう一度押してください。",
+  "serverTitle": "サーバー",
+  "server": {
+    "updateWaits": "新しいバージョンが利用可能です"
+  },
+  "status": {
+    "ownHere": "このコンピューターがサーバーです · このコンピューターでのみ開きます",
+    "ownOutside": "このコンピューターがサーバーです · 他のデバイスでは{{address}}で開きます",
+    "ownAway": "このコンピューターのサーバーが応答していません",
+    "server": "{{server}}に接続済み",
+    "serverAway": "{{server}}が応答していません。応答が返ると開けるようになります。",
+    "thisComputer": "このコンピューター",
+    "choose": "開くサーバー",
+    "addServer": "別のサーバーを追加",
+    "openOwnSpace": "このコンピューターで自分専用のスペースを開く",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_other": "{{names}} 他{{count}}件"
+  },
+  "preferences": "このコンピューター",
+  "close": "閉じる",
+  "handedOver": {
+    "title": "ページはブラウザで開くようになりました",
+    "opened_other": "開いていた{{count}}個のタブをそのままブラウザで開きました。",
+    "unopened_other": "このアプリへのログインが切れているアカウントの{{count}}個のタブは開きませんでした。",
+    "left_other": "サーバーが受け取らなかったテキストがある{{count}}件のページは、このデバイスにのみ残ります。",
+    "noticesMac": "通知は引き続きメニューバーのLeafenから届きます。",
+    "noticesWindows": "通知は引き続きタスクバーの通知領域のLeafenから届きます。"
+  }
+}

@@ -101,10 +101,23 @@ func exchangeMCPOAuthAuthorizationCode(event *core.RequestEvent, runtime *mcpOAu
 	code := strings.TrimSpace(form.Get("code"))
 	clientID := strings.TrimSpace(form.Get("client_id"))
 	redirectURI := strings.TrimSpace(form.Get("redirect_uri"))
-	resource := strings.TrimSpace(form.Get("resource"))
+	resource := strings.TrimSpace(mcpRequestedResource(event.Request, form.Get("resource")))
 	verifier := strings.TrimSpace(form.Get("code_verifier"))
-	if code == "" || clientID == "" || redirectURI == "" || resource == "" || !mcpPKCEVerifierPattern.MatchString(verifier) {
-		return oauthProtocolError(event, http.StatusBadRequest, "invalid_grant", "invalid authorization code")
+	// A request that leaves out what the exchange needs is told which
+	// (RFC 6749 5.2, and RFC 8707 2 for the resource), not that its code
+	// is bad: the code stays good for the exchange that sends it whole
+	// (2026-12-09: one without resource was told "invalid authorization
+	// code" and the client looked at its code).
+	if missing, takes := mcpOAuthCodeExchangeMissing(code, clientID, redirectURI, resource, verifier); missing != "" {
+		protocolCode := "invalid_request"
+		if missing == "resource" {
+			protocolCode = "invalid_target"
+		}
+		return oauthProtocolError(event, http.StatusBadRequest, protocolCode, missing+" is required: "+takes)
+	}
+	if !mcpPKCEVerifierPattern.MatchString(verifier) {
+		return oauthProtocolError(event, http.StatusBadRequest, "invalid_request",
+			"code_verifier must be 43 to 128 characters of letters, digits, '-', '.', '_' and '~' (RFC 7636 4.1)")
 	}
 	client, err := findMCPOAuthClient(event.App, clientID)
 	if storageFailure(err) {
@@ -131,11 +144,29 @@ func exchangeMCPOAuthAuthorizationCode(event *core.RequestEvent, runtime *mcpOAu
 	return writeMCPOAuthTokenResponse(event, result.response)
 }
 
+// mcpOAuthCodeExchangeMissing names the first input a code's exchange left
+// out, and what it takes.
+func mcpOAuthCodeExchangeMissing(code, clientID, redirectURI, resource, verifier string) (string, string) {
+	switch {
+	case code == "":
+		return "code", "the authorization code the redirect brought"
+	case clientID == "":
+		return "client_id", "the client the code was given to"
+	case redirectURI == "":
+		return "redirect_uri", "the one the authorization request named"
+	case resource == "":
+		return "resource", "the one the authorization request named"
+	case verifier == "":
+		return "code_verifier", "the PKCE verifier of the authorization request's code_challenge"
+	}
+	return "", ""
+}
+
 func refreshMCPOAuthAccessToken(event *core.RequestEvent, runtime *mcpOAuthRuntime) error {
 	form := event.Request.Form
 	refreshToken := strings.TrimSpace(form.Get("refresh_token"))
 	clientID := strings.TrimSpace(form.Get("client_id"))
-	resource := strings.TrimSpace(form.Get("resource"))
+	resource := strings.TrimSpace(mcpRequestedResource(event.Request, form.Get("resource")))
 	if refreshToken == "" || clientID == "" {
 		return oauthProtocolError(event, http.StatusBadRequest, "invalid_request", "refresh_token and client_id are required")
 	}
@@ -360,6 +391,16 @@ func newMCPOAuthTokenResponse(accessToken string, refreshToken string) mcpOAuthT
 	return newMCPOAuthTokenResponseWithExpiry(
 		accessToken, refreshToken, int64(mcpOAuthAccessLifetime/time.Second),
 	)
+}
+
+// oauthExpiresIn is an OAuth answer's expires_in for a token that ends at
+// expiresAt, as of now (both Unix milliseconds): the whole seconds it has
+// left, never more, so a client never holds it past its end. A retry of an
+// exchange is told the life its first answer gave, less what has passed
+// (2026-12-10: milliseconds counted as nanoseconds told a retried code's
+// hour-long token 1 second, and its client met 401 or refreshed at once).
+func oauthExpiresIn(expiresAt, now int64) int64 {
+	return max((expiresAt-now)/time.Second.Milliseconds(), 0)
 }
 
 func newMCPOAuthTokenResponseWithExpiry(accessToken string, refreshToken string, expiresIn int64) mcpOAuthTokenResponse {

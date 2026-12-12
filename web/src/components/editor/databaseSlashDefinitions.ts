@@ -1,13 +1,13 @@
 import type { BlockDef } from "./blockDefinitions";
 
-// Notion's slash menu "Database" group (seen 2026-09-30): the inline views,
+// The slash menu's "Database" group: the inline views,
 // the charts and the form, then "Database - Inline", "Database - Full page"
 // and a linked view of a data source. Each inline item makes a new database
-// at its line at once, starting as the item's view (seen 2026-10-06); the
+// at its line at once, starting as the item's view; the
 // linked view opens the database picker for its line; "Database - Full
 // page" makes a page that opens as a new database. The order is
 // blockDefinitionOrder's. A view is found by its name and its kind
-// ("kanban"), as Notion's, not by "inline" or "view" (seen 2026-10-25).
+// ("kanban"), not by "inline" or "view".
 export const DATABASE_SLASH_DEFS: BlockDef[] = [
   {
     type: "child_database",
@@ -56,8 +56,8 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     description: "Create a list database view",
     glyph: "≣",
     group: "Database",
-    // Found by "list" by its name only, after the list blocks (Notion "/list", 2026-10-31);
-    // "/목록" lists it not (seen 2026-11-09).
+    // Found by "list" by its name only, after the list blocks; "/목록" lists
+    // it not.
     keywords: ["database"],
     koKeywords: ["데이터베이스", "리스트"],
     databaseView: "list",
@@ -69,7 +69,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     description: "Create a timeline database view",
     glyph: "⊞",
     group: "Database",
-    // Not "date": Notion's "/date" lists 날짜 또는 리마인더 alone (seen 2026-11-11).
+    // Not "date": "/date" lists 날짜 또는 리마인더 alone.
     keywords: ["database", "timeline"],
     koKeywords: ["데이터베이스", "타임라인"],
     databaseView: "timeline",
@@ -114,7 +114,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     description: "Create a dashboard database view",
     glyph: "▦",
     group: "Database",
-    // Notion's "/create" lists it and the linked view, "/widgets" nothing (seen 2026-11-11).
+    // "/create" lists it and the linked view, "/widgets" nothing.
     keywords: ["database", "dashboard", "create"],
     koKeywords: ["데이터베이스", "대시보드"],
     databaseView: "dashboard",
@@ -130,7 +130,7 @@ export const DATABASE_SLASH_DEFS: BlockDef[] = [
     keywords: ["database", "map"],
     koKeywords: ["데이터베이스", "지도"],
     databaseView: "map",
-    // No "New" by it: Notion's "/데이터베이스" marks only the dashboard (seen 2026-11-07).
+    // No "New" by it: "/데이터베이스" marks only the dashboard.
   },
   {
     id: "chart_bar",

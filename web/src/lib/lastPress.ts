@@ -12,19 +12,17 @@ const CONTROL = 'button, a[href], [role="button"], [role="menuitem"], [role="tab
 // grid's cell or column head. A press on one is its own, as on a button, and
 // the keys that led before it lead no more: a focus code gives after it — the
 // sidebar row the page it opened gives the caret back to — is the press's,
-// ringless. Notion's sidebar row takes no ring as its page opens, letters
-// typed in a page's text or Escape just before (seen 2026-11-26 in Chrome at
-// 1440, dark, in two tabs at different times, judged by the screen after the
-// press); nor a view's tab after letters typed in the view's search, nor a
-// row's "⋯" after a pick in its menu, and a select's option picked after
-// letters typed in its search leaves its cell as a pick with nothing typed
-// does (seen once each). The row was no control here, and Chrome and the
+// ringless. A sidebar row takes no ring as its page opens, letters typed in a
+// page's text or Escape just before; nor a view's tab after letters typed in
+// the view's search, nor a row's "⋯" after a pick in its menu, and a select's
+// option picked after letters typed in its search leaves its cell as a pick
+// with nothing typed does. The row was no control here, and Chrome and the
 // desktop app's WebKit rang it. A row of cells is none: it holds the view's
 // empty room — a table's sums, its "+ 새 페이지" — where a press after letters
 // typed in a pill's window is a press outside it (keysLedToLastPress).
 const PRESSED_ON = `${CONTROL}, [role="link"], [role="checkbox"], [role="radio"], [role="menuitemcheckbox"], [role="menuitemradio"], [role="option"], [role="treeitem"], [role="gridcell"], [role="columnheader"]`;
-// A control pressed without taking the focus, as Notion's "N개 더 보기" and
-// "+" by a database's view tabs (seen 2026-11-10): what it opens comes from
+// A control pressed without taking the focus, as "N개 더 보기" and "+" by a
+// database's view tabs: what it opens comes from
 // the focus as it was, which gets it back when that closes (the page, mostly).
 const KEEPS_FOCUS = "[data-press-keeps-focus]";
 let pressed: { element: HTMLElement; at: number } | null = null;
@@ -43,8 +41,8 @@ let movedSinceKey = false;
 // Whether the keys lead the focus, as Chrome counts them for :focus-visible:
 // a key put down with no ⌘, Ctrl or Option, and not a modifier alone; a
 // press ends it. A shortcut doesn't, so a control the pointer focused
-// takes no ring from ⌘[ (seen 2026-11-13: Chrome's own :focus-visible
-// stayed off on a sidebar row after ⌘[, as in Notion).
+// takes no ring from ⌘[ (Chrome's own :focus-visible
+// stayed off on a sidebar row after ⌘[).
 let keysLead = false;
 // Whether keys led until the last press, and that press was outside, on
 // nothing a press acts on (PRESSED_ON) — a window's or menu's shade among
@@ -129,7 +127,7 @@ let marked: Element | null = null;
 // key) says so too, and draws no keyboard ring (styles.css): Chrome's
 // :focus-visible rings a control focused by code right after a text field
 // held the focus, a press or not — "표" as "새 보기 추가" opens from a press
-// on "새 보기" after a search was typed, where Notion's lights it ringless.
+// on "새 보기" after a search was typed, where it should light ringless.
 // Text being written is not marked so: the page's own editor holds the whole
 // page, and its mark's ring, inherited, had the browser restyle every element
 // in it as the focus came or went (2026-11-15: 14,300 elements, 156 ms at
@@ -142,15 +140,12 @@ let marked: Element | null = null;
 // the rings a mouse's press leaves there either (a teamspace window's "…").
 let pointerMarked: Element | null = null;
 // A focus code gives after a press is the press's, whatever keys were typed
-// before it into a window the press closed: Notion's page "⋯" takes no ring
-// back as a press on the page closes its menu after a letter typed in its
-// search, nor "섹션 추가" or a section's row in a page layout's settings as a
-// press beside closes a name box a letter was typed into (seen 2026-12-05 in
-// Chrome at 1440, dark: the "⋯" once, the name box in two tabs at different
-// times, judged by the screen and the next letter after the press). Notion's
-// toolbar "필터" alone was seen ringed so — after a value typed into its
-// pill's window (seen 2026-11-12, twice on 2026-11-15 and on 2026-12-05) —
-// and asks for it where it gives the focus back (keysLedToLastPress).
+// before it into a window the press closed: the page "⋯" takes no ring back
+// as a press on the page closes its menu after a letter typed in its search,
+// nor "섹션 추가" or a section's row in a page layout's settings as a press
+// beside closes a name box a letter was typed into. The toolbar's "필터"
+// alone takes its ring so — after a value typed into its pill's window — and
+// asks for it where it gives the focus back (keysLedToLastPress).
 function markKeyFocus(target: EventTarget | null) {
   const element = target instanceof Element ? target : null;
   const keys = keysLeadNow();
@@ -226,12 +221,11 @@ function keysLeadNow(): boolean {
 /** Gives the focus back to an item's own control — a chosen row's title cell,
  *  a list's row, a gallery's card (chosenItemFocus.ts) — as the last press's
  *  own where a press closed its menu: ringless, whatever keys led before the
- *  menu opened or were typed into it, as Notion's (seen 2026-11-25 in Chrome
- *  at 1440, dark, in two tabs at different times, judged after the press by
- *  the screen: a row's title cell ringed by Escape, then ⌘/'s menu, or a right
- *  press's or ⌘/'s menu with letters typed into its search, closed by a press
- *  on the page's room — no ring; a toolbar's "필터" still takes its ring after
- *  a value typed into its pill's window, keysLedToLastPress). After a key, the
+ *  menu opened or were typed into it, since a press ended it (a row's title
+ *  cell ringed by Escape, then ⌘/'s menu, or a right press's or ⌘/'s menu
+ *  with letters typed into its search, closed by a press on the page's room
+ *  — no ring; a toolbar's "필터" still takes its ring after a value typed
+ *  into its pill's window, keysLedToLastPress). After a key, the
  *  keys' as any focus is. */
 export function focusForLastPress(element: HTMLElement, options?: FocusOptions) {
   givenForPress = !keyLast;
@@ -239,8 +233,7 @@ export function focusForLastPress(element: HTMLElement, options?: FocusOptions) 
 }
 
 /** Gives the focus as the keys would, a press though it came last: the keyboard's ring and a control's tip
- *  (iconTips.ts), as Notion's page "⋯" takes them back as a press on its export window's shade closes it (seen
- *  2026-11-26 in Chrome at 1440, two tabs). */
+ *  (iconTips.ts), as the page "⋯" takes them back as a press on its export window's shade closes it. */
 export function focusAsByKeys(element: HTMLElement, options?: FocusOptions) {
   givenForKeys = true;
   try { element.focus({ ...options, focusVisible: true } as FocusOptions); } finally { givenForKeys = false; }
@@ -271,12 +264,10 @@ const KEEPER = `${CONTROL}, [contenteditable], [role="menu"], [role="listbox"], 
  *  keys opened it then, from the focus as it stands. Keys put down with the
  *  focus on nothing open it from nothing (keysFromNothing), even where their
  *  press focused a control on its way, or a window names one to go back to:
- *  Notion's advanced filter window gives the focus to nothing when a list or
- *  menu its keys opened closes, a press on its pill just before (seen
- *  2026-11-24 at 1685 in Chrome, dark, dpr 1, in two tabs at different
- *  times: ↓ Enter on a rule's property and on "+ 필터 규칙 추가", then
- *  Escape, the focus on nothing, the next letter landing nowhere, the
- *  control lit). */
+ *  the advanced filter window gives the focus to nothing when a list or menu
+ *  its keys opened closes, a press on its pill just before (↓ Enter on a
+ *  rule's property and on "+ 필터 규칙 추가", then Escape: the focus on
+ *  nothing, the next letter landing nowhere, the control lit). */
 export function openerOf(focused: HTMLElement | null): HTMLElement | null {
   if (keysFromNothing()) return null;
   if (focused && (focused.matches(KEEPER) || focused.isContentEditable)) return focused;
@@ -307,9 +298,9 @@ export function lastPressedControl(): HTMLElement | null {
 
 /** Presses a control for a shortcut, as ⌘⇧O presses "공유": what it opens
  *  gives the focus back where the key was put down when it closes, not to
- *  the control, as Notion's (seen 2026-11-13: its share window opened by
- *  ⌘⇧O and closed by Escape left the caret where it was in the page, no
- *  ring or tip on "공유"; opened by a press, the focus went to "공유"). */
+ *  the control (the share window opened by ⌘⇧O and closed by Escape leaves
+ *  the caret where it was in the page, no ring or tip on "공유"; opened by a
+ *  press, the focus goes to "공유"). */
 export function pressByShortcut(control: HTMLElement) {
   keyPressed = control;
   control.click();
@@ -320,14 +311,6 @@ export function pressByShortcut(control: HTMLElement) {
  *  follow unless it is held back. */
 export function enterBeingPressed(): KeyboardEvent | null {
   return keyDown && keyDown.eventPhase !== Event.NONE && fieldEnter(keyDown) ? keyDown : null;
-}
-
-/** A press outside the page, on the Mac and Windows apps' strip over it (overlayLayer's pressOutsidePage): the last
- *  thing done is a press on nothing of the page, so what it closes gives the focus back as after a press, unringed. */
-export function notePressOutsidePage() {
-  goingOn = null; keyLast = false; keyPressed = null; keysLead = false; keysLedToPress = false;
-  pressTarget = null; pressed = null; finger = false;
-  markKeyFocus(null);
 }
 
 /** Runs an Escape the page presses for Android's back (deviceBack.ts) as no key of the person's: what led before it —
@@ -362,12 +345,10 @@ export function lastPressBeganOn(parts: ReadonlyArray<Element | null | undefined
  *  button on the way (react-aria's) — or a shortcut. The hand moving the
  *  pointer after it is the last thing done then: a list the pointer opens
  *  beside a row of a menu that shortcut opened comes from its row, and gives
- *  the keys back to that menu as it closes, as Notion's block menu does
- *  (measured 2026-11-27 in Chrome at 1440 in two tabs at different times,
- *  after the action only, no script in the page before it: ⌘/ from a chosen
- *  block, the pointer resting on "색 ›" or "전환 ›", Escape closed the list
- *  alone with the menu's search ringed, "q" typed then landing in it, and a
- *  second Escape closed the menu, the block still chosen). */
+ *  the keys back to that menu as it closes (⌘/ from a chosen block, the
+ *  pointer resting on "색 ›" or "전환 ›": Escape closes the list alone with
+ *  the menu's search ringed, a letter typed then landing in it, and a second
+ *  Escape closes the menu, the block still chosen). */
 export function keysFromNothing(): boolean {
   return keyLast && keyFrom === null && !movedSinceKey;
 }
@@ -375,10 +356,8 @@ export function keysFromNothing(): boolean {
 /** Whether keys led until the last press came and it landed outside, on no
  *  control — a window's shade is none — as a value typed into a window's field
  *  before a press outside closed it. A place whose opener takes the focus
- *  back with the keyboard's ring then asks this, as Notion's filter does
- *  (seen 2026-11-12, twice on 2026-11-15 and on 2026-12-05 in Chrome; no
- *  ring when nothing was typed, seen once); elsewhere that focus is the
- *  press's, ringless (markKeyFocus). */
+ *  back with the keyboard's ring then asks this, as the filter does;
+ *  elsewhere that focus is the press's, ringless (markKeyFocus). */
 export function keysLedToLastPress(): boolean {
   return keysLedToPress;
 }
@@ -398,8 +377,7 @@ export function pressedByFinger(): boolean {
  * "@" list open over it, closed the list and pressed the phone tools' 💬 as
  * they came back, opening a comment). They are held back from anything else;
  * on the page under it they go on — the caret to the words tapped, a new line
- * under the body — as Notion's phone does (seen 2026-11-10 and 2026-11-11 in
- * iPhone Safari and Android Chrome).
+ * under the body — on iPhone Safari and Android Chrome alike.
  */
 export function goOnToWhatWasPressed(event: PointerEvent) {
   goingOn = event.pointerType !== "mouse" && event.target instanceof Element ? { pressed: event.target, until: 0 } : null;
@@ -409,9 +387,8 @@ export function goOnToWhatWasPressed(event: PointerEvent) {
  * The finger's press that just closed a layer (goOnToWhatWasPressed) goes no
  * further: its mouse events and click are held back from everything, the
  * page's words under it too, so the caret and the keyboard stay as they were
- * — a phone's "@" or "[[" list, as Notion's Android app closes it (seen
- * 2026-11-21 on a Galaxy A90, twice: a tap outside closed the list alone, and
- * a letter typed then went after its "@").
+ * — a phone's "@" or "[[" list: a tap outside closes the list alone, and a
+ * letter typed then goes after its "@".
  */
 export function stopTapAtLayer() {
   if (goingOn) goingOn = { ...goingOn, pressed: null };

@@ -11,7 +11,7 @@ import (
 )
 
 // A guest of an organization finds the people who share access with them,
-// as Notion's restricted members mention only people who share a page or
+// as a restricted member mentions only people who share a page or
 // teamspace with them: the guest and whoever may open a page shared with
 // the guest. The search read the twenty pages most recently shared with the
 // guest and the organization's first two hundred people by name, and kept

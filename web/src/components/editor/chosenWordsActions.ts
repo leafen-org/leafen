@@ -33,10 +33,9 @@ export function commentOnChosenWords(editor: Editor, pageId: string) {
 /**
  * Opens the reaction picker for the chosen words, its middle under theirs —
  * or over them where the window ends — the words losing their selection but
- * keeping a mark while it is open, the picker's filter taking the keys, as
- * Notion's (measured 2026-11-15 in Chrome, no script in the page). False where
- * the words take none. Closed by Escape there, the next letter went to the
- * page title's start (seen once, not followed); here it goes after the words.
+ * keeping a mark while it is open, the picker's filter taking the keys. False
+ * where the words take none. Closed by Escape there, the next letter goes
+ * after the words.
  */
 export function reactToChosenWords(editor: Editor, pageId: string, reaction: ReactionStarter, button: HTMLElement) {
   const chosen = chosenCommentText(editor.state);
@@ -54,8 +53,7 @@ export function reactToChosenWords(editor: Editor, pageId: string, reaction: Rea
  * Opens the reaction picker for words of the page's title, as for the page's
  * other words: the reaction is the page's own (TextReactions), and the words
  * lose their selection and the title its focus, nothing taking it after the
- * pick, as Notion's (seen 2026-11-14 in iPhone Safari: no tools, the keyboard
- * down, the page's discussion under the title).
+ * pick (no tools, the keyboard down, the page's discussion under the title).
  */
 export function reactToTitleWords(field: Editor, pageId: string, reaction: ReactionStarter, button: HTMLElement) {
   const { from, to } = field.state.selection;

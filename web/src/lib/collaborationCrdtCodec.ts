@@ -221,7 +221,7 @@ const BLOCK_TEXT_ATTR_KEYS = [
 ] as const;
 
 // Two neighbouring pieces that read alike — two mentions of the same page with
-// the same marks, two equal equations — stay two, as Notion keeps them. The
+// the same marks, two equal equations — stay two, as the person made them. The
 // collaborative text joins neighbouring runs whose formatting is the same, so
 // every other piece of such a row carries a "piece" mark, which readers leave
 // out; it is given again from where the pieces stand on every write, the

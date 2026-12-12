@@ -5,12 +5,11 @@ import { nativeIconMarkup } from "./nativeIconDrawing";
 import { usePageIconImageUrl, type PageIconSource } from "./PageIcon";
 
 // A page's or a workspace's icon as the window's icon and its tab's in the
-// Mac and Windows apps (documentChrome.ts), as Notion's favicon is its icon
-// (seen 2026-11-13): an emoji; a built-in icon in its color; a picture —
+// Mac and Windows apps (documentChrome.ts): an emoji; a built-in icon in its color; a picture —
 // uploaded, linked or a workspace emoji — drawn small once read, so the
 // strip's own page, which can't read the signed-in file, and a tab brought
-// back after a restart show it too. Else the document's or database's mark,
-// which the tab leaves out.
+// back after a restart show it too. Else the app's own mark, which the tab
+// leaves out.
 
 const NO_ICON: PageIconSource = { icon: "", iconType: "none" };
 

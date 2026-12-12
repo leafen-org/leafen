@@ -80,9 +80,10 @@ func readOrganizationDiscoveryVersions(
 func nextOrganizationDiscoveryVersionPage(app core.App, workspaceID, after string, includeTrashed bool) (string, bool, error) {
 	ids := []string{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]] FROM {{leafen_pages}}
-		WHERE [[workspace]]={:workspaceId} AND [[id]]>{:after} AND ({:includeTrashed}=1 OR [[in_trash]]=0)
-		ORDER BY [[id]] LIMIT 1
+		SELECT [[page]].[[id]] FROM {{leafen_pages}} [[page]]
+		WHERE [[page]].[[workspace]]={:workspaceId} AND [[page]].[[id]]>{:after}
+			AND ({:includeTrashed}=1 OR NOT ` + leafen.PageInTrashPathSQL("[[page]].[[id]]") + `)
+		ORDER BY [[page]].[[id]] LIMIT 1
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "after": after, "includeTrashed": includeTrashed}).Column(&ids); err != nil {
 		return "", false, err
 	}

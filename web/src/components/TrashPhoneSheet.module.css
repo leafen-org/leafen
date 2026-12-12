@@ -1,9 +1,8 @@
-/* A phone's trash, as Notion's (seen 2026-11-10 at 402px): white rows across
-   the whole screen on the sheet's soft ground, each over a line, parted by
-   bands of the ground. Its search and filters stay while the list scrolls.
-   Its words are 16px on a 19.2px line throughout, the places 14px — smaller
-   than the 17px of Notion's other phone sheets (measured 2026-11-15 at 402pt
-   in iPhone Safari, dark, its "작업" sheet 17px at the same time). */
+/* A phone's trash (402px): white rows across the whole screen on the
+   sheet's soft ground, each over a line, parted by bands of the ground. Its
+   search and filters stay while the list scrolls. Its words are 16px on a
+   19.2px line throughout, the places 14px — smaller than the 17px of the
+   other phone sheets, such as "작업". */
 .screen {
   display: flex;
   flex: 1 1 auto;
@@ -112,9 +111,9 @@
 }
 
 /* A trashed page: 44px for its name alone, 64.4 with its place; its icon in a
-   22px slot 21px in (a page's drawn at 25px, as Notion's fills it), the 16px
-   name 12px down from 58px over the 14px place 2px under it, both on 19.2px
-   lines; 24px restore and delete with 14px icons 4px apart, 16px from the end. */
+   22px slot 21px in (a page's drawn at 25px, filling it), the 16px name 12px
+   down from 58px over the 14px place 2px under it, both on 19.2px lines;
+   24px restore and delete with 14px icons 4px apart, 16px from the end. */
 .row {
   display: flex;
   align-items: center;
@@ -157,7 +156,7 @@
 }
 
 /* With a place under the name the row is 12px above and below its words
-   and the icon sits 3px lower, as Notion's; a name alone centres in 44px. */
+   and the icon sits 3px lower; a name alone centres in 44px. */
 [data-placed="true"] > .page {
   padding-block: 12px;
 }
@@ -287,7 +286,7 @@
   padding-inline-start: 8px;
 }
 
-/* A page's icon in an 18px slot, drawn a little past it as Notion's. */
+/* A page's icon in an 18px slot, drawn a little past it. */
 .chipIcon {
   display: inline-flex;
   flex: none;
@@ -367,8 +366,7 @@
   color: var(--text-secondary);
 }
 
-/* A wider touch screen's (TrashPhoneSheet's wide), as Notion's iPad (seen
-   2026-11-13 at 1210, 2x): under the sheet's own head and padding, a 44px
+/* A wider touch screen's (TrashPhoneSheet's wide): under the sheet's own head and padding, a 44px
    white search field 12px round, 16px over the pages' round white group,
    whose rows start their icon 12px in and their name 46px in, the restore
    and delete 8px apart; only the list scrolls. */

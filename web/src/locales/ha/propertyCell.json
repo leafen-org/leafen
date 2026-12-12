@@ -177,7 +177,7 @@
   "placeMapSmaller": "Rage girman taswira",
   "placeSearchOffer": "Kunna binciken wuri",
   "placeSearchOfferNote": "Kalmomin bincike ana aika su zuwa Photon, uwar garken jama'a na komoot.",
-  "placeSearchOfferFailed": "Ba a iya kunna binciken wuri ba. Kuna iya kunna shi a Saituna → Uwar garke → Taswira.",
+  "placeSearchOfferFailed": "Ba a iya kunna binciken wuri ba. Kuna iya kunna shi a Gudanar da uwar garke → Taswira.",
   "editProperty": "Gyara sifa",
   "deadline": {
     "label": "Ranar ƙarshe mai muhimmanci",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Ƙirƙiri sabon shafi mai alaƙa",
   "newPageTitle": "Shigar da take...",
   "relationMoveHere": "A matsar da hanyar haɗin wannan shafin zuwa {{name}}?",
-  "relationMoveLeaves": "Za a cire hanyar haɗinsa da {{database}}.",
+  "relationMoveLeaves": "Za a cire haɗinsa zuwa {{name}}.",
   "relationMoveContinue": "Ci gaba",
   "relationMoveHint": "Shafi ɗaya a cikin wannan database zai iya haɗawa da rikodi ɗaya kawai.",
+  "subitemCycle": {
+    "self": "Abu ba zai iya zama sama ko ƙasa da kansa ba.",
+    "related": "Waɗannan abubuwa biyu sun riga sun kasance babban abu da ƙaramin abu. Abu ɗaya ba zai iya kasancewa a sama da kuma ƙasa da abu ɗaya ba.",
+    "loop": "Haɗa waɗannan zai sa abubuwan su koma kan juna. Abu ba zai iya shiga ƙarƙashin ƙananan abubuwansa ba.",
+    "ok": "To"
+  },
   "renamePage": "Sake sunan shafi",
   "linkAnotherPage": "Haɗa wani shafi",
   "addPage": "Ƙara shafi",

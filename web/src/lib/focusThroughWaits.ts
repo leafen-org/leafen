@@ -18,13 +18,16 @@
 // A value refused at once, nothing locked (2026-10-28: an address that isn't
 // one on the desktop app's first screen left the focus on "연결"): the field
 // its form or dialog marks invalid just after a control there was pressed
-// takes the focus from that control, as after a wait.
+// takes the focus from that control, as after a wait. A field in a part
+// marked `data-refusals-keep-focus` leaves it on the control: an
+// automation's steps, which a dimmed "활성화"/"완료" marks red all at once,
+// each saying what it lacks, while that button keeps the focus.
 //
 // A control drawn again as another element is the same control by its mark
 // (`data-focus-return`), and keeps the focus it had or was owed: a row's
 // page that a move made a page draws its bar anew, and its "…" had the focus
 // back from the move window just before it went (2026-11-06: the focus ended
-// on the page; Notion's stays on its "…"). The new one takes it when it
+// on the page). The new one takes it when it
 // comes, for a moment, while the focus is nowhere else.
 //
 // Text goes where the focus is. A press that gives the focus to something
@@ -131,15 +134,18 @@ export function spotControls(parent: Element) {
 }
 
 /** Where a control in a dialog stands, for what may take its place. On the
- * page a control that went leaves the focus there, as Notion's does — on a
- * page a window shows (a side or centre peek's) as on one opened whole: a
- * property's "댓글" gone with the thread it sent in a side peek handed the
- * focus to the value's field, the next letter changing the value, where
- * Notion's leaves it on nothing (seen 2026-12-03 in Chrome, one letter typed
- * after the sending: whole at 933 and in side peeks at 1440, four times in
- * three tabs) — but one an answer put back (`anywhere`, an inline
- * confirmation's keep). */
+ * page a control that went leaves the focus there, on nothing — on a page a
+ * window shows (a side or centre peek's) as on one opened whole: a
+ * property's "댓글" gone with the thread it sent in a side peek once handed
+ * the focus to the value's field, the next letter changing the value — but
+ * one an answer put back (`anywhere`, an inline
+ * confirmation's keep). A control in a part marked data-focus-leaves has
+ * none: gone, it leaves the focus on nothing, as that part's removal does in
+ * a window (overlayLayer's keepModalFocus) — settings › 이모지's empty "이모지
+ * 추가" and a row's "⋯" gone with an emoji added or deleted once handed it to
+ * the list's search or the owners' switch. */
 export function spotOf(control: HTMLElement, anywhere = false): Spot | null {
+  if (control.closest("[data-focus-leaves]")) return null;
   const parent = control.parentElement;
   const dialog = control.closest("[role=dialog], dialog"), page = control.closest("[data-page-scroll]");
   if (!parent || (!anywhere && (!dialog || page && dialog.contains(page)))) return null;
@@ -311,9 +317,8 @@ function press(event: MouseEvent) {
 // itself as the next press or key takes the focus from it, before any click:
 // a date filter's range end holding "q", its "ⓧ" pressed within a moment of a
 // day picked in its calendar, was taken for that pick's refusal and got the
-// caret back, so the next letter went into the field the "ⓧ" had just emptied
-// (Notion's lets the caret go, seen 2026-12-03 in Chrome), and a Tab out of
-// it then came back to it.
+// caret back, so the next letter went into the field the "ⓧ" had just
+// emptied, and a Tab out of it then came back to it.
 function pressBegins() {
   pressed = null;
 }
@@ -325,6 +330,7 @@ function refused(field: HTMLElement) {
   if (!last || performance.now() - last.at > REFUSED_MS || field.getAttribute("aria-invalid") !== "true") return;
   if (!last.control.closest(SCOPE)?.contains(field) || !lostFrom(last.control) || !usable(field)) return;
   pressed = null;
+  if (field.closest("[data-refusals-keep-focus]")) return;
   field.focus();
 }
 

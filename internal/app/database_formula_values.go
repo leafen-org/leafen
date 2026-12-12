@@ -59,7 +59,7 @@ func databaseFormulaText(value any) string {
 	case databaseFormulaRichText:
 		return typed.plain()
 	case float64:
-		// A number that is no number reads as no text, as Notion's.
+		// A number that is no number reads as no text.
 		if math.IsNaN(typed) {
 			return ""
 		}
@@ -90,7 +90,7 @@ func (reference databaseFormulaReference) text() string {
 
 // databaseFormulaNumber is a value as arithmetic and the number functions
 // read it: a number as it is, an infinite one or one that is no number too,
-// as Notion's (seen 2026-11-14: round(1e308 * 10) and abs(-1e308 * 10) are
+// (round(1e308 * 10) and abs(-1e308 * 10) are
 // Infinity, round(sqrt(-1)) no number); true and false as 1 and 0; anything
 // else as the number its text spells, or 0. The editor reads them the same
 // way (formulaValues.ts toNumber).
@@ -154,7 +154,7 @@ func databaseFormulaSame(left, right any) bool {
 		return leftReference.Kind == rightReference.Kind && leftReference.ID == rightReference.ID
 	}
 	// Two numbers are the same as JavaScript's ===: no number is the same as
-	// none, not even itself, as Notion's (seen 2026-11-14: sqrt(-1) ==
+	// none, not even itself (sqrt(-1) ==
 	// sqrt(-1), equal() and includes() of it false, unique() keeps both);
 	// Infinity is itself.
 	leftNumber, leftIsNumber := left.(float64)
@@ -175,20 +175,19 @@ func databaseFormulaSame(left, right any) bool {
 // databaseFormulaBlank is an empty property's value (prop() reads one as
 // nil). Text that is empty, written "" or made, is text like any other:
 // "abc" > "" and "" == "" are true, while an empty property > "" and
-// == "" are false and != "" is true (Notion's, seen 2026-11-09 through its
-// API under a Notion test page).
+// == "" are false and != "" is true.
 func databaseFormulaBlank(value any) bool {
 	return value == nil
 }
 
 // databaseFormulaKeptResult is another formula's result as prop() reads it:
-// as it is, empty text it made too, as Notion's (seen 2026-11-14:
-// prop("format(1 / 0)") == "" is true). The editor reads it the same way
+// as it is, empty text it made too (prop("format(1 / 0)") == "" is true).
+// The editor reads it the same way
 // (formulaValues.ts FormulaPropertyResult).
 type databaseFormulaKeptResult struct{ value any }
 
 // databaseFormulaPropertyValue is what prop() reads: a property with nothing in
-// it is empty whatever its type, as Notion's formulas read it, so adding to it
+// it is empty whatever its type, so adding to it
 // counts it as 0 and most functions of it are empty too; a formula's result is
 // as it is.
 func databaseFormulaPropertyValue(value any) any {
@@ -219,9 +218,8 @@ func databaseFormulaFormat(value any) string {
 	case databaseFormulaRichText:
 		return typed.shown()
 	case []any:
-		// A number that is no number is left out of a list, as Notion's cell
-		// leaves it (seen 2026-11-14: [1e308 * 10, sqrt(-1), 1] shows
-		// "Infinity, 1").
+		// A number that is no number is left out of a list's cell ([1e308 * 10,
+		// sqrt(-1), 1] shows "Infinity, 1").
 		parts := make([]string, 0, len(typed))
 		for _, item := range typed {
 			if number, ok := item.(float64); ok && math.IsNaN(number) {
@@ -232,60 +230,13 @@ func databaseFormulaFormat(value any) string {
 		return strings.Join(parts, ", ")
 	case float64:
 		// An infinite number shows as format() writes it, "Infinity" and
-		// "-Infinity", and one that is no number as nothing, as Notion's
-		// cell (seen 2026-11-14).
+		// "-Infinity", and one that is no number as nothing.
 		if math.IsNaN(typed) || math.IsInf(typed, 0) {
 			return databaseFormulaText(typed)
 		}
 		return databaseFormulaShownNumber(typed)
 	}
 	return databaseFormulaText(value)
-}
-
-// databaseFormulaShownDecimals is the decimal places a number shows when
-// nothing chooses them.
-const databaseFormulaShownDecimals = 12
-
-// databaseFormulaShownNumber writes a number as a cell without a number
-// format shows it, as Notion's cells (seen 2026-11-14 under a Notion test page)
-// and the editor's (numberText.ts shownNumberText): a small number written
-// with an exponent below e-20 with as many decimal places as its exponent
-// says (3.33333e-7 is 0.0000003, 9.9e-11 0.00000000010); any other its own
-// text with the decimals past 12 dropped and the kept ones raised by one
-// in their last place when the first dropped is a digit of 5 or more, a
-// carry going into the whole part (0.9999999999999999 is 1.000000000000).
-// The text is read as written, so a large number's exponent counts among
-// its decimals: 3.3333333333333335e+21 is 3.333333333333, and
-// 1.234567891e+25, its kept "234567891e+2" raised as a number,
-// 1.23456789101, as Notion's.
-func databaseFormulaShownNumber(value float64) string {
-	text := databaseFormulaNumberText(value)
-	if _, exponent, ok := strings.Cut(text, "e-"); ok {
-		if places, err := strconv.Atoi(exponent); err == nil && places < 20 {
-			return databaseFormulaFixed(value, places)
-		}
-	}
-	sign := ""
-	if rest, ok := strings.CutPrefix(text, "-"); ok {
-		sign, text = "-", rest
-	}
-	whole, decimals, _ := strings.Cut(text, ".")
-	if len(decimals) > databaseFormulaShownDecimals {
-		kept := decimals[:databaseFormulaShownDecimals]
-		if next := decimals[databaseFormulaShownDecimals]; next >= '5' && next <= '9' {
-			digits := strings.TrimLeft(kept, "0")
-			kept = kept[:len(kept)-len(digits)] + databaseFormulaNumberText(databaseFormulaParseNumber(digits)+1)
-			if len(kept) > databaseFormulaShownDecimals {
-				whole = databaseFormulaNumberText(databaseFormulaParseNumber(whole) + databaseFormulaParseNumber(kept[:1]))
-				kept = kept[1:]
-			}
-		}
-		decimals = kept
-	}
-	if decimals == "" {
-		return sign + whole
-	}
-	return sign + whole + "." + decimals
 }
 
 // databaseFormulaNumberText writes a number as JavaScript's String() does.
@@ -437,7 +388,7 @@ func databaseFormulaBudget(value any) error {
 // date is a date, in a list too, a reference names its page or person, and a
 // number that is not finite, which JSON has no number for, is empty alone
 // (its cell's text is databaseFormulaFormat's) and its text in a list, as
-// Notion's API writes such a list (seen 2026-11-14: [1e308 * 10, sqrt(-1),
+// Notion's API writes such a list ([1e308 * 10, sqrt(-1),
 // 1] is "Infinity,,1").
 func databaseFormulaOutput(value any, top bool) any {
 	switch typed := value.(type) {
@@ -481,8 +432,8 @@ func databaseFormulaOutput(value any, top bool) any {
 // number keeps.
 const databaseFormulaKeptDecimals = 12
 
-// databaseFormulaKept is a formula property's result as Notion keeps it
-// (seen 2026-11-14 under a Notion test page): a number, and each number a list
+// databaseFormulaKept is a formula property's result as it is kept: a
+// number, and each number a list
 // holds itself (not one in a list within it), rounded to 12 decimal places —
 // 1/3 is 0.333333333333, 2/3 0.666666666667, 5e-13 1e-12, 4e-13 0, [1/3,
 // 2/3] "0.333333333333,0.666666666667", [[1/3]] "0.3333333333333333". Its
@@ -513,9 +464,8 @@ func databaseFormulaKept(value any) any {
 }
 
 // databaseFormulaKeptNumber rounds a number to the decimal places a formula
-// keeps as Notion's does, by moving the decimal point of the number's
-// shortest decimal text — as lodash's round() does, which matches every
-// number Notion's API served (2026-11-14: 999999999999.9999 is
+// keeps, by moving the decimal point of the number's
+// shortest decimal text — as lodash's round() does (999999999999.9999 is
 // 999999999999.9998, 123456789.12345679 is 123456789.1234568), where
 // multiplying by 10^12 and dividing back keeps them. Past 1e296 the moved
 // number is infinite, and the result no number.
@@ -543,9 +493,9 @@ func databaseFormulaMovedPoint(value float64, places int) float64 {
 var databaseFormulaUTCTime = regexp.MustCompile(`(?i)[T ]\d{2}:\d{2}\S*(?:z|[+-]00:?00)$`)
 
 // databaseFormulaPropertyDate is a date property's value as a formula reads
-// it: a time written in UTC keeps UTC's clock, as Notion keeps a date set in
-// UTC (seen 2026-11-12: format() writes "… 10:30 AM (UTC)" and the formula's
-// cell shows the viewer's clock naming it), as the editor reads it
+// it: a time written in UTC keeps UTC's clock (format() writes "… 10:30 AM
+// (UTC)" and the formula's cell shows the viewer's clock naming it), as the
+// editor reads it
 // (formula.ts). A time a formula works out on the viewer's clock is written
 // with "Z" too, so this is a property's reading only.
 func databaseFormulaPropertyDate(value any) any {

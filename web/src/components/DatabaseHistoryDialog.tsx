@@ -6,7 +6,7 @@ import { MenuIcon, X } from "@/icons/leafen";
 import { activeDateLocale } from "@/lib/i18n";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import {
-  groupPageHistoryVersions, pageHistoryAuthorKey, pageHistoryAuthorOf, pageHistoryTimeLabel, pageHistoryUnprofiledName, type PageHistoryGrouping,
+  groupPageHistoryVersions, pageHistoryAppActors, pageHistoryAuthorKey, pageHistoryAuthorOf, pageHistoryTimeLabel, pageHistoryUnprofiledName, type PageHistoryGrouping,
 } from "@/lib/pageHistoryGroups";
 import { pageHistoryTableKey, type PageHistoryRowMark } from "@/lib/pageHistoryChanges";
 import { inlineDatabaseName } from "@/lib/inlineDatabaseFullPage";
@@ -38,17 +38,14 @@ import styles from "./UpdatesPanelHistory.module.css";
 export type DatabaseHistoryTarget = { pageId: string; workspaceId: string; blockId: string; sourceId: string; title: string };
 
 /**
- * An inline database's own version history, as Notion's for one opened alone
- * (seen 2026-11-11): "버전 기록" over the database's name, its own versions
+ * An inline database's own version history: "버전 기록" over the database's name, its own versions
  * only — its rows made and edited, its views and properties, itself — the
  * rows the version made or changed outlined and stepped through ("1 / 2개
  * 변경 사항"). Its versions are its own updates, by the minute as a page's
- * are: those of each of its own sources, as Notion's lists both sources'
- * row edits of a database of two (seen 2026-11-30 in Chrome, in two tabs at
- * two times); not those of the sources it links (Notion's listed a linked
- * tab added to it, which Leafen's leaves out). Each version
+ * are: those of each of its own sources, a database of two listing both sources'
+ * row edits; not those of the sources it links. Each version
  * reads as the database opened alone, as a full-page database's version
- * does (seen the same day, one of one source and two of several): its name
+ * does (one of one source and two of several): its name
  * — one of several with none of its own "제목 없음" over the list and its
  * sources' names faded in the preview — over its tabs and the shown tab's
  * table then (PageHistoryDatabasePage).
@@ -130,7 +127,8 @@ export function DatabaseHistoryDialog({ database, session, initialId, onClose }:
     });
     return [listed.sort((left, right) => right.createdAt - left.createdAt), byVersion] as const;
   }, [database.pageId, items]);
-  const groups = useMemo(() => groupPageHistoryVersions(versions, grouping === "bookmark" ? "minute" : grouping), [grouping, versions]);
+  const groups = useMemo(() => groupPageHistoryVersions(versions, grouping === "bookmark" ? "minute" : grouping, pageHistoryAppActors(profiles)),
+    [grouping, profiles, versions]);
   const selectedGroup = groups.find((group) => group.versionIds.includes(selectedId)) ?? (selectedId ? undefined : groups[0]);
   const at = selectedGroup?.version.createdAt ?? 0;
 
@@ -167,14 +165,15 @@ export function DatabaseHistoryDialog({ database, session, initialId, onClose }:
       .map((source) => [pageHistoryTableKey(table.blockId, source.dataSourceId ?? ""), marked(source.rows)] as const)]), makers] as const;
   }, [itemOf, preview?.database, selectedGroup, versions]);
 
-  // Focus enters at the timeline's "타임라인 닫기", as the page's history window (PageHistoryDialog) and Notion's.
+  // Focus enters at the timeline's "타임라인 닫기", as in the page's history window (PageHistoryDialog).
   const { zIndex } = useOverlayLayer(true, {
     kind: "dialog", ref: panelRef, initialFocus: touch ? touchDoneRef : timelineCloseRef,
     onEscape: touch && touchVersionOpen ? () => setTouchVersionOpen(false) : onClose,
   });
   const locale = activeDateLocale();
   const timeLabel = (createdAt: number) => pageHistoryTimeLabel(createdAt, locale, pageHistoryTimeWords(t));
-  const actorLabel = (actorId: string) => profiles[actorId]?.displayName
+  // An app's own account reads "〈앱〉 (앱)", as in the page's history.
+  const actorLabel = (actorId: string) => (profiles[actorId]?.app ? t("updatesPanel:versions.byApp", { name: profiles[actorId].displayName }) : profiles[actorId]?.displayName)
     || (actorId === session.user.id ? session.user.name || t("updatesPanel:rows.bySelf") : pageHistoryUnprofiledName(actorId));
   const timelineToggle = (open: boolean) => (
     <button ref={open ? undefined : timelineCloseRef} type="button" className={styles.historyTimelineToggle} data-history-timeline-toggle

@@ -11,15 +11,6 @@
     "nextWeek": "နောက်အပတ်",
     "nextMonth": "နောက်လ"
   },
-  "weekdays": {
-    "sun": "နွေ",
-    "mon": "တနင်္လာ",
-    "tue": "အင်္ဂါ",
-    "wed": "ဗုဒ္ဓဟူး",
-    "thu": "ကြာသပတေး",
-    "fri": "သောကြာ",
-    "sat": "စနေ"
-  },
   "gridAriaLabel": "{{title}} ပြက္ခဒိန်",
   "cell": {
     "ariaLabel_other": "{{date}}၊ အချက် {{count}} ခု",

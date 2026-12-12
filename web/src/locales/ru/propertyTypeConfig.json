@@ -4,6 +4,8 @@
   "addRelationFirst": "Сначала добавьте свойство «Связь»",
   "choose": "Выбрать",
   "calculate": "Вычислить",
+  "rollupTargetTypeChangedBand": "У целевого свойства свёртки новый тип. Выберите это свойство снова, чтобы исправить.",
+  "rollupTargetTypeChangedTip": "У целевого свойства свёртки новый тип. Отредактируйте свойство, чтобы исправить.",
   "cancelRelationCreation": "Отменить создание связи",
   "defaultOptionName": "Вариант",
   "formula": "Формула",

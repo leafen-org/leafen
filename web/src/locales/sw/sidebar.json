@@ -47,6 +47,9 @@
   "logOut": "Toka kwenye akaunti",
   "logOutNoEmailTitle": "Toka kwenye kifaa hiki?",
   "logOutNoEmailBody": "Kivinjari hiki ndiyo njia pekee ya kuingia kwenye akaunti hii: ili uingie tena, utahitaji kifaa kingine kilichoingia katika akaunti au msimbo kutoka kwa msimamizi. Unaweza kuweka nenosiri au ufunguo wa kifaa kwanza katika Mipangilio → Akaunti.",
+  "logOutNoEmailBodyApp": "Programu hii ndiyo njia pekee ya kuingia kwenye akaunti hii: ili kuirudia, unahitaji kifaa kingine kilichoingia au msimbo kutoka kwa msimamizi. Unaweza kuweka nenosiri au passkey kwanza katika Mipangilio → Akaunti.",
+  "logOutWayBackUnreadBody": "Seva haipatikani ili kukagua kama akaunti hii ina njia nyingine ya kuingia mbali na kivinjari hiki. Ikiwa haina nyingine, kuirudia kunahitaji kifaa kingine kilichoingia au msimbo kutoka kwa msimamizi.",
+  "logOutWayBackUnreadBodyApp": "Seva haipatikani ili kukagua kama akaunti hii ina njia nyingine ya kuingia mbali na programu hii. Ikiwa haina nyingine, kuirudia kunahitaji kifaa kingine kilichoingia au msimbo kutoka kwa msimamizi.",
   "remoteSignOutUnresolved": "Umetoka katika kifaa hiki, lakini kikao cha seva bado kiko wazi. Jaribu tena au wasiliana na msimamizi wako.",
   "retryRemoteSignOut": "Jaribu tena",
   "pendingSignOutTitle": "Tupa mabadiliko ambayo hayajasawazishwa?",
@@ -75,6 +78,7 @@
   "quickFind": "Tafuta haraka",
   "shared": "Zilizoshirikiwa",
   "sharedPages": "Zilizoshirikiwa",
+  "startCollaboration": "Anza kushirikiana",
   "templates": "Violezo",
   "trash": "Tupio",
   "workspaceActions": "Vitendo vya nafasi ya kazi",
@@ -146,7 +150,7 @@
   "searchViews": "Tafuta mwonekano…",
   "openDatabase": "Fungua hifadhidata",
   "profiles": {
-    "addAccount": "Ongeza akaunti",
+    "addAccount": "Ongeza akaunti nyingine",
     "thisDevice": "Kifaa hiki",
     "openOwnSpace": "Fungua nafasi yangu mwenyewe kwenye kompyuta hii",
     "accountOptions": "Chaguo za akaunti",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Ongeza ujumbe",
   "membershipAskReason": "Sababu (hiari)",
   "membershipAskBand": "Uko hapa kama mgeni. Wanachama wanaweza kutumia nafasi yote ya kazi.",
+  "membershipAskBandNamed": "Wewe ni mgeni katika {{workspace}}. Wanachama wanaweza kutumia nafasi yote ya kazi.",
+  "membershipAskBandSend": "Omba uanachama",
   "membershipAskSheetTitle": "Omba ujiunge na {{workspace}}",
   "closeNewMenu": "Funga menyu mpya",
   "newMenuPage": "Ukurasa",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Tumia mpangilio wa mkono badala yake?",
   "manualOrderConfirmDetail": "Mpangilio wa mkono uliouweka awali katika {{section}} utaondolewa.",
   "manualOrderConfirmAction": "Badilisha hadi kwa mkono",
-  "githubSupport": "Saidia Leafen kwenye GitHub"
+  "githubSupport": "Saidia Leafen kwenye GitHub",
+  "workspaceUnread": "Nafasi za kazi hazijasomwa"
 }

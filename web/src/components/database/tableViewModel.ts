@@ -1,7 +1,7 @@
 import { compareGraphOrder, type GraphRow } from "@/contentGraph";
 import { keptItems, mapItems, moveItems, placesById, replaceItems, spliceItems, splicedBefore, workedOutBefore, type Places } from "@/lib/rowsReplaced";
 import type { StatusStage } from "./propertyStatusPolicy";
-import { resizeTableColumn } from "./tableInteractionModel";
+import { resizeTableColumn, tableColumnUnresizedWidth } from "./tableInteractionModel";
 import type { GroupPage } from "./GroupPageGlyph";
 import { orderViewProperties } from "./viewPropertyOrder";
 import { changesQueryAlone } from "./databasePersonalQuery";
@@ -12,8 +12,8 @@ export type TableTreeRow<Row> = { row: Row; depth: number; hasChildren: boolean 
 
 /**
  * The rows in order with, after each open row's sub-items, the place of its
- * "+ 새 하위 항목", which makes one, as Notion's table shows it (seen
- * 2026-10-10): a row with sub-items open, or one without opened to add one.
+ * "+ 새 하위 항목", which makes one: a row with sub-items open, or one without
+ * opened to add one.
  */
 export function withSubitemAdds<Row>(
   items: readonly TableTreeRow<Row>[],
@@ -67,8 +67,8 @@ export function projectVisibleProperties<Property extends TablePropertyLike>({
   const shown = ordered.filter((property) => property.type === "title"
     || (allowed ? allowed.includes(property.id) : !hidden.has(property.id)));
   const title = shown.find((property) => property.type === "title");
-  // The title sits where the view's order puts it, as Notion's (a private task
-  // database's status comes before it, seen 2026-11-05); first where the order doesn't name it.
+  // The title sits where the view's order puts it (a private task database's status comes
+  // before it); first where the order doesn't name it.
   if (!title || propertyOrder?.includes(title.id)) return shown;
   return [title, ...shown.filter((property) => property.id !== title.id)];
 }
@@ -81,8 +81,8 @@ export function orderTableProperties<Property extends TablePropertyLike>(
   return orderViewProperties([...properties].sort(compareGraphOrder), order);
 }
 
-// As Notion's, a row's sub-items show only once it is opened, each time the
-// view is shown (seen 2026-10-10: not kept across reloads, visits or views).
+// A row's sub-items show only once it is opened, each time the
+// view is shown.
 function projectHierarchy<Row extends TableRowLike>(
   rows: readonly Row[],
   expandedRowIds: ReadonlySet<string>,
@@ -148,9 +148,15 @@ export function projectTableRows<Row extends TableRowLike>({
   const hierarchy = projectHierarchy(rows, expandedRowIds);
   const groups: TableGroup<Row>[] = [];
   const byKey = new Map<string, TableGroup<Row>>();
+  // A sub-item shown under its row goes in that row's groups: its top row's,
+  // whose line comes before those under it.
+  let topKeys: ReadonlySet<string> = new Set([NO_GROUP]);
   for (const item of hierarchy) {
-    const keys = [groupKey(item.row) ?? ""].flat().map((key) => String(key).trim() || NO_GROUP);
-    for (const normalized of new Set(keys.length ? keys : [NO_GROUP])) {
+    if (item.depth === 0) {
+      const keys = [groupKey(item.row) ?? ""].flat().map((key) => String(key).trim() || NO_GROUP);
+      topKeys = new Set(keys.length ? keys : [NO_GROUP]);
+    }
+    for (const normalized of topKeys) {
       let group = byKey.get(normalized);
       if (!group) {
         group = { key: normalized, rows: [] };
@@ -290,7 +296,12 @@ function groupedWhole(rows: readonly TableRowLike[], expandedRowIds: ReadonlySet
     keysOf.set(row, groupKeys(groups));
     return groups.map(({ key }) => key);
   } });
-  for (const line of projected.rows) lineGroups.set(line, keysOf.get(line.row) ?? [NO_GROUP]);
+  // A line under another is in its top row's groups (projectTableRows).
+  let top: readonly string[] = [NO_GROUP];
+  for (const line of projected.rows) {
+    if (line.depth === 0) top = keysOf.get(line.row) ?? [NO_GROUP];
+    lineGroups.set(line, top);
+  }
   return { ...projected, described };
 }
 
@@ -306,11 +317,16 @@ function linesReplaced(kept: Grouped<{ key: string }>, from: readonly TableRowLi
     // A row under a closed one isn't in the table.
     const place = lineAt.get(row.id);
     if (place === undefined) continue;
-    const wasIn = lineGroups.get(kept.rows[place]);
+    const old = kept.rows[place], wasIn = lineGroups.get(old);
     if (!wasIn) return undefined;
-    const line = { ...kept.rows[place], row };
+    const line = { ...old, row };
+    // A line under another stays in its top row's groups; a row whose groups
+    // change takes the lines under it along: all are grouped again.
+    const now = old.depth > 0 ? wasIn : lineKeys(line, groupsOf);
+    if (old.depth > 0) lineGroups.set(line, wasIn);
+    else if (old.hasChildren && (now.length !== wasIn.length || now.some((key) => !wasIn.includes(key)))) return undefined;
     lines.set(place, line);
-    changes.push({ id: row.id, line, was: wasIn, now: lineKeys(line, groupsOf), moved: false });
+    changes.push({ id: row.id, line, was: wasIn, now, moved: false });
   }
   return { shown: replaceItems(kept.rows, lines), changes };
 }
@@ -374,17 +390,16 @@ function regrouped(kept: Grouped<{ key: string }>, { shown, changes }: { shown: 
 }
 
 /**
- * A column's width: the one it was given, else Notion's for a column nobody
- * resized (seen 2026-10-24 in tables made from Notion's menu, inline and
- * full page) — the title 280, any other 200.
+ * A column's width: the one it was given, else that of a column nobody
+ * resized (tableColumnUnresizedWidth).
  */
 export function tableColumnWidth(config: Record<string, unknown>, propertyId: string, type?: string) {
-  const fallback = type === "title" ? 280 : 200;
+  const fallback = tableColumnUnresizedWidth(type);
   const widths = config.propertyWidths;
   if (!widths || typeof widths !== "object" || Array.isArray(widths)) return fallback;
   const value = Number((widths as Record<string, unknown>)[propertyId]);
   if (!Number.isFinite(value) || value <= 0) return fallback;
-  // A status shown as a checkbox may be as narrow as the box, as a private task database's (Notion's 39, seen 2026-11-05).
+  // A status shown as a checkbox may be as narrow as the box, as a private task database's.
   const checkbox = Array.isArray(config.statusCheckboxColumns) && config.statusCheckboxColumns.includes(propertyId);
   return checkbox ? Math.max(32, Math.round(value)) : resizeTableColumn(value, type);
 }

@@ -32,7 +32,7 @@ import {
   type QueryBounds,
   type ViewFilterSeedValues,
 } from "./query";
-import { addDays, dateKey, formatDateForProperty, formatTimeDraft, shiftDateValueToDay, shownDate, shownDateKey, shownEndDate } from "./dateUtils";
+import { addDays, dateKey, formatDateForProperty, formatTimeDraft, rangeArrow, shiftDateValueToDay, shownDate, shownDateKey, shownEndDate } from "./dateUtils";
 import {
   galleryPresentationProperty,
   type GalleryPagePresentation,
@@ -41,7 +41,7 @@ import { pagesOver, presentedPagesById, rowPagesInOrder, type PagePresenting } f
 import { conditionalColorResolver } from "./conditionalColorModel";
 import { createListOperationCoordinator } from "./listViewModel";
 import { useWeekStartDay, weekOrder } from "@/lib/displayPreferences";
-import { calendarAnchorForLayout, calendarAnchorMoved, calendarShownMonth, calendarTitle, calendarTodayAnchor, layoutCalendarWeek, projectCalendarRows, weekShownMonth } from "./calendarViewModel";
+import { calendarAnchorForLayout, calendarAnchorMoved, calendarShownMonth, calendarTitle, calendarTodayAnchor, calendarWeekdayName, layoutCalendarWeek, projectCalendarRows, weekShownMonth } from "./calendarViewModel";
 import { ChevronLeft, ChevronRight } from "../icons";
 import styles from "./databaseSheet";
 import { viewShowsPageIcons } from "./CardTitleIcon";
@@ -203,22 +203,21 @@ export function CalendarView({
     bounds: { formula: snapshot.queryBounds.formula, projection: snapshot.queryBounds.formula.rollup },
   }), [propertyValueContext, props, snapshot.queryBounds]);
   const dateOf = useCallback((row: Page) => dateProp ? viewDateValue(row, dateProp, dateContext) : undefined, [dateContext, dateProp]);
-  // A timed date's time at the end of its card's name line, in the date's
-  // own time format: its start's on the card that starts it, and its end's
-  // after "→" where that card also ends it on another day; a week's card that
-  // goes on from the week before shows none (Notion's, seen 2026-11-11:
-  // "오전 9:00", "오전 9:00 → 오후 6:30", over two weeks "오전 9:00" and none).
+  // A timed date's time at the end of its card's name line, in the date's own
+  // time format: its start's on the card that starts it, and its end's after
+  // "→" where that card also ends it on another day; a week's card that goes
+  // on from the week before shows none.
   const timeFormat = dateProp?.config?.timeFormat;
   const cardTime = useCallback((row: Page, continuesBefore: boolean, continuesAfter: boolean) => {
     const value = dateOf(row), start = shownDate(value), end = shownEndDate(value);
     if (continuesBefore || !start?.time || timeFormat === "hidden") return "";
     const clock = (time: string) => formatTimeDraft(time, timeFormat);
-    return !continuesAfter && end?.time && dateKey(end.date) !== dateKey(start.date) ? `${clock(start.time)} → ${clock(end.time)}` : clock(start.time);
+    return !continuesAfter && end?.time && dateKey(end.date) !== dateKey(start.date) ? `${clock(start.time)} ${rangeArrow()} ${clock(end.time)}` : clock(start.time);
   }, [dateOf, timeFormat]);
   // Weekends show unless the view hides them.
   const showWeekends = view.config?.showWeekends !== false;
   const calendarLayout = view.config?.calendarLayout ?? "month";
-  // "페이지 아이콘 표시" and "페이지 제목 줄바꿈", as Notion's calendar (seen 2026-10-05).
+  // "페이지 아이콘 표시" and "페이지 제목 줄바꿈".
   const pageIcons = viewShowsPageIcons(view.config ?? {});
   const wrapTitles = view.config?.calendarWrapTitles === true;
   const anchorIdentity = `${snapshot.dataSource.id}:${snapshot.view.id}:${dateProp?.id ?? ""}`;
@@ -229,18 +228,18 @@ export function CalendarView({
     anchorIdentityRef.current = anchorIdentity;
   }, [anchorIdentity]);
   const weekStart = useWeekStartDay();
-  // A changed unit goes where Notion's goes, in the same frame (calendarAnchorForLayout).
+  // A changed unit goes to today's week or the month shown, in the same frame (calendarAnchorForLayout).
   const [anchorLayout, setAnchorLayout] = useState(calendarLayout);
   if (anchorLayout !== calendarLayout) {
     setAnchorLayout(calendarLayout);
     setAnchor((current) => calendarAnchorForLayout(current, calendarLayout, weekStart));
   }
   const gridRef = useRef<HTMLDivElement>(null), { cells, ownPage, scrolled } = useCalendarCells(anchor, calendarLayout, weekStart, gridRef);
-  // Its date shows on the cards too while the view shows it, as Notion's (seen 2026-11-06).
+  // Its date shows on the cards too while the view shows it.
   const metaProps = useMemo(() => visibleViewProperties(props, view, snapshot.queryBounds).filter((property) => property.type !== "title"),
     [props, snapshot.queryBounds, view]);
   const dateAdapters = useMemo(() => ({
-    // A date sits on the day and time it shows for the viewer, as Notion's calendar places it.
+    // A date sits on the day and time it shows for the viewer.
     dateKey: (row: Page) => dateProp ? shownDateKey(dateOf(row)) : "",
     endKey: (row: Page) => { const end = dateProp ? shownEndDate(dateOf(row)) : null; return end ? dateKey(end.date) : ""; },
     time: (row: Page) => dateProp ? shownDate(dateOf(row))?.time ?? "" : "",
@@ -270,7 +269,7 @@ export function CalendarView({
     for (const card of gridRef.current?.querySelectorAll<HTMLElement>("[data-calendar-lane]") ?? []) {
       const lanes = (next[card.dataset.calendarWeek ?? ""] ??= []), lane = Number(card.dataset.calendarLane);
       // Its own content and 2px over and under, not the line's height it was stretched to.
-      // A card is 28px at least, a name alone 21px on it (Notion's, seen 2026-11-06).
+      // A card is 28px at least, a name alone 21px on it.
       // A chosen card's halo lies over it and takes no room of its own.
       const content = Math.max(28, [...card.children].reduce((sum, child) => sum
         + ((child as HTMLElement).dataset.cardChosen === undefined ? (child as HTMLElement).offsetHeight : 0), 4));
@@ -281,12 +280,11 @@ export function CalendarView({
   });
   // A line not measured yet is a card's height: its name and a line for each
   // shown value. A week keeps one line however few its cards, so a week with
-  // none is as tall as one with a card (Notion's, seen 2026-11-11: 140px with
-  // three values shown, 124 at least).
+  // none is as tall as one with a card.
   const cardLine = 28 + 24 * metaProps.length;
   // Its cards are chosen as a board's are (cardSelection.tsx): a drag from its
   // days' empty room chooses those it touches, and a right press chooses the
-  // card it opens the menu of (Notion's, seen 2026-11-12).
+  // card it opens the menu of.
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: (rowId) => openRow(rowId),
     room: '[role="gridcell"], [role="row"]', marqueeIn: '[role="grid"]',
     onTrash: readOnly || !operations.trashRows ? undefined : (ids) => void operations.trashRows?.(ids).catch((error) => operations.onError(error, operationContext("trash"))),
@@ -347,8 +345,8 @@ export function CalendarView({
     moveRowToDay(row, addDays(start, delta));
   }
 
-  // A card's drag within this calendar (a mouse's by the pointer's events,
-  // pointerDrag); the day it is dropped on takes the row's date, and the card dropped is chosen and stays chosen through ⌘Z, as a board's (Notion's, seen 2026-11-17).
+  // A card's drag within this calendar (a mouse's by the pointer's events, pointerDrag); the day it is dropped on takes the row's date, and the card dropped is chosen
+  // and stays chosen through ⌘Z, as a board's.
   const calendarId = useId();
   const dragKind = `calendar-card:${calendarId}`;
   const latest = useRef({ readOnly: readOnly || datesFixed, pagesById, cells, moveRowToDay, choose: selection.choose });
@@ -403,8 +401,7 @@ export function CalendarView({
 
   // On its database's own page a month shown by ‹, › or 오늘 is shown from the
   // page's top, title and toolbar over its first week; inline, the page stays
-  // where it was (Notion's, seen 2026-11-12 and 2026-11-15 from 300 and 872
-  // down; inline seen 2026-11-15 under thirty lines).
+  // where it was.
   function showMonth(next: (current: Date) => Date) {
     setAnchor(next);
     if (ownPage && calendarLayout === "month") gridRef.current?.closest("[data-page-scroll]")?.scrollTo({ top: 0 });
@@ -425,13 +422,12 @@ export function CalendarView({
   const todayKey = dateKey(new Date());
   const weekdayKeys = weekOrder(WEEKDAYS, weekStart).filter((day) => showWeekends || (day !== "sun" && day !== "sat"));
 
-  // A phone draws Notion's small month of dots, its days opening their items
+  // A phone draws a small month of dots, its days opening their items
   // (PhoneCalendarMonth), a week under its month's name too; its toolbar has
-  // no "날짜 없음", as Notion's (seen 2026-11-04). A day's items go in the
-  // order they start, one without a time at its day's start, in the view's
-  // order where they start together; only a timed one shows its date: its
-  // time alone, "start-end" within the day, the whole range over days
-  // (Notion's, seen 2026-11-12 at 402pt).
+  // no "날짜 없음". A day's items go in the order they start, one without a time
+  // at its day's start, in the view's order where they start together; only
+  // a timed one shows its date: its time alone, "start-end" within the day,
+  // the whole range over days.
   if (phone) {
     const startOf = (row: Page) => { const start = shownDate(dateOf(row)); return start ? `${dateKey(start.date)} ${start.time || "00:00"}` : ""; };
     const rowsOn = (day: Date) => {
@@ -451,7 +447,7 @@ export function CalendarView({
     };
     return (
       <div className={styles.calendar} data-layout={calendarLayout}>
-        <PhoneCalendarMonth title={title} weekdays={weekdayKeys.map((day) => t(`calendarView:weekdays.${day}`))} weeks={weeks}
+        <PhoneCalendarMonth title={title} weekdays={weekdayKeys.map((day) => calendarWeekdayName(day, activeDateLocale()))} weeks={weeks}
           month={calendarLayout === "month" ? month.getMonth() : null}
           previousLabel={t(calendarLayout === "week" ? "calendarView:toolbar.previousWeek" : "calendarView:toolbar.previousMonth")}
           nextLabel={t(calendarLayout === "week" ? "calendarView:toolbar.nextWeek" : "calendarView:toolbar.nextMonth")}
@@ -470,9 +466,9 @@ export function CalendarView({
       <div className={styles.calendarToolbar} data-sticky-head="">
         <div className={styles.calendarTitle}>{title}</div>
         <div className={styles.calendarControls} data-edit-control>
-          <DatabaseViewControls><UndatedRowsMenu key={anchorIdentity} rows={projected.undated} readOnly={readOnly || datesFixed}
+          <DatabaseViewControls><UndatedRowsMenu key={anchorIdentity} rows={projected.undated} readOnly={readOnly || datesFixed} reader={readOnly}
             onAssignToday={row => moveRowToDay(row, new Date())} onOpen={openRow} rowRef={cardRef} /></DatabaseViewControls>
-          {/* ‹ 오늘 ›, as Notion's (seen 2026-10-07), its arrows 20px. */}
+          {/* ‹ 오늘 ›, its arrows 20px. */}
           <button type="button" className={styles.calendarNavButton} aria-label={t(calendarLayout === "week" ? "calendarView:toolbar.previousWeek" : "calendarView:toolbar.previousMonth")} onClick={() => moveAnchor(-1)}>
             <ChevronLeft size="regular" />
           </button>
@@ -487,7 +483,7 @@ export function CalendarView({
       <div ref={gridRef} className={styles.calendarGrid} role="grid" aria-label={t("calendarView:gridAriaLabel", { title })} aria-colcount={showWeekends ? 7 : 5} aria-rowcount={Math.ceil(cells.length / 7) + 1}
         data-weekends={showWeekends ? undefined : "hidden"}>
         <div className={styles.calendarGridWeek} role="row">
-          {weekdayKeys.map((day) => <div key={day} className={styles.calendarWeekday} role="columnheader" data-sticky-head="">{t(`calendarView:weekdays.${day}`)}</div>)}
+          {weekdayKeys.map((day) => <div key={day} className={styles.calendarWeekday} role="columnheader" data-sticky-head="">{calendarWeekdayName(day, activeDateLocale())}</div>)}
         </div>
         {weeks.map(({ days, cards }, weekIndex) => (
           <CalendarWeek key={`week-${weekIndex}`} weekIndex={weekIndex} days={days} cards={cards} heights={laneHeights[weekIndex]} cardLine={cardLine}

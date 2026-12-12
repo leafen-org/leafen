@@ -12,14 +12,11 @@ import { bringLineOver } from "@/lib/phoneLineInSight";
  * The window stays where it was while the sheet is open, so the line
  * commented on stays in sight in the dim page: iPhone Safari scrolls the
  * window up to the field the sheet focuses though it shows over the keyboard
- * (seen 2026-11-11: 168px, the top bar and the lines under it out of sight),
  * and is put back. The page under it is scrolled as far as that line needs to
  * stand 10 over the sheet, as over the editing tools, from where they stood
  * as the sheet came, and as its words take more lines (2026-11-11: a line
  * right over the tools on the keyboard was under the sheet's top, 25px in
- * iPhone Safari and 18px in Android Chrome). Notion's sheet stands at the
- * page's foot, behind the keyboard, and Safari scrolls the line out of sight
- * to show it.
+ * iPhone Safari and 18px in Android Chrome).
  */
 export function usePhoneSheetTop(ref: RefObject<HTMLElement | null>, on: boolean, blockId?: string | null) {
   const [top, setTop] = useState<number | null>(null);

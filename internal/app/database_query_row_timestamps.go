@@ -7,8 +7,8 @@ import (
 )
 
 // A row page's created and last edited times are query properties of their
-// own, so the public data source query can sort and filter on them as Notion
-// does, without a property of that type. They take part in evaluation only:
+// own, so the public data source query can sort and filter on them without
+// a property of that type. They take part in evaluation only:
 // result rows never carry them, and nothing in the product graph names them.
 
 const (
@@ -30,7 +30,7 @@ func addDatabaseQueryRowTimestampProperties(context *databaseQueryContext, dataS
 // databaseQueryRowWithTimestamps is the row as filters and sorts see it:
 // its page's created and edited times and people, under the synthetic
 // timestamp properties and under each property of those types, which shows
-// them as Notion's does.
+// them.
 func databaseQueryRowWithTimestamps(
 	row databaseQueryRow, stored storedDatabaseQueryRow, context databaseQueryContext,
 ) databaseQueryRow {

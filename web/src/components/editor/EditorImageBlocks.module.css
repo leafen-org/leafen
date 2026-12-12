@@ -1,7 +1,7 @@
 /* Image */
-/* 8px over and under a picture in its block (Notion's: picture + 16), the
+/* 8px over and under a picture in its block (picture + 16), the
    picture 2px in from the column at most (704 of 708), a full width page's
-   too (seen 2026-11-27: 1217 of its 1233 page, a 1600px picture). */
+   too (1217 of its 1233 page, a 1600px picture). */
 .imageBlock {
   margin: 3px 0;
   width: 100%;
@@ -14,11 +14,10 @@
 .imageBlock[data-align="right"]:not([data-sized="true"]) .imageFrame {
   margin-inline-start: auto;
 }
-/* Its tools stand 4px in from its top right and are cut at its sides, as
-   Notion's (seen 2026-11-16: a 120px picture's group cut at its left edge,
-   comment and alignment out of sight), so a narrow picture's tools never
-   cover its block's handle beside it. Cut across alone: the alignment
-   choices hang below a short one. */
+/* Its tools stand 4px in from its top right and are cut at its sides (a
+   120px picture's group cut at its left edge, comment and alignment out of
+   sight), so a narrow picture's tools never cover its block's handle beside
+   it. Cut across alone: the alignment choices hang below a short one. */
 .imageFrame {
   position: relative;
   width: fit-content;
@@ -29,12 +28,12 @@
   margin-inline-start: 2px;
 }
 /* A sized picture fills its block but its 2px each side, so dragging its
-   handle never moves its other edge (seen 2026-11-06: a left one went 416 → 414). */
+   handle never moves its other edge (otherwise a left one went 416 → 414). */
 .imageBlock[data-sized="true"] .imageFrame {
   margin-inline-start: 2px;
 }
-/* A sized picture is drawn at its size, past its own width too, as Notion's
-   (seen 2026-11-07: a 300px picture dragged out 80px became 416 wide). */
+/* A sized picture is drawn at its size, past its own width too (a 300px
+   picture dragged out 80px becomes 416 wide). */
 .imageBlock[data-sized="true"] .imageFrame:not([data-failed="true"]) {
   width: calc(100% - 4px);
 }
@@ -69,8 +68,8 @@
   display: block;
   max-width: 100%;
 }
-/* What a linked picture leads to, with the pointer on it, as Notion's (seen
-   2026-11-12): the picture 30% darker, a shade 88px up from its foot, and 12px
+/* What a linked picture leads to, with the pointer on it: the picture 30%
+   darker, a shade 88px up from its foot, and 12px
    in, 8px up, its link in 12px white — a page's 20px icon 8px before its title,
    or a 16px arrow 4px before a site — then a 24px pencil; all fading in over
    200ms, whether the block is chosen or not. */
@@ -173,11 +172,11 @@
   background: rgba(227, 226, 224, 0.25);
   outline: none;
 }
-/* Tall as its shape asks, past the window if need be, as Notion's (seen 2026-11-05: 704×1760). */
+/* Tall as its shape asks, past the window if need be (704×1760). */
 .imageFrame img {
   display: block;
   max-width: 100%;
-  /* Notion's picture is cut 2px round (measured 2026-11-01). */
+  /* The picture is cut 2px round. */
   border-radius: 2px;
   object-fit: contain;
 }
@@ -185,9 +184,8 @@
 .embedFrame:hover .imageActions { opacity: 1; pointer-events: auto; }
 .videoBlock[data-align="center"], .pdfBlock[data-align="center"], .embedBlock[data-align="center"] { margin-inline-start: auto; margin-inline-end: auto; }
 .videoBlock[data-align="right"], .pdfBlock[data-align="right"], .embedBlock[data-align="right"] { margin-inline-start: auto; }
-/* The sides' resize handles, as Notion's (seen 2026-10-07; its resizer's
-   code, read 2026-11-01): 15px strips, on hover fading in over 200ms a dark
-   6 × 48 pill with a white edge, 4.5px inside each side, halfway down. */
+/* The sides' resize handles: 15px strips, on hover fading in over 200ms a
+   dark 6 × 48 pill with a white edge, 4.5px inside each side, halfway down. */
 .imageResizeHandle {
   position: absolute;
   top: 0;
@@ -231,7 +229,7 @@
   opacity: 1;
   outline: none;
 }
-/* The image's own tools on hover, as Notion's (seen 2026-10-07): a white
+/* The image's own tools on hover: a white
    group 4px from its top right, 24px buttons, the alignment choices below. */
 .imageActions {
   position: absolute;
@@ -255,10 +253,9 @@
   pointer-events: auto;
 }
 /* A touch screen shows a video's, a PDF's and an embed's tools without a
-   pointer, as Notion's iPad (seen 2026-11-13 in iPad Safari 834 wide: a
-   video's comment, original and menu; a PDF's comment, alignment, download
-   and menu; an embed's comment, alignment, original and menu), a picture's
-   staying away as there. Their caption and a PDF's full screen are the
+   pointer (at 834 wide: a video's comment, original and menu; a PDF's
+   comment, alignment, download and menu; an embed's comment, alignment,
+   original and menu), a picture's staying away as there. Their caption and a PDF's full screen are the
    block menu's there. */
 :global([data-touch="true"]) .imageActions:is([data-image-tools="video"], [data-image-tools="pdf"], [data-image-tools="embed"], [data-image-tools="web"]) {
   opacity: 1;
@@ -267,14 +264,14 @@
 :global([data-touch="true"]) .imageActions :is([data-image-tool="caption"], [data-image-tool="full-screen"]) {
   display: none;
 }
-/* A phone's video and embed keep their "⋯" alone, as Notion's iPhone (seen
-   2026-11-13 in Safari 402 wide: 14px in from the block's top right). */
+/* A phone's video and embed keep their "⋯" alone, 14px in from the block's
+   top right. */
 :global([data-phone="true"]) .imageActions:is([data-image-tools="video"], [data-image-tools="embed"], [data-image-tools="web"]) > :not([data-image-tool="menu"]) {
   display: none;
 }
 /* A media block picked as a block keeps its tools and resize handles under
-   the pointer, its selection's blue under them, as Notion's (seen
-   2026-11-12: a picture picked by a press beside it or by the arrow keys). */
+   the pointer, its selection's blue under them (a picture picked by a press
+   beside it or by the arrow keys). */
 .imageActions button,
 .imageAltBadge button {
   display: inline-flex;
@@ -286,14 +283,14 @@
   padding: 0;
   border-radius: 4px;
   background: transparent;
-  /* The same in both themes, as Notion's (measured 2026-11-05). */
+  /* The same in both themes. */
   color: rgb(142, 139, 134);
 }
 .imageActions .imageToolComment {
   width: 28px;
 }
 /* With discussions on the picture the tool shows their count, 12px beside
-   the bubble, and the side mark goes (Notion's, seen 2026-11-09). */
+   the bubble, and the side mark goes. */
 .imageActions .imageToolComment[data-count] {
   width: auto;
   gap: 2px;
@@ -311,9 +308,8 @@
   outline: none;
 }
 /* A picture with alt text keeps "ALT" 4px in from its foot's end, drawn as
-   its tools are and there without the pointer on it, as Notion's (seen
-   2026-11-12: a 28px tile at 1064..1092 × 579..607 on a picture ending at
-   1096 × 611). */
+   its tools are and there without the pointer on it (a 28px tile at
+   1064..1092 × 579..607 on a picture ending at 1096 × 611). */
 .imageAltBadge {
   position: absolute;
   inset-block-end: 4px;
@@ -325,8 +321,8 @@
   background: var(--media-tools-bg);
   box-shadow: var(--media-tools-shadow);
 }
-/* Its window, as Notion's (seen 2026-11-12): 310 wide, 12px in, why alt text
-   helps in 14/21 grey round its close button, the field 29 high under it. */
+/* Its window: 310 wide, 12px in, why alt text helps in 14/21 grey round its
+   close button, the field 29 high under it. */
 .imageAltWindow {
   position: fixed;
   width: min(310px, calc(100vw - 2 * var(--popover-edge)));
@@ -420,8 +416,8 @@
 .caption:focus-visible {
   outline: none;
 }
-/* Its "캡션 작성" while empty and the caret is in it, the caret before it, as
-   Notion's (seen 2026-11-06), whose empty caption is gone once left. The empty
+/* Its "캡션 작성" while empty and the caret is in it, the caret before it;
+   an empty caption is gone once left. The empty
    mark is on the caption's text, inside the caption. */
 .caption[data-caret="true"] [data-empty="true"]::before {
   content: attr(data-placeholder);
@@ -454,7 +450,7 @@
   background: var(--bg-hover);
   color: var(--text-default);
 }
-/* An image that couldn't be loaded (ImageLoadFailure.tsx), as Notion's: a
+/* An image that couldn't be loaded (ImageLoadFailure.tsx): a
    grey square across the image's width, 8px 16px inside, a 48px picture 14px
    over a 14px line and its link, and the address 14px under in 12px. */
 .imageFrame[data-failed="true"] {
@@ -485,7 +481,7 @@
   font-size: 14px;
   line-height: 20px;
 }
-/* Notion's "자세히 알아보기" to its help is left out, its line kept. */
+/* No "자세히 알아보기" link to a help page; its line kept. */
 .imageFailureLink {
   height: 20px;
 }

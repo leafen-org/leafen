@@ -1,6 +1,6 @@
 /* A slash item's block drawn small above its description in the dark tip:
-   140×100 with 4px corners and 6px under it, as Notion's picture (seen
-   2026-10-01). The sample sits on a light page in both themes. */
+   140×100 with 4px corners and 6px under it. The sample sits on a light
+   page in both themes. */
 .preview {
   display: flex;
   flex-direction: column;

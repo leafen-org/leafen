@@ -9,7 +9,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Workspace search analytics records, as Notion's does, what members search
+// Workspace search analytics records what members search
 // for in a workspace and whether a search opened a result, and shows the
 // workspace owner the queries more than one member searched more than once,
 // with their searches, unique searchers and clicks, never who searched.

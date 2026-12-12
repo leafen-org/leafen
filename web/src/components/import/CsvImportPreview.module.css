@@ -1,5 +1,4 @@
-/* The table an import makes, at the right of the CSV window, as Notion's
-   (seen 2026-10-01): its name, its "표" view and the CSV's rows as the import
+/* The table an import makes, at the right of the CSV window: its name, its "표" view and the CSV's rows as the import
    reads them. */
 .preview {
   display: flex;
@@ -16,8 +15,7 @@
 }
 
 /* The table's name stays gray, its file's name too, until the columns are
-   set, as Notion's (seen 2026-11-15, 1440 dark: rgb(173, 169, 163) over
-   the blank table, the words' white over the set one). */
+   set. */
 .previewTitle {
   display: flex;
   align-items: center;
@@ -44,7 +42,7 @@
   margin-inline-start: 3px;
 }
 
-/* The set table stands as Notion's (measured 2026-11-15, 1440 dark): the
+/* The set table stands: the
    pane 36px in at its top, the name in a 32px row 4px under that and 12px
    over the views' bar, a 40px bar whose "표" pill (32px) stands in its middle,
    and the table's heads right under the bar. */
@@ -123,7 +121,7 @@
   white-space: nowrap;
 }
 
-/* Rows as Notion's preview table's (measured 2026-11-15, 1440 dark): a cell
+/* Rows: a cell
    37px with a 1px line under it, so the rows stand 38px apart, its words'
    line 21px in its middle; the heads 36px, 8px in. A table cell's height
    here is its box's, its line under it included; its words keep no padding
@@ -160,7 +158,7 @@
   font-weight: 500;
 }
 
-/* A new table no column is the title of, as Notion's (seen 2026-11-12): the
+/* A new table no column is the title of: the
    whole pane holds a struck eye (32px, graIcoDis) over "미리보기 사용 불가"
    (14/500) and why (14/400), both texSec, 9px apart, a little above its
    middle. */
@@ -218,7 +216,7 @@
 }
 
 /* A number reads right-aligned, a checkbox as its box and a select's names as
-   chips in colors of their own, as Notion's preview draws them. */
+   chips in colors of their own. */
 .previewTable td[data-type="number"] {
   text-align: end;
 }

@@ -11,7 +11,7 @@ import type { PageActionAccess } from "@/workspaceMembershipWire.generated";
 
 import styles from "./PageCopying.module.css";
 
-/** Where the bar names a page's last edit, a copy being made counts, as Notion's does. */
+/** Where the bar names a page's last edit, a copy being made counts. */
 export function PageCopyPercent({ percent }: { percent: number }) {
   const { t } = useTranslation("topBar");
   if (percent === pageCopyDone) {
@@ -81,7 +81,7 @@ export function PageCopyFollow({ session, pageId, onProgress }: { session: Sessi
 
 const NOTICE_AFTER_MS = 2_000;
 
-/** A copy takes minutes when big: past the moment one expects, it says so until it ends, as Notion's (seen 2026-11-05). */
+/** A copy takes minutes when big: past the moment one expects, it says so until it ends. */
 export function PageCopyNotice() {
   const { t } = useTranslation("moveToDialog");
   const toast = useOptionalProductToast();

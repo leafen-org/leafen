@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -65,17 +66,35 @@ func authorizeDatabaseDataSourceSession(event *core.RequestEvent) (authorization
 }
 
 func moveDatabaseDataSource(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error {
+	input := databaseDataSourceMoveRequest{}
+	bound := event.BindBody(&input) == nil
+	asked := func(actorID string) dataSourceMoveAsk {
+		return dataSourceMoveAsked("data-source-move", actorID, strings.TrimSpace(event.Request.PathValue("pageId")),
+			strings.TrimSpace(event.Request.PathValue("dataSourceId")), input.RequestID,
+			strings.TrimSpace(input.DatabaseID), strings.TrimSpace(input.PageID), strconv.FormatBool(input.MoveViews))
+	}
+	// Sent again under its request ID, it is the move taken (data_source_move_taken_before.go).
+	if user, signedIn := authenticatedUser(event); signedIn && bound {
+		ask := asked(user.Id)
+		viewID := ask.ViewID
+		if input.MoveViews {
+			viewID = ""
+		}
+		if answered, err := answerDataSourceMoveTakenBefore(event, user.Id, input.RequestID, ask, viewID,
+			"The database changed during the move, so the data source couldn't be moved."); answered {
+			return err
+		}
+	}
 	authorization, ok, err := authorizeDatabaseDataSourceSession(event)
 	if !ok {
 		return err
 	}
-	input := databaseDataSourceMoveRequest{}
-	if event.BindBody(&input) != nil {
+	if !bound {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, "Choose where to move it.")
 	}
 	request := dataSourceMoveRequest{
 		DatabaseID: strings.TrimSpace(input.DatabaseID), PageID: strings.TrimSpace(input.PageID), MoveViews: input.MoveViews,
-		NamedAfterSource: true,
+		NamedAfterSource: true, Ask: asked(authorization.Identity.PrincipalID),
 	}
 	target, spec, err := resolveDataSourceMoveTarget(event.App, authorization.Identity, request)
 	if err != nil {
@@ -99,8 +118,12 @@ func moveDatabaseDataSource(event *core.RequestEvent, ygo *pocketBaseYgoPersiste
 		}
 	}
 	if target.PageID == authorization.Container.PageID {
-		err := applyNotionDataSourceMutation(
-			event.Request.Context(), ygo, authorization, "database-data-source-move:"+newDiagnosticReference(),
+		mutationID := "database-data-source-move:" + newDiagnosticReference()
+		if request.Ask.MutationID != "" {
+			mutationID = request.Ask.MutationID
+		}
+		err := applyNotionDataSourceMutationReach(
+			event.Request.Context(), ygo, authorization, mutationID,
 			func(txApp core.App, current notionDatabaseRowPageAuthorization, doc *crdt.Doc) ([]graphOperation, error) {
 				if !spec.NewDatabase {
 					currentTarget, err := authorizeDataSourceMoveContainer(txApp, current.Identity, target.ContainerID)
@@ -112,7 +135,7 @@ func moveDatabaseDataSource(event *core.RequestEvent, ygo *pocketBaseYgoPersiste
 				named.ViewName = dataSourceMoveViewName(current.Container.Title)
 				return planNotionDataSourceMove(txApp, doc, current, target, named)
 			},
-			nil,
+			nil, false, request.Ask.Hash,
 		)
 		if err != nil {
 			return databaseDataSourceError(event, err, "move")
@@ -156,8 +179,7 @@ func trashDatabaseDataSource(event *core.RequestEvent, ygo *pocketBaseYgoPersist
 }
 
 // restoreDatabaseDataSource takes a source this page's database sent to the
-// trash back into it, as the trash notice's "실행 취소" asks (Notion's,
-// seen 2026-11-02).
+// trash back into it, as the trash notice's "실행 취소" asks.
 func restoreDatabaseDataSource(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error {
 	user, ok := authenticatedUser(event)
 	if !ok {

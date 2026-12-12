@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { EyeSlashIcon, LockIcon } from "@/icons/leafen";
 import styles from "./PropertyAccessMarks.module.css";
 
-/** The lock a restricted property's name shows, to everyone, as Notion's (seen 2026-10-12). */
+/** The lock a restricted property's name shows, to everyone. */
 export function PropertyAccessLock() {
   const { t } = useTranslation("tableView");
   return (
@@ -12,7 +12,7 @@ export function PropertyAccessLock() {
   );
 }
 
-/** A value the reader may not see: "사용 권한 없음" beside a struck eye, as Notion's. */
+/** A value the reader may not see: "사용 권한 없음" beside a struck eye. */
 export function PropertyNoAccessValue() {
   const { t } = useTranslation("tableView");
   return (

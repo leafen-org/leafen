@@ -10,6 +10,8 @@
   "editProperty": "속성 편집",
   "verified": "인증 완료",
   "verifiedUntil": "{{date}}까지 인증 유효",
+  "verifiedForTip": "<name>{{name}}</name>님이 {{start}} → {{end}}({{time}}) 동안 인증했습니다.",
+  "verifiedOnTip": "<name>{{name}}</name>님이 {{date}}에 인증",
   "verificationFilterVerified": "인증 완료",
   "verificationFilterExpired": "만료",
   "verificationFilterEmpty": "비어 있음",

@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Users",
+    "managed": "Managed accounts",
     "email": "Email delivery",
     "providers": "Sign-up and login",
     "map": "Map",
     "updates": "Updates",
     "newVersion": "New version available",
     "data": "Backups",
-    "apps": "Apps",
+    "apps": "App catalog",
     "tunnel": "Access from outside",
     "general": "General",
     "standby": "Standby server",
-    "restore": "Restore and move"
+    "restore": "Restore and move",
+    "services": "Services"
+  },
+  "page": {
+    "title": "Server admin",
+    "back": "Back to Leafen",
+    "readFailed": "Couldn’t load Server admin.",
+    "unanswered": "The server hasn’t answered yet."
   },
   "email": {
     "title": "SMTP email delivery",
@@ -201,6 +209,12 @@
     "confirmResetLinkDetail": "They’re logged out of every browser and app, their AI connections end, and their password stops working. You get a link for them to choose a new one.",
     "passwordResetLink": "Ended every login and AI connection of {{name}} and made a link to choose a new password.",
     "twoStepTurnedOff": "Turned off 2-step verification for {{name}}. Where this server sends mail, they get an email saying so.",
+    "ownerBadge": "Server owner",
+    "handOnOwnership": "Pass on server ownership",
+    "confirmHandOnOwnership": "Pass this server’s ownership on to {{name}}?",
+    "confirmHandOnOwnershipDetail": "Afterwards only the new owner adds and removes server administrators or hands ownership on again. You stay a server administrator.",
+    "handOnOwnershipAction": "Pass on",
+    "ownershipHandedOn": "{{name}} is the server’s owner now",
     "deviceCodeRestricted": "Their organization asks its people to log in with a password and 2-step verification, not a device code. They log in with their email, password and 2-step code; without a password, reset it to give them a link to choose one."
   },
   "backup": {
@@ -280,10 +294,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Last checked: {{time}}",
     "dailyCheck": "Check for new versions daily",
-    "checkHelp": "Once a day, asks whether the signed release information (latest version, security flag, sponsor list) changed and fetches it when it did. No workspace, account, or usage information is sent. Sponsorships fund Leafen development.",
+    "checkHelp": "Once a day, asks whether the signed release information (latest version, security flag) changed and fetches it when it did. No workspace, account, or usage information is sent.",
     "checkEnvironmentOff": "Checking is turned off by the server environment variable LEAFEN_UPDATE_CHECK=off, so only the information bundled with the release is used.",
     "sponsor": "Sponsor credit",
-    "sponsorHelp": "Shows Leafen’s thanks on this server: the workspace menu’s “Support Leafen on GitHub” line, to each person until they press it once, and the sponsors who fund Leafen wherever the app thanks them. Off, no one here sees either. Nothing is recorded about who saw what.",
+    "sponsorHelp": "Shows the workspace menu’s “Support Leafen on GitHub” line on this server, to each person until they press it once. Off, no one here sees it. Nothing is recorded about who saw it.",
     "sponsorEnvironmentOff": "Turned off for this whole server by the server environment variable LEAFEN_SPONSOR_CREDIT=off, so it stays off whatever this switch says.",
     "appAutoUpdate": "Update the Leafen app automatically",
     "appAutoUpdateHelp": "Downloads a newer version in the background, verifies who made it, and switches when the app restarts. A copy of the data is kept, and a version that fails to start rolls back to the previous one.",
@@ -307,7 +321,10 @@
     "attributionPlaceholder": "Attribution the tile provider requires",
     "attributionUrl": "Attribution link",
     "otherServers": "For another tile server, enter an address with {z}, {x} and {y} placeholders together with the attribution its provider requires.",
-    "outwardOff": "This server’s outside connections are off (Access from outside), so only a tile server inside its network draws; otherwise maps show the bundled outline."
+    "outwardOff": "This server’s outside connections are off (Access from outside), so only a tile server inside its network draws; otherwise maps show the bundled outline.",
+    "tileUrlInvalid": "Enter a tile address starting with http:// or https:// with {z}, {x} and {y} in it.",
+    "attributionRequired": "Enter the attribution the tile provider requires.",
+    "attributionUrlInvalid": "Enter the attribution link as an address starting with http:// or https://."
   },
   "schedule": {
     "helpNoKeptFolder": "This server runs in a container where no folder is kept for backups: a folder here goes when the server is deployed again, as an update does. Back up to a WebDAV server or S3-compatible storage instead, or make a backup file to download.",
@@ -655,6 +672,7 @@
       "permissionAdded": "New",
       "permissionsDropped": "What it may no longer do",
       "nameLooksLike": "Its name looks like {{name}}. Check that it’s really from who it claims before installing.",
+      "makerLooksLike": "It names {{name}} as its maker, but nothing confirms that. Check that it’s really from who it claims before installing.",
       "leafen": "Leafen",
       "revoked": "An app catalog revoked this version, so it can’t be installed. Upload another version. Reason: {{reason}}",
       "needsLeafen": "This app needs Leafen {{version}} or later, so this server can’t install it.",
@@ -670,12 +688,15 @@
       "showMore_one": "Show {{count}} more",
       "showMore_other": "Show {{count}} more",
       "whoTitle": "Who can use it",
-      "whoNote": "You can change this any time in Settings → Server → Apps.",
-      "credentialsNote": "Each person enters them in a Leafen window, and the app never sees them. Turn this off or revoke them all in Settings → Server → Apps.",
+      "whoNote": "Once installed, every organization’s members can use it within the permissions above (guests can’t). Each organization’s owner or admins can turn it off in Settings → Organization → Apps.",
+      "credentialsNote": "Each person enters them in a Leafen window, and the app never sees them. Turn this off or revoke them all in Server admin → App catalog.",
       "permissionsTitle": "What this app may do",
       "noPermissions": "It doesn’t access people’s data or external addresses",
       "unreviewedWarning": "I trust who made this app (no app catalog has reviewed it).",
       "acknowledgeFirst": "To install it, check “I trust who made this app” below.",
+      "acknowledgeFirstUpdate": "To update it, check “I trust who made this app” below.",
+      "acknowledgeFirstReinstall": "To reinstall it, check “I trust who made this app” below.",
+      "acknowledgeFirstDowngrade": "To install the earlier version, check “I trust who made this app” below.",
       "install": "Install",
       "update": "Update",
       "permissionsAdded": "What it may newly do",
@@ -696,7 +717,7 @@
       "personAccess_read": "Read the pages the person using it can see",
       "personAccess_content": "Read and edit what the person using it can edit",
       "personAccess_structure": "Change pages, databases and their structure as far as the person using it can",
-      "personAccess_admin": "Act with an administrator’s rights when an administrator uses it",
+      "personAccess_admin": "Change pages, databases and their structure as far as the person using it can, and a workspace’s settings and members when its owner uses it",
       "directAddress": "Connect directly to {{detail}} and exchange data with it",
       "relayAddress": "Send requests to {{detail}} through this server",
       "privateNetwork": "Reach {{detail}} on your private network through this server",
@@ -814,7 +835,7 @@
     "strict": {
       "title": "Apps connect only through this server",
       "body": "Apps connect to other sites through this server, never directly. Each connection is recorded.",
-      "byOrganization": "Or only for these organizations:"
+      "byOrganization": "Or only for:"
     },
     "homeScreen": {
       "title": "Home screen apps",
@@ -893,7 +914,8 @@
         "realtime": "Room message",
         "long": "Long-running",
         "roomLoop": "Room loop",
-        "automation": "Automation"
+        "automation": "Automation",
+        "endpoint": "Endpoint"
       },
       "status": {
         "ok": "done",
@@ -939,7 +961,10 @@
         "default": "App default ({{zone}})",
         "server": "Server time ({{offset}})",
         "eachPerson": "each person’s own time zone"
-      }
+      },
+      "showLog": "Show log",
+      "hideLog": "Hide log",
+      "logCut": "This run’s log reached the size one run keeps; the lines written after that weren’t kept."
     },
     "guests": {
       "open": "Guests",
@@ -1027,7 +1052,7 @@
         "url": "Address",
         "file": "File"
       },
-      "key": "key {{fingerprint}}",
+      "key": "Key {{fingerprint}}",
       "apps_one": "{{count}} app",
       "apps_other": "{{count}} apps",
       "read": "updated {{date}}",
@@ -1039,6 +1064,7 @@
       "publicKey": "Key from the catalog’s developer",
       "add": "Add",
       "uploadTitle": "Add a catalog from a file (for a server without internet)",
+      "uploadReplaces": "A file signed with the key of a catalog already here replaces that catalog rather than adding another.",
       "bundleName": "Catalog name",
       "bundleKey": "Key from the catalog’s developer",
       "bundleFile": "Choose the catalog file",
@@ -1150,6 +1176,36 @@
       "leftRows": "The rows the app put in {{name}}: left as they are",
       "behind": "{{line}} — where an earlier update didn’t finish"
     },
+    "agentWords": {
+      "title": "What changes in the words agents are given",
+      "action": {
+        "add": "New action for agents: {{name}}",
+        "remove": "Action agents no longer get: {{name}}",
+        "name": "Action name",
+        "description": "{{name}}: description",
+        "input": "{{name}}: input"
+      },
+      "summary": "The app’s summary",
+      "instructions": "Instructions for agents",
+      "resource": {
+        "add": "New resource: {{name}}",
+        "remove": "Resource dropped: {{name}}",
+        "name": "Resource name",
+        "action": "{{name}}: the action it reads"
+      },
+      "prompt": {
+        "add": "New prompt: {{name}}",
+        "remove": "Prompt dropped: {{name}}",
+        "name": "Prompt name",
+        "template": "{{name}}: what it says"
+      },
+      "input": {
+        "added": "new fields {{names}}",
+        "changed": "changed fields {{names}}",
+        "removed": "fields dropped {{names}}",
+        "form": "the same fields in another form"
+      }
+    },
     "people": {
       "open": "Chosen people ({{count}})",
       "title": "Who may use {{name}}",
@@ -1164,6 +1220,8 @@
       "save": "Save",
       "choose": "Select people",
       "groups": "Groups",
+      "groupsNone": "This organization has no groups yet. Who may use an app is chosen by the organization’s groups; a workspace’s groups (Settings → People → Groups) are for sharing pages.",
+      "groupsMake": "Make an organization group",
       "peopleHeading": "People",
       "groupMembers_one": "{{count}} person",
       "groupMembers_other": "{{count}} people",
@@ -1188,7 +1246,7 @@
     "personDataFailure_one": "Couldn’t finish making one person’s own data for this app. It carries on the next time they use the app. Reason: {{reason}}",
     "personDataFailure_other": "Couldn’t finish making {{count}} people’s own data for this app. It carries on the next time each of them uses the app. Reason: {{reason}}",
     "policiesTitle": "App policies",
-    "nobodyYet": "No one can use this app yet. Choose who can below.",
+    "nobodyYet": "No one can use this app yet.",
     "statusHint": {
       "active": "People can use the app.",
       "stopped": "Running work finishes, then the app stops.",
@@ -1204,7 +1262,9 @@
     "restoredToast": "Restored {{name}}. Turn it on to use it again.",
     "updateTo": "Update to {{version}}",
     "removeConfirmTrash_one": "The app stops and moves to Trash. You can restore it within {{count}} day.",
-    "removeConfirmTrash_other": "The app stops and moves to Trash. You can restore it within {{count}} days."
+    "removeConfirmTrash_other": "The app stops and moves to Trash. You can restore it within {{count}} days.",
+    "reachOpen": "Every organization’s members (not guests). Each organization’s owner or admins can turn it off in Settings → Organization → Apps.",
+    "reachChosen": "Only the organizations that turned it on: it was installed before new apps opened to every organization. An organization’s owner or admins turn it on in Settings → Organization → Apps."
   },
   "placeSearch": {
     "title": "Place search",
@@ -1219,12 +1279,17 @@
     "apiKey": "API key",
     "apiKeyId": "API key ID",
     "manual": "Search runs only when a person presses Search. Use a self-hosted or contracted Nominatim/Photon endpoint; the public OSMF Nominatim service is not supported. Kakao/NAVER use their official endpoint when the address is empty.",
-    "clear": "Remove saved provider settings"
+    "clear": "Remove saved provider settings",
+    "providerRequired": "Choose the provider to use for place search.",
+    "endpointInvalid": "Enter a search endpoint starting with http:// or https://. Kakao and NAVER take https only, and the public OSMF Nominatim can’t be used.",
+    "apiKeyRequired": "Enter the API key from your provider.",
+    "apiKeyIdRequired": "Enter the API key ID from your provider."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} no longer reaches this server, so links, invitations and QR codes made with it lead nowhere. Change LEAFEN_PUBLIC_URL to the address you open now where the server is started (on Railway, the service’s Variables) and deploy it again.",
     "title": "Access from outside",
     "meta": "Let people and agents outside your network (such as ChatGPT or Claude on the web) reach this server without a domain, port forwarding or certificate. Only administrators can turn it on.",
+    "metaPhone": "The phone’s own Leafen isn’t open to the outside. Set how this server connects out.",
     "localOnly": "At this address, this computer’s Leafen works like any server: devices you add, people you invite and agents connect there. It’s reachable only while this computer is on and awake.",
     "cloudflare": "A quick tunnel or your own Cloudflare tunnel passes traffic through your free Cloudflare service, where it is decrypted.",
     "tailscale": "Tailscale (free public address)",
@@ -1359,7 +1424,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Unknown person",
-    "back": "Server workspaces",
     "owner": "Owner {{name}}",
     "members_one": "{{count}} member",
     "members_other": "{{count}} members",
@@ -1367,12 +1431,10 @@
     "pagesCount_other": "{{count}} pages",
     "filesCount_one": "{{count}} file",
     "filesCount_other": "{{count}} files",
-    "notice": "You’re viewing this as a server administrator. What you open or change here is recorded, and this workspace’s owner sees it.",
+    "notice": "This workspace’s pages and files, which its owners read, put in the trash or delete. Another member’s own private pages, and the files on them, aren’t shown. What you do here is kept in the audit log.",
     "tabs": {
       "pages": "Pages",
-      "files": "Files",
-      "public": "Public",
-      "log": "Log"
+      "files": "Files"
     },
     "failed": "Couldn’t do that.",
     "loadFailed": "Couldn’t load it",
@@ -1402,7 +1464,8 @@
       "takeOver": "Give to owner",
       "takeOverMessage": "Give {{title}} to the workspace owner.",
       "takeOverDetail": "The person this page belonged to left the workspace, so no one can change who has it. The owner gets full access and can decide its sharing again. Everyone else keeps their access, and this goes in the server administrator record below.",
-      "takenOver": "The owner now has full access to this page."
+      "takenOver": "The owner now has full access to this page.",
+      "closed": "You don’t open this page by your own access, so its content isn’t shown."
     },
     "files": {
       "files": "Files",
@@ -1421,15 +1484,6 @@
       "historyOnlyHint": "No page uses this file now; only pages’ version history points to it. Deleting it frees its space, and those versions show the file as gone.",
       "deleteHistoryOnlyDetail": "Only pages’ version history keeps this file. Once deleted, those versions can’t open it either, and this can’t be undone."
     },
-    "public": {
-      "sites": "Sites",
-      "forms": "Forms",
-      "links": "Links",
-      "disable": "Turn off",
-      "disableMessage": "Turn off public access to {{title}}?",
-      "disableDetail": "Its public address stops working immediately",
-      "empty": "Nothing is public"
-    },
     "log": {
       "actions": {
         "browse_pages": "Browsed pages",
@@ -1444,7 +1498,7 @@
       },
       "empty": "No records",
       "title": "Server administrator log",
-      "description": "Server administrators can see every workspace on the server. This is what they opened or changed in this workspace."
+      "description": "What server administrators opened or changed in this workspace while they could still open its content."
     }
   },
   "replication": {
@@ -1476,7 +1530,7 @@
     "addHelp": "A second Leafen server follows this one through the replica and takes over automatically if this one stops responding. It needs the same version or newer. With the Tailscale address, the server that takes over responds at the same address. With your own domain, point the domain to the server that took over; with a quick tunnel, the address changes after a takeover.",
     "codeLabel": "Connection code",
     "copy": "Copy",
-    "codeHelp": "Paste it on the other server under Settings → Server → Standby server → Become a standby server. It contains the backup location’s keys and password: give it only to that server’s administrator. Making a new code stops earlier codes that haven’t been used. If a code went somewhere it shouldn’t, also change the backup location’s keys there and enter the new keys in the backup location here.",
+    "codeHelp": "Paste it on the other server under Server admin → Standby server → Become a standby server. It contains the backup location’s keys and password: give it only to that server’s administrator. Making a new code stops earlier codes that haven’t been used. If a code went somewhere it shouldn’t, also change the backup location’s keys there and enter the new keys in the backup location here.",
     "primaryHelp": "If this server can reach neither the backup location nor the standby directly for 10 seconds, it stops accepting changes until it can, so the standby can take over safely. While it reaches the standby directly, it goes on accepting them.",
     "paused": "This server can’t reach the backup location, so it isn’t accepting changes now; the standby may take over.",
     "beating": "Following",
@@ -1544,7 +1598,6 @@
     "tunnelToken": "Comes through a Cloudflare tunnel of your own?",
     "tunnelTokenBody": "Paste the token Cloudflare gave for that tunnel: Leafen runs the tunnel on this computer and connects it again whenever the server starts.",
     "domainRecommended": "Recommended for company & home servers",
-    "directHint": "For a company’s server, or one that already has a way in from outside (port forwarding or your own domain), <way>Use my own domain</way> is recommended.",
     "quick": "Try it for a while, no account",
     "quickBody": "A Cloudflare quick tunnel: the address changes each time it starts, which breaks connected agents and shared links.",
     "later": "Later",
@@ -1674,7 +1727,7 @@
     "confirmQuestion": "Move this server to the new server?",
     "cancel": "Cancel",
     "copy": "Copy",
-    "outHelp": "On the new server, open Settings → Server → Restore and move → Move a server here, and paste its code here. The new server needs this version or newer.",
+    "outHelp": "On the new server, open Server admin → Restore and move → Move a server here, and paste its code here. The new server needs this version or newer.",
     "warning": "From now on no one can make changes here, and the remote address moves to the new server. This server stays read-only and points there; “Use this server on its own” restores it.",
     "copying": "Sending everything to {{address}}… No one can make changes here meanwhile.",
     "finishing": "{{address}} is verifying and restoring the data; it restarts with this server’s data.",
@@ -1689,7 +1742,7 @@
     "inHelp": "Creates a code valid for an hour. Everything on this server is replaced with the other server’s; current data is kept aside for 7 days.",
     "inNotEmpty": "Other people use this server. A whole server moves only to one no one else uses yet; move a workspace instead.",
     "inCodeLabel": "Code for the server that moves here",
-    "inCodeHelp": "Paste it on the old server under Settings → Server → Restore and move → Move this server, before {{time}}. It lets only that server connect here: don’t share it.",
+    "inCodeHelp": "Paste it on the old server under Server admin → Restore and move → Move this server, before {{time}}. It lets only that server connect here: don’t share it.",
     "inStoppedIncomplete": "Receiving stopped: what was sent didn’t all arrive, or doesn’t match its list.",
     "inStoppedBusy": "Receiving stopped: a backup or restore was running on this server.",
     "inStoppedFailed": "Receiving stopped: this server couldn’t put together the data that arrived. Check the server’s log.",
@@ -1727,6 +1780,7 @@
   },
   "build": {
     "title": "Build",
+    "readFailed": "Couldn’t read the build’s details.",
     "build": "Build",
     "commit": "Commit {{commit}}, made {{time}}",
     "noCommit": "This build doesn’t carry its commit.",
@@ -1749,7 +1803,8 @@
   "outward": {
     "title": "Outside connections",
     "switch": "Connect outside this network",
-    "help": "The server reaches outside its network only for what the self-hosting guide lists: the daily check for a new version and the sponsor list, the app catalog, map tiles in browsers, link previews, tunnels and the services you connect. Workspace data goes to none of them on its own. For a closed network, turn this off: the server then reaches nothing past this computer and its network, and its mail server, login provider and backups there keep working.",
+    "help": "The server reaches outside its network only for what the self-hosting guide lists: the daily check for a new version, the app catalog, map tiles in browsers, link previews, tunnels and the services you connect. Workspace data goes to none of them on its own. For a closed network, turn this off: the server then reaches nothing past this computer and its network, and its mail server, login provider and backups there keep working.",
+    "helpPhone": "The server reaches outside its network only for what the self-hosting guide lists: the daily check for a new version, map tiles in browsers, link previews and the services you connect. Workspace data goes to none of them on its own. For a closed network, turn this off: the server then reaches nothing past this phone and its network, and its mail server, login provider and backups there keep working.",
     "environmentOff": "Turned off for the whole deployment by the server environment variable LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1800,5 +1855,22 @@
     "untrusted": "The file’s signature isn’t Leafen’s license key. Add the file exactly as Leafen sent it.",
     "unreachable": "Couldn’t reach Leafen’s list of revoked licenses. The license holds by its signature meanwhile.",
     "unreachableOff": "The list of revoked licenses can’t be read here: outside connections are off, or this version names no address for it. The license holds by its signature."
+  },
+  "services": {
+    "meta": "The services this server runs, one line each. What is inside a service is managed by that service’s own administrators, in the service.",
+    "state": {
+      "running": "Running",
+      "other": "Not running"
+    },
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} people",
+    "storage": "{{size}} stored",
+    "open": "Open",
+    "openNamed": "Open {{name}}",
+    "readFailed": "Couldn’t load the services."
+  },
+  "moved": {
+    "workspacesTitle": "Workspaces",
+    "workspacesBody": "The list of workspaces moved to each organization’s settings (Settings → Organization → Workspaces), where the organization’s owner and admins see their organization’s workspaces. There’s no list here for this account."
   }
 }

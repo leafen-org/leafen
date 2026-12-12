@@ -1,5 +1,5 @@
 {
-  "addProperty": "添加一个属性",
+  "addProperty": "添加属性",
   "propertyNamePlaceholder": "输入属性名称...",
   "chooseType": "选择类型",
   "changeType": "更改类型",
@@ -10,6 +10,8 @@
   "editProperty": "编辑属性",
   "verified": "已验证",
   "verifiedUntil": "直到 {{date}}",
+  "verifiedForTip": "由 <name>{{name}}</name> 在 {{start}} 至 {{end}}（{{time}}）验证",
+  "verifiedOnTip": "由 <name>{{name}}</name> 在 {{date}} 验证",
   "verificationFilterVerified": "已验证",
   "verificationFilterExpired": "已过期",
   "verificationFilterEmpty": "空白",

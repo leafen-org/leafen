@@ -11,18 +11,11 @@
       "hide": "Skryť Leafen",
       "hideOthers": "Skryť ostatné",
       "showAll": "Zobraziť všetko",
-      "quitWithoutSavingTabs": "Ukončiť bez uloženia kariet",
-      "quit": "Ukončiť",
-      "exitWithoutSavingTabs": "Skončiť bez uloženia kariet",
-      "exit": "Skončiť"
+      "quit": "Ukončiť"
     },
     "file": {
       "title": "Súbor",
-      "newTab": "Nová karta",
-      "newWindow": "Nové okno",
-      "reopenClosedTab": "Znova otvoriť poslednú zatvorenú kartu",
-      "closeTab": "Zavrieť kartu",
-      "print": "Tlačiť…"
+      "closeWindow": "Zavrieť okno"
     },
     "edit": {
       "title": "Upraviť",
@@ -30,8 +23,6 @@
       "redo": "Znova",
       "cut": "Vystrihnúť",
       "copy": "Kopírovať",
-      "copyPageLink": "Kopírovať odkaz na aktuálnu stránku",
-      "copyPageName": "Kopírovať názov aktuálnej stránky",
       "paste": "Prilepiť",
       "pasteAndMatchStyle": "Prilepiť a prispôsobiť štýl",
       "selectAll": "Vybrať všetko",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Zobraziť",
-      "reload": "Znova načítať",
-      "forceReload": "Vynútiť načítanie",
-      "developerTools": "Prepnúť nástroje pre vývojárov",
-      "sidebar": "Zobraziť/skryť bočný panel",
-      "zoomIn": "Priblížiť",
-      "zoomOut": "Oddialiť",
-      "actualSize": "Skutočná veľkosť",
-      "fullScreen": "Prepnúť na celú obrazovku"
-    },
-    "history": {
-      "title": "História",
-      "back": "Späť",
-      "forward": "Dopredu"
+      "developerTools": "Prepnúť nástroje pre vývojárov"
     },
     "window": {
       "title": "Okno",
       "minimize": "Minimalizovať",
       "zoom": "Priblížiť",
-      "maximize": "Maximalizovať",
-      "previousTab": "Zobraziť predchádzajúcu kartu",
-      "nextTab": "Zobraziť nasledujúcu kartu",
       "bringAllToFront": "Presunúť všetko do popredia"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Zobraziť záznamy v Prieskumníkovi",
       "openConsole": "Otvoriť konzolu",
       "documentation": "Otvoriť pomocníka a dokumentáciu",
-      "whatsNewMac": "Otvoriť novinky v aplikácii Leafen pre macOS",
-      "whatsNewWindows": "Otvoriť „Čo je nové“ v aplikácii Leafen pre Windows"
+      "whatsNewMac": "Otvoriť novinky v aplikácii Leafen pre macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Poskytuje pracovný priestor",
+    "open": "Otvoriť Leafen",
     "toggleCommandSearch": "Prepnúť hľadanie príkazov",
     "changeCommandSearchKey": "Zmeniť skratku vyhľadávania príkazov",
     "menuBarIcon": "Zobraziť Leafen v paneli ponúk",
@@ -97,39 +73,10 @@
     "keepInBackground": "Ponechať na pozadí",
     "showImmediately": "Zobraziť okamžite"
   },
-  "tabs": {
-    "newTab": "Nová karta",
-    "newTabTip": "Nová karta",
-    "back": "Späť",
-    "forward": "Dopredu",
-    "openSidebar": "Otvoriť bočný panel",
-    "closeSidebar": "Zavrieť bočný panel",
-    "closeTab": "Zavrieť kartu {{title}}",
-    "untitled": "Karta",
-    "appMenu": "Ponuka aplikácie",
-    "inbox": "Schránka",
-    "compose": "Nové",
-    "newPage": "Nová stránka",
-    "untitledGroup": "Skupina bez názvu",
-    "groupHead_one": "{{name}}, {{count}} karta",
-    "groupHead_few": "{{name}}, {{count}} karty",
-    "groupHead_many": "{{name}}, {{count}} karty",
-    "groupHead_other": "{{name}}, {{count}} kariet",
-    "expandGroup": "Rozbaliť {{name}}",
-    "collapseGroup": "Zbaliť {{name}}"
-  },
-  "caption": {
-    "minimize": "Minimalizovať",
-    "maximize": "Maximalizovať",
-    "restore": "Obnoviť",
-    "close": "Zavrieť"
-  },
   "text": {
     "addToDictionary": "Pridať do slovníka",
     "disableSpellCheck": "Vypnúť kontrolu pravopisu",
     "enableSpellCheck": "Zapnúť kontrolu pravopisu",
-    "openLinkInNewTab": "Otvoriť odkaz na novej karte",
-    "openLinkInNewWindow": "Otvoriť odkaz v novom okne",
     "openLinkInBrowser": "Otvoriť odkaz v prehliadači",
     "copyEmail": "Kopírovať e-mailovú adresu",
     "copyLink": "Kopírovať odkaz",
@@ -150,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen nedokázal otvoriť svoje okno: {{error}}",
     "webviewMissing": "Leafen potrebuje na otvorenie svojho okna modul Microsoft Edge WebView2 Runtime. Kliknutím na OK otvoríte stránku s ponukou na jeho stiahnutie, nainštalujte ho a znova otvorte Leafen."
+  },
+  "systemAsk": {
+    "location": "Leafen používa vašu polohu iba vtedy, keď pre miesto zvolíte „Aktuálna poloha“.",
+    "camera": "Leafen používa kameru iba vtedy, keď sa rozhodnete naskenovať QR kód servera.",
+    "faceId": "Leafen používa Face ID iba vtedy, keď sa znova prihlasujete do Leafenu v tomto telefóne."
   }
 }

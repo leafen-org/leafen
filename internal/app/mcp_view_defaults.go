@@ -6,13 +6,13 @@ import (
 )
 
 // A view an agent makes starts as a person's new view does on the screen
-// (the web's newViewDefaults, seen in Notion 2026-10-04 to 2026-11-04): the
-// layouts of cards and lines show the title alone, a board groups by a status
-// first, a list shows its first person, date, select or status beside the
-// title and a gallery previews its pages' first block. A table beside other views
-// shows what the source's first table shows. A chart says what it charts, or
-// is refused as Notion's is (mcpNewChartRefusal). A form asks its title alone,
-// as one the API makes (markFormStartTitleAlone).
+// (the web's newViewDefaults): the layouts of cards and lines show the title
+// alone, a board groups by a status first, a list shows its first person,
+// date, select or status beside the title and a gallery previews its pages'
+// first block. A table beside other views shows what the source's first
+// table shows. A chart says what it charts, or is refused as Notion's is
+// (mcpNewChartRefusal). A form asks its title alone, as one the API makes
+// (markFormStartTitleAlone).
 
 var mcpTitleAloneLayouts = []string{
 	graphViewTypeBoard, graphViewTypeGallery, graphViewTypeList,

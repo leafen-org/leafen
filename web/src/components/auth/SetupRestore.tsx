@@ -12,6 +12,7 @@ import { displayDateTime } from "@/lib/displayDate";
 import { canRestartPackagedServer, restartPackagedServer } from "@/lib/packagedServerRestart";
 import { authLine, authWords, productErrorLine, sayAuthLine, type AuthLine, type AuthText } from "@/lib/authErrorPresentation";
 import { saveSession } from "@/lib/authSessionStore";
+import { noteRestoreChosenHere, readServerDataEpoch } from "@/lib/dataEpoch";
 import { thisWindowKey } from "@/lib/thisWindowWords";
 import { useSeenSetupStatus } from "@/lib/useSeenSetupStatus";
 import { BACKUP_PLACE_FIELDS, BACKUP_PLACE_PATH_STYLE, BACKUP_PLACE_TARGET_LABELS, backupPlacePlaceholder } from "@/lib/backupPlaceFields";
@@ -98,7 +99,11 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
   // this browser signs in once with the restore's pass as the restored
   // server's owner, and the page opens afresh — at
   // the sign-in when the pass doesn't take. A server started again by hand is
-  // waited for the same way.
+  // waited for the same way. Signed in so, this window is the one that had
+  // the server restored: a browser that used this address before keeps the
+  // account's copies from the server it had, and opening on the restored
+  // data takes it anew without asking when nothing here is unsent, as the
+  // window that restores from Settings does (lib/dataEpoch.ts).
   useEffect(() => {
     if (phase === "place") return undefined;
     const deadline = phase === "restarting" ? Date.now() + RESTART_LIMIT_MS : Number.POSITIVE_INFINITY;
@@ -110,12 +115,16 @@ export function SetupRestore({ setupCode, setupCodeNeeded, setSetupCode, onBack 
         window.location.replace("/");
         return;
       }
-      void api.setupRestoreSignIn(pass).then((session) => saveSession(session), () => false)
-        .finally(() => window.location.replace("/"));
+      void api.setupRestoreSignIn(pass).then(async (session) => {
+        saveSession(session);
+        noteRestoreChosenHere(session.user.id, await readServerDataEpoch().catch(() => null));
+      }, () => false).finally(() => window.location.replace("/"));
     };
     const look = () => {
       api.setupStatus().then((status) => {
         if (status.configured) open();
+        // Its start couldn't open what the backup held: nothing was restored, and the screen says so.
+        else if (status.restoreFailed) { setPhase("place"); setByAgent(false); setError(authWords("authGate:setupRestoreRefusedAtStart")); }
         else if (Date.now() >= deadline) window.location.replace("/");
         else timer = window.setTimeout(look, RESTART_POLL_MS);
       }, () => {

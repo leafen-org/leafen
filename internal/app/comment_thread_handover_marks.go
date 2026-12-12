@@ -20,9 +20,8 @@ import (
 // (comment_cell_anchors.go). When its first comment is deleted and a reply
 // takes over (comment_thread_handover.go), its marks are moved to that
 // reply's ID once the delete is stored, as a new discussion's marks are made
-// once it is stored, so its words stay marked as Notion's do (seen
-// 2026-11-21: the quoted words stayed highlighted and the discussion kept
-// its quote). A mark that can't be moved leaves the discussion as it is.
+// once it is stored, so its words stay marked and the discussion keeps its
+// quote. A mark that can't be moved leaves the discussion as it is.
 
 // moveCommentThreadMarks moves a discussion's marks to its new first
 // comment, whoever deleted its first comment and wherever.

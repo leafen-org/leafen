@@ -6,15 +6,15 @@ import (
 )
 
 // pageHistoryLaterBlocks settles the page's databases and what the page holds
-// now that the version it goes back to doesn't, as Notion's restore does
-// (seen 2026-11-06): a sub-page made since goes to the trash, where it can be
+// now that the version it goes back to doesn't: a sub-page made since goes
+// to the trash, where it can be
 // restored. Without the page's databases (the restore's option left off) the
 // databases stay as they are now: one made since stays, after the version's
 // blocks, and one the version held that the page doesn't hold now stays away
 // — an inline or full-page database since moved to the trash, a linked view
-// since removed (seen 2026-11-25 twice, in different tabs: none of them came
-// back, nor showed in the restore's preview); before, it came back, a linked
-// view with its tabs. With the databases, the version's come back and those made
+// since removed, none of them back nor in the restore's preview; before, it
+// came back, a linked view with its tabs. With the databases, the version's
+// come back and those made
 // since leave, a full-page one to the trash. It returns the sub-pages to put
 // in the trash once the page is restored. The page's structure is only read
 // here.
@@ -150,10 +150,9 @@ func leavePageHistoryDatabasesAway(
 // keepPageHistoryDatabasesAsNow writes into the version's blocks the
 // content of the page's database blocks as they stand now, each where the
 // version has it, so that a restore leaving the databases as they are
-// doesn't give them the sources, links or selected tab they had then, as
-// Notion's restore lists them "변경 없이 유지될 항목" and leaves a data source
-// moved since to another database on the page where it stands (seen
-// 2026-11-30 twice, in different tabs). Taken back as the version had them,
+// doesn't give them the sources, links or selected tab they had then: the
+// restore lists them "변경 없이 유지될 항목" and leaves a data source moved
+// since to another database on the page where it stands. Taken back as the version had them,
 // the source went back to the database it had left.
 func keepPageHistoryDatabasesAsNow(target pageHistoryMaterializedState, now, then map[string]structuralBlockMetadata) {
 	kept := []string{}

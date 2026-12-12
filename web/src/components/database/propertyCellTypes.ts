@@ -117,7 +117,7 @@ export interface PropertyCellOperations {
     title: string,
     context: PropertyCellOperationContext,
   ) => Promise<void> | void;
-  /** Takes back a row just made here: a page section's new page left unnamed by Enter or Escape (Notion's, seen 2026-11-14). */
+  /** Takes back a row just made here: a page section's new page left unnamed by Enter or Escape. */
   discardRelatedRow?: (rowId: string, context: PropertyCellOperationContext) => Promise<void> | void;
   notify: (message: string, kind: "error" | "info" | "success") => void;
   getCurrentFiles: (rowId: string, propertyId: string) => FileAttachment[];
@@ -159,7 +159,7 @@ export function capturePropertyCellRequest(
  * one still runs. A page's relation and rollup cells each aborted theirs as
  * the page went, long done or never started (a table's own cells read
  * nothing there), an abort event a cell: 9 ms of a page of a thousand such
- * cells leaving (2026-11-13).
+ * cells leaving.
  */
 export function abortWhileRunning(request: PropertyCellRequest, reads: readonly (Promise<void> | void)[]): () => void {
   let running = 0;
@@ -177,7 +177,7 @@ export type PropertyCellPresentation = "default" | "rowDetail";
 
 /**
  * Which icon a title shows before it: the page's own icon only, the page's
- * icon or the plain page glyph (a table's title column, as Notion's), or
- * none (a table with "show page icon" off).
+ * icon or the plain page glyph (a table's title column), or none (a table
+ * with "show page icon" off).
  */
 export type TitleIconMode = "own" | "page" | "none";

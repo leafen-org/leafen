@@ -30,24 +30,16 @@ const SEARCH_DELAY_MS = 150;
  * taller, as tall as its rows below it (SidebarViews.module.css .viewPicker),
  * cut to it where placed (the placing's `cap`, which stands over the class's
  * own). This one chooses its side as though this tall, so a short list stays
- * where the long one stood — beside its row, its top on the row's (Notion's
- * "단축키 추가 › 페이지", seen 2026-11-17 at 1440×723: 380 high beside the
- * row and slid up into the window, then 315 with seven found and 80 with
- * none, both back on the row's top).
+ * where the long one stood — beside its row, its top on the row's.
  */
 export const SIDEBAR_PICKER_HEIGHT = 380;
 /**
  * Where a picker opening from a sidebar menu's row opens — the shortcut's
  * "새 페이지 ›" and "페이지 ›", "섹션 추가 › 데이터베이스 보기", a view
- * section's "출처" — as Notion's (seen 2026-11-18 in Chrome, 723 high, in two
- * tabs half an hour apart): beside the row, over the menu's edge by its
+ * section's "출처": beside the row, over the menu's edge by its
  * padding, its top on the row's, slid up into the window, where the window
- * has room for it there (at 1440, "새 페이지" at 498,213.9 by its row at
- * 213.9); else under the row from its start (at 800, by a menu ending at 502:
- * "새 페이지" at 266,241.9 under its row at 213.9..241.9), slid up over the
- * row where the room under it is too short — Notion's "페이지" (row at 366.8)
- * and "데이터베이스 보기" (row at 451.9) both stood at 266,358.8, 380 high,
- * their foot 16 past the window's; Leafen's is whole in the window, its foot
+ * has room for it there; else under the row from its start, slid up over the
+ * row where the room under it is too short — whole in the window, its foot
  * at the window's margin, so its last rows can be reached.
  */
 export function placeSidebarPickerByRow(row: PopoverRect, size: PopoverSize, viewport: PopoverViewport): PopoverRequest {
@@ -57,8 +49,7 @@ export function placeSidebarPickerByRow(row: PopoverRect, size: PopoverSize, vie
 }
 
 /**
- * The page a shortcut names, as Notion's "단축키 추가" asks for it (seen
- * 2026-10-01, 2026-10-31): a 300px window with a search field — "다음에 새
+ * The page a shortcut names: a 300px window with a search field — "다음에 새
  * 페이지 추가" for a new page, which offers the reader's private pages
  * themselves first (their picture and "비공개"), "검색…" for a page — over
  * the pages visited last, or a search's pages, each with where it sits.
@@ -76,7 +67,7 @@ export function SidebarPagePicker({ anchor, underRow = false, highlightFirst = t
   opening?: { byKeys: boolean; search: SidebarPickerSearch };
   /** A menu row's page list: beside the row, or under it where the window has no room beside (placeSidebarPickerByRow). */
   underRow?: boolean;
-  /** Whether the first row is highlighted before the arrows move; the shortcut lists' rows wait (Notion, seen 2026-10-31). */
+  /** Whether the first row is highlighted before the arrows move; the shortcut lists' rows wait. */
   highlightFirst?: boolean;
   placeholder: string;
   /** The private pages' own row, for a new page put at their top. */
@@ -85,8 +76,8 @@ export function SidebarPagePicker({ anchor, underRow = false, highlightFirst = t
   rootIcon?: ReactNode;
   /**
    * How a search draws a database with no icon of its own: its table, as
-   * Notion's "단축키 추가 › 페이지" (seen 2026-11-11), or the 20px cylinder
-   * of Notion's "다음에 보기로 저장" (seen 2026-11-11) and a move window's
+   * "단축키 추가 › 페이지", or the 20px cylinder
+   * of "다음에 보기로 저장" and a move window's
    * search (MoveDestinationRow).
    */
   foundDatabase?: "table" | "cylinder";
@@ -166,8 +157,8 @@ export function SidebarPagePicker({ anchor, underRow = false, highlightFirst = t
     <div className={styles.viewPicker} ref={pickerRef} style={popoverPlacementStyle(place)} role="dialog" aria-label={placeholder} tabIndex={-1} data-sidebar-page-picker onKeyDown={closeOnOwnEscape(onClose)}>
       <label className={styles.viewPickerSearch}>
         <input {...collection.inputProps} ref={inputRef} placeholder={placeholder} />
-        {/* Notion's "입력 값 지우기" here is the shared one: the field keeps the focus
-            (seen 2026-11-17 at 1440, a letter typed after the press went into the search). */}
+        {/* The "입력 값 지우기" here is the shared one: the field keeps the focus.
+            */}
         <SearchClearButton value={query} inputRef={inputRef} onClear={() => setQuery("")} />
       </label>
       <div {...collection.listBoxProps} ref={listRef} className={styles.viewPickerList}>

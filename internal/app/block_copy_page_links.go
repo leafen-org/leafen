@@ -11,8 +11,8 @@ import (
 )
 
 // A copy of blocks that carries sub-pages names their copies wherever it
-// named them, as Notion's copy does (seen 2026-11-14, its app's page
-// duplicate and its API's template_id copy alike): a link or a mention of a
+// named them, the app's page duplicate and the API's template_id copy
+// alike: a link or a mention of a
 // copied sub-page, of a page under one, or of a row of a copied database
 // names the copy, and a page's whole body copied names the page it went to
 // where it named the page it came from. The copies' IDs are chosen once the

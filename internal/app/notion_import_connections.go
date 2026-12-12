@@ -106,9 +106,10 @@ func saveNotionImportConnection(ctx context.Context, app core.App, owner, worksp
 
 	validateContext, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	// The connection is named as Notion names it; the client's label, in the
-	// person's words, stands in only when Notion gives no name (2026-10-26:
-	// every connection read "Leafen Notion import" in English).
+	// The connection is named by the names Notion gives it — the
+	// integration's and its workspace's (connectionName); the client's label,
+	// in the person's words, stands in only when Notion gives none
+	// (2026-10-26: every connection read "Leafen Notion import" in English).
 	notionName, err := newNotionProviderClient(input.Token).connectionName(validateContext)
 	if err != nil {
 		return storedNotionImportConnection{}, false, err
@@ -303,4 +304,20 @@ func notionImportEncryptionKey(app core.App) (string, error) {
 		return "", err
 	}
 	return key, nil
+}
+
+// notionConnectionNamed is a Notion connection's name as the person knows
+// it: the name they gave the integration and the workspace it reaches,
+// "<integration> · <workspace>", one alone when the other is missing or the
+// same, else "" (2026-12-11: named after the workspace alone, a connection
+// the person had named otherwise had an agent unsure it was the same one).
+func notionConnectionNamed(integration, workspace string) string {
+	integration, workspace = strings.TrimSpace(integration), strings.TrimSpace(workspace)
+	switch {
+	case integration == "" || integration == workspace:
+		return workspace
+	case workspace == "":
+		return integration
+	}
+	return integration + " · " + workspace
 }

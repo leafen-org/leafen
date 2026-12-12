@@ -24,7 +24,7 @@ type StateWindowListener = (state: PublicMutationState) => void;
 // What this tab last heard of each page's sharing, for each person: every
 // read and change of it here leaves its answer, and a share window opens with
 // it — who has the page and how it is open — in its first frame while the
-// server's answer follows, as Notion's does (2026-11-16: on a NAS-class
+// server's answer follows (2026-11-16: on a NAS-class
 // network each opening drew neither until the server answered, and grew some
 // 90px as they came in). The invite directory is not kept: a summary leaves it
 // out, and the window's own read brings it. An answer to a request asked
@@ -249,8 +249,8 @@ function appConnectionAsAsked(state: PublicMutationAppConnections, input: Public
  * changed meanwhile — another person connected the same one, or shared the
  * page — the connections are read again: one already as asked answers as
  * done, with the list as it is now, and else the change is made once more on
- * it (Notion's "연결" has no revision to refuse; a connection another person
- * added at the same moment had said only that it couldn't change it).
+ * it (a connection another person added at the same moment had said only
+ * that it couldn't change it).
  */
 async function changeAppConnection(session: Session, pageId: string, input: PublicMutationAppConnectionInput, signal?: AbortSignal) {
   const send = (expectedRevision: number) => request<PublicMutationAppConnections>(

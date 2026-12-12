@@ -15,28 +15,34 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// One managed user's actions on Notion's dashboard (its help, read
-// 2026-10-02) beside logging out and suspending: changing their name and
-// email, the new email on one of the organization's verified domains and
-// signing them out everywhere, and
-// removing them from the workspaces of other organizations. An admin acts
-// on neither themselves, the organization's owner nor a server
-// administrator, whom the server's administrator screen manages.
+// One managed user's actions beside logging out and suspending: changing
+// their name and email, the new email on one of their SSO connection's
+// verified domains and signing them out everywhere, and removing them from
+// the workspaces of organizations other than the one that takes the
+// connection's people. An administrator acts neither on themselves nor
+// on anyone the connection keeps out of its reach (leafen.SSOProtectedAccountSQL):
+// server administrators, the connection's administrators and the owner of
+// an organization that takes its people.
 
 const (
-	errorCodeManagedUserProtected    = "LEAFEN_MANAGED_USER_PROTECTED"
-	errorCodeManagedUserEmailInvalid = "LEAFEN_MANAGED_USER_EMAIL_INVALID"
-	errorCodeManagedUserEmailTaken   = "LEAFEN_MANAGED_USER_EMAIL_TAKEN"
-	errorCodeManagedUserNotFound     = "LEAFEN_MANAGED_USER_NOT_FOUND"
+	errorCodeManagedUserProtected     = "LEAFEN_MANAGED_USER_PROTECTED"
+	errorCodeManagedUserEmailInvalid  = "LEAFEN_MANAGED_USER_EMAIL_INVALID"
+	errorCodeManagedUserEmailTaken    = "LEAFEN_MANAGED_USER_EMAIL_TAKEN"
+	errorCodeManagedUserNotFound      = "LEAFEN_MANAGED_USER_NOT_FOUND"
+	errorCodeManagedUserHeldElsewhere = "LEAFEN_MANAGED_USER_HELD_ELSEWHERE"
 )
 
 var (
 	errManagedUserProtected    = errors.New(errorCodeManagedUserProtected)
 	errManagedUserEmailInvalid = errors.New(errorCodeManagedUserEmailInvalid)
 	errManagedUserEmailTaken   = errors.New(errorCodeManagedUserEmailTaken)
-	// errManagedUserNotFound is a userId no one the organization manages
-	// has, said apart from the organization not found (managedUsersError).
+	// errManagedUserNotFound is a userId no connection in reach manages
+	// (managedUsersError).
 	errManagedUserNotFound = errors.New(errorCodeManagedUserNotFound)
+	// errManagedUserHeldElsewhere is a suspension or a scheduled deletion
+	// another connection made, or one taken away, which a connection's
+	// administrator doesn't lift (heldElsewhereSQL).
+	errManagedUserHeldElsewhere = errors.New(errorCodeManagedUserHeldElsewhere)
 )
 
 type organizationManagedUserChange struct {
@@ -51,30 +57,55 @@ type organizationManagedUserRemoval struct {
 	Owned   int `json:"owned"`
 }
 
-// authorizeManagedUserTarget holds an action to someone on the
-// organization's domains other than the admin, its owner or a server
-// administrator.
-func authorizeManagedUserTarget(app core.App, authorization leafen.OrganizationAuthorization, userID string) error {
+// authorizeManagedUserTarget holds an action to someone on the connection's
+// domains other than the administrator acting and those the connection
+// keeps out of its reach.
+func authorizeManagedUserTarget(app core.App, authorization managedAuthorization, userID string) error {
 	var managed int
 	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM (` + organizationManagedUsersSQL + `) WHERE [[id]] = {:userId}`).Bind(dbx.Params{
-		"organizationId": authorization.OrganizationID, "query": "", "id": "", "userId": userID,
+		"ssoScope": authorization.Scope, "query": "", "id": "", "userId": userID,
 	}).Row(&managed); err != nil {
 		return err
 	}
 	if userID == "" || managed != 1 {
 		return errManagedUserNotFound
 	}
-	if userID == authorization.PrincipalID || userID == authorization.OwnerID {
+	if userID == authorization.PrincipalID {
 		return errManagedUserProtected
 	}
-	administrator, err := leafen.IsAdministrator(app, userID)
+	protected, err := leafen.SSOAccountProtected(app, authorization.ConnectionID, userID)
 	if err != nil {
 		return err
 	}
-	if administrator {
+	if protected {
 		return errManagedUserProtected
 	}
 	return nil
+}
+
+// managedTargetsOf keeps, of the people an action on everyone in scope
+// reaches, those authorizeManagedUserTarget lets it act on, each by their
+// own connection: not the administrator acting, nor anyone their
+// connection keeps out of its reach.
+func managedTargetsOf(app core.App, authorization managedAuthorization, userIDs []string) ([]string, error) {
+	kept := make([]string, 0, len(userIDs))
+	for _, userID := range userIDs {
+		connectionID, err := managedPersonConnection(app, authorization.Scope, userID)
+		if err != nil {
+			return nil, err
+		}
+		err = authorizeManagedUserTarget(app, managedAuthorization{
+			PrincipalID: authorization.PrincipalID, Scope: scopeOf(connectionID), ConnectionID: connectionID,
+		}, userID)
+		if errors.Is(err, errManagedUserProtected) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		kept = append(kept, userID)
+	}
+	return kept, nil
 }
 
 func changeOrganizationManagedUser(event *core.RequestEvent) error {
@@ -112,11 +143,11 @@ func changeOrganizationManagedUser(event *core.RequestEvent) error {
 		changed := []string{}
 		previousEmail := user.Email()
 		if email != "" && !strings.EqualFold(email, previousEmail) {
-			retained, err := retainedManagedPrimary(txApp, user, authorization.OrganizationID, false)
+			retained, err := retainedManagedPrimary(txApp, user, authorization.ConnectionID, false)
 			if err != nil {
 				return err
 			}
-			if err := requireVerifiedOrganizationDomain(txApp, authorization.OrganizationID, email); err != nil {
+			if err := requireConnectionDomain(txApp, authorization.ConnectionID, email); err != nil {
 				return leafen.RefusedUnlessStorage(errManagedUserEmailInvalid, err)
 			}
 			existing, err := leafen.FindAccountByEmail(txApp, email)
@@ -177,7 +208,8 @@ func changeOrganizationManagedUser(event *core.RequestEvent) error {
 }
 
 // removeOrganizationManagedUserFromExternalWorkspaces takes the person out of
-// every workspace of another organization they belong to but own alone,
+// every workspace of an organization other than the one that takes their
+// connection's people, that they belong to but own alone,
 // one at a time as its owner's removal of a member does — one they own with
 // another owner passing to that owner — the workspace's own organization
 // hearing of it in its audit log.
@@ -202,13 +234,14 @@ func removeOrganizationManagedUserFromExternalWorkspaces(event *core.RequestEven
 				[[workspace]].[[workspace_owner]] = {:userId} AND NOT EXISTS (SELECT 1 FROM {{leafen_workspace_owner_members}} [[other_owner]]
 					WHERE [[other_owner]].[[workspace_id]] = [[workspace]].[[id]]) AS [[owned]]
 			FROM {{leafen_workspaces}} [[workspace]]
-			WHERE [[workspace]].[[deletion_job_id]] = '' AND [[workspace]].[[organization]] <> {:organizationId}
+			WHERE [[workspace]].[[deletion_job_id]] = ''
+				AND ` + leafen.SSOExternalWorkspaceSQL("[[workspace]].[[organization]]", "{:connectionId}") + `
 				AND ([[workspace]].[[workspace_owner]] = {:userId} OR EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[membership]]
 					WHERE [[membership]].[[workspace_id]] = [[workspace]].[[id]] AND [[membership]].[[user_id]] = {:userId}
 						AND [[membership]].[[role]] = {:member}))
 			ORDER BY [[workspace]].[[id]]
 		`).Bind(dbx.Params{
-			"userId": userID, "organizationId": authorization.OrganizationID, "member": leafen.WorkspaceRoleMember,
+			"userId": userID, "connectionId": authorization.ConnectionID, "member": leafen.WorkspaceRoleMember,
 		}).All(&workspaces)
 	})
 	if err != nil {
@@ -238,7 +271,7 @@ func removeOrganizationManagedUserFromExternalWorkspaces(event *core.RequestEven
 			runner.Notify()
 		}
 	}
-	users, _, err := queryOrganizationManagedUsers(event.App, authorization.OrganizationID,
+	users, _, err := queryOrganizationManagedUsers(event.App, authorization.Scope,
 		organizationManagedUserFilter{UserID: userID}, 1)
 	if err != nil || len(users) != 1 {
 		return managedUsersError(event, errors.Join(err, errManagedUserNotFound), "external-workspaces-read")
@@ -248,7 +281,7 @@ func removeOrganizationManagedUserFromExternalWorkspaces(event *core.RequestEven
 }
 
 func removeManagedUserFromWorkspace(
-	app core.App, authorization leafen.OrganizationAuthorization, userID, workspaceID, workspaceOrganizationID string,
+	app core.App, authorization managedAuthorization, userID, workspaceID, workspaceOrganizationID string,
 ) (string, error) {
 	release := leafen.AcquireProductOperationLock(leafen.WorkspaceMembershipRevocationLockNamespace, workspaceID)
 	defer release()
@@ -264,26 +297,21 @@ func removeManagedUserFromWorkspace(
 			Bind(dbx.Params{"id": workspaceID}).Row(&workspaceName); err != nil {
 			return err
 		}
-		if err := queueManagedUserNotice(txApp, authorization.OrganizationID, userID, managedUserNoticeWorkspaceRemoved, workspaceName); err != nil {
+		if err := queueManagedUserNotice(txApp, authorization.ConnectionID, userID, managedUserNoticeWorkspaceRemoved, workspaceName); err != nil {
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()
 		subject := userID + "@" + workspaceID + "@" + strconv.FormatInt(now, 10)
-		for _, event := range []leafen.OrganizationAuditEvent{{
-			ID:             leafen.OrganizationAuditID(authorization.OrganizationID, "managed_user.remove_external_workspace", subject),
-			OrganizationID: authorization.OrganizationID, WorkspaceID: workspaceID,
-			Action: "managed_user.remove_external_workspace", Metadata: map[string]any{"workspaceOrganizationId": workspaceOrganizationID},
-		}, {
-			ID:             leafen.OrganizationAuditID(workspaceOrganizationID, "workspace_member.remove_by_managing_organization", subject),
-			OrganizationID: workspaceOrganizationID, WorkspaceID: workspaceID,
-			Action: "workspace_member.remove_by_managing_organization", Metadata: map[string]any{"managingOrganizationId": authorization.OrganizationID},
-		}} {
-			event.ActorID, event.TargetType, event.TargetID, event.OccurredAt = authorization.PrincipalID, "user", userID, now
-			if err := leafen.RecordOrganizationAuditEvent(txApp, event); err != nil {
-				return err
-			}
+		if err := recordConnectionAudit(txApp, authorization.ConnectionID, authorization.PrincipalID,
+			"managed_user.remove_external_workspace", "user", userID+"@"+workspaceID, nil); err != nil {
+			return err
 		}
-		return nil
+		return leafen.RecordOrganizationAuditEvent(txApp, leafen.OrganizationAuditEvent{
+			ID:             leafen.OrganizationAuditID(workspaceOrganizationID, "workspace_member.remove_by_managing_organization", subject),
+			OrganizationID: workspaceOrganizationID, WorkspaceID: workspaceID, ActorID: authorization.PrincipalID,
+			Action: "workspace_member.remove_by_managing_organization", TargetType: "user", TargetID: userID,
+			Metadata: map[string]any{"managingConnectionId": authorization.ConnectionID}, OccurredAt: now,
+		})
 	})
 	return jobID, err
 }

@@ -161,7 +161,7 @@ func authorizeWorkspaceExportScope(
 	scope workspaceExportScope,
 ) (workspaceExportScopeAuthorization, error) {
 	result := workspaceExportScopeAuthorization{}
-	// Only the workspace owner exports the whole workspace, as in Notion.
+	// Only the workspace owner exports the whole workspace.
 	if scope.Kind == workspaceExportScopeWorkspace {
 		authorization, err := authorizeWorkspaceToExport(app, actorID, workspaceID, permissionWorkspaceOwner)
 		result.Workspace = authorization

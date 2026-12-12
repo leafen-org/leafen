@@ -12,19 +12,16 @@ import { usePopoverAppear } from "@/lib/popoverAppear";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { notifyLevelHintKey, notifyLevelLabelKey, PAGE_NOTIFY_LEVELS } from "./notifyLevelWords";
+import { usePageNotifyMenuAsk } from "./pageNotifyMenuAsk";
 
 /**
- * The bell beside a page's discussions, as Notion's "페이지 알림 설정" (seen
- * 2026-09-30): the page's comments reach the person all of them, or only
+ * The bell beside a page's discussions: the page's comments reach the person all of them, or only
  * replies and mentions. The page menu's "알림 받기" sets the same preference.
  * A database row's page offers its row's levels, each checked as its row
  * menu's — all updates, all comments or a task's important updates (each of
- * those two with what it hears under it), and replies and @mentions — as
- * Notion's bell on a row's page does (seen 2026-12-05 in Chrome at 1440, a
- * plain database's row and a task database's).
+ * those two with what it hears under it), and replies and @mentions.
  * A touch screen's page updates show it as a field naming the choice, its
- * menu across the field's width just under it (`field`, Notion's, measured
- * 2026-11-15 at 402pt: 28px rows of 14px words in its 4px-padded menu).
+ * menu across the field's width just under it.
  */
 export function PageNotifyBell({ pageId, session, onFailure, field }: {
   pageId: string;
@@ -41,6 +38,8 @@ export function PageNotifyBell({ pageId, session, onFailure, field }: {
   const [attempt, setAttempt] = useState(0);
   const host = useRef<HTMLSpanElement>(null);
   const bell = useRef<HTMLButtonElement>(null);
+  // Opened at the page's notification settings' address, as a notice mail links it.
+  usePageNotifyMenuAsk(pageId, () => setOpen(true));
 
   useEffect(() => {
     if (!open && !field) return;

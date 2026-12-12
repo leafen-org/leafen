@@ -47,7 +47,7 @@ type nativeOperationGrant struct {
 type nativeOperationConnection struct {
 	// Kind is "agent connection" — its person's, everything they may in all
 	// their workspaces —, "MCP token" — one workspace, the tools its page
-	// leaves on, as Notion's — or "app": an installed app's, one registered
+	// leaves on — or "app": an installed app's, one registered
 	// with Leafen or granted the native API (connection_kind_ways.go).
 	Kind  string `json:"kind"`
 	Scope string `json:"scope"`

@@ -61,10 +61,9 @@ const FILE_TYPES = new Set(["image", "video", "audio", "pdf", "file", "embed"]);
  * The line a block copied on another server is here when it names something
  * there — a page, a link to one, a database, a synced block's original, a
  * file kept there: its name, linked to it there when the copy says where
- * (`id` is the block's own id there). Notion's paste of blocks copied in
- * another workspace keeps naming that workspace's pages, databases and
- * synced blocks, and copies its sub-pages and databases (seen 2026-11-11);
- * another server's are not here, so a link to them there takes their place.
+ * (`id` is the block's own id there). Another server's pages, databases
+ * and synced blocks are not here, so a link to them there takes their
+ * place.
  * Null for any other block, which keeps itself (otherServerContent).
  */
 export function otherServerLine(type: string, content: Record<string, unknown>, plainText: string, id: string | null,

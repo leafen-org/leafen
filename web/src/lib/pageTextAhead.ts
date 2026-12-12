@@ -12,7 +12,8 @@ import { pageTextShown } from "@/lib/pageTextStored";
 // behind the copy by then.
 const KEPT_MS = 5_000;
 
-type Ahead = { principalId: string; pageId: string; document: Y.Doc; fromCopy: boolean; read: Promise<void>; ready: boolean; at: number };
+// `compactable`: what reading the copy said of compacting it (ygoRecoveryLog.ts), when it was read.
+type Ahead = { principalId: string; pageId: string; document: Y.Doc; fromCopy: boolean; compactable?: boolean; read: Promise<void>; ready: boolean; at: number };
 
 let ahead: Ahead | null = null;
 
@@ -31,7 +32,7 @@ export function readPageTextAhead(principalId: string, pageId: string): Promise<
   entry.read = replayYgoRecoveryUpdates(principalId, pageId, (update) => {
     entry.fromCopy = true;
     Y.applyUpdate(document, update);
-  }).then(() => { entry.ready = true; }, () => { if (ahead === entry) dropPageTextAhead(); });
+  }).then((compactable) => { entry.compactable = compactable; entry.ready = true; }, () => { if (ahead === entry) dropPageTextAhead(); });
   ahead = entry;
   return entry.read;
 }
@@ -61,8 +62,8 @@ export function handPageTextOver(pageId: string) {
  * its template (rowMadeHere.ts keepRowBodyMadeHere) — as its text ahead, ready
  * at once, so its page opening next draws its body in the frame its head
  * draws: read from its copy here, it came 50–90 ms after the head
- * (2026-11-25, a task made from a template in 내 작업), where Notion draws the
- * page's icon, title and body in one frame.
+ * (2026-11-25, a task made from a template in 내 작업), where the page's icon,
+ * title and body belong in one frame.
  */
 export function holdPageTextAhead(principalId: string, pageId: string, words: Uint8Array) {
   dropPageTextAhead();
@@ -77,12 +78,12 @@ export function pageTextAhead(principalId: string, pageId: string): Y.Doc | null
   return kept?.ready ? kept.document : null;
 }
 
-/** Takes the document read ahead for `pageId` as the page opens, and whether its copy held any of it. */
-export function takePageTextAhead(principalId: string, pageId: string): { document: Y.Doc; fromCopy: boolean } | null {
+/** Takes the document read ahead for `pageId` as the page opens, whether its copy held any of it and what its read said of compacting it. */
+export function takePageTextAhead(principalId: string, pageId: string): { document: Y.Doc; fromCopy: boolean; compactable?: boolean } | null {
   const kept = current(principalId, pageId);
   if (!kept?.ready) return null;
   ahead = null;
-  return { document: kept.document, fromCopy: kept.fromCopy };
+  return { document: kept.document, fromCopy: kept.fromCopy, compactable: kept.compactable };
 }
 
 /** Lets go of the document read ahead (for `pageId`, when named), if no page took it. */

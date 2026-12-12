@@ -1,6 +1,9 @@
 package app
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -127,13 +130,31 @@ func accountTrustedSomewhere(app core.App, userID string) (bool, error) {
 	return trusted == 1, err
 }
 
-// accountTrustedEmailKeys are the account's trusted addresses with their
-// workspace, which a change of them shows in.
-func accountTrustedEmailKeys(app core.App, userID string) ([]string, error) {
-	keys := []string{}
-	err := app.DB().NewQuery(`SELECT [[trusted_address]].[[workspace_id]] || ' ' || [[trusted_address]].[[email]]
+// accountTrustedEmailsDigest stands for every address of the account a
+// workspace trusts, with its workspace — "" while none — which a change of
+// any one of them, however many there are, shows in. It reads them a row at
+// a time from their index, holding none of them.
+func accountTrustedEmailsDigest(app core.App, userID string) (string, error) {
+	rows, err := app.DB().NewQuery(`SELECT [[trusted_address]].[[workspace_id]] || ' ' || [[trusted_address]].[[email]]
 		FROM {{leafen_workspace_trusted_account_emails}} [[trusted_address]]
-		WHERE [[trusted_address]].[[user_id]] = {:userId} ORDER BY 1 LIMIT 100`).
-		Bind(dbx.Params{"userId": userID}).Column(&keys)
-	return keys, err
+		WHERE [[trusted_address]].[[user_id]] = {:userId} ORDER BY 1`).
+		Bind(dbx.Params{"userId": userID}).Rows()
+	if err != nil {
+		return "", err
+	}
+	digest, count := sha256.New(), 0
+	for rows.Next() {
+		var key string
+		if err := rows.Scan(&key); err != nil {
+			_ = rows.Close()
+			return "", err
+		}
+		digest.Write([]byte(key))
+		digest.Write([]byte{0})
+		count++
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil || count == 0 {
+		return "", err
+	}
+	return hex.EncodeToString(digest.Sum(nil)), nil
 }

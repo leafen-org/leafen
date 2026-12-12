@@ -5,8 +5,7 @@ import { organizationSettingsActions, type OrganizationSettingsSummary } from "@
 import { styles } from "@/components/settings/workspaceSettingsOverviewStyles";
 
 /**
- * Identity → 도메인 관리's "워크스페이스 생성", as Notion's (its help, read
- * 2026-10-02; the row seen behind its upgrade): whether the people with
+ * Identity → 도메인 관리's "워크스페이스 생성": whether the people with
  * emails on the organization's verified domains may create new workspaces —
  * "Allow users to create new workspaces" — or only its owners and admins,
  * the default. The server refuses the others' new workspaces.

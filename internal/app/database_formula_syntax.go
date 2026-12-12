@@ -15,22 +15,19 @@ const (
 	maxDatabaseFormulaSteps           = 100_000
 	maxDatabaseFormulaListItems       = 1_000
 	maxDatabaseFormulaListDepth       = 10
-	// A value's text, in UTF-16 units: Notion's table showed a 10,000,000
-	// character value whole; its Public API counted 100,000,000 but its
-	// screen did not live through one (seen 2026-10-14). Past it a formula
-	// fails here.
+	// A value's text, in UTF-16 units: a table shows a 10,000,000 character
+	// value whole. Past it a formula fails here.
 	maxDatabaseFormulaValueText = 10_000_000
-	// Notion's own: repeat() writes at most this many copies.
+	// repeat() writes at most this many copies.
 	maxDatabaseFormulaRepeat = 10_000
-	// Notion's own: padStart() and padEnd() pad to at most this many
-	// characters (seen 2026-10-14).
+	// padStart() and padEnd() pad to at most this many characters.
 	maxDatabaseFormulaPadLength = 10_000
 )
 
 var errDatabaseFormulaInvalid = errors.New(errorCodeDatabaseQueryInvalid)
 
 // databaseFormulaSyntaxError is a formula that doesn't read, with what
-// Notion's parser says of it (seen 2026-11-12), which the Public API passes
+// the parser says of it, which the Public API passes
 // on (notionFormulaParseFault); elsewhere it is errDatabaseFormulaInvalid.
 type databaseFormulaSyntaxError struct{ description string }
 
@@ -41,7 +38,7 @@ var (
 	errDatabaseFormulaExpression = databaseFormulaSyntaxError{"Expression expected."}
 	errDatabaseFormulaEnd        = databaseFormulaSyntaxError{"End of input expected."}
 	errDatabaseFormulaMember     = databaseFormulaSyntaxError{"A property or function should come next."}
-	// Leafen's own bounds, which Notion's parser words otherwise or not at all.
+	// Leafen's own bounds, in its own words.
 	errDatabaseFormulaLong = databaseFormulaSyntaxError{"Expression too long."}
 	errDatabaseFormulaDeep = databaseFormulaSyntaxError{"This formula nests too many levels deep."}
 )
@@ -78,7 +75,7 @@ type databaseFormulaToken struct {
 func databaseFormulaASCIIDigit(value rune) bool { return value >= '0' && value <= '9' }
 
 // databaseFormulaStringEscape is what a backslash and the next character write
-// in a string, as Notion's (seen 2026-11-04): the quote, a backslash, a new
+// in a string: the quote, a backslash, a new
 // line and a tab; anything else keeps its backslash, so "\\d" reads as a
 // pattern's digit.
 func databaseFormulaStringEscape(character, quote rune) []rune {
@@ -95,11 +92,11 @@ func databaseFormulaStringEscape(character, quote rune) []rune {
 
 // databaseFormulaNumberEnd is where the number written at index ends: its
 // digits, one decimal point with a digit after it and an exponent, as in 1e21
-// or 2.5E-3. A point before a name is a method's, as in 1.equal(1) (Notion's,
-// seen 2026-11-12), and one with no digit after it ("1.") waits for a
-// property or function, as Notion's editor and API read a formula of today
-// (seen 2026-11-15: "1." is refused at the point, a property or function
-// wanted there). Notion's first kind (legacy) reads "1." and ".5" as numbers.
+// or 2.5E-3. A point before a name is a method's, as in 1.equal(1), and one
+// with no digit after it ("1.") waits for a property or function, so "1." is
+// refused at the point, a property or function wanted there. The legacy kind
+// (a first-version formula an import or the API brings) reads "1." and ".5"
+// as numbers.
 func databaseFormulaNumberEnd(runes []rune, index int, legacy bool) int {
 	seenDot := runes[index] == '.'
 	index++
@@ -125,7 +122,7 @@ func databaseFormulaNumberEnd(runes []rune, index int, legacy bool) int {
 }
 
 // databaseFormulaCommentEnd is where a comment opened at index ("/*") ends
-// as Notion's parser reads one (seen 2026-11-14): at the first "*/" after
+// at the first "*/" after
 // its opening, a "*" with something after it read with that character
 // ("1 /** x **/ + 2" runs on past "**/" to the end and is 1), at the
 // formula's end when it never closes ("1 /* x" is 1), or -1 where there is
@@ -177,8 +174,8 @@ type databaseFormulaSyntax struct {
 	tokens []databaseFormulaToken
 	index  int
 	depth  int
-	// notion reads as Notion's parser does, today's way or with legacy its
-	// first kind's (notion_formula_dialect.go).
+	// notion reads as the Notion-compatible API's formulas read, today's way
+	// or with legacy the first kind's (notion_formula_dialect.go).
 	notion, legacy bool
 	// chained reads as Leafen did before, noting the parentheses that keep it (database_formula_comparison.go, _grammar.go).
 	chained *databaseFormulaChainParens
@@ -192,8 +189,8 @@ func parseDatabaseFormula(expression string) (*databaseFormulaNode, error) {
 	if err != nil {
 		return nil, err
 	}
-	// A formula of comments alone reads as nothing, as Notion's does
-	// ("Expression expected"), not as an empty formula.
+	// A formula of comments alone reads as nothing ("Expression expected"),
+	// not as an empty formula.
 	if len(tokens) == 0 && strings.Contains(expression, "/*") {
 		return nil, errDatabaseFormulaExpression
 	}
@@ -204,7 +201,7 @@ func parseDatabaseFormula(expression string) (*databaseFormulaNode, error) {
 func parseDatabaseFormulaTokens(tokens []databaseFormulaToken) (*databaseFormulaNode, error) {
 	syntax := &databaseFormulaSyntax{tokens: tokens}
 	// An empty formula is empty text; a value missing anywhere else is an
-	// error, as Notion reads it.
+	// error.
 	if len(syntax.tokens) == 0 {
 		return &databaseFormulaNode{kind: databaseFormulaNodeString}, nil
 	}
@@ -234,10 +231,9 @@ func (syntax *databaseFormulaSyntax) match(kind databaseFormulaTokenKind, value 
 	return true
 }
 
-// Notion's parser runs out of room at about 256 parentheses inside one
-// another, 254 minuses each with its parentheses, 224 calls and 230 lists —
-// around there it fails or not from one request to the next (seen
-// 2026-11-12) — and Leafen's spends a fixed share of the same room on each:
+// The parser has a fixed room for nesting — about 256 parentheses inside
+// one another, 254 minuses each with its parentheses, 224 calls and 230
+// lists — and spends a fixed share of it on each:
 // an expression 1000, a call's or method's values 142 more, a list's 112
 // more, a minus or "not" 8. The web's parser spends the same
 // (formulaSyntax.ts).
@@ -262,7 +258,7 @@ func (syntax *databaseFormulaSyntax) enter(cost int) error {
 func (syntax *databaseFormulaSyntax) leave(cost int) { syntax.depth -= cost }
 
 // spelled is how an operator written as a word is kept: as the word where
-// Notion's reading writes it back so (notion_formula_dialect.go).
+// the Notion-compatible reading writes it back so (notion_formula_dialect.go).
 func (syntax *databaseFormulaSyntax) spelled(operator, word string) string {
 	if syntax.notion {
 		return word
@@ -436,7 +432,7 @@ func (syntax *databaseFormulaSyntax) primary() (*databaseFormulaNode, error) {
 		node = &databaseFormulaNode{kind: databaseFormulaNodeList, children: items}
 	// and/or before a parenthesis with a space between is the operator, which
 	// no value starts with ("and (true, false)" is an expression expected at
-	// [0,1], seen 2026-11-28 in Chrome).
+	// [0,1]).
 	case token != nil && token.kind == databaseFormulaTokenIdentifier && (token.value == "and" || token.value == "or") &&
 		syntax.index+1 < len(syntax.tokens) && syntax.tokens[syntax.index+1].value == "(" && !syntax.calledRightAfter(syntax.index):
 		return nil, errDatabaseFormulaExpression
@@ -468,9 +464,8 @@ func (syntax *databaseFormulaSyntax) primary() (*databaseFormulaNode, error) {
 
 // sequence reads comma-separated expressions up to the closing token; an
 // empty item is an error. A first item that doesn't begin is the closing
-// token missing, and a later one an expression, as Notion's parser words
-// them (seen 2026-11-12: "abs(" and "[)" expect the closing token, "abs(1,"
-// an expression).
+// token missing, and a later one an expression ("abs(" and "[)" expect the
+// closing token, "abs(1," an expression).
 func (syntax *databaseFormulaSyntax) sequence(kind databaseFormulaTokenKind, closing string) ([]*databaseFormulaNode, error) {
 	cost := databaseFormulaCallCost
 	if kind == databaseFormulaTokenBracket {

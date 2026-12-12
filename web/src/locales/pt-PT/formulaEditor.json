@@ -6,6 +6,7 @@
   "preview": "Pré-visualização:",
   "previewSearch": "Pesquisar",
   "pickPreview": "Selecionar página",
+  "previewSheetTitle": "Pré-visualizar o resultado da fórmula de uma página",
   "noRows": "Sem páginas para pré-visualizar",
   "syntaxCheck": "Validação de sintaxe",
   "valid": "Válido",
@@ -101,7 +102,8 @@
     "workdayCalendar": "«{{calendar}}» não é um calendário que {{name}}() conheça. O Leafen tem: {{calendars}}.",
     "numberFormat": "Formato de número «{{format}}» inválido.",
     "unsafePattern": "As expressões regulares não podem repetir um grupo que já se repete, como (a+)+.",
-    "libraryCall": "Não foi possível executar {{name}}()."
+    "libraryCall": "Não foi possível executar {{name}}().",
+    "cycle": "Esta fórmula acaba por se ler a si própria, por isso não consegue calcular um valor."
   },
   "operators": {
     "plus": "Adiciona dois valores.",

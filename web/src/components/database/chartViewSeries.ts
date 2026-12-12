@@ -26,7 +26,7 @@ export type ChartData = {
   numericAxis?: { descending: boolean };
   /** Days, weeks, months or years along the X axis, which a line runs across from edge to edge. */
   dateAxis?: boolean;
-  /** Numbers along the X axis, a number's or a formula's or rollup's, whose names Notion writes out as its dates'. */
+  /** Numbers along the X axis, a number's or a formula's or rollup's, whose names are written out as its dates'. */
   numberNames?: boolean;
   /** A date property's days, weeks, months or years along a continuous time axis, the latest first where it runs so. */
   timeAxis?: { unit: "day" | "week" | "month" | "year"; descending: boolean };
@@ -56,28 +56,26 @@ function axisKind(prop: DbProperty): GroupKind {
 
 /** The X axes whose values a formula, a relation or a rollup gives. */
 const COMPUTED_TYPES = new Set(["formula", "relation", "rollup"]);
-// The key a chart's group without a value sorts by among its options' names, between "t" and "v" (Notion's, seen 2026-11-12).
+// The key a chart's group without a value sorts by among its options' names, between "t" and "v".
 const NO_VALUE_KEY = "uncategorized";
 const byCodeUnits = (left: string, right: string) => left < right ? -1 : left > right ? 1 : 0;
 
 /**
- * Orders groups by hand or by what they hold, as Notion's chart (seen
- * 2026-11-12). By hand with no order kept, a select's, multi-select's or
- * status's groups go by their names' code units, the group without a value
- * by "uncategorized" (Done · In progress · Not started; X · Y · Z · 분류 없음;
- * 태그 없음 · 가 · 나); once kept, by that order, then their own, the group
- * without a value first until it has a place. Ascending and descending put
- * a select's or multi-select's group without a value first, the others by
- * name either way round (a · B · o), a status's by its options either way
- * round; other groups the ascending way go as they come, the rows without a
- * value first, and descending turns that around — save for dates and
- * computed values and text, whose "날짜 없음", "수식 없음", "글 없음" stays
- * first (seen 2026-11-06, 2026-11-12); a formula's empty text, named so too,
- * right after it either way (seen 2026-11-12). By hand with no order kept a
- * text's go as an option's, a relation's by their pages' IDs, people by
- * their IDs ("사람 없음" after them: N · C · 오 · h · 테 · 가 · ?) and a
- * formula's by their names' code units, the group without a value last
- * (seen 2026-11-12).
+ * Orders groups by hand or by what they hold. By hand with no order kept, a
+ * select's, multi-select's or status's groups go by their names' code units,
+ * the group without a value by "uncategorized" (Done · In progress · Not
+ * started; X · Y · Z · 분류 없음; 태그 없음 · 가 · 나); once kept, by that order, then
+ * their own, the group without a value first until it has a place. Ascending
+ * and descending put a select's or multi-select's group without a value
+ * first, the others by name either way round (a · B · o), a status's by its
+ * options either way round; other groups the ascending way go as they come,
+ * the rows without a value first, and descending turns that around — save
+ * for dates and computed values and text, whose "날짜 없음", "수식 없음", "글 없음"
+ * stays first; a formula's empty text, named so too, right after it either
+ * way. By hand with no order kept a text's go as an option's, a relation's
+ * by their pages' IDs, people by their IDs ("사람 없음" after them: N · C · 오 ·
+ * h · 테 · 가 ·?) and a formula's by their names' code units, the group
+ * without a value last.
  */
 function ordered<T extends { key: string; label: string; empty?: boolean; blank?: boolean }>(items: readonly T[], sort: ChartSeriesSort,
   order: readonly string[], kind: GroupKind, emptyFirst = false) {
@@ -114,7 +112,7 @@ function group(bucket: ChartBucket, hidden: ReadonlySet<string>): ChartGroup {
  * stacked parts when it stacks) in the chart's order, without the groups
  * hidden or, when asked, those at zero, colored by the theme and, when
  * asked, shaded by value; bars and a line can add each value to the ones
- * before it, "누적" (Notion's, seen 2026-11-06), a donut's slices never.
+ * before it, "누적", a donut's slices never.
  */
 export function chartData({ rows, groupProp, stackProp, settings, theme, colorByValue, slices = false, accumulate = false, personBounds, valueContext, aggregate, format }: {
   rows: readonly Page[];
@@ -136,21 +134,18 @@ export function chartData({ rows, groupProp, stackProp, settings, theme, colorBy
     ? { descending: settings.sort === "x_descending" } : undefined;
   // A date property's days, weeks, months or years lie along time, the axis running from the latest where the chart's
   // own sort is "신규 → 기존" and from the earliest otherwise, an X axis given descending through the views API alone
-  // too; its groups keep their colors from the earliest either way (Notion's, seen 2026-12-08 in Chrome at 1440: the
-  // screen's "신규 → 기존", which writes both, drew December first, the API's axis alone drew August first).
-  // Sorted by value they go as categories instead (Notion's, seen 2026-11-12 for a sort the views API gives).
+  // too; its groups keep their colors from the earliest either way.
+  // Sorted by value they go as categories instead.
   const byValue = settings.sort === "y_ascending" || settings.sort === "y_descending";
   const timeAxis = CHART_DATE_TYPES.has(groupProp.type) && !slices && settings.dateBy !== "relative" && !byValue
     ? { unit: settings.dateBy, descending: settings.ownSort === "x_descending" } : undefined;
   const buckets = chartBuckets(rows, groupProp, personBounds, valueContext, settings);
   const dated = chartDateAxis(groupProp, valueContext?.properties ?? []);
-  // Stacked groups keep "〈속성〉 없음" first either way round where the X axis does (Notion's, seen 2026-11-12: a date
-  // formula's stacked months descending, "월식 없음" first).
+  // Stacked groups keep "〈속성〉 없음" first either way round where the X axis does.
   const stackBuckets = stackProp ? ordered(chartBuckets(rows, stackProp, personBounds, valueContext, chartStackGrouping(settings)), settings.stackSort, settings.stackOrder,
     groupKind(stackProp), chartDateAxis(stackProp, valueContext?.properties ?? []) || COMPUTED_TYPES.has(stackProp.type) || TEXT_TYPES.has(stackProp.type))
       .filter((bucket) => !(settings.hideEmptyStackGroups && bucket.rows.length === 0)) : [];
-  // A stacked group's own color goes by its place too, the group with no value taking one (Notion's, seen 2026-11-12:
-  // a rollup's dates stacked "롤업날 없음" gray, then yellow, green …, as along the X axis).
+  // A stacked group's own color goes by its place too, the group with no value taking one.
   const shownStack = stackBuckets.filter((bucket) => !settings.hiddenStackGroups.has(bucket.key))
     .map((bucket, index) => bucket.automatic ? { ...bucket, color: chartAutomaticGroupColor(index) } : bucket);
   const stackFills = chartGroupFills(shownStack, theme, true);
@@ -171,9 +166,9 @@ export function chartData({ rows, groupProp, stackProp, settings, theme, colorBy
   const emptyFirst = dated || COMPUTED_TYPES.has(groupProp.type) || TEXT_TYPES.has(groupProp.type);
   // Sorted by value, groups of one value keep the order their X axis goes in by its own sort: by hand, a select's
   // and a text's by their names with "〈속성〉 없음" where its name falls, either way round "〈속성〉 없음" first;
-  // days by when, earlier first unless it runs the other way; numbers up from "〈속성〉 없음" whichever way it runs
-  // (Notion's, seen 2026-11-12: 3 · 점수 없음 · 5 · 7, A · 종류 없음 · C · B by the axis descending).
-  // The groups its settings list go that way too (Notion's, seen 2026-11-12: 종류 없음 · C · B · A).
+  // days by when, earlier first unless it runs the other way; numbers up from "〈속성〉 없음" whichever way it
+  // runs.
+  // The groups its settings list go that way too.
   const axisSort = groupProp.type === "number" ? "ascending" : dated && settings.axisSort === "manual" ? "ascending" : settings.axisSort;
   const axisOrder = ordered(valued, byValue ? axisSort
     : sort === "x_ascending" || timeAxis || numericAxis && !numericAxis.descending ? "ascending" : sort === "x_descending" ? "descending" : "manual",
@@ -182,8 +177,7 @@ export function chartData({ rows, groupProp, stackProp, settings, theme, colorBy
   const groupKeys = new Set(axisOrder.map((entry) => entry.bucket.key));
   // Groups without a value to show (an average of no numbers) still list, and a date's group for no date, first
   // either way round, where it is not drawn (chartListedNoDateGroup). Along time its settings list the groups the
-  // way its sort reads, the latest first under "신규 → 기존" however the axis is drawn (Notion's, seen 2026-12-08:
-  // 날짜 없음 · 12월 · 11월 … 8월 for the screen's sort and for an X axis the views API gave descending alone).
+  // way its sort reads, the latest first under "신규 → 기존" however the axis is drawn.
   const listOrder = timeAxis && sort === "x_descending" ? ordered(valued, "descending", settings.groupOrder, axisKind(groupProp), emptyFirst) : axisOrder;
   const listed = [...listOrder.map((entry) => entry.bucket), ...buckets.filter((bucket) => !groupKeys.has(bucket.key))];
   const noDate = listed.some((bucket) => bucket.empty) ? undefined : chartListedNoDateGroup(rows, groupProp, settings);
@@ -204,9 +198,9 @@ export function chartData({ rows, groupProp, stackProp, settings, theme, colorBy
     });
     return { ...entry, value: running, segments };
   });
-  // A color of the chart's own goes by where its group is drawn, the group
-  // with no value taking its place too: by relative date 날짜 없음 · 지난 30일 ·
-  // 지난 7일 are gray · yellow · green either way round (Notion's, seen 2026-11-06).
+  // A color of the chart's own goes by where its group is drawn, the group with
+  // no value taking its place too: by relative date 날짜 없음 · 지난 30일 · 지난 7일 are
+  // gray · yellow · green either way round.
   const drawn = cumulative.map(({ bucket }, index) => bucket.automatic ? { ...bucket, color: chartAutomaticGroupColor(index) } : bucket);
   const fills = chartGroupFills(drawn, theme, slices);
   const values = cumulative.map((entry) => entry.value);

@@ -1,31 +1,26 @@
-// How a built-in icon's lines and outlines turn a corner, as Notion's do
-// (its 885 icons rastered at 400px, 2026-11-18): a corner turns sharp, as
-// most of Notion's do (its document, mail, calendar, table, grids, cash,
-// pause and stop), or round as Notion's icon turns its ink at that very
-// corner — each corner decided on its own (a folder's top sharp and its
-// foot round) — at the radius Notion's has once the glyph is placed in its
+// How a built-in icon's lines and outlines turn a corner: a corner turns sharp, as
+// most do (a document, mail, calendar, table, grids, cash,
+// pause and stop), or round — each corner decided on its own (a folder's top sharp and its
+// foot round) — at its radius once the glyph is placed in its
 // box, whatever it was scaled by (nativeIconDrawing.tsx turns them after
 // placing). A corner here is a short curve between two straight pieces
 // that turns as they run; a glyph's round shapes — a ring, a bulb's body,
 // a command key's loops — are none. Leafen's glyphs keep their own
-// drawings; only how a corner turns is Notion's.
+// drawings; only how a corner turns is set here.
 
 import { walk, type Point } from "./nativeIconGlyphPath";
 import { EDGE_STEP, type NativeIconGlyph } from "./nativeIconGlyphShapes";
 
-/** A round's radius is a whole number of quarter steps of Notion's grid (0.15625). */
+/** A round's radius is a whole number of quarter steps of the icons' grid (0.15625). */
 const CORNER_STEP = EDGE_STEP / 2;
 
 /**
- * The icons Notion turns round corners in, each corner of the glyph as
- * placed in its box decided by Notion's icon at that place (its 885 icons
- * rastered at 400px, 2026-11-18: how far in from the corner's point its
- * ink starts, Notion's two edges found beside it, then each corner's round
- * the one of its neighbours whose raster lies nearest Notion's), one mark
+ * The icons that turn round corners, each corner of the glyph as
+ * placed in its box decided at that place, one mark
  * a corner in the glyph's order — its lines' first, then its fills': the
  * radius the ink's outside turns at in quarter steps, a base-36 digit ("0"
  * sharp, "e" 2.19 for a folder's foot or a phone's, "8" 1.25 for a
- * calculator's keys), or "." where Notion's is a curve of its own (a
+ * calculator's keys), or "." where it is a curve of its own (a
  * speech bubble's, a lens's) and the glyph's own round stays. A mark past
  * the end is "0"; every other icon's corners turn sharp.
  */
@@ -188,9 +183,9 @@ export function turnCornersWith(glyph: NativeIconGlyph, line: number, outside: (
 }
 
 /**
- * A glyph, as placed in its box, with each corner turned as Notion's icon
+ * A glyph, as placed in its box, with each corner turned as its icon
  * of that name turns its ink at that place (NATIVE_ICON_ROUND_CORNERS),
- * at that size: placed first, so a round's radius is Notion's whatever the
+ * at that size: placed first, so a round's radius holds whatever the
  * glyph was scaled by.
  */
 export function turnCorners(name: string, glyph: NativeIconGlyph, line: number): NativeIconGlyph {

@@ -14,10 +14,10 @@ type Option = "copy" | "change" | "remove";
 const OPTIONS: Option[] = ["copy", "change", "remove"];
 
 /**
- * The notice on a service's embed given a link it can't draw, as Notion's
- * (seen 2026-11-05: a Figma community file): "⚠ 알 수 없는 URL ⌄" at the
+ * The notice on a service's embed given a link it can't draw (a design
+ * tool's community file): "⚠ 알 수 없는 URL ⌄" at the
  * row's right, which offers to copy the link, change it or remove the block.
- * Notion's first option, its help article, is left out.
+ * It offers no help article.
  */
 export function EmbedUnknownLink({ adapter, blockId, url }: { adapter: NativeEditorGraphAdapter; blockId: string; url: string }) {
   const [open, setOpen] = useState(false);

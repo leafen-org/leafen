@@ -1,49 +1,55 @@
-/* A guest's band at a page's head on a phone, as Notion's Android app (seen
-   2026-12-02 on the Galaxy A90 at 411, light): across the screen on the gray
-   ground, 12 in all round; its words grey 16/22 500, wrapping between
-   words in what the button and "×" leave, 8 before them; the button 32
-   high, a 1px outline, round 6, its words 16 500 in the text color, 11 in
-   from its edge; the "×" a grey 12 mark in 20 square, 8 after the button
-   and 12 short of the screen's end. The button and "×" stand in the middle
-   of the band's height. */
+/* A guest's band at a page's head on a wider screen: across the page on the
+   gray ground, at least 44 high, as the other bands at a page's head are;
+   its words and button in one row in the middle, 8 apart, wrapping between
+   words; the words grey 14px, the button 28 high, a 1px outline, round 6,
+   its words 14 500 in the text color; the "×" a grey 12 mark in 20 square,
+   12 short of the band's end, in the middle of its height. */
 .band {
+  position: relative;
   display: flex;
   align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
   gap: 8px;
-  padding: 12px;
+  min-height: 44px;
+  padding-block: 6px;
+  padding-inline: 44px;
   background: var(--c-bg-gray);
+  font-size: 14px;
+  line-height: 1.4;
 }
 
 .words {
-  flex: 1;
   min-width: 0;
   margin: 0;
   color: var(--text-secondary);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 22px;
   word-break: keep-all;
   overflow-wrap: anywhere;
+  text-align: center;
 }
 
 .ask {
   flex: none;
-  height: 32px;
+  height: 28px;
   padding: 0 10px;
   border: 1px solid var(--button-outline);
   border-radius: 6px;
   background: transparent;
   color: var(--text-default);
   font: inherit;
-  font-size: 16px;
   font-weight: 500;
-  line-height: 22px;
   white-space: nowrap;
   cursor: pointer;
 }
 
+.band:not([data-phone="true"]) .ask:hover {
+  background: var(--bg-hover);
+}
+
 .close {
-  flex: none;
+  position: absolute;
+  inset-inline-end: 12px;
+  inset-block-start: calc(50% - 10px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -51,7 +57,43 @@
   height: 20px;
   padding: 0;
   border: 0;
+  border-radius: 4px;
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
+}
+
+.band:not([data-phone="true"]) .close:hover {
+  background: var(--bg-hover);
+}
+
+/* On a phone: across the screen, 12 in all round; its words grey 16/22 500,
+   wrapping between words in what the button and "×" leave, from their start,
+   8 before them; the button 32 high, its words 16 500, 11 in from its edge;
+   the "×" 8 after the button and 12 short of the screen's end. The button
+   and "×" stand in the middle of the band's height. */
+.band[data-phone="true"] {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+  min-height: 0;
+  padding: 12px;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.band[data-phone="true"] .words {
+  flex: 1;
+  font-weight: 500;
+  text-align: start;
+}
+
+.band[data-phone="true"] .ask {
+  height: 32px;
+  font-size: 16px;
+  line-height: 22px;
+}
+
+.band[data-phone="true"] .close {
+  position: static;
+  flex: none;
 }

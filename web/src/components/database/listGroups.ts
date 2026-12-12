@@ -6,8 +6,8 @@ import { tableGroupPages, tableGroupValueReader } from "./tableGroupValues";
 
 /**
  * A grouped list's rows in their groups, named, shown and ordered as a
- * table's (Notion's list, seen 2026-10-25): each page in the group its
- * value makes — in each, for a value of several — and its sub-items with it.
+ * table's: each page in the group its value makes — in each, for a value of
+ * several — and its sub-items with it.
  */
 export function listGroups<Row extends { id: string; subitemParentId?: string | null }>({ property, properties, config, currentUserId, rows,
   graphRows, pagesById, propsByDatabaseId }: {

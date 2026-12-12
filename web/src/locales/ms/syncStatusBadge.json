@@ -64,6 +64,8 @@
   "keptChangeRefused": "Pelayan tidak menerima satu perubahan yang disimpan pada peranti ini, jadi ia telah dialih keluar dari sini.",
   "dlpRefusedEdits": "Dasar pencegahan kehilangan data organisasi anda menghalang istilah sensitif dalam apa yang anda tulis, jadi halaman ini tidak disimpan. Keluarkan istilah itu dan halaman akan disimpan; sehingga itu, ia kekal hanya pada peranti ini.",
   "dlpRefusedEditsInLine": "Dasar pencegahan kehilangan data organisasi anda menghalang istilah sensitif dalam baris yang bermula dengan “{{line}}”, jadi halaman ini tidak disimpan. Keluarkan istilah itu daripada baris tersebut dan halaman akan disimpan; sehingga itu, ia kekal hanya pada peranti ini.",
+  "heldNotice": "Tidak disimpan · Halaman ini mengandungi istilah yang disekat oleh organisasi anda",
+  "heldShowNotice": "Tunjuk notis",
   "lockRefusedKept": "Perubahan yang dibuat di sini tetapi tidak dapat dihantar telah dibuang. Salin apa yang anda tulis untuk menyimpannya.",
   "unsavedChanges": "Perubahan anda tidak dapat dikekalkan pada peranti ini dan belum disimpan. Biarkan tab ini terbuka — ia akan dihantar semula apabila pelayan atau peranti ini dapat menerimanya.",
   "copyRefusedEdits": "Salin",
@@ -86,7 +88,9 @@
     "tip": "Anda tidak bersambung ke pelayan. Perubahan akan disegerakkan sebaik sahaja anda kembali dalam talian.",
     "tipPending_other": "{{count}} suntingan akan disegerakkan apabila anda kembali dalam talian. Suntingan itu disimpan pada peranti ini.",
     "tipReadOnly": "Anda tidak bersambung ke pelayan. Menyambung semula…",
-    "retryHint": "Tekan untuk cuba menyambung sekarang"
+    "retryHint": "Tekan untuk cuba menyambung sekarang",
+    "heldLabel": "Tidak disimpan",
+    "heldHint": "Tekan untuk melihat notis sekali lagi"
   },
   "offlineMark": {
     "title": "Tiada sambungan ke pelayan",

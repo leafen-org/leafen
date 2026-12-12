@@ -22,14 +22,16 @@ import type { BacklinksDisplay, Block, Page } from "@/lib/types";
 import { LinkIcon } from "../icons";
 import { HoverTip } from "../IconTipButton";
 import { PageIconGlyph } from "./PageIcon";
+import { PageBacklinksPhoneSheet, useBacklinkWindowStart, useOfferPhoneBacklinks } from "./PageBacklinksPhone";
+import { useSidebarLayout } from "@/components/shell/AppShell";
 import styles from "./PageHeader.module.css";
+import archivedStyles from "./PageBacklinkArchived.module.css";
 
 const blockEdited = (hit: PageReferenceHit) => hit.block.updatedAt ?? hit.block.createdAt ?? "";
 
 /** Where a backlink's line goes: the block that links here, on its page, a
  * page whose title links here, or a database page — its body or its cells —
- * full as its page, at its body's block, as Notion's opens it at its own
- * address (seen 2026-11-14). */
+ * full as its page, at its body's block. */
 function backlinkHref(hit: PageReferenceHit) {
   const sourceRow = (hit.block as { sourceRow?: { containerPageId: string } }).sourceRow;
   const type = hit.block.type as string;
@@ -89,6 +91,8 @@ interface RemoteBacklinksState {
   pages: Page[];
   previousCursor?: string;
   privateSources: number;
+  /** Where the window shown was read from: "" the first, else the cursor turned to. */
+  window: string;
 }
 
 const EMPTY_REMOTE_BACKLINKS: RemoteBacklinksState = {
@@ -99,11 +103,13 @@ const EMPTY_REMOTE_BACKLINKS: RemoteBacklinksState = {
   loadingCursor: null,
   pages: [],
   privateSources: 0,
+  window: "",
 };
 
-function remoteStateOf(key: string, result: PageBacklinksLoadResult): RemoteBacklinksState {
+function remoteStateOf(key: string, result: PageBacklinksLoadResult, readFrom = ""): RemoteBacklinksState {
   return {
     key,
+    window: readFrom,
     blocks: result.blocks,
     pages: result.pages ?? [],
     privateSources: result.privateSources ?? 0,
@@ -142,18 +148,20 @@ export function PageBacklinks({
   const popoverId = useId();
   const wrapRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const requestGenerationRef = useRef(0);
   const windowControllerRef = useRef<AbortController | null>(null);
   const [remoteState, setRemoteState] = useState<RemoteBacklinksState>(EMPTY_REMOTE_BACKLINKS);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const open = openKey === pageId;
   const close = useCallback(() => setOpenKey(null), []);
+  // A phone names them in its "…" sheet and lists them in a sheet of its own (PageBacklinksPhone.tsx).
+  const { phone } = useSidebarLayout(true);
   usePopoverAppear(open, popoverRef);
-  const layer = useOverlayLayer(open, { kind: "picker", ref: popoverRef, inside: () => [wrapRef.current],
+  const layer = useOverlayLayer(open && !phone, { kind: "picker", ref: popoverRef, inside: () => [wrapRef.current],
     onEscape: close, onOutsidePress: close, initialFocus: popoverRef });
   const remoteKey = `${pageId}:${workspaceId ?? ""}`;
-  // A page opened again shows what was last read of it from its first paint,
-  // as Notion's head, while it is read anew.
+  // A page opened again shows what was last read of it from its first paint, while it is read anew.
   const kept = remoteState.key === remoteKey || display === "off" || !workspaceId ? undefined
     : listBacklinks.last?.(pageId, BACKLINKS_PAGE_LIMIT, workspaceId);
   const currentRemote = remoteState.key === remoteKey ? remoteState
@@ -203,8 +211,7 @@ export function PageBacklinks({
 
   // Read as the page opens, with its other reads: read seconds after it,
   // "N개의 백링크" came at the head's start and pushed its buttons over, and a
-  // press meant for it added an icon (2026-11-11; Notion's is there from the
-  // page's first paint).
+  // press meant for it added an icon.
   useEffect(() => {
     const generation = requestGenerationRef.current + 1;
     requestGenerationRef.current = generation;
@@ -258,7 +265,7 @@ export function PageBacklinks({
           state.key !== remoteKey
           || (state.previousCursor !== sourceCursor && state.nextCursor !== sourceCursor)
         ) return state;
-        return remoteStateOf(remoteKey, result);
+        return remoteStateOf(remoteKey, result, sourceCursor);
       });
     }).catch(() => {
       if (controller.signal.aborted || generation !== requestGenerationRef.current) return;
@@ -291,8 +298,8 @@ export function PageBacklinks({
   // Private sources show beside readable backlinks, none when every one is private (shownBacklinkCount).
   const backlinkCount = shownBacklinkCount(backlinks.length, currentRemote.privateSources);
   const privateCount = backlinkCount - backlinks.length;
-  // Notion's popover lists each source page once, opening the block of it
-  // that links here last edited (seen 2026-10-29); the count is every link.
+  // The popover lists each source page once, opening the block of it
+  // that links here last edited; the count is every link.
   const sources = useMemo(() => {
     const byPage = new Map<string, PageReferenceHit>();
     for (const hit of backlinks) {
@@ -302,6 +309,7 @@ export function PageBacklinks({
     return [...byPage.values()];
   }, [backlinks]);
   const hasWindowNavigation = currentRemote.hasPrevious || currentRemote.hasMore;
+  useBacklinkWindowStart(currentRemote.window, () => listRef.current);
   useEffect(() => {
     if (remoteState.key === remoteKey) keepShownCount(remoteKey, backlinkCount, hasWindowNavigation);
   }, [backlinkCount, hasWindowNavigation, remoteKey, remoteState.key]);
@@ -348,12 +356,22 @@ export function PageBacklinks({
     [close, localPagesById, onApplyRemotePage, onSidebarClose, router],
   );
 
-  if (display === "off" || (read ? backlinks.length === 0 && !hasWindowNavigation : !shownBefore)) return null;
+  const offerOpen = useCallback(() => setOpenKey(pageId), [pageId]);
+  const hidden = display === "off" || (read ? backlinks.length === 0 && !hasWindowNavigation : !shownBefore);
+  useOfferPhoneBacklinks(pageId, phone && !hidden ? { count: shownCount, partial: shownPartial, open: offerOpen } : null);
+  if (phone) {
+    const { previousCursor, nextCursor, loadingCursor } = currentRemote;
+    const turn = hasWindowNavigation ? { window: currentRemote.window, previous: previousCursor ? () => loadWindow(previousCursor) : undefined,
+      next: nextCursor ? () => loadWindow(nextCursor) : undefined,
+      loading: loadingCursor === null ? null : loadingCursor === previousCursor ? "previous" as const : "next" as const } : null;
+    return open ? <PageBacklinksPhoneSheet sources={sources} privateCount={privateCount} turn={turn} onOpen={(hit) => openBacklink(hit)} onClose={close} /> : null;
+  }
+  if (hidden) return null;
 
-  // As Notion's (seen 2026-10-29): "N개의 백링크" heads the options over the
+  // "N개의 백링크" heads the options over the
   // title, and opens "이 페이지에 연결됨" under it — a line per source page
   // with its icon, its underlined title and, at the end, where it sits.
-  // Notion keeps no other way to show them, so a stored "expanded" shows so too.
+  // There is no other way to show them, so a stored "expanded" shows so too.
   return (
     <div ref={wrapRef} className={styles.backlinksWrap} data-backlinks-open={open ? "true" : undefined}>
       <button
@@ -386,12 +404,13 @@ export function PageBacklinks({
           data-page-backlinks-popover
         >
           <div className={styles.backlinkPopoverTitle}>{t("pageBacklinks:popover.title")}</div>
-          <div className={styles.backlinkList}>
+          <div ref={listRef} className={styles.backlinkList}>
             {sources.map((hit) => (
               <a
                 key={hit.page.id}
                 href={backlinkHref(hit)}
                 className={styles.backlinkRow}
+                data-archived={hit.page.archivedAt ? "true" : undefined}
                 onClick={(event) => {
                   event.preventDefault();
                   openBacklink(hit, event.metaKey || event.ctrlKey);
@@ -408,7 +427,8 @@ export function PageBacklinks({
                   <PageIconGlyph page={{ icon: hit.page.icon ?? "", iconType: hit.page.iconType ?? "none",
                     kind: hit.page.kind, hasContent: hit.page.hasContent }} size={18} emojiBox={18} />
                 </span>
-                <span className={styles.backlinkTitle}>{pageNames.title(hit.page)}</span>
+                <span className={hit.page.archivedAt ? `${styles.backlinkTitle} ${archivedStyles.title}` : styles.backlinkTitle}>
+                  {pageNames.title(hit.page)}</span>
                 {hit.path.length > 0 ? <BacklinkPath titles={hit.path} /> : null}
               </a>
             ))}
@@ -428,9 +448,9 @@ export function PageBacklinks({
 }
 
 /**
- * Where a backlink's page sits, as Notion's path (its code and its popover,
- * read 2026-10-31): one or two pages above it by name, more as the top one,
- * "..." and the parent, the ones between named in a tip on "...".
+ * Where a backlink's page sits, as a path: one or two pages above it by name,
+ * more as the top one, "..." and the parent, the ones between named in a tip
+ * on "...".
  */
 function BacklinkPath({ titles }: { titles: string[] }) {
   const parts = titles.length > 2

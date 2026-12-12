@@ -19,7 +19,7 @@ import (
 // as it takes an upload — the copy a page copied into another workspace makes
 // of its files (page_duplication_files.go), under the same organization rule
 // on copying out of a workspace. Before, the page refused the whole paste and
-// only its first line stayed (seen 2026-12-02: a quote, a heading and two
+// only its first line stayed (of a quote, a heading and two
 // columns with a picture).
 
 type pageFileBringInput struct {

@@ -7,15 +7,15 @@ import (
 
 // A workspace's member reads a file where it is held, as a guest does
 // (2026-10-24: a member opened by its ID the files of a room they weren't
-// in; Notion opens a file by its block's page): a page's file — a block's,
+// in): a page's file — a block's,
 // the page's icon or cover, a row's, a comment's, one its history, trash or
 // templates keep — to who may read that page; the workspace's own — its
 // emojis, its public sites' pictures and its icon — to every member, a
 // group's icon too and a teamspace's to who may see the teamspace (to every
 // member while its invite link is on), a person's profile cover to who opens
-// their profile, and an app's to
-// the person it kept it for; and a file held nowhere to whoever sent it, as
-// Notion keeps an upload nothing shows yet to its sender. Only reading
+// their profile, the cover of one's own "내 작업" to them, and an app's to
+// the person it kept it for; and a file held nowhere to whoever sent it, an
+// upload nothing shows yet being its sender's. Only reading
 // changes: who sends and deletes files stays as it was.
 
 // memberProductFileOpen says whether a member of the file's workspace may
@@ -46,6 +46,9 @@ func memberProductFileOpen(app core.App, principalID, workspaceID, fileID, creat
 	}
 	coverOpen, err := personCoverFileOpen(app, principalID, workspaceID, fileID)
 	if err != nil || coverOpen {
+		return coverOpen, err
+	}
+	if coverOpen, err = myTaskCoverFileOpen(app, principalID, workspaceID, fileID); err != nil || coverOpen {
 		return coverOpen, err
 	}
 	if held.Referenced {

@@ -3,26 +3,21 @@ import { parseFormulaTokens, parseFormulaTokensRecovering, type FormulaNode } fr
 import { formulaPageField, formulaVariableNames, resolveFormulaPropertyReference } from "./formulaReferences";
 import { FORMULA_FUNCTIONS, FORMULA_LITERALS, tokenizeFormula } from "./formulaSyntax";
 
-// Notion's formula editor in debug mode warns, in amber under the result, of
+// The formula editor in debug mode warns, in amber under the result, of
 // each function given a value whose type it can't know where the function
-// takes one kind (seen 2026-11-12, its type checker's
-// CallingFunctionWithUnknownTarget and CallingFunctionWithUnknownArgument;
-// formulaEditor:unknownTargetCall and unknownArgumentCall here): one for a
-// method's receiver, marked from it to the method's name ([0,16]), and one
-// for an argument, marked over the whole call — once for each such value,
-// a call's own before those inside it. Its type can't be known for an item of
-// an empty list or of one whose items differ ([].first(), [1, "a"].first()),
-// for what if(), ifs() or "? :" give when their results differ, for "+" on
-// such a value and a number, and for a let's name or current holding one.
-// Notion names the type the function takes, the first where it takes more
-// (length() "text"); one that takes anything (format(), empty(), toNumber(),
-// equal(), and(), …, a condition after ifs()'s first) is never warned of. A
-// property's type is its own, a formula's what its formula gives; a rollup's
-// and anything else Leafen can't tell are taken as fitting. A name, a
-// function or a property the formula doesn't know is of a type not known
-// too, so a call given one is warned of beside the problem naming it, as
-// Notion's (seen 2026-11-14: abs(foo), abs(zz(1)) and abs(prop("zz")) each
-// warn of abs() under the problem naming the unknown name or property).
+// takes one kind: one for a method's receiver, marked from it to the method's
+// name ([0,16]), and one for an argument, marked over the whole call — once
+// for each such value, a call's own before those inside it. Its type can't be
+// known for an item of an empty list or of one whose items differ ([].first,
+// [1, "a"].first), for what if, ifs or "?:" give when their results differ,
+// for "+" on such a value and a number, and for a let's name or current
+// holding one. The warning names the type the function takes, the first where it
+// takes more (length "text"); one that takes anything (format, empty,
+// toNumber, equal, and, …, a condition after ifs's first) is never warned of.
+// A property's type is its own, a formula's what its formula gives; a
+// rollup's and anything else Leafen can't tell are taken as fitting. A name,
+// a function or a property the formula doesn't know is of a type not known
+// too, so a call given one is warned of beside the problem naming it.
 
 export type FormulaUnknownCall = { kind: "target" | "argument"; name: string; type: string; start: number; end: number };
 
@@ -30,7 +25,7 @@ type Base = "number" | "text" | "boolean" | "date" | "person" | "page" | "array"
 type Type = "any" | "unknown" | { type: Base; items?: Type };
 
 const T = "text", N = "number", D = "date", L = "array", P = "person", B = "boolean";
-// What each Notion function takes, by place: the type it names, or null for anything.
+// What each function takes, by place: the type it names, or null for anything.
 const PARAMETERS: Record<string, readonly (string | null)[]> = {
   if: [B, null, null], ifs: [B], length: [T], substring: [T, N, N], contains: [T, T], test: [T, T], match: [T, T],
   replace: [T, T, T], replaceAll: [T, T, T], lower: [T], upper: [T], trim: [T], repeat: [T, N], padStart: [T, N, T],
@@ -174,8 +169,8 @@ class UnknownCalls {
 }
 
 // formulaTree is a formula read, or what of it reads where it can't be read
-// whole (formulaAst.ts parseFormulaTokensRecovering): Notion warns of the
-// calls in that too (seen 2026-11-15: "abs(foo) +" warns of abs() [0,8]).
+// whole (formulaAst.ts parseFormulaTokensRecovering): the calls in that are
+// warned of too.
 function formulaTree(expression: string, recover = false): FormulaNode | null {
   if (!expression.trim()) return null;
   try {
@@ -188,7 +183,7 @@ function formulaTree(expression: string, recover = false): FormulaNode | null {
 
 /**
  * The calls in a formula given a value whose type can't be known where they
- * take one type, in the order Notion names them; none when it can't be read.
+ * take one type, in the order they are named; none when it can't be read.
  */
 export function formulaUnknownTypeCalls(expression: string, properties: readonly DbProperty[],
   /** Names the formula may use where it runs (formulaWarnings' `known`). */

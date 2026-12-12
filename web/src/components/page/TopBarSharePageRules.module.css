@@ -1,7 +1,6 @@
 /* "페이지 수준 사용 권한": a rule's line (48px) and "새 규칙 추가" (44px, an
    example under it while there is none), 8px around inside: "새 규칙 추가"
-   is as wide as its words with a blue 32px tile, its words 10px after it, as
-   Notion's (seen 2026-11-14). */
+   is as wide as its words with a blue 32px tile, its words 10px after it. */
 .ruleRow,
 .ruleAdd {
   display: flex;
@@ -168,7 +167,7 @@
   font-size: 14px;
 }
 
-/* On a phone, as Notion's "고급" sheet (seen 2026-11-15 at 402pt, dark): the
+/* On a phone: the
    heading 15px/500 grey 8px in, in the 28px line its help mark makes (Leafen
    leaves the mark out, the line stays); "새 규칙 추가" 52px, its 40px blue
    tile at the section's edge and its words 14px 12px after it, with no
@@ -231,8 +230,7 @@
   line-height: 20px;
 }
 
-/* A rule's mark fills its tile, 31.2px (Notion's, 4.4px in from the 40px
-   tile's edge; read 2026-11-18 on a Galaxy A90's Chrome at 411). */
+/* A rule's mark fills its tile, 31.2px. */
 .phoneTile > svg {
   width: 31.2px;
   height: 31.2px;
@@ -271,4 +269,19 @@
   width: 18px;
   height: 18px;
   margin-inline-start: -6px;
+}
+
+/* "페이지 수준 사용 권한" with the guide's 24px "?" at its end, the box 6 over
+   and 2 under the heading's line so the heading keeps its height. */
+.labelWithHelp {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.labelHelp {
+  display: flex;
+  flex: none;
+  margin-block: -6px -2px;
 }

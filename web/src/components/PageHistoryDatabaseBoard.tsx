@@ -44,11 +44,7 @@ export function pageHistoryBoardGroup(database: PageHistoryDatabase, view: PageH
  * by what cards hold (a related page, a date's week, a text) each named so,
  * in the order and with the empty ones its settings say, the one for no
  * value where the board puts it; read only, with no counts, "⋯ +" or "+ 새
- * 페이지", as Notion's preview (seen 2026-11-30 at 1440, dpr 1, two tabs:
- * 276px columns 12px apart, 260px cards; by a person the one its cards name
- * then "Who 없음", by a box "☑ Done" then "☐ Done", by a relation "Rel 없음"
- * then "📄 qzx row 0", by a date's weeks "Date 없음" then the weeks in
- * order).
+ * 페이지".
  */
 export function PageHistoryDatabaseBoard({ database, view, rows, colorOf, workspaceId }: KindProps): ReactNode {
   const { t } = useTranslation("boardView");

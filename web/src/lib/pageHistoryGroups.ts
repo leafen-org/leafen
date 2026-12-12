@@ -2,11 +2,11 @@ import type { PageHistoryVersion } from "@/pageHistoryWire.generated";
 import { personName } from "@/lib/peopleDirectory";
 import { shortTimeFields } from "@/lib/i18n";
 
-// A page's versions as its history lists them, as Notion's "Group by" does
-// (seen 2026-09-30): the changes of one clock minute, quarter hour or hour,
+// A page's versions as its history lists them, by "Group by": the changes of
+// one clock minute, quarter hour or hour,
 // whoever made them, are one entry, shown by its latest change. The newest
 // entry is the current version. "Bookmark" lists the bookmarked versions
-// alone (seen 2026-10-01); its entries under it are grouped by the minute.
+// alone; its entries under it are grouped by the minute.
 
 export type PageHistoryGrouping = "minute" | "quarter" | "hour" | "bookmark";
 
@@ -16,9 +16,9 @@ const GROUPING_SECONDS = { minute: 60, quarter: 900, hour: 3600 } as const;
 const SPAN_UNITS = [["hour", 3600], ["minute", 60], ["second", 1]] as const;
 
 /**
- * The span the version history's "Group by" button names, as Notion's: in
- * the language's narrow units and the locale's digits ("1m", "15m", "1h",
- * Arabic "١ د", "١ س"; seen 2026-11-19), where its menu's items keep their words.
+ * The span the version history's "Group by" button names: in the language's
+ * narrow units and the locale's digits ("1m", "15m", "1h", Arabic "١ د",
+ * "١ س"), where its menu's items keep their words.
  */
 export function pageHistoryGroupingSpan(grouping: Exclude<PageHistoryGrouping, "bookmark">, locale: string) {
   let rest: number = GROUPING_SECONDS[grouping];
@@ -32,12 +32,12 @@ export function pageHistoryGroupingSpan(grouping: Exclude<PageHistoryGrouping, "
 
 /**
  * Who made a change: a person, and the connection they made it through, if
- * any (as Notion's history names one, seen 2026-10-01).
+ * any.
  */
 export type PageHistoryAuthor = {
   actorId: string;
   connectionName: string;
-  /** An integration's changes are named by it alone, as Notion's are (seen 2026-11-05). */
+  /** An integration's changes are named by it alone. */
   integration?: boolean;
 };
 
@@ -67,7 +67,7 @@ export function pageHistoryAuthorOf(
 
 /**
  * Whose avatar and colour an author's changes take: an integration is its own
- * bot, as Notion's history colours it apart (seen 2026-11-29); anyone else,
+ * bot, coloured apart; anyone else,
  * an agent's person too, their account.
  */
 export function pageHistoryAuthorKey(author: PageHistoryAuthor) {
@@ -105,9 +105,17 @@ export function pageHistoryThrough(version: PageHistoryVersion, apps: ReadonlySe
   return author && !author.integration && !apps.has(author.actorId) ? author.connectionName : "";
 }
 
-function addAuthor(authors: PageHistoryAuthor[], version: PageHistoryVersion) {
+/** The actors among some profiles who are an app's own account (pageHistoryThrough). */
+export function pageHistoryAppActors(profiles: Readonly<Record<string, { app?: boolean } | undefined>>): ReadonlySet<string> {
+  return new Set(Object.entries(profiles).flatMap(([userId, profile]) => profile?.app ? [userId] : []));
+}
+
+// An app's own account names itself once, "〈앱〉 (앱)", never beside the app's
+// own connection it always works through (pageHistoryThrough).
+function addAuthor(authors: PageHistoryAuthor[], version: PageHistoryVersion, apps: ReadonlySet<string>) {
   const added = pageHistoryAuthorOf(version);
   if (!added) return;
+  if (apps.has(added.actorId)) added.connectionName = "";
   if (authors.some((author) => author.actorId === added.actorId && author.connectionName === added.connectionName)) return;
   authors.push(added);
 }
@@ -125,6 +133,7 @@ function bucketOf(createdAt: number, grouping: PageHistoryGrouping) {
 export function groupPageHistoryVersions(
   versions: readonly PageHistoryVersion[],
   grouping: PageHistoryGrouping,
+  apps: ReadonlySet<string> = new Set(),
 ): PageHistoryGroup[] {
   const groups: PageHistoryGroup[] = [];
   let bucket = "";
@@ -134,12 +143,12 @@ export function groupPageHistoryVersions(
     if (current && next === bucket) {
       current.versionIds.push(version.id);
       if (version.actorId && !current.actorIds.includes(version.actorId)) current.actorIds.push(version.actorId);
-      addAuthor(current.authors, version);
+      addAuthor(current.authors, version, apps);
       continue;
     }
     bucket = next;
     const authors: PageHistoryAuthor[] = [];
-    addAuthor(authors, version);
+    addAuthor(authors, version, apps);
     groups.push({ version, actorIds: version.actorId ? [version.actorId] : [], authors, versionIds: [version.id] });
   }
   return groups;
@@ -158,10 +167,9 @@ type HistoryTimeWords = {
 };
 
 /**
- * A version's time as its history names it, as Notion's version history
- * (its code, read 2026-11-16; seen "토요일 오후 8:25" on a Monday): today's
- * and yesterday's by day word, two to six days back by the weekday where
- * `words.weekday` is given, else by its date.
+ * A version's time as its history names it: today's and yesterday's by day
+ * word, two to six days back by the weekday where `words.weekday` is given
+ * ("토요일 오후 8:25" on a Monday), else by its date.
  */
 export function pageHistoryTimeLabel(
   createdAt: number,
@@ -193,8 +201,8 @@ export function pageHistoryTimeLabel(
 /**
  * When a page, row or block was last edited, as a menu's foot names it:
  * today's and yesterday's by day word, an earlier day's date always with its
- * year — Notion's page, sidebar row and block "…" feet ("2026년 11월 9일 오전
- * 9:47", seen 2026-11-14 and 2026-11-16); the history list (pageHistoryTimeLabel) leaves this year's out.
+ * year — the page, sidebar row and block "…" feet ("2026년 11월 9일 오전
+ * 9:47"); the history list (pageHistoryTimeLabel) leaves this year's out.
  */
 export function menuFootTimeLabel(editedAt: number, locale: string, words: Pick<HistoryTimeWords, "today" | "yesterday">) {
   return pageHistoryTimeLabel(editedAt, locale, words, Date.now(), false, "always");
@@ -219,8 +227,8 @@ export function pageHistoryRecentDay(createdAt: number, now = Date.now()): "toda
 }
 
 /**
- * A version's day and its time apart, as Notion's touch history lists them
- * ("오늘 · 오전 7:08", "11월 7일 · 오후 5:29", seen 2026-11-14): the day
+ * A version's day and its time apart, as a touch screen's history lists them
+ * ("오늘 · 오전 7:08", "11월 7일 · 오후 5:29"): the day
  * word for today and yesterday, else the month and day, with the year when
  * it is not this one.
  */

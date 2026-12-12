@@ -1,6 +1,6 @@
-/* A Mermaid block's tools and large view, as Notion's (measured 2026-11-05):
+/* A Mermaid block's tools and large view:
    three 24px choices 33 apart under the format tool, on the same card as the
-   block's tools; large, the diagram over the page dimmed, in a gray panel. */
+   block's tools; large, the diagram over the page dimmed, on a gray picture. */
 .formatWrap {
   position: relative;
   display: inline-flex;
@@ -41,46 +41,28 @@
   inset: 0;
   display: grid;
   place-items: center;
-  padding: 52px;
-  /* Notion's windows' shade, as its diagram view's underlay (var(--ca-modUndBac),
-     rgba(15,15,15,.8) in dark and .6 in light; read 2026-11-17 in Chrome at
-     1416), the picture view's and the full-screen embed's too. */
+  /* The windows' shade (rgba(15,15,15,.8) in dark and .6 in light), the
+     picture view's and the full-screen embed's too. */
   background: var(--modal-shade);
 }
+/* The picture: the diagram with its room about it, sized by diagramBox
+   (MermaidBlockTools.tsx) — on a desk 32 in from the window's nearer edges,
+   on a phone the screen's width or height with nothing about it. */
 .lightboxPanel {
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
-  max-width: 100%;
-  height: 100%;
-  padding: 76px;
-  overflow: auto;
+  overflow: hidden;
   background: var(--bg-element);
   outline: none;
 }
-.lightboxDiagram {
-  display: flex;
+.lightboxDiagram,
+.lightboxDiagram svg {
+  display: block;
+  width: 100%;
   height: 100%;
 }
 .lightboxDiagram svg {
-  display: block;
-  width: auto;
-  height: 100%;
   max-width: none !important;
-}
-/* A phone's: the picture alone, the screen's width or height with nothing
-   about it (phoneDiagramBox sizes it), over the same shade (seen 2026-11-17
-   in iPhone Safari at 402, dark, and on the Galaxy A90 at 411, light). */
-.lightbox[data-phone-view="true"] {
-  padding: 0;
-}
-.lightbox[data-phone-view="true"] .lightboxPanel {
-  box-sizing: border-box;
-  max-width: none;
-  overflow: hidden;
-}
-.lightbox[data-phone-view="true"] .lightboxDiagram,
-.lightbox[data-phone-view="true"] .lightboxDiagram svg {
-  width: 100%;
-  height: 100%;
 }

@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "فائل",
+      "insertLabel": "فائل",
       "description": "اپ لوڈ کریں یا لنک کے ذریعے ایمبیڈ کریں"
     },
     "child_database": {

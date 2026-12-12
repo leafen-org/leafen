@@ -93,7 +93,7 @@
   "setupTitle": "Karibu Leafen",
   "setupBody": "Chagua jina lako na uanze. Kwa kuwa wewe ndiye wa kwanza hapa, wewe ndiye unayesimamia Leafen hii.",
   "setupBodyCode": "Chagua jina lako, weka msimbo wa usanidi, na umeingia. Kwa kuwa wewe ni wa kwanza hapa, unaitunza Leafen hii.",
-  "setupBackupsOff": "Hifadhi nakala zilizopangwa zimezimwa kwa sasa: ukishaingia, ziwashe katika Mipangilio → Seva → Hifadhi nakala.",
+  "setupBackupsOff": "Nakala rudufu zilizoratibiwa zimezimwa kwa sasa: ukishaingia, ziwasha katika Msimamizi wa seva → Nakala rudufu.",
   "setupCode": "Msimbo wa usanidi",
   "setupCodeRequired": "Weka msimbo wa usanidi.",
   "setupCta": "Endelea",
@@ -107,6 +107,13 @@
   "passwordMismatch": "Manenosiri mawili hayafanani.",
   "changePasswordCta": "Badilisha nenosiri na uendelee",
   "signOutInstead": "Toka",
+  "authorizationFailed": {
+    "title": "Imeshindwa kuunganisha programu",
+    "client": "Programu haikutuma kitambulisho cha mteja, au kimetuma kimoja ambacho hakijasajiliwa kwenye seva hii. Mjulishe msanidi wa programu.",
+    "redirect": "Anwani ambayo programu iliomba kurudi kwake haipo, au haijasajiliwa kwa ajili yake. Mjulishe msanidi wa programu.",
+    "capacity": "Seva hii haina nafasi ya programu nyingine ya wakala kwa sasa. Jaribu tena baadaye, au muulize msimamizi wa seva.",
+    "cancel": "Ghairi"
+  },
   "notionConsent": {
     "titlePending": "Unganisha programu",
     "title": "Unganisha {{client}}",
@@ -195,7 +202,7 @@
     "later": "Baadaye",
     "open": "Fungua"
   },
-  "serverAdminSeesAll": "Wasimamizi wa seva hii wanaweza kuona kila kitu kwenye seva.",
+  "serverAdminSeesAll": "Wasimamizi wa seva hii husimamia akaunti na jinsi watu wanavyoingia, na hufanya nakala rudufu ya seva yote.",
   "deviceCodeTitle": "Ingia kwa msimbo",
   "deviceCodeHint": "Kwenye kifaa kilichoingia, chagua jina la nafasi ya kazi kwenye upau wa kando → Ongeza kifaa ili upate msimbo na QR.",
   "deviceCodeNoDevice": "Hakuna kifaa kilichoingia?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Seva itafunguka kwenye kile kilichorejeshwa mara ijayo inapoanza. Funga seva au programu kisha uifungue tena. Ikirudi, kivinjari hiki kitaingia kama akaunti ya mmiliki wa seva.",
   "setupRestoreManualApp": "Seva itafunguka kwa kile kilichorejeshwa mara ijayo itakapoanza. Funga programu na uifungue tena. Ikisharudi, programu hii itaingia kwa akaunti ya mmiliki wa seva.",
   "setupRestoreClosed": "Seva hii tayari imewekwa. Ingia.",
+  "setupRestoreRefusedAtStart": "Nakala rudufu haikuweza kurejeshwa: seva ilipoanza tena, toleo hili halikuweza kufungua data iliyokuwa ndani ya nakala rudufu, kwa hivyo hakuna kilichorejeshwa. Chagua nakala rudufu nyingine, au sanidi seva hii bila nakala rudufu.",
   "setupRestoreFolderUnreadable": "Imeshindwa kusoma folda hiyo. Angalia njia yake kamili.",
   "setupRestoreFolderUnreadableContainer": "Haikuweza kusoma folda hiyo. Seva hii inaendeshwa ndani ya kontena, kwa hivyo haiwezi kusoma njia ya kompyuta hii. Weka njia ndani ya {{folder}}, mahali palipounganishwa kwa nakala rudufu.",
   "setupRestoreFolderUnreadableDevice": "Imeshindwa kusoma folda hiyo. Ichague tena.",

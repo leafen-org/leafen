@@ -64,7 +64,7 @@ func advanceDatabaseAutomationFilteredActions(app core.App, doc *crdt.Doc, state
 		}
 	}
 	reference := time.UnixMilli(candidate.EventCreated).UTC()
-	plan, actions, err := planInteractiveAutomationActionTurn(app, auth, source, normalized.Document, outcomeID, reference, held.Progress)
+	plan, actions, err := planInteractiveAutomationActionTurn(app, auth, source, normalized.Document, outcomeID, reference, held.Progress, false)
 	if err != nil {
 		return false, false, "", err
 	}

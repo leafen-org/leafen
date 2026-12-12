@@ -11,15 +11,6 @@
     "nextWeek": "അടുത്ത ആഴ്ച",
     "nextMonth": "അടുത്ത മാസം"
   },
-  "weekdays": {
-    "sun": "ഞായർ",
-    "mon": "തിങ്കൾ",
-    "tue": "ചൊവ്വ",
-    "wed": "ബുധൻ",
-    "thu": "വ്യാഴം",
-    "fri": "വെള്ളി",
-    "sat": "ശനി"
-  },
   "gridAriaLabel": "{{title}} കലണ്ടർ",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} ഇനം",

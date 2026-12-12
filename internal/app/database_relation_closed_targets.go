@@ -16,17 +16,14 @@ import (
 // or an agent narrowed to some pages, on a page its grant or token doesn't
 // reach. The screen shows such a row as "사용 권한 없음", with no way to take
 // it out (PropertyRelationCellView); the Public API and MCP leave it out of
-// what they read (the Public API the rows in the trash too, as Notion's API
-// does with a trashed page, where Notion's MCP fetch gives one, seen
-// 2026-11-10; database_row_trash_relations.go). So a write
+// what they read (the Public API the rows in the trash too, where MCP's
+// fetch gives one; database_row_trash_relations.go). So a write
 // that leaves a closed row out of a value — a cleared cell, the Public API's
 // PATCH, which replaces the whole value, or an agent's update of what fetch
 // gave it — keeps it where the value held it: no one takes out what they
 // can't open, as no one puts it in (authorizeRelationTargetReferences), and
-// the row's own side of a two-way pair stays. What Notion's API does with a
-// page its integration can't see couldn't be made under the test page; it
-// was seen dropping a trashed page a PATCH left out (2026-11-10), where
-// Leafen keeps it unless its writer's read named it, as an agent's fetch
+// the row's own side of a two-way pair stays. A trashed page a PATCH leaves
+// out is kept too unless its writer's read named it, as an agent's fetch
 // does (keepTrashedRelationTargets).
 
 // relationReach is whether an agent's token reaches a row's page; nil
@@ -103,8 +100,8 @@ func memoRelationRowOpener(open func(string) (bool, error)) relationRowOpener {
 // page read as the Public API reads one — a row on a page its person can't
 // read, one their views leave out, or one on a page its grant doesn't reach
 // is not found — within the reach of an agent narrowed to some pages. A row
-// in the trash opens: a value may name it, as Notion's API takes a trashed
-// page (seen 2026-11-10), and the Public API's read leaves it out.
+// in the trash opens: a value may name it, as the API takes a trashed page,
+// and the Public API's read leaves it out.
 //
 // Within a read scope a row is judged once for the connection, however many
 // of a row's values show it (access_memo.go): a row showing a relation and

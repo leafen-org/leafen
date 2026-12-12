@@ -10,12 +10,10 @@ const NO_ROWS: ReadonlySet<string> = new Set();
 
 /**
  * How many of a list's, gallery's or timeline's group rows show: each group's
- * first top rows or cards with their sub-items, and more at each "↓ 더
- * 불러오기" by its "+ 새 페이지" — 25 and 50 more unless its "처음 불러오기" says, inline
- * and on its database's own page (groupRowLoads; Notion's desktop, seen
- * 2026-11-27), on a phone's own page 10 and 10 more, as Notion's phone (seen
- * 2026-11-15 at 402pt and on a Galaxy A90 at 411: a grouped list and a
- * grouped gallery 10, then "새 페이지", then "더 불러오기").
+ * first top rows or cards with their sub-items, and more at each "↓ 더 불러오기"
+ * by its "+ 새 페이지" — 25 and 50 more unless its "처음 불러오기" says, inline and on
+ * its database's own page (groupRowLoads), on a phone's own page 10 and 10
+ * more.
  */
 export function useListGroupLoads(view: Pick<DbView, "config">, made: ReadonlySet<string> = NO_ROWS, onLimit?: (limit: number) => void) {
   const ownPage = useDatabaseOwnPage(), phone = useSidebarLayout(true).phone;
@@ -41,7 +39,7 @@ export function useListGroupLoads(view: Pick<DbView, "config">, made: ReadonlySe
   return { cut, loadMore, step: first, onLimit };
 }
 
-/** A group's "↓ 더 불러오기", under its "+ 새 페이지", its "⋯" choosing how many each group first shows (seen 2026-11-27 in two tabs). */
+/** A group's "↓ 더 불러오기", under its "+ 새 페이지", its "⋯" choosing how many each group first shows. */
 export function ListGroupMore({ groupKey, measure, index, loads }: {
   groupKey: string; measure?: (element: HTMLElement | null) => void; index: number; loads: ReturnType<typeof useListGroupLoads>;
 }) {

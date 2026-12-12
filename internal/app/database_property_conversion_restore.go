@@ -29,27 +29,38 @@ var errDatabasePropertyConversionNotRestorable = errors.New("database property c
 // the newest, each converted to the type the one after it converted from, and
 // each is finished and still kept. A conversion that restored an earlier one,
 // by an undo or a change back, is passed over with all it undid, which left
-// the type as it was. It marks the one found restored, as an undo of it
-// would be, so it is neither undone nor returned to again.
+// the type as it was. The newest one, though — a redo, or the type chosen
+// again — and one changed back by hand are themselves returned to: their
+// type's settings stay (text made a select, changed back to text by hand,
+// then a multi-select, a number and a select again keeps the first select's
+// options ahead of the new ones, where an undo of that first select leaves
+// them in the rows' order). It
+// marks the one found restored, as an undo of it would be, so it is neither
+// undone nor returned to again.
 func markDatabasePropertyConversionReturn(
 	app core.App, propertyID, currentType, nextType string,
 ) (storedDatabasePropertyConversion, bool, error) {
 	rows, err := app.DB().NewQuery(`
-		SELECT [[id]],[[owner]],[[workspace_id]],[[page_id]],[[data_source_id]],[[property_id]],[[actor_id]],
-			[[from_type]],[[from_config]],[[to_type]],[[status]],[[processed]],[[restore_of]],[[expires_at]]
-		FROM {{leafen_database_property_conversions}}
-		WHERE [[property_id]]={:propertyId}
-		ORDER BY [[created_at]] DESC,[[id]] DESC`,
+		SELECT [[conversion]].[[id]],[[conversion]].[[owner]],[[conversion]].[[workspace_id]],[[conversion]].[[page_id]],
+			[[conversion]].[[data_source_id]],[[conversion]].[[property_id]],[[conversion]].[[actor_id]],
+			[[conversion]].[[from_type]],[[conversion]].[[from_config]],[[conversion]].[[to_type]],[[conversion]].[[status]],
+			[[conversion]].[[processed]],[[conversion]].[[restore_of]],[[conversion]].[[expires_at]],
+			COALESCE([[undone]].[[undone_by_undo]], 0) AS [[undoes]]
+		FROM {{leafen_database_property_conversions}} AS [[conversion]]
+		LEFT JOIN {{leafen_database_property_conversions}} AS [[undone]] ON [[undone]].[[id]] = [[conversion]].[[restore_of]]
+		WHERE [[conversion]].[[property_id]]={:propertyId}
+		ORDER BY [[conversion]].[[created_at]] DESC,[[conversion]].[[id]] DESC`,
 	).Bind(dbx.Params{"propertyId": propertyID}).Rows()
 	if err != nil {
 		return storedDatabasePropertyConversion{}, false, err
 	}
-	now, expect, passing := time.Now().UTC().UnixMilli(), currentType, ""
+	now, expect, passing, newest := time.Now().UTC().UnixMilli(), currentType, "", true
 	found, returned := false, storedDatabasePropertyConversion{}
 	for rows.Next() {
 		row := struct {
 			storedDatabasePropertyConversion
 			ExpiresAt sql.NullInt64 `db:"expires_at"`
+			Undoes    bool          `db:"undoes"`
 		}{}
 		if err := rows.ScanStruct(&row); err != nil {
 			_ = rows.Close()
@@ -64,6 +75,12 @@ func markDatabasePropertyConversionReturn(
 		if row.Status != databasePropertyConversionCompleted || !row.ExpiresAt.Valid || row.ExpiresAt.Int64 <= now || row.ToType != expect {
 			break
 		}
+		// An undo behind later changes is passed over with what it undid.
+		if row.RestoreOf.Valid && row.Undoes && !newest {
+			passing = row.RestoreOf.String
+			continue
+		}
+		newest = false
 		if row.FromType == nextType {
 			found, returned = true, row.storedDatabasePropertyConversion
 			break
@@ -112,6 +129,66 @@ func latestDatabasePropertyConversion(app core.App, pageID, propertyID string) (
 		ORDER BY [[created_at]] DESC,[[id]] DESC LIMIT 1`,
 	).Bind(dbx.Params{"pageId": pageID, "propertyId": propertyID, "now": time.Now().UTC().UnixMilli()}).One(&row)
 	return row.storedDatabasePropertyConversion, row.CreatedAt, row.ExpiresAt.Int64, err
+}
+
+// undoableDatabasePropertyConversion finds the conversion an undo asks to
+// take back: the property's newest, or one before it reached by passing over
+// the changes back since, each with all it undid, as each ⌘Z in turn takes
+// one change of a run of them back (text made a multi-select, a number and
+// a select comes back one step at a time to text, and the first undo's own
+// change back is then the newest). A conversion
+// still running is the one found, to be refused until it ends; one taken
+// back already, or no longer kept, is none.
+func undoableDatabasePropertyConversion(app core.App, pageID, propertyID, conversionID string) (storedDatabasePropertyConversion, error) {
+	rows, err := app.DB().NewQuery(`
+		SELECT [[id]],[[owner]],[[workspace_id]],[[page_id]],[[data_source_id]],[[property_id]],[[actor_id]],
+			[[from_type]],[[from_config]],[[to_type]],[[status]],[[processed]],[[restore_of]],[[expires_at]]
+		FROM {{leafen_database_property_conversions}}
+		WHERE [[page_id]]={:pageId} AND [[property_id]]={:propertyId}
+		ORDER BY [[created_at]] DESC,[[id]] DESC`,
+	).Bind(dbx.Params{"pageId": pageID, "propertyId": propertyID}).Rows()
+	if err != nil {
+		return storedDatabasePropertyConversion{}, err
+	}
+	now, passing := time.Now().UTC().UnixMilli(), ""
+	found := storedDatabasePropertyConversion{}
+	for rows.Next() {
+		row := struct {
+			storedDatabasePropertyConversion
+			ExpiresAt sql.NullInt64 `db:"expires_at"`
+		}{}
+		if err := rows.ScanStruct(&row); err != nil {
+			_ = rows.Close()
+			return storedDatabasePropertyConversion{}, err
+		}
+		if passing != "" {
+			if row.ID == passing {
+				passing = ""
+			}
+			continue
+		}
+		if row.Status == databasePropertyConversionPending {
+			found = row.storedDatabasePropertyConversion
+			break
+		}
+		if row.ID == conversionID {
+			if row.Status == databasePropertyConversionCompleted && row.ExpiresAt.Valid && row.ExpiresAt.Int64 > now {
+				found = row.storedDatabasePropertyConversion
+			}
+			break
+		}
+		if !row.RestoreOf.Valid {
+			break
+		}
+		passing = row.RestoreOf.String
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return storedDatabasePropertyConversion{}, err
+	}
+	if found.ID == "" {
+		return found, sql.ErrNoRows
+	}
+	return found, nil
 }
 
 func registerDatabasePropertyConversionRoutes(event *core.ServeEvent, ygo *pocketBaseYgoPersistence) {
@@ -172,9 +249,9 @@ func restoreDatabasePropertyConversion(event *core.RequestEvent, ygo *pocketBase
 	if err := event.BindBody(&input); err != nil || strings.TrimSpace(input.ConversionID) == "" || propertyID == "" {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabasePropertyConversionInvalid, "Check the conversion to undo.")
 	}
-	conversion, _, _, err := latestDatabasePropertyConversion(event.App, pageID, propertyID)
+	conversion, err := undoableDatabasePropertyConversion(event.App, pageID, propertyID, strings.TrimSpace(input.ConversionID))
 	switch {
-	case errors.Is(err, sql.ErrNoRows) || err == nil && conversion.ID != strings.TrimSpace(input.ConversionID):
+	case errors.Is(err, sql.ErrNoRows):
 		return apiError(event, http.StatusNotFound, errorCodeDatabasePropertyConversionNotFound, "There's no conversion to undo.")
 	case err != nil:
 		return apiErrorWithCause(event, http.StatusServiceUnavailable, errorCodeDatabasePropertyConversionInvalid,
@@ -203,7 +280,8 @@ func restoreDatabasePropertyConversion(event *core.RequestEvent, ygo *pocketBase
 	}, contentGraphMutationHooks{
 		EnforcePageLock: true,
 		BeforeApply: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc) error {
-			result, err := txApp.DB().NewQuery(`UPDATE {{leafen_database_property_conversions}} SET [[status]]='restored'
+			// Undone by an undo, unlike a change back by hand (markDatabasePropertyConversionReturn).
+			result, err := txApp.DB().NewQuery(`UPDATE {{leafen_database_property_conversions}} SET [[status]]='restored', [[undone_by_undo]]=1
 				WHERE [[id]]={:id} AND [[status]]='completed'`).Bind(dbx.Params{"id": conversion.ID}).Execute()
 			if err := requireDatabaseMutationJobUpdate(result, err); err != nil {
 				return errors.Join(errDatabasePropertyConversionNotRestorable, err)

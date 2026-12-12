@@ -12,8 +12,7 @@ export type StripSection = { label?: string; cards: StripCard[] };
 
 /**
  * A list a phone strip's tool opens in the keyboard's place (stripPanelState.ts),
- * as the Notion Android app's "기본 블록", "전환" and "텍스트 색상" (measured
- * 2026-11-21 on the A90 at 411): its groups' cards two across. The press of a
+ * "기본 블록", "전환" and "텍스트 색상": its groups' cards two across. The press of a
  * card keeps the page's focus, as the strip's tools do; the card acts and
  * brings the keyboard back. A tap in the page closes it, the keyboard coming
  * back with the caret where the tap put it; a tap anywhere else, or the

@@ -9,8 +9,7 @@ import { multiSourceProperties } from "./dashboardMultiSourceFilter";
  * A dashboard filter's "다중 출처 필터링" on a phone: a sheet over the
  * filters' sheet headed by its name, holding what its window holds on a
  * computer (MultiSourceBody) — its lists sheets over it. Its closing with no
- * property left takes the filter away, as the window's does. Notion's phone
- * not yet seen.
+ * property left takes the filter away, as the window's does.
  */
 export function MultiSourceSheet({ filter, properties, sources, onChange, onRemove, onDone, onClose }: {
   filter: ViewFilter;

@@ -1,10 +1,12 @@
 import { SwitchMark } from "@/components/Switch";
 import { NativeActionMenuItem, NativeMenuHeader, NativeMenuSection } from "@/lib/nativeActionMenu";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { FullWidthIcon, SmallTextIcon, ThemeLayoutIcon } from "@/icons/leafen";
 import { pageMenuSearchWords } from "@/lib/pageMenuSearchWords";
 import { menuSwitch, pageMenuItem, type PageMenuEntry, type PageMenuShow, type PageMenuSubmenu } from "./PageMenu";
 import fontRowStyles from "./PageFontRow.module.css";
+import tileStyles from "./PageFontTiles.module.css";
 import styles from "./RowMenu.module.css";
 
 const PAGE_FONTS = [
@@ -18,7 +20,12 @@ const FONT_WORDS = { default: "fontDefault", serif: "fontSerif", mono: "fontMono
 export type PageStyle = { font: string; smallText: boolean; fullWidth: boolean; tableOfContentsDisplay?: string };
 export type PageStyleChange = Partial<{ font: "default" | "serif" | "mono"; smallText: boolean; fullWidth: boolean; tableOfContentsDisplay: "default" | "off" }>;
 
-/** The page's three fonts as tiles, as Notion's page "…" menu draws them (seen 2026-10-07). */
+/**
+ * The page's three fonts as tiles. Under "테마와 레이아웃 ›" (`header`) the chosen one is its blue
+ * "Ag" alone, the tiles lit as the pointer and keys light them, and a tile
+ * the pointer leaves keeps no light — one just pressed too
+ * (PageFontTiles.module.css).
+ */
 function PageFontTiles({ font: current, disabled, onChange, header }: {
   font: string;
   disabled: boolean;
@@ -27,8 +34,21 @@ function PageFontTiles({ font: current, disabled, onChange, header }: {
   header?: string;
 }) {
   const { t } = useTranslation("rowMenu");
+  // Marked on the tile itself, which a font pressed draws anew under the pointer.
+  useEffect(() => {
+    if (!header) return;
+    const mark = (left: boolean) => (event: PointerEvent) => {
+      const tile = event.target instanceof Element ? event.target.closest<HTMLElement>("[data-page-font]") : null;
+      if (!tile || event.relatedTarget instanceof Node && tile.contains(event.relatedTarget)) return;
+      if (left) tile.dataset.pointerLeft = "true"; else delete tile.dataset.pointerLeft;
+    };
+    const over = mark(false), out = mark(true);
+    document.addEventListener("pointerover", over);
+    document.addEventListener("pointerout", out);
+    return () => { document.removeEventListener("pointerover", over); document.removeEventListener("pointerout", out); };
+  }, [header]);
   return (
-    <NativeMenuSection className={styles.fontPicker} aria-label={header ?? t("rowMenu:aria.pageFont")}>
+    <NativeMenuSection className={`${styles.fontPicker} ${header ? tileStyles.lit : ""}`} aria-label={header ?? t("rowMenu:aria.pageFont")}>
       {header ? <NativeMenuHeader className={styles.sectionLabel}>{header}</NativeMenuHeader> : null}
       {PAGE_FONTS.map((font) => {
         const active = current === font.value;
@@ -76,7 +96,7 @@ function PageStyleSwitches({ style, disabled, onChange, visible = () => true }: 
   );
 }
 
-/** A page's style in its … menu, as Notion's: the font, small text and full width. */
+/** A page's style in its … menu: the font, small text and full width. */
 export function PageStyleControls({ style, disabled, onChange }: {
   style: PageStyle;
   disabled: boolean;
@@ -93,17 +113,16 @@ export function PageStyleControls({ style, disabled, onChange }: {
 }
 
 /**
- * "테마와 레이아웃 ›", as Notion's page menu (seen 2026-10-17): the fonts under
+ * "테마와 레이아웃 ›": the fonts under
  * "글꼴 스타일", then under "테마" small text, full width and the rows the
  * page adds — 목차, 페이지 댓글 and 인라인 댓글 › on a page, 목차 on a
  * database's page, 인라인 댓글 › alone on a wiki — and last, after a line and
  * under no name, the rows `apart`: a database's page's 레이아웃 사용자 지정,
- * which a search lists under "테마와 레이아웃" after the theme's rows (Notion's,
- * seen 2026-11-21 twice, Chrome 1440: "테마", "레이아웃", "사용자 지정"). A search
+ * which a search lists under "테마와 레이아웃" after the theme's rows. A search
  * lists the fonts as rows, each with its "Ag" in that font and no mark of
- * the one chosen, as Notion's (seen 2026-11-16, Chrome 1440: "테마"). The
+ * the one chosen. The
  * fonts and the small text are found by their own words too
- * (pageMenuSearchWords: "글꼴", "font"), as typing showed in Notion's (2026-11-21).
+ * (pageMenuSearchWords: "글꼴", "font").
  */
 export function usePageThemeSubmenu({ busy, style, disabled, onChange, fullWidth = true, styled = true, themeHead = false, rows, apart }: {
   busy: boolean;
@@ -111,8 +130,8 @@ export function usePageThemeSubmenu({ busy, style, disabled, onChange, fullWidth
   disabled: boolean;
   onChange(change: PageStyleChange): void;
   fullWidth?: boolean;
-  /** False lists the page's own rows only, as a locked database page's menu does (seen 2026-11-14) —
-   *  under the "테마" head with `themeHead`, as a page suggested in (seen 2026-11-18 twice). */
+  /** False lists the page's own rows only, as a locked database page's menu does —
+   * under the "테마" head with `themeHead`, as a page suggested in. */
   styled?: boolean;
   themeHead?: boolean;
   /** The page's own rows after small text and full width. */

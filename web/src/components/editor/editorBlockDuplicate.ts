@@ -5,16 +5,27 @@ import { copiesOnServer } from "./nativeEditorGraphAdapter";
 import { blockItemText } from "./blockItemLabels";
 import { requestEditorCopyIndicator } from "./nativeTiptapCopyIndicator";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import type { UndoGivesBack } from "./phoneSheetUndoCaret";
 
 // The latest duplicate on each page: its originals and the copies chosen.
 const latest = new Map<string, { originals: string[]; copies: string[] }>();
 
 /** The page's history a duplicate is one step of, as the editor's engine keeps it. */
-export type EditorCopyHistory = { run(change: () => void): void; adoptServerBlocks(ids: readonly string[]): void };
+export type EditorCopyHistory = { run(change: () => void, givesBack?: UndoGivesBack): void; adoptServerBlocks(ids: readonly string[]): void };
 
 /** Notes a duplicate's originals and copies, for the Undo and Redo that take the copies away and bring them back. */
 export function noteDuplicate(pageId: string, originals: readonly string[], copies: readonly string[]) {
   latest.set(pageId, { originals: [...originals], copies: [...copies] });
+}
+
+/**
+ * The copies chosen, a caret left in the page's text goes, as when blocks are
+ * chosen any other way: what is typed next goes nowhere, not into the
+ * original ("/" › "복제" kept it there).
+ */
+function leaveCaretForCopies() {
+  const active = document.activeElement;
+  if (active instanceof HTMLElement && active.closest("[data-native-editor-content]")) active.blur();
 }
 
 /** The copies that are not inside another copy. */
@@ -23,18 +34,21 @@ function copyRoots(copies: readonly GraphBlock[]) {
 }
 
 /**
- * Duplicates blocks as Notion does (seen 2026-10-31): without a notice, the
+ * Duplicates blocks: without a notice, the
  * copies chosen; an Undo that takes the copies away chooses the originals
  * again, a Redo the copies (selectAfterHistoryStep). `history` makes it one
  * step of the page's history. Pages and databases are copied on the server,
- * their copies chosen once the page has them.
+ * their copies chosen once the page has them. `unchosen`, from a phone's
+ * "작업" sheet: the copy shows below its original and nothing is chosen, the
+ * page left as the sheet leaves it, the keyboard down; `givesBack` is what
+ * its Undo gives back (phoneSheetUndoCaret.ts).
  */
 export function duplicateChosenBlocks(
   adapter: NativeEditorGraphAdapter,
   ids: readonly string[],
   setSelection: Dispatch<SetStateAction<EditorSelection>>,
   history?: EditorCopyHistory,
-  options?: { withoutContent?: boolean; fromCaret?: boolean },
+  options?: { withoutContent?: boolean; fromCaret?: boolean; unchosen?: boolean; givesBack?: UndoGivesBack },
 ): GraphBlock[] {
   if (copiesOnServer(adapter.graph, ids)) {
     const status = adapter.moveContext?.onStatus;
@@ -59,19 +73,20 @@ export function duplicateChosenBlocks(
   }
   let copies: GraphBlock[] = [];
   const change = () => { copies = adapter.duplicate(ids, options); };
-  if (history) history.run(change); else change();
+  if (history) history.run(change, options?.givesBack); else change();
   const roots = copyRoots(copies);
   if (roots.length > 0) {
-    // Duplicated from a caret, an Undo gives the caret back and chooses nothing, as Notion's (seen 2026-11-05).
+    // Duplicated from a caret, an Undo gives the caret back and chooses nothing.
     noteDuplicate(adapter.pageId, options?.fromCaret ? [] : ids, roots);
-    setSelection(new Set(roots));
+    setSelection(new Set(options?.unchosen ? [] : roots));
+    leaveCaretForCopies();
   }
   return copies;
 }
 
 /**
  * Copies blocks where they were dropped (an ⌥-drag) as a duplicate is
- * made, as Notion's (seen 2026-11-11): one step of the page's history, the
+ * made: one step of the page's history, the
  * copies chosen; the Undo that takes them away chooses the originals again,
  * a Redo the copies. None when they can't go there.
  */
@@ -97,8 +112,7 @@ export function copyBlocksTo(
  * Puts the copies the server made of dropped pages and databases where they
  * were dropped, once the page has them: one step of the page's history with
  * their making, chosen, as the copies of other blocks are (copyBlocksTo), so
- * one Undo takes them away, as Notion's (seen 2026-11-11: the Undo took back
- * the step before and left them). False when they can't go there.
+ * one Undo takes them away. False when they can't go there.
  */
 export function placeServerCopies(
   adapter: NativeEditorGraphAdapter,

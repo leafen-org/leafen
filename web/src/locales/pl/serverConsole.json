@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Użytkownicy",
+    "managed": "Konta zarządzane",
     "email": "Dostarczanie e-maili",
     "providers": "Rejestracja i logowanie",
     "map": "Mapa",
     "updates": "Aktualizacje",
     "newVersion": "Dostępna nowa wersja",
     "data": "Kopie zapasowe",
-    "apps": "Aplikacje",
+    "apps": "Katalog aplikacji",
     "tunnel": "Dostęp z zewnątrz",
     "general": "Ogólne",
     "standby": "Serwer zapasowy",
-    "restore": "Przywróć i przenieś"
+    "restore": "Przywróć i przenieś",
+    "services": "Usługi"
+  },
+  "page": {
+    "title": "Administracja serwera",
+    "back": "Powrót do Leafen",
+    "readFailed": "Nie udało się wczytać administracji serwera.",
+    "unanswered": "Serwer jeszcze nie odpowiedział."
   },
   "email": {
     "title": "Wysyłka e-mail SMTP",
@@ -207,6 +215,12 @@
     "confirmResetLinkDetail": "Wszędzie nastąpi wylogowanie z przeglądarek i aplikacji, połączenia AI zostaną zakończone, a obecne hasło przestanie działać. Otrzymasz link do ustawienia nowego hasła.",
     "passwordResetLink": "Zakończono wszystkie logowania i połączenia AI użytkownika {{name}} i utworzono link do ustawienia nowego hasła.",
     "twoStepTurnedOff": "Wyłączono weryfikację dwuetapową dla {{name}}. Jeśli ten serwer wysyła pocztę, użytkownik otrzyma o tym wiadomość e-mail.",
+    "ownerBadge": "Właściciel serwera",
+    "handOnOwnership": "Przekaż własność serwera",
+    "confirmHandOnOwnership": "Przekazać własność tego serwera na konto {{name}}?",
+    "confirmHandOnOwnershipDetail": "Po przekazaniu tylko nowy właściciel dodaje i usuwa administratorów serwera albo ponownie przekazuje własność. Ty pozostajesz administratorem serwera.",
+    "handOnOwnershipAction": "Przekaż",
+    "ownershipHandedOn": "{{name}} jest teraz właścicielem serwera",
     "deviceCodeRestricted": "Ich organizacja wymaga logowania hasłem i weryfikacją dwuetapową, a nie kodem urządzenia. Logują się adresem e-mail, hasłem i kodem weryfikacji dwuetapowej; jeśli nie mają hasła, zresetuj je, aby wysłać im link do jego ustawienia."
   },
   "backup": {
@@ -286,10 +300,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Ostatnie sprawdzenie: {{time}}",
     "dailyCheck": "Codzienne sprawdzanie nowych wersji",
-    "checkHelp": "Raz dziennie sprawdza, czy podpisane informacje o wydaniu (najnowsza wersja, flaga zabezpieczeń, lista sponsorów) się zmieniły, i pobiera je, jeśli tak. Nie są wysyłane żadne informacje o przestrzeni roboczej, koncie ani użytkowaniu. Wsparcie sponsorów finansuje rozwój Leafen.",
+    "checkHelp": "Raz dziennie sprawdza, czy podpisane informacje o wydaniu (najnowsza wersja, oznaczenie bezpieczeństwa) się zmieniły, i pobiera je, jeśli tak. Nie są wysyłane żadne informacje o przestrzeni roboczej, koncie ani sposobie korzystania.",
     "checkEnvironmentOff": "Sprawdzanie jest wyłączone przez zmienną środowiskową serwera LEAFEN_UPDATE_CHECK=off, więc używane są tylko informacje dołączone do wydania.",
     "sponsor": "Oznaczenie sponsora",
-    "sponsorHelp": "Pokazuje podziękowania Leafen na tym serwerze: wiersz „Wesprzyj Leafen na GitHubie” w menu przestrzeni roboczej — każdej osobie, dopóki nie kliknie go raz — oraz sponsorów finansujących Leafen wszędzie, gdzie aplikacja dziękuje. Po wyłączeniu nikt tu nie widzi ani jednego, ani drugich. Nie zapisujemy, kto co widział.",
+    "sponsorHelp": "Pokazuje w menu przestrzeni roboczej na tym serwerze wiersz „Wesprzyj Leafen na GitHubie” każdej osobie, dopóki nie kliknie go raz. Po wyłączeniu nikt go tu nie widzi. Nie zapisujemy, kto go widział.",
     "sponsorEnvironmentOff": "Wyłączone na całym tym serwerze przez zmienną środowiskową serwera LEAFEN_SPONSOR_CREDIT=off, więc pozostaje wyłączone niezależnie od tego, co mówi ten przełącznik.",
     "appAutoUpdate": "Automatyczna aktualizacja aplikacji Leafen",
     "appAutoUpdateHelp": "Pobiera w tle nowszą wersję, weryfikuje, kto ją utworzył, i przełącza na nią przy ponownym uruchomieniu aplikacji. Kopia danych jest zachowywana, a wersja, która nie uruchomi się, jest wycofywana do poprzedniej.",
@@ -313,7 +327,10 @@
     "attributionPlaceholder": "Atrybucja wymagana przez dostawcę kafelków",
     "attributionUrl": "Link atrybucji",
     "otherServers": "Aby użyć innego serwera kafelków, wpisz adres z symbolami zastępczymi {z}, {x} i {y} oraz atrybucję wymaganą przez jego dostawcę.",
-    "outwardOff": "Połączenia zewnętrzne tego serwera są wyłączone (Dostęp z zewnątrz), więc rysuje tylko serwer kafelków w jego sieci; w przeciwnym razie mapy pokazują wbudowany kontur."
+    "outwardOff": "Połączenia zewnętrzne tego serwera są wyłączone (Dostęp z zewnątrz), więc rysuje tylko serwer kafelków w jego sieci; w przeciwnym razie mapy pokazują wbudowany kontur.",
+    "tileUrlInvalid": "Podaj adres kafelka zaczynający się od http:// lub https:// i zawierający {z}, {x} i {y}.",
+    "attributionRequired": "Podaj informację o źródle wymaganą przez dostawcę kafelków.",
+    "attributionUrlInvalid": "Podaj link do informacji o źródle jako adres zaczynający się od http:// lub https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Ten serwer działa w kontenerze, w którym nie ma trwałego folderu na kopie zapasowe: folder w tym miejscu zniknie przy ponownym wdrożeniu serwera, tak jak przy aktualizacji. Zamiast tego wykonuj kopie zapasowe na serwerze WebDAV lub w magazynie zgodnym z S3 albo utwórz plik kopii zapasowej do pobrania.",
@@ -691,6 +708,7 @@
       "permissionAdded": "Nowe",
       "permissionsDropped": "Czego już nie może robić",
       "nameLooksLike": "Jej nazwa wygląda jak {{name}}. Przed instalacją sprawdź, czy naprawdę pochodzi od tego, za kogo się podaje.",
+      "makerLooksLike": "Jako twórcę podaje {{name}}, ale nic tego nie potwierdza. Przed instalacją sprawdź, czy aplikacja naprawdę pochodzi od tego, od kogo twierdzi.",
       "leafen": "Leafen",
       "revoked": "Katalog aplikacji wycofał tę wersję, więc nie można jej zainstalować. Prześlij inną wersję. Powód: {{reason}}",
       "needsLeafen": "Ta aplikacja wymaga Leafen {{version}} lub nowszej, więc ten serwer nie może jej zainstalować.",
@@ -708,12 +726,15 @@
       "showMore_many": "Pokaż {{count}} więcej",
       "showMore_other": "Pokaż {{count}} więcej",
       "whoTitle": "Kto może z niej korzystać",
-      "whoNote": "Możesz to zmienić w dowolnym momencie w Ustawienia → Serwer → Aplikacje.",
-      "credentialsNote": "Każda osoba wpisuje je w oknie Leafen, a aplikacja nigdy ich nie widzi. Wyłącz to lub unieważnij je wszystkie w Ustawienia → Serwer → Aplikacje.",
+      "whoNote": "Po instalacji członkowie każdej organizacji mogą z niej korzystać w granicach powyższych uprawnień (goście nie mogą). Właściciel lub administratorzy każdej organizacji mogą ją wyłączyć w Ustawienia → Organizacja → Aplikacje.",
+      "credentialsNote": "Każda osoba wpisuje je w oknie Leafen, a aplikacja nigdy ich nie widzi. Wyłącz to lub unieważnij je wszystkie w Administracja serwera → Katalog aplikacji.",
       "permissionsTitle": "Co może robić ta aplikacja",
       "noPermissions": "Nie ma dostępu do danych osób ani adresów zewnętrznych.",
       "unreviewedWarning": "Ufam temu, kto utworzył tę aplikację (nie została sprawdzona przez żaden katalog aplikacji).",
       "acknowledgeFirst": "Aby ją zainstalować, zaznacz poniżej „Ufam twórcy tej aplikacji”.",
+      "acknowledgeFirstUpdate": "Aby go zaktualizować, zaznacz poniżej „Ufam twórcy tej aplikacji”.",
+      "acknowledgeFirstReinstall": "Aby zainstalować go ponownie, zaznacz poniżej „Ufam twórcy tej aplikacji”.",
+      "acknowledgeFirstDowngrade": "Aby zainstalować wcześniejszą wersję, zaznacz poniżej „Ufam twórcy tej aplikacji”.",
       "install": "Zainstaluj",
       "update": "Zaktualizuj",
       "permissionsAdded": "Co może robić dodatkowo",
@@ -734,7 +755,7 @@
       "personAccess_read": "Odczyt stron, które widzi osoba korzystająca z aplikacji",
       "personAccess_content": "Odczyt i edycja treści, które może edytować osoba korzystająca z aplikacji",
       "personAccess_structure": "Zmienianie stron, baz danych i ich struktury w zakresie, w jakim może to robić osoba korzystająca z aplikacji",
-      "personAccess_admin": "Działanie z uprawnieniami administratora, gdy używa jej administrator",
+      "personAccess_admin": "Zmienianie stron, baz danych i ich struktury w takim zakresie, w jakim może to robić osoba używająca aplikacji, a gdy używa jej właściciel — także ustawień i członków jego przestrzeni roboczej",
       "directAddress": "Łączenie się bezpośrednio z {{detail}} i wymiana danych",
       "relayAddress": "Wysyłanie żądań do {{detail}} przez ten serwer",
       "privateNetwork": "Dostęp do {{detail}} w sieci prywatnej przez ten serwer",
@@ -868,7 +889,7 @@
     "strict": {
       "title": "Aplikacje łączą się tylko przez ten serwer",
       "body": "Aplikacje łączą się z innymi witrynami przez ten serwer, nigdy bezpośrednio. Każde połączenie jest rejestrowane.",
-      "byOrganization": "Lub tylko dla tych organizacji:"
+      "byOrganization": "Lub tylko dla:"
     },
     "homeScreen": {
       "title": "Aplikacje na ekranie głównym",
@@ -949,7 +970,8 @@
         "realtime": "Wiadomość pokoju",
         "long": "Długotrwałe",
         "roomLoop": "Pętla pokoju",
-        "automation": "Automatyzacja"
+        "automation": "Automatyzacja",
+        "endpoint": "Punkt końcowy"
       },
       "status": {
         "ok": "gotowe",
@@ -1001,7 +1023,10 @@
         "default": "Domyślna w aplikacji ({{zone}})",
         "server": "Czas serwera ({{offset}})",
         "eachPerson": "własna strefa czasowa każdej osoby"
-      }
+      },
+      "showLog": "Pokaż log",
+      "hideLog": "Ukryj log",
+      "logCut": "Log tego uruchomienia osiągnął rozmiar zachowywany dla jednego uruchomienia; wiersze zapisane później nie zostały zachowane."
     },
     "guests": {
       "open": "Goście",
@@ -1093,7 +1118,7 @@
         "url": "Adres",
         "file": "Plik"
       },
-      "key": "klucz {{fingerprint}}",
+      "key": "Klucz {{fingerprint}}",
       "apps_one": "{{count}} aplikacja",
       "apps_few": "{{count}} aplikacje",
       "apps_many": "{{count}} aplikacji",
@@ -1107,6 +1132,7 @@
       "publicKey": "Klucz od dewelopera katalogu",
       "add": "Dodaj",
       "uploadTitle": "Dodaj katalog z pliku (dla serwera bez internetu)",
+      "uploadReplaces": "Plik podpisany kluczem katalogu, który już tu jest, zastępuje ten katalog, zamiast dodawać kolejny.",
       "bundleName": "Nazwa katalogu",
       "bundleKey": "Klucz od twórcy katalogu",
       "bundleFile": "Wybierz plik katalogu",
@@ -1230,6 +1256,36 @@
       "leftRows": "Wiersze dodane przez aplikację w {{name}}: pozostawione bez zmian",
       "behind": "{{line}} — tam, gdzie nie dokończono wcześniejszej aktualizacji"
     },
+    "agentWords": {
+      "title": "Co zmienia się w słowach przekazywanych agentom",
+      "action": {
+        "add": "Nowa akcja dla agentów: {{name}}",
+        "remove": "Akcja, której agenci już nie dostają: {{name}}",
+        "name": "Nazwa akcji",
+        "description": "{{name}}: opis",
+        "input": "{{name}}: dane wejściowe"
+      },
+      "summary": "Podsumowanie aplikacji",
+      "instructions": "Instrukcje dla agentów",
+      "resource": {
+        "add": "Nowy zasób: {{name}}",
+        "remove": "Usunięty zasób: {{name}}",
+        "name": "Nazwa zasobu",
+        "action": "{{name}}: akcja, którą odczytuje"
+      },
+      "prompt": {
+        "add": "Nowy prompt: {{name}}",
+        "remove": "Usunięty prompt: {{name}}",
+        "name": "Nazwa promptu",
+        "template": "{{name}}: treść promptu"
+      },
+      "input": {
+        "added": "nowe pola {{names}}",
+        "changed": "zmienione pola {{names}}",
+        "removed": "usunięte pola: {{names}}",
+        "form": "te same pola w innej formie"
+      }
+    },
     "people": {
       "open": "Wybrane osoby ({{count}})",
       "title": "Kto może używać {{name}}",
@@ -1246,6 +1302,8 @@
       "save": "Zapisz",
       "choose": "Wybierz osoby",
       "groups": "Grupy",
+      "groupsNone": "Ta organizacja nie ma jeszcze żadnych grup. O tym, kto może używać aplikacji, decydują grupy organizacji; grupy przestrzeni roboczej (Ustawienia → Osoby → Grupy) służą do udostępniania stron.",
+      "groupsMake": "Utwórz grupę organizacji",
       "peopleHeading": "Osoby",
       "groupMembers_one": "{{count}} osoba",
       "groupMembers_few": "{{count}} osoby",
@@ -1280,7 +1338,7 @@
     "personDataFailure_many": "Nie udało się dokończyć tworzenia danych {{count}} osób dla tej aplikacji. Zostanie to dokończone, gdy każda z tych osób następnym razem użyje aplikacji. Powód: {{reason}}",
     "personDataFailure_other": "Nie udało się dokończyć tworzenia danych {{count}} osoby dla tej aplikacji. Zostanie to dokończone, gdy każda z tych osób następnym razem użyje aplikacji. Powód: {{reason}}",
     "policiesTitle": "Zasady aplikacji",
-    "nobodyYet": "Nikt jeszcze nie może używać tej aplikacji. Wybierz poniżej, kto może.",
+    "nobodyYet": "Nikt jeszcze nie może używać tej aplikacji.",
     "statusHint": {
       "active": "Osoby mogą używać aplikacji.",
       "stopped": "Trwające zadania się kończą, potem aplikacja się zatrzymuje.",
@@ -1298,7 +1356,9 @@
     "removeConfirmTrash_one": "Aplikacja zostanie zatrzymana i przeniesiona do kosza. Możesz ją przywrócić w ciągu {{count}} dnia.",
     "removeConfirmTrash_few": "Aplikacja zostanie zatrzymana i przeniesiona do kosza. Możesz ją przywrócić w ciągu {{count}} dni.",
     "removeConfirmTrash_many": "Aplikacja zostanie zatrzymana i przeniesiona do kosza. Możesz ją przywrócić w ciągu {{count}} dni.",
-    "removeConfirmTrash_other": "Aplikacja zostanie zatrzymana i przeniesiona do kosza. Możesz ją przywrócić w ciągu {{count}} dnia."
+    "removeConfirmTrash_other": "Aplikacja zostanie zatrzymana i przeniesiona do kosza. Możesz ją przywrócić w ciągu {{count}} dnia.",
+    "reachOpen": "Wszyscy członkowie organizacji (bez gości). Właściciel lub administratorzy każdej organizacji mogą ją wyłączyć w Ustawienia → Organizacja → Aplikacje.",
+    "reachChosen": "Tylko organizacje, które ją włączyły: zainstalowano ją, zanim nowe aplikacje stały się dostępne dla wszystkich organizacji. Właściciel lub administratorzy organizacji mogą ją włączyć w Ustawienia → Organizacja → Aplikacje."
   },
   "placeSearch": {
     "title": "Wyszukiwanie miejsc",
@@ -1313,12 +1373,17 @@
     "apiKey": "Klucz API",
     "apiKeyId": "ID klucza API",
     "manual": "Wyszukiwanie uruchamia się dopiero po naciśnięciu przycisku Szukaj. Używaj własnego lub wynajętego punktu końcowego Nominatim/Photon; publiczna usługa OSMF Nominatim nie jest obsługiwana. Kakao/NAVER korzystają z oficjalnego punktu końcowego, gdy adres jest pusty.",
-    "clear": "Usuń zapisane ustawienia dostawcy"
+    "clear": "Usuń zapisane ustawienia dostawcy",
+    "providerRequired": "Wybierz dostawcę do wyszukiwania miejsc.",
+    "endpointInvalid": "Wpisz punkt końcowy wyszukiwania zaczynający się od http:// lub https://. Kakao i NAVER przyjmują tylko https, a publicznego OSMF Nominatim nie można używać.",
+    "apiKeyRequired": "Wpisz klucz API od dostawcy.",
+    "apiKeyIdRequired": "Wpisz ID klucza API od dostawcy."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} nie dociera już do tego serwera, więc utworzone z nim linki, zaproszenia i kody QR prowadzą donikąd. Zmień LEAFEN_PUBLIC_URL na adres, który teraz otwierasz, tam gdzie uruchamiasz serwer (w Railway: Variables usługi), i wdróż ponownie.",
     "title": "Dostęp z zewnątrz",
     "meta": "Pozwala osobom i agentom spoza Twojej sieci (takim jak ChatGPT lub Claude w internecie) łączyć się z tym serwerem bez domeny, przekierowywania portów ani certyfikatu. Tylko administratorzy mogą to włączyć.",
+    "metaPhone": "Leafen zainstalowany na tym telefonie nie jest otwarty na zewnątrz. Ustaw, jak ten serwer ma łączyć się na zewnątrz.",
     "localOnly": "Pod tym adresem Leafen na tym komputerze działa jak każdy inny serwer: dodawane urządzenia, zapraszane osoby i agenci łączą się z nim. Jest dostępny tylko wtedy, gdy ten komputer jest włączony i nie jest uśpiony.",
     "cloudflare": "Szybki tunel lub własny tunel Cloudflare przepuszcza ruch przez Twoją darmową usługę Cloudflare, gdzie jest on odszyfrowywany.",
     "tailscale": "Tailscale (darmowy publiczny adres)",
@@ -1453,7 +1518,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Nieznana osoba",
-    "back": "Przestrzenie robocze serwera",
     "owner": "Właściciel: {{name}}",
     "members_one": "{{count}} członek",
     "members_few": "{{count}} członków",
@@ -1467,12 +1531,10 @@
     "filesCount_few": "{{count}} pliki",
     "filesCount_many": "{{count}} plików",
     "filesCount_other": "{{count}} pliku",
-    "notice": "Przeglądasz to jako administrator serwera. To, co tutaj otworzysz lub zmienisz, jest rejestrowane, a właściciel tej przestrzeni roboczej to widzi.",
+    "notice": "Strony i pliki tej przestrzeni roboczej: jej właściciele czytają je, przenoszą do kosza lub usuwają. Prywatne strony innych członków i pliki na nich nie są pokazywane. To, co tutaj robisz, trafia do dziennika audytu.",
     "tabs": {
       "pages": "Strony",
-      "files": "Pliki",
-      "public": "Publiczne",
-      "log": "Dziennik"
+      "files": "Pliki"
     },
     "failed": "Nie udało się tego zrobić.",
     "loadFailed": "Nie udało się wczytać.",
@@ -1502,7 +1564,8 @@
       "takeOver": "Przekaż właścicielowi",
       "takeOverMessage": "Przekazać {{title}} właścicielowi przestrzeni roboczej.",
       "takeOverDetail": "Osoba, do której należała ta strona, opuściła przestrzeń roboczą, więc nikt nie może zmienić tego, kto ją posiada. Właściciel otrzymuje pełny dostęp i może ponownie zdecydować o jej udostępnianiu. Wszyscy pozostali zachowują swoje uprawnienia, a informacja o tym zostanie zapisana w poniższym rejestrze administratora serwera.",
-      "takenOver": "Właściciel ma teraz pełny dostęp do tej strony."
+      "takenOver": "Właściciel ma teraz pełny dostęp do tej strony.",
+      "closed": "Nie możesz otworzyć tej strony na podstawie własnych uprawnień, dlatego jej zawartość nie jest widoczna."
     },
     "files": {
       "files": "Pliki",
@@ -1523,15 +1586,6 @@
       "historyOnlyHint": "Żadna strona nie używa teraz tego pliku — wskazuje na niego tylko historia wersji stron. Usunięcie go zwolni zajmowane miejsce, a w tych wersjach plik będzie widoczny jako usunięty.",
       "deleteHistoryOnlyDetail": "Ten plik istnieje już tylko w historii wersji stron. Po usunięciu nie będzie można go otworzyć również z tych wersji, a tego nie można cofnąć."
     },
-    "public": {
-      "sites": "Witryny",
-      "forms": "Formularze",
-      "links": "Linki",
-      "disable": "Wyłącz",
-      "disableMessage": "Wyłączyć publiczny dostęp do {{title}}?",
-      "disableDetail": "Jego publiczny adres przestanie działać od razu",
-      "empty": "Nic nie jest publiczne"
-    },
     "log": {
       "actions": {
         "browse_pages": "Przejrzano strony",
@@ -1546,7 +1600,7 @@
       },
       "empty": "Brak wpisów",
       "title": "Dziennik administratora serwera",
-      "description": "Administratorzy serwera widzą wszystkie przestrzenie robocze na serwerze. Tutaj widać, co otworzyli lub zmienili w tej przestrzeni roboczej."
+      "description": "Co administratorzy serwera otworzyli lub zmienili w tej przestrzeni roboczej, gdy mogli jeszcze otwierać jej zawartość."
     }
   },
   "replication": {
@@ -1580,7 +1634,7 @@
     "addHelp": "Drugi serwer Leafen śledzi ten przez replikę i automatycznie przejmuje działanie, gdy ten przestanie odpowiadać. Wymaga tej samej lub nowszej wersji. Przy adresie Tailscale przejmujący serwer odpowiada pod tym samym adresem. W przypadku własnej domeny skieruj ją na serwer, który przejął działanie; w przypadku szybkiego tunelu adres zmienia się po przejęciu.",
     "codeLabel": "Kod połączenia",
     "copy": "Kopiuj",
-    "codeHelp": "Wklej go na innym serwerze w Ustawieniach → Serwer → Serwer zapasowy → Zostań serwerem zapasowym. Zawiera klucze i hasło lokalizacji kopii zapasowych: przekaż go tylko administratorowi tamtego serwera. Utworzenie nowego kodu unieważnia wcześniejsze kody, których jeszcze nie użyto. Jeśli kod trafił tam, gdzie nie powinien, zmień tam również klucze lokalizacji kopii zapasowych i wpisz nowe klucze tutaj, w lokalizacji kopii zapasowych.",
+    "codeHelp": "Wklej go na drugim serwerze w sekcji Administracja serwera → Serwer zapasowy → Zostań serwerem zapasowym. Zawiera klucze i hasło lokalizacji kopii zapasowej: przekaż go tylko administratorowi tego serwera. Utworzenie nowego kodu unieważnia wcześniejsze, niewykorzystane kody. Jeśli kod trafił tam, gdzie nie powinien, zmień tam również klucze lokalizacji kopii zapasowej i wpisz nowe klucze w lokalizacji kopii zapasowej tutaj.",
     "primaryHelp": "Jeśli ten serwer przez 10 sekund nie dotrze ani do miejsca kopii zapasowych, ani bezpośrednio do serwera zapasowego, przestaje przyjmować zmiany, dopóki nie odzyska dostępu — dzięki temu serwer zapasowy może bezpiecznie przejąć rolę. Dopóki dociera do serwera zapasowego bezpośrednio, nadal je przyjmuje.",
     "paused": "Ten serwer nie może połączyć się z lokalizacją kopii zapasowych, więc nie przyjmuje teraz zmian; serwer zapasowy może przejąć działanie.",
     "beating": "Śledzi",
@@ -1650,7 +1704,6 @@
     "tunnelToken": "Czy przechodzi przez Twój własny tunel Cloudflare?",
     "tunnelTokenBody": "Wklej token, który Cloudflare przydzieliło temu tunelowi: Leafen uruchamia tunel na tym komputerze i łączy go ponownie przy każdym uruchomieniu serwera.",
     "domainRecommended": "Polecane dla serwerów firmowych i domowych",
-    "directHint": "Dla serwera firmowego albo takiego, który ma już drogę wejścia z zewnątrz (przekierowanie portów lub własna domena), polecane jest <way>Użyj własnej domeny</way>.",
     "quick": "Wypróbuj chwilę bez konta",
     "quickBody": "Szybki tunel Cloudflare: adres zmienia się przy każdym uruchomieniu, co psuje połączenia agentów i udostępnione linki.",
     "later": "Później",
@@ -1780,7 +1833,7 @@
     "confirmQuestion": "Przenieść ten serwer na nowy serwer?",
     "cancel": "Anuluj",
     "copy": "Kopiuj",
-    "outHelp": "Na nowym serwerze otwórz Ustawienia → Serwer → Przywróć i przenieś → Przenieś serwer tutaj i wklej tutaj jego kod. Nowy serwer musi mieć tę wersję lub nowszą.",
+    "outHelp": "Na nowym serwerze otwórz Administracja serwera → Przywracanie i przenoszenie → Przenieś serwer tutaj i wklej jego kod tutaj. Nowy serwer wymaga tej wersji lub nowszej.",
     "warning": "Od teraz nikt nie może tu nic zmieniać, a adres zdalny przenosi się na nowy serwer. Ten serwer pozostaje w trybie tylko do odczytu i wskazuje na nowy; opcja „Używaj tego serwera osobno” przywraca go.",
     "copying": "Wysyłanie wszystkich danych do {{address}}… W tym czasie nikt nie może tu niczego zmieniać.",
     "finishing": "{{address}} sprawdza i przywraca dane; uruchomi się ponownie z danymi tego serwera.",
@@ -1795,7 +1848,7 @@
     "inHelp": "Tworzy kod ważny przez godzinę. Wszystko na tym serwerze zostanie zastąpione zawartością drugiego serwera; obecne dane zostaną zachowane osobno przez 7 dni.",
     "inNotEmpty": "Inni ludzie korzystają z tego serwera. Cały serwer można przenieść tylko na serwer, którego nikt jeszcze nie używa; przenieś zamiast tego przestrzeń roboczą.",
     "inCodeLabel": "Kod serwera przenoszonego tutaj",
-    "inCodeHelp": "Wklej go na starym serwerze w Ustawieniach → Serwer → Przywróć i przenieś → Przenieś ten serwer przed {{time}}. Dzięki niemu tylko ten serwer może się tutaj połączyć: nie udostępniaj go.",
+    "inCodeHelp": "Przed {{time}} wklej go na starym serwerze w sekcji Administracja serwera → Przywracanie i przenoszenie → Przenieś ten serwer. Dzięki niemu tylko ten serwer może się tutaj połączyć: nie udostępniaj go.",
     "inStoppedIncomplete": "Odbieranie zatrzymano: nie wszystko, co wysłano, dotarło lub nie zgadza się z listą.",
     "inStoppedBusy": "Odbieranie zatrzymano: na tym serwerze trwała kopia zapasowa lub przywracanie.",
     "inStoppedFailed": "Odbieranie zatrzymano: ten serwer nie mógł złożyć danych, które dotarły. Sprawdź dziennik serwera.",
@@ -1833,6 +1886,7 @@
   },
   "build": {
     "title": "Kompilacja",
+    "readFailed": "Nie udało się odczytać szczegółów kompilacji.",
     "build": "Kompilacja",
     "commit": "Commit {{commit}}, utworzony {{time}}",
     "noCommit": "Ta kompilacja nie zawiera swojego commitu.",
@@ -1859,7 +1913,8 @@
   "outward": {
     "title": "Połączenia zewnętrzne",
     "switch": "Zezwalaj na połączenia poza tą siecią",
-    "help": "Serwer łączy się z zewnątrz swojej sieci tylko w przypadkach wymienionych w przewodniku po samodzielnym hostowaniu: codzienne sprawdzanie nowej wersji i lista sponsorów, katalog aplikacji, kafelki map w przeglądarkach, podglądy linków, tunele oraz usługi, które połączysz. Dane obszaru roboczego nie są same z siebie wysyłane do żadnego z nich. W sieci zamkniętej wyłącz tę opcję: serwer nie będzie wtedy łączyć się z niczym poza tym komputerem i jego siecią, a jego serwer poczty, dostawca logowania i kopie zapasowe w tej sieci nadal działają.",
+    "help": "Serwer wychodzi poza swoją sieć tylko po to, co wymienia przewodnik po samodzielnym hostowaniu: codzienne sprawdzanie nowej wersji, katalog aplikacji, kafle map w przeglądarkach, podglądy linków, tunele i usługi, które podłączasz. Dane przestrzeni roboczej nie trafiają same do żadnego z nich. W sieci zamkniętej wyłącz tę opcję: serwer nie będzie wtedy łączył się z niczym poza tym komputerem i jego siecią, a jego serwer poczty, dostawca logowania i kopie zapasowe w niej nadal będą działać.",
+    "helpPhone": "Serwer wychodzi poza swoją sieć tylko po to, co wymienia przewodnik po samodzielnym hostowaniu: codzienne sprawdzanie nowej wersji, kafle map w przeglądarkach, podglądy linków i usługi, które podłączasz. Dane przestrzeni roboczej nie trafiają same do żadnego z nich. W sieci zamkniętej wyłącz tę opcję: serwer nie będzie wtedy łączył się z niczym poza tym telefonem i jego siecią, a jego serwer poczty, dostawca logowania i kopie zapasowe w niej nadal będą działać.",
     "environmentOff": "Wyłączone dla całego wdrożenia przez zmienną środowiskową serwera LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1910,5 +1965,24 @@
     "untrusted": "Podpis pliku nie jest kluczem licencyjnym Leafen. Dodaj plik dokładnie w takiej postaci, w jakiej wysłał go Leafen.",
     "unreachable": "Nie udało się dotrzeć do listy unieważnionych licencji Leafen. W międzyczasie licencja jest ważna na podstawie podpisu.",
     "unreachableOff": "Nie można tutaj odczytać listy unieważnionych licencji: połączenia zewnętrzne są wyłączone lub ta wersja nie podaje dla niej adresu. Licencja jest ważna na podstawie podpisu."
+  },
+  "services": {
+    "meta": "Usługi uruchamiane przez ten serwer, każda w osobnym wierszu. Zawartością usługi zarządzają jej administratorzy w samej usłudze.",
+    "state": {
+      "running": "Działa",
+      "other": "Nie działa"
+    },
+    "people_one": "{{count}} osoba",
+    "people_few": "{{count}} osoby",
+    "people_many": "{{count}} osób",
+    "people_other": "{{count}} osoby",
+    "storage": "Zapisane: {{size}}",
+    "open": "Otwórz",
+    "openNamed": "Otwórz {{name}}",
+    "readFailed": "Nie udało się wczytać usług."
+  },
+  "moved": {
+    "workspacesTitle": "Przestrzenie robocze",
+    "workspacesBody": "Lista przestrzeni roboczych została przeniesiona do ustawień każdej organizacji (Ustawienia → Organizacja → Przestrzenie robocze), gdzie właściciel i administratorzy organizacji widzą przestrzenie robocze swojej organizacji. Dla tego konta nie ma tu żadnej listy."
   }
 }

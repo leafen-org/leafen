@@ -29,7 +29,7 @@ export function PageUpdatesSidePanel({ page, pages, session, canEdit, database, 
   pages: Page[];
   session: Session;
   canEdit: boolean;
-  /** An inline database opened alone on the page: its own updates, locks and analytics are listed, under the page (Notion's, seen 2026-11-10, 2026-11-11). */
+  /** An inline database opened alone on the page: its own updates, locks and analytics are listed, under the page. */
   database?: { blockId: string; title: string; href: string; sourceId?: string; titleLabel?: string };
   onClose(): void;
   onPageChange?: (page: Page) => void | Promise<void>;
@@ -39,7 +39,7 @@ export function PageUpdatesSidePanel({ page, pages, session, canEdit, database, 
   const service = useMemo(() => createPageAnalyticsPanelService(session), [session]);
   const [history, setHistory] = useState<{ versionId?: string } | null>(null);
   const pagesById = pagesByIdOf(pages);
-  // A row page's, and a page's under one, path the server names (Notion's).
+  // A row page's, and a page's under one, path the server names.
   usePathsAboveShown([page], pagesById);
   const pathLinks = pagePathLinks(page.parentId, pagesById, session.user.id);
   // A wiki's page is its database: its own updates are listed with the page's (PageUpdatesSource), its pages' titles named as its title property is.

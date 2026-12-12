@@ -6,18 +6,14 @@ import { uploadWorkspaceFile, type UploadProgress } from "@/lib/storage";
 import { uploadRefusalReason } from "@/lib/uploadRefusal";
 
 /**
- * A comment holds up to ten files, as Notion's comment field does (seen
- * 2026-11-29 in Chrome in two tabs at different times: four pictures and six
- * files went up in one comment and were sent; Notion's API alone takes three,
- * which the Notion-shaped API and the agent tools keep).
+ * A comment holds up to ten files.
  */
 const COMMENT_ATTACHMENT_LIMIT = 10;
 
 /**
  * Files chosen past what a comment holds are refused together, nothing of
- * them added, and a window says how many it holds over a lone "OK", as
- * Notion's does (seen 2026-11-29: four held and seven chosen, or eleven chosen
- * at once, added none and asked for its "확인"); the files already there stay.
+ * them added, and a window says how many it holds over a lone "OK"; the
+ * files already there stay.
  */
 function tellCommentAttachmentLimit() {
   void confirmAction({
@@ -45,7 +41,7 @@ export type CommentDraftAttachment = {
 export type CommentAttachmentDraft = ReturnType<typeof useCommentAttachmentDraft>;
 
 /**
- * The files a comment being written holds, as Notion's "파일 첨부": each goes
+ * The files a comment being written holds: each goes
  * up to the workspace as it is picked, and the comment names the ones that
  * are up. Without a workspace, files can't be attached.
  */

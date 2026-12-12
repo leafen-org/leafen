@@ -1,15 +1,12 @@
-/* A version's database table, read only, as Notion's version preview draws
-   it (measured 2026-11-07): columns at the view's widths and an empty one on
+/* A version's database table, read only: columns at the view's widths and an empty one on
    to the table's end; a 36px head with a line under it and no lines
    between its columns, each property's icon 9px in and its name 7px past it;
    36px rows with a line under each cell and after it, none before the first;
    12px under it, and an inline database's room under that
    (--history-database-under, PageHistoryDatabaseRow.module.css). An inline
-   database's scrolls on past its row as Notion's
+   database's scrolls on past its row
    (--history-database-past, PageHistoryDatabaseRow.module.css), its empty
-   column ending with the row (Notion's rows end with its block, seen
-   2026-11-30 at 1440: a two-column table's last cell to 1322.5, the block's
-   end, its scroller to the preview's edge). */
+   column ending with the row. */
 .scroll {
   max-width: calc(100% + var(--history-database-past, 0px));
   margin-block: 0;
@@ -79,8 +76,7 @@
 }
 
 /* A cell is one line high: a line of chips that runs past its width wraps
-   out of sight, as Notion's version preview keeps a table's cells (seen
-   2026-11-30: each 36px high, clipped). */
+   out of sight. */
 .table td > :is([data-history-people], [data-history-options], [data-history-relation], [data-history-files]) {
   max-height: 21px;
   overflow: hidden;
@@ -118,8 +114,7 @@
   text-overflow: ellipsis;
 }
 
-/* What the version changed in its rows, as Notion marks them (seen
-   2026-10-01, 2026-11-07): a new row, a changed value and a renamed
+/* What the version changed in its rows: a new row, a changed value and a renamed
    property's column head on the author's tint, one taken away on red, and
    only the change the version's stepper is on outlined in blue. */
 .table tr[data-history-row-change="added"] td,
@@ -130,18 +125,19 @@
 
 /* The change the stepper is on: the line above the row and its own bottom
    line turn blue, across its whole width, none at its sides, each a pixel off
-   the row's tint (Notion's, measured 2026-11-07). The first row has no line
+   the row's tint. The first row has no line
    above it in the body, so its top line is drawn inside it. */
 /* Said on the rows, which their cells take: a :has() before a bare `td` restyled every cell under a :has() that changed (check-css-sibling-invalidation.mjs). */
 .table tr:has(+ tr[data-history-current-change]),
 .table tr[data-history-current-change] { --history-row-line: var(--c-accent-blue); }
+/* The first row says its lines on itself, which its cells take (check-css-pseudo-invalidation.mjs). */
 .table tr[data-history-current-change] td {
-  box-shadow:
+  box-shadow: var(--history-current-lines,
     inset 0 1px 0 var(--bg-default),
-    inset 0 -1px 0 var(--bg-default);
+    inset 0 -1px 0 var(--bg-default));
 }
-.table tr[data-history-current-change]:first-child td {
-  box-shadow:
+.table tr[data-history-current-change]:first-child {
+  --history-current-lines:
     inset 0 1px 0 var(--c-accent-blue),
     inset 0 2px 0 var(--bg-default),
     inset 0 -1px 0 var(--bg-default);

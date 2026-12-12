@@ -14,7 +14,7 @@ type Source = Payload["source"];
  *
  * Pragmatic drag and drop takes the drag. WebKit (Safari, the Mac app) sends a
  * stray "dragleave" partway through a file drag, after which Pragmatic takes the
- * drag to have left the window and lets the file go by (seen 2026-11-05 in the
+ * drag to have left the window and lets the file go by (in the
  * app: Files over the page, dropEffect "none", no drop). A file drag nothing
  * has taken goes to the same places here, with the same calls Pragmatic makes.
  * While Pragmatic holds a drag it has cancelled the event in its capture phase,
@@ -36,7 +36,7 @@ export function dropTargetForFiles(args: TargetArgs) {
  * area in a window or menu, a comment being written. Over a page, or over
  * another such place, the innermost place takes the drop and is the one
  * shown as over, so the place around it doesn't take the same file again
- * (seen 2026-11-05: a file let go on the image window's upload button made
+ * (otherwise a file let go on the image window's upload button made
  * two images).
  */
 export function useFileDrop(take: (files: File[]) => void, { canDrop, onOver }: {
@@ -167,7 +167,7 @@ function listen() {
   document.addEventListener("dragover", move, true);
   // The desktop runtime (Wails) answers every file drag on <html> after the
   // page has: with its own file drop off, "none", which WebKit takes as no
-  // drop, and the file never lands (seen 2026-11-06 in the app: the drop line
+  // drop, and the file never lands (in the app the drop line
   // showed, then a dragleave instead of the drop). A place that took the drag
   // has the last word, at the window, after it.
   const keep = (event: DragEvent) => {

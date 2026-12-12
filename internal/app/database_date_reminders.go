@@ -14,7 +14,7 @@ import (
 // deadline?} — a deadline is Leafen's own (deadline_values.go).
 // The web's "start" and "start/end" forms are read as that object, and a
 // reminder is the minutes before the date it fires, with the choices date
-// mentions offer. As in Notion, a date property's reminder reminds only the
+// mentions offer. A date property's reminder reminds only the
 // person who set it: it is kept in the reminders table under a row key, set
 // by whoever changes it, delivered by the reminder runner, and removed when
 // the value loses it or the row's projection is deleted
@@ -36,8 +36,8 @@ func graphDateMoment(text string) (notionMentionMoment, bool) {
 }
 
 // graphDateRangeOrdered reports a range whose end is not before its start,
-// a day read as its first moment; as Notion's API, which refuses the other
-// (seen 2026-10-29).
+// a day read as its first moment; the Notion-compatible API refuses the
+// other.
 func graphDateRangeOrdered(start, end string) bool {
 	from, ok := graphDateMoment(start)
 	to, okEnd := graphDateMoment(end)

@@ -4,6 +4,7 @@ import { DatabaseCylinderIcon, FileBlank, RestoreIcon, Search, TableIcon, Teamsp
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { PhoneSheet } from "@/components/shell/PhoneSheet";
+import { GuidePhoneHeadButton } from "@/components/GuideHelp";
 import { pagePlace, type Place } from "@/lib/pagePath";
 import { PlaceLine } from "./PlaceLine";
 import { trashNoResultsText } from "./TrashNoMatches";
@@ -65,9 +66,9 @@ function RowText({ icon, title, place }: { icon: ReactNode; title: string; place
 }
 
 /**
- * A phone's trash, as Notion's (seen 2026-11-10 on an iPhone's Safari): a
- * whole screen on the soft page ground under a head of "휴지통" and a blue
- * "완료" (its "?" opens Notion's help, which Leafen leaves out); a white
+ * A phone's trash: a
+ * whole screen on the soft page ground under a head of "휴지통", its grey
+ * "?" to the guide's chapter on the trash before it and a blue "완료"; a white
  * search row across it, its three filters as white rows across it parted by
  * bands of the ground, each opening a screen of its own; then the trashed
  * pages, scrolling under them, each with its place and its restore and
@@ -77,8 +78,7 @@ export function TrashPhoneSheet({ query, onQuery, filters, onFilters, entries, b
   /** Nothing to list because the server wasn't there to ask: said as such (unansweredRead.ts). */
   unanswered?: boolean;
   /**
-   * A touch screen wider than a phone's, as Notion's iPad (seen 2026-11-13 at
-   * 1210 and 834 in iPad Safari): a sheet in the screen's middle under its
+   * A touch screen wider than a phone's: a sheet in the screen's middle under its
    * grip, its search a white round field and its pages a round group on the
    * sheet's ground, with no filter rows.
    */
@@ -102,7 +102,7 @@ export function TrashPhoneSheet({ query, onQuery, filters, onFilters, entries, b
   };
 
   return (
-    <PhoneSheet size={wide ? "full" : "screen"} title={t("trashView:trash")} onClose={onClose}
+    <PhoneSheet size={wide ? "full" : "screen"} title={t("trashView:trash")} onClose={onClose} start={<GuidePhoneHeadButton place="trash" words="help" />}
       action={{ label: t("common:actions.done"), onPress: onClose }} data={{ "data-trash-popover": "", "data-trash-phone": "" }}>
       <div className={styles.screen} data-wide={wide ? "true" : undefined}>
         <label className={styles.search}>
@@ -115,7 +115,7 @@ export function TrashPhoneSheet({ query, onQuery, filters, onFilters, entries, b
             </button>
           ) : null}
         </label>
-        {/* Notion's rows say nothing of what each filter holds (seen 2026-11-10). */}
+        {/* The rows say nothing of what each filter holds. */}
         {wide ? null : <div className={styles.filters} role="group" aria-label={t("trashView:filters.label")}>
           {filterRow("editors", t("trashView:filters.editedBy"), filters.editors.length > 0)}
           {filterRow("in", t("trashView:filters.in"), filters.inPages.length > 0)}
@@ -124,7 +124,7 @@ export function TrashPhoneSheet({ query, onQuery, filters, onFilters, entries, b
         <div ref={listRef} className={styles.list} tabIndex={-1}>
           <div className={styles.rows} role="list" aria-label={t("trashView:deletedPages")}>
             {entries.length === 0 ? (
-              // Notion's words when a search finds nothing, and when the filters leave nothing (TrashNoMatches).
+              // The words when a search finds nothing, and when the filters leave nothing (TrashNoMatches).
               <p className={styles.note} role="status">{!query.trim() && unanswered ? unansweredReadText()
                 : trashNoResultsText(t, Boolean(query.trim()))}</p>
             ) : entries.map((entry) => {
@@ -173,8 +173,7 @@ export function TrashPhoneSheet({ query, onQuery, filters, onFilters, entries, b
 }
 
 /**
- * A trash filter's own screen, as Notion's phone opens each (seen
- * 2026-11-10): its name and "완료" at its head, a white field holding what is
+ * A trash filter's own screen: its name and "완료" at its head, a white field holding what is
  * chosen as chips with "×" (and "ⓧ" clearing them all) that searches the
  * rest, then the rest in rows; a row picked goes into the field. The reader
  * is named, "(나)" after the name in the rows.
@@ -197,7 +196,7 @@ function TrashPhoneFilterScreen({ kind, choices, chosen, onClear, query, onQuery
   const reader = session.user.name.trim() || session.user.email;
   const name = (choice: TrashFilterChoice) => (choice.userId === session.user.id ? reader : choice.label);
   const rest = choices.filter((choice) => !choice.checked);
-  // Taking one out, or all, leaves the keys in the field, as Notion's.
+  // Taking one out, or all, leaves the keys in the field.
   const fieldRef = useRef<HTMLInputElement>(null);
   const refocus = (run: () => void) => () => { run(); fieldRef.current?.focus(); };
 

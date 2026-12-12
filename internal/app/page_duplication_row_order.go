@@ -11,8 +11,8 @@ import (
 // they were made, oldest first, so each copy takes its created time in that
 // order (databaseRowCreatedAt): a view that shows rows it has not placed
 // newest first shows the copies as its source showed its rows, where an
-// order by their IDs, which are random, put them in no order at all (seen
-// 2026-11-14: a database's ⌘D showed its two rows the other way round).
+// order by their IDs, which are random, put them in no order at all (a
+// database's ⌘D showed its two rows the other way round).
 // The window walks idx_leafen_database_rows_source_created; its cursor is
 // the last row's database, created time and ID as a JSON array. A copy
 // begun before keeps the plain ID it walked by and finishes by IDs.

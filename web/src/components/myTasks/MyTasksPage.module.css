@@ -1,14 +1,15 @@
-/* "내 작업", as Notion's page (seen 2026-11-03 at 1280×900, 2026-11-08 at
-   1303×873): a database page's 32px title 36px under the top bar, its view
+/* "내 작업": a database page's 32px title 36px under the top bar, its view
    tab 12px under it on the left of the toolbar line and the filter, sort,
    search and view settings with a blue "새 작업" on the right, then the tasks
-   as a list — title and view 104px in from each side. */
+   as a list — title and view 104px in from each side, as a database's own
+   page keeps them in a desktop window however narrow (its toolbar then
+   folding to the view and its settings); a phone has its own 20px. */
 .page {
   --page-gutter: 104px;
   padding: 36px var(--page-gutter) 96px;
 }
 @media (max-width: 720px) {
-  .page {
+  :global([data-phone="true"]) .page {
     --page-gutter: 20px;
   }
 }
@@ -64,7 +65,7 @@
   opacity: 0.4;
 }
 
-/* No source yet, as Notion's: under the view's tools, 120px down, its 48px
+/* No source yet: under the view's tools, 120px down, its 48px
    picture, 16px under it the line in the faint grey, 16px under that the
    blue "작업 출처 구성하기" (28px, 8px in), then 32px. */
 .empty {
@@ -116,7 +117,7 @@
   font-size: 14px;
 }
 
-/* A task's source in its row, as Notion's (seen 2026-11-08): the database's
+/* A task's source in its row: the database's
    20px icon, 6px after it its name 14px/500, a little lighter than the
    title, on the faint line of a link. */
 .source {
@@ -124,6 +125,21 @@
   align-items: center;
   gap: 6px;
   min-width: 0;
+}
+/* MyTaskSourceLock: 12px, 3px past the icon's foot and end, on the tone of
+   a line, its lock in the faint icon grey. */
+.sourceLock {
+  position: absolute;
+  inset-block-end: -3px;
+  inset-inline-end: -3px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--border-default);
+  color: var(--icon-tertiary);
 }
 .sourceName {
   overflow: hidden;
@@ -139,10 +155,17 @@
   white-space: nowrap;
 }
 
-/* "새 작업"'s menu, as Notion's (seen 2026-11-08): its sources 36px rows
+/* "새 작업"'s menu: its sources 36px rows
    (45px with their path), "작업 출처" and the new database in the secondary
-   grey, the first row lit as it opens, with the keyboard's ring until the
-   pointer takes it. */
+   grey, its first source lit as it opens. The lit row shows, shaded and
+   ringed, while the menu's own focus shows (:focus-visible: a key came before
+   the press that opened it, or one is pressed in it), and keeps both while the
+   pointer goes over the rows, which it only shades (data-pointer-shades); opened
+   by the pointer alone the menu shows no row lit. The ring is the page's own, read
+   on the root where the pointer's press takes no ring away (styles.css data-pointer-focus). */
+:global(:root) {
+  --my-task-menu-ring: var(--keyboard-focus-ring);
+}
 :global([data-my-task-menu]) [data-my-task-menu-source] {
   height: 36px;
 }
@@ -154,15 +177,15 @@
 :global([data-my-task-menu]) [data-my-task-menu-quiet] {
   color: var(--text-secondary);
 }
-:global([data-my-task-menu]) [data-focused="true"] {
-  background: var(--bg-hover);
+:global([data-my-task-menu]:not(:focus-visible)) [data-focused="true"]:not(:hover) {
+  background: transparent;
 }
-:global([data-my-task-menu]) [data-focused="true"]:not(:hover) {
-  box-shadow: var(--keyboard-focus-ring);
+:global([data-my-task-menu]:focus-visible) [data-focused="true"] {
+  background: var(--bg-hover);
+  box-shadow: var(--my-task-menu-ring);
 }
 
-/* My tasks' view tab, as Notion's (seen 2026-11-08 at 1303 and 2026-11-15
-   at 1440, with a source and without: 80.5×32): words 12px regular at 1.2
+/* My tasks' view tab: words 12px regular at 1.2
    in the secondary grey, its 16px check from 10px in, the name 6px after
    it and 4px more after the name before the tab's own 10px. A database's
    own tabs stay 14/500, 12px in, the icon drawn 1.2 times over. */

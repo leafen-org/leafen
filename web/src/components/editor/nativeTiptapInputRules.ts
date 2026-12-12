@@ -9,6 +9,7 @@ import { blockShortcutChecked, blockShortcutForText, numberedListShortcut, numbe
 import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
 import { fragmentToNativeRichText, nativeOffsetAt, nativeRichTextToFragment, pmOffsetAt } from "./nativeTiptapInline";
 import { nativeTiptapInstance, newNativeTiptapAttrs } from "./nativeTiptapIdentity";
+import { endsToggleHeadingFollowers, takesInFollowersAsToggleHeading, toggleHeadingType } from "./toggleHeadingModel";
 
 /**
  * The number the numbered list a block follows directly comes to next, as the
@@ -29,9 +30,9 @@ function numberedListNextBefore(doc: ProseMirrorNode, position: number) {
 
 /**
  * The shortcut within a line's words its typed text ends with, if any. A
- * Markdown link typed stays words, as Notion's in a page's lines, a heading,
- * a database's text cell and a title (seen 2026-11-14 and 2026-11-15, "**c**"
- * turning bold beside it); a pasted one is a link (pastedLine.ts).
+ * Markdown link typed stays words in a page's lines, a heading, a database's
+ * text cell and a title ("**c**" turning bold beside it); a pasted one is a
+ * link (pastedLine.ts).
  */
 function findInlineTypedRule(text: string) {
   return findInlineEquationShortcut(text) ?? findInlineSymbolShortcut(text) ?? findInlineMarkdownShortcut(text)
@@ -39,7 +40,7 @@ function findInlineTypedRule(text: string) {
 }
 
 // Lines whose head takes a block's typed Markdown, turning them into that
-// block, as Notion's (seen 2026-11-11: "- " in an empty heading 2 or at a
+// block ("- " in an empty heading 2 or at a
 // heading's start makes a bulleted item of it, "# " a to-do's heading 1,
 // "---" an empty bullet's divider); a callout's doesn't, a quote's makes it
 // in the quote (quoteHeldType), and a toggle heading's only as before
@@ -48,8 +49,8 @@ const HEADING_KINDS: ReadonlySet<string> = new Set(["heading_1", "heading_2", "h
 const LINE_KINDS: ReadonlySet<string> = new Set(["paragraph", "bulleted_list_item", "numbered_list_item", "to_do", "toggle", ...HEADING_KINDS]);
 
 /**
- * The block a quote's typed line head makes in the quote, as Notion's (seen
- * 2026-11-11: "- " in an empty quote, a bullet in it; "# " before "qw", a
+ * The block a quote's typed line head makes in the quote ("- " in an empty
+ * quote, a bullet in it; "# " before "qw", a
  * heading 1 "qw" in it; "1. ", "[] ", "> ", "```" and "---" likewise); a
  * quote's own Markdown stays words ('" ' is "“ ").
  */
@@ -62,7 +63,7 @@ function quoteHeldType(before: string, wholeLine: boolean): BlockType | null {
 }
 
 /**
- * Makes a quote the holder of its line, as Notion's: its words, the typed
+ * Makes a quote the holder of its line: its words, the typed
  * head gone, become the first block in it, of the kind the head makes, and
  * it keeps none of its own (EditorBlocks.module.css draws no line for them).
  * The caret goes to the start of that block's words; past a divider, to the
@@ -72,7 +73,7 @@ function holdInQuote(tr: Transaction, state: EditorState, position: number, head
   const { schema } = state, quote = state.doc.nodeAt(position)!, own = quote.firstChild!;
   const words = own.content.cut(pmOffsetAt(own.content, head));
   const numbered = type === "numbered_list_item" ? numberedListShortcut(before, null) : null;
-  // A toggle made so is a new one, closed, as Notion's (a paragraph's "> " keeps its line open).
+  // A toggle made so is a new one, closed (a paragraph's "> " keeps its line open).
   const props = { ...contentForBlockTypeChange({}, { type: "paragraph", content: {} }, type),
     ...(type === "toggle" ? { collapsed: true } : {}),
     ...(type === "to_do" && blockShortcutChecked(before) ? { checked: true } : {}),
@@ -90,6 +91,27 @@ function holdInQuote(tr: Transaction, state: EditorState, position: number, head
   const after = position + tr.doc.nodeAt(position)!.nodeSize;
   const next = Selection.findFrom(tr.doc.resolve(after), 1, true) ?? Selection.findFrom(tr.doc.resolve(position), -1, true);
   if (next) tr.setSelection(next);
+}
+
+/**
+ * A heading "> " makes a toggle heading takes in the blocks after it, as its
+ * turn into menu does (toggleHeadingModel): they go after its own children.
+ */
+function takeInToggleHeadingFollowers(tr: Transaction, state: EditorState, position: number, level: number) {
+  const $at = tr.doc.resolve(position), parent = $at.parent;
+  const from = position + tr.doc.nodeAt(position)!.nodeSize;
+  let to = from;
+  for (let index = $at.index() + 1; index < parent.childCount; index++) {
+    const sibling = parent.child(index);
+    if (sibling.type.name !== "nativeBlock" || endsToggleHeadingFollowers(String(sibling.attrs.kind), level)) break;
+    to += sibling.nodeSize;
+  }
+  if (to === from) return;
+  const followers = tr.doc.slice(from, to).content;
+  tr.delete(from, to);
+  const held = tr.doc.nodeAt(position)!;
+  if (held.lastChild?.type.name === "nativeChildren") tr.insert(position + held.nodeSize - 2, followers);
+  else tr.insert(position + held.nodeSize - 1, state.schema.nodes.nativeChildren.create(null, followers));
 }
 
 function typedRuleRanges(node: ProseMirrorNode, contentFrom: number) {
@@ -133,8 +155,8 @@ function applyInlineTypedRule(tr: Transaction, state: EditorState, node: ProseMi
 
 /**
  * Has the typed shortcut that ends at the caret made after this transaction,
- * as typing the line's last character there would make it: Notion's paste of
- * a plain line ends so (real ⌘V, seen 2026-11-11 — "a--" is "a—", "# " a
+ * as typing the line's last character there would make it: a paste of a
+ * plain line ends so ("a--" is "a—", "# " a
  * heading on an empty line, "---" in a table's cell "-—"), the shortcut a
  * ⌘Z of its own, as typing's is. Tiptap runs it (its "applyInputRules").
  */
@@ -162,12 +184,12 @@ export const NativeTiptapInputRules = Extension.create<{ enabled(): boolean }>({
         const { at, free } = typedRuleRanges(target.node, target.contentFrom);
         const kind = target.block.container.attrs.kind, heading = HEADING_KINDS.has(kind);
         // Right under a numbered list a marker goes on with it or stays words;
-        // a heading's stays words, as Notion's ("1. Intro" stays a heading).
+        // a heading's stays words ("1. Intro" stays a heading).
         const numbered = LINE_KINDS.has(kind) && !heading
           ? numberedListShortcut(before, numberedListNextBefore(state.doc, target.block.contentFrom - 2)) : null;
         // "1. " counts as any typed number does, right under a list too.
         const shortcut = blockShortcutForText(before);
-        // "—-" is "---" once "--" has turned into a dash, as Notion's; "> "
+        // "—-" is "---" once "--" has turned into a dash; "> "
         // at a heading's start and "# " at a toggle's make a toggle heading.
         const held = target.field === "text" && kind === "quote" ? quoteHeldType(before, target.start === target.text.length) : null;
         const blockType = target.field !== "text" || held ? null : !LINE_KINDS.has(kind) ? toggleHeadingShortcutFor(kind, before)
@@ -183,18 +205,20 @@ export const NativeTiptapInputRules = Extension.create<{ enabled(): boolean }>({
             ...(blockType === "numbered_list_item" && numbered?.format ? { listFormat: numbered.format } : {}),
             ...(blockType === "numbered_list_item" && numbered && !numbered.follows && numbered.start > 1 ? { listStartIndex: numbered.start } : {}) };
           tr.setNodeMarkup(position, undefined, { ...container.attrs, kind: blockType, props });
+          if (takesInFollowersAsToggleHeading(kind) && toggleHeadingType(blockType)) {
+            takeInToggleHeadingFollowers(tr, state, position, Number(blockType.slice(-1)));
+          }
           if (blockType === "code" || blockType === "divider") {
             const bodyAt = position + 1, body = tr.doc.nodeAt(bodyAt)!;
             const next = blockType === "code" ? state.schema.nodes.nativeCode.create(null,
               nativeRichTextToFragment(fragmentToNativeRichText(body.content), state.schema, true))
               : state.schema.nodes.nativeWidget.create();
             tr.replaceWith(bodyAt, bodyAt + body.nodeSize, next);
-            // As Notion's "```": the caret stays in the code it made (measured
-            // 2026-11-15 in Chrome, no script in the page: the next letter typed went into it).
+            // "```": the caret stays in the code it made, the next letter
+            // typed going into it.
             if (blockType === "code") tr.setSelection(TextSelection.create(tr.doc, bodyAt + 1));
             if (blockType === "divider") {
-              // As Notion's "---": an empty line follows the divider and takes the caret
-              // (measured 2026-11-15 in Chrome, no script in the page: the next letter went there).
+              // "---": an empty line follows the divider and takes the caret.
               const after = position + tr.doc.nodeAt(position)!.nodeSize;
               tr.insert(after, state.schema.nodes.nativeBlock.create(newNativeTiptapAttrs("paragraph", {}, nativeTiptapInstance(container)),
                 state.schema.nodes.nativeText.create()));
@@ -211,8 +235,8 @@ export const NativeTiptapInputRules = Extension.create<{ enabled(): boolean }>({
 });
 
 /**
- * A property or comment field's words take the same shortcuts, as Notion's
- * (seen 2026-11-05); a page's or a database's title too.
+ * A property or comment field's words take the same shortcuts; a page's or
+ * a database's title too.
  */
 export const NativeFieldInputRules = Extension.create<{ enabled(): boolean }>({
   name: "nativeFieldTypedRules",

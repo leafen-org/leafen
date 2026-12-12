@@ -51,8 +51,8 @@
     "title": "Di Notion",
     "items": [
       "Buka app.notion.com/developers/connections (“Sambungan pembangun” dalam alat pembangun Notion) dan log masuk ke Notion jika diminta.",
-      "Jika senarai sudah mempunyai sambungan yang anda buat untuk Leafen sebelum ini, buka sambungan itu dan jangan buat yang baharu (sambungan yang tidak lagi digunakan boleh dipadam dalam “Zon bahaya” pada halamannya). Jika tidak, klik “Sambungan baharu”, taip nama seperti Leafen dalam “Nama sambungan”, biarkan “Token API” di bawah “Kaedah pengesahan”, pilih ruang kerja yang hendak dipindahkan jika diminta, dan klik “Cipta sambungan”. Mencipta sambungan bermaksud anda bersetuju dengan terma pembangun Notion.",
-      "Pada halaman sambungan itu, buka “Akses kandungan”, klik “Sunting akses”, pilih halaman teratas yang hendak dipindahkan dan klik “Simpan”. Halaman di bawahnya akan turut dibawa.",
+      "Jika senarai sudah mempunyai sambungan yang anda buat untuk Leafen sebelum ini, buka sambungan itu dan jangan buat yang baharu (sambungan yang tidak digunakan lagi boleh dipadam dalam “Zon bahaya” pada halamannya). Jika tidak, klik “Sambungan baharu”, taip nama seperti Leafen dalam “Nama sambungan”, biarkan “Token API” di bawah “Kaedah pengesahan”, pilih ruang kerja yang hendak dipindahkan jika diminta, dan klik “Cipta sambungan”. Mencipta sambungan bermaksud anda bersetuju dengan terma pembangun Notion.",
+      "Pada halaman sambungan itu, buka “Akses kandungan” dan klik “Edit akses”. Dalam tetingkap yang terbuka, halaman berada dalam kumpulan (ruang pasukan anda, halaman yang dikongsi dengan anda, halaman peribadi anda): buka setiap kumpulan, tandakan halaman teratas yang hendak dipindahkan dan klik “Simpan”. Halaman di bawahnya turut dibawa.",
       "Kembali ke “Konfigurasi”, tandakan “Baca kandungan” dan “Baca komen” di bawah “Keupayaan” (tanpa “Baca komen”, komen tidak akan dibawa masuk). Leafen hanya membaca, jadi “Kemas kini kandungan”, “Sisip kandungan” dan “Sisip komen” boleh dibiarkan tidak ditanda. Di bawah “Keupayaan pengguna”, pilih “Baca maklumat pengguna termasuk alamat e-mel” (supaya orang Notion dipadankan dengan ahli Leafen melalui e-mel dan boleh dijemput). Kemudian salin token (ntn_…) dengan butang salin di sebelah “Token API”."
     ],
     "token": "Kemudian masukkan token dalam medan “Notion API token” di bawah."
@@ -96,7 +96,7 @@
     "back": "Kembali",
     "next": "Teruskan",
     "needCredentialHint": "Masukkan token Notion atau pilih sambungan tersimpan untuk meneruskan.",
-    "serverRunningHint": "Anda boleh menutup tetingkap ini. Import akan diteruskan dan dipaparkan di bawah Selesai.",
+    "serverRunningHint": "Anda boleh menutup tetingkap ini. Import akan diteruskan, dan peti masuk anda akan menerima makluman apabila ia tamat atau berhenti.",
     "serverRunnerStatus": "Leafen sedang memproses import ini pada pelayan. Menutup atau memuat semula tab ini tidak akan menjedakannya.",
     "chooseRoots": "Pilih item untuk dipindahkan"
   },
@@ -154,10 +154,14 @@
     "summary_other": "{{count}} blok Notion tidak diimport sepenuhnya.",
     "propertySummary_other": "{{count}} sifat pangkalan data Notion tidak diimport sepenuhnya.",
     "viewSummary_other": "{{count}} paparan pangkalan data Notion tidak diimport sepenuhnya.",
+    "viewDatabasesSummary_other": "Paparan {{count}} pangkalan data Notion tidak diimport sepenuhnya.",
+    "viewMixedSummary": "Sesetengah paparan pangkalan data Notion tidak diimport sepenuhnya.",
     "hint": "Bandingkan halaman ini dengan salinan asal Notion sebelum memadam apa-apa dalam Notion.",
     "toolSummary_other": "{{count}} blok tidak diimport sepenuhnya.",
     "toolPropertySummary_other": "{{count}} properti pangkalan data tidak diimport sepenuhnya.",
     "toolViewSummary_other": "{{count}} paparan pangkalan data tidak diimport sepenuhnya.",
+    "toolViewDatabasesSummary_other": "Paparan {{count}} pangkalan data tidak diimport sepenuhnya.",
+    "toolViewMixedSummary": "Sesetengah paparan pangkalan data tidak diimport sepenuhnya.",
     "toolInReport": "Laporan import menyenaraikan halaman itu. Sebelum memadam apa-apa dalam {{name}}, bandingkannya dengan versi asal.",
     "toolHint": "Bandingkan halaman ini dengan halaman asal dalam {{name}} sebelum memadam apa-apa dalam {{name}}.",
     "untitledPage": "Halaman tanpa tajuk",
@@ -258,6 +262,8 @@
       "templateUnnamed": "Templat",
       "why": {
         "unsupported_block_type": "jenis blok yang tiada dalam Leafen, dikecualikan",
+        "block_not_given": "blok yang kandungannya tidak diberikan Notion kepada sambungan, ditinggalkan",
+        "block_not_given_remake": "ditinggalkan kerana Notion tidak memberikan kandungannya kepada sambungan; buat semula dengan blok Leafen sendiri yang sejenis",
         "block_content_invalid": "tidak dapat dibaca atau disimpan, dikecualikan",
         "block_setting_omitted": "datang tanpa tetapan seperti ikon atau warnanya",
         "title_shortened": "tajuknya terlalu panjang, jadi hujungnya dipotong",
@@ -344,6 +350,9 @@
     "moveTitle": "Bawa masuk fail Leafen",
     "moveRefused": "Tidak dapat membaca fail Leafen. Eksport semula daripada Leafen dan cuba sekali lagi.",
     "moveRefusedWhy": "Tidak dapat membaca fail Leafen — {{detail}}. Eksport semula daripada Leafen dan cuba sekali lagi.",
+    "notLeafenFile": "ZIP ini bukan fail Leafen. Jika apl lain mengeksportnya, letakkan dalam “{{box}}” di atas dalam Import.",
+    "fileDamaged": "Fail Leafen ini rosak atau dizip semula oleh program lain, jadi ia tidak dapat dibaca. Pilih fail seperti yang dieksport oleh Leafen, atau eksport semula daripada Leafen.",
+    "fileStopped": "Leafen berhenti semasa membawa masuk fail ini. Cuba lagi.",
     "moveEarlierFailed": "Tidak dapat memuatkan apa yang diimport daripada fail Leafen sebelum ini",
     "newWorkspace": "Cipta ruang kerja baharu",
     "sourceName": "Fail Leafen",
@@ -396,6 +405,7 @@
   },
   "tabs": {
     "browse": "Temui",
+    "running_other": "{{count}} sedang berjalan",
     "completed": "Selesai"
   },
   "browse": {
@@ -464,6 +474,7 @@
     "loading": "Memuatkan import…",
     "loadFailed": "Tidak dapat memuatkan import",
     "empty": "Belum ada import yang selesai",
+    "runningTitle": "Sedang berjalan",
     "open": "Buka",
     "report": "Laporan",
     "status": {
@@ -480,6 +491,7 @@
     "migration": "Import Notion",
     "rerun": "Import perubahan lagi",
     "rerunTakes": "Kira-kira {{time}} — ia membaca Notion semula dari awal dan hanya mengubah apa yang berubah; yang tidak berubah mengekalkan masa suntingan dan penyuntingnya.",
+    "rerunTakesUnderMinute": "Bawah satu minit — ia membaca Notion semula dari awal dan mengubah hanya apa yang berubah; yang tidak berubah kekal dengan masa suntingan dan penyuntingnya.",
     "rootsMore_other": "dan {{count}} lagi",
     "rerunning": "Mengimport semula…",
     "toolMigration": "Import daripada {{name}}",
@@ -574,7 +586,7 @@
     "phaseChangesLater": "Segala-galanya daripada pemindahan terakhir yang selesai ({{time}}) ada di sini; apabila bacaan tamat, hanya apa yang berubah dalam Notion akan berubah.",
     "tally": "{{made}} dibuat baharu · {{changed}} diubah · {{kept}} dikekalkan seperti asal",
     "openReport": "Buka laporan import",
-    "closeAnytime": "Anda boleh menutup tetingkap ini. Import akan diteruskan dan dipaparkan di bawah Selesai.",
+    "closeAnytime": "Anda boleh tutup tetingkap ini. Import tetap berjalan, dan peti masuk anda akan dimaklumkan apabila ia tamat atau berhenti.",
     "stopped": "Import terhenti.",
     "stoppedAt": "Ia terhenti semasa {{stage}}.",
     "openStopped": "Buka tempat ia terhenti",
@@ -603,6 +615,9 @@
     "draftFailed": "Tidak dapat menyediakan import. Cuba lagi.",
     "done": "Import selesai",
     "moved": "Dipindahkan: halaman {{pages}} · pangkalan data {{databases}} · baris {{rows}}",
+    "movedPlanned": "Pelan mempunyai halaman {{pages}} · pangkalan data {{databases}} · baris {{rows}}.",
+    "movedFewer": "Yang kurang daripada pelan ialah perkara yang Notion tidak berikan kepada proses: dipadam atau dipindahkan dalam Notion sejak imbasan, atau sumber yang tidak dikongsi dengan sambungan ini.",
+    "movedMore": "Yang lebih daripada pelan ialah perkara yang ditemui proses melebihi imbasan: ia membaca ke dalam badan baris, tempat ia menemui halaman dan pangkalan data yang tidak ditemui imbasan, atau ia dicipta dalam Notion sejak imbasan.",
     "commentsUnavailable": "Notion tidak memberikan komen, jadi komen itu tidak dipindahkan.",
     "commentsUnreadable_other": "Notion tidak memberikan komen bagi {{count}} halaman atau blok, jadi komen itu tidak dipindahkan.",
     "filesSkipped_other": "{{count}} fail ditinggalkan dalam Notion.",
@@ -643,7 +658,7 @@
   "window": {
     "title": "Pindah dari Notion",
     "lead": "Pindahkan halaman dan pangkalan data Notion ke Leafen",
-    "leadInto": "Pindahkan halaman dan pangkalan data Notion anda ke ruang kerja {{workspace}}"
+    "leadInto": "Pindahkan halaman dan pangkalan data Notion anda ke {{workspace}}"
   },
   "plan": {
     "show": "Lihat pelan",
@@ -700,6 +715,9 @@
     "stagingName": "Memindahkan daripada {{name}}",
     "bundleRefused": "Tidak dapat mengimport pakej. Cuba cipta semula pakej itu dalam aplikasi.",
     "bundleRefusedWhy": "Tidak dapat mengimport pakej — {{detail}}. Betulkannya dalam aplikasi dan cipta semula.",
+    "bundleUnreadable": "Tidak dapat membaca fail bundel yang dibuat oleh aplikasi. Cuba cipta semula dalam aplikasi.",
+    "bundleNotFitting": "Leafen tidak dapat mengimport sebahagian daripada bundel yang dibuat oleh aplikasi. Cipta semula dalam aplikasi, dan jika masih tidak berjaya, beritahu pembuat aplikasi itu.",
+    "bundleStopped": "Leafen berhenti semasa membawa masuk bundel. Cuba lagi.",
     "chooseRoot": "Pilih halaman teratas untuk dipindahkan",
     "again": "Mengimport semula daripada pakej baharu",
     "againLead": "Menjalankan semula pelan terakhir: perkara baharu akan masuk, perubahan dalam {{name}} akan dikemas kini, dan perubahan yang anda buat dalam ruang kerja ini akan kekal.",
@@ -764,6 +782,7 @@
     "title": "Dibiarkan pada tetapan lalai Leafen kerana Notion tidak menyediakannya",
     "kinds": {
       "page_other": "{{count}} halaman — lebar penuh · teks kecil · fon",
+      "database_page_other": "{{count}} pangkalan data satu halaman penuh — lebar penuh · teks kecil · fon",
       "rows_other": "{{count}} baris pangkalan data — lebar penuh · teks kecil · fon",
       "template_other": "{{count}} templat pangkalan data — lebar penuh · teks kecil · fon",
       "database_other": "{{count}} pangkalan data — susun atur halaman",
@@ -772,6 +791,7 @@
       "group_calculation_other": "{{count}} paparan papan — pengiraan kepala kumpulan",
       "wrap_other": "{{count}} paparan jadual — balutan teks",
       "calculations_other": "{{count}} paparan jadual dan garis masa — pengiraan bahagian bawah",
+      "wrap+calculations_other": "{{count}} paparan jadual — balutan teks dan pengiraan bawah",
       "form_other": "{{count}} borang — soalan · siapa boleh menjawab",
       "view_template_other": "{{count}} paparan — templat lalai ditetapkan untuk paparan ini sahaja",
       "row_order_other": "{{count}} paparan — susunan baris"

@@ -14,11 +14,10 @@ type BackdropProps = Omit<HTMLAttributes<HTMLDivElement>, "role" | "tabIndex" | 
  * no, the menu closed), but it is no control of its own: it has no name and
  * Tab never lands on it, so the window's own ×, 취소 or 확인 are the only ones
  * a screen reader or a script finds — a layer drawn as a button named for
- * them read each name twice. As Notion draws it (seen 2026-12-05 in two
- * tabs): under a window a presentation layer (its version history's
- * underlay, a confirmation's), under a menu a layer hidden from assistive
- * tools that a press still focuses (its page "⋯" and help menus), as the
- * button there before did in Chrome.
+ * them read each name twice. Under a window it is a presentation layer (the
+ * version history's underlay, a confirmation's), under a menu a layer hidden
+ * from assistive tools that a press still focuses (the page "⋯" and help
+ * menus), as the button there before did in Chrome.
  */
 export function Backdrop({ under = "window", disabled, onClick, onMouseDown, ref, ...rest }: BackdropProps) {
   const own = under === "menu" ? { "aria-hidden": true, tabIndex: -1 } as const : { role: "presentation" } as const;

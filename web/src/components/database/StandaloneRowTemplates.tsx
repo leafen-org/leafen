@@ -29,14 +29,14 @@ type Operation = DatabaseToolbarConfigMutationInput["operations"][number];
 
 /**
  * The templates of a database page opened by its own address, where no view
- * of the database (whose toolbar keeps them) shows, as Notion's page has them
- * (seen 2026-11-01): its empty body lists them, and "템플릿을 생성하세요"
+ * of the database (whose toolbar keeps them) shows: its empty body lists
+ * them, and "템플릿을 생성하세요"
  * makes one and edits it in the window in the middle over the page — on a
  * touch screen as a whole page (DatabaseTemplateEditor). A template at its
- * own address (`whole`) opens whole here, as Notion's (seen 2026-11-25 in
- * Chrome at 1440, two tabs): drawn at once from the window that opened it
- * (templateOpenedWhole), its "복제" going to its copy's own address, whole,
- * and its "휴지통으로 이동" to its database (`onLeave`), each a step of its own.
+ * own address (`whole`) opens whole here: drawn at once from the window
+ * that opened it (templateOpenedWhole), its "복제" going to its copy's own
+ * address, whole, and its "휴지통으로 이동" to its database (`onLeave`), each a
+ * step of its own.
  */
 export function StandaloneRowTemplates({ session, pageId, dataSourceId, databaseTitle, databaseIcon, properties, propertyCells, workspaceId, onCommitProperties,
   whole, writable = true, pathDatabase, onLeave }: {
@@ -115,7 +115,7 @@ export function StandaloneRowTemplates({ session, pageId, dataSourceId, database
     });
   };
   act.current.create = () => {
-    // Unnamed, as Notion makes it.
+    // Unnamed.
     const id = newId(), position = `${templates.at(-1)?.position ?? "m"}耀`;
     const kept = holdTemplateUntilMade(id, mutate([{ kind: "createTemplate", templateId: id, name: "", position, properties: {} }]), session.user.id);
     openMadeHere({ id, name: "", icon: "", title: "", properties: {}, isDefault: false, position,
@@ -128,7 +128,7 @@ export function StandaloneRowTemplates({ session, pageId, dataSourceId, database
     const id = newId(), copy = shownTemplateCopy(template, id, templates);
     const kept = holdTemplateUntilMade(id, mutate([{ kind: "duplicateTemplate", templateId, targetTemplateId: id, expectedRevision: template.templateAuthorityRevision }]));
     if (!whole) { openMadeHere(copy, kept, true); return; }
-    // Whole, the copy opens whole at its own address as Notion's, a step of its own, its page read once made (templatesMadeHere.ts).
+    // Whole, the copy opens whole at its own address, a step of its own, its page read once made (templatesMadeHere.ts).
     openTemplateCopy(id, () => kept);
     openTemplateWhole(copy);
   };

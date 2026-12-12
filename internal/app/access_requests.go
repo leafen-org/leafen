@@ -15,7 +15,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Requests, as Notion's: someone asks for access to a page they can't open or
+// Requests: someone asks for access to a page they can't open or
 // edit, for a guest added to a page or for a member added to the workspace,
 // and someone who may grant it approves or declines. A page's request goes
 // to the people with full access to it, in their inbox; a guest's or a
@@ -377,8 +377,8 @@ func pageAccessRequestApprovers(app core.App, page *core.Record, requesterID str
 	return approvers, nil
 }
 
-// notifyPageAccessRequest tells the page's approvers in their inbox, as
-// Notion's "requested access" does.
+// notifyPageAccessRequest tells the page's approvers in their inbox that
+// access was requested.
 func notifyPageAccessRequest(app core.App, page *core.Record, request storedAccessRequest) error {
 	approvers, err := pageAccessRequestApprovers(app, page, request.RequesterID)
 	if err != nil || len(approvers) == 0 {

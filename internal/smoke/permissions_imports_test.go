@@ -148,7 +148,7 @@ func (w *importsWalk) hasRows(t *testing.T, person accessPerson, titles ...strin
 }
 
 // The guest who may edit the database brings rows in by each route, files
-// as rows too, as Notion's guests do, and follows each to its end.
+// as rows too, and follows each to its end.
 func (w *importsWalk) guestBringsRowsAndFollowsThem(t *testing.T) {
 	guest := w.r.guest
 	w.follow(t, guest.token, w.csvImport(t, guest.token, "Guest import row"), "the guest's CSV import into the database")
@@ -271,7 +271,10 @@ func (w *importsWalk) keyHeldToOneWorkspace(t *testing.T) {
 			map[string]any{"requestId": accessRequestID("held"), "format": "csv", "title": "Rows", "csv": "Name\nOutside row\n", "dataSourceId": otherSource}},
 	} {
 		answer := s.call(t, key, http.MethodPost, call.path, call.body)
-		if answer.ok() || answer.code != "LEAFEN_PERMISSION_DENIED" && answer.code != "LEAFEN_WORKSPACE_NOT_FOUND" {
+		// A database outside the key's reach is refused, or not found at all — the server does not say
+		// whether a data source it will not let this key touch exists.
+		if answer.ok() || answer.code != "LEAFEN_PERMISSION_DENIED" && answer.code != "LEAFEN_WORKSPACE_NOT_FOUND" &&
+			answer.code != "LEAFEN_DATABASE_DATA_SOURCE_NOT_FOUND" {
 			t.Fatalf("the held key's %s answered %s, not a refusal of a database outside its reach", call.what, answer)
 		}
 	}
@@ -343,7 +346,8 @@ func (w *importsWalk) guestLeavesTheWorkspace(t *testing.T) {
 	if removed.Removed != 1 {
 		t.Fatalf("the guest leaving took %d guests out, not themselves", removed.Removed)
 	}
-	w.csvMerge(t, r.guest.token, "Left guest row").want(t, "the CSV merge of a guest who left", "LEAFEN_PERMISSION_DENIED", http.StatusForbidden)
+	// A guest who left can no longer open the database, so it is not found to them, as for anyone outside it.
+	w.csvMerge(t, r.guest.token, "Left guest row").want(t, "the CSV merge of a guest who left", "LEAFEN_DATABASE_DATA_SOURCE_NOT_FOUND", http.StatusNotFound)
 	w.csvMerge(t, w.viewer.token, "Viewer row").want(t, "the viewer's CSV merge, as before", "LEAFEN_PERMISSION_DENIED", http.StatusForbidden)
 	if !w.listsDatabase(t, r.member.token, "the member, still in") {
 		t.Fatal("the member's list lost the database when the guest left")

@@ -41,7 +41,7 @@ export function useSidebarPageTreeActions({
    * whole page): read at once, a view hidden as the read went out came back
    * on screen until the next read (2026-11-12, a sub-page added under a
    * NAS's round trip); read whole, a sub-page added under a page of 5,000
-   * rows read its 51 windows again (2026-11-25).
+   * rows read its 51 windows again.
    */
   rereadPage: (pageId: string) => Promise<boolean>;
 }) {
@@ -122,9 +122,9 @@ export function useSidebarPageTreeActions({
     const listed = pages.find((page) => page.id === parentId);
     const parent = listed ?? (workspaceId ? { id: parentId, kind: "page" as const, teamspaceId: "", workspaceId } : null);
     if (!parent) throw new Error("Parent page is not in the current bootstrap snapshot.");
-    // As Notion's sidebar adds a page to a database, a full-page database
+    // A full-page database
     // takes a new row, which opens over the page open with where it goes in
-    // its bar (seen 2026-11-05), and closed untouched it goes (RowPeekAddTo).
+    // its bar, and closed untouched it goes (RowPeekAddTo).
     if (listed?.kind === "database") {
       const rowId = await addFullPageDatabaseRow(session, listed);
       // Made on this device first, it opens now; the database open reads it once the server has it.

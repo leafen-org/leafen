@@ -12,7 +12,7 @@ import (
 )
 
 // A formula names the properties it reads, as prop("Name"), but means the
-// property itself: in Notion a saved formula refers to the property's ID, so
+// property itself: a saved formula refers to the property's ID, so
 // renaming the property keeps the formula working and shows the new name.
 // The mutation that renames, reorders, adds or removes a data source's
 // properties rewrites each formula of that source, and each formula value of
@@ -109,6 +109,9 @@ func expandDatabaseFormulaReferenceRenames(
 	}
 	operations = append([]graphOperation(nil), operations...)
 	if err := recordDatabasePropertyFormerNames(current, operations); err != nil {
+		return nil, 0, err
+	}
+	if err := keepDatabaseButtonLabels(current, operations); err != nil {
 		return nil, 0, err
 	}
 	if err := resolveDatabaseFormulaFormerNames(app, current, operations); err != nil {

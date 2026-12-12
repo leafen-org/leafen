@@ -20,6 +20,7 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { touchScreen } from "@/lib/screenKind";
 import { ownWords } from "@/lib/textDirection";
 import { ValueBoxLine } from "./ValueEditorBox";
+import { valueFieldKeyboard } from "./valueFieldKeyboard";
 
 
 export function PropertyTextCell({
@@ -59,7 +60,7 @@ export function PropertyTextCell({
   // below shows this cell's copy of them.
   const richText = prop.type === "title" || prop.type === "rich_text";
   // A table names a row with its page's icon; an untitled one shows it only
-  // with an icon of its own or content (Notion's, seen 2026-11-03).
+  // with an icon of its own or content.
   const showsIcon = titleIcon === "page" ? Boolean((richText ? initial : text).trim()) || cardShowsPageIcon(row)
     : titleIcon === "own" && hasExplicitPageIcon(iconSource);
   const dirtyRef = useRef(false);
@@ -71,7 +72,7 @@ export function PropertyTextCell({
   // keeps none: copied after each key it drew the cell once more after every
   // key's own drawing, and React, finding a drawing still due after each of
   // some fifty quick keys in a row, took it for a loop and threw the table
-  // away (2026-11-16: a long title typed fast into a new row, NAS).
+  // away.
   useEffect(() => {
     if (richText) return;
     if (dirtyRef.current) {
@@ -148,22 +149,22 @@ export function PropertyTextCell({
       const { host, path } = shortUrlParts(initial);
       return <>{host}{path ? <span className={styles.urlPath}>{path}</span> : null}</>;
     })() : initial;
-    // As Notion's (seen 2026-11-03): the value itself is the link, in the
-    // text's color over a faint line, and the rest of the box edits it; a
-    // URL that holds no link is plain text (seen 2026-11-12, propertyLinks.ts).
-    // On a pinned line or a wiki bar its words are the value's, opening its
-    // box, its link one of its tools (ValueBoxLine).
+    // The value itself is the link, in the text's color over a
+    // faint line, and the rest of the box edits it; a URL that holds no link is
+    // plain text. On a pinned line or a wiki bar its words are the value's,
+    // opening its box, its link one of its tools (ValueBoxLine).
     const linked = link && !(boxLine && !readOnly && !touchScreen());
     return (
       <div className={`${styles.numberDisplay} ${styles.linkCell}`} onClick={edit}>
-        <span className={styles.linkValue} data-url-short={short ? "" : undefined} title={short && !link ? initial : undefined} {...ownWords("ltr")}>
+        <span className={styles.linkValue} data-url-short={short ? "" : undefined} title={short && !link ? initial : undefined}
+          {...ownWords(presentation === "default" ? "ltrCell" : "ltr")}>
           {link && linked ? (
             <a className={styles.linkText} href={link.href ?? undefined} target={prop.type === "url" ? "_blank" : undefined} rel="noreferrer noopener"
               tabIndex={readOnly ? -1 : undefined}
               title={short ? initial : undefined} onClick={(event) => event.stopPropagation()}>
               {words}
             </a>
-          ) : words}
+          ) : <span>{words}</span>}
         </span>
         <button type="button" className={styles.linkEdit} aria-label={editLabel} {...readOnlyStop(readOnly)}
           onClick={(event) => { event.stopPropagation(); edit(); }} />
@@ -175,8 +176,9 @@ export function PropertyTextCell({
   // shows its words until it is edited, its editor made then (RichTextCellShown).
   if (prop.type === "title" || prop.type === "rich_text") {
     const fieldClass = `${styles.cellInput} ${styles.richCellInput} ${isRowDetailText ? styles.rowTextCell : ""}`;
-    // Its words read their own way under a right-to-left screen (ownWords).
-    const ownWay = ownWords();
+    // Its words read their own way under a right-to-left screen, a table's
+    // line cut at the column's end as its others (ownWords).
+    const ownWay = ownWords(presentation === "default" ? "cell" : "words");
     // Its marked words open their thread in its woken editor (RichTextCellEditor).
     const onCommentMark = cellComments ? (commentIds: readonly string[], rect: DOMRect) =>
       cellComments.open({ rowId: row.id, property: { id: prop.id, name: prop.name, type: prop.type, config: prop.config }, commentIds, rect }) : undefined;
@@ -190,16 +192,17 @@ export function PropertyTextCell({
         spans={rowCellSpans(row, prop.id, value)}
         value={value}
         multiline={isRowDetailText}
-        // A table's text cell takes a line with ⇧Enter, as Notion's (seen 2026-11-06); Enter still ends it,
-        // a page's text property's too (seen 2026-11-07: Notion saved no line break).
+        // A table's text cell takes a line with ⇧Enter; Enter still ends it, a page's text property's too.
         shiftBreaks={prop.type === "rich_text"}
         enterEnds={isRowDetailText}
         pastedLines={isRowDetailText ? undefined : "keep"}
         // A title cell's chosen words take no bar, a text cell's do (RichTextCellEditor's title).
         titleCell={prop.type === "title"} names={prop.type === "title" ? row.id : undefined}
         textCell={prop.type === "rich_text"}
-        // A table's text cell takes the phone's strip on the keyboard, its title none, as the Notion app's (CellPhoneStrip).
-        phoneStrip={prop.type === "rich_text" && presentation === "default"}
+        // A text value takes the phone's strip on the keyboard, a table's and a row page's, a title none (CellPhoneStrip);
+        // a row page's takes a wider touch screen's tools under its caret (RichTextCellEditor's touchValue).
+        phoneStrip={prop.type === "rich_text"}
+        touchValue={isRowDetailText}
         autoFocus={autoFocus}
         // A row page's value, drawn as its page opens, has its editor made after that frame (RichTextCellEditor).
         afterPaint={presentation === "rowDetail" && !autoFocus}
@@ -235,6 +238,7 @@ export function PropertyTextCell({
       ref={inputRef}
       className={styles.cellInput}
       type="text"
+      {...valueFieldKeyboard(prop.type)}
       aria-label={t("propertyCell:edit", { name: prop.name })}
       placeholder=""
       value={text}

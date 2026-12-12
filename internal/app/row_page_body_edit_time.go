@@ -14,23 +14,22 @@ import (
 // its page's '마지막 편집', its database's last edited time property, the
 // Public API's last_edited_time, backlinks and MCP all read that one value.
 // A value written to its row moves it (the row's own time, copied by its
-// trigger); so does its body changed, as Notion's does (seen 2026-11-22 on
-// a synthetic row: a paragraph added to its body minutes after it was made
-// moved its API last_edited_time and its backlinks' and fetch's time to the
-// edit) — by its socket's text (noteDatabaseRowBodyChangeAt) or by its
+// trigger); so does its body changed (a paragraph added to its body
+// minutes after it was made moves its API last_edited_time and its
+// backlinks' and fetch's time to the edit) — by its socket's text (noteDatabaseRowBodyChangeAt) or by its
 // content graph, a block made, changed or taken out through MCP or the
 // editor, made or changed through the Public API (notePageContentEdited). A
-// block the Public API takes out or brings back, and nothing else, keeps it,
-// as Notion's API does (noteRowPageBodyKept).
+// block the Public API takes out or brings back, and nothing else, keeps it
+// (noteRowPageBodyKept).
 
 // A database page's body changed tells the views open on its database at
 // once, as a change of its icon does (announceDatabaseRowPageChange), so
 // what they draw of the body follows — the lined or empty page a row without
 // an icon shows, and its last edited time — in a table, board, gallery, list,
-// timeline or calendar alike, as Notion's do (seen 2026-11-29, twice: an open
-// table's row turned lined within seconds of a paragraph written to its page
-// elsewhere, and empty when it was taken out, its last edited time moving
-// with a block written and staying for one the API took out). Before, they
+// timeline or calendar alike (an open table's row turns lined within seconds
+// of a paragraph written to its page elsewhere, and empty when it is taken
+// out, its last edited time moving with a block written and staying for one
+// the API takes out). Before, they
 // showed it only once read again. A change of blocks tells every time, one
 // that keeps the time too; its socket's text, which leaves its blocks, tells
 // when its last edited minute moves on or when it changes words those views

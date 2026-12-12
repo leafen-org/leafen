@@ -65,10 +65,8 @@ export function popoverBesideRow(row: Element | null | undefined, menu: Element 
 /**
  * Where an opener stood as its popover opened, moved only as what holds it
  * scrolls: the opener redrawn, grown or shrunk meanwhile leaves the popover
- * where it is. Notion's inline equation window stays so while its TeX is
- * typed, emptied and typed again (measured 2026-11-19 in Chrome 1440, ko:
- * at 611,260.5 throughout while its piece went from 134 wide at 611 to 19
- * wide at 607, and at 554,257.5 for an equation pressed in the line).
+ * where it is: an inline equation's window stays so while its TeX is typed,
+ * emptied and typed again, its piece growing and shrinking under it.
  */
 export function popoverAnchorHeld(opener: PopoverRect): PopoverRect {
   const at = { top: opener.top, bottom: opener.bottom, left: opener.left, right: opener.right };

@@ -5,18 +5,17 @@ import type {
   AdministratorWorkspaceFileList,
   AdministratorWorkspacePageContent,
   AdministratorWorkspacePageList,
-  AdministratorWorkspacePublicKind,
-  AdministratorWorkspacePublicList,
   AdministratorWorkspaceStorageList,
 } from "@/administratorWire.generated";
 import { newId } from "@/lib/ids";
 import type { Session } from "@/types";
 
 /**
- * A server administrator's view of a workspace (Leafen's own): its pages read only, its
- * files, what it made public, and what administrators did in it.
+ * A workspace's pages and files as its owners see them in 사용량 (Leafen's
+ * own): its pages read only, put in the trash or deleted, its files and what
+ * each person's take; and what server administrators did in it before.
  */
-const base = (workspaceId: string) => `/admin/workspaces/${encodeURIComponent(workspaceId)}`;
+const base = (workspaceId: string) => `/workspaces/${encodeURIComponent(workspaceId)}/content`;
 
 function withQuery(path: string, query: Record<string, string | undefined>) {
   const params = new URLSearchParams();
@@ -49,14 +48,6 @@ export const administratorWorkspaceContent = {
   deleteFile: (session: Session, workspaceId: string, fileId: string) =>
     request<AdministratorWorkspaceActionResult>(`${base(workspaceId)}/files/${encodeURIComponent(fileId)}/delete`,
       { method: "POST", body: JSON.stringify({ requestId: newId() }) }, session),
-  publicItems: (session: Session, workspaceId: string, signal?: AbortSignal) =>
-    request<AdministratorWorkspacePublicList>(`${base(workspaceId)}/public`, { signal }, session),
-  disablePublic: (session: Session, workspaceId: string, kind: AdministratorWorkspacePublicKind, itemId: string) =>
-    request<AdministratorWorkspaceActionResult>(
-      `${base(workspaceId)}/public/${encodeURIComponent(kind)}/${encodeURIComponent(itemId)}/disable`,
-      { method: "POST", body: "{}" }, session),
-  log: (session: Session, workspaceId: string, cursor?: string, signal?: AbortSignal) =>
-    request<AdministratorWorkspaceContentLog>(withQuery(`${base(workspaceId)}/log`, { cursor }), { signal }, session),
   /** What server administrators did in a workspace, as its owner sees it. */
   ownerLog: (session: Session, workspaceId: string, cursor?: string, signal?: AbortSignal) =>
     request<AdministratorWorkspaceContentLog>(

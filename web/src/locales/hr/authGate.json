@@ -94,7 +94,7 @@
   "setupTitle": "Dobro došli u Leafen",
   "setupBody": "Odaberite ime i možete početi. Kao prvi ovdje, brinete se o ovom Leafenu.",
   "setupBodyCode": "Odaberite ime, unesite kod za postavljanje i gotovi ste. Kao prvi ovdje, brinete se o ovom Leafenu.",
-  "setupBackupsOff": "Zakazane sigurnosne kopije za sada su isključene: nakon što uđete, uključite ih u Postavke → Poslužitelj → Sigurnosne kopije.",
+  "setupBackupsOff": "Zakazane sigurnosne kopije zasad su isključene: kad uđete, uključite ih u Administraciji poslužitelja → Sigurnosne kopije.",
   "setupCode": "Kod za postavljanje",
   "setupCodeRequired": "Unesite kod za postavljanje.",
   "setupCta": "Nastavi",
@@ -108,6 +108,13 @@
   "passwordMismatch": "Dvije se lozinke razlikuju.",
   "changePasswordCta": "Promijeni lozinku i nastavi",
   "signOutInstead": "Odjava",
+  "authorizationFailed": {
+    "title": "Nije moguće povezati aplikaciju",
+    "client": "Aplikacija nije poslala ID klijenta ili je poslala onaj koji nije registriran na ovom poslužitelju. Obavijestite programera aplikacije.",
+    "redirect": "Adresa na koju je aplikacija zatražila povratak nedostaje ili nije registrirana za nju. Obavijestite programera aplikacije.",
+    "capacity": "Ovaj poslužitelj trenutačno nema mjesta za još jednu agentsku aplikaciju. Pokušajte kasnije ili se obratite administratoru poslužitelja.",
+    "cancel": "Odustani"
+  },
   "notionConsent": {
     "titlePending": "Poveži aplikaciju",
     "title": "Poveži {{client}}",
@@ -198,7 +205,7 @@
     "later": "Kasnije",
     "open": "Otvori"
   },
-  "serverAdminSeesAll": "Administratori ovog poslužitelja mogu vidjeti sve na poslužitelju.",
+  "serverAdminSeesAll": "Administratori ovog poslužitelja upravljaju računima i načinom prijave korisnika te izrađuju sigurnosne kopije cijelog poslužitelja.",
   "deviceCodeTitle": "Prijava kodom",
   "deviceCodeHint": "Na prijavljenom uređaju odaberite naziv radnog prostora u bočnoj traci → Dodajte uređaj da dobijete kod i QR.",
   "deviceCodeNoDevice": "Nema prijavljenog uređaja?",
@@ -412,6 +419,7 @@
   "setupRestoreManual": "Poslužitelj će se pri sljedećem pokretanju otvoriti s vraćenim podacima. Zatvorite poslužitelj ili aplikaciju i ponovno ih otvorite. Kad se vrati, ovaj se preglednik prijavljuje kao račun vlasnika poslužitelja.",
   "setupRestoreManualApp": "Poslužitelj će se pri sljedećem pokretanju otvoriti s vraćenim podacima. Zatvorite aplikaciju i ponovno je otvorite. Kad se vrati, ova se aplikacija prijavljuje računom vlasnika poslužitelja.",
   "setupRestoreClosed": "Ovaj je poslužitelj već postavljen. Prijavite se.",
+  "setupRestoreRefusedAtStart": "Nije moguće obnoviti sigurnosnu kopiju: pri ponovnom pokretanju poslužitelja ova verzija nije mogla otvoriti podatke koje je kopija sadržavala, pa ništa nije obnovljeno. Odaberite drugu sigurnosnu kopiju ili postavite ovaj poslužitelj bez nje.",
   "setupRestoreFolderUnreadable": "Nije moguće pročitati tu mapu. Provjerite njezinu punu putanju.",
   "setupRestoreFolderUnreadableContainer": "Nije moguće pročitati tu mapu. Ovaj poslužitelj radi u kontejneru pa ne može čitati putanju ovog računala. Unesite putanju u {{folder}}, mjestu montiranom za sigurnosne kopije.",
   "setupRestoreFolderUnreadableDevice": "Nije moguće pročitati tu mapu. Odaberite je ponovno.",

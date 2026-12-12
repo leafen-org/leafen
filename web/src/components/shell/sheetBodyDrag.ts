@@ -5,20 +5,14 @@ export type SheetLanding = "open" | "half" | "closed";
 
 /**
  * Where a phone sheet let go after being dragged `by` px in `ms` comes to
- * rest, as Notion's mobile web sheet (its touch end, read 2026-11-16 in
- * app.notion.com's code, and measured: an iPhone 17 at 402, its screen 710
- * high, a whole sheet 280 stayed and 288 closed, a half one 104 stayed and
- * 108 closed; a Galaxy A90 at 411, 236/244 and 38/45). Its place is how far
+ * rest. Its place is how far
  * it stands below its open place — a half sheet rests half the screen's
  * height `k` down — and the drag's whole pace decides first: up faster than
  * 0.5px/ms it opens, down faster than 1px/ms it closes (a sheet that can
  * stand half way stands there while above its half line). Otherwise one that
  * can stand half way opens above 0.3k, stands half way above 0.65k (0.55k on
  * Android) and closes below; any other closes past 0.4k (0.3k on Android).
- * A window drawn as a sheet (phoneWindowSheet.ts) lands the same, as Notion's
- * (seen 2026-11-17 on a Galaxy A90 at 411, in two tabs at two times: a new
- * teamspace window from its grip 150px in 1.5s stayed and 70px in 50ms
- * closed; its grouping "정렬" 150px in 1.5s stayed and 280px in 2s closed). `by` is where the sheet was last drawn (followSheetDrag).
+ * A window drawn as a sheet (phoneWindowSheet.ts) lands the same. `by` is where the sheet was last drawn (followSheetDrag).
  */
 function sheetDragLands(by: number, ms: number, sheet: HTMLElement): SheetLanding {
   const k = window.innerHeight;
@@ -45,19 +39,9 @@ export type SheetDragFollow = {
 
 /**
  * Every phone sheet's drag, by its grip, head or rows, lands from the place
- * the sheet was last drawn at, not the finger's last report, as Notion's
- * mobile web sheet (read 2026-11-18 in app.notion.com's code on a Galaxy A90:
- * its touch move places the sheet in the next animation frame, a newer move
- * putting off the older one's frame, and its touch end reads the place that
- * frame set; a move reported in the frame the finger leaves is never drawn
- * and never counted). So a short quick flick whose last moves weren't drawn
- * yet is slower than the finger and springs back: Notion's grouping "정렬"
- * flicked 40px in 25ms stayed when last drawn at 20.8px after 22ms and closed
- * at 30.4px after 28ms; 55px in 35ms stayed at 0 and 17.2px and closed at
- * 53.3px after 38ms (logged 2026-11-18 on the A90's Chrome at 411 in two tabs
- * at two times, its new teamspace window too: each of 34 flicks of 40–85px
- * landed by this rule; how far a flick was drawn depends on the frames, so
- * the same flick may stay or close).
+ * the sheet was last drawn at, not the finger's last report. So a short quick flick whose last moves weren't drawn
+ * yet is slower than the finger and springs back; how far a flick was drawn
+ * depends on the frames, so the same flick may stay or close.
  */
 export function followSheetDrag(at: number): SheetDragFollow {
   let latest = 0, drawn = 0, frame = 0;
@@ -83,9 +67,7 @@ export function followSheetDrag(at: number): SheetDragFollow {
 
 /**
  * A sheet pulled down by its rows while they stand at their top follows the
- * finger and closes as one dragged by its head, as Notion's (seen 2026-11-15
- * on a Galaxy A90 at 411: a filter sheet pulled down from a row closed, fast
- * and slow, where ours only scrolled). Pushed up, or while its rows or a list
+ * finger and closes as one dragged by its head. Pushed up, or while its rows or a list
  * inside them are scrolled, the rows scroll as before. The sheet takes the
  * finger once it has gone 8px more down than across, so a tap stays the
  * row's and the row's press is let go then (a pointercancel, as when a page

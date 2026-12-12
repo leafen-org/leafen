@@ -15,10 +15,8 @@ import (
 // each one's kind, target and place in the quote, in UTF-16 units — never
 // its words), written by Leafen as the thread's words are marked. So a quote
 // reads by its reader's access to the pages it mentions after its words are
-// gone too: Notion's page updates show a discussion whose line was deleted
-// with its quote's mention as a mention, by the page's name now (seen
-// 2026-12-05 in Chrome at 1440: "Second line [mention] w3658 renamed target
-// to d…", the line deleted and the page renamed after the comment), so a
+// gone too: a page's updates show a discussion whose line was deleted with
+// its quote's mention as a mention, by the page's name now, so a
 // guest never reads there the name of a page closed to them that its
 // writer's quote held. A thread kept before its mentions were (migration
 // 917 wrote them for every thread whose words still stood) reads its

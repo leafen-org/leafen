@@ -1,5 +1,4 @@
-/* The share window's head, as Notion's (seen 2026-11-28 in Chrome at 1440,
-   dpr 1, two tabs at different times): a 40px row across the window's top
+/* The share window's head: a 40px row across the window's top
    with a faint line under it, the tabs 12px in from its start and the help
    4px from its end — a 32px button in the row's middle, 8px before its 16px
    mark, 6px between, 12px after its words, rounded 6px, its words 14px in
@@ -13,9 +12,20 @@
   border-bottom: 1px solid var(--border-subtle);
 }
 
+/* The tabs give way when the help's words are long: they take the row and shrink first,
+   scrolling inside themselves without a bar if they must, and the help keeps
+   its words whole — so the window itself never scrolls sideways, as it did
+   under "Más información sobre cómo compartir". */
+.head > [data-share-tabs] {
+  flex: 0 1 100%;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
 .help {
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
   align-items: center;
   gap: 6px;
   height: 32px;
@@ -42,12 +52,17 @@
   color: var(--icon-tertiary);
 }
 
-/* A phone's "?" at its share sheet's head, as Notion's "공유 설정" (read
-   2026-12-03 on a Galaxy A90 at 411, Chrome and Notion's app): a 36px box
-   16px in from the sheet's start (past a turned phone's safe area as the
-   head's "‹"), 16px after it, its 22px circled "?" in the middle in the
-   tertiary ink — the mark 23px from the start, on the line "완료" stands on;
-   the head's 44px high for a finger. */
+.helpWords {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A phone's "?" at its share sheet's head ("공유 설정"): a 36px box 16px in
+   from the sheet's start (past a turned phone's safe area as the head's
+   "‹"), 16px after it, its 22px circled "?" in the middle in the tertiary
+   ink — the mark 23px from the start, on the line "완료" stands on; the
+   head's 44px high for a finger. */
 .phoneHelp {
   display: inline-flex;
   flex: none;

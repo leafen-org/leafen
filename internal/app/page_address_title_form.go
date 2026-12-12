@@ -47,10 +47,11 @@ var pageAddressTitleForm = regexp.MustCompile(`^([^/]*)-([0-9a-f]{32})$`)
 
 var pageAddressPath = regexp.MustCompile(`^/p/([^/]+)$`)
 
-// pageAddressTitleFormTarget is the address a /p/ path opens at before the
-// app loads, with its query, or "" where it opens at the path as it is.
-func pageAddressTitleFormTarget(app core.App, request *http.Request) string {
-	match := pageAddressPath.FindStringSubmatch(request.URL.Path)
+// pageAddressTitleFormTarget is the address a /p/ address opens at before
+// the app loads, with the request's query, or "" where it opens at the
+// address as it is.
+func pageAddressTitleFormTarget(app core.App, address, rawQuery string) string {
+	match := pageAddressPath.FindStringSubmatch(address)
 	if match == nil || len(match[1]) > maxGraphIdentifierLength {
 		return ""
 	}
@@ -71,12 +72,12 @@ func pageAddressTitleFormTarget(app core.App, request *http.Request) string {
 	if at == "" || at == "/p/"+url.PathEscape(piece) {
 		return ""
 	}
-	if request.URL.RawQuery != "" {
+	if rawQuery != "" {
 		next, err := url.Parse(at)
 		if err != nil {
 			return ""
 		}
-		next.RawQuery = request.URL.RawQuery
+		next.RawQuery = rawQuery
 		at = next.String()
 	}
 	return at
@@ -172,14 +173,26 @@ func pageAddressNamesOwnID(app core.App, id string) bool {
 	return err != nil || found > 0
 }
 
-// redirectPageAddressTitleForm answers a request for the app's document at
-// a page address the app would move from with its redirect, or false for
-// any other request.
-func redirectPageAddressTitleForm(event *core.RequestEvent) (bool, error) {
-	target := pageAddressTitleFormTarget(event.App, event.Request)
+// redirectPageAddressTitleForm answers a browser's request for the app's
+// document at a page address the app would move from with its redirect, or
+// false for any other request, with the path whose page the document's link
+// preview names: the one it would go to for a reader that is no browser —
+// one that sends no fetch metadata (Sec-Fetch-Mode), as a link preview's
+// reader, which may not follow a redirect, got none of the head a page's
+// own address has (2026-12-10: the 32 digits alone, as the MCP tools name a
+// page) — else the request's own address (appDocumentAddress). The redirect
+// is for a browser, which keeps a page's icon for its own address.
+func redirectPageAddressTitleForm(event *core.RequestEvent, address string) (bool, string, error) {
+	target := pageAddressTitleFormTarget(event.App, address, event.Request.URL.RawQuery)
 	if target == "" {
-		return false, nil
+		return false, address, nil
+	}
+	if event.Request.Header.Get("Sec-Fetch-Mode") == "" {
+		if next, err := url.Parse(target); err == nil {
+			return false, next.Path, nil
+		}
+		return false, address, nil
 	}
 	event.Response.Header().Set("Cache-Control", "no-cache")
-	return true, event.Redirect(http.StatusFound, target)
+	return true, "", event.Redirect(http.StatusFound, target)
 }

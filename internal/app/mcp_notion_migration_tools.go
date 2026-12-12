@@ -37,7 +37,7 @@ type leafenMCPNotionMigrationSourcesInput struct {
 	ConnectionID string `json:"connection_id,omitempty" jsonschema:"A Notion connection from the list: its pages and databases to choose roots from"`
 	Cursor       string `json:"start_cursor,omitempty" jsonschema:"next_cursor from the last call, for the next connections or roots"`
 	Query        string `json:"query,omitempty" jsonschema:"Words in the title of a Notion page or database to find at any depth; without them the roots are what the connection reaches at the top"`
-	WaitSeconds  int    `json:"wait_seconds,omitzero" jsonschema:"Without connection_id while there is no connection yet, only when the person puts the token in Leafen's import screen instead of pasting it here: wait up to this many seconds (at most 45), answering as soon as one is there; in the Leafen app, its window comes to the front on that screen"`
+	WaitSeconds  int    `json:"wait_seconds,omitzero" jsonschema:"Without connection_id while there is no connection yet, only when the person puts the token in Leafen's import screen instead of pasting it here: wait up to this many seconds (at most 45), answering as soon as one is there; in the Leafen app, the app opens that screen in their browser, logged in"`
 }
 
 type leafenMCPNotionConnection struct {
@@ -115,7 +115,7 @@ func registerMCPNotionMigrationTools(server *mcp.Server, app core.App, readOnly 
 		Name: "leafen_notion_migration_start", Title: "Start a Notion migration",
 		Description: "Starts a design-first migration of the chosen Notion roots from one of the person's connections. Then call leafen_notion_migration_scan until its status is scanned. Roots a move of the person's already brought into the workspace are refused, naming that move: run it again for what changed in Notion since.",
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPNotionMigrationStartInput) (*mcp.CallToolResult, leafenMCPNotionMigrationOutput, error) {
-		return notionMigrationStartNoted{app: app, ctx: ctx}.with(startMCPNotionMigration(ctx, app, input))
+		return notionMigrationStartNoted{app: app}.with(startMCPNotionMigration(ctx, app, input))
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "leafen_notion_migration_scan", Title: "Scan a Notion migration's structure",
@@ -169,7 +169,7 @@ func registerMCPNotionMigrationTools(server *mcp.Server, app core.App, readOnly 
 		if err != nil {
 			return nil, leafenMCPNotionMigrationPlanOutput{}, mcpInvalid(mcpNotionMigrationIDAsked)
 		}
-		answer := mcpNotionMigrationPlanAnswer(app, authority.owner(), workspace.WorkspaceID, state, input.IncludeDraft, input.ChangesOnly, true)
+		answer := mcpNotionMigrationPlanAnswer(app, authority, workspace.WorkspaceID, state, input.IncludeDraft, input.ChangesOnly, true)
 		answer = withNotionMigrationAskedAgain(app, authority.owner(), workspace.WorkspaceID, answer)
 		return nil, withNotionMigrationConfirmLink(app, authority, workspace.WorkspaceID, answer), nil
 	})
@@ -208,7 +208,7 @@ func registerMCPNotionMigrationTools(server *mcp.Server, app core.App, readOnly 
 		case err != nil:
 			return nil, leafenMCPNotionMigrationPlanOutput{}, mcpInvalid("the plan wasn't saved: check migration_id and the plan's form, as leafen_notion_migration_plan returns it")
 		}
-		answer := mcpNotionMigrationPlanAnswer(app, authority.owner(), workspace.WorkspaceID, state, false, false, input.IncludePlan)
+		answer := mcpNotionMigrationPlanAnswer(app, authority, workspace.WorkspaceID, state, false, false, input.IncludePlan)
 		return nil, withNotionMigrationConfirmLink(app, authority, workspace.WorkspaceID, answer), nil
 	})
 }
@@ -254,7 +254,9 @@ func registerMCPNotionMigrationRunTools(server *mcp.Server, app core.App, readOn
 		case err != nil:
 			return nil, leafenMCPNotionMigrationStatusOutput{}, mcpNotionMigrationRunNotStarted(err)
 		}
-		return nil, leafenMCPNotionMigrationStatus(app, authority, migration), nil
+		output := leafenMCPNotionMigrationStatus(app, authority, migration)
+		output.Next += notionMigrationGuidePartNext("run")
+		return nil, output, nil
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "leafen_notion_migration_status", Title: "Follow a Notion migration",
@@ -309,7 +311,7 @@ func listMCPNotionMigrationSources(
 			wait = 0
 		}
 		until := time.Now().Add(wait)
-		refused, opened := map[string]bool{}, false
+		refused, named, opened := map[string]bool{}, map[string]string{}, false
 		usable := func() bool {
 			for _, row := range rows {
 				if !refused[row.ID] {
@@ -331,7 +333,7 @@ func listMCPNotionMigrationSources(
 			for _, row := range rows {
 				ids = append(ids, row.ID)
 			}
-			notionConnectionTokensRefused(ctx, app, authority.owner(), workspace.WorkspaceID, ids, refused)
+			notionConnectionTokensRefused(ctx, app, authority.owner(), workspace.WorkspaceID, ids, refused, named)
 			if usable() || !time.Now().Add(mcpNotionConnectionWaitEvery).Before(until) {
 				break
 			}
@@ -352,24 +354,24 @@ func listMCPNotionMigrationSources(
 			output.Next = "More connections follow: call again with start_cursor set to next_cursor, or call with connection_id to list what one reaches."
 		}
 		for _, row := range rows {
-			row.NeedsReconnect = refused[row.ID]
+			row.NeedsReconnect, row.Label = refused[row.ID], cmpOr(named[row.ID], row.Label)
 			output.Connections = append(output.Connections, row.leafenMCPNotionConnection)
 		}
 		if len(rows) > 0 && !usable() && input.Cursor == "" {
 			// Only connections whose token Notion refuses: the person makes a new
 			// one as at first, and the agent waits for it the same way.
-			output.notionImportHandoffFields, output.Next = notionImportHandoff(app, authority.owner(), authority.Resource, workspace.WorkspaceID, true)
+			output.notionImportHandoffFields, output.Next = notionImportHandoff(app, authority, workspace.WorkspaceID, true)
 		} else if slices.ContainsFunc(output.Connections, func(connection leafenMCPNotionConnection) bool { return connection.NeedsReconnect }) {
 			output.Next += " Notion no longer accepts the token of those marked needs_reconnect; use another, or make a new token for it as leafen_notion_migration_guide section 1 says."
 		}
 		if len(rows) == 0 && input.Cursor == "" {
 			// The agent gets it: itself with a browser, else with the person one
 			// step at a time, the token pasted into the conversation.
-			output.notionImportHandoffFields, output.Next = notionImportHandoff(app, authority.owner(), authority.Resource, workspace.WorkspaceID, false)
+			output.notionImportHandoffFields, output.Next = notionImportHandoff(app, authority, workspace.WorkspaceID, false)
 		}
-		if input.Cursor == "" && notionMigrationFirstWordsDue(authority.ConnectionID, workspace.WorkspaceID) {
+		if input.Cursor == "" && notionMigrationFirstWordsDue(authority.ConnectionID) {
 			language := personLanguageCode(app, authority.owner(), nil)
-			output.FirstWords, output.Next = notionMigrationFirstWords(app, authority.owner()), notionMigrationFirstWordsNextFor(language)+output.Next
+			output.FirstWords, output.Next = notionMigrationFirstWords(app, authority.owner()), notionMigrationFirstWordsNextFor(language, notionMigrationGuideReadBy(authority.ConnectionID, "start"))+output.Next
 		}
 		return nil, output, nil
 	}
@@ -394,11 +396,25 @@ func listMCPNotionMigrationSources(
 	}
 	next := "These are what the connection reaches at the top, the pages the person gave it in Notion: leafen_notion_migration_start takes all of them, and the one confirmation later names what moves. " +
 		"When the person named only some pages or databases, those are the roots instead, which a query finds at any depth: the scan reads only them, and the page above them doesn't come, nor its body."
-	if strings.TrimSpace(input.Query) != "" || input.Cursor != "" {
+	query := strings.TrimSpace(input.Query)
+	switch {
+	case notionScopeUnmatched(scope.Items, query) || query != "" && input.Cursor == "" && len(scope.Items) == 0:
+		// None, or other pages of the person's, none named: why, and the ways
+		// on (notion_import_scope_query.go).
+		scope.Items = nil
+		next = notionScopeUnmatchedNext
+	case query != "" && len(scope.Items) == 0:
+		next = "No title holds these words in what this call read."
+	case query != "" || input.Cursor != "":
 		next = "These match the query at any depth. Start leafen_notion_migration_start with the ones the person named."
 	}
-	if scope.HasMore {
-		next = "More matches follow: call again with the same query and start_cursor set to next_cursor, or choose from these."
+	// A search reads Notion's results to their end, or as far as one answer
+	// may (searchRootsMatching): what is left may hold no matching title.
+	if scope.HasMore && query != "" {
+		next += " Notion's search goes on past what this call read, its results holding other titles too: call again with the same query " +
+			"and start_cursor set to next_cursor to read on; it gives only titles holding the words, maybe none."
+	} else if scope.HasMore {
+		next = "More follow: call again with start_cursor set to next_cursor, or choose from these."
 	}
 	// No stage of a move goes yet: the scan's line comes with start's answer,
 	// as the scan starts (notionMigrationStageLineIn).
@@ -430,8 +446,9 @@ func startMCPNotionMigration(
 	// English (notion_migration_person_lines.go): a fact, as the answer comes
 	// while the agent's turn goes on.
 	language := personLanguageCode(app, authority.owner(), nil)
-	return nil, leafenMCPNotionMigrationOutput{Migration: notionMigrationAnswered(migration), Link: link, Next: notionMigrationNamesLink(notionMigrationStartedNext, link),
-		StageLine: notionMigrationStageLineIn(language, migration, nil, link, 0)}, nil
+	next := notionMigrationNamesLink(notionMigrationStartedNext, link) + notionMigrationGuidePartNext("scan")
+	return nil, leafenMCPNotionMigrationOutput{Migration: notionMigrationAnswered(migration), Link: link, Next: next,
+		StageLine: notionMigrationStageLineIn(language, migration, nil, link, 0, 0)}, nil
 }
 
 func scanMCPNotionMigration(
@@ -463,7 +480,7 @@ func scanMCPNotionMigration(
 			migration.Counts.Pages, migration.Counts.Databases, migration.Counts.Rows)
 	case notionMigrationStatusScanned:
 		output.Next = "Read what the scan found with leafen_notion_migration_items (pages, databases, issues, people), then save the plan with leafen_notion_migration_set_plan, only what changes (a plan of {\"format\": 1} alone is the as-is draft): " +
-			"its answer's confirm is the one question to ask the person (where it goes, people, what moves), with what cannot move (issues) and its estimate.say, how long the move takes, as Leafen reckons it." + notionMigrationFormatsScanNext(migration.Source)
+			"its answer's confirm is the one question to ask the person, and its next says what the question carries." + notionMigrationGuidePartNext("plan")
 	default:
 		output.Next = "The scan stopped: " + notionImportFailureReason(migration.ErrorCode, migration.Source) + " (" + migration.ErrorCode + ")."
 	}

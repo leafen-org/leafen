@@ -8,8 +8,8 @@ import (
 )
 
 // Turning a sub-page back into a block is asked for explicitly: a native
-// history restore, or "전환" on the page's block (Notion's, seen
-// 2026-10-14). A change that only retypes a page's block is refused. The
+// history restore, or "전환" on the page's block. A change that only
+// retypes a page's block is refused. The
 // person must be able to write both bodies; the page and its body stay
 // recoverable.
 func prepareChildPageConversionRestore(

@@ -9,9 +9,7 @@ import (
 	"time"
 )
 
-// The forms a text cell made a date is read in, as Notion's change of type
-// reads them (seen 2026-12-01 in two tabs hours apart, Korean screen, the
-// same 48 forms alike):
+// The forms a text cell made a date is read in:
 //   - year first with two-digit month and day, by dashes or slashes
 //     ("2027-01-05", "2027/01/05"), not "2027-1-5" nor dots;
 //   - month first by slashes or dashes, a year of four digits or two
@@ -27,9 +25,9 @@ import (
 //     ("13/01/2027 15:30", not "1/5/2027 15:30"); the time kept on no clock.
 //
 // A short month name first ("Jan 5, 2027"), a 12-hour time, dots, a Korean
-// date, a weekday, a year left out and words ("tomorrow") read as no date,
-// as Notion's. The ISO forms Leafen's own API writes ("2027-01-05T15:30",
-// with seconds or an offset) are kept as written, where Notion's are empty.
+// date, a weekday, a year left out and words ("tomorrow") read as no date.
+// The ISO forms Leafen's own API writes ("2027-01-05T15:30", with seconds
+// or an offset) are kept as written.
 var (
 	databasePropertyConversionYearFirst  = regexp.MustCompile(`^(\d{4})([-/])(\d{2})([-/])(\d{2})(?: (\d{1,2}):(\d{2}))?$`)
 	databasePropertyConversionMonthFirst = regexp.MustCompile(`^(\d{1,2})([-/])(\d{1,2})([-/])(\d{4}|\d{2})(?: (\d{1,2}):(\d{2}))?$`)
@@ -104,7 +102,7 @@ func databasePropertyConversionDateAt(year, month, day int, hour, minute string)
 }
 
 // databasePropertyConversionDateSpans is what a date cell made text keeps of
-// its date, as Notion's text keeps one (seen 2026-11-04): a date mention, its
+// its date: a date mention, its
 // range in one, shown in full. A date mention's time without a zone or an
 // offset is UTC's, so a time kept on no clock — a text cell's time read as
 // written, a CSV's — takes one there: the date's own zone, else that of the

@@ -79,9 +79,8 @@ export function blockRichText(document: Y.Doc, blockId: string): TextSpan[] {
  * was typed (joinTyped). Written into the text the move was taking away, or
  * into the line while it stood empty, the line's words came back twice or the
  * letter went before them, and so were saved (2026-11-30, NAS condition, CPU
- * ×2: "two1two1X", "Xtwo1" after ⌘⇧P, ⌘Z and a letter at the line's end),
- * where Notion's line takes the letter once, where it was typed (seen
- * 2026-11-30 in two tabs: "oneX", read again the same). Whether the line took
+ * ×2: "two1two1X", "Xtwo1" after ⌘⇧P, ⌘Z and a letter at the line's end,
+ * where "oneX" was meant). Whether the line took
  * them so; once its own text is back and joined it takes what is typed itself.
  */
 export function typeIntoTextAhead(document: Y.Doc, blockId: string, spans: TextSpan[]) {
@@ -196,7 +195,7 @@ function follow(document: Y.Doc, blockId: string, entry: Ahead) {
  * A line whose text the move takes is still here when the room hasn't told
  * this page yet that it left (a ⌘Z right after the move): that text is not
  * the one coming back, and the line keeps the text shown ahead through the
- * room's taking it away, till the text that comes back (seen 2026-11-30:
+ * room's taking it away, till the text that comes back (otherwise
  * a line drawn back with its words stood empty 0.3–0.9 s, NAS, CPU ×2, for
  * "/페이지 위치:" then ⌘Z at once in 18 of 28 tries and ⌘⇧P then ⌘Z in 4 of
  * 5). Typed into meanwhile, it keeps what is typed too (typeIntoTextAhead).

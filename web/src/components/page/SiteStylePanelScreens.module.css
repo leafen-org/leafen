@@ -47,8 +47,7 @@
   color: var(--text-tertiary);
 }
 
-/* The list under the search, as Notion Sites' "페이지 추가" (seen 2026-11-09:
-   3px under the 28px field, 4px inside, the menu's rounding). */
+/* The list under the search. */
 .picker {
   flex: 0 0 auto;
   max-height: 240px;
@@ -60,8 +59,8 @@
   box-shadow: var(--shadow-menu);
 }
 
-/* "페이지 단축키 (?)", as Notion's label with its tip (seen 2026-11-06): a
-   question mark in a circle in the third icon gray (seen 2026-11-13). */
+/* "페이지 단축키 (?)": a
+   question mark in a circle in the third icon gray. */
 .labelWithTip {
   display: flex;
   align-items: center;
@@ -83,7 +82,7 @@
   background: var(--bg-hover);
 }
 
-/* Notion's tinted "+ 페이지 추가" (264×28, radius 6, 14px 500). */
+/* The tinted "+ 페이지 추가" (264×28, radius 6, 14px 500). */
 .addPage {
   display: flex;
   flex: 0 0 28px;
@@ -139,8 +138,8 @@
   background: var(--border-subtle);
 }
 
-/* A header switch's name with the icon its header item has, as Notion's rows:
-   a 16px icon, then the name at 32px from the panel's edge (seen 2026-11-06). */
+/* A header switch's name with the icon its header item has:
+   a 16px icon, then the name at 32px from the panel's edge. */
 .switchName {
   display: inline-flex;
   align-items: center;
@@ -168,7 +167,7 @@
   border-radius: 3px;
 }
 
-/* Notion's "제목" screen (seen 2026-11-06, 1280 wide): a shortcut row reaches
+/* The "제목" screen: a shortcut row reaches
    8px past the column on each side, and the rows and "+ 페이지 추가" sit 8px
    apart. */
 [data-site-editor-screen="header"] .shortcut {

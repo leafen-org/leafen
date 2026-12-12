@@ -54,9 +54,13 @@ export function StartupRecoveryScreen({ problem, onStartAgain }: { problem: Star
   }, []);
 
   const kind = problem === null ? "slow"
+    // Another Leafen server serves the data folder: stopping it is what to do.
+    : problem.reason === "served" ? "served"
     : problem.reason === "locked" ? "locked"
       : problem.reason === "damaged" ? "damaged"
         : problem.reason === "disk_full" ? "diskFull"
+          // A folder the system refused a write in: its permissions or a read-only disk, not trying again.
+          : problem.reason === "folder_refused" ? "folderRefused"
           // Data a newer Leafen brought up to date: that one opens it again.
           : problem.reason === "newer" ? "newer" : "failed";
   const restorable = problem?.backupAt != null && (kind === "damaged" || kind === "failed");

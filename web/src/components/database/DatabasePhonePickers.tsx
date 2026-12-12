@@ -21,13 +21,12 @@ import { ownWords } from "@/lib/textDirection";
 type PickerProperty = Pick<DbProperty, "id" | "name" | "type" | "config">;
 
 /**
- * A phone's property pick on a screen of its own, as Notion's "속성" from a
- * sort's or a filter's property (seen 2026-10-21 at 375px): "취소" at the
- * head's right, the properties in flat rows of icon and name, the icon 24 in
- * and the name at 60 (DatabasePhonePickers.module.css). From seven properties
- * on, a search of its own over them, "속성을 검색하세요" 16 in, in a group a
- * screen's gap above theirs (RULE_PROPERTY_SEARCH_FROM; Notion's, seen
- * 2026-12-02 on a Galaxy A90 at 411 in Chrome's page and Notion's app).
+ * A phone's property pick on a screen of its own, as "속성" from a
+ * sort's or a filter's property: "취소" at the head's right, the properties in
+ * flat rows of icon and name, the icon 24 in and the name at 60
+ * (DatabasePhonePickers.module.css). From seven properties on, a search of
+ * its own over them, "속성을 검색하세요" 16 in, in a group a screen's gap above
+ * theirs (RULE_PROPERTY_SEARCH_FROM).
  */
 export function PhonePropertyScreen({ properties, onPick, onClose }: {
   properties: readonly PickerProperty[];
@@ -60,8 +59,7 @@ export function PhonePropertyScreen({ properties, onPick, onClose }: {
 }
 
 /**
- * The properties rising from the bottom with "속성 검색" over them, as
- * Notion's "정렬 추가" (seen 2026-10-21).
+ * The properties rising from the bottom with "속성 검색" over them.
  */
 export function PhonePropertyMenu({ label, properties, onPick, onClose }: {
   label: string;
@@ -84,12 +82,10 @@ export function PhonePropertyMenu({ label, properties, onPick, onClose }: {
 }
 
 /**
- * A short choice in a half sheet, as Notion's sort direction, filter
- * condition and "연산자" (seen 2026-10-21): "완료" at its head's right and no
- * mark on the current one; or, where the list marks its current one
- * (`value`), that one ticked and no "완료", as a colour setting's "적용
- * 대상:" (seen 2026-12-02 on a Galaxy A90 at 411, Chrome's page twice).
- * Picking one closes it.
+ * A short choice in a half sheet, filter condition and "연산자": "완료" at
+ * its head's right and no mark on the current one; or, where the list
+ * marks its current one (`value`), that one ticked and no "완료", as a
+ * colour setting's "적용 대상:". Picking one closes it.
  */
 export function PhoneChoiceSheet<Key extends string>({ title, choices, value, onPick, onClose, data }: {
   title: ReactNode;
@@ -118,11 +114,9 @@ export function PhoneChoiceSheet<Key extends string>({ title, choices, value, on
 }
 
 /**
- * A setting's choices, as Notion's grouping "정렬" and a status option's
- * "그룹화" on a phone: the whole-sheet choice over the sheet it was opened
- * from (PhoneSheetChoices; seen 2026-11-18 on a Galaxy A90 at 411 in two tabs:
- * no head, its grip, the choices straight under it, the chosen one ticked);
- * picking one closes it.
+ * A setting's choices, as a grouping's "정렬" and a status option's "그룹화"
+ * on a phone: the whole-sheet choice over the sheet it was opened from
+ * (PhoneSheetChoices); picking one closes it.
  */
 export function PhoneMenuChoice({ label, value, options, onPick, onClose }: {
   label: string;
@@ -151,25 +145,23 @@ export function chosenFilterOptionList(property: Pick<DbProperty, "type" | "conf
   return [...chosen].map((id) => options.find((option) => option.id === id || option.name === id)).filter((option): option is Option => Boolean(option));
 }
 
-/** An option's coloured pill in a phone's sheet: 24px high, 16px words, 8px in, 4px round (Notion's, seen 2026-10-21 and 10-24). */
+/** An option's coloured pill in a phone's sheet: 24px high, 16px words, 8px in, 4px round. */
 export function PhoneOptionPill({ option }: { option: Option }) {
   return <span className={styles.pill} style={chipStyle(option.color)} {...ownWords()}>{option.name}</span>;
 }
 
 /**
- * A select's, multi-select's or status's filter values in a phone's sheet,
- * as Notion's (seen 2026-10-21): a group whose field ("하나 이상의 옵션을
- * 선택하세요.") holds the chosen ones and finds the others, then the options
- * with a small box to tick and their coloured pill; a status's groups each
- * ticked on their own above their options.
+ * A select's, multi-select's or status's filter values in a phone's sheet:
+ * a group whose field ("하나 이상의 옵션을 선택하세요.") holds the chosen ones and
+ * finds the others, then the options with a small box to tick and their
+ * coloured pill; a status's groups each ticked on their own above their
+ * options.
  *
  * In the field each chosen one's pill has its "×" taking it out, the field
- * then holding the focus, and at the field's end "ⓧ" shows once one is
- * chosen or a word typed; its press is `onClear`, which empties the value
- * and closes the sheet — a quick filter's goes, leaving "필터 없음", and a
- * rule's screen goes back to its rule (Notion's phone, seen 2026-11-17 in
- * Android Chrome on a Galaxy A90 at 411: a select's field, a word typed or an
- * option chosen, in a quick filter's sheet and an advanced rule's screen).
+ * then holding the focus, and at the field's end "ⓧ" shows once one is chosen
+ * or a word typed; its press is `onClear`, which empties the value and closes
+ * the sheet — a quick filter's goes, leaving "필터 없음", and a rule's screen
+ * goes back to its rule.
  */
 export function PhoneFilterOptions({ property, value, onChange, onClear }: {
   property: DbProperty;
@@ -205,7 +197,7 @@ export function PhoneFilterOptions({ property, value, onChange, onClear }: {
   );
   const pill = (option: Option) => <PhoneOptionPill option={option} />;
   const named = chosenFilterOptionList(property, value);
-  // Words no option has leave "결과 없음" where the list was (Notion's, seen 2026-11-17 on iPhone Safari at 402 and Android Chrome at 411).
+  // Words no option has leave "결과 없음" where the list was.
   const shown = options.filter((option) => matches(option.name));
   return (
     <>
@@ -254,7 +246,7 @@ export function PhoneFilterOptions({ property, value, onChange, onClear }: {
   );
 }
 
-/** A filter's options on a screen of their own, as Notion's from an advanced rule's "옵션 선택" (seen 2026-10-21). */
+/** A filter's options on a screen of their own, as from an advanced rule's "옵션 선택". */
 export function PhoneFilterOptionsScreen({ property, value, onChange, onClose }: {
   property: DbProperty;
   value: unknown;

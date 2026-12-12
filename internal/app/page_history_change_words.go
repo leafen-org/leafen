@@ -9,11 +9,11 @@ import (
 
 // The words a block, or the page's name, held after each change, asked for
 // with words=true by a version preview whose entry more than one maker
-// changed: Notion's preview writes each added word in the color of who added
+// changed: the preview writes each added word in the color of who added
 // it and strikes each removed one in the color of who took it out, two makers'
-// words within one block too (seen 2026-11-29, two synthetic pages in two
-// tabs: a person's and an integration's words apart in one line, and an
-// integration's word struck in the person's color who removed it). A range
+// words within one block too (a person's and an integration's words apart
+// in one line, and an integration's word struck in the person's color who
+// removed it). A range
 // of versions by one maker needs none, its marks all that maker's.
 
 // pageHistoryChangeNames reports a change that wrote the page's name: a

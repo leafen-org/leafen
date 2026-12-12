@@ -269,6 +269,14 @@ func planInteractiveAutomationActions(
 			}
 		case interactiveAutomationActionAddPage:
 			pageIndex++
+			// One naming no template adds its page from the database's default
+			// template, as a new row there starts, and blank where it has none:
+			// a later change of that default is followed.
+			if action.TemplateID == "" {
+				if action.TemplateID, err = databaseDefaultTemplateID(app, action.DatabaseID); err != nil {
+					return interactiveAutomationPlan{}, err
+				}
+			}
 			if err := plan.addPage(action, properties, variables, triggerValues, executionTime, executionID, pageIndex); err != nil {
 				return interactiveAutomationPlan{}, err
 			}
@@ -370,8 +378,8 @@ func loadInteractiveAutomationProperties(
 		bindings[index] = "{:" + key + "}"
 	}
 	// A database on another page of the workspace is one the person running
-	// may write to there, as Notion's button adds to and edits any database
-	// one can edit (seen 2026-10-09); the trigger's own is the run's page's.
+	// may write to there, a button adding to and editing any database one can
+	// edit; the trigger's own is the run's page's.
 	sources := []struct {
 		ID     string `db:"id"`
 		PageID string `db:"page_id"`
@@ -469,7 +477,7 @@ func evaluateInteractiveAutomationValue(
 		value, _ := json.Marshal(executionTime.Format(time.RFC3339Nano))
 		return value, nil
 	case "execution_date":
-		// The day the run began, without a time: Notion's "자동 실행된 날짜".
+		// The day the run began, without a time: "자동 실행된 날짜".
 		day := executionTime.UTC().Format("2006-01-02")
 		if formulas != nil {
 			day = formulas.executionDay()
@@ -488,9 +496,8 @@ func evaluateInteractiveAutomationValue(
 // (a checkbox's true, a status option, a date, people, ...), or null to
 // clear it. Values the graph would refuse are refused before the run. An
 // empty text — what a formula gives where it gives nothing, as
-// if(done, now()) when not done — clears it, as Notion's automations do.
-// Words set to a number are read as Notion's automations read a number
-// line's words ("12abc" 12, "5+5+1" 551, "abc" empty — seen 2026-11-10).
+// if(done, now()) when not done — clears it. Words set to a number are read
+// as a number line's words are ("12abc" 12, "5+5+1" 551, "abc" empty).
 func interactiveAutomationValueForType(value json.RawMessage, propertyType string) (json.RawMessage, bool) {
 	var stored map[string]any
 	if json.Unmarshal(value, &stored) == nil {
@@ -514,7 +521,7 @@ func interactiveAutomationValueForType(value json.RawMessage, propertyType strin
 
 // interactiveAutomationCellForType is a value as the property's cell keeps
 // it: rich text in a title or text cell is its text, its mentions and
-// formatting beside it, as Notion's automations set it (seen 2026-10-25);
+// formatting beside it;
 // elsewhere rich text is the text it shows.
 func interactiveAutomationCellForType(property interactiveAutomationProperty, value json.RawMessage) (interactiveAutomationRowValue, bool) {
 	cell := interactiveAutomationRowValue{PropertyID: property.ID, Type: property.Type}

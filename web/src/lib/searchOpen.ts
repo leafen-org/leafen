@@ -1,4 +1,8 @@
 import { useSyncExternalStore } from "react";
+import { appleTouchDevice } from "./iosViewport";
+import { keepKeyboardUpInTap } from "./keyboardInTap";
+import { keyCameLast } from "./lastPress";
+import { phoneScreen } from "./screenKind";
 
 // Whether search (⌘K) is open, kept here and not in the product's own state,
 // so that opening and closing it redraws the search window alone. Held by the
@@ -12,7 +16,25 @@ let open = false;
 const listeners = new Set<() => void>();
 
 export function openSearch() {
+  if (!open && !keyCameLast()) keyboardUpTillField();
   setSearchOpen(true);
+}
+
+// A phone's search opens with its field focused and the keyboard up, ready
+// for the words, as a phone app's search does. Android Chrome raises the
+// keyboard for the field focused a frame after the press (overlayLayer's
+// typesOnPhone); iPhone Safari only for a field focused in the press itself,
+// so a field of its own is focused here, in the press, and the keyboard stays
+// up as search's field takes the focus from it (keyboardInTap.ts); it goes
+// then, or after a second if nothing took the focus.
+function keyboardUpTillField() {
+  if (!appleTouchDevice() || !phoneScreen()) return;
+  // Its keyboard is the field's: no corrections nor capitals (the field's combobox sets the first two).
+  const release = keepKeyboardUpInTap({ autocomplete: "off", autocorrect: "off", autocapitalize: "none", spellcheck: "false" }, true);
+  const done = () => { document.removeEventListener("focusin", taken, true); window.clearTimeout(timer); release(); };
+  const taken = (event: FocusEvent) => { if (!(event.target instanceof HTMLElement && event.target.dataset.keyboardInTap)) done(); };
+  document.addEventListener("focusin", taken, true);
+  const timer = window.setTimeout(done, 1000);
 }
 
 export function closeSearch() {

@@ -7,7 +7,7 @@ import doneStyles from "./ImportOutcome.module.css";
 import finishedStyles from "./ImportFinishedWindow.module.css";
 import styles from "./ImportKindWindow.module.css";
 
-/** The kind's mark the windows begin with, as Notion's: its files' own kind, or a page. */
+/** The kind's mark the windows begin with: its files' own kind, or a page. */
 function KindMark({ names }: { names?: readonly string[] }) {
   const kinds = new Set((names ?? []).map((name) => /\.([^.]+)$/.exec(name.toLowerCase())?.[1] ?? ""));
   const kind = kinds.size === 1 ? [...kinds][0] : "";
@@ -22,10 +22,9 @@ function KindMark({ names }: { names?: readonly string[] }) {
 const MISSING_SHOWN = 5;
 
 /**
- * The window a finished file import ends in, as Notion's Text & Markdown import
- * does (seen 2026-11-04 in the audit's side by side): "가져오기를 완료했습니다"
+ * The window a finished file import ends in: "가져오기를 완료했습니다"
  * and "가져오기로 이동하기", which opens what it made. When some of its files
- * didn't come in it says how many and why where Notion's says it succeeded
+ * didn't come in it says how many and why
  * (workspaceImportBatchShortfall); when files its documents used didn't come
  * in it says so in their place, names them and where their places are, and
  * sends them again where they are still at hand.
@@ -92,8 +91,7 @@ export function ImportFinishedWindow({ names, onClose, onOpen, shortfall = "", m
 }
 
 /**
- * The window a file import ends in when nothing came in, as Notion's (seen
- * 2026-11-05): its file, a cross and the mark, "가져오기에 실패했습니다", why and
+ * The window a file import ends in when nothing came in: its file, a cross and the mark, "가져오기에 실패했습니다", why and
  * a button that closes it.
  */
 export function ImportFailedWindow({ message, names, onClose }: { message: string; names?: readonly string[]; onClose(): void }) {
@@ -129,12 +127,12 @@ export function ImportFailedWindow({ message, names, onClose }: { message: strin
 }
 
 /**
- * The window a file import started from a kind's window goes on in, as
- * Notion's "가져오는 중…" (seen 2026-11-04; measured 2026-11-07): its file's
+ * The window a file import started from a kind's window goes on in,
+ * "가져오는 중…": its file's
  * kind, an arrow and the mark, the title, that the window can close while the
  * import goes on, and a close. Going back leaves it running, its rows in the
- * import screen and Completed, and its end in the finished window. Where
- * Notion promises an email Leafen says where the import ends up, as the
+ * import screen and Completed, and its end in the finished window. It
+ * says where the import ends up, as the
  * migration window does, since a server may send no mail.
  */
 export function ImportProgressWindow({ names, onBack }: {

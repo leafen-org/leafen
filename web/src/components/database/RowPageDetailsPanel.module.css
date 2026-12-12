@@ -1,9 +1,8 @@
-/* A database page's details panel (RowPageLayoutBody), as Notion's (seen 2026-11-06; 2026-12-06 in Chrome at 1440 and
-   1054, dpr 1, on the page and in its peeks, in two tabs): a column of the page's frame behind a 1px line, from its top
-   to its foot on the page, 385 wide, and from under the bar in a peek beside the page or over its middle, 280 wide; what
-   it holds on the page's colour 16 under the bar and 28 in past the line, its names in a 120 column, its lists' lines 6
-   out of that and 15 short of its end (1078–1425 on the page at 1440, 692–1039 at 1054, 1183–1425 in a side peek at
-   1440, the line at 928 under a center peek's bar at 116). The top bar's buttons stay over it. */
+/* A database page's details panel (RowPageLayoutBody): a column of the page's frame behind a 1px line, from its top to
+   its foot on the page, 385 wide, and from under the bar in a peek beside the page or over its middle, 280 wide; what it
+   holds on the page's colour 16 under the bar and 28 in past the line, its names in a 120 column, its lists' lines 6 out
+   of that and 15 short of its end (1078–1425 on the page at 1440, 692–1039 at 1054, 1183–1425 in a side peek at 1440,
+   the line at 928 under a center peek's bar at 116). The top bar's buttons stay over it. */
 .framePanel {
   position: absolute;
   z-index: 2;
@@ -11,8 +10,7 @@
   inset-inline-end: 0;
   bottom: 0;
   width: 385px;
-  /* Notion's borSec, a solid grey the same over the page and over a peek's raised ground (seen 2026-12-06 dark:
-     #2c2c2b by the page's #191919 and by a side or center peek's #202020). */
+  /* The secondary border, a solid grey the same over the page and over a peek's raised ground. */
   border-inline-start: 1px solid var(--border-secondary);
   pointer-events: none;
 }
@@ -26,9 +24,33 @@
   top: 0;
 }
 
-/* Its "»" is Notion's "패널 닫기" (⌘⇧\): a round 24 box holding its 20 mark in the icons' grey, on the page 10 in past
-   the line and 10 down, in the top bar's row (seen 2026-12-06 at 1440 and 1054: the box at 1065 by the line at 1055,
-   the mark at 1067; at 1054 the mark at 681 by the line at 669). A peek's stands in its bar instead (.peekClose). */
+/* A side peek with no room in the window to widen by its column (useDetailsFloat): a box under its bar, 12 short of
+   the window's end, 380 wide or the window's width less 12 at each side, as tall as what it holds up to 70% of the
+   window, scrolling beyond; on a raised ground with a menu's shadow, what it holds laid out and 28 in as in the
+   column, its first line at its top. */
+.framePanel[data-place="peek"][data-float] {
+  top: 44px;
+  inset-inline-end: 12px;
+  bottom: auto;
+  width: min(380px, 100vw - 24px);
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+  pointer-events: auto;
+}
+
+.framePanel[data-place="peek"][data-float] .framePanelBody {
+  position: static;
+  max-height: 70vh;
+  padding-block: 0 22px;
+  padding-inline: 28px 16px;
+  background: transparent;
+}
+
+/* Its "»" is "패널 닫기" (⌘⇧\): a round 24 box holding its 20 mark in the icons' grey, on the page 10 in past
+   the line and 10 down, in the top bar's row. A peek's stands in its bar instead (.peekClose). */
 .framePanelClose,
 .peekClose {
   display: grid;
@@ -48,8 +70,7 @@
 }
 
 /* A peek's "»" stands before who is here and "공유" in its bar, 2 before them, seen only while the pointer is over the
-   bar or the panel and keeping its place the while, as Notion's (seen 2026-12-06 at 1440 and 1054 in two tabs: a side
-   peek's mark 34 before "공유"'s, at 1250.8 and 864.8, gone with the pointer over the page; a center peek's the same). */
+   bar or the panel and keeping its place the while. */
 .peekClose {
   opacity: 0;
 }
@@ -84,9 +105,7 @@
   pointer-events: auto;
 }
 
-/* "속성" over the panel's group stands on a 24px line, its list 8 under it, as Notion's (seen 2026-12-06 at 1440 and
-   1054, on the page and in a side peek: "속성"'s words 64 to 80 in its 60 to 84, the first of two lines at 92, the
-   first of three or more 8 further, DatabaseRowPage.module.css). */
+/* "속성" over the panel's group stands on a 24px line, its list 8 under it. */
 [data-row-layout-panel] .panelLabel {
   padding-block: 3px;
   margin-block-end: 8px;
@@ -101,18 +120,17 @@
 }
 
 /* A side peek widens by its panel's 280 up to two thirds of the window, though to 807 at least, the page's column
-   giving up what that leaves short, as Notion's (seen 2026-12-06 in Chrome at dpr 1: a 720 peek 960 wide at 1440, a
-   640 one 853.33 at 1280, a 564 one 807 at 1054); a center peek keeps its width, its page's column 280 narrower. */
+   giving up what that leaves short, and the page beside it the room for that (useSidePeekRoom, sidePeekWidth.ts);
+   a center peek keeps its width, its page's column 280 narrower. */
 :global([data-row-peek-panel][data-mode="side"][data-details-panel="open"]) {
   width: min(calc(var(--row-peek-width, 564px) + 280px), max(100vw * 2 / 3, 807px), 100vw);
 }
 
-/* A published page opened at its own address, as Notion's (seen 2026-11-12
-   at 1440): the panel is a column of the window, 385 wide from its top to
-   its foot behind a line, over the site's header row, whose own buttons stay
+/* A published page opened at its own address: the panel is a column of the window, 385 wide
+   from its top to its foot behind a line, over the site's header row, whose own buttons stay
    where they are; its "»" 10 in (the line's 1 and 9) and 6 down, what it holds 44 down on the
-   page's colour, 16 in at the top and right and 20 at the left. The page's
-   column narrows by as much. */
+   page's colour, 16 in at the top and right and 20 at the left. The page's column narrows by
+   as much. */
 .framePanel[data-place="window"] {
   position: fixed;
   z-index: 11;
@@ -132,9 +150,8 @@
   margin-inline-end: 385px;
 }
 
-/* A phone's "페이지 정보" (Notion's, seen 2026-11-12 at 402pt): the panel's modules on the page's white right under the
-   sheet's head, its lists' lines 22 in and 16 short of its end, their words and heads 28 in, as a computer's panel
-   (2026-12-06 on the A90 at 411, its Chrome and Notion's app: lines 22 to 395.4, "속성" and the marks at 28). */
+/* A phone's "페이지 정보": the panel's modules on the page's white right under the sheet's head, its lists' lines 22 in
+   and 16 short of its end, their words and heads 28 in, as a computer's panel. */
 :global([data-phone-sheet="screen"][data-row-details-sheet="true"][data-tone]) > :last-child {
   flex: 1 1 auto;
   padding: 0;

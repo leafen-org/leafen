@@ -1,11 +1,11 @@
-/* The share tab, as Notion's (seen 2026-10-06): an invite field with its
-   button, the people and teamspace with access, general access, and a foot
-   with "고급" and "링크 복사". Typing in the field turns the tab into the
-   invite step. Sizes as Notion's (seen 2026-10-28): the field 16px in. */
+/* The share tab: an invite field with its button, the people and teamspace
+   with access, general access, and a foot with "고급" and "링크 복사".
+   Typing in the field turns the tab into the invite step. The field 16px
+   in. */
 
 /* Its room around the field and "공유하기" is margin, not padding, so the box
    is theirs alone: the tip on a greyed row stands 6px off the field and
-   centred on it, as Notion's (TopBarShareInviteField lockedReason). The
+   centred on it (TopBarShareInviteField lockedReason). The
    window's column is flex, so the margins add no gap of their own. */
 .inviteRow {
   display: grid;
@@ -28,9 +28,8 @@
   box-shadow: var(--name-field-ring);
 }
 
-/* The chips and the field, wrapping 2px apart; the role keeps the top right
-   (Notion's, seen 2026-11-12: a 344×54 box, 4px in, its chip line then the
-   field's 20px line). */
+/* The chips and the field, wrapping 2px apart; the role keeps the top right.
+   */
 .inviteEntries { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 2px 4px; min-width: 0; min-height: 24px; }
 .inviteBox[data-has-chips="true"] { padding-inline-start: 4px; }
 
@@ -44,10 +43,9 @@
 
 .chips { display: contents; }
 
-/* A chosen invitee (InviteChip): Notion's translucent grey (dark
-   rgba(255,255,243,.082)), a guest-to-be in the guest colour; its × a 16px
-   thin cross in the secondary icon colour, 2px after the words (Notion's
-   chip holds its mark and words 4px apart, then the × 2px on, seen 2026-11-16). */
+/* A chosen invitee (InviteChip): a translucent grey (dark
+   rgba(255,255,243.082)), a guest-to-be in the guest colour; its × a 16px
+   thin cross in the secondary icon colour, 2px after the words. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -120,7 +118,7 @@
   filter: none;
 }
 
-/* The invite step's head, as Notion's: a 40px strip across the window with
+/* The invite step's head: a 40px strip across the window with
    a line under it, "‹" 12px in and its title 6px after ("고급"'s 8px in). */
 .stepHeader {
   display: flex;
@@ -143,7 +141,7 @@
   width: 24px;
   height: 24px;
   border-radius: 6px;
-  /* Notion's "‹": a 20px chevron in its icons' second grey (seen 2026-11-14). */
+  /* The "‹": a 20px chevron in the icons' second grey. */
   color: var(--icon-secondary);
 }
 
@@ -167,8 +165,7 @@
   font-weight: 500;
 }
 
-/* A person to invite or already invited is a person's row as Notion's (seen
-   2026-11-14): its face 32px and 10px before the name, 8px around, so the
+/* A person to invite or already invited is a person's row: its face 32px and 10px before the name, 8px around, so the
    row is 48px with the name and address under it. */
 .candidate {
   display: grid;
@@ -226,7 +223,7 @@
 }
 
 /* "일반 사용 권한" (not a menu group's head) 12px/500 on a 16px line, 13 under the people and 5 over its 48px
-   row, 16px in (Notion's, 2026-11-18): a 32px tile with an 18px mark, the choice 4px after it. */
+   row, 16px in: a 32px tile with an 18px mark, the choice 4px after it. */
 .generalLabel {
   padding: 13px 8px 5px;
   color: var(--text-secondary);
@@ -275,7 +272,7 @@
   font-size: 14px;
 }
 
-/* Its 16px "⌄" in the icons' fainter colour, as Notion's (seen 2026-11-07). */
+/* Its 16px "⌄" in the icons' fainter colour. */
 .generalButton > svg {
   flex: none;
   color: var(--icon-secondary);
@@ -314,7 +311,7 @@
   border-top: 1px solid var(--border-subtle);
 }
 
-/* Notion's card under the foot (seen 2026-11-05): words to read, not to press, and × to put it away. */
+/* The card under the foot: words to read, not to press, and × to put it away. */
 .agentCard {
   display: flex;
   align-items: center;
@@ -338,7 +335,7 @@
   width: 20px;
   height: 20px;
   border-radius: 4px;
-  /* Notion's blue icon colour, lighter than the words in the dark (seen 2026-11-07), a Word file's mark's. */
+  /* The blue icon colour, lighter than the words in the dark, a Word file's mark's. */
   color: var(--file-kind-word);
 }
 
@@ -347,7 +344,7 @@
 }
 
 /* A phone's, under "링크 복사" as wide as it, 20px below: 44px, its words
-   16px 12px in, past the side safe areas (Notion's phone, 2026-11-12). */
+   16px 12px in, past the side safe areas. */
 .agentCard[data-phone="true"] {
   margin: 20px 0 0; padding-inline: calc(12px + var(--phone-safe-start, 0px)) calc(12px + var(--phone-safe-end, 0px));
   font-size: 16px;
@@ -390,7 +387,7 @@
   font-weight: 500;
 }
 
-/* Its link mark fainter than its words, as Notion's (seen 2026-11-07). */
+/* Its link mark fainter than its words. */
 .copyButton > svg { flex: none; color: var(--icon-secondary); }
 
 .copyButton:hover,
@@ -399,8 +396,8 @@
   outline: none;
 }
 
-/* The phone sheet's foot: "고급", then Notion's full-width blue "링크 복사"
-   (350×48, round 12; seen 2026-10-27). */
+/* The phone sheet's foot: "고급", then a full-width blue "링크 복사"
+   (350×48, round 12). */
 :global([data-share-phone-sheet]) .foot {
   flex-direction: column;
   align-items: stretch;
@@ -422,19 +419,19 @@
 /* The web link's role menu (the roles, "링크 만료 시점" with its value and a
    list beside it, then "제거") is a role menu (below) whose own root holds the
    rows; "링크 만료 시점" shows when the link stops in the 14px secondary
-   colour, as Notion's (seen 2026-11-05). */
+   colour. */
 .roleMenu.roleMenu[role="menu"] {
   display: flex;
   flex-direction: column;
   gap: 1px;
 }
 
-/* Its words, the value and the "⌄" stand 6px apart, over "제거"'s 4px (below), as Notion's styles (read 2026-11-18 in two tabs, 1440 and 768: a 6px gap on the row and on its value with the 16px "⌄"). */
+/* Its words, the value and the "⌄" stand 6px apart, over "제거"'s 4px (below). */
 .roleMenu.roleMenu .roleRemove.webRoleExpiry {
   gap: 6px;
 }
 
-/* One line, as Notion's: a whole date pushes the label to "링크...". */
+/* One line: a whole date pushes the label to "링크...". */
 .webRoleExpiry > span {
   flex: 1 1 auto;
   min-width: 0;
@@ -450,14 +447,14 @@
   white-space: nowrap;
 }
 
-/* Notion's (seen 2026-11-07): the value's 16px "⌄" fainter than its words,
+/* The value's 16px "⌄" fainter than its words,
    "날짜 선택"'s "›" as the menu's other marks. */
 .webRoleExpiry > svg {
   flex: none;
   color: var(--icon-secondary);
 }
 
-/* The chevron after the date, told by its place, not `small + svg`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere (2026-11-13). */
+/* The chevron after the date, told by its place, not `small + svg`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere. */
 :where(.webRoleExpiry) > svg:nth-child(2 of small, svg) {
   color: var(--icon-tertiary);
 }
@@ -485,10 +482,10 @@
   margin-top: 0;
 }
 
-/* A role menu, as Notion's (seen 2026-10-28): 264px on its shadow's ring
-   alone, 14px roles over 12px secondary lines 3px under, a 16px ✓ 8px from
-   the right, and "제거" past a line 8px in from either side. Doubled over the
-   share menus' own border (TopBarPeople.module.css). */
+/* A role menu: 264px on its shadow's ring alone, 14px roles over 12px
+   secondary lines 3px under, a 16px ✓ 8px from the right, and "제거" past a
+   line 8px in from either side. Doubled over the share menus' own border
+   (TopBarPeople.module.css). */
 .roleMenu.roleMenu {
   width: 264px;
   max-width: calc(100vw - 2 * var(--popover-edge));
@@ -508,16 +505,14 @@
   line-height: 16.8px;
 }
 
-/* A described role is at least 45px with its words in the middle, as
-   Notion's (seen 2026-10-30). */
+/* A described role is at least 45px with its words in the middle. */
 .roleMenu.roleMenu [data-native-menu-item]:has(.roleText > span + span) {
   min-height: 45px;
 }
 
 .roleCheck { flex: none; margin-inline-start: auto; color: var(--text-default); }
 
-/* A described role's ✓ stands on its name's line, 3px down, as Notion's
-   (seen 2026-11-14: align-self flex-start, margin-top 3px); a role of one
+/* A described role's ✓ stands on its name's line, 3px down; a role of one
    line keeps it in the middle. */
 .roleMenu.roleMenu [data-native-menu-item]:has(> .roleText > span + span) > .roleCheck { align-self: flex-start; margin-top: 3px; }
 
@@ -552,8 +547,7 @@
 }
 
 /* "제거" (a person's, an inherited group's, the web link's) and its bin turn
-   the menus' danger red under the pointer or the keys, as Notion's (seen
-   2026-11-15); at rest it reads as the other rows. The expiry rows share
+   the menus' danger red under the pointer or the keys; at rest it reads as the other rows. The expiry rows share
    the line over them, not the red. */
 .roleRemove:not(.webRoleExpiry):hover:not([aria-disabled="true"], :disabled),
 .roleRemove:not(.webRoleExpiry)[data-focused="true"] {
@@ -567,8 +561,7 @@
 
 /* Doubled over the share menus' fixed 28px rows: a long workspace name
    wraps in a narrow window, and its second line ran into the next item. The
-   ✓ stays 8px past the words in a menu as narrow as its two rows (seen
-   2026-11-08). */
+   ✓ stays 8px past the words in a menu as narrow as its two rows. */
 .generalMenu.generalMenu [data-native-menu-item] {
   column-gap: 8px;
   height: auto;
@@ -591,7 +584,7 @@
   flex: none;
 }
 
-/* Its 20px marks, as Notion's (seen 2026-11-07): the lock as the words, the
+/* Its 20px marks: the lock as the words, the
    globe fainter, the workspace's initial on a rounded tint. */
 .generalItemMark {
   display: inline-flex;
@@ -612,9 +605,9 @@
 }
 
 /* The invite's message: a shaded area under a line across the window, with
-   no ring when it has the caret, as Notion's (seen 2026-11-11: 18px in from
-   each side; dark rgb(32,32,32) under rgba(255,255,243,.082), a faint shadow
-   up over the list). */
+   no ring when it has the caret (18px in from each side; dark
+   rgb(32,32,32) under rgba(255,255,243,.082), a faint shadow up over the
+   list). */
 .inviteMessage {
   display: block;
   box-sizing: border-box;
@@ -637,8 +630,7 @@
 
 .inviteBox[data-has-chips="true"] .inviteEntries > input { flex-basis: 100%; min-width: 60px; height: 20px; padding-inline-start: 2px; }
 
-/* Someone who may only read or comment: what they may do, and asking for more,
-   as Notion's (seen 2026-11-04). */
+/* Someone who may only read or comment: what they may do, and asking for more. */
 .readStrip {
   display: flex;
   align-items: center;

@@ -7,7 +7,7 @@ import (
 )
 
 // A two-way relation and its other side name each other. A copy whose
-// relation's other side stays outside it relates one way, as Notion's does
+// relation's other side stays outside it relates one way
 // (pageDuplicationRelationsOneWayOutside). Copies made before that kept the
 // other side's ID while that side named the original only: a half pair, which
 // the pair work took for its own, pointing the other side at the copy and

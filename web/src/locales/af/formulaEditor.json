@@ -6,6 +6,7 @@
   "preview": "Voorskou:",
   "previewSearch": "Soek",
   "pickPreview": "Kies bladsy",
+  "previewSheetTitle": "Voorskou van ’n bladsy se formule-uitslag",
   "noRows": "Geen bladsye om te voorskou nie",
   "syntaxCheck": "Sintaksisvalidasie",
   "valid": "Geldig",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” is nie ’n kalender wat {{name}}() ken nie. Leafen het: {{calendars}}.",
     "numberFormat": "Ongeldige getalformaat “{{format}}”.",
     "unsafePattern": "Reguliere uitdrukkings kan nie ’n groep herhaal wat reeds herhaal nie, soos (a+)+.",
-    "libraryCall": "{{name}}() kon nie uitgevoer word nie."
+    "libraryCall": "{{name}}() kon nie uitgevoer word nie.",
+    "cycle": "Hierdie formule lees uiteindelik homself en kan dus nie ’n waarde bereken nie."
   },
   "operators": {
     "plus": "Tel twee waardes bymekaar.",

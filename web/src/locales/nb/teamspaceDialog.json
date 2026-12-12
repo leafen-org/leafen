@@ -24,7 +24,7 @@
   "archive": "Arkiver teamområde",
   "restore": "Gjenopprett",
   "restoreTeamspace": "Gjenopprett teamområde",
-  "restoreNoDefault": "Å gjenopprette dette teamområdet krever et standard teamområde som ikke er arkivert.",
+  "restoreNoDefault": "Å gjenopprette dette teamområdet krever et standardteamområde som ikke er arkivert. Gjør først et annet teamområde til standard i Innstillinger → Teamområder, og opprett et hvis det ikke finnes noe.",
   "restoreNotOwner": "Et arkivert teamområde kan bare gjenopprettes av eierne",
   "loadMore": "Last inn mer",
   "fields": {

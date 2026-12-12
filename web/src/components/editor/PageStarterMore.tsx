@@ -18,9 +18,8 @@ export type StarterPill = { id: string; label: string; icon: ReactNode; disabled
 
 /** The starter's last pill, "⋯": the pills the row had no room for, then
  * the page as a database in each view, then an import, in a menu 200px wide
- * over the pill's left edge, no row lit when a click opens it (Notion's,
- * seen 2026-10-31; its folded pills first, with no line after them, seen
- * 2026-12-06). */
+ * over the pill's left edge, no row lit when a click opens it; its folded
+ * pills first, with no line after them. */
 export function PageStarterMore({ disabled, folded = [], onView, onImport }: {
   disabled: boolean;
   folded?: readonly StarterPill[];

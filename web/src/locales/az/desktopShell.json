@@ -11,18 +11,11 @@
       "hide": "Leafen-i gizlət",
       "hideOthers": "Digərlərini gizlət",
       "showAll": "Hamısını göstər",
-      "quitWithoutSavingTabs": "Tabları yadda saxlamadan çıx",
-      "quit": "Çıx",
-      "exitWithoutSavingTabs": "Tabları yadda saxlamadan çıxış",
-      "exit": "Çıxış"
+      "quit": "Çıx"
     },
     "file": {
       "title": "Fayl",
-      "newTab": "Yeni tab",
-      "newWindow": "Yeni pəncərə",
-      "reopenClosedTab": "Son bağlanmış tabı yenidən aç",
-      "closeTab": "Tabı bağla",
-      "print": "Çap et…"
+      "closeWindow": "Pəncərəni bağla"
     },
     "edit": {
       "title": "Redaktə",
@@ -30,8 +23,6 @@
       "redo": "Təkrarla",
       "cut": "Kəs",
       "copy": "Kopyala",
-      "copyPageLink": "Cari səhifənin linkini kopyala",
-      "copyPageName": "Cari səhifənin adını kopyala",
       "paste": "Yapışdır",
       "pasteAndMatchStyle": "Yapışdır və üslubu uyğunlaşdır",
       "selectAll": "Hamısını seç",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Görünüş",
-      "reload": "Yenidən yüklə",
-      "forceReload": "Məcburi yenidən yüklə",
-      "developerTools": "Tərtibatçı alətlərini aç/bağla",
-      "sidebar": "Yan paneli göstər/gizlət",
-      "zoomIn": "Yaxınlaşdır",
-      "zoomOut": "Uzaqlaşdır",
-      "actualSize": "Faktiki ölçü",
-      "fullScreen": "Tam ekranı aç/bağla"
-    },
-    "history": {
-      "title": "Tarixçə",
-      "back": "Geri",
-      "forward": "İrəli"
+      "developerTools": "Tərtibatçı alətlərini aç/bağla"
     },
     "window": {
       "title": "Pəncərə",
       "minimize": "Kiçilt",
       "zoom": "Ölçünü dəyiş",
-      "maximize": "Böyüt",
-      "previousTab": "Əvvəlki tabı göstər",
-      "nextTab": "Növbəti tabı göstər",
       "bringAllToFront": "Hamısını önə gətir"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Jurnalları Explorer-də göstər",
       "openConsole": "Konsolu aç",
       "documentation": "Kömək və sənədləri aç",
-      "whatsNewMac": "macOS üçün Leafen yeniliklərini aç",
-      "whatsNewWindows": "Windows üçün Leafen yeniliklərini aç"
+      "whatsNewMac": "macOS üçün Leafen yeniliklərini aç"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Bu iş sahəsi təqdim edilir",
+    "open": "Leafen-i aç",
     "toggleCommandSearch": "Əmr axtarışını dəyişdir",
     "changeCommandSearchKey": "Əmr axtarışı qısayolunu dəyişdir",
     "menuBarIcon": "Leafen-i menyu çubuğunda göstər",
@@ -97,37 +73,10 @@
     "keepInBackground": "Arxa planda saxla",
     "showImmediately": "Dərhal göstər"
   },
-  "tabs": {
-    "newTab": "Yeni tab",
-    "newTabTip": "Yeni tab",
-    "back": "Geri",
-    "forward": "İrəli",
-    "openSidebar": "Yan paneli aç",
-    "closeSidebar": "Yan paneli bağla",
-    "closeTab": "{{title}} tabını bağla",
-    "untitled": "Tab",
-    "appMenu": "Tətbiq menyusu",
-    "inbox": "Gələnlər",
-    "compose": "Yeni",
-    "newPage": "Yeni səhifə",
-    "untitledGroup": "Adsız qrup",
-    "groupHead_one": "{{name}}, {{count}} tab",
-    "groupHead_other": "{{name}}, {{count}} tab",
-    "expandGroup": "{{name}} genişləndir",
-    "collapseGroup": "{{name}} daralt"
-  },
-  "caption": {
-    "minimize": "Kiçilt",
-    "maximize": "Böyüt",
-    "restore": "Bərpa et",
-    "close": "Bağla"
-  },
   "text": {
     "addToDictionary": "Lüğətə əlavə et",
     "disableSpellCheck": "Orfoqrafiya yoxlamasını deaktivləşdir",
     "enableSpellCheck": "Orfoqrafiya yoxlamasını aktivləşdir",
-    "openLinkInNewTab": "Linki yeni tabda aç",
-    "openLinkInNewWindow": "Linki yeni pəncərədə aç",
     "openLinkInBrowser": "Linki brauzerdə aç",
     "copyEmail": "E-poçt ünvanını kopyala",
     "copyLink": "Linki kopyala",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen pəncərəsini aça bilmədi: {{error}}",
     "webviewMissing": "Leafen pəncərəsini açmaq üçün Microsoft Edge WebView2 Runtime tələb olunur. Onu təklif edən səhifəni açmaq üçün OK düyməsini seçin, onu quraşdırın və Leafen-i yenidən açın."
+  },
+  "systemAsk": {
+    "location": "Leafen məkanınızdan yalnız bir yer üçün “Cari məkan” seçdiyiniz zaman istifadə edir.",
+    "camera": "Leafen kameradan yalnız serverin QR kodunu skan etməyi seçdiyiniz zaman istifadə edir.",
+    "faceId": "Leafen Face ID-dən yalnız bu telefondakı Leafen hesabına yenidən daxil olduğunuz zaman istifadə edir."
   }
 }

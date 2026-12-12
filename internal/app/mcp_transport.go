@@ -86,6 +86,7 @@ func registerMCPRoutes(event *core.ServeEvent, sseSessions *mcpSSESessionRuntime
 	registerMCPRoute(event, mcpRoutePath, strictHTTP, true)
 	registerMCPRoute(event, mcpSSERoutePath, strictSSE, false)
 	registerMCPRoute(event, nativeMCPPath, nativeHTTP, true)
+	registerMCPServerRoot(event, nativeHTTP)
 }
 
 func registerMCPRoute(event *core.ServeEvent, path string, handler http.Handler, allowDelete bool) {

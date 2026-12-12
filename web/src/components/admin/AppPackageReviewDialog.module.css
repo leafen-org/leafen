@@ -16,6 +16,14 @@
   min-width: 0;
 }
 
+/* A signed package's key: its 64 characters break anywhere to stay within
+   the window, the label on the line where they start. */
+
+.key {
+  min-width: 0;
+  word-break: break-all;
+}
+
 /* An update's review: the lines it adds, marked, and those it drops. */
 
 .added {
@@ -31,6 +39,22 @@
 .dropped {
   color: var(--text-secondary);
   text-decoration: line-through;
+}
+
+/* A line kept for its room once it has nothing to say, so what follows it
+   stays where it was. */
+
+.keptRoom {
+  visibility: hidden;
+}
+
+/* A text agents are given that an update changes, under the line that names
+   it: what it said, struck through, then what it says. */
+
+.agentText {
+  display: block;
+  margin-top: 2px;
+  white-space: pre-line;
 }
 
 /* The window while its package is read: the file's or app's name, and the
@@ -62,9 +86,3 @@
 /* A new app's "who can use it": each organization's line as Server › Apps
    draws it (AppGrantRow), in the review's words' size. */
 
-.who {
-  margin-top: 4px;
-  color: var(--text-default);
-  font-size: 13px;
-  line-height: 1.45;
-}

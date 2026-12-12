@@ -221,7 +221,8 @@ func (writer *backupProgressWriter) Write(buffer []byte) (int, error) {
 func init() {
 	const restoreProgress = "The backup is put together apart from the request: it answers once it is, or after 20 seconds with " +
 		"schedule.progress (kind restore). Then follow GET /admin/backups/schedule with wait_seconds: progress while it goes; " +
-		"after it, restorePending (the server starts again by itself where restoreRestart is automatic) or lastRestore: " +
+		"after it, restorePending (the server starts again by itself where restoreRestart is automatic; where it is manual — the Leafen " +
+		"app's own server — the answer's restoreNext says the step that finishes it, for the person) or lastRestore: " +
 		"where it stopped, its errorCode, errorReason (what the place or the system said) and errorCause (that answer's common cause)."
 	const fileProgress = "While the file is made, job.progress says its step — archive (PocketBase packing the data: bytesDone " +
 		"packed so far, no total), write, check, keep — and bytesDone of bytesTotal where a step has a total. A failed one has job.errorCode " +
@@ -237,9 +238,12 @@ func init() {
 			"200 with alreadyRunning true and that run's schedule.progress — say it is already backing up. Turning backups on, " +
 			"or sending them elsewhere, with PUT /admin/backups/schedule starts the first backup at once: its answer has backupStarted true.",
 		"POST /admin/backups/schedule/restore": restoreProgress,
-		"POST /admin/backups/replica/restore":  restoreProgress,
-		"GET /admin/backups/current":           fileProgress,
-		"GET /admin/backups/{jobId}":           fileProgress,
+		"POST /admin/backups/schedule/restore/undo": "Asks the next start to put back what the server held just before the last restore. " +
+			"Where restoreRestart is automatic the server starts again by itself; where it is manual — the Leafen app's own server — " +
+			"the answer's restoreNext says the step that finishes it, for the person.",
+		"POST /admin/backups/replica/restore": restoreProgress,
+		"GET /admin/backups/current":          fileProgress,
+		"GET /admin/backups/{jobId}":          fileProgress,
 	} {
 		nativeOperationNotes[nativeOperationShape(id)] = note
 	}

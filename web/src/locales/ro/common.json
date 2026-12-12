@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Aceasta este o adresă temporară: se schimbă de fiecare dată când Leafen pornește din nou (după o actualizare sau după repornirea acestui computer ori a Docker) și când tunelul este oprit și pornit, iar apoi agenții, telefoanele și linkurile care o folosesc nu mai funcționează. Pentru o adresă permanentă, folosește propriul domeniu, propriul tunel Cloudflare sau Tailscale în Setări → Server → Acces din exterior.",
+  "quickAddressChanges": "Este o adresă temporară: se schimbă de fiecare dată când Leafen pornește din nou (după o actualizare sau o repornire a acestui computer ori a Docker) și când tunelul este oprit și pornit, iar atunci agenții, telefoanele și linkurile care o folosesc nu mai funcționează. Pentru o adresă care rămâne, folosește propriul domeniu, propriul tunel Cloudflare sau Tailscale în Administrare server → Acces din exterior.",
   "serverBusy": "Serverul a fost prea ocupat pentru a finaliza această acțiune. Încearcă din nou peste puțin timp.",
   "retry": "Reîncearcă",
   "actions": {
@@ -126,20 +126,22 @@
     "unavailable": {
       "notInstalled": "Această aplicație nu este instalată pe acest server. Cere unui administrator să o instaleze.",
       "notInstalledRequest": "Această aplicație nu este instalată pe acest server. O poți solicita în lista de aplicații.",
-      "notInstalledManager": "Această aplicație nu este instalată pe acest server. O poți găsi și instala în Server → Aplicații.",
+      "notInstalledManager": "Această aplicație nu este instalată pe acest server. O poți găsi și instala în Administrare server → Catalog de aplicații.",
       "stopped": "Un administrator a oprit această aplicație.",
-      "stoppedManager": "Această aplicație este oprită. O poți reporni în Server → Aplicații.",
+      "stoppedManager": "Această aplicație este oprită. O poți porni din nou în Administrare server → Catalog de aplicații.",
       "trashed": "Un administrator a eliminat această aplicație.",
-      "trashedManager": "Această aplicație este în coșul de gunoi (ștearsă definitiv pe {{date}}). O poți restaura în Server → Aplicații.",
+      "trashedManager": "Această aplicație este în coșul de gunoi (ștearsă definitiv pe {{date}}). O poți restaura în Administrare server → Catalog de aplicații.",
       "revoked": "Un catalog de aplicații a retras această versiune, așa că aplicația s-a oprit. Cere unui administrator să o actualizeze la altă versiune.",
-      "revokedManager": "Un catalog de aplicații a retras această versiune, așa că aplicația s-a oprit. Actualizeaz-o la altă versiune în Server → Aplicații ca să o poți folosi din nou.",
+      "revokedManager": "Un catalog de aplicații a retras această versiune, așa că aplicația s-a oprit. Actualizeaz-o la altă versiune în Administrare server → Catalog de aplicații ca să o poți folosi din nou.",
       "notGranted": "Nu faci parte dintre persoanele care pot folosi această aplicație. Întreabă un administrator.",
       "notGrantedAdd": "Încă nu ai adăugat această aplicație. O poți adăuga chiar tu în lista de aplicații.",
-      "notGrantedManager": "Încă nu faci parte dintre persoanele care pot folosi această aplicație. Alege cine o poate folosi în Server → Aplicații.",
+      "notGrantedManager": "Încă nu faci parte dintre persoanele care pot folosi această aplicație. Proprietarul sau administratorii unei organizații o activează în Setări → Organizație → Aplicații; pentru spațiile de lucru din afara unei organizații, în Administrare server → Catalog de aplicații.",
       "otherOrganization": "Această aplicație este folosită în altă organizație a ta, nu în cea a acestui spațiu de lucru.",
       "guest": "Ești oaspete aici, așa că nu poți folosi aplicații: ele sunt pentru membrii spațiului de lucru. Un administrator te poate adăuga mai întâi la un spațiu de lucru ca membru.",
-      "openServerApps": "Deschide Server → Aplicații",
-      "browseApps": "Răsfoiește aplicațiile"
+      "openServerApps": "Deschide catalogul de aplicații",
+      "browseApps": "Răsfoiește aplicațiile",
+      "notGrantedOrganization": "Nu faci parte dintre persoanele care pot folosi această aplicație în această organizație. O poți activa în Setări → Organizație → Aplicații.",
+      "openOrganizationApps": "Deschide aplicațiile organizației"
     },
     "unreachableTitle": "Aplicația nu a putut fi deschisă",
     "unreachable": "Leafen nu răspunde. Reîncearcă.",
@@ -251,7 +253,7 @@
       "admins": "Pe acest server, aplicațiile sunt instalate de administratorii serverului.",
       "request": "Solicită o aplicație, iar un administrator o verifică și o instalează.",
       "allowlist": "Poți adăuga aplicațiile permise de administratorii serverului.",
-      "manager": "După ce instalezi o aplicație, persoanele pe care le alegi o pot folosi imediat. Schimbă cine are acces din Setări → Server → Aplicații."
+      "manager": "După ce instalezi o aplicație, membrii tuturor organizațiilor o pot folosi imediat; proprietarul sau administratorii fiecărei organizații o dezactivează în Setări → Organizație → Aplicații."
     },
     "open": "Deschide",
     "opensFromFiles": "Se deschide din fișiere",
@@ -269,6 +271,7 @@
     "requestFailed": "Nu s-a putut trimite cererea.",
     "addFailed": "Nu s-a putut adăuga aplicația",
     "inTrash": "Această aplicație este în coșul de gunoi. Cere unui administrator să o restaureze.",
+    "inTrashShort": "În coșul de gunoi",
     "credentials": {
       "title": "Ce ai dat aplicațiilor",
       "note": "Aplicațiile nu le văd niciodată; Leafen le completează când o aplicație se conectează pentru tine. Elimină una ca să nu o mai folosească.",
@@ -426,5 +429,33 @@
     "more_one": "{{first}} și încă {{count}} altul",
     "more_few": "{{first}} și încă {{count}} altele",
     "more_other": "{{first}} și încă {{count}} de altele"
+  },
+  "guide": {
+    "databases": "Află despre bazele de date",
+    "reminders": "Află despre mementouri",
+    "automations": "Află despre automatizări",
+    "teamspaces": "Află despre spațiile de echipă",
+    "teamspaceSecurity": "Află despre securitatea spațiilor de echipă",
+    "help": "Ajutor",
+    "learnMore": "Află mai multe",
+    "grouping": "Află despre grupare",
+    "properties": "Află despre proprietăți",
+    "dataSources": "Află despre sursele de date",
+    "relations": "Află despre relații",
+    "rollups": "Află despre rollupuri",
+    "formulas": "Află despre formule",
+    "charts": "Află despre grafice",
+    "forms": "Află despre formulare",
+    "importing": "Află despre import",
+    "sites": "Află despre site-urile Leafen",
+    "tasks": "Află despre bazele de date pentru sarcini",
+    "sprints": "Află despre sprinturi",
+    "webhooks": "Află despre acțiunile webhook",
+    "roles": "Află despre fiecare rol",
+    "deleteWorkspace": "Află despre ștergerea unui spațiu de lucru",
+    "notifications": "Află despre notificări",
+    "managedUsers": "Află despre utilizatorii administrați",
+    "singleSignOn": "Află despre SAML SSO",
+    "connections": "Află despre conexiunile cu token API."
   }
 }

@@ -17,8 +17,8 @@ export function hasTriggerCondition(trigger: AutomationTriggerDraft, condition: 
 }
 
 /**
- * A condition added: a property's takes the place of any property's edit, as Notion's (seen 2026-10-24); a page added
- * goes first (inTriggerConditionOrder).
+ * A condition added: a property's takes the place of any property's edit; a page added goes first
+ * (inTriggerConditionOrder).
  */
 export function withTriggerCondition(trigger: AutomationTriggerDraft, condition: ConditionKind): AutomationTriggerDraft {
   return trigger.type === "events"
@@ -57,15 +57,10 @@ export function withConditionValue(trigger: AutomationTriggerDraft, id: string |
 }
 
 /**
- * Whether "다음 경우에 사용:" reads "〈모든|하나라도 ⌄〉 조건 발생 시": while a
- * condition names a property, whether or not it names what the edit leaves,
- * for the chip picks how the named properties' conditions join; a page added
- * and any property's edit name none, alone or together (Notion's, seen
- * 2026-10-25 with Stage set to Lead alone, 2026-11-10
- * with "날짜 속성 편집" alone, 2026-11-18 in Chrome at 1440 and on a Galaxy
- * A90 with "페이지 추가" and "속성 편집" keeping "다음 경우에 사용:" and
- * "페이지 추가" with Stage's showing the chip; its builder counts the named
- * properties).
+ * Whether "다음 경우에 사용:" reads "〈모든|하나라도 ⌄〉 조건 발생 시": while a condition names
+ * a property, whether or not it names what the edit leaves, for the chip
+ * picks how the named properties' conditions join; a page added and any
+ * property's edit name none, alone or together.
  */
 export function triggerSaysMode(trigger: AutomationTriggerDraft) {
   return triggerNamesProperties(trigger);
@@ -73,7 +68,7 @@ export function triggerSaysMode(trigger: AutomationTriggerDraft) {
 
 /**
  * The words before and after the mode chip: "〈chip〉 조건 발생 시", "When
- * 〈chip〉 triggers occur" (Notion's titleWithOperator); words without the
+ * 〈chip〉 triggers occur"; words without the
  * chip's place go after it.
  */
 export function modeHeadWords(t: TFunction): [string, string] {

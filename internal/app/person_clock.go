@@ -20,11 +20,11 @@ import (
 // The Notion-shaped MCP tools (notion-*) hand an agent theirs so too — a
 // date's time, a page's creation and last edit, the moment a fetch read, a
 // comment's, a search hit's, a version's, a download's end, in fetch, a
-// query's rows and SQL alike — in Notion's MCP's form, to the millisecond,
-// on the clock of the person the connection works as (mcpAuthority.Clock):
-// "2026-11-24T13:00:00.000+09:00", "Z" on a UTC clock. Notion's MCP gives
-// them in UTC (seen 2026-09-30, 2026-11-11, 2026-11-13), and an agent read a
-// 13:00 appointment in Seoul, given as 04:00Z, as 04:00 (2026-11-24); the
+// query's rows and SQL alike — in the MCP's form, to the millisecond, on
+// the clock of the person the connection works as (mcpAuthority.Clock):
+// "2026-11-24T13:00:00.000+09:00", "Z" on a UTC clock. Given in UTC, an
+// agent read a 13:00 appointment in Seoul, given as 04:00Z, as 04:00
+// (2026-11-24); the
 // same moment with the person's offset reads right to a person and to a
 // program alike. A day stays a day, a time on no clock as written, and a
 // time sent with any offset or Z is that moment. SQL reads them as the
@@ -63,8 +63,8 @@ func personClockMillisOf(text string, location *time.Location) string {
 // personClockWritten is a date part an agent writes, as the moment it names:
 // a time without an offset on the person's clock — "2026-11-25T10:00:00",
 // tomorrow's 10 a.m. to a person in Seoul, was read as UTC's and shown at
-// 19:00 (2026-11-24), as Notion's API reads one (seen 2026-11-24:
-// "…T10:00:00.000+00:00"); a time with an offset or Z, and a day, as written.
+// 19:00 (2026-11-24), as Notion's API reads one
+// ("…T10:00:00.000+00:00"); a time with an offset or Z, and a day, as written.
 // SQL's own form of the time, the person's wall clock with a space, is read
 // so too: SQL's "2026-11-26 09:30:00" written back as SQL gave it was read
 // as UTC's, nine hours on in Seoul (2026-11-26).

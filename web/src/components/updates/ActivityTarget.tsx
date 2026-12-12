@@ -16,24 +16,27 @@ export function followActivityLink(href: string, open: (href: string) => void) {
 }
 
 /**
- * The page or database a workspace update's sentence names, as Notion's
- * (seen 2026-11-15 at 1440 dark): its own icon, if it has one, in an 18px box 2px
+ * The page or database a workspace update's sentence names, and the page its
+ * own updates' sentences name: its own icon, if it has one, in an 18px box 2px
  * and a space before its name (an emoji its share of the box, as a record
  * icon's: typography.css), which keeps 3px after it; a page with no icon,
  * a database one too, is its name alone — no document or table glyph stands
  * for a missing icon. The whole keeps 1px either side, in the 600 the
  * sentence names pages in. It is the line's link to what it names, the line
- * around it pressing nothing (Notion's, seen 2026-11-16).
+ * around it pressing nothing.
  */
-export function ActivityTarget({ page, href, onOpen, children }: {
-  page?: Page; href?: string; onOpen?: (href: string) => void; children?: ReactNode;
+export function ActivityTarget({ page, href, onOpen, onFollow, children }: {
+  page?: Page; href?: string; onOpen?: (href: string) => void;
+  /** A press on it as the line's other links take one, in place of onOpen (a page's own updates). */
+  onFollow?: (event: MouseEvent<HTMLAnchorElement>) => void; children?: ReactNode;
 }) {
   const icon = page && page.iconType !== "none" && page.icon ? page : undefined;
   const inner = <>
     {icon ? <><span className={styles.icon} aria-hidden="true"><PageIconGlyph page={icon} size={16} box={18} emojiBox={18}/></span>{" "}</> : null}
     <span className={styles.name}>{children}</span>
   </>;
-  return href && onOpen
-    ? <a className={styles.target} href={href} onClick={followActivityLink(href, onOpen)} data-activity-target={icon ? "icon" : "name"}>{inner}</a>
+  const follow = onFollow ?? (href && onOpen ? followActivityLink(href, onOpen) : undefined);
+  return href && follow
+    ? <a className={styles.target} href={href} onClick={follow} data-activity-target={icon ? "icon" : "name"}>{inner}</a>
     : <span className={styles.target} data-activity-target={icon ? "icon" : "name"}>{inner}</span>;
 }

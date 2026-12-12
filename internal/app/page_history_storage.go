@@ -21,8 +21,8 @@ const (
 	// the discussion left on it — a page's text, or the words of a database
 	// page's value (comment_cell_anchors.go): its event is the text, graph or
 	// page-state change, replayed as any other, but a discussion is no edit of
-	// the page, as Notion's updates list none for one and its last edited
-	// time stays (seen 2026-11-11): it is not among the page's versions,
+	// the page, and its last edited time stays: it is not among the page's
+	// versions,
 	// updates, editors or its blocks' last edits, nor its activity or
 	// webhooks (pageHistoryEditVersion).
 	pageHistoryVersionCommentMarks = "comment_marks"
@@ -121,6 +121,14 @@ func ensurePageHistoryBaseline(app core.App, pageID string) error {
 }
 
 func ensurePageHistoryBaselineAs(app core.App, pageID string, connection pageHistoryConnection) error {
+	// A history begun, as most writes find it, is told in one statement.
+	var begun bool
+	if err := app.DB().NewQuery(`
+		SELECT EXISTS(SELECT 1 FROM {{leafen_page_history_checkpoints}} WHERE [[page_id]]={:pageId} AND [[version_cursor]]=0)
+			AND EXISTS(SELECT 1 FROM {{leafen_page_history_versions}} WHERE [[page_id]]={:pageId} AND [[version_cursor]]=0)
+			AND ` + pageHistoryProjectedSQL).Bind(dbx.Params{"pageId": pageID}).Row(&begun); err != nil || begun {
+		return err
+	}
 	var checkpointExists int
 	if err := app.DB().NewQuery(`
 		SELECT EXISTS(SELECT 1 FROM {{leafen_page_history_checkpoints}}
@@ -128,25 +136,28 @@ func ensurePageHistoryBaselineAs(app core.App, pageID string, connection pageHis
 	`).Bind(dbx.Params{"pageId": pageID}).Row(&checkpointExists); err != nil {
 		return err
 	}
+	// The page read once for all the baseline takes of it: nothing here writes it.
+	read := pageHistoryRecordReader(app, pageID)
 	if checkpointExists == 0 {
-		if err := capturePageHistoryCheckpoint(app, pageID, 0, nil); err != nil {
+		page, err := read()
+		if err == nil {
+			err = capturePageHistoryCheckpointOf(app, page, 0, nil)
+		}
+		if err != nil {
 			return err
 		}
 	}
-	if err := ensurePageHistoryProjectionBaseline(app, pageID); err != nil {
+	if err := ensurePageHistoryProjectionBaselineWith(app, pageID, read); err != nil {
 		return err
 	}
 	var versionExists int
 	if err := app.DB().NewQuery(`
 		SELECT EXISTS(SELECT 1 FROM {{leafen_page_history_versions}}
 			WHERE [[page_id]]={:pageId} AND [[version_cursor]]=0)
-	`).Bind(dbx.Params{"pageId": pageID}).Row(&versionExists); err != nil {
+	`).Bind(dbx.Params{"pageId": pageID}).Row(&versionExists); err != nil || versionExists == 1 {
 		return err
 	}
-	if versionExists == 1 {
-		return nil
-	}
-	page, err := app.FindRecordById(pagesCollection, pageID)
+	page, err := read()
 	if err != nil {
 		return err
 	}
@@ -157,80 +168,6 @@ func ensurePageHistoryBaselineAs(app core.App, pageID string, connection pageHis
 		"created_at": pageHistoryBaselineMoment(app, page), "connection_name": connection.Name,
 		"connection_id": connection.ID,
 	})
-}
-
-func capturePageHistoryCheckpoint(app core.App, pageID string, versionCursor int, documents *pageHistoryDocuments) error {
-	page, err := app.FindRecordById(pagesCollection, pageID)
-	if err != nil {
-		return err
-	}
-	state, err := pageHistoryPageStateFor(app, page)
-	if err != nil {
-		return err
-	}
-	pageJSON, err := json.Marshal(state)
-	if err != nil {
-		return err
-	}
-	storedBlocks := []storedPageHistoryBlockState{}
-	if err := app.DB().NewQuery(`
-		SELECT [[id]],[[parent_id]],[[position]],[[type]],[[content]],[[created]],[[updated]]
-		FROM {{leafen_blocks}} WHERE [[page_id]]={:pageId}
-		ORDER BY [[parent_id]],[[position]],[[id]]
-	`).Bind(dbx.Params{"pageId": pageID}).All(&storedBlocks); err != nil {
-		return err
-	}
-	blocks := make([]pageHistoryBlockState, len(storedBlocks))
-	for index, block := range storedBlocks {
-		blocks[index] = pageHistoryBlockState{
-			ID: block.ID, ParentID: block.ParentID, Position: block.Position,
-			Type: block.Type, Content: json.RawMessage(block.Content),
-			CreatedAt: block.CreatedAt, UpdatedAt: block.UpdatedAt,
-		}
-	}
-	// The page's documents as they encode themselves, without what was
-	// deleted (encodedYgoState): kept as stored, a checkpoint taken after most
-	// of a page was deleted held all it had ever held, which every replay
-	// from it read again (2026-11-18).
-	collaboration, collaborationState, _, err := documents.read(app, ygoCollaborationStream, pageID)
-	if err != nil {
-		return err
-	}
-	collaborationState = encodedYgoState(collaboration, collaborationState)
-	for index := range blocks {
-		blocks[index].PlainText = collaboration.GetText(ygoBlockTextRootPrefix + blocks[index].ID).ToString()
-	}
-	blocksJSON, err := json.Marshal(blocks)
-	if err != nil {
-		return err
-	}
-	structural, structuralState, structuralFound, err := documents.checkedState(app, ygoStructuralStream, pageID)
-	if err != nil {
-		return err
-	}
-	if !structuralFound {
-		if err := seedStructuralGraphDocument(app, pageID, structural); err != nil {
-			return err
-		}
-	}
-	structuralState = encodedYgoState(structural, structuralState)
-	databases, err := pageHistoryDatabasesNow(app, pageID)
-	if err != nil {
-		return err
-	}
-	result, err := app.DB().NewQuery(`
-		INSERT INTO {{leafen_page_history_checkpoints}}
-			([[workspace_id]],[[page_id]],[[version_cursor]],[[page_json]],[[blocks_json]],[[structural_state]],[[collaboration_state]],[[databases_json]],[[created_at]])
-		VALUES ({:workspaceId},{:pageId},{:versionCursor},{:pageJSON},{:blocksJSON},{:structuralState},{:collaborationState},{:databases},{:createdAt})
-		ON CONFLICT ([[page_id]],[[version_cursor]]) DO NOTHING
-	`).Bind(dbx.Params{
-		"workspaceId": page.GetString("workspace"), "pageId": pageID, "versionCursor": versionCursor,
-		"pageJSON": packPageHistoryText(string(pageJSON)), "blocksJSON": packPageHistoryText(string(blocksJSON)),
-		"structuralState":    packPageHistory(structuralState),
-		"collaborationState": packPageHistory(collaborationState), "databases": packPageHistoryText(databases),
-		"createdAt": time.Now().UTC().UnixMilli(),
-	}).Execute()
-	return documents.took(result, err, pageID, versionCursor, string(blocksJSON), collaboration)
 }
 
 func pageHistoryPageStateFromRecord(page *core.Record) pageHistoryPageState {
@@ -297,7 +234,7 @@ func recordPageHistoryGraphMutation(
 	if activity.CommentMarks {
 		source = pageHistoryVersionCommentMarks
 	}
-	version, page, err := recordPageHistoryEventKind(app, pageID, actorID, source, pageHistoryEventGraph, payload,
+	version, page, err := recordPageHistoryEventKind(app, pageID, nil, actorID, source, pageHistoryEventGraph, payload,
 		activity.LockOnly || activity.CommentMarks)
 	if err != nil {
 		return err
@@ -372,11 +309,12 @@ func recordPageHistoryPageState(app core.App, pageID, actorID, source string) er
 	if err != nil {
 		return err
 	}
-	if source == pageHistoryVersionCommentMarks {
-		_, _, err = recordPageHistoryEventKind(app, pageID, actorID, source, pageHistoryEventMetadata, payload, true)
-		return err
+	// A version listed as comment marks is no edit of the page.
+	kind, marks := source, source == pageHistoryVersionCommentMarks
+	if marks {
+		kind = pageHistoryEventMetadata
 	}
-	_, err = recordPageHistoryEvent(app, pageID, actorID, source, payload)
+	_, _, err = recordPageHistoryEventKind(app, pageID, page, actorID, source, kind, payload, marks)
 	return err
 }
 
@@ -410,13 +348,13 @@ func recordPageHistoryEventOf(
 	if source == pageHistoryVersionCommentMarks {
 		kind = pageHistoryEventCollaboration
 	}
-	return recordPageHistoryEventKind(app, pageID, actorID, source, kind, payload, len(maintenance) > 0 && maintenance[0])
+	return recordPageHistoryEventKind(app, pageID, nil, actorID, source, kind, payload, len(maintenance) > 0 && maintenance[0])
 }
 
 // recordPageHistoryEventKind records a version listed as source whose event,
-// replayed as kind, is the payload.
+// replayed as kind, is the payload; of the page its caller read, if one did.
 func recordPageHistoryEventKind(
-	app core.App, pageID, actorID, source, kind string, payload []byte, maintenance bool,
+	app core.App, pageID string, page *core.Record, actorID, source, kind string, payload []byte, maintenance bool,
 ) (storedPageHistoryVersion, *core.Record, error) {
 	// Whether the history began, and its last version, asked together
 	// (2026-10-17: two statements for each version a write records).
@@ -450,9 +388,11 @@ func recordPageHistoryEventKind(
 	}
 	connection := pageHistoryConnectionOf(app)
 	version.ConnectionName, version.ConnectionID = connection.Name, connection.ID
-	page, err := app.FindRecordById(pagesCollection, pageID)
-	if err != nil {
-		return storedPageHistoryVersion{}, nil, err
+	if page == nil {
+		var err error
+		if page, err = app.FindRecordById(pagesCollection, pageID); err != nil {
+			return storedPageHistoryVersion{}, nil, err
+		}
 	}
 	workspaceID := page.GetString("workspace")
 	if err := insertPageHistoryVersion(app, connection, dbx.Params{

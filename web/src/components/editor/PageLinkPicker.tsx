@@ -23,12 +23,11 @@ const NO_ROWS: RowPageMentionCandidate[] = [];
  * pages at the workspace's top; with one, its pages, the databases they
  * hold and the database rows the row search finds, by how well they answer.
  * No row makes a new page, and a search that
- * finds none says "결과 없음" under its head, as Notion's (seen 2026-11-19 in
- * Korean and English, a query matching some pages and one matching none). The
+ * finds none says "결과 없음" under its head. The
  * block's line is its field and the list hangs 4px under it, or over it where
- * there's no room, as Notion's (seen 2026-11-05). A page's row is one line,
- * or two with its place under its title (`data-placed`), as every Notion page
- * picker draws it (EditorPageLinks.module.css). Escape is the block's call;
+ * there's no room. A page's row is one line,
+ * or two with its place under its title (`data-placed`), as every page
+ * picker here draws it (EditorPageLinks.module.css). Escape is the block's call;
  * a press outside closes the list.
  */
 export function PageLinkPicker({
@@ -55,7 +54,7 @@ export function PageLinkPicker({
   const [query, setQuery] = useState(initialQuery);
   const pickerRef = useRef<HTMLDivElement>(null), holderRef = useRef<HTMLDivElement>(null);
   const { zIndex } = useOverlayLayer(true, { kind: "picker", ref: holderRef, restoreFocus: false, onEscape, onOutsidePress: onClose });
-  // At most 40% of the window high, as Notion's (EditorPageLinks.module.css).
+  // At most 40% of the window high (EditorPageLinks.module.css).
   const place = usePopoverPlacement(pickerRef, (size, viewport) => placeAround(
     popoverRectOf(inputRef.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 4, cap: viewport.height * 0.4 },
   ), [], undefined, false);

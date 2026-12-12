@@ -3,20 +3,18 @@ import type { DatabaseToolbarTaskFeatureWire } from "@/databaseToolbarConfigWire
 import { configForType } from "./propertyTypes";
 import { propertyAfterTypeChange } from "./propertyEditModel";
 
-/** The choice that makes the property, as Notion's "새로 만들기". */
+/** The choice that makes the property. */
 export const NEW_TASK_PROPERTY = "__new__";
 export type TaskDatabaseChoice = { assigneeId: string; statusId: string; dueId: string };
 export type TaskRole = keyof TaskDatabaseChoice;
 
 /**
- * A task database's three roles as Notion's "작업 데이터베이스로 전환" asks
- * them (seen 2026-11-02, and 2026-11-18 in Chrome at 1440 on a database with
- * a person, a select, a checkbox and two dates and on one with none): each
- * picks among the database's properties of its kind or "새로 만들기", never
- * none; it starts on the one there is, on "새로 만들기" where there is none
- * and on nothing where there are more; pressed with one not chosen, the
- * window says "필수 속성입니다." in that picker and converts nothing. The
- * server holds the three to the same (completeDatabaseTaskFeatures).
+ * A task database's three roles: each picks among the database's properties
+ * of its kind or "새로 만들기", never none; it starts on the one there is, on "새로
+ * 만들기" where there is none and on nothing where there are more; pressed with
+ * one not chosen, the window says "필수 속성입니다." in that picker and converts
+ * nothing. The server holds the three to the same
+ * (completeDatabaseTaskFeatures).
  */
 export function taskRoleCandidates(properties: readonly GraphProperty[]): Record<TaskRole, GraphProperty[]> {
   return {
@@ -38,9 +36,9 @@ export function missingTaskRoles(choice: TaskDatabaseChoice): TaskRole[] {
 /**
  * The task settings a choice turns on and the properties it makes or retypes,
  * which go to the server in one change (database_task_conversion.go): those
- * chosen as "새로 만들기" made in Notion's order — assignee, due date, status
- * (seen 2026-11-03) — each after the one before, named as the server keeps
- * them; a select chosen for the status becomes one.
+ * chosen as "새로 만들기" made in this order — assignee, due date, status —
+ * each after the one before, named as the server keeps them; a select chosen
+ * for the status becomes one.
  */
 export function taskConversionChange(
   choice: TaskDatabaseChoice, properties: readonly GraphProperty[], dataSourceId: string,

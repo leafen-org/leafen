@@ -11,8 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Notion's "허용된 이메일 도메인" (설정 → 일반, seen 2026-10-03, and its
-// help): a workspace's owners name email domains, only ones its members'
+// "허용된 이메일 도메인" (설정 → 일반): a workspace's owners name email
+// domains, only ones its members'
 // emails use, and anyone whose email is at one of them joins the workspace
 // as a member without an invitation, from "워크스페이스 생성 또는 참여". An
 // email counts only where an address can't be claimed unproven: the account's

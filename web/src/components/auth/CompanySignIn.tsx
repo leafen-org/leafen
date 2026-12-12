@@ -11,7 +11,7 @@ import type { ProviderResult, ProviderReturn } from "./useProviderSignIn";
 import styles from "../AuthGate.module.css";
 
 /**
- * "회사 계정으로 로그인" (as Notion's "Continue with SSO"): a work email's
+ * "회사 계정으로 로그인": a work email's
  * domain finds the
  * organization whose SAML sign-in it starts. An address with none gets one
  * line, whatever domains the server has (organization/enterprise_saml_find.go).
@@ -34,8 +34,7 @@ export function useCompanySignIn(options: {
 
   /**
    * A password sign-in the person's organization refuses for single sign-on
-   * goes on here with the address kept, as Notion's email step sends an
-   * enforced domain to SSO: one press of 계속 left, no address typed again.
+   * goes on here with the address kept: one press of 계속 left, no address typed again.
    */
   function takeOver(caught: unknown, address: string) {
     if (!(caught instanceof LeafenApiError) || caught.code !== enterpriseSAMLErrorCodes.required) return false;
@@ -53,9 +52,9 @@ export function useCompanySignIn(options: {
     }
     options.setError("");
     options.setBusy(true);
-    let organizationId = "";
+    let connectionId = "";
     try {
-      organizationId = (await api.findCompanySignIn(email.trim())).organizationId;
+      connectionId = (await api.findCompanySignIn(email.trim())).connectionId;
     } catch (caught) {
       options.setBusy(false);
       // No company login for the address says so and whom to ask, as the sign-in page does (lib/productErrorSAMLClass.ts).
@@ -66,13 +65,13 @@ export function useCompanySignIn(options: {
       // Sign-in comes back to this page's server: the way back is a path
       // (organization/enterprise_saml_protocol.go validateSAMLRelayState),
       // and the place this screen shows is kept for it (reauthReturnPath.ts).
-      leaveForSignInProvider(api.authSAMLStartURL(organizationId, "/auth/saml/callback"));
+      leaveForSignInProvider(api.authSAMLStartURL(connectionId, "/auth/saml/callback"), () => options.setBusy(false));
       return;
     }
     options.setBusy(false);
     options.setNotice(authWords("authGate:finishInBrowser"));
     try {
-      const returned = await signInThroughApp(api.authSAMLStartURL(organizationId, "/"), "samlCompletion");
+      const returned = await signInThroughApp(api.authSAMLStartURL(connectionId, "/"), "samlCompletion");
       options.setNotice("");
       if (!returned) return;
       options.setBusy(true);

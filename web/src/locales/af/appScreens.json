@@ -131,11 +131,12 @@
     "prepare": "Berei my kluis voor",
     "masterNote": "Jou meesterswagwoord is apart van jou Leafen-wagwoord, en as jy dit vergeet, kan niemand dit herstel nie.",
     "prepared": "Voorberei vir {{email}} · tot {{until}}",
-    "steps": {
-      "item1": "Kies op die Bitwarden-app se aanmeldskerm ‘Self-gehuisves’ en voer die bedieneradres hierbo in.",
-      "item2": "Onder ‘Skep rekening’, gebruik hierdie e-pos en kies ’n nuwe meesterswagwoord.",
+    "signupSteps": {
+      "item1": "Druk hieronder ‘Skep rekening in webkluis’ en kies ’n nuwe hoofwagwoord vir hierdie e-pos.",
+      "item2": "Op die Bitwarden-app se aanmeldskerm, kies ‘Self-gehuisves’ en voer die bedieneradres hierbo in.",
       "item3": "Meld aan met daardie e-pos en hoofwagwoord."
     },
+    "makeAccount": "Skep rekening in webkluis",
     "otherEmail": "Gebruik ander e-pos",
     "made_one": "{{email}} · gemaak op {{date}} · {{count}} item",
     "made_other": "{{email}} · gemaak op {{date}} · {{count}} items",
@@ -148,7 +149,7 @@
     "resetWarning": "Alles in die kluis word vir goed uitgevee. Gebruik dit net as jy jou hoofwagwoord vergeet het.",
     "resetConfirm": "Vee uit",
     "keep": "Hou dit",
-    "footnote": "As Bitwarden se programme nie kan koppel nie, moet “Maak oop sonder om aan te meld” aan wees in Instellings → Bediener → Programme → Kluis se gebruik. ’n Bedieneradministrateur kan dit aansit.",
+    "footnote": "As Bitwarden se apps nie kan koppel nie, moet ‘Maak oop sonder om aan te meld’ aan wees in Bedieneradmin → Appkatalogus → Kluis se gebruik. ’n Bedieneradministrateur kan dit aanskakel.",
     "loading": "Laai tans…",
     "noOrganization": "Die kluis word binne ’n organisasie gebruik; maak dit oop vanuit een van sy werkruimtes.",
     "shared": "Gedeelde kluise",
@@ -306,6 +307,7 @@
       "lossKept": "Lêers wat Leafen nie bewaar nie (SVG, HTML, leë lêers)",
       "lossKeptWhy": "Nie verskuif nie"
     },
+    "obsidianTitle": "Obsidian (Stoor op afstand)",
     "obsidianSteps": {
       "item1": "Installeer Remotely Save uit Obsidian se gemeenskapsinvoegtoepassings en kies WebDAV as die afgeleë diens.",
       "item2": "Voer die adres hieronder as die bedieneradres in; gebruik die app-wagwoord se gebruikersnaam en wagwoord; stel die verifikasiestipe op basic en die diepte op ‘ondersteun net diepte 1’.",
@@ -347,6 +349,7 @@
     "unsaved": "Nog nie gestoor nie",
     "notSaved": "Kon nie stoor nie",
     "notSavedNotice": "Kon nie die lêer stoor nie. Probeer weer.",
+    "printFailed": "Kon nie druk nie. Probeer weer.",
     "select": "Kies"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Ontkoppel",
     "connected": "Gekoppel met jou e-posadres en API-token.",
     "notConnected": "Koppel jou rekening met jou e-posadres en ’n API-token.",
-    "credentialsOff": "’n Administrateur moet eers toelaat dat mense rekeninge aan hierdie app koppel (die app se instellings in Instellings › Bediener › Toepassings).",
+    "credentialsOff": "’n Administrateur moet eers mense toelaat om rekeninge aan hierdie app te koppel (die app se instellings in Bedieneradmin → Appkatalogus).",
     "credentialsMissing": "Verbind eers jou Confluence-rekening.",
     "load": "Wys ruimtes",
     "loadingSpaces": "Lees tans die werf se ruimtes…",
@@ -608,11 +611,21 @@
     "printFailed": "Kon nie druk nie",
     "downloadFailed": "Kon nie aflaai nie",
     "openElsewhere": "Ander lêers word vanaf hul bladsye oopgemaak: hierdie venster redigeer die lêer wat jy hier oopgemaak het.",
+    "newElsewhere": "Nuwe dokumente word in Leafen se Biblioteek → Dokumente met “Nuwe dokument” gemaak: hierdie venster wysig die lêer wat jy hier oopgemaak het.",
     "exportElsewhere": "Ander formate kan nie hiervandaan uitgevoer word nie. Laai die lêer vanaf sy bladsy af, of druk dit om dit as 'n PDF te bewaar."
   },
   "outsideAddress": {
-    "administrator": "Skakel Tailscale (gratis publieke adres) aan onder Instellings → Bediener → Toegang van buite: Leafen kry ’n https-adres, en hierdie adres verander na daardie een.",
-    "member": "Sodra ’n bedieneradministrateur Instellings → Bediener → Toegang van buite aanskakel, het Leafen ’n https-adres en hierdie adres verander na daardie een. Vra hulle om dit te doen.",
+    "administrator": "Skakel Tailscale (gratis publieke adres) aan onder Bedieneradmin → Toegang van buite: Leafen kry ’n https-adres, en hierdie adres verander dan na dit.",
+    "member": "Sodra ’n bedieneradministrateur Bedieneradmin → Toegang van buite aanskakel, het Leafen ’n https-adres en verander hierdie adres dan na dit. Vra hulle om dit te doen.",
     "turnOn": "Skakel toegang van buite aan"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Die lêer is beskadig of is nie ’n PDF-dokument nie.",
+      "docx": "Die lêer is beskadig of is nie ’n Word-dokument nie.",
+      "pptx": "Die lêer is beskadig of is nie 'n PowerPoint-aanbieding nie.",
+      "hangul": "Die lêer is beskadig of is nie 'n Hangul-dokument nie."
+    },
+    "next": "Laai dit af om dit met 'n ander app oop te maak."
   }
 }

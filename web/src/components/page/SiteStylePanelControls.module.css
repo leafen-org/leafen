@@ -199,7 +199,7 @@
   object-fit: cover;
 }
 
-/* The favicon's choices (seen 2026-11-06): the mark in use with a check, an
+/* The favicon's choices: the mark in use with a check, an
    outlined "이미지 업로드" across, and the size it is best at under it. */
 .menu {
   position: absolute;
@@ -295,7 +295,7 @@
   font-size: 12px;
 }
 
-/* Notion's fields here (seen 2026-11-06): a shade lighter, a faint edge. */
+/* The fields here: a shade lighter, a faint edge. */
 .field input,
 .field textarea,
 .slug {
@@ -329,8 +329,7 @@
 }
 
 /* A field whose words can't be the site's keeps its own 1px line, edged in
-   the failures' red as Notion edges its site's link box (redBorAccPri,
-   #e56458 in both themes, read from its code), the line's under it. */
+   the failures' red (#e56458 in both themes), the line's under it. */
 .field input[aria-invalid="true"],
 .slug[data-invalid="true"] {
   border-color: var(--danger);

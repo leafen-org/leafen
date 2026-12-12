@@ -92,7 +92,7 @@
   "setupTitle": "Selamat datang ke Leafen",
   "setupBody": "Pilih nama anda dan anda sudah masuk. Sebagai orang pertama di sini, anda mengurus Leafen ini.",
   "setupBodyCode": "Pilih nama anda, masukkan kod persediaan, dan anda boleh mula. Sebagai orang pertama di sini, anda menguruskan Leafen ini.",
-  "setupBackupsOff": "Sandaran berjadual dimatikan buat masa ini: selepas anda masuk, hidupkannya dalam Tetapan → Pelayan → Sandaran.",
+  "setupBackupsOff": "Sandaran berjadual dimatikan buat masa ini: selepas anda masuk, hidupkannya di Pentadbir pelayan → Sandaran.",
   "setupCode": "Kod persediaan",
   "setupCodeRequired": "Masukkan kod persediaan.",
   "setupCta": "Teruskan",
@@ -106,6 +106,13 @@
   "passwordMismatch": "Kedua-dua kata laluan tidak sama.",
   "changePasswordCta": "Tukar kata laluan dan teruskan",
   "signOutInstead": "Log keluar",
+  "authorizationFailed": {
+    "title": "Tidak dapat menyambung aplikasi",
+    "client": "Aplikasi tidak menghantar ID klien, atau ID itu tidak berdaftar dengan pelayan ini. Maklumkan kepada pembangun aplikasi.",
+    "redirect": "Alamat yang diminta aplikasi untuk kembali tiada atau tidak berdaftar untuknya. Maklumkan kepada pembangun aplikasi.",
+    "capacity": "Pelayan ini tiada ruang untuk aplikasi ejen lain buat masa ini. Cuba lagi nanti, atau tanya pentadbir pelayan.",
+    "cancel": "Batal"
+  },
   "notionConsent": {
     "titlePending": "Sambungkan aplikasi",
     "title": "Sambungkan {{client}}",
@@ -192,7 +199,7 @@
     "later": "Nanti",
     "open": "Buka"
   },
-  "serverAdminSeesAll": "Pentadbir pelayan ini boleh melihat semua kandungan pada pelayan.",
+  "serverAdminSeesAll": "Pentadbir pelayan ini mengurus akaun dan cara orang log masuk, serta menyandarkan seluruh pelayan.",
   "deviceCodeTitle": "Log masuk dengan kod",
   "deviceCodeHint": "Pada peranti yang telah log masuk, pilih nama ruang kerja dalam bar sisi → Tambah peranti untuk mendapatkan kod dan QR.",
   "deviceCodeNoDevice": "Tiada peranti yang log masuk?",
@@ -400,6 +407,7 @@
   "setupRestoreManual": "Pelayan akan dibuka dengan kandungan yang dipulihkan pada permulaan seterusnya. Tutup pelayan atau aplikasi dan bukanya semula. Selepas ia kembali, pelayar ini akan masuk sebagai akaun pemilik pelayan.",
   "setupRestoreManualApp": "Pelayan akan dibuka dengan kandungan yang dipulihkan pada permulaan seterusnya. Tutup aplikasi dan bukanya semula. Selepas ia kembali, aplikasi ini akan masuk sebagai akaun pemilik pelayan.",
   "setupRestoreClosed": "Pelayan ini sudah disediakan. Log masuk.",
+  "setupRestoreRefusedAtStart": "Sandaran tidak dapat dipulihkan: apabila pelayan dimulakan semula, versi ini tidak dapat membuka data dalam sandaran itu, jadi tiada apa-apa dipulihkan. Pilih sandaran lain, atau sediakan pelayan ini tanpanya.",
   "setupRestoreFolderUnreadable": "Tidak dapat membaca folder itu. Semak laluan penuhnya.",
   "setupRestoreFolderUnreadableContainer": "Tidak dapat membaca folder itu. Pelayan ini berjalan dalam kontena, jadi ia tidak dapat membaca laluan komputer ini. Masukkan laluan dalam {{folder}}, tempat yang dipasang untuk sandaran.",
   "setupRestoreFolderUnreadableDevice": "Tidak dapat membaca folder itu. Pilih semula.",

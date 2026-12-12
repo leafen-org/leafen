@@ -95,7 +95,7 @@
   "setupTitle": "Witamy w Leafen",
   "setupBody": "Wybierz imię i gotowe. Jako pierwsza osoba tutaj opiekujesz się tym Leafen.",
   "setupBodyCode": "Wybierz nazwę, wpisz kod konfiguracji i gotowe. Jako pierwsza osoba tutaj opiekujesz się tym Leafenem.",
-  "setupBackupsOff": "Zaplanowane kopie zapasowe są na razie wyłączone. Po zalogowaniu włącz je w Ustawienia → Serwer → Kopie zapasowe.",
+  "setupBackupsOff": "Zaplanowane kopie zapasowe są na razie wyłączone: gdy już uzyskasz dostęp, włącz je w Administracja serwerem → Kopie zapasowe.",
   "setupCode": "Kod konfiguracji",
   "setupCodeRequired": "Wpisz kod konfiguracji.",
   "setupCta": "Kontynuuj",
@@ -109,6 +109,13 @@
   "passwordMismatch": "Hasła nie są identyczne.",
   "changePasswordCta": "Zmień hasło i kontynuuj",
   "signOutInstead": "Wyloguj się",
+  "authorizationFailed": {
+    "title": "Nie można połączyć aplikacji",
+    "client": "Aplikacja nie wysłała identyfikatora klienta lub wysłała taki, który nie jest zarejestrowany na tym serwerze. Poinformuj dewelopera aplikacji.",
+    "redirect": "Brakuje adresu, na który aplikacja chce wrócić, lub nie jest on dla niej zarejestrowany. Poinformuj dewelopera aplikacji.",
+    "capacity": "Ten serwer nie ma teraz miejsca na kolejną aplikację agenta. Spróbuj ponownie później lub zapytaj administratora serwera.",
+    "cancel": "Anuluj"
+  },
   "notionConsent": {
     "titlePending": "Połącz aplikację",
     "title": "Połącz {{client}}",
@@ -201,7 +208,7 @@
     "later": "Później",
     "open": "Otwórz"
   },
-  "serverAdminSeesAll": "Administratorzy tego serwera widzą wszystko na serwerze.",
+  "serverAdminSeesAll": "Administratorzy tego serwera zarządzają kontami i logowaniem oraz wykonują kopie zapasowe całego serwera.",
   "deviceCodeTitle": "Logowanie kodem",
   "deviceCodeHint": "Na zalogowanym urządzeniu wybierz nazwę przestrzeni roboczej na pasku bocznym → Dodaj urządzenie, aby otrzymać kod i QR.",
   "deviceCodeNoDevice": "Nie masz zalogowanego urządzenia?",
@@ -418,6 +425,7 @@
   "setupRestoreManual": "Przy następnym uruchomieniu serwer otworzy się na przywróconych danych. Zamknij serwer lub aplikację i uruchom ponownie. Gdy wróci, ta przeglądarka zaloguje się jako konto właściciela serwera.",
   "setupRestoreManualApp": "Serwer otworzy się na przywróconych danych przy następnym uruchomieniu. Zamknij aplikację i otwórz ją ponownie. Gdy znów będzie dostępny, ta aplikacja wejdzie jako konto właściciela serwera.",
   "setupRestoreClosed": "Ten serwer jest już skonfigurowany. Zaloguj się.",
+  "setupRestoreRefusedAtStart": "Nie udało się przywrócić kopii zapasowej: podczas ponownego uruchamiania serwera ta wersja nie mogła otworzyć danych z kopii, więc nic nie przywrócono. Wybierz inną kopię zapasową lub skonfiguruj serwer bez niej.",
   "setupRestoreFolderUnreadable": "Nie udało się odczytać tego folderu. Sprawdź jego pełną ścieżkę.",
   "setupRestoreFolderUnreadableContainer": "Nie udało się odczytać tego folderu. Ten serwer działa w kontenerze, więc nie odczyta ścieżki z tego komputera. Wpisz ścieżkę w {{folder}}, miejscu zamontowanym na kopie zapasowe.",
   "setupRestoreFolderUnreadableDevice": "Nie udało się odczytać tego folderu. Wybierz go ponownie.",

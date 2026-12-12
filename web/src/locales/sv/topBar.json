@@ -8,6 +8,7 @@
   "comment": "Kommentera",
   "copiedPageLink": "Kopierade sidlänk till urklipp",
   "copyLink": "Kopiera länk",
+  "shareLink": "Dela länk",
   "copyInviteLink": "Kopiera inbjudningslänk",
   "expired": "Utgången",
   "fullAccess": "Full åtkomst",
@@ -115,12 +116,8 @@
     "settings": "Webbplatsinställningar"
   },
   "siteReach": {
-    "loopback": "Bara datorn som Leafen körs på kan öppna den här servern, så ingen annan kan se den ännu.",
-    "home": "Bara det egna nätverket kan öppna den här servern, så ingen utanför det kan se den ännu."
-  },
-  "webLinkBanner": {
-    "text": "Delad på webben: alla som har länken kan visa den här sidan.",
-    "editorsTip": "Namn på redigerare kan visas för alla som kan se den här sidan."
+    "loopback": "Öppnas bara på den här datorn; ingen annan ser den ännu.",
+    "home": "Öppnas bara i det här nätverket; ingen utanför ser den ännu."
   },
   "requestEdit": "Begär åtkomst för att redigera",
   "editRequested": "Redigeringsåtkomst begärd",
@@ -200,6 +197,7 @@
   "restoreOptions": "Se alternativ för att återställa behörigheter",
   "viewDefaults": "Visa standardbehörigheter",
   "restoreSettings": "Återställ inställningar",
+  "restoreShort": "Återställ",
   "relinkTitle": "Vill du länka om delningsinställningarna?",
   "relinkDetail": "De här inställningarna återgår till vad <page>{{title}}</page> har",
   "relinkMore_one": "och {{count}} till",
@@ -363,7 +361,8 @@
     "allow": "Ge läsåtkomst",
     "ok": "OK",
     "allowed": "Alla som du bjöd in kan nu läsa de länkade objekten.",
-    "refused": "Det gick inte att öppna vissa objekt för dem."
+    "refused": "Det gick inte att öppna vissa objekt för dem.",
+    "unread": "Det gick inte att kontrollera om alla du bjöd in kan öppna de länkade objekten. Sidan är redan delad."
   },
   "shareOffline": {
     "title": "Ingen anslutning till servern",

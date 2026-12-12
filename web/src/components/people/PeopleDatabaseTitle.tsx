@@ -9,8 +9,7 @@ const TYPING_PAUSE_MS = 300;
 
 /**
  * People's title over its database: its icon and its name
- * (peopleDatabaseName.ts), which its workspace's owner types on as Notion's
- * owner does — plain words on one line, shown as typed and written once the
+ * (peopleDatabaseName.ts), which its workspace's owner types on — plain words on one line, shown as typed and written once the
  * typing pauses or leaves it, as a cell's typed value (lib/typedWrites.ts),
  * through the adapter's changeTitle; "People" faint while it is emptied, and
  * the server's name again once it is left so — and anyone else reads.

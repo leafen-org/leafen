@@ -14,12 +14,12 @@ import type { Session, Workspace } from "@/types";
 import { PersonProfileView } from "./PersonProfileView";
 
 /**
- * A person's profile over the people list, as Notion's People opens a row:
- * beside it (seen 2026-11-15, `?p=…&pm=s`), or in the middle of the window
+ * A person's profile over the people list:
+ * beside it, or in the middle of the window
  * where the address says so (`pm=c`), its bar's "⤢" opening the profile as
  * a page; Escape and the way back close it, and the backdrop in the middle.
  * A person mention pressed in a peek opens the profile in that peek, beside
- * the page or in its middle (`pm=s|c`), as Notion's (seen 2026-11-12);
+ * the page or in its middle (`pm=s|c`);
  * beside it, "»" closes it too and the page makes room.
  */
 export function PersonPeek({ session, workspace, userId, mode = "center", onClose: closeGiven }: {

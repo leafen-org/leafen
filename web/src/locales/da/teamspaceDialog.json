@@ -24,7 +24,7 @@
   "archive": "Arkivér teamområde",
   "restore": "Gendan",
   "restoreTeamspace": "Gendan teamområde",
-  "restoreNoDefault": "For at gendanne dette teamområde kræves et standardteamområde, der ikke er arkiveret.",
+  "restoreNoDefault": "For at gendanne dette teamområde kræves et standardteamområde, der ikke er arkiveret. Gør først et andet teamområde til standard i Indstillinger → Teamområder, og opret et, hvis der ikke er noget.",
   "restoreNotOwner": "Et arkiveret teamområde kan kun gendannes af sine ejere",
   "loadMore": "Indlæs mere",
   "fields": {

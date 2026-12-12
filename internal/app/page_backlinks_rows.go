@@ -43,9 +43,8 @@ func pageBacklinkPathIDs(rows []storedPageBacklink) []string {
 
 // withoutTrashedPageBacklinkSources leaves out the sources in the trash with
 // a page above them: a page under a trashed page, or a database item whose
-// database sits in one, went there with it (loadPageTrashEffects), as
-// Notion's backlinks leave a trashed page's sub-page out (seen 2026-11-24 in
-// Chrome: two backlinks, one once its source's parent was in the trash).
+// database sits in one, went there with it (loadPageTrashEffects), so a
+// trashed page's sub-page is no backlink.
 func withoutTrashedPageBacklinkSources(app core.App, rows []storedPageBacklink) ([]storedPageBacklink, error) {
 	if len(rows) == 0 {
 		return rows, nil
@@ -125,8 +124,7 @@ func loadPageBacklinkRowPages(ctx context.Context, app core.App, principalID, wo
 		if err != nil {
 			return nil, err
 		}
-		// Its times order it among the sources, as Notion lists the last
-		// edited first (seen 2026-11-10).
+		// Its times order it among the sources, the last edited first.
 		pages = append(pages, pageResponse{
 			ID: item.RowID, WorkspaceID: workspaceID, Title: item.Title,
 			ParentID: containers[item.RowID], Icon: item.Icon, IconType: iconType, UntitledName: name,
@@ -145,8 +143,8 @@ func pageBacklinkRowTime(milliseconds int64) string {
 }
 
 // withPageBacklinkRowDatabases names, for each database page source, the
-// inline database between the page that holds it and the item, as Notion's
-// path shows a row's database (seen 2026-11-10: "Top / … / Database").
+// inline database between the page that holds it and the item, as a
+// path shows a row's database ("Top / … / Database").
 func withPageBacklinkRowDatabases(ctx context.Context, app core.App, principalID, workspaceID string, rows []storedPageBacklink) error {
 	locations := newInlineDatabaseLocations(app, principalID, workspaceID).reading(ctx)
 	for index, row := range rows {

@@ -4,10 +4,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/base64"
-	"html"
-	"mime"
 	"net/http"
-	"net/mail"
 	"net/url"
 	"os"
 	"strconv"
@@ -148,22 +145,30 @@ func untitledNotificationPageTitleOf(language string, kind pageNameKind) string 
 	return untitledNotificationPageTitle(language)
 }
 
-// notificationEmailHeadline is a notice's headline in words, a database
-// page's title naming a page closed to its reader "@찾을 수 없음"
-// (notification_reader_mentions.go).
-func notificationEmailHeadline(language string, item storedNotificationEmailItem, actor string) string {
+// notificationEmailTitle is the name of what a notice is about as its words
+// say it, a database page's title naming a page closed to its reader
+// "@찾을 수 없음" (notification_reader_mentions.go), an untitled one by its kind.
+func notificationEmailTitle(language string, item storedNotificationEmailItem) string {
 	plain := notificationEmailLine(closedMentionsInTitle(item.Title, language), notificationEmailTitleRunes)
 	if plain == "" && noticeNamesItsItem(item.ActivityKey) {
 		plain = untitledNotificationPageTitleOf(language, item.NameKind)
 	}
-	title := quotedEmailTitle(language, plain)
 	if plain == "" {
-		plain = strings.Trim(title, "“”")
+		plain = strings.Trim(quotedEmailTitle(language, plain), "“”")
 	}
+	return plain
+}
+
+// notificationEmailHeadline is a notice's headline in words.
+func notificationEmailHeadline(language string, item storedNotificationEmailItem, actor string) string {
+	plain := notificationEmailTitle(language, item)
+	title := quotedEmailTitle(language, plain)
 	switch {
 	// A suggested edit's notice says so (suggestion_thread_words.go).
 	case item.Suggestion != nil && (item.Kind == "comment" || item.Kind == "mention"):
 		return suggestionNoticeHeadline(language, actor, title)
+	case memberAddRequestNotice(item):
+		return memberAddRequestHeadline(language, actor, plain)
 	case item.Kind == "system":
 		return systemNoticeHeadline(language, item.ActivityKey, systemNoticeSubject{Actor: actor, Quoted: title, Plain: plain, Name: item.Title})
 	case language == accountLanguageKo && item.Kind == "mention":
@@ -193,9 +198,11 @@ func notificationEmailHeadline(language string, item storedNotificationEmailItem
 	}
 }
 
-// buildNotificationEmail writes one plain-text message for a person's
-// notifications, with a one-click unsubscribe when the server has a public
-// address.
+// buildNotificationEmail writes one mail for a person's notifications — its
+// subject, the one notice's sentence (several, how many) — as plain text
+// and as a page (mail_message.go,
+// notification_email_html.go), with a one-click unsubscribe when the server
+// has a public address. Times are on the reader's clock, UTC without one.
 func buildNotificationEmail(
 	settings storedAdministratorSettings,
 	recipient string,
@@ -204,10 +211,15 @@ func buildNotificationEmail(
 	actors map[string]string,
 	origin string,
 	unsubscribe string,
+	clock ...*time.Location,
 ) []byte {
+	location := time.UTC
+	if len(clock) > 0 && clock[0] != nil {
+		location = clock[0]
+	}
 	subject := ""
 	if len(items) == 1 {
-		subject = notificationEmailHeadline(language, items[0], notificationEmailItemActor(language, actors, items[0]))
+		subject = notificationEmailSentence(language, items[0], notificationEmailItemActor(language, actors, items[0]))
 	} else if language == accountLanguageKo {
 		subject = "리펜 새 알림 " + strconv.Itoa(len(items)) + "개"
 	} else {
@@ -218,59 +230,49 @@ func buildNotificationEmail(
 		if index > 0 {
 			body.WriteString("\r\n")
 		}
-		body.WriteString(notificationEmailHeadline(language, item, notificationEmailItemActor(language, actors, item)))
+		body.WriteString(notificationEmailSentence(language, item, notificationEmailItemActor(language, actors, item)))
 		body.WriteString("\r\n")
-		preview := notificationEmailLine(item.Preview, notificationEmailPreviewRunes)
-		// Leafen's own notice whose line is names spells them out in full.
-		if line := systemNoticeLine(language, item.ActivityKey, item.Preview); item.Kind == "system" && line != item.Preview {
-			preview = line
+		if preview := notificationEmailPreview(language, item); preview != "" {
+			body.WriteString("  " + strings.ReplaceAll(preview, "\n", "\r\n  ") + "\r\n")
 		}
-		if item.Kind == "invite" {
-			preview = strings.ReplaceAll(strings.ReplaceAll(item.Preview, "\r\n", "\n"), "\r", "\n")
-			preview = inviteMessageQuoted(item.Kind, strings.ReplaceAll(preview, "\n", "\r\n  "))
-		}
-		if preview != "" {
-			body.WriteString("  " + preview + "\r\n")
-		}
-		if strings.HasPrefix(item.ActivityKey, deadlineActivityPrefix) && language == accountLanguageKo {
-			body.WriteString("  리펜에서 [확인]을 누를 때까지 다시 알립니다.\r\n")
-		} else if strings.HasPrefix(item.ActivityKey, deadlineActivityPrefix) {
-			body.WriteString("  Leafen tells you again until you press Acknowledge there.\r\n")
+		if again := notificationEmailAgainLine(language, item); again != "" {
+			body.WriteString("  " + again + "\r\n")
 		}
 		if origin != "" && strings.HasPrefix(item.Target, "/") {
 			body.WriteString("  " + origin + item.Target + "\r\n")
 		}
 	}
 	body.WriteString("\r\n--\r\n")
+	settingsLink, stopLabel, note := "", "Stop activity emails", "Change email notifications in Settings → Notifications."
 	if language == accountLanguageKo {
-		body.WriteString("설정 → 알림에서 이메일 알림을 바꿀 수 있습니다.\r\n")
-		if unsubscribe != "" {
-			body.WriteString("활동 이메일 받지 않기: " + unsubscribe + "\r\n")
-		}
-	} else {
-		body.WriteString("Change email notifications in Settings → Notifications.\r\n")
-		if unsubscribe != "" {
-			body.WriteString("Stop activity emails: " + unsubscribe + "\r\n")
-		}
+		stopLabel, note = "활동 이메일 받지 않기", "설정 → 알림에서 이메일 알림을 바꿀 수 있습니다."
 	}
-	from := (&mail.Address{Name: settings.SenderName, Address: settings.SenderAddress}).String()
-	headers := []string{
-		"From: " + from,
-		"To: " + (&mail.Address{Address: recipient}).String(),
-		"Subject: " + mime.QEncoding.Encode("UTF-8", subject),
-		"Date: " + time.Now().UTC().Format(time.RFC1123Z),
-		"Auto-Submitted: auto-generated",
-		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=UTF-8",
-		"Content-Transfer-Encoding: 8bit",
+	pageSettings := pageNotificationSettingsLink(language, items, origin)
+	if pageSettings.URL != "" {
+		body.WriteString(pageSettings.Label + ": " + pageSettings.URL + "\r\n")
+	}
+	body.WriteString(note + "\r\n")
+	if unsubscribe != "" {
+		body.WriteString(stopLabel + ": " + unsubscribe + "\r\n")
+	}
+	if origin != "" {
+		settingsLink = origin + "/settings?section=notifications"
+	}
+	message := leafenMail{
+		Subject: subject, Language: language, Plain: body.String(), Origin: origin,
+		Body:       notificationEmailBody(language, items, actors, origin, location),
+		Action:     notificationEmailAction(language, items, origin),
+		ButtonLink: pageSettings,
+		FootLinks:  []mailAction{{Label: notificationEmailSettingsLabel(language), URL: settingsLink}, {Label: stopLabel, URL: unsubscribe}},
+		FootNote:   note,
 	}
 	if unsubscribe != "" {
-		headers = append(headers,
-			"List-Unsubscribe: <"+unsubscribe+">",
+		message.Headers = []string{
+			"List-Unsubscribe: <" + unsubscribe + ">",
 			"List-Unsubscribe-Post: List-Unsubscribe=One-Click",
-		)
+		}
 	}
-	return []byte(strings.Join(headers, "\r\n") + "\r\n\r\n" + body.String())
+	return writeLeafenMail(settings, recipient, message)
 }
 
 func notificationEmailUnsubscribeKey(secret string) []byte {
@@ -311,121 +313,4 @@ func notificationEmailUnsubscribeSignature(secret, userID string) string {
 	mac := hmac.New(sha256.New, notificationEmailUnsubscribeKey(secret))
 	mac.Write([]byte(userID))
 	return base64.RawURLEncoding.EncodeToString(mac.Sum(nil))
-}
-
-func notificationEmailUnsubscribePage(language, message, form string) string {
-	lang := "ko"
-	if language != accountLanguageKo {
-		lang = "en"
-	}
-	return "<!doctype html><html lang=\"" + lang + "\"><head><meta charset=\"utf-8\">" +
-		"<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Leafen</title></head>" +
-		"<body style=\"font-family:system-ui,sans-serif;max-width:32rem;margin:4rem auto;padding:0 1rem\">" +
-		"<p>" + html.EscapeString(message) + "</p>" + form + "</body></html>"
-}
-
-func notificationEmailUnsubscribeResponse(event *core.RequestEvent, status int, language, message, form string) error {
-	event.Response.Header().Set("Cache-Control", "no-store")
-	event.Response.Header().Set("Referrer-Policy", "no-referrer")
-	return event.HTML(status, notificationEmailUnsubscribePage(language, message, form))
-}
-
-// notificationEmailUnsubscribeLanguage is the account's language for its
-// unsubscribe pages, or the language the request asks for when the account
-// cannot be read.
-func notificationEmailUnsubscribeLanguage(event *core.RequestEvent, userID string) string {
-	language, err := serverTextLanguage(event.App, userID, event.Request)
-	// dropped read: words' language only; unread, the request's is used
-	if err != nil {
-		return requestTextLanguageIn(event.App, event.Request)
-	}
-	return language
-}
-
-// notificationEmailUnsubscribeInvalid answers a link that names no account
-// in the language the request asks for; a call, which no email's link is,
-// hears it as the API's error (api_page_refusals.go).
-func notificationEmailUnsubscribeInvalid(event *core.RequestEvent) error {
-	language := requestTextLanguageIn(event.App, event.Request)
-	message := "이 링크를 사용할 수 없습니다."
-	if language != accountLanguageKo {
-		message = "This link cannot be used."
-	}
-	return apiPageRefusal(event, http.StatusNotFound, errorCodeNotificationEmailLinkNotFound, notificationEmailUnsubscribeCallWords, func() error {
-		return notificationEmailUnsubscribeResponse(event, http.StatusNotFound, language, message, "")
-	}, apiErrorField{Name: "?token", Problem: "not one of an email Leafen sent"})
-}
-
-const (
-	errorCodeNotificationEmailLinkNotFound = "LEAFEN_NOTIFICATION_EMAIL_LINK_NOT_FOUND"
-	notificationEmailUnsubscribeCallWords  = "Check token: that unsubscribe link isn't one of an email Leafen sent. This is the page " +
-		"an activity email's link opens; PATCH /account/notifications with emailActivity false stops the person's activity emails."
-)
-
-// notificationEmailUnsubscribeLabel names the emails an unsubscribe link
-// stops: activity emails, or one of the digests.
-func notificationEmailUnsubscribeLabel(request *http.Request, language string) string {
-	kind := request.URL.Query().Get("kind")
-	switch {
-	case language == accountLanguageKo && kind == notificationDigestPageUpdates:
-		return "페이지 업데이트 이메일"
-	case language == accountLanguageKo && kind == notificationDigestWorkspace:
-		return "워크스페이스 요약 이메일"
-	case language == accountLanguageKo:
-		return "활동 이메일"
-	case kind == notificationDigestPageUpdates:
-		return "page update emails"
-	case kind == notificationDigestWorkspace:
-		return "workspace digest emails"
-	default:
-		return "activity emails"
-	}
-}
-
-// confirmNotificationEmailUnsubscribe only asks; a link scanner that follows
-// the email link changes nothing.
-func confirmNotificationEmailUnsubscribe(event *core.RequestEvent) error {
-	userID, valid, err := notificationEmailUnsubscribeUser(event.App, event.Request)
-	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeNotificationSettingsFailed, "Couldn’t load the notification settings.", err)
-	}
-	if !valid {
-		return notificationEmailUnsubscribeInvalid(event)
-	}
-	language := notificationEmailUnsubscribeLanguage(event, userID)
-	message, button := notificationEmailUnsubscribeLabel(event.Request, language)+"을 더 받지 않을까요?", "이메일 받지 않기"
-	if language != accountLanguageKo {
-		message, button = "Stop Leafen "+notificationEmailUnsubscribeLabel(event.Request, language)+"?", "Stop emails"
-	}
-	return notificationEmailUnsubscribeResponse(event, http.StatusOK, language, message,
-		`<form method="post"><button type="submit">`+html.EscapeString(button)+`</button></form>`)
-}
-
-// unsubscribeNotificationEmail turns activity emails off, from the confirm
-// page or a mail client's one-click unsubscribe.
-func unsubscribeNotificationEmail(event *core.RequestEvent) error {
-	userID, valid, err := notificationEmailUnsubscribeUser(event.App, event.Request)
-	if err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeNotificationSettingsFailed, "Couldn’t save the notification settings.", err)
-	}
-	if !valid {
-		return notificationEmailUnsubscribeInvalid(event)
-	}
-	off := false
-	input := notificationSettingsInput{EmailActivity: &off}
-	switch event.Request.URL.Query().Get("kind") {
-	case notificationDigestPageUpdates:
-		input = notificationSettingsInput{EmailPageUpdates: &off}
-	case notificationDigestWorkspace:
-		input = notificationSettingsInput{EmailDigest: &off}
-	}
-	if _, err := saveNotificationSettings(event.App, userID, input, time.Now().UTC()); err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeNotificationSettingsFailed, "Couldn’t save the notification settings.", err)
-	}
-	language := notificationEmailUnsubscribeLanguage(event, userID)
-	message := notificationEmailUnsubscribeLabel(event.Request, language) + "을 더 보내지 않습니다. 설정 → 알림에서 다시 켤 수 있습니다."
-	if language != accountLanguageKo {
-		message = "Leafen " + notificationEmailUnsubscribeLabel(event.Request, language) + " are off. Turn them back on in Settings → Notifications."
-	}
-	return notificationEmailUnsubscribeResponse(event, http.StatusOK, language, message, "")
 }

@@ -10,32 +10,29 @@ import (
 )
 
 // A block the person suggested in, still open, turns into another kind of
-// text block where it stands, as Notion's "/" does on a suggested line (seen
-// 2026-11-18 in Chrome, a page and a database page: "/" on the empty line
-// Enter suggested, "제목1" or "번호 매기기 목록" picked — the line is that
-// block, suggested). A block that stands, or someone else's suggestion, is
+// text block where it stands, as "/" does on a suggested line ("/" on the
+// empty line Enter suggested, "제목1" or "번호 매기기 목록" picked — the line
+// is that block, suggested). A block that stands, or someone else's suggestion, is
 // not turned.
 //
 // The picked block is a suggestion of its own, apart from the break that
-// made its line, as Notion's cards are (seen 2026-11-18, a page and a
-// database page's side peek): "추가: 줄바꿈" stays on the line before, with
+// made its line, each with its card: "추가: 줄바꿈" stays on the line
+// before, with
 // its "⏎", and the block's card reads "추가: 블록", then "추가: “hd”" once
 // words go in. Each settles alone: accepting the block keeps it and the
 // break's card stays; rejecting it takes the block away and the break's card
-// stays with its "⏎"; accepting the break then drops the mark. Notion
-// doesn't take the break's rejection (pressed twice, once with the block
-// accepted and once with it rejected: nothing changed), so the break isn't
-// rejected apart from its block (resolveSplitSuggestion). The break is the
+// stays with its "⏎"; accepting the break then drops the mark. The break
+// isn't rejected apart from its block (resolveSplitSuggestion). The break is the
 // line's suggested break (page_suggestion_splits.go) when the line was its
 // suggestion's only block; one of several stays with the others.
 
 // turnBlockSuggestion turns the person's own open suggested block into
 // input.BlockType, a suggestion of its own (input.ID), and answers with that
 // suggestion's thread. With stay it turns within the suggestion it is in,
-// which answers instead: as Notion's Enter on an empty suggested list item
-// turns it to text, and a "/" row picked on a block a menu picked turns it,
-// each card staying as it was (measured 2026-11-18 in Chrome at 1440: "추가:
-// 줄바꿈" then "추가: “q”" in one card; "추가: 블록" then "추가: “k”").
+// which answers instead: Enter on an empty suggested list item turns it to
+// text, and a "/" row picked on a block a menu picked turns it, each card
+// staying as it was ("추가: 줄바꿈" then "추가: “q”" in one card; "추가:
+// 블록" then "추가: “k”").
 func (p *pocketBaseYgoPersistence) turnBlockSuggestion(
 	actorID string, surface suggestionSurface, input suggestionCreateInput, hash string,
 ) (commentMutationResponse, error) {

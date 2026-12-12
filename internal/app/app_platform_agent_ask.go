@@ -140,10 +140,14 @@ func askAppAgentAction(app core.App, usable usableApp, action appManifestAction,
 }
 
 var (
-	appAgentAskRun      = mcpWords{"에이전트가 %s 앱의 “%s” 도구를 쓰려고 합니다.", "An agent wants to use “%[2]s” of the %[1]s app."}
-	appAgentAskAsks     = mcpWords{"이 도구는 실행하기 전에 묻도록 되어 있습니다.", "This tool asks before it runs."}
-	appAgentAskHigh     = mcpWords{"앱이 이 도구를 신중히 허용할 작업으로 표시했습니다.", "The app marks this tool as one to allow with care."}
-	appAgentAskOutside  = mcpWords{"리펜 밖의 것을 바꿉니다.", "It changes things outside Leafen."}
+	appAgentAskRun  = mcpWords{"에이전트가 %s 앱의 “%s” 도구를 쓰려고 합니다.", "An agent wants to use “%[2]s” of the %[1]s app."}
+	appAgentAskAsks = mcpWords{"이 도구는 실행하기 전에 묻도록 되어 있습니다.", "This tool asks before it runs."}
+	// The marks a person reads in Leafen's own approval window for the same
+	// action (appHost.approvalImportant and approvalExternal in the web app's
+	// common words), said of a tool: one mark, the same words wherever it is
+	// asked.
+	appAgentAskHigh     = mcpWords{"앱이 중요하다고 표시한 도구입니다.", "The app marks this tool as important."}
+	appAgentAskOutside  = mcpWords{"이 도구는 리펜 밖에 영향을 줄 수 있습니다(메일 보내기 등).", "This tool can affect things outside Leafen, such as sending mail."}
 	appAgentAskOverseen = mcpWords{"이 조직의 관리자가 앱의 모든 작업을 사람이 허용하도록 했습니다.",
 		"This organization’s administrator has a person allow every action of its apps."}
 	appAgentAskForHour = mcpWords{"이 연결에서 이 도구를 1시간 동안 묻지 않고 씁니다.", "This connection uses this tool without asking for an hour."}

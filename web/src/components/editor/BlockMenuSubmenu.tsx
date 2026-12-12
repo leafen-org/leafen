@@ -62,7 +62,7 @@ export function blockSubmenuChoices(kind: BlockSubmenu, source: BlockSubmenuSour
   const colorName = (color: string) => t(`colors.${color}`, { defaultValue: t("colors.default") });
   const textColorName = (color: string) => t("menu.textColorNamed", { color: colorName(color) });
   const items: Choice[] = kind === "turn" ? (choices ?? blockTurnChoices(selectionCount)).map(turn => ({
-    id: turn.key, label: blockTurnChoiceLabel(turn), turn, checked: activeType === turn.type && turn.type !== "column_list" && !turn.placeIn,
+    id: turn.key, label: blockTurnChoiceLabel(turn), turn, checked: turnChoiceChosen(activeType, turn),
   })) : kind === "direction" && direction ? TEXT_DIRECTIONS.map(value => ({
     id: value, label: t(`direction.${value}`), direction: value, checked: direction.active === value,
   })) : kind === "color" ? [
@@ -75,22 +75,21 @@ export function blockSubmenuChoices(kind: BlockSubmenu, source: BlockSubmenuSour
     ...BLOCK_HANDLE_BACKGROUND_COLORS.map(color => ({ id: `background:${color}`, color, label: colorName(color), checked: activeColor === color })),
   ] : kind === "more" || kind === "duplicate" || kind === "openWith" ? (entries ?? []).map(entry => ({ id: entry.id, label: entry.label, entry, checked: false }))
     // "맞춤 ›" lists its three alignments under its name, a 20px mark before
-    // each word, no check at the block's own, as Notion's for a picture, a
-    // video, a PDF and an embed alike (seen 2026-11-27 at 1440, dpr 1).
+    // each word, no check at the block's own, for a picture, a video, a PDF
+    // and an embed alike.
     : kind === "align" && alignment ? (["left", "center", "right"] as const).map((value, index) => ({ id: value, label: t(`align.${value}`),
       group: index === 0 && !phone ? t("media.fit") : undefined, checked: alignment.active === value,
       entry: { id: value, label: t(`align.${value}`), icon: <ImageAlignIcon align={value} size="regular" />, run: () => alignment.onSelect(value) } }))
     // A button's "효과 클릭 ›": "컨페티" then "미적용", each by its mark, its own checked, no name over
-    // them, as Notion's (seen 2026-12-06 at 1440, dpr 1: a burst of rays, an x in a circle).
+    // them (a burst of rays, an x in a circle).
     : kind === "clickEffect" && clickEffect ? (["confetti", "none"] as const).map(value => ({ id: value, label: t(`menu.clickEffects.${value}`),
       checked: clickEffect.active === value, entry: { id: value, label: t(`menu.clickEffects.${value}`),
         icon: value === "confetti" ? <ConfettiBurstIcon size="regular" /> : <XCircleOutlineIcon size="regular" />, run: () => clickEffect.onSelect(value) } }))
     : (kind === "listFormat" || kind === "language") && (kind === "language" ? language : listFormat) ? (() => {
       const own = (kind === "language" ? language : listFormat)!;
       // A list's format and a quote's size are words alone under the
-      // submenu's name, with no check, as Notion's (seen 2026-11-10); a code
-      // block's language is checked, under its name "언어" too (Notion's,
-      // seen 2026-11-27 in Chrome at 1440 in two tabs).
+    // submenu's name, with no check; a code
+    // block's language is checked, under its name "언어" too.
       const heading = phone ? undefined : kind === "listFormat" ? listFormat?.label ?? t("menu.listFormat")
         : kind === "language" ? t("menu.codeLanguage") : undefined;
       return own.formats.map(([format, marker], index) => ({ id: format, label: marker, group: index === 0 ? heading : undefined,
@@ -104,6 +103,12 @@ export function blockSubmenuChoices(kind: BlockSubmenu, source: BlockSubmenuSour
 }
 
 /** A turn's mark: the turn mark for a media or file block's own (mediaTurn), else the block it makes. */
+/** Whether a turn row is the kind the blocks are now: checked in "전환" and in the search's "전환" alike (a code
+ * block's "코드", a heading's "제목2", a to-do's "할 일 목록" found by their names, each checked). */
+export function turnChoiceChosen(activeType: GraphBlockType | "mixed", turn: BlockTurnChoice) {
+  return activeType === turn.type && turn.type !== "column_list" && !turn.placeIn;
+}
+
 export function turnChoiceMark(turn: BlockTurnChoice) {
   return mediaTurn(turn) ? <TurnIntoIcon size="regular" /> : <BlockIcon type={turn.placeIn ? "link_to_page" : turn.type} size="regular" />;
 }
@@ -116,7 +121,7 @@ export function blockSubmenuGlyph(item: Choice) {
 }
 
 /** A color row's mark: "A" in a text color, a background's fill (none for
- * "기본 배경"), its edge a faint line of its own color, as Notion's. */
+ * "기본 배경"), its edge a faint line of its own color. */
 export function BlockColorSwatch({ color, className, chosen }: { color: string; className?: string; chosen?: boolean }) {
   const background = color.endsWith("_background");
   return <span className={`${styles.colorSwatch} ${className ?? ""}`} data-color={color} data-chosen={chosen || undefined} aria-hidden="true"
@@ -131,7 +136,7 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
   kind: BlockSubmenu; main: RefObject<HTMLDivElement | null>; mainPlace?: { left: number; top: number };
   triggerRef: RefObject<HTMLButtonElement | null>; menuRef: RefObject<HTMLDivElement | null>;
   menuOptions: NonNullable<Parameters<typeof useNativeMenu>[0]["menuOptions"]>; focusOnOpen: boolean;
-  /** Opened by the keys (→, Enter): its row is ringed, its tip shown, at once, as Notion's (seen 2026-11-01, 2026-11-11). */
+  /** Opened by the keys (→, Enter): its row is ringed, its tip shown, at once. */
   openedByKeys?: boolean;
   activeColor: string; activeType: GraphBlockType | "mixed"; selectionCount: number;
   onBack(): void; onClose(): void; onColor(color: string): void; turnInto(choice: BlockTurnChoice): void;
@@ -152,9 +157,9 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
   const { label, items } = blockSubmenuChoices(kind, { activeColor, activeType, selectionCount, direction, entries, choices, alignment, listFormat, language, clickEffect },
     t, { phone, recent });
   // Beside the menu, 4px over its edge, centred on its row and at most 70%
-  // of the window tall, 12px from the window's edges, as Notion's block menu
-  // submenus open, long or short (seen 2026-11-09, 779-tall window: "전환",
-  // "색" 545 high centred on their rows, "스킬" 123; 873 tall: 611).
+  // of the window tall, 12px from the window's edges, as every block menu
+  // submenu opens, long or short (in a 779-tall window "전환" and "색" 545
+  // high centred on their rows, "스킬" 123; 873 tall: 611).
   const place = usePopoverPlacement(ref, (_size, viewport) => {
     const box = main.current?.getBoundingClientRect(), row = triggerRef.current?.getBoundingClientRect();
     return { anchor: { top: row?.top ?? 0, bottom: row?.bottom ?? 0, left: box?.left ?? 0, right: box?.right ?? 0 },
@@ -163,14 +168,12 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
     { kind: "menu", inside: () => [main.current], onEscape: onBack, onOutsidePress: onClose, returnFocusRef: triggerRef,
       // Closed by the pointer moving on to another row's submenu, it leaves
       // the focus there: given back to its own row, it closed the one just
-      // opened (2026-11-09: from "색" on to "전환" opened nothing; Notion's
-      // opens it).
+  // opened (from "색" on to "전환" opened nothing).
       shouldRestoreFocus: () => !main.current?.querySelector('[aria-expanded="true"]') });
   const pageIn = useTurnPageInRow(onPageIn, ref, onBack), openPageIn = pageIn.open;
   // It opens lighting its first row however it was opened, the block's own
-  // choice keeping only its check, as Notion's "전환" and "색" (seen
-  // 2026-11-14 and again 2026-11-15 at 1440, after the press only: a heading's
-  // "전환" opened by the pointer, a click or → lit "텍스트", ↓ then "제목1").
+  // choice keeping only its check, in "전환" and "색" alike (a heading's
+  // "전환" opened by the pointer, a click or → lights "텍스트", ↓ then "제목1").
   const picker = useNativeMenu({ items, open: place !== null, menuRef: ref, label, menuOptions,
     focusOnOpen, firstKey: items[0]?.id,
     keyOf: item => item.id, textOf: item => item.label, onAction: item => {
@@ -187,19 +190,18 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
   const choice = focused === null ? undefined : picker.state.collection.getItem(focused)?.value?.item as Choice | undefined;
   // As the slash menu's: the row a press opens the list on (the block's own
   // type) shows no tip and no ring until the keys or the pointer move; opened
-  // by the keys it is ringed with its tip at once, as the keys' row is
-  // (Notion, seen 2026-11-01 and 2026-11-11). So is one the pointer opens
+  // by the keys it is ringed with its tip at once, as the keys' row is.
+  // So is one the pointer opens
   // while a key came after the last press (keyCameLast) — ⌘/, Escape or ↓
   // since the menu's handle was pressed, if it was: the keys lead its look
   // however it opened, and the pointer's rows take the ring as it moves on.
   // "언어" and "목록 형식" start shaded all the same, a key moving in them
-  // ringing its row. Notion's (measured 2026-11-27 in Chrome at 1440, dpr 2,
-  // in two tabs at different times, after the action only: ⌘/ from a chosen
-  // block or from the text, or the handle pressed and ↓, then the pointer
-  // resting on "색 ›", "전환 ›" or a database's "복제 ›" ringed its first row,
-  // "전환" with its tip, and the row the pointer moved on to in it; the handle
-  // pressed alone shaded it, the pointer's rows shaded with the tip; "언어 ›"
-  // shaded "ABAP" either way, ↓ then ringing "Agda", and "목록 형식 ›" "기본").
+  // ringing its row: ⌘/ from a chosen block or from the text, or the handle
+  // pressed and ↓, then the pointer resting on "색 ›", "전환 ›" or a
+  // database's "복제 ›" rings its first row, "전환" with its tip, and the row
+  // the pointer moves on to in it; the handle pressed alone shades it, the
+  // pointer's rows shaded with the tip; "언어 ›" shades "ABAP" either way, ↓
+  // then ringing "Agda", and "목록 형식 ›" "기본".
   const keysLead = () => kind !== "language" && kind !== "listFormat" && keyCameLast();
   const [openedLed] = useState(() => openedByKeys || keysLead());
   const [movedBy, setMovedBy] = useState<"keys" | "pointer" | null>(null);
@@ -207,8 +209,8 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
   const pageOwner = useRef(onPageIn); pageOwner.current = onPageIn;
   useEffect(() => () => pageOwner.current?.(null), []);
   useLayoutEffect(() => { if (choice && !choice.turn?.placeIn) onPageIn?.(null); }, [focused]);
-  // A phone's "블록 색상" ticks and rings the block's own color, as Notion's;
-  // a block of the default text color has neither there (seen 2026-11-14).
+  // A phone's "블록 색상" ticks and rings the block's own color; a block of
+  // the default text color has neither there.
   const phoneChosen = (item: Choice) => phone && item.checked && Boolean(item.color) && item.color !== "default" && !item.recent;
   const groups: { label?: string; items: Choice[] }[] = [];
   for (const item of items) {
@@ -227,14 +229,14 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
           {({ labelProps }) => <>
             {item.color ? <BlockColorSwatch color={item.backgroundDefault ? "default_background" : item.color}
               className={phone ? phoneStyles.swatch : undefined} chosen={phoneChosen(item)} />
-              : kind === "duplicate" || kind === "listFormat" ? null : <span className={styles.turnGlyph} aria-hidden="true">
+              : kind === "duplicate" || kind === "listFormat" ? null : <span className={styles.turnGlyph} aria-hidden="true" data-phone-menu-mark="">
                 {blockSubmenuGlyph(item)}
               </span>}
             <span {...labelProps} className={item.color ? undefined : styles.turnName}>{item.label}</span>
             {item.id === "align" && kind === "more" ? <ChevronRight size="small" aria-hidden="true" /> : null}
             {item.turn?.placeIn ? <ChevronRight className={styles.menuChevron} size="small" aria-hidden="true" />
               : item.checked && !item.color && kind !== "align" || phoneChosen(item) ? <CheckIcon className={phone ? phoneStyles.check : styles.colorCheck} size={phone ? "page" : "small"} aria-hidden="true" /> : null}
-            {/* A phone's list shows no keys, as Notion's. */}
+            {/* A phone's list shows no keys. */}
             {item.recent && !phone ? <span className={styles.menuShortcut} aria-hidden="true">{shortcutCompactLabel("blockColor")}</span> : null}
             {item.entry?.hint && !phone ? <span className={styles.menuShortcut} aria-hidden="true">{item.entry.hint}</span> : null}
           </>}
@@ -256,7 +258,7 @@ export function BlockMenuSubmenu({ kind, main, mainPlace, triggerRef, menuRef: r
         picker.menuProps.onKeyDown?.(event);
       }}>
       {phone ? <PhoneMenuHeader title={kind === "color" ? t("menu.phoneColorTitle") : label} onClose={onClose} /> : null}
-      {/* A phone's groups stand apart on the screen, as Notion's (PhoneMenu.module.css). */}
+      {/* A phone's groups stand apart on the screen (PhoneMenu.module.css). */}
       {groups.map(group => phone ? <div key={group.label ?? kind} className={phoneStyles.section}>
         {group.label ? <div className={phoneStyles.label}>{group.label}</div> : null}
         <div className={phoneStyles.rows} role={group.label ? "group" : undefined} aria-label={group.label}>{group.items.map(row)}</div>

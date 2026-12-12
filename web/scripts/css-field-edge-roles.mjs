@@ -1,50 +1,46 @@
-// A text field's edge has its role, as Notion's TextInput draws it (seen
-// 2026-11-24 in Chrome at 1685, dark, in its ⌘K link field, emoji search,
-// property name, share invite and page menu search, and its token sheet for
-// light): 1px of borPriTra outside at rest and under the pointer, Notion's
-// input ring inpBluFocRin while typed in (app/globals.css --name-field-*).
+// A text field's edge has its role: 1px of the field line outside at rest
+// and under the pointer, the blue input ring while typed in
+// (app/globals.css --name-field-*).
 //
 // So a field's rule draws its edge — a border, a border colour, an outline or
 // a 1px ring — only from the field's tokens: --name-field-ring… (its rest,
-// focus and apart rings), --button-outline (borPriTra, for a field drawn with
+// focus and apart rings), --button-outline (for a field drawn with
 // its own 1px border, as the developer pages' are), --focus, the keys' ring,
 // and a menu's or a filter's own field tokens
 // (--menu-field-ring, the --menu-search-… rings, --filter-field-ring and
-// --filter-text-focus), and a form's answer its --form-answer-ring (Notion's
-// form page rings a typed, dated or dropped-down answer inside in borStr, seen
-// 2026-11-24). A rule is a field's when each of its selectors ends on a text
+// --filter-text-focus), and a form's answer its --form-answer-ring (a form
+// page rings a typed, dated or dropped-down answer inside in the strong
+// line). A rule is a field's when each of its selectors ends on a text
 // input or textarea, or on a class named …Input, …Search, …Field, …Textarea
-// or …Composer(Box) — a comment's field, which Notion draws with no edge at
-// rest and its input ring while typed in (seen 2026-11-24) — or when it sets a
+// or …Composer(Box) — a comment's field, drawn with no edge at
+// rest and its input ring while typed in — or when it sets a
 // menu search's --menu-search-rest-ring. A field refusing its words is ringed
-// by app/fieldRefusal.css alone (--field-red-ring, Notion's inpRedFocRin, over
+// by app/fieldRefusal.css alone (--field-red-ring, over
 // its rest ring once the focus has left it), so no field's rule draws an edge for a refused state
 // ([aria-invalid], [data-invalid], refused, wrong …) but those kept below. A line on one side only (a phone
-// sheet's row rule) is not an edge. The fields below keep another edge where
-// Notion was seen drawing one, each with where; the pictures of other apps'
-// screens keep theirs.
+// sheet's row rule) is not an edge. The fields below keep another edge, each
+// with why; the pictures of other apps' screens keep theirs.
 //
 // A button's edge reads a colour by its role too, and no button's rule
 // writes a colour out, so a theme and high contrast reach every edge
-// (2026-11-24: the share panel's copy button wrote borPriTra out for each
-// theme, and five outlined buttons read a field's old input border that no
-// Notion edge uses). Notion's buttons take three edges (each seen 2026-11-24
-// in Chrome at 1685, dark, from their style, light from its token sheet):
-// - an outlined button's 1px line is borPriTra, --button-outline — settings
+// (2026-11-24: the share panel's copy button wrote its line out for each
+// theme, and five outlined buttons read a field's old input border).
+// Buttons take three edges:
+// - an outlined button's 1px line, --button-outline — settings
 //   rows' choices and buttons, a device's sign-out, the cover's upload, a
 //   view's and a page's icon button beside its name, a form's link copy and
-//   file upload, a split button's line (and 2026-10-30, 2026-11-18);
-// - a choice tile's is borPri, --choice-tile-edge — a view's layout tiles and
+//   file upload, a split button's line;
+// - a choice tile's, --choice-tile-edge — a view's layout tiles and
 //   a new database's feature chips;
-// - a raised one's is its small outline shadow shaOutSm,
+// - a raised one's, its small outline shadow,
 //   --shadow-outline-small — the sidebar's card, the icon button.
-// So a button's edge never reads the border colour itself (--border-default,
-// borPri): 31 rules did, never compared with Notion's. Nor does a line at a
+// So a button's edge never reads the border colour itself (--border-default):
+// 31 rules did. Nor does a line at a
 // button's start or end, the line between buttons side by side (a row's
 // line under it is the list's, not the button's): an outlined group's is
-// borPriTra, --button-outline (the split "새로 만들기"), a raised tool group's
-// borSecTra, --tool-group-line (a board card's tools; both seen 2026-11-24,
-// and two such lines read --border-default). A rule is a button's
+// --button-outline (the split "새로 만들기"), a raised tool group's
+// --tool-group-line (a board card's tools; two such lines read
+// --border-default). A rule is a button's
 // when each of its selectors ends on a button or a class named …Button,
 // button, outlined, …Secondary, secondary, …Action, action, retry, reopen or
 // deny, or it composes a button's line (ButtonLine.module.css).
@@ -54,17 +50,17 @@ import { join, relative } from 'node:path'
 
 // Fields drawn with another edge: [file, the rule's selector, why].
 const KEPT = [
-  ['components/database/AutomationConditionPicks.module.css', ':global([data-theme="dark"]) .field', "Notion's automation condition fields ring in the older dark rgba(255,255,255,.094) (seen 2026-11-17)"],
-  ['components/database/AutomationConditionValuePopover.module.css', ':global([data-theme="dark"]) .search', "Notion's automation condition fields ring in the older dark rgba(255,255,255,.094) (seen 2026-11-17)"],
-  ['components/database/AutomationRelationCondition.module.css', ':global([data-theme="dark"]) .search', "Notion's automation condition fields ring in the older dark rgba(255,255,255,.094) (seen 2026-11-17)"],
-  ['components/developers/InternalConnection.module.css', '.search', "the developer pages' text field line, borPriTra inside (InternalConnectionWebhooks .textField, seen 2026-11-21)"],
-  ['components/teamspace/TeamspaceSettings.module.css', '.confirm input', "a typed confirmation's field: Notion's confirmDialogInput, 1px borPri on bacSec (read in its code 2026-11-29)"],
-  ['components/teamspace/TeamspaceSettings.module.css', '.confirm input[aria-invalid="true"]', "a typed confirmation's refused field: its line redBorStr inside the red ring, as Notion's confirmDialogInput (read in its code 2026-11-29)"],
-  ['components/database/PropertyDateEditor.module.css', '.input[aria-invalid="true"], .pair:has(> .input[aria-invalid="true"])', "a date window's field it cannot read: Notion's inline 2px older-red ring inside (seen 2026-11-29, a date property's, a time's and a mention's)"],
+  ['components/database/AutomationConditionPicks.module.css', ':global([data-theme="dark"]) .field', "the automation condition fields ring in the older dark rgba(255,255,255,.094)"],
+  ['components/database/AutomationConditionValuePopover.module.css', ':global([data-theme="dark"]) .search', "the automation condition fields ring in the older dark rgba(255,255,255,.094)"],
+  ['components/database/AutomationRelationCondition.module.css', ':global([data-theme="dark"]) .search', "the automation condition fields ring in the older dark rgba(255,255,255,.094)"],
+  ['components/developers/InternalConnection.module.css', '.search', "the developer pages' text field line inside (InternalConnectionWebhooks .textField)"],
+  ['components/teamspace/TeamspaceSettings.module.css', '.confirm input', "a typed confirmation's field: 1px of the border colour on the secondary ground"],
+  ['components/teamspace/TeamspaceSettings.module.css', '.confirm input[aria-invalid="true"]', "a typed confirmation's refused field: its strong red line inside the red ring"],
+  ['components/database/PropertyDateEditor.module.css', '.input[aria-invalid="true"], .pair:has(> .input[aria-invalid="true"])', "a date window's field it cannot read: a 2px older-red ring inside (a date property's, a time's and a mention's)"],
 ]
 // Buttons drawn with a colour written out: [file, the rule's selector, why].
 const KEPT_BUTTONS = [
-  ['components/database/DatabasePeopleDateCells.module.css', '.dateGrid button:hover', "Notion's date grid day under the pointer, #2783de 2px inside in every contrast (seen 2026-11-21)"],
+  ['components/database/DatabasePeopleDateCells.module.css', '.dateGrid button:hover', "the date grid's day under the pointer, #2783de 2px inside in every contrast"],
 ]
 // Pictures of other apps' screens and the public site's own look.
 const PICTURES = [
@@ -76,7 +72,7 @@ const REFUSED_STATE = /\[(?:aria-invalid|data-invalid|data-field-refused|data-mi
 const NOT_TEXT = /\[type="?(?:checkbox|radio|range|color|file|hidden|button|submit|reset|image)"?\]|\[role="?switch"?\]/u
 const FIELD_CLASS = /\.(?:[\w-]*(?:Input|Search|Field|Textarea|Composer|ComposerBox)|input|search|field|textarea|composer)(?![\w-])/u
 const BUTTON_PART = /^(?:button\b|.*\.(?:[\w-]*Button|button|outlined|[\w-]*Secondary|secondary|[\w-]*Action|action|retry|reopen|deny)(?![\w-]))/u
-// The border colour itself, borPri: a choice tile reads it as --choice-tile-edge.
+// The border colour itself: a choice tile reads it as --choice-tile-edge.
 const BORDER_ITSELF = /var\(--border-default\b/u
 // A colour by its role: a custom property read whole or mixed with another or
 // none, the words' own colour, or none.

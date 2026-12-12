@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Korisnici",
+    "managed": "Upravljani računi",
     "email": "Dostava e-pošte",
     "providers": "Registracija i prijava",
     "map": "Karta",
     "updates": "Ažuriranja",
     "newVersion": "Dostupna nova verzija",
     "data": "Sigurnosne kopije",
-    "apps": "Aplikacije",
+    "apps": "Katalog aplikacija",
     "tunnel": "Pristup izvana",
     "general": "Općenito",
     "standby": "Rezervni poslužitelj",
-    "restore": "Vraćanje i premještanje"
+    "restore": "Vraćanje i premještanje",
+    "services": "Usluge"
+  },
+  "page": {
+    "title": "Administracija poslužitelja",
+    "back": "Natrag na Leafen",
+    "readFailed": "Nije moguće učitati administraciju poslužitelja.",
+    "unanswered": "Poslužitelj još nije odgovorio."
   },
   "email": {
     "title": "SMTP slanje e-pošte",
@@ -204,6 +212,12 @@
     "confirmResetLinkDetail": "Odjavljuju se iz svih preglednika i aplikacija, prekidaju im se AI veze i lozinka prestaje vrijediti. Dobivate poveznicu kojom mogu odabrati novu.",
     "passwordResetLink": "Prekinuli ste sve prijave i AI veze za račun {{name}} i izradili poveznicu za odabir nove lozinke.",
     "twoStepTurnedOff": "Isključili ste dvostupanjsku provjeru za račun {{name}}. Ako ovaj poslužitelj šalje poštu, korisnik će dobiti e-mail o tome.",
+    "ownerBadge": "Vlasnik poslužitelja",
+    "handOnOwnership": "Prenesi vlasništvo poslužitelja",
+    "confirmHandOnOwnership": "Želite li prenijeti vlasništvo nad ovim poslužiteljem na {{name}}?",
+    "confirmHandOnOwnershipDetail": "Nakon toga samo novi vlasnik dodaje i uklanja administratore poslužitelja ili ponovno prenosi vlasništvo. Vi ostajete administrator poslužitelja.",
+    "handOnOwnershipAction": "Prenesi",
+    "ownershipHandedOn": "Račun {{name}} sada je vlasnik poslužitelja.",
     "deviceCodeRestricted": "Njihova organizacija od svojih ljudi traži da se prijavljuju lozinkom i dvostupanjskom provjerom, a ne kodom uređaja. Neka se prijave svojom e-poštom, lozinkom i dvostupanjskim kodom; ako nemaju lozinku, poništite je kako bi dobili poveznicu za odabir nove."
   },
   "backup": {
@@ -283,10 +297,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Zadnja provjera: {{time}}",
     "dailyCheck": "Dnevna provjera novih verzija",
-    "checkHelp": "Jednom dnevno provjerava je li se promijenio potpisani podatak o izdanju (najnovija verzija, sigurnosna oznaka, popis sponzora) i preuzima ga kad jest. Ne šalje se nikakav podatak o radnom prostoru, računu ni korištenju. Sponzorstva financiraju razvoj Leafena.",
+    "checkHelp": "Jednom dnevno provjerava je li se promijenila potpisana informacija o izdanju (najnovija verzija, sigurnosna oznaka) i dohvaća je ako jest. Ne šalje se nikakav podatak o radnom prostoru, računu ni korištenju.",
     "checkEnvironmentOff": "Provjera je isključena varijablom poslužiteljskog okruženja LEAFEN_UPDATE_CHECK=off pa se koriste samo podaci priloženi uz izdanje.",
     "sponsor": "Sponzorska zahvala",
-    "sponsorHelp": "Prikazuje Leafenovu zahvalu na ovom poslužitelju: stavku “Podrži Leafen na GitHubu” u izborniku radnog prostora, svakoj osobi dok je jednom ne pritisne, i sponzore koji financiraju Leafen gdje god im se aplikacija zahvaljuje. Kad je isključeno, ovdje nitko ne vidi ni jedno ni drugo. Ne bilježi se tko je što vidio.",
+    "sponsorHelp": "Na ovom poslužitelju prikazuje stavku „Podržite Leafen na GitHubu” u izborniku radnog prostora svakoj osobi dok je jednom ne pritisne. Kada je isključeno, ovdje je nitko ne vidi. Ne bilježi se tko ju je vidio.",
     "sponsorEnvironmentOff": "Isključeno je za cijeli ovaj poslužitelj varijablom okruženja poslužitelja LEAFEN_SPONSOR_CREDIT=off, pa ostaje isključeno bez obzira na to što kaže ovaj prekidač.",
     "appAutoUpdate": "Automatsko ažuriranje aplikacije Leafen",
     "appAutoUpdateHelp": "Preuzima noviju verziju u pozadini, provjerava tko ju je izradio i prebacuje se pri ponovnom pokretanju aplikacije. Čuva se kopija podataka, a verzija koja se ne uspije pokrenuti vraća se na prethodnu.",
@@ -310,7 +324,10 @@
     "attributionPlaceholder": "Atribucija koju pružatelj pločica zahtijeva",
     "attributionUrl": "Veza atribucije",
     "otherServers": "Za drugi poslužitelj pločica unesite adresu s oznakama {z}, {x} i {y} zajedno s atribucijom koju zahtijeva njegov pružatelj.",
-    "outwardOff": "Vanjske veze ovog poslužitelja su isključene (pristup izvana), pa crta samo poslužitelj pločica unutar njegove mreže; inače karte prikazuju priloženi obris."
+    "outwardOff": "Vanjske veze ovog poslužitelja su isključene (pristup izvana), pa crta samo poslužitelj pločica unutar njegove mreže; inače karte prikazuju priloženi obris.",
+    "tileUrlInvalid": "Unesite adresu pločice koja počinje s http:// ili https:// i sadrži {z}, {x} i {y}.",
+    "attributionRequired": "Unesite atribuciju koju zahtijeva pružatelj pločica.",
+    "attributionUrlInvalid": "Unesite poveznicu atribucije kao adresu koja počinje s http:// ili https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Ovaj poslužitelj radi u kontejneru u kojem se ne čuva nijedna mapa za sigurnosne kopije: mapa ovdje nestaje kad se poslužitelj ponovno implementira, kao što se događa s ažuriranjem. Umjesto toga izradite sigurnosnu kopiju na WebDAV poslužitelju ili S3-kompatibilnom spremištu ili izradite datoteku sigurnosne kopije za preuzimanje.",
@@ -673,6 +690,7 @@
       "permissionAdded": "Novo",
       "permissionsDropped": "Što više ne smije raditi",
       "nameLooksLike": "Njegovo ime sliči na {{name}}. Prije instalacije provjerite je li doista od onoga od koga tvrdi da dolazi.",
+      "makerLooksLike": "Aplikacija navodi {{name}} kao svog proizvođača, ali to nije potvrđeno. Prije instalacije provjerite je li doista od onoga od koga tvrdi da jest.",
       "leafen": "Leafen",
       "revoked": "Katalog aplikacija opozvao je ovu verziju pa se ne može instalirati. Učitajte drugu verziju. Razlog: {{reason}}",
       "needsLeafen": "Ova aplikacija zahtijeva Leafen {{version}} ili noviju verziju pa je ovaj poslužitelj ne može instalirati.",
@@ -689,12 +707,15 @@
       "showMore_few": "Prikaži još {{count}}",
       "showMore_other": "Prikaži još {{count}}",
       "whoTitle": "Tko je može koristiti",
-      "whoNote": "To možete promijeniti u bilo kojem trenutku u Postavkama → Poslužitelj → Aplikacije.",
-      "credentialsNote": "Svaka ih osoba unosi u prozoru Leafena i aplikacija ih nikada ne vidi. Isključite to ili ih sve opozovite u Postavkama → Poslužitelj → Aplikacije.",
+      "whoNote": "Nakon instalacije svi članovi svake organizacije mogu je koristiti u okviru gornjih dopuštenja (gosti ne mogu). Vlasnik ili administratori svake organizacije mogu je isključiti u odjeljku Postavke → Organizacija → Aplikacije.",
+      "credentialsNote": "Svaka ih osoba unosi u prozoru Leafena, a aplikacija ih nikada ne vidi. Isključite to ili ih sve opozovite u odjeljku Administracija poslužitelja → Katalog aplikacija.",
       "permissionsTitle": "Što ova aplikacija smije raditi",
       "noPermissions": "Ne pristupa podacima osoba ni vanjskim adresama",
       "unreviewedWarning": "Vjerujem izrađivaču ove aplikacije (nijedan katalog aplikacija nije ju pregledao).",
       "acknowledgeFirst": "Da biste je instalirali, u nastavku označite „Vjerujem onome tko je izradio ovu aplikaciju“.",
+      "acknowledgeFirstUpdate": "Za ažuriranje označite „Vjerujem tvorcu ove aplikacije“ u nastavku.",
+      "acknowledgeFirstReinstall": "Za ponovnu instalaciju označite „Vjerujem tvorcu ove aplikacije“ u nastavku.",
+      "acknowledgeFirstDowngrade": "Za instalaciju starije verzije označite „Vjerujem tvorcu ove aplikacije“ u nastavku.",
       "install": "Instaliraj",
       "update": "Ažuriraj",
       "permissionsAdded": "Što novo smije raditi",
@@ -715,7 +736,7 @@
       "personAccess_read": "Čitati stranice koje osoba koja je koristi može vidjeti",
       "personAccess_content": "Čitati i uređivati ono što osoba koja je koristi može uređivati",
       "personAccess_structure": "Mijenjati stranice, baze podataka i njihovu strukturu onoliko koliko osoba koja je koristi može",
-      "personAccess_admin": "Raditi s administratorskim pravima kad je koristi administrator",
+      "personAccess_admin": "Mijenjati stranice, baze podataka i njihovu strukturu u mjeri u kojoj to može osoba koja ih upotrebljava, te postavke i članove radnog prostora kada ga upotrebljava njegov vlasnik",
       "directAddress": "Povezati se izravno na {{detail}} i razmjenjivati podatke s tom adresom",
       "relayAddress": "Slati zahtjeve na {{detail}} preko ovog poslužitelja",
       "privateNetwork": "Doći do {{detail}} na vašoj privatnoj mreži preko ovog poslužitelja",
@@ -841,7 +862,7 @@
     "strict": {
       "title": "Aplikacije se povezuju samo preko ovog poslužitelja",
       "body": "Aplikacije se na druga web-mjesta povezuju preko ovog poslužitelja, nikad izravno. Svaka se veza bilježi.",
-      "byOrganization": "Ili samo za ove organizacije:"
+      "byOrganization": "Ili samo za:"
     },
     "homeScreen": {
       "title": "Aplikacije početnog zaslona",
@@ -921,7 +942,8 @@
         "realtime": "Poruka sobe",
         "long": "Dugotrajno",
         "roomLoop": "Petlja sobe",
-        "automation": "Automatizacija"
+        "automation": "Automatizacija",
+        "endpoint": "Krajnja točka"
       },
       "status": {
         "ok": "dovršeno",
@@ -970,7 +992,10 @@
         "default": "Zadano za aplikaciju ({{zone}})",
         "server": "Vrijeme poslužitelja ({{offset}})",
         "eachPerson": "vremenska zona svake osobe"
-      }
+      },
+      "showLog": "Prikaži log",
+      "hideLog": "Sakrij log",
+      "logCut": "Log ovog izvršavanja dosegnuo je veličinu koju jedno izvršavanje zadržava; retci napisani nakon toga nisu zadržani."
     },
     "guests": {
       "open": "Gosti",
@@ -1060,7 +1085,7 @@
         "url": "Adresa",
         "file": "Datoteka"
       },
-      "key": "ključ {{fingerprint}}",
+      "key": "Ključ {{fingerprint}}",
       "apps_one": "{{count}} aplikacija",
       "apps_few": "{{count}} aplikacije",
       "apps_other": "{{count}} aplikacija",
@@ -1073,6 +1098,7 @@
       "publicKey": "Ključ razvijatelja kataloga",
       "add": "Dodaj",
       "uploadTitle": "Dodaj katalog iz datoteke (za poslužitelj bez interneta)",
+      "uploadReplaces": "Datoteka potpisana ključem kataloga koji već postoji zamjenjuje taj katalog, a ne dodaje novi.",
       "bundleName": "Naziv kataloga",
       "bundleKey": "Ključ razvijatelja kataloga",
       "bundleFile": "Odaberi datoteku kataloga",
@@ -1190,6 +1216,36 @@
       "leftRows": "Retci koje je aplikacija unijela u {{name}}: ostaju kako jesu",
       "behind": "{{line}} — gdje se prethodno ažuriranje nije dovršilo"
     },
+    "agentWords": {
+      "title": "Što se mijenja u riječima koje dobivaju agenti",
+      "action": {
+        "add": "Nova radnja za agente: {{name}}",
+        "remove": "Radnja koju agenti više ne dobivaju: {{name}}",
+        "name": "Naziv radnje",
+        "description": "{{name}}: opis",
+        "input": "{{name}}: ulaz"
+      },
+      "summary": "Sažetak aplikacije",
+      "instructions": "Upute za agente",
+      "resource": {
+        "add": "Novi resurs: {{name}}",
+        "remove": "Uklonjen resurs: {{name}}",
+        "name": "Naziv resursa",
+        "action": "{{name}}: radnja koju čita"
+      },
+      "prompt": {
+        "add": "Novi prompt: {{name}}",
+        "remove": "Uklonjen prompt: {{name}}",
+        "name": "Naziv prompta",
+        "template": "{{name}}: sadržaj prompta"
+      },
+      "input": {
+        "added": "nova polja {{names}}",
+        "changed": "promijenjena polja {{names}}",
+        "removed": "uklonjena polja {{names}}",
+        "form": "ista polja u drugom obliku"
+      }
+    },
     "people": {
       "open": "Odabrane osobe ({{count}})",
       "title": "Tko smije koristiti {{name}}",
@@ -1205,6 +1261,8 @@
       "save": "Spremi",
       "choose": "Odaberi osobe",
       "groups": "Grupe",
+      "groupsNone": "Ova organizacija još nema grupa. Tko smije koristiti aplikaciju, odabire se organizacijskim grupama; grupe radnog prostora (Postavke → Osobe → Grupe) služe za dijeljenje stranica.",
+      "groupsMake": "Stvori organizacijsku grupu",
       "peopleHeading": "Osobe",
       "groupMembers_one": "{{count}} osoba",
       "groupMembers_few": "{{count}} osobe",
@@ -1234,7 +1292,7 @@
     "personDataFailure_few": "Nije bilo moguće dovršiti izradu vlastitih podataka za {{count}} osobe u ovoj aplikaciji. Nastavit će se kad svaka od njih sljedeći put upotrijebi aplikaciju. Razlog: {{reason}}",
     "personDataFailure_other": "Nije bilo moguće dovršiti izradu vlastitih podataka za {{count}} osoba u ovoj aplikaciji. Nastavit će se kad svaka od njih sljedeći put upotrijebi aplikaciju. Razlog: {{reason}}",
     "policiesTitle": "Pravila aplikacija",
-    "nobodyYet": "Još nitko ne može koristiti ovu aplikaciju. U nastavku odaberite kome će biti dopušteno.",
+    "nobodyYet": "Još nitko ne može koristiti ovu aplikaciju.",
     "statusHint": {
       "active": "Osobe mogu koristiti aplikaciju.",
       "stopped": "Radovi u tijeku dovršit će se, a zatim se aplikacija zaustavlja.",
@@ -1251,7 +1309,9 @@
     "updateTo": "Ažurirajte na {{version}}",
     "removeConfirmTrash_one": "Aplikacija se zaustavlja i premješta u smeće. Možete je vratiti u roku od {{count}} dana.",
     "removeConfirmTrash_few": "Aplikacija se zaustavlja i premješta u smeće. Možete je vratiti u roku od {{count}} dana.",
-    "removeConfirmTrash_other": "Aplikacija se zaustavlja i premješta u smeće. Možete je vratiti u roku od {{count}} dana."
+    "removeConfirmTrash_other": "Aplikacija se zaustavlja i premješta u smeće. Možete je vratiti u roku od {{count}} dana.",
+    "reachOpen": "Svi članovi svake organizacije (ne gosti). Vlasnik ili administratori svake organizacije mogu to isključiti u Postavkama → Organizacija → Aplikacije.",
+    "reachChosen": "Samo organizacije koje su ga uključile: instaliran je prije nego što su se nove aplikacije otvorile svakoj organizaciji. Vlasnik ili administratori organizacije uključuju ga u Postavkama → Organizacija → Aplikacije."
   },
   "placeSearch": {
     "title": "Pretraga mjesta",
@@ -1266,12 +1326,17 @@
     "apiKey": "API ključ",
     "apiKeyId": "ID API ključa",
     "manual": "Pretraga se pokreće samo kada osoba pritisne Pretraži. Koristite vlastitu ili ugovorenu adresu Nominatim/Photon; javna usluga OSMF Nominatim nije podržana. Kakao/NAVER upotrebljavaju svoju službenu adresu kada je polje adrese prazno.",
-    "clear": "Uklonite spremljene postavke davatelja usluge"
+    "clear": "Uklonite spremljene postavke davatelja usluge",
+    "providerRequired": "Odaberite pružatelja usluge za pretraživanje mjesta.",
+    "endpointInvalid": "Unesite endpoint za pretraživanje koji počinje s http:// ili https://. Kakao i NAVER prihvaćaju samo https, a javni OSMF Nominatim nije dopušten.",
+    "apiKeyRequired": "Unesite API ključ koji ste dobili od pružatelja usluge.",
+    "apiKeyIdRequired": "Unesite ID API ključa koji ste dobili od pružatelja usluge."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} više ne vodi do ovog poslužitelja, pa poveznice, pozivnice i QR kodovi izrađeni s njom nikamo ne vode. Promijenite LEAFEN_PUBLIC_URL u adresu na kojoj sada otvarate Leafen, na mjestu gdje se poslužitelj pokreće (na Railwayu u Variables servisa), i ponovno ga objavite.",
     "title": "Pristup izvana",
     "meta": "Omogućuje ljudima i agentima izvan vaše mreže (poput ChatGPT-a ili Claudea na webu) da dosegnu ovaj poslužitelj bez domene, prosljeđivanja portova ili certifikata. Uključiti ga mogu samo administratori.",
+    "metaPhone": "Leafen na ovom telefonu nije otvoren prema van. Postavite kako se ovaj poslužitelj povezuje prema van.",
     "localOnly": "Na ovoj adresi Leafen na ovom računalu radi kao svaki drugi poslužitelj: uređaji koje dodate, osobe koje pozovete i agenti spajaju se tamo. Dostupan je samo dok je ovo računalo uključeno i budno.",
     "cloudflare": "Brzi tunel ili vaš vlastiti Cloudflare tunel usmjerava promet kroz vašu besplatnu Cloudflare uslugu, gdje se on dešifrira.",
     "tailscale": "Tailscale (besplatna javna adresa)",
@@ -1406,7 +1471,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Nepoznata osoba",
-    "back": "Radni prostori poslužitelja",
     "owner": "Vlasnik {{name}}",
     "members_one": "{{count}} član",
     "members_few": "{{count}} člana",
@@ -1417,12 +1481,10 @@
     "filesCount_one": "{{count}} datoteka",
     "filesCount_few": "{{count}} datoteke",
     "filesCount_other": "{{count}} datoteka",
-    "notice": "Ovo pregledavate kao administrator poslužitelja. Sve što ovdje otvorite ili promijenite se bilježi, a to vidi i vlasnik ovog radnog prostora.",
+    "notice": "Stranice i datoteke ovog radnog prostora, koje njegovi vlasnici čitaju, stavljaju u smeće ili brišu. Privatne stranice drugih članova i datoteke na njima nisu prikazane. Ono što ovdje učinite bilježi se u revizijskom zapisu.",
     "tabs": {
       "pages": "Stranice",
-      "files": "Datoteke",
-      "public": "Javno",
-      "log": "Zapisnik"
+      "files": "Datoteke"
     },
     "failed": "Nije uspjelo.",
     "loadFailed": "Nije moguće učitati",
@@ -1452,7 +1514,8 @@
       "takeOver": "Predaj vlasniku",
       "takeOverMessage": "Predaj stranicu {{title}} vlasniku radnog prostora.",
       "takeOverDetail": "Osoba kojoj je ova stranica pripadala napustila je radni prostor pa nitko ne može promijeniti kome pripada. Vlasnik dobiva puni pristup i ponovno može odlučiti o njezinu dijeljenju. Svi ostali zadržavaju svoj pristup, a to se bilježi u niže navedenom zapisu administratora poslužitelja.",
-      "takenOver": "Vlasnik sada ima puni pristup ovoj stranici."
+      "takenOver": "Vlasnik sada ima puni pristup ovoj stranici.",
+      "closed": "Ovu stranicu ne možete otvoriti svojim pristupom pa se njezin sadržaj ne prikazuje."
     },
     "files": {
       "files": "Datoteke",
@@ -1472,15 +1535,6 @@
       "historyOnlyHint": "Nijedna stranica sada ne koristi ovu datoteku; na nju upućuje samo povijest verzija stranica. Brisanjem se oslobađa njezin prostor, a te će verzije prikazivati datoteku kao uklonjenu.",
       "deleteHistoryOnlyDetail": "Ovu datoteku čuva samo povijest verzija stranica. Nakon brisanja je ni te verzije neće moći otvoriti, a to se ne može poništiti."
     },
-    "public": {
-      "sites": "Web-mjesta",
-      "forms": "Obrasci",
-      "links": "Poveznice",
-      "disable": "Isključi",
-      "disableMessage": "Isključiti javni pristup za {{title}}?",
-      "disableDetail": "Javna adresa odmah prestaje raditi",
-      "empty": "Ništa nije javno"
-    },
     "log": {
       "actions": {
         "browse_pages": "Pregledane stranice",
@@ -1495,7 +1549,7 @@
       },
       "empty": "Nema zapisa",
       "title": "Zapisnik administratora poslužitelja",
-      "description": "Administratori poslužitelja vide svaki radni prostor na poslužitelju. Ovo je zapis o tome što su otvorili ili promijenili u ovom radnom prostoru."
+      "description": "Što su administratori poslužitelja otvorili ili promijenili u ovom radnom prostoru dok su još mogli otvoriti njegov sadržaj."
     }
   },
   "replication": {
@@ -1528,7 +1582,7 @@
     "addHelp": "Drugi Leafen poslužitelj prati ovaj putem replike i automatski preuzima ako ovaj prestane odgovarati. Mora imati istu ili noviju verziju. Uz Tailscale adresu, poslužitelj koji preuzme odgovara na istoj adresi. Uz vlastitu domenu, usmjerite domenu na poslužitelj koji je preuzeo; uz brzi tunel, adresa se promijeni nakon preuzimanja.",
     "codeLabel": "Kôd za povezivanje",
     "copy": "Kopiraj",
-    "codeHelp": "Zalijepite ga na drugom poslužitelju pod Postavke → Poslužitelj → Rezervni poslužitelj → Postani rezervni poslužitelj. Sadrži ključeve i lozinku lokacije sigurnosne kopije: dajte ga samo administratoru tog poslužitelja. Izradom novog kôda prestaju vrijediti prethodni kodovi koji nisu upotrijebljeni. Ako je kôd otišao kamo nije trebao, promijenite i ključeve lokacije sigurnosne kopije ondje te unesite nove ključeve u lokaciju sigurnosne kopije ovdje.",
+    "codeHelp": "Zalijepite ga na drugom poslužitelju pod Administracija poslužitelja → Poslužitelj u pripravnosti → Postani poslužitelj u pripravnosti. Sadrži ključeve i lozinku lokacije sigurnosne kopije: dajte ga samo administratoru tog poslužitelja. Izradom novog koda prestaju vrijediti prethodni kodovi koji još nisu iskorišteni. Ako je kod otišao kamo nije trebao, tamo promijenite i ključeve lokacije sigurnosne kopije, a nove ključeve unesite ovdje u lokaciju sigurnosne kopije.",
     "primaryHelp": "Ako ovaj poslužitelj 10 sekundi ne može doći ni do mjesta sigurnosne kopije ni izravno do rezervnog poslužitelja, prestaje prihvaćati promjene dok ponovno ne uspostavi vezu, kako bi rezervni poslužitelj mogao sigurno preuzeti. Dok izravno doseže rezervni poslužitelj, nastavlja ih prihvaćati.",
     "paused": "Ovaj poslužitelj ne može dohvatiti lokaciju sigurnosne kopije pa sada ne prihvaća promjene; rezervni poslužitelj može preuzeti.",
     "beating": "Prati",
@@ -1597,7 +1651,6 @@
     "tunnelToken": "Ide preko vlastitog Cloudflare tunela?",
     "tunnelTokenBody": "Zalijepite token koji je Cloudflare dao za taj tunel: Leafen pokreće tunel na ovom računalu i ponovno ga povezuje kad god se poslužitelj pokrene.",
     "domainRecommended": "Preporučeno za poslovne i kućne poslužitelje",
-    "directHint": "Za poslovni poslužitelj ili onaj koji već ima način pristupa izvana (prosljeđivanje portova ili vlastita domena) preporučuje se <way>Koristi moju domenu</way>.",
     "quick": "Isprobajte nakratko, bez računa",
     "quickBody": "Cloudflareov brzi tunel: adresa se mijenja pri svakom pokretanju, zbog čega se prekidaju povezani agenti i dijeljene veze.",
     "later": "Kasnije",
@@ -1727,7 +1780,7 @@
     "confirmQuestion": "Premjestiti ovaj poslužitelj na novi poslužitelj?",
     "cancel": "Odustani",
     "copy": "Kopiraj",
-    "outHelp": "Na novom poslužitelju otvorite Postavke → Poslužitelj → Vraćanje i premještanje → Premjesti poslužitelj ovamo i zalijepite njegov kod ovdje. Novi poslužitelj mora imati ovu ili noviju verziju.",
+    "outHelp": "Na novom poslužitelju otvorite Administracija poslužitelja → Vraćanje i premještanje → Premjesti poslužitelj ovamo i ovdje zalijepite njegov kod. Novi poslužitelj mora imati ovu verziju ili noviju.",
     "warning": "Od sada ovdje nitko ne može ništa mijenjati, a udaljena adresa prelazi na novi poslužitelj. Ovaj poslužitelj ostaje samo za čitanje i pokazuje na njega; „Koristi ovaj poslužitelj zasebno” vraća ga.",
     "copying": "Sve se šalje na {{address}}… Za to vrijeme ovdje nitko ne može ništa mijenjati.",
     "finishing": "{{address}} provjerava i obnavlja podatke; ponovno se pokreće s podacima ovog poslužitelja.",
@@ -1742,7 +1795,7 @@
     "inHelp": "Stvara kod koji vrijedi jedan sat. Sve na ovom poslužitelju zamjenjuje se podacima drugog poslužitelja; trenutačni podaci čuvaju se sa strane 7 dana.",
     "inNotEmpty": "Ovaj poslužitelj koriste i druge osobe. Cijeli se poslužitelj može premjestiti samo na onaj koji još nitko drugi ne koristi; umjesto toga premjestite radni prostor.",
     "inCodeLabel": "Kod za poslužitelj koji se premješta ovamo",
-    "inCodeHelp": "Zalijepite ga na starom poslužitelju u odjeljku Postavke → Poslužitelj → Vraćanje i premještanje → Premjesti ovaj poslužitelj, prije {{time}}. Omogućuje da se ovamo poveže samo taj poslužitelj: nemojte ga dijeliti.",
+    "inCodeHelp": "Zalijepite ga na starom poslužitelju pod Administracija poslužitelja → Vraćanje i premještanje → Premjesti ovaj poslužitelj, prije {{time}}. On dopušta povezivanje ovamo samo tom poslužitelju: nemojte ga dijeliti.",
     "inStoppedIncomplete": "Prijem je zaustavljen: nije stiglo sve što je poslano ili se ne podudara s popisom.",
     "inStoppedBusy": "Prijem je zaustavljen: na ovom je poslužitelju bila u tijeku sigurnosna kopija ili vraćanje.",
     "inStoppedFailed": "Prijem je zaustavljen: ovaj poslužitelj nije mogao sastaviti podatke koji su stigli. Provjerite zapisnik poslužitelja.",
@@ -1780,6 +1833,7 @@
   },
   "build": {
     "title": "Verzija",
+    "readFailed": "Nije moguće pročitati pojedinosti builda.",
     "build": "Verzija",
     "commit": "Commit {{commit}}, napravljen {{time}}",
     "noCommit": "Ova verzija ne sadrži svoj commit.",
@@ -1804,7 +1858,8 @@
   "outward": {
     "title": "Vanjske veze",
     "switch": "Poveži se izvan ove mreže",
-    "help": "Poslužitelj izlazi izvan svoje mreže samo zbog onoga što navodi vodič za samostalno hostiranje: dnevne provjere nove verzije i popisa sponzora, kataloga aplikacija, pločica karata u preglednicima, pretpregleda poveznica, tunela i usluga na koje se povezujete. Podaci radnog prostora sami ne odlaze ni u jedno od njih. Za zatvorenu mrežu ovo isključite: poslužitelj tada ne dopire ni do čega izvan ovog računala i njegove mreže, a njegov poštanski poslužitelj, davatelj prijave i sigurnosne kopije u njoj nastavljaju raditi.",
+    "help": "Poslužitelj izlazi izvan svoje mreže samo zbog onoga što navodi vodič za samostalno hostanje: dnevna provjera nove verzije, katalog aplikacija, pločice karata u preglednicima, pretpregledi poveznica, tuneli i usluge koje povežete. Podaci radnog prostora sami ne odlaze ni u jedno od toga. Za zatvorenu mrežu ovo isključite: poslužitelj tada ne doseže ništa izvan ovog računala i njegove mreže, a poštanski poslužitelj, davatelj prijave i sigurnosne kopije u njoj nastavljaju raditi.",
+    "helpPhone": "Poslužitelj izlazi izvan svoje mreže samo zbog onoga što navodi vodič za samostalno hostanje: dnevna provjera nove verzije, pločice karata u preglednicima, pretpregledi poveznica i usluge koje povežete. Podaci radnog prostora sami ne odlaze ni u jedno od toga. Za zatvorenu mrežu ovo isključite: poslužitelj tada ne doseže ništa izvan ovog telefona i njegove mreže, a poštanski poslužitelj, davatelj prijave i sigurnosne kopije u njoj nastavljaju raditi.",
     "environmentOff": "Isključeno za cijelu implementaciju varijablom okruženja poslužitelja LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1855,5 +1910,23 @@
     "untrusted": "Potpis datoteke nije Leafenov ključ licence. Dodajte datoteku točno onako kako vam ju je poslao Leafen.",
     "unreachable": "Nije bilo moguće dohvatiti Leafenov popis opozvanih licenci. U međuvremenu licenca vrijedi na temelju potpisa.",
     "unreachableOff": "Ovdje se popis opozvanih licenci ne može pročitati: vanjske veze su isključene ili ova verzija ne navodi njegovu adresu. Licenca vrijedi na temelju potpisa."
+  },
+  "services": {
+    "meta": "Usluge koje ovaj poslužitelj pokreće, svaka u jednom retku. Onim što je unutar usluge upravljaju administratori te usluge, u samoj usluzi.",
+    "state": {
+      "running": "Radi",
+      "other": "Ne radi"
+    },
+    "people_one": "{{count}} osoba",
+    "people_few": "{{count}} osobe",
+    "people_other": "{{count}} osoba",
+    "storage": "{{size}} pohranjeno",
+    "open": "Otvori",
+    "openNamed": "Otvori {{name}}",
+    "readFailed": "Nije moguće učitati usluge."
+  },
+  "moved": {
+    "workspacesTitle": "Radni prostori",
+    "workspacesBody": "Popis radnih prostora premješten je u postavke svake organizacije (Postavke → Organizacija → Radni prostori), gdje vlasnik i administratori organizacije vide radne prostore svoje organizacije. Za ovaj račun ovdje nema popisa."
   }
 }

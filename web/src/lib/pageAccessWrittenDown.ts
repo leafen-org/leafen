@@ -30,7 +30,7 @@ function writtenDown(userId: string): Record<string, boolean> {
 
 /** Writes down whether the reader may change the page, as its read said; null takes it off, its copy kept. */
 export function writeDownPageAccess(userId: string, pageId: string, editable: boolean | null): void {
-  if (typeof localStorage === "undefined" || editable !== null && localEncryptionMode() === "passphrase") return;
+  if (typeof localStorage === "undefined" || editable !== null && localEncryptionMode(userId) === "passphrase") return;
   try {
     const pages = writtenDown(userId);
     if (editable === null && !(pageId in pages)) return;

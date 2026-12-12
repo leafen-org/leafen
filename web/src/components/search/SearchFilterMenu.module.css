@@ -8,7 +8,7 @@
   flex: none;
 }
 
-/* Its search stays put and only its rows scroll (FilterMenuList), as Notion's. */
+/* Its search stays put and only its rows scroll (FilterMenuList). */
 .filterMenu {
   position: absolute;
   z-index: 3;
@@ -22,10 +22,9 @@
   box-shadow: var(--shadow-menu);
 }
 
-/* A filter menu's search, as Notion's (seen 2026-10-30): a filled 28px
-   field 12px in from the menu's top and side, 12px over the first row (8
-   to its rows' list, whose own 4 follow), its words 14px, ringed as a
-   focused field while typed in. */
+/* A filter menu's search: a filled 28px field 12px in from the menu's top
+   and side, 12px over the first row (8 to its rows' list, whose own 4
+   follow), its words 14px, ringed as a focused field while typed in. */
 .filterMenuInput {
   flex: none;
   height: 28px;
@@ -45,8 +44,7 @@
 }
 
 /* A page search that finds nothing says so where its rows stand, 14px in the
-   secondary color, as Notion's "검색 범위" (seen 2026-11-16 at 1440: "검색 결과
-   없음", a 28px row 8px in). */
+   secondary color. */
 .filterMenuEmpty {
   display: flex;
   align-items: center;
@@ -56,8 +54,8 @@
   font-size: 14px;
 }
 
-/* Every filter menu's rows say their words 14px, as Notion's people, page,
-   date, teamspace, content state and sort menus (seen 2026-11-14). */
+/* Every filter menu's rows say their words 14px page,
+   date, teamspace, content state and sort menus. */
 .filterMenuItem {
   display: flex;
   align-items: center;
@@ -91,15 +89,14 @@
   white-space: nowrap;
 }
 
-/* "검색 범위:", as Notion's (seen 2026-11-16 at 1440×723, its search
-   window's and the trash's alike: 250 × 289.2): the other menus' 250px, up
+/* "검색 범위:": the other menus' 250px, up
    to 40vh tall; a page's row 28px alone and 45px with where it sits under
    its title — the title 14/16.8 at 4.7, the place 12/16.8 2px under it. */
 .filterMenu[data-search-filter-menu="in"] {
   max-height: 40vh;
 }
 
-/* A page of "검색 범위:" with where it sits under its title (seen 2026-10-12). */
+/* A page of "검색 범위:" with where it sits under its title. */
 .filterMenuPage {
   display: flex;
   flex-direction: column;
@@ -122,7 +119,7 @@
 }
 
 /* A page's emoji in the 20px place its glyph has, its share of it (typography.css;
-   18px then), the title 36px in as for any icon (Notion's, seen 2026-11-14): the
+   18px then), the title 36px in as for any icon: the
    glyph stands in that box, its em square in the middle (typography.css --emoji-room). */
 .filterMenu[data-search-filter-menu="in"] .filterMenuMarked > [data-emoji-glyph] {
   --emoji-room: 20px;
@@ -136,9 +133,8 @@
   line-height: 1;
 }
 
-/* The date filter, as Notion's (seen 2026-10-12): its time and "초기화" at
-   the head, three ranges, then a month of days, and "제거하기". Its frame
-   as Notion's (seen 2026-12-08 in two tabs at different times, 1440 dark):
+/* The date filter: its time and "초기화" at
+   the head, three ranges, then a month of days, and "제거하기". Its frame:
    248 wide and as tall as it is, the head 30 (its 16px buttons 8 in, the
    words 12 in), the presets' 28px rows 4 in and 1 apart over a line
    across the menu, the month 8 under it and 12 in, "제거하기" 4 under a
@@ -238,7 +234,7 @@
   box-shadow: var(--shadow-menu);
 }
 
-/* The teamspace and area menus, as Notion's teamspace filter (seen 2026-10-14):
+/* The teamspace and area menus:
    the chosen ones in the search, each with ×, and ⓧ clearing them; each row
    its mark and name, without a check; "제거하기" under a line. */
 .filterMenuTokens {
@@ -272,7 +268,7 @@
 }
 
 /* A chosen person is their picture and name in the field, with no chip
-   behind them (Notion, seen 2026-10-30). */
+   behind them. */
 .filterMenuTokens[data-search-filter-tokens="createdBy"] .filterMenuToken {
   gap: 4px;
   padding: 0;
@@ -345,8 +341,7 @@
   height: 20px;
 }
 
-/* A teamspace's own icon, as Notion's teamspace filter draws it (seen
-   2026-11-14): a 14px tile rounded 3.5px, its letter 9.625px, a picture or
+/* A teamspace's own icon: a 14px tile rounded 3.5px, its letter 9.625px, a picture or
    emoji as large as the letter's line. */
 .filterMenuTeamspace {
   display: inline-flex;
@@ -374,7 +369,7 @@
   display: none;
 }
 
-/* "+ 필터" lists filters to add as Notion's (seen 2026-11-07, 2026-11-14):
+/* "+ 필터" lists filters to add:
    200px, its rows 192, no check column, a 20px mark 8px in and its name 8px
    after it. */
 .filterMenu:has(> [data-search-add-filter]) {
@@ -399,8 +394,7 @@
   margin-top: 8px;
 }
 
-/* The line over "제거하기", 8px in from its row's sides, as Notion's
-   teamspace and content state menus (seen 2026-11-14). */
+/* The line over "제거하기", 8px in from its row's sides. */
 .filterMenuItem[data-divided]::before {
   position: absolute;
   top: -5px;
@@ -410,9 +404,9 @@
   content: "";
 }
 
-/* The content state's choices, as Notion's (seen 2026-11-14): 260px, the
-   chosen one's 16px ✓ in a 20px column 8px in, the words 8px
-   after it (36px in) on every row, "제거하기" 8px in under the line. */
+/* The content state's choices: 260px, the chosen one's 16px ✓ in a 20px
+   column 8px in, the words 8px after it (36px in) on every row, "제거하기"
+   8px in under the line. */
 .filterMenu[data-search-filter-menu="contentState"] {
   width: 260px;
 }

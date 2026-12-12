@@ -172,6 +172,7 @@
     "empty": "Na stránkach, ktoré vidíte, nie sú žiadne dokumenty.",
     "noMatch": "Nenašli sa žiadne dokumenty",
     "loadFailed": "Dokumenty sa nepodarilo načítať",
+    "loading": "Načítavajú sa dokumenty…",
     "open": "Otvoriť {{name}}",
     "newDocument": "Nový dokument",
     "where": "V",

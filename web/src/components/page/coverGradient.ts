@@ -1,7 +1,6 @@
 // The gallery's color and gradient covers are CSS, and stand for a 1500×600
 // cover image: the download paints that image, and the page lays it as one,
-// cropped to the cover's band and moved by "위치 변경" as an image is (Notion's
-// gradients are images and move so, seen 2026-11-06). The gradient line runs
+// cropped to the cover's band and moved by "위치 변경" as an image is. The gradient line runs
 // through the center at the angle, long enough that the corners take the end
 // colors, as CSS draws it over that image.
 const GRADIENT_COVER = /^linear-gradient\((-?\d+(?:\.\d+)?)deg,(#[0-9a-f]{3,8}),(#[0-9a-f]{3,8})\)$/iu;

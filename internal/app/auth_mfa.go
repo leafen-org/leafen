@@ -182,7 +182,7 @@ func authMFACompletionAPIError(
 	stage := "mfa-authority"
 	causeCode := errorCodeSessionFailed
 	switch {
-	case errors.Is(err, errAuthSessionCapacity), errors.Is(err, errAdministratorAccountDisabled):
+	case errors.Is(err, errAuthSessionCapacity), errors.Is(err, errAdministratorAccountDisabled), errors.Is(err, errAccountBeingDeleted):
 		failure := browserSessionFailure(err)
 		status = failure.Status
 		code = failure.Code

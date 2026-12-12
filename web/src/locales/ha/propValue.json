@@ -8,5 +8,6 @@
   },
   "openRelation": "Buɗe {{title}}",
   "openOrDownloadFile": "Buɗe ko zazzage {{name}}",
-  "noAccess": "Babu damar shiga"
+  "noAccess": "Babu damar shiga",
+  "formulaError": "Kuskure"
 }

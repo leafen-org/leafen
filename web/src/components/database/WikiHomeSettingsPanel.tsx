@@ -11,10 +11,10 @@ import styles from "./DatabaseViewSettingsPanel.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
 /**
- * A wiki's Home's settings, which its "⋯" "이름 바꾸기" opens, as Notion's
- * (seen 2026-11-11): the view settings' panel hung under the views' row,
- * "설정 보기" over Home's page icon and its name, selected. Enter or leaving
- * the field keeps the name, for everyone; emptied, Home is "홈" again.
+ * A wiki's Home's settings, which its "⋯" "이름 바꾸기" opens: the view
+ * settings' panel hung under the views' row, "설정 보기" over Home's page
+ * icon and its name, selected. Enter or leaving the field keeps the
+ * name, for everyone; emptied, Home is "홈" again.
  */
 export function WikiHomeSettingsPanel({ name, placeholder, dockRef, onRename, onClose }: {
   /** Home's own name, empty while it has none. */

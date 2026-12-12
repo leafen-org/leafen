@@ -20,6 +20,8 @@ import { absolutePageUrl } from "@/lib/navigation";
 import { accessHeldStyle, useAccessHold, usePageActionAccess } from "@/lib/pageActionAccessContext";
 import { readPageBlockLastEdit } from "@/lib/pageHistoryService";
 import { lockedForMeHere } from "@/lib/pageUnlockSession";
+import { pageMenuForPointer } from "@/lib/pageReaderChrome";
+import { touchScreen } from "@/lib/screenKind";
 import { placeAtPoint, popoverBackdropStyle, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { useOptionalProductToast } from "@/lib/productToast";
 import type { Session } from "@/types";
@@ -29,12 +31,14 @@ import { useHolderGraph } from "./sidebarHolderGraph";
 import { Backdrop } from "@/lib/overlayLayer";
 
 /**
- * A sidebar link row's "⋯", the link block's own menu headed "페이지 링크", as
- * Notion's (measured 2026-11-30 in two Chrome tabs, a database's link too):
+ * A sidebar link row's "⋯", the link block's own menu headed "페이지 링크":
  * "블록 링크 복사", "복제" and "옮기기" — of the link, in the page holding it,
  * for one who may edit it — then what it links to "새 탭에서 열기" and "사이드
  * 보기에서 열기", over who edited the block last. Where that page is open, its
- * own block menu's commands act, a step of its history.
+ * own block menu's commands act, a step of its history. The opens and the
+ * keys beside the rows are a pointer's screen's alone
+ * (pageMenuForPointer); an attached keyboard's keys act on a touch
+ * screen too.
  */
 export function SidebarPageLinkMenu({ session, link, anchor, title, onClose, onOpenInNewTab, onOpenInSidePeek }: {
   session: Session;
@@ -104,6 +108,8 @@ export function SidebarPageLinkMenu({ session, link, anchor, title, onClose, onO
     { id: "open-side", label: t("rowMenu:actions.openInSidePeek"), icon: <SidePeekIcon size="regular" />, hint: menuKeyHint("⌥Click"),
       run: () => { onClose(); onOpenInSidePeek(); } },
   ]];
+  const pointer = pageMenuForPointer(touchScreen());
+  const shown = pointer ? rows : rows.slice(0, 1).map((group) => group.map((row) => ({ ...row, hint: undefined })));
   function onKeys(event: KeyboardEvent<HTMLDivElement>) {
     const row = blockMenuKeyRow(event, rows.flat(), false);
     if (!row) return;
@@ -129,7 +135,7 @@ export function SidebarPageLinkMenu({ session, link, anchor, title, onClose, onO
         onClick={(event) => event.stopPropagation()}>
         <div className={styles.sectionLabel}>{t("blockItem:pageLink.linkToPage")}</div>
         <NativeActionMenu aria-label={t("rowMenu:aria.pageActionsFor", { title })} autoFocus onKeyDownCapture={onKeys}>
-          {rows.flatMap((group, at) => [
+          {shown.flatMap((group, at) => [
             ...(at ? [<Separator key={`divider-${at}`} className={styles.divider} />] : []),
             ...group.map((row) => (
               <NativeActionMenuItem key={row.id} textValue={row.label} className={styles.item} data-menu-item data-sidebar-link-action={row.id}

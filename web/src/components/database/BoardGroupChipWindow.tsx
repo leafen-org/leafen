@@ -12,8 +12,7 @@ export { chipPerson };
 /**
  * What a board column's or sub-group's name chip opens: an option's name
  * field, renaming it in place (GroupRename), or a person's people, giving
- * the group another person (GroupPersonPicker), as Notion's board (seen
- * 2026-11-28).
+ * the group another person (GroupPersonPicker).
  */
 export function BoardGroupChipWindow({ property, optionId, name, returnTo, environment, has, onRename, onGive, onClose }: {
   property: GraphProperty; optionId: string; name: string; returnTo: HTMLElement;
@@ -33,9 +32,9 @@ export function BoardGroupChipWindow({ property, optionId, name, returnTo, envir
 /**
  * The cards of a person's column or sub-group given another person
  * (personGroupGiven): their values only, each card in its place, written
- * together as one step of ⌘Z that leaves no card chosen, as Notion's (seen
- * 2026-11-28); a card whose page is locked, or that the reader may only
- * view, keeps its own, as a card dragged does.
+ * together as one step of ⌘Z that leaves no card chosen; a card whose page
+ * is locked, or that the reader may only view, keeps its own, as a card
+ * dragged does.
  */
 export function givePersonGroup(operations: Pick<BoardViewOperations, "commitRows" | "setRowProperty">, context: BoardViewOperationContext,
   { property, rows, from, to }: { property: GraphProperty; rows: readonly GraphRow[]; from: string; to: string }) {

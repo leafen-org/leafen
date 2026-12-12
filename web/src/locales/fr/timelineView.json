@@ -25,7 +25,7 @@
     "nextRange": "Intervalle suivant",
     "showTable": "Afficher la table",
     "hideTable": "Masquer la table",
-    "createInCanvas": "Nouveau"
+    "createInCanvas": "Nouvelle page"
   },
   "table": {
     "ariaLabel": "Table de la chronologie",

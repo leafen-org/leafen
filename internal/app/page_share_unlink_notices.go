@@ -11,22 +11,20 @@ import (
 )
 
 // pagePermissionRestricted is the role a permission line names when a page
-// took away access its pages above gave: Notion's line of whoever removed
+// took away access its pages above gave: the line of whoever removed
 // someone a sub-page inherited, cutting its sharing from its parent's,
 // "본인이 〈page〉에 대한 사용 권한을 제한함" with the person under it and
-// "〈role〉 → 사용 권한 없음" in the default color (seen 2026-11-16 and
-// 2026-11-17 in a page's updates, in two tabs; its time and place as a
-// page's line has them, "지금 · 〈top〉 / 〈parent〉"). Such a line is a line of
+// "〈role〉 → 사용 권한 없음" in the default color, its time and place as a
+// page's line has them ("지금 · 〈top〉 / 〈parent〉"). Such a line is a line of
 // its own, joining no other.
 const pagePermissionRestricted = "none"
 
 // pagePermissionRestored ends the key of each share's notice on the line of
-// whoever linked a page's sharing to its parent's again, as Notion's: "본인이
+// whoever linked a page's sharing to its parent's again: "본인이
 // 〈page〉의 상속된 사용 권한을 복원함" with each person whose access the pages
 // above widen under it, "〈role, 사용 권한 없음 for none〉 → 〈role above〉" in
-// the default color (seen 2026-11-17 in a page's updates, in two tabs at two
-// times — one line in the free test workspace, one made then by pressing
-// '설정 복원' › '다시 연결', whose dialog listed the same change). The line
+// the default color, as the dialog of '설정 복원' › '다시 연결' lists the same
+// change. The line
 // joins no other, its shares under its first (page_share_permission_groups.go);
 // the feed tells it by Kind (workspacePermissionActivity).
 const pagePermissionRestored = "restored"
@@ -77,10 +75,10 @@ func tellInheritedAccessRemoved(
 // page's sharing to its parent's again (relinkPageShareInheritance), the line
 // restoring the access the pages above give: each share whose role there is
 // wider than the page's own (own, read before the relink), from that role to
-// theirs; shares the page keeps or that change nothing are left out, as
-// Notion's relink dialog and line list only june lee, whose share had gone.
-// People come before everyone in the workspace (their order between them not
-// seen). As with the restricting line, the people's own updates have none.
+// theirs; shares the page keeps or that change nothing are left out, as the
+// relink dialog lists only those whose share had gone. People come before
+// everyone in the workspace. As with the restricting line, the people's own
+// updates have none.
 func tellInheritedAccessRestored(
 	app core.App, authorization pageAuthorization, inherited map[sharePrincipalKey]pageAccessRole,
 	own []storedPageShareRole, now time.Time,

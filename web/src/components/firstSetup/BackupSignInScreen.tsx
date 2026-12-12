@@ -18,7 +18,7 @@ import { pageMarkSource } from "@/lib/pageMark";
  * email, a password, passkeys — on the screen's panel, back to the step it
  * came from when done, saying whether a backup sign-in is now set. Its
  * notices are Settings › 계정's: an error said in an open dialog isn't said
- * again behind it (2026-10-28).
+ * again behind it.
  */
 export function BackupSignInScreen({ session, onSession, onDone }: {
   session: Session;

@@ -7,6 +7,7 @@
   "closed": "Forma yopilgan",
   "choose": "Tanlash",
   "copyLink": "Forma havolasini nusxalash",
+  "embedForm": "Bu formani joylashtirish",
   "copyLinkFailed": "Forma havolasini nusxalab bo‘lmadi",
   "description": "Tavsif",
   "duplicateQuestion": "Savolni nusxalash",
@@ -67,7 +68,8 @@
   "questionType": "Savol turi",
   "linkedProperty": "Bog‘langan xususiyatni ko‘rish",
   "shareForm": "Formani ulashish",
-  "noticeWeb": "Bu formani havolaga ega bo‘lgan har kim to‘ldirishi mumkin.",
+  "noticeWeb": "Bu forma ommaviy, shuning uchun uning havolasiga ega bo‘lgan har kim javob berishi mumkin.",
+  "publicFormCaution": "Bu formaga parollarni yoki o‘zingiz maxfiy saqlaydigan boshqa ma’lumotlarni yozmang.",
   "noticeWorkspace": "Bu formani faqat ushbu ish maydoni a’zolari to‘ldirishi mumkin.",
   "noticeWorkspaceNamed": "Bu forma faqat {{workspace}} a’zolari uchun ochiq.",
   "noticeClosed": "Bu forma yopilgan va yangi javoblarni qabul qilmaydi.",
@@ -118,6 +120,7 @@
   "responseCopy": "Nusxasini elektron pochtaga yuborish",
   "responseCopyPhone": "Nusxasini yuborish",
   "responseCopySent": "Nusxa elektron pochtangizga yuborildi",
+  "responseCopySentTo": "{{address}} manziliga nusxa yuborildi.",
   "responseCopyFailed": "Nusxani yuborib bo‘lmadi. Birozdan so‘ng qayta urinib ko‘ring.",
   "buttonColorDefault": "Standart",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Qizil"
   },
   "optionName": "Variant nomi",
+  "dragOption": "{{name}}ni ko‘chirish uchun torting.",
   "removeOption": "Variantni o‘chirish",
   "optionNameNoComma": "Variant nomida vergul bo‘lishi mumkin emas.",
   "addOption": "Variant qo‘shish",

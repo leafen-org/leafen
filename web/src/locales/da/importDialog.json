@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "I Notion",
     "items": [
-      "Åbn app.notion.com/developers/connections (“Developer connections” i Notions udviklerværktøjer), og log ind på Notion, hvis du bliver bedt om det.",
-      "Hvis listen allerede har en forbindelse, du har oprettet til Leafen tidligere, skal du åbne den i stedet for at oprette en ny (en forbindelse, du ikke længere bruger, kan slettes i “Farezone” på dens side). Ellers skal du klikke på “Ny forbindelse”, skrive et navn som Leafen i “Forbindelsesnavn”, beholde “API-token” under “Godkendelsesmetode”, vælge det arbejdsområde, der skal flyttes, hvis du bliver bedt om det, og klikke på “Opret forbindelse”. Når du opretter en forbindelse, accepterer du Notions udviklervilkår.",
-      "Åbn “Indholdsadgang” på forbindelsens side, klik på “Rediger adgang”, vælg de øverste sider, der skal flyttes, og klik på “Gem”. Siderne under dem følger med.",
-      "Gå tilbage til “Konfiguration”, og sæt hak ved “Læs indhold” og “Læs kommentarer” under “Funktioner” (uden “Læs kommentarer” kommer der ingen kommentarer). Leafen læser kun, så “Opdater indhold”, “Indsæt indhold” og “Indsæt kommentarer” kan forblive slået fra. Under “Brugerfunktioner” skal du vælge “Læs brugeroplysninger, herunder e-mailadresser” (så Notion-personer kan matches med Leafen-medlemmer ud fra e-mail og inviteres). Kopiér derefter tokenet (ntn_…) med kopiknappen ved siden af “API-token”."
+      "Åbn app.notion.com/developers/connections (“Udviklerforbindelser” i Notions udviklerværktøjer), og log ind på Notion, hvis den spørger.",
+      "Hvis listen allerede har en forbindelse, du tidligere har oprettet til Leafen, skal du åbne den i stedet for at oprette en ny (en, du ikke længere bruger, kan slettes i dens sides “Farezone”). Ellers skal du klikke på “Ny forbindelse”, skrive et navn som Leafen under “Forbindelsesnavn”, beholde “API-token” under “Godkendelsesmetode”, vælge det arbejdsområde, der skal flyttes, hvis den spørger, og klikke på “Opret forbindelse”. Når du opretter en forbindelse, accepterer du Notions udviklervilkår.",
+      "På forbindelsens side skal du åbne “Indholdsadgang” og klikke på “Rediger adgang”. I vinduet, der åbnes, ligger siderne i grupper (dine teamområder, sider der er delt med dig, dine private sider): åbn hver gruppe, markér de øverste sider, der skal flyttes, og klik på “Gem”. Siderne under dem følger med.",
+      "Tilbage i “Konfiguration” skal du markere “Læs indhold” og “Læs kommentarer” under “Funktioner” (uden “Læs kommentarer” kommer der ingen kommentarer). Leafen læser kun, så “Opdater indhold”, “Indsæt indhold” og “Indsæt kommentarer” kan forblive slået fra. Under “Brugerfunktioner” skal du vælge “Læs brugeroplysninger inklusive e-mailadresser” (så Notion-personer matches med Leafen-medlemmer via e-mail og kan inviteres). Kopiér derefter tokenet (ntn_…) med kopiknappen ved siden af “API-token”."
     ],
     "token": "Indsæt derefter tokenet i feltet “Notion API-token” nedenfor."
   },
@@ -96,7 +96,7 @@
     "back": "Tilbage",
     "next": "Fortsæt",
     "needCredentialHint": "Indtast et Notion-token, eller vælg en gemt forbindelse for at fortsætte.",
-    "serverRunningHint": "Du kan lukke dette vindue. Importen fortsætter og vises under Fuldført.",
+    "serverRunningHint": "Du kan lukke dette vindue. Importen fortsætter, og din indbakke får besked, når den slutter eller stopper.",
     "serverRunnerStatus": "Leafen behandler denne import på serveren. Importen sættes ikke på pause, hvis du lukker eller genindlæser denne fane.",
     "chooseRoots": "Vælg, hvad der skal flyttes"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "{{count}} Notion-databaseegenskaber blev ikke importeret fuldt ud.",
     "viewSummary_one": "{{count}} Notion-databasevisning blev ikke importeret fuldt ud.",
     "viewSummary_other": "{{count}} Notion-databasevisninger blev ikke importeret fuldt ud.",
+    "viewDatabasesSummary_one": "Visningerne i {{count}} Notion-database blev ikke importeret fuldt ud.",
+    "viewDatabasesSummary_other": "Visningerne i {{count}} Notion-databaser blev ikke importeret fuldt ud.",
+    "viewMixedSummary": "Nogle Notion-databasevisninger blev ikke importeret fuldt ud.",
     "hint": "Sammenlign disse sider med Notion-originalerne, før du sletter noget i Notion.",
     "toolSummary_one": "{{count}} blok blev ikke importeret fuldt ud.",
     "toolSummary_other": "{{count}} blokke blev ikke importeret fuldt ud.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "{{count}} databaseegenskaber blev ikke importeret fuldt ud.",
     "toolViewSummary_one": "{{count}} databasevisning blev ikke importeret fuldt ud.",
     "toolViewSummary_other": "{{count}} databasevisninger blev ikke importeret fuldt ud.",
+    "toolViewDatabasesSummary_one": "Visningerne i {{count}} database blev ikke importeret fuldt ud.",
+    "toolViewDatabasesSummary_other": "Visningerne i {{count}} databaser blev ikke importeret fuldt ud.",
+    "toolViewMixedSummary": "Nogle databasevisninger blev ikke importeret fuldt ud.",
     "toolInReport": "Importrapporten viser siderne. Sammenlign dem med originalen, inden du sletter noget i {{name}}.",
     "toolHint": "Sammenlign disse sider med originalerne fra {{name}}, inden du sletter noget i {{name}}.",
     "untitledPage": "Side uden titel",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Skabelon",
       "why": {
         "unsupported_block_type": "en bloktype, Leafen ikke har, udeladt",
+        "block_not_given": "en blok, hvis indhold Notion ikke giver forbindelser, udeladt",
+        "block_not_given_remake": "udeladt, da Notion ikke giver forbindelser dets indhold; genskab den med Leafens egen blok af den type",
         "block_content_invalid": "kunne ikke læses eller gemmes, udeladt",
         "block_setting_omitted": "kom uden en indstilling som f.eks. ikon eller farve",
         "title_shortened": "titlen var for lang, så slutningen blev klippet af",
@@ -399,6 +407,9 @@
     "moveTitle": "Tag en Leafen-fil ind",
     "moveRefused": "Kunne ikke læse Leafen-filen. Eksportér den fra Leafen igen, og prøv igen.",
     "moveRefusedWhy": "Kunne ikke læse Leafen-filen – {{detail}}. Eksportér den fra Leafen igen, og prøv igen.",
+    "notLeafenFile": "Denne ZIP-fil er ikke en Leafen-fil. Hvis en anden app eksporterede den, skal du lægge den i “{{box}}” ovenfor under Importér.",
+    "fileDamaged": "Leafen-filen er beskadiget eller blevet zippet igen af et andet program, så den kunne ikke læses. Vælg filen, som Leafen eksporterede den, eller eksportér den igen fra Leafen.",
+    "fileStopped": "Leafen stoppede, mens den hentede denne fil ind. Prøv igen.",
     "moveEarlierFailed": "Kunne ikke indlæse det, der tidligere blev importeret fra Leafen-filer",
     "newWorkspace": "Opret et nyt arbejdsområde",
     "sourceName": "Leafen-fil",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Opdag",
+    "running_one": "{{count}} i gang",
+    "running_other": "{{count}} i gang",
     "completed": "Afsluttet"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "Indlæser importer…",
     "loadFailed": "Kunne ikke indlæse importerne",
     "empty": "Ingen afsluttede importer endnu",
+    "runningTitle": "I gang",
     "open": "Åbn",
     "report": "Rapport",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Notion-import",
     "rerun": "Importér ændringer igen",
     "rerunTakes": "Cirka {{time}} – den læser Notion igen fra starten og ændrer kun det, der er ændret; det, der ikke er ændret, beholder sin redigeringstid og redaktør.",
+    "rerunTakesUnderMinute": "Under et minut — den læser Notion igen fra begyndelsen og ændrer kun det, der er ændret; det, der ikke er ændret, beholder sin redigeringstid og redaktør.",
     "rootsMore_one": "og {{count}} mere",
     "rootsMore_other": "og {{count}} mere",
     "rerunning": "Importerer igen…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Alt fra den senest afsluttede flytning ({{time}}) er her; når indlæsningen er slut, ændres kun det, der er ændret i Notion.",
     "tally": "{{made}} oprettet · {{changed}} ændret · {{kept}} bevaret",
     "openReport": "Åbn importrapporten",
-    "closeAnytime": "Du kan lukke dette vindue. Importen fortsætter og vises under Fuldført.",
+    "closeAnytime": "Du kan lukke dette vindue. Importen fortsætter, og din indbakke får besked, når den slutter eller stopper.",
     "stopped": "Importen stoppede.",
     "stoppedAt": "Det stoppede, mens det {{stage}}.",
     "openStopped": "Åbn der, hvor det stoppede",
@@ -699,6 +714,9 @@
     "draftFailed": "Importen kunne ikke forberedes. Prøv igen.",
     "done": "Importen er fuldført",
     "moved": "Flyttede sider {{pages}} · databaser {{databases}} · rækker {{rows}}",
+    "movedPlanned": "Planen havde sider {{pages}} · databaser {{databases}} · rækker {{rows}}.",
+    "movedFewer": "Det, der er færre end planen, er noget, Notion ikke gav kørslen: slettet eller flyttet i Notion siden scanningen, eller en kilde, der ikke er delt med denne forbindelse.",
+    "movedMore": "Det, der er mere end planen, er det, kørslen fandt ud over scanningen: den læser ind i rækkernes brødtekst og fandt der sider og databaser, som scanningen ikke fandt, eller som er oprettet i Notion efter scanningen.",
     "commentsUnavailable": "Notion gav ikke kommentarerne, så de ikke blev flyttet.",
     "commentsUnreadable_one": "Notion gav ikke kommentarerne på {{count}} side eller blok, så de ikke blev flyttet.",
     "commentsUnreadable_other": "Notion gav ikke kommentarerne på {{count}} sider eller blokke, så de ikke blev flyttet.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Flyt fra Notion",
     "lead": "Flyt dine Notion-sider og databaser til Leafen",
-    "leadInto": "Flyt dine Notion-sider og databaser til arbejdsområdet {{workspace}}"
+    "leadInto": "Flyt dine Notion-sider og databaser ind i {{workspace}}"
   },
   "plan": {
     "show": "Se plan",
@@ -812,6 +830,9 @@
     "stagingName": "Flytter fra {{name}}",
     "bundleRefused": "Kunne ikke importere pakken. Prøv at oprette den igen i appen.",
     "bundleRefusedWhy": "Kunne ikke importere pakken – {{detail}}. Ret problemet i appen, og opret pakken igen.",
+    "bundleUnreadable": "Kunne ikke læse den bundlefil, som appen har lavet. Prøv at oprette den igen i appen.",
+    "bundleNotFitting": "Leafen kan ikke importere nogle dele af den bundle, som appen har lavet. Opret den igen i appen, og hvis det ikke hjælper, skal du sige det til dem, der har lavet appen.",
+    "bundleStopped": "Leafen stoppede, mens bundlen blev bragt ind. Prøv igen.",
     "chooseRoot": "Vælg den øverste side, der skal flyttes",
     "again": "Importerer igen fra den nye pakke",
     "againLead": "Kører den seneste plan igen: det nye kommer ind, det, der er ændret i {{name}}, opdateres, og det, du har ændret i dette arbejdsområde, forbliver.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} side — fuld bredde · lille tekst · skrifttype",
       "page_other": "{{count}} sider — fuld bredde · lille tekst · skrifttype",
+      "database_page_one": "{{count}} fuldside-database — fuld bredde · lille tekst · skrifttype",
+      "database_page_other": "{{count}} fuldside-databaser — fuld bredde · lille tekst · skrifttype",
       "rows_one": "{{count}} databaserække — fuld bredde · lille tekst · skrifttype",
       "rows_other": "{{count}} databaserækker — fuld bredde · lille tekst · skrifttype",
       "template_one": "{{count}} databaseskabelon — fuld bredde · lille tekst · skrifttype",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} tabelvisninger — ombrydning",
       "calculations_one": "{{count}} tabel- eller tidslinjevisning – beregninger i bunden",
       "calculations_other": "{{count}} tabel- og tidslinjevisninger – beregninger i bunden",
+      "wrap+calculations_one": "{{count}} tabelvisning — ombrydning og beregninger i bunden",
+      "wrap+calculations_other": "{{count}} tabelvisninger — ombrydning og beregninger i bunden",
       "form_one": "{{count}} formular — spørgsmål · hvem der må svare",
       "form_other": "{{count}} formularer — spørgsmål · hvem der må svare",
       "view_template_one": "{{count}} visning — standardskabelon kun for denne visning",

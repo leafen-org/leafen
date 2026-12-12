@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -47,13 +48,13 @@ func workspaceImportEndedStatus(payload workspaceImportJobPayload) string {
 // cleanupWorkspaceImportOrWait takes an ended import's cleanup turn, or waits
 // quietly while its page is deleted for good. One that ended on its page in
 // the trash says from then on that the page was deleted for good.
-func (r *durableJobRunner) cleanupWorkspaceImportOrWait(job storedJob, payload workspaceImportJobPayload) error {
+func (r *durableJobRunner) cleanupWorkspaceImportOrWait(ctx context.Context, job storedJob, payload workspaceImportJobPayload) error {
 	waits, err := workspaceImportCleanupBehindDeletion(r.app, job, payload)
 	if err != nil || !waits {
 		if err != nil {
 			return err
 		}
-		return r.cleanupWorkspaceImport(job, payload)
+		return r.cleanupWorkspaceImport(ctx, job, payload)
 	}
 	return r.app.RunInTransaction(func(txApp core.App) error {
 		current, err := loadStoredJob(txApp, job.ID, job.Owner)

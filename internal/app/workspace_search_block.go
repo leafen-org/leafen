@@ -11,10 +11,10 @@ import (
 )
 
 // A page found by its body's words opens at the block whose line its result
-// shows, that block chosen, as Notion's search opens a body match ("#<block>"
-// in its address, the block selected; seen 2026-11-11), a sub-page's line at
+// shows, that block chosen ("#<block>" in its address, the block
+// selected), a sub-page's line at
 // that sub-page's block. A page found by its title opens at its top, whatever
-// its line, as Notion's does. A result's line is one block's passage
+// its line. A result's line is one block's passage
 // (workspace_search_passage.go): the block is the first, in the page's order,
 // whose passage is that line — a text block, a sub-page or database the
 // page holds by its name, or a simple table's row by its cells, which opens
@@ -116,9 +116,8 @@ func workspaceSearchLineBlock(app core.App, workspaceID, pageID, plainQuery, lin
 }
 
 // searchLineShownAt is the block a page shows a line's block in: a simple
-// table's row in its table, which Notion's search result chooses when it
-// opens at a row (seen 2026-11-29: the address at the row's block, the
-// table's block chosen), any other block itself.
+// table's row in its table (the address at the row's block, the table's
+// block chosen), any other block itself.
 func searchLineShownAt(app core.App, blockID string) (string, error) {
 	tableID := ""
 	err := app.DB().NewQuery(`SELECT [[parent_id]] FROM {{leafen_blocks}} WHERE [[id]] = {:id} AND [[type]] = {:type}`).

@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Ahora tu agente puede leer y escribir en Leafen con tu acceso.",
   "agentsContinue": "Continuar",
   "agentsSkipCost": "Puedes conectar uno más adelante desde el nombre del espacio de trabajo en la barra lateral → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Puedes conectar uno más tarde desde tu navegador, en el nombre del espacio de trabajo de la barra lateral → {{connectAgent}}.",
   "managedServer": "Tu organización estableció el servidor que usa esta computadora",
   "freshBody": "Si eres nuevo: Leafen vive en esta computadora y puedes moverlo a otro lugar más adelante.",
   "phoneOnlyBody": "Si eres nuevo: Leafen vive en este teléfono para que lo pruebes. Se detiene cuando cierras la app y puedes moverlo a otro lugar más adelante.",

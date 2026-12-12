@@ -45,7 +45,7 @@ export function useRowPageTransfer({ rowId, title, workspaceId, session, readOnl
     else if (choice.format === "html" || choice.format === "markdown_csv") {
       await adapter.exportPageDocument(target, { ...choice, format: choice.format }, context);
     }
-    // A file comes down as Notion's does, its window closing with no notice (seen 2026-11-07); a PDF says its print window opened, if one did.
+    // A file comes down, its window closing with no notice; a PDF says its print window opened, if one did.
     if (choice.format === "pdf" && adapter.pdfOpensPrintWindow()) notify(t("pageExport:printing"), "success");
   }
 

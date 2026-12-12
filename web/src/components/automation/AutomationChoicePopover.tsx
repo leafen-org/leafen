@@ -13,9 +13,8 @@ import { AutomationChoiceSheet } from "./AutomationChoiceSheet";
 import { AutomationSearchNone } from "./AutomationSearchNone";
 
 /**
- * A property's mark in an automation's lists, as Notion's: its 16px mark drawn
- * a fifth larger, 19.2px (seen 2026-11-10 in "+ 새 조건", "속성 편집..." and a
- * page line's lists).
+ * A property's mark in an automation's lists: its 16px mark drawn
+ * a fifth larger, 19.2px.
  */
 export function AutomationPropertyMark({ property }: { property: Pick<DbProperty, "type" | "config"> }) {
   return <span className={styles.propertyMark}><PropertyIcon property={property} size="small" /></span>;
@@ -33,10 +32,12 @@ export type AutomationChoice = {
   /** A line over it with no group name ("∑ 사용자 지정 수식 작성"). */
   rule?: boolean;
   more?: boolean;
-  /** Red on a phone's sheet only: a desktop menu keeps a delete in its words, as Notion's (AutomationActionMenus). */
+  /** Red on a phone's sheet only: a desktop menu keeps a delete in its words (AutomationActionMenus). */
   danger?: boolean;
-  /** A property's mark, in a 24px box, its words 40px in (Notion's property lists, seen 2026-11-10). */
+  /** A property's mark, in a 24px box, its words 40px in. */
   wideIcon?: boolean;
+  /** A mark at its end, after its words (a default template's "기본"). */
+  badge?: ReactNode;
 };
 
 type ChoicePopoverProps = Parameters<typeof DesktopChoicePopover>[0];
@@ -47,11 +48,10 @@ export function AutomationChoicePopover(props: ChoicePopoverProps) {
 }
 
 /**
- * A desktop menu under what opened it, as Notion's automation dialog's (seen
- * 2026-10-24 at 1280px): 28px rows of a mark and words, groups under a 12px
+ * A desktop menu under what opened it: 28px rows of a mark and words, groups under a 12px
  * grey name and a line, two-line 45px rows with a ✓ for where it applies,
  * a search field first where it has one. A mark sits 8px in and its words 8px
- * after it, a property's in a 24px box (2026-11-10). The field keeps focus and
+ * after it, a property's in a 24px box. The field keeps focus and
  * arrows move the highlight.
  */
 function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width = 266, align = "start", flush = false, stacked = false,
@@ -63,35 +63,35 @@ function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width 
   title?: string;
   searchPlaceholder?: string;
   width?: number;
-  /** Right under its opener, its search 12px in, as the dialog's "+ 새 조건" (Notion's, seen 2026-11-02). */
+  /** Right under its opener, its search 12px in, as the dialog's "+ 새 조건". */
   flush?: boolean;
   /** Two-line choices whose second line wraps, the mark and ✓ on the first (the open action's "에서"). */
   stacked?: boolean;
-  /** A page line's properties, as Notion's "속성 편집 ⌄" and a line's own "⌄" (seen 2026-11-10): the search 16px under its top. */
+  /** A page line's properties: the search 16px under its top. */
   properties?: boolean;
-  /** Its lines between rows 4px from each, as Notion's "적용할 페이지 위치" list (seen 2026-11-15). */
+  /** Its lines between rows 4px from each. */
   tightRules?: boolean;
-  /** Its one group a group's 1px line lower, after an empty one, as Notion's condition "⋯" (seen 2026-11-15: 37 high). */
+  /** Its one group a group's 1px line lower, after an empty one. */
   afterEmptyGroup?: boolean;
   /** Under its opener's start, centred under it as a new page's "속성 편집 ⌄" list, or at its end as the people's. */
   align?: "start" | "center" | "end";
-  /** Stays open as each is picked, as Notion's people (seen 2026-11-08): Escape or a press outside closes it. */
+  /** Stays open as each is picked: Escape or a press outside closes it. */
   keepOpen?: boolean;
-  /** Opens with no row lit until the pointer or a key moves in, as Notion's person value's "다음으로 교체… ⌄" (seen 2026-11-11). */
+  /** Opens with no row lit until the pointer or a key moves in. */
   quiet?: boolean;
-  /** Its marks grey, as Notion's list of conditions to add (seen 2026-11-11); a menu's are its words' colour. */
+  /** Its marks grey; a menu's are its words' colour. */
   greyMarks?: boolean;
   /** What is picked so far, in the search's box before its words (the people's); null while nothing is. */
   picked?: ReactNode;
   /** "⊗" at the box's end, taking back all that is picked. */
   clearLabel?: string;
   onClear?(): void;
-  /** What a search that finds nothing says in grey, as Notion's property lists' "결과 없음" (seen 2026-11-14). */
+  /** What a search that finds nothing says in grey. */
   emptyText?: string;
-  /** What a search that finds nothing says as a faded row of the list, as Notion's conditions to add (AutomationSearchNone). */
+  /** What a search that finds nothing says as a faded row of the list, as the conditions to add do (AutomationSearchNone). */
   noneRow?: string;
   trigger: HTMLElement | null;
-  /** A pick that removes its opener leaves the keys nowhere, as Notion's condition "삭제" (seen 2026-11-15 in two tabs). */
+  /** A pick that removes its opener leaves the keys nowhere. */
   pickDropsFocus?: boolean;
   onPick(key: string): void;
   onClose(): void;
@@ -106,8 +106,7 @@ function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width 
   const layer = useOverlayLayer(true, { kind: "picker", ref, onEscape: onClose, onOutsidePress: onClose, inside: () => [trigger],
     returnFocusRef: { current: trigger }, shouldRestoreFocus: () => !(pickDropsFocus && pickedOne.current) });
   // It opens with its first choice lit, from the pointer too, under its
-  // search as without one, as Notion's choice lists (seen 2026-11-08: "+ 새
-  // 조건"'s "편집된 모든 속성", the people list's first).
+  // search as without one.
   const menu = useNativeMenu({ items: shown, open: true, menuRef: listRef, label, focusOnOpen: !searchPlaceholder, highlightOnOpen: !quiet,
     quietOnPointer: quiet,
     ...(searchPlaceholder ? { focusOwnerRef: searchRef } : {}),
@@ -116,8 +115,8 @@ function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width 
       onPick(choice.key);
     } });
   // Under its opener, kept on the screen: over it where it fits there and
-  // not under it, as Notion's at the window's foot — its foot then stays on
-  // the opener as it grows or shrinks, as Notion's people's (seen 2026-11-08).
+  // not under it — its foot then stays on
+  // the opener as it grows or shrinks.
   const [above, setAbove] = useState<number | null>(null);
   const place = useMemo((): CSSProperties => {
     const rect = trigger?.getBoundingClientRect();
@@ -194,6 +193,7 @@ function DesktopChoicePopover({ choices, label, title, searchPlaceholder, width 
                     <span>{choice.text}</span>
                     {choice.detail ? <small>{choice.detail}</small> : null}
                   </span>
+                  {choice.badge}
                   {choice.chosen ? <CheckIcon size="small" aria-hidden="true" /> : null}
                   {choice.more ? <ChevronRight size="small" className={styles.more} aria-hidden="true" /> : null}
                 </>

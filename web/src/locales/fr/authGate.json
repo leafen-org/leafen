@@ -94,7 +94,7 @@
   "setupTitle": "Bienvenue dans Leafen",
   "setupBody": "Choisissez votre nom et c’est parti. Comme vous êtes la première personne ici, c’est vous qui gérez ce Leafen.",
   "setupBodyCode": "Choisissez votre nom, saisissez le code de configuration et c’est parti. Comme vous êtes la première personne ici, c’est vous qui gérez ce Leafen.",
-  "setupBackupsOff": "Les sauvegardes planifiées sont désactivées pour l’instant : une fois connecté·e, activez-les dans Paramètres → Serveur → Sauvegardes.",
+  "setupBackupsOff": "Les sauvegardes planifiées sont désactivées pour le moment : une fois connecté·e, activez-les dans Administration du serveur → Sauvegardes.",
   "setupCode": "Code de configuration",
   "setupCodeRequired": "Saisissez le code de configuration.",
   "setupCta": "Continuer",
@@ -108,6 +108,13 @@
   "passwordMismatch": "Les deux mots de passe ne correspondent pas.",
   "changePasswordCta": "Modifier le mot de passe et continuer",
   "signOutInstead": "Déconnexion",
+  "authorizationFailed": {
+    "title": "Impossible de connecter l’application",
+    "client": "L’application n’a envoyé aucun ID client, ou un ID non enregistré auprès de ce serveur. Prévenez le développeur de l’application.",
+    "redirect": "L’adresse de retour demandée par l’application est absente ou non enregistrée pour elle. Prévenez le développeur de l’application.",
+    "capacity": "Ce serveur n’a pas de place pour une autre application d’agent pour le moment. Réessayez plus tard ou demandez à l’administrateur du serveur.",
+    "cancel": "Annuler"
+  },
   "notionConsent": {
     "titlePending": "Connecter une application",
     "title": "Connecter {{client}}",
@@ -198,7 +205,7 @@
     "later": "Plus tard",
     "open": "Ouvrir"
   },
-  "serverAdminSeesAll": "Les administrateur·rice·s de ce serveur voient tout ce qui se trouve sur le serveur.",
+  "serverAdminSeesAll": "Les administrateurs de ce serveur gèrent les comptes et la façon dont les personnes se connectent, et sauvegardent l’ensemble du serveur.",
   "deviceCodeTitle": "Connexion par code",
   "deviceCodeHint": "Sur un appareil connecté, choisissez le nom de l’espace de travail dans la barre latérale → Ajouter un appareil pour obtenir un code et un QR code.",
   "deviceCodeNoDevice": "Aucun appareil connecté ?",
@@ -412,6 +419,7 @@
   "setupRestoreManual": "Le serveur s’ouvrira sur ce qui a été restauré au prochain démarrage. Fermez le serveur ou l’application, puis rouvrez-la. Une fois qu’il est de retour, ce navigateur se connecte avec le compte du propriétaire du serveur.",
   "setupRestoreManualApp": "Le serveur s’ouvrira sur ce qui a été restauré au prochain démarrage. Fermez l’application, puis rouvrez-la. Une fois qu’il est de nouveau disponible, cette application se connecte avec le compte du propriétaire du serveur.",
   "setupRestoreClosed": "Ce serveur est déjà configuré. Connectez-vous.",
+  "setupRestoreRefusedAtStart": "Impossible de restaurer la sauvegarde : au redémarrage du serveur, cette version n’a pas pu ouvrir les données contenues dans la sauvegarde, donc rien n’a été restauré. Choisissez une autre sauvegarde ou configurez ce serveur sans sauvegarde.",
   "setupRestoreFolderUnreadable": "Impossible de lire ce dossier. Vérifiez son chemin complet.",
   "setupRestoreFolderUnreadableContainer": "Impossible de lire ce dossier. Ce serveur s’exécute dans un conteneur et ne peut donc pas lire un chemin de cet ordinateur. Saisissez un chemin dans {{folder}}, l’emplacement monté pour les sauvegardes.",
   "setupRestoreFolderUnreadableDevice": "Impossible de lire ce dossier. Choisissez-le à nouveau.",

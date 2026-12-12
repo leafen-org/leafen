@@ -36,7 +36,7 @@ type storedNotificationInboxRecord struct {
 	ActorConnection string `db:"actor_connection"`
 }
 
-// Inbox scopes: personal notifications, as Notion's inbox shows by default,
+// Inbox scopes: personal notifications, which the inbox shows by default,
 // or every workspace update.
 const (
 	notificationInboxScopePersonal = "personal"
@@ -52,7 +52,7 @@ func readNotificationInboxSnapshot(
 	return readNotificationInboxScopedSnapshot(app, principalID, workspaceID, rawLimit, notificationInboxScopeAll)
 }
 
-// Inbox states, as Notion's inbox filter: the notifications still in the
+// Inbox states, as the inbox filter offers them: the notifications still in the
 // inbox, only the unread ones there, or the archived ones.
 const (
 	notificationInboxStateInbox    = "inbox"
@@ -216,12 +216,12 @@ func notificationInboxWindowAfter(
 
 // notificationShownSQL keeps, of a person's notifications, what someone
 // else did and the reminders Leafen sends them — their own reminder too,
-// which names them as its actor (Notion's inbox shows it) — and an
+// which names them as its actor — and an
 // automation's messages and word of its stopping, an unnamed one's naming its
 // maker as its actor, not what they did themselves. notification prefixes the
 // table's columns.
 //
-// A mention in a page's text shows while the mention is there, as Notion's
+// A mention in a page's text shows while the mention is there
 // (2026-10-27): deleted, its notification leaves the inbox and its counts;
 // undone, it comes back as it was, read or not, without being sent again.
 // A comment's notification shows while its comment is there, and a
@@ -270,21 +270,8 @@ func pageMentionShownSQL(notification string) string {
 func visibleNotificationInboxRows(
 	app core.App, principalID, workspaceID string, rows []storedNotificationInboxRecord,
 ) ([]storedNotificationInboxRecord, error) {
-	notices := make([]notificationSubjectRef, 0, len(rows))
-	for _, row := range rows {
-		notices = append(notices, notificationSubjectRef{PageID: row.PageID, Target: row.Target})
-	}
-	shown, err := shownNotificationSubjects(app, principalID, workspaceID, notices)
-	if err != nil {
-		return nil, err
-	}
-	kept := make([]storedNotificationInboxRecord, 0, len(rows))
-	for index, row := range rows {
-		if shown[index] {
-			kept = append(kept, row)
-		}
-	}
-	return kept, nil
+	kept, _, err := splitNotificationInboxRows(app, principalID, workspaceID, rows)
+	return kept, err
 }
 
 // notificationUnreadCount is the unread count a person's inbox shows in a
@@ -314,17 +301,17 @@ func readNotificationInboxFilteredSnapshotInTransaction(
 	if _, err := authorizeCommentNotificationScope(app, principalID, workspaceID); err != nil {
 		return notificationInboxResponse{}, err
 	}
-	listed := []storedNotificationInboxRecord{}
+	listed, closed := []storedNotificationInboxRecord{}, []storedNotificationInboxRecord{}
 	for after := cursor; len(listed) <= limit; {
 		rows, err := notificationInboxWindowAfter(app, principalID, workspaceID, personalOnly, state, after)
 		if err != nil {
 			return notificationInboxResponse{}, err
 		}
-		kept, err := visibleNotificationInboxRows(app, principalID, workspaceID, rows)
+		kept, shut, err := splitNotificationInboxRows(app, principalID, workspaceID, rows)
 		if err != nil {
 			return notificationInboxResponse{}, err
 		}
-		listed = append(listed, kept...)
+		listed, closed = append(listed, kept...), append(closed, shut...)
 		if len(rows) < notificationInboxWindow {
 			break
 		}
@@ -342,6 +329,8 @@ func readNotificationInboxFilteredSnapshotInTransaction(
 		last := listed[len(listed)-1]
 		response.NextCursor = notificationInboxCursor{OccurredAt: last.OccurredAt, ID: last.ID}.String()
 	}
+	// What of it the person can't open now, which an inbox already showing it keeps (notification_inbox_closed.go).
+	response.WithoutAccess = closedNotificationIDs(closed, listed, response.HasMore, limit)
 	var err error
 	if response.UnreadCount, err = notificationInboxCount(
 		app, principalID, workspaceID, personalOnly, notificationInboxStateUnread,
@@ -402,8 +391,8 @@ func readNotificationInboxFilteredSnapshotInTransaction(
 }
 
 // markResolvedNotificationThreads marks the notices whose comment's
-// discussion is resolved now, which Notion's inbox says under the notice
-// ("✓ 해결", seen 2026-11-06). A reply's discussion is its thread's root.
+// discussion is resolved now, which the inbox says under the notice
+// ("✓ 해결"). A reply's discussion is its thread's root.
 func markResolvedNotificationThreads(app core.App, workspaceID string, items []notificationInboxRecord) error {
 	ids := make([]any, 0, len(items))
 	for _, item := range items {

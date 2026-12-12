@@ -23,7 +23,7 @@ import { DocumentEmbedHead } from "./DocumentEmbedHead";
 // An uploaded embed renders inline from an object URL of its file, so no
 // expiring capability URL reaches the page. An embed file is a document, a
 // media file, a text file (drawn as text, whatever it holds) or another file.
-// Its handles are Notion's for its kind (seen 2026-11-30 at 1440 in two tabs):
+// Its handles go by its kind:
 // a picture's or video's every one of a link embed's, hugging what it draws,
 // its height following its width; a sound none, nor tools; a Word or
 // PowerPoint file's its foot alone; a sheet's (Excel, CSV) its corners alone.
@@ -44,8 +44,8 @@ function managedEmbedKind(contentType: string): ManagedEmbedKind | null {
   return null;
 }
 
-// A text file shows its words in the frame, as Notion's frame of one (seen
-// 2026-11-12: the browser's plain text, 692 × 320), drawn as text here so
+// A text file shows its words in the frame (the browser's plain text, 692 ×
+// 320), drawn as text here so
 // nothing in it runs; any other file shows its row there.
 function otherEmbedKind(contentType: string): ManagedEmbedKind {
   return contentType.startsWith("text/") || contentType === "application/json" ? "text" : "file";
@@ -60,20 +60,20 @@ export function ManagedEmbedBlock({ adapter, block, nested = false }: { adapter:
   const name = String(block.content.name ?? blockTypeLabel("embed"));
   const contentType = String(block.content.contentType ?? "").split(";")[0].trim().toLowerCase();
   // A Word, Excel or PowerPoint file shows in the page through Leafen's
-  // document preview, as Notion's embed of one does (2026-11-06), a CSV file
-  // as a sheet (seen 2026-11-12); one stored without its type goes by its name.
+  // document preview, a CSV file as a sheet; one stored without its type
+  // goes by its name.
   const form = usePhoneEmbedForm(name, contentType);
   const kind = form === "row" ? "file" : managedEmbedKind(contentType) ?? embedDocumentKind(name, contentType) ?? (fileId ? otherEmbedKind(contentType) : null);
   const [preview, setPreview] = useState<ManagedEmbedPreview | null>(null);
   const [status, setStatus] = useState<ManagedEmbedStatus>("");
   const publicFileUrl = usePublicFileUrl();
-  // A drawn document takes presses only once its "상호 작용" is pressed, as Notion's.
+  // A drawn document takes presses only once its "상호 작용" is pressed.
   const interact = useEmbedInteract(Boolean(preview && documentKind(preview.kind)));
   // A document's frame is 320px as an embed is made, or the height the block
   // keeps (480 when added from a file's preview).
   const size = useEmbedSize(adapter, block, nested);
   const shapeRef = useRef<HTMLDivElement>(null);
-  // A sheet drawn as a plain table has its sheets' tabs beside its name, as Notion's (2026-11-15).
+  // A sheet drawn as a plain table has its sheets' tabs beside its name.
   const sheets = useDocumentSheets();
   // A document that can't be drawn may offer its file instead (DocumentPreviewFrame).
   const fileActions = useBlockFileActions(block, adapter.session);

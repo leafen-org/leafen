@@ -11,15 +11,6 @@
     "nextWeek": "هفته بعد",
     "nextMonth": "ماه بعد"
   },
-  "weekdays": {
-    "sun": "ی",
-    "mon": "د",
-    "tue": "س",
-    "wed": "چ",
-    "thu": "پ",
-    "fri": "ج",
-    "sat": "ش"
-  },
   "gridAriaLabel": "تقویم {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}، {{count}} مورد",

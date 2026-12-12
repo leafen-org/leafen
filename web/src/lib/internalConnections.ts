@@ -4,7 +4,7 @@ import type { DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 import type { KeyRefusal } from "@/lib/keyRefusal";
 import type { PersonalAccessTokenLifetime } from "@/lib/personalAccessTokens";
 
-/** What an internal connection may do with its token: Notion's "기능". */
+/** What an internal connection may do with its token: its "기능". */
 export type InternalConnectionCapabilities = {
   readContent: boolean;
   updateContent: boolean;
@@ -29,8 +29,18 @@ export type InternalConnection = {
   tokenMadeAt: number;
   /** Until when the token it had before still works, after a refresh that revokes it in seven days. */
   previousUntil?: number;
-  /** When the token ends, where the workspace's organization holds keys to a life; absent for one that doesn't end. */
+  /** When the token ends; absent for one that doesn't end. */
   expiresAt?: number;
+  /** What a token exchange's client assertion names it by (its iss and sub). */
+  clientId: string;
+  /** How long each new token lives: "" for no expiration. */
+  tokenLifetime: InternalConnectionTokenLifetime;
+  /** "자동 교체": a new token made a week before the token ends (internal/app/notion_internal_connection_auto_rotation.go). */
+  autoRotate: boolean;
+  /** When the token is made again, while "자동 교체" is on and no signing key stops it. */
+  rotatesAt?: number;
+  /** Its signing keys, revoked ones too, oldest first. */
+  signingKeys: InternalConnectionSigningKey[];
   creator: { id: string; name: string };
   pages: number;
   createdAt: number;
@@ -42,6 +52,19 @@ export type InternalConnection = {
   revokeLaterBy?: number;
   /** Its organization's key policy set when the token ends. */
   expiryHeld?: boolean;
+};
+
+/** A new token's lifetime, as "새 토큰 만료일" offers it: "" is no expiration. */
+export type InternalConnectionTokenLifetime = PersonalAccessTokenLifetime | "";
+
+/** A public key a token exchange's client assertion is checked against (notion_internal_connection_signing_keys.go). */
+export type InternalConnectionSigningKey = {
+  id: string;
+  keyId: string;
+  algorithm: "ES256" | "RS256";
+  createdAt: number;
+  revokedAt?: number;
+  lastUsedAt?: number;
 };
 
 export type InternalConnectionPage = { id: string; title: string; icon: string; iconType: string; pageKind?: string; viewBlock?: boolean; sourceTitles?: DatabaseSourceTitle[] };
@@ -69,14 +92,23 @@ export async function listInternalConnections(session: Session, workspaceId: str
   return (await request<{ items: InternalConnection[] }>(connectionsPath(workspaceId), { signal }, session)).items;
 }
 
-/** Makes a connection, its token living `expiresIn` where given; the token is in this answer only. */
-export function createInternalConnection(session: Session, workspaceId: string, name: string, expiresIn?: PersonalAccessTokenLifetime) {
-  return request<InternalConnection>(connectionsPath(workspaceId), { method: "POST", body: JSON.stringify({ name, expiresIn }) }, session);
+/** Makes a connection, its tokens living `expiresIn` where given ("" or none for no expiration), rotating automatically if asked; the token is in this answer only. */
+export function createInternalConnection(
+  session: Session, workspaceId: string, name: string, expiresIn?: InternalConnectionTokenLifetime, autoRotate?: boolean,
+) {
+  return request<InternalConnection>(connectionsPath(workspaceId), { method: "POST", body: JSON.stringify({ name, expiresIn, autoRotate }) }, session);
 }
 
+/** The lifetimes "자동 교체" takes: 30 days or more. */
+export const ROTATING_LIFETIMES: ReadonlySet<InternalConnectionTokenLifetime> = new Set(["30d", "90d", "180d", "1y"]);
+
+/** Renames it, sets its icon or capabilities, or how long its new tokens live — with `applyToCurrent` the current token's end too. */
 export function updateInternalConnection(
   session: Session, workspaceId: string, connectionId: string,
-  change: { name?: string; icon?: string; capabilities?: InternalConnectionCapabilities },
+  change: {
+    name?: string; icon?: string; capabilities?: InternalConnectionCapabilities;
+    tokenLifetime?: InternalConnectionTokenLifetime; applyToCurrent?: boolean; autoRotate?: boolean;
+  },
 ) {
   return request<InternalConnection>(connectionsPath(workspaceId, connectionId), { method: "PATCH", body: JSON.stringify(change) }, session);
 }
@@ -86,7 +118,19 @@ export function renewInternalConnectionToken(session: Session, workspaceId: stri
   return request<InternalConnection>(`${connectionsPath(workspaceId, connectionId)}/token`, { method: "POST", body: JSON.stringify({ revokeOld }) }, session);
 }
 
-/** The token, for one of its owners, as Notion's "보기". */
+/** Adds a PEM public key or JWK; the key ID is made from the key when left empty. */
+export function addInternalConnectionSigningKey(session: Session, workspaceId: string, connectionId: string, publicKey: string, keyId: string) {
+  return request<InternalConnection>(`${connectionsPath(workspaceId, connectionId)}/signing-keys`,
+    { method: "POST", body: JSON.stringify({ publicKey, keyId }) }, session);
+}
+
+/** Revokes a signing key at once: exchanges signed with it are refused, and it can't be added again. */
+export function revokeInternalConnectionSigningKey(session: Session, workspaceId: string, connectionId: string, id: string) {
+  return request<InternalConnection>(`${connectionsPath(workspaceId, connectionId)}/signing-keys/${encodeURIComponent(id)}`,
+    { method: "DELETE" }, session);
+}
+
+/** The token, for one of its owners ("보기"). */
 export async function revealInternalConnectionToken(session: Session, workspaceId: string, connectionId: string) {
   return (await request<{ secret: string }>(`${connectionsPath(workspaceId, connectionId)}/token/reveal`, { method: "POST", body: "{}" }, session)).secret;
 }
@@ -132,7 +176,7 @@ export type InternalConnectionWebhook = {
   lastFailedAt: number;
 };
 
-/** The subscriptions, and what Notion's "구독 생성하기" offers: its events in order, those checked first, its API versions and
+/** The subscriptions, and what "구독 생성하기" offers: its events in order, those checked first, its API versions and
  *  the events it checks once a version is picked. */
 export type InternalConnectionWebhooks = {
   items: InternalConnectionWebhook[];
@@ -169,7 +213,7 @@ export function deleteInternalConnectionWebhook(session: Session, workspaceId: s
   return request<void>(webhooksPath(workspaceId, connectionId, webhookId), { method: "DELETE" }, session);
 }
 
-/** Gives back the token the subscription was sent, as Notion's "구독 확인". */
+/** Gives back the token the subscription was sent ("구독 확인"). */
 export function verifyInternalConnectionWebhook(session: Session, workspaceId: string, connectionId: string, webhookId: string, token: string) {
   return request<InternalConnectionWebhook>(`${webhooksPath(workspaceId, connectionId, webhookId)}/verify`,
     { method: "POST", body: JSON.stringify({ token }) }, session);

@@ -35,13 +35,17 @@ var mcpPageBodyUploadTypes = map[string]bool{".md": true, ".markdown": true, ".t
 // notionMCPCreatePageDefinition is one page notion-create-pages makes.
 type notionMCPCreatePageDefinition struct {
 	Properties map[string]any `json:"properties,omitempty" jsonschema:"Page properties: under a page only its title, in inline Markdown (left out, a first line # heading of content gives it); under a database its properties as SQLite values, a title or text in inline Markdown, a date's time without an offset in the person's time zone"`
-	Content    string         `json:"content,omitempty" jsonschema:"Optional page content in Leafen page Markdown; notion://docs/notion-flavored-markdown-spec gives the syntax. A long one can come from a file: content_file_upload_id"`
+	Content    string         `json:"content,omitempty" jsonschema:"Optional page content in Leafen page Markdown; a long one can come from a file: content_file_upload_id"`
 	// ContentFileUploadID names an uploaded file whose text is the content.
-	ContentFileUploadID string  `json:"content_file_upload_id,omitempty" jsonschema:"In place of content, for one too long to write in the call (tens of thousands of characters): the file_upload_id of a .md file this connection uploaded — notion-create-file-upload gives upload_url and file_upload_id, and the file goes to upload_url (curl -F file=@body.md <upload_url>). Its text is the content, read and checked as content is"`
+	ContentFileUploadID string  `json:"content_file_upload_id,omitempty" jsonschema:"In place of content, for one too long to write in the call: the file_upload_id of a .md file this connection uploaded (notion-create-file-upload, then curl -F file=@body.md <upload_url>), its text read and checked as content is"`
 	Icon                *string `json:"icon,omitempty" jsonschema:"An emoji, a custom emoji by name (:name:), a Notion icon identifier as fetch gives it (icons/pizza_blue), or an external image URL; none sets no icon"`
 	Cover               *string `json:"cover,omitempty" jsonschema:"An external image URL for the page cover; none sets no cover"`
 	IsSkill             *bool   `json:"is_skill,omitempty" jsonschema:"Leafen does not make pages Skills: true is refused as unsupported_feature, false changes nothing"`
 	TemplateID          string  `json:"template_id,omitempty" jsonschema:"A template of the parent data source, from fetch's templates, that gives the page its values and body; leave content out with it"`
+	// AsTemplate makes the page one of its database's templates
+	// (mcp_create_template_pages.go); FullWidth sets its width as it is made.
+	AsTemplate *bool `json:"as_template,omitempty" jsonschema:"true to make a template of the parent database or data source instead of a page: its properties and content are the template's; not with template_id"`
+	FullWidth  *bool `json:"full_width,omitempty" jsonschema:"true for a full-width page, false for the default width; left out, the default (a database page's layout)"`
 	// PreserveInternalLinks keeps Markdown links to the workspace's pages as
 	// links; otherwise they become the pages' mentions
 	// (mcp_page_internal_links.go).

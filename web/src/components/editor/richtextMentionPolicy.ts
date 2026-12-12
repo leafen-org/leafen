@@ -51,8 +51,8 @@ export function safeExternalMentionUrlValue(url: string | undefined) {
 
 /**
  * Where a link mention leads: a web page, or a mail address or phone number,
- * which Notion's paste menu mentions too (seen 2026-11-11: "mailto:" by its
- * domain's site, "tel:" by its number). Its icon and picture stay web ones.
+ * which a paste's menu mentions too ("mailto:" by its domain's site, "tel:"
+ * by its number). Its icon and picture stay web ones.
  */
 export function safeLinkMentionHref(url: string | undefined) {
   const href = safeUrl(url);

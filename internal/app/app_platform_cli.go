@@ -110,7 +110,11 @@ func buildAppFolderWorker(out io.Writer, folder string) error {
 		}
 	}
 	if err := appbuild.Build(source, target, toolchain, out); err != nil {
-		return fmt.Errorf("building the Go worker in %s: %w (it needs Go 1.24 or later)", source, err)
+		// The machine's Go only where it is the cause; else the code, which the compiler's lines above name.
+		if why := appbuild.Explain(source, toolchain, err); why != nil {
+			return fmt.Errorf("building the Go worker in %s: %w", source, why)
+		}
+		return fmt.Errorf("building the Go worker in %s failed (%v): the Go compiler's messages above say where", source, err)
 	}
 	fmt.Fprintf(out, "built %s → workers/main.wasm\n", source)
 	return nil
@@ -152,7 +156,7 @@ type appDeprecation struct {
 
 // appDeprecations lists what is going.
 var appDeprecations = []appDeprecation{
-	// An app's frame has no origin, so no service worker reaches it or its files (checked in Chrome, 2026-10-07).
+	// An app's frame has no origin, so no service worker reaches it or its files (in Chrome too).
 	{announced: "0.1.0", until: "2027-01-05", notice: "pwa.offline does nothing — an app's frame has no origin, so no service worker can keep its files " +
 		"offline; keep what a person needs in storage or the app's databases",
 		uses: func(pkg appPackage) bool { return pkg.Manifest.PWA != nil && len(pkg.Manifest.PWA.Offline) > 0 }},
@@ -172,7 +176,7 @@ func appDeprecationNotices(pkg appPackage) []string {
 
 func appValidateCommand() *cobra.Command {
 	return &cobra.Command{
-		Use: "validate [folder]", Short: "Check an app's folder as Leafen checks a package", Args: cobra.MaximumNArgs(1),
+		Use: "validate [folder]", Short: "Check an app's folder as Leafen checks a package", Args: appArguments("app folder", false),
 		RunE: func(command *cobra.Command, args []string) error {
 			pkg, packed, err := readAppFolder(command.ErrOrStderr(), appFolderArgument(args), os.TempDir())
 			if err != nil {
@@ -189,8 +193,11 @@ func appValidateCommand() *cobra.Command {
 func appBuildCommand() *cobra.Command {
 	output := ""
 	command := &cobra.Command{
-		Use: "build [folder]", Short: "Pack an app's folder into a .leafenapp file", Args: cobra.MaximumNArgs(1),
+		Use: "build [folder]", Short: "Pack an app's folder into a .leafenapp file", Args: appArguments("app folder", false),
 		RunE: func(command *cobra.Command, args []string) error {
+			if err := appOutputFolder(output); err != nil {
+				return err
+			}
 			pkg, packed, err := readAppFolder(command.ErrOrStderr(), appFolderArgument(args), filepath.Dir(output))
 			if err != nil {
 				return err
@@ -219,7 +226,7 @@ type appKeyFile struct {
 
 func appKeyCommand() *cobra.Command {
 	return &cobra.Command{
-		Use: "key <file>", Short: "Make a signing key and print the fingerprint the manifest names", Args: cobra.ExactArgs(1),
+		Use: "key <file>", Short: "Make a signing key and print the fingerprint the manifest names", Args: appArguments("key file to write", true),
 		RunE: func(command *cobra.Command, args []string) error {
 			public, private, err := ed25519.GenerateKey(rand.Reader)
 			if err != nil {
@@ -227,9 +234,15 @@ func appKeyCommand() *cobra.Command {
 			}
 			encoded, _ := json.MarshalIndent(appKeyFile{Algorithm: "ed25519", PublicKey: base64.StdEncoding.EncodeToString(public),
 				PrivateKey: base64.StdEncoding.EncodeToString(private.Seed())}, "", "  ")
+			if err := appOutputFolder(args[0]); err != nil {
+				return err
+			}
 			file, err := os.OpenFile(args[0], os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+			if errors.Is(err, os.ErrExist) {
+				return fmt.Errorf("%s exists: a key file is never overwritten, so name a new one", args[0])
+			}
 			if err != nil {
-				return fmt.Errorf("%w (a key file is never overwritten)", err)
+				return err
 			}
 			if _, err := file.Write(append(encoded, '\n')); err != nil {
 				_ = file.Close()
@@ -246,8 +259,21 @@ func appKeyCommand() *cobra.Command {
 	}
 }
 
+// appKeyMissing asks for the key file a command's --key leaves out, in the
+// command as it is typed with the key left to give.
+func appKeyMissing(path, usage string) error {
+	if path == "" {
+		return errors.New("give your key file with --key: " + usage + " --key <file>")
+	}
+	return nil
+}
+
+// readAppKeyFile reads the key a command's --key names.
 func readAppKeyFile(path string) (ed25519.PrivateKey, string, error) {
 	raw, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil, "", errors.New("there's no key file " + path + ": make one with `" + appTypedCommand("key", path) + "`")
+	}
 	if err != nil {
 		return nil, "", err
 	}
@@ -267,14 +293,20 @@ func readAppKeyFile(path string) (ed25519.PrivateKey, string, error) {
 func appSignCommand() *cobra.Command {
 	keyPath, output := "", ""
 	command := &cobra.Command{
-		Use: "sign <package.leafenapp>", Short: "Sign a package with your key", Args: cobra.ExactArgs(1),
+		Use: "sign <package.leafenapp> --key <file>", Short: "Sign a package with your key", Args: appArguments("package to sign", true),
 		RunE: func(command *cobra.Command, args []string) error {
+			if err := appKeyMissing(keyPath, appTypedCommand("sign", args[0])); err != nil {
+				return err
+			}
 			private, fingerprint, err := readAppKeyFile(keyPath)
 			if err != nil {
 				return err
 			}
 			if output == "" {
 				output = args[0]
+			}
+			if err := appOutputFolder(output); err != nil {
+				return err
 			}
 			pkg, err := signAppPackageFile(args[0], output, private, fingerprint)
 			if err != nil {
@@ -289,7 +321,6 @@ func appSignCommand() *cobra.Command {
 	// that makes the file goes by its words under `app`, as the help lists it.
 	command.Flags().StringVar(&keyPath, "key", "", "the key `file` made by the app key command")
 	command.Flags().StringVarP(&output, "output", "o", "", "the file to write (default: the package itself)")
-	_ = command.MarkFlagRequired("key")
 	return command
 }
 
@@ -301,7 +332,7 @@ func appSignCommand() *cobra.Command {
 func appPublishCommand() *cobra.Command {
 	output, packageURL := "", ""
 	command := &cobra.Command{
-		Use: "publish <package.leafenapp>", Short: "Write a signed package's entry and release file into a catalog's folder", Args: cobra.ExactArgs(1),
+		Use: "publish <package.leafenapp>", Short: "Write a signed package's entry and release file into a catalog's folder", Args: appArguments("signed package", true),
 		RunE: func(command *cobra.Command, args []string) error {
 			if address, err := url.Parse(packageURL); packageURL != "" && (err != nil || address.Scheme != "https" || address.Host == "") {
 				return errors.New("--package-url takes the https address the release will serve the package at")
@@ -311,7 +342,7 @@ func appPublishCommand() *cobra.Command {
 				return err
 			}
 			if !pkg.Signed {
-				return errors.New("a catalog takes signed packages: run `" + leafenCommand("app sign") + "` first")
+				return errors.New("a catalog takes signed packages: run `" + appTypedCommand("sign", args[0]) + " --key <your key file>` first")
 			}
 			manifest := pkg.Manifest
 			fileDigest, size, err := appPackageFileDigest(args[0])
@@ -365,9 +396,9 @@ func appPublishCommand() *cobra.Command {
 				fmt.Fprintf(out, "the entry carries no icon: %s; lists show the app's first letter\n", iconLeftOut)
 			}
 			if packageURL == "" {
-				fmt.Fprintln(out, "serve the package at an https address and put it in package.url, then sign the catalog: "+leafenCommand("app catalog "+output+" --key <your list key>"))
+				fmt.Fprintln(out, "serve the package at an https address and put it in package.url, then sign the catalog: "+appTypedCommand("catalog", output)+" --key <your list key>")
 			} else {
-				fmt.Fprintln(out, "serve the package at that address, then sign the catalog: "+leafenCommand("app catalog "+output+" --key <your list key>"))
+				fmt.Fprintln(out, "serve the package at that address, then sign the catalog: "+appTypedCommand("catalog", output)+" --key <your list key>")
 			}
 			fmt.Fprintln(out, "administrators add your catalog by the address of its catalog.json and its list key (Leafen signs its official catalog itself)")
 			return nil

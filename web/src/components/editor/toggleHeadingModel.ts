@@ -1,10 +1,13 @@
-import type { ContentGraph, GraphBlock, GraphOperation } from "@/contentGraph";
+import type { ContentGraph, GraphOperation } from "@/contentGraph";
 import { changeEditorBlockTypes, editorBlockChildren, moveEditorBlock } from "./editorGraphModel";
 
-// A block that becomes a toggle heading holds the blocks after it up to the
-// next heading of its size or a larger one, as Notion's does when a heading
-// or a toggle turns into one by typed Markdown (seen 2026-10-01); a toggle
-// list holds nothing more. The heading stays open, so they show inside it.
+// A heading that becomes a toggle heading holds the blocks after it up to
+// the next heading of its size or a larger one, by its
+// turn into menu and by "> " typed at its start, an empty heading too. Any
+// other block that becomes one — an empty line by "/" or its turn into
+// menu, a line of words, a toggle by "# " — holds nothing more, the blocks
+// after it staying where they are. The heading stays open, so
+// what it takes in shows inside it.
 
 type ToggleHeadingType = `toggle_heading_${1 | 2 | 3 | 4}`;
 
@@ -13,9 +16,15 @@ export function toggleHeadingType(type: string): ToggleHeadingType | null {
   return /^toggle_heading_[1-4]$/u.test(type) ? type as ToggleHeadingType : null;
 }
 
-function headingLevel(block: GraphBlock) {
-  const level = /^(?:toggle_)?heading_([1-4])$/u.exec(block.type)?.[1];
-  return level ? Number(level) : null;
+/** Whether a block of this type turned into a toggle heading takes in what follows it. */
+export function takesInFollowersAsToggleHeading(type: string) {
+  return /^heading_[1-4]$/u.test(type);
+}
+
+/** Whether a block of this type ends what a toggle heading of a level takes in: a heading of its size or a larger one. */
+export function endsToggleHeadingFollowers(type: string, level: number) {
+  const own = /^(?:toggle_)?heading_([1-4])$/u.exec(type)?.[1];
+  return own !== undefined && Number(own) <= level;
 }
 
 /** The blocks after a block that a toggle heading of this level takes in. */
@@ -25,8 +34,7 @@ function toggleHeadingFollowers(graph: ContentGraph, blockId: string, level: num
   const siblings = editorBlockChildren(graph, block.parentId ?? null);
   const followers: string[] = [];
   for (const sibling of siblings.slice(siblings.findIndex((candidate) => candidate.id === blockId) + 1)) {
-    const siblingLevel = headingLevel(sibling);
-    if (siblingLevel !== null && siblingLevel <= level) break;
+    if (endsToggleHeadingFollowers(sibling.type, level)) break;
     followers.push(sibling.id);
   }
   return followers;

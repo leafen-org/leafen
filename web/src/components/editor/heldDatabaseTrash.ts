@@ -8,9 +8,8 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
  * for someone who may edit it: the page's lock keeps its other blocks, not
  * its databases, so the database goes as from an open page's menu — asked
  * first, its pages with it, a screen reader told — through the database's
- * writer, the page's editor being read only (Notion's, seen 2026-12-08 in
- * Chrome: "데이터베이스를 휴지통으로 이동하시겠어요?", then the database gone,
- * the page still locked).
+ * writer, the page's editor being read only ("데이터베이스를 휴지통으로
+ * 이동하시겠어요?", then the database gone, the page still locked).
  */
 export async function trashHeldDatabase(adapter: NativeEditorGraphAdapter, block: GraphBlock,
   trash: (block: GraphBlock) => void, toast: ReturnType<typeof useOptionalProductToast>) {

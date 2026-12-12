@@ -33,11 +33,11 @@ import { timelineDatedValues, timelinePlacedValues } from "./timelineDatedValues
 import { timelineAlongColumns, timelineStretchedAlong, timelineStretchValues } from "./timelineStretchAlong";
 import { timelineInteractionPreview, type TimelineInteractionMode } from "./timelineInteractionModel";
 import { rememberedTimelineCenter, rememberTimelineCenter } from "./timelineRememberedCenter";
-import { useZoomKeepsMiddle } from "./timelineHeldPlace";
+import { useTimelineOwnZoom, useZoomKeepsMiddle } from "./timelineHeldPlace";
 import {
   projectTimelineRows, TIMELINE_ZOOMS, timelineAnchorFor, timelineGridTemplate, timelineColumn, timelineColumnStart,
   timelineDateText, timelineDayLabel, timelineDayLabelsOnTick, timelineHeadingDay, timelineHeadingLabel, timelineHourHead,
-  timelineHourSpan, timelineLineColumns, timelineNewBarColumns, timelineRange, timelineShiftedAnchor, timelineTimeAt,
+  timelineHourSpan, timelineLineColumns, timelineNewBarColumns, timelineRange, timelineTimeAt,
   timelineTopSpans, timelineZoomOf, type TimelineZoom
 } from "./timelineViewModel";
 import { resizeTimelineTableProperty, timelineTableColumns } from "./timelineTableModel";
@@ -52,7 +52,7 @@ import styles from "./databaseSheet";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { useColumnHeadsReadOnly } from "./databaseRowsPreview";
 import { viewShowsPageIcons } from "./CardTitleIcon";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import { DatabaseViewControls } from "./DatabaseViewControls";
 import { UndatedRowsMenu } from "./UndatedRowsMenu";
 import { TableLoadMoreRow } from "./TableLoadMoreRow";
@@ -63,7 +63,7 @@ import { listenTimelineBarDrag } from "./timelineBarDrag";
 import { projectTimelineLanes, timelineGroupLines } from "./timelineLaneProjection";
 import { useTimelineLaneHeights } from "./useTimelineLaneHeights";
 import { useTimelineFirstLanes } from "./useTimelineFirstLanes";
-import { timelineTableCover } from "./timelineShownEdge";
+import { timelineSteppedMiddle, timelineTableCover } from "./timelineShownEdge";
 import { timelineGroupAddKind, useTimelineGroupActions } from "./useTimelineGroupActions";
 import { groupMoveValues, type ViewRowsWrite } from "./viewGroupMove";
 import { timelinePresentationView, timelineRowLanes } from "./timelineViewValues";
@@ -134,8 +134,8 @@ export interface TimelineDependencyPage {
 }
 
 export interface TimelineViewOperations extends ViewRowsWrite<TimelineViewOperationContext> {
-  /** alongside: what the press changes with the row, run as it shows so both draw together; `after`: the bar it is drawn linked after. */
-  createDatedRow(dayKey: string, seeds: ViewFilterSeedValues, context: TimelineViewOperationContext, alongside?: (row: GraphRow) => void, after?: string): Promise<GraphRow | null>;
+  /** alongside: what the press changes with the row, run as it shows so both draw together; `after`: the bar it is drawn linked after; `shown`: the rows its lines show, in order. */
+  createDatedRow(dayKey: string, seeds: ViewFilterSeedValues, context: TimelineViewOperationContext, alongside?: (row: GraphRow) => void, after?: string, shown?: string[]): Promise<GraphRow | null>;
   createSubitem?(parentId: string, values: Readonly<Record<string, unknown>>, context: TimelineViewOperationContext): Promise<GraphRow | null>;
   /** A row with no date beside another (a table row's "+"), made as a table's; `discardRow` takes one left unnamed away; `asking`, a sorted view asks whether its sort goes. */
   createRowBeside?(beside: { id: string; side: "before" | "after" }, seeds: ViewFilterSeedValues,
@@ -220,14 +220,13 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   useEffect(() => setNewRowId(null), [snapshot.contextIdentity]);
   const suppressOpenRef = useRef(false);
   // In a page's text its dates keep the database's box while its table is
-  // shut and run from the page's left edge to its right one with it open, as
-  // Notion's (seen 2026-11-03).
+  // shut and run from the page's left edge to its right one with it open.
   const timelineRef = useRef<HTMLDivElement>(null);
   const initialAnchorIdentity = useRef("");
-  // Where its viewer moves it is kept, an empty timeline's too (Notion's,
-  // seen 2026-11-12); an empty one left untouched has its first rows to
-  // arrive decide where it opens (below). One opened where it was left keeps
-  // that, not written again till its viewer moves it, so it opens there each time.
+  // Where its viewer moves it is kept, an empty timeline's too; an empty one left
+  // untouched has its first rows to arrive decide where it opens (below). One
+  // opened where it was left keeps that, not written again till its viewer moves
+  // it, so it opens there each time.
   const viewerMoved = useRef("");
   const openedWhereLeft = useRef("");
   // What its link reads are for, which its links set as they are drawn (useTimelineLinks).
@@ -266,16 +265,16 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const groupingPages = useMemo(() => pagesOver(snapshot.propertyValueContext.pagesById, pagesById), [pagesById, snapshot.propertyValueContext.pagesById]);
   const view = useMemo(() => timelinePresentationView(snapshot.view), [snapshot.view]);
   // Its rows its filters keep, in its sorts' order; with sub-items, those around them its sub-item option
-  // shows, faded, as Notion's. An edit that arrives places the rows it changed alone (viewRowProjection.ts);
-  // a value picked shows at once, each row as it is now, the order worked out behind the press (useDeferredPlacing).
+  // shows, faded. An edit that arrives places the rows it changed alone (viewRowProjection.ts);
+  // a value picked shows at once (each row's page read as it is now, after the order), the order worked out behind the press (useDeferredPlacing).
   const placing = useDeferredPlacing(snapshot.rows, snapshot.view);
-  const { rows: scoped, faded } = useMemo(() => {
+  const { rows: placed, faded } = useMemo(() => {
     const subitems = placing.rows.some((row) => !!row.subitemParentId) ? { faded: NO_FADED } : undefined;
-    const placed = projectRows({ currentUserId: snapshot.currentUserId, pageId: snapshot.contextPageId ?? "", properties: snapshot.properties,
-      rows: placing.rows, view: placing.view, workspaceId: snapshot.workspaceId, subitems });
-    return { rows: placed.flatMap((row) => pagesById[row.id] ?? []), faded: subitems?.faded ?? NO_FADED };
-  }, [pagesById, placing, snapshot.contextPageId, snapshot.currentUserId, snapshot.properties, snapshot.workspaceId]);
-  // An inline timeline shows its first rows and "더 불러오기", as a table does (Notion's, seen 2026-10-11).
+    return { rows: projectRows({ currentUserId: snapshot.currentUserId, pageId: snapshot.contextPageId ?? "", properties: snapshot.properties,
+      rows: placing.rows, view: placing.view, workspaceId: snapshot.workspaceId, subitems }), faded: subitems?.faded ?? NO_FADED };
+  }, [placing, snapshot.contextPageId, snapshot.currentUserId, snapshot.properties, snapshot.workspaceId]);
+  const scoped = useMemo(() => placed.flatMap((row) => pagesById[row.id] ?? []), [pagesById, placed]);
+  // An inline timeline shows its first rows and "더 불러오기", as a table does.
   const rowWindow = snapshot.rowWindow;
   const { rows: shown, hasMore } = useMemo(() => rowWindow && !rowWindow.perGroup ? tableRowWindow(scoped, rowWindow.count, rowWindow.made) : { rows: scoped, hasMore: false }, [rowWindow, scoped]);
   useEffect(() => { if (faded.size && subitemFilterScope(view.config) !== "parents") setExpandedRows((current) => new Set([...current, ...faded])); }, [faded, view.config]);
@@ -284,7 +283,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   }, snapshot.queryBounds), [pagesById, properties, snapshot.contextPageId, snapshot.currentUserId, snapshot.queryBounds, view.config]);
   const subtask = view.config?.subtasks;
   // With sub-items on every row and bar starts with its toggle, whether it holds any or not, and an open
-  // one ends in the line that adds one (Notion's, seen 2026-11-05).
+  // one ends in the line that adds one.
   const subitemsOn = snapshot.subitemsOn === true;
   const hierarchy = useMemo(() => {
     const projected = projectListHierarchy({
@@ -317,7 +316,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const startProperty = dateProperties.find((property) => property.id === view.config?.timelineBy) ??
     dateProperties.find((property) => property.id === view.config?.calendarBy) ?? firstViewDateSource(dateProperties);
   // Without an end date of its own, a bar runs over its date's range, as
-  // Notion's timeline by one date property does (seen 2026-10-06).
+  // a timeline by one date property does.
   const endProperty = dateProperties.find((property) => property.id === view.config?.timelineEndBy && property.id !== startProperty?.id);
   // A rollup's dates are its related pages': its bars stay where those put
   // them and its days make no page (see viewDateSource.ts).
@@ -330,7 +329,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     bounds: { formula: snapshot.queryBounds.formula, projection: snapshot.queryBounds.formula.rollup },
   }), [properties, propertyValueContext, snapshot.queryBounds]);
   const dateOf = useCallback((row: Page, property: DbProperty) => viewDateValue(row, property, dateContext), [dateContext]);
-  const zoom = timelineZoomOf(view.config);
+  const { zoom, keepOwnZoom } = useTimelineOwnZoom(timelineZoomOf(view.config), settingsReadOnly || structureLocked, view.id);
   const range = useMemo(() => timelineRange(anchor, zoom), [anchor, zoom]); // Its window as wide as the browser was as its anchor was found (timelineWindowWidth).
   const columnStep = range.stepMinutes ?? false;
   const columnsPerDay = range.stepMinutes ? 1440 / range.stepMinutes : 1;
@@ -350,8 +349,8 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   }), [anchor, dateOf, endProperty, hierarchy, columnStep, range.hourly, range.rangeDays, startProperty]);
   const datedItems = useMemo(() => projected.items.map((item) => ({ ...item, ...item.row, row: item.row.row })) as TimelineRenderedRow[], [projected]);
   const awayItems = useMemo(() => projected.away.map((item) => ({ ...item, ...item.row, row: item.row.row })), [projected]);
-  // A phone keeps no table beside its timeline.
-  const { phone } = useSidebarLayout(true);
+  // A phone keeps no table beside its timeline; a touch screen's lines are taller (timelineLaneHeight).
+  const { phone, touch } = useSidebarLayout(true);
   const tableShown = !!view.config?.timelineShowTable && !phone;
   usePageWideTable(timelineRef, Number.POSITIVE_INFINITY, { wide: tableShown });
   // Its controls, dates and table's head stay at the page's top as it scrolls (useStickyViewHeads).
@@ -370,8 +369,8 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     snapshot.currentUserId, snapshot.properties, snapshot.rows, snapshot.view.config, tableShown, viewWritable]);
   const items = lanes.bars;
   // Its bars are chosen as a board's cards are (cardSelection.tsx), a drag from the canvas's empty room choosing those it touches; a chosen bar's row beside it in the table
-  // wears the halo too (Notion's, seen 2026-11-12). A bar let go after a move, or brought back, stays chosen, its days marked over the bars (seen 2026-11-15 at 1440: "가 막대"
-  // dragged to 12–16, "12 … 16" marked); one pressed by an end to stretch is chosen at the press, alone unless already among the chosen, which stay (seen 2026-11-24).
+  // wears the halo too. A bar let go after a move, or brought back, stays chosen, its days marked over the bars; one pressed by an end to stretch is chosen at the press,
+  // alone unless already among the chosen, which stay.
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: openRow, marqueeIn: "[data-timeline-canvas]",
     onTrash: readOnly || !operations.trashRows ? undefined : (ids) => void operations.trashRows?.(ids),
     onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
@@ -380,10 +379,10 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
       const shown = lanes.groups.length ? lanes.groups.flatMap((group) => group.rowIds) : groups[0]!, { rowIds, place } = copiesPlace(groups, ids, shown);
       return operations.duplicateRows!(rowIds, place).catch((error) => { operations.onError(error, contextFor("duplicate")); });
     } }), chooseDragged = useRef(selection.chooseMany); chooseDragged.current = selection.chooseMany;
-  const { laneHeights, measure: measureLanes } = useTimelineLaneHeights(lanes, tableShown, phone);
+  const { laneHeights, measure: measureLanes } = useTimelineLaneHeights(lanes, tableShown, touch), rowLines = useMemo(() => timelineRowLanes(lanes, tableShown), [lanes, tableShown]);
   // Its rows move by their table's ⠿ or their bars carried up and down, the one dropped chosen, into another group taking its value (useTimelineRowReorder).
   const rowReorder = useTimelineRowReorder({ viewId: snapshot.view.id, rootRef: timelineRef,
-    rows: useMemo(() => timelineRowLanes(lanes, tableShown), [lanes, tableShown]),
+    rows: rowLines,
     enabled: viewWritable && Boolean(operations.moveRows), chosen: () => selection.value.chosen,
     move: (rowIds, target, group, groupOf, withDates,
       landed) => { chooseDragged.current(landed ?? rowIds);
@@ -405,7 +404,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const anchorIdentity = `${snapshot.dataSource.id}:${snapshot.view.id}:${startProperty?.id ?? ""}`;
   useEffect(() => {
     if (initialAnchorIdentity.current === anchorIdentity) return;
-    // Where this viewer left it, it opens again, as Notion's (seen 2026-11-12).
+    // Where this viewer left it, it opens again.
     const remembered = rememberedTimelineCenter(snapshot.view.id);
     if (remembered !== null) {
       initialAnchorIdentity.current = anchorIdentity; openedWhereLeft.current = anchorIdentity;
@@ -413,9 +412,9 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
       setFocusAt(remembered); setFocusDate((shown) => shown.getTime() === remembered ? shown : at); setAnchor((shown) => shown.getTime() === next.getTime() ? shown : next);
       return;
     }
-    // With no rows yet it opens on today, in the middle, as Notion's empty
-    // timeline (seen 2026-11-04); the first rows it reads decide again, unless
-    // its viewer has moved it since (viewerMoved) and it opens there.
+    // With no rows yet it opens on today, in the middle; the first rows it
+    // reads decide again, unless its viewer has moved it since (viewerMoved)
+    // and it opens there.
     if (snapshot.rows.length === 0) {
       const today = timelineAnchorFor(new Date(), zoom);
       setAnchor((shown) => shown.getTime() === today.getTime() ? shown : today);
@@ -432,18 +431,20 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     const today = hasCurrent || !earliestDate, nextFocus = today || !earliestDate ? new Date() : earliestDate;
     const nextAnchor = timelineAnchorFor(nextFocus, zoom);
     // Opened on today it keeps the now it was drawn with while in now's column, an anchor at the same time the one
-    // drawn: made anew, either drew it whole again, its year of days too, in the press that opened it (2026-11-15).
+    // drawn: made anew, either drew it whole again, its year of days too, in the press that opened it.
     setFocusDate((shown) => opening && today && timelineColumn(shown, nextAnchor, columnStep) === timelineColumn(nextFocus, nextAnchor, columnStep) ? shown : nextFocus);
     setAnchor((shown) => shown.getTime() === nextAnchor.getTime() ? shown : nextAnchor);
   }, [anchorIdentity, dateOf, earliestDate, hierarchy.items, columnStep, range.hourly, range.rangeDays, snapshot.rows.length, snapshot.view.id, startProperty, zoom]);
+  // Drawn again around a time, that time in its box's middle.
+  const centerOn = (center: number) => { const at = new Date(center); setFocusAt(center); setFocusDate(at); setAnchor(timelineAnchorFor(at, zoom)); };
   // Each zoom owns its date window, including the year and five-year ranges, drawn around the time at its middle.
-  const zoomMiddle = useZoomKeepsMiddle(zoom, () => focusDate.getTime(), (center) => {
-    const at = new Date(center); setFocusAt(center); setFocusDate(at); setAnchor(timelineAnchorFor(at, zoom)); });
-
-  const navigate = (direction: 1 | -1) => { const next = timelineShiftedAnchor(focusDate, zoom, direction); setFocusDate(next); setAnchor(timelineAnchorFor(next, zoom)); };
+  const zoomMiddle = useZoomKeepsMiddle(zoom, () => focusDate.getTime(), centerOn);
+  // ‹ and › move it half the days shown on from where its viewer has it (timelineSteppedMiddle).
+  const navigate = (direction: 1 | -1) => { const scroller = timelineRef.current?.querySelector<HTMLElement>("[data-timeline-canvas]");
+    if (scroller) centerOn(timelineSteppedMiddle(scroller, direction, range.dayWidth, (columns) => timelineTimeAt(anchor, columns, columnStep))); };
   // Scrolled near an end of its window, it is drawn again around the time in
-  // its middle, which stays where it is (TimelineCanvas), as Notion's — not
-  // while a bar is being dragged on it.
+  // its middle, which stays where it is (TimelineCanvas) — not while a bar
+  // is being dragged on it.
   const recenter = (center: number) => {
     const at = new Date(center), next = timelineAnchorFor(at, zoom);
     if (interaction || next.getTime() === anchor.getTime()) return false;
@@ -452,15 +453,13 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   };
   // A row dated past its window comes in by its arrow as a near bar does:
   // drawn again around the time that stands its end (or start) this far from
-  // the middle (TimelineOffRangeMarkers), as Notion's (seen 2026-11-13).
+  // the middle (TimelineOffRangeMarkers).
   const bringAway = (item: { start: Date; end: Date; side: "start" | "end" }, fromMiddle: number) => {
     const edge = item.side === "end" ? timelineColumn(item.end, anchor, columnStep) + 1 : timelineColumn(item.start, anchor, columnStep);
-    const center = timelineTimeAt(anchor, edge - fromMiddle / range.dayWidth, columnStep), at = new Date(center);
-    setFocusAt(center); setFocusDate(at); setAnchor(timelineAnchorFor(at, zoom));
+    centerOn(timelineTimeAt(anchor, edge - fromMiddle / range.dayWidth, columnStep));
   };
   // "오늘" puts now in the middle of the days shown, past a table laid over
-  // them, as Notion's (seen 2026-11-13 at 1440, month and week: now at 1028.5
-  // past a table ending at 640 in a page's text, at 841 without it).
+  // them.
   const showToday = () => {
     const today = new Date(), scroller = timelineRef.current?.querySelector<HTMLElement>("[data-timeline-canvas]");
     const cover = scroller ? timelineTableCover(scroller) : 0;
@@ -468,8 +467,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     const column = timelineColumn(today, anchor, columnStep), start = timelineColumnStart(anchor, column, columnStep).getTime();
     const at = column + (today.getTime() - start) / (timelineColumnStart(anchor, column + 1, columnStep).getTime() - start);
     // The time at the box's middle, half the table before now.
-    const center = timelineTimeAt(anchor, at - cover / 2 / range.dayWidth, columnStep), date = new Date(center);
-    setFocusAt(center); setFocusDate(date); setAnchor(timelineAnchorFor(date, zoom));
+    centerOn(timelineTimeAt(anchor, at - cover / 2 / range.dayWidth, columnStep));
   };
   const positionedIds = useMemo(() => items.map((item) => item.row.id), [items]);
   const newBars = useTimelineNewBarChoice({ titlePropertyId: titleProperty?.id, choose: selection.chooseMany, reopen: setNewRowId });
@@ -477,16 +475,16 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const links = useTimelineLinks({ snapshot, operations, run: runOperation, scope: linkScope, properties, view, items, positionedIds, readOnly });
   // A row made here opens its bar's title as the bar is first drawn, in that
   // drawing: set at the press, the timeline was drawn once without the bar
-  // and again with it (2026-11-15: ~20 ms at CPU ×2 inside the press).
+  // and again with it.
   if (newRowMade.current && newRowMade.current !== newRowId && positionedIds.includes(newRowMade.current)) {
     setNewRowId(newRowMade.current);
     newRowMade.current = null;
   }
-  // Its dates show beside the bars too while the view shows them, as Notion's (seen 2026-11-06).
+  // Its dates show beside the bars too while the view shows them.
   // A bar shows its values in the view's order, its title among them where that order puts it (TimelineCanvas).
   const barProperties = visibleViewProperties(properties, view, snapshot.queryBounds);
 
-  // A setting changed here is a step of ⌘Z, as Notion's (seen 2026-11-12: the table shown or hidden), its zoom not.
+  // A setting changed here is a step of ⌘Z, its zoom not.
   function updateView(config: ViewConfig, key: string, step = true) {
     if (settingsReadOnly || structureLocked) return;
     const next: GraphView = { ...snapshot.view, config: config as unknown as Record<string, unknown> };
@@ -551,7 +549,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
       const next = move(event.clientX);
       const item = items.find((candidate) => candidate.row.id === active.rowId);
       if (item && suppressOpenRef.current) {
-        // Stretched, it and the chosen bars it carries take its pressed side's new edge (timelineStretchAlong), it where the pointer took it: past its other end, stopped there as a range of the two alike (Notion's, seen 2026-11-24: 14:00–15:00's end taken to 12:00 is 14:00–14:00).
+        // Stretched, it and the chosen bars it carries take its pressed side's new edge (timelineStretchAlong), it where the pointer took it: past its other end, stopped there as a range of the two alike.
         const stretched = (bar: StretchedAlong,
           edge = active.mode === "resize-end" ? next.endOffset : next.startOffset) =>
           active.mode === "move" || !dateFrame ? {} : timelineStretchValues(dateFrame, bar, active.mode, edge);
@@ -601,13 +599,13 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const { createAt, createSubitem, addBeside, pasteRows,
     leftUnnamed } = useTimelineRowsMade({ operations, run: runOperation, readOnly, offersNewRows, snapshot, properties, view,
       startProperty, endProperty, groupProperty,
-    anchor, columnStep, columnsPerDay, hourly: range.hourly, newRowMade, setNewRowId, setNewTableRowId, groups: lanes.groups, table: lanes.table, choose: selection.choose });
+    anchor, columnStep, columnsPerDay, hourly: range.hourly, newRowMade, setNewRowId, setNewTableRowId, groups: lanes.groups, table: lanes.table, lines: rowLines, choose: selection.choose });
   const tableCells = timelineTableCells({ snapshot, readOnly, operations, run: runOperation, makeRows: pasteRows }); // Its table's range's writes (useTimelineTableRange).
   const commitNewTitle = (row: Page, title: string, byKey = false) => {
     if (!readOnly && !row.isLocked && titleProperty) void runOperation(`row:title:${row.id}`, context => operations.moveOrResizeRow(row.id, { [titleProperty.id]: title }, context), undefined, true);
     setNewRowId(null); setNewTableRowId(null); newBars.closed(row.id, title, byKey);
   };
-  // A group head's "+" makes a row from today four days on (seen 2026-11-01); its table's "+ 새로 만들기" one with no date and its canvas line one where pressed (2026-11-15).
+  // A group head's "+" makes a row from today four days on; its table's "+ 새로 만들기" one with no date and its canvas line one where pressed.
   const group = useTimelineGroupActions({ groupProperty, config: snapshot.view.config, writable: viewWritable, groups: lanes.groups, environment: snapshot.propertyCellEnvironment,
     createInGroup: creates ? key => createAt(timelineColumn(new Date(), anchor, columnStep), 4 * columnsPerDay, key) : undefined, createInTable: creates ? key => createAt(null, 0, key) : undefined,
     updateConfig: next => updateView(next as ViewConfig, "view:group"),
@@ -621,9 +619,9 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
   const showTable = !!view.config?.timelineShowTable;
   const toggleGroup = (key: string) => setCollapsedGroups(current => { const next = new Set(current); if (next.has(key)) next.delete(key); else next.add(key); return next; });
   const tableColumns = showTable ? timelineTableColumns(properties, view.config as Record<string, unknown>) : [];
-  // The shown columns' widths, the title's 280px among them, as Notion's.
+  // The shown columns' widths, the title's 280px among them.
   const tableWidth = tableColumns.reduce((total, column) => total + column.width, 0);
-  // Its calculations, under its columns as a table's foot (TableSummaryRow; Notion's, seen 2026-11-15).
+  // Its calculations, under its columns as a table's foot (TableSummaryRow).
   const tableSummary = (columns: string) => <TableSummaryRow columns={columns} widths={[]} rows={snapshot.rows} allProperties={snapshot.properties}
     properties={tableColumns.flatMap((column) => snapshot.properties.find((property) => property.id === column.property.id) ?? [])}
     calculations={(snapshot.view.config.calculations && typeof snapshot.view.config.calculations === "object" ? snapshot.view.config.calculations : {}) as Record<string, unknown>}
@@ -633,7 +631,7 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     onLimitLargeCounts={(id, limit) => updateView(tableConfigAfterLargeCounts(snapshot.view.config, id, limit) as unknown as ViewConfig, `view-limit-large-counts:${id}`)} />;
   // Where it is now on the canvas, to the minute and kept so as minutes pass
   // (useTimelineNow): the line by that time to the pixel at month and week
-  // zoom, not by its hour (Notion's, seen 2026-11-12 at 1440).
+  // zoom, not by its hour.
   // The remembered time, to the pixel, while the focus is still there.
   const focusColumn = timelineColumn(focusDate, anchor, columnStep);
   const focusColumnStart = timelineColumnStart(anchor, focusColumn, columnStep).getTime();
@@ -655,21 +653,21 @@ export function TimelineView({ snapshot, operations, readOnly = false }: { snaps
     style={tableShown ? { "--timeline-table-width": `${tableWidth}px` } as CSSProperties : undefined}>
     <div className={styles.timelineToolbar}>
       <div className={styles.timelineHeading} data-sticky-head="">
-        <button type="button" className={styles.timelineTableToggle} aria-label={t(showTable ? "timelineView:toolbar.hideTable" : "timelineView:toolbar.showTable")}
-          aria-pressed={showTable} disabled={settingsReadOnly || structureLocked} onClick={() => updateView({ ...view.config, timelineShowTable: !showTable }, "view:table")}>
-          {showTable ? <DoubleChevronLeft size="small" aria-hidden="true" /> : <DoubleChevronRight size="small" aria-hidden="true" />}</button>
+        {settingsReadOnly || structureLocked ? null : <button type="button" className={styles.timelineTableToggle} aria-label={t(showTable ? "timelineView:toolbar.hideTable" : "timelineView:toolbar.showTable")}
+          aria-pressed={showTable} onClick={() => updateView({ ...view.config, timelineShowTable: !showTable }, "view:table")}>
+          {showTable ? <DoubleChevronLeft size="small" aria-hidden="true" /> : <DoubleChevronRight size="small" aria-hidden="true" />}</button>}
         <div className={styles.timelineTitle}>{rangeLabel}</div>
       </div>
       <div className={styles.timelineControls} data-sticky-head="">
-        <DatabaseViewControls><UndatedRowsMenu key={anchorIdentity} rows={undated.map(item => item.row)} readOnly={readOnly || datesFixed} timeline
+        <DatabaseViewControls><UndatedRowsMenu key={anchorIdentity} rows={undated.map(item => item.row)} readOnly={readOnly || datesFixed} reader={readOnly} timeline
           onOpen={openRow} rowRef={undatedDrag.rowRef} onAssignToday={row => { if (!row.isLocked && startProperty && !datesFixed) void runOperation(`row:date:${row.id}`,
             context => operations.moveOrResizeRow(row.id, { [startProperty.id]: dateKey(new Date()) }, context), undefined, true); }} /></DatabaseViewControls>
-        {/* As Notion's (seen 2026-11-03): 180 wide 8px under its button, the step shown marked by its ground alone. */}
-        <NotionSelect ariaLabel={t("timelineView:zoom.ariaLabel")} className={styles.timelineZoomSelect} buttonClassName={styles.timelineZoomButton}
+        {/* 180 wide 8px under its button, the step shown marked by its ground alone. */}
+        <MenuSelect ariaLabel={t("timelineView:zoom.ariaLabel")} className={styles.timelineZoomSelect} buttonClassName={styles.timelineZoomButton}
           menuClassName={styles.timelineZoomMenu} optionClassName={styles.timelineZoomOption}
           menuSize={{ width: 180, maxHeight: 300, gap: 8 }} showCheck={false} value={zoom}
           options={TIMELINE_ZOOMS.map(value => ({ value, label: t(`timelineView:zoom.${value}`) }))}
-          disabled={settingsReadOnly || structureLocked} onChange={value => updateView({ ...view.config, timelineZoom: value as TimelineZoom }, "view:zoom", false)} />
+          onChange={value => settingsReadOnly || structureLocked ? keepOwnZoom(value as TimelineZoom) : updateView({ ...view.config, timelineZoom: value as TimelineZoom }, "view:zoom", false)} />
         {/* Its dates run in the reading direction (DatabaseTimelineCore .timelineBody): earlier at the start, its arrows turned over with the screen. */}
         <button type="button" aria-label={t("timelineView:toolbar.previousRange")} onClick={() => navigate(-1)}><ChevronLeft size="small" aria-hidden="true" /></button>
         <button type="button" onClick={showToday}>{t("timelineView:toolbar.today")}</button>

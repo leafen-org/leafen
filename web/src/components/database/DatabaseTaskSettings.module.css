@@ -5,9 +5,9 @@
   color: var(--text-default);
 }
 
-/* A setting's head, as Notion's every screen's (seen 2026-11-03, 11-18): "←"
-   24×22 at 10 and 14 from the panel's corner (4 into panelContent's 8, less 2),
-   8 before the 14px/600 title, 42 in; the round × keeps 30 at the end. */
+/* A setting's head: "←" 24×22 at 10 and 14 from the panel's corner (4 into
+   panelContent's 8, less 2), 8 before the 14px/600 title, 42 in; the round ×
+   keeps 30 at the end. */
 .header {
   display: flex;
   align-items: center;
@@ -46,10 +46,9 @@
   outline: none;
 }
 
-/* A setting's rows, as Notion's (seen 2026-11-03, 11-18): 16 in from the
-   panel's edges (8 into panelContent's 8), 8 apart, 12px words 2 further in.
-   It brings no foot: the panel's 8 is Notion's under a button and under the
-   sub-items' rows (seen 2026-11-22 at 1440×722 dark, dpr 1). */
+/* A setting's rows: 16 in from the panel's edges (8 into panelContent's 8),
+   8 apart, 12px words 2 further in. It brings no foot: the panel's 8 is the
+   room under a button and under the sub-items' rows. */
 .body {
   display: flex;
   min-width: 0;
@@ -135,7 +134,7 @@
   margin-inline-start: 12px;
 }
 
-/* The picture's caret stands by its 12px names: 9.6px (Notion, seen 2026-11-14). */
+/* The picture's caret stands by its 12px names: 9.6px. */
 .subitemsPictureToggle svg {
   font-size: 12px;
 }
@@ -276,9 +275,9 @@
   font-size: 12px;
 }
 
-/* Dependencies as Notion's screen (seen 2026-10-10): a picture of the
-   shifting, the three ways as outlined cards, the chosen one in blue,
-   switches, rows naming the dates, and turning off as a plain row. */
+/* Dependencies: a picture of the shifting, the three ways as outlined
+   cards, the chosen one in blue, switches, rows naming the dates, and
+   turning off as a plain row. */
 .fieldTitle {
   color: var(--text-secondary);
   font-size: 12px;
@@ -293,8 +292,7 @@
 
 /* Each way's line outside it, 1px in the secondary border colour and the
    chosen one's 2px blue, its words on 1.5 of their size, 8 over and under
-   and 10 in, the others in the second gray, as Notion's (seen 2026-11-18,
-   desktop 12px in 34, the A90's 14px in 37). */
+   and 10 in, the others in the second gray. */
 .shiftChoice {
   min-height: 34px;
   padding: 8px 10px;
@@ -327,12 +325,12 @@
   margin: -4px -6px;
 }
 
-/* The dependencies screen and the advanced settings, as Notion's (seen
-   2026-11-04; 2026-11-18 at 1440): the line and each name 2 further in than
-   the rows, the name on a 14.4 line 14.5 under the line, the picture 258×112
-   9.5 under the name and 2 further in (Notion's name row 15.41 high, 8 and 1
-   over it), and 8 over the three ways, each 34 high and 4 further in, 8 apart.
-   A row with a switch or a value is 4 from the panel's edge and 8 in itself. */
+/* The dependencies screen and the advanced settings: the line and each name 2
+   further in than the rows, the name on a 14.4 line 14.5 under the line, the
+   picture 258×112 9.5 under the name and 2 further in, and 8 over the three
+   ways, each 34 high and 4 further
+   in, 8 apart. A row with a switch or a value is 4 from the panel's edge and 8
+   in itself. */
 .dependencyBody > .fieldTitle {
   margin-block: 6.5px 0;
   margin-inline: 2px 0;
@@ -340,7 +338,7 @@
   line-height: 14.4px;
 }
 
-/* The column's width (258 at 1440, 243 by a scroll bar, as Notion's seen 2026-11-22 at 643 high, dpr 1). */
+/* The column's width. */
 .dependencyBody > .shiftPicture {
   margin-block: 1.5px 0;
   margin-inline: 2px -2px;
@@ -378,8 +376,8 @@
   gap: 3px;
 }
 
-/* With its line under its name ("주말 피하기") it is Notion's described row, on the desktop as on a phone (seen
-   2026-11-18 at 1440): the name and its line on 1.2 of the name's size (16.8px), 2 apart, 4 over and under. */
+/* With its line under its name ("주말 피하기") it is a described row, on the desktop as on a phone: the name
+   and its line on 1.2 of the name's size (16.8px), 2 apart, 4 over and under. */
 .switchRow > span:has(small) { --switch-line: 16.8px; gap: 2px; padding-block: 4px; }
 
 .switchRow strong {
@@ -405,26 +403,26 @@
   color: var(--icon-secondary);
 }
 
-/* Dependencies' line 12 in from the panel's edges and their rows 4 (Notion's, seen 2026-11-22 at 1440, dpr 1, two DBs). */
+/* Dependencies' line 12 in from the panel's edges and their rows 4. */
 .dependencyBody > .divider { margin-block: -4px; margin-inline: -4px; }
 .dependencyBody > .turnOffRow { margin-inline: -12px; }
 
-/* A screen Notion ends 4 under its last row or button — dependencies on, either
+/* A screen that ends 4 under its last row or button — dependencies on, either
    advanced setting, sprints' setup in place — takes 4 from the panel's 8 (and a setting
-   row's own 1 under it) (seen 2026-11-22 at 1440×722 dark, dpr 1: 500 → 504). */
+   row's own 1 under it). */
 .tightFoot { margin-bottom: -4px; }
 .tightFoot:where(:has(> .settingRows:last-child)) { margin-bottom: -5px; }
 
 /* An advanced setting's picture is 2 further in than its rows and 16 short of
-   the panel's end, 256 wide (Notion's, seen 2026-11-22 at 1440, dpr 1). */
+   the panel's end, 256 wide. */
 .advancedBody > .subitemsPicture,
 .advancedBody > .pairPicture {
   margin-block: 0;
   margin-inline: 2px 0;
 }
 
-/* The line and the rows under a setting's options, as Notion's sub-items' (seen 2026-11-03, 11-22): 8 in from the
-   panel's edges, the line 22 under the options and 10 over the rows, 28 high, their 20px icon 8 in, 14px words 8 after. */
+/* The line and the rows under a setting's options: 8 in from the panel's edges, the line 22 under the options and 10 over
+   the rows, 28 high, their 20px icon 8 in, 14px words 8 after. */
 .divider {
   margin-block: 14px 2px;
   margin-inline: -8px;
@@ -446,7 +444,7 @@
   text-align: start;
 }
 
-/* Rows 1 apart (Notion's sub-items and dependencies, seen 2026-11-22 at 1440, dpr 1). */
+/* Rows 1 apart. */
 .turnOffRow + .turnOffRow {
   margin-top: -7px;
 }
@@ -457,11 +455,11 @@
   outline: none;
 }
 
-/* A view's sub-item options, as Notion's (seen 2026-11-11): 24 in from the
-   panel and 21 under its head, each 12px/500 name 16 over its picture (the
-   display's 1 lower and 2 further in), a picture 11 over its choice or 9 over
-   the line saying what it shows, that line 12 over the filter's choice (19
-   over the display's), and a choice 33 over the next name. */
+/* A view's sub-item options: 24 in from the panel and 21 under its head, each
+   12px/500 name 16 over its picture (the display's 1 lower and 2 further in),
+   a picture 11 over its choice or 9 over the line saying what it shows, that
+   line 12 over the filter's choice (19 over the display's), and a choice 33
+   over the next name. */
 .subitemViewOptions {
   display: flex;
   flex-direction: column;
@@ -514,8 +512,8 @@
   padding-inline-start: 0;
 }
 
-/* A board's, gallery's or calendar's merged or disabled picture (Notion's,
-   seen 2026-10-11): a card for each row. */
+/* A board's, gallery's or calendar's merged or disabled picture: a card
+   for each row. */
 .subitemsPreview[data-cards] {
   gap: 6px;
   padding: 12px 16px;
@@ -527,11 +525,11 @@
   background: var(--bg-app);
 }
 
-/* Its › in the faint icon colour, Notion's rgb(125,122,117) in dark (seen 2026-11-22). */
+/* Its › in the faint icon colour, rgb(125,122,117) in dark. */
 .rowChevron { margin-inline-start: auto; color: var(--icon-tertiary); }
 
-/* The bound pair's picture: a row, the one after it, the arrow between, named
-   by the two sides, as Notion's "고급 설정" draws it (seen 2026-10-11), in its 112 box (2026-11-22). */
+/* The bound pair's picture: a row, the one after it, the arrow between, named by the two sides, in
+   its 112 box. */
 .pairPicture {
   position: relative;
   display: grid;
@@ -585,13 +583,10 @@
   }
 }
 
-/* A phone's settings sheet, as Notion's sub-items and dependencies (seen 2026-10-23 at 375px): 14px gray words 14px in
-   (Notion's end 12 short of the sheet's padding; the bundled font runs ~3% wider, so they run on into
-   it, A90 411 2026-11-18, rather than break a line Notion keeps whole — as the import cards' words do),
-   a white picture 4px round, the blue 32px button 12px in, 14px/500. A field's name ("날짜 자동 이동") is a sheet's group
-   heading on the shared line, 8 over its picture; the dependency picture and the ways are the desktop's (the picture 10
-   in, the ways 14px, 37 high, 8 apart, 12 in); a switch's row is white and 12px round with its 17px name and 51px switch,
-   one that says more ("주말 피하기") a sheet's described row (A90 411, 2026-11-18). */
+/* A phone's settings sheet: 14px gray words 14px in, a white picture 4px round, the blue 32px button 12px in, 14px/500. A
+   field's name ("날짜 자동 이동") is a sheet's group heading on the shared line, 8 over its picture; the dependency picture and
+   the ways are the desktop's (the picture 10 in, the ways 14px, 37 high, 8 apart, 12 in); a switch's row is white and
+   12px round with its 17px name and 51px switch, one that says more ("주말 피하기") a sheet's described row (A90 411). */
 :global([data-phone-settings]) .body { gap: 16px; padding: 0; }
 :global([data-phone-settings]) .body > p {
   margin-block: 0;
@@ -649,8 +644,7 @@
 }
 /* A switch that says more is a sheet's described row (PhoneSheetRowParts .rowText): its white 64 high a pixel under its
    place, cut there by the 12 frame a sheet's group's is (PhoneSheet.module.css .group), the name and its line on 20.4px
-   lines 2 apart, the line in the second gray, as Notion's "주말 피하기" (A90 411, 2026-11-18: the row 65
-   with its cut-off line, the button 16 under it). */
+   lines 2 apart, the line in the second gray. */
 :global([data-phone-settings]) .switchRow:has(small) {
   min-height: 64px; margin-top: var(--phone-sheet-group-top, 1px); padding-block: 0; border-radius: 0 0 12px 12px;
   clip-path: inset(calc(-1 * var(--phone-sheet-group-top, 1px)) 0 0 round 12px 12px 0 0);

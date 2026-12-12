@@ -222,8 +222,11 @@ func encodeNotionImportConnectionCursor(connection storedNotionImportConnection,
 // the ids not asked about yet, whether it still takes the connection's token,
 // and marks in refused those it refuses (revoked, or replaced in Notion
 // since it was saved); one Notion doesn't answer about in a moment, or that
-// isn't the owner's, stays unmarked, as it may still work.
-func notionConnectionTokensRefused(ctx context.Context, app core.App, owner, workspaceID string, ids []string, refused map[string]bool) {
+// isn't the owner's, stays unmarked, as it may still work. The answer names
+// the connection too: a name Notion now gives otherwise than the one kept —
+// renamed in Notion, or kept before a connection took its integration's name
+// beside its workspace's (connectionName) — is kept and put in named.
+func notionConnectionTokensRefused(ctx context.Context, app core.App, owner, workspaceID string, ids []string, refused map[string]bool, named map[string]string) {
 	asking := []string{}
 	for _, id := range ids {
 		if _, asked := refused[id]; !asked {
@@ -231,7 +234,7 @@ func notionConnectionTokensRefused(ctx context.Context, app core.App, owner, wor
 			asking = append(asking, id)
 		}
 	}
-	answers := make([]bool, len(asking))
+	answers, names := make([]bool, len(asking)), make([]string, len(asking))
 	var wait sync.WaitGroup
 	for index, id := range asking {
 		wait.Add(1)
@@ -248,12 +251,35 @@ func notionConnectionTokensRefused(ctx context.Context, app core.App, owner, wor
 			}
 			asked, cancel := context.WithTimeout(ctx, 5*time.Second)
 			defer cancel()
-			_, err = notionSourceClient(app, id, token).connectionName(asked)
+			name, err := notionSourceClient(app, id, token).connectionName(asked)
 			answers[index] = notionProviderTokenRejected(err)
+			if err == nil && name != "" && name != connection.Label {
+				names[index] = renameNotionConnection(app, connection, name)
+			}
 		}()
 	}
 	wait.Wait()
 	for index, id := range asking {
 		refused[id] = answers[index]
+		if names[index] != "" {
+			named[id] = names[index]
+		}
 	}
+}
+
+// renameNotionConnection keeps the name Notion gives a connection now, and
+// says it, "" where the connection changed meanwhile or the write failed.
+func renameNotionConnection(app core.App, connection storedNotionImportConnection, name string) string {
+	result, err := app.DB().NewQuery(`
+		UPDATE {{leafen_notion_import_connections}} SET [[label]] = {:label}, [[updated]] = {:now}
+		WHERE [[id]] = {:id} AND [[label]] = {:old}
+	`).Bind(dbx.Params{"label": name, "now": time.Now().UTC().UnixMilli(), "id": connection.ID, "old": connection.Label}).Execute()
+	// dropped write: a name only; unkept, the connection keeps its name this time
+	if err != nil {
+		return ""
+	}
+	if changed, err := result.RowsAffected(); err != nil || changed == 0 {
+		return ""
+	}
+	return name
 }

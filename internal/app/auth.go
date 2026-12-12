@@ -314,6 +314,14 @@ func loginAccount(event *core.RequestEvent) error {
 			http.StatusUnauthorized, errorCodeInvalidCredentials, "The email or password is incorrect.",
 		)
 	}
+	// An account being deleted answers as an address with no account
+	// (account_deleting_sign_in.go): no wait for a wrong password is noted.
+	if errors.Is(err, errAccountBeingDeleted) {
+		return recordRejectedAuthAttempt(
+			event, ownerID, input.Email, authAuditMethodPasswordSignin, authAuditPhaseVerify,
+			http.StatusUnauthorized, errorCodeInvalidCredentials, "The email or password is incorrect.",
+		)
+	}
 	if errors.Is(err, errLoginVerificationRequired) {
 		return recordRejectedAuthAttempt(
 			event, ownerID, input.Email, authAuditMethodPasswordSignin, authAuditPhaseVerify,

@@ -15,10 +15,10 @@ export function blockCaptionSpans(block: GraphBlock): TextSpan[] {
 }
 
 /** A block waiting for its file or address shows no caption and its menu
- *  offers none, though its caption is kept, as Notion's: a web bookmark or
- *  embed (seen 2026-11-10: one made through the API with a caption), and a
- *  file, PDF, picture, video or audio file (seen 2026-11-11: one page
- *  Markdown left empty of an address it doesn't take, caption and all). */
+ *  offers none, though its caption is kept: a web bookmark or embed (one
+ *  made through the API with a caption), and a file, PDF, picture, video or
+ *  audio file (one a Markdown import left empty of an address it doesn't
+ *  take, caption and all). */
 export function blockCaptionHeld(block: GraphBlock) {
   if (!captionBlockTypes.has(block.type)) return false;
   return block.type === "code" || Boolean(String(block.content.url ?? "").trim() || block.content.fileId);

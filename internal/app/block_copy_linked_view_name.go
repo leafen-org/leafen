@@ -9,9 +9,8 @@ import (
 // nameBlockCopyLinkedView names a linked view copied by itself as a copy, by
 // its own name numbered, "Name (1)", as a database copied by itself is
 // (nameBlockCopyDatabase) — its source, which the copy shows and does not
-// copy, keeping its name, as Notion's linked view does (seen 2026-12-08 in
-// Chrome, two tabs at different times: duplicated from its sidebar row and
-// from its block's menu). One without a name of its own stays without one,
+// copy, keeping its name, duplicated from its sidebar row and from its
+// block's menu alike. One without a name of its own stays without one,
 // going by its source's, as an untitled page's copy stays untitled; one
 // carried by a copy of other blocks, or made into a template's page
 // (KeepName), keeps its name.

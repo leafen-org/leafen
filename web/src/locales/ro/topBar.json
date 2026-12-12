@@ -8,6 +8,7 @@
   "comment": "Comentează",
   "copiedPageLink": "Linkul paginii a fost copiat în clipboard",
   "copyLink": "Copiază linkul",
+  "shareLink": "Distribuie linkul",
   "copyInviteLink": "Copiază linkul de invitație",
   "expired": "Expirat",
   "fullAccess": "Acces complet",
@@ -119,12 +120,8 @@
     "settings": "Setări site"
   },
   "siteReach": {
-    "loopback": "Doar computerul pe care rulează Leafen poate deschide acest server, așa că nimeni altcineva nu îl poate vedea încă.",
-    "home": "Doar propria rețea poate deschide acest server, așa că nimeni din afara ei nu îl poate vedea încă."
-  },
-  "webLinkBanner": {
-    "text": "Partajat pe web: oricine are linkul poate vedea această pagină.",
-    "editorsTip": "Numele editorilor pot fi vizibile pentru oricine poate vedea această pagină."
+    "loopback": "Se deschide doar pe acest computer; nimeni altcineva nu îl vede încă.",
+    "home": "Se deschide doar în această rețea; nimeni din afara ei nu îl vede încă."
   },
   "requestEdit": "Solicită acces de editare",
   "editRequested": "Acces de editare solicitat",
@@ -209,6 +206,7 @@
   "restoreOptions": "Vezi opțiunile de restabilire a permisiunilor",
   "viewDefaults": "Vezi valorile implicite",
   "restoreSettings": "Restabilește setările",
+  "restoreShort": "Restaurează",
   "relinkTitle": "Reconectezi setările de partajare?",
   "relinkDetail": "Aceste setări revin la cele din <page>{{title}}</page>",
   "relinkMore_one": "și încă {{count}}",
@@ -376,7 +374,8 @@
     "allow": "Acordă acces de citire",
     "ok": "OK",
     "allowed": "Toți cei pe care i-ai invitat pot citi acum elementele conectate.",
-    "refused": "Unele elemente nu au putut fi deschise pentru ei."
+    "refused": "Unele elemente nu au putut fi deschise pentru ei.",
+    "unread": "Nu am putut verifica dacă toți cei pe care i-ai invitat pot deschide elementele linkate. Pagina este deja distribuită."
   },
   "shareOffline": {
     "title": "Fără conexiune la server",

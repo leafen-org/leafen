@@ -10,6 +10,8 @@
   "editProperty": "Özelliği düzenle",
   "verified": "Doğrulandı",
   "verifiedUntil": "{{date}} tarihine kadar",
+  "verifiedForTip": "{{start}} – {{end}} ({{time}}) aralığında <name>{{name}}</name> tarafından doğrulandı",
+  "verifiedOnTip": "{{date}} tarihinde <name>{{name}}</name> tarafından doğrulandı",
   "verificationFilterVerified": "Doğrulandı",
   "verificationFilterExpired": "Süresi doldu",
   "verificationFilterEmpty": "Boş",

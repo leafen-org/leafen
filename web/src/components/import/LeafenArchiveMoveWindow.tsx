@@ -2,6 +2,7 @@ import { X } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { nativeArchiveOrigin, sameNativeArchiveOrigin } from "@/lib/nativeArchiveV2";
 import { LEAFEN_FILE_TOOL } from "@/lib/bundleSourceWords";
+import { leafenFileRefusal } from "@/lib/leafenFileRefusal";
 import { useCallback, useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -25,8 +26,9 @@ import { ownWords } from "@/lib/textDirection";
 
 // Leafen's own files are found among the sources by their tool and named "a
 // Leafen file", which every word of the move then says it comes from
-// (bundleSourceWords.ts says what to do with one).
-const leafenFileRefused = { plain: "importDialog:archive.moveRefused", why: "importDialog:archive.moveRefusedWhy" };
+// (bundleSourceWords.ts says what to do with one); one refused says what went
+// wrong in the person's words (leafenFileRefusal).
+const leafenFileRefused = { plain: "importDialog:archive.moveRefused", why: "importDialog:archive.moveRefusedWhy", explain: leafenFileRefusal };
 
 export function LeafenArchiveMoveWindow({ file, onClose, session, workspaceId }: {
   file: File;

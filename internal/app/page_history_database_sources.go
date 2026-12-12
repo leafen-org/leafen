@@ -9,8 +9,7 @@ import (
 )
 
 // An inline database of two or more sources of its own shows in a version
-// as Notion's (seen 2026-11-30 in two tabs at different times, a synthetic
-// database of two sources beside one of one): the version's preview draws
+// as it does now: the version's preview draws
 // its tabs, each of its sources' tabs showing that source's table then,
 // headed by that source's name; the restore window names each source by its
 // name and counts the sources, not the database ("데이터베이스 3개" for it and
@@ -18,14 +17,13 @@ import (
 // its name now as the restore window names it, and, in a version's preview,
 // the table of each past the first, whose first is the database's own table.
 // A source it shows from another database follows its own, marked Linked:
-// Notion's preview draws its tab too, which names the database "↗ 〈source〉"
+// the preview draws its tab too, which names the database "↗ 〈source〉"
 // and shows its table faded under a word that the version doesn't keep a
 // linked database's content — the rows the version holds of it when the
-// source's database is on the same page, none when it is elsewhere (seen
-// 2026-11-30 in Chrome, a linked tab of a database on the page and one of a
-// database on another page). Notion neither counts nor names a linked view
-// among the databases a restore brings back, so the restore window leaves
-// the linked ones out (PageHistoryRestorePanel.tsx). One whose source the
+// source's database is on the same page, none when it is elsewhere. A
+// restore neither counts nor names a linked view among the databases it
+// brings back, so the restore window leaves the linked ones out
+// (PageHistoryRestorePanel.tsx). One whose source the
 // reader may not read now is left out for them
 // (page_history_linked_source_access.go).
 

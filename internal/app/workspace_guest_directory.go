@@ -11,13 +11,12 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A workspace's guests, as Notion's 설정 → 사람 → 게스트 lists them: the
+// A workspace's guests, as 설정 → 사람 → 게스트 lists them: the
 // people outside the workspace whom its pages are shared with, by account
 // or by an email address no member has, each with how many pages they can
 // open there. Members read the list as they read the members; guests read
 // neither. Pages in the trash and shares of deleted pages don't count. The
-// pages themselves are named only to a reader with full access to them, as
-// Notion's list names the pages its reader may manage (seen 2026-11-09):
+// pages themselves are named only to a reader with full access to them:
 // the others are counted.
 
 type storedWorkspaceGuestShare struct {
@@ -77,7 +76,8 @@ var workspaceGuestSharesSQL = guestSharesSQL(`[[permission]].[[workspace_id]] = 
 // expression on [[permission]], a row of leafen_page_permissions), in any
 // workspace: each share's own workspace decides who is outside it, kept as
 // share_workspace_id — the one rule a workspace's guests and the server
-// console's account places (administrator_account_places.go) both read.
+// console's account places (administrator_account_places.go) both read, and
+// whether a workspace has a guest at all (workspaceHasGuestSQL).
 func guestSharesSQL(filter string) string {
 	return `
 	WITH [[guest_share]] AS (
@@ -87,29 +87,86 @@ func guestSharesSQL(filter string) string {
 				[[permission]].[[workspace_id]] AS [[share_workspace_id]],
 				[[page]].[[id]] AS [[page_id]], [[page]].[[title]], [[page]].[[icon]], [[page]].[[icon_type]],
 				[[workspace]].[[workspace_owner]],
-				CASE WHEN [[permission]].[[principal_type]] = 'user' THEN [[permission]].[[principal_id]] ELSE (
-					SELECT [[email]].[[user_id]] FROM {{leafen_account_emails}} [[email]]
-					WHERE lower(trim([[email]].[[email]])) = lower(trim([[permission]].[[principal_id]]))
-						AND ` + provenAccountEmailInSQL("[[email]].", "[[permission]].[[workspace_id]]") + `
-					ORDER BY [[email]].[[user_id]] LIMIT 1
-				) END AS [[account_id]]
+				` + guestShareAccountSQL("[[permission]].[[principal_type]]", "[[permission]].[[principal_id]]", "[[permission]].[[workspace_id]]") + ` AS [[account_id]]
 			FROM {{leafen_page_permissions}} [[permission]]
 			JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[permission]].[[page_id]]
 			JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = [[permission]].[[workspace_id]]
 			WHERE ` + filter + `
 				AND [[permission]].[[principal_type]] IN ('user','email')
-				AND [[page]].[[notion_import_staging]] = 0 AND ` + pageOutOfTrashPathSQL("[[page]].[[id]]") + `
+				AND ` + guestSharePageStandsSQL("[[page]].") + `
 		) AS [[share]]
-		WHERE [[share]].[[account_id]] IS NULL OR (NOT (
-			[[share]].[[account_id]] = [[share]].[[workspace_owner]]
-			OR EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[membership]]
-				WHERE [[membership]].[[workspace_id]] = [[share]].[[share_workspace_id]] AND [[membership]].[[user_id]] = [[share]].[[account_id]])
-		) AND EXISTS (SELECT 1 FROM {{leafen_workspaces}} [[guest_workspace]]
-			JOIN {{leafen_organization_memberships}} [[standing]] ON [[standing]].[[organization]] = [[guest_workspace]].[[organization]]
-			WHERE [[guest_workspace]].[[id]] = [[share]].[[share_workspace_id]] AND [[standing]].[[user]] = [[share]].[[account_id]]
-				AND [[standing]].[[status]] = 'active'))
+		WHERE ` + guestAccountOutsideSQL("[[share]].[[account_id]]", "[[share]].[[share_workspace_id]]", "[[share]].[[workspace_owner]]") + `
 	)`
 }
+
+// guestShareAccountSQL is the account a share names, given its principal's
+// type and ID and the share's workspace: a person's own share, or the account
+// whose address it is, verified and proven or trusted by that workspace; NULL
+// for an address no account has.
+func guestShareAccountSQL(principalType, principalID, workspaceID string) string {
+	return `CASE WHEN ` + principalType + ` = 'user' THEN ` + principalID + ` ELSE (
+					SELECT [[email]].[[user_id]] FROM {{leafen_account_emails}} [[email]]
+					WHERE lower(trim([[email]].[[email]])) = lower(trim(` + principalID + `))
+						AND ` + provenAccountEmailInSQL("[[email]].", workspaceID) + `
+					ORDER BY [[email]].[[user_id]] LIMIT 1
+				) END`
+}
+
+// guestAccountOutsideSQL is whether the account a share names (account, NULL
+// for an address no account has) is outside the share's workspace
+// (workspaceID, owned by owner): neither its owner nor a member, and active
+// in its organization.
+func guestAccountOutsideSQL(account, workspaceID, owner string) string {
+	return `(` + account + ` IS NULL OR (NOT (
+			` + account + ` = ` + owner + `
+			OR EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[membership]]
+				WHERE [[membership]].[[workspace_id]] = ` + workspaceID + ` AND [[membership]].[[user_id]] = ` + account + `)
+		) AND EXISTS (SELECT 1 FROM {{leafen_workspaces}} [[guest_workspace]]
+			JOIN {{leafen_organization_memberships}} [[standing]] ON [[standing]].[[organization]] = [[guest_workspace]].[[organization]]
+			WHERE [[guest_workspace]].[[id]] = ` + workspaceID + ` AND [[standing]].[[user]] = ` + account + `
+				AND [[standing]].[[status]] = 'active')))`
+}
+
+// guestSharePageStandsSQL is whether the page a share is on (page, an alias
+// with its dot) makes a guest: not one an import is still staging, and out of
+// the trash with every page above it.
+func guestSharePageStandsSQL(page string) string {
+	return page + `[[notion_import_staging]] = 0 AND ` + pageOutOfTrashPathSQL(page+"[[id]]")
+}
+
+// workspaceHasGuestSQL is whether the workspace bound as workspaceId has a
+// guest, by the rule of its guests' table (guestSharesSQL), reading its
+// people rather than its shares: the distinct people its shares name, walked
+// one after another along the shares' index, each told inside or outside it
+// once, and of those outside only whether one share of theirs is on a page
+// that counts. A workspace whose pages are shared among its members alone,
+// tens of thousands of shares, reads as many rows as it has people.
+var workspaceHasGuestSQL = `
+	WITH RECURSIVE [[principal]]([[principal_type]], [[principal_id]]) AS (
+		SELECT [[kind]].[[column1]], (SELECT MIN([[next]].[[principal_id]])
+			FROM {{leafen_page_permissions}} [[next]] INDEXED BY [[idx_leafen_page_permissions_actor_page]]
+			WHERE [[next]].[[workspace_id]] = {:workspaceId} AND [[next]].[[principal_type]] = [[kind]].[[column1]])
+		FROM (VALUES ('user'), ('email')) [[kind]]
+		UNION ALL
+		SELECT [[principal]].[[principal_type]], (SELECT MIN([[next]].[[principal_id]])
+			FROM {{leafen_page_permissions}} [[next]] INDEXED BY [[idx_leafen_page_permissions_actor_page]]
+			WHERE [[next]].[[workspace_id]] = {:workspaceId} AND [[next]].[[principal_type]] = [[principal]].[[principal_type]]
+				AND [[next]].[[principal_id]] > [[principal]].[[principal_id]])
+		FROM [[principal]] WHERE [[principal]].[[principal_id]] IS NOT NULL
+	), [[person]] AS MATERIALIZED (
+		SELECT [[principal]].[[principal_type]], [[principal]].[[principal_id]],
+			` + guestShareAccountSQL("[[principal]].[[principal_type]]", "[[principal]].[[principal_id]]", "{:workspaceId}") + ` AS [[account_id]]
+		FROM [[principal]] WHERE [[principal]].[[principal_id]] IS NOT NULL
+	)
+	SELECT EXISTS (SELECT 1 FROM [[person]]
+		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[id]] = {:workspaceId}
+		WHERE ` + guestAccountOutsideSQL("[[person]].[[account_id]]", "{:workspaceId}", "[[workspace]].[[workspace_owner]]") + `
+			AND EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[permission]] INDEXED BY [[idx_leafen_page_permissions_actor_page]]
+				JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[permission]].[[page_id]]
+				WHERE [[permission]].[[workspace_id]] = {:workspaceId}
+					AND [[permission]].[[principal_type]] = [[person]].[[principal_type]]
+					AND [[permission]].[[principal_id]] = [[person]].[[principal_id]]
+					AND ` + guestSharePageStandsSQL("[[page]].") + `))`
 
 type storedWorkspaceGuest struct {
 	GuestKey    string  `db:"guest_key"`
@@ -175,8 +232,16 @@ func loadWorkspaceGuestDirectory(app core.App, workspaceID, readerID string, res
 		return workspaceGuestDirectoryResponse{}, err
 	}
 	response := workspaceGuestDirectoryResponse{WorkspaceID: workspaceID, Guests: []workspaceGuestDirectoryItem{}}
+	// The count is of people: an app's account installed as a guest is
+	// listed, marked as the app it is, and counted with no one.
+	people := `([[guest_share]].[[account_id]] IS NULL OR NOT ` + integrationAccountSQL("[[guest_share]].[[account_id]]") + `)`
+	if visible == "" {
+		people = "WHERE " + people
+	} else {
+		people = visible + " AND " + people
+	}
 	if err := app.DB().NewQuery(workspaceGuestSharesSQL + `
-		SELECT COUNT(DISTINCT [[guest_share]].[[guest_key]]) FROM [[guest_share]] ` + visible,
+		SELECT COUNT(DISTINCT [[guest_share]].[[guest_key]]) FROM [[guest_share]] ` + people,
 	).Bind(params).Row(&response.Total); err != nil {
 		return workspaceGuestDirectoryResponse{}, err
 	}
@@ -186,12 +251,26 @@ func loadWorkspaceGuestDirectory(app core.App, workspaceID, readerID string, res
 		encoded, _ := json.Marshal(workspaceGuestCursor{At: last.FirstShared, Key: last.GuestKey})
 		response.NextCursor = base64.RawURLEncoding.EncodeToString(encoded)
 	}
+	accounts := make([]string, 0, len(guests))
+	for _, guest := range guests {
+		if guest.AccountID != nil {
+			accounts = append(accounts, *guest.AccountID)
+		}
+	}
+	apps, err := integrationAccountUsers(app, accounts)
+	if err != nil {
+		return workspaceGuestDirectoryResponse{}, err
+	}
 	for _, guest := range guests {
 		item := workspaceGuestDirectoryItem{
 			DisplayName: guest.DisplayName, Email: guest.Email, Avatar: guest.Avatar, PageCount: guest.PageCount,
 		}
 		if guest.AccountID != nil {
 			item.UserID = *guest.AccountID
+		}
+		// An app's account has no address of its own to show.
+		if item.App = apps[item.UserID]; item.App {
+			item.Email = ""
 		}
 		response.Guests = append(response.Guests, item)
 	}
@@ -201,8 +280,8 @@ func loadWorkspaceGuestDirectory(app core.App, workspaceID, readerID string, res
 // readWorkspaceGuestPages lists the pages one guest can open in the
 // workspace, a window at a time from the cursor, for the guest's page menu
 // (GET .../guests/pages?guest=<account or email:address>): those the reader
-// has full access to by title, the others only counted as noAccess, as
-// Notion's menu ends with "공유된 페이지 또는 개인 페이지 N개 · 사용 권한 없음".
+// has full access to by title, the others only counted as noAccess, the
+// menu ending with "공유된 페이지 또는 개인 페이지 N개 · 사용 권한 없음".
 func readWorkspaceGuestPages(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {

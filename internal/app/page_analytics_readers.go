@@ -5,9 +5,9 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // A page's analytics — its views by day, who viewed it, who made and edited
 // it, a row page's views on a feed post — are its workspace's own: a guest,
 // who sees only the pages shared with them, reads none of them whatever
-// their access to the page, as Notion's updates panel shows a guest who
-// edits the page or has full access no analytics tab (seen 2026-11-28, two
-// tabs at different times). The workspace's owner and members who edit the
+// their access to the page: the updates panel shows a guest who edits the
+// page or has full access no analytics tab. The workspace's owner and
+// members who edit the
 // page read them (readPageAnalytics, readRowPageAnalyticsViews); a guest's
 // own view-history choice stays theirs (page_analytics_preferences.go).
 

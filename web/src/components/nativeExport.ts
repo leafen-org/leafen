@@ -1,5 +1,4 @@
 import { i18next } from "@/i18n";
-import { savesPdfFile } from "@/lib/desktopMenuCommands";
 import { leafenArchiveFileName, safeLeafenFileStem } from "@/lib/leafenExportDownload";
 import {
   saveStreamedResponse,
@@ -7,6 +6,7 @@ import {
 } from "@/lib/nativeArchive";
 import { pageMarkdownFileName } from "@/lib/pageMarkdownExportModel";
 import {
+  PRINT_SCALE_BOUNDS,
   printExportDocument,
   readPrintableExport,
   type PrintPaperFormat,
@@ -32,9 +32,8 @@ type NativePageExportTarget = Pick<Page, "id" | "title" | "workspaceId">;
 
 /**
  * The name an export's file takes from what it holds: its title, or with
- * none "제목 없음", whatever it is, as Notion's export names an untitled page
- * or database (seen 2026-11-14: "제목 없음 <id>.csv" for a database named
- * "새 데이터베이스" everywhere else) and as the export's own files are named
+ * none "제목 없음", whatever it is, as an export names an untitled page
+ * or database and as the export's own files are named
  * (workspace_export_document_paths.go).
  */
 function exportFileTitle(target: NativePageExportTarget) {
@@ -72,8 +71,6 @@ type NativePageExportDependencies = {
 };
 
 type ExportDescriptor = {
-  fileName: (target: NativePageExportTarget) => string;
-  fileType: StreamedResponseFileType;
   format: WorkspaceExportFormat;
   options?: Record<string, boolean>;
   scopeKind: typeof workspaceExportScopeKinds.page
@@ -104,6 +101,24 @@ const zipFileType = (): StreamedResponseFileType => ({
   extensions: [".zip"],
   mimeType: "application/zip",
 });
+
+/**
+ * The file an export of a page or a database is saved as, by what it holds
+ * and its format — the one rule for its export window and for the export its
+ * inbox notice opens (saveFinishedExport).
+ */
+function exportFileFor(format: WorkspaceExportFormat, target: NativePageExportTarget): { name: string; type: StreamedResponseFileType } {
+  const stem = safeLeafenFileStem(exportFileTitle(target));
+  switch (format) {
+    case workspaceExportFormats.html: return { name: `${stem}-html.zip`, type: zipFileType() };
+    case workspaceExportFormats.markdownCsv: return { name: `${stem}-markdown-csv.zip`, type: zipFileType() };
+    case workspaceExportFormats.pageMarkdown:
+      return { name: pageMarkdownFileName(exportFileTitle(target), String(i18next.t("common:labels.untitled"))), type: markdownFileType() };
+    case workspaceExportFormats.notionMarkdown: return { name: `${stem}-notion.md`, type: markdownFileType() };
+    case workspaceExportFormats.databaseCsv: return { name: `${stem}.csv`, type: csvFileType() };
+    default: return { name: leafenArchiveFileName(exportFileTitle(target)), type: archiveFileType() };
+  }
+}
 
 /** The page export dialog's readable formats and their choices. */
 export type PageDocumentExportInput = {
@@ -175,13 +190,10 @@ export function createNativePageExportAdapter(
     descriptor: ExportDescriptor,
   ) {
     const { completed, response, signal } = await runScoped(target, context, descriptor);
+    const file = exportFileFor(descriptor.format, target);
     // The server made the file: a save this device refuses says so, not
     // that the export failed (pageExportFailure.ts).
-    const saved = await dependencies.saveStreamedResponse(
-      response,
-      descriptor.fileName(target),
-      descriptor.fileType,
-    ).catch((error: unknown) => {
+    const saved = await dependencies.saveStreamedResponse(response, file.name, file.type).catch((error: unknown) => {
       if (signal.aborted || (error instanceof DOMException && error.name === "AbortError")) throw error;
       throw Object.assign(new Error("The exported file couldn't be saved on this device.", { cause: error }), {
         code: PAGE_EXPORT_SAVE_FAILED,
@@ -200,10 +212,7 @@ export function createNativePageExportAdapter(
     context: NativePageExportContext,
     scopeKind: ExportDescriptor["scopeKind"],
   ) {
-    const suffix = input.format === "html" ? "-html.zip" : "-markdown-csv.zip";
     return exportScoped(target, context, {
-      fileName: (named) => `${safeLeafenFileStem(exportFileTitle(named))}${suffix}`,
-      fileType: zipFileType(),
       format: input.format === "html" ? workspaceExportFormats.html : workspaceExportFormats.markdownCsv,
       options: {
         includeFiles: input.includeFiles,
@@ -223,8 +232,7 @@ export function createNativePageExportAdapter(
     },
 
     /**
-     * A database's HTML or Markdown & CSV, as Notion exports a database (seen
-     * 2026-11-07): its CSV (and its "_all" CSV), or its table's HTML and CSV,
+     * A database's HTML or Markdown & CSV: its CSV (and its "_all" CSV), or its table's HTML and CSV,
      * its row pages with subpages. The target is its data source.
      */
     exportDatabaseDocument(database: NativePageExportTarget, input: PageDocumentExportInput, context: NativePageExportContext) {
@@ -250,15 +258,13 @@ export function createNativePageExportAdapter(
       const html = await readPrintableExport(response);
       signal.throwIfAborted();
       await (dependencies.printExportDocument ?? printExportDocument)(html, {
-        paper: input.paper, scale: input.scale, signal, fileName: `${safeLeafenFileStem(exportFileTitle(page))}.pdf`,
+        paper: input.paper, scale: input.scale, signal,
       });
       return completed;
     },
 
     exportPageAsMarkdown(page: NativePageExportTarget, context: NativePageExportContext) {
       return exportScoped(page, context, {
-        fileName: (target) => pageMarkdownFileName(exportFileTitle(target), String(i18next.t("common:labels.untitled"))),
-        fileType: markdownFileType(),
         format: workspaceExportFormats.pageMarkdown,
         scopeKind: workspaceExportScopeKinds.page,
       });
@@ -266,8 +272,6 @@ export function createNativePageExportAdapter(
 
     exportPageAsNotionMarkdown(page: NativePageExportTarget, context: NativePageExportContext) {
       return exportScoped(page, context, {
-        fileName: (target) => `${safeLeafenFileStem(exportFileTitle(target))}-notion.md`,
-        fileType: markdownFileType(),
         format: workspaceExportFormats.notionMarkdown,
         scopeKind: workspaceExportScopeKinds.page,
       });
@@ -275,8 +279,6 @@ export function createNativePageExportAdapter(
 
     exportPageAsNativeArchive(page: NativePageExportTarget, context: NativePageExportContext) {
       return exportScoped(page, context, {
-        fileName: (target) => leafenArchiveFileName(exportFileTitle(target)),
-        fileType: archiveFileType(),
         format: workspaceExportFormats.pageNativeArchive,
         scopeKind: workspaceExportScopeKinds.page,
       });
@@ -285,8 +287,6 @@ export function createNativePageExportAdapter(
     /** A database's Leafen archive: the database alone, which comes back as a full-page database. */
     exportDatabaseAsNativeArchive(database: NativePageExportTarget, context: NativePageExportContext) {
       return exportScoped(database, context, {
-        fileName: (target) => leafenArchiveFileName(exportFileTitle(target)),
-        fileType: archiveFileType(),
         format: workspaceExportFormats.pageNativeArchive,
         scopeKind: workspaceExportScopeKinds.database,
       });
@@ -294,8 +294,6 @@ export function createNativePageExportAdapter(
 
     exportDatabaseAsCsv(database: NativePageExportTarget, context: NativePageExportContext) {
       return exportScoped(database, context, {
-        fileName: (target) => `${safeLeafenFileStem(exportFileTitle(target))}.csv`,
-        fileType: csvFileType(),
         format: workspaceExportFormats.databaseCsv,
         scopeKind: workspaceExportScopeKinds.database,
       });
@@ -310,11 +308,8 @@ export type MenuExportDatabase = NativePageExportTarget & { inline: boolean };
  * Exports what the page menu's screen shows, in the format chosen: an inline
  * database opened on its own is its database in every format, and so is a
  * linked database, opened alone or as a full page, whose database is its
- * source, named after it (Notion's Markdown & CSV of one holds its rows under
- * its own name and its source's "_all" where the source stands, not the page
- * holding it, seen 2026-11-11); a database
- * page's HTML and Markdown & CSV are its database's, as Notion's (seen
- * 2026-11-07), and a full-page database's PDF and archive its page's, which
+ * source, named after it; a database
+ * page's HTML and Markdown & CSV are its database's, and a full-page database's PDF and archive its page's, which
  * holds only the database.
  */
 export async function exportMenuChoice(
@@ -338,9 +333,24 @@ const nativePageExportAdapter = createNativePageExportAdapter();
 export const exportPageDocument = nativePageExportAdapter.exportPageDocument;
 export const printPage = nativePageExportAdapter.printPage;
 
+/** Whether a PDF export opens a print window, which the notice after it says: it always does. */
+export const pdfOpensPrintWindow = () => true;
+
 /**
- * Whether a PDF export opens a print window, which the notice after it says.
- * The Mac and Windows apps save the file instead, which comes down with no
- * notice, as Notion's app's exports do.
+ * Saves a page's or a database's export that ended away from its window —
+ * opened from its inbox notice (FinishedExportDialog) — as that window would
+ * have: named by what it holds now, a PDF through the print window (A4 at its
+ * full size, as the window opens; the paper chosen then stayed with it).
  */
-export const pdfOpensPrintWindow = () => !savesPdfFile();
+export async function saveFinishedExport(session: Session, job: WorkspaceExportJob, title: string): Promise<"saved" | "cancelled"> {
+  const target = { id: job.scope.targetId, title, workspaceId: job.workspaceId };
+  const signal = new AbortController().signal;
+  const response = await workspaceExportService.download(session, job.workspaceId, job.id, { signal });
+  if (job.format === workspaceExportFormats.printHtml) {
+    const html = await readPrintableExport(response);
+    await printExportDocument(html, { paper: "A4", scale: PRINT_SCALE_BOUNDS.default, signal });
+    return "saved";
+  }
+  const file = exportFileFor(job.format, target);
+  return saveStreamedResponse(response, file.name, file.type);
+}

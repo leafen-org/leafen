@@ -29,7 +29,7 @@ type leafenMCPServerMoveOutput struct {
 // named in the person's words (mcp_screen_names.go).
 func leafenMCPServerMoveInstructions(language string) string {
 	return "A whole server moves only to a Leafen server no one else uses yet, of this version or newer; a server with other people takes a workspace instead. " +
-		"The person makes a code on the new server (" + mcpScreen(language, "settings", "server", "serverRestore", "serverMoveIn") + ") and pastes it into " +
+		"The person makes a code on the new server (" + mcpScreen(language, "serverAdmin", "serverRestore", "serverMoveIn") + ") and pastes it into " +
 		"the old server's " + mcpScreen(language, "serverMove") + " themselves: never ask for the code in the chat. From then the old server takes no changes " +
 		"and gives its address to the new server, which starts again with everything. On the new server, receiving.state \"moved\" with expected and actual " +
 		"counts tells whether everything arrived. Afterwards the person switches their apps and phones to the new server (the old server's band opens it), " +

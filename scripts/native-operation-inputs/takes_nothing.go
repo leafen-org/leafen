@@ -16,6 +16,7 @@ const takesNothingDepth = 3
 // decoding it, a form, or JSON from anywhere.
 var bodyReads = map[string]bool{
 	"BindBody": true, "Decode": true, "Unmarshal": true, "bindNotionStrictJSON": true, "ReadAll": true,
+	"readNotionAdminBody": true, "ReadNotionAdminBody": true,
 	"ParseMultipartForm": true, "ParseForm": true, "FormFile": true, "FormValue": true, "PostFormValue": true,
 	"MultipartReader": true,
 }

@@ -16,7 +16,7 @@ import { outOfTrashIn, pageMapOf } from "@/lib/pageIndex";
 
 type Row = { key: string; icon: ReactNode; label: string };
 
-/** The preset as Notion's preview heads it, as its tab reads (seen 2026-11-18): its icon and name in a shaded chip. */
+/** The preset as the preview heads it, as its tab reads: its icon and name in a shaded chip. */
 export function SidebarPresetTab({ icon, name }: { icon: ReactNode; name: string }) {
   return (
     <span className={styles.tabLine}>
@@ -26,10 +26,10 @@ export function SidebarPresetTab({ icon, name }: { icon: ReactNode; name: string
 }
 
 /**
- * "미리보기", as Notion's (seen 2026-11-09 and 2026-11-18): under the
+ * "미리보기": under the
  * editor's head the sidebar the preset makes — its shortcuts, then each
  * section with the reader's own pages in it, up to its count with "모두
- * 보기" past it, and one with nothing in it left out, as Notion's. Nothing in
+ * 보기" past it, and one with nothing in it left out. Nothing in
  * it opens; the favorites and a database view show their heading alone,
  * their rows being the sidebar's to read.
  */

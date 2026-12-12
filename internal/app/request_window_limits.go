@@ -11,11 +11,11 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
-// Notion counts Public API requests per connection and MCP tool calls per
-// person, in fixed windows, with the numbers of its Business and Enterprise
-// plans: 600 requests a minute for a connection, 600 tool calls a minute for
-// a person, and 20 calls in 10 seconds for each search and data source query
-// tool. An address's own limit (request_limits.go) still guards the server.
+// The Public API counts requests per connection and MCP tool calls per
+// person, in fixed windows: 600 requests a minute for a connection, 600
+// tool calls a minute for a person, and 20 calls in 10 seconds for each
+// search and data source query tool. An address's own limit
+// (request_limits.go) still guards the server.
 const (
 	requestWindowStoreKey          = "leafenRequestWindows"
 	requestWindowConnectionMax     = 600
@@ -26,7 +26,7 @@ const (
 	requestWindowRetryAtOnceWithin = 2 * time.Second
 )
 
-// requestWindowSearchTools are the tools Notion limits on their own, and
+// requestWindowSearchTools are the tools limited on their own, and
 // Leafen's native search beside them.
 var requestWindowSearchTools = map[string]bool{
 	"notion-search": true, "notion-query-data-sources": true, "leafen_search": true,
@@ -129,8 +129,8 @@ func requestWindowRetryAfter(wait time.Duration) int {
 }
 
 // admitNotionConnectionRequest counts a Public API request against its
-// connection's window. A request over it is answered as Notion answers one:
-// 429 with the wait left. A request without a connection goes on to be
+// connection's window. A request over it is answered 429 with the wait
+// left. A request without a connection goes on to be
 // refused as before; the server's own reading isn't counted
 // (request_limits_inner.go).
 func admitNotionConnectionRequest(event *core.RequestEvent) (bool, error) {

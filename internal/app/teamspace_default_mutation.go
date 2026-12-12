@@ -10,12 +10,12 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A workspace owner chooses its default teamspaces, as Notion's "기본
-// 팀스페이스" field and its "업데이트": the whole list at once, or one
-// teamspace more, as a teamspace's access set to "기본" does. A workspace
-// keeps at least one, as Notion's refuses an empty list
-// (atLeastOneDefaultTeam, its code and seen 2026-11-11); one read with none,
-// as a workspace without teamspaces has, stays so until one is chosen.
+// A workspace owner chooses its default teamspaces in the "기본 팀스페이스"
+// field and its "업데이트": the whole list at once, or one teamspace more, as
+// a teamspace's access set to "기본" does. A workspace keeps at least one,
+// an empty list refused, so a new member always has a teamspace to land in;
+// one read with none, as a workspace without teamspaces has, stays so until
+// one is chosen.
 
 // setDefaultTeamspaces keeps the given teamspaces as the workspace's default
 // ones, in that order; never none.
@@ -81,8 +81,7 @@ func checkDefaultTeamspace(app core.App, authority teamspaceAuthority, teamspace
 }
 
 // checkOwnsTeamspaces says the person owns each of these teamspaces, as
-// only a teamspace's owners make it a default one in Notion
-// (nonOwnersCannotSetIsDefault, its code 2026-11-11): its access level is
+// only a teamspace's owners make it a default one: its access level is
 // theirs to change, even for the workspace's owners.
 func checkOwnsTeamspaces(app core.App, authority teamspaceAuthority, teamspaceIDs []string) error {
 	memberships, err := loadActorTeamspaceMembers(app, authority, teamspaceIDs)
@@ -102,11 +101,9 @@ func checkOwnsTeamspaces(app core.App, authority teamspaceAuthority, teamspaceID
 }
 
 // checkLastDefaultTeamspaceGoes says the workspace's only default teamspace
-// may be archived or deleted, as Notion's lets it only while the workspace has
-// one member and that person is in no other teamspace in use (its code,
-// 2026-11-11: multipleWorkspaceMembers, multipleUnarchivedTeams): then nobody
-// is left to hold a default teamspace for. Otherwise another is made default
-// first.
+// may be archived or deleted only while the workspace has one member and that
+// person is in no other teamspace in use: then nobody is left to hold a
+// default teamspace for. Otherwise another is made default first.
 func checkLastDefaultTeamspaceGoes(app core.App, authority teamspaceAuthority, teamspaceID string) error {
 	row := struct {
 		Members int `db:"members"`
@@ -137,8 +134,7 @@ func checkLastDefaultTeamspaceGoes(app core.App, authority teamspaceAuthority, t
 }
 
 // restoredDefaultTeamspaces is the workspace's default teamspaces once an
-// archived teamspace comes back, as Notion's "팀스페이스 복원" (its code,
-// 2026-11-11: canRestore, restoreArchivedTeam): it comes back while the
+// archived teamspace comes back ("팀스페이스 복원"): it comes back while the
 // workspace has a default teamspace in use, and stays out of the default
 // ones; with none in use, only an open one comes back, as the default one
 // (any other is refused until a default teamspace is in use). Nil when the
@@ -181,9 +177,9 @@ func appendDefaultTeamspace(defaults []string, teamspaceID string) []string {
 // keepDefaultTeamspaceMembers makes everyone a teamspace held as one of its
 // workspace's default teamspaces its member for real once it no longer is
 // one: its owner and members but restricted ones, as a member added by
-// hand, unless they are in it already. Notion's default teamspace adds them,
+// hand, unless they are in it already: a default teamspace adds them,
 // current members and new ones alike, and taking it off only stops adding
-// anyone more (seen 2026-11-11, its settings' notes on both). A deleted teamspace keeps no one, and an account being
+// anyone more. A deleted teamspace keeps no one, and an account being
 // deleted is made no member (account_new_places.go).
 func keepDefaultTeamspaceMembers(
 	app core.App, authority teamspaceAuthority, before, after []string, now int64,

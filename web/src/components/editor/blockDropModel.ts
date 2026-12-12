@@ -34,7 +34,7 @@ export function blockLine(graph: ContentGraph, blockId: string) {
  * change; null when one would go on or inside itself, or a synced block
  * inside a synced block (keptOutOfSyncedBlocks — the drop's place is beside
  * it then, editorDropTarget.ts). A closed toggle they go into stays closed,
- * as Notion's (seen 2026-11-07), and a column they leave empty goes away.
+ * and a column they leave empty goes away.
  */
 export function placeDroppedBlocks(graph: ContentGraph, blockIds: readonly string[], drop: BlockDrop): EditorGraphChange | null {
   const target = graph.blocks.find((block) => block.id === drop.id);

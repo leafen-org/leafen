@@ -4,6 +4,8 @@
   "addRelationFirst": "Прво додајте својство везе",
   "choose": "Изаберите",
   "calculate": "Израчунавање",
+  "rollupTargetTypeChangedBand": "Својство на које се ово сажима има нов тип. Поново изаберите то својство да бисте исправили грешку.",
+  "rollupTargetTypeChangedTip": "Својство на које се ово сажима има нов тип. Уредите својство да бисте исправили грешку.",
   "cancelRelationCreation": "Откажи прављење релације",
   "defaultOptionName": "Опција",
   "formula": "Формула",

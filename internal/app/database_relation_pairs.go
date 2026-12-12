@@ -16,10 +16,10 @@ import (
 // relatedPropertyId. A relation to its own database turned two-way makes a
 // second property there, the two keeping each other up to date. Without it, a
 // relation made on the screen (databaseRelationSymmetricKey) pairs with
-// itself, as Notion's does (seen 2026-11-12), and the change itself relates
-// the other row back (database_relation_pair_mirror.go); one made through
-// Notion's API, or before that mark, relates one way, as Notion's API one
-// does (seen 2026-10-13 and 2026-11-12). The side a person changes is
+// itself, and the change itself relates the other row back
+// (database_relation_pair_mirror.go); one made through the
+// Notion-compatible API, or before that mark, relates one way. The side a
+// person changes is
 // authoritative for that change: turning the pair on (or naming the other
 // side through reciprocalName) ensures the other property, turning it off or
 // pointing the relation elsewhere deletes it, and adding or removing a
@@ -27,10 +27,10 @@ import (
 
 // databaseRelationSymmetricKey marks a relation to its own database, with no
 // second property, that relates both rows: relating A to B relates B to A at
-// the end of its pages, and unrelating it unrelates it back, as Notion's made
-// on its screen do (seen 2026-11-12: one made from "+", one made a relation by
-// "유형 변경", one whose related property was turned off). Notion's API makes
-// one without it (single_property): that one relates one way.
+// the end of its pages, and unrelating it unrelates it back — one made
+// from "+", one made a relation by "유형 변경", one whose related property
+// was turned off. The Notion-compatible API makes one without it
+// (single_property): that one relates one way.
 const databaseRelationSymmetricKey = "relationSymmetric"
 
 const (
@@ -154,12 +154,21 @@ func planDatabaseRelationPairWork(
 			oldPair := databaseRelationPairOf(property.ID, old.DataSourceID, old.Type, old.Config)
 			samePair = oldPair != nil && newPair != nil && *oldPair == *newPair
 			if oldPair != nil && !samePair && !oldPair.selfPaired(property.ID) {
-				// Made another type it only ends the sync, as Notion's (seen 2026-11-04).
-				work = append(work, databaseRelationPairWork{Kind: databaseRelationPairDelete, Payload: databaseRelationPairPayload{
-					SourceDataSourceID: old.DataSourceID, PropertyID: property.ID,
-					TargetDataSourceID: oldPair.TargetDataSourceID, PairPropertyID: oldPair.PairPropertyID,
-					Unpair: next.Type != graphValueTypeRelation,
-				}})
+				// An old other side in Deleted properties stays there when a side
+				// restored on its own pairs anew (database_property_trash_self_pairs.go).
+				var trashed int
+				if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_database_property_trash}} WHERE [[property_id]] = {:id}`).
+					Bind(dbx.Params{"id": oldPair.PairPropertyID}).Row(&trashed); err != nil {
+					return nil, err
+				}
+				// Made another type it only ends the sync.
+				if trashed == 0 {
+					work = append(work, databaseRelationPairWork{Kind: databaseRelationPairDelete, Payload: databaseRelationPairPayload{
+						SourceDataSourceID: old.DataSourceID, PropertyID: property.ID,
+						TargetDataSourceID: oldPair.TargetDataSourceID, PairPropertyID: oldPair.PairPropertyID,
+						Unpair: next.Type != graphValueTypeRelation,
+					}})
+				}
 				oldName = ""
 			}
 		}

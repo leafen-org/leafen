@@ -7,14 +7,14 @@ import type { Page } from "@/types";
 import { useTypedPageTitle } from "@/lib/pageNames";
 
 /**
- * A row opened full names the window and its icon while it shows, as Notion's
- * (seen 2026-11-08); and, as another page opening does (TopBar), it shows its
- * bar whatever keys were pressed to get there — a search's for it among them
- * (Notion's, seen 2026-11-14). A database's page (`drawn`: its trash mark and
- * the page holding its database) tells the product it is the page drawn
- * (lib/rowDrawnWhole.ts), which the keys and search that read the open page
- * read wherever it opened full — over its database's page from search or the
- * trash too, as Notion's page at its own address (useDrawnPage.ts).
+ * A row opened full names the window and its icon while it shows; and, as
+ * another page opening does (TopBar), it shows its bar whatever keys were
+ * pressed to get there — a search's for it among them. A database's page
+ * (`drawn`: its trash mark and the page holding its database) tells the
+ * product it is the page drawn (lib/rowDrawnWhole.ts), which the keys and
+ * search that read the open page read wherever it opened full — over its
+ * database's page from search or the trash too, as a page at its own
+ * address (useDrawnPage.ts).
  */
 export function useFullRowWindowTitle(active: boolean, title: string, row: Pick<Page, "icon" | "iconType"> & { workspaceId?: string; id?: string;
   drawn?: { inTrash: boolean; parentId: string } }) {

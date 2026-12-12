@@ -204,13 +204,13 @@ func (r *durableJobRunner) apply(ctx context.Context, id string) error {
 		return r.applyRowPageDatabaseCopyJob(ctx, job)
 	}
 	if job.Kind == pageDuplicationJobKind {
-		return advancePageDuplication(ctx, r.app, job.ID)
+		return advancePageDuplication(ctx, durableJobConnectionApp(r.app, job.ID), job.ID)
 	}
 	if job.Kind == blockMoveJobKind {
-		return advanceBlockMove(ctx, r.app, job.ID)
+		return advanceBlockMove(ctx, durableJobConnectionApp(r.app, job.ID), job.ID)
 	}
 	if job.Kind == pageWorkspaceMoveJobKind {
-		return advancePageWorkspaceMove(ctx, r.app, job.ID)
+		return advancePageWorkspaceMove(ctx, durableJobConnectionApp(r.app, job.ID), job.ID)
 	}
 	if job.Kind == wikiMutationJobKind {
 		if r.ygo != nil {

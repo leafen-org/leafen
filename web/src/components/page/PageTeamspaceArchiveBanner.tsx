@@ -9,7 +9,7 @@ import styles from "./PageArchiveBanner.module.css";
 
 /**
  * The yellow band over a page in an archived teamspace, which its owners and
- * members still open, as Notion's (measured 2026-11-13): an archive box, a
+ * members still open: an archive box, a
  * line that the page is archived with its teamspace, the teamspace's name on
  * its own line, and "팀스페이스 복원", which only the teamspace's
  * owners may press; to everyone else it is dim and says why. The band stays

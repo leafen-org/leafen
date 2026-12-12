@@ -5,5 +5,6 @@ package app
 // two lists classify.
 var routeClasses, routeClassesGivenTwice = routeClassTable(
 	routeClassesPublic, routeClassesOwnCredential, routeClassesSignedIn, routeClassesOrganization,
-	routeClassesWorkspace, routeClassesPages, routeClassesAdministrator,
+	routeClassesWorkspace, routeClassesPages, routeClassesAdministrator, routeClassesSSOAdministrator,
+	routeClassesSSOConnection,
 )

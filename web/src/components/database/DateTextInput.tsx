@@ -11,8 +11,7 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { touchScreen } from "@/lib/screenKind";
 
 /**
- * A range's start field's Enter (DateTextInput onEnter): the caret goes to its end field, at the end of its text,
- * as Notion's filter (seen 2026-12-02 twice: Enter in "시작일" and the next letters went into "종료일").
+ * A range's start field's Enter (DateTextInput onEnter): the caret goes to its end field, at the end of its text.
  */
 export function focusRangeEnd(field: HTMLInputElement) {
   const end = field.closest("[data-range-part]")?.parentElement?.querySelector<HTMLInputElement>('[data-range-part="end"] input');
@@ -39,20 +38,17 @@ export function DateTextInput({
   ariaLabel?: string;
   disabled?: boolean;
   onFocus?: () => void;
-  /** Its "ⓧ" after it while it holds any text, typed or set, as Notion's date filter fields (seen 2026-11-15
-   *  and 2026-11-16, a "범위 내" rule's 시작일 with one letter typed): pressed, the text and the day go and
-   *  the focus with the button. It is Notion's shared "입력 값 지우기" (seen 2026-11-17 at 1440), placed
-   *  by the field's `className`, else over the field's end, or with `row` after the words in the row of a box
-   *  that holds both, the words never under it (a quick filter's range field, seen 2026-12-08). */
+  /** Its "ⓧ" after it while it holds any text, typed or set: pressed, the text and the day go and the focus
+   * with the button. It is the shared "입력 값 지우기", placed by the field's `className`, else over the
+   * field's end, or with `row` after the words in the row of a box that holds both, the words never under it
+   * (a quick filter's range field). */
   clear?: { label?: string; className?: string; row?: boolean; onClear?(): void };
   /** How it writes its day, typed, picked or set, as a date property's format names it ("year_month_day" is
    *  "2026/12/07"); the language's medium date ("2026년 12월 7일", "Dec 7, 2026") when none. */
   dateFormat?: string;
   /** What Enter does next once its text reads as a day, or as none: a range's start gives the caret on (focusRangeEnd).
-   *  Text that reads as no day keeps the caret in the field, marked with its tip, whatever the other end holds — as
-   *  Notion's quick filter's range start (seen 2026-12-08 in Chrome in two tabs at different times, judged after the key
-   *  by the screen and one typed letter: "qqq" in the start, Enter, and the letter went into the start, its end empty or
-   *  holding a day); a rule's range window keeps it the same way. */
+   * Text that reads as no day keeps the caret in the field, marked with its tip, whatever the other end holds — a
+   * quick filter's range start and a rule's range window alike. */
   onEnter?(field: HTMLInputElement): void;
 }) {
   const { t } = useTranslation("databaseView");
@@ -66,9 +62,7 @@ export function DateTextInput({
   // The text Enter has just written: the blur its caret moving on makes writes it no second time.
   const entered = useRef<string | null>(null);
   // The text last read as a day and the day it wrote: the same text read again, while the field still shows that day,
-  // stays as typed and writes nothing, as Notion's filter fields (seen 2026-12-03 in Chrome in two tabs at different
-  // times: "to" and Enter in a range's end wrote "2026/12/03", whatever day it held; "to" and Enter again stayed "to";
-  // "tod" and Enter wrote "2026/12/03" again).
+  // stays as typed and writes nothing.
   const read = useRef<{ raw: string; formatted: string } | null>(null);
   const refused = useRefusedText(draft), tipId = useId();
 
@@ -99,8 +93,7 @@ export function DateTextInput({
       return true;
     }
     // A day read by the one rule a typed day is read by (parseDateDraftIn — "2026/12/07" is December 7 in
-    // every language, as Notion's date filter reads it); text that reads as no day stays, red with its tip
-    // (DateDraftTip), as Notion's date filter's.
+    // every language); text that reads as no day stays, red with its tip (DateDraftTip).
     const next = parseDateDraftIn(raw);
     refused.settle(Boolean(next), raw);
     if (!next) return false;
@@ -133,20 +126,15 @@ export function DateTextInput({
         if (fieldEnter(e)) {
           e.preventDefault();
           const input = e.currentTarget as HTMLInputElement;
-          // On a touch screen Enter lets go of the field, its keyboard going down. Elsewhere the day is read and
-          // the caret stays, at its text's end, as Notion's filter fields (seen 2026-12-02: a day field's and a
-          // range's end field's Enter left the caret in them); a start field gives it on (onEnter) once its text reads.
+          // On a touch screen Enter lets go of the field, its keyboard going down. Elsewhere the day is read and the
+          // caret stays, at its text's end; a start field gives it on (onEnter) once its text reads.
           if (touchScreen()) { input.blur(); return; }
           entered.current = draft;
           if (commit() && onEnter) onEnter(input);
         } else if (e.key === "Tab" && reading(draft) === "refused" && !refused.invalid) {
           // Text that reads as no day keeps the caret once: Tab or Shift+Tab marks it red with its tip and moves
-          // nowhere; text already marked, typed on or not, lets the next one go on, the field left red — as Notion's
-          // filter fields, whatever the other end holds (seen 2026-12-03 in Chrome in two tabs at different times in a
-          // quick filter's range, its end empty or holding a day, and once in a rule's range window, judged after each
-          // key by the screen and one typed letter: "qqq" in the start or the end, Tab, and the letter went into the
-          // field; Tab again, and the next went nowhere, the focus on the field's "ⓧ"; Shift+Tab the same, back to "⋯").
-          // A day that reads, or none, goes on as a Tab does, its blur writing it.
+          // nowhere; text already marked, typed on or not, lets the next one go on, the field left red, whatever the
+          // other end holds. A day that reads, or none, goes on as a Tab does, its blur writing it.
           e.preventDefault();
           commit();
         } else if (e.key === "Escape") {

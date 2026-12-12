@@ -3,16 +3,18 @@
   overflow-y: auto;
 }
 
-/* Notion's full-page home (seen 2026-10-31): its column is what its grid
+/* The full-page home: its column is what its grid
    leaves — 56px margins and 42px gaps either side, at most 900px — so 799px
    in 995px beside a scroll bar, 287px in 483px at 768; the greeting 36px
    under the bar at 30/36 600 in the middle, 40px to the first section and
-   40px between sections (seen 2026-11-11); a section's head is a 16px mark
+   40px between sections; a section's head is a 16px mark
    and its name at 12/18 500 in the secondary grey, 8px in, 18px over its
    cards. */
 .home {
-  width: min(900px, calc(100% - 196px));
-  margin: 0 auto;
+  /* Centred by half the room beside it, not automatic margins (VerticalScroller.module.css). */
+  --home-width: min(900px, calc(100% - 196px));
+  width: var(--home-width);
+  margin: 0 max(0px, calc((100% - var(--home-width)) / 2));
   padding: 36px 0 30vh;
 }
 
@@ -87,7 +89,7 @@
   margin-top: 40px;
 }
 
-/* A widget's card sits 14px under its head (seen 2026-11-11). */
+/* A widget's card sits 14px under its head. */
 .homeSection[data-home-widget] .sectionHead {
   margin-bottom: 14px;
 }
@@ -209,8 +211,7 @@
 
 /* A page's own glyph on a card is drawn at its share of a 28px icon's
    20-unit grid, 11.75 of 20 across (16.45px) and so 21.35 high, at the
-   box's start, as Notion's home cards draw it (seen 2026-11-16, Chrome 1440
-   dark: the svg 16.45 by 28 at the card icon box's left edge). */
+   box's start. */
 .cardIcon > svg[data-leafen-icon-glyph^="page"] {
   width: calc(28px * 11.75 / 20);
   margin-inline-end: auto;
@@ -252,8 +253,7 @@
 /* The greeting stands 80px down from the home's top (16 + 64): on a desktop
    the bar lies over that top, the greeting 36px under it; on a touch screen
    the bar stands above the home, the greeting a full 80px under it, and a
-   section's name is 14px, as Notion's iPhone and iPad (seen 2026-11-16 in
-   Safari, 402 and 834 wide), still 36px over its cards from the head's top. */
+   section's name is 14px still 36px over its cards from the head's top. */
 :global([data-touch="true"]) .home {
   padding-top: 80px;
 }
@@ -261,12 +261,11 @@
   font-size: 14px;
 }
 
-/* A phone's home runs the screen's width, 20px in, as Notion's phone (seen
-   2026-11-16 in iPhone Safari, 402 wide): the greeting at 24/28.8 600, its
+/* A phone's home runs the screen's width, 20px in: the greeting at 24/28.8 600, its
    words 40px in from the screen's sides, 20px over the first section, and
    20px between sections. */
 :global([data-phone="true"]) .home {
-  width: auto;
+  --home-width: 100%;
   padding-inline: 20px;
 }
 :global([data-phone="true"]) .homeTitle {
@@ -365,7 +364,7 @@
   }
 }
 
-/* A dark theme lifts the card with a faint fill and no shadow, as Notion's (seen 2026-11-05). */
+/* A dark theme lifts the card with a faint fill and no shadow. */
 :global([data-theme="dark"]) .card {
   background: rgba(255, 255, 255, 0.05);
   box-shadow: none;

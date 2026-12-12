@@ -39,6 +39,7 @@ import type {
   AdministratorSMTPTestInput,
   AdministratorSMTPTestResult,
   AdministratorServerWorkspaceList,
+  AdministratorServiceList,
   AdministratorSetupInput,
   AdministratorSetupStatus,
 } from "./administratorWire.generated";
@@ -49,6 +50,7 @@ import type {
   SetupRestoreChoice, SetupRestorePlace, SetupRestorePlaceInput, SetupRestoreProgress, SetupRestoreResult,
 } from "./lib/setupRestore";
 import type { AccountDeviceCode } from "./authWire.generated";
+import { organizationOperations } from "./organizationWire.generated";
 import { newId } from "./lib/ids";
 import type { Session } from "./types";
 
@@ -139,8 +141,12 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
         { method: "POST", body: JSON.stringify(input), signal },
         session,
       ),
-    administratorWorkspaces: (
-      session: Session, input: { query?: string; cursor?: string; id?: string } = {}, signal?: AbortSignal,
+    /** The server's services, one summary line each: whether it runs, how many people use it, what it stores. */
+    administratorServices: (session: Session, signal?: AbortSignal) =>
+      request<AdministratorServiceList>("/admin/services", { signal }, session),
+    /** An organization's workspaces, for its owner and admins: found by name or owner, or one read again by its ID. */
+    organizationWorkspaceDirectory: (
+      session: Session, organizationId: string, input: { query?: string; cursor?: string; id?: string } = {}, signal?: AbortSignal,
     ) => {
       const query = new URLSearchParams();
       if (input.query) query.set("query", input.query);
@@ -148,7 +154,9 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
       // One workspace's row, read again after something there is removed.
       if (input.id) query.set("id", input.id);
       const suffix = query.size ? `?${query}` : "";
-      return request<AdministratorServerWorkspaceList>(`/admin/workspaces${suffix}`, { signal }, session);
+      return request<AdministratorServerWorkspaceList>(
+        `${organizationOperations.workspaceDirectory.path.replace("{organizationId}", encodeURIComponent(organizationId))}${suffix}`,
+        { method: organizationOperations.workspaceDirectory.method, signal }, session);
     },
     administratorAuditLog: (
       session: Session, input: { kind?: string; cursor?: string } = {}, signal?: AbortSignal,
@@ -187,6 +195,13 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
       session: Session, accountId: string, input: AdministratorAccountRoleInput, signal?: AbortSignal,
     ) => request<AdministratorAccountMutation>(
       `${administratorAccountsPath}/${encodeURIComponent(accountId)}/administrator`,
+      { method: "PUT", body: JSON.stringify(input), signal }, session,
+    ),
+    // The server's owner hands the seat to another administrator (internal/app/administrator_account_role.go).
+    handOnServerOwnership: (
+      session: Session, accountId: string, input: AdministratorAccountMutationInput, signal?: AbortSignal,
+    ) => request<AdministratorAccountMutation>(
+      `${administratorAccountsPath}/${encodeURIComponent(accountId)}/owner`,
       { method: "PUT", body: JSON.stringify(input), signal }, session,
     ),
     revokeAdministratorAccountSessions: (
@@ -323,6 +338,18 @@ export function createAdministratorApi(request: JsonRequest, requestBinaryRespon
     undoScheduledBackupRestore: (session: Session, signal?: AbortSignal) =>
       request<AdministratorScheduledBackupResult>(
         `${administratorBackupPath}/schedule/restore/undo`, { method: "POST", body: "{}", signal }, session,
+      ),
+    restartForScheduledBackupRestore: (session: Session, signal?: AbortSignal) =>
+      request<AdministratorScheduledBackupResult>(
+        `${administratorBackupPath}/schedule/restore/restart`, { method: "POST", body: "{}", signal }, session,
+      ),
+    thisComputerFolders: (session: Session, computer: string, signal?: AbortSignal) =>
+      request<{ chooses: boolean; cloudFolders: { service: string; account: string; path: string }[] }>(
+        `${administratorBackupPath}/this-computer?computer=${encodeURIComponent(computer)}`, { signal }, session,
+      ),
+    chooseThisComputerFolder: (session: Session, computer: string, title: string, signal?: AbortSignal) =>
+      request<{ folder: string }>(
+        `${administratorBackupPath}/this-computer/folder`, { method: "POST", body: JSON.stringify({ computer, title }), signal }, session,
       ),
     saveReplication: (session: Session, enabled: boolean, signal?: AbortSignal) =>
       request<AdministratorScheduledBackupResult>(

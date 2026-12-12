@@ -1,10 +1,7 @@
 /**
- * The motion of the picture over "날짜 자동 이동", as Notion's (seen
- * 2026-11-18 in desktop Chrome at 1440, frames sampled for all three choices,
- * and on a Galaxy A90's Chrome at 411 with reduced motion asked for, which it
- * plays all the same): a pointer drags the middle task by springs, one after
- * another, for ever, the other two following as the choice says. Places are
- * from the picture's middle.
+ * The motion of the picture over "날짜 자동 이동": a pointer drags the middle task
+ * by springs, one after another, for ever, the other two following as the
+ * choice says. Places are from the picture's middle.
  *
  * - "날짜가 겹칠 때만 이동": the middle task to 40 left, 40 right and 80
  *   right of where it starts, pushing a task it meets on either side along;
@@ -19,10 +16,10 @@ type Frame = { x: number; opacity: number };
 type Timeline<T> = Generator<T, void, number>;
 
 /**
- * A spring from one place to another, as Notion's: stiffness 35 and damping
- * 10 (an acceleration of 35e-5 per ms² for each pixel left to go, less 0.05
- * of the speed per ms) worked out in steps of 1/60 s by Runge–Kutta, at rest
- * once within 0.001 of its end — over 1.3 s for 40, most of it in the first
+ * A spring from one place to another: stiffness 35 and damping 10 (an
+ * acceleration of 35e-5 per ms² for each pixel left to go, less 0.05 of the
+ * speed per ms) worked out in steps of 1/60 s by Runge–Kutta, at rest once
+ * within 0.001 of its end — over 1.3 s for 40, most of it in the first
  * 300ms.
  */
 const STIFFNESS = 35e-5, DAMPING = 0.05, STEP = 1000 / 60, PRECISION = 0.001;
@@ -95,7 +92,7 @@ const at = ({ x, y }: Point) => `${short(x)} ${short(y)}`;
 const corner = ({ x, y }: Point) => `${short(x)},${short(y)}`;
 
 /**
- * An arrow from a task's end to the start of the one after it, as Notion's:
+ * An arrow from a task's end to the start of the one after it:
  * a line 21 out of the first and 21 short of where it points, its two corners
  * rounded 16 (or what the line between them leaves), ending 1.5 short under a
  * 5×12 head; red when it runs backwards, its task past the next's start.

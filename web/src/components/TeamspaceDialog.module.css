@@ -1,4 +1,4 @@
-/* In the window's middle, as Notion's (seen 2026-11-03). */
+/* In the window's middle. */
 .overlay { position: fixed; inset: 0; z-index: 260; display: flex; align-items: center; }
 .backdrop { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--modal-shade); }
 .dialog {
@@ -14,11 +14,10 @@
   box-shadow: var(--shadow-modal);
 }
 /* The teamspace windows' close ("팀스페이스 만들기", a teamspace's settings,
-   the invite after making one), as Notion's (seen 2026-11-18 at 1440, light
-   and dark): its 16px ✕ in the icons' secondary colour in a 22px circle on
-   Notion's button ground, the ground lighter under the pointer, the ✕ the
+   the invite after making one): its 16px ✕ in the icons' secondary colour in a 22px circle on
+   the button ground, the ground lighter under the pointer, the ✕ the
    same; on a phone, where the window is a sheet, the ✕ 18px in the same
-   circle (seen 2026-11-18 on a Galaxy A90 in Chrome at 411, light). */
+   circle. */
 .close {
   display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%;
   background: var(--window-close-bg); color: var(--icon-secondary);

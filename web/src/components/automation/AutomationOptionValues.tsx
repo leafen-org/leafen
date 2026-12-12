@@ -30,16 +30,14 @@ export function automationChosenOptions(property: DbProperty, value: unknown): A
 }
 
 /**
- * A multi-select's options in a card's sentence, as Notion's (seen
- * 2026-11-11): their pills in the language's list, "[빨강] 및 [파랑]".
+ * A multi-select's options in a card's sentence: their pills in the language's list, "[빨강] 및 [파랑]".
  */
 export function OptionValueChips({ options }: { options: readonly AutomationOption[] }) {
   return <ListedItems items={options.map((option) => <span key={option.id} className={styles.pill} style={chipStyle(option.color)}>{option.name}</span>)} />;
 }
 
 /**
- * The options a select, status or multi-select is set to, as Notion's (seen
- * 2026-11-11): a field with the chosen ones' pills, each with "×", "⊗" at its
+ * The options a select, status or multi-select is set to: a field with the chosen ones' pills, each with "×", "⊗" at its
  * end taking them all back, and a search; a multi-select's "다음으로 교체… ⌄"
  * under it (not on a page line); then the options — a multi-select's each
  * by a box ticked once chosen, a select's or a status's the one chosen ✓ at
@@ -70,15 +68,14 @@ export function AutomationOptionValues({ action, property, phone, line, onChange
     set(current.includes(id) ? current.filter((item) => item !== id) : multi ? [...current, id] : [id]);
     setQuery("");
     setLit(0);
-    // A select or a status keeps one: picking it closes the window (Notion's, seen 2026-11-11; measured once
-    // 2026-11-15 in Chrome 1440 with no script before the press, a select's option picked in "속성 편집").
+    // A select or a status keeps one: picking it closes the window.
     if (!multi && !phone) onDone();
     else input.current?.focus({ preventScroll: true });
   };
   const words = query.trim().toLocaleLowerCase();
   const shown = options.filter((option) => option.name.toLocaleLowerCase().includes(words));
   useEffect(() => { setLit(0); }, [words]);
-  // A status's options under its groups' names as they are named, each its dotted pill (Notion's, seen 2026-11-11).
+  // A status's options under its groups' names as they are named, each its dotted pill.
   const status = property.type === "status";
   const columns = status && !phone ? statusGroupColumns(property.config) : [];
   const groups = columns.length ? columns : null;
@@ -102,7 +99,7 @@ export function AutomationOptionValues({ action, property, phone, line, onChange
     aria-label={t("databaseView:editPropertyOptions")} autoFocus={fieldFocusOnOpen()} onChange={(event) => setQuery(event.currentTarget.value)}
     onKeyDown={phone ? undefined : keyDown} />;
   const chosenOptions = chosen.map((id) => options.find((option) => option.id === id)).filter((option): option is AutomationOption => Boolean(option));
-  // On a phone flat white rows, as Notion's (seen 2026-10-24 at 375px): the field, then each option's 16px pill.
+  // On a phone flat white rows: the field, then each option's 16px pill.
   if (phone) {
     return <>
       <PhoneSheetGroup>
@@ -131,7 +128,7 @@ export function AutomationOptionValues({ action, property, phone, line, onChange
       {!multi && picked ? <CheckIcon size="small" aria-hidden="true" /> : null}
     </button>;
   };
-  // A value set: its pills, each with "×", and "⊗" at the field's end taking them all back (Notion's, seen 2026-11-11).
+  // A value set: its pills, each with "×", and "⊗" at the field's end taking them all back.
   return <div className={styles.options}>
     <label className={styles.optionField}>
       <span className={styles.optionTokens}>

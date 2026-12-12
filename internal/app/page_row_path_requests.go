@@ -11,8 +11,9 @@ import (
 // The page paths whose request a database row's page takes on its row's own
 // route said as that route takes it (page_row_paths.go): its copy beside it,
 // its deletion for good and its going into another database, each with the
-// row's revision as it stands unless the request sends one (a page's path
-// takes none), answered as the page's path answers; its content as a whole,
+// row's revision as it stands unless the request sends one (each path's
+// record holds it, read for a row's page alone — database_row_action_fields.go),
+// answered as the page's path answers; its content as a whole,
 // which a row's page keeps in its body, is refused with the ways it changes
 // (2026-11-30: a copy of an item by its page's id was refused as one under a
 // page it couldn't be added to, and its deletion for good, its content and
@@ -23,7 +24,7 @@ const itemCopyRefusal = "A database row's page is copied beside it, in its datab
 	"with PATCH /pages/{id}/metadata. To copy it out as a page, send destinationParentId, destinationTeamspaceId or toPrivatePages."
 
 const itemIntoDatabaseRefusal = "This page is a database row already: it goes into another database with dataSourceId alone " +
-	"(and preview or acceptDroppedPropertyIds), at that database's end, as POST /database-rows/{rowId}/page/move moves it."
+	"(and preview, acceptDroppedPropertyIds or omitMissingProperties), at that database's end, as POST /database-rows/{rowId}/page/move moves it."
 
 // itemRevision is the row's revision a request sends, or the row's as it
 // stands.
@@ -51,8 +52,7 @@ func itemCopiedBeside(event *core.RequestEvent, item databaseRowPageAuthority) (
 	}
 	input := pageDuplicationInput{}
 	sent := struct {
-		DestinationParentID       *string `json:"destinationParentId"`
-		ExpectedAuthorityRevision int     `json:"expectedAuthorityRevision"`
+		DestinationParentID *string `json:"destinationParentId"`
 	}{}
 	// One it can't read, or with no request ID, the page's path refuses.
 	if event.BindBody(&input) != nil || event.BindBody(&sent) != nil || strings.TrimSpace(input.RequestID) == "" ||
@@ -75,7 +75,7 @@ func itemCopiedBeside(event *core.RequestEvent, item databaseRowPageAuthority) (
 	return &rowRouteRequest{
 		run: ygo.duplicateDatabaseRowPage,
 		body: map[string]any{"requestId": strings.TrimSpace(input.RequestID),
-			"expectedAuthorityRevision": itemRevision(sent.ExpectedAuthorityRevision, item)},
+			"expectedAuthorityRevision": itemRevision(input.ExpectedAuthorityRevision, item)},
 		answer: answerItemCopy,
 	}, false, nil
 }
@@ -112,10 +112,7 @@ func itemDeletedForGood(event *core.RequestEvent, item databaseRowPageAuthority)
 	if rereadableRequestBody(event) != nil {
 		return nil, false, nil
 	}
-	sent := struct {
-		RequestID                 string `json:"requestId"`
-		ExpectedAuthorityRevision int    `json:"expectedAuthorityRevision"`
-	}{}
+	sent := pagePermanentDeleteInput{}
 	// One it can't read, or with no request ID, the page's path refuses.
 	if event.BindBody(&sent) != nil || strings.TrimSpace(sent.RequestID) == "" {
 		return nil, false, nil
@@ -163,13 +160,8 @@ func itemIntoDatabase(event *core.RequestEvent, item databaseRowPageAuthority) (
 		return nil, false, nil
 	}
 	input := databaseRowPageFromPageInput{}
-	sent := struct {
-		ExpectedAuthorityRevision int      `json:"expectedAuthorityRevision"`
-		Preview                   bool     `json:"preview"`
-		AcceptDroppedPropertyIDs  []string `json:"acceptDroppedPropertyIds"`
-	}{}
 	// One it can't read, or that names no database, the page's path refuses.
-	if event.BindBody(&input) != nil || event.BindBody(&sent) != nil || strings.TrimSpace(input.RequestID) == "" ||
+	if event.BindBody(&input) != nil || strings.TrimSpace(input.RequestID) == "" ||
 		strings.TrimSpace(input.DataSourceID) == "" {
 		return nil, false, nil
 	}
@@ -191,12 +183,17 @@ func itemIntoDatabase(event *core.RequestEvent, item databaseRowPageAuthority) (
 		})
 	}
 	body := map[string]any{"requestId": strings.TrimSpace(input.RequestID), "targetDataSourceId": sources[0],
-		"expectedAuthorityRevision": itemRevision(sent.ExpectedAuthorityRevision, item)}
-	if sent.Preview {
+		"expectedAuthorityRevision": itemRevision(input.ExpectedAuthorityRevision, item)}
+	if input.Preview {
 		body["preview"] = true
 	}
-	if len(sent.AcceptDroppedPropertyIDs) > 0 {
-		body["acceptDroppedPropertyIds"] = sent.AcceptDroppedPropertyIDs
+	if len(input.AcceptDroppedPropertyIDs) > 0 {
+		body["acceptDroppedPropertyIds"] = input.AcceptDroppedPropertyIDs
+	}
+	// Told to make none, it makes the other database no property for a value
+	// it has none for, as the row's move and an agent's notion-move-pages do.
+	if input.OmitMissingProperties {
+		body["omitMissingProperties"] = true
 	}
 	return &rowRouteRequest{run: ygo.moveDatabaseRowPage, body: body}, false, nil
 }

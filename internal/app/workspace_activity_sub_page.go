@@ -6,9 +6,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A sub-page's making is no line of its own in Notion's workspace updates
-// (seen 2026-11-17 in two tabs, and again later in the free test workspace's
-// '모든 워크스페이스 업데이트'): a page
+// A sub-page's making is no line of its own in the workspace's updates: a
+// page
 // made under another — by "/페이지", by the "+" on its row in the sidebar, or
 // as a copy of a sub-page — lists no "〈x〉 페이지를 생성했습니다 · 〈위〉".
 // Its name is an edit of it, "〈x〉 페이지를 편집했습니다 · 〈위〉" with "Aa
@@ -26,8 +25,8 @@ func workspaceActivitySubPageMade(page *core.Record, entityType, entityID, actio
 		page.GetString("parent_id") != "" && !isDatabaseRowPageRecord(page)
 }
 
-// readWorkspaceActivitySubPageMade reads a sub-page's making as Notion's
-// updates do: an edit of it where it was made with a name — a full-page
+// readWorkspaceActivitySubPageMade reads a sub-page's making as the updates
+// list it: an edit of it where it was made with a name — a full-page
 // database's name being its source's — and no line otherwise. It says
 // whether the making is a line.
 func readWorkspaceActivitySubPageMade(entry *workspaceActivityEntry) bool {
@@ -42,8 +41,8 @@ func readWorkspaceActivitySubPageMade(entry *workspaceActivityEntry) bool {
 }
 
 // workspaceActivityMadeTitle is the title a sub-page's making named it with,
-// first among its edit's changes, as Notion's "Aa 제목 〈x (1)〉" under a
-// copy's edit line (seen 2026-11-17 05:0x in two tabs): none before it.
+// first among its edit's changes, as "Aa 제목 〈x (1)〉" under a copy's
+// edit line: none before it.
 func workspaceActivityMadeTitle(row storedWorkspaceActivity) (workspaceActivityChange, bool) {
 	var metadata workspaceActivityMetadata
 	if json.Unmarshal([]byte(row.Metadata), &metadata) != nil || !metadata.Made || metadata.Name == "" {

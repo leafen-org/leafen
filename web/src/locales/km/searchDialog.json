@@ -47,7 +47,9 @@
     "remove": "ដកចេញ",
     "clearChosen": "សម្អាត",
     "noPages": "គ្មានលទ្ធផល",
-    "unchoose": "ដក {{name}} ចេញ"
+    "unchoose": "ដក {{name}} ចេញ",
+    "sheet": "តម្រង",
+    "sortBy": "តម្រៀបតាម"
   },
   "date": {
     "today": "ថ្ងៃនេះ",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "បើកក្នុងផ្ទាំងថ្មី",
-    "copyLink": "ចម្លងតំណ",
     "commandSearch": "ស្វែងរកពាក្យបញ្ជា",
     "commandSearchEdit": "ចុចដើម្បីកែសម្រួលផ្លូវកាត់",
     "commandSearchTipHeader": "ស្វែងរកបានគ្រប់ទីកន្លែង",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "គ្មានលទ្ធផល",
-    "inTrash": "លទ្ធផលមួយចំនួនអាចស្ថិតនៅក្នុងទំព័រដែលបានលុប។",
+    "inTrash": "ទំព័រដែលបានលុបអាចមានអ្វីដែលអ្នកកំពុងស្វែងរក",
     "searchTrash": "ស្វែងរកទំព័រដែលបានលុប"
   },
   "visits": {
@@ -124,15 +125,5 @@
     "database": "មូលដ្ឋានទិន្នន័យ",
     "databasePage": "មូលដ្ឋានទិន្នន័យ"
   },
-  "copiedResultLink": "បានចម្លងតំណលទ្ធផលទៅក្ដារតម្បៀតខ្ទាស់",
-  "newTab": {
-    "placeholder": "បើកក្នុងផ្ទាំងថ្មី…",
-    "newPage": "ទំព័រថ្មី",
-    "card": {
-      "badge": "ការកំណត់",
-      "breadcrumb": "Leafen / បង្កើតទំព័រថ្មី",
-      "title": "បង្កើតទំព័រថ្មី",
-      "description": "បង្កើតទំព័រ Leafen ថ្មី"
-    }
-  }
+  "moreFiles_other": "និង {{count}} ទៀត"
 }

@@ -6,6 +6,7 @@ import { createNativeTeamspaceBrowser } from "@/lib/nativeTeamspaceBrowser";
 import { currentKeptTeamspaces, keepTeamspaces, onTeamspacesReadRequest, readKeptTeamspaces, readTeamspacesShared, readWorkspaceTeamspaces } from "@/lib/workspaceTeamspaces";
 import { canCreateNativeTeamspace } from "@/lib/nativeWorkspaceRolePolicy";
 import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
+import { settleTeamspacesShown, useTeamspacesShown } from "@/lib/teamspaceShownAtPress";
 import type { Session, Workspace } from "@/types";
 
 type SidebarTeamspaceState = {
@@ -75,6 +76,8 @@ export function useSidebarTeamspaces({
     const browser = createNativeTeamspaceBrowser({ getContext: () => context });
     let current = true;
     let stopRetry: (() => void) | undefined;
+    // A name or icon saved before this read began is in it, no longer shown over it.
+    const readStartedAt = performance.now();
     void (async () => {
       // Asked again, after a change here, it reads for itself.
       const read = (reloadGeneration === 0 && await readTeamspacesShared(`${identity}\u0000${listRevision}`, () => readWorkspaceTeamspaces(browser)))
@@ -83,6 +86,7 @@ export function useSidebarTeamspaces({
       keepTeamspaces(session.user.id, workspaceId, read);
       rememberTeamspaceNames(read.teamspaces);
       setState({ ownersOnlyCreate: read.ownersOnlyCreate, error: null, identity, teamspaces: read.teamspaces });
+      settleTeamspacesShown(readStartedAt);
     })().catch((error: unknown) => {
       if (!current) return;
       if (isServerUnreachable(error)) {
@@ -108,14 +112,16 @@ export function useSidebarTeamspaces({
     };
   }, [guest, identity, listRevision, refresh, reloadGeneration, session, workspaceId]);
   const visible = state.identity === identity ? state : EMPTY_STATE;
+  // A name or icon changed in a teamspace's settings, from its press (lib/teamspaceShownAtPress.ts).
+  const teamspaces = useTeamspacesShown(visible.teamspaces);
   // Each with why it may not be archived, from the whole list read.
   const memberCount = workspace?.memberCount;
-  const joinedTeamspaces = useMemo(() => withArchiveLocks(visible.teamspaces, memberCount)
-    .filter((teamspace) => teamspace.joined), [memberCount, visible.teamspaces]);
+  const joinedTeamspaces = useMemo(() => withArchiveLocks(teamspaces, memberCount)
+    .filter((teamspace) => teamspace.joined), [memberCount, teamspaces]);
   // Those the reader may see but isn't in, which the library offers to join.
-  const browseTeamspaces = useMemo(() => visible.teamspaces.filter(
+  const browseTeamspaces = useMemo(() => teamspaces.filter(
     (teamspace) => teamspace.visible && !teamspace.joined,
-  ), [visible.teamspaces]);
+  ), [teamspaces]);
 
   return {
     // A guest has no teamspaces to wait for.

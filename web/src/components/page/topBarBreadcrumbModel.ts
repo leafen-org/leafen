@@ -43,17 +43,15 @@ const letters = typeof Intl.Segmenter === "function"
   : (text: string) => Array.from(text);
 
 /**
- * The name of a piece the "…" spread out, as Notion's (seen 2026-11-08): a
+ * The name of a piece the "…" spread out: a
  * title's first two letters and "…" ("abc" → "ab…", "한글 이름" → "한글…"), a
  * title of two letters or fewer whole — its spaces letters too, a title of
- * spaces alone cut to two of them ("   " → "  …", drawn as "…"). A piece
+ * spaces alone cut to two of them (" " → " …", drawn as "…"). A piece
  * without a title of its own keeps the whole name it goes by meanwhile
  * (`name`), cut only where its place runs out, as every piece's name is: an
  * untitled page's, database's or source's ("새 페이지", "새 데이터베이스",
  * "새 데이터 소스"), and an unnamed database of several sources' list of them
- * ("A 및 B", "A, B, C") — a named database or source cut like a page (seen
- * 2026-11-30, in two tabs at two times: inline and full-page databases of
- * two and three sources, and a page titled with spaces).
+ * ("A 및 B", "A, B, C") — a named database or source cut like a page.
  */
 export function revealedBreadcrumbLabel(title: string, name: string) {
   const own = letters(title);

@@ -95,6 +95,10 @@ func restorePageHistoryVersion(
 		); err != nil {
 			return err
 		}
+		lastEdit, err := readPageLastEdit(txApp, pageID)
+		if err != nil {
+			return err
+		}
 		target, err := materializePageHistoryVersion(txApp, pageID, targetVersion.VersionCursor)
 		if err != nil {
 			return err
@@ -196,6 +200,9 @@ func restorePageHistoryVersion(
 		}
 		page, err := txApp.FindRecordById(pagesCollection, pageID)
 		if err != nil {
+			return err
+		}
+		if err := restorePageLastEdit(txApp, page, lastEdit.EditedAt, lastEdit.EditedBy); err != nil {
 			return err
 		}
 		pageResponse, err := pageRecordResponseWithWiki(txApp, page)

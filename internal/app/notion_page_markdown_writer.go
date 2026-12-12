@@ -226,6 +226,13 @@ func (w *notionMarkdownWriter) block(block workspaceExportMarkdownBlock, prefix 
 		if lines, ok := w.columns(block, prefix); ok {
 			return lines, ""
 		}
+	case graphBlockTypeColumn:
+		// One a page holds out of any list (Markdown's bare <column> makes
+		// it) is its tag around its blocks, as a list's column is; "v2"
+		// closes an empty one on its line.
+		if w.mentions.Version2 {
+			return w.bareColumn(block, prefix), ""
+		}
 	case graphBlockTypeTab:
 		if lines, ok := w.tabs(block, prefix); ok {
 			return lines, ""
@@ -471,28 +478,6 @@ func notionMarkdownStringList(value any) []string {
 		list = append(list, text)
 	}
 	return list
-}
-
-func (w *notionMarkdownWriter) columns(block workspaceExportMarkdownBlock, prefix string) ([]string, bool) {
-	for _, column := range w.children[block.ID] {
-		if column.Type != graphBlockTypeColumn {
-			return nil, false
-		}
-	}
-	lines := []string{prefix + "<columns>"}
-	w.rendered = append(w.rendered, block.ID)
-	for _, column := range w.children[block.ID] {
-		w.visited[column.ID] = true
-		w.rendered = append(w.rendered, column.ID)
-		// Its share of the row, a percentage, as Notion's ratio.
-		opening := "<column>"
-		if width, ok := column.Content["width"].(float64); ok && width > 0 && width < 100 {
-			opening = `<column ratio="` + strconv.FormatFloat(width, 'f', -1, 64) + `">`
-		}
-		held := append(append([]string{prefix + opening}, w.flow(w.children[column.ID], prefix)...), prefix+"</column>")
-		lines = append(lines, w.marked(column.ID, column.Type, prefix, held)...)
-	}
-	return append(lines, prefix+"</columns>"), true
 }
 
 // embedAddress is the address a bookmark or embed names: its web address, or

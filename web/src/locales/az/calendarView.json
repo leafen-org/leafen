@@ -11,15 +11,6 @@
     "nextWeek": "Növbəti həftə",
     "nextMonth": "Növbəti ay"
   },
-  "weekdays": {
-    "sun": "B",
-    "mon": "B.E",
-    "tue": "Ç.A",
-    "wed": "Ç",
-    "thu": "C.A",
-    "fri": "Cüm",
-    "sat": "Şən"
-  },
   "gridAriaLabel": "{{title}} təqvimi",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} element",

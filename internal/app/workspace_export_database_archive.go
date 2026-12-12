@@ -16,8 +16,8 @@ import (
 // pages, with the sub-pages and databases in their bodies — but it takes of
 // the page itself only the database: its block, its container, its own data
 // sources with their views, properties, rows and templates. The archive
-// brings the database back as a full-page database, as Notion's "페이지로
-// 전환" makes one of an inline database (notion_database_turn.go): its page
+// brings the database back as a full-page database, as "페이지로 전환"
+// makes one of an inline database (notion_database_turn.go): its page
 // is named and pictured after its source, and holds only the database.
 
 // workspaceExportDatabaseArchive reports a database's archive.

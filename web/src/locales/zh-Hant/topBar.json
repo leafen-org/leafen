@@ -8,6 +8,7 @@
   "comment": "評論",
   "copiedPageLink": "已將頁面連結複製到剪貼簿",
   "copyLink": "複製連結",
+  "shareLink": "分享連結",
   "copyInviteLink": "複製邀請連結",
   "expired": "已過期",
   "fullAccess": "全部權限",
@@ -111,12 +112,8 @@
     "settings": "網站設定"
   },
   "siteReach": {
-    "loopback": "此伺服器僅開放給執行 Leafen 的電腦，因此其他人目前還看不到。",
-    "home": "此伺服器僅開放給其所在的網路，因此網路外的人目前還看不到。"
-  },
-  "webLinkBanner": {
-    "text": "已在網路上分享：擁有連結的人都可以查看此頁面。",
-    "editorsTip": "任何可以查看此頁面的人都能看到編輯者名稱。"
+    "loopback": "僅能在此電腦上開啟，其他人目前還看不到。",
+    "home": "僅能在此網路上開啟，網路外的人目前還看不到。"
   },
   "requestEdit": "要求編輯權限",
   "editRequested": "已要求編輯權限",
@@ -191,6 +188,7 @@
   "restoreOptions": "查看權限恢復選項",
   "viewDefaults": "瀏覽預設權限",
   "restoreSettings": "還原設定",
+  "restoreShort": "還原",
   "relinkTitle": "要重新連結分享設定嗎？",
   "relinkDetail": "這些設定會還原為 <page>{{title}}</page> 的設定",
   "relinkMore_other": "和其他 {{count}} 個…",
@@ -350,7 +348,8 @@
     "allow": "授予讀取權限",
     "ok": "好的",
     "allowed": "你邀請的所有人現在都能讀取連結的項目。",
-    "refused": "無法將部分項目開放給他們。"
+    "refused": "無法將部分項目開放給他們。",
+    "unread": "無法確認你邀請的對象是否都能打開連結的項目。此頁面已分享。"
   },
   "shareOffline": {
     "title": "沒有伺服器連線",

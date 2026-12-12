@@ -1,5 +1,4 @@
-/* A page's export on a phone (PageExportPhone.tsx), as Notion's (measured
-   2026-11-17 in iPhone Safari at 402, dark): the phone's full-screen list
+/* A page's export on a phone (PageExportPhone.tsx): the phone's full-screen list
    rule (editor/PhoneMenu.module.css) — a 44 head over a line, its name
    16px 600 in its middle third on the head's top line, the blue "닫기"
    16px 500 16 from its end; groups 28 under what is over them, their rows
@@ -58,7 +57,7 @@
 }
 
 /* A group 28 under what is over it, its line over its first row the
-   group above's last line (Notion's rows at 73 and 191 under a 44 head). */
+   group above's last line (rows at 73 and 191 under a 44 head). */
 .section {
   margin-bottom: -1px;
   padding-top: 28px;

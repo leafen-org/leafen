@@ -3,9 +3,7 @@ import { phoneScreen } from "@/lib/screenKind";
 
 /**
  * On a phone a comment sent by its button leaves its box, the keyboard going
- * down with the caret, as Notion's (seen 2026-11-29 in iPhone Safari, a new
- * discussion under a title and two replies: the keyboard went after each,
- * the next line written into only after a tap). On a desktop the box keeps
+ * down with the caret. On a desktop the box keeps
  * or takes back the caret. Call it once the send has begun, so an answer
  * that would give the caret back finds the box left (caretMayComeBack).
  */

@@ -11,12 +11,12 @@ import (
 // A notice about a database item — a person property naming someone, a
 // comment on the item's page, a mention or a reminder in its text, a change
 // of it, a deadline of it — names the item, not the page holding its
-// database: Notion's inbox says "〈사람〉 다음에서 나를 멘션함 〈item〉" and
-// "〈사람〉님이 〈item〉에 댓글을 달았습니다." (seen 2026-11-09, a guest). It
+// database: the inbox says "〈사람〉 다음에서 나를 멘션함 〈item〉" and
+// "〈사람〉님이 〈item〉에 댓글을 달았습니다.". It
 // names the item as it is called now, and a person property's notice says
 // that property's line as it stands now, its name and the people in it, as
-// "Owner: @Ada" (seen 2026-11-09: the item renamed, the property
-// renamed and a person taken out all showed at once). The item is the one
+// "Owner: @Ada" (the item renamed, the property renamed and a person taken
+// out all show at once). The item is the one
 // the notice's address names (notificationItemOf); a notice another's name
 // heads, an automation's, keeps its own.
 
@@ -183,9 +183,8 @@ func personIDsAsAny(people []string) []any {
 
 // automationNoticeItemsNow names, under an automation's message in the app's
 // inbox, the database item it ran for, as it is called now (itemTitle), its
-// own title keeping the sender's name. Notion's inbox names no item there
-// unless the message mentions it; Leafen does, as with many rows each notice
-// reads the same and none said which row it came from. A notice whose page
+// own title keeping the sender's name: with many rows each notice would
+// read the same and none say which row it came from.
 // is no database item (a run for none, People) names none.
 func automationNoticeItemsNow(app core.App, items []notificationInboxRecord) {
 	wanted := map[string][]int{}

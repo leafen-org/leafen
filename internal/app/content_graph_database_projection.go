@@ -114,10 +114,10 @@ var databaseRowCreatedClock struct {
 // a millisecond after the row made before it when that one took now or later.
 // Each row takes a time of its own in the order rows are made, so the rows
 // of one change — a CSV's import or merge, an export's database, pasted or
-// copied rows — show newest first in its reverse order, as Notion's do (seen
-// 2026-11-12: rows merged from a CSV show in its reverse order where a view
-// has not placed them, and a new view of a CSV's database shows its rows
-// last first), not in the order of their IDs.
+// copied rows — show newest first in its reverse order (rows merged from a
+// CSV show in its reverse order where a view has not placed them, and a new
+// view of a CSV's database shows its rows last first), not in the order of
+// their IDs.
 func databaseRowCreatedAt(now int64) int64 {
 	databaseRowCreatedClock.Lock()
 	defer databaseRowCreatedClock.Unlock()
@@ -411,8 +411,8 @@ func writeDatabaseRowRecord(
 		AND [[page_id]] = {:pageId} AND [[data_source_id]] = {:sourceId}
 		AND [[subitem_parent_id]] = {:id})`
 	// The system's own rewrite of an existing row leaves when and by whom it
-	// was last edited, as Notion's ID numbering, type conversion and relation
-	// mirroring do (seen 2026-11-03).
+	// was last edited — ID numbering, type conversion and relation mirroring
+	// alike.
 	keepEditStamps := preserveEditStamps && !created
 	updatedExpression := "excluded.[[updated]]"
 	if keepEditStamps {

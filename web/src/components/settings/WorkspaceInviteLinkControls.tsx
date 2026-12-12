@@ -18,20 +18,17 @@ export function workspaceInviteAddress(token: string) {
 }
 
 /**
- * 사람's "링크로 멤버 추가", as Notion's (seen 2026-10-09; its row 2026-10-30:
- * words three parts to the controls' one, the description 13px wrapping and
- * saying who sees the link and ending with an offer of a new link, its words
- * a link, "링크 복사" in blue beside the switch): off until an
+ * 사람's "링크로 멤버 추가": off until an
  * owner turns it on; whoever opens the link asks to join, and an owner admits
- * them in Requests, as Notion's help describes it. A new link ends the old one.
+ * them in Requests. A new link ends the old one.
  */
 export function WorkspaceInviteLinkControls({ session, workspace, phone = false }: {
   session: Session; workspace: Workspace;
   /**
-   * Notion's phone "초대 링크" (seen 2026-11-15 at 402): its words over the
+   * The phone's "초대 링크": its words over the
    * switch alone, then the link in a field and "링크 복사" across under it
    * (WorkspacePeoplePhone.module.css). Turning it off ends the link, so the
-   * phone leaves out the desktop's new-link words, as Notion's.
+   * phone leaves out the desktop's new-link words.
    */
   phone?: boolean;
 }) {
@@ -73,18 +70,18 @@ export function WorkspaceInviteLinkControls({ session, workspace, phone = false 
   const rotate = () => void change(() => api.rotateWorkspaceInviteLink(session, workspace.id), t("inviteLinkRotated"));
   return (
     <div className={phone ? `${styles.inviteLink} ${phoneCss.invite}` : styles.inviteLink} data-workspace-invite-link>
-      <div className={styles.inviteLinkRow}>
-        <span className={styles.inviteLinkText}>
+      <div className={styles.inviteLinkRow} data-invite-link-row="">
+        <span className={styles.inviteLinkText} data-invite-link-text="">
           <strong>{t(phone ? "inviteLinkPhoneTitle" : "inviteLinkTitle")}</strong>
           <span>{t(phone ? "inviteLinkPhoneDescription" : "inviteLinkDescription")}{shared && !phone ? <>{" "}<Trans t={t} i18nKey="inviteLinkRotateHint" components={{
             rotate: <button type="button" className={styles.inviteLinkRotate} disabled={busy} data-invite-link-rotate onClick={rotate} />,
           }} /></> : null}</span>
         </span>
-        <span className={styles.inviteLinkControls}>
+        <span className={styles.inviteLinkControls} data-invite-link-controls="">
           {shared && !phone ? <button type="button" className={styles.inviteLinkCopy} disabled={busy} data-invite-link-copy onClick={() => void copy()}>
             {t("inviteLinkCopy")}
           </button> : null}
-          {/* A switch, as Notion's and the other settings'. */}
+          {/* A switch, as the other settings'. */}
           <button type="button" role="switch" aria-checked={enabled} disabled={!link || busy} aria-label={t("inviteLinkTitle")}
             data-invite-link-switch onClick={() => void change(() => api.setWorkspaceInviteLink(session, workspace.id, !enabled))}>
             <SwitchMark on={enabled} />

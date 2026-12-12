@@ -1,3 +1,4 @@
+import { administratorErrorCodes } from "@/administratorWire.generated";
 import { useEffect, useRef } from "react";
 
 // The server's settings changed elsewhere — by an agent, in another tab or
@@ -37,6 +38,22 @@ export function ownServerSettingsChangeJustMade() {
 export function announceServerSettingsChanged(missed = false) {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(SERVER_SETTINGS_CHANGED_EVENT, { detail: { missed } }));
+}
+
+// An administration's route refused the account as no administrator: its
+// screen still showed the server's sections, so whether it administers the
+// server is read again — at most once in a while, whatever keeps asking —
+// and an open window drops what it no longer may (useAdministratorAccess.ts).
+const ADMINISTRATION_REFUSED_PAUSE_MS = 5_000;
+let administrationRefusedAt = -Infinity;
+
+/** Called with each failed answer's code (apiTransport.ts): one refusing the account an administration's route says so. */
+export function noteAdministrationRefused(code: string) {
+  if (code !== administratorErrorCodes.administratorNotFound) return;
+  const now = Date.now();
+  if (now - administrationRefusedAt < ADMINISTRATION_REFUSED_PAUSE_MS) return;
+  administrationRefusedAt = now;
+  announceServerSettingsChanged();
 }
 
 export function onServerSettingsChanged(listener: (missed: boolean) => void): () => void {

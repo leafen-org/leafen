@@ -11,8 +11,8 @@ import (
 )
 
 // returnMovedPageHistorySubPages moves back under the page the sub-pages a
-// version holds that have since moved to another page, as Notion's restore
-// does (seen 2026-09-30): each leaves the page it went to, and the restore
+// version holds that have since moved to another page: each leaves the
+// page it went to, and the restore
 // puts its block where the version had it. A full-page database comes back
 // only when the restore takes the page's databases back too. One in the
 // trash, in another workspace, in a locked page, or that the reader can't
@@ -49,7 +49,7 @@ func returnMovedPageHistorySubPages(
 }
 
 // bringBackPageHistoryBlocks returns to a version the blocks that have since
-// gone to another page, as Notion's restore brings moved content back: the
+// gone to another page, moved content coming back: the
 // blocks come back as the version had them, under new IDs, and the moved ones
 // stay where they went with what was done to them there. A database or a
 // synced block can't be in two places, so it stays where it went, with the
@@ -267,7 +267,7 @@ func pageHistoryDatabaseReturns(
 }
 
 // bringBackPageHistorySubPages takes out of the trash the sub-pages whose
-// blocks a restored version holds, as Notion's restore brings them back. A
+// blocks a restored version holds, bringing them back. A
 // sub-page this person can't change stays in the trash.
 func bringBackPageHistorySubPages(
 	app core.App, actorID, pageID, requestID string, target pageHistoryMaterializedState,

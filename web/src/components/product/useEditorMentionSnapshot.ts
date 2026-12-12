@@ -40,7 +40,7 @@ export function useEditorMentionSnapshot({
   // mention, link or database to pick. Worked out once for the list, not as
   // the people on the page come and go, and only when something reads it (the
   // "@" menu, a page block's title): made as each new list came, it held a
-  // 44,000-page workspace some 25 ms at CPU ×2 on every title saved (2026-11-15).
+  // 44,000-page workspace some 25 ms at CPU ×2 on every title saved.
   const livePages = useMemo(() => {
     let made: Record<string, ModelPage> | null = null;
     return () => {
@@ -65,7 +65,7 @@ export function useEditorMentionSnapshot({
       get pagesById() {
         return livePages();
       },
-      // The workspace's people, as Notion's "@" offers, not the organization's
+      // The workspace's people, not the organization's
       // other workspaces', and those it invited by an address without an account yet.
       searchOrganizationPeople: (input, options) => api.searchOrganizationPeople(session, { ...input, workspaceId, invitees: true }, options),
       searchRowPages: async (query, signal) => (

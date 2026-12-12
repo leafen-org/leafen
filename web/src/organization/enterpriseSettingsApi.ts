@@ -24,17 +24,6 @@ import {
   type MCPGovernanceRenameClientInput,
 } from "@/enterpriseMCPGovernanceWire.generated";
 import {
-  enterpriseSAMLOperations,
-  type SAMLConfigurationInput,
-  type SAMLProvider,
-} from "@/enterpriseSAMLWire.generated";
-import type {
-  SCIMConfiguration,
-  SCIMConfigurationInput,
-  SCIMTokenCreateInput,
-  SCIMTokenCreation,
-} from "@/enterpriseSCIMWire.generated";
-import {
   organizationAuditOperations,
   type OrganizationAuditExportContent,
   type OrganizationAuditExportCreateInput,
@@ -73,59 +62,9 @@ function createEnterpriseModuleApi(
   request: JsonRequest,
   requestBinaryResponse: ResponseRequest,
 ) {
-  const scimPath = (organizationId: string) => `/organizations/${encodeURIComponent(organizationId)}/scim`;
   const dlpPath = (organizationId: string) => `/organizations/${encodeURIComponent(organizationId)}/dlp`;
 
   return {
-    updateSAMLConfiguration: (
-      session: Session,
-      organizationId: string,
-      input: SAMLConfigurationInput,
-      signal?: AbortSignal,
-    ) => request<SAMLProvider>(
-      organizationPath(enterpriseSAMLOperations.managementSnapshot.path, organizationId),
-      { method: "PUT", body: JSON.stringify(input), signal },
-      session,
-    ),
-    // After the server's address changed: whether the identity provider has
-    // the new values (enterprise_saml_address.go).
-    setSAMLServiceReturn: (session: Session, organizationId: string, added: boolean, signal?: AbortSignal) => request<unknown>(
-      `${organizationPath(enterpriseSAMLOperations.managementSnapshot.path, organizationId)}/return`,
-      { method: "POST", body: JSON.stringify({ added }), signal },
-      session,
-    ),
-    readSCIMConfiguration: (session: Session, organizationId: string, signal?: AbortSignal) =>
-      request<SCIMConfiguration>(scimPath(organizationId), { signal }, session),
-    updateSCIMConfiguration: (
-      session: Session,
-      organizationId: string,
-      input: SCIMConfigurationInput,
-      signal?: AbortSignal,
-    ) => request<SCIMConfiguration>(
-      scimPath(organizationId),
-      { method: "PUT", body: JSON.stringify(input), signal },
-      session,
-    ),
-    createSCIMToken: (
-      session: Session,
-      organizationId: string,
-      input: SCIMTokenCreateInput,
-      signal?: AbortSignal,
-    ) => request<SCIMTokenCreation>(
-      `${scimPath(organizationId)}/tokens`,
-      { method: "POST", body: JSON.stringify(input), signal },
-      session,
-    ),
-    revokeSCIMToken: (
-      session: Session,
-      organizationId: string,
-      tokenId: string,
-      signal?: AbortSignal,
-    ) => request<void>(
-      `${scimPath(organizationId)}/tokens/${encodeURIComponent(tokenId)}`,
-      { method: "DELETE", signal },
-      session,
-    ),
     readMCPGovernancePolicy: (
       session: Session,
       organizationId: string,

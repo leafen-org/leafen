@@ -31,7 +31,7 @@ import { moveRefusalWords } from "@/lib/moveRefusalWords";
 
 /**
  * A view section's row's "하위 페이지 추가"(+) and "삭제, 복제 등…"(…), as on
- * Notion's page rows (seen 2026-10-02 and 2026-10-03): "+" makes a page
+ * page rows: "+" makes a page
  * inside the row's page and opens it, "…" opens a sidebar page's menu at
  * the button — favorite, link, duplicate, rename, move, trash, a new tab and
  * the side peek — made on the row's page.
@@ -86,10 +86,8 @@ export function useSidebarViewRowActions({ session, workspaceId, rowTitle, rowMa
   // `back`, comes back to them — and is as it was when the server refuses
   // (a press answers on the next frame; the open
   // page's table showed it once the server had moved it, 988 ms on a NAS).
-  // What it says it says at the press, as Notion's ("휴지통으로 이동됨 ·
-  // 복원하기", seen 2026-11-13: it came after the server, 1.7–3.0 s on a
-  // NAS), and takes back when the server refuses. A result the sidebar shows
-  // says nothing more, as Notion's (seen 2026-10-31). One kept for a server
+  // What it says it says at the press, and takes back when the server refuses. A result the sidebar shows
+  // says nothing more. One kept for a server
   // out of reach (the trash, rowTrashKept.ts) stays as shown.
   function run(action: () => Promise<unknown>, success: string | null, failure: string | ((error: unknown) => string), undo?: ToastAction,
     leaves?: { drawn: readonly GraphRow[]; back?: boolean }) {
@@ -197,8 +195,7 @@ export function useSidebarViewRowActions({ session, workspaceId, rowTitle, rowMa
       void pageAccess.read(target).catch(() => undefined);
       readPagePathAhead(session, workspaceId, target);
     },
-    // It opens where a sidebar page's does, its top left on the button, as
-    // Notion's (seen 2026-10-03).
+    // It opens where a sidebar page's does, its top left on the button.
     openRowMenu: (target: string, trigger: HTMLElement, point: { x: number; y: number; rightPress?: boolean }) => {
       setMenu({ rowId: target, anchor: point, trigger });
       void service.refresh(target).catch(() => {});

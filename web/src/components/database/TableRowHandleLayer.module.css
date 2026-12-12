@@ -19,12 +19,9 @@
   }
 }
 /* As a row's controls' margin lays them out (DatabaseTableChrome .rowGutterCell,
-   DatabaseTableRows), on the row's first 36px line: "+" against the handle,
-   the box's 16 before its 9px end. Out here the handle ends 2px outside the
-   cut, 46px before the first column (21px before the box), "+" 88px before,
-   as Notion's (seen 2026-11-09 and 2026-11-18 in a column scrolled 100 at
-   1440: "+" 790.5, ⠿ 814.5–832.5, the cut 834.5; unscrolled 44px, as the
-   rows' own margin). */
+   DatabaseTableRows), on the row's first 36px line: "+" against the handle, the
+   box's 16 before its 9px end. Out here the handle ends 2px outside the cut,
+   46px before the first column (21px before the box), "+" 88px before. */
 .strip {
   position: absolute;
   display: inline-grid;

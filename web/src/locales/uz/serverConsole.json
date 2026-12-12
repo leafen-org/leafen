@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Foydalanuvchilar",
+    "managed": "Boshqariladigan hisoblar",
     "email": "Elektron pochta yuborish",
     "providers": "Ro‘yxatdan o‘tish va kirish",
     "map": "Xarita",
     "updates": "Yangilanishlar",
     "newVersion": "Yangi versiya mavjud",
     "data": "Zaxira nusxalar",
-    "apps": "Ilovalar",
+    "apps": "Ilovalar katalogi",
     "tunnel": "Tashqaridan ulanish",
     "general": "Umumiy",
     "standby": "Zaxira server",
-    "restore": "Tiklash va ko‘chirish"
+    "restore": "Tiklash va ko‘chirish",
+    "services": "Xizmatlar"
+  },
+  "page": {
+    "title": "Server boshqaruvi",
+    "back": "Leafenga qaytish",
+    "readFailed": "Server boshqaruvini yuklab bo‘lmadi.",
+    "unanswered": "Server hali javob bermadi."
   },
   "email": {
     "title": "SMTP orqali pochta yuborish",
@@ -201,6 +209,12 @@
     "confirmResetLinkDetail": "U barcha brauzer va ilovalardan chiqariladi, AI ulanishlari to‘xtaydi va paroli ishlamay qoladi. Siz unga yangi parol tanlashi uchun havola olasiz.",
     "passwordResetLink": "{{name}} uchun barcha login va AI ulanishlari to‘xtatildi va yangi parol tanlash uchun havola yaratildi.",
     "twoStepTurnedOff": "{{name}} uchun 2 bosqichli tasdiqlash o‘chirildi. Bu server xat yuboradigan bo‘lsa, unga bu haqda elektron xat yuboriladi.",
+    "ownerBadge": "Server egasi",
+    "handOnOwnership": "Server egaligini topshirish",
+    "confirmHandOnOwnership": "Bu serverning egaligini {{name}}ga topshirasizmi?",
+    "confirmHandOnOwnershipDetail": "Shundan keyin faqat yangi egasi server administratorlarini qo‘shadi va olib tashlaydi yoki egalikni yana topshiradi. Siz server administratori bo‘lib qolasiz.",
+    "handOnOwnershipAction": "Topshirish",
+    "ownershipHandedOn": "{{name}} endi server egasi",
     "deviceCodeRestricted": "Uning tashkiloti o‘z xodimlaridan qurilma kodi bilan emas, parol va ikki bosqichli tasdiqlash bilan tizimga kirishni talab qiladi. Ular email, parol va ikki bosqichli kod bilan kirishadi; paroli bo‘lmasa, parolini tiklang va unga parol tanlash havolasini yuboring."
   },
   "backup": {
@@ -280,10 +294,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Oxirgi tekshiruv: {{time}}",
     "dailyCheck": "Yangi versiyalarni har kuni tekshirish",
-    "checkHelp": "Kuniga bir marta imzolangan reliz ma’lumotlari (so‘nggi versiya, xavfsizlik belgisi, homiylar ro‘yxati) o‘zgarganini tekshiradi va o‘zgargan bo‘lsa, ularni yuklab oladi. Ish maydoni, hisob yoki foydalanish haqidagi ma’lumot yuborilmaydi. Homiylik Leafen rivojlanishini moliyalashtiradi.",
+    "checkHelp": "Kuniga bir marta imzolangan reliz ma’lumoti (oxirgi versiya, xavfsizlik belgisi) o‘zgarganini tekshiradi va o‘zgargan bo‘lsa, uni olib keladi. Hech qanday ish maydoni, hisob yoki foydalanish ma’lumoti yuborilmaydi.",
     "checkEnvironmentOff": "Tekshirish LEAFEN_UPDATE_CHECK=off server muhiti o‘zgaruvchisi bilan o‘chirilgan, shuning uchun faqat relizga kiritilgan ma’lumotlardan foydalaniladi.",
     "sponsor": "Homiylik yozuvi",
-    "sponsorHelp": "Bu serverda Leafenning rahmatini ko‘rsatadi: ish maydoni menyusidagi “GitHub’da Leafenni qo‘llab-quvvatlash” qatori har bir kishiga u bir marta bosmaguncha ko‘rinadi, Leafenni moliyalovchi homiylar esa ilova ularga rahmat bildiradigan joylarda ko‘rinadi. O‘chirilgan bo‘lsa, bu yerda hech kim ikkalasini ham ko‘rmaydi. Kim nimani ko‘rgani qayd etilmaydi.",
+    "sponsorHelp": "Bu serverda ish maydoni menyusidagi “GitHubda Leafen’ni qo‘llab-quvvatlash” qatorini har kimga bir marta bosguncha ko‘rsatadi. O‘chirilsa, hech kim ko‘rmaydi. Kim ko‘rgani yozilmaydi.",
     "sponsorEnvironmentOff": "Bu butun server uchun LEAFEN_SPONSOR_CREDIT=off server muhit o‘zgaruvchisi bilan o‘chirilgan, shuning uchun bu kalit nima ko‘rsatishidan qat’i nazar o‘chiq qoladi.",
     "appAutoUpdate": "Leafen ilovasini avtomatik yangilash",
     "appAutoUpdateHelp": "Yangi versiyani fonda yuklab oladi, uni kim yaratganini tekshiradi va ilova qayta ishga tushganda yangisiga o‘tadi. Ma’lumotlarning nusxasi saqlanadi, ishga tushmaydigan versiya esa oldingi versiyaga qaytariladi.",
@@ -307,7 +321,10 @@
     "attributionPlaceholder": "Plitka provayderi talab qiladigan manba ko‘rsatmasi",
     "attributionUrl": "Manba havolasi",
     "otherServers": "Boshqa plitka serveri uchun {z}, {x} va {y} o‘rinbosarlari bo‘lgan manzilni va provayderi talab qiladigan manba ko‘rsatmasini kiriting.",
-    "outwardOff": "Bu serverning tashqi ulanishlari (Tashqaridan kirish) o‘chiq, shuning uchun faqat uning tarmog‘i ichidagi plitka serveri chizadi; aks holda xaritalar ichiga kiritilgan konturni ko‘rsatadi."
+    "outwardOff": "Bu serverning tashqi ulanishlari (Tashqaridan kirish) o‘chiq, shuning uchun faqat uning tarmog‘i ichidagi plitka serveri chizadi; aks holda xaritalar ichiga kiritilgan konturni ko‘rsatadi.",
+    "tileUrlInvalid": "Ichida {z}, {x} va {y} bo‘lgan, http:// yoki https:// bilan boshlanadigan plitka manzilini kiriting.",
+    "attributionRequired": "Plitka provayderi talab qiladigan manba ko‘rsatmasini kiriting.",
+    "attributionUrlInvalid": "Manba havolasini http:// yoki https:// bilan boshlanadigan manzil sifatida kiriting."
   },
   "schedule": {
     "helpNoKeptFolder": "Bu server zaxira nusxalar uchun saqlanadigan papkasi bo‘lmagan konteynerda ishlaydi: bu yerdagi papka server yangilanishda bo‘lgani kabi qayta joylashtirilganda yo‘qoladi. Buning o‘rniga WebDAV serveriga yoki S3 bilan mos xotiraga zaxira qiling, yoki yuklab olish uchun zaxira faylini yarating.",
@@ -655,6 +672,7 @@
       "permissionAdded": "Yangi",
       "permissionsDropped": "Endi qila olmaydigan amallar",
       "nameLooksLike": "Uning nomi {{name}}ga o‘xshaydi. O‘rnatishdan oldin u haqiqatan o‘zi aytgan manbadan ekaniga ishonch hosil qiling.",
+      "makerLooksLike": "U o‘z ishlab chiqaruvchisi sifatida {{name}}ni ko‘rsatadi, ammo buni hech narsa tasdiqlamaydi. O‘rnatishdan oldin u haqiqatan o‘zi aytgan joydan ekanini tekshiring.",
       "leafen": "Leafen",
       "revoked": "Ilova katalogi bu versiyani bekor qilgan, shuning uchun uni o‘rnatib bo‘lmaydi. Boshqa versiyani yuklang. Sabab: {{reason}}",
       "needsLeafen": "Bu ilova Leafen {{version}} yoki undan keyingi versiyani talab qiladi, shuning uchun bu server uni o‘rnata olmaydi.",
@@ -670,12 +688,15 @@
       "showMore_one": "Yana {{count}} ta ko‘rsatish",
       "showMore_other": "Yana {{count}} ta ko‘rsatish",
       "whoTitle": "Kim foydalana oladi",
-      "whoNote": "Siz buni istalgan vaqtda Sozlamalar → Server → Ilovalar bo‘limida o‘zgartirishingiz mumkin.",
-      "credentialsNote": "Har bir kishi ularni Leafen oynasida kiritadi va ilova ularni hech qachon ko‘rmaydi. Buni o‘chiring yoki ularning barchasini Sozlamalar → Server → Ilovalar bo‘limida bekor qiling.",
+      "whoNote": "O‘rnatilgach, har bir tashkilot a’zosi undan yuqoridagi ruxsatlar doirasida foydalana oladi (mehmonlar foydalana olmaydi). Har bir tashkilot egasi yoki administratori uni Sozlamalar → Tashkilot → Ilovalar bo‘limida o‘chira oladi.",
+      "credentialsNote": "Har bir kishi ularni Leafen oynasida kiritadi va ilova ularni hech qachon ko‘rmaydi. Buni o‘chiring yoki ularning barchasini Server administratori → Ilovalar katalogida bekor qiling.",
       "permissionsTitle": "Bu ilova nimalarni qila oladi",
       "noPermissions": "U odamlarning ma’lumotlariga yoki tashqi manzillarga kirmaydi",
       "unreviewedWarning": "Men bu ilovani yaratganlarga ishonaman (uni hech qaysi ilova katalogi tekshirmagan).",
       "acknowledgeFirst": "O‘rnatish uchun quyidagi “Bu ilovani kim yaratganiga ishonaman” katagini belgilang.",
+      "acknowledgeFirstUpdate": "Yangilash uchun pastdagi “Men bu ilovani kim yaratganiga ishonaman” katagini belgilang.",
+      "acknowledgeFirstReinstall": "Qayta o‘rnatish uchun pastdagi “Men bu ilovani kim yaratganiga ishonaman” katagini belgilang.",
+      "acknowledgeFirstDowngrade": "Oldingi versiyani o‘rnatish uchun pastdagi “Men bu ilovani kim yaratganiga ishonaman” katagini belgilang.",
       "install": "O‘rnatish",
       "update": "Yangilash",
       "permissionsAdded": "Yangi qila oladigan amallar",
@@ -696,7 +717,7 @@
       "personAccess_read": "Foydalanuvchi ko‘ra oladigan sahifalarni o‘qish",
       "personAccess_content": "Foydalanuvchi tahrirlay oladigan kontentni o‘qish va tahrirlash",
       "personAccess_structure": "Foydalanuvchi uddalay oladigan darajada sahifalar, ma’lumotlar bazalari va ularning tuzilishini o‘zgartirish",
-      "personAccess_admin": "Administrator undan foydalanganda administrator huquqlari bilan ish yuritish",
+      "personAccess_admin": "Undan foydalanayotgan kishi qila oladigan darajada sahifalar, ma’lumotlar bazalari va ularning tuzilishini o‘zgartirish, ish maydoni egasi foydalanganda esa uning sozlamalari va a’zolarini boshqarish",
       "directAddress": "{{detail}} bilan to‘g‘ridan-to‘g‘ri ulanib, ma’lumot almashish",
       "relayAddress": "Bu server orqali {{detail}} ga so‘rov yuborish",
       "privateNetwork": "Bu server orqali ichki tarmoqdagi {{detail}} ga ulanish",
@@ -814,7 +835,7 @@
     "strict": {
       "title": "Ilovalar faqat shu server orqali ulanadi",
       "body": "Ilovalar boshqa saytlarga shu server orqali ulanadi, hech qachon to‘g‘ridan-to‘g‘ri emas. Har bir ulanish qayd etiladi.",
-      "byOrganization": "Yoki faqat shu tashkilotlar uchun:"
+      "byOrganization": "Yoki faqat:"
     },
     "homeScreen": {
       "title": "Bosh ekran ilovalari",
@@ -893,7 +914,8 @@
         "realtime": "Xona xabari",
         "long": "Uzoq muddatli",
         "roomLoop": "Xona sikli",
-        "automation": "Avtomatlashtirish"
+        "automation": "Avtomatlashtirish",
+        "endpoint": "So‘nggi nuqta"
       },
       "status": {
         "ok": "bajarildi",
@@ -939,7 +961,10 @@
         "default": "Ilova standarti ({{zone}})",
         "server": "Server vaqti ({{offset}})",
         "eachPerson": "har bir kishining o‘z vaqt mintaqasi"
-      }
+      },
+      "showLog": "Jurnalni ko‘rish",
+      "hideLog": "Jurnalni yashirish",
+      "logCut": "Bu ishga tushish jurnali bitta ishga tushish uchun saqlanadigan hajmga yetdi; shundan keyin yozilgan qatorlar saqlanmadi."
     },
     "guests": {
       "open": "Mehmonlar",
@@ -1027,7 +1052,7 @@
         "url": "Manzil",
         "file": "Fayl"
       },
-      "key": "kalit {{fingerprint}}",
+      "key": "Kalit {{fingerprint}}",
       "apps_one": "{{count}} ta ilova",
       "apps_other": "{{count}} ta ilova",
       "read": "{{date}} yangilandi",
@@ -1039,6 +1064,7 @@
       "publicKey": "Katalog ishlab chiquvchisidan olingan kalit",
       "add": "Qo‘shish",
       "uploadTitle": "Fayldan katalog qo‘shish (interneti yo‘q server uchun)",
+      "uploadReplaces": "Bu yerdagi mavjud katalog kaliti bilan imzolangan fayl boshqa katalog qo‘shish o‘rniga o‘sha katalogni almashtiradi.",
       "bundleName": "Katalog nomi",
       "bundleKey": "Katalog ishlab chiquvchisidan olingan kalit",
       "bundleFile": "Katalog faylini tanlash",
@@ -1150,6 +1176,36 @@
       "leftRows": "Ilova {{name}}ga kiritgan qatorlar: o‘z holicha qoldirildi",
       "behind": "{{line}} — oldingi yangilanish tugallanmagan joy"
     },
+    "agentWords": {
+      "title": "Agentlarga beriladigan so‘zlarda nima o‘zgaradi",
+      "action": {
+        "add": "Agentlar uchun yangi amal: {{name}}",
+        "remove": "Agentlarga endi berilmaydigan amal: {{name}}",
+        "name": "Amal nomi",
+        "description": "{{name}}: tavsif",
+        "input": "{{name}}: kirish"
+      },
+      "summary": "Ilovaning xulosasi",
+      "instructions": "Agentlar uchun ko‘rsatmalar",
+      "resource": {
+        "add": "Yangi resurs: {{name}}",
+        "remove": "Olib tashlangan resurs: {{name}}",
+        "name": "Resurs nomi",
+        "action": "{{name}}: u o‘qiydigan amal"
+      },
+      "prompt": {
+        "add": "Yangi prompt: {{name}}",
+        "remove": "Olib tashlangan prompt: {{name}}",
+        "name": "Prompt nomi",
+        "template": "{{name}}: mazmuni"
+      },
+      "input": {
+        "added": "yangi maydonlar {{names}}",
+        "changed": "o‘zgargan maydonlar {{names}}",
+        "removed": "olib tashlangan maydonlar {{names}}",
+        "form": "maydonlar boshqa shaklda"
+      }
+    },
     "people": {
       "open": "Tanlangan odamlar ({{count}})",
       "title": "{{name}}dan kim foydalana oladi",
@@ -1164,6 +1220,8 @@
       "save": "Saqlash",
       "choose": "Odamlarni tanlash",
       "groups": "Guruhlar",
+      "groupsNone": "Bu tashkilotda hali guruhlar yo‘q. Ilovadan kim foydalana olishini tashkilot guruhlari belgilaydi; ish maydonining guruhlari (Sozlamalar → Odamlar → Guruhlar) sahifalarni ulashish uchun.",
+      "groupsMake": "Tashkilot guruhi yaratish",
       "peopleHeading": "Odamlar",
       "groupMembers_one": "{{count}} kishi",
       "groupMembers_other": "{{count}} kishi",
@@ -1188,7 +1246,7 @@
     "personDataFailure_one": "Bu ilova uchun bir kishining o‘z ma’lumotlarini yaratib bo‘lmadi. U ilovadan keyingi safar foydalanganda bu davom etadi. Sabab: {{reason}}",
     "personDataFailure_other": "Bu ilova uchun {{count}} kishining o‘z ma’lumotlarini yaratib bo‘lmadi. Ularning har biri ilovadan keyingi safar foydalanganda bu davom etadi. Sabab: {{reason}}",
     "policiesTitle": "Ilova siyosatlari",
-    "nobodyYet": "Hozircha hech kim bu ilovadan foydalana olmaydi. Quyida kim foydalanishini tanlang.",
+    "nobodyYet": "Hali hech kim bu ilovadan foydalana olmaydi.",
     "statusHint": {
       "active": "Odamlar ilovadan foydalana oladi.",
       "stopped": "Bajarilayotgan ishlar tugagach, ilova to‘xtaydi.",
@@ -1204,7 +1262,9 @@
     "restoredToast": "{{name}} tiklandi. Qayta ishlatish uchun uni yoqing.",
     "updateTo": "{{version}} versiyasiga yangilash",
     "removeConfirmTrash_one": "Ilova to‘xtaydi va Savatga o‘tkaziladi. Uni {{count}} kun ichida tiklashingiz mumkin.",
-    "removeConfirmTrash_other": "Ilova to‘xtaydi va Savatga o‘tkaziladi. Uni {{count}} kun ichida tiklashingiz mumkin."
+    "removeConfirmTrash_other": "Ilova to‘xtaydi va Savatga o‘tkaziladi. Uni {{count}} kun ichida tiklashingiz mumkin.",
+    "reachOpen": "Barcha tashkilot a’zolari (mehmonlar emas). Har bir tashkilotning egasi yoki adminlari buni Sozlamalar → Tashkilot → Ilovalar bo‘limida o‘chirib qo‘yishi mumkin.",
+    "reachChosen": "Faqat yoqqan tashkilotlar: u yangi ilovalar barcha tashkilotlarga ochilishidan oldin o‘rnatilgan. Tashkilot egasi yoki adminlari uni Sozlamalar → Tashkilot → Ilovalar bo‘limida yoqadi."
   },
   "placeSearch": {
     "title": "Joy qidirish",
@@ -1219,12 +1279,17 @@
     "apiKey": "API kaliti",
     "apiKeyId": "API kaliti ID",
     "manual": "Qidiruv faqat foydalanuvchi Qidirish tugmasini bosganda ishlaydi. O‘zingiz joylashtirgan yoki shartnoma asosidagi Nominatim/Photon manzilidan foydalaning; OSMFning ommaviy Nominatim xizmati qo‘llab-quvvatlanmaydi. Kakao/NAVER manzil bo‘sh bo‘lsa, o‘z rasmiy manzilidan foydalanadi.",
-    "clear": "Saqlangan provayder sozlamalarini olib tashlash"
+    "clear": "Saqlangan provayder sozlamalarini olib tashlash",
+    "providerRequired": "Joy qidiruvida ishlatiladigan provayderni tanlang.",
+    "endpointInvalid": "http:// yoki https:// bilan boshlanadigan qidiruv manzilini kiriting. Kakao va NAVER faqat https qabul qiladi, OSMFning ommaviy Nominatim xizmatidan foydalanib bo‘lmaydi.",
+    "apiKeyRequired": "Provayderingizdan olingan API kalitini kiriting.",
+    "apiKeyIdRequired": "Provayderingizdan olingan API kaliti ID’sini kiriting."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} endi bu serverga yetib bormaydi, shuning uchun u bilan yaratilgan havolalar, takliflar va QR kodlar hech qayerga olib bormaydi. LEAFEN_PUBLIC_URL ni server ishga tushiriladigan joyda hozir ochayotgan manzilingizga o‘zgartiring (Railway’da xizmatning Variables bo‘limida) va uni qayta deploy qiling.",
     "title": "Tashqaridan ulanish",
     "meta": "Tarmog‘ingizdan tashqaridagi odamlar va agentlar (masalan, vebdagi ChatGPT yoki Claude) domensiz, port yo‘naltirishsiz yoki sertifikatsiz bu serverga ulanishi mumkin. Uni faqat administratorlar yoqishi mumkin.",
+    "metaPhone": "Telefonning o‘zidagi Leafen tashqariga ochiq emas. Bu serverning tashqariga qanday ulanisini belgilang.",
     "localOnly": "Bu manzilda ushbu kompyuterdagi Leafen har qanday server kabi ishlaydi: siz qo‘shgan qurilmalar, taklif qilgan odamlar va agentlar shu yerga ulanadi. Unga faqat shu kompyuter yoniq va uyg‘oq bo‘lganda kirish mumkin.",
     "cloudflare": "Tezkor tunnel yoki o‘zingizning Cloudflare tunnelingiz trafikni bepul Cloudflare xizmatingiz orqali o‘tkazadi; u yerda trafik shifrdan chiqariladi.",
     "tailscale": "Tailscale (bepul ochiq manzil)",
@@ -1359,7 +1424,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Noma’lum shaxs",
-    "back": "Server ish maydonlari",
     "owner": "Egasi {{name}}",
     "members_one": "{{count}} a’zo",
     "members_other": "{{count}} a’zo",
@@ -1367,12 +1431,10 @@
     "pagesCount_other": "{{count}} sahifa",
     "filesCount_one": "{{count}} ta fayl",
     "filesCount_other": "{{count}} ta fayl",
-    "notice": "Siz buni server administratori sifatida ko‘rmoqdasiz. Bu yerda ochgan yoki o‘zgartirgan narsalaringiz qayd etiladi va bu ish maydonining egasi buni ko‘radi.",
+    "notice": "Bu ish maydonining sahifalari va fayllari; ularni egalari o‘qiydi, axlat qutisiga tashlaydi yoki o‘chiradi. Boshqa a’zoning shaxsiy sahifalari va ulardagi fayllar ko‘rsatilmaydi. Bu yerda qilgan ishlaringiz audit jurnalida saqlanadi.",
     "tabs": {
       "pages": "Sahifalar",
-      "files": "Fayllar",
-      "public": "Ommaviy",
-      "log": "Jurnal"
+      "files": "Fayllar"
     },
     "failed": "Buni bajarib bo‘lmadi.",
     "loadFailed": "Uni yuklab bo‘lmadi.",
@@ -1402,7 +1464,8 @@
       "takeOver": "Egasiga berish",
       "takeOverMessage": "{{title}} sahifasini ish maydoni egasiga bering.",
       "takeOverDetail": "Bu sahifa tegishli bo‘lgan shaxs ish maydonidan chiqib ketgan, shuning uchun unga kim ega ekanligini hech kim o‘zgartira olmaydi. Egasi to‘liq kirish huquqini oladi va uni qayta ulashishni hal qilishi mumkin. Boshqalarning kirish huquqlari saqlanib qoladi va bu quyidagi server administratori yozuviga kiritiladi.",
-      "takenOver": "Endi egasi bu sahifaga to‘liq kirish huquqiga ega."
+      "takenOver": "Endi egasi bu sahifaga to‘liq kirish huquqiga ega.",
+      "closed": "Bu sahifa sizning ruxsatingiz bilan ochilmaydi, shuning uchun mazmuni ko‘rsatilmaydi."
     },
     "files": {
       "files": "Fayllar",
@@ -1421,15 +1484,6 @@
       "historyOnlyHint": "Hech bir sahifa hozir bu fayldan foydalanmaydi; unga faqat sahifalarning versiyalar tarixi ishora qiladi. Uni o‘chirsangiz, joy bo‘shaydi va o‘sha versiyalarda fayl yo‘q deb ko‘rsatiladi.",
       "deleteHistoryOnlyDetail": "Bu faylni faqat sahifalarning versiyalar tarixi saqlab turibdi. O‘chirilgach, o‘sha versiyalar ham uni ocha olmaydi va buni ortga qaytarib bo‘lmaydi."
     },
-    "public": {
-      "sites": "Saytlar",
-      "forms": "Formalar",
-      "links": "Havolalar",
-      "disable": "O‘chirish",
-      "disableMessage": "{{title}} uchun ommaviy kirish o‘chirilsinmi?",
-      "disableDetail": "Uning ommaviy manzili darhol ishlamay qoladi.",
-      "empty": "Ommaviy hech narsa yo‘q"
-    },
     "log": {
       "actions": {
         "browse_pages": "Sahifalarni ko‘rdi",
@@ -1444,7 +1498,7 @@
       },
       "empty": "Yozuvlar yo‘q",
       "title": "Server administratori jurnali",
-      "description": "Server administratorlari serverdagi barcha ish maydonlarini ko‘ra oladi. Bu ularning bu ish maydonida ochgan yoki o‘zgartirgan narsalari."
+      "description": "Server administratorlari bu ish maydonining mazmunini ochish imkoniga ega bo‘lgan paytda nimalarni ochgan yoki o‘zgartirgani."
     }
   },
   "replication": {
@@ -1476,7 +1530,7 @@
     "addHelp": "Ikkinchi Leafen serveri replika orqali bu serverga ergashadi va bu server javob bermay qolsa, avtomatik ravishda o‘rinni egallaydi. U bir xil yoki yangiroq versiyada bo‘lishi kerak. Tailscale manzilidan foydalanilsa, o‘rinni egallagan server o‘sha manzilda javob beradi. O‘z domeningiz bo‘lsa, domenni o‘rinni egallagan serverga yo‘naltiring; tezkor tunnel bo‘lsa, o‘rin almashgandan keyin manzil o‘zgaradi.",
     "codeLabel": "Ulanish kodi",
     "copy": "Nusxalash",
-    "codeHelp": "Uni boshqa serverda Sozlamalar → Server → Zaxira server → Zaxira server bo‘lish bo‘limiga qo‘ying. Unda zaxira joyining kalitlari va paroli bor: uni faqat o‘sha server administratoriga bering. Yangi kod yaratilsa, ishlatilmagan avvalgi kodlar ishlamay qoladi. Agar kod borishi kerak bo‘lmagan joyga ketgan bo‘lsa, u yerda zaxira joyining kalitlarini ham o‘zgartiring va yangi kalitlarni bu yerdagi zaxira joyiga kiriting.",
+    "codeHelp": "Uni boshqa serverda Server administratori → Zaxira server → Zaxira serverga aylanish bo‘limida joylashtiring. Unda zaxira joyining kalitlari va paroli bor: uni faqat o‘sha server administratoriga bering. Yangi kod yaratish hali ishlatilmagan oldingi kodlarni to‘xtatadi. Kod keraksiz joyga tushib qolgan bo‘lsa, u yerda zaxira joyining kalitlarini ham o‘zgartiring va yangi kalitlarni bu yerdagi zaxira joyiga kiriting.",
     "primaryHelp": "Agar bu server 10 soniya davomida na zaxira joyiga, na zaxira serverga bevosita yeta olmasa, zaxira server xavfsiz egallab olishi uchun o‘zi yeta olguncha o‘zgarishlarni qabul qilishni to‘xtatadi. Zaxira serverga bevosita yetib turganda esa ularni qabul qilishda davom etadi.",
     "paused": "Bu server zaxira joyiga ulana olmayapti, shuning uchun hozir o‘zgarishlarni qabul qilmayapti; zaxira server o‘rinni egallashi mumkin.",
     "beating": "Ergashmoqda",
@@ -1544,7 +1598,6 @@
     "tunnelToken": "O‘z Cloudflare tunnelingiz orqali ulanadimi?",
     "tunnelTokenBody": "Cloudflare o‘sha tunnel uchun bergan tokenni joylashtiring: Leafen tunnelni shu kompyuterda ishga tushiradi va server har ishga tushganda uni qayta ulaydi.",
     "domainRecommended": "Kompaniya va uy serverlari uchun tavsiya",
-    "directHint": "Kompaniya serveri yoki tashqaridan kirish yo‘li (port yo‘naltirish yoki o‘z domeningiz) allaqachon mavjud bo‘lgan server uchun <way>O‘z domenimdan foydalanish</way> tavsiya etiladi.",
     "quick": "Hisobsiz bir muddat sinab ko‘rish",
     "quickBody": "Cloudflare tezkor tunneli: har ishga tushganda manzil o‘zgaradi, bu esa ulangan agentlar va ulashilgan havolalarni buzadi.",
     "later": "Keyinroq",
@@ -1674,7 +1727,7 @@
     "confirmQuestion": "Bu server yangi serverga ko‘chirilsinmi?",
     "cancel": "Bekor qilish",
     "copy": "Nusxalash",
-    "outHelp": "Yangi serverda Sozlamalar → Server → Tiklash va ko‘chirish → Serverni bu yerga ko‘chirish bo‘limini oching va uning kodini shu yerga qo‘ying. Yangi serverda shu yoki undan yangiroq versiya bo‘lishi kerak.",
+    "outHelp": "Yangi serverda Server administratori → Tiklash va ko‘chirish → Serverni bu yerga ko‘chirish bo‘limini oching va uning kodini shu yerga joylashtiring. Yangi serverda shu versiya yoki undan yangirog‘i bo‘lishi kerak.",
     "warning": "Bundan buyon hech kim bu yerda o‘zgartirish kirita olmaydi va masofaviy manzil yangi serverga o‘tadi. Bu server faqat o‘qish rejimida qolib, o‘sha yerga ishora qiladi; “Bu serverdan alohida foydalanish” uni tiklaydi.",
     "copying": "Hamma narsa {{address}} manziliga yuborilmoqda… Shu vaqt ichida hech kim bu yerda o‘zgartirish kirita olmaydi.",
     "finishing": "{{address}} ma’lumotlarni tekshirib, tiklamoqda; u bu serverning ma’lumotlari bilan qayta ishga tushadi.",
@@ -1689,7 +1742,7 @@
     "inHelp": "Bir soat amal qiladigan kod yaratadi. Bu serverdagi hamma narsa boshqa serverdagi bilan almashtiriladi; hozirgi ma’lumotlar 7 kun davomida alohida saqlanadi.",
     "inNotEmpty": "Boshqa odamlar bu serverdan foydalanadi. Butun server faqat hali hech kim foydalanmayotgan serverga ko‘chiriladi; buning o‘rniga ish maydonini ko‘chiring.",
     "inCodeLabel": "Bu yerga ko‘chadigan server uchun kod",
-    "inCodeHelp": "Uni {{time}} gacha eski serverda Sozlamalar → Server → Tiklash va ko‘chirish → Bu serverni ko‘chirish bo‘limiga qo‘ying. U faqat o‘sha serverning bu yerga ulanishiga ruxsat beradi: uni ulashmang.",
+    "inCodeHelp": "Uni eski serverda Server administratori → Tiklash va ko‘chirish → Bu serverni ko‘chirish bo‘limida {{time}} gacha joylashtiring. U faqat o‘sha serverning bu yerga ulanishiga imkon beradi: uni boshqalarga bermang.",
     "inStoppedIncomplete": "Qabul qilish to‘xtatildi: yuborilgan hamma narsa yetib kelmadi yoki ro‘yxatiga mos kelmadi.",
     "inStoppedBusy": "Qabul qilish to‘xtatildi: bu serverda zaxira nusxa yaratish yoki tiklash ishlayotgan edi.",
     "inStoppedFailed": "Qabul qilish to‘xtatildi: bu server kelgan ma’lumotlarni birlashtira olmadi. Server jurnalini tekshiring.",
@@ -1727,6 +1780,7 @@
   },
   "build": {
     "title": "Build",
+    "readFailed": "Build tafsilotlarini o‘qib bo‘lmadi.",
     "build": "Build",
     "commit": "{{commit}} commit, {{time}}da yaratilgan",
     "noCommit": "Bu build o‘z commitini ko‘rsatmaydi.",
@@ -1749,7 +1803,8 @@
   "outward": {
     "title": "Tashqi ulanishlar",
     "switch": "Bu tarmoqdan tashqariga ulanish",
-    "help": "Server o‘z tarmog‘idan tashqariga faqat self-hosting qo‘llanmasida ko‘rsatilgan narsalar uchun ulanadi: yangi versiya va homiylar ro‘yxatini har kuni tekshirish, ilovalar katalogi, brauzerlardagi xarita plitalari, havola ko‘rinishlari, tunnellar va siz ulanadigan xizmatlar. Ish maydoni ma’lumotlari o‘z-o‘zidan ularning hech biriga yuborilmaydi. Yopiq tarmoq uchun buni o‘chiring: shunda server bu kompyuter va uning tarmog‘idan tashqariga hech qayerga ulanmaydi, u yerdagi pochta serveri, kirish provayderi va zaxira nusxalar ishlashda davom etadi.",
+    "help": "Server o‘z tarmog‘idan tashqariga faqat o‘z serverida joylashtirish qo‘llanmasida ko‘rsatilgan narsalar uchun chiqadi: har kuni yangi versiyani tekshirish, ilovalar katalogi, brauzerlardagi xarita plitkalari, havola ko‘rinishlari, tunnellar va siz ulagan xizmatlar. Ish maydoni ma’lumotlari o‘z-o‘zidan ularning hech biriga ketmaydi. Yopiq tarmoq uchun buni o‘chiring: shunda server bu kompyuter va uning tarmog‘idan tashqariga hech qayerga chiqmaydi, u yerdagi pochta serveri, kirish provayderi va zaxira nusxalar ishlashda davom etadi.",
+    "helpPhone": "Server o‘z tarmog‘idan tashqariga faqat o‘z serverida joylashtirish qo‘llanmasida ko‘rsatilgan narsalar uchun chiqadi: har kuni yangi versiyani tekshirish, brauzerlardagi xarita plitkalari, havola ko‘rinishlari va siz ulagan xizmatlar. Ish maydoni ma’lumotlari o‘z-o‘zidan ularning hech biriga ketmaydi. Yopiq tarmoq uchun buni o‘chiring: shunda server bu telefon va uning tarmog‘idan tashqariga hech qayerga chiqmaydi, u yerdagi pochta serveri, kirish provayderi va zaxira nusxalar ishlashda davom etadi.",
     "environmentOff": "Server muhit o‘zgaruvchisi LEAFEN_OUTWARD_CONNECTIONS=off orqali butun joylashtirish uchun o‘chirilgan."
   },
   "license": {
@@ -1800,5 +1855,22 @@
     "untrusted": "Fayl imzosi Leafen litsenziya kaliti emas. Faylni Leafen yuborganidek qo‘shing.",
     "unreachable": "Leafenning bekor qilingan litsenziyalar ro‘yxatiga ulanib bo‘lmadi. Shu vaqtda litsenziya o‘z imzosi bilan amal qiladi.",
     "unreachableOff": "Bu yerda bekor qilingan litsenziyalar ro‘yxatini o‘qib bo‘lmaydi: tashqi ulanishlar o‘chirilgan yoki bu versiyada ro‘yxat manzili ko‘rsatilmagan. Litsenziya o‘z imzosi bilan amal qiladi."
+  },
+  "services": {
+    "meta": "Bu server ishga tushiradigan xizmatlar, har biri bir qatorda. Xizmat ichidagi narsalarni o‘sha xizmatning o‘z administratorlari xizmatning ichida boshqaradi.",
+    "state": {
+      "running": "Ishlamoqda",
+      "other": "Ishlamayapti"
+    },
+    "people_one": "{{count}} kishi",
+    "people_other": "{{count}} kishi",
+    "storage": "{{size}} saqlangan",
+    "open": "Ochish",
+    "openNamed": "{{name}} ochish",
+    "readFailed": "Xizmatlarni yuklab bo‘lmadi."
+  },
+  "moved": {
+    "workspacesTitle": "Ish maydonlari",
+    "workspacesBody": "Ish maydonlari ro‘yxati har bir tashkilotning sozlamalariga (Sozlamalar → Tashkilot → Ish maydonlari) ko‘chirildi; u yerda tashkilot egasi va administratorlari o‘z tashkilotining ish maydonlarini ko‘radi. Bu hisob uchun bu yerda ro‘yxat yo‘q."
   }
 }

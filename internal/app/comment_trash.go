@@ -11,8 +11,8 @@ import (
 )
 
 // A page, database page or template in Trash keeps its comments to read,
-// as Notion's (seen 2026-10-31: the thread shows with its quote, no field
-// for a reply, its "⋯" only copying the link and muting replies): nothing
+// the thread shows with its quote, no field for a reply, its "⋯" only
+// copying the link and muting replies: nothing
 // is added, changed, deleted, resolved or reacted to until it is restored.
 // The routes people and their agents write through refuse; the lifecycle's
 // own jobs (a permanent deletion, an import) don't pass through them.
@@ -82,7 +82,7 @@ func refuseCommentWritesInTrash(next func(*core.RequestEvent) error) func(*core.
 	}
 }
 
-// notionArchivedCommentMessage is Notion's answer to a change on an archived block.
+// notionArchivedCommentMessage is the Notion-compatible API's answer to a change on an archived block.
 const notionArchivedCommentMessage = "The block is archived; restore it before editing it."
 
 // notionCommentTargetInTrash reports a compatible comment's page or row in

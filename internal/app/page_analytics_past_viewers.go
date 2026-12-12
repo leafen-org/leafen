@@ -24,8 +24,8 @@ type pagePastViewersRequest struct {
 }
 
 // readPagePastViewers names others who viewed a page and may edit it, newest
-// first, for the dimmed faces in its bar, as Notion's (seen 2026-11-05: a face
-// goes once its person may only read). Only someone who may edit it asks, and
+// first, for the dimmed faces in its bar (a face goes once its person may
+// only read). Only someone who may edit it asks, and
 // someone who may not hears of no one.
 func readPagePastViewers(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)

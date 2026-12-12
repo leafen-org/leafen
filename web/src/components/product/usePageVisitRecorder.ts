@@ -62,16 +62,11 @@ export function usePageVisitRecorder(session: Session | null | undefined, pageId
 /**
  * Keeps the reader's visits to what the page view shows: its page
  * (usePageVisitRecorder) or, a database of its body opened alone as its own
- * page, that database's own visit, as Notion's "전체 페이지로 열기" makes one
+ * page, that database's own visit, as "전체 페이지로 열기" makes one
  * (internal/app/database_visits.go) — sent to the server alone, as the lists
  * that read visits here are of pages. The page holding it is neither
- * visited then, as Notion's keeps that page's last visit (seen 2026-12-08 in
- * Chrome, two tabs at different times: "qzxgivo" opened alone by its address
- * and from the sidebar, its page's "마지막 방문 시간" as before), nor opened
- * on this browser, nor is the database: Notion's device keeps the database's
- * open alone, its page's not (seen 2026-12-08 in Chrome, two tabs at
- * different times: opened alone with "전체 페이지로 열기" or by its address,
- * its page's opens stayed as they were).
+ * visited then, nor opened
+ * on this browser, nor is the database.
  */
 export function usePageViewVisitRecorder(session: Session | null | undefined, pageId: string | null, workspaceId?: string) {
   const alone = pageId ? inlineDatabaseOpenedAlone() : null;

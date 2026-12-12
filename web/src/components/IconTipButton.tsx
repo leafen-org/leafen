@@ -9,19 +9,17 @@ import { optionKeyName, shortcutCompactLabel } from "@/lib/keyboardShortcuts";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
 import { InfoIcon } from "@/icons/leafen";
 import { keysLedFocus } from "@/lib/lastPress";
+import { hoverHeldByClose } from "@/lib/pointerHover";
 import { ownWords } from "@/lib/textDirection";
 import styles from "./IconTipButton.module.css";
 
 /**
  * A button drawn as an icon alone, named in a dark tip above it while the
- * pointer is on it or the keyboard brings it into focus, as Notion's tools
- * and Hermes desktop's message actions (seen 2026-10-28). The name is the
+ * pointer is on it or the keyboard brings it into focus. The name is the
  * button's accessible name too; the browser's own title tip is not used.
- * The pointer's tip waits Notion's time (`wait`, lib/tipTiming.ts), the
+ * The pointer's tip waits the tips' time (`wait`, lib/tipTiming.ts), the
  * keyboard's comes at once.
- * A finger's tap shows none, as Notion's phones show none (the mouse events a
- * tap brings after it would leave the tip standing until the next tap
- * elsewhere, seen 2026-11-17 on the icon picker's random in iPhone Safari).
+ * A finger's tap shows none.
  */
 export function IconTipButton({ label, tip, said, placement = "top", wait = "control", ref, children, ...button }: {
   label: string;
@@ -30,7 +28,7 @@ export function IconTipButton({ label, tip, said, placement = "top", wait = "con
   /** Said in the tip for a moment after a press, in place of the name, the tip shown while it is
    *  and closed when it goes (CopyTipButton's "복사됨"). */
   said?: ReactNode;
-  /** Under the button, as Notion's "+" handles show theirs (seen 2026-11-08); from its start
+  /** Under the button; from its start
    *  under a bar of groups (GROUP_BAR_TIP, lib/tipPlacement.ts). */
   placement?: "top" | "bottom" | typeof GROUP_BAR_TIP;
   /** How long the pointer rests before the tip: a block's or a row's handles wait longer and keep it a moment after. */
@@ -62,18 +60,19 @@ export function IconTipButton({ label, tip, said, placement = "top", wait = "con
     <>
       <button {...button} ref={setRef} type="button" aria-label={label}
         onPointerEnter={(event) => { touched.current = event.pointerType === "touch"; button.onPointerEnter?.(event); }}
-        // A press takes the tip and drops a wait not yet over, as Notion's every tip goes as the mouse goes down; what a
+        // A press takes the tip and drops a wait not yet over; what a
         // press says after it (`said`, a copy's "복사됨") comes back as it is said.
         onPointerDown={(event) => {
           touched.current = event.pointerType === "touch";
           if (anchor) hide(); else clock.stop();
           button.onPointerDown?.(event);
         }}
-        onMouseEnter={(event) => { pointed.current = true; if (!touched.current) rest(event.currentTarget); button.onMouseEnter?.(event); }}
+        // Come under a still pointer as a menu over it closed, it waits for the pointer to move (holdHoverUntilPointerMoves).
+        onMouseEnter={(event) => { if (!hoverHeldByClose()) { pointed.current = true; if (!touched.current) rest(event.currentTarget); } button.onMouseEnter?.(event); }}
         onMouseLeave={(event) => { pointed.current = false; clock.leave(hide, own.current); button.onMouseLeave?.(event); }}
         // A button drawn under a pointer already there (a handle that wakes as it is reached) never sees it enter.
-        onMouseMove={(event) => { if (!pointed.current) { pointed.current = true; if (!touched.current) rest(event.currentTarget); } button.onMouseMove?.(event); }}
-        onFocus={(event) => { if (keysLedFocus(event.currentTarget)) show(event.currentTarget); button.onFocus?.(event); }}
+        onMouseMove={(event) => { if (!pointed.current && !hoverHeldByClose()) { pointed.current = true; if (!touched.current) rest(event.currentTarget); } button.onMouseMove?.(event); }}
+        onFocus={(event) => { if (keysLedFocus(event.currentTarget) && !hoverHeldByClose()) show(event.currentTarget); button.onFocus?.(event); }}
         onBlur={(event) => { if (!pointed.current) hide(); button.onBlur?.(event); }}>
         {children}
       </button>
@@ -87,7 +86,7 @@ export function IconTipButton({ label, tip, said, placement = "top", wait = "con
 
 /**
  * Words that name more in the same dark tip while the pointer is on them, as
- * Notion's "..." in a path (seen 2026-10-31) — for a spot inside a link,
+ * a path's "..." — for a spot inside a link,
  * where a button cannot go — after the tips' wait (lib/tipTiming.ts).
  */
 export function HoverTip({ label, className, placement = "bottom", gap = 6, width, wide = false, widest = false, wrap = false, keepOnPress = false, keys = false, around, personWords = false, children }: {
@@ -97,27 +96,26 @@ export function HoverTip({ label, className, placement = "bottom", gap = 6, widt
   personWords?: boolean;
   /** The box it is placed by, when not the words' own (a setting's name with its ⓘ: SettingInfoTip). */
   around?: (element: HTMLElement) => PopoverRect;
-  /** Above, as a comment file's whole name over its card (Notion's, seen 2026-11-06); before it,
-   *  as the settings teamspace table's dim "기본 ⌄" (seen 2026-11-11); above from its start, as a
-   *  home section's head (seen 2026-11-11); after it, as "관계형 대상"'s ⓘ (seen 2026-11-16); under
-   *  it from its start, as a teamspace's locked kind in its settings (seen 2026-12-07). */
+  /** Above, as a comment file's whole name over its card; before it,
+   * as the settings teamspace table's dim "기본 ⌄"; above from its start, as a
+   * home section's head; after it, as "관계형 대상"'s ⓘ; under
+   * it from its start, as a teamspace's locked kind in its settings. */
   placement?: "top" | "top-start" | "bottom" | "bottom-start" | "left" | "right";
-  /** How far from the words, 6px unless said (a home section's head: 8px, seen 2026-11-11). */
+  /** How far from the words, 6px unless said (a home section's head: 8px). */
   gap?: number;
-  /** This wide whatever its words, wrapped within it, as Notion's ⓘ by a setting (200px, seen
-   *  2026-11-07) and its other tips of a set width, which give it as their width and their cap
-   *  alike (a teamspace's locked kind, 350px over one shorter line, seen 2026-12-07). */
+  /** This wide whatever its words, wrapped within it, as an ⓘ by a setting (200px) and the other tips of a set
+   *  width, which give it as their width and their cap alike (a teamspace's locked kind, 350px over one shorter
+   *  line). */
   width?: number;
-  /** As wide as its words up to 300px, then wrapped, as Notion's tip over a dim
-   *  settings button (seen 2026-11-11); its class holds the cap, so it is placed by its wrapped width. */
+  /** As wide as its words up to 300px, then wrapped; its class holds the cap, so it is placed by its wrapped width. */
   wide?: boolean;
   /** The same up to 400px (iconTips' `data-tip-widest`), for one line longer than 300px. */
   widest?: boolean;
   /** As wide as its words up to 240px, then wrapped (an option's ⓘ: OptionInfoTip). */
   wrap?: boolean;
-  /** Kept through a press on the words, as Notion's card on a trashed page's "인증됨" (PageVerifiedBadge). */
+  /** Kept through a press on the words, as the card on a trashed page's "인증됨" (PageVerifiedBadge). */
   keepOnPress?: boolean;
-  /** Shown at once too while the keys bring the focus to a control in it (keysLedFocus), as Notion's "인증됨"
+  /** Shown at once too while the keys bring the focus to a control in it (keysLedFocus), as the "인증됨"
    *  given the focus back as Escape closes its menu (PageVerifiedBadge). */
   keys?: boolean;
   children: ReactNode;
@@ -152,9 +150,7 @@ export function HoverTip({ label, className, placement = "bottom", gap = 6, widt
 
 /**
  * A setting's ⓘ after its name, its tip wrapped at 200px and centred 6px
- * under the name with the ⓘ, as Notion's every setting row's (seen
- * 2026-11-14: "관련된 속성 추가하기 ⓘ" at 529..668 in the new relation window
- * put its 200px tip at 499, 6 under it). Where its row shows a value the
+ * under the name with the ⓘ. Where its row shows a value the
  * name reaches up to it, the row's gap short of it (seen the same day in a
  * relation's settings: a row at 1047..1321 with "꺼짐", its name 1083..1259,
  * the tip at 1071). The name is the element marked `data-setting-name`
@@ -169,8 +165,7 @@ export function SettingInfoTip({ label, className }: { label: string; className?
 }
 
 /**
- * An option's ⓘ after its name, as Notion's layout builder's page settings
- * ("전체 너비 ⓘ", "데이터베이스 템플릿 ⓘ", seen 2026-11-14 at 1440): a 16px
+ * An option's ⓘ after its name: a 16px
  * circled "i" in the icons' grey, its tip centred 6px under the ⓘ alone, as
  * wide as its words up to 240px and then wrapped.
  */
@@ -198,14 +193,14 @@ function settingNameBox(info: HTMLElement): PopoverRect {
 }
 
 /**
- * The same dark tip for a whole card, as Notion's on an automation's
- * condition (seen 2026-11-10): what the card says, centred 6px under it once
+ * The same dark tip for a whole card: what the card says, centred 6px under it once
  * the pointer has stayed on it 0.4s, its lines wrapped at 300px. `enter`
- * takes the card and its words; a press or leaving it hides the tip. A dim
+ * takes the card and its words (a person's picture among them, as a
+ * verification value's); a press or leaving it hides the tip. A dim
  * menu row's reason is the one rule of dimmedRowTips.ts.
  */
 export function useHoverTip({ delay = 400, maxWidth = 300 }: { delay?: number; maxWidth?: number } = {}) {
-  const [shown, setShown] = useState<{ anchor: PopoverRect; label: string } | null>(null);
+  const [shown, setShown] = useState<{ anchor: PopoverRect; label: ReactNode } | null>(null);
   const [waiting, setWaiting] = useState(false);
   const timer = useRef<number | undefined>(undefined);
   const tipRef = useRef<HTMLSpanElement>(null);
@@ -219,7 +214,7 @@ export function useHoverTip({ delay = 400, maxWidth = 300 }: { delay?: number; m
     fadeTipOut(tipRef.current, { copy: true });
     setShown(null);
   };
-  const enter = (element: HTMLElement, label: string) => {
+  const enter = (element: HTMLElement, label: ReactNode) => {
     window.clearTimeout(timer.current);
     if (!label) return;
     setWaiting(true);
@@ -236,8 +231,7 @@ export function useHoverTip({ delay = 400, maxWidth = 300 }: { delay?: number; m
 }
 
 /**
- * The name of a grid's lit cell in the same dark tip, centred 6px under it,
- * as Notion's emoji and icon grids (seen 2026-11-14): shown once the keys or
+ * The name of a grid's lit cell in the same dark tip, centred 6px under it: shown once the keys or
  * the pointer moved the highlight (`cellKey`), following it, and kept while
  * the cell is in the grid's sight as it scrolls; a cell the pointer only
  * rests on after the keys has none.
@@ -268,8 +262,7 @@ export function GridCellTip({ gridRef, cellKey, label }: {
 }
 
 /**
- * What a "+" that adds a block or a row says, as Notion's (seen 2026-11-08,
- * the block handle's and a table row's alike): two lines, centred, the press
+ * What a "+" that adds a block or a row says: two lines, centred, the press
  * in the tip's own color and what it does in its grey — "클릭해서 아래에 추가",
  * "옵션-클릭해서 위에 추가" (Alt on a computer with no Option key).
  */
@@ -284,8 +277,7 @@ export function AddHereTip() {
 }
 
 /**
- * What a block's "⋮⋮" says, as Notion's (its language file and Chrome at
- * 1440, 2026-11-18): "드래그해서 옮기기" where the block can be moved, then
+ * What a block's "⋮⋮" says: "드래그해서 옮기기" where the block can be moved, then
  * "클릭하거나 ⌘/로 메뉴 열기" — the drag line left out where it cannot (a
  * page locked, only read, or suggested in), the lines centred, the press in
  * the tip's own color and the rest in its grey as each language's words put them.

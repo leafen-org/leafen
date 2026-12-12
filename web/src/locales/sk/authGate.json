@@ -95,7 +95,7 @@
   "setupTitle": "Vitajte v Leafene",
   "setupBody": "Zvoľte si meno a môžete začať. Ako prvý používateľ budete spravovať tento Leafen.",
   "setupBodyCode": "Zvoľte si meno, zadajte kód nastavenia a máte prístup. Ako prvý tu sa staráte o tento Leafen.",
-  "setupBackupsOff": "Naplánované zálohy sú zatiaľ vypnuté: po prihlásení ich zapnite v časti Nastavenia → Server → Zálohy.",
+  "setupBackupsOff": "Naplánované zálohy sú zatiaľ vypnuté: po prihlásení ich zapnite v časti Správa servera → Zálohovanie.",
   "setupCode": "Nastavovací kód",
   "setupCodeRequired": "Zadajte nastavovací kód.",
   "setupCta": "Pokračovať",
@@ -109,6 +109,13 @@
   "passwordMismatch": "Zadané heslá sa nezhodujú.",
   "changePasswordCta": "Zmeniť heslo a pokračovať",
   "signOutInstead": "Odhlásiť sa",
+  "authorizationFailed": {
+    "title": "Aplikáciu nie je možné pripojiť",
+    "client": "Aplikácia neposlala žiadne ID klienta alebo poslala také, ktoré nie je zaregistrované na tomto serveri. Informujte vývojára aplikácie.",
+    "redirect": "Adresa, na ktorú sa aplikácia chcela vrátiť, chýba alebo nie je pre ňu zaregistrovaná. Informujte vývojára aplikácie.",
+    "capacity": "Tento server teraz nemá miesto pre ďalšiu aplikáciu agenta. Skúste to neskôr alebo sa obráťte na správcu servera.",
+    "cancel": "Zrušiť"
+  },
   "notionConsent": {
     "titlePending": "Pripojiť aplikáciu",
     "title": "Pripojiť {{client}}",
@@ -201,7 +208,7 @@
     "later": "Neskôr",
     "open": "Otvoriť"
   },
-  "serverAdminSeesAll": "Správcovia tohto servera vidia všetko na serveri.",
+  "serverAdminSeesAll": "Administrátori tohto servera spravujú účty a prihlasovanie ľudí a zálohujú celý server.",
   "deviceCodeTitle": "Prihlásenie kódom",
   "deviceCodeHint": "Na prihlásenom zariadení vyberte v bočnom paneli názov pracovného priestoru → Pridať zariadenie a získate kód a QR.",
   "deviceCodeNoDevice": "Nemáte prihlásené zariadenie?",
@@ -418,6 +425,7 @@
   "setupRestoreManual": "Server sa pri ďalšom spustení otvorí s obnoveným obsahom. Zavrite server alebo aplikáciu a znova ich otvorte. Keď bude opäť dostupný, tento prehliadač sa prihlási ako účet vlastníka servera.",
   "setupRestoreManualApp": "Server sa pri ďalšom spustení otvorí s obnovenými údajmi. Zavrite aplikáciu a znova ju otvorte. Keď bude opäť dostupný, táto aplikácia sa prihlási do účtu vlastníka servera.",
   "setupRestoreClosed": "Tento server je už nastavený. Prihláste sa.",
+  "setupRestoreRefusedAtStart": "Zálohu sa nepodarilo obnoviť: pri opätovnom spustení servera táto verzia nedokázala otvoriť údaje, ktoré záloha obsahovala, takže sa nič neobnovilo. Vyberte inú zálohu alebo nastavte tento server bez zálohy.",
   "setupRestoreFolderUnreadable": "Tento priečinok sa nepodarilo prečítať. Skontrolujte jeho úplnú cestu.",
   "setupRestoreFolderUnreadableContainer": "Nepodarilo sa prečítať ten priečinok. Tento server beží v kontajneri, takže nevie čítať cestu na tomto počítači. Zadajte cestu v {{folder}}, mieste pripojenom pre zálohy.",
   "setupRestoreFolderUnreadableDevice": "Tento priečinok sa nepodarilo načítať. Zvoľte ho znova.",

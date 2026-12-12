@@ -47,7 +47,9 @@
     "remove": "நீக்கு",
     "clearChosen": "அழி",
     "noPages": "முடிவுகள் இல்லை",
-    "unchoose": "{{name}}ஐ நீக்கு"
+    "unchoose": "{{name}}ஐ நீக்கு",
+    "sheet": "வடிகட்டிகள்",
+    "sortBy": "வரிசைப்படுத்து"
   },
   "date": {
     "today": "இன்று",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "புதிய தாவலில் திற",
-    "copyLink": "இணைப்பை நகலெடு",
     "commandSearch": "கட்டளைத் தேடல்",
     "commandSearchEdit": "குறுக்குவழியைத் திருத்த கிளிக் செய்யவும்",
     "commandSearchTipHeader": "எங்கும் தேடல்",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "முடிவுகள் இல்லை",
-    "inTrash": "சில முடிவுகள் நீக்கப்பட்ட பக்கங்களில் இருக்கலாம்.",
+    "inTrash": "நீக்கிய பக்கங்களில் நீங்கள் தேடுவது இருக்கலாம்",
     "searchTrash": "நீக்கப்பட்ட பக்கங்களைத் தேடு"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "தரவுத்தளம்",
     "databasePage": "தரவுத்தளம்"
   },
-  "copiedResultLink": "முடிவு இணைப்பு கிளிப்போர்டுக்கு நகலெடுக்கப்பட்டது",
-  "newTab": {
-    "placeholder": "புதிய தாவலில் திற…",
-    "newPage": "புதிய பக்கம்",
-    "card": {
-      "badge": "அமைப்புகள்",
-      "breadcrumb": "Leafen / புதிய பக்கம் உருவாக்கு",
-      "title": "புதிய பக்கம் உருவாக்கு",
-      "description": "புதிய Leafen பக்கத்தை உருவாக்கு"
-    }
-  }
+  "moreFiles_one": "மேலும் {{count}}",
+  "moreFiles_other": "மேலும் {{count}}"
 }

@@ -24,17 +24,15 @@ import { SidebarViewRows } from "./SidebarViewRows";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 /**
- * People among favorites, as Notion's sidebar lists a starred People (seen
- * 2026-11-16 in Chrome at 1440, a free workspace's owner): its person in a
+ * People among favorites: its person in a
  * ring and "People", "›" under the pointer to show its views — "• Directory
  * View", "• Card View", each opening People at it — and "⋯" alone (no "+":
  * People's rows are the server's). Pressing it opens People; its "⋯" is a
  * database's favorite menu under "데이터베이스" — 즐겨찾기 해제, 링크 복사,
- * 새 탭에서 열기, 사이드 보기에서 열기 and who edited it last (Notion's
- * "데이터베이스 사용법" opens Notion's help center, left out as a database's
- * menu leaves it). Its link is People's page's, which opens People.
- * ⌥-pressed or by "사이드 보기에서 열기" it opens beside the page open, as
- * Notion's (seen 2026-11-16 in two tabs at two times, PeoplePeek).
+ * 새 탭에서 열기, 사이드 보기에서 열기 and who edited it last. Its link is
+ * People's page's, which opens People.
+ * ⌥-pressed or by "사이드 보기에서 열기" it opens beside the page open
+ * (PeoplePeek).
  */
 export function SidebarFavoritePeopleRow({ page, link, session }: { page: Page; link: string; session: Session }) {
   const { t } = useTranslation(["rowMenu", "pageTreeItem"]);

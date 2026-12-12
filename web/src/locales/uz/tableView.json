@@ -10,6 +10,8 @@
   "editProperty": "Xususiyatni tahrirlash",
   "verified": "Tasdiqlangan",
   "verifiedUntil": "{{date}} gacha",
+  "verifiedForTip": "<name>{{name}}</name> tomonidan {{start}}dan {{end}}gacha ({{time}}) tasdiqlangan.",
+  "verifiedOnTip": "{{date}}da <name>{{name}}</name> tasdiqlagan",
   "verificationFilterVerified": "Tasdiqlangan",
   "verificationFilterExpired": "Muddati o‘tgan",
   "verificationFilterEmpty": "Bo‘sh",

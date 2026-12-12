@@ -5,12 +5,12 @@ import styles from "./PublicNotFound.module.css";
 
 /**
  * A public address that leads nowhere — a site taken down, a share link
- * turned off or mistyped — as Notion's (seen 2026-10-08): the product's name
+ * turned off or mistyped: the product's name
  * in the corner and a short "페이지 찾지 못함" in the middle, with nothing to
  * retry or report, since the visitor usually has no account.
  */
 export function PublicNotFound({ branded = true }: {
-  /** False on a published site with Leafen's branding off, which names no Leafen (2026-10-16). */
+  /** False on a published site with Leafen's branding off, which names no Leafen. */
   branded?: boolean;
 }) {
   const { t } = useTranslation("sharedPageView");

@@ -5,8 +5,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database's view keeps who made it and who last changed it, as Notion's
-// view object names them (seen 2026-11-11): the person whose change wrote
+// A database's view keeps who made it and who last changed it, as the
+// API's view object names them: the person whose change wrote
 // it, a connection's bot for one a connection made or changed
 // (connection_authorship.go), and no one for the first view of a database
 // the API made. A view from before reads as made and last changed by the

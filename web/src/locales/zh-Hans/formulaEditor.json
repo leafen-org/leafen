@@ -6,6 +6,7 @@
   "preview": "预览：",
   "previewSearch": "搜索",
   "pickPreview": "选择页面",
+  "previewSheetTitle": "预览页面的函数结果",
   "noRows": "没有可预览的页面",
   "syntaxCheck": "语法验证",
   "valid": "有效",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}”不是 {{name}}() 能识别的日历。Leafen 支持：{{calendars}}。",
     "numberFormat": "无效数字格式“{{format}}”。",
     "unsafePattern": "正则表达式不能重复一个本身已经在重复的分组，例如 (a+)+。",
-    "libraryCall": "无法运行 {{name}}()。"
+    "libraryCall": "无法运行 {{name}}()。",
+    "cycle": "此公式会读取其自身，因此无法计算出一个值。"
   },
   "operators": {
     "plus": "将两个值相加。",

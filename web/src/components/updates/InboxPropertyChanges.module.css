@@ -1,0 +1,54 @@
+/* A row change's properties under its sentence: each its icon and name, 12px in the
+   faint grey, 7px down a 21px line; under it, 4px on, its value in 14px on a
+   21px line in the secondary grey, 1.5px into its 24px row, the next
+   property 5px under it; the words added blue on a faint blue mark, as
+   the page's updates tab draws them. */
+.changes {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.change {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 21px;
+  min-width: 0;
+  padding-top: 7px;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 14px;
+}
+
+.name svg {
+  flex: 0 0 auto;
+  color: var(--icon-secondary);
+}
+
+.value {
+  min-width: 0;
+  padding-block: 1.5px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 21px;
+  overflow-wrap: anywhere;
+}
+
+.value [data-added] {
+  color: var(--c-accent-blue);
+  background: var(--action-mark-blue-bg);
+}
+
+/* A cleared value: its old one struck and faded. */
+.value[data-change="cleared"] {
+  text-decoration: line-through;
+  opacity: 0.4;
+}

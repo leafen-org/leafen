@@ -319,6 +319,10 @@ func (ids notionBundleIDs) outbound(answer []byte) ([]byte, error) {
 	if err := ids.exactTimes(value); err != nil {
 		return nil, err
 	}
+	// Its people kept by name, with their emails (notion_bundle_kept_emails.go).
+	if err := ids.keptEmails(value); err != nil {
+		return nil, err
+	}
 	candidates := []string{}
 	notionBundleStrings(value, func(text string) string { candidates = append(candidates, text); return text })
 	shown, err := ids.shownIDs(candidates)

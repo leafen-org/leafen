@@ -28,9 +28,9 @@ export function createDefaultFormViewConfig(
     icon: overrides.icon ?? "",
     cover: overrides.cover ?? "",
     questions,
-    // A new form's button text and thanks are empty, showing Notion's words
+    // A new form's button text and thanks are empty, showing the default words
     // in the reader's language ("제출", a thanks heading, a line that the answer went in),
-    // and its thanks offer no "다른 응답 제출하기" (seen 2026-11-08).
+    // and its thanks offer no "다른 응답 제출하기".
     submit: {
       buttonLabel: "",
       confirmationTitle: "",
@@ -76,12 +76,11 @@ function normalizedText(value: unknown) {
 }
 
 /**
- * A number question's answer as Notion's form reads it (seen 2026-12-02 in
- * Chrome, the answers saved and read back): text of digits, points, commas,
+ * A number question's answer as the form reads it: text of digits, points, commas,
  * minus signs and an exponent's "e" alone, read as a number cell reads what
  * is typed into it (readTypedNumber) — "5,000,000" 5000000, "1,5" 1.5,
- * "1.234,56" 1234.56, "1e3" 1000, "5-" 5, "5.000.000" 5 in English as
- * Notion's, 5000000 for one who writes a decimal comma as the cell reads it.
+ * "1.234,56" 1234.56, "1e3" 1000, "5-" 5, "5.000.000" 5 in English,
+ * 5000000 for one who writes a decimal comma as the cell reads it.
  * With anything else in it — a currency's sign or word, a space, a plus, a
  * slash, a letter — it is no number ("€5000", "5000원", "5 000 000", "+5",
  * "1/2", "5 Mio", "abc12"), which the form says under it. Digits of any

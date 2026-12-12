@@ -312,7 +312,7 @@ func admitBlockMoveOf(
 			payload["copyParent"] = input.PlaceParent
 			payload["copyAfter"] = input.PlaceAfter
 		}
-		payloadJSON, err := json.Marshal(payload)
+		payloadJSON, err := json.Marshal(withJobConnection(pageHistoryConnectionOf(txApp), payload))
 		if err != nil {
 			return err
 		}

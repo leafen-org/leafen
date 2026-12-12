@@ -8,9 +8,9 @@ import { keptItems } from "@/lib/rowsReplaced";
  * elsewhere — and a new list of the same 100,000 rows made each time had all
  * that the table works out from its rows (their pages, their order, their
  * identities) worked out again, some 1.3 seconds of the main thread each
- * time (2026-11-11). The same list read gives the same part, so those stay;
- * a list with rows changed in place gives its part changed alike, or the
- * list itself when it is all the source's (lib/rowsReplaced.ts).
+ * time. The same list read gives the same part, so those stay; a list with
+ * rows changed in place gives its part changed alike, or the list itself
+ * when it is all the source's (lib/rowsReplaced.ts).
  */
 const slices = new Map<string, WeakMap<readonly object[], readonly object[]>>();
 
@@ -27,7 +27,7 @@ export function ofDataSource<T extends { dataSourceId: string; id: string }>(ite
 // The last parts given of each source, which a part read from a list made
 // some other way (a row made, its list built anew) is when it holds the
 // same items: the views of another database on the page then draw nothing
-// again for it (2026-11-14: the other database's rows were a new list).
+// again for it.
 const recentParts = new Map<string, (readonly object[])[]>();
 
 function steady<T extends object>(key: string, list: readonly T[], kept: WeakMap<readonly T[], readonly T[]>, part: readonly T[]): readonly T[] {
@@ -76,9 +76,9 @@ const readGraphs = new WeakMap<readonly GraphProperty[], WeakMap<readonly GraphR
 
 /**
  * The part of a page's graph a database's views read (sourcesRead), the same
- * while those rows are: a row made in another database on the page drew
- * this one's views again, every row of them (2026-11-14), as what they
- * filter, sort and show by was the page's whole graph.
+ * while those rows are: a row made in another database on the page drew this
+ * one's views again, every row of them, as what they filter, sort and show
+ * by was the page's whole graph.
  */
 export function graphReadBy<G extends SourceGraph>(graph: G, sourceIds: readonly string[]): SourceGraph {
   const key = sourcesRead(graph.properties, sourceIds);

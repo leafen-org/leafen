@@ -11,19 +11,19 @@ export type PersonDirectoryEntry = {
   displayName?: string | null;
   email?: string | null;
   avatar?: string | null;
-  /** An organization suspended the person; Notion crosses out their picture. */
+  /** An organization suspended the person; their picture is crossed out. */
   suspended?: boolean | null;
   /** When the account came to this server: what tells apart two of one name with no email. */
   joinedAt?: string | null;
   /**
-   * A connection's bot a person value names, as Notion's people take an
-   * integration's, or an app's own account (the server's lookup says so):
+   * A connection's bot a person value names, an integration's, or an app's
+   * own account (the server's lookup says so):
    * named and pictured as a connection, never "〈name〉님", never offered to pick.
    */
   bot?: boolean | null;
   /**
    * Someone invited into a person value before an account of theirs, named
-   * by their address, as Notion's invite puts them into the cell at once.
+   * by their address, so an invite puts them into the cell at once.
    */
   invitee?: boolean | null;
   /** A former guest People keeps as deactivated: named, never offered to pick, their mention opening nothing. */
@@ -73,13 +73,13 @@ const askedPeople = new Set<string>();
 
 /**
  * Who a page Leafen makes on its own is by — a repeating template's, a
- * scheduled automation's — named and pictured as Leafen, as Notion shows its
- * own as "Notion" with its mark (seen 2026-11-02). No one signs in as it.
+ * scheduled automation's — named and pictured as Leafen, so no person is
+ * taken for its maker. No one signs in as it.
  */
 export const LEAFEN_SYSTEM_USER_ID = "leafen-system";
 const LEAFEN_SYSTEM_NAME = "Leafen";
 const LEAFEN_SYSTEM_AVATAR = "/mark-128.png";
-/** Who an anonymous form response is by, "익명" with a masked face, as Notion's (seen 2026-11-05). */
+/** Who an anonymous form response is by, "익명" with a masked face. */
 export const LEAFEN_ANONYMOUS_USER_ID = "leafen-anonymous";
 const LEAFEN_ANONYMOUS_AVATAR = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><rect width="20" height="20" rx="10" fill="#8e8b86"/><path fill="#fff" d="M4 9h12v1.2H4zM6.2 8.2l.9-3.4h5.8l.9 3.4zM7.2 11.4a2 2 0 1 0 0 4 2 2 0 0 0 1.9-1.3h1.8a2 2 0 1 0 0-1.4H9.1a2 2 0 0 0-1.9-1.3z"/></svg>')}`;
 let waitingPeople: string[] = [];
@@ -348,7 +348,7 @@ const joinedDay = (joinedAt: string) => joinedDate(joinedAt).toDateString();
  * picked or named: their email where they have one, else when they came to
  * this server — the day, and the time too when the other came the same day.
  * Null when no one else here has the name (2026-11-05: two email-less
- * "합성 멤버" read alike in the @ menu; Notion's people all have emails).
+ * "합성 멤버" read alike in the @ menu).
  */
 export function personDistinction(id: string): string | null {
   const person = peopleByUserId.get(id);
@@ -439,8 +439,8 @@ export function mentionedBlockKey(pageId: string, blockId: string) {
 const UNWORDED_BLOCK_MENTION = "Untitled";
 
 /**
- * A mention of a block as it reads now, as Notion's draws one (seen
- * 2026-11-11): its page's title, " - " and the block's words now, "제목 없음"
+ * A mention of a block as it reads now: its page's title, " - " and the
+ * block's words now, "제목 없음"
  * for a block without them; the words it was written with until the block
  * is read. One whose page is known by neither stays as it is (a published
  * page's, which comes named so).
@@ -462,8 +462,8 @@ function sameTitles(next: ReadonlyMap<string, string>, shown: ReadonlyMap<string
 }
 
 /**
- * A mention as it reads now: a page's or a database's by its title, which it follows as Notion's
- * does (seen 2026-11-03); a page the reader's list doesn't have by its title as read once it is on
+ * A mention as it reads now: a page's or a database's by its title, which it follows; a page the
+ * reader's list doesn't have by its title as read once it is on
  * screen (markedMentionTitles.ts), the name it was written with until then, and one still closed
  * to the reader reads "사용 권한 없음", or "찾을 수 없음" when nothing answers to it
  * (closedMentions.ts), one closed or gone since its words came too (mentionClosedSince). A person's by withCurrentPersonName.
@@ -491,8 +491,8 @@ export function withCurrentPublishedMentionName<T extends { mention?: string; us
 }
 
 /**
- * A person mention as it reads now (2026-10-20): "@" and the person's name, which follows the person's renames, as
- * Notion's mention does; the name it was written with stands for a person the directory doesn't know — a deleted
+ * A person mention as it reads now (2026-10-20): "@" and the person's name, which follows the person's renames; the
+ * name it was written with stands for a person the directory doesn't know — a deleted
  * account, someone the reader can't see, a Notion person not mapped yet — who is asked for once.
  */
 export function withCurrentPersonName<T extends { mention?: string; userId?: string; text?: string }>(span: T): T {
@@ -531,8 +531,8 @@ export function personLabel(id: string, currentUserId?: string, ownSuffix = true
   return unknownPersonLabel();
 }
 
-/** Who last edited, as a page menu's foot names them: by name, as Notion's
- * does even for the reader (seen 2026-10-08), else as actorLabel would. */
+/** Who last edited, as a page menu's foot names them: by name, even for the
+ * reader, else as actorLabel would. */
 export function editorName(id: string | null | undefined, currentUserId: string) {
   return (id ? personName(id) : "") || actorLabel(id, currentUserId);
 }

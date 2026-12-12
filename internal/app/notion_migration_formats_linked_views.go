@@ -9,10 +9,11 @@ import "ganigeorgiev.com/pocketbase/dbx"
 // and listed as read but not saved (2026-11-23, a synthetic Notion: the views
 // linked in rows made from a template, read whole, came back not saved).
 
-// linkedViewReferences are what the views a change saves may name on their
-// sources' pages: each source on another page, and the properties of it the
-// view names.
-func (matcher *notionMigrationFormatsMatcher) linkedViewReferences(
+// changeReferences are what a change may name on other pages: for each view
+// it saves, the view's source on another page and the properties of it the
+// view names; for each relation property it saves, the data source the
+// relation points at (notion_migration_formats_relation_targets.go).
+func (matcher *notionMigrationFormatsMatcher) changeReferences(
 	pageID string, operations []graphOperation,
 ) (notionGraphApplyReferences, error) {
 	references := notionGraphApplyReferences{}
@@ -43,7 +44,7 @@ func (matcher *notionMigrationFormatsMatcher) linkedViewReferences(
 			}
 		}
 	}
-	return references, nil
+	return references, matcher.relationTargets(pageID, operations, &references)
 }
 
 // viewDatabase is the Notion database whose properties a view's settings

@@ -44,7 +44,7 @@ function spanMarks(span: TextSpan, schema: Schema, atom = false) {
   for (const [key, type] of Object.entries(booleanMarks)) {
     if (span[key as keyof TextSpan] && schema.marks[type]) marks.push(schema.marks[type].create());
   }
-  // A text color and a background are two marks, as Notion keeps both.
+  // A text color and a background are two marks, so a line keeps both.
   const { color, background } = textSpanColors(span);
   if (color) marks.push(schema.marks.nativeColor.create({ stringValue: color }));
   if (background && schema.marks.nativeBackground) marks.push(schema.marks.nativeBackground.create({ stringValue: background }));

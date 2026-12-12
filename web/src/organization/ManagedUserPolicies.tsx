@@ -13,12 +13,11 @@ import { styles as settingsStyles } from "@/components/settings/workspaceSetting
 import { AppSelect } from "@/components/AppSelect";
 
 /**
- * Identity → 사용자 관리's policies, as Notion's rows (seen 2026-10-02 behind
- * its upgrade; its help read the same day): "관리 대상 사용자의 프로필 편집
- * 허용", "외부 워크스페이스 액세스" and "세션 기간" (an hour to 180 days).
- * Notion's support access row is its own staff's.
+ * An SSO connection's managed user policies, on the server management page:
+ * "관리 대상 사용자의 프로필 편집 허용", "외부 워크스페이스 액세스" and
+ * "세션 기간" (an hour to 180 days).
  */
-export function ManagedUserPolicies({ session, organizationId }: { session: Session; organizationId: string }) {
+export function ManagedUserPolicies({ session, connectionId }: { session: Session; connectionId: string }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [policies, setPolicies] = useState<Policies | null>(null);
   const [busy, setBusy] = useState(false);
@@ -26,19 +25,19 @@ export function ManagedUserPolicies({ session, organizationId }: { session: Sess
 
   useEffect(() => {
     const controller = new AbortController();
-    readManagedUserPolicies(session, organizationId, controller.signal)
+    readManagedUserPolicies(session, connectionId, controller.signal)
       .then(setPolicies)
       .catch((failure) => {
         if (!controller.signal.aborted) setError(settingsErrorMessage(failure, t("managedUserPoliciesFailed")));
       });
     return () => controller.abort();
-  }, [organizationId, session, t]);
+  }, [connectionId, session, t]);
 
   async function change(next: Partial<Policies>) {
     setBusy(true);
     setError("");
     try {
-      setPolicies(await changeManagedUserPolicies(session, organizationId, next));
+      setPolicies(await changeManagedUserPolicies(session, connectionId, next));
     } catch (failure) {
       setError(settingsErrorMessage(failure, t("managedUserPoliciesFailed")));
     } finally {

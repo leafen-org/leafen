@@ -28,6 +28,12 @@ type notionMarkdownRepair struct {
 	// inline are the block tags, standing in text or on their lines, in
 	// order (trailing).
 	inline []notionMarkdownInlineBlockTag
+	// open is the block tags left open as openTags read them, for the first
+	// openFor of inline: tags are only added to them, and each tag's line
+	// asking for them read them all again — a sixth of the time of an
+	// agent's line added to a page of 5,000 blocks.
+	open    []string
+	openFor int
 	// parsed is what the reading of the tags says after the warnings above:
 	// their attributes and <details>, in order (attributes).
 	parsed []notionMarkdownWarning

@@ -18,12 +18,12 @@ import (
 )
 
 // A workspace's member or owner makes personal access tokens for the Public
-// API in the settings' Developer item, as in Notion (seen 2026-10-02): a
+// API in the settings' Developer item: a
 // token has a name and lasts 7, 30, 90 or 180 days or a year, acts as its
 // maker in its workspace, and shows its secret only once, when it is made.
 // The maker lists and revokes their own tokens here; the workspace's owner
-// lists (`?scope=workspace`) and revokes all of them, as Notion's "모든 개인
-// 액세스 토큰" in the connections' "관리" does. A token can only use
+// lists (`?scope=workspace`) and revokes all of them, as "모든 개인 액세스
+// 토큰" in the connections' "관리" does. A token can only use
 // the Public API ("notion-api"); Leafen has no Workers. Guests
 // can't make one, and the schema's triggers revoke a maker's tokens when
 // they leave the workspace (notion_personal_access_token_schema.go).
@@ -55,7 +55,7 @@ var (
 	errPersonalAccessTokenOwners   = errors.New(errorCodePersonalAccessTokenOwners)
 )
 
-// The lifetimes Notion offers; a year ends on the same date a year later.
+// The lifetimes offered; a year ends on the same date a year later.
 // errPersonalAccessTokenWorkspace is a workspace in the path that isn't one.
 var errPersonalAccessTokenWorkspace = refuse(errPersonalAccessTokenInvalid, "the workspace ID in the path isn't a workspace's id")
 
@@ -112,6 +112,7 @@ func registerPersonalAccessTokenRoutes(event *core.ServeEvent) {
 		Bind(apis.BodyLimit(personalAccessTokenBodyBytes))
 	event.Router.POST(apiRoot+personalAccessTokenRevokePath, revokePersonalAccessToken).
 		Bind(apis.BodyLimit(personalAccessTokenBodyBytes))
+	registerPersonalAccessTokenRename(event)
 }
 
 func personalAccessTokenWorkspaceID(event *core.RequestEvent) (string, bool) {

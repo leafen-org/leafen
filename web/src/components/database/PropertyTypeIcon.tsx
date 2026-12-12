@@ -39,19 +39,19 @@ type RetainedPropertyType =
   | "place";
 
 /**
- * A formula name's mark on its chips where no property's is its: a list's
- * "[ ]" and "?" for one of a type that can't be told — an automation
- * variable's, as Notion's chips show them (seen 2026-11-21) — and the page an
- * earlier step adds its step's place in a dark round, "❶ 페이지 추가됨"
- * (seen 2026-12-04 in two tabs).
+ * A formula name's mark on its chips where no property's is its: a list's "[
+ * ]" and "?" for one of a type that can't be told — an automation variable's
+ * — and the page an earlier step adds its step's place in a dark round, "❶
+ * 페이지 추가됨"
+ * .
  */
 export type FormulaValueMark = "value_list" | "value_unknown" | `step_${number}`;
 
 /**
- * The class that draws a property's mark at Notion's size where it stands in
- * a 20px place ("regular"): Notion's 16px box drawn 1.2 times, 19.2, about
- * the place's middle (PropertyTypeIcon.module.css) — its type's mark, an icon
- * it was given or a mark standing in for it alike.
+ * The class that draws a property's mark at its size where it stands in a
+ * 20px place ("regular"): a 16px box drawn 1.2 times, 19.2, about the
+ * place's middle (PropertyTypeIcon.module.css) — its type's mark, an icon it
+ * was given or a mark standing in for it alike.
  */
 export function propertyMarkClass(size: LeafenIconSize): string | undefined {
   return size === "regular" ? styles.regular : undefined;
@@ -60,7 +60,7 @@ export function propertyMarkClass(size: LeafenIconSize): string | undefined {
 /**
  * The class for the 28px button by a property's name field — the column
  * menu's head, a database page's "속성 추가" tile, the view settings' "새
- * 속성": the regular mark in it drawn 16.8, Notion's 14px box at 1.2
+ * 속성": the regular mark in it drawn 16.8, a 14px box at 1.2
  * (PropertyTypeIcon.module.css).
  */
 export const propertyNameButtonClass = styles.nameButton;
@@ -72,9 +72,9 @@ export function PropertyTypeIcon({
   type: RetainedPropertyType | GraphValueType | FormulaValueMark;
   size?: LeafenIconSize;
 }) {
-  // Each kind's mark as Notion's type list, column heads and pills draw it, drawn after where Notion's puts its ink
-  // (propertyTypeMarks), the same in every place a property's type is marked; a select and a date are drawn to
-  // Notion's place in their box already, and the kind Notion has not (last visited) is an eye.
+  // Each kind's mark, column heads and pills draw it, placed in its box as propertyTypeMarks sets its ink, the
+  // same in every place a property's type is marked; a select and a date are so placed in their box already, and
+  // the last-visited kind is an eye.
   const p = { size, className: propertyMarkClass(size), "aria-hidden": true } as const;
   if (type === "title") return <TitleTypeMark {...p} />;
   if (type === "rich_text") return <TextTypeMark {...p} />;

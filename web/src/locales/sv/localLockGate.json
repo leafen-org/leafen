@@ -7,5 +7,8 @@
   "continueOnlineHint": "”Fortsätt endast online” håller den här enhetens låsta offlineändringar krypterade – de stannar på den här enheten och synkroniseras inte förrän du låser upp dem med rätt lösenfras.",
   "wrongPassphrase": "Lösenfrasen stämmer inte",
   "unsupportedBrowser": "Lokalt lås är inte tillgängligt i den här webbläsaren",
-  "unsupportedBrowserApp": "Lokalt lås är inte tillgängligt i den här appen"
+  "unsupportedBrowserApp": "Lokalt lås är inte tillgängligt i den här appen",
+  "awayHint": "Det går inte att nå servern just nu. Endast online – ingen sida öppnas förrän den går att nå igen.",
+  "onlineOnlyAwayTitle": "Den här fliken är endast online",
+  "onlineOnlyAway": "Inget visas medan servern inte går att nå. Lås upp för att öppna sidorna som finns på den här enheten."
 }

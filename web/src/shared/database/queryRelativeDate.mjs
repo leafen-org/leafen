@@ -89,11 +89,10 @@ function shiftedClampedUtcDay(value, count, unit) {
 
 /**
  * The days a relative value covers, from `start` up to but not including
- * `end`, as Notion's (seen 2026-10-01): "이번" is the calendar day, week,
- * month or year holding today, a week from the day the reader's weeks start
- * on — Sunday, or Monday where they start their weeks on Monday (seen
- * 2026-12-01 in two tabs: with it on, "이번 주" on a Tuesday kept Monday to
- * Sunday, in its calendar and its rows); "지난 N" runs from N units before
+ * `end`: "이번" is the calendar day, week, month or year holding today, a
+ * week from the day the reader's weeks start on — Sunday, or Monday where
+ * they start their weeks on Monday ("이번 주" on a Tuesday then keeps Monday
+ * to Sunday, in its calendar and its rows); "지난 N" runs from N units before
  * today to today and "다음 N" from today to N units after, both ends
  * included.
  *
@@ -189,8 +188,8 @@ export function relativeDateFilterDays(operator, referenceDay, filterValue, week
 
 /**
  * The days a day condition's value may name from today instead of a date, as
- * Notion's "사용자 지정 날짜 ⌄" choices (seen 2026-11-11: "1주 전" reads back
- * through its API as before "one_week_ago"), each today shifted; a month
+ * the "사용자 지정 날짜 ⌄" choices ("1주 전" reads back through the API as
+ * before "one_week_ago"), each today shifted; a month
  * clamps to its last day (the server's databaseQueryRelativeFilterDays).
  */
 export const RELATIVE_FILTER_DAYS = Object.freeze([

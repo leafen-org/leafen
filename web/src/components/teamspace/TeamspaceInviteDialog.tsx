@@ -40,7 +40,7 @@ export function TeamspaceInviteDialog({ controller, skippable = false, onClose }
     initialFocus: inputRef,
   });
   const selected = controller.selected;
-  // "초대 링크 복사", as Notion's help has it, while the teamspace's link is on.
+  // "초대 링크 복사", while the teamspace's link is on.
   const inviteLink = useTeamspaceInviteLink(controller.session, controller.workspaceId, selected?.id ?? null,
     Boolean(selected && controller.canInviteSelected));
   const members = new Set(controller.members.map(keyOf));
@@ -84,15 +84,14 @@ export function TeamspaceInviteDialog({ controller, skippable = false, onClose }
         </h2>
         <div className={styles.inviteBox} data-has-chips={chosen.length ? "true" : undefined}>
           <span className={styles.inviteEntries}>
-          {/* A chip's × leaves the focus with no field, the next key going nowhere, as Notion's (seen 2026-11-16
-              at 1440 after the press only: "q" typed after it reached nothing, the focus on BODY). */}
+          {/* A chip's × leaves the focus with no field, the next key going nowhere. */}
           <span className={styles.chips}>{chosen.map((item) => <span key={keyOf(item)} className={styles.chip} data-teamspace-invite-chip>
             <span>{item.label}</span>
             <button type="button" aria-label={t("inviteDialog.removeChip", { name: item.label })} disabled={busy} data-focus-leaves
               onClick={() => setChosen((current) => current.filter((other) => keyOf(other) !== keyOf(item)))}>
               <XMarkIcon size="small" aria-hidden="true" /></button>
           </span>)}</span>
-          {/* An address field, as Notion's (type email, seen 2026-11-16): a phone's email keyboard, small letters. */}
+          {/* An address field: a phone's email keyboard, small letters. */}
           <input ref={inputRef} value={query} placeholder={chosen.length ? "" : t("inviteDialog.placeholder")} disabled={busy}
             inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
             role="combobox" aria-expanded={candidates.length > 0} aria-controls={`${titleId}-people`} aria-label={t("inviteDialog.placeholder")}
@@ -135,7 +134,7 @@ export function TeamspaceInviteDialog({ controller, skippable = false, onClose }
               <LinkIcon size="small" aria-hidden="true" />{t("inviteDialog.copyLink")}
             </button>
           ) : null}
-          {/* Just made, a teamspace with no one chosen yet offers only to skip, as Notion's. */}
+          {/* Just made, a teamspace with no one chosen yet offers only to skip. */}
           {skippable && !chosen.length
             ? <button type="button" className={styles.skip} disabled={busy} onClick={onClose}>{t("inviteDialog.skip")}</button>
             : <button type="button" className={styles.invite} disabled={!chosen.length || busy} onClick={() => void invite()}>{t("inviteDialog.invite")}</button>}

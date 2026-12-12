@@ -10,7 +10,7 @@ import type { CommentFieldHandle } from "./CommentRichField";
 import { onCommentPage } from "./commentPageContext";
 import { openDiscussionSide } from "./discussionSide";
 import { useThreadMenuActions } from "./commentMenus";
-import { quoteText } from "./commentModel";
+import { commentPropertyId, quoteText } from "./commentModel";
 import { CommentQuoteWords } from "./CommentQuoteWords";
 import { useShownBlockText } from "./shownBlockText";
 import { suggestionFacts } from "./suggestionModel";
@@ -40,7 +40,7 @@ type ThreadCardProps = {
   /**
    * Flat under a page's title, the title discussion whose view its "▯ 열기"
    * opens it in (DiscussionSide): none in a feed post's discussion or "모든
-   * 토론", as Notion's.
+   * 토론".
    */
   sideOwner?: string;
   /** Drawn in that view of its own (DiscussionSideView). */
@@ -94,11 +94,10 @@ const ThreadCard = memo(function ThreadCard({
   submittingReply: boolean;
   replyAttachments: CommentAttachmentDraft;
 }) {
-  // Listed, as Notion's: a comment on text quotes the text and one on a block
-  // the block's text; a suggestion quotes nothing over its summary (seen
-  // 2026-11-22 twice at 1440), and the page's own thread nothing, drawn as
-  // under the page's title (seen 2026-11-25 in Chrome at 1440, two tabs).
-  // One that lost what it was left on says so in place of its words, as Notion's (seen 2026-11-27; comment_original_gone.go).
+  // Listed: a comment on text quotes the text and one on a block
+  // the block's text; a suggestion quotes nothing over its summary, and the page's own thread nothing, drawn as
+  // under the page's title.
+  // One that lost what it was left on says so in place of its words (comment_original_gone.go).
   const { t } = useTranslation("commentsPanel");
   const suggested = listed && suggestionFacts(comment) !== null;
   const textQuote = suggested ? "" : quoteText(comment.body);
@@ -106,8 +105,7 @@ const ThreadCard = memo(function ThreadCard({
   const listedQuote = !listed ? undefined : suggested ? null : comment.originalGone ? t("originalGone")
     : textQuote ? <CommentQuoteWords body={comment.body} /> : (comment.blockId ? blockText : null) || null;
   // Listed, a thread on the page's text pressed, or any reopened, opens its
-  // reply row with the caret in it (Notion's, seen 2026-11-25 in two tabs:
-  // pressed, a block's thread took a letter typed; a page's own took none):
+  // reply row with the caret in it:
   // the card does as the press says (CommentCard's openReply).
   const { say, changeThreadState, copyThreadLink } = useThreadMenuActions(actions, comment, linkTarget, onStatus);
   // Under a page's title its "▯ 열기" opens it in a view of its own, drawn as
@@ -132,20 +130,21 @@ const ThreadCard = memo(function ThreadCard({
         onSelect?.(comment);
         return Boolean(listed && comment.blockId);
       }} onStartReply={() => actions.startReply(comment)}
-      // A listed thread's "↩" leaves the thread chosen before it chosen (Notion's, seen 2026-11-25 in two tabs).
+      // A listed thread's "↩" leaves the thread chosen before it chosen.
       alone={alone} onOpenSide={opensSide}
       onReplyDraft={replyDraft.set}
       onSubmitReply={() => void actions.submitReply(comment)}
       onToggleResolved={() => {
         actions.toggleResolved(comment);
         // Reopened in the list it is chosen, the caret in its reply box, the
-        // page and its address left where they are, as Notion's (seen
-        // 2026-11-15 by the strike for a block's and a text's thread); in its
+        // page and its address left where they are; in its
         // own view the caret goes into its reply row too, by its card's "다시
-        // 열기" or its own button (Notion's, seen 2026-11-25 in Chrome at
-        // 1440, two tabs — one letter typed after the press went there).
+        // 열기" or its own button. A database value's thread reopened in the
+        // list opens its reply row and leaves the focus on the button pressed,
+        // now its "해결", which Enter presses again.
         if (!comment.resolved) return false;
         onSelect?.(comment);
+        if (onSelect && commentPropertyId(comment.body)) return "row";
         return Boolean(onSelect || alone);
       }}
       onSettleSuggestion={(decision) => actions.settle(comment, decision)}

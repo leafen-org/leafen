@@ -11,11 +11,11 @@ import (
 	"github.com/google/uuid"
 )
 
-// A Notion wiki's page sits as a page block in the body of the page it is
-// under in the wiki — the wiki's home for one at its top — however it was
-// made (seen 2026-11-11: from that body's "/페이지", the sidebar's "+" and a
-// view's new page, each at the end of the body), and its block goes with it
-// when it moves. Here a wiki's page is its database's, so its block is a
+// A wiki's page sits as a page block in the body of the page it is under in
+// the wiki — the wiki's home for one at its top — however it was made (from
+// that body's "/페이지", the sidebar's "+" or a view's new page, each at the
+// end of the body), and its block goes with it when it moves. A wiki's page
+// is its database's, so its block is a
 // link marked as the wiki's (child_page_block_moves.go): each page of a wiki
 // keeps one, in the body of the page above it.
 
@@ -166,15 +166,21 @@ type wikiPageLink struct {
 	PageID string `db:"page_id"`
 }
 
-// wikiPageLinkBlocks reads the marked links to a page, wherever they are.
+// wikiPageLinkBlocks reads the marked links to a page, wherever they are in
+// the owner's workspaces: found by the links to the page the blocks' page
+// references keep (page_text_references.go), as reading the owner's every
+// block for them read a workspace whole each time a wiki's page moved.
 func wikiPageLinkBlocks(app core.App, ownerID, pageID string) ([]wikiPageLink, error) {
 	links := []wikiPageLink{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]], [[page_id]] FROM {{leafen_blocks}}
-		WHERE [[owner]] = {:owner} AND [[type]] = 'link_to_page' AND json_valid([[content]])
-			AND json_extract([[content]], '$.childPageId') = {:page}
-			AND IFNULL(json_extract([[content]], '$.` + wikiPageLinkMark + `'), 0) = 1
-		ORDER BY [[page_id]], [[id]]
+		SELECT [[block]].[[id]], [[block]].[[page_id]] FROM {{leafen_block_page_references}} AS [[reference]]
+		CROSS JOIN {{leafen_blocks}} AS [[block]] ON [[block]].[[id]] = [[reference]].[[block_id]]
+		WHERE [[reference]].[[workspace_id]] IN (SELECT [[id]] FROM {{leafen_workspaces}} WHERE [[owner]] = {:owner})
+			AND [[reference]].[[target_page_id]] = {:page}
+			AND +[[block]].[[owner]] = {:owner} AND [[block]].[[type]] = 'link_to_page' AND json_valid([[block]].[[content]])
+			AND json_extract([[block]].[[content]], '$.childPageId') = {:page}
+			AND IFNULL(json_extract([[block]].[[content]], '$.` + wikiPageLinkMark + `'), 0) = 1
+		ORDER BY [[block]].[[page_id]], [[block]].[[id]]
 	`).Bind(dbx.Params{"owner": ownerID, "page": pageID}).All(&links)
 	return links, err
 }
@@ -238,8 +244,8 @@ func placeWikiPageLast(app core.App, ownerID, workspaceID, pageID, sourceID, hol
 }
 
 // placeAddedWikiPagesLast puts each page of a wiki a person added in its
-// views last under the page above it, as Notion's sidebar lists a view's new
-// page after the others, in the order of that page's body (seen 2026-11-11).
+// views last under the page above it, the sidebar listing a view's new page
+// after the others, in the order of that page's body.
 func placeAddedWikiPagesLast(app core.App, rowIDs []string) error {
 	if len(rowIDs) == 0 {
 		return nil

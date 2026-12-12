@@ -6,20 +6,18 @@ import { routeInfoFromPath, usePathname } from "@/lib/router";
 import type { Page, Session } from "@/types";
 import { readSearchKeywords, searchKeywordsHeld, searchKeywordWord, type SearchKeywords } from "./searchModel";
 
-/** As many pages as a picker lists before it is searched, about Notion's (44, seen 2026-11-16). */
+/** As many pages as a picker lists before it is searched. */
 const SCOPE_RESULTS = 50;
 
 /**
  * The pages a "검색 범위" picker lists, the search window's and the trash's
- * alike, as Notion's (seen 2026-11-16 at 1440, its two pickers listing the
- * same pages in the same order, the search window's "오늘 · 어제 …" list's
- * order): the page on screen first, then the pages the reader visited,
+ * alike: the page on screen first, then the pages the reader visited,
  * newest first, then the rest, edited last first. Typed, the pages whose
  * title the search window finds by its words (searchKeywordsHeld, folded as
  * it folds: "strasse" lists "Straße", "aero" "Ærø", "иод" "йод"; a word's
  * front, not its inside: "morv" lists "Morvenalq", "venal" nothing), those
  * holding every word before those holding some ("strasse zzqv" lists
- * "Straße") — Notion's, seen 2026-11-16 — each in the same order. None in
+ * "Straße"), each in the same order. None in
  * the trash or under a page in it (outOfTrashIn). The visits are read as the
  * picker opens.
  */

@@ -1,6 +1,5 @@
 /* A tool its page has nothing for stays in its place faded, unpressable and
-   unlit under the pointer: "내 작업"'s search before it has a source, as
-   Notion's (seen 2026-11-15 at 1440: opacity 0.4, the default pointer). */
+   unlit under the pointer: "내 작업"'s search before it has a source. */
 .inert:disabled {
   background: transparent;
   color: var(--icon-secondary);

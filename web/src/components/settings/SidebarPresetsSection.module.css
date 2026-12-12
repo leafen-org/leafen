@@ -1,9 +1,9 @@
-/* Notion's settings "Sidebar" (seen 2026-10-11): "Tab presets" with "New tab"
+/* The settings' "Sidebar": "Tab presets" with "New tab"
    at its right over a 1px line; the presets in a column, each a 52px row
    (icon, 14px/500 name over a 12px "Created by"), the chosen one shaded,
    with "Default ▾" in blue and "⋯"; beside it a shaded panel with the
    preset's name in a field and what its tab holds, 14px rows. */
-/* A preset's own icon in Notion's gray icon color in the list, head and preview (2026-11-18: #d3d3d3, #55534e light). */
+/* A preset's own icon in the gray icon color in the list, head and preview (#d3d3d3, #55534e light). */
 .section {
   --preset-icon: var(--icon-c-gray);
   display: flex;
@@ -39,8 +39,7 @@
   font-size: 13px;
 }
 
-/* The presets beside a 280px editor 16px away, as Notion's (seen 2026-11-18 at 1440, dpr 1: 625 + 16 + 280 in the
-   panel's whole width, 481 at 1280, 268 at 1024; one column 16px apart at 960 and 768). */
+/* The presets beside a 280px editor 16px away. */
 .body {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 280px);
@@ -52,7 +51,7 @@
   .body { grid-template-columns: minmax(0, 1fr); }
 }
 
-/* The list as Notion's (seen 2026-11-18 in Chrome at 1440, dpr 1, computed): its parts 2px apart; a group's name a 24px
+/* The list: its parts 2px apart; a group's name a 24px
    line 10px in, 2px under it ("기본 탭" at 247, its first preset at 275), the next group 12px and 2px further down; its
    "none yet" 8px in, 4px over and under; each preset a 52px row 4px in (8px at its end), round 8px, its parts 8px apart:
    the 44px button with its 22px icon 6px in and the name 8px on (412 in a list from 372), then "기본 ▾" and "⋯". */
@@ -70,7 +69,7 @@
   margin-block-start: 12px;
   padding-block: 2px;
   padding-inline: 10px 0;
-  color: var(--text-tertiary); /* Notion's, 2026-11-18: #7d7a75 dark, #a19e99 light */
+  color: var(--text-tertiary); /* #7d7a75 dark, #a19e99 light */
   font-size: 12px;
   font-weight: 500;
   line-height: 16px;
@@ -139,8 +138,7 @@
 
 .menuWrap { position: relative; display: inline-flex; }
 
-/* "기본 ▾" in Notion's blue badge, "선택 항목 ▾" in its gray one (seen 2026-11-18, computed: 24px high, 6px in, 14px
-   500 words and its 16px chevron 6px apart; bluBacSecTra with bluTexAccPri, graBacSecTra with graTexAccPri). */
+/* "기본 ▾" in a blue badge, "선택 항목 ▾" in a gray one. */
 .role {
   display: inline-flex;
   align-items: center;
@@ -241,8 +239,7 @@
   font-size: 12px;
 }
 
-/* As tall as Notion's, whatever it holds (seen 2026-11-18 in Chrome at 1440, dpr 1, computed: min(560px, 100vh - 220px),
-   no lower than 480px): its list scrolls inside it (.panelBody) and "미리보기" stays at its foot (.previewToggle), as the
+/* Of one height, whatever it holds: its list scrolls inside it (.panelBody) and "미리보기" stays at its foot (.previewToggle), as the
    sidebar's customize list and its "완료" (SidebarCustomizeList). */
 .panel {
   display: flex;
@@ -255,9 +252,9 @@
   background: var(--bg-secondary, var(--bg-hover));
 }
 
-/* Its head as Notion's (seen 2026-11-18 at 1440, dpr 1, computed, its own presets and a new one): 8px in from the top
+/* Its head: 8px in from the top
    and sides, the icon button, the name and its ↩ or 복제 28px each 8px apart, the icon's 22px box set on a 14px/1.2
-   line that adds its text's descent under it (Notion's line 28.8, so the head 36.8). */
+   line that adds its text's descent under it (the line 28.8, so the head 36.8). */
 .panelHead {
   display: flex;
   flex: none;
@@ -286,7 +283,7 @@
   vertical-align: baseline;
 }
 
-/* A box with nothing in its flow, so its foot is the button's baseline, as Notion's icon span: the glyph centred in it. */
+/* A box with nothing in its flow, so its foot is the button's baseline: the glyph centred in it. */
 .panelIconBox {
   position: relative;
   display: block;
@@ -300,7 +297,7 @@
   margin: auto;
 }
 
-/* Notion's field, read-only or not: its faint ground and inset line, the words 6px in. */
+/* A field, read-only or not: its faint ground and inset line, the words 6px in. */
 .name {
   flex: 1 1 auto;
   min-width: 0;
@@ -328,7 +325,7 @@
 
 .headAction:hover:not(:disabled) { background: var(--bg-hover); }
 
-/* The note that a preset can't be edited, under the head, as Notion's: 12px on 16px lines, 6px over, 4px under, 12px in. */
+/* The note that a preset can't be edited, under the head: 12px on 16px lines, 6px over, 4px under, 12px in. */
 .locked {
   flex: none;
   padding: 6px 12px 4px;
@@ -337,7 +334,7 @@
   line-height: 16px;
 }
 
-/* What the preset holds, as Notion's: 30px rows 1px apart, an icon in a 22px box 4px in, the name 8px on. */
+/* What the preset holds: 30px rows 1px apart, an icon in a 22px box 4px in, the name 8px on. */
 .items {
   display: flex;
   flex-direction: column;
@@ -369,12 +366,12 @@
   flex: 1 1 auto;
   min-width: 0;
   overflow: hidden;
-  color: var(--text-accent-secondary); /* the sidebar's page names', as Notion's (2026-11-18: #bcbab6, #5f5e59 light) */
+  color: var(--text-accent-secondary); /* the sidebar's page names' */
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-/* Across the list, 6px from the rows either side (5px and the list's 1px), as Notion's. */
+/* Across the list, 6px from the rows either side (5px and the list's 1px). */
 .divider {
   flex: none;
   height: 1px;
@@ -382,7 +379,7 @@
   background: var(--menu-divider);
 }
 
-/* "변경 사항 저장하기" beside "새 사전 설정" while changes wait, as Notion's (2026-11-06). */
+/* "변경 사항 저장하기" beside "새 사전 설정" while changes wait. */
 .headActions {
   display: inline-flex;
   align-items: center;
@@ -412,7 +409,7 @@
   vertical-align: middle;
 }
 
-/* Greyed as Notion's, its dot still bright. */
+/* Greyed, its dot still bright. */
 .row[data-deleted="true"] .rowMain,
 .row[data-deleted="true"] .rowText,
 .row[data-deleted="true"] .rowMeta { color: var(--text-tertiary); }
@@ -420,9 +417,8 @@
 .row[data-deleted="true"] .role { opacity: 0.45; }
 
 /* The editor's body takes the panel's height, "미리보기" stays at its bottom. */
-/* The list starts 12px under the head and keeps 8px from the panel's sides, as Notion's (seen 2026-11-18 at 1440, dpr 1:
-   "새 페이지" or "단축키 추가" at 322.8 or 296.8 in a panel from 247); an editable one is the sidebar's customize list,
-   here without its own 4px over it and with its line under the shortcuts 6px from either row, as Notion's editor. */
+/* The list starts 12px under the head and keeps 8px from the panel's sides; an editable one is the sidebar's customize list,
+   here without its own 4px over it and with its line under the shortcuts 6px from either row. */
 .panelBody {
   display: flex;
   flex: 1 1 auto;
@@ -440,8 +436,8 @@
   flex-direction: column;
 }
 
-/* "미리보기" across the panel's foot, "미리보기 종료" in blue while it shows (Notion, 2026-11-09): 8px in from the panel's
-   inside edges, under its list's scroll (Notion's 44px foot, its button 262px wide, seen 2026-11-18 at 1440). */
+/* "미리보기" across the panel's foot, "미리보기 종료" in blue while it shows: 8px in from the panel's inside edges,
+   under its list's scroll (a 44px foot, its button 262px wide). */
 .previewToggle {
   flex: none;
   height: 28px;
@@ -455,7 +451,7 @@
 
 .previewToggle:hover { background: var(--bg-hover); }
 
-/* "미리보기 종료" in Notion's blue badge colors, half again as strong under the pointer (seen 2026-11-18). */
+/* "미리보기 종료" in the blue badge colors, half again as strong under the pointer. */
 .previewToggle[aria-pressed="true"] {
   border-color: transparent;
   background: var(--action-mark-blue-bg);

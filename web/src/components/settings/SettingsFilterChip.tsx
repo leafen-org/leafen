@@ -10,10 +10,8 @@ import styles from "./SettingsFilterChip.module.css";
 export type SettingsFilterChoice = { value: string; label: string; detail?: string; icon?: ReactNode };
 
 /**
- * A settings filter's icon, drawn at 20px whatever size it was made at, as
- * Notion's (seen 2026-11-16 in Chrome 1440: the teamspaces' 상태, 공개 수준
- * and 보안 chips' marks 20 by 20, 8px in, 6px before the name). A mark that
- * isn't square sits in a box as wide as its ink, as Notion trims its own (the
+ * A settings filter's icon, drawn at 20px whatever size it was made at. A mark that
+ * isn't square sits in a box as wide as its ink (the
  * person 12.63, the verified pages' empty page 11.75 and teamspace 18 across);
  * the groups' "그룹 유형" draws its people at 16px.
  */
@@ -22,9 +20,9 @@ export function SettingsChipIcon({ icon, size = "regular" }: { icon: ReactNode; 
 }
 
 /**
- * A people filter's mark ("소유자"): Notion's person in its own box, as wide
- * as the glyph (PersonFilterIcon, 12.63×20 at 1440 in the teamspaces'
- * "소유자", seen 2026-11-16), so the chip is as wide as Notion's; its other
+ * A people filter's mark ("소유자"): a person in its own box, as wide
+ * as the glyph (PersonFilterIcon, 12.63×20), so the chip is as wide as its
+ * words and mark; its other
  * filters' marks fill their 20 box.
  */
 export function SettingsPersonFilterIcon() {
@@ -32,13 +30,12 @@ export function SettingsPersonFilterIcon() {
 }
 
 /**
- * A filter over a settings table, as Notion's 팀스페이스 and 인증된 페이지
- * filters (seen 2026-10-12): an icon, a name and "⌄", blue while it filters;
+ * A filter over a settings table: an icon, a name and "⌄", blue while it filters;
  * it opens its choices under it — a search over them where there are many —
  * and the chosen one is checked. On a touch screen, a phone's or an iPad's,
  * they rise on the sheet a settings row's choices take there, headed by the
- * filter's name with "완료" (SettingsTouchChoice): Notion's phone has no
- * such filters, so they follow the phone's other settings choices.
+ * filter's name with "완료" (SettingsTouchChoice), as the phone's other
+ * settings choices do.
  */
 export function SettingsFilterChip({ icon, label, active, disabled, choices, value, searchPlaceholder, emptyLabel, marker, onChoose }: {
   icon: ReactNode;
@@ -47,7 +44,7 @@ export function SettingsFilterChip({ icon, label, active, disabled, choices, val
   disabled?: boolean;
   choices: readonly SettingsFilterChoice[];
   value: string;
-  /** A search over the choices, as Notion's people, page and teamspace filters have. */
+  /** A search over the choices page and teamspace filters have. */
   searchPlaceholder?: string;
   emptyLabel?: string;
   marker: string;

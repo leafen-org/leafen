@@ -6,6 +6,7 @@
   "preview": "المعاينة:",
   "previewSearch": "بحث",
   "pickPreview": "تحديد صفحة",
+  "previewSheetTitle": "معاينة نتيجة معادلة الصفحة",
   "noRows": "لا توجد صفحات للمعاينة",
   "syntaxCheck": "التحقق من صحة بناء الجملة",
   "valid": "صالح",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” ليس تقويماً يعرفه {{name}}(). التقاويم المتاحة في Leafen: {{calendars}}.",
     "numberFormat": "تنسيق رقم غير صالح \"{{format}}\".",
     "unsafePattern": "لا يمكن للتعبيرات النمطية أن تكرر مجموعة تتكرر بالفعل، مثل (a+)+.",
-    "libraryCall": "تعذّر تشغيل {{name}}()."
+    "libraryCall": "تعذّر تشغيل {{name}}().",
+    "cycle": "ينتهي بها الأمر إلى قراءة نفسها، لذا يتعذّر عليها حساب قيمة."
   },
   "operators": {
     "plus": "يجمع قيمتين معاً.",

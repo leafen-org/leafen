@@ -26,7 +26,7 @@
   outline: none;
 }
 
-/* "복제", a word at the bar's right as Notion's site shows it. */
+/* "복제", a word at the bar's right. */
 .textButton {
   display: inline-flex;
   align-items: center;
@@ -98,12 +98,12 @@
 }
 
 /* "⋯" and "복제" sit in the bar on a wide window; ☰ and its sheet take them on
-   a phone, as Notion's site (seen 2026-10-19 at 390, 640 and 768px). */
+   a phone. */
 .narrow {
   display: none;
 }
 
-/* Notion's sheet: from the bottom, the window's width, rows of 45px with a
+/* The sheet: from the bottom, the window's width, rows of 45px with a
    line between, 16px words, over the page dimmed. */
 .sheetBackdrop {
   position: fixed;
@@ -167,9 +167,8 @@
   outline: none;
 }
 
-/* Notion's "복제" is its icon alone at 768px and wider, and the bar's icons
-   are 38×28 side by side with no room between, its "⋯" 32 wide (seen
-   2026-10-19, 2026-11-05 at 1280 and 1600, 2026-11-15 at 1440). */
+/* "복제" is its icon alone at 768px and wider, and the bar's icons are 38×28
+   side by side with no room between, its "⋯" 32 wide. */
 @media (min-width: 761px) {
   .actions {
     gap: 0;

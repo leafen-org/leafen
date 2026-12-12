@@ -4,13 +4,13 @@ import { ChevronDown, ChevronUp } from "@/icons/leafen";
 import { countText, ownDigits } from "@/lib/i18n";
 import styles from "./PageHistoryChangeNav.module.css";
 
-// A box of deleted content is one change, as Notion counts it (seen 2026-11-07).
+// A box of deleted content is one change.
 // A moved block's line where it stood is one too (PageHistoryMovedFrom).
 const CHANGE_SELECTOR = '[data-history-changed="true"], [data-history-row-change], [data-history-removed], [data-history-moved-from]';
 
 /**
  * The pill at the foot of a version's preview that steps through what the
- * version changed, as Notion's (seen 2026-11-05): "2 / 3개 변경 사항", up and
+ * version changed: "2 / 3개 변경 사항", up and
  * down round and round, and only the change it is on outlined.
  */
 export function PageHistoryChangeNav({ canvasRef, versionKey }: {
@@ -52,7 +52,7 @@ export function PageHistoryChangeNav({ canvasRef, versionKey }: {
   if (count === 0) return null;
   const step = (by: number) => setIndex((current) => (current + by + count) % count);
   // The count in the language's own digits and the change it is on in Western
-  // ones, as Notion's pill writes them (Arabic "1 / ١ من التغييرات", seen 2026-11-19).
+  // ones.
   const label = ownDigits(t("versions.changeCount", { current: "\uE000", count })).replace("\uE000", countText(index + 1));
   return (
     <div className={styles.nav} data-history-change-nav>

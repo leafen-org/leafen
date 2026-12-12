@@ -1,6 +1,6 @@
 // Every walk up a chain of parents — a block's, a page's, the place a
-// popover was opened from — goes to the top however deep: neither Leafen
-// nor Notion bounds how deep pages and blocks nest, and a walk cut at a
+// popover was opened from — goes to the top however deep: nothing bounds how
+// deep pages and blocks nest, and a walk cut at a
 // fixed depth answered as if it had reached the top (2026-11-08: the trashed
 // or archived page above a page; 2026-11-14: a block drawn in a synced copy
 // inside another). A chain that comes back on itself ends where it would

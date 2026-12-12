@@ -7,13 +7,11 @@ const FRAMES = 90;
 
 /**
  * A template's page open whole on a phone stands scrolled past its page
- * options — "아이콘 추가 · 커버 추가" gone under its band, its title near the
- * top — however it was opened (made, edited from its database's templates,
- * copied, or by its address), as Notion's phone (seen 2026-11-25 on a Galaxy
- * A90's Chrome at 411, in two tabs, ten openings: its scroller 44.19 down, the
- * options' foot at the scroller's top). Once a page, as soon as its options
- * are drawn and it is tall enough to go that far, unless a touch has moved it
- * first; scrolled back, it stays where it was put.
+ * options — "아이콘 추가 · 커버 추가" gone under its band, its title near the top —
+ * however it was opened (made, edited from its database's templates, copied,
+ * or by its address). Once a page, as soon as its options are drawn and it is
+ * tall enough to go that far, unless a touch has moved it first; scrolled
+ * back, it stays where it was put.
  */
 export function useTemplatePageScrolledPastOptions(templateId: string, on: boolean, drawnTick: unknown) {
   useLayoutEffect(() => {

@@ -1,7 +1,7 @@
 package app
 
-// A share link publishes its root page and every page under it, as Notion's
-// public pages do, so its page graph follows the page tree: a page created,
+// A share link publishes its root page and every page under it, so its page
+// graph follows the page tree: a page created,
 // restored or moved under a published page joins the graph, and a page moved
 // out, put in the trash or made an import draft leaves it. A page change
 // queues the page for each graph it or its parent is in; a page leaving a

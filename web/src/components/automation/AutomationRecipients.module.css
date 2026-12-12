@@ -1,10 +1,9 @@
 /* A notification's people (AutomationRecipientsField): the box they are
    picked in and each picked one; a person property's chips. */
 
-/* The people's box, as Notion's (seen 2026-11-01 on a button, 2026-11-08 in
-   a database's automation): the card's width, 28px, ringed, round 6, its
+/* The people's box: the card's width, 28px, ringed, round 6, its
    14px words 6px in and grey while it names nobody — still grey behind a red
-   mark once asked for (seen 2026-11-21: rgb(125,122,117) in the dark theme) —
+   mark once asked for —
    with the chevron at its end; once someone is picked, each by a 16px face
    and 12px name, who runs it or made the page in a blue tag. */
 .recipientBox {
@@ -103,13 +102,11 @@
   min-width: 0;
 }
 
-/* "속성 선택 ⌄", then the property picked — "👥 Owner ⌄" — as Notion's
-   (seen 2026-11-14 at 1440): 28px high in 14px words, 6px in and the
+/* "속성 선택 ⌄", then the property picked — "👥 Owner ⌄": 28px high in 14px words, 6px in and the
    chevron 2px after the words; a property's mark 4px in and its name 24px
    after its start. No ground of its own: the hover's under the pointer and
    while its list is open; an empty one's words in the second color, a picked
-   one's in the first (Notion's, seen 2026-11-21 in a database's button and
-   its automation, 1440 dark). */
+   one's in the first. */
 .recipientPropertyButton {
   display: inline-flex;
   align-items: center;
@@ -132,8 +129,8 @@
   background: var(--bg-hover);
 }
 
-/* Asked for and still empty, its words stay red (above) and its hover is red's
-   (rgba(255, 105, 96, .114) in the dark theme, Notion's, seen 2026-11-21). */
+/* Asked for and still empty, its words stay red (above) and its hover is red's.
+   */
 .recipientPicker[data-warning] > .recipientPropertyButton:is(:hover, [aria-expanded="true"]) {
   background: var(--danger-outline-hover);
 }

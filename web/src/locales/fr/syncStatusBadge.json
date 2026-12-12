@@ -74,6 +74,8 @@
   "keptChangeRefused": "Le serveur n’a pas accepté une modification conservée sur cet appareil, elle a donc été supprimée ici.",
   "dlpRefusedEdits": "La politique de prévention des pertes de données de votre organisation bloque un terme sensible dans ce que vous avez écrit, la page n’est donc pas enregistrée. Retirez ce terme et elle s’enregistrera ; d’ici là, elle ne reste que sur cet appareil.",
   "dlpRefusedEditsInLine": "La politique de prévention des pertes de données de votre organisation bloque un terme sensible dans la ligne commençant par « {{line}} », la page n’est donc pas enregistrée. Retirez ce terme de la ligne et elle s’enregistrera ; d’ici là, elle ne reste que sur cet appareil.",
+  "heldNotice": "Non enregistré · Cette page contient un terme bloqué par votre organisation",
+  "heldShowNotice": "Afficher l’avis",
   "lockRefusedKept": "Les modifications effectuées ici qui n’ont pas pu être envoyées ont été supprimées. Copiez ce que vous avez écrit pour le conserver.",
   "unsavedChanges": "Impossible de conserver votre modification sur cet appareil : elle n’est pas encore enregistrée. Gardez cet onglet ouvert — elle sera renvoyée dès que le serveur ou cet appareil pourra la recevoir.",
   "copyRefusedEdits": "Copier",
@@ -98,7 +100,9 @@
     "tipPending_many": "{{count}} modifications seront synchronisées la prochaine fois que vous serez en ligne. Elles sont conservées sur cet appareil.",
     "tipPending_other": "{{count}} modifications seront synchronisées la prochaine fois que vous serez en ligne. Elles sont conservées sur cet appareil.",
     "tipReadOnly": "Vous n’êtes pas connecté au serveur. Reconnexion en cours…",
-    "retryHint": "Appuyez pour tenter de vous connecter maintenant"
+    "retryHint": "Appuyez pour tenter de vous connecter maintenant",
+    "heldLabel": "Non enregistré",
+    "heldHint": "Appuyez pour revoir l’avis"
   },
   "offlineMark": {
     "title": "Aucune connexion au serveur",

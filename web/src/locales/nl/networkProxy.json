@@ -29,6 +29,7 @@
   "saved": "De proxy is opgeslagen en in gebruik",
   "loading": "De netwerkproxy wordt geladen…",
   "managedByApp": "Deze server hoort bij de desktopapp zelf: de proxy stel je in bij de app-instellingen, Serveraccounts → Netwerkproxy.",
+  "phoneServer": "Deze server is de eigen Leafen van de telefoon: hij maakt rechtstreeks verbinding naar buiten, zonder proxy.",
   "readFailed": "De netwerkproxy kon niet worden gelezen.",
   "saveFailed": "De netwerkproxy kon niet worden opgeslagen."
 }

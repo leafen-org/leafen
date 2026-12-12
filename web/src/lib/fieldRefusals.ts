@@ -1,6 +1,6 @@
 // A field a form can't be sent without, or whose value it doesn't take, says
 // so in Leafen's words just under it, not in the browser's own bubble ("이
-// 입력란을 작성하세요.", seen 2026-11-06 on a legal hold's reason and some
+// 입력란을 작성하세요.", on a legal hold's reason and some
 // forty more fields). One boundary for every form: the browser's `invalid`
 // event is stopped before its bubble, the field is marked aria-invalid, the
 // first refused field of a send takes the focus, and a note stands under it

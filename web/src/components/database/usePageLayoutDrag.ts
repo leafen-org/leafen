@@ -5,13 +5,12 @@ import { useKeyedRefs } from "@/lib/useKeyedRefs";
 type Drop<T> = { key: T; after: boolean };
 
 /**
- * Dragging the builder's modules and rows by their "⠿", as Notion's (seen
- * 2026-10-12): the row under the pointer shows where the dragged one lands,
- * above or below it. The handle moves its row with the arrow keys too. A
- * mouse's or a pen's drag follows the pointer's own events (pointerDrag), a
- * see-through copy of the handle going with it; the browser's own drop was
- * lost at times in WebKit, the desktop app's window. A finger's is the
- * browser's drag.
+ * Dragging the builder's modules and rows by their "⠿": the row under the
+ * pointer shows where the dragged one lands, above or below it. The handle
+ * moves its row with the arrow keys too. A mouse's or a pen's drag follows
+ * the pointer's own events (pointerDrag), a see-through copy of the handle
+ * going with it; the browser's own drop was lost at times in WebKit, the
+ * desktop app's window. A finger's is the browser's drag.
  */
 export function usePageLayoutDrag<T extends string | number>(order: readonly T[], onDrop: (from: T, to: T, after: boolean) => void) {
   const kind = useId();

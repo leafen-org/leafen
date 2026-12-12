@@ -12,10 +12,7 @@ import { valueAsRead } from "./valueAsRead";
  * 12px) and a checkbox by its 14px box; one whose words this can't tell (a
  * formula, a person, a relation, a link shown shortened) counts nothing. So
  * it is never more than the values take once drawn, and a bar it finds too
- * short is narrow from its first frame (2026-11-15: counted as no values,
- * every one-day bar of a view showing six values was drawn as fitting and
- * turned narrow once measured, all 46 at once, ~12 ms at CPU ×2 inside the
- * view tab's press).
+ * short is narrow from its first frame.
  */
 export function timelineBarValuesWidth(row: Page, before: readonly DbProperty[], after: readonly DbProperty[]): number {
   return runWidth(row, before) + runWidth(row, after);

@@ -58,6 +58,7 @@
   window.addEventListener("keydown", (event) => tell(typing(event), event.key === "Escape" && !event.isComposing && !event.repeat), true);
   for (const name of ["paste", "cut", "drop", "compositionend"]) window.addEventListener(name, () => tell(true), true);
   window.addEventListener("pointerup", () => tell(false), true);
+  plainStatus();
   if (self.origin !== "null") return;
   try { Object.defineProperty(window, "indexedDB", { value: undefined, configurable: true }); } catch { /* left as it is */ }
   const address = new URL(location.href).origin;
@@ -118,3 +119,27 @@
     save: () => hand({ leafenStudio: "save" }),
   };
 })();
+
+// The studio's status line says, as it starts and reads the file, what it
+// loads ("WASM 로딩 중...", "파일 로딩 40% - 폰트 준비 중..."), and once the
+// file shows, how long laying it out took ("분기보고서.hwp — 1페이지
+// (145.8ms)"): words for its makers, under the app's bar, which already
+// says the document is opening. The line keeps what it says of the
+// document — its name and pages — and nothing while it loads.
+function plainStatus() {
+  const loading = /^(?:파일 로딩 \d+% - .*|(?:CanvasKit|WASM|웹폰트) 로딩 중\.\.\.|(?:로컬 )?폰트 준비 중\.\.\.)$/u;
+  const plain = (text) => (loading.test(text.trim()) ? "" : text.replace(/\s*\(\d+(?:\.\d+)?\s*ms\)\s*$/u, ""));
+  const keep = (line) => {
+    const text = line.textContent ?? "";
+    const shown = plain(text);
+    if (shown !== text) line.textContent = shown;
+  };
+  const found = new MutationObserver(() => {
+    const line = document.getElementById("sb-message");
+    if (!line) return;
+    found.disconnect();
+    keep(line);
+    new MutationObserver(() => keep(line)).observe(line, { childList: true, characterData: true, subtree: true });
+  });
+  found.observe(document, { childList: true, subtree: true });
+}

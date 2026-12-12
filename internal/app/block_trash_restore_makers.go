@@ -2,11 +2,10 @@ package app
 
 import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
-// A block taken out of the trash comes back with its making, as Notion's
-// does (seen 2026-12-02 through its API, twice: a line a person typed and one
-// the API added, sent to the trash and brought back through the API a minute
-// or more later, read made when and by whom they first were, and last edited
-// at the restore by the one restoring). A restore writes the entry's blocks
+// A block taken out of the trash comes back with its making: a line a
+// person typed and one the API added, sent to the trash and brought back a
+// minute or more later, read made when and by whom they first were, and
+// last edited at the restore by the one restoring. A restore writes the entry's blocks
 // as new ones, which named the one restoring as their maker, then.
 // keepRestoredBlockTrashMakers gives them back who made them and when, as the
 // trash entry kept them from their record (recordRecoverableBlockTrashMakers),

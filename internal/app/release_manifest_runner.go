@@ -21,12 +21,11 @@ import (
 
 const (
 	releaseManifestRunnerStoreKey = "leafenReleaseManifestRunner"
-	// The address the lists' files are under (release-v1.json, sponsors-v1.json).
+	// The address the list's file is under (release-v1.json).
 	releaseListURLEnv = "LEAFEN_RELEASE_LIST_URL"
 	updateCheckEnv    = "LEAFEN_UPDATE_CHECK"
-	// A day: a new sponsor's month starts the next day, a logo or slogan taken
-	// down is gone within a day, and so is a release or security notice late.
-	// Each check only asks whether a list changed.
+	// A day: a release or security notice is at most a day late. Each check
+	// only asks whether the list changed.
 	releaseManifestInterval   = 24 * time.Hour
 	releaseManifestJitter     = 2 * time.Hour
 	releaseManifestIdleDelay  = 6 * time.Hour
@@ -36,23 +35,22 @@ const (
 var releaseManifestRetryDelays = []time.Duration{6 * time.Hour, 12 * time.Hour, 24 * time.Hour, 72 * time.Hour}
 
 // storedReleaseManifestState holds the release notice (payload_json, key_id,
-// issued_at) and the sponsor list (sponsor_…) last fetched.
+// issued_at) last fetched. The table's sponsor_… columns, from a sponsor list
+// servers no longer fetch, are neither read nor written.
 type storedReleaseManifestState struct {
-	PayloadJSON        string `db:"payload_json"`
-	KeyID              string `db:"key_id"`
-	IssuedAt           string `db:"issued_at"`
-	SponsorPayloadJSON string `db:"sponsor_payload_json"`
-	SponsorIssuedAt    string `db:"sponsor_issued_at"`
-	FetchedAt          int64  `db:"fetched_at"`
-	CheckedAt          int64  `db:"checked_at"`
-	NextCheckAt        int64  `db:"next_check_at"`
-	Failures           int    `db:"failures"`
+	PayloadJSON string `db:"payload_json"`
+	KeyID       string `db:"key_id"`
+	IssuedAt    string `db:"issued_at"`
+	FetchedAt   int64  `db:"fetched_at"`
+	CheckedAt   int64  `db:"checked_at"`
+	NextCheckAt int64  `db:"next_check_at"`
+	Failures    int    `db:"failures"`
 }
 
 func loadReleaseManifestState(app core.App) (storedReleaseManifestState, error) {
 	state := storedReleaseManifestState{}
 	err := app.DB().NewQuery(`
-		SELECT [[payload_json]], [[key_id]], [[issued_at]], [[sponsor_payload_json]], [[sponsor_issued_at]],
+		SELECT [[payload_json]], [[key_id]], [[issued_at]],
 			[[fetched_at]], [[checked_at]], [[next_check_at]], [[failures]]
 		FROM {{leafen_release_manifest_state}} WHERE [[id]] = 'default'
 	`).One(&state)
@@ -75,21 +73,6 @@ func currentReleaseNotice(app core.App) (releaseNotice, string, storedReleaseMan
 	return fetched, "fetched", state
 }
 
-// currentSponsorList is the newest trusted sponsor list, as the notice.
-func currentSponsorList(app core.App) sponsorList {
-	bundled := bundledSponsorListPayload()
-	state, err := loadReleaseManifestState(app)
-	// dropped read: unread, the list that came with this version is shown
-	if err != nil || state.SponsorPayloadJSON == "" {
-		return bundled
-	}
-	fetched, err := parseSponsorList([]byte(state.SponsorPayloadJSON), releaseListTrusted)
-	if err != nil || !releaseListNotOlder(fetched.IssuedAt, bundled.IssuedAt) {
-		return bundled
-	}
-	return fetched
-}
-
 func releaseListNotOlder(candidate, current string) bool {
 	candidateTime, candidateErr := time.Parse(time.RFC3339, candidate)
 	currentTime, currentErr := time.Parse(time.RFC3339, current)
@@ -100,7 +83,7 @@ func updateCheckDisabledByEnvironment() bool {
 	return strings.EqualFold(strings.TrimSpace(os.Getenv(updateCheckEnv)), "off")
 }
 
-// releaseListURL is the address the daily check reads the lists' files
+// releaseListURL is the address the daily check reads the list's file
 // under: https, or plain http only to a loopback address for local test lists.
 func releaseListURL() string {
 	raw := strings.TrimRight(strings.TrimSpace(os.Getenv(releaseListURLEnv)), "/")
@@ -208,10 +191,9 @@ func (runner *releaseManifestRunner) run(ctx context.Context, done chan struct{}
 	}
 }
 
-// runTurn checks the lists when the check is on and due, and returns how
-// long to wait before looking again. The release notice decides the next
-// check: read or unchanged, the next is a day on; not, it is tried again
-// sooner. A sponsor list that came is kept either way.
+// runTurn checks the list when the check is on and due, and returns how
+// long to wait before looking again: read or unchanged, the next check is a
+// day on; not, it is tried again sooner.
 func (runner *releaseManifestRunner) runTurn(ctx context.Context) (time.Duration, error) {
 	settings, err := loadAdministratorSettings(runner.app)
 	if err != nil {
@@ -231,25 +213,15 @@ func (runner *releaseManifestRunner) runTurn(ctx context.Context) (time.Duration
 		return min(due.Sub(now), releaseManifestIdleDelay), nil
 	}
 	current, _, _ := currentReleaseNotice(runner.app)
-	heldSponsors := currentSponsorList(runner.app)
 	notice, noticeKey, noticePayload, noticeErr := runner.fetchReleaseNotice(ctx, source+"/"+releaseNoticeFile, current.IssuedAt, now)
-	sponsors, sponsorKey, sponsorPayload, sponsorErr := runner.fetchSponsorList(ctx, source+"/"+sponsorListFile, heldSponsors.IssuedAt, now)
 	if ctx.Err() != nil {
 		return 0, ctx.Err()
 	}
 	if noticeErr == nil && !releaseListNotOlder(notice.IssuedAt, current.IssuedAt) {
 		noticeErr = errReleaseManifestInvalid
 	}
-	if sponsorErr == nil && !releaseListNotOlder(sponsors.IssuedAt, heldSponsors.IssuedAt) {
-		sponsorErr = errReleaseManifestInvalid
-	}
 	params := dbx.Params{"now": now.UnixMilli()}
 	sets := []string{"[[checked_at]] = {:now}", "[[next_check_at]] = {:next}"}
-	if sponsorErr == nil {
-		params["sponsorPayload"], params["sponsorKeyId"], params["sponsorIssuedAt"] = string(sponsorPayload), sponsorKey, sponsors.IssuedAt
-		sets = append(sets, "[[sponsor_payload_json]] = {:sponsorPayload}", "[[sponsor_key_id]] = {:sponsorKeyId}",
-			"[[sponsor_issued_at]] = {:sponsorIssuedAt}")
-	}
 	if noticeErr == nil || errors.Is(noticeErr, errReleaseListUnchanged) {
 		jitter, err := rand.Int(rand.Reader, big.NewInt(int64(releaseManifestJitter)))
 		if err != nil {
@@ -287,22 +259,6 @@ func (runner *releaseManifestRunner) fetchReleaseNotice(ctx context.Context, sou
 	}
 	notice, err := parseReleaseNotice(payload, now)
 	return notice, keyID, payload, err
-}
-
-func (runner *releaseManifestRunner) fetchSponsorList(ctx context.Context, source, held string, now time.Time) (sponsorList, string, []byte, error) {
-	raw, served, err := runner.fetch(ctx, source, held)
-	if served.After(now) {
-		now = served
-	}
-	if err != nil {
-		return sponsorList{}, "", nil, err
-	}
-	keyID, payload, err := verifyReleaseEnvelope(raw, sponsorListEnvelopeFormat, sponsorListKeys)
-	if err != nil {
-		return sponsorList{}, "", nil, err
-	}
-	list, err := parseSponsorList(payload, now)
-	return list, keyID, payload, err
 }
 
 // errReleaseListUnchanged is a list the host says hasn't changed since the
@@ -354,7 +310,9 @@ func releaseManifestErrorCode(err error) string {
 // check's switch and, when the trusted manifest names a newer release, that
 // version with its notes, upgrade link and security marker, and where this
 // server runs, so the screen says how to update it there (in Docker: pull the
-// image and make the container again, its volumes and settings kept).
+// image and make the container again, its volumes and settings kept). A newer
+// version marks the lines to Updates until the administrator asking has seen
+// it there (projectAdministratorSettingsFor, account_update_seen.go).
 func projectAdministratorUpdateSettings(app core.App, settings storedAdministratorSettings) administratorUpdateSettings {
 	runs, _ := administratorBackupRestoreWay(app)
 	manifest, source, state := currentReleaseNotice(app)
@@ -367,7 +325,7 @@ func projectAdministratorUpdateSettings(app core.App, settings storedAdministrat
 	}
 	return administratorUpdateSettings{
 		Enabled: settings.UpdateCheckEnabled, EnvironmentDisabled: updateCheckDisabledByEnvironment(),
-		CurrentVersion: leafenReleaseVersion, LatestVersion: manifest.Latest.Version, Newer: newer,
+		CurrentVersion: leafenReleaseVersion, LatestVersion: manifest.Latest.Version, Newer: newer, Marked: newer,
 		Security: newer && manifest.Latest.Security, NotesURL: manifest.Latest.NotesURL,
 		UpgradeURL: manifest.Latest.UpgradeURL, UpgradeRuns: runs, Source: source, CheckedAt: checkedAt,
 		// What the last check left: a check that failed says nothing about the latest.

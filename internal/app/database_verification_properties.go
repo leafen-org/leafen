@@ -61,9 +61,9 @@ type verificationSourceLink struct {
 }
 
 // planDatabaseVerificationProperties gives a database's new Verification
-// property what Notion's comes with: the data source names it and an Owner
+// property what it comes with: the data source names it and an Owner
 // property — the one it names already, or a new one named "Owner" whatever
-// the language of the person adding it, as Notion's (generatedNames) — so its
+// the language of the person adding it (generatedNames) — so its
 // pages' verification follows the values. A page
 // verified on its own before keeps its verification and owners, now as the
 // values. Removing the named Verification or Owner property unnames it;
@@ -72,7 +72,7 @@ type verificationSourceLink struct {
 // property — the second of two a change makes too, so a data source has one
 // Owner (2026-11-12: two made at once took "Owner" and "Owner 1"). One whose
 // own is in Deleted properties brings it back in the new one, with its Owner
-// (database_verification_pair_return.go), as Notion's (seen 2026-11-30).
+// (database_verification_pair_return.go).
 // A Verification or Owner the same change removes or retypes names nothing.
 // The returned step runs once the change is applied.
 func planDatabaseVerificationProperties(
@@ -176,11 +176,10 @@ func planDatabaseVerificationProperties(
 		if link, err = verificationPairComingBack(app, link, source, gone); err != nil {
 			return nil, nil, err
 		}
-		// A new Owner reads as each page's creator until it names someone, as
-		// Notion's Owner comes with "기본값: 생성자" and shows the creator in
-		// every row at once (seen 2026-11-11). A wiki's is named as its own
-		// was made, "소유자" on a Korean screen, where another database's is
-		// "Owner" in every language (seen 2026-11-30 in two tabs at two times).
+		// A new Owner reads as each page's creator until it names someone
+		// ("기본값: 생성자"), the creator showing in every row at once. A wiki's is
+		// named as its own was made, "소유자" on a Korean screen, where another
+		// database's is "Owner" in every language.
 		if link.owner == "" {
 			names := generatedNamesFor(ctx, app, principalID)
 			name := names.VerificationOwner
@@ -334,8 +333,7 @@ func carryPageVerificationIntoValues(app core.App, link verificationSourceLink) 
 }
 
 // showVerificationOwners shows a new Verification's Owner right after it in
-// the views the same change makes show the Verification, as Notion's table
-// puts its Owner column there (seen 2026-11-03): a view that lists the
+// the views the same change makes show the Verification: a view that lists the
 // properties it shows would otherwise hide the Owner the server added; an
 // Owner coming back from Deleted properties moves there from its old place. A view
 // the change makes hide the Verification — another table of the database

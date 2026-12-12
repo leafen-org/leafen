@@ -172,7 +172,7 @@
   "placeMapSmaller": "地図を小さくする",
   "placeSearchOffer": "場所の検索をオンにする",
   "placeSearchOfferNote": "検索キーワードは、komootの公開サーバーであるPhotonに送信されます。",
-  "placeSearchOfferFailed": "場所の検索をオンにできませんでした。設定 → サーバー → 地図でオンにできます。",
+  "placeSearchOfferFailed": "場所の検索をオンにできませんでした。サーバー管理 → 地図でオンにできます。",
   "editProperty": "プロパティを編集",
   "deadline": {
     "label": "見逃せない期限",
@@ -223,9 +223,15 @@
   "newRelatedPage": "関連ページを新規作成",
   "newPageTitle": "タイトルを入力…",
   "relationMoveHere": "このページのリンクを{{name}}に移動しますか？",
-  "relationMoveLeaves": "{{database}}へのリンクは解除されます。",
+  "relationMoveLeaves": "{{name}}とのリンクは解除されます。",
   "relationMoveContinue": "続行する",
   "relationMoveHint": "このデータベースのページは1件のレコードにのみリンクできます。",
+  "subitemCycle": {
+    "self": "アイテムは、それ自体の親またはサブアイテムになることはできません。",
+    "related": "この2つのアイテムはすでに親とサブアイテムの関係です。1つのアイテムを同じアイテムの親とサブアイテムの両方にすることはできません。",
+    "loop": "このままリンクすると循環関係が生じます。アイテムは、それ自体のサブアイテムの下にネストすることはできません。",
+    "ok": "OK"
+  },
   "renamePage": "ページ名を変更",
   "linkAnotherPage": "別のページをリンク",
   "addPage": "ページを追加",

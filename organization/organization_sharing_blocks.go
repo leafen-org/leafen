@@ -5,14 +5,13 @@ import (
 	leafen "leafen.org/leafen/internal/app"
 )
 
-// The organization's blocks on sharing outside it, as Notion's workspace
+// The organization's blocks on sharing outside it, as workspace
 // security settings: publishing to the web, sharing with guests and outside
 // emails, exports and copies to other workspaces. Who may invite guests or
 // add members, access requests, view links and HTML are the core's.
 
 // enforceSharingSecurityPublicSharing refuses publishing to the web — share
-// links, sites and web forms — while the organization has it turned off, as
-// Notion's setting to disable publishing sites and forms does.
+// links, sites and web forms — while the organization has it turned off.
 func blockPublicSharing(app core.App, organizationID string) error {
 	policy, err := leafen.LoadEnforcedSharingSecurityPolicy(app, organizationID)
 	if err != nil {
@@ -26,8 +25,7 @@ func blockPublicSharing(app core.App, organizationID string) error {
 
 // enforceSharingSecurityExports refuses a member's export — of a page, a
 // database or the workspace, in any format, and taking one already made —
-// while the organization has exports turned off, as Notion's setting to
-// disable export does.
+// while the organization has exports turned off.
 func blockExports(app core.App, organizationID string) error {
 	policy, err := leafen.LoadEnforcedSharingSecurityPolicy(app, organizationID)
 	if err != nil {
@@ -41,8 +39,7 @@ func blockExports(app core.App, organizationID string) error {
 
 // enforceSharingSecurityCrossWorkspaceCopy refuses moving or copying a
 // page out of its workspace into another while the organization of the
-// workspace it leaves has that turned off, as Notion's setting to disable
-// duplicating pages to other workspaces does.
+// workspace it leaves has that turned off.
 func blockCrossWorkspaceCopy(app core.App, source, target leafen.WorkspaceAuthorization) error {
 	if source.WorkspaceID == target.WorkspaceID {
 		return nil

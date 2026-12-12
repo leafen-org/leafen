@@ -4,6 +4,7 @@
 web/src/components/sidebar/Sidebar.tsx
 web/src/components/sidebar/SidebarPageSections.tsx
 web/src/components/sidebar/SidebarCustomizeList.tsx
+web/src/components/sidebar/SidebarShortcuts.tsx
 web/src/components/search/SearchDialog.tsx
 web/src/components/search/SearchScopeButton.tsx
 web/src/components/settings/settingsWindowModel.ts
@@ -34,10 +35,10 @@ The sidebar runs down the left of the window. From the top:
 | **New** | **Page** makes a private page and opens it; **Database** opens the add window for a database. |
 | **Search** | Opens search (Cmd+K or Ctrl+K). |
 | **Home** | Opens Home. |
-| Shortcuts | Shortcuts you added (see below). |
+| Shortcuts | **New page**, which makes a private page and opens it, and **Library**, which opens the Library, are there from the start; shortcuts you add follow them (see below). |
 | **Favorites** | Pages you starred. Shown once there is one. |
 | **Teamspaces** | Each teamspace you are in, with its pages. Shown once there is one. |
-| **Shared** | Pages shared with you directly. Shown once there is one. |
+| **Shared** | Pages shared with you directly. With none yet, **Start collaborating** makes a private page and opens its share window. |
 | **Private** | Your own pages. |
 | **Customize sidebar** | Changes the sections and shortcuts. |
 | The workspace name | Opens the workspace menu. |
@@ -61,9 +62,12 @@ tree.
 **Customize sidebar** turns the sidebar into a list you arrange; **Done**
 ends it.
 
-- **Add shortcut** adds a row at the top: **Create** › **New page** or **New
-  database**, or **Go to** › **Page**, **Settings**, **Library**,
-  **Documents** or **My tasks**. A shortcut's menu renames or removes it.
+- **Add shortcut** adds a row to the shortcuts at the top: **Create** ›
+  **New page** or **New database**, or **Go to** › **Page**, **Settings**,
+  **Library**, **Documents** or **My tasks**. A shortcut's menu renames or
+  removes it, the two the sidebar starts with too. On a phone the sidebar
+  leaves out **Library** and a plain **New page**: the rows at the end of
+  its list hold **Library**, and its bar's **+** makes a page.
 - Drag the sections to reorder them, or remove one from its menu.
 - **Add section** adds one: **Recents**, a single teamspace, or a **Database
   view** (one view of a database, listed in the sidebar), or, under
@@ -79,8 +83,8 @@ optional ones members add from **Add section**.
 The workspace name at the foot of the sidebar opens it:
 
 - the workspace's name and member count;
-- **Settings**, **Invite members**, **Add account** (log in to another
-  account, on this server or another), **Add a device** and **Connect an AI
+- **Settings**, **Invite members**, **Add another account** (log in to
+  another of your accounts, on this server or another), **Add a device** and **Connect an AI
   agent**;
 - your accounts, each with its workspaces (a check beside the one you are
   in), **New workspace** and **Browse apps**;
@@ -101,8 +105,7 @@ Above an open page:
 - **Share**, the link button (**Copy link**), ☆ (**Add to Favorites**) and ⋯ (**Page
   settings & actions**, the page menu).
 
-While you type the top bar fades, and it comes back when the pointer moves; in
-the desktop app the window's tabs and their buttons fade and come back with it.
+While you type the top bar fades, and it comes back when the pointer moves.
 Sharing is in [Sharing and permissions](sharing-and-permissions.md); the page
 menu in [Pages](pages.md#the-page-menu).
 
@@ -127,6 +130,11 @@ recently.
 - Type to find pages by their title and their text. Each result names who
   made it and when it was last edited; the pane on the right previews the
   chosen one, with **Copy link** and **Open**.
+- A Korean word also finds its other forms: the pages holding it as written
+  come first, then those holding its morphemes — the word without its
+  particles and endings, a verb by its stem, a compound by its parts ("꿀벌"
+  finds "벌꿀") — and last those holding some of them ("벌고" for "벌꿀"),
+  each marked where it stands.
 - Filters under the field narrow it: **Title only**, **Created by**, **In**
   (a page and what is under it), and **Filter** for **Date** (**Last
   edited** or **Created**: **Today**, **Last 7 days**, **Last 30 days** or
@@ -152,12 +160,17 @@ recently.
 - **My tasks** — the tasks assigned to you across the workspace, from the
   task databases you choose with **Add task sources**.
 
+Each workspace's Home has an address of its own, so a bookmark, a reload or a
+link copied there opens that workspace's Home, whichever workspace you used
+last. `/home` opens the Home of the workspace you are in.
+
 ## The Library
 
-**Library**, under the four squares at the foot of the sidebar, lists the
-workspace's pages by tab: **Teamspaces**, **Recents**, **Favorites**,
-**Documents** (Office, PDF and Hangul files), **Shared** and **Private**. Each
-tab can be searched and filtered, and a teamspace unfolds to its pages. **New
+**Library**, a shortcut under Home and the first row under the four squares
+at the foot of the sidebar, lists the workspace's pages by tab:
+**Teamspaces**, **Recents**, **Favorites**, **Documents** (Office, PDF and
+Hangul files), **Shared** and **Private**. Each tab can be searched and
+filtered, and a teamspace unfolds to its pages. **New
 teamspace** is at the top right.
 
 ## The inbox
@@ -180,7 +193,7 @@ top searches every setting. Its list is in groups:
 | **Workspace** | **General**, **Requests**, **People**, **Sidebar**, **Analytics**, **Import**, **Usage** |
 | **Features** | **Connections**, **Agents**, **Verified pages**, **Public pages**, **Emoji**, **Developer** |
 | **Admin** | **Teamspaces**, **Security**, **Identity**, **Enterprise controls**, **Organization** |
-| **Server** | **General**, **Users**, **Workspaces**, **Apps**, **Audit log**, **Email delivery**, **Sign-up and login**, **Access from outside**, **Map**, **Updates**, **Backups**, **Standby server**, **Restore and move** |
+| **Server** | **Server admin**, which opens the server admin page |
 
 You see only the sections your role covers: a guest sees the **Account**
 group, **General** and **Import**, and **Agents** under **Features**, only the
@@ -188,6 +201,18 @@ workspace's owner sees **Sidebar**, **Usage** and **Teamspaces**, a restricted
 member has no **Connections** or **Developer**, and only the server's
 administrators see **Server**. Leaving a
 section with unsaved changes asks first.
+
+The server admin page (`/server`) lists the server's own sections at its
+side: **General**, **Users**, **Managed accounts**, **Workspaces**, **Apps**, **Audit log**,
+**Email delivery**, **Sign-up and login**, **Access from outside**, **Map**,
+**Updates**, **Backups**, **Standby server**, **Restore and move**. The
+settings search finds their rows too and opens the page at the one found.
+**Back to Leafen** at its top goes back to where you came from.
+
+The line under the title of **People**, **Analytics**, **Import**,
+**Connections**, **Agents** and **Teamspaces** ends with **Learn more**,
+which opens this guide's chapter on that section in a new tab; so do the
+"?" rows and **Learn more** links Leafen keeps beside some settings.
 
 ## Names, limits and defaults
 
@@ -216,8 +241,9 @@ section with unsaved changes asks first.
 - The sidebar is one list, without Notion's tabs for its AI chats and
   meetings; the four squares at its foot (tip **Library, Trash, more…**) hold
   Leafen's own **Apps** beside the Library, My tasks and the Trash.
-- The settings window also holds the server's settings, for its
-  administrators.
+- The server's own settings are a page of their own, **Server admin**
+  (`/server`), for its administrators; the settings window keeps a line that
+  leads to it.
 - The Library has a **Documents** tab listing Office, PDF and Hangul files.
 - Home leaves out what only Notion's service can fill.
 - Search looks through every workspace you belong to unless you turn its

@@ -8,10 +8,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A deleted comment is kept as what Notion keeps of one (seen 2026-11-21
-// three times, comments deleted on Notion's page — a discussion's first
-// comment, a reply between two, a block discussion's first): the public API
-// still finds it by its ID, with its words gone, and lists leave it out. So
+// A deleted comment is kept in part — a discussion's first comment, a reply
+// between two, a block discussion's first alike: the public API still finds
+// it by its ID, with its words gone, and lists leave it out. So
 // when a person or a connection deletes a comment, its place — public ID,
 // target, discussion, author, display name, when it was made and when
 // deleted — stays here without its words, files or reactions; the page's

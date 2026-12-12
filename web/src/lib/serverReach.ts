@@ -14,8 +14,7 @@ import { ADDRESS_NOT_LEAFEN_CODE } from "./addressNotLeafen";
  * read as a failure of its own, an imported document's picture left out for
  * good). The product then shows what it kept, or
  * that it isn't available offline, and reads again later instead of
- * reporting a failure, as Notion does offline (its guides "Use pages
- * offline" and "Work offline with Notion", read 2026-10-04).
+ * reporting a failure, so working offline goes on quietly.
  */
 export function isServerUnreachable(error: unknown): boolean {
   if (error instanceof LeafenTransportError) return true;

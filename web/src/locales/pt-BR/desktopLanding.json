@@ -1,0 +1,46 @@
+{
+  "pages": "Páginas",
+  "pagesKinds": "Ferramentas como Notion · Confluence · Coda",
+  "messenger": "Mensageiro",
+  "messengerKinds": "Ferramentas como Slack · Microsoft Teams · Discord",
+  "building": "Em construção",
+  "messengerBuilding": "O mensageiro está sendo construído. Assim que estiver pronto, ele abrirá aqui.",
+  "opening": "Abrindo no navegador…",
+  "opened": "Aberto no navegador.",
+  "openFailed": "Não foi possível abrir no navegador. Pressione novamente.",
+  "serverTitle": "Servidor",
+  "server": {
+    "updateWaits": "Uma versão mais recente está pronta"
+  },
+  "status": {
+    "ownHere": "Este computador é o servidor · somente este computador o abre",
+    "ownOutside": "Este computador é o servidor · outros dispositivos o abrem em {{address}}",
+    "ownAway": "O servidor deste computador não está respondendo",
+    "server": "Conectado a {{server}}",
+    "serverAway": "{{server}} não está respondendo. Assim que responder, você poderá abri-lo.",
+    "thisComputer": "Este computador",
+    "choose": "Servidor a abrir",
+    "addServer": "Adicionar outro servidor",
+    "openOwnSpace": "Abrir meu próprio espaço neste computador",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} e mais 1",
+    "moreWorkspaces_many": "{{names}} e mais {{count}}",
+    "moreWorkspaces_other": "{{names}} e mais {{count}}"
+  },
+  "preferences": "Este computador",
+  "close": "Fechar",
+  "handedOver": {
+    "title": "Agora as páginas abrem no navegador",
+    "opened_one": "A aba que você tinha aberta abriu no navegador como estava.",
+    "opened_many": "As {{count}} abas que você tinha abertas abriram no navegador como estavam.",
+    "opened_other": "As {{count}} abas que você tinha abertas abriram no navegador como estavam.",
+    "unopened_one": "Uma aba de uma conta que não está mais conectada a este aplicativo não foi aberta.",
+    "unopened_many": "{{count}} abas de contas que não estão mais conectadas a este aplicativo não foram abertas.",
+    "unopened_other": "{{count}} abas de contas que não estão mais conectadas a este aplicativo não foram abertas.",
+    "left_one": "Uma página com texto que o servidor não recebeu fica somente neste dispositivo.",
+    "left_many": "{{count}} páginas com texto que o servidor não recebeu ficam somente neste dispositivo.",
+    "left_other": "{{count}} páginas com texto que o servidor não recebeu ficam somente neste dispositivo.",
+    "noticesMac": "As notificações continuam vindo do Leafen na barra de menu.",
+    "noticesWindows": "As notificações continuam vindo do Leafen na área de notificação da barra de tarefas."
+  }
+}

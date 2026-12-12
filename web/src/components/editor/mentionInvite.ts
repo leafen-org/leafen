@@ -14,20 +14,19 @@ import type { Session } from "@/types";
 import { blockItemText } from "./blockItemLabels";
 
 /**
- * Mentioning someone the page doesn't open to, as Notion's (seen 2026-11-07):
+ * Mentioning someone the page doesn't open to:
  * the "@" menu marks them at the end of their row — a person with a plus
  * while they may be invited, a crossed bell once they won't be told — and
  * picking one asks in the corner whether to invite them, with their face, a
- * line that they won't be told unless invited, and "무시" or "초대". Notion's
- * goes by itself after five seconds unless pointed at (seen 2026-11-12);
- * here it stays until the person answers it — "무시", "초대" or its × —
+ * line that they won't be told unless invited, and "무시" or "초대". It
+ * stays until the person answers it — "무시", "초대" or its × —
  * since missed, the mention stands as if it reached them while they are
  * never told, and nothing else on the page says so (other notices keep
  * their time). It asks once a page and person: closed or ignored, the next
  * mention of them there is the crossed bell. "초대" shares the page with them to edit
  * and says "초대 보냄" with an undo; one invited is no longer counted as
- * asked, so once the undo takes the share back the next mention asks again
- * (seen 2026-11-12). Only someone who may share the page is asked; to anyone
+ * asked, so once the undo takes the share back the next mention asks again.
+ * Only someone who may share the page is asked; to anyone
  * else the person is the crossed bell.
  */
 
@@ -91,8 +90,7 @@ function rememberAsked(pageId: string, userId: string, asked = true) {
 /**
  * What the "@" menu marks on each offered person: at the end of their row,
  * whether the page opens to them (none for someone it does); beside their
- * name, "게스트" or "제한됨" as the share window marks them (Notion's, seen
- * 2026-11-07, 2026-11-11).
+ * name, "게스트" or "제한됨" as the share window marks them.
  */
 export function useMentionReach(session: Session | null | undefined, pageId: string, userIds: readonly string[]): {
   reach: ReadonlyMap<string, MentionReach>; badges: ReadonlyMap<string, MentionPersonBadge>;
@@ -145,7 +143,7 @@ function usePageInvites(session: Session | null | undefined, pageId: string, act
 /**
  * Whether the "@" menu offers to invite someone not yet here — "'〈typed〉'
  * 초대…", or "초대" with nothing typed — as the server says for the page
- * (page_mention_reach.go: its workspace's owner, as Notion's).
+ * (page_mention_reach.go: its workspace's owner).
  */
 export function useMentionInviteOffer(session: Session | null | undefined, pageId: string, active: boolean): boolean {
   return usePageInvites(session, pageId, active)?.canInvite === true;
@@ -154,8 +152,7 @@ export function useMentionInviteOffer(session: Session | null | undefined, pageI
 /**
  * Whether a person picker with no one left to list offers "사용자 초대 ›",
  * sharing the page with whoever is invited, as the server says for the page:
- * the reader may share it (full access, a guest's too), as Notion's picker
- * (PeoplePickerEmpty).
+ * the reader may share it (full access, a guest's too; PeoplePickerEmpty).
  */
 export function usePeopleInviteOffer(session: Session | null | undefined, pageId: string, active: boolean): boolean {
   return usePageInvites(session, pageId, active)?.canShare === true;
@@ -230,8 +227,8 @@ async function invitePerson(session: Session, pageId: string, userId: string, no
 
 /**
  * What an "@"'s invite writes in place of the "@" and what was typed after
- * it, as Notion's "초대와 멘션" (seen 2026-11-12: "@〈주소〉" invited became a
- * mention of that person, named by the address until they join): a mention
+ * it ("초대와 멘션": "@〈주소〉" invited becomes a mention of that person,
+ * named by the address until they join): a mention
  * of whom the workspace's person values name for each address
  * (invitedPeopleValues), each followed by a space.
  */

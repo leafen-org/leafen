@@ -23,6 +23,7 @@
   "cancel": "Soke",
   "export": "Fitar da",
   "exporting": "Ana fitarwa…",
+  "toldWhenEnded": "Za mu kuma aika hanyar haɗin zazzagewa zuwa akwatin saƙonku.",
   "exported": "An sauke fitarwar",
   "printing": "An buɗe tagar bugawa",
   "failed": "Ba a iya fitar da wannan shafi ba. Sake gwadawa.",
@@ -32,6 +33,7 @@
     "busy": "Sabar ta shagaltu da wani aiki, don haka ba a fitar da shafin ba. Ku sake gwadawa nan da wani ɗan lokaci.",
     "permission": "Ba ku da damar fitar da wannan shafi ko wani shafi da ke cikinsa.",
     "save": "An ƙirƙiri fayil ɗin, amma wannan burauza ba ta iya adana shi ba. Ku duba sararin ajiya da ke akwai sannan ku sake gwadawa.",
+    "saveApp": "An ƙirƙira fayil ɗin, amma ba a iya ajiye shi a wannan na'urar ba. Duba sararin da ke da kyauta sannan ku sake gwadawa.",
     "reference": "Alamar kuskure: {{reference}}"
   },
   "linkOutside": "Wani rumbun bayanai mai haɗi ko dangantaka a wannan shafi yana nuni zuwa wani rumbun bayanai da ke wajensa, don haka ba za a iya fitar da wannan shafi a matsayin ajiyar Leafen shi kaɗai ba. Yi amfani da Fitar da ajiyar wurin aiki don ɗaukar shi tare da tushensa.",

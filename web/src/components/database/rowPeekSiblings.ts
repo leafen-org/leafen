@@ -27,9 +27,9 @@ function siblingsAmong(shown: readonly GraphRow[], rowId: string, input: ShownRo
 /**
  * The rows before and after the open one as its view shows them, its
  * filters and sorts applied and within its group, which a peek's ∧ and ∨
- * open as Notion's do (seen 2026-11-01); none while no row is open. A view
- * that opens its rows its own way (`lendTo`, its onOpenRow) lends its order
- * instead to the page peek that shows them (lentRowSiblings.ts).
+ * open; none while no row is open. A view that opens its rows its own way
+ * (`lendTo`, its onOpenRow) lends its order instead to the page peek that
+ * shows them (lentRowSiblings.ts).
  */
 export function useRowPeekSiblings({ rowId, lendTo, ...input }: ShownRowsInput & {
   rowId: string | undefined;
@@ -59,10 +59,9 @@ export function useRowPeekSiblings({ rowId, lendTo, ...input }: ShownRowsInput &
 
 /**
  * The page a view shows first, its filters and sorts and the viewer's own
- * applied, which the page layout builder opened from it previews first, as
- * Notion's (seen 2026-11-14: r4 under a sort by Num, r2 once filtered over
- * 2 though not saved for everyone); none where it shows its pages in groups,
- * or shows none, Notion's builder then previewing a new page ("새 페이지").
+ * applied, which the page layout builder opened from it previews first; none
+ * where it shows its pages in groups, or shows none, the builder then
+ * previewing a new page ("새 페이지").
  */
 export function viewFirstShownRowId(input: Parameters<typeof projectRows>[0]): string | null {
   if (input.properties.some((property) => property.id === input.view.config.groupBy)) return null;

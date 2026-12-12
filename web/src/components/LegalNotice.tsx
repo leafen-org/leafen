@@ -8,7 +8,7 @@ import styles from "./LegalNotice.module.css";
 /**
  * The source, the license and the open source notices in one small line,
  * where everyone sees it — the end of the sign-in screen's panel (its foot
- * is the language's, as Notion's) and the foot of settings' 서버 계정,
+ * is the language's) and the foot of settings' 서버 계정,
  * members and guests included: Leafen is AGPL-3.0, whose
  * section 13 has a server running a changed Leafen offer its source to the
  * people using it (2026-11-22; the sign-in screen's line until 2026-10-18,

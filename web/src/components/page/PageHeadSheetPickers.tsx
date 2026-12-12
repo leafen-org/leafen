@@ -28,14 +28,7 @@ export type PageHeadSheetParts = {
 /**
  * Where a page's head options are, one rule for a page's, a full-page
  * database's and a database page's head: a phone has no row of them over the
- * title, for whoever reads the page — they are rows of the page's "…" sheet —
- * as Notion's Android app shows a guest (seen 2026-12-02 on the Galaxy A90 in
- * two app starts each: an editing guest's page, full-page database and
- * database page; a comment-only guest's page, its sheet's "댓글 추가" alone;
- * a read-only one's, none) and a member (seen 2026-12-03 on the A90, the
- * workspace's owner, in two app starts: a page with and without an icon or a
- * cover, the title focused or not, a full-page database and a database page —
- * the same rows in the same group). Its "아이콘 추가" and "커버 추가" open
+ * title, for whoever reads the page — they are rows of the page's "…" sheet. Its "아이콘 추가" and "커버 추가" open
  * their pickers, the page left as it was until one is chosen, and its "댓글
  * 추가" the head's comment under the title, as the app's do. `parts` is null
  * for a head that offers nothing there.
@@ -44,9 +37,7 @@ export type PageHeadSheetParts = {
  * Whether a head's options are rows of the page's "…" sheet for this reader:
  * on a phone (usePageHeadSheet). Their cover then takes no press of its own
  * either — a tap on it shows no "변경하기", its change is the sheet's "커버
- * 변경하기", as Notion's Android app shows a guest and a member (seen
- * 2026-12-02 on the A90 twice, a guest's page with a gradient's cover and a
- * color's; 2026-12-03, the owner's page with a color's).
+ * 변경하기".
  */
 export function usePageHeadOptionsInSheet() {
   return useSidebarLayout(true).phone;

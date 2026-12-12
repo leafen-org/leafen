@@ -12,15 +12,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Dependencies are a relation within one data source, as in Notion: a row's
+// Dependencies are a relation within one data source: a row's
 // Blocked by lists the rows it waits on and its Blocking the rows waiting on
 // it. Where a data source's dependency binding names the two, a row's
 // Blocked by decides: the dependency links a timeline draws and dates move
 // by follow it in the same change; a link drawn or taken away on a timeline
 // writes the row's Blocked by along; and a change to a row's Blocking
 // becomes the change of the Blocked by of the rows it adds or takes away.
-// A row may name itself in either, as Notion's takes (seen 2026-11-04: Np XY
-// became its own Blocking and Blocked by); that names no link to draw.
+// A row may name itself in either (its own Blocking and Blocked by); that
+// names no link to draw.
 
 // databaseDependencyEdgeID names the link from a predecessor to a successor
 // the same way wherever a Blocked by value makes it.

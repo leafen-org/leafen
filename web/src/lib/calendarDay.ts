@@ -11,7 +11,7 @@ export function differenceInCalendarDays(date: Date, reference: Date) {
 
 /**
  * The heading an activity list puts over a time's day: today, yesterday, or
- * the day's date, as Notion's updates and discussions lists do.
+ * the day's date, in the updates and discussions lists alike.
  */
 export function calendarDaySection(at: number, labels: { today: string; yesterday: string }, locale: string) {
   const date = new Date(at);

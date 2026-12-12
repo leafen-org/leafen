@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"database/sql"
 	"encoding/json"
 	"errors"
@@ -118,7 +117,7 @@ func copyPageDuplicationWindow(
 		return false, err
 	}
 	// Done, a page under the copy's top is a page like any: it shows and takes
-	// changes while the rest is made, as under Notion's copy (seen 2026-11-05).
+	// changes while the rest is made.
 	// The top keeps its mark until the end, which says the copy goes on.
 	if item.TargetPageID != job.TargetRootPageID {
 		if _, err := app.DB().NewQuery(`
@@ -234,14 +233,14 @@ func createPageDuplicationTarget(
 	}
 	if item.SourcePageID == job.SourceRootPageID {
 		position, err = nextPageSiblingPosition(app, job.WorkspaceID, item.TargetParentID)
-		// A copy beside its original stands right after it, as Notion's
-		// does (2026-10-25: it stood before it, then at the end).
+		// A copy beside its original stands right after it (2026-10-25: it
+		// stood before it, then at the end).
 		if !job.crossWorkspace() && job.SourcePublicLinkID == "" && item.TargetParentID == source.GetString("parent_id") &&
 			targetTeamspaceID == source.GetString("teamspace_id") {
 			position, err = pageSiblingPositionAfter(app, job.WorkspaceID, item.TargetParentID, source.GetFloat("position"))
 		}
 		if toPrivate {
-			// A copy to private pages heads them, as Notion's does.
+			// A copy to private pages heads them.
 			position, err = firstPageSiblingPosition(app, job.WorkspaceID, "")
 		}
 		if err != nil {
@@ -496,61 +495,4 @@ func copyPageDuplicationBlockWindow(
 		"cursor": nextCursor, "done": !hasMore, "updatedAt": time.Now().UTC().UnixMilli(),
 	}).Execute()
 	return err
-}
-
-func publishPageDuplicationTargets(
-	app core.App,
-	job storedPageDuplicationJob,
-) (bool, error) {
-	items := []storedPageDuplicationItem{}
-	err := app.DB().NewQuery(`
-		SELECT [[source_page_id]],[[target_page_id]]
-		FROM {{leafen_page_duplication_items}}
-		WHERE [[job_id]]={:jobId} AND [[copied]]=1 AND [[published]]=0
-		ORDER BY [[depth]],[[source_page_id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"jobId": job.ID, "limit": maxPageDuplicationItemsPerTurn,
-	}).All(&items)
-	if err != nil {
-		return false, err
-	}
-	if len(items) == 0 {
-		return true, nil
-	}
-	now := time.Now().UTC().UnixMilli()
-	targets := make([]searchDirtyTarget, 0, len(items))
-	sourceIDs := make([]string, 0, len(items))
-	for _, item := range items {
-		targets = append(targets, searchDirtyTarget{
-			PageID: item.TargetPageID, WorkspaceID: job.WorkspaceID,
-		})
-		sourceIDs = append(sourceIDs, item.SourcePageID)
-	}
-	if err := markSearchDirtyTargets(context.Background(), app, targets); err != nil {
-		return false, err
-	}
-	for _, item := range items {
-		if item.SourcePageID != job.SourceRootPageID {
-			continue
-		}
-		if err := placePageDuplicationCopy(app, job, item); err != nil {
-			return false, err
-		}
-	}
-	if err := copyPageDuplicationTaskFeatures(app, job, items); err != nil {
-		return false, err
-	}
-	params, placeholders := pageDuplicationIDParams("sourcePage", sourceIDs)
-	params["jobId"] = job.ID
-	params["updatedAt"] = now
-	_, err = app.DB().NewQuery(`
-		UPDATE {{leafen_page_duplication_items}}
-		SET [[published]]=1, [[updated_at]]={:updatedAt}
-		WHERE [[job_id]]={:jobId} AND [[source_page_id]] IN (` + joinSQL(placeholders) + `)
-			AND [[copied]]=1 AND [[published]]=0
-	`).Bind(params).Execute()
-	if err != nil {
-		return false, err
-	}
-	return false, nil
 }

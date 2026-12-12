@@ -3,6 +3,7 @@ import type { GraphProperty, GraphValueType } from "@/contentGraph";
 import { compareGraphOrder } from "@/contentGraph";
 import { graphPositionBetween } from "@/lib/nativeBoardProductAdapter";
 import { newId } from "@/lib/ids";
+import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
 import { nextPropertyCopyName } from "@/lib/persistentGeneratedLabels";
 import type { DbProperty, PropertyConfig, PropertyType } from "@/lib/types";
 import { configForType } from "./propertyTypes";
@@ -18,10 +19,10 @@ export function propertyAfterTypeChange(property: GraphProperty, type: PropertyT
 }
 
 /**
- * A copy of a property placed right after it, named as Notion names copies,
- * with its description and settings and none of its values (seen 2026-11-12).
- * What is the source's own stays with it: the names it had (a formula naming
- * one reads the source) and the Notion property it was imported from.
+ * A copy of a property placed right after it, named, with its description and
+ * settings and none of its values. What is the source's own stays with it:
+ * the names it had (a formula naming one reads the source) and the Notion
+ * property it was imported from.
  */
 export function duplicatedProperty(property: GraphProperty, properties: readonly GraphProperty[], t: TFunction): GraphProperty {
   const ordered = [...properties].sort(compareGraphOrder);
@@ -35,7 +36,8 @@ export function duplicatedProperty(property: GraphProperty, properties: readonly
     id: newId(),
     name: nextPropertyCopyName([...properties], property.name, t),
     position: graphPositionBetween(property.position, following?.position),
-    config,
+    // A button's copy shows the words its source's buttons show, whatever the copy is named.
+    config: property.type === "button" ? { ...config, buttonLabel: databaseButtonLabel(property) } : config,
   };
 }
 
@@ -49,5 +51,7 @@ export function presentationProperty(property: GraphProperty, index = 0): DbProp
     config: property.config as DbProperty["config"],
     position: index,
     sprintManaged: property.sprintManaged,
+    // Where its API lists it, which its formulas' editor lists it by (inPublicOrder).
+    ...(property.publicOrder !== undefined ? { publicOrder: property.publicOrder } : {}),
   };
 }

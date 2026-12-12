@@ -30,8 +30,8 @@ export function keepTitlePieces(kind: Kind, pieces: ReadonlyMap<string, MentionT
 
 /**
  * A mentioned page's or database's title in pieces, its custom emoji apart,
- * while its words are the ones its mention reads — as Notion's mention draws
- * the emoji of the title it names (seen 2026-11-11); null otherwise.
+ * while its words are the ones its mention reads, so the mention draws the
+ * emoji of the title it names; null otherwise.
  */
 export function mentionTitlePieces(kind: Kind, id: string, text: string) {
   const pieces = titlePieces.get(piecesKey(kind, id));

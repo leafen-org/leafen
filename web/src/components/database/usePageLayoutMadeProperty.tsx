@@ -9,17 +9,14 @@ import { RowPagePropertyMenu } from "./RowPagePropertyMenu";
 const MADE_ROW_PLACES = ["[data-layout-card-popover]", "[data-layout-module-sheet]"];
 
 /**
- * A property's menu in the builder's settings, as Notion's. One made by a
- * "속성 추가" there opens its own settings once its row is drawn: on a
- * desktop its menu under its row (seen 2026-11-01), on a phone its "속성
- * 편집" sheet over the group's, which shows again once it closes (seen
- * 2026-12-05 in Android Chrome at 411), over the whole screen and with no
- * "속성 복제" or "속성 삭제" (RowPagePropertyMenu inLayoutBuilder). A row of
- * the property group's list, pressed, opens the menu under it, a phone's half
- * sheet over the group's (seen 2026-12-05 in Chrome 1440 and on the A90's
- * Chrome at 411), the title's pinned and unpinned rows alike (seen 2026-12-05
- * in Chrome 1440). Its "레이아웃에 추가" makes the property a card of its
- * own, faded where it is one already (seen 2026-12-05).
+ * A property's menu in the builder's settings. One made by a "속성 추가" there
+ * opens its own settings once its row is drawn: on a desktop its menu under
+ * its row, on a phone its "속성 편집" sheet over the group's, which shows again
+ * once it closes, over the whole screen and with no "속성 복제" or "속성 삭제"
+ * (RowPagePropertyMenu inLayoutBuilder). A row of the property group's list,
+ * pressed, opens the menu under it, a phone's half sheet over the group's,
+ * the title's pinned and unpinned rows alike. Its "레이아웃에 추가" makes the
+ * property a card of its own, faded where it is one already.
  */
 export function usePageLayoutMadeProperty({ properties, editing, carded, onAddToLayout }: {
   properties: readonly GraphProperty[];

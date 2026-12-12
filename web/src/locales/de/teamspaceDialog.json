@@ -24,7 +24,7 @@
   "archive": "Teamspace archivieren",
   "restore": "Wiederherstellen",
   "restoreTeamspace": "Teamspace wiederherstellen",
-  "restoreNoDefault": "Zum Wiederherstellen dieses Teamspaces ist ein Standard-Teamspace nötig, der nicht archiviert ist.",
+  "restoreNoDefault": "Zum Wiederherstellen dieses Teamspaces braucht es einen Standard-Teamspace, der nicht archiviert ist. Lege zuerst unter Einstellungen → Teamspaces einen anderen Teamspace als Standard fest und erstelle einen, falls es keinen gibt.",
   "restoreNotOwner": "Ein archivierter Teamspace kann nur von seinen Besitzer/-innen wiederhergestellt werden",
   "loadMore": "Mehr laden",
   "fields": {

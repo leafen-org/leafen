@@ -12,7 +12,7 @@ import (
 )
 
 // A page kept for offline use on a device is brought up to date while the
-// device is connected, as Notion keeps its offline pages in the background.
+// device is connected, in the background.
 // The device asks now and then, for all its kept pages in one request, where
 // each page's changes stand: its blocks and its databases by the page's last
 // change, its text by its text's. It reads again only the pages that moved,

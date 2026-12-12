@@ -10,9 +10,6 @@ import { rowMenuDocumentStats } from "@/lib/rowMenuDocumentStats";
 import { usePageLastEditVia } from "@/lib/pageEditedActivity";
 import { canPresentPage, requestPresentation } from "@/lib/pageSlides";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
-import { hasDesktopTabs } from "@/lib/desktopMenuCommands";
-import { pageHref } from "@/lib/navigation";
-import { openPageInNewWindow } from "@/lib/newWindowRequests";
 import { roleOpensPageUpdates } from "@/lib/pageAnalyticsPanelService";
 import { CommentsPanel } from "../CommentsPanel";
 import { AnchoredIconPicker, PICKER_WIDTH as SELECTED_ROWS_PICKER_WIDTH } from "../page/AnchoredEmojiPicker";
@@ -48,7 +45,7 @@ export type RowMenuState = {
   rowPage?: RowPageMenuExtras & { lock?: DatabaseRowPageLockControl };
   /** The view's own duplicate, from the line the menu was opened on, which leaves the copy chosen (TableView, cardSelection copyHere). */
   duplicate?: () => void;
-  /** Opened by ⌘/ over the row or card alone: Notion's page item menu (rowMenuByKey.ts). */
+  /** Opened by ⌘/ over the row or card alone: the page item menu (rowMenuByKey.ts). */
   pageItem?: boolean;
 };
 
@@ -90,8 +87,8 @@ export function createRowMenuStore(): RowMenuStore {
 
 /**
  * The open page's lock as the page now holds it: its "…" stays open as its
- * lock switch turns (Notion's, seen 2026-11-16), so it shows the lock the
- * page was read again with, not the one it opened with.
+ * lock switch turns, so it shows the lock the page was read again with,
+ * not the one it opened with.
  */
 function liveLock(lock: DatabaseRowPageLockControl | undefined, snapshot: DatabaseRowPageSnapshot | null) {
   return lock && snapshot ? { ...lock, locked: snapshot.row.locked, unlockedForMe: snapshot.row.unlockedForMe } : lock;
@@ -100,11 +97,9 @@ function liveLock(lock: DatabaseRowPageLockControl | undefined, snapshot: Databa
 const ROW_ITEMS = "[data-row-card], [data-table-row-id], [data-list-row-id], [data-timeline-row-id], [data-feed-post]";
 
 /**
- * Where ⌘/'s page item menu stands under the row or card, and its "이름
- * 바꾸기" opens: from a card's start, or 8 before a row's first cell as
- * several rows' (TableView) — Notion's (seen 2026-11-12: a row with its first
- * cell at 496 at 488 under it, a board's card at 504 at 504 under it); the
- * menu turns over to its `top` (DatabaseRowMenu).
+ * Where ⌘/'s page item menu stands under the row or card, and its "이름 바꾸기"
+ * opens: from a card's start, or 8 before a row's first cell as several rows'
+ * (TableView); the menu turns over to its `top` (DatabaseRowMenu).
  */
 export function underItem(element: HTMLElement) {
   const item = element.closest<HTMLElement>(`${ROW_ITEMS}, [data-card-choice]`) ?? element;
@@ -114,7 +109,7 @@ export function underItem(element: HTMLElement) {
   return { left: from.left - before, right: from.right + before, top, bottom };
 }
 
-/** The row, card or feed post a menu opened from — a table row's title cell, as Notion's opens there — else the element itself. */
+/** The row, card or feed post a menu opened from — a table row's title cell — else the element itself. */
 export function rowElementOf(element: HTMLElement | null | undefined) {
   const row = element?.closest<HTMLElement>(ROW_ITEMS) ?? element ?? null;
   return row?.querySelector<HTMLElement>("[data-table-cell][data-title='true']") ?? row;
@@ -160,9 +155,8 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   // the open page's "…", or the start has settled, the menu is drawn ahead,
   // hidden (Activity), as the page's "…" is (TopBarPageMenu): its press shows
   // what is there and draws what is the row's, the open page's or the
-  // selection's (2026-11-13, NAS condition, CPU ×2). Each opening is a new
-  // menu, the one drawn ahead after the last one closed. Not on a phone,
-  // whose menus are sheets.
+  // selection's. Each opening is a new menu, the one drawn ahead after the
+  // last one closed. Not on a phone, whose menus are sheets.
   const { phone } = useSidebarLayout(true);
   const [warm] = usePageMenuWarm(page ? options.snapshot?.row.id : VIEW_ROW_MENUS);
   const ahead: RowMenuState | null = open || !warm || phone || wikiPage ||
@@ -178,10 +172,9 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   // A row's "옮기기" in its view, several rows' by the one it opened on, needs its page's full access (usePageMoveTip).
   const moveTip = usePageMoveTip(menu && !menu.rowPage ? [menu.rowId] : []);
   // A row's menu is called by the row it was opened on, as its view names it
-  // ("새 페이지", a task tracker's "새 작업" when untitled), not by the row
-  // open beside the view: every row's read "새 페이지의 데이터베이스 행 작업"
-  // (2026-11-18). Notion's has no name at all (seen 2026-11-18: an unnamed
-  // dialog and list); the open row's page menu keeps the page's own title.
+  // ("새 페이지", a task tracker's "새 작업" when untitled), not by the row open
+  // beside the view: every row's read "새 페이지의 데이터베이스 행 작업". The open row's page
+  // menu keeps the page's own title.
   const pressedRow = menu && !menu.rows && !menu.rowPage ? options.viewRowPage?.(menu.rowId) : undefined;
   const rowName = useRowDisplayTitle();
   const menuTitle = pressedRow ? rowName(pressedRow) : options.rowTitle;
@@ -191,6 +184,14 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
   const rowVia = usePageLastEditVia(footSession, open?.rowId ?? "",
     footRow ? footRow.lastEditedBy || footRow.createdBy || null : null, Boolean(open && footRow));
   const onArchive = options.onArchive;
+  // A line that takes the row out of its view — to the trash, archived, moved
+  // elsewhere — gives the focus back to nothing: the cell it was opened on
+  // goes with the row, and handed back to it the choice would pass to the
+  // next row's cell, which the next letter would then write over. So no cell
+  // is left chosen and the next letter goes nowhere; "복원하기" brings
+  // the row back chosen. The open row page's own "…" keeps its way: its page
+  // stays open there.
+  const closeTakingRowAway = () => { if (!shown.menu?.rowPage) returnToRef.current = null; close(); };
   const notificationsFor = options.notifications;
   const notifications = useMemo(
     () => (open && notificationsFor ? notificationsFor(open.rowId) : undefined),
@@ -203,8 +204,7 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
     const element = menu?.element, anchor = popoverRectOf(element);
     if (!menu || !element?.isConnected || !anchor) return;
     // Several rows' icon picker and value editor open where their menu
-    // opened, as Notion's (seen 2026-11-02): the picker centred 4px under
-    // that point, the editor at it.
+    // opened: the picker centred 4px under that point, the editor at it.
     store.set({ byRow: menu.rows
       ? { kind, rowId: menu.rowId, element, propertyId, rows: menu.rows, at: menu.anchor,
         anchor: { top: menu.anchor.y, bottom: menu.anchor.y, left: menu.anchor.x - SELECTED_ROWS_PICKER_WIDTH / 2,
@@ -222,7 +222,7 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
     const blockId = element.closest<HTMLElement>("[data-block-id]")?.dataset.blockId;
     return pageId && canPresentPage(pageId) ? () => requestPresentation({ pageId, blockId }) : undefined;
   };
-  // A timeline's bars and rows open as Notion's timeline bar menu does.
+  // A timeline's bars and rows open.
   const timelineRow = Boolean(menu?.element?.closest("[data-timeline-row-id], [data-timeline-table-row-id]"));
   const selectedRows = menu?.rows;
   const rowLines = selectedRows ? {
@@ -259,7 +259,7 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
     ? cells.properties.find(({ id }) => id === byRow.propertyId) : undefined;
   const renamed = byRow?.kind === "rename" && renameRow ? cells?.row(byRow.rowId) : undefined;
   const byRowSurface = !byRow ? null : renamed && byRow.kind === "rename" ? (
-    // Under the row or card, from its start, as Notion's (seen 2026-11-12: under a card at 504,247–287, at 504,291).
+    // Under the row or card, from its start.
     <PageRenamePopover page={{ ...renamed, icon: renamed.icon ?? "", iconType: renamed.iconType ?? "none" }} title={renamed.title}
       titleSpans={renamed.titleSpans} untitled={untitledPageDisplayTitle(renamed)} at={renamePopoverUnder(byRow.element, underItem(byRow.element))}
       onTitleChange={(title, spans) => renameRow?.(byRow.rowId, title, spans)} onClose={closeByRow}
@@ -271,7 +271,7 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
     // Several rows' picker is centred under the point by its own left (no `right`).
     <AnchoredIconPicker anchor={byRow.rows ? { top: byRow.anchor.top, bottom: byRow.anchor.bottom, left: byRow.anchor.left } : byRow.anchor}
       marker="row-icon-picker" onClose={closeByRow} picker={{
-      // Several rows' picker has no upload tab, as Notion's (seen 2026-11-02: 이모지 · 아이콘).
+      // Several rows' picker has no upload tab.
       current: byRow.rows ? undefined : byRowSnapshot?.row,
       uploadTarget: options.comments && !byRow.rows ? { workspaceId: options.comments.workspaceId, pageId: byRow.rowId } : undefined,
       onPick: (emoji) => changeIcon({ icon: emoji, iconType: "emoji" }),
@@ -290,9 +290,9 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
       canEditPage={byRowSnapshot?.accessRole === "edit" || byRowSnapshot?.accessRole === "full_access"}
       onClose={closeByRow} onStatus={(message) => notify(message, "error")} />
   ) : null;
-  // Several rows' menu, as Notion's for several pages (seen 2026-11-02): no
-  // favorite, opening or page lines; "모든 링크 복사", duplicating, moving and
-  // trashing all of them; its foot counts their titles' words and letters.
+  // Several rows' menu: no favorite, opening or page lines; "모든 링크 복사",
+  // duplicating, moving and trashing all of them; its foot counts their
+  // titles' words and letters.
   const rows = menu?.rows;
   const rowsCounts = rows ? rowMenuDocumentStats([...rows.titles], 0) : null;
   // The menu closes at the press; what it set off goes on behind it.
@@ -345,9 +345,9 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
       page={menu.rowPage?.page}
       variant="database-row"
       onArchive={onArchive
-        ? async (archived) => { close(); await onArchive(menu.rowId, archived); }
+        ? async (archived) => { if (archived) closeTakingRowAway(); else close(); await onArchive(menu.rowId, archived); }
         : undefined}
-      // For one who may open them (opensPageUpdates), a peek's page opens whole for its updates, docked beside it, as Notion's
+      // For one who may open them (opensPageUpdates), a peek's page opens whole for its updates, docked beside it
       // (usePageSidePanel); elsewhere they open here.
       onAnalytics={onAnalytics && roleOpensPageUpdates(rowSnapshot?.accessRole, phone) ? () => {
         const whole = menu.rowPage?.openWhole;
@@ -361,20 +361,20 @@ export function RowContextMenuSurface({ store, options, close, onAnalytics, sugg
         close(); await options.onDuplicate?.(menu.rowId);
       } : undefined}
       onFavorite={options.onFavorite ? (favorite) => options.onFavorite!(menu.rowId, favorite) : undefined}
-      onMove={onMove ? async (target, accepted) => { close(); await onMove(menu.rowId, target, accepted); } : undefined}
+      onMove={onMove ? async (target, accepted) => { closeTakingRowAway(); await onMove(menu.rowId, target, accepted); } : undefined}
+      onMoveLeaves={menu.rowPage ? undefined : () => { returnToRef.current = null; }}
       moveTip={moveTip}
       onPreviewMove={options.onPreviewMove ? (target) => options.onPreviewMove!(menu.rowId, target) : undefined}
       // Read or not, "옮기기" opens the pages' move: until the row's page is read, with the row as its view holds it.
       moveSubject={rowSnapshot ? databaseRowMoveSubject(rowSnapshot, pressedRow ? pressedRow.title : options.rowTitle)
         : viewRow ? databaseViewRowMoveSubject(viewRow, options.rowPlace?.(viewRow)) : undefined}
       onOpenMode={(mode) => { close(); options.onOpenMode(menu.rowId, mode); }}
-      onOpenWindow={hasDesktopTabs() ? () => { close(); openPageInNewWindow(pageHref(menu.rowId)); } : undefined}
-      onTrash={options.onTrash ? async () => { close(); await options.onTrash?.(menu.rowId); } : undefined}
+      onTrash={options.onTrash ? async () => { closeTakingRowAway(); await options.onTrash?.(menu.rowId); } : undefined}
       appTargetId={pages ? menu.rowId : undefined}
       lines={rowLines}
       foot={!rowSnapshot ? options.foot?.(menu.rowId) ?? (viewRow ? { ...viewRowMenuFoot(viewRow, menu.pageItem || menu.rowPage ? null
         : (words, chars) => wordAndCharacterCounts(words, chars, t), footSession?.user.id ?? ""), via: rowVia } : undefined) : menu.pageItem
-        // ⌘/'s names when and by whom it was last edited, with no counts (Notion's, seen 2026-11-12).
+        // ⌘/'s names when and by whom it was last edited, with no counts.
         ? { ...rowMenuFoot(rowSnapshot, () => "", footSession?.user.id ?? ""), counts: undefined, via: rowVia } : menu.rowPage ? { ...rowPageMenuFoot(rowSnapshot, (count) => t("rowMenu:meta.wordCount", { count }),
           footSession?.user.id ?? ""), via: rowVia }
         : { ...rowMenuFoot(rowSnapshot, (words, chars) => wordAndCharacterCounts(words, chars, t), footSession?.user.id ?? ""), via: rowVia }}

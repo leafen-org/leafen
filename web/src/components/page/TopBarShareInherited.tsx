@@ -26,21 +26,19 @@ import { KeptIconGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * The people a page inherits from the pages above it, as Notion's share
- * window lists them (seen 2026-10-11): a row per page, "〈page〉에 초대된 사용자 ·
+ * The people a page inherits from the pages above it: a row per page, "〈page〉에 초대된 사용자 ·
  * 사용자 N명 · 〈role〉", which opens to its people. A person's menu heads with
  * the role they have from that page; choosing another changes it here. A
  * database item's page has one row, named for its database with a table
  * icon, and each person's menu names the page above that gives their role
- * (seen 2026-10-13).
  */
 export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIcon, teamspaceIcon = "", teamspaceMemberRole, onChange, loadPeople }: {
   groups: readonly PublicMutationInheritedGroup[]; disabled: boolean; readOnly: boolean;
-  /** The page's own icon, as Notion's row shows it. */
+  /** The page's own icon. */
   pageIcon(pageId: string): ReactNode;
   /** The page's teamspace's icon, for the row of its members with roles of their own (group.teamspace). */
   teamspaceIcon?: string;
-  /** What the teamspace's members have on the page: one of them is offered nothing under it, as Notion's greyed rows (seen 2026-12-01). */
+  /** What the teamspace's members have on the page: one of them is offered nothing under it. */
   teamspaceMemberRole?: PublicMutationRole | "none";
   /** teamspace: the person is one of the teamspace's members with a role of their own (group.teamspace). */
   onChange(person: PublicMutationInheritedPerson, role: PublicMutationRole | null, teamspace?: boolean): void;
@@ -61,23 +59,25 @@ export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIco
       void loadPeople(group.pageId).then(people => setLoaded(current => ({ ...current, [group.pageId]: people })), () => undefined);
     }
   };
+  // People at different roles make the closed row "혼합 액세스", as
+  // the teamspace's row (TopBarShareTeamspace) says.
+  const groupRole = (group: PublicMutationInheritedGroup) => group.mixed ? t("teamspaceMixedAccess") : sharePermissionLabel(group.role, t);
   return <>{groups.map(group => {
     const title = shareParentTitle({ title: group.pageTitle, database: group.database }), expanded = open.has(group.pageId);
-    // The tips name the page above, with its icon, as Notion's (seen 2026-10-13).
-    // The teamspace's members with roles of their own go under its mark, as Notion's (seen 2026-12-01).
+    // The tips name the page above, with its icon.
+    // The teamspace's members with roles of their own go under its mark.
     const icon = group.teamspace ? <KeptIconGlyph icon={teamspaceIcon} fallback={nameInitial(group.pageTitle)} />
       : group.database ? <TableIcon size="small" aria-hidden="true" /> : pageIcon(group.pageId);
     const page = <ShareRowTipPage icon={icon} />;
     return <Fragment key={group.pageId}>
-      {/* A phone's is a person's row, as Notion's phone "공유 설정" (seen
-          2026-11-12 at 402pt): the page's icon in a 40px circle, the title
+      {/* A phone's is a person's row: the page's icon in a 40px circle, the title
           and "›", and under it how many with their role. */}
       {phone ? <button type="button" className={`${phoneCss.person} ${inherited.phoneGroup}`} aria-expanded={expanded}
         onClick={() => toggle(group)} data-share-row data-share-inherited-group={group.pageId}>
         <span className={`${phoneCss.avatar} ${inherited.phoneGroupIcon}`} aria-hidden="true">{icon}</span>
         <span className={phoneCss.personText}>
           <span className={phoneCss.personName}><span>{t("inheritedGroup", { title })}</span><ChevronRight size="small" aria-hidden="true" /></span>
-          <span className={phoneCss.personRole}>{t("inheritedPeople", { count: group.count })} · {sharePermissionLabel(group.role, t)}</span>
+          <span className={phoneCss.personRole}>{t("inheritedPeople", { count: group.count })} · {groupRole(group)}</span>
         </span>
       </button> : <button type="button" className={`${styles.shareRow} ${inherited.groupRow}`} aria-expanded={expanded}
         onClick={() => toggle(group)} data-share-row data-share-inherited-group={group.pageId}>
@@ -92,9 +92,9 @@ export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIco
             components={{ page }} />}>
           <span className={inherited.groupTitle}>{t("inheritedGroup", { title })}</span>
           <span>{t("inheritedPeople", { count: group.count })}</span></ShareRowTip>
-        {/* Closed, its role with the up-down mark that opens it, as Notion's (seen 2026-11-06). */}
+        {/* Closed, its role with the up-down mark that opens it. */}
         {expanded ? null : <span className={`${styles.sharePermission} ${inherited.teamspaceRole}`}>
-          {sharePermissionLabel(group.role, t)} <ChevronUpDown size="tiny" aria-hidden="true" /></span>}
+          {groupRole(group)} <ChevronUpDown size="tiny" aria-hidden="true" /></span>}
       </button>}
       {expanded ? (loaded[group.pageId] ??
         group.people).map(person => { const note = sharePrincipalNote({ principalType: person.principalType, label: person.label,
@@ -110,7 +110,7 @@ export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIco
           <span className={inherited.name}><span {...ownWords()}>{person.label}</span>
             <SharePersonMark guest={person.guest} restricted={person.restricted} /></span>
           {note ? <span>{note}</span> : null}</ShareRowTip>
-        {/* Its menu says what a change does, as Notion's (seen 2026-11-06). */}
+        {/* Its menu says what a change does. */}
         <TopBarSharePermissionPicker value={person.role} disabled={disabled} readOnly={readOnly} note={t("teamspaceRoleNote")}
           {...(group.teamspace && teamspaceMemberRole && teamspaceMemberRole !== "none"
             ? { minimumRole: teamspaceMemberRole, removeDisabled: true } : {})}
@@ -126,19 +126,21 @@ export function TopBarShareInheritedGroups({ groups, disabled, readOnly, pageIco
 }
 
 // A page at its teamspace's top unlinked from the teamspace's default says
-// so of the teamspace, as Notion's (seen 2026-11-16; its code, read the same day).
+// so of the teamspace.
 const unlinkedKey = (teamspace: boolean | undefined, database: boolean) => teamspace
   ? database ? "topBar:unlinkedFromTeamspaceDatabase" : "topBar:unlinkedFromTeamspace"
   : database ? "topBar:unlinkedFromDatabase" : "topBar:unlinkedFrom";
 
 /**
  * A page whose sharing is unlinked from its parent's says so at the top of
- * its share window, as Notion's (seen 2026-10-11): "권한 복원 옵션 보기" (⋯)
- * offers "기본값 보기", which opens the parent, and "설정 복원"; since 2026-11-06
- * Notion's has no "무시하기" (×), its mark leads it and the parent is a link.
- * A database's says "이 데이터베이스의 …", as Notion's own words for one do.
+ * its share window: "권한 복원 옵션 보기" (⋯)
+ * offers "기본값 보기", which opens the parent, and "설정 복원"; there is
+ * no "무시하기" (×), its mark leads it and the parent is a link.
+ * A database's says "이 데이터베이스의 …".
  * One at its teamspace's top unlinked from the teamspace's default names the
  * teamspace, whose members in its settings the name and "기본값 보기" open.
+ * A phone's offers "복원" at its end instead of the menu, a blue word that
+ * links the sharing back at once.
  */
 export function TopBarShareUnlinkBanner({ unlink, database, href, disabled, onDefaults, onRestore }: {
   unlink: PublicMutationShareUnlink; database: boolean;
@@ -147,6 +149,7 @@ export function TopBarShareUnlinkBanner({ unlink, database, href, disabled, onDe
   onDefaults(): void; onRestore(): void;
 }) {
   const { t } = useTranslation("topBar");
+  const { phone } = useSidebarLayout(true);
   const trigger = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null);
   const { state, menuProps, buttonProps, autoFocus } = useMenuButtonTrigger(trigger, disabled);
   const placement = usePopoverPlacement(menu, state.isOpen ? (size, viewport) => placeAround(
@@ -158,9 +161,11 @@ export function TopBarShareUnlinkBanner({ unlink, database, href, disabled, onDe
     <span><Trans t={t} i18nKey={unlinkedKey(unlink.teamspace, database)}
       values={{ title: unlink.teamspace ? unlink.parentTitle : shareParentTitle({ title: unlink.parentTitle, database: unlink.parentDatabase }) }}
       components={{ page: <a className={inherited.bannerLink} href={href} /> }} /></span>
-    <button {...buttonProps} ref={trigger} aria-label={t("restoreOptions")} title={t("restoreOptions")} data-share-restore-options>
+    {phone ? <button type="button" className={inherited.bannerRestore} disabled={disabled} data-share-restore onClick={onRestore}>
+      {t("restoreShort")}
+    </button> : <button {...buttonProps} ref={trigger} aria-label={t("restoreOptions")} title={t("restoreOptions")} data-share-restore-options>
       <DotsHorizontal size="small" aria-hidden="true" />
-    </button>
+    </button>}
     {state.isOpen ? createPortal(<div ref={menu} className={`${styles.sharePermissionMenu} ${inherited.bannerMenu}`}
       style={{ ...popoverPlacementStyle(placement), position: "fixed", right: "auto", bottom: "auto" }}>
       <NativeActionMenu {...menuProps} aria-label={t("restoreOptions")} autoFocus={autoFocus}>

@@ -40,16 +40,13 @@ export function phoneRowGroups<Row extends { dividerBefore?: boolean }>(rows: re
 }
 
 /**
- * A table column's menu on a phone, as Notion's sheet "속성 편집" (seen
- * 2026-11-11 at 402pt in iOS Safari): it rises half the screen high over a
+ * A table column's menu on a phone: it rises half the screen high over a
  * shade, the property's icon, name and "i" in a group of their own, the name
  * not focused so no keyboard comes up; then the menu's rows in white groups,
- * "고정" left out as Notion's phone has none. "유형 변경" and "정렬" open a
- * whole sheet over it; "속성 편집" a half sheet with its title alone, as
- * high as a half one even over this one pushed up (Notion's, seen 2026-11-14
- * at 402pt: both at 367 of 714, the menu at 10 under it once pushed up);
- * "계산" a half sheet "표 집계" whose groups open their calculations over
- * it, "필터" its rule's sheet.
+ * "고정" left out. "유형 변경" and "정렬" open a whole sheet over it; "속성 편집" a half
+ * sheet with its title alone, as high as a half one even over this one
+ * pushed up; "계산" a half sheet "표 집계" whose groups open their calculations
+ * over it, "필터" its rule's sheet.
  */
 export function TablePropertyPhoneSheet({ property, title, opened, head, rows, edit, sort, calculation, status, onType, onClose }: {
   property: GraphProperty;
@@ -86,8 +83,7 @@ export function TablePropertyPhoneSheet({ property, title, opened, head, rows, e
             {group.map((row) => (
               <PhoneSheetRow key={row.key} icon={row.icon} label={row.label} disabled={row.disabled} danger={row.danger}
                 // "필터 ›" opens its rule's sheet, as the rows that open one; a dim row ("정렬" of a rollup with no
-                // relation) opens nothing and draws no "›", as the column menu's (TablePropertyMenu) and Notion's
-                // phone sheet (seen 2026-11-19 on the A90's Chrome at 411).
+                // relation) opens nothing and draws no "›", as the column menu's (TablePropertyMenu).
                 more={!row.disabled && (Boolean(row.opens) || row.key === "filter")}
                 value={row.on !== undefined ? <PhoneSheetSwitch on={row.on} /> : row.meta}
                 onPress={() => { if (row.opens) setSide(row.opens); else row.run?.(); }}
@@ -98,10 +94,9 @@ export function TablePropertyPhoneSheet({ property, title, opened, head, rows, e
       </PhoneSheet>
       {side === "edit" ? (
         // Its title alone, no "‹": dragged down it goes back to the menu; its shade pressed beside both closes both on an
-        // iPhone, on the menu the menu stays and the press is its, an Android phone's closing it alone (Notion's, seen
-        // 2026-11-14 at 402pt and on a Galaxy A90; PhoneSheet useShadePress).
+        // iPhone, on the menu the menu stays and the press is its, an Android phone's closing it alone.
         <PhoneSheet size="half" title={edit.title} onClose={() => setSide(null)} data={{ "data-submenu": "edit" }}>
-          {/* The type's settings alone, rows of one group, as Notion's (seen 2026-11-11: "관계형 대상", "제한 ›", "양방향 관계형 ›"). */}
+          {/* The type's settings alone, rows of one group. */}
           <PhonePropertyTypeGroup settings={edit.content} />
         </PhoneSheet>
       ) : null}
@@ -117,7 +112,7 @@ export function TablePropertyPhoneSheet({ property, title, opened, head, rows, e
         </PhoneSheet>
       ) : null}
       {side === "sort" ? (
-        // Notion's has no title, its two directions without icons.
+        // It has no title, its two directions without icons.
         <PhoneSheet title="" label={t("sort")} onClose={() => setSide(null)} data={{ "data-submenu": "sort" }}>
           <PhoneSheetGroup>
             {(["asc", "desc"] as const).map((direction) => (
@@ -138,9 +133,9 @@ export function TablePropertyPhoneSheet({ property, title, opened, head, rows, e
 }
 
 /**
- * "계산" on a phone, as Notion's half sheet "표 집계" (seen 2026-11-11):
- * "계산 안함" ticked where nothing is counted, then "수", "비율(%)" and the
- * type's other groups with "›", each opening its calculations over it.
+ * "계산" on a phone: "계산 안함" ticked where nothing is counted, then "수",
+ * "비율(%)" and the type's other groups with "›", each opening its
+ * calculations over it.
  */
 function PhoneCalculationSheet({ title, type, picked, limitLargeCounts, onPick, onClose }: {
   title: string; type: string; picked?: TableCalculation; limitLargeCounts?: { on: boolean; fixed?: boolean; set(limit: boolean): void };

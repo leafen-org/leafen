@@ -34,6 +34,8 @@ const screens = {
   workspaceMoveOut: ['workspaceSettingsDialog', 'move.outTitle'],
   workspaceMoveIn: ['workspaceSettingsDialog', 'move.inTitle'],
   server: ['workspaceSettingsDialog', 'navServerGroup'],
+  // The server management page, which holds the server's sections below.
+  serverAdmin: ['serverConsole', 'page.title'],
   serverBackups: ['serverConsole', 'nav.data'],
   serverEmail: ['serverConsole', 'nav.email'],
   serverSignIn: ['serverConsole', 'nav.providers'],

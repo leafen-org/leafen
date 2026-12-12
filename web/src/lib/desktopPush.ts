@@ -1,5 +1,7 @@
+import { useEffect } from "react";
 import { api } from "@/api";
 import type { Session } from "@/types";
+import { appComputerMark } from "./appComputerMark";
 import {
   desktopNoticesHere,
   phoneNoticesHere,
@@ -47,8 +49,8 @@ function mobileDevice() {
 /**
  * The push row's name and description where it shows: the phone app's own,
  * the desktop app's, and in a browser or a home-screen Leafen the device's,
- * a phone's or tablet's being "mobile" as Notion names its own (seen
- * 2026-10-26: "Mobile push notifications"), not "desktop". The settings'
+ * a phone's or tablet's being "mobile" ("Mobile push notifications"), not
+ * "desktop". The settings'
  * search finds the row by the same.
  */
 export function pushSettingKeys(): { title: string; description: string } {
@@ -82,9 +84,30 @@ async function currentSubscription() {
     : null;
 }
 
+// With the mark of the desktop app on this computer, when the app opened this
+// browser: the server leaves to that app what it shows (appComputerMark.ts).
 function subscriptionInput(subscription: PushSubscription) {
   const json = subscription.toJSON();
-  return { endpoint: subscription.endpoint, keys: { p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" } };
+  const computer = appComputerMark();
+  return {
+    endpoint: subscription.endpoint, keys: { p256dh: json.keys?.p256dh ?? "", auth: json.keys?.auth ?? "" },
+    ...(computer ? { computer } : {}),
+  };
+}
+
+/**
+ * A browser the desktop app opened keeps its push subscription with the
+ * app's mark as it starts, so a subscription made before the app first
+ * opened it is left to the app from then on.
+ */
+export function useAppComputerMarkOnPush(session: Session) {
+  useEffect(() => {
+    if (appNoticesHere() || !supported() || !appComputerMark() || Notification.permission !== "granted") return;
+    void currentSubscription().then((current) => {
+      if (current?.subscription) return api.saveWebPushSubscription(session, subscriptionInput(current.subscription));
+      return undefined;
+    }).catch(() => undefined);
+  }, [session]);
 }
 
 /**

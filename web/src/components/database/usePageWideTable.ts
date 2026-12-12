@@ -6,37 +6,34 @@ import { useWindowedTableRows } from "./useWindowedTableRows";
 import { peekRoomMotion } from "../shell/peekRoomMotion";
 
 /**
- * A wide table in a page's text scrolls across the page's margins, as
- * Notion's (seen 2026-10-21, at 1280px and 900px, normal and full width):
- * when its columns are wider than the text, its scroller runs from the
- * page's left edge to its right one, its first column still where the text
- * starts and as much room after its last one, and scrolled sideways it
- * slides into the left margin. A table that fits stays as it is; a table in
- * a column, a callout, under another block, a row's page but its full page's
- * layout tab, or a dashboard's widget keeps its box.
+ * A wide table in a page's text scrolls across the page's margins (at
+ * 1280px and 900px, normal and full width): when its columns are wider than
+ * the text, its scroller runs from the page's left edge to its right one,
+ * its first column still where the text starts and as much room after its
+ * last one, and scrolled sideways it slides into the left margin. A table
+ * that fits stays as it is; a table in a column, a callout, under another
+ * block, a row's page but its full page's layout tab, or a dashboard's
+ * widget keeps its box.
  */
 export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidth: number, { wide = true }: {
   /** Off, it keeps its database's box, marked "boxed" where it could have gone wide. */
   wide?: boolean;
 } = {}) {
-  // A table this wide draws its wrapped rows as Notion's windowed ones.
+  // A table this wide draws its wrapped rows.
   useWindowedTableRows(ref, columnsWidth);
   const laidOut = useRef(false);
   useLayoutEffect(() => {
     const scroller = ref.current;
     if (!scroller) return undefined;
     // Its sideways bar gone, WebKit (Safari, the Mac app) kept the boxes
-    // around the scroller as tall as with it (seen 2026-11-09: an inline
-    // table 17px taller once the window was narrowed and widened again, until
-    // the page was opened again). Each time its own size changes its box is
-    // laid out once more, which the boxes around it then follow: a scroller's
-    // least width is 0 and its own width more than 1px, so a 1px least width
-    // for that moment changes nothing (its least height is the own page's
-    // fill, useOwnPageViewFill). As the table is first laid out there is
-    // nothing to follow yet. Blink lays them out again itself (Chrome 157,
-    // seen 2026-11-13: an inline table's bar gone as a side peek closed, its
-    // database as tall as drawn anew), so there each resize of a table's
-    // scroller laid the page out once more for nothing.
+    // around the scroller as tall as with it. Each time its own size changes
+    // its box is laid out once more, which the boxes around it then follow: a
+    // scroller's least width is 0 and its own width more than 1px, so a 1px
+    // least width for that moment changes nothing (its least height is the
+    // own page's fill, useOwnPageViewFill). As the table is first laid out
+    // there is nothing to follow yet. Blink lays them out again itself
+    // (Chrome 157), so there each resize of a table's scroller laid the page
+    // out once more for nothing.
     if (laysOutAroundScrollbars) return undefined;
     const relayout = new ResizeObserver(() => {
       if (!laidOut.current) {
@@ -62,10 +59,10 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
     let host = scroller?.parentElement ?? null;
     while (host && getComputedStyle(host).display === "contents") host = host.parentElement;
     const page = scroller?.closest<HTMLElement>("[data-page-scroll]");
-    // A database under another block keeps its box too (Notion's, seen 2026-11-03).
+    // A database under another block keeps its box too.
     const block = scroller?.closest<HTMLElement>('[data-block-type="inline_database"]');
     if (!scroller || !host || !page || !scroller.closest('[data-placement="inline"]') || (block && block.dataset.depth !== "0")
-      // A full page's layout tab spreads as its text's databases do (Notion's, seen 2026-11-12 at 1440).
+      // A full page's layout tab spreads as its text's databases do.
       || (scroller.closest('[data-row-page="true"]') && !scroller.closest('[data-row-page-mode="full"] [data-row-layout-tab-panel]'))
       || scroller.closest('[data-column-id], [data-imported-database-section="true"], [data-database-view-embedded]')) {
       return undefined;
@@ -93,50 +90,40 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
         return;
       }
       // With the text moved left for the discussions beside it, its box
-      // moves as far with it, as Notion's whole page does (seen 2026-11-12
-      // at 1440: 99–1254 by a page at 270–1425, the text 165 left of the
-      // middle — the page clips it at its edge).
+      // moves as far with it.
       const offset = Math.round((box.left - frame.left - page.clientLeft + marginShift(page, scroller)) * 10) / 10;
       // A table needs its columns and its "+ ⋯" after them, and in a page's
       // text at least what its styles hold it at past its row controls'
-      // margin (Notion's 700px, --table-least). A database's own page keeps
-      // its own edges. What it needs is the same whichever way it stands; the
-      // width it is drawn at is not, as it also fills what holds it (its box,
-      // 8px wider than the text, or the text across the page) and its least
-      // held only in its box: measured as drawn, an inline table at 768
-      // needed 700 in its box, went across the page, needed only the text's
-      // 545 there and came back, every 0.4s for ever (seen 2026-11-14).
+      // margin (700px, --table-least). A database's own page keeps its own
+      // edges. What it needs is the same whichever way it stands; the width
+      // it is drawn at is not, as it also fills what holds it (its box, 8px
+      // wider than the text, or the text across the page) and its least held
+      // only in its box: measured as drawn, an inline table at 768 needed 700
+      // in its box, went across the page, needed only the text's 545 there
+      // and came back, every 0.4s for ever.
       const table = scroller.closest('[data-database-page="true"]') ? null : scroller.firstElementChild;
       const need = table ? Math.max(columnsWidth + addColumnWidth(table),
         parseFloat(getComputedStyle(table).getPropertyValue("--table-least")) || 0) : columnsWidth;
       const pageWidth = page.clientWidth;
       // It fits when its box holds it: the box starts 8px into the text and
-      // ends with it, so its two margins differ (Notion's and this, seen
-      // 2026-11-15 at 900: the text 96–804, the box 104–804, a table needing
-      // 700 in it; the margins taken as equal left it 692 and took it across).
+      // ends with it, so its two margins differ.
       if (offset <= 0 || need <= box.width) {
         carried.set(section, null);
         holdStyleWrite(clear);
         return;
       }
-      // Its first column stays where it is, with the page's centred margin
-      // (as if its text were 708 wide) and 8px before it, and that margin
-      // after its last column's end: its box starts 6px left of the page's
-      // edge once the text stands centred, and as far into its own end — a
-      // table's, a board's and a timeline's alike (Notion's, seen 2026-11-10:
-      // 264 by a page at 270 when 1280, 1460, 1700 and 1975 wide; 2026-11-12
-      // and 2026-11-15 at 1440: 264–1419 by a page at 270–1425). Notion takes
-      // that margin from a little under 96px, where its text still keeps 96
-      // (seen 2026-11-14 and 2026-11-15 in a page 885 wide: the text at 96, the
-      // box 7.5–892.5, the first column at 104; at 881 it keeps 96), so there
-      // the box stands a little right of the page. At the page's edge where
-      // the margin is less, on a full width page and on a database's own page,
-      // whose text is not centred.
+      // Its first column stays where it is, with the page's centred margin (as
+      // if its text were 708 wide) and 8px before it, and that margin after its
+      // last column's end: its box starts 6px left of the page's edge once the
+      // text stands centred, and as far into its own end — a table's, a board's
+      // and a timeline's alike. The margin is taken from a little under
+      // 96px, where the text still keeps 96, so there the box stands a little
+      // right of the page. At the page's edge where the margin is less, on a
+      // full width page and on a database's own page, whose text is not
+      // centred.
       // On a phone it stands as on a centred page, its margin the text's less
       // 2, so its box starts 6px left of the screen and that margin follows
-      // "⋯" (Notion's, iPhone 17 Safari at 402pt, 2026-11-16: a table's box
-      // −6..396, its first column at 26, its rows ending at "⋯" 24 short of the
-      // box's end; a board's −6..396 by its first column at 26).
+      // "⋯".
       const margin = (pageWidth - 708) / 2;
       const centred = margin >= CENTRED_MARGIN_FROM
         && !scroller.closest('[data-full-width="true"], [data-database-page="true"]');
@@ -169,7 +156,7 @@ export function usePageWideTable(ref: RefObject<HTMLElement | null>, columnsWidt
   }); }, [ref, columnsWidth, wide]);
 }
 
-/** The least centred margin Notion lays a wide table by (seen 2026-11-16, Chrome, pages 883 and 884 wide keep 96, 885 takes 88.5). */
+/** The least centred margin a wide table is laid by. */
 const CENTRED_MARGIN_FROM = 88.5;
 
 /** How a view's box is drawn: across the page by its measures and its box's width (room), in its box ("boxed"), or as it is (null). */
@@ -214,8 +201,8 @@ const carried = new WeakMap<Element, WideDrawing>();
  * columns alone need more than its box holds. Worked out after its first
  * layout (above), a timeline beside its table was laid out in its box, then
  * styled and laid out again across the page, ~40 ms at CPU ×2 inside its view
- * tab's press (2026-11-15); written before it, its first layout is the one
- * drawn and the same values worked out change nothing (writeWide).
+ * tab's press; written before it, its first layout is the one drawn and the
+ * same values worked out change nothing (writeWide).
  */
 function carryWideOver(scroller: HTMLElement | null, columnsWidth: number, wide: boolean) {
   const section = scroller?.closest<HTMLElement>('[data-placement="inline"]');
@@ -253,8 +240,7 @@ function writeWide(scroller: HTMLElement, drawing: WideDrawing) {
   // A table is given the room before its first column on itself, as the
   // stylesheet works it out on the scroller: WebKit (the Mac app, Safari, iOS)
   // kept what the table took of it with `inherit` as it changed, its first
-  // column where the page's earlier width put it (seen 2026-11-16 in the
-  // desktop app: at 98 in a page 1153 wide after the window went 1024 and back).
+  // column where the page's earlier width put it.
   const table = scroller.querySelector<HTMLElement>(":scope > [role='grid']");
   const pad = across && `calc(${across.offset + across.edge}px - var(--table-gutter-width))`;
   if (!table || (table.style.getPropertyValue("--table-scroll-pad") || null) === pad) return;

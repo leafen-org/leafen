@@ -11,8 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// People's automations are its database's own (people_database.go), as
-// Notion's People's ⚡ is its database's (seen 2026-11-14): made, listed and
+// People's automations are its database's own (people_database.go): made,
+// listed and
 // run as any database's, on its page and data source, applied to all of it
 // or one of its views, whose own filters a view's run reads. Its sync sets
 // them off as it writes a person's row (admitPeopleRowAutomationEvents): the
@@ -43,8 +43,8 @@ func peopleDatabaseOfPage(app core.App, pageID string) (peopleDatabase, bool, er
 }
 
 // validatePeopleAutomationRule refuses what People's automations don't do:
-// a condition on its Email, which Notion's offers none of (seen
-// 2026-11-14) and no change to People edits, and a step that writes
+// a condition on its Email, which no change to People edits, and a step
+// that writes
 // People's rows — the person it ran for, or another — whose own values are
 // written only where they are kept (their account, their profile, 설정 ›
 // 사람), and which only joining the workspace adds.

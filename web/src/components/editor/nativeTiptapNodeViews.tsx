@@ -8,6 +8,7 @@ import { NativeTiptapCaptionView, NativeTiptapChildrenView, NativeTiptapTableCel
 import { keepsOwnDrawing } from "./nativeTiptapDomRead";
 import { marksItsRun } from "./nativeTiptapBlockRuns";
 import { closesWithItsToggle } from "./closedToggleLines";
+import { placedFromDocument } from "./nativeTiptapDocumentPlaces";
 
 // What a person presses inside a widget by tag or by role: a database's
 // cell, card or row drawn as role="button" as much as a button or an input.
@@ -33,16 +34,16 @@ function ownPresses(renderer: NodeViewRenderer): NodeViewRenderer {
     if (view.dom instanceof HTMLElement) view.dom.tabIndex = -1;
     const stopEvent = view.stopEvent?.bind(view);
     view.stopEvent = (event: Event) => {
-      // A player takes the keyboard from its press, as Notion's: Space stops the
-      // video instead of scrolling the page (seen 2026-11-05). The engine's caret
+      // A player takes the keyboard from its press: Space stops the
+      // video instead of scrolling the page. The engine's caret
       // stands elsewhere then, so nothing done on the player is the engine's:
       // a paste went into the caption the caret had last been in.
       if (event.target instanceof HTMLMediaElement) return true;
       if (event.type === "mousedown" && event.target instanceof Element && view.dom instanceof Element) {
         // Anywhere in a database is the database's, as no selection starts there either: a press on
-        // its header row's empty end chose nothing in Notion, and here painted its title, "속성 추가"
-        // and "새 페이지" as the page's selection (2026-11-05). Anywhere in a block's own panel is
-        // the panel's: a button's message box takes the caret (seen 2026-11-21, BlockFrame's select).
+        // its header row's empty end chooses nothing (it once painted its title, "속성 추가"
+        // and "새 페이지" as the page's selection, 2026-11-05). Anywhere in a block's own panel is
+        // the panel's: a button's message box takes the caret (BlockFrame's select).
         const control = event.target.closest(`${OWN_PRESS}, [data-database-view], [data-block-panel]`);
         if (control && control !== view.dom && view.dom.contains(control) && !view.contentDOM?.contains(control)) return true;
       }
@@ -85,9 +86,12 @@ export function nativeTiptapNodeViews() {
 
 let madeNodeViews: ReturnType<typeof makeNodeViews> | null = null;
 
-/** Each view keeps its own drawing in the page (keepsOwnDrawing). */
+/**
+ * Each view keeps its own drawing in the page (keepsOwnDrawing) and reads
+ * where it starts from its document's places (placedFromDocument).
+ */
 function keptDrawings<Views extends Record<string, NodeViewRenderer>>(views: Views): Views {
-  return Object.fromEntries(Object.entries(views).map(([name, view]) => [name, keepsOwnDrawing(view)])) as Views;
+  return Object.fromEntries(Object.entries(views).map(([name, view]) => [name, keepsOwnDrawing(placedFromDocument(view))])) as Views;
 }
 
 const makeNodeViews = () => keptDrawings({

@@ -93,7 +93,8 @@
       "or": "sau",
       "placeholder": "Lipește un link către o imagine…",
       "next": "Următorul",
-      "noImage": "Nu s-a găsit nicio imagine la acest link."
+      "noImage": "Nu s-a găsit nicio imagine la acest link.",
+      "pasteAnother": "Încearcă un alt link cu {{mod}}+V."
     },
     "pasteHint": "sau {{mod}}+V pentru a lipi o imagine sau un link",
     "pasteLinkHint": "Lipește un link de imagine cu {{mod}}+V",

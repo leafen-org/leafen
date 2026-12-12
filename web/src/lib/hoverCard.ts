@@ -4,13 +4,10 @@ import type { PopoverRect } from "./popoverPlacement";
 
 /**
  * The keys a card shown while the pointer rests on a mention (a page's, a
- * data source's, a link's, a date's, a person's name) takes: none, as
- * Notion's (seen 2026-11-26 in Chrome at 1440, dpr 2, three tabs, nothing run
- * in the page before the key and a letter typed after it: a page's card, a
- * date's tip and a person's card shown, Escape at the caret chose the line,
- * a second let it go, a third and a fourth with nothing left to answer them
- * did nothing, a letter went into the line and Backspace took it out, the
- * card staying each time until the pointer left its mention). What is under
+ * data source's, a link's, a date's, a person's name) takes: none, so
+ * writing goes on under it (Escape at the caret chooses the line, a second
+ * lets it go, a letter goes into the line and Backspace takes it out, the
+ * card staying each time until the pointer leaves its mention). What is under
  * the card answers the key while the card stays. An Escape nothing on the
  * page answered goes to a window or menu open under the card, which the
  * layers hand Escape to from the top (overlayLayer.ts), so the card ends
@@ -41,12 +38,33 @@ export function listenHoverCardKeys(shown: () => Element | null, end: () => void
 export const HOVER_CARD_LAYER = { escapeGoesOn: true } as const;
 
 /**
- * Where a mention's card stands: where its mention was as it came, moved only
- * as what holds it scrolls (popoverAnchorHeld), as Notion's (seen 2026-11-26
- * in Chrome at 1440, two tabs: a page's card stayed where it came while
- * letters typed before its mention moved the mention on under it).
+ * Where a mention's card stands: where its mention was as it came, kept at
+ * that spot of the mention's block, so it doesn't slide away from the
+ * pointer while letters typed before its mention move the mention on under
+ * it, yet goes with the block wherever the page moves it — scrolled, or its
+ * column moved over as a side peek opens or closes or the sidebar folds. A
+ * mention in no block, or one whose block has gone, moves only as what
+ * holds it scrolls (popoverAnchorHeld).
  */
 export function hoverCardAnchor(mention: Element): PopoverRect | null {
   const at = popoverRectOf(mention);
-  return at && popoverAnchorHeld(at);
+  if (!at) return null;
+  const held = popoverAnchorHeld(at);
+  let block = mention.closest<HTMLElement>("[data-block-id]");
+  if (!block) return held;
+  const id = block.dataset.blockId ?? "", from = block.getBoundingClientRect(), spot = { top: at.top, bottom: at.bottom, left: at.left, right: at.right };
+  const moved = (axis: "x" | "y") => {
+    // A block drawn anew is found again by its id.
+    if (!block?.isConnected) block = document.querySelector<HTMLElement>(`[data-block-id="${CSS.escape(id)}"]`);
+    if (!block) return null;
+    const now = block.getBoundingClientRect();
+    return axis === "x" ? now.left - from.left : now.top - from.top;
+  };
+  return {
+    get contextElement() { return held.contextElement; },
+    get top() { const y = moved("y"); return y === null ? held.top : spot.top + y; },
+    get bottom() { const y = moved("y"); return y === null ? held.bottom : spot.bottom + y; },
+    get left() { const x = moved("x"); return x === null ? held.left : spot.left + x; },
+    get right() { const x = moved("x"); return x === null ? held.right : spot.right + x; },
+  };
 }

@@ -2,8 +2,8 @@ import { CODE_SPACE } from "./htmlImportSpacing";
 import { longestLength } from "./longLists";
 
 /**
- * Inline code of an imported HTML document, <code> or <tt>, as Notion's HTML
- * import reads it (seen 2026-11-13): code over the words it holds, which keep
+ * Inline code of an imported HTML document, <code> or <tt>: code over the
+ * words it holds, which keep
  * their formatting — bold, italic, strikethrough, an underline, a link
  * ("<code>a <b>b</b></code>" is the code "a " and the bold code "b"); its
  * spaces collapsed as the document lays them out, a line break a space, the
@@ -76,8 +76,8 @@ function inlineCode(code: string) {
 
 /**
  * A paragraph's code element holding a <br> split there into copies of it,
- * each <br> a part's end, as Notion's HTML import ends the paragraph
- * ("<p><code>a<br>b</code></p>" is the paragraphs "`a`" and "`b`").
+ * each <br> a part's end, ending the paragraph ("<p><code>a<br>b</code></p>"
+ * is the paragraphs "`a`" and "`b`").
  */
 export function codeLineParts(node: Node): Node[] {
   if (!(node instanceof Element) || !["CODE", "TT"].includes(node.tagName) || !node.querySelector(":scope > br")) return [node];

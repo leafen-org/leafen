@@ -111,6 +111,10 @@ type storedInternalConnection struct {
 	TokenMadeAt      int64  `db:"token_made_at"`
 	PreviousUntil    int64  `db:"previous_token_until"`
 	ExpiresAt        int64  `db:"expires_at"`
+	ClientID         string `db:"client_id"`
+	TokenLifetime    string `db:"token_lifetime"`
+	PreviousSwapped  bool   `db:"previous_token_exchanged"`
+	AutoRotate       bool   `db:"auto_rotate"`
 	CreatedAt        int64  `db:"created_at"`
 	UpdatedAt        int64  `db:"updated_at"`
 	CreatorName      string `db:"creator_name"`
@@ -134,10 +138,19 @@ type internalConnectionResponse struct {
 	PreviousUntil int64 `json:"previousUntil,omitzero"`
 	// When the token ends, where its organization holds keys to a life
 	// (organization_key_policy_tokens.go); absent for one that doesn't end.
-	ExpiresAt int64                     `json:"expiresAt,omitzero"`
-	Creator   workspaceConnectionPerson `json:"creator"`
-	Pages     int                       `json:"pages"`
-	CreatedAt int64                     `json:"createdAt"`
+	ExpiresAt int64 `json:"expiresAt,omitzero"`
+	// What its requests name it by in a token exchange's client assertion,
+	// and how long each new token lives ("" none): Notion's "클라이언트 ID"
+	// and "새 토큰 만료일" (notion_internal_connection_token_lifetime.go).
+	ClientID      string `json:"clientId"`
+	TokenLifetime string `json:"tokenLifetime"`
+	internalConnectionRotationAnswer
+	// The public keys a token exchange's assertion is checked against, revoked
+	// ones too (notion_internal_connection_signing_keys.go).
+	SigningKeys []internalConnectionSigningKey `json:"signingKeys"`
+	Creator     workspaceConnectionPerson      `json:"creator"`
+	Pages       int                            `json:"pages"`
+	CreatedAt   int64                          `json:"createdAt"`
 	// The token, in the answer that makes it only.
 	Secret string `json:"secret,omitempty"`
 	// Where its organization's key policy refuses the token now: "keysOff"
@@ -161,7 +174,8 @@ type internalConnectionInput struct {
 // left out, it doesn't end unless that holds it.
 type internalConnectionCreateInput struct {
 	internalConnectionInput
-	ExpiresIn string `json:"expiresIn"`
+	ExpiresIn  string `json:"expiresIn"`
+	AutoRotate bool   `json:"autoRotate"`
 }
 
 // internalConnectionCapabilitiesChange is capabilities as a request writes
@@ -228,6 +242,8 @@ func registerInternalConnectionRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+internalConnectionRevealPath, revealInternalConnectionToken).Bind(apis.BodyLimit(internalConnectionBodyBytes))
 	registerInternalConnectionOwnerRoutes(event)
 	registerInternalConnectionWebhookRoutes(event)
+	registerInternalConnectionSigningKeyRoutes(event)
+	registerInternalConnectionTokenEnds(event)
 }
 
 func internalConnectionResponseOf(stored storedInternalConnection) internalConnectionResponse {
@@ -236,16 +252,18 @@ func internalConnectionResponseOf(stored storedInternalConnection) internalConne
 	return internalConnectionResponse{
 		ID: stored.ID, Name: stored.Name, Icon: stored.Icon, GrantID: stored.GrantID, Capabilities: capabilities,
 		TokenHint: stored.TokenHint, TokenMadeAt: stored.TokenMadeAt,
-		PreviousUntil: previousTokenUntil(stored.PreviousUntil), ExpiresAt: stored.ExpiresAt,
+		PreviousUntil: previousTokenUntil(stored.PreviousUntil, stored.PreviousSwapped), ExpiresAt: stored.ExpiresAt,
+		ClientID: stored.ClientID, TokenLifetime: stored.TokenLifetime,
 		Creator: workspaceConnectionPerson{ID: stored.CreatorID, Name: stored.CreatorName},
 		Pages:   stored.Pages, CreatedAt: stored.CreatedAt,
 	}
 }
 
 // previousTokenUntil is until when the token before a refresh still works,
-// or 0 once it has stopped.
-func previousTokenUntil(until int64) int64 {
-	if until <= time.Now().UTC().UnixMilli() {
+// or 0 once it has stopped — and for one an exchange left, which works until
+// the new one is first used rather than to a day.
+func previousTokenUntil(until int64, exchanged bool) int64 {
+	if exchanged || until <= time.Now().UTC().UnixMilli() {
 		return 0
 	}
 	return until
@@ -254,6 +272,7 @@ func previousTokenUntil(until int64) int64 {
 const internalConnectionColumns = `[[connection]].[[id]], [[connection]].[[workspace_id]], [[connection]].[[creator_id]],
 	[[connection]].[[grant_id]], [[connection]].[[name]], [[connection]].[[icon]], [[connection]].[[capabilities_json]], [[connection]].[[token_hint]],
 	[[connection]].[[token_made_at]], [[connection]].[[previous_token_until]], [[connection]].[[expires_at]],
+	[[connection]].[[client_id]], [[connection]].[[token_lifetime]], [[connection]].[[previous_token_exchanged]], [[connection]].[[auto_rotate]],
 	[[connection]].[[created_at]], [[connection]].[[updated_at]], COALESCE([[person]].[[name]], '') AS [[creator_name]],
 	(SELECT COUNT(*) FROM {{leafen_notion_oauth_grant_resources}} [[resource]] WHERE [[resource]].[[grant_id]] = [[connection]].[[grant_id]]) AS [[pages]]`
 
@@ -311,6 +330,9 @@ func createInternalConnection(event *core.RequestEvent) error {
 	}
 	now := time.Now().UTC().UnixMilli()
 	expiresAt, err := internalConnectionExpiry(event.App, workspaceID, now, input.ExpiresIn)
+	if err == nil && input.AutoRotate && !internalConnectionRotatingLifetimes[input.ExpiresIn] {
+		err = refuse(errInternalConnectionInvalid, "autoRotate takes an expiresIn of 30d, 90d, 180d or 1y")
+	}
 	if err != nil {
 		return internalConnectionError(event, err, "create-expiry")
 	}
@@ -347,6 +369,7 @@ func createInternalConnection(event *core.RequestEvent) error {
 			"id": id, "workspace_id": workspaceID, "creator_id": user.Id, "grant_id": grantID, "name": name, "icon": icon,
 			"capabilities_json": string(encoded), "token_hash": notionPersonalAccessTokenHash(secret),
 			"token_hint": internalConnectionTokenHint(secret), "token_sealed": sealed, "token_made_at": now, "expires_at": expiresAt,
+			"client_id": newInternalConnectionClientID(), "token_lifetime": input.ExpiresIn, "auto_rotate": input.AutoRotate,
 			"created_at": now, "updated_at": now,
 		}).Execute()
 		if err != nil {
@@ -369,22 +392,26 @@ func createInternalConnection(event *core.RequestEvent) error {
 	return event.JSON(http.StatusCreated, response)
 }
 
-// updateInternalConnection names the connection, sets its icon or sets its
-// capabilities, which its grant's scopes follow at once.
+// updateInternalConnection names the connection, sets its icon, its
+// capabilities — which its grant's scopes follow at once — or its new
+// tokens' lifetime (applyInternalConnectionLifetime).
 func updateInternalConnection(event *core.RequestEvent) error {
 	stored, err := managedInternalConnection(event)
 	if err != nil {
 		return internalConnectionError(event, err, "update")
 	}
-	input := internalConnectionInput{}
+	input := struct {
+		internalConnectionInput
+		internalConnectionLifetimeChange
+	}{}
 	if err := event.BindBody(&input); err != nil {
 		return internalConnectionError(event, bodyRefusal(errInternalConnectionInvalid, "connection change", err), "update-bind")
 	}
-	if input.Name == nil && input.Icon == nil && input.Capabilities == nil {
-		return internalConnectionError(event, refuse(errInternalConnectionInvalid, "the change names none of name, icon and capabilities"), "update-bind")
+	if input.Name == nil && input.Icon == nil && input.Capabilities == nil && input.TokenLifetime == nil && !input.ApplyToCurrent && input.AutoRotate == nil {
+		return internalConnectionError(event, refuse(errInternalConnectionInvalid, "the change names none of name, icon, capabilities, tokenLifetime and autoRotate"), "update-bind")
 	}
 	name, icon, capabilities, err := internalConnectionFields(
-		input, event.Request, stored.Name, stored.Icon, internalConnectionResponseOf(stored).Capabilities,
+		input.internalConnectionInput, event.Request, stored.Name, stored.Icon, internalConnectionResponseOf(stored).Capabilities,
 	)
 	if err != nil {
 		return internalConnectionError(event, err, "update-validate")
@@ -395,6 +422,9 @@ func updateInternalConnection(event *core.RequestEvent) error {
 		if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_notion_internal_connections}}
 			SET [[name]] = {:name}, [[icon]] = {:icon}, [[capabilities_json]] = {:capabilities}, [[updated_at]] = {:now} WHERE [[id]] = {:id}`).
 			Bind(dbx.Params{"name": name, "icon": icon, "capabilities": string(encoded), "now": now, "id": stored.ID}).Execute(); err != nil {
+			return err
+		}
+		if err := applyInternalConnectionLifetime(txApp, stored, input.internalConnectionLifetimeChange, now); err != nil {
 			return err
 		}
 		_, err := txApp.DB().NewQuery(`UPDATE {{leafen_notion_oauth_grants}}
@@ -460,37 +490,4 @@ func deleteInternalConnection(event *core.RequestEvent) error {
 		return internalConnectionError(event, err, "delete")
 	}
 	return event.NoContent(http.StatusNoContent)
-}
-
-// listInternalConnectionPages lists the pages the connection reaches as its
-// "콘텐츠 사용 권한" names them: those its page menus added, with what is
-// under them.
-func listInternalConnectionPages(event *core.RequestEvent) error {
-	stored, err := managedInternalConnection(event)
-	if err != nil {
-		return internalConnectionError(event, err, "pages")
-	}
-	pages := []struct {
-		ID       string `db:"id" json:"id"`
-		Title    string `db:"title" json:"title"`
-		Icon     string `db:"icon" json:"icon"`
-		IconType string `db:"icon_type" json:"iconType"`
-		// Its kind names it while untitled (page_name_kind.go).
-		PageKind     string                `db:"page_kind" json:"pageKind"`
-		ViewBlock    bool                  `db:"view_block" json:"viewBlock,omitzero"`
-		SourceTitles []databaseSourceTitle `db:"-" json:"sourceTitles,omitempty"`
-	}{}
-	if err := event.App.DB().NewQuery(`SELECT [[page]].[[id]], [[page]].[[title]], [[page]].[[icon]], [[page]].[[icon_type]],
-			COALESCE([[page]].[[kind]], '') AS [[page_kind]], ` + viewBlockDatabasePageSQL + ` AS [[view_block]]
-		FROM {{leafen_notion_oauth_grant_resources}} [[resource]]
-		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[resource]].[[resource_id]] AND NOT [[page]].[[in_trash]]
-		WHERE [[resource]].[[grant_id]] = {:grantId} ORDER BY [[page]].[[title]], [[page]].[[id]]`).
-		Bind(dbx.Params{"grantId": stored.GrantID}).All(&pages); err != nil {
-		return internalConnectionError(event, err, "pages")
-	}
-	if err := namePagesBySources(event.App, len(pages), func(index int) string { return pages[index].ID },
-		func(index int, titles []databaseSourceTitle) { pages[index].SourceTitles = titles }); err != nil {
-		return internalConnectionError(event, err, "pages")
-	}
-	return event.JSON(http.StatusOK, map[string]any{"items": pages})
 }

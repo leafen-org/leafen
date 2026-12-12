@@ -8,6 +8,7 @@
   "comment": "Izoh qoldirish",
   "copiedPageLink": "Sahifa havolasi buferga nusxalandi",
   "copyLink": "Havolani nusxalash",
+  "shareLink": "Havolani ulashish",
   "copyInviteLink": "Taklif havolasini nusxalash",
   "expired": "Muddati o‘tgan",
   "fullAccess": "To‘liq ruxsat",
@@ -115,12 +116,8 @@
     "settings": "Sayt sozlamalari"
   },
   "siteReach": {
-    "loopback": "Bu server faqat Leafen ishlayotgan kompyuterdan ochiladi, shuning uchun uni hozircha boshqalar ko‘ra olmaydi.",
-    "home": "Bu server faqat o‘z tarmog‘ida ochiladi, shuning uchun tashqaridagilar uni hozircha ko‘ra olmaydi."
-  },
-  "webLinkBanner": {
-    "text": "Vebda ulashilgan: havolaga ega bo‘lgan har kim bu sahifani ko‘rishi mumkin.",
-    "editorsTip": "Tahrirlovchilarning ismlari bu sahifani ko‘ra oladigan har kimga ko‘rinishi mumkin."
+    "loopback": "Faqat shu kompyuterda ochiladi; hozircha boshqa hech kim ko‘rmaydi.",
+    "home": "Faqat shu tarmoqda ochiladi; hozircha tashqaridagilar ko‘rmaydi."
   },
   "requestEdit": "Tahrirlash ruxsatini so‘rash",
   "editRequested": "Tahrirlash ruxsati so‘ralgan",
@@ -200,6 +197,7 @@
   "restoreOptions": "Ruxsatlarni tiklash variantlarini ko‘rish",
   "viewDefaults": "Standartlarni ko‘rish",
   "restoreSettings": "Sozlamalarni tiklash",
+  "restoreShort": "Tiklash",
   "relinkTitle": "Ulashish sozlamalari qayta bog‘lansinmi?",
   "relinkDetail": "Bu sozlamalar <page>{{title}}</page> sahifasining sozlamalariga qaytariladi",
   "relinkMore_one": "va yana {{count}} kishi",
@@ -363,7 +361,8 @@
     "allow": "O‘qish huquqini berish",
     "ok": "OK",
     "allowed": "Endi siz taklif qilgan barcha kishilar bog‘langan elementlarni o‘qiy oladi.",
-    "refused": "Ayrim elementlarni ularga ochib bo‘lmadi."
+    "refused": "Ayrim elementlarni ularga ochib bo‘lmadi.",
+    "unread": "Siz taklif qilganlarning hammasi bog‘langan elementlarni ocha olishini tekshirib bo‘lmadi. Sahifa allaqachon ulashilgan."
   },
   "shareOffline": {
     "title": "Serverga aloqa yo‘q",

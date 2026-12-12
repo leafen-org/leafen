@@ -7,6 +7,7 @@
   "closed": "Skjemaet er lukket",
   "choose": "Velg",
   "copyLink": "Kopier skjemalenken",
+  "embedForm": "Bygg inn dette skjemaet",
   "copyLinkFailed": "Kunne ikke kopiere skjemalenken",
   "description": "Beskrivelse",
   "duplicateQuestion": "Dupliser spørsmål",
@@ -67,7 +68,8 @@
   "questionType": "Spørsmålstype",
   "linkedProperty": "Vis tilkoblet egenskap",
   "shareForm": "Del skjema",
-  "noticeWeb": "Alle med lenken kan fylle ut dette skjemaet.",
+  "noticeWeb": "Dette skjemaet er offentlig, så alle som har lenken kan sende inn et svar.",
+  "publicFormCaution": "Ikke skriv passord eller annet du holder hemmelig i dette skjemaet.",
   "noticeWorkspace": "Bare medlemmer i dette arbeidsområdet kan fylle ut dette skjemaet.",
   "noticeWorkspaceNamed": "Dette skjemaet er bare åpent for medlemmer av {{workspace}}.",
   "noticeClosed": "Dette skjemaet er lukket og tar ikke imot nye svar.",
@@ -118,6 +120,7 @@
   "responseCopy": "Send meg en kopi på e-post",
   "responseCopyPhone": "Send en kopi",
   "responseCopySent": "En kopi er sendt til e-postadressen din",
+  "responseCopySentTo": "En kopi ble sendt til {{address}}.",
   "responseCopyFailed": "Kunne ikke sende kopien. Prøv på nytt om et øyeblikk.",
   "buttonColorDefault": "Standard",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Rød"
   },
   "optionName": "Alternativnavn",
+  "dragOption": "Dra for å flytte {{name}}",
   "removeOption": "Slett alternativ",
   "optionNameNoComma": "Navnet på et alternativ kan ikke inneholde komma.",
   "addOption": "Legg til alternativ",

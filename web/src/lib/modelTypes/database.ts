@@ -231,13 +231,13 @@ export interface PropertyConfig {
   rowOptionIds?: Readonly<Record<string, readonly string[]>>;
   /** Such a status's options of the databases a row its view shows is in, which its filter's list opens (statusRowOptions.ts). */
   shownOptionIds?: readonly string[];
-  /** A number format: Notion's name, "comma" for "number_with_commas" (numberFormat.ts). */
+  /** A number format: the API's name, "comma" for "number_with_commas" (numberFormat.ts). */
   numberFormat?: string;
   /** A number's decimal places, 0 to 5; absent shows the number as it is. */
   decimalPlaces?: number;
   /** A number shown as a bar or a ring filling up to `numberDivideBy`; absent shows the number. */
   numberDisplay?: "bar" | "ring";
-  /** The bar's or ring's color, a Notion color name; green when absent. */
+  /** The bar's or ring's color, a color name as the API writes it; green when absent. */
   numberDisplayColor?: string;
   /** The value a full bar or ring stands for; 100 when absent. */
   numberDivideBy?: number;
@@ -246,8 +246,8 @@ export interface PropertyConfig {
   /** Whom a person property notifies when it names them; users by default. */
   notify?: "users_and_groups" | "users" | "none";
   /**
-   * A person property that names no one shows its row's creator, as Notion's
-   * "기본값: 생성자" (seen 2026-10-10). Read, not stored: turning it off
+   * A person property that names no one shows its row's creator ("기본값:
+   * 생성자"). Read, not stored: turning it off
    * empties those rows again.
    */
   defaultCreator?: boolean;
@@ -268,15 +268,17 @@ export interface PropertyConfig {
   // A relation that holds at most this many pages; a sub-item's Parent item
   // holds one, and picking another page replaces it.
   limit?: number;
-  // Two-way (Notion "Show on …") relation: the id of the paired relation
+  // Two-way ("Show on …") relation: the id of the paired relation
   // property on the related database. Present ⇒ two-way; absent ⇒ one-way.
   relatedPropertyId?: string;
   // A relation to its own database with no paired property that relates both
-  // rows (A to B relates B to A), as Notion's made on its screen; one made
-  // through Notion's API has none and relates one way.
+  // rows (A to B relates B to A), as one made on the screen does; one made
+  // through the API has none and relates one way.
   relationSymmetric?: boolean;
   rollupRelationPropertyId?: string;
   rollupTargetPropertyId?: string;
+  /** The type the rolled-up property had when it was chosen; another type now leaves the rollup empty and warning (rollupTargetType.ts). */
+  rollupTargetPropertyType?: string;
   rollupFunction?: RollupFunction;
   /** Set on the browser's copy only (withRollupFilterTargets): the property a rollup of the related values shows, for its filter. */
   rollupFilterTarget?: DbProperty;
@@ -285,6 +287,9 @@ export interface PropertyConfig {
   /** Its relation, property and calculation stay as they were made; only how its numbers show changes. */
   rollupLocked?: boolean;
   formula?: string;
+  /** What the formula gave as it was saved, and a list's items, read where its text alone can't tell (one that reads itself; formulaSavedResult.ts). */
+  formulaResultType?: string;
+  formulaResultItems?: string;
   formulaReferenceAliases?: string[];
   idPrefix?: string; // unique_id property display prefix, e.g. "TASK"
   rollupVia?: string; // optional second relation hop for multi-hop rollups

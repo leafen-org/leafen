@@ -25,9 +25,8 @@ import (
 // screen fills for a person who only turns a feature on, it fills here too:
 // dependencies' date shifting ("overlap"), weekends avoided and one date —
 // the database's first date property, or, where it has none, one made with
-// their pair, named 날짜 (Date), as Notion's (seen 2026-11-18: a database and
-// a wiki with no date turned theirs on and got 날짜, 선행 작업 and 후속 작업)
-// — and sub-items' title property with
+// their pair, named 날짜 (Date) — a database and a wiki with no date get
+// 날짜, 선행 작업 and 후속 작업 — and sub-items' title property with
 // its toggle shown. Anything else missing is refused with what it needs. A
 // feature sent back as it is stored isn't checked again, so settings kept
 // from before don't stop a change to another feature.
@@ -159,8 +158,8 @@ func completeDatabaseTaskFeatures(app core.App, authority databaseToolbarConfigA
 		if err := role("subitems", subitems, "titlePropertyId", graphValueTypeTitle); err != nil {
 			return err
 		}
-		// Turned on, their toggle stands in the table's first column, Notion's
-		// "제목에 중첩 토글 표시" off (seen 2026-11-22, three times).
+		// Turned on, their toggle stands in the table's first column, "제목에 중첩
+		// 토글 표시" off.
 		if _, set := subitems["showToggleOnTitle"]; !set {
 			subitems["showToggleOnTitle"] = false
 		}

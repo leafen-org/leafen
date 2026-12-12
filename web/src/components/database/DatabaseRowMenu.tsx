@@ -112,7 +112,7 @@ type DatabaseRowMenuProps = {
   onExport?: RowPageMenuExtras["onExport"];
   onImport?: RowPageMenuExtras["onImport"];
   onCustomizeLayout?: RowPageMenuExtras["onCustomizeLayout"];
-  /** The open row page, when its own … opens the menu: Notion's page menu, not a row's. */
+  /** The open row page, when its own … opens the menu: a page's menu, not a row's. */
   page?: RowPageMenuPage;
   variant?: "database-row";
   onArchive?: (archived: boolean) => Promise<void>;
@@ -135,14 +135,14 @@ type DatabaseRowMenuProps = {
   onPreviewMove?: (target: DatabaseRowMoveTarget) => Promise<DatabaseRowMoveDrop[]>;
   /** The row's page and data source, which "옮기기" moves through the pages' move popover. */
   moveSubject?: DatabaseRowMoveSubject;
+  /** Told as that move takes the row out of its view, at the press, ahead of the closing. */
+  onMoveLeaves?: () => void;
   onOpenMode?: (mode: DatabaseRowMenuOpenMode) => void;
-  /** A computer's app's "새 창에서 열기": the row's page in a new window of its own. */
-  onOpenWindow?: () => void;
   onTrash?: () => Promise<void>;
   /** What the row's menu in its view adds by the row: its icon, its values, the view's settings, a comment. */
   lines?: DatabaseRowMenuLines;
-  /** The menu's foot, as Notion's: when the page was last edited, then its words and characters (a row's
-   * menu in its view) or before them its body's words (an open row page's "…"). */
+  /** The menu's foot: when the page was last edited, then its words and characters (a row's menu in its
+   * view) or before them its body's words (an open row page's "…"). */
   foot?: RowMenuFoot;
   /** The row the apps' row lines act on. */
   appTargetId?: string;
@@ -156,7 +156,7 @@ const NO_BODY: PageBodyReads = { blocks: 0, reads: [] };
 
 /** Where the menu opens under a database page's … button: 8px under it, ending
  * at its end edge (its left read from the right), as a page's bar "…" and
- * Notion's row peek (seen 2026-11-13: 1172,44 under 1402–1430 at 8–36);
+ * a row peek's;
  * `x` is where the menu starts (placeAtPoint). */
 export function rowPageActionsAnchor(trigger: HTMLElement) {
   const rect = trigger.getBoundingClientRect();
@@ -179,14 +179,13 @@ export function rowHandleMenuAnchor(handle: HTMLElement): RowMenuAnchor {
  * A row's menu from a table or list row's ⋮⋮ handle: on the handle's left,
  * ending 5px before it (on its right read from the right), its middle on the
  * handle's, slid into the window where it would run past it, keeping its
- * fraction, at most 70% of the window high — Notion's (seen 2026-11-16
- * twice, in 723 and 423 high windows: a handle at 433.5..451.5 × 427..451
- * put the 458.9-high menu at 163.5..428.5 × 209.6..668.5, one at 353..377 at
- * 135.6..594.5, one at 616..640 at 252.6..711.5, the window's foot 11.5
- * under it; in the 423 window one at 227..251 at 91..387, 296.1 high).
+ * fraction, at most 70% of the window high.
+ * Where the handle leaves it no room on that side — the sidebar closed, the
+ * handle near the window's edge — it opens 5px past the handle's other side,
+ * the handle and its "+" left in sight.
  */
 function besideHandle(handle: PopoverRect, viewport: PopoverViewport): PopoverRequest {
-  return { anchor: handle, placement: "left", gap: HANDLE_MENU_GAP, keepSide: true,
+  return { anchor: handle, placement: "left", gap: HANDLE_MENU_GAP,
     options: { whole: true, cap: Math.floor(viewport.height * 0.7) } };
 }
 
@@ -194,14 +193,14 @@ type PlaceMenu = Parameters<typeof usePopoverPlacement>[1];
 
 /**
  * The menu's box and the backdrop under it, placed by their own state:
- * placing the menu, lifting it into its layer and its settling draw these
- * alone, not the rows it holds, which each drew again with React Aria's list
- * of them (some 250 parts after a row's menu was drawn, in the press's own
- * frame, NAS condition, CPU ×2, 2026-11-13). The search takes the keys once
- * the menu shows: a hidden menu takes no focus, which left Escape, the arrows
- * and typing with the "…" that opened it. A row's menu (`headed`) scrolls its
- * rows and foot in a box of their own under its search, which stays in the
- * menu's list for its keys but stands over that box (DatabaseRowMenu.module.css).
+ * placing the menu, lifting it into its layer and its settling draw these alone,
+ * not the rows it holds, which each drew again with React Aria's list of them
+ * (some 250 parts after a row's menu was drawn, in the press's own frame, NAS
+ * condition, CPU ×2). The search takes the keys once the menu shows: a hidden
+ * menu takes no focus, which left Escape, the arrows and typing with the "…" that
+ * opened it. A row's menu (`headed`) scrolls its rows and foot in a box of their
+ * own under its search, which stays in the menu's list for its keys but stands
+ * over that box (DatabaseRowMenu.module.css).
  */
 function PlacedRowMenu({ menuRef, place, anchor, phone, headed, onClose, variant, label, onPointerMove, children }: {
   menuRef: RefObject<HTMLDivElement | null>;
@@ -244,8 +243,7 @@ function PlacedRowMenu({ menuRef, place, anchor, phone, headed, onClose, variant
 /**
  * A row's menu, or an open row page's "…" (`page`); that one on a touch
  * screen wider than a phone's is the phone's "작업" sheet in the screen's
- * middle, as a page's (RowMenu) and Notion's iPad (seen 2026-11-13 at 834
- * and 1210, a page's and a database page's "⋯" alike; TouchSheetLayout).
+ * middle, as a page's (RowMenu) on such a screen (TouchSheetLayout).
  */
 export function DatabaseRowMenu(props: DatabaseRowMenuProps) {
   return props.page ? <TouchSheetLayout><RowOrPageMenu {...props} /></TouchSheetLayout> : <RowOrPageMenu {...props} />;
@@ -279,8 +277,8 @@ function RowOrPageMenu({
   onMove,
   onPreviewMove,
   moveSubject,
+  onMoveLeaves,
   onOpenMode,
-  onOpenWindow,
   onTrash,
   lines,
   foot,
@@ -293,26 +291,17 @@ function RowOrPageMenu({
   const searchRef = useRef<HTMLInputElement>(null);
   const [actionQuery, setActionQuery] = useState("");
   // Opened at the pointer, it stays on screen as it grows or its search
-  // narrows it; a phone's sits at the screen's bottom, full width, as
-  // Notion's sheets.
+  // narrows it; a phone's sits at the screen's bottom, full width.
   const { phone } = useSidebarLayout(true);
   const headed = !page && !phone;
   // "옮기기" puts the move popover where the menu was, in its place.
   const [moveAt, setMoveAt] = useState<MovePopoverAnchor | null | undefined>(undefined);
   const onOpenMove = moveSubject && onMove ? () => setMoveAt(databaseRowMoveAnchor(menuRef.current)) : undefined;
-  // A row's menu is at most 70% of the window high, its rows and foot
-  // scrolling under its search, their scrollbar beside them alone — Notion's
-  // (seen 2026-11-16: a 48-high head over a scroller the menu's width, from
-  // the head's foot to the menu's; DatabaseRowMenu.module.css). Shown
-  // whole, it opens under its point, or under the row or card ⌘/ chose, over
-  // it where only that side holds it, and with neither, under it moved up
-  // into the window over it — Notion's (seen 2026-11-16 at 1440 wide in 523,
-  // 723 and 873 high windows, 366, 506 and 611 caps: ⌘/ over a table row at
-  // 363..400 at 205..711, at 600..637 at 94..600, at 517..554 at 205..711, at
-  // 519..556 at 13..519; a right press at 260 at 252..711; the selection
-  // bar's "⋯" pressed at 648 at 189..648). An open row page's "…" is a
-  // page's, its search scrolling with it, at most 80% of the window high (pageMenuCap). From a row's ⋮⋮ it opens beside
-  // the handle, its middle on the handle's (besideHandle).
+  // A row's menu is at most 70% of the window high, its rows and foot scrolling under its search, their scrollbar
+  // beside them alone (DatabaseRowMenu.module.css). Shown whole, it opens under its point, or under the row
+  // or card ⌘/ chose, over it where only that side holds it, and with neither, under it moved up into the window over
+  // it. An open row page's "…" is a page's, its search scrolling with it, at most 80% of the window high
+  // (pageMenuCap). From a row's ⋮⋮ it opens beside the handle, its middle on the handle's (besideHandle).
   const beside = anchor.beside;
   const place: PlaceMenu = ahead || phone || moveAt !== undefined ? null : page
     ? (size, viewport) => placeAtPoint(anchor, { width: Math.max(size.width, 256), height: Math.max(size.height, 180) }, viewport,
@@ -370,7 +359,7 @@ function RowOrPageMenu({
 
   const rowMenu = useDatabaseRowViewMenu({
     query: actionQuery, busy, readOnly, archived, favorite, lines: page ? undefined : lines, lock, suggesting,
-    moveTargets, searchMoveTargets, onFavorite, onOpenMode, onOpenWindow, onCopyLink, copyLinkLabel, onDuplicate, onMove, onPreviewMove,
+    moveTargets, searchMoveTargets, onFavorite, onOpenMode, onCopyLink, copyLinkLabel, onDuplicate, onMove, onPreviewMove,
     onOpenMove, onImport, onExport, onHistory, onArchive, onTrash, onClose, moveTip,
   });
   const pageMenu = useDatabaseRowPageMenu({
@@ -387,12 +376,12 @@ function RowOrPageMenu({
     body?.of ?? "");
 
   if (moveAt !== undefined && moveSubject) {
-    return <DatabaseRowMovePopover subject={moveSubject} anchor={moveAt} onClose={onClose} />;
+    return <DatabaseRowMovePopover subject={moveSubject} anchor={moveAt} onClose={onClose} onLeave={onMoveLeaves} />;
   }
 
   const footDrawn = (marker: string) => foot ? <RowMenuEditedFoot name={foot.name ?? ""} editorId={foot.editorId} via={foot.via} at={foot.at} counts={foot.counts}
     words={foot.words ?? (body && bodyWords ? body.label(bodyWords) : undefined)} activity={foot.activity} marker={marker} /> : undefined;
-  // A row's menu on a phone, its long press's, is Notion's "작업" sheet for a row (seen 2026-11-25 on the A90; DatabaseRowPhoneSheet).
+  // A row's menu on a phone, its long press's, is the "작업" sheet for a row (DatabaseRowPhoneSheet).
   if (phone && !page) return (
     <DatabaseRowPhoneSheet onClose={onClose} actions={{
       busy, readOnly, lines, copyLinkLabel, onCopyLink: () => void onCopyLink(), foot: footDrawn("row-menu-edited"),
@@ -412,7 +401,7 @@ function RowOrPageMenu({
         <NativeActionMenu aria-label={t("aria.databaseRowActionsFor", { title: visibleTitle })}
           nothingFound={<p className={styles.menuEmpty}>{t("noResults")}</p>}>
         <NativeMenuSection aria-label={t("searchActions")} className={headed ? rowStyles.searchHead : undefined}><NativeMenuHeader>
-        {/* An open page's search is a page menu's — its magnifier and "입력 값 지우기" — a row's has neither, as Notion's. */}
+        {/* An open page's search is a page menu's — its magnifier and "입력 값 지우기" — a row's has neither. */}
         {page ? (
           <PageActionSearch className={styles.actionSearch} label={t("searchPageActions")} value={actionQuery} inputRef={searchRef}
             marker="action-search" onChange={setActionQuery} />
@@ -454,7 +443,7 @@ function RowOrPageMenu({
     </>
   );
 
-  // An open database page's "…" on a phone is Notion's "작업" sheet, as a page's (seen 2026-10-27).
+  // An open database page's "…" on a phone is the "작업" sheet, as a page's.
   if (phone && page && pageMenu.phone) return (
     <RowMenuPhoneSheet onClose={onClose} actions={{
       ...pageMenu.phone, headOf: page.id,

@@ -9,12 +9,11 @@ import type { EditorMoveContext } from "./editorRuntimeTypes";
 
 /**
  * The page a block's "옮기기" moves as a page: a sub-page's block moving
- * alone, from its menu (⋮⋮ › 옮기기) or chosen with ⌘⇧P, as Notion's opens
- * the page's own move window then — its workspace at the foot, the pages it
+ * alone, from its menu (⋮⋮ › 옮기기) or chosen with ⌘⇧P, opens the page's
+ * own move window — its workspace at the foot, the pages it
  * suggests and the tree as the page's "옮기기" has them, the place chosen
  * taking the page last, "〈page〉의 변경된 위치는 …입니다." said with "이동" and
- * "실행 취소" (seen 2026-11-22 in two Chrome tabs at 1440). Blocks moving
- * with others go by the block window.
+ * "실행 취소". Blocks moving with others go by the block window.
  */
 export function pageBlockMoving(blocks: readonly (GraphBlock | undefined)[], pages: readonly Page[]): Page | null {
   const [block] = blocks;
@@ -23,11 +22,10 @@ export function pageBlockMoving(blocks: readonly (GraphBlock | undefined)[], pag
 }
 
 /**
- * The page's move window for its block, hung as Notion's hangs it (seen
- * 2026-11-22 at 1440×722): from the menu, lined up with the handle; by
- * ⌘⇧P, with the block; under it where it holds the whole list, else over it,
- * else moved up into the window (257..709 for a block at 442..474), right
- * against it (0px).
+ * The page's move window for its block: from the menu, lined up with the
+ * handle; by ⌘⇧P, with the block; under it where it holds the whole list,
+ * else over it, else moved up into the window (257..709 for a block at
+ * 442..474 in a 722-high window), right against it (0px).
  */
 export function PageBlockMoveDialog({ page, blockId, anchor, moveContext, onClose }: {
   page: Page;

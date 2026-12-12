@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Fail",
+      "insertLabel": "Fail",
       "description": "Muat naik atau benamkan dengan pautan"
     },
     "child_database": {

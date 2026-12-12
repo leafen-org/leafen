@@ -11,18 +11,11 @@
       "hide": "Hide Leafen",
       "hideOthers": "Hide Others",
       "showAll": "Show All",
-      "quitWithoutSavingTabs": "Quit Without Saving Tabs",
-      "quit": "Quit",
-      "exitWithoutSavingTabs": "Exit Without Saving Tabs",
-      "exit": "Exit"
+      "quit": "Quit"
     },
     "file": {
       "title": "File",
-      "newTab": "New Tab",
-      "newWindow": "New Window",
-      "reopenClosedTab": "Reopen Last Closed Tab",
-      "closeTab": "Close Tab",
-      "print": "Print…"
+      "closeWindow": "Close Window"
     },
     "edit": {
       "title": "Edit",
@@ -30,8 +23,6 @@
       "redo": "Redo",
       "cut": "Cut",
       "copy": "Copy",
-      "copyPageLink": "Copy Link to Current Page",
-      "copyPageName": "Copy Name of Current Page",
       "paste": "Paste",
       "pasteAndMatchStyle": "Paste and Match Style",
       "selectAll": "Select All",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "View",
-      "reload": "Reload",
-      "forceReload": "Force Reload",
-      "developerTools": "Toggle Developer Tools",
-      "sidebar": "Show/Hide Sidebar",
-      "zoomIn": "Zoom In",
-      "zoomOut": "Zoom Out",
-      "actualSize": "Actual Size",
-      "fullScreen": "Toggle Full Screen"
-    },
-    "history": {
-      "title": "History",
-      "back": "Back",
-      "forward": "Forward"
+      "developerTools": "Toggle Developer Tools"
     },
     "window": {
       "title": "Window",
       "minimize": "Minimize",
       "zoom": "Zoom",
-      "maximize": "Maximize",
-      "previousTab": "Show Previous Tab",
-      "nextTab": "Show Next Tab",
       "bringAllToFront": "Bring All to Front"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Show Logs in Explorer",
       "openConsole": "Open Console",
       "documentation": "Open Help & Documentation",
-      "whatsNewMac": "Open What’s New in Leafen for macOS",
-      "whatsNewWindows": "Open What’s New in Leafen for Windows"
+      "whatsNewMac": "Open What’s New in Leafen for macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Serving this workspace",
+    "open": "Open Leafen",
     "toggleCommandSearch": "Toggle Command Search",
     "changeCommandSearchKey": "Change Command Search Shortcut",
     "menuBarIcon": "Show Leafen in menu bar",
@@ -97,37 +73,10 @@
     "keepInBackground": "Keep in Background",
     "showImmediately": "Show Immediately"
   },
-  "tabs": {
-    "newTab": "New Tab",
-    "newTabTip": "New tab",
-    "back": "Back",
-    "forward": "Forward",
-    "openSidebar": "Open Sidebar",
-    "closeSidebar": "Close Sidebar",
-    "closeTab": "Close Tab, {{title}}",
-    "untitled": "Tab",
-    "appMenu": "App Menu",
-    "inbox": "Inbox",
-    "compose": "New",
-    "newPage": "New page",
-    "untitledGroup": "Untitled group",
-    "groupHead_one": "{{name}}, {{count}} tab",
-    "groupHead_other": "{{name}}, {{count}} tabs",
-    "expandGroup": "Expand {{name}}",
-    "collapseGroup": "Collapse {{name}}"
-  },
-  "caption": {
-    "minimize": "Minimize",
-    "maximize": "Maximize",
-    "restore": "Restore",
-    "close": "Close"
-  },
   "text": {
     "addToDictionary": "Add to dictionary",
     "disableSpellCheck": "Disable spell check",
     "enableSpellCheck": "Enable spell check",
-    "openLinkInNewTab": "Open link in new tab",
-    "openLinkInNewWindow": "Open link in new window",
     "openLinkInBrowser": "Open link in browser",
     "copyEmail": "Copy email address",
     "copyLink": "Copy link",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen couldn’t open its window: {{error}}",
     "webviewMissing": "Leafen needs the Microsoft Edge WebView2 Runtime to open its window. Choose OK to open the page that offers it, install it and open Leafen again."
+  },
+  "systemAsk": {
+    "location": "Leafen uses your location only when you choose Current location for a place.",
+    "camera": "Leafen uses the camera only when you choose to scan a server’s QR code.",
+    "faceId": "Leafen uses Face ID only when you sign back in to this phone’s own Leafen."
   }
 }

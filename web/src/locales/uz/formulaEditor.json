@@ -6,6 +6,7 @@
   "preview": "Oldindan ko‘rish:",
   "previewSearch": "Qidirish",
   "pickPreview": "Sahifani tanlash",
+  "previewSheetTitle": "Sahifadagi formula natijasini oldindan ko‘rish",
   "noRows": "Oldindan ko‘rish uchun sahifalar yo‘q",
   "syntaxCheck": "Sintaksis tekshiruvi",
   "valid": "Yaroqli",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” — {{name}}() biladigan kalendar emas. Leafenda mavjud: {{calendars}}.",
     "numberFormat": "“{{format}}” raqam formati yaroqsiz.",
     "unsafePattern": "Muntazam ifodalarda allaqachon takrorlanadigan guruhni yana takrorlab bo‘lmaydi, masalan, (a+)+.",
-    "libraryCall": "{{name}}() funksiyasini ishga tushirib bo‘lmadi."
+    "libraryCall": "{{name}}() funksiyasini ishga tushirib bo‘lmadi.",
+    "cycle": "Bu formula oxir-oqibat o‘zini o‘qiydi, shuning uchun qiymatni hisoblab chiqa olmaydi."
   },
   "operators": {
     "plus": "Ikki qiymatni qo‘shadi.",

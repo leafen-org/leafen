@@ -31,6 +31,8 @@ func (converter *notionImportViewConverter) filter(raw json.RawMessage, reasons 
 // the depth and size a native filter group has.
 func (converter *notionImportViewConverter) filterNode(node any, depth int, reasons notionImportViewReasons) map[string]any {
 	object, _ := node.(map[string]any)
+	// What it sets aside it keeps as Notion gave it (notion_import_view_dropped.go).
+	given := object
 	for _, conjunction := range []string{"and", "or"} {
 		children, compound := object[conjunction]
 		if !compound {
@@ -38,7 +40,7 @@ func (converter *notionImportViewConverter) filterNode(node any, depth int, reas
 		}
 		items, ok := children.([]any)
 		if !ok || len(object) != 1 || depth > maxDatabaseQueryFilterDepth {
-			reasons.add(notionImportIssueViewSettingOmitted)
+			reasons.drop(notionImportViewSettingFilter, notionImportIssueViewSettingOmitted, given)
 			return nil
 		}
 		kept := []any{}
@@ -53,7 +55,7 @@ func (converter *notionImportViewConverter) filterNode(node any, depth int, reas
 		return map[string]any{conjunction: kept}
 	}
 	if len(object) != 2 {
-		reasons.add(notionImportIssueViewSettingOmitted)
+		reasons.drop(notionImportViewSettingFilter, notionImportIssueViewSettingOmitted, given)
 		return nil
 	}
 	property, found := notionViewProperty{}, false
@@ -62,12 +64,12 @@ func (converter *notionImportViewConverter) filterNode(node any, depth int, reas
 		// database's created or edited time property.
 		property, found = converter.timestampProperty(kind)
 		if !found || object[kind] == nil {
-			reasons.add(notionImportIssueViewSettingOmitted)
+			reasons.drop(notionImportViewSettingFilter, notionImportIssueViewSettingOmitted, given)
 			return nil
 		}
 		object = map[string]any{"property": property.ID, kind: object[kind]}
 	} else if property, found = converter.property(object["property"]); !found {
-		reasons.add(notionImportIssueViewPropertyUnresolved)
+		reasons.drop(notionImportViewSettingFilter, notionImportIssueViewPropertyUnresolved, given)
 		return nil
 	}
 	for key, value := range object {
@@ -84,7 +86,7 @@ func (converter *notionImportViewConverter) filterNode(node any, depth int, reas
 		}
 		return leaf
 	}
-	reasons.add(notionImportIssueViewSettingOmitted)
+	reasons.drop(notionImportViewSettingFilter, notionImportIssueViewSettingOmitted, given)
 	return nil
 }
 
@@ -127,11 +129,11 @@ func (converter *notionImportViewConverter) sorts(raw json.RawMessage, reasons n
 		}
 		switch {
 		case item["timestamp"] != nil && !found:
-			reasons.add(notionImportIssueViewSettingOmitted)
+			reasons.drop(notionImportViewSettingSorts, notionImportIssueViewSettingOmitted, item)
 		case !found:
-			reasons.add(notionImportIssueViewPropertyUnresolved)
+			reasons.drop(notionImportViewSettingSorts, notionImportIssueViewPropertyUnresolved, item)
 		case item["direction"] != databaseQuerySortAscending && item["direction"] != databaseQuerySortDescending:
-			reasons.add(notionImportIssueViewSettingOmitted)
+			reasons.drop(notionImportViewSettingSorts, notionImportIssueViewSettingOmitted, item)
 		default:
 			kept = append(kept, map[string]any{"property": property.ID, "direction": item["direction"]})
 		}
@@ -179,7 +181,7 @@ func (converter *notionImportViewConverter) quickFilters(raw json.RawMessage, re
 		}
 		property, found := converter.property(key)
 		if !found {
-			reasons.add(notionImportIssueViewPropertyUnresolved)
+			reasons.drop("quick_filters", notionImportIssueViewPropertyUnresolved, map[string]any{key: entry})
 			continue
 		}
 		var condition map[string]any
@@ -189,7 +191,7 @@ func (converter *notionImportViewConverter) quickFilters(raw json.RawMessage, re
 			}
 		}
 		if condition == nil {
-			reasons.add(notionImportIssueViewSettingOmitted)
+			reasons.drop("quick_filters", notionImportIssueViewSettingOmitted, map[string]any{key: entry})
 			continue
 		}
 		kept = append(kept, notionImportJSON(map[string]any{property.ID: map[string]any{property.OfficialType: condition}}))
@@ -220,10 +222,15 @@ func (converter *notionImportViewConverter) filterParts(
 		for _, child := range children {
 			if takes(notionImportJSON(map[string]any{conjunction: []any{child}})) {
 				kept = append(kept, child)
+			} else {
+				reasons.drop(notionImportViewSettingFilter, notionImportIssueViewSettingOmitted, converter.notionTerms(child))
 			}
 		}
 		reasons.add(notionImportIssueViewSettingOmitted)
 		if len(kept) == 0 || !takes(notionImportJSON(map[string]any{conjunction: kept})) {
+			for _, child := range kept {
+				reasons.drop(notionImportViewSettingFilter, notionImportIssueViewSettingOmitted, converter.notionTerms(child))
+			}
 			return nil
 		}
 		return notionImportJSON(map[string]any{conjunction: kept})

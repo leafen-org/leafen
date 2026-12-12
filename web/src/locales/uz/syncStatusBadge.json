@@ -69,6 +69,8 @@
   "keptChangeRefused": "Server bu qurilmada saqlangan o‘zgarishni qabul qilmadi, shuning uchun u bu yerdan olib tashlandi.",
   "dlpRefusedEdits": "Tashkilotingizning ma’lumotlar yo‘qotilishining oldini olish siyosati siz yozgan matndagi nozik atamani to‘sadi, shuning uchun bu sahifa saqlanmayapti. Atamani olib tashlasangiz, saqlanadi; ungacha sahifa faqat shu qurilmada qoladi.",
   "dlpRefusedEditsInLine": "Tashkilotingizning ma’lumotlar yo‘qotilishining oldini olish siyosati “{{line}}” bilan boshlanadigan satrdagi nozik atamani to‘sadi, shuning uchun bu sahifa saqlanmayapti. Atamani o‘sha satrdan olib tashlasangiz, saqlanadi; ungacha sahifa faqat shu qurilmada qoladi.",
+  "heldNotice": "Saqlanmadi · Bu sahifada tashkilotingiz taqiqlagan atama bor",
+  "heldShowNotice": "Xabarni ko‘rish",
   "lockRefusedKept": "Bu yerda kiritilgan, yuborib bo‘lmagan o‘zgarishlar olib tashlandi. Yozganlaringizni saqlab qolish uchun nusxasini oling.",
   "unsavedChanges": "O‘zgarishingiz bu qurilmada saqlab qolinmadi va hali saqlanmagan. Bu tabni ochiq qoldiring — server yoki bu qurilma qabul qila olgach, u yana yuboriladi.",
   "copyRefusedEdits": "Nusxalash",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} ta tahrir keyingi marta onlayn bo‘lganingizda sinxronlanadi. U bu qurilmada saqlanadi.",
     "tipPending_other": "{{count}} ta tahrir keyingi marta onlayn bo‘lganingizda sinxronlanadi. Ular bu qurilmada saqlanadi.",
     "tipReadOnly": "Serverga ulanmagansiz. Qayta ulanmoqda…",
-    "retryHint": "Hozir ulanishga urinish uchun bosing"
+    "retryHint": "Hozir ulanishga urinish uchun bosing",
+    "heldLabel": "Saqlanmadi",
+    "heldHint": "Xabarni yana ko‘rish uchun bosing"
   },
   "offlineMark": {
     "title": "Serverga ulanish yo‘q",

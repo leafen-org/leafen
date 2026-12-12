@@ -1,6 +1,6 @@
 /**
- * Whether a thread is unread to the reader, as Notion's (seen 2026-11-07):
- * marked so, or holding a comment new to them — one someone else wrote that
+ * Whether a thread is unread to the reader: marked so, or holding a comment
+ * new to them — one someone else wrote that
  * they were told of after they last read the thread (the server says which,
  * comment_thread_states.go). Its first comment carries the answer, for the
  * thread's dot, its "Mark as read" and the page's red marks; the first new
@@ -40,8 +40,7 @@ export function readThread<T extends ThreadComment>(comments: readonly T[], root
 
 /**
  * The thread's first comment new to the reader, before which the "New" line
- * goes: none when the whole thread is new — its dot says so (Notion's, seen
- * 2026-11-07).
+ * goes: none when the whole thread is new — its dot says so.
  */
 export function firstNewComment<T extends ThreadComment>(thread: readonly T[]): T | undefined {
   const first = thread.find((comment) => comment.new);

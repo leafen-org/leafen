@@ -408,12 +408,8 @@ func notionMarkdownAPISpanText(span graphTextSpan, discussions string) string {
 		// A backtick it holds after a backslash, as Notion's "v1" writes it
 		// (notion_markdown_version1_code_spans.go).
 		body = "`" + strings.ReplaceAll(span.Text, "`", "\\`") + "`"
-	case notionMarkdownLinkTarget(span.Link) == "" && span.Mention == "":
-		// An address in unlinked text is escaped so that it reads back
-		// unlinked, though Notion's "v1" writes it bare.
-		body = notionMarkdownUnlinkedText(span.Text, notionMarkdownEscapedText)
 	default:
-		body = notionMarkdownEscapedText(span.Text)
+		body = notionMarkdownSpanWords(span, notionMarkdownEscapedText, true)
 	}
 	if body = notionMarkdownDiscussed(body, discussions); body == "" {
 		return ""

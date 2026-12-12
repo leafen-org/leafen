@@ -10,7 +10,7 @@ const ROLLUP_DATE_RESULTS = new Set(["earliest_date", "latest_date", "date_range
  * The date a computed value stands for, its "YYYY-MM-DD…" text: a formula's
  * date, a rollup's earliest or latest date, the start of its range, or one
  * of the dates it shows as they are ({ start }); "" for any other value.
- * Notion groups these as dates, a range by its start (seen 2026-11-12).
+ * These group as dates, a range by its start.
  */
 export function computedDateText(value: unknown, prop: Pick<DbProperty, "type"> & { config?: unknown }): string {
   if (value instanceof FormulaDate) return value.text;
@@ -33,9 +33,9 @@ type ComputedProperty = { id: string; name: string; type: string; config?: unkno
 /**
  * Whether a view's groups by a computed property go by dates, with a date's
  * units, week start and order to pick: a formula's that gives dates, or a
- * rollup's date result or the dates it shows as they are (Notion's "날짜별",
- * seen 2026-11-12) — known from the properties of the database it rolls up
- * (propsByDb), its own when it relates to itself.
+ * rollup's date result or the dates it shows as they are — known from the
+ * properties of the database it rolls up (propsByDb), its own when it
+ * relates to itself.
  */
 export function groupsByComputedDates(prop: ComputedProperty, properties: readonly ComputedProperty[],
   propsByDb?: Readonly<Record<string, readonly ComputedProperty[]>>) {

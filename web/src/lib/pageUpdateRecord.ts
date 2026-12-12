@@ -4,12 +4,12 @@ import { richTextParts, type RichTextParts } from "./richTextSummary";
 import type { TextSpan } from "./types";
 
 // A database page's record update: what it changed of its properties and its
-// title, as Notion's updates tab and workspace updates list a row's edit
-// apart from its body's (seen 2026-11-13): each changed property's icon and
+// title, as the updates tab and the workspace's updates list a row's edit
+// apart from its body's: each changed property's icon and
 // name over its new value — a text's added words marked as a line's are, an
 // option as its chip, a number as it reads — in the database's order, then
 // the title under its property's name. A value cleared shows what it was,
-// struck, as the workspace's updates show it (seen 2026-10-19).
+// struck, as the workspace's updates show it.
 
 /** A database's property, as a version's values are shown with (PageHistoryProperties). */
 export type PageUpdateRecordProperty = { id: string; name: string; type: string; position?: string; config?: Record<string, unknown> };
@@ -53,9 +53,8 @@ function inOrder(properties: readonly PageUpdateRecordProperty[]) {
  * What an update changed of a database page's title and properties, against
  * the page before it (none at its making); its values against those it was
  * made with where it became a database's page inside the update (`made`, its
- * owner a wiki gave it among them), as Notion's (seen 2026-11-17: a wiki's new
- * page lists its title alone). Its title given while it was still a page is a
- * page's, as Notion keeps it ("Aa 제목").
+ * owner a wiki gave it among them) (a wiki's new page lists its title
+ * alone). Its title given while it was still a page is a page's ("Aa 제목").
  */
 export function pageUpdateRecordDiff(
   before: RecordState | null,

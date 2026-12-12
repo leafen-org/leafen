@@ -2,18 +2,22 @@
 .section { padding: 0; }
 .description { color: var(--text-secondary); font-size: 13px; line-height: 1.5; margin: 0 0 16px; }
 .lead { margin: 0; color: var(--text-default); font-size: 16px; line-height: 24px; }
-/* A blue suggestion or notice, as Notion's account pages (seen 2026-10-30): 8px corners, 16px in, its mark and 14px words in blue. */
+/* A blue suggestion or notice: 8px corners, 16px in, its mark and 14px words in blue. */
 .callout { display: flex; align-items: center; gap: 8px; padding: 16px; border-radius: 8px; background: var(--c-bg-blue); color: var(--c-blue); font-size: 14px; font-weight: 500; line-height: 20px; }
 .callout > svg { flex: 0 0 auto; }
-/* The add button 32px over the addresses, whose lines run above and under each, as Notion's (seen 2026-10-30). */
+/* The add button 32px over the addresses, whose lines run above and under each. */
 .tableHeader { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; }
 .primaryNotice { margin: 60px 0 24px; }
 /* With no notice (an account without an email), the add button keeps the notice's distance from the lead. */
 .lead + .tableHeader { margin-top: 60px; }
 .add { height: 28px; padding: 0 8px; border-radius: 6px; background: var(--accent-blue); color: var(--accent-blue-text); font-size: 14px; font-weight: 500; text-align: start; }
-/* The lines run on through the page's right side to the window's edge, as
-   Notion's (seen 2026-11-06: its table 852px where the notice is 792); what
-   the rows say stays within the page's width (SettingsWindow .emailContent). */
+/* One that can't add looks so, as the settings' other blue buttons that can't
+   ("멤버 추가하기", 0.4): an account whose addresses its
+   organization manages, or one at its limit, read as broken. */
+.add:disabled { cursor: default; opacity: 0.4; }
+/* The lines run on through the page's right side to the window's edge (a
+   852px table where the notice is 792); what the rows say stays within the
+   page's width (SettingsWindow .emailContent). */
 .addresses { width: calc(100% + min(60px, 5vw)); border-collapse: collapse; border-top: 1px solid var(--border-default); }
 .address { border-bottom: 1px solid var(--border-default); }
 .address td { padding: 12px 0; line-height: 18px; }

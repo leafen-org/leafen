@@ -10,11 +10,10 @@ import styles from "./databaseSheet";
 export const templateMe = "@me";
 
 /**
- * How a place shows people as values, as Notion's (seen 2026-11-12, 1440
- * dark): a cell and a row's page a 20px face and the name; a board's or
- * gallery's card an 18px face and its 12px name; a calendar's card a 16px
- * face and the name; a list's row and a timeline's bar the 20px faces alone,
- * each 5px over the last.
+ * How a place shows people as values: a cell and a row's page a
+ * 20px face and the name; a board's or gallery's card an 18px face and its
+ * 12px name; a calendar's card a 16px face and the name; a list's row and a
+ * timeline's bar the 20px faces alone, each 5px over the last.
  */
 export type PersonValueLook = "cell" | "card" | "calendar" | "faces";
 
@@ -28,10 +27,10 @@ export function PersonValueLookArea({ look, children }: { look: PersonValueLook;
 
 /**
  * A person as a value shows them: their avatar and name, the same in a cell
- * one can edit, a read-only cell and a card, as Notion's do, at the size of
- * the place it is in; a connection's bot its icon on a rounded square and
- * its name, without a person's card; someone invited without an account
- * yet the address's first letter and the address, without one either.
+ * one can edit, a read-only cell and a card, at the size of the place it is
+ * in; a connection's bot its icon on a rounded square and its name, without
+ * a person's card; someone invited without an account yet the address's
+ * first letter and the address, without one either.
  */
 export function PersonBadge({ id, currentUserId, look }: {
   id: string;
@@ -43,7 +42,7 @@ export function PersonBadge({ id, currentUserId, look }: {
   usePeopleDirectoryRevision();
   const placeLook = useContext(PersonValueLookContext);
   const shown = look ?? placeLook;
-  // A value names the person alone, one's own too, as Notion's cell does.
+  // A value names the person alone, one's own too.
   const label = id === templateMe ? t("propertyCell:templateValue.me") : personLabel(id, currentUserId ?? undefined, false);
   if (!label) return null;
   const faceOnly = shown === "faces";

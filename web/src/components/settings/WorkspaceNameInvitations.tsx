@@ -48,7 +48,7 @@ export function WorkspaceNameInvitations({ session, workspaceId, memberNames = [
   const notice = useCopyNotice();
   // Someone here by the same name is told apart by when they joined (the @
   // menu's "가입" time); the inviter learns of it here, not when choosing
-  // between the two later (2026-11-06).
+  // between the two later.
   const typedName = name.trim().normalize("NFC").toLocaleLowerCase();
   const sameName = Boolean(typedName) && memberNames.some((member) => member.trim().normalize("NFC").toLocaleLowerCase() === typedName);
 

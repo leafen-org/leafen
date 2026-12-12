@@ -5,8 +5,7 @@ import (
 )
 
 // A page of an open teamspace may stop letting everyone else in the
-// workspace in, as Notion's general access "초대받은 사용자만" does there
-// (seen in two workspaces, a page at an open teamspace's top): after
+// workspace in, as general access "초대받은 사용자만" does there: after
 // "변경 후 연결 해제", only the workspace-wide access goes — the teamspace's
 // owners and members keep their roles, the page's own shares stay — and the
 // page no longer follows the teamspace's default, which "설정 복원" gives it

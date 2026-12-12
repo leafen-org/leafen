@@ -31,20 +31,6 @@ func registerPageTextStoredRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+pageTextStoredPath, waitForPageTextStored)
 }
 
-// storedTextHolds says whether the stored text has all a copy holds: what it
-// wrote and what it took away, which only its delete set knows.
-func storedTextHolds(document *crdt.Doc, held *crdt.Snapshot) bool {
-	stored := crdt.CaptureSnapshot(document)
-	for client, clock := range held.StateVector {
-		if stored.StateVector.Clock(client) < clock {
-			return false
-		}
-	}
-	with := crdt.CaptureSnapshot(document)
-	with.DeleteSet.Merge(held.DeleteSet)
-	return crdt.EqualSnapshots(with, stored)
-}
-
 func waitForPageTextStored(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -71,11 +57,15 @@ func waitForPageTextStored(event *core.RequestEvent) error {
 	}
 	deadline := time.Now().Add(pageTextStoredWait)
 	for poll, first := 50*time.Millisecond, true; ; poll, first = min(poll*2, pageTextStoredMaxPoll), false {
-		document, _, err := loadYgoDoc(event.App, pageID)
-		if err != nil {
+		// Read from what the stored text holds, kept up to date with each
+		// update stored (collaboration_stored_text_summary.go).
+		stored := false
+		if err := withStoredTextSummary(event.App, pageID, func(summary *crdt.Snapshot) error {
+			stored = storedTextSummaryHolds(summary, held)
+			return nil
+		}); err != nil {
 			return writeGraphError(event, err, "read", errorCodeGraphReadFailed, "Could not read the page.")
 		}
-		stored := storedTextHolds(document, held)
 		if !stored && first {
 			storeRoomTypingAhead(event.Request.Context(), event.App, pageID)
 			continue

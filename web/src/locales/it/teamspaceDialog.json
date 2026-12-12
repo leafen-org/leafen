@@ -24,7 +24,7 @@
   "archive": "Archivia teamspace",
   "restore": "Ripristina",
   "restoreTeamspace": "Ripristina teamspace",
-  "restoreNoDefault": "Per ripristinare questo teamspace serve un teamspace predefinito non archiviato.",
+  "restoreNoDefault": "Per ripristinare questo teamspace occorre un teamspace predefinito non archiviato. Imposta prima un altro teamspace come predefinito in Impostazioni → Teamspace, creandone uno se non ce n'è nessuno.",
   "restoreNotOwner": "Un teamspace archiviato può essere ripristinato solo dai suoi proprietari",
   "loadMore": "Carica altro",
   "fields": {

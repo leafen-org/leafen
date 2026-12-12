@@ -1,7 +1,7 @@
 import { imageCrop, type ImageCrop } from "./imageCropModel";
 
-/** Cropping creates real lossless image bytes, like the observed Notion
- * download. The existing upload owner attaches them only after success. */
+/** Cropping creates real lossless image bytes. The existing upload owner
+ * attaches them only after success. */
 export async function cropImageFile(url: string, crop: ImageCrop, name: string, signal: AbortSignal) {
   if (!url || !imageCrop(crop)) throw new Error("Invalid image crop");
   const response = await fetch(url, { signal });

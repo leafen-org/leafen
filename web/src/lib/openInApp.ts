@@ -17,6 +17,18 @@ export function phoneBrowser(): boolean {
   return !standalone && /Android|iPhone|iPad|iPod/u.test(navigator.userAgent);
 }
 
+/**
+ * Whether the browser is Safari 26 or later on an iPhone or iPad, which keeps Share in its address bar's menu
+ * (≡ or ⋯) and "Add to Home Screen" under the share sheet's "View More", in place of a Share button on its bar:
+ * the steps to a home-screen Leafen name the way this Safari has.
+ */
+export function safariShareInMenu(): boolean {
+  const agent = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/u.test(agent) || (/Macintosh/u.test(agent) && navigator.maxTouchPoints > 1);
+  const version = /Version\/(\d+)/u.exec(agent);
+  return ios && /Safari/u.test(agent) && !/CriOS|FxiOS|EdgiOS/u.test(agent) && Number(version?.[1] ?? 0) >= 26;
+}
+
 /** Whether that browser is an iPhone's or iPad's Safari, where a home-screen Leafen gets notifications. */
 export function iosSafari(): boolean {
   const agent = navigator.userAgent;

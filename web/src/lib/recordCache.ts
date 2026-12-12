@@ -20,6 +20,7 @@ import type {
   RecordCacheTablePage,
   RecordCacheTableStepInput,
 } from "./recordCacheStorageModel";
+import type { RecordCacheProjectionRecord } from "./recordCacheTableMutationModel";
 import type { RecordCacheWorkScheduler } from "./recordCacheWorkScheduler";
 
 type BudgetActionResult =
@@ -78,6 +79,16 @@ export interface RecordCacheFacade {
   getMeta<V = unknown>(userId: string, key: string): Promise<V | undefined>;
   getOfflinePins(userId: string): Promise<Record<string, true>>;
   idle(): Promise<void>;
+  /**
+   * Keeps a page's copy of its blocks: their table, the stamp beside it and
+   * the page's place among the copies kept (touchBlockPage), in one task, so
+   * the copies' bookkeeping is read once for them all.
+   */
+  keepBlockPage<V>(
+    userId: string,
+    pageId: string,
+    copy: { metaKey: string; metaValue: unknown; records: readonly RecordCacheProjectionRecord<V>[]; table: string },
+  ): Promise<RecordCacheBudgetTurnResult | undefined>;
   invalidateDatabaseRowsQueryFreshness(
     userId: string,
     databaseIds: readonly string[],
@@ -120,6 +131,13 @@ export interface RecordCacheFacade {
   ): Promise<RecordCacheBudgetTurnResult | undefined>;
 }
 
+// A budget action, run in a record-cache task on its storage.
+type BudgetAction<Result extends BudgetActionResult> = Parameters<FacadeWorkScheduler["enqueue"]>[0]["task"] extends (
+  storage: infer Storage,
+) => Promise<void>
+  ? (storage: Storage) => Promise<Result>
+  : never;
+
 interface ActionBox<Result extends BudgetActionResult> {
   value?: Result;
 }
@@ -157,11 +175,7 @@ export function createRecordCacheFacade(
   const runAction = async <Result extends BudgetActionResult>(
     userId: string,
     domain: RecordCacheBudgetContinuationDomain,
-    action: Parameters<FacadeWorkScheduler["enqueue"]>[0]["task"] extends (
-      storage: infer Storage,
-    ) => Promise<void>
-      ? (storage: Storage) => Promise<Result>
-      : never,
+    action: BudgetAction<Result>,
   ): Promise<Result | undefined> => {
     const token = generation;
     const first: ActionBox<Result> = {};
@@ -172,7 +186,19 @@ export function createRecordCacheFacade(
       },
       userId,
     });
-    if (first.value === undefined || !isPending(first.value)) return first.value;
+    return settleAction(userId, domain, action, first.value, token);
+  };
+
+  // An action whose first turn left work pending runs once more after the
+  // budget's continuation has done that work.
+  const settleAction = async <Result extends BudgetActionResult>(
+    userId: string,
+    domain: RecordCacheBudgetContinuationDomain,
+    action: BudgetAction<Result>,
+    value: Result | undefined,
+    token: number,
+  ): Promise<Result | undefined> => {
+    if (value === undefined || !isPending(value)) return value;
 
     if (options.continuation.schedule(userId, domain) === "refused") {
       throw new Error("Record-cache maintenance continuation was refused.");
@@ -345,6 +371,16 @@ export function createRecordCacheFacade(
         "block",
         (storage) => options.budget.touchBlockPage(storage, userId, pageId),
       );
+    },
+
+    async keepBlockPage(userId, pageId, copy) {
+      const token = generation;
+      const touched: ActionBox<RecordCacheBudgetTurnResult> = {};
+      await options.mutations.replaceTableThen(userId, copy.table, copy.records, async (storage) => {
+        await storage.setMeta(copy.metaKey, copy.metaValue);
+        touched.value = await options.budget.touchBlockPage(storage, userId, pageId);
+      }, { propagateFailure: true });
+      return settleAction(userId, "block", (storage) => options.budget.touchBlockPage(storage, userId, pageId), touched.value, token);
     },
 
     touchDatabase(userId, databaseId) {

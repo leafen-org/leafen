@@ -8,8 +8,7 @@ import (
 
 // The trash's databases are named as a database is everywhere
 // (databaseContainerNames, deletedDatabaseNames), as their pages' paths name
-// them (seen 2026-11-24 in Notion's paths of the rows of a database whose
-// block alone went to the trash: by its own name, else its sources'): a
+// them (by its own name, else its sources'): a
 // database's line by its name — an inline one of several sources by the
 // name it keeps, else by its sources' names (Title empty, SourceTitles, which
 // the trash lists in its reader's language) — and a source kept in its

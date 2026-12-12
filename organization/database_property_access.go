@@ -13,8 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
 
-// Notion's "속성 사용 권한" (its help "Database property access", read
-// 2026-10-12): someone with full access to a database sets, for one of its
+// A database's "속성 사용 권한": someone with full access to a database sets, for one of its
 // properties, the level for everyone who opens it and exceptions for
 // people, groups, the people a person property names and apps' accounts,
 // and previews what a person gets. The core keeps the rules and applies
@@ -34,7 +33,7 @@ type databasePropertyAccessInput struct {
 	Exceptions   []leafen.DatabasePropertyAccessException `json:"exceptions"`
 }
 
-// A preview says why the person gets the level, as Notion's does under it:
+// A preview says why the person gets the level, under it:
 // reason is noDatabaseAccess, fullAccess, personException, groupException
 // (with groupName, empty for a group gone), defaultAccess or inherited; via
 // how the database gave it (teamspace, group with viaGroupName, workspace or

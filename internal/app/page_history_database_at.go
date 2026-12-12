@@ -11,9 +11,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// An inline database opened alone has its own version history, as Notion's
-// (seen 2026-11-11: "버전 기록 / 〈database〉", its own versions only, each
-// previewed as the database's table alone with the rows it changed marked).
+// An inline database opened alone has its own version history ("버전 기록 /
+// 〈database〉", its own versions only, each previewed as the database's
+// table alone with the rows it changed marked).
 // Its versions are its own updates (schema_baseline.json);
 // a version's table is the database as its page held it then: the page's
 // version standing at that time, its properties and views, and its rows with
@@ -53,7 +53,7 @@ func readPageHistoryDatabaseAt(event *core.RequestEvent) error {
 			if database.BlockID == blockID {
 				// Its own history holds its own sources' rows alone: a tab of
 				// another database's source shows none, even of one on the
-				// same page, as Notion's (seen 2026-11-30 in two tabs).
+				// same page.
 				for index := range database.Sources {
 					if database.Sources[index].Linked {
 						database.Sources[index].Rows, database.Sources[index].HasMoreRows = nil, false

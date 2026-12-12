@@ -7,8 +7,8 @@ import { caretOnceAnswered, type CaretLanding } from "./focus";
 /**
  * A field to write in that a press — a key or a click — opens takes the caret
  * once it is drawn, and what is typed from the press until then is held for
- * it and typed there (caretOnceAnswered), as Notion's field, there at the
- * press, takes it: focused a frame on with nothing held, the first keys went
+ * it and typed there (caretOnceAnswered), as if the field were there at the
+ * press: focused a frame on with nothing held, the first keys went
  * where the caret had been — the page's text, a code block, a table's cell —
  * or nowhere (2026-11-22). Every field a press opens and gives the caret a
  * frame or more on goes through here (scripts/check-late-field-focus.mjs).
@@ -75,7 +75,7 @@ function landInField(land: CaretLanding, field: HTMLElement | null, select: bool
  * a window opens whose layer gives its field the focus a frame after a phone's
  * press (overlayLayer's typesOnPhone): `select()` focuses a field that hasn't
  * it, and there that focus would come within the press, where iPhone Safari
- * raises its keyboard, which Notion's phone search leaves down. Asked after
+ * raises its keyboard, which a phone's search leaves down. Asked after
  * the layer's own frame, this one's frame comes after it; a field the layer
  * didn't focus then waits for a tap that puts its caret, as any field's.
  * Gives what calls it off.
@@ -100,8 +100,8 @@ function placeOwn(field: HTMLElement, select: boolean, scroll: boolean, place?: 
 /**
  * A new comment's box — opened by ⌘⇧M, a block's "댓글", the chosen words'
  * or table cells' — takes the caret once it is drawn, and what is typed from
- * the press until then is held for it and typed there (caretOnceAnswered), as
- * Notion's, where what is typed right after ⌘⇧M goes into the comment
+ * the press until then is held for it and typed there (caretOnceAnswered),
+ * so what is typed right after ⌘⇧M goes into the comment
  * (2026-11-22: the box took the caret a frame after it was drawn, and the
  * first letters went into the code block or the table cell it was opened
  * from). A box opened with nothing asked takes the caret as before.

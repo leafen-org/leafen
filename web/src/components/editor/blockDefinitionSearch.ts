@@ -1,6 +1,6 @@
 import { i18next } from "@/i18n";
 import { actionMenuScore, blockMenuLine } from "@/lib/menuSearch";
-import { blockDefLabel } from "./blockDefinitionLabels";
+import { blockInsertLabel } from "./blockDefinitionLabels";
 import { BLOCK_DEFS, blockDefKey, type BlockDef } from "./blockDefinitions";
 import { slashOrder } from "./blockDefinitionOrder";
 import { colorWords, searchWordsLanguage, searchWordsLine, slashGroupWords, slashWords as slashRowWords, turnWords, type SearchWords } from "./blockSearchWords";
@@ -41,9 +41,8 @@ function countQueryTokens(query: string) {
 
 /**
  * Slash-menu results for a query, with what installed apps add, among the
- * items `keep` lets the menu offer. Notion's "/" search is its action menus'
- * (read 2026-11-16 from Notion's web app, and checked against its "/" menu in
- * Chrome): the query, its spaces at the ends trimmed, in lower case and less
+ * items `keep` lets the menu offer. The "/" search is the action menus':
+ * the query, its spaces at the ends trimmed, in lower case and less
  * one "/" it starts with, scores one line of each item's words — its search
  * words, its group's words, its search words again (slashSearchLine) — as
  * actionMenuScore does, and the items it finds list best first, in the
@@ -67,8 +66,8 @@ export function matchBlocks(query: string, bounds: BlockSearchBounds, extra: rea
     .map((def, index) => ({ def, index }))
     .sort((a, b) => GROUP_ORDER.indexOf(a.def.group) - GROUP_ORDER.indexOf(b.def.group) || slashOrder(a.def, a.index) - slashOrder(b.def, b.index))
     .map((item) => item.def);
-  // Spaces alone list the menu as untyped (Notion "/ ", seen 2026-11-17: 텍스트
-  // to 빨간색 배경, 177 rows), drawn under "필터링된 결과" by the menu.
+  // Spaces alone list the menu as untyped ("/ ": 텍스트 to 빨간색 배경, 177
+  // rows), drawn under "필터링된 결과" by the menu.
   if (!q) return defs.filter((def) => !def.hiddenWhenEmpty);
   if (countQueryTokens(q) > bounds.maxQueryTokens) {
     throw new RangeError("Block search query exceeds its caller-owned token bound.");
@@ -82,7 +81,7 @@ export function matchBlocks(query: string, bounds: BlockSearchBounds, extra: rea
 
 /**
  * The line of an item's words the "/" search scores (blockMenuLine): its
- * words, its group's and its words again, as Notion's. Its words are the
+ * words, its group's and its words again. Its words are the
  * row's search words (blockSearchWords), Korean then English on a Korean
  * screen, English on an English one and on another the shown name, that
  * language's own words where it has some ("/みだし" finds 見出し1, "/表"
@@ -93,7 +92,7 @@ export function matchBlocks(query: string, bounds: BlockSearchBounds, extra: rea
  * lists "parrot").
  */
 function slashSearchLine(def: BlockDef, language: "ko" | "en" | null) {
-  const shown = blockDefLabel(def);
+  const shown = blockInsertLabel(def);
   const own = slashWords(def);
   const words = own ? searchWordsLine(own, language, shown) : def.app ? [def.app.title, def.app.name, ...(def.app.keywords ?? [])].join(" ") : `${shown} ${def.label}`;
   const groupWords = slashGroupWords(def.group);

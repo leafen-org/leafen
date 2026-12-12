@@ -21,6 +21,7 @@ import { changeReached } from "@/components/editor/editorPagesMadeHere";
 import { loadInlineDatabase } from "@/components/editor/InlineDatabaseBlock";
 import { requestDatabaseStartPanel } from "@/lib/databaseStartPanel";
 import { markFreshDatabase, markFreshForm } from "@/lib/freshDatabases";
+import { markDashboardMade } from "@/components/database/dashboardJustMade";
 import { databaseBlockMembers, databaseViewBlock, linkDataSourceOperations, linkSourceInPlaceOperations, linkViewInPlaceOperations, withDatabaseBlockMembers } from "@/lib/nativeDataSourceManagement";
 import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { showPageAhead } from "@/lib/pagesShownAhead";
@@ -33,6 +34,7 @@ import { databaseStartTrashesPage, type PageDatabaseChoice } from "@/lib/databas
 import { databaseStartMade } from "@/lib/databaseStartKept";
 import { databaseStartFollowed } from "@/lib/databaseStartRefusal";
 import { overlayPendingGraphOperations } from "./pendingGraphOverlay";
+import { blankDatabaseInPlace } from "./databaseBlankInPlace";
 import { noteSourceLinkStep, withLinkedSourceFrame } from "./sourceLinkStep";
 import type { Bootstrap, Page, Session } from "@/types";
 import { useDatabaseStartSources, useStarterDatabaseSources } from "@/lib/starterDatabaseSources";
@@ -109,8 +111,9 @@ export function useAuthenticatedEditorActions({
   }
 
   // A title's Enter starts the body with a new first line, above the lines
-  // already there, as Notion's (seen 2026-11-01): with the caret, but in a body kept unseen (BodyFocus "unseen").
-  function addFirstParagraph(page: EditedPage, caret = true) {
+  // already there: with the caret, but in a body kept unseen (BodyFocus "unseen");
+  // a press on an empty body's room too, its line no step while nothing is written on it (BodyFocus "room").
+  function addFirstParagraph(page: EditedPage, caret = true, pressed = false) {
     const graph = readGraph();
     const created = createParagraph(graph.blocks);
     const withLine = (current: ContentGraph) => {
@@ -121,8 +124,9 @@ export function useAuthenticatedEditorActions({
     const operations: GraphOperation[] = [...created.operations,
       { kind: "moveBlock", move: { blockId: created.block.id, parentId: null, afterId: null } }];
     graphWrites.queue(page.id, operations);
-    // A step of the page's ⌘Z, between what is written under it and the title's words (Notion's, seen 2026-11-04).
-    notePageGraphChange({ pageId: page.id, before: graph, after: withLine(graph), operations, titleLine: created.block.id });
+    // A step of the page's ⌘Z, between what is written under it and the title's words.
+    notePageGraphChange({ pageId: page.id, before: graph, after: withLine(graph), operations, titleLine: created.block.id,
+      unwritten: pressed ? created.block.id : undefined });
     if (caret) { focusParagraph(created.block.id, "start"); keepCaretThroughRebuild(created.block.id); }
     return created.block.id;
   }
@@ -161,6 +165,7 @@ export function useAuthenticatedEditorActions({
     if (selection === "new") titleEnterLine.current = null;
     if (!selectedPage || selectedPage.kind === "database" || bodyLoading) return;
     const made = titleEnterLine.current;
+    if (selection === "room") { addFirstParagraph(selectedPage, true, true); return; }
     if (selection === "again" && made?.pageId === selectedPage.id) {
       focusParagraph(made.blockId, "start");
       return;
@@ -169,8 +174,8 @@ export function useAuthenticatedEditorActions({
       titleEnterLine.current = { pageId: selectedPage.id, blockId: addFirstParagraph(selectedPage, selection !== "unseen") };
       return;
     }
-    // An empty body keeps its "시작하기" row while the caret is in it, as
-    // Notion's does (seen 2026-10-31); a typed letter hides it.
+    // An empty body keeps its "시작하기" row while the caret is in it; a
+    // typed letter hides it.
     const firstParagraph = graph.blocks.find((block) => block.type === "paragraph");
     if (firstParagraph) {
       focusParagraph(firstParagraph.id, selection);
@@ -198,23 +203,16 @@ export function useAuthenticatedEditorActions({
     );
     const placed = choice ? placeNewDatabase(graph, created, choice) : null;
     markToolbarDataSourcePending(created.dataSource.id);
-    // A database made from "/" opens Notion's "새 데이터베이스" start panel and
-    // a linked view its chooser, a page's first as every later one, as on the
-    // person's own device (2026-11-14: a page's first opened it in their
-    // Chrome and Notion app, its first field taking the focus; a worker's
-    // Chrome opened none for a page's first, which is not followed). The
-    // panel's search field takes the focus here, Notion's AI field before it
-    // being an approved difference; never at once on a phone
-    // (InlineDatabaseBlock); a form, a dashboard, a view block, none (seen
-    // 2026-11-09). Put away, the panel leaves the caret at the page title's
+    // A database made from "/" opens the "새 데이터베이스" start panel and
+    // a linked view its chooser, a page's first as every later one. The
+    // panel's search field takes the focus here; never at once on a phone
+    // (InlineDatabaseBlock); a form, a dashboard, a view block, none. Put away, the panel leaves the caret at the page title's
     // start (DatabaseStartPanel).
     if (choice?.link) requestDatabaseStartPanel(created.block.id, { link: true, made: true, slash: true });
     else if (choice?.view === "form") markFreshForm(created.views[0].id);
-    // A dashboard "/" makes opens out of Edit mode, its empty view saying "차트, 표, 목록 추가"
-    // over "대시보드 편집", the caret at the page title's start, as Notion's (seen 2026-11-16 in
-    // Chrome at 1440, a Business workspace, a new page's first line, two tabs at two times, no
-    // script before the key; a page's second, seen once in Edit mode on 2026-11-12, not again).
-    // A tab's "+" opens one in Edit mode (DatabaseViewTabs).
+    // A dashboard "/" makes opens in Edit mode, ready for its first widget, the caret at the page title's start, as
+    // one a tab's "+" makes does.
+    else if (choice?.view === "dashboard") markDashboardMade(created.views[0].id);
     else if (choice && !databaseViewBlock(created.block, created.views)) {
       markFreshDatabase(created.dataSource.id, created.properties.length);
       requestDatabaseStartPanel(created.block.id, { slash: true });
@@ -231,7 +229,7 @@ export function useAuthenticatedEditorActions({
       };
     };
     setGraph(withDatabase);
-    // A new database has no rows; as Notion's, nothing in it takes the caret.
+    // A new database has no rows; nothing in it takes the caret.
     const operations = placed?.operations ?? created.operations;
     graphWrites.queue(selectedPage.id, operations);
     // Made, it is a step of the page's ⌘Z.
@@ -267,8 +265,7 @@ export function useAuthenticatedEditorActions({
     const lineIds = roots.map(block => block.id);
     // A blank database or one of its views shows at once (fullPageDatabase.ts).
     if (!template && !source && view !== "form" && !name) return startPageDatabaseHere(view, lineIds);
-    // `name`, a template's, or the words typed in the start window for a new one, which takes the page's title and them, as
-    // Notion's new database there (seen 2026-12-08).
+    // `name`, a template's, or the words typed in the start window for a new one, which takes the page's title and them.
     const named = !template && name ? { name: (typedPageTitle(selectedPage.id, selectedPage.title ?? "") ?? selectedPage.title ?? "") + name } : {};
     return startChosenPageDatabase(template ? { kind: "template", selection: template } : source ? { kind: "source", source }
       : { kind: "view", view, ...named }, lineIds, name);
@@ -297,7 +294,7 @@ export function useAuthenticatedEditorActions({
     const here = () => currentPage.current === pageId && signedIn.current.user.id === session.user.id;
     // A source's page goes by "〈source〉 보기" — an untitled source's "새 데이터베이스 보기", as the server names it;
     // made " 보기", its window, tab, sidebar row and head said so till the server's name came (the Windows app,
-    // 2026-12-07) — an untitled one's template by its name — a title typed stays (Notion's, seen 2026-11-29) — an
+    // 2026-12-07) — an untitled one's template by its name — a title typed stays — an
     // untitled form's by "새 폼" (fullPageDatabase.ts). A source's page as it was goes to the trash (databaseStartTrashesPage).
     const named: { title?: string } = choice.kind === "source" ? { title: linkedDatabaseName(undefined, choice.source.title) }
       : choice.kind === "template" && templateName && !titleBefore.trim() ? { title: templateName }
@@ -436,7 +433,7 @@ export function useAuthenticatedEditorActions({
   /**
    * The start panel's "기존 데이터 소스 연결하기": the new, still empty
    * database becomes a linked view of the chosen source in place, the same
-   * block, which then asks for its view, as Notion's (seen 2026-10-30); the
+   * block, which then asks for its view; the
    * empty data source goes with it. A view waiting for its source, or back
    * from its "새 보기", is linked alone, the block's other views staying
    * (linkViewInPlaceOperations).
@@ -490,6 +487,7 @@ export function useAuthenticatedEditorActions({
     } satisfies EditorPageStarterActions,
     databaseStart: {
       previewAuthor: session.user, applyTemplate: applyTemplateInPlace, linkSource: linkSourceInPlace,
+      blankInPlace: (blockId, name) => blankDatabaseInPlace(blockId, { pageId: selectedPage?.id, readGraph, setGraph, graphWrites }, name),
       ...startPanelSources,
     } satisfies EditorDatabaseStartActions,
   };

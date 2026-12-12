@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 /**
  * Escape closes an open sidebar menu's last opened part wherever the keys
- * are, as Notion's menus do; a part that answers Escape itself stops it.
+ * are; a part that answers Escape itself stops it.
  */
 export function useMenuEscape(open: boolean, onEscape: (event: KeyboardEvent) => void) {
   const handler = useRef(onEscape);

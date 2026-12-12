@@ -11,12 +11,8 @@ export type WikiPageMenuActions = Pick<PageMenuProps, "onPageChange" | "onFavori
   | "onDuplicatePage" | "onTrashChange" | "onImport" | "readDocumentStats" | "onStatus">;
 
 /**
- * A page of a wiki's "⋯": the page menu, not a database row's, as Notion's
- * wiki pages — duplicate, "개인 페이지로 복제", move, archive, trash and
- * updates — opened whole (WikiPageView) and in a peek alike (seen 2026-11-17
- * at 1416: a wiki page in the center peek its sidebar "+" opened, and in the
- * side peek its wiki's "모든 페이지" opened, the same menu as the page opened
- * whole). Its "테마와 레이아웃" — font, small text, full width and table of
+ * A page of a wiki's "⋯": the page menu, not a database row's — duplicate, "개인 페이지로 복제", move, archive, trash and
+ * updates — opened whole (WikiPageView) and in a peek alike. Its "테마와 레이아웃" — font, small text, full width and table of
  * contents — is the database page's style (`style`), saved and shown as the
  * database page's own menu saves it (rowPageStyleSave.ts): the wiki's change
  * of the page leaves a page's style as it is. Its page comments and inline

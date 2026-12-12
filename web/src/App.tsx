@@ -1,6 +1,6 @@
 import { ServerConnectConsent } from "@/components/sidebar/ServerConnectConsent";
 import { LocalAgentRequests } from "@/components/mcp/LocalAgentRequests";
-import { startTransition, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { api } from "@/api";
 import { AddAccountWindow } from "@/components/auth/AddAccountWindow";
@@ -8,7 +8,8 @@ import { AuthGate } from "@/components/auth/AuthGate";
 import { useSignedOutPageGone } from "@/components/auth/usePageLoginWall";
 import { PublicNotFound } from "@/components/PublicNotFound";
 import {
-  authAddressSpent, authLinkWaitsWhileSignedIn, linkLeftWhileSignedIn, settleLinkLeftWhileSignedIn, signedInAuthAddress, type LinkLeftWhileSignedIn,
+  authAddressSpent, authLinkWaitsWhileSignedIn, invitationBesideDeviceLink, keepLinkStillToSay, linkLeftAtSignIn,
+  linkLeftWhileSignedIn, settleLinkLeftWhileSignedIn, signedInAuthAddress, type LinkLeftWhileSignedIn,
 } from "@/components/auth/initialAuthEntry";
 import { SignedInLinkNotice } from "@/components/auth/SignedInLinkNotice";
 import { ownDeviceLinkRetired } from "@/components/auth/ownDeviceLink";
@@ -16,15 +17,17 @@ import { loadAuthenticatedSession, SignedInCodeAhead } from "@/components/auth/a
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ProductLoadingScreen } from "@/components/loading/ProductLoadingScreen";
 import { SharedPageLoading } from "@/components/SharedPageLoading";
-import { GuestAppView, PublicFormView, PublicSiteView, SharedPageView, ViewLinkView } from "@/components/publicEntryScreens";
+import { GuestAppLoading } from "@/components/apps/GuestAppLoading";
+import { PublicFormLoading } from "@/components/forms/PublicFormLoading";
+import { GuestAppView, PublicFormPage, PublicSiteView, SharedPageView, ViewLinkView } from "@/components/publicEntryScreens";
 import { PageAnalyticsRuntimeProvider } from "@/lib/pageAnalyticsRuntime";
 import { ProductToastProvider, useProductToast } from "@/lib/productToast";
 import { SlowScreenLoadNotice } from "@/components/product/SlowScreenLoadNotice";
-import { replaceRoute, routeInfoFromPath, usePathname } from "@/lib/router";
+import { PAGES_PATH, replaceRoute, routeInfoFromPath, usePathname } from "@/lib/router";
 import { fetchRuntimeConfig, refreshRuntimeConfig } from "@/lib/runtimeConfigService";
 import { retryWhenServerMayAnswer } from "@/lib/serverReach";
 import { clearSessionIfCurrent, followSessionRenewals, followStoredSession, loadSession } from "@/lib/authSessionStore";
-import { rememberReauthReturnPath } from "@/lib/reauthReturnPath";
+import { rememberReauthReturnPath, signedInSignInAddressGoesTo } from "@/lib/reauthReturnPath";
 import { markEndedByServer, signedOutByHand, signedOutByServer, type SessionEndedBy } from "@/lib/signOutMarks";
 import { resetDocumentChrome } from "@/lib/documentChrome";
 import { addingAccount, endAddingAccount, subscribeServerAccounts } from "@/lib/serverAccounts";
@@ -39,6 +42,7 @@ import {
 } from "@/lib/nativeFormService";
 import type { Session } from "@/types";
 import { errorField } from "@/lib/errorField";
+import { standaloneConsent } from "@/lib/standaloneConsent";
 
 // The screens the address opens as the page loads, each drawn with its start and opened by no press (lazyScreen `entry`).
 const AuthenticatedSession = lazyScreen(() => loadAuthenticatedSession().then((module) => ({
@@ -49,6 +53,9 @@ const PasskeyBrowserPage = lazyScreen(() => import("@/components/auth/PasskeyBro
 })), { entry: true });
 const AppSignInBrowserPage = lazyScreen(() => import("@/components/auth/AppSignInBrowserPage").then((module) => ({
   default: module.AppSignInBrowserPage,
+})), { entry: true });
+const AuthorizationFailedPage = lazyScreen(() => import("@/components/mcp/AuthorizationFailedPage").then((module) => ({
+  default: module.AuthorizationFailedPage,
 })), { entry: true });
 const passkeyBrowserEntry = window.location.pathname === "/auth/passkey";
 // An app signing in through this browser (AppSignInBrowserPage).
@@ -83,8 +90,16 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
   // taken or said, and leaves the address, once the page reads in the
   // account's language, which a reload may bring (lib/accountLanguageSettled.ts);
   // unsaid, it goes with the tab through that reload (initialAuthEntry.ts).
-  // The notice belongs to the sign-in it was said to, gone with it.
-  const [leftLink, setLeftLink] = useState<LinkLeftWhileSignedIn | null>(null);
+  // The notice belongs to the sign-in it was said to, gone with it. Links are
+  // said one after another — someone else's device link, then the invitation
+  // its page carried beside it — the next once the one shown is closed; the
+  // one still to come goes with the tab through a reload (initialAuthEntry.ts).
+  const [leftLinks, setLeftLinks] = useState<LinkLeftWhileSignedIn[]>([]);
+  const sayLinks = useCallback((links: LinkLeftWhileSignedIn[]) => {
+    keepLinkStillToSay(links[1] ?? null);
+    setLeftLinks(links);
+  }, []);
+  const leftLink = leftLinks[0] ?? null;
   useEffect(() => {
     const link = initialSession ? linkLeftWhileSignedIn() : null;
     if (!initialSession || !link) return undefined;
@@ -94,19 +109,37 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
     }).then(async (live) => {
       if (live) await accountLanguageSettled();
       if (!current || !live) return;
-      // A sign-in of the person's own carried here from another address goes on with nothing said, its code ended (ownDeviceLink.ts).
+      // A sign-in of the person's own carried here from another address goes on with nothing said, its code ended
+      // (ownDeviceLink.ts); an invitation in the page it went on at is then taken or said — after someone else's
+      // device link, which is said first (2026-12-11: the invitation went without a word).
       const own = await ownDeviceLinkRetired(initialSession, link);
       if (!current) return;
       settleLinkLeftWhileSignedIn();
-      if (!own) setLeftLink(link);
+      const beside = invitationBesideDeviceLink(link);
+      sayLinks([...(own ? [] : [link]), ...(beside ? [beside] : [])]);
     });
     return () => { current = false; };
-  }, [initialSession]);
-  useEffect(() => { if (!session) setLeftLink(null); }, [session]);
+  }, [initialSession, sayLinks]);
+  // One the sign-in screen signed in through but couldn't use — an invitation
+  // the address carried, a device code's page's too — is said the same way in
+  // place, once the page reads in the account's language (takeSignupInvitation.ts).
+  const signedInId = session?.user.id ?? "";
+  useEffect(() => {
+    const link = signedInId ? linkLeftAtSignIn() : null;
+    if (!link) return undefined;
+    let current = true;
+    void accountLanguageSettled().then(() => {
+      if (!current || linkLeftAtSignIn() !== link) return;
+      settleLinkLeftWhileSignedIn();
+      sayLinks([link]);
+    });
+    return () => { current = false; };
+  }, [sayLinks, signedInId]);
+  useEffect(() => { if (!session) setLeftLinks([]); }, [session]);
   useEffect(() => {
     if (!session || authLink) return;
     const action = signedInAuthAddress(pathname);
-    if (action === "home" || (action === "gate" && authAddressSpent(pathname))) replaceRoute("/");
+    if (action === "home" || (action === "gate" && authAddressSpent(pathname))) replaceRoute(signedInSignInAddressGoesTo() ?? "/");
     else if (action === "gate") window.location.reload();
   }, [authLink, pathname, session]);
   useEffect(() => { if (!session) setAuthLink(false); }, [session]);
@@ -149,7 +182,8 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
 
   // The server no longer takes this browser's sign-in: the sign-in screen
   // says so, and signing in as the same person opens this place again. The
-  // changes this device holds for the account stay to be sent then. One the
+  // changes this device holds for the account stay to be sent then, and the
+  // rest of what it keeps of the account goes, as at a sign-out. One the
   // person signed out of in another tab keeps no place, as above, and the
   // next sign-in opens the start page: a tab of the app holds its own sign-in
   // and learns of that sign-out only from this answer.
@@ -163,22 +197,32 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
       const ended = byHand ? false : await markEndedByServer(session);
       await clearSessionIfCurrent(session, true);
       if (heldSession.current?.token !== session.token) return;
+      // Ended by the server, what this device keeps of the account goes as at
+      // a sign-out but the changes still to send (accountDeviceCopies.ts),
+      // read while the app holding its outbox is open, taken once it closed.
+      // One the person signed out of did so as they asked.
+      const leave = byHand || loadSession()?.user.id === session.user.id ? null
+        : await import("@/lib/accountDeviceCopies").then(({ endedSignInLeaves }) => endedSignInLeaves(session.user.id), () => null);
+      if (heldSession.current?.token !== session.token) return;
       // A sign-in held here instead goes on. None held, it ended whoever
       // cleared it: another tab that learned it first may have, its clear
       // landing before this tab heard of it (2026-11-14, more often without
       // Web Locks, where the clears queue in IndexedDB), and the end is said
       // all the same.
       const replacement = loadSession();
+      const forget = replacement?.user.id === session.user.id ? null : leave;
       if (replacement) {
         setSessionEnded(false);
         if (replacement.user.id !== session.user.id) { resetDocumentChrome(); replaceRoute("/"); }
         setSession(replacement);
+        forget?.();
         return;
       }
       // Left at once with the product: a root it still showed would open home.
       if (byHand) replaceRoute("/");
       setSessionEnded(ended);
       setSession(null);
+      forget?.();
     })().catch(() => {
       if (heldSession.current?.token !== session.token) return;
       setSessionEnded(true);
@@ -192,14 +236,17 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
   if (route.kind === "view") {
     return <Suspense fallback={<SharedPageLoading />}><ViewLinkView /></Suspense>;
   }
+  // Each public address waits in its own screen's frame: an app's guest
+  // link in the guest screen's, a form's in the form page's, not a shared
+  // page's head and outline.
   if (route.kind === "appGuest") {
-    return <Suspense fallback={<SharedPageLoading />}><GuestAppView /></Suspense>;
+    return <Suspense fallback={<GuestAppLoading />}><GuestAppView /></Suspense>;
   }
   // Signed in, a form's link opens as a page of the app (MemberFormPage).
   if (route.kind === "form" && !session && !formSignIn) {
     return (
-      <Suspense fallback={<SharedPageLoading />}>
-        <PublicFormView
+      <Suspense fallback={<PublicFormLoading />}>
+        <PublicFormPage
           bounds={nativeFormSurfaceBounds}
           service={formService}
           token={route.formToken}
@@ -215,7 +262,7 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
     return <AuthGate signedInAs={session.user.id} addingAccount={adding} onReturn={() => {
       endAddingAccount();
       setAuthLink(false);
-      replaceRoute("/");
+      replaceRoute(PAGES_PATH);
     }} onSession={(next) => {
       endAddingAccount();
       setAuthLink(false);
@@ -228,6 +275,11 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
   // code is there, instead of the loading screen's blank moment between a
   // first run's steps (2026-11-06, the name step to the language step).
   if (!session && pageGone) return <PublicNotFound />;
+  // Why an app's authorize address couldn't go on is read without signing in.
+  const authorizeFailure = session ? null : standaloneConsent(window.location.href);
+  if (authorizeFailure?.kind === "failed") {
+    return <Suspense fallback={<ProductLoadingScreen source="workspace" />}><AuthorizationFailedPage failure={authorizeFailure.value} /></Suspense>;
+  }
   if (!session) {
     return (
       <Suspense fallback={<ProductLoadingScreen source="workspace" />}>
@@ -245,7 +297,9 @@ function ProductApp({ initialSession }: { initialSession: Session | null }) {
   return (
     <Suspense fallback={<ProductLoadingScreen source="workspace" />}>
       <AuthenticatedSession key={session.user.id} session={session} onSession={setSession} />
-      {leftLink ? <SignedInLinkNotice session={session} link={leftLink} onClose={() => setLeftLink(null)} /> : null}
+      {leftLink ? <SignedInLinkNotice key={leftLink.kind === "device" ? `device ${leftLink.code}` : `invitation ${leftLink.token}`}
+        session={session} link={leftLink}
+        onClose={() => sayLinks(leftLinks.slice(1))} /> : null}
       {adding ? <AddAccountWindow onSession={(next) => {
         endAddingAccount();
         setSessionEnded(false);

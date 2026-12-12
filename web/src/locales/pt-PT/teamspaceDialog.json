@@ -24,7 +24,7 @@
   "archive": "Arquivar espaço de equipa",
   "restore": "Restaurar",
   "restoreTeamspace": "Restaurar espaço de equipa",
-  "restoreNoDefault": "Restaurar este espaço de equipa exige um espaço de equipa predefinido que não esteja arquivado.",
+  "restoreNoDefault": "Para restaurar este teamspace é preciso um teamspace predefinido que não esteja arquivado. Defina primeiro outro teamspace como predefinido em Definições → Teamspaces e crie um se não houver nenhum.",
   "restoreNotOwner": "Um espaço de equipa arquivado só pode ser restaurado pelos seus proprietários",
   "loadMore": "Carregar mais",
   "fields": {

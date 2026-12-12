@@ -36,7 +36,7 @@ import { DataSourceMark } from "./DataSourceMark";
 import { RelationCreateTargetRow } from "./RelationCreateTargetRow";
 import { scrollOpenerUpForPanel } from "@/lib/openerScroll";
 import { toolbarMenuColumn } from "./databaseToolbarModel";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import { PropertySettingButton } from "./PropertySettingRow";
 import { databaseToolbarOf, toolbarButtonsEnd } from "./useDatabaseToolbarController";
 import { useDockedPanelTop } from "./useDockedPanelTop";
@@ -47,6 +47,7 @@ import styles from "./RelationPropertyCreationDialog.module.css";
 import dockColumn from "./dockedPanelColumn.module.css";
 import { inlineStartX, readsRightToLeft } from "@/lib/readingDirection";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { PanelGuideLink } from "@/components/GuideHelp";
 
 export type RelationPropertyCreationSnapshot = {
   databases: RelationDatabaseOption[];
@@ -64,37 +65,33 @@ export type RelationPropertyCreationContext = {
 };
 
 const relationDatabaseSearchDelay = 150;
-// The databases listed before "N개 더 보기", as Notion's (seen 2026-11-02), which counts the rest of the hundred
-// it holds or found and shows twenty more a press, a search the first twenty, the reach kept through searches (seen
-// 2026-11-18: 20 + "52개 더 보기", 40 + 32, emptied 40 + 60 — useSourceListLimit), each source by its mark (DataSourceMark).
-// The picker's height with those five and "N개 더 보기": its search 48, its
-// heading 34, five 45px sources 1px apart, the more line and the foot.
+// The databases listed before "N개 더 보기", which counts the rest of the hundred it holds or found and shows twenty more a
+// press, a search the first twenty, the reach kept through searches, each source by its mark (DataSourceMark). The
+// picker's height with those five and "N개 더 보기": its search 48, its heading 34, five 45px sources 1px apart, the more
+// line and the foot.
 const PICKER_HEIGHT = 48 + 34 + FIRST_SHOWN * 46 - 1 + 29 + 4;
 
 type RelationPlace =
-  // `bare`: by what it was opened from, it has no head, as Notion's opened by
-  // its new property's button or line (seen 2026-11-14).
+  // `bare`: by what it was opened from, it has no head, as when opened by
+  // its new property's button or line.
   | { kind: "popover"; request: (size: PopoverSize, viewport: PopoverViewport) => PopoverRequest; holder?: HTMLElement; bare?: true }
   | { kind: "docked"; toolbar: HTMLElement | null; top: number | null; holder?: HTMLElement }
   | { kind: "modal" };
 
 /**
- * Where the window opens, as Notion's (seen 2026-11-02 at 1280px): an
- * inline database's where its view settings open, 3px under the settings
- * button from 6px past the toolbar's end; a database's own page's at the
- * window's right under its toolbar row, as its settings panel; from the
- * settings themselves, in their place; from a new property's button or line,
- * by it. A phone, and any other place with no toolbar, keep the window over
- * the screen.
+ * Where the window opens (at 1280px): an inline database's where its view
+ * settings open, 3px under the settings button from 6px past the toolbar's
+ * end; a database's own page's at the window's right under its toolbar row,
+ * as its settings panel; from the settings themselves, in their place; from
+ * a new property's button or line, by it. A phone, and any other place with
+ * no toolbar, keep the window over the screen.
  */
 function relationPlace(anchor: HTMLElement | null | undefined, phone: boolean, ownPage: boolean): RelationPlace {
   if (!anchor || phone) return { kind: "modal" };
-  // From a database page's "속성 추가" it opens under the button, its start
-  // at the button's, 1px off, or over it where the room under it is short; from
-  // a layout builder's "+", by its "관계형" line, its middle on the line's, 4px
-  // off, as Notion's (seen 2026-11-14 at 1440: a button at 250..284 → 285, one at
-  // 554 → 209..553; a 274 line at 730 → 722 under it or over it). Its side is
-  // chosen by the picker's full height, which Notion's holds from opening, so
+  // From a database page's "속성 추가" it opens under the button, its start at the
+  // button's, 1px off, or over it where the room under it is short; from a layout
+  // builder's "+", by its "관계형" line, its middle on the line's, 4px off. Its side
+  // is chosen by the picker's full height, which it holds from opening, so
   // it stays as its sources come and as it turns to "새 관계형".
   const row = anchor.closest("[data-row-add-property-row]");
   if (row || anchor.closest("[data-layout-add-menu]")) {
@@ -180,9 +177,8 @@ export function RelationPropertyCreationDialog({
   // is that place's window, which a press elsewhere closes as well.
   const popover = where.kind === "popover";
   useSettingsPlaceWindow(where.kind === "docked" ? where.toolbar : popover && !where.bare && !where.holder && anchor ? databaseToolbarOf(anchor) : null, cancel);
-  // From an inline database low on the page it brings the bar up first, as
-  // Notion's (seen 2026-11-05: "+ 속성 추가" → 관계형 scrolled the page and
-  // opened "관계형 대상" under the bar): the view settings' rule (openerScroll.ts).
+  // From an inline database low on the page it brings the bar up first: the
+  // view settings' rule (openerScroll.ts).
   useEffect(() => {
     if (where.kind !== "popover" || where.holder || !anchor) return;
     const frame = window.requestAnimationFrame(() => scrollOpenerUpForPanel(
@@ -214,9 +210,8 @@ export function RelationPropertyCreationDialog({
     return () => { delete root.dataset.databaseViewSettingsOpen; };
   }, [where]);
   // What the window makes its relation in. Not the database's snapshot: the
-  // relation made shows as a column before the server answers, which
-  // changes it, and the window then waited on (2026-11-14: the column there,
-  // the window left open, its settings never shown).
+  // relation made shows as a column before the server answers, which changes
+  // it, and the window then waited on.
   const currentContext = useRef({ contextIdentity: context.identity, databaseId });
   currentContext.current = { contextIdentity: context.identity, databaseId };
 
@@ -241,8 +236,8 @@ export function RelationPropertyCreationDialog({
   }, [search, searchDatabases]);
 
   const databases = useMemo(() => {
-    // The database itself first, then the others this page shows, then the ones found elsewhere, each with where it sits, as
-    // Notion lists them — the page's own named as the server names them, "… / A 및 B" while their database holds several.
+    // The database itself first, then the others this page shows, then the ones found elsewhere, each with where it sits —
+    // the page's own named as the server names them, "… / A 및 B" while their database holds several.
     const named = new Map(foundDatabases.map((found) => [found.id, found]));
     const own = [...snapshot.databases].sort((left, right) => Number(right.id === databaseId) - Number(left.id === databaseId))
       .map((database, position) => ({ ...database, sourceTitles: named.get(database.id)?.sourceTitles, databaseTitle: named.get(database.id)?.databaseTitle, position }));
@@ -274,9 +269,8 @@ export function RelationPropertyCreationDialog({
     [context.bounds, databases, found, search, searchDatabases],
   );
   const listedDatabases = filteredDatabases.slice(0, EXISTING_COUNTED), shownDatabases = listedDatabases.slice(0, shownCount);
-  // The related property is named "{database}에 다시 관계됨" on its own
-  // database, as Notion names it (seen 2026-09-30); on another database the
-  // server names it after this one.
+  // The related property is named "{database}에 다시 관계됨" on its own database;
+  // on another database the server names it after this one.
   const sourceDatabase = databases.find((database) => database.id === databaseId);
   const pairTip = t(self ? "propertyTypeConfig:relatedPropertyTip" : "propertyTypeConfig:twoWayRelationTip");
   const reciprocalDefault = targetDatabase?.id === databaseId && sourceDatabase
@@ -293,21 +287,21 @@ export function RelationPropertyCreationDialog({
   // What is typed as the window opens or its database is picked goes into the field it brings (focusOpenedField).
   useEffect(() => focusOpenedField(() => targetDatabaseId && targetDatabase ? nameRef.current : searchRef.current),
     [targetDatabase, targetDatabaseId]);
-  // The switch turned on hands the typing to the related property's name, as Notion's. Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440:
-  // "관련된 속성 추가하기" switched on, "z" typed went into the related property's name (Leafen the same).
+  // The switch turned on hands the typing to the related property's name: "관련된 속성 추가하기" switched on,
+  // what is typed goes into the related property's name.
   useEffect(() => { if (twoWay) relatedRef.current?.focus(); }, [twoWay]);
 
-  // A new relation is named after the database it is to, its source's emoji first where it has one; one to its own
-  // database is "관계된 {database}", as Notion names them (seen 2026-11-11: "w356 프로젝트 B", "관계된 w356 할일 A"; 2026-11-15: "🍎 사과 DB").
+  // A new relation is named after the database it is to, its source's emoji first where it has one; one to its own database is
+  // "관계된 {database}".
   function relatedName(target: RelationDatabaseOption) {
     const name = pageNames.title({ title: target.title, kind: "database" });
     if (target.id === databaseId) return t("propertyTypeConfig:relatedName", { name });
     return target.mark?.iconType === "emoji" ? `${target.mark.icon} ${name}` : name;
   }
 
-  // A new relation's name, told apart from one its database has with " 1",
-  // " 2" …, as Notion's shows it before it is added (seen 2026-11-14: "빈표 1"
-  // beside "빈표") and as the server keeps it.
+  // A new relation's name, told apart from one its database has with " 1", "
+  // 2" …, as it shows before it is added and as the server keeps
+  // it.
   function proposedName(name: string) {
     return existingProperty ? name : distinctPropertyName(name, new Set(takenNames?.map((taken) => taken.trim())));
   }
@@ -318,14 +312,13 @@ export function RelationPropertyCreationDialog({
     if (!target) return;
     setTargetDatabaseId(id);
     setReturnTarget(null);
-    // A new relation keeps the name typed for it, as Notion's (seen 2026-10-06).
+    // A new relation keeps the name typed for it.
     if (!back) setPropertyName(existingProperty?.name ?? proposedName(initialName?.trim() || relatedName(target)));
     setTwoWay(false);
     setReciprocalName("");
   }
 
-  // Back to the databases, their search empty and their list from its start, the one left kept for the head's "←",
-  // as Notion's (seen twice 2026-11-15/16 at 1440: one letter typed after it is the search's alone).
+  // Back to the databases, their search empty and their list from its start, the one left kept for the head's "←".
   function returnToTargets() {
     setReturnTarget(targetDatabaseId);
     setTargetDatabaseId(null);
@@ -435,9 +428,9 @@ export function RelationPropertyCreationDialog({
         </>
       ) : (
         <>
-          {/* Notion's "새 관계형" (seen 2026-11-02): the name, then a row each
-              for the database, the limit and the related property's switch,
-              which names it under itself. */}
+          {/* "새 관계형": the name, then a row each for the database,
+              the limit and the related property's switch, which names it
+              under itself. */}
           <div className={styles.relationCreateFieldRow}>
             <label className={styles.relationCreateBox}>
               <input
@@ -462,7 +455,7 @@ export function RelationPropertyCreationDialog({
               disabled={busy}
               onClick={returnToTargets}
             />
-            <NotionSelect
+            <MenuSelect
               ariaLabel={t("propertyTypeConfig:relationLimit")}
               settingLabel={t("propertyTypeConfig:relationLimit")}
               settingIcon={<NumbersIcon size="regular" />}
@@ -485,7 +478,7 @@ export function RelationPropertyCreationDialog({
               onClick={() => setTwoWay((on) => !on)}
             >
               {/* "↔ 양방향 관계형 ⓘ" to another database, "↗ 관련된 속성 추가하기 ⓘ" to its own, each ⓘ saying what it
-                  shows, as Notion's (seen 2026-11-11, 2026-11-14). */}
+                  shows. */}
               <span className={styles.relationCreateSwitchIcon} aria-hidden="true">
                 {self ? <ArrowUpRightIcon size="small" /> : <ArrowsExpandHorizontal size="small" />}</span>
               <span className={styles.relationCreateLabel} data-setting-name>
@@ -513,15 +506,12 @@ export function RelationPropertyCreationDialog({
             </label>
           )}
           <div className={styles.relationCreateActions}>
-            <button
-              type="button"
-              className={styles.relationCreateSubmit}
-              disabled={busy || !propertyName.trim()}
-              onClick={() => void createRelation()}
-            >
+            <button type="button" className={styles.relationCreateSubmit} disabled={busy || !propertyName.trim()} onClick={() => void createRelation()}>
               {t("propertyTypeConfig:addRelation")}
             </button>
           </div>
+          {/* The guide's "관계형 사용법" under the button, with no line, in the window's grey. */}
+          <PanelGuideLink place="relations" className={styles.relationCreateGuide} />
         </>
       )}
     </div>

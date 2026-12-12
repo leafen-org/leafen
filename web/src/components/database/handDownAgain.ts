@@ -2,14 +2,10 @@
  * Whether this engine keeps a box's copy of a value it takes from its parent
  * with `inherit` when the parent's value changes alone: WebKit (Safari, the
  * Mac app, iOS) does for a registered value that does not inherit, a
- * ::before's and ::after's copy too (seen 2026-11-16 in the desktop app: a
- * table's first column where the window's earlier width put it; in WebKit
- * 2336 every such copy, in a row of boxes or a pseudo-element, a value
- * written inline or chosen by an attribute, stayed at the value first
- * drawn). Blink follows the parent (Chrome 157, the same page); its user
- * agent names Chrome, a headless one's HeadlessChrome, iOS's Chrome (CriOS)
- * not (headless, taken for WebKit, styled a whole table again each time a
- * side peek's motion moved it).
+ * ::before's and ::after's copy too. Blink follows the parent (Chrome 157,
+ * the same page); its user agent names Chrome, a headless one's
+ * HeadlessChrome, iOS's Chrome (CriOS) not (headless, taken for WebKit,
+ * styled a whole table again each time a side peek's motion moved it).
  */
 const keepsInheritedCopies = typeof navigator !== "undefined" && /AppleWebKit\//u.test(navigator.userAgent)
   && !/(?:Chrome|Chromium|Edg)\//u.test(navigator.userAgent);

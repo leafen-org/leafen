@@ -20,11 +20,12 @@ import (
 const notionCreditAccessMutationLockNamespace = "notion-admin-credit-access-mutation"
 
 var (
-	errNotionCreditAccessNameTaken = notionAdminInvalid(errNotionCreditAccessInvalid, "body.name is already the name of another policy in this workspace.")
-	errNotionCreditAccessStale     = notionAdminInvalid(errNotionCreditAccessConflict, "It changed after you read it: get it again and retry with its current version.")
-	// A state the deletion needs first is a validation error, as Notion's API
-	// keeps conflict_error for data collisions (a version read before).
-	errNotionCreditAccessDefault = notionAdminInvalid(errNotionCreditAccessInvalid, "This policy is the workspace default, assigned to all_space_members: move that assignment to another policy first.")
+	errNotionCreditAccessNameTaken = notionAdminNameTaken(errNotionCreditAccessConflict, "policy")
+	errNotionCreditAccessStale     = notionAdminConflict(errNotionCreditAccessConflict, "It changed after you read it: get it again and retry with its current version.")
+	// The workspace default can't go while it is: a conflict with the
+	// assignment the workspace holds now, the same delete going through once
+	// that assignment moves to another policy.
+	errNotionCreditAccessDefault = notionAdminConflict(errNotionCreditAccessConflict, "This policy is the workspace default, assigned to all_space_members: move that assignment to another policy first.")
 )
 
 // notionCreditAccessChange runs one change of a workspace's credit access

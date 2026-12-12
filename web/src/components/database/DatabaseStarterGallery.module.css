@@ -1,19 +1,20 @@
-.gallery { width: min(576px, calc(100% - 48px)); margin: 32px auto 0; color: var(--text-default); }
-/* Its tags held apart by :first-of-type, not `a + b`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere (2026-11-13, a table row 65 ms). */
+/* The add window's 576 column, centred by half the room beside it, not automatic margins (VerticalScroller.module.css). */
+.gallery { --column-width: min(576px, calc(100% - 48px)); width: var(--column-width); margin: 32px max(0px, calc((100% - var(--column-width)) / 2)) 0;
+  color: var(--text-default); }
+/* Its tags held apart by :first-of-type, not `a + b`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere. */
 :where(.gallery) section:not(section:first-of-type) { margin-top: 28px; }
-/* A group's head, as Notion's (seen 2026-12-08 in Chrome at 1440, dark, dpr 1, two tabs): its 16px mark — "↗" (Notion's
-   arrowDiagonalUpRightSmall, the list's "상위 검색 결과" one) over the existing sources, the templates' over the templates —
-   6 before its 14/20 words in 500, both in the secondary colour, 18 over the cards. */
+/* A group's head: its 16px mark — "↗" (the list's "상위 검색 결과" one) over the existing
+   sources, the templates' over the templates — 6 before its 14/20 words in 500, both in the secondary colour, 18 over
+   the cards. */
 .gallery h2 { display: flex; align-items: center; gap: 6px; margin: 0 0 18px; color: var(--text-secondary); font-size: 14px; line-height: 20px; font-weight: 500; }
 .gallery h2 > svg { flex: none; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-/* A card (a template's or an existing source's), as Notion's (seen 2026-12-08 in Chrome at 1440, dark, dpr 2, two tabs): 174
-   tall and 12 round in its 1px edge; inside it, 20 in, its 14/20 name in 500 and its 12/16 line 2 under it, 10 over its sketch,
-   which stands 22 in from the edge's start to its end, 6 round at its start's top. Everything takes its colour (data-tone: a
-   template's, an existing source's built-in icon's, else grey), as Notion's one card rule does (read 2026-12-08 in Chrome, both
-   themes, two tabs): a see-through ground (--c-card-tint-*) twice as thick under the pointer within 0.2s and three times
-   pressed, an opaque edge (--c-card-edge-*) round it and its sketch, the sketch on the colour's opaque card ground
-   (--c-card-bg-*), the name and its line in the colour's words (--c-chip-text-*), the line at 0.6. */
+/* A card (a template's or an existing source's): 174 tall and 12 round in its 1px edge; inside it, 20 in, its 14/20 name in 500
+   and its 12/16 line 2 under it, 10 over its sketch, which stands 22 in from the edge's start to its end, 6 round at its
+   start's top. Everything takes its colour (data-tone: a template's, an existing source's built-in icon's, else grey): a
+   see-through ground (--c-card-tint-*) twice as thick under the pointer within 0.2s and three times pressed, an opaque edge
+   (--c-card-edge-*) round it and its sketch, the sketch on the colour's opaque card ground (--c-card-bg-*), the name and its
+   line in the colour's words (--c-chip-text-*), the line at 0.6. */
 .card {
   --starter-tint: var(--c-card-tint-gray);
   --starter-edge: var(--c-card-edge-gray);
@@ -62,21 +63,19 @@
 .preview { color: var(--text-default); padding: 24px; min-width: 0; }
 .preview > strong { display: block; font-size: 24px; font-weight: 600; margin-bottom: 18px; }
 .previewScroll { overflow-x: auto; }
-/* A sketch (a template's or an existing source's, a card's and a suggestion's tip's alike), as Notion's (seen 2026-12-08 in
-   Chrome at 1440, dark, dpr 2, two tabs, the add window's cards and a suggestion's tip, one sketch): 12 in from its box's top and start,
-   its title line (sketchTitle), then its view's first three properties in three even columns, 20px a row with a line under
-   it, each cell's words 4 in and 8 short of its end; the heads 9/16 in the secondary colour; bars 5 high, 6 round; pills 12 high, 6 round, their 8px
-   words 5 in and 7 short of the end, a status's 5px dot 2 before them; a person a 12px face in a 1px ring 4 before a bar. A
-   board's columns a third of it less their 6px gaps, 8 down and 4 in, each its group's pill on a line of the place's words
-   over its cards 6 under it, a card a 4-round box 6 in its 1px edge, its bars 3 apart (BOARD_SKETCH_CARDS). The card's sketch has lines
-   of no height (Notion's 0), the tip's its 12/16.8. */
+/* A sketch (a template's or an existing source's, a card's and a suggestion's tip's alike): 12 in from its box's top and start, its title line
+   (sketchTitle), then its view's first three properties in three even columns, 20px a row with a line under it, each cell's words 4 in and 8 short
+   of its end; the heads 9/16 in the secondary colour; bars 5 high, 6 round; pills 12 high, 6 round, their 8px words 5 in and 7 short of the end, a
+   status's 5px dot 2 before them; a person a 12px face in a 1px ring 4 before a bar. A board's columns a third of it less their 6px gaps, 8 down and
+   4 in, each its group's pill on a line of the place's words over its cards 6 under it, a card a 4-round box 6 in its 1px edge, its bars 3 apart
+   (BOARD_SKETCH_CARDS). The card's sketch has lines of no height, the tip's its 12/16.8. */
 .preview[data-thumbnail] { box-sizing: border-box; padding-block: 12px 0; padding-inline: 12px 0; overflow: hidden; }
 /* Its title line: 4 in, the template's icon in a 12px place (its record box 14.4, StarterTemplateIcon) or an existing
    source's mark (SketchSourceMark), the name 12/16 in 500 4 after it. */
 .sketchTitle { display: flex; align-items: center; gap: 4px; block-size: 16px; margin-inline: 4px; font-size: 12px; font-weight: 500; line-height: 16px; white-space: nowrap; }
 .sketchTitle > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* Its cells flow in three even columns whatever the properties, as Notion's grid does: a source of one property shows its
-   name and its three rows' bars as a line of three and a line of one. */
+/* Its cells flow in three even columns whatever the properties: a source of one property shows its name and its three
+   rows' bars as a line of three and a line of one. */
 .preview[data-thumbnail] table { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100%; font-size: 9px; line-height: 16px; }
 .preview[data-thumbnail] :is(thead, tbody, tr) { display: contents; }
 .preview[data-thumbnail] th { font-weight: 400; color: var(--text-secondary); text-align: start; }
@@ -100,8 +99,8 @@
 .preview[data-thumbnail] tr .skeleton[data-date] { width: 70%; }
 .preview[data-thumbnail] .person { display: flex; flex: 1; gap: 4px; min-width: 0; }
 .preview[data-thumbnail] .person > .skeleton { flex: none; }
-/* A sample person's face, as Notion's (seen 2026-12-08 in Chrome at 1440, dark, two tabs): a 12px round picture in a 1px
-   ring of borSec, the picture filling it — here the sample's own picture (SKETCH_FACES) as a person's picture is drawn. */
+/* A sample person's face: a 12px round picture in a 1px ring of the secondary border, the picture filling it — here
+   the sample's own picture (SKETCH_FACES) as a person's picture is drawn. */
 .preview[data-thumbnail] .avatar {
   display: inline-flex;
   flex: none;
@@ -119,10 +118,9 @@
 .preview[data-thumbnail] .avatar > svg { width: 86%; height: 86%; }
 .preview[data-thumbnail] .tag { display: inline-flex; align-items: center; gap: 2px; height: 12px; padding-block: 0; padding-inline: 5px 7px; border-radius: 6px; font-size: 8px; line-height: 12px; }
 .preview[data-thumbnail] .statusDot { width: 5px; height: 5px; }
-/* The customizer's table is drawn as the made table, as Notion's preview is its table (seen 2026-11-28 in Chrome at 1440,
-   dark, dpr 2, two tabs): 36px heads, their 14px names in the secondary colour 32 in after the property's mark, a line under
-   the heads and none between them; rows the made table's 37, its line under within (.cell), a line after each cell and none before the first, their words
-   8 in (the title's 9, in 500); options the table's own pills (the sheet's chip); each column its view's width. */
+/* The customizer's table is drawn as the made table: 36px heads, their 14px names in the secondary colour 32 in after
+   the property's mark, a line under the heads and none between them; rows the made table's 37, its line under within (.cell), a line after each cell and
+   none before the first, their words 8 in (the title's 9, in 500); options the table's own pills (the sheet's chip); each column its view's width. */
 .sheetTable { border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 14px; }
 .sheetTable th { height: 36px; padding: 0; color: var(--text-secondary); font-weight: 400; line-height: 1.2; text-align: start; box-shadow: inset 0 -1px var(--border-subtle); }
 .sheetHead { display: flex; align-items: center; gap: 7px; min-width: 0; padding-inline: 9px 8px; }
@@ -147,16 +145,16 @@
 .tag[data-color="red"] { background: color-mix(in srgb, var(--c-accent-red) 24%, transparent); }
 .tag[data-color="yellow"] { background: color-mix(in srgb, var(--c-accent-yellow) 24%, transparent); }
 .tag[data-color="purple"] { background: color-mix(in srgb, var(--c-accent-purple) 24%, transparent); }
-/* A status pill: rounded, a dot of its color before its name (Notion's board heads, seen 2026-11-11). */
+/* A status pill: rounded, a dot of its color before its name. */
 .tag[data-status] { display: inline-flex; align-items: center; gap: 5px; padding-block: 1px; padding-inline: 6px 8px; border-radius: 999px; }
 /* Its dot takes its option's accent, as the table's chip's (chipStyle). */
 .statusDot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--chip-accent, var(--text-tertiary)); }
 .more { margin-top: 18px; padding: 4px 8px; color: var(--text-secondary); font-size: 14px; }
 .customizer { display: flex; height: 100%; min-height: 0; }
 .customizerLeft { flex: 0 0 368px; display: flex; flex-direction: column; padding: 24px; min-height: 0; overflow-y: auto; }
-/* The customizer's left column, as Notion's (seen 2026-11-24 at 1685, two tabs): its 26px back 4px up and out of the column's corner,
-   the 22/26 title 64px down, the 14/20 line 4 under it, the chips' scroll 10 under that, 5px over and 2px beside the chips so their rings
-   show, all 2px inside the column (a view list 2px more); "계속" 32 tall and 8 round at its foot. */
+/* The customizer's left column: its 26px back 4px up and out of the column's corner, the 22/26 title 64px down, the 14/20 line 4 under
+   it, the chips' scroll 10 under that, 5px over and 2px beside the chips so their rings show, all 2px inside the column (a view list 2px
+   more); "계속" 32 tall and 8 round at its foot. */
 .back {
   width: 26px;
   height: 26px;
@@ -172,9 +170,9 @@
 .customizer h2 { font-size: 22px; font-weight: 600; line-height: 26px; margin: 2px 2px 4px; }
 .customizerLeft > p { font-size: 14px; color: var(--text-secondary); margin: 0 2px 10px; line-height: 20px; }
 .chips { display: flex; flex-wrap: wrap; gap: 12px; padding: 5px 4px; }
-/* A feature or view chip is a choice tile, as Notion's (seen 2026-11-24 in Chrome at 1685, dark, two tabs): 1px of borPri outside at rest;
-   chosen, 1.5px of bluBorAccPri outside on bacEle, its words in the page's own colour and its mark blue. A feature chip is a 28px pill
-   12px in, 14px words after a 16px mark 6px before them, the mark drawn 1.2 times over (19.2) in icoSec; the chips 12px apart both ways. */
+/* A feature or view chip is a choice tile: 1px of the primary border outside at rest; chosen, 1.5px of the blue accent border outside on
+   the raised ground, its words in the page's own colour and its mark blue. A feature chip is a 28px pill 12px in, 14px words after a 16px
+   mark 6px before them, the mark drawn 1.2 times over (19.2) in the secondary icon colour; the chips 12px apart both ways. */
 .chips button {
   display: inline-flex;
   align-items: center;
@@ -212,8 +210,7 @@
   background: var(--bg-app);
 }
 /* Under the heading, the views' tabs (the made database's own, 1px apart) and the view 4 under them scroll sideways together,
-   40 in, down to the panel's foot 24 past the view, as Notion's (seen 2026-11-28 in Chrome at 1440, dark, dpr 2, two tabs:
-   the 32px tabs 12 under the heading's 28px picture, the table's heads 4 under them). */
+   40 in, down to the panel's foot 24 past the view. */
 .previewPane { flex: 1; min-height: 0; overflow: auto; padding-block: 12px 24px; }
 .previewTabs { display: flex; gap: 1px; width: max-content; padding-inline: 40px; }
 .previewTabs > button { flex-shrink: 0; }
@@ -244,8 +241,7 @@
   }
 }
 
-/* The template's picture before its name on one line, as Notion's (seen
-   2026-11-07: a 28px picture, the name 12px after it in 24px bold). */
+/* The template's picture before its name on one line. */
 .previewHeading { display: flex; align-items: center; gap: 12px; padding: 40px 40px 0; font-size: 24px; font-weight: 700; line-height: 26px; }
 .customizerRight .preview { width: max-content; min-width: 100%; padding: 4px 40px 0; }
 .customizerRight .previewScroll { overflow: visible; }
@@ -285,8 +281,8 @@
 .boardHead { white-space: nowrap; }
 /* A sketch's person: a face before a bar. */
 .person { display: inline-flex; align-items: center; gap: 5px; vertical-align: middle; }
-/* A suggestion's tip (useStarterTip), as Notion's (seen 2026-11-28 in Chrome at 1440, dark, dpr 2, two tabs): the dark tip 246
-   wide, 9 by 8 in; the template's sketch (above) in a 230×100 box 4 round on the template's card colour, 6 over its 12px line. */
+/* A suggestion's tip (useStarterTip): the dark tip 246 wide, 9 by 8 in; the template's sketch (above) in a 230×100 box 4 round on
+   the template's card colour, 6 over its 12px line. */
 .starterTip { --sketch-ground: var(--c-card-bg-gray); }
 /* Wider and roomier than a tip of words (IconTipButton's), over which it is drawn. */
 .starterTip[role="tooltip"] { width: 246px; max-width: none; padding: 9px 8px; white-space: normal; }

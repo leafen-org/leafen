@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from
 import { useTranslation } from "react-i18next";
 import type { PropertyType } from "@/lib/types";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
-import { propertyTypeFound, propertyTypeLabel } from "./propertyTypes";
+import { propertyTypeFound, propertyTypeLabel, propertyTypeNamed } from "./propertyTypes";
 import { useNewPropertyTypeRule } from "./newPropertyTypeRule";
 import {
   TABLE_ADD_PROPERTY_GROUPS,
@@ -20,10 +20,9 @@ import { PropertyTypeSearchToggle } from "./PropertyTypeSearchToggle";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { arrowAlongRow } from "@/lib/readingDirection";
 
-// The types a new table property is chosen from, as Notion's header "+" and
-// its column menu's "insert left" and "insert right" offer them (seen
-// 2026-09-30): two columns by group, a search, and the arrow keys moving the
-// one Enter chooses.
+// The types a new table property is chosen from, as the header "+" and
+// its column menu's "insert left" and "insert right" offer them: two columns
+// by group, a search, and the arrow keys moving the one Enter chooses.
 
 const NONE: readonly PropertyType[] = [];
 export const TABLE_PROPERTY_TYPE_MENU_MAX_HEIGHT = 388;
@@ -47,10 +46,10 @@ export function useTablePropertyTypeChoice(omit: readonly PropertyType[] = NONE,
   // The type marked, or none: the open search's own stop among the keys.
   const [at, setAt] = useState<TableAddPropertySpot | null>({ row: 0, column: 0 });
   // Words in the search keep the types they find in their groups, each group
-  // after the first still under its line, as Notion's ("자" finds 숫자 over a
-  // line and 생성자 · 최종 편집자 under it, seen 2026-11-21) — so the keys walk
-  // the rows the list shows. They find by the names shown only (Notion's
-  // "u" finds URL there, no type by its English name).
+  // after the first still under its line ("자" finds 숫자 over a line and 생성자 ·
+  // 최종 편집자 under it) — so the keys walk the rows the list shows. They find
+  // by the names shown only ("u" finds URL there, no type by its
+  // English name).
   const { groups, firsts } = useMemo(() => {
     const words = (search ?? "").trim();
     const shown = TABLE_ADD_PROPERTY_GROUPS.map((group) => group.filter((type) => !omit.includes(type) && !leftOut.includes(type)
@@ -70,9 +69,9 @@ export function useTablePropertyTypeChoice(omit: readonly PropertyType[] = NONE,
   }
 
   // The keys move the mark (`tableAddPropertyStep`), which the pointer then
-  // takes only as it moves into another type (`pointerHover`, Notion's seen
-  // 2026-11-14), the list scrolling as Notion's menus do to keep it in sight;
-  // `takeKeys` hands the keys to the list, out of the field typed in.
+  // takes only as it moves into another type, the list scrolling as the
+  // menus do to keep it in sight; `takeKeys` hands the keys to the list, out
+  // of the field typed in.
   function mark(next: TableAddPropertySpot | null, takeKeys: boolean) {
     keysMovedHighlight(listRef.current);
     setAt(next);
@@ -83,17 +82,14 @@ export function useTablePropertyTypeChoice(omit: readonly PropertyType[] = NONE,
     });
   }
 
-  // In the name or the search, as Notion's (seen 2026-11-21 at 1440 in
-  // Chrome, without its AI rows, in four tabs at different times, judged by
-  // the screen and a letter typed after each key): Escape chooses nothing.
-  // Enter chooses the type a name typed is the name of ("숫자" makes a
-  // number, seen 2026-11-02 and 11-03), else the type marked — the search's
-  // first find once words are in it, nothing while it is empty. ← and → are
-  // the field's own. In the search, empty at its stop, ↓ marks the first type
-  // and ↑ the last; with words in it the arrows move on from the find marked;
-  // either way the keys leave it for the list, its ring falling to its faint
-  // line. In the name ↓ moves the mark on and hands the keys to the list
-  // too, while ↑ moves it back and the name keeps them.
+  // In the name or the search: Escape chooses nothing. Enter chooses the type
+  // a name typed is the name of ("숫자" makes a number), else the type marked —
+  // the search's first find once words are in it, nothing while it is empty.
+  // ← and → are the field's own. In the search, empty at its stop, ↓ marks
+  // the first type and ↑ the last; with words in it the arrows move on from
+  // the find marked; either way the keys leave it for the list, its ring
+  // falling to its faint line. In the name ↓ moves the mark on and hands the
+  // keys to the list too, while ↑ moves it back and the name keeps them.
   function onFieldKeyDown(event: KeyboardEvent<HTMLInputElement>, finish: (type: PropertyType | null) => void,
     field: "name" | "search", name = "") {
     if (imeComposing(event)) return;
@@ -104,25 +100,22 @@ export function useTablePropertyTypeChoice(omit: readonly PropertyType[] = NONE,
     } else if (fieldEnter(event)) {
       event.preventDefault();
       if (field === "search" && !(search ?? "").trim()) return;
-      const typed = name.trim();
-      const named = typed ? TABLE_ADD_PROPERTY_GROUPS.flat().find((type) => !omit.includes(type) && !leftOut.includes(type)
-        && propertyTypeLabel(type) === typed) : undefined;
+      const named = propertyTypeNamed(name, TABLE_ADD_PROPERTY_GROUPS.flat().filter((type) => !omit.includes(type) && !leftOut.includes(type)));
       const type = named ?? chosen;
       if (type && !dimmed.includes(type)) finish(type);
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      // The search's words have marked a find, which ↓ moves on from (URL to
-      // the next find, seen 2026-11-21 in both accounts); empty, it sits at its stop.
+      // The search's words have marked a find, which ↓ moves on from (URL to the next
+      // find); empty, it sits at its stop.
       const from = field === "search" && !(search ?? "").trim() ? null : at;
       mark(tableAddPropertyStep(flatRows, from, event.key, search !== null),
         field === "search" || event.key === "ArrowDown");
     }
   }
 
-  // The keys in the list, as Notion's (seen the same day the same way): the
-  // arrows move the mark, Enter chooses it, Escape chooses nothing; a letter
-  // opens the search with it while the search is closed, and goes nowhere
-  // while it is open.
+  // The keys in the list: the arrows move the mark, Enter chooses it, Escape
+  // chooses nothing; a letter opens the search with it while the search is
+  // closed, and goes nowhere while it is open.
   function onListKeyDown(event: KeyboardEvent<HTMLDivElement>, finish: (type: PropertyType | null) => void) {
     if (event.target !== event.currentTarget || imeComposing(event)) return;
     if (event.key === "Escape") {
@@ -154,7 +147,15 @@ export function useTablePropertyTypeChoice(omit: readonly PropertyType[] = NONE,
     setAt((current) => current !== null && current.row === row && current.column === column ? current : { row, column });
   }
 
-  return { search, setSearch, at, setAt, rows, firsts, reset, onFieldKeyDown, onListKeyDown, dimmed, idDimmed, listRef, searchRef, onPointerMove };
+  // A name typed: the type it names marked and brought into sight, any other name the first type again, as it opened.
+  function markNamed(name: string) {
+    const type = propertyTypeNamed(name, flatRows.flat());
+    const row = type ? flatRows.findIndex((types) => types.includes(type)) : -1;
+    if (type && row >= 0) mark({ row, column: flatRows[row].indexOf(type) }, false);
+    else setAt({ row: 0, column: 0 });
+  }
+
+  return { search, setSearch, at, setAt, rows, firsts, reset, markNamed, onFieldKeyDown, onListKeyDown, dimmed, idDimmed, listRef, searchRef, onPointerMove };
 }
 
 export function TablePropertyTypeList({ choice, onFinish }: {
@@ -165,11 +166,9 @@ export function TablePropertyTypeList({ choice, onFinish }: {
   const { searchRef } = choice;
   const typeTip = usePropertyTypeTip();
   // A type the data source can't take more of shows dimmed, its "?" telling
-  // why, as Notion's "ID" where the database has one (seen 2026-11-11) or is
-  // a wiki's (seen 2026-11-30).
+  // why, as "ID" where the database has one or is a wiki's.
 
-  // The 🔍 hands the keys to its search. Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440:
-  // "+ 속성 추가" opened on its name field ("z" went there), the 🔍 pressed, "q" went into the search (Leafen the same).
+  // The 🔍 hands the keys to its search.
   function openSearch() {
     choice.setSearch("");
     focusOpenedField(() => searchRef.current);
@@ -190,7 +189,7 @@ export function TablePropertyTypeList({ choice, onFinish }: {
           onKeyDown={(event) => choice.onFieldKeyDown(event, onFinish, "search")} />
       )}
       {/* The groups as one list the pointer moves over, which takes the keys
-          from the fields as Notion's menu does (Notion's go to the page). */}
+          from the fields. */}
       <div ref={choice.listRef} className={styles.groups} tabIndex={-1} onPointerMove={choice.onPointerMove}
         onKeyDown={(event) => choice.onListKeyDown(event, onFinish)}>
       {choice.rows.map((group, groupIndex) => (

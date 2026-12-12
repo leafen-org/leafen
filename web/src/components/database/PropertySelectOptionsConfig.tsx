@@ -11,7 +11,7 @@ import type { DbProperty, SelectOption } from "@/lib/types";
 import { ChevronRight, DragHandleIcon, Plus } from "../icons";
 import { chipStyle, newOptionColor, recoloredOption, type ColorName } from "./colors";
 import { SortIcon } from "../icons";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import { PhonePropertySection, usePhonePropertySettings } from "./PhonePropertySettings";
 import phoneStyles from "./PhonePropertySettings.module.css";
 import { PropertySelectOptionEditor } from "./PropertySelectCellView";
@@ -33,14 +33,14 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A select's, multi-select's or status's options in its settings, as
- * Notion's (seen 2026-10-05): "정렬" (by hand, alphabetical or reverse) for a
- * select, then "옵션" with its "+", each option with a handle to drag it,
- * its chip and ›, which opens its editor (name, description, "삭제", colors);
+ * A select's, multi-select's or status's options in its settings: "정렬" (by
+ * hand, alphabetical or reverse) for a select, then "옵션" with its "+", each
+ * option with a handle to drag it, its chip and ›, which opens its editor
+ * (name, description, "삭제", colors);
  * a status lists its options under their groups, each with its own "+" and no
- * "옵션" over them, its chips round with their dots (seen 2026-11-02).
- * In a phone's "속성 편집" "정렬" is a row of the type's group and each
- * "옵션 +" a section under it (PhonePropertySection), as Notion's there.
+ * "옵션" over them, its chips round with their dots.
+ * In a phone's "속성 편집" "정렬" is a row of the type's group and each "옵션
+ * +" a section under it (PhonePropertySection).
  */
 export function PropertySelectOptionsConfig({
   operationContext,
@@ -70,11 +70,11 @@ export function PropertySelectOptionsConfig({
       ? statusOptionsInGroupOrder(prop.config)
       : prop.config?.options ?? [];
   const sort = optionSortOf(prop.config);
-  // A status's default, which its rows read while they set none, shows "기본" as Notion's.
+  // A status's default, which its rows read while they set none, shows "기본".
   const defaultOptionId = prop.type === "status" ? statusDefaultOptionId((prop.config ?? {}) as Record<string, unknown>) : null;
 
-  // A new default switches the rows that set none, so Notion asks first when
-  // there was one (seen 2026-11-08: "계속" in red over "취소"), not from none.
+  // A new default switches the rows that set none, so it asks first when
+  // there was one, not from none.
   async function makeDefault(option: SelectOption) {
     if (defaultOptionId && !await confirmAction({
       message: t("propertyTypeConfig:changeDefaultQuestion", { name: option.name }),
@@ -110,8 +110,8 @@ export function PropertySelectOptionsConfig({
   }
 
   // A new option goes where the sort puts it, a status's at its group's top; Enter keeps the field
-  // for the next, as Notion's (seen 2026-11-02), and leaving it closes it. A status's takes its
-  // group's color for its own, another's any (Notion's, seen 2026-11-14: gray, blue, green).
+  // for the next, and leaving it closes it. A status's takes its group's color for its own,
+  // another's any.
   function createOption(keepAdding = false) {
     const group = statusGroups.find((candidate) => candidate.id === adding) ?? statusGroups[0];
     const option: SelectOption = {
@@ -122,10 +122,10 @@ export function PropertySelectOptionsConfig({
     };
     const first = group ? options.findIndex((candidate) => statusGroupForOption(prop.config, candidate)?.id === group.id) : -1;
     // A status's default stays the option it was, though the new one heads its
-    // first group, as Notion's (seen 2026-11-07: "시작 전" kept its "기본").
+    // first group.
     const keepDefault = prop.type === "status" && defaultOptionId && !(prop.config as Record<string, unknown> | undefined)?.defaultOptionId
       ? { defaultOptionId } : {};
-    // A new option comes first, in its group or among the options, as Notion's (seen 2026-11-06: D, C, B, A).
+    // A new option comes first, in its group or among the options.
     updateOptions(group ? [...options.slice(0, Math.max(0, first < 0 ? options.length : first)), option,
       ...options.slice(Math.max(0, first < 0 ? options.length : first))] : sortedOptions([option, ...options], sort), keepDefault);
     setNewOptionName("");
@@ -200,7 +200,7 @@ export function PropertySelectOptionsConfig({
         {plus && <button type="button" className={styles.propertyOptionPlus} aria-label={t("propertyTypeConfig:addOption")}
           title={t("propertyTypeConfig:addOption")} data-option-add={place}
           onClick={(event) => { plusRef.current = event.currentTarget; setAdding(place); }}>
-          {/* A 20px "+" filling its 20px button, as Notion's "옵션" and status group heads (seen 2026-11-17 at 1440 in two tabs). */}
+          {/* A 20px "+" filling its 20px button, as "옵션" and the status group heads have. */}
           <Plus size="regular" aria-hidden="true" />
         </button>}
       </div>
@@ -268,7 +268,7 @@ export function PropertySelectOptionsConfig({
 
   const sortRow = prop.type !== "status" && (
     <div data-option-sort>
-      <NotionSelect ariaLabel={t("propertyTypeConfig:optionSort")} settingLabel={t("propertyTypeConfig:optionSort")} settingIcon={<SortIcon size="small" />} value={sort}
+      <MenuSelect ariaLabel={t("propertyTypeConfig:optionSort")} settingLabel={t("propertyTypeConfig:optionSort")} settingIcon={<SortIcon size="small" />} value={sort}
         options={OPTION_SORTS.map((value) => ({ value, label: t(`propertyTypeConfig:optionSorts.${value}`) }))}
         onChange={chooseSort} />
     </div>
@@ -289,12 +289,12 @@ export function PropertySelectOptionsConfig({
     <div className={styles.propertyOptionConfig} data-status-options={status ? "" : undefined} data-select-options={status ? undefined : ""}>
       {sortRow}
       {phoneLists}
-      {/* Sorting and the options parted by a line, as Notion's (seen 2026-11-06). */}
+      {/* Sorting and the options parted by a line. */}
       {!phone && prop.type !== "status" && <div className={styles.propertyOptionRule} role="separator" />}
       {phone ? null : statusGroups.length > 0 ? statusGroups.map((group) => (
         <Fragment key={group.id}>
-          {/* A standard group reads in the reader's language, as Notion's "할 일·진행 중·완료" (seen 2026-10-11). */}
-          {/* Its "+" hides, every group's, while a new option is named, as Notion's (seen 2026-11-14). */}
+          {/* A standard group reads in the reader's language. */}
+          {/* Its "+" hides, every group's, while a new option is named. */}
           {optionHead(groupLabel(group.name), group.id, adding === null)}
           <div className={styles.propertyOptionList} data-status-group={group.id}>
             {adding === group.id && newOptionField}
@@ -303,8 +303,8 @@ export function PropertySelectOptionsConfig({
         </Fragment>
       )) : (
         <>
-          {/* As Notion's (seen 2026-11-06): with no options "옵션" over "+ 옵션 추가", with
-              some its "+" at the end; a new option is named in a field over them. */}
+          {/* With no options "옵션" over "+ 옵션 추가", with some its "+" at
+              the end; a new option is named in a field over them. */}
           {optionHead(t("propertyTypeConfig:options"), "options", options.length > 0 && adding === null)}
           <div className={styles.propertyOptionList}>
             {adding === "options" && newOptionField}
@@ -339,8 +339,8 @@ export function PropertySelectOptionsConfig({
           group={status ? { current: statusGroupForOption(prop.config, editingOption)?.id ?? "",
             choices: statusGroups.map((group) => ({ id: group.id, label: statusGroupLabelKey(group.name) ? t(`propertyCell:${statusGroupLabelKey(group.name)}`) : group.name })),
             onMove: (groupId) => moveOptionToGroup(editingOption.id, groupId) } : undefined}
-          // Every status option offers "기본으로 설정", the default too, where it
-          // changes nothing (Notion's, seen 2026-11-08 on a status made in its screen).
+          // Every status option offers "기본으로 설정", the default too, where it changes
+          // nothing.
           onMakeDefault={prop.type === "status"
             ? () => { if (editingOption.id !== defaultOptionId) void makeDefault(editingOption); }
             : undefined}

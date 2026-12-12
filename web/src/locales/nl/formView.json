@@ -7,6 +7,7 @@
   "closed": "Formulier gesloten",
   "choose": "Kiezen",
   "copyLink": "Link naar formulier kopiëren",
+  "embedForm": "Dit formulier insluiten",
   "copyLinkFailed": "Kan de formulierlink niet kopiëren",
   "description": "Beschrijving",
   "duplicateQuestion": "Vraag dupliceren",
@@ -67,7 +68,8 @@
   "questionType": "Vraagtype",
   "linkedProperty": "Gekoppelde eigenschap weergeven",
   "shareForm": "Formulier delen",
-  "noticeWeb": "Iedereen met de link kan dit formulier invullen.",
+  "noticeWeb": "Dit formulier is openbaar, dus iedereen met de link kan reageren.",
+  "publicFormCaution": "Zet geen wachtwoorden of andere zaken die je geheim wilt houden in dit formulier.",
   "noticeWorkspace": "Alleen leden van deze workspace kunnen dit formulier invullen.",
   "noticeWorkspaceNamed": "Dit formulier is alleen beschikbaar voor leden van {{workspace}}.",
   "noticeClosed": "Dit formulier is gesloten en accepteert geen nieuwe antwoorden.",
@@ -118,6 +120,7 @@
   "responseCopy": "Kopie naar mij e-mailen",
   "responseCopyPhone": "Kopie versturen",
   "responseCopySent": "Er is een kopie naar je e-mailadres verzonden",
+  "responseCopySentTo": "Er is een kopie verzonden naar {{address}}.",
   "responseCopyFailed": "Kan de kopie niet versturen. Probeer het later opnieuw.",
   "buttonColorDefault": "Standaard",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Rood"
   },
   "optionName": "Optienaam",
+  "dragOption": "Sleep om {{name}} te verplaatsen",
   "removeOption": "Optie verwijderen",
   "optionNameNoComma": "De naam van een optie mag geen komma bevatten.",
   "addOption": "Optie toevoegen",

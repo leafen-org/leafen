@@ -16,7 +16,7 @@ const appPlatformAvailable = false
 
 // A note about outside sign-ins opens the sign-in settings: there are no
 // apps' settings in this build (auth_provider_redirects.go).
-const appNoticeAdministratorTarget = "/admin/settings?section=providers"
+const appNoticeAdministratorTarget = "/server/providers"
 
 func registerAppPlatformRoutes(*core.ServeEvent) {}
 

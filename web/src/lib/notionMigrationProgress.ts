@@ -1,7 +1,7 @@
 import type { TFunction } from "i18next";
 import { activeDateLocale, countText } from "@/lib/i18n";
 import {
-  nativeNotionImportPhases, nativeNotionImportStatuses, type NativeNotionImportJob, type NativeNotionMigrationRunTally,
+  nativeNotionImportBounds, nativeNotionImportPhases, nativeNotionImportStatuses, type NativeNotionImportJob, type NativeNotionMigrationRunTally,
 } from "../notionImportWire.generated";
 
 /** Where a migration's run is: reading Notion, making pages, asking each
@@ -41,8 +41,8 @@ export function notionMigrationRunProgress(t: TFunction, job: NativeNotionImport
 }
 
 function notionMigrationRunStage(t: TFunction, job: NativeNotionImportJob, source: string): Omit<NotionMigrationRunProgress, "leftWhy"> {
-  const left = notionMigrationLeftText(t, job.progress?.minutesLeft ?? 0);
   const shared = notionMigrationRunBar(job);
+  const left = notionMigrationLeftText(t, job.progress?.minutesLeft ?? 0, job.progress?.timeShare ?? 0);
   // Reading its source says what it has found, and how many of the bodies
   // there are it has read (2026-11-20: a bar sliding with no end looked
   // empty at 171 of 1,081 bodies).
@@ -54,7 +54,8 @@ function notionMigrationRunStage(t: TFunction, job: NativeNotionImportJob, sourc
     const done = (job.progress?.bodiesRead ?? 0) + (job.progress?.innerRead ?? 0);
     return { stage: "reading", phase: source ? t("importDialog:tools.phaseReading", { name: source }) : t("importDialog:migration.phaseReading"),
       count: notionMigrationReadingText(t, job, source), left,
-      bar: shared ?? (reads > 0 ? { phase: "uploading", percent: (done / reads) * 100 } : { phase: "preparing", percent: 0 }) };
+      bar: shared ?? (reads > 0 ? { phase: "uploading", percent: notionMigrationBarShown(`${job.id}:reading`, (done / reads) * 100) }
+        : { phase: "preparing", percent: 0 }) };
   }
   // All of it made, the run still settles it and writes its report
   // (2026-11-07: "13030개 중 13030개" stood 4 minutes under a full bar).
@@ -68,7 +69,7 @@ function notionMigrationRunStage(t: TFunction, job: NativeNotionImportJob, sourc
     return { stage: "making", phase: t("importDialog:migration.phaseMaking"),
       count: withTally(t("importDialog:ofTotal", { done: countText(job.processedItems), total: countText(job.totalItems) })), left,
       bar: shared ?? { phase: job.status === nativeNotionImportStatuses.queued ? "preparing" : "uploading",
-        percent: (job.processedItems / Math.max(job.totalItems, 1)) * 100 } };
+        percent: notionMigrationBarShown(`${job.id}:making`, (job.processedItems / Math.max(job.totalItems, 1)) * 100) } };
   }
   // Then the comments, by the job's one stage (2026-11-16: the pages'
   // comments, asked first, read "마무리하는 중…"): the pages and rows asked
@@ -83,7 +84,8 @@ function notionMigrationRunStage(t: TFunction, job: NativeNotionImportJob, sourc
       : pages > 0 ? t("importDialog:migration.commentsPages", { count: pages, done: countText(job.commentPagesDone ?? 0), total: countText(pages) }) : "";
     return { stage: "comments", phase: t("importDialog:migration.phaseComments"),
       count: withTally(count) || null, left,
-      bar: shared ?? (blocks > 0 ? { phase: "uploading", percent: (asked / blocks) * 100 } : { phase: "preparing", percent: 100 }) };
+      bar: shared ?? (blocks > 0 ? { phase: "uploading", percent: notionMigrationBarShown(`${job.id}:comments`, (asked / blocks) * 100) }
+        : { phase: "preparing", percent: 100 }) };
   }
   // After making, the step it is at while the made count stands: the second
   // pass for what the plan merges, the links, showing the pages, the plan's
@@ -122,7 +124,24 @@ function notionMigrationStepPhase(t: TFunction, step: string): string | null {
  *  begins; null for an import no migration runs, or before its time is kept. */
 function notionMigrationRunBar(job: NativeNotionImportJob): NotionMigrationRunProgress["bar"] | null {
   const share = job.progress?.timeShare ?? 0;
-  return share > 0 ? { phase: "uploading", percent: share / 10 } : null;
+  return share > 0 ? { phase: "uploading", percent: notionMigrationBarShown(job.id, share / 10) } : null;
+}
+
+// How full each run's bar has been shown, by run (and by stage where it
+// fills by a stage's own count), for every screen of the tab that shows it.
+// The reckoning a bar fills by may put its end later, or find more to read,
+// as a run goes: the bar then holds where it was until the run catches up,
+// never going back (2026-12-09: a Leafen file's move went from almost full
+// back to 77% while it said it was almost done).
+const barsShown = new Map<string, number>();
+const barsKept = 64;
+
+function notionMigrationBarShown(key: string, percent: number): number {
+  const shown = Math.max(percent, barsShown.get(key) ?? 0);
+  barsShown.delete(key);
+  barsShown.set(key, shown);
+  if (barsShown.size > barsKept) barsShown.delete(barsShown.keys().next().value ?? "");
+  return shown;
 }
 
 /** What a run again made new, changed and left as it was, as its window
@@ -161,12 +180,32 @@ export function notionMigrationDurationText(t: TFunction, minutes: number): stri
 /** A run's time left as its window, its card and its row say it: a
  *  migration's goes at the pace the run has gone, never past the end it
  *  promised, the server's one reckoning (notion_migration_time_left.go), in
- *  hours and minutes past an hour; its last minute is almost done; null
- *  with none. */
-export function notionMigrationLeftText(t: TFunction, left: number): string | null {
+ *  hours and minutes past an hour; null with none. Said beside a bar that
+ *  fills by the run's time (`share`, in thousandths), its last minute is
+ *  almost done once the bar is past half, as the words and the bar say the
+ *  same: a short move is all its last minute, and "곧 끝남" stood over a bar
+ *  a tenth full from its start (2026-12-09); before that it is about a
+ *  minute. The server's notices and stage lines say it by the same rule and
+ *  bounds (notionMigrationAlmostDone), so the window and the inbox agree. */
+export function notionMigrationLeftText(t: TFunction, left: number, share: number): string | null {
   if (left <= 0) return null;
-  if (left === 1) return t("importDialog:migration.leftAlmostDone");
+  if (notionMigrationAlmostDone(left, share)) return t("importDialog:migration.leftAlmostDone");
   return t("importDialog:migration.leftAbout", { time: notionMigrationDurationText(t, left) });
+}
+
+/** Whether a run's time left is said as almost done: its last minute once
+ *  its bar is past half, by the wire's bounds the server says it by. */
+function notionMigrationAlmostDone(left: number, share: number): boolean {
+  return left > 0 && left <= nativeNotionImportBounds.migrationLastMinute && share >= nativeNotionImportBounds.migrationAlmostDoneShare;
+}
+
+/** A run's whole time ahead as its run again line says it, from the longer
+ *  end the server reckons: within a minute when that is its last minute,
+ *  else about so long — the server's sentences' one rule
+ *  (notionMigrationDurationRange, notionMigrationAbout). */
+export function notionMigrationTakesText(t: TFunction, minutes: number): string {
+  return minutes <= nativeNotionImportBounds.migrationLastMinute ? t("importDialog:history.rerunTakesUnderMinute")
+    : t("importDialog:history.rerunTakes", { time: notionMigrationDurationText(t, minutes) });
 }
 
 /** What a migration reading Notion, or another tool's bundle, says it has:

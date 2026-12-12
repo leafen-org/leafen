@@ -118,8 +118,7 @@ type contentGraphMutationHooks struct {
 	// SetsOffNoAutomations is a write whose rows set off none of their
 	// databases' automations, though it is someone's and still tells the
 	// rows' followers: a CSV merge of more rows than
-	// workspaceImportCSVMergeAutomationRows, as Notion's sets off none for
-	// such an import and its CSV window says so.
+	// workspaceImportCSVMergeAutomationRows, as its CSV window says.
 	SetsOffNoAutomations bool
 	// FormRespondent is who a form's answer written with another's access is
 	// by, told in its notices and the page's history; none is "익명".
@@ -191,9 +190,8 @@ type contentGraphMutationHooks struct {
 	// MirrorsRelationPair marks the write of a two-way relation's other side
 	// that a change to a row of another data source asked for: it reaches
 	// rows its causer may not change themselves — a page they only view or
-	// cannot see, a property its access rules keep from them — as Notion's
-	// does (seen 2026-11-09), so what their own
-	// edit of those rows meets does not stop it.
+	// cannot see, a property its access rules keep from them —, so what their
+	// own edit of those rows meets does not stop it.
 	MirrorsRelationPair bool
 	// SettingsAsAsked gives a property whose type the write changes just the
 	// settings asked for, as Notion's API does; the Notion-compatible API's

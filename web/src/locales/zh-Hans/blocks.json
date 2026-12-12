@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "文件",
+      "insertLabel": "文件",
       "description": "上传或以链接嵌入"
     },
     "child_database": {

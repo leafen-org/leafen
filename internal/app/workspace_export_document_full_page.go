@@ -2,11 +2,11 @@ package app
 
 // A full-page database in a readable export: its page is its database.
 
-// fullPageSource is the database a full-page database's page is, as Notion's
-// export writes one (seen 2026-10-09, a task tracker: "작업 트래커 <id>.csv"
-// and its "_all" file beside "작업 트래커/" of its database pages, and no
-// file of the page's own; its HTML export the database's table in the
-// page's place): the page's own one database with its container, or nil for
+// fullPageSource is the database a full-page database's page is, as the
+// export writes one ("작업 트래커 <id>.csv" and its "_all" file beside
+// "작업 트래커/" of its database pages, and no file of the page's own; the
+// HTML export the database's table in the page's place): the page's own one
+// database with its container, or nil for
 // any other page and in a printable export, which keeps the page.
 func (document *workspaceExportDocument) fullPageSource(page *workspaceExportDocPage) (*workspaceExportDocDataSource, *workspaceExportDocContainer) {
 	source, container := document.fullPageDatabase(page)

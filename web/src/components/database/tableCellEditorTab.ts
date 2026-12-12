@@ -12,16 +12,12 @@ type TabKey = {
  * and the add window under it, a choice's (select, multi-select, status), a
  * person's or a relation's picker, what is typed in its search picked by
  * nothing — close it and choose the cell after or before it in its row, its
- * own staying chosen at the row's end, as Notion's (2026-11-26, Chrome 1440,
- * judged by the screen and one letter after the key with nothing run in the
- * page before it, in two tabs at two times: the next cell ringed, the letter
- * opening that cell's own editor with it; Shift+Tab the cell before; from
- * the last column its own cell, the table not rolled). A date's window keeps
- * Tab among its own controls, as Notion's (its "오늘" ringed), and doesn't
- * ask for this; nor does a part of it that keeps its own Tab
- * (`data-keeps-tab`: the add window's link tab, going round its own
- * controls as Notion's; a file's name being written and its "⋯" menu, not
- * measured, going round the list as before). Whether the key was taken.
+ * own staying chosen at the row's end. A date's window keeps Tab among its
+ * own controls (its "오늘" ringed), and doesn't ask for this; nor does a part
+ * of it that keeps its own Tab (`data-keeps-tab`: the add window's link tab,
+ * going round its own controls; a file's name being written and its "⋯"
+ * menu, not measured, going round the list as before). Whether the key was
+ * taken.
  */
 export function tabLeavesCellEditor(event: TabKey, opener: HTMLElement | null | undefined, close: () => void): boolean {
   if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || imeComposing(event)) return false;

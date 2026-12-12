@@ -8,15 +8,15 @@ import { fragmentToNativeRichText, nativeOffsetAt } from "./nativeTiptapInline";
 export type ChosenCommentText = { blockId: string; start: number; end: number; quote: string; places: CommentQuotePlaces };
 
 /**
- * The chosen words a new comment or reaction quotes and marks, as Notion's
- * (seen 2026-11-09): in a block's text, in a media block's caption, or across
+ * The chosen words a new comment or reaction quotes and marks: in a block's
+ * text, in a media block's caption, or across
  * blocks — then one thread whose block is the first and whose quote has a
  * line for each block. Words chosen in one cell of a simple table are its
- * row's, marked in that cell, as Notion's (seen 2026-11-22 in Chrome at 1440,
- * a part of a cell's words and all of them alike: the panel under them took
- * "댓글", the thread its row's with the words its text-context). Cells take
+ * row's, marked in that cell (a part of a cell's words and all of them
+ * alike: the panel under them takes "댓글", the thread its row's with the
+ * words its text-context). Cells take
  * none of a selection run on into them from other lines, which is those
- * lines' words, nor of one across cells, which Notion makes a range of cells.
+ * lines' words, nor of one across cells, which is a range of cells.
  */
 export function chosenCommentText(state: EditorState): ChosenCommentText | null {
   const { from, to } = state.selection;

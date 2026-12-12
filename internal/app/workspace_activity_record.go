@@ -17,8 +17,8 @@ const workspaceActivityPrefix = "workspace.activity."
 
 // workspaceActivityWindow groups a person's changes: those of one kind to
 // one thing within it are one row, at most six an hour for a page someone
-// keeps editing. Notion's own window isn't shown; it too lists one
-// person's edits of a page as one "edited" entry.
+// keeps editing, so one person's edits of a page list as one "edited"
+// entry.
 const workspaceActivityWindow = 10 * time.Minute
 
 // The organization journal owns these facts too. Activity metadata contains
@@ -43,7 +43,7 @@ type workspaceActivityMetadata struct {
 	// page's history names it beside them (workspaceActivityThrough).
 	Through string `json:"through,omitempty"`
 	// Part is which of a database page's edits a group is: its record — its
-	// properties — or its body, which Notion's updates list as two
+	// properties — or its body, which the updates list as two
 	// (workspaceActivityRowPart); "" for any other page's, and for a group
 	// from before they were two, which holds both.
 	Part string `json:"part,omitempty"`
@@ -62,9 +62,9 @@ const (
 
 // workspaceActivityRowPart is the part of a database page an edit of it
 // belongs to: its properties' change (the row's own, kind database_row) its
-// record, any other — its blocks, its look — its body. Notion's updates list
-// a row's record and its body as two updates even where they were edited in
-// turn (seen 2026-11-13).
+// record, any other — its blocks, its look — its body. The updates list a
+// row's record and its body as two updates even where they were edited in
+// turn.
 func workspaceActivityRowPart(page *core.Record, entry workspaceActivityEntry) string {
 	if entry.EntityType != "page" || entry.Action != "edit" || entry.EntityID != page.Id || !isDatabaseRowPageRecord(page) {
 		return ""
@@ -193,11 +193,11 @@ func workspaceActivityEntryOf(app core.App, page *core.Record, actorID, entityTy
 	if page.GetBool("notion_import_staging") || actorID == "" {
 		return nil, nil
 	}
-	workspace, err := app.FindRecordById(workspacesCollection, page.GetString("workspace"))
+	workspace, err := workspaceWriteFactsOf(app, page.GetString("workspace"))
 	if err != nil {
 		return nil, err
 	}
-	organizationID := workspace.GetString("organization")
+	organizationID := workspace.organization
 	if organizationID == "" {
 		return nil, errors.New(errorCodeWorkspaceActivityInvalid)
 	}
@@ -205,7 +205,7 @@ func workspaceActivityEntryOf(app core.App, page *core.Record, actorID, entityTy
 		return nil, errors.New(errorCodeWorkspaceActivityInvalid)
 	}
 	metadata.PageID = page.Id
-	entry := workspaceActivityEntry{OrganizationID: organizationID, WorkspaceID: workspace.Id, ActorID: actorID,
+	entry := workspaceActivityEntry{OrganizationID: organizationID, WorkspaceID: page.GetString("workspace"), ActorID: actorID,
 		EntityType: entityType, EntityID: entityID, Action: action, Metadata: metadata, At: at, Version: version, Times: times}
 	if folded := foldWorkspaceBlockActivity(entry); folded != nil {
 		name, err := workspaceActivityPageName(app, page)
@@ -234,8 +234,8 @@ func workspaceActivityEntryOf(app core.App, page *core.Record, actorID, entityTy
 // that the page's history names beside its person — an app's screen or an
 // agent connected as them ("〈person〉 through 〈app〉", pageHistoryConnectionOf
 // as the version records it) — and "" for a change made by hand. An
-// integration's change is named by it alone and joins its person's group, as
-// Notion's updates name it beside them (workspaceActivityIntegrations); an
+// integration's change is named by it alone and joins its person's group,
+// named beside them (workspaceActivityIntegrations); an
 // app's own account is the app, named by its account alone.
 func workspaceActivityThrough(app core.App, actorID string) (string, error) {
 	connection := pageHistoryConnectionOf(app)
@@ -263,8 +263,8 @@ func validWorkspaceActivityKind(action, entityType string) bool {
 }
 
 // foldWorkspaceBlockActivity reads a change to one of a page's own blocks —
-// made, edited, moved or deleted — as an edit of the page, as Notion's
-// updates list them; a sub-page's block stays its own. The caller names the
+// made, edited, moved or deleted — as an edit of the page; a sub-page's
+// block stays its own. The caller names the
 // page and where it is.
 func foldWorkspaceBlockActivity(entry workspaceActivityEntry) *workspaceActivityEntry {
 	if entry.EntityType != "block" || entry.Metadata.SubjectPageID != "" {
@@ -303,13 +303,14 @@ func workspaceActivityGroupID(entry workspaceActivityEntry) string {
 // writeWorkspaceActivity adds an entry to its group, counting it (Times) and
 // keeping the latest metadata, the first previous name — an empty one too,
 // a thing that had none — whether it holds a sub-page's making, and its
-// first and last version. A new group also
-// goes into the organization's audit log when audit is set; it says whether
+// first and last version. The change also goes into the organization's audit
+// log when audit is set, as the audit log counts it
+// (workspace_activity_audit.go); it says whether
 // the group is new. A name changed only by spaces at its ends is no rename,
 // and naming a thing its maker just made is its making
 // (foldWorkspaceActivityNaming). A database, a view or a property renamed
-// otherwise is edited, in one line with its other edits, as Notion's updates
-// say it ("〈DB〉의 〈new name〉 속성을 편집했습니다.", seen 2026-11-13), and a
+// otherwise is edited, in one line with its other edits ("〈DB〉의 〈new
+// name〉 속성을 편집했습니다."), and a
 // page's new title is always an edit of it, its making's line named too
 // (workspace_activity_title_change.go); the audit log still keeps it renamed.
 // A sub-page's making is no line, or an edit of it named
@@ -323,7 +324,7 @@ func writeWorkspaceActivity(app core.App, entry workspaceActivityEntry, audit bo
 	renamed := entry
 	if !readWorkspaceActivitySubPageMade(&entry) {
 		if audit {
-			return false, auditWorkspaceActivityGroup(app, workspaceActivityGroupID(entry), entry)
+			return false, auditWorkspaceActivity(app, entry)
 		}
 		return false, nil
 	}
@@ -334,7 +335,7 @@ func writeWorkspaceActivity(app core.App, entry workspaceActivityEntry, audit bo
 		folded, err := foldWorkspaceActivityNaming(app, entry)
 		if err != nil || folded && !entry.TitleEdit {
 			if err == nil && audit {
-				err = auditWorkspaceActivityGroup(app, workspaceActivityGroupID(entry), entry)
+				err = auditWorkspaceActivity(app, entry)
 			}
 			return false, err
 		}
@@ -385,11 +386,9 @@ func writeWorkspaceActivity(app core.App, entry workspaceActivityEntry, audit bo
 	announceSourceUpdatesAfterCommit(app, entry.Metadata.SourceID)
 	// A group it made counts only its changes; one it joined counted some before.
 	created := changes == times
-	if renamed.Action != entry.Action && audit {
-		return created, auditWorkspaceActivityGroup(app, workspaceActivityGroupID(renamed), renamed)
-	}
-	if created && audit {
-		if err := auditWorkspaceActivityGroup(app, id, entry); err != nil {
+	if audit {
+		// The change as it was made, which a group joined counts too.
+		if err := auditWorkspaceActivity(app, renamed); err != nil {
 			return false, err
 		}
 	}
@@ -401,10 +400,10 @@ func writeWorkspaceActivity(app core.App, entry workspaceActivityEntry, audit bo
 // "created" line takes the name, and no "renamed" line follows from the
 // name it had while being typed (2026-11-13: a new row whose title was
 // typed in four goes listed "w" as its old name, and each space between its
-// words an edit). Notion lists a thing made and named at once by its final
-// name alone, never the names typed on the way (seen 2026-11-13: a new row
-// is "생성했습니다" and "편집했습니다 · Aa 이름 〈final〉", a new sub-page
-// "편집했습니다 · Aa 제목 〈final〉"), which a page's new title is besides
+// words an edit). A thing made and named at once lists by its final name
+// alone, never the names typed on the way (a new row is "생성했습니다" and
+// "편집했습니다 · Aa 이름 〈final〉", a new sub-page "편집했습니다 · Aa 제목
+// 〈final〉"), which a page's new title is besides
 // (workspace_activity_title_change.go). The making's line keeps its time; the
 // audit log keeps the rename as before. It says whether it named one.
 func foldWorkspaceActivityNaming(app core.App, entry workspaceActivityEntry) (bool, error) {
@@ -433,23 +432,6 @@ func foldWorkspaceActivityNaming(app core.App, entry workspaceActivityEntry) (bo
 	}
 	named, err := result.RowsAffected()
 	return named > 0, err
-}
-
-// auditWorkspaceActivityGroup puts a group in the organization's audit log
-// once, as a change to a page or a database's part. A rename's line keeps the
-// name its group was last given and the name it had first (2026-11-15: a
-// name typed in Korean was saved at its first letter, "멤", which its line
-// kept while the group went on to the name typed whole).
-func auditWorkspaceActivityGroup(app core.App, id string, entry workspaceActivityEntry) error {
-	m := entry.Metadata
-	return insertOrganizationAuditEvent(app, organizationAuditEvent{
-		ID: id, OrganizationID: entry.OrganizationID,
-		WorkspaceID: entry.WorkspaceID, ActorID: entry.ActorID, Action: workspaceActivityPrefix + entry.Action,
-		TargetType: entry.EntityType, TargetID: entry.EntityID, OccurredAt: entry.At, KeepsLatestName: entry.Action == "rename",
-		Metadata: map[string]any{"pageId": m.PageID, "blockId": m.BlockID, "name": workspaceActivityName(m.Name),
-			"previousName": workspaceActivityName(m.PreviousName), "kind": m.Kind, "locationId": m.LocationID,
-			"sourceId": m.SourceID, "subjectPageId": m.SubjectPageID, "operationJobId": m.OperationJobID},
-	})
 }
 
 func workspaceActivityName(name string) string {

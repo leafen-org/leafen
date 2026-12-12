@@ -177,7 +177,7 @@
   "placeMapSmaller": "Maak die kaart kleiner",
   "placeSearchOffer": "Skakel plekzoek aan",
   "placeSearchOfferNote": "Soekterme gaan na Photon, komoot se openbare bediener.",
-  "placeSearchOfferFailed": "Kon nie plekzoek aanskakel nie. Jy kan dit in Instellings → Bediener → Kaart aanskakel.",
+  "placeSearchOfferFailed": "Kon nie plek-soektog aanskakel nie. Jy kan dit aanskakel in Bediener-admin → Kaart.",
   "editProperty": "Wysig eienskap",
   "deadline": {
     "label": "Sperdatum om nie te mis nie",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Skep 'n nuwe verwante bladsy",
   "newPageTitle": "Voer 'n titel in...",
   "relationMoveHere": "Skuif hierdie bladsy se skakel na {{name}}?",
-  "relationMoveLeaves": "Die skakel na {{database}} sal verwyder word.",
+  "relationMoveLeaves": "Die skakel na {{name}} sal verwyder word.",
   "relationMoveContinue": "Gaan voort",
   "relationMoveHint": "’n Bladsy in hierdie databasis kan slegs aan een rekord koppel.",
+  "subitemCycle": {
+    "self": "’n Item kan nie bo of onder homself wees nie.",
+    "related": "Hierdie twee items is reeds ouer en subitem. Een item kan nie bo en onder dieselfde item wees nie.",
+    "loop": "As jy hierdie skakel, sal die items in ’n sirkel op mekaar terugwys. ’n Item kan nie onder sy eie subitems geplaas word nie.",
+    "ok": "OK"
+  },
   "renamePage": "Hernoem bladsy",
   "linkAnotherPage": "Koppel nog 'n bladsy",
   "addPage": "Voeg 'n bladsy by",

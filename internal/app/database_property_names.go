@@ -11,7 +11,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// As in Notion, the properties of a data source have different names: a
+// The properties of a data source have different names: a
 // property made, renamed or moved with a name another property of its source
 // has takes the first free "<name> 1", "<name> 2", …, a renamed property's
 // own current name counting as taken, and the properties it meets keep

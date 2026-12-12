@@ -11,18 +11,17 @@ import (
 	ygowebsocket "github.com/reearth/ygo/provider/websocket"
 )
 
-// A locked page or database, as in Notion, keeps everyone's access but stops
+// A locked page or database keeps everyone's access but stops
 // changes made in the app: a page's content, title, icon and cover, and a
 // database's views and properties, while database rows stay editable. Anyone
 // who can edit may unlock it for everyone, or only for themselves, which
 // lasts as long as the tab that did it (web lib/pageUnlockSession.ts): until
 // they lock it again for themselves, or a tab of theirs opens it without
-// holding it. A change of the lock for everyone leaves it standing, as
-// Notion's tab keeps its own unlock through another person's or session's
-// unlocking and locking it again, and through its own (seen 2026-11-30). The
-// public API and MCP edit by access alone, as Notion's API does (a locked
-// database there took a row's value with a new select option and a new
-// property, seen 2026-11-18) — but for a page's files, which the lock keeps
+// holding it. A change of the lock for everyone leaves it standing: a tab
+// keeps its own unlock through another person's or session's unlocking and
+// locking it again, and through its own. The public API and MCP edit by
+// access alone (a locked database takes a row's value with a new select
+// option and a new property there) — but for a page's files, which the lock keeps
 // from an agent's file tools as from an app (pageFileWrite). What a refusal
 // says is lock_refusal.go's.
 

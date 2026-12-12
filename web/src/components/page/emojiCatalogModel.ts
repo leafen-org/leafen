@@ -1,14 +1,11 @@
-// The emoji picker's catalog as Notion's picker shows it (seen 2026-09-30):
-// "최근 사용한 항목", then the groups in Notion's order, each emoji named in
-// the reader's language and found by that language's name and words and by
-// the English ones (Notion's, seen 2026-11-29 in two tabs: a Chinese screen
-// finds 👍 by "赞" and "thumbs up", by no Korean word), hands and people in
-// the chosen skin tone. A filter ranks what it finds as Notion's search does
-// (its code, read 2026-11-02): by the first of the emoji's words it matches,
-// a whole word over a word's start over a part, earlier words higher, and
-// the person's often used emoji first. A filter in Hangul still finds the
-// Korean words on any screen, as every screen did before, which Notion's
-// doesn't.
+// The emoji picker's catalog: "최근 사용한 항목", then the groups in their
+// order, each emoji named in the reader's language and found by that
+// language's name and words and by the English ones (a Chinese screen finds
+// 👍 by "赞" and "thumbs up", by no Korean word), hands and people in the
+// chosen skin tone. A filter ranks what it finds by the first of the emoji's
+// words it matches, a whole word over a word's start over a part, earlier
+// words higher, and the person's often used emoji first. A filter in Hangul
+// still finds the Korean words on any screen, as every screen did before.
 
 export const EMOJI_GROUPS = ["people", "nature", "food", "activity", "travel", "objects", "symbols", "flags"] as const;
 export type EmojiGroup = typeof EMOJI_GROUPS[number];
@@ -102,12 +99,11 @@ export function emojiName(entry: EmojiEntry | undefined) {
 }
 
 /**
- * A typed filter or a word as Notion's emoji search reads it (its code, read
- * 2026-11-16): lowercase, each "_" a space, a "-" before a letter a space
- * ("woman-boy": "woman boy"), one ending a word after a letter or number
- * dropped, spaces run together and trimmed. The catalog's words are kept so
- * (emoji-search-words.mjs), as Notion's lists are ("-_-": "- -"). A dotted
- * capital "İ" reads as "i", as Turkish lowercases it.
+ * A typed filter or a word as the emoji search reads it: lowercase, each "_"
+ * a space, a "-" before a letter a space ("woman-boy": "woman boy"), one
+ * ending a word after a letter or number dropped, spaces run together and
+ * trimmed. The catalog's words are kept so (emoji-search-words.mjs), "-_-"
+ * as "- -". A dotted capital "İ" reads as "i", as Turkish lowercases it.
  */
 export function emojiSearchText(value: string) {
   return value.toLowerCase().replace(/i\u0307/g, "i").replace(/_/g, " ").replace(/([a-z0-9])-$/g, "$1").replace(/-([a-z])/g, " $1")
@@ -115,15 +111,14 @@ export function emojiSearchText(value: string) {
 }
 
 /**
- * How well an emoji's words match a filter, or undefined where they don't,
- * as Notion's emoji search ranks (its code, read 2026-11-02 and again
- * 2026-11-16): the filter holding the emoji itself, then an emoticon typed
+ * How well an emoji's words match a filter, or undefined where they don't:
+ * the filter holding the emoji itself, then an emoticon typed
  * after ":", a whole word, a word's start — each the higher the earlier the
- * word, so one late in the list can rank below even a part, as Notion's
+ * word, so one late in the list can rank below even a part
  * ("indifferent" finds 🤷‍♂️🤷‍♀️ before 😑, whose word comes later) — then
  * several typed words each starting one of its words, those that are whole words counting
- * twice ("japan flag": 🇯🇵, then 🎏 and 🎌 in their order, as Notion's, seen
- * 2026-11-16 typed either way round), then a part of a word. The filter is
+ * twice ("japan flag": 🇯🇵, then 🎏 and 🎌 in their order, typed either way
+ * round), then a part of a word. The filter is
  * read as emojiSearchText reads it ("o_c" is "o c", a part of the clocks'
  * "twelve o clock" and of "tornado cloud"; "t_t" finds 😛 by "stuck out
  * tongue"), the typed words split as typed; from three letters on with no
@@ -167,7 +162,7 @@ export function emojiSections(catalog: EmojiCatalog, query: string, recent: read
     }) });
   }
   // What the thing being given an icon suggests comes next, unfiltered: a
-  // callout's "콜아웃" row (Notion's, seen 2026-11-06).
+  // callout's "콜아웃" row.
   const suggestedItems = filter ? [] : suggested.flatMap((emoji) => {
     const entry = catalog.byEmoji.get(emoji);
     return entry ? [emojiInTone(entry, tone)] : [];

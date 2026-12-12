@@ -27,7 +27,7 @@ import (
 // several megabytes a phone takes (2026-10-17: pages and cards load faster
 // and use less data, above all on phones and through a relay). A page, card,
 // cover or published page asks for a width (?w=512, 1024 or 2048, the sizes
-// Notion's own image server gives, seen 2026-10-17); the server makes that
+// an image server gives); the server makes that
 // size from the original the first time it is asked, keeps it beside the
 // original and gives the kept one after. Opening, downloading and
 // agents read the original, which they never ask a width of. Only JPEG and
@@ -46,10 +46,9 @@ const productFilePreviewFolderPrefix = "thumbs_"
 // small file can say it is 30,000 pixels square and take gigabytes to
 // decode.
 const (
-	// No preview is shown of an image with more pixels, as Notion shows
-	// none (seen 2026-10-18: a 200-megapixel photo comes 2,048 wide, a
-	// 900-megapixel one is refused with 422 and the page says the image
-	// couldn't be loaded); 16,383 pixels square is the limit image resizers
+	// No preview is shown of an image with more pixels (a 200-megapixel photo
+	// comes 2,048 wide, a 900-megapixel one is refused with 422 and the page
+	// says the image couldn't be loaded); 16,383 pixels square is the limit image resizers
 	// keep, or PocketBase's own where that is lower
 	// (productFilePreviewPixelLimit). The original still opens and downloads.
 	productFilePreviewMaxPixels = 16_383 * 16_383
@@ -57,8 +56,8 @@ const (
 	// unless the administrator's PB_THUMBS_MAX_SOURCE_PIXELS says otherwise:
 	// PocketBase's own default from v0.40.6, which the server keeps giving it
 	// (keepPocketBaseThumbLimit). v0.41.0 lowered that default to 100<<20,
-	// under which a photo of 105 to 262 million pixels — Notion shows a
-	// 200-megapixel one 2,048 wide — would go as the original at every look;
+	// under which a photo of 105 to 262 million pixels — a 200-megapixel one
+	// shown 2,048 wide — would go as the original at every look;
 	// the memory a preview's decoding takes is bounded here
 	// (productFilePreviewBudget) instead.
 	pocketBaseThumbMaxPixels = 250 << 20

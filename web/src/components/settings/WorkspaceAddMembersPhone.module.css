@@ -1,5 +1,4 @@
-/* A phone's "멤버 추가", as Notion's phone (seen 2026-11-15 at 402, dark,
-   iPhone Safari): a whole screen on the sheet ground under a 44px head —
+/* A phone's "멤버 추가": a whole screen on the sheet ground under a 44px head —
    blue "취소" at its start, the title (16/600) in the middle, blue "초대" at
    its end, a line under it — then the search across, its words 17px on the
    raised ground 10px down and 9px in, a line under it; 28px on, "사용 권한
@@ -43,8 +42,8 @@
   justify-self: end;
 }
 
-/* The title keeps to the head's top line, as Notion's phone and iPad sheets
-   (seen 2026-11-16: its 24px line from the head's top, "취소" and "초대" in
+/* The title keeps to the head's top line, as the phone and tablet sheets
+   (its 24px line from the head's top, "취소" and "초대" in
    the head's middle; PhoneSheet's). */
 .title {
   align-self: start;
@@ -130,8 +129,7 @@ p.error {
   margin: 12px 16px 0;
 }
 
-/* What the search found, under "사용자 선택" in the screen's rows, as Notion's
-   phone (seen 2026-11-16 at 402, "a@b.co" typed): a 45 row, the face 28 at 20
+/* What the search found, under "사용자 선택" in the screen's rows: a 45 row, the face 28 at 20
    in and the words 14 after it; an address typed has a thin ring with its
    first letter, capital, in the secondary grey. */
 .person {
@@ -164,14 +162,27 @@ p.error {
 }
 
 /* A row not picked (someone here already, words that are no address) is not
-   faded as the app's disabled options are: Notion's phone draws them in the
-   text's colour (seen 2026-11-16). */
+   faded as the app's disabled options are: they are drawn in the
+   text's colour. */
 .row.person[aria-disabled="true"] {
   opacity: 1;
 }
 
 /* What was typed after an envelope, 22 across in the text's colour, its
-   words 14 after it (Notion's: the envelope at 20, the words at 56). */
+   words 14 after it. */
+/* A guest's name with the share lists' yellow "게스트" tag just after it
+   (SharePersonMark), the name giving way first. */
+.personNamed {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.personNamed > .personName {
+  flex: 0 1 auto;
+}
+
 .person > svg {
   flex: none;
   width: 22px;
@@ -179,9 +190,8 @@ p.error {
   color: var(--text-default);
 }
 
-/* Someone here already: Notion's grey "초대됨" tag at the row's end, 16 in
-   (seen 2026-11-16 at 402, dark: 11/500 rgb(142,139,134) on
-   rgba(255,255,235,0.1), 2 by 4 round 4; the light not seen), the row not
+/* Someone here already: a grey "초대됨" tag at the row's end, 16 in,
+   the row not
    picked, its name in the text's colour. */
 .personHere {
   flex: none;
@@ -212,8 +222,7 @@ p.error {
   height: 26px;
 }
 
-/* On a touch screen wider than a phone, as Notion's iPad (seen 2026-11-16 in
-   iPad Safari at 834, light, over the settings): the same screen in the
+/* On a touch screen wider than a phone: the same screen in the
    window in the screen's middle (PhoneSheetWindow: 414 wide, at most 692
    high, from 183), its head and search on the raised ground and the rest on
    the soft one; under the search the desktop's list as the window's rows

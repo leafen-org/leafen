@@ -6,9 +6,7 @@ import styles from "./editorStyles.generated.module.css";
 /**
  * The least room a page button's settings open in, under the button in the
  * page; where its block is narrower — a narrow column — they open over the
- * page instead (PageButtonSetupFloating), as Notion's: in place at 301.4 and
- * wider, over the page at 298 and narrower (measured 2026-12-05 in Chrome 1440,
- * dpr 1, a column's room set by its width ratio), whatever the number of
+ * page instead (PageButtonSetupFloating), whatever the number of
  * columns — a wide one of three keeps them in place.
  */
 const ROOM_IN_PLACE = 300;
@@ -34,8 +32,7 @@ export function useSetupFloats(room: RefObject<HTMLElement | null>, open: boolea
 
 /**
  * A page button's settings over the page, for a block too narrow for them in
- * place, as Notion's (measured 2026-12-05 in Chrome 1440 dark, dpr 1, columns
- * of two to five, the first, a middle and the last, and a full-width page): 400
+ * place: 400
  * wide from the button's start, 4 under it, or 4 over it where only that side
  * of it has room in the window, and with room on neither, under it slid up into
  * the window, whole, over the button; slid back from the window's end to stay

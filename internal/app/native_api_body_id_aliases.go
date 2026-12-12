@@ -16,16 +16,21 @@ import (
 // gave POST /page-analytics a database's address ID that GET /pages/{id}
 // took, and was told the page wasn't found (2026-11-22). The body's own
 // top-level fields named as the path's wildcards are resolved by the same
-// rules, at the same boundary, before any route reads them: pageId and
-// sourcePageId as a /pages/{id}, a row's or block's ID with its dashes, and
+// rules, at the same boundary, before any route reads them: pageId,
+// sourcePageId and the fields naming a page to go under or into — an
+// import's parentPageId, a copy's or a move's destinationParentId, a row's
+// targetPageId, blocks' destinationPageId — as a /pages/{id} (2026-12-09: an
+// import under a page by the ID in its address was told the page wasn't
+// there), a row's or block's ID with its dashes, and
 // a database's, data source's or view's identity made for the API as its own
 // ID — a data source's by every ID the tools give for it, and a view's
 // written view://<ID> too (native_api_data_source_id_aliases.go). A
 // top-level list of pages (pageIds, navigationPageIds) takes each of its
 // IDs as pageId does: a guest invite link given a full-page database by the
 // ID in its address was told the page wasn't there, while the same ID shared
-// it through /pages/{id} (2026-11-29). Those fields deeper in the body, and
-// bodies that aren't JSON, are left as they are; a person's fields are read at any depth
+// it through /pages/{id} (2026-11-29). Those fields deeper in the body take
+// an object that is there by the same rules (native_api_nested_id_aliases.go);
+// bodies that aren't JSON are left as they are; a person's fields are read at any depth
 // (native_api_person_id_aliases.go); a body of any size is read so
 // (native_api_body_id_alias_stream.go). A write's mutationId left out, its
 // whole body with it, is made there too (native_api_body_mutation_id.go).
@@ -55,7 +60,7 @@ func resolveNativeQueryIDAliases(event *core.RequestEvent) {
 		}
 	}
 	for name := range nativeBodyIDAliasFields {
-		resolve(name, func(value string) string { return nativeAliasFieldID(event.App, name, value) })
+		resolve(name, func(value string) string { return nativeAliasFieldIDKept(event, name, value) })
 	}
 	for name := range nativePersonIDQueryNames {
 		resolve(name, nativePersonID)
@@ -79,12 +84,22 @@ func nativeAliasFieldID(app core.App, name, value string) string {
 	}
 	resolved := nativeIDWithDashes(value)
 	switch kind := nativeBodyIDAliasFields[name]; {
-	case name == "pageId" || name == "sourcePageId":
+	case nativeBodyPageIDFields[name]:
 		return nativeDatabasePage(app, resolved, false)
 	case kind != "":
 		return nativeOwnID(app, kind, resolved)
 	}
 	return resolved
+}
+
+// nativeAliasFieldIDKept is nativeAliasFieldID, keeping an object's ID
+// given in another form for its answer (native_api_id_answers.go).
+func nativeAliasFieldIDKept(event *core.RequestEvent, name, value string) string {
+	id := nativeAliasFieldID(event.App, name, value)
+	if !nativePersonIDFields[name] {
+		keepNativeIDSent(event, id, value)
+	}
+	return id
 }
 
 // nativeBodyIDAliasReadAtOnceBytes bounds the bodies read whole here, which
@@ -96,9 +111,17 @@ const nativeBodyIDAliasReadAtOnceBytes = 256 << 10
 // nativeBodyIDAliasFields are the body fields resolved, with the kind of
 // identity each names ("" for a page's or a row's own).
 var nativeBodyIDAliasFields = map[string]string{
-	"pageId": "", "sourcePageId": "", "rowId": "", "blockId": "",
+	"pageId": "", "sourcePageId": "", "parentPageId": "", "destinationParentId": "", "targetPageId": "", "destinationPageId": "",
+	"rowId": "", "blockId": "",
 	"databaseId": notionObjectIdentityDatabase, "containerId": notionObjectIdentityDatabase,
 	"dataSourceId": notionObjectIdentityDataSource, "viewId": notionObjectIdentityView,
+}
+
+// nativeBodyPageIDFields are the body fields that name a page as a
+// /pages/{id} names one.
+var nativeBodyPageIDFields = map[string]bool{
+	"pageId": true, "sourcePageId": true, "parentPageId": true, "destinationParentId": true, "targetPageId": true,
+	"destinationPageId": true,
 }
 
 // nativeBodyIDListFields are the top-level lists whose IDs are resolved, each
@@ -106,8 +129,8 @@ var nativeBodyIDAliasFields = map[string]string{
 var nativeBodyIDListFields = map[string]string{"pageIds": "pageId", "navigationPageIds": "pageId"}
 
 // resolveNativeBodyIDAliases resolves the IDs a request's JSON body names at
-// its top level, and the people it names at any depth, putting the body back
-// as it reads again.
+// its top level and below it, and the people it names at any depth, putting
+// the body back as it reads again.
 func resolveNativeBodyIDAliases(event *core.RequestEvent) {
 	request := event.Request
 	// A write's body: a DELETE's too, which some take (an automation's
@@ -123,8 +146,10 @@ func resolveNativeBodyIDAliases(event *core.RequestEvent) {
 	if media, _, err := mime.ParseMediaType(request.Header.Get("Content-Type")); err != nil || media != "application/json" {
 		return
 	}
+	nestedSeen := map[string]string{}
 	scan := nativeBodyAliasScanner{
-		resolve:    func(name, value string) string { return nativeAliasFieldID(event.App, name, value) },
+		resolve:    func(name, value string) string { return nativeAliasFieldIDKept(event, name, value) },
+		nested:     func(name, value string) string { return nativeNestedAliasFieldIDKept(event, nestedSeen, name, value) },
 		mutationID: nativeBodyMadeMutationID(request),
 	}
 	if request.ContentLength < 0 || request.ContentLength > nativeBodyIDAliasReadAtOnceBytes {

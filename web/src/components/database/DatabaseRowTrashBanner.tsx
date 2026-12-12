@@ -6,7 +6,7 @@ import { HoverTip } from "../IconTipButton";
 import { actorLabel, personName } from "@/lib/peopleDirectory";
 import { canManageNativeWorkspace } from "@/lib/nativeWorkspaceRolePolicy";
 import { sentenceWithTime } from "@/lib/relativeTime";
-import { useTrashLegalHolds } from "@/lib/trashLegalHolds";
+import { useTrashLegalHoldAnswer } from "@/lib/trashLegalHolds";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import type { Session } from "@/types";
 import styles from "../page/PageArchiveBanner.module.css";
@@ -16,10 +16,8 @@ const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 
 /**
- * How long ago the page went to the trash: "지금에", "5분 전에", "3시간 전에",
- * "2일 전에" — Notion's words, its "지금" for the first minute as everywhere
- * else it says how long ago (seen 2026-11-08 to 11-15). Its "30일일" after
- * them is a slip this banner does not copy ("30일 후", 2026-09-30).
+ * How long ago the page went to the trash, at the head of the banner's own
+ * sentence: "방금", "5분 전에", "3시간 전에", "2일 전에".
  */
 function movedWhen(trashedAt: string): { key: string; count?: number } {
   const elapsed = Date.now() - new Date(trashedAt).getTime();
@@ -40,7 +38,7 @@ export function trashMoverName(trashedBy: string, currentUserId?: string, curren
 }
 
 // A page stays in the trash 30 days (the workspace's fixed keeping); the
-// banner says how many are left, as Notion's (its language file, 2026-11-08).
+// banner says how many are left (its language file).
 const TRASH_KEPT_DAYS = 30;
 function daysLeft(trashedAt: string) {
   const left = new Date(trashedAt).getTime() + TRASH_KEPT_DAYS * DAY - Date.now();
@@ -49,24 +47,36 @@ function daysLeft(trashedAt: string) {
 
 /**
  * Whether the reader may delete a database page in the trash forever (the
- * workspace's owners and admins, as a page's band reads it) and whether an
- * active legal hold keeps it (lib/trashLegalHolds.ts), for its band to say
- * both before the press (2026-11-15: a row page's band still said "30일 후"
- * with a live "영구 삭제하기"). Unknown workspaces keep the button.
+ * workspace's owners and admins, as a page's band reads it), whether an
+ * active legal hold keeps it (lib/trashLegalHolds.ts), and whether they may
+ * bring it back — its page's access, edit or more, as the server's restore
+ * asks — for its band to say each before the press. Unknown workspaces keep
+ * the button.
  */
-export function useRowTrashDeletion(session: Session | undefined, workspaceId: string, rowId: string, trashedAt: string) {
+export function useRowTrashDeletion(session: Session | undefined, workspaceId: string, rowId: string, trashedAt: string,
+  accessRole?: "view" | "comment" | "edit" | "full_access") {
   const workspace = useProductPagesSelect((pages) => pages?.workspaces?.find((candidate) => candidate.id === workspaceId));
   const canDeleteForever = workspace ? canManageNativeWorkspace(workspace) : true;
-  const held = useTrashLegalHolds(session, workspaceId, Boolean(trashedAt), trashedAt);
-  return { canDeleteForever, keptByHold: held.has(rowId) };
+  const held = useTrashLegalHoldAnswer(session, workspaceId, Boolean(trashedAt), trashedAt, { pageIds: [rowId] });
+  return { canDeleteForever, canRestore: accessRole !== "view" && accessRole !== "comment", ...trashHoldShown(held, rowId, canDeleteForever) };
 }
 
 /**
- * The banner on a page in the trash, as on a trashed Notion page (seen
- * 2026-09-30): white on red, who moved the page to the trash and how long
- * ago, "페이지 복원", and for whoever may, "영구 삭제하기" that asks
- * once more in Notion's confirmation card, as its trash list does (seen
- * 2026-10-29). The mover is named even when it is the reader, as in Notion.
+ * What a trashed band says of a legal hold on the item (its key among the
+ * held), as the answer to it stands: whether the hold keeps it, and whether
+ * that is known yet. Only those who may delete it forever wait for it: the
+ * server tells the workspace's owners (and the organization's legal hold
+ * managers) and answers others none, and a dim button stays dim either way.
+ */
+export function trashHoldShown(held: ReadonlySet<string> | undefined, key: string, canDeleteForever: boolean) {
+  return { keptByHold: held?.has(key) ?? false, holdKnown: held !== undefined || !canDeleteForever };
+}
+
+/**
+ * The banner on a page in the trash: white on red, who moved the page to the
+ * trash and how long ago, "페이지 복원", and for whoever may, "영구 삭제하기"
+ * that asks once more in a confirmation card, as its trash list does. The
+ * mover is named even when it is the reader.
  */
 export function DatabaseRowTrashBanner({
   trashedAt,
@@ -75,8 +85,10 @@ export function DatabaseRowTrashBanner({
   currentUserName,
   onRestore,
   onDeleteForever,
+  canRestore = true,
   canDeleteForever = true,
   keptByHold = false,
+  holdKnown = true,
 }: {
   trashedAt: string;
   trashedBy: string;
@@ -85,11 +97,15 @@ export function DatabaseRowTrashBanner({
   onRestore?: () => Promise<boolean>;
   onDeleteForever?: () => Promise<boolean>;
   /**
+   * Whether the reader may bring it back (edit access to it, as the server's
+   * restore asks): someone who may only read or comment sees the button dim
+   * and, on it, why, rather than a refusal after the press.
+   */
+  canRestore?: boolean;
+  /**
    * Whether the reader may delete it forever (the server keeps that to the
-   * workspace's owners): someone else sees the button dim and, on
-   * it, why, as Notion tells a reader who may not (seen 2026-11-13 as an edit
-   * guest: in the dark tip under it, that they lack the right to delete the
-   * page forever); the trash window's lines say the same.
+   * workspace's owners): someone else sees the button dim and, on it, why;
+   * the trash window's lines say the same.
    */
   canDeleteForever?: boolean;
   /**
@@ -98,6 +114,14 @@ export function DatabaseRowTrashBanner({
    * as before the press rather than the refusal after it.
    */
   keptByHold?: boolean;
+  /**
+   * Whether that is known yet (trashHoldShown): until it is, the band keeps
+   * its place with nothing in it to read or press, and then shows its words
+   * and buttons where they stay — drawn first without the hold and redrawn
+   * with it, the longer words moved "페이지 복원" under a press meant for
+   * "영구 삭제하기".
+   */
+  holdKnown?: boolean;
 }) {
   const { t } = useTranslation("trashView");
   const [busy, setBusy] = useState(false);
@@ -122,18 +146,27 @@ export function DatabaseRowTrashBanner({
   const refused = keptByHold ? t("confirm.legalHoldError") : t("deleteForeverNotAllowed");
   const when = moved.count === undefined ? t(moved.key) : t(moved.key, { count: moved.count });
   return (
-    <div className={`${styles.banner} ${styles.trash}`} role="status" data-row-trash-banner>
+    <div className={`${styles.banner} ${styles.trash}`} role="status" data-row-trash-banner
+      data-hold-pending={holdKnown ? undefined : ""} aria-busy={holdKnown ? undefined : true}>
       <span className={styles.message}>
         {`${sentenceWithTime((time) => t("rowBanner.movedToTrash", { actor, when: time }), when)} ${keptByHold ? t("rowBanner.keptByHold") : t("rowBanner.deletedIn", { count: daysLeft(trashedAt) })}`}
       </span>
       {/* Its buttons go as one group: a wider touch screen wraps them under the words together. */}
       <span className={styles.actions}>
-        {onRestore ? (
+        {onRestore && canRestore ? (
           <button type="button" className={styles.action} data-row-restore disabled={busy}
             aria-busy={busy || undefined} onClick={() => restore(onRestore)}>
             <RestoreIcon size="tiny" aria-hidden="true" />
             {t("rowBanner.restore")}
           </button>
+        ) : onRestore ? (
+          <HoverTip label={t("restoreNotAllowed")} wide>
+            <button type="button" className={styles.action} data-row-restore aria-disabled="true"
+              aria-description={t("restoreNotAllowed")}>
+              <RestoreIcon size="tiny" aria-hidden="true" />
+              {t("rowBanner.restore")}
+            </button>
+          </HoverTip>
         ) : null}
         {onDeleteForever && canDeleteForever && !keptByHold ? (
           <button type="button" className={styles.action} data-row-delete-forever disabled={busy}

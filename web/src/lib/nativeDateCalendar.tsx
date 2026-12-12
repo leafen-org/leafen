@@ -9,7 +9,7 @@ import { weekdayHeads } from "./dateWords";
 import { nativeCalendar } from "./nativeDate";
 import styles from "./nativeDateCalendar.module.css";
 
-/** `nav` puts "‹ ›" in a box of their own after the month, standing on its line as Notion's filter calendar's do. */
+/** `nav` puts "‹ ›" in a box of their own after the month, standing on its line, as a filter's calendar has them. */
 type CalendarClasses = { root?: string; head?: string; title?: string; nav?: string; shift?: string; weekdays?: string; grid?: string; day?: string };
 type NativeCalendarProps = {
   value: CalendarDate | null; focusedValue?: CalendarDate | null; onFocusChange?(date: CalendarDate): void;
@@ -42,10 +42,9 @@ function DateCalendar({ value, focusedValue, onFocusChange, onPick, label, previ
   // the chosen week's boundaries. Public state policy methods provide these
   // differences; Aria still dispatches every key, focus and press operation.
   const state: CalendarState = { ...engine,
-    // A pick says nothing aloud: Notion's date pickers put no line in a live
-    // region when a day is chosen (seen 2026-12-05 twice, a page's date
-    // property and a table's date cell: only the month over the days is
-    // polite), and Aria's "Selected Date: …" comes from its own dictionary,
+    // A pick says nothing aloud: a date picker puts no line in a live region
+    // when a day is chosen (only the month over the days is polite), and
+    // Aria's "Selected Date: …" comes from its own dictionary,
     // English in most of the screen's languages. Its line is made from the
     // value it reads here, so it reads none; the day chosen is told by its
     // cell (isSelected, aria-selected) as before.
@@ -60,8 +59,7 @@ function DateCalendar({ value, focusedValue, onFocusChange, onPick, label, previ
   const { calendarProps, prevButtonProps, nextButtonProps } = useCalendar(props, state);
   const { gridProps, headerProps, weeksInMonth } = useCalendarGrid({ firstDayOfWeek }, state);
   // Its month by the short name with the year, over the days' short heads,
-  // as Notion's date pickers (seen 2026-11-19 in a date cell's and an
-  // automation's "Starting": "Nov 2026" over "Su Mo Tu We Th Fr Sa", "2026년
+  // in every date picker ("Nov 2026" over "Su Mo Tu We Th Fr Sa", "2026년
   // 11월" over "일 월 화 …", "Nov. 2026" over "So Mo Di …"; dateWords.ts).
   const dateLocale = activeDateLocale();
   const month = new Intl.DateTimeFormat(dateLocale, { year: "numeric", month: "short", timeZone: state.timeZone })
@@ -98,8 +96,7 @@ function CalendarControl({ props, className, children }: { props: Parameters<typ
   return <button {...buttonProps} ref={ref} type="button" className={className}>{children}</button>;
 }
 // A day is named by its date alone, written as the month over it is
-// (activeDateLocale), as Notion names its days ("5일 12월 (토요일)", seen
-// 2026-12-05 in a form's date question). Aria's own words around it ("Today, …
+// (activeDateLocale). Aria's own words around it ("Today, …
 // selected", "First available date") come from its dictionary, which lacks most
 // of the screen's languages and read them in English around a Vietnamese or
 // Hindi date; the chosen day is told by its cell's aria-selected and today by

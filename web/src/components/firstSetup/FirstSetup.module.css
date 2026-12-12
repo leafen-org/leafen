@@ -11,7 +11,6 @@
   position: sticky;
   inset-block-end: 0;
   z-index: 1;
-  container-type: scroll-state;
 }
 
 /* It stands above the window's padding (FirstRunScreen's <main>), which
@@ -31,11 +30,10 @@
   margin: 0;
 }
 
-/* The hairline only while it stands at the foot, over the scrolled step. */
-@container scroll-state(stuck: bottom) {
-  .laterFoot {
-    box-shadow: 0 -1px 0 var(--border-default), 0 32px 0 var(--bg-app);
-  }
+/* The hairline only while it stands at the foot, over the step that goes on
+   under it (FirstRunLater marks it, in every engine). */
+.screenLater[data-stuck] > .laterFoot {
+  box-shadow: 0 -1px 0 var(--border-default), 0 32px 0 var(--bg-app);
 }
 
 .laterLink {

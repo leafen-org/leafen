@@ -1,16 +1,15 @@
-/* A dashboard's rows of widgets, as Notion's (seen 2026-11-03, 1280 wide):
-   rows 16 apart, widgets 12 apart; a widget is its 44px name line over a
-   white card (rounded 12, a faint ring and shadow), 320 tall with its 6px
-   foot. In Edit mode the widget's frame (rounded 16) turns pale blue, its
-   name blue, its card ring blue, and round blue buttons appear around rows. */
+/* A dashboard's rows of widgets: rows 16 apart, widgets 12 apart; a widget is
+   its 44px name line over a white card (rounded 12, a faint ring and shadow),
+   320 tall with its 6px foot. In Edit mode the widget's frame (rounded 16)
+   turns pale blue, its name blue, its card ring blue, and round blue buttons
+   appear around rows. */
 .dashboard {
   --dashboard-blue-wash: color-mix(in srgb, var(--accent-blue) 9.4%, transparent);
-  /* Notion's bluBacPriTra and bluBacTerTra (read 2026-11-15; dark values
-     seen on its Edit mode frame and width handle 2026-11-12): the frame of a
-     widget's place in Edit mode, and the handle between two widgets. */
+  /* The faint and fainter blue grounds: the frame of a widget's place in
+     Edit mode, and the handle between two widgets. */
   --dashboard-frame-wash: rgba(0, 128, 213, 0.047);
   --dashboard-handle-blue: rgba(0, 118, 217, 0.204);
-  /* Its round buttons' icons (dark seen 2026-11-15 on Notion's rgb(131, 171, 225)). */
+  /* Its round buttons' icons. */
   --dashboard-button-icon: var(--c-blue);
   display: flex;
   flex-direction: column;
@@ -22,8 +21,8 @@
   --dashboard-handle-blue: rgba(81, 166, 255, 0.494);
   --dashboard-button-icon: rgb(131, 171, 225);
 }
-/* A database block's own dashboard keeps 30px under its frame, in a page's
-   text and on its own page alike, as Notion's (seen 2026-11-08 at 1303×873). */
+/* A database block's own dashboard keeps 30px under its frame, in a page's text
+   and on its own page alike. */
 :global([data-inline-database-wrapper] > section > [data-view-type="dashboard"]) .dashboard {
   padding-bottom: 30px;
 }
@@ -89,16 +88,15 @@
   border-radius: 16px;
 }
 
-/* A row fitted to its widgets' content ("화면 높이에 맞게 조정") is as tall
-   as its tallest widget's view, each widget 240–2140 high with its card
-   scrolling past that, as Notion's (read 2026-11-15: a "content" row's
-   panels min 240, max 2140, height 100%). */
+/* A row fitted to its widgets' content ("화면 높이에 맞게 조정") is as tall as
+   its tallest widget's view, each widget 240–2140 high with its card
+   scrolling past that. */
 .row[data-dashboard-row-fits] .widget {
   min-height: 240px;
   max-height: 2140px;
 }
-/* A chart, drawn to its frame, keeps the default card there: Notion's chart
-   row kept its height when fitted (seen 2026-11-05). */
+/* A chart, drawn to its frame, keeps the default card there: a chart row
+   keeps its height when fitted. */
 .row[data-dashboard-row-fits] .widget[data-dashboard-widget-type="chart"] > .card {
   min-height: 270px;
 }
@@ -161,8 +159,7 @@ button.title {
   cursor: pointer;
 }
 
-/* Out of Edit mode its name stays secondary however it opens its menu, as
-   Notion's (seen 2026-11-07, dark: rgb(173,169,163) after "완료"). */
+/* Out of Edit mode its name stays secondary however it opens its menu. */
 button.title:hover,
 button.title[aria-expanded="true"] {
   background: var(--bg-hover);
@@ -193,17 +190,14 @@ button.title[aria-expanded="true"] {
   box-shadow: 0 0 0 1px var(--dashboard-blue-wash);
 }
 
-/* In Edit mode a widget's rows show no "+ ⋮⋮" as they are pointed at, as
-   Notion's (its table, list and timeline rows' hover menu is off in a
-   dashboard's build mode, read 2026-11-12). */
+/* In Edit mode a widget's rows show no "+ ⋮⋮" as they are pointed at. */
 [data-dashboard-mode="edit"] .card :global(:is([data-table-row-add], [data-row-menu-handle])) {
   display: none;
 }
 
-/* Nor does its table end with "+ 새 페이지" after its last row: Notion's ends
-   at its last row in Edit mode and shows "+ 새 〈행〉" again out of it (seen
-   2026-11-12 in two dashboards). A board's, list's and gallery's are kept,
-   not seen in Notion's Edit mode. */
+/* Nor does its table end with "+ 새 페이지" after its last row: in Edit mode
+   it ends at its last row and shows "+ 새 〈행〉" again out of it. A board's,
+   list's and gallery's are kept. */
 [data-dashboard-mode="edit"] .card :global([data-table-new-row-rail]) {
   display: none;
 }
@@ -213,9 +207,8 @@ button.title[aria-expanded="true"] {
   padding: 0 12px;
 }
 
-/* A widget's table stays inside its card, 8 in from its edge as Notion's
-   (seen 2026-11-03: cells from 20 in): no row-handle margin, nor the
-   database page's room after its last column. */
+/* A widget's table stays inside its card, 8 in from its edge: no
+   row-handle margin, nor the database page's room after its last column. */
 .dashboard .widget .card :global([data-table-scroll]) {
   --table-gutter-width: 0px;
   margin-block: 0;
@@ -224,9 +217,8 @@ button.title[aria-expanded="true"] {
 }
 
 /* A widget's table its filters leave empty reaches its card's foot, its
-   sideways scrollbar there, and shows "필터 편집하기 · + 새 페이지" 22 under
-   its head, over the table (Notion's, seen 2026-11-11 at 1440: in a 270
-   card the head at 0–36, the buttons at 58, the scrollbar at the foot). */
+   sideways scrollbar there, and shows "필터 편집하기 · + 새 페이지" 22 under its
+   head, over the table. */
 .dashboard .widget .card > .embedded:has(:global([data-table-scroll] ~ [data-view-no-results])) {
   display: flex;
   flex: 1 0 auto;
@@ -260,17 +252,14 @@ button.title[aria-expanded="true"] {
 
 /* An empty dashboard out of Edit mode: its hint 14px secondary on a 21px
    line, "대시보드 편집" 16px under it and a faint picture under that,
-   centered, as Notion's (seen 2026-11-07 at 1440: the hint's words at
-   222–239, the button 257–289; 2026-11-11: the hint's line 21 high, the
-   button 12 in at each side). */
+   centered. */
 .emptyView {
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* It and the 6px under it end 326px under its top, where Notion's 320
-     frame 12px under the tabs ends (seen 2026-11-08 at 1303×873: the hint 48
-     under the box's top, the frame's end 278 under the hint): with the
-     dashboard's 30 under it the block is 402 high, as Notion's (2026-11-12). */
+  /* It and the 6px under it end 326px under its top, where a 320 frame 12px
+     under the tabs ends: with the dashboard's 30 under it the block is 402
+     high. */
   min-height: 320px;
   margin-bottom: 6px;
   padding-top: 48px;
@@ -297,7 +286,7 @@ button.title[aria-expanded="true"] {
   mask-image: linear-gradient(to bottom, #000 55%, transparent 95%);
 }
 
-/* Notion's empty dashboard: a 320 frame of faint blue around a card of five
+/* An empty dashboard: a 320 frame of faint blue around a card of five
    pale layout marks over "+ 조회수 보기". */
 .emptyFrame {
   display: flex;
@@ -323,8 +312,7 @@ button.title[aria-expanded="true"] {
   box-shadow: 0 0 0 1px var(--dashboard-blue-wash);
 }
 
-/* Its marks are a pale blue in both themes, as Notion's bluIcoInvSec
-   (#b6d4f3 in both, read 2026-11-15; seen dark 2026-11-07). */
+/* Its marks are a pale blue in both themes. */
 .emptyIcons {
   display: flex;
   gap: 24px;
@@ -338,7 +326,7 @@ button.title[aria-expanded="true"] {
   height: 32px;
   padding: 0 14px;
   border-radius: 9999px;
-  /* Notion's bluBacSecTra (dark rgba(67,155,255,.24), seen 2026-11-12). */
+  /* The second blue ground (dark rgba(67,155,255.24)). */
   background: var(--action-mark-blue-bg);
   color: var(--accent-blue);
   font-size: 14px;
@@ -349,10 +337,9 @@ button.title[aria-expanded="true"] {
   background: var(--action-mark-blue-bg-hover);
 }
 
-/* Round 24px blue buttons on Notion's bluBacSecTra (seen 2026-11-15, dark
-   rgba(67, 155, 255, .24)): a row's moves at its left (DashboardRowSide),
-   "행에 추가하기" at its right (shown while the row is under the pointer),
-   "새 행에 추가하기" below. */
+/* Round 24px blue buttons on the second blue ground: a row's moves at its
+   left (DashboardRowSide), "행에 추가하기" at its right (shown while the row is
+   under the pointer), "새 행에 추가하기" below. */
 .roundButton {
   display: inline-flex;
   align-items: center;
@@ -460,7 +447,7 @@ button.title[aria-expanded="true"] {
   opacity: 0.4;
 }
 
-/* Under a widget's name, as Notion's menus: 220 wide, groups split by a line. */
+/* Under a widget's name: 220 wide, groups split by a line. */
 .menu {
   position: fixed;
   display: flex;
@@ -510,7 +497,7 @@ button.title[aria-expanded="true"] {
   background: var(--bg-hover);
 }
 
-/* A row it can't take faded, as Notion's (seen 2026-11-15: opacity .4). */
+/* A row it can't take faded. */
 .menuItem:disabled {
   background: transparent;
   cursor: default;
@@ -591,8 +578,8 @@ button.title[aria-expanded="true"] {
 }
 
 /* Between two rows in Edit mode, a 13px strip the widgets' width in their 16
-   gap, adding none (seen 2026-11-15): a 2px line in the accent's light tint
-   and a round "+" at its end under the pointer (Notion's, seen 2026-11-05). */
+   gap, adding none: a 2px line in the accent's light tint and a round "+" at
+   its end under the pointer. */
 .rowInsert {
   position: relative;
   display: flex;
@@ -629,8 +616,8 @@ button.title[aria-expanded="true"] {
   outline: none;
 }
 
-/* A widget's own tools at the end of its head, as Notion's (seen 2026-11-05):
-   24px buttons, shown under the pointer outside Edit mode, always and blue in it, on the head's own ground (2026-11-15) over an inline database's sticky toolbar ground. */
+/* A widget's own tools at the end of its head:
+   24px buttons, shown under the pointer outside Edit mode, always and blue in it, on the head's own ground over an inline database's sticky toolbar ground. */
 .headTools {
   display: flex;
   align-items: center;
@@ -675,7 +662,7 @@ button.title[aria-expanded="true"] {
   padding: 0;
   justify-content: center;
 }
-.headTools.headTools.headTools [data-database-new-row] > button:first-child svg {
+.headTools.headTools.headTools [data-database-new-row] > button:not([data-database-new-row-menu]) svg {
   display: block;
   width: 16px;
   height: 16px;

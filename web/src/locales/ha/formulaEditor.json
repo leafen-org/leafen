@@ -6,6 +6,7 @@
   "preview": "Dubawa:",
   "previewSearch": "Bincika",
   "pickPreview": "Zaɓi shafi",
+  "previewSheetTitle": "Duba sakamakon dabarar shafi",
   "noRows": "Babu shafuka don dubawa",
   "syntaxCheck": "Tantancewar tsari",
   "valid": "Mai inganci",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” ba kalanda ba ne da {{name}}() ya sani. Leafen yana da: {{calendars}}.",
     "numberFormat": "Tsarin lamba mara inganci “{{format}}”.",
     "unsafePattern": "Furcin ka'ida ba zai iya maimaita rukuni da ya riga ya maimaita ba, kamar (a+)+.",
-    "libraryCall": "Ba a iya gudanar da {{name}}() ba."
+    "libraryCall": "Ba a iya gudanar da {{name}}() ba.",
+    "cycle": "Wannan dabarar tana ƙarasa karanta kanta, don haka ba za ta iya fitar da ƙima ba."
   },
   "operators": {
     "plus": "Yana haɗa ƙimomi biyu tare.",

@@ -6,7 +6,7 @@ import { ONE_CHANGE_CHARACTERS } from "@/lib/oneChange";
 // What one paste, copy or conversion takes (2026-10-13): as much as one saved
 // change holds, however many blocks, rows, columns or pieces of text that
 // makes (they were held to 500 blocks, 500 rows, 64 columns and 20,000
-// pieces, short of what Notion takes). Only nesting stays bounded: the
+// pieces, short of what a large page needs). Only nesting stays bounded: the
 // parsers walk it recursively, and a paste past it is refused with the reason.
 const ANY = Number.MAX_SAFE_INTEGER;
 

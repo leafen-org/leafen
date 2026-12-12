@@ -5,7 +5,7 @@ import { FormulaDate, FormulaRichText, type FormulaValue } from "./formulaSyntax
 import { isFormulaReference, richPlain, toText } from "./formulaValues";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 
-// A formula writes a date as text as Notion does, in the viewer's language
+// A formula writes a date as text in the viewer's language
 // (formulaLocales.ts): a day in its LL layout, "August 30, 2023", and a time
 // in its LLL layout, "August 30, 2023 2:05 PM", on the clock the time keeps,
 // that clock's name following in brackets, "(EDT)" or "(GMT+9)", when the
@@ -70,15 +70,12 @@ function dateEndText(end: DateEnd, viewer: FormulaViewer) {
   return end.offset === end.viewerOffset ? text : `${text} (${zoneLabel(end, viewer)})`;
 }
 
-// formulaDateText writes a date as Notion writes it as text.
+// formulaDateText writes a date as text.
 export function formulaDateText(value: FormulaDate, viewer: FormulaViewer) {
   const split = value.text.indexOf("/");
   const start = dateEnd(split < 0 ? value.text : value.text.slice(0, split), value.zone, viewer.timeZone);
-  // A date it can't read — Notion's invalid date, a day past 9999 — is no
-  // text, a range's end with its arrow alone, its spaces kept as Notion's
-  // editor keeps them (seen 2026-11-15: format(dateRange(now(),
-  // fromTimestamp(3e14))) is "2026년 11월 15일 오후 2:16 → ", the other way
-  // " → 2026년 11월 15일 오후 2:17"; its API trims only a text result's ends, as the server's API).
+  // A date it can't read — an invalid date, a day past 9999 — is no text, a range's end
+  // with its arrow alone, its spaces kept.
   const text = start ? dateEndText(start, viewer) : "";
   if (split < 0) return text;
   const end = dateEnd(value.text.slice(split + 1), value.zone, viewer.timeZone);
@@ -94,8 +91,8 @@ export function formatText(value: FormulaValue | undefined, viewer: FormulaViewe
   if (value instanceof FormulaDate) return formulaDateText(value, viewer);
   if (value instanceof FormulaRichText) return richPlain(value);
   if (Array.isArray(value)) return value.map((item) => formatText(item, viewer)).join(",");
-  // An untitled page writes the viewer's word for one, as Notion's format()
-  // ("새 페이지" on its Korean screen, "New page" through its API, seen 2026-11-12).
+  // An untitled page writes the viewer's word for one
+  // ("새 페이지" on its Korean screen, "New page" through its API).
   if (isFormulaReference(value) && value.kind === "page" && !value.name) return untitledPageDisplayTitle("page");
   return toText(value);
 }

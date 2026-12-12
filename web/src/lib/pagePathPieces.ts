@@ -10,7 +10,7 @@ import { pageHref } from "./navigation";
  * (page_path_route.go), for the paths the reader's own page list can't draw:
  * above a database's page its database — a full-page one by its page, an
  * inline one by its block — and, while it holds several sources, the page's
- * source ("… / DB / 소스 / 행", Notion's, seen 2026-11-10), and the database
+ * source ("… / DB / 소스 / 행"), and the database
  * pages a page under one sits below. Each piece is a stand-in page linked to
  * the piece above it, so a path goes on from the reader's pages through
  * them.
@@ -103,11 +103,9 @@ function pieceId(wire: PagePathPieceWire) {
  * reader (`userId`) last chose on it in this browser (chosenViewHref), else an
  * inline one alone at the view the server names, its first, a full-page one
  * at its page; a source of several at the view the server names, that
- * source's first, whatever was last chosen there, as Notion's source piece
- * opens (seen once 2026-12-03 in Chrome: with the source's second view
- * chosen, and then the other source's, the piece opened its first). The server
- * can't know a choice kept in a browser, and the database opened at a view
- * an address names keeps it as this person's choice (chosenDatabaseView).
+ * source's first, whatever was last chosen there. The server can't know a
+ * choice kept in a browser, and the database opened at a view an address
+ * names keeps it as this person's choice (chosenDatabaseView).
  */
 export function pagePathPlaceHref(wire: PagePathPlace, userId?: string) {
   if (wire.kind === "page") return pageHref(wire.id);
@@ -194,8 +192,7 @@ export function rowPiecePage(row: { id: string; title: string; icon?: string | n
  * pages under it: such a page's path goes on up through it from its first
  * frame, before the server has read a path above that page. One just made
  * in its body, which the server had yet to make, drew only its own name
- * meanwhile, where Notion's draws "… / 행 / 새 페이지" at once (seen
- * 2026-11-18, two tabs), and the parent key went nowhere. The piece sits
+ * meanwhile, not "… / 행 / 새 페이지", and the parent key went nowhere. The piece sits
  * under the one the server named above the page, else under `row.parentId`
  * as its drawer places it: its inline database and, of several, its source
  * (`over`, named with it unless the server named them), the page it is a
@@ -313,7 +310,7 @@ export function knownPathAboveId(pageId: string) {
 export function pathParent(page: Pick<Page, "id" | "parentId">, local: (id: string) => Page | undefined): Page | undefined {
   // One of the reader's own pages at the top has nothing above it, whatever
   // a path read before it got there said: a database's page restored to
-  // private pages draws there at once, as Notion's does.
+  // private pages draws there at once.
   const mine = page.parentId ? undefined : local(page.id);
   if (mine && !mine.parentId) return undefined;
   const named = above.get(page.id);

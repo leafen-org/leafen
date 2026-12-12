@@ -15,7 +15,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The 30 days after a permanent deletion (as Notion keeps a deleted page):
+// The 30 days after a permanent deletion:
 // a page someone deletes
 // for good, or whose 30 days in the trash are up, leaves everyone's sight at
 // once, its fence keeping every read and write out as a page not found
@@ -174,7 +174,7 @@ func holdPageForPermanentDeletion(
 			txApp, authorization.Workspace.Organization.OrganizationID,
 			legalHoldDeletionTarget{
 				WorkspaceID: authorization.Workspace.WorkspaceID,
-				PageIDs:     []string{pageID}, CustodianUserIDs: []string{authorization.Page.GetString("owner")},
+				PageIDs:     []string{pageID},
 			},
 		); err != nil {
 			return err
@@ -434,7 +434,7 @@ func purgeDeletedPage(rooms workspaceRoomInvalidator) func(*core.RequestEvent) e
 		}
 		workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 		pageID := strings.TrimSpace(event.Request.PathValue("pageId"))
-		input := pagePermanentDeleteInput{}
+		input := pageDeletedPagePurgeInput{}
 		if err := event.BindBody(&input); err != nil {
 			return pagePermanentDeleteError(event, errPagePermanentDeleteInvalid, "deleted-page-purge-bind")
 		}

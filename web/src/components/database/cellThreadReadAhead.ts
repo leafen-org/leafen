@@ -20,14 +20,11 @@ const MARKED_WORDS = ":is([data-rich-cell-text], [data-rich-cell-editor]) [data-
  * A row's discussions read once the pointer rests on a row that holds an
  * open one — on a value, on some of a value's words, or on the row as a
  * page — so the window its value's "💬 N", its count or its marked words
- * open shows the threads at the press, as Notion's does (seen 2026-12-03 in
- * Chrome at 1440, dpr 1, five times on a page just opened: a cell's thread
- * shown 95–102 ms after the press, nothing read from the server before it).
- * Read at the press instead, the threads came a round trip after the
- * window (about 200–400 ms under a NAS's network). The pointer always comes
- * onto the row first: a value's "💬 N" shows only under it. The window then
- * reads them again as it opens (commentService subscribe), so what was read
- * ahead is never what stays.
+ * open shows the threads at the press. Read at the press instead, the
+ * threads came a round trip after the window (about 200–400 ms under a
+ * NAS's network). The pointer always comes onto the row first: a value's
+ * "💬 N" shows only under it. The window then reads them again as it opens
+ * (commentService subscribe), so what was read ahead is never what stays.
  */
 export function useCellThreadReadAhead(session: Session | null, shown: CellCommentsShownStore, openWordThreads: () => readonly string[]) {
   useEffect(() => {

@@ -31,7 +31,7 @@ export const VIEW_TAB_PRESSED = "leafen:view-tab-pressed";
 export const VIEW_TAB_CHOOSE = "leafen:view-tab-choose";
 export type ViewTabPressed = { at?: string };
 export type ViewTabChoose = { at?: string; edge?: "first" | "last" };
-/** Marks the element a view's choice events go to and come from. */
+/** Marks the element a view's choice events go to and come from; a table's names its view, whose chosen cell another view lets go (chosenCellHeld.ts). */
 export const VIEW_CHOICE_ROOT = "data-view-choice";
 
 /** Where a stretched choice began, and its moving end. */
@@ -66,73 +66,47 @@ export function choiceStep(all: readonly string[], chosen: ReadonlySet<string>, 
  * The presses that keep a view's chosen rows or cards, besides its own: a
  * database toolbar's control that opens a window — "필터" (its bar shown or
  * hidden too), "정렬" (the bar's sort window opened with it too), "⚡", the
- * settings, "새로 만들기 ⌄" — and its filter bar's filter pills, the windows
- * they open being menus and dialogs of their own, as Notion's (seen
- * 2026-11-17 at 1440, a table's row ticked: "1개 선택됨" and the tick stay
- * through each of those presses, a filter's value picked and Escape —
- * "필터" and a pill twice, in two tabs; the toolbar's search, the bar's
- * "+ 필터" (twice), a column's head and the page around let them go; a card
- * chosen in a board, the same through each, a filter's "필터 제거" and the
- * automation window's "취소" too, and a gallery's, a list's and a calendar's
- * through "필터", a pill and the settings, their search and a calendar's
- * "오늘" letting it go). The bar's sort pill is not one: pressed, it lets
- * them go as it opens its window, while "정렬" opening that same window keeps
- * them (seen 2026-11-17 at 1440 in two tabs at different times, "↑ 점수" and
- * "↑ 상태 / 정렬 2개": "1개 선택됨" gone at the pill's press, kept at the
- * filter pill's and at "정렬"'s). So do the view bar's: "N개 더 보기" and the
- * window of views it opens, and the chosen tab opening its menu — a table's
- * chosen cell drawn on under either window, and still chosen with the ring
- * back on the tab once the tab's menu closed, ↓ then choosing the cell under
- * it (seen 2026-11-26 in Chrome at 1440 in two tabs at different times,
- * judged after the press only; the ↓ once); a ticked row kept through the
- * tab's menu too (seen once). Another tab's press chooses another view,
- * leaving the choice behind (useChosenCellOutlivesRow.ts).
+ * settings, "새로 만들기 ⌄" — and its filter bar's filter pills, the windows they
+ * open being menus and dialogs of their own. The bar's sort pill is not one:
+ * pressed, it lets them go as it opens its window, while "정렬" opening that
+ * same window keeps them. So do the view bar's: "N개 더 보기" and the window of
+ * views it opens, and the chosen tab opening its menu — a table's chosen
+ * cell drawn on under either window, and still chosen with the ring back on
+ * the tab once the tab's menu closed, ↓ then choosing the cell under it; a
+ * ticked row kept through the tab's menu too. Another tab's press chooses
+ * another view, leaving the choice behind (useChosenCellOutlivesRow.ts).
  */
 export const VIEW_CHOICE_KEEPING_PRESS = "[data-database-toolbar] [aria-haspopup], "
   + "[data-quick-filter-bar] :is([data-quick-filter], [data-quick-advanced-filter]), "
   + "[data-view-tabs] :is([data-view-tab], [data-view-overflow-wrap] button)[aria-haspopup], [data-view-overflow-menu]";
 
 /**
- * The view bar's "+" (새 보기 추가), by the tabs or by a lone view's title,
- * and its window: a press there keeps a view's choice as the presses above
- * do — ticked rows, and a table's chosen cell drawn on while the window is
- * open, still chosen once Escape or a press beside it closed the window, ↓
- * then choosing the cell under it and a letter going into it
- * (chosenCellHeld.ts) — as Notion's whose window has no field to describe a
- * view to its AI (seen 2026-11-26 and 2026-11-27 in Chrome at 1440 under
- * a Notion test page, a Plus workspace, judged after the press only: by the
- * tabs and by a lone view's title, in two tabs at different times). Where
- * Notion's AI is on (its business trial, seen 2026-11-26), that window opens
- * with the caret in its "또는 보기를 설명하세요..." field and the cell let go;
- * Leafen has no built-in AI, so its window is the one without the field. Not
+ * The view bar's "+" (새 보기 추가), by the tabs or by a lone view's title, and
+ * its window: a press there keeps a view's choice as the presses above do —
+ * ticked rows, and a table's chosen cell drawn on while the window is open,
+ * still chosen once Escape or a press beside it closed the window, ↓ then
+ * choosing the cell under it and a letter going into it (chosenCellHeld.ts)
+ * — its window having no field to describe a view, Leafen having no built-in AI. Not
  * one of the controls the chosen items' keys go on from
  * (VIEW_CHOICE_KEEPING_PRESS): it takes no focus as it is pressed.
  */
 export const VIEW_ADD_PRESS = "[data-add-view-opener], [data-add-view-menu]";
 
 /**
- * Whether a press keeps a view's choice: one of VIEW_CHOICE_KEEPING_PRESS
- * or VIEW_ADD_PRESS, one in a menu, dialog or list open over the view, a
- * row's "열기" in the middle or beside, or one beside a menu or window
- * open on top — a row's center peek, a template's being edited, the
- * automation window, a toolbar's menu, the view bar's menus — that closes
- * only it (pressBesideWindow). A press beside one of the view's own windows
- * (필터, 정렬, ⚡, 설정, 새로 만들기 ⌄, the chosen tab's menu, "N개 더 보기",
- * "+") closes it and keeps a chosen cell, ticked rows and chosen cards, ↓ and
- * a letter going on to them, as Notion's (seen 2026-11-27 in Chrome at 1440,
- * judged after the press only, a press on the page's margin beside each
- * window: the cell in two tabs at different times, the rows in two, a card
- * once). As Notion's (seen 2026-11-18 at 1440 in two tabs at different
- * times, judged after the press only: a row ticked, another row's "열기"
- * opening its center peek and a template's window opened from "새로 만들기
- * ⌄", each closed with a press beside it, "1개 선택됨" stayed; closed with
- * Escape too, the template's in one tab and the peek's in the other). The
- * peek a row's "열기" opens, in the middle or beside, sets them aside while it
- * is open and gives them back as it closes (peekSetsChoiceAside.ts). Any press
- * while an item's menu is open closes only the menu: a right press's on a
- * list's row, a gallery's card or a table's row, closed by a press on the
- * page's margin, left the item chosen and focused (seen 2026-11-24 at 1685
- * in two tabs at different times; chosenItemFocus.ts).
+ * Whether a press keeps a view's choice: one of VIEW_CHOICE_KEEPING_PRESS or
+ * VIEW_ADD_PRESS, one in a menu, dialog or list open over the view, a row's
+ * "열기" in the middle or beside, or one beside a menu or window open on top — a
+ * row's center peek, a template's being edited, the automation window, a
+ * toolbar's menu, the view bar's menus — that closes only it
+ * (pressBesideWindow). A press beside one of the view's own windows (필터, 정렬,
+ * ⚡, 설정, 새로 만들기 ⌄, the chosen tab's menu, "N개 더 보기", "+") closes it and keeps
+ * a chosen cell, ticked rows and chosen cards, ↓ and a letter going on to
+ * them. The peek a row's "열기" opens, in the middle or beside,
+ * sets them aside while it is open and gives them back as it closes
+ * (peekSetsChoiceAside.ts). Any press while an item's menu is open closes only
+ * the menu: a right press's on a list's row, a gallery's card or a table's
+ * row, closed by a press on the page's margin, left the item chosen and
+ * focused (chosenItemFocus.ts).
  */
 export function keepsViewChoice(target: Element) {
   return Boolean(target.closest(`[role="menu"], [role="dialog"], [role="listbox"], [data-row-peek-backdrop], [data-table-row-open="center"], [data-table-row-open="side"], ${VIEW_CHOICE_KEEPING_PRESS}, ${VIEW_ADD_PRESS}`)
@@ -151,8 +125,7 @@ function pressBesideWindow(target: Element) {
 
 // An item's menu open now: one closed stays mounted, unseen and drawing no box
 // (RowContextMenuSurface keeps it in a hidden Activity), and asked as mounted it
-// kept every view's choice from any press (2026-11-24: two on a page holding an
-// inline database, three on a row's page).
+// kept every view's choice from any press.
 function itemMenuDrawn(document: Document) {
   for (const menu of document.querySelectorAll("[data-row-menu-variant]")) if (menu.getClientRects().length > 0) return true;
   return false;
@@ -163,12 +136,7 @@ function itemMenuDrawn(document: Document) {
  * `root` is in though the focus is not on them: the focus on one of that
  * view's own controls that keep its choice (VIEW_CHOICE_KEEPING_PRESS), where
  * Escape gives it back as it closes a filter's window, and the key not one
- * the control takes itself (Enter, Space, Escape). As Notion's (seen
- * 2026-11-17 at 1440 after the key only, in two tabs, a table's row ticked
- * and a filter's editor closed with Escape: with the ring on the toolbar's
- * "필터", ⌘D copied the row and chose its copy, ↓ chose the row under it and
- * Backspace moved that to the trash, the ring staying; with it on the
- * filter's pill, ⌘D the same).
+ * the control takes itself (Enter, Space, Escape).
  */
 export function choiceKeyFromControl(target: EventTarget | null, key: string, root: Element | null) {
   if (!(target instanceof Element) || !root || key === "Enter" || key === " " || key === "Escape") return false;
@@ -179,13 +147,7 @@ export function choiceKeyFromControl(target: EventTarget | null, key: string, ro
 /**
  * The control Enter was pressed on, where Enter is that control's own and
  * also the chosen rows' of the view `root` is in: one of that view's controls
- * that keep its choice (VIEW_CHOICE_KEEPING_PRESS), no key held with it. As
- * Notion's table (seen 2026-11-17 at 1440, after the key only, in two tabs at
- * different times: a row ticked and a filter's pill ringed after Escape
- * closed its window, Enter opened the pill's window and chose the row's title
- * cell, "1개 선택됨" gone; Escape then closed the window and a typed letter
- * went into that title; the toolbar's "필터" ringed, Enter hid the filter bar
- * and chose the title cell the same, the letter going into it).
+ * that keep its choice (VIEW_CHOICE_KEEPING_PRESS), no key held with it.
  */
 export function controlTakingRowsEnter(event: Pick<KeyboardEvent, "key" | "target" | "shiftKey" | "altKey" | "metaKey" | "ctrlKey">, root: Element | null) {
   if (!fieldEnter(event) || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey || !(event.target instanceof Element) || !root) return null;
@@ -201,18 +163,13 @@ export function chooseAllKey(event: Pick<KeyboardEvent, "key" | "code" | "metaKe
 /**
  * ⌘A on a view's chosen items, or on a part of one of its items: a database
  * that is its page's chooses every item it shows (`chooseAll`), each line of
- * a grouped view's row, as Notion's do (seen 2026-11-24 at 1440, dpr 2, in
- * two tabs at different times, after the key only: a table grouped by tags
- * "7개 선택됨" from a ticked row, 4 with a group folded, a plain one 5, a
- * list, a board's every card in every column and a gallery, a second ⌘A the
- * same and Escape letting all go; with none chosen, from the page itself or
- * a row's box Escape left the ring on, the same). An inline one hands ⌘A to
- * the page around it, which chooses all its blocks as its own ⌘A does, and
- * lets its own go (`letGo`): Notion's inline table and list, a row ticked or
- * an item chosen from its handle's menu, chose the page's blocks, the
- * database's among them, and no row (seen the same day in two tabs); a row's
- * box keeping the ring with none chosen, the same. Where no page takes it (a
- * view drawn apart from a page's blocks), the view chooses its items.
+ * a grouped view's row. An inline one hands ⌘A to the page around it, which
+ * chooses all its blocks as its own ⌘A does, and lets its own go (`letGo`):
+ * an inline table and list, a row ticked or an item chosen from its
+ * handle's menu, choose the page's blocks, the database's among them, and no
+ * row; a row's box keeping the ring with none chosen, the same. Where no
+ * page takes it (a view drawn apart from a page's blocks), the view chooses
+ * its items.
  */
 export function chooseAllInView(root: HTMLElement | null, ownPage: boolean, chooseAll: () => void, letGo: () => void) {
   if (!ownPage && root && !root.dispatchEvent(new CustomEvent(VIEW_CHOICE_PAGE_ALL, { bubbles: true, cancelable: true }))) letGo();
@@ -234,20 +191,19 @@ export function chooseInView(holder: Element | null, edge: ViewChoiceIn["edge"])
 }
 
 /**
- * How ↑ and ↓ start a view's choice with nothing chosen, as Notion's views
- * do (seen 2026-11-12): from the page itself, ↓ chooses the first item and ↑
- * the last on a database that is its page's, a press on its empty room
- * included; after Escape let a choice go,
- * either chooses again the item it ended on (Notion's table: 행 3 let go,
- * ↓ chooses 행 3); and, where `afterBox` says so, ↓ chooses the first item
- * after a box drawn from the view's empty room chose nothing, inline too
- * (Notion's board). An inline view leaves the rest to its page, whose
- * blocks ↑ ↓ walk into and out of it (VIEW_CHOICE_IN, VIEW_CHOICE_OUT): an
- * inline table's empty box hands ↓ to the page, which chooses its first
- * block (Notion's, seen 2026-11-12). `choose` chooses one item and shows it.
- * ⌘A with none chosen goes as chooseAllInView says (`chooseAll` choosing
- * every item): from the page itself on a database that is its page's, or
- * from an item's own part, as a row's box Escape left the focus on.
+ * How ↑ and ↓ start a view's choice with nothing chosen: from the page
+ * itself, ↓ chooses the first item and ↑ the last on a database that is its
+ * page's, a press on its empty room included; after Escape let a choice go,
+ * either chooses again the item it ended on (행 3 let go, ↓ chooses 행 3);
+ * and, where `afterBox` says so, ↓ chooses the first item after a box drawn
+ * from the view's empty room chose nothing, inline too (a board). An inline
+ * view leaves the rest to its page, whose blocks
+ * ↑ ↓ walk into and out of it (VIEW_CHOICE_IN, VIEW_CHOICE_OUT): an inline
+ * table's empty box hands ↓ to the page, which chooses its first block.
+ * `choose` chooses one item and shows it. ⌘A with none chosen goes as
+ * chooseAllInView says (`chooseAll` choosing every item): from the page
+ * itself on a database that is its page's, or from an item's own part, as a
+ * row's box Escape left the focus on.
  */
 export function useViewChoiceStart({ root, order, empty, choose, chooseAll, head, ownPage, afterBox = false, enabled = true }: {
   root: RefObject<HTMLElement | null>;
@@ -278,7 +234,7 @@ export function useViewChoiceStart({ root, order, empty, choose, chooseAll, head
       const down = event.key === "ArrowDown", target = event.target as HTMLElement | null;
       // Only from the page itself, a field's, a menu's or a peek's focus keeping its keys; a
       // database that is its page holds its page's focus from a press on its empty room. A peek
-      // over it holding the keys keeps them: its page takes them (startPageChoice), as Notion's.
+      // over it holding the keys keeps them: its page takes them (startPageChoice).
       const onPage = (!target || target === document.body || target === document.documentElement
         || (ownPage && Boolean(root.current && target.contains(root.current)) && !target.isContentEditable))
         && keysReachSurfaceOf(root.current);

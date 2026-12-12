@@ -12,7 +12,7 @@ import type { PageHistoryDatabase } from "@/pageHistoryWire.generated";
 import { useProductPages } from "./product/productPagesContext";
 import { DatabaseViewList } from "./database/DatabaseViewList";
 import { databaseViewLabels } from "./database/databaseViewLabels";
-import { reckonedViewTabWidth, VIEW_TAB_ROOM, visibleDatabaseViewTabs } from "./database/databaseViewModel";
+import { useDrawnViewTabWidths } from "./database/drawnViewTabWidths";
 import { ViewTypeIcon, viewDisplayName } from "./database/databaseViewShared";
 import { dataSourceDisplayTitle } from "./editor/databaseTitles";
 import { PageHistoryDatabaseKind, pageHistoryDrawsKind } from "./PageHistoryDatabaseKinds";
@@ -24,8 +24,8 @@ import styles from "./PageHistoryInlineDatabase.module.css";
 
 /**
  * An inline database's tools in a version's preview, muted and not to be
- * pressed, as Notion's preview (seen 2026-11-07): at its name's end, or, for
- * one of several sources, at its tabs' end (seen 2026-11-30).
+ * pressed: at its name's end, or, for
+ * one of several sources, at its tabs' end.
  */
 export function PageHistoryDatabaseTools() {
   return (
@@ -43,9 +43,7 @@ export function PageHistoryDatabaseTools() {
 // The tab chosen in a version's preview is the person's view of that
 // database, as a tab chosen on the database is (databaseViewChoice): the
 // preview opens on it, and the database shows the one chosen there, which
-// undo doesn't take back (Notion's, seen 2026-11-30 twice: a view chosen in a
-// version's preview was the database's own once the page drew again, ⌘Z
-// left it, and the history opened on it). Chosen in one version, it stays
+// undo doesn't take back. Chosen in one version, it stays
 // in the others and in the restore window's preview. Where no one is signed
 // in, or for a view with no ID, the history keeps it alone, by block.
 const chosenTabs = new Map<string, number>();
@@ -70,8 +68,7 @@ export function severalSources(database: PageHistoryDatabase) {
 
 /**
  * Whether a version's inline database stands under a bar of its tabs: of
- * several sources, or of one with several views ("Default view | 피드" in
- * Notion's preview, seen 2026-11-30 twice), its tools at the bar's end.
+ * several sources, or of one with several views, its tools at the bar's end.
  */
 export function viewTabsShown(database: PageHistoryDatabase) {
   return severalSources(database) || (database.views?.length ?? 0) > 1;
@@ -104,7 +101,7 @@ function useShownTab(database: PageHistoryDatabase) {
 
 /**
  * A version's database's name in its preview: of one of several sources, the
- * shown tab's source's, as Notion's (seen 2026-11-30); a linked one's after
+ * shown tab's source's; a linked one's after
  * "↗", 20px and 4px before it (measured the same day, 1440 wide at dpr 1).
  */
 export function PageHistoryDatabaseName({ database, fallback }: { database: PageHistoryDatabase; fallback: string }) {
@@ -121,9 +118,7 @@ export function PageHistoryDatabaseName({ database, fallback }: { database: Page
 /**
  * The tabs of a version's database of several sources; only they answer
  * the pointer in its preview. Where they don't all fit they fold as the
- * database's own tabs do (visibleDatabaseViewTabs), as Notion's preview's
- * (seen 2026-11-30 in Chrome at dpr 1: at 1440 four tabs and "3개 더 보기"
- * in a 710px line, at 860 the chosen view alone as "〈view〉 ⌄"): either
+ * database's own tabs do (visibleDatabaseViewTabs): either
  * opens its views 4px under it, searchable, the chosen one ticked, with no
  * handle, "⋯" or "새 보기", and choosing one shows its tab.
  */
@@ -147,9 +142,19 @@ export function PageHistorySourceTabs({ database }: { database: PageHistoryDatab
   const allShown = useRef(true);
   const views = tabs.map((view, at): GraphView => ({ id: String(at), dataSourceId: view.dataSourceId ?? "", type: view.type as GraphView["type"],
     name: view.name, position: "", config: {} }));
-  const shown = room !== null ? visibleDatabaseViewTabs(views, String(index), room, VIEW_TAB_ROOM, "both",
-    (view) => reckonedViewTabWidth(viewDisplayName(view), "both"), allShown.current) : { visible: views.map(({ id }) => id), overflow: [], collapsed: false };
+  // Each tab folds as drawn (useDrawnViewTabWidths), noted once a new set stands.
+  const drawnTabs = useDrawnViewTabWidths("both"), drawnSet = useRef("");
+  const shown = room !== null ? drawnTabs.tabs(views, String(index), room, viewDisplayName, allShown.current)
+    : { visible: views.map(({ id }) => id), overflow: [], collapsed: false };
   useLayoutEffect(() => { allShown.current = !shown.collapsed && shown.overflow.length === 0; });
+  useLayoutEffect(() => {
+    const root = rootRef.current, set = `${shown.visible.join("|")}|${shown.overflow.length}|${room}`;
+    if (!root || shown.collapsed || set === drawnSet.current) return;
+    drawnSet.current = set;
+    const drawn = [...root.querySelectorAll(":scope > [role=tab]")];
+    drawnTabs.note(shown.visible.flatMap((id, at) => drawn[at] ? [[id, drawn[at]] as const] : []),
+      root.querySelector(":scope > [data-view-overflow-more]"), parseFloat(getComputedStyle(root).columnGap) || 0);
+  });
   const menuPlace = usePopoverPlacement(menuRef, menu ? (size, viewport) => placeAround(menu, size, viewport, { gap: 4 }) : null, [menu], undefined,
     { kind: "menu", onEscape: () => setMenu(null), onOutsidePress: () => setMenu(null), returnFocusRef: openerRef, inside: () => [openerRef.current] });
   const open = (element: HTMLElement) => {
@@ -177,7 +182,7 @@ export function PageHistorySourceTabs({ database }: { database: PageHistoryDatab
         ) : null;
       })}
       {!shown.collapsed && shown.overflow.length > 0 ? (
-        <button type="button" className={`${styles.tab} ${styles.more}`} aria-haspopup="menu" aria-expanded={Boolean(menu)}
+        <button type="button" className={`${styles.tab} ${styles.more}`} aria-haspopup="menu" aria-expanded={Boolean(menu)} data-view-overflow-more
           onClick={(event) => open(event.currentTarget)}>{labels.moreViews(shown.overflow.length)}</button>
       ) : null}
       {menu && typeof document !== "undefined" ? createPortal(
@@ -208,8 +213,7 @@ type TableMarks = {
  * A version's database's table: of one of several sources, the chosen tab's
  * source's then, with what the version changed in it. A linked tab's shows
  * faded under a word that the version doesn't keep what a linked database
- * holds, as Notion's (seen 2026-11-30 in Chrome, measured 1440 wide at dpr
- * 1): the rows the version holds of its source, whose database is on the
+ * holds: the rows the version holds of its source, whose database is on the
  * same page, none of one elsewhere (page_history_database_sources.go).
  */
 export function PageHistoryShownTable({ database, live, asView, rowChanges, renamedProperties, colorOf, workspaceId }: TableMarks & { database: PageHistoryDatabase }) {
@@ -239,8 +243,7 @@ export function PageHistoryShownTable({ database, live, asView, rowChanges, rena
 
 /**
  * An inline database's table in a version's preview; one of several sources
- * stands under a bar of its tabs, as Notion's (seen 2026-11-30 in two tabs,
- * a synthetic database of two sources): its views as tabs, the first open at
+ * stands under a bar of its tabs: its views as tabs, the first open at
  * first, and its tools at the bar's end; choosing a tab shows that source's
  * table then, its rows as the version had them, and names the database by
  * that source. A full-page one's tabs do the same (PageHistoryDatabasePage).

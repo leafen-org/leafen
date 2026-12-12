@@ -182,7 +182,7 @@
   "placeMapSmaller": "הקטנת המפה",
   "placeSearchOffer": "הפעלת חיפוש מקומות",
   "placeSearchOfferNote": "מילות החיפוש נשלחות ל-Photon, השרת הציבורי של komoot.",
-  "placeSearchOfferFailed": "לא ניתן היה להפעיל את חיפוש המקומות. אפשר להפעיל אותו בהגדרות ← שרת ← מפה.",
+  "placeSearchOfferFailed": "לא ניתן היה להפעיל את חיפוש המקומות. אפשר להפעיל אותו בניהול השרת ← מפה.",
   "editProperty": "עריכת מאפיין",
   "deadline": {
     "label": "מועד אחרון שאסור לפספס",
@@ -241,9 +241,15 @@
   "newRelatedPage": "יצירת דף קשור חדש",
   "newPageTitle": "יש להזין כותרת...",
   "relationMoveHere": "להעביר את הקישור של הדף הזה אל {{name}}?",
-  "relationMoveLeaves": "הקישור שלו אל {{database}} יוסר.",
+  "relationMoveLeaves": "הקישור אל {{name}} יוסר.",
   "relationMoveContinue": "המשך",
   "relationMoveHint": "דף במאגר ידע זה יכול להיות מקושר לרשומה אחת בלבד.",
+  "subitemCycle": {
+    "self": "פריט לא יכול להיות פריט ראשי או משני של עצמו.",
+    "related": "שני הפריטים האלה כבר פריט ראשי ופריט משנה. פריט לא יכול להיות גם מעל וגם מתחת לאותו פריט.",
+    "loop": "קישור כזה ייצור קשר מעגלי בין הפריטים. פריט לא יכול להיות פריט משנה של פריטי המשנה שלו.",
+    "ok": "אישור"
+  },
   "renamePage": "שינוי שם הדף",
   "linkAnotherPage": "קישור לדף נוסף",
   "addPage": "הוספת דף",

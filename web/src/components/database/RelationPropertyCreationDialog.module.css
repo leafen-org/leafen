@@ -1,9 +1,9 @@
-/* The relation creation window, as Notion's (seen 2026-11-02 at 1280px): a
-   290px window, "관계형 대상" — a search and the existing data sources — then
-   "새 관계형": the name, a row each for the database, the limit and the
-   related property's switch, and the blue button. Opened by a new property's
-   button or line (a row's page, the layout builder's "+"), it has no head:
-   the search, or the name, first (seen 2026-11-14). */
+/* The relation creation window (at 1280px): a 290px window, "관계형 대상" — a
+   search and the existing data sources — then "새 관계형": the name, a row
+   each for the database, the limit and the related property's switch, and
+   the blue button. Opened by a new property's button or line (a row's page,
+   the layout builder's "+"), it has no head: the search, or the name,
+   first. */
 .relationCreateOverlay {
   position: fixed;
   inset: 0;
@@ -74,7 +74,7 @@
 }
 /* Listing the databases again from "새 관계형", a "←" before the name: 24×22
    and 6px round, 10px in and 14px down, its 16px arrow in the value's grey,
-   the name 8px after it (Notion's, seen 2026-11-16 at 1440). */
+   the name 8px after it. */
 .relationCreateHeader[data-back="true"] {
   display: flex;
   align-items: flex-start;
@@ -197,8 +197,7 @@
   outline: none;
 }
 /* "결과 없음" as a line of the list, from where its head starts, in the
-   head's 12px grey, as Notion's (seen 2026-11-16 at 1440: a 26.8px row of
-   4px by 8px, its words 12px/16.8 at the head's start in its colour). */
+   head's 12px grey. */
 .relationCreateEmpty {
   padding: 4px 8px;
   color: var(--text-secondary);
@@ -248,16 +247,15 @@
 .relationCreateSwitch > [data-switch-mark] {
   margin-inline-start: auto;
 }
-/* Its rows 28px apart, as Notion's here (seen 2026-11-14: 55, 83, 111 under
-   the name), not the 29 of a property's settings (PropertySettingRow). */
+/* Its rows 28px apart, not the 29 of a property's settings
+   (PropertySettingRow). */
 .relationCreateRows .relationCreateRow {
   margin-bottom: 0;
 }
-/* "관계형 대상"'s value is its target's mark with its name right after it,
-   no room between them, its own icon or the cylinder alike (Notion's, seen
-   2026-11-15 in Chrome 1440: the 20px box's end the name's start) — not a
-   property setting's 5px, nor the 4px and 2px of a relation's settings,
-   whose target is a link (PropertyRelationConfig). */
+/* "관계형 대상"'s value is its target's mark with its name right after it, no
+   room between them, its own icon or the cylinder alike — not a property
+   setting's 5px, nor the 4px and 2px of a relation's settings, whose
+   target is a link (PropertyRelationConfig). */
 .relationCreateRows .relationCreateRow > [data-property-setting-value] {
   gap: 0;
 }
@@ -300,6 +298,27 @@
 .relationCreateSubmit:disabled {
   opacity: 0.45;
 }
+/* The guide's row under the button: 4px in from the window and 4 under the
+   button's band, 28px high, its 20px circled "?" 8 in and its words 8 after
+   it, both in the secondary grey. */
+.relationCreateGuide {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  margin: 4px 4px 0;
+  padding-inline: 8px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 16.8px;
+}
+.relationCreateGuide:hover,
+.relationCreateGuide:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
 @media (max-width: 720px) {
   .relationCreateOverlay {
     place-items: start center;
@@ -307,7 +326,7 @@
   }
 }
 
-/* The switch's name with its ⓘ 6px after it, as Notion's "양방향 관계형 ⓘ". */
+/* The switch's name with its ⓘ 6px after it. */
 .relationCreateLabel {
   display: flex;
   align-items: center;
@@ -318,7 +337,7 @@
   flex: none;
   color: var(--text-tertiary);
 }
-/* Its mark in a 20px place as the other rows', its name 40px in (seen 2026-11-14). */
+/* Its mark in a 20px place as the other rows', its name 40px in. */
 .relationCreateSwitchIcon {
   display: inline-flex;
   flex: 0 0 20px;

@@ -244,8 +244,8 @@ func signupAddressAdmission(app core.App, email string) (signupAdmission, error)
 // administratorSignupContactRunes is how long the sign-up contact may be.
 const administratorSignupContactRunes = 300
 
-// describeSignupInvitation is what an invitation's mail says (Notion's
-// names who invited, to what, and their note), on its first screen for whoever
+// describeSignupInvitation is what an invitation's mail says (who invited,
+// to what, and their note), on its first screen for whoever
 // holds its link, so a server without mail loses none of it. A link anyone may
 // have been given names only its workspace: no one in particular invited them.
 func describeSignupInvitation(app core.App, token string, join accountJoin, response *signupInvitationResponse) error {
@@ -294,8 +294,8 @@ func describeSignupInvitation(app core.App, token string, join accountJoin, resp
 }
 
 // readSignupInvitation is what the sign-up page shows for an invitation in
-// its address, as Notion's invitation link opens sign-up for the address it
-// was sent to: an email invitation's address, which the token already
+// its address, an invitation link opening sign-up for the address it was
+// sent to: an email invitation's address, which the token already
 // carries, or nothing for an invite link. One that admits nothing reads as
 // such.
 func readSignupInvitation(event *core.RequestEvent) error {

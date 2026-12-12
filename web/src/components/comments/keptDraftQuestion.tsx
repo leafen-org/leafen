@@ -8,8 +8,6 @@ export type KeptCommentDraft = { back(): void; drop(): void };
 
 // One draft is kept at a time, wherever it was written — a page's text or a
 // database value's words: starting any new comment asks about it first
-// (Notion's, seen 2026-11-12: a page's kept draft asked when a cell's
-// "댓글" was pressed).
 let kept: { owner: string; draft: KeptCommentDraft } | null = null;
 
 /** Keeps `owner`'s draft as the one a new comment asks about; null lets it go. */
@@ -34,8 +32,8 @@ export function startNewComment(start: () => void) {
 }
 
 /**
- * Notion's question when a new comment is started while a draft is kept
- * (seen 2026-11-12, a value's words and a page's text alike): its comment
+ * The question when a new comment is started while a draft is kept:
+ * its comment
  * mark with a yellow dot, "댓글 초안 작성을 완료하시겠습니까?", what starting
  * another does, a blue "초안으로 돌아가기" over a red-outlined "삭제".
  */

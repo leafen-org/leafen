@@ -22,5 +22,5 @@
   "pending": "You asked to join. You can get in once a workspace owner approves.",
   "alreadyMember": "You’re already a member of this workspace.",
   "open": "Open workspace",
-  "serverAdminSeesAll": "This server’s administrators can see everything on the server."
+  "serverAdminSeesAll": "This server’s administrators manage accounts and how people log in, and back up the whole server."
 }

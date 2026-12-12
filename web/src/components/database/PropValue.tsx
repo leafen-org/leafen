@@ -15,8 +15,9 @@ import { cardShowsPageIcon } from "./CardTitleIcon";
 import { chipStyle } from "./colors";
 import { formatTimestampForProperty } from "./dateUtils";
 import { CardDateValue } from "./DateValueMarks";
+import { FormulaErrorValue } from "./FormulaErrorValue";
 import {
-  evaluateFormula,
+  evaluateFormulaRun,
   evaluateRollupCheckboxes,
   evaluateRollupWithComputedDisplay,
   formulaDisplay,
@@ -84,11 +85,11 @@ const MARK_ROOMS: Readonly<Record<string, string>> = { person: "chips", relation
 
 /** Read-only display of a row's value for a property (used by list/gallery/board); an app's cell where an app draws it. */
 export function PropValue(props: PropValueProps) {
-  // A value with an open discussion is marked on a card as in its table's cell (Notion's, seen 2026-11-03).
+  // A value with an open discussion is marked on a card as in its table's cell.
   const discussed = useCellDiscussed(props.row.id, props.prop.id);
   const value = !props.prop.config?.appEditor ? <LeafenPropValue {...props} />
     : <AppPropertyCell row={props.row} prop={props.prop} editable={false} onSet={() => undefined} fallback={<LeafenPropValue {...props} />} />;
-  // One mark round the whole value, as Notion's card (seen 2026-11-11): 4px round people and pages, 2px round options.
+  // One mark round the whole value, as a card has it: 4px round people and pages, 2px round options.
   const room = MARK_ROOMS[props.prop.type];
   return discussed && props.presentation !== "rowDetail"
     ? <span className={styles.discussedValue} data-property-discussed="true" data-mark-room={room}>{value}</span> : value;
@@ -114,9 +115,9 @@ function LeafenPropValue({
   linksOpen?: boolean;
   onOpenPage?: (pageId: string) => void;
   pageHrefForRelation?: (pageId: string) => string;
-  presentation?: "default" | "rowDetail";
+  presentation?: "default" | "rowDetail" | "card"; // A card's line lies the frame's way, its words their own (ownWords "cell").
   titleIcon?: TitleIconMode;
-  /** A card whose values stack names its checkbox beside it, as Notion's board, gallery and calendar cards (seen 2026-11-05). */
+  /** A card whose values stack names its checkbox beside it, gallery and calendar cards. */
   checkboxName?: boolean;
 }) {
   const { t } = useTranslation(["propValue", "common", "tableView", "topBar"]);
@@ -171,8 +172,7 @@ function LeafenPropValue({
   };
 
   // A page's property list shows a plain value in the page's 14px words,
-  // not a card's 12px grey (2026-10-24: a number on a reader's page and in
-  // the layout builder's preview).
+  // not a card's 12px grey.
   const rowDetail = presentation === "rowDetail";
   const field = rowDetail ? `${styles.cardField} ${styles.rowPropertyFieldValue}` : styles.cardField;
 
@@ -315,10 +315,9 @@ function LeafenPropValue({
       return <span className={styles.cardField} data-rollup-no-access>{t("propValue:noAccess")}</span>;
     }
     const target = targetProps.find((property) => property.id === prop.config?.rollupTargetPropertyId);
-    // Pages shown as they are are those pages, as a relation's on a card
-    // (Notion's, seen 2026-11-12: "셋째" and "첫 관련 page 이름" with their
-    // icons, not their names as words), each a link to its page where a
-    // value's links open (RollupPageLinks); until each is loaded, words.
+    // Pages shown as they are are those pages, as a relation's on a
+    // card, each a link to its page where a value's links open
+    // (RollupPageLinks); until each is loaded, words.
     const rolledFunction = rollupShownFunction(prop.config) ?? "show_original";
     const rolledIds = relationProp && (rolledFunction === "show_original" || rolledFunction === "show_unique")
       ? rolledUpPageIds(row, relationProp, target, pagesById, context.bounds.rollup) : null;
@@ -333,12 +332,12 @@ function LeafenPropValue({
       <span key={key} className={styles.chip} style={chipStyle(option.color)} {...ownWords()} data-status-chip={status ? "" : undefined} data-rollup-option>
         <span className={styles.chipText}>{option.name}</span></span>
     ))}</>;
-    // Checkboxes shown as they are are their boxes, as Notion's (seen 2026-11-12).
+    // Checkboxes shown as they are are their boxes.
     const checks = rollupMayShowCheckboxes(targetProps, prop) ? evaluateRollupCheckboxes({
       row, prop, sourceProps, targetProps, pagesById, propsByDb, bounds: context.bounds,
     }) : null;
-    // A share it doesn't count is empty on a card, as Notion's leaves it off
-    // (seen 2026-11-12), though a table and a page show its boxes.
+    // A share it doesn't count is empty on a card, though a table and a page
+    // show its boxes.
     const shownFunction = rollupShownFunction(prop.config);
     if (checks && !rowDetail && (shownFunction === "percent_empty" || shownFunction === "percent_not_empty")) return null;
     if (checks) return <span className={styles.cardField} data-rollup-checks>{checks.map((checked, index) => (
@@ -364,14 +363,10 @@ function LeafenPropValue({
   }
   if (prop.type === "formula") {
     if (!formulaRelatedReady(row, prop, sourceProps, { propsByDb, pagesById, hydrated: context.hydratedRelationTargetIds, bounds: context.bounds.rollup })) return null; // Not worked out without the pages it reads.
-    const display = formulaDisplay(row, prop, context.bounds, untitledPageDisplayTitle("page"), () => evaluateFormula({
-      row,
-      prop,
-      props: sourceProps,
-      pagesById,
-      propsByDb,
-      bounds: context.bounds,
-    }));
+    const ran = evaluateFormulaRun({ row, prop, props: sourceProps, pagesById, propsByDb, bounds: context.bounds });
+    // One reading itself, by itself or through other formulas, says so on every page (FormulaErrorValue).
+    if (ran.run?.key === "cycle") return <span className={styles.cardField}><FormulaErrorValue /></span>;
+    const display = formulaDisplay(row, prop, context.bounds, untitledPageDisplayTitle("page"), () => ran.value);
     if (display.checked !== undefined) {
       return (
         <span className={styles.cardField}>
@@ -384,13 +379,13 @@ function LeafenPropValue({
         </span>
       );
     }
-    // A list of true or false alone, a box each, as a rollup's (Notion's, seen 2026-11-12).
+    // A list of true or false alone, a box each, as a rollup's.
     if (display.checks) return <span className={styles.cardField} data-formula-checks>{display.checks.map((checked, index) => (
       <span key={index} className={styles.cardCheckbox} data-checked={checked ? "true" : undefined}
         aria-label={checked ? t("propValue:checkbox.checked") : t("propValue:checkbox.unchecked")}>
       </span>
     ))}</span>;
-    // People alone show as a person property's, pages alone as a relation's (Notion's, seen 2026-11-12).
+    // People alone show as a person property's, pages alone as a relation's.
     if (display.people?.length) return <PersonValues ids={display.people} currentUserId={context.userId} />;
     const formulaPages = (display.pages ?? []).flatMap((id) => pagesById[id] ? [pagesById[id]] : []);
     if (display.pages?.length && formulaPages.length === display.pages.length) return (
@@ -438,10 +433,10 @@ function LeafenPropValue({
     const shown = host + path;
     const words = path ? <>{host}<span className={styles.urlPath}>{path}</span></> : shown;
     // The value is the link, inline over a faint line, as a table's; on a card
-    // it opens the link, not the card (seen 2026-11-03 on a gallery card). A
-    // URL that holds no link reads as plain text (propertyLinks.ts).
+    // it opens the link, not the card. A URL that holds no link reads as plain
+    // text (propertyLinks.ts).
     return (
-      <span className={`${styles.cardField} ${styles.cardLinkField}`} title={shown !== text ? text : undefined} {...ownWords("ltr")}>
+      <span className={`${styles.cardField} ${styles.cardLinkField}`} title={shown !== text ? text : undefined} {...ownWords(presentation === "card" ? "ltrCell" : "ltr")}>
         {linksOpen && link?.href ? (
           <a
             className={styles.cardLink}
@@ -467,14 +462,14 @@ function LeafenPropValue({
         : styles.cardField;
     const spans = rowCellSpans(row, prop.id, text);
     return (
-      <span className={className} data-row-property-text={presentation === "rowDetail" ? "true" : undefined} {...ownWords()}>
-        {spans ? <RichTextCellText spans={spans} interactive={interactive} /> : text}
+      <span className={className} data-row-property-text={presentation === "rowDetail" ? "true" : undefined} {...ownWords(presentation === "card" ? "cell" : "words")}>
+        <span data-own-words-line="">{spans ? <RichTextCellText spans={spans} interactive={interactive} /> : text}</span>
       </span>
     );
   }
 
   if (prop.type === "button") {
-    // A database button shows its own name, as Notion's: the one its automation's head gave it, else its property's.
+    // A database button shows its own name: the one its automation's head gave it, else its property's.
     const label = databaseButtonLabel(prop);
     return label ? <span className={styles.cardField} data-structured-property="button">{label}</span> : null;
   }

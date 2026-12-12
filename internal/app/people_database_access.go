@@ -9,9 +9,8 @@ import (
 )
 
 // Who opens the pages of a workspace's People database (people_database.go),
-// which no share or teamspace reaches: its owner changes it, as
-// Notion's People lets only its owner add and write properties (seen
-// 2026-11-15); its members read it; a restricted member reads only their own
+// which no share or teamspace reaches: its owner changes it, adding and
+// writing properties; its members read it; a restricted member reads only their own
 // row's page, and not the database itself, so no list of its rows — a query,
 // a relation's choices, an export — names anyone else to them; a guest reads
 // none of it, but for an app People's page is connected to, which reads it
@@ -94,22 +93,18 @@ func authorizePeopleDatabasePage(app core.App, principalID string, page *core.Re
 	case authorization.Role == workspaceRoleOwner:
 		role = pageAccessRoleFullAccess
 	case authorization.Restricted:
-		// A restricted member reads their own person's page alone, as
-		// Notion's restricted member finds only their own by "People" and
-		// gets "사용 권한 없음" on People and on others' pages (seen
-		// 2026-11-16 in Chrome, a free workspace's restricted member, in two
-		// tabs at two times).
+		// A restricted member reads their own person's page alone, finding
+		// only their own by "People" and getting "사용 권한 없음" on People and on
+		// others' pages.
 		role = pageAccessRoleNone
 		if row && personID != "" && personID == principalID {
 			role = pageAccessRoleView
 		}
 	}
-	// A person's page lowered on its share window is unlinked from People's
-	// rule, which then lets no one read it: as Notion's person page, whose
-	// "<workspace>의 모든 사용자" row notes that its access comes from People
-	// and that changing it narrows who reaches the page, and whose role menu,
-	// "초대받은 사용자만" and "제거" change it as a page above's (seen 2026-11-16 in Chrome at 1440, in two tabs at
-	// two times). The page's own shares, the lowered role among them
+	// rule, which then lets no one read it: a person page's "<workspace>의 모든
+	// 사용자" row notes that its access comes from People and that changing it
+	// narrows who reaches the page, and its role menu, "초대받은 사용자만" and
+	// "제거" change it as a page above's. The page's own shares, the lowered role among them
 	// (pageInheritedShareRoles), say who opens it from then on.
 	reads := role >= pageAccessRoleView
 	if row && reads && role < pageAccessRoleFullAccess {
@@ -122,10 +117,9 @@ func authorizePeopleDatabasePage(app core.App, principalID string, page *core.Re
 		}
 	}
 	// A person's page raises the role of those People lets read it by a
-	// share of its own — everyone in the workspace, a group, a person — as
-	// Notion's person page lets its owners give everyone more than reading
-	// (seen 2026-11-16: its "<workspace>의 모든 사용자" role offers 전체·편집·
-	// 댓글·읽기 허용); before, the role chosen there changed nothing. Those
+	// share of its own — everyone in the workspace, a group, a person — its
+	// "<workspace>의 모든 사용자" role offering 전체·편집·댓글·읽기 허용; before,
+	// the role chosen there changed nothing. Those
 	// People keeps the page from stay out: a restricted member is not invited
 	// to another's person page at all (people_page_invites.go).
 	if row && reads && role < pageAccessRoleFullAccess {
@@ -186,8 +180,8 @@ func peopleRowOfPerson(app core.App, workspaceID, userID string) (string, error)
 
 // refusePeopleDatabaseGeneralAccessChange refuses opening People's database
 // page wider: its owners hold it and its members read it by People's own
-// rule, which its share window names and no one changes there, as Notion's
-// (seen 2026-11-16). A share or a web link made there before is still taken
+// rule, which its share window names and no one changes there. A share or
+// a web link made there before is still taken
 // off. A person's page raises its members' role by a share of its own, which
 // People's rule reads, and lowers it by unlinking (authorizePeopleDatabasePage).
 func refusePeopleDatabaseGeneralAccessChange(app core.App, authorization pageAuthorization, input publicMutationInput) error {

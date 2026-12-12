@@ -14,10 +14,9 @@ func databaseAutomationTriggerMatches(
 	added := eventType == databaseAutomationTriggerRowAdded
 	changed := map[string]struct{}{}
 	for _, propertyID := range strings.Split(changedPropertyIDs, "\x00") {
-		// A page added with a property's value edits it, as Notion's do (seen
-		// 2026-10-24: a page duplicated with Stage Won runs "Stage = Won" and
-		// "편집된 모든 속성", and with "모든" page added and Stage = Won only
-		// such a page does); one added empty edits none.
+		// A page added with a property's value edits it (a page duplicated with
+		// Stage Won runs "Stage = Won" and "편집된 모든 속성", and with "모든" page
+		// added and Stage = Won only such a page does); one added empty edits none.
 		if value, present := values[propertyID]; propertyID != "" && (!added || !databaseAutomationRowValueEmpty(value, present)) {
 			changed[propertyID] = struct{}{}
 		}

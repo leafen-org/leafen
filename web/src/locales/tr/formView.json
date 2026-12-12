@@ -7,6 +7,7 @@
   "closed": "Form kapandı",
   "choose": "Seçin",
   "copyLink": "Form bağlantısını kopyala",
+  "embedForm": "Bu formu göm",
   "copyLinkFailed": "Form bağlantısı kopyalanamadı",
   "description": "Açıklama",
   "duplicateQuestion": "Soruyu çoğalt",
@@ -67,7 +68,8 @@
   "questionType": "Soru türü",
   "linkedProperty": "Bağlantılı özelliği görüntüle",
   "shareForm": "Formu paylaş",
-  "noticeWeb": "Bağlantıya sahip olan herkes bu formu doldurabilir.",
+  "noticeWeb": "Bu form herkese açık olduğundan, bağlantısına sahip olan herkes yanıtlayabilir.",
+  "publicFormCaution": "Parolaları veya gizli tuttuğunuz başka şeyleri bu forma yazmayın.",
   "noticeWorkspace": "Bu formu yalnızca bu çalışma alanının üyeleri doldurabilir.",
   "noticeWorkspaceNamed": "Bu form yalnızca {{workspace}} üyelerine açık.",
   "noticeClosed": "Bu form kapalı ve yeni yanıt kabul etmiyor.",
@@ -118,6 +120,7 @@
   "responseCopy": "E-postama kopya gönder",
   "responseCopyPhone": "Kopya gönder",
   "responseCopySent": "E-postanıza bir kopya gönderildi",
+  "responseCopySentTo": "{{address}} adresine bir kopya gönderildi.",
   "responseCopyFailed": "Kopya gönderilemedi. Birazdan tekrar deneyin.",
   "buttonColorDefault": "Varsayılan",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Kırmızı"
   },
   "optionName": "Seçenek adı",
+  "dragOption": "{{name}} öğesini taşımak için sürükleyin.",
   "removeOption": "Seçeneği sil",
   "optionNameNoComma": "Bir seçeneğin adında virgül olamaz.",
   "addOption": "Seçenek ekle",

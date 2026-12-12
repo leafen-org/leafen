@@ -11,24 +11,20 @@ import (
 )
 
 // A database with two or more sources is listed by search once for each
-// source, as Notion's search lists it (seen 2026-11-11: "A 및 B / 🗄 A" and
-// "A 및 B / 🗄 B", each source's own icon in place of the cylinder where it
-// has one (seen 2026-11-15), the database's own name before the "/" once it
-// has one, no "데이터베이스" after it) — one held in a page's body and a
-// full-page one alike (seen 2026-12-08 in Chrome at 1440: an untitled
-// full-page database of two "qzxalpha 및 qzxbeta / 🗄 qzxalpha" and "… /
-// 🗄 qzxbeta", one named "qzxnamed / 🗄 qzxgamma"; its row opens it at that
-// source's view). The result names its sources in order, each with the
+// source ("A 및 B / 🗄 A" and "A 및 B / 🗄 B", each source's own icon in
+// place of the cylinder where it has one, the database's own name before
+// the "/" once it has one, no "데이터베이스" after it) — one held in a page's
+// body and a full-page one alike (an untitled full-page database of two
+// "qzxalpha 및 qzxbeta / 🗄 qzxalpha" and "… / 🗄 qzxbeta", one named
+// "qzxnamed / 🗄 qzxgamma"; its row opens it at that source's view). The
+// result names its sources in order, each with the
 // first view showing it there, which its row opens, and says whether the
 // database has a name of its own; without one the reader's language lists
 // its sources' names (untitledDatabaseSourcesName), one it shows from another
 // database by its linked view's name, which the source says (Linked,
 // database_source_titles.go). Only its own sources are listed by a row: one
-// it shows from another database lists none, whether its reader may open that
-// one or not, as Notion's (seen 2026-12-08 in two tabs: "qzxnamed" with a
-// linked "w3498 plain rows" listed "qzxnamed / 🗄 qzxgamma" and "… / 🗄
-// qzxdelta" for "qzxnamed", "qzx" and "plain rows" alike, to the owner of
-// both).
+// it shows from another database lists none, whether its reader may open
+// that one or not.
 
 // workspaceSearchDatabaseOf is the database a result lists apart: one held
 // in a page's body, which opens alone as its own page, and a full-page one of
@@ -73,11 +69,10 @@ func fullPageSearchDatabase(app core.App, closer func() searchMentionCloser, pag
 
 // visitedSearchDatabases are, of the pages a person visited, the full-page
 // databases of several sources, each as search lists it: the search window's
-// lead shows such a database by its sources' rows as its results do, as
-// Notion's lead does (searchLead.ts). A database held in a page's body leads
+// lead shows such a database by its sources' rows as its results do
+// (searchLead.ts). A database held in a page's body leads
 // once its reader opened it alone, a visit of its own (database_visits.go),
-// and not for its page's visit, as Notion's (seen 2026-12-08 in Chrome, two
-// tabs).
+// and not for its page's visit.
 func visitedSearchDatabases(app core.App, closer func() searchMentionCloser, pageIDs []string) (map[string]*workspaceSearchDatabaseResult, error) {
 	databases := map[string]*workspaceSearchDatabaseResult{}
 	if len(pageIDs) == 0 {
@@ -131,7 +126,7 @@ func fillWorkspaceSearchDatabaseSources(app core.App, closer func() searchMentio
 		if !source.Linked {
 			row.ViewID = pagePathView(app, database.ContainerID, source.ID)
 		}
-		// Its own icon after the "/", the cylinder where it has none (seen 2026-11-15).
+		// Its own icon after the "/", the cylinder where it has none.
 		if source.Icon != "" && source.IconType != "" && source.IconType != graphDataSourceIconNone {
 			row.Icon, row.IconType = source.Icon, source.IconType
 		}
@@ -157,9 +152,8 @@ func searchSeveralSourceWords(app core.App, containerID string) (string, error) 
 
 // searchUntitledDatabaseWords are the words an untitled full-page database
 // is found by: its sources' names, as the one rule names it by them
-// (databaseNameFrom) and as Notion's search finds it by them (seen
-// 2026-11-18: an untitled full-page database of two sources found by
-// either's name); none for one with a title or of one source, which its
+// (databaseNameFrom), an untitled full-page database of two sources found
+// by either's name; none for one with a title or of one source, which its
 // title names.
 func searchUntitledDatabaseWords(app core.App, page *core.Record, title string) string {
 	if strings.TrimSpace(title) != "" {
@@ -186,8 +180,8 @@ func searchUntitledDatabaseWords(app core.App, page *core.Record, title string) 
 // searchNamedDatabaseSourceWords are the words a full-page database of
 // several sources with a title is found by besides its title: its sources'
 // names (searchSeveralSourceWords), each source's row being found by its own,
-// as Notion's search finds "qzxnamed / 🗄 qzxdelta" by "qzxdelta" (seen
-// 2026-12-08); none for an untitled one, which they name
+// so "qzxnamed / 🗄 qzxdelta" is found by "qzxdelta"; none for an untitled
+// one, which they name
 // (searchUntitledDatabaseWords), or one of one source, which its title names.
 func searchNamedDatabaseSourceWords(app core.App, page *core.Record, title string) string {
 	if strings.TrimSpace(title) == "" {

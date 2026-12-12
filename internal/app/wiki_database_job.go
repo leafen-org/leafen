@@ -191,9 +191,8 @@ func loadWikiConversionWindow(app core.App, jobID string) ([]wikiConversionItem,
 }
 
 // wikiConversionRows writes the rows a window of pages becomes: each page's
-// title with its mentions and formatting (page_title_spans.go), as Notion's
-// wiki keeps a converted page's title (seen 2026-11-29: a bold word and a
-// page mention stayed, in its API and its table), its owner (ownerOf), and
+// title with its mentions and formatting (page_title_spans.go) — a bold word
+// and a page mention stay, in the API and the table — its owner (ownerOf), and
 // the page above it in the wiki, in the order the pages have beside one
 // another. A page that changed since the job found it stops the conversion.
 func wikiConversionRows(
@@ -244,9 +243,9 @@ func wikiConversionRows(
 }
 
 // wikiPageMaker owns a page a page's turning into a wiki takes in: whoever
-// made the page, as Notion's wiki names each converted page's maker its
-// owner, not the person converting it (seen 2026-11-17 at 1416, twice: pages
-// an integration made were owned by the integration) — a page whose maker
+// made the page, each converted page's maker its owner, not the person
+// converting it (pages an integration made are owned by the integration) — a
+// page whose maker
 // is not known, or Leafen made on its own (leafenSystemAuthorID), by the
 // person turning it into a wiki: a person value holds people.
 func wikiPageMaker(actorID string) func(page *core.Record) string {

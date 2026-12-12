@@ -4,8 +4,8 @@ import { useTranslation } from "react-i18next";
 import { activeDateLocale } from "@/lib/i18n";
 import { recentTimeStep } from "@/lib/recentTime";
 
-/** "Edited 5m ago", as Notion's top bar writes the time a page was last edited,
- * in the steps of its recent times (recentTimeStep: seen 2026-10-28 "1일 전
+/** "Edited 5m ago", the time a page was last edited in the top bar,
+ * in the steps of its recent times (recentTimeStep: "1일 전
  * 편집", four days on "10월 24일 편집"). */
 export function topBarEditedLabel(
   value: string, now: number, t: (key: string, options?: Record<string, unknown>) => string, language: string,

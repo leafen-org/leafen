@@ -1,5 +1,5 @@
-/* "다음에서 템플릿을 편집 중입니다. 〈database〉 [복제 주기 ⌄]" on Notion's
-   yellow, 44px, the database's icon gray and its name over a faint line. */
+/* "다음에서 템플릿을 편집 중입니다. 〈database〉 [복제 주기 ⌄]" on a yellow,
+   44px, the database's icon gray and its name over a faint line. */
 .templateEditorBanner {
   display: flex;
   align-items: center;
@@ -13,15 +13,13 @@
   font-size: 14px;
   font-weight: 500;
 }
-/* On a touch screen, from its start 20px in (Notion's iPad, DatabaseTemplateEditor). */
+/* On a touch screen, from its start 20px in (DatabaseTemplateEditor). */
 .templateEditorBanner[data-touch-band] {
   justify-content: flex-start;
   padding-inline: 20px;
 }
 /* A phone's on one 44px line, in 17px words on 22px lines, the mark 20 in, 4
-   before the name, 8 before "내 템플릿", the name cut short where it runs
-   long (Notion's phone, seen 2026-11-25 on a Galaxy A90's Chrome at 411 in
-   two tabs: computed 17px/22px 500, the name's nowrap, hidden and ellipsis). */
+   before the name, 8 before "내 템플릿", the name cut short where it runs long. */
 :global([data-phone="true"]) .templateEditorBanner[data-touch-band] {
   flex-wrap: nowrap;
   padding: 0 20px;
@@ -42,10 +40,10 @@
   white-space: nowrap;
 }
 /* Its 20px icon — the database mark in the secondary icon gray, or its own
-   emoji — 4px before its name, whose 20px line has Notion's faint 1px link
-   line along its foot whether the database has an icon or not (seen
-   2026-11-15, dark: the mark rgb(173, 169, 163), the line rgba(255, 255,
-   235, 0.1), with no icon and with 📘). */
+   emoji — 4px before its name, whose 20px line has a faint 1px link line
+   along its foot whether the database has an icon or not (dark: the mark
+   rgb(173, 169, 163), the line rgba(255, 255, 235, 0.1), with no icon and
+   with 📘). */
 .templateEditorBannerSource {
   display: inline-flex;
   align-items: center;
@@ -70,11 +68,16 @@
   background-repeat: repeat-x;
   background-size: 100% 1px;
 }
-/* 56 after the name, as Notion's: 8, its 24 "?" and 24 more — the "?" a
-   Help Center link, left out with its place kept (seen 2026-11-11). */
+/* 56 after the name: 8, its 24 "?" and 24 more — the "?" a Help Center
+   link, left out with its place kept. */
+/* The band's "?" in the notice's icon yellow. */
+.templateEditorBanner [data-guide-button] {
+  color: var(--c-notice-yellow-icon);
+}
+/* "복제 주기 ⌄" 24px after the band's "?". */
 .templateBannerRepeat {
   display: inline-flex;
-  margin-inline-start: 48px;
+  margin-inline-start: 16px;
 }
 .templateBannerDuplicate {
   display: inline-flex;

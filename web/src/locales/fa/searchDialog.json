@@ -47,7 +47,9 @@
     "remove": "حذف",
     "clearChosen": "پاک کردن",
     "noPages": "بدون نتیجه",
-    "unchoose": "حذف {{name}}"
+    "unchoose": "حذف {{name}}",
+    "sheet": "فیلترها",
+    "sortBy": "مرتب‌سازی بر اساس"
   },
   "date": {
     "today": "امروز",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "باز کردن در تب جدید",
-    "copyLink": "کپی پیوند",
     "commandSearch": "جستجوی دستور",
     "commandSearchEdit": "برای ویرایش میانبر کلیک کنید",
     "commandSearchTipHeader": "جستجو در همه‌جا",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "بدون نتیجه",
-    "inTrash": "ممکن است برخی نتایج در صفحات حذف‌شده باشند",
+    "inTrash": "ممکن است صفحه‌های حذف‌شده چیزی را که به دنبالش هستید داشته باشند.",
     "searchTrash": "جستجو در صفحات حذف‌شده"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "پایگاه داده",
     "databasePage": "پایگاه داده"
   },
-  "copiedResultLink": "پیوند نتیجه در کلیپ‌بورد کپی شد",
-  "newTab": {
-    "placeholder": "باز کردن در زبانه جدید…",
-    "newPage": "صفحه جدید",
-    "card": {
-      "badge": "تنظیمات",
-      "breadcrumb": "Leafen / ایجاد صفحه جدید",
-      "title": "ایجاد صفحه جدید",
-      "description": "ایجاد صفحه جدید Leafen"
-    }
-  }
+  "moreFiles_one": "و {{count}} مورد دیگر",
+  "moreFiles_other": "و {{count}} مورد دیگر"
 }

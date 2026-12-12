@@ -27,7 +27,7 @@ function at(path: string, name: string, value: string) {
   return path.replace(`{${name}}`, encodeURIComponent(value));
 }
 
-/** Requests, as Notion's: asking for a page, a guest or a member, and deciding. */
+/** Requests: asking for a page, a guest or a member, and deciding. */
 export function createAccessRequestApi(request: Request) {
   const operations = accessRequestOperations;
   return {

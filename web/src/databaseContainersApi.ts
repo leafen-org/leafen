@@ -10,13 +10,12 @@ import type { Session } from "./types";
  * alone opened (internal/app/database_container_picker_order.go).
  *
  * `leadsHeld`: unsearched, those held in the bodies of the pages the reader
- * visited lead before them, the latest visited page's first, as Notion's
- * lists of sources to link or relate to put the databases of the pages
- * recently opened first while nothing is searched (seen 2026-12-08 in
- * Chrome, untitled databases no search finds leading, in two tabs at
- * different times: "관계형 대상" and every "기존 데이터 소스 연결하기" — a
- * new database's, "데이터 소스 관리"'s, a dashboard widget's, a layout
- * tab's "+"; once: a view's "데이터베이스"); a waiting view's "새
+ * visited lead before them, the latest visited page's first: while nothing
+ * is searched, the databases of the pages a person just opened are the ones
+ * they most likely mean to link or relate to, untitled ones no search finds
+ * among them. "관계형 대상" and every "기존 데이터 소스 연결하기" (a new
+ * database's, "데이터 소스 관리"'s, a dashboard widget's, a layout tab's "+")
+ * and a view's "데이터베이스" ask so; a waiting view's "새
  * 데이터베이스" and a new database's starter windows don't. Here those visits are the
  * reader's on any device, as every visit-led list's are.
  */

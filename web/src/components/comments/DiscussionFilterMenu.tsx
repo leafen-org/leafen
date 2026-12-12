@@ -13,7 +13,7 @@ import { SelfMark } from "@/components/people/SelfMark";
 type Flag = Exclude<keyof DiscussionFilter, "people">;
 
 /**
- * "All discussions"' filter, as Notion's (seen 2026-09-30): 유형 (comments,
+ * "All discussions"' filter: 유형 (comments,
  * suggestions), 상태 (open — unread and read — and resolved) and 사람, the
  * people who wrote in the discussions; none picked shows everyone's.
  */
@@ -27,8 +27,7 @@ export function DiscussionFilterMenu({ filter, people, onChange }: {
   const [open, setOpen] = useState(false);
   const host = useRef<HTMLSpanElement>(null);
   // The filter shows as on (blue) while resolved discussions show or it was
-  // changed, as Notion's "모든 토론" (seen 2026-11-09: blue with every box
-  // ticked, and with "해결" unticked).
+  // changed.
   const filtered = filter.resolved || filterChanged(filter, EVERY_DISCUSSION);
 
   const menuRef = useRef<HTMLDivElement>(null);
@@ -100,11 +99,9 @@ export function DiscussionFilterMenu({ filter, people, onChange }: {
 }
 
 /**
- * A phone's filter for "모든 토론", as Notion's "필터" sheet (seen
- * 2026-10-27): the same three groups as rows that tick, "미해결" over its
+ * A phone's filter for "모든 토론": the same three groups as rows that tick, "미해결" over its
  * "읽지 않음" and "읽음", and "모든 사용자" over the people, which it clears,
- * the reader's own name marked as the desktop menu's (seen 2026-11-25 in its
- * Android app twice).
+ * the reader's own name marked as the desktop menu's.
  */
 export function DiscussionFilterSheet({ filter, people, onChange, onClose }: {
   filter: DiscussionFilter;

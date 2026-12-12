@@ -14,7 +14,7 @@ import access from "./TopBarShareAccess.module.css";
 import shareStyles from "./TopBarShare.module.css";
 import { ShareErrorLine } from "./ShareErrorLine";
 
-/** The tab for someone without full access, as Notion's (seen 2026-11-04). */
+/** The tab for someone without full access. */
 export function TopBarSharePublishNeedsAccess() {
   const { t } = useTranslation("topBar");
   return <div className={access.publishNeedsAccess} data-share-publish-needs-access>
@@ -25,8 +25,8 @@ export function TopBarSharePublishNeedsAccess() {
 }
 
 /**
- * The tab for an unpublished page in the trash, or under a page in it, as
- * Notion's (seen 2026-11-13): a struck-through globe, that a page in the
+ * The tab for an unpublished page in the trash, or under a page in it:
+ * a struck-through globe, that a page in the
  * trash can't be published, and "복원" where the window can restore it. A
  * published one keeps its published tab (TopBarSharePublishTab).
  */
@@ -44,7 +44,7 @@ export function TopBarSharePublishInTrash({ onRestore }: { onRestore?: () => voi
 /**
  * The publish tab: the intro before a page is published, then the published
  * site's rows and the screens they open. "사이트 스타일 사용자 지정" opens
- * the site editor over everything, as Notion's (`SiteStyleEditor`).
+ * the site editor over everything (`SiteStyleEditor`).
  */
 export function TopBarShareSitePanel({
   addressError,

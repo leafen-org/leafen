@@ -10,8 +10,7 @@ import (
 // database's row, a template's copy, a row a template or a request makes, or
 // a page a connection, Markdown or a new workspace makes — takes the shape of
 // ID the screen gives its own (the web's newId): a UUID, its address and its
-// API ID alike, as Notion's every page has (seen 2026-11-14: a page's copy
-// opened at …-4181fd67973880968276ef71441f3384, by any path). So do the
+// API ID alike. So do the
 // rows and pages an import, a migration, a form's answer and a sent item's
 // task make. Pages made before kept their 15-character IDs;
 // they still open and answer the public API with the page codec's UUID

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -27,10 +28,12 @@ import (
 const mcpArgumentsRefusalPrefix = `validating "arguments": `
 
 var (
-	mcpArgumentsUnexpected = regexp.MustCompile(`(?:validating (\S+): )?unexpected additional properties \[([^\]]*)\]`)
+	mcpArgumentsUnexpected = regexp.MustCompile(`^unexpected additional properties \[([^\]]*)\]`)
 	mcpArgumentsMissing    = regexp.MustCompile(`missing properties: \[([^\]]*)\]`)
-	mcpArgumentsWrongType  = regexp.MustCompile(`validating /properties/([^:]+): type: .* has type "([^"]+)", want "([^"]+)"`)
-	mcpArgumentsQuoted     = regexp.MustCompile(`"([^"]+)"`)
+	// mcpArgumentsEnum is a value its argument's words don't list, as a
+	// word its string form doesn't (notion-create-pages' parent).
+	mcpArgumentsEnum   = regexp.MustCompile(`(?s)^enum: .* does not equal any of: \[([^\]]*)\]`)
+	mcpArgumentsQuoted = regexp.MustCompile(`"([^"]+)"`)
 )
 
 // mcpToolArgument is one argument a tool's input schema names.
@@ -78,39 +81,53 @@ func mcpExplainArgumentsRefusal(ctx context.Context, next mcp.MethodHandler, cal
 
 // mcpArgumentsRefusalWords says what a schema refusal found and what the
 // tool takes; mapped is the endpoint having leafen_operations, which gives
-// each argument's description.
+// each argument's description. Each thing found names its argument by where
+// it stands in the call (mcpArgumentPlace), never by the schema's own forms.
 func mcpArgumentsRefusalWords(tool, detail string, arguments []mcpToolArgument, mapped bool) string {
 	kindOf := map[string]string{}
 	for _, argument := range arguments {
 		kindOf[argument.name] = argument.kind
 	}
-	parts := []string{}
-	if match := mcpArgumentsUnexpected.FindStringSubmatch(detail); match != nil {
-		names, place := mcpArgumentsNames(match[2]), mcpArgumentPlace(match[1])
-		if place == "" {
-			parts = append(parts, fmt.Sprintf("%s doesn't take %s.", tool, strings.Join(names, ", ")))
-		} else {
-			parts = append(parts, fmt.Sprintf("%s doesn't take %s in %s.", tool, strings.Join(names, ", "), place))
+	// What was given that the tool doesn't take, what it needs, and what is
+	// of another type or value, in that order.
+	unexpected, missing, checks := []string{}, []string{}, []string{}
+	for _, failure := range mcpArgumentsFailures(detail) {
+		place := mcpArgumentPlace(failure.schema)
+		if match := mcpArgumentsUnexpected.FindStringSubmatch(failure.found); match != nil {
+			names := mcpArgumentsNames(match[1])
+			if place == "" {
+				unexpected = append(unexpected, fmt.Sprintf("%s doesn't take %s.", tool, strings.Join(names, ", ")))
+				continue
+			}
+			unexpected = append(unexpected, fmt.Sprintf("%s doesn't take %s in %s.", tool, strings.Join(names, ", "), place))
 			// One the call takes at its top was put inside (2026-12-02: an
 			// agent gave workspace_id in parent, heard the tool takes none,
 			// and found no way to make a private page): it says where it goes.
 			for _, name := range names {
 				if _, top := kindOf[name]; top || name == "workspace_id" {
-					parts = append(parts, fmt.Sprintf("%s goes at the top of the call, not in %s.", name, place))
+					unexpected = append(unexpected, fmt.Sprintf("%s goes at the top of the call, not in %s.", name, place))
 				}
 			}
+			continue
 		}
-	}
-	if match := mcpArgumentsMissing.FindStringSubmatch(detail); match != nil {
-		needed := []string{}
-		for _, name := range mcpArgumentsNames(match[1]) {
-			needed = append(needed, mcpArgumentWithKind(name, kindOf[name]))
+		if match := mcpArgumentsMissing.FindStringSubmatch(failure.found); match != nil {
+			needed := []string{}
+			for _, name := range mcpArgumentsNames(match[1]) {
+				if place == "" {
+					name = mcpArgumentWithKind(name, kindOf[name])
+				}
+				needed = append(needed, name)
+			}
+			where := ""
+			if place != "" {
+				where = " in " + place
+			}
+			missing = append(missing, "Missing what this tool needs"+where+": "+strings.Join(needed, "; ")+".")
+			continue
 		}
-		parts = append(parts, "Missing what this tool needs: "+strings.Join(needed, "; ")+".")
+		checks = append(checks, mcpArgumentCheck(failure, place, kindOf[place]))
 	}
-	if match := mcpArgumentsWrongType.FindStringSubmatch(detail); match != nil {
-		parts = append(parts, fmt.Sprintf("Check %s: it takes %s, not %s.", strings.ReplaceAll(match[1], "/properties/", "."), match[3], match[2]))
-	}
+	parts := slices.Concat(unexpected, missing, checks)
 	if len(parts) == 0 {
 		parts = append(parts, "Check its arguments: "+detail+".")
 	}
@@ -132,16 +149,51 @@ func mcpArgumentsRefusalWords(tool, detail string, arguments []mcpToolArgument, 
 	return strings.Join(parts, " ")
 }
 
+// mcpArgumentCheck says what is amiss in a value of another type or value
+// than its argument takes; kind is the argument's own type at the call's top.
+func mcpArgumentCheck(failure mcpArgumentsFailure, place, kind string) string {
+	named := cmp.Or(place, "its arguments")
+	switch {
+	case strings.HasPrefix(failure.found, "type: "):
+		got, wants := mcpArgumentsTypes(failure.found)
+		return fmt.Sprintf("Check %s: it takes %s, not %s.", named, strings.Join(wants, " or "), got)
+	case strings.HasPrefix(failure.found, "enum: "):
+		listed := ""
+		if match := mcpArgumentsEnum.FindStringSubmatch(failure.found); match != nil {
+			listed = strings.Join(strings.Fields(match[1]), " or ")
+		}
+		// A word one of its forms lists (notion-create-pages' parent "memory").
+		if _, form := mcpArgumentsFormOf(failure.schema); form && kind != "" {
+			return fmt.Sprintf("Check %s: it takes %s, a string only as %s.", named, kind, listed)
+		}
+		return fmt.Sprintf("Check %s: it takes only %s.", named, listed)
+	case strings.HasPrefix(failure.found, "oneOf: "):
+		if kind != "" {
+			return fmt.Sprintf("Check %s: it takes %s, in one of the forms input_schema gives it.", named, kind)
+		}
+		return fmt.Sprintf("Check %s: it takes one of the forms input_schema gives it.", named)
+	}
+	return fmt.Sprintf("Check %s: %s.", named, failure.found)
+}
+
 // mcpArgumentPlace is where in a call's arguments a schema refusal's place
-// stands, "" at their top: "parent", "pages[]", "pages[].position".
+// stands, "" at their top: "parent", "pages[]", "pages[].position",
+// "headers.*" for a value of a map. The forms an argument takes (anyOf,
+// oneOf, allOf and their numbers) are the schema's, not places in the call.
 func mcpArgumentPlace(path string) string {
 	place := ""
-	for _, segment := range strings.Split(strings.TrimPrefix(path, "/"), "/") {
-		switch segment {
+	segments := strings.Split(strings.TrimPrefix(path, "/"), "/")
+	for index := 0; index < len(segments); index++ {
+		switch segment := segments[index]; segment {
 		case "", "root", "properties":
+		case "anyOf", "oneOf", "allOf":
+			index++
 		case "items":
 			place += "[]"
 		default:
+			if segment == "additionalProperties" {
+				segment = "*"
+			}
 			if place != "" {
 				place += "."
 			}
@@ -229,6 +281,11 @@ func mcpSchemaArguments(schema any) []mcpToolArgument {
 	var read struct {
 		Properties map[string]struct {
 			Type any `json:"type"`
+			// AnyOf are the kinds of one that takes several, as
+			// notion-create-pages' parent takes "memory" or an object.
+			AnyOf []struct {
+				Type any `json:"type"`
+			} `json:"anyOf"`
 		} `json:"properties"`
 		Required []string `json:"required"`
 	}
@@ -237,7 +294,15 @@ func mcpSchemaArguments(schema any) []mcpToolArgument {
 	}
 	arguments := make([]mcpToolArgument, 0, len(read.Properties))
 	for name, property := range read.Properties {
-		arguments = append(arguments, mcpToolArgument{name: name, kind: mcpSchemaKind(property.Type), required: slices.Contains(read.Required, name)})
+		kind := property.Type
+		if kind == nil && len(property.AnyOf) > 0 {
+			kinds := []any{}
+			for _, one := range property.AnyOf {
+				kinds = append(kinds, one.Type)
+			}
+			kind = kinds
+		}
+		arguments = append(arguments, mcpToolArgument{name: name, kind: mcpSchemaKind(kind), required: slices.Contains(read.Required, name)})
 	}
 	slices.SortFunc(arguments, func(a, b mcpToolArgument) int {
 		if a.required != b.required {

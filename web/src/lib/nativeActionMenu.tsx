@@ -17,6 +17,7 @@ import { imeComposing } from "./fieldKeyBoundary";
 import { besideLightHeld } from "./besideListLeaving";
 import { arrivalHoldsLight } from "./submenuHoverHold";
 import { goRoundMenuStops } from "./menuTabStops";
+import { NativeMenuHolderMark } from "./nativeMenuHolder";
 
 const EMPTY_REF = { current: null };
 
@@ -24,7 +25,7 @@ type Access = { state: RefObject<TreeState<unknown> | null>; settle?: () => void
 const AccessContext = createContext<Access | null>(null);
 const renderer: CollectionRenderer = { ...DefaultCollectionRenderer, CollectionRoot: function NativeCollectionRoot(props) {
   const access = useContext(AccessContext), state = useContext(MenuStateContext);
-  // Its rows scroll as Notion's menus scroll theirs: the menu gives Aria `ariaScrollsNothing`.
+  // Its rows scroll as every menu's do (useKeyWalkScroll): the menu gives Aria `ariaScrollsNothing`.
   useKeyWalkScroll(props.scrollRef ?? EMPTY_REF, state?.selectionManager.focusedKey);
   useLayoutEffect(() => {
     if (!access) return;
@@ -35,8 +36,7 @@ const renderer: CollectionRenderer = { ...DefaultCollectionRenderer, CollectionR
   return <DefaultCollectionRenderer.CollectionRoot {...props} />;
 } };
 
-// Typed letters choose no item, as in Notion's menus (a search field keeps
-// its own letters).
+// Typed letters choose no item (a search field keeps its own letters).
 const virtualFocus = { shouldUseVirtualFocus: true, disallowTypeAhead: true };
 
 // Where a menu starts as it opens when its caller says nothing: a list beside
@@ -53,8 +53,8 @@ const ListKeysLead = createContext(false);
 
 /** Declarative native actions, including those returned by child components,
  * are registered by Aria's public collection renderer. No DOM item discovery
- * or second selection collection is maintained here. As in Notion, the open
- * menu (or its search field) keeps DOM focus and only the highlight moves:
+ * or second selection collection is maintained here. The open menu (or its
+ * search field) keeps DOM focus and only the highlight moves:
  * Aria virtual focus, named by `aria-activedescendant` from the focusin Aria
  * announces on the highlighted item, as Aria's Autocomplete tracks it. */
 export function NativeActionMenu({ menuRef, onKeyDownCapture, nothingFound, ...props }: Omit<MenuProps<unknown>, "render" | "renderEmptyState"> & {
@@ -66,14 +66,13 @@ export function NativeActionMenu({ menuRef, onKeyDownCapture, nothingFound, ...p
   const access = useMemo<Access>(() => ({ state }), []);
   const search = () => menu.current?.querySelector<HTMLElement>("[data-native-menu-search]") ?? null;
   const owner = () => search() ?? menu.current;
-  // The line saying nothing was found, as Notion's menus say it under their
-  // search: only while the search holds words and the menu lists nothing, and
+  // The line saying nothing was found under the menu's search: only while the
+  // search holds words and the menu lists nothing, and
   // as a status, not one of the menu's items. React Aria's own empty state is
   // a "menuitem" drawn whenever its list is empty — so also in a menu drawn
   // ahead and hidden (TopBarPageMenu, RowContextMenuSurface), whose list is
-  // empty until it shows: a stray "no results" item beside every menu opened
-  // (seen 2026-11-29). Notion's line is plain words beside its list (its
-  // page "…" menu searched for nonsense, seen 2026-11-29 in Chrome).
+  // empty until it shows: a stray "no results" item beside every menu opened.
+  // The line is plain words beside its list.
   const nothingSaid = (empty: boolean) => {
     const field = search();
     return empty && nothingFound && field instanceof HTMLInputElement && field.value.trim()
@@ -107,9 +106,9 @@ export function NativeActionMenu({ menuRef, onKeyDownCapture, nothingFound, ...p
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   // What a search finds first is highlighted as it is typed, so Enter takes
-  // it, as Notion's menus do (seen 2026-11-06: "가져오기" under "더 보기";
-  // 2026-11-12: "복" in a page's and an open database page's "…" marks
-  // "복제", the first of "복제, 링크 복사, 페이지 내용 복사하기"). Aria makes
+  // it ("가져오기" under "더 보기"; "복" in a page's and an open database
+  // page's "…" marks "복제", the first of "복제, 링크 복사, 페이지 내용
+  // 복사하기"). Aria makes
   // the rows' collection again a draw after the menu, in the order the search
   // ranks them, so the highlight it placed follows the rows as they land
   // (`settle`, from the collection's root) until the keys or the pointer move it.
@@ -165,7 +164,7 @@ export function NativeActionMenu({ menuRef, onKeyDownCapture, nothingFound, ...p
         if (!forwardMenuItemKey(event, owner(), search() !== null)) domProps.onKeyUp?.(event);
       }} onKeyDownCapture={event => {
         onKeyDownCapture?.(event);
-        // With its menu open ⌘⇧↵ does what the row that shows those keys does, as Notion's.
+        // With its menu open ⌘⇧↵ does what the row that shows those keys does.
         if (!event.defaultPrevented && matchesKeyboardShortcut("openInNewTab", event.nativeEvent)) {
           const label = shortcutCompactLabel("openInNewTab");
           const row = [...event.currentTarget.querySelectorAll<HTMLElement>("[data-native-menu-item]")].find((item) => item.textContent?.includes(label));
@@ -194,7 +193,7 @@ export function NativeActionMenu({ menuRef, onKeyDownCapture, nothingFound, ...p
         event.preventDefault(); event.stopPropagation();
         if (fromRow) search()?.focus({ preventScroll: true });
         engine.selectionManager.setFocused(true); engine.selectionManager.setFocusedKey(key);
-      }}>{domProps.children}{nothingSaid(isEmpty)}</div>} />
+      }}>{domProps.children}{nothingSaid(isEmpty)}<NativeMenuHolderMark menu={menu} /></div>} />
     </SelectableCollectionContext.Provider>
   </CollectionRendererContext.Provider></AccessContext.Provider></ListKeysLead.Provider></KeysLeadContext.Provider></OpeningContext.Provider>;
 }

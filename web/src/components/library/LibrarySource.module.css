@@ -1,0 +1,30 @@
+/* The "출처" cell's icon: a 20px box 2px in from the cell's
+   start, a page's drawn icon 18px at the box's start, the lock of the
+   private pages the box's size, and the name 6px after the box — 28px in
+   from the cell's start, whatever the icon. */
+.icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  width: 20px;
+  height: 20px;
+  margin-inline-start: 2px;
+}
+/* A teamspace's mark: its 20px square at the cell's start, its icon or
+   letter drawn as the sidebar draws it, and the name 8px after — 28px in,
+   as every source's name. */
+.teamspace {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-inline-end: 2px;
+  border-radius: 3.5px;
+  background: var(--teamspace-letter-bg);
+  color: var(--text-secondary);
+  font-size: 13.75px;
+  font-weight: 500;
+  line-height: 1;
+}

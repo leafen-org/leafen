@@ -13,9 +13,8 @@ import { i18next } from "@/i18n";
 //   unit, the last two drew a broken "�".
 // - Upper case as the screen's language writes it ("i" is "İ" in Turkish),
 //   unless that turns one letter into two ("ß" stays "ß", not "SS"); a place
-//   that draws the letter as written (`asWritten`) keeps its case, as Notion's
-//   bot faces do ("h" for "hermes agent", seen 2026-11-12) and the workspace
-//   marks always have.
+//   that draws the letter as written (`asWritten`) keeps its case, as an
+//   agent's face does ("h" for "hermes agent") and the workspace marks always have.
 // - A name with nothing to show — empty or spaces — shows "?".
 
 const segmenters = new Map<string, Intl.Segmenter | null>();

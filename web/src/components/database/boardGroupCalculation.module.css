@@ -1,5 +1,5 @@
-/* A board head's count to press, as Notion's (seen 2026-12-07 at 1440, dpr 1):
-   a 20px-high button, 6px each side, 4px round, its hover a light wash. */
+/* A board head's count to press: a 20px-high button, 6px each side, 4px round,
+   its hover a light wash. */
 .countButton {
   border: none;
   background: none;

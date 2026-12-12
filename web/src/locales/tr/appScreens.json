@@ -131,11 +131,12 @@
     "prepare": "Kasamı hazırla",
     "masterNote": "Ana parolanız Leafen parolanızdan ayrıdır ve unutursanız kimse onu kurtaramaz.",
     "prepared": "{{email}} için hazırlandı · {{until}} tarihine kadar",
-    "steps": {
-      "item1": "Bitwarden uygulamasının giriş ekranında ‘Kendi sunucum’u seçin ve yukarıdaki sunucu adresini girin.",
-      "item2": "‘Hesap oluştur’ altında bu e-postayı kullanın ve yeni bir ana parola belirleyin.",
-      "item3": "O e-posta ve ana parolayla giriş yapın."
+    "signupSteps": {
+      "item1": "Aşağıdaki ‘Web kasasında hesap oluştur’ düğmesine basın ve bu e-posta için yeni bir ana parola belirleyin.",
+      "item2": "Bitwarden uygulamasının oturum açma ekranında ‘Kendi sunucumda barındırılan’ seçeneğini seçin ve yukarıdaki sunucu adresini girin.",
+      "item3": "Bu e-posta ve ana parolayla oturum açın."
     },
+    "makeAccount": "Web kasasında hesap oluştur",
     "otherEmail": "Başka e-posta kullan",
     "made_one": "{{email}} · {{date}} tarihinde oluşturuldu · {{count}} öğe",
     "made_other": "{{email}} · {{date}} tarihinde oluşturuldu · {{count}} öğe",
@@ -148,7 +149,7 @@
     "resetWarning": "Kasadaki her şey kalıcı olarak silinir. Bunu yalnızca ana parolanızı unuttuysanız kullanın.",
     "resetConfirm": "Sil",
     "keep": "Kalsın",
-    "footnote": "Bitwarden uygulamaları bağlanamıyorsa Ayarlar → Sunucu → Uygulamalar → Kasanın kullanımı bölümünde ‘Oturum açmadan aç’ seçeneği açık olmalıdır. Bir sunucu yöneticisi bunu açabilir.",
+    "footnote": "Bitwarden uygulamaları bağlanamıyorsa, Sunucu yönetimi → Uygulama kataloğu → Kasa kullanımı bölümünde ‘Oturum açmadan aç’ seçeneğinin açık olması gerekir. Bir sunucu yöneticisi bunu açabilir.",
     "loading": "Yükleniyor…",
     "noOrganization": "Kasa bir kuruluş içinde kullanılıyor; kuruluşun çalışma alanlarından birinden açın.",
     "shared": "Paylaşılan kasalar",
@@ -306,6 +307,7 @@
       "lossKept": "Leafen’in tutmadığı dosyalar (SVG, HTML, boş dosyalar)",
       "lossKeptWhy": "Taşınmadı"
     },
+    "obsidianTitle": "Obsidian (Uzaktan Kayıt)",
     "obsidianSteps": {
       "item1": "Obsidian’ın topluluk eklentilerinden Remotely Save’i kurun ve uzak hizmet olarak WebDAV’ı seçin.",
       "item2": "Sunucu adresi olarak aşağıdaki adresi, kullanıcı adı ve parola olarak uygulama parolasını girin; kimlik doğrulama türünü basic, derinliği “yalnızca derinlik 1 desteklenir” olarak ayarlayın.",
@@ -347,6 +349,7 @@
     "unsaved": "Henüz kaydedilmedi",
     "notSaved": "Kaydedilemedi",
     "notSavedNotice": "Dosya kaydedilemedi. Tekrar deneyin.",
+    "printFailed": "Yazdırılamadı. Yeniden deneyin.",
     "select": "Seç"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Bağlantıyı kes",
     "connected": "E-posta adresiniz ve API tokeninizle bağlandı.",
     "notConnected": "Hesabınızı e-posta adresiniz ve bir API token ile bağlayın.",
-    "credentialsOff": "Bir yöneticinin önce kişilerin bu uygulamaya hesap bağlamasına izin vermesi gerekir (Ayarlar › Sunucu › Uygulamalar bölümündeki bu uygulamanın ayarları).",
+    "credentialsOff": "Bir yönetici önce kişilerin bu uygulamaya hesap bağlamasına izin vermelidir (Sunucu yönetimi → Uygulama kataloğu bölümündeki bu uygulamanın ayarları).",
     "credentialsMissing": "Önce Confluence hesabınızı bağlayın.",
     "load": "Alanları göster",
     "loadingSpaces": "Sitenin alanları okunuyor…",
@@ -608,11 +611,21 @@
     "printFailed": "Yazdırılamadı",
     "downloadFailed": "İndirilemedi",
     "openElsewhere": "Diğer dosyalar kendi sayfalarından açılır: bu pencere yalnızca burada açtığınız dosyayı düzenler.",
+    "newElsewhere": "Yeni belgeler Leafen'ın Kitaplık → Belgeler bölümünde “Yeni belge” ile oluşturulur; bu pencere yalnızca burada açtığınız dosyayı düzenler.",
     "exportElsewhere": "Diğer biçimler buradan dışa aktarılamaz. Dosyayı sayfasından indirin veya PDF olarak saklamak için yazdırın."
   },
   "outsideAddress": {
-    "administrator": "Ayarlar → Sunucu → Dışarıdan erişim altında Tailscale’i (ücretsiz genel adres) açın: Leafen bir https adresi alır ve bu adres de onunla değişir.",
-    "member": "Bir sunucu yöneticisi Ayarlar → Sunucu → Dışarıdan erişim’i açtığında Leafen bir https adresi alır ve bu adres de onunla değişir. Yöneticiden bunu yapmasını isteyin.",
+    "administrator": "Sunucu yönetimi → Dışarıdan erişim bölümünde Tailscale'i (ücretsiz genel adres) açın: Leafen bir https adresi alır ve bu adres de ona dönüşür.",
+    "member": "Bir sunucu yöneticisi Sunucu yönetimi → Dışarıdan erişim bölümünü açtığında Leafen bir https adresi alır ve bu adres de ona dönüşür. Yöneticiden bunu yapmasını isteyin.",
     "turnOn": "Dışarıdan erişimi aç"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Dosya hasarlı veya bir PDF belgesi değil.",
+      "docx": "Dosya hasarlı veya bir Word belgesi değil.",
+      "pptx": "Dosya hasarlı veya bir PowerPoint sunusu değil.",
+      "hangul": "Dosya hasarlı veya bir Hangul belgesi değil."
+    },
+    "next": "Başka bir uygulamayla açmak için indirin."
   }
 }

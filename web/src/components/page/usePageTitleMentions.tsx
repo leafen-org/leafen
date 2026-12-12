@@ -7,9 +7,7 @@ import { titleAnchor } from "../editor/anchoredSubPage";
 import type { PageTitleEngine } from "./pageTitleEngine";
 
 /**
- * A page title's "@" menu: the body's (useFieldMenus), as Notion's title
- * opens it (seen 2026-11-10: dates, people with an invite, pages, and a new
- * page under this one or elsewhere). What it offers is the product's
+ * A page title's "@" menu: the body's (useFieldMenus). What it offers is the product's
  * (CommentMentionContext), the title being outside the body's editing; the
  * pages it makes go in the product's list, a sub-page hanging on the title
  * (anchoredSubPage.ts). A database's title, a wiki page's (its title

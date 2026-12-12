@@ -4,7 +4,6 @@ import (
 	"database/sql"
 	"errors"
 	"net/http"
-	"strconv"
 	"time"
 
 	leafen "leafen.org/leafen/internal/app"
@@ -13,17 +12,16 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The Identity item's managed user policies, as Notion's (its help, read
-// 2026-10-02; the rows seen behind its upgrade): whether managed users may
+// An SSO connection's managed user policies: whether its managed users may
 // change their name and profile photo ("관리 대상 사용자의 프로필 편집
-// 허용"), whether they may join workspaces their organization doesn't own
-// ("외부 워크스페이스 액세스"), and how long they stay signed in before
-// signing in again ("세션 기간", 1 hour to 180 days, 180 by default). A
-// person on domains two organizations verified follows the stricter of
-// them. Notion's support access row is its own staff's.
+// 허용"), whether they may join workspaces of organizations other than the
+// one that takes its people ("외부 워크스페이스 액세스"), and how long they
+// stay signed in before signing in again ("세션 기간", 1 hour to 180 days,
+// 180 by default). A person with addresses on two connections' domains
+// follows the stricter of them.
 
 const (
-	organizationManagedUserPoliciesPath  = "/organizations/{organizationId}/managed-user-policies"
+	organizationManagedUserPoliciesPath  = "/admin/sso/connections/{connectionId}/managed-user-policies"
 	accountOrganizationPoliciesPath      = "/account/organization-policies"
 	managedUserSessionDefaultHours       = 180 * 24
 	errorCodeManagedUserPoliciesInvalid  = "LEAFEN_MANAGED_USER_POLICIES_INVALID"
@@ -45,24 +43,28 @@ type organizationManagedUserPolicyChange struct {
 	SessionDurationHours *int    `json:"sessionDurationHours"`
 }
 
-// loadManagedUserRules reads the strictest rules of the organizations that
-// verified a person's email domain; someone on no verified domain has none.
+// loadManagedUserRules reads the strictest rules of the connections whose
+// verified domains a person's addresses are on; someone on none has none.
 func managedAccountRules(app core.App, user *core.Record) (leafen.ManagedUserRules, error) {
 	rules := leafen.ManagedUserRules{ProfileChanges: true}
 	err := app.DB().NewQuery(`
 		SELECT COUNT(*) > 0 AS [[managed]],
 			COALESCE(MIN(COALESCE([[policy]].[[profile_changes]], 1)), 1) AS [[profile_changes]],
 			COALESCE(MIN(COALESCE([[policy]].[[session_duration_hours]], {:defaultHours})), 0) AS [[session_hours]]
-		FROM {{leafen_organization_domains}} [[domain]]
-		LEFT JOIN {{leafen_organization_managed_user_policies}} [[policy]]
-			ON [[policy]].[[organization_id]] = [[domain]].[[organization_id]]
-		WHERE [[domain]].[[status]] = 'verified' AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("{:userId}") + `)`,
+		FROM {{leafen_server_domains}} [[domain]]
+		LEFT JOIN {{leafen_managed_user_policies}} [[policy]]
+			ON [[policy]].[[connection_id]] = [[domain]].[[connection_id]]
+		WHERE [[domain]].[[status]] = 'verified' AND [[domain]].[[connection_id]] != ''
+			AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("{:userId}") + `)`,
 	).Bind(dbx.Params{"userId": user.Id, "defaultHours": managedUserSessionDefaultHours}).One(&rules)
 	return rules, err
 }
 
-// requireExternalWorkspaceJoin refuses a person a workspace of another
-// organization when an organization managing them keeps them to its own.
+// requireExternalWorkspaceJoin refuses a person a workspace of an
+// organization when a connection managing them keeps them to its people's
+// own workspaces and that organization isn't their own
+// (leafen.SSOExternalJoinSQL): the people it held to their own before
+// sign-in moved to the server stay held, to the same organizations.
 func externalWorkspaceJoin(app core.App, userID, workspaceOrganizationID string) error {
 	user, err := app.FindRecordById("users", userID)
 	if err != nil {
@@ -70,11 +72,11 @@ func externalWorkspaceJoin(app core.App, userID, workspaceOrganizationID string)
 	}
 	var blocked int
 	if err := app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_organization_domains}} [[domain]]
-		JOIN {{leafen_organization_managed_user_policies}} [[policy]]
-			ON [[policy]].[[organization_id]] = [[domain]].[[organization_id]]
+		SELECT COUNT(*) FROM {{leafen_server_domains}} [[domain]]
+		JOIN {{leafen_managed_user_policies}} [[policy]] ON [[policy]].[[connection_id]] = [[domain]].[[connection_id]]
 		WHERE [[domain]].[[status]] = 'verified' AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("{:userId}") + `)
-			AND [[policy]].[[external_workspaces]] = 0 AND [[domain]].[[organization_id]] <> {:organizationId}
+			AND [[policy]].[[external_workspaces]] = 0
+			AND ` + leafen.SSOExternalJoinSQL("{:organizationId}", "[[domain]].[[connection_id]]", "{:userId}") + `
 	`).Bind(dbx.Params{"userId": user.Id, "organizationId": workspaceOrganizationID}).Row(&blocked); err != nil {
 		return err
 	}
@@ -85,22 +87,20 @@ func externalWorkspaceJoin(app core.App, userID, workspaceOrganizationID string)
 }
 
 // applyManagedUserSessionDeadlines brings the open sign-ins of the people on
-// an organization's verified domains to their current session duration: a
+// a connection's verified domains to their current session duration: a
 // shorter one ends them sooner, a longer one lets renewals go further.
-func applyManagedUserSessionDeadlines(app core.App, organizationID string, now int64) error {
+func applyManagedUserSessionDeadlines(app core.App, connectionID string, now int64) error {
 	_, err := app.DB().NewQuery(`
 		WITH [[managed]] AS (
 			SELECT [[user]].[[id]] AS [[user_id]],
 				(SELECT MIN(COALESCE([[policy]].[[session_duration_hours]], {:defaultHours}))
-					FROM {{leafen_organization_domains}} [[any_domain]]
-					LEFT JOIN {{leafen_organization_managed_user_policies}} [[policy]]
-						ON [[policy]].[[organization_id]] = [[any_domain]].[[organization_id]]
-					WHERE [[any_domain]].[[status]] = 'verified'
+					FROM {{leafen_server_domains}} [[any_domain]]
+					LEFT JOIN {{leafen_managed_user_policies}} [[policy]]
+						ON [[policy]].[[connection_id]] = [[any_domain]].[[connection_id]]
+					WHERE [[any_domain]].[[status]] = 'verified' AND [[any_domain]].[[connection_id]] != ''
 						AND [[any_domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("[[user]].[[id]]") + `)) AS [[hours]]
 			FROM {{users}} [[user]]
-			WHERE EXISTS (SELECT 1 FROM {{leafen_organization_domains}} [[domain]]
-				WHERE [[domain]].[[organization_id]] = {:organizationId} AND [[domain]].[[status]] = 'verified'
-					AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("[[user]].[[id]]") + `))
+			WHERE EXISTS (` + connectionManagedDomainSQL("{:connectionId}", "[[user]].[[id]]") + `)
 		)
 		UPDATE {{leafen_auth_sessions}} SET
 			[[deadline_at]] = [[created_at]] + [[managed]].[[hours]] * {:hourMillis},
@@ -110,7 +110,7 @@ func applyManagedUserSessionDeadlines(app core.App, organizationID string, now i
 		WHERE {{leafen_auth_sessions}}.[[owner_id]] = [[managed]].[[user_id]]
 			AND {{leafen_auth_sessions}}.[[revoked_at]] = 0 AND {{leafen_auth_sessions}}.[[expires_at]] > {:now}
 	`).Bind(dbx.Params{
-		"organizationId": organizationID, "defaultHours": managedUserSessionDefaultHours,
+		"connectionId": connectionID, "defaultHours": managedUserSessionDefaultHours,
 		"hourMillis": leafen.ManagedUserPolicyHoursMillis, "now": now,
 	}).Execute()
 	if err == nil {
@@ -125,14 +125,14 @@ func registerManagedUserPolicyRoutes(event *core.ServeEvent) {
 	event.Router.GET(leafen.APIRoot+accountOrganizationPoliciesPath, readAccountOrganizationPolicies)
 }
 
-func loadOrganizationManagedUserPolicies(app core.App, organizationID string) (organizationManagedUserPolicies, error) {
+func loadOrganizationManagedUserPolicies(app core.App, connectionID string) (organizationManagedUserPolicies, error) {
 	policies := organizationManagedUserPolicies{
 		SecondaryEmails: "disabled", ProfileChanges: true, ExternalWorkspaces: true, SessionDurationHours: managedUserSessionDefaultHours,
 	}
 	err := app.DB().NewQuery(`
 		SELECT [[secondary_emails]], [[profile_changes]], [[external_workspaces]], [[session_duration_hours]]
-		FROM {{leafen_organization_managed_user_policies}} WHERE [[organization_id]] = {:organizationId}
-	`).Bind(dbx.Params{"organizationId": organizationID}).One(&policies)
+		FROM {{leafen_managed_user_policies}} WHERE [[connection_id]] = {:connectionId}
+	`).Bind(dbx.Params{"connectionId": connectionID}).One(&policies)
 	if errors.Is(err, sql.ErrNoRows) {
 		return policies, nil
 	}
@@ -140,11 +140,11 @@ func loadOrganizationManagedUserPolicies(app core.App, organizationID string) (o
 }
 
 func readOrganizationManagedUserPolicies(event *core.RequestEvent) error {
-	authorization, ok := authorizeManagedUsers(event)
+	access, ok := authorizeSSOConnection(event)
 	if !ok {
 		return nil
 	}
-	policies, err := loadOrganizationManagedUserPolicies(event.App, authorization.OrganizationID)
+	policies, err := loadOrganizationManagedUserPolicies(event.App, access.ConnectionID)
 	if err != nil {
 		return managedUsersError(event, err, "policies-read")
 	}
@@ -152,7 +152,7 @@ func readOrganizationManagedUserPolicies(event *core.RequestEvent) error {
 }
 
 func changeOrganizationManagedUserPolicies(event *core.RequestEvent) error {
-	authorization, ok := authorizeManagedUsers(event)
+	access, ok := authorizeSSOConnection(event)
 	if !ok {
 		return nil
 	}
@@ -168,7 +168,7 @@ func changeOrganizationManagedUserPolicies(event *core.RequestEvent) error {
 	}
 	var policies organizationManagedUserPolicies
 	change := func(txApp core.App) error {
-		current, err := loadOrganizationManagedUserPolicies(txApp, authorization.OrganizationID)
+		current, err := loadOrganizationManagedUserPolicies(txApp, access.ConnectionID)
 		if err != nil {
 			return err
 		}
@@ -191,36 +191,27 @@ func changeOrganizationManagedUserPolicies(event *core.RequestEvent) error {
 		}
 		now := time.Now().UTC().UnixMilli()
 		if _, err := txApp.DB().NewQuery(`
-			INSERT INTO {{leafen_organization_managed_user_policies}}
-				([[organization_id]], [[secondary_emails]], [[profile_changes]], [[external_workspaces]], [[session_duration_hours]], [[updated_by]], [[updated_at]])
-			VALUES ({:organizationId}, {:secondaryEmails}, {:profileChanges}, {:externalWorkspaces}, {:hours}, {:actorId}, {:now})
-			ON CONFLICT ([[organization_id]]) DO UPDATE SET
+			INSERT INTO {{leafen_managed_user_policies}}
+				([[connection_id]], [[secondary_emails]], [[profile_changes]], [[external_workspaces]], [[session_duration_hours]], [[updated_by]], [[updated_at]])
+			VALUES ({:connectionId}, {:secondaryEmails}, {:profileChanges}, {:externalWorkspaces}, {:hours}, {:actorId}, {:now})
+			ON CONFLICT ([[connection_id]]) DO UPDATE SET
 				[[secondary_emails]] = excluded.[[secondary_emails]], [[profile_changes]] = excluded.[[profile_changes]], [[external_workspaces]] = excluded.[[external_workspaces]],
 				[[session_duration_hours]] = excluded.[[session_duration_hours]],
 				[[updated_by]] = excluded.[[updated_by]], [[updated_at]] = excluded.[[updated_at]]
 		`).Bind(dbx.Params{
-			"organizationId": authorization.OrganizationID, "secondaryEmails": next.SecondaryEmails, "profileChanges": next.ProfileChanges,
+			"connectionId": access.ConnectionID, "secondaryEmails": next.SecondaryEmails, "profileChanges": next.ProfileChanges,
 			"externalWorkspaces": next.ExternalWorkspaces, "hours": next.SessionDurationHours,
-			"actorId": authorization.PrincipalID, "now": now,
+			"actorId": access.PrincipalID, "now": now,
 		}).Execute(); err != nil {
 			return err
 		}
 		if next.SessionDurationHours != current.SessionDurationHours {
-			if err := applyManagedUserSessionDeadlines(txApp, authorization.OrganizationID, now); err != nil {
+			if err := applyManagedUserSessionDeadlines(txApp, access.ConnectionID, now); err != nil {
 				return err
 			}
 		}
-		return leafen.RecordOrganizationAuditEvent(txApp, leafen.OrganizationAuditEvent{
-			ID: leafen.OrganizationAuditID(authorization.OrganizationID, "managed_user.policies",
-				authorization.OrganizationID+"@"+strconv.FormatInt(now, 10)),
-			OrganizationID: authorization.OrganizationID, ActorID: authorization.PrincipalID,
-			Action: "managed_user.policies", TargetType: "organization", TargetID: authorization.OrganizationID,
-			Metadata: map[string]any{
-				"secondaryEmails": next.SecondaryEmails, "profileChanges": next.ProfileChanges, "externalWorkspaces": next.ExternalWorkspaces,
-				"sessionDurationHours": next.SessionDurationHours,
-			},
-			OccurredAt: now,
-		})
+		return recordConnectionAudit(txApp, access.ConnectionID, access.PrincipalID, "managed_user.policies",
+			"connection", access.ConnectionID, nil)
 	}
 	// A key's call asks its person only for a change that would be made
 	// (internal/app/user_key_acting_ask.go).

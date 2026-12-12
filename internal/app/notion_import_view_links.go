@@ -258,6 +258,9 @@ func (linker *notionImportLinker) view(source storedNotionSource) error {
 			return err
 		}
 	}
+	if err := keepNotionImportViewDropped(linker.app, linker.payload.MigrationID, linker.job.WorkspaceID, linker.job.ID, source.SourceID, dataSourceKey, view.ID, reasons); err != nil {
+		return err
+	}
 	if existing != "" {
 		// Made again, it answers for this run's problems alone (notion_import_late.go).
 		return forgetNotionMigrationViewIssues(linker.app, linker.payload.MigrationID, source.SourceID)

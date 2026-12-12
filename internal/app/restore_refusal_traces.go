@@ -16,8 +16,9 @@ import (
 // A refused restore left the empty databases and folders PocketBase's start
 // makes in the target before any command runs (2026-10-16: data.db,
 // auxiliary.db, .notify, .secrets and storage in a folder the restore turned
-// away). The restore notes what the target held before that start, and a
-// refusal takes away only what the start made: in a target that held nothing
+// away; 2026-12-11: so did a start that failed itself, before the restore
+// ran). The restore notes what the target held before that start, and a
+// refusal — the command's, or the start's — takes away only what the start made: in a target that held nothing
 // of Leafen's, all of it; in a data folder, only the empty folders, so its
 // own files always stay. A restore that began putting the backup in place
 // and couldn't take it back out keeps everything, its recovery point
@@ -72,10 +73,12 @@ func noteRestoreTargetBeforeStart(pb *pocketbase.PocketBase, given *cobra.Comman
 		Id:       "leafenTargetBefore-" + given.Name(),
 		Priority: -1001,
 		Func: func(event *core.BootstrapEvent) error {
+			noted := false
 			if command, _, err := pb.RootCmd.Find(os.Args[1:]); err == nil && command == given && !before.noted {
 				entries, err := os.ReadDir(event.App.DataDir())
 				if err == nil || errors.Is(err, fs.ErrNotExist) {
 					before.noted, before.existed, before.entries = true, err == nil, map[string]bool{}
+					noted = true
 					if !before.existed {
 						before.missing = missingFoldersOf(event.App.DataDir())
 					}
@@ -84,8 +87,22 @@ func noteRestoreTargetBeforeStart(pb *pocketbase.PocketBase, given *cobra.Comman
 						before.leafen = before.leafen || restoreLeafenEntry(entry.Name(), entry.IsDir())
 					}
 				}
+				// A folder that holds data is turned away before the start opens it (restore_target_unopened.go).
+				if given.Name() == "restore" && before.entries["data.db"] {
+					if err := refuseRestoreTargetBeforeStart(event.App.DataDir()); err != nil {
+						return err
+					}
+				}
 			}
-			return event.Next()
+			// A start that fails before the command runs is its refusal too,
+			// and takes away what it made the same way.
+			if err := event.Next(); err != nil {
+				if noted {
+					return errors.Join(err, removeRefusedRestoreTraces(pb, before, err))
+				}
+				return err
+			}
+			return nil
 		},
 	})
 }

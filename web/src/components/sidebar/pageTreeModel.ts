@@ -19,12 +19,11 @@ function stablePageOrder(left: Page, right: Page) {
 }
 
 // A page in a button's draft belongs to the button's template, which
-// Notion keeps out of the sidebar (seen 2026-10-10); an archived page leaves
-// it too, with the pages under it (seen 2026-10-11), and so does one hanging
-// on a table's cell or a caption, though one on a line or the title shows
-// (seen 2026-11-13), and one hanging on a line that no longer mentions it
-// until the mention is back (seen 2026-11-18,
-// mention_anchored_unmentioned.go). One opened though the list lacks it
+// stays out of the sidebar; an archived page leaves
+// it too, with the pages under it, and so does one hanging
+// on a table's cell or a caption, though one on a line or the title shows,
+// and one hanging on a line that no longer mentions it
+// until the mention is back (mention_anchored_unmentioned.go). One opened though the list lacks it
 // stands in no section (pagesOutsideList.ts). The library lists archived
 // pages too while its "보관된 페이지 포함" is on (withArchived).
 function inPageTree(page: Page, withArchived = false) {
@@ -33,8 +32,7 @@ function inPageTree(page: Page, withArchived = false) {
 }
 
 /**
- * Where a row's "⋯" menu opens, as Notion's sidebar opens it (seen
- * 2026-10-31): from where the button was pressed (lib/pressedPoint), or on the
+ * Where a row's "⋯" menu opens: from where the button was pressed (lib/pressedPoint), or on the
  * button's top left when a key pressed it — its top right where the screen
  * reads from the right (placeAtPoint).
  */
@@ -150,8 +148,7 @@ export function rootTreePages(pages: readonly Page[], withArchived = false): rea
  * The reader's private pages at the top, in the order they are put in by
  * hand: those the sidebar's private section lists, the shared ones left to
  * the shared section. A move window's tree lists them so whatever the
- * section's sort, as Notion's (seen 2026-11-10: by last edit in the
- * sidebar, by hand in the window, as the sidebar is once set to "수동").
+ * section's sort.
  */
 export function privateRootPages(pages: readonly Page[], sharedPageIds: ReadonlySet<string>) {
   return privateRootsOf(rootTreePages(pages), sharedPageIds);
@@ -254,8 +251,7 @@ export function childTreePages(pages: readonly Page[], parentId: string): readon
 }
 
 /**
- * A page's sub-pages and the databases its body holds, in the body's order,
- * as Notion's sidebar lists them (seen 2026-11-07): each database after the
+ * A page's sub-pages and the databases its body holds, in the body's order: each database after the
  * sub-page whose block comes last before it (afterPageId), those before
  * every sub-page first, one whose sub-page isn't listed last.
  */
@@ -383,11 +379,11 @@ export function pageDropPlan({
 
 /**
  * Where a page dropped on a teamspace's name goes: the top of that
- * teamspace, above its first page, as Notion's (seen 2026-11-13: a 4px line
- * under the name, where the first page's "before" line falls, and the page
- * lands first there). A locked page, or one under a locked page or a page
- * the reader may not edit, stays where it is, as between rows, and so does
- * one that would leave its page or place without `canMovePage` (pageDropPlan).
+ * teamspace, above its first page (a 4px line under the name, where the
+ * first page's "before" line falls, and the page lands first there). A
+ * locked page, or one under a locked page or a page the reader may not
+ * edit, stays where it is, as between rows, and so does one that would
+ * leave its page or place without `canMovePage` (pageDropPlan).
  */
 export function teamspaceTopDropPlan({ pages, draggedPageId, teamspaceId, canEditPage, canMovePage = canEditPage }: {
   pages: readonly Page[];
@@ -411,8 +407,7 @@ export function teamspaceTopDropPlan({ pages, draggedPageId, teamspaceId, canEdi
 }
 
 /**
- * Where a page dropped on a section's heading goes, as Notion's (seen
- * 2026-11-14): the private pages' heading takes any page the reader may move
+ * Where a page dropped on a section's heading goes: the private pages' heading takes any page the reader may move
  * to the top of their private pages, a teamspace's page included; the shared
  * pages' heading reorders a page heading that section to its top. A locked
  * page, or one under a locked page or a page the reader may not edit, stays

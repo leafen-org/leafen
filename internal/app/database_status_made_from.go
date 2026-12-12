@@ -7,7 +7,7 @@ import (
 )
 
 // databaseStatusConfigMadeFrom gives a property made a status from another
-// type the settings Notion's "유형 변경" gives it (seen 2026-11-08): a new
+// type the settings "유형 변경" gives it: a new
 // status's three groups and options, in the words of the person who changes
 // it. A select's or multi-select's options come along into "To-do" after its
 // first, each in place, one named as a new option is taking that one's place
@@ -42,7 +42,7 @@ var databaseStatusCarriedFrom = map[string]struct{}{
 }
 
 // databaseStatusShaped gives a status's settings, its options as they are,
-// Notion's three groups and options with the options it has merged in: into
+// a status's three groups and options with the options it has merged in: into
 // "To-do" after its first, one named as a new option taking that one's place
 // (one drawn in its group's color, as a status's made a select is, still is).
 func databaseStatusShaped(config map[string]any, translate func(string) string) {

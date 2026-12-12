@@ -12,7 +12,6 @@ import { listAppRequests } from "@/components/admin/administratorAppsApi";
 import styles from "./SettingsItemRows.module.css";
 import tabStyles from "./WorkspaceAnalytics.module.css";
 import requestStyles from "./WorkspaceRequests.module.css";
-import { styles as settingsStyles } from "./workspaceSettingsOverviewStyles";
 import { ListNotice } from "./SettingsRowNotice";
 import { displayDateTime } from "@/lib/displayDate";
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
@@ -25,10 +24,17 @@ import { useProductPages } from "@/components/product/productPagesContext";
 import { TopBarSharePermissionPicker } from "@/components/page/TopBarSharePermissionPicker";
 import { accessRequestApprovalRole } from "@/lib/accessRequestApproval";
 import type { PublicMutationRole } from "@/publicMutationWire.generated";
+import { useApprovedRequestToast } from "./useInvitationToast";
+import { useProductToast } from "@/lib/productToast";
+import { WorkspaceRequestReviewDialog } from "./WorkspaceRequestReviewDialog";
 
 type RequestsTab = "all" | "controls";
 
-/** When a request came, as Notion's request rows say it: "오늘, 오후 3:05", "어제, …", else the day and time. */
+// Stands in a request's sentence where the one who asks is named, to find
+// their name there in any language (a private-use letter no name holds).
+const ASKER_MARK = "\uE000";
+
+/** When a request came: "오늘, 오후 3:05", "어제, …", else the day and time. */
 function requestTime(at: number, t: (key: string, options?: Record<string, unknown>) => string) {
   const date = new Date(at);
   const today = new Date();
@@ -40,22 +46,21 @@ function requestTime(at: number, t: (key: string, options?: Record<string, unkno
 }
 
 /**
- * "요청", as Notion's in the workspace's settings (seen 2026-11-09): the tabs
+ * "요청": the tabs
  * "모든 요청" and "제어". 모든 요청 lists by kind — Leafen has only members'
- * requests, Notion's credits and upgrades having no counterpart here — with
+ * requests — with
  * how many wait at the right: a guest's for membership, a member's to add
  * someone or a guest, and a page's from people the page may be shared with,
  * each approved or declined, and the person's own still waiting. 제어 holds
  * who may invite whom ("게스트와 멤버 초대하기"), the security settings'
- * own rows (controls). A guest's page request reaches only the inbox in
- * Notion; Leafen lists it here too, for those who may decide it.
+ * own rows (controls). A guest's page request is listed here too, for
+ * those who may decide it, beside the inbox.
  */
 export function WorkspaceRequestsSection({ session, workspace, controls, onOpenApps, touchTab = false, onOpenSecurity }: {
   session: Session;
   workspace: Workspace;
   /**
-   * The 멤버 page's "요청" tab of a wider touch screen, as Notion's iPad's
-   * (seen 2026-11-16 in iPad Safari at 834 and 1210): no tabs of its own, a
+   * The 멤버 page's "요청" tab of a wider touch screen: no tabs of its own, a
    * grey note sending who-may-ask to the security settings, "요청" over the
    * list, and an empty list's words in a ringed box.
    */
@@ -67,7 +72,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
   /**
    * Opens the server's apps, where a server administrator handles the
    * requests to install an app; the waiting ones are counted here so this
-   * list doesn't read as empty while they wait (2026-10-16).
+   * list doesn't read as empty while they wait.
    */
   onOpenApps?: () => void;
 }) {
@@ -155,63 +160,89 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
   const [roles, setRoles] = useState<Record<string, PublicMutationRole>>({});
   const approvalRole = (request: AccessRequest) => roles[request.id] ?? accessRequestApprovalRole(request);
 
+  // The request a row's "검토" opened, answered in its window (WorkspaceRequestReviewDialog).
+  const [reviewing, setReviewing] = useState("");
+  const reviewed = requests?.find(({ id }) => id === reviewing) ?? null;
+  const approvedToast = useApprovedRequestToast(session);
+  const { notify } = useProductToast();
   async function decide(request: AccessRequest, approve: boolean) {
     if (busy) return;
     setBusy(request.id);
     setError("");
     try {
-      await api.decideAccessRequest(session, request.id, approve,
+      const decided = await api.decideAccessRequest(session, request.id, approve,
         approve && request.kind === "page" ? approvalRole(request) as Exclude<PublicMutationRole, "content_edit"> : undefined);
+      setReviewing("");
+      // An address a member asked to add, approved, says what adding it directly says: on a server without mail, the
+      // link to hand on; any other answer says what was done, the row having left the list.
+      if (approve && decided?.kind === "member" && decided.invited) void approvedToast(decided);
+      else notify(t(approve ? "requestApprovedNotice" : "requestDeclinedNotice"));
     } catch (failure) {
-      if (!(failure instanceof LeafenApiError && failure.code === accessRequestErrorCodes.decided)) {
-        setError(settingsErrorMessage(failure, t("requestDecideFailed")));
-      }
+      if (failure instanceof LeafenApiError && failure.code === accessRequestErrorCodes.decided) setReviewing("");
+      else setError(settingsErrorMessage(failure, t("requestDecideFailed")));
     }
     await load();
     setBusy("");
   }
 
-  // In Notion's words for each kind (requestsSettingsRedesign.memberRequest.title.*).
-  function describe(request: AccessRequest) {
+  // In each kind's own words, naming who asks as `name`.
+  function describe(request: AccessRequest, name = request.requesterName) {
     const page = pageNames.listed(pages?.find(({ id }) => id === request.pageId), request.pageTitle, undefined,
       listedPageNameKind(request));
-    if (request.kind === "membership") return t("requestMembershipText", { name: request.requesterName });
-    if (request.kind === "member") return t("requestMemberText", { name: request.requesterName, email: request.principalLabel });
+    if (request.kind === "membership") return t("requestMembershipText", { name });
+    if (request.kind === "member") return t("requestMemberText", { name, email: request.principalLabel });
     if (request.kind === "guest") {
-      return t("requestGuestText", { name: request.requesterName, guest: request.principalLabel, page, role: t(`requestRole_${request.role}`) });
+      return t("requestGuestText", { name, guest: request.principalLabel, page, role: t(`requestRole_${request.role}`) });
     }
-    return t(`requestPage_${request.role}`, { name: request.requesterName, page });
+    return t(`requestPage_${request.role}`, { name, page });
+  }
+  // A row's sentence is grey with the one who asks in the default ink at
+  // 500, wherever the language puts their name; its review window's is grey
+  // throughout under their name as its title.
+  function rowSentence(request: AccessRequest) {
+    const [before, ...after] = describe(request, ASKER_MARK).split(ASKER_MARK);
+    return <span className={requestStyles.sentence}>
+      {before}{after.length ? <span className={requestStyles.requester}>{request.requesterName}</span> : null}{after.join(request.requesterName)}
+    </span>;
   }
 
   // Every request listed waits, one's own too.
   const waiting = requests?.length ?? 0;
-  const rows = requests?.map((request) => (
-    <div key={request.id} className={styles.row} data-access-request={request.kind}>
-      <PersonAvatar className={styles.icon} userId={request.requesterId} name={request.requesterName} size={28} />
-      <span className={styles.text}>
-        {describe(request)}
+  // A row opens its review (WorkspaceRequestReviewDialog), by a press or Enter; one's own waits as words.
+  const rows = requests?.map((request) => {
+    const body = <>
+      <PersonAvatar userId={request.requesterId} name={request.requesterName} size={36} />
+      <span className={`${styles.text} ${requestStyles.rowText}`}>
+        {rowSentence(request)}
         {/* Why they ask, when they said (a membership request's "메시지 추가"). */}
         {request.message ? <q className={requestStyles.message} data-access-request-message>{request.message}</q> : null}
         <span>{requestTime(request.createdAt, t)}</span>
       </span>
-      {request.mine ? (
+    </>;
+    return request.mine ? (
+      <div key={request.id} className={requestStyles.row} data-access-request={request.kind}>
+        {body}
         <span className={styles.badge}>{t("requestMine")}</span>
-      ) : (
-        <span className={styles.actions}>
-          {request.kind === "page" ? (
-            <span data-access-request-role={approvalRole(request)}>
-              <TopBarSharePermissionPicker value={approvalRole(request)} disabled={Boolean(busy)}
-                onChange={(next) => { if (next !== "none") setRoles((current) => ({ ...current, [request.id]: next })); }} />
-            </span>
-          ) : null}
-          <button type="button" className={settingsStyles.primaryButton} disabled={Boolean(busy)}
-            data-request-approve onClick={() => void decide(request, true)}>{t("requestApprove")}</button>
-          <button type="button" className={settingsStyles.secondaryButton} disabled={Boolean(busy)}
-            data-request-decline onClick={() => void decide(request, false)}>{t("requestDecline")}</button>
+      </div>
+    ) : (
+      <button key={request.id} type="button" className={requestStyles.row} data-access-request={request.kind} data-request-review
+        aria-haspopup="dialog" aria-expanded={reviewing === request.id} onClick={() => { setError(""); setReviewing(request.id); }}>
+        {body}
+        <span className={requestStyles.reviewChip} aria-hidden="true">{t("requestReview")}</span>
+      </button>
+    );
+  });
+  const reviewWindow = reviewed && !reviewed.mine ? (
+    <WorkspaceRequestReviewDialog title={reviewed.requesterName} sentence={describe(reviewed)} message={reviewed.message || undefined}
+      received={requestTime(reviewed.createdAt, t)} busy={Boolean(busy)} error={error || undefined}
+      role={reviewed.kind === "page" ? (
+        <span data-access-request-role={approvalRole(reviewed)}>
+          <TopBarSharePermissionPicker value={approvalRole(reviewed)} disabled={Boolean(busy)}
+            onChange={(next) => { if (next !== "none") setRoles((current) => ({ ...current, [reviewed.id]: next })); }} />
         </span>
-      )}
-    </div>
-  ));
+      ) : undefined}
+      onDecide={(approve) => void decide(reviewed, approve)} onClose={() => { setReviewing(""); setError(""); }} />
+  ) : null;
   const appRow = onOpenApps && appRequests.count ? (
     <button type="button" className={`${styles.row} ${styles.linkRow}`} data-requests-apps onClick={onOpenApps}>
       <span className={styles.text}>
@@ -231,12 +262,13 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
         </button>
       </div> : null}
       <div className={requestStyles.touchHeading}>{t("navRequests")}</div>
-      {error ? <ListNotice role="alert">{error}</ListNotice> : null}
+      {error && !reviewWindow ? <ListNotice role="alert">{error}</ListNotice> : null}
       {readFailed ? <ListNotice role="alert" onRetry={readAgain} data-requests-read-failed>{readFailed}</ListNotice> : null}
       {requests === null ? (readFailed ? null : <div className={requestStyles.touchEmpty} role="status">{t("requestsLoading")}</div>)
         : requests.length === 0 && !appRequests.count ? <div className={requestStyles.touchEmpty} data-requests-empty>
           <EnvelopeIcon size="regular" aria-hidden="true" />{t("requestsTouchEmpty")}
         </div> : <>{rows}{appRow}</>}
+      {reviewWindow}
     </div>
   );
   return (
@@ -262,7 +294,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
               {waiting ? t("requestsPendingCount", { count: waiting }) : t("requestsNothingPending")}
             </span> : null}
           </div>
-          {error ? <ListNotice role="alert">{error}</ListNotice> : null}
+          {error && !reviewWindow ? <ListNotice role="alert">{error}</ListNotice> : null}
           {readFailed ? <ListNotice role="alert" onRetry={readAgain} data-requests-read-failed>{readFailed}</ListNotice> : null}
           {requests === null ? (readFailed ? null : (
             <div className={requestStyles.empty} role="status">{t("requestsLoading")}</div>
@@ -272,6 +304,7 @@ export function WorkspaceRequestsSection({ session, workspace, controls, onOpenA
           {appRow}
         </div>
       )}
+      {reviewWindow}
     </div>
   );
 }

@@ -2,11 +2,10 @@ import type { CSSProperties, ReactNode } from "react";
 import { blockDefKey, type BlockDef } from "./blockDefinitions";
 import styles from "./SlashTipPreview.module.css";
 
-// Notion's slash tip shows a 140×100 picture of the block above its
-// description (seen 2026-10-01) for the basic blocks, media but audio, the
-// database views and charts, the form, the advanced blocks and the inline
-// mentions; embeds, imports and the line's actions have none. Leafen draws
-// its own small sample of each block rather than Notion's pictures.
+// The slash tip shows a 140×100 sample of the block above its description
+// for the basic blocks, media but audio, the database views and charts, the
+// form, the advanced blocks and the inline mentions; embeds, imports and the
+// line's actions have none. Each is Leafen's own small drawing of the block.
 
 const bar = (width: number, variant = "", style?: CSSProperties) => (
   <span className={`${styles.bar} ${variant}`} style={{ width: `${width}%`, ...style }} />

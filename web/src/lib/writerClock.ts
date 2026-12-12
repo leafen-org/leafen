@@ -5,11 +5,9 @@ import { FormulaDate } from "@/components/database/formulaSyntax";
  * A time a person sets on the screen — a date's time in its editor, a form's
  * answer, an automation's date, a bar drawn or moved on a timeline — is the
  * moment it names on the clock they set it on, and it keeps that clock by its
- * time zone's name, as Notion keeps a time put in through its app (seen
- * 2026-11-29: its record holds time_zone "Asia/Seoul" for a time set in
- * Seoul, and a time kept on America/New_York moved by someone in Seoul from
- * November to July reads back through its API at "-04:00", where one written
- * with a bare "-05:00" stays at "-05:00"). Saved as a wall-clock time alone,
+ * time zone's name (a time kept on America/New_York moved by someone in
+ * Seoul from November to July reads back at "-04:00", where one written with
+ * a bare "-05:00" stays at "-05:00"). Saved as a wall-clock time alone,
  * the screen, the agents and the public API read three moments; saved with
  * its offset alone, a later edit onto a day across a summer-time switch kept
  * the old offset, an hour off. So the screen writes it as {start, end,
@@ -17,7 +15,7 @@ import { FormulaDate } from "@/components/database/formulaSyntax";
  * ("2026-07-15T10:00:00-04:00" — what a reader of the moment alone reads),
  * and the zone's name, by which every later edit or move takes its new day's
  * offset. A day, and a time with an offset or a "Z" of its own and no zone
- * (an agent's or the API's, a fixed clock as in Notion), stay as they are.
+ * (an agent's or the API's, a fixed clock), stay as they are.
  */
 const TIMED = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?(z|[+-]\d{2}:?\d{2})?$/iu;
 

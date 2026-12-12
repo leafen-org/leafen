@@ -2,9 +2,9 @@ import type { CommentLinkResponse } from "@/commentWire.generated";
 import type { CommentService } from "./commentService";
 
 // A comment's address names a comment, and a discussion outlives its first
-// comment: deleted, its first reply takes the discussion over. Notion's
-// address names the discussion, and an old one still opens it (seen
-// 2026-11-21 twice), so an address naming a comment no longer on the page is
+// comment: deleted, its first reply takes the discussion over. An old
+// address should still open the discussion, so an address naming a comment
+// no longer on the page is
 // asked of the server, which follows what stays of the deleted comment to its
 // discussion (comment_link_targets.go) — or, the discussion deleted whole, to
 // the block it was left on.

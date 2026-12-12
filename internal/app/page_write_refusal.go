@@ -31,13 +31,10 @@ import (
 //	DLP           the policy's refusal                  ORGANIZATION_DLP_POLICY_BLOCKED  403 restricted_resource
 //	no item       404 LEAFEN_PROPERTY_NOT_FOUND         "page … is no database item"     400 validation_error
 //
-// The Notion-compatible API words its answers as Notion's (the trash:
-// notion_trash_refusal.go; DLP: notionDLPPolicyError), as Notion's own API
-// refuses: an object it can't change is one it doesn't reach, a page lock
-// stops no API write (a locked page there took its file block's new file, a
-// new file block and its text changed, and a locked database item a new file
-// in its files property and its body's file block, seen 2026-11-30), and a
-// write met by another change is a conflict.
+// The Notion-compatible API words its answers in the Notion API's own terms
+// (the trash: notion_trash_refusal.go; DLP: notionDLPPolicyError): an
+// object it can't change is one it doesn't reach, a page lock stops no API
+// write, and a write met by another change is a conflict.
 //
 // A page out of the person's reach is never told why. One they read is told
 // what stops them first: an operation holding it (they wait), viewing only
@@ -50,8 +47,7 @@ import (
 // or copied so. A page's files are its content: its lock keeps them as they
 // are on every road that writes them, as it keeps the editor's changes (the
 // table's locked row), for whoever it holds — not someone who unlocked it for
-// themselves. Only the Notion-compatible API writes them by access alone, as
-// Notion's does.
+// themselves. Only the Notion-compatible API writes them by access alone.
 func pageFileWrite(hooks contentGraphMutationHooks) contentGraphMutationHooks {
 	hooks.EnforcePageLock = true
 	return hooks

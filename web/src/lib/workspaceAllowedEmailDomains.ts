@@ -4,7 +4,7 @@ import type { Session } from "@/types";
 import { readEveryWindow } from "@/lib/listWindows";
 
 /**
- * Notion's "허용된 이메일 도메인" (설정 → 일반, seen 2026-10-03): the email
+ * "허용된 이메일 도메인" (설정 → 일반): the email
  * domains whose people join the workspace as members without an invitation,
  * from "워크스페이스 생성 또는 참여". Its owners add only domains its members
  * use. Joins wait for a server whose new accounts confirm their email.

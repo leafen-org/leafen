@@ -6,9 +6,8 @@ import { useOpenPageGraphStore, usePageGraphSelect } from "./pageGraphStore";
 /**
  * The sources whose updates are a database's own, separated by commas as
  * the workspace's updates take them (workspace_activity_read.go): each of
- * its own sources, as Notion's database of two sources opened alone lists
- * both sources' row edits and none of a source it shows from another
- * database (seen 2026-11-30 in Chrome, in two tabs at different times); a
+ * its own sources — a database of two sources opened alone lists both
+ * sources' row edits and none of a source it shows from another database; a
  * linked database's, the source it shows (`shown`). Its updates panel and
  * its version history read them alike.
  */

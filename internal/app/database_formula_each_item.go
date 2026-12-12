@@ -59,7 +59,7 @@ func (environment *databaseFormulaEnvironment) eachItem(
 	}
 	switch name {
 	case "find":
-		// No item found is nothing, as Notion's (seen 2026-11-12).
+		// No item found is nothing.
 		return nil, nil
 	case "findIndex":
 		return float64(-1), nil
@@ -76,18 +76,17 @@ func (environment *databaseFormulaEnvironment) eachItem(
 }
 
 // sortedList orders a list's items by their keys — the value its expression
-// gives each, or each item itself — as Notion's sort() does (seen 2026-11-19
-// through its API, 48 lists): the lowest first, equal keys kept in their
+// gives each, or each item itself: the lowest first, equal keys kept in their
 // order; numbers by number, dates by time and false before true while every
 // key is one of those; any other mix by its keys' text, an empty one ("",
 // nothing, an empty list) last, the rest as a person reads them — letters
 // alike whatever their case or accent ("a", "B", "b", "C"; "e", "é", "f"),
 // an upper case before its lower ("B" before "b"), the numbers in them by
-// their worth ("x2", "X3", "x10"; "1.2", "1.5", "1.10"), and spaces and
-// marks before digits and digits before letters ("a b", "a-b", "ab"). Text
-// reads in English, as Notion's API reads it ("A", "b", "가", "나"); the
-// editor reads it in its viewer's language, as Notion's screen does
-// (formulaSort.ts).
+// their worth, zero before one ("x2", "X3", "x10"; "1.2", "1.5", "1.10";
+// "0 a", "1 a" — databaseCollationNumbers), and spaces and marks before
+// digits and digits before letters ("a b", "a-b", "ab"). Text
+// reads in English through the API ("A", "b", "가", "나"); the editor reads
+// it in its viewer's language (formulaSort.ts).
 func (environment *databaseFormulaEnvironment) sortedList(items, keys []any) []any {
 	order := make([]int, len(items))
 	for index := range order {
@@ -149,16 +148,18 @@ func (environment *databaseFormulaEnvironment) sortKeyOrder(keys []any) func(lef
 		}
 	}
 	texts := make([]string, len(keys))
+	collated := make([]string, len(keys))
 	for index, key := range keys {
 		texts[index] = databaseFormulaText(key)
+		collated[index] = databaseCollationNumbers(texts[index])
 	}
-	collator := collate.New(language.English, collate.Numeric, collate.IgnoreCase)
+	collator := collate.New(language.English, collate.IgnoreCase)
 	return func(left, right int) int {
 		switch leftText, rightText := texts[left], texts[right]; {
 		case leftText == "" || rightText == "":
 			return databaseFormulaSortEmptyLast(leftText == "", rightText == "")
 		default:
-			if order := collator.CompareString(leftText, rightText); order != 0 {
+			if order := collator.CompareString(collated[left], collated[right]); order != 0 {
 				return order
 			}
 			return databaseFormulaSortUpperFirst(leftText, rightText)

@@ -6,9 +6,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// What Notion's reading of a formula refuses that Leafen read before (seen
-// 2026-11-28 through its API and in two Chrome tabs; the web editor reads
-// them the same, formulaAst.ts and formulaSyntax.ts):
+// What a formula's reading refuses that Leafen read before (the web editor
+// reads them the same, formulaAst.ts and formulaSyntax.ts):
 //   - a sign or not right after another — "--1" and "!!true" want a value
 //     where the second stands, "not not true" too, while "-(-1)" reads;
 //   - a branch of ?: that is itself a ?: not in parentheses —
@@ -22,9 +21,8 @@ import (
 
 // branch reads a branch of ?:, which is no ?: unless in parentheses — or,
 // reading as Leafen did before, one that is with the parentheses that keep it
-// noted. Notion's first kind takes one as its last branch (its API keeps
-// "true ? 1 : false ? 2 : 3" as "if(true, 1, (if(false, 2, 3)))", seen
-// 2026-11-28).
+// noted. The first kind takes one as its last branch ("true ? 1 : false ? 2
+// : 3" reads as "if(true, 1, (if(false, 2, 3)))").
 func (syntax *databaseFormulaSyntax) branch(last bool) (*databaseFormulaNode, error) {
 	if syntax.chained == nil && !(last && syntax.legacy) {
 		return syntax.or()
@@ -133,8 +131,8 @@ func databaseFormulaZerosDropped(expression string) (string, bool) {
 	return written.String(), true
 }
 
-// databaseFormulaGrammarKept is the formula Leafen kept written so Notion's
-// reading reads it as Leafen did: numbers without leading zeros, and a sign
+// databaseFormulaGrammarKept is the formula Leafen kept written so the
+// current reading reads it as Leafen did: numbers without leading zeros, and a sign
 // or not after another and a ?: in a branch of ?: in parentheses — its other
 // characters, comments and spaces as they were — and whether it changed. A
 // formula that doesn't read even so keeps its parentheses as they were.
@@ -154,13 +152,13 @@ func databaseFormulaGrammarKept(expression string) (string, bool) {
 }
 
 // keepDatabaseFormulaGrammar is migration native_formula_grammar_kept's
-// content: the formulas Leafen kept with what Notion's reading refuses,
+// content: the formulas Leafen kept with what the current reading refuses,
 // written so each reads and works out as it did.
 func keepDatabaseFormulaGrammar(app core.App) error {
 	return rewriteStoredDatabaseFormulas(app, storedDatabaseFormulaRewrite{
 		rewrite: databaseFormulaGrammarKept,
 		// A doubled sign or not, a ?: and a leading zero are written with these.
 		needles: []string{"-", "!", "not", "?", "0"},
-		why:     "formula-grammar-kept", logged: "formulas Notion's reading refuses written as they read",
+		why:     "formula-grammar-kept", logged: "formulas the current reading refuses written as they read",
 	})
 }

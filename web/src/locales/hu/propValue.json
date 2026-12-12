@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} megnyitása",
   "openOrDownloadFile": "{{name}} megnyitása vagy letöltése",
-  "noAccess": "Nincs hozzáférés"
+  "noAccess": "Nincs hozzáférés",
+  "formulaError": "Hiba"
 }

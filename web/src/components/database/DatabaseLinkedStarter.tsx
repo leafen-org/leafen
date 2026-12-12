@@ -20,28 +20,21 @@ import { inlineEndX } from "@/lib/readingDirection";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneLinkedViewSheet } from "./DatabaseLinkPhoneSheets";
 
-// The source's views shown before "N개 더 보기", as Notion's (seen 2026-11-02).
+// The source's views shown before "N개 더 보기".
 const SHOWN_VIEWS = 7;
 
 /**
- * A source card first creates the linked page; the page then chooses its
- * view, as Notion's "새 보기" (seen 2026-11-02 and 11-03 at 1280px): where
- * the view settings open, a search when the source has more than seven
- * views, "+ 새 표 보기" ("+ 새 보드 보기" for a board), then its views under
- * its name, seven and "N개 더 보기". A view chosen is copied — its name as
- * typed, its filters and sorts saved with it, its own order of rows
- * (viewTakenAfter, the same copy a new view's "〈소스〉의 조회수" makes) — and its settings
- * open with the keys in that name (focusPickedViewName). "+ 새 표 보기" leaves it the layout it waited as,
- * unnamed, its rows the newest first (linkedStarterViewConfig), and goes on
- * to the new view window every new view has, in this window's place
- * (DatabaseViewSettingsPanel; Notion's, seen 2026-11-18 in Chrome 1440 in
- * two tabs: "새 보기 ×" with the view's icon and its name focused, the
- * layouts, "데이터베이스 ↗ 〈원본〉 ›" and "완료", which Enter in the name
- * presses). Left unchosen, it stays that unnamed layout. Right after
- * its source panel it stands where that stood (linkedViewWindowPlace); on
- * its own page it hangs at the page's side as the view settings do (Notion's,
- * seen 2026-11-09). It asks only where the view was linked, once
- * (makingLinkedView): left open as its page goes, the view is left unchosen.
+ * A source card first creates the linked page; the page then chooses its view: where the view settings
+ * open, a search when the source has more than seven views, "+ 새 표 보기" ("+ 새 보드 보기" for a board), then
+ * its views under its name, seven and "N개 더 보기". A view chosen is copied — its name as typed, its
+ * filters and sorts saved with it, its own order of rows (viewTakenAfter, the same copy a new view's
+ * "〈소스〉의 조회수" makes) — and its settings open with the keys in that name (focusPickedViewName). "+ 새 표
+ * 보기" leaves it the layout it waited as, unnamed, its rows the newest first (linkedStarterViewConfig),
+ * and goes on to the new view window every new view has, in this window's place
+ * (DatabaseViewSettingsPanel). Left unchosen, it stays that unnamed layout. Right after its source
+ * panel it stands where that stood (linkedViewWindowPlace); on its own page it hangs at the page's
+ * side as the view settings do. It asks only where the view was linked, once (makingLinkedView): left
+ * open as its page goes, the view is left unchosen.
  */
 export function DatabaseLinkedStarter({ session, view, sourceTitle, toolbarRef, alone = false, onCommit, onBack }: {
   session: Session; view: GraphView; sourceTitle: string;
@@ -52,14 +45,13 @@ export function DatabaseLinkedStarter({ session, view, sourceTitle, toolbarRef, 
   alone?: boolean;
   /**
    * "←": back to the start panel's screen its source was picked in, where
-   * the block stays linked until another is picked (Notion's, seen
-   * 2026-11-05 and 11-09, inline or on its own page).
+   * the block stays linked until another is picked.
    */
   onBack?(): void;
 }) {
   const { t } = useTranslation(["editor", "databaseView", "common", "formView"]);
   const labels = databaseViewLabels();
-  // A phone chooses in Notion's whole sheet "새 보기" (PhoneLinkedViewSheet), a choice going on to the view's settings sheet.
+  // A phone chooses in a whole sheet "새 보기" (PhoneLinkedViewSheet), a choice going on to the view's settings sheet.
   const phone = useSidebarLayout(true).phone;
   const [views, setViews] = useState<GraphView[]>([]), [cursor, setCursor] = useState<string>();
   const [loading, setLoading] = useState(true), [failed, setFailed] = useState(false), [busy, setBusy] = useState(false);
@@ -89,14 +81,14 @@ export function DatabaseLinkedStarter({ session, view, sourceTitle, toolbarRef, 
   const place = usePopoverPlacement(menuRef, phone ? null : (size, viewport) => {
     if (from) return placeAtLinkedViewWindow(from, size, viewport);
     // Where its view settings open: 3px under its "새로 만들기", from 6px past the
-    // toolbar's end, no nearer than 12px to the window's right (seen 2026-11-05);
-    // past its left where the screen reads from the right.
+    // toolbar's end, no nearer than 12px to the window's right; past its left
+    // where the screen reads from the right.
     const toolbar = popoverRectOf(toolbarRef.current)!;
     const button = popoverRectOf(toolbarRef.current?.querySelector("[data-database-new-row]") ?? toolbarRef.current)!;
     return placeAround(popoverRectAt({ top: button.top, bottom: button.bottom, left: inlineEndX(toolbar, 6, toolbarRef.current) }), size, viewport, { align: "start", gap: 3, margin: 12 });
   }, [view.id], undefined, {
     kind: "picker", restoreFocus: false, onEscape: leave,
-    // A press anywhere else closes it as "×" does, floating or hung (Notion's, seen 2026-11-09).
+    // A press anywhere else closes it as "×" does, floating or hung.
     onOutsidePress: leave,
     initialFocus: searchRef,
   });
@@ -128,7 +120,7 @@ export function DatabaseLinkedStarter({ session, view, sourceTitle, toolbarRef, 
   const words = query.trim().toLowerCase();
   const matching = views.filter((saved) => !words || viewDisplayName(saved).toLowerCase().includes(words));
   const shown = allShown || words ? matching : matching.slice(0, SHOWN_VIEWS);
-  // A view that waited in another layout makes that one, as Notion's "+ 새 보드 보기" (seen 2026-11-11).
+  // A view that waited in another layout makes that one.
   const newLabel = view.type === "table" ? t("databaseView:starterNewTableView") : t("databaseView:starterNewLayoutView", { layout: labels.viewTypes[view.type] });
   const makeNew = () => void commit(leftLinkedView(view), "new"), pick = (saved: GraphView) => void commit(viewTakenAfter(view, saved), "picked");
   if (phone) {
@@ -144,7 +136,7 @@ export function DatabaseLinkedStarter({ session, view, sourceTitle, toolbarRef, 
     {views.length > SHOWN_VIEWS ? <input ref={searchRef} type="search" value={query} placeholder={t("databaseView:starterSearchViews")} aria-label={t("databaseView:starterSearchViews")}
       disabled={busy} onChange={event => setQuery(event.target.value)} data-linked-starter-search /> : null}
     <button type="button" className={styles.choice} disabled={busy} data-linked-starter-new-table onClick={makeNew}><Plus size="regular" aria-hidden="true" />{newLabel}</button>
-    {matching.length ? <p className={styles.group}>{t("databaseView:starterSourceViews", { source: sourceTitle || labels.untitled })}</p> : null}
+    {matching.length ? <p className={styles.group}>{t("databaseView:sourceViewsOf", { source: sourceTitle || labels.untitled })}</p> : null}
     {shown.map(saved => <button key={saved.id} type="button" className={styles.choice} disabled={busy || loading}
       onClick={() => pick(saved)}>
       <span className={styles.viewIcon}><ViewIcon view={saved} size="regular" /></span>

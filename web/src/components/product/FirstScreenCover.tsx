@@ -19,14 +19,14 @@ const FIRST_BODY_MAX_MS = 600;
 const FIRST_SCREEN_PARTS_PENDING = "[data-inline-database-loading], aside[data-app-sidebar]:not([data-sections-ready]), [data-first-screen-pending]";
 // However the list's read ends, the cover lifts after this: the workspace
 // then shows what it has, with its own loading and status, rather than a
-// cover that never lifts (2026-10-16).
+// cover that never lifts.
 const FIRST_SCREEN_MAX_MS = 10_000;
 
 /**
  * Covers the workspace until its first screen is drawn whole — the list and,
  * the open page's body, kept here or read, with its databases' views and the
  * parts that come after the list (FIRST_SCREEN_PARTS_PENDING) — so opening
- * shows it at once, as Notion's does, not a part at a time (2026-10-16: an
+ * shows it at once, not a part at a time (2026-10-16: an
  * empty workspace, then its pages, then placeholder lines, then the body). A
  * body or part that takes longer than FIRST_BODY_MAX_MS shows as on any page
  * being opened. Until the list is drawn it is the loading screen, which stays
@@ -41,7 +41,7 @@ export function FirstScreenCover({ bodyPending, graph, listShown }: {
   const [covering, setCovering] = useState(true);
   const [viewsReady, setViewsReady] = useState(false);
   const needsViews = graph.views.length > 0;
-  // Started at the root, it waits too for the page the app opens with.
+  // Started at the pages' entrance, it waits too for the page the app opens with.
   const choosing = useStartChoosing();
   const drawn = !choosing && listShown && !bodyPending && (!needsViews || viewsReady);
   const drawnNow = useRef(drawn);

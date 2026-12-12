@@ -7,14 +7,14 @@ import styles from "./databaseSheet";
 export type TableRowOpenLabels = { open: string; close: string; openAria?: string };
 
 /**
- * A row's "열기" at its title's end, which reads "닫기" and closes the side
- * peek while its row is open there, as Notion's. It says where it opens the
- * row (`side`, `center`, `full`): a press that opens a peek keeps the rows
- * chosen (keepsViewChoice) for the peek to set aside while it is open
- * (peekSetsChoiceAside.ts). It follows the peek itself,
- * so a peek opening or closing draws again only the rows it changes, not its
- * tables (each drew all its rows again: some 45ms as a peek opened over a
- * page of three tables of 40, 60 and 120 rows, seen 2026-11-12).
+ * A row's "열기" at its title's end, which reads "닫기" and closes the side peek
+ * while its row is open there. It says where it opens the row (`side`,
+ * `center`, `full`): a press that opens a peek keeps the rows chosen
+ * (keepsViewChoice) for the peek to set aside while it is open
+ * (peekSetsChoiceAside.ts). It follows the peek itself, so a peek opening or
+ * closing draws again only the rows it changes, not its tables (each drew
+ * all its rows again: some 45ms as a peek opened over a page of three tables
+ * of 40, 60 and 120 rows).
  */
 export function TableRowOpenButton({ rowId, openIn, labels, onOpen, onClose }: {
   rowId: string;

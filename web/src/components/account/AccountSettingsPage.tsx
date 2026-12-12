@@ -17,10 +17,10 @@ import { AccountPasskeysSection } from "./AccountPasskeysSection";
 import { AccountEmailManagement } from "./AccountEmailManagement";
 import { AccountMFASection } from "./AccountMFASection";
 import { AccountPasswordSection } from "./AccountPasswordSection";
-import { AccountPhoneSignInRows, AccountSecurityNotices, AccountSecurityShareProvider, type AccountSecurityShare,
+import { AccountPhoneSignInRows, AccountSecurityNotices, AccountSecurityShareProvider, AccountTouchSignInShare, type AccountSecurityShare,
   useAccountSecurityShare } from "./AccountSecurityShare";
 import { AccountDevicesSection, AccountUserIdSection } from "./AccountDevicesSection";
-import { AccountSignInHistory } from "./AccountSignInHistory";
+import { AccountOwnHistory, AccountSignInHistory } from "./AccountSignInHistory";
 import { ShieldCheckIcon } from "@/icons/leafen";
 import emailStyles from "./AccountEmailManagement.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
@@ -35,6 +35,8 @@ type AccountSettingsProps = {
   session: Session;
   /** The open workspace, for the preferences it holds per member. */
   workspaceId: string | null;
+  /** Its organization, whose activity history of one's own the account opens. */
+  organizationId?: string | null;
   onSession: (session: Session) => void;
   onAccountDeleted: () => void;
   localLockSettings: BrowserLocalLockSettings;
@@ -51,19 +53,21 @@ export function AccountSettingsContent(props: AccountSettingsProps) {
   return (
     <div className={styles.adminConsole} data-account-console="true">
       {section === "preferences" ? (
-        <AccountPreferences session={session} workspaceId={workspaceId}
-          signIn={<AccountPhoneSignInRows session={session} />} />
+        <AccountTouchSignInShare session={session} onSession={props.onSession}>
+          <AccountPreferences session={session} workspaceId={workspaceId}
+            signIn={<AccountPhoneSignInRows session={session} />} />
+        </AccountTouchSignInShare>
       ) : section === "servers" ? (
         <ServerAccountsPage userId={session.user.id} />
       ) : (
-        <AccountNotificationSettings session={session} />
+        <AccountNotificationSettings session={session} workspaceId={workspaceId} />
       )}
     </div>
   );
 }
 
 /**
- * The account, as Notion's "계정" (seen 2026-10-12): the profile, the
+ * The account: the profile, the
  * account's security, its support (deleting the account), its devices and
  * its user ID. Its security is read once with the rows a phone lays
  * elsewhere (AccountSecurityShare.tsx).
@@ -80,6 +84,7 @@ function AccountOwnSettings(props: AccountSettingsProps) {
 
 function AccountOwnSettingsRows({
   session,
+  organizationId,
   onSession,
   onAccountDeleted,
   localLockSettings,
@@ -124,7 +129,7 @@ function AccountOwnSettingsRows({
   return (
     <div className={styles.adminConsole} data-account-console="true">
       <>
-        {/* As Notion's (seen 2026-10-12): the picture's circle beside the preferred name, kept when the field is left. */}
+        {/* The picture's circle beside the preferred name, kept when the field is left. */}
         <section className={styles.section} role="region" aria-label={t("navProfile")}>
           <div className={styles.sectionTitle}>{t("navProfile")}</div>
           {/* The profile not read: what failed, with a way to read it again. */}
@@ -189,14 +194,14 @@ function AccountOwnSettingsRows({
               add: <button type="button" className={styles.profilePhotoAdd} data-profile-photo-add
                 disabled={profile.loading || profile.busy || profile.locked || profile.held}
                 onClick={() => { setPhotoUploadFirst(true); setProfileIconPickerOpen(true); }} />,
-              // Where Notion offers its faces (seen 2026-10-30), the icons.
+              // The icons, offered as faces to pick.
               pick: <button type="button" className={styles.profilePhotoAdd}
                 disabled={profile.loading || profile.busy || profile.locked || profile.held}
                 onClick={() => { setPhotoUploadFirst(false); setProfileIconPickerOpen(true); }} />,
             }} />
           </p>
           {profile.locked ? <div className={styles.organizationMeta} data-profile-locked>{t("profileManagedByOrganization")}</div> : null}
-          {/* With no passkey yet, Notion suggests one under the profile (seen 2026-10-30): a blue note and its button. */}
+          {/* With no passkey yet, one is suggested under the profile: a blue note and its button. */}
           {passkeyCount === 0 && passkeyAdd.current ? <div className={emailStyles.passkeySuggestion} data-passkey-suggestion>
             <p className={emailStyles.callout}><ShieldCheckIcon size="wide" aria-hidden="true" />{t("passkeySuggestion")}</p>
             <button type="button" onClick={() => passkeyAdd.current?.()}>{t("addPasskey")}</button>
@@ -218,7 +223,7 @@ function AccountOwnSettingsRows({
             <div className={styles.securityInstruction}><strong>{t("accountEmail")}</strong><span>{session.user.email || t("accountNoEmail")}</span></div>
             <button ref={emailManagementRef} type="button" className={styles.secondaryButton} data-focus-leaves onClick={() => onEmailManagementChange(true)}>{t("emailManageButton")}</button>
           </div>
-          {/* In Notion's order (seen 2026-11-04): email, passkeys, 2-step verification, password.
+          {/* In this order: email, passkeys, 2-step verification, password.
               A phone has the passkeys and the password at the top of its preferences. */}
           {phonePlaces ? null : <AccountPasskeysSection session={session} addRef={passkeyAdd} onKeys={setPasskeyCount} />}
           <AccountMFASection security={security} onOpenChange={setActionOpen} />
@@ -233,6 +238,7 @@ function AccountOwnSettingsRows({
         <AccountDevicesSection session={session} security={security} notices={<AccountSecurityNotices share={share} at="devices" />}
           onClickCapture={() => setNoticesAt("devices")} />
         <AccountSignInHistory session={session} devices={security.snapshot?.sessions.map((item) => item.id).join()} />
+        {organizationId ? <AccountOwnHistory session={session} organizationId={organizationId} /> : null}
         <AccountUserIdSection userId={session.user.id} />
       </>
     </div>
@@ -247,7 +253,7 @@ const SWITCHER_KEYS_WAIT_MS = 3_000;
  * The server's accounts, then this computer's sections. The list of other
  * servers' pages under the accounts comes from the server, which can answer
  * after this computer's sections are read: drawn first, they were pushed
- * down when it came (2026-11-07). They are read at once but shown only after
+ * down when it came. They are read at once but shown only after
  * the list has come (or a while has passed), so nothing moves.
  */
 function ServerAccountsPage({ userId }: { userId: string }) {

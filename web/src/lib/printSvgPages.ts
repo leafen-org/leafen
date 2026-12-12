@@ -97,15 +97,17 @@ export async function printSvgPages(pages: SvgPrintPage[], title: string, until:
 }
 
 // The printed document: one sheet a page, its size the page's own (a named
-// page for each size), the page's drawing filling it. Its policy takes the
-// pages' images and this style, and nothing else.
+// page for each size), the page's drawing filling it. A sheet doesn't clip
+// its drawing — the drawing is its exact size — as a clipped sheet held the
+// print window at loading its preview (Chrome 145, overflow hidden or clip
+// alike). Its policy takes the pages' images and this style, and nothing else.
 function sheetsDocument(pages: SvgPrintPage[], images: string[]) {
   const mm = (value: number) => `${Number(value.toFixed(3))}mm`;
   const sizes = [...new Set(pages.map((page) => `${mm(page.width)} ${mm(page.height)}`))];
   const style = [
     ...sizes.map((size, index) => `@page s${index} { size: ${size}; margin: 0; }`),
     "html, body { margin: 0; padding: 0; background: #fff; }",
-    ".sheet { overflow: hidden; break-after: page; }",
+    ".sheet { break-after: page; }",
     ".sheet:last-child { break-after: auto; }",
     ".sheet img { display: block; width: 100%; height: 100%; }",
     ...sizes.map((size, index) => {

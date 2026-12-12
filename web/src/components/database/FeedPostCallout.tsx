@@ -7,11 +7,11 @@ import { useProductPages } from "../product/productPagesContext";
 import styles from "./FeedPostCallout.module.css";
 
 /**
- * A callout in a feed post or a card's "페이지 콘텐츠", as its page draws it
- * (Notion's both, seen 2026-11-17): its icon — the default bulb when it has
- * none set, nothing when taken away — and its words, then what is inside it
- * (a callout made here keeps its words in its first line), in its outlined
- * box, or on its background color.
+ * A callout in a feed post or a card's "페이지 콘텐츠", as its page draws it: its
+ * icon — the default bulb when it has none set, nothing when taken away —
+ * and its words, then what is inside it (a callout made here keeps its
+ * words in its first line), in its outlined box, or on its background
+ * color.
  */
 export function FeedPostCallout({ block, text, className, textClassName, children }: {
   block: DatabaseRowPageBodyBlock;

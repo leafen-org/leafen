@@ -5,9 +5,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A view block only shows views, with no database of its own, as Notion's
-// linked database, linked view still waiting for its source and dashboard
-// (seen 2026-11-09: the API's `data_sources` is empty). It is named by its
+// A view block only shows views, with no database of its own — a linked
+// database, a linked view still waiting for its source and a dashboard
+// (the API's `data_sources` is empty). It is named by its
 // own name, and "제목 없음" while it has none — in the sidebar under its
 // page, among favorites, and as the page it becomes, in that page's links,
 // path and window — where a database is "새 데이터베이스" (the web's
@@ -18,7 +18,7 @@ import (
 // widgets — and each of them is a dashboard or waits for its source, while
 // no widget of its dashboards stands on a source of its own: a database
 // whose one tab became a dashboard keeps its source in its first widget,
-// the view it was, and stays a database, as Notion's (seen 2026-11-15).
+// the view it was, and stays a database.
 
 // databaseViewBlockSQL is true for the database container row named by
 // container while it is a view block.
@@ -61,7 +61,7 @@ var fullPageDatabaseContainerSQL = `COALESCE((SELECT [[page_container]].[[id]] F
 
 // fullPageDatabaseBlockSQL is the block of a full-page database page's own
 // database (the one at the top of its body, linked or not), or ” for any
-// other page: its address, as Notion's one ID — the block keeps its ID as the
+// other page: its address, one ID — the block keeps its ID as the
 // database turns inline and into a page again, where its page doesn't
 // (page_links.go).
 var fullPageDatabaseBlockSQL = `COALESCE((SELECT [[address_container]].[[block_id]] FROM {{leafen_database_containers}} [[address_container]]

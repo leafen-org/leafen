@@ -4,8 +4,8 @@ import { hasDesktopMenuBar } from "./desktopMenuCommands";
 // on the clipboard only after re-serializing it in a page of its own, with
 // the computed text look inline on the outer box — white text under the dark
 // theme (2026-11-16) — so a copy pasted in a light mail or document read
-// white on white. Notion's app (Chromium) keeps the page's HTML as written,
-// with no theme colour. So after every copy or cut this page writes itself,
+// white on white, where Chromium keeps the page's HTML as written, with no
+// theme colour. So after every copy or cut this page writes itself,
 // the app puts the HTML it wrote back on the clipboard
 // (desktop/pasteboard_darwin.m), WebKit's other entries kept. A copy WebKit
 // makes of the page's own selection (one no handler took) is left as WebKit

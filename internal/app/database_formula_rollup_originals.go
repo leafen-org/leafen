@@ -1,9 +1,8 @@
 package app
 
 // A rollup that shows its related values is read by a formula as a list of
-// those values, as Notion's formulas read it (seen 2026-12-02 on its screen,
-// the formula editor's preview, and through its API's values, over numbers,
-// checkboxes, selects, multi-selects, dates, titles and unique numbers):
+// those values — numbers, checkboxes, selects, multi-selects, dates, titles
+// and unique numbers alike:
 // each related page's value of the rolled-up property in the relation's
 // order, read there as prop() reads it — a number a number, a checkbox true
 // or false, an option its name, a date a date, a page or a person itself —

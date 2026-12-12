@@ -1,7 +1,7 @@
-/* Notion's teamspace request window (its code, read 2026-11-17): 420 wide
-   and 15 in, centered; the title row 10 above the message, the team's icon
-   22 with 4 each side; the foot 15 under the message, its caption (small, grey) and
-   the blue button (Notion's large: 36 tall) 20 apart, centered on each other. */
+/* The teamspace request window: 420 wide and 15 in, centered; the title row
+   10 above the message, the team's icon 22 with 4 each side; the foot 15
+   under the message, its caption (small, grey) and the large blue button (36
+   tall) 20 apart, centered on each other. */
 .overlay {
   position: fixed;
   inset: 0;
@@ -58,9 +58,9 @@
   background: rgba(255, 255, 235, 0.1);
 }
 
-/* "메시지(선택사항)", Notion's input as a textarea (its code drawn with its
-   styles, 2026-11-17, dark: 8 in, a faint fill rgba(252,252,252,.03) and a 1px ring
-   rgba(255,255,235,.1), round 6, three 14/20 lines 60 tall, 76 in all; focused,
+/* "메시지(선택사항)", an input as a textarea (dark:
+   8 in, a faint fill rgba(252,252,252.03) and a 1px ring
+   rgba(255,255,235.1), round 6, three 14/20 lines 60 tall, 76 in all; focused,
    a blue ring 1 in and 1 out). */
 .messageField {
   display: flex;

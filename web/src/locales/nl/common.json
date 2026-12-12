@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Dit is een tijdelijk adres: het verandert telkens wanneer Leafen opnieuw start (na een update of een herstart van deze computer of van Docker) en wanneer de tunnel wordt uit- en ingeschakeld; daarna werken agents, telefoons en links die het adres gebruiken niet meer. Voor een adres dat blijft, gebruik je je eigen domein, je eigen Cloudflare-tunnel of Tailscale in Instellingen → Server → Toegang van buiten.",
+  "quickAddressChanges": "Dit is een tijdelijk adres: het verandert telkens wanneer Leafen opnieuw start (na een update, of een herstart van deze computer of van Docker) en wanneer de tunnel wordt uit- en ingeschakeld, en daarna werken agents, telefoons en links die het gebruiken niet meer. Voor een adres dat blijft, gebruik je je eigen domein, je eigen Cloudflare-tunnel of Tailscale in Serverbeheer → Toegang van buitenaf.",
   "serverBusy": "De server had het te druk om dit te doen. Probeer het later opnieuw.",
   "retry": "Probeer het opnieuw",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Deze app is niet geïnstalleerd op deze server. Vraag een beheerder om hem te installeren.",
       "notInstalledRequest": "Deze app is niet geïnstalleerd op deze server. Je kunt hem aanvragen in de lijst met apps.",
-      "notInstalledManager": "Deze app is niet geïnstalleerd op deze server. Je kunt hem vinden en installeren in Server → Apps.",
+      "notInstalledManager": "Deze app is niet op deze server geïnstalleerd. Je kunt hem vinden en installeren in Serverbeheer → App-catalogus.",
       "stopped": "Een beheerder heeft deze app gestopt.",
-      "stoppedManager": "Deze app is gestopt. Je kunt hem weer inschakelen in Server → Apps.",
+      "stoppedManager": "Deze app is gestopt. Je kunt hem weer aanzetten in Serverbeheer → App-catalogus.",
       "trashed": "Een beheerder heeft deze app verwijderd.",
-      "trashedManager": "Deze app staat in de prullenbak (definitief verwijderd op {{date}}). Je kunt hem herstellen in Server → Apps.",
+      "trashedManager": "Deze app staat in de prullenbak (definitief verwijderd op {{date}}). Je kunt hem herstellen in Serverbeheer → App-catalogus.",
       "revoked": "Een appcatalogus heeft deze versie ingetrokken, waardoor de app is gestopt. Vraag een beheerder om hem naar een andere versie bij te werken.",
-      "revokedManager": "Een appcatalogus heeft deze versie ingetrokken, waardoor de app is gestopt. Werk hem bij naar een andere versie in Server → Apps om hem weer te gebruiken.",
+      "revokedManager": "Een app-catalogus heeft deze versie ingetrokken, waardoor de app is gestopt. Werk hem bij naar een andere versie in Serverbeheer → App-catalogus om hem weer te gebruiken.",
       "notGranted": "Je behoort niet tot de mensen die deze app mogen gebruiken. Vraag het aan een beheerder.",
       "notGrantedAdd": "Je hebt deze app nog niet toegevoegd. Je kunt hem zelf toevoegen in de lijst met apps.",
-      "notGrantedManager": "Je behoort nog niet tot de mensen die deze app mogen gebruiken. Kies in Server → Apps wie hem mogen gebruiken.",
+      "notGrantedManager": "Je hoort nog niet bij de mensen die deze app mogen gebruiken. De eigenaar of beheerders van een organisatie zetten hem aan in Instellingen → Organisatie → Apps; voor workspaces buiten een organisatie staat dat in Serverbeheer → App-catalogus.",
       "otherOrganization": "Deze app wordt gebruikt in een van je andere organisaties, niet in die van deze workspace.",
       "guest": "Je bent hier een gast, dus je kunt geen apps gebruiken: die zijn voor leden van de workspace. Een beheerder kan je eerst als lid aan een workspace toevoegen.",
-      "openServerApps": "Server → Apps openen",
-      "browseApps": "Bladeren door apps"
+      "openServerApps": "App-catalogus openen",
+      "browseApps": "Bladeren door apps",
+      "notGrantedOrganization": "Je hoort niet bij de mensen die deze app in deze organisatie mogen gebruiken. Je kunt hem aanzetten in Instellingen → Organisatie → Apps.",
+      "openOrganizationApps": "Apps van de organisatie openen"
     },
     "unreachableTitle": "Kon de app niet openen",
     "unreachable": "Kon Leafen niet bereiken. Probeer het opnieuw.",
@@ -248,7 +250,7 @@
       "admins": "Op deze server installeren de serverbeheerders apps.",
       "request": "Vraag een app aan. Een beheerder beoordeelt en installeert deze.",
       "allowlist": "Je kunt apps toevoegen die de beheerders van je server toestaan.",
-      "manager": "Zodra je een app installeert, kunnen de mensen die je kiest deze meteen gebruiken. Wie de app mag gebruiken, wijzig je in Instellingen → Server → Apps."
+      "manager": "Zodra je een app installeert, kunnen de leden van elke organisatie hem meteen gebruiken; de eigenaar of beheerders van elke organisatie zetten hem uit in Instellingen → Organisatie → Apps."
     },
     "open": "Openen",
     "opensFromFiles": "Opent vanuit bestanden",
@@ -266,6 +268,7 @@
     "requestFailed": "Kon de aanvraag niet verzenden.",
     "addFailed": "Kon de app niet toevoegen",
     "inTrash": "Deze app staat in de prullenbak. Vraag een beheerder om deze te herstellen.",
+    "inTrashShort": "In prullenbak",
     "credentials": {
       "title": "Wat je apps gaf",
       "note": "Apps zien deze nooit; Leafen vult ze in wanneer een app voor jou verbinding maakt. Verwijder er een om te voorkomen dat de app deze gebruikt.",
@@ -418,5 +421,33 @@
     "two": "{{first}} en {{second}}",
     "more_one": "{{first}}, en {{count}} andere",
     "more_other": "{{first}}, en {{count}} anderen"
+  },
+  "guide": {
+    "databases": "Meer informatie over databases",
+    "reminders": "Informatie over herinneringen",
+    "automations": "Meer informatie over automatiseringen",
+    "teamspaces": "Kom meer te weten over teamruimten",
+    "teamspaceSecurity": "Kom meer te weten over de beveiliging van teamruimten",
+    "help": "Help",
+    "learnMore": "Meer informatie",
+    "grouping": "Leer meer over groeperen",
+    "properties": "Leer meer over eigenschappen",
+    "dataSources": "Meer informatie over gegevensbronnen",
+    "relations": "Leer meer over relaties",
+    "rollups": "Leer meer over rollups",
+    "formulas": "Leer meer over formules",
+    "charts": "Meer informatie over diagrammen",
+    "forms": "Meer informatie over formulieren",
+    "importing": "Meer informatie over importeren",
+    "sites": "Meer informatie over Leafen-sites",
+    "tasks": "Meer informatie over taakdatabases",
+    "sprints": "Meer informatie over sprints",
+    "webhooks": "Meer informatie over webhook-acties",
+    "roles": "Meer informatie over elke rol",
+    "deleteWorkspace": "Meer informatie over het verwijderen van een workspace",
+    "notifications": "Meer informatie over meldingen",
+    "managedUsers": "Meer informatie over beheerde gebruikers",
+    "singleSignOn": "Meer informatie over SAML SSO",
+    "connections": "Meer informatie over API-tokenkoppelingen."
   }
 }

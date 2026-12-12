@@ -4,9 +4,8 @@ import { holdMeasure } from "./heldStyleWrites";
 
 /**
  * A table scrolled to its end stays at its end when a column goes (hidden or
- * deleted), as Notion's (seen 2026-11-06: "선택" hidden, the table at 326 of
- * 326): the browser keeps a scroll in range at once, but a layout drawn on the
- * way, narrower than the last, otherwise leaves it short of the end.
+ * deleted): the browser keeps a scroll in range at once, but a layout drawn on
+ * the way, narrower than the last, otherwise leaves it short of the end.
  */
 export function useTableEndKept(scrollRef: RefObject<HTMLElement | null>, columns: number) {
   const atEnd = useRef(false);

@@ -1,8 +1,8 @@
 import { i18next } from "@/i18n";
 
-// A new Status has Notion's three groups with one option each, named in the
-// language of the person who makes it. Its first option has no color chosen
-// and is drawn in its group's grey, as Notion's (seen 2026-11-02).
+// A new Status has three groups (to do, in progress, done) with one option
+// each, named in the language of the person who makes it. Its first option
+// has no color chosen and is drawn in its group's grey.
 const STATUS_DEFAULTS = [
   { group: "todo", color: "gray", option: "todo", optionColor: "gray", fromGroup: true },
   { group: "inProgress", color: "blue", option: "doing", optionColor: "blue" },
@@ -46,8 +46,8 @@ export function createDefaultStatusConfig(
 type CarriedOption = { id: string; name: string; color?: string; description?: string | null };
 
 /**
- * A property made a status from another type, as Notion's "유형 변경" makes it
- * (seen 2026-11-08): a new status's three groups and options. A select's or
+ * A property made a status from another type, as "유형 변경" makes it: a new
+ * status's three groups and options. A select's or
  * multi-select's options come along into "To-do" after its first, each in
  * place, one named as a new option is (시작 전, 진행 중, 완료) taking that
  * one's place and group with its own color (one drawn in its group's before,

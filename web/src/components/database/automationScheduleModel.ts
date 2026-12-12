@@ -5,13 +5,12 @@ import { SCHEDULE_MIDNIGHT, defaultScheduleTriggerDraft, scheduleEnding, schedul
 import { formatTime12, relativeDayLabel } from "./dateUtils";
 
 /**
- * A recurring trigger as a phone's sheet picks it, as Notion's (seen
- * 2026-10-24 at 375px): "매..." leaves a "주기" chip and its choices — 일,
- * 주중, 주, 2주, 월, 3개월, 6개월, 년 — and after one, its sheet: "매 [N]
- * [일|주|개월|년]", the weekdays, a month's day or its first to fourth or
- * last weekday, the time, the start (tomorrow at first), the end and the
- * time zone, and when it runs next. The server reads the same
- * (database_automation_schedule.go).
+ * A recurring trigger as a phone's sheet picks it: "매..." leaves a "주기"
+ * chip and its choices — 일, 주중, 주, 2주, 월, 3개월, 6개월, 년 — and after one,
+ * its sheet: "매 [N] [일|주|개월|년]", the weekdays, a month's day or its
+ * first to fourth or last weekday, the time, the start (tomorrow at
+ * first), the end and the time zone, and when it runs next. The server
+ * reads the same (database_automation_schedule.go).
  */
 export const SCHEDULE_PRESETS = ["day", "weekdays", "week", "twoWeeks", "month", "threeMonths", "sixMonths", "year"] as const;
 export type SchedulePreset = typeof SCHEDULE_PRESETS[number];
@@ -23,14 +22,14 @@ function civilDay(date: Date) {
   return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((part, index) => String(part).padStart(index ? 2 : 4, "0")).join("-");
 }
 
-/** "매...": from tomorrow "자정 전후", its "주기" still to pick, as Notion's. */
+/** "매...": from tomorrow "자정 전후", its "주기" still to pick. */
 export function newScheduleTriggerDraft(now = new Date()): ScheduleTriggerDraft {
   return { ...defaultScheduleTriggerDraft(), time: SCHEDULE_MIDNIGHT, startsOn: civilDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)), pending: true };
 }
 
-/** Monday first, as Notion's circles (seen 2026-10-24 on a phone, 2026-10-25 at 1280px). */
+/** Monday first. */
 export const SCHEDULE_WEEK = [1, 2, 3, 4, 5, 6, 0];
-// "자정 전후" first, then from 3:15am every 15 minutes, as Notion's list (seen 2026-10-24, and 85 rows at 1280px 2026-10-25).
+// "자정 전후" first, then from 3:15am every 15 minutes.
 export const SCHEDULE_TIMES = Array.from({ length: 96 }, (_, index) => `${String(Math.floor(index / 4)).padStart(2, "0")}:${String((index % 4) * 15).padStart(2, "0")}`)
   .filter((time) => time > "03:00");
 
@@ -39,7 +38,7 @@ export function scheduleWeekdayName(weekday: number, width: "narrow" | "short" |
   return new Intl.DateTimeFormat(activeDateLocale(), { weekday: width, timeZone: "UTC" }).format(new Date(Date.UTC(2023, 0, 1 + weekday)));
 }
 
-/** A day as Notion's schedule names it: "내일", "다음주 토", or "11월 2일". */
+/** A day: "내일", "다음주 토", or "11월 2일". */
 export function scheduleDayLabel(value: string) {
   const day = parseCivil(value);
   if (!day) return "";
@@ -76,7 +75,7 @@ export function schedulePresetOf(draft: ScheduleTriggerDraft): SchedulePreset | 
   }) ?? "";
 }
 
-/** A unit picked in the sheet: a week on Monday, a month on its 1st, as Notion starts them. */
+/** A unit picked in the sheet: a week on Monday, a month on its 1st. */
 export function withScheduleUnit(draft: ScheduleTriggerDraft, frequency: ScheduleFrequency): ScheduleTriggerDraft {
   return {
     ...draft,
@@ -91,8 +90,8 @@ export function withScheduleUnit(draft: ScheduleTriggerDraft, frequency: Schedul
 }
 
 /**
- * A preset starts its unit afresh: a month — "월", "3개월", "6개월" — on its start's day, as Notion's (seen 2026-12-08 in
- * Chrome at 1440, two tabs: "9일" for a start of the 9th), where a unit picked in its details starts on the 1st.
+ * A preset starts its unit afresh: a month — "월", "3개월", "6개월" — on its start's day, where a unit picked in its
+ * details starts on the 1st.
  */
 export function withSchedulePreset(draft: ScheduleTriggerDraft, preset: SchedulePreset): ScheduleTriggerDraft {
   const { frequency, interval, weekdays } = PRESETS[preset];
@@ -103,9 +102,9 @@ export function withSchedulePreset(draft: ScheduleTriggerDraft, preset: Schedule
 }
 
 /**
- * A month's second chip picked: "일" or a weekday. One number carries over, as Notion's (seen 2026-12-08 in Chrome at
- * 1440, two tabs): a day of 1 to 4 becomes that week ("2일" → "2번째"), a later one the last week ("9일" → "마지막"),
- * and a week back again its day ("4번째" → "4일"), the last week the 1st. Another weekday keeps its week.
+ * A month's second chip picked: "일" or a weekday. One number carries over: a day of 1 to 4 becomes that week ("2일" →
+ * "2번째"), a later one the last week ("9일" → "마지막"), and a week back again its day ("4번째" → "4일"), the last week the
+ * 1st. Another weekday keeps its week.
  */
 export function withMonthlyChoice(draft: ScheduleTriggerDraft, choice: "day" | string): Partial<ScheduleTriggerDraft> {
   const byWeekday = draft.monthlyBy === "weekday";
@@ -120,35 +119,32 @@ export function withMonthlyChoice(draft: ScheduleTriggerDraft, choice: "day" | s
 
 /**
  * A schedule with its "주기" still to pick: a new "매..." (pending), or one whose "매" holds no count its unit takes
- * ("ab", "0", nothing). Its chip says "주기" and opens the presets, as Notion's (seen 2026-12-08 on the A90 and at
- * 1440, in two tabs each).
+ * ("ab", "0", nothing). Its chip says "주기" and opens the presets.
  */
 export function scheduleUnfinished(draft: ScheduleTriggerDraft) {
   return Boolean(draft.pending) || scheduleIntervalCount(draft) === null;
 }
 
-/** "매" left holding no count: Notion's red "필수 필드 누락" stands where "다음 주기" was (the same day). */
+/** "매" left holding no count: a red "필수 필드 누락" stands where "다음 주기" was (the same day). */
 export function scheduleMissingField(draft: ScheduleTriggerDraft) {
   return !draft.pending && scheduleIntervalCount(draft) === null;
 }
 
 /**
  * A trigger's schedule with no run ahead: unfinished, or set so it will never run (an end before its next run). Its chip
- * says "주기" and opens the presets, and the automation can't be turned on, as Notion's (seen 2026-12-08 in Chrome at
- * 1440, dpr 1, two tabs: "주기 ⌄" over the red note, "활성화" dimmed with a whole step under it).
+ * says "주기" and opens the presets, and the automation can't be turned on.
  */
 export function scheduleAsksFrequency(draft: ScheduleTriggerDraft) {
   return nextScheduleRun(draft) === null;
 }
 
-/** A preset picked from the chip: a schedule with no run ahead starts over from "매...", its time, start and end too, as Notion's (the same days). */
+/** A preset picked from the chip: a schedule with no run ahead starts over from "매...", its time, start and end too (the same days). */
 export function scheduleFromPreset(draft: ScheduleTriggerDraft, preset: SchedulePreset): ScheduleTriggerDraft {
   return withSchedulePreset(scheduleAsksFrequency(draft) ? newScheduleTriggerDraft() : draft, preset);
 }
 
 /**
- * The words around the chip, as Notion's trigger reads (seen 2026-11-19 in Chrome 1440): "Every" before it in
- * English, none in Korean.
+ * The words around the chip: "Every" before it in English, none in Korean.
  */
 export function scheduleChipAround(t: TFunction) {
   const [before = "", after = ""] = t("databaseView:scheduleChipTitle", { chip: "\u0001" }).split("\u0001");
@@ -157,9 +153,8 @@ export function scheduleChipAround(t: TFunction) {
 
 /**
  * The chip's words, lower case after "Every" (scheduleChipAround) in English: "주기"/"frequency" before one is
- * picked, "평일"/"weekday", a unit — "일"/"day" — or "3 일"/"3 days", as Notion's (seen 2026-11-19 in Chrome
- * 1440, ko and en: "Every frequency ⌄", "Every 2 weeks ⌄"). A trigger's chip (`trigger`) says "주기" too while its
- * schedule has no run ahead (scheduleAsksFrequency); a template's repeat names its unit.
+ * picked, "평일"/"weekday", a unit — "일"/"day" — or "3 일"/"3 days". A trigger's chip (`trigger`) says "주기" too
+ * while its schedule has no run ahead (scheduleAsksFrequency); a template's repeat names its unit.
  */
 export function scheduleChipLabel(t: TFunction, draft: ScheduleTriggerDraft, trigger = false) {
   const count = scheduleIntervalCount(draft);
@@ -169,7 +164,7 @@ export function scheduleChipLabel(t: TFunction, draft: ScheduleTriggerDraft, tri
   return count === 1 ? t(`databaseView:scheduleChip.${draft.frequency}`) : t(`databaseView:scheduleUnitMany.${draft.frequency}`, { count });
 }
 
-/** A unit as its details name it beside the interval, by how many: "Day", "Days" (Notion's, seen 2026-11-19). */
+/** A unit as its details name it beside the interval, by how many: "Day", "Days". */
 export function scheduleUnitName(t: TFunction, frequency: ScheduleFrequency, interval: string) {
   return t(`databaseView:scheduleUnit.${frequency}`, { count: Number(interval) || 1 });
 }
@@ -259,18 +254,17 @@ export function nextScheduleRun(draft: ScheduleTriggerDraft, now = new Date()): 
   return null;
 }
 
-/** "다음 주기: 다음주 월 오전 4:00", "Next occurrence: Nov 30 between 12–3 AM", as Notion's sheet ends (nextScheduleRunWhen). */
+/** "다음 주기: 다음주 월 오전 4:00", "Next occurrence: Nov 30 between 12–3 AM" (nextScheduleRunWhen). */
 export function nextScheduleRunText(t: TFunction, draft: ScheduleTriggerDraft, now = new Date()) {
   const when = nextScheduleRunWhen(t, draft, now);
   return when === null ? null : t("databaseView:scheduleNextRun", { when });
 }
 
 /**
- * When it runs next, as "다음 주기:" goes on, as Notion's (seen 2026-11-19 in
- * Chrome, in English and in Korean): its day — "Today", "Tomorrow", this
- * week's "Sat", "Next Tue", further off "Nov 30", another year's "Jan 14,
- * 2027" — then "at 4:00 AM", or "between 12–3 AM" for its midnight window;
- * Korean the day and the time alone ("내일 자정~오전 3시", "토 오전 4:00",
+ * When it runs next, as "다음 주기:" goes on: its day — "Today", "Tomorrow",
+ * this week's "Sat", "Next Tue", further off "Nov 30", another year's "Jan
+ * 14, 2027" — then "at 4:00 AM", or "between 12–3 AM" for its midnight
+ * window; Korean the day and the time alone ("내일 자정~오전 3시", "토 오전 4:00",
  * "다음주 화 오전 4:00", "11월 30일 오전 4:00", "2027년 1월 14일 오전 4:00").
  */
 export function nextScheduleRunWhen(t: TFunction, draft: ScheduleTriggerDraft, now = new Date()) {

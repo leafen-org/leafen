@@ -40,6 +40,7 @@
     { "goName": "errorCodePublicMutationSiteAddressTaken", "tsName": "siteAddressTaken", "value": "LEAFEN_PUBLIC_MUTATION_SITE_ADDRESS_TAKEN" },
     { "goName": "errorCodePublicMutationPersonPageRestricted", "tsName": "personPageRestricted", "value": "LEAFEN_PUBLIC_MUTATION_PERSON_PAGE_RESTRICTED" },
     { "goName": "errorCodePublicMutationPersonPageLinked", "tsName": "personPageLinked", "value": "LEAFEN_PUBLIC_MUTATION_PERSON_PAGE_LINKED" },
+    { "goName": "errorCodePublicMutationLastFullAccess", "tsName": "lastFullAccess", "value": "LEAFEN_PUBLIC_MUTATION_LAST_FULL_ACCESS" },
     { "goName": "errorCodePublicMutationDatabaseBusy", "tsName": "databaseBusy", "value": "LEAFEN_PUBLIC_MUTATION_DATABASE_BUSY" },
     { "goName": "errorCodePublicMutationStorageUnavailable", "tsName": "storageUnavailable", "value": "LEAFEN_PUBLIC_MUTATION_STORAGE_UNAVAILABLE" },
     { "goName": "errorCodePublicMutationFailed", "tsName": "failed", "value": "LEAFEN_PUBLIC_MUTATION_FAILED" }
@@ -309,7 +310,8 @@
         { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
         { "goName": "People", "jsonName": "people", "goType": "[]publicMutationInheritedPerson", "tsType": "PublicMutationInheritedPerson[]" },
         { "goName": "Database", "jsonName": "database", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "Teamspace", "jsonName": "teamspace", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "Teamspace", "jsonName": "teamspace", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Mixed", "jsonName": "mixed", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

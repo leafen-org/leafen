@@ -6,7 +6,7 @@ import type { SwitcherProfile } from "./useServerProfiles";
 /**
  * The packaged app's workspace key (⌃⇧1…9 on a Mac, Alt+Shift+1…9 elsewhere,
  * keyboardShortcuts.ts workspaceNumberKey) opens the workspace at that place
- * in the workspace menu, as Notion's desktop app does: this account's
+ * in the workspace menu: this account's
  * workspaces in their order, then each other account's.
  */
 export function useWorkspaceNumberKeys({ enabled, workspaces, others, onSelectWorkspace, openProfile }: {

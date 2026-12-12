@@ -3,46 +3,39 @@ import { useStateUnlessSame } from "@/lib/useStateUnlessSame";
 import { flushHeldStyleWrites } from "./heldStyleWrites";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 
-// Notion draws a table's cells only some 400px past what shows of it (two
+// A table's cells are drawn only some 400px past what shows of it (two
 // 200px columns: at 1280, to 1380 of a table showing 843, and to 1580 once
-// scrolled 300; seen 2026-11-06) and sizes each row from the cells it drew.
-// So a wrapped value grows its row in a column that starts within that
-// reach, and in one further right it is cut — a text's with "확장"
-// (WrappedTextExpand) — whatever kind of value it is: files, choices,
-// people or relations as much as text (seen 2026-11-14: a wrapped files
-// column of three, a choices one and a text one past the reach left the row
-// 38 high; 2026-11-16 in two tabs, a full page database opened afresh: a
-// wrapped relation of three pages 2,784px along left its row 38). Scrolled
+// scrolled 300) and each row is sized from the cells drawn. So a wrapped value
+// grows its row in a column that starts within that reach, and in one further
+// right it is cut — a text's with "확장" (WrappedTextExpand) — whatever kind of
+// value it is: files, choices, people or relations as much as text. Scrolled
 // sideways, the reach goes on with what shows and the rows grow as the cells
 // it reaches are drawn, never shrinking back until the table is opened again
-// (seen 2026-11-14: 38 → 79 once scrolled 100, the text in reach; → 96 at
-// 1000, the files; still 96 scrolled back to 300; 2026-11-16: 38 → 155 at the
-// relation, 149 back at 0) — a property duplicated or added meanwhile, its
-// columns moving along, keeps them grown (2026-11-16 in two tabs: 149 after
-// "속성 복제", the relation pushed 200px further off).
+// — a property duplicated or added meanwhile, its columns moving along, keeps
+// them grown.
 const REACH_PAST_VIEW = 400;
+// A table of this many properties or fewer, shown or hidden, draws every
+// column as it opens — few columns cost little to draw whole — so its wrapped
+// values grow their rows wherever they stand and none is cut.
+const DRAWN_WHOLE_PROPERTIES = 10;
 
 /**
- * Which wrapped cells are cut — those in the columns the reach has not come
- * to since the table opened, measured again as its box changes size, as its
+ * Which wrapped cells are cut — in a table of more than ten properties, those
+ * in the columns the reach has not come to since the table opened, measured again as its box changes size, as its
  * columns change and as it is scrolled further — which columns were cut since
  * it opened, and the rows whose cut value was grown to its whole ("확장"),
  * until the table is opened again. `wrapped` are the wrapped columns, `ids`
  * every column's property: a column reached stays so wherever it moves. A
  * table with no wrapped column measures nothing, and the reach changes the
  * table only where it cuts one of them — measured and changed for every
- * table, it drew a 30-row, 40-property table twice as it opened (2026-11-12).
+ * table, it drew a 30-row, 40-property table twice as it opened.
  *
  * A column cut once keeps its cells' "확장" where its value ran past its row
  * while cut, the column reached and the row grown to the value or not, until
- * the row's is pressed (WrappedTextExpand) — Notion's (seen 2026-11-24 in a
- * table and a table grouped by tags: a wrapped text column 2,000px along,
- * scrolled to, grew its rows 38 → 100 and each kept "확장" until pressed,
- * which took that row's only; one whose row the reach set taller than its
- * value showed none).
+ * the row's is pressed (WrappedTextExpand).
  */
 export function useWrappedTextCut(scrollRef: RefObject<HTMLElement | null>, widths: readonly number[], wrapped: readonly number[],
-  ids: readonly string[]) {
+  ids: readonly string[], propertyCount = ids.length) {
   // The wrapped columns' properties the reach has come to, and the farthest
   // the table was scrolled sideways, since it opened.
   const reached = useRef(new Set<string>());
@@ -55,6 +48,7 @@ export function useWrappedTextCut(scrollRef: RefObject<HTMLElement | null>, widt
   const key = widths.join(" ");
   const wrappedKey = wrapped.join(" ");
   const idsKey = ids.join(" ");
+  const drawnWhole = propertyCount <= DRAWN_WHOLE_PROPERTIES;
   useLayoutEffect(() => {
     const scroll = scrollRef.current;
     if (!scroll || !wrappedKey) return undefined;
@@ -69,7 +63,7 @@ export function useWrappedTextCut(scrollRef: RefObject<HTMLElement | null>, widt
       const limit = scroll.scrollLeft + scroll.clientWidth - start + REACH_PAST_VIEW;
       let left = 0;
       key.split(" ").map(Number).forEach((width, column) => {
-        if (left < limit) reached.current.add(properties[column]);
+        if (drawnWhole || left < limit) reached.current.add(properties[column]);
         left += width;
       });
       const cutNow = columns.map((column) => properties[column]).filter((id) => !reached.current.has(id));
@@ -95,7 +89,7 @@ export function useWrappedTextCut(scrollRef: RefObject<HTMLElement | null>, widt
     };
     scroll.addEventListener("scroll", scrolled, { passive: true });
     return () => { observer.disconnect(); scroll.removeEventListener("scroll", scrolled); cancelAnimationFrame(frame); };
-  }, [scrollRef, key, wrappedKey, idsKey, setCut, setCutOnce]);
+  }, [scrollRef, key, wrappedKey, idsKey, drawnWhole, setCut, setCutOnce]);
   const cutIds = cut ? cut.split(" ") : [];
   const cutOnceIds = cutOnce ? cutOnce.split(" ") : [];
   const cuts = (columnIndex: number) => cutIds.includes(ids[columnIndex]);
@@ -111,10 +105,7 @@ export function useWrappedTextCut(scrollRef: RefObject<HTMLElement | null>, widt
 
 /**
  * The cells' ways, a value written as text in a cut column growing its row to
- * the whole value as "확장" does, until the table is opened again — Notion's
- * (seen 2026-11-14: three lines written in a wrapped text column past the
- * reach grew the row 36 → 78, cut again once the table was opened again; the
- * value opened and left as it was stayed cut).
+ * the whole value as "확장" does, until the table is opened again.
  */
 export function growingCutWrites(environment: PropertyCellEnvironment,
   cut: RefObject<{ grows(propertyId: string): boolean; expand(rowId: string): void }>): PropertyCellEnvironment {

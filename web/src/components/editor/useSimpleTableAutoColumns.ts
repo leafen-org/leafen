@@ -1,14 +1,15 @@
 import { type RefObject, useLayoutEffect } from "react";
 import { autoSimpleTableWidths, overflowingSimpleTableWidths } from "./simpleTableColumns";
 
-/** The strip a table keeps past its last column for its "+", and its first line (Notion's 24px and 1px, seen 2026-11-12). */
+/** The strip a table keeps past its last column for its "+", and its first line (24px and 1px):
+ * its canvas's own end padding, a touch screen's the line alone (EditorSimpleTable). */
 const SIMPLE_TABLE_ROOM_KEPT = 25;
 /** A top table's inset while the text has its whole column (EditorSimpleTable --simple-table-inset). */
 const SIMPLE_TABLE_WHOLE_INSET = 8;
 
 /**
- * Lays a simple table's auto columns out in the room its block has, as
- * Notion's table does (autoSimpleTableWidths): each first takes its words'
+ * Lays a simple table's auto columns out in the room its block has
+ * (autoSimpleTableWidths): each first takes its words'
  * width up to 240px (the table's own tracks), and when together they don't
  * fit, all give way toward 120px alike. Again as the block's width, the
  * table's words or its sized columns change. The room is the block's less
@@ -55,10 +56,12 @@ export function useSimpleTableAutoColumns(
       const reach = parseFloat(scroller.style.getPropertyValue("--page-wide-reach")) || 0;
       const inset = parseFloat(getComputedStyle(scroller).paddingInlineStart) - reach;
       // A top table on a page whose edges hold its text keeps its inset at its
-      // end too (Notion's at 1024: 374–905 by the text's 372–907).
+      // end too (at 1024: 374–905 by the text's 372–907).
       const top = wrap.closest<HTMLElement>('[data-block-type="table"]')?.dataset.depth === "0";
       const end = top && inset < SIMPLE_TABLE_WHOLE_INSET ? inset : 0;
-      const room = wrap.clientWidth - inset - end - SIMPLE_TABLE_ROOM_KEPT;
+      const canvas = scroller.firstElementChild;
+      const kept = canvas instanceof HTMLElement ? parseFloat(getComputedStyle(canvas).paddingInlineEnd) || 0 : SIMPLE_TABLE_ROOM_KEPT;
+      const room = wrap.clientWidth - inset - end - kept;
       if (room <= 0) { set(null); return; }
       // Columns that overflow the room even at their narrowest all stand
       // there whatever their words: the grid isn't laid out again at its

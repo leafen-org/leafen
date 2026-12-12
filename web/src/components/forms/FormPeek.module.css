@@ -1,6 +1,6 @@
-/* A form beside the page, as Notion's (seen 2026-11-05 at 1280px): no bar
-   over it — "»" 12px in and the actions' pill float on its top corners —
-   the form 84px down from its top, 40px in from its sides. */
+/* A form beside the page: no bar over it — "»" 12px in and the actions'
+   pill float on its top corners — the form 84px down from its top, 40px in
+   from its sides. */
 .close {
   position: absolute;
   z-index: 1;

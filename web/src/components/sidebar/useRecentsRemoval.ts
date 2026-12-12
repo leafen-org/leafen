@@ -8,9 +8,7 @@ import type { Session } from "@/types";
 
 /**
  * "최근 항목에서 제거" from a row of the sidebar's recent pages — a page's
- * and a database's opened alone alike, as Notion's (seen 2026-12-08 in
- * Chrome, two tabs at different times: under "즐겨찾기에 추가" in either's
- * "⋯"): the row leaves at the press and the server is told after, the list
+ * and a database's opened alone alike: the row leaves at the press and the server is told after, the list
  * read again once it has it (announcePageVisitsChanged), as the library's
  * leaves it; refused, the row comes back with why. One taken off stays off
  * here until a visit after it is read (`hidden`).

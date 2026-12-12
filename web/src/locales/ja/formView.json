@@ -7,6 +7,7 @@
   "closed": "フォームは終了しました",
   "choose": "選択",
   "copyLink": "フォームリンクをコピーする",
+  "embedForm": "このフォームを埋め込む",
   "copyLinkFailed": "フォームのリンクをコピーできませんでした",
   "description": "説明",
   "duplicateQuestion": "質問を複製",
@@ -65,7 +66,8 @@
   "questionType": "質問の種類",
   "linkedProperty": "対象プロパティを表示する",
   "shareForm": "フォームを共有",
-  "noticeWeb": "リンクを知っている人は誰でもこのフォームに記入できます。",
+  "noticeWeb": "このフォームは公開されているため、リンクを知っているユーザーは誰でも回答できます。",
+  "publicFormCaution": "パスワードなど、秘密にしておきたい情報はこのフォームに入力しないでください。",
   "noticeWorkspace": "このフォームに記入できるのは、このワークスペースのメンバーのみです。",
   "noticeWorkspaceNamed": "このフォームは{{workspace}}のメンバーのみ回答できます。",
   "noticeClosed": "このフォームは終了しており、新しい回答は受け付けません。",
@@ -112,6 +114,7 @@
   "responseCopy": "コピーをメールで受け取る",
   "responseCopyPhone": "コピーを送る",
   "responseCopySent": "コピーがメールアドレスに送信されました",
+  "responseCopySentTo": "コピーを{{address}}に送信しました。",
   "responseCopyFailed": "コピーを送信できませんでした。しばらくしてからもう一度お試しください。",
   "buttonColorDefault": "既定の色",
   "buttonColors": {
@@ -126,6 +129,7 @@
     "red": "赤"
   },
   "optionName": "オプション名",
+  "dragOption": "ドラッグして{{name}}を移動",
   "removeOption": "オプションを削除",
   "optionNameNoComma": "オプションの名前にカンマは使えません。",
   "addOption": "オプションを追加",

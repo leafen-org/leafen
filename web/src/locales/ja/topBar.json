@@ -8,6 +8,7 @@
   "comment": "コメント",
   "copiedPageLink": "ページのリンクがクリップボードにコピーされました",
   "copyLink": "リンクをコピー",
+  "shareLink": "リンクを共有",
   "copyInviteLink": "招待リンクをコピー",
   "expired": "期限切れ",
   "fullAccess": "フルアクセス権限",
@@ -35,10 +36,10 @@
   "wikiUpdateFailed": "Wikiを更新できませんでした",
   "copying": "複製中...",
   "copied": "複製済み",
-  "editedNow": "たった今編集",
-  "editedMinutesAgo": "{{minutes}}分前に編集",
-  "editedHoursAgo": "{{hours}}時間前に編集",
-  "editedDaysAgo": "{{days}}日前に編集",
+  "editedNow": "たった今 編集",
+  "editedMinutesAgo": "{{minutes}}分前 編集",
+  "editedHoursAgo": "{{hours}}時間前 編集",
+  "editedDaysAgo": "{{days}}日前 編集",
   "editedOnDate": "{{date}} 編集",
   "invite": "共有",
   "invitePeople": "ユーザーを招待",
@@ -51,7 +52,7 @@
   "offlinePinRemoved": "オフラインでの使用をオフにしました。",
   "openSidebar": "サイドバーを開く",
   "moreActions": "{{pageTitle}}のその他のアクション",
-  "publish": "公開",
+  "publish": "Web公開",
   "removeAccess": "削除",
   "share": "共有",
   "shareDialog": "{{pageTitle}}を共有",
@@ -111,12 +112,8 @@
     "settings": "サイト設定"
   },
   "siteReach": {
-    "loopback": "このサーバーを開けるのはLeafenが動作しているコンピューターだけなので、他のユーザーはまだ閲覧できません。",
-    "home": "このサーバーを開けるのは同じネットワーク内だけなので、その外のユーザーはまだ閲覧できません。"
-  },
-  "webLinkBanner": {
-    "text": "Webで共有中：リンクを知っている人は誰でもこのページを閲覧できます。",
-    "editorsTip": "このページを閲覧できる人には編集者の名前が表示される場合があります。"
+    "loopback": "このコンピューターでのみ開けます。他のユーザーはまだ閲覧できません。",
+    "home": "このネットワーク内でのみ開けます。外部のユーザーはまだ閲覧できません。"
   },
   "requestEdit": "編集権限をリクエスト",
   "editRequested": "編集権限をリクエスト済み",
@@ -137,12 +134,12 @@
   "canEditContentDescription": "行とその値は変更できますが、ビューとプロパティは変更できません",
   "canCommentDescription": "サジェストとコメント",
   "youMark": "（あなた）",
-  "generalAccess": "一般アクセス",
+  "generalAccess": "一般的なアクセス",
   "invitedOnly": "招待されたユーザーのみ",
   "everyoneInWorkspace": "{{name}}の全員",
   "ownersOfWorkspace": "{{name}}のオーナー",
   "anyoneOnWeb": "Web上でリンクを知る全ユーザー",
-  "generalAccessMenu": "一般アクセスを変更",
+  "generalAccessMenu": "一般的なアクセスを変更",
   "generalOffTeamspace": "{{name}}はオープンなチームスペースのため、ワークスペースの全員がこのページを開けます。チームスペースの設定で変更できます。",
   "generalOffPeople": "ユーザーデータベースのルールにより、ワークスペースのメンバー全員が閲覧できます。ここではオフにできません。",
   "generalOffAbove": "上位のページがワークスペースの全員に公開されているため、ここではオフにできません。",
@@ -191,6 +188,7 @@
   "restoreOptions": "権限の復元のオプションを見る",
   "viewDefaults": "デフォルトを確認",
   "restoreSettings": "設定を復元",
+  "restoreShort": "復元",
   "relinkTitle": "共有設定を再リンクしますか？",
   "relinkDetail": "この設定は<page>{{title}}</page>の設定に戻ります",
   "relinkMore_other": "他{{count}}人",
@@ -350,7 +348,8 @@
     "allow": "閲覧権限を付与",
     "ok": "OK",
     "allowed": "招待したすべてのユーザーが、リンクされたアイテムを読めるようになりました。",
-    "refused": "一部のアイテムへのアクセスを許可できませんでした。"
+    "refused": "一部のアイテムへのアクセスを許可できませんでした。",
+    "unread": "招待した全員がリンクされた項目を開けるかどうかを確認できませんでした。ページはすでに共有されています。"
   },
   "shareOffline": {
     "title": "サーバーに接続されていません",

@@ -111,14 +111,17 @@ func notionMarkdownVersion2CodeTagLine(trimmed string) bool {
 
 // notionMarkdownVersion2Before is Markdown "v2" writes as a write's lines
 // are read before they are joined: the indents its text blocks' tags hold
-// as their text's (notionMarkdownVersion2Indents) and each <code> tag that
-// runs over lines on one, its line breaks notionMarkdownCodeBreak — the body
-// before a change, read as its blocks are matched.
+// as their text's (notionMarkdownVersion2Indents), each <code> tag that
+// runs over lines on one, its line breaks notionMarkdownCodeBreak, and the
+// blocks its lines hold under them read under them as a write keeps them
+// (notionMarkdownVersion2HeldRunsBefore) — the body before a change, read as
+// its blocks are matched.
 func notionMarkdownVersion2Before(markdown string) string {
 	if markdown == "" {
 		return markdown
 	}
-	return strings.Join(notionMarkdownVersion2CodeLines(notionMarkdownVersion2Indents(strings.Split(markdown, "\n"))), "\n")
+	lines := notionMarkdownVersion2HeldRunsBefore(strings.Split(markdown, "\n"))
+	return strings.Join(notionMarkdownVersion2CodeLines(notionMarkdownVersion2Indents(lines)), "\n")
 }
 
 // notionMarkdownEquationLineBreak stands for a line break in an inline

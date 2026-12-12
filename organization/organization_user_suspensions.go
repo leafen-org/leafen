@@ -2,7 +2,6 @@ package organization
 
 import (
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -12,15 +11,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Notion's suspension of a managed user (its help, read 2026-10-02): the
+// A managed user's suspension: the
 // person can't sign in or hear of anything until unsuspended, while their
 // content, comments and the connections they set up stay as they are and
 // others may still share pages with them and add them to workspaces. In
 // Leafen every way they had in ends — their sessions, personal access tokens
 // and AI connections, none of which comes back when the suspension is lifted
 // (internal/app/account_access_end.go) — and no notification email or digest
-// reaches them; a connection, which answers as its own bot, goes on. An
-// organization lifts only its own suspension, even once the person's email
+// reaches them; a connection, which answers as its own bot, goes on. An SSO
+// connection lifts only its own suspension, even once the person's email
 // leaves its domains.
 
 func suspendOrganizationManagedUser(event *core.RequestEvent) error {
@@ -36,18 +35,18 @@ func suspendOrganizationManagedUser(event *core.RequestEvent) error {
 		// Suspended already, by this organization or another, People shows
 		// them deactivated as before.
 		var before int
-		if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_organization_user_suspensions}} WHERE [[user_id]] = {:userId}`).
+		if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_managed_user_suspensions}} WHERE [[user_id]] = {:userId}`).
 			Bind(dbx.Params{"userId": userID}).Row(&before); err != nil {
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()
 		result, err := txApp.DB().NewQuery(`
-			INSERT INTO {{leafen_organization_user_suspensions}}
-				([[organization_id]], [[user_id]], [[suspended_by]], [[suspended_at]])
-			VALUES ({:organizationId}, {:userId}, {:actorId}, {:now})
-			ON CONFLICT ([[organization_id]], [[user_id]]) DO NOTHING
+			INSERT INTO {{leafen_managed_user_suspensions}}
+				([[connection_id]], [[user_id]], [[suspended_by]], [[suspended_at]])
+			VALUES ({:connectionId}, {:userId}, {:actorId}, {:now})
+			ON CONFLICT ([[connection_id]], [[user_id]]) DO NOTHING
 		`).Bind(dbx.Params{
-			"organizationId": authorization.OrganizationID, "userId": userID,
+			"connectionId": authorization.ConnectionID, "userId": userID,
 			"actorId": authorization.PrincipalID, "now": now,
 		}).Execute()
 		if err != nil {
@@ -84,18 +83,24 @@ func suspendOrganizationManagedUser(event *core.RequestEvent) error {
 	return respondOrganizationManagedUser(event, authorization, userID)
 }
 
-// unsuspendOrganizationManagedUser lifts the organization's own suspension.
+// unsuspendOrganizationManagedUser lifts the connection's own suspension; the
+// server's administrators lift every one the person has — another
+// connection's, or one a connection taken away left: what a connection
+// decided stays with the server, not with whoever next keeps its domain. A
+// connection's administrator is told who lifts another's.
 func unsuspendOrganizationManagedUser(event *core.RequestEvent) error {
 	authorization, ok := authorizeManagedUsers(event)
 	if !ok {
 		return nil
 	}
 	userID := strings.TrimSpace(event.Request.PathValue("userId"))
+	// Whose suspensions the call lifts: the connection's, or for the
+	// server's administrators any.
+	held := `[[user_id]] = {:userId} AND ({:everyConnection} OR [[connection_id]] = {:connectionId})`
+	params := dbx.Params{"connectionId": authorization.ConnectionID, "userId": userID, "everyConnection": authorization.Administrator}
 	change := func(txApp core.App) error {
-		result, err := txApp.DB().NewQuery(`
-			DELETE FROM {{leafen_organization_user_suspensions}}
-			WHERE [[organization_id]] = {:organizationId} AND [[user_id]] = {:userId} AND [[deletion_job_id]] = ''
-		`).Bind(dbx.Params{"organizationId": authorization.OrganizationID, "userId": userID}).Execute()
+		result, err := txApp.DB().NewQuery(`DELETE FROM {{leafen_managed_user_suspensions}}
+			WHERE ` + held + ` AND [[deletion_job_id]] = ''`).Bind(params).Execute()
 		if err != nil {
 			return err
 		}
@@ -105,22 +110,25 @@ func unsuspendOrganizationManagedUser(event *core.RequestEvent) error {
 		}
 		if changed == 0 {
 			// A person to be deleted is restored instead (organization_managed_user_deletion.go).
-			var scheduled int
-			if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_organization_user_suspensions}}
-				WHERE [[organization_id]] = {:organizationId} AND [[user_id]] = {:userId}`).Bind(dbx.Params{
-				"organizationId": authorization.OrganizationID, "userId": userID,
-			}).Row(&scheduled); err != nil {
+			var scheduled, elsewhere int
+			if err := txApp.DB().NewQuery(`SELECT
+					(SELECT COUNT(*) FROM {{leafen_managed_user_suspensions}} WHERE `+held+`),
+					(SELECT COUNT(*) FROM {{leafen_managed_user_suspensions}} WHERE [[user_id]] = {:userId})`).
+				Bind(params).Row(&scheduled, &elsewhere); err != nil {
 				return err
 			}
 			if scheduled > 0 {
 				return errManagedUserDeletionScheduled
+			}
+			if elsewhere > 0 {
+				return errManagedUserHeldElsewhere
 			}
 			// Nothing to lift: the person must still be one to manage.
 			return authorizeManagedUserTarget(txApp, authorization, userID)
 		}
 		// No other suspension left: People shows them by their membership again.
 		var still int
-		if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_organization_user_suspensions}} WHERE [[user_id]] = {:userId}`).
+		if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_managed_user_suspensions}} WHERE [[user_id]] = {:userId}`).
 			Bind(dbx.Params{"userId": userID}).Row(&still); err != nil {
 			return err
 		}
@@ -147,17 +155,15 @@ func unsuspendOrganizationManagedUser(event *core.RequestEvent) error {
 }
 
 func recordManagedUserAudit(
-	app core.App, authorization leafen.OrganizationAuthorization, action, userID string, metadata map[string]any, now int64,
+	app core.App, authorization managedAuthorization, action, userID string, metadata map[string]any, now int64,
 ) error {
-	return leafen.RecordOrganizationAuditEvent(app, leafen.OrganizationAuditEvent{
-		ID:             leafen.OrganizationAuditID(authorization.OrganizationID, action, userID+"@"+strconv.FormatInt(now, 10)),
-		OrganizationID: authorization.OrganizationID, ActorID: authorization.PrincipalID,
-		Action: action, TargetType: "user", TargetID: userID, Metadata: metadata, OccurredAt: now,
+	return recordManagedAudit(app, authorization, leafen.OrganizationAuditEvent{
+		ActorID: authorization.PrincipalID, Action: action, TargetType: "user", TargetID: userID, Metadata: metadata, OccurredAt: now,
 	})
 }
 
-func respondOrganizationManagedUser(event *core.RequestEvent, authorization leafen.OrganizationAuthorization, userID string) error {
-	users, _, err := queryOrganizationManagedUsers(event.App, authorization.OrganizationID,
+func respondOrganizationManagedUser(event *core.RequestEvent, authorization managedAuthorization, userID string) error {
+	users, _, err := queryOrganizationManagedUsers(event.App, authorization.Scope,
 		organizationManagedUserFilter{UserID: userID}, 1)
 	if err != nil {
 		return managedUsersError(event, err, "read")
@@ -168,9 +174,15 @@ func respondOrganizationManagedUser(event *core.RequestEvent, authorization leaf
 	return event.JSON(http.StatusOK, users[0])
 }
 
-// suspendedUserSQL is an SQL expression, true when an organization has
-// suspended the user the given expression names.
+// suspendedUserSQL is an SQL expression, true when an SSO connection has
+// suspended the user the given expression names, or its directory turned
+// them off (scim_people.go) while they aren't out of its reach — someone
+// it turned off before becoming a server or connection administrator, or
+// moved from an organization's directory as such, signs in.
 func suspendedUserSQL(userExpression string) string {
-	return `EXISTS (SELECT 1 FROM {{leafen_organization_user_suspensions}} [[suspension]]
-		WHERE [[suspension]].[[user_id]] = ` + userExpression + `)`
+	return `(EXISTS (SELECT 1 FROM {{leafen_managed_user_suspensions}} [[suspension]]
+		WHERE [[suspension]].[[user_id]] = ` + userExpression + `)
+		OR EXISTS (SELECT 1 FROM {{leafen_sso_people}} [[turned_off]]
+			WHERE [[turned_off]].[[user_id]] = ` + userExpression + ` AND [[turned_off]].[[active]] = 0
+				AND NOT ` + leafen.SSOProtectedAccountSQL("[[turned_off]].[[connection_id]]", userExpression) + `))`
 }

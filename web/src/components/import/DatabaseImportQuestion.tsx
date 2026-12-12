@@ -7,7 +7,7 @@ import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import kindStyles from "./ImportKindWindow.module.css";
 import styles from "./DatabaseImportQuestion.module.css";
 
-/** A page with a "+" at its foot: the question's mark, as Notion's. */
+/** A page with a "+" at its foot: the question's mark. */
 function PageWithPlus() {
   return (
     <IconSvg glyph="page-with-plus" pixels={32} line={1.1}>
@@ -20,8 +20,7 @@ function PageWithPlus() {
 
 /**
  * What a database's or a wiki's own "⋯ › 더 보기 › 가져오기" asks first
- * (pageImportDestination), as Notion's (seen 2026-12-01 in Chrome at 1440,
- * its owner and a guest given edit, two tabs at different times each):
+ * (pageImportDestination):
  * "새 페이지로 가져오시겠습니까?" — the files come in as a new page from the
  * settings' 가져오기, which opens with no place of its own (`onNewPage`);
  * "여기로 가져오기" brings a CSV's rows into this database, its "CSV와 병합"

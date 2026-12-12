@@ -69,7 +69,8 @@
         { "goName": "OccurredAt", "jsonName": "occurredAt", "goType": "int64", "tsType": "number" },
         { "goName": "ActorApp", "jsonName": "actorApp", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ActorName", "jsonName": "actorName", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "TargetName", "jsonName": "targetName", "goType": "*string", "tsType": "string | null", "optional": true }
+        { "goName": "TargetName", "jsonName": "targetName", "goType": "*string", "tsType": "string | null", "optional": true },
+        { "goName": "TargetApp", "jsonName": "targetApp", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

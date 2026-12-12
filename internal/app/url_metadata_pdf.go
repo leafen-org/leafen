@@ -15,7 +15,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A PDF a page links to shows its first page in the block, as Notion's does,
+// A PDF a page links to shows its first page in the block,
 // but the browser's PDF viewer draws nothing inside the isolated frame an
 // outside page gets. The server reads the linked PDF for a signed-in reader
 // the way it reads a link's metadata — public addresses only, redirects

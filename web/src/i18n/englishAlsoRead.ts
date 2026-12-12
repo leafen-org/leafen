@@ -62,8 +62,8 @@ const snapshot = () => state;
  * or the "/" menu open). Opened before the page's start has settled —
  * "/image" typed right after a new page's title takes Enter, its write
  * keeping the start busy — the search asks for them at once rather than
- * finding nothing by an English word until they come ahead, as Notion's
- * finds 이미지 by "image" at once.
+ * finding nothing by an English word until they come ahead: "image" finds
+ * 이미지 at once.
  */
 export function useEnglishAlsoRead(asks = true): EnglishAlsoRead {
   const now = useSyncExternalStore(subscribe, snapshot, snapshot);

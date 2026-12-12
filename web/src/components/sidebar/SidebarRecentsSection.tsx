@@ -38,18 +38,15 @@ function openedAloneRow(containerId: string, visit: DatabaseVisit | undefined, w
 }
 
 /**
- * The sidebar's "최근 항목" section, which Notion's "섹션 추가" puts on it
- * (seen 2026-10-01): the pages the reader opened last, newest first, as many
+ * The sidebar's "최근 항목" section, which "섹션 추가" puts on it:
+ * the pages the reader opened last, newest first, as many
  * as the section shows, with "··· 모두 보기" past that, which opens the
- * library's recent pages as Notion's does (seen 2026-11-11). Its rows are
+ * library's recent pages. Its rows are
  * copies of the pages' rows elsewhere; a page of an archived teamspace the
- * reader still opens is listed with the archive mark, as Notion's (seen
- * 2026-11-14), though no other section lists it. It is read as the sidebar
+ * reader still opens is listed with the archive mark, though no other section lists it. It is read as the sidebar
  * comes up and each time Home shows, not as pages open (useSidebarRecentsRead).
  * A database a page's body holds that the reader opened alone is among them
- * by when, as the database's row under its page, as Notion's (seen
- * 2026-12-08 in Chrome, two tabs at different times: "qzxgivo", its table
- * glyph turning into ">" under the pointer, with "+" and "⋯").
+ * by when, as the database's row under its page.
  */
 export function SidebarRecentsSection({
   workspaceId,

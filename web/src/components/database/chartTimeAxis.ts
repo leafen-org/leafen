@@ -5,7 +5,7 @@ export type ChartTimeUnit = "day" | "week" | "month" | "year";
 
 const DAY = 86_400_000;
 // The tick units and the multiples each may step by, the lengths a month and a year count as
-// when picking one (their shortest, 28 and 364 days), as Notion's chart's axis has them.
+// when picking one (their shortest, 28 and 364 days).
 const UNITS: readonly (readonly [ChartTimeUnit, number, readonly number[] | null])[] = [
   ["day", DAY, [1, 2]], ["week", 7 * DAY, [1, 2]], ["month", 28 * DAY, [1, 2, 3, 4, 6]], ["year", 364 * DAY, null],
 ];
@@ -65,19 +65,17 @@ function calendarTicks(unit: ChartTimeUnit, count: number, min: number, max: num
 }
 
 /**
- * A date property's X axis by day, week, month or year, continuous in time
- * as Notion's chart draws it (seen 2026-11-12): each group at its day (a
- * week's first, a month's or year's first), a day, week or month with no
- * row an empty stretch; bars each take the room of the nearest two groups'
- * distance, half of it past the first and last, a line runs from edge to
- * edge. Ticks ask for 100 along it, step by days (1, 2), weeks (1, 2, on
- * Mondays whatever day the chart's weeks start on), months (1, 2, 3, 4, 6)
+ * A date property's X axis by day, week, month or year, continuous in
+ * time: each group at its day (a week's first, a month's or year's first),
+ * a day, week or month with no row an empty stretch; bars each take the
+ * room of the nearest two groups' distance, half of it past the first and
+ * last, a line runs from edge to edge. Ticks ask for 100 along it, step by
+ * days (1, 2), weeks (1, 2, on Mondays whatever day the chart's weeks
+ * start on), months (1, 2, 3, 4, 6)
  * or years, never closer than the nearest two groups, and are named as the
- * groups are, a week by its seven days from the tick on ("2026년 8월 31일
- * ~ 9월 6일"), however far apart they are. Sorted newest first it runs the
- * other way, the latest at its start, an empty stretch where it was (Notion's,
- * seen 2026-12-08 in Chrome at 1440 in two tabs: "신규 → 기존" by month drew
- * 2026년 12월 at the left and 3월 at the right, four empty months between).
+ * groups are, a week by its seven days from the tick on ("2026년 8월 31일 ~ 9월
+ * 6일"), however far apart they are. Sorted newest first it runs the other way,
+ * the latest at its start, an empty stretch where it was.
  */
 export function chartTimeAxis(values: readonly number[], { line, length, descending = false }: { line: boolean; length: number; descending?: boolean }) {
   const times = [...new Set(values.filter(Number.isFinite))].sort((left, right) => left - right);
@@ -97,12 +95,12 @@ export function chartTimeAxis(values: readonly number[], { line, length, descend
 }
 
 /**
- * Where each tick's name goes under the plot along time or a number, as
- * Notion's axis puts them (seen 2026-11-12): centered under its tick; one
- * wider than its share of the axis cut short with "…" to that share less 10
- * ("2026년 8월 31일 ~ 9월 6일" by weeks), one that fits whole kept whole
- * ("2026년 10월 13일" in 103); and kept 10 inside the chart's ends — moved
- * in, and cut shorter, where it would run past one ("7000" ending at 952).
+ * Where each tick's name goes under the plot along time or a number:
+ * centered under its tick; one wider than its share of the axis cut short
+ * with "…" to that share less 10 ("2026년 8월 31일 ~ 9월 6일" by weeks), one
+ * that fits whole kept whole ("2026년 10월 13일" in 103); and kept 10 inside
+ * the chart's ends — moved in, and cut shorter, where it would run past one
+ * ("7000" ending at 952).
  */
 export function chartTickNames(ticks: readonly { at: number; text: string }[], { length, start, end }: {
   /** The axis's length, which the ticks share. */

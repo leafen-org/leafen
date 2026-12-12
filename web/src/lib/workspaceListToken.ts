@@ -5,7 +5,7 @@
  * (page_metadata_list_token.go). The change check asks with it, so this tab's
  * own change, which its list already shows, isn't read back with the whole
  * list, its teamspaces and the open page (2026-11-13: one page lock sent 12 to
- * 19 requests; Notion's sends one).
+ * 19 requests).
  */
 
 type Followed = { workspaceId: string; token: string };

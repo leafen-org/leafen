@@ -34,12 +34,27 @@ const GALLERY_COVER_PATH_PREFIX = "/covers/";
 // Pictures the app gives as icons, at versioned addresses too (a new task database's).
 const OWNED_ICON_PATH_PREFIX = "/icons/v1/";
 const SILENT_SERVER_WAIT_MS = 4000;
+// Files this worker keeps give up once none of them has heard anything for
+// this long (keeping): a connection that stopped without failing never ends
+// a fetch by itself.
+const SILENT_KEEPING_MS = 30_000;
 const ownedFetches = new Map();
 let warming = null;
 let warmedAll = false;
 // The open windows that said which build they run (by the entry module they
 // started from) and whether it is this one.
 const windowsOnThisBuild = new Map();
+
+// Addresses whose pages are not this app's: the git center's (Gitea's), an
+// app's endpoints (a program's, answered by the app's worker), the frames
+// apps and uploaded HTML run in, and the sign-in a connecting agent is sent
+// to. A failure there is theirs to show — a stopped app's endpoint says so,
+// where the shell read as Leafen's sign-in or "page not found".
+const SERVER_PAGE_PREFIXES = ["/git/", "/app-endpoints/", "/apps-frame/", "/html-frame/", "/oauth/", "/.well-known/"];
+
+function serverPage(pathname) {
+  return pathname === "/git" || SERVER_PAGE_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
 
 function earlierBuild(key) {
   return key.startsWith(CACHE_PREFIX) && key !== BUILD_CACHE && key !== FONT_CACHE && key !== COVER_CACHE;
@@ -82,12 +97,69 @@ function serverOrKept(request, kept, answered = (response) => response) {
   return Promise.race([answer, silent]);
 }
 
+// Files kept together, given up together once none of them has heard
+// anything, no answer and no more of a body, for SILENT_KEEPING_MS: a slow
+// link keeps them going, a silent one ends them. A request a proxy held
+// while the server behind it restarted, or one on a network gone quiet,
+// never ended, and an install waiting on it held every later job of the
+// registration (the page's look for a new build, its registering again, a
+// reload at rest asking for the newest worker) for minutes on end: eleven and
+// more in iPhone Safari and its home screen web apps, whose browser ends no
+// install by itself, nine and more in Chrome (2026-12-09, 2026-12-10). Given
+// up, the install fails and the page registers again (lib/serviceWorker.ts);
+// a warm-up stops and goes on when the page asks again. `end` gives up what
+// is still going.
+function keeping() {
+  const stop = new AbortController();
+  let timer = 0;
+  const heard = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => stop.abort(), SILENT_KEEPING_MS);
+  };
+  heard();
+  return {
+    // A file whole, read as it comes; one that isn't there as it answered.
+    async fetch(path, init) {
+      const response = await fetch(path, { ...init, signal: stop.signal });
+      heard();
+      if (!response.ok || !response.body) return response;
+      const parts = [];
+      const reader = response.body.getReader();
+      for (let part = await reader.read(); !part.done; part = await reader.read()) {
+        parts.push(part.value);
+        heard();
+      }
+      return new Response(new Blob(parts), { status: response.status, statusText: response.statusText, headers: response.headers });
+    },
+    end() {
+      clearTimeout(timer);
+      stop.abort();
+    },
+  };
+}
+
+// Files kept all or none, the shell last, as cache.addAll keeps them but
+// given up when they go silent (keeping): the shell is kept only with what
+// it starts with (keepShell).
+async function keepTogether(cache, paths) {
+  const files = keeping();
+  try {
+    const responses = await Promise.all(paths.map((path) => files.fetch(path)));
+    if (responses.some((response) => !response.ok)) throw new Error("A file to keep is unavailable.");
+    await Promise.all(paths.map((path, at) => (path === SHELL ? null : cache.put(path, responses[at]))));
+    if (paths.includes(SHELL)) await cache.put(SHELL, responses[paths.indexOf(SHELL)]);
+  } finally {
+    files.end();
+  }
+}
+
 // This build's list, or null for a build made without one (it keeps the shell only).
 let buildList = null;
 async function precacheList() {
   if (BUILD_GENERATION === "dev") return null;
   if (buildList) return buildList;
-  const response = await fetch(PRECACHE_LIST, { cache: "no-store" });
+  const files = keeping();
+  const response = await files.fetch(PRECACHE_LIST, { cache: "no-store" }).finally(files.end);
   if (!response.ok) throw new Error("The offline file list is unavailable.");
   const list = await response.json();
   // A newer build went up meanwhile: its own worker keeps its files.
@@ -111,9 +183,10 @@ async function keepAllAssets(list) {
   const kept = new Set((await cache.keys()).map((request) => new URL(request.url).pathname));
   const waiting = await copyKept(cache, list.assets.filter((path) => !kept.has(path)));
   let stopped = false;
+  const files = keeping();
   const keepNext = async () => {
     for (let path = waiting.shift(); path !== undefined && !stopped; path = waiting.shift()) {
-      const response = await fetchOnceStarted(path, { priority: "low" }).catch(() => null);
+      const response = await fetchOnceStarted(files, path, { priority: "low" }).catch(() => null);
       if (!response?.ok) {
         stopped = true;
         return;
@@ -121,7 +194,7 @@ async function keepAllAssets(list) {
       await cache.put(path, response).catch(() => { stopped = true; });
     }
   };
-  await Promise.all(Array.from({ length: WARM_AT_ONCE }, keepNext));
+  await Promise.all(Array.from({ length: WARM_AT_ONCE }, keepNext)).finally(files.end);
   if (stopped) return;
   warmedAll = true;
   await cache.put(KEPT_LIST, new Response(JSON.stringify(list), { headers: { "Content-Type": "application/json" } })).catch(() => {});
@@ -172,9 +245,9 @@ async function windowsStarted() {
   }));
 }
 
-async function fetchOnceStarted(path, init) {
+async function fetchOnceStarted(files, path, init) {
   await windowsStarted();
-  return fetch(path, init);
+  return files.fetch(path, init);
 }
 
 // What a build starts with: the hashed files a cache here holds copied, the
@@ -185,7 +258,7 @@ async function keepBootAssets(cache, list) {
   const hashed = paths.filter((path) => path.startsWith("/assets/"));
   const missing = await copyKept(cache, hashed);
   await windowsStarted();
-  await cache.addAll([...missing, ...paths.filter((path) => !path.startsWith("/assets/"))]);
+  await keepTogether(cache, [...missing, ...paths.filter((path) => !path.startsWith("/assets/"))]);
 }
 
 // The build before stays while this one doesn't keep all its files or a
@@ -219,7 +292,7 @@ async function keepShell() {
   warmedAll = false;
   const list = await precacheList().catch(() => undefined);
   if (list === undefined) return;
-  await (await caches.open(BUILD_CACHE)).addAll(list ? list.bootAssets : [SHELL]).catch(() => {});
+  await keepTogether(await caches.open(BUILD_CACHE), list ? list.bootAssets : [SHELL]).catch(() => {});
 }
 
 self.addEventListener("install", (event) => {
@@ -287,8 +360,9 @@ self.addEventListener("message", (event) => {
 self.addEventListener("fetch", (event) => {
   const requestUrl = new URL(event.request.url);
   if (event.request.method !== "GET" || requestUrl.origin !== self.location.origin || requestUrl.pathname.startsWith("/api/")) return;
-  // The git center's pages (/git) are Gitea's, not this app's: never its shell.
-  if (requestUrl.pathname === "/git" || requestUrl.pathname.startsWith("/git/")) return;
+  // Pages the server makes itself are never the app's shell, failing or
+  // offline: their own answer, a failure too, or the browser's.
+  if (serverPage(requestUrl.pathname)) return;
   if (requestUrl.pathname.startsWith(OWNED_FONT_PATH_PREFIX)) {
     event.respondWith(readOwnedFile(event.request, FONT_CACHE));
     return;

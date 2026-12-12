@@ -6,12 +6,12 @@ import type { DatabaseToolbarCommands } from "./databaseToolbarModel";
 import { usePageLayoutTabMode } from "./pageLayoutTabEnvironment";
 
 /**
- * What a view its search or filters leave empty offers, as Notion's (seen
- * 2026-11-11): clearing the search, and for "필터 편집하기" a view's own
- * settings at its filters; a dashboard widget's shows the dashboard's
- * filter bar while the dashboard's filters narrow it, and otherwise opens
- * the widget's own filters from its head's "필터". A page layout tab's
- * shows its own bar, its relation's pill on it (Notion's, seen 2026-11-12).
+ * What a view its search or filters leave empty offers: clearing the
+ * search, and for "필터 편집하기" a view's own settings at its filters; a
+ * dashboard widget's shows the dashboard's filter bar while the dashboard's
+ * filters narrow it, and otherwise opens the widget's own filters from its
+ * head's "필터". A page layout tab's shows its own bar, its relation's pill
+ * on it.
  */
 export function useViewNoResultsCommands(toolbarCommands: RefObject<DatabaseToolbarCommands | null>,
   clearSearch: () => void, widgetSlot: HTMLElement | null, ownBar: DatabaseFilterBarSurface): ViewNoResultsCommands {

@@ -1,14 +1,13 @@
 /**
- * A view's own order of its rows, as Notion's views keep one each (seen
- * 2026-11-02): a view made since keeps `rowOrder`, a list of row ids. With
- * none placed yet it shows the newest rows first; once a row is made at a
- * place in it or moved in it, it keeps that order, and rows it has not
- * placed — made through the API, in another view or brought in — follow
- * right after, newest first (Notion's, seen 2026-11-11), those of one time
- * by their ids. The server's query
- * keeps the same order (database_query_linked.go databaseNaturalOrder). A
- * view from before keeps the database's one order (no `rowOrder`), so its
- * rows stay where they were.
+ * A view's own order of its rows, each view keeping one: a view
+ * made since keeps `rowOrder`, a list of row ids. With none placed yet it
+ * shows the newest rows first; once a row is made at a place in it or
+ * moved in it, it keeps that order, and rows it has not placed — made
+ * through the API, in another view or brought in — follow right after,
+ * newest first, those of one time by their ids. The server's query keeps
+ * the same order (database_query_linked.go databaseNaturalOrder). A view
+ * from before keeps the database's one order (no `rowOrder`), so its rows
+ * stay where they were.
  */
 
 import { graphPositionBetween } from "@/lib/graphPosition";
@@ -20,7 +19,7 @@ export function viewKeepsOwnRowOrder(config: Readonly<Record<string, unknown>> |
   return Array.isArray(config?.rowOrder);
 }
 
-/** Newest first; rows of one created time by their ids, as Notion's (seen 2026-11-17 twice: the rows one MCP call makes share its time). */
+/** Newest first; rows of one created time by their ids. */
 function newestFirst(left: OrderedRow, right: OrderedRow) {
   const a = left.createdAt ?? "", b = right.createdAt ?? "";
   return a > b ? -1 : a < b ? 1 : left.id < right.id ? -1 : left.id > right.id ? 1 : 0;
@@ -40,10 +39,8 @@ export function rowsInViewOrder<T extends OrderedRow>(rows: readonly T[], config
 /**
  * The view's own order as IDs to write it again from: every row it has
  * placed keeps its place, those not among `rows` too — a row in the trash
- * comes back where it stood, as Notion's does (seen 2026-11-15: a row
- * trashed, another moved past its place, the row brought back stood again
- * between the rows it stood between) — and the rows of `rows` it hasn't
- * placed follow, newest first. `rows` is one database's.
+ * comes back where it stood — and the rows of `rows` it hasn't placed
+ * follow, newest first. `rows` is one database's.
  */
 export function viewOrderIds(rows: readonly OrderedRow[], config: Readonly<Record<string, unknown>> | null | undefined): string[] {
   const order = config?.rowOrder;
@@ -53,14 +50,13 @@ export function viewOrderIds(rows: readonly OrderedRow[], config: Readonly<Recor
 }
 
 /**
- * The view's own order once a row New made is placed in it, as Notion's New
- * places it (seen 2026-11-12): a table, list or gallery writes down the order
- * it shows (`shownIds`, in that order) with the new row first, so rows made
- * since — through the API or in another view — follow them all; a board puts
- * the new row last in its order alone, at the end of its group, and the rows
- * it hasn't placed still come after, newest first. Rows the view keeps but
- * doesn't show now keep their places after those shown. Null when the view
- * keeps the database's one order.
+ * The view's own order once a row New made is placed in it: a table, list or
+ * gallery writes down the order it shows (`shownIds`, in that order) with the
+ * new row first, so rows made since — through the API or in another view —
+ * follow them all; a board puts the new row last in its order alone, at the
+ * end of its group, and the rows it hasn't placed still come after, newest
+ * first. Rows the view keeps but doesn't show now keep their places after
+ * those shown. Null when the view keeps the database's one order.
  */
 export function rowOrderWithNew(config: Readonly<Record<string, unknown>> | null | undefined, rowId: string,
   place: "first" | "last", shownIds: readonly string[]): string[] | null {
@@ -86,8 +82,8 @@ export function orderAsShown(kept: readonly string[], shown: readonly string[]):
 
 /**
  * Rows just copied (`detail: { from, copies }`): a view whose chosen rows
- * were the ones copied chooses the copies instead, as Notion's does. Copies
- * the server refused go as `from`, their rows as `copies`: chosen again.
+ * were the ones copied chooses the copies instead. Copies the server
+ * refused go as `from`, their rows as `copies`: chosen again.
  */
 export const ROWS_COPIED_EVENT = "leafen:rows-copied";
 
@@ -98,26 +94,22 @@ export const ROWS_COPIED_EVENT = "leafen:rows-copied";
 export type CopiesPlace = { shown: readonly string[]; anchor: { id: string; side: "before" | "after" }; group: readonly string[] };
 
 /**
- * Where a view puts the copies of chosen rows, as Notion's does (seen
- * 2026-11-08): the copies come in the order their rows show, a grouped view's
- * groups one after another, and together in the view's order after the last
- * one shown — just before the row after it in its group, so a copy that falls
- * in another group goes where that row stands. `groups` holds each group's
- * rows as shown (one for a view without groups); a sorted view's order is
- * written down as `shown` first. `beside` says which rows stand side by side
- * (a row's sub-items don't), all of them without it. Chosen rows the view's
- * filter hides are copied too, after those shown, in the order given; the
- * first `shownCount` copies are the shown rows' (Notion's table, seen
- * 2026-11-17 in two tabs: of a shown and a hidden chosen row, ⌘D and the
- * menu's "복제" both copied both, and "1개 선택됨" chose the shown one's copy).
+ * Where a view puts the copies of chosen rows: the copies come in the order
+ * their rows show, a grouped view's groups one after another, and together in
+ * the view's order after the last one shown — just before the row after it in
+ * its group, so a copy that falls in another group goes where that row
+ * stands. `groups` holds each group's rows as shown (one for a view without
+ * groups); a sorted view's order is written down as `shown` first. `beside`
+ * says which rows stand side by side (a row's sub-items don't), all of them
+ * without it. Chosen rows the view's filter hides are copied too, after those
+ * shown, in the order given; the first `shownCount` copies are the shown
+ * rows'.
  * A row given more than once — chosen on two lines of a grouped view — is
- * copied as many times, its copies together (Notion's, seen 2026-11-24: 나
- * ticked under x and y, two copies "나 (1)"). The groups hold a grouped
+ * copied as many times, its copies together. The groups hold a grouped
  * view's lines (viewGroupLines.ts) and the choice its lines, so the last
- * line chosen is the one that places the copies, in its own group: 마,
- * tagged x and y, chosen under x alone went before the row after it under x,
- * x's rows written down first; chosen under y alone, or under both, y's
- * (Notion's, seen 2026-11-24 in a table no row of which was placed). A row
+ * line chosen is the one that places the copies, in its own group: 마, tagged
+ * x and y, chosen under x alone went before the row after it under x, x's
+ * rows written down first; chosen under y alone, or under both, y's. A row
  * chosen whole stands for its first line, as chosenAsLines reads it; where
  * the groups hold rows (a board's columns) a row chosen is chosen in each.
  */
@@ -144,10 +136,9 @@ export function copiesPlace(
 
 /**
  * A view's own order once copies go where `place` puts them. A view with no
- * rows placed yet places, as Notion's does (seen 2026-11-11), only the rows
- * of the group the copies go into, in the order shown, so in a grouped view
- * a copy that falls in another group comes first in it; the other rows follow
- * in the order they showed.
+ * rows placed yet places, only the rows of the group the copies go into, in
+ * the order shown, so in a grouped view a copy that falls in another group
+ * comes first in it; the other rows follow in the order they showed.
  */
 export function rowOrderWithCopies(kept: readonly string[], copies: readonly string[], place: CopiesPlace | undefined,
   lastId: string, placedNone: boolean): string[] {
@@ -190,12 +181,11 @@ export function copyPositions(rows: readonly { id: string; position: string }[],
  * the rows shown (`shownIds`, in the order shown) are written down so, and
  * rows it hasn't placed that aren't shown stay unplaced, after the placed
  * ones. Counted from the rows shown alone, a write left the others out of
- * the order (2026-11-15: a row made under a search kept 12 rows of 31).
- * Notion's, seen once (2026-11-15, Chrome): under a search, a row made at
- * the table's end came right after the last row found and a row moved
- * among those found took its place by them, the rows not found staying
- * where they were, one it had never placed going last. A placed row no
- * longer among the view's rows — in the trash — keeps its place too, as
+ * the order. Under a search, a row made at the table's end so comes right
+ * after the last row found and a row moved among those found takes its
+ * place by them, the rows not found staying where they were, one never
+ * placed going last. A placed row no longer
+ * among the view's rows — in the trash — keeps its place too, as
  * viewOrderIds keeps it.
  */
 export function viewRowOrderPlacing(

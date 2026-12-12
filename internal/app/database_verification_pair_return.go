@@ -11,9 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A data source keeps one Verification pair, as Notion's, whose pair is one
-// property of each kind (seen 2026-11-30 in a wiki, in two tabs at two
-// times): a Verification made while the data source's own is in Deleted
+// A data source keeps one Verification pair, one property of each kind: a
+// Verification made while the data source's own is in Deleted
 // properties brings that one back rather than making a second pair. Its
 // pages' verification comes back in it, the name typed for it or its type's
 // its own; its Owner, in Deleted properties or not, comes back with it, its

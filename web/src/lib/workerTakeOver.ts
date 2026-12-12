@@ -22,16 +22,25 @@ export function hurryWaitingWorker(registration: ServiceWorkerRegistration) {
 /**
  * Whether the page's next load comes from the newest build's worker: none is
  * installing or waiting behind the one in charge, after asking the server for
- * its worker when `ask`. One on its way was hurried as it installed
- * (serviceWorker.ts); asked again on every look, the requests that wake the
- * one in charge kept it from its quiet moment. A page without a worker loads
- * from the server, whose build is the newest.
+ * its worker when `ask`, for `askMs` at most. One on its way was hurried as
+ * it installed (serviceWorker.ts); asked again on every look, the requests
+ * that wake the one in charge kept it from its quiet moment. A browser runs a
+ * registration's jobs one at a time, and the look waits behind an install
+ * that doesn't end: unbounded, the reload waiting on it never came. A page
+ * without a worker loads from the server, whose build is the newest.
  */
-export async function newestWorkerInCharge(ask: boolean): Promise<boolean> {
+export async function newestWorkerInCharge(ask: boolean, askMs: number): Promise<boolean> {
   const workers = typeof navigator === "undefined" ? undefined : navigator.serviceWorker;
   if (!workers?.controller) return true;
   const registration = await workers.getRegistration().catch(() => undefined);
   if (!registration) return true;
-  if (ask) await registration.update().catch(() => undefined);
+  if (ask) {
+    let timer = 0;
+    await Promise.race([
+      registration.update().catch(() => undefined),
+      new Promise((answered) => { timer = window.setTimeout(answered, askMs); }),
+    ]);
+    window.clearTimeout(timer);
+  }
   return !registration.installing && !registration.waiting;
 }

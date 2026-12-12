@@ -1,8 +1,7 @@
-/* The system's date field as Notion's phone keeps it (seen 2026-12-02, Galaxy A90 Chrome at 411): the system's
-   own look (Android draws its "⌄" at the field's end, an iPhone its day in the middle), no edge or ground of its
-   own, the 16px day 6px in from its box and 2px over and under it; the box 6px into its row and 14px short of the
-   row's width, giving way to an "ⓧ" after it — a range's row 8px into its white field and 16px from its end, so
-   the box 14px in; a rule's 16px into its band, the box 22px in. */
+/* The system's date field: the system's own look (Android draws its "⌄" at the field's end, an iPhone its day in
+   the middle), no edge or ground of its own, the 16px day 6px in from its box and 2px over and under it; the box
+   6px into its row and 14px short of the row's width, giving way to an "ⓧ" after it — a range's row 8px into its
+   white field and 16px from its end, so the box 14px in; a rule's 16px into its band, the box 22px in. */
 input.field {
   flex: 0 1 auto;
   width: calc(100% - 14px);
@@ -28,15 +27,15 @@ input.inDay {
   margin-inline-start: -6px;
 }
 
-/* A rule's custom day on its screen, whose row starts 20px in: Notion's row there starts 16px in, so the box
-   stands 2px into this one, 22px in, and takes the 4px more. */
+/* A rule's custom day on its screen, whose row starts 20px in: the box stands 2px into this one, 22px in, as a
+   row starting 16px in would have it, and takes the 4px more. */
 input.onRule {
   width: calc(100% - 10px);
   margin-inline-start: 2px;
 }
 
 /* Its "ⓧ" while it has a day: a 20px circle in the icons' third grey in a 24px box right after the field, running
-   4px past its row (Notion's, seen 2026-12-02 on a Galaxy A90 at 411: a range's ends and a rule's custom day). */
+   4px past its row. */
 .clear {
   display: inline-flex;
   flex: none;

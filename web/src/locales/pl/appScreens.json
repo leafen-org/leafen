@@ -133,11 +133,12 @@
     "prepare": "Przygotuj mój sejf",
     "masterNote": "Twoje hasło główne jest oddzielne od hasła Leafen, a jeśli je zapomnisz, nikt nie będzie mógł go odzyskać.",
     "prepared": "Przygotowano dla {{email}} · do {{until}}",
-    "steps": {
-      "item1": "Na ekranie logowania aplikacji Bitwarden wybierz „Własny serwer” i wpisz powyższy adres serwera.",
-      "item2": "W sekcji „Utwórz konto” użyj tego adresu e-mail i wybierz nowe hasło główne.",
-      "item3": "Zaloguj się za pomocą tego adresu e-mail i hasła głównego."
+    "signupSteps": {
+      "item1": "Naciśnij poniżej „Utwórz konto w sejfie internetowym” i wybierz nowe hasło główne dla tego adresu e-mail.",
+      "item2": "Na ekranie logowania aplikacji Bitwarden wybierz „Własny serwer” i wpisz powyższy adres serwera.",
+      "item3": "Zaloguj się tym adresem e-mail i hasłem głównym."
     },
+    "makeAccount": "Utwórz konto w sejfie internetowym",
     "otherEmail": "Użyj innego e-maila",
     "made_one": "{{email}} · utworzono {{date}} · {{count}} element",
     "made_few": "{{email}} · utworzono {{date}} · {{count}} elementy",
@@ -152,7 +153,7 @@
     "resetWarning": "Wszystko w sejfie zostanie bezpowrotnie usunięte. Użyj tej opcji tylko wtedy, gdy zapomnisz hasła głównego.",
     "resetConfirm": "Usuń",
     "keep": "Zachowaj",
-    "footnote": "Jeśli aplikacje Bitwarden nie mogą się połączyć, opcja „Otwieranie bez logowania” musi być włączona w Ustawieniach → Serwer → Aplikacje → Użycie sejfu. Administrator serwera może ją włączyć.",
+    "footnote": "Jeśli aplikacje Bitwarden nie mogą się połączyć, opcja „Otwórz bez logowania” musi być włączona w sekcji Administracja serwera → Katalog aplikacji → Użycie sejfu. Administrator serwera może ją włączyć.",
     "loading": "Ładowanie…",
     "noOrganization": "Sejf jest używany w organizacji; otwórz go z poziomu jednej z jej przestrzeni roboczych.",
     "shared": "Współdzielone sejfy",
@@ -324,6 +325,7 @@
       "lossKept": "Pliki, których Leafen nie zachowuje (SVG, HTML, puste pliki)",
       "lossKeptWhy": "Nie przeniesiono"
     },
+    "obsidianTitle": "Obsidian (zdalny zapis)",
     "obsidianSteps": {
       "item1": "Zainstaluj Remotely Save z wtyczek społeczności Obsidiana i wybierz WebDAV jako usługę zdalną.",
       "item2": "W polu adresu serwera wpisz poniższy adres, w polach nazwy użytkownika i hasła podaj dane hasła aplikacji, jako typ uwierzytelniania ustaw basic, a w polu głębokości (depth) wybierz „obsługuje tylko głębokość 1”.",
@@ -369,6 +371,7 @@
     "unsaved": "Jeszcze nie zapisano",
     "notSaved": "Nie udało się zapisać",
     "notSavedNotice": "Nie udało się zapisać pliku. Spróbuj ponownie.",
+    "printFailed": "Nie udało się wydrukować. Spróbuj ponownie.",
     "select": "Wybierz"
   },
   "hwp-viewer": {
@@ -470,7 +473,7 @@
     "disconnect": "Rozłącz",
     "connected": "Połączono przy użyciu adresu e-mail i tokena API.",
     "notConnected": "Połącz konto, podając adres e-mail i token API.",
-    "credentialsOff": "Administrator musi najpierw zezwolić na łączenie kont z tą aplikacją (ustawienia tej aplikacji w Ustawienia › Serwer › Aplikacje).",
+    "credentialsOff": "Administrator musi najpierw zezwolić na łączenie kont z tą aplikacją (ustawienia aplikacji w sekcji Administracja serwera → Katalog aplikacji).",
     "credentialsMissing": "Najpierw połącz konto Confluence.",
     "load": "Pokaż przestrzenie",
     "loadingSpaces": "Odczytywanie przestrzeni witryny…",
@@ -652,11 +655,21 @@
     "printFailed": "Błąd drukowania",
     "downloadFailed": "Nie udało się pobrać",
     "openElsewhere": "Inne pliki otwiera się z ich stron: to okno edytuje tylko plik otwarty tutaj.",
+    "newElsewhere": "Nowe dokumenty tworzy się w Bibliotece Leafen → Dokumenty za pomocą „Nowy dokument”: to okno edytuje plik otwarty tutaj.",
     "exportElsewhere": "Nie można stąd eksportować do innych formatów. Pobierz plik z jego strony lub wydrukuj go, aby zachować go w formacie PDF."
   },
   "outsideAddress": {
-    "administrator": "Włącz Tailscale (darmowy publiczny adres) w Ustawienia → Serwer → Dostęp z zewnątrz: Leafen otrzyma adres https, a ten adres zmieni się na niego.",
-    "member": "Gdy administrator serwera włączy Ustawienia → Serwer → Dostęp z zewnątrz, Leafen otrzyma adres https, a ten adres zmieni się na niego. Poproś go o to.",
+    "administrator": "Włącz Tailscale (bezpłatny publiczny adres) w sekcji Administracja serwera → Dostęp z zewnątrz: Leafen otrzyma adres https, a ten adres zmieni się na niego.",
+    "member": "Gdy administrator serwera włączy opcję Administracja serwera → Dostęp z zewnątrz, Leafen otrzyma adres https, a ten zmieni się na niego. Poproś administratora, aby to zrobił.",
     "turnOn": "Włącz dostęp z zewnątrz"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Plik jest uszkodzony lub nie jest dokumentem PDF.",
+      "docx": "Plik jest uszkodzony lub nie jest dokumentem Word.",
+      "pptx": "Plik jest uszkodzony lub nie jest prezentacją programu PowerPoint.",
+      "hangul": "Plik jest uszkodzony lub nie jest dokumentem Hangul."
+    },
+    "next": "Pobierz go, aby otworzyć w innej aplikacji."
   }
 }

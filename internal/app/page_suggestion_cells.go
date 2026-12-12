@@ -15,12 +15,11 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// A simple table's cell takes suggested edits as a block's text does, as
-// Notion's (seen 2026-12-02 in Chrome, in two tabs at different times:
-// "zz" typed at a cell's end while suggesting stood blue in the cell with a
-// card "추가: “zz”" beside it, two letters Backspace took stood struck with
-// "삭제: “ho”", accepting and rejecting settled them in the cell, and the
-// public API read the cells as they stood). A cell's words are its row's
+// A simple table's cell takes suggested edits as a block's text does: "zz"
+// typed at a cell's end while suggesting stands blue in the cell with a
+// card "추가: “zz”" beside it, two letters Backspace took stand struck with
+// "삭제: “ho”", accepting and rejecting settle them in the cell, and the
+// public API reads the cells as they stand. A cell's words are its row's
 // content, not the page's collaborative text, so a suggestion there is made
 // on a text read from the cell's runs with the steps a block's text takes
 // (page_suggestion_text.go), and the runs they leave are written back into
@@ -28,11 +27,10 @@ import (
 // (comment_caption_anchors.go). The thread is the row's, its facts naming
 // the cell (Field) as a comment on a cell's words names it in its quote
 // (comment_table_cell_anchors.go). Words typed over a cell's words go in
-// after them struck, where a block's text takes them before, as Notion's
-// (seen 2026-12-03 in Chrome, three tabs and two people: "delta" typed over
-// a cell's "bravo" read struck "bravo" then "delta", the caret after it,
-// while "sierra" over a paragraph's "romeo" on the same page read "sierra"
-// then struck "romeo").
+// after them struck, where a block's text takes them before ("delta" typed
+// over a cell's "bravo" reads struck "bravo" then "delta", the caret after
+// it, while "sierra" over a paragraph's "romeo" on the same page reads
+// "sierra" then struck "romeo").
 
 // suggestionCellRoot names a cell's text read to suggest in it.
 const suggestionCellRoot = "cell"

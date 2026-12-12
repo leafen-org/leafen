@@ -1,5 +1,5 @@
 {
-  "addProperty": "Add a property",
+  "addProperty": "Add property",
   "propertyNamePlaceholder": "Type property name…",
   "chooseType": "Select type",
   "changeType": "Change type",
@@ -10,6 +10,8 @@
   "editProperty": "Edit property",
   "verified": "Verified",
   "verifiedUntil": "Until {{date}}",
+  "verifiedForTip": "Verified from {{start}} to {{end}} ({{time}}) by <name>{{name}}</name>",
+  "verifiedOnTip": "Verified on {{date}} by <name>{{name}}</name>",
   "verificationFilterVerified": "Verified",
   "verificationFilterExpired": "Expired",
   "verificationFilterEmpty": "Empty",

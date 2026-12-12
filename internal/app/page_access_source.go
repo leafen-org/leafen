@@ -13,8 +13,8 @@ import (
 // the role (decidePageAccessRole): their own private page, the teamspace the
 // page is in, or the page's shares — and, asked of the shares, which one: the
 // person's own, a group of theirs, everyone in the workspace, or a web link
-// they came in by. Notion's property rule preview says it under an inherited
-// level (columnPropertyPermissionsModal.viewAs, read 2026-11-18).
+// they came in by. The property rule preview says it under an inherited
+// level.
 type pageAccessSource struct {
 	Kind    string
 	GroupID string

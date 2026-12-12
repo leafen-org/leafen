@@ -40,8 +40,8 @@ type databaseSQLToken struct {
 	// Text is a word in capitals, to read it by.
 	Text string
 	// Raw is a word as the query writes it, as it runs: a column a bare
-	// word names comes out under that spelling, as Notion's (seen
-	// 2026-11-11: SELECT url, id gives "url" and "id").
+	// word names comes out under that spelling (SELECT url, id gives "url" and
+	// "id").
 	Raw string `json:",omitempty"`
 	// Start and End are where it is in the query as written, to name a
 	// result column by its text (database_sql_query_result_names.go).
@@ -79,7 +79,7 @@ func lexDatabaseSQLQuery(query string) ([]databaseSQLToken, error) {
 			offset++
 			continue
 		}
-		// A name in brackets, as Notion's examples write a data source's.
+		// A name in brackets, as a data source's is often written.
 		if value == '[' {
 			end := strings.IndexByte(query[offset:], ']')
 			if end < 2 || appendToken(databaseSQLTokenQuotedIdentifier, query[offset+1:offset+end]) != nil {
@@ -256,7 +256,7 @@ func isDatabaseSQLDigit(value byte) bool {
 }
 
 func isDatabaseSQLWordStart(value byte) bool {
-	// Past ASCII is a name's letter: Notion's SQL takes a bare 이름.
+	// Past ASCII is a name's letter: the SQL takes a bare 이름.
 	return value >= 'a' && value <= 'z' || value >= 'A' && value <= 'Z' || value == '_' || value >= utf8.RuneSelf
 }
 

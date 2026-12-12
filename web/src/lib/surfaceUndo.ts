@@ -16,10 +16,9 @@ const MOST_STEPS = 100;
 
 /**
  * The ⌘Z and ⌘⇧Z of a screen that has no page editor to keep its history —
- * "내 작업", People — as Notion's take back what was changed there (seen
- * 2026-11-09 and 2026-11-15 in "내 작업": a task checked off came back with
- * ⌘Z; 2026-11-15 in People, its owner's "About" written into another's row
- * went with ⌘Z and came back with ⌘⇧Z, the cell staying chosen). The screen
+ * "내 작업", People — take back what was changed there (in "내 작업" a task
+ * checked off comes back with ⌘Z; in People, an "About" written into a row
+ * goes with ⌘Z and comes back with ⌘⇧Z, the cell staying chosen). The screen
  * keeps its steps here and hears the keys pressed on it, or asked of it from
  * a cell (requestPageUndo with the screen's key); a field, menu, window or an
  * open row's peek keeps its own.

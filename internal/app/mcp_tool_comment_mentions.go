@@ -58,6 +58,9 @@ func mcpCommentMarkdown(app core.App, rich []mcpCommentSpan, mentions notionMark
 	if listed {
 		spans, mentions = mcpCommentMentionsByAddress(spans, mentions)
 	}
+	// A comment's reading keeps an address standing bare as words
+	// (notionCommentMarkdownSite), so its words are written as they are.
+	mentions.BareWords = true
 	text, written := notionMarkdownText(spans, mentions)
 	if !written {
 		text = notionMarkdownEscapedTextWith(plain.String(), notionMarkdownVersion2Escaped)

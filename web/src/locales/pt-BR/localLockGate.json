@@ -7,5 +7,8 @@
   "continueOnlineHint": "A opção “Continuar somente online” mantém as edições offline bloqueadas deste dispositivo criptografadas — elas ficam neste dispositivo e não serão sincronizadas até que você as desbloqueie com a frase secreta correta.",
   "wrongPassphrase": "Essa frase secreta não está correta",
   "unsupportedBrowser": "O bloqueio local não está disponível neste navegador",
-  "unsupportedBrowserApp": "O bloqueio local não está disponível neste aplicativo"
+  "unsupportedBrowserApp": "O bloqueio local não está disponível neste aplicativo",
+  "awayHint": "Não é possível acessar o servidor no momento. Somente online: nenhuma página abre até que a conexão volte.",
+  "onlineOnlyAwayTitle": "Esta guia é somente online",
+  "onlineOnlyAway": "Nada aparece enquanto o servidor estiver inacessível. Desbloqueie para abrir as páginas guardadas neste dispositivo."
 }

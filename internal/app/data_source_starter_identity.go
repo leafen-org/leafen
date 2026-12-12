@@ -7,8 +7,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database keeps what it was made as wherever it goes, as Notion's
-// duplicate keeps its collection's workflow template, type and item name: the
+// A database keeps what it was made as wherever it goes, its duplicate
+// keeping its workflow template, type and item name: the
 // template it was made from (database_starter_origin.go), its official type
 // (notion_database_types.go) and the name it keeps for its pages without a
 // title (data_source_untitled_name.go). A duplicated or copied database takes

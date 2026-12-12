@@ -1,6 +1,5 @@
-/* Notion's (seen 2026-11-08): a 250px box, its two lines centred in it,
-   16px/500 over 14px, both in the tertiary text color, the link to add
-   underlined. */
+/* A 250px box, its two lines centred in it, 16px/500 over 14px, both in the
+   tertiary text color, the link to add underlined. */
 .root {
   display: flex;
   flex-direction: column;

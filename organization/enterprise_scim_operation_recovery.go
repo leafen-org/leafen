@@ -95,10 +95,10 @@ func loadSCIMActiveGeneration(
 ) (int, error) {
 	var generation int
 	err := app.DB().NewQuery(`
-		SELECT COALESCE(MAX([[active_generation]]), -1) FROM {{leafen_scim_groups}}
-		WHERE [[id]] = {:groupId} AND [[organization_id]] = {:organizationId}
+		SELECT COALESCE(MAX([[active_generation]]), -1) FROM {{leafen_company_groups}}
+		WHERE [[id]] = {:groupId} AND [[connection_id]] = {:connectionId}
 	`).WithContext(ctx).Bind(dbx.Params{
-		"groupId": operation.ResourceID, "organizationId": operation.OrganizationID,
+		"groupId": operation.ResourceID, "connectionId": operation.ConnectionID,
 	}).Row(&generation)
 	return generation, err
 }
@@ -147,9 +147,9 @@ func loadSCIMDiscardGenerationTurn(
 ) ([]string, error) {
 	members := []string{}
 	err := app.DB().NewQuery(`
-		SELECT [[organization_member_id]] FROM {{leafen_scim_group_members}}
+		SELECT [[user_id]] FROM {{leafen_company_group_members}}
 		WHERE [[group_id]] = {:groupId} AND [[generation]] = {:generation}
-		ORDER BY [[organization_member_id]] LIMIT {:limit}
+		ORDER BY [[user_id]] LIMIT {:limit}
 	`).WithContext(ctx).Bind(dbx.Params{
 		"groupId": operation.ResourceID, "generation": operation.TargetGeneration,
 		"limit": leafen.SCIMOperationBatchSize,
@@ -173,9 +173,9 @@ func deleteSCIMDiscardGenerationTurn(
 		values = append(values, "{:"+key+"}")
 	}
 	_, err := app.DB().NewQuery(`
-		DELETE FROM {{leafen_scim_group_members}}
+		DELETE FROM {{leafen_company_group_members}}
 		WHERE [[group_id]] = {:groupId} AND [[generation]] = {:generation}
-			AND [[organization_member_id]] IN (` + strings.Join(values, ", ") + `)
+			AND [[user_id]] IN (` + strings.Join(values, ", ") + `)
 	`).WithContext(ctx).Bind(params).Execute()
 	return err
 }

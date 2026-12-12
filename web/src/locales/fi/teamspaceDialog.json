@@ -24,7 +24,7 @@
   "archive": "Arkistoi tiimitila",
   "restore": "Palauta",
   "restoreTeamspace": "Palauta tiimitila",
-  "restoreNoDefault": "Tämän tiimitilan palauttaminen edellyttää oletustiimitilaa, joka ei ole arkistoitu.",
+  "restoreNoDefault": "Tämän tiimitilan palauttaminen vaatii oletusarvoisen tiimitilan, jota ei ole arkistoitu. Tee ensin toisesta tiimitilasta oletusarvoinen kohdassa Asetukset → Tiimitilat ja luo tarvittaessa uusi.",
   "restoreNotOwner": "Arkistoidun tiimitilan voivat palauttaa vain sen omistajat",
   "loadMore": "Lataa enemmän",
   "fields": {

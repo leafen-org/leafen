@@ -8,7 +8,7 @@ import { errorField } from "@/lib/errorField";
  * showed at once, in the words its screens use for the same rule, or "" when
  * it named none the person can act on. The value goes back as the server
  * holds it; the notice says why rather than only that the change stopped.
- * Notion's ID rules (database_unique_id_rules.go) refuse a prefix another
+ * The ID rules (database_unique_id_rules.go) refuse a prefix another
  * data source took in the meantime (409) and a second ID property (400),
  * which the prefix editor and the type menus ask about first but a change
  * elsewhere can overtake.

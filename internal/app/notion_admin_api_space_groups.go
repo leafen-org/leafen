@@ -1,7 +1,6 @@
 package app
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -218,10 +217,7 @@ func mutateNotionAdminSpaceGroup(
 			return notionAdminSpaceGroupError(event, notionAdminInvalid(errNotionAdminSpaceGroupInvalid, "This request takes no query parameters."))
 		}
 		request := notionAdminSpaceGroupNameRequest{}
-		if err := decodeNotionAdminSpaceGroupBody(event, &request); err != nil {
-			return notionAdminSpaceGroupError(event, err)
-		}
-		name, err := normalizeNotionAdminSpaceGroupName(request.Name)
+		name, err := decodeNotionAdminSpaceGroupName(event, &request)
 		if err != nil {
 			return notionAdminSpaceGroupError(event, err)
 		}
@@ -236,10 +232,7 @@ func mutateNotionAdminSpaceGroup(
 			return notionAdminSpaceGroupError(event, notionAdminInvalid(errNotionAdminSpaceGroupInvalid, "This request takes no query parameters."))
 		}
 		request := notionAdminSpaceGroupNameRequest{}
-		if err := decodeNotionAdminSpaceGroupBody(event, &request); err != nil {
-			return notionAdminSpaceGroupError(event, err)
-		}
-		name, err := normalizeNotionAdminSpaceGroupName(request.Name)
+		name, err := decodeNotionAdminSpaceGroupName(event, &request)
 		if err != nil {
 			return notionAdminSpaceGroupError(event, err)
 		}
@@ -286,24 +279,31 @@ func mutateNotionAdminSpaceGroupMember(
 	role := ""
 	if route == notionAdminSpaceGroupRouteMembers {
 		request := notionAdminSpaceGroupMembershipRequest{}
-		if err := decodeNotionAdminSpaceGroupBody(event, &request); err != nil || request.Member.Type != "user" {
-			return notionAdminSpaceGroupError(event, notionAdminInvalid(errNotionAdminSpaceGroupInvalid, "The body needs member with type user."))
-		}
-		var err error
-		userID, err = resolveNotionCompatibleUserID(strings.TrimSpace(request.Member.UserID))
+		body, err := decodeNotionAdminSpaceGroupBody(event, &request)
 		if err != nil {
-			return notionAdminSpaceGroupError(event, notionAdminInvalid(errNotionAdminSpaceGroupInvalid, "member.user_id isn't a user ID."))
-		}
-		role = strings.TrimSpace(request.Role)
-	} else {
-		request := notionAdminSpaceGroupRoleRequest{}
-		if err := decodeNotionAdminSpaceGroupBody(event, &request); err != nil {
 			return notionAdminSpaceGroupError(event, err)
 		}
-		role = strings.TrimSpace(request.Role)
-	}
-	if role != notionAdminSpaceGroupRoleOwner && role != notionAdminSpaceGroupRoleMember {
-		return notionAdminSpaceGroupError(event, notionAdminInvalid(errNotionAdminSpaceGroupInvalid, "role takes owner or member."))
+		if !body.WrongKey("member") {
+			if request.Member.Type != "user" {
+				body.Refuse("member is required: {\"type\": \"user\", \"user_id\": …}.")
+			} else if userID, err = resolveNotionCompatibleUserID(strings.TrimSpace(request.Member.UserID)); err != nil {
+				body.Refuse("member.user_id isn't a user ID: `" + request.Member.UserID + "`.")
+			}
+		}
+		role = notionAdminSpaceGroupRole(body, request.Role)
+		if err := body.Refusal(errNotionAdminSpaceGroupInvalid); err != nil {
+			return notionAdminSpaceGroupError(event, err)
+		}
+	} else {
+		request := notionAdminSpaceGroupRoleRequest{}
+		body, err := decodeNotionAdminSpaceGroupBody(event, &request)
+		if err != nil {
+			return notionAdminSpaceGroupError(event, err)
+		}
+		role = notionAdminSpaceGroupRole(body, request.Role)
+		if err := body.Refusal(errNotionAdminSpaceGroupInvalid); err != nil {
+			return notionAdminSpaceGroupError(event, err)
+		}
 	}
 	response, err := upsertNotionAdminSpaceGroupMember(
 		event.Request.Context(), event.App, secret, identity, workspaceID, groupID,
@@ -315,26 +315,38 @@ func mutateNotionAdminSpaceGroupMember(
 	return event.JSON(http.StatusOK, response)
 }
 
-func decodeNotionAdminSpaceGroupBody(event *core.RequestEvent, target any) error {
+// decodeNotionAdminSpaceGroupBody reads a request's body into target: what
+// it refuses, gathered for the request's own checks.
+func decodeNotionAdminSpaceGroupBody(event *core.RequestEvent, target any) (*notionAdminBody, error) {
 	event.Request.Body = http.MaxBytesReader(event.Response, event.Request.Body, notionAdminSpaceGroupMaxBodyBytes)
-	decoder := json.NewDecoder(event.Request.Body)
-	decoder.DisallowUnknownFields()
-	if decoder.Decode(target) != nil {
-		return notionAdminInvalid(errNotionAdminSpaceGroupInvalid, "The body has a field this request doesn't take, or a value of the wrong kind.")
+	raw, err := io.ReadAll(event.Request.Body)
+	if err != nil {
+		return nil, notionAdminInvalid(errNotionAdminSpaceGroupInvalid, notionAdminValidationReason(err))
 	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		return notionAdminInvalid(errNotionAdminSpaceGroupInvalid, "The body holds more than one JSON value.")
-	}
-	return nil
+	return readNotionAdminBody(raw, target, errNotionAdminSpaceGroupInvalid, true)
 }
 
-func normalizeNotionAdminSpaceGroupName(raw string) (string, error) {
-	name := strings.TrimSpace(raw)
-	if name == "" || utf8.RuneCountInString(name) > notionAdminSpaceGroupMaxNameRunes {
-		return "", notionAdminInvalid(errNotionAdminSpaceGroupInvalid, fmt.Sprintf("name must be non-empty and at most %d characters.", notionAdminSpaceGroupMaxNameRunes))
+// decodeNotionAdminSpaceGroupName is the group name a request's body gives.
+func decodeNotionAdminSpaceGroupName(event *core.RequestEvent, request *notionAdminSpaceGroupNameRequest) (string, error) {
+	body, err := decodeNotionAdminSpaceGroupBody(event, request)
+	if err != nil {
+		return "", err
 	}
-	return name, nil
+	name := strings.TrimSpace(request.Name)
+	if name == "" || utf8.RuneCountInString(name) > notionAdminSpaceGroupMaxNameRunes {
+		body.RefuseField("name", fmt.Sprintf("name must be non-empty and at most %d characters.", notionAdminSpaceGroupMaxNameRunes))
+	}
+	return name, body.Refusal(errNotionAdminSpaceGroupInvalid)
+}
+
+// notionAdminSpaceGroupRole is the role a body gives, refused through body
+// when it is neither.
+func notionAdminSpaceGroupRole(body *notionAdminBody, raw string) string {
+	role := strings.TrimSpace(raw)
+	if role != notionAdminSpaceGroupRoleOwner && role != notionAdminSpaceGroupRoleMember {
+		body.RefuseField("role", "role takes owner or member, not `"+raw+"`.")
+	}
+	return role
 }
 
 func notionAdminSpaceGroupTransferQuery(request *http.Request) (string, error) {

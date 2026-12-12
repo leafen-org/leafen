@@ -1,5 +1,5 @@
 import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from "react";
-import { graphTextBlockTypes, type GraphBlock } from "@/contentGraph";
+import type { GraphBlock } from "@/contentGraph";
 import { TOGGLE_BLOCK_TYPES } from "@/lib/blockSemantics";
 import { chordLetter, detectKeyboardShortcutPlatform, matchesKeyboardShortcut, primaryModifier } from "@/lib/keyboardShortcuts";
 import { copyEditorBlocks, pasteBlocksAfter, pastesServerBlocks, wholeLineCopied, writeEditorBlockClipboard, readSelectionPaste } from "./blockClipboard";
@@ -15,28 +15,29 @@ import { editorDescendantIds } from "./editorGraphModel";
 import { printableTextKey, shortcutBlockType, shortcutTextMark } from "./editorInputModel";
 import { dropTextRangeIn, editorOwnsKeyboard, focusedControlPresses, notePointedEditor, windowOpenOver } from "./editorScope";
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
-import { focusEditable } from "./focus";
 import { dispatchPastedBlocksMenu } from "./textBlockClipboardModel";
 import { internalPasteSource } from "./internalBlockPaste";
 import { EDITOR_PASTE_BOUNDS as SELECTION_PASTE_SOURCE_BOUNDS } from "./editorClipboardPolicy";
 import { nativeTiptapSelectionContext } from "./nativeTiptapSelectionContext";
 import type { createNativeTiptapController } from "./nativeTiptapController";
 import { confirmBlockRemoval, removeBlocksAnnounced, removedDatabasePages } from "./databaseBlockRemoval";
+import { confirmSyncedOriginalsRemoval, syncedOriginalsAmong } from "./syncedBlockAsks";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { insertEditorFiles } from "./mediaBlockUpload";
 import { childPageBlockPageId } from "./useBlockPageMenu";
 import { moveBlocksByKeys } from "./syncedCopyMove";
 import { lineChosenByKey } from "./nativeTiptapProductKeys";
+import { markChosenBlocks } from "./chosenBlockMarks";
 import { pageViewEdgeHandoff, pageViewHandoff, startPageChoice, useViewTabBlockChoice, viewOutSelection } from "./pageViewChoice";
 import { dropStaleJoin, joinedViewKey, joinFromView, joinViewFromBelow, keepJoin, type PageViewJoin } from "./pageViewJoin";
 import { enterChosenBlock, openLinkedPage } from "./chosenBlockEnter";
+import { openTabsInPlaceOf } from "./tabsOpenAfterRemoval";
 import { VIEW_CHOICE_OUT, VIEW_CHOICE_PAGE_ALL } from "../database/viewChoiceSteps";
 import { showChosen } from "./chosenBlockShown";
 import { chosenPlace, placeChoice } from "./blockOccurrences";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { lockedForMeHere } from "@/lib/pageUnlockSession";
 
-const textBlockTypes = new Set<string>(graphTextBlockTypes);
 /** Blocks whose menu renames them with ⌘⇧R: a sub-page and an inline database. */
 const RENAMED_BLOCK_TYPES: ReadonlySet<string> = new Set(["child_page", "child_database", "inline_database"]);
 
@@ -46,14 +47,16 @@ function textFocused() {
 }
 
 /**
- * Selected blocks answer the keyboard as Notion's do: they are deleted,
+ * Selected blocks answer the keyboard: they are deleted,
  * duplicated, copied, cut, turned, marked, moved and indented; Enter goes
  * into a block, Space checks a to-do or opens a toggle, a typed character
  * changes nothing, and a paste puts what it brings in their place. The page's
  * toggles open or close together.
  */
-export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine }: {
+export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine, openTabs }: {
   adapter: NativeEditorGraphAdapter;
+  /** The tab each tabs block has open, by where it is drawn: the arrows walk its names, then its open tab's blocks. */
+  openTabs?(): ReadonlyMap<string, string>;
   rootRef: RefObject<HTMLDivElement | null>;
   nested: boolean;
   rootBlockId: string | null;
@@ -79,8 +82,8 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
   // Tab and ⇧Tab over chosen blocks are theirs, whether they can go in or out
   // or not, and whether or not the page can change them yet (its text engine
   // still coming, as on a slow server after a reload): the browser's focus
-  // never moves on from them to the page's buttons, as Notion's (2026-11-14:
-  // the next Enter pressed the page's icon button, or skipped to its top).
+  // never moves on from them to the page's buttons (the next Enter once
+  // pressed the page's icon button, or skipped to its top).
   // Heard last, after the page's own keys took theirs.
   useEffect(() => {
     if (adapter.readOnly) return;
@@ -119,14 +122,16 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
         return;
       }
       // While typing in a block, ⌘D duplicates it and selects the copy, and
-      // ⌘⌃L copies a link to it, as Notion does (seen 2026-10-01). A Mac's
+      // ⌘⌃L copies a link to it. A Mac's
       // Control+D still deletes forward in the text.
       const typing = core.editor.isFocused ? nativeTiptapSelectionContext(core.editor.state)?.block.nativeId : null;
       if (typing && !imeComposing(event)) {
         const macControl = event.ctrlKey && !event.metaKey && detectKeyboardShortcutPlatform() === "mac";
-        if (!macControl && matchesKeyboardShortcut("duplicateBlock", event)) {
+        // ⌘⇧D there duplicates it as ⌘D does, its copy chosen too.
+        const withoutContent = matchesKeyboardShortcut("duplicateBlockWithoutContent", event);
+        if (!macControl && (withoutContent || matchesKeyboardShortcut("duplicateBlock", event))) {
           event.preventDefault();
-          if (duplicate([typing], { fromCaret: true }).length > 0) (document.activeElement as HTMLElement | null)?.blur();
+          if (duplicate([typing], { fromCaret: true, withoutContent }).length > 0) (document.activeElement as HTMLElement | null)?.blur();
           return;
         }
         if (matchesKeyboardShortcut("copyBlockLink", event)) {
@@ -163,7 +168,7 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
     function selectedKey(event: KeyboardEvent, current: EditorSelection, roots: GraphBlock[], anchor: GraphBlock) {
       const ids = roots.map((block) => block.id);
       // A page locked for the reader has its block neither copied nor sent to the
-      // trash from its parent, as its menu offers neither (Notion, seen 2026-10-31).
+      // trash from its parent, as its menu offers neither.
       const holdsLockedPage = roots.some((block) => block.type === "child_page"
         && lockedForMeHere(adapter.moveContext?.pages.find((page) => page.id === childPageBlockPageId(block))));
       const key = chordLetter(event);
@@ -174,9 +179,12 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       // Copying or cutting selected blocks puts them on the clipboard as blocks.
       if (command && !event.shiftKey && !event.altKey && (key === "c" || key === "x")) {
         handled();
-        // A cut goes without the trash's question, as Notion's: what it takes, a database's data too, comes back
-        // where it is pasted (copyPastedDatabases); a sub-page it takes says it went to the trash (removeBlocksAnnounced).
-        void copyEditorBlocks(adapter, ids, key === "x").then(async (copied) => {
+        // A cut goes without the trash's question: what it takes, a database's data too, comes back where it is
+        // pasted (copyPastedDatabases); a sub-page it takes says it went to the trash (removeBlocksAnnounced). A
+        // synced original with copies asks first, as deleting it does, and nothing is taken until it is answered.
+        const copy = () => copyEditorBlocks(adapter, ids, key === "x");
+        void (key === "x" && syncedOriginalsAmong(adapter.graph, ids, adapter.pageId).length
+          ? confirmSyncedOriginalsRemoval(adapter.graph, ids, adapter.session, adapter.pageId).then((go) => go && copy()) : copy()).then(async (copied) => {
           const page = latest.current;
           if (!copied || key !== "x" || !page.isCurrent() || page.readOnly) return;
           removeBlocksAnnounced(page, ids, (step) => core.run(step), toastRef.current);
@@ -198,7 +206,7 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
                     : matchesKeyboardShortcut("unsyncAllSynced", event) && one && anchor.type === "synced_block" ? "unsyncAll" : null;
       if (blockCommand) {
         handled();
-        // Commenting on a block marks its text instead, as Notion's (seen 2026-11-04); one with no words stays chosen, uncommented.
+        // Commenting on a block marks its text instead; one with no words stays chosen, uncommented.
         if (blockCommand === "comment" && !wordlessBlock(adapter, anchor)) setSelection(new Set());
         requestEditorBlockCommand(anchor.id, blockCommand);
         return;
@@ -207,7 +215,7 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       if (turnInto) {
         handled();
         // Chosen blocks turned pages, one or several, each stay in place
-        // unopened and none stays chosen, as Notion's ⌘⌥9 (seen 2026-11-18).
+        // unopened and none stays chosen (⌘⌥9).
         if (turnInto !== "child_page") setSelection(new Set(adapter.changeType(ids, turnInto)));
         else {
           setSelection(new Set());
@@ -215,35 +223,11 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
         }
         return;
       }
-      // ⌘B ⌘I ⌘U ⌘⇧S mark the chosen blocks' own words, a code block's too,
-      // not those of blocks inside them; ⌘E marks nothing, and a table, a
-      // column list or a synced block's frame takes none, as Notion's (seen
-      // 2026-11-12: a chosen toggle's line bold, its open child's not).
+      // ⌘B ⌘I ⌘U ⌘⇧S mark the chosen blocks' own words, unless one has none (markChosenBlocks).
       const mark = shortcutTextMark(event);
       if (mark) {
         handled();
-        if (mark === "code") return;
-        const markable = adapter.graph.blocks.filter((block) => current.has(block.id) && textBlockTypes.has(block.type));
-        if (adapter.collaborationDocument && markable.length > 0) {
-          if (core) {
-            const ids = new Set(markable.map(block => block.id));
-            core.run(() => {
-              const tr = core.editor.state.tr;
-              const type = tr.doc.type.schema.marks[mark === "strikethrough" ? "strike" : mark];
-              const ranges: Array<{ from: number; to: number }> = [];
-              tr.doc.descendants((node, position) => {
-                const words = node.firstChild;
-                if (node.type.name === "nativeBlock" && ids.has(node.attrs.sourceId || node.attrs.id)
-                  && (words?.type.name === "nativeText" || words?.type.name === "nativeCode")) {
-                  ranges.push({ from: position + 2, to: position + 2 + words.content.size });
-                }
-              });
-              const remove = ranges.every(range => tr.doc.rangeHasMark(range.from, range.to, type));
-              for (const range of ranges) if (remove) tr.removeMark(range.from, range.to, type); else tr.addMark(range.from, range.to, type.create());
-              core.editor.view.dispatch(tr);
-            });
-          }
-        }
+        if (adapter.collaborationDocument) markChosenBlocks(core, adapter.graph.blocks, roots, current, mark);
         return;
       }
       if (matchesKeyboardShortcut("duplicateBlock", event)) {
@@ -253,8 +237,8 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       }
       // ⌘⇧D duplicates whatever is chosen, its databases without their pages —
       // inline, linked or a full-page one's line, as their menus' "콘텐츠 제외
-      // 복제" — and other blocks as ⌘D does (Notion's, seen 2026-11-25 in two
-      // tabs: a paragraph alone and with an inline database copied too).
+      // 복제" — and other blocks as ⌘D does (a paragraph alone and with an
+      // inline database copied too).
       if (matchesKeyboardShortcut("duplicateBlockWithoutContent", event)) {
         handled();
         if (!holdsLockedPage) duplicate(ids, { withoutContent: true });
@@ -263,14 +247,16 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       if (matchesKeyboardShortcut("deleteBlock", event)) {
         handled();
         if (holdsLockedPage) return;
-        // A database among them asks first; the rest go at once, leaving
-        // nothing chosen and no caret, as Notion's (seen 2026-11-04). A
+        // A database among them asks first, and a synced original with
+        // copies (confirmBlockRemoval); the rest go at once, leaving
+        // nothing chosen and no caret. A
         // page's line that went says so (removeBlocksAnnounced).
-        const databases = removedDatabasePages(adapter.graph, ids, adapter.moveContext?.pages ?? []);
-        void confirmBlockRemoval(adapter.graph, ids, { session: adapter.session, databases }).then((confirmed) => {
+        const databases = removedDatabasePages(adapter.graph, ids, adapter.moveContext?.pages ?? []), before = adapter.graph;
+        void confirmBlockRemoval(adapter.graph, ids, { session: adapter.session, databases, pageId: adapter.pageId }).then((confirmed) => {
           const page = latest.current;
           if (!confirmed || !page.isCurrent() || page.readOnly) return;
           removeBlocksAnnounced(page, ids, (step) => core.run(step), toastRef.current);
+          openTabsInPlaceOf(before, ids);
           setSelection(new Set());
         });
         return;
@@ -291,8 +277,7 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
           if (change) adapter.changeLayout(() => change);
         } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && !event.shiftKey) {
           // ⌘↑ and ⌘↓ choose the page's first or last block, ⌘↓ an inline
-          // database's last row where it is last, as Notion's (seen
-          // 2026-11-13 in Chrome on a Mac).
+          // database's last row where it is last.
           handled();
           walk.current = null;
           const edge = event.key === "ArrowUp" ? "first" : "last";
@@ -305,15 +290,15 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       }
       if (!plain) return;
       // Home and End, Shift with them or not, leave the choice and the page
-      // where they are, as Notion's (seen 2026-11-13 in Chrome on a Mac; its
-      // Shift+End took the browser's own steps, from a hidden caret).
+      // where they are.
       if (event.key === "Home" || event.key === "End") {
         handled();
       } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
         handled();
         const moved = arrowBlockSelection(adapter.graph, current, event.key === "ArrowUp" ? "up" : "down", event.shiftKey, rootBlockId,
-          walk.current?.selection === current ? walk.current.ends : null, { pageId: adapter.pageId, at: (id) => chosenPlace(current, id) });
-        // Into an inline database's rows or cards, as Notion's page walks them.
+          walk.current?.selection === current ? walk.current.ends : null,
+          { pageId: adapter.pageId, at: (id) => chosenPlace(current, id), openTab: (at) => openTabs?.().get(at) });
+        // Into an inline database's rows or cards, as the page walks them.
         if (!event.shiftKey && pageViewHandoff(adapter.graph, rootRef.current, current, moved.selection, event.key === "ArrowDown")) {
           walk.current = null;
           setSelection(new Set());
@@ -330,16 +315,12 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
         handled();
         if (event.shiftKey) outdentSelectedBlocks(adapter, current, rootBlockId);
         else indentSelectedBlocks(adapter, current);
-      } else if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
-        handled();
-        requestEditorBlockCommand(anchor.id, "menu");
       } else if (event.key === "Escape" && !event.shiftKey) {
-        // Escape lets go of the selected blocks first (Notion's shortcuts:
-        // Esc selects the current block or clears the selection); a dialog
+        // Escape lets go of the selected blocks first (Esc chooses the current
+        // block or clears the choice); a dialog
         // around them stays for the next Escape. A page or a row's page open
         // over the page, side or center — a new page's window and a
-        // template's too — closes on it instead, its selection with it
-        // (Notion's, seen 2026-11-07 and 2026-11-13).
+        // template's too — closes on it instead, its selection with it.
         if (!rootRef.current?.closest('[data-row-page-mode="side"], [data-row-page-mode="center"], [data-page-peek]')) handled();
         escaped.current = walk.current?.selection === current && walk.current.ends ? walk.current.ends.focus : chosenPlace(current, anchor.id);
         setSelection(new Set());
@@ -349,7 +330,7 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
         handled();
         adapter.changeLayout(() => change);
       } else if (fieldEnter(event) && event.shiftKey) {
-        // Shift+Enter does nothing to a chosen block, as Notion's (seen 2026-11-05).
+        // Shift+Enter does nothing to a chosen block.
         event.preventDefault();
       } else if (fieldEnter(event)) {
         handled();
@@ -363,14 +344,14 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
           // Space shows a selected image, PDF or embed full screen, as its menu says.
           handled();
           requestEditorBlockCommand(anchor.id, "imageFullScreen");
-        } else if (current.size === 1 && textBlockTypes.has(anchor.type)) {
-          handled();
-          setSelection(new Set());
-          focusEditable(anchor.id, "end");
         }
+        // Over a chosen line it is the page's Space: the page scrolls on and
+        // the line stays chosen, its text untouched (a letter typed after
+        // goes nowhere). Before, it put
+        // the caret at the line's end, and the letters typed on went there.
       } else if (printableTextKey(event)) {
-        // Typing over chosen blocks changes nothing, whatever they are, as
-        // Notion's (seen 2026-11-05: a line, a picture, a file, two blocks).
+        // Typing over chosen blocks changes nothing, whatever they are (a
+        // line, a picture, a file, two blocks).
         handled();
       }
     }
@@ -383,16 +364,17 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
       const ids = selectedRootsInOrder(adapter.graph, current, rootBlockId).map(block => block.id);
       if (!writeEditorBlockClipboard(event.clipboardData, adapter, ids, event.type === "cut")) return;
       event.preventDefault();
-      // As ⌘X: no trash question, a database pasted comes back itself, and a sub-page cut says it went to the trash.
-      if (event.type === "cut") {
-        removeBlocksAnnounced(adapter, ids, (step) => core.run(step), toastRef.current);
-        setSelection(new Set());
-      }
+      // As ⌘X: no trash question, a database pasted comes back itself, a sub-page cut says it went to the trash, and a
+      // synced original with copies asks first — the clipboard the event's own, written already.
+      const take = () => { removeBlocksAnnounced(adapter, ids, (step) => core.run(step), toastRef.current); setSelection(new Set()); };
+      if (event.type === "cut" && !syncedOriginalsAmong(adapter.graph, ids, adapter.pageId).length) take();
+      else if (event.type === "cut") void confirmSyncedOriginalsRemoval(adapter.graph, ids, adapter.session, adapter.pageId)
+        .then((go) => { if (go && adapter.isCurrent() && !adapter.readOnly) take(); });
     }
 
     // A paste with blocks chosen goes after them, and with neither blocks
-    // chosen nor a caret at the end of the page; what it brings is chosen, as
-    // Notion's (real ⌘V, seen 2026-11-04). A lone link becomes a line linking
+    // chosen nor a caret at the end of the page; what it brings is chosen.
+    // A lone link becomes a line linking
     // to it, with the pasted link's choices.
     function onPaste(event: ClipboardEvent) {
       if (adapter.readOnly || !adapter.isCurrent() || event.defaultPrevented || !event.clipboardData || !editorOwnsKeyboard(rootRef.current, nested)) return;
@@ -423,8 +405,8 @@ export function useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, s
         : ("blocks" in pasted ? pasted.blocks : [])); });
       if (!made.length) return;
       // What is pasted over chosen blocks is chosen under them, an address's
-      // link line too, with no menu: Notion offers its paste forms only where
-      // a caret takes the address (seen 2026-11-08). Copied blocks show (pastedBlocksShown).
+      // link line too, with no menu: the paste forms are offered only where
+      // a caret takes the address. Copied blocks show (pastedBlocksShown).
       core.choosePasted(made, "blocks" in pasted && pasted.copied);
       if (url) return;
       // Blocks from another page offer to sync with or link to where they came from (PastedBlocksMenu).

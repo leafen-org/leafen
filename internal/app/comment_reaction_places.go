@@ -5,12 +5,12 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Each emoji keeps its place among a comment's or a page's reactions, as
-// Notion's does (seen 2026-11-30): the emoji are listed in the order each was
+// Each emoji keeps its place among a comment's or a page's reactions: the
+// emoji are listed in the order each was
 // first used there, and one taken back returns to its place when used again.
 // A comment's emoji keeps its place even while no one holds it. A page's own
-// reactions start a new order once no one reacts there, as Notion's feed
-// post's do, and once they are resolved.
+// reactions start a new order once no one reacts there, as a feed post's
+// do, and once they are resolved.
 //
 // The place is a row of the reactions table naming no one (user_id ''),
 // written as a reaction is taken back and dated when the emoji was first used

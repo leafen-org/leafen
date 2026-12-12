@@ -1,6 +1,6 @@
 import type { DbProperty } from "@/lib/types";
 
-// The property kinds an automation edits, as Notion's lists (seen 2026-11-03).
+// The property kinds an automation edits.
 const EDITABLE_TYPES = new Set([
   "title",
   "rich_text",
@@ -16,8 +16,8 @@ const EDITABLE_TYPES = new Set([
   "phone",
   "place",
   "verification",
-  // A relation is set to rows of its database, as Notion's "속성 편집" lists it
-  // (seen 2026-10-06); rollups and formulas are computed and are not.
+  // A relation is set to rows of its database; rollups and formulas are
+  // computed and are not.
   "relation",
 ]);
 
@@ -26,9 +26,8 @@ export function isDatabaseAutomationEditableProperty(property: DbProperty) {
 }
 
 /**
- * What a condition or "속성 편집" offers, as Notion's lists (seen 2026-11-03,
- * a database of every kind): the editable kinds but a place. A condition or
- * edit already made on another kind still shows and runs.
+ * What a condition or "속성 편집" offers: the editable kinds but a place. A
+ * condition or edit already made on another kind still shows and runs.
  */
 export function isDatabaseAutomationListedProperty(property: DbProperty) {
   return EDITABLE_TYPES.has(property.type) && property.type !== "place";

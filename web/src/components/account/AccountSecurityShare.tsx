@@ -7,6 +7,7 @@ import { AccountPasswordSection } from "./AccountPasswordSection";
 import { styles } from "./accountSettingsStyles";
 import { useAccountSecurity } from "./useAccountSecurity";
 import { ListNotice } from "@/components/settings/SettingsRowNotice";
+import { useSidebarLayout } from "@/components/shell/AppShell";
 
 /** Where the security's notices show: by the rows last pressed. */
 export type AccountSecurityNoticesAt = "security" | "devices" | "sign-in";
@@ -16,9 +17,7 @@ export type AccountSecurityNoticesAt = "security" | "devices" | "sign-in";
  * desktop's account section holds all of them; a phone's long settings
  * screen (SettingsPhoneScreen.tsx) lays the password and the passkeys at the
  * top of its preferences and the account's deletion under "위험 구역" at its
- * end, as Notion's in iPhone Safari (seen 2026-11-14, 402pt: "기본 설정"
- * opens with 비밀번호 then 패스키, over the theme; "위험 구역" with "내 계정
- * 삭제" ends the screen; its phone has no account section), so the sections
+ * end, so the sections
  * there share one.
  */
 export type AccountSecurityShare = {
@@ -32,7 +31,7 @@ export type AccountSecurityShare = {
   setActionOpen(open: boolean): void;
   noticesAt: AccountSecurityNoticesAt;
   setNoticesAt(at: AccountSecurityNoticesAt): void;
-  /** The phone's places: the password and passkeys in the preferences, the deletion at the end. */
+  /** A touch screen's places: the password and passkeys in the preferences (and a phone's deletion at the end). */
   phonePlaces: boolean;
 };
 
@@ -73,7 +72,23 @@ export function AccountSecurityNotices({ share, at }: { share: AccountSecuritySh
   );
 }
 
-/** A phone's password and passkey rows, at the top of its preferences. */
+/**
+ * A wider touch screen's 기본 설정 shares the account's security for its own
+ * password and passkey rows under its theme's head, which keeps them under
+ * 계정 too; a phone's long screen shares its one already.
+ */
+export function AccountTouchSignInShare({ session, onSession, children }: {
+  session: Session;
+  onSession(session: Session): void;
+  children: ReactNode;
+}) {
+  const { phone, touch } = useSidebarLayout(true);
+  const shared = useAccountSecurityShare();
+  if (shared || !touch || phone) return <>{children}</>;
+  return <AccountSecurityShareProvider session={session} onSession={onSession} phonePlaces>{children}</AccountSecurityShareProvider>;
+}
+
+/** A touch screen's password and passkey rows, at the top of its preferences. */
 export function AccountPhoneSignInRows({ session }: { session: Session }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const share = useAccountSecurityShare();
@@ -91,11 +106,17 @@ export function AccountPhoneSignInRows({ session }: { session: Session }) {
 }
 
 /** A phone's "위험 구역" at the end of the person's own settings: deleting the account. */
-export function AccountPhoneDangerZone({ session, onDeleted }: { session: Session; onDeleted: () => void }) {
+export function AccountPhoneDangerZone({ session, onDeleted, before }: {
+  session: Session;
+  onDeleted: () => void;
+  /** The workspace's own row over the account's, as a phone has it ("워크스페이스 삭제하기"). */
+  before?: ReactNode;
+}) {
   const { t } = useTranslation("workspaceSettingsDialog");
   return (
     <div className={styles.adminConsole} data-account-console="true" data-account-danger-zone>
       <section className={styles.section} role="region" aria-label={t("dangerZoneTitle")}>
+        {before}
         <AccountDeletionSection session={session} onDeleted={onDeleted} />
       </section>
     </div>

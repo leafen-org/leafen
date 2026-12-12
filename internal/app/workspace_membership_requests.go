@@ -197,8 +197,8 @@ func ownPendingAccessRequests(app core.App, principalID, workspaceID string, aft
 }
 
 // requestMemberAdd asks the owner to add someone, with why when the member
-// says, as Notion's "멤버 초대 요청" asks it ("요청 이유", seen 2026-11-21 in
-// two tabs of the business trial's member); the owner reads it with the
+// says, as "멤버 초대 요청" asks it ("요청 이유"); the owner reads it with
+// the
 // request. The reason is optional.
 func requestMemberAdd(app core.App, requesterID, workspaceID, rawEmail string, reason ...string) (accessRequestResponse, error) {
 	rawMessage := ""
@@ -252,12 +252,18 @@ func requestMemberAddInTransaction(app core.App, requesterID, workspaceID, rawEm
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return accessRequestResponse{}, err
 	}
-	stored, _, err := upsertAccessRequest(app, storedAccessRequest{
+	stored, fresh, err := upsertAccessRequest(app, storedAccessRequest{
 		WorkspaceID: workspaceID, Kind: accessRequestKindMember, RequesterID: requesterID,
 		PrincipalType: publicMutationPrincipalEmail, PrincipalID: email, Role: accessRequestKindMember, Message: message,
 	})
 	if err != nil {
 		return accessRequestResponse{}, err
+	}
+	// The workspace's owners hear of it in their inbox (access_request_member_notices.go).
+	if fresh {
+		if err := notifyMemberAddRequest(app, stored); err != nil {
+			return accessRequestResponse{}, err
+		}
 	}
 	return accessRequestResponseFor(app, stored, requesterID)
 }

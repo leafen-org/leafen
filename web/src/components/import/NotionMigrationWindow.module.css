@@ -1,5 +1,5 @@
-/* "Notion에서 옮기기": Notion's Confluence migration window is 563px wide,
-   its title and one line over a tab strip (seen 2026-10-12), and as tall as
+/* "Notion에서 옮기기": a 563px wide window,
+   its title and one line over a tab strip, and as tall as
    what it holds. Qualified by its element, one step more specific than the
    import dialog's frame (ImportDialog.module.css) it sizes, so it applies
    whatever order the stylesheets load in (2026-10-17: the frame's fixed
@@ -48,7 +48,7 @@ section.window {
   min-height: 0;
 }
 
-/* "계속하기" is Notion's blue, dimmed until it can go on; the last step's
+/* "계속하기" is blue, dimmed until it can go on; the last step's
    "가져오기" in its place too. */
 .body [data-notion-continue],
 .body [data-notion-agent-handoff],

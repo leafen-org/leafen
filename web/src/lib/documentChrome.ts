@@ -5,7 +5,6 @@ import { nativeWorkspaceFileIdFromLocator } from "./workspaceFileTransport";
 import { namesReadNow, titleWithClosedMentions } from "./closedMentions";
 import { subscribePeopleDirectory } from "./peopleDirectory";
 import type { TextSpan } from "./types";
-import { reportDesktopTabChrome, reportDesktopTabUnread } from "./desktopTabs";
 
 const FAVICON_MARKER = "leafen-dynamic-favicon";
 
@@ -27,54 +26,47 @@ function emojiFaviconHref(emoji: string) {
   );
 }
 
-const DEFAULT_FAVICON_HREF = svgDataUrl(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="6" y="4" width="20" height="24" rx="2.8" fill="#fff" stroke="#2f3437" stroke-width="2"/><path d="M20 4v7h6" fill="none" stroke="#2f3437" stroke-width="2" stroke-linejoin="round"/></svg>'
-);
-
-const DATABASE_FAVICON_HREF = svgDataUrl(
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect x="5" y="6" width="22" height="20" rx="2.5" fill="#fff" stroke="#2f3437" stroke-width="2"/><path d="M5 13h22M12 6v20M20 6v20" stroke="#2f3437" stroke-width="2"/></svg>'
-);
+// The app's own mark, which the page head loads with: a page or database
+// with no icon of its own, and one whose picture is yet to be read, shows it,
+// so its tab, history and bookmarks say Leafen rather than an icon it lacks.
+const APP_FAVICON_HREF = "/favicon.ico";
 
 /**
  * A page's icon as the window's, where it needs nothing read: an emoji, a
- * linked picture, else the document's or database's mark. A built-in icon
- * and a picture read signed in are drawn by usePageFaviconHref
+ * linked picture, else the app's own mark. A built-in icon and a picture
+ * read signed in are drawn by usePageFaviconHref
  * (components/page/pageFavicon.ts), which every screen names its icon by.
  */
-export function pageFaviconHref(page: Pick<Page, "icon" | "iconType"> & { kind?: string } | undefined | null) {
-  if (!page) return DEFAULT_FAVICON_HREF;
+export function pageFaviconHref(page: Pick<Page, "icon" | "iconType"> | undefined | null) {
+  if (!page) return APP_FAVICON_HREF;
   if (page.iconType === "image") {
-    if (nativeWorkspaceFileIdFromLocator(page.icon)) return DEFAULT_FAVICON_HREF;
-    return safeStoredFileUrl(page.icon, ["data:image/"]) || DEFAULT_FAVICON_HREF;
+    if (nativeWorkspaceFileIdFromLocator(page.icon)) return APP_FAVICON_HREF;
+    return safeStoredFileUrl(page.icon, ["data:image/"]) || APP_FAVICON_HREF;
   }
   if (page.iconType === "emoji" && page.icon) return emojiFaviconHref(page.icon);
-  if (page.kind === "database") return DATABASE_FAVICON_HREF;
-  return DEFAULT_FAVICON_HREF;
+  return APP_FAVICON_HREF;
 }
 
-// The window's title, as Notion's (seen 2026-10-19: "(7) Page |
-// Notion"): the inbox's unread count first, then the screen's name and
-// " | Leafen"; a screen with no name of its own is "Leafen". A page shown to
-// the public (a shared page, a published site, a view link, an app's guest
-// screen) is named alone, as Notion's published site is. Every screen hands
+// The window's title: the inbox's unread count first, then the screen's name
+// and " | Leafen"; a screen with no name of its own is "Leafen". A page shown
+// to the public (a shared page, a published site, a view link, an app's
+// guest screen) is named alone, as its own site. Every screen hands
 // its name here and nothing else makes the title (2026-10-19: pages read
 // "… - Leafen", the library and apps their name alone, and no count showed).
 let shown: { title: string; plain: boolean; titleSpans?: readonly TextSpan[]; pageId?: string; opening?: boolean } = { title: "Leafen", plain: false };
 // A first run's step over the whole window names the window and its tab
-// after itself while it shows, whatever the screen behind it names, as
-// Notion's app's first screens name theirs (its web client: the app's login
-// names its tab "Log in", read 2026-11-14; 2026-11-13: a first run's tabs
-// read "Leafen", or the welcome page's name behind it).
+// after itself while it shows, whatever the screen behind it names
+// (2026-11-13: a first run's tabs read "Leafen", or the welcome page's name
+// behind it).
 let cover: { name: string } | null = null;
 let unreadCount = 0;
 // A full-page database's view, once chosen among two or more, follows its
-// name (Notion's, seen 2026-11-06: "DB | 보드 | Notion"); when a view counts
+// name ("DB | 보드 | Leafen"); when a view counts
 // as chosen is useDatabaseDocumentViewName's one rule.
 let viewName: string | null = null;
 
-// A window or tab names its page by the title's first 100 UTF-16 units, as
-// Notion's does (seen 2026-11-10: a 200,000-character title's window read its
-// first 100 characters, one of four-byte characters "0ggg" and 48 of them).
+// A window or tab names its page by the title's first 100 UTF-16 units, so a
+// very long title can't swell the window's name.
 const NAME_UNITS = 100;
 
 function namedFor(name: string) {
@@ -85,8 +77,8 @@ function namedFor(name: string) {
 
 function windowTitle() {
   if (shown.plain && !cover) return namedFor(titleWithClosedMentions(shown.title, shown.titleSpans));
-  // Past nine it says "9+", as Notion's title does, while the sidebar's
-  // badge shows the whole count (seen 2026-11-06: "(9+)" beside a badge of 44).
+  // Past nine it says "9+", so the title keeps its room, while the sidebar's
+  // badge shows the whole count ("(9+)" beside a badge of 44).
   const count = unreadCount > 9 ? "(9+) " : unreadCount > 0 ? `(${unreadCount}) ` : "";
   if (cover) return `${count}${namedFor(cover.name)} | Leafen`;
   // Its mentions as a plain title says them (closedMentions.ts).
@@ -95,38 +87,8 @@ function windowTitle() {
   return viewName ? `${count}${name} | ${viewName} | Leafen` : `${count}${name} | Leafen`;
 }
 
-// The screen's name on its tab in the Mac app's strip (desktopTabs.ts):
-// Notion's tab names the page alone, without the count or " | Notion". A
-// screen still opening names none: its tab keeps the name it has, an empty
-// skeleton on a new tab, as Notion's while its page loads (2026-11-13: it
-// read "Leafen" for the 0.3–3 seconds a page loaded).
-function tabName() {
-  if (cover) return namedFor(cover.name);
-  if (shown.opening) return "";
-  if (shown.plain) return namedFor(titleWithClosedMentions(shown.title, shown.titleSpans));
-  return namedFor(titleWithClosedMentions(shown.title, shown.titleSpans)) || "Leafen";
-}
-
-// The screen's icon on its tab: its own alone. A page or database with no
-// icon and a screen showing the app's mark draw none there — the tab shows
-// the name only, its first letters when narrow — as Notion's app drops its
-// default favicon from its tabs (7.42.3's normalizeDefaultDesktopFavicon,
-// seen 2026-11-12).
+// The icon the window shows now, kept through a reload of the address.
 let shownIcon = "";
-
-function ownIcon(href: string) {
-  if (!href || href === DEFAULT_FAVICON_HREF || href === DATABASE_FAVICON_HREF) return "";
-  try {
-    return new URL(href, window.location.href).pathname === "/favicon.ico" ? "" : href;
-  } catch {
-    return href;
-  }
-}
-
-function tellTab() {
-  if (typeof document === "undefined") return;
-  reportDesktopTabChrome(tabName(), cover ? "" : ownIcon(shownIcon), cover ? "" : shown.pageId ?? "");
-}
 
 /**
  * Names the window and its tab after a first run's step covering the app
@@ -138,12 +100,10 @@ export function coverDocumentChrome(name: string): () => void {
   cover = mine;
   keptThroughReload = false;
   if (typeof document !== "undefined") document.title = windowTitle();
-  tellTab();
   return () => {
     if (cover !== mine) return;
     cover = null;
     if (typeof document !== "undefined") document.title = windowTitle();
-    tellTab();
   };
 }
 
@@ -151,7 +111,6 @@ export function coverDocumentChrome(name: string): () => void {
 export function setDocumentViewName(name: string | null) {
   viewName = name?.trim() || null;
   if (typeof document !== "undefined" && !keptThroughReload) document.title = windowTitle();
-  tellTab();
 }
 
 const unreadListeners = new Set<() => void>();
@@ -162,7 +121,6 @@ export function setDocumentUnread(count: number) {
   const changed = next !== unreadCount;
   unreadCount = next;
   if (typeof document !== "undefined" && !keptThroughReload) document.title = windowTitle();
-  reportDesktopTabUnread(next);
   if (changed) unreadListeners.forEach((listener) => listener());
 }
 
@@ -178,14 +136,13 @@ export function useDocumentUnread() {
 }
 
 // A title mentioning a page, a database or a person names it as it is now:
-// renamed, the window and its tab follow, as Notion's (closedMentions.ts).
+// renamed, the window and its tab follow (closedMentions.ts).
 if (typeof document !== "undefined") {
   subscribePeopleDirectory(() => {
     if (cover || keptThroughReload || shown.opening || !namesReadNow(shown.titleSpans)) return;
     const title = windowTitle();
     if (document.title === title) return;
     document.title = title;
-    tellTab();
   });
 }
 
@@ -195,8 +152,7 @@ export function setDocumentChrome({ title, titleSpans, iconHref, plain = false, 
   titleSpans?: readonly TextSpan[];
   iconHref?: string;
   plain?: boolean;
-  /** The page whose own name and icon these are: in the Mac and Windows
-   *  apps its other tabs take them too (desktop/window_tabs_names.go). */
+  /** The page whose own name and icon these are. */
   pageId?: string;
   /** The screen that comes has yet to name itself (resetDocumentChrome). */
   opening?: boolean;
@@ -206,16 +162,15 @@ export function setDocumentChrome({ title, titleSpans, iconHref, plain = false, 
   if (opening && keptThroughReload) return;
   keptThroughReload = false;
   document.title = windowTitle();
-  showIcon(iconHref || DEFAULT_FAVICON_HREF);
-  tellTab();
+  showIcon(iconHref || APP_FAVICON_HREF);
 }
 
-// The window's icon is the page head's own icon link, its address changed,
-// as Notion's is (its one "shortcut icon", read 2026-11-23). Chrome and Edge
+// The window's icon is the page head's own icon link, its address changed.
+// Chrome and Edge
 // keep for an address the icon of the link the page had as it loaded and
 // follow its changes, but took nothing from a second link added after: the
 // icon they kept for the page — its history's and a bookmark's — stayed
-// Leafen's mark under a page's emoji (measured 2026-11-23, Chrome 158 on a
+// Leafen's mark under a page's emoji (Chrome 158 on a
 // Mac and Edge 158 on Windows, nothing attached to them).
 function showIcon(href: string) {
   let link = document.head.querySelector<HTMLLinkElement>(`link[data-${FAVICON_MARKER}="true"]`)
@@ -236,7 +191,7 @@ function showIcon(href: string) {
 // keeps the window's name and icon until the screen that comes names
 // itself: tabs behind others that a new build reloaded read "Leafen" in the
 // tab strip for minutes while they started on a busy machine (2026-11-12,
-// 25 tabs). Notion's tabs keep their names while a page loads.
+// 25 tabs).
 const KEPT_CHROME_KEY = "leafen:window-chrome";
 let keptThroughReload = false;
 if (typeof window !== "undefined" && typeof document !== "undefined") {
@@ -263,7 +218,7 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
 /**
  * Names the window after `next` while it is held, as a database row opened
- * full names Notion's window (seen 2026-11-08); the release puts back the
+ * full names the window; the release puts back the
  * title, view and icon it showed before.
  */
 export function holdDocumentChrome(next: { title: string; titleSpans?: readonly TextSpan[]; iconHref?: string }) {
@@ -279,9 +234,8 @@ export function holdDocumentChrome(next: { title: string; titleSpans?: readonly 
 
 /**
  * The window named "Leafen", as a screen with no name of its own; `opening`
- * while the screen that comes has yet to name itself, its tab in the Mac and
- * Windows apps meanwhile keeping the name it has (tabName).
+ * while the screen that comes has yet to name itself.
  */
 export function resetDocumentChrome(opening = false) {
-  setDocumentChrome({ title: "Leafen", iconHref: "/favicon.ico", opening });
+  setDocumentChrome({ title: "Leafen", iconHref: APP_FAVICON_HREF, opening });
 }

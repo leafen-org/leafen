@@ -6,6 +6,7 @@
   "preview": "Predogled:",
   "previewSearch": "Iskanje",
   "pickPreview": "Izberi stran",
+  "previewSheetTitle": "Predogled rezultata formule na strani",
   "noRows": "Ni strani za predogled",
   "syntaxCheck": "Preverjanje sintakse",
   "valid": "Veljavno",
@@ -101,7 +102,8 @@
     "workdayCalendar": "»{{calendar}}« ni koledar, ki ga {{name}}() pozna. Leafen ima: {{calendars}}.",
     "numberFormat": "Neveljavna oblika števila „{{format}}“.",
     "unsafePattern": "Regularni izrazi ne morejo ponavljati skupine, ki se že ponavlja, kot na primer (a+)+.",
-    "libraryCall": "Funkcije {{name}}() ni bilo mogoče izvesti."
+    "libraryCall": "Funkcije {{name}}() ni bilo mogoče izvesti.",
+    "cycle": "Ta formula na koncu bere samo sebe, zato ne more izračunati vrednosti."
   },
   "operators": {
     "plus": "Sešteje dve vrednosti.",

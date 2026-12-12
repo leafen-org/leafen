@@ -9,6 +9,7 @@ import { isQuickTunnelAddress } from "@/lib/quickTunnelAddress";
 import { fetchRuntimeConfig } from "@/lib/runtimeConfigService";
 import type { Session } from "@/types";
 import styles from "../admin/BackupFailureNotice.module.css";
+import { BandControls, BandWords } from "../admin/BandWords";
 import { useOpenInAppBand } from "./OpenInAppBand";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
@@ -101,13 +102,15 @@ export function useProperAddressOffer(session: Session) {
   const text = failed || t(temporary ? "properAddress.temporaryOffer" : "properAddress.offer", { address });
   return (
     <div className={styles.suggestion} role="status" data-proper-address-offer>
-      <span className={styles.text} title={text}>{text}</span>
-      <button type="button" className={styles.suggestionAction} disabled={busy} onClick={() => void goOn()}>
-        {t(temporary ? "properAddress.temporaryGoOn" : "properAddress.goOn")}
-      </button>
-      <button type="button" className={styles.dismiss} onClick={dismiss} aria-label={t("properAddress.dismiss")} title={t("properAddress.dismiss")}>
-        <X size="regular" aria-hidden="true" />
-      </button>
+      <BandWords text={text} />
+      <BandControls>
+        <button type="button" className={styles.suggestionAction} disabled={busy} onClick={() => void goOn()}>
+          {t(temporary ? "properAddress.temporaryGoOn" : "properAddress.goOn")}
+        </button>
+        <button type="button" className={styles.dismiss} onClick={dismiss} aria-label={t("properAddress.dismiss")} title={t("properAddress.dismiss")}>
+          <X size="regular" aria-hidden="true" />
+        </button>
+      </BandControls>
     </div>
   );
 }

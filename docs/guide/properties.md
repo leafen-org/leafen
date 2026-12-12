@@ -28,7 +28,7 @@ properties' actions in [Automations and buttons](automations-and-buttons.md).
 ## Add a property
 
 1. In a table, press **+** at the end of the column headers, or
-   **Add a property** when the table has only its Name column.
+   **Add property** when the table has only its Name column.
 2. Type the property's name in "Type property name…", or leave it to take
    the type's name.
 3. Choose a type under **Select type**.
@@ -41,7 +41,8 @@ The list offers **Text**, **Number**, **Select**, **Multi-select**,
 gets a number: a second "Owner" is "Owner 1".
 
 You can also add a property from **Settings** › **Edit properties** ›
-**New property**, and from a row's page.
+**New property**, and from a row's page. **Learn about properties**, under
+**New property**, opens this chapter in a new tab.
 
 ## The property menu
 
@@ -54,7 +55,7 @@ they apply to the type:
 | **Property access** | who may see and edit this property ([below](#property-access)) |
 | **Change type** | turns the property into another type |
 | **Filter**, **Sort**, **Group**, **Calculate** | filter, sort or group the view by it, or show a calculation under the column ([Views](views.md)) |
-| **Freeze** | keeps the columns up to this one in place while the table scrolls sideways |
+| **Freeze** | keeps the columns up to this one in place while the table scrolls sideways; on a phone every column scrolls |
 | **Hide** | hides it in this view |
 | **Wrap content** | wraps long values onto more lines in this view |
 | **Insert left**, **Insert right** | adds a property beside it |
@@ -74,7 +75,10 @@ and it can't be deleted: every data source has exactly one Title property.
 
 **Change type** lists the types the property can become. The change applies
 at once and converts the values it can: a text "12" becomes the number 12;
-text that isn't a number becomes empty. After a change that converts values,
+text that isn't a number becomes empty. People made text become mentions of
+them ("@Name"), apart by commas. A place made text keeps its name, or its
+address when it has none; made any other type it is empty, and no other type
+becomes a place with a value. After a change that converts values,
 "Property type changed" offers **Undo**, which puts the original values back;
 ⌘Z (Ctrl+Z) does the same. The original values are kept for 30 days. A change
 that would end a two-way relation asks first ("The related database stops syncing
@@ -107,7 +111,9 @@ deletes it for good or the database is deleted.
 **Default access** applies to all people, agents and connections;
 **Exceptions** give a person, a group or the people named in a Person
 property different access. **Preview as** shows what one person can see.
-Press **Save** to keep the rules.
+Press **Save** to keep the rules. **Learn more**, at the window's foot, and
+the "?" after **Property access** in a database's share window › **Advanced**
+open this section in a new tab.
 
 Everyone with full access to the database always has full access to the
 property too — the first exception, which can't be changed. While the default
@@ -220,6 +226,10 @@ formats. **Edit property** has:
   **On day of event (9:00 AM)**, **1 day before (9:00 AM)**,
   **2 days before (9:00 AM)** or **1 week before (9:00 AM)**.
 
+**Learn about reminders**, the date editor's last row, opens this section in a
+new tab; on a touch screen it is the question mark at the start of the date
+sheet's head.
+
 A date can also be a **Deadline not to miss**, a switch in the date editor.
 Its notices go at 9:00 on each of the days set in **Notify days before**
 (up to 8 days, each 0 to 365 days before; 7, 3, 1 and 0 by default, 0 being
@@ -319,8 +329,9 @@ made, optionally with a prefix ("PL-1", "PL-2"). It can't be edited and its
 type can't change. **Edit property** has **Prefix**, with a preview of the
 first IDs, and **Add ID Prefix** or **Update ID Prefix**. A prefix starts
 with a letter, followed by 1 to 9 letters, numbers or hyphens; a prefix
-another ID property of the workspace uses is not available. In MCP schemas:
-`UNIQUE_ID PREFIX 'PL'`.
+another ID property of the workspace uses is not available. A tap on a row's
+ID in a table on a phone, or a press on it on a card, copies it ("Copied
+property to clipboard"). In MCP schemas: `UNIQUE_ID PREFIX 'PL'`.
 
 ### Button (`button`)
 

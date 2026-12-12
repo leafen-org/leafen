@@ -9,6 +9,7 @@ export {
   blockDefDescription,
   blockDefLabel,
   blockDefPlaceholder,
+  blockInsertLabel,
 } from "./blockDefinitionLabels";
 export { getDef } from "./blockDefinitionOrder";
 export {

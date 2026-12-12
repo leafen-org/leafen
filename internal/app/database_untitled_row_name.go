@@ -11,10 +11,10 @@ import (
 
 // A database's row without a title is called by the name the database keeps
 // for its untitled pages (data_source_untitled_name.go), else after its
-// untitled default template, wherever Notion names it, whichever way the row
-// was made (seen 2026-11-07 and 2026-11-08 in a task tracker that calls them
-// "신규 작업": its board card, its page's title, window and path, a search's
-// results, the trash and a relation's picker all read "신규 작업"); its
+// untitled default template, wherever it is named, whichever way the row
+// was made (in a task tracker that calls them "신규 작업", its board card,
+// its page's title, window and path, a search's results, the trash and a
+// relation's picker all read "신규 작업"); its
 // table cell stays blank, and a mention's search, which matches titles,
 // finds none. Without either it goes by its database's kind ("새 작업" in a
 // task database, database_untitled_row_kind.go), else it is a new page. The
@@ -29,20 +29,19 @@ import (
 // it: its page's title, or the name it was made with while it has none (a
 // task tracker's "신규 작업", whose page is untitled). The search, the trash,
 // Home's recent edits and the rows called after a default template all name
-// a template so, as Notion's names a template by its page's title alone.
+// a template so, by its page's title alone.
 func databaseTemplateNameSQL(template string) string {
 	return `COALESCE(NULLIF(trim(` + template + `.[[title]]), ''), trim(` + template + `.[[name]]))`
 }
 
 // databaseUntitledRowName is what a data source calls its pages without a
-// title: the name it keeps for them, which Notion's task tracker keeps
-// whichever template is its default (seen 2026-11-11: "신규 작업" with
-// "Tmpl B" made default), else its live default template's name while that
-// template's page has no title of its own, or "". Notion names its
-// database's untitled pages, rows and templates alike, by its word for its
+// title: the name it keeps for them, whichever template is its default
+// ("신규 작업" with "Tmpl B" made default), else its live default template's
+// name while that template's page has no title of its own, or "". A
+// database's untitled pages, rows and templates alike go by its word for its
 // items, not by a titled default template, which gives the rows it makes its
-// title (seen 2026-11-11: an untitled row and a new template where "Tmpl A"
-// is the default read "새 페이지").
+// title (an untitled row and a new template where "Tmpl A" is the default
+// read "새 페이지").
 func databaseUntitledRowName(app core.App, dataSourceID string) (string, error) {
 	if dataSourceID == "" {
 		return "", nil

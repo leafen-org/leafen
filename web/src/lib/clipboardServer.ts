@@ -64,7 +64,7 @@ export const THREAD_FIELDS: ReadonlySet<string> = new Set(["commentId", "suggest
  * Words as a paste brings them, wherever they were copied — this page,
  * another, another server, another app: no comment or suggested-edit thread
  * is on them, their words staying (a suggestion's, in or away, as words), as
- * Notion's paste (seen 2026-11-11).
+ * a comment belongs to the place it was left on.
  */
 export function withoutThreadMarks<Span extends object>(spans: readonly Span[]): Span[] {
   return spans.map((span) => {
@@ -87,8 +87,8 @@ function formattingBefore(raw: string | undefined): Record<string, unknown> {
 }
 
 /**
- * Words as a copy gives them around suggested edits, as Notion's (seen
- * 2026-11-11): no suggestion on them, and suggested formatting as it was
+ * Words as a copy gives them around suggested edits: no suggestion on them,
+ * as a suggestion is not yet the page's words, and suggested formatting as it was
  * before. Copied as blocks (chosen with Esc, ⌘C) or as words over more than
  * one line, words suggested in are left out — each line's text as it was
  * before its suggestions, a suggested line coming as an empty one; copied
@@ -120,7 +120,7 @@ export function copiedWords(spans: readonly TextSpan[], asBlocks: boolean): Text
 /** A block's content keys naming the suggestion it is part of: a suggested block's thread, a suggested break's and the block after it. */
 const BLOCK_SUGGESTION_FIELDS = ["suggestionId", "suggestionAlone", "splitSuggestionId", "splitBlockId"];
 
-/** A copied block's content as it stands, no part of a suggestion, as Notion's copied block pastes (seen 2026-11-11). */
+/** A copied block's content as it stands, no part of a suggestion. */
 export function copiedBlockContent<Content extends object>(content: Content): Content {
   if (!BLOCK_SUGGESTION_FIELDS.some((key) => key in content)) return content;
   return Object.fromEntries(Object.entries(content).filter(([key]) => !BLOCK_SUGGESTION_FIELDS.includes(key))) as Content;

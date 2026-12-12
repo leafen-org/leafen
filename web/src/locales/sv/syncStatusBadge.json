@@ -69,6 +69,8 @@
   "keptChangeRefused": "Servern tog inte emot en ändring som sparats på den här enheten, så den har tagits bort härifrån.",
   "dlpRefusedEdits": "Din organisations policy för skydd mot dataförlust blockerar en känslig term i det du skrev, så den här sidan sparas inte. Ta bort termen så sparas den; tills dess finns den bara på den här enheten.",
   "dlpRefusedEditsInLine": "Din organisations policy för skydd mot dataförlust blockerar en känslig term i raden som börjar med ”{{line}}”, så den här sidan sparas inte. Ta bort termen från den raden så sparas den; tills dess finns den bara på den här enheten.",
+  "heldNotice": "Ej sparat · Den här sidan innehåller en term som din organisation blockerar",
+  "heldShowNotice": "Visa meddelande",
   "lockRefusedKept": "Ändringar som gjorts här och inte kunde skickas har tagits bort. Kopiera det du skrev för att behålla det.",
   "unsavedChanges": "Det gick inte att behålla din ändring på den här enheten och den är inte sparad än. Håll fliken öppen – den skickas igen så snart servern eller den här enheten kan ta emot den.",
   "copyRefusedEdits": "Kopiera",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} redigering synkroniseras nästa gång du är online. Den sparas på den här enheten.",
     "tipPending_other": "{{count}} redigeringar synkroniseras nästa gång du är online. De sparas på den här enheten.",
     "tipReadOnly": "Du är inte ansluten till servern. Återansluter …",
-    "retryHint": "Tryck för att försöka ansluta nu"
+    "retryHint": "Tryck för att försöka ansluta nu",
+    "heldLabel": "Ej sparat",
+    "heldHint": "Tryck för att visa meddelandet igen"
   },
   "offlineMark": {
     "title": "Ingen anslutning till servern",

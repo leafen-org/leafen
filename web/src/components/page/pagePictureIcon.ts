@@ -3,7 +3,7 @@ import type { Page } from "@/types";
 /**
  * A row icon that stands for a person (`person:〈user〉`, as People's rows
  * have, people_row_pictures.go), drawn as their picture where the list of
- * people provides it, and elsewhere as Notion draws a People row's icon: the
+ * people provides it, and elsewhere: the
  * person's photo as a page's picture, the page icon without one (PageIcon).
  */
 export const PERSON_ICON_PREFIX = "person:";

@@ -28,9 +28,9 @@ function standingScrollbarWidth() {
  * leave it if none stands (--page-scrollbar-room) and the room it gives a
  * side peek beside it (--page-peek-room), as the page's width or its
  * scrollbar changes: its blocks keep to the page as if a scrollbar stood
- * whether one does or not, as Notion's (seen 2026-11-12), while its title
+ * whether one does or not, while its title
  * takes what the page has (pageColumn.module.css). A preview's blocks keep
- * its column (Notion's peeks, seen 2026-11-12: a limit wider than the page).
+ * its column.
  */
 export function usePageColumn(ref: RefObject<HTMLElement | null>, column = true) {
   useBlockHoverReach(ref);
@@ -55,7 +55,7 @@ export function usePageColumn(ref: RefObject<HTMLElement | null>, column = true)
         start?.();
       });
     }
-    // Its text goes with a side peek's room as Notion's beside its discussions (docStartGlide.ts).
+    // Its text goes with a side peek's room as it does beside its discussions (docStartGlide.ts).
     const glide = glideDocStartWithPeekRoom(element, () => measure((change) => change()));
     measure((change) => change());
     element.classList.add(styles.column);

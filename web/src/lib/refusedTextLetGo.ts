@@ -56,7 +56,7 @@ export function useRefusedTextLetGo(input: {
       const turnedReadOnly = wasEditable.current;
       const edited = turnedReadOnly
         ? [Y.encodeStateAsUpdate(document)]
-        : (await listYgoRecoveryLocalEdits(session.user.id)).find((page) => page.pageId === pageId)?.updates ?? [];
+        : (await listYgoRecoveryLocalEdits(session.user.id, { pageId }))[0]?.updates ?? [];
       if (stopped || edited.length === 0) return;
       const lacking = await serverLacks(session, pageId, Y.mergeUpdates(edited));
       if (stopped || heldRef.current) return;
@@ -87,7 +87,7 @@ export function useRefusedTextLetGo(input: {
     if (!locked || editable !== true || held || !session || !pageId || !document || ownLockFlip(pageId)) return;
     let stopped = false;
     const timer = window.setTimeout(() => void (async () => {
-      const unsent = (await listYgoRecoveryLocalEdits(session.user.id, { unsent: true })).find((page) => page.pageId === pageId)?.updates ?? [];
+      const unsent = (await listYgoRecoveryLocalEdits(session.user.id, { unsent: true, pageId }))[0]?.updates ?? [];
       if (stopped || heldRef.current || unsent.length === 0) return;
       const lacking = await serverLacks(session, pageId, Y.mergeUpdates(unsent));
       if (stopped || heldRef.current || !lacking) return;

@@ -6,8 +6,7 @@ import styles from "./MCPAuthorizationPage.module.css";
 /**
  * Where a consent's code goes back once the person allows it, and what
  * vouches for the name of the program asking, as the server says: in the
- * card just above its buttons, as Notion's MCP consent shows the address it
- * returns to. `name` is "unverified" for a name the program gave itself
+ * card just above its buttons. `name` is "unverified" for a name the program gave itself
  * (anyone may register one), in the warning's colours; "verified" for one a
  * domain published (`verifiedDomain`); "server" for an app this server's
  * administrator set up. `confirm`, when the server asks for it (a name

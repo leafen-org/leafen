@@ -3,11 +3,10 @@ import { useSyncExternalStore } from "react";
 /**
  * The page whose page block, in a page open in the body, shows the
  * selection's wash while a menu elsewhere works on that page: a sidebar
- * row's "…" or right-click menu, as Notion's (seen 2026-11-11 and
- * 2026-11-13: the parent open, a child's row menu washes the child's page
- * block in its body, rgba(35,131,226,.14) 2px in, gone as the menu closes).
- * A link's row menu washes the link block itself, by its block ID (seen
- * 2026-11-30); a database row's among favorites the row in a table there,
+ * row's "…" or right-click menu, so the person sees which page the menu is
+ * about (the parent open, a child's row menu washes the child's page block
+ * in its body, gone as the menu closes). A link's row menu washes the link
+ * block itself, by its block ID; a database row's among favorites the row in a table there,
  * by its page, a wash left on once the menu closes (keepPageBlockHaloUntilPress).
  */
 let haloPageId: string | null = null;
@@ -35,9 +34,8 @@ export function hidePageBlockHalo(pageId: string) {
 
 /**
  * Leaves the wash on once its menu has closed, until the next press
- * anywhere, as Notion leaves a favorite row's row washed in its table after
- * the menu closes, by Escape too, and through a key typed then (seen
- * 2026-11-30 in Chrome at 1440, two tabs). Another menu's wash takes its place.
+ * anywhere, as a favorite row's row stays washed in its table after the menu
+ * closes, by Escape too, and through a key typed then. Another menu's wash takes its place.
  */
 export function keepPageBlockHaloUntilPress(pageId: string) {
   if (haloPageId !== pageId) return;

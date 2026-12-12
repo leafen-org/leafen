@@ -1,9 +1,8 @@
 /**
- * The colors Notion's charts draw with (seen 2026-11-12, read from its
- * bars, slices and lines in light and dark): each option color's tone, the
- * same on either page; a one-color theme's five shades for stacked groups;
- * the colorful cycle groups without a color of their own take by their
- * place; the pale gray of a group without a value; and a line's own blue.
+ * The colors the charts draw with: each option color's tone, the same
+ * on either page; a one-color theme's five shades for stacked groups; the
+ * colorful cycle groups without a color of their own take by their place;
+ * the pale gray of a group without a value; and a line's own blue.
  */
 
 const TONES: Readonly<Record<string, string>> = {
@@ -26,12 +25,12 @@ export function chartAutomaticGroupColor(index: number) {
 }
 /** The pale fill of a group without a value; dark themes redefine it. */
 const CHART_EMPTY_FILL = "var(--chart-empty-fill)";
-/** A group of the default color's: dark themes redefine it, as Notion's near-white bar (seen 2026-11-05). */
+/** A group of the default color's: dark themes redefine it. */
 const CHART_DEFAULT_FILL = "var(--chart-default-fill)";
-/** A line under "자동", Notion's own blue rather than the bars' (seen 2026-11-12: #2383E2 on either page). */
+/** A line under "자동", the charts' own blue rather than the bars'. */
 const CHART_LINE_BLUE = "rgb(35, 131, 226)";
 
-/** The chart color themes, as Notion's color menu lists them. */
+/** The chart color themes. */
 export const CHART_COLOR_THEMES = ["auto", "colorful", "gray", "blue", "yellow", "green", "purple", "teal", "orange", "pink", "red"] as const;
 
 export function chartTone(color: string | undefined, alpha = 1) {
@@ -40,8 +39,8 @@ export function chartTone(color: string | undefined, alpha = 1) {
   return alpha === 1 ? `rgb(${tone})` : `rgba(${tone}, ${alpha})`;
 }
 
-// A one-color theme's tone: the option color's, but "회색" the page's dark gray or near white
-// rather than the gray option's (Notion's, seen 2026-11-12: 98, 97, 93 light, 227, 226, 224 dark).
+// A one-color theme's tone: the option color's, but "회색" the page's dark gray or near white rather
+// than the gray option's.
 function themeTone(theme: string, alpha = 1) {
   return theme === "gray" ? `rgba(var(--chart-gray-theme), ${alpha})` : chartTone(theme, alpha);
 }
@@ -53,7 +52,7 @@ export function chartThemeSwatches(theme: string) {
 }
 
 function themeColor(theme: unknown) {
-  // Brown, kept by charts made before Notion's themes were followed, stays brown.
+  // Brown, kept by charts made before the themes were followed, stays brown.
   return typeof theme === "string" && (TONES[theme] !== undefined) ? theme : undefined;
 }
 
@@ -61,7 +60,7 @@ function themeColor(theme: unknown) {
  * The fill of each of a chart's groups by its theme: its option's color (or
  * the colorful cycle where it has none) under "auto", the colorful cycle, or
  * one color — stacked groups in that color's shades by their place, the
- * group without a value pale and taking its place (seen 2026-11-12).
+ * group without a value pale and taking its place.
  */
 export function chartGroupFills(groups: readonly { key: string; color?: string; empty?: boolean }[], theme: unknown, stacked: boolean) {
   const single = themeColor(theme);
@@ -75,24 +74,22 @@ export function chartGroupFills(groups: readonly { key: string; color?: string; 
   });
 }
 
-/** A single line's color: Notion's own blue under "자동", the cycle's first under "다양한 색상", else its theme's. */
+/** A single line's color: the charts' own blue under "자동", the cycle's first under "다양한 색상", else its theme's. */
 export function chartLineColor(theme: string) {
   return theme === "auto" ? CHART_LINE_BLUE : theme === "colorful" ? chartTone("blue") : themeTone(theme);
 }
 
 /**
- * The tone of a number chart's value and of a color rule's swatch, as
- * Notion's (read 2026-11-18 in Chrome at 1440, dark and light, from its ten
- * letters, the value they color and a rule's swatch): "default" is the text
- * color and every other the charts' own table the reference lines take,
- * "회색" being their "검정색" — dark green 45, 153, 100 where a text's green
- * is 80, 148, 110 — on either page.
+ * The tone of a number chart's value and of a color rule's swatch:
+ * "default" is the text color and every other the charts' own table the
+ * reference lines take, "회색" being their "검정색" — dark green 45, 153, 100
+ * where a text's green is 80, 148, 110 — on either page.
  */
 export function chartInkColor(color: string) {
   return color === "default" ? "var(--text-default)" : chartReferenceLineColor(color === "gray" ? "default" : color);
 }
 
-/** A reference line's tone and its swatch's, Notion's own for each of its colors on either page ("default" its "검정색"). */
+/** A reference line's tone and its swatch's, its own for each of its colors on either page ("default" its "검정색"). */
 export function chartReferenceLineColor(color: string) {
   return `var(--chart-line-${color})`;
 }

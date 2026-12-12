@@ -135,7 +135,9 @@ func notionMigrationRestructures(app core.App, ownerID string, payload notionImp
 		steps, reports = append(steps, changes...), append(reports, reported...)
 	}
 	steps = append(steps, reports...)
-	if plan.Comments == "import" && !payload.CommentsLast {
+	// A bundle with no comments has none to move (notion_bundle_source_holds.go).
+	comments := plan.Comments == "import" && moveSourceHoldsOf(app, payload.MigrationID).holdsComments()
+	if comments && !payload.CommentsLast {
 		steps = append(steps, notionMigrationStep{Kind: notionMigrationStepComments})
 	}
 	steps = append(steps, moves...)
@@ -168,7 +170,7 @@ func notionMigrationRestructures(app core.App, ownerID string, payload notionImp
 	}
 	steps = append(steps, notionMigrationStep{Kind: notionMigrationStepFormats})
 	// With the content done, the comments (notionMigrationRunOrder).
-	if plan.Comments == "import" && payload.CommentsLast {
+	if comments && payload.CommentsLast {
 		steps = append(steps, notionMigrationStep{Kind: notionMigrationStepComments})
 	}
 	return append(steps, notionMigrationStep{Kind: notionMigrationStepLedger}, notionMigrationStep{Kind: notionMigrationStepVerify},

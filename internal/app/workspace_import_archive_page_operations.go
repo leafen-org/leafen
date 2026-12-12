@@ -21,6 +21,9 @@ func (r *durableJobRunner) applyWorkspaceArchivePageOperations(
 			explicitStarts[item.Operation.Block.ID] = struct{}{}
 		}
 	}
+	if err := keepWorkspaceImportArchivePeopleNames(r.app, job.WorkspaceID, operations); err != nil {
+		return err
+	}
 	batches := workspaceImportGraphOperationBatches(operations, workspaceImportMutationTurnItems)
 	return keepWorkspaceImportRowStamps(r.app, pageID, func() error {
 		for batchIndex, batch := range batches {

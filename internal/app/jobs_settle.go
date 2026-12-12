@@ -31,7 +31,21 @@ const durableJobStoreRetryDelay = 5 * time.Second
 // from where it was, a little later, whatever its kind, and is never failed
 // for it. A write the store refuses here leaves the job queued as it was, and
 // its next turn settles it again.
+//
+// An export or an import that the turn ended tells its person so
+// (job_end_notices.go); a notice that couldn't be written is logged, and the
+// job stays as it ended.
 func (r *durableJobRunner) settleReadyJob(ctx context.Context, jobID string, applyErr error) error {
+	err := r.settleReadyJobTurn(ctx, jobID, applyErr)
+	if err == nil {
+		if noticeErr := tellJobEnded(r.app, jobID); noticeErr != nil {
+			r.app.Logger().Warn("a job's end notice wasn't written", "jobId", jobID, "error", noticeErr)
+		}
+	}
+	return err
+}
+
+func (r *durableJobRunner) settleReadyJobTurn(ctx context.Context, jobID string, applyErr error) error {
 	if applyErr == nil {
 		return r.settleNotionImportTurn(jobID)
 	}

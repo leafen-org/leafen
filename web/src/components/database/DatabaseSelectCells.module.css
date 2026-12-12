@@ -16,11 +16,11 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* An option's pill, as Notion's (seen 2026-10-24 at 1280px): 20px, 6px in,
-   14px/400, its words on a line of its height (--chip-height; a card's 18,
-   2026-11-15); a status's is round with its dot 7px in. Never wider than
-   where it sits, its name ends in "…" (chipText), as Notion's everywhere
-   (2026-11-07: 184px in a 200px cell, 296px in a peek's, 216px in a picker). */
+/* An option's pill: 20px, 6px in, 14px/400, its words on a line of its
+   height (--chip-height; a card's 18); a status's is round with its dot 7px
+   in. Never wider than where it sits, its name ends in "…" (chipText),
+   everywhere (184px in a 200px cell, 296px in a peek's, 216px in a
+   picker). */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -41,7 +41,7 @@
   border-radius: 10px;
 }
 /* "생성" and the new option on one line, the name ending in "…" and the
-   word narrowing before it does, as Notion's (seen 2026-11-07). */
+   word narrowing before it does. */
 .selectCreateLabel {
   display: flex;
   align-items: center;
@@ -67,11 +67,9 @@
   border-radius: var(--picker-radius);
   box-shadow: var(--shadow-menu);
 }
-/* A picker's field: the chosen values before what's typed, across the top
-   of the picker, as Notion's select, status and person pickers (seen
-   2026-10-08; 2026-11-12 at 1440, both themes; 2026-11-22 the select, multi-select and status cell editors): a 38.5px
-   faint strip rounded 6, what is in it 12px in and 9.25px down, what's typed 6px after the last chip with no room
-   of its own, a 1px borPriTra line along its foot. */
+/* A picker's field: the chosen values before what's typed, across the top of the picker, status and person pickers: a
+   38.5px faint strip rounded 6, what is in it 12px in and 9.25px down, what's typed 6px after the last chip with no
+   room of its own, a 1px faint line along its foot. */
 .selectField {
   position: relative;
   display: flex;
@@ -86,7 +84,7 @@
   cursor: text;
 }
 /* The line lies under the strip and runs straight under its round
-   corners, as Notion's: the picker's own layer, not the strip's. */
+   corners: the picker's own layer, not the strip's. */
 .selectField::before {
   content: "";
   position: absolute;
@@ -109,7 +107,7 @@
 /* The field around it reads as the place to type, so the input has no ring of its own. */
 .selectFieldInput:focus-visible { outline: none; }
 /* A chosen option's "×": a 16px cross in gray in a 20px button 2px after
-   its name, the chip ending 2px after it, as Notion's (seen 2026-11-06). */
+   its name, the chip ending 2px after it. */
 .chipRemove {
   display: inline-flex;
   flex: none;
@@ -130,7 +128,7 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* A status reads with a dot in its color before its name, as Notion's. */
+/* A status reads with a dot in its color before its name. */
 .chip[data-status-chip]::before {
   content: "";
   flex: 0 0 auto;
@@ -146,19 +144,16 @@
   max-height: 220px;
   overflow-y: auto;
 }
-/* A verification's choices show whole, as Notion's. */
+/* A verification's choices show whole. */
 .selectList[data-verification-list] {
   max-height: none;
 }
-/* A status's picker, as Notion's from a card, a table cell or a list row
-   alike (seen 2026-11-12 at 1440; 2026-11-18: 240×289.2 with three groups
-   of one option): no padding, the field (selectField) a faint strip with
-   its line; each group 4px in, its name 12px/500 in gray in a menu group's head
-   (a select's below) 10px under the field or 22px under the last group's
-   option and 9px over its own, 28px options 1px apart; a faint line 12px in from either side 9px
-   under a group's last option; "속성 편집" a 28px row 9px under the last
-   option with a like line between, the picker ending 4px under it. Its
-   groups and "속성 편집" show whole. */
+/* A status's picker, a table cell or a list row alike: no padding, the field (selectField) a
+   faint strip with its line; each group 4px in, its name 12px/500 in gray in a menu group's head
+   (a select's below) 10px under the field or 22px under the last group's option and 9px over its
+   own, 28px options 1px apart; a faint line 12px in from either side 9px under a group's last
+   option; "속성 편집" a 28px row 9px under the last option with a like line between, the picker
+   ending 4px under it. Its groups and "속성 편집" show whole. */
 .statusPicker { padding: 0; }
 .selectList[data-status-list] {
   gap: 0;
@@ -228,7 +223,7 @@
   cursor: grab;
 }
 /* A menu row's ⠿ draws no box and keeps its gray under the pointer; the row
-   lights instead (Notion's in every database menu list, seen 2026-11-18). */
+   lights instead. */
 .selectOptionDragHandle:focus-visible {
   background: var(--bg-hover);
   outline: none;
@@ -252,7 +247,7 @@
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
 }
-/* A name typed here is Notion's name field (seen 2026-10-17). */
+/* A name typed here is the option's name field. */
 .optionRename {
   width: 100%;
   margin-bottom: 6px;
@@ -333,8 +328,7 @@
   text-align: start;
 }
 /* The row the arrows marked is ringed as well, the pointer grounding the one
-   under it apart, as Notion's options (seen 2026-11-14: ↓↓ ringed "다라",
-   the pointer grounded "사아", the next ↓ went on to "마바"). */
+   under it apart. */
 [data-keyed="true"] :is(.selectOpt, .selectCreate)[data-active="true"] {
   box-shadow: var(--keyboard-focus-ring);
 }
@@ -344,18 +338,15 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* A select's, a multi-select's or a person's picker, as Notion's (seen
-   2026-11-06 at 1280px; 2026-11-12 at 1440): its list 4px in from the
-   picker and 4px over its foot; "옵션 선택 또는 생성" or "원하는 만큼
-   선택" 12px/500 in gray 12px in, its 14.4px line in a 14.9px head (as high as Notion's hidden
-   12px status mark on its baseline, seen 2026-11-18 in two tabs), 10px under the field and
-   9px over the rows; 28px rows, a select's touching, the 20×24 handle 8px in and
-   the chip 8px after it, a 24px "⋯" at the end; a person's 1px apart (peopleList). */
+/* A select's, a multi-select's or a person's picker: its list 4px in from the picker and 4px
+   over its foot; "옵션 선택 또는 생성" or "원하는 만큼 선택" 12px/500 in gray 12px in, its 14.4px line in a
+   14.9px head, 10px under the field and 9px over the rows; 28px rows, a select's touching,
+   the 20×24 handle 8px in and the chip 8px after it, a 24px "⋯" at the end; a person's 1px
+   apart (peopleList). */
 .selectPicker,
 .peopleMenu { padding: 0 4px 4px; }
 /* A select's or a status's picker covers its value, its field (selectField)
-   across its whole width, what's typed 6px after the chosen options, as
-   Notion's (seen 2026-11-12 at 1440, dark). */
+   across its whole width, what's typed 6px after the chosen options. */
 .selectPicker .selectField,
 .statusPicker .selectField { margin: 0; }
 .selectPicker .selectField,
@@ -389,8 +380,7 @@
   margin: var(--menu-divider-margin);
   background: var(--menu-divider);
 }
-/* Nothing found, said as Notion's menus say it: a menu row's height and
-   type, in gray (seen 2026-10-17). */
+/* Nothing found, said: a menu row's height and type, in gray. */
 .selectEmpty {
   display: flex;
   align-items: center;
@@ -402,8 +392,8 @@
   line-height: var(--menu-row-line-height);
 }
 
-/* An option's editor, as Notion's (seen 2026-10-05): its name with an "i",
-   its description, "삭제", then each color by name. */
+/* An option's editor: its name with an "i", its description, "삭제", then
+   each color by name. */
 .optionRenameBox {
   position: relative;
   display: flex;
@@ -412,7 +402,7 @@
 .optionRenameBox .optionRename {
   padding-inline-end: 28px;
 }
-/* The ⓘ (DescribeButton) at the name field's end, 6 in, as Notion's (2026-11-18). */
+/* The ⓘ (DescribeButton) at the name field's end, 6 in. */
 .optionDescribe {
   position: absolute;
   top: 50%;
@@ -449,11 +439,11 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* As Notion's (seen 2026-11-06 at 1280px, from the settings' option row and
-   from a cell's "⋯" alike): the name field 12px in, 12px over "삭제"; rows 4px
-   in; a line 8px in from them, 9px under the rows over it, then "색" in
-   12px/500 gray 12px under the line and 10px over the colors, whose 18px
-   swatch sits in a 20px place. */
+/* From the settings' option row and from a cell's "⋯" alike (at 1280px):
+   the name field 12px in, 12px over "삭제"; rows 4px in; a line 8px in from
+   them, 9px under the rows over it, then "색" in 12px/500 gray 12px under
+   the line and 10px over the colors, whose 18px swatch sits in a 20px
+   place. */
 .optionEditor[data-option-editor] {
   gap: 0;
   padding: 0 4px 4px;
@@ -518,17 +508,17 @@
 }
 
 /* An option's chip in a phone's table is 24px of 16px words 8px in, on a 24px
-   line, as Notion's (seen 2026-10-25 at 375px, the line 2026-11-15 at 411). */
+   line (at 375px and 411). */
 :global([data-phone="true"] [data-table-scroll]) .chip {
   --chip-height: 24px;
   padding: 0 8px;
   font-size: 16px;
 }
 
-/* A touch screen's picker is a sheet (PropertySelectPicker), as Notion's
-   "상태" on an iPad (seen 2026-11-14 at 834): the chosen options 16px in on
-   a 52px group, then the options as 46px rows parted by the sheet's line,
-   each chip 16px in and its "⋯" always there at the row's end. */
+/* A touch screen's picker is a sheet (PropertySelectPicker), on a tablet
+   too: the chosen options 16px in on a 52px group, then the
+   options as 46px rows parted by the sheet's line, each chip 16px in and
+   its "⋯" always there at the row's end. */
 :global([data-select-sheet]) .selectField {
   min-height: 52px;
   margin: 0;

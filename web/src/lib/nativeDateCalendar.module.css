@@ -1,15 +1,10 @@
-/* "‹ ›" are Phosphor's caret where Notion draws its own 120-unit chevron, each
-   in the box its calendar gives it as Notion's does (12 by 16 in a filter's
-   month and a phone's date sheet, 11 by 17 in a date window). Notion's
-   chevron fills 118 of the 120 units of its box's narrower side; the caret
-   with its line, 180.8 of its 256 (176 and the small mark's 4.8 outline,
-   iconPrimitives.tsx), so each caret is drawn that much larger about its
-   box's middle and its ink is as large as Notion's: 11.8 tall in a 12 by 16
-   box, 10.8 in an 11 by 17 (seen 2026-12-08 in Chrome at 1440, a filter's
-   month and a date cell's window, and on the A90 at 411, a date cell's sheet
-   and a filter's month, light and dark, in two tabs at different times). The
-   box itself keeps Notion's place, so a month's line still stands on its
-   foot. */
+/* "‹ ›" are Phosphor's caret, each in the box its calendar gives it (12 by 16
+   in a filter's month and a phone's date sheet, 11 by 17 in a date window),
+   drawn larger about its box's middle so its ink nearly fills the box's
+   narrower side: 11.8 tall in a 12 by 16 box, 10.8 in an 11 by 17 (the caret
+   with its line is 180.8 of its 256 — 176 and the small mark's 4.8 outline,
+   iconPrimitives.tsx). The box itself keeps its place, so a month's line
+   still stands on its foot. */
 .mark {
   scale: calc(118 / 120 * 256 / 180.8);
 }

@@ -8,7 +8,7 @@ import (
 // The organization's audit lines of a page's 30 days after a deletion for
 // good — held, brought back, erased at once — keep what they touched as the
 // workspace's updates' line of its deletion keeps it
-// (auditWorkspaceActivityGroup): its name then, its kind (a page, a
+// (auditWorkspaceActivity): its name then, its kind (a page, a
 // database's item, a template or a database, as 보안 › 데이터 보존 lists
 // them) and where it stood, the page above it or holding its database. Once
 // it is gone for good, the log names it by that name; before, these lines

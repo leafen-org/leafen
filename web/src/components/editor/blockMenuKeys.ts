@@ -3,10 +3,8 @@ import { shortcutBlockType, shortcutTextMark } from "./editorInputModel";
 
 /**
  * What a block menu does with a block's keys — those its rows show and those
- * chosen blocks answer — which never reach the page behind it, as Notion's
- * (2026-11-29, Chrome 1440, judged by the screen after the key with nothing
- * run in the page before it, in two tabs at two times): from the menu its
- * handle's press opened they go to the blocks, the menu closing (⌘⇧P opens
+ * chosen blocks answer — which never reach the page behind it: from the
+ * menu its handle's press opened they go to the blocks, the menu closing (⌘⇧P opens
  * the block's "옮기기", ⌘D duplicates, Delete and Backspace delete, ⌘⌥1
  * turns, ⌘⇧↓ moves down, ⌘⇧M comments; from its "전환" list too), while a
  * menu ⌘/, a right press or the selection toolbar's "⋯" opened keeps them,

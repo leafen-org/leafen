@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Fájl",
+      "insertLabel": "Fájl",
       "description": "Feltöltés vagy beágyazás hivatkozással"
     },
     "child_database": {

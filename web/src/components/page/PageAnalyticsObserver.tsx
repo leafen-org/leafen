@@ -26,14 +26,20 @@ function observationScope(input: PageAnalyticsObservation) {
 }
 
 export function PageAnalyticsObserver({ input }: { input: PageAnalyticsObservation }) {
+  usePageAnalyticsObservation(input);
+  return null;
+}
+
+/** Counts a view of what is shown, as PageAnalyticsObserver does; nothing while it is null. */
+export function usePageAnalyticsObservation(input: PageAnalyticsObservation | null) {
   const runtime = usePageAnalyticsRuntime();
-  const scope = observationScope(input);
+  const scope = input ? observationScope(input) : "";
   const visit = useRef({ scope: "", id: "" });
   if (visit.current.scope !== scope) visit.current = { scope, id: newId() };
 
   useEffect(() => {
     // Nor a page read for its databases alone, whose views aren't its reader's to count (pageReadAlone.ts).
-    if (!runtime || (input.kind === "member" && (input.inTrash || !input.rowId && pageReadAlone(input.pageId)))) return;
+    if (!runtime || !input || (input.kind === "member" && (input.inTrash || !input.rowId && pageReadAlone(input.pageId)))) return;
     if (input.kind === "member") {
       runtime.observeMember({
         workspaceId: input.workspaceId,
@@ -58,6 +64,4 @@ export function PageAnalyticsObserver({ input }: { input: PageAnalyticsObservati
       visitId: visit.current.id,
     });
   }, [runtime, scope]);
-
-  return null;
 }

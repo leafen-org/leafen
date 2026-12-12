@@ -12,8 +12,8 @@ import (
 )
 
 // An invitation by name opened by an account already on the server is that
-// account's to take when it names the account, as Notion lets an account
-// signed in accept the invitation sent to it (2026-12-02: someone with an
+// account's to take when it names the account, so an account signed in
+// accepts the invitation sent to it (2026-12-02: someone with an
 // account here, signed in or signing in through the invitation's "I already
 // have an account here", had no way into the workspace — the link refused
 // the account it named and was left unspent). The name the owner wrote is

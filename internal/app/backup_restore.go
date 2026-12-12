@@ -291,8 +291,8 @@ func restoreExternalBackup(_ context.Context, pb *pocketbase.PocketBase, input, 
 		return restoreReceipt{}, errors.New("input path is required")
 	}
 	expectedSHA256 = strings.ToLower(strings.TrimSpace(expectedSHA256))
-	if info, err := os.Stat(inputPath); err == nil && info.IsDir() {
-		return restoreScheduledBackupSnapshot(pb, inputPath, expectedSHA256, secret)
+	if info, err := os.Stat(inputPath); err != nil || info.IsDir() {
+		return restoreFolderOrNothing(pb, inputPath, expectedSHA256, secret, err)
 	}
 	if !sha256Pattern.MatchString(expectedSHA256) {
 		return restoreReceipt{}, errors.New("a valid backup SHA-256 receipt is required")
@@ -407,27 +407,14 @@ func restoreDataRoot(pb *pocketbase.PocketBase, fill func(extractedRoot string) 
 }
 
 func requireFreshRestoreTarget(pb *pocketbase.PocketBase) error {
-	var count int
-	err := pb.DB().NewQuery(`
-		SELECT
-			(SELECT COUNT(*) FROM {{_superusers}}) +
-			(SELECT COUNT(*) FROM {{users}}) +
-			(SELECT COUNT(*) FROM {{leafen_workspaces}}) +
-			(SELECT COUNT(*) FROM {{leafen_pages}}) +
-			(SELECT COUNT(*) FROM {{leafen_files}}) +
-			(SELECT COUNT(*) FROM {{leafen_ygo_documents}}) +
-			(SELECT COUNT(*) FROM {{leafen_ygo_updates}}) +
-			(SELECT COUNT(*) FROM {{leafen_ygo_structural_documents}}) +
-			(SELECT COUNT(*) FROM {{leafen_ygo_structural_updates}}) +
-			(SELECT COUNT(*) FROM {{leafen_ygo_structural_quarantine}}) +
-			(SELECT COUNT(*) FROM {{leafen_jobs}}) +
-			(SELECT COUNT(*) FROM {{leafen_job_effects}})
-	`).Row(&count)
-	if err != nil {
-		return err
-	}
-	if count != 0 {
-		return errors.New("restore target is not fresh: it already holds Leafen data; restore into an empty folder (this one is left as it is)")
+	for _, table := range restoreFreshTables {
+		var held int
+		if err := pb.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM {{` + table + `}})`).Row(&held); err != nil {
+			return err
+		}
+		if held == 1 {
+			return errRestoreTargetNotFresh
+		}
 	}
 	// A fresh database says nothing about files beside it: the target folder
 	// may hold the operator's own files that the restore would move away and

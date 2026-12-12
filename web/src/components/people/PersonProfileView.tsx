@@ -30,14 +30,13 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A member's profile, as Notion's (seen 2026-10-12): a cover, their picture
+ * A member's profile: a cover, their picture
  * over its foot and their name ("(나)" on one's own); beside their work —
  * "최근 활동" and "〈이름〉 님의 페이지" — "About", which they and the workspace's owner write,
  * "Email", "Membership Type", the properties its owner added to People
  * (PersonProfileOwnProperties), "최고의 공동 작업자" and "팀스페이스". In a
- * narrow window the side comes first. It links to no account history, as
- * Notion's has none (seen 2026-11-15 on one's own profile in two free
- * workspaces): a person's history opens from the members table's "이력" and
+ * narrow window the side comes first. It links to no account history:
+ * a person's history opens from the members table's "이력" and
  * their name in the audit log. Its bar is their People row's page's
  * (PersonProfileTopBarActions).
  */
@@ -88,7 +87,7 @@ export function PersonProfileView({ session, workspace, userId, embedded = false
   }
   if (!profile) return embedded ? null : <TopBar title={peopleName} crumbs={<PeopleCrumbs />} />;
   const person = { userId, name: profile.displayName, avatar: profile.avatar };
-  // A restricted member doesn't open People, so their own page's path is its name alone, as Notion's (seen 2026-11-16).
+  // A restricted member doesn't open People, so their own page's path is its name alone.
   const restricted = workspace.restricted === true;
   const deactivated = profile.membership === "deactivated";
   const member = !deactivated && profile.membership !== "guest";
@@ -119,14 +118,14 @@ export function PersonProfileView({ session, workspace, userId, embedded = false
             <div className={styles.face}>
               <PersonAvatar userId={userId} avatar={profile.avatar} name={profile.displayName} size={140} />
             </div>
-            {/* As Notion's title (seen 2026-11-28 on one's own profile, two tabs): the name in its
+            {/* The name in its
                 own box with 8px either side and the lists' own mark (SelfMark) set against that box,
                 in a row that wraps — so the mark's room is the box's, in every language. */}
             <h1 className={styles.profileName} data-self={profile.self || undefined}>
               <span className={styles.profileNameText}>{profile.displayName}</span>
               {profile.self ? <SelfMark text={t("selfMark")} /> : null}
             </h1>
-            {/* Someone no longer in the workspace says so under their name, as Notion's (seen 2026-11-15). */}
+            {/* Someone no longer in the workspace says so under their name. */}
             {deactivated ? <div className={styles.profileStatus} data-person-deactivated>{t("deactivatedStatus")}</div> : null}
             <div className={styles.columns}>
               <aside className={styles.side} data-person-profile-side>
@@ -143,8 +142,7 @@ export function PersonProfileView({ session, workspace, userId, embedded = false
                 <hr className={styles.sideRule} />
                 {/* Best collaborators are a member's; a guest's or a deactivated
                     person's side ends on their teamspaces, "없음" where they have
-                    none, as Notion's (seen 2026-11-15, a guest and the same
-                    person removed, in two tabs). */}
+                    none. */}
                 {member ? <div className={styles.sideGroup} data-person-collaborators>
                   <div className={styles.sideHeading}>{t("collaborators")}</div>
                   {profile.collaborators.length ? profile.collaborators.map((id) => (
@@ -181,8 +179,7 @@ export function PersonProfileView({ session, workspace, userId, embedded = false
 /**
  * The profile's own scroll under the bar, as a page's and People's are
  * (holdPageScrollHost): the bar keeps the window's width, its buttons where a
- * page's stand, as Notion's person page (seen 2026-11-16: "⋯" at 1402–1430
- * at 1440, a page's too); the whole area scrolled with the bar in it, 15px in.
+ * page's stand; the whole area scrolled with the bar in it, 15px in.
  * Over the people list it scrolls with the peek.
  */
 function ProfileScroll({ embedded, children }: { embedded: boolean; children: ReactNode }) {
@@ -201,7 +198,7 @@ function Property({ type, label, children }: { type: "rich_text" | "email" | "se
 
 /**
  * "About": what the person writes about themselves, which the workspace's
- * owner writes too, as Notion's People lets its owner (seen 2026-11-15 twice).
+ * owner writes too.
  */
 function About({ session, workspace, profile, onSaved }: {
   session: Session;

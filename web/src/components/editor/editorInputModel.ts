@@ -14,9 +14,8 @@ const TURN_INTO_TYPES: readonly BlockType[] = [
 
 /**
  * The block type ⌘⌥0–9 turn a block into (the "turnInto" shortcut;
- * Ctrl+Shift+0–9 away from a Mac, never AltGr, whose digits are letters), as Notion's: 0 text, 1–3 the headings, 4
- * a to-do, 5 a bullet, 6 a number, 7 a toggle, 8 code, 9 a page (measured
- * 2026-11-20 in Chrome at 1440, each from a line's end, one letter typed after).
+ * Ctrl+Shift+0–9 away from a Mac, never AltGr, whose digits are letters): 0 text, 1–3 the headings, 4
+ * a to-do, 5 a bullet, 6 a number, 7 a toggle, 8 code, 9 a page.
  */
 export function shortcutBlockType(e: KeyboardShortcutEventLike): BlockType | null {
   const digit = /^Digit([0-9])$/u.exec(e.code ?? "")?.[1] ?? (/^[0-9]$/u.test(e.key) ? e.key : "");
@@ -58,8 +57,8 @@ const INLINE_MARKDOWN_SHORTCUTS: {
   { open: "_", close: "_", mark: "italic" },
 ];
 
-// What typing turns into, in Notion's order (its input rules, seen
-// 2026-11-01): quotes curl by what is before them, "--" is a dash, and the
+// What typing turns into, in order (the input rules): quotes curl by what is
+// before them, "--" is a dash, and the
 // arrows and signs — "<->" goes by way of "←>", as "<-" turns first.
 const INLINE_SYMBOL_SHORTCUTS: readonly { pattern: RegExp; length: number; replacement: string }[] = [
   { pattern: /^'$/u, length: 1, replacement: "‘" },
@@ -92,8 +91,8 @@ export function findInlineSymbolShortcut(textBeforeCaret: string) {
 }
 
 /**
- * The inline equation `$$TeX$$` typed up to the caret makes, as Notion's
- * does as the closing `$$` is typed (seen 2026-09-30), or null.
+ * The inline equation `$$TeX$$` typed up to the caret makes as the closing
+ * `$$` is typed, or null.
  */
 export function findInlineEquationShortcut(textBeforeCaret: string) {
   const match = /\$\$([^$\n]+)\$\$$/u.exec(textBeforeCaret);

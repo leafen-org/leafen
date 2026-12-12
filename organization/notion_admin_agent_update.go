@@ -36,10 +36,11 @@ func serveNotionAdminAgentUpdate(
 		return notionAdminAgentError(event, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "This request takes no query parameters."))
 	}
 	request := notionAdminAgentUpdateRequest{}
-	if err := decodeNotionAdminAgentBody(event, &request); err != nil {
+	body, err := decodeNotionAdminAgentBody(event, &request)
+	if err != nil {
 		return notionAdminAgentError(event, err)
 	}
-	if err := validateNotionAdminAgentUpdate(request); err != nil {
+	if err := validateNotionAdminAgentUpdate(request, body); err != nil {
 		return notionAdminAgentError(event, err)
 	}
 	response, err := updateNotionAdminAgent(
@@ -51,24 +52,32 @@ func serveNotionAdminAgentUpdate(
 	return event.JSON(http.StatusOK, response)
 }
 
-func validateNotionAdminAgentUpdate(request notionAdminAgentUpdateRequest) error {
+// validateNotionAdminAgentUpdate refuses, in one refusal with what body
+// refused, every field of an update that is wrong.
+func validateNotionAdminAgentUpdate(request notionAdminAgentUpdateRequest, body *leafen.NotionAdminBody) error {
 	if request.OwnerUserID != nil {
 		if _, err := leafen.ResolveNotionCompatibleUserID(strings.TrimSpace(*request.OwnerUserID)); err != nil {
-			return leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "owner_user_id should be a user ID.")
+			body.Refuse("owner_user_id should be a user ID, not `" + *request.OwnerUserID + "`.")
 		}
 	}
 	if request.CreditSource != nil && !governanceOneOf(*request.CreditSource, "owner", "workspace") {
-		return leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "credit_source takes owner or workspace.")
+		body.Refuse("credit_source takes owner or workspace, not `" + *request.CreditSource + "`.")
 	}
-	for _, limit := range []notionAdminNullableInt64Input{request.CreditLimitByWorkspaceAdmin, request.CreditLimitByEditor} {
-		if limit.Present && limit.Value != nil && *limit.Value < 0 {
-			return leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "A credit limit is a number not below 0, or null.")
+	for _, limit := range []struct {
+		key   string
+		value notionAdminNullableInt64Input
+	}{
+		{"credit_limit_by_workspace_admin", request.CreditLimitByWorkspaceAdmin},
+		{"credit_limit_by_editor", request.CreditLimitByEditor},
+	} {
+		if limit.value.Present && limit.value.Value != nil && *limit.value.Value < 0 {
+			body.Refuse(limit.key + " is a number not below 0, or null.")
 		}
 	}
 	if request.AdminStatus != nil && !governanceOneOf(*request.AdminStatus, "active", "disabled") {
-		return leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "admin_status takes active or disabled.")
+		body.Refuse("admin_status takes active or disabled, not `" + *request.AdminStatus + "`.")
 	}
-	return nil
+	return body.Refusal(errNotionAdminAgentInvalid)
 }
 
 func updateNotionAdminAgent(

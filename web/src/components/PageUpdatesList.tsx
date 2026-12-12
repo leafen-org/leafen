@@ -35,7 +35,8 @@ import {
 } from "@/lib/pageUpdates";
 import { pageUpdateRecordDiff, type PageUpdateRecordProperty } from "@/lib/pageUpdateRecord";
 import type { PageHistoryActorProfile, PageHistorySnapshotResponse } from "@/pageHistoryWire.generated";
-import type { Session } from "@/types";
+import type { Page, Session } from "@/types";
+import { ActivityTarget } from "./updates/ActivityTarget";
 import { useProductPages } from "./product/productPagesContext";
 
 import styles from "./PageAnalyticsPanel.module.css";
@@ -66,10 +67,7 @@ export type PageUpdatesLockTarget = {
 /**
  * The database a page is — a wiki's page — whose own updates (its pages'
  * edits, its views, properties and itself) its updates list beside the
- * page's own edits, as Notion's wiki's do (seen 2026-11-17 at 1416, twice:
- * "〈새 page〉 페이지를 편집했습니다 · 〈path〉 / 〈wiki〉" with its title under it,
- * and its views', properties' and collection's making, among the wiki's own
- * "〈wiki〉 페이지를 편집했습니다"). Its path is the path above the page.
+ * page's own edits. Its path is the path above the page.
  */
 export type PageUpdatesSource = Omit<PageUpdatesLockTarget, "blockId" | "sourceId" | "workspaceId"> & { sourceId: string; workspaceId: string };
 
@@ -83,8 +81,8 @@ function readSnapshot(session: Session, pageId: string, versionId: string, signa
     .then((window) => { values ??= window.values; return window; })).then((whole) => ({ ...whole, values }));
 }
 
-// When an update was, in the steps of Notion's recent times (recentTimeStep:
-// its updates tab's "1일 전", five days on "11월 11일", seen 2026-11-16).
+// When an update was, in the steps of the recent times (recentTimeStep:
+// "1일 전", five days on "11월 11일").
 function updateTime(value: number, now: number, t: (key: string, options?: Record<string, unknown>) => string) {
   const recent = recentTimeStep(value, now, activeDateLocale());
   switch (recent.step) {
@@ -97,7 +95,7 @@ function updateTime(value: number, now: number, t: (key: string, options?: Recor
 }
 
 /**
- * A page's updates, as Notion's updates tab lists them: who edited the page
+ * A page's updates: who edited the page
  * in a burst of edits, when, where the page is, and what its title and text
  * became, who locked or unlocked it for everyone, who put it in the trash
  * or brought it back, the reader's permission lines of it, and its
@@ -117,7 +115,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
   /** Where the page is, as its path names it. */
   path: string;
   pathLinks?: ReadonlyArray<{ id: string; title: string; href?: string }>;
-  /** What names a title change: a database row's title property's name, as Notion's. */
+  /** What names a title change: a database row's title property's name. */
   titleLabel?: string;
   /** A database row's properties, whose values its record's updates show (pageUpdateRecord.ts). */
   properties?: readonly PageUpdateRecordProperty[];
@@ -126,7 +124,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
   /** The database the page is, whose own updates are listed with the page's. */
   source?: PageUpdatesSource;
   session: Session;
-  /** Opens the page's history at an update's version, as each of Notion's updates offers ("버전 보기"). */
+  /** Opens the page's history at an update's version, as each update offers ("버전 보기"). */
   onOpenVersion?(versionId: string): void;
   onNavigate?(): void;
 }) {
@@ -175,7 +173,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     event.preventDefault();
     // A link back to this page, its line or the database listed keeps its
-    // updates open, as Notion's; an ancestor (or the inline database) changes
+    // updates open; an ancestor (or the inline database) changes
     // the page and closes them.
     const target = new URL(event.currentTarget.href).pathname;
     const kept = [pageHref(pageId), ...(lockTarget ? [new URL(lockTarget.href, window.location.href).pathname] : [])];
@@ -248,9 +246,8 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
     };
     void (async () => {
       // An inline database opened alone lists its own activity — its rows,
-      // views, properties and itself — and locks, not its page's edits (Notion, seen 2026-11-10, 2026-11-11).
-      // Its moves to and from the trash are a line each, as Notion's (seen 2026-11-13: "〈page〉 블록을
-      // 삭제했습니다", "… 블록을 복원했습니다", never joined); a page whose updates can't say them lists the rest.
+      // views, properties and itself — and locks, not its page's edits.
+      // Its moves to and from the trash are a line each; a page whose updates can't say them lists the rest.
       // The versions are read on while the list is not full (pageUpdatesReading.ts).
       const versionReads = lockBlockId ? null : readPageUpdateVersions(session, pageId, signal);
       const [first, locks, activity, trashMoves] = await Promise.all([
@@ -268,13 +265,12 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
       for (;;) {
         const actorProfiles = [...reading?.actorProfiles ?? [], ...locks.actorProfiles, ...activity?.actorProfiles ?? [], ...trashMoves?.actorProfiles ?? []];
         const apps = new Set(actorProfiles.filter((profile) => profile.app).map((profile) => profile.userId));
-        // A database row's record and body are its updates apart, as Notion's.
+        // A database row's record and body are its updates apart.
         const grouped = reading ? groupPageUpdates(reading.versions, reading.read, PAGE_UPDATE_GAP_MS, apps, row) : { updates: [], waitingFrom: null };
         const waiting = grouped.waitingFrom;
         const listed: ListedEntry[] = [
           ...pageUpdateEntries(grouped.updates, locks.records, waiting, UPDATE_LIMIT, apps).map((entry) => keptPageUpdate(entry, shown)),
-          // A wiki's page made is listed by its edit alone, as Notion's wiki's (seen 2026-11-17 at 1416, three
-          // times: two from the sidebar's "+", one from its table's "새 페이지"); an inline database's row's making is a line.
+          // A wiki's page made is listed by its edit alone; an inline database's row's making is a line.
           ...(activity?.items ?? []).filter((item) => lockBlockId || item.entityType !== "page" || item.action !== "create")
             .map((item) => ({ activity: item, at: Date.parse(item.occurredAt) })),
           // The page's own lines of the workspace's updates: its trash moves and permission lines (PageUpdatePermission).
@@ -330,13 +326,13 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
   ].sort((left, right) => right.at - left.at).slice(0, UPDATE_LIMIT);
   if (shown.length === 0) {
     const reading = entries.some((entry) => "edit" in entry && !entry.edit.before && !diffs.has(pageUpdateKey(entry.edit)));
-    // An empty page's panel says so in the middle, as Notion's (seen 2026-11-06).
+    // An empty page's panel says so in the middle.
     return reading ? <p>{t("updates.loading")}</p>
       : <div className={styles.updatesEmpty} data-page-updates-empty><span>{t("updates.empty")}</span></div>;
   }
   // When, and where the page is: its top page and its parent by name, "..."
-  // for those between, each name cut short while the line is too narrow, as
-  // Notion's (seen 2026-11-13; the trash's and the search's places alike, PlaceLine).
+  // for those between, each name cut short while the line is too narrow
+  // (the trash's and the search's places alike, PlaceLine).
   const meta = (at: number, links = pathLinks) => {
     const shown = links && links.length > 2 ? [links[0], null, links[links.length - 1]] : links ?? [];
     return (
@@ -356,7 +352,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
   // Who made an update and what it did, with their avatar: an edit of the
   // page or a lock of it (or of the inline database listed) for everyone.
   const head = (update: Pick<PageUpdate, "actorIds" | "integrations" | "through">, verb: "edited" | "locked" | "unlocked" | "trashed" | "untrashed",
-    name: string, href: string) => {
+    name: string, href: string, icon?: Page) => {
     const { reader, others, apps } = pageUpdateActors(update.actorIds, profiles, session.user.id, t("updates.someone"));
     // An app's own account reads as a connection does: its name alone and the bot mark.
     const integrations = [...(update.integrations ?? []), ...apps];
@@ -364,7 +360,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
     // A version no account made reads as one an account since gone made: someone's.
     if (names.length === 0) names.push(t("updates.someone"));
     // A name's Korean ending: no one's "누군가가", a connection alone the pair; the second of two takes "님이", a
-    // connection too, as Notion's list them.
+    // connection too.
     const subjectOf = (at: number) => koreanActorSubject(names[at] === t("updates.someone") ? "unnamed"
       : at === 0 && integrations.includes(names[0] ?? "") ? "service" : "person");
     // Made through an app or an agent, it says so as the page's history does.
@@ -380,8 +376,8 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
           ? `updates.${verb}${way}ByTwo`
           : `updates.${verb}${way}ByMany`;
     return {
-      // The reader's face takes its letter from their name, not from "나", as
-      // Notion's (seen 2026-11-11); their profile's, else the directory's.
+      // The reader's face takes its letter from their name, not from "나";
+      // their profile's, else the directory's.
       avatar: (
         <PersonAvatar className={styles.updateAvatar} name={reader ? profiles.get(session.user.id)?.displayName ?? "" : names[0] ?? ""} size={24}
           bot={!reader && others.length === 0 && integrations.length > 0}
@@ -390,13 +386,13 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
       summary: (
         <p className={styles.updateSummary}>
           <Trans t={t} i18nKey={summaryKey} values={{ page: name, name: names[0], first: names[0],
-            // Two others are listed as Notion's are ("june lee, 〈integration〉님"); with the reader, "나와 …님".
+            // Two others are listed so ("june lee, 〈integration〉님"); with the reader, "나와 …님".
             firstWith: reader ? koreanWithAnd(names[0] ?? "") : `${names[0] ?? ""},`, second: names[1], count: names.length - 1, others: names.length - 1,
             connection: through, object: KOREAN_OBJECT_PAIR, subject: subjectOf(summaryKey.endsWith("ByTwo") ? 1 : 0) }}
             // Trans supplies the translated page title as the link text.
-            components={{ page: <a href={href} className={styles.updatePageLink} onClick={followLink} />,
+            components={{ page: <ActivityTarget page={icon} href={href} onFollow={followLink} />,
               // Other people and integrations are named in the page's weight, the reader
-              // ("내가", "나와") in the line's, as Notion's (seen 2026-11-06).
+              // ("내가", "나와") in the line's.
               who: <strong className={styles.updateWho} />,
               first: reader ? <span /> : <strong className={styles.updateWho} /> }} />
         </p>
@@ -404,8 +400,8 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
     };
   };
   // Its name comes named by its kind (RowMenu, PageUpdatesSidePanel); only a
-  // template's draft, a page, comes empty.
-  const page = pageTitle || untitledPageDisplayTitle("page");
+  // template's draft, a page, comes empty. Its icon goes before it, as before any page an update names.
+  const page = pageTitle || untitledPageDisplayTitle("page"), pageIcon = pages?.find(({ id }) => id === pageId);
   const item = (key: string, avatar: ReactNode, body: ReactNode, attributes: Record<string, string> = {}) => (
     <li key={key} className={styles.update} {...attributes}>
       {avatar}
@@ -418,7 +414,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
       {shown.map((entry) => {
         if ("discussion" in entry) {
           return (
-            <PageUpdateDiscussion key={`discussion:${entry.discussion.root.id}`} entry={entry} pageId={pageId} page={page}
+            <PageUpdateDiscussion key={`discussion:${entry.discussion.root.id}`} entry={entry} pageId={pageId} page={page} icon={pageIcon}
               meta={meta(entry.at)} actorProfiles={discussions.actorProfiles} session={session} row={row ? rowOf : undefined} onFollow={followLink} />
           );
         }
@@ -429,8 +425,8 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
           const { avatar, summary, place, value } = databaseActivityHead({ item: record, database, databaseHref: target?.href ?? pageHref(pageId),
             titleLabel: target?.titleLabel, profiles, session, onFollow: followLink, t });
           // A row's update sits under the database, a view's under its page; a
-          // property's or the database's own names only its time (Notion, seen 2026-11-11).
-          // One of several sources' row, under its source at its view too ("… / 〈source〉", Notion's, seen 2026-11-30 twice).
+          // property's or the database's own names only its time.
+          // One of several sources' row, under its source at its view too.
           const pageLinks = target?.pathLinks ?? pathLinks ?? [];
           const found = record.location?.find((piece) => piece.kind === "source"), source = found && { ...found, kind: "source" as const };
           const links = place === "database" && target
@@ -440,8 +436,8 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
           return item(`activity:${record.id}`, avatar, <>{summary}{links.length ? meta(entry.at, links) : (
             <p className={styles.updateMeta}>{updateTime(entry.at, now, (key, options) => String(t(key, options)))}</p>
           )}{value}
-            {/* A row's or a view's change opens a history at it, as Notion's "버전 보기": an inline database's own, held by
-                its block; a wiki's, its page's history then for a view and the page's own for one of its pages (seen 2026-11-17). */}
+            {/* A row's or a view's change opens a history at it: an inline database's own, held by
+                its block; a wiki's, its page's history then for a view and the page's own for one of its pages. */}
             {onOpenVersion && place && target ? (
               <button type="button" className={styles.updateVersion} data-page-update-version={`activity:${record.id}`}
                 aria-label={t("updates.viewVersion")} title={t("updates.viewVersion")}
@@ -455,7 +451,7 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
           return item(`permission:${record.id}`, (
             <PersonAvatar className={styles.updateAvatar} userId={record.actorId} size={24}
               name={profiles.get(record.actorId)?.displayName ?? ""} />
-          ), <PageUpdatePermission record={record} page={page} href={pageHref(pageId)} meta={meta(entry.at)} readerId={session.user.id}
+          ), <PageUpdatePermission record={record} page={page} icon={pageIcon} href={pageHref(pageId)} meta={meta(entry.at)} readerId={session.user.id}
             nameOf={(id) => profiles.get(id)?.displayName ?? ""} workspaceName={workspaceName} onFollow={followLink} />,
           { "data-page-update": "true", "data-page-update-permission": record.id });
         }
@@ -463,20 +459,20 @@ export function PageUpdatesList({ pageId, row = false, rowOf, pageTitle, path, p
           // Into the trash or back: who and when, where the page is, as its lock's line.
           const record = entry.trash, out = record.action === "delete";
           const { avatar, summary } = head({ actorIds: [record.actorId], integrations: record.integrations, through: record.through },
-            out ? "trashed" : "untrashed", page, pageHref(pageId));
+            out ? "trashed" : "untrashed", page, pageHref(pageId), pageIcon);
           return item(`trash:${record.id}`, avatar, <>{summary}{meta(entry.at)}</>,
             { "data-page-update": "true", "data-page-update-trash": out ? "trashed" : "restored" });
         }
         if (!("edit" in entry)) {
-          // A lock for everyone: who and when, where the page or database is (Notion, seen 2026-11-10).
+          // A lock for everyone: who and when, where the page or database is.
           const { record } = entry.lock;
           const { avatar, summary } = head(entry.lock, record.locked ? "locked" : "unlocked",
-            lockTarget ? lockTarget.title || untitledPageDisplayTitle({ kind: "database" }) : page, lockTarget?.href ?? pageHref(pageId));
+            lockTarget ? lockTarget.title || untitledPageDisplayTitle({ kind: "database" }) : page, lockTarget?.href ?? pageHref(pageId), lockTarget ? undefined : pageIcon);
           return item(`lock:${record.id}`, avatar, <>{summary}{meta(record.createdAt, lockTarget ? lockTarget.pathLinks : pathLinks)}</>,
             { "data-page-update": "true", "data-page-update-lock": record.locked ? "locked" : "unlocked" });
         }
         const update = entry.edit;
-        const { avatar, summary } = head(update, "edited", page, pageHref(pageId));
+        const { avatar, summary } = head(update, "edited", page, pageHref(pageId), pageIcon);
         const diff = diffs.get(pageUpdateKey(update));
         return item(pageUpdateKey(update), avatar, (
           <>

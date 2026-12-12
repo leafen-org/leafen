@@ -10,13 +10,13 @@ import (
 )
 
 // A cell keeps, through changes of its property's type, the value last
-// written in it, which each type reads its own way, as Notion's does on the
-// screen and through the API (seen 2026-11-09: text made a number and then a
-// select read "A", "B" and "12 apples" as those options, not the number's
-// 12; a select made a date and then text had its names back; a status made a
-// select with Done alone and then text had "In progress"; a number made a
-// checkbox and then text had "3" and "12.5"; a cell written as a number in
-// between read as that number). Each conversion keeps every cell's value
+// written in it, which each type reads its own way, on the screen and
+// through the API alike (text made a number and then a
+// select reads "A", "B" and "12 apples" as those options, not the number's
+// 12; a select made a date and then text has its names back; a status made a
+// select with Done alone and then text has "In progress"; a number made a
+// checkbox and then text has "3" and "12.5"; a cell written as a number in
+// between reads as that number). Each conversion keeps every cell's value
 // before it and what it left there. A cell still holding what the
 // conversions before this one left reads from the value they started from;
 // a cell written since reads from itself. A change back to a type the

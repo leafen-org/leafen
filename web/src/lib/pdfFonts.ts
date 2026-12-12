@@ -227,8 +227,7 @@ export async function loadPdfFont(document: PdfDocument, fontDict: PdfDict): Pro
 
   const baseName = encodingValue instanceof Map ? pdfName(document.resolve(encodingValue.get("BaseEncoding"))) : encodingName;
   // A standard Latin font named without an encoding uses its own, the
-  // standard one, as Notion's import reads it (seen 2026-11-05: its ` and '
-  // as ‘ and ’).
+  // standard one (its ` and ' as ‘ and ’).
   const standardFont = subtype === "Type1"
     && /^(?:Courier|Helvetica|Times)/.test(pdfName(document.resolve(fontDict.get("BaseFont"))));
   const table = singleByteTable(baseName || (standardFont && !encodingValue ? "StandardEncoding" : "WinAnsiEncoding"));

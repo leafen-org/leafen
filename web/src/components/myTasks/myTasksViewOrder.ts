@@ -3,8 +3,7 @@ import { databaseToolbarConfigBounds } from "@/databaseToolbarConfigWire.generat
 
 /**
  * "내 작업"'s views keep their own order of its tasks, as a database's views
- * do (viewRowOrder.ts `rowOrder`) and as Notion's "내 작업" does (seen
- * 2026-11-24 in two tabs, its list and its board sorted by due date): a task
+ * do (viewRowOrder.ts `rowOrder`) and: a task
  * dragged among tasks of the same due date takes its new place and keeps it
  * after a reload, ⌘Z puts it back and ⌘⇧Z moves it again; one dragged where
  * the sort puts it elsewhere stays where the sort puts it, its place kept for
@@ -15,9 +14,8 @@ import { databaseToolbarConfigBounds } from "@/databaseToolbarConfigWire.generat
  *
  * A view keeps the list of the tasks it placed (`rowOrder`) and shows them
  * first, in that order, and the tasks it never placed after them, newest
- * first — those made at one time by their ids — whatever their due dates, as
- * Notion's "내 작업" (seen 2026-11-24 in Chrome, a list in one tab and a board
- * in another, its kept order read after each step): a drop writes down every
+ * first — those made at one time by their ids — whatever their due dates:
+ * a drop writes down every
  * task the view shows in the group dropped in, in the order shown, the ones
  * never moved there too (myTasksDropGroup.ts), together where the first of
  * them stood in the list, else at its end — another group's tasks stay as
@@ -25,7 +23,7 @@ import { databaseToolbarConfigBounds } from "@/databaseToolbarConfigWire.generat
  * when it moves to another group, among the tasks placed there; a task made
  * or brought in since (assigned, its status changed back, its source added)
  * comes after the tasks placed in its group, before older ones never placed;
- * a sort comes first, its ties in this order. Until then (2026-11-24) a view
+ * a sort comes first, its ties in this order. Until then a view
  * kept the runs of tasks moved (`rowPlaces`) and the others stood by due
  * date, so a task never moved, or new, went where its due date put it; such
  * a view shows as it did, its runs among the tasks by due date, each of them
@@ -36,7 +34,7 @@ import { databaseToolbarConfigBounds } from "@/databaseToolbarConfigWire.generat
  */
 
 type Config = GraphView["config"];
-/** Tasks placed together, as kept before (2026-11-24): the task they stand after, the one they stand before ("" for the start, the end), then them. */
+/** Tasks placed together, as kept before: the task they stand after, the one they stand before ("" for the start, the end), then them. */
 type Run = readonly string[];
 /** What a view keeps of its order: the tasks it placed, the runs kept before them, or none. */
 export type MyTaskViewOrder = { rowOrder?: unknown; rowPlaces?: unknown };
@@ -52,7 +50,7 @@ const runsOf = (config: Config | undefined): Run[] | undefined => {
 // The tasks as the server reads them (by due date, then name) for each list of them newest first: runs kept before stand among them.
 const asRead = new WeakMap<readonly string[], readonly string[]>();
 
-/** The tasks' ids newest first, those made at one time by their ids, as Notion's views place the rows they never placed (viewRowOrder.ts). */
+/** The tasks' ids newest first, those made at one time by their ids, as a database's views place the rows they never placed (viewRowOrder.ts). */
 export function taskIdsNewestFirst(tasks: readonly { rowId: string; created?: number }[]): string[] {
   const ids = [...tasks].sort((left, right) => (right.created ?? 0) - (left.created ?? 0)
     || (left.rowId < right.rowId ? -1 : left.rowId > right.rowId ? 1 : 0)).map(({ rowId }) => rowId);

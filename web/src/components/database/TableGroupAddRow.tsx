@@ -1,13 +1,18 @@
 import { forwardRef, type MouseEvent, type ReactNode } from "react";
-import { useTranslation } from "react-i18next";
-import { FilterIcon } from "@/icons/leafen";
 import { Plus } from "../icons";
 import styles from "./databaseSheet";
+import { DatabaseNoResults } from "./DatabaseNoResults";
+
+/** How an empty group of a table a search or filter narrows leads out: its search cleared, or its filters. */
+export type EmptyGroupWays = { onEditFilters?(trigger: HTMLElement): void; onClearSearch?(): void };
 
 /**
  * A grouped table's "New page" under one group, which makes a row in it, or
- * its "+ 신규 그룹" under the last group (`groupAdd`, ViewGroupAdd), as
- * Notion's (seen 2026-10-06).
+ * its "+ 신규 그룹" under the last group (`groupAdd`, ViewGroupAdd). A group
+ * a search or filter leaves empty (`empty`) shows the view's no-results
+ * actions in its place — "검색 초기화" while searched, else "필터 편집하기",
+ * then "+ 새 페이지" — in a 72px box; one with no rows of its own and no
+ * search or filter keeps its "+ 새 페이지".
  */
 export const TableGroupAddRow = forwardRef<HTMLDivElement, {
   index: number;
@@ -18,12 +23,21 @@ export const TableGroupAddRow = forwardRef<HTMLDivElement, {
   /** "+ 신규 그룹" (ViewGroupAdd), given the class that places it. */
   groupAdd?(className: string): ReactNode;
   onAdd(): void;
-  /** An empty group of a filtered table: "필터 편집하기" before it, as Notion's (seen 2026-11-04). */
-  onEditFilters?(trigger: HTMLElement): void;
-  /** A group of a database gone to the trash: nowhere to add, its filters still (Notion's sprint board, seen 2026-11-05). */
+  /** An empty group's ways out, where a search or filter narrows the table. */
+  empty?: EmptyGroupWays;
+  /** A group of a database gone to the trash: nowhere to add, its filters still. */
   filtersOnly?: boolean;
-}>(function TableGroupAddRow({ index, kind, label, indent, groupAdd, onAdd, onEditFilters, filtersOnly }, ref) {
-  const { t } = useTranslation("boardView");
+}>(function TableGroupAddRow({ index, kind, label, indent, groupAdd, onAdd, empty, filtersOnly }, ref) {
+  if (kind === "add" && (empty?.onClearSearch || empty?.onEditFilters)) {
+    return (
+      <div ref={ref} data-index={index} className={styles.tableGroupNoResults} role="row" data-table-group-no-results="">
+        <div className={styles.tableNoResults} role="gridcell">
+          <DatabaseNoResults searching={Boolean(empty.onClearSearch)} onClearSearch={empty.onClearSearch} onEditFilters={empty.onEditFilters}
+            onAddRow={filtersOnly ? undefined : onAdd} />
+        </div>
+      </div>
+    );
+  }
   return (
     <div ref={ref} data-index={index} className={styles.newRowRail} role="row"
       data-table-group-new-row={kind === "add" ? "true" : undefined} data-table-new-group={kind === "newGroup" ? "true" : undefined}
@@ -31,8 +45,6 @@ export const TableGroupAddRow = forwardRef<HTMLDivElement, {
       style={{ gridTemplateColumns: "var(--table-gutter-width) minmax(0, 1fr)" }}>
       <div className={styles.newRowGutterCell} role="gridcell" aria-hidden="true" />
       <div className={styles.newRowCell} role="gridcell">
-        {onEditFilters ? <button type="button" className={styles.newRow} data-table-group-edit-filters onClick={(event) => onEditFilters(event.currentTarget)}>
-          <FilterIcon size="small" aria-hidden="true" /> {t("editFilters")}</button> : null}
         {filtersOnly ? null : kind === "newGroup" ? groupAdd?.(styles.tableNewGroup) : <button type="button" className={styles.newRow}
           style={indent ? { marginInlineStart: indent } : undefined} onMouseDown={keepFocusAtPress} onClick={() => onAdd()}>
           <Plus size="small" aria-hidden="true" /> {label}</button>}

@@ -13,9 +13,9 @@ import (
 
 // An option of a select, multi-select or status renamed — by a person, an
 // agent or a Notion move run again — is found in search by its new name on
-// every row holding it, as Notion finds it (2026-11-24: an option renamed in
-// Notion and taken by a run again, or renamed in Leafen, was found by its old
-// name alone). A row's search entry keeps its options' names as it was
+// every row holding it (2026-11-24: an option renamed in the source and
+// taken by a run again, or renamed in Leafen, was found by its old name
+// alone). A row's search entry keeps its options' names as it was
 // indexed (buildSearchRowProjection), so the write of the property marks the
 // rows holding an option whose name changed — in the one place every write
 // of a property goes through (applyDatabaseRecordMutation). A row an import

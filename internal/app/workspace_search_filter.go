@@ -16,7 +16,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 )
 
-// Search narrows its results as Notion's search does: to matches in titles,
+// Search narrows its results: to matches in titles,
 // to pages people created or last edited, to teamspaces, to pages inside
 // chosen pages and their sub-pages, to the items of chosen data sources, to
 // pages created or edited within a time range, and to live, archived or
@@ -150,7 +150,7 @@ func parseWorkspaceSearchFilter(values url.Values) (workspaceSearchFilter, error
 		return workspaceSearchFilter{}, refuse(errWorkspaceSearchFilterInvalid, "after is the same as or later than before, so no page falls between them")
 	}
 	// The search window's date filter bounds when pages were created or when
-	// they were last edited, as Notion's "생성일 · 최종 편집" (seen 2026-10-12);
+	// they were last edited ("생성일 · 최종 편집");
 	// without it, either.
 	switch values.Get("dateField") {
 	case "":

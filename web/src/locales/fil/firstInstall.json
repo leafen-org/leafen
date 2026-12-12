@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Mababasa at maisusulat na ngayon ng agent mo ang Leafen gamit ang access mo.",
   "agentsContinue": "Magpatuloy",
   "agentsSkipCost": "Makakakonekta ka mamaya mula sa pangalan ng workspace sa sidebar → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Maaari kang magkonekta ng isa mamaya sa iyong browser, mula sa pangalan ng workspace sa sidebar → {{connectAgent}}.",
   "managedServer": "Itinakda ng organisasyon mo ang server na ginagamit ng computer na ito",
   "freshBody": "Kung bago ka pa lang. Nasa computer na ito ang Leafen, at maililipat mo ito sa ibang lugar mamaya.",
   "phoneOnlyBody": "Kung bago ka pa lang. Nasa phone na ito ang Leafen para masubukan. Humihinto ito kapag isinara ang app, at maililipat mo ito sa ibang lugar mamaya.",

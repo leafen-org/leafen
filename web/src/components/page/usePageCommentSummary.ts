@@ -17,22 +17,21 @@ import { commentReadGone } from "@/components/comments/commentRefusal";
 
 /**
  * A page's discussions from its comments: each thread's first comment
- * (a database page's property threads are its properties': they show on
- * their lines, not in the bar — Notion's, seen 2026-10-01; those only
+ * (a database page's property threads too, listed with the rest though they
+ * stand by their lines; those only
  * reacted to count for the bar's button, but its lists leave them out —
  * listedDiscussions), each one's
- * latest reply, which its line shows (Notion's, seen 2026-10-08), and its
+ * latest reply, which its line shows, and its
  * replies. The bar's "토론" for members and a web link's visitors alike.
  */
 export function pageDiscussions(comments: readonly NativeComment[]) {
   const threads = comments.filter((comment) => !comment.parentId);
-  const discussions = threads.filter((comment) => !commentPropertyId(comment.body));
   const replies = new Map<string, NativeComment[]>();
   for (const comment of comments) {
     if (comment.parentId) replies.set(comment.parentId, [...(replies.get(comment.parentId) ?? []), comment]);
   }
   return {
-    threads, discussions,
+    threads, discussions: threads,
     latestReplies: latestRepliesOf(comments),
     replies: replies as ReadonlyMap<string, readonly NativeComment[]>,
   };
@@ -51,7 +50,7 @@ const EMPTY_COMMENT_SUMMARY: CommentPageSnapshot = Object.freeze({
 
 /**
  * A page's discussions as its top bar shows them: whether it has any, open or
- * resolved, which is when Notion's bar offers its comments, and how many of
+ * resolved, which is when the bar offers its comments, and how many of
  * its own are open. A database page's are read through its row.
  */
 export function usePageCommentSummary({
@@ -110,14 +109,14 @@ export function usePageCommentSummary({
     any: discussions.length > 0,
     /**
      * An open discussion is unread to the reader (lib/commentThreadUnread.ts):
-     * the top bar's comments mark it, as Notion's — but for one shown whole
+     * the top bar's comments mark it — but for one shown whole
      * under the title (discussionShownWhole).
      */
     unread: discussions.some((comment) => !comment.resolved && comment.unread && !discussionShownWhole(comment, replies.get(comment.id))),
-    open: discussions.filter((comment) => !comment.blockId && !comment.resolved).length,
+    open: discussions.filter((comment) => !comment.blockId && !commentPropertyId(comment.body) && !comment.resolved).length,
     /** The page's own reactions, which keep its discussion under its title too (usePageDiscussionPlace). */
     reactions: snapshot.pageReactions.length,
-    /** Every discussion's first comment, on the page, its blocks or its text. */
+    /** Every discussion's first comment, on the page, its blocks, its text or a database page's properties. */
     discussions,
     /** Every thread's first comment, a database page's property threads too. */
     threads,
@@ -127,8 +126,7 @@ export function usePageCommentSummary({
     replies,
     /**
      * How many comments, replies too, the open threads on each of a database
-     * page's properties hold: its line's "💬 N", as Notion's (seen 2026-12-03:
-     * a thread answered once shows 2).
+     * page's properties hold: its line's "💬 N".
      */
     openByProperty,
     /** The properties with an open thread on their whole value, which tints it; a thread on some words marks those. */

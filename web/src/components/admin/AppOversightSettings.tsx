@@ -8,10 +8,10 @@ import { SettingRowGroup, SettingSwitch } from "./AdministratorSettingRows";
 import oversightStyles from "./AppOversightSettings.module.css";
 
 /**
- * Overseeing an organization's apps (docs/app-platform.md 5): every app
- * action there asks a person first, and nobody may allow one for an hour on
- * the app's screen. One switch per organization; a server with one shows
- * just the switch.
+ * Overseeing the apps of the server's workspaces outside any organization
+ * (docs/app-platform.md 5): every app action there asks a person first, and
+ * nobody may allow one for an hour on the app's screen. Each organization
+ * sets its own in its settings › Apps, with the same words.
  */
 export function AppOversightSettings({ session, tenancies, disabled, onChange }: {
   session: Session;
@@ -64,7 +64,7 @@ function TenancySwitches({ tenancies, disabled, onChange, mark, title, descripti
   const busy = disabled || Boolean(pressed);
   return (
     <>
-      {tenancies.length === 1 ? (
+      {tenancies.length === 1 && tenancies[0].key !== "server" ? (
         <SettingSwitch title={title} description={description} on={shown(tenancies[0])} disabled={busy}
           onChange={(next) => void toggle(tenancies[0], next)} {...{ [`data-${mark}`]: tenancies[0].key }} />
       ) : (

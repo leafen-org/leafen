@@ -1,9 +1,8 @@
-/* A version history's bookmarks, as Notion's (seen 2026-10-01). */
+/* A version history's bookmarks. */
 
 /* A list entry holds its row and, over the row's right end, its action,
    shown while the entry is hovered, chosen or focused: a 20px button, its
-   14px mark in the icons' secondary color, as Notion's (measured
-   2026-11-15). */
+   14px mark in the icons' secondary color. */
 .bookmarkItem {
   position: relative;
 }
@@ -67,7 +66,7 @@
   font-size: 14px;
   line-height: 20px;
 }
-/* Notion's bookmark is its redIcoSec, a paler red on dark (rgb(208, 152, 141), seen 2026-11-06). */
+/* The bookmark is a pale red, paler on dark (rgb(208, 152, 141)). */
 .bookmarkGlyph {
   display: flex;
   flex: 0 0 auto;
@@ -95,9 +94,9 @@
 }
 
 /* Its options: rename and delete, 200px, 4px under the button and ending
-   where it ends, as Notion's (measured 2026-11-08); its lines 1px apart,
-   each mark in a 20px place 8px in, rename's the 16px small pencil
-   (measured 2026-11-15). */
+   where it ends; its lines 1px apart,
+   each mark in a 20px place 8px in, rename's the 16px small pencil.
+   */
 .optionsMenu {
   position: absolute;
   display: flex;
@@ -137,8 +136,7 @@
   outline: none;
 }
 
-/* The dialogs sit over the whole history, its list too, shaded as behind
-   Notion's (measured 2026-11-08). */
+/* The dialogs sit over the whole history, its list too, shaded. */
 .scrim {
   position: absolute;
   z-index: 4;
@@ -148,7 +146,7 @@
   justify-content: center;
   background: var(--modal-shade);
 }
-/* Notion's bookmark name dialog (measured 2026-11-07): 480 wide, 20 inside,
+/* The bookmark name dialog: 480 wide, 20 inside,
    a 32px grey bookmark, 6 to the 22px title on 26px lines, 2 to its words
    13px on 18, 16 to a 28px field 10 inside on the field fill with a 1px
    line, and 16 to its 32px buttons, cancel in grey. */
@@ -238,7 +236,7 @@
 .quiet:hover {
   background: var(--bg-hover);
 }
-/* Notion's bookmark delete (measured 2026-11-06): 260 wide, 16 inside, a
+/* The bookmark delete: 260 wide, 16 inside, a
    32px grey trash, then the title and its words to the left, 13px on 18px
    lines, and the two 110px buttons under them. */
 .deleteDialog {

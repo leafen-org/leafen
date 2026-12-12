@@ -13,12 +13,12 @@ import (
 )
 
 // Deleting either property of the dependency pair while dependencies are on
-// deletes both and turns dependencies off, as Notion's does (seen
-// 2026-11-08: 선행 작업 deleted, 선행 작업 and 후속 작업 both went to 삭제한
-// 속성 and 종속성 offered "종속성 켜기" again). The pair stays bound, as
+// deletes both and turns dependencies off (선행 작업 deleted, 선행 작업 and
+// 후속 작업 both go to 삭제한 속성 and 종속성 offers "종속성 켜기" again). The
+// pair stays bound, as
 // dependencies turned off keeping their properties are, so turning them on
 // again makes a new pair (database_dependency_pair.go). Restoring either
-// brings both back with their links, as Notion's restored 선행 작업 did.
+// brings both back with their links.
 
 // databaseDependencyPartnerOn names the other property of the dependency pair
 // a property belongs to while dependencies are on, as the timeline reads them
@@ -93,14 +93,16 @@ func databasePropertyPairDeletedWith(app core.App, target databasePropertyTrashT
 }
 
 // A two-way relation to another database asks what happens to its other
-// side when it is deleted, as Notion's does (seen 2026-11-11): "관련 속성도
+// side when it is deleted: "관련 속성도
 // 함께 삭제" (the default) takes the other side to its own Deleted
 // properties at the same moment, so restoring either — or ⌘Z — brings both
 // back still two-way with their values; "이 속성만 삭제" ends the two-way sync
 // first, leaving the other side a one-way relation with its values, and the
-// deleted one comes back two-way with it again — ⌘Z or restore, as Notion's
-// ⌘Z (seen 2026-11-11) — while that side is still one-way back to it, else
+// deleted one comes back two-way with it again — ⌘Z or restore — while
+// that side is still one-way back to it, else
 // one-way. A request that doesn't say keeps the pair as it is, as before.
+// Two sides in one database are never asked about: both go
+// (database_property_trash_self_pairs.go).
 const (
 	databasePropertyRelatedDelete = "delete"
 	databasePropertyRelatedKeep   = "keep"
@@ -211,8 +213,8 @@ func recordDatabasePropertyTrashOn(app core.App, property databasePropertyTrashT
 }
 
 // databaseRelationRepairOperation brings a relation "이 속성만 삭제" made
-// one-way back two-way, as Notion's ⌘Z does (seen 2026-11-11: the other
-// side named it again): while its former other side is still a one-way
+// one-way back two-way, the other side naming it again: while its former
+// other side is still a one-way
 // relation back to this one's source, out of the trash, this one names it
 // again and the pair runner makes it name this one. Otherwise it comes back
 // one-way. A relation deleted otherwise needs no change.

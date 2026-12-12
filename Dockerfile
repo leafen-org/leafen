@@ -9,7 +9,7 @@
 # a host folder; internal/containerstart). Agents come in from outside, by
 # MCP, with their person's rights.
 
-FROM --platform=$BUILDPLATFORM golang:1.27.4-bookworm AS go-toolchain
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm AS go-toolchain
 
 FROM --platform=$BUILDPLATFORM node:22.22.0-bookworm-slim AS web-builder
 # A build asked for an SBOM (the release workflow's) lists this stage too: the
@@ -18,9 +18,17 @@ FROM --platform=$BUILDPLATFORM node:22.22.0-bookworm-slim AS web-builder
 ARG BUILDKIT_SBOM_SCAN_STAGE=true
 COPY --from=go-toolchain /usr/local/go /usr/local/go
 ENV PATH="/usr/local/go/bin:${PATH}"
-# One build check is a Go program run from the module root
-# (scripts/native-operation-inputs, the standard library only), from the root
-# module alone as the server is.
+# Several build checks are Go programs run from the module root
+# (scripts/check-*, scripts/native-operation-inputs), from the root module
+# alone as the server is. Another check builds Leafen's own apps' workers
+# again (scripts/build-builtin-apps.mjs), each from its own Go module, and Go
+# fetches the modules those name (golang.org/x/net, golang.org/x/text), so
+# this stage needs the network as npm ci does. Go checks the module proxy's
+# certificate against the system's trusted roots, which this slim base lacks
+# (Node carries its own, so npm ci needs none): the Go stage's bundle comes
+# along, from the same pinned image as the toolchain, so no package is
+# fetched for it.
+COPY --from=go-toolchain /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 ENV GOWORK=off
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
@@ -38,7 +46,7 @@ RUN mkdir -p /starter-words && cd /src/web && find src/locales -name databaseSta
 
 # The server is pure Go (SQLite is modernc's), so it is built where the build
 # runs, for the image's platform, with no C toolchain and no target libraries.
-FROM --platform=$BUILDPLATFORM golang:1.27.4-bookworm AS go-builder
+FROM --platform=$BUILDPLATFORM golang:1.27.5-bookworm AS go-builder
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src
@@ -65,7 +73,7 @@ COPY cmd/leafen ./cmd/leafen
 # it is a development build, its version marked "-dev": a release version
 # without the tag would trust the development keys, and refuses to start.
 ARG LEAFEN_BUILD_TAGS=""
-ARG LEAFEN_VERSION="0.8.2-dev"
+ARG LEAFEN_VERSION="0.9.0-dev"
 RUN --mount=type=cache,target=/root/.cache/go-build --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH \
     go build -trimpath -buildvcs=false -tags "$LEAFEN_BUILD_TAGS" \

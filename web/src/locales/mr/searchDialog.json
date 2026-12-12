@@ -47,7 +47,9 @@
     "remove": "काढा",
     "clearChosen": "साफ करा",
     "noPages": "निकाल नाहीत",
-    "unchoose": "{{name}} काढा"
+    "unchoose": "{{name}} काढा",
+    "sheet": "फिल्टर",
+    "sortBy": "क्रमवारी"
   },
   "date": {
     "today": "आज",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "नवीन टॅबमध्ये उघडा",
-    "copyLink": "लिंक कॉपी करा",
     "commandSearch": "कमांड शोध",
     "commandSearchEdit": "शॉर्टकट संपादित करण्यासाठी क्लिक करा",
     "commandSearchTipHeader": "कुठेही शोध वापरा",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "निकाल नाहीत",
-    "inTrash": "काही निकाल हटवलेल्या पृष्ठांमध्ये असू शकतात",
+    "inTrash": "तुम्ही शोधत असलेले हटवलेल्या पृष्ठांमध्ये असू शकते.",
     "searchTrash": "हटवलेली पृष्ठे शोधा"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "डेटाबेस",
     "databasePage": "डेटाबेस"
   },
-  "copiedResultLink": "निकालाची लिंक क्लिपबोर्डवर कॉपी केली",
-  "newTab": {
-    "placeholder": "नवीन टॅबमध्ये उघडा…",
-    "newPage": "नवीन पृष्ठ",
-    "card": {
-      "badge": "सेटिंग्ज",
-      "breadcrumb": "Leafen / नवीन पृष्ठ तयार करा",
-      "title": "नवीन पृष्ठ तयार करा",
-      "description": "नवीन Leafen पृष्ठ तयार करा"
-    }
-  }
+  "moreFiles_one": "आणि आणखी {{count}}",
+  "moreFiles_other": "आणि आणखी {{count}}"
 }

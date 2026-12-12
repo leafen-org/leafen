@@ -46,8 +46,8 @@ export function useRowPageTitle({ rowId, cell, write, named, record }: {
   // path's rename or saved here or elsewhere, its icon chosen here.
   useOwnPageName(cell ? rowId : null, { title: String(held), titleSpans: heldSpans, icon: named?.icon, iconType: named?.iconType, updatedAt: named?.updatedAt });
   // A title being typed for the row — here, in its table cell, in a sidebar
-  // rename — shows at each key over it, a syllable still composing too, as
-  // Notion's row shows it everywhere (seen 2026-11-21 in macOS Chrome, Korean).
+  // rename — shows at each key over it, a syllable still composing too,
+  // everywhere the row shows.
   const typed = useTypedPageTitle(cell ? rowId : null, String(held));
   const value = typed ?? held, spans = typed !== undefined ? cellSpans(undefined, typed) : heldSpans;
   return {

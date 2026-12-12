@@ -1,6 +1,4 @@
-/* A row of the workspace menu where Notion's asks to try a plan (seen
-   2026-11-02: 28px, its 20px mark 6px in and its words at 32, 14px/400, as
-   "설정" under it), muted. Its words are read whole in every language: where
+/* A row of the workspace menu, muted. Its words are read whole in every language: where
    they are longer than the row they go on to a second line, the star by the
    first; one line is the row's 28. */
 .line {

@@ -1,9 +1,7 @@
-/* A number shown as a bar or a ring, as Notion's table cell draws it (seen
-   2026-09-30): the number first, then a 4px rounded bar filling the rest of
-   the cell, or the number set against a 21px ring at the cell's end. The bar
-   keeps 48px where its room is less, as a list row's value, which is its
-   number, 8px and the bar (Notion's table, list and gallery, seen 2026-11-30
-   at 1440 dpr 1: "40" and its bar 89.53 in a list). */
+/* A number shown as a bar or a ring: the number first, then a 4px rounded
+   bar filling the rest of the cell, or the number set against a 21px ring at
+   the cell's end. The bar keeps 48px where its room is less, as a list row's
+   value, which is its number, 8px and the bar. */
 .display {
   display: flex;
   align-items: center;
@@ -17,7 +15,7 @@
 }
 
 /* In a page's properties it starts at the value's left, the ring after the
-   number, as Notion's (seen 2026-11-04). */
+   number. */
 :global([data-row-property-value]) .display[data-number-display="ring"] {
   justify-content: flex-start;
 }
@@ -62,12 +60,11 @@
 }
 
 /* A number property's own card in a page layout, in its large style (the
-   card's default), as Notion's (seen 2026-12-06 at 1054 dpr 2 and on the
-   A90's Chrome at 411, on the page and in the layout builder alike): the
-   number 28px/35 medium in a 47px value, 6px over and under it; a bar on a
-   14px line of its own 6 under it, 250 wide and 8 high, 1 down; a ring 35
-   across, 8 after it; being written, its field keeps that size (1054 wide).
-   Empty, it reads "비어 있음" at a value's own size. */
+   card's default): the number 28px/35 medium in a 47px value, 6px over and
+   under it; a bar on a 14px line of its own 6 under it, 250 wide and 8
+   high, 1 down; a ring 35 across, 8 after it; being written, its field
+   keeps that size (1054 wide). Empty, it reads "비어 있음" at a value's own
+   size. */
 :global([data-number-card="large"]) :is(:global([data-number-text]), .value),
 :global([data-number-card="large"] input[data-number]) {
   font-size: 28px;

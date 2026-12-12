@@ -27,7 +27,6 @@
     "openIn": "Maak oop in",
     "newTab": "Nuwe oortjie",
     "openInNewTab": "Open in nuwe oortjie",
-    "openInNewWindow": "Open in nuwe venster",
     "openInSidePeek": "Open in syvoorskou",
     "copyLink": "Kopieer skakel",
     "copyAllLinks": "Kopieer skakels na almal",
@@ -122,6 +121,10 @@
     "nothingToCopy": "Daar is niks op hierdie bladsy om te kopieer nie",
     "alreadyDuplicatingPage": "Hierdie bladsy word reeds gedupliseer. Die afskrif verskyn in die sybalk wanneer dit klaar is.",
     "couldntConvertToTeamspace": "Kon nie die bladsy in ’n spanruimte omskep nie"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Jy is die enigste een met volle toegang tot hierdie bladsy. Gee iemand anders volle toegang voordat jy dit verlaat, of skuif dit na die asblik.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Stel my in kennis",

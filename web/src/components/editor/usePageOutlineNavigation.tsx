@@ -14,7 +14,7 @@ import { pageOutlineHeadings, type PageOutlineHeading } from "./pageOutlineModel
  * drawn, the page laid out by then: read as the frame began, it laid out
  * every line changed since the last frame first — the tab taking another
  * tab's 10,000 pasted lines did so for this alone at each change, in a page
- * with no headings at all (seen 2026-12-06 at CPU ×2).
+ * with no headings at all.
  */
 export function usePageOutlineNavigation(adapter: NativeEditorGraphAdapter, host: RefObject<HTMLElement | null>, followFrom = 1) {
   const headings = useMemo(() => pageOutlineHeadings(adapter.graph.blocks), [adapter.graph.blocks]);
@@ -35,9 +35,9 @@ export function usePageOutlineNavigation(adapter: NativeEditorGraphAdapter, host
       drawn = 0;
       // A heading is the one read once its block's top has come up to
       // halfway between the top of the page's scroll area and the foot of
-      // the window, as Notion's (seen 2026-11-14 at 1440×723: at 383.5 in
-      // a page whose area starts at 44, at 419.5 in a center peek's whose
-      // area starts at 116, every heading level alike).
+      // the window, every heading level alike (at 383.5 in a page whose area
+      // starts at 44, at 419.5 in a center peek's whose area starts at 116, in
+      // a 723-high window).
       const scope = host.current?.closest("[data-page-scroll]");
       const line = ((scope?.getBoundingClientRect().top ?? 0) + window.innerHeight) / 2;
       let active = headings[0]?.block.id ?? null;

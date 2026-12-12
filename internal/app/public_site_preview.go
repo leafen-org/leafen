@@ -16,7 +16,7 @@ const (
 
 // A Google Analytics 4 measurement ID; it is written into the published
 // site's HTML, so nothing else is accepted.
-// A measurement ID (G-) or a Google tag ID (GT-), as Notion takes either (seen 2026-11-06).
+// A measurement ID (G-) or a Google tag ID (GT-).
 var googleAnalyticsMeasurementIDPattern = regexp.MustCompile(`^GT?-[A-Z0-9]{4,20}$`)
 
 // Site images are shown to anyone who opens the published site, so only

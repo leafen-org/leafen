@@ -25,7 +25,7 @@ const ignoreFocus = () => {};
 const ignoreAdd = () => {};
 const ignoreParagraph = (_block: GraphBlock, _text: string) => {};
 const ignoreDatabaseTitle = (_source: GraphDataSource, _title: string) => {};
-// A visitor switches a database's views, as on Notion's published pages; the
+// A visitor switches a database's views on a published page; the
 // choice lasts the visit and changes nothing of the page.
 const chooseView = (block: GraphBlock, view: GraphView) => writeDatabaseViewChoice(undefined, block.id, view.id);
 // A database published alone draws its name, icon and cover as its owner's opened alone does, none of them changed here.
@@ -81,6 +81,7 @@ export function PublicContentPage({
   unbranded = false,
   hideTopBar = false,
   topBarActions,
+  topBarPath,
   pages,
 }: {
   document: PublicContentPageDocument;
@@ -94,6 +95,8 @@ export function PublicContentPage({
   unbranded?: boolean;
   hideTopBar?: boolean;
   topBarActions?: ReactNode;
+  /** The page's path in its bar, from the page shared down (PublicTopBarPath); its title alone without. */
+  topBarPath?: ReactNode;
   /** The published pages the visitor reads; given, the page draws its mentions' icons and cards. */
   pages?: readonly PublicContentPageSummary[];
 }) {
@@ -138,6 +141,7 @@ export function PublicContentPage({
       unbranded={unbranded}
       hideTopBar={hideTopBar}
       topBarActions={topBarActions}
+      topBarPath={topBarPath}
     >
       {graph.rows.some((row) => row.id === document.page.id)
         ? <Suspense fallback={null}><PublicRowPageProperties page={document.page} graph={graph} layout={document.pageLayout} /></Suspense> : null}

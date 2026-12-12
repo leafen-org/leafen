@@ -20,12 +20,11 @@ import {
   setInstalledAppGrants,
   setInstalledAppStatus,
   updateAppPlatformSettings,
-  uploadAppPackage,
-  decideAppRequest, fetchCatalogApp, listAppCatalogs, setAppAllowlist,
+  uploadAppPackage, decideAppRequest, fetchCatalogApp, listAppCatalogs, setAppAllowlist,
 } from "./administratorAppsApi";
 import { AppRequestsPanel } from "./AppRequestsPanel";
 import { AppGrantPeopleDialog } from "./AppGrantPeopleDialog";
-import { AppGrantRow } from "./AppGrantRow";
+import { AppReach } from "./AppReach";
 import { AppPackageReviewDialog } from "./AppPackageReviewDialog";
 import { AppRemovalDialog } from "./AppRemovalDialog";
 import { AppRowIcon } from "./AppRowIcon";
@@ -55,19 +54,18 @@ import pageStyles from "./AdministratorSettingsPage.module.css";
 import styles from "./AdministratorApps.module.css";
 import { administratorUserStyles as rowStyles } from "./administratorUserManagementStyles";
 import { displayDate } from "@/lib/displayDate";
+import { fileAccept } from "@/lib/fileAccept";
 import { AppSelect } from "@/components/AppSelect";
 import { AppRowMenu } from "./AppRowMenu";
 
 /**
- * The server's apps, for its administrators: each installed app
- * with who made it, how far it is trusted, whether it runs and who may use
- * it in each organization, its secrets, and installing one from a
- * .leafenapp file after reviewing what it asks for. Strict mode sends every
- * app's outside calls through the relay.
+ * The server's app catalog, for its administrators: each installed app
+ * with who made it, how far it is trusted, whether it runs and whom it
+ * reaches (AppReach), its secrets, and installing one from a .leafenapp file
+ * after reviewing what it asks for. Strict mode sends every app's outside
+ * calls through the relay.
  */
-export function AdministratorApps({ session, appInstall, appRow, currentTenancy }: {
-  session: Session; appInstall?: string; appRow?: string; currentTenancy?: string;
-}) {
+export function AdministratorApps({ session, appInstall, appRow }: { session: Session; appInstall?: string; appRow?: string }) {
   const { t, i18n } = useTranslation("serverConsole");
   const [installs, setInstalls] = useState<AppInstall[]>([]);
   // "사용할 사람 정하기" on the apps page lands on its app's row, its "who can
@@ -119,7 +117,7 @@ export function AdministratorApps({ session, appInstall, appRow, currentTenancy 
 
   // A change saved while a reading of the list was on its way wins over it:
   // the list reread when installing changed the session came back after the
-  // first "everyone" and unchecked it (2026-10-16).
+  // first "everyone" and unchecked it.
   const savedChanges = useRef(0);
   const [updates, setUpdates] = useState<AppCatalogEntry[]>([]);
   async function load() {
@@ -165,7 +163,7 @@ export function AdministratorApps({ session, appInstall, appRow, currentTenancy 
   };
 
   // A package is read in the review's own window, which says what it is
-  // reading from the press on and why it stopped if it did (2026-11-12).
+  // reading from the press on and why it stopped if it did.
   const packages = useAppPackageRead((next) => { setReviewError(""); setReview(next); });
   /** A catalog's app, read for its review: to install, update, or approve a request for it. */
   function readCatalogApp(catalogId: string, appId: string, name?: Record<string, string>, version?: string) {
@@ -195,13 +193,11 @@ export function AdministratorApps({ session, appInstall, appRow, currentTenancy 
     if (fileRef.current) fileRef.current.value = "";
   }
 
-  async function install(acceptDataRemovals: boolean, grants: readonly AppGrant[], personCredentials?: boolean) {
+  async function install(acceptDataRemovals: boolean, personCredentials?: boolean) {
     if (!review) return;
     setBusy(true);
     try {
-      let installed = await installAppPackage(session, review, acceptDataRemovals, personCredentials);
-      // Who may use it, chosen in the review, from its first moment (AppPackageReviewDialog.tsx).
-      if (!review.installed && grants.length) installed = await setInstalledAppGrants(session, installed.installId, [...grants]);
+      const installed = await installAppPackage(session, review, acceptDataRemovals, personCredentials);
       replace(installed);
       announceAppsChanged();
       setReview(null);
@@ -216,15 +212,14 @@ export function AdministratorApps({ session, appInstall, appRow, currentTenancy 
         .map((permission) => `${permission.kind}\u0000${permission.detail}`);
       const had = new Set(review.installed ? needs(review.installed.permissions) : []);
       const setUp = needs(installed.permissions).some((need) => !had.has(need));
-      // A new app nobody was chosen for yet says so on its row, and its "who
-      // can use it" takes the focus; otherwise its own row does, not the
-      // window's search. The window for what it needs opens from there, so
-      // closing it comes back to the row (2026-11-10: opened as the review
-      // closed, it went back to the review's gone "설치", the focus nowhere).
+      // Its own row takes the focus, not the window's search. The window for
+      // what it needs opens from there, so closing it comes back to the row
+      // (2026-11-10: opened as the review closed, it went back to the
+      // review's gone "설치", the focus nowhere).
       reviewOpener.current = null;
       const row = `[data-app-install="${CSS.escape(installed.appId)}"]`;
       window.requestAnimationFrame(() => {
-        document.querySelector<HTMLElement>(!review.installed && !grants.length ? `${row} [data-app-grant]` : `${row} button:not(:disabled)`)?.focus();
+        document.querySelector<HTMLElement>(`${row} button:not(:disabled)`)?.focus();
         if (setUp) setSecretsFor(installed);
       });
       const approving = approvingRef.current;
@@ -357,8 +352,9 @@ export function AdministratorApps({ session, appInstall, appRow, currentTenancy 
     }
   }
 
-  const tenancyName = (tenancy: AppTenancy) => tenancy.name || t("apps.serverTenancy");
   const [choosing, setChoosing] = useState<{ install: AppInstall; tenancy: AppTenancy } | null>(null);
+  // Strict mode and oversight here are the workspaces' outside any organization; each organization sets its own.
+  const serverTenancy = tenancies.filter((tenancy) => tenancy.key === "server");
   return (
     <section className={pageStyles.section} aria-labelledby="administrator-apps-title" data-administrator-apps>
       <div className={pageStyles.sectionHeader}>
@@ -367,7 +363,7 @@ export function AdministratorApps({ session, appInstall, appRow, currentTenancy 
           <div className={pageStyles.organizationMeta}>{t("apps.meta")}</div>
         </div>
         <div className={pageStyles.sectionActions}>
-          <input ref={fileRef} type="file" accept=".leafenapp,application/zip" hidden data-app-file
+          <input ref={fileRef} type="file" accept={fileAccept(".leafenapp,application/zip")} hidden data-app-file
             onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(file); }} />
           <button type="button" className={`${pageStyles.secondaryButton} ${styles.headerButton}`} disabled={busy} data-app-browse-open
             onClick={() => setBrowsing(true)}>{t("apps.browse.open")}</button>
@@ -416,7 +412,7 @@ export function AdministratorApps({ session, appInstall, appRow, currentTenancy 
                     title={t("apps.updateTo", { version: newer.version })} onClick={() => readCatalogApp(newer.catalogId, newer.id, newer.name, newer.version)}>{t("apps.browse.action.update", { version: install.version })}</button>
                 ) : null}
                 <AppSelect value={install.status === "revoked" ? "stopped" : install.status} disabled={busy || install.status === "revoked"}
-                  aria-label={t("apps.statusLabel", { name })} menuWidth={280} data-app-status
+                  aria-label={t("apps.statusLabel", { name })} menuWidth={280} menuAlign="end" data-app-status
                   onChange={(event) => void change(() => setInstalledAppStatus(session, install.installId,
                     event.target.value as "active" | "stopped" | "emergency"))}>
                   <option value="active" data-description={t("apps.statusHint.active")}>{t("apps.status.active")}</option>
@@ -438,20 +434,8 @@ export function AdministratorApps({ session, appInstall, appRow, currentTenancy 
                 ]} />
               </span>
               )}
-              {!install.removedAt && !install.grants.some((grant) => grant.everyone || grant.userIds.length || grant.groupIds?.length) ? (
-                <span className={styles.nobodyNote} data-app-nobody>{t("apps.nobodyYet")}</span>
-              ) : null}
-              <div className={styles.grants}>
-                <span className={styles.grantsTitle}>{t("apps.users")}</span>
-                {tenancies.map((tenancy) => {
-                  const grant = install.grants.find((item) => item.tenancyKey === tenancy.key);
-                  return (
-                    <AppGrantRow key={tenancy.key} tenancyKey={tenancy.key} tenancyName={tenancyName(tenancy)} grant={grant}
-                      disabled={busy || Boolean(install.removedAt)} onEveryone={(value) => everyone(install, tenancy, value)}
-                      onChoose={() => setChoosing({ install, tenancy })} />
-                  );
-                })}
-              </div>
+              <AppReach install={install} tenancies={tenancies} busy={busy} onEveryone={(tenancy, value) => everyone(install, tenancy, value)}
+                onChoose={(tenancy) => setChoosing({ install, tenancy })} />
             </div>
           );
         })}
@@ -465,11 +449,11 @@ export function AdministratorApps({ session, appInstall, appRow, currentTenancy 
           <SettingSwitch title={t("apps.strict.title")} description={t("apps.strict.body")} on={settings.strictNetwork} disabled={busy || loading}
             onChange={(on) => void saveSettings({ ...settings, strictNetwork: on })} data-app-strict={settings.strictNetwork ? "true" : "false"} />
           {settings.strictNetwork ? null : (
-            <AppStrictTenancies session={session} tenancies={tenancies} disabled={busy || loading} onChange={setTenancies} />
+            <AppStrictTenancies session={session} tenancies={tenancies.length > 1 ? serverTenancy : []} disabled={busy || loading} onChange={setTenancies} />
           )}
           <SettingSwitch title={t("apps.homeScreen.title")} description={t("apps.homeScreen.body")} on={!settings.homeScreenAppsOff} disabled={busy || loading}
             onChange={(on) => void saveSettings({ ...settings, homeScreenAppsOff: !on })} data-app-home-screen={settings.homeScreenAppsOff ? "false" : "true"} />
-          <AppOversightSettings session={session} tenancies={tenancies} disabled={busy || loading} onChange={setTenancies} />
+          <AppOversightSettings session={session} tenancies={serverTenancy} disabled={busy || loading} onChange={setTenancies} />
           {/* Where the allowed apps are chosen, on the row that asks for them (2026-11-05: a first administrator looked for it). */}
           <SettingRow title={t("apps.policy.title")} description={settings.installPolicy === "allowlist" ? (
             <span data-app-allowlist-hint>
@@ -537,9 +521,9 @@ export function AdministratorApps({ session, appInstall, appRow, currentTenancy 
           onClose={() => setSecretsFor(null)} />
       ) : null}
       {review || packages.reading ? (
-        <AppPackageReviewDialog session={session} review={review} reading={packages.reading} tenancies={tenancies} currentTenancy={currentTenancy} busy={busy}
+        <AppPackageReviewDialog review={review} reading={packages.reading} busy={busy}
           inTrash={Boolean(review) && installs.some((install) => install.appId === review?.appId && Boolean(install.removedAt))} error={reviewError}
-          onInstall={(acceptDataRemovals, grants, personCredentials) => void install(acceptDataRemovals, grants, personCredentials)}
+          onInstall={(acceptDataRemovals, personCredentials) => void install(acceptDataRemovals, personCredentials)}
           // Another file is chosen from the file window; a catalog's app is read again.
           onReadAgain={packages.reading?.source === "file" ? () => { packages.stop(); fileRef.current?.click(); } : packages.again}
           returnFocusRef={reviewOpener} onClose={() => { approvingRef.current = null; packages.stop(); setReview(null); }} />

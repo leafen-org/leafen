@@ -148,11 +148,12 @@
     "prepare": "금고 준비",
     "masterNote": "마스터 비밀번호는 리펜 비밀번호와 따로이고, 잊으면 아무도 되찾지 못합니다.",
     "prepared": "{{email}}(으)로 준비했습니다 · {{until}}까지",
-    "steps": {
-      "item1": "Bitwarden 앱 로그인 화면에서 ‘자체 호스팅’을 선택하고 위 서버 주소를 넣습니다.",
-      "item2": "‘계정 만들기’에서 이 이메일과 새 마스터 비밀번호를 정합니다.",
+    "signupSteps": {
+      "item1": "아래 ‘웹 금고에서 계정 만들기’를 눌러 이 이메일의 새 마스터 비밀번호를 정합니다.",
+      "item2": "Bitwarden 앱 로그인 화면에서 ‘자체 호스팅’을 선택하고 위 서버 주소를 넣습니다.",
       "item3": "그 이메일과 마스터 비밀번호로 로그인합니다."
     },
+    "makeAccount": "웹 금고에서 계정 만들기",
     "otherEmail": "다른 이메일로",
     "made_other": "{{email}} · {{date}}에 만듦 · 항목 {{count}}개",
     "devices": "기기",
@@ -164,7 +165,7 @@
     "resetWarning": "금고의 모든 항목이 지워지고 되돌릴 수 없습니다. 마스터 비밀번호를 잊었을 때만 쓰세요.",
     "resetConfirm": "지우기",
     "keep": "그대로 두기",
-    "footnote": "Bitwarden 앱이 접속하지 못하면 설정 → 서버 → 앱 → 금고의 사용량에서 ‘로그인 없이 열기’가 켜져 있어야 합니다. 서버 관리자가 켤 수 있습니다.",
+    "footnote": "Bitwarden 앱이 접속하지 못하면 서버 관리 → 앱 카탈로그 → 금고의 사용량에서 ‘로그인 없이 열기’가 켜져 있어야 합니다. 서버 관리자가 켤 수 있습니다.",
     "loading": "불러오는 중…",
     "noOrganization": "금고는 조직 안에서 씁니다. 조직의 워크스페이스에서 여세요.",
     "shared": "공유 금고",
@@ -297,8 +298,9 @@
       "lossKept": "리펜이 보관하지 않는 파일(SVG·HTML·빈 파일)",
       "lossKeptWhy": "옮기지 않음"
     },
+    "obsidianTitle": "Obsidian(Remotely Save)",
     "obsidianSteps": {
-      "item1": "옵시디언 커뮤니티 플러그인에서 Remotely Save를 설치하고 원격 서비스로 WebDAV를 고릅니다.",
+      "item1": "Obsidian 커뮤니티 플러그인에서 Remotely Save를 설치하고 원격 서비스로 WebDAV를 고릅니다.",
       "item2": "서버 주소에 아래 주소를, 사용자 이름과 비밀번호에 앱 비밀번호를 넣고, 인증 방식은 basic, 깊이(depth)는 ‘1만 지원’으로 둡니다.",
       "item3": "연결을 확인하고 동기화하면 \"내 파일\" 안에 보관함 이름의 폴더가 생깁니다. 에이전트는 이 앱의 도구로 노트를 찾고 읽습니다."
     },
@@ -336,6 +338,7 @@
     "unsaved": "아직 저장하지 않음",
     "notSaved": "저장하지 못함",
     "notSavedNotice": "파일을 저장하지 못했습니다. 다시 시도하세요.",
+    "printFailed": "인쇄하지 못했습니다. 다시 시도하세요.",
     "select": "선택"
   },
   "hwp-viewer": {
@@ -365,10 +368,10 @@
       "item1": "Evernote — 노트북의 ENEX 내보내기",
       "item2": "Logseq — 그래프 폴더(ZIP)",
       "item3": "SiYuan — data 폴더나 노트북의 .sy.zip 내보내기",
-      "item4": "Markdown 도구 — Obsidian 볼트나 Bear·Joplin·Craft·Roam 등의 Markdown 내보내기"
+      "item4": "Markdown 도구 — Obsidian 보관함이나 Bear·Joplin·Craft·Roam 등의 Markdown 내보내기"
     },
     "markdownPick": "Markdown 내보내기(.zip) 업로드하기",
-    "markdownLead": "Obsidian 볼트는 볼트 폴더를 ZIP으로 묶어 선택하세요. 다른 도구는 노트를 Markdown으로 내보내(Bear: 노트 내보내기 → Markdown이나 TextBundle, Joplin: 내보내기 → MD, Craft: 내보내기 → Markdown, Roam: 모두 내보내기 → Markdown) 폴더를 ZIP으로 묶어 선택하세요.",
+    "markdownLead": "Obsidian 보관함은 보관함 폴더를 ZIP으로 묶어 선택하세요. 다른 도구는 노트를 Markdown으로 내보내(Bear: 노트 내보내기 → Markdown이나 TextBundle, Joplin: 내보내기 → MD, Craft: 내보내기 → Markdown, Roam: 모두 내보내기 → Markdown) 폴더를 ZIP으로 묶어 선택하세요.",
     "markdownReading": "노트를 읽는 중… {{total}}개 중 {{done}}개",
     "markdownAgain": "전에 옮긴 내보내기입니다. 그사이 바뀐 것만 이어 옮깁니다.",
     "noMarkdown": "이 ZIP에 Markdown 노트(.md)가 없습니다.",
@@ -431,7 +434,7 @@
     "disconnect": "연결 끊기",
     "connected": "메일 주소와 API 토큰으로 연결했습니다.",
     "notConnected": "메일 주소와 API 토큰으로 계정을 연결하세요.",
-    "credentialsOff": "관리자가 먼저 이 앱에 계정 연결을 허용해야 합니다(설정 → 서버 → 앱의 이 앱 설정).",
+    "credentialsOff": "관리자가 먼저 이 앱에 계정 연결을 허용해야 합니다(서버 관리 → 앱 카탈로그의 이 앱 설정).",
     "credentialsMissing": "먼저 Confluence 계정을 연결하세요.",
     "load": "공간 불러오기",
     "loadingSpaces": "사이트의 공간을 읽는 중…",
@@ -586,11 +589,21 @@
     "printFailed": "인쇄하지 못함",
     "downloadFailed": "다운로드하지 못함",
     "openElsewhere": "다른 파일은 그 파일이 있는 페이지에서 엽니다. 이 창은 여기서 연 파일만 편집합니다.",
+    "newElsewhere": "새 문서는 리펜의 라이브러리 → 문서에서 “새 문서”로 만듭니다. 이 창은 여기서 연 파일만 편집합니다.",
     "exportElsewhere": "여기서는 다른 형식으로 내보낼 수 없습니다. 페이지에서 파일을 다운로드하거나, 인쇄해 PDF로 남기세요."
   },
   "outsideAddress": {
-    "administrator": "설정 → 서버 → 외부에서 접속에서 Tailscale(무료 공개 주소)을 켜면 리펜에 https 주소가 생기고, 이 주소도 그것으로 바뀝니다.",
-    "member": "서버 관리자가 설정 → 서버 → 외부에서 접속을 켜면 리펜에 https 주소가 생기고, 이 주소도 그것으로 바뀝니다. 서버 관리자에게 부탁하세요.",
+    "administrator": "서버 관리 → 외부에서 접속에서 Tailscale(무료 공개 주소)을 켜면 리펜에 https 주소가 생기고, 이 주소도 그것으로 바뀝니다.",
+    "member": "서버 관리자가 서버 관리 → 외부에서 접속을 켜면 리펜에 https 주소가 생기고, 이 주소도 그것으로 바뀝니다. 서버 관리자에게 부탁하세요.",
     "turnOn": "외부 접속 켜기"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "파일이 손상되었거나 PDF 문서가 아닙니다.",
+      "docx": "파일이 손상되었거나 Word 문서가 아닙니다.",
+      "pptx": "파일이 손상되었거나 PowerPoint 프레젠테이션이 아닙니다.",
+      "hangul": "파일이 손상되었거나 한글 문서가 아닙니다."
+    },
+    "next": "다운로드해서 다른 앱으로 열어 보세요."
   }
 }

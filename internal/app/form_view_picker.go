@@ -28,19 +28,19 @@ type formViewPickerItem struct {
 	ViewBlock    bool                  `json:"viewBlock,omitzero"`
 	SourceTitles []databaseSourceTitle `json:"sourceTitles,omitempty"`
 	// ContainerID is the database block the form's source is in on its
-	// page, which names the database at the end of the form's place, as
-	// Notion's open list ends it (seen 2026-11-24 in two tabs: "Page /
+	// page, which names the database at the end of the form's place ("Page /
 	// Database", a database of several sources by its own name).
 	ContainerID string `json:"containerId,omitempty"`
 }
 
 // readFormViewPicker lists the forms of the workspace a person can read, as
-// an open action offers them under "폼" with where each sits (Notion's,
-// seen 2026-11-02): a view of the form kind, on a page they may read that is
+// an open action offers them under "폼" with where each sits: a view of the
+// form kind, on a page they may read that is
 // out of the trash with every page above it, its database not in the trash,
-// by name.
+// by name — or, asked for those opened, the ones they opened lately, the
+// latest first (form_visits.go).
 // A form is named by its title where it has one, else its view's name, as
-// Notion's open list names "회의 신청" (seen 2026-11-05).
+// the open list names "회의 신청".
 const formViewPickerNameSQL = `COALESCE(NULLIF(trim(json_extract([[view]].[[config]], '$.leafenForm.title')), ''), [[view]].[[name]])`
 
 func readFormViewPicker(event *core.RequestEvent) error {
@@ -50,6 +50,9 @@ func readFormViewPicker(event *core.RequestEvent) error {
 	}
 	workspaceID := strings.TrimSpace(event.Request.PathValue("workspaceId"))
 	query := strings.TrimSpace(event.Request.URL.Query().Get("q"))
+	// One form by its view, as a saved open step names the form it opens.
+	viewID := strings.TrimSpace(event.Request.URL.Query().Get("view"))
+	opened := event.Request.URL.Query().Get("opened") == "1"
 	limit := formViewPickerDefaultLimit
 	if raw := strings.TrimSpace(event.Request.URL.Query().Get("limit")); raw != "" {
 		parsed, err := strconv.Atoi(raw)
@@ -58,7 +61,7 @@ func readFormViewPicker(event *core.RequestEvent) error {
 		}
 		limit = parsed
 	}
-	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength ||
+	if workspaceID == "" || len(workspaceID) > maxWorkspacePermissionIdentifierLength || len(viewID) > maxGraphIdentifierLength ||
 		utf8.RuneCountInString(query) > databaseContainerPickerMaximumQuery || limit < 1 || limit > formViewPickerMaximumLimit {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the form search.")
 	}
@@ -74,32 +77,37 @@ func readFormViewPicker(event *core.RequestEvent) error {
 	// all it offered.
 	judge := withAccessMemo(event.App)
 	readable := map[string]*core.Record{}
-	found, err := fillWindows(formViewPickerScanWindow, limit,
-		func(size int, last *formViewPickerCandidate) ([]formViewPickerCandidate, error) {
-			return readFormViewPickerWindow(event.App, workspace.OwnerID, workspaceID, query, size,
-				windowFillAfterNewest(last, func(candidate *formViewPickerCandidate) (int64, string) {
-					return candidate.Updated, candidate.ID
-				}))
-		},
-		func(candidate *formViewPickerCandidate) (bool, error) {
-			page, seen := readable[candidate.PageID]
-			if !seen {
-				// dropped read: a picker's list only; unread, the form isn't offered this time, never one closed
-				if auth, err := authorizePage(judge, user.Id, candidate.PageID, permissionWorkspaceRead); err == nil &&
-					auth.Workspace.OwnerID == workspace.OwnerID && auth.Workspace.WorkspaceID == workspaceID {
-					// Not a page in the trash or under one (loadPageTrashEffects).
-					_, trashed, err := loadPageTrashEffect(judge, candidate.PageID)
-					if err != nil {
-						return false, err
-					}
-					if !trashed {
-						page = auth.Page
-					}
+	keep := func(candidate *formViewPickerCandidate) (bool, error) {
+		page, seen := readable[candidate.PageID]
+		if !seen {
+			// dropped read: a picker's list only; unread, the form isn't offered this time, never one closed
+			if auth, err := authorizePage(judge, user.Id, candidate.PageID, permissionWorkspaceRead); err == nil &&
+				auth.Workspace.OwnerID == workspace.OwnerID && auth.Workspace.WorkspaceID == workspaceID {
+				// Not a page in the trash or under one (loadPageTrashEffects).
+				_, trashed, err := loadPageTrashEffect(judge, candidate.PageID)
+				if err != nil {
+					return false, err
 				}
-				readable[candidate.PageID] = page
+				if !trashed {
+					page = auth.Page
+				}
 			}
-			return page != nil, nil
-		})
+			readable[candidate.PageID] = page
+		}
+		return page != nil, nil
+	}
+	var found []formViewPickerCandidate
+	if opened {
+		found, err = readOpenedFormViews(event.App, user.Id, workspace.OwnerID, workspaceID, limit, keep)
+	} else {
+		found, err = fillWindows(formViewPickerScanWindow, limit,
+			func(size int, last *formViewPickerCandidate) ([]formViewPickerCandidate, error) {
+				return readFormViewPickerWindow(event.App, workspace.OwnerID, workspaceID, query, viewID, size,
+					windowFillAfterNewest(last, func(candidate *formViewPickerCandidate) (int64, string) {
+						return candidate.Updated, candidate.ID
+					}))
+			}, keep)
+	}
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't load the forms.", err)
 	}
@@ -159,12 +167,12 @@ type formViewPickerCandidate struct {
 }
 
 // readFormViewPickerWindow reads a window of the workspace's form views by
-// the name, their database not in the trash, newest first, after the one
-// ending where after says (windowFillAfterNewestSQL).
+// the name, or the one view named, their database not in the trash, newest
+// first, after the one ending where after says (windowFillAfterNewestSQL).
 func readFormViewPickerWindow(
-	app core.App, ownerID, workspaceID, query string, size int, after dbx.Params,
+	app core.App, ownerID, workspaceID, query, viewID string, size int, after dbx.Params,
 ) ([]formViewPickerCandidate, error) {
-	params := dbx.Params{"owner": ownerID, "workspaceId": workspaceID, "query": query, "limit": size}
+	params := dbx.Params{"owner": ownerID, "workspaceId": workspaceID, "query": query, "viewId": viewID, "limit": size}
 	for key, value := range after {
 		params[key] = value
 	}
@@ -174,6 +182,7 @@ func readFormViewPickerWindow(
 		FROM {{leafen_database_views}} AS [[view]]
 		WHERE [[view]].[[owner]] = {:owner} AND [[view]].[[workspace_id]] = {:workspaceId} AND [[view]].[[type]] = 'form'
 			AND ({:query} = '' OR instr(lower(` + formViewPickerNameSQL + `), lower({:query})) > 0)
+			AND ({:viewId} = '' OR [[view]].[[id]] = {:viewId})
 			AND ` + databaseSourceNotTrashedSQL("[[view]].[[data_source_id]]") + `
 			AND ` + windowFillAfterNewestSQL("[[view]].[[updated]]", "[[view]].[[id]]") + `
 		ORDER BY [[view]].[[updated]] DESC, [[view]].[[id]] LIMIT {:limit}

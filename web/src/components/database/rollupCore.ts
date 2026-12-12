@@ -24,6 +24,7 @@ import {
   type RollupBudget,
   type RollupResult,
 } from "./rollupPolicy";
+import { rollupTargetTypeKeptDiffers } from "./rollupTargetType";
 
 export interface RollupProperty {
   id: string;
@@ -200,6 +201,8 @@ export function evaluateRollupCore<T = RollupResult>(
   const ctx = boundedContext(context, bounds, budget);
   const relationProp = sourceProps.find((item) => item.id === prop.config?.rollupRelationPropertyId);
   if (!relationProp) return "";
+  // Its rolled-up property's type changed since it was chosen: empty, as the server reads it (rollupTargetType.ts).
+  if (rollupTargetTypeKeptDiffers(prop.config, targetProps.find((item) => item.id === prop.config?.rollupTargetPropertyId))) return "";
   const firstPages = relatedPages(row, relationProp, ctx);
   admitPages(firstPages, bounds);
   const fn = rollupShownFunction(prop.config) ?? "show_original";
@@ -210,7 +213,7 @@ export function evaluateRollupCore<T = RollupResult>(
   const firstTarget = targetProps.find((item) => item.id === prop.config?.rollupTargetPropertyId);
   // A relation rolled up is counted row by row as its pages, untitled ones
   // too: a row relating to none is empty, and the count of values and the
-  // different values are of the pages, as Notion's (seen 2026-11-12).
+  // different values are of the pages.
   if (firstTarget?.type === "relation" && RELATION_COUNTS.has(fn)) {
     const lists = firstPages.map((page) => relatedPages(page, firstTarget, ctx).map((related) => related.id));
     const present = lists.filter((list) => list.length > 0).length;
@@ -246,18 +249,17 @@ export function evaluateRollupCore<T = RollupResult>(
     const groups = (resolved.targetProp?.config as { statusGroups?: { id?: unknown; optionIds?: unknown }[] } | null | undefined)?.statusGroups;
     const options = groups?.find((group) => group.id === statusGroup)?.optionIds;
     const inGroup = Array.isArray(options) ? values.filter((value) => options.includes(value)).length : 0;
-    // A group's count reads as it out of all, "2/4", "0/0" over none, as Notion's (seen 2026-11-12).
+    // A group's count reads as it out of all, "2/4", "0/0" over none.
     if (countGroup) return boundedString(`${inGroup}/${values.length}`, bounds, budget);
     if (!values.length) return "";
     return boundedString(rollupGroupPercent(inGroup, values.length), bounds, budget);
   }
-  // A list's items count each (a multi-select's options, a file list's files), as Notion's (seen 2026-11-12).
+  // A list's items count each (a multi-select's options, a file list's files).
   if (fn === "count_values") return presentValues.reduce<number>((total, value) => total + (Array.isArray(value) ? value.filter(valueIsPresent).length : 1), 0);
   if (fn === "empty") return countedValues.length - presentValues.length;
   if (fn === "not_empty") return presentValues.length;
-  // A share of nothing is empty, as Notion shows it (seen 2026-10-04); a
-  // share of checkboxes alone, which it doesn't count, shows them (seen
-  // 2026-11-12).
+  // A share of nothing is empty; a share of checkboxes alone, which it
+  // doesn't count, shows them.
   const percent = fn === "percent_empty" || fn === "percent_not_empty";
   if (percent && !countedValues.length && values.length) return originals();
   if (fn === "percent_empty") {
@@ -287,8 +289,7 @@ export function evaluateRollupCore<T = RollupResult>(
     const number = Number(value);
     if (Number.isFinite(number)) numbers.push(number);
   }
-  // Nothing to add up is 0 for a sum and a median, and empty for the others,
-  // as Notion shows (seen 2026-10-03 over a relation to nothing).
+  // Nothing to add up is 0 for a sum and a median, and empty for the others.
   if (fn === "sum") return numbers.reduce((sum, value) => sum + value, 0);
   if (fn === "average") {
     return numbers.length ? numbers.reduce((sum, value) => sum + value, 0) / numbers.length : "";

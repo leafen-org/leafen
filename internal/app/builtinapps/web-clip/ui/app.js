@@ -19,7 +19,9 @@ const template = JSON.stringify({
 let table = null;
 let clips = [];
 let error = "";
-let message = "";
+// What a copy says, at the screen's foot. Only that line changes: drawing the
+// screen again would lose the place and the focus of the person copying.
+const status = h("p", { class: "status", role: "status" });
 
 async function copy(text) {
   try {
@@ -31,8 +33,8 @@ async function copy(text) {
     document.execCommand("copy");
     field.remove();
   }
-  message = w.copied;
-  render();
+  status.textContent = w.copied;
+  if (!status.isConnected) root.append(status);
 }
 
 function copyRow(value, label) {
@@ -90,7 +92,7 @@ function render() {
     error ? h("div", { class: "error", role: "alert" }, error) : null,
     connectBox(),
     recentBox(),
-    message ? h("p", { class: "status", role: "status" }, message) : null,
+    status.textContent ? status : null,
   ].filter(Boolean));
 }
 

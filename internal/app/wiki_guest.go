@@ -5,12 +5,11 @@ import (
 )
 
 // Turning a page into a wiki, or a wiki back into a page, takes the page's
-// full access, a member's and a guest's alike, as Notion's does (seen
-// 2026-11-28 in Chrome, two tabs at different times: a guest given full
-// access had "더 보기 › 위키로 전환", which made the wiki, and its "위키 전환
-// 취소" undid it, while one given edit had no such row; 2026-12-03: a member
-// given edit had it in neither the page's "더 보기" nor its sidebar row's
-// menu, while one with full access had it in both). admitWikiMutation asks it
+// full access, a member's and a guest's alike: a guest given full access has
+// "더 보기 › 위키로 전환", which makes the wiki, and its "위키 전환 취소"
+// undoes it, while one given edit has no such row; a member given edit has it
+// in neither the page's "더 보기" nor its sidebar row's menu, while one with
+// full access has it in both. admitWikiMutation asks it
 // of the page's widest role (page_access_policy.go), the one the page menu
 // reads (pageReaderChrome.ts's pageMenuGuestRows); one without it is answered
 // as for a page they can't change. Once admitted, the change carries on for

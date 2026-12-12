@@ -80,14 +80,13 @@ export function useRowPagesOutsideList(session: Session, workspaceId: string | n
 }
 
 /**
- * A database's row or template among favorites, as Notion's sidebar lists
- * it (seen 2026-10-30, 2026-10-31): a page's row — its icon, turning "›"
+ * A database's row or template among favorites: a page's row — its icon, turning "›"
  * under the pointer to show the pages inside it ("하위 페이지 없음" with
  * none), "+" to add one there and "⋯"; pressing it opens the row full in
  * its database, or the template in its window. Its "⋯" is a favorite page's
  * menu: 즐겨찾기 해제, copy link, rename, move — the pages' "옮기기" popover
- * where the menu was, moving the row as its database's menu does — archive
- * (Notion's, seen 2026-11-30 in two tabs), open in a new tab or a side peek,
+ * where the menu was, moving the row as its database's menu does — archive,
+ * open in a new tab or a side peek,
  * and who edited it last. It opens where the
  * library's would (libraryRowHref) — a People row as its person's profile,
  * in a peek too — and its link is copied as the library's (libraryRowLink).
@@ -122,6 +121,8 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
   // Moved, the row leaves the open page's databases at the press (DatabaseRowMovePopover's way).
   const store = useOpenPageGraphStore();
   const [snapshot, setSnapshot] = useState<DatabaseRowPageSnapshot | null>(null);
+  // Which opening of the menu the snapshot was read for: an earlier one's edit and time are not shown again.
+  const openings = useRef(0), [readFor, setReadFor] = useState(0);
   const moreRef = useRef<HTMLButtonElement>(null), rowRef = useRef<HTMLDivElement>(null);
   // A rename a right press's menu opened gives the row the focus back as it closes (focusRowAfterRename).
   const renamePressed = useRef(false);
@@ -142,22 +143,28 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
     showPageBlockHalo(page.id);
     return () => keepPageBlockHaloUntilPress(page.id);
   }, [menuOpen, page.id]);
-  // The menu reads the row as it opens: whether the person may change it, and who edited it last.
+  // The menu reads the row as it opens: whether the person may change it, and who edited it last — the foot
+  // waiting for this opening's read, as on the first, not showing the last opening's edit and time meanwhile.
   async function openMenu(at: { x: number; y: number; rightPress?: boolean }) {
+    const opening = ++openings.current;
     setMenu(at);
     try { setSnapshot(await readDatabaseRowPage(session, page.id, { limit: 1 })); } catch { setSnapshot(null); }
+    if (openings.current === opening) setReadFor(opening);
   }
   // "보관" shows the row archived at the press on the page open beside, as
-  // the row's own menu does, and goes back if the server refuses.
+  // the row's own menu does, says so at once — its "보관 취소" waiting for the
+  // write — and goes back, the notice with it, if the server refuses.
   function setArchived(archived: boolean) {
     setMenu(null);
     const release = holdRowsShown(store, withRowsArchived(new Set([page.id]), archived, session.user.id), withRowsAsDrawn(rowsDrawn(store, [page.id])));
-    void writeRowPage(session, page.id, archived ? "archive" : "unarchive").then(() => {
+    const writing = writeRowPage(session, page.id, archived ? "archive" : "unarchive"), said = t("rowMenu:toast.archivedPage");
+    if (archived) toast?.notify(said, "default", { label: t("pageArchive:unarchive"), onClick: () => { void writing.then(() => setArchived(false), () => undefined); } });
+    void writing.then(() => {
       release();
       setSnapshot(null);
-      if (archived) toast?.notify(t("rowMenu:toast.archivedPage"), "default", { label: t("pageArchive:unarchive"), onClick: () => setArchived(false) });
     }, (error: unknown) => {
       release(true);
+      if (archived) toast?.dismissMessage(said);
       toast?.notify(heldRefusalReason(error) || t(archived ? "rowMenu:toast.couldntArchivePage" : "rowMenu:toast.couldntUnarchivePage"), "error");
     });
   }
@@ -261,6 +268,7 @@ function FavoriteRowPage({ page, template, href, link, person, session, sharedFa
       </div>
       {menu ? (
         <FavoriteRowPageMenu anchor={menu} page={page} canEdit={canEdit} snapshot={snapshot} favorite={favorite} guest={guest}
+          editedShown={readFor === openings.current}
           onClose={() => setMenu(null)} onFavorite={() => void toggleFavorite()}
           onCopyLink={() => {
             setMenu(null);
@@ -334,8 +342,8 @@ function sameRowName(left: RowName, right: RowName) {
   return sameTitle({ title: left.title, spans: left.titleSpans }, { title: right.title, spans: right.titleSpans });
 }
 
-function FavoriteRowPageMenu({ anchor, page, canEdit, snapshot, favorite, guest, onClose, onFavorite, onCopyLink, onRename, onMove, onArchive, onOpenInNewTab, onOpenInSidePeek }: {
-  anchor: { x: number; y: number }; page: Page; canEdit: boolean; snapshot: DatabaseRowPageSnapshot | null; favorite: boolean; guest: boolean;
+function FavoriteRowPageMenu({ anchor, page, canEdit, snapshot, editedShown, favorite, guest, onClose, onFavorite, onCopyLink, onRename, onMove, onArchive, onOpenInNewTab, onOpenInSidePeek }: {
+  anchor: { x: number; y: number }; page: Page; canEdit: boolean; snapshot: DatabaseRowPageSnapshot | null; editedShown: boolean; favorite: boolean; guest: boolean;
   onClose(): void; onFavorite(): void; onCopyLink(): void; onRename(): void; onMove(at: MovePopoverAnchor | null): void; onArchive?: () => void;
   onOpenInNewTab(): void; onOpenInSidePeek(): void;
 }) {
@@ -353,7 +361,7 @@ function FavoriteRowPageMenu({ anchor, page, canEdit, snapshot, favorite, guest,
         onClick={(event) => event.stopPropagation()}>
         <RowMenuSidebarActions busy={false} canEdit={canEdit} favorite={favorite} favoritesList lockedForMe={false} page={page} guest={guest}
           guestRows={guest ? GUEST_ROW_PAGE_ROWS : undefined} move={guest ? GUEST_ROW_PAGE_MOVE : move}
-          edited={editorId ? { name: personName(editorId) || "", editorId, at: snapshot?.row.updatedAt } : undefined}
+          edited={editorId && editedShown ? { name: personName(editorId) || "", editorId, at: snapshot?.row.updatedAt } : undefined}
           archiveState={snapshot?.row.archivedAt ? "archived" : "active"} onArchive={onArchive}
           onCopyLink={onCopyLink} onDuplicate={() => {}} onFavorite={onFavorite} onMove={() => onMove(movePopoverAnchorOf(menuRef.current))}
           onOpenInNewTab={onOpenInNewTab}

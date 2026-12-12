@@ -3,10 +3,10 @@ import { request } from "@/apiTransport";
 import type { Session } from "@/types";
 
 /**
- * An uploaded video's still before it plays, as Notion's (seen 2026-11-07:
- * its server makes a 640 × 360 JPEG of about the first second and gives it
- * as the video's poster), so a video that opens on black isn't a black box.
- * Leafen's server reads no video: the browser holding the video makes the
+ * An uploaded video's still before it plays (a 640 × 360 JPEG of about the
+ * first second, given as the video's poster), so a video that opens on
+ * black isn't a black box. Leafen's server reads no video: the browser
+ * holding the video makes the
  * still — the uploader's from the file it sent, else the first editor's to
  * show the video without one — and the server keeps it with the video
  * (product_file_poster.go), read with ?poster=1 on the video's address.
@@ -17,8 +17,8 @@ const POSTER_AT_SECONDS = 1;
 const POSTER_QUALITY = 0.82;
 const POSTER_WAIT_MS = 20_000;
 // WebKit (Safari, the Mac and iPhone apps) draws nothing of a video it hasn't
-// shown the first time it is drawn, its frame ready a moment later (seen
-// 2026-11-12 in the Mac app: a clear canvas at "seeked", kept as a black
+// shown the first time it is drawn, its frame ready a moment later (in
+// the Mac app: a clear canvas at "seeked", kept as a black
 // still; the frame there 100ms on): the frame is drawn again until it comes.
 const FRAME_RETRY_MS = 50;
 const FRAME_TRIES = 40;

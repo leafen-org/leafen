@@ -37,7 +37,8 @@ export function isFormViewProperty(
 
 /**
  * A property a form offers as a question: one it answers, but not a status,
- * which Notion's form neither makes a question of nor lists (seen 2026-11-02);
+ * which a form neither makes a question of nor lists, as a status is the
+ * team's to set, not the respondent's;
  * a status question an older form holds is still answered.
  */
 export function isFormQuestionOffered(
@@ -69,7 +70,7 @@ export function createFormQuestion(
 /**
  * A question for a property the database already has, picked from "기존 속성",
  * keeps its own name: renaming it leaves the property's, until "속성 이름과
- * 동기화" is turned on (Notion's, seen 2026-11-12); a new question's property
+ * 동기화" is turned on; a new question's property
  * takes its name.
  */
 export function createExistingFormQuestion(property: DbProperty, position: number): FormViewQuestion {
@@ -79,8 +80,8 @@ export function createExistingFormQuestion(property: DbProperty, position: numbe
 /**
  * A question in step with its property is named by it, unless it keeps its
  * own name: renaming the property leaves that, while renaming the question
- * still renames the property, as Notion's API form "Title" question (seen
- * 2026-11-12: "Title" over the property "이름", then "PropA", sync on).
+ * still renames the property ("Title" over the property "이름", then
+ * "PropA", sync on).
  */
 export function formQuestionLabel(
   question: FormViewQuestion,
@@ -110,7 +111,7 @@ export function absoluteFormUrl(token: string) {
   return typeof window === "undefined" ? href : serverUrl(href);
 }
 
-/** A question takes a condition group when its answer is a choice or a checkbox, as Notion's menu offers it (seen 2026-11-05). */
+/** A question takes a condition group when its answer is a choice or a checkbox. */
 export function formQuestionTakesCondition(type: PropertyType | undefined) {
   return type === "select" || type === "status" || type === "multi_select" || type === "checkbox";
 }
@@ -209,7 +210,7 @@ export function formTreeReplace(tree: readonly FormQuestionNode[], id: string, c
   }]);
 }
 
-/** Whether a question's property fixes how many it takes: a relation of one page (Notion's "제한"). */
+/** Whether a question's property fixes how many it takes: a relation of one page ("제한"). */
 export function formQuestionMostFixed(property: { type: string; config?: unknown }) {
   return property.type === "relation" && (property.config as { limit?: unknown } | null | undefined)?.limit === 1;
 }
@@ -217,7 +218,7 @@ export function formQuestionMostFixed(property: { type: string; config?: unknown
 /**
  * The most answers a question takes: its own most, held to its relation's
  * own limit — a relation of one page takes one, its "최대 선택 항목 수" set
- * at 1, as Notion's (seen 2026-11-06).
+ * at 1.
  */
 export function formQuestionMostSelections(question: { maxSelections?: number }, property: { type: string; config?: unknown }) {
   return formQuestionMostFixed(property) ? 1 : question.maxSelections;

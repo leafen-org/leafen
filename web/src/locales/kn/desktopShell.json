@@ -11,18 +11,11 @@
       "hide": "Leafen ಮರೆಮಾಡಿ",
       "hideOthers": "ಇತರರನ್ನು ಮರೆಮಾಡಿ",
       "showAll": "ಎಲ್ಲವನ್ನೂ ತೋರಿಸಿ",
-      "quitWithoutSavingTabs": "ಟ್ಯಾಬ್ಗಳನ್ನು ಉಳಿಸದೆ ನಿರ್ಗಮಿಸಿ",
-      "quit": "ನಿರ್ಗಮಿಸಿ",
-      "exitWithoutSavingTabs": "ಟ್ಯಾಬ್ಗಳನ್ನು ಉಳಿಸದೆ ನಿರ್ಗಮಿಸಿ",
-      "exit": "ನಿರ್ಗಮಿಸಿ"
+      "quit": "ನಿರ್ಗಮಿಸಿ"
     },
     "file": {
       "title": "ಫೈಲ್",
-      "newTab": "ಹೊಸ ಟ್ಯಾಬ್",
-      "newWindow": "ಹೊಸ ವಿಂಡೋ",
-      "reopenClosedTab": "ಕೊನೆಯದಾಗಿ ಮುಚ್ಚಿದ ಟ್ಯಾಬ್ ಮರುತೆರೆಯಿರಿ",
-      "closeTab": "ಟ್ಯಾಬ್ ಮುಚ್ಚಿ",
-      "print": "ಮುದ್ರಿಸಿ…"
+      "closeWindow": "ವಿಂಡೋ ಮುಚ್ಚಿ"
     },
     "edit": {
       "title": "ಸಂಪಾದಿಸಿ",
@@ -30,8 +23,6 @@
       "redo": "ಮತ್ತೆ ಮಾಡಿ",
       "cut": "ಕತ್ತರಿಸಿ",
       "copy": "ನಕಲಿಸಿ",
-      "copyPageLink": "ಪ್ರಸ್ತುತ ಪುಟದ ಲಿಂಕ್ ನಕಲಿಸಿ",
-      "copyPageName": "ಪ್ರಸ್ತುತ ಪುಟದ ಹೆಸರು ನಕಲಿಸಿ",
       "paste": "ಅಂಟಿಸಿ",
       "pasteAndMatchStyle": "ಅಂಟಿಸಿ ಮತ್ತು ಶೈಲಿ ಹೊಂದಿಸಿ",
       "selectAll": "ಎಲ್ಲವನ್ನೂ ಆಯ್ಕೆಮಾಡಿ",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "ವೀಕ್ಷಣೆ",
-      "reload": "ಮರುಲೋಡ್ ಮಾಡಿ",
-      "forceReload": "ಬಲವಂತವಾಗಿ ಮರುಲೋಡ್ ಮಾಡಿ",
-      "developerTools": "ಡೆವಲಪರ್ ಪರಿಕರಗಳನ್ನು ಟಾಗಲ್ ಮಾಡಿ",
-      "sidebar": "ಸೈಡ್ಬಾರ್ ತೋರಿಸಿ/ಮರೆಮಾಡಿ",
-      "zoomIn": "ಜೂಮ್ ಇನ್ ಮಾಡಿ",
-      "zoomOut": "ಜೂಮ್ ಔಟ್ ಮಾಡಿ",
-      "actualSize": "ನೈಜ ಗಾತ್ರ",
-      "fullScreen": "ಪೂರ್ಣ ಪರದೆ ಟಾಗಲ್ ಮಾಡಿ"
-    },
-    "history": {
-      "title": "ಇತಿಹಾಸ",
-      "back": "ಹಿಂದೆ",
-      "forward": "ಮುಂದೆ"
+      "developerTools": "ಡೆವಲಪರ್ ಪರಿಕರಗಳನ್ನು ಟಾಗಲ್ ಮಾಡಿ"
     },
     "window": {
       "title": "ವಿಂಡೋ",
       "minimize": "ಕನಿಷ್ಠಗೊಳಿಸಿ",
       "zoom": "ಜೂಮ್",
-      "maximize": "ಗರಿಷ್ಠಗೊಳಿಸಿ",
-      "previousTab": "ಹಿಂದಿನ ಟ್ಯಾಬ್ ತೋರಿಸಿ",
-      "nextTab": "ಮುಂದಿನ ಟ್ಯಾಬ್ ತೋರಿಸಿ",
       "bringAllToFront": "ಎಲ್ಲವನ್ನೂ ಮುಂಭಾಗಕ್ಕೆ ತನ್ನಿ"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Explorer ನಲ್ಲಿ ಲಾಗ್ಗಳನ್ನು ತೋರಿಸಿ",
       "openConsole": "ಕನ್ಸೋಲ್ ತೆರೆಯಿರಿ",
       "documentation": "ಸಹಾಯ ಮತ್ತು ದಾಖಲೆಗಳನ್ನು ತೆರೆಯಿರಿ",
-      "whatsNewMac": "macOS ಗಾಗಿ Leafen ನ ಹೊಸ ವಿಷಯಗಳನ್ನು ತೆರೆಯಿರಿ",
-      "whatsNewWindows": "Windows ಗಾಗಿ Leafen ನಲ್ಲಿ ಹೊಸದೇನಿದೆ ಎಂಬುದನ್ನು ತೆರೆಯಿರಿ"
+      "whatsNewMac": "macOS ಗಾಗಿ Leafen ನ ಹೊಸ ವಿಷಯಗಳನ್ನು ತೆರೆಯಿರಿ"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "ಈ ವರ್ಕ್ಸ್ಪೇಸ್ ಸರ್ವ್ ಆಗುತ್ತಿದೆ",
+    "open": "Leafen ತೆರೆಯಿರಿ",
     "toggleCommandSearch": "ಕಮಾಂಡ್ ಹುಡುಕಾಟ ಟಾಗಲ್ ಮಾಡಿ",
     "changeCommandSearchKey": "ಕಮಾಂಡ್ ಹುಡುಕಾಟ ಶಾರ್ಟ್ಕಟ್ ಬದಲಾಯಿಸಿ",
     "menuBarIcon": "ಮೆನು ಬಾರ್ನಲ್ಲಿ Leafen ತೋರಿಸಿ",
@@ -97,37 +73,10 @@
     "keepInBackground": "ಹಿನ್ನೆಲೆಯಲ್ಲಿ ಇರಿಸಿ",
     "showImmediately": "ತಕ್ಷಣ ತೋರಿಸಿ"
   },
-  "tabs": {
-    "newTab": "ಹೊಸ ಟ್ಯಾಬ್",
-    "newTabTip": "ಹೊಸ ಟ್ಯಾಬ್",
-    "back": "ಹಿಂದೆ",
-    "forward": "ಮುಂದೆ",
-    "openSidebar": "ಸೈಡ್ಬಾರ್ ತೆರೆಯಿರಿ",
-    "closeSidebar": "ಸೈಡ್ಬಾರ್ ಮುಚ್ಚಿ",
-    "closeTab": "{{title}} ಟ್ಯಾಬ್ ಮುಚ್ಚಿ",
-    "untitled": "ಟ್ಯಾಬ್",
-    "appMenu": "ಆ್ಯಪ್ ಮೆನು",
-    "inbox": "ಇನ್ಬಾಕ್ಸ್",
-    "compose": "ಹೊಸ",
-    "newPage": "ಹೊಸ ಪುಟ",
-    "untitledGroup": "ಶೀರ್ಷಿಕೆಯಿಲ್ಲದ ಗುಂಪು",
-    "groupHead_one": "{{name}}, {{count}} ಟ್ಯಾಬ್",
-    "groupHead_other": "{{name}}, {{count}} ಟ್ಯಾಬ್ಗಳು",
-    "expandGroup": "{{name}} ವಿಸ್ತರಿಸಿ",
-    "collapseGroup": "{{name}} ಸಂಕುಚಿಸಿ"
-  },
-  "caption": {
-    "minimize": "ಕನಿಷ್ಠಗೊಳಿಸಿ",
-    "maximize": "ಗರಿಷ್ಠಗೊಳಿಸಿ",
-    "restore": "ಮರುಸ್ಥಾಪಿಸಿ",
-    "close": "ಮುಚ್ಚಿ"
-  },
   "text": {
     "addToDictionary": "ನಿಘಂಟಿಗೆ ಸೇರಿಸಿ",
     "disableSpellCheck": "ಕಾಗುಣಿತ ಪರಿಶೀಲನೆ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ",
     "enableSpellCheck": "ಕಾಗುಣಿತ ಪರಿಶೀಲನೆ ಸಕ್ರಿಯಗೊಳಿಸಿ",
-    "openLinkInNewTab": "ಹೊಸ ಟ್ಯಾಬ್‌ನಲ್ಲಿ ಲಿಂಕ್ ತೆರೆಯಿರಿ",
-    "openLinkInNewWindow": "ಹೊಸ ವಿಂಡೋದಲ್ಲಿ ಲಿಂಕ್ ತೆರೆಯಿರಿ",
     "openLinkInBrowser": "ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಲಿಂಕ್ ತೆರೆಯಿರಿ",
     "copyEmail": "ಇಮೇಲ್ ವಿಳಾಸ ನಕಲಿಸಿ",
     "copyLink": "ಲಿಂಕ್ ನಕಲಿಸಿ",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen ತನ್ನ ವಿಂಡೋ ತೆರೆಯಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ: {{error}}",
     "webviewMissing": "Leafen ತನ್ನ ವಿಂಡೋ ತೆರೆಯಲು Microsoft Edge WebView2 Runtime ಬೇಕು. ಅದನ್ನು ನೀಡುವ ಪುಟ ತೆರೆಯಲು ಸರಿ ಆಯ್ಕೆಮಾಡಿ, ಅದನ್ನು ಸ್ಥಾಪಿಸಿ, ನಂತರ Leafen ಅನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ."
+  },
+  "systemAsk": {
+    "location": "ಸ್ಥಳವೊಂದಕ್ಕೆ “ಪ್ರಸ್ತುತ ಸ್ಥಳ” ಆಯ್ಕೆ ಮಾಡಿದಾಗ ಮಾತ್ರ Leafen ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಬಳಸುತ್ತದೆ.",
+    "camera": "ಸರ್ವರ್‌ನ QR ಕೋಡ್ ಸ್ಕ್ಯಾನ್ ಮಾಡಲು ಆಯ್ಕೆ ಮಾಡಿದಾಗ ಮಾತ್ರ Leafen ಕ್ಯಾಮೆರಾ ಬಳಸುತ್ತದೆ.",
+    "faceId": "ಈ ಫೋನ್‌ನಲ್ಲಿರುವ Leafen ಗೆ ಮತ್ತೆ ಸೈನ್ ಇನ್ ಆದಾಗ ಮಾತ್ರ Leafen Face ID ಬಳಸುತ್ತದೆ."
   }
 }

@@ -5,9 +5,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A page's own made and deleted lines say where it is as Notion's do, read
-// when the line is shown, not when it was written (seen 2026-11-17 03:4x–03:5x
-// in the free test workspace's '모든 워크스페이스 업데이트', in two tabs):
+// A page's own made and deleted lines say where it is, read when the line
+// is shown, not when it was written:
 //   - a page at the top that everyone in the workspace is given — its general
 //     access the workspace — is "워크스페이스에 〈x〉 페이지를 생성했습니다" /
 //     "워크스페이스의 〈x〉 페이지를 삭제했습니다": a private page given the

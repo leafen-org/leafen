@@ -48,17 +48,16 @@ function colorLabel(color: ConditionalColor) {
 }
 
 /**
- * A view's conditional colors in a phone's settings sheet, as Notion's (seen
- * 2026-10-24 at 375px): each setting under its gray "색상 설정 1" in a white
- * group — its property, fixed; its condition ("값과 동일한 데이터 ›", picked in
- * the "비교 연산자" half sheet) and its value ("Won ›" on a screen of options,
- * "15 편집 ⊗" typed in the row), as a filter rule's rows; its color (the paint
- * roller's "일치 옵션 ›", or a swatch's "초록색 배경 ›"), picked in the "색상
- * 선택" half sheet; in a table "적용 대상: 전체 행 ›"; and red "색상 설정
- * 삭제" — then "+ 더 추가하기" in a white button, asking first for the property
- * a new setting colors by. A setting with several
- * conditions, or one on another property, has them in a line, on a screen of
- * their own as the advanced filter's.
+ * A view's conditional colors in a phone's settings sheet: each setting
+ * under its gray "색상 설정 1" in a white group — its property, fixed; its
+ * condition ("값과 동일한 데이터 ›", picked in the "비교 연산자" half sheet) and its
+ * value ("Won ›" on a screen of options, "15 편집 ⊗" typed in the row), as a
+ * filter rule's rows; its color (the paint roller's "일치 옵션 ›", or a swatch's
+ * "초록색 배경 ›"), picked in the "색상 선택" half sheet; in a table "적용 대상: 전체 행 ›";
+ * and red "색상 설정 삭제" — then "+ 더 추가하기" in a white button, asking first for
+ * the property a new setting colors by. A setting with several conditions,
+ * or one on another property, has them in a line, on a screen of their own
+ * as the advanced filter's.
  */
 export function ConditionalColorSheet({ view, settings, dbProperties, addable, filterSnapshot, onCommit, onAdd }: {
   view: GraphView;
@@ -144,10 +143,10 @@ export function ConditionalColorSheet({ view, settings, dbProperties, addable, f
 }
 
 /**
- * A setting's color in Notion's "색상 선택" half sheet (seen 2026-10-24 at
- * 375px): for a property with option colors, "일치 옵션" with the paint roller
- * and a switch — off, the pages take none; then each color's swatch and name,
- * "기본 배경" (none) first, the chosen one checked; picking one closes it.
+ * A setting's color in a "색상 선택" half sheet: for a property with
+ * option colors, "일치 옵션" with the paint roller and a switch — off, the pages
+ * take none; then each color's swatch and name, "기본 배경" (none) first, the
+ * chosen one checked; picking one closes it.
  */
 function ColorSheet({ setting, property, onPick, onClose }: {
   setting: ConditionalColorSetting;
@@ -183,9 +182,9 @@ function ColorSheet({ setting, property, onPick, onClose }: {
 }
 
 /**
- * The property a new setting colors by, in Notion's "속성 선택" half sheet
- * (seen 2026-10-24 at 375px): a search field, then each property's icon and
- * name; picking one adds the setting.
+ * The property a new setting colors by, in a "속성 선택" half sheet: a
+ * search field, then each property's icon and name; picking one adds the
+ * setting.
  */
 export function ConditionalColorPropertySheet({ properties, onPick, onClose }: {
   properties: DbProperty[];

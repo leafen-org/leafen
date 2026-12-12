@@ -4,9 +4,8 @@ import { personProfileHref } from "@/lib/peopleProfiles";
 import { replaceRoute } from "@/lib/router";
 
 /**
- * A People row's page is its person's profile, as Notion's person page is
- * one page — "People / 〈이름〉", their cover, picture, activity and pages
- * (seen 2026-11-15 opening a person mention) — whatever opens it. Where a
+ * A People row's page is its person's profile — "People / 〈이름〉", their cover, picture, activity and pages
+ * — whatever opens it. Where a
  * row's page would show one (`person`, the server's mark of a People row) —
  * a favourite, a relation, a button's "열기", its link — the profile opens
  * in its place: full where the row would open full, else in the same peek —

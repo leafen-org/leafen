@@ -10,6 +10,8 @@
   "editProperty": "ಗುಣಲಕ್ಷಣ ಸಂಪಾದಿಸಿ",
   "verified": "ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
   "verifiedUntil": "{{date}} ವರೆಗೆ",
+  "verifiedForTip": "<name>{{name}}</name> ಅವರು {{start}} ರಿಂದ {{end}} ({{time}}) ವರೆಗೆ ಪರಿಶೀಲಿಸಿದ್ದಾರೆ",
+  "verifiedOnTip": "<name>{{name}}</name> ಅವರು {{date}} ರಂದು ಪರಿಶೀಲಿಸಿದ್ದಾರೆ",
   "verificationFilterVerified": "ಪರಿಶೀಲಿಸಲಾಗಿದೆ",
   "verificationFilterExpired": "ಅವಧಿ ಮುಗಿದಿದೆ",
   "verificationFilterEmpty": "ಖಾಲಿ",

@@ -1,8 +1,8 @@
 import type { AutomationAction, EditPagesAutomationAction, OpenPageAutomationAction } from "@/lib/types";
 
 /**
- * A later step uses what an earlier step of the same automation gives, as
- * Notion's (seen 2026-12-03 and 2026-12-04): "페이지, 양식 또는 URL 열기" and
+ * A later step uses what an earlier step of the same automation gives:
+ * "페이지, 양식 또는 URL 열기" and
  * "페이지 편집 위치" offer, under "이 자동화에서 검색", the page each earlier
  * "페이지 추가 위치" step adds — "❶ 페이지 추가됨", "〈its database〉에" under
  * it — in a page's button, a database's button and a database's automation,
@@ -11,11 +11,9 @@ import type { AutomationAction, EditPagesAutomationAction, OpenPageAutomationAct
  * by its ID, so moving steps keeps what it names; while that step isn't
  * before it, it reads unset without a warning — an open keeping where it
  * opens, an edit its changes under "페이지 전체 ⌄ 편집 데이터 소스 선택 ⌄ 에서"
- * (seen 2026-12-04 in two tabs) — and it names the page again once the step
+ * — and it names the page again once the step
  * is back before it. Closing the
- * settings keeps what it names, as Notion's (seen 2026-12-04 in two tabs: an
- * edit so named the page again when its add step was moved back after a
- * reopen). Kept so, an edit is unfinished from the close on — the button's
+ * settings keeps what it names. Kept so, an edit is unfinished from the close on — the button's
  * red mark, a press opening its settings, red once they reopen as a saved
  * unset step is — while an open is not: the press runs and fails (the server
  * refuses the run as one that can't go on, interactive_automation_step_results.go),
@@ -58,8 +56,7 @@ export function droppedSteps(actions: readonly AutomationAction[]) {
 /**
  * The actions after a move, an open that named an add step not before it as
  * the editor opened (dropped, droppedSteps) left unset with nothing to open
- * in once that step comes back before it, as Notion's (seen 2026-12-04 in two
- * tabs: "⚠ 페이지 선택 ⌄ 열기", its "에서" chip gone, the button red). Left
+ * in once that step comes back before it. Left
  * so, it is let go of in dropped: what is picked for it after is kept.
  */
 export function withDroppedOpensCleared(actions: AutomationAction[], dropped: Set<string>): AutomationAction[] {
@@ -95,9 +92,9 @@ export function automationStepsResolved<A extends readonly AutomationAction[]>(a
 }
 
 /**
- * The actions without one, any step naming its page letting go of it, as
- * Notion's (seen 2026-12-04) — unfinished just now, so taken out of saved,
- * the steps an editor warns on, as Notion's let go of read grey until saved.
+ * The actions without one, any step naming its page letting go of it —
+ * unfinished just now, so taken out of saved,
+ * the steps an editor warns on.
  */
 export function withoutAutomationStep(actions: readonly AutomationAction[], removedId: string, saved?: Set<string>): AutomationAction[] {
   return actions.filter((action) => action.id !== removedId).map((action) => {
@@ -120,8 +117,8 @@ export function editAddedPage(action: EditPagesAutomationAction, page: Automatio
 }
 
 /**
- * An edit's choices of an earlier step's page, "❶ 페이지 추가됨 ⌄ 편집", as
- * Notion's (seen 2026-12-03 and 2026-12-04): the pages the steps before it
+ * An edit's choices of an earlier step's page, "❶ 페이지 추가됨 ⌄ 편집":
+ * the pages the steps before it
  * add, the one it names, and what a pick of one makes of it.
  */
 export function editStepChoices(actions: readonly AutomationAction[], index: number, action: EditPagesAutomationAction,

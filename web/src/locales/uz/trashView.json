@@ -1,6 +1,5 @@
 {
   "trash": "Savat",
-  "empty": "O‘chirilgan sahifalar shu yerga tushadi. Chiqindi qutisi bo‘sh.",
   "searchTrash": "Chiqindi qutisidan sahifalarni qidirish",
   "deletedPages": "O‘chirilgan sahifalar",
   "noSearchMatches": "Mos natijalar yo‘q",
@@ -66,5 +65,6 @@
     "meMark": "(Siz)",
     "removeChoice": "{{name}}ni olib tashlash"
   },
-  "deleteForeverNotAllowed": "Bu sahifani butunlay o‘chirish uchun sizda bo‘lmagan ruxsat talab qilinadi."
+  "deleteForeverNotAllowed": "Bu sahifani butunlay o‘chirish uchun sizda bo‘lmagan ruxsat talab qilinadi.",
+  "restoreNotAllowed": "Bu sahifani tiklash uchun tahrirlash huquqi kerak. Tahrirlay oladigan kimsadan uni tiklashni so‘rang."
 }

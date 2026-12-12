@@ -19,8 +19,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
 
-// Notion's deletion of a managed user (its help, read 2026-10-02): it is
-// permanent after a 30-day grace period in which it may be cancelled and the
+// A managed user's deletion: it is permanent after a 30-day grace period
+// in which it may be cancelled and the
 // person restored; their public and shared content stays. Here the person
 // is suspended at once (organization_user_suspensions.go) and a job waits
 // out the grace period. Then the workspaces they own in the organization
@@ -46,34 +46,53 @@ var (
 	errManagedUserDeletionScheduled = errors.New(errorCodeManagedUserDeletionScheduled)
 )
 
+// managedUserDeletionPayload names the person and the connection whose
+// administrators scheduled it. One scheduled before connections names the
+// organization alone, whose id its connection took.
 type managedUserDeletionPayload struct {
-	OrganizationID string `json:"organizationId"`
+	ConnectionID   string `json:"connectionId,omitempty"`
+	OrganizationID string `json:"organizationId,omitempty"`
 	UserID         string `json:"userId"`
 }
 
+func (payload managedUserDeletionPayload) connection() string {
+	if payload.ConnectionID != "" {
+		return payload.ConnectionID
+	}
+	return payload.OrganizationID
+}
+
 type managedUserDeletionPreview struct {
-	// The workspaces they own in the organization, which pass to its owner,
-	// and their own, which go with them.
+	// The workspaces they own in another person's organization, which pass
+	// to that organization's owner, and their own, which go with them.
 	Transferred []leafen.AccountDeletionWorkspace `json:"transferred"`
 	Deleted     []leafen.AccountDeletionWorkspace `json:"deleted"`
 	Blocker     string                            `json:"blocker"`
 }
 
+// managedUserPassedOnSQL keeps, of the workspaces ({{leafen_workspaces}}
+// [[workspace]]) the person ({:userId}) owns, those in an organization
+// someone else owns: its owner takes each, so a company's workspace
+// outlives the person deleted; the rest are theirs and go with them.
+const managedUserPassedOnSQL = `WHERE [[workspace]].[[workspace_owner]] = {:userId} AND [[workspace]].[[deletion_job_id]] = ''
+		AND EXISTS (SELECT 1 FROM {{leafen_organizations}} [[passed_to]]
+			WHERE [[passed_to]].[[id]] = [[workspace]].[[organization]] AND [[passed_to]].[[owner]] NOT IN ('', {:userId}))`
+
 type storedManagedUserDeletion struct {
+	ConnectionID   string `db:"connection_id"`
 	JobID          string `db:"deletion_job_id"`
 	KeptSuspension bool   `db:"kept_suspension"`
 }
 
-func managedUserDeletionPreviewFor(app core.App, organizationID, userID string) (managedUserDeletionPreview, error) {
+func managedUserDeletionPreviewFor(app core.App, userID string) (managedUserDeletionPreview, error) {
 	preview := managedUserDeletionPreview{Transferred: []leafen.AccountDeletionWorkspace{}, Deleted: []leafen.AccountDeletionWorkspace{}}
 	account, err := leafen.AccountDeletionPreview(app, userID)
 	if err != nil {
 		return preview, err
 	}
 	preview.Blocker = account.Blocker
-	if err := app.DB().NewQuery(`SELECT [[id]], [[name]] FROM {{leafen_workspaces}}
-		WHERE [[organization]] = {:organizationId} AND [[workspace_owner]] = {:userId} AND [[deletion_job_id]] = ''
-		ORDER BY [[name]], [[id]]`).Bind(dbx.Params{"organizationId": organizationID, "userId": userID}).
+	if err := app.DB().NewQuery(`SELECT [[workspace]].[[id]], [[workspace]].[[name]] FROM {{leafen_workspaces}} [[workspace]]
+		` + managedUserPassedOnSQL + ` ORDER BY [[workspace]].[[name]], [[workspace]].[[id]]`).Bind(dbx.Params{"userId": userID}).
 		All(&preview.Transferred); err != nil {
 		return preview, err
 	}
@@ -98,7 +117,7 @@ func previewOrganizationManagedUserDeletion(event *core.RequestEvent) error {
 	if err := authorizeManagedUserTarget(event.App, authorization, userID); err != nil {
 		return managedUsersError(event, err, "deletion-preview")
 	}
-	preview, err := managedUserDeletionPreviewFor(event.App, authorization.OrganizationID, userID)
+	preview, err := managedUserDeletionPreviewFor(event.App, userID)
 	if err != nil {
 		return managedUsersError(event, err, "deletion-preview")
 	}
@@ -133,7 +152,7 @@ func scheduleOrganizationManagedUserDeletion(event *core.RequestEvent) error {
 		if !strings.EqualFold(strings.TrimSpace(input.Email), user.Email()) {
 			return errManagedUserDeletionConfirm
 		}
-		preview, err := managedUserDeletionPreviewFor(txApp, authorization.OrganizationID, userID)
+		preview, err := managedUserDeletionPreviewFor(txApp, userID)
 		if err != nil {
 			return err
 		}
@@ -141,9 +160,9 @@ func scheduleOrganizationManagedUserDeletion(event *core.RequestEvent) error {
 			return errManagedUserDeletionBlocked
 		}
 		existing := storedManagedUserDeletion{}
-		err = txApp.DB().NewQuery(`SELECT [[deletion_job_id]], [[kept_suspension]] FROM {{leafen_organization_user_suspensions}}
-			WHERE [[organization_id]] = {:organizationId} AND [[user_id]] = {:userId}`).Bind(dbx.Params{
-			"organizationId": authorization.OrganizationID, "userId": userID,
+		err = txApp.DB().NewQuery(`SELECT [[deletion_job_id]], [[kept_suspension]] FROM {{leafen_managed_user_suspensions}}
+			WHERE [[connection_id]] = {:connectionId} AND [[user_id]] = {:userId}`).Bind(dbx.Params{
+			"connectionId": authorization.ConnectionID, "userId": userID,
 		}).One(&existing)
 		if err != nil && !errors.Is(err, sql.ErrNoRows) {
 			return err
@@ -155,7 +174,9 @@ func scheduleOrganizationManagedUserDeletion(event *core.RequestEvent) error {
 		now := time.Now().UTC()
 		due := now.Add(managedUserDeletionGrace).UnixMilli()
 		jobID := security.RandomString(15)
-		payload, err := json.Marshal(managedUserDeletionPayload{OrganizationID: authorization.OrganizationID, UserID: userID})
+		payload, err := json.Marshal(managedUserDeletionPayload{
+			ConnectionID: authorization.ConnectionID, UserID: userID,
+		})
 		if err != nil {
 			return err
 		}
@@ -176,15 +197,15 @@ func scheduleOrganizationManagedUserDeletion(event *core.RequestEvent) error {
 			return err
 		}
 		if _, err := txApp.DB().NewQuery(`
-			INSERT INTO {{leafen_organization_user_suspensions}}
-				([[organization_id]], [[user_id]], [[suspended_by]], [[suspended_at]],
+			INSERT INTO {{leafen_managed_user_suspensions}}
+				([[connection_id]], [[user_id]], [[suspended_by]], [[suspended_at]],
 				 [[deletion_due_at]], [[deletion_job_id]], [[kept_suspension]])
-			VALUES ({:organizationId}, {:userId}, {:actorId}, {:now}, {:due}, {:jobId}, 0)
-			ON CONFLICT ([[organization_id]], [[user_id]]) DO UPDATE SET
+			VALUES ({:connectionId}, {:userId}, {:actorId}, {:now}, {:due}, {:jobId}, 0)
+			ON CONFLICT ([[connection_id]], [[user_id]]) DO UPDATE SET
 				[[deletion_due_at]] = excluded.[[deletion_due_at]], [[deletion_job_id]] = excluded.[[deletion_job_id]],
 				[[kept_suspension]] = 1
 		`).Bind(dbx.Params{
-			"organizationId": authorization.OrganizationID, "userId": userID, "actorId": authorization.PrincipalID,
+			"connectionId": authorization.ConnectionID, "userId": userID, "actorId": authorization.PrincipalID,
 			"now": now.UnixMilli(), "due": due, "jobId": jobID,
 		}).Execute(); err != nil {
 			return err
@@ -215,7 +236,10 @@ func scheduleOrganizationManagedUserDeletion(event *core.RequestEvent) error {
 }
 
 // restoreOrganizationManagedUser cancels a deletion still waiting out its
-// grace period; someone suspended before it stays suspended.
+// grace period; someone suspended before it stays suspended. The connection
+// that scheduled it restores them, and the server's administrators whichever
+// connection did, one taken away too; a connection's administrator is told
+// who restores another's.
 func restoreOrganizationManagedUser(event *core.RequestEvent) error {
 	authorization, ok := authorizeManagedUsers(event)
 	if !ok {
@@ -226,16 +250,27 @@ func restoreOrganizationManagedUser(event *core.RequestEvent) error {
 	defer release()
 	change := func(txApp core.App) error {
 		scheduled := storedManagedUserDeletion{}
-		err := txApp.DB().NewQuery(`SELECT [[deletion_job_id]], [[kept_suspension]] FROM {{leafen_organization_user_suspensions}}
-			WHERE [[organization_id]] = {:organizationId} AND [[user_id]] = {:userId}`).Bind(dbx.Params{
-			"organizationId": authorization.OrganizationID, "userId": userID,
+		err := txApp.DB().NewQuery(`SELECT [[connection_id]], [[deletion_job_id]], [[kept_suspension]] FROM {{leafen_managed_user_suspensions}}
+			WHERE [[user_id]] = {:userId} AND ({:everyConnection} OR [[connection_id]] = {:connectionId})
+			ORDER BY [[deletion_job_id]] = '', [[connection_id]] LIMIT 1`).Bind(dbx.Params{
+			"connectionId": authorization.ConnectionID, "userId": userID, "everyConnection": authorization.Administrator,
 		}).One(&scheduled)
 		if errors.Is(err, sql.ErrNoRows) || (err == nil && scheduled.JobID == "") {
+			var elsewhere int
+			if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_managed_user_suspensions}}
+				WHERE [[user_id]] = {:userId} AND [[deletion_job_id]] != ''`).Bind(dbx.Params{"userId": userID}).Row(&elsewhere); err != nil {
+				return err
+			}
+			if elsewhere > 0 {
+				return errManagedUserHeldElsewhere
+			}
 			return authorizeManagedUserTarget(txApp, authorization, userID)
 		}
 		if err != nil {
 			return err
 		}
+		// The deletion is the connection's that scheduled it, the audit line too.
+		authorization.ConnectionID = scheduled.ConnectionID
 		now := time.Now().UTC().UnixMilli()
 		result, err := txApp.DB().NewQuery(`UPDATE {{leafen_jobs}} SET [[status]] = 'canceled', [[not_before]] = 0, [[updated]] = {:now}
 			WHERE [[id]] = {:id} AND [[kind]] = {:kind} AND [[status]] IN ('queued', 'failed')`).Bind(dbx.Params{
@@ -247,13 +282,13 @@ func restoreOrganizationManagedUser(event *core.RequestEvent) error {
 		if changed, err := result.RowsAffected(); err != nil || changed != 1 {
 			return errors.Join(err, errManagedUserDeletionStarted)
 		}
-		query := `DELETE FROM {{leafen_organization_user_suspensions}} WHERE [[organization_id]] = {:organizationId} AND [[user_id]] = {:userId}`
+		query := `DELETE FROM {{leafen_managed_user_suspensions}} WHERE [[connection_id]] = {:connectionId} AND [[user_id]] = {:userId}`
 		if scheduled.KeptSuspension {
-			query = `UPDATE {{leafen_organization_user_suspensions}} SET [[deletion_due_at]] = 0, [[deletion_job_id]] = '', [[kept_suspension]] = 0
-				WHERE [[organization_id]] = {:organizationId} AND [[user_id]] = {:userId}`
+			query = `UPDATE {{leafen_managed_user_suspensions}} SET [[deletion_due_at]] = 0, [[deletion_job_id]] = '', [[kept_suspension]] = 0
+				WHERE [[connection_id]] = {:connectionId} AND [[user_id]] = {:userId}`
 		}
 		if _, err := txApp.DB().NewQuery(query).Bind(dbx.Params{
-			"organizationId": authorization.OrganizationID, "userId": userID,
+			"connectionId": authorization.ConnectionID, "userId": userID,
 		}).Execute(); err != nil {
 			return err
 		}
@@ -286,34 +321,33 @@ func advanceManagedUserDeletion(r *leafen.DurableJobRunner, ctx context.Context,
 		return err
 	}
 	payload := managedUserDeletionPayload{}
-	if json.Unmarshal([]byte(job.PayloadJSON), &payload) != nil || payload.UserID == "" || payload.OrganizationID == "" {
+	if json.Unmarshal([]byte(job.PayloadJSON), &payload) != nil || payload.UserID == "" || payload.connection() == "" {
 		return settleManagedUserDeletion(r, ctx, job.ID, leafen.DurableJobStatusFailed, leafen.ErrorCodeJobRunnerFailed)
 	}
 	release := leafen.AcquireProductOperationLock(leafen.AdministratorAccountLockNamespace, payload.UserID)
 	defer release()
 	var scheduled int
-	if err := r.App().DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_organization_user_suspensions}}
-		WHERE [[organization_id]] = {:organizationId} AND [[user_id]] = {:userId} AND [[deletion_job_id]] = {:jobId}`).Bind(dbx.Params{
-		"organizationId": payload.OrganizationID, "userId": payload.UserID, "jobId": job.ID,
+	if err := r.App().DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_managed_user_suspensions}}
+		WHERE [[connection_id]] = {:connectionId} AND [[user_id]] = {:userId} AND [[deletion_job_id]] = {:jobId}`).Bind(dbx.Params{
+		"connectionId": payload.connection(), "userId": payload.UserID, "jobId": job.ID,
 	}).Row(&scheduled); err != nil {
 		return err
 	}
 	if scheduled != 1 {
 		return settleManagedUserDeletion(r, ctx, job.ID, leafen.DurableJobStatusCanceled, "")
 	}
-	var owner string
-	if err := r.App().DB().NewQuery(`SELECT [[owner]] FROM {{leafen_organizations}} WHERE [[id]] = {:id}`).
-		Bind(dbx.Params{"id": payload.OrganizationID}).Row(&owner); err != nil {
+	transferred := []struct {
+		ID    string `db:"id"`
+		Owner string `db:"owner"`
+	}{}
+	if err := r.App().DB().NewQuery(`SELECT [[workspace]].[[id]], [[organization]].[[owner]] FROM {{leafen_workspaces}} [[workspace]]
+		JOIN {{leafen_organizations}} [[organization]] ON [[organization]].[[id]] = [[workspace]].[[organization]]
+		` + managedUserPassedOnSQL + ` ORDER BY [[workspace]].[[id]]`).Bind(dbx.Params{"userId": payload.UserID}).
+		All(&transferred); err != nil {
 		return err
 	}
-	transferred := []string{}
-	if err := r.App().DB().NewQuery(`SELECT [[id]] FROM {{leafen_workspaces}}
-		WHERE [[organization]] = {:organizationId} AND [[workspace_owner]] = {:userId} AND [[deletion_job_id]] = ''
-		ORDER BY [[id]]`).Bind(dbx.Params{"organizationId": payload.OrganizationID, "userId": payload.UserID}).
-		Column(&transferred); err != nil {
-		return err
-	}
-	for _, workspaceID := range transferred {
+	for _, passed := range transferred {
+		workspaceID, owner := passed.ID, passed.Owner
 		if r.Rooms() == nil {
 			return deferManagedUserDeletion(r, ctx, job, errors.New("workspace room invalidator is unavailable"))
 		}
@@ -342,13 +376,13 @@ func advanceManagedUserDeletion(r *leafen.DurableJobRunner, ctx context.Context,
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()
-		audit := leafen.OrganizationAuthorization{OrganizationID: payload.OrganizationID, PrincipalID: job.Owner}
+		audit := managedAuthorization{ConnectionID: payload.connection(), PrincipalID: job.Owner}
 		if preview.Blocker != leafen.AccountDeletionBlockerNone || state.Status != leafen.AdministratorAccountStatusActive {
 			blocked = true
-			if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_organization_user_suspensions}}
+			if _, err := txApp.DB().NewQuery(`UPDATE {{leafen_managed_user_suspensions}}
 				SET [[deletion_due_at]] = 0, [[deletion_job_id]] = '', [[kept_suspension]] = 0
-				WHERE [[organization_id]] = {:organizationId} AND [[user_id]] = {:userId}`).Bind(dbx.Params{
-				"organizationId": payload.OrganizationID, "userId": payload.UserID,
+				WHERE [[connection_id]] = {:connectionId} AND [[user_id]] = {:userId}`).Bind(dbx.Params{
+				"connectionId": payload.connection(), "userId": payload.UserID,
 			}).Execute(); err != nil {
 				return err
 			}
@@ -371,8 +405,10 @@ func advanceManagedUserDeletion(r *leafen.DurableJobRunner, ctx context.Context,
 		if err := leafen.AdmitAccountDeletionBy(txApp, payload.UserID, job.Owner, requestID, state, len(deleted)); err != nil {
 			return err
 		}
-		if err := leafen.RecordManagedAccountDeletionAudit(txApp, payload.OrganizationID, payload.UserID); err != nil {
-			return err
+		if payload.OrganizationID != "" {
+			if err := leafen.RecordManagedAccountDeletionAudit(txApp, payload.OrganizationID, payload.UserID); err != nil {
+				return err
+			}
 		}
 		return settleManagedUserDeletionIn(r, txApp, job.ID, leafen.DurableJobStatusCompleted, "")
 	})

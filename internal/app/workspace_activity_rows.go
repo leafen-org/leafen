@@ -105,9 +105,9 @@ func recordWorkspaceRowActivities(app core.App, actor, origin string, at int64, 
 			valued[change.ID] = valued[change.ID] || value.Type != graphValueTypeTitle && value.From != value.To
 		}
 	}
-	// A page turned into its wiki's page is no page made: Notion's updates
-	// list no making of the pages of a page turned into a wiki, in the wiki's
-	// updates or in theirs (seen 2026-11-17 at 1416).
+	// A page turned into its wiki's page is no page made: no making of the
+	// pages of a page turned into a wiki lists, in the wiki's updates or in
+	// theirs.
 	madeFromPage := map[string]bool{}
 	for _, id := range pagesMadeRows {
 		madeFromPage[id] = true

@@ -2,13 +2,10 @@ package app
 
 import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
-// People's own page-level rule, as Notion's People shows it in its share
-// window's "고급" — "Person — 편집 허용", with no menu, counted as "고급 1" on
-// People's page and on each person's page (seen 2026-11-16 in Chrome at
-// 1440 by its owner, People's page and a person's page in two tabs at two
-// times). What it lets a person edit on their own page is what Notion's
-// restricted member edits on theirs (seen 2026-11-16 in Chrome at 1440, in
-// two tabs at two times, nothing saved): their About and their cover, which
+// People's own page-level rule, as its share window's "고급" shows it —
+// "Person — 편집 허용", with no menu, counted as "고급 1" on People's page
+// and on each person's page. What it lets a person edit on their own page
+// is what a restricted member edits on theirs: their About and their cover, which
 // the profile writes (people_profile.go, people_profile_cover.go); the name
 // is no field there, and Email and Membership Type — like Person, kept by
 // the server from their account (people_database.go) — take no press. A

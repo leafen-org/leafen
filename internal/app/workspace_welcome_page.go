@@ -12,7 +12,7 @@ import (
 )
 
 // A workspace that starts empty, rather than from an import, opens on a
-// short welcome page, as Notion's Getting Started page does, in the language
+// short welcome page, in the language
 // the request names or else the account's; a client may send its own. The
 // person may keep, change or delete it. The first run's workspace keeps it
 // among its maker's private pages; one made after it, from the screen's new

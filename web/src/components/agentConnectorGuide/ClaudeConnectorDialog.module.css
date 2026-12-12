@@ -1,7 +1,7 @@
 /* Claude's "Add custom connector" dialog in the connector guide, its two
  * steps (claudeConnectorScreens.tsx), over the page drawn with
  * ClaudeConnectorScreens.module.css and in its --cl-* colors (dialog #303030
- * dark, white light; inputs at 5% white, radius 8; seen 2026-11-08). */
+ * dark, white light; inputs at 5% white, radius 8). */
 
 .backdrop {
   position: absolute;

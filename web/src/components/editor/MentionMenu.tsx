@@ -36,7 +36,6 @@ import styles from "./editorStyles.generated.module.css";
 import { CaretPickerOption, useCaretPicker } from "@/lib/caretPicker";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useMentionInviteOffer, useMentionReach } from "./mentionInvite";
-import { mentionOpenKey, showMentionOpenRow } from "./mentionOpenChoice";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import { SharePersonMark } from "../page/SharePersonMark";
 import { mentionPeopleScope, mentionPeopleSeen, rememberMentionPeople } from "@/lib/mentionPeopleSeen";
@@ -50,15 +49,18 @@ import { inlineSign } from "@/lib/readingDirection";
 import { useEdgeFade } from "@/lib/edgeFade";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { phoneListPlace, placePhoneListPanel } from "./mentionPhonePanel";
+import { typedRemindPrefix } from "./mentionDateWords";
 import panelStyles from "./MentionPhonePanel.module.css";
+import { useMenuLineHandlesAway } from "./menuLineHandles";
+import { touchScreen } from "@/lib/screenKind";
 
 /** How a row was picked: a to-do's "@" menu assigns or sets the due date unless ⇧↵ asked for the mention alone. */
 export type MentionPick = { mentionOnly: boolean };
 
 /**
  * The page links show their first five pages, then "N개 결과 더 보기", which
- * shows the rest in its place, the first of them chosen, as Notion's "@",
- * "[[" and "+" menus (seen 2026-11-12); what is typed folds them again.
+ * shows the rest in its place, the first of them chosen, in the "@", "[["
+ * and "+" menus alike; what is typed folds them again.
  */
 const PAGES_AT_FIRST = 5;
 
@@ -91,7 +93,7 @@ export function MentionMenu({
   pageId?: string;
   query: string;
   mode?: MentionTrigger;
-  /** "+"'s page links lead with making the page, under no label (seen 2026-11-05). */
+  /** "+"'s page links lead with making the page, under no label. */
   newPageFirst?: boolean;
   /** The one kind the slash menu's person, page or date mention offers. */
   only?: "person" | "page" | "date";
@@ -108,18 +110,17 @@ export function MentionMenu({
    * An automation message's own mentions (AutomationMessageField.tsx), each
    * under its heading: variables and the trigger page's properties first,
    * then each beside the menu's own dates, people and pages — or alone, a
-   * page's properties under a heading that goes back, as Notion's
-   * "‹ 페이지 실행의 속성" (seen 2026-10-23).
+   * page's properties under a heading that goes back ("‹ 페이지 실행의 속성").
    */
   automation?: { items: readonly MentionItem[]; alone?: { label: string; onBack: () => void } };
   /**
-   * A comment field's: until a word is typed its dates are Notion's two
-   * there, "오늘 — 〈날짜〉" and "다음주 화요일 오후 3시" (seen 2026-10-28).
+   * A comment field's: until a word is typed its dates are two, "오늘 —
+   * 〈날짜〉" and "다음주 화요일 오후 3시".
    */
   comment?: boolean;
   /**
-   * A to-do's: a date row sets its due date and a person row assigns it, as
-   * Notion's (seen 2026-11-09), "마감일 설정" and "담당자 설정" at their groups'
+   * A to-do's: a date row sets its due date and a person row assigns it,
+   * "마감일 설정" and "담당자 설정" at their groups'
    * ends — "마감일 변경" once it has one, "담당자 추가" once someone is
    * assigned; "⇧↵ 멘션만" along its foot, and ⇧↵ writes the mention alone.
    */
@@ -131,11 +132,9 @@ export function MentionMenu({
 }) {
   const { phone } = useSidebarLayout(true);
   // A press outside the list closes it and goes on, as its kind's (caret-menu, overlayKinds.ts): on a desktop the
-  // caret to the title or the words pressed, "공유" opening the share window in the same press, as Notion's "@" and
-  // "[[" do (2026-11-26 in Chrome at 1440, two tabs at two times, judged by the screen and one letter after the press
-  // with nothing run in the page before it); on a phone a finger's tap — the caret to the words tapped, a new line
-  // under the body's last, the soft keyboard staying as it was — as Notion's phone web does from a title's list or a
-  // line's (seen 2026-11-10 in iPhone Safari and Android Chrome, the keyboard up and down). A tap under what shows,
+  // caret to the title or the words pressed, "공유" opening the share window in the same press, from "@" and "[["
+  // alike; on a phone a finger's tap — the caret to the words tapped, a new line under the body's last, the soft
+  // keyboard staying as it was — from a title's list or a line's, the keyboard up or down. A tap under what shows,
   // by the browser's own bars, is the browser's: it only lets the keyboard go.
   // The page's own words' panel goes no further (mentionPhonePanel.ts).
   const panel = phone && docked ? panelStyles : null;
@@ -151,21 +150,23 @@ export function MentionMenu({
   const listRef = useRef<HTMLDivElement>(null);
   const q = query.trim().toLowerCase();
 
-  // A typed date ("Oct 31", "next Monday 9am", after "remind " a reminder's)
-  // is read by a parser that loads the first time one is typed, and from then
+  // A typed date ("Oct 31", "next Monday 9am", after "remind " or the screen
+  // language's own word a reminder's) is read by a parser that loads, with
+  // the screen language's own date parser, the first time one is typed, and from then
   // on as the menu draws, so its rows come with the letter typed ("@오" never
   // shows 오늘's rows first).
   const dateText = useMemo(() => {
     if (mode === "page_link" || (only && only !== "date") || !q) return null;
-    const reminder = /^(remind|리마인더?)\s+/u.exec(q);
-    const text = reminder ? q.slice(reminder[0].length) : q;
+    const reminder = typedRemindPrefix(q);
+    const text = reminder ? q.slice(reminder.length) : q;
     return text ? { text, reminder: Boolean(reminder) } : null;
   }, [mode, only, q]);
   const [readerLoaded, setReaderLoaded] = useState(Boolean(typedDateReader));
   useEffect(() => {
     if (!dateText || typedDateReader) return;
     let current = true;
-    void import("./mentionTypedDate").then(({ readTypedMentionDate }) => {
+    void import("./mentionTypedDate").then(async ({ readTypedMentionDate, loadMentionDateLanguage }) => {
+      await loadMentionDateLanguage();
       typedDateReader = readTypedMentionDate;
       if (current) setReaderLoaded(true);
     }).catch(() => undefined);
@@ -224,7 +225,7 @@ export function MentionMenu({
     };
   }, [mode, only, q, snapshot.searchRowPages]);
 
-  // A page under a row is described by the path the server names (Notion's).
+  // A page under a row is described by the path the server names.
   const pathsRead = usePagePathsAbove([]);
   // The invite of someone not yet here goes where the server offers it (mentionInvite.ts).
   const offersInvite = useMentionInviteOffer(session, pageId, invite && mode === "mention");
@@ -236,17 +237,17 @@ export function MentionMenu({
       mode, only, newPages, invite: offersInvite, guest, query, snapshot,
       searchedPeople: peopleNow, answeredPeople: peopleAnsweredFor(searchedPeople, q),
       searchedRows: searchedRows.key === q ? searchedRows.rows : [],
-      visited, typedDate,
+      visited, pageId, typedDate,
     });
     // Its Tuesday is written "다음주" there, apart from an automation's "다음 주" (2026-10-25).
     if (comment && !q && !automation) return [...automationDateSuggestions().map((item) => item.id === "automation-next-tuesday"
       ? { ...item, label: blockItemText("mention.nextTuesdayAfternoonComment") } : item), ...own.filter((item) => item.kind !== "date")];
     // A comment takes dates but no reminder: "@remind" there finds people
-    // and the invite alone, as Notion's comments do (seen 2026-11-08).
+    // and the invite alone.
     if (!automation) return comment ? own.filter((item) => !(item.kind === "date" && item.dateReminder !== undefined)) : own;
-    // Each own kind follows the automation's of its heading, as Notion lists
-    // them; its dates are Notion's two there until a word is typed, which
-    // finds the page's own but reminders.
+    // Each own kind follows the automation's of its heading; its dates are
+    // the two above until a word is typed, which finds the page's own but
+    // reminders.
     const extra = automation.items.filter((item) => item.kind === "automation");
     const under = (label: string) => extra.filter((item) => item.kind === "automation" && item.groupLabel === label);
     const labels = blockItemLabels();
@@ -259,7 +260,7 @@ export function MentionMenu({
       ...under(labels.groupPeople), ...ownOf(labels.groupPeople),
       ...under(labels.groupLinkToPage), ...ownOf(labels.groupLinkToPage),
     ];
-  }, [automation, comment, guest, offersInvite, mode, newPages, only, pathsRead, peopleNow, q, query, searchedPeople, searchedRows, snapshot, typedDate, visited]);
+  }, [automation, comment, guest, offersInvite, mode, newPages, only, pageId, pathsRead, peopleNow, q, query, searchedPeople, searchedRows, snapshot, typedDate, visited]);
 
   const results = useMemo(() => {
     const making = (item: (typeof found)[number]) => item.kind === "sub_page" || item.kind === "add_page";
@@ -297,11 +298,14 @@ export function MentionMenu({
   const marks = useMentionReach(session, pageId, offeredPeople);
   const reach = invite ? marks.reach : new Map<string, never>();
   // A row the keys chose stays chosen as letters are typed: "@" keeps the row
-  // (or its place in its group), "[[" and "+" its place (caretPicker, Notion's). An "@" just
-  // typed opens past its dates (mentionOpenChoice.ts); a to-do's and an automation's on their first row.
+  // (or its place in its group), "[[" and "+" its place (caretPicker). An "@" just
+  // typed opens on its first row, "오늘", in a page's lines, a database's text cell and a
+  // comment alike (its dates drawn first and "오늘" lit, its faint "@오늘" in the line, people filled in after
+  // leaving it so).
+  // On a touch screen its line shows no "+ ⋮⋮" while it is open, as under a "/" list (menuLineHandles.ts).
+  useMenuLineHandlesAway(touchScreen() ? ownerBlockId : undefined);
   const pickerState = useCaretPicker({ items: shown, query, id: menuId, ownerBlockId, onOwnerMismatch: onClose,
     label: blockItemText(mode === "page_link" ? "pageLink.linkToPage" : "mention.label"), keep: mode === "page_link" ? "place" : { groupOf: mentionGroupLabel },
-    opening: mode === "mention" && !only && !automation && !task ? { key: (items) => q ? undefined : mentionOpenKey(items), show: showMentionOpenRow } : undefined,
     listRef, keyOf: item => item.id, textOf: item => item.label, onPick: (item) => pick(item, { mentionOnly: false }), onClose, lightFirst: only !== "date" });
   // After the picker's own choice of the first row as the list changes.
   useLayoutEffect(() => {
@@ -339,19 +343,19 @@ export function MentionMenu({
     [blockItemLabels().groupPeople]: blockItemText(task.assigned ? "mention.addAssignee" : "mention.setAssignee"),
   } : {};
   // 12px under the caret from 22px left of it, or over it where only that has
-  // room, as Notion's (seen 2026-11-04); cut on the roomier side where the window ends.
-  // A page link's menu starts 10px left of its "[[" or "+" (seen 2026-11-07).
-  // It is at most 40% of the window high, as Notion's (seen 2026-11-12: 289.2
-  // in a 723 window), and chooses its side by that height however few its rows,
-  // keeping it as they change (seen 2026-11-12: under its line with 306 under
-  // it, over it with 295, "xqzv" typed or not).
+  // room; cut on the roomier side where the window ends.
+  // A page link's menu starts 10px left of its "[[" or "+".
+  // It is at most 40% of the window high (289.2 in a 723 window), and
+  // chooses its side by that height however few its rows, keeping it as they
+  // change (under its line with 306 under it, over it with 295, "xqzv" typed
+  // or not).
   // On a phone it is the same 330 list (EditorSlashMenu.module.css), at most
   // 30% of the window with its bars at their smallest high, choosing its side
   // by that height in the window's room, under the keyboard where the browser
-  // draws the page there, as Notion's (seen 2026-11-13 in iPhone Safari at
-  // 402: 226.2 of 754, 12 under its line, its foot under the keyboard;
-  // 2026-11-14 in Android Chrome at 411: 251.2 of 837.3, over a line low in
-  // its 781 window with the keyboard up or down — popoverPlacement `lineSide`);
+  // draws the page there (on an iPhone at 402: 226.2 of 754, 12 under its
+  // line, its foot under the keyboard; on Android at 411: 251.2 of 837.3,
+  // over a line low in its 781 window with the keyboard up or down —
+  // popoverPlacement `lineSide`);
   // the page's own words' a panel over the keyboard (mentionPhonePanel.ts).
   const menuPlace = usePopoverPlacement(menuRef, anchor ? (size, viewport) => panel ? placePhoneListPanel(size, viewport) : placeAround(
     popoverRectAt({ top: anchor.top, bottom: anchor.bottom, left: anchor.left - (mode === "page_link" ? 10 : 22) * inlineSign(menuRef.current) }), size, viewport,
@@ -360,11 +364,11 @@ export function MentionMenu({
     onCaretKeyDown, inside: panel ? noneInside : pickerState.inside });
   const menuStyle = useMemo<React.CSSProperties | undefined>(() => anchor ? {
     position: "fixed",
-    // 330 wide however few its rows, as Notion's "@", "[[" and "+" (seen
-    // 2026-11-07, and 2026-11-12: 330 with "xqzv" typed as without).
+    // 330 wide however few its rows, in "@", "[[" and "+" alike (330 with
+    // "xqzv" typed as without).
     width: panel ? "100%" : 330,
     ...popoverPlacementStyle(menuPlace),
-    // The list scrolls inside, fading at its edges as Notion's (useEdgeFade).
+    // The list scrolls inside, fading at its edges (useEdgeFade).
     overflowY: undefined,
   } : undefined, [anchor, menuPlace, panel]);
   // Whether its rows scroll: they then keep 307px beside the scroll bar's
@@ -429,20 +433,21 @@ export function MentionMenu({
                 className={`${item.kind === "page" && (item.place?.length || item.description)
                   ? `${styles.mentionItem} ${styles.mentionPlaceItem}` : styles.mentionItem} ${panel?.row ?? ""}`}
               >{({ active, labelProps, placeProps, descriptionProps }) => <>
-                {/* A template's mention has no icon, its words at the row's start (Notion's, seen 2026-11-09). */}
+                {/* A template's mention has no icon, its words at the row's start. */}
                 {item.kind === "template" ? null : <span className={styles.mentionGlyph} data-kind={item.kind} aria-hidden="true">
                   {item.kind === "automation" ? <AutomationMentionIcon token={item.token} type={item.tokenType} size="regular" />
-                    // A reminder's row shows an alarm clock, a date's a clock (Notion's, seen 2026-11-09).
-                    : item.kind === "date" ? item.dateReminder !== undefined ? <AlarmIcon size="regular" /> : <ClockIcon size="regular" />
+                    // A reminder's row shows an alarm clock, a date's a clock;
+                    // a comment's dates never remind, its "다음주 화요일" a clock too.
+                    : item.kind === "date" ? item.dateReminder !== undefined && !comment ? <AlarmIcon size="regular" /> : <ClockIcon size="regular" />
                     : item.kind === "sub_page" ? <Plus size="regular" />
                     : item.kind === "add_page" ? <ArrowUpRightIcon size="regular" />
                     : item.kind === "invite" ? <PersonInviteIcon size="regular" />
-                    // A person shows their own picture, as Notion's "@" menu (seen 2026-11-06).
+                    // A person shows their own picture.
                     : item.kind === "person" ? <PersonAvatar userId={item.userId} name={item.label} size={20} />
                     : item.kind === "page" ? <PageIconGlyph emojiBox={20} page={pageIconSource(item.page)} size={18} database={item.dataSource ? "cylinder" : "table"} /> : null}
                 </span>}
                 {/* A page says where it is on a second line (MentionPageText); a date or a person
-                    is one line, a reminder's time after a dash, as Notion's (seen 2026-10-17). */}
+                    is one line, a reminder's time after a dash. */}
                 {item.kind === "page" ? (
                   <MentionPageText item={item} searched={Boolean(q)} labelProps={labelProps} placeProps={placeProps} descriptionProps={descriptionProps} />
                 ) : (
@@ -457,7 +462,7 @@ export function MentionMenu({
                       ? <span className={`${styles.mentionHint} ${panel?.hint ?? ""}`} {...descriptionProps}>— {item.description}</span> : null}
                     {item.kind === "person" && item.distinction
                       ? <span className={`${styles.mentionHint} ${panel?.hint ?? ""}`} {...descriptionProps}>— {item.distinction}</span> : null}
-                    {/* On the chosen row alone, as Notion's (seen 2026-11-29 in two tabs). */}
+                    {/* On the chosen row alone. */}
                     {item.kind === "person" && active && reach.get(item.userId) ? (
                       <span className={styles.mentionReach} role="img"
                         aria-label={blockItemText(reach.get(item.userId) === "invite" ? "mention.reachInvite" : "mention.reachSilent")}>
@@ -478,7 +483,7 @@ export function MentionMenu({
   return typeof document === "undefined" ? picker : createPortal(picker, document.body);
 }
 
-/** A new page's row with the words typed in it at 500, as Notion's (seen 2026-11-11). */
+/** A new page's row with the words typed in it at 500. */
 function NewPageLabel({ item }: { item: Extract<MentionItem, { kind: "sub_page" | "add_page" }> }) {
   const [before = "", after = ""] = blockItemText(item.kind === "sub_page" ? "mention.subPageNamed" : "mention.addPageNamed", { title: "\u0000" })
     .split("\u0000");

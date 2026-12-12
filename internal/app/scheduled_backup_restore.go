@@ -23,6 +23,9 @@ func restoreScheduledBackupSnapshot(pb *pocketbase.PocketBase, snapshot, expecte
 		return restoreReceipt{}, errors.New("input path must be outside the Leafen data root")
 	}
 	source, err := openScheduledBackupSnapshot(snapshot, expectedSHA256, secret)
+	if errors.Is(err, errScheduledBackupNotSnapshot) {
+		return restoreReceipt{}, restoreFolderNotSnapshot(snapshot)
+	}
 	if err != nil {
 		return restoreReceipt{}, err
 	}
@@ -81,11 +84,15 @@ var errScheduledBackupSealed = errors.New("the backup is encrypted: give its rec
 	" or --recovery-code-file, or its password in " + scheduledBackupPasswordEnv + " or --password-file")
 
 // openScheduledBackupSnapshotWith reads a snapshot's list: the plain one, or
-// the sealed one with whichever key the secret opens it was made under.
+// the sealed one with whichever key the secret opens it was made under. A
+// place with neither is no snapshot, and asks for no secret.
 func openScheduledBackupSnapshotWith(store scheduledBackupStore, root, snapshot, expectedSHA256 string, secret scheduledBackupSecret) (scheduledBackupSnapshotSource, error) {
 	source := scheduledBackupSnapshotSource{store: store, snapshot: snapshot, root: root}
 	raw, err := scheduledBackupStoreReadAll(store, scheduledBackupStoreJoin(snapshot, scheduledBackupManifestName))
 	if errors.Is(err, fs.ErrNotExist) {
+		if _, sealedErr := store.Stat(scheduledBackupStoreJoin(snapshot, scheduledBackupManifestName+".sealed")); errors.Is(sealedErr, fs.ErrNotExist) {
+			return source, errScheduledBackupNotSnapshot
+		}
 		if secret.empty() {
 			return source, errScheduledBackupSealed
 		}
@@ -116,7 +123,7 @@ func openScheduledBackupSnapshotWith(store scheduledBackupStore, root, snapshot,
 		}
 	}
 	if errors.Is(err, fs.ErrNotExist) {
-		return source, errors.New("the folder is not a Leafen folder snapshot")
+		return source, errScheduledBackupNotSnapshot
 	}
 	if err != nil {
 		return source, err

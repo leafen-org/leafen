@@ -15,8 +15,7 @@ const ALWAYS_VALUED = new Set(["created_time", "last_edited_time", "created_by",
 /**
  * Whether every row has a value in a property of the type — when and by
  * whom it was made or last edited — so that no group of a view stands for
- * none (Notion's table, board and sub-groups, seen 2026-11-12: "만든이" with
- * no "만든이 없음", empty groups shown or not).
+ * none.
  */
 export function propertyAlwaysValued(propertyType: string) {
   return ALWAYS_VALUED.has(propertyType);
@@ -37,7 +36,7 @@ export function viewGroupOrderIndex(order: readonly string[], key: string) {
   return order.findIndex((candidate) => sameGroupKey(candidate, key));
 }
 
-/** Whether a table leaves out its groups without rows: it does unless told not to, as Notion's (seen 2026-09-30). */
+/** Whether a table leaves out its groups without rows: it does unless told not to. */
 export function tableHidesEmptyGroups(config: ViewConfigLike) {
   return config.hideEmptyGroups !== false;
 }
@@ -50,9 +49,9 @@ export function tableHiddenGroupKeys(config: ViewConfigLike): ReadonlySet<string
 }
 
 /**
- * A view's groups as its grouping settings list them, as Notion's table,
- * board and sub-groups (seen 2026-11-08): those it shows in its order, then
- * those it hides — by hand, or while empty groups hide — in its order too.
+ * A view's groups as its grouping settings list them, board and sub-groups:
+ * those it shows in its order, then those it hides — by hand, or while
+ * empty groups hide — in its order too.
  */
 export function listedViewGroups<Group>(groups: readonly Group[], shown: (group: Group) => boolean): Group[] {
   return [...groups.filter(shown), ...groups.filter((group) => !shown(group))];
@@ -60,46 +59,46 @@ export function listedViewGroups<Group>(groups: readonly Group[], shown: (group:
 
 /**
  * The order a view's groups keep once its "정렬" is set to by hand: as they
- * stand, as Notion's — from A to Z the group for no value still first (seen
- * 2026-11-12: a text's on a table and a board's sub-groups, "글 없음"), from
- * Z to A then last (seen 2026-11-08: a relation's, "관계 없음" went from
- * first to last; 2026-11-12 a sub-group's alike).
+ * stand — from A to Z the group for no value still first, from Z to A then
+ * last.
  */
 export function groupOrderByHand(keys: readonly string[], descending = false) {
   return descending ? keys.filter((key) => !isNoValueGroupKey(key)) : [...keys];
 }
 
-/** Groups made from the table, which it shows while still empty, as Notion's (seen 2026-10-06). */
+/**
+ * Groups a view shows while still empty: those made from it ("+ 신규 그룹")
+ * and those its group list's eye showed (tableConfigAfterGroupEye).
+ */
 export function tableKeptGroupKeys(config: ViewConfigLike): ReadonlySet<string> {
-  return new Set(strings(config.keptGroups) ?? []);
+  return new Set([...strings(config.keptGroups) ?? [], ...strings(config.shownGroups) ?? []]);
 }
 
 /**
  * Keeps a group added by hand. `shown`, the keys in the order the groups
  * stand, puts it last for groups that go by hand alone, a person's: after
- * the group for no one too, as Notion's table and list (seen 2026-11-12).
+ * the group for no one too.
  */
 export function tableConfigAfterGroupKept(config: ViewConfigLike, key: string, shown?: readonly string[]) {
-  const kept = { ...config, keptGroups: [...tableKeptGroupKeys(config), key] };
+  const kept = { ...config, keptGroups: [...strings(config.keptGroups) ?? [], key] };
   return shown ? { ...kept, groupOrder: [...(strings(config.groupOrder) ?? shown).filter((candidate) => candidate !== key), key] } : kept;
 }
 
 /**
- * The groups a table's property has even without rows, as Notion lists them:
- * an option's or status's groups and then the rows without a value (none for
- * a status with a default), or a checkbox's two. Other properties have only
- * the groups their rows make, and those added by hand (`kept`): a person's,
- * a related page's or a text's from "+ 신규 그룹" (viewGroupAddKind.ts).
+ * The groups a table's property has even without rows: an option's or
+ * status's groups and then the rows without a value (none for a status with
+ * a default), or a checkbox's two. Other properties have only the groups
+ * their rows make, and those added by hand (`kept`): a person's, a related
+ * page's or a text's from "+ 신규 그룹" (viewGroupAddKind.ts).
  */
 export function tableGroupCatalog(propertyType: string, optionIds: readonly string[], grouper: (value: unknown) => TableGroupDescriptor,
   propertyConfig?: unknown, kept: ReadonlySet<string> = new Set()) {
-  // A status with a default has no group for none: a row that sets none reads as its default (valueAsRead), as Notion's
-  // table and board (seen 2026-11-11); one with no default, made from a select, has it.
+  // A status with a default has no group for none: a row that sets none reads as its default (valueAsRead); one with no
+  // default, made from a select, has it.
   const none = propertyType === "status" && statusDefaultOptionId((propertyConfig ?? {}) as Record<string, unknown>) ? [] : [null];
-  // A sprint relation's current, next and last sprints and the backlog show even while empty (Notion's sprint planning, seen 2026-11-04).
-  // Another's groups are its rows' values, and the group for none, shown empty where empty groups show (a table made
-  // through Notion's API, seen 2026-11-12: "글 없음", "담당 없음"); a property every row has a value in has none.
-  // A formula that gives a box, checked or not, has no group for none either (Notion's, seen 2026-11-12).
+  // A sprint relation's current, next and last sprints and the backlog show even while empty. Another's groups are its rows' values, and
+  // the group for none, shown empty where empty groups show; a property every row has a value in has none.
+  // A formula that gives a box, checked or not, has no group for none either.
   const box = propertyType === "checkbox" || propertyType === "formula" && formulaGivesBox(propertyConfig);
   const seeds: unknown[] = box ? [true, false]
     : ["select", "multi_select", "status"].includes(propertyType) ? [...optionIds, ...none]
@@ -130,12 +129,12 @@ function formulaGivesBox(config: unknown) {
  * by hand, else by what their property holds; groups the order doesn't name
  * follow in that order. An option's by hand with no order kept yet go in the
  * order a view grouped by it starts in (boardOptionGroupOrder, given its
- * property's settings), as Notion's grouped on the screen or by its API —
- * tags x, y, z with no value first, a select's a, b with it last (seen
- * 2026-11-24). A property sorting its groups by value sets the hand order
- * aside. By hand, a group added from "+ 신규 그룹" that the order doesn't name
- * stands after all the others, the group for no value too, in the order
- * they were added (manualAddedLast).
+ * property's settings), as one grouped on the screen or by the API —
+ * tags x, y, z with no value first, a select's a, b with it last. A property
+ * sorting its groups by value sets the hand order aside. By hand, a group
+ * added from "+ 신규 그룹" that the order doesn't name stands after all the
+ * others, the group for no value too, in the order they were added
+ * (manualAddedLast).
  */
 export function orderTableGroups<Group extends { key: string }>(groups: readonly Group[], config: ViewConfigLike,
   describe: (key: string) => TableGroupDescriptor | undefined, propertyType?: string, propertyConfig?: unknown) {
@@ -154,28 +153,47 @@ export function orderTableGroups<Group extends { key: string }>(groups: readonly
 /**
  * The groups added from "+ 신규 그룹" — a related page's, a person's, a text's —
  * in the order they were added, which a view going by hand puts after its
- * other groups, the group for no value too, as Notion's board (seen
- * 2026-11-12: a relation's "다라, 관계 없음" then "마바" and "가나" as added;
- * a person's after "담당 없음"; a text's "글 없음, 다" then "가"). An option's
- * new group keeps its options' place.
+ * other groups, the group for no value too. An option's new group keeps its
+ * options' place.
  */
 export function manualAddedLast(config: ViewConfigLike, propertyType = "") {
   return ["select", "multi_select", "status"].includes(propertyType) ? [] : strings(config.keptGroups) ?? [];
 }
 
-/** Shows or hides one group. */
+/** Shows or hides one group, one hidden no longer shown by its eye. */
 export function tableConfigAfterGroupShown(config: ViewConfigLike, key: string, show: boolean) {
   const hidden = (strings(config.hiddenGroups) ?? []).filter((candidate) => !sameGroupKey(candidate, key));
   const next: Record<string, unknown> = { ...config, hiddenGroups: show ? hidden : [...hidden, key] };
-  if (!(next.hiddenGroups as string[]).length) delete next.hiddenGroups;
-  return next;
+  if (!show) next.shownGroups = (strings(config.shownGroups) ?? []).filter((candidate) => !sameGroupKey(candidate, key));
+  return withoutEmptyGroupLists(next);
 }
 
-/** Shows every group, or hides all of these. */
+/**
+ * A press of a group's eye in a group list (`listed`, each as the list shows
+ * it now): that group shows or hides, and every other one stays as the list
+ * shows it — a shown one goes on showing while a search or filter or no row
+ * leaves it empty, a hidden one, an empty one "빈 그룹 숨기기" left out too,
+ * stays hidden once it holds rows. Groups not listed yet still follow "빈
+ * 그룹 숨기기".
+ */
+export function tableConfigAfterGroupEye(config: ViewConfigLike, listed: readonly { key: string; shown: boolean }[], key: string, show: boolean) {
+  const states = listed.map((group) => sameGroupKey(group.key, key) ? { key: group.key, shown: show } : group);
+  const unlisted = (name: string) => (strings(config[name]) ?? []).filter((candidate) => !states.some((group) => sameGroupKey(group.key, candidate)));
+  return withoutEmptyGroupLists({ ...config,
+    hiddenGroups: [...unlisted("hiddenGroups"), ...states.filter((group) => !group.shown).map((group) => group.key)],
+    shownGroups: [...unlisted("shownGroups"), ...states.filter((group) => group.shown).map((group) => group.key)] });
+}
+
+/** Shows every group, or hides all of these; either way no group stays shown while empty by its eye. */
 export function tableConfigAfterAllGroupsShown(config: ViewConfigLike, keys: readonly string[], show: boolean) {
-  const next: Record<string, unknown> = { ...config, hiddenGroups: [...keys] };
-  if (show || !keys.length) delete next.hiddenGroups;
-  return next;
+  const next: Record<string, unknown> = { ...config, hiddenGroups: show ? [] : [...keys] };
+  delete next.shownGroups;
+  return withoutEmptyGroupLists(next);
+}
+
+function withoutEmptyGroupLists(config: Record<string, unknown>) {
+  for (const name of ["hiddenGroups", "shownGroups"]) if (Array.isArray(config[name]) && !(config[name] as unknown[]).length) delete config[name];
+  return config;
 }
 
 /** Moves a group before or after another, keeping the whole order by hand from then on. */
@@ -225,10 +243,10 @@ export function tableGroupsWithCounts(property: { type: string; config?: unknown
 }
 
 /**
- * A view's groups as Notion shows them, a table's and a list's alike: the
- * groups its rows make, its empty ones where it is told to show them, less
- * the hidden ones, in the order kept by hand or by what they hold, each
- * named and colored as its property's value is.
+ * A view's groups, a table's and a list's alike: the groups its rows make,
+ * its empty ones where it is told to show them, less the hidden ones, in
+ * the order kept by hand or by what they hold, each named and colored as
+ * its property's value is.
  */
 export function arrangeViewGroups<Group extends { key: string }>(groups: readonly Group[], { propertyType, propertyConfig, grouper, config, described, empty }: {
   propertyType: string; propertyConfig: unknown; grouper: (value: unknown) => TableGroupDescriptor; config: ViewConfigLike;

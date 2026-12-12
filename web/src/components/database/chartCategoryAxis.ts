@@ -5,7 +5,7 @@ const TICK_ROOM = 100;
 const exact = (value: number, digits = 14) => Number.parseFloat(value.toPrecision(digits));
 
 /**
- * A tick step near `rough`, as Notion's Highcharts axes pick one: 1, 2, 2.5, 5 or 10 times its power of ten,
+ * A tick step near `rough`, as Highcharts axes pick one: 1, 2, 2.5, 5 or 10 times its power of ten,
  * going up at each halfway point; without `decimals` never a fraction of a whole (1, 2, 5 or 10 under 10, a
  * whole 1 under 1) — by default once the step reaches 0.5.
  */
@@ -24,8 +24,7 @@ export function chartTickStep(rough: number, decimals = rough < 0.5) {
 }
 
 /**
- * A number property's X axis, continuous in its values as Notion's chart
- * draws it (seen 2026-11-12, its Highcharts linear axis): from the least
+ * A number property's X axis, continuous in its values: from the least
  * value to the greatest, each group at its value, values with no row empty
  * stretches. Bars each take the room of the nearest two values' distance,
  * half of it past the first and last; a line runs from edge to edge. Ticks

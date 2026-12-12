@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ፋይል",
+      "insertLabel": "ፋይል",
       "description": "በአገናኝ መስቀል ወይም ማካተት"
     },
     "child_database": {

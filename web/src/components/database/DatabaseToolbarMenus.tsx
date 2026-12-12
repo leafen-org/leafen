@@ -43,7 +43,7 @@ import { dashboardFilterProperties, useDashboardFilterSources } from "./dashboar
 import { databaseViewLabels } from "./databaseViewLabels";
 import { defaultOpenPageIn, effectiveOpenPageIn, renamedView, viewOwnName, ViewTypeIcon } from "./databaseViewShared";
 import type { GraphViewType } from "@/contentGraph";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import { offersInitialLoad, shownInitialLoadLimit, TABLE_INITIAL_LOAD_OPTIONS } from "./queryProjection";
 import { LAYOUT_VIEW_TYPES, layoutViewTypes, propertyPickerOrder, type DatabaseToolbarMenu } from "./databaseToolbarModel";
 import { DatabaseTouchFilterMenu } from "./DatabaseTouchFilterMenu";
@@ -53,8 +53,9 @@ import { DatabaseTouchMenuWindow } from "./DatabaseTouchMenuWindow";
 import { useTaskDatabaseConversion } from "./useTaskDatabaseConversion";
 import { DatabaseCompactCardSettings } from "./DatabaseCompactCardSettings";
 import { Backdrop } from "@/lib/overlayLayer";
+import { ChartGuideUnderButton } from "./ViewSettingsGuide";
 
-// A chart and a map show it too, though a chart counts every row whatever it says (Notion's, seen 2026-11-03).
+// A chart and a map show it too, though a chart counts every row whatever it says.
 
 type SharedToolbarDialogMenu = Exclude<DatabaseToolbarMenu, "automations" | "templates" | "view" | "newView">;
 
@@ -66,7 +67,7 @@ type ViewSettingsSurface = {
   locked?: boolean;
   /** Its source's properties and settings are locked too; unset, as `locked`. */
   sourceLocked?: boolean;
-  /** A signed-in reader's: as locked, but its sub-items read, as Notion's (seen 2026-10-12). */
+  /** A signed-in reader's: as locked, but its sub-items read. */
   reader?: boolean;
   shownCount: number;
   filterCount: number;
@@ -102,7 +103,7 @@ type AutomationSurface = {
   relationRows?: (dataSourceId: string) => Page[];
   service: DatabaseAutomationService;
   views: DbView[];
-  /** The properties a condition may name, unset any it lists: People's Name, About, Membership Type and Person (Notion's, seen 2026-11-14). */
+  /** The properties a condition may name, unset any it lists: People's Name, About, Membership Type and Person. */
   triggerPropertyIds?: readonly string[];
   /** Whether a step may edit the page it ran for ("속성 편집…"): People's may not. */
   editsItsPage?: boolean;
@@ -126,7 +127,7 @@ type MenusProps = {
   /**
    * A toolbar too narrow for "새로 만들기": its settings open under the
    * button, a database's own page's too, headed by "새 페이지" and "페이지
-   * 템플릿 ›" (Notion's, seen 2026-11-02 at 768px).
+   * 템플릿 ›".
    */
   narrowNew?: DatabaseTemplateMenuActions;
   menuStyle?: CSSProperties;
@@ -141,23 +142,23 @@ type MenusProps = {
   writable: boolean;
   /** The source's properties and settings may change, as under a linked database's "보기 잠금"; unset, as `writable`. */
   sourceWritable?: boolean;
-  onClose(): void;
-  /** The automations' "←" (a phone's "‹") back to the settings they opened from, as Notion's. */
+  onClose(restoreFocus?: boolean): void;
+  /** The automations' "←" (a phone's "‹") back to the settings they opened from. */
   onBackToSettings?(): void;
   /** The view's settings, wherever the automations opened from. */
   onShowSettings?(): void;
   /** On a phone, the filter menu's "정렬" opens the sorts in its place. */
   onOpenSort?(): void;
   /**
-   * On a phone the filter and sort menus and the settings are Notion's
-   * bottom sheet (seen 2026-10-21), the sorts' "‹" going back to the filters.
+   * On a phone the filter and sort menus and the settings are a bottom
+   * sheet, the sorts' "‹" going back to the filters.
    */
   phone?: boolean;
   /**
    * On a touch screen wider than a phone the view settings and a new view's
-   * are the phone's sheet too, as Notion's iPad's "설정" and "새 보기" (seen
-   * 2026-11-14 at 834); its filter and sort lists open in a window in the
-   * screen's middle (DatabaseTouchMenuWindow).
+   * are the phone's sheet too; its
+   * filter and sort lists open in a window in the screen's middle
+   * (DatabaseTouchMenuWindow).
    */
   wideSheets?: boolean;
   onOpenFilter?(): void;
@@ -190,7 +191,7 @@ type MenusProps = {
   filterStart?: { propertyId: string; request: number } | null;
   /** Whether the viewer changes the view's filters, for everyone or for themselves alone. */
   queryEditable?: boolean;
-  /** A dashboard widget's "필터": its own filters' list, as its settings' filter screen, once it has some under "필터 ✕". */
+  /** A dashboard widget's tools: its "필터" its own filters' list under "필터 ✕" once it has some, its settings never docked. */
   widgetFilters?: boolean;
   /** The view's rows, whose values make its groups. */
   rows?: readonly GraphRow[];
@@ -200,21 +201,15 @@ type MenusProps = {
 };
 
 function dbProperty(property: GraphProperty, index: number): DbProperty {
-  return {
-    id: property.id,
-    databaseId: property.dataSourceId,
-    name: property.name,
-    position: index,
-    type: property.type,
-    config: property.config,
-  } as DbProperty;
+  const { id, dataSourceId: databaseId, name, type, config } = property;
+  return { id, databaseId, name, position: index, type, config } as DbProperty;
 }
 
 /**
  * Whether the view settings or a new view's open as a panel docked at a
- * database's own page's end (but a form's "폼 설정", which opens under its
- * button there too), not under their button; a phone's are sheets either
- * way. Its toolbar knows it as they open (useDatabaseToolbarController).
+ * database's own page's end (but a form's "폼 설정" and a dashboard widget's,
+ * which open under their button there too, `ownPage` false for a widget), not
+ * under their button; a phone's are sheets either way. Its toolbar knows it as they open.
  */
 export function settingsDocked(menu: string | null, { ownPage, narrowNew, viewType }: { ownPage: boolean; narrowNew: boolean; viewType: string }) {
   return (menu === "view" || menu === "newView") && ownPage && !narrowNew && !(menu === "view" && viewType === "form");
@@ -273,7 +268,7 @@ export function DatabaseToolbarMenus({
 }: MenusProps) {
   const layoutGridRef = useRef<HTMLDivElement>(null);
   const labels = databaseViewLabels();
-  // The settings' screens are a phone's wherever the settings are a sheet, and so are the automations' (Notion's iPad sheets).
+  // The settings' screens are a phone's wherever the settings are a sheet, and so are the automations'.
   const phone = phoneScreen || (wideSheets && (openMenu === "view" || openMenu === "newView" || openMenu === "automations"));
   const ownPage = useDatabaseOwnPage(), grouped = viewGroupsRows(activeView.config, properties, activeView.type);
   const { t } = useTranslation("propertyCell");
@@ -311,22 +306,22 @@ export function DatabaseToolbarMenus({
   type Screen = SharedToolbarDialogMenu | DatabaseViewSettingsScreen;
 
   const dbProperties = propertyPickerOrder(properties.map(dbProperty));
-  // Filters know what a rollup of the related values shows, to ask which of them (Notion's "최소 하나의 옵션 ⌄").
+  // Filters know what a rollup of the related values shows, to ask which of them ("최소 하나의 옵션 ⌄").
   // A dashboard's filters name its widgets' sources' properties too (dashboardFilterSources.ts).
   const filterProperties = withRollupFilterTargets(dashboardSources ?
     propertyPickerOrder(dashboardFilterProperties(dashboardSources).map(dbProperty)) : dbProperties,
     filterSnapshot.propertiesByDatabase);
-  // A map, calendar or timeline without the property it places pages by makes one ("위치", "날짜"), as Notion's switch does,
-  // and places by it. Each layout keeps its own cards and preview; the view keeps where its pages open (switchedLayoutConfig)
-  // and what it has chosen (carryViewChoice), as Notion's. A view turns into a dashboard with itself as its first widget — a
-  // new view only takes the layout — and a dashboard turned into another layout loses its widgets, as Notion's.
+  // A map, calendar or timeline without the property it places pages by makes one ("위치", "날짜"), and places by it. Each layout
+  // keeps its own cards and preview; the view keeps where its pages open (switchedLayoutConfig) and what it has chosen
+  // (carryViewChoice). A view turns into a dashboard with itself as its first widget — a new view only takes the layout — and
+  // a dashboard turned into another layout loses its widgets.
   async function switchLayout(type: GraphViewType) {
     if (type === "dashboard" && openMenu !== "newView" && onTurnIntoDashboard) { onTurnIntoDashboard(); return; }
     carryViewChoice(activeView.id);
     const switched = (next: GraphView) => activeView.type === "dashboard" && onLeaveDashboard ? onLeaveDashboard(next) : onUpdateView(next);
     const config = switchedLayoutConfig(activeView.config, activeView.type, type, properties);
-    // A view still called its layout's name has none of its own: it takes the
-    // new layout's, as Notion's unnamed view (seen 2026-11-06: "보드" became "리스트").
+    // A view still called its layout's name has none of its own: it takes the new
+    // layout's.
     const name = viewOwnName(activeView);
     const placing = viewPlacingProperty(type);
     if (placing && !properties.some((property) => property.type === placing.type) && onCreateProperty) {
@@ -350,10 +345,8 @@ export function DatabaseToolbarMenus({
   // A dashboard's new widget offers the nine its "+" does (a dashboard holds no dashboard).
   const newViewLayoutTypes: GraphViewType[] = isDashboardWidget(activeView) ? [...LAYOUT_VIEW_TYPES]
     : [...LAYOUT_VIEW_TYPES, activeView.type === "form" ? "form" : "dashboard"];
-  // A layout tab lists its pages, so it isn't turned into a dashboard, nor is a dashboard's widget. The tile follows
-  // Notion's Business plan, Leafen's: there an existing view's layout lists ten, the dashboard last;
-  // Plus and free list nine, only "+" and "새 보기" offering a dashboard (seen 2026-11-05/06 free; 2026-11-18 Plus in
-  // six databases, inline and full page, a chart too; Business a full page's table, board and chart).
+  // A layout tab lists its pages, so it isn't turned into a dashboard, nor is a dashboard's widget. An existing
+  // view's layout lists ten tiles, the dashboard last.
   const layoutTypes = layoutViewTypes(activeView, Boolean(onTurnIntoDashboard) && activeView.type !== "form" && !layoutTab
     && !isDashboardWidget(activeView));
   const contentFor = (
@@ -369,10 +362,10 @@ export function DatabaseToolbarMenus({
       onCreateProperty={onCreateProperty} onUpdateView={onUpdateView}
       searchRelationDatabases={searchRelationDatabases} deletedProperties={deletedProperties} pagesById={pagesById}
       propertiesByDataSourceId={propertiesByDataSourceId}
-      onDeleteProperty={onDeleteProperty} mode="edit" initialDetailId={propertyId}
+      onDeleteProperty={onDeleteProperty} mode="edit" initialDetailId={propertyId} onDone={phone ? undefined : () => onClose(false)}
       phoneBack={inPanel && phone ? back : undefined} />
   ) : menu === "layout" ? (
-    // A locked database shows its layout without changing it, as Notion's (seen 2026-10-01).
+    // A locked database shows its layout without changing it.
     <fieldset className={styles.layoutFieldset} disabled={!writable} data-layout-locked={!writable ? "true" : undefined}>
       {!inPanel && <div className={styles.toolbarMenuLabel}>{labels.layout}</div>}
       <NativeChoiceGrid items={openMenu === "newView" ? newViewLayoutTypes : layoutTypes} keyOf={type => type} textOf={type => labels.viewTypes[type]}
@@ -388,11 +381,11 @@ export function DatabaseToolbarMenus({
       <div className={styles.layoutSettings} data-layout-settings>
         <DatabaseViewLayoutOptions view={activeView} properties={properties} onUpdateView={onUpdateView} disabled={!writable}
           onCreateProperty={onCreateProperty} openPagesIn={activeView.type === "chart" ? null : (
-            // "페이지 보기 선택" opens its choices with a line on each, as Notion's (seen 2026-09-30),
-            // each by its icon, its "⌄" turned down only while open (seen 2026-11-06).
+            // "페이지 보기 선택" opens its choices with a line on each, each by its icon, its "⌄"
+            // turned down only while open.
             <label className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
               <span>{labels.openPagesIn}</span>
-              <NotionSelect
+              <MenuSelect
                 ariaLabel={labels.openPagesIn}
                 className={styles.layoutChoice}
                 buttonClassName={styles.layoutChoiceButton} rowChoice
@@ -411,10 +404,10 @@ export function DatabaseToolbarMenus({
             // "처음 불러오기": how many rows, cards or posts the view first shows (a board's in
             // each column, a grouped view's in each group), where its layout offers it
             // (offersInitialLoad), saying the one its layout and grouping take until one is
-            // chosen (shownInitialLoadLimit), as Notion's.
+            // chosen (shownInitialLoadLimit).
             <label className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
               <span>{labels.initialLoad}</span>
-              <NotionSelect
+              <MenuSelect
                 ariaLabel={labels.initialLoad}
                 className={styles.layoutChoice}
                 buttonClassName={styles.layoutChoiceButton} rowChoice
@@ -425,18 +418,18 @@ export function DatabaseToolbarMenus({
             </label>
           ) : null} />
       </div>
-      {/* A chart's layout screen ends in "차트 편집", back to its settings, under its settings rather than among them (DatabaseLayoutEditChart.module.css). */}
-      {activeView.type === "chart" && inPanel && openMenu !== "newView" ? (
+      {/* A chart's layout screen ends in "차트 편집", back to its settings, under its settings rather than among them (DatabaseLayoutEditChart.module.css), then the guide's row. */}
+      {activeView.type === "chart" && inPanel && openMenu !== "newView" ? <>
         <button type="button" className={styles.layoutEditChart} data-layout-edit-chart onClick={back}>{chartT("editChart")}</button>
-      ) : null}
+        <ChartGuideUnderButton phone={phone} /></> : null}
     </fieldset>
   ) : menu === "group" ? (
-    <DatabaseGroupMenu activeView={activeView} properties={properties} rows={rows} pagesById={pagesById}
-      propsByDatabaseId={propertiesByDataSourceId} heading={!inPanel}
+    <DatabaseGroupMenu activeView={activeView} properties={properties} rows={rows} query={filterSnapshot} pagesById={pagesById}
+      propsByDatabaseId={propertiesByDataSourceId} subitems={taskConfiguration.subitems?.enabled === true} heading={!inPanel}
       sheet={inPanel && phone} onUpdateView={onUpdateView} />
   ) : menu === "subGroup" ? (
-    <DatabaseSubGroupMenu activeView={activeView} properties={properties} rows={rows} pagesById={pagesById}
-      propsByDatabaseId={propertiesByDataSourceId} onUpdateView={onUpdateView} />
+    <DatabaseSubGroupMenu activeView={activeView} properties={properties} rows={rows} query={filterSnapshot} pagesById={pagesById}
+      propsByDatabaseId={propertiesByDataSourceId} subitems={taskConfiguration.subitems?.enabled === true} onUpdateView={onUpdateView} />
   ) : menu === "properties" || menu === "timelineTable" ? (
     <DatabasePropertiesMenu contextIdentity={contextIdentity} dataSource={dataSource}
       dataSources={dataSources} properties={properties} snapshotIdentity={snapshotIdentity}
@@ -447,20 +440,20 @@ export function DatabaseToolbarMenus({
       onDeleteProperty={menu === "timelineTable" ? onDeleteProperty : undefined}
       onClose={inPanel ? undefined : onClose} />
   ) : menu === "filter" ? (
-    // A phone's filters are Notion's list (seen 2026-10-24), in the settings sheet without "정렬" (seen 2026-10-21).
+    // A phone's filters are the filter list, in the settings sheet without "정렬".
     phone ? (
       <PhoneFilterList view={activeView} properties={filterProperties} snapshot={filterSnapshot} editable={queryEditable}
         advanced={advanced} ownQuery={ownQuery} onSort={inPanel ? undefined : onOpenSort} start={inPanel ? null : filterStart}
         dashboard={activeView.type === "dashboard"} onUpdateView={onUpdateView} />
     ) : inPanel || (widgetFilters && writable) ? (<>
-      {/* A widget's, as Notion's (seen 2026-11-11): "필터 ✕" over its filters' list, its picker alone till it has one. */}
+      {/* A widget's: "필터 ✕" over its filters' list, its picker alone till it has one. */}
       {!inPanel && (quickFilters.length > 0 || advanced.count > 0) ? <div className={styles.widgetFiltersHead}>
         <strong>{labels.filters}</strong>
-        <button type="button" className={styles.widgetFiltersClose} aria-label={t("closeMenu")} onClick={onClose}><X size="tiny" aria-hidden="true" /></button>
+        <button type="button" className={styles.widgetFiltersClose} aria-label={t("closeMenu")} onClick={() => onClose()}><X size="tiny" aria-hidden="true" /></button>
       </div> : null}
       <DatabaseFilterSettings view={activeView} properties={filterProperties} snapshot={filterSnapshot}
         writable={writable || Boolean(viewSettings?.locked)}
-        advancedCount={advanced.count} advancedEditor={advanced.editor} onAddAdvanced={advanced.add}
+        advancedCount={advanced.items} advancedEditor={advanced.editor} onAddAdvanced={advanced.add}
         onUpdateView={onUpdateView} onReset={onResetOwnQuery} ownQuery={ownQuery} />
     </>) : !queryEditable ? (
       <>
@@ -471,7 +464,7 @@ export function DatabaseToolbarMenus({
       <DatabaseTouchFilterMenu view={activeView} properties={filterProperties} snapshot={filterSnapshot} writable={queryEditable}
         advanced={advanced} onAdvancedAdded={onAdvancedAdded} onUpdateView={onUpdateView} onClose={onClose} />
     ) : (
-      <DatabaseFilterMenu properties={filterProperties} writable={queryEditable} advancedCount={advanced.count}
+      <DatabaseFilterMenu properties={filterProperties} writable={queryEditable} advancedCount={advanced.items}
         advancedEditor={advanced.editor} onAddAdvanced={advanced.add} onAdvancedAdded={onAdvancedAdded}
         onPick={(propertyId) => {
           if (onAddQuickFilter) return onAddQuickFilter(propertyId);
@@ -487,7 +480,7 @@ export function DatabaseToolbarMenus({
     <ConditionalColorMenu view={activeView} properties={properties} dbProperties={filterProperties}
       filterSnapshot={filterSnapshot} heading={!inPanel} sheet={inPanel && phone} onUpdateView={onUpdateView} />
   ) : menu === "sort" ? (
-    // A wider touch screen's sort window goes on to the sorts in its place, as Notion's iPad's.
+    // A wider touch screen's sort window goes on to the sorts in its place.
     <DatabaseSortSettings view={activeView} properties={dbProperties} onUpdateView={onUpdateView} sheet={phone} touchWindow={wideSheets && !inPanel}
       ownQuery={onResetOwnQuery ? null : ownQuery} onPicked={!inPanel && !phone && !wideSheets ? onSortPicked : undefined} />
   ) : (
@@ -499,14 +492,12 @@ export function DatabaseToolbarMenus({
   if (typeof document === "undefined") return null;
   if (openMenu === "view" || openMenu === "newView") {
     if (!viewSettings) return null;
-    // An inline database's settings open under the button, as Notion's
-    // (seen 2026-09-30), a new view's from the same place (seen 2026-10-30);
-    // a database's own page keeps the panel at the window's right, but for a
-    // form's "폼 설정", which opens under its button there too (seen
-    // 2026-11-08); a phone's are a bottom sheet (seen 2026-10-21), a new
-    // view's too ("새 보기", seen 2026-10-24).
+    // An inline database's settings open under the button, a new view's from
+    // the same place; a database's own page keeps the panel at the window's
+    // right, but for a form's "폼 설정", which opens under its button there
+    // too; a phone's are a bottom sheet, a new view's too ("새 보기").
     const settingsSheet = Boolean(phone) && (openMenu === "view" || openMenu === "newView");
-    const docked = settingsDocked(openMenu, { ownPage, narrowNew: Boolean(narrowNew), viewType: activeView.type });
+    const docked = settingsDocked(openMenu, { ownPage: ownPage && !widgetFilters, narrowNew: Boolean(narrowNew), viewType: activeView.type });
     const panel = (
       <DatabaseViewSettingsPanel key={`${menuIdentity}:${openMenu}:${viewSettings.startProperty?.request ?? 0}`}
         newView={openMenu === "newView"} onDoneNewView={onDoneNewView} panelRef={menuRef} view={activeView}
@@ -530,12 +521,12 @@ export function DatabaseToolbarMenus({
         ) : undefined}
         onClose={onClose} />
     );
-    // An iPad's "설정" has no "전체 페이지로 열기": its toolbar keeps its "⤢" (Notion's, seen 2026-11-14).
+    // An iPad's "설정" has no "전체 페이지로 열기": its toolbar keeps its "⤢".
     if (settingsSheet) return phoneScreen ? panel : (
       <TouchSheetLayout><DatabaseFullPageLinkContext.Provider value={null}>{panel}</DatabaseFullPageLinkContext.Provider></TouchSheetLayout>
     );
     return (<>{createPortal(docked ? panel : (<>
-      <Backdrop under="menu" className={styles.menuBackdrop} style={menuBackdropStyle} onClick={onClose} data-toolbar-menu-backdrop />
+      <Backdrop under="menu" className={styles.menuBackdrop} style={menuBackdropStyle} onClick={() => onClose()} data-toolbar-menu-backdrop />
       {panel}
     </>), document.body)}{firstAutomation.window(automationPanel, viewSettings.onAutomations)}</>);
   }
@@ -550,7 +541,7 @@ export function DatabaseToolbarMenus({
       </PhoneSheet>
     );
   }
-  // A touch screen wider than a phone opens its filter and sort lists in a window in its middle, as Notion's iPad (DatabaseTouchMenuWindow).
+  // A touch screen wider than a phone opens its filter and sort lists in a window in its middle (DatabaseTouchMenuWindow).
   if (wideSheets && (openMenu === "filter" || openMenu === "sort")) {
     return (
       <DatabaseTouchMenuWindow title={openMenu === "filter" ? labels.addFilter : viewSorts(activeView).length ? labels.sorts : labels.sheetNewSort}
@@ -562,7 +553,7 @@ export function DatabaseToolbarMenus({
   }
   return createPortal(
     <>
-      <Backdrop under="menu" className={styles.menuBackdrop} style={menuBackdropStyle} onClick={onClose} data-toolbar-menu-backdrop />
+      <Backdrop under="menu" className={styles.menuBackdrop} style={menuBackdropStyle} onClick={() => onClose()} data-toolbar-menu-backdrop />
       <div ref={menuRef} className={`${styles.toolbarMenu} ${openMenu === "layout" ? styles.layoutMenu : ""}`}
         style={menuStyle} role="dialog" aria-label={dialogLabels[openMenu]}
         data-toolbar-menu-input-modality={inputModality} data-property-picker-window={(openMenu === "filter" && !widgetFilters) || openMenu === "sort" ? "" : undefined}>

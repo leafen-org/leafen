@@ -1,14 +1,11 @@
-/* A database page's property discussion under its line, as Notion's (seen
-   2026-10-01: about 480px wide, 6px under the line, a menu's shadow).
-   Its threads stand as Notion's in this window (seen 2026-12-03 in Chrome at
-   1440, dpr 1, two tabs at different times, opened from a table cell's
-   "💬 1" and a side peek line's): each comment's face 14px in from the
-   window's start, its words, its buttons and the reply box's send ending
-   16px short of its end — rows 16px in on either side of a box pulled 2px
-   past the window's start — the first comment's head 14px under the top, the
-   reply row's face 16px under the words before it and the reply box 12px
-   over the foot. With the thread card's own 6px and 7px round it, that is
-   8px over it, 7px before it, 9px after it and 6px under it. */
+/* A database page's property discussion under its line.
+   Its threads stand: each comment's face 14px in from the window's start,
+   its words, its buttons and the reply box's send ending 16px short of its
+   end — rows 16px in on either side of a box pulled 2px past the window's
+   start — the first comment's head 14px under the top, the reply row's face
+   16px under the words before it and the reply box 12px over the foot. With
+   the thread card's own 6px and 7px round it, that is 8px over it, 7px
+   before it, 9px after it and 6px under it. */
 .popover {
   position: fixed;
   z-index: 60;
@@ -36,10 +33,7 @@
   margin-inline-end: -4px;
 }
 
-/* A new discussion's field alone is a window of its own, as Notion's (seen
-   2026-11-16 at 1440, a row's page beside and in the middle: 470 wide at
-   most, the screen's width less 24, 9 over the field, 12 before it, 8 after
-   it and under it — 470×44 with the field's 27 row; with threads, 480). */
+/* A new discussion's field alone is a window of its own. */
 .popover[data-starting="true"] {
   width: min(470px, calc(100vw - 2 * var(--popover-edge)));
   padding-block: 9px 8px;
@@ -52,9 +46,7 @@
 }
 
 /* "💬 N" stands 4px past its line's end, 6px under its top, as a block's marks
-   past its text (Notion's, seen 2026-12-03 in Chrome at 933 on a page opened
-   whole and in a side peek at 1440, dpr 2: 40×24 at the line's end + 4, its
-   top + 6); on a phone it ends its line (DatabaseRowPage .rowProperty). */
+   past its text; on a phone it ends its line (DatabaseRowPage .rowProperty). */
 .chipPlace {
   position: absolute;
   top: 6px;
@@ -67,7 +59,7 @@
 }
 
 /* A thread's quote of the value: its property's 14px icon and name in the
-   quote's own words, as Notion's (seen 2026-11-12). */
+   quote's own words. */
 .quoteProperty {
   display: inline-flex;
   align-items: center;
@@ -86,12 +78,11 @@
 }
 
 /* A row's own discussions, opened by its comment count: its page's under its
-   properties in a window, as Notion's (seen 2026-12-03 in Chrome at 1440,
-   dpr 1, two tabs at different times): "토론" 13px/500 in the secondary
-   colour on an 18px line, 12px under the top and 16px in; each comment's
-   face 14px in and 12px under the head, 8px over and under it, the comments
-   right under one another; the field for a new one 12px under the last and
-   12px over the foot. */
+   properties in a window: "토론" 13px/500 in the secondary colour on an 18px
+   line, 12px under the top and 16px in; each comment's face 14px in and 12px
+   under the head, 8px over and under it, the comments right under one
+   another; the field for a new one 12px under the last and 12px over the
+   foot. */
 .popover[data-row-discussions] {
   display: flex;
   flex-direction: column;

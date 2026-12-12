@@ -1,9 +1,9 @@
 /**
  * A caret a join put in a simple table's cell shows no outline on its cell
- * until it moves or the cell's text changes, as Notion's (seen 2026-11-11 and
- * 2026-11-12: ⌫ at the start of the line after a table puts its words in the
- * last cell, the caret at their start and the cell unoutlined; a typed letter
- * or an arrow outlines it, as a press or ↑ into the table does at once).
+ * until it moves or the cell's text changes (⌫ at the start of the line
+ * after a table puts its words in the last cell, the caret at their start
+ * and the cell unoutlined; a typed letter or an arrow outlines it, as a press
+ * or ↑ into the table does at once).
  * The join marks the page's selection where it left it; the cells' outline
  * (useSimpleTableCellSelection) stays off while the selection is still there.
  */

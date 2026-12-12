@@ -14,7 +14,7 @@ import {
 import type { DbProperty, Page } from "@/lib/types";
 import type { PropertyValueReadContext } from "./PropValue";
 import type { ConditionalColorMatch } from "./conditionalColorModel";
-import { dateKey } from "./dateUtils";
+import { dateKey, rangeArrow } from "./dateUtils";
 import type { TimelineInteractionMode } from "./timelineInteractionModel";
 import type { TimelineDayLabel, TimelineMonthSpan, TimelineNowLabel } from "./timelineViewModel";
 import type { TimelineRenderedRow, TimelineRowOpenMode } from "./TimelineRows";
@@ -58,8 +58,7 @@ function shownCenter(distance: number, days: readonly Date[], dayWidth: number) 
 }
 
 // How near an end of its window the shown days come before it is drawn again
-// around them: under 1000px, as Notion's (seen 2026-11-13: 900 short of
-// either end drawn again, 1000 not), and nearer where its window is short.
+// around them: under 1000px, and nearer where its window is short.
 const NEAR_END = 1000;
 
 const NO_AWAY: readonly TimelineAwayLane[] = [];
@@ -110,7 +109,7 @@ export type TimelineCanvasProps = {
   propertyValueContext: PropertyValueReadContext;
   rangeDays: number; /** The width its columns cover, the one its anchor was found for (timelineRange). */ windowWidth: number;
   readOnly: boolean;
-  /** Its bars placed by a rollup's dates, which open but don't move (Notion's, seen 2026-11-06). */
+  /** Its bars placed by a rollup's dates, which open but don't move. */
   datesFixed?: boolean;
   renderSubitemControls(item: TimelineRenderedRow): ReactNode;
   /** The rows whose sub-items show under them. */
@@ -131,7 +130,7 @@ export type TimelineCanvasProps = {
   suppressOpenRef: React.MutableRefObject<boolean>;
   t(key: string, values?: Record<string, unknown>): string;
   todayIndex: number;
-  /** Where it is now on the canvas, a line across the bars, as Notion's (seen 2026-11-01); under the hour zooms its time over it in the head. */
+  /** Where it is now on the canvas, a line across the bars; under the hour zooms its time over it in the head. */
   nowOffset?: number; nowLabel?: TimelineNowLabel;
   focusIndex?: number;
   /** Where on the canvas to open, to the pixel, where the viewer left it; else the focus column's middle. */
@@ -189,10 +188,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
   // The day the heading names is the one where the shown days start: the
   // end edge of a table laid over them, or the edge of the box the timeline
   // stands in — on a database's own page, where its days run on under the
-  // page's margin, 96px past the window's edge — as Notion's (seen
-  // 2026-11-09 and 2026-11-11: "2026년 11월" once 11월 1일's column reaches
-  // that edge, "10월" while half a pixel of 10월 31일 still shows; at every
-  // zoom, the table open or not).
+  // page's margin, 96px past the window's edge.
   const reportShownDay = useCallback(() => {
     const scroller = scrollRef.current, current = latest.current;
     if (!scroller || !current.onViewportStart) return;
@@ -231,13 +227,10 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     observer.observe(table);
     return () => { dropFirst(); observer.disconnect(); };
   }, [props.showTable, props.dayWidth, props.anchor, reportShownDay]);
-  // Opening or shutting the table moves a timeline in a page's text between
-  // the page's width and its database's box; its days keep their places on
-  // the screen, as Notion's (seen 2026-11-11: today's column at 822 either
-  // way), and as much where its page lays it out across itself only after it
-  // opened (a page's layout tab, seen 2026-11-12: today at 834 with the table
-  // and without). Its box moved or resized otherwise, the time at its middle stays there (useTimelineHeldPlace settle).
-  // Measured a frame on, once the page-wide width has been laid out.
+  // Opening or shutting the table moves a timeline in a page's text between the page's width and its database's box;
+  // its days keep their places on the screen, and as much where its page lays it out across itself only after it opened
+  // (a page's layout tab). Its box moved or resized otherwise, the time at its middle stays there (useTimelineHeldPlace
+  // settle). Measured a frame on, once the page-wide width has been laid out.
   // Opened where its viewer left it (focusOffset), that time stays in its middle as its box settles (useTimelineHeldPlace).
   const keepOpenedCenter = useCallback((scroller: HTMLElement) => {
     if (!held.keepOpened(scroller, !!latest.current.showTable)) return false;
@@ -273,8 +266,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
   // The viewer moving it lets its days keep their places from then on.
   const viewerMoves = held.release;
   // The table laid over the days ends where their area does, not over the
-  // scrollbar under it nor the room its page keeps below, as Notion's (seen
-  // 2026-11-13 at 1440: its edge stops at the bars' area's foot).
+  // scrollbar under it nor the room its page keeps below.
   useLayoutEffect(() => {
     const scroller = scrollRef.current, days = scroller?.firstElementChild;
     const pane = scroller?.parentElement?.querySelector<HTMLElement>("[data-timeline-table-pane]");
@@ -291,8 +283,8 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
 
   // The width each bar's values take once drawn, for its fit (timelineBarNarrow), measured with the view's other measures
   // (holdMeasure): each bar's fit is written on it as measured (data-narrow) and read from what was measured as it is
-  // drawn, before that from their words (timelineBarValuesWidth). Kept as the canvas's state, a bar made drew every
-  // bar again once measured (2026-11-15: ~20 ms at CPU ×2 inside a new row's press).
+  // drawn, before that from their words (timelineBarValuesWidth). Kept as the canvas's state, a bar made drew every bar
+  // again once measured.
   const valueWidths = useRef(new Map<string, number>());
   const narrowAt = useRef(new Map<string, (valuesWidth: number) => boolean>());
   useLayoutEffect(() => holdMeasure(barElements, () => {
@@ -353,10 +345,8 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     // Its page's mark (wide or boxed, usePageWideTable), measured with these,
     // is written first: it opens centred in the box it is drawn in.
     flushHeldStyleWrites();
-    // Today opens with now in the middle of the box it is drawn in, as
-    // Notion's (seen 2026-11-12 at 1440: now at 855 in a database's own page
-    // at 270..1440, its table shut or open, and at 841.5 in a page's text at
-    // 487.5..1195.5); another day with its column there.
+    // Today opens with now in the middle of the box it is drawn in; another
+    // day with its column there.
     const target = props.focusOffset !== undefined ? props.focusOffset - scroller.clientWidth / 2
       : focusIndex === props.todayIndex && props.nowOffset !== undefined ? props.nowOffset - scroller.clientWidth / 2
       : focusIndex * props.dayWidth - (scroller.clientWidth - props.dayWidth) / 2;
@@ -366,8 +356,8 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
     held.mark(scroller, !!props.showTable);
     reportShownDay();
   }), [props.anchor, props.dayWidth, props.items, props.rangeDays, props.todayIndex, props.focusIndex, props.focusOffset, props.viewportIdentity]);
-  // Weekends a shade darker under the dates, two days in seven, as Notion's;
-  // not across hours.
+  // Weekends a shade darker under the dates, two days in seven; not across
+  // hours.
   const firstSaturday = props.days.length > 1 && props.days[1].getTime() - props.days[0].getTime() >= 86_400_000 - 3_600_000
     ? props.days.slice(0, 7).findIndex((day) => day.getDay() === 6) : -1;
   const weekends = firstSaturday >= 0 ? {
@@ -437,10 +427,10 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
   return (
     <><div ref={scrollRef} className={styles.timelineScroll} onScroll={scrolled} data-timeline-canvas
       onPointerDownCapture={viewerMoves} onWheelCapture={viewerMoves} onKeyDownCapture={viewerMoves} onTouchStartCapture={viewerMoves}>
-      <div className={styles.timelineCanvas} data-weekends={weekends ? "true" : undefined}
+      <div className={styles.timelineCanvas} data-weekends={weekends ? "true" : undefined} data-no-lines={!props.items.length && !away.length && !props.laneCount && props.onCreateRow ? "true" : undefined}
         style={{ width: props.windowWidth, minWidth: props.windowWidth, maxWidth: props.windowWidth, overflowX: "clip",
           ...weekends }}>
-        {/* The line on the whole pixel it falls in, as Notion's (seen 2026-11-12 at 1440: at 854 or 855 for now at 855.0). */}
+        {/* The line on the whole pixel it falls in. */}
         {nowShown && <div className={styles.timelineToday} style={{ insetInlineStart: Math.floor(props.nowOffset!) }} />}
         {/* The months and days stay under the page's top as it scrolls past them, the dot of now with the days (useStickyViewHeads). */}
         <TimelineDayHeads days={props.days} monthSpans={props.monthSpans} gridTemplate={props.gridTemplate} dayLabel={props.dayLabel}
@@ -455,7 +445,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
               props.laneCount ? `repeat(${props.laneCount}, minmax(var(--timeline-lane), auto))` : undefined,
             // Only as tall as its lanes, a lone bar one line; empty, room to say so.
             minHeight: props.items.length || away.length || props.laneCount ? props.laneHeights?.reduce((sum, height) => sum + height, 0) ?? `calc(${props.laneCount ?? 0} * var(--timeline-lane))`
-              // Nothing yet: "+ 새로 만들기" is its first line, as Notion's (seen 2026-11-03).
+              // Nothing yet: "+ 새로 만들기" is its first line.
               : props.onCreateRow ? 0 : 170 }}
         >
           {/* Beside a table its rows hold the heads; the canvas keeps only each group's new bar lane. */}
@@ -472,13 +462,13 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
           <TimelineOffRangeMarkers scrollRef={scrollRef} barElements={barElements} items={props.items} away={away}
             onBringAway={props.onBringAway} layoutKey={`${layoutSignature}:${props.dayWidth}:${props.showTable}`}
             titleOf={(item) => props.rowTitle(item.row)} dateOf={(item) => {
-              // Its dates, start → end, either side, as Notion's (seen 2026-11-13: "2026년 11월 14일 → 2026년 11월 18일").
+              // Its dates, start → end, either side.
               const dates = props.rowDateLabels?.(item.row) ?? { start: props.fullDateLabel(item.start), end: props.fullDateLabel(item.end) };
-              return dates.end && dates.end !== dates.start ? `${dates.start} → ${dates.end}` : dates.start;
+              return dates.end && dates.end !== dates.start ? `${dates.start} ${rangeArrow()} ${dates.end}` : dates.start;
             }} />
           {props.items.map((shownItem) => {
-            // A bar moved whole goes faint with the pointer from its own place, which it leaves empty (useTimelineRowReorder; Notion's, seen 2026-11-15 and
-            // 2026-11-24); one stretched by an end is drawn as it is over the days it would take, that edge's day beside it (TimelineResizeEdge; seen 2026-11-24), the chosen bars it carries over theirs.
+            // A bar moved whole goes faint with the pointer from its own place, which it leaves empty (useTimelineRowReorder); one stretched by an end is drawn as it is over the days it would take, that
+            // edge's day beside it (TimelineResizeEdge), the chosen bars it carries over theirs.
             const preview = props.preview?.rowId === shownItem.row.id ? props.preview : null,
               edge = preview?.mode === "resize-start" ? "start" : preview?.mode === "resize-end" ? "end" : null,
               along = props.preview?.along?.get(shownItem.row.id);
@@ -501,7 +491,7 @@ export function TimelineCanvas(props: TimelineCanvasProps) {
           <TimelineDependencyArrows arrows={arrows} markerId={props.arrowMarkerId} choosing={successor.from !== null}
             onDelete={props.canonicalDependencyGraphActive && !props.readOnly ? props.deleteDependency : undefined} />
           <TimelineDependencyDrawing drawing={successor.drawing} successorUnder={successor.successorUnder} markerId={`${props.arrowMarkerId}-drawing`} />
-          {/* With no bar at all its lanes stay empty to one who may not add, as Notion's (seen 2026-11-18 as a guest who may only read). */}
+          {/* With no bar at all its lanes stay empty to one who may not add. */}
           {props.items.length === 0 && !away.length && !props.laneCount && !props.onCreateRow && props.earliestDate && (
             <div className={styles.timelineLanesEmpty}>
               <span>{props.t("timelineView:lanes.noItemsInRange")}</span><button type="button" onClick={props.jumpToEarliest}>{props.t("timelineView:lanes.jumpTo", { date: props.fullDateLabel(props.earliestDate) })}</button>

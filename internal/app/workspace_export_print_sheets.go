@@ -13,15 +13,15 @@ type workspaceExportPrintSheet struct {
 	title     string
 }
 
-// workspaceExportPrintFoot is how a sheet's foot is drawn, as Notion's PDF
-// export draws it: 10px gray type, the page's title starting 0.375in in from
+// workspaceExportPrintFoot is how a sheet's foot is drawn: 10px gray type,
+// the page's title starting 0.375in in from
 // the paper's left, the sheet's number ending 0.375in in from its right and
 // centered on the title's lines. A title too long for the line goes on in
 // lines above it — the foot's box reaching up past the margin, so none is cut
 // or pushed off the paper — its last line where a one-line title's is (a
 // baseline about 0.44in above the paper's edge). A line of Korean, Chinese or
-// Japanese is 15px apart and any other 11px, as Notion's PDF sets them in its
-// fonts (workspaceExportPrintLines). The number's place over more than
+// Japanese is 15px apart and any other 11px (workspaceExportPrintLines). The
+// number's place over more than
 // one line, which no CSS can ask of the title beside it, is set where the
 // export is printed (web/src/lib/printSheetFoot.ts).
 const workspaceExportPrintFoot = `font:10px/11px Helvetica,Arial,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;color:#888;` +
@@ -79,8 +79,8 @@ func workspaceExportPrintLines(page, title string) string {
 	return `@page` + page + `{@bottom-left{line-height:` + height + `}}`
 }
 
-// workspaceExportPrintSheetsCSS sets the printable export's sheets as
-// Notion's PDF export makes them: an inch of margin all round, nothing at
+// workspaceExportPrintSheetsCSS sets the printable export's sheets: an inch
+// of margin all round, nothing at
 // the head, and at the foot the page's title on the left and the sheet's
 // number on the right. The foot's words are the document's own margin
 // boxes, and a browser that draws them leaves out its own header and footer
@@ -88,19 +88,17 @@ func workspaceExportPrintLines(page, title string) string {
 // print window adds) — the empty box at the head does the same for the
 // header — so the server's address never prints whatever the print window
 // is set to. Each printed page — the exported page, a subpage, a database,
-// a row page — is a named page whose sheets carry its own title, as
-// Notion's PDF of that page carries it; the empty line Notion's HTML export
-// ends its document with, outside every page, is left out, or it would
-// print a blank last sheet of its own.
+// a row page — is a named page whose sheets carry its own title; the empty
+// line the HTML export ends its document with, outside every page, is left
+// out, or it would print a blank last sheet of its own.
 //
-// The sheets break as Notion's do, with one rule of Leafen's own: a heading
-// stays with the block after it, so none is left alone at a sheet's foot
-// (Notion's PDF ends one sheet in two or three with a lone heading). Chrome
+// The sheets break by one rule of their own: a heading stays with the block
+// after it, so none is left alone at a sheet's foot. Chrome
 // keeps them together by the heading's break-after; WebKit (Safari, the
 // desktop app) leaves that out, so each heading also carries an unseen
 // two-line tail it may not be parted from, which moves it to the next sheet
 // when the block after it couldn't start under it, and takes no room
-// otherwise. A code block moves to the next sheet whole, as in Notion's; a
+// otherwise. A code block moves to the next sheet whole; a
 // table breaks between its rows, its header row printed again on the next
 // sheet, and every other block breaks across sheets.
 func workspaceExportPrintSheetsCSS(title string, sheets []workspaceExportPrintSheet) string {

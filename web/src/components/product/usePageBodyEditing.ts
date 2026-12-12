@@ -6,8 +6,7 @@ import { useAppFileSaved } from "@/components/apps/appFileOpening";
 import { usePageCollaboration } from "@/collaboration";
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
-import { withRowsKeptMade } from "./pendingGraphOverlay";
-import { onRowMadeHere } from "@/lib/rowMadeHere";
+import { useRowsKeptMadeShown } from "./useRowsKeptMadeShown";
 import { tellPageEditedHere } from "@/lib/pageEditedHere";
 import { graphWriteEditsPage } from "./graphWritePageEdit";
 import { createAuthenticatedEditorBridge } from "@/components/editor/createAuthenticatedEditorBridge";
@@ -135,8 +134,7 @@ export function usePageBodyEditing(input: {
   }, []);
   // A page an operation holds says which, once for each time (lib/pageBusy.ts).
   // A hold only read says so once it has lasted a second on the page shown, held
-  // still then (sayWhenHeldLong), so a quick copy says nothing, as Notion's (seen
-  // 2026-10-31); an edit it refused says so at once. A body being filled with its databases' copies
+  // still then (sayWhenHeldLong), so a quick copy says nothing; an edit it refused says so at once. A body being filled with its databases' copies
   // shows so in its place instead (lib/pageDatabaseCopies.ts).
   const busyNoticed = useRef("");
   const busyPending = useRef<{ key: string; timer: number } | null>(null);
@@ -266,7 +264,7 @@ export function usePageBodyEditing(input: {
   const busy = usePageBusy(pageId);
   // Its own databases being copied into it after the rest of its body, for a
   // copy asked for here or as its read says: its body shows as being filled
-  // until they come, as Notion's (lib/pageDatabaseCopies.ts); one followed
+  // until they come (lib/pageDatabaseCopies.ts); one followed
   // here is read again then, and shows as being filled until that read
   // ends (a hold read is read again as it ends, and shows so until then).
   const followedFilling = usePageFilling(pageId);
@@ -294,7 +292,7 @@ export function usePageBodyEditing(input: {
     onRefusedEdits,
     onDLPRefusedEdits,
     // A page that turns read-only with nothing of the person's lost just
-    // stops taking edits, unannounced, as Notion's (seen 2026-11-07); only
+    // stops taking edits, unannounced; only
     // edits let go are said (onRefusedEdits).
     // An operation holding the page isn't a change of access: what was
     // written here is kept, the page says which operation, and is read
@@ -311,23 +309,7 @@ export function usePageBodyEditing(input: {
     },
   });
   useHoldPageTextHere(pageId, collaboration.document); // Its words as written, for what reads the page while it is open here.
-  // A row made for this page's databases elsewhere in the app while the
-  // server is out of reach (a sidebar section's "+") waits to be sent; it
-  // shows in this page's table at once, as it will once sent (2026-11-09:
-  // it showed only after the server was reached again). Rows already here
-  // stay as this page has them, and one a later kept change deletes stays
-  // gone (withRowsKeptMade). One made on this device first (rowMadeHere.ts)
-  // shows the moment it is made, so its page opens over this page's table at once.
-  useEffect(() => {
-    if (!mutationOutbox || !pageId) return undefined;
-    const overlay = (operations: readonly GraphOperation[]) => setGraph((current) => withRowsKeptMade(current, operations));
-    const stopMadeHere = onRowMadeHere(pageId, (row) => overlay([{ kind: "upsertRow", row }]));
-    const stopLane = mutationOutbox.subscribeGraphLane((event) => {
-      if (event.kind !== "kept" || event.pageId !== pageId) return;
-      void (mutationOutbox.pendingGraphOperations(pageId) as Promise<GraphOperation[]>).then(overlay, () => undefined);
-    });
-    return () => { stopMadeHere(); stopLane(); };
-  }, [mutationOutbox, pageId, setGraph]);
+  useRowsKeptMadeShown(mutationOutbox, pageId, setGraph); // Rows kept for the server elsewhere show here at once.
   // Words typed here are a body edit too (noteBodyEdited); what a lock refused of them may be copied.
   const textDocument = collaboration.document;
   useLockRefusedKeptNotice(mutationOutbox, pageId, textDocument);
@@ -411,8 +393,8 @@ export function usePageBodyEditing(input: {
     const stop = announcedGraphCursor.subscribe(follow);
     // A change of lines the room tells of as it is committed, ahead of its position, is drawn at once with its text,
     // unread, by a page standing just before it with nothing of its own on the way (lib/roomGraphChange.ts), kept ones
-    // too, as the read waits for them ("own") — drawn, a line moved twice offline stood once moved as the two were sent
-    // (2026-11-25); another tab's changes kept in the outbox since don't hold it, nor the read (2026-11-13: a tab
+    // too, as the read waits for them ("own") — drawn, a line moved twice offline stood once moved as the two were sent;
+    // another tab's changes kept in the outbox since don't hold it, nor the read (2026-11-13: a tab
     // following another's run of merges stood still meanwhile), nor a read of the changes on its way, which draws
     // nothing once this leaves it behind (lib/graphRevision.ts). One not drawn has its text wait for the page's blocks
     // (lib/roomWordsBehindBlocks.ts): a line deleted elsewhere stood emptied while a late read was on its way.
@@ -451,7 +433,7 @@ export function usePageBodyEditing(input: {
     if (pageId) void followChanges(pageId);
   }, [catchUps, followChanges, followsFrom, graphLoading, pageId]);
   // A document saved from this tab: the room's word can be missed, and the
-  // person looks at the file's row next (2026-11-05) — and at the page's
+  // person looks at the file's row next — and at the page's
   // edited time above it, which the others' tabs already showed as now.
   const refreshPages = input.refreshPages;
   useAppFileSaved(useCallback((savedPageId: string) => {
@@ -484,7 +466,7 @@ export function usePageBodyEditing(input: {
   // What the reader may do is this page's own once read; until then it is what
   // a page is taken as on the first load (one's to write in, nothing to
   // suggest), never the page before's: its comment line and presence were
-  // drawn with the last page's answer while the new one was read (2026-11-06).
+  // drawn with the last page's answer while the new one was read.
   const accessKnown = canEditPage === accessKey && restoredReading !== pageId;
   return {
     addGraphProperty, applyConfiguredFormView, boardAdapter, collaboration, databaseViewAdapter, editorActions,

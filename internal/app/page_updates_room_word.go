@@ -14,12 +14,10 @@ import (
 // typing in another tab, another person, the API, an agent through MCP, an
 // automation — the page's open room is told the updates' revision
 // ("leafenUpdates"), and a panel open on it reads its updates again and takes
-// the new ones in (web lib/pageUpdatesRevisionEvents.ts), as the page itself
-// already takes the change. Notion's open updates panel shows such a change
-// as a new update within seconds (seen 2026-11-30 in Chrome: an API edit of a
-// page whose open panel said it had no updates yet, another tab's edit, and
-// a lock made in another tab); before, the panel here kept what it read when
-// it opened until it was opened again.
+// the new ones in (web lib/pageUpdatesRevisionEvents.ts) within seconds, as
+// the page itself already takes the change — an API edit, another tab's
+// edit, a lock made in another tab; before, the panel here kept what it
+// read when it opened until it was opened again.
 //
 // A transaction says each page once, however many of its updates it wrote,
 // and only once it is committed; a room that isn't open hears nothing.

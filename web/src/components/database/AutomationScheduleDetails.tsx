@@ -28,9 +28,9 @@ function today() {
 }
 
 /**
- * A month to pick a day from, days before the earliest faint: Notion's month of its schedule's start and end, the
+ * A month to pick a day from, days before the earliest faint: the month of a schedule's start and end, the
  * filter's (DateFilterEditor) — its month 3.5 in over 24px "‹ ›" side by side 4 short of the days' end in a 25 high
- * head, right over the days' heads, the days' 224 in the middle (seen 2026-12-08 in Chrome at 1440, dpr 1, two tabs).
+ * head, right over the days' heads, the days' 224 in the middle.
  */
 function DayCalendar({ value, min, label, autoFocus = false, onPick }: {
   value: string; min: string; label: string; autoFocus?: boolean; onPick(day: string): void;
@@ -51,8 +51,7 @@ function DayCalendar({ value, min, label, autoFocus = false, onPick }: {
   );
 }
 
-/** A month beside its row to pick a day from, 268 wide, the month 22 in all round, as Notion's (seen 2026-12-08 at 1440,
- * dpr 1, two tabs: 268 by 293). */
+/** A month beside its row to pick a day from, 268 wide, the month 22 in all round. */
 function DayMenu({ rowRef, value, min, label, onPick, onClose }: {
   rowRef: RefObject<HTMLElement | null>; value: string; min: string; label: string; onPick(day: string): void; onClose(): void;
 }) {
@@ -64,14 +63,13 @@ function DayMenu({ rowRef, value, min, label, onPick, onClose }: {
   );
 }
 
-/** A short list right under its chip or beside its row's end, the chosen one ticked, as Notion's (seen 2026-12-08 at 1440,
- * dpr 1, two tabs: "일 ⌄", "1일 ⌄" and "일 ⌄"'s lists at their chips' foot). */
+/** A short list right under its chip or beside its row's end, the chosen one ticked. */
 function ChoiceMenu({ anchorRef, beside = false, label, choices, selected, width, tall = false, monthDays = false, lightFirst = false, onPick,
   onClose }: {
   anchorRef: RefObject<HTMLElement | null>; beside?: boolean; label: string; choices: DateEditorChoice[]; selected: string; width: number;
-  /** A long list, cut at Notion's 250px. */
+  /** A long list, cut at 250px. */
   tall?: boolean;
-  /** A month's days or weeks, cut at Notion's 255px instead. */
+  /** A month's days or weeks, cut at 255px instead. */
   monthDays?: boolean;
   /** Opens with its first row lit, not its chosen one (DateEditorChoices). */
   lightFirst?: boolean;
@@ -88,13 +86,10 @@ function ChoiceMenu({ anchorRef, beside = false, label, choices, selected, width
 }
 
 /**
- * A recurring trigger's details on a desktop, as Notion's (seen 2026-10-25
- * at 1280px): a 260px window right under its "주기" chip (seen 2026-12-08 at
- * 1440, dpr 1, two tabs: at the chip's foot) with the schedule's
- * fields, wider for a longer line (widestLine; seen 2026-11-19: 313 and 329
- * for a longer "시작 시간" and time zone). A press on its bare part ("매", "다음 주기:", a line) takes the focus out of
- * its "매" field to the window, and the ending's list's out of its count, as Notion's (seen 2026-12-08); a phone's sheet
- * (PhoneScheduleSheet), holding the same draft, leaves it already.
+ * A recurring trigger's details on a desktop: a 260px window right under its "주기" chip with the schedule's fields,
+ * wider for a longer line (widestLine). A press on its bare part ("매", "다음 주기:", a line) takes the focus out of its "매"
+ * field to the window, and the ending's list's out of its count; a phone's sheet (PhoneScheduleSheet), holding the same
+ * draft, leaves it already.
  */
 export function AutomationScheduleDetails({ draft, readOnly, chipRef, onChange, onClose }: {
   draft: ScheduleTriggerDraft;
@@ -114,14 +109,13 @@ export function AutomationScheduleDetails({ draft, readOnly, chipRef, onChange, 
 }
 
 /**
- * A desktop schedule's fields, as Notion's: "매 [1] [일 ⌄]", a week's days
- * as circles, a month's "지정 날짜 [1일 ⌄] [일 ⌄]", "시간" with its list
- * beside, a line, "시작 시간" with a month beside, "종료일" (없음, 실행
- * 횟수 [N], 특정 날짜 ›), "시간대", what its owner adds under a line (a
- * template's "반복 취소", seen 2026-10-30), and under a line "다음 주기:" and
- * when — or, when it has no run left, a note in red that it will never
- * run, and while "매" holds no count, "필수 필드 누락" in red. In a window
- * with the class `details`.
+ * A desktop schedule's fields: "매 [1] [일 ⌄]", a week's days as circles,
+ * a month's "지정 날짜 [1일 ⌄] [일 ⌄]", "시간" with its list beside, a line, "시작
+ * 시간" with a month beside, "종료일" (없음, 실행 횟수 [N], 특정 날짜 ›), "시간대", what
+ * its owner adds under a line (a template's "반복 취소"), and under a line
+ * "다음 주기:" and when — or, when it has no run left, a note in red that it
+ * will never run, and while "매" holds no count, "필수 필드 누락" in red. In a
+ * window with the class `details`.
  */
 export function ScheduleDetailsFields({ draft, readOnly, onChange, children, keepsWidth = false }: {
   draft: ScheduleTriggerDraft;
@@ -144,8 +138,8 @@ export function ScheduleDetailsFields({ draft, readOnly, onChange, children, kee
     if (chosen && draft.weekdays.length === 1) return;
     update({ weekdays: chosen ? draft.weekdays.filter((day) => day !== weekday) : [...draft.weekdays, weekday].sort((left, right) => left - right) });
   };
-  // A unit's thin "⌄" and a month's filled one, each trimmed to its glyph, 14 high, as Notion's (seen 2026-12-08 in Chrome at
-  // 1440, dpr 1, two tabs: 8.64 and 8.88 across) and its phone sheet's at 16 (PhoneAutomationSchedule).
+  // A unit's thin "⌄" and a month's filled one, each trimmed to its glyph, 14 high, and 16 in its phone sheet
+  // (PhoneAutomationSchedule).
   const chip = (ref: RefObject<HTMLButtonElement | null>, key: Exclude<Picking, null>, label: string) => (
     <button ref={ref} type="button" className={styles.chip} disabled={readOnly} aria-haspopup="listbox" aria-expanded={picking === key}
       onClick={() => setPicking(key)} data-schedule-chip={key}>
@@ -160,17 +154,16 @@ export function ScheduleDetailsFields({ draft, readOnly, onChange, children, kee
   const ending = scheduleEnding(draft);
   const endLabel = ending === "count" ? t("databaseView:scheduleEndAfterRunsValue", { count: Number(draft.endsAfter) })
     : ending === "date" ? scheduleDayLabel(draft.endsOn) : t("databaseView:scheduleEndNone");
-  // "ab", "0" or nothing in "매" stays as typed, red while typed in (blue while empty), and is read as missing, as Notion's
-  // (seen 2026-12-08 at 1440 and on the A90, in two tabs each).
+  // "ab", "0" or nothing in "매" stays as typed, red while typed in (blue while empty), and is read as
+  // missing.
   const intervalRefused = draft.interval !== "" && scheduleIntervalCount(draft) === null;
   return (
     <>
       <div className={styles.every} data-schedule-row="every">
         <span>{t("databaseView:scheduleEveryLabel")}</span>
         <span className={styles.controls}>
-          {/* A text field, as Notion's (seen 2026-12-08 at 1440 and on the A90): nothing typed refused but past the unit's
-              longest count — Notion's two characters for every unit; a day's three, as its 365 still take; left as typed
-              (scheduleIntervalCount). */}
+          {/* A text field: nothing typed refused but past the unit's longest count — two characters for every
+              unit; a day's three, as its 365 still take; left as typed (scheduleIntervalCount). */}
           <input className={styles.interval} maxLength={String(scheduleIntervalLimit(draft.frequency)).length} value={draft.interval}
             readOnly={readOnly} data-schedule-interval data-refused-typing aria-invalid={intervalRefused || undefined}
             aria-label={t(`databaseView:scheduleEvery.${draft.frequency}`)}
@@ -206,7 +199,7 @@ export function ScheduleDetailsFields({ draft, readOnly, onChange, children, kee
       <DateZoneRow zone={draft.timeZone} current={chosenTimeZone()} disabled={readOnly} label={t("databaseView:scheduleTimeZone")} onChoose={(timeZone) => update({ timeZone })} />
       {children ? <><div className={styles.rule} role="separator" />{children}</> : null}
       <div className={styles.rule} role="separator" />
-      {/* "매" holding no count: "필수 필드 누락" in red where its next run was, as Notion's (seen 2026-12-08 at 1440: 12px, #e56458). */}
+      {/* "매" holding no count: "필수 필드 누락" in red where its next run was (12px, #e56458). */}
       {scheduleMissingField(draft) ? <p className={styles.never} role="status" data-wraps={keepsWidth || undefined} data-schedule-missing>{t("databaseView:scheduleMissingField")}</p>
         : when ? (
         <p className={styles.next} data-schedule-next>
@@ -222,7 +215,7 @@ export function ScheduleDetailsFields({ draft, readOnly, onChange, children, kee
       {picking === "ordinal" ? (
         <ChoiceMenu anchorRef={ordinalRef} label={t("databaseView:scheduleMonthlyOnLabel")} width={180} tall monthDays onClose={close}
           selected={byWeekday ? draft.monthWeek || "1" : draft.monthDay || "1"}
-          // The weeks' "마지막" stands under a line of its own, as Notion's (seen 2026-12-08 at 1440, dpr 1: 180 by 160).
+          // The weeks' "마지막" stands under a line of its own.
           choices={byWeekday ? ["1", "2", "3", "4", "5"].map((week) => ({ value: week, label: t(`databaseView:scheduleWeekOrdinal.${week}`),
             ruleAfter: week === "4" }))
             : Array.from({ length: 31 }, (_, index) => String(index + 1)).map((day) => ({ value: day, label: t("databaseView:scheduleMonthDayOrdinal", { day }) }))}

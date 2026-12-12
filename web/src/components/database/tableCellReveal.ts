@@ -1,34 +1,29 @@
 import { inlineSign } from "@/lib/readingDirection";
 
-// How far in from the table's end Notion stands a cell it rolls the table to (from its start too, an opened cell; the page's ends too).
+// How far in from the table's end a cell the table rolls to stands (from its start too, an opened cell; the page's ends too).
 const END_ROOM = 64;
-// How far over the foot of the box the page scrolls in, and under its top, Notion stands a cell the keys choose.
+// How far over the foot of the box the page scrolls in, and under its top, a cell the keys choose stands.
 const KEY_FOOT_ROOM = 48;
 const KEY_TOP_ROOM = 96;
 
 /**
- * Chooses a table's cell from the keys, the table rolled sideways as Notion's
- * (seen 2026-11-16 at 1440 in Chrome, twice in a table of 16 columns, and by
- * an audit in another tab): for a cell starting in the table's last
- * 64px or past its end, until its end stands 64px in from it (in a table
- * ending at 1440, a 200px column from 1454 to 1176–1375, then the next from
- * 1376 to 1177–1376; one from 1254 or 1349, partly shown, not at all); for one
- * wholly before its start, until its start meets it (the title at 269 of a
- * table from 270; one at 177–376 not at all). Frozen columns are the start of
- * what rolls, and a frozen cell rolls nothing. Up and down, the page rolls by
- * the rule a cell's opening rolls it (rollPageToOpenedCell), 48px in from the
- * foot of the box it scrolls in and 96px from its top, as Notion's arrow keys
- * (seen 2026-12-08 in Chrome at 1440, in two tabs at different times, a page
- * box from 44 to 723 and one from 44 to 623, the table's head kept on its top
- * from 44 to 80, an inline table's and a database page's alike): in the box
- * to 723, a cell starting at 675 or lower rolls until its foot, its 1px line
- * aside, stands at 675 (a 37px row from 675, 686 or 703 to 639–676, a 79px
- * one from 681 to 597–676, a row far under the page alike; a 37px one from
- * 674, a 79px one from 645 or 660 partly hidden, not at all; to 623, one from
- * 576 to 538–576, from 574 not at all); one whose foot stands at 140 or
- * higher rolls until its top stands at 140 (a 37px row from 104, 80 or 60, a
- * 79px one from 62 and a row far over the page to 140; a 37px one from 106,
- * a 79px one from 100, not at all) — never to the middle.
+ * Chooses a table's cell from the keys, the table rolled sideways: for a cell
+ * starting in the table's last 64px or past its end, until its end stands 64px
+ * in from it (in a table ending at 1440, a 200px column from 1454 to
+ * 1176–1375, then the next from 1376 to 1177–1376; one from 1254 or 1349,
+ * partly shown, not at all); for one wholly before its start, until its start
+ * meets it (the title at 269 of a table from 270; one at 177–376 not at all).
+ * Frozen columns are the start of what rolls, and a frozen cell rolls nothing.
+ * Up and down, the page rolls by the rule a cell's opening rolls it
+ * (rollPageToOpenedCell), 48px in from the foot of the box it scrolls in and
+ * 96px from its top: in the box to 723, a cell starting at 675 or lower rolls
+ * until its foot, its 1px line aside, stands at 675 (a 37px row from 675, 686
+ * or 703 to 639–676, a 79px one from 681 to 597–676, a row far under the page
+ * alike; a 37px one from 674, a 79px one from 645 or 660 partly hidden, not at
+ * all; to 623, one from 576 to 538–576, from 574 not at all); one whose foot
+ * stands at 140 or higher rolls until its top stands at 140 (a 37px row from
+ * 104, 80 or 60, a 79px one from 62 and a row far over the page to 140; a 37px
+ * one from 106, a 79px one from 100, not at all) — never to the middle.
  */
 export function chooseCellByKey(cell: HTMLElement) {
   const scroller = cell.closest<HTMLElement>("[data-table-scroll]");
@@ -44,10 +39,9 @@ export function chooseCellByKey(cell: HTMLElement) {
  * Brings a table's cell whose value opens — its box written in over it, or
  * the picker or window it opens — into its room, before that opens over it:
  * the table rolled sideways (rollTableToOpenedCell) and, on a computer, the
- * page up or down (rollPageToOpenedCell), as Notion's do, for its value's
- * editor opened by a press or by Enter on the chosen cell alike (seen
- * 2026-12-08 in Chrome at 1440: a title's, a relation's, a select's, a
- * person's and a date's). A phone's pickers are sheets of their own.
+ * page up or down (rollPageToOpenedCell), for its value's editor opened by
+ * a press or by Enter on the chosen cell alike. A phone's pickers are
+ * sheets of their own.
  */
 export function revealOpenedCell(cell: HTMLElement) {
   rollTableToOpenedCell(cell);
@@ -55,21 +49,16 @@ export function revealOpenedCell(cell: HTMLElement) {
 }
 
 /**
- * Rolls a table sideways as a cell's value opens in it, as Notion's phone
- * does (2026-11-25, Safari on an iPhone at 402, number and
- * text cells, at 20:3x and 20:5x): a cell ending in the table's first 64px
- * or before it, its 1px end line aside, rolls until its start stands 64px in
- * from the table's start (in a table from -6, a 200px cell from -141 to -195
- * to 58; from -140, its end 59 without its line, not at all, nor from -38 to
- * -130); one starting in its last 64px or past its end rolls
- * until its end, its line aside, stands 64px in from the table's end (in a
- * table ending at 396, a cell from 332, 333 or 340 to 133–333; from 331 or
- * 320 not at all). A computer's alike (2026-12-08 in Chrome at 1440, an
- * inline table from 264 to 1419: a person's cell from 1375.5 to
- * 1155.5–1355.5, a relation's ending at 313.5 to 328–528). A cell showing
- * more stays where it is, its box kept inside the window
- * (cellBoxInWindow.ts). Frozen columns are the start of what rolls, and a
- * frozen cell rolls nothing.
+ * Rolls a table sideways as a cell's value opens in it: a cell ending in the
+ * table's first 64px or before it, its 1px end line aside, rolls until its
+ * start stands 64px in from the table's start (in a table from -6, a 200px
+ * cell from -141 to -195 to 58; from -140, its end 59 without its line, not
+ * at all, nor from -38 to -130); one starting in its last 64px or past its
+ * end rolls until its end, its line aside, stands 64px in from the table's
+ * end (in a table ending at 396, a cell from 332, 333 or 340 to 133–333;
+ * from 331 or 320 not at all). A computer's alike. A cell showing more stays
+ * where it is, its box kept inside the window (cellBoxInWindow.ts). Frozen
+ * columns are the start of what rolls, and a frozen cell rolls nothing.
  */
 export function rollTableToOpenedCell(cell: HTMLElement) {
   const scroller = cell.closest<HTMLElement>("[data-table-scroll]");
@@ -82,15 +71,13 @@ export function rollTableToOpenedCell(cell: HTMLElement) {
 
 /**
  * Rolls the page up or down as a table's cell's value opens, by the same rule
- * as sideways with the box the page scrolls in as the room, as Notion's (seen
- * 2026-12-08 in Chrome at 1440, in two tabs at different times: a page box
- * from 44 to 723, the room from 44 though the table's head stays on its top):
- * a cell starting in the room's last 64px or past its foot rolls until its
- * foot, its 1px line aside, stands 64px over the room's (a 37px row from 686,
- * 671 or 661 to 623–660, a 79px one from 680 to 581–660; one from 658, a 79px
- * one from 644 or 654 partly hidden, not at all); one ending in its first
- * 64px or over it, until its top stands 64px under the room's (a row from 70,
- * 60 or 50 to 108; from 75, 78 or 100 not at all).
+ * as sideways with the box the page scrolls in as the room: a cell starting
+ * in the room's last 64px or past its foot rolls until its foot, its 1px line
+ * aside, stands 64px over the room's (a 37px row from 686, 671 or 661 to
+ * 623–660, a 79px one from 680 to 581–660; one from 658, a 79px one from 644
+ * or 654 partly hidden, not at all); one ending in its first 64px or over it,
+ * until its top stands 64px under the room's (a row from 70, 60 or 50 to 108;
+ * from 75, 78 or 100 not at all).
  */
 export function rollPageToOpenedCell(cell: HTMLElement) {
   rollPageToCell(cell, END_ROOM, END_ROOM);
@@ -137,13 +124,9 @@ function alongRoom(scroller: HTMLElement, cell: HTMLElement) {
 
 /**
  * Where a table's room starts and ends across the window: its scroller's
- * inside. A table on its database's own page scrolls sideways in the page
- * itself in Notion, whose box takes in the page's own up-and-down bar (seen
- * 2026-11-16 at 1440, twice in different tabs: a page box 270–1440 with a
- * 15px bar, the next column rolled to 1177–1376, its end 64 in from 1440, not
- * from the bar at 1425); here the table has its own scroller inside the
- * page's, ending at the bar, so where it runs to the page's edge on a side,
- * its room runs on to the page's box there, over the bar.
+ * inside. A table on its database's own page has its own scroller inside
+ * the page's, ending at the bar, so where it runs to the page's edge on a
+ * side, its room runs on to the page's box there, over the bar.
  */
 function tableRoom(scroller: HTMLElement): [number, number] {
   const box = scroller.getBoundingClientRect();

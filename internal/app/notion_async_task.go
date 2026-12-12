@@ -15,16 +15,26 @@ import (
 )
 
 // Markdown page writes may ask for an async task with allow_async. Leafen's
-// Markdown writes finish within the request, so the task is created already
+// Markdown writes finish within the request, so the task is stored already
 // succeeded, holding the response the synchronous write returned, and the
-// same connection can read it until it expires. A refused write is answered
-// as it is, since allow_async changes neither validation nor permissions.
+// same connection can read it at its status_url until it expires. The 202
+// that hands the task over is an async task's first answer as this API gives
+// one — queued, its result read at status_url after the wait it names
+// (poll_after_seconds) — so a client written for the API's async tasks reads
+// Leafen's as it reads any. A refused write is answered as it is, since
+// allow_async changes neither validation nor permissions.
 
 const (
 	notionAPIAsyncTasksPath          = notionAPIRoot + "/async_tasks"
 	notionAsyncTaskLifetime          = 24 * time.Hour
 	notionAsyncOperationPageCreate   = "POST /v1/pages"
 	notionAsyncOperationPageMarkdown = "PATCH /v1/pages/:page_id/markdown"
+	// notionAsyncTaskIDPrefix starts an async task's ID, as this API's
+	// clients read one.
+	notionAsyncTaskIDPrefix = "task_"
+	// notionAsyncTaskPollAfterSeconds is the wait a task's first answer asks
+	// for before its status_url is read.
+	notionAsyncTaskPollAfterSeconds = 2
 )
 
 type storedNotionAsyncTask struct {
@@ -91,7 +101,7 @@ func serveNotionAsyncWrite(
 	}
 	now := time.Now().UTC()
 	task := storedNotionAsyncTask{
-		ID: uuid.NewString(), Operation: operation, Status: "succeeded",
+		ID: notionAsyncTaskIDPrefix + uuid.NewString(), Operation: operation, Status: "succeeded",
 		ResultJSON: string(encoded), CreatedAt: now.UnixMilli(),
 	}
 	err = event.App.RunInTransaction(func(txApp core.App) error {
@@ -138,16 +148,24 @@ func serveNotionAsyncTaskRetrieve(event *core.RequestEvent, taskID string) error
 	return writeNotionAsyncTask(event, http.StatusOK, task)
 }
 
+// writeNotionAsyncTask answers a task: read at its status_url, as it
+// stands, its result beside it; handed over in the 202 as it is made,
+// queued, its result left to that read, with the wait before it.
 func writeNotionAsyncTask(event *core.RequestEvent, status int, task storedNotionAsyncTask) error {
 	origin, err := publicServerOrigin(event.Request)
 	if err != nil {
 		return notionRequestNotCompleted(event, err)
 	}
-	return writeNotionJSON(event, status, map[string]any{
+	answer := map[string]any{
 		"object": "async_task", "id": task.ID, "status": task.Status,
 		"status_url":   origin + notionAPIAsyncTasksPath + "/" + task.ID,
 		"created_time": time.UnixMilli(task.CreatedAt).UTC().Format(time.RFC3339Nano),
 		"operation":    map[string]any{"surface": "rest", "name": task.Operation},
 		"result":       json.RawMessage(task.ResultJSON),
-	})
+	}
+	if status == http.StatusAccepted {
+		answer["status"], answer["poll_after_seconds"] = "queued", notionAsyncTaskPollAfterSeconds
+		delete(answer, "result")
+	}
+	return writeNotionJSON(event, status, answer)
 }

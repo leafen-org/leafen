@@ -190,8 +190,9 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 	next := storedSettingsFromInput(input, smtpCipher, googleCipher, oidcCipher)
 	applyAdministratorMapInput(&next, input.Map, current)
 	if err := applyAdministratorPlaceSearchInput(event.App, &next, input.PlaceSearch, current); err != nil {
+		// One naming its field says what to fill in there.
 		if errors.Is(err, errInvalidPlaceSearchSettings) {
-			return administratorSettingsInputError(event)
+			return administratorSettingsFieldError(event, err)
 		}
 		return administratorSettingsSecretError(event, err)
 	}
@@ -271,6 +272,9 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 		}
 		kept, err := recordServerSettingsAudit(txApp, administrator.Id, input.Revision+1, current, next, updatedAt)
 		changedNothing = !kept
+		if kept {
+			keptOwnAuditLine(event)
+		}
 		return err
 	})
 	if errors.Is(err, errAdministratorSettingsConflict) {
@@ -290,7 +294,7 @@ func updateAdministratorSettings(event *core.RequestEvent) error {
 	if checkNow {
 		notifyReleaseManifestRunner(event.App)
 	}
-	return event.JSON(http.StatusOK, projectAdministratorSettings(event.App, next, authProviderReturnOrigin(event)))
+	return event.JSON(http.StatusOK, projectAdministratorSettingsFor(event, next))
 }
 
 func administratorSettingsParams(input administratorSettingsInput, next storedAdministratorSettings, updatedAt int64) dbx.Params {

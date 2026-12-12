@@ -36,8 +36,7 @@ const NEXT_KEYS = new Set(["ArrowRight", " ", "PageDown"]);
 const BACK_KEYS = new Set(["ArrowLeft", "PageUp"]);
 
 /**
- * A PowerPoint file's "프레젠테이션 모드", as Notion's from its embed (seen
- * 2026-11-12, 1440 dark): over the whole window, black, one slide whole in its
+ * A PowerPoint file's "프레젠테이션 모드": over the whole window, black, one slide whole in its
  * middle, from the first, the window left as it was (a page's presentation
  * fills the screen as it starts; this one doesn't). → Space PageDown show
  * the next, ← PageUp the one before; a press on the slide turns nothing. The

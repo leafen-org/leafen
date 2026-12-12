@@ -101,7 +101,7 @@ func createCommentRecordAs(
 				return err
 			}
 		}
-		// Replying reads the thread to now, as Notion's (comment_thread_states.go).
+		// Replying reads the thread to now (comment_thread_states.go).
 		if row.ParentID != "" {
 			read := false
 			if _, err := storeCommentThreadState(txApp, row.ParentID, actorID, commentThreadStateInput{Unread: &read}); err != nil {

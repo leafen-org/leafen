@@ -92,12 +92,13 @@ export function RichTextLine({ text, spans }: { text: string; spans?: readonly T
 }
 
 /** A row's title on a card or list, with its formatting when it has any. */
-export function RowTitleText({ row, title }: { row: Page; title: string }) {
+export function RowTitleText({ row, title, lines = false }: { row: Page; title: string; lines?: boolean }) {
   const spans = cellSpans(row.titleSpans, row.title);
   const text = spans ? <RichTextCellText spans={spans} /> : <>{title}</>;
-  // An archived row, shown while its view shows the archived ones, is faint
-  // with the archive mark after it, as Notion's (seen 2026-10-12). Its words
-  // read their own way under a right-to-left screen, cut at their own end
-  // where they are the box that is cut (a list's title), as a cell's (ownWords).
-  return <ArchivedRowTitle archived={Boolean(row.archivedAt)}><span data-search-text {...ownWords()}>{text}</span></ArchivedRowTitle>;
+  // An archived row, shown while its view shows the archived ones, is faint with
+  // the archive mark after it. Its words read their own way under a
+  // right-to-left screen, cut at their own end where they are the box that is
+  // cut (a list's title), as a cell's; a card's title (`lines`) wraps, each of
+  // its lines from its words' own start under either screen (ownWords).
+  return <ArchivedRowTitle archived={Boolean(row.archivedAt)}><span data-search-text {...ownWords(lines ? "lines" : "words")}>{text}</span></ArchivedRowTitle>;
 }

@@ -6,6 +6,7 @@
   "preview": "預覽：",
   "previewSearch": "搜尋",
   "pickPreview": "選取頁面",
+  "previewSheetTitle": "預覽頁面的公式結果",
   "noRows": "沒有可預覽的頁面",
   "syntaxCheck": "語法驗證",
   "valid": "有效",
@@ -101,7 +102,8 @@
     "workdayCalendar": "「{{calendar}}」不是 {{name}}() 可辨識的日曆。Leafen 目前提供：{{calendars}}。",
     "numberFormat": "無效數字格式「{{format}}」。",
     "unsafePattern": "正規表示式不能重複已經重複的群組，例如 (a+)+。",
-    "libraryCall": "無法執行 {{name}}()。"
+    "libraryCall": "無法執行 {{name}}()。",
+    "cycle": "此公式會讀取到自身，因此無法計算出值。"
   },
   "operators": {
     "plus": "將兩個值相加。",

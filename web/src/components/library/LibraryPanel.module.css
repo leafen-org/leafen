@@ -1,5 +1,4 @@
-/* The library's view settings, search and row disclosure (Notion, seen
-   2026-10-02): a 290px panel at the table's right with 28px rows, 28px
+/* The library's view settings, search and row disclosure: a 290px panel at the table's right with 28px rows, 28px
    buttons at the tab row's right, and "열기" in the names' gutter. */
 
 /* The table runs on to the window's edge; the settings beside it stop at the page's. */
@@ -16,8 +15,7 @@
 }
 
 /* It ends where the page's head and tabs end, the table's scroller giving
-   way at its line, as Notion's (seen 2026-11-14 at 1440: its line at 1038,
-   then 290 to 1329 under the tabs' row, the head's button ending there). */
+   way at its line. */
 .panel {
   overflow-x: auto;
   display: flex;
@@ -31,9 +29,7 @@
   background: var(--bg-app);
 }
 
-/* Its head is 33px, the round × 16px from the panel's end, as Notion's
-   (seen 2026-11-14: "설정 보기" 12px/500 in the secondary color 16px in, the
-   rows from 42px down). */
+/* Its head is 33px, the round × 16px from the panel's end. */
 .panelHeader {
   display: flex;
   align-items: center;
@@ -42,9 +38,9 @@
   padding-inline: 4px 8px;
 }
 
-/* A sub page's head, as Notion's (seen 2026-11-14 at 1440: "←" 16px in a
-   24×22 button 11 from the panel's line, 6 before the root head's words,
-   its name 14px/600 on 21px lines 8 after it). */
+/* A sub page's head: "←" 16px in a 24×22 button 11 from the panel's line, 6
+   before the root head's words, its name 14px/600 on 21px lines 8 after
+   it. */
 .panelHeader:not([data-root]) {
   gap: 8px;
 }
@@ -261,10 +257,7 @@
   color: var(--text-tertiary);
 }
 
-/* A touch screen's buttons are 32px squares side by side, as Notion's
-   (seen 2026-11-14 in Safari: 🔍 pressed 282–314 × 32 at 402, 필터·정렬·
-   검색·설정 at 602, 634, 666 and 698 at 834, the last ending at the row's
-   end); a phone's row gives its field what the pill and the marks leave. */
+/* A touch screen's buttons are 32px squares side by side; a phone's row gives its field what the pill and the marks leave. */
 :global([data-phone="true"]) .tabActions {
   min-width: 0;
 }
@@ -290,10 +283,9 @@
 }
 
 /* "열기" sits in the gutter left of a name. */
-/* A row's ▶ is Notion's caret by 16px words (12.8px), dark where the row
-   has pages of its own and grey on a row without, under the pointer, as
-   Notion's library (seen 2026-11-14 at 1440: rgb(230, 229, 227) and
-   rgb(173, 169, 163) dark). */
+/* A row's ▶ is a caret by 16px words (12.8px), dark where the row has pages
+   of its own and grey on a row without, under the pointer (rgb(230, 229,
+   227) and rgb(173, 169, 163) dark). */
 .rowToggle {
   position: absolute;
   top: 50%;
@@ -316,7 +308,7 @@
   transform: rotate(90deg);
 }
 
-/* A page without pages of its own shows its toggle under the pointer, as Notion's library. */
+/* A page without pages of its own shows its toggle under the pointer. */
 .rowToggle[data-empty="true"] {
   color: var(--icon-secondary);
   opacity: 0;
@@ -328,10 +320,7 @@
 }
 
 /* A touch screen has no pointer to bring it out: every row shows its ▶,
-   dark, 4px into the gutter and 10px down, level with the row's "열기", as
-   Notion's library on an iPhone and an iPad (seen 2026-11-14: every row's ▶
-   rgb(56, 56, 54), 36–60 by a column at 32 at 402, 108–132 by one at 104
-   and 10 under a 37px row's top at 834). */
+   dark, 4px into the gutter and 10px down, level with the row's "열기". */
 :global([data-touch="true"]) .rowToggle[data-empty="true"] {
   opacity: 1;
 }
@@ -363,8 +352,7 @@
 }
 
 /* An open page's "새 페이지 추가하기" sits its "+" 8px before its pages' icons,
-   the words 7px after it, as Notion's library (seen 2026-11-13: + at 423, words
-   at 446 under pages whose icons start at 431). */
+   the words 7px after it. */
 [data-library-add-row] .addInside {
   gap: 7px;
   margin-inline-start: -5px;
@@ -421,7 +409,7 @@ div.groupRow {
 }
 
 /* A group's ▶ stands by its 14px name, as a database table's group:
-   11.2px in the words' own colour (Notion's library, seen 2026-11-14). */
+   11.2px in the words' own colour. */
 .groupRow .rowToggle {
   color: var(--text-default);
   font-size: 14px;

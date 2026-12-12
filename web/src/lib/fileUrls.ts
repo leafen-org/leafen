@@ -359,8 +359,8 @@ export type FilePreviewWidth = (typeof FILE_PREVIEW_WIDTHS)[number];
 
 /**
  * The preview width for a place shown so many CSS pixels wide: twice as many
- * pixels, as Notion asks for on any screen (2026-10-17: 1640 for an 821px
- * window, 750 for a 375px phone).
+ * pixels, so a picture stays sharp on any screen (1640 for an 821px window,
+ * 750 for a 375px phone).
  */
 export function filePreviewWidth(cssPixels: number): FilePreviewWidth {
   return FILE_PREVIEW_WIDTHS.find((width) => width >= cssPixels * 2) ?? 2048;

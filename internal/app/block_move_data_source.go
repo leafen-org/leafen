@@ -29,6 +29,9 @@ type dataSourceMovePayload struct {
 	MoveViews   bool   `json:"moveViews,omitzero"`
 	// Back undoes a move of the source alone (data_source_move_back.go).
 	Back *dataSourceMoveBack `json:"back,omitempty"`
+	// Asked is what the app asked under the request ID the job keeps, which
+	// the same request sent again is answered by (data_source_move_taken_before.go).
+	Asked string `json:"asked,omitempty"`
 }
 
 func (payload dataSourceMovePayload) spec(targetID string) dataSourceMoveSpec {
@@ -67,7 +70,7 @@ func loadDataSourceMovePayload(app core.App, jobID string) (dataSourceMovePayloa
 // on another page. Both pages stay fenced until the job finishes.
 func admitDataSourceMove(
 	app core.App, actorID string, current notionDatabaseRowPageAuthorization,
-	target notionDataSourceMoveTarget, spec dataSourceMoveSpec,
+	target notionDataSourceMoveTarget, spec dataSourceMoveSpec, ask dataSourceMoveAsk,
 ) (string, error) {
 	origin := current.Container
 	// A wiki's data source stays in the wiki's database.
@@ -115,12 +118,16 @@ func admitDataSourceMove(
 	}
 	payload, err := json.Marshal(map[string]any{"dataSourceMove": dataSourceMovePayload{
 		DataSourceID: origin.DataSource, ViewID: spec.ViewID, ViewName: spec.ViewName, NewDatabase: spec.NewDatabase,
-		MoveViews: spec.MoveViews, Back: spec.Back,
+		MoveViews: spec.MoveViews, Back: spec.Back, Asked: ask.Hash,
 	}})
 	if err != nil {
 		return "", err
 	}
 	jobID := core.GenerateDefaultRandomId()
+	requestID := "notion-data-source-move:" + jobID
+	if ask.Key != "" {
+		requestID = ask.Key
+	}
 	digest := sha256.Sum256([]byte(strings.Join([]string{
 		blockMoveJobKind, "data-source", origin.DataSource, origin.ContainerID, target.ContainerID,
 	}, "\x00")))
@@ -137,7 +144,7 @@ func admitDataSourceMove(
 			 'queued','','',{:now},{:now},{:now},{:payload},'',0,1,0,{:maxAttempts},0,0)
 	`).Bind(dbx.Params{
 		"id": jobID, "owner": actorID, "workspaceId": origin.WorkspaceID,
-		"requestId": "notion-data-source-move:" + jobID, "requestHash": requestHash,
+		"requestId": requestID, "requestHash": requestHash,
 		"kind": blockMoveJobKind, "pageId": origin.PageID, "now": now,
 		"payload": string(payload), "maxAttempts": blockMoveDefaultRetries,
 	}).Execute(); err != nil {
@@ -257,9 +264,17 @@ func applyDataSourceMoveStep(
 	app core.App, job storedBlockMoveJob, pageID string, batch *structuralMutationBatch, operations []graphOperation,
 	operationJobID ...string,
 ) error {
-	return applyRecordedDatabaseStep(
+	// A full-page database's page goes by the name its sources now give it (data_source_move_page_title.go).
+	operations, title, err := alignMovedDatabasePage(app, job.OwnerID, job.ActorID, pageID, operations)
+	if err != nil {
+		return err
+	}
+	if err := applyRecordedDatabaseStep(
 		app, job.OwnerID, job.WorkspaceID, job.ActorID, pageID, "data-source-move:"+job.ID+":"+pageID, batch, operations, job.ID,
-	)
+	); err != nil {
+		return err
+	}
+	return titleMovedDatabasePage(app, job.ActorID, pageID, title)
 }
 
 // applyRecordedDatabaseStep applies database block and view operations to a

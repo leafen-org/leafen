@@ -9,16 +9,14 @@ type Lanes = { kinds: readonly TimelineLaneKind[]; groups: readonly unknown[] };
  * the same kinds in the same places: a row's value changed draws the timeline
  * once, not again as they are measured the same. Till they are measured, and
  * for a grouped timeline without its table, each lane's kind's height; the
- * table's measured the same, the timeline isn't drawn again for them
- * (2026-11-15: a 46-row timeline opened by its view tab was drawn twice before
- * it showed, ~45 ms at CPU ×2). Without its table and groups, none: its lanes
- * grow with their bars.
+ * table's measured the same, the timeline isn't drawn again for them. Without
+ * its table and groups, none: its lanes grow with their bars.
  */
-export function useTimelineLaneHeights<L extends Lanes>(lanes: L, tableShown: boolean, phone: boolean) {
+export function useTimelineLaneHeights<L extends Lanes>(lanes: L, tableShown: boolean, touch: boolean) {
   const [measured, setMeasured] = useState<{ projection: L | null; heights: readonly number[] }>({ projection: null, heights: [] });
   const heightsHold = (projection: L | null) => projection === lanes
     || (!!projection && projection.kinds.length === lanes.kinds.length && projection.kinds.every((kind, index) => kind === lanes.kinds[index]));
-  const kindHeights = useMemo(() => lanes.kinds.map((kind) => timelineLaneHeight(kind, phone)), [lanes.kinds, phone]);
+  const kindHeights = useMemo(() => lanes.kinds.map((kind) => timelineLaneHeight(kind, touch)), [lanes.kinds, touch]);
   const measure = useCallback((heights: readonly number[]) => setMeasured((current) => {
     const shown = heightsHold(current.projection) ? current.heights : kindHeights;
     return shown.length === heights.length && shown.every((height, index) => height === heights[index]) ? current : { projection: lanes, heights };

@@ -5,9 +5,8 @@ package main
 import "github.com/wailsapp/wails/v3/pkg/application"
 
 // The command search window comes up in the middle of the screen under the
-// pointer, as Notion's (centerWindowOnDisplay, 7.44.1), at the size it is
-// made, 755 × 700 — or taller, as the person made it. Notion's keeps that
-// size on every screen (its source; not seen on a screen smaller than it).
+// pointer, at the size it is made, 755 × 700 — or taller, as the person
+// made it.
 // Kept so on a screen it did not fit, the window's top, where the search
 // field is, went off the screen: on the Windows VM at 125% (1280 × 800, a
 // work area 1024 × 592 for a window 755 × 700) 67 px of it, the field not

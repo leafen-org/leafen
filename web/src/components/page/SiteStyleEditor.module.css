@@ -1,4 +1,4 @@
-/* Notion's site editor (seen 2026-11-05 and 2026-11-06 at 1280×683): a
+/* The site editor: a
    window over everything, a 56px bar ("× 취소" 66×32 24px in, the site's
    title in the middle, the blue "변경 사항 게시" 104×32 24px in), the site's
    frame from 24px to 16px before the 280px settings column. */
@@ -89,7 +89,7 @@
   border-radius: 12px 12px 0 0;
 }
 
-/* The address sits in the middle of the room the dots leave, as Notion's. */
+/* The address sits in the middle of the room the dots leave. */
 .chrome {
   display: flex;
   flex: 0 0 44px;
@@ -206,7 +206,7 @@
   }
 }
 
-/* Notion's "제목" screen (seen 2026-11-06, 1280 wide): its column is 8px in
+/* The "제목" screen: its column is 8px in
    from the panel's edges, not 12, and "페이지 단축키" is 600 at 24px under the
    switches (its rows: SiteStylePanelControls and SiteStylePanelScreens). */
 .panel[data-site-editor-screen="header"] {

@@ -8,13 +8,12 @@ import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import chartStyles from "./chartView.module.css";
 import { nameInitial } from "@/lib/nameInitial";
 
-/** How much more room under the plot a row of faces takes than a row of names (Notion's, seen 2026-11-12: 670 for 675). */
+/** How much more room under the plot a row of faces takes than a row of names. */
 export const CHART_FACES_TALLER = 5;
 
 /**
  * A person's letter on a chart's face: a connection's bot's first character as
- * its name has it, a person's first letter in capitals (Notion's, seen
- * 2026-11-12: "h" for "hermes agent", "테", "C").
+ * its name has it, a person's first letter in capitals.
  */
 function faceLetter(id: string) {
   return nameInitial(personName(id), { asWritten: personIsBot(id) });
@@ -22,12 +21,11 @@ function faceLetter(id: string) {
 
 /**
  * The people a chart's X axis goes by, each as their face under their group in
- * place of their name, as Notion's chart draws them (seen 2026-11-12, 1440
- * dark): a 20 circle on the element background inside a 1 border, its middle
- * under the group's, its top 8 under the plot, holding the picture or the
- * first letter at 10 in the secondary letters' color; the group with no one a
- * "?" on the same circle. Bots are circles there too. The groups' names stay
- * in their tips.
+ * place of their name: a 20 circle on the element background inside a 1
+ * border, its middle under the group's, its top 8 under the plot, holding the
+ * picture or the first letter at 10 in the secondary letters' color; the group
+ * with no one a "?" on the same circle. Bots are circles there too. The
+ * groups' names stay in their tips.
  */
 export function ChartPersonFaces({ faces, top }: {
   faces: ReadonlyArray<{ key: string; x: number; empty: boolean }>;

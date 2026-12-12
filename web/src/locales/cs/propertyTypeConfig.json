@@ -4,6 +4,8 @@
   "addRelationFirst": "Nejprve přidejte relační vlastnost",
   "choose": "Vybrat",
   "calculate": "Vypočítat",
+  "rollupTargetTypeChangedBand": "Cílová vlastnost má nový typ. Zvolte ji znovu, a tím to opravíte.",
+  "rollupTargetTypeChangedTip": "Cílová vlastnost má nový typ. Upravte vlastnost, a tím to opravíte.",
   "cancelRelationCreation": "Zrušit vytváření relace",
   "defaultOptionName": "Možnost",
   "formula": "Vzorec",

@@ -58,16 +58,26 @@ export function personalInvitation(token: string): boolean {
 }
 
 /**
- * An email invitation's token leaves the address once its account is made;
- * an invite link's key stays, in the join page's own form, as its join page
- * reads it.
+ * An address (a path with its search and hash) without its email
+ * invitation's token; an invite link's key stays, in the join page's own
+ * form, as its join page reads it.
  */
+export function withoutSignupInvitation(path: string): string {
+  const cut = path.indexOf("#");
+  if (cut < 0) return path;
+  const before = path.slice(0, cut);
+  const match = INVITATION_IN_HASH.exec(path.slice(cut));
+  if (!match) return path;
+  return isJoinPath(before.split("?")[0] ?? "") ? `${before}#${match[1]}` : before;
+}
+
+/** An email invitation's token leaves the address once its account is made, or it was taken or said (withoutSignupInvitation). */
 export function dropSignupInvitationFromAddress() {
   if (typeof window === "undefined") return;
   const { pathname, search, hash } = window.location;
-  const match = INVITATION_IN_HASH.exec(hash);
-  if (!match) return;
-  window.history.replaceState(window.history.state, "", isJoinPath(pathname) ? `${pathname}${search}#${match[1]}` : `${pathname}${search}`);
+  const address = `${pathname}${search}${hash}`;
+  const left = withoutSignupInvitation(address);
+  if (left !== address) window.history.replaceState(window.history.state, "", left);
 }
 
 // Why an invitation lets no one in, as the server says it beside the

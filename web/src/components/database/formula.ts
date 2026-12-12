@@ -42,7 +42,7 @@ import {
 } from "./formulaBudget";
 import { valueAsRead } from "./valueAsRead";
 import { lineWithClosedMentions } from "@/lib/closedMentions";
-import { FormulaPropertyResult, flatFormulaItems, formulaReferenceText, formulaReferencesOf, isFormulaReference, keptFormulaValue, shownFormulaListText } from "./formulaValues";
+import { FormulaPropertyResult, flatFormulaItems, formulaReferenceText, formulaReferencesOf, isFormulaReference, keptFormulaValue, missingFormulaProperty, shownFormulaListText } from "./formulaValues";
 import { formulaSpans } from "./formulaRichText";
 import { FormulaRunError } from "./formulaRunError";
 import { formatDate, instantOnViewerClock, storedTimeZone } from "./dateUtils";
@@ -94,10 +94,9 @@ function storedFormulaDate(value: unknown): FormulaDate | undefined {
 }
 
 // A date property's value as a formula reads it: a time written in UTC ("Z")
-// keeps UTC's clock, as Notion keeps a date set in UTC (seen 2026-11-12:
-// format() writes "2026년 1월 2일 오전 10:30 (UTC)", and the formula's cell
-// shows it as the date's, "… 오후 7:30 (GMT+9)"), where a time the formula
-// works out on the viewer's clock is written with "Z" too (formulaDates.ts).
+// keeps UTC's clock, as a date set in UTC does, where a time the
+// formula works out on the viewer's clock is written with "Z" too
+// (formulaDates.ts).
 function propertyFormulaDate(value: unknown): FormulaValue {
   const date = typeof value === "string" ? value : storedFormulaDate(value);
   if (!date) return "";
@@ -195,8 +194,7 @@ function rollupOptionsWithFormulas(
         propsByDb: options.propsByDb,
         bounds,
       }, state);
-      // A date reads as a formula's cell shows it, "2026년 1월 1일", and a list as its cell's, empty text left out, as
-      // Notion's rollup shows them (seen 2026-11-12, and 2026-11-19: ["a", "", "b"] "a, b").
+      // A date reads as a formula's cell shows it, "2026년 1월 1일", and a list as its cell's, empty text left out.
       const formatted = typeof value === "number" && formulaHasNumberSettings(targetProp)
         ? formatNumberForProperty(value, { config: (targetProp.config ?? {}) as Record<string, unknown> })
         : Array.isArray(value) ? shownFormulaListText(flatFormulaItems(value).map((item) => formulaItemText(item, bounds)))
@@ -217,8 +215,7 @@ function evaluateRollupWithComputedDisplayValue(
 /**
  * A rollup showing checkboxes — a checkbox's or a true-or-false formula's
  * values shown as they are, counted per group, or a share of them it doesn't
- * count — as their boxes, as Notion's table, board and page draw them (seen
- * 2026-11-12); null for any other.
+ * count — as their boxes, board and page draw them; null for any other.
  */
 export function evaluateRollupCheckboxes(options: FormulaRollupOptions): boolean[] | null {
   const shown = evaluateRollupShownValues(options);
@@ -281,18 +278,17 @@ export function evaluateFormula(
       state.cache.set(key, "");
       return "";
     }
-    // A property of this row, or of a related page for page.prop("Name").
-    const resolveOn = (page: Page, pageProps: DbProperty[], name: string, selfId?: string): FormulaValue | FormulaPropertyResult => {
+    // A property of this row, or of a related page for page.prop("Name"); one this row's database hasn't fails it (missingFormulaProperty).
+    const resolveOn = (page: Page, pageProps: DbProperty[], name: string, own = false): FormulaValue | FormulaPropertyResult => {
       consumeString(name, state);
       const field = formulaPageField(pageProps, name);
       const target: DbProperty | undefined = field
         ? formulaPageFieldProperty(field, pageProps[0]?.databaseId ?? "")
         : resolveFormulaPropertyReference(pageProps, name);
-      if (!target || target.id === selfId) return "";
+      if (!target) return missingFormulaProperty(own); // Its own name reads it, a cycle as one through others is (evaluateFormulaRun).
       if (target.type === "formula" || target.type === "rollup") {
         // Another formula's result is read as it is, made empty text too; one
-        // that failed fails this one with what failed it, as Notion's (seen
-        // 2026-11-14: empty(prop("round(2, 0.5)")) is no value).
+        // that failed fails this one with what failed it.
         if (target.type === "formula") {
           const value = evaluateFormula({ row: page, prop: target, props: pageProps, pagesById, propsByDb, bounds }, state);
           const failure = state.failures.get(`${page.id}\u0000${target.id}`);
@@ -339,12 +335,10 @@ export function evaluateFormula(
       admitFormulaValue(value, state);
       if (target.type === "created_time" || target.type === "last_edited_time") return timestampFormulaValue(value);
       if (typeof value === "number" || typeof value === "boolean") return value;
-      // A checkbox never set is unchecked, as Notion reads it (seen 2026-10-01).
+      // A checkbox never set is unchecked.
       if (target.type === "checkbox") return false;
       // An empty value, as an untitled page's title, is empty text, never the
-      // word for untitled, as Notion reads it (seen 2026-09-30); a list
-      // property never set is an empty list (seen 2026-11-12:
-      // prop("Tags").map(current) of none is empty and its length() 0).
+      // word for untitled; a list property never set is an empty list.
       if ((value == null || value === "") && !EMPTY_LIST_TYPES.has(target.type)) return "";
       if (target.type === "number") return value as FormulaValue;
       if (target.type === "multi_select") {
@@ -395,14 +389,14 @@ export function evaluateFormula(
           for (const id of ids) byId.set(id, item);
         }
         const people = Array.from(byId, ([id, item]) => reference("person", id, personName(item, id)));
-        // As Notion's, who made or last edited a page is one person; a
+        // Who made or last edited a page is one person; a
         // person property holds a list.
         return target.type === "person" ? people : people[0] ?? "";
       }
       if (target.type === "date" && (typeof value === "string" || (value && typeof value === "object"))) return propertyFormulaDate(value);
       return displayPropertyValue(page, target, pagesById, bounds.rollup);
     };
-    const { value: result, failure } = evaluateFormulaExpressionResult(expression, (name) => resolveOn(row, props, name, prop.id), {
+    const { value: result, failure } = evaluateFormulaExpressionResult(expression, (name) => resolveOn(row, props, name, true), {
       pageId: row.id,
       resolveRelatedProp: (page, name) => {
         const related = pagesById[page.id];
@@ -412,7 +406,7 @@ export function evaluateFormula(
         return resolveOn(related, relatedProps, name);
       },
     });
-    // Its number rounded as Notion keeps a formula's (keptFormulaValue).
+    // Its number rounded (keptFormulaValue).
     const value = state.cyclic.has(key) ? "" : keptFormulaValue(result);
     if (failure !== undefined && !state.cyclic.has(key)) state.failures.set(key, failure);
     admitFormulaValue(value, state);
@@ -423,17 +417,15 @@ export function evaluateFormula(
   }
 }
 
-// evaluateFormulaRun is a formula's value on a row with what kept it from
-// working out that its editor names (formulaRunError.ts), or null, and
-// whether that is its own or one of a formula it reads, whose place is in
-// that formula, as Notion's names it (seen 2026-11-14: prop("A") + 1 of a
-// failing A names A's failure and A's place).
+// evaluateFormulaRun is a formula's value on a row with what kept it from working out that its editor names
+// (formulaRunError.ts; reading itself, by itself or through others, "cycle"), or null, and whether that is its own or one of
+// a formula it reads, whose place is in that formula.
 export function evaluateFormulaRun(options: EvaluateFormulaOptions) {
   const state = newFormulaEvaluationState(options.bounds);
   const value = evaluateFormula(options, state);
   const key = `${options.row.id}\u0000${options.prop.id}`;
   const failure = state.failures.get(key);
-  const run = failure instanceof FormulaRunError ? failure : null;
+  const run = state.cyclic.has(key) ? new FormulaRunError("cycle") : failure instanceof FormulaRunError ? failure : null;
   const own = run !== null && ![...state.failures].some(([other, failed]) => other !== key && failed === failure);
   return { value, run, own };
 }
@@ -536,12 +528,10 @@ export function formatFormulaValue(value: FormulaValue, bounds: FormulaBounds, u
 }
 
 // formulaItemText is one value as a formula cell writes it: a date as a date
-// property's cell shows it for the viewer, as Notion's formula cell does (seen
-// 2026-11-12: a New York 10:30 shows "2026년 1월 3일 오전 12:30 (GMT+9)", as
-// the property holding it), anything else as format() writes it.
-// A time the formula keeps on the viewer's clock, written as its UTC instant
-// ("…Z"), shows on that clock naming none, as Notion's (parseDate("2026-01-02T10:30")
-// shows "2026년 1월 2일 오전 10:30").
+// property's cell shows it for the viewer, anything else as format writes it.
+// A time the formula keeps on the viewer's clock, written as its UTC instant ("…Z"),
+// shows on that clock naming none (parseDate("2026-01-02T10:30") shows "2026년 1월 2일
+// 오전 10:30").
 export function formulaItemText(item: FormulaValue, bounds: FormulaBounds, untitled = "") {
   if (item instanceof FormulaDate) {
     const split = item.text.indexOf("/");
@@ -563,9 +553,9 @@ function formulaHasNumberSettings(prop: DbProperty) {
 
 // formulaDisplay is a formula cell's text, worked out here (local), with
 // each untitled related page named in the reader's language, each date
-// written as Notion's date cells show it, as format() writes it for the
-// viewer, and its spans when the value is rich text or a list holding some;
-// a true or false result is a checkbox's state.
+// written, as format writes it for the viewer, and its spans when the value
+// is rich text or a list holding some; a true or false result is a
+// checkbox's state.
 export function formulaDisplay(
   _row: Page,
   prop: DbProperty,
@@ -574,15 +564,13 @@ export function formulaDisplay(
   local: () => FormulaValue,
 ): FormulaDisplay {
   const value = local();
-  // A number takes the formula's number format, decimal places and display when it has them, as a number property's does
-  // (Notion's, seen 2026-10-05), else the plain number's text in the reader's decimal mark ("51571,32" with "1.000.000,00").
+  // A number takes the formula's number format, decimal places and display when it has them, as a number property's does,
+  // else the plain number's text in the reader's decimal mark ("51571,32" with "1.000.000,00").
   if (typeof value === "number" && Number.isFinite(value)) return formulaHasNumberSettings(prop)
     ? { text: formatNumberForProperty(value, { config: (prop.config ?? {}) as Record<string, unknown> }), number: value }
     : { text: formatNumberForProperty(value, { config: {} }), numeric: true };
-  // A list shows its items with lists within it flat and empty ones left out
-  // (Notion's, seen 2026-11-12: "[[], [], "x"]" shows "x"), empty text and a number that is
-  // no number too (seen 2026-11-14: [1e308 * 10, sqrt(-1), 1] shows "Infinity, 1"; 2026-11-19:
-  // ["a", "b", ""] "a, b" — its kind read with them, [true, ""] "true"; shownFormulaListText).
+  // A list shows its items with lists within it flat and empty ones left out, empty text and a
+  // number that is no number too (shownFormulaListText).
   const items = Array.isArray(value) ? flatFormulaItems(value).filter((item) => !Number.isNaN(item)) : [value];
   // A mention its reader may not open reads in the formula as its marks,
   // which show as the mention says itself (closedMentions.ts).
@@ -590,19 +578,19 @@ export function formulaDisplay(
   const text = lineWithClosedMentions(Array.isArray(value) || value instanceof FormulaDate ? shownFormulaListText(items.map(shown))
     : formatFormulaValue(value, bounds, untitled));
   // People alone, one or a list, show as a person property's people, and
-  // pages alone as a relation's pages, as Notion's (seen 2026-11-12).
+  // pages alone as a relation's pages.
   const references = value != null ? formulaReferencesOf(items) : null;
   if (references?.[0]?.kind === "person") return { text, people: references.map((person) => person.id) };
   if (references?.[0]?.kind === "page") return { text, pages: references.map((page) => page.id) };
   if (typeof value === "boolean") return { text, checked: value };
-  // True or false alone in a list are a checkbox each, as Notion's ("[true,
-  // false]" shows ☑☐, seen 2026-11-12); among other items they are words.
+  // True or false alone in a list are a checkbox each ("[true, false]"
+  // shows ☑☐); among other items they are words.
   if (Array.isArray(value) && items.length > 0 && items.every((item) => typeof item === "boolean")) {
     return { text, checks: items as boolean[] };
   }
   // A number result is a number however it shows, and so is a list of numbers:
-  // a table's cell sets it at its end (Notion's "1, 2, 3", seen 2026-11-07),
-  // an infinite one's too ("Infinity", "Infinity, 1", seen 2026-11-14).
+  // a table's cell sets it at its end, an infinite one's too ("Infinity",
+  // "Infinity, 1").
   const numbers = Array.isArray(value) ? items.length > 0 && items.every((item) => typeof item === "number")
     : typeof value === "number";
   // Dates alone show as dates; among other items a date is its mention.
@@ -610,8 +598,8 @@ export function formulaDisplay(
   if (!mentionedDates && !items.some((item) => item instanceof FormulaRichText || isFormulaReference(item))) {
     return numbers ? { text, numeric: true } : { text };
   }
-  // Among other items a person, a page or a date is its mention, as Notion's
-  // ("@이름, x", "@2026년 1월 2일, x", seen 2026-11-12).
+  // Among other items a person, a page or a date is its mention ("@이름, x",
+  // "@2026년 1월 2일, x").
   const viewer = { timeZone: formulaTimeZone(undefined), locale: formulaLocale() };
   const spans = items.filter((item) => shown(item) !== "").flatMap((item, index): TextSpan[] => [
     ...(index > 0 ? [{ text: ", " }] : []),

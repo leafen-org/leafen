@@ -7,7 +7,7 @@ import {
   reportServerRestored, restoredServerEpoch, serverWasRestored,
 } from "@/lib/dataEpoch";
 import { peekedPageId } from "@/lib/pagePeek";
-import { routeInfoFromPath } from "@/lib/router";
+import { PAGES_PATH, routeInfoFromPath } from "@/lib/router";
 import { serverPath } from "@/lib/serverOrigin";
 import { onSignedOutResponse } from "@/lib/signedOutResponse";
 import type { Session } from "@/types";
@@ -16,9 +16,8 @@ import type { Session } from "@/types";
 // restored, and any that takes it anew (ServerRestoredDialog) — comes back
 // where it was while that is still there. A page the restore took away isn't
 // shown as not found (2026-11-21: the window came back on "페이지 찾지
-// 못함"): the window opens home, where the workspace's start page opens what
+// 못함"): the window opens the pages' entrance, where the workspace's start page opens what
 // is still there (useStartPage), and a page open over it that is gone closes.
-// The app's tabs whose page isn't up do the same (desktop/window_tabs_restored.go).
 // Data restored from another server may not hold this window's account, nor
 // an older copy its sign-in (401): the window then opens signed out, where the
 // restored server's sign-in or first setup shows — at the page's address when
@@ -47,7 +46,7 @@ export async function openRestoredAfresh(session: Session): Promise<void> {
     peeked ? gone(session, peeked).catch(() => false) : false,
   ]);
   if (page) {
-    window.location.replace("/");
+    window.location.replace(PAGES_PATH);
     return;
   }
   if (peek) {

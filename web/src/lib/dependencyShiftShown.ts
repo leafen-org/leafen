@@ -8,10 +8,10 @@ import {
 
 /**
  * The rows a change moves along their dependencies, drawn with the change in
- * the frame after the press, as Notion's are (seen 2026-12-05: a link let go
- * on a timeline shows the task it moved 30 ms after the release): the server
+ * the frame after the press, so a link let go on a timeline shows the task
+ * it moved at once: the server
  * moves them by the same rule (dependencyShiftRule.ts, from
- * internal/app/database_dependency_date_shift.go and _link_shift.go) as it
+ * internal/app/database_dependency_date_shift.go, _link_shift.go and _shift_path.go) as it
  * takes the change, and reading the page again after its answer puts what it
  * did over this, so a row it left (one this person may not change, one this
  * screen doesn't hold) goes back, and one refused goes with the change.
@@ -38,6 +38,11 @@ export function noteDependencyShiftSettings(dataSourceId: string, dependencies: 
 const ids = (cell: GraphRowValue | undefined) => Array.isArray(cell?.value) ? cell.value.filter((id): id is string => typeof id === "string") : [];
 type Change = { id: string; before: TaskSpan; after: TaskSpan; startChanged: boolean; endChanged: boolean };
 const change = (id: string, before: TaskSpan, after: TaskSpan): Change => ({ id, before, after, startChanged: startDiffers(before, after), endChanged: endDiffers(before, after) });
+// Where tasks move only when dates overlap, a moved task goes on only the way it was moved: one pulled earlier toward
+// its own predecessors, one pushed later toward its own successors; spacing kept goes both ways from each
+// (database_dependency_shift_path.go).
+const onward = (settings: DependencyShiftSettings, moved: Change, pulled: boolean): Change =>
+  settings.shiftMode !== "overlap" ? moved : pulled ? { ...moved, endChanged: false } : { ...moved, startChanged: false };
 // The server reads the rows a change reaches in windows of this many.
 const WINDOW = 128;
 
@@ -81,9 +86,25 @@ function sourceShifts(settings: DependencyShiftSettings, stored: ReadonlyMap<str
   // A row this person may not change (one locked) stays, and moves no row past it; an archived one moves, as the server moves it.
   const movable = (row: GraphRow | undefined) => Boolean(row && row.position && !row.lockedForMe);
   const visited = new Set<string>();
+  // Where each task the moves reached is now and the task it was moved from, to tell a cycle — the moves come back
+  // to a task they came from, which would move again, and then none moves where only overlapping dates move — from
+  // two ways meeting at a task.
+  const placed = new Map<string, TaskSpan>(), movedFrom = new Map<string, string>();
+  const place = (id: string, from: string, span: TaskSpan) => { placed.set(id, span); if (from) movedFrom.set(id, from); };
+  const returns = (current: Change, id: string, predecessor: boolean) => {
+    const span = placed.get(id);
+    if (!span || settings.shiftMode !== "overlap") return false;
+    let behind = false;
+    for (let step: string | undefined = current.id, seen = new Set<string>(); step && !seen.has(step); step = movedFrom.get(step)) {
+      seen.add(step);
+      if (step === id) { behind = true; break; }
+    }
+    return behind && Boolean(predecessor ? shiftedPredecessor(settings, current.before, current.after, span) : shiftedSuccessor(settings, current.before, current.after, span));
+  };
   const queue: Change[] = [];
   for (const row of rows) {
     const before = stored.has(row.id) ? taskSpanOf(settings, storedValue(row.id)) : null, after = spanOf(row.id);
+    if (after) place(row.id, "", after);
     if (before && after && (startDiffers(before, after) || endDiffers(before, after))) queue.push(change(row.id, before, after));
   }
   // A link the change adds moves the row at its other end, only "when dates overlap" (database_dependency_link_shift.go).
@@ -116,7 +137,8 @@ function sourceShifts(settings: DependencyShiftSettings, stored: ReadonlyMap<str
       visited.add(link.other);
       if (!made(link.other) && !movable(stored.get(link.other))) continue;
       moved.set(link.other, taskSpanValues(settings, next, made(link.other) ? (propertyId) => edited.get(link.other)!.values[propertyId]?.value : storedValue(link.other)));
-      queue.push(change(link.other, otherSpan, next));
+      place(link.other, link.from, next);
+      queue.push(onward(settings, change(link.other, otherSpan, next), link.otherPrecedes));
     }
   }
   while (queue.length) {
@@ -127,16 +149,21 @@ function sourceShifts(settings: DependencyShiftSettings, stored: ReadonlyMap<str
     ]).sort((one, other) => one.sequence - other.sequence || (one.id < other.id ? -1 : one.id > other.id ? 1 : 0) || Number(one.predecessor) - Number(other.predecessor));
     for (const neighbor of neighbors) {
       const row = stored.get(neighbor.id);
-      if (edited.has(neighbor.id) || visited.has(neighbor.id) || !row?.position) continue;
+      const current = frontier[neighbor.sequence];
+      if (edited.has(neighbor.id) || visited.has(neighbor.id)) {
+        if (returns(current, neighbor.id, neighbor.predecessor)) return new Map<string, Record<string, GraphRowValue>>();
+        continue;
+      }
+      if (!row?.position) continue;
       const dates = taskSpanOf(settings, storedValue(neighbor.id));
       if (!dates) continue;
-      const current = frontier[neighbor.sequence];
       const next = neighbor.predecessor ? shiftedPredecessor(settings, current.before, current.after, dates) : shiftedSuccessor(settings, current.before, current.after, dates);
       if (!next) continue;
       visited.add(neighbor.id);
       if (!movable(row)) continue;
       moved.set(neighbor.id, taskSpanValues(settings, next, storedValue(neighbor.id)));
-      queue.push(change(neighbor.id, dates, next));
+      place(neighbor.id, current.id, next);
+      queue.push(onward(settings, change(neighbor.id, dates, next), neighbor.predecessor));
     }
   }
   return moved;

@@ -20,7 +20,7 @@ export function textLinkHref(url: string | undefined): string {
 
 /**
  * Where a web address opens. One written without its scheme (example.com,
- * //a.com/x), which Notion's API keeps as written and the server takes so
+ * //a.com/x), which the block API keeps as written and the server takes so
  * (content_graph_text_links.go), opens over https, as a URL property's bare
  * address does; any other as safeUrl takes it, a path in the app ("/…") and
  * an anchor ("#…") staying in the app.

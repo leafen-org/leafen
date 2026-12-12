@@ -3,7 +3,7 @@ import type { NotionImportArrival } from "./useNotionImportController";
 /**
  * The way back to Notion's token step. "Notion 토큰 만들기" opens Notion's
  * token page in a new tab, but a browser that opens every page in the same
- * tab — the Claude app's own (seen 2026-11-30, every window a page opens) —
+ * tab — the Claude app's own —
  * puts it in this one, and the Back that brought the person to Leafen again
  * found the import window gone (a fresh load at the page behind it). So as
  * the link is pressed, this tab's own entry takes the token step's address —

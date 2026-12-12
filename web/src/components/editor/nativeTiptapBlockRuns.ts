@@ -124,9 +124,13 @@ const MOST_CHANGED_PLACES = 16;
 
 /**
  * The places a change changed, in the page after it; null when a step names
- * none it changed (the page is marked anew).
+ * none it changed, or when it has more steps than places are followed (each
+ * names one at least), the page then marked anew: each step's places are
+ * carried through every step after it, and 10,000 lines turned into headings
+ * at once carried 50 million.
  */
 function changedPlaces(tr: Transaction): Array<[number, number]> | null {
+  if (tr.steps.length > MOST_CHANGED_PLACES) return null;
   const places: Array<[number, number]> = [];
   for (let index = 0; index < tr.steps.length; index++) {
     const rest = tr.mapping.slice(index + 1);

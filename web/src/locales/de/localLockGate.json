@@ -7,5 +7,8 @@
   "continueOnlineHint": "„Nur online fortfahren“ lässt die gesperrten Offline-Bearbeitungen dieses Geräts verschlüsselt – sie bleiben auf diesem Gerät und werden nicht synchronisiert, bis du sie mit der richtigen Passphrase entsperrst.",
   "wrongPassphrase": "Die Passphrase ist nicht korrekt.",
   "unsupportedBrowser": "Die lokale Sperre ist in diesem Browser nicht verfügbar.",
-  "unsupportedBrowserApp": "Die lokale Sperre ist in dieser App nicht verfügbar"
+  "unsupportedBrowserApp": "Die lokale Sperre ist in dieser App nicht verfügbar",
+  "awayHint": "Der Server ist derzeit nicht erreichbar. Nur online – bis er wieder erreichbar ist, lässt sich keine Seite öffnen.",
+  "onlineOnlyAwayTitle": "Dieser Tab ist nur online verfügbar",
+  "onlineOnlyAway": "Solange der Server nicht erreichbar ist, wird nichts angezeigt. Entsperre, um die auf diesem Gerät gespeicherten Seiten zu öffnen."
 }

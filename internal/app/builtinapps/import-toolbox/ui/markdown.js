@@ -73,3 +73,19 @@ export function markdownRuns(source, { patterns = [], handle = () => false } = {
   }
   return runs.filter((run) => run.insert.length > 0);
 }
+
+/**
+ * A link to a page as runs, with `at` as markdownRuns hands it: the page's
+ * mention (`mention`, its attributes), after the link's own words where the
+ * writer showed it by other words than the page's name — a mention shows the
+ * page's title, which would put that name where the writer wrote other words.
+ */
+export function linkedMention(at, label, name, mention, marks) {
+  const words = label?.trim() ?? "";
+  if (words && words.toLowerCase() !== name.trim().toLowerCase()) {
+    at.walk(words, marks);
+    at.add(" (", marks);
+    at.add(name, { ...marks, ...mention });
+    at.add(")", marks);
+  } else at.add(name, { ...marks, ...mention });
+}

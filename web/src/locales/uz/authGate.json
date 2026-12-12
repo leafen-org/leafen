@@ -93,7 +93,7 @@
   "setupTitle": "Leafen’ga xush kelibsiz",
   "setupBody": "Ismingizni tanlang — shu bilan kirdingiz. Birinchi foydalanuvchi sifatida ushbu Leafen uchun siz mas’ulsiz.",
   "setupBodyCode": "Ismingizni tanlang, sozlash kodini kiriting — tayyor. Bu yerda birinchi bo‘lganingiz uchun ushbu Leafen’ni siz boshqarasiz.",
-  "setupBackupsOff": "Rejalashtirilgan zaxira nusxalar hozircha o‘chirilgan: kirgandan so‘ng ularni Sozlamalar → Server → Zaxira nusxalar bo‘limida yoqing.",
+  "setupBackupsOff": "Rejali zaxira nusxalari hozircha o‘chirilgan: tizimga kirganingizdan so‘ng ularni Server administratori → Zaxira nusxalari bo‘limida yoqing.",
   "setupCode": "Sozlash kodi",
   "setupCodeRequired": "Sozlash kodini kiriting.",
   "setupCta": "Davom etish",
@@ -107,6 +107,13 @@
   "passwordMismatch": "Parollar bir-biriga mos emas.",
   "changePasswordCta": "Parolni o‘zgartirib davom etish",
   "signOutInstead": "Chiqish",
+  "authorizationFailed": {
+    "title": "Ilovani ulab bo‘lmaydi",
+    "client": "Ilova mijoz ID yubormagan yoki u bu serverda ro‘yxatdan o‘tmagan. Ilova ishlab chiqaruvchisiga xabar bering.",
+    "redirect": "Ilova qaytish uchun so‘ragan manzil yo‘q yoki u ilova uchun ro‘yxatdan o‘tmagan. Ilova ishlab chiqaruvchisiga xabar bering.",
+    "capacity": "Hozir bu serverda boshqa agent ilovasi uchun joy yo‘q. Keyinroq qayta urinib ko‘ring yoki server administratoridan so‘rang.",
+    "cancel": "Bekor qilish"
+  },
   "notionConsent": {
     "titlePending": "Ilovani ulash",
     "title": "{{client}}ni ulash",
@@ -195,7 +202,7 @@
     "later": "Keyinroq",
     "open": "Ochish"
   },
-  "serverAdminSeesAll": "Bu serverning administratorlari serverdagi hamma narsani ko‘ra oladi.",
+  "serverAdminSeesAll": "Bu server administratorlari hisoblar va odamlarning tizimga kirishini boshqaradi hamda butun serverdan zaxira nusxa oladi.",
   "deviceCodeTitle": "Kod bilan kirish",
   "deviceCodeHint": "Tizimga kirgan qurilmada yon paneldagi ish maydoni nomini tanlang → Qurilma qo‘shish orqali kod va QR oling.",
   "deviceCodeNoDevice": "Kirgan qurilma yo‘qmi?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Server keyingi ishga tushishida tiklangan narsa asosida ochiladi. Serverni yoki ilovani yopib, qayta oching. U qaytgach, bu brauzer server egasining hisobi sifatida kiradi.",
   "setupRestoreManualApp": "Server keyingi safar ishga tushganda tiklangan holatda ochiladi. Ilovani yoping va qayta oching. U qaytgach, bu ilova server egasining hisobi sifatida kiradi.",
   "setupRestoreClosed": "Bu server allaqachon sozlangan. Tizimga kiring.",
+  "setupRestoreRefusedAtStart": "Zaxira nusxasini tiklab bo‘lmadi: server qayta ishga tushganda bu versiya zaxira nusxasidagi ma’lumotlarni ocha olmadi, shuning uchun hech narsa tiklanmadi. Boshqa zaxira nusxasini tanlang yoki bu serverni zaxira nusxasisiz sozlang.",
   "setupRestoreFolderUnreadable": "Bu papkani o‘qib bo‘lmadi. To‘liq yo‘lini tekshiring.",
   "setupRestoreFolderUnreadableContainer": "O‘sha papkani o‘qib bo‘lmadi. Bu server konteynerda ishlaydi, shuning uchun bu kompyuterning yo‘lini o‘qiy olmaydi. Zaxiralar uchun ulangan {{folder}} ichidagi yo‘lni kiriting.",
   "setupRestoreFolderUnreadableDevice": "Bu papkani o‘qib bo‘lmadi. Uni qayta tanlang.",

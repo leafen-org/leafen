@@ -55,8 +55,10 @@ func serveNotionAdminAgentPermissions(
 			return notionAdminAgentError(event, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "This request takes no query parameters."))
 		}
 		request := notionAdminAgentPermissionsRequest{}
-		if decodeNotionAdminAgentBody(event, &request) != nil {
-			return notionAdminAgentError(event, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "The body isn't a permissions change: set and remove are lists of principals, each type workspace, group or user."))
+		if body, err := decodeNotionAdminAgentBody(event, &request); err != nil {
+			return notionAdminAgentError(event, err)
+		} else if err := body.Refusal(errNotionAdminAgentInvalid); err != nil {
+			return notionAdminAgentError(event, err)
 		}
 		response, err := updateNotionAdminAgentPermissions(
 			event.Request.Context(), event.App, secret, identity, workspaceID, agentID, request,

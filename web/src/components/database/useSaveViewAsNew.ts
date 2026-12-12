@@ -7,15 +7,15 @@ import { viewDisplayName } from "./databaseViewShared";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 
 /**
- * "새 보기로 저장", as Notion's (seen 2026-10-24 at 375 and 1280px): the
- * viewer's own filters and sorts go to a new view of the same layout named
- * "<name> (1)", which opens with its settings and its name chosen, as a
- * copied view does; the view they were on goes back to what it saves. Then
- * "모두에게 필터가 저장되었습니다. · 실행 취소" (seen 2026-11-02); undoing
- * goes back to that view, with the viewer's own filters and sorts, and
- * deletes the new one.
+ * "새 보기로 저장" (at 375 and 1280px): the viewer's own filters and sorts go
+ * to a new view of the same layout named "<name> (1)", which opens with its
+ * settings and its name chosen, as a copied view does, on a phone over the
+ * sheet it was saved from, which comes back, the new view's, as they close;
+ * the view they were on goes back to what it saves. Then "모두에게 필터가
+ * 저장되었습니다. · 실행 취소"; undoing goes back to that view, with the
+ * viewer's own filters and sorts, and deletes the new one.
  */
-export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, resetOwnQuery, setOwnQuery, openSettings }: {
+export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, resetOwnQuery, setOwnQuery, openSettings, keepSheetUnder }: {
   snapshot: DatabaseViewSnapshot;
   operations: DatabaseViewOperations;
   signal: AbortSignal;
@@ -23,6 +23,8 @@ export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, 
   resetOwnQuery(viewId: string): void;
   setOwnQuery(view: GraphView): void;
   openSettings(): void;
+  /** Keeps the sheet it was saved from under the settings, a phone's (DatabaseToolbarCommands.keepUnderSettings). */
+  keepSheetUnder?(): void;
 }) {
   const { t } = useTranslation("databaseView");
   const { notify } = useProductToast();
@@ -41,6 +43,7 @@ export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, 
     const made = (created: GraphView) => {
       if (shown) return;
       shown = true;
+      keepSheetUnder?.();
       const taken = new Set(latest.current.snapshot.views.map(viewDisplayName));
       let copies = 1;
       while (taken.has(`${viewDisplayName(view)} (${copies})`)) copies += 1;
@@ -69,5 +72,5 @@ export function useSaveViewAsNew({ snapshot, operations, signal, effectiveView, 
     } catch (error) {
       operations.onError(error, context(`view:save-as-new:${view.id}`));
     }
-  }, [effectiveView, notify, openSettings, operations, resetOwnQuery, signal, t]);
+  }, [effectiveView, keepSheetUnder, notify, openSettings, operations, resetOwnQuery, signal, t]);
 }

@@ -182,7 +182,7 @@
   "placeMapSmaller": "Smanjite kartu",
   "placeSearchOffer": "Uključite pretragu mjesta",
   "placeSearchOfferNote": "Riječi pretrage šalju se na Photon, javni poslužitelj komoota.",
-  "placeSearchOfferFailed": "Nije moguće uključiti pretragu mjesta. Možete je uključiti u Postavkama → Poslužitelj → Karta.",
+  "placeSearchOfferFailed": "Nije moguće uključiti pretraživanje mjesta. Možete ga uključiti u Administraciji poslužitelja → Karta.",
   "editProperty": "Uredi svojstvo",
   "deadline": {
     "label": "Rok koji ne smijete propustiti",
@@ -241,9 +241,15 @@
   "newRelatedPage": "Stvori novu povezanu stranicu",
   "newPageTitle": "Unesite naslov...",
   "relationMoveHere": "Premjestiti poveznicu ove stranice na {{name}}?",
-  "relationMoveLeaves": "Poveznica na {{database}} bit će uklonjena.",
+  "relationMoveLeaves": "Veza s {{name}} bit će uklonjena.",
   "relationMoveContinue": "Nastavi",
   "relationMoveHint": "Stranica u ovoj bazi podataka može se povezati sa samo jednim zapisom.",
+  "subitemCycle": {
+    "self": "Stavka ne može biti iznad ili ispod same sebe.",
+    "related": "Ove su dvije stavke već u odnosu nadređene i podređene stavke. Stavka ne može biti i iznad i ispod iste stavke.",
+    "loop": "Povezivanje bi stvorilo kružnu vezu među stavkama. Stavka ne može ići ispod vlastitih podređenih stavki.",
+    "ok": "U redu"
+  },
   "renamePage": "Preimenuj stranicu",
   "linkAnotherPage": "Poveži drugu stranicu",
   "addPage": "Dodaj stranicu",

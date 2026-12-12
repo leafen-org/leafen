@@ -1,5 +1,5 @@
 {
-  "addProperty": "ගුණාංගයක් එක් කරන්න",
+  "addProperty": "ගුණාංගය එක් කරන්න",
   "propertyNamePlaceholder": "ගුණාංග නම ටයිප් කරන්න…",
   "chooseType": "වර්ගය තෝරන්න",
   "changeType": "වර්ගය වෙනස් කරන්න",
@@ -10,6 +10,8 @@
   "editProperty": "ගුණාංගය සංස්කරණය කරන්න",
   "verified": "සත්‍යාපිතයි",
   "verifiedUntil": "{{date}} දක්වා",
+  "verifiedForTip": "<name>{{name}}</name> විසින් {{start}} සිට {{end}} දක්වා ({{time}}) තහවුරු කර ඇත",
+  "verifiedOnTip": "<name>{{name}}</name> විසින් {{date}} දින තහවුරු කර ඇත",
   "verificationFilterVerified": "සත්‍යාපිතයි",
   "verificationFilterExpired": "කල් ඉකුත්",
   "verificationFilterEmpty": "හිස්",

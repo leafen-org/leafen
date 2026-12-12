@@ -56,6 +56,13 @@ func deletePagePermanently(
 			len([]rune(input.RequestID)) > maxPagePermanentDeleteRequestIDRunes {
 			return pagePermanentDeleteError(event, errPagePermanentDeleteInvalid, "validate")
 		}
+		// A page's deletion checks no revision: a database row's page, or a
+		// template's, goes for good as its row does (itemDeletedForGood).
+		if unread := rowPageOnlyFields("a database row's page or a template's",
+			rowPageOnlyField{"expectedAuthorityRevision", input.ExpectedAuthorityRevision != 0}); len(unread) > 0 {
+			return pagePermanentDeleteError(event, errors.Join(errPagePermanentDeleteInvalid, refusedFor(http.StatusBadRequest,
+				errorCodePagePermanentDeleteInvalid, apiErrorWrongSentence(unread), unread...)), "validate")
+		}
 		// A key's call asks its person only for a page this would delete.
 		if err := pagePermanentDeleteReady(event.App, user.Id, pageID); err != nil {
 			return pagePermanentDeleteError(event, err, "check")

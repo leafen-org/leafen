@@ -17,7 +17,8 @@ import (
 
 // fileHeldWithoutReferenceSQL is whether a workspace's own places hold a file
 // no reference row does: its icon, a teamspace's or a group's not deleted
-// (held_icon_files.go) or a person's profile cover. workspaceID and fileID are
+// (held_icon_files.go), a person's profile cover or the cover of someone's
+// "내 작업" (my_task_cover.go). workspaceID and fileID are
 // SQL naming the columns or parameters to ask about.
 func fileHeldWithoutReferenceSQL(workspaceID, fileID string) string {
 	address := "'" + productFilePresentationPrefix + "' || " + fileID
@@ -30,7 +31,8 @@ func fileHeldWithoutReferenceSQL(workspaceID, fileID string) string {
 			WHERE [[held_group]].[[workspace_id]] = ` + workspaceID + ` AND [[held_group]].[[deleted_at]] IS NULL
 				AND [[held_group]].[[icon]] = ` + address + `)
 		OR EXISTS (SELECT 1 FROM {{leafen_workspace_person_profiles}} AS [[covered]]
-			WHERE [[covered]].[[workspace_id]] = ` + workspaceID + ` AND [[covered]].[[cover]] IN (` + fileID + `, ` + address + `)))`
+			WHERE [[covered]].[[workspace_id]] = ` + workspaceID + ` AND [[covered]].[[cover]] IN (` + fileID + `, ` + address + `))
+		OR ` + myTaskCoverHeldSQL(workspaceID, fileID, address) + `)`
 }
 
 // personCoverFileOpen says whether a member of the file's workspace reads it

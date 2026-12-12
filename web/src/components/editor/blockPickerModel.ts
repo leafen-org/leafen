@@ -78,14 +78,14 @@ export type MentionItem =
       label: string;
       description: string;
       icon: string;
-      /** The heading it is listed under, as Notion's "사용자 지정" or "날짜". */
+      /** The heading it is listed under, as "사용자 지정" or "날짜". */
       groupLabel: string;
       token: string;
       /** The property type its icon is. */
       tokenType: string;
       /** The chip's name, where the menu names it otherwise ("페이지 실행의 Name"). */
       chip?: string;
-      /** Lists the trigger page's properties in its place, as Notion's "페이지 실행 ›". */
+      /** Lists the trigger page's properties in its place ("페이지 실행 ›"). */
       opens?: boolean;
     }
   | {
@@ -192,11 +192,10 @@ export function mentionSearchRank(label: string, query: string) {
 }
 
 /**
- * A person is found by their name holding what was typed as typed, as
- * Notion's "@" menu finds people (seen 2026-11-06: "ee" and "june l" find
- * "june lee"; "lee june", "june  lee" and "게스트" find no one) — not by the
- * words one at a time, as pages are — and letter by letter (searchLetters):
- * "ㅇ" finds a name holding "음" (seen 2026-11-12); pages go by syllables.
+ * A person is found by their name holding what was typed as typed ("ee" and
+ * "june l" find "june lee"; "lee june", "june  lee" and "게스트" find no one)
+ * — not by the words one at a time, as pages are — and letter by letter
+ * (searchLetters): "ㅇ" finds a name holding "음"; pages go by syllables.
  */
 function personSearchRank(label: string, query: string) {
   if (!query) return 0;
@@ -302,11 +301,10 @@ export function collectMentionPeople({
       };
     });
   // The person themself is found only by what is typed, never listed before
-  // a letter is, as Notion's "@" (seen 2026-11-14 and again 2026-11-15 at
-  // 1440: an empty "@" lists the others and "초대"; the first letter of the
-  // person's own name then lists them with "(나)"). Their row is their name
-  // and the mark is its own span after it, as Notion's "〈이름〉" and grey "(나)"
-  // (seen 2026-11-27 in two tabs); a mention of them keeps the name alone.
+  // a letter is: an empty "@" lists the others and "초대"; the first letter
+  // of the person's own name then lists them with "(나)". Their row is their
+  // name and the mark is its own span after it, "〈이름〉" and a grey "(나)";
+  // a mention of them keeps the name alone.
   const currentRank = !q ? Number.POSITIVE_INFINITY : Math.min(
     personSearchRank(currentUserLabel, q),
     ["you", "나", "본인"].some((alias) => searchLetters(alias).includes(searchLetters(q)))

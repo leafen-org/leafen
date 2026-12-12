@@ -47,7 +47,9 @@
     "remove": "הסרה",
     "clearChosen": "ניקוי",
     "noPages": "אין תוצאות",
-    "unchoose": "הסרת {{name}}"
+    "unchoose": "הסרת {{name}}",
+    "sheet": "מסננים",
+    "sortBy": "מיון לפי"
   },
   "date": {
     "today": "היום",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "פתיחה בכרטיסייה חדשה",
-    "copyLink": "העתקת הקישור",
     "commandSearch": "חיפוש פקודה",
     "commandSearchEdit": "לחצו כדי לערוך את קיצור הדרך",
     "commandSearchTipHeader": "חיפוש בכל מקום",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "אין תוצאות",
-    "inTrash": "ייתכן שחלק מהתוצאות מופיעות בדפים שנמחקו",
+    "inTrash": "ייתכן שדפים שנמחקו מכילים את מה שאתם מחפשים.",
     "searchTrash": "חיפוש בדפים שנמחקו"
   },
   "visits": {
@@ -124,15 +125,7 @@
     "database": "מאגר ידע",
     "databasePage": "מאגר ידע"
   },
-  "copiedResultLink": "הקישור לתוצאות הועתק ללוח",
-  "newTab": {
-    "placeholder": "פתיחה בכרטיסייה חדשה...",
-    "newPage": "דף חדש",
-    "card": {
-      "badge": "הגדרות",
-      "breadcrumb": "Leafen / יצירת דף חדש",
-      "title": "יצירת דף חדש",
-      "description": "יצירת דף Leafen חדש"
-    }
-  }
+  "moreFiles_one": "ועוד {{count}}",
+  "moreFiles_two": "ועוד {{count}}",
+  "moreFiles_other": "ועוד {{count}}"
 }

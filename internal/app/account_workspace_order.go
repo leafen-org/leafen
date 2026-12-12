@@ -13,9 +13,8 @@ import (
 )
 
 // The order a person dragged their workspaces to in the workspace menu
-// follows them to every device, as Notion's does (seen 2026-11-16: a
-// workspace dragged in Chrome stood in its new place in iPhone Safari's
-// "계정과 워크스페이스" and in Chrome read again). It is kept with the
+// follows them to every device (a workspace dragged in Chrome stands in
+// its new place in a phone's "계정과 워크스페이스" too). It is kept with the
 // account's display preferences (account_display_preferences.go), apart
 // from them: the workspaces in the order dragged, those not named after them
 // in the menu's own order.

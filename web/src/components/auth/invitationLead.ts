@@ -7,7 +7,7 @@ export type InvitationDetails = { inviterName: string; workspaceName: string; pa
 /**
  * Who invited and to what, as far as it knows: the lead's first sentence under
  * the short heading, so a long place's name wraps in the lead, not in the
- * middle of the heading's words (2026-11-06).
+ * middle of the heading's words.
  */
 export function invitationLead(details: InvitationDetails, t: (key: string, options?: Record<string, string>) => string) {
   const page = details.pageTitle.trim();

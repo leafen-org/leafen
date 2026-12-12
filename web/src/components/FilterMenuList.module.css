@@ -1,9 +1,7 @@
 /* A filter menu's rows under its search (FilterMenuList.tsx): the part that
    scrolls, 4px in, its rows as far apart as the menu sets them
    (--filter-menu-row-gap, inherited, none unless set), its last
-   34px fading while it holds more than it shows, as Notion's (seen
-   2026-11-16: mask linear-gradient(black, black calc(100% - 34px),
-   transparent), none on a list that fits). */
+   34px fading while it holds more than it shows. */
 .list {
   display: flex;
   flex: 1 1 auto;

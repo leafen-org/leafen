@@ -1,5 +1,5 @@
-import { useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
-import { api } from "@/api";
+import { useCallback, useContext, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { api, type SyncedBlockLocation } from "@/api";
 import type { GraphBlock } from "@/contentGraph";
 import { Copy, DotsHorizontal } from "@/icons/leafen";
 import { userErrorText } from "@/lib/settingsErrors";
@@ -7,14 +7,14 @@ import { blockItemText } from "./blockItemLabels";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { SyncedOriginalTrail } from "./syncedBlockContext";
 import { copySyncedBlock } from "./syncedBlockClipboard";
-import { openBlockToolMenu } from "./editorCommands";
-import { letSyncedCopiesGo } from "./syncedBlockCopies";
+import { openBlockToolMenu, requestEditorBlockSelection } from "./editorCommands";
+import { confirmSyncedCopyUnsync, confirmSyncedUnsyncAll, syncedCopiesRemoved, syncedCopyCount, unwrapSyncedOriginal } from "./syncedBlockAsks";
 import { SYNCED_SOURCELESS, syncedBlockSource, type SyncedBlockSource } from "./syncedBlockModel";
 import { SyncedBlockPlaces } from "./SyncedBlockPlaces";
 import { SyncedOriginalEditor } from "./SyncedOriginalEditor";
+import { SyncedOriginalGone } from "./SyncedOriginalGone";
 import { SyncedPageCopy } from "./SyncedPageCopy";
 import styles from "./editorStyles.generated.module.css";
-import { confirmAction } from "../ConfirmActionDialog";
 import { ReadFailed } from "@/components/ReadFailed";
 
 /** What the block menu and the synced block's own buttons do. */
@@ -22,7 +22,7 @@ export function syncedBlockActions(adapter: NativeEditorGraphAdapter) {
   return {
     /**
      * The original goes to the clipboard, and pasting it into a page makes
-     * a copy there, as Notion's "Copy and sync" does.
+     * a copy there ("Copy and sync").
      */
     async copy(block: GraphBlock) {
       const source = await placedSyncedSource(adapter, block);
@@ -30,10 +30,13 @@ export function syncedBlockActions(adapter: NativeEditorGraphAdapter) {
       adapter.moveContext?.onStatus?.(blockItemText(copied ? "synced.copied" : "synced.copyFailed"), copied ? "success" : "error");
       return copied;
     },
-    /** The copy becomes ordinary blocks holding the original's content. */
+    /**
+     * The copy becomes ordinary blocks holding the original's content, once
+     * the reader agrees (confirmSyncedCopyUnsync).
+     */
     async unsync(block: GraphBlock) {
       const session = adapter.session;
-      if (!session || adapter.readOnly) return false;
+      if (!session || adapter.readOnly || !await confirmSyncedCopyUnsync()) return false;
       try {
         await adapter.graphSync?.flush();
         await api.unsyncSyncedBlock(session, adapter.pageId, block.id);
@@ -45,37 +48,36 @@ export function syncedBlockActions(adapter: NativeEditorGraphAdapter) {
       }
     },
     /**
-     * "Unsync all", as in Notion: each copy becomes ordinary blocks holding
-     * the original's content, or, when there are more than ten, every copy is
-     * removed once the reader agrees. Copies on pages the reader can't change
-     * stay as they are and are counted as kept.
+     * "Unsync all": asked first when it has copies
+     * (confirmSyncedUnsyncAll), the original becomes the blocks it held, in
+     * one step of the page's history (`run`), and its copies go as when an
+     * original is deleted — each becomes ordinary blocks holding its
+     * content, or, past ten, every copy is removed, as asked; one on a page the reader
+     * can't change stays and is told (synced_block_original_deletion.go).
+     * Nothing else is said.
      */
-    async unsyncAll(block: GraphBlock) {
+    async unsyncAll(block: GraphBlock, run: (step: () => void) => void = (step) => step()) {
       const session = adapter.session;
       if (!session || adapter.readOnly) return;
-      let result;
-      try {
-        await adapter.graphSync?.flush();
-        result = await letSyncedCopiesGo(session, adapter.pageId, block.id,
-          () => confirmAction({ message: blockItemText("synced.removeAllConfirm"),
-            confirmLabel: blockItemText("synced.removeAllConfirmAction"), danger: true }));
-        if (!result) return;
-        await adapter.graphSync?.reread();
-      } catch (error) {
-        adapter.moveContext?.onStatus?.(userErrorText(error, blockItemText("synced.unavailable")), "error");
+      const count = await syncedCopyCount(session, adapter.pageId, block.id);
+      if (!count) {
+        adapter.moveContext?.onStatus?.(blockItemText("synced.unavailable"), "error");
         return;
       }
-      adapter.moveContext?.onStatus?.(result.kept > 0
-        ? blockItemText("synced.unsyncAllKept", { count: result.kept })
-        : blockItemText(result.removed ? "synced.removedAll" : "synced.unsyncedAll", { count: result.done }),
-      result.kept > 0 ? "error" : "success");
+      if (!await confirmSyncedUnsyncAll(count)) return;
+      run(() => { adapter.changeLayout((graph) => unwrapSyncedOriginal(graph, block.id, syncedCopiesRemoved(count))); });
+    },
+    /** A copy unsyncs; an original unsyncs from all its copies, one step of the page's history with `controller`. */
+    async unsyncAny(block: GraphBlock, controller?: { run(step: () => void): void }) {
+      if (syncedBlockSource(block, adapter.pageId).copy) await this.unsync(block);
+      else await this.unsyncAll(block, controller ? (step) => controller.run(step) : undefined);
     },
   };
 }
 
 // Whether a key was pressed since the pointer last moved: a key puts a
-// chosen synced block's toolbar away till the pointer moves, as Notion's
-// (seen 2026-11-14: Escape, Shift+↑ or ⌘D left the frame alone until then).
+// chosen synced block's toolbar away till the pointer moves (Escape,
+// Shift+↑ or ⌘D leave the frame alone until then).
 // Heard from the first synced block drawn on, the key that chooses one too.
 let keyed = false;
 let watching = false;
@@ -91,8 +93,7 @@ function watchKeyed() {
   watching = true;
   // A key put to the toolbar itself — its places list, a button of it —
   // leaves it there, the focus staying in it: Escape closing the list leaves
-  // the list's button focused, ringed, a letter after it too (Notion's, seen
-  // 2026-11-16 in two tabs).
+  // the list's button focused, ringed, a letter after it too.
   window.addEventListener("keydown", (event) => {
     if (!(event.target instanceof Element && event.target.closest(`.${styles.syncedToolbar}`))) setKeyed(true);
   }, true);
@@ -112,13 +113,13 @@ const noHearing = () => () => {};
 
 /**
  * A synced block shows its content where its blocks would be; a copy shows
- * the original's content and edits it where the copy is. As Notion's (seen
- * 2026-10-31), nothing marks it until it is worked in: then a frame goes
+ * the original's content and edits it where the copy is. Nothing marks it
+ * until it is worked in: then a frame goes
  * round it and a toolbar over its top right holds the pages it is synced to,
  * copy and the block's menu. It is worked in while the caret is in it, while
  * what is chosen was chosen in it, as Escape from its text chooses its line
  * — its lines then show their own handles — and while it is chosen itself
- * (`chosen`, syncedFrameChoice; Notion's, seen 2026-11-14), not with other
+ * (`chosen`, syncedFrameChoice), not with other
  * blocks; chosen, its toolbar waits for the pointer to move after a key.
  */
 export function SyncedBlockContent({ adapter, block, engineContent, caretInside = false, chosen = null }: {
@@ -149,8 +150,13 @@ export function SyncedBlockContent({ adapter, block, engineContent, caretInside 
         onMouseDown={(event) => event.preventDefault()}>
         <SyncedBlockPlaces adapter={adapter} block={block} active={focused || caretInside || chosen !== null} />
         <span className={styles.syncedToolbarDivider} aria-hidden="true" />
+        {/* Copying chooses the block, the caret leaving it (the block blue
+            once its copy button is pressed). */}
         <button type="button" data-synced-copy aria-label={blockItemText("synced.copyBlock")} data-icon-tip={blockItemText("synced.copyBlock")}
-          onClick={() => void actions.copy(block)}><Copy size="small" aria-hidden="true" /></button>
+          onClick={(event) => {
+            requestEditorBlockSelection(block.id, false, event.currentTarget);
+            void actions.copy(block);
+          }}><Copy size="small" aria-hidden="true" /></button>
         {adapter.readOnly ? null : (
           <button type="button" aria-label={blockItemText("code.blockMenu")} data-icon-tip={blockItemText("code.blockMenu")}
             onClick={(event) => openBlockToolMenu(block.id, event)}><DotsHorizontal size="small" aria-hidden="true" /></button>
@@ -168,7 +174,8 @@ export function SyncedBlockContent({ adapter, block, engineContent, caretInside 
  * blocks show again and are edited as they are there; on another page they
  * are edited with that page's editor. An original whose content already
  * shows around the copy, as for a copy inside its own original, does not
- * show again.
+ * show again. One deleted with a block that held it, or on a page in the
+ * trash, leaves the copy saying so (SyncedOriginalGone).
  */
 function SyncedCopyContent({ adapter, block, source }: {
   adapter: NativeEditorGraphAdapter;
@@ -176,36 +183,44 @@ function SyncedCopyContent({ adapter, block, source }: {
   source: SyncedBlockSource;
 }) {
   const trail = useContext(SyncedOriginalTrail);
-  // A copy that doesn't name its original's page reads where it is: null
-  // until read, "" when it can't be.
-  const [readPage, setReadPage] = useState<string | null>(null);
+  // Where its original is, as the server finds it by the original itself:
+  // null until read. A copy naming its original's page shows it from there
+  // meanwhile.
+  const [placed, setPlaced] = useState<SyncedBlockLocation | null>(null);
   // Where the original is could not be read: said with a way to read again,
   // not as an original that is gone.
   const [readFailed, setReadFailed] = useState(false);
+  // Each read: again when asked to, or when the original's page no longer
+  // shows the original.
+  const [reads, setReads] = useState(0);
+  const readAgain = useCallback(() => setReads((count) => count + 1), []);
   const session = adapter.session;
   // A copy syncing from no block shows nothing and reads nowhere (SYNCED_SOURCELESS).
   const sourceless = source.blockId === SYNCED_SOURCELESS;
+  // An original standing on this page shows here as it is: nothing to ask.
+  const onThisPage = source.pageId === adapter.pageId && adapter.graph.blocks.some((candidate) => candidate.id === source.blockId);
   useEffect(() => {
-    if (source.pageId || !session || readPage !== null || readFailed || sourceless) return;
+    if (!session || sourceless || source.page || onThisPage) return;
     let cancelled = false;
     api.syncedBlockLocations(session, adapter.pageId, block.id)
-      .then((read) => { if (!cancelled) setReadPage(read.original.pageId || ""); })
+      .then((read) => { if (!cancelled) { setPlaced(read.original); setReadFailed(false); } })
       .catch(() => { if (!cancelled) setReadFailed(true); });
     return () => { cancelled = true; };
-  }, [adapter.pageId, block.id, readFailed, readPage, session, source.pageId, sourceless]);
+  }, [adapter.pageId, block.id, onThisPage, reads, session, source.page, sourceless]);
   if (sourceless) return null;
   // One showing a whole page's body draws that page's top level (SyncedPageCopy).
   if (source.page) return <SyncedPageCopy adapter={adapter} block={block} source={source} />;
+  if (placed?.gone || placed?.inTrash) return <SyncedOriginalGone pageId={placed.pageId || source.pageId} blockId={source.blockId} />;
   if (readFailed && !source.pageId) {
-    return <div className={styles.syncedMissing} contentEditable={false}><ReadFailed message={blockItemText("synced.readFailed")} onRetry={() => setReadFailed(false)} /></div>;
+    return <div className={styles.syncedMissing} contentEditable={false}><ReadFailed message={blockItemText("synced.readFailed")} onRetry={readAgain} /></div>;
   }
-  const pageId = source.pageId || readPage;
+  const pageId = placed?.pageId || source.pageId || (placed ? "" : null);
   const unavailable = <div className={styles.syncedMissing}>{blockItemText("synced.unavailable")}</div>;
   if (trail.includes(source.blockId) || insideOriginal(adapter.graph.blocks, block, source.blockId)) return unavailable;
   if (pageId === null) return null;
   if (pageId !== adapter.pageId) {
     return session && pageId
-      ? <SyncedOriginalEditor session={session} pageId={pageId} blockId={source.blockId}
+      ? <SyncedOriginalEditor session={session} pageId={pageId} blockId={source.blockId} onOriginalMissing={readAgain}
         workspaceId={adapter.workspaceId} readOnly={adapter.readOnly} copy={{ blockId: block.id, page: () => adapter }} />
       : unavailable;
   }

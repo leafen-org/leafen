@@ -11,9 +11,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A sprint's page holds its tasks and notes, as Notion's (seen 2026-11-04):
+// A sprint's page holds its tasks and notes:
 // a linked board "By status" of the tasks of that sprint, grouped by status,
-// with a table "By assignee" beside it (seen 2026-11-05), and a toggled
+// with a table "By assignee" beside it, and a toggled
 // "Planning notes" heading. A page anyone has written in stays
 // as it is.
 
@@ -90,7 +90,7 @@ func seedDatabaseSprintPageBodies(ctx context.Context, app core.App, stored stor
 				"linkedDatabaseSource": true, "sourceContainerId": taskContainerID,
 			},
 		}, {
-			// Closed, as Notion's "▶ 플래닝 노트" (seen 2026-11-04).
+			// Closed, as "▶ 플래닝 노트" starts.
 			ID:       databaseSprintDeterministicID("sprint-page-notes", rowID),
 			Position: "p0000000001", Type: graphBlockTypeToggleHeading2,
 			Content: map[string]any{"collapsed": true}, Spans: []graphTextSpan{{Text: names.PlanningNotes}},

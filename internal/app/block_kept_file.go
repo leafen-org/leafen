@@ -12,7 +12,7 @@ import (
 // A block keeps a stored file when it is a file block naming one
 // (graphBlockCarriesManagedFileReference) or a callout whose icon is a picture
 // uploaded for it: iconType "image" with the file's ID as its icon, as a page's
-// uploaded icon is (2026-11-07 — Notion's callout picker uploads one). The file
+// uploaded icon is (2026-11-07 — the callout picker uploads one). The file
 // is the block's as a file block's is: the block's reference holds it, block
 // trash and page history keep it, and it goes when the last of them does.
 // A database block keeps the pictures uploaded for its icons the same way:

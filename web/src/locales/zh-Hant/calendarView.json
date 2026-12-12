@@ -11,15 +11,6 @@
     "nextWeek": "下一週",
     "nextMonth": "下個月"
   },
-  "weekdays": {
-    "sun": "週日",
-    "mon": "週一",
-    "tue": "週二",
-    "wed": "週三",
-    "thu": "週四",
-    "fri": "週五",
-    "sat": "週六"
-  },
   "gridAriaLabel": "{{title}} 日曆",
   "cell": {
     "ariaLabel_other": "{{date}}，{{count}} 個項目",

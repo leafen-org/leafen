@@ -11,7 +11,7 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 type Step = { kind: "loading" } | { kind: "turnOn" } | { kind: "confirm" } | { kind: "others"; count: number } | { kind: "retry" };
 
 /**
- * Notion's MFA enforcement screen (its help, read 2026-10-10): a guest of a
+ * The 2-step verification enforcement screen: a guest of a
  * workspace whose organization requires 2-step verification goes on once
  * they turn it on, in their account's security settings. Leafen asks every
  * session they're signed in with to have gone through it, so the screen

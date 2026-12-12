@@ -8,8 +8,8 @@ import { contentGraphOutboxOf } from "./contentGraphSend";
  * holds it, so a copy asked for straight from the server (a row page's or
  * the sidebar's "복제", a wiki page's) asks once what this device wrote of
  * the row went (2026-11-19: at a 5 s round trip a name typed just before
- * the copy was missing from it). A table's own copies wait in its page's
- * writes too (nativeTableRowSteps.ts duplicateRows).
+ * the copy was missing from it). A table's own copies are kept in its page's
+ * lane behind those writes (rowCopyKept.ts).
  */
 export async function keptSentFor(session: Pick<Session, "user">, pageId: string): Promise<boolean> {
   const waiting = contentGraphOutboxOf(session)?.graphPagesWaiting;

@@ -18,9 +18,9 @@ import { statusTakesValue } from "./statusRowOptions";
 
 type LeafenBoardMainGroupPropertyType = "select" | "status" | "person" | "multi_select" | "checkbox";
 
-// A board grouped by a checkbox, as Notion's (seen 2026-10-01), has two
-// columns, the checked one first, each named by the property; a card moved
-// across checks or clears its box.
+// A board grouped by a checkbox, has two columns, the checked one first,
+// each named by the property; a card moved across checks or clears its
+// box.
 const CHECKED_GROUP = "true";
 const UNCHECKED_GROUP = "false";
 
@@ -218,14 +218,13 @@ export function boardGroupMode(
     ?? rawNotionGroupMode(config?.notionConfiguration, bounds, budget)
     ?? rawNotionGroupMode(record(config?.notion)?.configuration, bounds, budget)
     ?? rawNotionGroupMode(config, bounds, budget)
-    // Its options until shown by its groups, as Notion's (seen 2026-10-24).
+    // Its options until shown by its groups.
     ?? "option";
 }
 
 /**
  * What a board's cards split again by within each group: what a table groups
- * by — a title and relations too — the group's own property among them, as
- * Notion's (seen 2026-10-11).
+ * by — a title and relations too — the group's own property among them.
  */
 export function isBoardSubGroupProperty(property: { type: string }): boolean {
   return isTableGroupProperty(property);
@@ -361,7 +360,7 @@ export function boardGroupOptions(
   if (property.type === "status" && groupMode === "group") {
     const groups = statusProjection(property.config, bounds, budget).groups;
     if (groups.length > 0) {
-      // Named in the reader's language and marked by where it stands, as Notion's (seen 2026-10-24).
+      // Named in the reader's language and marked by where it stands.
       return groups.map((group, index) => {
         const key = statusGroupLabelKey(group.name);
         return { id: group.id, name: key ? i18next.t(`propertyCell:${key}`) : group.name, color: group.color,
@@ -370,9 +369,8 @@ export function boardGroupOptions(
     }
   }
   if (property.type !== "person") {
-    // A status's options go in its groups' order, as Notion's board columns
-    // (seen 2026-11-03: an option added to "진행 중" stood among its group),
-    // none for a group itself (statusOptionsByOption).
+    // A status's options go in its groups' order, none for a group itself
+    // (statusOptionsByOption).
     const options = property.type === "status" ? statusOptionsByOption(property.config) : property.config?.options ?? [];
     admitRawOptions(options, bounds, budget);
     return options;
@@ -389,17 +387,16 @@ export function boardGroupOptions(
     ids.push(id);
   };
   // A person's columns are the people its cards name, each where it is first
-  // named, as Notion's: no column for a member no card names, the viewer's
-  // own neither, and a person's goes once no card names them (seen
-  // 2026-11-11, empty groups shown) — but for one added from the board's
-  // "+ 신규 그룹", which stays though no card names them (2026-11-12).
+  // named: no column for a member no card names, the viewer's own neither,
+  // and a person's goes once no card names them — but for one added from the
+  // board's "+ 신규 그룹", which stays though no card names them.
   for (const row of rows) {
     const rowIds = normalizePersonIds(valueAsRead(row, property), personBounds(bounds));
     if (rowIds.length > bounds.maxValues) throw new RangeError("Board group value bound exceeded.");
     for (const id of rowIds) addId(id);
   }
   for (const id of keptPeople) addId(id);
-  // Named alone, one's own too, with their avatar before it (BoardColumn), as Notion's (seen 2026-11-12).
+  // Named alone, one's own too, with their avatar before it (BoardColumn).
   return ids.map((id) => ({ id, name: personLabel(id, currentUserId, false), color: "default" }));
 }
 

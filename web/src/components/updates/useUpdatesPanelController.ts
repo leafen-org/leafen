@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/api";
 import {
   commentBounds,
+  type NotificationInboxRecord,
   type NotificationInboxResponse,
   type NotificationReadInput,
   type NotificationReadSettlement,
@@ -12,6 +13,7 @@ import { holdOwnWrite, readAfterOwnWrites } from "@/lib/ownWritesInFlight";
 import { useListHoldUnderPointer } from "@/lib/listHoldUnderPointer";
 import { isServerUnreachable } from "@/lib/serverReach";
 import { useReadAgainWhenAnswered } from "@/lib/unansweredRead";
+import { followAccess } from "@/lib/workspaceChangeCheck";
 import type { Session } from "@/types";
 import type { InboxState } from "./updatesPanelModel";
 
@@ -72,6 +74,51 @@ function readInbox(session: Session, workspaceId: string, state: InboxState, sig
     : api.listNotifications(session, workspaceId, commentBounds.notificationInboxMax, signal, "personal", state, cursor);
 }
 
+/**
+ * A read again of an open inbox, keeping where they stood the lines it shows
+ * whose page the reader can't open now (notification_inbox_closed.go): the
+ * read names them (withoutAccess) and the row draws them closed. An inbox
+ * read anew has none of them.
+ */
+export function keepClosedLines(shown: NotificationInboxResponse, read: NotificationInboxResponse): NotificationInboxResponse {
+  const closed = new Set(read.withoutAccess ?? []);
+  const listed = new Set(read.items.map((item) => item.id));
+  const kept = shown.items.filter((item) => closed.has(item.id) && !listed.has(item.id));
+  if (kept.length === 0) return read;
+  const newestFirst = (a: NotificationInboxRecord, b: NotificationInboxRecord) =>
+    Date.parse(b.occurredAt) - Date.parse(a.occurredAt) || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0);
+  // Who sent them is still named, as the read names only those of the lines it lists.
+  const named = new Set(read.actorProfiles.map((profile) => profile.userId));
+  const senders = new Set(kept.map((item) => item.actorId));
+  const actorProfiles = [...read.actorProfiles,
+    ...shown.actorProfiles.filter((profile) => senders.has(profile.userId) && !named.has(profile.userId))];
+  return { ...read, items: [...read.items, ...kept].sort(newestFirst), actorProfiles };
+}
+
+/**
+ * A read again of an open inbox reads its first page only: the lines further
+ * down that "더 보기" brought in, or that newer lines pushed past the first
+ * page, stay under it, and the list goes on reading from where it ended, so
+ * it keeps its lines and its place (2026-12-10: a new notice or the window
+ * coming back dropped them, the list jumping back to its first page). A first
+ * page that holds the whole tab now leaves nothing under it.
+ */
+export function keepLinesUnder(shown: NotificationInboxResponse, read: NotificationInboxResponse): NotificationInboxResponse {
+  const last = read.items.at(-1);
+  if (!read.hasMore || !last) return read;
+  const listed = new Set(read.items.map((item) => item.id));
+  const lastAt = Date.parse(last.occurredAt);
+  const under = shown.items.filter((item) => !listed.has(item.id)
+    && (Date.parse(item.occurredAt) < lastAt || (Date.parse(item.occurredAt) === lastAt && item.id < last.id)));
+  if (under.length === 0) return read;
+  const named = new Set(read.actorProfiles.map((profile) => profile.userId));
+  const senders = new Set(under.map((item) => item.actorId));
+  return {
+    ...read, items: [...read.items, ...under], hasMore: shown.hasMore, nextCursor: shown.nextCursor,
+    actorProfiles: [...read.actorProfiles, ...shown.actorProfiles.filter((profile) => senders.has(profile.userId) && !named.has(profile.userId))],
+  };
+}
+
 function announceReadChange(allRead: boolean) {
   window.dispatchEvent(new CustomEvent("leafen:updates-read-changed", { detail: { allRead } }));
 }
@@ -105,9 +152,7 @@ export function useUpdatesPanelController({
 
   // The inbox lists what is meant for the person (notification_person_inbox.go): someone
   // else's edit of a page they don't follow is the workspace's activity, which its own
-  // journal reader lists, never a line of the inbox — as Notion's (seen 2026-12-01, two
-  // tabs: a guest's 수신함 had no line for a page another person edited, its "모든
-  // 워크스페이스 업데이트" had it) — so opening the inbox sends no page edits to keep.
+  // journal reader lists, never a line of the inbox — so opening the inbox sends no page edits to keep.
   useEffect(() => {
     const generation = generationRef.current + 1;
     generationRef.current = generation;
@@ -165,8 +210,9 @@ export function useUpdatesPanelController({
       const result = await readInbox(session, workspaceId, state);
       if (generationRef.current !== generation) return;
       const show = () => {
-        snapshotRef.current = result;
-        setSnapshot(result);
+        const next = keepLinesUnder(snapshotRef.current, keepClosedLines(snapshotRef.current, result));
+        snapshotRef.current = next;
+        setSnapshot(next);
       };
       if (again) settle(show, again);
       else show();
@@ -175,7 +221,9 @@ export function useUpdatesPanelController({
     }
   }, [session, settle, state, workspaceId]);
   // An open inbox shows a notice as it comes, and whatever the badge learned
-  // while the app was away or on the open page — more, or fewer (noticeArrivals.ts).
+  // while the app was away or on the open page — more, or fewer (noticeArrivals.ts),
+  // and reads itself again when the reader's access may have changed, a
+  // line whose page closed to them staying where it was (keepClosedLines).
   // Its own read or archive moves the badge too, whose change would read the
   // list back before the server has it: the read waits for this tab's
   // changes on their way (lib/ownWritesInFlight.ts).
@@ -186,9 +234,11 @@ export function useUpdatesPanelController({
     };
     const stopArrivals = onNoticeArrival(readAgain);
     const stopChanges = onUnreadCountChange(readAgain);
+    const stopAccess = followAccess(readOnce);
     return () => {
       stopArrivals();
       stopChanges();
+      stopAccess();
     };
   }, [reconcile, workspaceId]);
 
@@ -331,8 +381,7 @@ export function useUpdatesPanelController({
     ));
   }, [enqueueChange, session, workspaceId]);
 
-  // The next page of the tab, read on from where the list ends, as Notion's
-  // inbox goes on while it scrolls.
+  // The next page of the tab, read on from where the list ends.
   const loadMore = useCallback(async () => {
     const current = snapshotRef.current;
     if (!current.hasMore || !current.nextCursor || loadingMore) return;
@@ -348,6 +397,8 @@ export function useUpdatesPanelController({
         ...next,
         items: [...snapshotRef.current.items, ...next.items.filter((item) => !seen.has(item.id))],
         actorProfiles: [...profiles.values()],
+        // The lines above it shown closed stay so.
+        withoutAccess: snapshotRef.current.withoutAccess,
       };
       snapshotRef.current = merged;
       setSnapshot(merged);

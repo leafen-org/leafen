@@ -93,7 +93,7 @@ export function createAccountApi() {
         method: "POST", body: JSON.stringify({ code, ...(verifier ? { verifier } : {}), ...(choice ? { choice } : {}) }),
       }, session),
     // A work email's company sign-in, by its domain (organization/enterprise_saml_find.go).
-    findCompanySignIn: (email: string) => request<{ organizationId: string }>(
+    findCompanySignIn: (email: string) => request<{ connectionId: string }>(
       "/auth/saml/find", { method: "POST", body: JSON.stringify({ email }) },
     ),
     exchangeSAMLCompletion: (code: string, verifier?: string, choice?: AuthProviderChoiceWay, session?: Session) =>

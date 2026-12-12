@@ -18,10 +18,11 @@ import {
 } from "@/lib/enterpriseSettingsAdapter";
 
 import type { EnterpriseAreas } from "@/lib/organizationSpecialistRolePolicy";
+import type { Session } from "@/types";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { EnterpriseAuditExports, EnterpriseDiscovery } from "./enterprise/EnterpriseAuditDiscovery";
 import { EnterpriseDataLossPrevention } from "./enterprise/EnterpriseDataLossPrevention";
-import { EnterpriseIdentityProvisioning } from "./enterprise/EnterpriseIdentityProvisioning";
+import { IdentityServerSignIn } from "./IdentityServerSignIn";
 import { EnterpriseLegalHolds } from "./enterprise/EnterpriseLegalHolds";
 import { EnterpriseMcpConnections } from "./enterprise/EnterpriseMcpConnections";
 import chromeStyles from "@/components/WorkspaceSettingsChrome.module.css";
@@ -44,10 +45,13 @@ export type EnterpriseSettingsPanelProps = {
   onOpenAuditLog?(): void;
   /**
    * "identity": SAML SSO, the enterprise-managed MCP connections and SCIM, in
-   * the order of Notion's "신원"; "governance": the rest (DLP, audit, discovery,
-   * legal holds, the Admin API).
+   * the order of "신원" — single sign-on and SCIM leading on to the server
+   * management page, which keeps them; "governance": the rest (DLP, audit,
+   * discovery, legal holds, the Admin API).
    */
   view?: "identity" | "governance";
+  /** Who reads it, for whether the server's sign-in is theirs to open. */
+  session?: Session;
 };
 
 type EnterpriseFeedback = {
@@ -74,6 +78,7 @@ export function EnterpriseSettingsPanel({
   snapshot,
   view,
   onOpenAuditLog,
+  session,
 }: EnterpriseSettingsPanelProps) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [feedback, setFeedback] = useState<EnterpriseFeedback>({
@@ -153,9 +158,9 @@ export function EnterpriseSettingsPanel({
   if (view === "identity") {
     return (
       <div className={enterpriseStyles.enterpriseSections} data-enterprise-identity>
-        {areas.identity ? <EnterpriseIdentityProvisioning {...shared} canManageSecurity={areas.identity} organizationId={organizationId} part="sso" /> : null}
+        <IdentityServerSignIn session={session} part="saml" title={t("enterpriseSsoTitle")} workspaceId={snapshot.currentWorkspaceId} />
         {areas.integrations ? <EnterpriseMcpConnections {...shared} /> : null}
-        {areas.identity ? <EnterpriseIdentityProvisioning {...shared} canManageSecurity={areas.identity} organizationId={organizationId} part="scim" /> : null}
+        <IdentityServerSignIn session={session} part="scim" title={t("enterpriseScimTitle")} workspaceId={snapshot.currentWorkspaceId} />
       </div>
     );
   }

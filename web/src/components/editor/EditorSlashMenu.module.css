@@ -29,7 +29,7 @@
   display: flex;
   flex-direction: column;
   width: min(324px, calc(100vw - 2 * var(--popover-edge)));
-  /* 40% of the window, 448px at most, as Notion's (SlashMenu's placement). */
+  /* 40% of the window, 448px at most (SlashMenu's placement). */
   max-height: min(448px, 40vh, calc(100vh - 2 * var(--popover-edge)));
   overflow: hidden;
   background: var(--bg-elevated);
@@ -42,8 +42,8 @@
   overflow-y: auto;
   padding: 4px;
 }
-/* A menu's groups as Notion's "/", "@" and block menus draw them (seen
-   2026-10-27): rows 1px apart; a group's name 12px/500 in the secondary
+/* A menu's groups as the "/", "@" and block menus draw them: rows 1px
+   apart; a group's name 12px/500 in the secondary
    gray, 6px under what is above it and 8px over its first row; between
    groups a 1px line 8px in from the rows, 9px under the last row and 12px
    over the next name. */
@@ -70,8 +70,8 @@
   background: var(--menu-divider);
 }
 /* A page link's new pages go unnamed: "+"'s first, "[["'s under the pages,
-   9 under the last of them with the line 4 under it, as Notion's (seen
-   2026-11-14 and 2026-11-15 at 1440: "[[섞인", "[[w1315 섞인"); the "@"
+   9 under the last of them with the line 4 under it ("[[섞인", "[[w1315
+   섞인"); the "@"
    menu names them "새 페이지". */
 .mentionSection + .mentionSection[data-unnamed] {
   margin-top: 5px;
@@ -86,8 +86,8 @@
   font-weight: 500;
   line-height: var(--menu-label-line-height);
 }
-/* The "@" menu's first group's name sits 4px lower, as Notion's does (seen
-   2026-10-27: "날짜", or "사람" when a search leaves dates out). */
+/* The "@" menu's first group's name sits 4px lower ("날짜", or "사람" when
+   a search leaves dates out). */
 .mentionSection:not(.mentionSection + .mentionSection) > .mentionSectionLabel {
   padding-top: 4px;
 }
@@ -101,8 +101,8 @@
   line-height: var(--menu-label-line-height);
   color: var(--text-secondary);
 }
-/* Nothing found, said as Notion's menus say it: a menu row's height and
-   type, in gray (seen 2026-10-17). */
+/* Nothing found, said as every menu says it: a menu row's height and
+   type, in gray. */
 .slashEmpty {
   display: flex;
   align-items: center;
@@ -121,7 +121,7 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
 }
-/* A row, as Notion's: 32px, a 20px icon 8px in, the name 8px after it. */
+/* A row: 32px, a 20px icon 8px in, the name 8px after it. */
 .slashItem {
   display: flex;
   align-items: center;
@@ -144,14 +144,13 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* The row the arrow keys chose is ringed, as Notion's; the first row as the
-   menu opens or filters, and one the pointer chose, are only gray (seen
-   2026-11-01). */
+/* The row the arrow keys chose is ringed; the first row as the menu opens
+   or filters, and one the pointer chose, are only gray. */
 .slash[data-moved-by="keys"] .slashItem[data-active="true"] {
   box-shadow: var(--keyboard-focus-ring);
 }
 /* Filtered, the rows touch (32px apart, 33 in the whole list) and "페이지
-   위치:" is a 28px row, as Notion's (seen 2026-11-01, "/page"). */
+   위치:" is a 28px row ("/page"). */
 .slash[data-filtered="true"] .slashSection {
   gap: 0;
 }
@@ -162,7 +161,7 @@
   min-height: 28px;
 }
 /* An empty line's "/" menu draws each block in a tile, a block menu's submenu its icon alone (.blockSubmenu .turnGlyph),
-   the mark in the menu rows' icon color, as Notion's "/" and "전환" (seen 2026-11-20: rgb(230,229,227) in dark). */
+   the mark in the menu rows' icon color, in "/" and "전환" alike (rgb(230,229,227) in dark). */
 .slashGlyph {
   display: flex;
   align-items: center;
@@ -206,7 +205,7 @@
   font-weight: 400;
 }
 /* A long name — Korean's page mention item — stays on the row's one line
-   and ends in "…", so every row keeps Notion's 32px. */
+   and ends in "…", so every row keeps its 32px. */
 .slashNameText {
   min-width: 0;
   overflow: hidden;
@@ -214,9 +213,9 @@
   white-space: nowrap;
 }
 /* A row's name stays whole and its "· 데이터베이스" gives way first, cut
-   with "…" on the same line, its "New" kept, as Notion's (read 2026-12-05:
-   its name keeps its width, its "·" and group shrink with an ellipsis, its
-   "New" holds) — a long translated name ("Gösterge paneli görünümü · Ve…")
+   with "…" on the same line, its "New" kept (the name keeps its width, its
+   "·" and group shrink with an ellipsis, its "New" holds) — a long
+   translated name ("Gösterge paneli görünümü · Ve…")
    is read whole; a name wider than the row itself is cut at the row's end. */
 .slashItem .slashNameText {
   flex: 0 0 auto;
@@ -235,11 +234,10 @@
   color: var(--text-tertiary);
   font-size: 12px;
 }
-/* An app's item ends with Leafen's "앱" mark and the app's name. */
+/* An app's item ends with Leafen's "앱" mark and the app's name, which gives way first, down to "앱 …" (AppMenuLines.module.css). */
 .slashAppMark {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 50%;
+  flex: 0 1000 auto;
+  min-width: calc(2.1em + 10px);
   margin-inline-start: auto;
   overflow: hidden;
   padding: 0 5px;
@@ -266,13 +264,13 @@
   line-height: 1.4;
   pointer-events: none;
 }
-/* Notion's pictured tip adds 4px above and below its inner content. */
+/* The pictured tip adds 4px above and below its inner content. */
 .slashTip:has(> [data-slash-tip-preview]) {
   padding-block: 9px;
 }
-/* "메뉴 닫기 esc" under a line at the menu's foot, a row of its own, as
-   Notion's (seen 2026-11-12): a 2px band with its 1px line in the middle, the
-   32px row 4px in under it, all 42px on the menu's own background. */
+/* "메뉴 닫기 esc" under a line at the menu's foot, a row of its own: a 2px
+   band with its 1px line in the middle, the 32px row 4px in under it, all
+   42px on the menu's own background. */
 .slashFooter {
   position: relative;
   flex: 0 0 auto;
@@ -313,7 +311,7 @@
   font-weight: 400;
   color: var(--text-tertiary);
 }
-/* Notion's blue "New" after a name (seen 2026-10-27), 12px after it. */
+/* A blue "New" after a name, 12px after it. */
 .slashNew {
   flex: none;
   margin-inline-start: 7px;
@@ -328,7 +326,7 @@
 :global([data-theme="dark"]) .slashNew {
   background: rgba(67, 155, 255, 0.24);
 }
-/* Notion's grey "베타" after "여기에서 발표" (seen 2026-10-31): 11px on a faint pill. */
+/* A grey "베타" after "여기에서 발표": 11px on a faint pill. */
 .slashBeta {
   flex: none;
   margin-inline-start: 7px;
@@ -453,8 +451,8 @@
   font-size: 12px;
   color: var(--text-tertiary);
 }
-/* Nothing found, said as Notion's menus say it: a menu row's height and
-   type, in gray (seen 2026-10-17). */
+/* Nothing found, said as every menu says it: a menu row's height and
+   type, in gray. */
 .databaseSourceEmpty {
   display: flex;
   align-items: center;
@@ -466,12 +464,12 @@
   line-height: var(--menu-row-line-height);
 }
 /* 330px wide (MentionMenu), its rows the width inside it, 322px, or 307
-   beside a scroll bar's room while they scroll (Notion's, seen 2026-11-12),
-   and its edge is the shadow's ring alone. It is at most 40% of the window
-   high, as Notion's "@", "[[" and "+" menus (seen 2026-11-12: 40vh, 289.2 in a
+   beside a scroll bar's room while they scroll, and its edge is the
+   shadow's ring alone. It is at most 40% of the window high, as the "@",
+   "[[" and "+" menus are (40vh, 289.2 in a
    723 window); a phone's list keeps 310 (MentionMenu's placement), the page's own a panel (MentionPhonePanel.module.css). Its rows
    scroll in a list inside the box, which fades at the edges it runs on past
-   (useEdgeFade), as Notion's (seen 2026-11-13). */
+   (useEdgeFade). */
 .mentionMenu {
   position: absolute;
   z-index: 1003;
@@ -493,8 +491,8 @@
   min-height: 0;
   overflow-y: auto;
   /* A scroll bar that always shows (a Mac set to show them) takes its room
-     from the rows' own width, which left a sideways bar under them (seen
-     2026-11-06: 328 wide in 315); their long names end in "…" already. */
+     from the rows' own width, which left a sideways bar under them (328
+     wide in 315); their long names end in "…" already. */
   overflow-x: hidden;
   overscroll-behavior: contain;
   padding: 4px;
@@ -507,19 +505,18 @@
 }
 /* On a phone the list under the line is the desktop's 330, 22 before the
    caret after its "@" (10 before a "[[" or "+"), slid in to keep 12 from the
-   screen's end, with no head, as Notion's (measured 2026-11-13 in iPhone
-   Safari at 402: a line's start "@" at 40 drew it 18–348, one at 133 drew
-   it 60–390); its rows take that width. */
+   screen's end, with no head (a line's start "@" at 40 draws it 18–348,
+   one at 133 draws it 60–390); its rows take that width. */
 .mentionMenuPhone {
   max-height: 30lvh;
 }
 .mentionMenuPhone .mentionMenuList > * {
   width: auto;
 }
-/* The "@" menu as Notion's (seen 2026-10-17): 315px, its groups named in
-   12px/500 gray, its rows the menu row — a 20px mark, the name at 36px —
-   a page's place on a second 12px line. */
-/* An automation message's "‹ 페이지 실행의 속성": its heading goes back, as Notion's (seen 2026-10-23). */
+/* The "@" menu: 315px, its groups named in 12px/500 gray, its rows the menu
+   row — a 20px mark, the name at 36px — a page's place on a second 12px
+   line. */
+/* An automation message's "‹ 페이지 실행의 속성": its heading goes back. */
 .mentionBack {
   display: flex;
   align-items: center;
@@ -555,21 +552,21 @@
   line-height: var(--menu-row-line-height);
   text-align: start;
 }
-/* A row's name keeps to its one line, as Notion's (seen 2026-11-12). */
+/* A row's name keeps to its one line. */
 .mentionItem .slashName {
   min-width: 0;
   overflow: hidden;
   font-weight: 400;
   white-space: nowrap;
 }
-/* A page's row with its place under its name, as Notion's (seen 2026-11-12):
+/* A page's row with its place under its name:
    45px high, its name and its place each a 16.8px line, 2px apart, in the
    row's middle; its icon at the row's top, 6px down. */
 .mentionPlaceItem {
   min-height: 45px;
 }
 /* The page links' "N개 결과 더 보기": a row with "…" for its icon, both in the
-   secondary gray, as Notion's (seen 2026-11-12). */
+   secondary gray. */
 .mentionMore > .mentionGlyph,
 .mentionMore .slashName {
   color: var(--text-secondary);
@@ -597,8 +594,7 @@
 }
 /* A person the page doesn't open to: at the chosen row's end a person with a
    plus while they may be invited, a crossed bell once they won't be told, in
-   the icons' grey, without a tip (Notion's 17px, seen 2026-11-07; the chosen
-   row alone, seen 2026-11-29). */
+   the icons' grey, without a tip (17px, the chosen row alone). */
 .mentionReach {
   display: flex;
   flex: 0 0 auto;
@@ -623,8 +619,8 @@
   outline: none;
 }
 /* The row the arrow keys chose is ringed, as the "/" menu's: the first row
-   as the menu opens, and one the pointer chose, are only gray (Notion's "@",
-   "[[" and "+", seen 2026-11-11). */
+   as the menu opens, and one the pointer chose, are only gray (in "@", "[["
+   and "+" alike). */
 .mentionMenu[data-moved-by="keys"] .mentionItem[data-active="true"] {
   box-shadow: var(--keyboard-focus-ring);
 }
@@ -639,22 +635,22 @@
   font-size: 11px;
   font-weight: 500;
 }
-/* A person on a 20px circle, as Notion's pictures and first letters. */
+/* A person on a 20px circle, their picture or first letter. */
 .mentionGlyph[data-kind="person"] {
   border-radius: 50%;
   color: var(--text-secondary);
 }
 /* A date's, a reminder's, an invite's and a new page's icon is in its row's
-   text color, as Notion's (seen 2026-11-12: its icons take the row's color,
-   rgb(240, 239, 237) in dark); a page's own icon and "…" keep the gray. */
+   text color (rgb(240, 239, 237) in dark); a page's own icon and "…" keep
+   the gray. */
 .mentionGlyph:is([data-kind="date"], [data-kind="invite"], [data-kind="sub_page"], [data-kind="add_page"]) {
   color: inherit;
 }
-/* The words typed in a new page's row, at 500 as Notion's (seen 2026-11-11). */
+/* The words typed in a new page's row, at 500. */
 .mentionTyped {
   font-weight: 500;
 }
-/* A page shows its own icon, as in Notion's menu. */
+/* A page shows its own icon. */
 .mentionGlyph[data-kind="page"] {
   background: none;
   font-size: 16px;

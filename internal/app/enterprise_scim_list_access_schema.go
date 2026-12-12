@@ -26,16 +26,16 @@ const (
 func activateSCIMListResource(
 	ctx context.Context,
 	app core.App,
-	organizationID, resourceType, filterKey, filterValue, resourceID string,
+	connectionID, resourceType, filterKey, filterValue, resourceID string,
 ) error {
 	if app.IsTransactional() {
 		return activateSCIMListResourceInTransaction(
-			ctx, app, organizationID, resourceType, filterKey, filterValue, resourceID,
+			ctx, app, connectionID, resourceType, filterKey, filterValue, resourceID,
 		)
 	}
 	return app.RunInTransaction(func(txApp core.App) error {
 		return activateSCIMListResourceInTransaction(
-			ctx, txApp, organizationID, resourceType, filterKey, filterValue, resourceID,
+			ctx, txApp, connectionID, resourceType, filterKey, filterValue, resourceID,
 		)
 	})
 }
@@ -43,7 +43,7 @@ func activateSCIMListResource(
 func activateSCIMListResourceInTransaction(
 	ctx context.Context,
 	app core.App,
-	organizationID, resourceType, filterKey, filterValue, resourceID string,
+	connectionID, resourceType, filterKey, filterValue, resourceID string,
 ) error {
 	if resourceID == "" {
 		return errors.New(errorCodeSchemaMigrationHistoryInvalid)
@@ -51,14 +51,14 @@ func activateSCIMListResourceInTransaction(
 	var listID int64
 	if err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_scim_list_access_state}}
-			([[organization_id]], [[resource_type]], [[filter_key]], [[filter_value]], [[total]])
-		VALUES ({:organizationId}, {:resourceType}, {:filterKey}, {:filterValue}, 0)
-		ON CONFLICT ([[organization_id]], [[resource_type]], [[filter_key]])
+			([[connection_id]], [[resource_type]], [[filter_key]], [[filter_value]], [[total]])
+		VALUES ({:connectionId}, {:resourceType}, {:filterKey}, {:filterValue}, 0)
+		ON CONFLICT ([[connection_id]], [[resource_type]], [[filter_key]])
 		DO UPDATE SET [[filter_value]] = {{leafen_scim_list_access_state}}.[[filter_value]]
 		WHERE {{leafen_scim_list_access_state}}.[[filter_value]] = excluded.[[filter_value]]
 		RETURNING [[list_id]]
 	`).WithContext(ctx).Bind(dbx.Params{
-		"organizationId": organizationID, "resourceType": resourceType,
+		"connectionId": connectionID, "resourceType": resourceType,
 		"filterKey": filterKey, "filterValue": filterValue,
 	}).Row(&listID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
@@ -119,15 +119,15 @@ func addSCIMListAccessTreePath(
 func deactivateSCIMListResourceInTransaction(
 	ctx context.Context,
 	app core.App,
-	organizationID, resourceType, filterKey, filterValue, resourceID string,
+	connectionID, resourceType, filterKey, filterValue, resourceID string,
 ) error {
 	var listID int64
 	err := app.DB().NewQuery(`
 		SELECT [[list_id]] FROM {{leafen_scim_list_access_state}}
-		WHERE [[organization_id]] = {:organizationId} AND [[resource_type]] = {:resourceType}
+		WHERE [[connection_id]] = {:connectionId} AND [[resource_type]] = {:resourceType}
 			AND [[filter_key]] = {:filterKey} AND [[filter_value]] = {:filterValue}
 	`).WithContext(ctx).Bind(dbx.Params{
-		"organizationId": organizationID, "resourceType": resourceType,
+		"connectionId": connectionID, "resourceType": resourceType,
 		"filterKey": filterKey, "filterValue": filterValue,
 	}).Row(&listID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -188,39 +188,39 @@ func scimListAccessPrefixParams(
 func syncSCIMGroupListAccessInTransaction(
 	ctx context.Context,
 	app core.App,
-	organizationID, groupID, priorExternalID, externalID string,
+	connectionID, groupID, priorExternalID, externalID string,
 	deleted bool,
 ) error {
 	oldKey := scimListAccessExternalFilterKey(priorExternalID)
 	newKey := scimListAccessExternalFilterKey(externalID)
 	if deleted {
 		if err := deactivateSCIMListResourceInTransaction(
-			ctx, app, organizationID, scimListAccessResourceTypeGroup,
+			ctx, app, connectionID, scimListAccessResourceTypeGroup,
 			scimListAccessAllFilterKey, "", groupID,
 		); err != nil {
 			return err
 		}
 		return deactivateSCIMListResourceInTransaction(
-			ctx, app, organizationID, scimListAccessResourceTypeGroup,
+			ctx, app, connectionID, scimListAccessResourceTypeGroup,
 			oldKey, priorExternalID, groupID,
 		)
 	}
 	if err := activateSCIMListResourceInTransaction(
-		ctx, app, organizationID, scimListAccessResourceTypeGroup,
+		ctx, app, connectionID, scimListAccessResourceTypeGroup,
 		scimListAccessAllFilterKey, "", groupID,
 	); err != nil {
 		return err
 	}
 	if priorExternalID != externalID {
 		if err := deactivateSCIMListResourceInTransaction(
-			ctx, app, organizationID, scimListAccessResourceTypeGroup,
+			ctx, app, connectionID, scimListAccessResourceTypeGroup,
 			oldKey, priorExternalID, groupID,
 		); err != nil {
 			return err
 		}
 	}
 	return activateSCIMListResourceInTransaction(
-		ctx, app, organizationID, scimListAccessResourceTypeGroup,
+		ctx, app, connectionID, scimListAccessResourceTypeGroup,
 		newKey, externalID, groupID,
 	)
 }

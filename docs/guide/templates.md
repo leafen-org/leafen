@@ -27,7 +27,7 @@ template makes a database, ready to use:
 | **Tasks Tracker** | "Stay organized with tasks, your way." | **All Tasks**, **By Status**, **My Tasks** (and **Checklist** to add) |
 | **Projects** | "Run projects from kickoff to wrap-up." | **By Status**, **All Projects**, **Gantt** (and **My Projects**) |
 | **Meeting Notes** | "Turn meetings into action." | **Table** |
-| **Document Hub** | "One home for your team’s documents." | **All Docs**, **My Docs** (and **By Category**) |
+| **Document Hub** | "Your team’s documents, written together in one place." | **All Docs**, **My Docs** (and **By Category**) |
 | **Brainstorm Session** | "Spark new ideas together." | **All Ideas**, **By category** (and **Top Ideas**) |
 | **Goals Tracker** | "Set team goals and follow their progress." | **All Goals**, **By Status**, **My Goals** (and **By Team**) |
 | **CRM** | "Track companies, their contacts and the tasks for each." | **Pipeline**, **All companies**, **All contacts**, **All Tasks**, **My Tasks** |

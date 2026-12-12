@@ -78,31 +78,18 @@ func (c *call) prelogin() (leafen.EndpointAnswer, error) {
 		"kdfSettings": map[string]any{"kdfType": kdf.Kdf, "iterations": kdf.Iterations, "memory": nullable(kdf.Memory), "parallelism": nullable(kdf.Parallelism)}}), nil
 }
 
-// verifyEmail is the first step of a Bitwarden app's account making. Only
-// an email someone prepared in Leafen's Vault app may go on, and the answer
-// is the token the app's next step brings back.
+// verifyEmail is the first step of a Bitwarden app's account making. Its
+// answer never carries the token the next step needs: anyone may ask with
+// any email, so the token goes only to the person who prepared the vault,
+// on their Vault app's screen, as the address of the web vault's last step
+// (statusOf). Every email gets the same answer, so it tells no one which
+// were prepared.
 func (c *call) verifyEmail() (leafen.EndpointAnswer, error) {
-	input := struct {
-		Email string `json:"email"`
-	}{}
-	if !c.decode(&input) {
-		return problem(400, "Give an email."), nil
-	}
-	acct, err := c.store.accountByEmail(input.Email)
-	if err != nil && !errors.Is(err, errMissing) {
-		return leafen.EndpointAnswer{}, err
-	}
-	if err != nil || !acct.waiting(nowMs()) {
-		return problem(400, notPrepared), nil
-	}
-	key, err := c.store.secret()
-	if err != nil {
-		return leafen.EndpointAnswer{}, err
-	}
-	return reply(200, emailToken(key, acct)), nil
+	return problem(400, makeFromLeafen), nil
 }
 
-const notPrepared = "Prepare your vault in Leafen's Vault app first, with this email; it waits a day for your Bitwarden app."
+const makeFromLeafen = "Create this vault's account from Leafen's Vault app: prepare it there with your email, " +
+	"then press ‘Create account in web vault’ and choose your master password."
 
 // emailToken binds the account making to the prepared vault.
 func emailToken(key []byte, acct account) string {
@@ -111,23 +98,25 @@ func emailToken(key []byte, acct account) string {
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
-// register makes the account a person prepared: from a Bitwarden app's
-// last step of account making, or the older one-step form.
+// register makes the account a person prepared: from the web vault's last
+// step of account making, or the older one-step form, each with the token.
 func (c *call) register() (leafen.EndpointAnswer, error) {
 	input := struct {
-		Email              string   `json:"email"`
-		Name               string   `json:"name"`
-		Hint               string   `json:"masterPasswordHint"`
-		Hash               string   `json:"masterPasswordHash"`
-		Key                string   `json:"key"`
-		UserSymmetricKey   string   `json:"userSymmetricKey"`
-		EmailToken         string   `json:"emailVerificationToken"`
-		Kdf                int64    `json:"kdf"`
-		KdfIterations      int64    `json:"kdfIterations"`
-		KdfMemory          *int64   `json:"kdfMemory"`
-		KdfParallelism     *int64   `json:"kdfParallelism"`
-		Keys               *keyPair `json:"keys"`
-		UserAsymmetricKeys *keyPair `json:"userAsymmetricKeys"`
+		Email              string      `json:"email"`
+		Name               string      `json:"name"`
+		Hint               string      `json:"masterPasswordHint"`
+		Hash               string      `json:"masterPasswordHash"`
+		Key                string      `json:"key"`
+		UserSymmetricKey   string      `json:"userSymmetricKey"`
+		EmailToken         string      `json:"emailVerificationToken"`
+		Kdf                int64       `json:"kdf"`
+		KdfIterations      int64       `json:"kdfIterations"`
+		KdfMemory          *int64      `json:"kdfMemory"`
+		KdfParallelism     *int64      `json:"kdfParallelism"`
+		Keys               *keyPair    `json:"keys"`
+		UserAsymmetricKeys *keyPair    `json:"userAsymmetricKeys"`
+		Authentication     *authPart   `json:"masterPasswordAuthentication"`
+		Unlock             *unlockPart `json:"masterPasswordUnlock"`
 	}{}
 	if !c.decode(&input) {
 		return problem(400, "The account details couldn't be read."), nil
@@ -138,17 +127,22 @@ func (c *call) register() (leafen.EndpointAnswer, error) {
 	}
 	now := nowMs()
 	if err != nil || !acct.waiting(now) {
-		return problem(400, notPrepared), nil
+		return problem(400, makeFromLeafen), nil
 	}
-	if strings.HasSuffix(c.path, "/finish") {
-		key, err := c.store.secret()
-		if err != nil {
-			return leafen.EndpointAnswer{}, err
-		}
-		if subtle.ConstantTimeCompare([]byte(input.EmailToken), []byte(emailToken(key, acct))) != 1 {
-			return problem(400, notPrepared), nil
-		}
+	// Every form brings the token only the person who prepared the vault
+	// was shown: knowing the email isn't enough to take the vault.
+	key, err := c.store.secret()
+	if err != nil {
+		return leafen.EndpointAnswer{}, err
 	}
+	if subtle.ConstantTimeCompare([]byte(input.EmailToken), []byte(emailToken(key, acct))) != 1 {
+		return problem(400, makeFromLeafen), nil
+	}
+	if part := input.Authentication; part != nil {
+		input.Hash = firstOf(input.Hash, part.Hash)
+		input.Kdf, input.KdfIterations, input.KdfMemory, input.KdfParallelism = part.Kdf.Type, part.Kdf.Iterations, part.Kdf.Memory, part.Kdf.Parallelism
+	}
+	input.Key = firstOf(input.Key, input.Unlock.key())
 	userKey := firstOf(input.Key, input.UserSymmetricKey)
 	keys := input.Keys
 	if keys == nil {

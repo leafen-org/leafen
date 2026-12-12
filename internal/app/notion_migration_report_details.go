@@ -154,7 +154,8 @@ func notionMigrationReportPlace(pageID, title string, fallback string) string {
 // notionMigrationReportBlockReasons are the whys the import gives a block,
 // whose subject is its type; a property's or view's subject is its name.
 var notionMigrationReportBlockReasons = map[string]bool{
-	notionImportIssueUnsupportedBlock: true, notionImportIssueInvalidBlock: true, notionImportIssueSettingOmitted: true,
+	notionImportIssueUnsupportedBlock: true, notionImportIssueBlockNotGiven: true, notionImportIssueBlockNotGivenRemake: true,
+	notionImportIssueInvalidBlock: true, notionImportIssueSettingOmitted: true,
 	notionImportIssueTextLinkOmitted: true, notionImportIssueTitleShortened: true, notionImportIssueTextReferenceUnresolved: true,
 	notionImportIssueLinkUnresolved: true, notionImportIssueLinkOutside: true, notionImportIssueTextReferenceOutside: true,
 	notionImportIssueSyncedUnresolved: true, notionImportIssueNestedPageMoved: true,
@@ -238,6 +239,8 @@ var notionMigrationReportReasons = map[string]map[string]string{
 		"fileSkippedGroup":                                  "계획대로 Notion에 둔 파일 %d개",
 		"fileSkipped":                                       "계획대로 Notion에 두었습니다",
 		"reason:unsupported_block_type":                     "리펜에 없는 블록이라 가져오지 않았습니다",
+		"reason:block_not_given":                            "Notion이 연결에 내용을 주지 않는 블록이라 가져오지 않았습니다",
+		"reason:block_not_given_remake":                     "Notion이 연결에 내용을 주지 않아 가져오지 않았습니다. 리펜에서 같은 블록으로 다시 만들 수 있습니다",
 		"reason:block_content_invalid":                      "읽거나 담을 수 없어 가져오지 않았습니다",
 		"reason:block_setting_omitted":                      "아이콘·색 같은 설정 일부 없이 가져왔습니다",
 		"reason:title_shortened":                            "제목이 너무 길어 뒤를 잘랐습니다",
@@ -325,6 +328,8 @@ var notionMigrationReportReasons = map[string]map[string]string{
 		"fileSkippedGroup":                                  "%d files left in Notion, as the plan chose",
 		"fileSkipped":                                       "left in Notion, as the plan chose",
 		"reason:unsupported_block_type":                     "a block type Leafen doesn’t have, left out",
+		"reason:block_not_given":                            "a block whose content Notion doesn’t give connections, left out",
+		"reason:block_not_given_remake":                     "left out, as Notion doesn’t give connections its content; make it again with Leafen’s own block of that kind",
 		"reason:block_content_invalid":                      "couldn’t be read or kept, left out",
 		"reason:block_setting_omitted":                      "came without a setting such as its icon or color",
 		"reason:title_shortened":                            "its title was too long, so the end was cut",

@@ -9,16 +9,14 @@ import { appReadsFromRight, blockTextDirection, TEXT_DIRECTION_BLOCK_TYPES, word
  * letter in its words (empty, or only digits and marks). Where the app reads
  * from the right it reads as the nearest line above it that names one, and
  * from the right at the page's top, shown so at once — its caret, hint, "/"
- * and its menu on that side — as Notion's in Arabic (seen 2026-11-19: Enter
- * after an Arabic or a Hebrew line, a list item's first child under an Arabic
- * one, a line emptied of its words and "123", each after an English line or
- * under an Arabic one, took the line above's way, set as `dir`; the line
- * above, not the one Enter split; a line after a divider the line's above
- * it; the page's first line the app's, the title above it not counted; a
- * letter typed gave it its words' way; seen too by the translation strike
- * s248). Where the app reads from the left the line finds its way as
- * dir="auto" does, left to right, as Notion's in Korean with "always show
- * text direction controls" on or off (seen 2026-11-19). The words above are
+ * and its menu on that side (Enter after an Arabic or a Hebrew line, a list
+ * item's first child under an Arabic one, a line emptied of its words and
+ * "123", each after an English line or under an Arabic one, take the line
+ * above's way, set as `dir`; the line above, not the one Enter split; a line
+ * after a divider the line's above it; the page's first line the app's, the
+ * title above it not counted; a letter typed gives it its words' way). Where
+ * the app reads from the left the line finds its way as dir="auto" does,
+ * left to right, text direction controls shown or not. The words above are
  * the editor's own, a line's text living in it before the page's graph. An
  * empty line still steps left to right under ←/→ (lineArrowStep).
  */

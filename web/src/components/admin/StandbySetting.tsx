@@ -26,7 +26,7 @@ const SILENT_SHOWN_SECONDS = 15;
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /**
- * A standby server (2026-10-17): on a replicating primary, adding a standby
+ * A standby server: on a replicating primary, adding a standby
  * gives a connection code and then shows the standby's beat; on another
  * server, pasting that code makes it follow the primary, take over by itself
  * when the primary stops answering, or now; and a server that took over says

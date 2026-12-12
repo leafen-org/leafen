@@ -11,8 +11,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database in a page is asked for on its own, as Notion's (seen
-// 2026-12-06 in Chrome, two tabs at two times): its address, or a linked
+// A database in a page is asked for on its own: its address, or a linked
 // view's whose source it is, asks those with full access to the database —
 // its page's, or its own shares' — for it alone, and approving it shares the
 // database with the person who asked, the page staying closed to them

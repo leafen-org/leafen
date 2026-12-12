@@ -13,8 +13,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A version entry's changes one by one, as Notion's "버전의 모든 변경 사항
-// 보기" lists them (seen 2026-10-01): a block edited, added or deleted, moved
+// A version entry's changes one by one, as "버전의 모든 변경 사항 보기" lists
+// them: a block edited, added or deleted, moved
 // or turned into another type, the page's name and its other fields, and its
 // databases, newest first. Edits one person made to one thing in a row are
 // one change, at the latest of them.
@@ -221,7 +221,7 @@ func pageHistoryChangesBetween(app core.App, pageID string, start, low, through 
 				return nil, err
 			}
 			// The page and blocks whose blocks the version added or deleted
-			// (page_history_block_list_changes.go), as Notion orders them.
+			// (page_history_block_list_changes.go), in their order.
 			added, deleted, err := reader.listChanges(envelope.GraphDeltas, version.VersionCursor, pageHistoryConnectionKind(version.ConnectionID))
 			if err != nil {
 				return nil, err
@@ -259,7 +259,7 @@ func pageHistoryChangesBetween(app core.App, pageID string, start, low, through 
 						add(change)
 						made = made || change.Kind == pageHistoryChangeViewCreated
 					}
-					// A view made edits its database's block too, as Notion lists it.
+					// A view made edits its database's block too, listed so.
 					if made {
 						block, err := pageHistoryDatabaseBlock(app, pageID, sourceID)
 						if err != nil {
@@ -447,8 +447,8 @@ func (reader pageHistoryChangeReader) blockChanges(
 	change := pageHistoryChangeWire{Kind: pageHistoryChangeEdited, BlockID: delta.BlockID, BlockType: delta.Type}
 	switch {
 	case delta.Deleted:
-		// A database taken off the page edits the page, as Notion lists it;
-		// its preview leaves the database out (seen 2026-11-07).
+		// A database taken off the page edits the page; its preview leaves the
+		// database out.
 		content := map[string]any{}
 		_ = json.Unmarshal([]byte(before.Content), &content)
 		_, database, err := pageHistoryDatabaseOf(reader.app, delta.BlockID, structuralBlockMetadata{Type: before.Type, Content: content})

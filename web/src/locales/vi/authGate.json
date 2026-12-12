@@ -92,7 +92,7 @@
   "setupTitle": "Chào mừng bạn đến với Leafen",
   "setupBody": "Chọn tên của bạn là xong. Vì bạn là người đầu tiên ở đây, bạn sẽ quản lý Leafen này.",
   "setupBodyCode": "Chọn tên, nhập mã thiết lập là bạn đã vào được. Là người đầu tiên ở đây, bạn sẽ quản lý Leafen này.",
-  "setupBackupsOff": "Bản sao lưu theo lịch hiện đang tắt: sau khi vào, hãy bật trong Cài đặt → Máy chủ → Bản sao lưu.",
+  "setupBackupsOff": "Sao lưu theo lịch hiện đang tắt: sau khi bạn đăng nhập, hãy bật trong Quản trị máy chủ → Bản sao lưu.",
   "setupCode": "Mã thiết lập",
   "setupCodeRequired": "Nhập mã thiết lập.",
   "setupCta": "Tiếp tục",
@@ -106,6 +106,13 @@
   "passwordMismatch": "Hai mật khẩu không khớp nhau.",
   "changePasswordCta": "Đổi mật khẩu và tiếp tục",
   "signOutInstead": "Đăng xuất",
+  "authorizationFailed": {
+    "title": "Không thể kết nối ứng dụng",
+    "client": "Ứng dụng không gửi ID ứng dụng khách, hoặc gửi một ID chưa được đăng ký với máy chủ này. Hãy thông báo cho nhà phát triển ứng dụng.",
+    "redirect": "Địa chỉ mà ứng dụng yêu cầu quay lại không có, hoặc chưa được đăng ký cho ứng dụng này. Hãy thông báo cho nhà phát triển ứng dụng.",
+    "capacity": "Máy chủ này hiện không còn chỗ cho thêm ứng dụng trợ lý nào. Hãy thử lại sau, hoặc hỏi quản trị viên máy chủ.",
+    "cancel": "Hủy"
+  },
   "notionConsent": {
     "titlePending": "Kết nối ứng dụng",
     "title": "Kết nối {{client}}",
@@ -192,7 +199,7 @@
     "later": "Để sau",
     "open": "Mở"
   },
-  "serverAdminSeesAll": "Quản trị viên của máy chủ này có thể thấy mọi thứ trên máy chủ.",
+  "serverAdminSeesAll": "Quản trị viên của máy chủ này quản lý tài khoản và cách mọi người đăng nhập, đồng thời sao lưu toàn bộ máy chủ.",
   "deviceCodeTitle": "Đăng nhập bằng mã",
   "deviceCodeHint": "Trên một thiết bị đã đăng nhập, chọn tên không gian làm việc trong thanh bên → Thêm thiết bị để nhận mã và mã QR.",
   "deviceCodeNoDevice": "Không có thiết bị nào đã đăng nhập?",
@@ -400,6 +407,7 @@
   "setupRestoreManual": "Máy chủ sẽ mở bằng nội dung đã khôi phục trong lần khởi động tới. Hãy đóng máy chủ hoặc ứng dụng rồi mở lại. Khi máy chủ hoạt động lại, trình duyệt này sẽ đăng nhập bằng tài khoản chủ sở hữu máy chủ.",
   "setupRestoreManualApp": "Máy chủ sẽ mở với nội dung đã được khôi phục trong lần khởi động tiếp theo. Hãy đóng ứng dụng rồi mở lại. Khi máy chủ hoạt động trở lại, ứng dụng này sẽ đăng nhập bằng tài khoản của chủ sở hữu máy chủ.",
   "setupRestoreClosed": "Máy chủ này đã được thiết lập. Hãy đăng nhập.",
+  "setupRestoreRefusedAtStart": "Không thể khôi phục bản sao lưu: khi máy chủ khởi động lại, phiên bản này không thể mở dữ liệu mà bản sao lưu chứa, nên không có gì được khôi phục. Hãy chọn bản sao lưu khác, hoặc thiết lập máy chủ này mà không dùng bản sao lưu.",
   "setupRestoreFolderUnreadable": "Không thể đọc thư mục đó. Hãy kiểm tra toàn bộ đường dẫn.",
   "setupRestoreFolderUnreadableContainer": "Không đọc được thư mục đó. Máy chủ này chạy trong container nên không đọc được đường dẫn của máy tính này. Hãy nhập đường dẫn trong {{folder}}, nơi được gắn kết cho bản sao lưu.",
   "setupRestoreFolderUnreadableDevice": "Không thể đọc thư mục đó. Hãy chọn lại.",

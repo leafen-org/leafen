@@ -9,9 +9,7 @@ import { teamspaceIdOf } from "./TopBarTeamspaceCrumb";
 import styles from "./TopBarPathSheet.module.css";
 
 /**
- * A page's mark in the sheet, as Notion's iPhone draws it (measured
- * 2026-11-17 at 402 in iPhone Safari, twice, a teamspace page's path and a
- * shared page's): its glyph nine tenths of a 24px place, 21.6px.
+ * A page's mark in the sheet: its glyph nine tenths of a 24px place, 21.6px.
  */
 export const PATH_SHEET_MARK = 24 * 0.9;
 
@@ -24,15 +22,13 @@ export type TopBarPathSheetRow = {
 };
 
 /**
- * A phone's "이동 경로", as Notion's (seen 2026-10-27; its rows again
- * 2026-11-17 at 402 in iPhone Safari, twice): its rows the sheets' own, 17px
- * words in 45px rows (a 390 emulation once read 16px), and a teamspace page's path starts
- * with its teamspace — its letter or icon in a 21px grey square, its name —
- * and pressing that row only closes the sheet, as Notion's does (it opens no
- * teamspace window there, on the teamspace's home page or under it). Every
- * row under the first begins with a ↳ in the first row's mark place, the
- * page's own mark after it and then its name, Notion's 16px ↳ 16px in, the
- * mark's 24px place from 44 and the name 10px after it.
+ * A phone's "이동 경로": its rows the sheets' own, 17px words in 45px rows,
+ * and a teamspace page's path starts with its teamspace — its letter or icon
+ * in a 21px grey square, its name — and pressing that row only closes the
+ * sheet (it opens no teamspace window there). Every row under the first
+ * begins with a ↳ in the first row's mark place, the page's own mark after
+ * it and then its name, the 16px ↳ 16px in, the mark's 24px place from 44
+ * and the name 10px after it.
  */
 export function TopBarPathSheet({ page, pages, userId, rows, onClose }: {
   page: Page;

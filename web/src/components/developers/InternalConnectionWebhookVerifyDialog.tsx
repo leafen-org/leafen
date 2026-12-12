@@ -12,7 +12,7 @@ import type { Session } from "@/types";
 import own from "./InternalConnectionWebhooks.module.css";
 
 /**
- * "구독 인증", as Notion's (seen 2026-11-21, measured live at 1440): the
+ * "구독 인증": the
  * 600px window of "구독 생성하기" — the webhook mark, its title and two gray
  * lines — then "웹훅 URL", the subscription's address in a dimmed 32px field
  * with "토큰 재전송" at its end, and "인증 토큰", a 28px field to paste the

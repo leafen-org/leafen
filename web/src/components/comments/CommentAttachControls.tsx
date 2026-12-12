@@ -12,12 +12,13 @@ import styles from "./CommentAttachments.module.css";
 import toolStyles from "./CommentTools.module.css";
 
 /**
- * A comment field's "파일 첨부", as Notion's, beside its mention button. It
- * stays pressable with the comment full, as Notion's does (seen 2026-11-29 at
- * ten files): files chosen past what it holds are refused with a word
- * (commentAttachmentDraft).
+ * A comment field's "파일 첨부" beside its mention button. It
+ * stays pressable with the comment full: files chosen past what it holds are refused with a word
+ * (commentAttachmentDraft). Files chosen, the caret goes into the field they
+ * go with (`onChosen`), what is typed next going there and not into the page
+ * the press left it in.
  */
-export function CommentAttachButton({ draft }: { draft: CommentAttachmentDraft }) {
+export function CommentAttachButton({ draft, onChosen }: { draft: CommentAttachmentDraft; onChosen?: () => void }) {
   const { t } = useTranslation("commentsPanel");
   const input = useRef<HTMLInputElement>(null);
   if (!draft.enabled) return null;
@@ -30,17 +31,17 @@ export function CommentAttachButton({ draft }: { draft: CommentAttachmentDraft }
       </button>
       <input ref={input} type="file" multiple hidden data-comment-attach-input
         onChange={(event) => {
-          draft.add([...(event.currentTarget.files ?? [])]);
+          const files = [...(event.currentTarget.files ?? [])];
+          draft.add(files);
           event.currentTarget.value = "";
+          if (files.length) onChosen?.();
         }} />
     </>
   );
 }
 
 /**
- * The files a comment being written or edited will hold, as Notion's (seen
- * 2026-11-29 in Chrome at 1440, dpr 1, in two tabs: a page comment, a reply
- * and an edit; the cards first seen 2026-11-06), 4 under its words: the
+ * The files a comment being written or edited will hold, 4 under its words: the
  * pictures first, then the other files' cards — up to three one under
  * another, from four on one line that slides sideways (CommentFileCards) —
  * not cards wrapping into rows. Up to
@@ -86,8 +87,7 @@ export function CommentPendingAttachments({ draft, held = [], onRemoveHeld }: {
 
 /**
  * A picture the comment will hold, shown from its own pixels while it goes
- * up; pressed, it opens alone in the picture view (CommentDraftPictureView),
- * as Notion's (seen 2026-11-29).
+ * up; pressed, it opens alone in the picture view (CommentDraftPictureView).
  */
 function PendingPicture({ name, src, small, uploading, remove, undrawn }: {
   name: string; src: string; small: boolean; uploading: boolean; remove: () => void; undrawn: () => void;

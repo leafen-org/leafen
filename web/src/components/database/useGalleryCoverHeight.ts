@@ -7,14 +7,13 @@ const PEEK_OPENING_MS = SIDE_PEEK_OPEN_MS + 300;
 type Watch = { root: HTMLElement; take: () => void; stop: () => void };
 
 /**
- * How tall a gallery's previews are, as Notion's (its gallery code, read
- * 2026-11-30, and seen that day in two tabs): 16:9 of its first card's
- * width, followed whenever that width changes — the gallery drawn, its card
- * size changed, the window resized, the view itself widened or narrowed
- * (338-wide cards 190.125, 305 171.5625, 228.5 128.53, inline and on a full
- * page, by page load and tab alike). Before it has a card, 16:9 of its size's
- * narrowest card (the stylesheet's 101.25, 146.25 or 180). A side peek opening
- * over the page leaves it as it was (seen: 305 cards narrowed to 296 kept
+ * How tall a gallery's previews are: 16:9 of its first card's width,
+ * followed whenever that width changes — the gallery drawn, its card size
+ * changed, the window resized, the view itself widened or narrowed (338-wide
+ * cards 190.125, 305 171.5625, 228.5 128.53, inline and on a full page, by
+ * page load and tab alike). Before it has a card, 16:9 of its size's
+ * narrowest card (the stylesheet's 101.25, 146.25 or 180). A side peek
+ * opening over the page leaves it as it was (305 cards narrowed to 296 keep
  * 171.56), and a later change follows again — the peek closing first of all.
  */
 export function useGalleryCoverHeight(size: string) {
@@ -47,7 +46,7 @@ function watchCards(root: HTMLElement, setHeight: (height: number) => void): Wat
   // Its width follows its root's: a card comes or goes, or the view's width changes.
   const page = document.documentElement;
   let peekOpen = page.dataset.sideRowPeekRoom === "true", peekSince = Number.NEGATIVE_INFINITY;
-  // Whether the height was last taken with no side peek over the page (Notion's).
+  // Whether the height was last taken with no side peek over the page.
   let clear = true;
   const take = () => {
     const behind = peekOpen && root.closest("[data-app-main]") !== null;

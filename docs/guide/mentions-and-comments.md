@@ -21,9 +21,11 @@ comment on a page is set in [Sharing and permissions](sharing-and-permissions.md
 Type **@** in a page, a comment or a text property to open the mention menu,
 then type to filter it:
 
-- **Date** — **Today** and the dates you type, and **Remind me**, which adds
-  a reminder (it offers "Tomorrow 9 AM") that reaches your inbox at that
-  time.
+- **Date** — **Today** and the dates you type, in English or in the words of
+  your screen language ("mañana", "nächsten Montag", "明天"), and **Remind
+  me**, which adds a reminder (it offers "Tomorrow 9 AM") that reaches your
+  inbox at 9 AM on that day — **On day of event**, even if you change the
+  date's time later.
 - **People** — members and guests of the workspace. Mentioning someone tells
   them in their inbox. Someone who cannot open the page yet is marked, and
   Leafen asks **Invite to page?**: "Without an invite to the page, they get no

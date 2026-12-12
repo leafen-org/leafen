@@ -91,7 +91,7 @@ func writeNewPageBody(app core.App, page *core.Record, actorID string, blocks []
 }
 
 // refreshCreatedPageHistoryBaseline makes the first body of a page made in
-// this transaction part of its first version, as Notion's first version of a
+// this transaction part of its first version, so the first version of a
 // page made with content holds that content: the version stays, and its
 // checkpoint and projection are taken again with the body. A page whose
 // history has gone on since it was made starts it anew from now instead.

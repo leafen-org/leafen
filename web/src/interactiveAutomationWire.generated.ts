@@ -59,16 +59,18 @@ export type InteractiveAutomationExecuteInput = { executionId: string; confirmat
 export type InteractiveAutomationOutcome = { type: 'openPage' | 'openForm' | 'openUrl'; pageId?: string; databaseId?: string; viewId?: string; containerId?: string; url?: string; openIn?: InteractiveAutomationOpenIn;
   /** A form's link for the one who ran it, when they may answer it; never kept with the run. */
   formToken?: string };
-/** Where an opened page shows: beside the page, over it (Notion's default), or in its place. */
+/** Where an opened page shows: beside the page, over it (the default), or in its place. */
 export type InteractiveAutomationOpenIn = 'side_peek' | 'center_peek' | 'full_page';
 export type InteractiveAutomationExecuteResponse = {
   executionId?: string;
   confirmation?: { title: string; message: string; messageSpans?: InteractiveAutomationMessageSpan[]; confirmLabel: string; cancelLabel: string; token: string };
   receipt?: { executionId: string; duplicate: boolean };
-  effects?: { blocks: Array<{ id: string }>; pages: Array<{ id: string }>; edited?: Array<{ id: string }>; tasks?: boolean };
+  effects?: { blocks: Array<{ id: string }>; pages: Array<{ id: string }>; edited?: Array<{ id: string }>; tasks?: boolean; unchanged?: boolean };
   outcomes?: InteractiveAutomationOutcome[];
   pending?: boolean;
   continuationToken?: string;
   canUndo?: boolean;
   undone?: boolean;
+  /** A webhook it sent didn't go through on its first try: its notice says the run failed. */
+  failed?: boolean;
 };

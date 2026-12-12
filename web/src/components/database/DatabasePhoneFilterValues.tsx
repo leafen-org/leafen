@@ -32,10 +32,10 @@ import { currentUserFilterValue } from "./query";
 import styles from "./DatabasePhoneFilterValues.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 
-// A filter's value in a phone's sheet, as Notion's (seen 2026-10-23 at
-// 375px): a number's field after its grey sign on a band edge to edge, a
-// date's relative parts each in a box of its own over its calendar, and
-// people or pages found by a search field and chosen as many as wanted.
+// A filter's value in a phone's sheet: a number's field after its grey
+// sign on a band edge to edge, a date's relative parts each in a box of
+// its own over its calendar, and people or pages found by a search field
+// and chosen as many as wanted.
 
 /** A number's value: the band, its sign grey 8px in, the field after it and its "ⓧ" while it holds one. */
 export function PhoneNumberFilterValue({ property, operator, value, onChange }: {
@@ -57,8 +57,7 @@ export function PhoneNumberFilterValue({ property, operator, value, onChange }: 
 /**
  * A typed value's "ⓧ" at its field's end, emptying it: a 20px circle in a
  * 24px box running 4px past the field's row, and the focus goes with it, so
- * the keyboard folds away (Notion's phone, seen 2026-11-15 at 402pt, a word's
- * and a number's field; as the desktop's, DatabaseQuickFilterEditor).
+ * the keyboard folds away.
  */
 export function PhoneFilterValueClear({ onClear }: { onClear(): void }) {
   const labels = databaseViewLabels();
@@ -76,10 +75,7 @@ function today() {
 
 /**
  * A filter value's short choices rising from the bottom, the chosen one
- * ticked at its end; a pick closes it (Notion's phone, seen 2026-11-11 at
- * 402pt: a day field's "⌄" and a relative date's boxes; 2026-12-02 on a
- * Galaxy A90 at 411, Chrome's page twice: an advanced rule's relative date
- * "이번 ›" and "주 ›" rows).
+ * ticked at its end; a pick closes it.
  */
 export function PhoneFilterChoiceMenu<Key extends string>({ label, value, options, onPick, onClose }: {
   label: string;
@@ -185,8 +181,7 @@ export function PhoneDateFilterValue({ filter, property, onChange }: {
   if (operator === "is_between") return <PhoneDateRangeFilterValue filter={filter} property={property} onChange={onChange} />;
   // A day named from today shows its words dimmed in the field, its day in
   // the calendar and the note under it; the field's "ⓧ" empties it and its
-  // "⌄" lists the days to name; an empty field shows no words (Notion's
-  // phone, seen 2026-11-11 at 402pt).
+  // "⌄" lists the days to name; an empty field shows no words.
   const named = isRelativeFilterDay(filter.value);
   const day = named ? relativeFilterDay(filter.value, today()) ?? "" : typeof filter.value === "string" ? dateKey(filter.value) : "";
   const write = (value: string | undefined) => onChange({ operator, value });
@@ -216,8 +211,7 @@ const CUSTOM_DAY = "custom";
 /**
  * A day field's "⌄": the days named from today and "사용자 지정 날짜" in a
  * short list rising from the bottom (PhoneFilterChoiceMenu); choosing
- * "사용자 지정 날짜" from a named day empties the value (Notion's phone, seen
- * 2026-11-11 at 402pt).
+ * "사용자 지정 날짜" from a named day empties the value.
  */
 function PhoneDayChoice({ label, value, onChange }: { label: string; value: unknown; onChange(value: string | undefined): void }) {
   const labels = dateFilterLabels();
@@ -261,31 +255,29 @@ const choiceNote = (choice: Choice) => choice.note ? <small className={noteStyle
 // A page still being made here, its chip shown before it has an id.
 const MAKING = "\u0000making:";
 
-/** A page made here: the empty document, as Notion's new page (pageEmpty). */
+/** A page made here: the empty document. */
 function madeChoice(id: string, label: string): Choice {
   return { id, label, icon: <PageIconGlyph page={{ icon: "", iconType: "none", kind: "page", hasContent: false }} size={22} /> };
 }
 
 /**
- * People or pages to choose as many of as wanted: a field holding the
- * chosen ones as chips with "×", finding the others; then the list, the
- * chosen ones marked "✓". Its "ⓧ" shows once one is chosen or a word typed,
- * and its press is `onClear`, emptying the value and closing the sheet, as
- * the options' field (PhoneFilterOptions; Notion's phone, seen 2026-11-17 in
- * Android Chrome at 411: a person's and a page's field). A page's chip is a
- * link to it, and a search finding no page offers to make one there
- * (PhoneFilterCreatePage): pressed, its chip shows at once, the words go and
- * the keyboard folds, and the page is made past that frame and chosen, as
- * Notion's (seen 2026-11-17 on iPhone Safari at 402).
+ * People or pages to choose as many of as wanted: a field holding the chosen
+ * ones as chips with "×", finding the others; then the list, the chosen ones
+ * marked "✓". Its "ⓧ" shows once one is chosen or a word typed, and its
+ * press is `onClear`, emptying the value and closing the sheet, as the
+ * options' field (PhoneFilterOptions). A page's chip is a link to it, and a
+ * search finding no page offers to make one there (PhoneFilterCreatePage):
+ * pressed, its chip shows at once, the words go and the keyboard folds, and
+ * the page is made past that frame and chosen.
  */
 export function PhoneChoiceList({ label, placeholder, leads = [], choices, value, pages, maker, onChange, onClear, clearStays, condition }: {
   label: string;
   placeholder: string;
   /** "ⓧ" empties the words too and the field takes the keys, the list staying (an automation condition's pages). */
   clearStays?: boolean;
-  /** An automation condition's pages on its screen: Notion's smaller chips and wider row icons there. */
+  /** An automation condition's pages on its screen: smaller chips and wider row icons there. */
   condition?: boolean;
-  /** Pages, named 17px as Notion's; people 16px. */
+  /** Pages, named 17px; people 16px. */
   pages?: boolean;
   /** Where pages are made when a search finds none (useFilterPageMaker); none, "결과 없음". */
   maker?: FilterPageMaker | null;
@@ -302,9 +294,7 @@ export function PhoneChoiceList({ label, placeholder, leads = [], choices, value
   // Pages made here, named by their words until the database's rows name them.
   const [made, setMade] = useState<readonly Choice[]>([]);
   // Pages made here stay out of the list until the next choice made or taken
-  // back, the list keeping the pages it showed (Notion's, seen 2026-11-17 on
-  // iPhone Safari at 402 twice and a Galaxy A90 at 411: the new page's chip
-  // only, then "✓" in the list once another was chosen).
+  // back, the list keeping the pages it showed.
   const [unlisted, setUnlisted] = useState<ReadonlySet<string>>(() => new Set());
   const madeCount = useRef(0);
   const chosen = chosenFilterIds(value);
@@ -331,10 +321,9 @@ export function PhoneChoiceList({ label, placeholder, leads = [], choices, value
       latest.current.onChange(chosenValue([...latest.current.chosen.filter((item) => item !== id), id]));
     }, () => setMade((list) => list.filter((choice) => choice.id !== key))));
   };
-  // Words nobody has leave "결과 없음" where the people were, as the options' field (Notion's, seen 2026-11-17 in Android Chrome at 411);
-  // words no page has, the row making one, only that (seen 2026-11-17 on iPhone Safari at 402: "Z" listed "Zac" alone).
+  // Words nobody has leave "결과 없음" where the people were, as the options' field; words no page has, the row making one, only that.
   const shownLeads = leads.filter((lead) => !found || lead.label.toLocaleLowerCase().includes(found));
-  // Pages are found as Notion finds them, where words start (relationPagesFound); people anywhere in a name.
+  // Pages are found, where words start (relationPagesFound); people anywhere in a name.
   const listed = choices.filter((choice) => !unlisted.has(choice.id));
   const shown = pages ? relationPagesFound(listed, query, choiceLabel) : listed.filter((choice) => !found || choice.label.toLocaleLowerCase().includes(found));
   const row = (choice: Choice, bare = false) => (
@@ -404,12 +393,9 @@ export function PhonePeopleFilterValue({ property, value, snapshot, onChange, on
 /**
  * A relation filter's pages as the desktop's list gives them (pagePicks):
  * "이 페이지" first where the view names one — a template's own page by its
- * name, "이 템플릿" beside it — or a sprint relation's places, then the
- * related database's pages in the relation picker's order
- * (useRelationRowsInOrder), as Notion's phone lists them (seen 2026-11-20 on
- * a Galaxy A90 at 411: a template's view filtered by "tpl" listed "tpl"
- * first, then "새 페이지" and "가", as its desktop does). Their icons are
- * the phone's 22px.
+ * name, "이 템플릿" beside it — or a sprint relation's places, then the related
+ * database's pages in the relation picker's order (useRelationRowsInOrder).
+ * Their icons are the phone's 22px.
  */
 export function PhonePagesFilterValue({ property, value, snapshot, onChange, onClear }: {
   property: DbProperty;
@@ -438,8 +424,8 @@ function phoneChoice(pick: FilterPick): Choice {
 
 /**
  * A rule's value on a screen of its own, from an advanced filter's "값
- * 선택", "원하는 만큼 선택" or "페이지 선택" (Notion's, seen 2026-10-23): the
- * property's name and "완료" at its head.
+ * 선택", "원하는 만큼 선택" or "페이지 선택": the property's name and "완료" at its
+ * head.
  */
 export function PhoneFilterValueScreen({ property, onClose, children }: {
   property: DbProperty;

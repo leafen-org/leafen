@@ -7,8 +7,7 @@ import styles from "./UpdateBlockBox.module.css";
 
 /**
  * A code block's, an equation's, a quote's or a callout's line in an update
- * — the workspace's and the page's alike — boxed as Notion's (seen
- * 2026-11-13, a quote's and a callout's 2026-11-17): its kind over its
+ * — the workspace's and the page's alike — boxed: its kind over its
  * words, "코드 - 〈language〉" over the code in its own lines, "수학 공식" over
  * the expression, "인용" and "콜아웃" over their words, a callout's box
  * standing with none; a deleted button's "버튼" over its name

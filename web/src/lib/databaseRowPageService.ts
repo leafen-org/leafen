@@ -23,8 +23,10 @@ import { readGraphAhead } from "./graphReadAhead";
 import { keepRowPage } from "./keptRowPage";
 import { keptSentFor } from "./keptSentFor";
 import { lockForMeShownFirst, withUnlockedForMe } from "./lockForMeShownFirst";
+import { rowLockShownFirst, withRowLockPressed } from "./rowPageLockShownFirst";
 import { pageWritesSent } from "./pageKindChange";
 import { rowRevisionAfterKeptWrites, sentOnRowAsRead } from "./rowActionAsRead";
+import { sendUntilAnswered } from "./nativeTrashLifecycle";
 import { sendRowMove } from "./rowMoveKept";
 import { rowPageInPlaceWithKept, rowPageWithKept, sendRowPresentation } from "./rowValuesKept";
 
@@ -54,7 +56,7 @@ function actionKey(action: string, rowId: string, target?: DatabaseRowMoveDestin
 }
 
 // A page target without an ID is the top of the place it names. A page chosen
-// in the Move to menu takes the row out of its database, as Notion's does.
+// in the Move to menu takes the row out of its database.
 function moveTargetInput(target: DatabaseRowMoveDestination) {
   if (target.kind === "page") {
     if (target.id) return { targetPageId: target.id, leaveDatabase: true };
@@ -119,13 +121,13 @@ export function createDatabaseRowPageService(
   // A row action refused as the row changed since its read goes again on it read again (rowActionAsRead.ts).
   const readAgain = (rowId: string, signal?: AbortSignal) => () => rowRevisionAfterKeptWrites(session, rowId, signal);
   let currentSnapshot: DatabaseRowPageSnapshot | null = null;
-  // The person's own unlock as last pressed, drawn over every read of its
-  // page until the server has it, and the page as last drawn here.
+  // The person's own unlock and the lock for everyone as last pressed, drawn
+  // over every read of its page until the server has them, and the page as last drawn here.
   let held: { rowId: string; unlocked: boolean; press: object } | null = null;
   let lastShown: DatabaseRowPageSnapshot | null = null;
   const show = (snapshot: DatabaseRowPageSnapshot) => {
     lastShown = snapshot;
-    publish(held?.rowId === snapshot.row.id ? withUnlockedForMe(snapshot, held.unlocked) : snapshot);
+    publish(withRowLockPressed(held?.rowId === snapshot.row.id ? withUnlockedForMe(snapshot, held.unlocked) : snapshot));
   };
 
   const currentGeneration = () => requestGeneration;
@@ -241,16 +243,29 @@ export function createDatabaseRowPageService(
     return refresh(rowId);
   }
 
-  // Locking the page for everyone, or unlocking it only for oneself, reads
-  // the page again with its new lock.
-  async function setLock(rowId: string, locked: boolean) {
-    const snapshot = await refresh(rowId);
-    if (!snapshot || !alive()) return null;
-    await sentOnRowAsRead((sent) => setDatabaseRowPageLock(session, rowId, sent), { locked, expectedAuthorityRevision: snapshot.row.authorityRevision },
-      readAgain(rowId));
-    if (!alive()) return null;
-    currentSnapshot = null;
-    return refresh(rowId);
+  // Locking the page for everyone, or unlocking it, shows at the press over
+  // `shown`, the page as the view draws it (rowPageLockShownFirst.ts), sent
+  // on the revision drawn (read first for a page not read yet) and again on
+  // the row read again if it changed since (rowActionAsRead.ts); the page is
+  // read again once the server has it, after any read begun before.
+  async function setLock(rowId: string, locked: boolean, shown?: DatabaseRowPageSnapshot | null) {
+    if (shown?.row.id === rowId) lastShown = shown;
+    const drawn = lastShown?.row.id === rowId && lastShown.row.authorityRevision > 0 ? lastShown : await refresh(rowId);
+    if (!drawn || !alive()) return null;
+    const after: { read: DatabaseRowPageSnapshot | null } = { read: null };
+    const done = await rowLockShownFirst(drawn.row, locked, session.user.id, {
+      show: () => { if (lastShown?.row.id === rowId) show(lastShown); },
+      write: () => sentOnRowAsRead((sent) => setDatabaseRowPageLock(session, rowId, sent),
+        { locked, expectedAuthorityRevision: drawn.row.authorityRevision }, readAgain(rowId)),
+      readAgain: async () => {
+        if (!alive()) return;
+        await reads.get(rowId)?.promise.catch(() => null);
+        currentSnapshot = null;
+        after.read = await refresh(rowId);
+      },
+    });
+    // Read again or not, the lock is the server's: the views read theirs (useDatabaseRowActions.ts).
+    return done && alive() ? after.read ?? drawn : null;
   }
 
   // Unlocking the page for oneself, or locking it again, shows at the press
@@ -341,8 +356,9 @@ export function createDatabaseRowPageService(
       const send = (sent: DatabaseRowPageActionInput) => operation(session, rowId, sent, controller.signal);
       try {
         // The input kept for a send whose answer was lost is the one sent last; a permanent deletion, which the
-        // server decides first, isn't sent again on the row read again.
-        const result = action === "deletePermanently" ? await send(input) : await sentOnRowAsRead(send, input,
+        // server decides first, isn't sent again on the row read again: it waits for the server, found gone
+        // then having gone with the first (sendUntilAnswered).
+        const result = action === "deletePermanently" ? await sendUntilAnswered(() => send(input), controller.signal) ?? null : await sentOnRowAsRead(send, input,
           readAgain(rowId, controller.signal), { signal: controller.signal, resent: (sent) => pendingActionInputs.set(key, sent) });
         pendingActionInputs.delete(key);
         return newestOf(rowId) === generation && alive() ? result : null;

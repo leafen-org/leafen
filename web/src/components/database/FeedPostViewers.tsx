@@ -8,11 +8,10 @@ import { menuTimestampLabel } from "@/lib/relativeTime";
 import styles from "./FeedPost.module.css";
 
 /**
- * A post's viewers at the right end of its reaction row, as Notion's feed
- * (seen 2026-10-11): the last viewers' faces, overlapping, and how many
- * people viewed it, on posts with and without reactions. Pressed, it lists
- * them (what Notion's opens there wasn't seen). Only those who may read the
- * post's analytics have it.
+ * A post's viewers at the right end of its reaction row: the last viewers'
+ * faces, overlapping, and how many people viewed it, on posts with and
+ * without reactions, once someone has viewed it. Pressed, it lists them.
+ * Only those who may read the post's analytics have it.
  */
 export function FeedPostViewersButton({ viewers }: { viewers: FeedPostViewers }) {
   const { t } = useTranslation("feedPost");

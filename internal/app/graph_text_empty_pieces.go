@@ -6,8 +6,8 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// A piece of rich text with no characters, as Notion keeps one (seen
-// 2026-11-11): an inline equation with no expression, which "v1" page
+// A piece of rich text with no characters: an inline equation with no
+// expression, which "v1" page
 // Markdown reads from "$$" in text, or two backticks between $ marks, and a
 // text piece with no words, which a code block made from page Markdown with
 // nothing in it reads as. A block's collaborative text holds characters, so such a piece

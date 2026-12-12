@@ -107,9 +107,9 @@ func authorizePublicSitePages(
 		return publicVisibilityAuthorization{}, err
 	}
 	// A site whose address was changed still opens at its first one, its
-	// title and its page's id — a database's published alone, its own — as
-	// Notion's old path does: links people were given and visitors' open tabs
-	// keep working (seen 2026-11-07). An address another site holds now is
+	// title and its page's id — a database's published alone, its own — so
+	// links people were given and visitors' open tabs keep working. An address
+	// another site holds now is
 	// that site's.
 	if idPart := publicSitePageIDPart(slug); len(rows) == 0 && idPart != "" {
 		rows, err = loadPublicSiteAuthorities(app, `substr(lower(replace(CASE WHEN [[site]].[[root_container_id]] <> ''

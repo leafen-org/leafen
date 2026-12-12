@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Bu vaqtinchalik manzil: u har safar Leafen qayta ishga tushganda (yangilanishdan so‘ng yoki bu kompyuter yoki Docker qayta ishga tushganda) hamda tunnel o‘chirilib yoqilganda o‘zgaradi, shundan keyin undan foydalanadigan agentlar, telefonlar va havolalar ishlamay qoladi. O‘zgarmaydigan manzil uchun Sozlamalar → Server → Tashqaridan ulanish bo‘limida o‘z domeningiz, o‘z Cloudflare tunnellingiz yoki Tailscale’dan foydalaning.",
+  "quickAddressChanges": "Bu vaqtinchalik manzil: u Leafen har safar qayta ishga tushganda (yangilanishdan so‘ng yoki bu kompyuter yoki Docker qayta ishga tushganda) va tunnel o‘chirib yoqilganda o‘zgaradi, shundan so‘ng undan foydalanadigan agentlar, telefonlar va havolalar ishlamay qoladi. Doimiy manzil uchun Server boshqaruvi → Tashqaridan kirish bo‘limida o‘z domeningiz, o‘z Cloudflare tunnellingiz yoki Tailscale xizmatidan foydalaning.",
   "serverBusy": "Server bu amalni bajarish uchun juda band edi. Birozdan so‘ng qayta urinib ko‘ring.",
   "retry": "Qayta urinish",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Bu ilova bu serverda o‘rnatilmagan. Uni o‘rnatish uchun administratorga murojaat qiling.",
       "notInstalledRequest": "Bu ilova bu serverda o‘rnatilmagan. Uni ilovalar ro‘yxatida so‘rashingiz mumkin.",
-      "notInstalledManager": "Bu ilova bu serverda o‘rnatilmagan. Uni Server → Ilovalar bo‘limida topib o‘rnatishingiz mumkin.",
+      "notInstalledManager": "Bu ilova bu serverda o‘rnatilmagan. Uni Server boshqaruvi → Ilovalar katalogidan topib o‘rnatishingiz mumkin.",
       "stopped": "Administrator bu ilovani to‘xtatdi.",
-      "stoppedManager": "Bu ilova to‘xtatilgan. Uni Server → Ilovalar bo‘limida qayta yoqishingiz mumkin.",
+      "stoppedManager": "Bu ilova to‘xtatilgan. Uni Server boshqaruvi → Ilovalar katalogida qayta yoqishingiz mumkin.",
       "trashed": "Administrator bu ilovani savatga tashladi.",
-      "trashedManager": "Bu ilova savatda ({{date}} kuni butunlay o‘chiriladi). Uni Server → Ilovalar bo‘limida tiklashingiz mumkin.",
+      "trashedManager": "Bu ilova axlat qutisida ({{date}} kuni butunlay o‘chiriladi). Uni Server boshqaruvi → Ilovalar katalogida tiklab olishingiz mumkin.",
       "revoked": "Ilovalar katalogi bu versiyani bekor qildi, shuning uchun ilova to‘xtadi. Administratorga uni boshqa versiyaga yangilashni so‘rang.",
-      "revokedManager": "Ilovalar katalogi bu versiyani bekor qildi, shuning uchun ilova to‘xtadi. Uni yana ishlatish uchun Server → Ilovalar bo‘limida boshqa versiyaga yangilang.",
+      "revokedManager": "Ilovalar katalogi bu versiyani bekor qildi, shuning uchun ilova to‘xtadi. Uni qayta ishlatish uchun Server boshqaruvi → Ilovalar katalogida boshqa versiyaga yangilang.",
       "notGranted": "Siz bu ilovadan foydalanishi mumkin bo‘lganlar qatorida emassiz. Administratorga murojaat qiling.",
       "notGrantedAdd": "Siz bu ilovani hali qo‘shmagansiz. Uni ilovalar ro‘yxatida o‘zingiz qo‘shishingiz mumkin.",
-      "notGrantedManager": "Siz hali bu ilovadan foydalanishi mumkin bo‘lganlar qatorida emassiz. Server → Ilovalar bo‘limida undan kim foydalanishi mumkinligini tanlang.",
+      "notGrantedManager": "Siz hali bu ilovadan foydalana oladiganlar qatorida emassiz. Tashkilot egasi yoki administratorlari uni Sozlamalar → Tashkilot → Ilovalar bo‘limida yoqadi; tashkilotdan tashqaridagi ish maydonlari uchun esa bu Server boshqaruvi → Ilovalar katalogida.",
       "otherOrganization": "Bu ilova sizning boshqa tashkilotingizda ishlatiladi, bu ish maydonida emas.",
       "guest": "Siz bu yerda mehmonsiz, shuning uchun ilovalardan foydalana olmaysiz: ular ish maydoni a’zolari uchun. Administrator avval sizni ish maydoniga a’zo sifatida qo‘shishi mumkin.",
-      "openServerApps": "Server → Ilovalarni ochish",
-      "browseApps": "Ilovalarni ko‘rish"
+      "openServerApps": "Ilovalar katalogini ochish",
+      "browseApps": "Ilovalarni ko‘rish",
+      "notGrantedOrganization": "Bu tashkilotda siz hali bu ilovadan foydalana oladiganlar qatorida emassiz. Uni Sozlamalar → Tashkilot → Ilovalar bo‘limida yoqishingiz mumkin.",
+      "openOrganizationApps": "Tashkilot ilovalarini ochish"
     },
     "unreachableTitle": "Ilovani ochib bo‘lmadi",
     "unreachable": "Leafenga ulanib bo‘lmadi. Qayta urinib ko‘ring.",
@@ -248,7 +250,7 @@
       "admins": "Bu serverda ilovalarni server administratorlari o‘rnatadi.",
       "request": "Ilova so‘rang, administrator uni ko‘rib chiqib o‘rnatadi.",
       "allowlist": "Server administratorlari ruxsat bergan ilovalarni o‘zingiz qo‘shishingiz mumkin.",
-      "manager": "Ilovani o‘rnatganingizdan so‘ng, siz tanlagan odamlar undan darhol foydalanishi mumkin. Kim foydalanishini Sozlamalar → Server → Ilovalar bo‘limida o‘zgartiring."
+      "manager": "Ilovani o‘rnatganingizdan so‘ng, har bir tashkilotning a’zolari undan darhol foydalanishi mumkin; har bir tashkilotning egasi yoki administratorlari uni Sozlamalar → Tashkilot → Ilovalar bo‘limida o‘chiradi."
     },
     "open": "Ochish",
     "opensFromFiles": "Fayllardan ochiladi",
@@ -266,6 +268,7 @@
     "requestFailed": "So‘rovni yuborib bo‘lmadi.",
     "addFailed": "Ilovani qo‘shib bo‘lmadi",
     "inTrash": "Bu ilova savatda. Uni tiklashni administratordan so‘rang.",
+    "inTrashShort": "Axlat qutisida",
     "credentials": {
       "title": "Ilovalarga bergan ma’lumotlaringiz",
       "note": "Ilovalar bu ma’lumotlarni hech qachon ko‘rmaydi; Leafen ularni ilova sizning nomingizdan ulanganda to‘ldiradi. Ilova ulardan foydalanmasligi uchun birini olib tashlang.",
@@ -418,5 +421,33 @@
     "two": "{{first}} va {{second}}",
     "more_one": "{{first}} va yana {{count}} ta",
     "more_other": "{{first}} va yana {{count}} ta"
+  },
+  "guide": {
+    "databases": "Ma’lumotlar bazalari haqida",
+    "reminders": "Eslatmalar haqida",
+    "automations": "Avtomatlashtirish haqida",
+    "teamspaces": "Jamoa maydonlari haqida",
+    "teamspaceSecurity": "Jamoa maydonlari xavfsizligi haqida",
+    "help": "Yordam",
+    "learnMore": "Batafsil",
+    "grouping": "Guruhlash haqida",
+    "properties": "Xususiyatlar haqida",
+    "dataSources": "Ma’lumot manbalari haqida",
+    "relations": "Bog‘lanishlar haqida",
+    "rollups": "Rolluplar haqida",
+    "formulas": "Formulalar haqida",
+    "charts": "Diagrammalar haqida",
+    "forms": "Formalar haqida",
+    "importing": "Import haqida bilib oling",
+    "sites": "Leafen saytlari haqida bilib oling",
+    "tasks": "Vazifalar ma’lumotlar bazalari haqida bilib oling",
+    "sprints": "Sprintlar haqida bilib oling",
+    "webhooks": "Webhook amallari haqida bilib oling",
+    "roles": "Har bir rol haqida bilib oling",
+    "deleteWorkspace": "Ish maydonini o‘chirish haqida bilib oling",
+    "notifications": "Bildirishnomalar haqida",
+    "managedUsers": "Boshqariladigan foydalanuvchilar haqida bilib oling",
+    "singleSignOn": "SAML SSO haqida bilib oling",
+    "connections": "API token ulanishlari haqida bilib oling."
   }
 }

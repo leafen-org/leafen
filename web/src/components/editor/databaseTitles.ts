@@ -9,7 +9,7 @@ export function inlineDatabasePlaceholderTitle(): string {
 }
 
 /**
- * What an untitled data source is called, as Notion's (seen 2026-10-30):
+ * What an untitled data source is called:
  * while it is its database's only source it is the database, "새
  * 데이터베이스"; once the database holds more than one, each untitled one is
  * "새 데이터 소스". A source made in a database is made with no name.
@@ -57,14 +57,12 @@ export function listedLinkedView(database: { viewBlock?: boolean; sourceTitles?:
 }
 
 /**
- * An untitled database's name while it holds several sources, as Notion's
- * page title, path and window name it (seen 2026-11-02): two are "A 및 B",
+ * An untitled database's name while it holds several sources, in its page
+ * title, path and window alike: two are "A 및 B",
  * three "A, B, C", four or more the first two and how many more, "A, B 외
- * 18개" (seen 2026-12-01 at 1440 in its placeholder opened alone, its version
- * history and its window, with two, three, four, six and twenty sources) — a
- * source it shows from another database by that one's linked view's name,
- * "C 및 X 보기", "A, B, X 보기" (seen 2026-11-25 in its placeholder opened
- * alone, window, path and mentions; linkedDatabaseName).
+ * 18개" — a source it shows from another database by that one's linked
+ * view's name, "C 및 X 보기", "A, B, X 보기" (its placeholder opened alone,
+ * window, path and mentions; linkedDatabaseName).
  */
 export function untitledDatabaseSourcesName(titles: readonly DatabaseSourceTitle[]): string {
   const names = titles.map((entry) => databaseSourceTitleLinked(entry)
@@ -76,8 +74,7 @@ export function untitledDatabaseSourcesName(titles: readonly DatabaseSourceTitle
 
 /**
  * A linked database's name: its own, or "〈source〉 보기" while it has none,
- * as Notion's names it in its window, its page and its rename field (seen
- * 2026-10-15).
+ * in its window, its page and its rename field.
  */
 export function linkedDatabaseName(ownTitle: string | undefined, sourceTitle: string): string {
   return ownTitle?.trim() || i18next.t("databaseView:savedViewTitle", { title: sourceTitle.trim() || inlineDatabasePlaceholderTitle() });

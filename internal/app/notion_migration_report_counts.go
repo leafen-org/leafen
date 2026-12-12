@@ -89,7 +89,8 @@ var notionMigrationReportCountText = map[string]map[string]string{
 		"changedLine":   "Notion에서 바뀌어 이번 실행이 바꾼 것: 페이지 %d · 데이터베이스 %d · 행 %d · 블록 %d",
 		"keptLine":      "Notion에서 바뀌지 않아 그대로 둔 것(수정 시각과 편집한 사람도 그대로): 페이지 %d · 데이터베이스 %d · 행 %d · 블록 %d",
 		"planLine":      "그중 이 계획이 옮기는 것: 페이지 %d · 데이터베이스 %d · 행 %d",
-		"countsNote":    "스캔과 수가 다른 것은 실행이 행 본문 안의 페이지·데이터베이스까지 읽어 스캔이 찾지 못한 것을 더 찾았거나, 그 사이 Notion이 바뀌었기 때문입니다.",
+		"fewerNote":     "계획보다 적은 것은 실행 때 Notion이 주지 않은 것입니다 — 스캔 뒤 Notion에서 지우거나 옮겼거나, 이 연결에 공유되지 않은 원본입니다.",
+		"moreNote":      "계획보다 많은 것은 실행이 행 본문 안의 페이지·데이터베이스까지 읽어 스캔이 찾지 못한 것을 더 찾았거나, 스캔 뒤 Notion에 생긴 것입니다.",
 		"viewsLine":     "Notion 보기 %d개를 옮겼습니다: 데이터베이스와 페이지의 보기 %d개, 행 페이지 안의 보기 %d개. Notion과 다르게 온 설정은 위 대조 결과에 까닭과 함께 있습니다.",
 		"linkedLine":    "연결된 데이터베이스 %d개를 원본에 이어 옮겼습니다(행 페이지 안의 %d개 포함).",
 	},
@@ -103,7 +104,8 @@ var notionMigrationReportCountText = map[string]map[string]string{
 		"changedLine":         "Changed by this run, as Notion changed them: pages %d · databases %d · rows %d · blocks %d",
 		"keptLine":            "Left as they were, unchanged in Notion (their times and editors too): pages %d · databases %d · rows %d · blocks %d",
 		"planLine":            "Of them, this plan brings: pages %d · databases %d · rows %d",
-		"countsNote":          "The scan counted otherwise because the run reads into rows’ bodies, where it found pages and databases the scan didn’t, or Notion changed since.",
+		"fewerNote":           "What is fewer than the plan Notion didn’t give the run: deleted or moved in Notion since the scan, or a source not shared with this connection.",
+		"moreNote":            "What is more than the plan the run found beyond the scan: it reads into rows’ bodies, where it found pages and databases the scan didn’t, or they were made in Notion since the scan.",
 		"viewsLine":           "%d Notion views came over: %d of databases and pages, %d inside row pages. Settings that came otherwise than in Notion are above with the check, each with why.",
 		"linkedLine":          "%d linked databases came over, linked to their sources (%d of them inside row pages).",
 	},
@@ -155,22 +157,19 @@ func notionMigrationReportCountLines(
 	case origin.RunAgain:
 		lines = append(lines, fmt.Sprintf(counted["madeLine"], job.Report.Pages, job.Report.Databases, job.Report.Rows, job.Report.Blocks))
 	}
-	scanRows := 0
-	for _, database := range summary.Databases {
-		scanRows += database.Rows
-	}
-	lines = append(lines, fmt.Sprintf(text["scanLine"], summary.Counts.Pages, len(summary.Databases), scanRows))
-	// What the run read is held against what the plan brings of the scan:
-	// a plan that leaves things out says so, and only a difference beyond
-	// it has the note's reason (2026-12-01: a plan of 10 pages read out of
-	// 449 was said to differ because the run reads into rows' bodies).
-	expected := notionMigrationPlanCounts{Pages: summary.Counts.Pages, Databases: len(summary.Databases), Rows: scanRows}
-	if planned := details.Expected; planned != nil && *planned != expected {
-		expected = *planned
+	scanned, expected := notionMigrationPlannedCounts(summary, details.Expected)
+	lines = append(lines, fmt.Sprintf(text["scanLine"], scanned.Pages, scanned.Databases, scanned.Rows))
+	if expected != scanned {
 		lines = append(lines, fmt.Sprintf(counted["planLine"], expected.Pages, expected.Databases, expected.Rows))
 	}
-	if real.Pages != expected.Pages || real.Databases != expected.Databases || real.Rows != expected.Rows {
-		lines = append(lines, counted["countsNote"])
+	// Why what moved differs from what the plan brings, as Leafen's import
+	// window says it beside the same counts (runReport.moved).
+	fewer, more := notionMigrationMovedDiffers(real, expected)
+	if fewer {
+		lines = append(lines, counted["fewerNote"])
+	}
+	if more {
+		lines = append(lines, counted["moreNote"])
 	}
 	switch left := job.Report.FilesOmitted; {
 	case origin.Tool != "":
@@ -195,4 +194,48 @@ func notionMigrationReportCountLines(
 		lines = append(lines, fmt.Sprintf(counted["linkedLine"], details.LinkedViews, min(real.LinkedInRows, details.LinkedViews)))
 	}
 	return lines
+}
+
+// notionMigrationPlannedCounts are what the scan counted and what the plan
+// brings of it, which what the run read is held against: a plan that leaves
+// things out says so, and only a difference beyond it has a note's reason
+// (2026-12-01: a plan of 10 pages read out of 449 was said to differ because
+// the run reads into rows' bodies).
+func notionMigrationPlannedCounts(summary notionMigrationSummary, planned *notionMigrationPlanCounts) (notionMigrationPlanCounts, notionMigrationPlanCounts) {
+	scanRows := 0
+	for _, database := range summary.Databases {
+		scanRows += database.Rows
+	}
+	scanned := notionMigrationPlanCounts{Pages: summary.Counts.Pages, Databases: len(summary.Databases), Rows: scanRows}
+	if planned != nil {
+		return scanned, *planned
+	}
+	return scanned, scanned
+}
+
+// notionMigrationMovedOf is what a run moved, as its report's line of what
+// moved counts it (as Notion counts it, notion_import_counted.go): the counts
+// Leafen's import window says at the end and an agent's status carries
+// (runReport.moved), with what the plan brings when they differ from it
+// (2026-12-09: the window said the plan's 75 pages and 35 databases as moved
+// where the run made 69 and 32, and the agent's status said 69 and 81).
+func notionMigrationMovedOf(real notionMigrationRunCounts, planned *notionMigrationPlanCounts) notionMigrationMovedCounts {
+	moved := notionMigrationMovedCounts{Pages: real.Pages, Databases: real.Databases, Rows: real.Rows, Blocks: real.Blocks}
+	if planned != nil {
+		if fewer, more := notionMigrationMovedDiffers(real, *planned); fewer || more {
+			kept := *planned
+			moved.Planned = &kept
+		}
+	}
+	return moved
+}
+
+// notionMigrationMovedDiffers says whether a run moved fewer of any kind than
+// its plan brings, and whether more.
+func notionMigrationMovedDiffers(real notionMigrationRunCounts, planned notionMigrationPlanCounts) (fewer, more bool) {
+	for _, pair := range [][2]int{{real.Pages, planned.Pages}, {real.Databases, planned.Databases}, {real.Rows, planned.Rows}} {
+		fewer = fewer || pair[0] < pair[1]
+		more = more || pair[0] > pair[1]
+	}
+	return fewer, more
 }

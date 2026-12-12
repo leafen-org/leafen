@@ -12,10 +12,8 @@ import type { DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 export const WIKI_HOME_ACTIVITY_KIND = "wiki_home";
 
 /**
- * What an update calls a thing that has no name, as Notion's updates call
- * it (seen 2026-11-13): a database "새 데이터베이스" in every line that
- * names it, a view by its layout ("표", "보드") — a wiki's Home "홈" (seen
- * 2026-11-17) — a property by its type, and a page as the page is called
+ * What an update calls a thing that has no name: a database "새 데이터베이스" in every line that
+ * names it, a view by its layout ("표", "보드") — a wiki's Home "홈" — a property by its type, and a page as the page is called
  * everywhere else — a database page "새 데이터베이스", a page "새 페이지"
  * (pageDisplayTitle).
  */

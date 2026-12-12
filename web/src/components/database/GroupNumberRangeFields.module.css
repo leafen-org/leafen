@@ -1,6 +1,6 @@
-/* "← 숫자별" as Notion's (seen 2026-11-21 at 1440, dark, dpr 2): two parts 4px in, each a menu group's name over its
-   fields 14px further in — "그룹 범위" two fields 28 tall with a dash 8px apart from each, sharing the row (114.5 each
-   in a 290 panel), "그룹화 단위" one field the row's width (254) with the first groups named on a 24px line under it. */
+/* "← 숫자별": two parts 4px in, each a menu group's name over its fields 14px further in — "그룹 범위" two fields 28 tall
+   with a dash 8px apart from each, sharing the row (114.5 each in a 290 panel), "그룹화 단위" one field the row's width
+   (254) with the first groups named on a 24px line under it. */
 .screen {
   display: flex;
   flex-direction: column;
@@ -41,7 +41,7 @@
   padding: 0 14px;
 }
 
-/* A field as Notion's: 4px 10px in on the page's ground, 1px of borPriTra outside, typed numbers with no arrows. */
+/* A field: 4px 10px in on the page's ground, 1px of the faint border outside, typed numbers with no arrows. */
 .input {
   flex: 1 1 0;
   display: block;
@@ -65,7 +65,7 @@
   box-shadow: var(--name-field-ring-focus);
 }
 
-/* Its 12px words on the baseline of a 16px line 24 tall, as Notion's sit. */
+/* Its 12px words on the baseline of a 16px line 24 tall. */
 .hint {
   margin: 0;
   font-size: 16px;

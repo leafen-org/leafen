@@ -27,7 +27,7 @@ import "C"
 
 import "unsafe"
 
-// appIcon is the app's own icon as a PNG, which Notion's app shows on its
+// appIcon is the app's own icon as a PNG, which the app shows on its
 // message boxes where Wails' info dialog would show an "i". It runs on the
 // main thread.
 func appIcon() []byte {

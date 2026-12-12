@@ -5,25 +5,18 @@ export type ReachLanding = { target: string; side: Side };
 
 /**
  * How far past a database view's rows or cards the pointer still lands a
- * dragged one, as Notion's (seen 2026-11-17 in Chrome: a gallery's small and
- * large cards took it up to 200px beyond a row of cards' first or last, not
- * 203; its list and table took it 192px below their last row and 71px above
- * their first, as far as the window went).
+ * dragged one, so a drop just past the first or the last still lands.
  */
 export const DROP_REACH = 200;
 
 /**
  * Where a row dragged among a database view's rows (a table's, a list's)
- * lands with the pointer beside them, as Notion's: across their band — from
- * their handles' column to their right edge — the pointer's height alone
- * picks it, the row it is level with, by its nearer half; between two rows
- * the nearer one; above the first row before it and below the last after
- * it, within DROP_REACH. Seen 2026-11-17 in Chrome by the pointer's own
- * events, the line read while dragging, from the handle's top, middle and
- * bottom alike: its list's line stayed with the pointer down its handles'
- * column and in the gaps between rows, and went past its rows' right edge.
- * Notion's band starts a few pixels left of the handles (its list's 10, its
- * table's 7), which isn't followed.
+ * lands with the pointer beside them: across their band — from their
+ * handles' column to their right edge — the pointer's height alone picks it,
+ * the row it is level with, by its nearer half; between two rows the nearer
+ * one; above the first row before it and below the last after it, within
+ * DROP_REACH. The line stays with the pointer down the handles' column and
+ * in the gaps between rows, and past the rows' right edge.
  */
 export function landingBesideRows(rows: Placed[], handlesLeft: number, input: Input): ReachLanding | null {
   const shown = rows.filter(({ box }) => box.height > 0).sort((a, b) => a.box.top - b.box.top);
@@ -46,13 +39,11 @@ export function landingBesideRows(rows: Placed[], handlesLeft: number, input: In
 }
 
 /**
- * Where a card dragged among a gallery's cards lands, as Notion's: on a
- * card, by its nearer half; beside it in its line of cards — between two,
- * or past the line's first or last within DROP_REACH, the next free place
- * too — on the side of the nearest card in that line. Between two lines of
- * cards, above and below them, it lands nowhere. Seen 2026-11-17 in Chrome by
- * the pointer's own events, the line read while dragging, from a card's
- * left edge, middle and right edge alike; a card's line is its own height.
+ * Where a card dragged among a gallery's cards lands: on a card, by its
+ * nearer half; beside it in its line of cards — between two, or past the
+ * line's first or last within DROP_REACH, the next free place too — on the
+ * side of the nearest card in that line. Between two lines of cards, above
+ * and below them, it lands nowhere. A card's line is its own height.
  */
 export function landingAmongCards(cards: Placed[], input: Input): ReachLanding | null {
   const { clientX: x, clientY: y } = input;

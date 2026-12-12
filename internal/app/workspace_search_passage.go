@@ -7,17 +7,17 @@ import (
 	"unicode/utf8"
 )
 
-// A found page's passage, as Notion's search shows it (seen 2026-11-09): the
+// A found page's passage: the
 // page's blocks holding the keywords, each as one line, a block's own lines
 // joined by a space ("First Trelliqua line Second Qorvant line"). A result's
 // line is the block weighing most (workspace_search_weight.go), the first of
 // those in the page's order ("Closing Qorvant words and more Trelliqua" for
 // "more trelliqua", over the page's first block holding "Trelliqua"), its
 // keywords found as the highlights beside it find them
-// (workspaceSearchKeywordsFound), so the line is the first of them, as
-// Notion's row shows its first highlight (seen 2026-11-24: "grindle line
-// one" over "grindles line three" for "grindle line", "zz vexlorran zz"
-// over "zz 71234 zz" for "7123 zz"). A block holding a keyword only as the
+// (workspaceSearchKeywordsFound), so the line is the first of them, as the
+// row shows its first highlight ("grindle line one" over "grindles line
+// three" for "grindle line", "zz vexlorran zz" over "zz 71234 zz" for
+// "7123 zz"). A block holding
 // start of a word or inside one, which the search finds a page by and its
 // highlights don't (workspace_search_keywords.go), comes after them all. An
 // agent's search highlight is the blocks holding any, the heaviest first,
@@ -25,11 +25,9 @@ import (
 // wrapped in "**" and keywords side by side in one pair ("**Bramblix** one
 // **Bramblix two** third plain"). A long block shows the part of it a
 // highlight beside the results shows, by its first keyword
-// (workspaceSearchHighlightWindow), without the highlight's "...", as
-// Notion's rows do (seen 2026-11-11 on eleven blocks of 199 to 569
-// characters, the keyword from their start to their end: "d024 … d057" of
-// one of 409 with the keyword at 250, "zorquelin b001 … b044" with it at 50,
-// "e040 … e078 zorquelin" with it at its end).
+// (workspaceSearchHighlightWindow), without the highlight's "..." ("d024 …
+// d057" of one of 409 with the keyword at 250, "zorquelin b001 … b044"
+// with it at 50, "e040 … e078 zorquelin" with it at its end).
 
 const (
 	// searchSoftBreak stands for a line break inside a block in a page's

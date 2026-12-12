@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Utilisateurs",
+    "managed": "Comptes gérés",
     "email": "Envoi des e-mails",
     "providers": "Inscription et connexion",
     "map": "Carte",
     "updates": "Mises à jour",
     "newVersion": "Nouvelle version disponible",
     "data": "Sauvegardes",
-    "apps": "Applications",
+    "apps": "Catalogue d’applications",
     "tunnel": "Accès depuis l’extérieur",
     "general": "Général",
     "standby": "Serveur de secours",
-    "restore": "Restaurer et déplacer"
+    "restore": "Restaurer et déplacer",
+    "services": "Services"
+  },
+  "page": {
+    "title": "Administration du serveur",
+    "back": "Retour à Leafen",
+    "readFailed": "Impossible de charger l’administration du serveur.",
+    "unanswered": "Le serveur n’a pas encore répondu."
   },
   "email": {
     "title": "Envoi des e-mails SMTP",
@@ -204,6 +212,12 @@
     "confirmResetLinkDetail": "La personne est déconnectée de tous les navigateurs et applications, ses connexions IA prennent fin et son mot de passe ne fonctionne plus. Vous recevez un lien à lui transmettre pour qu’elle choisisse un nouveau mot de passe.",
     "passwordResetLink": "Toutes les sessions et connexions IA de {{name}} ont été fermées et un lien pour choisir un nouveau mot de passe a été créé.",
     "twoStepTurnedOff": "La vérification en 2 étapes a été désactivée pour {{name}}. Si ce serveur envoie des e-mails, la personne reçoit un e-mail pour l’en informer.",
+    "ownerBadge": "Propriétaire du serveur",
+    "handOnOwnership": "Transmettre la propriété du serveur",
+    "confirmHandOnOwnership": "Transmettre la propriété de ce serveur à {{name}} ?",
+    "confirmHandOnOwnershipDetail": "Ensuite, seul le nouveau propriétaire ajoute ou retire des administrateurs du serveur, ou transmet à nouveau la propriété. Vous restez administrateur du serveur.",
+    "handOnOwnershipAction": "Transmettre",
+    "ownershipHandedOn": "{{name}} est désormais propriétaire du serveur",
     "deviceCodeRestricted": "L’organisation de cette personne demande à ses membres de se connecter avec un mot de passe et une vérification en deux étapes, et non avec un code d’appareil. Elle se connecte avec son adresse e-mail, son mot de passe et son code en deux étapes ; si elle n’a pas de mot de passe, réinitialisez-le pour lui envoyer un lien lui permettant d’en choisir un."
   },
   "backup": {
@@ -283,10 +297,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Dernière vérification : {{time}}",
     "dailyCheck": "Vérifier chaque jour les nouvelles versions",
-    "checkHelp": "Une fois par jour, demande si les informations de version signées (dernière version, indicateur de sécurité, liste des sponsors) ont changé et les récupère le cas échéant. Aucune information sur l’espace de travail, le compte ou l’utilisation n’est envoyée. Les parrainages financent le développement de Leafen.",
+    "checkHelp": "Une fois par jour, vérifie si les informations de version signées (dernière version, indicateur de sécurité) ont changé et les récupère si c’est le cas. Aucune information sur l’espace de travail, le compte ou l’utilisation n’est envoyée.",
     "checkEnvironmentOff": "La vérification est désactivée par la variable d’environnement du serveur LEAFEN_UPDATE_CHECK=off : seules les informations fournies avec la version sont utilisées.",
     "sponsor": "Crédit de parrainage",
-    "sponsorHelp": "Affiche les remerciements de Leafen sur ce serveur : la ligne « Soutenir Leafen sur GitHub » du menu de l’espace de travail, pour chaque personne jusqu’à ce qu’elle clique dessus une fois, et les sponsors qui financent Leafen partout où l’application les remercie. Désactivé, personne ici ne voit ni l’un ni l’autre. Rien n’est enregistré sur qui a vu quoi.",
+    "sponsorHelp": "Affiche la ligne « Soutenir Leafen sur GitHub » du menu de l’espace de travail sur ce serveur, à chaque personne jusqu’à ce qu’elle la sélectionne une fois. Désactivée, personne ici ne la voit. Rien n’est enregistré sur qui l’a vue.",
     "sponsorEnvironmentOff": "Désactivé pour l’ensemble de ce serveur par la variable d’environnement LEAFEN_SPONSOR_CREDIT=off, donc cela reste désactivé quel que soit le réglage de ce commutateur.",
     "appAutoUpdate": "Mettre à jour l’application Leafen automatiquement",
     "appAutoUpdateHelp": "Télécharge une version plus récente en arrière-plan, vérifie qui l’a produite et bascule au redémarrage de l’application. Une copie des données est conservée et une version qui ne démarre pas revient à la version précédente.",
@@ -310,7 +324,10 @@
     "attributionPlaceholder": "Attribution exigée par le fournisseur de tuiles",
     "attributionUrl": "Lien d’attribution",
     "otherServers": "Pour un autre serveur de tuiles, saisissez une adresse avec les espaces réservés {z}, {x} et {y} ainsi que l’attribution exigée par son fournisseur.",
-    "outwardOff": "Les connexions extérieures de ce serveur sont désactivées (accès depuis l’extérieur) : seul un serveur de tuiles situé dans son réseau fournit les cartes ; sinon, les cartes n’affichent que le contour fourni."
+    "outwardOff": "Les connexions extérieures de ce serveur sont désactivées (accès depuis l’extérieur) : seul un serveur de tuiles situé dans son réseau fournit les cartes ; sinon, les cartes n’affichent que le contour fourni.",
+    "tileUrlInvalid": "Saisissez une adresse de tuile commençant par http:// ou https:// et contenant {z}, {x} et {y}.",
+    "attributionRequired": "Saisissez l’attribution exigée par le fournisseur de tuiles.",
+    "attributionUrlInvalid": "Saisissez le lien d’attribution sous forme d’adresse commençant par http:// ou https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Ce serveur s’exécute dans un conteneur où aucun dossier n’est conservé pour les sauvegardes : un dossier créé ici disparaît au prochain déploiement du serveur, comme lors d’une mise à jour. Sauvegardez plutôt vers un serveur WebDAV ou un stockage compatible S3, ou créez un fichier de sauvegarde à télécharger.",
@@ -673,6 +690,7 @@
       "permissionAdded": "Nouveau",
       "permissionsDropped": "Ce qu’elle ne peut plus faire",
       "nameLooksLike": "Son nom ressemble à {{name}}. Avant de l’installer, vérifiez qu’elle vient bien de l’éditeur qu’elle prétend être.",
+      "makerLooksLike": "Il indique {{name}} comme créateur, mais rien ne le confirme. Vérifiez qu’il provient vraiment de la source annoncée avant de l’installer.",
       "leafen": "Leafen",
       "revoked": "Un catalogue d’applications a révoqué cette version : elle ne peut pas être installée. Chargez une autre version. Raison : {{reason}}",
       "needsLeafen": "Cette application nécessite Leafen {{version}} ou une version ultérieure : ce serveur ne peut donc pas l’installer.",
@@ -689,12 +707,15 @@
       "showMore_many": "Afficher {{count}} de plus",
       "showMore_other": "Afficher {{count}} de plus",
       "whoTitle": "Qui peut l’utiliser",
-      "whoNote": "Vous pouvez modifier cela à tout moment dans Paramètres → Serveur → Applications.",
-      "credentialsNote": "Chaque personne les saisit dans une fenêtre Leafen, et l’application ne les voit jamais. Désactivez cette option ou révoquez-les toutes dans Paramètres → Serveur → Applications.",
+      "whoNote": "Une fois installée, l’application est accessible à tous les membres des organisations dans la limite des autorisations ci-dessus (les invités non). Le propriétaire ou les administrateur·rices de chaque organisation peuvent la désactiver dans Paramètres → Organisation → Applications.",
+      "credentialsNote": "Chaque personne les saisit dans une fenêtre Leafen, et l’application ne les voit jamais. Désactivez cette option ou révoquez-les toutes dans Administration du serveur → Catalogue d’applications.",
       "permissionsTitle": "Ce que cette application peut faire",
       "noPermissions": "Elle n’accède pas aux données des personnes ni aux adresses externes",
       "unreviewedWarning": "Je fais confiance à l’éditeur de cette application (aucun catalogue d’applications ne l’a vérifiée).",
       "acknowledgeFirst": "Pour l’installer, cochez « Je fais confiance à l’auteur de cette application » ci-dessous.",
+      "acknowledgeFirstUpdate": "Pour la mettre à jour, cochez ci-dessous « Je fais confiance à l’auteur de cette application ».",
+      "acknowledgeFirstReinstall": "Pour la réinstaller, cochez ci-dessous « Je fais confiance à l’auteur de cette application ».",
+      "acknowledgeFirstDowngrade": "Pour installer la version précédente, cochez ci-dessous « Je fais confiance à l’auteur de cette application ».",
       "install": "Installer",
       "update": "Mettre à jour",
       "permissionsAdded": "Ce qu’elle peut faire de plus",
@@ -715,7 +736,7 @@
       "personAccess_read": "Lire les pages que la personne qui l’utilise peut voir",
       "personAccess_content": "Lire et modifier ce que la personne qui l’utilise peut modifier",
       "personAccess_structure": "Modifier les pages, les bases de données et leur structure dans la mesure où la personne qui l’utilise le peut",
-      "personAccess_admin": "Agir avec les droits d’un·e administrateur·rice lorsque c’est un·e administrateur·rice qui l’utilise",
+      "personAccess_admin": "Modifier les pages, les bases de données et leur structure dans la limite de ce que peut faire la personne qui l’utilise, ainsi que les paramètres et les membres d’un espace de travail lorsque la personne propriétaire l’utilise",
       "directAddress": "Se connecter directement à {{detail}} pour échanger des données",
       "relayAddress": "Envoyer des requêtes à {{detail}} via ce serveur",
       "privateNetwork": "Accéder à {{detail}} sur votre réseau privé via ce serveur",
@@ -841,7 +862,7 @@
     "strict": {
       "title": "Les applications se connectent uniquement via ce serveur",
       "body": "Les applications se connectent aux autres sites via ce serveur, jamais directement. Chaque connexion est enregistrée.",
-      "byOrganization": "Ou uniquement pour ces organisations :"
+      "byOrganization": "Ou seulement pour :"
     },
     "homeScreen": {
       "title": "Applications sur l’écran d’accueil",
@@ -921,7 +942,8 @@
         "realtime": "Message de salle",
         "long": "Exécution longue",
         "roomLoop": "Boucle de salle",
-        "automation": "Automatisation"
+        "automation": "Automatisation",
+        "endpoint": "Point d’accès"
       },
       "status": {
         "ok": "Terminé",
@@ -970,7 +992,10 @@
         "default": "Valeur par défaut de l’application ({{zone}})",
         "server": "Heure du serveur ({{offset}})",
         "eachPerson": "Fuseau horaire de chaque personne"
-      }
+      },
+      "showLog": "Afficher le journal",
+      "hideLog": "Masquer le journal",
+      "logCut": "Le journal de cette exécution a atteint la taille conservée pour une exécution ; les lignes écrites ensuite n’ont pas été conservées."
     },
     "guests": {
       "open": "Invités",
@@ -1073,6 +1098,7 @@
       "publicKey": "Clé du développeur du catalogue",
       "add": "Ajouter",
       "uploadTitle": "Ajouter un catalogue par fichier (serveur sans Internet)",
+      "uploadReplaces": "Un fichier signé avec la clé d’un catalogue déjà présent remplace ce catalogue au lieu d’en ajouter un autre.",
       "bundleName": "Nom du catalogue",
       "bundleKey": "Clé du développeur du catalogue",
       "bundleFile": "Choisir le fichier du catalogue",
@@ -1190,6 +1216,36 @@
       "leftRows": "Les lignes que l’application a mises dans {{name}} : laissées telles quelles",
       "behind": "{{line}} — là où une mise à jour antérieure ne s’est pas terminée"
     },
+    "agentWords": {
+      "title": "Ce qui change dans les mots donnés aux agents",
+      "action": {
+        "add": "Nouvelle action pour les agents : {{name}}",
+        "remove": "Action dont les agents ne disposent plus : {{name}}",
+        "name": "Nom de l’action",
+        "description": "{{name}} : description",
+        "input": "{{name}} : entrée"
+      },
+      "summary": "Résumé de l’app",
+      "instructions": "Instructions pour les agents",
+      "resource": {
+        "add": "Nouvelle ressource : {{name}}",
+        "remove": "Ressource supprimée : {{name}}",
+        "name": "Nom de la ressource",
+        "action": "{{name}} : l’action qu’elle lit"
+      },
+      "prompt": {
+        "add": "Nouvelle instruction : {{name}}",
+        "remove": "Instruction supprimée : {{name}}",
+        "name": "Nom de l’instruction",
+        "template": "{{name}} : son contenu"
+      },
+      "input": {
+        "added": "nouveaux champs {{names}}",
+        "changed": "champs modifiés {{names}}",
+        "removed": "champs supprimés {{names}}",
+        "form": "les mêmes champs sous une autre forme"
+      }
+    },
     "people": {
       "open": "Personnes sélectionnées ({{count}})",
       "title": "Qui peut utiliser {{name}}",
@@ -1205,6 +1261,8 @@
       "save": "Enregistrer",
       "choose": "Sélectionner des personnes",
       "groups": "Groupes",
+      "groupsNone": "Cette organisation n’a pas encore de groupes. Les personnes autorisées à utiliser une app sont désignées par les groupes de l’organisation ; les groupes d’un espace de travail (Paramètres → Personnes → Groupes) servent au partage des pages.",
+      "groupsMake": "Créer un groupe d’organisation",
       "peopleHeading": "Personnes",
       "groupMembers_one": "{{count}} personne",
       "groupMembers_many": "{{count}} personnes",
@@ -1234,7 +1292,7 @@
     "personDataFailure_many": "Impossible de terminer la création des données personnelles de {{count}} personnes pour cette application. La création reprendra la prochaine fois que chacune d’elles utilisera l’application. Raison : {{reason}}",
     "personDataFailure_other": "Impossible de terminer la création des données personnelles de {{count}} personnes pour cette application. La création reprendra la prochaine fois que chacune d’elles utilisera l’application. Raison : {{reason}}",
     "policiesTitle": "Politiques d’application",
-    "nobodyYet": "Personne ne peut encore utiliser cette application. Choisissez ci-dessous qui peut l’utiliser.",
+    "nobodyYet": "Personne ne peut encore utiliser cette app.",
     "statusHint": {
       "active": "Les personnes peuvent utiliser l’application.",
       "stopped": "Le travail en cours se termine, puis l’application s’arrête.",
@@ -1251,7 +1309,9 @@
     "updateTo": "Mettre à jour vers {{version}}",
     "removeConfirmTrash_one": "L’application s’arrête et est déplacée dans la corbeille. Vous pouvez la restaurer sous {{count}} jour.",
     "removeConfirmTrash_many": "L’application s’arrête et est déplacée dans la corbeille. Vous pouvez la restaurer sous {{count}} jours.",
-    "removeConfirmTrash_other": "L’application s’arrête et est déplacée dans la corbeille. Vous pouvez la restaurer sous {{count}} jours."
+    "removeConfirmTrash_other": "L’application s’arrête et est déplacée dans la corbeille. Vous pouvez la restaurer sous {{count}} jours.",
+    "reachOpen": "Les membres de chaque organisation (hors invités). Le propriétaire ou les administrateurs de chaque organisation peuvent la désactiver dans Paramètres → Organisation → Apps.",
+    "reachChosen": "Uniquement les organisations qui l’ont activé : l’app a été installée avant que les nouvelles apps ne s’ouvrent à toutes les organisations. Le propriétaire ou les administrateurs d’une organisation l’activent dans Paramètres → Organisation → Apps."
   },
   "placeSearch": {
     "title": "Recherche de lieux",
@@ -1266,12 +1326,17 @@
     "apiKey": "Clé API",
     "apiKeyId": "ID de clé API",
     "manual": "La recherche ne s’exécute que lorsqu’une personne appuie sur Chercher. Utilisez un point d’accès Nominatim/Photon auto-hébergé ou sous contrat ; le service Nominatim public de l’OSMF n’est pas pris en charge. Kakao/NAVER utilisent leur point d’accès officiel lorsque l’adresse est vide.",
-    "clear": "Supprimer les paramètres du fournisseur enregistrés"
+    "clear": "Supprimer les paramètres du fournisseur enregistrés",
+    "providerRequired": "Choisissez le fournisseur à utiliser pour la recherche d’emplacements.",
+    "endpointInvalid": "Saisissez un point de terminaison de recherche commençant par http:// ou https://. Kakao et NAVER n’acceptent que https, et le Nominatim public d’OSMF ne peut pas être utilisé.",
+    "apiKeyRequired": "Saisissez la clé API de votre fournisseur.",
+    "apiKeyIdRequired": "Saisissez l’ID de clé API de votre fournisseur."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} ne permet plus d’atteindre ce serveur : les liens, invitations et QR codes créés avec cette adresse ne mènent nulle part. Remplacez LEAFEN_PUBLIC_URL par l’adresse que vous ouvrez maintenant là où le serveur est démarré (sur Railway, dans les Variables du service), puis redéployez.",
     "title": "Accès depuis l’extérieur",
     "meta": "Permet aux personnes et aux agents extérieurs à votre réseau (comme ChatGPT ou Claude sur le web) d’accéder à ce serveur sans domaine, redirection de port ni certificat. Seuls les administrateurs peuvent l’activer.",
+    "metaPhone": "Le Leafen de ce téléphone n’est pas ouvert vers l’extérieur. Définissez comment ce serveur se connecte à l’extérieur.",
     "localOnly": "À cette adresse, le Leafen de cet ordinateur fonctionne comme n’importe quel serveur : les appareils que vous ajoutez, les personnes que vous invitez et les agents s’y connectent. Il n’est joignable que tant que cet ordinateur est allumé et éveillé.",
     "cloudflare": "Un tunnel rapide ou votre propre tunnel Cloudflare fait passer le trafic par votre service Cloudflare gratuit, où il est déchiffré.",
     "tailscale": "Tailscale (adresse publique gratuite)",
@@ -1406,7 +1471,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Personne inconnue",
-    "back": "Espaces de travail du serveur",
     "owner": "Propriétaire {{name}}",
     "members_one": "{{count}} membre",
     "members_many": "{{count}} membres",
@@ -1417,12 +1481,10 @@
     "filesCount_one": "{{count}} fichier",
     "filesCount_many": "{{count}} fichiers",
     "filesCount_other": "{{count}} fichiers",
-    "notice": "Vous consultez cet espace en tant qu’administrateur de serveur. Tout ce que vous ouvrez ou modifiez ici est enregistré, et le propriétaire de cet espace de travail le voit.",
+    "notice": "Les pages et fichiers de cet espace de travail, que ses propriétaires lisent, déplacent dans la corbeille ou suppriment. Les pages privées des autres membres, et leurs fichiers, ne sont pas affichés. Ce que vous faites ici est consigné dans le journal d’audit.",
     "tabs": {
       "pages": "Pages",
-      "files": "Fichiers",
-      "public": "Publique",
-      "log": "Journal"
+      "files": "Fichiers"
     },
     "failed": "Impossible de faire cela.",
     "loadFailed": "Impossible de le charger",
@@ -1452,7 +1514,8 @@
       "takeOver": "Transférer au propriétaire",
       "takeOverMessage": "Transférer {{title}} au propriétaire de l’espace de travail.",
       "takeOverDetail": "La personne à qui appartenait cette page a quitté l’espace de travail, personne ne peut donc plus changer à qui elle appartient. Le propriétaire obtient un accès complet et peut décider à nouveau de son partage. Tous les autres conservent leur accès, et cette action est consignée dans le registre d’administration du serveur ci-dessous.",
-      "takenOver": "Le propriétaire a désormais un accès complet à cette page."
+      "takenOver": "Le propriétaire a désormais un accès complet à cette page.",
+      "closed": "Cette page ne s’ouvre pas avec vos droits : son contenu n’est pas affiché."
     },
     "files": {
       "files": "Fichiers",
@@ -1472,15 +1535,6 @@
       "historyOnlyHint": "Aucune page n’utilise ce fichier actuellement ; seul l’historique des versions des pages y fait référence. Le supprimer libère son espace, et ces versions afficheront le fichier comme absent.",
       "deleteHistoryOnlyDetail": "Seul l’historique des versions des pages conserve ce fichier. Une fois supprimé, ces versions ne pourront plus l’ouvrir non plus, et cette action est irréversible."
     },
-    "public": {
-      "sites": "Sites",
-      "forms": "Formulaires",
-      "links": "Liens",
-      "disable": "Désactiver",
-      "disableMessage": "Désactiver l’accès public à {{title}} ?",
-      "disableDetail": "Son adresse publique cesse immédiatement de fonctionner",
-      "empty": "Rien n’est public"
-    },
     "log": {
       "actions": {
         "browse_pages": "Pages parcourues",
@@ -1495,7 +1549,7 @@
       },
       "empty": "Aucun enregistrement",
       "title": "Journal d’administration du serveur",
-      "description": "Les administrateurs du serveur peuvent voir tous les espaces de travail sur le serveur. Voici ce qu’ils ont ouvert ou modifié dans cet espace de travail."
+      "description": "Ce que les administrateurs du serveur ont ouvert ou modifié dans cet espace de travail lorsqu’ils pouvaient encore en ouvrir le contenu."
     }
   },
   "replication": {
@@ -1528,7 +1582,7 @@
     "addHelp": "Un second serveur Leafen suit celui-ci via la réplique et prend le relais automatiquement si celui-ci cesse de répondre. Il doit avoir la même version ou une version plus récente. Avec l’adresse Tailscale, le serveur qui prend le relais répond à la même adresse. Avec votre propre domaine, faites pointer le domaine vers le serveur qui a pris le relais ; avec un tunnel rapide, l’adresse change après une prise de relais.",
     "codeLabel": "Code de connexion",
     "copy": "Copier",
-    "codeHelp": "Collez-le sur l’autre serveur dans Paramètres → Serveur → Serveur de secours → Devenir serveur de secours. Il contient les clés et le mot de passe de l’emplacement de sauvegarde : ne le donnez qu’à l’administrateur de ce serveur. La création d’un nouveau code invalide les codes précédents qui n’ont pas été utilisés. Si un code s’est retrouvé là où il ne fallait pas, changez aussi les clés de l’emplacement de sauvegarde à cet endroit et saisissez les nouvelles clés dans l’emplacement de sauvegarde ici.",
+    "codeHelp": "Collez-le sur l’autre serveur dans Administration du serveur → Serveur de secours → Devenir un serveur de secours. Il contient les clés et le mot de passe de l’emplacement de sauvegarde : ne le donnez qu’à l’administrateur de ce serveur. Créer un nouveau code invalide les codes précédents qui n’ont pas été utilisés. Si un code est allé là où il ne fallait pas, changez aussi les clés de l’emplacement de sauvegarde à cet endroit et saisissez les nouvelles clés dans l’emplacement de sauvegarde ici.",
     "primaryHelp": "Si ce serveur n’atteint pendant 10 secondes ni l’emplacement des sauvegardes ni le serveur de secours directement, il cesse d’accepter les modifications jusqu’à ce qu’il le puisse, afin que le serveur de secours puisse prendre le relais en toute sécurité. Tant qu’il atteint le serveur de secours directement, il continue de les accepter.",
     "paused": "Ce serveur ne peut pas joindre l’emplacement de sauvegarde et n’accepte donc pas de modifications pour le moment ; le serveur de secours peut prendre le relais.",
     "beating": "Suit le serveur principal",
@@ -1597,7 +1651,6 @@
     "tunnelToken": "Passe par votre propre tunnel Cloudflare ?",
     "tunnelTokenBody": "Collez le jeton que Cloudflare a fourni pour ce tunnel : Leafen exécute le tunnel sur cet ordinateur et le reconnecte à chaque démarrage du serveur.",
     "domainRecommended": "Recommandé pour serveurs pro et domestiques",
-    "directHint": "Pour un serveur d’entreprise, ou un serveur déjà accessible de l’extérieur (redirection de port ou votre propre domaine), la méthode <way>Utiliser mon propre domaine</way> est recommandée.",
     "quick": "Essayer un moment, sans compte",
     "quickBody": "Un tunnel rapide Cloudflare : l’adresse change à chaque démarrage, ce qui déconnecte les agents et invalide les liens partagés.",
     "later": "Plus tard",
@@ -1727,7 +1780,7 @@
     "confirmQuestion": "Déplacer ce serveur vers le nouveau serveur ?",
     "cancel": "Annuler",
     "copy": "Copier",
-    "outHelp": "Sur le nouveau serveur, ouvrez Paramètres → Serveur → Restaurer et déplacer → Déplacer un serveur ici, puis collez son code ici. Le nouveau serveur doit avoir cette version ou une version plus récente.",
+    "outHelp": "Sur le nouveau serveur, ouvrez Administration du serveur → Restaurer et déplacer → Déplacer un serveur ici, puis collez-y son code. Le nouveau serveur doit avoir cette version ou une plus récente.",
     "warning": "Désormais, personne ne peut plus rien modifier ici et l’adresse distante passe au nouveau serveur. Ce serveur reste en lecture seule et pointe vers celui-ci ; « Utiliser ce serveur séparément » le rétablit.",
     "copying": "Envoi de tout le contenu vers {{address}}… Personne ne peut rien modifier ici entre-temps.",
     "finishing": "{{address}} vérifie et restaure les données ; il redémarrera avec les données de ce serveur.",
@@ -1742,7 +1795,7 @@
     "inHelp": "Crée un code valable une heure. Tout le contenu de ce serveur est remplacé par celui de l’autre serveur ; les données actuelles sont conservées de côté pendant 7 jours.",
     "inNotEmpty": "D’autres personnes utilisent ce serveur. Un serveur entier ne peut être déplacé que vers un serveur que personne n’utilise encore ; déplacez plutôt un espace de travail.",
     "inCodeLabel": "Code du serveur à déplacer ici",
-    "inCodeHelp": "Collez-le sur l’ancien serveur dans Paramètres → Serveur → Restaurer et déplacer → Déplacer ce serveur, avant {{time}}. Il permet à ce seul serveur de se connecter ici : ne le partagez pas.",
+    "inCodeHelp": "Collez-le sur l’ancien serveur dans Administration du serveur → Restaurer et déplacer → Déplacer ce serveur, avant {{time}}. Il permet à ce serveur seul de se connecter ici : ne le partagez pas.",
     "inStoppedIncomplete": "Réception interrompue : tout ce qui a été envoyé n’est pas arrivé, ou ne correspond pas à sa liste.",
     "inStoppedBusy": "Réception interrompue : une sauvegarde ou une restauration était en cours sur ce serveur.",
     "inStoppedFailed": "Réception interrompue : ce serveur n’a pas pu assembler les données reçues. Vérifiez le journal du serveur.",
@@ -1780,6 +1833,7 @@
   },
   "build": {
     "title": "Build",
+    "readFailed": "Impossible de lire les détails du build.",
     "build": "Build",
     "commit": "Commit {{commit}}, créé le {{time}}",
     "noCommit": "Ce build ne porte pas son commit.",
@@ -1804,7 +1858,8 @@
   "outward": {
     "title": "Connexions extérieures",
     "switch": "Connexion en dehors de ce réseau",
-    "help": "Le serveur ne sort de son réseau que pour ce que le guide d’auto-hébergement liste : la vérification quotidienne d’une nouvelle version et la liste des sponsors, le catalogue d’applications, les tuiles de carte dans les navigateurs, les aperçus de liens, les tunnels et les services que vous connectez. Aucune donnée de l’espace de travail ne leur est envoyée de son propre chef. Sur un réseau fermé, désactivez cette option : le serveur n’atteint alors plus rien en dehors de cet ordinateur et de son réseau, et son serveur de messagerie, son fournisseur de connexion et ses sauvegardes, sur place, continuent de fonctionner.",
+    "help": "Le serveur ne sort de son réseau que pour ce qu’indique le guide d’auto-hébergement : la vérification quotidienne d’une nouvelle version, le catalogue d’applications, les tuiles de carte dans les navigateurs, les aperçus de lien, les tunnels et les services que vous connectez. Les données de l’espace de travail ne vont à aucun d’eux de leur propre chef. Pour un réseau fermé, désactivez cette option : le serveur ne joint alors rien au-delà de cet ordinateur et de son réseau, et son serveur de messagerie, son fournisseur d’identité et ses sauvegardes continuent d’y fonctionner.",
+    "helpPhone": "Le serveur ne sort de son réseau que pour ce qu’indique le guide d’auto-hébergement : la vérification quotidienne d’une nouvelle version, les tuiles de carte dans les navigateurs, les aperçus de lien et les services que vous connectez. Les données de l’espace de travail ne vont à aucun d’eux de leur propre chef. Pour un réseau fermé, désactivez cette option : le serveur ne joint alors rien au-delà de ce téléphone et de son réseau, et son serveur de messagerie, son fournisseur d’identité et ses sauvegardes continuent d’y fonctionner.",
     "environmentOff": "Désactivé pour l’ensemble du déploiement par la variable d’environnement serveur LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1855,5 +1910,23 @@
     "untrusted": "La signature du fichier ne correspond pas à la clé de licence Leafen. Ajoutez le fichier exactement tel que Leafen l’a envoyé.",
     "unreachable": "Impossible d’atteindre la liste des licences révoquées de Leafen. En attendant, la licence reste valable grâce à sa signature.",
     "unreachableOff": "Impossible de lire ici la liste des licences révoquées : les connexions externes sont désactivées, ou cette version n’indique aucune adresse pour la liste. La licence reste valable grâce à sa signature."
+  },
+  "services": {
+    "meta": "Les services exécutés par ce serveur, un par ligne. Le contenu d’un service est géré par les administrateurs de ce service, dans le service.",
+    "state": {
+      "running": "En cours",
+      "other": "Arrêté"
+    },
+    "people_one": "{{count}} personne",
+    "people_many": "{{count}} personnes",
+    "people_other": "{{count}} personnes",
+    "storage": "{{size}} stockés",
+    "open": "Ouvrir",
+    "openNamed": "Ouvrir {{name}}",
+    "readFailed": "Impossible de charger les services."
+  },
+  "moved": {
+    "workspacesTitle": "Espaces de travail",
+    "workspacesBody": "La liste des espaces de travail se trouve désormais dans les paramètres de chaque organisation (Paramètres → Organisation → Espaces de travail), où le propriétaire et les administrateurs voient les espaces de travail de leur organisation. Aucune liste n’est disponible ici pour ce compte."
   }
 }

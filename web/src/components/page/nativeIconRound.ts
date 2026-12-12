@@ -1,6 +1,6 @@
-// Notion's round, as its built-in icons turn one (a person's head and
-// shoulders, a speech bubble's body, a badge's and a card's corners —
-// rastered at 400px, 2026-11-18): each quarter a cubic a little fuller than
+// The round, as the built-in icons turn one (a person's head and
+// shoulders, a speech bubble's body, a badge's and a card's corners):
+// each quarter a cubic a little fuller than
 // a quarter circle's. With the cubics' own tools, to cut one such shape
 // along another.
 
@@ -12,7 +12,7 @@ export type Cubic = [Point, Point, Point, Point];
 /**
  * How full a round quarter is: a cubic whose handles reach this share of
  * its width and its height (a quarter circle's reach 0.552) — fitted to
- * Notion's user, follow and user circle within a fiftieth of the 20, and to
+ * the user, follow and user circle within a fiftieth of the 20, and to
  * its chat's body and its credit card's corners within a hundredth; a round
  * shape reaches 3% further out across its diagonals than along its axes, as
  * such a quarter does.

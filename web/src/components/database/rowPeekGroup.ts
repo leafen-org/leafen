@@ -6,11 +6,8 @@ import { tableGroupPages, tableGroupValueReader } from "./tableGroupValues";
 /**
  * The shown rows of the open row's group — and of its sub-group, on a board
  * split again — in the order they show, which a peek's ∧ and ∨ (and ⌃⇧K,
- * ⌃⇧J) step through, as Notion's do (seen 2026-11-26 in two tabs: a board
- * by status, a card alone in its column has ∧ and ∨ both faded; "내 작업"
- * grouped by status, the keys stop at either end of a group and never go on
- * into the next). A row in several groups (tags, people) steps through the
- * first of them; a view that groups by nothing, all its rows.
+ * ⌃⇧J) step through. A row in several groups (tags, people) steps through
+ * the first of them; a view that groups by nothing, all its rows.
  */
 export function rowsOfItsGroup(shown: readonly GraphRow[], rowId: string, { properties, view, currentUserId, rows }: {
   properties: readonly GraphProperty[]; view: GraphView; currentUserId?: string; rows: readonly GraphRow[];

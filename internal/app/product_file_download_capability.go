@@ -154,9 +154,8 @@ func serveAuthorizedProductFile(
 }
 
 // showProductTextFileInline shows a plain text or Markdown file in the tab its
-// address opens in, as Notion's file opens in a new tab with its text shown
-// (seen 2026-11-15 twice: a .txt in a files property; 2026-12-05 in two tabs
-// at different times: a .md in a files property and in a comment); the store
+// address opens in, a file opening in a new tab with its text shown (a
+// .txt or .md in a files property or a comment); the store
 // gives pictures, sounds, films and PDFs so already, and the rest to save.
 // Markdown goes as plain text, which every browser shows where some save
 // text/markdown. Asked with ?download=1 it is saved, as it was stored. It

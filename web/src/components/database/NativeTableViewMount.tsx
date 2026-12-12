@@ -16,7 +16,7 @@ import {
 import { nativeBoardQueryBounds } from "./boardViewModel";
 import { graphRowsIdentity, nativeDatabaseFilterSnapshot, type DatabaseFilterGraph } from "./databaseFilterSnapshot";
 import { useDatabaseOwnPage } from "./databaseFullPageLink";
-import { TABLE_LOAD_MORE_ROWS, firstLoadLimit, groupRowLoads, tableRowWindow, topRowCount } from "./queryProjection";
+import { firstLoadLimit, groupRowLoads, loadMoreStep, tableRowWindow, topRowCount } from "./queryProjection";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useNativePropertyCells } from "./useNativePropertyCells";
 import { projectRows, rowsAsNow, useDeferredPlacing } from "./viewRowProjection";
@@ -137,32 +137,32 @@ export function NativeTableViewMount({
   // pieces, dropped for a newer press), from the rows and the view as last
   // placed: a value picked shows in its cell at once and its row moves, goes
   // or comes as soon as the order is worked out, and a filter or sort picked
-  // lights its pill at once, the rows following (Notion's moves the row some
-  // 40 ms after the pick).
-  const placing = useDeferredPlacing(rows, view);
+  // lights its pill at once, the rows following.
+  // A filter or sort on a formula or a rollup reads through the related
+  // databases, placed with the rows (they change with each edit too).
+  const readsRelated = properties.some(({ type }) => type === "formula" || type === "rollup");
+  const placing = useDeferredPlacing(rows, view, readsRelated ? filterGraph : undefined);
   // With sub-items, the rows shown around those the filter keeps fade.
   const { placedRows, fadedRowIds } = useMemo(() => {
     const scope = subitemsEnabled ? { faded: new Set<string>() as ReadonlySet<string> } : undefined;
-    // A filter or sort on a formula or a rollup reads through the related databases.
-    const related = properties.some(({ type }) => type === "formula" || type === "rollup")
-      ? nativeDatabaseFilterSnapshot({ currentUserId: currentUserId ?? "", graph: filterGraph, snapshotIdentity: "", workspaceId }) : undefined;
+    const related = placing.related
+      ? nativeDatabaseFilterSnapshot({ currentUserId: currentUserId ?? "", graph: placing.related, snapshotIdentity: "", workspaceId }) : undefined;
     const projected = projectRows({ currentUserId, pageId: contextPageId ?? pageId, properties, rows: placing.rows, view: placing.view, workspaceId, subitems: scope,
       related: related && { pagesById: related.pagesById as Record<string, Page | undefined>, propsByDb: related.propertiesByDatabase } });
     return { placedRows: projected, fadedRowIds: scope?.faded };
-  }, [contextPageId, currentUserId, filterGraph, pageId, placing, properties, subitemsEnabled, workspaceId]);
+  }, [contextPageId, currentUserId, pageId, placing, properties, subitemsEnabled, workspaceId]);
   // Each placed row as it is now: values changed since show in their places.
   const projectedRows = useMemo(() => rowsAsNow(placedRows, placing.rows, rows), [placedRows, placing.rows, rows]);
   // An inline table shows its first rows, 50 unless its view says, and as
-  // many more at each "더 불러오기", as Notion's "처음 불러오기" (seen
-  // 2026-10-01, 11-03);
+  // many more at each "더 불러오기";
   // a row made here shows at once. A database's own page shows every row. A
   // grouped one shows each group's first 25 and 50 more at its own "더
-  // 불러오기", on its own page too, but there on a touch screen, a phone's or
-  // a tablet's, 10 and 10 more (groupRowLoads; an iPad's at 834 as a
-  // phone's, seen 2026-11-16: a 14-row group 10 and "↓ 더 불러오기").
+  // 불러오기", on its own page too, but there on a touch screen, a phone's or a
+  // tablet's, 10 and 10 more (groupRowLoads; an iPad's at 834 as a
+  // phone's).
   const ownPage = useDatabaseOwnPage(), touchGroups = useSidebarLayout(true).touch && ownPage;
   const grouped = properties.some((property) => property.id === view.config.groupBy);
-  const loadLimit = ownPage || grouped ? undefined : firstLoadLimit(view);
+  const loadLimit = ownPage || grouped ? undefined : firstLoadLimit(view), moreStep = loadMoreStep(view);
   const windowKey = `${view.id}:${loadLimit ?? "all"}`;
   const [rowWindow, setRowWindow] = useState<{ key: string; count: number; made: ReadonlySet<string> }>({ key: "", count: 0, made: new Set() });
   const currentWindow = rowWindow.key === windowKey ? rowWindow : { key: windowKey, count: loadLimit ?? 0, made: new Set<string>() };
@@ -174,7 +174,7 @@ export function NativeTableViewMount({
     () => loadLimit === undefined ? { rows: projectedRows, hasMore: false } : tableRowWindow(projectedRows, currentWindow.count, currentWindow.made),
     [currentWindow.count, currentWindow.made, loadLimit, projectedRows],
   );
-  // A flattened list's parents count their sub-items and its sub-items name their parent, as Notion's (seen 2026-10-11).
+  // A flattened list's parents count their sub-items and its sub-items name their parent.
   const rowTitle = useRowDisplayTitle();
   const flatSubitems = useMemo(() => {
     if (subitemsEnabled !== true || subitemDisplayMode(view.config) !== "flattened") return undefined;
@@ -296,8 +296,7 @@ export function NativeTableViewMount({
       freshRow: (rowId, made) => { markFreshRow(rowId, pageId, made); watchFreshTableRow(rowId, (id) => void adapter?.discardRow?.(id)); },
       duplicateRows: (ids, context, place) => adapter?.duplicateRows(ids, () => isCurrent(context), view, place) ?? Promise.resolve(),
       loadMoreRows: (_cursor, context) => {
-        // As many more as the view first loads, as Notion's "더 불러오기" does (seen 2026-11-03: 10 → 20).
-        setRowWindow({ ...windowRef.current, count: windowRef.current.count + (loadLimit ?? TABLE_LOAD_MORE_ROWS) });
+        setRowWindow({ ...windowRef.current, count: windowRef.current.count + moreStep });
         return Promise.resolve({ hasMore: false, nextCursor: null, rows: [], snapshotIdentity: context.snapshotIdentity });
       },
       loadMoreSubitems: (_parentId, _cursor, context) => Promise.resolve({ hasMore: false, nextCursor: null, rows: [], snapshotIdentity: context.snapshotIdentity }),
@@ -315,7 +314,7 @@ export function NativeTableViewMount({
       openGroupSettings: onOpenGroupSettings,
       ...noResults,
     };
-  }, [adapter, dataSource, grouped, loadLimit, noResults, onError, onFilterProperty, onCloseRow, onOpenGroupSettings,
+  }, [adapter, dataSource, grouped, loadLimit, moreStep, noResults, onError, onFilterProperty, onCloseRow, onOpenGroupSettings,
     onOpenProperties, onOpenRow, openRowContextMenu, openRowContextMenuFromElement, openRowsContextMenuAt, pageId, rowContextMenu,
     trashRows]);
   // A row whose value's editor is open, gone from these rows, closes it (useHeldCellEditor).

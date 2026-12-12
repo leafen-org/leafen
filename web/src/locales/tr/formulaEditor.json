@@ -6,6 +6,7 @@
   "preview": "Önizleme:",
   "previewSearch": "Ara",
   "pickPreview": "Sayfa seç",
+  "previewSheetTitle": "Bir sayfanın formül sonucunu önizle",
   "noRows": "Önizlenecek sayfa yok",
   "syntaxCheck": "Söz dizimi doğrulaması",
   "valid": "Geçerli",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}”, {{name}}() işlevinin tanıdığı bir takvim değil. Leafen’de bulunan takvimler: {{calendars}}.",
     "numberFormat": "Geçersiz sayı biçimi “{{format}}”.",
     "unsafePattern": "Düzenli ifadeler, zaten yinelenen bir grubu yeniden yineleyemez; örneğin (a+)+.",
-    "libraryCall": "{{name}}() çalıştırılamadı."
+    "libraryCall": "{{name}}() çalıştırılamadı.",
+    "cycle": "Bu formül sonunda kendisini okuduğu için bir değer hesaplayamıyor."
   },
   "operators": {
     "plus": "İki değeri birbirine ekler.",

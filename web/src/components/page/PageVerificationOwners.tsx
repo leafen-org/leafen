@@ -22,8 +22,7 @@ type Owners = PageVerification["owners"];
 const ownerName = (owner: Owners[number]) => owner.name || owner.email || personLabel(owner.userId);
 
 /**
- * The "인증됨" menu's "소유자" screen, as Notion's "소유자 ›" opens one (seen
- * 2026-11-30 in two tabs): the people picker a person property and a to-do's
+ * The "인증됨" menu's "소유자" screen: the people picker a person property and a to-do's
  * assignees have (PropertyPeopleCell, TodoAssigneePicker) — the owners as
  * chips before what's typed, each taken away by its "×" while more than one
  * stays (the last one's takes nothing), the typing in the field from the
@@ -70,7 +69,7 @@ export function PageVerificationOwners({ session, organizationId, workspaceId, p
   const candidates = (people?.key === key ? people.list : []).filter((person) => person.userId
     && person.status !== INVITED_PERSON_STATUS && !owners.some((owner) => owner.userId === person.userId));
   const add = (added: Owners) => { setQuery(""); onOwners([...owners, ...added]); };
-  // The last owner stays: its "×" is drawn as every chip's, and takes nothing (Notion's, seen 2026-11-30).
+  // The last owner stays: its "×" is drawn as every chip's, and takes nothing.
   const take = (userId: string) => { if (owners.length > 1) onOwners(owners.filter((owner) => owner.userId !== userId)); };
   const picker = useNativeAutocomplete({ items: candidates, query, onQuery: setQuery, inputRef, listRef,
     popoverRef: menuRef, label: t("verify.addOwner"), commitTab: false, highlightFirst: key.length > 0, open: searching,

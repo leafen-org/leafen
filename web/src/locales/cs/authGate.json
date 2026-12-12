@@ -95,7 +95,7 @@
   "setupTitle": "Vítejte v Leafenu",
   "setupBody": "Zvolte si jméno a můžete začít. Jako první tady máte tento Leafen na starost.",
   "setupBodyCode": "Zvolte si jméno, zadejte nastavovací kód a můžete začít. Jako první zde máte na starost tento Leafen.",
-  "setupBackupsOff": "Pravidelné zálohy jsou zatím vypnuté. Až budete uvnitř, zapněte je v Nastavení → Server → Zálohy.",
+  "setupBackupsOff": "Pravidelné zálohy jsou zatím vypnuté: až budete uvnitř, zapněte je v části Správa serveru → Zálohy.",
   "setupCode": "Nastavovací kód",
   "setupCodeRequired": "Zadejte nastavovací kód.",
   "setupCta": "Pokračovat",
@@ -109,6 +109,13 @@
   "passwordMismatch": "Hesla se neshodují.",
   "changePasswordCta": "Změnit heslo a pokračovat",
   "signOutInstead": "Odhlásit se",
+  "authorizationFailed": {
+    "title": "Aplikaci nelze připojit",
+    "client": "Aplikace neposlala ID klienta, nebo poslala ID, které na tomto serveru není zaregistrované. Dejte vědět vývojáři aplikace.",
+    "redirect": "Adresa, na kterou se má aplikace vrátit, chybí nebo pro ni není zaregistrovaná. Dejte vědět vývojáři aplikace.",
+    "capacity": "Tento server teď nemá místo pro další aplikaci agenta. Zkuste to později nebo se zeptejte správce serveru.",
+    "cancel": "Zrušit"
+  },
   "notionConsent": {
     "titlePending": "Připojit aplikaci",
     "title": "Připojit {{client}}",
@@ -201,7 +208,7 @@
     "later": "Později",
     "open": "Otevřít"
   },
-  "serverAdminSeesAll": "Správci tohoto serveru vidí vše na serveru.",
+  "serverAdminSeesAll": "Správci tohoto serveru spravují účty a způsob přihlašování a zálohují celý server.",
   "deviceCodeTitle": "Přihlášení kódem",
   "deviceCodeHint": "Na přihlášeném zařízení zvolte v postranním panelu název pracovního prostoru → Přidat zařízení a získáte kód a QR.",
   "deviceCodeNoDevice": "Nemáte přihlášené žádné zařízení?",
@@ -418,6 +425,7 @@
   "setupRestoreManual": "Při příštím spuštění se server otevře s obnoveným obsahem. Zavřete server nebo aplikaci a znovu je otevřete. Až bude zpět, tento prohlížeč se přihlásí jako účet vlastníka serveru.",
   "setupRestoreManualApp": "Server se při příštím spuštění otevře s obnoveným obsahem. Zavřete aplikaci a znovu ji otevřete. Jakmile bude znovu dostupný, tato aplikace se přihlásí pod účtem vlastníka serveru.",
   "setupRestoreClosed": "Tento server už je nastavený. Přihlaste se.",
+  "setupRestoreRefusedAtStart": "Zálohu se nepodařilo obnovit: při opětovném spuštění serveru tato verze nedokázala otevřít data obsažená v záloze, takže se nic neobnovilo. Vyberte jinou zálohu, nebo server nastavte bez zálohy.",
   "setupRestoreFolderUnreadable": "Tuto složku se nepodařilo načíst. Zkontrolujte celou cestu k ní.",
   "setupRestoreFolderUnreadableContainer": "Tuto složku se nepodařilo přečíst. Tento server běží v kontejneru, takže nedokáže přečíst cestu na tomto počítači. Zadejte cestu v {{folder}}, místě připojeném pro zálohy.",
   "setupRestoreFolderUnreadableDevice": "Tuto složku se nepodařilo přečíst. Vyberte ji znovu.",

@@ -50,6 +50,8 @@ function dbProperty(property: GraphProperty, index: number): DbProperty {
     position: index,
     config: property.config as PropertyConfig,
     sprintManaged: property.sprintManaged,
+    // Where its API lists it, which its formulas' editor lists it by (inPublicOrder).
+    ...(property.publicOrder !== undefined ? { publicOrder: property.publicOrder } : {}),
   };
 }
 
@@ -63,30 +65,34 @@ function graphProperty(property: DbProperty, current: GraphProperty): GraphPrope
 }
 
 /**
- * One property's settings, as Notion's "속성 편집" (seen 2026-09-30): the view
- * settings' property list and a database page's property menu open it.
+ * One property's settings: the view settings' property list and a database
+ * page's property menu open it.
  */
-export function DatabasePropertyEditPanel({ property, editing, focusName = false, layoutCard = false, layoutBuilder = false, rowPage = false, rollupForm = false, onClose }: {
+export function DatabasePropertyEditPanel({ property, editing, focusName = false, layoutCard = false, layoutBuilder = false, rowPage = false, rollupForm = false, onClose, onDuplicated }: {
   property: GraphProperty;
   editing: DatabasePropertyEditing;
   /** A rollup's small form alone, as its value opens it ("관계형", "속성", "계산"). */
   rollupForm?: boolean;
   /**
-   * A page layout builder's property: no copying or deleting, as Notion's — its card's moves follow in their place
-   * (seen 2026-11-01), or its menu holds them (seen 2026-12-05, RowPagePropertyMenu inLayoutBuilder).
+   * A page layout builder's property: no copying or deleting — its card's moves follow in their place, or its menu
+   * holds them.
    */
   layoutCard?: boolean;
   /**
    * In the page layout builder, a card's settings or a listed property's: no note under a number's display that every
-   * view follows, as Notion's there (seen 2026-12-06 at 1440, two databases at two times), where a view's column
-   * and a page's property menu keep it.
+   * view follows, where a view's column and a page's property menu keep it.
    */
   layoutBuilder?: boolean;
-  /** From a database page's property menu, which shows no view's column settings, as Notion's (seen 2026-11-06). */
+  /** From a database page's property menu, which shows no view's column settings. */
   rowPage?: boolean;
   /** Puts the caret in the name, as the page's "이름 바꾸기" does, or "select" all of a new one's. */
   focusName?: boolean | "select";
   onClose(): void;
+  /**
+   * After "속성 복제": the view settings it is docked in close, the copy
+   * beside its property in the table.
+   */
+  onDuplicated?(): void;
 }) {
   const {
     contextIdentity, dataSource, dataSources, properties, snapshotIdentity, view, writable, pagesById,
@@ -95,7 +101,7 @@ export function DatabasePropertyEditPanel({ property, editing, focusName = false
   const dbProperties = useMemo(() => properties.map(dbProperty), [properties]);
   const readRelated = editing.readRelated;
   useEffect(() => readRelated?.(), [readRelated]);
-  // On a phone they are Notion's sheet of white groups (DatabasePropertyPhoneEditScreen).
+  // On a phone they are a sheet of white groups (DatabasePropertyPhoneEditScreen).
   const phone = useSidebarLayout(true).phone;
   // A relation's settings name the database it reaches, on this page or another.
   const pages = useMemo(() => [
@@ -165,8 +171,9 @@ export function DatabasePropertyEditPanel({ property, editing, focusName = false
         const config = view ? tableConfigAfterDuplicate(view.config, [...properties, duplicate], property.id, duplicate.id) : null;
         onCommitProperties(propertiesAfterDuplicate(properties, property.id, duplicate, rowPage ? undefined : config?.propertyOrder));
         if (view && config && onUpdateView) onUpdateView({ ...view, config });
+        onDuplicated?.();
       } : undefined}
-      // Asked first, as the column's menu asks (Notion's, seen 2026-11-02 from the settings too).
+      // Asked first, as the column's menu asks.
       onDelete={writable && onDeleteProperty && !layoutCard ? (propertyId) => {
         void confirmPropertyDeletion({
           property: { id: property.id, type: property.type, dataSourceId: dataSource.id, config: property.config },

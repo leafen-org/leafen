@@ -93,7 +93,7 @@
   "setupTitle": "Willkommen bei Leafen",
   "setupBody": "Wähle deinen Namen, und schon bist du dabei. Als erste Person hier kümmerst du dich um dieses Leafen.",
   "setupBodyCode": "Wähle deinen Namen, gib den Einrichtungscode ein, und du bist dabei. Als erste Person hier verwaltest du dieses Leafen.",
-  "setupBackupsOff": "Geplante Backups sind vorerst deaktiviert. Sobald du drin bist, aktiviere sie unter Einstellungen → Server → Backups.",
+  "setupBackupsOff": "Geplante Backups sind vorerst ausgeschaltet: Sobald du eingerichtet bist, schalte sie unter Serververwaltung → Backups ein.",
   "setupCode": "Einrichtungscode",
   "setupCodeRequired": "Gib den Einrichtungscode ein.",
   "setupCta": "Weiter",
@@ -107,6 +107,13 @@
   "passwordMismatch": "Die beiden Passwörter stimmen nicht überein.",
   "changePasswordCta": "Passwort ändern und fortfahren",
   "signOutInstead": "Abmelden",
+  "authorizationFailed": {
+    "title": "App kann nicht verbunden werden",
+    "client": "Die App hat keine Client-ID gesendet oder eine, die bei diesem Server nicht registriert ist. Sag der Entwickler/-in der App Bescheid.",
+    "redirect": "Die Adresse, zu der die App zurückkehren möchte, fehlt oder ist für sie nicht registriert. Sag der Entwickler/-in der App Bescheid.",
+    "capacity": "Dieser Server hat derzeit keinen Platz für eine weitere Agent-App. Versuche es später erneut oder frage die Administrator/-in des Servers.",
+    "cancel": "Abbrechen"
+  },
   "notionConsent": {
     "titlePending": "App verbinden",
     "title": "{{client}} verbinden",
@@ -195,7 +202,7 @@
     "later": "Später",
     "open": "Öffnen"
   },
-  "serverAdminSeesAll": "Die Admins dieses Servers können alles auf dem Server sehen.",
+  "serverAdminSeesAll": "Die Administrator/-innen dieses Servers verwalten Konten und Anmeldungen und erstellen Backups des gesamten Servers.",
   "deviceCodeTitle": "Mit Code anmelden",
   "deviceCodeHint": "Wähle auf einem angemeldeten Gerät in der Seitenleiste den Workspace-Namen → „Gerät hinzufügen“, um Code und QR zu bekommen.",
   "deviceCodeNoDevice": "Kein Gerät angemeldet?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Der Server öffnet beim nächsten Start den wiederhergestellten Stand. Schließe den Server oder die App und öffne sie erneut. Sobald er wieder da ist, meldet sich dieser Browser als Serverbesitzer/-in an.",
   "setupRestoreManualApp": "Der Server öffnet beim nächsten Start den wiederhergestellten Stand. Schließe die App und öffne sie erneut. Sobald er wieder läuft, ist diese App als Serverbesitzer/-in angemeldet.",
   "setupRestoreClosed": "Dieser Server ist bereits eingerichtet. Melde dich an.",
+  "setupRestoreRefusedAtStart": "Das Backup konnte nicht wiederhergestellt werden: Beim erneuten Start des Servers konnte diese Version die im Backup enthaltenen Daten nicht öffnen, daher wurde nichts wiederhergestellt. Wähle ein anderes Backup oder richte diesen Server ohne Backup ein.",
   "setupRestoreFolderUnreadable": "Der Ordner konnte nicht gelesen werden. Überprüfe den vollständigen Pfad.",
   "setupRestoreFolderUnreadableContainer": "Der Ordner konnte nicht gelesen werden. Dieser Server läuft in einem Container und kann deshalb keinen Pfad dieses Computers lesen. Gib einen Pfad in {{folder}} ein, dem für Backups eingebundenen Ort.",
   "setupRestoreFolderUnreadableDevice": "Dieser Ordner konnte nicht gelesen werden. Wähle ihn erneut.",

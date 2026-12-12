@@ -1,5 +1,4 @@
-/* "고급", as Notion's (seen 2026-10-11, placed as its own 2026-11-14 at 1440
-   and 768): the invite step's head with its "‹" 8px in from the window's
+/* "고급": the invite step's head with its "‹" 8px in from the window's
    side, then its sections 16px apart, 12px in from the window's sides and
    ending 16px above its foot. A section's name is 12px/500 in the second
    grey 8px further in; under it its 48px rows (a 32px tile, the name 10px
@@ -9,9 +8,8 @@
   padding-inline-start: 8px;
 }
 
-/* Its parts 12px in from the window's sides, each inside the window: Notion's
-   agent row runs past its 456 window in Korean (469 wide at 1277, 2026-11-23;
-   off a phone's screen) and scrolls the screen sideways, which cuts the start
+/* Its parts 12px in from the window's sides, each inside the window: a
+   row running past the window would scroll the screen sideways, which cuts the start
    of every line once scrolled — an error line under it too. Here a row's name
    wraps in the room its value leaves (.advancedRow), so nothing scrolls. */
 .advancedBody {
@@ -35,7 +33,7 @@
 }
 
 /* A section of rules (page-level and property access): its name on the
-   26px line Notion's help mark holds (the mark left out), its rows straight
+   26px line a help mark would hold, its rows straight
    under it. */
 .advancedRules {
   gap: 0;
@@ -97,14 +95,14 @@ button.advancedRow:disabled .advancedTile {
   justify-content: space-between;
 }
 
-/* A phone's: the same menu's 300px laid in a whole sheet, as Notion's — its
+/* A phone's: the same menu's 300px laid in a whole sheet — its
    rows the sheet's own, in a group 300 less the sheet's 16px each side. */
 .agentGrantSheet {
   box-sizing: border-box;
   inline-size: min(300px, 100%);
 }
 
-/* A row's 32px tile, Notion's soft square, its 20px mark in the words' colour. */
+/* A row's 32px tile, a soft square, its 20px mark in the words' colour. */
 .advancedTile {
   display: inline-flex;
   flex: none;
@@ -120,7 +118,7 @@ button.advancedRow:disabled .advancedTile {
 /* A share row's words beside its value, one rule with the window's other rows
    (a name and its role, general access): the value stays whole at the row's
    end and the words take the rest. Here the words are a question, read whole:
-   on one line where it fits, as Notion's; too long for it, it goes on to a
+   on one line where it fits; too long for it, it goes on to a
    next line between words (a button's keep-all) and the row grows, rather
    than run past the window. It keeps at least 8em — eight letters or so a
    line — and where its value would leave it less (a phone, a narrow window,
@@ -172,10 +170,9 @@ button.advancedRow:disabled .advancedTile {
   margin-top: 4px;
 }
 
-/* "고급"'s count (ShareAdvancedCount), as Notion's at the window's foot and
-   its screen's head alike (seen 2026-11-16 in Chrome 1440 dark): 11px/500
-   words in Notion's blue on its faint blue, 2px 6px inside, radius 4 — 17×18
-   for "1" — 4px after "고급" (its rows' gap is 6px). */
+/* "고급"'s count (ShareAdvancedCount), at the window's foot and its screen's
+   head alike: 11px/500 words in the blue on its faint blue, 2px 6px inside,
+   radius 4 — 17×18 for "1" — 4px after "고급" (its rows' gap is 6px). */
 .advancedCount {
   margin-inline-start: -2px;
   padding: 2px 6px;

@@ -62,7 +62,7 @@ export function useAccountSecurity(
   const [setupCode, setSetupCode] = useState("");
   const [disableCode, setDisableCode] = useState("");
   const [recoveryConfirm, setRecoveryConfirm] = useState("");
-  // What a try said about the typed passwords or codes goes once one is typed again (2026-10-27).
+  // What a try said about the typed passwords or codes goes once one is typed again.
   const [error, setError] = useAttemptNotice<string>(passwordCurrent, passwordNew, passwordConfirm, setupCode, disableCode, recoveryConfirm);
   // Which password field a refusal is about, gone as the fields change (AccountPasswordSection marks it).
   const [passwordInvalid, setPasswordInvalid] = useAttemptNotice<"current" | "new" | "confirm">(passwordCurrent, passwordNew, passwordConfirm);

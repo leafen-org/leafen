@@ -14,10 +14,8 @@ import (
 // are one value (full_page_database_name.go), so the screen names that
 // source, wherever a view of it shows it ("↗ 〈원본〉"), as it names the page
 // — a name typed in the page's title or rename box at each key, before it is
-// saved (pageNameRecords.ts) — as Notion's head of a view linked to it
-// follows each letter in the same frame as the page's sidebar row (seen
-// 2026-12-07 in Chrome, two tabs at two times, the source renamed from its
-// sidebar row's rename box).
+// saved (pageNameRecords.ts) — so the head of a view linked to it follows
+// each letter in the same frame as the page's sidebar row.
 func databasePagesNamingSources(app core.App, pages []*pageResponse) {
 	byID := map[string]*pageResponse{}
 	for _, page := range pages {

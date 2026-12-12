@@ -69,6 +69,8 @@
   "keptChangeRefused": "Server bu cihazda saxlanılan dəyişikliyi qəbul etmədi, ona görə o, buradan silindi.",
   "dlpRefusedEdits": "Təşkilatınızın məlumat itkisinin qarşısının alınması siyasəti yazdığınızda həssas termini əngəlləyir, ona görə bu səhifə saxlanmır. Termini çıxarsanız, saxlanılacaq; o vaxta qədər yalnız bu cihazda qalır.",
   "dlpRefusedEditsInLine": "Təşkilatınızın məlumat itkisinin qarşısının alınması siyasəti “{{line}}” ilə başlayan sətirdə həssas termini əngəlləyir, ona görə bu səhifə saxlanmır. Həmin sətirdən termini çıxarsanız, saxlanılacaq; o vaxta qədər yalnız bu cihazda qalır.",
+  "heldNotice": "Saxlanmadı · Bu səhifədə təşkilatınızın blokladığı termin var",
+  "heldShowNotice": "Bildirişi göstər",
   "lockRefusedKept": "Burada edilən və göndərilə bilməyən dəyişikliklər silindi. Yazdıqlarınızı saxlamaq üçün kopyalayın.",
   "unsavedChanges": "Dəyişikliyiniz bu cihazda saxlanıla bilmədi və hələ yadda saxlanmayıb. Bu tabı açıq saxlayın — server və ya bu cihaz qəbul edə bildikdə yenidən göndəriləcək.",
   "copyRefusedEdits": "Kopyala",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} dəyişiklik növbəti dəfə onlayn olanda sinxronlaşacaq. O, bu cihazda saxlanılır.",
     "tipPending_other": "{{count}} dəyişiklik növbəti dəfə onlayn olanda sinxronlaşacaq. Onlar bu cihazda saxlanılır.",
     "tipReadOnly": "Serverə qoşulmamısınız. Yenidən qoşulur…",
-    "retryHint": "İndi qoşulmaq üçün basın"
+    "retryHint": "İndi qoşulmaq üçün basın",
+    "heldLabel": "Saxlanmadı",
+    "heldHint": "Bildirişi yenidən görmək üçün basın"
   },
   "offlineMark": {
     "title": "Serverə bağlantı yoxdur",

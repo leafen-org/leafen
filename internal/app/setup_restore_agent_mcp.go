@@ -15,7 +15,7 @@ import (
 // secret: every call carries the restore code as its argument, so the code
 // stays out of addresses and the logs that keep them. Without a good code a
 // call is refused; on a server set up already, every call says so. Its
-// fields are described in the words Settings › Backups and the restore
+// fields are described in the words Server admin › Backups and the restore
 // screen name them with (web/src/lib/backupPlaceFields.ts).
 
 const setupRestoreAgentMCPPath = apiRoot + "/setup/restore/mcp"

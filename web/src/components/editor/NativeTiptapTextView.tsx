@@ -17,13 +17,12 @@ import { TodoTaskLine } from "./TodoTaskChips";
 import styles from "./editorStyles.generated.module.css";
 
 /** Block chrome surrounds contentDOM; it never reads or replaces typed HTML. */
-// Blocks that name themselves while empty wherever the caret is, as Notion's
-// do (seen 2026-10-31; a toggle heading by its heading's name); an empty text
+// Blocks that name themselves while empty wherever the caret is (a toggle
+// heading by its heading's name); an empty text
 // line shows its hint only under the caret, so a line nested in one of these
-// doesn't take its parent's. An empty code block shows none, as Notion's.
+// doesn't take its parent's. An empty code block shows none.
 // An empty to-do shows its hint only on the caret's line, as a paragraph,
-// while a list item, a heading, a quote or a toggle shows its own always
-// (Notion's, seen 2026-11-08).
+// while a list item, a heading, a quote or a toggle shows its own always.
 const PLACEHOLDER_ALWAYS = new Set(["heading_1", "heading_2", "heading_3", "heading_4", "toggle_heading_1", "toggle_heading_2",
   "toggle_heading_3", "toggle_heading_4", "bulleted_list_item", "numbered_list_item", "quote", "callout", "toggle"]);
 
@@ -33,10 +32,14 @@ export function NativeTiptapTextView(props: NodeViewProps) {
   const engineFocused = useCaretInsideNode(props, code);
   const suggesting = useSuggestingMode().active;
   const textId = useId();
-  const direction = code ? "ltr" : block && TEXT_DIRECTION_BLOCK_TYPES.has(block.type) ? blockTextDirection(block.content) : undefined;
+  const words = props.node.textContent;
+  // A code block takes the way of its code's first letter, as dir="auto"
+  // finds it: code starting in Arabic or Hebrew stands from the right, its
+  // bar at its top left, each line still reading by its own words
+  // (CodeBlock); empty or starting in Latin letters, from the left.
+  const direction = code ? wordsDirection(words) : block && TEXT_DIRECTION_BLOCK_TYPES.has(block.type) ? blockTextDirection(block.content) : undefined;
   // A line with no letter of its own reads as the line above it where the
   // app reads from the right, set as its `dir` (nativeTiptapLineWay.ts).
-  const words = props.node.textContent;
   const wordless = useWordlessLineDirection(props.editor, props.getPos, direction === "auto" && !wordsNameDirection(words));
   // The way its words read, found as dir="auto" finds it, for the CSS that
   // sets its marks' sides and arrows (styles.css --inline-sign, a quote's
@@ -50,9 +53,8 @@ export function NativeTiptapTextView(props: NodeViewProps) {
   // not the pre-wrap Tiptap puts on every node view's text (2026-11-09: wrap
   // off still wrapped while edited, and showed through the resting copy).
   // A heading's line is a heading of the page, a level under its title's
-  // (h1), as Notion's are h2 to h5 for headings 1 to 4, toggle headings too
-  // (seen 2026-12-02, two tabs): a screen reader goes from one to the next,
-  // here and on a published page alike.
+  // (h1): h2 to h5 for headings 1 to 4, toggle headings too, so a screen
+  // reader goes from one to the next, here and on a published page alike.
   const level = block ? /^(?:toggle_)?heading_([1-4])$/u.exec(block.type)?.[1] : undefined;
   const tag = code ? "code" : level ? `h${Number(level) + 1}` as "h2" | "h3" | "h4" | "h5" : "div";
   const editable = <NodeViewContent<"code" | "div" | "h2" | "h3" | "h4" | "h5"> as={tag} className={styles.editable}
@@ -65,19 +67,19 @@ export function NativeTiptapTextView(props: NodeViewProps) {
     data-slash-hint={block.type === "paragraph" ? "true" : undefined}
     data-empty={props.node.content.size === 0 ? "true" : "false"}
     // A block suggested after this one ends this one in a blue "⏎", one
-    // suggestion with it, as Notion's (seen 2026-09-29), unless the line
+    // suggestion with it, unless the line
     // ends in that suggestion's own text; settling the suggestion here takes
     // it away at the press (SettlingSuggestionMarks).
     data-suggested-break={suggestedBreak ? "true" : undefined}
     data-suggested-break-by={suggestedBreak?.id} data-suggested-split={suggestedBreak?.split ? "true" : undefined}
     // A block suggested in names itself and marks its list in the suggestion's blue (EditorInlineDecorations.module.css).
     data-suggested-block={typeof block.content.suggestionId === "string" && block.content.suggestionId ? "true" : undefined}
-    // A line straight in blocks a button inserts asks for "/" to insert, as
-    // Notion's (seen 2026-11-08: "/를 눌러 블록을 삽입하세요"), and so does any
+    // A line straight in blocks a button inserts asks for "/" to insert
+    // ("/를 눌러 블록을 삽입하세요"), and so does any
     // empty text line under the caret while suggesting, where "/" lists the
-    // text blocks it suggests (seen 2026-11-18, a page and a database page).
+    // text blocks it suggests (a page and a database page alike).
     // An empty to-do says what its "@" does, in English on a Korean screen
-    // too (Notion's, seen 2026-11-08/09), where a mention can be made.
+    // too, where a mention can be made.
     data-placeholder={adapter.readOnly && !suggesting ? undefined : block.id === adapter.pagePlaceholderBlockId && !suggesting
       ? blockItemText("block.pagePlaceholder")
       : block.type === "paragraph" && (suggesting || block.parentId && graphIndex.byId.get(block.parentId)?.type === "template")
@@ -88,15 +90,15 @@ export function NativeTiptapTextView(props: NodeViewProps) {
   // (EditorText .toggleCaret[data-empty]).
   const emptyToggle = toggle && !graphIndex.children.get(block.id)?.length;
   // A callout's icon stands at the frame's start and only its text finds its
-  // direction, as Notion's (seen 2026-11-09 in Hebrew: an English callout's
-  // icon on the right); one set to a direction turns over whole.
+  // direction (an English callout's icon on the right in a Hebrew frame);
+  // one set to a direction turns over whole.
   const ownWords = block.type === "callout" && direction === "auto";
-  const body = code ? <CodeBlock adapter={adapter} block={block} editable={editable} engineFocused={engineFocused} />
+  const body = code ? <CodeBlock adapter={adapter} block={block} editable={editable} engineFocused={engineFocused} reads={reads === "rtl" ? "rtl" : "ltr"} />
     : block.type === "quote" ? <blockquote className={styles.quote} data-size={quoteSize(block) ?? undefined}>{editable}</blockquote>
     : block.type === "callout" ? <div className={styles.callout}><span contentEditable={false}><CalloutIcon adapter={adapter} block={block} /></span>
       <div className={styles.calloutContent} dir={ownWords ? wordless ?? "auto" : undefined} data-reads={ownWords ? reads : undefined}>{editable}</div></div>
     : block.type === "to_do" ? <div className={styles.todo} data-checked={block.content.checked === true}>
-      {/* Named by its own line's words, as Notion's (seen 2026-11-19: aria-labelledby its text, no label or
+      {/* Named by its own line's words (aria-labelledby its text, no label or
           tooltip of its own; an empty to-do's box has an empty name). */}
       <input type="checkbox" contentEditable={false} checked={block.content.checked === true} disabled={adapter.readOnly}
         aria-labelledby={textId}

@@ -1,8 +1,7 @@
-/* A condition's option or people search (AutomationConditionPicks.tsx), as
-   Notion's (seen 2026-11-17 in Chrome at 1440 and on a Galaxy A90 at 411).
-   On a desktop a field 4px and 6px in on a faint tint, 28px high with no
-   chip; on a phone the screen's search group's own 14px and 16px in, 52px.
-   The chips wrap with their gaps after and under each, the words centred on
+/* A condition's option or people search (AutomationConditionPicks.tsx). On
+   a desktop a field 4px and 6px in on a faint tint, 28px high with no chip;
+   on a phone the screen's search group's own 14px and 16px in, 52px. The
+   chips wrap with their gaps after and under each, the words centred on
    their line taking what is left of it (60px at least), and "ⓧ" at the
    field's end on the first line. */
 .field {
@@ -163,7 +162,7 @@
   background: var(--bg-hover);
 }
 
-/* An option's "×" in the secondary icons' grey (Notion's fill rgb(173, 169, 163) dark, rgb(142, 139, 134) light). */
+/* An option's "×" in the secondary icons' grey (rgb(173, 169, 163) dark, rgb(142, 139, 134) light). */
 .option > button {
   color: var(--icon-secondary);
 }
@@ -198,7 +197,7 @@
   cursor: pointer;
 }
 
-/* The pointer's row and the keys' row (useConditionListKeys) on Notion's
+/* The pointer's row and the keys' row (useConditionListKeys) on a faint
    .055 ground; a dimmed one, though the keys' under "모든 옵션", shows none. */
 .personRow:not([data-phone]):hover:not(:disabled),
 .personRow[data-lit]:not(:disabled) {
@@ -237,8 +236,8 @@
 }
 
 /* The desktop's people, a pixel apart, 4px more above and below them than
-   an option list's rows (Notion's: "모든 옵션" 41px over the first person, 37
-   over the first option; the last person 8px over the window's foot). */
+   an option list's rows ("모든 옵션" 41px over the first person, 37 over the
+   first option; the last person 8px over the window's foot). */
 .people {
   display: flex;
   flex-direction: column;
@@ -246,9 +245,8 @@
   padding-block: 4px;
 }
 
-/* A card's people (ConditionSentencePeople), as Notion's (seen 2026-11-18 in
-   Chrome at 1440): a 20px face 6px from the name, 4px apart, on the line's
-   20px. */
+/* A card's people (ConditionSentencePeople): a 20px face 6px from the name,
+   4px apart, on the line's 20px. */
 .sentencePeople {
   display: inline-flex;
   align-items: center;

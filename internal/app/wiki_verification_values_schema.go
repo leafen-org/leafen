@@ -1,7 +1,7 @@
 package app
 
 // A wiki page's verification is the value of its wiki's Verification
-// property, as Notion's is, and its owners the values of the wiki's Owner
+// property, and its owners the values of the wiki's Owner
 // property. A wiki's data source names those two properties. The page record
 // follows the verification value, as its title follows the title value, so
 // search, mentions and the sidebar read it as any page's: each new value

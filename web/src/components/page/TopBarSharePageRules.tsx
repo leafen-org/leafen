@@ -21,6 +21,7 @@ import { soleRuleProperty } from "./topBarShareModel";
 import { styles } from "./topBarStyles";
 import advanced from "./TopBarShareAdvanced.module.css";
 import rulesStyles from "./TopBarSharePageRules.module.css";
+import { GuideHelpButton } from "@/components/GuideHelp";
 
 /** How the share window reads and changes a database page's rules. */
 export type PageRulesAccess = {
@@ -35,17 +36,15 @@ type RuleRole = "view" | "comment" | "edit";
 const RULE_ROLES: PublicMutationRole[] = [publicMutationRoles.edit, publicMutationRoles.comment, publicMutationRoles.view];
 
 /**
- * "페이지 수준 사용 권한" in a database's "고급", as Notion's (seen
- * 2026-10-12): each rule's line — its property and role, whose menu also
+ * "페이지 수준 사용 권한" in a database's "고급": each rule's line — its property and role, whose menu also
  * deletes it — then "새 규칙 추가" (with an example while there is none),
  * which opens a 308px window to choose a person property — or "생성자",
  * which every database offers; the only one left comes chosen
- * (soleRuleProperty) — and a role and "규칙 생성하기". Notion's
- * help mark beside the heading is left out.
+ * (soleRuleProperty) — and a role and "규칙 생성하기".
  */
 export function TopBarSharePageRules({ rules: rulesAccess, disabled, canAdd = true, heldOnly = false }: {
   rules: PageRulesAccess; disabled: boolean;
-  /** Whether rules are added here: a database's page; a person's page shows People's own alone, as Notion's. */
+  /** Whether rules are added here: a database's page; a person's page shows People's own alone. */
   canAdd?: boolean;
   /** A page that takes no new rule, a wiki's: the section shows only the rules it holds, none of it while it holds none. */
   heldOnly?: boolean;
@@ -84,7 +83,10 @@ export function TopBarSharePageRules({ rules: rulesAccess, disabled, canAdd = tr
   const free = (rules?.properties ?? []).filter(property => !used.has(key(property)));
   if (heldOnly && !rules?.rules.length && !error) return null;
   return <>
-    <div className={parts.label}>{t("pageLevelAccess")}</div>
+    {/* On a computer the guide's "?" stands at the heading's end. */}
+    {parts.phone ? <div className={parts.label}>{t("pageLevelAccess")}</div> : <div className={`${parts.label} ${rulesStyles.labelWithHelp}`}>
+      {t("pageLevelAccess")}<span className={rulesStyles.labelHelp}><GuideHelpButton place="databaseRules" words="help" faint /></span>
+    </div>}
     {(rules?.rules ?? []).map(rule => {
       const property = rules?.properties.find(candidate => key(candidate) === key(rule));
       if (!property) return null;
@@ -93,7 +95,7 @@ export function TopBarSharePageRules({ rules: rulesAccess, disabled, canAdd = tr
         readOnly={rule.fixed === true} more={more} removeMark={more}
         onChange={role => void change({ action: "update", ruleId: rule.id, role: role as RuleRole })}
         onRemove={() => void change({ action: "delete", ruleId: rule.id })} />;
-      // A phone's rule reads as a person's line, as Notion's (read 2026-11-18 on a Galaxy A90's Chrome at 411):
+      // A phone's rule reads as a person's line:
       // the property's mark in its tile, the name over its role, and "⋯" opening "사용 권한 변경" with "권한 규칙 삭제"
       // under a bin; People's own rule, which is fixed, has no "⋯".
       return parts.phone ? <div key={rule.id} className={rulesStyles.phoneRule} data-share-page-rule={rule.role}>
@@ -103,7 +105,7 @@ export function TopBarSharePageRules({ rules: rulesAccess, disabled, canAdd = tr
       </div> : <div key={rule.id} className={parts.row} data-share-page-rule={rule.role}>
         {parts.icon(<PropertyTypeIcon type={property.type} size="regular" />)}
         <span className={rulesStyles.ruleName}>{name}</span>
-        {/* People's own rule is fixed: its role as words, no menu, as Notion's (people_database_page_rule.go). */}
+        {/* People's own rule is fixed: its role as words, no menu (people_database_page_rule.go). */}
         {picker(false)}
       </div>;
     })}
@@ -126,11 +128,10 @@ export function TopBarSharePageRules({ rules: rulesAccess, disabled, canAdd = tr
 
 /**
  * The rule sections' parts (page-level and property access), a phone's as
- * Notion's phone "고급" sheet draws them (seen 2026-11-15 at 402pt): the
+ * a phone's "고급" sheet draws them: the
  * heading 15px, "새 규칙 추가" 52px with a 40px tile at the section's edge and
  * no example under it, and a rule's line with its icon in a grey tile. The
  * property section's lines are 40px, 6px over and under, their words 17px
- * (read 2026-11-18 on a Galaxy A90's Chrome at 411 in a Business database).
  */
 export function useRuleParts(section: "page" | "property" = "page") {
   const { phone } = useSidebarLayout(true);
@@ -157,7 +158,7 @@ function RuleCreator({ anchor, properties, onClose, onCreate }: {
   const { t } = useTranslation("topBar");
   const menu = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<PublicMutationRuleProperty | null>(() => soleRuleProperty(properties));
-  // Lit only once pressed: the one it starts on is ticked, not lit (Notion's, 2026-11-18).
+  // Lit only once pressed: the one it starts on is ticked, not lit.
   const [pressed, setPressed] = useState(false);
   const [role, setRole] = useState<RuleRole>("edit");
   const placement = usePopoverPlacement(menu, (size, viewport) => placeAround(
@@ -168,11 +169,8 @@ function RuleCreator({ anchor, properties, onClose, onCreate }: {
   // go round the properties and then two stops that show nothing — the role
   // and "규칙 생성하기" — so the first ↓ lights the first property, ↑ from none
   // and ↓ past the last property light nothing, and ↓ from the last stop is
-  // back at the first — as Notion's (measured 2026-11-16 in Chrome at 1440 on
-  // a database's share › 고급, three tabs at 07:4x, 08:0x and 08:2x, no
-  // script in the page before the press, one letter typed after it; the
-  // round seen in the last two). Opened with Enter its first property is lit
-  // at once, as Notion's was the one time it was seen (07:4x).
+  // back at the first. Opened with Enter its first property is lit
+  // at once.
   const keysNow = useOpenedFromKeyboard();
   const [byKeys] = useState(keysNow);
   const placed = placement !== null;

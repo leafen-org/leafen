@@ -10,6 +10,8 @@
   "editProperty": "Изменить свойство",
   "verified": "Подтверждено",
   "verifiedUntil": "До {{date}}",
+  "verifiedForTip": "Подтверждено: <name>{{name}}</name>, с {{start}} по {{end}} ({{time}})",
+  "verifiedOnTip": "Подтверждено {{date}}: <name>{{name}}</name>",
   "verificationFilterVerified": "Подтверждено",
   "verificationFilterExpired": "Срок истёк",
   "verificationFilterEmpty": "Пусто",

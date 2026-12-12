@@ -5,7 +5,7 @@
    label composes it (scripts/check-button-line.mjs). The line is whole
    pixels, Leafen's 1.5 rounded: Chrome puts the part of a line's spare
    height above its words down to a whole pixel, so a line of 19.6px — a band's
-   1.4 of 14px — sat the words 1.5px high (2026-11-12). A class composing it
+   1.4 of 14px — sat the words 1.5px high. A class composing it
    leaves line-height alone (no font shorthand), or takes the line back. */
 .line {
   display: inline-flex;

@@ -28,7 +28,7 @@ export type ListHierarchyInput<Row extends ListHierarchySource> = {
   expandedRowIds: ReadonlySet<string>;
   rows: readonly Row[];
   subitemsEnabled: boolean;
-  /** Whether an open row ends with "New sub-item", as Notion's list (seen 2026-10-11). */
+  /** Whether an open row ends with "New sub-item". */
   subitemAdds?: boolean;
 };
 
@@ -126,16 +126,14 @@ export type ListOperationHandlers<Context extends ListOperationContext, Result> 
 };
 
 /**
- * A view's operations by request key. A read, or a press that makes
- * something and moves on (a row, a property, a template), runs once per key
- * while it is current (`run`): pressed again before it ends, the press is
- * the same one. A write (`write`) is never refused nor held for another of
- * its key still out: it shows at once and goes as made, and the outbox sends
- * a page's writes in the order made, so one made before the last is answered
- * builds on it and both are kept (2026-11-19, at a 5 s round trip: a board's
- * second group's "숨기기" waited 5.6 s for the first group's, and a second
- * card sent to the trash right after the first stayed, its press dropped).
- * Either answers the screen only while the context it was made in is current.
+ * A view's operations by request key. A read, or a press that makes something
+ * and moves on (a row, a property, a template), runs once per key while it is
+ * current (`run`): pressed again before it ends, the press is the same one. A
+ * write (`write`) is never refused nor held for another of its key still out:
+ * it shows at once and goes as made, and the outbox sends a page's writes in
+ * the order made, so one made before the last is answered builds on it and
+ * both are kept. Either answers the screen only while the context it was made
+ * in is current.
  */
 export function createListOperationCoordinator() {
   const pending = new Map<string, ListOperationContext>();
@@ -194,11 +192,7 @@ export function listCompletionBinding(props: DbProperty[], view: DbView, bounds:
 /**
  * A list row's properties on each side of its title, in the view's order:
  * those the view lists before its title show before it, the rest at the
- * row's end, as Notion's list (seen 2026-11-12: a view the API gave status,
- * URL, select and number without its title reads them in that order before
- * the title, which the view keeps after them; given the title second, the
- * status before it and the rest at the end). The row's checkbox property
- * shows as its checkbox instead.
+ * row's end. The row's checkbox property shows as its checkbox instead.
  */
 export function listRowSides(visible: readonly DbProperty[], completionPropertyId?: string) {
   const titleAt = visible.findIndex((property) => property.type === "title");

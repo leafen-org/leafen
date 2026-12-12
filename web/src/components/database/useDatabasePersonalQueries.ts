@@ -102,8 +102,7 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
     // The view as saved, whose filters and sorts a write keeps unless it
     // changes them: none where no filter or sort is the viewer's own, nor for
     // a view still being made, as a linked view's chosen copy, which takes
-    // them for everyone (2026-11-02: a copy's sort came as the viewer's own,
-    // with "모두에게 저장").
+    // them for everyone.
     const savedOf = (view: GraphView) => {
       const saved = latest.current.views.find((candidate) => candidate.id === view.id);
       return enabled && saved && !askingLinkedViewHere(saved) ? saved : undefined;
@@ -125,12 +124,9 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
       },
     };
     // Rows moved in a sorted view keeping its own order ask whether its sorts
-    // go (sortedViewDrop.ts): "제거" takes them off for everyone as a step of
-    // ⌘Z after the move's own, and the viewer's own sorts with them, which, as
-    // a viewer's own sorts set from the toolbar, no step brings back. Notion's
-    // saved sort came back at the first ⌘Z and the order at the second (seen
-    // 2026-11-24 in two tabs); its viewer's own sort taken off stayed off, the
-    // first ⌘Z putting the order back (seen once).
+    // go (sortedViewDrop.ts): "제거" takes them off for everyone as a step of ⌘Z
+    // after the move's own, and the viewer's own sorts with them, which, as a
+    // viewer's own sorts set from the toolbar, no step brings back.
     const removeSorts = (placed: GraphView) => {
       const base = savedOf(placed) ?? latest.current.views.find(({ id }) => id === placed.id) ?? placed;
       if (viewShowsSorted(base)) void writer.updateView({ ...base, config: { ...base.config, rowOrder: placed.config.rowOrder, sorts: [] } }, () => true, true);
@@ -145,7 +141,7 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
       if (placed && viewShowsSorted(view)) void askRemoveSortAfterDrop().then((remove) => { if (remove) removeSorts(placed); });
       return moved;
     };
-    // A row a row's "+" made beside it in such a view asks the same, as Notion's
+    // A row a row's "+" made beside it in such a view asks the same
     // (sortedViewDrop.ts): `view`, the view as shown with the row placed there
     // in its own order; "제거" leaves it standing there. True when it asks.
     wrapped.rowMadeBeside = (view) => {
@@ -170,9 +166,8 @@ export function useDatabasePersonalQueries<Table extends ViewWriter, Board exten
     return own ? { ...view, config: withViewQuery(view.config, own) } : view;
   }, [queries]);
 
-  // "모두에게 필터가 저장되었습니다. · 실행 취소", as Notion's (seen
-  // 2026-11-03, for sorts too); undoing saves the view as it was and gives
-  // the viewer their own filters and sorts back.
+  // "모두에게 필터가 저장되었습니다. · 실행 취소"; undoing saves the view as it was and
+  // gives the viewer their own filters and sorts back.
   const saveForEveryone = useCallback((viewId: string) => {
     const writer = tableAdapter ?? boardAdapter ?? timelineAdapter;
     const saved = latest.current.views.find((view) => view.id === viewId);

@@ -46,9 +46,7 @@ export function formatVerifiedTime(value: string) {
 
 /**
  * The ready period a verification runs for — 90, 30 or 7 days from
- * today, or none — checked in its "만료일" list as Notion's is (seen
- * 2026-11-30: "30일 동안" checked after it was chosen, "무기한" with no end,
- * none after a day picked).
+ * today, or none — checked in its "만료일" list.
  */
 export function periodOf(expiresAt: string) {
   if (!expiresAt) return "indefinite";
@@ -64,8 +62,8 @@ export function formatMenuDay(day: string) {
   }).format(new Date(year, month - 1, date));
 }
 
-// As Notion's "페이지 인증" menu (seen 2026-10-01): ready periods from today, then indefinitely
-// and a day picked; pressed open, no period lit until the pointer or an arrow comes (2026-11-16).
+// Ready periods from today, then indefinitely
+// and a day picked; pressed open, no period lit until the pointer or an arrow comes.
 export const VERIFY_PERIOD_DAYS = [90, 30, 7] as const;
 export const VERIFY_PERIODS = ["90", "30", "7", "indefinite", "choose"];
 
@@ -85,7 +83,7 @@ export function MenuGlyph({ name }: { name: "alarm" | "infinity" | "calendar" })
 }
 
 /**
- * The periods a verification runs for, as Notion's "페이지 인증" menu and its
+ * The periods a verification runs for, as the "페이지 인증" menu and its
  * "인증됨" menu's "만료일" list both show them: 90, 30 and 7 days, each with
  * the day it ends under it, then 무기한 and 날짜 선택. The one a verification
  * runs for now is checked at the row's end.

@@ -6,14 +6,13 @@ import { Children, cloneElement, isValidElement, type ReactNode, type SVGProps }
 // weight and glyph name.
 
 /**
- * The sizes an icon comes in, by what it is for, as Notion's measured
- * (baseline "화면 규격 — 아이콘", 2026-10-06/07): most tools 20px, a page's
+ * The sizes an icon comes in, by what it is for: most tools 20px, a page's
  * own icon 18px, a row's "+" and "…" 16px, a button by a page's title or a
  * section's chevron 14px, a row's disclosure 12px. A screen names one of
  * these; no screen sets its own number.
  */
 export const ICON_SIZES = {
-  /** A mark on a face's corner, as Notion's suggestion's pencil (10px, seen 2026-11-15). */
+  /** A mark on a face's corner, as a suggestion's pencil (10px). */
   badge: 10,
   /** A row's disclosure, a toggle's triangle. */
   micro: 12,
@@ -31,11 +30,11 @@ export const ICON_SIZES = {
   large: 24,
   /** A dialog's own mark above its title. */
   mark: 26,
-  /** An account card's mark above its title, as Notion's (32px, seen 2026-10-30). */
+  /** An account card's mark above its title (32px). */
   card: 32,
-  /** A window's state in place of its contents, its mark over the words, as Notion's share sheet offline (36px, seen 2026-12-03). */
+  /** A window's state in place of its contents, its mark over the words, as the share sheet offline (36px). */
   state: 36,
-  /** An empty page's picture over its words, as Notion's "내 작업" (48px, seen 2026-11-08), its lines grown with it (PICTURE_LINE). */
+  /** An empty page's picture over its words, as "내 작업"'s (48px), its lines grown with it (PICTURE_LINE). */
   empty: 48,
 } as const;
 
@@ -53,8 +52,8 @@ export type LeafenIconProps = Omit<SVGProps<SVGSVGElement>, "size"> & {
    */
   pixels?: number;
   /**
-   * Phosphor-backed icons draw their lines as Notion's (opticalLine):
-   * "regular" from 18px, and below it "regular" outlined to Notion's small
+   * Phosphor-backed icons draw their lines to the set's own (opticalLine):
+   * "regular" from 18px, and below it "regular" outlined to the small
    * marks' lines. "fill" and the rest may be asked for, and are drawn as
    * asked. Hand-authored `IconSvg` glyphs keep their own stroke.
    */
@@ -66,20 +65,20 @@ export type LeafenIconProps = Omit<SVGProps<SVGSVGElement>, "size"> & {
   line?: number;
   /**
    * Where the glyph is drawn in its box instead (glyphFrameViewBox): a mark
-   * drawn to Notion's measure for the same mark, as a property's type is.
+   * drawn to a measure of its own, as a property's type is.
    */
   frame?: GlyphFrame;
   /**
    * Its box as wide as its glyph's own (`glyphWidth`, a 16px box's), its
-   * height the size's, as Notion's small marks are drawn beside a button's
-   * words (filterSmall 12.61×16, plusSmall 10.52×16, seen 2026-11-12); with
-   * a `frame`, as wide as the frame's Notion ink.
+   * height the size's, as small marks are drawn beside a button's words (a
+   * filter's 12.61×16, a plus's 10.52×16); with a `frame`, as wide as the
+   * frame's target ink.
    */
   trim?: boolean;
   /**
    * The glyph's own width in a 16px box that `trim` keeps, where a screen
-   * draws a mark as Notion draws its own there (the search filters' marks,
-   * seen 2026-11-14); an icon that knows its Notion width keeps its own.
+   * draws a mark trimmed to its glyph (the search filters' marks); an icon
+   * that knows its own width keeps it.
    */
   glyphWidth?: number;
 };
@@ -91,30 +90,29 @@ function trimmedView(origin: number, span: number, glyphWidth: number) {
 }
 
 /**
- * A glyph's painted extent as drawn and where Notion paints the same mark,
- * each [x, y, width, height] on a 20 box: the glyph is moved and scaled,
+ * A glyph's painted extent as drawn and the extent it is to fill (the
+ * target), each [x, y, width, height] on a 20 box: the glyph is moved and scaled,
  * across and down apart, to fill the second, its lines with it.
  */
 export type GlyphFrame = {
   drawn: readonly [number, number, number, number];
-  notion: readonly [number, number, number, number];
+  target: readonly [number, number, number, number];
 };
 
 /**
  * The view that draws a glyph's frame, on a view of `span` units from
  * (`origin`, `origin`). Trimmed to an icon `trimTo` px high, its box is as
- * wide as Notion's ink, which fills it across, as Notion trims a mark to its
- * glyph (the settings search's magnifyingGlassSmall, 12.45×16, seen
- * 2026-11-21).
+ * wide as the target ink, which fills it across, so a mark trimmed to its
+ * glyph sits close to its words (the settings search's magnifier, 12.45×16).
  */
 function glyphFrameViewBox(frame: GlyphFrame, origin: number, span: number, trimTo?: number) {
-  const [dx, dy, dw, dh] = frame.drawn, [nx, ny, nw, nh] = frame.notion;
-  const sx = nw / dw, sy = nh / dh, unit = span / 20;
-  const left = trimTo === undefined ? nx : 0, across = trimTo === undefined ? 20 : nw;
+  const [dx, dy, dw, dh] = frame.drawn, [tx, ty, tw, th] = frame.target;
+  const sx = tw / dw, sy = th / dh, unit = span / 20;
+  const left = trimTo === undefined ? tx : 0, across = trimTo === undefined ? 20 : tw;
   return {
-    viewBox: [origin + (dx - left / sx) * unit, origin + (dy - ny / sy) * unit, (across / sx) * unit, (20 / sy) * unit]
+    viewBox: [origin + (dx - left / sx) * unit, origin + (dy - ty / sy) * unit, (across / sx) * unit, (20 / sy) * unit]
       .map((value) => Math.round(value * 1000) / 1000).join(" "),
-    ...(trimTo === undefined ? {} : { width: Math.round(((trimTo * nw) / 20) * 1000) / 1000 }),
+    ...(trimTo === undefined ? {} : { width: Math.round(((trimTo * tw) / 20) * 1000) / 1000 }),
     ...(Math.abs(sx - sy) > 0.001 ? { preserveAspectRatio: "none" } : {}),
   };
 }
@@ -123,23 +121,23 @@ function glyphFrameViewBox(frame: GlyphFrame, origin: number, span: number, trim
  * A Phosphor glyph's frame for a size below 18px, where its regular is drawn
  * with an outline (opticalLine) that grows what it paints by half the
  * outline on every side: the drawn extent grown by the outline the frame's
- * own view gives it, so the ink painted, lines and all, lands on Notion's.
+ * own view gives it, so the ink painted, lines and all, lands on the target.
  * Both are square here, as a frame drawn across and down alike.
  */
 export function outlinedFrame(frame: GlyphFrame): GlyphFrame {
-  const [dx, dy, dw, dh] = frame.drawn, nw = frame.notion[2];
-  // The view is 256·D/nw units high for a painted width D (20 units), its
-  // outline SMALL_LINE·256·D/nw − 16 units, of which 20/256 adds to D.
-  const painted = (dw - 1.25) / (1 - (SMALL_LINE * 20) / nw);
+  const [dx, dy, dw, dh] = frame.drawn, tw = frame.target[2];
+  // The view is 256·D/tw units high for a painted width D (20 units), its
+  // outline SMALL_LINE·256·D/tw − 16 units, of which 20/256 adds to D.
+  const painted = (dw - 1.25) / (1 - (SMALL_LINE * 20) / tw);
   const grow = (painted - dw) / 2;
-  return { drawn: [dx - grow, dy - grow, dw + 2 * grow, dh + 2 * grow], notion: frame.notion };
+  return { drawn: [dx - grow, dy - grow, dw + 2 * grow, dh + 2 * grow], target: frame.target };
 }
 
 /**
  * An icon its caller made at one size, drawn at another: a row that shows
  * its icons larger than they were asked for (a phone sheet's 22px) redraws
- * them at that size, so their lines keep that size's weight, as Notion's
- * phone rows (seen 2026-11-11), rather than thickening as a smaller icon
+ * them at that size, so their lines keep that size's weight, rather than
+ * thickening as a smaller icon
  * blown up by its box would. A mark wrapped around an icon (an unsaved dot
  * over it) has the icon inside redrawn; what is not a sized icon is left as
  * it is.
@@ -152,25 +150,24 @@ export function iconAtSize(icon: ReactNode, size: LeafenIconSize): ReactNode {
 }
 
 /**
- * Notion's small marks (its 14 and 16px glyphs, drawn on a 16px grid) have
- * lines 1.3px at 16px that scale with their size, 1.12px at 14 (seen
- * 2026-11-14: checkmarkSmall, plusSmall, filterSmall, slidersSmall 1.3,
- * xMarkSmall and arrowChevronSingleDownSmall at 14px 1.12); its 20px glyphs'
- * are about 1.25px. Phosphor draws its regular lines 16 of its 256 units,
- * Notion's at 20px, and its bold 24, half again too heavy at 16px. So below
- * 18px its regular is drawn with an outline of its own colour that takes the
- * lines to Notion's 1.3px of 16 (20.8 of 256 units), scaling with the size as
- * Notion's do, however much larger or smaller its view draws the glyph (an
- * ✕ drawn larger keeps Notion's xMarkSmall line).
+ * The small marks (14 and 16px glyphs, drawn on a 16px grid) have lines
+ * 1.3px at 16px that scale with their size, 1.12px at 14 (a check, a plus, a
+ * filter and sliders at 16 1.3, an ✕ and a down chevron at 14px 1.12); the
+ * 20px glyphs' are about 1.25px. Phosphor draws its regular lines 16 of its
+ * 256 units, right at 20px, and its bold 24, half again too heavy at 16px.
+ * So below 18px its regular is drawn with an outline of its own colour that
+ * takes the lines to 1.3px of 16 (20.8 of 256 units), scaling with the size,
+ * however much larger or smaller its view draws the glyph (an ✕ drawn larger
+ * keeps the small ✕'s line).
  */
 const SMALL_LINE = 1.3 / 16;
 
-/** Whether Notion draws a mark this many px across from its 16px set (below 18px) rather than its 20px one. */
+/** Whether a mark this many px across is drawn from the 16px set (below 18px) rather than the 20px one. */
 export function smallMark(pixels: number): boolean {
   return pixels < 18;
 }
 
-/** Phosphor's weight, and the outline added to it, whose lines come nearest Notion's at a size, on a view `viewSpan` units high. */
+/** Phosphor's weight, and the outline added to it, whose lines come nearest the set's own at a size, on a view `viewSpan` units high. */
 function opticalLine(pixels: number, viewSpan: number): { weight: PhosphorIconProps["weight"]; outline: number } {
   const outline = Math.round((SMALL_LINE * viewSpan - 16) * 100) / 100;
   return { weight: "regular", outline: !smallMark(pixels) || outline <= 0 ? 0 : outline };
@@ -202,11 +199,11 @@ export function PhosphorIconSvg({
 }: LeafenIconProps & {
   icon: PhosphorIcon;
   glyph?: string;
-  /** The glyph's own width in a 16px box, Notion's for the same mark, which `trim` keeps. */
+  /** The glyph's own width in a 16px box, which `trim` keeps. */
   glyphWidth?: number;
   /**
    * How much larger than Phosphor draws it a glyph is drawn in its box, to
-   * Notion's measure for the same glyph: above 1 for the ones Phosphor
+   * match the set's other marks: above 1 for the ones Phosphor
    * leaves wide margins around (X), below 1 for its ✕ in a circle.
    * The lines scale with it.
    */
@@ -246,21 +243,20 @@ export function PhosphorIconSvg({
 }
 
 /**
- * An empty state's picture is Notion's 20px glyph drawn larger, its lines
- * with it: about 1.25px at 20, so 3px at 48 (its home "홈 보기" table at 48,
- * and its events card's calendar at 34, seen 2026-11-16 at 1440: lines 3.0
- * of 48 and 3.0 of 34 for a heavier glyph). In units of a glyph's 16-unit view.
+ * An empty state's picture is a 20px glyph drawn larger, its lines with it:
+ * about 1.25px at 20, so 3px at 48 (a home table at 48, and an events card's
+ * calendar at 34: lines 3.0 of 48 and 3.0 of 34 for a heavier glyph). In
+ * units of a glyph's 16-unit view.
  */
 const PICTURE_LINE = (1.25 * 16) / 20;
 
 /**
  * A hand-authored glyph on a 20-unit grid, drawn within 2.8–17.3 of it. The
- * view takes 2–18, so the drawing fills its box as Notion's do, and its lines
- * stay 1.3px at every size, as Notion's — but for an empty state's picture,
- * whose lines grow with it (PICTURE_LINE). A glyph drawn after one of
- * Notion's 16px marks keeps that mark's own line instead (`line`, in px at
- * 16), which grows and shrinks with the size it is drawn at, as Notion draws
- * that mark larger or smaller (its ✓ at 18px in a phone sheet, seen 2026-11-15).
+ * view takes 2–18, so the drawing fills its box, and its lines stay 1.3px at
+ * every size — but for an empty state's picture, whose lines grow with it
+ * (PICTURE_LINE). A glyph drawn as one of the 16px marks keeps that mark's
+ * own line instead (`line`, in px at 16), which grows and shrinks with the
+ * size it is drawn at (a ✓ at 18px in a phone sheet).
  */
 export function IconSvg({
   glyph,

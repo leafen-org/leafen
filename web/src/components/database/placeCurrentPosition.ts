@@ -28,6 +28,14 @@ export function currentPosition(signal: AbortSignal): Promise<GeolocationPositio
   return window.location.origin === "wails://localhost" ? timedByEngine(signal) : timedByPage(signal);
 }
 
+/**
+ * What the Mac and iPhone apps' WebKit says when the system doesn't let the
+ * app have the location (desktop/geolocation_darwin.m): it says so as a
+ * position it couldn't find, since a refusal would hold for the page's life
+ * and keep the location off after it is turned on in the system's settings.
+ */
+const APP_REFUSED = "leafen: location not allowed";
+
 function timedByEngine(signal: AbortSignal): Promise<GeolocationPosition> {
   return new Promise((resolve, reject) => {
     const end = (finish: () => void) => { clearTimeout(ceiling); signal.removeEventListener("abort", aborted); finish(); };
@@ -37,7 +45,7 @@ function timedByEngine(signal: AbortSignal): Promise<GeolocationPosition> {
     signal.addEventListener("abort", aborted, { once: true });
     navigator.geolocation.getCurrentPosition(
       (position) => end(() => resolve(position)),
-      (failure) => end(() => reject({ code: failure?.code ?? 2 })),
+      (failure) => end(() => reject({ code: failure?.message === APP_REFUSED ? 1 : failure?.code ?? 2 })),
       { enableHighAccuracy: false, timeout: WAIT_MS, maximumAge: 0 },
     );
   });

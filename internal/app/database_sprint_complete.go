@@ -87,7 +87,7 @@ func databaseTaskIsComplete(app core.App, roles databaseTaskRoles) (func(rowID s
 // databaseSprintCompletion is how a sprint ends: unfinished tasks move as
 // `Mode` says, and the sprint keeps its planned dates while the next one
 // takes those chosen for it, by default from the first start day after the
-// ended sprint's end for the sprint length, as Notion's (seen 2026-11-03).
+// ended sprint's end for the sprint length.
 type databaseSprintCompletion struct {
 	Mode       string
 	Automatic  bool
@@ -96,8 +96,8 @@ type databaseSprintCompletion struct {
 	Undated bool
 }
 
-// completeDatabaseSprint ends the current sprint as Notion's does (seen
-// 2026-11-03): Current becomes Last, Last becomes Past, Next becomes Current,
+// completeDatabaseSprint ends the current sprint: Current becomes Last,
+// Last becomes Past, Next becomes Current,
 // Future becomes Next and a new Future sprint, undated, is planned. It
 // tells how many sprints it made and changed, and how many tasks it moved,
 // and names the new Future sprint, which its note opens.

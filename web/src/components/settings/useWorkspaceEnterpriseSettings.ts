@@ -86,7 +86,7 @@ export function useWorkspaceEnterpriseSettings({
     currentSnapshotRef.current = null;
     // Read again for the same workspace (after a save), the section keeps
     // what it shows until the answer comes: drawn anew it lost its scroll and
-    // the switch that was pressed (2026-11-07).
+    // the switch that was pressed.
     setState((current) => {
       const same = current.contextKey === contextKey;
       return {

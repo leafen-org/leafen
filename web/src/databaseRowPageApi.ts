@@ -91,7 +91,7 @@ export function setDatabaseRowPageArchive(
 
 // One row's changes of look go one after another, each on the revision the one
 // before it left: a cover put on right after an icon wasn't to be refused for
-// the revision read before the icon saved (Notion keeps both, seen 2026-11-03).
+// the revision read before the icon saved: both are kept.
 const lookWrites = new Map<string, { last: Promise<unknown>; revision: number }>();
 
 /** Sets a database page's icon or cover, as a page's are set. */

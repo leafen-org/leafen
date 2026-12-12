@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Pengguna",
+    "managed": "Akun terkelola",
     "email": "Pengiriman email",
     "providers": "Pendaftaran dan login",
     "map": "Peta",
     "updates": "Pembaruan",
     "newVersion": "Versi baru tersedia",
     "data": "Pencadangan",
-    "apps": "Aplikasi",
+    "apps": "Katalog aplikasi",
     "tunnel": "Akses dari luar",
     "general": "Umum",
     "standby": "Server siaga",
-    "restore": "Pulihkan dan pindahkan"
+    "restore": "Pulihkan dan pindahkan",
+    "services": "Layanan"
+  },
+  "page": {
+    "title": "Admin server",
+    "back": "Kembali ke Leafen",
+    "readFailed": "Tidak dapat memuat halaman Admin server.",
+    "unanswered": "Server belum menjawab."
   },
   "email": {
     "title": "Pengiriman email SMTP",
@@ -198,6 +206,12 @@
     "confirmResetLinkDetail": "Mereka dikeluarkan dari setiap browser dan aplikasi, koneksi AI berakhir, dan kata sandi mereka tidak lagi berfungsi. Anda mendapat tautan agar mereka dapat memilih kata sandi baru.",
     "passwordResetLink": "Mengakhiri semua login dan koneksi AI milik {{name}} serta membuat tautan untuk memilih kata sandi baru.",
     "twoStepTurnedOff": "Menonaktifkan verifikasi 2 langkah untuk {{name}}. Jika server ini mengirim email, mereka menerima email pemberitahuannya.",
+    "ownerBadge": "Pemilik server",
+    "handOnOwnership": "Alihkan kepemilikan server",
+    "confirmHandOnOwnership": "Alihkan kepemilikan server ini kepada {{name}}?",
+    "confirmHandOnOwnershipDetail": "Setelah itu, hanya pemilik baru yang dapat menambahkan dan menghapus administrator server atau mengalihkan kepemilikan lagi. Anda tetap menjadi administrator server.",
+    "handOnOwnershipAction": "Alihkan",
+    "ownershipHandedOn": "{{name}} sekarang menjadi pemilik server",
     "deviceCodeRestricted": "Organisasi pengguna ini mewajibkan anggotanya masuk dengan kata sandi dan verifikasi 2 langkah, bukan kode perangkat. Mereka masuk dengan email, kata sandi, dan kode 2 langkah; jika belum punya kata sandi, reset kata sandinya agar mereka menerima tautan untuk memilihnya."
   },
   "backup": {
@@ -277,10 +291,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Terakhir diperiksa: {{time}}",
     "dailyCheck": "Periksa versi baru setiap hari",
-    "checkHelp": "Sekali sehari, sistem menanyakan apakah informasi rilis bertanda tangan (versi terbaru, penanda keamanan, daftar sponsor) berubah dan mengambilnya jika berubah. Tidak ada informasi ruang kerja, akun, atau penggunaan yang dikirim. Sponsor mendanai pengembangan Leafen.",
+    "checkHelp": "Sekali sehari, menanyakan apakah informasi rilis yang ditandatangani (versi terbaru, penanda keamanan) berubah dan mengambilnya jika berubah. Tidak ada informasi ruang kerja, akun, atau penggunaan yang dikirim.",
     "checkEnvironmentOff": "Pemeriksaan dinonaktifkan oleh variabel lingkungan server LEAFEN_UPDATE_CHECK=off, sehingga hanya informasi yang disertakan dalam rilis yang digunakan.",
     "sponsor": "Kredit sponsor",
-    "sponsorHelp": "Menampilkan terima kasih Leafen di server ini: baris “Dukung Leafen di GitHub” di menu ruang kerja, kepada setiap orang sampai mereka menekannya sekali, dan para sponsor yang mendanai Leafen di mana pun aplikasi berterima kasih kepada mereka. Jika nonaktif, tidak ada orang di sini yang melihat keduanya. Tidak ada yang dicatat tentang siapa melihat apa.",
+    "sponsorHelp": "Menampilkan baris “Dukung Leafen di GitHub” di menu ruang kerja server ini kepada setiap orang sampai mereka menekannya sekali. Jika nonaktif, tidak ada yang melihatnya di sini. Tidak dicatat siapa yang melihatnya.",
     "sponsorEnvironmentOff": "Dinonaktifkan untuk seluruh server ini oleh variabel lingkungan server LEAFEN_SPONSOR_CREDIT=off, sehingga tetap nonaktif apa pun pengaturan sakelar ini.",
     "appAutoUpdate": "Perbarui aplikasi Leafen secara otomatis",
     "appAutoUpdateHelp": "Mengunduh versi yang lebih baru di latar belakang, memverifikasi siapa yang membuatnya, dan beralih saat aplikasi dimulai ulang. Salinan data tetap disimpan, dan versi yang gagal dimulai akan dikembalikan ke versi sebelumnya.",
@@ -304,7 +318,10 @@
     "attributionPlaceholder": "Atribusi yang diwajibkan oleh penyedia tile",
     "attributionUrl": "Tautan atribusi",
     "otherServers": "Untuk server tile lain, masukkan alamat dengan placeholder {z}, {x}, dan {y} serta atribusi yang diwajibkan penyedianya.",
-    "outwardOff": "Koneksi eksternal server ini dimatikan (Akses dari luar), jadi hanya server tile di dalam jaringannya yang menggambar; jika tidak, peta menampilkan garis besar bawaan."
+    "outwardOff": "Koneksi eksternal server ini dimatikan (Akses dari luar), jadi hanya server tile di dalam jaringannya yang menggambar; jika tidak, peta menampilkan garis besar bawaan.",
+    "tileUrlInvalid": "Masukkan alamat tile yang dimulai dengan http:// atau https:// dan berisi {z}, {x}, dan {y}.",
+    "attributionRequired": "Masukkan atribusi yang diperlukan penyedia tile.",
+    "attributionUrlInvalid": "Masukkan tautan atribusi sebagai alamat yang dimulai dengan http:// atau https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Server ini berjalan di container yang tidak menyimpan folder untuk pencadangan: folder di sini hilang saat server di-deploy ulang, seperti pada pembaruan. Cadangkan ke server WebDAV atau penyimpanan yang kompatibel dengan S3, atau buat file cadangan untuk diunduh.",
@@ -637,6 +654,7 @@
       "permissionAdded": "Baru",
       "permissionsDropped": "Yang tidak lagi dapat dilakukan",
       "nameLooksLike": "Namanya terlihat seperti {{name}}. Sebelum menginstal, pastikan aplikasi ini benar-benar berasal dari pihak yang diklaimnya.",
+      "makerLooksLike": "Aplikasi ini mencantumkan {{name}} sebagai pembuatnya, tetapi tidak ada yang mengonfirmasinya. Periksa apakah benar dari pembuat yang diklaimnya sebelum menginstal.",
       "leafen": "Leafen",
       "revoked": "Katalog aplikasi mencabut versi ini, sehingga tidak dapat diinstal. Unggah versi lain. Alasan: {{reason}}",
       "needsLeafen": "Aplikasi ini memerlukan Leafen {{version}} atau lebih baru, sehingga server ini tidak dapat menginstalnya.",
@@ -651,12 +669,15 @@
       },
       "showMore_other": "Tampilkan {{count}} lainnya",
       "whoTitle": "Siapa yang dapat menggunakannya",
-      "whoNote": "Anda dapat mengubah ini kapan saja di Pengaturan → Server → Aplikasi.",
-      "credentialsNote": "Setiap orang memasukkannya di jendela Leafen, dan aplikasi tidak pernah melihatnya. Nonaktifkan ini atau cabut semuanya di Pengaturan → Server → Aplikasi.",
+      "whoNote": "Setelah diinstal, anggota setiap organisasi dapat memakainya sesuai izin di atas (tamu tidak bisa). Pemilik atau admin setiap organisasi dapat menonaktifkannya di Pengaturan → Organisasi → Aplikasi.",
+      "credentialsNote": "Setiap orang memasukkannya di jendela Leafen, dan aplikasi tidak pernah melihatnya. Nonaktifkan ini atau cabut semuanya di Admin server → Katalog aplikasi.",
       "permissionsTitle": "Apa yang dapat dilakukan aplikasi ini",
       "noPermissions": "Aplikasi ini tidak mengakses data orang atau alamat eksternal",
       "unreviewedWarning": "Saya memercayai pembuat aplikasi ini (belum ada katalog aplikasi yang meninjaunya).",
       "acknowledgeFirst": "Untuk menginstalnya, centang “Saya percaya pada pembuat aplikasi ini” di bawah.",
+      "acknowledgeFirstUpdate": "Untuk memperbaruinya, centang “Saya memercayai pembuat aplikasi ini” di bawah.",
+      "acknowledgeFirstReinstall": "Untuk menginstalnya ulang, centang “Saya memercayai pembuat aplikasi ini” di bawah.",
+      "acknowledgeFirstDowngrade": "Untuk menginstal versi sebelumnya, centang “Saya memercayai pembuat aplikasi ini” di bawah.",
       "install": "Instal",
       "update": "Perbarui",
       "permissionsAdded": "Yang baru dapat dilakukan",
@@ -677,7 +698,7 @@
       "personAccess_read": "Baca halaman yang dapat dilihat oleh orang yang menggunakannya",
       "personAccess_content": "Baca dan edit isi yang dapat diedit oleh orang yang menggunakannya",
       "personAccess_structure": "Ubah halaman, database, dan strukturnya sejauh yang dapat dilakukan orang yang menggunakannya",
-      "personAccess_admin": "Bertindak dengan hak administrator saat administrator menggunakannya",
+      "personAccess_admin": "Mengubah halaman, database, dan strukturnya sejauh yang dapat dilakukan orang yang memakainya, serta pengaturan dan anggota ruang kerja saat pemiliknya memakainya.",
       "directAddress": "Hubungkan langsung ke {{detail}} dan bertukar data dengannya",
       "relayAddress": "Kirim permintaan ke {{detail}} melalui server ini",
       "privateNetwork": "Akses {{detail}} di jaringan privat Anda melalui server ini",
@@ -787,7 +808,7 @@
     "strict": {
       "title": "Aplikasi hanya terhubung lewat server ini",
       "body": "Aplikasi terhubung ke situs lain melalui server ini, tidak pernah secara langsung. Setiap koneksi dicatat.",
-      "byOrganization": "Atau hanya untuk organisasi ini:"
+      "byOrganization": "Atau hanya untuk:"
     },
     "homeScreen": {
       "title": "Aplikasi layar beranda",
@@ -865,7 +886,8 @@
         "realtime": "Pesan ruang",
         "long": "Berjalan lama",
         "roomLoop": "Loop ruang",
-        "automation": "Automasi"
+        "automation": "Automasi",
+        "endpoint": "Endpoint"
       },
       "status": {
         "ok": "Selesai",
@@ -908,7 +930,10 @@
         "default": "Default aplikasi ({{zone}})",
         "server": "Waktu server ({{offset}})",
         "eachPerson": "zona waktu masing-masing orang"
-      }
+      },
+      "showLog": "Tampilkan log",
+      "hideLog": "Sembunyikan log",
+      "logCut": "Log proses ini sudah mencapai ukuran yang disimpan untuk satu proses; baris yang ditulis setelahnya tidak disimpan."
     },
     "guests": {
       "open": "Tamu",
@@ -994,7 +1019,7 @@
         "url": "Alamat",
         "file": "File"
       },
-      "key": "kunci {{fingerprint}}",
+      "key": "Kunci {{fingerprint}}",
       "apps_other": "{{count}} aplikasi",
       "read": "Diperbarui {{date}}",
       "refresh": "Segarkan",
@@ -1005,6 +1030,7 @@
       "publicKey": "Kunci dari developer katalog",
       "add": "Tambahkan",
       "uploadTitle": "Tambahkan katalog dari file (untuk server tanpa internet)",
+      "uploadReplaces": "File yang ditandatangani dengan kunci katalog yang sudah ada akan menggantikan katalog tersebut, bukan menambahkan katalog lain.",
       "bundleName": "Nama katalog",
       "bundleKey": "Kunci dari developer katalog",
       "bundleFile": "Pilih file katalog",
@@ -1110,6 +1136,36 @@
       "leftRows": "Baris yang dimasukkan aplikasi ke {{name}}: dibiarkan apa adanya",
       "behind": "{{line}} — tempat pembaruan sebelumnya belum selesai"
     },
+    "agentWords": {
+      "title": "Apa yang berubah pada kata-kata yang diberikan kepada agent",
+      "action": {
+        "add": "Tindakan baru untuk agent: {{name}}",
+        "remove": "Tindakan yang tidak lagi diterima agent: {{name}}",
+        "name": "Nama tindakan",
+        "description": "{{name}}: deskripsi",
+        "input": "{{name}}: input"
+      },
+      "summary": "Ringkasan aplikasi",
+      "instructions": "Instruksi untuk agent",
+      "resource": {
+        "add": "Sumber daya baru: {{name}}",
+        "remove": "Sumber daya yang dihapus: {{name}}",
+        "name": "Nama sumber daya",
+        "action": "{{name}}: tindakan yang dibacanya"
+      },
+      "prompt": {
+        "add": "Prompt baru: {{name}}",
+        "remove": "Prompt yang dihapus: {{name}}",
+        "name": "Nama prompt",
+        "template": "{{name}}: isinya"
+      },
+      "input": {
+        "added": "kolom baru {{names}}",
+        "changed": "kolom yang berubah {{names}}",
+        "removed": "kolom yang dihapus {{names}}",
+        "form": "kolom yang sama dalam bentuk lain"
+      }
+    },
     "people": {
       "open": "Orang yang dipilih ({{count}})",
       "title": "Siapa yang dapat menggunakan {{name}}",
@@ -1123,6 +1179,8 @@
       "save": "Simpan",
       "choose": "Pilih orang",
       "groups": "Grup",
+      "groupsNone": "Organisasi ini belum memiliki grup. Siapa yang boleh menggunakan aplikasi ditentukan oleh grup organisasi; grup ruang kerja (Pengaturan → Orang → Grup) digunakan untuk membagikan halaman.",
+      "groupsMake": "Buat grup organisasi",
       "peopleHeading": "Orang",
       "groupMembers_other": "{{count}} orang",
       "openGroups": "{{groupsText}} · {{peopleText}}",
@@ -1142,7 +1200,7 @@
     "dataUpdateFailure": "Tidak dapat menyelesaikan pemutakhiran data aplikasi ini ke versi baru. Prosesnya berlanjut saat seseorang membuka aplikasi ini. Alasan: {{reason}}",
     "personDataFailure_other": "Tidak dapat menyelesaikan pembuatan data pribadi untuk {{count}} orang di aplikasi ini. Prosesnya dilanjutkan saat masing-masing dari mereka menggunakan aplikasi ini lagi. Alasan: {{reason}}",
     "policiesTitle": "Kebijakan aplikasi",
-    "nobodyYet": "Belum ada yang dapat menggunakan aplikasi ini. Pilih siapa yang dapat menggunakannya di bawah ini.",
+    "nobodyYet": "Belum ada yang dapat menggunakan aplikasi ini.",
     "statusHint": {
       "active": "Orang dapat menggunakan aplikasi.",
       "stopped": "Pekerjaan yang sedang berjalan diselesaikan, lalu aplikasi berhenti.",
@@ -1157,7 +1215,9 @@
     "trashedToast": "Memindahkan {{name}} ke Sampah",
     "restoredToast": "{{name}} dipulihkan. Aktifkan untuk menggunakannya lagi.",
     "updateTo": "Perbarui ke {{version}}",
-    "removeConfirmTrash_other": "Aplikasi berhenti dan dipindahkan ke Tempat Sampah. Anda dapat memulihkannya dalam {{count}} hari."
+    "removeConfirmTrash_other": "Aplikasi berhenti dan dipindahkan ke Tempat Sampah. Anda dapat memulihkannya dalam {{count}} hari.",
+    "reachOpen": "Semua anggota organisasi (bukan tamu). Pemilik atau admin setiap organisasi dapat menonaktifkannya di Pengaturan → Organisasi → Aplikasi.",
+    "reachChosen": "Hanya organisasi yang mengaktifkannya: aplikasi ini dipasang sebelum aplikasi baru dibuka untuk semua organisasi. Pemilik atau admin organisasi mengaktifkannya di Pengaturan → Organisasi → Aplikasi."
   },
   "placeSearch": {
     "title": "Pencarian tempat",
@@ -1172,12 +1232,17 @@
     "apiKey": "Kunci API",
     "apiKeyId": "ID kunci API",
     "manual": "Pencarian hanya berjalan saat seseorang menekan Cari. Gunakan endpoint Nominatim/Photon yang dihosting sendiri atau yang dikontrak; layanan Nominatim OSMF publik tidak didukung. Kakao/NAVER menggunakan endpoint resminya saat alamat dikosongkan.",
-    "clear": "Hapus pengaturan penyedia tersimpan"
+    "clear": "Hapus pengaturan penyedia tersimpan",
+    "providerRequired": "Pilih penyedia untuk pencarian tempat.",
+    "endpointInvalid": "Masukkan endpoint pencarian yang dimulai dengan http:// atau https://. Kakao dan NAVER hanya menerima https, dan OSMF Nominatim publik tidak dapat digunakan.",
+    "apiKeyRequired": "Masukkan kunci API dari penyedia Anda.",
+    "apiKeyIdRequired": "Masukkan ID kunci API dari penyedia Anda."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} tidak lagi menjangkau server ini, jadi tautan, undangan, dan kode QR yang dibuat dengan alamat itu tidak mengarah ke mana pun. Ubah LEAFEN_PUBLIC_URL menjadi alamat yang Anda buka sekarang di tempat server dijalankan (di Railway, Variables layanan), lalu deploy lagi.",
     "title": "Akses dari luar",
     "meta": "Memungkinkan orang dan agent di luar jaringan Anda (seperti ChatGPT atau Claude di web) menjangkau server ini tanpa domain, port forwarding, atau sertifikat. Hanya administrator yang dapat mengaktifkannya.",
+    "metaPhone": "Leafen di ponsel ini tidak terbuka ke luar. Atur bagaimana server ini terhubung ke luar.",
     "localOnly": "Di alamat ini, Leafen di komputer ini bekerja seperti server lain: perangkat yang Anda tambahkan, orang yang Anda undang, dan agent terhubung ke sana. Alamat ini hanya dapat dijangkau selama komputer ini menyala dan tidak tidur.",
     "cloudflare": "Terowongan cepat atau terowongan Cloudflare Anda sendiri meneruskan lalu lintas melalui layanan Cloudflare gratis Anda, dan di sanalah lalu lintas itu didekripsi.",
     "tailscale": "Tailscale (alamat publik gratis)",
@@ -1312,17 +1377,14 @@
   },
   "workspaceContent": {
     "unknownPerson": "Orang tidak dikenal",
-    "back": "Ruang kerja server",
     "owner": "Pemilik {{name}}",
     "members_other": "{{count}} anggota",
     "pagesCount_other": "{{count}} halaman",
     "filesCount_other": "{{count}} file",
-    "notice": "Anda melihat ini sebagai administrator server. Apa yang Anda buka atau ubah di sini dicatat, dan pemilik ruang kerja ini dapat melihatnya.",
+    "notice": "Halaman dan file ruang kerja ini, yang dibaca, dipindahkan ke Sampah, atau dihapus oleh pemiliknya. Halaman privat milik anggota lain, beserta file di dalamnya, tidak ditampilkan. Yang Anda lakukan di sini dicatat di log audit.",
     "tabs": {
       "pages": "Halaman",
-      "files": "File",
-      "public": "Publik",
-      "log": "Log"
+      "files": "File"
     },
     "failed": "Tidak dapat melakukannya.",
     "loadFailed": "Tidak dapat memuatnya.",
@@ -1352,7 +1414,8 @@
       "takeOver": "Berikan ke pemilik",
       "takeOverMessage": "Berikan {{title}} kepada pemilik ruang kerja.",
       "takeOverDetail": "Orang yang memiliki halaman ini telah meninggalkan ruang kerja, sehingga tidak ada yang dapat mengubah siapa pemiliknya. Pemilik mendapatkan akses penuh dan dapat mengatur pembagiannya lagi. Semua orang lain tetap memiliki aksesnya, dan tindakan ini tercatat di catatan administrator server di bawah.",
-      "takenOver": "Pemilik kini memiliki akses penuh ke halaman ini."
+      "takenOver": "Pemilik kini memiliki akses penuh ke halaman ini.",
+      "closed": "Halaman ini tidak terbuka dengan akses Anda sendiri, jadi isinya tidak ditampilkan."
     },
     "files": {
       "files": "File",
@@ -1370,15 +1433,6 @@
       "historyOnlyHint": "Tidak ada halaman yang memakai file ini sekarang; hanya riwayat versi halaman yang masih menunjuk ke file ini. Menghapusnya akan mengosongkan ruangnya, dan versi-versi itu akan menampilkan file ini sebagai hilang.",
       "deleteHistoryOnlyDetail": "Hanya riwayat versi halaman yang masih menyimpan file ini. Setelah dihapus, versi-versi tersebut juga tidak dapat membukanya, dan tindakan ini tidak dapat diurungkan."
     },
-    "public": {
-      "sites": "Situs",
-      "forms": "Formulir",
-      "links": "Tautan",
-      "disable": "Nonaktifkan",
-      "disableMessage": "Nonaktifkan akses publik ke {{title}}?",
-      "disableDetail": "Alamat publiknya langsung berhenti berfungsi",
-      "empty": "Tidak ada yang publik"
-    },
     "log": {
       "actions": {
         "browse_pages": "Menelusuri halaman",
@@ -1393,7 +1447,7 @@
       },
       "empty": "Tidak ada catatan",
       "title": "Log administrator server",
-      "description": "Administrator server dapat melihat setiap ruang kerja di server ini. Berikut adalah apa yang mereka buka atau ubah di ruang kerja ini."
+      "description": "Apa yang dibuka atau diubah administrator server di ruang kerja ini saat mereka masih dapat membuka isinya."
     }
   },
   "replication": {
@@ -1424,7 +1478,7 @@
     "addHelp": "Server Leafen kedua mengikuti server ini melalui replika dan mengambil alih secara otomatis jika server ini berhenti merespons. Server itu harus versi yang sama atau lebih baru. Dengan alamat Tailscale, server yang mengambil alih merespons di alamat yang sama. Dengan domain Anda sendiri, arahkan domain ke server yang mengambil alih; dengan terowongan cepat, alamatnya berubah setelah pengambilalihan.",
     "codeLabel": "Kode koneksi",
     "copy": "Salin",
-    "codeHelp": "Tempelkan di server lain di Pengaturan → Server → Server siaga → Menjadi server siaga. Kode ini berisi kunci dan kata sandi lokasi pencadangan: berikan hanya kepada administrator server tersebut. Membuat kode baru menghentikan kode lama yang belum digunakan. Jika kode sampai ke tempat yang seharusnya tidak, ubah juga kunci lokasi pencadangan di sana dan masukkan kunci baru di lokasi pencadangan di sini.",
+    "codeHelp": "Tempelkan di server lain pada Admin server → Server siaga → Jadilah server siaga. Kode ini berisi kunci dan kata sandi lokasi cadangan: berikan hanya kepada administrator server tersebut. Membuat kode baru menghentikan kode sebelumnya yang belum digunakan. Jika kode sampai ke tempat yang seharusnya tidak, ubah juga kunci lokasi cadangan di sana dan masukkan kunci baru di lokasi cadangan di sini.",
     "primaryHelp": "Jika server ini tidak dapat menjangkau lokasi cadangan maupun server siaga secara langsung selama 10 detik, server berhenti menerima perubahan sampai bisa, agar server siaga dapat mengambil alih dengan aman. Selama dapat menjangkau server siaga secara langsung, server terus menerimanya.",
     "paused": "Server ini tidak dapat menjangkau lokasi pencadangan, jadi saat ini tidak menerima perubahan; server siaga mungkin mengambil alih.",
     "beating": "Mengikuti",
@@ -1491,7 +1545,6 @@
     "tunnelToken": "Lewat terowongan Cloudflare Anda sendiri?",
     "tunnelTokenBody": "Tempel token yang diberikan Cloudflare untuk terowongan itu: Leafen menjalankan terowongan di komputer ini dan menghubungkannya kembali setiap kali server dimulai.",
     "domainRecommended": "Direkomendasikan untuk server perusahaan & rumah",
-    "directHint": "Untuk server perusahaan, atau server yang sudah punya jalur masuk dari luar (penerusan port atau domain sendiri), <way>Gunakan domain saya sendiri</way> direkomendasikan.",
     "quick": "Coba sebentar, tanpa akun",
     "quickBody": "Terowongan cepat Cloudflare: alamatnya berubah setiap kali dimulai, sehingga agen yang terhubung dan tautan bersama jadi putus.",
     "later": "Nanti",
@@ -1621,7 +1674,7 @@
     "confirmQuestion": "Pindahkan server ini ke server baru?",
     "cancel": "Batalkan",
     "copy": "Salin",
-    "outHelp": "Di server baru, buka Pengaturan → Server → Pulihkan dan pindahkan → Pindahkan server ke sini, lalu tempel kodenya di sini. Server baru harus versi ini atau lebih baru.",
+    "outHelp": "Di server baru, buka Admin server → Pulihkan dan pindahkan → Pindahkan server ke sini, lalu tempelkan kodenya di sini. Server baru harus versi ini atau lebih baru.",
     "warning": "Mulai sekarang tidak ada yang dapat membuat perubahan di sini, dan alamat remote berpindah ke server baru. Server ini tetap hanya-baca dan mengarah ke sana; “Gunakan server ini sendiri” memulihkannya.",
     "copying": "Mengirim semuanya ke {{address}}… Sementara itu, tidak ada yang dapat membuat perubahan di sini.",
     "finishing": "{{address}} sedang memverifikasi dan memulihkan data; server tersebut akan dimulai ulang dengan data server ini.",
@@ -1636,7 +1689,7 @@
     "inHelp": "Membuat kode yang berlaku selama satu jam. Semua yang ada di server ini diganti dengan milik server lain; data saat ini disimpan terpisah selama 7 hari.",
     "inNotEmpty": "Orang lain menggunakan server ini. Seluruh server hanya dapat dipindahkan ke server yang belum dipakai orang lain; pindahkan ruang kerja saja.",
     "inCodeLabel": "Kode untuk server yang pindah ke sini",
-    "inCodeHelp": "Tempel kode ini di server lama pada Pengaturan → Server → Pulihkan dan pindahkan → Pindahkan server ini, sebelum {{time}}. Kode ini hanya mengizinkan server itu terhubung ke sini: jangan bagikan.",
+    "inCodeHelp": "Tempelkan di server lama pada Admin server → Pulihkan dan pindahkan → Pindahkan server ini, sebelum {{time}}. Kode ini hanya mengizinkan server itu terhubung ke sini: jangan bagikan.",
     "inStoppedIncomplete": "Penerimaan dihentikan: data yang dikirim tidak semuanya tiba, atau tidak sesuai dengan daftarnya.",
     "inStoppedBusy": "Penerimaan dihentikan: pencadangan atau pemulihan sedang berjalan di server ini.",
     "inStoppedFailed": "Penerimaan dihentikan: server ini tidak dapat menyusun data yang tiba. Periksa log server.",
@@ -1674,6 +1727,7 @@
   },
   "build": {
     "title": "Build",
+    "readFailed": "Tidak dapat membaca detail build.",
     "build": "Build",
     "commit": "Commit {{commit}}, dibuat {{time}}",
     "noCommit": "Build ini tidak menyertakan commit-nya.",
@@ -1694,7 +1748,8 @@
   "outward": {
     "title": "Koneksi eksternal",
     "switch": "Hubungkan ke luar jaringan ini",
-    "help": "Server hanya menghubungi ke luar jaringannya untuk hal-hal yang tercantum di panduan self-hosting: pemeriksaan harian versi baru dan daftar sponsor, katalog aplikasi, tile peta di browser, pratinjau tautan, tunnel, dan layanan yang Anda hubungkan. Data ruang kerja tidak dikirim ke sana dengan sendirinya. Untuk jaringan tertutup, nonaktifkan ini: server kemudian tidak menghubungi apa pun di luar komputer ini dan jaringannya, dan server email, penyedia login, serta cadangannya di sana tetap berfungsi.",
+    "help": "Server hanya terhubung ke luar jaringannya untuk hal-hal yang tercantum di panduan self-hosting: pemeriksaan harian versi baru, katalog aplikasi, tile peta di browser, pratinjau tautan, tunnel, dan layanan yang Anda hubungkan. Data ruang kerja tidak dikirim ke sana dengan sendirinya. Untuk jaringan tertutup, nonaktifkan ini: server lalu tidak terhubung ke apa pun di luar komputer ini dan jaringannya, dan server email, penyedia login, serta cadangannya di sana tetap berfungsi.",
+    "helpPhone": "Server hanya terhubung ke luar jaringannya untuk hal-hal yang tercantum di panduan self-hosting: pemeriksaan harian versi baru, tile peta di browser, pratinjau tautan, dan layanan yang Anda hubungkan. Data ruang kerja tidak dikirim ke sana dengan sendirinya. Untuk jaringan tertutup, nonaktifkan ini: server lalu tidak terhubung ke apa pun di luar ponsel ini dan jaringannya, dan server email, penyedia login, serta cadangannya di sana tetap berfungsi.",
     "environmentOff": "Dinonaktifkan untuk seluruh deployment oleh variabel lingkungan server LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1745,5 +1800,21 @@
     "untrusted": "Tanda tangan file ini bukan kunci lisensi Leafen. Tambahkan file persis seperti yang dikirim Leafen.",
     "unreachable": "Tidak dapat menghubungi daftar lisensi yang dicabut milik Leafen. Sementara itu, lisensi tetap berlaku berdasarkan tanda tangannya.",
     "unreachableOff": "Daftar lisensi yang dicabut tidak dapat dibaca di sini: koneksi keluar dimatikan, atau versi ini tidak menyebutkan alamatnya. Lisensi tetap berlaku berdasarkan tanda tangannya."
+  },
+  "services": {
+    "meta": "Layanan yang dijalankan server ini, satu baris masing-masing. Isi sebuah layanan dikelola oleh administrator layanan itu sendiri, di dalam layanan tersebut.",
+    "state": {
+      "running": "Berjalan",
+      "other": "Tidak berjalan"
+    },
+    "people_other": "{{count}} orang",
+    "storage": "{{size}} tersimpan",
+    "open": "Buka",
+    "openNamed": "Buka {{name}}",
+    "readFailed": "Tidak dapat memuat layanan."
+  },
+  "moved": {
+    "workspacesTitle": "Ruang kerja",
+    "workspacesBody": "Daftar ruang kerja dipindahkan ke pengaturan tiap organisasi (Pengaturan → Organisasi → Ruang kerja), tempat pemilik dan admin organisasi melihat ruang kerja organisasinya. Tidak ada daftar di sini untuk akun ini."
   }
 }

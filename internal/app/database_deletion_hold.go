@@ -172,9 +172,13 @@ func withoutHeldDatabaseItems(app core.App, items []graphReadItem) ([]graphReadI
 }
 
 // heldDatabasePagesSQL selects the pages of a held database's sources, {:sources}:
-// its items' and its templates'.
+// its items', read by each source's owner and page as the row indexes begin
+// (database_source_rows.go), and its templates'.
 const heldDatabasePagesSQL = `
-	SELECT [[id]] FROM {{leafen_database_rows}} WHERE [[data_source_id]] IN (SELECT [[value]] FROM json_each({:sources}))
+	SELECT [[held_row]].[[id]] FROM json_each({:sources}) AS [[held]]
+	JOIN {{leafen_data_sources}} AS [[held_source]] ON [[held_source]].[[id]] = [[held]].[[value]]
+	CROSS JOIN {{leafen_database_rows}} AS [[held_row]] ON [[held_row]].[[owner]] = [[held_source]].[[owner]]
+		AND [[held_row]].[[page_id]] = [[held_source]].[[page_id]] AND [[held_row]].[[data_source_id]] = [[held_source]].[[id]]
 	UNION ALL
 	SELECT [[id]] FROM {{leafen_database_templates}} WHERE [[data_source_id]] IN (SELECT [[value]] FROM json_each({:sources}))`
 

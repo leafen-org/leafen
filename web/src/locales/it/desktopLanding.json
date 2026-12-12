@@ -1,0 +1,46 @@
+{
+  "pages": "Pagine",
+  "pagesKinds": "Strumenti come Notion · Confluence · Coda",
+  "messenger": "Messaggistica",
+  "messengerKinds": "Strumenti come Slack · Microsoft Teams · Discord",
+  "building": "In costruzione",
+  "messengerBuilding": "La messaggistica è in fase di sviluppo. Quando sarà pronta, si aprirà qui.",
+  "opening": "Apertura nel browser…",
+  "opened": "Aperto nel browser.",
+  "openFailed": "Impossibile aprirlo nel browser. Premi di nuovo.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "È disponibile una nuova versione"
+  },
+  "status": {
+    "ownHere": "Questo computer è il server · solo questo computer può aprirlo",
+    "ownOutside": "Questo computer è il server · gli altri dispositivi lo aprono all'indirizzo {{address}}",
+    "ownAway": "Il server di questo computer non risponde",
+    "server": "Connesso a {{server}}",
+    "serverAway": "{{server}} non risponde. Quando risponderà, potrai aprirlo.",
+    "thisComputer": "Questo computer",
+    "choose": "Server da aprire",
+    "addServer": "Aggiungi un altro server",
+    "openOwnSpace": "Apri il mio spazio su questo computer",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} e un altro",
+    "moreWorkspaces_many": "{{names}} e altri {{count}}",
+    "moreWorkspaces_other": "{{names}} e altri {{count}}"
+  },
+  "preferences": "Questo computer",
+  "close": "Chiudi",
+  "handedOver": {
+    "title": "Ora le pagine si aprono nel browser",
+    "opened_one": "La scheda che avevi aperto si è aperta nel browser così com'era.",
+    "opened_many": "Le {{count}} schede che avevi aperto si sono aperte nel browser così com'erano.",
+    "opened_other": "Le {{count}} schede che avevi aperto si sono aperte nel browser così com'erano.",
+    "unopened_one": "Una scheda di un account che non ha più effettuato l'accesso a questa app non si è aperta.",
+    "unopened_many": "{{count}} schede di account che non hanno più effettuato l'accesso a questa app non si sono aperte.",
+    "unopened_other": "{{count}} schede di account che non hanno più effettuato l'accesso a questa app non si sono aperte.",
+    "left_one": "Una pagina con testo che il server non ha accettato resta solo su questo dispositivo.",
+    "left_many": "{{count}} pagine con testo che il server non ha accettato restano solo su questo dispositivo.",
+    "left_other": "{{count}} pagine con testo che il server non ha accettato restano solo su questo dispositivo.",
+    "noticesMac": "Le notifiche continuano ad arrivare da Leafen nella barra dei menu.",
+    "noticesWindows": "Le notifiche continuano ad arrivare da Leafen nell'area di notifica della barra delle applicazioni."
+  }
+}

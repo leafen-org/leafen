@@ -172,7 +172,7 @@
   "placeMapSmaller": "Kecilkan peta",
   "placeSearchOffer": "Hidupkan carian tempat",
   "placeSearchOfferNote": "Kata carian dihantar ke Photon, pelayan awam komoot.",
-  "placeSearchOfferFailed": "Tidak dapat menghidupkan carian tempat. Anda boleh menghidupkannya dalam Tetapan → Pelayan → Peta.",
+  "placeSearchOfferFailed": "Tidak dapat menghidupkan carian tempat. Anda boleh menghidupkannya dalam Pentadbir pelayan → Peta.",
   "editProperty": "Edit properti",
   "deadline": {
     "label": "Tarikh akhir penting",
@@ -223,9 +223,15 @@
   "newRelatedPage": "Cipta halaman berkaitan baharu",
   "newPageTitle": "Masukkan tajuk...",
   "relationMoveHere": "Pindahkan pautan halaman ini ke {{name}}?",
-  "relationMoveLeaves": "Pautannya kepada {{database}} akan dialih keluar.",
+  "relationMoveLeaves": "Pautannya ke {{name}} akan dibuang.",
   "relationMoveContinue": "Teruskan",
   "relationMoveHint": "Satu halaman dalam pangkalan data ini hanya boleh dipautkan kepada satu rekod.",
+  "subitemCycle": {
+    "self": "Item tidak boleh berada di atas atau di bawah dirinya sendiri.",
+    "related": "Kedua-dua item ini sudah menjadi induk dan subitem. Satu item tidak boleh berada di atas dan di bawah item yang sama.",
+    "loop": "Memautkan ini akan menjadikan item berpaut berulang antara satu sama lain. Item tidak boleh diletakkan di bawah subitemnya sendiri.",
+    "ok": "OK"
+  },
   "renamePage": "Namakan semula halaman",
   "linkAnotherPage": "Pautkan halaman lain",
   "addPage": "Tambah halaman",

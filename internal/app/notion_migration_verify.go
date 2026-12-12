@@ -51,12 +51,12 @@ type notionMigrationVerifier struct {
 	into   map[string]map[string]string
 	// The data sources the run made, by their staged key, and the
 	// databases' titles.
-	sources    map[string]string
-	titles     map[string]string
-	issues     map[string][]string
-	converters map[string]*notionImportViewConverter
-	verify     notionMigrationVerify
-	remaining  []notionMigrationVerifyDifference
+	sources, titles map[string]string
+	issues          map[string][]string
+	compared        []notionMigrationVerifyDifference // the views made, as it compared them (viewsDropped)
+	converters      map[string]*notionImportViewConverter
+	verify          notionMigrationVerify
+	remaining       []notionMigrationVerifyDifference
 	// The person's, to name a view left unnamed by its layout.
 	language string
 }
@@ -92,7 +92,7 @@ func checkNotionMigration(app core.App, jobID, migrationID string, plan notionMi
 			gather(source.Properties)
 		}
 	}
-	steps := []func() error{v.load, v.rows, v.relations, v.cells, v.formulas, v.splitColumns, v.views}
+	steps := []func() error{v.load, v.rows, v.relations, v.cells, v.formulas, v.splitColumns, v.views, v.viewsDropped}
 	for _, step := range steps {
 		if err := step(); err != nil {
 			return notionMigrationVerify{}, err
@@ -234,6 +234,7 @@ func (v *notionMigrationVerifier) views() error {
 			v.differ(difference)
 			continue
 		}
+		v.compared = append(v.compared, difference)
 		converter, err := v.converter(key, view.DataSourceID, view.SourcePage)
 		if err != nil {
 			return err
@@ -297,7 +298,7 @@ var notionMigrationVerifyFixes = map[string]string{
 	notionMigrationVerifySettingColumns: "notion-update-view: show, hide and order its properties as in Notion",
 	notionMigrationVerifySettingWidths:  "notion-update-view: give its columns Notion's widths",
 	notionMigrationVerifySettingSorts:   "notion-update-view: SORT BY as in Notion",
-	notionMigrationVerifySettingFilter:  "notion-update-view: FILTER as in Notion",
+	notionMigrationVerifySettingFilter:  "notion-update-view: FILTER as in Notion (dropped names Notion's conditions that didn't come, each with why)",
 	notionMigrationVerifySettingGroup:   "notion-update-view: GROUP BY as in Notion",
 }
 

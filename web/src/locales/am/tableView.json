@@ -1,5 +1,5 @@
 {
-  "addProperty": "ንብረት አክል",
+  "addProperty": "ንብረት ያክሉ",
   "propertyNamePlaceholder": "የንብረት ስም ይተይቡ…",
   "chooseType": "አይነት ምረጥ",
   "changeType": "ዓይነት ቀይር",
@@ -10,6 +10,8 @@
   "editProperty": "ንብረት አርትዕ",
   "verified": "ተረጋግጧል",
   "verifiedUntil": "እስከ {{date}}",
+  "verifiedForTip": "ከ{{start}} እስከ {{end}} ({{time}}) በ<name>{{name}}</name> ተረጋግጧል",
+  "verifiedOnTip": "<name>{{name}}</name> በ{{date}} አረጋግጧል",
   "verificationFilterVerified": "ተረጋግጧል",
   "verificationFilterExpired": "ጊዜው አልፏል",
   "verificationFilterEmpty": "ባዶ",

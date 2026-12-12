@@ -368,8 +368,8 @@ func copyBlockCopyDatabaseWindow(app core.App, job storedBlockMoveJob, state sto
 	return err
 }
 
-// nameBlockCopyDatabase names a database copied by itself as a copy, as Notion's
-// ⌘D and paste do (seen 2026-11-04); one carried by a copy of other blocks
+// nameBlockCopyDatabase names a database copied by itself — ⌘D and paste —
+// as a copy; one carried by a copy of other blocks
 // keeps its name, as a page's does — a page's whole body copied too, whose
 // root is the page (admitPageBodyCopy).
 func nameBlockCopyDatabase(app core.App, job storedBlockMoveJob, operations []graphOperation) error {

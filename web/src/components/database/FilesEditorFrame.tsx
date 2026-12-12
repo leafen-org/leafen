@@ -8,12 +8,12 @@ import styles from "./databaseSheet";
 import sheet from "./FilesEditorSheet.module.css";
 
 /**
- * Where a files property's editor stands: Notion's files window over the
+ * Where a files property's editor stands: a files window over the
  * cell from its top left, 240 wide or the cell's width; on a touch screen
- * Notion's phone screen "파일 속성" (seen 2026-11-15 at 402pt in iOS Safari):
- * the whole screen under its title and a blue "완료", the files' lines and
- * "+ 파일 또는 이미지를 추가하세요" running across it between lines. In a
- * table, Tab leaves it for the cell beside (tableCellEditorTab.ts).
+ * a phone screen "파일 속성": the whole screen under its title and a
+ * blue "완료", the files' lines and "+ 파일 또는 이미지를 추가하세요" running across it
+ * between lines. In a table, Tab leaves it for the cell beside
+ * (tableCellEditorTab.ts).
  */
 export function FilesEditorFrame({ label, triggerRef, editorRef, onClose, children }: {
   label: string;

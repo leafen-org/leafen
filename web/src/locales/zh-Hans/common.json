@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "这是临时地址：每次 Leafen 重新启动时（更新后，或重启这台电脑或 Docker 后）以及关闭再打开隧道时都会变化，之后使用该地址的代理、手机和链接就会失效。如需固定地址，请在设置 → 服务器 → 从外部访问中使用自己的域名、自己的 Cloudflare 隧道或 Tailscale。",
+  "quickAddressChanges": "这是一个临时地址：每次 Leafen 重新启动时（更新后，或重启此计算机或 Docker 后），以及关闭并重新开启隧道时，它都会变化，届时使用该地址的代理、手机和链接将停止工作。如需固定地址，请在服务器管理 → 外部访问中使用你自己的域名、自己的 Cloudflare 隧道或 Tailscale。",
   "serverBusy": "服务器繁忙，无法完成此操作。请稍后再试一次。",
   "retry": "请再试一次",
   "actions": {
@@ -122,20 +122,22 @@
     "unavailable": {
       "notInstalled": "此应用未安装在此服务器上。请让管理员安装。",
       "notInstalledRequest": "此应用未安装在此服务器上。你可以在应用列表中申请安装。",
-      "notInstalledManager": "此应用未安装在此服务器上。你可以在“服务器 → 应用”中找到并安装。",
+      "notInstalledManager": "此服务器上未安装此应用。你可以在服务器管理 → 应用目录中找到并安装它。",
       "stopped": "管理员已停止此应用。",
-      "stoppedManager": "此应用已停止。你可以在“服务器 → 应用”中重新启用。",
+      "stoppedManager": "此应用已停止。你可以在服务器管理 → 应用目录中重新开启。",
       "trashed": "管理员已移除此应用。",
-      "trashedManager": "此应用位于垃圾箱中（将于 {{date}} 永久删除）。你可以在“服务器 → 应用”中恢复。",
+      "trashedManager": "此应用在垃圾箱中（{{date}} 永久删除）。你可以在服务器管理 → 应用目录中恢复它。",
       "revoked": "应用目录已撤销此版本，因此应用已停止。请让管理员将其更新到其他版本。",
-      "revokedManager": "应用目录已撤销此版本，因此应用已停止。在“服务器 → 应用”中将其更新到其他版本即可再次使用。",
+      "revokedManager": "应用目录撤消了此版本，因此应用已停止。在服务器管理 → 应用目录中将其更新为其他版本即可再次使用。",
       "notGranted": "你不在可以使用此应用的人员之列。请询问管理员。",
       "notGrantedAdd": "你尚未添加此应用。你可以在应用列表中自行添加。",
-      "notGrantedManager": "你尚不在可以使用此应用的人员之列。请在“服务器 → 应用”中选择谁可以使用它。",
+      "notGrantedManager": "你暂不在可使用此应用的人员之列。组织的所有者或管理员可在设置 → 组织 → 应用中开启；组织之外的工作空间则在服务器管理 → 应用目录中设置。",
       "otherOrganization": "此应用正在你的另一个组织中使用，而非此工作空间所在的组织。",
       "guest": "你是此处的访客，因此无法使用应用：应用仅供工作空间成员使用。管理员可以先将你作为成员添加到工作空间。",
-      "openServerApps": "打开“服务器 → 应用”",
-      "browseApps": "浏览应用"
+      "openServerApps": "打开应用目录",
+      "browseApps": "浏览应用",
+      "notGrantedOrganization": "你不在本组织内可使用此应用的人员之列。你可以在设置 → 组织 → 应用中开启。",
+      "openOrganizationApps": "打开组织的应用"
     },
     "unreachableTitle": "无法打开应用",
     "unreachable": "无法连接 Leafen。请再试一次。",
@@ -245,7 +247,7 @@
       "admins": "在此服务器上，应用由服务器管理员安装。",
       "request": "申请应用后，管理员会审核并安装。",
       "allowlist": "你可以添加服务器管理员允许的应用。",
-      "manager": "安装应用后，你选择的人员即可立即使用。可在设置 → 服务器 → 应用中更改使用人员。"
+      "manager": "安装应用后，所有组织的成员都可以立即使用；每个组织的所有者或管理员可在设置 → 组织 → 应用中将其关闭。"
     },
     "open": "打开",
     "opensFromFiles": "从文件中打开",
@@ -263,6 +265,7 @@
     "requestFailed": "无法发送请求。",
     "addFailed": "无法添加应用",
     "inTrash": "此应用位于垃圾箱中。请让管理员将其恢复。",
+    "inTrashShort": "已移入垃圾箱",
     "credentials": {
       "title": "你提供给应用的信息",
       "note": "应用永远看不到这些信息；当应用代你连接时，由 Leafen 填入。移除一项即可让该应用无法再使用它。",
@@ -410,5 +413,33 @@
   "listNames": {
     "two": "{{first}} 和 {{second}}",
     "more_other": "{{first}} 以及其他 {{count}} 位"
+  },
+  "guide": {
+    "databases": "了解数据库",
+    "reminders": "了解提醒",
+    "automations": "了解自动化",
+    "teamspaces": "了解团队协作区",
+    "teamspaceSecurity": "了解团队协作区安全",
+    "help": "帮助",
+    "learnMore": "了解更多",
+    "grouping": "了解分组",
+    "properties": "了解属性",
+    "dataSources": "了解数据源",
+    "relations": "了解关联关系",
+    "rollups": "了解汇总",
+    "formulas": "了解函数",
+    "charts": "了解图表",
+    "forms": "了解表单",
+    "importing": "了解导入",
+    "sites": "了解 Leafen 网站",
+    "tasks": "了解任务数据库",
+    "sprints": "了解冲刺",
+    "webhooks": "了解 webhook 操作",
+    "roles": "了解每个角色",
+    "deleteWorkspace": "了解删除工作空间",
+    "notifications": "了解通知",
+    "managedUsers": "了解受管理用户",
+    "singleSignOn": "了解 SAML 单点登录",
+    "connections": "了解 API 令牌连接。"
   }
 }

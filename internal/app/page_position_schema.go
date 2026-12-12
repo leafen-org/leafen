@@ -33,11 +33,10 @@ func nextPageSiblingPosition(app core.App, workspaceID string, parentID string) 
 
 // newPagePlace is where a new top-level page goes other than the top.
 type newPagePlace struct {
-	// AtEnd puts it last, as Notion's sidebar "새 페이지" shortcut puts its
-	// page at the end of the private pages (seen 2026-11-30 in Chrome, two
-	// tabs at two times), where its "새로 › 페이지" puts one at their top,
-	// and its add window what it makes at the end of the teamspace or the
-	// private pages picked (seen 2026-12-08).
+	// AtEnd puts it last, as the sidebar's "새 페이지" shortcut puts its page at
+	// the end of the private pages, where "새로 › 페이지" puts one at their top,
+	// and the add window what it makes at the end of the teamspace or the
+	// private pages picked.
 	AtEnd bool
 	// After is a top-level page the same request made just before it — an
 	// import's several files, an agent's several pages —, which it follows,
@@ -47,11 +46,10 @@ type newPagePlace struct {
 
 // newPageSiblingPosition is where every way of making a page puts it among
 // its siblings: a sub-page last among its parent's, as its block goes at the
-// end of the parent's body (Notion's sub-page "+" and public API do the same,
-// seen 2026-11-30); a top-level page at the top of the private pages or of
-// its teamspace's, as Notion puts one made by the private pages' "+", by
-// "새로 › 페이지" and by an import (seen 2026-11-30 in Chrome, two tabs at
-// two times, in a section ordered by hand), unless place says otherwise.
+// end of the parent's body (a sub-page's "+" and the public API alike); a
+// top-level page at the top of the private pages or of its teamspace's — one
+// made by the private pages' "+", by "새로 › 페이지" and by an import —
+// unless place says otherwise.
 func newPageSiblingPosition(app core.App, workspaceID string, parentID string, place newPagePlace) (float64, error) {
 	if parentID != "" || place.AtEnd {
 		return nextPageSiblingPosition(app, workspaceID, parentID)

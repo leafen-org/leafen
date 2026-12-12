@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.web-clip",
   "slug": "web-clip",
-  "version": "1.0.16",
+  "version": "1.0.21",
   "name": { "en": "Web Clips", "ko": "웹 클립" },
   "description": {
     "en": "Keeps the web pages your clipper sends — MarkSnip or any tool that posts to a webhook — as pages in your own Web Clips database.",

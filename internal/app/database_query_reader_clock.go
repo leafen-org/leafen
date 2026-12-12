@@ -15,18 +15,18 @@ import (
 // sorts put such a time nine hours off the one its row page gave a reader in
 // Seoul (2026-11-29: "2026-12-04T08:00" read back as 08:00+09:00, yet left
 // out by "before 09:00+09:00" and sorted after 10:00+09:00). A query's days
-// stay its own: the API's are UTC's, as Notion's API gives a time's day
-// (seen 2026-11-29: "05:00+09:00" on the 4th equals the 3rd), so such a time
+// stay its own: the API's are UTC's ("05:00+09:00" on the 4th equals the
+// 3rd), so such a time
 // falls on the UTC day of its moment there, as one written with the
 // reader's offset does. And a sort orders such a time by its moment among
 // times with an offset or a zone, rather than by its text beside their UTC
 // instants (the screen's sort too, queryDatePolicy.ts dateSortKey), and a day
 // alone by the moment its day starts on the query's own clock, whose days its
-// filters read: the screen's at the viewer's midnight, the API's at UTC's, as
-// Notion's sort places one (seen 2026-11-29, in Seoul: "2026-12-04" before
-// 12-04T00:30+09:00 and tying with 12-04T00:00+09:00 on the screen, after
-// 12-04T08:00+09:00 and tying with 12-04T00:00Z in the API, rows that tie
-// keeping their own order either way).
+// filters read: the screen's at the viewer's midnight, the API's at UTC's
+// (in Seoul, "2026-12-04" comes before 12-04T00:30+09:00 and ties with
+// 12-04T00:00+09:00 on the screen, after 12-04T08:00+09:00 and tying with
+// 12-04T00:00Z in the API, rows that tie keeping their own order either
+// way).
 
 // onClock is the reading with times kept on no clock read on clock, named
 // apart in the query's hash: rows kept for a reading on one clock are never
@@ -139,9 +139,9 @@ func databaseQueryDateSortKey(value any, clock, days *time.Location) string {
 // its own ({start, timeZone}, as the screen writes one) names there, raw being
 // the part read; an error for a day alone, a time with an offset, no zone or
 // one that is no zone. Its day in a query is that moment's on the query's
-// clock (databaseQueryDateKey), as Notion's filters read it (seen
-// 2026-11-29: 12-03T23:00 Los Angeles equals the 4th in the API's UTC days
-// and on a Seoul screen, 12-04T07:00 Seoul the 3rd in the API).
+// clock (databaseQueryDateKey): 12-03T23:00 Los Angeles equals the 4th in
+// the API's UTC days and on a Seoul screen, 12-04T07:00 Seoul the 3rd in
+// the API.
 func databaseQueryZonedMoment(value any, raw string) (time.Time, error) {
 	object, _ := value.(map[string]any)
 	zone, _ := object["timeZone"].(string)

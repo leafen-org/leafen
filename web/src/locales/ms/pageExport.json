@@ -23,6 +23,7 @@
   "cancel": "Batal",
   "export": "Eksport",
   "exporting": "Mengeksport…",
+  "toldWhenEnded": "Kami juga akan menghantar pautan muat turun ke peti masuk anda.",
   "exported": "Eksport dimuat turun",
   "printing": "Dialog cetak dibuka",
   "failed": "Halaman ini tidak dapat dieksport. Cuba lagi.",
@@ -32,6 +33,7 @@
     "busy": "Pelayan sibuk dengan kerja lain, jadi halaman ini tidak dieksport. Cuba lagi sebentar lagi.",
     "permission": "Anda tiada akses untuk mengeksport halaman ini atau halaman di dalamnya.",
     "save": "Fail telah dijana, tetapi pelayar ini tidak dapat menyimpannya. Semak ruang kosongnya dan cuba lagi.",
+    "saveApp": "Fail telah dibuat, tetapi ia tidak dapat disimpan pada peranti ini. Semak ruang kosongnya dan cuba lagi.",
     "reference": "Rujukan ralat: {{reference}}"
   },
   "linkOutside": "Pangkalan data terpaut atau hubungan pada halaman ini merujuk kepada pangkalan data di luarnya, jadi halaman ini tidak boleh dieksport sebagai arkib Leafen secara berasingan. Gunakan Eksport arkib ruang kerja untuk membawanya bersama sumbernya.",

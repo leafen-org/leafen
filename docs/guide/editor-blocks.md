@@ -141,6 +141,13 @@ with **Search actions…** at the top. It offers, as the block allows:
 
 Its foot names who edited the block last and when.
 
+On a touch screen the menu also has **Insert below**, after the block's icon
+for a sub-page or a database, and leaves out what needs a pointer or a
+keyboard: **Suggest edits** (the page menu keeps it), **Present from here**,
+**Rename**, the opens in a new tab or side peek, **Merge with CSV** and the
+keys. On a tablet, press and hold a sub-page, a link to a page, or the empty
+part of a database's title row to open its menu by your finger.
+
 ## Text formatting
 
 Select words to show the formatting toolbar: **Turn into**, **Bold**
@@ -322,6 +329,12 @@ and a swipe goes to the next or the previous picture.
 
 **/video** opens **Embed or upload a video**: upload one, or paste a link
 ("Works with YouTube, Vimeo, and more").
+A link or a file whose name ends as a video file's does — `.mp4`, `.mov`, `.webm`, `.mkv`,
+`.avi`, `.wmv`, `.flv`, `.mpg` and the like — goes in the block's player; a
+link to a picture, a sound or a PDF shows as that kind's block shows it, and a
+link to any other page shows that page in the block's frame.
+A video in a format this device can't play shows so on a grey plate, with
+**Learn more** under it, which opens this section in a new tab.
 
 ### Audio (`audio`)
 
@@ -353,9 +366,13 @@ does not fetch the provider's live preview, and the menu does not make it.
 
 **/embed**, or a service by name: a web page or a service's content drawn in
 the page. Leafen lists only the services it can draw from their link; a link
-it cannot draw becomes a bookmark instead. **HTML** embeds an uploaded HTML
+it cannot draw becomes a bookmark instead, and a link to a video file, a
+picture, a sound or a PDF becomes that kind's block. **HTML** embeds an uploaded HTML
 file in a sandboxed frame, marked as user HTML; an organization can turn
 these off.
+An address the frame never loads (one whose scheme isn't https, such as
+`http://` or `ftp://`) shows a grey plate saying so instead, with **Learn
+more** under it, which opens this section in a new tab.
 
 ## Databases
 
@@ -378,8 +395,9 @@ A database that is a sub-page of its own: **/Database - Full page**.
 Content kept the same in several places: **/synced block**, put blocks in it,
 then copy it and paste it into another page. Editing any copy changes all of
 them. The block menu's **Unsync** turns one copy into ordinary blocks, and
-**Unsync all** (Cmd+Shift+G) does it for every copy. Deleting the original
-keeps the copies' content.
+**Unsync all** (Cmd+Shift+G) turns the original and every copy into ordinary
+blocks; each asks first when copies would change. Deleting an original that
+has copies asks too, and keeps the copies' content.
 
 ### Button (`button`)
 

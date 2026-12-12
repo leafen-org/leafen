@@ -1,8 +1,8 @@
-// Whether the app, started at its root, is still choosing the page it opens
+// Whether the app, started at the pages' entrance, is still choosing the page it opens
 // with (components/product/useStartPage.ts): the first screen stays covered
 // meanwhile, so Home doesn't show for a moment and then give way to the
 // page (2026-11-06: with other tabs open, Home showed for seconds and the
-// last page took its place under the pointer; Notion's opens on the page).
+// last page took its place under the pointer).
 
 import { useSyncExternalStore } from "react";
 

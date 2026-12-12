@@ -1,17 +1,16 @@
 /* ── Timeline view's table beside its bars (split from DatabaseTimelineCore.module.css) ── */
-/* Beside the bars, a table over the dates' left end, as Notion's (seen
-   2026-11-01 at 1280px): from the page's edge, its columns starting 8px
-   before the text, on the page's colour with a faint edge and shadow over
-   the canvas, which keeps its width; its head the dates' height with
-   "Aa 이름" on the days' line; rows 36px over faint lines. */
-/* Where the text starts and ends across the timeline, its table's inset and
-   how far that table covers the days change as a side peek opens or closes
-   beside the page (--page-wide-edge, DatabaseTimelineCore), and inherited they made every
-   element of the timeline work out its styles again in that frame (1,591
-   for 50 rows, 17–19 ms, NAS condition, CPU ×2, 2026-11-13). Only its heads,
-   its table's pane, "+ 새로 만들기", the group rows' starts and the bars' and
-   off-range markers' titles read them, so they are handed down along the way
-   to those alone, as a table's sticking cells are given theirs
+/* Beside the bars, a table over the dates' left end: from the page's
+   edge, its columns starting 8px before the text, on the page's colour
+   with a faint edge and shadow over the canvas, which keeps its width;
+   its head the dates' height with "Aa 이름" on the days' line; rows 36px
+   over faint lines. */
+/* Where the text starts and ends across the timeline, its table's inset and how far that
+   table covers the days change as a side peek opens or closes beside the page
+   (--page-wide-edge, DatabaseTimelineCore), and inherited they made every element of the
+   timeline work out its styles again in that frame (1,591 for 50 rows, 17–19 ms, NAS
+   condition, CPU ×2). Only its heads, its table's pane, "+ 새로 만들기", the group rows'
+   starts and the bars' and off-range markers' titles read them, so they are handed down
+   along the way to those alone, as a table's sticking cells are given theirs
    (DatabaseTableChrome --table-frozen-zone). */
 @property --timeline-offset { syntax: "*"; inherits: false; }
 @property --timeline-offset-end { syntax: "*"; inherits: false; }
@@ -41,9 +40,7 @@
   --timeline-cover: 0px;
 }
 /* Across the page its table's columns start 96px into its box, the box at the
-   page's edge or 6px past it once the text stands centred (Notion's, seen
-   2026-11-03 at 1280 and 1600: 90 from the page's edge; 2026-11-15 at 1024:
-   96 from it, the text's start). */
+   page's edge or 6px past it once the text stands centred. */
 .timeline[data-page-wide="true"] {
   --timeline-table-inset: 96px;
 }
@@ -52,7 +49,7 @@
   --timeline-cover: calc(var(--timeline-table-inset) + var(--timeline-table-width, 280px));
 }
 /* As tall as the days' area beside it (TimelineCanvas), not over the scrollbar under it.
-   Its own, not its rows': given them, its first measure styled every row again (~4 ms at CPU ×2, 2026-11-15). */
+   Its own, not its rows': given them, its first measure styled every row again (~4 ms at CPU ×2). */
 @property --timeline-days-block {
   syntax: "*";
   inherits: false;
@@ -76,17 +73,14 @@
   box-shadow: calc(1px * var(--inline-sign, 1)) 0 0 var(--border-subtle), 0 4px 12px rgba(25, 25, 25, 0.027), 0 1px 2px rgba(25, 25, 25, 0.02);
 }
 /* "«" 28×24 ending 9px inside the table and the month's name 16px past
-   its edge, as Notion's (seen 2026-11-11 at 1440: toggle 609–637, table's
-   edge 646, month at 662). */
+   its edge. */
 .timeline[data-show-table="true"] .timelineHeading {
   gap: 25px;
   padding-inline-start: calc(var(--timeline-table-inset) + var(--timeline-table-width, 280px) - 37px);
 }
 /* Its ground only past the table, which holds its own line there: a grouped
-   table's first head beside the month, "«" at that line's end (Notion's,
-   seen 2026-11-15 at 1440: "▼ 시작 전" at 366 and "«" at 609 on the month's
-   line, the table over the canvas's band). The table's part lets presses
-   through to that head. */
+   table's first head beside the month, "«" at that line's end. The table's
+   part lets presses through to that head. */
 .timeline[data-show-table="true"]:not(:global([data-phone="true"]) *) .timelineHeading {
   position: relative;
   background: none;
@@ -146,8 +140,7 @@
   white-space: nowrap;
 }
 /* A column's head as the title's: its property's icon 9px in, its name 7px
-   on, in 14px, as Notion's (seen 2026-11-12 at 1440: "# 금액" 9 and 32 into
-   its column). */
+   on, in 14px. */
 .timelineTableColumnHead {
   display: inline-flex;
   align-items: center;
@@ -163,12 +156,12 @@
 .timelineTableCell[data-wrap="true"] {
   white-space: normal;
 }
-/* A cell written in as a table's (TimelineTableCell): an editable value where
-   Notion's stands (seen 2026-11-12 at 1440), 8px in from its column's edges,
-   its own button holding 6 of them, level with the row's middle; chosen, it
-   wears a table cell's ring, and its value is written in a table cell's box
+/* A cell written in as a table's (TimelineTableCell): an editable value
+   8px in from its column's edges, its own button holding 6
+   of them, level with the row's middle; chosen, it wears a table cell's ring,
+   and its value is written in a table cell's box
    (DatabaseTableRows.module.css). Its name too: the page's icon 8px in and
-   the title 32px in, 14px/500 (seen 2026-11-01 at 1280px). */
+   the title 32px in, 14px/500. */
 .timelineTableCell[data-table-cell] {
   --cell-line: 35px;
   position: relative;
@@ -193,8 +186,7 @@
   flex-wrap: nowrap;
 }
 /* Its value's box covers the cell with its column's line and the row's: the
-   column's width, 2px over the row (Notion's, seen 2026-11-24 in two tabs:
-   280×38 over a 280px column's name in a 36px row, 1px up and in). */
+   column's width, 2px over the row. */
 .timelineTableCell[data-table-cell]:not(:global([data-phone="true"]) *) > .cellEditor:has(.cellInput:is(:focus, [data-field-held])) {
   width: max(100%, 240px);
   min-height: calc(100% + 3px);
@@ -219,12 +211,13 @@
   min-width: 0;
 }
 /* Rows 36px over a faint line, a page's icon 8px in and its title 32px in,
-   14px/500, as Notion's timeline (seen 2026-11-01 at 1280px). */
+   14px/500; a touch screen's its lines' 44 (DatabaseTimelineCore
+   --timeline-lane). */
 .timelineTableTreeRow {
   display: flex;
   align-items: stretch;
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--timeline-lane, 36px);
   border-bottom: 1px solid var(--border-subtle);
 }
 /* "+ 새로 만들기" under them, lighter, its plus 8px in. */
@@ -232,7 +225,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  height: 36px;
+  height: var(--timeline-lane, 36px);
   padding: 0 8px;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-tertiary);
@@ -244,21 +237,18 @@
   outline: none;
 }
 /* Its calculations' row under them is 36px, its buttons the table's foot's
-   (TableSummaryRow; Notion's, seen 2026-11-15 at 1024 and 1440: "계산" 36×26
-   ending 4px before the table's edge, "개수 46" 53×21). */
+   (TableSummaryRow). */
 .timelineTableSummary {
   height: 36px;
 }
 /* The lane between a grouped table's groups, under a group's "+ 새로 만들기",
-   starts with the table's faint line, as Notion's (seen 2026-11-27 in Chrome
-   at 1440 in two tabs: an empty 36px lane with a 1px top border). */
+   starts with the table's faint line. */
 .timelineTableGroupGap {
   box-sizing: border-box;
   border-top: 1px solid var(--border-subtle);
 }
-/* On its database's own page the row is 51px, its calculations in its middle
-   26px under "+ 새로 만들기", the area ending 43px under that (Notion's, seen
-   2026-11-15 at 1440×723: "개수 46" centred at 690.9 under a row ending at 664.9). */
+/* On its database's own page the row is 51px, its calculations in its middle 26px
+   under "+ 새로 만들기", the area ending 43px under that. */
 :global([data-database-page="true"]) .timelineTableSummary {
   height: 51px;
 }
@@ -268,8 +258,7 @@
   min-height: 0;
 }
 /* A grouped table has no head of its own: each group's head and its
-   columns' names sit in its rows, the first beside the canvas's dates, as
-   Notion's (seen 2026-11-01 at 1280px). */
+   columns' names sit in its rows, the first beside the canvas's dates. */
 .timelineTablePane[data-grouped="true"] {
   grid-template-rows: auto;
 }
@@ -316,7 +305,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* Its comment count 5px after the name, kept whole (Notion's, seen 2026-11-15). */
+/* Its comment count 5px after the name, kept whole. */
 .timelineTableCell[data-title="true"] > [data-row-comment-count],
 .timelineTableRow > [data-row-comment-count] {
   flex: none;
@@ -327,9 +316,7 @@
    width and the name never wants to shrink; beside a table the head is the
    table's width rather than its words', the name cut short only where the
    table is narrower. Drawn as wide as its words, a head is reckoned by Safari
-   a fraction of a pixel short of the name, which cut "완료" to "완…" (seen
-   2026-11-15 in iPad Safari at 834: the name 37.0 wide for 37.8 of words;
-   Chrome drew it whole, as Notion's). */
+   a fraction of a pixel short of the name, which cut "완료" to "완…". */
 .timelineLanes .timelineGroupHeadInner > .tableGroupLabel,
 .timelineLanes .timelineGroupHeadInner > .tableGroupNameButton {
   flex-shrink: 0;
@@ -338,12 +325,11 @@
   width: 100%;
 }
 /* A row's ⠿ 20px before it, 3px down its first line, shown with the pointer
-   over the row, as Notion's timeline table's (seen 2026-11-24 in Chrome at
-   1685, dpr 1: 18×24 ending 2px before the row, 3px under its top). */
+   over the row. */
 .timelineTableTreeRow {
   position: relative;
 }
-/* A table row's "+" 44px before it (Notion's, seen 2026-11-24: 24×24, 3px down), shown as its ⠿ is. */
+/* A table row's "+" 44px before it, shown as its ⠿ is. */
 .timelineRowAdd {
   position: absolute;
   top: 3px;
@@ -389,9 +375,9 @@
   outline: none;
 }
 /* A key pressed in the table, or in a picker opened from it, puts away what
-   the row under a still pointer shows — its "+", its ⠿ and its "열기" —
-   until the mouse moves, as a table's (useKeysHideRowTools; Notion's
-   timeline table, seen 2026-11-26). A row being dragged keeps its ⠿. */
+   the row under a still pointer shows — its "+", its ⠿ and its "열기" — until
+   the mouse moves, as a table's (useKeysHideRowTools). A row being dragged
+   keeps its ⠿. */
 .timelineTableRows[data-keys-pressed="true"] .timelineTableTreeRow:not([data-dragging="true"]) > :is(.timelineRowHandle, .timelineRowAdd):not(:focus-visible),
 .timelineTableRows[data-keys-pressed="true"] .timelineTableTreeRow [data-table-row-open]:not(:focus-visible) {
   opacity: 0;
@@ -400,12 +386,11 @@
 .timelineRowHandle svg {
   pointer-events: none;
 }
-/* Where a row carried by its ⠿ or its bar lands: a 4px line in Notion's faint
+/* Where a row carried by its ⠿ or its bar lands: a 4px line in a faint
    blue from the lanes' edge down, across the days and under the table; a row
    carried by its bar has the bar itself faint with the pointer up and down, a
    ⠿'s copies of the bars it carries going with the pointer instead
-   (useTimelineRowReorder; Notion's, seen 2026-11-24 in Chrome: 4px
-   rgba(35,131,226,.43) the canvas's width, the bar at 40%). */
+   (useTimelineRowReorder). */
 .timelineDropLine {
   grid-column: 1 / -1;
   z-index: 4;
@@ -425,4 +410,11 @@
   opacity: 0.4;
   translate: var(--timeline-carried-x, 0px) var(--timeline-carried-y, 0px);
   pointer-events: none;
+}
+/* With no line at all — nothing dated in its rows, or nothing a search or a
+   filter keeps — the bars' area still keeps four lines' room under the dates,
+   "+ 새로 만들기" the first of them, the weekends' shade running down it. With
+   one line or more it is as tall as its lines. */
+.timelineScroll > .timelineCanvas[data-no-lines="true"]:not(:global([data-phone="true"]) *) {
+  min-height: calc(68px + 4 * var(--timeline-lane, 36px));
 }

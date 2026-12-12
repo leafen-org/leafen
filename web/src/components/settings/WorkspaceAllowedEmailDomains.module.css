@@ -1,7 +1,7 @@
 /* The allowed domains sit as tags in one full-width field with the input
-   after them, as Notion's "이메일 도메인을 입력하세요" field (seen 2026-10-03). */
+   after them. */
 /* The domains' field spans its section under the words, filled with a faint
-   ring as Notion's (seen 2026-10-30: 515x32 at 963px, 12px under the words). */
+   ring (515x32 at 963px, 12px under the words). */
 .domainField {
   display: flex;
   flex-wrap: wrap;

@@ -9,12 +9,12 @@ import { requestSettingsWindow } from "../settings/settingsWindowRequest";
 
 export type { ImportSource } from "./ImportSourcePanels";
 
-/** A file format the slash menu's "가져오기" items import, as Notion's (seen 2026-10-01). */
+/** A file format the slash menu's "가져오기" items import. */
 export type ImportFormat = "csv" | "markdown" | "word" | "zip" | "pdf";
 
 /**
  * Where an import was opened from — a page's own "Import", the slash menu
- * or a database's "CSV와 병합" — whose files go into it, as Notion's do.
+ * or a database's "CSV와 병합" — whose files go into it.
  */
 export type ImportDestination = {
   pageId: string;
@@ -52,7 +52,7 @@ type ImportDialogProps = {
  * "CSV와 병합", "/csv"'s CSV window, and what a database's or a wiki's own
  * "가져오기" asks first — a new page from the settings' 가져오기, or its "CSV와
  * 병합" here. A page's own "가져오기" and the slash menu's other kinds open the
- * settings window's, as Notion's do (seen 2026-11-05).
+ * settings window's.
  */
 export function ImportDialog({
   open,
@@ -80,8 +80,8 @@ export function ImportDialog({
         onClose={onClose} />
     );
   }
-  // "/csv" opens Notion's CSV window alone over the page, asking "가져오기 방법"
-  // with the page as the place; closed, the page is as it was (seen 2026-12-05, twice).
+  // "/csv" opens the CSV window alone over the page, asking "가져오기 방법"
+  // with the page as the place; closed, the page is as it was.
   if (destination?.format === "csv" && !destination.mergeIntoPage) {
     return <CsvImportDialog session={session} workspaceId={workspaceId} page={{ pageId: destination.pageId, title: destination.title }}
       methodChoice initialFile={null} onImported={() => destination.onImported?.()} onClose={onClose} />;

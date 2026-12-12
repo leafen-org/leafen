@@ -16,6 +16,7 @@ import { WorkspaceMemberGeneral } from "./WorkspaceMemberGeneral";
 import { WorkspacePeopleSection } from "./WorkspacePeopleSection";
 import { WorkspaceOrganizationSettings } from "./WorkspaceOrganizationSettings";
 import { WorkspaceUsageReport } from "./WorkspaceUsageReport";
+import { WorkspaceContentSection } from "./WorkspaceContentSection";
 import { WorkspaceTeamspacesSection } from "./WorkspaceTeamspacesSection";
 import { WorkspaceSharingSecurity } from "./WorkspaceSharingSecurity";
 import { requestAuditLogFocus, WorkspaceOrganizationAudit } from "./WorkspaceOrganizationAudit";
@@ -28,6 +29,9 @@ import { ListNotice } from "./SettingsRowNotice";
 import { WorkspaceDeletedPages } from "./WorkspaceDeletedPages";
 import { canManageWorkspace } from "./workspaceSettingsPageModel";
 import type { OrganizationParts, SettingsSection } from "./settingsWindowModel";
+import { openServerAdmin, serverAdminSections } from "@/components/serverAdmin/serverAdminModel";
+import { requestSettingsWindow } from "./settingsWindowRequest";
+import { useOrganizationAdministered } from "@/lib/organizationAdministration";
 
 // The workspace's sections of the settings window: what the person may see
 // of them, read once the window is open, and each section's content.
@@ -70,13 +74,18 @@ export function useWorkspaceSettingsAccess({
   // something of them to show: an IT admin's role covers none of its parts
   // (2026-11-05: the item opened on a bare title). A workspace's owner always
   // has its lines of the audit log (WorkspaceOrganizationAudit).
+  // Its owner and every admin role also see its workspaces and the apps it uses (WorkspaceOrganizationSettings' tabs),
+  // an IT admin's role among them: it turns the organization's apps on and off.
+  const directory = organizationSettings.canReadSettings && Boolean(organizationSettings.organization
+    && (organizationSettings.organization.role === "owner" || organizationSettings.organization.adminRoles.length > 0));
   const organizationAdmin = organizationSettings.canReadSettings && Boolean(capabilities?.canManagePeople
-    || capabilities?.canManageRoles || capabilities?.canViewAuditLog || capabilities?.canViewAnalytics);
+    || capabilities?.canManageRoles || capabilities?.canViewAuditLog || capabilities?.canViewAnalytics || directory);
   // What 조직 shows, as WorkspaceOrganizationSettings draws it; its line and its search follow it.
   const organizationParts: OrganizationParts | null = organizationSettings.organization ? {
     admin: organizationAdmin, name: organizationSettings.canReadSettings, owner: Boolean(capabilities?.canManageRoles),
     people: Boolean(capabilities?.canManagePeople), roles: Boolean(capabilities?.canManageRoles && organizationModule()?.AdminRoles),
     audit: capabilities?.canViewAuditLog ? "organization" : workspaceOwner ? "workspace" : null, analytics: Boolean(capabilities?.canViewAnalytics),
+    directory,
   } : null;
   return {
     canManage: workspaceOwner,
@@ -110,6 +119,8 @@ export function WorkspaceSettingsContent({
   onOpenPage,
   onNavigate,
   serverAdministrator = false,
+  part,
+  appRow,
 }: {
   section: SettingsSection;
   access: WorkspaceSettingsAccess;
@@ -131,11 +142,21 @@ export function WorkspaceSettingsContent({
   onNavigate?: (path: string) => void;
   /** The person administers the server, whose apps they install. */
   serverAdministrator?: boolean;
+  /** The part of the section a link opens at (조직's Workspaces or Apps choose their tab). */
+  part?: string;
+  /** The app whose row 조직's Apps opens at. */
+  appRow?: string;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const adminRequiredId = useId();
   const { canManage, enterprise, organizationSettings } = access;
   const enterpriseSection = section === "enterprise" || section === "sharing-security";
+  // Who may use an app-managed workspace's app: the organization's own Apps for its owner and admins, else the server's app
+  // catalog for its administrators. Requests for apps are the catalog's, whose administrators install them.
+  const administersOrganization = useOrganizationAdministered(session, workspace.organizationId);
+  const openApps = administersOrganization && onSelectSection
+    ? () => requestSettingsWindow({ section: "organization", part: "apps" })
+    : serverAdministrator && onSelectSection ? () => onSelectSection("server-apps") : undefined;
   // The enterprise controls are the organization module's; the Admin API's
   // tokens, which are the core's, show within them or on their own.
   const EnterprisePanel = organizationModule()?.enterprise?.Panel;
@@ -159,6 +180,7 @@ export function WorkspaceSettingsContent({
       signal={enterprise.signal}
       snapshot={enterprise.snapshot}
       view={view}
+      session={session}
       onOpenAuditLog={onSelectSection ? () => { requestAuditLogFocus(); onSelectSection("organization"); } : undefined}
     />
   ) : view === "governance" ? <section className={styles.section}>{adminPanel}</section> : null;
@@ -176,7 +198,7 @@ export function WorkspaceSettingsContent({
 
   let content;
   if (section === "identity") {
-    // Notion's "신원" (seen 2026-10-02): domains and who may create workspaces
+    // "신원": domains and who may create workspaces
     // with them, managed users, SAML SSO, the enterprise-managed connections,
     // SCIM, and the IDs they're set up with.
     const organization = organizationSettings.snapshot;
@@ -189,7 +211,7 @@ export function WorkspaceSettingsContent({
             <div className={styles.sectionTitle}>{t("identityDomainsTitle")}</div>
             {organization ? (
               <IdentityDomains organization={organization} disabled={organizationSettings.mutating}
-                mutate={organizationSettings.mutate} />
+                mutate={organizationSettings.mutate} session={session} />
             ) : (
               organizationSettings.error ? (
                 <ListNotice role="alert" onRetry={organizationSettings.refresh} data-organization-read-failed>{organizationSettings.error}</ListNotice>
@@ -198,7 +220,10 @@ export function WorkspaceSettingsContent({
           </section>
         ) : null}
         {ManagedUsers && organization?.organization.capabilities.canManageIdentity ? (
-          <ManagedUsers session={session} organizationId={workspace.organizationId} />
+          // An account's actions are the server management page's: their places here lead there, for one who sees it.
+          <ManagedUsers session={session} organizationId={workspace.organizationId}
+            openOnServer={serverAdminSections({ administrator: serverAdministrator, appPlatform: true, managedUsers: true }).includes("server-managed")
+              ? (account) => openServerAdmin({ section: "server-managed", account }) : undefined} />
         ) : null}
         {enterprise.loading ? notice(t("loadingOrganization"), true)
           : enterprise.error ? failed(enterprise.error, enterprise.refresh)
@@ -221,6 +246,9 @@ export function WorkspaceSettingsContent({
       : organizationSettings.error ? failed(organizationSettings.error, organizationSettings.refresh)
       : organizationSettings.snapshot ? (
         <WorkspaceOrganizationSettings
+          session={session}
+          part={part}
+          appRow={appRow}
           snapshot={organizationSettings.snapshot}
           userId={session.user.id}
           workspaceId={workspace.id}
@@ -310,7 +338,7 @@ export function WorkspaceSettingsContent({
         initialTab={requestsTab ? "requests" : undefined}
         onOpenSecurity={access.canViewEnterprise && access.enterpriseItems.security && onSelectSection ? () => onSelectSection("sharing-security") : undefined}
         onNavigate={onNavigate}
-        onOpenApps={serverAdministrator && onSelectSection ? () => onSelectSection("server-apps") : undefined}
+        onOpenApps={openApps}
         onWorkspaceRefresh={onWorkspaceRefresh}
         session={session}
         workspace={workspace}
@@ -319,7 +347,7 @@ export function WorkspaceSettingsContent({
   } else if (canManage && section === "teamspaces") {
     content = <WorkspaceTeamspacesSection session={session} workspace={workspace} />;
   } else if (canManage && section === "usage") {
-    content = <WorkspaceUsageReport session={session} workspace={workspace} />;
+    content = <><WorkspaceUsageReport session={session} workspace={workspace} /><WorkspaceContentSection session={session} workspace={workspace} /></>;
   } else if (canManage) {
     content = (
       <WorkspaceSettingsOverview
@@ -330,6 +358,8 @@ export function WorkspaceSettingsContent({
         onWorkspaceChange={onWorkspaceChange}
         onWorkspaceDeleted={onWorkspaceDeleted}
         onOpenPage={onOpenPage}
+        onNavigate={onNavigate}
+        onWorkspaceRefresh={onWorkspaceRefresh}
       />
     );
   } else if (section === "general") {

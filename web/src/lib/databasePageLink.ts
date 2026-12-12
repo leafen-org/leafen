@@ -8,15 +8,15 @@ import { serverUrl } from "@/lib/serverOrigin";
 import type { Session } from "@/types";
 
 /**
- * A page's link to copy, as Notion's "링크 복사" makes it from the page's bar,
- * its "⋯", a peek's bar and a page or database block's menu (seen twice
- * 2026-11-25 in Chrome, two tabs): the page's own address, carrying the view
+ * A page's link to copy, as "링크 복사" makes it from the page's bar, its
+ * "⋯", a peek's bar and a page or database block's menu alike: the page's
+ * own address, carrying the view
  * the address names (`v`) whatever page it is for — an ordinary page's under
  * a view a closed peek left, a child page's or another database's, a row's in
  * a peek — and nothing else the address holds; with none there, a full-page
- * database's names the view it opens at (seen 2026-11-14: /p/<its ID>?v= the
- * view this person last saw there — the board after the board, the table
- * after the table): this person's last choice there, else its saved view,
+ * database's names the view it opens at (/p/<its ID>?v= the view this person
+ * last saw there — the board after the board, the table after the table), so
+ * the link opens what the person was looking at: this person's last choice there, else its saved view,
  * else its first, as its own page names it in its address
  * (useDatabaseViewController) and an inline one's link does
  * (useBlockDatabaseMenu), so turning it inline or back keeps its link.
@@ -80,8 +80,7 @@ function addressView() {
 /**
  * An address to copy for a page or a database by its ID: the view the address
  * names, else the one it names of its own — a database block's menu gives the
- * view it shows (useBlockDatabaseMenu), as Notion's carries the address's
- * there too (seen twice 2026-11-25).
+ * view it shows (useBlockDatabaseMenu), carrying the address's there too.
  */
 export function addressToCopy(id: string, ownView: string | null) {
   const viewId = addressView() ?? ownView;
@@ -98,11 +97,10 @@ export function pageLinkToCopy(page: LinkPage, userId: string | undefined) {
 
 /**
  * A page's address for a link to it in the app: a full-page database's naming
- * the view it opens at (openingView), as Notion's links to a database do — a
+ * the view it opens at (openingView), for every link to a database — a
  * sub-page line, a link block, a path's piece, a block menu's "새 탭에서 열기"
- * (seen twice 2026-11-25 in Chrome, two tabs: /p/<database>?v=<the view last
- * chosen there, else its first one>&pvs=…, ⌘-click opening a new tab at that
- * view, its title naming it); a mention's names none (seen twice that day).
+ * (/p/<database>?v=<the view last chosen there, else its first one>, ⌘-click
+ * opening a new tab at that view, its title naming it); a mention's names none.
  */
 export function databasePageHref(page: LinkPage, userId: string | undefined) {
   const viewId = fullPageDatabase(page) ? openingView(page, userId) : null;
@@ -112,13 +110,11 @@ export function databasePageHref(page: LinkPage, userId: string | undefined) {
 /**
  * Opens a page in a new tab at its own address — a full-page database's
  * naming the view it opens at (databasePageHref) — and nothing else the
- * address holds now, as Notion's "새 탭에서 열기" does wherever it is pressed
- * (seen twice 2026-11-25 in Chrome, two tabs, the address holding another
- * database's view and a peek's: a page block's opened /p/<page>, a row's
- * /p/<row>, a full-page database block's /p/<database>?v=<its first view>,
- * none carrying the address's view), unlike a link copied, which carries the
- * address's view (addressToCopy). An inline database's opens at the view it
- * shows (useBlockDatabaseMenu), as Notion's did.
+ * address holds now, wherever "새 탭에서 열기" is pressed (a page block's
+ * opens /p/<page>, a row's /p/<row>, a full-page database block's
+ * /p/<database>?v=<its first view>, none carrying the address's view),
+ * unlike a link copied, which carries the address's view (addressToCopy). An
+ * inline database's opens at the view it shows (useBlockDatabaseMenu).
  */
 export function openPageInNewTab(page: LinkPage, userId: string | undefined) {
   window.open(databasePageHref(page, userId), "_blank", "noopener,noreferrer");

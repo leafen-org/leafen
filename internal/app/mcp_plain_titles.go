@@ -36,7 +36,7 @@ import (
 //     (mcpTitleAsSearched, mcp_search_highlight.go).
 //
 // A title is spelled by its name's spans (pageNameSpans); a custom emoji in
-// one keeps its words either way (not seen in Notion's).
+// one keeps its words either way.
 
 const (
 	mcpIndexedMentionMark  = "‣"

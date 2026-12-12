@@ -1,12 +1,15 @@
 import { memo, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
+import type { DbProperty } from "@/lib/types";
 import type { DragReorder } from "@/lib/useDragReorder";
 import { POINTER_REORDER_END } from "@/lib/dragReorderPointer";
-import { InfoIcon } from "../icons";
+import { HeadInfoMark } from "./headInfoMark";
 import { usePropertyDescriptionTip } from "./PropertyDescriptionTip";
 import { PropertyAccessLock } from "./PropertyAccessMarks";
-import { ButtonPropertyHeadMark } from "./ButtonPropertyHeadMark";
+import { ButtonPropertyHeadMark, buttonPropertyUnfinished } from "./ButtonPropertyHeadMark";
+import { RollupTargetTypeMark, useRollupTargetTypeTip } from "./RollupTargetWarning";
+import { rollupWarnsOfTargetType } from "./rollupTargetType";
 import { PropertyIcon } from "./PropertyIcon";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { stickyPad, tableColumnMinWidth } from "./tableInteractionModel";
@@ -29,12 +32,14 @@ type TablePropertyHeaderProps = {
   /** Where a frozen column sticks, from the left of the scrolling table. */
   stickyLeft?: CSSProperties["left"];
   frozenEdge?: boolean;
+  /** The properties read so far by data source, which tell whether a rollup's rolled-up property changed type. */
+  propertiesBySource?: Readonly<Record<string, readonly { id: string; type: string; config?: unknown }[] | undefined>>;
 };
 
 /**
  * A column's head, drawn again only when what it shows changes: the table is
  * drawn again for each value typed into it, and its heads with their menus
- * and tips took a tenth of each character's work (2026-11-12, 40 columns).
+ * and tips took a tenth of each character's work.
  */
 export function TablePropertyHeader(props: TablePropertyHeaderProps) {
   // A locked database's properties and columns stay as they are; its header still opens its filter and sort
@@ -48,12 +53,24 @@ export function TablePropertyHeader(props: TablePropertyHeaderProps) {
     onResize: (propertyId: string, width: number) => latest.current.onResize(propertyId, width),
   }), []);
   const drag = props.reorder.row(props.property.id, () => true, !readOnly);
-  return <KeptPropertyHeader property={props.property} width={props.width} readOnly={readOnly} menuOff={menuOff} stickyLeft={props.stickyLeft}
+  const warning = useRollupTargetTypeTip(rollupWarnsOfTargetType(props.property, props.propertiesBySource));
+  const unfinished = buttonPropertyUnfinished(props.property, props.propertiesBySource?.[props.property.dataSourceId] as readonly DbProperty[] | undefined);
+  return <KeptPropertyHeader property={props.property} width={props.width} readOnly={readOnly} menuOff={menuOff} stickyLeft={props.stickyLeft} warning={warning}
+    unfinished={unfinished}
     frozenEdge={props.frozenEdge} dragRef={drag.ref} dragging={drag["data-dragging"]} dropSide={drag["data-drop-side"]}
     dragSource={drag["data-native-drag-source"]} {...handlers} />;
 }
 
-type KeptPropertyHeaderProps = Omit<TablePropertyHeaderProps, "reorder"> & {
+/** The rollups among a table's columns whose heads warn of a rolled-up property's changed type, for the heads kept as drawn. */
+export function rollupWarnedHeadsKey(properties: readonly GraphProperty[], propertiesBySource: TablePropertyHeaderProps["propertiesBySource"]) {
+  return properties.filter((property) => rollupWarnsOfTargetType(property, propertiesBySource)).map((property) => property.id).join(",");
+}
+
+type KeptPropertyHeaderProps = Omit<TablePropertyHeaderProps, "reorder" | "propertiesBySource"> & {
+  /** What its name's tip says of a rollup whose rolled-up property changed type; empty otherwise. */
+  warning: string;
+  /** A button column one of whose actions lacks what it needs: its head ends in "⚠". */
+  unfinished: boolean;
   /** Its press opens no menu. */
   menuOff: boolean;
   dragRef: Ref<HTMLDivElement>;
@@ -75,12 +92,14 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
   dragging,
   dropSide,
   dragSource,
+  warning,
+  unfinished,
 }: KeptPropertyHeaderProps) {
   const { t } = useTranslation("tableView");
   const resizeWidth = useRef(width);
   const [previewWidth, setPreviewWidth] = useState<number | null>(null);
   const displayedWidth = previewWidth ?? width;
-  const { description, handlers: tipHandlers, tip } = usePropertyDescriptionTip(property, "above");
+  const { description, handlers: tipHandlers, tip } = usePropertyDescriptionTip(property, "above", { warning });
 
   function beginResize(event: PointerEvent<HTMLDivElement>) {
     if (readOnly) return;
@@ -105,11 +124,9 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
   }
 
   // A chosen cell stays chosen through a column's move, in its place in the
-  // column order, its Escape then choosing its row, as Notion's (seen
-  // 2026-11-08; not measured again 2026-11-15: the worker Chrome's drag did
-  // not move Notion's column, and the Notion desktop app needed an approval
-  // no one gave); the head's button took the focus as the drag began. A press
-  // that drags nothing opens the head's menu as before.
+  // column order, its Escape then choosing its row; the head's button took
+  // the focus as the drag began. A press that drags nothing opens the head's
+  // menu as before.
   function keepChosenCellThroughMove(event: PointerEvent<HTMLDivElement>) {
     const head = event.currentTarget, active = document.activeElement;
     const grid = head.closest<HTMLElement>('[role="grid"]');
@@ -150,18 +167,19 @@ const KeptPropertyHeader = memo(function KeptPropertyHeader({
         className={styles.headCellBtn}
         disabled={menuOff}
         aria-label={t("propertyOptionsFor", { name: property.name })}
-        aria-description={description || undefined}
+        aria-description={[warning, description].filter(Boolean).join(" ") || undefined}
         onClick={(event) => onOpenMenu(property, event.currentTarget)}
       >
-        {/* Its type's icon stays under the pointer, the head only lit, as Notion's (seen 2026-11-07),
-            drawn as large as a property list's (DatabaseTableChrome.module.css). */}
+        {/* Its type's icon stays under the pointer, the head only lit, drawn as large as a property
+            list's (DatabaseTableChrome.module.css). */}
         <span className={styles.headGlyph} aria-hidden="true">
           <span className={styles.headGlyphIcon}><PropertyIcon property={property} size="regular" /></span>
         </span>
-        <span className={styles.headName} {...ownWords()}>{property.name}</span>
-        <ButtonPropertyHeadMark property={property} />
+        <span className={styles.headName} {...ownWords("frame")}>{property.name}</span>
+        {warning ? <RollupTargetTypeMark place="head" /> : null}
+        {unfinished ? <ButtonPropertyHeadMark /> : null}
         {property.access?.restricted ? <PropertyAccessLock /> : null}
-        {description && <span className={styles.headInfo} aria-hidden="true" data-property-described><InfoIcon size="tiny" /></span>}
+        {description && <span className={styles.headInfo} aria-hidden="true" data-property-described><HeadInfoMark /></span>}
       </button>
       {!readOnly && (
         <div

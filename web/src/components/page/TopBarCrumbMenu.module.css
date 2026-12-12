@@ -1,4 +1,4 @@
-/* A path piece's menu, as Notion's (seen 2026-10-28, 1280 light and dark):
+/* A path piece's menu:
    240px, 4px in, rows 1px apart; a head names the place of top pages. The
    path's page is chosen blue, the pages above it on the path tinted as
    pointed at; a row with pages under it ends in a pale "›". */
@@ -28,8 +28,7 @@
 }
 /* A database's views list, and a database's pages list, keep room in its
    head for the mark of its read under way, gone once read: 15.4 tall, a
-   pixel more than a page list's head, its words in the middle (Notion's,
-   seen 2026-12-07 at dpr 1, its first row 34.4 below the menu's top). */
+   pixel more than a page list's head, its words in the middle. */
 .viewsHead {
   display: flex;
   align-items: center;

@@ -8,8 +8,7 @@ import convertStyles from "./RowMenuConvert.module.css";
 
 /**
  * "전환 ›" beside a sidebar page's menu, for an owner of the teamspace the
- * page is in, as Notion's (seen 2026-12-03 in Chrome at 1443, dpr 1, two
- * tabs at two times): 300 wide, "팀스페이스" with what it makes under its
+ * page is in: 300 wide, "팀스페이스" with what it makes under its
  * name, then "위키" — "위키 되돌리기" on a wiki's own page. Choosing either
  * closes the menu; the teamspace asks first (usePageTeamspaceConversion).
  */

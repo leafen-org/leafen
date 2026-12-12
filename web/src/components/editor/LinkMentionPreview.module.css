@@ -1,5 +1,5 @@
-/* An outside page's mention card, as Notion's link mention (seen 2026-11-11,
-   dark): 280px, rounded 10px, a raised card's ring and shadow, its picture
+/* An outside page's mention card, as a link mention's (in dark): 280px,
+   rounded 10px, a raised card's ring and shadow, its picture
    120px across its top; its words 12px and 16px in. */
 .card {
   position: fixed;
@@ -13,6 +13,12 @@
   box-shadow: var(--shadow-raised);
   color: var(--text-default);
   pointer-events: auto;
+}
+
+/* A button's link card (ButtonLinkPreview) is no place to stop: the pointer
+   on it is off its button, which ends it. */
+.passive {
+  pointer-events: none;
 }
 
 .picture {
@@ -71,8 +77,8 @@
 }
 
 /* The site: its 14px icon, or a grey link, in a 16px place, its host 4px
-   after in the fixed grey Notion's card writes on it rather than a theme's
-   (rgb(120, 119, 116) on the element, seen 2026-11-11 in dark), the row
+   after in a fixed grey rather than a theme's (rgb(120, 119, 116) on the
+   element, in dark too), the row
    205px at most. */
 .site {
   display: flex;
@@ -100,6 +106,11 @@
 .siteLink {
   flex: none;
   color: var(--icon-secondary);
+}
+
+/* A page that gave nothing to show: its host alone. */
+.body > .site:first-child {
+  margin-top: 0;
 }
 
 .host {

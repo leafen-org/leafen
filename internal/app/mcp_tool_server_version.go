@@ -12,7 +12,8 @@ import (
 
 // leafen_server_version and GET /admin/server-version say what build a server
 // runs and what changed since the one before (server_build.go), for an agent
-// checking whether a fix reached it and for Settings → Server → Updates.
+// checking whether a fix reached it and for Server admin → Updates, and
+// whether a newer Leafen is out and how it is taken (desktop_updates.go).
 
 type leafenMCPServerVersionInput struct {
 	Since string `json:"since,omitempty" jsonschema:"A commit (seven or more of its first characters) to list the changes since, instead of the build this server ran before."`
@@ -24,6 +25,9 @@ type serverVersionAnswer struct {
 	serverBuild
 	Previous *serverBuildSeenAnswer `json:"previous,omitempty"`
 	Changes  serverVersionChanges   `json:"changes"`
+	// A newer Leafen: out, downloading or ready, and how it is taken
+	// (desktop_updates.go).
+	Update serverUpdateAnswer `json:"update"`
 }
 
 type serverBuildSeenAnswer struct {
@@ -48,7 +52,8 @@ type serverVersionChanges struct {
 }
 
 func readServerVersion(app core.App, since string) serverVersionAnswer {
-	answer := serverVersionAnswer{serverBuild: currentServerBuild(app), Changes: serverVersionChanges{Listed: []serverBuildChange{}}}
+	answer := serverVersionAnswer{serverBuild: currentServerBuild(app), Changes: serverVersionChanges{Listed: []serverBuildChange{}},
+		Update: readServerUpdate(app)}
 	if previous, ok := previousServerBuild(app, answer.Build); ok {
 		answer.Previous = &serverBuildSeenAnswer{Build: previous.Build, Release: previous.Release, Commit: previous.Commit,
 			SchemaVersion: previous.SchemaVersion, DeployedAt: time.UnixMilli(previous.FirstStartedAt).UTC().Format(time.RFC3339),
@@ -83,7 +88,8 @@ func registerMCPServerVersionTool(server *mcp.Server, app core.App, readOnly *mc
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "leafen_server_version", Title: "See the server's build and what changed",
 		Description: "The server's release, build and commit, when the commit was made, the build built and first started here, its data's schema version, " +
-			"the build it ran before, and the commits (subjects) since that one — or since a commit you name — to tell whether a change has reached it.",
+			"the build it ran before, and the commits (subjects) since that one — or since a commit you name — to tell whether a change has reached it; " +
+			"and whether a newer Leafen is out, downloading or ready (update), with how it is taken: the desktop app applies it with update.apply, restarting into it.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPServerVersionInput) (*mcp.CallToolResult, serverVersionAnswer, error) {
 		authority, err := mcpAuthorityFromContext(ctx)
@@ -95,9 +101,9 @@ func registerMCPServerVersionTool(server *mcp.Server, app core.App, readOnly *mc
 }
 
 // onClock puts the answer's times on the person's clock, for the agent to tell
-// them (person_clock.go); Settings › Server › Updates shows them in its own.
+// them (person_clock.go); Server admin › Updates shows them in its own.
 func (answer serverVersionAnswer) onClock(location *time.Location) serverVersionAnswer {
-	for _, at := range []*string{&answer.CommitTime, &answer.BuiltAt, &answer.DeployedAt, &answer.StartedAt} {
+	for _, at := range []*string{&answer.CommitTime, &answer.BuiltAt, &answer.DeployedAt, &answer.StartedAt, &answer.Update.CheckedAt} {
 		*at = personClockRestamp(*at, location)
 	}
 	if answer.Previous != nil {
@@ -114,10 +120,11 @@ func (answer serverVersionAnswer) onClock(location *time.Location) serverVersion
 	return answer
 }
 
-// GET /admin/server-version is Settings → Server → Updates' (an agent reads
+// GET /admin/server-version is Server admin → Updates' (an agent reads
 // the tool, which any connection may).
 func registerServerVersionRoute(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/admin/server-version", readServerReleaseBuild)
+	registerServerUpdateRoute(event)
 }
 
 // readServerReleaseBuild is named so leafen_operations finds it by "server",

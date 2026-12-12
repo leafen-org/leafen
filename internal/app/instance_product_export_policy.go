@@ -100,7 +100,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_database_analytics_opt_outs",
 		"leafen_workspace_analytics_member_daily", "leafen_workspace_allowed_email_domains", "leafen_workspace_sidebar_presets",
 		"leafen_workspace_search_daily",
-		"leafen_page_favorites", "leafen_database_favorites", "leafen_sidebar_layouts", "leafen_my_task_sources", "leafen_form_favorites", "leafen_my_task_views", "leafen_workspace_people_databases", "leafen_workspace_people_rows", "leafen_people_database_moves", "leafen_page_visits", "leafen_database_visits", "leafen_page_lock_unlocks", "leafen_page_lock_records", "leafen_page_history_checkpoints", "leafen_page_history_events", "leafen_page_history_versions",
+		"leafen_page_favorites", "leafen_database_favorites", "leafen_sidebar_layouts", "leafen_my_task_sources", "leafen_form_favorites", "leafen_my_task_views", "leafen_workspace_people_databases", "leafen_workspace_people_rows", "leafen_people_database_moves", "leafen_page_visits", "leafen_database_visits", "leafen_form_visits", "leafen_page_lock_unlocks", "leafen_page_lock_records", "leafen_page_history_checkpoints", "leafen_page_history_events", "leafen_page_history_versions",
 		"leafen_page_history_bookmarks",
 		"leafen_page_permissions", "leafen_database_shares", "leafen_page_share_unlinks", "leafen_page_teamspace_roles", "leafen_database_row_page_permissions", "leafen_public_mutation_states",
 		// The tables areas were kept in are carried where a server holds
@@ -133,6 +133,11 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 	add(instanceProductExportIncluded, "who wrote a moved comment, of the people a move didn't pair", "leafen_imported_comment_authors")
 	add(instanceProductExportIncluded, "the members who own a workspace beside the owner it names", workspaceOwnerMembersTable)
 	add(instanceProductExportIncluded, "the commercial license file the server holds, which is the company's, not the server's", commercialLicenseTable)
+	add(instanceProductExportIncluded, "the server's SSO connections, its verified domains, the people and company groups a connection's directory sent and who administers each connection",
+		ssoConnectionsTable, serverDomainsTable, ssoConnectionAdministratorsTable, ssoConnectionNoticesTable,
+		ssoPeopleTable, companyGroupsTable, companyGroupMembersTable, managedUserPoliciesTable)
+	add(instanceProductExportIncluded, "the workspace a verified domain's single sign-on newcomers join, which an organization names", workspaceSSOArrivalsTable)
+	add(instanceProductExportExcluded, "who a connection's administrators suspended; another server's administrators decide their own", managedUserSuspensionsTable)
 	filePolicy := definitions["leafen_files"]
 	filePolicy.OmittedColumns = map[string]struct{}{"blob": {}}
 	definitions["leafen_files"] = filePolicy
@@ -167,6 +172,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_notion_oauth_authorization_codes", "leafen_notion_oauth_grant_resources",
 		"leafen_notion_oauth_grants", "leafen_notion_oauth_refresh_tokens",
 		"leafen_notion_admin_tokens", "leafen_notion_personal_access_tokens", "leafen_notion_internal_connections", "leafen_notion_internal_connection_owners",
+		internalConnectionSigningKeysTable, internalConnectionAssertionsTable,
 		"leafen_saml_providers", "leafen_saml_requests", "leafen_scim_tokens", "leafen_server_settings",
 		"leafen_user_state", "leafen_account_unknown_passwords", "leafen_password_backoff",
 		"leafen_agent_sign_in_requests", "leafen_agent_sign_in_off", "leafen_person_steps", "leafen_person_screen_languages",
@@ -300,6 +306,7 @@ func instanceProductExportPolicyDefinitions() map[string]instanceProductExportTa
 		"leafen_instance_administration_reports",
 		"leafen_instance_product_export_source_revisions", "leafen_workspace_import_replace_leases",
 		"leafen_workspace_import_replace_snapshots", "leafen_workspace_import_sources", "leafen_workspace_import_batch_items",
+		"leafen_workspace_import_batch_unlinked",
 		"leafen_wiki_mutations", "leafen_wiki_mutation_items", "leafen_wiki_verification_queue",
 		"leafen_wiki_verification_email_deliveries",
 	)

@@ -15,13 +15,10 @@ import { ownWords } from "@/lib/textDirection";
 
 const ADD = "__add-view", SOURCE = "__new-source", LEAD = "__lead";
 // As the list opens its current view shows: left where it is above the
-// list's last 34px (Notion's bottom fade), else the list scrolled to bring
-// its row's end 64px over the list's end, two rows and more under it
-// (Notion's, seen 2026-11-15 at 1440 in a 314px list of 18 views: the 9th
-// left at the top, the 10th to 18th each lifted to 220–230px down; Notion
-// reckons it at the start of its 96% growing-in, hence its 1px a row more).
+// list's last 34px (the bottom fade), else the list scrolled to bring
+// its row's end 64px over the list's end, two rows and more under it.
 const CURRENT_FADE = 34, CURRENT_ROOM = 64;
-// Its rows fade at an edge they scroll on past, 1.7px a pixel scrolled up to 34px (Notion's mask, useEdgeFade).
+// Its rows fade at an edge they scroll on past, 1.7px a pixel scrolled up to 34px (useEdgeFade).
 const FADE_RATE = 1.7;
 /**
  * A row among the views that is not one of them: a wiki's Home
@@ -38,7 +35,7 @@ export type ViewListLead = {
 };
 export function DatabaseViewList({ views, activeId, label, open, readOnly, actionsOpen, lead, onSelect, onActions, onReorder, onAddView, onAddSource, addRefusal }: {
   views: GraphView[]; activeId: string; label: string; open: boolean; readOnly: boolean;
-  /** The view whose actions are open from its "⋯": its row stays lit, as Notion's. */
+  /** The view whose actions are open from its "⋯": its row stays lit. */
   actionsOpen?: string;
   lead?: ViewListLead;
   onSelect(view: GraphView): void; onActions(view: GraphView, element: HTMLElement): void;
@@ -59,12 +56,9 @@ export function DatabaseViewList({ views, activeId, label, open, readOnly, actio
   const items: Array<GraphView | typeof LEAD | typeof ADD | typeof SOURCE> = [...listed,
     ...(onAddView ? [ADD as typeof ADD] : []), ...(onAddSource ? [SOURCE as typeof SOURCE] : [])];
   const text = (item: typeof items[number]) => item === LEAD ? lead?.label ?? "" : item === ADD ? labels.newView : item === SOURCE ? t("newDataSource") : viewDisplayName(item);
-  // Its search heads the list whenever there are views to choose between, as
-  // Notion's (seen 2026-11-14: two views in the folded picker at 1440, three
-  // under "1개 더 보기" at 1440 and on an iPad at 834) — but for a wiki's,
-  // its Home among them, which has none however many views it holds, from
-  // "홈 ⌄" or from a view's own picker (seen 2026-11-16 at 1440: Home and
-  // two views, Home and eleven).
+  // Its search heads the list whenever there are views to choose between —
+  // but for a wiki's, its Home among them, which has none however many views
+  // it holds, from "홈 ⌄" or from a view's own picker.
   const searchable = !lead && views.length > 1;
   // Its search lights the first view it finds, never "새 보기" under them (searchLights).
   const menu = useNativeMenu({ items, open, menuRef: ref, label, quietOnPointer: true, disabledKeys: addRefusal ? [ADD, SOURCE] : [],
@@ -74,8 +68,7 @@ export function DatabaseViewList({ views, activeId, label, open, readOnly, actio
       : item === SOURCE ? onAddSource?.() : onSelect(item) });
   // As it opens its current view is lit, shaded with no ring, and the arrows
   // go on from it: the first ↓ rings the view under it, the first ↑ the one
-  // over it (Notion's, seen 2026-11-15 at 1440 in two tabs: V5 current, ↓
-  // ringed V6, ↑ V4; V9 current, ↓ V10, ↑ V8).
+  // over it.
   const currentKey = lead?.current ? LEAD : views.some(view => view.id === activeId) ? activeId : null;
   const manager = menu.state.selectionManager;
   useLayoutEffect(() => {
@@ -106,17 +99,17 @@ export function DatabaseViewList({ views, activeId, label, open, readOnly, actio
       className={`${styles.tool} ${styles.handle}`} aria-label={t("reorderView", { name })}
       onClick={event => event.stopPropagation()}><DragHandleIcon size="small" aria-hidden="true" /></button>;
   };
-  // Notion's (seen 2026-11-02): every view with its handle and "⋯", the
-  // current one ticked, then under a line "새 보기" and "새 데이터 소스".
+  // Every view with its handle and "⋯", the current one
+  // ticked, then under a line "새 보기" and "새 데이터 소스".
   return <div className={styles.list}>
     {/* A row the arrows ring takes its ring away, the field keeping the keys typed after them (styles.css, menu search fields). */}
     {searchable && <div className={styles.search}><input {...menu.ownerProps} ref={search} value={query} aria-label={t("searchViews")} placeholder={t("searchViews")}
       onChange={event => setQuery(event.currentTarget.value)} /></div>}
     <div {...menu.menuProps} ref={ref} className={styles.items} data-edge-fade>
-    {/* A search that names no view says so over "새 보기", nothing lit (Notion's, seen 2026-11-07 and 2026-11-15). */}
+    {/* A search that names no view says so over "새 보기", nothing lit. */}
     {query.trim() && shown.length === 0 && !leadShown && <div className={styles.noResults}>{t("viewSearchNoResults")}</div>}
     {items.map(item => item === LEAD ? lead && <div key={LEAD} {...reorder.row(LEAD, () => !readOnly)} className={styles.row} data-view-list-lead>
-      {/* Home moves and is renamed as a view is (Notion's, seen 2026-11-11): its handle, and "⋯" with "이름 바꾸기". */}
+      {/* Home moves and is renamed as a view is: its handle, and "⋯" with "이름 바꾸기". */}
       {readOnly ? <span className={`${styles.tool} ${styles.handle}`} aria-hidden="true" /> : handle(LEAD, lead.label)}
       <NativeMenuItem itemKey={LEAD} state={menu.state} className={styles.item} aria-current={lead.current ? "true" : undefined}>
         {() => <>{lead.icon}<span className={styles.itemName}>{lead.label}</span>
@@ -128,12 +121,12 @@ export function DatabaseViewList({ views, activeId, label, open, readOnly, actio
         <DotsHorizontal size="small" aria-hidden="true" /></button> : <span className={styles.tool} aria-hidden="true" />)}
     </div> : typeof item === "string" ? <Fragment key={item}>
       {item === items.find(other => other === ADD || other === SOURCE) && <div role="separator" className={styles.divider} />}
-      {/* "새 보기" offers its layouts beside it when chosen, not as the pointer passes (Notion's, seen 2026-11-05). */}
+      {/* "새 보기" offers its layouts beside it when chosen, not as the pointer passes. */}
       <NativeMenuItem itemKey={item} state={menu.state} className={`${styles.item} ${styles.action}${item === ADD && touch ? ` ${styles.addRow}` : ""}`}
         data-view-list-add={item === ADD ? "" : undefined}
         disabled={Boolean(addRefusal)} {...dimmedRowTip(addRefusal)}>
         {() => item === ADD && touch ? <>
-          {/* A touch screen's is two lines under a blue round "+", as Notion's iPad (seen 2026-11-14 at 834) and its phone sheet. */}
+          {/* A touch screen's is two lines under a blue round "+", as the phone sheet's. */}
           <AddCircleFillIcon size="regular" aria-hidden="true" className={styles.addCircle} />
           <span className={styles.addText}><span className={styles.itemName}>{text(item)}</span><span className={styles.addKinds}>{labels.newViewKinds}</span></span>
         </> : <>{item === ADD ? <Plus size="regular" aria-hidden="true" /> : <SquareOnSquarePlusIcon size="regular" aria-hidden="true" />}<span className={styles.itemName}>{text(item)}</span></>}

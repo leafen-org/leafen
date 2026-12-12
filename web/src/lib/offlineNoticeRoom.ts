@@ -1,5 +1,7 @@
 import { useEffect, useSyncExternalStore } from "react";
 import "./offlineNoticeRoom.css";
+import { watchPhoneTools } from "./phoneTools";
+import { phoneFootMoved } from "./phoneToolsRoom";
 
 /*
  * The room the connection notice (SyncStatusBadge) takes at the screen's
@@ -8,10 +10,7 @@ import "./offlineNoticeRoom.css";
  * (offlineNoticeRoom.css). A phone's bar has no "오프라인" and its drawer's
  * cloud is under whatever covers the page, so over a whole-screen window —
  * settings, a page's export, a sheet — the notice is what says the
- * connection is lost, as Notion's phone says it in its export and share
- * windows themselves (seen 2026-12-03 on a Galaxy A90, Chrome 411, offline:
- * the export screen gives way to one line at the foot, the share sheet to
- * "오프라인 상태입니다"); it covers none of their buttons. The room is the
+ * connection is lost; it covers none of their buttons. The room is the
  * notice's height from its top to the screen's foot and 8px over it, kept up
  * to date as the notice's words wrap; it goes with the notice.
  */
@@ -22,20 +21,35 @@ export function useOfflineNoticeRoom(notice: HTMLElement | null) {
   useEffect(() => {
     if (!notice || typeof window === "undefined") return undefined;
     const root = document.documentElement;
+    let kept = "";
     const measure = () => {
       const top = notice.getBoundingClientRect().top;
-      root.style.setProperty("--offline-notice-room", `${Math.max(0, Math.ceil(window.innerHeight - top + GAP))}px`);
+      const room = `${Math.max(0, Math.ceil(window.innerHeight - top + GAP))}px`;
+      // Set only as it changes: the page's root restyles all it holds.
+      if (room === kept) return;
+      kept = room;
+      root.style.setProperty("--offline-notice-room", room);
       root.setAttribute("data-offline-notice-room", "");
+      phoneFootMoved();
     };
     measure();
     const sizes = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     sizes?.observe(notice);
     window.addEventListener("resize", measure);
+    // The notice stands over a touch screen's editing tools while they show at the foot (phoneToolsRoom.ts): measured once it moved.
+    let frame = 0;
+    const stopTools = watchPhoneTools(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(measure);
+    });
     return () => {
       sizes?.disconnect();
+      stopTools();
+      cancelAnimationFrame(frame);
       window.removeEventListener("resize", measure);
       root.removeAttribute("data-offline-notice-room");
       root.style.removeProperty("--offline-notice-room");
+      phoneFootMoved();
     };
   }, [notice]);
 }

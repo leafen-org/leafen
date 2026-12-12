@@ -102,11 +102,12 @@ func takeSetupRestoreSignIn(dataDir, pass string, now time.Time) error {
 	return nil
 }
 
-// restoredServerOwner is the restored server's first administrator: the one
-// who set it up.
+// restoredServerOwner is the restored server's owner (administrator_account_role.go;
+// a backup from before the seat gets it as it comes in), else its first
+// administrator.
 func restoredServerOwner(app core.App) (*core.Record, error) {
 	userID := ""
-	err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_administrators}} ORDER BY [[created_at]], [[user_id]] LIMIT 1`).Row(&userID)
+	err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_administrators}} ORDER BY [[server_owner]] DESC, [[created_at]], [[user_id]] LIMIT 1`).Row(&userID)
 	if errors.Is(err, sql.ErrNoRows) || userID == "" {
 		return nil, errSetupRestoreSignInInvalid
 	}

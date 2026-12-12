@@ -7,6 +7,7 @@
   "closed": "Obrazec je zaprt",
   "choose": "Izberi",
   "copyLink": "Kopiraj povezavo do obrazca",
+  "embedForm": "Vgradi ta obrazec",
   "copyLinkFailed": "Kopiranje povezave do obrazca ni uspelo",
   "description": "Opis",
   "duplicateQuestion": "Podvoji vprašanje",
@@ -71,7 +72,8 @@
   "questionType": "Vrsta vprašanja",
   "linkedProperty": "Prikaži povezano lastnost",
   "shareForm": "Deli obrazec",
-  "noticeWeb": "Ta obrazec lahko izpolni vsak, ki ima povezavo.",
+  "noticeWeb": "Ta obrazec je javen, zato lahko nanj odgovori vsak, ki ima njegovo povezavo.",
+  "publicFormCaution": "V ta obrazec ne vnašajte gesel ali česa drugega, kar naj ostane skrivno.",
   "noticeWorkspace": "Ta obrazec lahko izpolnijo samo člani tega delovnega prostora.",
   "noticeWorkspaceNamed": "Ta obrazec je odprt samo za člane delovnega prostora {{workspace}}.",
   "noticeClosed": "Ta obrazec je zaprt in ne sprejema novih odgovorov.",
@@ -130,6 +132,7 @@
   "responseCopy": "Pošlji mi kopijo po e-pošti",
   "responseCopyPhone": "Pošlji kopijo",
   "responseCopySent": "Kopija je bila poslana na vaš e-poštni naslov",
+  "responseCopySentTo": "Kopija je bila poslana na {{address}}.",
   "responseCopyFailed": "Kopije ni bilo mogoče poslati. Poskusite znova čez trenutek.",
   "buttonColorDefault": "Privzeto",
   "buttonColors": {
@@ -144,6 +147,7 @@
     "red": "Rdeča"
   },
   "optionName": "Ime možnosti",
+  "dragOption": "Povlecite, da premaknete {{name}}",
   "removeOption": "Izbriši možnost",
   "optionNameNoComma": "Ime možnosti ne more vsebovati vejice.",
   "addOption": "Dodaj možnost",

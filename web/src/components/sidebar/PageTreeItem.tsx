@@ -63,7 +63,7 @@ function PageTreeItemComponent({
 }: {
   pageId: string;
   depth: number;
-  /** A page in an archived teamspace the reader still opens, which the recent pages mark as archived, as Notion's (seen 2026-11-14). */
+  /** A page in an archived teamspace the reader still opens, which the recent pages mark as archived. */
   inArchivedTeamspace?: boolean;
   /** A page heading the Shared section. */
   sharedRoot?: boolean;
@@ -121,13 +121,12 @@ function PageTreeItemComponent({
   });
   // A touch screen's shown sidebar — a phone's open drawer, a tablet's
   // sidebar — reads its rows' access once the page has come up, so a row it
-  // may add to shows "+ ⋯" as Notion's does with no pointer to approach it
-  // (seen 2026-11-13 in iPad Safari: every row the person may add to).
+  // may add to shows "+ ⋯".
   const { phone, touch, sidebarOpen, sidebarCollapsed } = useSidebarLayout(true);
   const touchReads = useSettledPage(phone ? sidebarOpen : touch && !sidebarCollapsed);
   const access = usePageActionAccess(pageId, active || menuOpen || renaming || touchReads);
   // Under the row are its sub-pages, the databases the page holds in its body
-  // and its links to pages, as Notion's sidebar lists them under it.
+  // and its links to pages.
   const hasChildren = childIds.length > 0 || databases.length > 0 || links.length > 0;
   // The page as it is named now, a title being typed in its field as it is typed (lib/pageNames.ts).
   const pageTitle = usePageDisplayTitle(rowPage);
@@ -153,9 +152,7 @@ function PageTreeItemComponent({
   }
 
   // The sidebar stays where the reader left it as a page opens, from its
-  // own rows, a link or search, as Notion's (seen 2026-11-11 and
-  // 2026-11-13: a row pressed stays under the pointer, its favorite's row
-  // lit too out of sight); a phone's drawer opens at the open page's row.
+  // own rows, a link or search; a phone's drawer opens at the open page's row.
   useEffect(() => {
     if (active && phone) scrollIntoViewNearest(rowRef.current);
   }, [active, phone]);
@@ -163,7 +160,7 @@ function PageTreeItemComponent({
   const shown = Boolean(rowPage);
 
   // While its menu is open, the page's block in the page open beside washes
-  // blue, so the menu's page shows there too, as Notion's (seen 2026-11-13).
+  // blue, so the menu's page shows there too.
   useLayoutEffect(() => {
     if (!menuOpen) return undefined;
     showPageBlockHalo(pageId);
@@ -185,9 +182,9 @@ function PageTreeItemComponent({
     setPageExpanded(expansionKey, next);
   }
 
-  // A locked page takes sub-pages too, as Notion's row "+" adds them (seen 2026-10-31).
+  // A locked page takes sub-pages too.
   // The new page opens over the one open, with the place it went to change
-  // in its bar, as Notion's (seen 2026-11-01); a phone opens it as the page.
+  // in its bar; a touch screen, a phone's or wider, opens it as the page.
   async function createSubpage(inPeek: boolean) {
     if (!access.canEdit) return;
     await holdTypingWhile(async () => {
@@ -212,12 +209,10 @@ function PageTreeItemComponent({
 
   function addSubpage(event: MouseEvent) {
     event.stopPropagation();
-    void createSubpage(!event.currentTarget.closest('[data-phone="true"]'));
+    void createSubpage(!event.currentTarget.closest('[data-touch="true"]'));
   }
 
-  // "이름 바꾸기" opens Notion's rename popover at the row's "…" (seen
-  // 2026-10-17), or at the pointer when a right click opened the menu (seen
-  // 2026-10-27); F2 and a double click, which Notion lacks, open it too.
+  // "이름 바꾸기" opens the rename popover at the row's "…", or at the pointer when a right click opened the menu; F2 and a double click open it too.
   function beginRename(point?: { x: number; y: number } | null, byKey = false) {
     if (!access.canEdit) return;
     if (lockedForMeHere(page)) {
@@ -258,9 +253,9 @@ function PageTreeItemComponent({
     });
   }
 
-  // Closed, a "⋯" rename leaves focus to the page, as Notion's (seen 2026-11-07);
-  // one F2 or a right press's menu began hands the keys back to the row (Notion,
-  // seen 2026-11-30 in two tabs: Escape, the row ringed; focusRowAfterRename).
+  // Closed, a "⋯" rename leaves focus to the page;
+  // one F2 or a right press's menu began hands the keys back to the row
+  // (focusRowAfterRename).
   function endRename() {
     setRenameAt(null);
     renameSteps.current?.close();
@@ -285,7 +280,7 @@ function PageTreeItemComponent({
 
   const { canDropPage, canDropBlocks, dropPage, dropBlocks } = pageTreeRowDrops({
     context: { session, store, pageAccess, canCreateRoot, privateRootClosed, onDuplicatePage, onPageMetadataChange, onPageChange, onTransferBlock },
-    page, depth, sharedRoot, sectionOrder, pageNames, notify, t, startOperation, setExpanded,
+    page, depth, sharedRoot, sectionOrder, pageNames, notify, t, startOperation,
   });
 
   // Whether this page takes a drop is known once its access is read; a drag
@@ -295,7 +290,7 @@ function PageTreeItemComponent({
     if (page.parentId) void pageAccess.read(page.parentId).catch(() => undefined);
   }
   const treeRowDrag: PageTreeRowDrag = {
-    // A locked page lifts to be copied with ⌥, as Notion's (seen 2026-11-30, two tabs), or for the favorites; unread, it lifts and its drop judges (pageTreeRowDrops).
+    // A locked page lifts to be copied with ⌥, or for the favorites; unread, it lifts and its drop judges (pageTreeRowDrops).
     canDrag: (copy) => !renaming && (copy || page.isLocked || editsOrUnread(pageAccess, pageId)),
     dragging(active) {
       setDragging(active);
@@ -340,7 +335,7 @@ function PageTreeItemComponent({
   };
   treeDrag.current = treeRowDrag;
   // Among the favorites a favorite moves only in their order, another page put beside one joins them there, staying where it
-  // is, as Notion's (seen 2026-11-06; 2026-11-27, two tabs at two times); inside a favorite it is the tree's drop, as before.
+  // is; inside a favorite it is the tree's drop, as before.
   if (onFavoriteDrop) {
     const tree = treeRowDrag;
     const edge = (intent: PageTreeDropIntent) => (intent === "before" ? "before" : "after");
@@ -391,10 +386,10 @@ function PageTreeItemComponent({
         style={rowStyle}
         // The row's own presses alone: a window its menu draws at the
         // document's root (move, the phone's sheets) is the row's in React's
-        // tree, and a pick there opened the page it moved (2026-11-12).
+        // tree, and a pick there opened the page it moved.
         onClick={(event) => {
           if (renaming || !pressedHere(event)) return;
-          // ⌥Click opens the page in a side peek, as Notion's.
+          // ⌥Click opens the page in a side peek.
           if (event.altKey) openPagePeek(page.id);
           else if (event.metaKey || event.ctrlKey) onOpenPage(page, true);
           // From a large page, the press shows before the page changes over (lib/openPastPaint.ts).
@@ -426,7 +421,7 @@ function PageTreeItemComponent({
             type="button"
             className={`${styles.disclosure} ${expanded ? styles.disclosureOpen : ""}`}
             onClick={(event) => { event.stopPropagation(); setExpanded(!expanded); }}
-            // As Notion's (seen 2026-11-11): "열기" while folded, "닫기" while
+            // "열기" while folded, "닫기" while
             // open, described by the row's title.
             aria-label={t(expanded ? "pageTreeItem:hideInside" : "pageTreeItem:showInside")}
             aria-describedby={titleId}
@@ -445,10 +440,10 @@ function PageTreeItemComponent({
         {/* An archived page's title fades with the box after it; a page of an archived teamspace takes the box alone (ArchivedRowMark). */}
         {page.archivedAt || inArchivedTeamspace ? <ArchivedRowMark className={styles.treeArchive} place="tree" label={Boolean(page.archivedAt)} /> : null}
         <span className={styles.treeActions}>
-          {/* A locked page's row looks and acts as any other's here, as Notion's (seen 2026-10-31).
-              A guest's rows have no "+", even where they may edit, as Notion's (seen 2026-10-08, 2026-11-12);
+          {/* A locked page's row looks and acts as any other's here.
+              A guest's rows have no "+", even where they may edit;
               the sidebar lets only a guest make no page of their own (canCreateRoot). */}
-          {/* A page in the trash takes no page inside, its favorite's row "⋯" alone, as Notion's (seen 2026-11-13; 2026-11-16 in iPhone Safari's drawer). */}
+          {/* A page in the trash takes no page inside, its favorite's row "⋯" alone. */}
           {access.canEdit && canCreateRoot && !rowPage?.inTrash ? (
             <button
               type="button"

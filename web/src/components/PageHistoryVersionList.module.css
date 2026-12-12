@@ -1,4 +1,4 @@
-/* The version history's list, as Notion's (seen 2026-09-30). */
+/* The version history's list. */
 .historyVersionPane {
   display: flex;
   flex-direction: column;
@@ -34,7 +34,7 @@
 }
 
 /* "그룹화 기준" 8px under the title and as tall as its 20px button, so the
-   first version's line starts 24px under it, as Notion's (seen 2026-11-08). */
+   first version's line starts 24px under it. */
 .historyGroupBy {
   position: relative;
   display: flex;
@@ -123,8 +123,7 @@
 }
 
 /* A 1px rule between entries, 12px in from each side, which takes its own
-   row of height and hides beside the chosen entry (Notion, seen 2026-11-06:
-   entries 64px apart by 65). Each entry sits in its own wrapper. */
+   row of height and hides beside the chosen entry. Each entry sits in its own wrapper. */
 .versionList > [data-version-entry] + [data-version-entry] {
   margin-top: 1px;
 }
@@ -144,7 +143,7 @@
 }
 
 /* Pointing at an entry shows its buttons, not a tint: only the chosen one
-   is tinted, as Notion's (seen 2026-11-06). The keyboard's focus is tinted. */
+   is tinted. The keyboard's focus is tinted. */
 .versionRow:focus-visible {
   background: var(--bg-hover);
   outline: none;

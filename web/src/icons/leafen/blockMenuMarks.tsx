@@ -1,11 +1,10 @@
 import { IconSvg, type LeafenIconProps } from "./iconPrimitives";
 
 // The blocks' marks in the "/" and "+" menus, the block menu's "전환" and the
-// selection bar's turn menu, drawn where Notion's own put their ink on its
-// 20-unit box at a menu row's 20px (read 2026-11-27 at 1440 in dark, dpr 1,
-// its "/" menu's every block row): lines 1.25 wide, a framed mark's frame
-// 13.75 across (3.125–16.875), a wide frame 15.2 by 11.8, a page 11.75 by
-// 15.25 with its top corner folded. Leafen's own lines, not Notion's paths.
+// selection bar's turn menu, drawn on the 20-unit box at a menu row's 20px:
+// lines 1.25 wide, a framed mark's frame 13.75 across (3.125–16.875), a wide
+// frame 15.2 by 11.8, a page 11.75 by 15.25 with its top corner folded, in
+// Leafen's own lines.
 // A mark drawn on the 16-unit box (IconSvg's default view) would come out a
 // quarter larger in the same row, as the callout's boxed T and the columns
 // did (2026-11-27).
@@ -14,7 +13,7 @@ import { IconSvg, type LeafenIconProps } from "./iconPrimitives";
 const SHEET = "M6.26 3H10.73L15.25 7.52V15.49A1.51 1.51 0 0 1 13.74 17H6.26A1.51 1.51 0 0 1 4.75 15.49V4.51A1.51 1.51 0 0 1 6.26 3Z";
 const SHEET_FOLD = "M10.49 3V6.49A1.22 1.22 0 0 0 11.71 7.71H15.25";
 
-/** A frame as Notion's callout, equation and tabs marks have it. */
+/** A frame as the callout, equation and tabs marks have it. */
 const FRAME = <rect x="3.75" y="3.75" width="12.5" height="12.5" rx="1.5" />;
 
 /** Text: a serifed T. */

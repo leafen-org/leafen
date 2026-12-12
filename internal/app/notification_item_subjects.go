@@ -11,8 +11,8 @@ import (
 // A notice about a database item sits on the table's page but is about the
 // item: whoever opens the item is told of it, whether or not they open the
 // table's page — someone shared only the item, as a send shares it, hears of
-// its person property naming them and of its comments, as Notion tells them
-// (2026-11-21: a send answered notified, and its recipient had no notice).
+// its person property naming them and of its comments (2026-11-21: a send
+// answered notified, and its recipient had no notice).
 // Every road a notice takes asks it so: its making and its mail, push and
 // Slack (authorizeNotificationSubject), and the inbox's list, count, archive
 // and reading, the desktop's notices and an agent's inbox

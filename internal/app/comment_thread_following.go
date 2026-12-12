@@ -12,16 +12,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Whom a discussion is for: the people who follow it. As Notion's (seen
-// 2026-11-25 in Chrome at 1440 and on a Galaxy A90 in its app, a member and a
-// guest alike), a discussion someone follows is one they wrote in or are
+// Whom a discussion is for: the people who follow it, a member and a guest
+// alike: a discussion someone follows is one they wrote in or are
 // mentioned in, or one on a page whose "알림 받기" they set to every comment —
 // the page they made is so from the start (followCreatedPageComments). Its
 // unread mark goes by that as it is now: a member who never wrote in a
-// guest's new discussion under the title saw it read, setting the page's bell
-// to "모든 댓글" turned it unread at once, and setting it back to "답글과
-// @멘션" read it again; a reply in a discussion the reader had written in
-// was unread to them under either setting. A block's discussion followed
+// guest's new discussion under the title sees it read, setting the page's
+// bell to "모든 댓글" turns it unread at once, and setting it back to
+// "답글과 @멘션" reads it again; a reply in a discussion the reader had written in
+// is unread to them under either setting. A block's discussion followed
 // only through a bell holds as new only what came after that bell last turned
 // to follow (commentThreadFollow). A comment's notice goes by the same rule
 // as it is written (commentNotificationPersonal).
@@ -29,13 +28,11 @@ import (
 // commentThreadFollow is how the person follows a thread now. A block's
 // discussion followed only through a bell — the page's, its row page's or a
 // database's "알림 받기" — holds as new to them only the comments made after
-// that bell last turned to follow (newAfter, Unix milliseconds), as Notion's
-// (seen 2026-11-25 in Chrome at 1440, two tabs at different times, a guest
-// writing on a Galaxy A90): a guest's new block discussions written under
-// "답글과 @멘션" stayed read once the bell turned to "모든 댓글" (four, on three
-// pages), and an unread one stayed read after the bell went to "답글과 @멘션"
-// and back (twice), while a discussion under the title turned unread and read
-// again with the bell. Zero bounds nothing: one written in or mentioned in,
+// that bell last turned to follow (newAfter, Unix milliseconds): a guest's
+// new block discussions written under "답글과 @멘션" stay read once the bell
+// turns to "모든 댓글", and an unread one stays read after the bell goes to
+// "답글과 @멘션" and back, while a discussion under the title turns unread
+// and read again with the bell. Zero bounds nothing: one written in or mentioned in,
 // or one under the title.
 type commentThreadFollow struct{ newAfter int64 }
 

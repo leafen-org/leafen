@@ -167,7 +167,7 @@ func admitPageDuplicationWith(
 			return err
 		}
 		if wikiFenced {
-			return errPageDuplicationConflict
+			return errPageDuplicationWikiChanging
 		}
 		if publicLinkID == "" {
 			// A guest copies into a workspace of theirs (page_duplication_guest.go).
@@ -221,24 +221,24 @@ func admitPageDuplicationWith(
 			if err != nil {
 				return err
 			}
-			return errPageDuplicationConflict
+			return errPageDuplicationSourceBusy
 		}
 
 		// A page duplicated in its workspace, from its menu, its block's or a
-		// connection (Notion's MCP names it so too, seen 2026-11-05), is named as a
+		// connection (Notion's MCP names it so too), is named as a
 		// copy (pageDuplicationCopyTitle); one sent to another workspace, or carried
-		// by a copy of other blocks, keeps its name, a database copied alone its own.
+		// by a copy of other blocks (pageCopyNumbered), keeps its name.
 		title := input.Title
 		if title == "" {
-			if title, err = pageDuplicationTopTitle(txApp, source.Page, publicLinkID, placeholderID == "" && target.WorkspaceID == workspace.WorkspaceID); err != nil {
+			if title, err = pageDuplicationTopTitle(txApp, source.Page, publicLinkID, placeholderID, target.WorkspaceID == workspace.WorkspaceID); err != nil {
 				return err
 			}
 		}
 		now := time.Now().UTC().UnixMilli()
 		jobID := core.GenerateDefaultRandomId()
-		targetRootID := newPageID()
-		if plannedID != "" {
-			targetRootID = plannedID
+		targetRootID, err := pageDuplicationTopID(txApp, actorID, sourcePageID, input.RequestID, placeholderID, plannedID)
+		if err != nil {
+			return err
 		}
 		_, err = txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_jobs}}
@@ -256,7 +256,7 @@ func admitPageDuplicationWith(
 			"notBefore": now, "created": now, "updated": now,
 			"maxAttempts": pageDuplicationDefaultRetries,
 			"payloadJSON": pageDuplicationPayload(input.WithoutContent, placeholderID, input.DestinationTeamspaceID, input.ToPrivatePages,
-				surface != pageDuplicationFromApp || pageHistoryConnectionOf(app).Name != ""),
+				surface != pageDuplicationFromApp || pageHistoryConnectionOf(app).Name != "", pageHistoryConnectionOf(app)),
 		}).Execute()
 		if err != nil {
 			return err
@@ -311,8 +311,8 @@ func admitPageDuplicationWith(
 				return err
 			}
 		}
-		// Marking the source is no edit of it: its last edit time stays, as
-		// Notion's (seen 2026-11-13), so a copy sorted by edits lists above it
+		// Marking the source is no edit of it: its last edit time stays, so a
+		// copy sorted by edits lists above it
 		// after a reload as it does at once.
 		if _, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_pages}} SET [[duplication_source_job_id]]={:jobId}
@@ -418,7 +418,7 @@ func pageDuplicationRequestHash(sourcePageID string, input pageDuplicationInput)
 }
 
 // pageDuplicationCopyOpenSQL says a page is the top of a copy under way: it
-// shows at once, as Notion's copy does, though nothing under it does yet.
+// shows at once, though nothing under it does yet.
 const pageDuplicationCopyOpenSQL = `EXISTS (
 	SELECT 1 FROM {{leafen_page_duplication_jobs}} [[open_copy]]
 	WHERE [[open_copy]].[[job_id]]=[[page]].[[duplication_target_job_id]]
@@ -444,8 +444,8 @@ func pageDuplicationTargetVisible(app core.App, page *core.Record) (bool, error)
 }
 
 // pageDuplicationCopyTopWholeSQL says a page is the top of a copy under way
-// whose own body is done: it takes changes from then on, as Notion's copy does
-// (seen 2026-11-05), the pages under it each from when they are done.
+// whose own body is done: it takes changes from then on, the pages under it
+// each from when they are done.
 const pageDuplicationCopyTopWholeSQL = `EXISTS (
 	SELECT 1 FROM {{leafen_page_duplication_jobs}} [[whole_copy]]
 	JOIN {{leafen_page_duplication_items}} [[whole_item]]
@@ -523,7 +523,7 @@ func pageDuplicationSourceFenceActive(app core.App, pageID string) (bool, error)
 
 // pageDuplicationHeldFenceActive says whether a copy is reading this page or
 // one above it right now. The rest of a source stays editable through a long
-// copy, as in Notion (seen 2026-11-05): only the page under the copy's hand
+// copy: only the page under the copy's hand
 // waits, for that page's windows — the copy's top too, when it goes first
 // (page_duplication_top_first.go); the tree as a whole is
 // pageDuplicationSourceFenceActive, for what a running copy can't survive.

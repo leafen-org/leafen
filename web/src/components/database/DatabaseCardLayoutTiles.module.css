@@ -1,11 +1,9 @@
-/* Notion's "카드 레이아웃" (seen 2026-10-11): a 10px box shaded 3%, 12px in,
-   its name 12px/500 in the secondary text color centered, then 102×76 tiles
-   (seen again 2026-11-06, on the layout screen as in a new view's) 
+/* "카드 레이아웃": a 10px box shaded 3%, 12px in, its name 12px/500 in
+   the secondary text color centered, then 102×76 tiles
    12px apart, each with a 26px band, a 15px dot 11px in and 19px down and
    6px lines from 41px down, ringed 1px in the border color or, chosen, 2px
    blue with its band, dot and lines tinted blue; their names 14px under them. */
-/* 12px under the row above and 4px in from the rows' sides (Notion's layout
-   screen, seen 2026-11-06: 891–1157, 35px under "카드 크기"). */
+/* 12px under the row above and 4px in from the rows' sides. */
 .section {
   margin: 12px 4px 4px;
   padding: 12px;
@@ -53,7 +51,7 @@
   overflow: hidden;
   border-radius: 10px;
   background: var(--bg-elevated);
-  /* Its ring inside its edge, as Notion's (seen 2026-11-06: offset -1, chosen 2px at -2). */
+  /* Its ring inside its edge. */
   outline: 1px solid var(--border-default);
   outline-offset: -1px;
   --tile-ink: var(--border-subtle);
@@ -125,12 +123,17 @@
   background: var(--tile-ink);
 }
 
-.compact > span:first-child i {
-  width: 24px;
+/* Each line says its bars' length, which they take (check-css-pseudo-invalidation.mjs). */
+.compact > span:first-child {
+  --compact-tile-bar: 24px;
 }
 
-.compact > span:last-child i {
-  width: 30px;
+.compact > span:last-child {
+  --compact-tile-bar: 30px;
+}
+
+.compact i {
+  width: var(--compact-tile-bar);
 }
 
 .list i:nth-child(1) {

@@ -19,6 +19,7 @@ type databaseComputedConfig struct {
 	RollupTargetPropertyID   string `json:"rollupTargetPropertyId"`
 	RollupFunction           string `json:"rollupFunction"`
 	RollupStatusGroup        string `json:"rollupStatusGroup"`
+	RollupTargetPropertyType string `json:"rollupTargetPropertyType"`
 }
 
 func decodeDatabaseComputedConfig(raw string) (databaseComputedConfig, error) {
@@ -51,8 +52,8 @@ func (config databaseComputedConfig) rollupFields() (string, string, string) {
 
 // rollupCalculation is what a rollup works out from its related rows: as
 // rollupFields names it, but a percent per group naming a status group is
-// that group's share, and one naming none, as Notion's API brings them, shows
-// the values.
+// that group's share, and one naming none (as the Notion-compatible API
+// brings them) shows the values.
 func (config databaseComputedConfig) rollupCalculation() string {
 	_, _, function := config.rollupFields()
 	if function == "percent_per_group" && config.RollupStatusGroup != "" {
@@ -62,26 +63,6 @@ func (config databaseComputedConfig) rollupCalculation() string {
 		return databaseRollupCountInGroup
 	}
 	return function
-}
-
-// rollupSetUp reads a rollup's relation, rolled-up property and calculation,
-// and whether it can be computed. A rollup not set up yet, or whose relation
-// or rolled-up property is gone, is empty on every row, as Notion's is (seen
-// 2026-10-04); a count needs no property.
-func (context databaseQueryContext) rollupSetUp(config databaseComputedConfig) (string, string, string, bool) {
-	relationID, targetID, _ := config.rollupFields()
-	function := config.rollupCalculation()
-	if relationID == "" || targetID == "" || function == "" {
-		return relationID, targetID, function, false
-	}
-	if relation, ok := context.PropertiesByID[relationID]; !ok || relation.Type != graphValueTypeRelation {
-		return relationID, targetID, function, false
-	}
-	_, targetExists := context.PropertiesByID[targetID]
-	if function != "count" && !targetExists && !context.UnavailableRelations[relationID] {
-		return relationID, targetID, function, false
-	}
-	return relationID, targetID, function, true
 }
 
 type databaseComputedResolver struct {
@@ -101,11 +82,11 @@ type databaseComputedResolver struct {
 	leaves []any
 	// unstored are the formula results holding a number that is not finite,
 	// which their stored values can't (databaseFormulaOutput), by row and property:
-	// another formula reads them as they are (prop() of 1e308 * 10 is Infinity, as Notion's).
+	// another formula reads them as they are (prop() of 1e308 * 10 is Infinity).
 	unstored map[string]any
 	// failed are the formulas that failed, by row and property, with what
-	// failed them: another formula reading one fails too, as Notion's (seen
-	// 2026-11-14: empty(prop("round(2, 0.5)")) is no value).
+	// failed them: another formula reading one fails too
+	// (empty(prop("round(2, 0.5)")) is no value).
 	failed map[string]error
 }
 
@@ -122,7 +103,7 @@ func (resolver *databaseComputedResolver) formulaEnvironment(row storedDatabaseQ
 		property: func(name string) (any, error) {
 			reference, ok := resolver.context.formulaPropertyNamed(property.DataSourceID, name)
 			if !ok {
-				return "", nil
+				return nil, errDatabaseFormulaMissingProperty
 			}
 			return resolver.formulaProperty(row, reference)
 		},
@@ -243,7 +224,7 @@ func (resolver *databaseComputedResolver) evaluate(
 		}
 		// A formula that cannot be evaluated has no value for its row only,
 		// kept as none, not as empty text, so its API value is its type with
-		// none, as Notion's (seen 2026-11-14: format(round(3.14, 13)) is
+		// none (format(round(3.14, 13)) is
 		// {"type":"string","string":null}), where text it makes empty is "".
 		result, formulaErr := evaluateDatabaseFormulaIn(expression, resolver.formulaEnvironment(row, property))
 		switch {
@@ -260,7 +241,7 @@ func (resolver *databaseComputedResolver) evaluate(
 		value, text = databaseFormulaOutput(result, true), databaseFormulaFormat(result)
 		// A number that is no number keeps "NaN" as its text, which its cell
 		// leaves out (formula.ts) but its export writes and a query reads
-		// (databaseComputedNonFinite), as Notion's.
+		// (databaseComputedNonFinite).
 		if number, ok := result.(float64); ok && math.IsNaN(number) {
 			text = "NaN"
 		}
@@ -300,10 +281,9 @@ func (resolver *databaseComputedResolver) evaluate(
 // computed value holds, which its stored value can't (databaseFormulaOutput
 // keeps it empty and its text "Infinity", "-Infinity" or "NaN"): an export
 // writes it as that text, and a query's conditions and sorts read it as the
-// number it is, as Notion's (seen 2026-11-14: a sort puts -Infinity before 0
-// and Infinity after every other number; greater_than 1 finds Infinity; none
-// of them is empty; one that is no number matches no comparison but
-// does_not_equal).
+// number it is: a sort puts -Infinity before 0 and Infinity after every
+// other number; greater_than 1 finds Infinity; none of them is empty; one
+// that is no number matches no comparison but does_not_equal.
 func databaseComputedNonFinite(computed databaseComputedValue) (float64, bool) {
 	if computed.Type != graphValueTypeFormula || databaseQueryRawValue(computed.Value) != "" {
 		return 0, false
@@ -467,8 +447,7 @@ func (resolver *databaseComputedResolver) evaluateDatabaseRollup(
 		}
 		if len(numbers) == 0 {
 			// Nothing to add up is 0 for a sum and a median and empty for
-			// the others, as Notion shows and its API answers (seen
-			// 2026-10-03 over a relation to nothing).
+			// the others, on the screen and through the API.
 			if function == "sum" || function == "median" {
 				return 0.0, nil
 			}

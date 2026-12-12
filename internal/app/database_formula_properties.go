@@ -70,8 +70,7 @@ func (people *databaseFormulaPeople) name(id string) string {
 	}
 	name := ""
 	if people.app != nil && notionBotUserIDShape(id) {
-		// A connection's bot reads by its connection's name, as Notion's
-		// formula reads an integration's (seen 2026-11-12).
+		// A connection's bot reads by its connection's name.
 		if people.workspaceID != "" {
 			// dropped read: a person's name as a formula reads it; unread, the formula reads the id's name as none this time
 			if bots, err := loadPeopleValueBots(people.app, people.workspaceID, []string{id}); err == nil {
@@ -214,8 +213,8 @@ func (resolver *databaseComputedResolver) formulaProperty(
 		if property.Type == graphValueTypeLastEditedBy {
 			id = row.LastEditedBy
 		}
-		// As Notion's, who made or last edited a page is one person; a
-		// person property holds a list.
+		// Who made or last edited a page is one person; a person property holds
+		// a list.
 		if id == "" {
 			return "", nil
 		}
@@ -224,14 +223,13 @@ func (resolver *databaseComputedResolver) formulaProperty(
 	value := databaseQueryRawValue(databaseValueAsRead(property.Type, property.Config, row.Values[property.ID].Value, row.CreatedBy))
 	if value == nil {
 		switch property.Type {
-		// A list property never set is an empty list, as Notion reads it
-		// (seen 2026-11-12: prop("Tags").map(current) of none is empty and
-		// its length() 0).
+		// A list property never set is an empty list
+		// (prop("Tags").map(current) of none is empty and its length() 0).
 		case graphValueTypePerson, graphValueTypeMultiSelect, graphValueTypeRelation:
 			return []any{}, nil
 		case graphValueTypeCheckbox:
-			// A checkbox never set is unchecked, as Notion reads it (seen
-			// 2026-11-12: prop("Done") false) and the app's formulas do.
+			// A checkbox never set is unchecked (prop("Done") false), as the
+			// app's formulas read it.
 			return false, nil
 		}
 		return "", nil

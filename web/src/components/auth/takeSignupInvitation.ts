@@ -1,15 +1,15 @@
 import { api } from "@/api";
-import { isPageBusyRefusal } from "@/lib/pageBusy";
+import { pagesInPlaceOfRoot } from "@/lib/pagesEntrance";
 import { requestWorkspaceOpen } from "@/lib/profileRegistry";
-import { dropSignupInvitationFromAddress } from "@/lib/signupInvitation";
+import { dropSignupInvitationFromAddress, withoutSignupInvitation } from "@/lib/signupInvitation";
 import type { Session } from "@/types";
+import { leaveLinkAtSignIn } from "./initialAuthEntry";
 
 /**
  * A guest invite link (pgl_, page_guest_links.go) taken by any account signed
  * in, which it lets into its pages; an email invitation's link taken by the
  * signed-in account that holds its address (2026-11-11: an account made before a page was shared with its
- * address met "사용 권한 없음") or holds none, which takes it, as Notion's invitation lets an existing
- * account in: the server proves the address by the link's token and lets the
+ * address met "사용 권한 없음") or holds none, which takes it: the server proves the address by the link's token and lets the
  * account into what the address was invited to; an invitation by name (nin_)
  * taken by the signed-in account it names, its name holding the invitation's or held by it, which joins its workspace
  * (2026-12-02: an account on the server had no way to use one). Says where to
@@ -37,22 +37,31 @@ export async function takeSignupInvitation(
 
 /**
  * takeSignupInvitation as an account signs in with the invitation's link in
- * the address (AuthGate.tsx): a guest invite link one of whose pages an
- * operation holds a while isn't taken, and the app opens again signed in at
- * returnPath with the link, where its card says so and to open it again once
- * that's done (SignedInLinkNotice.tsx) — true then, the page already going
- * there (2026-11-23: signing in through such a link went in without the page
- * and without a word). An invitation by name the account couldn't take
- * (written for another name, used meanwhile) opens again with its link the
- * same way, its card saying whose it is or why it ended, rather than the
- * account's own workspace without a word (2026-12-02).
+ * the address (AuthGate.tsx) — through any way of signing in, a device
+ * code's link whose page carried it too — saying where the app goes on:
+ * returnPath, without the invitation once it was taken. One the account
+ * couldn't take — another address's email invitation, one by name written
+ * for another name or used meanwhile, a guest invite link one of whose pages
+ * an operation holds a while, one that ended — the signed-in app says at
+ * once, in place, as it says one opened while signed in
+ * (SignedInLinkNotice.tsx): whose it is, why it ended, or to open it again
+ * once that's done (2026-11-23: signing in through a held guest link went in
+ * without the page and without a word; a device code's sign-in had its card
+ * only once the page was loaded again).
  */
-export async function takeSignupInvitationSigningIn(session: Session, token: string, returnPath: string): Promise<boolean> {
-  let held = false, unusedByName = false;
-  await takeSignupInvitation(session, token, (caught) => { held = isPageBusyRefusal(caught); unusedByName = token.startsWith("nin_"); });
-  if (!held && !unusedByName) return false;
-  // Loaded again, as the address may differ from the one on screen by its hash alone.
-  window.history.replaceState(null, "", `${returnPath.split("#")[0]}#invitation=${encodeURIComponent(token)}`);
-  window.location.reload();
-  return true;
+export async function takeSignupInvitationSigningIn(session: Session, token: string, returnPath: string): Promise<string> {
+  if (await takeSignupInvitation(session, token)) return withoutSignupInvitation(returnPath);
+  leaveLinkAtSignIn({ kind: "invitation", token });
+  return returnPath;
+}
+
+/**
+ * Where a sign-in goes on (AuthGate.tsx), for an account an invitation's link
+ * made (`madeByInvitation`): the server let it into what it was invited to as
+ * it made it, so a link that names no place of its own — a workspace's email
+ * invitation or one by name, at the root — opens its pages
+ * (lib/pagesEntrance.ts); a page's opens that page. Any other goes on at `returnPath`.
+ */
+export function invitedAccountGoesOnAt(returnPath: string, madeByInvitation: boolean): string {
+  return madeByInvitation ? pagesInPlaceOfRoot(returnPath) : returnPath;
 }

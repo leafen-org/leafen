@@ -239,7 +239,8 @@ func notionMigrationRunAgainWay(migrationID string, planRevision int, tools bool
 }
 
 // notionMigrationAskedAgain leads what an agent reads of a move whose run is
-// done — its status (notionMigrationDoneAgain) and its plan
+// done — its status read without migration_id, as a conversation that
+// didn't run it reads it (readMCPNotionMigrationStatus), and its plan
 // (withNotionMigrationAskedAgain) — with the run again, for a person who
 // asked to move from Notion after it ended: the move made already, whose
 // plan they agreed, so no question waits on them. Else the answer goes on

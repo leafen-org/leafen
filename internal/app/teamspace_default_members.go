@@ -34,8 +34,8 @@ func teamspaceDefaultPeopleSQL() string {
 }
 
 // readTeamspaceMemberWindow is a window of a teamspace's members list, by id
-// after afterID. A default teamspace lists everyone in it, as Notion's
-// default teamspace's 멤버 tab and its count do: those with a row of their
+// after afterID. A default teamspace lists everyone in it, in its 멤버 tab
+// and its count: those with a row of their
 // own (an owner, a group) as stored, and everyone else the workspace puts in
 // it as a member (teamspaceDefaultMemberIDPrefix), so the list, its head's
 // count and the teamspaces list's "N members" name the same people.

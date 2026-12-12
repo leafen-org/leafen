@@ -113,11 +113,9 @@ func trashedSourceContainer(
 // in the trash itself, or reads as out of the trash, the page holding its
 // database in the trash or under one — as a page in the trash since then,
 // sent there by whoever its life names (by its last editor where the trash
-// kept no name), as Notion opens it from its trash (seen 2026-11-12: "H one
-// row 1" under "… / H one", its band "…님이 이 페이지를 6분 전에 휴지통으로
-// 이동했습니다." with 페이지 복원 and 영구 삭제하기; "P full row 1" under "… /
-// P full", a page holding its database in the trash; seen 2026-11-30: an item
-// of a database whose block was sent to the trash from its block menu). Any
+// kept no name): its band reads "…님이 이 페이지를 6분 전에 휴지통으로
+// 이동했습니다." with 페이지 복원 and 영구 삭제하기, an item of a database
+// whose block was sent to the trash from its block menu too. Any
 // other page keeps what its own read found.
 func readTrashedSourceRowPage(
 	app core.App, principalID, rowID string, found databaseRowPageAuthority, readErr error,

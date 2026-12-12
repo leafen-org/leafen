@@ -4,7 +4,6 @@ import { isServerUnreachable } from "./serverReach";
 import { DEFAULT_LEGAL_LINKS, type LegalLinks } from "./legalLinks";
 import { DISABLED_MAP_TILES, normalizeMapConfig } from "./mapTileConfig";
 import { serverOrigin, serverScopedName, setEarlierAddresses, setLinkedAddresses, setPublishedAddress } from "./serverOrigin";
-import { normalizeSponsorCredits } from "./sponsorCredit";
 import {
   runtimeEmailRecoveryAvailable,
   type PublicRuntimeConfig,
@@ -81,7 +80,7 @@ function fallbackRuntimeConfig(): PublicRuntimeConfig {
     appPlatformMissing: "",
     legal: DEFAULT_LEGAL_LINKS,
     map: DISABLED_MAP_TILES,
-    sponsorCredits: [],
+    githubSupportLine: false,
     unsplashCoverEnabled: false,
     placeSearchEnabled: false,
   };
@@ -142,7 +141,10 @@ function normalizeRuntimeConfig(value: unknown): PublicRuntimeConfig {
     ...(record.hostingPlatform === "railway" ? { hostingPlatform: record.hostingPlatform } : {}),
     legal: normalizeLegalLinks(record.legal),
     map: normalizeMapConfig(record.map),
-    sponsorCredits: normalizeSponsorCredits(record.sponsorCredits),
+    // The workspace menu's GitHub line, unless the server turned it off.
+    githubSupportLine: record.githubSupportLine === true,
+    // Where its pages start (lib/pagesEntrance.ts); a server that doesn't say opens them at its root.
+    ...(typeof record.pagesEntrance === "string" && /^\/[a-z][a-z-]{0,31}$/u.test(record.pagesEntrance) ? { pagesEntrance: record.pagesEntrance } : {}),
   };
 }
 

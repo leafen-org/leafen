@@ -56,8 +56,7 @@
 
 /* Where the code goes back once allowed, and what vouches for the asking
    program's name (ConsentReturnPlace): a note like the one above, in the
-   warning's colours with its triangle for a name the program gave itself,
-   as Notion's MCP consent shows the address it returns to. */
+   warning's colours with its triangle for a name the program gave itself. */
 .origin {
   display: flex;
   align-items: flex-start;
@@ -101,7 +100,7 @@
 }
 
 /* The one tick that the person knows where the code goes back, in the
-   note's own colours, as Notion's sits in its address box. */
+   note's own colours. */
 .originConfirm {
   display: flex;
   align-items: center;
@@ -216,7 +215,7 @@
   color: var(--text-default);
 }
 
-/* The way on, filled blue as Notion's "액세스 허용" is — every consent card
+/* The way on, filled blue — every consent card
    here (an agent's MCP connection, a Notion-compatible app, a service, the
    switcher's workspace list); 2026-10-29: undoing another change took it. */
 .allow {

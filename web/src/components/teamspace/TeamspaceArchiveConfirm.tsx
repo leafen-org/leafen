@@ -7,8 +7,7 @@ import styles from "./TeamspaceSettings.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
 /**
- * "이 팀스페이스를 보관하시겠습니까?", as Notion asks from the sidebar and the
- * settings alike (seen 2026-10-06): the teamspace's name typed in its own
+ * "이 팀스페이스를 보관하시겠습니까?": the teamspace's name typed in its own
  * box archives it; another name says what to type and stays.
  */
 export function TeamspaceArchiveConfirm({ name, onArchive, onClose }: {

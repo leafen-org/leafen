@@ -11,8 +11,8 @@ import (
 )
 
 // applyDatabaseStarterInPlace puts the template's database where a new,
-// still empty inline database stands, as Notion's start panel does with a
-// suggestion picked for a database just made (seen 2026-10-30): the empty
+// still empty inline database stands, as the start panel does with a
+// suggestion picked for a database just made: the empty
 // database's data source and the views its block owned go and the block
 // shows the template's, keeping its ID so one opened alone or in a side peek
 // stays where it is, while the page keeps its title and kind. With a data

@@ -26,6 +26,23 @@ export function registerIndependentTiptapFocus(element: HTMLElement, editor: Edi
   };
 }
 
+/** The editor of a property or title field, by its element. */
+export const independentTiptapEditor = (element: Element) => independentFields.get(element as HTMLElement) ?? null;
+
+/**
+ * The page body's editor beside a page's title field: the nearest met going
+ * out from the field, not one inside another's (a synced copy's).
+ */
+export function pageBodyEditorBeside(field: Element) {
+  const roots = [...views].filter(([root, controller]) => root.isConnected && !controller.editor.isDestroyed && !root.contains(field));
+  for (let around = field.parentElement; around; around = around.parentElement) {
+    const inside = roots.filter(([root]) => around.contains(root));
+    const outer = inside.find(([root]) => !inside.some(([other]) => other !== root && other.contains(root)));
+    if (outer) return outer[1].editor;
+  }
+  return null;
+}
+
 export function independentTiptapSelection(element: HTMLElement) {
   const editor = independentFields.get(element), field = editor?.state.doc.firstChild;
   if (!editor || editor.isDestroyed || !field?.isTextblock) return null;
@@ -81,7 +98,7 @@ export function focusNativeTiptapBlock(key: string, position: Position = "end", 
     // The caret comes into sight: an editor without the focus scrolls nothing,
     // the page's selection standing elsewhere till now (2026-11-14: Enter on a
     // chosen picture taller than the window left the line made under it, and
-    // the caret, off screen; Notion's page scrolls to it).
+    // the caret, off screen).
     if (!focused) editor.view.dispatch(editor.state.tr.scrollIntoView());
     return true;
   }
@@ -157,7 +174,7 @@ export function nativeTiptapBlockHasFocus(key: string) {
       && controller.editor.state.selection.to <= field.contentFrom + field.node.content.size));
 }
 
-export function focusNativeTiptapControl(key: string, selector: string) {
+export function focusNativeTiptapControl(key: string, selector: string, at: "start" | "end" = "end") {
   for (const [, controller] of candidates()) {
     controller.sync();
     const editor = controller.editor;
@@ -167,7 +184,7 @@ export function focusNativeTiptapControl(key: string, selector: string) {
       const element = fieldElement(controller, field.contentFrom);
       if (!element?.getClientRects().length || !element.closest(selector)) continue;
       editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc,
-        field.contentFrom + field.node.content.size)).scrollIntoView());
+        field.contentFrom + (at === "start" ? 0 : field.node.content.size))).scrollIntoView());
       editor.view.focus(); return true;
     }
   }

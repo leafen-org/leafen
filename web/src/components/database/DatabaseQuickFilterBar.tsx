@@ -14,13 +14,14 @@ import { PropertyIcon } from "./PropertyIcon";
 import { viewSorts } from "./DatabaseSortSettings";
 import { advancedFilterParts, advancedFilterPickerRow } from "./DatabaseAdvancedFilter";
 import { keepFocusBehindWindow } from "./useFilterWindowKeys";
+import { keepFocusAtPress } from "./DatabasePropertyVisibilityList";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import type { DatabaseFilterBarRequest } from "./databaseFilterBar";
 import { NO_VALUE_FILTERS } from "./databaseFilterLabels";
 import { filterValueText as valueText } from "./databaseFilterValueText";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { i18next } from "@/i18n";
-import { propertyPickerOrder, toolbarListFit, viewWithQuickFilterInAdvanced } from "./databaseToolbarModel";
+import { propertyPickerOrder, toolbarListFit, viewWithQuickFilterInAdvanced, viewWithQuickFiltersInAdvanced } from "./databaseToolbarModel";
 import { filterAwaitsValue } from "@/shared/database/queryFilterPolicy";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import { keyCameLast, keysLedToLastPress } from "@/lib/lastPress";
@@ -36,6 +37,7 @@ import { FilterBarPill, QuickFilterAddPicker } from "./QuickFilterAddPicker";
 import { focusQuickFilterEditor } from "./quickFilterFirstFocus";
 import styles from "./DatabaseQuickFilterBar.module.css";
 import { AdvancedFilterPill, SortPill } from "./DatabaseQuickFilterPills";
+import { LockedQuickFilterPill } from "./LockedQuickFilterPill";
 
 // Quick filters are the view's filter-bar pills: one condition per property,
 // kept apart from the advanced filter and applied together with it. Older
@@ -57,12 +59,11 @@ function groupSize(group: FilterGroup): number {
 }
 
 /**
- * What a pill says after its property's name, as Notion's (seen
- * 2026-10-01): a number's comparison as its sign ("Count = 3"); anything
- * else after a colon — the value alone for "값과 동일한 데이터" ("Stage:
- * Early,Late"), "선택 값과 동일하지 않음" and the value for its opposite, else
- * the operator and the value ("Notes: 시작 값 fi") or the operator alone
- * ("Count: 비어 있음").
+ * What a pill says after its property's name: a number's comparison as
+ * its sign ("Count = 3"); anything else after a colon — the value alone
+ * for "값과 동일한 데이터" ("Stage: Early,Late"), "선택 값과 동일하지 않음" and the value
+ * for its opposite, else the operator and the value ("Notes: 시작 값 fi")
+ * or the operator alone ("Count: 비어 있음").
  */
 export function quickFilterSummary(filter: ViewFilter, property: DbProperty, properties: readonly DbProperty[] = [],
   pageName?: (id: string) => string, thisPageName?: string): string {
@@ -95,17 +96,17 @@ export function databaseToolbarProperties(properties: readonly GraphProperty[]):
 
 /**
  * One quick filter's pill and, while open, its editor under it: the bar's
- * pills and the view settings' filter list draw it alike, as Notion's (seen
- * 2026-09-30). A filter still waiting for its value shows only its property.
- * The editor is a window of its own over the page, 4px under the pill's box
- * (a dashboard's is 26px, DashboardMultiSourceFilter.module.css) and at most
- * half the window tall to the fraction (361.5 in 723, seen 2026-11-22), as Notion's
- * over a widget's or the view settings' filter list (seen 2026-11-11): inside them
- * it scrolled them, their head out of sight; a bar that scrolls sideways cut it off.
+ * pills and the view settings' filter list draw it alike. A filter still
+ * waiting for its value shows only its property.
+ * The editor is a window of its own over the page, 4px under the pill's box (a
+ * dashboard's is 26px, DashboardMultiSourceFilter.module.css) and at most half the
+ * window tall to the fraction (361.5 in 723), over a widget's or the view
+ * settings' filter list alike: inside them it scrolled them, their head out of sight;
+ * a bar that scrolls sideways cut it off.
  */
 export function QuickFilterPill({ filter, properties, snapshot, writable, open, unsaved = false, onOpenChange, onChange, onRemove, onToAdvanced }: {
   filter: ViewFilter;
-  /** The viewer's own, not yet the view's: an orange dot at its top right (Notion's, seen 2026-11-05). */
+  /** The viewer's own, not yet the view's: an orange dot at its top right. */
   unsaved?: boolean;
   properties: DbProperty[];
   snapshot: DatabaseFilterSnapshot;
@@ -132,19 +133,13 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
     popoverRectOf(wrapRef.current) ?? NO_RECT, size, viewport, { gap: 4, align: "start", cap: viewport.height / 2 }) : null, [], undefined, false);
   useEffect(() => {
     if (!open) return;
-    // A pill out of sight in a bar scrolled sideways comes into it first, as Notion's; the editor then takes the focus.
+    // A pill out of sight in a bar scrolled sideways comes into it first; the editor then takes the focus.
     pillRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
     focusQuickFilterEditor(editorRef.current, phone);
   }, [open, phone]);
   const property = properties.find(({ id }) => id === filter.propertyId);
   if (!property) return null;
-  if (filter.locked) return (
-    // The database's own rule, as Notion's Sprint board's current sprint (seen 2026-11-04): dimmed, opening nothing.
-    <span className={styles.pill} data-locked-rule={filter.propertyId} aria-disabled="true">
-      <PropertyIcon property={property} size="small" />
-      <span><span {...ownWords()}>{property.name}</span>{quickFilterSummary(filter, property, properties)}</span>
-    </span>
-  );
+  if (filter.locked) return <LockedQuickFilterPill filter={filter} property={property} summary={quickFilterSummary(filter, property, properties)} />;
   return (
     <span ref={wrapRef} className={styles.pillWrap} data-quick-filter-box>
       <button ref={pillRef} type="button" className={styles.pill} data-quick-filter={filter.propertyId}
@@ -152,9 +147,9 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
         aria-haspopup="dialog" aria-expanded={open} disabled={!writable}
         aria-label={labels.editQuickFilter(property.name)}
         onClick={() => onOpenChange(!open)}>
-        {/* Its property's mark first, as Notion's pills (seen 2026-11-04), the filter list's own drawn 1.2 times (2026-11-22). */}
+        {/* Its property's mark first, the filter list's own drawn 1.2 times. */}
         <PropertyIcon property={property} size="small" />
-        {/* Its property's name in 500 and its value in 400, as Notion's (seen 2026-11-05). */}
+        {/* Its property's name in 500 and its value in 400. */}
         <span><span className={styles.pillName} {...ownWords()}>{property.name}</span>{filterAwaitsValue(filter) ? "" : quickFilterSummary(filter, property, properties, (id) => {
           const page = snapshot.pagesById[id];
           return page ? pageNames.title(page) : "";
@@ -163,7 +158,7 @@ export function QuickFilterPill({ filter, properties, snapshot, writable, open, 
         {unsaved ? <span className={styles.unsaved} aria-hidden="true" data-unsaved /> : null}
       </button>
       {open && phone ? (
-        // On a phone, a sheet over the filters' sheet, headed by its condition (Notion's, seen 2026-10-21).
+        // On a phone, a sheet over the filters' sheet, headed by its condition.
         <QuickFilterSheet filter={filter} property={property} properties={properties} snapshot={snapshot} sheetRef={editorRef}
           zIndex={layer.zIndex} onKeyDown={layer.onKeyDown} onChange={(patch) => onChange({ ...filter, ...patch })}
           onRemove={onRemove} onToAdvanced={onToAdvanced} onClose={() => onOpenChange(false)} />
@@ -223,7 +218,7 @@ export function DatabaseQuickFilterBar({
   sortRequest?: number | { at: number; from?: HTMLElement | null };
   /** "+ 필터" where the bar's own "필터 추가" is shorter, as in a group's preview. */
   addLabel?: string;
-  /** On a phone the view's filters and sorts are its toolbar sheet's alone, as Notion's has no bar (seen 2026-10-24). */
+  /** On a phone the view's filters and sorts are its toolbar sheet's alone. */
   toolbarSheet?: boolean;
 }) {
   const labels = databaseViewLabels();
@@ -264,10 +259,8 @@ export function DatabaseQuickFilterBar({
   };
   useEffect(() => openRequested("advanced", advancedRequest), [advancedRequest]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => openRequested("sort", sortRequest), [sortRequest]); // eslint-disable-line react-hooks/exhaustive-deps
-  // What the toolbar's "필터" or "정렬" opened here (a pill's editor, the sorts) gives the focus back to that button as it closes, where the focus has no place
-  // left, as Notion's (2026-11-15 and -24, Chrome, no script before the action, judged by the screen and one typed letter: "필터" › a property, then Escape on its
-  // values, or "zzz" typed and a press in the view's empty room — "필터" ringed, the letter landing nowhere; nothing typed, no ring). The page or view holding the bar,
-  // focused by the press, is no place. Its advanced filter's window gives none (2026-11-24, two tabs: after "zzz" that press left the focus on nothing; one under the view, a new line's caret).
+  // What the toolbar's "필터" or "정렬" opened here (a pill's editor, the sorts, the sorts' pill pressed) gives the focus back to that button as it closes, where the focus has no place left. The page or view holding the
+  // bar, focused by the press, is no place. Its advanced filter's window gives none.
   useEffect(() => {
     const opened = openedFrom.current;
     if (!opened || open === opened.open) return;
@@ -275,17 +268,15 @@ export function DatabaseQuickFilterBar({
     if (open !== null || !from || opened.open === "advanced") return;
     return giveFocusBack({ to: from, keepScroll: true, unlessOpened: true, ring: () => keyCameLast() || keysLedToLastPress(), when: () => {
       const active = document.activeElement, bar = barRef.current, holder = !!active && active !== from && !!bar && active.contains(bar);
-      return !active || active === document.body || !active.isConnected || holder;
+      // The sorts' pill a press opened them from keeps no place either.
+      return !active || active === document.body || !active.isConnected || holder || opened.open === "sort" && active.matches("[data-quick-sort]");
     } });
   }, [open]);
 
   // An open pill's editor or the sorts is a layer over the page: Escape or a
   // press outside the bar closes it, and on a desktop the press goes on to
-  // what it pressed, as Notion's bar windows have no shade (seen 2026-11-12:
-  // with a pill's editor, "+ 필터" or the advanced filter open, the view's
-  // settings button opened its settings and a cell its editor at one press,
-  // the page under them answering hover). A select's choices are a layer of
-  // their own over it.
+  // what it pressed, as the bar's windows have no shade. A select's
+  // choices are a layer of their own over it.
   const barLayer = useOverlayLayer(open !== null, { kind: "popover", ref: barRef, restoreFocus: false, onEscape: () => setOpen(null), onOutsidePress: () => setOpen(null), pressGoesOn: !phone,
     // On a phone a pill's editor is a sheet at the page's end, still the bar's, as are the sheets it opens;
     // the advanced filter's window is over the page, still the bar's.
@@ -293,12 +284,14 @@ export function DatabaseQuickFilterBar({
 
   const usedProperties = new Set(quick.filter(isSingleFilter).map(({ propertyId }) => propertyId));
   const addable = propertyPickerOrder(filterProperties.filter(({ id }) => !usedProperties.has(id)));
-  // The add menu holds the keys while open; Escape returns to its button.
-  const addButtonRef = useRef<HTMLButtonElement>(null), addMenuRef = useRef<HTMLDivElement>(null);
+  // The add menu holds the keys while open. Closed, it leaves the focus on
+  // the page when a press opened it, the next key going nowhere; opened by
+  // the keys, Escape returns to its button.
+  const addButtonRef = useRef<HTMLButtonElement>(null), addMenuRef = useRef<HTMLDivElement>(null), addByKeys = useRef(false);
   // Its "고급 필터 추가" or "고급 필터" hands its place to the advanced filter's
-  // window, the focus left on nothing, as Notion's (seen 2026-11-12).
+  // window, the focus left on nothing.
   const toAdvanced = useRef(false);
-  const addLayer = useOverlayLayer(open === "add", { kind: "popover", ref: addMenuRef, onEscape: () => setOpen(null), onOutsidePress: () => setOpen(null), pressGoesOn: !phone,
+  const addLayer = useOverlayLayer(open === "add", { kind: "popover", ref: addMenuRef, restoreFocus: addByKeys.current, onEscape: () => setOpen(null), onOutsidePress: () => setOpen(null), pressGoesOn: !phone,
     inside: () => [addButtonRef.current], returnFocusRef: addButtonRef, shouldRestoreFocus: () => !toAdvanced.current });
   const addPlace = usePopoverPlacement(addMenuRef, open === "add" ? (size, viewport) => placeAround(
     popoverRectOf(addButtonRef.current) ?? NO_RECT, size, viewport, { gap: 4, align: "start", margin: 8, ...toolbarListFit(viewport.height) }) : null, [], undefined, false);
@@ -306,13 +299,22 @@ export function DatabaseQuickFilterBar({
     commit([...quick, { propertyId: property.id, operator: defaultOperator(property, filterProperties), value: defaultValue(property, filterProperties) }]);
     setOpen(quick.length);
   };
-  // "⌄" beside "모두에게 저장" holds "새 보기로 저장", as Notion's (seen 2026-10-24).
-  const saveButtonRef = useRef<HTMLButtonElement>(null), saveMenuRef = useRef<HTMLDivElement>(null);
-  useOverlayLayer(open === "save", { kind: "popover", ref: saveMenuRef, onEscape: () => setOpen(null), onOutsidePress: () => setOpen(null), pressGoesOn: !phone,
+  // "⌄" beside "모두에게 저장" holds "새 보기로 저장" and, while there are quick filters, "고급 통합 필터" — they become one
+  // advanced filter, still unsaved, its editor open (as a pill's "고급 필터에 추가"): a menu 4px under the pair from its start,
+  // kept 12px inside the window.
+  const saveButtonRef = useRef<HTMLButtonElement>(null), saveMenuRef = useRef<HTMLDivElement>(null), saveGroupRef = useRef<HTMLSpanElement>(null);
+  const saveLayer = useOverlayLayer(open === "save", { kind: "popover", ref: saveMenuRef, onEscape: () => setOpen(null), onOutsidePress: () => setOpen(null), pressGoesOn: !phone,
     inside: () => [saveButtonRef.current], returnFocusRef: saveButtonRef });
-  const saveMenu = useNativeMenu({ items: ownQuery?.onSaveAsNewView ? ["new"] : [], open: open === "save", menuRef: saveMenuRef,
-    label: labels.saveOptionsMore, keyOf: (key) => key, textOf: () => labels.saveAsNewView,
-    onAction: () => { setOpen(null); ownQuery?.onSaveAsNewView?.(); } });
+  const savePlace = usePopoverPlacement(saveMenuRef, open === "save" ? (size, viewport) => placeAround(
+    popoverRectOf(saveGroupRef.current) ?? NO_RECT, size, viewport, { gap: 4, align: "start" }) : null, [], undefined, false);
+  const saveItems = [...(ownQuery?.onSaveAsNewView ? ["new"] : []), ...(advanced && quick.length > 0 ? ["merge"] : [])];
+  const saveMenu = useNativeMenu({ items: saveItems, open: open === "save", menuRef: saveMenuRef,
+    label: labels.saveOptionsMore, keyOf: (key) => key, textOf: (key) => key === "merge" ? labels.mergeIntoAdvancedFilter : labels.saveAsNewView,
+    onAction: (key) => {
+      if (key !== "merge") { setOpen(null); ownQuery?.onSaveAsNewView?.(); return; }
+      onUpdateView(viewWithQuickFiltersInAdvanced(view));
+      setOpen("advanced");
+    } });
   const sorts = viewSorts(view);
   const advancedParts = advanced ? advancedFilterParts({ view, properties: filterProperties, snapshot, onUpdateView }) : null;
   const advancedCount = advancedParts?.count ?? 0;
@@ -321,7 +323,7 @@ export function DatabaseQuickFilterBar({
   useEffect(() => { if (shownPopulated) onPopulated?.(); }, [shownPopulated, onPopulated]);
   if (hidden || (toolbarSheet && phone) || (!populated && !kept)) return null;
   const overBounds = queryConfigOverBounds(view.config, nativeBoardQueryBounds);
-  // What the viewer changed from the view's own carries Notion's orange dot (seen 2026-11-05).
+  // What the viewer changed from the view's own carries an orange dot.
   const saved = ownQuery?.saved;
   const savedQuick = (saved && Array.isArray(saved.config.quickFilters) ? saved.config.quickFilters : []) as QuickFilter[];
   const filterUnsaved = (filter: ViewFilter) => Boolean(saved) && !sameViewQuery({ quickFilters: [filter] },
@@ -333,12 +335,16 @@ export function DatabaseQuickFilterBar({
 
   return (
     <div ref={barRef} className={styles.bar} role="toolbar" aria-label={labels.quickFilters} data-quick-filter-bar data-dashboard-filter-bar={view.type === "dashboard" ? "" : undefined}>
-      {/* One line that scrolls sideways past its end, "초기화 · 모두에게 저장" kept after it (Notion's, seen 2026-11-12). */}
+      {/* One line that scrolls sideways past its end, "초기화 · 모두에게 저장" kept after it. */}
       <div className={styles.pills} data-quick-filter-pills>
       {sorts.length > 0 && (
         <>
           <SortPill view={view} properties={toolbarProperties} writable={writable} open={open === "sort"} unsaved={sortsUnsaved} zIndex={barLayer.zIndex}
-            onOpenChange={(next) => setOpen(next ? "sort" : null)} onUpdateView={onUpdateView} />
+            onOpenChange={(next, pressed) => {
+              // Pressed open, the sorts hand the focus to the toolbar's "정렬" as they close, as its own sorts do.
+              if (next && pressed) openedFrom.current = { open: "sort", from: barRef.current?.closest("[data-database-view]")?.querySelector<HTMLElement>('[data-database-toolbar-menu="sort"]') ?? null };
+              setOpen(next ? "sort" : null);
+            }} onUpdateView={onUpdateView} />
           <span className={styles.divider} aria-hidden="true" />
         </>
       )}
@@ -374,26 +380,26 @@ export function DatabaseQuickFilterBar({
               commit(quick.filter((_item, current) => current !== index));
             }}
             onToAdvanced={advanced ? () => {
-              // Its rule's pill opens with the rule's editor, as Notion's.
+              // Its rule's pill opens with the rule's editor.
               onUpdateView(viewWithQuickFilterInAdvanced(view, index));
               setOpen("advanced");
             } : undefined} />
         );
       })}
-      {/* Kept with every property filtered, its list then "결과 없음" (Notion's, seen 2026-11-11). */}
+      {/* Kept with every property filtered, its list then "결과 없음". */}
       {writable && (
         <span className={styles.pillWrap}>
           <button ref={addButtonRef} type="button" className={styles.add} aria-haspopup="menu" aria-expanded={open === "add"}
-            data-quick-filter-add onClick={() => { toAdvanced.current = false; setOpen(open === "add" ? null : "add"); }}>
+            data-quick-filter-add onClick={(event) => { toAdvanced.current = false; addByKeys.current = event.detail === 0; setOpen(open === "add" ? null : "add"); }}>
             <Plus size="tiny" trim /><span>{addLabel ?? labels.addQuickFilter}</span>
           </button>
-          {/* The toolbar's "필터" picker, as Notion's "+ 필터" (seen 2026-11-05): a focused
-              "필터 기준" search, the properties, and "고급 필터 추가" (QuickFilterAddPicker). */}
+          {/* The toolbar's "필터" picker: a focused "필터 기준" search, the properties, and
+              "고급 필터 추가" (QuickFilterAddPicker). */}
           {open === "add" && (
             <PopoverLayer><div ref={addMenuRef} className={`${styles.popover} ${styles.placed} ${styles.addPicker}`} role="dialog" aria-label={labels.addQuickFilter} data-property-picker-window=""
               style={{ ...popoverPlacementStyle(addPlace), zIndex: addLayer.zIndex }}>
               <QuickFilterAddPicker properties={addable}
-                footer={advancedParts ? advancedFilterPickerRow(advancedCount, {
+                footer={advancedParts ? advancedFilterPickerRow(advancedParts.items, {
                   onAdd: () => { toAdvanced.current = true; advancedParts.add(); setOpen("advanced"); },
                   onOpen: () => { toAdvanced.current = true; setOpen("advanced"); },
                 }) : undefined}
@@ -418,29 +424,35 @@ export function DatabaseQuickFilterBar({
         </span>
       )}
       </div>
+      {/* "초기화" and "모두에게 저장" go away once pressed, so a mouse press on either leaves the focus where it was
+          (the sort or filter button a closed window gave it back to, its ring kept) for the next key to go on from. */}
       {ownQuery && (
         <span className={styles.ownQuery} data-own-view-query title={labels.ownViewQueryHint}>
-          <button type="button" className={styles.reset} data-own-view-query-reset onClick={ownQuery.onReset}>
+          <button type="button" className={styles.reset} data-own-view-query-reset onMouseDown={keepFocusAtPress} onClick={ownQuery.onReset}>
             {labels.resetOwnViewQuery}
           </button>
           {ownQuery.onSaveForEveryone && (
-            <span className={styles.pillWrap}>
+            <span ref={saveGroupRef} className={styles.pillWrap}>
               <button type="button" className={styles.saveForEveryone} data-save-view-for-everyone
-                onClick={ownQuery.onSaveForEveryone}>
+                onMouseDown={keepFocusAtPress} onClick={ownQuery.onSaveForEveryone}>
                 {labels.saveViewForEveryone}
               </button>
-              {ownQuery.onSaveAsNewView && (
+              {saveItems.length > 0 && (
                 <button ref={saveButtonRef} type="button" className={styles.saveForEveryone} aria-label={labels.saveOptionsMore}
                   aria-haspopup="menu" aria-expanded={open === "save"} data-save-view-options onClick={() => setOpen(open === "save" ? null : "save")}>
                   <SplitChevronDown size="small" aria-hidden="true" />
                 </button>
               )}
               {open === "save" && (
-                <div {...saveMenu.menuProps} ref={saveMenuRef} className={`${styles.popover} ${styles.saveMenu}`}>
-                  <NativeMenuItem state={saveMenu.state} itemKey="new" className={styles.menuItem} data-save-as-new-view>
-                    {({ labelProps }) => <span {...labelProps}>{labels.saveAsNewView}</span>}
-                  </NativeMenuItem>
-                </div>
+                <PopoverLayer><div {...saveMenu.menuProps} ref={saveMenuRef} className={`${styles.popover} ${styles.placed} ${styles.saveMenu}`}
+                  style={{ ...popoverPlacementStyle(savePlace), zIndex: saveLayer.zIndex }}>
+                  {saveItems.map((key) => (
+                    <NativeMenuItem key={key} state={saveMenu.state} itemKey={key} className={styles.menuItem}
+                      data-save-as-new-view={key === "new" ? "" : undefined} data-merge-into-advanced={key === "merge" ? "" : undefined}>
+                      {({ labelProps }) => <span {...labelProps}>{key === "merge" ? labels.mergeIntoAdvancedFilter : labels.saveAsNewView}</span>}
+                    </NativeMenuItem>
+                  ))}
+                </div></PopoverLayer>
               )}
             </span>
           )}

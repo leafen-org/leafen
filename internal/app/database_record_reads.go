@@ -162,6 +162,40 @@ func databaseRowRecordSource(app core.App, pageID, id string) (string, error) {
 	return row.DataSourceID, err
 }
 
+// databaseRowRecordSources names the source each row a change upserts
+// belongs to on the page, asked of all its rows at once; a row the page has
+// not is not named.
+func databaseRowRecordSources(app core.App, pageID string, operations []graphOperation) (map[string]string, error) {
+	ids := []string{}
+	for _, operation := range operations {
+		if operation.Kind == graphOperationKindUpsertRow && operation.Row != nil {
+			ids = append(ids, operation.Row.ID)
+		}
+	}
+	sources := map[string]string{}
+	if len(ids) == 0 {
+		return sources, nil
+	}
+	encoded, err := json.Marshal(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows := []struct {
+		ID     string `db:"id"`
+		Source string `db:"data_source_id"`
+	}{}
+	if err := app.DB().NewQuery(`
+		SELECT [[id]], [[data_source_id]] FROM {{leafen_database_rows}}
+		WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids})) AND [[page_id]] = {:pageId}
+	`).Bind(dbx.Params{"ids": string(encoded), "pageId": pageID}).All(&rows); err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		sources[row.ID] = row.Source
+	}
+	return sources, nil
+}
+
 func loadDatabaseCellRecord(app core.App, pageID, rowID, propertyID string) (databaseCellAuthority, bool, error) {
 	var cell databaseCellAuthority
 	var value, spans string

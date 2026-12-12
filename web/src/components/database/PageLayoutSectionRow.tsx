@@ -10,30 +10,28 @@ import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow } from "../shell/PhoneSheet"
 import builderStyles from "./DatabasePageLayoutBuilder.module.css";
 import styles from "./PageLayoutSectionRow.module.css";
 
-// The menu's and the name box's width, as Notion's: the row's less its 2px each side.
+// The menu's and the name box's width: the row's less its 2px each side.
 const BOX_WIDTH = 268;
 const BOX_HEIGHT = 40;
 // The keys' focus on its name rings the row (data-keys-within).
 keysFocusHolder(styles.row, { part: styles.name });
 
 /**
- * A section of the property group in the builder's list, as Notion's (seen
- * 2026-12-05 in Chrome at 1440, dpr 1, in two tabs at two times): its "⠿" and
- * its name; pressed, a menu right under it, its left on the row's —
- * "이름 바꾸기", and "삭제" with a line under it saying the properties stay,
- * which takes the section off at once. "이름 바꾸기", and a section just
- * added, open a small box at the same place: the name chosen in a field and a
- * blue "완료" as wide as its word. Enter or "완료" names the section; Escape
- * or a press beside the box leaves the name as it was. The focus goes back to
- * what opened the box — the row, or "섹션 추가" — and a letter typed after
- * goes nowhere (Notion's, judged by a letter typed after each action).
- * In a phone's sheet the same as sheets, as Notion's in Android Chrome at 411
- * (seen 2026-12-05): its name grey over the white group of its rows, a "⋯"
+ * A section of the property group in the builder's list: its "⠿" and its
+ * name; pressed, a menu right under it, its left on the row's — "이름 바꾸기", and
+ * "삭제" with a line under it saying the properties stay, which takes the
+ * section off at once. "이름 바꾸기", and a section just added, open a small box
+ * at the same place: the name chosen in a field and a blue "완료" as wide as
+ * its word. Enter or "완료" names the section; Escape or a press beside the box
+ * leaves the name as it was. The focus goes back to what opened the box — the
+ * row, or "섹션 추가" — and a letter typed after goes nowhere.
+ * In a phone's sheet the same as sheets: its name grey over the white
+ * group of its rows, a "⋯"
  * at its end whose tap is a half sheet under its name — "이름 바꾸기", "위로
  * 이동" and "아래로 이동" where a section is that way (it goes with its
  * properties, moveSection; a desktop drags it instead), "삭제" — and the
  * name asked in a sheet "이름 바꾸기" whose "완료" names it.
- * It has no "×": it is taken off by its menu's "삭제" alone, as Notion's.
+ * It has no "×": it is taken off by its menu's "삭제" alone.
  */
 export function PageLayoutSectionRow({ name, label, renaming, phone, handle, target, data, onRenameOpen, onRenameClose, onRename, onRemove, onMove }: {
   name: string;

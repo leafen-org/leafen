@@ -13,16 +13,14 @@ const LIT = "data-filter-key-lit";
 const RELATIVE_COUNT = "[data-relative-date-count]";
 
 /**
- * The keys of an advanced filter's window, as Notion's (seen 2026-11-24 in
- * Chrome at 1685, dark, dpr 1, in two tabs at different times, one and two
- * rules, judged by the screen after each key with no script in the page
- * before it): the window takes the arrows while it is open, wherever the
- * focus stood — Notion's never moved into it — and lights one control with
- * its pointer look, nothing at first. ↓ or ↑ then lights the first rule's
- * property; ↓ and ↑ go a row at a time, a rule's row to the next rule's and
- * on to "+ 필터 규칙 추가", where ↓ stops ("필터 제거" under the line is no
- * row of them), the column kept (a rule's property under the one above; once,
- * in a one-rule window, ↑ from "+ 필터 규칙 추가" lit the condition instead);
+ * The keys of an advanced filter's window: the window takes the arrows while
+ * it is open, wherever the focus stood, and
+ * lights one control with its pointer look, nothing at first. ↓ or ↑ then
+ * lights the first rule's property; ↓ and ↑ go a row at a time, a rule's row
+ * to the next rule's and on to "+ 필터 규칙 추가", where ↓ stops ("필터 제거" under the
+ * line is no row of them), the column kept (a rule's property under the one
+ * above; once, in a one-rule window, ↑ from "+ 필터 규칙 추가" lit the condition
+ * instead);
  * ← and → go along a rule's row — property, condition, value, "⋯" — and stop
  * at its ends. Enter presses the lit control: a choice opens its list, the
  * "⋯" its menu, the value its field, which takes the caret. Escape closes
@@ -31,9 +29,8 @@ const RELATIVE_COUNT = "[data-relative-date-count]";
  * next landing nowhere, but for a relative date's count, which keeps it — and
  * never closes the window, which a press outside it does.
  *
- * The focus stays where it was as the window opened (seen 2026-11-24 in two
- * tabs at different times, judged after each key by the screen and the next
- * Tab or letter): on the toolbar's "필터" when its menu's "고급 필터 추가"
+ * The focus stays where it was as the window opened: on the toolbar's "필터"
+ * when its menu's "고급 필터 추가"
  * opened it, by the pointer or by Tab and Enter, and on "+ 필터 규칙 추가"
  * after its menu added a rule — each ringed once keys lead (lastPress: at
  * once after Enter, at the first Escape after a press), the window open, a
@@ -76,15 +73,10 @@ export function useFilterWindowKeys(windowRef: RefObject<HTMLElement | null>, an
 
   /**
    * Tab moves nothing while the window is open, with the focus on nothing, on
-   * the pill it hangs from or on one of its own controls, as Notion's (seen
-   * 2026-11-24 at 1685 dark, dpr 1, in two tabs at different times, judged by
-   * the screen and the focus after the key: the pill pressed, then Tab from
-   * nothing, from the pill ringed by Shift+Tab, from "+ 필터 규칙 추가" and a
-   * rule's property ringed by Escape, and a third time from a rule's "⋯" — the
-   * focus and its ring stayed). Shift+Tab goes as the browser takes it — from
-   * nothing to the pill, ringed, in both — and so does a Tab from a value's
-   * field, on to its rule's "⋯" (seen once), or from another control, the
-   * toolbar's "필터", on to "정렬".
+   * the pill it hangs from or on one of its own controls. Shift+Tab goes as
+   * the browser takes it — from nothing to the pill, ringed, in both — and so
+   * does a Tab from a value's field, on to its rule's "⋯", or from another
+   * control, the toolbar's "필터", on to "정렬".
    */
   const holdsTab = (event: KeyboardEvent, target: Element, inside: boolean) => event.key === "Tab"
     && !event.shiftKey && !event.altKey && !event.ctrlKey && !event.metaKey
@@ -115,8 +107,7 @@ export function useFilterWindowKeys(windowRef: RefObject<HTMLElement | null>, an
     if (fieldEscape(event)) {
       take();
       // A relative date's count keeps its caret: Escape there does nothing, the window open and the next letter going
-      // into the count, as Notion's (seen 2026-12-03 in Chrome in three tabs at different times, judged after the key by
-      // the screen and one typed letter; a rule's words and number fields let the focus go, seen once each).
+      // into the count.
       if (!target.matches(RELATIVE_COUNT)) escape();
       return;
     }
@@ -174,10 +165,7 @@ export function useFilterWindowKeys(windowRef: RefObject<HTMLElement | null>, an
 /**
  * The view bar's advanced filter pill, pressed: it takes no focus, which
  * stays where it was — the toolbar's "필터" ringed still — and text being
- * written lets it go to nothing, as Notion's pill (seen 2026-11-24 in two
- * tabs: no ring on it at the window's Escape, the caret gone from the line
- * it was in, a letter typed next landing nowhere). Opened by its keys, it
- * keeps the focus.
+ * written lets it go to nothing. Opened by its keys, it keeps the focus.
  */
 export function advancedPillPress(open: boolean, toggle: () => void) {
   return {
@@ -191,9 +179,8 @@ export function advancedPillPress(open: boolean, toggle: () => void) {
 }
 
 /**
- * The toolbar's "고급 필터 추가" leaves the focus on "필터" while the window
- * is open, its menu giving it back, as Notion's (seen 2026-11-24 in two tabs,
- * by the pointer and by Tab and Enter); the window takes the keys ahead of it.
+ * The toolbar's "고급 필터 추가" leaves the focus on "필터" while the window is open,
+ * its menu giving it back; the window takes the keys ahead of it.
  */
 export function keepFocusBehindWindow(from: HTMLElement | null) {
   if (from) giveFocusBack({ to: from, keepScroll: true, when: () => {

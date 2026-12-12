@@ -35,8 +35,8 @@ function pageIconType(value: string): Page["iconType"] {
 }
 
 function pageLink(page: WorkspaceAnalyticsPage) {
-  // A database page opens full as its page, its database in its bar, as a
-  // list of pages opens one in Notion (search, backlinks, home's visits).
+  // A database page opens full as its page, its database in its bar, as
+  // every list of pages opens one (search, backlinks, home's visits).
   return page.containerPageId
     ? pageHref(page.containerPageId, new URLSearchParams({ p: page.pageId, pm: "f" }))
     : pageHref(page.pageId);

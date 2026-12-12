@@ -15,22 +15,19 @@ type Makers = {
 };
 
 /**
- * A row made in a view in a database template's body, which the view keeps
- * to "this page" on a two-way relation to the template's database, is the
- * template's on that relation's other side, as Notion's: its row holds the
- * template there out of sight — its own relation shows empty and it leaves
- * the view (PAGE_NO_ROW_HOLDS) — and the template's value of the other side
- * lists it, so each page made from the template takes it, and the pair then
- * relates the row to that page (seen 2026-11-20 twice, two tabs and the API:
- * the template's "Related to …" showed the row in its editor, a page made
- * from it in the app and one by the API each listed the row, and the row's
- * relation listed both pages beside the hidden template). Here the template's
- * own value takes the row as its editor writes any value (FilterThisPage
- * `takeRow`); the row keeps none of it, so nothing shows the template in it.
- * A one-way relation has no other side: Notion's row holds the template
- * alone and no page made from it takes the row, so here it takes nothing.
- * Every row the view makes goes through these: a table's, board's, list's,
- * gallery's and timeline's, "새로 만들기"'s, a sub-item's.
+ * A row made in a view in a database template's body, which the view keeps to
+ * "this page" on a two-way relation to the template's database, is the
+ * template's on that relation's other side: its row holds the template there
+ * out of sight — its own relation shows empty and it leaves the view
+ * (PAGE_NO_ROW_HOLDS) — and the template's value of the other side lists it,
+ * so each page made from the template takes it, and the pair then relates the
+ * row to that page. Here the template's own value takes the row as its editor
+ * writes any value (FilterThisPage `takeRow`); the row keeps none of it, so
+ * nothing shows the template in it. A one-way relation has no other side:
+ * the row would hold the template alone and no page made from it would take
+ * the row, so here it takes nothing. Every row the view makes goes through these:
+ * a table's, board's, list's, gallery's and timeline's, "새로 만들기"'s, a
+ * sub-item's.
  */
 export function useTemplateBodyRows<Personal extends Makers>(
   thisPage: FilterThisPage | null, source: GraphDataSource, view: GraphView, properties: readonly GraphProperty[], personal: Personal,

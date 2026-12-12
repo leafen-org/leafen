@@ -23,6 +23,7 @@
   "cancel": "Mégse",
   "export": "Exportálás",
   "exporting": "Exportálás…",
+  "toldWhenEnded": "A letöltési linket is elküldjük a beérkező üzeneteid közé.",
   "exported": "Exportálás letöltve",
   "printing": "Nyomtatási ablak megnyitva",
   "failed": "Nem sikerült exportálni ezt az oldalt. Próbáld újra.",
@@ -32,6 +33,7 @@
     "busy": "A szerver más feladatokkal volt elfoglalva, ezért az oldal nem lett exportálva. Próbáld újra egy pillanat múlva.",
     "permission": "Nincs jogosultsága exportálni ezt az oldalt vagy egy benne lévő oldalt.",
     "save": "A fájl elkészült, de a böngésző nem tudta menteni. Ellenőrizd a szabad tárhelyet, és próbáld újra.",
+    "saveApp": "A fájl elkészült, de ezen az eszközön nem sikerült menteni. Ellenőrizd a szabad tárhelyet, és próbáld újra.",
     "reference": "Hibahivatkozás: {{reference}}"
   },
   "linkOutside": "Az oldalon található csatolt adatbázis vagy kapcsolat az oldalon kívüli adatbázisra mutat, ezért ez az oldal önmagában nem exportálható Leafen-archívumként. Ha a forrásával együtt szeretné exportálni, használja a Munkaterület archívumának exportálása lehetőséget.",

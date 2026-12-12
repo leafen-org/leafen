@@ -8,7 +8,7 @@ import { requestEditorBlockSelection } from "./editorCommands";
 import { NODE_VIEWS_DRAWN_EVENT } from "./nativeTiptapLiveState";
 
 // A block the page itself moved the address to (leaving a presentation at
-// its slide, as Notion's) is named there without being followed as a link.
+// its slide) is named there without being followed as a link.
 let shownByPage = "";
 
 /** Puts a block in the address as already shown: no scroll or flash follows. */
@@ -18,19 +18,13 @@ export function noteBlockAnchorShown(pageId: string, blockId: string) {
 
 // Where a linked block comes to rest when a link on its own page is pressed:
 // its top this far under the top of the page's scroll, as far as the page
-// scrolls (seen 2026-11-11, 635 high: 64).
+// scrolls (64 in a window 635 high).
 const LINKED_BLOCK_TOP = 64;
 
 /**
  * Where a page opened at a block puts it — at its address, from a search
  * result: where the page's first block stands with the page at its top, as
- * far as the page scrolls, at once. Notion's scrolls by the blocks above it
- * to put it there, each counted at its list's 32px estimate, so its block
- * lands lower by that estimate's error, which its list partly takes back as
- * it measures the rows it draws (seen 2026-11-11: lines 2, 3, 4 at 184, 192,
- * 200 under a first block at 176, deeper lines at 216 whether the window was
- * 433, 635 or 799 high; a cover page's at 311, 424, 453 under 255, 344, 365
- * as the window grew; tall paragraphs' 208, headings' 239).
+ * far as the page scrolls, at once.
  */
 function openedBlockTop(scroller: HTMLElement) {
   const first = scroller.querySelector<HTMLElement>("[id^='block-']");
@@ -39,10 +33,10 @@ function openedBlockTop(scroller: HTMLElement) {
 }
 
 /**
- * Scrolls a linked block into view and chooses it, as Notion's leaves a block
- * a link (a reminder's, a block link) opened at chosen until the reader moves
- * on (seen 2026-11-06: its selection halo stayed); one no editor takes is
- * flashed instead. `opened`: its page was opened at it.
+ * Scrolls a linked block into view and chooses it, leaving a block a link (a
+ * reminder's, a block link) opened at chosen until the reader moves on (its
+ * selection halo stays); one no editor takes is flashed instead. `opened`:
+ * its page was opened at it.
  */
 export function revealLinkedBlock(target: HTMLElement, opened = false) {
   const scroller = pageScrollOf(target), behavior = opened ? "auto" : motionSafeScrollBehavior();
@@ -58,9 +52,9 @@ export function revealLinkedBlock(target: HTMLElement, opened = false) {
 }
 
 /**
- * Opens the closed toggles a block sits in, so a link to it can show it, as
- * Notion's opens them (seen 2026-11-11: a mention of a line in a closed
- * toggle opened the toggle); false when it sits in none.
+ * Opens the closed toggles a block sits in, so a link to it can show it (a
+ * mention of a line in a closed toggle opens the toggle); false when it sits
+ * in none.
  */
 export function openTogglesAround(
   blocks: readonly GraphBlock[], blockId: string, open: (toggle: GraphBlock) => void,
@@ -84,11 +78,10 @@ export function openTogglesAround(
  * for one drawn only inside what holds it — no box of its own to scroll to
  * or choose — that holder: a simple table for its row (the row's cells stand
  * in the table's grid), a column list for its column, a tab group for one of
- * its tabs (drawn as the group's panel, TabBlockContent). As Notion's, seen
- * 2026-11-29 in Chrome at 1440, a synthetic page opened at each address in
- * turn: a row's chose its table (twice, in two tabs), a row of a table in a
- * closed toggle opened the toggle and chose that table, a column's chose its
- * column list. Every producer of such an address — a search result, a
+ * its tabs (drawn as the group's panel, TabBlockContent): a row's chooses
+ * its table, a row of a table in a closed toggle opens the toggle and
+ * chooses that table, a column's chooses its column list. Every producer
+ * of such an address — a search result, a
  * backlink, an update's line, a comment's notice, a copied or imported block
  * link — means that block, so it is followed here, once, not by each producer.
  */
@@ -115,14 +108,14 @@ const OPENED_BLOCK_WAIT_MS = 1500;
 
 /**
  * Opening a page at a block link (`#block-<id>`) — its address, a search
- * result — scrolls to that block and chooses it once it has rendered, as
- * Notion's "Copy link to block" links do; a block in closed toggles is shown
+ * result — scrolls to that block and chooses it once it has rendered, for
+ * a "블록 링크 복사" link too; a block in closed toggles is shown
  * by opening them (unfold), one drawn only inside what holds it — a table's
  * row — by that holder (`shown`, linkedBlockShown). A later change of the address to another block
  * link, a link on the page pressed, scrolls again. A link at the page itself
  * — its own ID, or a block its body is (`pageItself`: a full-page database's,
- * a database opened alone) — opens the page as it is, nothing chosen, as
- * Notion's does (blockAddress.ts), an address made so before too.
+ * a database opened alone) — opens the page as it is, nothing chosen
+ * (blockAddress.ts), an address made so before too.
  */
 export function useBlockAnchorScroll(
   pageId: string, blockCount: number, enabled = true, unfold?: (blockId: string) => boolean,

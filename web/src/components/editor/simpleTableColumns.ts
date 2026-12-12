@@ -3,7 +3,7 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { simpleTableGridBoxes } from "./simpleTableMerges";
 
 /**
- * A simple table's column widths, as Notion's (seen 2026-10-11): a column
+ * A simple table's column widths: a column
  * nobody sized is 120px and grows with its text up to 240px, as far as the
  * table's room lets it (autoSimpleTableWidths); one dragged by
  * its edge or fitted keeps its own width, no narrower than 35px. "너비에
@@ -41,9 +41,9 @@ export function simpleTableColumnStyle(widths: readonly number[]): Record<string
 }
 
 /**
- * The widths a table's columns take in the room it has, as Notion's (seen
- * 2026-11-12 at 1440: a table of auto columns 120px to 240px laid out in
- * its block less its inset and the 24px strip of its "+"). A sized column
+ * The widths a table's columns take in the room it has (a table of auto
+ * columns 120px to 240px laid out in its block less its inset and the 24px
+ * strip of its "+"). A sized column
  * keeps its width (`widths`); one left to its text (0) stands between 120px
  * and its words' width up to 240px (`natural`): all at their words' widths
  * when they fit, all at 120px when even that overflows, and in between each
@@ -93,8 +93,8 @@ export function simpleTableWidthsAfterResize(widths: readonly number[], index: n
 
 /**
  * Every column the same width, together the room the table has, in parts of
- * a pixel as Notion's (seen 2026-11-13: three in 296px 98.67 each, seven in
- * 641px 91.57 each, the table 297 and 642 with its edge).
+ * a pixel (three in 296px 98.67 each, seven in 641px 91.57 each, the table
+ * 297 and 642 with its edge).
  */
 export function fittedSimpleTableWidths(count: number, room: number) {
   const width = room / Math.max(1, count);
@@ -102,16 +102,15 @@ export function fittedSimpleTableWidths(count: number, room: number) {
 }
 
 /**
- * A new table's columns, made from or after a block, sharing the room Notion
- * gives them, which they keep when the page's width changes (seen 2026-11-30
- * at 1440, the page 720 and 963 wide): on the page itself the table, its 1px
+ * A new table's columns, made from or after a block, sharing the room they
+ * are given, which they keep when the page's width changes (the page 720 and
+ * 963 wide): on the page itself the table, its 1px
  * edge with them, is as wide as the page — three 239.67 in 720, 320.67 in
  * 963; inside anything else its columns share what holds it, its width
  * rounded, less 77px however far that indents them — a 337px column or
  * a toggle in one three 86.67, a 209.33px column three 44, a 720px toggle or
  * callout three 214.33, a toggle in it 682px wide three 201.67. A column
- * stays at 35px or more where Notion's go narrower (four columns side by
- * side or more).
+ * stays at 35px or more, however many columns stand side by side.
  */
 export function newSimpleTableWidths(blockId: string | null, count: number) {
   const room = blockId ? newSimpleTableRoom(blockId) : null;
@@ -161,9 +160,9 @@ export function simpleTableListedColor(value: unknown, index: number): string {
 
 /**
  * A cell's color: its own, else its column's, else its row's — a text color
- * or a background, as a block's; the one that wins is the whole color, as
- * Notion's (seen 2026-11-09: a column's red text over a row's yellow
- * background shows red text on no background, set before or after it).
+ * or a background, as a block's; the one that wins is the whole color (a
+ * column's red text over a row's yellow background shows red text on no
+ * background, set before or after it).
  */
 export function simpleTableCellColor(table: GraphBlock | undefined, row: GraphBlock | undefined, index: number): string {
   return simpleTableListedColor(row?.content.cellColors, index)

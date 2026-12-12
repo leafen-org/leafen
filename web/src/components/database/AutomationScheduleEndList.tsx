@@ -17,9 +17,9 @@ type Ending = "none" | "count" | "date";
 const ENDINGS: readonly Ending[] = ["none", "count", "date"];
 
 /**
- * "실행 횟수"'s field in the ending's list: what is typed stays as typed, its count kept only while it is one from 1
- * to 999 (scheduleCount), ringed red while typed in holding another; the list closed and opened again shows the kept
- * count, as Notion's (seen 2026-12-08 at 1440 and on the A90, in two tabs each). A press in it is its own, not its row's.
+ * "실행 횟수"'s field in the ending's list: what is typed stays as typed, its count kept only while it is one from 1 to 999
+ * (scheduleCount), ringed red while typed in holding another; the list closed and opened again shows the kept count. A
+ * press in it is its own, not its row's.
  */
 function RunsField({ runs, label, onRuns }: { runs: string; label: string; onRuns(runs: string): void }) {
   const [text, setText] = useState(runs);
@@ -36,16 +36,15 @@ function RunsField({ runs, label, onRuns }: { runs: string; label: string; onRun
 }
 
 /**
- * A schedule's ending, its list beside its "종료일" row: 없음, 실행 횟수 [N] and 특정 날짜 ›, a line between every two,
- * the day's month under them while it is the ending (`calendar`). Every pick leaves the list open, as Notion's (seen
- * 2026-12-08 in Chrome at 1440, two tabs): it closes on a press outside.
+ * A schedule's ending, its list beside its "종료일" row: 없음, 실행 횟수 [N] and 특정 날짜 ›, a line between every two, the day's
+ * month under them while it is the ending (`calendar`). Every pick leaves the list open: it closes on a press
+ * outside.
  *
- * Its keys are Notion's (seen 2026-12-08 in Chrome at 1440, dpr 1, in two tabs at different times, judged by the screen
- * after each key with no script before it): the list holds the focus as it opens and as a press on its bare part takes
- * it out of the count, its chosen row lit; a letter rings the lit row; ↓ and ↑ light the next and the one before, round
- * from the last to the first, "특정 날짜" lit grey with no ring; Enter picks the lit row; Tab and Shift+Tab go round
- * the list itself, the count while it shows, and "특정 날짜" — the one row that takes the focus, ringed there — the lit
- * row then grey alone. The pointer moving onto a row lights it, ringed while the keys led last; a press lets the ring go.
+ * Its keys: the list holds the focus as it opens and as a press on its bare part takes it out of the count,
+ * its chosen row lit; a letter rings the lit row; ↓ and ↑ light the next and the one before, round from the last to the
+ * first, "특정 날짜" lit grey with no ring; Enter picks the lit row; Tab and Shift+Tab go round the list itself, the count
+ * while it shows, and "특정 날짜" — the one row that takes the focus, ringed there — the lit row then grey alone. The pointer
+ * moving onto a row lights it, ringed while the keys led last; a press lets the ring go.
  */
 export function ScheduleEndList({ draft, triggerRef, calendar, onUpdate, onClose }: {
   draft: ScheduleTriggerDraft;
@@ -65,9 +64,9 @@ export function ScheduleEndList({ draft, triggerRef, calendar, onUpdate, onClose
   const ids = useId();
   const pick = (key: Ending) => {
     if (key === "none") onUpdate({ ending: "none", endsOn: "" });
-    // "실행 횟수" counts from 1, as Notion's; its count stays for it again, the day goes (scheduleEnding).
+    // "실행 횟수" counts from 1; its count stays for it again, the day goes (scheduleEnding).
     else if (key === "count") onUpdate({ ending: "count", endsOn: "", endsAfter: draft.endsAfter || "1" });
-    // The day is a week from today at first, set at once, with its month under it, as Notion's (seen 2026-10-30).
+    // The day is a week from today at first, set at once, with its month under it.
     else onUpdate({ ending: "date", endsOn: ending === "date" ? draft.endsOn : civilDate(new Date()).add({ days: 7 }).toString() });
   };
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -133,8 +132,7 @@ export function ScheduleEndList({ draft, triggerRef, calendar, onUpdate, onClose
       focusFirst={false}>
       {(placed) => <>
         <FocusOnPlaced placed={placed} target={menuRef} />
-        {/* 255 wide, its rows 247, and a line between every two of its rows, 37 apart, as Notion's (seen 2026-12-08 in
-            Chrome at 1440, dpr 1, two tabs: rows at 4, 41 and 78 in a 255 by 110 window, lines 12px in from its sides). */}
+        {/* 255 wide, its rows 247, and a line between every two of its rows, 37 apart. */}
         <div ref={menuRef} role="menu" tabIndex={-1} aria-label={t("scheduleEndsOn")} className={styles.endMenu} data-native-menu
           aria-activedescendant={holds ? `${ids}-${lit}` : undefined} onKeyDown={onKeyDown} onKeyDownCapture={onKeyDownCapture}
           onPointerDown={() => setRinged(false)}
@@ -152,7 +150,7 @@ export function ScheduleEndList({ draft, triggerRef, calendar, onUpdate, onClose
   );
 }
 
-/** The list takes the focus once its window is placed, as Notion's holds it as it opens. */
+/** The list takes the focus once its window is placed, so the keys work in it as it opens. */
 function FocusOnPlaced({ placed, target }: { placed: boolean; target: RefObject<HTMLElement | null> }) {
   const done = useRef(false);
   useEffect(() => {

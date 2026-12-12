@@ -23,14 +23,13 @@ import { closeOnOwnEscape, sidebarPickerBesideRow, sidebarPickerSearchFirst, use
 
 const SEARCH_DELAY_MS = 150;
 // The first twenty, searched or not, with no "N개 더 보기" and none read on as
-// it scrolls, as Notion's "데이터베이스 보기" lists them (seen 2026-11-18 in
-// Chrome 1440 with over a hundred sources and a search finding 71).
+// it scrolls.
 const LISTED = 20;
 
 /**
  * A listed source's name: its own, else "새 데이터베이스" as its database's
  * only one, "새 데이터 소스" as one of several (untitledDataSourceTitle), as
- * Notion's "데이터베이스 보기" and "출처" list them (seen 2026-11-18, twice).
+ * "데이터베이스 보기" and "출처" list them.
  */
 function pickerSourceName(source: DatabaseContainerSource) {
   return dataSourceDisplayTitle(plainTitleOf(source), source.sourceTitles?.length ?? 1);
@@ -45,13 +44,10 @@ export function sidebarViewPickerAnchor({ main, trigger }: Pick<SidebarBesidePla
 }
 
 /**
- * The databases "섹션 추가" → "데이터베이스 보기" offers, as Notion's (seen
- * 2026-10-01): a 300px window with "데이터 소스 검색...", each database by
- * its name and where it is, a path under it (sidebarDatabasePlace, seen
- * 2026-11-18), as tall as its rows up to 380 and scrolling its field away
- * with them, the page picker's frame (SIDEBAR_PICKER_HEIGHT, seen
- * 2026-11-18). Choosing one puts its view on the tab. People isn't among
- * them, as Notion's leaves it out (SOURCES_TO_BUILD_ON).
+ * The databases "섹션 추가" → "데이터베이스 보기" offers: a 300px window with "데이터 소스 검색...", each database by
+ * its name and where it is, a path under it (sidebarDatabasePlace), as tall as its rows up to 380 and scrolling its field away
+ * with them, the page picker's frame (SIDEBAR_PICKER_HEIGHT). Choosing one puts its view on the tab. People isn't among
+ * them (SOURCES_TO_BUILD_ON).
  */
 export function SidebarViewPicker({ anchor, session, workspaceId, checkedSourceId, searchFirst, onChoose, onClose }: {
   /** Beside its menu row ("데이터베이스 보기", "출처"), that row its `contextElement` (sidebarViewPickerAnchor). */
@@ -64,7 +60,7 @@ export function SidebarViewPicker({ anchor, session, workspaceId, checkedSourceI
    */
   searchFirst: boolean;
   session: Session;
-  /** The data source a section shows, checked, as Notion's "출처" checks it. */
+  /** The data source a section shows, checked. */
   checkedSourceId?: string;
   workspaceId: string;
   onChoose: (source: DatabaseContainerSource) => void;
@@ -106,7 +102,7 @@ export function SidebarViewPicker({ anchor, session, workspaceId, checkedSourceI
   const collection = useNativeAutocomplete({ items: listed, query, onQuery: setQuery, inputRef, listRef,
     popoverRef: pickerRef, label: t("searchDataSources"), keyOf: source => `${source.id}:${source.dataSourceId}`,
     textOf: pickerSourceName, onPick: onChoose, onClose,
-    // Pressed open, no row is lit, as Notion's (SidebarChoiceMenu).
+    // Pressed open, no row is lit (SidebarChoiceMenu).
     highlightFirst: searchFirst });
   // It floats over the page beside its menu row, or under it where the window
   // has no room beside it, as the shortcut's page lists.
@@ -114,8 +110,7 @@ export function SidebarViewPicker({ anchor, session, workspaceId, checkedSourceI
     { kind: anchor.contextElement ? "submenu" : "picker", onEscape: onClose, onOutsidePress: onClose, ...sidebarPickerBesideRow(anchor.contextElement) });
   const picker = (
     <div className={styles.viewPicker} ref={pickerRef} style={popoverPlacementStyle(place)} role="dialog" aria-label={t("databaseView")} tabIndex={-1} data-sidebar-view-picker onKeyDown={closeOnOwnEscape(onClose)}>
-      {/* The page picker's field and rows (SidebarViews.module.css), as Notion's
-          two side by side (seen 2026-11-18): no icon, "입력 값 지우기" once typed in. */}
+      {/* The page picker's field and rows (SidebarViews.module.css): no icon, "입력 값 지우기" once typed in. */}
       <label className={styles.viewPickerSearch}>
         <input {...collection.inputProps} ref={inputRef} placeholder={t("searchDataSources")} />
         <SearchClearButton value={query} inputRef={inputRef} onClear={() => setQuery("")} />

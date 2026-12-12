@@ -8,15 +8,14 @@ import styles from "./PropertyFilesAddPhoneSheet.module.css";
 type AddTab = "upload" | "link";
 
 /**
- * A files value's "+ 파일 또는 이미지를 추가하세요" on a phone, as Notion's
- * (seen 2026-11-29 in iPhone Safari at 402, light, Korean and Thai): a whole
- * screen "파일" over the "파일 속성" one, "닫기" at its head's end, its
- * "업로드" and "링크" tabs on the white row under the head, then flat white
- * rows 28 apart — the upload's blue "파일을 선택하세요" alone (no folder's
- * button, which a phone has no folders for), or the link's field "URL을
- * 붙여넣으세요(https://...)" and its blue "링크". The same screen as an empty
- * file block's (BlockEmptyPhoneSheet), the keyboard down until the field is
- * tapped. An upload's progress and a refusal show under the rows, 16 in.
+ * A files value's "+ 파일 또는 이미지를 추가하세요" on a phone: a whole screen "파일" over
+ * the "파일 속성" one, "닫기" at its head's end, its "업로드" and "링크" tabs on the
+ * white row under the head, then flat white rows 28 apart — the upload's
+ * blue "파일을 선택하세요" alone (no folder's button, which a phone has no folders
+ * for), or the link's field "URL을 붙여넣으세요(https://...)" and its blue "링크".
+ * The same screen as an empty file block's (BlockEmptyPhoneSheet), the
+ * keyboard down until the field is tapped. An upload's progress and a
+ * refusal show under the rows, 16 in.
  */
 export function FilesAddPhoneSheet({ busy, status, error, onFiles, onLink, onClose }: {
   busy: boolean;

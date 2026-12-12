@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { LeafenApiError } from "@/apiTransport";
 import { WarningIcon } from "@/icons/leafen/automationIcons";
 import { useOptionalProductToast } from "@/lib/productToast";
-import { movePageToWorkspace, planPageWorkspaceMove, type PageWorkspaceMovePlan } from "@/lib/pageWorkspaceMoveService";
+import { movePageToWorkspace, PAGE_WORKSPACE_MOVE_CLOSED_PAGES, planPageWorkspaceMove, type PageWorkspaceMovePlan } from "@/lib/pageWorkspaceMoveService";
 import { organizationErrorCodes } from "@/organizationWire.generated";
 import type { Page, Session, Workspace } from "@/types";
 import type { MoveDestination } from "./pageMoveDialogModel";
@@ -16,18 +16,19 @@ import { moveRefusalWords } from "@/lib/moveRefusalWords";
 
 /**
  * A page "옮기기" sends to another workspace on this server moves there,
- * beyond Notion, which copies it (an approved difference): it keeps its
+ * whole: it keeps its
  * address, and the server cuts what can't come
  * along. The press closes the popover and says the move is being looked at;
  * the card then offers both, a copy that keeps the page there beside the
- * move: "복제하기" first, Notion's own answer there —
+ * move: "복제하기" first —
  * the page stays and the other workspace gets a copy, by the copy's road
  * (useMoveCopy) — and "옮기기", marked as the one that takes the page away,
  * with what it will cut, counted by the server's plan, after its paragraph.
  * Moved, "페이지 옮기는 중" shows until the page is there, and it stays open
  * where it is. A database's page (`row`) goes there as a copy, as
  * before (useMoveCopy), and so does a page the person may not move — one they
- * lack full access to.
+ * lack full access to, and one with pages under it closed to the person,
+ * which the server refuses to move: the copy card then says why first.
  */
 export function useMoveToWorkspace(
   session: Session, movingPage: Page | undefined, to: Workspace | undefined, row: boolean, onStarted: () => void,
@@ -61,6 +62,11 @@ export function useMoveToWorkspace(
       return;
     }
     toast?.dismissMessage(preparing);
+    // Pages under it closed to the mover keep it from moving (the server
+    // refuses the move): it goes as a copy, which takes only the pages they
+    // open, its card saying why first.
+    const closed = plan.closedPages ?? 0;
+    if (closed) return copy(destination, to, true, t("moveToDialog:move.closedPages", { count: closed }));
     const chosen = await confirmActions({
       message: t("moveToDialog:move.chooseTitle", { workspace: to.name }), icon: createElement(WarningIcon),
       notes: [t("moveToDialog:move.duplicateNote"), t("moveToDialog:move.moveNote"), ...moveNotes(t, plan)],
@@ -81,7 +87,8 @@ export function useMoveToWorkspace(
         title: plainTitleOf(movingPage) || untitledPageDisplayTitle(movingPage), place: to.name }), "default");
     } catch (caught) {
       toast?.dismissMessage(progress);
-      toast?.notify(moveRefusalWords(caught, t("moveToDialog:toast.moveFailed")), "error");
+      const closedNow = caught instanceof LeafenApiError && caught.code === PAGE_WORKSPACE_MOVE_CLOSED_PAGES;
+      toast?.notify(closedNow ? t("moveToDialog:toast.moveClosedPages") : moveRefusalWords(caught, t("moveToDialog:toast.moveFailed")), "error");
     }
   }, [copy, movingPage, onStarted, productPages, row, session, t, to, toast]);
 }

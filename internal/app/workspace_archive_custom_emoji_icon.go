@@ -12,9 +12,9 @@ import (
 // the workspace it comes back in. A page, a database page, a database, a
 // template or a callout whose icon is one shows it where its emoji is (a
 // workspace's archive brings its emoji with it), and its picture elsewhere,
-// which the archive carries — as Notion's copy of a page in another
-// workspace keeps showing its workspace emoji icon without adding the emoji
-// there (2026-11-11). An icon whose emoji came with neither is no icon.
+// which the archive carries — so a copy of a page in another workspace
+// keeps showing its workspace emoji icon without adding the emoji there.
+// An icon whose emoji came with neither is no icon.
 
 // archiveCustomEmojiPicture is a workspace emoji icon's picture in a page's
 // archive: the emoji's name and its file, written as an icon's file is.

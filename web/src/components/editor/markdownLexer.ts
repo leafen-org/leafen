@@ -9,38 +9,37 @@ import markedCjkFriendly from "marked-cjk-friendly";
  * and reads HTML through a schema; the native editor's blocks are not such
  * nodes, so Leafen maps the tokens to its blocks itself and keeps HTML as the
  * text it was written as. A paste is read a line (or a fence, table or
- * equation) at a time, as Notion reads one, so lines never run together.
+ * equation) at a time, so lines never run together.
  */
 const manager = new MarkdownManager();
 // Bold and italic marks beside Korean, Chinese and Japanese words open and
-// close as Notion reads Markdown (seen 2026-11-29 through its API:
-// "**1월 15일(금)**까지" bold, "*기울임(예)*으로" italic) and as the server
-// reads an agent's or a file's (goldmark-cjk-friendly): the CJK-friendly
-// amendment to CommonMark's flanking rule, which MarkedJS alone keeps.
+// close by the CJK-friendly amendment to CommonMark's flanking rule
+// ("**1월 15일(금)**까지" bold, "*기울임(예)*으로" italic), as the server
+// reads an agent's or a file's (goldmark-cjk-friendly), which MarkedJS alone
+// keeps.
 // The package names only marked's types (its code imports nothing), and they
 // resolve to the root's marked, not the copy Tiptap Markdown carries: take it
 // as the instance's own extension type.
 manager.instance.use(markedCjkFriendly() as Parameters<typeof manager.instance.use>[0]);
 
 /**
- * Words read beyond standard Markdown, as Notion's paste reads them (real
- * ⌘V, seen 2026-11-11): "$…$" or "$$…$$" is an inline equation whose dollar
+ * Words read beyond standard Markdown in a paste: "$…$" or "$$…$$" is an
+ * inline equation whose dollar
  * signs touch no letter, digit or other "$" outside them ("a$x$", "$x$a",
  * "$5 and $6" stay words; "\$" inside is the equation's own) — but a
- * "$$…$$" may have words right after it ("$$x$$y" is "x" and "y", seen
- * 2026-11-13), and either may run over a block's lines ("$a⏎b$" is the
- * equation "a⏎b", seen 2026-11-13) — and
+ * "$$…$$" may have words right after it ("$$x$$y" is "x" and "y"), and
+ * either may run over a block's lines ("$a⏎b$" is the equation "a⏎b") — and
  * "<u>…</u>" is underlined (no other HTML tag is read); "mailto:…" is a
  * link as a whole, as a web address is (GitHub's Markdown links only the
  * address after it); a lone "~" is a "~", only "~~…~~" striking words
- * through ("~a~" stays words, seen 2026-11-13).
+ * through ("~a~" stays words).
  */
 const MAIL_LINK = /^mailto:[^\s<>()]+/iu;
 const UNDERLINE = /^<u>([\s\S]+?)<\/u>/u;
 type InlineTokenizer = (this: { lexer: { inlineTokens(source: string): unknown[] } }, source: string, tokens: MarkdownToken[]) => MarkdownToken | undefined;
 
 /**
- * Notion's paste reads no backslash escape (seen 2026-11-13): "\$5", "\*",
+ * A paste reads no backslash escape: "\$5", "\*",
  * "\\" and "1\. n" stay as written, and the mark after one still works
  * ("\*a\*" is "\" and "a\" in italics, "\[e\](u)" a link "e\"), save that a
  * "\$" opens or closes no equation ("a \$x$ b" stays words, "$x\$y$" is

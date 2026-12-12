@@ -103,6 +103,9 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
+		if err := refuseServerOwnerAccount(txApp, actor.Id, targetID); err != nil {
+			return err
+		}
 		if refused := administratorAccountRevisionRefusal(state, input.ExpectedRevision); refused != nil {
 			return refused
 		}
@@ -158,6 +161,7 @@ func startAdministratorAccountCleanup(event *core.RequestEvent) error {
 		}).Execute(); err != nil {
 			return err
 		}
+		keptOwnAuditLine(event)
 		job, err = loadStoredJob(txApp, job.ID, actor.Id)
 		return err
 	}

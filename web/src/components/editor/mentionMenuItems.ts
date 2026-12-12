@@ -1,5 +1,6 @@
 import { now as zonedNow } from "@internationalized/date";
-import { localDateTimeValue, localTimeZone } from "@/lib/dateReminders";
+import { i18next } from "@/i18n";
+import { localDateTimeValue, localTimeZone, ON_ITS_DAY_REMINDER } from "@/lib/dateReminders";
 import { civilDate } from "@/lib/nativeDate";
 import { daysIntoWeek } from "@/lib/displayPreferences";
 import { pagePlace, placeText } from "@/lib/pagePath";
@@ -25,6 +26,7 @@ import {
 } from "./blockPickerModel";
 import { localDateForOffset, localIsoDate, reminderMentionChoices } from "./mentionCalendarModel";
 import { dateMentionLabel } from "./dateMentions";
+import { ownNowAndRemindWords } from "./mentionDateWords";
 import { templateMentionDescription } from "./templateMentions";
 import { organizationRoleLabel, organizationStatusLabel, personName } from "@/lib/peopleDirectory";
 import { startsInLetters } from "@/lib/menuSearch";
@@ -40,15 +42,15 @@ function mentionDateDescription(offsetDays: number) {
 }
 
 /**
- * An automation field's own date suggestions, as Notion's "@" menu there
- * offers them (seen 2026-10-25): "오늘 — 2026년 10월 25일", then a reminder
- * "다음주 화요일 오후 3시" — the Tuesday of the week after this one, weeks
- * from Sunday.
+ * An automation field's own date suggestions in its "@" menu: "오늘 — 2026년
+ * 10월 25일", then a reminder "다음주 화요일 오후 3시" — the first Tuesday a
+ * week or more from today, at 3 pm: a week on when today is a Tuesday (from
+ * Sunday 10/25, 11/3).
  */
 export function automationDateSuggestions(now = new Date()): MentionItem[] {
   const today = new Intl.DateTimeFormat(blockItemLabels().dateDisplayLocale, { year: "numeric", month: "long", day: "numeric" })
     .format(localDateForOffset(0));
-  const tuesday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + (7 - now.getDay()) + 2, 15, 0, 0, 0);
+  const tuesday = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7 + (9 - now.getDay()) % 7, 15, 0, 0, 0);
   return [
     { kind: "date", id: "automation-today", label: blockItemLabels().mentionToday, description: today, icon: "@", date: localIsoDate(0), dashed: true },
     { kind: "date", id: "automation-next-tuesday", label: blockItemText("mention.nextTuesdayAfternoon"), description: "", icon: "@",
@@ -61,7 +63,7 @@ function mentionTimeLabel(date: Date) {
   return new Intl.DateTimeFormat(locale, shortTimeFields(locale)).format(date);
 }
 
-/** A reminder row's time as Notion's menu writes it: "오전 9시" on the hour (seen 2026-10-28), minutes otherwise. */
+/** A reminder row's time as the menu writes it: "오전 9시" on the hour, minutes otherwise. */
 function mentionHourLabel(date: Date) {
   const locale = blockItemLabels().dateDisplayLocale;
   return new Intl.DateTimeFormat(locale, date.getMinutes() ? shortTimeFields(locale) : { hour: "numeric" }).format(date);
@@ -95,9 +97,8 @@ export function pageTitle(page: Page) {
 }
 
 /**
- * How many pages the menu finds: twenty for a bare "@", as Notion's lists
- * (five and "15개 결과 더 보기", seen 2026-11-12), and some more for typed
- * words (Notion's held 21 to 23 pages in three searches that matched more).
+ * How many pages the menu finds: twenty for a bare "@" (five and "15개 결과
+ * 더 보기"), and some more for typed words.
  */
 const PAGES_FOUND = { recent: 20, searched: 25 };
 
@@ -126,6 +127,8 @@ export type MentionMenuQuery = {
   searchedRows: RowPageMentionCandidate[];
   /** The pages and rows the reader visited, newest first, which lead what is found (mentionLead.ts). */
   visited?: readonly MentionVisit[];
+  /** The page the menu is on, which an empty menu's visits leave out (mentionLead.ts). */
+  pageId?: string;
   /** The date the typed text names (`mentionTypedDate`), after "remind " for a reminder, once read. */
   typedDate?: { date: string; withTime: boolean; named: boolean; relative?: boolean; reminder: boolean } | null;
 };
@@ -133,8 +136,8 @@ export type MentionMenuQuery = {
 const DISTANCE_UNITS = [["Minutes", 1], ["Hours", 60], ["Days", 1440], ["Weeks", 7 * 1440], ["Months", 30 * 1440], ["Years", 365 * 1440]] as const;
 
 /**
- * How far a date that counts from now is off, as Notion's rows say it (seen
- * 2026-11-13): "지금부터 1주 후", "3일 전". A day alone counts days from today,
+ * How far a date that counts from now is off, as its rows say it: "지금부터
+ * 1주 후", "3일 전". A day alone counts days from today,
  * "오늘", "내일" and "어제" for the nearest ("morning", "evening"), a time
  * minutes from now; each in the largest unit it reaches — an hour, a day, a
  * week, 30 days, 365 days — rounded ("in 10 days" 1주, "in 45 days" 2개월,
@@ -153,24 +156,34 @@ function mentionDateDistance(typed: { date: string; withTime: boolean }, now: Da
   return blockItemText(minutes > 0 ? "mention.fromNow" : "mention.ago", { distance });
 }
 
+// The languages whose reminder on a day of next week names its date ("Remind
+// me — December 16, 2026", "2026年12月16日"); the others name it as the date
+// row does ("다음주 수요일", "El próximo miércoles", "Nächsten Mittwoch").
+const NEXT_WEEK_REMINDER_DATED = new Set(["en", "ja", "zh-Hans"]);
+
+function reminderDatesNextWeek() {
+  return NEXT_WEEK_REMINDER_DATED.has(i18next.resolvedLanguage ?? i18next.language);
+}
+
 /**
  * A typed date's rows: the date as a mention reads, then a reminder on it while
  * it is still ahead — a time later than now, a day after today; with "remind "
  * the reminder alone. A day's reminder names it in full, but a day of next
- * week past tomorrow as the date row does ("다음주 화요일" for "next tuesday" or "nov 17",
- * "2026년 11월 15일" for "sunday" this week, seen 2026-11-09), a time's as the
+ * week past tomorrow as the date row does where the language names it so
+ * (reminderDatesNextWeek; "다음주 화요일" for "next tuesday" or "nov 17",
+ * "2026년 11월 15일" for "sunday" this week), a time's as the
  * date row does; a day named in words with no reminder row names it in full on the
- * date row instead (Notion's, seen 2026-11-05/06: "Dec 25 3pm", "tomorrow";
+ * date row instead ("Dec 25 3pm", "tomorrow";
  * "4am" in the afternoon, "yesterday 4pm" with no reminder; "monday" →
  * "월요일 — 2026년 11월 2일", "Nov 1" bare), and so does one gone this week
  * however typed ("nov 10" and "11/10" on a Friday "화요일 — 2026년 11월
- * 10일", "nov 3" "지난주 화요일" bare; seen 2026-11-13); seen 2026-11-09 at 3:40 in the
- * morning: "오늘" and "today" one row, "오늘 — 2026년 11월 9일", with no
- * reminder though nine was still to come; "4pm" with one). A date that
+ * 10일", "nov 3" "지난주 화요일" bare); at 3:40 in the morning "오늘" and
+ * "today" are one row, "오늘 — 2026년 11월 9일", with no reminder though nine
+ * is still to come, and "4pm" has one. A date that
  * counts from now or a part of a day says how far off it is on its reminder,
  * and on its date row once gone ("next week" → "다음주 금요일", its reminder
  * "지금부터 1주 후"; "last week" "지난주 금요일 — 1주 전"; "evening" "오늘 —
- * 오늘"; seen 2026-11-13).
+ * 오늘").
  */
 function typedDateItems(typed: NonNullable<MentionMenuQuery["typedDate"]>, now = new Date()): (MentionItem & { kind: "date" })[] {
   const label = dateMentionLabel(typed.date, now, "relative");
@@ -179,14 +192,14 @@ function typedDateItems(typed: NonNullable<MentionMenuQuery["typedDate"]>, now =
   const monday = (value: Date) => new Date(value.getFullYear(), value.getMonth(), value.getDate() - daysIntoWeek(value, 1)).getTime();
   const [year, month, day] = typed.date.slice(0, 10).split("-").map(Number);
   // Tomorrow is "내일", not a day of next week, even on a Sunday: its
-  // reminder names it in full (Notion's, seen 2026-11-15, a Sunday: "@내일"
-  // and "@nov 16" "2026년 11월 16일", "@nov 17" "다음주 화요일").
+  // reminder names it in full (on a Sunday "@내일" and "@nov 16" are
+  // "2026년 11월 16일", "@nov 17" "다음주 화요일").
   const tomorrow = new Date(year, month - 1, day).getTime() === new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const nextWeek = !tomorrow && Math.round((monday(new Date(year, month - 1, day)) - monday(now)) / 86_400_000) === 7;
   // A date that counts from now says how far off it is instead (mentionDateDistance).
   const distance = typed.relative ? mentionDateDistance(typed, now) : "";
   const reminder = { kind: "date" as const, id: "typed-reminder", label: blockItemText("mention.getReminder"),
-    description: distance || (typed.withTime || nextWeek ? label : dateMentionLabel(typed.date, undefined, "full")),
+    description: distance || (typed.withTime || nextWeek && !reminderDatesNextWeek() ? label : dateMentionLabel(typed.date, undefined, "full")),
     icon: "@", date: typed.date, ...zone, dateReminder: "0" };
   if (typed.reminder) return [reminder];
   const thisWeek = monday(new Date(year, month - 1, day)) === monday(now);
@@ -197,58 +210,64 @@ function typedDateItems(typed: NonNullable<MentionMenuQuery["typedDate"]>, now =
 }
 
 /**
- * The faint words after an "@" and what is typed, as Notion's (seen
- * 2026-11-13, in a page's lines and a comment's): with nothing typed, the
- * chosen row's — a person's name, a reminder's hint at what to type, none
- * for "초대" (seen 2026-11-24, the owner's "@" opened on it); once
+ * The faint words after an "@" and what is typed, in a page's lines and a
+ * comment's alike: with nothing typed, the
+ * chosen row's — "오늘" as it opens, a person's name, a reminder's hint at
+ * what to type, none for "초대"; once
  * something is typed, the rest of the first row's words while it is the one
- * chosen and they begin with what is typed, letter case and all ("@오" + "늘
- * 오전 9:00", "@한지" + "테스트페이지", "@win" + " lees", "@Win" none), but
- * never a reminder's, an invite's or a new page's. The pill shows them only
- * after an "@" that begins its line (mentionQuery).
+ * chosen and they, read in small letters, begin with what is typed as it is
+ * typed ("@오" + "늘 오전 9:00", "@한지" + "테스트페이지", "@next" + "
+ * Thursday" and "@nex" + "t Thursday" under "Next Thursday", "@win" + "
+ * lees"; "@Next", "@NEXT" and "@Win" none): the rest keeps the row's own
+ * letters. Never a reminder's, an invite's or a new page's. The pill shows
+ * them only after an "@" that begins its line (mentionQuery).
  */
 export function mentionGhostRest(query: string, item: MentionItem | MorePagesRow | null, first: boolean, only?: MentionMenuQuery["only"]) {
   // "날짜 또는 리마인더"'s dates say what to type, after what is typed too,
-  // while no row is lit (Notion's, seen 2026-11-15: "@", "@내일", "@abc";
-  // ↓ lighting "내일" took it away).
+  // while no row is lit ("@", "@내일", "@abc"; ↓ lighting "내일" takes it
+  // away).
   if (only === "date" && !item) return blockItemText("mention.dateHint");
   if (!item) return "";
   const reminder = item.kind === "date" && item.dateReminder !== undefined;
   const words = item.label;
   if (!query) return reminder ? blockItemText("mention.commentHint") : item.kind === "invite" ? "" : words;
   if (!first || reminder || !["date", "person", "page"].includes(item.kind)) return "";
-  return words.startsWith(query) ? words.slice(query.length) : "";
+  return words.toLowerCase().startsWith(query) ? words.slice(query.length) : "";
 }
 
 export function mentionMenuItems({
-  mode, only, newPages, invite, guest, query, snapshot, searchedPeople, answeredPeople, searchedRows, visited = [], typedDate,
+  mode, only, newPages, invite, guest, query, snapshot, searchedPeople, answeredPeople, searchedRows, visited = [], pageId, typedDate,
 }: MentionMenuQuery): MentionItem[] {
   const q = query.trim().toLowerCase();
-  // "@지금" is today at this minute in the person's time zone, as Notion's
-  // ("오늘 오전 11:53", seen 2026-10-26); it is found by its words alone.
+  // "@지금" is today at this minute in the person's time zone ("오늘 오전
+  // 11:53"); it is found by its words alone.
   const now = zonedNow(localTimeZone());
   const pad = (value: number) => String(value).padStart(2, "0");
-  // An empty "@" offers today alone, as Notion's (seen 2026-10-10). A typed
+  // An empty "@" offers today alone. A typed
   // word that starts a day's name reads as that day, its rows those of the day
   // typed in full — today's first, then tomorrow's ("tmr" too), then
   // yesterday's: "to" gives "오늘 — 2026년 11월 9일" alone, "내" "내일" and its
-  // reminder. One that starts "지금" or "now" gives this minute. The date a
-  // word stands for isn't searched: "@11월" and "@11월 10일" offer no date
-  // (Notion's, seen 2026-11-09). Words are begun letter by letter, so a
-  // syllable being typed finds them ("ㄴ" 내일, "ㅈ" 지금; seen 2026-11-12).
+  // reminder. One that starts "지금" or "now", or the screen language's own
+  // ("ahora"), gives this minute. The date a
+  // word stands for isn't searched: "@11월" and "@11월 10일" offer no date.
+  // Words are begun letter by letter, so a syllable being typed finds them
+  // ("ㄴ" 내일, "ㅈ" 지금).
   const days = [
     { offset: 0, words: [blockItemLabels().mentionToday, "today", "오늘"] },
     { offset: 1, words: [blockItemLabels().mentionTomorrow, "tomorrow", "tmr", "내일"] },
     { offset: -1, words: [blockItemLabels().mentionYesterday, "yesterday", "어제"] },
   ];
   const startsWord = (words: readonly string[]) => words.some((word) => startsInLetters(word, q));
-  // "remi", "리마인더" and "알림" offer tomorrow's reminder, before a day or a
-  // weekday the text begins: "@ㅇ" and "@알" offer it alone (Notion's, seen
-  // 2026-11-12; "@알람" nothing).
-  const remindWord = Boolean(q) && startsWord(["remind", "리마인더", "알림"]);
+  // "remi", "리마인더" and "알림" — and the screen language's own "remind",
+  // "erinnern" begun ("@e") — offer tomorrow's reminder, before a day or a
+  // weekday the text begins: "@ㅇ" and "@알" offer it alone ("@알람" nothing).
+  const own = ownNowAndRemindWords();
+  const remindWord = Boolean(q) && startsWord(["remind", "리마인더", "알림", ...own.remind]);
   // A half of the day begun before a day's name is the parser's: "@오" is
-  // 오전, today at 9:00, before 오늘 (mentionTypedDate, seen 2026-11-13).
-  const day = q && !remindWord && !startsWord(["오전", "오후"]) ? days.find(({ words }) => startsWord(words)) : undefined;
+  // 오전, today at 9:00, before 오늘 (mentionTypedDate). A
+  // language with words of its own reads its days by them alone: "@a" in
+  // Spanish is "ahora", this minute, not "ayer".
+  const day = q && !own.reads && !remindWord && !startsWord(["오전", "오후"]) ? days.find(({ words }) => startsWord(words)) : undefined;
   const thisMinute: MentionItem & { kind: "date" } = {
     kind: "date",
     id: "now",
@@ -262,10 +281,10 @@ export function mentionMenuItems({
     ? [{ kind: "date", id: "today", label: blockItemLabels().mentionToday, description: mentionDateDescription(0), icon: "@", date: localIsoDate(0) }]
     : [
         ...(day ? typedDateItems({ date: localIsoDate(day.offset), withTime: false, named: true, reminder: false }) : []),
-        ...(startsWord(["now", "지금"]) ? [thisMinute] : []),
+        ...(startsWord(["now", "지금", ...own.now]) ? [thisMinute] : []),
       ];
-  // A date its parser reads takes the place of the words' rows, as Notion's "@"
-  // takes a date in any format.
+  // A date its parser reads takes the place of the words' rows, a date in
+  // any format.
   if (mode !== "page_link" && typedDate && !remindWord) dates.splice(0, dates.length, ...typedDateItems(typedDate));
   else if (mode !== "page_link" && remindWord) {
     dates.push({ kind: "date", id: "remind-word", label: blockItemText("mention.getReminder"),
@@ -273,10 +292,10 @@ export function mentionMenuItems({
   }
   const currentUserId = snapshot.currentUserId || "local-user";
   const currentUserLabel = personLabel(currentUserId, snapshot.currentUserId, false);
-  // A guest's empty "@" lists no one, its dates, pages and new pages alone, as
-  // Notion's (seen 2026-11-24 in two tabs: a guest with edit or full access in
-  // a page's lines, with comment access in its comment box); a typed name
-  // finds people as anyone's does (the start of the owner's address found them).
+  // A guest's empty "@" lists no one, its dates, pages and new pages alone
+  // (a guest with edit or full access in a page's lines, with comment access
+  // in its comment box); a typed name finds people as anyone's does (the
+  // start of the owner's address finds them).
   const people = mode === "page_link" || guest && !q && !only ? [] : collectMentionPeople({
     answered: answeredPeople,
     collaboratorDescription: blockItemText("person.collaborator"),
@@ -292,9 +311,8 @@ export function mentionMenuItems({
   });
   // The databases the listed pages hold in their bodies are found among the
   // pages, with a table's icon and the path to the page holding them, and
-  // mentioned as databases, as Notion's "@" menu offers them (seen 2026-11-10)
-  // — but one of several sources without a name of its own, which the menu
-  // offers by its sources alone (seen 2026-11-24 in two tabs; the rows below).
+  // mentioned as databases — but one of several sources without a name of
+  // its own, which the menu offers by its sources alone (the rows below).
   const databases = inlineDatabasePagesOf(snapshot.inlineDatabases?.filter((database) => database.title || (database.sourceTitles?.length ?? 0) < 2),
     snapshot.pagesById);
   const placeOf = (page: Page) => pagePlace(page as unknown as WirePage, snapshot.pagesById as unknown as Record<string, WirePage>);
@@ -316,10 +334,10 @@ export function mentionMenuItems({
     icon: pageIcon(page),
     pageId: page.id,
     page,
-    // An archived page and those under it stay found, marked (Notion's, seen 2026-11-19).
+    // An archived page and those under it stay found, marked.
     ...(pageArchiveRoot(page, (id) => snapshot.pagesById[id]) ? { archived: true } : {}),
     // A full-page database is mentioned as a database too, by its own
-    // database, as Notion's "@" makes it (seen 2026-11-10).
+    // database.
     ...(databases.has(page.id) ? { databaseId: page.id }
       : page.kind === "database" && page.databaseContainerId ? { databaseId: page.databaseContainerId } : {}),
   });
@@ -327,8 +345,8 @@ export function mentionMenuItems({
   // Database row pages and sources go among the workspace pages by how well
   // their names answer and then by their last edit (searchAnswerOrder),
   // under their database: a page holding only some of the words typed no
-  // longer pushes a row holding them all out of the menu, as Notion's ranks
-  // them together (seen 2026-11-24 in two tabs).
+  // longer pushes a row holding them all out of the menu, both ranked
+  // together.
   const listedRows = searchedRows.filter((row) => row.dataSourceId || !snapshot.pagesById[row.databaseId ?? row.rowId]);
   const rowItem = (row: RowPageMentionCandidate) => rowMentionItem(row, snapshot.pagesById, pageTitle, pageIcon);
   const rows = listedRows.map(rowItem);
@@ -337,10 +355,11 @@ export function mentionMenuItems({
   // The pages and rows the reader opened lately whose titles answer lead them (mentionLead.ts).
   const searchedRow = (rowId: string) => listedRows.find((row) => row.rowId === rowId && !row.databaseId && !row.dataSourceId);
   pages.splice(0, pages.length, ...withMentionLead(ranked.sort((left, right) => searchAnswerOrder(left, right) || left.index - right.index)
-    .map(({ item }) => item), visited, query, (visit) => visit.page ? pageItem(visit.page) : rowItem(searchedRow(visit.row.rowId) ?? visit.row)));
+    .map(({ item }) => item), visited, query, (visit) => visit.page ? pageItem(visit.page) : rowItem(searchedRow(visit.row.rowId) ?? visit.row), pageId));
   pages.splice(found);
-  // An empty "@" offers one reminder, "리마인더 받기 — 내일 오전 9시", as Notion's (seen 2026-10-10);
-  // so does "날짜 또는 리마인더"'s list of dates alone (seen 2026-11-15).
+  // An empty "@" offers one reminder, "리마인더 받기 — 내일 오전 9시";
+  // so does "날짜 또는 리마인더"'s list of dates alone. Its reminder is "당일" (ON_ITS_DAY_REMINDER),
+  // 9:00 that day whatever time the date takes later.
   const tomorrowReminder = reminderMentionChoices().find(({ id }) => id === "remind-tomorrow");
   const emptyReminder: MentionItem[] = mode === "page_link" || only && only !== "date" || q || !tomorrowReminder ? [] : [{
     kind: "date",
@@ -350,10 +369,10 @@ export function mentionMenuItems({
     icon: "@",
     date: localDateTimeValue(tomorrowReminder.at, true),
     dateTimeZone: localTimeZone(),
-    dateReminder: "0",
+    dateReminder: ON_ITS_DAY_REMINDER,
   }];
-  // A database template's mentions that take their value when it is used, as
-  // Notion's (seen 2026-11-09): "지금 — 복제 일시" and "오늘 — 복제하는 날짜"
+  // A database template's mentions that take their value when it is used:
+  // "지금 — 복제 일시" and "오늘 — 복제하는 날짜"
   // head the dates and "나" the people, none with an icon. A typed word finds
   // each by the start of its own name alone: "@now", "@today" and "@me" in a
   // Korean page offer none of them.
@@ -369,12 +388,12 @@ export function mentionMenuItems({
     .filter(({ label }) => !q || startsInLetters(label, q));
   const templateDates = templates.filter((item) => item.kind === "template" && item.template !== "me");
   const templateMe = templates.filter((item) => item.kind === "template" && item.template === "me");
-  // As Notion's "@" menu (seen 2026-10-01), a typed name ends the menu with
+  // A typed name ends the "@" menu with
   // its "새 페이지" group, whether or not a page has that name: a sub-page of
   // this page, then a page added to a page the person picks. The "[[" page
   // link menu ends with the same group.
   // An empty "@" ends with the same group, unnamed: "새 하위 페이지 추가" and
-  // "새 페이지 추가" make an untitled page (seen 2026-10-10).
+  // "새 페이지 추가" make an untitled page.
   const addItem: MentionItem[] = newPages && (q || (!only && mode === "mention"))
     ? [{
         kind: "sub_page",
@@ -392,7 +411,7 @@ export function mentionMenuItems({
         title: query.trim(),
       }]
     : [];
-  // As Notion's "@" menu (seen 2026-10-01), a typed name ends the people
+  // A typed name ends the "@" menu's people
   // with an invite of it, after anyone it names.
   const inviteItem: MentionItem[] = mode === "mention" && invite && q
     ? [{
@@ -405,34 +424,33 @@ export function mentionMenuItems({
       }]
     : [];
   // The people end with an invite: of a typed name, or "초대" with none
-  // typed — in the person mention's own list (seen 2026-11-05) and in the
-  // "@" menu (seen 2026-11-07).
+  // typed — in the person mention's own list and in the
+  // "@" menu.
   const plainInvite: MentionItem[] = mode === "mention" && invite && !q
     ? [{ kind: "invite", id: "invite:", label: blockItemText("mention.invite"), description: "", icon: "+", name: "" }] : [];
   // "날짜 또는 리마인더" lists the "@" menu's dates alone, by the same words:
   // "오늘" and tomorrow's reminder, "내일" and its reminder, nothing for
-  // "abc", whose empty list says "결과 없음" alone (Notion's, seen 2026-11-15
-  // after "+" › "날짜 또는 리마인더"; MentionMenu).
+  // "abc", whose empty list says "결과 없음" alone (after "+" › "날짜 또는
+  // 리마인더"; MentionMenu).
   if (only === "date") return [...dates, ...emptyReminder];
   if (only === "person") return [...people, ...inviteItem, ...plainInvite];
   if (only) return [...people, ...pages].filter((item) => item.kind === only);
-  // Notion's "@" menu keeps people and their invite before page links where
+  // The "@" menu keeps people and their invite before page links where
   // someone is found. An invite naming no one follows the pages found, the
   // first page chosen, whatever is typed — an address's letters alone too
   // ("@vexq", "@kribun@zqzq.zq", in a page's lines and a database's text
-  // cells alike; seen 2026-11-24 in two tabs twenty minutes apart, where
-  // 2026-11-09 had put the invite first for those letters) — and stands
+  // cells alike) — and stands
   // alone where no page is found ("@pulmvy").
   // An empty "@" keeps its people's place for "초대" alone where no one else
-  // is here, as Notion's (seen 2026-11-14 in a workspace of one).
+  // is here.
   const named = people.length > 0 || !q ? [...templateMe, ...people, ...inviteItem, ...plainInvite, ...pages]
     : [...templateMe, ...pages, ...inviteItem];
-  // Two or more letters that find someone put the people, with their
-  // invite, above the dates, the pages after: "@ju", "@jun", "@june l" list
-  // june lee before 2027년 6월 1일; one letter keeps the dates first ("@j",
-  // "@w", "@s"), as does a date that finds no one ("@w8", "@june 5")
-  // (Notion's, seen 2026-11-13).
-  if (people.length > 0 && [...q].length >= 2) {
+  // Two or more letters that find someone and read as no date put the
+  // people, with their invite, above the pages and any template dates; a
+  // date read keeps the dates first, the people under them: "@ju", "@jun",
+  // "@june" and "@june l" list 2027년 6월 1일 and its reminder before june
+  // lee.
+  if (people.length > 0 && [...q].length >= 2 && !dates.length) {
     return [...templateMe, ...people, ...inviteItem, ...plainInvite, ...templateDates, ...dates, ...emptyReminder, ...pages, ...addItem];
   }
   return [...templateDates, ...dates, ...emptyReminder, ...named, ...addItem];

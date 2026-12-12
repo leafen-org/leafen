@@ -93,7 +93,13 @@ func (converter *notionImportViewConverter) configuration(
 	sort.Strings(fields)
 	requests := []json.RawMessage{}
 	for _, field := range fields {
-		value, keep := converter.setting(viewType, field, settings[field], reasons)
+		// What a setting sets aside is kept whole, as Notion gave it
+		// (notion_import_view_dropped.go).
+		own := notionImportViewReasons{}
+		value, keep := converter.setting(viewType, field, settings[field], own)
+		for _, reason := range own.sorted() {
+			reasons.drop(field, reason, settings[field])
+		}
 		if keep {
 			requests = append(requests, notionImportJSON(map[string]any{"type": viewType, field: value}))
 		}

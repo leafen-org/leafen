@@ -2,7 +2,7 @@ import { blockSpec, isBlockType } from "@/lib/blockSemantics";
 import type { BlockType } from "@/lib/types";
 import { BLOCK_DEFS, blockDefKey, type BlockDef } from "./blockDefinitions";
 
-// Notion's slash menu order (seen 2026-09-30), group by group. The items
+// The slash menu's order, group by group. The items
 // that act on the line (slashCommandDefinitions) keep their own order after
 // these.
 const SLASH_ORDER_KEYS = [
@@ -70,7 +70,7 @@ const SLASH_ORDER_KEYS = [
   "inline_date",
   "inline_emoji",
   "inline_equation",
-  // Embeds, with Notion's link-drawn services in its order (seen 2026-10-01)
+  // Embeds, with the link-drawn services in order
   "embed",
   "embed_html",
   "embed_google_drive",

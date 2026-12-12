@@ -36,6 +36,9 @@ type notionProviderUser struct {
 	Bot struct {
 		WorkspaceName *string `json:"workspace_name"`
 	} `json:"bot"`
+	// asked is the ID a Leafen source gave a Notion person it keeps by name,
+	// whom ID names by their Notion ID (notion_provider_kept_people.go).
+	asked string
 }
 
 type notionProviderMention struct {

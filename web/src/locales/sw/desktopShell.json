@@ -11,18 +11,11 @@
       "hide": "Ficha Leafen",
       "hideOthers": "Ficha nyingine",
       "showAll": "Onyesha zote",
-      "quitWithoutSavingTabs": "Toka bila kuhifadhi vichupo",
-      "quit": "Toka",
-      "exitWithoutSavingTabs": "Toka bila kuhifadhi vichupo",
-      "exit": "Toka"
+      "quit": "Toka"
     },
     "file": {
       "title": "Faili",
-      "newTab": "Kichupo kipya",
-      "newWindow": "Dirisha jipya",
-      "reopenClosedTab": "Fungua tena kichupo cha mwisho kilichofungwa",
-      "closeTab": "Funga kichupo",
-      "print": "Chapisha…"
+      "closeWindow": "Funga dirisha"
     },
     "edit": {
       "title": "Hariri",
@@ -30,8 +23,6 @@
       "redo": "Rudia",
       "cut": "Kata",
       "copy": "Nakili",
-      "copyPageLink": "Nakili kiungo cha ukurasa wa sasa",
-      "copyPageName": "Nakili jina la ukurasa wa sasa",
       "paste": "Bandika",
       "pasteAndMatchStyle": "Bandika na oanisha mtindo",
       "selectAll": "Chagua Zote",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Tazama",
-      "reload": "Pakia Upya",
-      "forceReload": "Lazimisha Kupakia Upya",
-      "developerTools": "Geuza Zana za Msanidi",
-      "sidebar": "Onyesha/Ficha Upau wa Kando",
-      "zoomIn": "Ongeza Ukubwa",
-      "zoomOut": "Punguza Ukubwa",
-      "actualSize": "Ukubwa Halisi",
-      "fullScreen": "Geuza Skrini Nzima"
-    },
-    "history": {
-      "title": "Historia",
-      "back": "Rudi",
-      "forward": "Mbele"
+      "developerTools": "Geuza Zana za Msanidi"
     },
     "window": {
       "title": "Dirisha",
       "minimize": "Punguza",
       "zoom": "Kuza",
-      "maximize": "Panua",
-      "previousTab": "Onyesha Kichupo Kilichopita",
-      "nextTab": "Onyesha Kichupo Kijacho",
       "bringAllToFront": "Leta Zote Mbele"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Onyesha Kumbukumbu katika Explorer",
       "openConsole": "Fungua Konsoli",
       "documentation": "Fungua Usaidizi na Nyaraka",
-      "whatsNewMac": "Fungua Mambo Mapya katika Leafen kwa macOS",
-      "whatsNewWindows": "Fungua Nini Kipya katika Leafen kwa Windows"
+      "whatsNewMac": "Fungua Mambo Mapya katika Leafen kwa macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Inahudumia nafasi hii ya kazi",
+    "open": "Fungua Leafen",
     "toggleCommandSearch": "Geuza Utafutaji wa Amri",
     "changeCommandSearchKey": "Badilisha Mkato wa Utafutaji wa Amri",
     "menuBarIcon": "Onyesha Leafen kwenye upau wa menyu",
@@ -97,37 +73,10 @@
     "keepInBackground": "Endelea Chinichini",
     "showImmediately": "Onyesha Mara Moja"
   },
-  "tabs": {
-    "newTab": "Kichupo Kipya",
-    "newTabTip": "Kichupo kipya",
-    "back": "Rudi",
-    "forward": "Mbele",
-    "openSidebar": "Fungua Upau wa Kando",
-    "closeSidebar": "Funga Upau wa Kando",
-    "closeTab": "Funga Kichupo, {{title}}",
-    "untitled": "Kichupo",
-    "appMenu": "Menyu ya Programu",
-    "inbox": "Kikasha",
-    "compose": "Mpya",
-    "newPage": "Ukurasa mpya",
-    "untitledGroup": "Kikundi bila jina",
-    "groupHead_one": "{{name}}, kichupo {{count}}",
-    "groupHead_other": "{{name}}, vichupo {{count}}",
-    "expandGroup": "Panua {{name}}",
-    "collapseGroup": "Kunja {{name}}"
-  },
-  "caption": {
-    "minimize": "Punguza",
-    "maximize": "Panua",
-    "restore": "Rejesha",
-    "close": "Funga"
-  },
   "text": {
     "addToDictionary": "Ongeza kwenye kamusi",
     "disableSpellCheck": "Zima ukaguzi wa tahajia",
     "enableSpellCheck": "Washa ukaguzi wa tahajia",
-    "openLinkInNewTab": "Fungua kiungo katika kichupo kipya",
-    "openLinkInNewWindow": "Fungua kiungo katika dirisha jipya",
     "openLinkInBrowser": "Fungua kiungo katika kivinjari",
     "copyEmail": "Nakili anwani ya barua pepe",
     "copyLink": "Nakili kiungo",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen haikuweza kufungua dirisha lake: {{error}}",
     "webviewMissing": "Leafen inahitaji Microsoft Edge WebView2 Runtime ili kufungua dirisha lake. Chagua Sawa ili kufungua ukurasa unaoitoa, isakinishe, kisha ufungue Leafen tena."
+  },
+  "systemAsk": {
+    "location": "Leafen hutumia eneo lako tu unapochagua “Mahali ulipo sasa” kwa ajili ya mahali.",
+    "camera": "Leafen hutumia kamera tu unapochagua kuchanganua msimbo wa QR wa seva.",
+    "faceId": "Leafen hutumia Face ID tu unapoingia tena kwenye Leafen ya simu hii."
   }
 }

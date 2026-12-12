@@ -10,8 +10,7 @@ import (
 
 // A block a menu picks while suggesting — the "+" beside a block's handle,
 // or a "/" row picked at the end of a line with words — is a suggestion of
-// its own, as Notion's (measured 2026-11-18 in Chrome at 1440, the owner
-// and a guest with comment access, two tabs each): it never grows a
+// its own: it never grows a
 // suggestion before it, its card reads "추가: 블록" and then its words, and
 // the line before it shows no "⏎", since no line break is suggested, only
 // the block (kind "block" with picked). Its content marks it alone

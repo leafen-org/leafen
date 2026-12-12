@@ -4,9 +4,7 @@
   cursor: default;
 }
 
-/* A list, a gallery and a calendar keep to the row, 8px short of its end,
-   as Notion's preview (measured 2026-11-30 at 1440: rows, cards and weeks
-   884 wide in a 900 row, from 8px in). */
+/* A list, a gallery and a calendar keep to the row, 8px short of its end. */
 .kind:is([data-history-database-kind="list"], [data-history-database-kind="gallery"], [data-history-database-kind="calendar"]) {
   margin-inline-end: 8px;
 }
@@ -27,8 +25,7 @@
 }
 
 /* Several options in a row stay a line of chips 6px apart, cut at the
-   value's end, as Notion's preview list draws them (seen 2026-11-30 in two
-   tabs at two times: "Alpha" and "Beta" 6px apart). */
+   value's end. */
 [data-value-type="multi_select"] > .listValue {
   display: flex;
   align-items: center;
@@ -56,9 +53,7 @@
 }
 
 /* What the version changed, as its table marks it (PageHistoryDatabaseTable):
-   a row it added on its author's tint, rounded 4px under a card (Notion's
-   preview, measured 2026-11-30: a 30px list row's tint 884 wide, a card's
-   behind it), one it took away on red, a changed value on the tint. */
+   a row it added on its author's tint, rounded 4px under a card, one it took away on red, a changed value on the tint. */
 .listRow[data-history-row-change="added"],
 .cardMark[data-history-row-change="added"],
 .kind [data-history-cell-changed="true"] {
@@ -85,9 +80,7 @@
 
 /* A calendar's weeks from right under the tab bar, with no month row or
    weekdays over them and no line over the first, 8px short of the row's end
-   as a list's, 15px under the last (Notion's preview, measured 2026-11-30
-   at 1440, dpr 1: weeks 430.5+884 from 1px under the bar, the box 15px past
-   the last). */
+   as a list's, 15px under the last. */
 .calendar[class] {
   min-width: 0;
   padding: 1px 0 15px;
@@ -96,10 +89,8 @@
 /* A card's place in its week's lines (PageHistoryDatabaseCalendar): the
    days it covers, 3px over and under the live card (DatabaseCalendar
    .calendarCard), which stands 6px in from them but where it goes on into
-   the week before or after; a row the version added shows its tint there
-   (Notion's preview, measured 2026-11-30: a 366.4×28 card in a 378.4×34
-   tint 4px round over three days, a piece going on from the week before on
-   its one day 126.1 wide). */
+   the week before or after; a row the version added shows its tint there.
+   */
 .calendarMark {
   position: absolute;
   inset-inline-start: -6px;
@@ -126,10 +117,7 @@
 
 /* A timeline 4px under the tab bar across the database's whole row, from
    8px before the text, its bars' area ending 4px under its last line on a
-   faint line (Notion's preview, measured 2026-11-30 at 1440 in two tabs:
-   its days and lines across 422.5..1322.5, the month 47px under the tabs'
-   words, the days 74 and the first line 92, the area 248 tall over five
-   lines). */
+   faint line. */
 .timeline[class] {
   max-width: none;
   margin-top: 4px;
@@ -165,8 +153,7 @@
 }
 
 /* A card's preview's place, empty, 16:9 of the card, on the faint veil
-   (HistoryGallery; Notion's preview, measured 2026-11-30 at 1440, dpr 1:
-   284×159.8 in rgba(252, 252, 252, 0.03) over the dark card). */
+   (HistoryGallery: 284×159.8 in rgba(252, 252, 252, 0.03) over the dark card). */
 .cardPreview[class] {
   height: auto;
   aspect-ratio: 16 / 9;

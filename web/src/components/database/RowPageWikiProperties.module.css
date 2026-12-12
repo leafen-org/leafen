@@ -1,23 +1,21 @@
-/* A wiki page's properties under its title, as Notion's (seen 2026-10-15):
-   columns at least 80px wide, 8px apart, a 24px line of icon and 13px name
-   over a 30px value, a faint line under them, and "⋯" opening a 500px list.
-   How wide each grows is its own (wikiBarWidth, set on it). */
+/* A wiki page's properties under its title: columns at least 80px wide, 8px
+   apart, a 24px line of icon and 13px name over a 30px value, a faint line
+   under them, and "⋯" opening a 500px list. How wide each grows is its own
+   (wikiBarWidth, set on it). */
 .bar {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   /* 8px under the title — the title's own space under it, as a database
-     page's (it was 32px, which this once pulled up; 2026-11-01). */
+     page's (it was 32px, which this once pulled up). */
   margin: 0 -8px;
   padding: 10px 8px 12px;
-  /* The line runs 8px past the words on both sides, as Notion's (seen
-     2026-11-01: 720 wide under a 704 column). */
+  /* The line runs 8px past the words on both sides. */
   border-bottom: 1px solid var(--border-subtle);
 }
 
 /* Comments under it end the header with their own line, as a wiki
-   template's in Notion (seen 2026-11-01: none under the properties, the
-   comments 24px under the values). */
+   template's. */
 .bar[data-lined="false"] {
   /* "댓글" pulls itself 2px up under a database page's properties. */
   margin: 0;
@@ -26,8 +24,7 @@
 }
 
 /* The columns start 6px out, so the names' icons and the values' text stand
-   at the title's edge, as Notion's (seen 2026-11-01: a person's avatar and
-   "비어 있음" at the title's left, the icon 1px in, the name 20px in). */
+   at the title's edge. */
 .property:first-child {
   margin-inline-start: -6px;
 }
@@ -40,17 +37,14 @@
 }
 
 /* Three or fewer, a text takes the line's rest, its value cut short at the
-   line's end (Notion's, measured 2026-11-30 in two tabs). */
+   line's end. */
 .property[data-width="line"] {
   flex: 0 1 auto;
 }
 
 /* More than three scroll sideways past the column's end with a fade and an
-   arrow where more go on, "⋯" last among them (Notion's, measured 2026-11-30
-   in two tabs: its scroller 6 over and under the columns, from their first,
-   6 out of the title's text, to the line's end, the arrows 32 square 4 out
-   past its ends): the pinned properties' strip (RowPagePinnedProperties),
-   its first column where the strip starts. */
+   arrow where more go on, "⋯" last among them: the pinned properties' strip
+   (RowPagePinnedProperties), its first column where the strip starts. */
 .bar > .strip {
   flex: 1 1 auto;
   min-width: 0;
@@ -103,10 +97,9 @@
   min-width: 0;
 }
 
-/* Every value is the 30px line whatever its type, its content 6 in, a text
-   on one line cut short with "…", as the pinned properties' (DatabaseRowProperties
-   .rowPinnedValue; seen 2026-11-01: Notion's "비어 있음" level under each
-   name) — "비어 있음" where a value's text starts, 6px into its cell. */
+/* Every value is the 30px line whatever its type, its content 6 in, a text on one
+   line cut short with "…", as the pinned properties' (DatabaseRowProperties
+   .rowPinnedValue) — "비어 있음" where a value's text starts, 6px into its cell. */
 .bar .value [data-row-property-empty] {
   inset-inline-start: 6px;
 }
@@ -115,9 +108,9 @@
   display: none;
 }
 
-/* "⋯" in a box as tall as the columns, centred over all but its last 8px,
-   as Notion's (measured 2026-11-18 at 1416: 7px under the columns' top
-   beside a name over a one-line value); its list opens at the box's foot. */
+/* "⋯" in a box as tall as the columns, centred over all but its last 8px
+   (at 1416: 7px under the columns' top beside a name over a one-line
+   value); its list opens at the box's foot. */
 .moreBox {
   display: flex;
   flex: none;
@@ -145,19 +138,18 @@
   background: var(--bg-hover);
 }
 
-/* The list "⋯" opens, as Notion's on a page and in a version preview
-   (measured 2026-11-18 at 1440, two tabs): 500 wide, its lines 10px in at
-   the top, end and bottom and 28px in at the start — the room a page's list
-   keeps for its handles — so a name's icon stands 35px in, the name 58px and
-   its value's text 202px; a scroller that always keeps its scrollbar's room
-   (Notion's overflow-y: scroll, no track drawn). */
+/* The list "⋯" opens, on a page and in a version preview alike: 500
+   wide, its lines 10px in at the top, end and bottom and 28px in at the
+   start — the room a page's list keeps for its handles — so a name's icon
+   stands 35px in, the name 58px and its value's text 202px; a scroller that
+   always keeps its scrollbar's room (overflow-y: scroll, no track
+   drawn). */
 .popover {
+  composes: scroller from "../VerticalScroller.module.css";
   position: fixed;
   z-index: 60;
   width: min(500px, calc(100vw - 2 * var(--popover-edge)));
   max-height: min(480px, calc(100vh - 2 * var(--popover-edge)));
-  overflow: auto;
-  scrollbar-gutter: stable;
   padding-block: 10px;
   padding-inline: 28px 10px;
   border-radius: var(--radius-menu);
@@ -167,11 +159,10 @@
 
 /* A page's list (RowPagePropertyList) in it starts and ends where its
    padding does, not out past the words as a page's: 34px lines 4px apart
-   and 4px under the last, none under "속성 추가" — a line 447 wide, its
-   name 160 and its value's cell 283, 4 after it (Notion's, measured
-   2026-11-30 in two tabs at 1440, dpr 2). A page's list sits in it as it
-   is, a version's (PageHistoryWikiProperties) too, and a page's in what
-   writes its text-like values in a box (.moreValues). */
+   and 4px under the last, none under "속성 추가" — a line 447 wide, its name
+   160 and its value's cell 283, 4 after it. A page's list sits in it as
+   it is, a version's (PageHistoryWikiProperties) too, and a page's in
+   what writes its text-like values in a box (.moreValues). */
 .popover > dl,
 .moreValues > dl {
   margin: 0;

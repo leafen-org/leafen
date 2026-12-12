@@ -1,9 +1,7 @@
-/* A filter's value in a phone's sheet, as Notion's (seen 2026-10-23 at
-   375px). A number's band runs edge to edge right under the head, not
-   inside the body's 16px: 1px below it, 45px with an 8px foot and its
-   divider line, its sign grey 8px in and the 16px field 6px after it
-   (Notion's phone, Galaxy A90 Chrome 411, 2026-11-15: the band 1px under
-   the head's foot, its field's middle 19px into it, the field from 23px). */
+/* A filter's value in a phone's sheet. A number's band runs edge to edge
+   right under the head, not inside the body's 16px: 1px below it, 45px with
+   an 8px foot and its divider line, its sign grey 8px in and the 16px field
+   6px after it. */
 .band {
   display: flex;
   align-items: center;
@@ -47,14 +45,13 @@ input.field,
   gap: 8px;
 }
 
-/* A relative date's parts, as Notion's phone (seen 2026-11-11 at 402pt, light
-   and dark): 12px under the head, "이번", "지난" or "다음" and the unit each in
-   a 32px box edged in the buttons' line, 6px round, on the page's white (in
-   dark rgb(25,25,25)), its words 14px/500 from 19px and a 14px "⌄" 4px from
-   its end, 16px apart, its choices rising from the bottom; a count between
-   them in a 45px white field, 6px round over its line, 11px under the first
-   and 9px over the unit, its number 16px in and "ⓧ" at its end; then the
-   month's card and the note 16px apart. */
+/* A relative date's parts: 12px under the head, "이번", "지난" or "다음" and the
+   unit each in a 32px box edged in the buttons' line, 6px round, on the
+   page's white (in dark rgb(25,25,25)), its words 14px/500 from 19px and a
+   14px "⌄" 4px from its end, 16px apart, its choices rising from the bottom;
+   a count between them in a 45px white field, 6px round over its line, 11px
+   under the first and 9px over the unit, its number 16px in and "ⓧ" at its
+   end; then the month's card and the note 16px apart. */
 .stack[data-date-filter-value="relative"] {
   gap: 16px;
   margin-top: -4px;
@@ -107,12 +104,11 @@ input.field,
   background: var(--bg-app);
 }
 
-/* A range's days, as Notion's phone (seen 2026-11-11 at 402pt, light and
-   dark): each in a 45px white field 6px round over its line, the first 1px
-   under the head, 10px apart and the month's card 17px under them; its row
-   8px in and 16px from its end, the system's date field 6px into it, 14px in
-   (PhoneDateField), no words while empty, and "ⓧ" 12px from its end once it
-   has a day, running 4px past the row (seen 2026-12-02, Galaxy A90 at 411). */
+/* A range's days: each in a 45px white field 6px round over its line, the
+   first 1px under the head, 10px apart and the month's card 17px under them;
+   its row 8px in and 16px from its end, the system's date field 6px into it,
+   14px in (PhoneDateField), no words while empty, and "ⓧ" 12px from its end
+   once it has a day, running 4px past the row. */
 .stack[data-date-filter-value="range"] {
   gap: 10px;
   margin-top: -15px;
@@ -133,10 +129,8 @@ input.field,
   background: var(--bg-app);
 }
 
-/* A day an iPhone's Notion shows in the middle of its field, as the system
-   draws a date there, the field empty without one (seen 2026-11-11 at 402pt:
-   a range's days and a day field's own day; a day named from today stays at
-   the start). */
+/* A day an iPhone shows in the middle of its field, as the system
+   draws a date there, the field empty without one. */
 :global([data-apple="true"]) .dayValue {
   text-align: center;
 }
@@ -170,12 +164,11 @@ input.field,
   margin-inline-start: -6px;
 }
 
-/* A day's value, as Notion's (seen 2026-11-11 at 402pt): its field in a
-   white group 47px high, its white 1px in at top and bottom, the 16px day
-   20px in, then "ⓧ" while it has one and its "⌄" 16px from the end, 24px
-   each; a day named from today dims in it. The month's card and a named
-   day's note follow 16px apart, 12px round, the note 36px of 14px words
-   in the second grey. */
+/* A day's value: its field in a white group 47px high, its white 1px in
+   at top and bottom, the 16px day 20px in, then "ⓧ" while it has one and
+   its "⌄" 16px from the end, 24px each; a day named from today dims in
+   it. The month's card and a named day's note follow 16px apart, 12px
+   round, the note 36px of 14px words in the second grey. */
 .stack[data-date-filter-value="day"] {
   gap: 16px;
 }
@@ -229,8 +222,7 @@ input.field,
 }
 
 /* The month in a 12px-round card of its own, 16px over the month's head and
-   8px under its last week; under a day's field 20px and 16px (Notion's, seen
-   2026-11-11 at 402pt: 364px and 376px). */
+   8px under its last week; under a day's field 20px and 16px. */
 .card {
   padding: 16px 0 8px;
   border-radius: 12px;
@@ -251,12 +243,43 @@ input.field,
   line-height: 20px;
 }
 
+/* In a touch screen's middle window (sheetWindow.ts) a relative date's controls stand 16px in from its sides and
+   12px under its head, 16px apart; a count between them is a bare 28px line 10px from each, its number 16px in;
+   the month's card, square, follows 4px under them and the note, square, 9px under the card. */
+:global([data-phone-sheet-window-rows]) .stack[data-date-filter-value="relative"] {
+  margin-top: 8px;
+}
+
+:global([data-phone-sheet-window-rows]) .stack[data-date-filter-value="relative"] > :is(.choiceBox, .countBox) {
+  width: auto;
+  margin-inline: 12px;
+}
+
+:global([data-phone-sheet-window-rows]) .stack[data-date-filter-value="relative"] > .countBox {
+  height: 28px;
+  margin-block: -6px;
+  padding-inline-end: 6px;
+  border-bottom: 0;
+  background: transparent;
+}
+
+:global([data-phone-sheet-window-rows]) .stack[data-date-filter-value="relative"] > .card {
+  margin-top: -12px;
+}
+
+:global([data-phone-sheet-window-rows]) .stack[data-date-filter-value="relative"] > .note {
+  margin-top: -7px;
+}
+
+:global([data-phone-sheet-window-rows]) :is(.card, .note) {
+  border-radius: 0;
+}
+
 /* People or pages: the search field holding the chosen ones' chips, then
    rows of a 24px picture (or a page's 22px icon) 16px in and the 16px name
    from 46px, "✓" at the end of a chosen one; "나" bare from 16px. The field
    is 14px in at top and bottom and 16px at its sides, its chips and words
-   wrapping 4px apart, its "ⓧ" (22px) right after them at the top (Notion's,
-   seen 2026-11-17 in Android Chrome at 411). */
+   wrapping 4px apart, its "ⓧ" (22px) right after them at the top. */
 .search {
   display: flex;
   align-items: flex-start;
@@ -265,7 +288,7 @@ input.field,
 }
 
 /* A person's field 52px with its words 14px in, a page's 54px with them 2px
-   lower (Notion's, seen 2026-11-17 at 411). */
+   lower. */
 .picks {
   display: flex;
   flex: 1;
@@ -280,8 +303,7 @@ input.field,
 }
 
 /* Its words take what is left of the line, from 60 across, 8 short of its
-   "ⓧ" (Notion's, a person's and a page's field alike, seen 2026-11-17 on
-   iPhone Safari at 402). */
+   "ⓧ". */
 .search input {
   flex: 1 1 60px;
   min-width: 60px;
@@ -311,7 +333,7 @@ input.field,
 }
 
 /* A chip's "×": a 24px box 2px from either side, its 16px x in the second
-   icon grey (Notion's, seen 2026-11-17 at 411). */
+   icon grey. */
 .chip button {
   display: inline-flex;
   flex: none;
@@ -330,8 +352,8 @@ input.field,
 /* A page's chip: a link to it, its words 500 on a 1.2 line, underlined by
    a faint 1px line at their foot as a related page's name is
    (.relationChipName), its icon in a 24 box, the chips 5 apart down and 3
-   across, and its "×" Notion's bold 16px x (xMarkFillSmall) in the words'
-   colour at half (Notion's phone, seen 2026-11-17 on iPhone Safari at 402). */
+   across, and its "×" a bold 16px ✕ in the words' colour at half (on a
+   phone at 402). */
 .search[data-pages="true"] .picks {
   gap: 5px 3px;
 }
@@ -351,7 +373,7 @@ input.field,
   text-decoration: none;
 }
 
-/* A page's icon, in its chip and its row, in the icons' quieter colour (pageEmpty's, seen alike). */
+/* A page's icon, in its chip and its row, in the icons' quieter colour (an empty page's). */
 .search[data-pages="true"] .chipIcon {
   width: 24px;
   color: var(--icon-secondary);
@@ -382,7 +404,7 @@ input.field,
   font-size: 16px;
 }
 
-/* "나" bare and pages' names 17px, as Notion's. */
+/* "나" bare and pages' names 17px. */
 .choice[data-bare="true"],
 [data-pages="true"] > .choice {
   font-size: 17px;
@@ -401,16 +423,15 @@ input.field,
   flex: none;
 }
 
-/* A relation filter's row making a page: its "+" in the icons' quieter colour (Notion's, seen 2026-11-17 on iPhone Safari at 402). */
+/* A relation filter's row making a page: its "+" in the icons' quieter colour. */
 .createPlus {
   color: var(--icon-secondary);
 }
 
-/* An automation condition's pages on its screen (PhoneRelationConditionPages): Notion draws its chips
+/* An automation condition's pages on its screen (PhoneRelationConditionPages): its chips are drawn
    smaller than a filter's — 20px high, 12 apart across and 6 down with no other gap, an 18px icon in a
    20px box 4 from the name in 14/500, a 20px "×" box 2 from either side with a 12px x — and its rows'
-   icons in a 24px box, the name 14 after it (Notion's, seen 2026-11-17 on a Galaxy A90 at 411, where
-   its filter's chips are 24 high in 16/500 as above). */
+   icons in a 24px box, the name 14 after it. */
 .search[data-condition="true"] .picks {
   gap: 0;
   padding-top: 0;

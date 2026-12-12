@@ -17,10 +17,7 @@ export const CARD_TEXT_EDITOR_TYPES: ReadonlySet<string> = new Set(["title", "ri
  * A card's or a list row's text value written in its box over the value: the
  * table cell's own editor, so its formatting, links and mentions stay as they
  * are typed and the words a thread was left on stay marked, a press on them
- * there opening that thread under them, the box staying — as Notion's list,
- * board and gallery (seen 2026-12-06 in Chrome at 1440, dpr 2: the first press
- * on the value opens its box alone, its marked words in it; a press on them
- * there opens the thread; Escape closes the thread first, then the box). A
+ * there opening that thread under them, the box staying, board and gallery. A
  * plain field there showed the value's words alone and wrote them back so,
  * dropping all of that. Enter or Escape ends it, as the field did.
  */

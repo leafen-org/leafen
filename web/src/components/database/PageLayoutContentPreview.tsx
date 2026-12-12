@@ -14,19 +14,13 @@ const RETRY_MS = [1_000, 2_000, 4_000, 8_000];
 
 /**
  * The builder's "콘텐츠" module: the previewed page's body as the page draws
- * it, read only, as Notion's builder shows it (seen 2026-11-12: its text,
- * heading, to-do and list at the page's sizes, wherever the builder was
- * opened from). Its blocks with their words and its databases' settings are
- * read, not their rows. A press on it chooses the module, as on any card.
- * It is read at once, and again once what this tab wrote to the page is on
- * the server, where some may not be: its blocks on their way, and its text
- * typed here (2026-11-12: words typed just before opening the builder were
- * missing from it until it was opened again). A read that fails is tried
- * again. `empty` stands while it is read and for a page with no block at
- * all; a body of empty lines draws them blank, as Notion's builder does
- * (seen 2026-11-25 in Chrome at 1440: "비어 있음" only for a page with no
- * block; one empty line, made through its API or by a press in the empty
- * body, two, an empty heading or to-do and a line of a space drew blank).
+ * it, read only. Its blocks with their words and its databases' settings
+ * are read, not their rows. A press on it chooses the module, as on any
+ * card. It is read at once, and again once what this tab wrote to the page
+ * is on the server, where some may not be: its blocks on their way, and its
+ * text typed here. A read that fails is tried again. `empty` stands while
+ * it is read and for a page with no block at all; a body of empty lines
+ * draws them blank.
  */
 export default function PageLayoutContentPreview({ session, pageId, workspaceId, empty }: {
   session: Session;

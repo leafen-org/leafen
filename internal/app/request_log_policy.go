@@ -214,6 +214,8 @@ func saveRequestLogPolicy(event *core.RequestEvent) error {
 	}
 	if input.Successful == mode && input.RetentionDays == retention {
 		administratorRequestChangedNothing(event)
+	} else {
+		keptOwnAuditLine(event)
 	}
 	requestLogSuccessful.Store(input.Successful)
 	return event.JSON(http.StatusOK, projectRequestLog(event.App, input.Successful))

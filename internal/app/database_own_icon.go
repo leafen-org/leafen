@@ -8,11 +8,10 @@ import (
 )
 
 // A database of two or more data sources of its own has an icon of its own,
-// apart from its sources', as Notion's does (seen 2026-11-22 through the
-// public API and in Chrome at 1440: a database's icon set leaves its sources'
-// as they are, which its views' source headings, the sources' list and their
+// apart from its sources': a database's icon set leaves its sources' as
+// they are, which its views' source headings, the sources' list and their
 // mentions show, the cylinder for one without; one of one source takes the
-// icon with its source, and keeps it when a second source comes). A full-page
+// icon with its source, and keeps it when a second source comes. A full-page
 // one's is its page's. An inline one's is its block's (databaseOwnIconKey);
 // until one is given there it goes by its first source's, as it did before
 // it had its own.

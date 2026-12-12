@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"sort"
-	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -55,6 +54,8 @@ type storedAppInstall struct {
 	InstalledAt     int64  `db:"installed_at"`
 	UpdatedAt       int64  `db:"updated_at"`
 	RemovedAt       int64  `db:"removed_at"`
+	// OpenByDefault: every organization's people may use it until their organization chooses otherwise (appGranted).
+	OpenByDefault bool `db:"open_by_default"`
 }
 
 // storeAppPackage keeps a read package and its files unless the same
@@ -112,7 +113,7 @@ func loadAppPackage(app core.App, hash string) (storedAppPackage, appManifest, e
 func loadAppInstalls(app core.App, where string, params dbx.Params) ([]storedAppInstall, error) {
 	installs := []storedAppInstall{}
 	query := `SELECT [[id]], [[app_id]], [[slug]], [[package_hash]], [[permissions_hash]], [[status]], [[installed_by]],
-		[[installed_at]], [[updated_at]], [[removed_at]] FROM {{leafen_app_installs}}`
+		[[installed_at]], [[updated_at]], [[removed_at]], [[open_by_default]] FROM {{leafen_app_installs}}`
 	if where != "" {
 		query += " WHERE " + where
 	}
@@ -209,12 +210,12 @@ func installAppPackage(app core.App, packageHash, acceptHash, actorID string, ac
 		if len(existing) == 0 {
 			result = storedAppInstall{
 				ID: security.RandomString(15), AppID: manifest.ID, Slug: manifest.Slug, PackageHash: packageHash,
-				PermissionsHash: permissions, Status: "active", InstalledBy: actorID, InstalledAt: now, UpdatedAt: now,
+				PermissionsHash: permissions, Status: "active", InstalledBy: actorID, InstalledAt: now, UpdatedAt: now, OpenByDefault: true,
 			}
 			_, err = tx.DB().Insert(appInstallsTable, dbx.Params{
 				"id": result.ID, "app_id": result.AppID, "slug": result.Slug, "package_hash": packageHash,
 				"permissions_hash": permissions, "status": "active", "installed_by": actorID, "installed_at": now,
-				"updated_by": actorID, "updated_at": now,
+				"updated_by": actorID, "updated_at": now, "open_by_default": true,
 			}).Execute()
 		} else {
 			result = existing[0]
@@ -254,7 +255,7 @@ func installAppPackage(app core.App, packageHash, acceptHash, actorID string, ac
 		return recordAppInstallChange(tx, result, manifest, action, actorID)
 	})
 	if err == nil {
-		mcpAppsChanged()
+		appsChanged()
 	}
 	return result, err
 }
@@ -323,112 +324,9 @@ func setAppInstallStatusWith(
 		}
 	}
 	if err == nil {
-		mcpAppsChanged()
+		appsChanged()
 	}
 	return result, err
-}
-
-// setAppGrants replaces who may use the app in the tenancies named; a
-// tenancy left out keeps its grants.
-func setAppGrants(app core.App, installID string, grants []appGrantWire, actorID string) error {
-	if err := appGrantsRefusal(app, installID, grants); err != nil {
-		return err
-	}
-	if err := app.RunInTransaction(func(tx core.App) error {
-		install, err := loadAppInstall(tx, installID)
-		if err != nil {
-			return err
-		}
-		now := time.Now().UnixMilli()
-		for _, grant := range grants {
-			if _, err := tx.DB().Delete(appGrantsTable, dbx.HashExp{"install_id": installID, "tenancy_key": grant.TenancyKey}).Execute(); err != nil {
-				return err
-			}
-			subjects := map[string]bool{}
-			if grant.Everyone {
-				subjects["*"] = true
-			}
-			for _, userID := range grant.UserIDs {
-				if userID = strings.TrimSpace(userID); userID != "" && userID != "*" && !strings.HasPrefix(userID, appGrantGroupPrefix) {
-					subjects[userID] = true
-				}
-			}
-			for _, groupID := range grant.GroupIDs {
-				subjects[appGrantGroupPrefix+strings.TrimSpace(groupID)] = true
-			}
-			for subject := range subjects {
-				if _, err := tx.DB().Insert(appGrantsTable, dbx.Params{
-					"install_id": installID, "tenancy_key": grant.TenancyKey, "subject": subject, "created_by": actorID, "created": now,
-				}).Execute(); err != nil {
-					return err
-				}
-			}
-		}
-		return recordAppAudit(tx, install, "grants", actorID, map[string]any{"grants": grants})
-	}); err != nil {
-		return err
-	}
-	defer mcpAppsChanged()
-	return syncAppWorkspaceMembers(app, installID)
-}
-
-// appGrantsRefusal is what setting who may use an app refuses, read before
-// it is set: an app that isn't installed, a tenancy that isn't the server's
-// or one of its organizations, a group that isn't the tenancy's.
-func appGrantsRefusal(app core.App, installID string, grants []appGrantWire) error {
-	if _, err := loadAppInstall(app, installID); err != nil {
-		return err
-	}
-	tenancies, err := appTenancies(app)
-	if err != nil {
-		return err
-	}
-	for position, grant := range grants {
-		if refused := appTenancyRefusal(fmt.Sprintf("grants[%d].tenancyKey", position), grant.TenancyKey, tenancies); refused != nil {
-			return refused
-		}
-		if valid, err := validAppGrantGroups(app, grant.TenancyKey, grant.GroupIDs); err != nil {
-			return err
-		} else if !valid && appTenancyOrganization(grant.TenancyKey) == "" {
-			return refuse(errAppInputInvalid, "grants[%d].groupIds goes only with an organization: the server's own people have no groups", position)
-		} else if !valid {
-			return refuse(errAppInputInvalid, "grants[%d].groupIds names a group that isn't one of the organization's", position)
-		}
-	}
-	return nil
-}
-
-func loadAppGrants(app core.App, installID string) ([]appGrantWire, error) {
-	rows := []struct {
-		TenancyKey string `db:"tenancy_key"`
-		Subject    string `db:"subject"`
-	}{}
-	if err := app.DB().NewQuery(`SELECT [[tenancy_key]], [[subject]] FROM {{leafen_app_grants}} WHERE [[install_id]] = {:id}
-		ORDER BY [[tenancy_key]], [[subject]]`).Bind(dbx.Params{"id": installID}).All(&rows); err != nil {
-		return nil, err
-	}
-	byTenancy := map[string]*appGrantWire{}
-	keys := []string{}
-	for _, row := range rows {
-		grant := byTenancy[row.TenancyKey]
-		if grant == nil {
-			grant = &appGrantWire{TenancyKey: row.TenancyKey, UserIDs: []string{}}
-			byTenancy[row.TenancyKey] = grant
-			keys = append(keys, row.TenancyKey)
-		}
-		if row.Subject == "*" {
-			grant.Everyone = true
-		} else if group, isGroup := strings.CutPrefix(row.Subject, appGrantGroupPrefix); isGroup {
-			grant.GroupIDs = append(grant.GroupIDs, group)
-		} else {
-			grant.UserIDs = append(grant.UserIDs, row.Subject)
-		}
-	}
-	grants := make([]appGrantWire, 0, len(keys))
-	for _, key := range keys {
-		grants = append(grants, *byTenancy[key])
-	}
-	return grants, nil
 }
 
 // removeAppInstall takes an app off the server; its packages stay until
@@ -443,7 +341,7 @@ func removeAppInstall(app core.App, installID, actorID string) error {
 		for _, cleanup := range appRemovalCleanups {
 			cleanup(installID)
 		}
-		mcpAppsChanged()
+		appsChanged()
 	}()
 	return app.RunInTransaction(func(tx core.App) error {
 		install, err := loadAppInstall(tx, installID)

@@ -18,7 +18,9 @@ import (
 // kept too. The log keeps what changed: a request answered as done that
 // changed nothing — a backup asked for while one runs, a save of the values
 // already there, the same request sent again — says so
-// (administratorRequestChangedNothing) and keeps no line. A standby taking
+// (administratorRequestChangedNothing) and keeps no line. Whether a route
+// kept its own line is told by its request, not by the time
+// (server_audit_own_lines.go). A standby taking
 // over, which no request makes, keeps its own (recordStandbyTakeoverAudit),
 // and so does an agent a server administrator connects, which acts with
 // their rights (recordAgentConnectionAddedAudit).
@@ -31,22 +33,34 @@ const (
 	administratorChangedNothingKey = "leafenAdministratorChangedNothing"
 )
 
-// How an agent reads the log's lines, as Settings › Server › Audit log words
+// How an agent reads the log's lines, as Server admin › Audit log words
 // them: a line named by its route is read by that route, not by its action
 // (2026-12-03: an agent reading a backup it ran by hand as
 // administrator_change took it for a change of who is an administrator).
 func init() {
 	nativeOperationNotes[nativeOperationShape("GET /admin/audit")] = "Newest first, a window at a time (nextCursor); kind " +
 		"(account, settings or sign_in) keeps one kind of line. account: what an administrator did to an account (target*), " +
-		"named by action — administrator-grant and administrator-revoke make or unmake a server administrator, state suspends " +
+		"named by action — administrator-grant and administrator-revoke make or unmake a server administrator, " +
+		accountAuditOwnerHandover + " hands the server's ownership to the target, " + accountAuditOwnerCommand + " names the target owner " +
+		"from the server's command line (no actor), state suspends " +
 		"(toValue disabled) or brings it back. settings: a server change an administrator made, action the setting's name with " +
 		"fromValue and toValue; " + serverAuditAdministratorChange + " is a change with no setting of its own, toValue naming " +
 		"its route (POST /admin/backups/schedule/run a backup run by hand, PUT /admin/tunnel outside access), not a change of " +
 		"who is an administrator, and a request that changed nothing (a backup asked for while one runs, values saved as " +
 		"they were, the same request sent again) keeps none; " + serverAuditStandbyTakeover + " a standby that took over (fromValue the primary); " +
-		serverAuditAdministratorAgent + " an agent a server administrator connected (toValue its name). sign_in: one login " +
+		serverAuditAdministratorAgent + " an agent a server administrator connected (toValue its name); " + serverAuditWorkspaceContentField +
+		"<action> (trash_page, delete_page, take_over_page, delete_file, disable_public) an administrator's change in a workspace, " +
+		"fromValue the workspace's name and toValue the page's or file's, kept from before a workspace's content went to its owners. sign_in: one login " +
 		"attempt by method, phase and outcome, reasonCode where it failed."
 }
+
+// serverAuditWorkspaceContentField started a server audit line's field for
+// a server administrator's change in a workspace, its action after it, when
+// the server's page held the workspaces' content; the log keeps those lines,
+// whose from is the workspace's name and to the page's or file's. A
+// workspace's content is its owners' now, their acts in their organization's
+// audit log (recordWorkspaceContentEvent).
+const serverAuditWorkspaceContentField = "workspace_"
 
 // administratorRequestChangedNothing says, for an administration request
 // answered as done, that it changed nothing on the server — what it asked
@@ -63,7 +77,9 @@ func auditAdministratorChange(event *core.RequestEvent, administrator *core.Reco
 	if method == http.MethodGet || method == http.MethodHead || method == "" {
 		return event.Next()
 	}
-	began := time.Now().UTC().UnixMilli()
+	// Its own line is told by the request (server_audit_own_lines.go).
+	window, closeWindow := openAdministratorAuditWindow(event.App, administrator.Id)
+	defer closeWindow()
 	err := event.Next()
 	// Its answer's status, as every API answer's is read (apiErrorFormWriter.Status).
 	if status := event.Status(); err != nil || status < http.StatusOK || status >= http.StatusBadRequest {
@@ -72,13 +88,7 @@ func auditAdministratorChange(event *core.RequestEvent, administrator *core.Reco
 	if unchanged, _ := event.Get(administratorChangedNothingKey).(bool); unchanged {
 		return nil
 	}
-	var kept int
-	// dropped read: a line kept by the route is not kept twice; unread, the change keeps its line
-	_ = event.App.DB().NewQuery(`SELECT
-		(SELECT COUNT(*) FROM {{leafen_server_settings_audit_events}} WHERE [[actor_id]]={:actor} AND [[created_at]]>={:began})
-		+ (SELECT COUNT(*) FROM {{leafen_administrator_account_audit_events}} WHERE [[actor_id]]={:actor} AND [[created_at]]>={:began})`).
-		Bind(dbx.Params{"actor": administrator.Id, "began": began}).Row(&kept)
-	if kept > 0 {
+	if window.keptItsOwnLine(event, administrator.Id) {
 		return nil
 	}
 	if auditErr := insertServerAuditLine(event.App, administrator.Id, serverAuditAdministratorChange, "", method+" "+path); auditErr != nil {

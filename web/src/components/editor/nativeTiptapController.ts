@@ -27,7 +27,7 @@ import { CompositionEndKey } from "./compositionEndKey";
 import { NativeTiptapWidgetSelection } from "./nativeTiptapWidgetSelection";
 import { NativeTiptapDomRead } from "./nativeTiptapDomRead";
 import { NativeTiptapCaretScroll } from "./nativeTiptapCaretScroll";
-import { typedUndoStart, typingOverLines } from "./nativeTiptapUndoStart";
+import { keyLineSteps, typedUndoStart, typingOverLines } from "./nativeTiptapUndoStart";
 import { NativeTiptapCodeColors } from "./nativeTiptapCodeColors";
 import { NativeTiptapCaretLine } from "./nativeTiptapCaretLine";
 import { NativeTiptapChosenAtoms } from "./nativeTiptapChosenAtoms";
@@ -62,13 +62,14 @@ import { NodeSelection, Plugin, Selection, TextSelection } from "@tiptap/pm/stat
 import { pmOffsetAt } from "./nativeTiptapInline";
 import type { SuggestingMode } from "./suggestingMode";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
-import { actedSince, CARET_SCROLL_MARGIN, CARET_SCROLL_THRESHOLD, keepCaretClear } from "./nativeTiptapCaretClear";
+import { CARET_SCROLL_MARGIN, CARET_SCROLL_THRESHOLD, keepCaretClear } from "./nativeTiptapCaretClear";
+import { caretFromField, pressesFromFields } from "./pressedFromField";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 /**
  * What a person holds when an action begins or ends: a caret, blocks chosen
- * with none, or nothing. Undo and Redo give it back, as Notion's do (seen
- * 2026-11-04): blocks taken away chosen come back chosen, and the Redo that
+ * with none, or nothing. Undo and Redo give it back: blocks taken away
+ * chosen come back chosen, and the Redo that
  * takes them away again leaves nothing chosen and no caret.
  */
 type Held = { text?: NativeRelativeSelection; caret: boolean; chosen: readonly string[]; marks?: readonly Mark[] | null };
@@ -88,8 +89,8 @@ export function createNativeTiptapController(
   let disposed = false;
   // The blocks as last projected, made again only where they changed (nativeTiptapBlocks).
   const projected: NativeProjectionCache = new Map();
-  // Where a press landed that came from a field in the page, until its mouseup.
-  let pressFromField: { left: number; top: number } | null = null;
+  // A press that came from a field in the page into its text, until its mouseup.
+  const fieldPresses = pressesFromFields();
   const isCurrent = () => {
     const adapter = getAdapter();
     return !disposed && adapter.isCurrent() && !adapter.signal.aborted
@@ -108,7 +109,7 @@ export function createNativeTiptapController(
         .setMeta(nativeProjectionMeta, true).setMeta("addToHistory", false));
     },
   });
-  const canInput = () => canWrite() || !!document && suggestions.active() && getAdapter().graph.blocks.length > 0; // no caret where nothing can be suggested on, as Notion's empty page (seen 2026-11-28)
+  const canInput = () => canWrite() || !!document && suggestions.active() && getAdapter().graph.blocks.length > 0; // no caret where nothing can be suggested on (an empty page)
   const held = (state = editor.state): Held => {
     const chosen = options.chosenBlocks?.();
     const blocks = chosen?.size ? new Set(getAdapter().graph.blocks.map(block => block.id)) : null;
@@ -160,7 +161,7 @@ export function createNativeTiptapController(
    * A paste with blocks the server makes (copied databases): what the page
    * makes itself goes in at once, in order, chosen, each of the server's
    * holding its place with "불러오는 중..." until it comes there, one step of
-   * the page's history with them, as Notion's (seen 2026-11-08); one ⌘Z
+   * the page's history with them; one ⌘Z
    * before it came takes it away as it comes. Waiting for them all first
    * showed nothing for seconds, then each at the page's end (2026-11-08).
    */
@@ -226,16 +227,16 @@ export function createNativeTiptapController(
     // Undone before they all came, the paste starts no more of them.
     void copyPastedDatabases(getAdapter, blocks, spot, arrived, () => !gone && canWrite() && (!step || owner?.holds(step) !== false))
       .then(() => {
-        // From another page they offer to sync with or link to where they came from, as other blocks do (Notion's, seen 2026-11-06);
-        // cut, nothing is left there, and Notion offers nothing (seen 2026-11-07).
+        // From another page they offer to sync with or link to where they came from, as other blocks do;
+        // cut, nothing is left there to sync with, and nothing is offered.
         if (!gone && made().length && source && !pastesCut(blocks)) dispatchPastedBlocksMenu({ blockIds: made(), source });
       }).catch((error: unknown) => {
         if (!(error instanceof DOMException && error.name === "AbortError")) status?.(heldRefusalReason(error) || blockItemText("database.duplicateFailed"), "error");
       }).finally(() => requestEditorCopyIndicators(indicators, []));
   }
   /**
-   * Chosen blocks leave no caret and no chosen words showing, as Notion's
-   * (seen 2026-11-04). The text loses the focus at once; its range, which
+   * Chosen blocks leave no caret and no chosen words showing. The text
+   * loses the focus at once; its range, which
    * shows nothing out of focus, goes once the frame is painted: taken away
    * at the press, it laid out the page the paste had just changed (2026-11-15:
    * a 1,031-block page at CPU ×2). A syllable started meanwhile over the
@@ -258,7 +259,8 @@ export function createNativeTiptapController(
   // A read-only view of the same document observes text without replacing
   // the writable view's history owner. Permission regrant acquires it in sync.
   acquireHistory();
-  const typedOver = typingOverLines<NonNullable<ReturnType<ReturnType<typeof createNativeEditorUndoOwner<Held>>["run"]>>>();
+  type Step = NonNullable<ReturnType<ReturnType<typeof createNativeEditorUndoOwner<Held>>["run"]>>;
+  const typedOver = typingOverLines<Step>(), keySteps = keyLineSteps<Step>(); // a run of keys' line changes is one step (keyLineSteps)
   const binding = document ? createNativeTiptapBinding({
     document, canWrite: canInput, deferProjection: () => drawing.holds() || suggestions.deferProjection(),
     changeStructure(before, after) {
@@ -282,11 +284,10 @@ export function createNativeTiptapController(
           key: `${first.block.nativeId}/${first.field}`,
           from: startState.selection.from - first.contentFrom, to: after.selection.to - last.contentFrom, time: transaction.time,
         } : undefined;
-      const start = held(startState), joined = typedOver.joins(transaction, typing);
-      let ran = false;
-      const once = () => { ran = true; change(); };
+      const start = held(startState), keyed = keySteps.joins(transaction, structural && !typing), joined = typedOver.joins(transaction, typing) ?? keyed;
+      let ran = false; const once = () => { ran = true; change(); };
       if (joined) owner?.follow(joined, once, () => heldAfter(start, after));
-      if (!ran) typedOver.made(owner?.run(once, structural, start, () => heldAfter(start, after), capture), before, transaction);
+      if (!ran) { const made = owner?.run(once, structural, start, () => heldAfter(start, after), capture); typedOver.made(made, before, transaction); keySteps.made(made, transaction); }
     },
     undo: historyStep,
   }) : null;
@@ -297,7 +298,7 @@ export function createNativeTiptapController(
     if (apply !== false) keepFreshDatabasesThroughStep();
     databaseRedo.stepping(forward && apply !== false);
     if (drawing.step(apply !== false, () => owner?.undo(forward, apply))) {
-      // The line a title's Enter made going, the caret goes back to the title; coming back, to it, as Notion's (seen 2026-11-05); in a body kept unseen, it stays in the title (pageBodyFrame).
+      // The line a title's Enter made going, the caret goes back to the title; coming back, to it; in a body kept unseen, it stays in the title (pageBodyFrame).
       const stands = (id: string) => getAdapter().graph.blocks.some(block => block.id === id);
       if (!forward && titleLines.some(id => !stands(id))) {
         const title = pageTitleJoin(initial.pageId);
@@ -308,7 +309,7 @@ export function createNativeTiptapController(
       return true;
     }
     // With the body's Undos used up, the next undoes what was typed in the
-    // page's title, its caret going there, as Notion's (seen 2026-11-04).
+    // page's title, its caret going there.
     return !forward && apply !== false && (!!pageTitleJoin(initial.pageId)?.undoTyped?.() || rowTitleUndo(initial.pageId));
   }
   const access = Extension.create({
@@ -337,10 +338,10 @@ export function createNativeTiptapController(
     })],
   });
   const editor = new Editor({
-    // Tiptap's core keys come from NativeTiptapEngineKeymap, with the Mac's
-    // meanings, first as Tiptap's own come; copied words' text for other apps
-    // from NativeTiptapCopiedWords.
-    enableCoreExtensions: { keymap: false, clipboardTextSerializer: false },
+    // Tiptap's core keys come from NativeTiptapEngineKeymap, with the Mac's meanings, first as Tiptap's own come; copied
+    // words' text for other apps from NativeTiptapCopiedWords. No notice of deleted content, which nothing here reads: it
+    // mapped every range a change touched through each later step, 17 of the 32 s 10,000 lines took to become headings.
+    enableCoreExtensions: { keymap: false, clipboardTextSerializer: false, delete: false },
     extensions: [NativeTiptapEngineKeymap, TiptapReadOnlyMark, ...nativeTiptapExtensions(options.nodeViews, options.linkHref),
       NativeTiptapKeys, NativeTiptapWidgetSelection, AppleTouchPlainText, CompositionEndKey, NativeTiptapDomRead,
       NativeTiptapCaretScroll, NativeTiptapCodeColors, NativeTiptapCaretLine, NativeTiptapChosenAtoms, NativeTiptapCopyIndicator,
@@ -352,17 +353,17 @@ export function createNativeTiptapController(
       NativeTiptapInputRules.configure({ enabled: () => !suggestions.active() }), NativeTiptapClipboard.configure({
         ...(options.onPasteRefused ? { onRefused: options.onPasteRefused } : {}), onBlocksPasted: choosePasted, onDatabasesPasted: pasteDatabases, workspaceId: () => getAdapter().workspaceId }),
       NativeTiptapCopiedWords.configure({ linesCopy: lines => copiedLines(getAdapter(), lines) }), access, suggestions.extension,
-      nativeTiptapProductKeys({ adapter: getAdapter, selectBlocks: options.selectBlocks, chooseBlocks: options.chooseBlocks,
+      nativeTiptapProductKeys({ adapter: getAdapter, selectBlocks: options.selectBlocks, chooseBlocks: options.chooseBlocks, chosenBlocks: options.chosenBlocks,
         choosePasted, run: heldRun, follow: (change, step) => canWrite() ? owner?.followOrRun(change, step) ?? null : null,
         rootId }),
       ...(binding ? [binding.extension] : []), ...(options.extensions ?? [])],
     content: "", editable: canInput(), injectCSS: false, enableInputRules: ["nativeTypedRules"], enablePasteRules: NATIVE_PASTE_RULES,
     editorProps: {
       attributes: { role: "textbox", "aria-multiline": "true", "data-native-editor-content": "true", tabindex: "0" },
-      // The caret keeps clear of the page's top and bottom edges, as Notion's:
-      // within about 35px of one it scrolls to about 74px from it, its line
-      // then 64px clear (seen 2026-11-06, clicked, arrowed to or typed in),
-      // so a menu opened there ("/", "@") has the room Notion's has.
+      // The caret keeps clear of the page's top and bottom edges: within about
+      // 35px of one it scrolls to about 74px from it, its line then 64px
+      // clear (clicked, arrowed to or typed in), so a menu opened there ("/",
+      // "@") has room.
       scrollThreshold: { top: CARET_SCROLL_THRESHOLD, bottom: CARET_SCROLL_THRESHOLD, left: 0, right: 0 },
       scrollMargin: { top: CARET_SCROLL_MARGIN, bottom: CARET_SCROLL_MARGIN, left: 5, right: 5 },
       handleDOMEvents: {
@@ -370,44 +371,26 @@ export function createNativeTiptapController(
         compositionstart: (view) => { typedOver.start(view); return false; },
         // A letter typed over chosen code, or over more than one line, goes
         // in through the engine (nativeTiptapDomRead's typesOverLines).
-        // A press from a field in the page into its text, kept for its mouseup.
-        mousedown: (view, event) => {
-          const active = view.dom.ownerDocument.activeElement;
-          pressFromField = active instanceof HTMLElement && active !== view.dom && view.dom.contains(active)
-            && active.matches("input, textarea, select") && !(event.target instanceof Element && active.contains(event.target))
-            ? { left: event.clientX, top: event.clientY } : null;
-          return false;
-        },
+        // A press from a field in the page into its text, kept for its mouseup (pressedFromField).
+        pointerdown: fieldPresses.pointerdown,
+        pointerup: fieldPresses.pointerup,
+        mousedown: fieldPresses.mousedown,
         // A click places the caret without scrolling it into view; it then
         // keeps its distance too, measured where the browser put it (the
         // engine reads that a moment later).
         mouseup: (view, event) => {
-          const press = pressFromField;
-          pressFromField = null;
+          const press = fieldPresses.released();
           // A click in a part the text doesn't run through (a database's
           // table, a widget) places no caret: the page stays where it is
-          // rather than rolling back to the caret left in the text (seen
-          // 2026-11-07: a files cell's menu far down a page sent it to the top).
+          // rather than rolling back to the caret left in the text (before,
+          // a files cell's menu far down a page sent it to the top).
           const island = event.target instanceof Element ? event.target.closest('[contenteditable="false"]') : null;
           if (island && island !== view.dom && view.dom.contains(island)) return false;
-          const overtaken = press ? actedSince(view.dom.ownerDocument) : null;
+          // A press from a field puts the caret where it landed (pressedFromField).
+          const placeFromField = press ? caretFromField(view, press) : null;
           window.requestAnimationFrame(() => {
-            const acted = overtaken?.() ?? false;
-            if (view.isDestroyed || !view.hasFocus()) return;
-            // A press from a field in the page (a database's title) into its text puts the caret
-            // where pressed, as Notion's (2026-11-15, worker Chrome, no script before the press:
-            // from a database's title into a line's words, the letter typed next went in where
-            // pressed, in both): Chrome put it on an empty line far below, and the page
-            // jumped there, the engine holding the database chosen (2026-11-06). A key or another
-            // press before this frame left the caret where the person meant it, and the place
-            // pressed may hold another line by now: then it stays (2026-11-09: a to-do's box
-            // checked, a press on a line, ⌘← and Enter at once, and what was typed next went into
-            // the empty line Enter had put where the pressed line was).
-            const hit = press && !acted && view.dom.ownerDocument.getSelection()?.isCollapsed ? view.posAtCoords(press) : null;
-            if (hit && view.state.doc.resolve(hit.pos).parent.inlineContent) {
-              view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, hit.pos)));
-            }
-            keepCaretClear(view.dom);
+            placeFromField?.();
+            if (!view.isDestroyed && view.hasFocus()) keepCaretClear(view.dom);
           });
           return false;
         },
@@ -424,9 +407,9 @@ export function createNativeTiptapController(
   let previousSuggesting = suggestions.active();
   project(nativeTiptapBlocks(previousGraph, document, editor.schema, rootId, initial.pageId, options.onlyBlockId, projected));
 
-  function heldRun(change: () => void) {
+  function heldRun(change: () => void, givesBack?: (held: Held) => Held) {
     const start = held();
-    owner?.run(change, true, start, () => { sync(); return heldAfter(start); });
+    owner?.run(change, true, givesBack?.(start) ?? start, () => { sync(); return heldAfter(start); });
   }
 
   function project(blocks: readonly Node[]) {
@@ -457,9 +440,9 @@ export function createNativeTiptapController(
     sync,
     suggestFormat: suggestions.format,
     suggestMention: suggestions.mention, suggestSlash: suggestions.slash, suggestRemoval: suggestions.remove, suggestLineBelow: suggestions.lineBelow,
-    /** Menus/layout commands enter the same causal native history as typing. */
-    run(change: () => void) {
-      if (canWrite()) heldRun(change);
+    /** Menus/layout commands enter the same causal native history as typing; `givesBack`, what their Undo gives back (phoneSheetUndoCaret.ts). */
+    run(change: () => void, givesBack?: (held: Held) => Held) {
+      if (canWrite()) heldRun(change, givesBack);
     },
     choosePasted, follow: (change: () => void, step: unknown) => canWrite() ? owner?.followOrRun(change, step) ?? null : null,
     pasteDatabases,
@@ -494,9 +477,8 @@ export function createNativeTiptapController(
       const tr = editor.state.tr.insert(0, schema.nodes.nativeBlock.create(attrs,
         schema.nodes.nativeText.create(null, text ? schema.text(text) : null)));
       // Undone, the caret goes back where the title was split; done again, to
-      // the line's start (Notion's, measured 2026-11-15 in Chrome at 1440 with
-      // no script in the page: after Enter inside the title, ⌘Z and ⌘⇧Z, a
-      // typed "z" went before the new line's first letter).
+      // the line's start (after Enter inside the title, ⌘Z and ⌘⇧Z, a typed
+      // "z" goes before the new line's first letter).
       owner?.withNext((forward) => {
         const shown = pageTitleJoin(initial.pageId);
         if (shown?.title === (forward ? title.before : title.after)) shown.set(forward ? title.after : title.before, forward ? undefined : title.after.length);

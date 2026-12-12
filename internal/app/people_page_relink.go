@@ -14,9 +14,9 @@ import (
 // page's own share gives them less: the relink window lists each one a page
 // above gives back, its role before and after (populatePublicMutationShareUnlink,
 // TopBarShareInheritanceActions), and People's rule is one of them. A
-// person's page no longer unlinks (people_page_linked.go), as Notion's, which
-// never reaches its "설정 복원"; this is for one lowered before, its list
-// Notion's for a page under a page shared with the workspace.
+// person's page no longer unlinks (people_page_linked.go), so it never
+// reaches its "설정 복원"; this is for one lowered before, its list as for
+// a page under a page shared with the workspace.
 func withPeopleRuleRelinkChange(app core.App, page *core.Record, state *publicMutationState) error {
 	if state.ShareUnlink == nil {
 		return nil

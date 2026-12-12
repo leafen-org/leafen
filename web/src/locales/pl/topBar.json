@@ -8,6 +8,7 @@
   "comment": "Skomentuj",
   "copiedPageLink": "Skopiowano link do strony",
   "copyLink": "Kopiuj link",
+  "shareLink": "Udostępnij link",
   "copyInviteLink": "Kopiuj link zaproszenia",
   "expired": "Wygasło",
   "fullAccess": "Pełny dostęp",
@@ -123,12 +124,8 @@
     "settings": "Ustawienia witryny"
   },
   "siteReach": {
-    "loopback": "Ten serwer jest dostępny tylko z komputera, na którym działa Leafen, więc na razie nikt inny nie może go zobaczyć.",
-    "home": "Ten serwer jest dostępny tylko w swojej sieci, więc na razie nikt spoza niej nie może go zobaczyć."
-  },
-  "webLinkBanner": {
-    "text": "Udostępniono w internecie: każdy, kto ma link, może wyświetlić tę stronę.",
-    "editorsTip": "Nazwy edytorów mogą być widoczne dla każdego, kto może wyświetlić tę stronę."
+    "loopback": "Otwiera się tylko na tym komputerze; nikt inny jeszcze go nie widzi.",
+    "home": "Otwiera się tylko w tej sieci; nikt z zewnątrz jeszcze go nie widzi."
   },
   "requestEdit": "Poproś o dostęp do edycji",
   "editRequested": "Poproszono o dostęp do edycji",
@@ -218,6 +215,7 @@
   "restoreOptions": "Zobacz opcje przywracania uprawnień",
   "viewDefaults": "Zobacz ustawienia domyślne",
   "restoreSettings": "Przywróć ustawienia",
+  "restoreShort": "Przywróć",
   "relinkTitle": "Ponownie powiązać ustawienia udostępniania?",
   "relinkDetail": "Te ustawienia wrócą do ustawień <page>{{title}}</page>",
   "relinkMore_one": "i {{count}} więcej",
@@ -389,7 +387,8 @@
     "allow": "Przyznaj dostęp do czytania",
     "ok": "OK",
     "allowed": "Wszyscy zaproszeni przez Ciebie mogą teraz czytać połączone elementy.",
-    "refused": "Niektórych elementów nie udało się im otworzyć."
+    "refused": "Niektórych elementów nie udało się im otworzyć.",
+    "unread": "Nie udało się sprawdzić, czy wszystkie zaproszone przez Ciebie osoby mogą otworzyć połączone elementy. Strona jest już udostępniona."
   },
   "shareOffline": {
     "title": "Brak połączenia z serwerem",

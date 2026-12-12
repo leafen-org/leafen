@@ -131,11 +131,12 @@
     "prepare": "Valmistele holvini",
     "masterNote": "Pääsalasanasi on erillinen Leafen-salasanastasi, ja jos unohdat sen, kukaan ei voi palauttaa sitä.",
     "prepared": "Valmisteltu kohteelle {{email}} · {{until}} asti",
-    "steps": {
-      "item1": "Valitse Bitwarden-sovelluksen kirjautumisnäytössä ”Itse isännöity” ja syötä yllä oleva palvelimen osoite.",
-      "item2": "Kohdassa ”Luo tili” käytä tätä sähköpostia ja valitse uusi pääsalasana.",
+    "signupSteps": {
+      "item1": "Paina alla ”Luo käyttäjätili verkkoholviin” ja valitse tälle sähköpostille uusi pääsalasana.",
+      "item2": "Valitse Bitwarden-sovelluksen kirjautumisnäytössä ”Itse ylläpidetty” ja syötä yllä oleva palvelinosoite.",
       "item3": "Kirjaudu sisään kyseisellä sähköpostilla ja pääsalasanalla."
     },
+    "makeAccount": "Luo käyttäjätili verkkoholviin",
     "otherEmail": "Käytä toista sähköpostia",
     "made_one": "{{email}} · tehty {{date}} · {{count}} kohde",
     "made_other": "{{email}} · tehty {{date}} · {{count}} kohdetta",
@@ -148,7 +149,7 @@
     "resetWarning": "Kaikki holvin sisältö poistetaan pysyvästi. Käytä tätä vain, jos olet unohtanut pääsalasanasi.",
     "resetConfirm": "Poista",
     "keep": "Säilytä",
-    "footnote": "Jos Bitwarden-sovellukset eivät saa yhteyttä, ”Avaa kirjautumatta” -asetuksen on oltava päällä kohdassa Asetukset → Palvelin → Sovellukset → Holvin käyttö. Palvelimen ylläpitäjä voi kytkeä sen päälle.",
+    "footnote": "Jos Bitwardenin sovellukset eivät saa yhteyttä, asetuksen ”Avaa ilman kirjautumista” on oltava päällä kohdassa Palvelimen ylläpito → Sovelluskatalogi → Holvin käyttö. Palvelimen ylläpitäjä voi ottaa sen käyttöön.",
     "loading": "Ladataan…",
     "noOrganization": "Holvia käytetään organisaation sisällä; avaa se jostakin sen työtilasta.",
     "shared": "Jaetut holvit",
@@ -306,6 +307,7 @@
       "lossKept": "Tiedostot, joita Leafen ei säilytä (SVG, HTML, tyhjät tiedostot)",
       "lossKeptWhy": "Ei siirretty"
     },
+    "obsidianTitle": "Obsidian (etätallennus)",
     "obsidianSteps": {
       "item1": "Asenna Remotely Save Obsidianin yhteisön lisäosista ja valitse etäpalveluksi WebDAV.",
       "item2": "Anna palvelimen osoitteeksi alla oleva osoite, käyttäjänimeksi ja salasanaksi sovelluksen salasana, todennustyypiksi basic ja syvyydeksi ”tukee vain syvyyttä 1”.",
@@ -347,6 +349,7 @@
     "unsaved": "Ei vielä tallennettu",
     "notSaved": "Tallennus epäonnistui",
     "notSavedNotice": "Tiedoston tallennus epäonnistui. Yritä uudelleen.",
+    "printFailed": "Tulostaminen epäonnistui. Yritä uudelleen.",
     "select": "Valitse"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Katkaise yhteys",
     "connected": "Yhdistetty sähköpostillasi ja API-tunnuksella.",
     "notConnected": "Yhdistä käyttäjätilisi sähköpostillasi ja API-tunnuksella.",
-    "credentialsOff": "Ylläpitäjän on ensin sallittava, että ihmiset voivat yhdistää tilejä tähän sovellukseen (sovelluksen asetukset kohdassa Asetukset › Palvelin › Sovellukset).",
+    "credentialsOff": "Ylläpitäjän on ensin sallittava tilien yhdistäminen tähän sovellukseen (sovelluksen asetukset kohdassa Palvelimen ylläpito → Sovelluskatalogi).",
     "credentialsMissing": "Yhdistä ensin Confluence-käyttäjätilisi.",
     "load": "Näytä tilat",
     "loadingSpaces": "Luetaan sivuston tiloja…",
@@ -608,11 +611,21 @@
     "printFailed": "Tulostus epäonnistui",
     "downloadFailed": "Ei voitu ladata",
     "openElsewhere": "Muut tiedostot avataan niiden omilta sivuilta: tämä ikkuna muokkaa vain täällä avaamaasi tiedostoa.",
+    "newElsewhere": "Uudet asiakirjat luodaan Leafenin kohdassa Kirjasto → Asiakirjat valinnalla ”Uusi asiakirja”: tämä ikkuna muokkaa tiedostoa, jonka avasit tänne.",
     "exportElsewhere": "Muita muotoja ei voi viedä täältä. Lataa tiedosto sen sivulta tai tulosta se, niin saat sen talteen PDF-muodossa."
   },
   "outsideAddress": {
-    "administrator": "Ota Tailscale (ilmainen julkinen osoite) käyttöön kohdassa Asetukset → Palvelin → Ulkoinen yhteys: Leafen saa https-osoitteen, ja tämä osoite vaihtuu siihen.",
-    "member": "Kun palvelimen ylläpitäjä ottaa ulkoisen yhteyden käyttöön kohdassa Asetukset → Palvelin, Leafen saa https-osoitteen ja tämä osoite vaihtuu siihen. Pyydä häntä ottamaan se käyttöön.",
+    "administrator": "Ota Tailscale (ilmainen julkinen osoite) käyttöön kohdassa Palvelimen ylläpito → Yhteydet ulkopuolelta: Leafen saa https-osoitteen, ja tämä osoite vaihtuu siihen.",
+    "member": "Kun palvelimen ylläpitäjä ottaa käyttöön kohdan Palvelimen ylläpito → Yhteydet ulkopuolelta, Leafen saa https-osoitteen ja tämä osoite vaihtuu siihen. Pyydä ylläpitäjää tekemään se.",
     "turnOn": "Ota ulkoinen yhteys käyttöön"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Tiedosto on vahingoittunut tai se ei ole PDF-asiakirja.",
+      "docx": "Tiedosto on vahingoittunut tai se ei ole Word-asiakirja.",
+      "pptx": "Tiedosto on vahingoittunut tai se ei ole PowerPoint-esitys.",
+      "hangul": "Tiedosto on vahingoittunut tai se ei ole Hangul-asiakirja."
+    },
+    "next": "Lataa se ja avaa se toisessa sovelluksessa."
   }
 }

@@ -8,11 +8,9 @@ import { imeComposing } from "./fieldKeyBoundary";
 // its own box (styles.css), and so do many menus' boxes, so in quick find,
 // "위치 가져오기"'s search and any field in a window or a menu the keys did
 // nothing (2026-11-18: quick find's caret stayed at the end, the field and
-// its boxes contained; fields outside a layer and a plain page's moved). As
-// Notion's fields in Chrome — Home, then one letter typed, put the letter at
-// the field's start, the lit row staying lit (seen 2026-11-18 at 1440, dpr 1:
-// quick find (⌘P) in two tabs, "위치 가져오기" once; no box around their
-// fields contains its scroll) — the caret goes there where only such a box
+// its boxes contained; fields outside a layer and a plain page's moved). So
+// Home, then one letter typed, puts the letter at the field's start, the lit
+// row staying lit — the caret goes there where only such a box
 // took the key: once the key has gone through the page's own handlers and
 // none of them took it, and nothing it would scroll could. Elsewhere
 // Chrome's own way stands (a list holding the field that can still scroll,

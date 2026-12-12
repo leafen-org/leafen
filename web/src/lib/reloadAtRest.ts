@@ -22,6 +22,9 @@ const SPREAD_MS = 60_000;
 const COUNT_KEY = "leafen:rest-reloads";
 const MOST_RELOADS = 3;
 const COUNT_WINDOW_MS = 10 * 60_000;
+// How long a reload that may go waits for the newest build's worker to come
+// in charge (workerLetsGo).
+const WORKER_WAIT_MS = 30_000;
 
 let lastActivity = Date.now();
 let listening = false;
@@ -87,6 +90,25 @@ function noteActivity() {
   lastActivity = Date.now();
 }
 
+// When a reload that may go first waited for the worker; 0 while none has.
+let workerWaitSince = 0;
+
+/**
+ * Whether the reload goes now as far as the offline worker goes: once the
+ * server's newest worker is in charge (newestWorkerInCharge), or once it has
+ * waited WORKER_WAIT_MS for one. Behind a worker whose install doesn't end,
+ * the look never answered and the tab waited for good, every reload asked
+ * for later too (2026-12-10: an iPhone home screen web app asked to reload
+ * for a language chosen elsewhere stayed as it was five minutes and more,
+ * Chrome until it ended the install itself, five minutes on). Pages come from
+ * the server first, the worker in charge or not (public/sw.js).
+ */
+async function workerLetsGo() {
+  workerWaitSince ||= Date.now();
+  const left = workerWaitSince + WORKER_WAIT_MS - Date.now();
+  return left <= 0 || await newestWorkerInCharge(takeAskWorker(), left) || Date.now() - workerWaitSince >= WORKER_WAIT_MS;
+}
+
 /**
  * How a reload now lands on the app rather than on the browser's error page:
  * "answers" where the server answers this page's question; "stuck" where the
@@ -124,17 +146,23 @@ async function look() {
   // waits for that one's quiet moment, a reload the server was slow to
   // answer came back on the build before from that worker's copy, and
   // reloaded again for the new one some 20 seconds after (2026-11-14). The
-  // server's worker is asked for first; one on its way is waited for.
+  // server's worker is asked for first; one on its way is waited for, for a
+  // while (workerLetsGo).
   // Asked first with the reads out set aside, and once more as it goes: the
   // person may have come back meanwhile.
   const lands = goes() && atRest(false) ? await reloadLands() : null;
-  if (lands && goes(lands) && await newestWorkerInCharge(takeAskWorker()) && goes(lands) && atRest(lands === "answers")) {
+  if (lands && goes(lands) && await workerLetsGo() && goes(lands) && atRest(lands === "answers")) {
     loop = "done";
     if (mayReloadAgain()) reloadKeepingPlace();
     return;
   }
   if (asks.size) wait(CHECK_MS);
-  else loop = "off";
+  else stopLooking();
+}
+
+function stopLooking() {
+  loop = "off";
+  workerWaitSince = 0;
 }
 
 /**
@@ -160,7 +188,7 @@ export function reloadWhenAtRest({ shown, why, stuckOnly = false }: { shown: boo
     asks.delete(ask);
     if (asks.size || loop !== "waiting") return;
     window.clearTimeout(timer);
-    loop = "off";
+    stopLooking();
   };
 }
 

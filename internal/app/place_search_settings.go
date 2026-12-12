@@ -13,6 +13,21 @@ import (
 
 var errInvalidPlaceSearchSettings = errors.New(errorCodeAdministratorSettingsInvalid)
 
+// placeSearchSettingRefused is a refused place search setting that names its
+// field by its code, so the save says what to fill in under that field; it
+// is still the settings' refusal (errors.Is errInvalidPlaceSearchSettings).
+type placeSearchSettingRefused string
+
+func (code placeSearchSettingRefused) Error() string { return string(code) }
+func (placeSearchSettingRefused) Unwrap() error      { return errInvalidPlaceSearchSettings }
+
+var (
+	errPlaceSearchProviderRequired = placeSearchSettingRefused(errorCodeAdministratorPlaceSearchProviderRequired)
+	errPlaceSearchEndpointInvalid  = placeSearchSettingRefused(errorCodeAdministratorPlaceSearchEndpointInvalid)
+	errPlaceSearchAPIKeyRequired   = placeSearchSettingRefused(errorCodeAdministratorPlaceSearchAPIKeyRequired)
+	errPlaceSearchAPIKeyIDRequired = placeSearchSettingRefused(errorCodeAdministratorPlaceSearchAPIKeyIDRequired)
+)
+
 // Endpoint and credentials share the existing administrator secret key and
 // are write-only in settings. A search accepts text, never an upstream URL.
 type placeSearchConfig struct {
@@ -79,7 +94,10 @@ func placeSearchAvailable(app core.App, settings storedAdministratorSettings, lo
 }
 func normalizePlaceSearchConfig(config *placeSearchConfig) error {
 	invalid := errInvalidPlaceSearchSettings
-	for _, value := range []string{config.Endpoint, config.APIKey, config.APIKeyID} {
+	if len(config.Endpoint) > 2048 || strings.IndexFunc(config.Endpoint, unicode.IsControl) >= 0 {
+		return errPlaceSearchEndpointInvalid
+	}
+	for _, value := range []string{config.APIKey, config.APIKeyID} {
 		if len(value) > 2048 || strings.IndexFunc(value, unicode.IsControl) >= 0 {
 			return invalid
 		}
@@ -93,32 +111,38 @@ func normalizePlaceSearchConfig(config *placeSearchConfig) error {
 		if config.Endpoint == "" {
 			config.Endpoint = "https://dapi.kakao.com/v2/local/search/keyword.json"
 		}
-		if config.APIKey == "" || config.APIKeyID != "" {
+		if config.APIKey == "" {
+			return errPlaceSearchAPIKeyRequired
+		}
+		if config.APIKeyID != "" {
 			return invalid
 		}
 	case "naver":
 		if config.Endpoint == "" {
 			config.Endpoint = "https://maps.apigw.ntruss.com/map-geocode/v2/geocode"
 		}
-		if config.APIKey == "" || config.APIKeyID == "" {
-			return invalid
+		if config.APIKey == "" {
+			return errPlaceSearchAPIKeyRequired
+		}
+		if config.APIKeyID == "" {
+			return errPlaceSearchAPIKeyIDRequired
 		}
 	default:
-		return invalid
+		return errPlaceSearchProviderRequired
 	}
 	parsed, err := url.Parse(config.Endpoint)
 	if err != nil || parsed.Host == "" || (parsed.Scheme != "https" && parsed.Scheme != "http") || parsed.User != nil ||
 		parsed.RawQuery != "" || parsed.Fragment != "" || strings.IndexFunc(config.Endpoint, unicode.IsSpace) >= 0 {
-		return invalid
+		return errPlaceSearchEndpointInvalid
 	}
 	host := strings.ToLower(strings.TrimSuffix(parsed.Hostname(), "."))
 	// The public OSMF service forbids generic place-search integrations.
 	// Operators may attach their own Nominatim or a contracted endpoint.
 	if host == "nominatim.openstreetmap.org" || strings.HasSuffix(host, ".nominatim.openstreetmap.org") {
-		return invalid
+		return errPlaceSearchEndpointInvalid
 	}
 	if (config.Provider == "kakao" || config.Provider == "naver") && parsed.Scheme != "https" {
-		return invalid
+		return errPlaceSearchEndpointInvalid
 	}
 	return nil
 }

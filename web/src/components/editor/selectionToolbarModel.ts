@@ -54,8 +54,7 @@ export const TEXT_COLORS = [
   { token: "red", label: "selectionToolbar:colors.text.red" },
 ] as const;
 
-// The background colors begin with taking the background off, as Notion's
-// selection menu does (seen 2026-10-08).
+// The background colors begin with taking the background off.
 export const BACKGROUND_COLORS = [
   { token: "default_background", label: "selectionToolbar:colors.background.default" },
   { token: "gray_background", label: "selectionToolbar:colors.background.gray" },
@@ -73,7 +72,7 @@ export type SelectionColorChoice = { token: string; label: string };
 
 /**
  * What choosing a color does to the selected text, which holds a text color
- * and a background together, as Notion's (seen 2026-10-08): a color sets its
+ * and a background together: a color sets its
  * kind; "default" takes the text color off and "default_background" the
  * background (a null value), each leaving the other kind alone.
  */

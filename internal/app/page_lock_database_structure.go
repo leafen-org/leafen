@@ -11,11 +11,11 @@ import (
 // databases' cells, new rows and views where the page shows them. It leaves
 // the databases on it — their properties, views, sources and pages' layout —
 // to their own lock alone, an inline database's block's "locked"
-// (database_container_lock.go), as Notion's (seen 2026-11-16 in Chrome, two
-// tabs each: a locked page's inline database's row page made a property
-// with "속성 추가", and its "…" › 테마와 레이아웃 offered 목차 and 레이아웃
-// 사용자 지정, while the table's cells took no typing; the same database
-// opened alone (⤢) took a typed cell and title, its bar without "잠금"). A
+// (database_container_lock.go): a locked page's inline database's row page
+// makes a property with "속성 추가", and its "…" › 테마와 레이아웃 offers 목차
+// and 레이아웃 사용자 지정, while the table's cells take no typing; the same
+// database opened alone (⤢) takes a typed cell and title, its bar without
+// "잠금". A
 // full-page database's or a wiki's page lock is its database's own, which
 // stops both.
 
@@ -72,10 +72,9 @@ func databaseRowPageHolderLockedFor(app core.App, principalID string, authority 
 // refusePageLockedContent refuses a change of the page that reaches what
 // its lock protects from this person (graphOperationsChangePageLockedContent),
 // all but an inline database's own lock turned on a locked page: its "잠금"
-// there unlocks it for everyone, and the page stays locked, as Notion's
-// (seen 2026-11-16 in Chrome, two tabs: a locked page's locked inline
-// database's "잠금" offered "잠금 해제" and "모든 사용자에 대해 잠금 해제",
-// both of which worked) — and an open inline database moved to the trash
+// there unlocks it for everyone, and the page stays locked (a locked page's
+// locked inline database's "잠금" offers "잠금 해제" and "모든 사용자에 대해
+// 잠금 해제", both of which work) — and an open inline database moved to the trash
 // (page_lock_database_trash.go). A full-page database's or a wiki's lock is its
 // database's: a change of its properties, views or sources it refuses as
 // the database's lock (lock_refusal.go), one of its blocks as the page's.

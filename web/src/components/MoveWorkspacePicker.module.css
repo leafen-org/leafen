@@ -1,5 +1,5 @@
-/* The foot of "옮기기", with the workspace it sends to at its right, as
-   Notion's (seen 2026-11-16, 1440 dark): under a line, 4px round a 24px
+/* The foot of "옮기기", with the workspace it sends to at its right:
+   under a line, 4px round a 24px
    button — 6px in, the workspace's 14px tile in a 16px place, 4px, its whole
    name in 12px, 4px, a 10px ⌄ in the faint icon colour; the name ends in "…"
    only where the foot hasn't room for it. */
@@ -91,7 +91,7 @@
   font-size: var(--menu-row-font-size);
   text-align: start;
 }
-/* Rows 1px apart, as Notion's menus (seen 2026-10-27). */
+/* Rows 1px apart. */
 .item + .item {
   margin-top: var(--menu-row-space);
 }

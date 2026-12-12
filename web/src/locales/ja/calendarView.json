@@ -11,15 +11,6 @@
     "nextWeek": "翌週",
     "nextMonth": "翌月"
   },
-  "weekdays": {
-    "sun": "日",
-    "mon": "月",
-    "tue": "火",
-    "wed": "水",
-    "thu": "木",
-    "fri": "金",
-    "sat": "土"
-  },
   "gridAriaLabel": "{{title}}のカレンダー",
   "cell": {
     "ariaLabel_other": "{{date}}、{{count}}件のアイテム",

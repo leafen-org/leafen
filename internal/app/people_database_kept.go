@@ -11,12 +11,11 @@ import (
 // People stays where Leafen keeps it: its page at the top of its workspace,
 // holding its database, and its data source that database's own, out of the
 // trash — the list of the workspace's people that every People view, a
-// person's profile and the people sync read (people_database.go). Notion's
-// People offers no way to move or remove either: its "⋯" holds no move and
-// no trash (seen 2026-11-16 and 2026-12-04, PeopleDatabaseMenu.tsx), its
-// data source settings are "속성 편집" alone, with no "데이터 소스 관리"
-// (seen 2026-11-15, 2026-11-19 and 2026-12-04, databaseSourceRules.tsx), and no move's list
-// offers People as where to go (seen 2026-11-19). So a person's write that
+// person's profile and the people sync read (people_database.go). People
+// offers no way to move or remove either: its "⋯" holds no move and no
+// trash (PeopleDatabaseMenu.tsx), its data source settings are "속성 편집"
+// alone, with no "데이터 소스 관리" (databaseSourceRules.tsx), and no move's
+// list offers People as where to go. So a person's write that
 // would move People's page or data source away, send either to the trash or
 // delete it, or move another data source into People — by whatever way it
 // comes: the app's data source management or a change of People's block,

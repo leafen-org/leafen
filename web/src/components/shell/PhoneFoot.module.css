@@ -1,8 +1,7 @@
-/* A phone's foot (PhoneFoot.tsx), as the Notion Android app's (measured
-   2026-11-21 on the A90 at 411, light): two round 48 buttons 16 from each
+/* A phone's foot (PhoneFoot.tsx): two round 48 buttons 16 from each
    side, 4 over the window's foot, white in a 1px ring with a soft shadow,
-   their icons 20 in the icons' dark ink. The ring is borSec's light value
-   (240, 239, 237); the dark one, not seen, stays the border colour. */
+   their icons 20 in the icons' dark ink. The ring is the secondary border's light value
+   (240, 239, 237); in dark it stays the border colour. */
 .foot {
   --phone-foot-ring: var(--border-secondary);
   position: absolute;
@@ -65,8 +64,8 @@
   background: var(--bg-hover);
 }
 
-/* A guest's foot is search alone, a pill across it, as the app's for a guest
-   (seen 2026-12-02 on the A90 at 411, light, twice): 48 high, its ring and
+/* A guest's foot is search alone, a pill across it, as the app's for a guest:
+   48 high, its ring and
    shadow the round buttons', a 26 magnifier 12 in from its edge (its ring
    among them), in the icons' grey, and 8 after it the word in the third
    text grey at 16px. */

@@ -2,7 +2,7 @@
 // viewport's top and height, kept as --visual-viewport-top and
 // --visual-viewport-height on a full-screen sheet for it to fill exactly
 // that. iPhone Safari keeps the window's height under the keyboard and shows
-// only its top (seen 2026-11-11 at 402: 714 and 384), so a sheet over the
+// only its top (at 402: 714 and 384), so a sheet over the
 // whole window had its foot behind the keyboard; Android Chrome shortens the
 // window itself with the keyboard (iosViewport.ts's resizes-content), the two the
 // same.

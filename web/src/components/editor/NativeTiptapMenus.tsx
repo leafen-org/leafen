@@ -54,7 +54,7 @@ import { createPortal } from "react-dom";
 import { NATIVE_PHONE_MENU, type NativePhoneMenuRequest } from "./nativePhoneMenuEvents";
 import { nativeTiptapCaretCoords, nativeTiptapHeldMenuAnchor, nativeTiptapLineMenuAnchor, nativeTiptapMenuAnchor } from "./nativeTiptapMenuAnchor";
 import { pressLeftForField, SLASH_LINE_REQUEST, takeSlashLine } from "./slashLineRequest";
-import { syncedBlockMayGoIn } from "./syncedBlockModel";
+import { slashMadeHere } from "./slashMadeHere";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { pushRoute } from "@/lib/router";
 import { pageHref } from "@/lib/navigation";
@@ -63,9 +63,6 @@ import { compositionEnds, imeComposing } from "@/lib/fieldKeyBoundary";
 import { menuCaretState } from "./menuInputCaret";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
-
-/** Toggle headings a "· 전환" item closes on the line it turns (Notion's, seen 2026-11-06). */
-const CLOSED_WHEN_TURNED: ReadonlySet<string> = new Set(["toggle_heading_1", "toggle_heading_2", "toggle_heading_3"]);
 
 // A held menu stays while a window it opened (adding a workspace emoji) has the focus.
 // The text an input method committed, read as typed (NativeTiptapMenus).
@@ -83,7 +80,7 @@ type PageRequest = { range: Menu; title: string; expected: string; relative?: Na
 function firstLineTyped(tr: Transaction): string | null {
   // Only a page with no words yet makes its first line around what is typed;
   // a line put back whole (⇧Tab, a block moved) is no typing, so its words
-  // open no menu, as Notion's (seen 2026-11-08).
+  // open no menu.
   if (docHoldsWords(tr.before)) return null;
   for (const step of tr.steps) {
     const line = step instanceof ReplaceStep && step.slice.content.childCount === 1 ? step.slice.content.firstChild : null;
@@ -103,15 +100,14 @@ export function NativeTiptapMenus() {
   const { controller, adapter } = context;
   const editor = controller.editor;
   // Suggesting, the page takes no writes but "@" and "/" still open their menus, and a
-  // pick is suggested, as Notion's (2026-10-19; "/" 2026-11-18, suggestedSlashRows.ts).
+  // pick is suggested (suggestedSlashRows.ts).
   const suggesting = useSuggestingMode();
   const toast = useOptionalProductToast();
   const pageGraph = useOpenPageGraphStore();
   const suggestingRef = useRef(suggesting); suggestingRef.current = suggesting;
-  // On a phone a typed "/" or ":" stays a letter and opens no menu, as
-  // Notion's phone page (seen 2026-11-13 in iPhone Safari at 402 with its
-  // soft keyboard, "/" and ":sm" on an empty line); its blocks come from the
-  // tools' "+" (NativePhoneToolbar). "@" and "[[" open their lists there.
+  // On a phone a typed "/" or ":" stays a letter and opens no menu; its
+  // blocks come from the tools' "+" (NativePhoneToolbar). "@" and "[[" open
+  // their lists there.
   const { phone } = useSidebarLayout(true);
   const phoneRef = useRef(phone); phoneRef.current = phone;
   const [menu, setMenuState] = useState<Menu | null>(null);
@@ -144,16 +140,16 @@ export function NativeTiptapMenus() {
       window.requestAnimationFrame(() => {
         const { graph } = latest.current.adapter;
         if (editor.isDestroyed || !request.blockIds.every(id => graph.blocks.some(block => block.id === id))) return;
-        // Synced blocks come as synced copies already, with nothing to choose (Notion's, seen 2026-11-06).
+        // Synced blocks come as synced copies already, with nothing to choose.
         if (request.blockIds.every(id => graph.blocks.find(block => block.id === id)?.type === "synced_block")) return;
         const last = editor.view.dom.querySelector(`[data-block-id="${CSS.escape(request.blockIds.at(-1)!)}"]`);
         // A table by its own edges, narrower or wider than the text as it may
-        // run, the menu then reaching past its left (Notion's, measured 2026-11-06).
+        // run, the menu then reaching past its left.
         const table = last?.getAttribute("data-block-type") === "table" ? last.querySelector('[role="table"]') : null;
         const rect = (table ?? last)?.getBoundingClientRect();
         if (!rect) return;
-        // 320 wide, its right edge on the blocks' and 4px under them (Notion's, measured 2026-11-05),
-        // a database's under its title row (Notion's, measured 2026-11-06).
+        // 320 wide, its right edge on the blocks' and 4px under them,
+        // a database's under its title row.
         // Where the screen reads from the right, its left edge on theirs: its
         // start (`left`, PastedBlocksMenu) is then 320 right of that.
         const left = readsRightToLeft(last) ? (table ? rect.left + 320 : Math.min(rect.right, rect.left + 320))
@@ -180,7 +176,7 @@ export function NativeTiptapMenus() {
       const detail = (event as CustomEvent<PastedUrlMenuRequest>).detail;
       const field = detail && usable() ? pastedLinkField(editor, detail.from, detail.to, detail.text ?? detail.url) : null;
       if (!field || field.block.nativeId !== detail.blockId) return;
-      // The menu stands under the pasted link's end, as Notion's (seen 2026-10-29).
+      // The menu stands under the pasted link's end.
       const range: Menu = { blockId: detail.blockId, occurrenceId: field.block.id, from: detail.from, to: detail.to,
         value: { kind: "pasted-url", query: detail.url, anchor: nativeTiptapMenuAnchor(editor, detail.to) } };
       pastedRange.current = range;
@@ -272,7 +268,7 @@ export function NativeTiptapMenus() {
         // arrived with it; ":" alone opens none.
         const start = existing?.start ?? target.text.lastIndexOf(":", target.start - 1);
         const query = target.text.slice(start + 1, target.start);
-        // Once open, its words may run on past a space, as Notion's (":thumbs up", seen 2026-11-05).
+        // Once open, its words may run on past a space (":thumbs up").
         if (target.text[start] === ":" && (previous ? target.start > start : query !== "" && !/\s/u.test(query))
           && (previous || triggerOpensAfter(":", target.text, start))) {
           kind = "emoji"; trigger = { start, end: target.start, query };
@@ -281,10 +277,9 @@ export function NativeTiptapMenus() {
       if (!kind || !trigger || suggestingRef.current.active && kind !== "mention" && kind !== "slash") { setMenu(null); return; }
       const from = target.contentFrom + pmOffsetAt(target.node.content, trigger.start);
       // A slash query grows after its opener; keep the menu at the slash. A
-      // page link's menu stands by its "[[" or "+", as Notion's (seen 2026-11-07),
-      // an emoji's 3px past its ":" however long its words (seen 2026-11-08),
-      // and an "@"'s by the caret right after its "@", where its query grows
-      // (Notion's, seen 2026-11-12: at 570.4 with "xqzv" typed as without).
+      // page link's menu stands by its "[[" or "+", an emoji's 3px past its
+      // ":" however long its words, and an "@"'s by the caret right after its
+      // "@", where its query grows.
       const anchor = nativeTiptapMenuAnchor(editor, kind === "mention" ? from + 1 : from, kind === "emoji" ? 3 : 0, kind === "mention", previous?.value.kind === kind ? previous.value.anchor : undefined);
       const next: Menu = { blockId: target.block.nativeId, occurrenceId: target.block.id,
         from,
@@ -295,7 +290,7 @@ export function NativeTiptapMenus() {
       menuRef.current = next; setMenu(next);
     }
     // An input method's commit ("＠" or "／" from a Japanese keyboard, a phone keyboard's "@there" ended by a space)
-    // opens its menu as typing does, as Notion's (its opener reads the text an insertion puts in, 2026-11-18): once the
+    // opens its menu as typing does, its opener reading the text an insertion puts in: once the
     // editor has the commit and before a next composition, started in the same key press, holds menus back (compositionEnds).
     let commit = "";
     const commitEnds = compositionEnds(() => editor.isDestroyed ? null : editor.view, () => {
@@ -308,7 +303,7 @@ export function NativeTiptapMenus() {
   useEffect(() => { if (adapter.readOnly && !suggesting.active) { setMenu(null); setPasted(null); } }, [adapter.readOnly, suggesting.active]);
   // A typed "@" or "/" and its query sit in a pale pill while their menu is open.
   useEffect(() => registerMentionQuery(editor), [editor]);
-  // A "+" line's "/" menu says what typing does there, as Notion's (seen 2026-11-04).
+  // A "+" line's "/" menu says what typing does there.
   useEffect(() => {
     if (!menu?.line) return undefined;
     const at = editor.view.domAtPos(menu.from).node;
@@ -317,7 +312,7 @@ export function NativeTiptapMenus() {
     return () => field?.removeAttribute("data-slash-filter");
   }, [editor, menu?.line, menu?.from]);
   useEffect(() => {
-    // A "+" line's words, its filter, sit in the pill too (Notion's, seen 2026-11-11); its empty line's chip is its placeholder's.
+    // A "+" line's words, its filter, sit in the pill too; its empty line's chip is its placeholder's.
     const typed = (menu?.value.kind === "mention" || menu?.value.kind === "slash") && (!menu.explicit || menu.line);
     const placeholder = menu?.value.kind === "slash" && !menu.line && !menu.value.query ? blockItemText("block.slashQuery") : undefined;
     const show = () => showMentionQuery(editor, typed && menu ? { from: menu.from, to: menu.to, placeholder } : null);
@@ -354,7 +349,7 @@ export function NativeTiptapMenus() {
   function close(refocus = false) {
     const explicit = menuRef.current?.explicit;
     menuRef.current = null; setMenu(null);
-    // A window opened as it closes keeps the focus, as Notion's ("+", Escape and ⌘⇧O at once: 2026-11-26, two tabs), and so does a field a press beside it went on to (pressLeftForField).
+    // A window opened as it closes keeps the focus ("+", Escape and ⌘⇧O at once), and so does a field a press beside it went on to (pressLeftForField).
     if (refocus && explicit) giveFocusBack({ give: () => editor.view.focus(), unlessOpened: true,
       when: () => !editor.isDestroyed && latest.current.adapter.isCurrent() && !latest.current.adapter.readOnly &&
         !pressLeftForField(editor.view.dom) });
@@ -368,7 +363,7 @@ export function NativeTiptapMenus() {
   }
   // A person, page or date picked while suggesting is suggested in place of
   // the "@" text the person's own suggested letters made, a date with its
-  // reminder, as Notion's "리마인더 받기" (seen 2026-11-18).
+  // reminder ("리마인더 받기").
   function suggestMention(range: Menu, item: MentionItem) {
     const insertion = item.kind === "person" || item.kind === "page" || item.kind === "date" ? mentionInsertion(item) : null;
     if (!insertion) return;
@@ -408,7 +403,7 @@ export function NativeTiptapMenus() {
     }
   }
   // A sub-page made from a line's words, a table row's cell or a caption
-  // hangs on that block, as Notion's (its parent is the line, the row or the
+  // hangs on that block (its parent is the line, the row or the
   // captioned block):
   // its mention takes the words' place at once (makeAnchoredSubPage). False
   // when the field can't hold it here, for makePage to make it.
@@ -437,7 +432,7 @@ export function NativeTiptapMenus() {
     if (!range || !replace(range, [{ text: page.title || request.title || untitledPageDisplayTitle(page), mention: "page", pageId: page.id }, { text: " " }])) {
       move.onStatus?.(blockItemText("mention.pageCreatedWithoutMention"), "default");
     }
-    // An untitled page opens to be named, as Notion's (seen 2026-10-10).
+    // An untitled page opens to be named.
     if (!request.title.trim()) pushRoute(pageHref(page.id));
   }
   // Where a request's typed words are now, null once they changed or went.
@@ -451,8 +446,8 @@ export function NativeTiptapMenus() {
     return range.from <= range.to && range.to <= editor.state.doc.content.size
       && editor.state.doc.textBetween(range.from, range.to, "\n", node => node.attrs.text ?? "") === request.expected ? range : null;
   }
-  // Whom an "@" invited is mentioned where the "@" was, as Notion's says
-  // "〈주소〉님을 초대했습니다." and mentions them (seen 2026-11-12, a database cell's).
+  // Whom an "@" invited is mentioned where the "@" was, with the notice
+  // "〈주소〉님을 초대했습니다." (a database cell's too).
   async function mentionInvited(request: PageRequest, emails: string[]) {
     const current = latest.current.adapter;
     toast?.notify(inviteMentionDoneText(emails), "success");
@@ -468,8 +463,8 @@ export function NativeTiptapMenus() {
   function inline(kind: InlineSlashKind) {
     const range = menuRef.current; close(); if (!range) return;
     // The typed "/…" goes, a step of its own, and the equation is made where
-    // it stood, as Notion's (seen 2026-11-11: Undo of a done one takes the
-    // equation away, the next brings the "/…" back).
+    // it stood: Undo of a done one takes the equation away, the next brings
+    // the "/…" back.
     if (kind === "equation") { if (replace(range, [])) requestNativeTiptapEquation(editor, range.from, range.from); return; }
     const mention = ["person", "page", "date"].includes(kind) ? kind as "person" | "page" | "date" : undefined, held = nativeTiptapCaretCoords(editor, editor.state.selection.head).left;
     if (!replace(range, [{ text: mention ? "@" : ":" }])) return;
@@ -483,20 +478,18 @@ export function NativeTiptapMenus() {
     if (suggestingRef.current.active) { pickSlashRowWhileSuggesting(definition, range, controller.suggestSlash, controller.suggestRemoval); return; }
     const current = latest.current.adapter, block = current.graph.blocks.find(block => block.id === range.blockId);
     if (!block) return;
-    // The search's words go as a step of their own: ⌘Z takes the block back, then the words come back (Notion's, seen 2026-11-05).
+    // The search's words go as a step of their own: ⌘Z takes the block back, then the words come back.
     // They go unscrolled: the block made scrolls to its own caret, and one with none (a new database) leaves the page where its start panel put it.
     let cleared = false;
     controller.run(() => { cleared = replace(range, [], false); });
     if (!cleared) return;
     controller.run(() => {
       if (definition.action === "turn_into") {
+        // A line turned into a toggle heading or a toggle list stays open, its
+        // empty inside showing its hint, Enter at its end going in.
         turnBlocksInto(current, [block.id], {
           key: definition.id ?? definition.type, type: definition.type as GraphBlockType, columns: definition.columnCount,
         });
-        // The line turned into toggle heading 1–3 is closed, so Enter goes on
-        // after it; into toggle heading 4 or a toggle list it stays open
-        // (Notion's "· 전환", seen 2026-11-06).
-        if (CLOSED_WHEN_TURNED.has(definition.type)) current.setToggleCollapsed(block, true);
       } else if (definition.action === "set_color") applyBlockColor(current, [block.id], definition.colorToken ?? "default");
       else if (definition.action === "import") productPages?.openImport?.({ pageId: current.pageId,
         title: productPages.pages.find(page => page.id === current.pageId)?.title ?? "", format: definition.importFormat });
@@ -514,7 +507,7 @@ export function NativeTiptapMenus() {
     const current = latest.current.adapter, move = current.moveContext;
     const block = current.graph.blocks.find(candidate => candidate.id === range.blockId);
     if (!block || !move) return;
-    // The typed "/…" stays in the line, out of the page's title: ⌘Z brings it back with the line, no caret (Notion's, 2026-11-29).
+    // The typed "/…" stays in the line, out of the page's title: ⌘Z brings it back with the line, no caret.
     try {
       const caretAtTitle = await turnBlocksIntoPageIn(current, [block.id], false, destinationPageId, pageGraph,
         editor.state.doc.textBetween(range.from, range.to));
@@ -530,10 +523,10 @@ export function NativeTiptapMenus() {
   } : undefined;
   const menuTodo = menu ? adapter.graph.blocks.find((block) => block.id === menu.blockId && block.type === "to_do") : undefined;
   // The touch tools' "+" and picture open the phone's "블록 삽입" sheet, in
-  // the middle of a wider screen, as Notion's iPad (seen 2026-11-13).
+  // the middle of a wider screen.
   const MenuLayer = menu?.explicit && !menu.line ? TouchSheetLayout : Fragment;
   // A pasted link's menu closed by Escape or "URL" gives the page back its caret,
-  // after the link; what Notion's does there is measured in PastedLinkMenu (keepUrl).
+  // after the link (PastedLinkMenu keepUrl).
   return <>
     {pasted && adapter.graph.blocks.find(block => block.id === pasted.blockId) && createPortal(<PastedLinkMenu adapter={adapter}
       block={adapter.graph.blocks.find(block => block.id === pasted.blockId)!} url={pasted.url} run={controller.run} anchor={pasted.range.value.anchor}
@@ -547,7 +540,7 @@ export function NativeTiptapMenus() {
       customEmoji={adapter.workspaceId && !adapter.readOnly ? { workspaceId: adapter.workspaceId, onPick: insertCustomEmoji, onHold: holdMenu } : undefined}
       onPickMention={pickMention} onPickBlock={pickBlock} onInline={inline} pageIn={pageIn} suggesting={suggesting.active}
       currentType={menu ? adapter.graph.blocks.find((block) => block.id === menu.blockId)?.type : undefined}
-      syncedBlocks={!menu || syncedBlockMayGoIn(adapter.graph, adapter.graph.blocks.find((block) => block.id === menu.blockId)?.parentId ?? null)}
+      madeHere={menu ? slashMadeHere(adapter.graph, adapter.graph.blocks.find((block) => block.id === menu.blockId)?.parentId ?? null) : undefined}
       task={menuTodo && !suggesting.active ? todoMenuTask(menuTodo.content) : undefined} /></MenuLayer>
     {addPage && adapter.moveContext && <BlockMoveToDialog blockId={addPage.range.blockId} sourcePageId={adapter.pageId}
       workspaceId={adapter.workspaceId} pages={adapter.moveContext.pages} session={adapter.moveContext.session}

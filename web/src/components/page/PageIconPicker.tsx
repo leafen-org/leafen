@@ -41,6 +41,7 @@ export function PageIconPicker({
   returnFocusRef,
   returnFocusFromKeysOnly = false,
   leavesFocus = false,
+  givesFocusBack,
   suggestedEmojis,
   short = false,
   uploadsImage = true,
@@ -57,28 +58,26 @@ export function PageIconPicker({
   tabOrder?: readonly IconPickerTab[];
   /** The icon it is opened on, which picks the tab it opens on (openingIconTab). */
   current?: PickerCurrentIcon;
-  /** The tab it opens on where its opener names one, past that rule: a tab group's opens on its icon's kind (DesktopStripMenus.tsx). */
+  /** The tab it opens on where its opener names one, past that rule. */
   openingTab?: IconPickerTab;
   /**
    * A page's own icon: on a touch screen wider than a phone its picker opens
-   * as Notion's iPad card, "제거 · 페이지 아이콘 · 닫기" (TouchPickerCard),
+   * as a card, "제거 · 페이지 아이콘 · 닫기" (TouchPickerCard),
    * its "제거" in the card's head rather than the tab row.
    */
   pageIcon?: boolean;
   /**
    * Another icon's picker that opens as that card on a phone alone, its head
-   * naming it so: a property's, "제거 · 아이콘 · 닫기", as Notion's Android
-   * (seen 2026-12-06 at 411, its column's settings head and a new
-   * property's box alike). Wider, it is the popover its opener places.
+   * naming it so: a property's, "제거 · 아이콘 · 닫기". Wider, it is the popover its opener places.
    */
   cardTitle?: string;
   /** Whether a picked image may be uploaded as the icon: not where nothing keeps the file (a callout's, until its block holds its icon's file). */
   uploadsImage?: boolean;
   /** Emoji offered in a row of their own after the recent ones (a callout's "콜아웃"). */
   suggestedEmojis?: readonly string[];
-  /** 356px high, as Notion's picker for an icon not there yet (a callout's from "아이콘 편집"). */
+  /** 356px high, as the picker for an icon not there yet (a callout's from "아이콘 편집"). */
   short?: boolean;
-  /** Picks an emoji; without it the picker offers no emoji tab, as a property's icon picker in Notion. */
+  /** Picks an emoji; without it the picker offers no emoji tab, as a property's icon picker. */
   onPick?: (emoji: string) => void;
   onPickImage?: (url: string) => void;
   onPickCustomEmoji?: (emoji: WorkspaceCustomEmoji) => void;
@@ -90,7 +89,7 @@ export function PageIconPicker({
   placement?: "page" | "inline" | "anchored";
   /** The dialog's name when it picks something other than an icon. */
   label?: string;
-  /** Whether the emoji tab offers a random emoji, as Notion's icon picker does. */
+  /** Whether the emoji tab offers a random emoji. */
   offerRandom?: boolean;
   /**
    * Puts in the random button's emoji or built-in icon without it joining the
@@ -98,17 +97,19 @@ export function PageIconPicker({
    * card. Without it the random one is picked as any.
    */
   onShuffle?: (value: string, iconType: "emoji" | "icon") => void;
-  /** Whether an emoji added here is picked at once (an icon) or only joins the list (a reaction), as Notion's. */
+  /** Whether an emoji added here is picked at once (an icon) or only joins the list (a reaction). */
   pickAddedEmoji?: boolean;
   onLayerZIndexChange?: (value: number | undefined) => void;
   returnFocusRef?: RefObject<HTMLElement | null>;
-  /** On the page, a picker opened with the mouse leaves no focus behind, as Notion's page icon (seen 2026-11-04),
+  /** On the page, a picker opened with the mouse leaves no focus behind,
    *  in a window too (data-focus-leaves: its removal is not made up for by the window's own keeper). */
   returnFocusFromKeysOnly?: boolean;
   /** Opened by a press that gives the caret to a field opened with it (a resting margin card's reaction, which opens
    *  the card with the caret in its reply box): it takes no focus — its filter waits for a press, it holds none in —
-   *  and gives none back as it closes, as Notion's (CommentReactions useReactionPicker). */
+   * and gives none back as it closes (CommentReactions useReactionPicker). */
   leavesFocus?: boolean;
+  /** Asked as it closes: whether it gives the focus back where it was; a reaction picked by a press gives none (CommentReactions). */
+  givesFocusBack?: () => boolean;
 }) {
   const { t } = useTranslation("emojiPicker");
   const offered: Record<IconPickerTab, boolean> = { emoji: Boolean(onPick), icons: Boolean(onPickBuiltInIcon), custom: Boolean(onPickImage) };
@@ -122,12 +123,8 @@ export function PageIconPicker({
   const panelRef = useRef<HTMLDivElement>(null);
   const touchScreen = useTouchPickerCard(), phoneScreen = usePhonePickerCard();
   const touchCard = (touchScreen && pageIcon) || (phoneScreen && cardTitle !== undefined);
-  // A random pick leaves the picker open at a desk for another, as Notion's
-  // (seen 2026-11-17 in Chrome at 1440, two tabs: either tab's random, the
-  // icon changed and the picker stayed); a touch card closes after it as
-  // after any pick, as Notion's iPad (seen 2026-11-17 in Safari at 834 and
-  // 1210, two tabs ten minutes apart: either tab's random, an icon or an
-  // emoji tapped, each time the card closed with the icon in).
+  // A random pick leaves the picker open at a desk for another; a touch card closes after it as
+  // after any pick.
   const shuffle = onShuffle && ((value: string, iconType: "emoji" | "icon") => {
     onShuffle(value, iconType);
     if (touchCard) onClose();
@@ -138,27 +135,25 @@ export function PageIconPicker({
   const bodyDrawn = usePickerBodyDrawn(phoneCard);
   useFitPopoverInWindow(pickerRef, placement !== "anchored" && !touchCard);
   // One tab alone (an emoji picker only) hides the tab row; its panel then
-  // offers "제거" itself, else the row does at its right, as Notion's.
+  // offers "제거" itself, else the row does at its right.
   const tabsHidden = tabs.length === 1 && Boolean(onPick);
   const panelRemove = tabsHidden ? onRemove : undefined;
   const backdropRef = useRef<HTMLDivElement>(null);
   const keysNow = useOpenedFromKeyboard();
   const [openedFromKeys] = useState(keysNow);
-  // A phone's card takes no focus: it stays on the box or icon that opened the card, as Notion's Android (judged after
-  // the press only, no script in the page before it, on the A90's Chrome at 411 on 2026-12-06: a new property's icon
-  // box in two tabs 11 minutes apart, the focus left on "아이콘 바꾸기"; a page's icon pressed, left on it).
+  // A phone's card takes no focus: it stays on the box or icon that opened the card.
   const quietCard = leavesFocus || phoneCard;
   const layer = useOverlayLayer(true, { kind: "picker", floats: false, ref: pickerRef, onEscape: onClose, onOutsidePress: onClose,
-    restoreFocus: !leavesFocus && (!returnFocusFromKeysOnly || openedFromKeys), returnFocusRef, initialFocus: phoneCard ? "opener" : undefined });
+    restoreFocus: !leavesFocus && (!returnFocusFromKeysOnly || openedFromKeys), returnFocusRef, initialFocus: phoneCard ? "opener" : undefined,
+    shouldRestoreFocus: givesFocusBack });
   // Opened without taking the focus (leavesFocus), it gets none from React Aria's dialog either: neither its focus as it
   // mounts nor the second one half a second later, which took the picker whenever the focus had gone to the page by
-  // then — an Escape from the reply box within 0.5 s left the next key to the picker, where Notion's lands nowhere
-  // (2026-11-26, Chrome 1440, two tabs). `isEntering` is the hook's own hold on both.
+  // then — an Escape from the reply box within 0.5 s left the next key to the picker
+  // (2026-11-26). `isEntering` is the hook's own hold on both.
   const { dialogProps } = useDialog({ "aria-label": label ?? t("dialog.label"), isEntering: quietCard }, pickerRef);
   useEffect(() => { onLayerZIndexChange?.(layer.zIndex); }, [layer.zIndex, onLayerZIndexChange]);
-  // An iPad's card takes the focus itself, its filter waiting for a tap with the keyboard down, as Notion's iPad.
-  // Measured 2026-11-16 after the press only (no script in the page before it), Notion's iPad Pro 11 Safari (two tabs
-  // 11 minutes apart): "아이콘 추가" and the icon tapped, no caret in "필터", the keyboard down (Leafen the same).
+  // An iPad's card takes the focus itself, its filter waiting for a tap with the keyboard down:
+  // no caret in "필터".
   useEffect(() => { if (touchCard && !phoneCard) pickerRef.current?.focus({ preventScroll: true }); }, [touchCard, phoneCard]);
   const canUploadImageFile = hasLifecycleTrackedIconUploadTarget(uploadTarget);
 
@@ -172,7 +167,7 @@ export function PageIconPicker({
     else onPickImage?.(emoji.fileId);
   }
 
-  // A new workspace emoji is the icon at once, as Notion's (seen 2026-11-01):
+  // A new workspace emoji is the icon at once:
   // a notice that the emoji joined the workspace, and the picker closes. A
   // reaction's picker stays open with it in "사용자 지정", reacting with nothing.
   function added() {

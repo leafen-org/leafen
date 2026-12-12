@@ -105,11 +105,6 @@ func (subject organizationSettingsAuditSubject) line(
 		metadata["name"], metadata["to"] = subject.name, input.Value
 	case organizationSettingsActionAdminRoleRemove:
 		metadata["name"], metadata["from"] = subject.name, input.Value
-	case organizationSettingsActionDomainAdd, organizationSettingsActionDomainVerify, organizationSettingsActionDomainRemove:
-		metadata["name"] = target
-		if response.Domain != nil && response.Domain.Domain != "" {
-			metadata["name"] = response.Domain.Domain
-		}
 	case organizationSettingsActionWorkspaceCreationPolicy, organizationSettingsActionFeedRetention,
 		organizationSettingsActionAnalyticsRetention:
 		metadata["name"] = input.Value

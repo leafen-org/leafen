@@ -4,8 +4,8 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // An agent reads a mention's words — a title's, a cell's, a comment's, what
 // its queries filter, search and sort by — as the page Markdown it reads beside
-// them names the mention, Notion's "v2" Markdown and MCP
-// (notionMentionTargetInTrash; seen 2026-11-25 twice through Notion's API):
+// them names the mention, the "v2" Markdown and MCP
+// (notionMentionTargetInTrash):
 // a page or database its person may open, in the trash too, and its token
 // reaches, by its name; but a page in the trash itself, and a database there
 // or under a page there, which that Markdown writes by its address alone, in

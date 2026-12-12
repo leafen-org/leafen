@@ -1,6 +1,5 @@
-/* The current sprint's tasks done, as Notion's (seen 2026-11-03): 14px in
-   the faint text, a 15px ring filling blue from the top as they finish, 5
-   before the words. */
+/* The current sprint's tasks done: 14px in the faint text, a 15px ring
+   filling blue from the top as they finish, 5 before the words. */
 .progress {
   display: inline-flex;
   align-items: center;
@@ -21,6 +20,13 @@
 
 .ringDone {
   stroke: var(--accent-blue);
+}
+
+/* On the database's own page their row (the filter row's end,
+   DatabaseViewTabs.module.css) runs on to where the view's rows end, 8 past
+   the toolbar's end (PageView.module.css), "스프린트 완료" ending there. */
+:global([data-database-page="true"] [data-sprint-row]) {
+  margin-inline-end: -8px;
 }
 
 /* "스프린트 완료" 8 after them: 26px, 12 in, outlined. */
@@ -64,9 +70,9 @@
   background: var(--modal-shade);
 }
 
-/* The summary window, as Notion's (seen 2026-11-03): 400 wide, 20 in,
-   rounded 12, 14px lines; each row 24 high and 16 apart, its value at the
-   end; the two buttons the window's width, 28 high and 8 apart. */
+/* The summary window: 400 wide, 20 in, rounded 12, 14px lines; each row
+   24 high and 16 apart, its value at the end; the two buttons the
+   window's width, 28 high and 8 apart. */
 .dialog {
   position: relative;
   display: flex;
@@ -196,7 +202,11 @@ button.rowValue:focus-visible {
   outline: none;
 }
 
+/* Its ⌄ the thin chevron in a 16px box. */
 .rowValue svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
   color: var(--icon-tertiary);
 }
 

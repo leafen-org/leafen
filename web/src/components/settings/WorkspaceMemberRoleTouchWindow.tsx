@@ -7,8 +7,7 @@ import { workspaceMemberRoleName, type WorkspaceMemberRole } from "./WorkspaceMe
 import styles from "./WorkspaceMemberRoleMenu.module.css";
 
 /**
- * A role's choice on a touch screen wider than a phone, as Notion's iPad
- * (seen 2026-11-13 in iPad Safari at 1210 landscape, light): not a menu
+ * A role's choice on a touch screen wider than a phone: not a menu
  * under the button but the window in the screen's middle the touch screen's
  * settings menus open in (SettingsTouchMenuWindow) — "역할 선택" over a line
  * with its blue "완료", then the computer's rows of the role's mark, name and

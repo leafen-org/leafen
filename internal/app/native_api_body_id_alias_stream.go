@@ -7,8 +7,9 @@ import (
 	"strings"
 )
 
-// The IDs a JSON body names at its top level, and the people it names at any
-// depth (native_api_person_id_aliases.go), are read the same way however
+// The IDs a JSON body names at its top level, those it names deeper in
+// (native_api_nested_id_aliases.go), and the people it names at any depth
+// (native_api_person_id_aliases.go), are read the same way however
 // large the body is, and whether or not it says its length: a body read
 // whole before its route only up to a bound (256 KiB) left a page's ID in
 // another form unread in a larger one — a long Markdown with its pageId, a
@@ -16,8 +17,9 @@ import (
 // (2026-11-23). A body is rewritten as it is read, by whichever reader comes
 // first (a key's checks, the route): every byte passes as it came but the
 // string values of the fields resolved (nativeBodyIDAliasFields at the top
-// level, each string of a list nativeBodyIDListFields names there, and
-// nativePersonIDFields at any). Nothing more of the body is held than
+// level, each string of a list nativeBodyIDListFields names there,
+// nativeBodyNestedIDFields and the lists nativeBodyNestedIDListFields
+// names below it, and nativePersonIDFields at any). Nothing more of the body is held than
 // one piece read, one ID value (nativeBodyAliasCaptureMax) and which objects
 // and lists are open; the server keeps the body read, as it keeps every
 // request's, for the route to read it again.
@@ -40,11 +42,15 @@ const nativeBodyAliasDepthMax = 10000
 // value of each top-level field nativeBodyIDAliasFields names, and of each
 // field nativePersonIDFields names at any depth (a string, or each string of
 // a list), and each string of a top-level list nativeBodyIDListFields names,
-// becomes what resolve gives for it; with mutationID, a top-level
+// becomes what resolve gives for it; each field nativeBodyNestedIDFields
+// names below the top level, and each string of a list
+// nativeBodyNestedIDListFields names there, what nested gives (none without
+// it); with mutationID, a top-level
 // mutationId left out or empty becomes it (native_api_body_mutation_id.go).
 // A body that isn't a JSON object passes as it came.
 type nativeBodyAliasScanner struct {
 	resolve func(name, value string) string
+	nested  func(name, value string) string
 	// mutationID is the one the server made for a body that leaves its own
 	// out; topFields counts the body's keys, and mutationSeen says it named one.
 	mutationID   string
@@ -55,25 +61,31 @@ type nativeBodyAliasScanner struct {
 	done             bool
 	inString, escape bool
 	// In the innermost object: a key is next, one is being read, its value
-	// is next; and whether the key read names a field resolved, kept by name
-	// only then, or a top-level list of IDs, by the field each is resolved as.
+	// is next; and whether the key read names a field resolved, kept by the
+	// name it is resolved as only then, or a list of IDs, by the field each
+	// is resolved as — a nested one's below the top level.
 	expectKey, readingKey, valueNext bool
 	key                              []byte
 	keyName, keyList                 string
 	keyAlias, keyPerson, keyMutation bool
-	// The ID value being held, as written, and the field it resolves as.
-	capturing   bool
-	captureName string
-	captured    []byte
+	keyNested, keyListNested         bool
+	// The ID value being held, as written, the field it resolves as, and
+	// whether it is nested.
+	capturing     bool
+	captureName   string
+	captureNested bool
+	captured      []byte
 }
 
 // nativeBodyAliasFrame is an open object or array; each names the field a
 // list's strings are resolved as: the person field it is the value of, whose
-// strings are people's IDs, or the one a top-level list of IDs takes
-// (nativeBodyIDListFields).
+// strings are people's IDs, or the one a list of IDs takes
+// (nativeBodyIDListFields at the top level, nativeBodyNestedIDListFields
+// below it, which nested says).
 type nativeBodyAliasFrame struct {
 	object bool
 	each   string
+	nested bool
 }
 
 // feed appends what the piece in becomes to out.
@@ -153,9 +165,9 @@ func (s *nativeBodyAliasScanner) feed(in, out []byte) []byte {
 		}
 		i++
 		if c == '"' {
-			if name, held := s.heldValue(); held {
+			if name, nested, held := s.heldValue(); held {
 				s.capturing, s.inString, s.valueNext = true, true, false
-				s.captureName = name
+				s.captureName, s.captureNested = name, nested
 				s.captured = append(s.captured[:0], c)
 				continue
 			}
@@ -179,27 +191,29 @@ func (s *nativeBodyAliasScanner) inObject() bool {
 }
 
 // heldValue is the field a string starting now is the value of, if it is
-// one resolved: a top-level ID field's, a person field's, or an entry of a
-// person field's list or of a top-level list of IDs.
-func (s *nativeBodyAliasScanner) heldValue() (string, bool) {
+// one resolved, and whether it is nested: a top-level ID field's, a nested
+// one's, a person field's, or an entry of a person field's list or of a
+// list of IDs.
+func (s *nativeBodyAliasScanner) heldValue() (string, bool, bool) {
 	if len(s.frames) == 0 {
-		return "", false
+		return "", false, false
 	}
 	if frame := s.frames[len(s.frames)-1]; !frame.object {
-		return frame.each, frame.each != ""
+		return frame.each, frame.nested, frame.each != ""
 	}
 	if s.valueNext && s.keyMutation {
-		return nativeMutationIDField, true
+		return nativeMutationIDField, false, true
 	}
-	return s.keyName, s.valueNext && (s.keyAlias || s.keyPerson)
+	return s.keyName, s.keyNested, s.valueNext && (s.keyAlias || s.keyPerson || s.keyNested)
 }
 
 // keyRead notes whether the key just read names a field resolved: an ID
-// field or a list of IDs at the top level, a person field at any depth, or
-// the body's own mutationId where the server makes one for a body that
-// leaves it out.
+// field or a list of IDs at the top level or below it, a person field at
+// any depth, or the body's own mutationId where the server makes one for a
+// body that leaves it out.
 func (s *nativeBodyAliasScanner) keyRead() {
 	s.keyName, s.keyList, s.keyAlias, s.keyPerson, s.keyMutation = "", "", false, false, false
+	s.keyNested, s.keyListNested = false, false
 	top := len(s.frames) == 1
 	if top {
 		s.topFields++
@@ -212,7 +226,10 @@ func (s *nativeBodyAliasScanner) keyRead() {
 		// Most keys name neither, and are told so without being copied.
 		_, alias := nativeBodyIDAliasFields[string(raw)]
 		_, list := nativeBodyIDListFields[string(raw)]
-		if !alias && !list && !nativePersonIDFields[string(raw)] && !(top && s.mutationID != "" && nativeMutationIDKey(string(raw))) {
+		_, nested := nativeBodyNestedIDFields[string(raw)]
+		_, nestedList := nativeBodyNestedIDListFields[string(raw)]
+		if !alias && !list && !nested && !nestedList && !nativePersonIDFields[string(raw)] &&
+			!(top && s.mutationID != "" && nativeMutationIDKey(string(raw))) {
 			return
 		}
 		name = string(raw)
@@ -228,10 +245,15 @@ func (s *nativeBodyAliasScanner) keyRead() {
 	s.keyAlias = alias && top
 	if top {
 		s.keyList = nativeBodyIDListFields[name]
+	} else if s.nested != nil {
+		s.keyList, s.keyListNested = nativeBodyNestedIDListFields[name], true
 	}
 	s.keyPerson = nativePersonIDFields[name]
-	if s.keyAlias || s.keyPerson {
+	switch {
+	case s.keyAlias || s.keyPerson:
 		s.keyName = name
+	case !top && s.nested != nil && nativeBodyNestedIDFields[name] != "":
+		s.keyName, s.keyNested = nativeBodyNestedIDFields[name], true
 	}
 }
 
@@ -259,7 +281,7 @@ func (s *nativeBodyAliasScanner) step(c byte) {
 		if c == '[' && s.inObject() && s.valueNext && s.keyPerson {
 			frame.each = s.keyName
 		} else if c == '[' && s.inObject() && s.valueNext && s.keyList != "" {
-			frame.each = s.keyList
+			frame.each, frame.nested = s.keyList, s.keyListNested
 		}
 		s.frames = append(s.frames, frame)
 		s.expectKey, s.valueNext = c == '{', false
@@ -297,7 +319,11 @@ func (s *nativeBodyAliasScanner) resolvedValue() []byte {
 	if value == "" {
 		return s.captured
 	}
-	resolved := s.resolve(s.captureName, value)
+	resolve := s.resolve
+	if s.captureNested {
+		resolve = s.nested
+	}
+	resolved := resolve(s.captureName, value)
 	if resolved == value {
 		return s.captured
 	}

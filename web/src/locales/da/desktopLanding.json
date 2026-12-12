@@ -1,0 +1,42 @@
+{
+  "pages": "Sider",
+  "pagesKinds": "Værktøjer som Notion · Confluence · Coda",
+  "messenger": "Messenger",
+  "messengerKinds": "Værktøjer som Slack · Microsoft Teams · Discord",
+  "building": "Under opbygning",
+  "messengerBuilding": "Messengeren er under opbygning. Når den er klar, åbnes den her.",
+  "opening": "Åbner i browseren…",
+  "opened": "Åbnet i din browser.",
+  "openFailed": "Kunne ikke åbne det i din browser. Tryk igen.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "En nyere version er klar"
+  },
+  "status": {
+    "ownHere": "Denne computer er serveren · kun denne computer åbner den",
+    "ownOutside": "Denne computer er serveren · andre enheder åbner den på {{address}}",
+    "ownAway": "Denne computers server svarer ikke",
+    "server": "Forbundet til {{server}}",
+    "serverAway": "{{server}} svarer ikke. Når den svarer igen, kan du åbne den.",
+    "thisComputer": "Denne computer",
+    "choose": "Server at åbne",
+    "addServer": "Tilføj endnu en server",
+    "openOwnSpace": "Åbn mit eget område på denne computer",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} og 1 mere",
+    "moreWorkspaces_other": "{{names}} og {{count}} mere"
+  },
+  "preferences": "Denne computer",
+  "close": "Luk",
+  "handedOver": {
+    "title": "Sider åbner nu i din browser",
+    "opened_one": "Den fane, du havde åben, blev åbnet i din browser, som den var.",
+    "opened_other": "De {{count}} faner, du havde åbne, blev åbnet i din browser, som de var.",
+    "unopened_one": "En fane fra en konto, der ikke længere er logget ind i denne app, blev ikke åbnet.",
+    "unopened_other": "{{count}} faner fra konti, der ikke længere er logget ind i denne app, blev ikke åbnet.",
+    "left_one": "En side med tekst, som serveren ikke tog imod, bliver kun på denne enhed.",
+    "left_other": "{{count}} sider med tekst, som serveren ikke tog imod, bliver kun på denne enhed.",
+    "noticesMac": "Notifikationer kommer fortsat fra Leafen i menulinjen.",
+    "noticesWindows": "Notifikationer kommer fortsat fra Leafen i proceslinjens meddelelsesområde."
+  }
+}

@@ -20,10 +20,9 @@ export function shownEditorLines(root: HTMLElement | null) {
     .filter(({ rect }) => rect.height > 0);
 }
 
-// Notion draws a simple table as its own block — the grid, 8px of room over
-// it and 24px under it, where its "+" bar stands — inside an 8px frame that
-// runs across the page's whole width (seen 2026-11-20 in Chrome 1440: a
-// table block 260–414 from 278 to 1433, its own 268–406, the grid 276–382).
+// A simple table is its own block — the grid, 8px of room over it and 24px
+// under it, where its "+" bar stands — inside an 8px frame that runs across
+// the page's whole width.
 const TABLE_ROOM_ABOVE = 8;
 const TABLE_ROOM_BELOW = 24;
 
@@ -38,17 +37,15 @@ function tableRoomAt(block: HTMLElement, y: number): FrameRoomPress | null {
 }
 
 // The blocks a press beside, off their own box, is no press on — a frame
-// with nothing to type in, drawn already, not an empty row. Notion's embed
-// is a block only as wide as its frame (seen 2026-12-06 in Chrome 1440: a
-// 400px embed's block 513–913 in a row 353–1073); a picture's, a player's
-// and a bookmark's is its row's whole width, so a press beside a picture in
-// its row chooses it. Off that box — beside a narrower embed's frame, under
-// the handles in their column, in the page's margin at its height — the
-// press on the page or in a column puts the caret before or after the
-// block by the side it is on, and in a block, a toggle's, is that block's
-// press, which chooses it (seen in two tabs, a letter typed after the
-// press). Notion's file row takes no such press: a letter typed after one
-// from either margin went nowhere (seen twice), as here.
+// with nothing to type in, drawn already, not an empty row. An embed is a
+// block only as wide as its frame; a picture's, a player's and a bookmark's
+// is its row's whole width, so a press beside a picture in its row chooses
+// it. Off that box — beside a narrower embed's frame, under the handles in
+// their column, in the page's margin at its height — the press on the page
+// or in a column puts the caret before or after the block by the side it is
+// on, and in a block, a toggle's, is that block's press, which chooses it.
+// A file row takes no such press: a letter typed after one from either
+// margin goes nowhere.
 const FRAMED_BLOCKS = new Set(["embed", "image", "video", "bookmark"]);
 
 /** A framed block's own box: an embed's frame when narrower than its row, else the block's; null for any other block. */
@@ -88,7 +85,7 @@ function sideOf(block: HTMLElement, x: number): "before" | "after" {
  * under its handles — on the page or in a column. Its mousedown reaches
  * neither the engine nor the block; the press is finished by
  * pressFrameRoom. Under a table's grid, its first 8px choose the table and
- * the next 16px are its "+" bar's, as Notion's. In a block's other room —
+ * the next 16px are its "+" bar's. In a block's other room —
  * under a cell's text, beside a toggle's embed — the block takes it
  * (BlockFrame).
  */
@@ -101,22 +98,19 @@ export function pressedFrameRoom(target: Element, point: Point): FrameRoomPress 
 
 /**
  * A press in a block's room off its box. In a table's frame the caret goes
- * to the text beside the table, as Notion's (seen 2026-11-20 in Chrome 1440,
- * no script in the page before the press, a letter typed after, each twice
- * in two tabs at two times): the start of the first line after it, from
+ * to the text beside the table: the start of the first line after it, from
  * under it, over it and from the page's margin at that height. Beside a
  * framed block it goes before the block — the end of the last line before
- * it — from the side its words start on, and after it from the other, as
- * Notion's (seen 2026-12-06 in Chrome 1440 the same way: beside an embed's
- * frame and in the page's margin at an embed's, a picture's, a player's or a
- * bookmark's height). With no line that way, the nearest the other way, past
+ * it — from the side its words start on, and after it from the other
+ * (beside an embed's frame and in the page's margin at an embed's, a
+ * picture's, a player's or a bookmark's height). With no line that way, the nearest the other way, past
  * a divider between too; with no line at all, the page's title — its end when pressed past the title's
  * words, else its start — when the block is the page's own and not in an
  * editor inside a block. In the room over a table's grid the press leaves no
  * caret and chooses nothing: a letter typed then goes nowhere, the caret a
- * line had before let go too. Notion's picture, code and equation blocks
- * have no such frame: a press in their own 8px under them chooses the block
- * (seen once each), as BlockFrame's press does here.
+ * line had before let go too. Picture, code and equation blocks have no such
+ * frame: a press in their own 8px under them chooses the block, as
+ * BlockFrame's press does.
  */
 export function pressFrameRoom({ block, over, way = "after" }: FrameRoomPress, lines: readonly { field: HTMLElement }[], pageId: string, x: number) {
   if (over) {

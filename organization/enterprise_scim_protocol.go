@@ -31,7 +31,7 @@ func scimUnverifiedDomainDetail(email string) string {
 	if at := strings.LastIndexByte(email, '@'); at >= 0 {
 		domain = email[at+1:]
 	}
-	return "The domain " + domain + " isn't a verified domain of this organization; verify it under Settings, Identity, Domains first."
+	return "The domain " + domain + " isn't a verified domain of this SSO connection; a server administrator adds and verifies it on the server management page's single sign-on section first."
 }
 
 type scimOperationRequestState struct {
@@ -50,7 +50,7 @@ func serveEnterpriseSCIM(event *core.RequestEvent, operations *scimOperationRunn
 		return writeSCIMAuthenticationFailure(event, err)
 	}
 	reference := leafen.NewDiagnosticReference()
-	server, err := newEnterpriseSCIMServer(event.App, token.OrganizationID, reference)
+	server, err := newEnterpriseSCIMServer(event.App, token.ConnectionID, reference)
 	if err != nil {
 		return writeSCIMFailure(event, http.StatusServiceUnavailable, leafen.ErrorCodeSCIMUnavailable, err)
 	}
@@ -103,11 +103,13 @@ func recordSCIMOperationResponse(
 	state.retryAfter = retryAfter
 }
 
-func newEnterpriseSCIMServer(app core.App, organizationID string, reference string) (scim.Server, error) {
+// newEnterpriseSCIMServer is a connection's directory: its users are the
+// people it sent, accounts on the server, and its groups the company's.
+func newEnterpriseSCIMServer(app core.App, connectionID string, reference string) (scim.Server, error) {
 	configuration := &scim.ServiceProviderConfig{
 		AuthenticationSchemes: []scim.AuthenticationScheme{{
 			Type: scim.AuthenticationTypeOauthBearerToken, Name: "Bearer token",
-			Description: "Leafen organization-scoped SCIM token", Primary: true,
+			Description: "Leafen SSO connection's SCIM token", Primary: true,
 		}},
 		MaxResults: leafen.SCIMMaxPageSize, SupportFiltering: true, SupportPatch: true,
 	}
@@ -116,18 +118,18 @@ func newEnterpriseSCIMServer(app core.App, organizationID string, reference stri
 		ResourceTypes: []scim.ResourceType{
 			{
 				ID: optional.NewString("User"), Name: "User", Endpoint: "/Users",
-				Description: optional.NewString("Leafen organization member"),
+				Description: optional.NewString("A person of a Leafen SSO connection's directory"),
 				Schema:      schema.CoreUserSchema(),
 				Handler: &enterpriseSCIMUserHandler{
-					app: app, organizationID: organizationID, diagnosticReference: reference,
+					app: app, connectionID: connectionID, diagnosticReference: reference,
 				},
 			},
 			{
 				ID: optional.NewString("Group"), Name: "Group", Endpoint: "/Groups",
-				Description: optional.NewString("Leafen organization group"),
+				Description: optional.NewString("A Leafen company group"),
 				Schema:      schema.CoreGroupSchema(),
 				Handler: &enterpriseSCIMGroupHandler{
-					app: app, organizationID: organizationID, diagnosticReference: reference,
+					app: app, connectionID: connectionID, diagnosticReference: reference,
 				},
 			},
 		},

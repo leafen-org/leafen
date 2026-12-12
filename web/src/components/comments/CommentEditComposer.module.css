@@ -1,8 +1,6 @@
-/* One's own comment being edited, in its own line, as Notion's (seen
-   2026-11-06): the words with no box, 24px tools on the right, a line
+/* One's own comment being edited, in its own line: the words with no box, 24px tools on the right, a line
    between @ and the grey ✕ and blue ✓ in filled circles. It is the box a
-   new comment or a reply is written in (Notion's, seen 2026-12-02 at 1440
-   twice, a page's comment and a block's closed card): its 24px line stands
+   new comment or a reply is written in: its 24px line stands
    where the words' 20px line stood, its words 2 under its top, and 3 under
    it, so the comment grows by 7. The 4 over a comment's words are its own
    here; a closed card's entry gives them as its gap (MarginDiscussions). */
@@ -12,8 +10,7 @@
 }
 
 /* In a block's card beside the page, open or resting, its words and tools
-   stand in a box ringed while it has the focus, as Notion's (seen 2026-12-02
-   at 1440 dpr 1, a resting card's edit and an open card's): 4 outside the
+   stand in a box ringed while it has the focus: 4 outside the
    words on either side, so the box spans the card's words and 8 more, its
    words where they stood, its line 3.5 under its top and 3 over its foot. */
 .wrap[data-boxed] {
@@ -28,8 +25,7 @@
 }
 
 /* Its files 32 under its line's top, at the words' start: 4 between rows
-   and 4 for a file's "×", as a new comment's and a reply's (Notion's, seen
-   2026-12-02 at 1440 twice: a card 214 × 48 at the words' x). */
+   and 4 for a file's "×", as a new comment's and a reply's. */
 .wrap > [data-comment-pending-attachments] {
   margin-block-start: 8px;
 }
@@ -43,9 +39,7 @@
 
 /* Its words beside its tools while both fit on the line, the words taking
    what is left; words longer than that take the whole line and the tools go
-   to the line 4 under them, at the right, as with files — as Notion's (seen
-   2026-12-02 at 1440 dpr 1 in a resting card 250 wide: short words beside
-   the tools, two lines of words over them). */
+   to the line 4 under them, at the right, as with files. */
 .edit {
   display: flex;
   flex-wrap: wrap;
@@ -61,8 +55,7 @@
 }
 
 /* A 24px line, its words' 20px line 2 under its top (the rich field's own
-   30px is a panel's); more lines add 20 each, two lines 42, as Notion's
-   (seen 2026-12-02 at 1440 dpr 1, a resting card's edit). */
+   30px is a panel's); more lines add 20 each, two lines 42. */
 .field .words {
   min-height: 24px;
   padding-block: 2px 0;
@@ -97,9 +90,7 @@
   outline: none;
 }
 
-/* 6 from @ and from ✕ on either side, 13 between them, and 14 high, as
-   Notion's (seen 2026-12-02 at 1440 dpr 1, a resting card's edit; a page
-   comment's 13 seen the same day). */
+/* 6 from @ and from ✕ on either side, 13 between them, and 14 high. */
 .divider {
   width: 1px;
   height: 14px;

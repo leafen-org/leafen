@@ -23,6 +23,7 @@
   "cancel": "Annuleren",
   "export": "Exporteren",
   "exporting": "Aan het exporteren...",
+  "toldWhenEnded": "We sturen de downloadlink ook naar je inbox.",
   "exported": "Export gedownload",
   "printing": "Afdrukvenster geopend",
   "failed": "Kan deze pagina niet exporteren. Probeer het opnieuw.",
@@ -32,6 +33,7 @@
     "busy": "De server was bezet met ander werk, dus de pagina is niet geëxporteerd. Probeer het over een moment opnieuw.",
     "permission": "Je hebt geen toegang om deze pagina of een pagina erin te exporteren.",
     "save": "Het bestand is gemaakt, maar deze browser kon het niet opslaan. Controleer de vrije ruimte en probeer het opnieuw.",
+    "saveApp": "Het bestand is gemaakt, maar kon niet op dit apparaat worden opgeslagen. Controleer de vrije ruimte en probeer het opnieuw.",
     "reference": "Foutreferentie: {{reference}}"
   },
   "linkOutside": "Een gekoppelde database of relatie op deze pagina verwijst naar een database buiten deze pagina, dus deze pagina kan niet op zichzelf als Leafen-archief worden geëxporteerd. Gebruik 'Workspace-archief exporteren' om de pagina samen met de bron te exporteren.",

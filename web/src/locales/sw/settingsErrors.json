@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Imeshindwa kuunda ukurasa: seva haipatikani.",
   "unreachableSave": "Imeshindwa kuhifadhi mabadiliko: seva haipatikani.",
   "backend": {
+    "groupNameTaken": "Kikundi kingine tayari kina jina hili.",
     "workspaceAdminRequired": "Ruhusa ya msimamizi wa nafasi ya kazi inahitajika.",
     "workspaceOwnerRequired": "Ruhusa ya mmiliki wa nafasi ya kazi inahitajika.",
     "onlyOwnersAssignAdmin": "Ni wamiliki wa nafasi ya kazi pekee wanaoweza kugawa jukumu la msimamizi.",
     "onlyOwnersManageAdmins": "Ni wamiliki wa nafasi ya kazi pekee wanaoweza kusimamia wasimamizi.",
+    "serverOwnerOnly": "Ni mmiliki wa seva pekee anayeweza kuongeza na kuondoa wasimamizi wa seva na kuhamisha umiliki wa seva.",
+    "serverOwnerAccount": "Hii ni akaunti ya mmiliki wa seva, ambayo mmiliki wake pekee anaweza kuibadilisha.",
+    "serverOwnerNeedsAdministrator": "Umiliki wa seva unaweza kuhamishwa tu kwa msimamizi mwingine hai wa seva.",
     "onlyOwnersRemoveAdmins": "Ni wamiliki wa nafasi ya kazi pekee wanaoweza kuondoa wasimamizi.",
     "ownersCannotChangeRole": "Jukumu la mmiliki wa nafasi ya kazi haliwezi kubadilishwa hapa. Hamisha umiliki kwanza.",
     "ownersCannotBeRemoved": "Mmiliki wa nafasi ya kazi hawezi kuondolewa. Hamisha umiliki kwanza.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Wanachama wa shirika lazima watumie kikoa cha shirika kilichothibitishwa.",
     "workspaceUrlInUse": "URL hiyo ya nafasi ya kazi tayari inatumika.",
     "mcpConnectionsFull": "Umefikia kikomo cha miunganisho ya mawakala. Tenganisha muunganisho ambao hutumii tena katika Mipangilio → Vipengele → Mawakala, kisha ujaribu tena.",
-    "automationEmailOff": "Seva hii haitumi barua pepe bado, kwa hivyo hatua ya barua pepe haiwezi kuendeshwa. Msimamizi aweke barua pepe za seva katika Mipangilio → Seva → Uwasilishaji wa barua pepe, au aondoe hatua ya barua pepe; kisha uwashe uendeshaji wa kiotomatiki.",
+    "automationEmailOff": "Seva hii haitumi barua pepe bado, kwa hiyo hatua ya barua pepe haiwezi kutekelezwa. Msimamizi anaweza kusanidi barua pepe za seva katika Usimamizi wa seva → Uwasilishaji wa barua pepe, au ondoa hatua ya barua pepe; kisha washa automati.",
     "mcpConnectionHttpsRequired": "Anwani ya seva hii si HTTPS, kwa hivyo maajenti hawawezi kuunganisha nayo. Washa anwani ya umma, au fungua Leafen kwenye anwani yake ya localhost na uunganishe hapo.",
     "mcpConnectionCodesFull": "Misimbo mingi ya muunganisho bado haijatumika. Misimbo huisha baada ya dakika 10, kwa hivyo jaribu tena hivi karibuni.",
     "invitationsFull": "Mialiko mingi bado inasubiri. Ghairi baadhi kwanza.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Shirika la mtu huyu linaruhusu kuingia kwa akaunti moja (SSO) tu. Mwambie aingie kwa akaunti ya kampuni yake.",
     "permissionDenied": "Ufikiaji wako hapa hauruhusu mabadiliko haya. Omba mtu anayeweza kuhariri akupe ufikiaji.",
     "notionMigrationMovedBefore": "Hii tayari imehamishwa kwenye nafasi hii ya kazi, au inahamishwa, kwa hivyo uingizaji mpya utafanya kila ukurasa kuwa mara mbili. Ili kuleta tu mabadiliko ya Notion, bofya “Leta mabadiliko tena” kwenye uhamishaji wa awali.",
-    "deviceSignInRestricted": "Shirika lako linakuomba uingie kwa barua pepe yako, nenosiri na msimbo wa hatua mbili, si kwa msimbo wa kifaa: ingia hivyo kwenye kifaa kipya."
+    "deviceSignInRestricted": "Shirika lako linakuomba uingie kwa barua pepe yako, nenosiri na msimbo wa hatua mbili, si kwa msimbo wa kifaa: ingia hivyo kwenye kifaa kipya.",
+    "organizationDomainAdded": "Shirika hili tayari lina kikoa hiki. Hali yake inabaki kama ilivyo.",
+    "organizationDomainInvalid": "Weka jina la kikoa, kama vile example.com."
   }
 }

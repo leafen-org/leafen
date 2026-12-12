@@ -8,6 +8,7 @@
   "comment": "Şərh",
   "copiedPageLink": "Səhifə linki mübadilə buferinə kopyalandı",
   "copyLink": "Linki kopyala",
+  "shareLink": "Linki paylaş",
   "copyInviteLink": "Dəvət linkini kopyala",
   "expired": "Vaxtı keçib",
   "fullAccess": "Tam giriş",
@@ -115,12 +116,8 @@
     "settings": "Sayt ayarları"
   },
   "siteReach": {
-    "loopback": "Bu serveri yalnız Leafen-in işlədiyi kompüter aça bilir, ona görə hələ başqa heç kim onu görə bilmir.",
-    "home": "Bu server yalnız öz şəbəkəsindən açılır, ona görə hələ ondan kənardakı heç kim onu görə bilmir."
-  },
-  "webLinkBanner": {
-    "text": "Vebdə paylaşılıb: linki olan hər kəs bu səhifəyə baxa bilər.",
-    "editorsTip": "Redaktor adları bu səhifəni görə bilən hər kəsə görünə bilər."
+    "loopback": "Yalnız bu kompüterdə açılır; hələ onu başqa heç kim görmür.",
+    "home": "Yalnız bu şəbəkədə açılır; hələ onu bayırdan heç kim görmür."
   },
   "requestEdit": "Redaktə icazəsi istə",
   "editRequested": "Redaktə icazəsi istəndi",
@@ -200,6 +197,7 @@
   "restoreOptions": "İcazələrin bərpası seçimlərinə bax",
   "viewDefaults": "Standartlara bax",
   "restoreSettings": "Ayarları bərpa et",
+  "restoreShort": "Bərpa et",
   "relinkTitle": "Paylaşma ayarları yenidən əlaqələndirilsin?",
   "relinkDetail": "Bu ayarlar <page>{{title}}</page> ayarlarına qayıdır",
   "relinkMore_one": "və daha {{count}}",
@@ -363,7 +361,8 @@
     "allow": "Oxu icazəsi ver",
     "ok": "OK",
     "allowed": "Dəvət etdiyiniz hər kəs artıq bağlantılı elementləri oxuya bilər.",
-    "refused": "Bəzi elementlər onlar üçün açıla bilmədi."
+    "refused": "Bəzi elementlər onlar üçün açıla bilmədi.",
+    "unread": "Dəvət etdiyiniz hər kəsin bağlantılı elementləri aça bilib-bilmədiyini yoxlamaq mümkün olmadı. Səhifə artıq paylaşılıb."
   },
   "shareOffline": {
     "title": "Server bağlantısı yoxdur",

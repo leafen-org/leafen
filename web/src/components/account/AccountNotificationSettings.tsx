@@ -1,9 +1,10 @@
 import { SwitchMark } from "@/components/Switch";
-import { useEffect, useState } from "react";
-import { useTranslation } from "react-i18next";
+import { type ReactNode, useEffect, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { iosBrowserWithoutPush, pushSettingKeys, readDesktopPushState, turnDesktopPushOff, turnDesktopPushOn, type DesktopPushState, type PushWait } from "@/lib/desktopPush";
 import { desktopNoticesHere, phoneNoticesHere } from "@/lib/desktopNotices";
+import { safariShareInMenu } from "@/lib/openInApp";
 import type { NotificationSettings, NotificationSettingsChange, SlackNotificationState } from "@/notificationSettingsApi";
 import type { Session } from "@/types";
 import { styles } from "./accountSettingsStyles";
@@ -12,21 +13,25 @@ import { useServerAdministrator } from "@/lib/serverAdministrator";
 import { useShownChanges } from "@/lib/shownChanges";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { useWorkspaceEmailDigests } from "@/lib/workspaceEmailDigests";
+import { GuideSettingsRow, GuideWordsLink } from "@/components/GuideHelp";
 
 /**
  * Settings → Notifications: desktop push in this browser (a phone's app
  * refreshes in the background instead, and an iPhone's browser points to
  * Leafen added to the home screen, where web push comes), activity emails
  * and whether they wait until the person has been away, and the page update
- * and workspace digests. Email choices stay off while the server cannot send.
+ * and workspace digests. Email choices stay off while the server cannot send,
+ * and a digest the open workspace's owner stopped shows off and says so.
  * The Slack and email switches turn as they are pressed and are put back with
  * why if the server refuses (lib/shownChanges.ts); turning push on or off
  * waits for this browser's permission and subscription, as a device's sign-in.
- * A phone lists the emails before Slack, as Notion's in iPhone Safari (seen
- * 2026-11-14), its groups' headings left out (AccountSettingsPhone.module.css).
+ * A phone lists the emails before Slack, its groups' headings left out (AccountSettingsPhone.module.css).
  */
-export function AccountNotificationSettings({ session }: { session: Session }) {
+export function AccountNotificationSettings({ session, workspaceId = null }: { session: Session; workspaceId?: string | null }) {
   const { t } = useTranslation("workspaceSettingsDialog");
+  // The open workspace's owner may stop its digests: that switch shows off and says so, the choice kept.
+  const { digests: allowed } = useWorkspaceEmailDigests(session, workspaceId);
   const { phone: phoneScreen, touch } = useSidebarLayout(true);
   const [settings, setSettings] = useState<NotificationSettings | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +82,8 @@ export function AccountNotificationSettings({ session }: { session: Session }) {
   const iphone = /iPhone|iPad/u.test(navigator.userAgent);
   const keys = pushSettingKeys();
   const pushTitle = t(keys.title);
-  const pushDescription = push === "unsupported" ? t(iosBrowserWithoutPush() ? "notificationsPushHomeScreen" : "notificationsPushUnsupported")
+  const pushDescription = push === "unsupported" ? t(!iosBrowserWithoutPush() ? "notificationsPushUnsupported"
+    : safariShareInMenu() ? "notificationsPushHomeScreen" : "notificationsPushHomeScreenShareButton")
     : push === "denied" ? t(app ? "notificationsAppDenied" : "notificationsPushDenied")
     : phone ? `${t(keys.description)}${iphone ? ` ${t("notificationsRealtimeHomeScreen")}` : ""}`
     : t(keys.description);
@@ -115,11 +121,16 @@ export function AccountNotificationSettings({ session }: { session: Session }) {
   }
 
   const shown = settings ? { ...settings, ...pending.shown } : null;
-  const emailOff = !settings?.emailAvailable;
+  // Emails go nowhere from a server that can't send, or to an account with
+  // no address: the choices stay as they were, off to presses, and the
+  // section says why and what to do (2026-12-09: an account without an
+  // address read "we'll email you" with its switches on).
+  const noAddress = settings?.emailAddress === false;
+  const emailOff = !settings?.emailAvailable || noAddress;
   const rows: Array<{
     key: keyof NotificationSettingsChange;
     title: string;
-    description: string;
+    description: ReactNode;
     on: boolean;
     disabled: boolean;
   }> = shown ? [
@@ -140,16 +151,18 @@ export function AccountNotificationSettings({ session }: { session: Session }) {
     {
       key: "emailPageUpdates",
       title: t("notificationsEmailPageUpdates"),
-      description: t("notificationsEmailPageUpdatesDesc"),
-      on: shown.emailPageUpdates,
-      disabled: emailOff,
+      // "알림을 켜 둔" opens the guide's notification settings.
+      description: allowed?.pageUpdates === false ? t("notificationsEmailOwnerOff")
+        : <Trans t={t} i18nKey="notificationsEmailPageUpdatesDesc" components={{ guide: <GuideWordsLink place="notifications" /> }} />,
+      on: shown.emailPageUpdates && allowed?.pageUpdates !== false,
+      disabled: emailOff || allowed?.pageUpdates === false,
     },
     {
       key: "emailDigest",
       title: t("notificationsEmailDigest"),
-      description: t("notificationsEmailDigestDesc"),
-      on: shown.emailDigest,
-      disabled: emailOff,
+      description: t(allowed?.workspaceDigest === false ? "notificationsEmailOwnerOff" : "notificationsEmailDigestDesc"),
+      on: shown.emailDigest && allowed?.workspaceDigest !== false,
+      disabled: emailOff || allowed?.workspaceDigest === false,
     },
   ] : [];
 
@@ -178,8 +191,11 @@ export function AccountNotificationSettings({ session }: { session: Session }) {
   const emailSection = (
     <section className={styles.section} role="region" aria-label={t("notificationsEmailGroup")}>
       <div className={styles.sectionTitle}>{t("notificationsEmailGroup")}</div>
-      {settings && emailOff ? (
+      {settings && !settings.emailAvailable ? (
         <div className={styles.notice} data-tone="neutral">{t("notificationsEmailUnavailable")}</div>
+      ) : null}
+      {settings && noAddress ? (
+        <div className={styles.notice} data-tone="neutral" data-notification-email-address="missing">{t("notificationsEmailNoAddress")}</div>
       ) : null}
       {settings && !emailOff && !settings.emailLinks ? (
         <div className={styles.notice} data-tone="neutral">
@@ -208,12 +224,13 @@ export function AccountNotificationSettings({ session }: { session: Session }) {
   );
 
   return (
-    // In Notion's groups (seen 2026-10-11): 앱 내 알림 · 연결된 앱 · 이메일 알림;
-    // on a touch screen the first is "푸시 알림", as Notion's iPad (seen 2026-11-13).
+    // In three groups: the computer's own notifications (the push row, named for
+    // the desktop it rings on) · 연결된 앱 · 이메일 알림; on a touch screen the
+    // first is "푸시 알림".
     <div data-account-notifications aria-busy={pushBusy || !settings}>
       {error ? <div className={styles.notice} role="alert">{error}</div> : null}
-      <section className={styles.section} role="region" aria-label={t(touch ? "notificationsPushGroup" : "notificationsInAppGroup")}>
-        <div className={styles.sectionTitle}>{t(touch ? "notificationsPushGroup" : "notificationsInAppGroup")}</div>
+      <section className={styles.section} role="region" aria-label={t(touch ? "notificationsPushGroup" : "notificationsDesktopGroup")}>
+        <div className={styles.sectionTitle}>{t(touch ? "notificationsPushGroup" : "notificationsDesktopGroup")}</div>
         <div className={styles.securityRow} data-notification-setting="desktopPush" data-push-state={push ?? undefined}>
           <div className={styles.securityInstruction}>
             <strong>{pushTitle}</strong>
@@ -236,6 +253,7 @@ export function AccountNotificationSettings({ session }: { session: Session }) {
       {phoneScreen ? null : slackSection}
       {emailSection}
       {phoneScreen ? slackSection : null}
+      <GuideSettingsRow place="notifications" words="notifications" spacing="end" />
     </div>
   );
 }

@@ -24,9 +24,9 @@ export { notionEquationMarkdown };
  */
 
 /**
- * breaks: a <br> right inside a paragraph ends it, as Notion's HTML import
- * reads a page's HTML; in Notion's own export it is a line break of the
- * words, as Notion's API import has it (2026-11-13). Blocks' and words'
+ * breaks: a <br> right inside a paragraph ends it, as most pages' HTML means
+ * it; in Notion's own export it is a line break of the words, as the page
+ * had it (2026-11-13). Blocks' and words'
  * colors are read in an export alone, a heading's in any document
  * (htmlImportColors.ts), an underline in any (htmlUnderline); style is
  * that of the words being read, box how a checkbox in them reads
@@ -70,8 +70,8 @@ const FORMATTED = new Set(["A", "B", "STRONG", "I", "EM", "S", "DEL", "STRIKE"])
 export const SKIPPED_TAGS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "IFRAME", "OBJECT", "SVG", "CANVAS"]);
 
 /**
- * What a document that is no export leaves out of its words, as Notion's HTML
- * import does (seen 2026-11-13): its styles and head; a template is an
+ * What a document that is no export leaves out of its words: its styles and
+ * head; a template is an
  * element that leaves no words, and a <noscript>'s and an <object>'s words
  * are read (htmlImportLineElements.ts reads scripts, frames and drawings).
  */
@@ -112,8 +112,7 @@ export function linkText(text: string, href: string | null, context?: HtmlContex
 
 /**
  * Words apart from the spaces at their edges, which a document that is no
- * export has outside a link or a style, as Notion's HTML import has them
- * (seen 2026-11-13: "a<a> b</a>" is "a [b]").
+ * export has outside a link or a style ("a<a> b</a>" is "a [b]").
  */
 function textEdges(words: string): [string, string, string] {
   const match = /^([\s\u0001\u0002]*)([\s\S]*?)([\s\u0001\u0002]*)$/.exec(words)!;
@@ -123,9 +122,8 @@ function textEdges(words: string): [string, string, string] {
 /**
  * The addresses a link of an imported document keeps, as the importer's
  * Markdown links them (workspace_import_markdown_inline.go
- * workspaceImportMarkdownLinkTarget) and Notion's HTML import does (seen
- * 2026-11-13): web, mail and phone addresses, an anchor (#x, which Notion
- * links as about:blank#x), a path (/x) and a web address without its scheme
+ * workspaceImportMarkdownLinkTarget): web, mail and phone addresses, an
+ * anchor (#x), a path (/x) and a web address without its scheme
  * (//host/x). Any other, a relative file or a script, stays its words.
  */
 const LINKED = /^(?:https?:\/\/|mailto:|tel:|#|\/(?!\/)|\/\/[^/\s?#]+\.[^/\s?#]+(?:[/?#]|$))/i;
@@ -153,8 +151,8 @@ function imageLine(image: Element, context: HtmlContext) {
 /**
  * The block a picture, a frame or a video standing on its own makes: the
  * picture; a frame at a web address the block a pasted address of its kind
- * makes (blockTypeForPastedAssetUrl), else an embed, as Notion's HTML import
- * makes one (seen 2026-11-13: a YouTube frame is a video); a video none.
+ * makes (blockTypeForPastedAssetUrl), else an embed (a YouTube frame is a
+ * video); a video none.
  */
 function mediaLine(element: Element, context: HtmlContext) {
   if (tagOf(element) === "IMG") return imageLine(element, context);
@@ -187,7 +185,7 @@ export function inlineHtmlText(node: Node, context: HtmlContext): string {
   if (context.breaks && (isLineElement(node) || isMediaElement(node))) return lineWords(node, context.lines, escapeImportMarkdown);
   if (context.breaks && node.tagName === "TEMPLATE") return WORDS_GAP;
   if (isInlineCode(node)) {
-    // Code right after code is one with it, as Notion's import joins them.
+    // Code right after code is one with it.
     if (node.previousSibling && isInlineCode(node.previousSibling)) return "";
     const keep = context.spacing(node) === "keep";
     let joined: Element = node;
@@ -227,8 +225,8 @@ function formattedText(node: Element, inner: string, context: HtmlContext) {
 
 /**
  * An element holding nothing but spaces with a line break, in a document
- * that is no export, as Notion's HTML import reads it (seen 2026-11-13): a
- * formatted part — bold, italic, a link, a strikethrough, an underline,
+ * that is no export: a formatted part — bold, italic, a link, a
+ * strikethrough, an underline,
  * <small> — is an empty line, the spaces around it left out ("자4 <i>⏎</i>나"
  * is "자4", an empty line and "나"); a <label> or a <font> a space; a <span> a
  * line break whose sides keep their spaces (blockLines). Null for any other.
@@ -268,7 +266,7 @@ function codeFormatting(context: HtmlContext): CodeFormatting {
   };
 }
 
-/** A <q>'s words between quotation marks, single ones in another, as Notion's HTML import writes them. */
+/** A <q>'s words between quotation marks, single ones in another, as a browser shows them. */
 function quoted(q: Element, context: HtmlContext) {
   let depth = 0;
   for (let parent = q.parentElement; parent; parent = parent.parentElement) if (parent.tagName === "Q") depth += 1;
@@ -302,14 +300,13 @@ export function blockColor(element: Element | null | undefined, context: HtmlCon
  * else with their spaces collapsed as collapseWords keeps them, their edges
  * trimmed and blank ones left out — but a line holding an element that
  * leaves no words alone (WORDS_GAP: a script's line, a comment between line
- * breaks), which is an empty line, as Notion's HTML import keeps one, when
- * words stand on each side of it.
+ * breaks), which is an empty line, when words stand on each side of it.
  */
 function blockLines(text: string, spacing: HtmlSpacing) {
   const lines = text.split("\n");
   if (spacing === "keep") return keptLines(lines.map(withoutWordMarks));
   // A line break inside an element that is no formatting (a <span>) leaves the spaces on its sides as they are,
-  // and such line breaks side by side an empty line, as Notion's HTML import has them (seen 2026-11-13).
+  // and such line breaks side by side an empty line.
   const kept = lines.map((line) => ({
     words: collapseWords(line), empty: line.includes(WORDS_GAP) || /^[ \t]*\u0002[ \t\u0002]*$/.test(line),
     lead: /^\u0002+[ \t]/.test(line), tail: /[ \t]\u0002+$/.test(line),
@@ -377,8 +374,8 @@ export function paragraphBlocks(parts: Node[][], indent: number, blocks: Block[]
  * A list item's or a quote's words are what it holds before its first
  * block, or its first paragraph's when it opens with one — up to a <br>
  * that ends the paragraph, the paragraph's next parts then paragraphs under
- * it, as Notion's HTML import reads them; its other blocks are under it, as
- * a Notion export writes an item's blocks inside it (2026-11-13: a line
+ * it; its other blocks are under it, as a Notion export writes an item's
+ * blocks inside it (2026-11-13: a line
  * under a bullet ran into the bullet's words).
  */
 export function openingParts(parts: Node[], context: HtmlContext) {
@@ -397,8 +394,8 @@ export function openingParts(parts: Node[], context: HtmlContext) {
 }
 
 /**
- * A list item's own words in a document that is no export, as Notion's HTML
- * import reads them (seen 2026-11-13): its text, the inline elements that
+ * A list item's own words in a document that is no export: its text, the
+ * inline elements that
  * format it (ITEM_WORDS) and what a span holds; any other element right in
  * it after words — an <u>, a <mark>, a <label>, a <kbd>, a picture — is a
  * paragraph of its own under the item, the words after it the item's again

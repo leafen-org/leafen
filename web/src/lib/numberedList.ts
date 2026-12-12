@@ -5,9 +5,8 @@ import type { GraphBlock } from "@/contentGraph";
 // item with a start of its own counts anew from it wherever it stands; one
 // without counts on from the item before it, or from 1. An item with no
 // format of its own takes the item before it's, and the run's first one its
-// depth's, Notion's 1. → a. → i. cycle (seen 2026-11-10: 1. 2. 7. 8.; a. 2.
-// 3. 4. after picking letters for the first of four; a. e. for a start of 5
-// after "a.").
+// depth's, the 1. → a. → i. cycle (1. 2. 7. 8.; a. 2. 3. 4. after picking
+// letters for the first of four; a. e. for a start of 5 after "a.").
 
 export type NumberedListFormat = "numbers" | "letters" | "roman";
 
@@ -38,12 +37,11 @@ function letters(value: number) {
   return result;
 }
 
-// Roman numerals as Notion's marker writes them (its code, seen 2026-11-11):
-// each symbol as often as it goes in, largest first, a bar over v to m for
-// 5,000 to 1,000,000, and the subtractive pairs only below a thousand —
-// 4,000 "mmmm", 9,000 "v̄mmmm", 10,000,000 ten m̄. Notion's page stops
-// responding from about a hundred million (seen at 123,456,789: it measures
-// every marker up to the number), where Leafen writes the digits.
+// Roman numerals as a numbered list's marker writes them: each symbol as
+// often as it goes in, largest first, a bar over v to m for 5,000 to
+// 1,000,000, and the subtractive pairs only below a thousand — 4,000 "mmmm",
+// 9,000 "v̄mmmm", 10,000,000 ten m̄. From a hundred million on it writes the
+// digits, a marker that long being no help to read and slow to measure.
 const ROMAN: readonly [number, string][] = [
   [1_000_000, "m\u0304"], [500_000, "d\u0304"], [100_000, "c\u0304"], [50_000, "l\u0304"], [10_000, "x\u0304"],
   [5_000, "v\u0304"], [1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"],
@@ -66,9 +64,9 @@ function roman(value: number) {
 
 /**
  * What a typed marker counts as, read as letters ("c" 3) and as roman
- * numerals ("iv" 4); null where it is no such marker. Roman numerals count as
- * Notion's do, each letter added, or taken off before a larger one, however
- * they are written (seen 2026-11-11: "iiii." goes on after "iii." as "iv.").
+ * numerals ("iv" 4); null where it is no such marker. Roman numerals count
+ * each letter added, or taken off before a larger one, however they are
+ * written ("iiii." goes on after "iii." as "iv.").
  */
 export function numberedListMarkerValues(head: string): { letters: number | null; roman: number | null } {
   if (!/^[a-z]{1,8}$/u.test(head)) return { letters: null, roman: null };
@@ -130,14 +128,14 @@ export function numberedListRunStart(blocks: readonly GraphBlock[], block: Graph
   return runIndex(blocks).starts.get(block.id) ?? { first: block, offset: 0 };
 }
 
-// A numbered item's marker column, as Notion's (seen 2026-11-11): 24px for
-// a marker of up to three characters ("99.", "zz."), 32px for four, 42px for
-// five and the marker's own width from six ("10000."). Roman numerals stand
-// at the column's start, which is as wide as the widest numeral up to the
-// item's number: 24px, and each time a numeral comes wider than that, its
-// width and 14px more ("xiv." 38.52px, "xxviii." 53.88px) — by Notion's
-// widths of the letters at 16px. Past a hundred thousand Leafen takes the
-// numeral's own width and 14px, not counting every one before it.
+// A numbered item's marker column: 24px for a marker of up to three
+// characters ("99.", "zz."), 32px for four, 42px for five and the marker's
+// own width from six ("10000."). Roman numerals stand at the column's start,
+// which is as wide as the widest numeral up to the item's number: 24px, and
+// each time a numeral comes wider than that, its width and 14px more ("xiv."
+// 38.52px, "xxviii." 53.88px) — by the widths of the letters at 16px. Past a
+// hundred thousand Leafen takes the numeral's own width and 14px, not
+// counting every one before it.
 const ROMAN_LETTER_WIDTHS: Readonly<Record<string, number>> = { i: 3.64, v: 8.36, x: 8.08, l: 3.73, c: 8.64, d: 9.52, m: 13.61 };
 const ROMAN_COLUMN_COUNTED_TO = 100_000;
 const romanColumns: number[] = [24];

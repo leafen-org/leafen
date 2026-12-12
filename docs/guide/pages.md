@@ -89,7 +89,9 @@ parent's sharing until its own is changed
 - **Move to** (Cmd+Shift+P, or Ctrl+Shift+P) — search for a page or teamspace
   to put this page under. **Suggested** places come first, then
   **Teamspaces**; the workspace name at the foot moves it to another of your
-  workspaces. A notice says where it went, with **Visit** and **Undo**.
+  workspaces; a page with pages under it closed to you can only be
+  duplicated there, the copy bringing only the pages you can open. A notice
+  says where it went, with **Visit** and **Undo**.
   Dragging the page's row in the sidebar moves it too, by the same rule: a
   drag lights only the places the page may go, so without its full access it
   only changes its order among the pages beside it.
@@ -168,6 +170,36 @@ last edited the page, when, and how many words it has.
 On Windows and Linux, Ctrl takes the place of Cmd and Alt of Option.
 **Export** and **Import** are described in [Exporting](exporting.md) and
 [Moving from Notion](moving-from-notion.md).
+
+## Analytics
+
+**Updates & analytics** in the page menu, or the edit time at the right of
+the top bar, opens the page's side panel; its **Analytics** tab counts the
+page's views:
+
+- **Views**, with the total, over **Last 7 Days**, **Last 28 Days**, **Last
+  90 Days** or **All Time** (views are kept for a year), drawn by day;
+- **Viewers**: who opened the page and when, leaving out people who don't
+  show their view history; on a public page, how many visitors came without
+  an account;
+- **Editors**: who made the page and who edited it last.
+
+**Show your view history**, on the card above the viewers, decides for this
+page whether its editors see when you viewed it; Settings › **Preferences** ›
+**Show my view history** decides it for every page, unless the organization
+decides for everyone. People with edit or full access see a page's
+analytics; a guest of the workspace sees its updates alone.
+
+A workspace owner stops counting views in the whole workspace with Settings ›
+**General** › **Analytics** › **Save and display page view analytics**;
+**Count anonymous visitors** under it counts a public page's visitors.
+Settings › **Analytics** shows the workspace's activity and how its features
+are used.
+
+**Learn more** at the foot of the **Analytics** tab, after the card's words,
+after **Show my view history** in the preferences and under the general
+settings' switch, and after the line of Settings › **Analytics**, opens this
+section in a new tab.
 
 ## Names, limits and defaults
 

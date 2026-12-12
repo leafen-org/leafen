@@ -76,6 +76,23 @@
    ]
   }
  },
+ "addInternalConnectionSigningKey": {
+  "record": "body",
+  "records": {
+   "body": [
+    {
+     "name": "publicKey",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "keyId",
+     "type": "string"
+    }
+   ]
+  },
+  "answer": "internalConnectionResponse"
+ },
  "addMCPServiceRoute": {
   "record": "body",
   "records": {
@@ -672,6 +689,10 @@
  "appHomeScreenIconRoute": {
   "query": [
    {
+    "name": "png",
+    "type": "string"
+   },
+   {
     "name": "t",
     "type": "string"
    }
@@ -776,6 +797,9 @@
     "type": "string"
    }
   ]
+ },
+ "appRunLogRoute": {
+  "answer": "AppRunLog"
  },
  "appSelfInstallRoute": {
   "record": "AppSelfInstallInput",
@@ -1009,6 +1033,14 @@
    ]
   },
   "answer": "pageFileVersion"
+ },
+ "authorizeManagedUsers": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
  },
  "authorizeOrganizationAuditRead": {
   "query": [
@@ -1304,6 +1336,10 @@
     {
      "name": "asHeld",
      "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
+     "type": "bool"
     }
    ]
   }
@@ -1360,6 +1396,10 @@
     },
     {
      "name": "asHeld",
+     "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
      "type": "bool"
     }
    ]
@@ -1853,7 +1893,13 @@
      "required": true
     }
    ]
-  }
+  },
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
  },
  "changeNotificationStateRoute": {
   "record": "NotificationStateInput",
@@ -1890,7 +1936,13 @@
      "type": "string"
     }
    ]
-  }
+  },
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
  },
  "changeOrganizationManagedUserPolicies": {
   "record": "organizationManagedUserPolicyChange",
@@ -2169,6 +2221,22 @@
     }
    ]
   }
+ },
+ "chooseThisComputerFolder": {
+  "record": "thisComputerFolderInput",
+  "records": {
+   "thisComputerFolderInput": [
+    {
+     "name": "computer",
+     "type": "string"
+    },
+    {
+     "name": "title",
+     "type": "string"
+    }
+   ]
+  },
+  "answer": "thisComputerFolderAnswer"
  },
  "claimAdministrator": {
   "record": "AdministratorSetupInput",
@@ -3453,6 +3521,10 @@
       "90d"
      ],
      "closed": true
+    },
+    {
+     "name": "autoRotate",
+     "type": "bool"
     }
    ],
    "internalConnectionInput": [
@@ -3643,15 +3715,18 @@
    "NotionAdminTokenCreateInput": [
     {
      "name": "requestId",
-     "type": "string"
+     "type": "string",
+     "required": true
     },
     {
      "name": "label",
-     "type": "string"
+     "type": "string",
+     "required": true
     },
     {
      "name": "capabilities",
-     "type": "string[]"
+     "type": "string[]",
+     "required": true
     },
     {
      "name": "workspaceIds",
@@ -3984,18 +4059,6 @@
   },
   "answer": "personalAccessTokenCreateResponse"
  },
- "createSAMLDomain": {
-  "record": "SAMLDomainInput",
-  "records": {
-   "SAMLDomainInput": [
-    {
-     "name": "domain",
-     "type": "string"
-    }
-   ]
-  },
-  "answer": "SAMLDomain"
- },
  "createSCIMTokenRoute": {
   "record": "SCIMTokenCreateInput",
   "records": {
@@ -4322,6 +4385,10 @@
     {
      "name": "keys",
      "type": "object"
+    },
+    {
+     "name": "computer",
+     "type": "string"
     }
    ]
   }
@@ -4362,6 +4429,39 @@
    ]
   }
  },
+ "deleteAdminSsoManagedUsersEmails": {
+  "record": "AccountEmailMutationInput",
+  "records": {
+   "AccountEmailMutationInput": [
+    {
+     "name": "email",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "baseRevision",
+     "type": "string",
+     "required": true
+    }
+   ]
+  },
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ],
+  "answer": "AccountEmailState"
+ },
+ "deleteAdminSsoManagedUsersExternalWorkspaces": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ],
+  "answer": "organizationManagedUserRemoval"
+ },
  "deleteAdministratorWorkspaceFile": {
   "record": "administratorContentActionInput",
   "records": {
@@ -4400,6 +4500,9 @@
     }
    ]
   }
+ },
+ "deleteCompanyGroupRoute": {
+  "answer": "none"
  },
  "deleteCustomEmoji": {
   "record": "customEmojiDeleteInput",
@@ -4506,6 +4609,10 @@
     {
      "name": "asHeld",
      "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
+     "type": "bool"
     }
    ]
   },
@@ -4569,27 +4676,6 @@
  "deleteMCPServiceRoute": {
   "answer": "none"
  },
- "deleteOrganizationsManagedUsersEmails": {
-  "record": "AccountEmailMutationInput",
-  "records": {
-   "AccountEmailMutationInput": [
-    {
-     "name": "email",
-     "type": "string",
-     "required": true
-    },
-    {
-     "name": "baseRevision",
-     "type": "string",
-     "required": true
-    }
-   ]
-  },
-  "answer": "AccountEmailState"
- },
- "deleteOrganizationsManagedUsersExternalWorkspaces": {
-  "answer": "organizationManagedUserRemoval"
- },
  "deletePageHistoryBookmark": {
   "answer": "none"
  },
@@ -4649,6 +4735,9 @@
    ]
   }
  },
+ "deleteSSOConnectionRoute": {
+  "answer": "none"
+ },
  "deleteWebPushSubscription": {
   "record": "webPushSubscriptionInput",
   "records": {
@@ -4661,6 +4750,10 @@
     {
      "name": "keys",
      "type": "object"
+    },
+    {
+     "name": "computer",
+     "type": "string"
     }
    ]
   },
@@ -4706,9 +4799,6 @@
  "describeReplica": {
   "answer": "AdministratorReplicaResult"
  },
- "disableAdministratorWorkspacePublic": {
-  "answer": "AdministratorWorkspaceActionResult"
- },
  "disableTOTPFactorRoute": {
   "record": "AuthMFARevalidationInput",
   "records": {
@@ -4745,6 +4835,9 @@
     ]
    }
   ],
+  "answer": "none"
+ },
+ "dismissSSONoticeRoute": {
   "answer": "none"
  },
  "dismissScheduledBackupSuggestion": {
@@ -5108,6 +5201,10 @@
     },
     {
      "name": "cursor",
+     "type": "string"
+    },
+    {
+     "name": "sort",
      "type": "string"
     }
    ],
@@ -6191,7 +6288,7 @@
   },
   "answer": "mcpDeviceConnectionScreenView"
  },
- "findSAMLOrganization": {
+ "findSAMLConnection": {
   "record": "samlFindInput",
   "records": {
    "samlFindInput": [
@@ -6470,11 +6567,8 @@
  "getPagesDatabasesSprints": {
   "answer": "DatabaseSprintState"
  },
- "getSAMLManagementSnapshot": {
-  "answer": "SAMLManagementSnapshot"
- },
- "getSCIMConfiguration": {
-  "answer": "SCIMConfiguration"
+ "getSSOManagementSnapshot": {
+  "answer": "SSOManagementSnapshot"
  },
  "getScheduledBackup": {
   "answer": "AdministratorScheduledBackupResult"
@@ -6590,6 +6684,24 @@
  },
  "guestRoomTicketRoute": {
   "answer": "AppRoomTicket"
+ },
+ "handOnServerOwnership": {
+  "record": "AdministratorAccountMutationInput",
+  "records": {
+   "AdministratorAccountMutationInput": [
+    {
+     "name": "requestId",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "expectedRevision",
+     "type": "int",
+     "required": true
+    }
+   ]
+  },
+  "answer": "AdministratorAccountMutation"
  },
  "handleDatabaseDependencyEdges": {
   "record": "DatabaseDependencyEdgeRequest",
@@ -6948,14 +7060,18 @@
     {
      "name": "toPrivatePages",
      "type": "bool"
+    },
+    {
+     "name": "expectedAuthorityRevision",
+     "type": "int"
     }
    ]
   }
  },
  "itemDeletedForGood": {
-  "record": "body",
+  "record": "PagePermanentDeleteInput",
   "records": {
-   "body": [
+   "PagePermanentDeleteInput": [
     {
      "name": "requestId",
      "type": "string",
@@ -6997,6 +7113,22 @@
     {
      "name": "position",
      "type": "string"
+    },
+    {
+     "name": "expectedAuthorityRevision",
+     "type": "int"
+    },
+    {
+     "name": "preview",
+     "type": "bool"
+    },
+    {
+     "name": "acceptDroppedPropertyIds",
+     "type": "string[]"
+    },
+    {
+     "name": "omitMissingProperties",
+     "type": "bool"
     }
    ]
   }
@@ -7067,6 +7199,9 @@
   "answer": "Session"
  },
  "joinWorkspaceByEmailDomain": {},
+ "keepAppHomeScreenDrawnRoute": {
+  "answer": "none"
+ },
  "keepOwnMCPConnectionForCode": {
   "record": "mcpOwnCodeInput",
   "records": {
@@ -7140,6 +7275,9 @@
   ],
   "answer": "AdministratorAuditLog"
  },
+ "listAdministratorServices": {
+  "answer": "AdministratorServiceList"
+ },
  "listAdministratorWorkspaceFiles": {
   "query": [
    {
@@ -7148,15 +7286,6 @@
    }
   ],
   "answer": "AdministratorWorkspaceFileList"
- },
- "listAdministratorWorkspaceLog": {
-  "query": [
-   {
-    "name": "cursor",
-    "type": "string"
-   }
-  ],
-  "answer": "AdministratorWorkspaceContentLog"
  },
  "listAdministratorWorkspacePages": {
   "query": [
@@ -7171,9 +7300,6 @@
   ],
   "answer": "AdministratorWorkspacePageList"
  },
- "listAdministratorWorkspacePublic": {
-  "answer": "AdministratorWorkspacePublicList"
- },
  "listAdministratorWorkspaceStorage": {
   "query": [
    {
@@ -7182,23 +7308,6 @@
    }
   ],
   "answer": "AdministratorWorkspaceStorageList"
- },
- "listAdministratorWorkspaces": {
-  "query": [
-   {
-    "name": "cursor",
-    "type": "string"
-   },
-   {
-    "name": "id",
-    "type": "string"
-   },
-   {
-    "name": "query",
-    "type": "string"
-   }
-  ],
-  "answer": "AdministratorServerWorkspaceList"
  },
  "listAppCredentialsRoute": {
   "answer": "AppCredentialList"
@@ -7286,6 +7395,18 @@
    }
   ]
  },
+ "listCompanyGroupsRoute": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   },
+   {
+    "name": "groupId",
+    "type": "string"
+   }
+  ]
+ },
  "listConfiguredAuthProviders": {
   "answer": "AuthProviderList"
  },
@@ -7337,6 +7458,9 @@
   ],
   "answer": "DeletedDatabaseList"
  },
+ "listDesktopNoticeWorkspacesRoute": {
+  "answer": "desktopNoticeWorkspacesResponse"
+ },
  "listDesktopNoticesRoute": {
   "query": [
    {
@@ -7344,8 +7468,13 @@
     "type": "string"
    },
    {
-    "name": "workspaceId",
+    "name": "computer",
     "type": "string"
+   },
+   {
+    "name": "workspaceId",
+    "type": "string",
+    "required": true
    }
   ],
   "answer": "desktopNoticesResponse"
@@ -7410,6 +7539,27 @@
    }
   ],
   "answer": "NativeNotionMigrationList"
+ },
+ "listOrganizationAppGroupsRoute": {
+  "query": [
+   {
+    "name": "cursor",
+    "type": "string"
+   }
+  ],
+  "answer": "AppGroupList"
+ },
+ "listOrganizationAppPeopleRoute": {
+  "query": [
+   {
+    "name": "q",
+    "type": "string"
+   }
+  ],
+  "answer": "AppTenancyPeople"
+ },
+ "listOrganizationAppsRoute": {
+  "answer": "OrganizationAppList"
  },
  "listOrganizationAuditEventsRoute": {
   "query": [
@@ -7481,6 +7631,10 @@
  "listOrganizationManagedUserWorkspaces": {
   "query": [
    {
+    "name": "connection",
+    "type": "string"
+   },
+   {
     "name": "cursor",
     "type": "string"
    },
@@ -7493,6 +7647,10 @@
  },
  "listOrganizationManagedUsers": {
   "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   },
    {
     "name": "cursor",
     "type": "string"
@@ -7515,6 +7673,23 @@
    }
   ],
   "answer": "organizationManagedUsersWindow"
+ },
+ "listOrganizationWorkspaceDirectory": {
+  "query": [
+   {
+    "name": "cursor",
+    "type": "string"
+   },
+   {
+    "name": "id",
+    "type": "string"
+   },
+   {
+    "name": "query",
+    "type": "string"
+   }
+  ],
+  "answer": "AdministratorServerWorkspaceList"
  },
  "listOrganizationWorkspacesRoute": {
   "answer": "OrganizationWorkspaceList"
@@ -7831,7 +8006,8 @@
   "query": [
    {
     "name": "workspaceId",
-    "type": "string"
+    "type": "string",
+    "required": true
    }
   ],
   "answer": "workspaceUnreadResponse"
@@ -7845,8 +8021,22 @@
   ],
   "answer": "verifiedPagesResponse"
  },
- "logOutOrganizationManagedUser": {},
- "logOutOrganizationManagedUsers": {},
+ "logOutOrganizationManagedUser": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
+ },
+ "logOutOrganizationManagedUsers": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
+ },
  "loginAccount": {
   "record": "LoginInput",
   "records": {
@@ -8114,6 +8304,10 @@
     {
      "name": "moveViews",
      "type": "bool"
+    },
+    {
+     "name": "requestId",
+     "type": "string"
     }
    ]
   }
@@ -8138,6 +8332,10 @@
     },
     {
      "name": "viewId",
+     "type": "string"
+    },
+    {
+     "name": "requestId",
      "type": "string"
     }
    ]
@@ -8660,9 +8858,6 @@
       "admin_role_add",
       "admin_role_remove",
       "analytics_retention",
-      "domain_add",
-      "domain_remove",
-      "domain_verify",
       "feed_retention",
       "group_create",
       "group_delete",
@@ -9767,6 +9962,10 @@
     {
      "name": "searchAllWorkspaces",
      "type": "bool"
+    },
+    {
+     "name": "updateSeenVersion",
+     "type": "string"
     }
    ]
   }
@@ -10156,6 +10355,49 @@
   },
   "answer": "AdministratorSettings"
  },
+ "patchAdminSsoConnectionsManagedUserPolicies": {
+  "record": "organizationManagedUserPolicyChange",
+  "records": {
+   "organizationManagedUserPolicyChange": [
+    {
+     "name": "secondaryEmails",
+     "type": "string",
+     "values": [
+      "any",
+      "disabled",
+      "verified_domains"
+     ]
+    },
+    {
+     "name": "profileChanges",
+     "type": "bool"
+    },
+    {
+     "name": "externalWorkspaces",
+     "type": "bool"
+    },
+    {
+     "name": "sessionDurationHours",
+     "type": "int"
+    }
+   ]
+  }
+ },
+ "patchAdminSsoManagedUsers": {
+  "record": "organizationManagedUserChange",
+  "records": {
+   "organizationManagedUserChange": [
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "email",
+     "type": "string"
+    }
+   ]
+  }
+ },
  "patchApps": {
   "record": "AppRegistrationInput",
   "records": {
@@ -10270,49 +10512,6 @@
       "ask",
       "auto"
      ]
-    }
-   ]
-  }
- },
- "patchOrganizationsManagedUserPolicies": {
-  "record": "organizationManagedUserPolicyChange",
-  "records": {
-   "organizationManagedUserPolicyChange": [
-    {
-     "name": "secondaryEmails",
-     "type": "string",
-     "values": [
-      "any",
-      "disabled",
-      "verified_domains"
-     ]
-    },
-    {
-     "name": "profileChanges",
-     "type": "bool"
-    },
-    {
-     "name": "externalWorkspaces",
-     "type": "bool"
-    },
-    {
-     "name": "sessionDurationHours",
-     "type": "int"
-    }
-   ]
-  }
- },
- "patchOrganizationsManagedUsers": {
-  "record": "organizationManagedUserChange",
-  "records": {
-   "organizationManagedUserChange": [
-    {
-     "name": "name",
-     "type": "string"
-    },
-    {
-     "name": "email",
-     "type": "string"
     }
    ]
   }
@@ -11448,6 +11647,21 @@
    ]
   }
  },
+ "patchWorkspacesEmailDigests": {
+  "record": "body",
+  "records": {
+   "body": [
+    {
+     "name": "workspaceDigest",
+     "type": "bool"
+    },
+    {
+     "name": "pageUpdates",
+     "type": "bool"
+    }
+   ]
+  }
+ },
  "patchWorkspacesGroups": {
   "record": "workspacePermissionGroupChange",
   "records": {
@@ -11472,8 +11686,42 @@
   }
  },
  "patchWorkspacesInternalConnections": {
-  "record": "internalConnectionInput",
+  "record": "body",
   "records": {
+   "body": [
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "icon",
+     "type": "string"
+    },
+    {
+     "name": "capabilities",
+     "type": "internalConnectionCapabilitiesChange"
+    },
+    {
+     "name": "tokenLifetime",
+     "type": "string",
+     "values": [
+      "180d",
+      "1y",
+      "30d",
+      "7d",
+      "90d"
+     ],
+     "closed": true
+    },
+    {
+     "name": "applyToCurrent",
+     "type": "bool"
+    },
+    {
+     "name": "autoRotate",
+     "type": "bool"
+    }
+   ],
    "internalConnectionCapabilitiesChange": [
     {
      "name": "readContent",
@@ -11512,6 +11760,20 @@
     {
      "name": "capabilities",
      "type": "internalConnectionCapabilitiesChange"
+    }
+   ],
+   "internalConnectionLifetimeChange": [
+    {
+     "name": "tokenLifetime",
+     "type": "string"
+    },
+    {
+     "name": "applyToCurrent",
+     "type": "bool"
+    },
+    {
+     "name": "autoRotate",
+     "type": "bool"
     }
    ]
   }
@@ -11609,6 +11871,18 @@
     {
      "name": "hoverCards",
      "type": "bool"
+    }
+   ]
+  }
+ },
+ "patchWorkspacesPersonalAccessTokens": {
+  "record": "personalAccessTokenRenameInput",
+  "records": {
+   "personalAccessTokenRenameInput": [
+    {
+     "name": "name",
+     "type": "string",
+     "required": true
     }
    ]
   }
@@ -12005,6 +12279,10 @@
     },
     {
      "name": "keepText",
+     "type": "bool"
+    },
+    {
+     "name": "syncedCopiesGo",
      "type": "bool"
     }
    ],
@@ -12456,6 +12734,10 @@
     },
     {
      "name": "readOnlyForMe",
+     "type": "bool"
+    },
+    {
+     "name": "editableForMe",
      "type": "bool"
     }
    ],
@@ -13031,6 +13313,10 @@
     {
      "name": "asHeld",
      "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
+     "type": "bool"
     }
    ]
   },
@@ -13088,6 +13374,10 @@
     {
      "name": "asHeld",
      "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
+     "type": "bool"
     }
    ]
   },
@@ -13122,6 +13412,22 @@
     {
      "name": "position",
      "type": "string"
+    },
+    {
+     "name": "expectedAuthorityRevision",
+     "type": "int"
+    },
+    {
+     "name": "preview",
+     "type": "bool"
+    },
+    {
+     "name": "acceptDroppedPropertyIds",
+     "type": "string[]"
+    },
+    {
+     "name": "omitMissingProperties",
+     "type": "bool"
     }
    ]
   },
@@ -13216,6 +13522,10 @@
     },
     {
      "name": "asHeld",
+     "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
      "type": "bool"
     }
    ]
@@ -13315,6 +13625,10 @@
     {
      "name": "asHeld",
      "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
+     "type": "bool"
     }
    ]
   }
@@ -13391,6 +13705,10 @@
     },
     {
      "name": "asHeld",
+     "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
      "type": "bool"
     }
    ]
@@ -13926,6 +14244,21 @@
    ]
   }
  },
+ "postAdminBackupsThisComputerFolder": {
+  "record": "thisComputerFolderInput",
+  "records": {
+   "thisComputerFolderInput": [
+    {
+     "name": "computer",
+     "type": "string"
+    },
+    {
+     "name": "title",
+     "type": "string"
+    }
+   ]
+  }
+ },
  "postAdminProductExports": {
   "record": "InstanceProductExportInput",
   "records": {
@@ -13987,30 +14320,63 @@
    ]
   }
  },
- "postAdminWorkspacesFilesDelete": {
-  "record": "administratorContentActionInput",
+ "postAdminSsoConnectionsSamlReturn": {
+  "record": "SAMLServiceReturnInput",
   "records": {
-   "administratorContentActionInput": [
+   "SAMLServiceReturnInput": [
     {
-     "name": "requestId",
+     "name": "added",
+     "type": "bool"
+    }
+   ]
+  }
+ },
+ "postAdminSsoConnectionsScimTokens": {
+  "record": "SCIMTokenCreateInput",
+  "records": {
+   "SCIMTokenCreateInput": [
+    {
+     "name": "label",
      "type": "string",
      "required": true
     }
    ]
   }
  },
- "postAdminWorkspacesPagesDeletePermanently": {
-  "record": "administratorContentActionInput",
+ "postAdminSsoManagedUsersDeletion": {
+  "record": "body",
   "records": {
-   "administratorContentActionInput": [
+   "body": [
     {
-     "name": "requestId",
+     "name": "email",
+     "type": "string"
+    }
+   ]
+  }
+ },
+ "postAdminSsoManagedUsersEmails": {
+  "record": "AccountEmailMutationInput",
+  "records": {
+   "AccountEmailMutationInput": [
+    {
+     "name": "email",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "baseRevision",
      "type": "string",
      "required": true
     }
    ]
   },
-  "answer": "AdministratorWorkspaceActionResult"
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ],
+  "answer": "AccountEmailState"
  },
  "postAppGuestsKv": {
   "record": "AppKVRequest",
@@ -14974,6 +15340,10 @@
     {
      "name": "asHeld",
      "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
+     "type": "bool"
     }
    ]
   }
@@ -15031,6 +15401,10 @@
     {
      "name": "asHeld",
      "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
+     "type": "bool"
     }
    ]
   }
@@ -15086,6 +15460,10 @@
     },
     {
      "name": "asHeld",
+     "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
      "type": "bool"
     }
    ]
@@ -15178,6 +15556,10 @@
     {
      "name": "asHeld",
      "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
+     "type": "bool"
     }
    ]
   }
@@ -15233,6 +15615,10 @@
     },
     {
      "name": "asHeld",
+     "type": "bool"
+    },
+    {
+     "name": "omitMissingProperties",
      "type": "bool"
     }
    ]
@@ -15878,6 +16264,10 @@
     {
      "name": "description",
      "type": "string"
+    },
+    {
+     "name": "showDescription",
+     "type": "bool"
     },
     {
      "name": "required",
@@ -16906,35 +17296,6 @@
    ]
   }
  },
- "postOrganizationsManagedUsersDeletion": {
-  "record": "body",
-  "records": {
-   "body": [
-    {
-     "name": "email",
-     "type": "string"
-    }
-   ]
-  }
- },
- "postOrganizationsManagedUsersEmails": {
-  "record": "AccountEmailMutationInput",
-  "records": {
-   "AccountEmailMutationInput": [
-    {
-     "name": "email",
-     "type": "string",
-     "required": true
-    },
-    {
-     "name": "baseRevision",
-     "type": "string",
-     "required": true
-    }
-   ]
-  },
-  "answer": "AccountEmailState"
- },
  "postOrganizationsMcpGovernanceWorkspacesClients": {
   "record": "MCPGovernanceApprovedClientInput",
   "records": {
@@ -16958,15 +17319,18 @@
    "NotionAdminTokenCreateInput": [
     {
      "name": "requestId",
-     "type": "string"
+     "type": "string",
+     "required": true
     },
     {
      "name": "label",
-     "type": "string"
+     "type": "string",
+     "required": true
     },
     {
      "name": "capabilities",
-     "type": "string[]"
+     "type": "string[]",
+     "required": true
     },
     {
      "name": "workspaceIds",
@@ -16989,39 +17353,6 @@
    "NotionAdminTokenRevokeInput": [
     {
      "name": "requestId",
-     "type": "string"
-    }
-   ]
-  }
- },
- "postOrganizationsSamlDomains": {
-  "record": "SAMLDomainInput",
-  "records": {
-   "SAMLDomainInput": [
-    {
-     "name": "domain",
-     "type": "string"
-    }
-   ]
-  }
- },
- "postOrganizationsSamlReturn": {
-  "record": "SAMLServiceReturnInput",
-  "records": {
-   "SAMLServiceReturnInput": [
-    {
-     "name": "added",
-     "type": "bool"
-    }
-   ]
-  }
- },
- "postOrganizationsScimTokens": {
-  "record": "SCIMTokenCreateInput",
-  "records": {
-   "SCIMTokenCreateInput": [
-    {
-     "name": "label",
      "type": "string",
      "required": true
     }
@@ -17049,9 +17380,6 @@
       "admin_role_add",
       "admin_role_remove",
       "analytics_retention",
-      "domain_add",
-      "domain_remove",
-      "domain_verify",
       "feed_retention",
       "group_create",
       "group_delete",
@@ -17780,6 +18108,10 @@
     {
      "name": "keepText",
      "type": "bool"
+    },
+    {
+     "name": "syncedCopiesGo",
+     "type": "bool"
     }
    ],
    "GraphBlockMove": [
@@ -18231,6 +18563,10 @@
     {
      "name": "readOnlyForMe",
      "type": "bool"
+    },
+    {
+     "name": "editableForMe",
+     "type": "bool"
     }
    ],
    "GraphRowTemplateFill": [
@@ -18646,6 +18982,10 @@
     {
      "name": "moveViews",
      "type": "bool"
+    },
+    {
+     "name": "requestId",
+     "type": "string"
     }
    ]
   },
@@ -18671,6 +19011,10 @@
     },
     {
      "name": "viewId",
+     "type": "string"
+    },
+    {
+     "name": "requestId",
      "type": "string"
     }
    ]
@@ -19015,6 +19359,22 @@
     {
      "name": "position",
      "type": "string"
+    },
+    {
+     "name": "expectedAuthorityRevision",
+     "type": "int"
+    },
+    {
+     "name": "preview",
+     "type": "bool"
+    },
+    {
+     "name": "acceptDroppedPropertyIds",
+     "type": "string[]"
+    },
+    {
+     "name": "omitMissingProperties",
+     "type": "bool"
     }
    ]
   }
@@ -20335,6 +20695,10 @@
     {
      "name": "toPrivatePages",
      "type": "bool"
+    },
+    {
+     "name": "expectedAuthorityRevision",
+     "type": "int"
     }
    ]
   }
@@ -20544,6 +20908,10 @@
      "name": "requestId",
      "type": "string",
      "required": true
+    },
+    {
+     "name": "expectedAuthorityRevision",
+     "type": "int"
     }
    ]
   },
@@ -21438,6 +21806,10 @@
     },
     {
      "name": "cursor",
+     "type": "string"
+    },
+    {
+     "name": "sort",
      "type": "string"
     }
    ],
@@ -22736,6 +23108,31 @@
    ]
   }
  },
+ "postWorkspacesContentFilesDelete": {
+  "record": "administratorContentActionInput",
+  "records": {
+   "administratorContentActionInput": [
+    {
+     "name": "requestId",
+     "type": "string",
+     "required": true
+    }
+   ]
+  }
+ },
+ "postWorkspacesContentPagesDeletePermanently": {
+  "record": "administratorContentActionInput",
+  "records": {
+   "administratorContentActionInput": [
+    {
+     "name": "requestId",
+     "type": "string",
+     "required": true
+    }
+   ]
+  },
+  "answer": "AdministratorWorkspaceActionResult"
+ },
  "postWorkspacesCustomEmojis": {
   "record": "customEmojiCreateInput",
   "records": {
@@ -22827,9 +23224,9 @@
   }
  },
  "postWorkspacesDeletedPagesPurge": {
-  "record": "PagePermanentDeleteInput",
+  "record": "PageDeletedPagePurgeInput",
   "records": {
-   "PagePermanentDeleteInput": [
+   "PageDeletedPagePurgeInput": [
     {
      "name": "requestId",
      "type": "string",
@@ -23403,6 +23800,10 @@
       "90d"
      ],
      "closed": true
+    },
+    {
+     "name": "autoRotate",
+     "type": "bool"
     }
    ],
    "internalConnectionInput": [
@@ -23429,6 +23830,22 @@
      "name": "userId",
      "type": "string",
      "required": true
+    }
+   ]
+  }
+ },
+ "postWorkspacesInternalConnectionsSigningKeys": {
+  "record": "body",
+  "records": {
+   "body": [
+    {
+     "name": "publicKey",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "keyId",
+     "type": "string"
     }
    ]
   }
@@ -24499,6 +24916,12 @@
   "answer": "databasePropertyAccessPreview"
  },
  "previewOrganizationManagedUserDeletion": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ],
   "answer": "managedUserDeletionPreview"
  },
  "previewWorkspaceDeletion": {
@@ -24713,6 +25136,10 @@
      "name": "keys",
      "type": "object",
      "required": true
+    },
+    {
+     "name": "computer",
+     "type": "string"
     }
    ]
   }
@@ -24746,6 +25173,23 @@
     {
      "name": "administrator",
      "type": "bool"
+    }
+   ]
+  }
+ },
+ "putAdminAccountsOwner": {
+  "record": "AdministratorAccountMutationInput",
+  "records": {
+   "AdministratorAccountMutationInput": [
+    {
+     "name": "requestId",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "expectedRevision",
+     "type": "int",
+     "required": true
     }
    ]
   }
@@ -25211,6 +25655,107 @@
     }
    ]
   }
+ },
+ "putAdminSsoConnectionsSaml": {
+  "record": "SAMLConfigurationInput",
+  "records": {
+   "SAMLConfigurationInput": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "issuer",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "loginUrl",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "certificate",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "allowIdpInitiated",
+     "type": "bool"
+    },
+    {
+     "name": "enforcement",
+     "type": "string",
+     "values": [
+      "optional",
+      "required_for_all_members",
+      "required_for_verified_domains"
+     ],
+     "closed": true
+    },
+    {
+     "name": "emailAttribute",
+     "type": "string"
+    },
+    {
+     "name": "accountCreation",
+     "type": "string"
+    }
+   ]
+  }
+ },
+ "putAdminSsoConnectionsScim": {
+  "record": "SCIMConfigurationInput",
+  "records": {
+   "SCIMConfigurationInput": [
+    {
+     "name": "enabled",
+     "type": "bool"
+    },
+    {
+     "name": "provisioningMode",
+     "type": "string",
+     "values": [
+      "scim_v2"
+     ],
+     "required": true,
+     "closed": true
+    },
+    {
+     "name": "deprovisionAction",
+     "type": "string",
+     "values": [
+      "deactivate"
+     ],
+     "required": true,
+     "closed": true
+    }
+   ]
+  }
+ },
+ "putAdminSsoManagedUsersEmails": {
+  "record": "AccountEmailMutationInput",
+  "records": {
+   "AccountEmailMutationInput": [
+    {
+     "name": "email",
+     "type": "string",
+     "required": true
+    },
+    {
+     "name": "baseRevision",
+     "type": "string",
+     "required": true
+    }
+   ]
+  },
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ],
+  "answer": "AccountEmailState"
  },
  "putAdminTunnel": {
   "record": "serverTunnelInput",
@@ -25684,6 +26229,40 @@
    ]
   }
  },
+ "putOrganizationsAppsGrant": {
+  "record": "OrganizationAppGrant",
+  "records": {
+   "OrganizationAppGrant": [
+    {
+     "name": "everyone",
+     "type": "bool"
+    },
+    {
+     "name": "userIds",
+     "type": "string[]"
+    },
+    {
+     "name": "groupIds",
+     "type": "string[]"
+    }
+   ]
+  }
+ },
+ "putOrganizationsAppsSettings": {
+  "record": "OrganizationAppSettingsInput",
+  "records": {
+   "OrganizationAppSettingsInput": [
+    {
+     "name": "strict",
+     "type": "bool"
+    },
+    {
+     "name": "overseen",
+     "type": "bool"
+    }
+   ]
+  }
+ },
  "putOrganizationsAuditRetention": {
   "record": "AuditRetentionUpdateInput",
   "records": {
@@ -25751,24 +26330,6 @@
    ]
   }
  },
- "putOrganizationsManagedUsersEmails": {
-  "record": "AccountEmailMutationInput",
-  "records": {
-   "AccountEmailMutationInput": [
-    {
-     "name": "email",
-     "type": "string",
-     "required": true
-    },
-    {
-     "name": "baseRevision",
-     "type": "string",
-     "required": true
-    }
-   ]
-  },
-  "answer": "AccountEmailState"
- },
  "putOrganizationsMcpGovernanceWorkspaces": {
   "record": "MCPGovernancePolicyInput",
   "records": {
@@ -25776,87 +26337,6 @@
     {
      "name": "enabled",
      "type": "bool"
-    }
-   ]
-  }
- },
- "putOrganizationsSaml": {
-  "record": "SAMLConfigurationInput",
-  "records": {
-   "SAMLConfigurationInput": [
-    {
-     "name": "enabled",
-     "type": "bool"
-    },
-    {
-     "name": "issuer",
-     "type": "string",
-     "required": true
-    },
-    {
-     "name": "loginUrl",
-     "type": "string",
-     "required": true
-    },
-    {
-     "name": "certificate",
-     "type": "string",
-     "required": true
-    },
-    {
-     "name": "allowIdpInitiated",
-     "type": "bool"
-    },
-    {
-     "name": "enforcement",
-     "type": "string",
-     "values": [
-      "optional",
-      "required_for_all_members",
-      "required_for_verified_domains"
-     ],
-     "closed": true
-    },
-    {
-     "name": "emailAttribute",
-     "type": "string"
-    },
-    {
-     "name": "linkedWorkspaceId",
-     "type": "string"
-    },
-    {
-     "name": "accountCreation",
-     "type": "string"
-    }
-   ]
-  }
- },
- "putOrganizationsScim": {
-  "record": "SCIMConfigurationInput",
-  "records": {
-   "SCIMConfigurationInput": [
-    {
-     "name": "enabled",
-     "type": "bool"
-    },
-    {
-     "name": "provisioningMode",
-     "type": "string",
-     "values": [
-      "scim_v2"
-     ],
-     "required": true,
-     "closed": true
-    },
-    {
-     "name": "deprovisionAction",
-     "type": "string",
-     "values": [
-      "deactivate"
-     ],
-     "required": true,
-     "closed": true
     }
    ]
   }
@@ -26716,6 +27196,17 @@
    ]
   }
  },
+ "putWorkspacesServerSignInArrivals": {
+  "record": "SSOArrivalInput",
+  "records": {
+   "SSOArrivalInput": [
+    {
+     "name": "workspaceId",
+     "type": "string"
+    }
+   ]
+  }
+ },
  "putWorkspacesSidebarLayout": {
   "record": "SidebarLayout",
   "records": {
@@ -27492,6 +27983,14 @@
  "readDatabaseShareWindow": {
   "query": [
    {
+    "name": "permissionCursor",
+    "type": "string"
+   },
+   {
+    "name": "principalCursor",
+    "type": "string"
+   },
+   {
     "name": "summary",
     "type": "string",
     "values": [
@@ -27600,7 +28099,18 @@
     "type": "string"
    },
    {
+    "name": "opened",
+    "type": "string",
+    "values": [
+     "1"
+    ]
+   },
+   {
     "name": "q",
+    "type": "string"
+   },
+   {
+    "name": "view",
     "type": "string"
    }
   ]
@@ -27680,6 +28190,12 @@
   "answer": "AuthMFAState"
  },
  "readManagedUserEmails": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ],
   "answer": "AccountEmailState"
  },
  "readNetworkProxy": {
@@ -27861,7 +28377,8 @@
   "query": [
    {
     "name": "ids",
-    "type": "string"
+    "type": "string",
+    "required": true
    }
   ],
   "answer": "PageBlockLastEdit"
@@ -28041,12 +28558,27 @@
  "readPageShareLinkedClosed": {
   "query": [
    {
-    "name": "principal",
+    "name": "cursor",
     "type": "string"
+   },
+   {
+    "name": "principal",
+    "type": "string",
+    "required": true
    }
   ]
  },
  "readPageTrashLegalHolds": {
+  "query": [
+   {
+    "name": "databaseId",
+    "type": "string"
+   },
+   {
+    "name": "pageId",
+    "type": "string"
+   }
+  ],
   "answer": "TrashLegalHolds"
  },
  "readPageTrashList": {
@@ -28508,6 +29040,15 @@
    }
   ]
  },
+ "readThisComputerFolders": {
+  "query": [
+   {
+    "name": "computer",
+    "type": "string"
+   }
+  ],
+  "answer": "thisComputerFoldersAnswer"
+ },
  "readURLMetadata": {
   "record": "UrlMetadataRequest",
   "records": {
@@ -28575,6 +29116,9 @@
    }
   ],
   "answer": "workspaceConnectionPoliciesResponse"
+ },
+ "readWorkspaceEmailDigests": {
+  "answer": "workspaceEmailDigests"
  },
  "readWorkspaceGuestDirectory": {
   "query": [
@@ -28698,6 +29242,9 @@
    }
   ],
   "answer": "WorkspaceSearchHighlightsResponse"
+ },
+ "readWorkspaceServerSignIn": {
+  "answer": "ServerSignInState"
  },
  "rebuildWorkspaceSearch": {
   "record": "WorkspaceSearchRebuildInput",
@@ -29095,6 +29642,14 @@
  "removeMCPGovernanceClientRoute": {
   "answer": "MCPGovernancePolicy"
  },
+ "removeOrganizationManagedUserFromExternalWorkspaces": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
+ },
  "removePageVisitsRoute": {
   "record": "PageVisitsRemoveInput",
   "records": {
@@ -29107,6 +29662,9 @@
    ]
   },
   "answer": "PageVisitsRemoved"
+ },
+ "removeServerDomainRoute": {
+  "answer": "none"
  },
  "removeWorkspaceAllowedEmailDomain": {
   "answer": "workspaceAllowedEmailDomainsResponse"
@@ -29161,6 +29719,19 @@
    ]
   },
   "answer": "MCPGovernancePolicy"
+ },
+ "renamePersonalAccessToken": {
+  "record": "personalAccessTokenRenameInput",
+  "records": {
+   "personalAccessTokenRenameInput": [
+    {
+     "name": "name",
+     "type": "string",
+     "required": true
+    }
+   ]
+  },
+  "answer": "personalAccessTokenResponse"
  },
  "renewInternalConnectionToken": {
   "record": "body",
@@ -29412,8 +29983,25 @@
   },
   "answer": "AdministratorAccountMutation"
  },
- "resetOrganizationManagedUserPassword": {},
- "resetOrganizationManagedUserPasswords": {},
+ "resetOrganizationManagedUserPassword": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
+ },
+ "resetOrganizationManagedUserPasswords": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
+ },
+ "restartForWaitingRestore": {
+  "answer": "AdministratorScheduledBackupResult"
+ },
  "restoreAppRoute": {
   "answer": "AppInstall"
  },
@@ -29432,7 +30020,14 @@
  "restoreDeletedDatabase": {
   "answer": "DeletedDatabaseRestored"
  },
- "restoreOrganizationManagedUser": {},
+ "restoreOrganizationManagedUser": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
+ },
  "restorePageHistoryVersionRoute": {
   "record": "PageHistoryRestoreRequest",
   "records": {
@@ -29596,6 +30191,9 @@
  "revokeAuthSession": {
   "answer": "none"
  },
+ "revokeInternalConnectionSigningKey": {
+  "answer": "internalConnectionResponse"
+ },
  "revokeMCPConnection": {},
  "revokeMyAppGuestLinkRoute": {
   "query": [
@@ -29612,7 +30210,8 @@
    "NotionAdminTokenRevokeInput": [
     {
      "name": "requestId",
-     "type": "string"
+     "type": "string",
+     "required": true
     }
    ]
   },
@@ -29631,6 +30230,15 @@
   "answer": "none"
  },
  "revokeSwitcherKeyRoute": {
+  "query": [
+   {
+    "name": "reason",
+    "type": "string",
+    "values": [
+     "signed-out"
+    ]
+   }
+  ],
   "answer": "none"
  },
  "revokeViewLink": {
@@ -29782,6 +30390,10 @@
     {
      "name": "searchAllWorkspaces",
      "type": "bool"
+    },
+    {
+     "name": "updateSeenVersion",
+     "type": "string"
     }
    ]
   },
@@ -30744,6 +31356,10 @@
      "name": "keys",
      "type": "object",
      "required": true
+    },
+    {
+     "name": "computer",
+     "type": "string"
     }
    ]
   },
@@ -30758,7 +31374,13 @@
      "type": "string"
     }
    ]
-  }
+  },
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
  },
  "searchEveryWorkspace": {
   "query": [
@@ -30814,9 +31436,7 @@
     "type": "string",
     "values": [
      "true"
-    ],
-    "required": true,
-    "closed": true
+    ]
    },
    {
     "name": "indexCursor",
@@ -30840,9 +31460,7 @@
     "type": "string",
     "values": [
      "true"
-    ],
-    "required": true,
-    "closed": true
+    ]
    }
   ]
  },
@@ -30987,6 +31605,17 @@
    }
   ],
   "answer": "DatabaseUniqueIDState"
+ },
+ "serveFormDocument": {
+  "query": [
+   {
+    "name": "embed",
+    "type": "string",
+    "values": [
+     "1"
+    ]
+   }
+  ]
  },
  "serveFormPlaceSearch": {
   "record": "formPlaceSearchInput",
@@ -31141,7 +31770,13 @@
     {
      "name": "user_interaction_type",
      "type": "string[]",
-     "required": true
+     "values": [
+      "page.created",
+      "page.edited",
+      "page.viewed"
+     ],
+     "required": true,
+     "closed": true
     },
     {
      "name": "description",
@@ -31190,7 +31825,13 @@
     {
      "name": "user_interaction_type",
      "type": "string[]",
-     "required": true
+     "values": [
+      "page.created",
+      "page.edited",
+      "page.viewed"
+     ],
+     "required": true,
+     "closed": true
     },
     {
      "name": "description",
@@ -32647,6 +33288,10 @@
      "name": "parent",
      "type": "notionPageParentRequest",
      "required": true
+    },
+    {
+     "name": "missing_properties",
+     "type": "string"
     }
    ],
    "notionPageParentRequest": [
@@ -33727,6 +34372,42 @@
   },
   "answer": "MCPServiceToolSetting"
  },
+ "setOrganizationAppGrantRoute": {
+  "record": "OrganizationAppGrant",
+  "records": {
+   "OrganizationAppGrant": [
+    {
+     "name": "everyone",
+     "type": "bool"
+    },
+    {
+     "name": "userIds",
+     "type": "string[]"
+    },
+    {
+     "name": "groupIds",
+     "type": "string[]"
+    }
+   ]
+  },
+  "answer": "OrganizationApp"
+ },
+ "setOrganizationAppSettingsRoute": {
+  "record": "OrganizationAppSettingsInput",
+  "records": {
+   "OrganizationAppSettingsInput": [
+    {
+     "name": "strict",
+     "type": "bool"
+    },
+    {
+     "name": "overseen",
+     "type": "bool"
+    }
+   ]
+  },
+  "answer": "OrganizationAppSettings"
+ },
  "setOwnMCPTokenHandsAllOver": {
   "record": "mcpHandsAllOverInput",
   "records": {
@@ -33824,7 +34505,7 @@
     }
    ]
   },
-  "answer": "SAMLManagementSnapshot"
+  "answer": "SSOManagementSnapshot"
  },
  "setStandbyAutoTakeover": {
   "record": "AdministratorReplicationInput",
@@ -33848,6 +34529,18 @@
     }
    ]
   }
+ },
+ "setWorkspaceSSOArrival": {
+  "record": "SSOArrivalInput",
+  "records": {
+   "SSOArrivalInput": [
+    {
+     "name": "workspaceId",
+     "type": "string"
+    }
+   ]
+  },
+  "answer": "ServerSignInState"
  },
  "signInAfterSetupRestore": {
   "record": "setupRestoreSignInInput",
@@ -34021,6 +34714,10 @@
     {
      "name": "toPrivatePages",
      "type": "bool"
+    },
+    {
+     "name": "expectedAuthorityRevision",
+     "type": "int"
     }
    ]
   },
@@ -34184,7 +34881,25 @@
  "stopNotionMigrationScanRoute": {
   "answer": "NativeNotionMigration"
  },
- "suspendOrganizationManagedUser": {},
+ "suspendOrganizationManagedUser": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
+ },
+ "switcherKeyRevokeReason": {
+  "query": [
+   {
+    "name": "reason",
+    "type": "string",
+    "values": [
+     "signed-out"
+    ]
+   }
+  ]
+ },
  "syncNotificationActivitiesRoute": {
   "record": "NotificationActivitySyncInput",
   "records": {
@@ -34349,7 +35064,14 @@
    }
   ]
  },
- "unsuspendOrganizationManagedUser": {},
+ "unsuspendOrganizationManagedUser": {
+  "query": [
+   {
+    "name": "connection",
+    "type": "string"
+   }
+  ]
+ },
  "updateAccountHistoryPolicyRoute": {
   "record": "AccountHistoryPolicyInput",
   "records": {
@@ -35562,8 +36284,42 @@
   "answer": "EventWebhook"
  },
  "updateInternalConnection": {
-  "record": "internalConnectionInput",
+  "record": "body",
   "records": {
+   "body": [
+    {
+     "name": "name",
+     "type": "string"
+    },
+    {
+     "name": "icon",
+     "type": "string"
+    },
+    {
+     "name": "capabilities",
+     "type": "internalConnectionCapabilitiesChange"
+    },
+    {
+     "name": "tokenLifetime",
+     "type": "string",
+     "values": [
+      "180d",
+      "1y",
+      "30d",
+      "7d",
+      "90d"
+     ],
+     "closed": true
+    },
+    {
+     "name": "applyToCurrent",
+     "type": "bool"
+    },
+    {
+     "name": "autoRotate",
+     "type": "bool"
+    }
+   ],
    "internalConnectionCapabilitiesChange": [
     {
      "name": "readContent",
@@ -35602,6 +36358,20 @@
     {
      "name": "capabilities",
      "type": "internalConnectionCapabilitiesChange"
+    }
+   ],
+   "internalConnectionLifetimeChange": [
+    {
+     "name": "tokenLifetime",
+     "type": "string"
+    },
+    {
+     "name": "applyToCurrent",
+     "type": "bool"
+    },
+    {
+     "name": "autoRotate",
+     "type": "bool"
     }
    ]
   },
@@ -37410,10 +38180,6 @@
      "type": "string"
     },
     {
-     "name": "linkedWorkspaceId",
-     "type": "string"
-    },
-    {
      "name": "accountCreation",
      "type": "string"
     }
@@ -37548,6 +38314,9 @@
   },
   "answer": "AdministratorScheduledBackupResult"
  },
+ "updateServerVersionUpgrade": {
+  "answer": "serverUpdateAnswer"
+ },
  "updateViewDisplayPolicyRoute": {
   "record": "ViewDisplayPolicyInput",
   "records": {
@@ -37570,6 +38339,22 @@
    ]
   },
   "answer": "ViewDisplayPolicy"
+ },
+ "updateWorkspaceEmailDigests": {
+  "record": "body",
+  "records": {
+   "body": [
+    {
+     "name": "workspaceDigest",
+     "type": "bool"
+    },
+    {
+     "name": "pageUpdates",
+     "type": "bool"
+    }
+   ]
+  },
+  "answer": "workspaceEmailDigests"
  },
  "updateWorkspaceRestriction": {
   "record": "workspaceRestrictionInput",
@@ -37647,9 +38432,7 @@
   },
   "answer": "internalConnectionWebhookResponse"
  },
- "verifySAMLDomainRoute": {
-  "answer": "SAMLDomain"
- },
+ "verifyServerDomainRoute": {},
  "waitForPageTextStored": {
   "record": "body",
   "records": {

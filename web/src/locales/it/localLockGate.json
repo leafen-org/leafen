@@ -7,5 +7,8 @@
   "continueOnlineHint": "\"Continua solo online\" mantiene crittografate le modifiche offline bloccate su questo dispositivo: restano su questo dispositivo e non verranno sincronizzate finché non le sblocchi con la passphrase corretta.",
   "wrongPassphrase": "Questa passphrase non è corretta",
   "unsupportedBrowser": "Il blocco locale non è disponibile in questo browser",
-  "unsupportedBrowserApp": "Il blocco locale non è disponibile in questa app"
+  "unsupportedBrowserApp": "Il blocco locale non è disponibile in questa app",
+  "awayHint": "Al momento non è possibile raggiungere il server. In modalità solo online non si apre alcuna pagina finché non torna raggiungibile.",
+  "onlineOnlyAwayTitle": "Questa scheda è solo online",
+  "onlineOnlyAway": "Non viene mostrato nulla finché il server non è raggiungibile. Sblocca per aprire le pagine salvate su questo dispositivo."
 }

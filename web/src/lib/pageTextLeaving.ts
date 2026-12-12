@@ -3,6 +3,7 @@ import { newId } from "./ids";
 import { localEncryptionMode } from "./localLock";
 import { leavingOverflow, leavingTextListName as storageName } from "./nativeLeavingOverflow";
 import { appendYgoRecoveryUpdate, replayYgoRecoveryUpdates as replayKeptCopy } from "./ygoRecoveryLog";
+import { openWrittenDown, prepareWrittenDownSeal, sealWrittenDown, writtenDownSealed } from "./writtenDownSeal";
 
 /*
  * A page's own text this tab wrote and hadn't put in the page's copy here
@@ -21,7 +22,9 @@ import { appendYgoRecoveryUpdate, replayYgoRecoveryUpdates as replayKeptCopy } f
  * Written down and in the copy too, it is the same text twice, which the
  * page takes once. (A line typed after Enter, the page reloaded at once, was
  * gone 3 times in 8: its block came back empty.) Under the passphrase lock
- * nothing is written down as it is: such text waits for the copy, as before.
+ * nothing is written down as it is: such text waits for the copy, as before;
+ * under the device's own key it is written down sealed, as the copy is
+ * (writtenDownSeal.ts).
  * Text more than the list carries, or with no room left for it, is kept in
  * IndexedDB as a change written down so is (nativeLeavingOverflow.ts), named
  * in the list (2026-12-06: the words of 30,000 lines pasted, the tab closed
@@ -53,12 +56,17 @@ function bytesOf(text: string): Uint8Array {
   return bytes;
 }
 
-/** Writes down a page's own text as the page goes, at once, whatever its size; false when it can't be (the lock, no storage). */
+// What a page's text written down is sealed to: that page of that account.
+const sealedTo = (userId: string, pageId: string) => JSON.stringify(["leafen-written-down-text", userId, pageId]);
+
+/** Writes down a page's own text as the page goes, at once, whatever its size; false when it can't be (the lock, no key yet, no storage). */
 export function writeDownPageText(userId: string, pageId: string, update: Uint8Array): boolean {
-  if (typeof localStorage === "undefined" || localEncryptionMode() === "passphrase") return false;
+  if (typeof localStorage === "undefined" || localEncryptionMode(userId) === "passphrase") return false;
   try {
+    const sealed = sealWrittenDown(userId, sealedTo(userId, pageId), update);
+    if (sealed === null) return false;
     const written = readWrittenDown(userId);
-    const text = bytesToBase64(update);
+    const text = sealed === "clear" ? bytesToBase64(update) : sealed;
     const listed = (entry: string) => JSON.stringify({ ...written, [pageId]: [...(written[pageId] ?? []), entry] });
     const raw = listed(text);
     if (raw.length <= WRITTEN_DOWN_MOST) {
@@ -136,18 +144,24 @@ function keepWrittenDown(userId: string, pageId: string): Promise<boolean> {
     if (typeof localStorage === "undefined") return false;
     const texts = readWrittenDown(userId)[pageId];
     if (!texts?.length) return false;
+    // A sealed one that doesn't open here now stays written down.
+    const unopened: string[] = [];
     for (const entry of texts) {
       const text = await entryText(userId, entry);
-      if (text !== null) await appendYgoRecoveryUpdate(userId, pageId, bytesOf(text), true);
+      if (text === null) continue;
+      const bytes = writtenDownSealed(text) ? await openWrittenDown(userId, sealedTo(userId, pageId), text) : bytesOf(text);
+      if (bytes) await appendYgoRecoveryUpdate(userId, pageId, bytes, true);
+      else unopened.push(entry);
     }
+    const moved = texts.filter((text) => !unopened.includes(text));
     const now = readWrittenDown(userId);
-    const left = (now[pageId] ?? []).filter((text) => !texts.includes(text));
+    const left = (now[pageId] ?? []).filter((text) => !moved.includes(text));
     if (left.length) now[pageId] = left;
     else delete now[pageId];
     if (Object.keys(now).length) localStorage.setItem(storageName(userId), JSON.stringify(now));
     else localStorage.removeItem(storageName(userId));
-    dropElsewhere(userId, texts);
-    return true;
+    dropElsewhere(userId, moved);
+    return moved.length > 0;
   }).catch(() => false).finally(() => { moving.delete(name); });
   moving.set(name, move);
   return move;
@@ -172,6 +186,8 @@ const WRITTEN_ELSEWHERE_MS = 1_000;
  */
 export function hearPageTextLeft(userId: string, pageId: string, take: () => void): () => void {
   if (typeof window === "undefined") return () => undefined;
+  // The key the page's text is written down sealed with is made ready as the page opens (writtenDownSeal.ts).
+  prepareWrittenDownSeal(userId);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const heard = (event: StorageEvent) => {
     if (event.key !== storageName(userId) || !event.newValue) return;
@@ -191,8 +207,8 @@ export function hearPageTextLeft(userId: string, pageId: string, take: () => voi
   };
 }
 
-/** Reads a page's copy here (ygoRecoveryLog.ts), with the text written down as it last went put in it first. */
-export async function replayYgoRecoveryUpdates(userId: string, pageId: string, apply: (update: Uint8Array) => void): Promise<void> {
+/** Reads a page's copy here (ygoRecoveryLog.ts), with the text written down as it last went put in it first; whether compacting it would change it. */
+export async function replayYgoRecoveryUpdates(userId: string, pageId: string, apply: (update: Uint8Array) => void): Promise<boolean> {
   await keepWrittenDown(userId, pageId);
   return replayKeptCopy(userId, pageId, apply);
 }

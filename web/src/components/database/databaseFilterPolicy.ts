@@ -23,15 +23,14 @@ const NUMBER_SIGNS: Partial<Record<FilterOperator, string>> = {
 };
 
 /**
- * A rule's list of properties searches them ("속성을 검색하세요") from seven on, as Notion's: its desktop list (seen
- * 2026-11-16 at 1440: six had none, seven and eight had it) and its phone's "속성" screen (seen 2026-12-02 on a Galaxy
- * A90 at 411, Chrome's page and Notion's app: six had none, seven had it).
+ * A rule's list of properties searches them ("속성을 검색하세요") from seven on: its desktop list and its phone's "속성"
+ * screen. A rollup's relation and target lists do the same (PropertyTypeConfig).
  */
 export const RULE_PROPERTY_SEARCH_FROM = 7;
 
 /** Formula comparisons and value inputs use the formula owner's scalar type. */
 export function filterPropertyForComparison(prop: DbProperty, properties: readonly DbProperty[] = [], visited = new Set<string>()): DbProperty {
-  // A verification filters as a list of its states, as Notion's (seen 2026-11-05).
+  // A verification filters as a list of its states.
   if (prop.type === "verification") {
     const options = [
       { id: "verified", name: i18next.t("tableView:verificationFilterVerified"), color: "default" },
@@ -44,7 +43,7 @@ export function filterPropertyForComparison(prop: DbProperty, properties: readon
   const rolled = prop.type === "rollup" ? prop.config?.rollupFilterTarget : undefined;
   if (rolled) return { ...filterPropertyForComparison(rolled), id: prop.id, name: prop.name, databaseId: prop.databaseId };
   // A rollup's date filters as a date, its range by its start or end ("시작일 ⌄"), its earliest or
-  // latest day by the one day it is, as Notion's (seen 2026-11-11).
+  // latest day by the one day it is.
   const rollupFunction = prop.type === "rollup" ? String(prop.config?.rollupFunction ?? "") : "";
   if (DATE_ROLLUP_FUNCTIONS.has(rollupFunction)) {
     return { ...prop, type: "date", config: { ...prop.config, ...(rollupFunction === "date_range" ? {} : { dateFilterOneDay: true }) } } as DbProperty;
@@ -56,7 +55,7 @@ export function filterPropertyForComparison(prop: DbProperty, properties: readon
     const target = properties.find(candidate => candidate.name === name);
     return formulaPropertyValueType(target ? filterPropertyForComparison(target, properties, trail).type : undefined);
   });
-  // One giving nothing but empty() filters as text, as Notion's (seen 2026-11-20).
+  // One giving nothing but empty filters as text.
   const type = result?.type === "boolean" ? "checkbox" : result?.type === "text" || result?.type === "undefined" ? "rich_text" : result?.type;
   return type === "number" || type === "date" || type === "checkbox" || type === "rich_text" ? { ...prop, type } : prop;
 }
@@ -64,13 +63,11 @@ export function filterPropertyForComparison(prop: DbProperty, properties: readon
 /**
  * The properties with each rollup shown as its related values knowing the
  * property rolled up, once that's known: its filter takes that property's
- * conditions and values, and asks which of the values, as Notion's "최소 하나의
- * 옵션 ⌄ 값과 동일한 데이터 ⌄" (seen 2026-11-05).
+ * conditions and values, and asks which of the values.
  */
 export function withRollupFilterTargets(properties: readonly DbProperty[], propertiesByDatabase: Readonly<Record<string, readonly DbProperty[] | undefined>>): DbProperty[] {
   return properties.map((prop) => {
-    // One counting its values per group asks which of them too, as Notion's (its API reads it as the values, seen 2026-11-11);
-    // one counting a status group is a number (rollupShowsValues).
+    // One counting its values per group asks which of them too; one counting a status group is a number (rollupShowsValues).
     if (prop.type !== "rollup" || !rollupShowsValues(prop.config)) return prop;
     const relation = properties.find(({ id, type }) => type === "relation" && id === prop.config?.rollupRelationPropertyId);
     const databaseId = relation?.config?.relationDatabaseId ?? relation?.databaseId;
@@ -84,7 +81,7 @@ export function filterAsksRollupMatch(prop: DbProperty) {
   return prop.type === "rollup" && Boolean(prop.config?.rollupFilterTarget);
 }
 
-/** Whether a property's comparisons read as signs, "=" and "≥", as Notion's number filters do (seen 2026-10-01). */
+/** Whether a property's comparisons read as signs, "=" and "≥". */
 export function filterUsesNumberSigns(prop: DbProperty) {
   prop = filterPropertyForComparison(prop);
   if (prop.type === "number" || prop.type === "unique_id") return true;
@@ -104,7 +101,7 @@ export function filterOperatorLabel(operator: FilterOperator, prop: DbProperty) 
 export function filterOperatorsFor(prop: DbProperty): FilterOperator[] {
   prop = filterPropertyForComparison(prop);
   switch (prop.type) {
-    // In Notion's order (seen 2026-10-01): =, ≠, >, <, ≥, ≤.
+    // In order: =, ≠, >, <, ≥, ≤.
     case "number":
     case "unique_id":
       return [
@@ -113,9 +110,9 @@ export function filterOperatorsFor(prop: DbProperty): FilterOperator[] {
         "greater_than_or_equal_to", "less_than_or_equal_to",
         "is_empty", "is_not_empty",
       ];
-    // In Notion's order (seen 2026-10-01): 값과 동일한 데이터, ~이전·~이후
-    // (당일 불포함), ~이전·~이후(당일 포함), 범위 내, 오늘 기준, 비어 있음, 비어
-    // 있지 않음. The fixed relative operators ("this_week") show as 오늘 기준.
+    // In order: 값과 동일한 데이터, ~이전·~이후 (당일 불포함), ~이전·~이후(당일 포함),
+    // 범위 내, 오늘 기준, 비어 있음, 비어 있지 않음. The fixed relative operators
+    // ("this_week") show as 오늘 기준.
     case "date":
     case "created_time":
     case "last_edited_time":
@@ -137,12 +134,12 @@ export function filterOperatorsFor(prop: DbProperty): FilterOperator[] {
     case "last_edited_by":
     case "relation":
       return ["contains", "does_not_contain", "is_empty", "is_not_empty"];
-    // A file or a place is there or not, as Notion's (seen 2026-11-03).
+    // A file or a place is there or not.
     case "files":
     case "place":
       return ["is_empty", "is_not_empty"];
     case "rollup": {
-      // A count, sum or share compares as a number does, in its order (Notion's, seen 2026-11-11).
+      // A count, sum or share compares as a number does, in its order.
       if (NUMERIC_ROLLUP_FUNCTIONS.has(prop.config?.rollupFunction ?? "show_original") && !rollupShowsValues(prop.config)) {
         return [
           "equals", "does_not_equal",
@@ -188,27 +185,24 @@ export function dateFilterRelativeValue(filter: Pick<ViewFilter, "operator" | "v
 
 export function defaultOperator(prop: DbProperty, properties: readonly DbProperty[] = []): FilterOperator {
   prop = filterPropertyForComparison(prop, properties);
-  // A new date filter shows this week from today ("오늘 기준 이번 주"), and a
-  // new created or edited time filter waits for its day, as Notion's do (seen
-  // 2026-09-30, 2026-10-01). Notion's API reads that this week as no filter it
-  // names, unlike its own "this_week" (seen 2026-11-11), so it is the screen's
-  // relative date, not the fixed operator.
+  // A new date filter shows this week from today ("오늘 기준 이번 주"), and a new
+  // created or edited time filter waits for its day. The API reads that
+  // this week as no filter it names, unlike its own "this_week", so it is the
+  // screen's relative date, not the fixed operator.
   if (prop.type === "date") return "relative_to_today";
   if (prop.type === "created_time" || prop.type === "last_edited_time") return "equals";
   // A select, status or multi-select waits for its options to be ticked even
-  // with none to tick, as Notion's on a desktop and a phone (seen 2026-11-11:
-  // "값과 동일한 데이터", "결과 없음"), keeping every row meanwhile.
+  // with none to tick, on a desktop and a phone, keeping every
+  // row meanwhile.
   const operators = filterOperatorsFor(prop);
-  // A new file or place filter keeps the rows that have one, as Notion's (seen 2026-11-03).
+  // A new file or place filter keeps the rows that have one.
   if (prop.type === "files" || prop.type === "place") return "is_not_empty";
   return operators.includes("contains") ? "contains" : operators[0];
 }
 
 /**
- * A new filter's value: none, so it shows every row until one is chosen, as
- * Notion's new filter does (seen 2026-09-30: a number "=" with an empty
- * field, a select, a checkbox or a text with nothing picked); a new date
- * filter's is this week (defaultOperator).
+ * A new filter's value: none, so it shows every row until one is chosen; a
+ * new date filter's is this week (defaultOperator).
  */
 export function defaultValue(prop: DbProperty, properties: readonly DbProperty[] = []): unknown {
   return defaultOperator(prop, properties) === "relative_to_today" ? { ...FIXED_RELATIVE_DATE_FILTER_VALUES.this_week } : undefined;

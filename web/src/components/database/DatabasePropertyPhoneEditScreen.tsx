@@ -28,18 +28,19 @@ import {
   propertyAfterFullUrl, propertyShowsFullUrl, tableColumnWrapped, tableConfigAfterStatusDisplay, tableConfigAfterWrap, tableStatusCheckboxIds,
 } from "./tablePropertyMenuModel";
 import { DatabaseTaskRolePropertiesContext } from "./untitledRowName";
+import { SheetGuideGroup } from "@/components/GuideHelp";
+import { propertyGuidePlace } from "@/lib/guideSections";
 
 /**
- * A property's settings on a phone, as Notion's sheet "속성 편집" (seen
- * 2026-11-11 at 402pt in iOS Safari, from a database page's property menu):
- * its icon, name and "i" in a white group of their own; "유형 ›" with its
- * type, "속성 사용 권한" and the type's own settings in the next, what
- * those open ("옵션 +", "표시 옵션") hanging under it (PhonePropertyTypeGroup); then
- * a table's "콘텐츠 줄바꿈하기" and a status's "다음과 같이 표시: ›" over
- * "속성 복제" and "속성 삭제" in a last group, none red. "유형 ›" turns the
+ * A property's settings on a phone: its icon, name and "i" in a white group of
+ * their own; "유형 ›" with its type, "속성 사용 권한" and the type's own settings in
+ * the next, what those open ("옵션 +", "표시 옵션") hanging under it
+ * (PhonePropertyTypeGroup); then a table's "콘텐츠 줄바꿈하기" and a status's "다음과 같이
+ * 표시: ›" over "속성 복제" and "속성 삭제" in a last group, none red. "유형 ›" turns the
  * sheet into the types it can turn into (PhonePropertyTypeScreen); a button's
  * "자동화 편집" after "속성 사용 권한" into its automation's step
- * (PhoneButtonAutomationScreen), its actions there, not under the rows.
+ * (PhoneButtonAutomationScreen), its actions there, not under the rows. A
+ * relation's, a rollup's and a formula's end with the guide's row on their type.
  * The desktop's settings are DatabasePropertyEditScreen; this takes its props.
  */
 export function DatabasePropertyPhoneEditScreen({
@@ -73,10 +74,10 @@ export function DatabasePropertyPhoneEditScreen({
     }
     if (next !== property) onUpdate(next);
   }
-  // A title's "유형" shows too, grey with a lock, as Notion's (seen 2026-11-11).
+  // A title's "유형" shows too, grey with a lock.
   const typeRows = property.config.rollupLocked !== true;
   const typeFixed = fixedType || typeLocked;
-  // The type's own settings (its sort, format, limit...) go on in the same group, as Notion's.
+  // The type's own settings (its sort, format, limit...) go on in the same group.
   const typeSettingsShown = propertyTypeHasConfig(property.type);
   const button = property.type === "button";
   const access = writable && manageAccess && organizationModule()?.PropertyAccessDialog && propertyAccessRestrictable(property);
@@ -89,11 +90,12 @@ export function DatabasePropertyPhoneEditScreen({
   const statusCheckbox = table ? tableStatusCheckboxIds(table.config).has(property.id) : pageShowsStatusCheckbox(property);
   // A URL's "전체 URL 표시" goes on in the type's group, the property's own, as the desktop's.
   const fullUrl = property.type === "url";
+  const guide = propertyGuidePlace(property.type);
   const row = (key: string, icon: ReactNode, label: string, run: () => void, extra: Partial<Parameters<typeof PhoneSheetRow>[0]> = {}) => (
     <PhoneSheetRow key={key} icon={icon} label={label} more={false} disabled={!writable} onPress={run} {...extra}
       data={{ "data-property-edit-action": key, "data-phone-setting-row": "", ...extra.data }} />
   );
-  // "유형 ›" turns the sheet into its types, as Notion's (PhonePropertyTypeScreen); one chosen, the settings come back.
+  // "유형 ›" turns the sheet into its types (PhonePropertyTypeScreen); one chosen, the settings come back.
   if (sheet === "automation" && button) return (
     <div data-property-edit={property.id} data-phone-property-edit="">
       <PhoneButtonAutomationScreen property={property} current={() => live.current.find(({ id }) => id === property.id)} readOnly={!writable}
@@ -146,8 +148,9 @@ export function DatabasePropertyPhoneEditScreen({
           {onDelete && taskRole ? row("delete", <LockIcon size="regular" />, t("deleteProperty"), () => {}, { disabled: true }) : null}
         </PhoneSheetGroup>
       ) : null}
-      {/* As Notion's (seen 2026-11-16 at 402pt in iOS Safari, from a page's property menu): its choices over this
-          sheet (PhoneSheetChoices), "체크박스" then "선택" by their marks (StatusShowAsIcon), the one shown ticked. */}
+      {guide ? <SheetGuideGroup place={guide} /> : null}
+      {/* Its choices over this sheet (PhoneSheetChoices), "체크박스" then "선택" by their marks
+          (StatusShowAsIcon), the one shown ticked. */}
       {sheet === "statusDisplay" && statusDisplay ? (
         <PhoneSheetChoices label={t("statusShowAs")} value={statusCheckbox ? "checkbox" : "select"} onClose={() => setSheet(null)}
           data={{ "data-status-display-sheet": "" }}

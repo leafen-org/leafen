@@ -77,7 +77,7 @@ export function nativeTiptapBlocks(graph: ContentGraph, document: Y.Doc | null, 
     const kept = cache?.get(id);
     if (kept && kept.type === block.type && kept.content === block.content && kept.rich === rich && kept.status === status
       && kept.childrenSourceId === childrenSourceId && sameNodes(kept.nested, nested)) return kept.node;
-    // A callout made on the screen holds its lines with no text of its own, as Notion's (seen 2026-11-05).
+    // A callout made on the screen holds its lines with no text of its own.
     const content = nativeTiptapBody(block, rich, schema, block.type === "callout" && !rich.length && nested.length > 0);
     // Equal empty widget nodes otherwise keep a previous parent's React view
     // when projection moves or replaces their surrounding native blocks.

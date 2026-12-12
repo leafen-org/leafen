@@ -184,10 +184,10 @@ func persistRecoverableBlockTrash(
 		)
 	}
 	// Deleting a source database's block is an edit of that database, where
-	// the trash places it (deleted_database_containers.go): Notion reads a
-	// database's last_edited_time at its block's deletion, through the API or
-	// the block menu, but keeps it when the database's own in_trash is set,
-	// and its trash lists each at that time (seen 2026-11-13).
+	// the trash places it (deleted_database_containers.go): a database's
+	// last_edited_time reads its block's deletion, through the API or the block
+	// menu, but stays when the database's own in_trash is set, and the trash
+	// lists each at that time.
 	if err == nil && editsDatabase {
 		_, err = app.DB().NewQuery(`
 			UPDATE {{leafen_database_containers}} SET [[updated]] = {:deletedAt}

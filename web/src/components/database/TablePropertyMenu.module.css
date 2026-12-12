@@ -1,8 +1,6 @@
-/* A table column's menu and its side menus, as Notion's (seen 2026-09-30;
-   2026-11-02: 220px, as wide as its longest line where that is wider — the
-   title's 241): a menu opened under the column's header with the property's type
-   icon and name field on top; "edit property", "change type", "sort" and
-   "calculate" open beside it, level with their item. */
+/* A table column's menu and its side menus: a menu opened under the column's
+   header with the property's type icon and name field on top; "edit property",
+   "change type", "sort" and "calculate" open beside it, level with their item. */
 .menu {
   position: fixed;
   z-index: 90;
@@ -24,10 +22,7 @@
 }
 
 /* The column's own menu is as wide as its longest line up to the window
-   less 24, each line whole, as Notion's (read 2026-11-18 from its own rule,
-   a least width of 220 and a most of 100vw - 24, and seen on its French
-   screen at 1440: 258 with "Afficher l’icône de la page", 324 with
-   "Désactiver le retour à la ligne automatique"). */
+   less 24, each line whole. */
 .menu[data-table-property-menu] {
   max-width: calc(100vw - 24px);
 }
@@ -44,9 +39,8 @@
   padding: 0;
 }
 
-/* The icon and name 8px in, as before; the rows under them at Notion's 4px
-   (seen 2026-10-27: the first row 44px under the menu's top, rows 1px
-   apart, side menus alike). */
+/* The icon and name 8px in, as before; the rows under them 4px in (the
+   first row 44px under the menu's top, rows 1px apart, side menus alike). */
 .head {
   display: flex;
   align-items: center;
@@ -65,11 +59,8 @@
   border: 1px solid var(--border-default);
   border-radius: 6px;
   background: none;
-  /* The property's mark is drawn as a built-in icon in its gray, as Notion's
-     (seen 2026-11-17 at 1440 in two tabs, light and dark: the type's mark
-     "…_gray.svg" and an icon picked for it alike, rgb(85, 83, 78) light and
-     rgb(211, 211, 211) dark, in the column menu, the row page's "이름
-     바꾸기" and the view settings' "새 속성") — not the table head's icoSec.
+  /* The property's mark is drawn as a built-in icon in its gray — not the
+     table head's secondary icon colour.
      A gray icon picked for the property follows it (PropertyIcon). */
   color: var(--icon-c-gray);
 }
@@ -109,23 +100,21 @@
   min-width: 0;
 }
 
-/* Its words end 4 before the ⓘ's 19.26 box, 6 in: 29.26, as Notion's (2026-11-18). */
+/* Its words end 4 before the ⓘ's 19.26 box, 6 in: 29.26. */
 .nameBox .name {
   padding-inline-end: 29.26px;
 }
 
 /* The name column's menu is at least as wide as its head with the name at a
    text field's own width (the browser's twenty characters of the menu's
-   type), as Notion's, whose name column menu its head sizes so: 8 + the
-   type's 28 + 8 + the name's 6, its 156 in Notion's type, 29.26 + 8 = 243.26
-   (read 2026-11-18 at 1440, ko, twice; without the field it fell to its
-   rows' 194.46). The other columns' heads give way to their rows (220). In
-   Leafen's Inter the field is 159, so 246.26. */
+   type), whose name column menu its head sizes so: 8 + the type's 28 + 8 +
+   the name's 6, the field's 159 in Inter, 29.26 + 8 = 246.26. The other
+   columns' heads give way to their rows (220). */
 .menu[data-title-column] .name {
   width: auto;
 }
 
-/* The ⓘ (DescribeButton) at the name field's end, 6 in, as Notion's (2026-11-18). */
+/* The ⓘ (DescribeButton) at the name field's end, 6 in. */
 .describe {
   position: absolute;
   top: 50%;
@@ -156,10 +145,10 @@
   outline: none;
 }
 
-/* A phone sheet's name row, as Notion's "속성 편집" (seen 2026-11-11 at
-   402pt): 44px in a white group, the icon in a 29px box 8px in, the name
-   17px 7px after it, unboxed, and the grey "i" 16px from the group's end.
-   Its fields are 16px or more, so Safari doesn't zoom as they take focus. */
+/* A phone sheet's name row: 44px in a white group, the icon in a 29px box
+   8px in, the name 17px 7px after it, unboxed, and the grey "i" 16px from
+   the group's end. Its fields are 16px or more, so Safari doesn't zoom as
+   they take focus. */
 .head[data-phone] {
   gap: 7px;
   min-height: 44px;
@@ -214,8 +203,8 @@
   box-shadow: var(--shadow-menu);
 }
 
-/* A property's settings beside the menu, as Notion's (seen 2026-11-02):
-   28px lines 1px apart from 4px in, their marks 12px in. */
+/* A property's settings beside the menu: 28px lines 1px apart from 4px
+   in, their marks 12px in. */
 .submenu[data-submenu="edit"] {
   gap: 0;
 }
@@ -225,14 +214,12 @@
   max-height: 470px;
 }
 
-/* A name another property has, said in red under the head's icon and name,
-   as Notion's (seen 2026-12-05 in Chrome 1440, dark, a column's menu and a
-   row page's settings): 14px words on 20px lines in the older red it writes
-   out, from 8 past the icon's start to 8 short of the name field's end, their
-   first line 13 under the field, and what follows the head 4 nearer their last
-   than it was to the field (a column's rows 4 under it, a row page's
-   settings 12). The head turns a grid for it, so the words wrap within the
-   head and never widen the menu. */
+/* A name another property has, said in red under the head's icon and name:
+   14px words on 20px lines in the older red it writes out, from 8 past the
+   icon's start to 8 short of the name field's end, their first line 13 under
+   the field, and what follows the head 4 nearer their last than it was to the
+   field (a column's rows 4 under it, a row page's settings 12). The head turns
+   a grid for it, so the words wrap within the head and never widen the menu. */
 .head[data-name-refused] {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -252,8 +239,7 @@
 
 /* On a phone the words stand under the name's white row on the sheet's ground,
    past the row's line, 16 in from the group's edges, 16px on 22px lines: their
-   first line 8 under that line and the next group 16 under their last, as
-   Notion's sheet (seen 2026-12-05 on the A90's Chrome at 411, light). */
+   first line 8 under that line and the next group 16 under their last. */
 .head[data-phone] .nameRefused {
   margin-block: 7px -7px;
   margin-inline: -8px -16px;

@@ -12,7 +12,7 @@ import (
 )
 
 // A person mention reads "@" and the person's name now, which follows the
-// person's renames, as Notion's mention does (2026-10-20): wherever the
+// person's renames (2026-10-20): wherever the
 // server writes a page's text out — a public page, an agent's read, the
 // search index, an export. The name it was written with stands for a person
 // who isn't the workspace's anymore or has no name.
@@ -24,8 +24,8 @@ const personMentionNamesBatch = 100
 // reads them (notionPersonInWorkspaceSQL), someone a page there is shared with
 // among them — or the bots of its connections and personal access tokens
 // (notion_people_value_bots.go), by ID: a bot by its connection's or token's
-// name now, as Notion's mention of an integration reads (seen 2026-11-12: "@"
-// and the integration's name in its export). An ID a mention kept as a
+// name now ("@" and the integration's name in an export). An ID a mention
+// kept as a
 // person's public ID names them by it (personMentionUserID).
 func personMentionNames(app core.App, workspaceID string, userIDs []string) (map[string]string, error) {
 	names := map[string]string{}
@@ -101,10 +101,10 @@ func personMentionText(names map[string]string, userID, written string) string {
 }
 
 // Search's words are a page's words without its page and database mentions:
-// Notion's search finds no page by the title of a page or database it
+// no page is found by the title of a page or database it
 // mentions, nor shows that title in a result's line or highlights, whoever
-// searches — the mentioned page's reader as well (seen 2026-11-09, "Ref line
-// end" for "Ref line @page end"). A mention keeps its target's title as
+// searches — the mentioned page's reader as well ("Ref line end" for "Ref
+// line @page end"). A mention keeps its target's title as
 // written, which would name to every reader of the page a page they may not
 // read (mcp_reader_mentions.go).
 
@@ -166,9 +166,8 @@ func searchMentionReach(closed searchMentionCloser, mention, pageID, databaseID 
 // searchTextReader reads a block's text as search keeps it: as it stands, a
 // person mention with the person's name now, a page or database mention
 // without its words, a custom emoji the workspace never had without its
-// ":?:", as Notion's search line and preview say nothing for it (seen
-// 2026-11-11: "w284 lineprobe ", that emoji and " omega" reads "w284
-// lineprobe  omega").
+// ":?:" ("w284 lineprobe ", that emoji and " omega" read as one with no
+// emoji).
 func searchTextReader(app core.App, workspaceID string) func(*crdt.YText) string {
 	return searchTextReaderSaying(app, workspaceID, nil)
 }

@@ -1,21 +1,13 @@
 /* "All discussions" docked beside the page in the docked panels' frame
-   (app/sidePanels.css), its head 4px under the page's bar, as Notion's
-   (48–93 under its 44px bar, seen 2026-11-25 at 1440×723, dpr 2, two tabs). */
+   (app/sidePanels.css), its head 4px under the page's bar. */
 .docked[data-docked="true"] {
   padding-top: 4px;
 }
-/* Holding the focus after a thread on the page itself was pressed, it draws
-   no ring at the next key, as Notion's (seen 2026-11-25 in two tabs). */
-.docked[data-docked="true"]:focus-visible {
-  outline: none;
-}
-
-/* Its head as Notion's (seen 2026-11-25 at 1440, dpr 2, two tabs): 45px over
+/* Its head: 45px over
    its 1px line, the faint divider, however long the list under it grows
    (it doesn't give way to it), "토론" 16px in, in 14px/21px words of weight
    500, and the filter and bell 24px each, both centred on it, the bell 16px
-   short of the panel's end (--page-side-panel-past-end; 1401–1425, seen
-   2026-11-25 twice). */
+   short of the panel's end (--page-side-panel-past-end; 1401–1425). */
 .docked .head {
   box-sizing: content-box;
   flex: none;
@@ -34,8 +26,7 @@
   height: 24px;
 }
 
-/* Its threads as Notion's (seen 2026-11-25 in Chrome at 1440, dpr 2, a page's
-   and a block's discussions, two tabs): drawn as under a page's title — its
+/* Its threads: drawn as under a page's title — its
    replies folded behind "(N) 답글 보기", the thread's line down its faces,
    no line between threads and no tint under the pointer — each thread 8px
    under the one before (the first 4px under the head), its faces 16px in

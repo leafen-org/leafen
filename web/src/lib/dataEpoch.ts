@@ -155,9 +155,11 @@ export function observeServerDataEpoch(userId: string, epoch: string | undefined
   if (kept !== epoch) reportServerRestored(userId, epoch);
 }
 
-// The window that had the server restored (or the restore undone) notes the
-// epoch its copies are from and the one the server came back with, as the
-// server answers again; on opening afresh there it takes the server's new
+// The window that had the server restored (or the restore undone) — from
+// Settings (restoredPlace.ts), or from a new server's first screen, signed in
+// as it comes back (SetupRestore.tsx) — notes the epoch its copies are from
+// and the one the server came back with, as the server answers again; on
+// opening afresh there it takes the server's new
 // data without asking, when this device holds nothing the server never got
 // (ServerRestoredDialog). Any other window, or device, asks.
 const RESTORE_CHOSEN_LASTS_MS = 10 * 60 * 1000;

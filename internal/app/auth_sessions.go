@@ -294,7 +294,7 @@ func authSessionInvalidAPIError(event *core.RequestEvent) error {
 
 func browserSessionAPIError(event *core.RequestEvent, err error) error {
 	failure := browserSessionFailure(err)
-	if errors.Is(err, errAuthSessionCapacity) || errors.Is(err, errSAMLRequired) || errors.Is(err, errAdministratorAccountDisabled) {
+	if errors.Is(err, errAuthSessionCapacity) || errors.Is(err, errSAMLRequired) || errors.Is(err, errAdministratorAccountDisabled) || errors.Is(err, errAccountBeingDeleted) {
 		return apiError(
 			event, failure.Status, failure.Code, failure.Message,
 		)
@@ -315,6 +315,9 @@ func browserSessionFailure(err error) apiFailureSpec {
 			Message: "This organization requires SAML login.",
 			Stage:   "enterprise-sso", CauseCode: errorCodeSAMLRequired,
 		}
+	}
+	if errors.Is(err, errAccountBeingDeleted) {
+		return accountBeingDeletedFailure
 	}
 	if errors.Is(err, errAdministratorAccountDisabled) {
 		return apiFailureSpec{

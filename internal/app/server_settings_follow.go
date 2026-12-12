@@ -65,8 +65,17 @@ func noteServerSettingsChanged(app core.App) {
 	if err != nil || len(administrators) == 0 {
 		return
 	}
-	people := make(map[string]struct{}, len(administrators))
-	for _, id := range administrators {
+	noteServerSettingsChangedTo(app, administrators)
+}
+
+// noteServerSettingsChangedTo tells these accounts' screens, once the change
+// commits: an account made a server administrator, or one no longer, among
+// them — their open settings read again whether they administer the server
+// and show or drop its sections (2026-12-09: a demoted administrator's open
+// window kept the server's sections, each saying only to try again).
+func noteServerSettingsChangedTo(app core.App, accounts []string) {
+	people := make(map[string]struct{}, len(accounts))
+	for _, id := range accounts {
 		people[id] = struct{}{}
 	}
 	note := func() {

@@ -10,11 +10,11 @@ import (
 // notion-get-users and /v1/users give a person's Notion-compatible ID,
 // notion-fetch a people value's user://<ID>, and an SQL query's rows
 // notion_user-<ID>, while the native routes read the Leafen ID their own
-// answers list (GET /workspaces/{id}/members) — seen 2026-11-26, real
-// agents: a legal hold on the ID notion-get-users gave was refused three
+// answers list (GET /workspaces/{id}/members) — before, for real
+// agents a legal hold on the ID notion-get-users gave was refused three
 // times and never made, and a permission group of those IDs was refused as
 // "Choose members of this workspace." though both were members. One person
-// is one person here as in the Notion tools (mcpDatabasePageUserID takes
+// is one person here as in the MCP tools (mcpDatabasePageUserID takes
 // every form), so each of those forms of a Leafen-made person ID, with or
 // without its dashes and in any case, reads as the Leafen ID, at the same
 // boundary as the page IDs, before any route or key check reads it; a Leafen

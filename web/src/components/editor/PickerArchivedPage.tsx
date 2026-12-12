@@ -7,9 +7,8 @@ import styles from "./PickerArchivedPage.module.css";
 
 /**
  * How a page picker shows an archived page — archived itself or with a page
- * above it (pageArchiveRoot) — which it keeps finding, as Notion's pickers
- * do (seen 2026-11-19, twice in Chrome, a page archived from the sidebar and
- * its sub-page): the "@", "[[" and "+" menus put the filled archive box at
+ * above it (pageArchiveRoot) — which it keeps finding, so a person still
+ * reaches it: the "@", "[[" and "+" menus put the filled archive box at
  * the row's end, the "/페이지 링크" picker greys the title and puts the box
  * 4px after it, the selection's link field greys the title alone, and "옮기기"
  * lists it as any other page. The box is 16px in the disabled grey, centred

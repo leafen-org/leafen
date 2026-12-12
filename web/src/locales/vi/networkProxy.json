@@ -29,6 +29,7 @@
   "saved": "Đã lưu proxy và đang sử dụng.",
   "loading": "Đang tải proxy mạng…",
   "managedByApp": "Máy chủ này thuộc về chính ứng dụng máy tính: proxy của nó được đặt trong cài đặt của ứng dụng, Tài khoản máy chủ → Proxy mạng.",
+  "phoneServer": "Máy chủ này là Leafen của chính điện thoại: nó kết nối trực tiếp ra ngoài, không qua proxy.",
   "readFailed": "Không đọc được proxy mạng.",
   "saveFailed": "Không lưu được proxy mạng."
 }

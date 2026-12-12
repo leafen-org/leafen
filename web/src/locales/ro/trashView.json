@@ -1,6 +1,5 @@
 {
   "trash": "Coș de gunoi",
-  "empty": "Paginile șterse ajung aici. Coșul de gunoi este gol.",
   "searchTrash": "Caută pagini în coșul de gunoi",
   "deletedPages": "Pagini șterse",
   "noSearchMatches": "Nicio potrivire",
@@ -70,5 +69,6 @@
     "meMark": "(Tu)",
     "removeChoice": "Elimină {{name}}"
   },
-  "deleteForeverNotAllowed": "Ștergerea definitivă a acestei pagini necesită o permisiune pe care nu o ai."
+  "deleteForeverNotAllowed": "Ștergerea definitivă a acestei pagini necesită o permisiune pe care nu o ai.",
+  "restoreNotAllowed": "Restaurarea acestei pagini necesită acces de editare. Roagă pe cineva care o poate edita să o restaureze."
 }

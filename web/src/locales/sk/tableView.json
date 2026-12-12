@@ -10,6 +10,8 @@
   "editProperty": "Upraviť vlastnosť",
   "verified": "Overené",
   "verifiedUntil": "Do {{date}}",
+  "verifiedForTip": "Overené používateľom <name>{{name}}</name> od {{start}} do {{end}} ({{time}})",
+  "verifiedOnTip": "Overené {{date}} používateľom <name>{{name}}</name>",
   "verificationFilterVerified": "Overené",
   "verificationFilterExpired": "Expirované",
   "verificationFilterEmpty": "Prázdne",

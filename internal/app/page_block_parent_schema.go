@@ -6,7 +6,7 @@ import (
 	"unicode/utf8"
 )
 
-// Pages are block records, as Notion's pages are: one ID space with the
+// Pages are block records: one ID space with the
 // database rows, which become pages whose parent is a data source. This
 // first step widens page IDs to the content IDs rows and blocks already use
 // (1–255 characters without spaces; new pages keep their generated IDs)

@@ -130,11 +130,12 @@
     "prepare": "准备密码库",
     "masterNote": "主密码与你的 Leafen 密码相互独立；如果忘记主密码，任何人都无法找回。",
     "prepared": "已为 {{email}} 准备 · 有效期至 {{until}}",
-    "steps": {
-      "item1": "在 Bitwarden 应用的登录界面中选择“自托管”，然后输入上面的服务器地址。",
-      "item2": "在“创建帐号”下，使用此邮箱并设置新的主密码。",
-      "item3": "使用该邮箱和主密码登录。"
+    "signupSteps": {
+      "item1": "点击下方的“在网页版保管库中创建帐号”，并为此电子邮件选择一个新主密码。",
+      "item2": "在 Bitwarden 应用的登录屏幕上，选择“自托管”，然后输入上面的服务器地址。",
+      "item3": "使用该电子邮件和主密码登录。"
     },
+    "makeAccount": "在网页版保管库中创建帐号",
     "otherEmail": "使用其他邮箱",
     "made_other": "{{email}} · 创建于 {{date}} · {{count}} 个条目",
     "devices": "设备",
@@ -146,7 +147,7 @@
     "resetWarning": "金库中的所有内容都将被永久删除。仅当你忘记主密码时才使用此操作。",
     "resetConfirm": "删除",
     "keep": "保留",
-    "footnote": "如果 Bitwarden 的应用无法连接，则需要在“设置”→“服务器”→“应用”→“金库使用情况”中开启“无需登录即可打开”。服务器管理员可以开启此选项。",
+    "footnote": "如果 Bitwarden 应用无法连接，需要在服务器管理 → 应用目录 → 保管库的使用情况中开启“无需登录即可打开”。服务器管理员可以将其开启。",
     "loading": "正在加载…",
     "noOrganization": "金库在组织内使用；请从该组织的某个工作空间打开。",
     "shared": "共享金库",
@@ -297,6 +298,7 @@
       "lossKept": "Leafen 不保留的文件（SVG、HTML、空文件）",
       "lossKeptWhy": "未移动"
     },
+    "obsidianTitle": "Obsidian（远程保存）",
     "obsidianSteps": {
       "item1": "从 Obsidian 的社区插件中安装 Remotely Save，并选择 WebDAV 作为远程服务。",
       "item2": "在服务器地址中填入下方的地址，用户名和密码填入应用密码，认证类型选 basic，深度选“仅支持深度 1”。",
@@ -336,6 +338,7 @@
     "unsaved": "尚未保存",
     "notSaved": "无法保存",
     "notSavedNotice": "无法保存文件。请再试一次。",
+    "printFailed": "无法打印。请再试一次。",
     "select": "选择"
   },
   "hwp-viewer": {
@@ -431,7 +434,7 @@
     "disconnect": "断开连接",
     "connected": "已通过你的电子邮件和 API 令牌连接。",
     "notConnected": "使用你的电子邮件和 API 令牌连接帐号。",
-    "credentialsOff": "管理员必须先允许用户将帐号连接到此应用（该应用的设置位于“设置”›“服务器”›“应用”）。",
+    "credentialsOff": "需要管理员先允许人们将帐号连接到此应用（服务器管理 → 应用目录中的该应用设置）。",
     "credentialsMissing": "请先连接你的 Confluence 帐号。",
     "load": "显示空间",
     "loadingSpaces": "正在读取网站的空间…",
@@ -586,11 +589,21 @@
     "printFailed": "无法打印",
     "downloadFailed": "无法下载",
     "openElsewhere": "其他文件请从其所在页面打开：此窗口只编辑你在此处打开的文件。",
+    "newElsewhere": "新文档在 Leafen 的资料库 → 文档中用“新建文档”创建；此窗口只编辑你在这里打开的文件。",
     "exportElsewhere": "无法从此处导出其他格式。请从文件所在页面下载该文件，或将其打印以保存为 PDF。"
   },
   "outsideAddress": {
-    "administrator": "在设置 → 服务器 → 从外部访问中开启 Tailscale（免费公开地址）后，Leafen 会获得一个 https 地址，此地址也会变为该 https 地址。",
-    "member": "服务器管理员在设置 → 服务器 → 从外部访问中开启后，Leafen 就会获得一个 https 地址，此地址也会变为该 https 地址。请联系服务器管理员开启。",
+    "administrator": "在服务器管理 → 从外部访问中开启 Tailscale（免费公开地址）：Leafen 会获得一个 https 地址，此地址也会改为该地址。",
+    "member": "服务器管理员在服务器管理 → 从外部访问中开启后，Leafen 就会有一个 https 地址，此地址也会改为该地址。请联系服务器管理员开启。",
     "turnOn": "开启外部访问"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "文件已损坏，或者不是 PDF 文档。",
+      "docx": "文件已损坏，或者不是 Word 文档。",
+      "pptx": "该文件已损坏，或者不是 PowerPoint 演示文稿。",
+      "hangul": "文件已损坏，或者不是 Hangul 文档。"
+    },
+    "next": "请下载后使用其他应用打开。"
   }
 }

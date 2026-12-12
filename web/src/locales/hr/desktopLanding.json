@@ -1,0 +1,46 @@
+{
+  "pages": "Stranice",
+  "pagesKinds": "Alati kao što su Notion · Confluence · Coda",
+  "messenger": "Poruke",
+  "messengerKinds": "Alati kao što su Slack · Microsoft Teams · Discord",
+  "building": "U izradi",
+  "messengerBuilding": "Aplikacija za razmjenu poruka se izrađuje. Kad bude spremna, otvorit će se ovdje.",
+  "opening": "Otvaranje u pregledniku…",
+  "opened": "Otvoreno u pregledniku.",
+  "openFailed": "Nije moguće otvoriti u pregledniku. Pritisnite ponovno.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "Dostupna je novija verzija"
+  },
+  "status": {
+    "ownHere": "Ovo računalo je server · otvara ga samo ovo računalo",
+    "ownOutside": "Ovo računalo je server · drugi uređaji ga otvaraju na {{address}}",
+    "ownAway": "Server ovog računala ne odgovara",
+    "server": "Povezano s {{server}}",
+    "serverAway": "{{server}} ne odgovara. Kad se javi, moći ćete ga otvoriti.",
+    "thisComputer": "Ovo računalo",
+    "choose": "Server za otvaranje",
+    "addServer": "Dodaj drugi server",
+    "openOwnSpace": "Otvori moj prostor na ovom računalu",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} i još 1",
+    "moreWorkspaces_few": "{{names}} i još {{count}}",
+    "moreWorkspaces_other": "{{names}} i još {{count}}"
+  },
+  "preferences": "Ovo računalo",
+  "close": "Zatvori",
+  "handedOver": {
+    "title": "Stranice se sada otvaraju u pregledniku",
+    "opened_one": "Kartica koju ste imali otvorenu otvorila se u pregledniku nepromijenjena.",
+    "opened_few": "{{count}} kartice koje ste imali otvorene otvorile su se u pregledniku nepromijenjene.",
+    "opened_other": "{{count}} kartica koje ste imali otvorene otvorilo se u pregledniku nepromijenjeno.",
+    "unopened_one": "Kartica računa koji više nije prijavljen u ovoj aplikaciji nije se otvorila.",
+    "unopened_few": "{{count}} kartice računa koji više nisu prijavljeni u ovoj aplikaciji nisu se otvorile.",
+    "unopened_other": "{{count}} kartica računa koji više nisu prijavljeni u ovoj aplikaciji nije se otvorilo.",
+    "left_one": "Stranica s tekstom koji server nije prihvatio ostaje samo na ovom uređaju.",
+    "left_few": "{{count}} stranice s tekstom koji server nije prihvatio ostaju samo na ovom uređaju.",
+    "left_other": "{{count}} stranica s tekstom koji server nije prihvatio ostaje samo na ovom uređaju.",
+    "noticesMac": "Obavijesti i dalje dolaze od Leafena u traci izbornika.",
+    "noticesWindows": "Obavijesti i dalje dolaze od Leafena u području za obavijesti na programskoj traci."
+  }
+}

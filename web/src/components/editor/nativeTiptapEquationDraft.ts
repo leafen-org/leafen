@@ -28,19 +28,19 @@ function chip(tex: string) {
   const element = document.createElement("span");
   element.contentEditable = "false";
   element.setAttribute("data-equation-draft", "true");
+  element.setAttribute("data-equation-editing", "true");
   element.innerHTML = spansToHtml([tex ? { text: tex, equation: tex } : { text: "", emptyPiece: "equation" }], EDITOR_MARKDOWN_BOUNDS.richtext);
-  element.querySelector("[data-equation]")?.setAttribute("data-equation-editing", "true");
   return element;
 }
 
 /**
  * An equation made where the caret is ("/인라인 수학 공식", ⌘⇧E) stands in
- * the line while its TeX is typed, as Notion's (seen 2026-11-11): the gray
+ * the line while its TeX is typed: the gray
  * "√x 새로운 수학 공식" piece, chosen, then the equation as typed; it is
  * the page's only when done, an Undo taking it away whole, and closing it
  * empty leaves the line as it was. Made of chosen words (√x, ⌘⇧E), it is
  * drawn of them in their place at once, the words hidden until it is done
- * or closed (seen 2026-09-30).
+ * or closed.
  */
 export const NativeTiptapEquationDraft = Extension.create({
   name: "nativeEquationDraft",

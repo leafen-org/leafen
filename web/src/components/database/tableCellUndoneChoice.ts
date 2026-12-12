@@ -1,32 +1,24 @@
-// ⌘Z taking back the letter that opened a chosen cell's editor goes back to
-// that cell chosen, as Notion's (2026-11-26, Chrome at 1440 and 1000 in two
-// tabs at two times, a title and a text cell, judged by the screen and one
-// key after the action with nothing run in the page before it): a letter
-// typed on the chosen cell opened its editor with it, ⌘Z brought the value
-// back, and Escape then left the cell chosen (its editor drawn without a
-// caret until then), Tab chose the next cell. Taken back only part way —
-// more typed after the letter — or in an editor opened by a press or by
-// Enter, the caret stays at the end of what is left, Escape then leaving the
-// cell chosen as from any editor (keepCellChosen; Notion's, seen 2026-12-07
-// with its window in front, both ways). Notion's left-over editor swallowed
-// a letter typed then and tinted the row at ↓; here the cell is plainly chosen, a letter
-// writing it and ↓ choosing the cell below, as on any chosen cell (Leafen's
-// way: nothing typed is lost).
+// ⌘Z taking back the letter that opened a chosen cell's editor goes back to that cell
+// chosen: a letter typed on the chosen cell opened its editor with it, ⌘Z brought the
+// value back, and Escape then left the cell chosen (its editor drawn without a caret
+// until then), Tab chose the next cell. Taken back only part way — more typed after the
+// letter — or in an editor opened by a press or by Enter, the caret stays at the end of
+// what is left, Escape then leaving the cell chosen as from any editor (keepCellChosen).
+// The cell is then plainly chosen, a letter writing it and ↓ choosing the cell below, as on
+// any chosen cell, so nothing typed is lost.
 //
-// The step is noted on the cell as ⌘Z is pressed and read two frames after
-// it began: a cell's values taken back show as the step is taken, which lands
-// at once (recordShownNativeEditorCommand), so a letter typed again right
-// after ⌘Z is a step of its own and ⌘Z soon after it takes it back, the cell
-// chosen each time (2026-11-27: the step waited for the server's answer; the
-// letter joined it and stayed, no ⌘Z left for it). A ⌘Z pressed while a step
-// the server decides is on its way waits its turn, and is read as that comes
-// (pageUndo.ts requestPageUndoBegun); the read of an earlier ⌘Z on the cell
-// leaves it to the later one. An Escape pressed before it is read waits for
-// it and leaves the cell chosen, taken back or not, as Escape out of the
-// words left would (2026-11-27: one before the frame that read the value
-// chose the row). The cell's own keys hear it first (undoneCellKey,
-// in its capture), so a key handed on to it from the page or a control while
-// it is held (chosenCellHeld.ts) keeps the same order.
+// The step is noted on the cell as ⌘Z is pressed and read two frames after it
+// began: a cell's values taken back show as the step is taken, which lands at
+// once (recordShownNativeEditorCommand), so a letter typed again right after
+// ⌘Z is a step of its own and ⌘Z soon after it takes it back, the cell chosen
+// each time. A ⌘Z pressed while a step the server decides is on its way waits
+// its turn, and is read as that comes (pageUndo.ts requestPageUndoBegun); the
+// read of an earlier ⌘Z on the cell leaves it to the later one. An Escape
+// pressed before it is read waits for it and leaves the cell chosen, taken
+// back or not, as Escape out of the words left would. The cell's own keys
+// hear it first (undoneCellKey, in its capture), so a key handed on to it
+// from the page or a control while it is held (chosenCellHeld.ts) keeps the
+// same order.
 
 // What a cell held when a letter typed on it opened its editor, while that writing lasts.
 const openedByLetter = new WeakMap<HTMLElement, string>();
@@ -35,8 +27,8 @@ let stepping: HTMLElement | null = null;
 // A step of the page's history that closed a cell's field: what the cell
 // held when a letter opened it (none for a field opened otherwise, or a step
 // redone), whether it is still to be read, whether the step took the cell
-// back there (read once, when it is read or at its next key after that), and
-// whether the Escape it keeps the cell chosen for was pressed.
+// back there, and whether the Escape it keeps the cell chosen for was
+// pressed.
 type Step = { opened?: string; unread: boolean; back?: boolean; escaped?: boolean; forget: () => void };
 const steps = new WeakMap<HTMLElement, Step>();
 // The latest step noted on a cell: the read of an earlier one, its turn come after it, leaves the cell to it.
@@ -99,9 +91,7 @@ function settled(cell: HTMLElement, step: Step) {
  * `chosen` it holding the focus: taken back to what it held when a letter
  * opened its editor, or with an Escape pressed before it was read, it stays
  * chosen with no caret; else the caret goes back to the end of what it holds
- * (tableCellKeys.ts). A later step noted on the cell
- * is read by itself (2026-11-27: an earlier ⌘Z's turn coming as the next was
- * pressed read the next one's step before its turn, and opened the editor).
+ * (tableCellKeys.ts). A later step noted on the cell is read by itself.
  */
 export function steppedBackToChosen(cell: HTMLElement, chosen: boolean, press: object) {
   if (latestStep.get(cell) !== press) return true;
@@ -115,7 +105,7 @@ export function steppedBackToChosen(cell: HTMLElement, chosen: boolean, press: o
 /**
  * A key on the chosen `cell` itself after a step took it back to chosen, or
  * before the step is read, ahead of its other keys: the first Escape keeps it
- * chosen, as Notion's closing the editor it left drawn, the next choosing its
+ * chosen, as closing the editor it left drawn does, the next choosing its
  * row; any other key ends that. Whether it took the key.
  */
 export function undoneCellKey(cell: HTMLElement, event: Pick<KeyboardEvent, "key" | "target" | "shiftKey" | "altKey" | "metaKey" | "ctrlKey">) {

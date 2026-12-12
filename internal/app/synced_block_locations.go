@@ -11,8 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A synced block is where its original and its copies are, as Notion lists
-// the pages a synced block is edited in: the reader sees the original's page
+// A synced block is where its original and its copies are, the pages it is
+// edited in: the reader sees the original's page
 // and the copies on pages they can open, out of the trash with every page
 // above them. Someone who can't open the original's page sees none of it.
 
@@ -21,9 +21,14 @@ const syncedBlockLocationsLimit = 100
 type syncedBlockLocation struct {
 	BlockID string `json:"blockId" db:"id"`
 	PageID  string `json:"pageId" db:"page_id"`
-	// InTrash marks an original that is a page's body while the page is in
-	// the trash (synced_block_page_original.go).
+	// InTrash marks an original whose page is in the trash, by itself or
+	// under a page there: a page's body (synced_block_page_original.go) or a
+	// block on it.
 	InTrash bool `json:"inTrash,omitzero" db:"-"`
+	// Gone marks an original block no longer on any page, deleted with a
+	// block that held it while its copies stayed; it has no page and no
+	// copies to list.
+	Gone bool `json:"gone,omitzero" db:"-"`
 }
 
 type syncedBlockLocations struct {
@@ -85,12 +90,16 @@ func loadSyncedBlockLocations(app core.App, principalID, pageID, blockID, after 
 			WHERE [[id]] = {:id} AND [[owner]] = {:owner} AND [[type]] = 'synced_block'
 		`).Bind(dbx.Params{"id": result.Original.BlockID, "owner": owner}).Row(&result.Original.PageID); err != nil {
 			if errors.Is(err, sql.ErrNoRows) {
-				return result, errSyncedBlockUnsyncUnavailable
+				result.Original = syncedBlockLocation{BlockID: result.Original.BlockID, Gone: true}
+				return result, nil
 			}
 			return result, err
 		}
 		if _, err := authorizePageBody(app, principalID, result.Original.PageID, permissionWorkspaceRead); err != nil {
 			return result, refusedUnlessStorage(errSyncedBlockUnsyncUnavailable, err)
+		}
+		if _, result.Original.InTrash, err = loadPageTrashEffect(app, result.Original.PageID); err != nil {
+			return result, err
 		}
 	}
 	afterPage, afterBlock, _ := strings.Cut(after, " ")

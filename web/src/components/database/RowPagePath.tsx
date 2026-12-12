@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { PagePresentationChange } from "@/components/page/pagePresentation";
 import { PageRenamePopover } from "@/components/page/PageRenamePopover";
-import { TopBarBreadcrumbs } from "@/components/page/TopBarBreadcrumbs";
+import { TopBarBreadcrumbs, TopBarPath } from "@/components/page/TopBarBreadcrumbs";
+import type { PhoneTitlePage } from "@/components/page/TopBarPhoneTitle";
 import { TopBarTeamspaceCrumb } from "@/components/page/TopBarTeamspaceCrumb";
 import { styles as topBarStyles } from "@/components/page/topBarStyles";
 import { useProductPages } from "@/components/product/productPagesContext";
@@ -112,8 +113,7 @@ function useRowPathPiece({ database, empty, pages, row, spelled, title, untitled
   const sourcePage = useMemo(() => database?.several && database.source && databasePage
     ? sourcePathPage(database.source, row, databasePage.id, workspaceId) : null, [database, databasePage, row, workspaceId]);
   // A wiki's page under another of its pages sits under that page in its
-  // path, as Notion's (seen 2026-10-29: "… / Sub one / 새 데이터베이스"); a
-  // database's own sub-items aren't among the workspace's pages.
+  // path; a database's own sub-items aren't among the workspace's pages.
   const above = row.subitemParentId && pages?.some(({ id }) => id === row.subitemParentId) ? row.subitemParentId : null;
   const named = knownPathAboveId(row.id);
   // Under its source's piece, while its database holds several, else under its database's.
@@ -165,25 +165,20 @@ export function RowPathPiece(props: { database?: RowPathDatabase; row: DatabaseR
 }
 
 /**
- * A database page opened as a full page shows its path, as Notion's does:
+ * A database page opened as a full page shows its path:
  * the pages above the page its database lives on, that page, an inline
- * database (seen 2026-10-04: "Page / Tasks / Alpha"), the page's source
- * while its database holds several (seen 2026-11-10: "… / DB / 소스 / 행",
- * a full-page database's and an inline one's alike), and the database page.
- * The server names the pieces (pagePathPieces.ts): a page whose path it has
- * never named waits for it, its path drawn once whole as Notion's is at once
- * (seen 2026-11-11: never the page and the row without the database between),
- * and one it named before draws that while it reads it again; one made here
- * that the server doesn't have yet draws at once through the database it was
- * made in (rowPathDatabaseHere.ts), or what it knows once the server is out
- * of reach. Without the server the page draws the path its copy here keeps (usePagePathsAbove.ts),
- * as it drew it with the server; a read that fails otherwise, or a page kept
- * without one, draws the path from the reader's pages and the inline
- * database given. The database's piece returns to the database the page was opened over; the
- * page's own renames it, as Notion's (seen 2026-10-27). Without the
- * workspace's pages, as on a public page, or when neither the database's
- * page is among them nor the server names a piece above, it offers the way
- * back instead.
+ * database, the page's source while its database holds several, and the
+ * database page.
+ * The server names the pieces (pagePathPieces.ts): a page whose path it has never named waits for
+ * it, its path drawn once whole, and one it named before draws that while it reads it again; one
+ * made here that the server doesn't have yet draws at once through the database it was made in
+ * (rowPathDatabaseHere.ts), or what it knows once the server is out of reach. Without the server
+ * the page draws the path its copy here keeps (usePagePathsAbove.ts), as it drew it with the
+ * server; a read that fails otherwise, or a page kept without one, draws the path from the
+ * reader's pages and the inline database given. The database's piece returns to the database the
+ * page was opened over; the page's own renames it. Without the workspace's pages, as on a public
+ * page, or when neither the database's page is among them nor the server names a piece above, it
+ * offers the way back instead.
  */
 export function RowPagePath({ alone, currentOnly, database, empty, fallback, onReturn, rename, row, spelled, title, trailing, untitled, verified, workspaceId }: {
   /**
@@ -236,13 +231,12 @@ export function RowPagePath({ alone, currentOnly, database, empty, fallback, onR
     return listed && alonePage ? [...listed, page] : listed;
   }, [alonePage, databasePage, page, pages, sourcePage]);
   // One made here whose path waits for the server to make it draws at once
-  // what this window knows, as Notion's new page draws its path at once,
+  // what this window knows, so a new page draws its path at once,
   // when that is whole — through its database as the page it was made in
   // held it, its source too while it holds several, or as the workspace's
   // list names the database a linked view showed it in, or under the
-  // database's page it is in — and whatever it is once
-  // the server is out of reach, which may make it long after (2026-11-30:
-  // offline, its bar stood empty till the server was back).
+  // database's page it is in — and whatever it is once the server is out
+  // of reach, which may make it long after.
   const container = pathPages?.find(({ id }) => id === row.containerPageId);
   const wholeHere = container?.kind === "database" || container?.isWiki === true || Boolean(database && (!database.several || sourcePage));
   const away = useSyncExternalStore(subscribeServerAway, serverAway, serverAway);
@@ -255,18 +249,18 @@ export function RowPagePath({ alone, currentOnly, database, empty, fallback, onR
   if (!named && !pathPages.some(({ id }) => id === row.containerPageId)) {
     const alonePiece = { ...page, parentId: "" };
     return (
-      <div className={topBarStyles.left} data-row-page-path data-path-alone>
+      <RowPathBox phone={currentOnly ? { page: alonePiece, pages: [alonePiece] } : undefined} alone>
         <TopBarBreadcrumbs page={alonePiece} pages={[alonePiece]} known currentOnly={currentOnly} onRenameCurrent={rename ? setRenameAt : undefined} />
         {rename && renameAt ? (
           <PageRenamePopover page={page} title={rename.title} titleSpans={rename.titleSpans} untitled={untitledPageDisplayTitle(page)} at={renameAt}
             onTitleChange={rename.onTitleChange} onPresentationChange={rename.onPresentationChange} onClose={() => setRenameAt(null)} />
         ) : null}
         {trailing}
-      </div>
+      </RowPathBox>
     );
   }
   return (
-    <div className={topBarStyles.left} data-row-page-path>
+    <RowPathBox phone={currentOnly ? { page: alonePage ?? page, pages: pathPages } : undefined}>
       {productPages?.session && !currentOnly ? (
         <TopBarTeamspaceCrumb page={page} pages={pathPages} session={productPages.session} />
       ) : null}
@@ -292,6 +286,17 @@ export function RowPagePath({ alone, currentOnly, database, empty, fallback, onR
           onTitleChange={rename.onTitleChange} onPresentationChange={rename.onPresentationChange} onClose={() => setRenameAt(null)} />
       ) : null}
       {trailing}
-    </div>
+    </RowPathBox>
   );
+}
+
+/**
+ * The box of a row page's path. On a phone the page's piece waits until the
+ * page's title has scrolled away, the page above it on a second line, as a
+ * page's bar names its page (TopBarPath).
+ */
+function RowPathBox({ alone = false, children, phone }: { alone?: boolean; children: ReactNode; phone?: PhoneTitlePage }) {
+  return phone ? (
+    <TopBarPath className={topBarStyles.left} phone={phone} data={{ "data-row-page-path": "", ...(alone ? { "data-path-alone": "" } : {}) }}>{children}</TopBarPath>
+  ) : <div className={topBarStyles.left} data-row-page-path data-path-alone={alone ? "" : undefined}>{children}</div>;
 }

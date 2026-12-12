@@ -31,13 +31,12 @@ func readTeamspaceManagementState(
 	err = runReadSnapshot(ctx, app, func(txApp core.App) error {
 		// Who is in it is seen by everyone who sees the teamspace — its
 		// members, and someone outside an open or closed one, come by the
-		// library's "멤버 보기", as Notion's settings ask its server for the
-		// team's members whoever opens them (useTeamMembersListSource); join
+		// library's "멤버 보기"; join
 		// requests are for those who decide them (managesTeamspace), not a
 		// restricted owner, who answers none (decision.MembersLocked). The
 		// workspace's owner sees any teamspace's, a private one they are not
-		// in too, as Notion's Enterprise owner's "멤버 보기" from its settings
-		// table (readTeamspaceTableSnapshotState).
+		// in too, by "멤버 보기" from the settings' teamspace table
+		// (readTeamspaceTableSnapshotState).
 		authority, teamspace, decision, err := authorizeTeamspace(txApp, principalID, workspaceID, teamspaceID, false)
 		if err != nil {
 			return err
@@ -118,7 +117,7 @@ func readTeamspaceManagementState(
 		for _, request := range requests {
 			response.Requests = append(response.Requests, projectTeamspaceJoinRequest(request))
 		}
-		// A restricted member is marked, as Notion's yellow "제한됨".
+		// A restricted member is marked, a yellow "제한됨".
 		restricted, err := workspaceRestrictedMembers(txApp, workspaceID)
 		if err != nil {
 			return err

@@ -1,6 +1,5 @@
-/* The two tabs under the search, as Notion's (seen 2026-11-04): a 40px line
-   with the panel's rule under it, 14px words in a 28px box, the chosen one
-   underlined. */
+/* The two tabs under the search: a 40px line with the panel's rule under
+   it, 14px words in a 28px box, the chosen one underlined. */
 .tabs {
   display: flex;
   margin: 8px -8px 0;
@@ -26,7 +25,7 @@
   background: var(--tab-ground, transparent);
 }
 /* The tab takes the ground its words read: a pointer state over "span"
-   restyled every span on the page at each pointer move (2026-11-12). */
+   restyled every span on the page at each pointer move. */
 .tab:hover {
   --tab-ground: var(--bg-hover);
 }

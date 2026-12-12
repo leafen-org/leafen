@@ -22,13 +22,13 @@ function presentationView(view: GraphView): DbView {
 }
 
 /**
- * The columns and rows an inline database turns into, as Notion's "간단한 표로
- * 전환" makes them (seen 2026-10-11): a header row of the shown view's shown
+ * The columns and rows an inline database turns into ("간단한 표로 전환"): a
+ * header row of the shown view's shown
  * properties, in its order, then its rows in its order; a title or text keeps
  * its formatting, any other value its shown text (a tag its name). Hidden
  * properties are left out. A table view's columns keep their widths, one
- * nobody sized its default (seen 2026-11-11: a title left at 280 and a text
- * column narrowed to 126 stayed 280 and 126). Null when the table would not
+ * nobody sized its default (a title left at 280 and a text column narrowed
+ * to 126 stay 280 and 126). Null when the table would not
  * fit one change.
  */
 export function simpleTableFromDatabase(graph: ContentGraph, block: GraphBlock, view: GraphView,

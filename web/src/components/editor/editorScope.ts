@@ -44,9 +44,9 @@ function ownEditorOf(surface: Element | null) {
  * Whether a press or a focus is on the page around an editor — its title,
  * properties and discussion, the bar over it, the room beside it — or a peek
  * around it, and not in it, in another editor or in a menu or window drawn
- * over it: chosen blocks are let go there, as Notion's (seen 2026-11-12: a
- * press on the title, on the top bar's empty part or beside the page let go
- * of a chosen line; the search window opened over it kept it).
+ * over it: chosen blocks are let go there (a press on the title, on the top
+ * bar's empty part or beside the page lets go of a chosen line; the search
+ * window opened over it keeps it).
  */
 export function besideEditor(target: EventTarget | null, root: Element | null) {
   if (!(target instanceof Element) || !root || editorRootOf(target)) return false;
@@ -58,7 +58,7 @@ export function besideEditor(target: EventTarget | null, root: Element | null) {
 /**
  * Notes the editor a pointer went down in. A blank part of a peek or of the
  * page behind it belongs to that surface's own editor, so ⌘Z there doesn't
- * reach the other's (seen 2026-11-05: it took back text on the page behind).
+ * reach the other's (otherwise it took back text on the page behind).
  */
 export function notePointedEditor(target: EventTarget | null) {
   const at = placeOf(target);
@@ -103,9 +103,9 @@ export function keysReachSurfaceOf(element: Element | null) {
 
 /**
  * The page of a peek's editor that a keyboard shortcut would go to now, when
- * one does: what is done in a peek is taken back from it, as Notion's (seen
- * 2026-11-07: a property added in a peek went with ⌘Z there, and not from
- * the page behind once the peek closed).
+ * one does: what is done in a peek is taken back from it (a property added
+ * in a peek goes with ⌘Z there, and not from the page behind once the peek
+ * closed).
  */
 export function peekPageOwningCommands(): string | null {
   const owner = editorCommandOwner();
@@ -116,11 +116,10 @@ export function peekPageOwningCommands(): string | null {
  * Whether a key presses the control beside the page that holds the focus —
  * the sidebar's, a band's: Return and Space are that control's own, so the
  * blocks chosen on the page don't take them, while their other keys still go
- * to them. As Notion's (seen 2026-12-05 in Chrome at 1280 and 1440, two tabs at two
- * times, nothing run in the page before the keys: a line chosen with Escape,
- * the sidebar's search field pressed and its window closed with Escape, the
- * field ringed and the line still chosen — Return opened search again; once
- * each, ↓ moved the choice to the line under it and Space opened search). A
+ * to them (a line chosen with Escape, the sidebar's search field pressed and
+ * its window closed with Escape: the field ringed and the line still chosen,
+ * Return opens search again, ↓ moves the choice to the line under it and
+ * Space opens search). A
  * result opened from that field gives it the focus back with its block
  * chosen (searchDismissFocus.ts, useBlockAnchorScroll.ts), so the next Return
  * opens search again.
@@ -137,8 +136,8 @@ export function focusBesidePage(root: Element | null, active: Element | null) {
 }
 
 /**
- * Chosen blocks leave no text range in their editor, as Notion's (seen
- * 2026-11-05): what is typed or composed then has nowhere to go.
+ * Chosen blocks leave no text range in their editor: what is typed or
+ * composed then has nowhere to go.
  */
 export function dropTextRangeIn(root: Element | null) {
   const shown = window.getSelection();
@@ -167,7 +166,7 @@ export function editorOwnsKeyboard(root: Element | null, nested: boolean) {
  * hold it: the window has the keys, its focus in it or not. The picture view
  * keeps the focus off itself, and the blocks chosen under it took its keys —
  * its Escape let them go and left the view, its arrows moved the choice
- * (2026-11-29); Notion's view closes on that Escape.
+ * (2026-11-29); that Escape closes the view.
  */
 export function windowOpenOver(root: Element | null) {
   return modalWindows().some(window => !root || !window.contains(root));

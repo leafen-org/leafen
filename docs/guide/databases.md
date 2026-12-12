@@ -133,7 +133,8 @@ links to under **Linked**.
 - **Add data source** adds another data source, in its own new view, from the
   same choices as the **New database** window.
 - **Link existing data source** adds a view of a data source that belongs to
-  another database.
+  another database. **Learn about data sources**, under it, opens this
+  section in a new tab.
 - A data source's **⋯** menu has **Copy data source ID**, **Move to** and,
   when the database has more than one data source, **Move to Trash**. Moving
   one to the trash asks first ("This moves the data source and 1 view to
@@ -142,11 +143,14 @@ links to under **Linked**.
   and it no longer counts in the database's name: a database left with one
   data source goes by that one's name, as a database of one data source does,
   and renaming its title renames that data source. When another comes back,
-  the database takes its own name again, unless it was renamed meanwhile.
+  the database takes its own name again, even if its title was renamed
+  meanwhile.
 
 A database with one data source shares its name with it: renaming one renames
-the other. With two data sources or more, each has its own name and the
-database keeps the name it had.
+the other, while the database keeps the name it was made with. With two data
+sources or more, each has its own name and the database goes by the name it
+was made with; one made without a name goes by its data sources' names
+joined.
 
 ### Linked views
 
@@ -202,7 +206,10 @@ original data source's properties stay editable.
 **Updates & analytics**, **Customize layout**,
 **Notify me**, **Lock database**, **Archive**, **Move to Trash** and **More**
 (**Undo**, **Import**, **Export**, **Read log**, **Connections** and
-**Available offline**).
+**Available offline**). Under who edited it last, **Learn about databases**
+opens this chapter in a new tab; a database's other menus — its row in the
+sidebar and the Library, its block's ⋮⋮ on a page, the side peek — end with
+it too.
 
 **Move to Trash** moves the database, with all its rows, to the trash, from
 which it can be restored.
@@ -250,7 +257,6 @@ The tools are described in the
 - A database made with "/" always opens its **New database** window.
 - Turning an empty page into a database keeps that page as the database's
   page, so its address keeps working.
-- Adding a second data source keeps the database's current name.
 - A database whose only data source is in the trash can't be changed: no new
   rows, properties or views until the data source comes back.
 - A full-page database in the trash is one row there, not two.

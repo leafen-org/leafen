@@ -4,7 +4,8 @@ import { productErrorText } from "@/lib/productErrorText";
 // Why a change of a select's, multi-select's or status's options was refused,
 // said by its reason, not as input that didn't fit or a save that failed
 // (2026-11-26: such refusals read "변경 사항을 저장하지 못했습니다"): a new
-// option name holds no comma, as Notion's; a column has each name once; and
+// option name holds no comma, which would split it in a list of names; a
+// column has each name once; and
 // options pages use are deleted only on purpose (the server's
 // database_option_names.go and database_option_removal.go).
 export type OptionRefusalClass = "option-name-comma" | "option-name-taken" | "options-in-use";

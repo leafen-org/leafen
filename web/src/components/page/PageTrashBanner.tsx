@@ -5,23 +5,27 @@ import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
 import { sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
 import { drainPagePermanentDelete, isLegalHoldPermanentDeleteError } from "@/lib/nativeTrashLifecycle";
 import { useProductToast } from "@/lib/productToast";
-import { useTrashLegalHolds } from "@/lib/trashLegalHolds";
+import { useDeletionUnderWay } from "@/lib/deletionUnderWay";
+import { useTrashLegalHoldAnswer } from "@/lib/trashLegalHolds";
 import type { Page, Session } from "@/types";
 import { useTranslation } from "react-i18next";
-import { DatabaseRowTrashBanner } from "../database/DatabaseRowTrashBanner";
+import { DatabaseRowTrashBanner, trashHoldShown } from "../database/DatabaseRowTrashBanner";
 import { confirmAction } from "../ConfirmActionDialog";
 import { errorField } from "@/lib/errorField";
+import { restoreClosedFor, restoresToPrivatePages } from "@/lib/pageTrash";
+import { pageLookup } from "@/lib/pageIndex";
 
 /**
- * The banner on a page in the trash, as on a trashed Notion page: who moved
+ * The banner on a page in the trash: who moved
  * it there and when, a restore, and a permanent delete that asks once more.
  * A sub-page shows the trashed page it went with, and is in the trash on its
- * own as Notion's trash lists it (seen 2026-11-12, "P sub" under "W674 P
- * page"): its restore asks, then takes it alone to the top of the reader's
- * private pages, and it can be deleted forever alone.
+ * own: its restore asks, then takes it alone to the top of the reader's
+ * private pages, and it can be deleted forever alone. A page sent there on
+ * its own whose parent followed it asks the same, and goes there the same.
  */
 export function PageTrashBanner({
   page,
+  pages,
   trashRoot,
   session,
   onPageMetadataChange,
@@ -29,6 +33,8 @@ export function PageTrashBanner({
   canDeleteForever,
 }: {
   page: Page;
+  /** The reader's pages, which say whether its parent is in the trash too. */
+  pages?: readonly Page[];
   trashRoot: Page;
   session: Session;
   onPageMetadataChange?: (
@@ -40,44 +46,42 @@ export function PageTrashBanner({
   /** Whether the reader may delete pages forever: the workspace's owners and admins. */
   canDeleteForever: boolean;
 }) {
-  const { t } = useTranslation(["trashView", "syncStatusBadge", "moveToDialog"]);
-  const { dismissMessage, notify } = useProductToast();
+  const { t } = useTranslation(["trashView"]);
+  const { notify } = useProductToast();
+  const underWay = useDeletionUnderWay();
 
   const nested = trashRoot.id !== page.id;
+  const toPrivate = nested || restoresToPrivatePages(page, pageLookup(pages ?? []));
   // One a legal hold keeps says so before the press (deleting it is refused).
-  const held = useTrashLegalHolds(session, page.workspaceId, true, trashRoot.trashedAt);
+  const held = useTrashLegalHoldAnswer(session, page.workspaceId, true, trashRoot.trashedAt, { pageIds: [page.id] });
 
   async function restore() {
     if (!onPageMetadataChange) return false;
-    if (nested && !(await confirmAction({
+    if (toPrivate && !(await confirmAction({
       message: t("confirm.restoreToPrivate"), detail: t("confirm.restoreToPrivateDetail"),
       confirmLabel: t("actions.restore"), accent: true,
     }))) return false;
     // Refused, it said why (changePageMetadata).
     const result = await onPageMetadataChange(nested ? page : trashRoot,
-      nested ? { parentId: "", teamspaceId: "" } : { inTrash: false }, new AbortController().signal)
+      nested ? { parentId: "", teamspaceId: "" } : toPrivate ? { inTrash: false, parentId: "", teamspaceId: "" } : { inTrash: false },
+      new AbortController().signal)
       .catch((error: unknown) => { sayPageChangeFailure(notify, error, t("toast.couldntRestore")); return false as const; });
     return result !== false;
   }
 
   async function deleteForever() {
-    // A big page takes minutes: past the moment one expects, it says so until it ends.
-    const progress = t("syncStatusBadge:pageBusy.deleting");
-    const slow = window.setTimeout(() => notify(progress, "default",
-      { label: t("moveToDialog:copy.dismiss"), onClick: () => {}, autoDismissMs: null, dismissible: false }, "progress"), 2_000);
+    // A big page takes minutes, and one the connection lost the answer of
+    // waits for the server: past the moment one expects, it says so until it ends.
     try {
-      await drainPagePermanentDelete({
+      await underWay(() => drainPagePermanentDelete({
         pageId: page.id,
         requestId: newId(),
         request: (input, signal) => api.deletePagePermanently(session, page.id, input, signal),
-      });
+      }));
     } catch (error) {
       notify(t(isLegalHoldPermanentDeleteError(error) ? "confirm.legalHoldError"
         : errorField(error, "code") === pagePermanentDeleteErrorCodes.conflict ? "toast.deletingAlready" : "toast.couldntDelete"), "error");
       return false;
-    } finally {
-      window.clearTimeout(slow);
-      dismissMessage(progress);
     }
     notify(t("toast.deletedForever"), "success");
     onPageDeleted?.();
@@ -91,9 +95,10 @@ export function PageTrashBanner({
       currentUserId={session.user.id}
       currentUserName={session.user.name}
       onRestore={onPageMetadataChange ? restore : undefined}
+      canRestore={!restoreClosedFor(page, trashRoot)}
       onDeleteForever={deleteForever}
       canDeleteForever={canDeleteForever}
-      keptByHold={held.has(page.id)}
+      {...trashHoldShown(held, page.id, canDeleteForever)}
     />
   );
 }

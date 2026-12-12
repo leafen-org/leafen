@@ -4,6 +4,15 @@ import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { ownDomainSteps, type OwnDomainFacts } from "./ownDomainPrompt";
 
 /**
+ * Whether the server is a phone's own, which opens no public address: its app stops it when it closes, and
+ * the server leaves Tailscale and every tunnel out (its status says tailscaleAvailable false). The first ask and
+ * Settings › Server › 외부에서 접속 both say so and offer no way to choose.
+ */
+export function opensNoPublicAddress(status: { tailscaleAvailable?: boolean } | null | undefined): boolean {
+  return status?.tailscaleAvailable === false;
+}
+
+/**
  * Why a server's address or tunnel didn't change: what was given says what it
  * must be (2026-11-05: "couldn't change the tunnel" for a plain http address,
  * which has no tunnel to change).

@@ -23,9 +23,9 @@ type workspaceExportMarkdownBlock struct {
 }
 
 // writeWorkspaceExportMarkdown writes one page — or one block and what is
-// under it — as a Markdown file: "page_markdown" as Notion's Markdown export
+// under it — as a Markdown file: "page_markdown" as the Markdown export
 // writes a page (writeWorkspaceExportPageMarkdown), and "notion_markdown" as
-// Notion's page Markdown (the page Markdown its API answers,
+// the Notion-compatible page Markdown (the page Markdown its API answers,
 // notion_page_markdown.go).
 func writeWorkspaceExportMarkdown(app core.App, output io.Writer, job storedJob, payload workspaceExportJobPayload) error {
 	if payload.Format != workspaceExportFormatNotionMarkdown {
@@ -51,7 +51,7 @@ func writeWorkspaceExportMarkdown(app core.App, output io.Writer, job storedJob,
 					return err
 				}
 				for _, index := range blockIndexesByPage[documentPageID] {
-					// Notion's page Markdown keeps suggested text, as its API does.
+					// The page Markdown keeps suggested text, as the API does.
 					spans, text := rowPageBlockTextAsItStands(document, blocks[index].ID, true)
 					if text != "" || len(spans) > 0 {
 						blocks[index].Content["text"], blocks[index].Spans = text, spans

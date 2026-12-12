@@ -1,7 +1,6 @@
-/* "⌄ 속성 N개 더 보기" starts its line under the property names, a 34 tall
-   14px tertiary button (6 in, 8 to its end, rounded 6), as Notion's (seen 2026-11-05); its mark Notion's small filled
-   chevron, 10.15 wide and 16 high, its words 6 after it, turned up for "속성 N개 숨기기" (seen 2026-12-06 at 1440 dpr 1:
-   arrowChevronSingleDownFillSmall and UpFillSmall at 1084, the words at 1100.1). */
+/* "⌄ 속성 N개 더 보기" starts its line under the property names, a 34 tall 14px tertiary button (6 in, 8 to its end,
+   rounded 6); its mark a small filled chevron, 10.15 wide and 16 high, its words 6 after it, turned up for "속성
+   N개 숨기기". */
 .rowHiddenPropertiesLine {
   grid-column: 1 / -1;
 }
@@ -21,8 +20,8 @@
   flex: 0 0 auto;
 }
 .rowHiddenPropertiesIcon[data-row-properties-toggle-icon="up"] { rotate: 180deg; }
-/* A phone's is drawn 18 high, 11.42 wide, its words 6 after it (Notion's phone web and Android app, seen 2026-12-06 on
-   the A90 at 411: the mark 28 to 39.4, the words at 45.4), as its "+" is (DatabaseRowPage.module.css .rowAddProperty). */
+/* A phone's is drawn 18 high, 11.42 wide, its words 6 after it, as its "+" is (DatabaseRowPage.module.css
+   .rowAddProperty). */
 :global([data-phone="true"]) .rowHiddenPropertiesIcon { width: calc(18px * 10.15 / 16); height: 18px; }
 .rowHiddenProperties:hover,
 .rowHiddenProperties:focus-visible {
@@ -42,9 +41,8 @@
 }
 /* A phone's row page over the whole screen is laid on the page, which
    doesn't scroll on a phone, rather than fixed to the screen: Safari takes a
-   box fixed over the screen for its bars, where Notion's keep the soft
-   ground (seen 2026-11-12 at 402pt: 249,248,247 over and under its row
-   page; phoneBarGround.ts). A peek over the page is laid so as it opens. */
+   box fixed over the screen for its bars, where they should keep the soft
+   ground (phoneBarGround.ts). A peek over the page is laid so as it opens. */
 :global([data-phone="true"]) .rowPeek[data-mode="full"] {
   position: absolute;
 }
@@ -60,39 +58,31 @@
 }
 /* A phone's row page head stands where a page's does, its options 16px under
    the bar with an icon or without (PageHeader.module.css), so the page under
-   the bar has no top room of its own (Notion's, seen 2026-11-14 at 402pt:
-   "커버 추가" 44 to 100, the icon at 100, the title at 186); so does a wider
-   touch screen's row page opened whole (an iPad's at 834: the options at 60,
-   the title at 100, or the icon at 100 and the title at 186). */
+   the bar has no top room of its own; so does a wider touch screen's row
+   page opened whole (an iPad's at 834: the options at 60, the title at 100,
+   or the icon at 100 and the title at 186). */
 :global([data-phone="true"]) .rowPeekDoc[data-has-cover="false"],
 :global([data-touch="true"]) .rowPeek[data-mode="full"] .rowPeekDoc[data-has-cover="false"] {
   padding-top: 0;
 }
 /* A wider touch screen's row page opened whole keeps a page's column there
    (PageView .doc: 900, its words 6px further in than a computer's where the
-   window is wider), as Notion's iPad (seen 2026-11-14 at 1210: the title's
-   words at 259, the options at 250, the properties at 253; at 834 104, 95
-   and 98). */
+   window is wider). */
 :global([data-touch="true"]) .rowPeek[data-mode="full"]:not([data-phone="true"]) .rowPeekDoc {
-  max-width: 900px;
+  --doc-centred: 900px;
 }
-/* A touch screen's row title is 28px, as a page's there (PageHeader.module.css),
-   the head's own 8px under it (Notion's iPad, seen 2026-11-14 at 834 and
-   1210: 28px on 33.6 lines, the properties 8 under the title with an icon
-   or without, their first name's words 15 under it). */
+/* A touch screen's row title is 28px, a phone's 34px, as a page's there (PageHeader.module.css),
+   the head's own 8px under it. */
 :global([data-touch="true"]) .rowPeek .rowPeekDoc .rowPeekTitle {
   margin: 0;
-  font-size: 28px;
+  font-size: var(--phone-page-title-size, 28px);
   line-height: 1.2;
 }
 /* A touch screen's row page opened whole has a page's foot (PageView .doc),
-   as Notion's, whose row page and page share one (seen 2026-11-14: 400 on a
-   Galaxy A90, 300 on an iPhone, 380 on an iPad), its body also ending 15vh
-   under its last block. A phone's body is at least calc(100lvh - 132px), so
-   it always has room to scroll and a new row's head scrolls away under the
-   bar with the caret in its title (useRowPageHeadAwayOnPhone), as Notion's
-   (seen at 402×714: a new row's button row 4–60 under the 44 bar, scrolled
-   40, the title at 60; 622 of body, 113 of it the 15vh). */
+   whose row page and page share one, its body also ending 15vh under its
+   last block. A phone's body is at least calc(100lvh - 132px), so it always
+   has room to scroll and a new row's head scrolls away under the bar with
+   the caret in its title (useRowPageHeadAwayOnPhone). */
 :global([data-touch="true"]) .rowPeek[data-mode="full"]:not([data-phone="true"]) .rowPeekDoc {
   padding-bottom: 380px;
 }
@@ -111,31 +101,63 @@
 :global([data-phone="true"]) .rowPeekTop {
   padding-inline-start: 10px;
 }
-/* Its row's name ends where a page's does on a phone's bar: the room of
-   Notion's hidden 30px sync mark and the name's 8px before the first icon
+/* Its row's name ends where a page's does on a phone's bar: the room of a
+   hidden 30px sync mark and the name's 8px before the first icon
    (TopBarPeople.module.css), less this bar's 10px gap, the piece's 6px and
    the 7px the share's 40px box starts before its icon. */
 :global([data-phone="true"]) .rowPeekActions {
   padding-inline-start: calc(30px + 8px - 7px - 10px - 6px);
 }
 /* A phone's row page bar has the page bar's hairline under it in place of
-   the line in its foot (Notion's, seen 2026-11-12 at 402pt: one screen pixel
-   of #f0efed right under its 44pt, as over a page). */
+   the line in its foot, once the page has scrolled from its top
+   (TopBarPhoneTitle.tsx). */
 :global([data-phone="true"]) .rowPeekTop {
   position: relative;
   z-index: 1;
   box-shadow: none;
 }
-:global([data-phone="true"]) .rowPeekTop::after {
+:global([data-phone="true"]) .rowPeekTop:not([data-phone-top])::after {
   content: "";
   position: absolute;
   inset-inline: 0;
   top: 100%;
-  border-top: 0.5px solid var(--border-secondary);
+  border-top: 0.5px solid var(--border-default);
   pointer-events: none;
 }
 :global([data-phone="true"]) :where(.rowPeekActions) button span {
   display: none;
+}
+/* A phone writes a page's text, number, link, email or phone value in a box
+   over its line, as a table's cell (DatabaseTablePhoneCell.module.css): as
+   wide as the value's place, from the line's top, 12px 9px in, 16/24 text
+   that wraps, the menus' ground and shadow, over the lines under it, which
+   stay where they were, the line keeping its height at rest; under the
+   keyboard it stands up over what is above it to 12 over what stands at the
+   window's foot (phoneValueBox.ts). Open still while its link sheet has the
+   focus (CellPhoneStrip). */
+:global([data-phone="true"]) :global([data-phone-value-box]) {
+  z-index: 4;
+  min-height: var(--row-value-rest, auto);
+}
+:global([data-phone="true"]) :global([data-phone-value-box]) > :is(input, [contenteditable="true"]):is(:focus, [data-field-held]) {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 4;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 9px;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+  font-size: 16px;
+  line-height: 24px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow: visible;
+  translate: 0 calc(0px - var(--cell-editor-lift, 0px));
 }
 /* A row open as a page gives up its right side to its docked updates and
    analytics, as a page does, and a side peek opened over the panel takes that
@@ -144,8 +166,7 @@
   margin-inline-end: var(--page-side-panel-width);
 }
 /* So do the bands over a template's page, its "템플릿 편집 중" and a trashed
-   one's: they keep to the page beside the panel, as Notion's template page
-   (seen 2026-11-17, 1440). */
+   one's: they keep to the page beside the panel. */
 .templateEditorBanner:has(~ .rowPeekScroll[data-side-panel="true"]):not(:global(:where([data-phone="true"], [data-side-row-peek-room="true"])) .templateEditorBanner),
 :global([data-row-trash-banner]):has(~ .rowPeekScroll[data-side-panel="true"]):not(:global(:where([data-phone="true"], [data-side-row-peek-room="true"]) [data-row-trash-banner])) {
   margin-inline-end: var(--page-side-panel-width);
@@ -175,10 +196,9 @@ span.rowPropertyFieldValue {
 }
 
 /* A page's related pages stand one to a line within the value: a long name
-   ends in "…" 12px before the value's end, the line still reaching it
-   (Notion's, seen 2026-11-14 at 1440 in a side peek: the line 966 to 1349,
-   the name 998 to 1337). A wrapping column would take its widest page's
-   width and run past the value. */
+   ends in "…" 12px before the value's end, the line still reaching it. A
+   wrapping column would take its widest page's width and run past the
+   value. */
 .rowPropertyValue .relationChips:not([data-relation-section], [data-rollup-pages]) {
   flex-wrap: nowrap;
 }
@@ -186,7 +206,7 @@ span.rowPropertyFieldValue {
   min-width: 0;
 }
 /* An empty one keeps the 34px line, its "+" beside the blank rather than
-   under it (Notion's "비어 있음" line, seen 2026-11-14). */
+   under it. */
 .rowPropertyValue .relationChips[data-empty]:not([data-relation-section], [data-rollup-pages]) {
   flex-direction: row;
 }
@@ -194,10 +214,9 @@ span.rowPropertyFieldValue {
   min-width: 0;
   margin-inline-end: 8px;
 }
-/* Its files run on side by side, 8px apart and 6px between lines, each at
-   its 200px most (DatabaseFileCells.module.css), and no "+" taking room after
-   them — pressing the value opens its files (Notion's, seen 2026-11-14: a
-   broken picture 16px and a PDF's 200px pill on one 24px line). */
+/* Its files run on side by side, 8px apart and 6px between lines, each at its
+   200px most (DatabaseFileCells.module.css), and no "+" taking room after
+   them — pressing the value opens its files. */
 .rowPropertyValue .filesChips {
   gap: 6px 8px;
 }
@@ -206,7 +225,7 @@ span.rowPropertyFieldValue {
 }
 /* "외 N개 항목" under a row page's first five related pages: a 32px line from
    the pages' lines' start, its 14px words in the secondary gray 8px in, lit
-   under the pointer (Notion's, seen 2026-11-14). */
+   under the pointer. */
 .relationMoreLine {
   display: flex;
   align-items: center;
@@ -222,11 +241,10 @@ span.rowPropertyFieldValue {
   background: var(--bg-hover);
   outline: none;
 }
-/* A pinned property's value under its name (RowPagePinnedProperties), as
-   Notion's (seen 2026-11-14 at 1440 and 1024, page and peeks): whatever its
-   type, its box spans its column, at least 30 tall, its content 6 in — on
-   its name's line — and in the box's middle; a text keeps one line, ending
-   in "…" where its column stops. */
+/* A pinned property's value under its name (RowPagePinnedProperties):
+   whatever its type, its box spans its column, at least 30 tall, its
+   content 6 in — on its name's line — and in the box's middle; a text keeps
+   one line, ending in "…" where its column stops. */
 .rowPinnedValue .cellInput,
 .rowPinnedValue .numberDisplay,
 .rowPinnedValue .dateButton,
@@ -255,10 +273,9 @@ span.rowPropertyFieldValue {
 }
 /* A text — written, read only, or a formula's or rollup's words — keeps one
    line, cut short with "…" where its column ends, on a page's pinned line
-   and a wiki's bar alike (Notion's, measured 2026-11-30 in two tabs; it
-   wraps only in the box it is written in): over the wrapping the editor
-   sets on itself, made or still asleep as the page is first drawn, but
-   while it is being written in place (a touch screen's). */
+   and a wiki's bar alike: over the wrapping the editor sets on itself, made
+   or still asleep as the page is first drawn, but while it is being written
+   in place (a touch screen's). */
 .rowPinnedValue [data-rich-cell-editor],
 .rowPinnedValue [data-rich-cell-editor] > *,
 .rowPinnedValue [data-row-property-typed-value] > .cardField {
@@ -277,12 +294,9 @@ span.rowPropertyFieldValue {
 }
 /* A pinned value of several options, pages or people shows its first and
    "+ N" for the rest — "+", a thin space, the count — 4 after it in the
-   secondary text color, its column as wide as those (Notion's, seen
-   2026-11-14 at 1440 on a page and in the layout builder: "디자인 + 2" in an
-   83-wide column, "둘째 행 + 1"; measured 2026-11-30 in two tabs on a page's
-   pinned line and a wiki's bar alike: "이름 + 1" for two owners, "Alpha + 6"
-   for seven tags, "T1 + 1"). The first gives way to the count, its name
-   ending in "…"; the ones after it still count, unseen. */
+   secondary text color, its column as wide as those. The first gives way
+   to the count, its name ending in "…"; the ones after it still count,
+   unseen. */
 .rowPinnedValue :is(.chips, .relationChips, .personChips, .peopleReadonly),
 .rowPinnedValue [data-row-property-typed-value]:is(:has(> .chip), :has(> .cardField > .personChip)) {
   overflow: hidden;
@@ -322,9 +336,8 @@ span.rowPropertyFieldValue {
   white-space: nowrap;
 }
 /* A list's "+" to change it, unseen but for the keyboard, keeps no room in
-   the line — on a page's pinned line and a wiki's bar alike — as Notion's
-   draws none (seen 2026-11-06: the value is pressed anywhere to change);
-   taking room, it stood between a first tag and its "+ N" (2026-11-30). */
+   the line — on a page's pinned line and a wiki's bar alike; taking room,
+   it stood between a first tag and its "+ N". */
 .rowPinnedValue .propertyCellEditTrigger {
   position: absolute;
   top: 50%;
@@ -332,10 +345,9 @@ span.rowPropertyFieldValue {
   transform: translateY(-50%);
 }
 /* A text-like value of a pinned line, a wiki's bar or its "⋯" list written in
-   a box of its own over it (ValueEditorBox), as Notion's (measured 2026-11-30
-   in two tabs): 1 out of the value's box, 8 9 in, at least 38 high, the
-   menus' ground and shadow, 6 round, its 14/21 words wrapping down; an empty
-   one shows no "비어 있음" in it, the caret alone. */
+   a box of its own over it (ValueEditorBox): 1 out of the value's box, 8 9
+   in, at least 38 high, the menus' ground and shadow, 6 round, its 14/21
+   words wrapping down; an empty one shows no "비어 있음" in it, the caret alone. */
 .valueBox {
   position: fixed;
   box-sizing: border-box;
@@ -364,9 +376,7 @@ span.rowPropertyFieldValue {
    layout builder's preview of the page — runs on as an editable one's does:
    options 8 apart, a line 6 under another, and the words of a formula, a
    rollup, a number or a date wrapping on 21 lines, the first on its name's
-   line (Notion's builder preview, measured 2026-11-30 in two tabs: a
-   formula's two lines 1 over its name's top, its line 54 high). A pinned
-   line's keeps one line. */
+   line. A pinned line's keeps one line. */
 .rowTypedValue:not(.rowPinnedValue *):has(> .chip) {
   display: flex;
   flex-wrap: wrap;

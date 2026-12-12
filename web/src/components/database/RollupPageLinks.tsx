@@ -14,9 +14,7 @@ export const RollupPageOpenContext = createContext<((pageId: string) => void) | 
 
 /**
  * A rollup's pages shown as they are, each a link to its page, its icon and
- * underlined name pressed together (Notion's, seen 2026-11-12: in a table's
- * cell, on a board's, gallery's or list's card and on a row's page, where a
- * relation's pages are names only). A press opens the page as the view opens
+ * underlined name pressed together. A press opens the page as the view opens
  * its own rows — at the side, or in the middle where the view says so — and,
  * from a row's page or where no view opens it, at the side; ⌘, Ctrl or ⇧
  * leaves it to the browser.

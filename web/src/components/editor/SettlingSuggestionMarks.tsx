@@ -2,7 +2,7 @@ import { settlingPage, useSettlingSuggestions } from "@/lib/suggestionSettling";
 
 // A suggestion accepted or rejected from here draws its words and blocks
 // settled at the press, before the server's text and blocks come
-// (suggestionSettling.ts), as Notion's page changes with the press: words
+// (suggestionSettling.ts), so the page changes with the press: words
 // suggested in or restyled and accepted, or suggested away and rejected,
 // look as any other; words suggested away and accepted, or suggested in and
 // rejected, are gone, and so are blocks suggested away and accepted, or

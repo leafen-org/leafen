@@ -1,4 +1,5 @@
 import { activePersistentGeneratedLabels } from "@/lib/persistentGeneratedLabels";
+import { appReadsFromRight } from "@/lib/textDirection";
 import { nativeWorkspaceFileLocator } from "@/lib/workspaceFileTransport";
 import { blockWebAddress } from "../editor/mediaBlockUrl";
 
@@ -68,9 +69,9 @@ function normalizeOne(value: unknown): FileAttachment | null {
 
   const record = value as Record<string, unknown>;
   const source = record.source === "external" ? "external" as const : undefined;
-  // A linked file keeps its address and name as written, spaces too, as
-  // Notion's API keeps them ("a b.com", "   "), so writing the cell back
-  // keeps them; what opens of it is fileAttachmentAddress's.
+  // A linked file keeps its address and name as written, spaces too ("a
+  // b.com", " "), so writing the cell back keeps them; what opens of it
+  // is fileAttachmentAddress's.
   const given = (field: unknown) => (source && typeof field === "string" ? field : "");
   const fileId = asString(record.fileId);
   const key = asString(record.key) || asString(record.fileKey) || fileId;
@@ -145,9 +146,7 @@ export function normalizeFileAttachments(value: unknown): FileAttachment[] {
 /**
  * Where a file of a files property shows and opens from: an uploaded file's
  * own address; a linked one's, which may be any text, only when written as
- * a web address with its scheme, as Notion's (seen 2026-11-11: a file at
- * "https://example.com/only.pdf" opens from its chip, its line and "원본
- * 보기", one at "abc" or "example.com" from none of them and draws no link)
+ * a web address with its scheme
  * — never a path or page of this app nor another scheme (blockWebAddress);
  * "" for none.
  */
@@ -187,18 +186,18 @@ export function firstImageAttachment(value: unknown) {
 }
 
 /**
- * A size as Notion's own uploader writes it (seen 2026-11-29 in Chrome 1440,
- * files chosen in a file block, and 2026-11-05): binary units, the unit the
- * size itself reaches, then one decimal at most — "1023 B", "1 KiB", "1.1 KiB"
- * (1,100 B), "1.5 KiB" (1,516 B), "120.6 KiB" (123,456 B), "1024 KiB"
- * (1,048,575 B, a byte short of a mebibyte), "1 MiB", "6.7 MiB" (7,000,000 B).
- * A file turned into another block keeps its words. Notion's public API writes
- * two decimals for what it uploads ("1.07 KiB"); every file here takes this one
- * rule, however it came in.
+ * A size: binary units, the unit the size itself reaches, then one decimal at
+ * most — "1023 B", "1 KiB", "1.1 KiB" (1,100 B), "1.5 KiB" (1,516 B), "120.6
+ * KiB" (123,456 B), "1024 KiB" (1,048,575 B, a byte short of a mebibyte), "1
+ * MiB", "6.7 MiB" (7,000,000 B). A file turned into another block keeps its
+ * words. Every file here takes this one rule, however it came in.
+ * Where the app reads from the right (Arabic, Hebrew) the size is set apart
+ * as a left-to-right run, so it reads number then unit — "0 B", never "B 0"
+ * — on its own and inside a sentence, as a picker's choice too.
  */
 export function formatFileSize(size?: number) {
   if (size == null || !Number.isFinite(size)) return "";
-  if (size < 1024) return `${size} B`;
+  if (size < 1024) return sizeRun(`${size} B`);
   const units = ["KiB", "MiB", "GiB", "TiB"];
   let value = size / 1024;
   let unit = 0;
@@ -206,5 +205,9 @@ export function formatFileSize(size?: number) {
     value /= 1024;
     unit += 1;
   }
-  return `${Number(value.toFixed(1))} ${units[unit]}`;
+  return sizeRun(`${Number(value.toFixed(1))} ${units[unit]}`);
+}
+
+function sizeRun(text: string) {
+  return appReadsFromRight() ? `\u2066${text}\u2069` : text;
 }

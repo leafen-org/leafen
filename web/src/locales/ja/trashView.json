@@ -1,6 +1,5 @@
 {
   "trash": "ゴミ箱",
-  "empty": "削除したページはここに表示されます。ゴミ箱には何もありません。",
   "searchTrash": "ゴミ箱の中を検索",
   "deletedPages": "ページを削除済み",
   "noSearchMatches": "該当なし",
@@ -62,5 +61,6 @@
     "meMark": "（あなた）",
     "removeChoice": "{{name}}を削除"
   },
-  "deleteForeverNotAllowed": "このページを完全に削除するには、あなたに付与されていない権限が必要です。"
+  "deleteForeverNotAllowed": "このページを完全に削除するには、あなたに付与されていない権限が必要です。",
+  "restoreNotAllowed": "このページを復元するには編集権限が必要です。編集できるユーザーに復元を依頼してください。"
 }

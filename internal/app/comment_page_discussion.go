@@ -13,22 +13,19 @@ import (
 
 // A page's own comments — those left on the page itself, not on one of its
 // blocks, on words or on a database page's property — are one discussion to
-// a connection and to an agent, as Notion's are (seen 2026-12-01 twice, in
-// two tabs, on a synthetic page with three threads started in its comment
-// box and a reply in one: Notion's API gave the four comments one
-// discussion_id, and its MCP's get-comments one <discussion> of the four in
-// the order they were written, the reply naming the comment it answers in
-// reply-to-comment-id). The threads the page shows are that discussion's
+// a connection and to an agent: the API gives a page's comments one
+// discussion_id, and MCP's get-comments one <discussion> of them all in the
+// order they were written, a reply naming the comment it answers in
+// reply-to-comment-id. The threads the page shows are that discussion's
 // parts: each keeps the notion_discussion_id its comments are joined by, and
 // only the name the discussion goes out under is the page's own
 // (pageDiscussionName), the same whichever threads come and go. The
-// discussion is open while one of its threads is — Notion's lists then give
-// all its comments, a resolved thread's too, and none once every thread is
-// resolved, its MCP the discussion as resolved with include_resolved (seen
-// the same day: one, then all three resolved on the screen, then one
-// reopened). A comment sent to the discussion by its name starts a thread
-// of its own, as Notion's screen draws one sent there; one sent by an older
-// thread's own ID, as Leafen named threads before, answers in that thread.
+// discussion is open while one of its threads is — the lists then give all
+// its comments, a resolved thread's too, and none once every thread is
+// resolved, MCP the discussion as resolved with include_resolved. A comment
+// sent to the discussion by its name starts a thread of its own; one sent by
+// an older thread's own ID, as Leafen named threads before, answers in that
+// thread.
 
 // pageDiscussionPrefix starts the name a page's own discussion is kept by
 // among the public identities (pageDiscussionName).

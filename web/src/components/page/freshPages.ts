@@ -4,10 +4,8 @@ import type { Page, Session } from "@/types";
 
 // A page the sidebar's "+" makes opens in the center peek; closed with
 // nothing in it — no title, icon or cover and no more than empty lines, what
-// was written in it undone too — it leaves nothing, not even in the trash, as
-// Notion's (seen 2026-11-01: no page stayed under the row; 2026-11-13: a
-// title typed and undone, a line typed and undone, an empty line, a
-// database's row alike). Opening it as a full page keeps it.
+// was written in it undone too — it leaves nothing, not even in the trash.
+// Opening it as a full page keeps it.
 
 const fresh = new Set<string>();
 // The window each fresh page is open in, whose words decide at its close.
@@ -46,10 +44,15 @@ export function freshPageBlank(root: Element | null | undefined) {
     .every((block) => block.dataset.kind === "paragraph" && blankText(block) && !block.querySelector("img, video, iframe"));
 }
 
+/** Whether a fresh page left now leaves nothing: nothing written in its window, no icon and no cover. */
+export function freshPageGoes(page: Page) {
+  return fresh.has(page.id) && freshPageBlank(windows.get(page.id)) && !page.icon && !page.cover;
+}
+
 /** Lets a fresh page go when its peek closes with nothing in it: to the trash and out of it. */
 export async function leaveFreshPage(session: Session, page: Page, trash: (page: Page) => Promise<unknown>) {
-  const blank = freshPageBlank(windows.get(page.id));
-  if (!fresh.delete(page.id) || !blank || page.icon || page.cover) return;
+  const goes = freshPageGoes(page);
+  if (!fresh.delete(page.id) || !goes) return;
   await trash(page);
   await api.deletePagePermanently(session, page.id, { requestId: newId() }).catch(() => undefined);
 }

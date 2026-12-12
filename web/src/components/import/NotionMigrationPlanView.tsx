@@ -99,8 +99,12 @@ export function useNotionMigrationPlanChangeList(state: NativeNotionMigrationPla
   ] : [];
 }
 
+// Notion's API names two property types otherwise than Leafen's type list,
+// which names them in the screen's words.
+const notionTypeNames: Record<string, string> = { people: "person", phone_number: "phone" };
+
 function typeLabel(type: string) {
-  const leafenType = type === "people" ? "person" : type;
+  const leafenType = notionTypeNames[type] ?? type;
   return i18next.exists(`propertyTypes:labels.${leafenType}`) ? localizedPropertyTypeLabel(leafenType as PropertyType) : type;
 }
 

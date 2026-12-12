@@ -11,10 +11,10 @@ import (
 
 // A change between types whose cells are stored alike (text, URL, email and
 // phone; select and status) converts nothing: each cell keeps the type it was
-// written as, as Notion keeps how a value was written (seen 2026-11-08: text
-// made a URL and back was the plain text it was, bold kept). A URL, email or
+// written as, so text made a URL and back is the plain text it was, bold
+// kept. A URL, email or
 // phone made text is the one change that rewrites its cells, in the change
-// itself: Notion's shows each value linked to the first link it holds
+// itself: each value is shown linked to the first link it holds
 // ("https://…" itself, "example.com/c" with its scheme, "a@example.com" to
 // mailto:), so those cells become text cells holding that link. A later
 // conversion reads every cell stored alike with the type it converts from.
@@ -22,11 +22,10 @@ import (
 var databasePropertyLinkedTextTypes = []string{graphValueTypeURL, graphValueTypeEmail, graphValueTypePhone}
 
 // databasePropertyTextLink is where a URL, email or phone value made text
-// links, as Notion's change (seen 2026-11-12 on 16 URL, 13 email and 13
-// phone values; the web's propertyTextLink): the value's first link as a
+// links (the web's propertyTextLink): the value's first link as a
 // browser reads it (firstTextLink, browserLinkHref), else a "tel:" value as
-// written. Notion links any other value to itself, a link that opens nothing;
-// such a value stays plain text here, as one that leads nowhere (validGraphTextLink).
+// written. Any other value stays plain text, as a link to itself would lead
+// nowhere (validGraphTextLink).
 func databasePropertyTextLink(value string) string {
 	value = strings.TrimSpace(value)
 	if link := firstTextLink(value); link != "" {

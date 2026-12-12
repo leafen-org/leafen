@@ -52,7 +52,7 @@
     "items": [
       "Open app.notion.com/developers/connections (“Developer connections” in Notion’s developer tools) and log in to Notion if it asks.",
       "If the list already has a connection you made for Leafen before, open it instead of making a new one (one you no longer use can be deleted in its page’s “Danger zone”). Otherwise click “New connection”, type a name such as Leafen in “Connection name”, keep “API token” under “Authentication method”, choose the workspace to move if it asks, and click “Create connection”. Creating a connection means agreeing to Notion’s developer terms.",
-      "On the connection’s page, open “Content access”, click “Edit access”, choose the top pages to move and click “Save”. Pages under them come along.",
+      "On the connection’s page, open “Content access” and click “Edit access”. In the window that opens, pages sit in groups (your teamspaces, pages shared with you, your private pages): open each group, tick the top pages to move and click “Save”. Pages under them come along.",
       "Back in “Configuration”, tick “Read content” and “Read comments” under “Capabilities” (without “Read comments” no comments come). Leafen only reads, so “Update content”, “Insert content” and “Insert comments” may stay off. Under “User capabilities”, choose “Read user information including email addresses” (so Notion people match Leafen members by e-mail and can be invited). Then copy the token (ntn_…) with the copy button beside “API token”."
     ],
     "token": "Then put the token in the “Notion API token” field below."
@@ -96,7 +96,7 @@
     "back": "Back",
     "next": "Continue",
     "needCredentialHint": "Enter a Notion token or select a saved connection to continue.",
-    "serverRunningHint": "You can close this window. The import continues and appears under Completed.",
+    "serverRunningHint": "You can close this window. The import keeps going, and your inbox hears when it ends or stops.",
     "serverRunnerStatus": "Leafen is processing this import on the server. Closing or reloading this tab will not pause it.",
     "chooseRoots": "Choose what to move"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "{{count}} Notion database properties weren’t fully imported.",
     "viewSummary_one": "{{count}} Notion database view wasn’t fully imported.",
     "viewSummary_other": "{{count}} Notion database views weren’t fully imported.",
+    "viewDatabasesSummary_one": "{{count}} Notion database’s views weren’t fully imported.",
+    "viewDatabasesSummary_other": "{{count}} Notion databases’ views weren’t fully imported.",
+    "viewMixedSummary": "Some Notion database views weren’t fully imported.",
     "hint": "Compare these pages with the Notion originals before you delete anything in Notion.",
     "toolSummary_one": "{{count}} block wasn’t fully imported.",
     "toolSummary_other": "{{count}} blocks weren’t fully imported.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "{{count}} database properties weren’t fully imported.",
     "toolViewSummary_one": "{{count}} database view wasn’t fully imported.",
     "toolViewSummary_other": "{{count}} database views weren’t fully imported.",
+    "toolViewDatabasesSummary_one": "{{count}} database’s views weren’t fully imported.",
+    "toolViewDatabasesSummary_other": "{{count}} databases’ views weren’t fully imported.",
+    "toolViewMixedSummary": "Some database views weren’t fully imported.",
     "toolInReport": "The import report lists the pages. Before deleting anything in {{name}}, compare them with the original.",
     "toolHint": "Compare these pages with the {{name}} originals before you delete anything in {{name}}.",
     "untitledPage": "Untitled page",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Template",
       "why": {
         "unsupported_block_type": "a block type Leafen doesn’t have, left out",
+        "block_not_given": "a block whose content Notion doesn’t give connections, left out",
+        "block_not_given_remake": "left out, as Notion doesn’t give connections its content; make it again with Leafen’s own block of that kind",
         "block_content_invalid": "couldn’t be read or kept, left out",
         "block_setting_omitted": "came without a setting such as its icon or color",
         "title_shortened": "its title was too long, so the end was cut",
@@ -399,6 +407,9 @@
     "moveTitle": "Bring in a Leafen file",
     "moveRefused": "Couldn’t read the Leafen file. Export it from Leafen again and try once more.",
     "moveRefusedWhy": "Couldn’t read the Leafen file — {{detail}}. Export it from Leafen again and try once more.",
+    "notLeafenFile": "This ZIP isn’t a Leafen file. If another app exported it, put it in “{{box}}” above in Import.",
+    "fileDamaged": "The Leafen file is damaged or was zipped again by another program, so it couldn’t be read. Choose the file as Leafen exported it, or export it from Leafen again.",
+    "fileStopped": "Leafen stopped while bringing this file in. Try again.",
     "moveEarlierFailed": "Couldn’t load what was imported from Leafen files before",
     "newWorkspace": "Create a new workspace",
     "sourceName": "Leafen file",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Discover",
+    "running_one": "{{count}} in progress",
+    "running_other": "{{count}} in progress",
     "completed": "Completed"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "Loading imports…",
     "loadFailed": "Couldn’t load the imports",
     "empty": "No finished imports yet",
+    "runningTitle": "In progress",
     "open": "Open",
     "report": "Report",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Notion import",
     "rerun": "Import changes again",
     "rerunTakes": "About {{time}} — it reads Notion again from the start and changes only what changed; what didn’t keeps its edit time and editor.",
+    "rerunTakesUnderMinute": "Under a minute — it reads Notion again from the start and changes only what changed; what didn’t keeps its edit time and editor.",
     "rootsMore_one": "and {{count}} more",
     "rootsMore_other": "and {{count}} more",
     "rerunning": "Importing again…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Everything from the last finished move ({{time}}) is here; once reading ends, only what changed in Notion changes.",
     "tally": "{{made}} made new · {{changed}} changed · {{kept}} left as they were",
     "openReport": "Open the import report",
-    "closeAnytime": "You can close this window. The import continues and appears under Completed.",
+    "closeAnytime": "You can close this window. The import keeps going, and your inbox hears when it ends or stops.",
     "stopped": "The import stopped.",
     "stoppedAt": "It stopped while {{stage}}.",
     "openStopped": "Open where it stopped",
@@ -699,6 +714,9 @@
     "draftFailed": "Couldn’t prepare the import. Try again.",
     "done": "Import complete",
     "moved": "Moved pages {{pages}} · databases {{databases}} · rows {{rows}}",
+    "movedPlanned": "The plan had pages {{pages}} · databases {{databases}} · rows {{rows}}.",
+    "movedFewer": "What is fewer than the plan Notion didn’t give the run: deleted or moved in Notion since the scan, or a source not shared with this connection.",
+    "movedMore": "What is more than the plan the run found beyond the scan: it reads into rows’ bodies, where it found pages and databases the scan didn’t, or they were made in Notion since the scan.",
     "commentsUnavailable": "Notion didn’t provide the comments, so they weren’t moved.",
     "commentsUnreadable_one": "Notion didn’t provide the comments of {{count}} page or block, so they weren’t moved.",
     "commentsUnreadable_other": "Notion didn’t provide the comments of {{count}} pages or blocks, so they weren’t moved.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Move from Notion",
     "lead": "Move your Notion pages and databases into Leafen",
-    "leadInto": "Move your Notion pages and databases into the {{workspace}} workspace"
+    "leadInto": "Move your Notion pages and databases into {{workspace}}"
   },
   "plan": {
     "show": "View plan",
@@ -812,6 +830,9 @@
     "stagingName": "Moving from {{name}}",
     "bundleRefused": "Couldn’t import the bundle. Try creating it again in the app.",
     "bundleRefusedWhy": "Couldn’t import the bundle — {{detail}}. Fix it in the app and create it again.",
+    "bundleUnreadable": "Couldn’t read the bundle file the app made. Try creating it again in the app.",
+    "bundleNotFitting": "Leafen can’t import some parts of the bundle the app made. Create it again in the app, and if that doesn’t help, tell the app’s maker.",
+    "bundleStopped": "Leafen stopped while bringing the bundle in. Try again.",
     "chooseRoot": "Select the top page to move",
     "again": "Importing again from the new bundle",
     "againLead": "Runs the last plan again: what’s new comes in, what changed in {{name}} is updated, and what you changed in this workspace stays.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} page — full width · small text · font",
       "page_other": "{{count}} pages — full width · small text · font",
+      "database_page_one": "{{count}} full-page database — full width · small text · font",
+      "database_page_other": "{{count}} full-page databases — full width · small text · font",
       "rows_one": "{{count}} database row — full width · small text · font",
       "rows_other": "{{count}} database rows — full width · small text · font",
       "template_one": "{{count}} database template — full width · small text · font",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} table views — wrap",
       "calculations_one": "{{count}} table or timeline view — foot calculations",
       "calculations_other": "{{count}} table and timeline views — foot calculations",
+      "wrap+calculations_one": "{{count}} table view — wrap and foot calculations",
+      "wrap+calculations_other": "{{count}} table views — wrap and foot calculations",
       "form_one": "{{count}} form — questions · who may answer",
       "form_other": "{{count}} forms — questions · who may answer",
       "view_template_one": "{{count}} view — default template set for this view only",

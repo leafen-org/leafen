@@ -8,17 +8,16 @@ import (
 )
 
 // A replacement typed over words someone else's open suggestion already
-// suggests away shares them, as Notion's does (seen 2026-12-03 in Chrome,
-// two tabs at two times: a second person's words typed over the first's
-// struck ones read "바꾸기: “〈the struck words〉”" on its card as on the
-// first's; accepting the second and rejecting the first left the second's
-// words alone). The words stay the first suggestion's (suggestionId) and are
+// suggests away shares them: a second person's words typed over the
+// first's struck ones read "바꾸기: “〈the struck words〉”" on its card as
+// on the first's; accepting the second and rejecting the first leaves the
+// second's words alone. The words stay the first suggestion's (suggestionId) and are
 // the others' too (suggestionAlso: their ids, space-separated, in the order
 // they came). Any of them accepted takes the words away; one rejected leaves
 // them to the rest, the first's handing them to the one after it. Before,
 // the second suggested only its new words, and accepting it and rejecting
 // the first left the old words beside them. Accepting both still leaves
-// both new words, as Notion's does. A block's text and a simple table's
+// both new words. A block's text and a simple table's
 // cell, kept as spans (page_suggestion_cells.go), keep the share alike: a
 // span carries it as its suggestionAlso, so text written again from its
 // spans (a cell's, a copy, a move) keeps it, and a cell's replacement over

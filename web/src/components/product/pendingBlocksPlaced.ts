@@ -19,7 +19,7 @@ type Siblings = { head: string | null; tail: string | null };
  * by one, each new block filtered and sorted its parent's blocks and gave
  * them all new places in a new graph: 30,000 lines pasted, their tab closed
  * and the page opened again, held the page's thread for minutes, the kept
- * changes not sent meanwhile (2026-12-07). Here a parent's blocks are put in
+ * changes not sent meanwhile. Here a parent's blocks are put in
  * order once, a new block goes in after the one it names at once, and the
  * places they take in that order are written as the graph is read out
  * (`settled`): the same graph, block for block and place for place, as laid

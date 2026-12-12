@@ -82,16 +82,20 @@ func normalizeAdministratorMapInput(input *administratorMapSettingsInput) error 
 		input.Attribution, input.AttributionURL = "", ""
 		return nil
 	}
-	if !validAdministratorMapURL(input.TileURL) || input.Attribution == "" {
-		return invalid
+	// A refusal names the field to fill in, as the screen shows it there.
+	if !validAdministratorMapURL(input.TileURL) {
+		return errors.New(errorCodeAdministratorMapTileURLInvalid)
 	}
 	for _, placeholder := range []string{"{z}", "{x}", "{y}"} {
 		if !strings.Contains(input.TileURL, placeholder) {
-			return invalid
+			return errors.New(errorCodeAdministratorMapTileURLInvalid)
 		}
 	}
+	if input.Attribution == "" {
+		return errors.New(errorCodeAdministratorMapAttributionRequired)
+	}
 	if input.AttributionURL != "" && !validAdministratorMapURL(input.AttributionURL) {
-		return invalid
+		return errors.New(errorCodeAdministratorMapAttributionURLInvalid)
 	}
 	return nil
 }

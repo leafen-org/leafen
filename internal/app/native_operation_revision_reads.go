@@ -74,6 +74,7 @@ func init() {
 		"POST /organizations/{organizationId}/settings-mutations": revisionReadOrganization + ".",
 		"POST /admin/reports":                                                            revisionReadAdminReport + ".",
 		"PUT /admin/accounts/{accountId}/administrator":                                  adminAccounts,
+		"PUT /admin/accounts/{accountId}/owner":                                          adminAccounts,
 		"PATCH /admin/accounts/{accountId}/state":                                        adminAccounts,
 		"DELETE /admin/accounts/{accountId}/two-step":                                    adminAccounts,
 		"POST /admin/accounts/{accountId}/cleanup":                                       adminAccounts,

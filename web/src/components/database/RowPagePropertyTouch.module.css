@@ -1,0 +1,78 @@
+/* On a touch screen wider than a phone's, a property's settings opened from
+   its name on a database page stand where its menu stood, under a 44px head,
+   on the sheets' soft ground: as wide as its name's row needs, the name a
+   plain 16px field at a text field's own width (twenty letters), the rows
+   wrapping to that width. Its type list keeps the menu's own width. */
+[data-row-property-menu][data-wide-touch][data-panel]:not(:has([data-property-type-choices])) {
+  width: min-content;
+  min-width: 0;
+  max-width: calc(100vw - 24px);
+  background: var(--bg-soft);
+}
+
+/* The head: three equal parts, "속성 편집" 16px/600 in the middle one and
+   "완료" 16px/500 in the accent blue at the end of the last, 16 in, over a
+   hairline; it stays as the settings scroll under it. */
+.head {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  display: flex;
+  flex: none;
+  height: 44px;
+  margin-inline: -8px;
+  background: var(--bg-soft);
+  box-shadow: 0 1px 0 var(--menu-divider);
+}
+.head > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.title {
+  overflow: hidden;
+  color: var(--text-default);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.end {
+  display: flex;
+  justify-content: flex-end;
+}
+.done {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-block: 0;
+  padding-inline: 16px;
+  border: 0;
+  background: none;
+  color: var(--accent-blue);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* The name's row 8 under the head and 12 over the rows: the type's 28px box
+   12 in, the name 6 after it, plain, at its own width, the ⓘ 8 after the
+   name and 12 in from the window's end. */
+[data-row-property-menu][data-wide-touch] [data-property-edit-head] {
+  gap: 6px;
+  padding-block: 0 4px;
+}
+[data-row-property-menu][data-wide-touch] [data-property-edit-head] input {
+  flex: none;
+  width: auto;
+  height: 28px;
+  padding-inline: 0 24px;
+  background: none;
+  box-shadow: none;
+  font-size: 16px;
+}
+[data-row-property-menu][data-wide-touch] [data-property-edit-head] [data-property-description-button] {
+  inset-inline-end: 0;
+}

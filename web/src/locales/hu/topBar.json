@@ -8,6 +8,7 @@
   "comment": "Megjegyzés",
   "copiedPageLink": "Az oldal hivatkozása a vágólapra másolva",
   "copyLink": "Hivatkozás másolása",
+  "shareLink": "Link megosztása",
   "copyInviteLink": "Meghívóhivatkozás másolása",
   "expired": "Lejárt",
   "fullAccess": "Teljes hozzáférés",
@@ -115,12 +116,8 @@
     "settings": "Webhelybeállítások"
   },
   "siteReach": {
-    "loopback": "Ezt a szervert csak az a számítógép nyitja meg, amelyen a Leafen fut, ezért más még nem látja.",
-    "home": "Ezt a szervert csak a saját hálózata nyitja meg, ezért a hálózaton kívülről még senki nem látja."
-  },
-  "webLinkBanner": {
-    "text": "Weben megosztva: akinek megvan a link, megtekintheti ezt az oldalt.",
-    "editorsTip": "A szerkesztők nevei megjelenhetnek mindenkinek, aki megtekintheti ezt az oldalt."
+    "loopback": "Csak ezen a számítógépen nyílik meg; más még nem látja.",
+    "home": "Csak ezen a hálózaton nyílik meg; kívülről még senki nem látja."
   },
   "requestEdit": "Szerkesztési jog kérése",
   "editRequested": "Szerkesztési jog kérve",
@@ -200,6 +197,7 @@
   "restoreOptions": "Engedélyek visszaállítási lehetőségeinek megtekintése",
   "viewDefaults": "Alapértelmezések megtekintése",
   "restoreSettings": "Beállítások visszaállítása",
+  "restoreShort": "Visszaállítás",
   "relinkTitle": "Újra összekapcsolja a megosztási beállításokat?",
   "relinkDetail": "Ezek a beállítások visszaállnak <page>{{title}}</page> beállításaira.",
   "relinkMore_one": "és {{count}} további",
@@ -363,7 +361,8 @@
     "allow": "Olvasási jog adása",
     "ok": "OK",
     "allowed": "Mostantól mindenki, akit meghívtál, olvashatja a hivatkozott elemeket.",
-    "refused": "Néhány elemet nem sikerült megnyitni számukra."
+    "refused": "Néhány elemet nem sikerült megnyitni számukra.",
+    "unread": "Nem sikerült ellenőrizni, hogy a meghívottak mindegyike meg tudja-e nyitni a csatolt elemeket. Az oldal már meg van osztva."
   },
   "shareOffline": {
     "title": "Nincs kapcsolat a szerverrel",

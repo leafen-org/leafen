@@ -1,0 +1,10 @@
+/* A connection's or an MCP token's own page: its tabs' words 15/18, a size
+   over the developer tools' list tabs' 14, and its first card 20 under
+   them rather than a card's usual 24. */
+.tabs > button {
+  font-size: 15px;
+  line-height: 18px;
+}
+.tabs + section {
+  margin-top: 20px;
+}

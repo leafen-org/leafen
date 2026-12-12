@@ -17,6 +17,8 @@ import (
 	"leafen.org/leafen/sdk/app/go/leafen"
 )
 
+// task is one of the person's open tasks; PageID is the task's own page, the
+// one pressing it opens.
 type task struct {
 	PageID    string `json:"pageId"`
 	Title     string `json:"title"`
@@ -112,8 +114,9 @@ func gather(tenancy string, offset int) (briefing, error) {
 		// newest 50 notifications, as none.
 		for cursor := ""; ; {
 			tasks := struct {
+				// A task's own page is its row (rowId); pageId is its database's page.
 				Tasks []struct {
-					PageID   string `json:"pageId"`
+					RowID    string `json:"rowId"`
 					Database string `json:"databaseTitle"`
 					Title    string `json:"title"`
 					Status   string `json:"statusName"`
@@ -130,7 +133,7 @@ func gather(tenancy string, offset int) (briefing, error) {
 				if item.Done {
 					continue
 				}
-				entry := task{PageID: item.PageID, Title: item.Title, Database: item.Database, Due: item.DueStart, Status: item.Status, Workspace: workspace.Name}
+				entry := task{PageID: item.RowID, Title: item.Title, Database: item.Database, Due: item.DueStart, Status: item.Status, Workspace: workspace.Name}
 				due := item.DueStart
 				if len(due) > 10 {
 					due = due[:10]

@@ -5,17 +5,11 @@ import { activeDateLocale, countText } from "@/lib/i18n";
 import type { PageAnalyticsDay } from "@/pageAnalyticsWire.generated";
 import styles from "./PageAnalyticsPanel.module.css";
 
-// A page's views by day, as Notion's analytics tab draws them (seen
-// 2026-10-18): total views a blue area, unique views a yellow one, every day
-// to today since the page was made (seen 2026-11-05: a new page's one day
-// alone, under its date), a day without views at 0. A view is on its viewer's
-// day, as Notion keeps them (seen 2026-11-26: views at 03:47 in Seoul came back
-// on the 26th), and the range ends on the reader's today, the one the server
-// read it to; a page's first day is its making on the reader's clock. Notion's
-// chart lays its days out by UTC instead, so before 09:00 in Seoul its last day
-// is yesterday and today's views are in the total but on no day (seen
-// 2026-11-26; the 2026-11-05 "a view at 7:00 fell on the 4th" was that last
-// day, at 0); Leafen's draws them on today.
+// A page's views by day: total views a blue area, unique views a yellow one, every day
+// to today since the page was made, a day without views at 0. A view is on its viewer's
+// day, and the range ends on the reader's today, the one the server
+// read it to; a page's first day is its making on the reader's clock, and
+// today's views are drawn on today.
 
 const WIDTH = 353, HEIGHT = 175;
 const LEFT = 28, RIGHT = 6, TOP = 8, BOTTOM = 22;
@@ -76,8 +70,7 @@ export function PageAnalyticsChart({ days, range, today, made }: {
   const [hover, setHover] = useState<number | null>(null);
   const most = Math.max(1, ...points.map((point) => point.total));
   const step = niceStep(most);
-  // The axis ends at the most views, its ticks the round ones under it, as
-  // Notion's (seen 2026-11-07: 7 views, ticks 2·4·6 and the axis to 7).
+  // The axis ends at the most views, its ticks the round ones under it.
   const top = most;
   const innerWidth = WIDTH - LEFT - RIGHT, innerHeight = HEIGHT - TOP - BOTTOM;
   const x = (index: number) => LEFT + (points.length === 1 ? innerWidth / 2 : index * innerWidth / (points.length - 1));
@@ -86,7 +79,7 @@ export function PageAnalyticsChart({ days, range, today, made }: {
   const area = (value: (point: Point) => number) => `${line(value)}L${x(points.length - 1).toFixed(1)},${y(0)}L${x(0).toFixed(1)},${y(0)}Z`;
   const ticks: number[] = [];
   for (let value = step; value <= top; value += step) ticks.push(value);
-  // Three dates, the last a few days before today, as Notion's axis.
+  // Three dates, the last a few days before today.
   const every = Math.max(1, Math.round(points.length * 6 / 28));
   const labels = [0, 1, 2].map((index) => points.length - 1 - (every - 1) - index * every).filter((index) => index >= 0);
   const dateLocale = activeDateLocale();
@@ -124,7 +117,7 @@ export function PageAnalyticsChart({ days, range, today, made }: {
         ))}
         <line className={styles.chartAxis} x1={LEFT} x2={WIDTH - RIGHT} y1={y(0)} y2={y(0)} />
         {points.length === 1 ? (
-          // One day alone is a line up from 0 at its date, as Notion's.
+          // One day alone is a line up from 0 at its date.
           <g>
             <line className={styles.chartTotalLine} x1={x(0)} x2={x(0)} y1={y(0)} y2={y(points[0].total)} />
             <line className={styles.chartUniqueLine} x1={x(0)} x2={x(0)} y1={y(0)} y2={y(points[0].unique)} />

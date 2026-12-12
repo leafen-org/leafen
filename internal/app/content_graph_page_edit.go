@@ -8,9 +8,9 @@ import (
 )
 
 // noteGraphPageEdited notes a graph change on its page's last edited time
-// and editor where Notion's counts it (seen 2026-11-16 two ways, the top
-// bar's 편집 with the ⋯ menu's 최종 편집 and the API's last_edited_by, in two
-// tabs): a change to the page's blocks or text, and on a database's own page
+// and editor — the top bar's 편집, the ⋯ menu's 최종 편집 and the API's
+// last_edited_by alike: a change to the page's blocks or text, and on a
+// database's own page
 // also a change to what the database is — a property added, renamed or given
 // a new option (from a cell too), a view added or its settings saved for
 // everyone, the database renamed — and a row added, by "+ 새 페이지" or
@@ -39,8 +39,7 @@ func noteGraphPageEdited(
 	// from the trash, is no edit of it (KeepsEditTime), as Notion's API: its
 	// DELETE, its in_trash true or false alone, on a plain page or a database
 	// page, left the page's last edited time where it was, and its table's
-	// column with it (seen 2026-11-29 on synthetic pages, four deletes and two
-	// restores at different minutes, two API versions) — while the same block
+	// column with it — while the same block
 	// deleted on its page's screen, a block written or added through the API,
 	// and one changed and trashed in one request, moved it. A database page's
 	// views still redraw its body (noteRowPageBodyKept).

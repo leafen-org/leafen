@@ -96,3 +96,19 @@
   overflow-wrap: anywhere;
 }
 
+
+/* On a narrow screen a server row's controls — its "미확인" and its ⋯ —
+   stay at its end beside its name and details, which wrap, as a person's ⋯
+   in 사람 does on a phone; the rows that share the member row's look (an
+   import's people, the server's workspaces) keep their own narrow layout. */
+@container settings (max-width: 600px) {
+  :global([data-settings-content]) .userRow.userRow {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+  }
+
+  :global([data-settings-content]) .userRow .memberControls {
+    grid-column: 3;
+    justify-self: end;
+    width: auto;
+  }
+}

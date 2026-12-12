@@ -1,11 +1,9 @@
-/* Where a card's value is cut, as Notion's (seen 2026-11-29 in a gallery, a
-   board, a calendar, a timeline and a list, text, numbers, URLs, emails,
-   phones, dates, formulas and rollups alike). On a gallery's, a board's and a
-   calendar's card and a timeline's bar, a value on one line runs on to where
-   its line ends and is cut there with no "…": the card's own edge (a gallery's
-   305 and a board's 260 card), a calendar card's 6px room, a bar's 800px;
-   wrapped, it breaks between any two letters where a word won't fit ("…name
-   @example" over "-long-domain.test"). Its chips keep their own "…". */
+/* Where a card's value is cut. On a gallery's, a board's and a calendar's card
+   and a timeline's bar, a value on one line runs on to where its line ends and
+   is cut there with no "…": the card's own edge (a gallery's 305 and a board's
+   260 card), a calendar card's 6px room, a bar's 800px; wrapped, it breaks
+   between any two letters where a word won't fit ("…name @example" over
+   "-long-domain.test"). Its chips keep their own "…". */
 :is(.card, .galleryCard, .calendarCard, .timelineBar) .cardField {
   overflow: visible;
   text-overflow: clip;
@@ -14,10 +12,7 @@
   word-break: break-word;
 }
 /* A card's files stay on one line unwrapped, each at its own width (200px at
-   most), the card cutting the line; wrapped, they run on under one another
-   (Notion's, seen 2026-11-30 at 1440 dpr 1 in two tabs: three long names 200
-   each across a 612 line in a 310 gallery card unwrapped, and 200 each on
-   three lines in a wrapped board's and gallery's card). */
+   most), the card cutting the line; wrapped, they run on under one another. */
 :is(.card, .galleryCard):not([data-wrap="true"]) .cardLine > .filesChips {
   flex: none;
   flex-wrap: nowrap;

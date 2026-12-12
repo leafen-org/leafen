@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "파일",
+      "insertLabel": "파일",
       "description": "링크를 포함하여 업로드하거나 임베드합니다."
     },
     "child_database": {

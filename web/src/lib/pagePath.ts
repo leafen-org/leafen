@@ -43,18 +43,18 @@ function titlesFrom(pageId: string | null | undefined, pagesById: Record<string,
 function pageAncestorTitles(page: Page, pagesById: Record<string, Page>) {
   const parent = pathParent(page, (id) => pagesById[id]);
   if (parent) return titlesFrom(parent.id, pagesById);
-  // A teamspace's top-level page sits in its teamspace, as Notion's path names it.
+  // A teamspace's top-level page sits in its teamspace in the path.
   return page.parentId ? [] : [knownTeamspaceName(page.teamspaceId)].filter(Boolean);
 }
 
 /**
- * Where a page sits as Notion's lists show it under a title, one title a
+ * Where a page sits as lists show it under a title, one title a
  * piece and "..." (null here) for those folded away, drawn on one line with
  * "/" between and each title cut on its own (PlaceLine).
  */
 export type Place = readonly (string | null)[];
 
-/** Titles as a page's place: the first and the last, with "..." for those between, as Notion's path (seen 2026-10-31). */
+/** Titles as a page's place: the first and the last, with "..." for those between, as a path folds them. */
 function shortPlace(labels: string[]): Place {
   return labels.length > 2 ? [labels[0], null, labels[labels.length - 1]] : labels;
 }
@@ -70,9 +70,9 @@ export function pagePath(page: Page, pagesById: Record<string, Page>) {
 }
 
 /**
- * Where a page sits, as Notion's lists show it under its title (seen
- * 2026-11-12 alike in the search and its scope list, the @ menu, "옮기기",
- * the trash and a relation's "+ 신규 그룹"): its top-level page and its
+ * Where a page sits, as lists show it under its title (the search and its
+ * scope list, the @ menu, "옮기기", the trash and a relation's "+ 신규 그룹"
+ * alike): its top-level page and its
  * parent, with "..." for the pages between them. A top-level page has none.
  */
 export function pagePlace(page: Page, pagesById: Record<string, Page>): Place {
@@ -92,7 +92,7 @@ export function placeUnder(parentId: string, pagesById: Record<string, Page>, ..
 export type InlineDatabaseName = { inlineDatabase?: boolean; databaseTitle?: string };
 
 /**
- * Where a database page sits, as Notion's paths show it: the page holding
+ * Where a database page sits, as paths show it: the page holding
  * its database and, for an inline database, the database — "Page /
  * Database". A full-page database is that page itself. Given the page,
  * the path the server read for it, once read, which names its source too.
@@ -107,8 +107,8 @@ export function databasePagePlace(containerPageId: string, pagesById: Record<str
 }
 
 /**
- * Where a database a database page holds in its body sits, as Notion's @
- * menu shows one (seen 2026-11-15, "Top / ... / Row"): the page's own place
+ * Where a database a database page holds in its body sits, as the @ menu
+ * shows one ("Top / ... / Row"): the page's own place
  * (databasePagePlace) and then the page.
  */
 export function rowBodyDatabasePlace(
@@ -121,9 +121,9 @@ export function rowBodyDatabasePlace(
 }
 
 /**
- * Where a database sits, as Notion's lists of data sources show it under its
- * name — to relate to, for a new view or a linked one, a layout tab, in the
- * new page window (seen 2026-11-02, 2026-11-12): the pages above a full-page
+ * Where a database sits, as lists of data sources show it under its name —
+ * to relate to, for a new view or a linked one, a layout tab, in the new
+ * page window: the pages above a full-page
  * database, or the page holding an inline one and those above it — "Top /
  * Page", each title its own piece (PlaceLine). Nothing while the page
  * isn't among the reader's.
@@ -139,9 +139,9 @@ export function databaseSourcePlace(
 }
 
 /**
- * A place as Notion's lists of data sources show it (seen 2026-11-12 in the
- * layout builder, the relation window, the linked view's list and the new
- * database gallery alike): up to four titles all shown, more as the first two,
+ * A place as lists of data sources show it (the layout builder, the relation
+ * window, the linked view's list and the new database gallery alike): up to
+ * four titles all shown, more as the first two,
  * "..." and the last two.
  */
 function sourcePlace(labels: string[]): Place {
@@ -149,9 +149,9 @@ function sourcePlace(labels: string[]): Place {
 }
 
 /**
- * A database holding several sources ends its sources' paths, as Notion's
- * (seen 2026-11-02, "Top / ... / 새 데이터 소스, 새 데이터 소스, 새 데이터
- * 소스"): a full-page one by its page's title, an inline one by its own name,
+ * A database holding several sources ends its sources' paths ("Top / ... /
+ * 새 데이터 소스, 새 데이터 소스, 새 데이터 소스"): a full-page one by its
+ * page's title, an inline one by its own name,
  * or its sources' names while it has none (inlineDatabaseName). None for one
  * source.
  */
@@ -164,8 +164,8 @@ export function severalSourcesDatabaseName(sourceTitles: readonly DatabaseSource
 /**
  * databaseSourcePlace for a source a search found: while its page isn't
  * among the reader's, the page holding it, unless that is the database's own
- * — an untitled one by its kind's name, as Notion's lists of sources say "새
- * 페이지" under an untitled page's database (seen 2026-11-14).
+ * — an untitled one by its kind's name ("새 페이지" under an untitled page's
+ * database).
  */
 export function foundDatabaseSourcePlace(
   source: {
@@ -184,7 +184,7 @@ export function foundDatabaseSourcePlace(
 
 /**
  * Where a database sits as the sidebar's "데이터베이스 보기" and "출처" lists
- * show it under each source (Notion's, seen 2026-11-18): the titles
+ * show it under each source: the titles
  * foundDatabaseSourcePlace reads, past two the first and the last with
  * "..." between, as a page's path — "Top / ... / Page", "Top / ... / A 및 B"
  * for a database of several.

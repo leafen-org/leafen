@@ -177,7 +177,7 @@
   "placeMapSmaller": "Gawing mas maliit ang mapa",
   "placeSearchOffer": "I-on ang paghahanap ng lugar",
   "placeSearchOfferNote": "Ipinapadala ang mga salitang hinahanap sa Photon, ang pampublikong server ng komoot.",
-  "placeSearchOfferFailed": "Hindi mai-on ang paghahanap ng lugar. Maaari mong i-on ito sa Mga Setting → Server → Mapa.",
+  "placeSearchOfferFailed": "Hindi ma-on ang paghahanap ng lugar. Maaari mo itong i-on sa Admin ng server → Mapa.",
   "editProperty": "I-edit ang property",
   "deadline": {
     "label": "Deadline na hindi dapat palampasin",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Gumawa ng bagong kaugnay na page",
   "newPageTitle": "Ilagay ang pamagat…",
   "relationMoveHere": "Ilipat ang link ng page na ito sa {{name}}?",
-  "relationMoveLeaves": "Tatanggalin ang link nito sa {{database}}.",
+  "relationMoveLeaves": "Tatanggalin ang link nito sa {{name}}.",
   "relationMoveContinue": "Magpatuloy",
   "relationMoveHint": "Ang isang page sa database na ito ay makaka-link sa isang record lang.",
+  "subitemCycle": {
+    "self": "Hindi puwedeng nasa itaas o ilalim ng sarili ang isang item.",
+    "related": "Parent at sub-item na ang dalawang item na ito. Hindi puwedeng maging nasa itaas at ilalim ng isang item ang isang item.",
+    "loop": "Kung ikokonekta ang mga ito, magiging paikot ang mga item. Hindi puwedeng mapunta ang isang item sa ilalim ng sarili nitong sub-item.",
+    "ok": "OK"
+  },
   "renamePage": "Palitan ang pangalan ng page",
   "linkAnotherPage": "I-link ang ibang page",
   "addPage": "Magdagdag ng pahina",

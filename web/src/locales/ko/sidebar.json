@@ -46,6 +46,9 @@
   "logOut": "로그아웃",
   "logOutNoEmailTitle": "이 기기에서 로그아웃할까요?",
   "logOutNoEmailBody": "이 브라우저가 이 계정에 들어오는 유일한 길이라, 다시 들어오려면 로그인된 다른 기기나 관리자가 만든 코드가 필요합니다. 설정 → 계정에서 비밀번호나 패스키를 먼저 정해 둘 수 있습니다.",
+  "logOutNoEmailBodyApp": "이 앱이 이 계정에 들어오는 유일한 길이라, 다시 들어오려면 로그인된 다른 기기나 관리자가 만든 코드가 필요합니다. 설정 → 계정에서 비밀번호나 패스키를 먼저 정해 둘 수 있습니다.",
+  "logOutWayBackUnreadBody": "서버에 연결되지 않아 이 브라우저 말고 이 계정에 다시 들어올 길이 있는지 확인하지 못했습니다. 다른 길이 없다면 로그인된 다른 기기나 관리자가 만든 코드로만 다시 들어올 수 있습니다.",
+  "logOutWayBackUnreadBodyApp": "서버에 연결되지 않아 이 앱 말고 이 계정에 다시 들어올 길이 있는지 확인하지 못했습니다. 다른 길이 없다면 로그인된 다른 기기나 관리자가 만든 코드로만 다시 들어올 수 있습니다.",
   "remoteSignOutUnresolved": "이 기기에서는 로그아웃되었지만 서버 세션은 아직 열려 있습니다. 다시 시도하거나 관리자에게 문의하세요.",
   "retryRemoteSignOut": "다시 시도",
   "pendingSignOutTitle": "동기화되지 않은 변경 사항을 버릴까요?",
@@ -73,6 +76,7 @@
   "quickFind": "빠른 찾기",
   "shared": "공유된 페이지",
   "sharedPages": "공유된 페이지",
+  "startCollaboration": "공동 작업 시작하기",
   "templates": "템플릿",
   "trash": "휴지통",
   "workspaceActions": "워크스페이스 작업",
@@ -141,7 +145,7 @@
   "searchViews": "보기 검색…",
   "openDatabase": "데이터베이스 열기",
   "profiles": {
-    "addAccount": "계정 추가하기",
+    "addAccount": "내 다른 계정 추가",
     "thisDevice": "이 기기",
     "openOwnSpace": "이 컴퓨터에 내 공간 열기",
     "accountOptions": "계정 옵션",
@@ -211,6 +215,8 @@
   "membershipAskMessage": "메시지 추가",
   "membershipAskReason": "이유(선택 사항)",
   "membershipAskBand": "게스트로 들어와 있습니다. 멤버가 되면 워크스페이스 전체를 쓸 수 있습니다.",
+  "membershipAskBandNamed": "{{workspace}}에 게스트로 들어와 있습니다. 멤버가 되면 워크스페이스 전체를 쓸 수 있습니다.",
+  "membershipAskBandSend": "멤버십 요청",
   "membershipAskSheetTitle": "{{workspace}} 멤버 요청",
   "closeNewMenu": "새로 만들기 메뉴 닫기",
   "newMenuPage": "페이지",
@@ -244,7 +250,7 @@
   "tabPresets": "워크스페이스 사전 설정",
   "presetAdded": "{{name}} 사전 설정이 추가됨",
   "accountsAndWorkspaces": "계정과 워크스페이스",
-  "phoneAddAccount": "다른 계정 추가",
+  "phoneAddAccount": "내 다른 계정 추가",
   "connectAgent": "AI 에이전트 연결",
   "appsPlace": "앱",
   "moreMenu": "더 보기",
@@ -256,5 +262,6 @@
   "manualOrderConfirm": "수동 정렬로 바꾸시겠어요?",
   "manualOrderConfirmDetail": "{{section}}에서 수동 정렬한 내용이 삭제됩니다.",
   "manualOrderConfirmAction": "수동으로 전환",
-  "githubSupport": "GitHub에서 리펜 응원하기"
+  "githubSupport": "GitHub에서 리펜 응원하기",
+  "workspaceUnread": "워크스페이스를 읽지 못함"
 }

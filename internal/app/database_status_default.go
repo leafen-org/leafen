@@ -27,10 +27,10 @@ var databaseStatusDefaults = struct {
 const maxDatabaseStatusDefaults = 256
 
 // databaseStatusDefaultOptionID is the option a status reads as while a row
-// sets none, as Notion's (seen 2026-10-06, 2026-11-08): the one its config
+// sets none: the one its config
 // names, else the first of its first group's ("To-do"), else its first
 // option. A config naming none ("") has no default, as a status made from a
-// select has in Notion (default_option null): its rows that set none read
+// select has (default_option null): its rows that set none read
 // empty. The web reads the same (statusDefaultOptionId).
 func databaseStatusDefaultOptionID(config string) string {
 	return databaseStatusConfigFactsOf(config).fallback
@@ -91,13 +91,13 @@ func databaseStatusConfigDefault(config string) string {
 }
 
 // databaseStatusValueOrDefault is a row's stored status as it reads: the
-// option it sets, else the status's default. Notion keeps no default in a
-// row (seen 2026-11-08): rows that set none, made before the status or
+// option it sets, else the status's default. No default is kept in a row:
+// rows that set none, made before the status or
 // after it (by hand, by the API or from a template), read the default and
 // switch with it, a filter or a sort reads it, and a change of type leaves
-// them empty; so Leafen writes none either. A row whose option the status no
-// longer has sets none, as Notion's reads it (seen 2026-11-08: the rows of
-// options its API took away read the default, or empty with no options).
+// them empty. A row whose option the status no
+// longer has sets none (the rows of options the API took away read the
+// default, or empty with no options).
 func databaseStatusValueOrDefault(config string, value json.RawMessage) json.RawMessage {
 	var option string
 	if len(value) > 0 && string(value) != "null" && json.Unmarshal(value, &option) != nil {

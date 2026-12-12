@@ -12,12 +12,11 @@ import styles from "./GroupOptionsMenu.module.css";
 type Entry = { id: string; label: string; icon?: ReactNode; act(): void; structural: boolean; color?: string };
 
 /**
- * A group's "⋯", a board column's and a table group's alike, as Notion's
- * (seen 2026-10-25 at 1280px): 그룹 편집하기, 집계 표시 or 숨기기, 그룹 숨기기,
- * 휴지통으로 이동 where the group's pages can go, and a select's option group
- * its colors under "색", the chosen one ticked — a status's none; opened by
- * the pointer too, its first row lit (2026-11-06). On a phone the same rows are a
- * whole sheet "작업" with "완료" (seen 2026-10-25 at 375px).
+ * A group's "⋯", a board column's and a table group's alike: 그룹 편집하기, 집계 표시 or
+ * 숨기기, 그룹 숨기기, 휴지통으로 이동 where the group's pages can go, and a select's option
+ * group its colors under "색", the chosen one ticked — a status's none; opened by
+ * the pointer too, its first row lit. On a phone the same rows are a whole sheet
+ * "작업" with "완료".
  */
 export function GroupOptionsMenu({ name, position, returnTo, countShown, structureLocked, color, onEdit, onToggleCount, onHide, onTrash, onColor, onClose }: {
   name: string; position: PopoverRect; returnTo: HTMLElement; countShown: boolean; structureLocked: boolean;
@@ -43,7 +42,7 @@ export function GroupOptionsMenu({ name, position, returnTo, countShown, structu
   const menu = useNativeMenu({ items, open: !phone, menuRef: ref, label: t("boardView:groupOptions", { groupName: name }),
     keyOf: (item) => item.id, textOf: (item) => item.label, onAction: (item) => item.act(), onClose, highlightOnOpen: true,
     disabledKeys: items.filter((item) => disabled(item)).map((item) => item.id) });
-  // Right under the "⋯" (seen 2026-11-06), whole, slid up into the window where it doesn't fit there, as Notion's.
+  // Right under the "⋯", whole, slid up into the window where it doesn't fit there.
   const place = usePopoverPlacement(ref, (size, viewport) => placeAround(position, size, viewport, { gap: 0, minHeight: Math.ceil(size.height) }), [position], undefined,
     { kind: "menu", onEscape: onClose, onOutsidePress: onClose, returnFocusRef: trigger, inside: () => [trigger.current] });
   if (phone) {

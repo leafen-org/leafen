@@ -7,13 +7,13 @@ import { firstViewDateSource } from "./viewDateSource";
 type ShownProperty = Pick<GraphProperty, "id" | "type" | "position" | "publicOrder"> & { config?: unknown };
 
 /**
- * What a shown view would keep, as Notion's screen writes it once shown
- * (seen 2026-11-08, 2026-11-12): a board, calendar or timeline naming no
- * property it groups or dates by keeps the default it draws
- * (boardGroupPropertyId, CalendarView, TimelineView), and one naming a
- * property missing here keeps its fallback when the property is in Deleted
- * properties. A timeline's zoom and centre are not written. A key
- * for the ask, or none when there is nothing to keep.
+ * What a shown view would keep, as the screen writes it once shown: a
+ * board, calendar or timeline naming no property it groups or dates by
+ * keeps the default it draws (boardGroupPropertyId, CalendarView,
+ * TimelineView), and one naming a property missing here keeps its fallback
+ * when the property is in Deleted properties. A timeline's zoom and centre
+ * are not written. A key for the ask, or none when there is nothing to
+ * keep.
  */
 function shownAsk(view: GraphView, properties: readonly ShownProperty[]): string | undefined {
   if (view.type !== "board" && view.type !== "calendar" && view.type !== "timeline") return undefined;

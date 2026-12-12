@@ -10,7 +10,6 @@
 // person on that server (lib/landingWorkspace.ts).
 
 import { serverProfileId } from "./serverProfileId";
-import { keepTabSignIn, tabSignIn } from "./tabSignIn";
 
 export { serverProfileId };
 
@@ -352,12 +351,12 @@ export function profileOrder(store = pageStorage()): ProfileOrder {
 /**
  * Takes another server's page's times for the accounts both know, keeping
  * the earlier, so every server's page lists its accounts in one order: the
- * order they were first added, as Notion's accounts keep theirs.
+ * order they were first added, so an account keeps its place.
  */
 export function alignProfileOrder(order: unknown, store = pageStorage()): void {
   if (!Array.isArray(order)) return;
   const earliest = new Map<string, number>();
-  for (const item of order.slice(0, 64)) {
+  for (const item of order) {
     if (!Array.isArray(item) || typeof item[0] !== "string" || typeof item[1] !== "number" || !Number.isFinite(item[1]) || item[1] <= 0) continue;
     const id = serverProfileId(item[0]);
     if (id) earliest.set(id, Math.min(item[1], earliest.get(id) ?? Infinity));
@@ -400,6 +399,12 @@ export function markProfileList(id: string, state: ProfileListState, now = Date.
   )), store);
 }
 
+/** Puts back a profile dropped from the menu (a sign-out its server refused). */
+export function restoreProfile(profile: ServerProfile, store = pageStorage()): void {
+  const profiles = listProfiles(store);
+  if (!profiles.some((known) => known.id === profile.id)) saveProfiles([...profiles, profile], store);
+}
+
 /** Drops a profile from the menu. */
 export function forgetProfile(id: string, store = pageStorage()): void {
   saveProfiles(listProfiles(store).filter((profile) => profile.id !== id), store);
@@ -429,20 +434,16 @@ function storeActiveProfileId(id: string, store: ProfileStorage | null): void {
 }
 
 /**
- * A packaged client's active profile: the one its tab of the app shows,
- * while the client still knows it (tabSignIn.ts), else the one opened last —
- * its own server unless another was chosen.
+ * A packaged client's active profile: the one opened last — its own server
+ * unless another was chosen.
  */
 export function activeProfileId(store = pageStorage()): string {
-  const own = store === pageStorage() ? tabSignIn()?.profile : undefined;
-  if (own && (own === LOCAL_PROFILE_ID || listProfiles(store).some((profile) => profile.id === own))) return own;
   return lastActiveProfileId(store);
 }
 
-/** Opens a profile from now on: the one opened last, and the one this tab of the app shows. */
+/** Opens a profile from now on: the one opened last. */
 export function setActiveProfileId(id: string, store = pageStorage()): void {
   storeActiveProfileId(id, store);
-  if (store === pageStorage()) keepTabSignIn(id === LOCAL_PROFILE_ID ? id : serverProfileId(id) || LOCAL_PROFILE_ID, "");
 }
 
 /** The workspace a switch asked to open, once: the next start takes it. */
@@ -471,6 +472,11 @@ export function takeWorkspaceCreateRequest(store = pageStorage()): boolean {
   } catch {
     return false;
   }
+}
+
+/** Whether the new workspace window is asked for, still waiting for the start that takes it. */
+export function workspaceCreateAsked(store = pageStorage()): boolean {
+  try { return store?.getItem(CREATE_WORKSPACE_KEY) === "1"; } catch { return false; }
 }
 
 export function peekWorkspaceOpenRequest(store = pageStorage()): string {

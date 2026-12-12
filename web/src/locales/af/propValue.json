@@ -8,5 +8,6 @@
   },
   "openRelation": "Open {{title}}",
   "openOrDownloadFile": "Maak {{name}} oop of laai dit af",
-  "noAccess": "Geen toegang"
+  "noAccess": "Geen toegang",
+  "formulaError": "Fout"
 }

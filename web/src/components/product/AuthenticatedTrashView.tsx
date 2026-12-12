@@ -12,9 +12,9 @@ import type { DatabaseRowTrashItem } from "@/databaseRowPageWire.generated";
 import { newId } from "@/lib/ids";
 import { commitNativePageMetadata } from "@/lib/nativePageMetadata";
 import { canManageNativeWorkspace } from "@/lib/nativeWorkspaceRolePolicy";
-import { drainPagePermanentDelete } from "@/lib/nativeTrashLifecycle";
+import { drainPagePermanentDelete, sendUntilAnswered } from "@/lib/nativeTrashLifecycle";
 import { databasePagePlace, placeUnder } from "@/lib/pagePath";
-import { pageTrashRoot } from "@/lib/pageTrash";
+import { pageTrashRoot, restoreClosedFor, restoresToPrivatePages } from "@/lib/pageTrash";
 import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
 import { pathLeavesOwnPages } from "@/lib/pagePathPieces";
 import { usePagePathsAbove } from "@/lib/usePagePathsAbove";
@@ -40,10 +40,8 @@ function aborted(signal: AbortSignal) {
 
 // A database row in trash is listed like a trashed page inside the page that
 // holds its database; its actions go to the row's own trash. A page of a data
-// source in the trash is placed at its own last edit, as Notion's trash
-// places each line that went there with what holds it (seen 2026-11-12: "N
-// row 1 edited" above "N row 2", both below "W695 M2", sent there before
-// their database).
+// source in the trash is placed at its own last edit, as every line that
+// went there with what holds it is.
 function trashedRowPage(item: DatabaseRowTrashItem, workspaceId: string): Page {
   return {
     id: item.rowId, workspaceId, teamspaceId: "", title: item.title, untitledName: item.untitledName, content: "", revision: 0, cursor: 0,
@@ -96,33 +94,30 @@ export function AuthenticatedTrashView({
   // trash, restored, is a private page to open.
   const restoredAsPagesRef = useRef(new Map<string, Page>());
   // The pages under a page in the trash are each a line of the trash, sent
-  // there with it, as Notion's trash lists them (seen 2026-11-12: "P sub ·
-  // … / W674 P page", "P subsub · … / P sub" and the full-page database "P
-  // full" beside "W674 P page"); the page list keeps them as they are. Each
-  // is placed at its own last edit, among the trash's other lines, as
-  // Notion's ("L sub one edited", made before "L sub two" and edited after
-  // it, above it; "W695 M1", sent there between their making, below both).
+  // there with it; the page list keeps them as they are. Each
+  // is placed at its own last edit, among the trash's other lines.
   const nestedPages = useMemo(() => {
     const byId = pageMapOf(pages);
     const nested = new Map<string, Page>();
     for (const page of pages) {
       if (page.inTrash || page.workspaceId !== workspace.id || page.movedDatabase) continue;
       const root = pageTrashRoot(page, (id) => byId.get(id));
-      // One the trash holds with a database's page above it (a path piece, pageTrash.ts) lists as it did.
-      if (root && byId.has(root.id)) nested.set(page.id, { ...page, inTrash: true, trashedAt: page.updatedAt || root.trashedAt });
+      // One the trash holds with a database's page above it (a path piece, pageTrash.ts) lists as it did;
+      // one its reader may not bring back isn't theirs to list.
+      if (root && byId.has(root.id) && !restoreClosedFor(page, root)) nested.set(page.id, { ...page, inTrash: true, trashedAt: page.updatedAt || root.trashedAt });
     }
     return nested;
   }, [pages, workspace.id]);
   const pagesById = pageMapOf(pages);
-  // A wiki's page trashed from the sidebar is listed once, as its database's row.
+  // A wiki's page trashed from the sidebar is listed once, as its database's row; one in the
+  // trash its reader may not bring back isn't theirs to list (page_trash_restore_access.go).
   const listedPages = useMemo(
-    () => [...pages.filter((page) => !rowsById.has(page.id)).map((page) => nestedPages.get(page.id) ?? page),
+    () => [...pages.filter((page) => !rowsById.has(page.id) && !(page.inTrash && page.restoreClosed)).map((page) => nestedPages.get(page.id) ?? page),
       ...rowItems.map((item) => trashedRowPage(item, workspace.id))],
     [nestedPages, pages, rowItems, rowsById, workspace.id],
   );
   // A trashed database page, and a trashed page under one, is placed by the
-  // path the server names, its source too, as Notion's trash (seen
-  // 2026-11-10: "… / ... / 둘째 소스").
+  // path the server names, its source too.
   usePagePathsAbove(useMemo(() => {
     const byId = pageMapOf(listedPages);
     return listedPages.filter((page) => page.inTrash && !rowsById.get(page.id)?.sourceInTrash
@@ -161,10 +156,7 @@ export function AuthenticatedTrashView({
         pages={listedPages}
         locationOf={(page, pagesById) => {
           const row = rowsById.get(page.id);
-          // A page of a data source in the trash sits through its source, as
-          // Notion's trash places it (seen 2026-11-12: "… / H one"; an
-          // untitled source's "… / 새 데이터 소스" while its database holds
-          // more, its only one's "… / 새 데이터베이스").
+          // A page of a data source in the trash sits through its source.
           if (row?.sourceInTrash) {
             return placeUnder(row.containerPageId, pagesById,
               ...(row.inlineDatabase && row.databaseTitle?.trim() ? [row.databaseTitle.trim()] : []),
@@ -172,7 +164,8 @@ export function AuthenticatedTrashView({
           }
           return row ? databasePagePlace(row.containerPageId, pagesById, row, page.id) : undefined;
         }}
-        restoresToPrivatePages={(page) => rowsById.get(page.id)?.sourceInTrash === true || nestedPages.has(page.id)}
+        restoresToPrivatePages={(page) => rowsById.get(page.id)?.sourceInTrash === true || nestedPages.has(page.id)
+          || (!rowsById.has(page.id) && restoresToPrivatePages(page, (id) => pagesById.get(id)))}
         onDatabaseRestored={async ({ pageId, blockId, viewId }, item) => {
           // One from a page in the trash is a private page now, which the
           // sidebar reads the workspace again for, opened at its address.
@@ -181,8 +174,7 @@ export function AuthenticatedTrashView({
             pushRoute(pageHref(pageId));
             return;
           }
-          // Any other opens alone as a page, as Notion's restore does (seen
-          // 2026-11-13): an inline database at its own address, a full-page
+          // Any other opens alone as a page: an inline database at its own address, a full-page
           // one as its page, a source kept in its database at that source's
           // view.
           pushRoute(pagesById.get(pageId)?.kind === "database"
@@ -195,9 +187,10 @@ export function AuthenticatedTrashView({
         onDeletePage={(page) => runOperation(`delete:${page.id}`, async (signal) => {
           const row = rowsById.get(page.id);
           if (row) {
-            await deleteDatabaseRowPagePermanently(session, row.rowId, {
-              requestId: newId(), expectedAuthorityRevision: row.authorityRevision,
-            }, signal);
+            // One whose answer the connection lost is sent again once the
+            // server answers; found gone then, it went with the first.
+            const input = { requestId: newId(), expectedAuthorityRevision: row.authorityRevision };
+            await sendUntilAnswered(() => deleteDatabaseRowPagePermanently(session, row.rowId, input, signal), signal);
             aborted(signal);
             await loadRows(signal);
             return;
@@ -221,7 +214,7 @@ export function AuthenticatedTrashView({
           // A page under a page in the trash opens as the page list keeps it.
           else if (!row) onOpenPage(nestedPages.has(page.id) ? pagesById.get(page.id) ?? page : page);
           // A page of a data source in the trash opens on its own, as a page
-          // in the trash, as Notion's does (seen 2026-11-12).
+          // in the trash.
           else onOpenRow?.(row);
         }}
         onRestorePage={(page) => runOperation(`restore:${page.id}`, async (signal) => {
@@ -243,9 +236,7 @@ export function AuthenticatedTrashView({
             return;
           }
           // A page from under a page in the trash comes out of it to the top
-          // of the reader's private pages, as Notion's restore does after it
-          // asks (seen 2026-11-12: "P subsub" and "P inline", then opened
-          // there), with the pages under it, which the workspace is read
+          // of the reader's private pages, with the pages under it, which the workspace is read
           // again for.
           const nested = nestedPages.has(page.id) ? pagesById.get(page.id) : undefined;
           if (nested) {
@@ -258,9 +249,11 @@ export function AuthenticatedTrashView({
           // A page comes back at once, to the list and opened as the trash
           // closes (a press answers on the next
           // frame); the server's answer follows past the trash, and a refusal
-          // puts the page back in the trash, saying so.
-          onPageChange({ ...page, inTrash: false, trashedAt: undefined });
-          void commitNativePageMetadata(session, page, { inTrash: false }).then(({ page: restored }) => onPageChange(restored), () => {
+          // puts the page back in the trash, saying so. One whose parent went
+          // to the trash after it comes back alone to the top of private pages.
+          const toTop = restoresToPrivatePages(page, (id) => pagesById.get(id)) ? { parentId: "", teamspaceId: "" } : {};
+          onPageChange({ ...page, inTrash: false, trashedAt: undefined, ...toTop });
+          void commitNativePageMetadata(session, page, { inTrash: false, ...toTop }).then(({ page: restored }) => onPageChange(restored), () => {
             onPageChange(page);
             onStatus(i18next.t("trashView:toast.couldntRestore"), "error");
           });

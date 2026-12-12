@@ -8,11 +8,10 @@ import (
 )
 
 // A person's opens of the same page, database row page or database opened
-// alone within a minute of their last counted view add no view, as Notion's
-// (seen 2026-11-11 on synthetic pages, rows and an inline database: a second
+// alone within a minute of their last counted view add no view: a second
 // open 5 to 57 seconds after the counted one adds none, one 60 seconds or
 // more after does — opens at 0, 40 and 80 seconds count two — and another
-// person's open in the same minute counts for them). Each server keeps, for
+// person's open in the same minute counts for them. Each server keeps, for
 // a minute, when each viewer's view of each target was last counted; a
 // restart forgets them, which counts at most one open more. A visit that
 // adds no view still moves who viewed and when.

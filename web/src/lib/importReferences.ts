@@ -130,8 +130,7 @@ export function rewriteMarkdownReferences(markdown: string, references: ImportRe
   if (references.size === 0) return markdown;
   return markdownLines(markdown).map(({ line, code }) => {
     if (code) return line;
-    // A line holding one image or one file alone, as Notion's Markdown import
-    // reads it (seen 2026-11-07): an image keeps its words as a paragraph
+    // A line holding one image or one file alone: an image keeps its words as a paragraph
     // above it and under it as its caption, and a file is one block named as
     // the file, its link's words left out.
     const lone = LONE_REFERENCE.exec(line.trim());

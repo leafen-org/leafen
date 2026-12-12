@@ -12,7 +12,7 @@ import { styles } from "./accountSettingsStyles";
  * Settings, in the app and in a browser alike; Settings closes and the steps
  * show (useFirstRun). One done elsewhere meanwhile — the outside address an
  * agent turned on — leaves the list as the server's settings change, not at
- * the next reload (2026-12-02). Bringing them back needs the server — the
+ * the next reload. Bringing them back needs the server — the
  * steps are done there — so a press it doesn't answer leaves the section as
  * it was and says so, as the window's other changes do (2026-12-02: with the
  * connection lost the section went and nothing came back, unsaid).
@@ -31,7 +31,7 @@ export function FirstRunSkipped({ session }: { session: Session }) {
   }, [session]);
   if (skipped.length === 0) return null;
   // A section of its own, as the rows above: what was left and the way back
-  // to it, not a button hanging under the last row (2026-11-06).
+  // to it, not a button hanging under the last row.
   return (
     <section className={styles.section} role="region" aria-label={t("finishSkippedSection")}>
       <div className={styles.sectionTitle}>{t("finishSkippedSection")}</div>

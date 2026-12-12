@@ -5,15 +5,12 @@ import { scrollKeyWalkedRow } from "./menuKeyScroll";
 const TAKEN_BY = ["wheel", "pointerdown", "keydown", "touchstart"] as const;
 
 /**
- * A list that marks its chosen choice opens with that choice in view, as
- * Notion's lists open (seen 2026-11-20 at 1440 in two tabs, a code block's
- * 88 languages in a 313.5px list): by the rule its arrow keys scroll by
+ * A list that marks its chosen choice opens with that choice in view (a
+ * code block's 88 languages): by the rule its arrow keys scroll by
  * (`scrollKeyWalkedRow`) — a choice standing in the list's middle leaves it
- * at its top (Bash, 6th; C, 9th, its top 236px down), and one wholly within
- * 64px of the foot or past it is brought to 64px over the foot (C#, 10th:
- * scrolled 44.5; C++, 11th: 72; Java, 35th: 768). A list that lights its
- * first choice or marks none opens at its top, as Notion's number formats
- * and language list do.
+ * at its top, and one wholly within 64px of the foot or past it is brought
+ * to 64px over the foot. A list that lights its first choice or marks none
+ * opens at its top, as the number formats and language list do.
  *
  * Placed as the list is laid out and drawn — a ResizeObserver's answer, and
  * again as rows come (a long list draws only what it shows) or the list

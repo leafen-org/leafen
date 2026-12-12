@@ -6,12 +6,12 @@ import (
 	"strings"
 )
 
-// databaseFormulaInvalidDate is Notion's invalid date, which a formula keeps
-// as a date: a time whose UTC year isn't 0 to 9999, or a day past what
-// JavaScript's dates count, 100,000,000 days either side of 1970 (seen
-// 2026-11-15 through its API: fromTimestamp(3e14) and dateAdd(now(), 3e6,
-// "days") are "Invalid DateTime", dateAdd(parseDate("9999-12-31"), 400,
-// "days") 10001-02-03, fromTimestamp(-62135596800001) 0000-12-31T23:59). Its
+// databaseFormulaInvalidDate is a formula's invalid date, which it keeps as
+// a date: a time whose UTC year isn't 0 to 9999, or a day past what
+// JavaScript's dates count, 100,000,000 days either side of 1970
+// (fromTimestamp(3e14) and dateAdd(now(), 3e6, "days") are "Invalid
+// DateTime", dateAdd(parseDate("9999-12-31"), 400, "days") 10001-02-03,
+// fromTimestamp(-62135596800001) 0000-12-31T23:59). Its
 // cell shows nothing and empty() of it is false; a function that reads a date
 // gives a number that is no number of it (null through the API) — of a day
 // past 9999 too, whose text has more than four digits — but dateAdd(),
@@ -21,7 +21,7 @@ import (
 const databaseFormulaInvalidDate = "Invalid DateTime"
 
 // unreadableDate reports whether a value given where a date is read is a date
-// that can't be read: Notion's invalid date or a day past 9999.
+// that can't be read: the invalid date or a day past 9999.
 func (environment *databaseFormulaEnvironment) unreadableDate(value any) bool {
 	date, isDate := value.(databaseFormulaDate)
 	if !isDate {

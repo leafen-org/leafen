@@ -4,6 +4,8 @@
   "addRelationFirst": "أضف خاصية علاقة أولاً",
   "choose": "تحديد",
   "calculate": "حساب",
+  "rollupTargetTypeChangedBand": "تغيّر نوع الخاصية الهدف. اختر تلك الخاصية مرة أخرى لإصلاح ذلك.",
+  "rollupTargetTypeChangedTip": "تغيّر نوع الخاصية الهدف. حرّر الخاصية لإصلاحها.",
   "cancelRelationCreation": "إلغاء إنشاء العلاقة",
   "defaultOptionName": "الخيار",
   "formula": "الصيغة",

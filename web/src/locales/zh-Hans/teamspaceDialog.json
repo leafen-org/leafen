@@ -24,7 +24,7 @@
   "archive": "归档团队协作区",
   "restore": "恢复",
   "restoreTeamspace": "恢复团队协作区",
-  "restoreNoDefault": "要恢复此团队协作区，需要一个未归档的默认团队协作区。",
+  "restoreNoDefault": "恢复此团队协作区需要一个未归档的默认团队协作区。请先在设置 → 团队协作区中将另一个团队协作区设为默认；如果没有，请先创建一个。",
   "restoreNotOwner": "已归档的团队协作区只能由其所有者恢复",
   "loadMore": "加载更多",
   "fields": {

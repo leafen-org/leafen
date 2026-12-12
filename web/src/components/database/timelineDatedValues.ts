@@ -47,9 +47,7 @@ export function timelineDatedValues(frame: TimelineDateFrame, item: DatedBar, st
     if (!endProperty) {
       let from = start === undefined ? parts.start : String(start), to = end === undefined ? parts.end : String(end);
       // Stretched by an hour, a whole day left at its other end takes a time too, its range one of
-      // times: a start its day's first minute, an end its day's last, as Notion's (seen 2026-11-24 in
-      // Chrome, day zoom: 11/24 stretched an hour on is 11/24 00:00–11/25 01:00, 11/25 an hour back
-      // 11/24 23:00–11/25 23:59).
+      // times: a start its day's first minute, an end its day's last.
       if (hourly && mode !== "move" && timedPart(from) !== timedPart(to)) {
         if (timedPart(to)) from = `${from}T00:00`; else to = `${to}T23:59`;
       }
@@ -88,8 +86,7 @@ export function timelineDatedValues(frame: TimelineDateFrame, item: DatedBar, st
       mode !== "resize-start" ? day(endProperty ? endValue : parts.end, endOffset, new Date(item.end.getFullYear(), item.end.getMonth(), item.end.getDate())) : undefined);
   }
   // A whole-day bar moved by hours takes them on its first and last days'
-  // starts, as Notion's (seen 2026-11-11: 11/10–11/12 moved an hour is
-  // 11/10 01:00–11/12 01:00).
+  // starts.
   if (mode === "move" && !moment(startValue)?.timed && !shownEnd?.timed) {
     const moved = (value: unknown, shown: Date) => {
       const at = new Date(parseDate(value) ?? shown);

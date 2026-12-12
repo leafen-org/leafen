@@ -37,8 +37,8 @@ type Pending = { resolve(target: PageLinkTarget | undefined): void; refuse(error
 
 // A target is read again after a short while, so a renamed, moved or
 // trashed target shows as it is now; a page of a copy still being made is
-// asked again sooner, so it shows once made while the copy goes on, as
-// Notion's copy fills (2026-11-11: a large copy's sub-pages came only at its
+// asked again sooner, so it shows once made while the copy goes on
+// (2026-11-11: a large copy's sub-pages came only at its
 // end, waiting for a page list that a copy's changes kept from finishing).
 const CACHE_MS = 30_000;
 const COPYING_ASKED_AGAIN_MS = 2_000;

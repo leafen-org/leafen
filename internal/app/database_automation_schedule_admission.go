@@ -100,14 +100,16 @@ func admitDueDatabaseAutomationSchedules(
 			if exists && left {
 				nextRunAt = next.UnixMilli()
 			}
+			// A run moves only the next run: the definition's updated time stays
+			// the last change someone made, which its list is ordered by.
 			updated, err := txApp.DB().NewQuery(`
 				UPDATE {{leafen_database_automation_definitions}}
-				SET [[next_run_at]] = {:nextRunAt}, [[updated]] = {:updated}
+				SET [[next_run_at]] = {:nextRunAt}
 				WHERE [[id]] = {:id} AND [[revision]] = {:revision}
 					AND [[status]] = 'active' AND [[trigger_type]] = 'schedule'
 					AND [[next_run_at]] = {:scheduledFor}
 			`).Bind(dbx.Params{
-				"nextRunAt": nextRunAt, "updated": dueMillis, "id": definition.ID,
+				"nextRunAt": nextRunAt, "id": definition.ID,
 				"revision": definition.Revision, "scheduledFor": scheduledFor,
 			}).Execute()
 			if err != nil {

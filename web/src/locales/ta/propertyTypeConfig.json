@@ -4,6 +4,8 @@
   "addRelationFirst": "முதலில் உறவுப் பண்பைச் சேர்க்கவும்",
   "choose": "தேர்ந்தெடு",
   "calculate": "கணக்கிடு",
+  "rollupTargetTypeChangedBand": "இது சேர்க்கும் பண்புக்கு புதிய வகை உள்ளது. சரிசெய்ய அந்தப் பண்பை மீண்டும் தேர்ந்தெடுக்கவும்.",
+  "rollupTargetTypeChangedTip": "இது சேர்க்கும் பண்புக்கு புதிய வகை உள்ளது. சரிசெய்ய பண்பைத் திருத்தவும்.",
   "cancelRelationCreation": "உறவு உருவாக்கத்தை ரத்துசெய்",
   "defaultOptionName": "விருப்பம்",
   "formula": "சூத்திரம்",

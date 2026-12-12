@@ -10,19 +10,16 @@ import { StarterSketch } from "./DatabaseStarterPreview";
 import styles from "./DatabaseStarterGallery.module.css";
 
 /**
- * A suggested template's dark tip in the "새 데이터베이스" panel, as Notion's
- * (seen 2026-11-28 in Chrome at 1440, dark, dpr 2, in two tabs, the task
- * tracker's, projects', docs hub's and meeting notes'): while the pointer is
- * on the suggestion's row, a 246px tip stands 6px before the row, centred on
- * it, holding the template's sketch (the add window's card's, in a 230×100
- * box on the template's card colour) over its one line. It comes with no
- * wait — 33 to 44 ms from the pointer coming to its drawing, its drawing
- * alone — moves to the next suggestion as the pointer does, and goes as the
- * pointer leaves for any other row or out of the panel, presses, or a key
- * goes down (a search typed takes the rows away), as the dark tips do
+ * A suggested template's dark tip in the "새 데이터베이스" panel: while the pointer
+ * is on the suggestion's row, a 246px tip stands 6px before the row, centred
+ * on it, holding the template's sketch (the add window's card's, in a
+ * 230×100 box on the template's card colour) over its one line. It comes
+ * with no wait — 33 to 44 ms from the pointer coming to its drawing, its
+ * drawing alone — moves to the next suggestion as the pointer does, and goes
+ * as the pointer leaves for any other row or out of the panel, presses, or a
+ * key goes down (a search typed takes the rows away), as the dark tips do
  * (lib/tipTiming.ts). A finger's tap shows none. Its rows lit by the keys
- * show none: Notion's panel offers its AI field there, whose keys light no
- * row, so a lit row's tip was never seen.
+ * show none.
  */
 export function useStarterTip() {
   const [shown, setShown] = useState<{ template: DatabaseStarterTemplate; anchor: PopoverRect } | null>(null);

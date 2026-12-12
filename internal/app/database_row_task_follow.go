@@ -10,16 +10,14 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A task database's row is followed, as Notion's (seen 2026-12-05 in Chrome
-// at 1440 in its Business trial, two accounts, the task tracker's rows and a
-// plain database's beside it), for all updates, important updates — every
+// A task database's row is followed for all updates, important updates — every
 // comment and a change to its status, assignee or due date — or replies and
 // @mentions: important updates take the place a plain database's rows give
 // all comments. The person who makes a task follows it for important
 // updates, and so does each person put in its assignee: a comment on the
-// task with no mention reached the assignee's inbox and the task's "알림 받기"
-// read "중요" for them, where a plain database's person property, or a
-// mention in the row's text, left the bell at "멘션" and no comment came.
+// task with no mention reaches the assignee's inbox and the task's "알림 받기"
+// reads "중요" for them, where a plain database's person property, or a
+// mention in the row's text, leaves the bell at "멘션" and no comment comes.
 // A level stored for the other kind of database — all comments on a task,
 // important updates on a database that is no longer one — reads as its
 // kind's counterpart, so nobody stops hearing a comment they followed.

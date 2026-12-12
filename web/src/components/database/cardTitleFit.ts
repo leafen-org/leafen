@@ -1,28 +1,26 @@
 import { type RefObject, useLayoutEffect } from "react";
-import { HANGUL_EXCESS_EM, OTHER_EXCESS, notionTitleLines } from "./notionTitleLines";
+import { HANGUL_EXCESS_EM, OTHER_EXCESS, cardTitleLines } from "./cardTitleLines";
 
 /**
- * A card's title that Leafen's Korean face wraps onto more lines than
- * Notion's face would keeps Notion's lines (a
- * line Notion doesn't break is a defect), its letters closed up by what
- * Notion's face draws narrower: its Hangul at 15px 500 is 12.975px a
- * syllable, Leafen's Noto Sans KR 13.80, 0.055em less, and its other letters
- * 1.6% narrower than Inter's ("Project Alpha 2026" 134.72 to 136.87, seen
- * 2026-11-15 at 1440), spread over the title's letters. Notion's small
- * gallery card wraps "아주 긴 제목으로 … 씁니다" on four lines up to 166px,
- * three up to 238, two from 240; Leafen's took four up to 176 and three up to
- * 254, and so closed up takes Notion's at every width but 240. A title
- * without Hangul stays as it is.
+ * A card's title that Leafen's Korean face wraps onto more lines than the
+ * card's measure allows keeps the lines that measure gives, its letters
+ * closed up: the measure takes Hangul at 15px 500 as 12.975px a syllable
+ * against Noto Sans KR's 13.80, 0.055em less, and other letters 1.6%
+ * narrower than Inter's ("Project Alpha 2026" 134.72 to 136.87), spread over
+ * the title's letters. A small gallery card so wraps "아주 긴 제목으로 … 씁니다"
+ * on four lines up to 166px, three up to 238, two from 240, where Leafen's
+ * face alone took four up to 176 and three up to 254. A title without Hangul
+ * stays as it is.
  *
- * The lines Notion takes are worked out on the title's own words box — its
+ * The measure's lines are worked out on the title's own words box — its
  * width beside the page icon, inside its padding (DatabaseCardTitleBox) —
  * and a title is closed up only while Leafen's face takes more lines than
  * those, and kept closed up only where that takes lines away without going
- * under them: spread evenly, the closing took a 75-card board's title Notion
- * breaks before its last "86" onto one line fewer (2026-11-15). Measured on
- * a hidden copy at the title's border width with its icon before the first
- * line only, three titles that kept their lines were closed up and three
- * that would lose one were not (2026-11-15).
+ * under them: spread evenly, the closing took a 75-card board's title onto
+ * one line fewer than the measure breaks it into. Measured on a hidden copy
+ * at the title's border width with its icon before the first line only,
+ * three titles that kept their lines were closed up and three that would
+ * lose one were not.
  *
  * A title is measured once it is laid out, in the ResizeObserver's call that
  * comes after its frame's layout and before that frame is painted: when it is
@@ -30,10 +28,10 @@ import { HANGUL_EXCESS_EM, OTHER_EXCESS, notionTitleLines } from "./notionTitleL
  * browser skips off the screen (content-visibility: auto) is so measured as
  * it comes near, before it is drawn; measuring every title before the first
  * layout laid out each skipped card on its own (a 96-card gallery's tab press
- * spent 95–127 ms in it at CPU ×2, 2026-11-15). The titles of one call are
- * all read first, those to close up then closed up together and read once
- * more, and their spacing written after; the spacing found for a text on a
- * line in a face is kept.
+ * spent 95–127 ms in it at CPU ×2). The titles of one call are all read
+ * first, those to close up then closed up together and read once more, and
+ * their spacing written after; the spacing found for a text on a line in a
+ * face is kept.
  */
 const HANGUL = /\p{Script=Hangul}/gu;
 /** How many found spacings are kept before they are all let go. */
@@ -48,7 +46,7 @@ let observer: ResizeObserver | null = null;
 /** Titles fitted while a face was still loading, fitted again once the faces are in. */
 let waiting: Set<HTMLElement> | null = null;
 
-type Fitting = { title: HTMLElement; spacing: string; key?: string; words?: HTMLElement; lineHeight?: number; natural?: number; notion?: number };
+type Fitting = { title: HTMLElement; spacing: string; key?: string; words?: HTMLElement; lineHeight?: number; natural?: number; target?: number };
 
 function sizes(): ResizeObserver {
   observer ??= new ResizeObserver((entries) => {
@@ -93,9 +91,7 @@ function keep(key: string, spacing: string) {
 
 /**
  * A title laid out in a face still loading takes another face's lines and
- * keeps its width when the face comes, so it is fitted again then, as it is
- * (a fresh page's gallery kept eight titles on two lines Notion draws on one,
- * 2026-11-15).
+ * keeps its width when the face comes, so it is fitted again then, as it is.
  */
 function refitOnFaces(titles: readonly HTMLElement[]) {
   if (!document.fonts || document.fonts.status === "loaded" || !titles.length) return;
@@ -150,10 +146,10 @@ function fit(changed: readonly [HTMLElement, number][]) {
       pen.font = font;
       penFont = font;
     }
-    const notion = notionTitleLines(text, line, fontSize, measured);
+    const target = cardTitleLines(text, line, fontSize, measured);
     const others = measured(text.replace(HANGUL, ""));
     const close = (HANGUL_EXCESS_EM * fontSize * hangul + OTHER_EXCESS * others) / letters;
-    fittings.push({ title, spacing: `${-close}px`, key, words, lineHeight, notion });
+    fittings.push({ title, spacing: `${-close}px`, key, words, lineHeight, target });
   }
   const measuring = fittings.filter((fitting) => fitting.key !== undefined);
   if (measuring.length) {
@@ -161,12 +157,12 @@ function fit(changed: readonly [HTMLElement, number][]) {
     for (const { title } of measuring) if (title.style.letterSpacing) title.style.letterSpacing = "";
     for (const fitting of measuring) fitting.natural = linesOf(fitting.words as HTMLElement, fitting.lineHeight as number);
     // Those Leafen's face takes more lines for are closed up together, then laid out once.
-    const closing = measuring.filter((fitting) => (fitting.natural as number) > (fitting.notion as number));
+    const closing = measuring.filter((fitting) => (fitting.natural as number) > (fitting.target as number));
     for (const fitting of measuring) if (!closing.includes(fitting)) fitting.spacing = "";
     for (const { title, spacing } of closing) title.style.letterSpacing = spacing;
     for (const fitting of closing) {
       const lines = linesOf(fitting.words as HTMLElement, fitting.lineHeight as number);
-      if (lines >= (fitting.natural as number) || lines < (fitting.notion as number)) fitting.spacing = "";
+      if (lines >= (fitting.natural as number) || lines < (fitting.target as number)) fitting.spacing = "";
     }
     for (const fitting of measuring) keep(fitting.key as string, fitting.spacing);
   }
@@ -174,7 +170,7 @@ function fit(changed: readonly [HTMLElement, number][]) {
   refitOnFaces(changed.map(([title]) => title));
 }
 
-/** Fits a card's title to Notion's lines while `on`, again as `words` or its width change. */
+/** Fits a card's title to its measured lines while `on`, again as `words` or its width change. */
 export function useCardTitleFit(ref: RefObject<HTMLElement | null>, on: boolean, words: string) {
   useLayoutEffect(() => {
     const title = ref.current;

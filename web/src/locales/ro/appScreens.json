@@ -132,11 +132,12 @@
     "prepare": "Pregătește-mi seiful",
     "masterNote": "Parola principală este separată de parola ta Leafen, iar dacă o uiți, nimeni nu o poate recupera.",
     "prepared": "Pregătit pentru {{email}} · până la {{until}}",
-    "steps": {
-      "item1": "În ecranul de autentificare al aplicației Bitwarden, alege „Găzduire proprie” și introdu adresa serverului de mai sus.",
-      "item2": "La „Creează cont”, folosește acest e-mail și alege o nouă parolă principală.",
-      "item3": "Conectează-te cu acel e-mail și parola principală."
+    "signupSteps": {
+      "item1": "Apasă mai jos „Creează cont în seiful web” și alege o parolă principală nouă pentru acest email.",
+      "item2": "Pe ecranul de autentificare al aplicației Bitwarden, alege „Auto-găzduit” și introdu adresa serverului de mai sus.",
+      "item3": "Autentifică-te cu acel email și parola principală."
     },
+    "makeAccount": "Creează cont în seiful web",
     "otherEmail": "Folosește alt e-mail",
     "made_one": "{{email}} · creat {{date}} · {{count}} element",
     "made_few": "{{email}} · creat {{date}} · {{count}} elemente",
@@ -150,7 +151,7 @@
     "resetWarning": "Tot ce este în seif este șters definitiv. Folosește asta doar dacă ai uitat parola principală.",
     "resetConfirm": "Șterge",
     "keep": "Păstrează",
-    "footnote": "Dacă aplicațiile Bitwarden nu se pot conecta, opțiunea „Deschide fără autentificare” trebuie să fie activată în Setări → Server → Aplicații → Utilizarea seifului. Un administrator de server o poate activa.",
+    "footnote": "Dacă aplicațiile Bitwarden nu se pot conecta, „Deschide fără autentificare” trebuie să fie activat în Administrare server → Catalog de aplicații → Utilizarea seifului. Un administrator de server îl poate activa.",
     "loading": "Se încarcă…",
     "noOrganization": "Seiful este folosit în cadrul unei organizații; deschide-l dintr-unul dintre spațiile de lucru ale acesteia.",
     "shared": "Seifuri partajate",
@@ -315,6 +316,7 @@
       "lossKept": "Fișiere pe care Leafen nu le păstrează (SVG, HTML, fișiere goale)",
       "lossKeptWhy": "Nemutate"
     },
+    "obsidianTitle": "Obsidian cu Remotely Save",
     "obsidianSteps": {
       "item1": "Instalează Remotely Save din pluginurile comunitare ale Obsidian și alege WebDAV ca serviciu la distanță.",
       "item2": "Introdu adresa de mai jos ca adresă de server, numele de utilizator și parola aplicației ca date de autentificare, tipul de autentificare basic și adâncimea „acceptă doar adâncimea 1”.",
@@ -358,6 +360,7 @@
     "unsaved": "Încă nesalvat",
     "notSaved": "Nu s-a putut salva",
     "notSavedNotice": "Fișierul nu a putut fi salvat. Încearcă din nou.",
+    "printFailed": "Nu s-a putut imprima. Încearcă din nou.",
     "select": "Selectează"
   },
   "hwp-viewer": {
@@ -457,7 +460,7 @@
     "disconnect": "Deconectează",
     "connected": "Conectat cu e-mailul și tokenul API.",
     "notConnected": "Conectează-ți contul cu e-mailul tău și un token API.",
-    "credentialsOff": "Un administrator trebuie să permită mai întâi conectarea conturilor la această aplicație (setările aplicației din Setări › Server › Aplicații).",
+    "credentialsOff": "Un administrator trebuie să permită mai întâi conectarea conturilor la această aplicație (setările aplicației în Administrare server → Catalog de aplicații).",
     "credentialsMissing": "Conectează mai întâi contul Confluence.",
     "load": "Afișează spațiile",
     "loadingSpaces": "Se citesc spațiile site-ului…",
@@ -630,11 +633,21 @@
     "printFailed": "Nu s-a putut imprima",
     "downloadFailed": "Nu s-a putut descărca",
     "openElsewhere": "Alte fișiere se deschid din paginile lor: această fereastră editează fișierul deschis aici.",
+    "newElsewhere": "Documentele noi se creează în Biblioteca → Documente din Leafen, cu „Document nou”: această fereastră editează doar fișierul deschis aici.",
     "exportElsewhere": "Alte formate nu pot fi exportate de aici. Descarcă fișierul din pagina lui sau imprimă-l pentru a-l păstra ca PDF."
   },
   "outsideAddress": {
-    "administrator": "Activează Tailscale (adresă publică gratuită) în Setări → Server → Acces din exterior: Leafen primește o adresă https, iar aceasta se schimbă în ea.",
-    "member": "După ce un administrator al serverului activează Setări → Server → Acces din exterior, Leafen are o adresă https, iar aceasta se schimbă în ea. Roagă-l să o facă.",
+    "administrator": "Activează Tailscale (adresă publică gratuită) în Administrare server → Acces din exterior: Leafen primește o adresă https, iar aceasta se schimbă în ea.",
+    "member": "După ce un administrator de server activează Administrare server → Acces din exterior, Leafen are o adresă https, iar aceasta se schimbă în ea. Roagă-l să o facă.",
     "turnOn": "Activează accesul din exterior"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Fișierul este deteriorat sau nu este un document PDF.",
+      "docx": "Fișierul este deteriorat sau nu este un document Word.",
+      "pptx": "Fișierul este deteriorat sau nu este o prezentare PowerPoint.",
+      "hangul": "Fișierul este deteriorat sau nu este un document Hangul."
+    },
+    "next": "Descarcă-l pentru a-l deschide cu o altă aplicație."
   }
 }

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { carryLanguageToAddedAccount } from "@/i18n";
 import { loadSession } from "./authSessionStore";
 import { desktopFirstRun, type FirstRunState } from "./desktopFirstRun";
-import { wakeTabsBehind } from "./desktopTabs";
 import { isPackagedClient } from "./packagedClient";
 import { returnToLocalProfile } from "./profileSwitch";
 
@@ -31,7 +30,6 @@ export function mayStartOwnSpace(state: FirstRunState): boolean {
  */
 export async function openOwnSpaceHere(): Promise<void> {
   carryLanguageToAddedAccount(loadSession()?.user.id ?? "");
-  wakeTabsBehind();
   await desktopFirstRun.startHere();
   returnToLocalProfile();
 }

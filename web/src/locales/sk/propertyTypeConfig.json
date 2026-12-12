@@ -4,6 +4,8 @@
   "addRelationFirst": "Najprv pridajte vlastnosť vzťahu",
   "choose": "Vybrať",
   "calculate": "Výpočet",
+  "rollupTargetTypeChangedBand": "Vlastnosť, ktorú tento rollup zhrňuje, má nový typ. Znova vyberte túto vlastnosť a opravte to.",
+  "rollupTargetTypeChangedTip": "Vlastnosť, ktorú tento rollup zhrňuje, má nový typ. Upravte túto vlastnosť a opravte to.",
   "cancelRelationCreation": "Zrušiť vytváranie vzťahu",
   "defaultOptionName": "Možnosť",
   "formula": "Vzorec",

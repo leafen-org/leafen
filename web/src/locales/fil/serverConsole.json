@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Mga user",
+    "managed": "Mga managed account",
     "email": "Pagpapadala ng email",
     "providers": "Pag-sign up at pag-log in",
     "map": "Mapa",
     "updates": "Mga update",
     "newVersion": "May bagong bersyon",
     "data": "Mga backup",
-    "apps": "Mga app",
+    "apps": "Catalog ng app",
     "tunnel": "Pag-access mula sa labas",
     "general": "Pangkalahatan",
     "standby": "Standby na server",
-    "restore": "I-restore at ilipat"
+    "restore": "I-restore at ilipat",
+    "services": "Mga serbisyo"
+  },
+  "page": {
+    "title": "Admin ng server",
+    "back": "Bumalik sa Leafen",
+    "readFailed": "Hindi ma-load ang Server admin.",
+    "unanswered": "Hindi pa sumasagot ang server."
   },
   "email": {
     "title": "Paghahatid ng SMTP email",
@@ -201,6 +209,12 @@
     "confirmResetLinkDetail": "Ma-la-log out siya sa bawat browser at app, matatapos ang kanyang mga koneksyon sa AI, at hindi na gagana ang kanyang password. Makakakuha ka ng link para makapili siya ng bagong password.",
     "passwordResetLink": "Tinapos ang lahat ng pag-log in at koneksyon sa AI ni {{name}} at gumawa ng link para makapili siya ng bagong password.",
     "twoStepTurnedOff": "Na-off ang 2-step verification para kay {{name}}. Kung nagpapadala ng mail ang server na ito, makakatanggap siya ng email na nagsasabi nito.",
+    "ownerBadge": "May-ari ng server",
+    "handOnOwnership": "Ipasa ang pagmamay-ari",
+    "confirmHandOnOwnership": "Ipasa ang pagmamay-ari ng server na ito kay {{name}}?",
+    "confirmHandOnOwnershipDetail": "Pagkatapos, ang bagong may-ari na lang ang makakapagdagdag at makakapag-alis ng mga server administrator o makakapagpasa muli ng pagmamay-ari. Mananatili kang server administrator.",
+    "handOnOwnershipAction": "Ipasa",
+    "ownershipHandedOn": "Si {{name}} na ang may-ari ng server ngayon.",
     "deviceCodeRestricted": "Hinihiling ng organisasyon nila na mag-log in ang mga tao nito gamit ang password at 2-step verification, hindi device code. Mag-log in sila gamit ang email, password at 2-step code; kung wala silang password, i-reset ito para mabigyan sila ng link para pumili ng password."
   },
   "backup": {
@@ -280,10 +294,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Huling pagsusuri: {{time}}",
     "dailyCheck": "Araw-araw na pagsusuri ng bagong bersyon",
-    "checkHelp": "Minsan sa isang araw, tinatanong kung nagbago ang nilagdaang impormasyon ng release (pinakabagong bersyon, flag ng seguridad, listahan ng sponsor) at kinukuha ito kapag nagbago. Walang ipinapadalang impormasyon tungkol sa workspace, account, o paggamit. Pinopondohan ng mga sponsorship ang pagpapaunlad ng Leafen.",
+    "checkHelp": "Minsan sa isang araw, tinatanong kung nagbago ang nakapirmang impormasyon ng release (pinakabagong bersyon, security flag) at kinukuha ito kapag nagbago. Walang workspace, account, o impormasyon ng paggamit na ipinapadala.",
     "checkEnvironmentOff": "Naka-off ang pagsusuri dahil sa environment variable ng server na LEAFEN_UPDATE_CHECK=off, kaya ang impormasyong kasama lang sa release ang ginagamit.",
     "sponsor": "Kredito ng sponsor",
-    "sponsorHelp": "Nagpapakita ng pasasalamat ng Leafen sa server na ito: ang linyang “Suportahan ang Leafen sa GitHub” sa workspace menu, sa bawat tao hanggang pindutin nila ito nang isang beses, at ang mga sponsor na nagpopondo sa Leafen saan man sila pasalamatan ng app. Kapag off, wala rito ang nakakakita sa alinman. Walang itinatala kung sino ang nakakita ng ano.",
+    "sponsorHelp": "Ipinapakita sa bawat tao sa server na ito ang linyang “Suportahan ang Leafen sa GitHub” sa menu ng workspace hanggang mapindot nila ito nang isang beses. Kapag off, wala nang makakakita nito rito. Walang naitala kung sino ang nakakita.",
     "sponsorEnvironmentOff": "Naka-off ito para sa buong server na ito dahil sa server environment variable na LEAFEN_SPONSOR_CREDIT=off, kaya mananatili itong off anuman ang sabihin ng switch na ito.",
     "appAutoUpdate": "Awtomatikong i-update ang Leafen app",
     "appAutoUpdateHelp": "Nagda-download ito ng bagong bersyon sa background, tinitingnan kung sino ang gumawa nito, at nagpapalit kapag nag-restart ang app. May nakatagong kopya ng data, at ang bersyong hindi mag-start ay bumabalik sa dating bersyon.",
@@ -307,7 +321,10 @@
     "attributionPlaceholder": "Attribution na kailangan ng tile provider",
     "attributionUrl": "Link ng attribution",
     "otherServers": "Para sa iba pang tile server, ilagay ang address na may {z}, {x} at {y} na mga placeholder kasama ang attribution na kailangan ng provider nito.",
-    "outwardOff": "Naka-off ang panlabas na koneksyon ng server na ito (Pag-access mula sa labas), kaya tile server lang sa loob ng network nito ang gumuguhit; kung wala iyon, ang nakapaloob na outline ang ipinapakita ng mga mapa."
+    "outwardOff": "Naka-off ang panlabas na koneksyon ng server na ito (Pag-access mula sa labas), kaya tile server lang sa loob ng network nito ang gumuguhit; kung wala iyon, ang nakapaloob na outline ang ipinapakita ng mga mapa.",
+    "tileUrlInvalid": "Ilagay ang address ng tile na nagsisimula sa http:// o https:// at may {z}, {x}, at {y}.",
+    "attributionRequired": "Ilagay ang attribution na kinakailangan ng provider ng tile.",
+    "attributionUrlInvalid": "Ilagay ang link ng attribution bilang address na nagsisimula sa http:// o https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Tumatakbo ang server na ito sa isang container kung saan walang folder na itinatabi para sa mga backup: nawawala ang anumang folder dito kapag muling na-deploy ang server, tulad ng nangyayari sa isang update. Mag-back up sa isang WebDAV server o S3-compatible na storage sa halip, o gumawa ng backup file na madodownload.",
@@ -655,6 +672,7 @@
       "permissionAdded": "Bago",
       "permissionsDropped": "Mga hindi na nito magagawa",
       "nameLooksLike": "Mukhang {{name}} ang pangalan nito. Tiyakin na talagang mula ito sa sinasabi nitong pinagmulan bago i-install.",
+      "makerLooksLike": "Nakasaad na {{name}} ang gumawa nito, ngunit walang nagpapatunay niyan. Tiyakin na talagang galing ito sa sinasabi nitong pinagmulan bago i-install.",
       "leafen": "Leafen",
       "revoked": "Binawi ng isang app catalog ang bersyong ito, kaya hindi ito mai-install. Mag-upload ng ibang bersyon. Dahilan: {{reason}}",
       "needsLeafen": "Kailangan ng app na ito ang Leafen {{version}} o mas bago, kaya hindi ito mai-install ng server na ito.",
@@ -670,12 +688,15 @@
       "showMore_one": "Magpakita pa ng {{count}}",
       "showMore_other": "Magpakita pa ng {{count}}",
       "whoTitle": "Sino ang makakagamit nito",
-      "whoNote": "Mababago mo ito anumang oras sa Mga setting → Server → Mga app.",
-      "credentialsNote": "Ipapasok ng bawat tao ang mga ito sa isang window ng Leafen, at hindi kailanman nakikita ng app ang mga ito. I-off ito o bawiin ang lahat sa Mga setting → Server → Mga app.",
+      "whoNote": "Kapag na-install, magagamit ito ng mga miyembro ng bawat organisasyon sa loob ng mga pahintulot sa itaas (hindi ito magagamit ng mga guest). Maaaring i-off ito ng may-ari o admin ng bawat organisasyon sa Mga setting → Organisasyon → Mga app.",
+      "credentialsNote": "Ipinasok ng bawat tao ang mga ito sa isang window ng Leafen, at hindi ito nakikita ng app. I-off ito o bawiin ang lahat ng ito sa Server admin → Catalog ng app.",
       "permissionsTitle": "Ano ang maaaring gawin ng app na ito",
       "noPermissions": "Hindi ito nag-a-access sa data ng mga tao o sa mga panlabas na address",
       "unreviewedWarning": "Pinagkakatiwalaan ko ang gumawa ng app na ito (wala pang app catalog na nakasuri rito).",
       "acknowledgeFirst": "Para i-install ito, i-check ang “Pinagkakatiwalaan ko ang gumawa ng app na ito” sa ibaba.",
+      "acknowledgeFirstUpdate": "Para i-update ito, i-check ang “Pinagkakatiwalaan ko ang gumawa ng app na ito” sa ibaba.",
+      "acknowledgeFirstReinstall": "Para i-reinstall ito, i-check ang “Pinagkakatiwalaan ko ang gumawa ng app na ito” sa ibaba.",
+      "acknowledgeFirstDowngrade": "Para i-install ang naunang bersyon, i-check ang “Pinagkakatiwalaan ko ang gumawa ng app na ito” sa ibaba.",
       "install": "I-install",
       "update": "I-update",
       "permissionsAdded": "Ano ang bago nitong maaaring gawin",
@@ -696,7 +717,7 @@
       "personAccess_read": "Basahin ang mga page na nakikita ng taong gumagamit nito",
       "personAccess_content": "Basahin at i-edit ang kayang i-edit ng taong gumagamit nito",
       "personAccess_structure": "Baguhin ang mga page, database at ang istruktura nito hangga't kaya ng taong gumagamit nito",
-      "personAccess_admin": "Kumilos nang may karapatan ng administrator kapag administrator ang gumagamit nito",
+      "personAccess_admin": "Baguhin ang mga page, database at ang istruktura ng mga ito hangga’t kaya ng taong gumagamit nito, at ang mga setting at miyembro ng isang workspace kapag ginagamit ito ng may-ari nito.",
       "directAddress": "Kumonekta nang direkta sa {{detail}} at makipagpalitan ng data dito",
       "relayAddress": "Magpadala ng mga kahilingan sa {{detail}} sa pamamagitan ng server na ito",
       "privateNetwork": "Abutin ang {{detail}} sa iyong pribadong network sa pamamagitan ng server na ito",
@@ -814,7 +835,7 @@
     "strict": {
       "title": "Dumadaan lang ang mga app sa server na ito",
       "body": "Kumokonekta ang mga app sa ibang site sa pamamagitan ng server na ito, hindi kailanman nang direkta. Itinatala ang bawat koneksyon.",
-      "byOrganization": "O para sa mga organisasyong ito lang:"
+      "byOrganization": "O para lang sa:"
     },
     "homeScreen": {
       "title": "Mga app sa home screen",
@@ -893,7 +914,8 @@
         "realtime": "Mensahe sa room",
         "long": "Pangmatagalan",
         "roomLoop": "Loop sa room",
-        "automation": "Automasyon"
+        "automation": "Automasyon",
+        "endpoint": "Endpoint"
       },
       "status": {
         "ok": "tapos",
@@ -939,7 +961,10 @@
         "default": "Default ng app ({{zone}})",
         "server": "Oras ng server ({{offset}})",
         "eachPerson": "sariling sona ng oras ng bawat tao"
-      }
+      },
+      "showLog": "Ipakita ang log",
+      "hideLog": "Itago ang log",
+      "logCut": "Naabot na ng log ng run na ito ang laki na itinatago para sa isang run; hindi na itinago ang mga linyang isinulat pagkatapos."
     },
     "guests": {
       "open": "Mga bisita",
@@ -1027,7 +1052,7 @@
         "url": "Address",
         "file": "File"
       },
-      "key": "key {{fingerprint}}",
+      "key": "Key {{fingerprint}}",
       "apps_one": "{{count}} app",
       "apps_other": "{{count}} na app",
       "read": "Na-update {{date}}",
@@ -1039,6 +1064,7 @@
       "publicKey": "Key mula sa developer ng catalog",
       "add": "Idagdag",
       "uploadTitle": "Magdagdag ng catalog mula sa file (para sa server na walang internet)",
+      "uploadReplaces": "Ang isang file na pinirmahan gamit ang key ng isang catalog na narito na ay pinapalitan ang catalog na iyon sa halip na magdagdag ng isa pa.",
       "bundleName": "Pangalan ng catalog",
       "bundleKey": "Key mula sa developer ng catalog",
       "bundleFile": "Piliin ang file ng catalog",
@@ -1150,6 +1176,36 @@
       "leftRows": "Ang mga row na inilagay ng app sa {{name}}: hindi ginalaw",
       "behind": "{{line}} — kung saan hindi natapos ang isang naunang update"
     },
+    "agentWords": {
+      "title": "Ano ang nagbabago sa mga salitang ibinibigay sa mga agent",
+      "action": {
+        "add": "Bagong action para sa mga agent: {{name}}",
+        "remove": "Action na hindi na natatanggap ng mga agent: {{name}}",
+        "name": "Pangalan ng action",
+        "description": "{{name}}: paglalarawan",
+        "input": "{{name}}: input"
+      },
+      "summary": "Buod ng app",
+      "instructions": "Mga tagubilin para sa mga agent",
+      "resource": {
+        "add": "Bagong resource: {{name}}",
+        "remove": "Tinanggal na resource: {{name}}",
+        "name": "Pangalan ng resource",
+        "action": "{{name}}: ang action na binabasa nito"
+      },
+      "prompt": {
+        "add": "Bagong prompt: {{name}}",
+        "remove": "Tinanggal na prompt: {{name}}",
+        "name": "Pangalan ng prompt",
+        "template": "{{name}}: ang nilalaman nito"
+      },
+      "input": {
+        "added": "mga bagong field {{names}}",
+        "changed": "mga nabagong field {{names}}",
+        "removed": "mga tinanggal na field {{names}}",
+        "form": "pareho ang mga field, iba lang ang anyo"
+      }
+    },
     "people": {
       "open": "Mga piniling tao ({{count}})",
       "title": "Sino ang puwedeng gumamit ng {{name}}",
@@ -1164,6 +1220,8 @@
       "save": "I-save",
       "choose": "Pumili ng mga tao",
       "groups": "Mga grupo",
+      "groupsNone": "Wala pang grupo ang organisasyong ito. Kung sino ang puwedeng gumamit ng app ay pinipili ng mga grupo ng organisasyon; ang mga grupo ng workspace (Mga Setting → Mga Tao → Mga Grupo) ay para sa pagbabahagi ng mga pahina.",
+      "groupsMake": "Gumawa ng grupo ng organisasyon",
       "peopleHeading": "Mga tao",
       "groupMembers_one": "{{count}} tao",
       "groupMembers_other": "{{count}} tao",
@@ -1188,7 +1246,7 @@
     "personDataFailure_one": "Hindi natapos ang paggawa ng sariling data ng isang tao para sa app na ito. Magpapatuloy ito sa susunod na gamitin niya ang app. Dahilan: {{reason}}",
     "personDataFailure_other": "Hindi natapos ang paggawa ng sariling data ng {{count}} tao para sa app na ito. Magpapatuloy ito sa susunod na gamitin ng bawat isa sa kanila ang app. Dahilan: {{reason}}",
     "policiesTitle": "Mga patakaran ng app",
-    "nobodyYet": "Wala pang makakagamit ng app na ito. Pumili sa ibaba kung sino ang makakagamit.",
+    "nobodyYet": "Wala pang puwedeng gumamit ng app na ito.",
     "statusHint": {
       "active": "Magagamit na ng mga tao ang app.",
       "stopped": "Matatapos muna ang kasalukuyang gawain, saka hihinto ang app.",
@@ -1204,7 +1262,9 @@
     "restoredToast": "Naibalik ang {{name}}. I-on ito para magamit muli.",
     "updateTo": "Mag-update sa {{version}}",
     "removeConfirmTrash_one": "Hihinto ang app at ililipat ito sa Basurahan. Maaari mo itong ibalik sa loob ng {{count}} araw.",
-    "removeConfirmTrash_other": "Hihinto ang app at ililipat ito sa Basurahan. Maaari mo itong ibalik sa loob ng {{count}} araw."
+    "removeConfirmTrash_other": "Hihinto ang app at ililipat ito sa Basurahan. Maaari mo itong ibalik sa loob ng {{count}} araw.",
+    "reachOpen": "Lahat ng miyembro ng bawat organisasyon (hindi bisita). Puwedeng i-off ito ng may-ari o admin ng bawat organisasyon sa Mga Setting → Organisasyon → Mga App.",
+    "reachChosen": "Mga organisasyong nagbukas lang nito: na-install ito bago nabuksan ang mga bagong app sa lahat ng organisasyon. Ino-on ito ng may-ari o admin ng organisasyon sa Mga Setting → Organisasyon → Mga App."
   },
   "placeSearch": {
     "title": "Paghahanap ng lugar",
@@ -1219,12 +1279,17 @@
     "apiKey": "API key",
     "apiKeyId": "ID ng API key",
     "manual": "Tumatakbo lang ang paghahanap kapag pinindot ng isang tao ang Maghanap. Gumamit ng self-hosted o kontratadong Nominatim/Photon endpoint; hindi sinusuportahan ang pampublikong serbisyo ng OSMF Nominatim. Gumagamit ang Kakao/NAVER ng kanilang opisyal na endpoint kapag walang laman ang address.",
-    "clear": "Alisin ang naka-save na mga setting ng provider"
+    "clear": "Alisin ang naka-save na mga setting ng provider",
+    "providerRequired": "Pumili ng provider na gagamitin sa paghahanap ng lugar.",
+    "endpointInvalid": "Ilagay ang search endpoint na nagsisimula sa http:// o https://. https lang ang tinatanggap ng Kakao at NAVER, at hindi puwedeng gamitin ang pampublikong OSMF Nominatim.",
+    "apiKeyRequired": "Ilagay ang API key mula sa iyong provider.",
+    "apiKeyIdRequired": "Ilagay ang API key ID mula sa iyong provider."
   },
   "tunnel": {
     "configuredUnreached": "Hindi na naaabot ng {{address}} ang server na ito, kaya walang patutunguhan ang mga link, imbitasyon at QR code na ginawa gamit ito. Palitan ang LEAFEN_PUBLIC_URL ng address na binubuksan mo ngayon kung saan ini-start ang server (sa Railway, ang Variables ng service) at i-deploy itong muli.",
     "title": "Pag-access mula sa labas",
     "meta": "Payagan ang mga tao at agent sa labas ng iyong network (tulad ng ChatGPT o Claude sa web) na maabot ang server na ito nang walang domain, port forwarding o certificate. Mga administrator lang ang makakapag-on nito.",
+    "metaPhone": "Hindi nakabukas sa labas ang Leafen sa teleponong ito. Itakda kung paano lumalabas ang koneksyon ng server na ito.",
     "localOnly": "Sa address na ito, gumagana ang Leafen ng computer na ito tulad ng anumang server: kumokonekta doon ang mga device na idinadagdag mo, mga taong iniimbitahan mo at mga agent. Maaabot lang ito habang naka-on at gising ang computer na ito.",
     "cloudflare": "Ang quick tunnel o sarili mong Cloudflare tunnel ay nagpapadaan ng traffic sa libreng serbisyo ng Cloudflare, kung saan dini-decrypt ito.",
     "tailscale": "Tailscale (libreng pampublikong address)",
@@ -1359,7 +1424,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Hindi kilalang tao",
-    "back": "Mga server workspace",
     "owner": "May-ari {{name}}",
     "members_one": "{{count}} miyembro",
     "members_other": "{{count}} miyembro",
@@ -1367,12 +1431,10 @@
     "pagesCount_other": "{{count}} pahina",
     "filesCount_one": "{{count}} file",
     "filesCount_other": "{{count}} file",
-    "notice": "Tinitingnan mo ito bilang server administrator. Ang anumang bubuksan o babaguhin mo rito ay naitala, at nakikita ito ng may-ari ng workspace na ito.",
+    "notice": "Ang mga pahina at file ng workspace na ito, na binabasa, inilalagay sa basurahan o binubura ng mga may-ari nito. Hindi ipinapakita ang mga pribadong pahina ng ibang miyembro at ang mga file sa mga iyon. Naitatala sa audit log ang ginagawa mo rito.",
     "tabs": {
       "pages": "Mga page",
-      "files": "Mga file",
-      "public": "Publiko",
-      "log": "Log"
+      "files": "Mga file"
     },
     "failed": "Hindi iyon magawa.",
     "loadFailed": "Hindi ito ma-load",
@@ -1402,7 +1464,8 @@
       "takeOver": "Ibigay sa may-ari",
       "takeOverMessage": "Ibigay ang {{title}} sa may-ari ng workspace.",
       "takeOverDetail": "Umalis na sa workspace ang taong dating may-ari ng pahinang ito, kaya wala nang makakabago kung sino ang may hawak nito. Magkakaroon ang may-ari ng full access at maaaring muling magpasya sa pagbabahagi nito. Mananatili ang access ng lahat ng iba, at ito ay itatala sa talaan ng server administrator sa ibaba.",
-      "takenOver": "May full access na ngayon ang may-ari sa pahinang ito."
+      "takenOver": "May full access na ngayon ang may-ari sa pahinang ito.",
+      "closed": "Hindi ito nabubukas sa sarili mong access, kaya hindi ipinapakita ang nilalaman."
     },
     "files": {
       "files": "Mga file",
@@ -1421,15 +1484,6 @@
       "historyOnlyHint": "Wala nang page na gumagamit sa file na ito ngayon; ang version history lang ng mga page ang tumutukoy dito. Kapag binura ito, babalik ang espasyo nito, at makikita sa mga version na iyon na wala na ang file.",
       "deleteHistoryOnlyDetail": "Nasa version history lang ng mga page ang file na ito. Kapag binura, hindi na rin ito mabubuksan sa mga version na iyon, at hindi na ito maibabalik."
     },
-    "public": {
-      "sites": "Mga site",
-      "forms": "Mga form",
-      "links": "Mga link",
-      "disable": "I-off",
-      "disableMessage": "I-off ang pampublikong access sa {{title}}?",
-      "disableDetail": "Agad na titigil sa paggana ang pampublikong address nito",
-      "empty": "Walang pampubliko"
-    },
     "log": {
       "actions": {
         "browse_pages": "Nag-browse ng mga page",
@@ -1444,7 +1498,7 @@
       },
       "empty": "Walang record",
       "title": "Log ng server administrator",
-      "description": "Nakikita ng mga server administrator ang lahat ng workspace sa server. Ito ang mga binuksan o binago nila sa workspace na ito."
+      "description": "Ang binuksan o binago ng mga server administrator sa workspace na ito noong puwede pa nilang buksan ang nilalaman nito."
     }
   },
   "replication": {
@@ -1476,7 +1530,7 @@
     "addHelp": "Sinusundan ng pangalawang Leafen server ang isang ito sa pamamagitan ng replica at awtomatikong pumapalit kung tumigil itong tumugon. Kailangan nito ng pareho o mas bagong bersyon. Sa Tailscale address, tumutugon sa parehong address ang server na pumalit. Sa sarili mong domain, ituro ang domain sa server na pumalit; sa quick tunnel, nagbabago ang address pagkatapos ng pagpalit.",
     "codeLabel": "Code ng koneksyon",
     "copy": "Kopyahin",
-    "codeHelp": "I-paste ito sa ibang server sa ilalim ng Settings → Server → Standby na server → Maging standby na server. Naglalaman ito ng mga key at password ng lokasyon ng backup: ibigay lamang ito sa administrator ng server na iyon. Kapag gumawa ng bagong code, hindi na gagana ang mga naunang code na hindi pa nagamit. Kung napunta ang code sa lugar na hindi dapat, palitan din doon ang mga key ng lokasyon ng backup at ilagay ang mga bagong key sa lokasyon ng backup dito.",
+    "codeHelp": "I-paste ito sa kabilang server sa ilalim ng Server admin → Standby server → Maging standby server. Naglalaman ito ng mga key at password ng backup location: ibigay lang ito sa administrator ng server na iyon. Kapag gumawa ka ng bagong code, hindi na magagamit ang mga dating code na hindi pa nagamit. Kung napunta ang code sa lugar na hindi dapat, palitan din doon ang mga key ng backup location at ilagay ang bagong key sa backup location dito.",
     "primaryHelp": "Kung hindi maabot nang direkta ng server na ito ang lokasyon ng backup o ang standby sa loob ng 10 segundo, hihinto ito sa pagtanggap ng mga pagbabago hanggang makabalik ito, para makasalo nang ligtas ang standby. Habang naaabot nito nang direkta ang standby, patuloy itong tumatanggap ng mga ito.",
     "paused": "Hindi maabot ng server na ito ang lokasyon ng backup, kaya hindi ito tumatanggap ng mga pagbabago ngayon; maaaring pumalit na ang standby.",
     "beating": "Sumusunod",
@@ -1544,7 +1598,6 @@
     "tunnelToken": "Dumadaan ba ito sa sarili mong Cloudflare tunnel?",
     "tunnelTokenBody": "I-paste ang token na ibinigay ng Cloudflare para sa tunnel na iyon: pinapatakbo ng Leafen ang tunnel sa computer na ito at muling ikinokonekta ito sa tuwing magsisimula ang server.",
     "domainRecommended": "Inirerekomenda para sa mga server sa kumpanya at sa bahay",
-    "directHint": "Para sa server ng kumpanya, o sa server na may paraan nang makapasok mula sa labas (port forwarding o sarili mong domain), <way>Gamitin ang domain ko</way> ang inirerekomenda.",
     "quick": "Subukan nang saglit, walang account",
     "quickBody": "Isang Cloudflare quick tunnel: nagbabago ang address sa tuwing magsisimula ito, kaya nasisira ang mga nakakonektang agent at mga naibahaging link.",
     "later": "Mamaya",
@@ -1674,7 +1727,7 @@
     "confirmQuestion": "Ilipat ang server na ito sa bagong server?",
     "cancel": "Kanselahin",
     "copy": "Kopyahin",
-    "outHelp": "Sa bagong server, buksan ang Mga Setting → Server → I-restore at ilipat → Ilipat ang isang server dito, at i-paste ang code nito dito. Kailangan ng bagong server ang bersyong ito o mas bago.",
+    "outHelp": "Sa bagong server, buksan ang Server admin → Restore and move → Ilipat ang server dito, at i-paste dito ang code nito. Kailangan ng bagong server ang bersyong ito o mas bago.",
     "warning": "Mula ngayon, wala nang makakagawa ng pagbabago dito, at lilipat ang remote address sa bagong server. Mananatiling read-only ang server na ito at doon nakaturo; ibinabalik ito ng “Gamitin ang server na ito nang mag-isa”.",
     "copying": "Ipinapadala ang lahat sa {{address}}… Samantala, wala nang makakagawa ng pagbabago dito.",
     "finishing": "Sinusuri at ibinabalik ng {{address}} ang data; magre-restart ito gamit ang data ng server na ito.",
@@ -1689,7 +1742,7 @@
     "inHelp": "Gumagawa ito ng code na may bisa sa loob ng isang oras. Papalitan ang lahat ng nasa server na ito ng nasa kabilang server; itatabi ang kasalukuyang data nang 7 araw.",
     "inNotEmpty": "Ginagamit ng ibang tao ang server na ito. Ang isang buong server ay maililipat lamang sa isang server na wala pang ibang gumagamit; maglipat na lang ng workspace.",
     "inCodeLabel": "Code para sa server na ililipat dito",
-    "inCodeHelp": "I-paste ito sa lumang server sa ilalim ng Mga Setting → Server → I-restore at ilipat → Ilipat ang server na ito, bago ang {{time}}. Pinapayagan lang nito ang server na iyon na kumonekta dito: huwag itong ibahagi.",
+    "inCodeHelp": "I-paste ito sa lumang server sa ilalim ng Server admin → Restore and move → Ilipat ang server na ito, bago ang {{time}}. Pinapayagan lang nito ang server na iyon na kumonekta rito: huwag itong ibahagi.",
     "inStoppedIncomplete": "Huminto ang pagtanggap: hindi dumating lahat ng ipinadala, o hindi ito tugma sa listahan nito.",
     "inStoppedBusy": "Huminto ang pagtanggap: may tumatakbong backup o restore sa server na ito.",
     "inStoppedFailed": "Huminto ang pagtanggap: hindi nabuo ng server na ito ang data na dumating. Tingnan ang log ng server.",
@@ -1727,6 +1780,7 @@
   },
   "build": {
     "title": "Build",
+    "readFailed": "Hindi mabasa ang mga detalye ng build.",
     "build": "Build",
     "commit": "Commit {{commit}}, ginawa noong {{time}}",
     "noCommit": "Walang kasamang commit ang build na ito.",
@@ -1749,7 +1803,8 @@
   "outward": {
     "title": "Panlabas na koneksyon",
     "switch": "Kumonekta sa labas ng network na ito",
-    "help": "Lalabas lang ang server sa labas ng network nito para sa mga nakalista sa self-hosting guide: ang araw-araw na pagsusuri ng bagong bersyon at listahan ng sponsor, ang app catalog, mga map tile sa browser, mga link preview, mga tunnel at mga serbisyong kinokonekta mo. Walang workspace data na kusang napupunta sa alinman sa mga ito. Para sa saradong network, i-off ito: hindi na lalabas ang server sa anumang lampas sa computer na ito at sa network nito, at patuloy na gagana doon ang mail server, login provider at mga backup nito.",
+    "help": "Lumalabas lang ang server sa labas ng network nito para sa mga nakalista sa self-hosting guide: ang araw-araw na pagsusuri ng bagong bersyon, ang katalogo ng app, mga tile ng mapa sa browser, mga preview ng link, mga tunnel at ang mga serbisyong kinokonekta mo. Walang workspace data na kusang napupunta sa mga ito. Para sa saradong network, i-off ito: wala nang naaabot ang server sa labas ng computer na ito at ng network nito, at patuloy na gumagana ang mail server, login provider at mga backup doon.",
+    "helpPhone": "Lumalabas lang ang server sa labas ng network nito para sa mga nakalista sa self-hosting guide: ang araw-araw na pagsusuri ng bagong bersyon, mga tile ng mapa sa browser, mga preview ng link at ang mga serbisyong kinokonekta mo. Walang workspace data na kusang napupunta sa mga ito. Para sa saradong network, i-off ito: wala nang naaabot ang server sa labas ng teleponong ito at ng network nito, at patuloy na gumagana ang mail server, login provider at mga backup doon.",
     "environmentOff": "Naka-off para sa buong deployment dahil sa server environment variable na LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1800,5 +1855,22 @@
     "untrusted": "Ang lagda ng file ay hindi ang susi ng lisensya ng Leafen. Ilagay ang file nang eksakto gaya ng ipinadala ng Leafen.",
     "unreachable": "Hindi maabot ang listahan ng mga binawing lisensya ng Leafen. Samantala, may bisa ang lisensya batay sa lagda nito.",
     "unreachableOff": "Hindi mabasa ang listahan ng mga binawing lisensya dito: naka-off ang mga panlabas na koneksyon, o walang address para dito ang bersyong ito. May bisa ang lisensya batay sa lagda nito."
+  },
+  "services": {
+    "meta": "Ang mga serbisyong pinapatakbo ng server na ito, isa-isa kada linya. Ang laman ng isang serbisyo ay pinamamahalaan ng sariling mga administrator nito, sa loob ng serbisyo.",
+    "state": {
+      "running": "Tumatakbo",
+      "other": "Hindi tumatakbo"
+    },
+    "people_one": "{{count}} tao",
+    "people_other": "{{count}} tao",
+    "storage": "{{size}} naka-store",
+    "open": "Buksan",
+    "openNamed": "Buksan ang {{name}}",
+    "readFailed": "Hindi ma-load ang mga serbisyo."
+  },
+  "moved": {
+    "workspacesTitle": "Mga workspace",
+    "workspacesBody": "Inilipat na ang listahan ng mga workspace sa mga setting ng bawat organisasyon (Mga Setting → Organisasyon → Mga Workspace), kung saan nakikita ng may-ari at ng mga admin ng organisasyon ang mga workspace ng kanilang organisasyon. Wala ritong listahan para sa account na ito."
   }
 }

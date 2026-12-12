@@ -11,8 +11,8 @@ import { workspaceSearchBounds } from "@/workspaceSearchWire.generated";
 import type { MentionCard } from "./mentionPreviewCard";
 import type { PreviewLineBlock } from "@/components/search/SearchPagePreview";
 
-// A published page's mention card (Notion, seen 2026-10-01 on a page
-// published to the web): for a page the visitor opens, its icon, the pages
+// A published page's mention card: for a page the visitor opens, its icon,
+// the pages
 // above it that are published, its title and its first lines; for a
 // database, a table icon, the page it sits in and its name over a picture of
 // a table. A page or database the visitor can't open has no card.

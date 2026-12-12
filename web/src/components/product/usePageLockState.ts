@@ -23,10 +23,8 @@ function ownUnlockShows(pageId: string, state: { locked: boolean; unlockedForMe:
  * no edits in the app unless they unlocked it for themselves. The personal
  * unlock is read when the page is locked and lasts as long as the tab that made
  * it (pageUnlockSession.ts), through the page being unlocked and locked
- * again for everyone — by another person, in another tab or in this one — as
- * Notion's tab keeps it (seen 2026-11-30 in Chrome: "다시 잠금" and its body
- * still taking text after an agent's, another tab's and the tab's own unlock
- * and lock again, gone after a reload); the tab shows its own at once as the
+ * again for everyone — by another person, in another tab or in this one;
+ * the tab shows its own at once as the
  * lock comes back, the server keeping it too (page_lock_policy.go). Changing
  * it shows at the press (lockForMeShownFirst.ts). An unlock this tab didn't
  * make shows only in the tab that made it: one a closed tab left ends, one

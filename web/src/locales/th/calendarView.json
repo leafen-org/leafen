@@ -11,15 +11,6 @@
     "nextWeek": "สัปดาห์ถัดไป",
     "nextMonth": "เดือนถัดไป"
   },
-  "weekdays": {
-    "sun": "อา.",
-    "mon": "จ.",
-    "tue": "อ.",
-    "wed": "พ.",
-    "thu": "พฤ.",
-    "fri": "ศ.",
-    "sat": "ส."
-  },
   "gridAriaLabel": "ปฏิทิน {{title}}",
   "cell": {
     "ariaLabel_other": "{{date}}, {{count}} รายการ",

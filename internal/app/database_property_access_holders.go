@@ -12,12 +12,11 @@ import (
 
 // Who has full access to a database, as its property access window's fixed
 // first exception — "전체 허용 권한이 있는 모든 사용자" — names them in the
-// dark tip over its name, as Notion's (seen 2026-11-19 in Chrome at 1440,
-// dpr 2: a private database named its owner; one at a teamspace's top named
-// "모든 워크스페이스 멤버", "팀스페이스 멤버" and "팀스페이스 소유자", and the
-// first was gone once its general access gave less than full access; one
-// shared with a second person at full access named that person, then the one
-// a page above gave it). It names how full access comes to people, not
+// dark tip over its name (a private database names its owner; one at a
+// teamspace's top "모든 워크스페이스 멤버", "팀스페이스 멤버" and "팀스페이스
+// 소유자", the first gone once its general access gives less than full
+// access; one shared with a second person at full access that person, then
+// the one a page above gave it). It names how full access comes to people, not
 // everyone it reaches, by the same sources the access decision reads
 // (page_access_policy.go): a private page's owner; each share at full access
 // on the database's page and on the pages above whose sharing it follows — a
@@ -192,9 +191,8 @@ func addPropertyAccessTeamspaceHolders(app core.App, workspaceID, teamspaceID, p
 		list.add(DatabasePropertyAccessHolder{Kind: propertyAccessHolderTeamspaceMembers, ID: teamspaceID})
 	}
 	// Its members with full access of their own, on a page that follows the
-	// teamspace's sharing, by name before its owners, as Notion's (seen
-	// 2026-12-01 in its Business trial: a member given full access over the
-	// members' edit was named, then "팀스페이스 소유자"): those with full
+	// teamspace's sharing, by name before its owners (a member given full
+	// access over the members' edit is named, then "팀스페이스 소유자"): those with full
 	// access are read alone, however many have other roles of their own, and
 	// those past the names are counted, as the page's shares are.
 	if _, held, err := pageTeamspaceRoles(app, workspaceID, teamspaceID, pageID); err != nil {

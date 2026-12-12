@@ -9,15 +9,14 @@ import { readOnlyStop, useCellReadOnly } from "./cellReadOnly";
 import { showFieldEnd } from "@/lib/fieldEnd";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { useOptionalProductToast } from "@/lib/productToast";
+import { valueFieldKeyboard } from "./valueFieldKeyboard";
 
 /**
- * A number's cell, its editor writing the value as it is typed, as Notion's
- * (seen 2026-11-14: in a view sorted by the number each digit moved the row
- * at once, the editor still open; Escape then chose the moved row's cell).
- * The typed character shows first; the write, which sorts and counts, goes
- * after the next frame, a newer key's taking its place. What doesn't read as
- * a number ("-", "1e") writes nothing until it does. It opens with the
- * value as its format writes it ("₩1,234,568", "25.6%": numberInputText).
+ * A number's cell, its editor writing the value as it is typed. The typed
+ * character shows first; the write, which sorts and counts, goes after the
+ * next frame, a newer key's taking its place. What doesn't read as a number
+ * ("-", "1e") writes nothing until it does. It opens with the value as its
+ * format writes it ("₩1,234,568", "25.6%": numberInputText).
  */
 export function PropertyNumberCell({
   prop,
@@ -45,10 +44,8 @@ export function PropertyNumberCell({
   const toast = useOptionalProductToast();
 
   // The editor opens over its cell where it is, the table not scrolled to
-  // it, as Notion's (seen 2026-11-07: a cell cut by the window's edge), the
-  // caret in it (measured once 2026-11-15 in Chrome 1440 with no script
-  // before the press: a digit typed then went in; the cut cell not measured
-  // again), showing its end with the caret there (showFieldEnd).
+  // it, the caret in it, showing its end with the caret there
+  // (showFieldEnd).
   useLayoutEffect(() => {
     if (!editing) return;
     const openField = () => {
@@ -81,8 +78,7 @@ export function PropertyNumberCell({
     });
   }
 
-  // Words with no number in them, left so, empty the cell and say so, as Notion's cell does (seen 2026-11-29: "abc"
-  // cleared it with "not a valid number"); what is still being typed waits (write).
+  // Words with no number in them, left so, empty the cell and say so; what is still being typed waits (write).
   function close() {
     composing.current = false;
     const left = inputRef.current?.value ?? text;
@@ -122,7 +118,7 @@ export function PropertyNumberCell({
       className={styles.cellInput}
       data-number=""
       type="text"
-      inputMode="decimal"
+      {...valueFieldKeyboard("number")}
       aria-label={t("propertyCell:edit", { name: prop.name })}
       value={text}
       onChange={(e) => typed(e.target.value)}
@@ -134,8 +130,8 @@ export function PropertyNumberCell({
       onBlur={close}
       onKeyDown={(e) => {
         if (imeComposing(e)) return;
-        // Escape keeps what was typed, as Enter does: Notion's number editor
-        // keeps it when closed (seen 2026-10-19).
+        // Escape keeps what was typed, as Enter does: the number editor
+        // keeps it when closed.
         if (fieldEnter(e) || e.key === "Escape") {
           e.preventDefault();
           (e.target as HTMLInputElement).blur();

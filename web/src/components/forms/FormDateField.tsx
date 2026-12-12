@@ -28,13 +28,12 @@ function dayOf(part: string | undefined) { return part ? part.slice(0, 10) : "";
 function timeOf(part: string | undefined) { return part && part.length > 10 ? part.slice(11, 16) : MIDNIGHT; }
 
 /**
- * A date question's answer as Notion's form asks it (seen 2026-11-05): the
+ * A date question's answer: the
  * field opens the days to type — with their times and the end when the
  * question's "시간 포함" and "종료일" ask for them — over a calendar, and "삭제".
  * A range begins today until a day before it is picked; nothing is answered
  * until a day is picked. On a touch screen they are the sheet "날짜", its days
- * not focused and "삭제" a group of its own, as Notion's phone form (seen
- * 2026-11-16, DateEditorSheet).
+ * not focused and "삭제" a group of its own (DateEditorSheet).
  */
 export function FormDateField({ property, question, value, disabled, label, placeholder, clearLabel, onChange }: {
   property: DbProperty | FormPublicProperty;
@@ -75,7 +74,7 @@ export function FormDateField({ property, question, value, disabled, label, plac
     onChange(next);
   };
   // A typed day or time replaces its end; one past the other end moves both. A touch screen's own
-  // picker gives its day or time at once (picked), as Notion's phone form (seen 2026-11-15 on a Galaxy A90).
+  // picker gives its day or time at once (picked).
   // Typed text that reads as none stays, refused (DateDraftTip).
   const commit = (side: DateRangeEnd, typedIn: "day" | "time", picked: { day?: string; time?: string } = {}) => {
     const dayText = picked.day ?? (side === "start" ? drafts.start : drafts.end);
@@ -102,7 +101,7 @@ export function FormDateField({ property, question, value, disabled, label, plac
   const shownDay = dayOf(active === "end" && end ? end : start);
   const anchor = readCivilDate(shownDay);
   const pickedOrToday = anchor ?? readCivilDate(today);
-  // An empty answer marks today, where its typed fields begin, as Notion's.
+  // An empty answer marks today, where its typed fields begin.
   const marks = rangeCalendarMarks(dayOf(start) || today, dayOf(end) || null, active);
   const nowClock = () => {
     const now = new Date();
@@ -142,7 +141,7 @@ export function FormDateField({ property, question, value, disabled, label, plac
       {question.required && <input className={styles.dropdownRequired} tabIndex={-1} aria-hidden="true" required disabled={disabled}
         value={start} onChange={() => undefined} />}
       {open ? (() => {
-        // The sheet keeps "삭제" with nothing answered yet too, as Notion's phone form (seen 2026-11-16).
+        // The sheet keeps "삭제" with nothing answered yet too.
         const clear = start || touch ? (
           <button type="button" className={touch ? editorStyles.clearRow : styles.dateAnswerClear} data-form-date-clear data-date-clear
             onClick={() => { onChange(""); setOpen(false); }}>{clearLabel}</button>
@@ -155,7 +154,7 @@ export function FormDateField({ property, question, value, disabled, label, plac
           </div>
           <NativeDateCalendar value={pickedOrToday} focusedValue={focused ?? pickedOrToday ?? undefined} onFocusChange={setFocused}
             weekStart={weekStart} label={label} previousLabel={t("prevMonth")} nextLabel={t("nextMonth")}
-            classes={{ head: editorStyles.calendarHead, nav: dateSheet.calendarNav, weekdays: cellStyles.dateWeekdays, grid: cellStyles.dateGrid }}
+            classes={{ head: `${editorStyles.calendarHead} ${dateSheet.calendarHead}`, nav: dateSheet.calendarNav, weekdays: cellStyles.dateWeekdays, grid: cellStyles.dateGrid }}
             {...marks} onPick={(picked) => pick(picked.toString())}
             headerExtra={<button type="button" data-date-now onClick={() => {
               const at = part(today, withTime ? nowClock() : MIDNIGHT);

@@ -1,6 +1,6 @@
-/* Notion's read-only guest's "⚡" window (seen 2026-11-15, 1440 dark): 290×352 with a 10px corner, the menu's
-   ground and ring; its round "×" 15px down and 16px in; "⚡" 24px in amber, "자동화" 17px at 500 and the reason
-   in 14px secondary words, 7.5px apart, centred together in the window with 12px each side. */
+/* A read-only guest's "⚡" window: 290×352 with a 10px corner, the menu's ground and ring; its round
+   "×" 15px down and 16px in; "⚡" 24px in amber, "자동화" 17px at 500 and the reason in 14px secondary words,
+   7.5px apart, centred together in the window with 12px each side. */
 .popover {
   position: fixed;
   z-index: 1001;
@@ -11,6 +11,22 @@
   box-shadow: var(--shadow-menu);
   border-radius: var(--radius-menu);
   color: var(--text-default);
+}
+/* From the view settings, a "←" back to them: 24×22, 14px down and 10px in. */
+.back {
+  position: absolute;
+  top: 14px;
+  inset-inline-start: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  border-radius: 6px;
+  color: var(--icon-secondary);
+}
+.back:hover {
+  background: var(--bg-hover);
 }
 .close {
   position: absolute;
@@ -37,7 +53,7 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  /* Centred over all but a 2px foot: 121.8px over "⚡" and 123.7px under the words, as Notion's. */
+  /* Centred over all but a 2px foot: 121.8px over "⚡" and 123.7px under the words. */
   padding: 0 12px 2px;
   text-align: center;
 }

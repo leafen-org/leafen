@@ -7,7 +7,7 @@ export function truncatedLabel(label: string, length = 14) {
 }
 
 /**
- * A size Notion gives a chart part at each of its heights (300, 400, 600,
+ * A size a chart part takes at each of its heights (300, 400, 600,
  * 800 for 작게 to 아주 크게), read at any other height along the lines
  * between them: in proportion under the first, on the last line's slope
  * past the last.
@@ -31,39 +31,67 @@ function niceStep(rough: number) {
 
 const clean = (tick: number, step: number) => Math.abs(tick) < step / 1e6 ? 0 : Number(tick.toFixed(6));
 const exact = (value: number) => Number(value.toPrecision(12));
+/** The most ticks an axis draws: a step that cannot move along its values ends the ticks sooner. */
+const MAX_TICKS = 1000;
+
+/** The multiples of its power of ten an axis's step may take, from the least. */
+const STEP_MULTIPLES = [1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10];
 
 /**
- * Notion's own axis when nothing sets its range (seen 2026-11-04 on bars,
- * horizontal bars and lines; each the same): five ticks from zero, the step
- * a quarter of the span with its leading digits rounded up to the next 0.05
- * of their decade (0.1 between 1 and 10) — 5 → 2, 10 → 3, 23 → 6, 48 → 15 —
- * whole unless a quarter of the span is under 0.3 (0.5 → 0.15, 1.1 → 0.3)
- * or the values are counts; an end landing on a value other than zero goes
- * a step past it (4 → 0–8, 1 → 0–1.2, −3 and 5 → −6–6); five ticks are kept,
- * the step growing by one rounding while they are too many, those missing
- * added past the highest value (past the lowest when none is above zero).
+ * The steps an axis may take from `rough` on, the least first: the multiples of
+ * its power of ten, then of each next power — only whole ones when `whole`,
+ * where any step under 1 is 1. Only finite steps: the powers end where they
+ * leave the numbers a value can hold (past about 1e308, or a rough step too
+ * small to have a power of ten), so values that wide or that near zero get the
+ * steps there are, maybe none, and the search always ends.
  */
-function notionTicks(min: number, max: number, counts: boolean): number[] {
+function stepsFrom(rough: number, whole: boolean): number[] {
+  const steps: number[] = [];
+  if (!Number.isFinite(rough) || rough <= 0) return steps;
+  let magnitude = exact(10 ** Math.floor(Math.log10(rough)));
+  if (magnitude > rough) magnitude = exact(magnitude / 10);
+  for (let power = magnitude; steps.length < 40 && power > 0 && Number.isFinite(power); power = exact(power * 10)) {
+    const multiples = !whole ? STEP_MULTIPLES : power <= 0.1 ? [1 / power] : power === 1 ? STEP_MULTIPLES.filter(Number.isInteger) : STEP_MULTIPLES;
+    for (const multiple of multiples) {
+      const step = exact(multiple * power);
+      if (Number.isFinite(step) && step >= rough && step > (steps[steps.length - 1] ?? 0)) steps.push(step);
+    }
+  }
+  return steps;
+}
+
+/**
+ * The chart's own axis when nothing sets its range: five ticks from zero, the
+ * step a quarter of the span rounded up to 1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8 or
+ * 10 times its power of ten — 5 → 2, 10 → 3, 23 → 6, 27 → 8, 44 → 12, 48 →
+ * 15, 130 → 40, 0.45 → 0.12 — whole unless a quarter of the span is under 0.3
+ * (0.5 → 0.15, 1.1 → 0.3) or the values are counts, a whole step under 10 being
+ * 1, 2, 3, 4, 5, 6, 8 or 10; an end landing on a value other than zero goes a
+ * step past it (4 → 0–8, 1 → 0–1.2, −3 and 5 → −6–6); five ticks are kept,
+ * the step growing to the next of those while they are too many (40 → 0–48),
+ * those missing added past the highest value (past the lowest when none is
+ * above zero). A step whose ticks would run past the numbers a value can hold
+ * is passed over; with none left the axis runs from the lowest value to the
+ * highest.
+ */
+function defaultTicks(min: number, max: number, counts: boolean): number[] {
   const span = max - min;
   const decimals = !counts && span / 4 < 0.3;
-  const digits = Math.floor(Math.log10(span / 4)) + 1;
-  const decade = 10 ** digits, scale = digits !== 1 ? 0.05 : 0.1;
-  for (let correction = 0; correction < 100; correction += 1) {
-    const rounded = exact((Math.ceil(exact(span / 4 / decade / scale)) + correction) * scale * decade);
-    const step = decimals ? rounded : Math.ceil(rounded);
+  for (const step of stepsFrom(exact(span / 4), !decimals)) {
     let below = Math.ceil(exact(-min / step)), above = Math.ceil(exact(max / step));
     if (min < 0 && exact(below * step) === exact(-min)) below += 1;
     if (max > 0 && exact(above * step) === exact(max)) above += 1;
     const count = below + above + 1;
     if (count > 5) continue;
     if (max > 0) above += 5 - count; else below += 5 - count;
-    return Array.from({ length: below + above + 1 }, (_, index) => clean(exact((index - below) * step), step));
+    const ticks = Array.from({ length: below + above + 1 }, (_, index) => clean(exact((index - below) * step), step));
+    if (ticks.every(Number.isFinite)) return ticks;
   }
   return [min, max];
 }
 
 /**
- * A value axis's ticks with no range set: Notion's own around the values and
+ * A value axis's ticks with no range set: the chart's own around the values and
  * zero (above), or round steps around the values alone on a chart of dates.
  * `integers`: the values are counts.
  */
@@ -71,31 +99,37 @@ export function valueTicks(values: readonly number[], includeZero = true, intege
   const finite = values.filter(Number.isFinite);
   if (includeZero) {
     const low = Math.min(0, ...finite), high = Math.max(0, ...finite);
-    return notionTicks(low, high > low ? high : low + 1, integers);
+    return defaultTicks(low, high > low ? high : low + 1, integers);
   }
   let min = finite.length ? Math.min(...finite) : 0;
   let max = finite.length ? Math.max(...finite) : 1;
   if (max <= min) max = min + 1;
-  // Counts step by whole numbers, small ones over four steps (Notion's 0–4 for a highest count of 2).
+  // Counts step by whole numbers, small ones over four steps (0–4 for a highest count of 2).
   const step = integers ? Math.max(1, niceStep((max - min) / 4)) : niceStep((max - min) / 4);
   if (integers && step === 1 && max - min < 4) max = min + 4;
   min = Math.floor(min / step) * step;
   max = Math.ceil(max / step) * step;
   if (finite.length && min >= Math.min(...finite)) min -= step;
   const ticks: number[] = [];
-  for (let tick = min; tick <= max + step / 2; tick += step) ticks.push(clean(Math.min(tick, max), step));
+  // A step too small to move values this large (or this far apart) ends the ticks where it stops moving.
+  for (let tick = min, count = 0; tick <= max + step / 2 && count < MAX_TICKS; count += 1) {
+    ticks.push(clean(Math.min(tick, max), step));
+    const next = tick + step;
+    if (!(next > tick)) break;
+    tick = next;
+  }
   if (ticks[ticks.length - 1] !== max) ticks.push(clean(max, step));
   return [...new Set(ticks)];
 }
 
-/** The scale a chart with no group to draw keeps, as Notion's (seen 2026-10-11). */
+/** The scale a chart with no group to draw keeps. */
 const EMPTY_TICKS = [0, 15, 30, 45, 60];
-/** Shares of a whole with no range set, as Notion's (seen 2026-11-12). */
+/** Shares of a whole with no range set. */
 const SHARE_TICKS = [0, 25, 50, 75, 100];
-/** The room a tick asks for up or along a value axis (Highcharts' own for it, which Notion's chart keeps). */
+/** The room a tick asks for up or along a value axis (Highcharts' own for it). */
 const VALUE_TICK_ROOM = 72;
 
-/** How a column, bar or line chart stacks its groups: lines "누적됨" each run at their own values, as "누적되지 않음" (Notion's, seen 2026-11-12). */
+/** How a column, bar or line chart stacks its groups: lines "누적됨" each run at their own values, as "누적되지 않음". */
 export function chartDrawnGroupStyle(kind: "bar" | "horizontal_bar" | "line", style: ChartGroupStyle): ChartGroupStyle {
   return kind === "line" && style === "normal" ? "side_by_side" : style;
 }
@@ -116,18 +150,17 @@ export type ChartValueAxisBasis = {
 
 /**
  * A column, bar or line chart's value axis as it draws it: its ends and its ticks — around its values and
- * zero, never its reference lines (Notion's, seen 2026-11-12: a line at 50 by counts up to 3 keeps 0–4),
- * or its shares' 0–100% by 25, or the empty chart's scale; or across a range it sets, Notion's Highcharts
- * axis without a count of ticks (seen 2026-11-12, and in its chart code): the range's ends where they are set
+ * zero, never its reference lines (a line at 50 by counts up to 3 keeps 0–4),
+ * or its shares' 0–100% by 25, or the empty chart's scale; or across a range it sets, an axis without a
+ * count of ticks: the range's ends where they are set
  * — where one is not, the values' lowest (5% past it below zero) or their highest and 1% — and a tick at each
  * multiple of a step near 72 pixels of the axis inside them, neither end its own tick unless it falls on
  * one: 4–10 on 342 → 4, 5, … 10; 0–15 → 0, 2, … 14; 0–7 by a line's 300 → 0, 2, 4, 6. The step is
  * never a fraction for counts of rows or of unique values; for others it may be when they show as
  * percents, the range is under 2 wide, an end it sets has a fraction or the values all lie within ±1.2
  * (0–1.5 summed → 0, 0.25, … 1.5). `holdsNone`: the range set leaves out every value — the values' highest
- * (and zero) under its least or their lowest (and zero) over its greatest, Notion's "bad Y axis range" (seen
- * 2026-11-12, and in its chart code); an axis whose set end leaves the other none of its own keeps that end
- * alone, in its middle (a least of 5 over counts up to 3 → 5).
+ * (and zero) under its least or their lowest (and zero) over its greatest; an axis whose set end leaves the
+ * other none of its own keeps that end alone, in its middle (a least of 5 over counts up to 3 → 5).
  */
 export function chartValueAxis(categories: readonly ChartCategory[], stacked: boolean, kind: "bar" | "horizontal_bar" | "line",
   settings: Pick<ChartSettings, "groupStyle" | "yMin" | "yMax">, basis: ChartValueAxisBasis): { min: number; max: number; ticks: number[]; holdsNone: boolean } {
@@ -143,8 +176,10 @@ export function chartValueAxis(categories: readonly ChartCategory[], stacked: bo
   const low = values.length ? (basis.includeZero ? Math.min(0, ...values) : Math.min(...values)) : 0;
   const high = values.length ? (basis.includeZero ? Math.max(0, ...values) : Math.max(...values)) : 1;
   const holdsNone = yMin === undefined ? low > yMax! : yMax === undefined ? high < yMin : high < yMin || low > yMax;
-  const min = yMin ?? (low < 0 ? exact(low * 1.05) : low);
-  const max = yMax ?? (high > 0 ? exact(high * 1.01) : high);
+  // An end past the values stays at them where going past would leave the numbers a value can hold.
+  const past = (value: number, by: number) => Number.isFinite(exact(value * by)) ? exact(value * by) : value;
+  const min = yMin ?? (low < 0 ? past(low, 1.05) : low);
+  const max = yMax ?? (high > 0 ? past(high, 1.01) : high);
   if (!(max > min)) {
     const kept = yMin ?? max;
     return { min: kept - 1, max: kept + 1, ticks: [kept], holdsNone };
@@ -156,18 +191,21 @@ export function chartValueAxis(categories: readonly ChartCategory[], stacked: bo
   const length = basis.length ?? VALUE_TICK_ROOM;
   const step = chartTickStep(((max - min) * VALUE_TICK_ROOM) / Math.max(length, VALUE_TICK_ROOM), decimals);
   const ticks: number[] = [];
-  for (let index = Math.floor(exact(min / step)); index <= Math.ceil(exact(max / step)) && ticks.length < 1000; index += 1) {
+  // Counted by the multiples tried, not the ticks kept, ending where the multiple stops moving (past 2^53).
+  for (let index = Math.floor(exact(min / step)), count = 0; index <= Math.ceil(exact(max / step)) && count < MAX_TICKS; count += 1) {
     const tick = clean(exact(index * step), step);
     if (tick >= min && tick <= max) ticks.push(tick);
+    if (!(index + 1 > index)) break;
+    index += 1;
   }
-  return { min, max, ticks: ticks.length ? ticks : [exact((min + max) / 2)], holdsNone };
+  return { min, max, ticks: ticks.length ? ticks : [exact(min / 2 + max / 2)], holdsNone };
 }
 
 /**
  * The values a category draws at for a group style: each stacked part on
  * the one after it, the last group at the bottom and the first on top (as a
- * share of the whole for "percent"; Notion's, seen 2026-11-12), or side by
- * side from zero. The parts keep the groups' order.
+ * share of the whole for "percent"), or side by side from zero. The parts
+ * keep the groups' order.
  */
 export function stackedParts(category: ChartCategory, style: ChartGroupStyle) {
   const total = category.segments.reduce((sum, segment) => sum + Math.abs(segment.value), 0);
@@ -184,13 +222,12 @@ export function stackedParts(category: ChartCategory, style: ChartGroupStyle) {
 }
 
 /**
- * How a group's room holds its bars, as Notion's chart lays them out (seen
- * 2026-11-12): 22% of the room at each side, the rest shared equally by the
- * bars side by side, and each bar 56% of its share, 16 at the most and 2 at
- * the least, rounded up to the pixel — 48.86 a row gives 16, 42.86 gives 14,
- * 34.3 gives 11, 26.4 gives 9; three side by side in 132.29 are 14 each, 24.69
- * apart. `offset` is how far a bar's middle sits from its group's, `exact` the
- * width before the rounding up, which places it.
+ * How a group's room holds its bars: 22% of the room at each side, the rest
+ * shared equally by the bars side by side, and each bar 56% of its share, 16
+ * at the most and 2 at the least, rounded up to the pixel — 48.86 a row gives
+ * 16, 42.86 gives 14, 34.3 gives 11, 26.4 gives 9; three side by side in
+ * 132.29 are 14 each, 24.69 apart. `offset` is how far a bar's middle sits
+ * from its group's, `exact` the width before the rounding up, which places it.
  */
 export function chartBarShares(slot: number, count: number) {
   const group = slot * 0.56;

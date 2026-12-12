@@ -9,8 +9,8 @@ import (
 )
 
 // nameFormOptionTarget says where a relation's list searches, "〈데이터베이스〉
-// 내 검색", with the source's own icon before its name, as Notion's (seen
-// 2026-11-15: "🍎 사과 DB 내 검색"); none where it has none, the cylinder then.
+// 내 검색", with the source's own icon before its name ("🍎 사과 DB 내 검색");
+// none where it has none, the cylinder then.
 func nameFormOptionTarget(app core.App, source string, response *formOptionsResponse) error {
 	row := struct {
 		Title    string `db:"title"`

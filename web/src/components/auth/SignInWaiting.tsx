@@ -73,7 +73,7 @@ function ServerAwayCard({ inWindow, tryAgain }: { inWindow: boolean; tryAgain: (
     // again past a while, its start then tried anew (the newest try counts).
     // A press goes at once, even while the card's own look is still out
     // (that look then counts no more): such a press was dropped, the button
-    // showing nothing, and the page waited on (2026-12-04).
+    // showing nothing, and the page waited on.
     const look = async (pressed: boolean) => {
       if (busy && !pressed) return;
       const mine = ++turn;

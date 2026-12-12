@@ -36,6 +36,9 @@ type mcpWorkspacesUsed struct {
 	// missed are the connection's workspaces a call held to another by
 	// workspace_id was asked into (mcpHeldWorkspaceRefusal).
 	missed []string
+	// clientHeld marks a call that met a workspace its client isn't
+	// approved in (mcp_client_unapproved.go).
+	clientHeld bool
 }
 
 // miss keeps a workspace a held call was asked into; nil keeps none.
@@ -67,6 +70,7 @@ func (used *mcpWorkspacesUsed) note(workspace mcpGovernanceWorkspace) {
 // and notes it as one the call worked in.
 func (authority mcpAuthority) reaches(workspaceID string) bool {
 	if workspaceID == "" || !slices.Contains(authority.WorkspaceIDs, workspaceID) {
+		authority.heldByClientApproval(workspaceID)
 		return false
 	}
 	for _, workspace := range authority.ApprovedWorkspaces {
@@ -104,13 +108,16 @@ func mcpAnswerWorkspaces() mcp.Middleware {
 	return func(next mcp.MethodHandler) mcp.MethodHandler {
 		return func(ctx context.Context, method string, request mcp.Request) (mcp.Result, error) {
 			authority, err := mcpAuthorityFromContext(ctx)
-			if method != "tools/call" || err != nil || len(authority.WorkspaceIDs) <= 1 {
+			if method != "tools/call" || err != nil {
 				return next(ctx, method, request)
 			}
+			// Every call keeps what it met — a workspace its client isn't
+			// approved in too (mcp_client_unapproved.go) — and one on a
+			// connection reaching several names where it worked.
 			authority.used = &mcpWorkspacesUsed{}
 			result, err := next(context.WithValue(ctx, mcpAuthorityContextKey{}, authority), method, request)
 			called, ok := result.(*mcp.CallToolResult)
-			if err != nil || !ok || called == nil || called.IsError {
+			if err != nil || !ok || called == nil || called.IsError || len(authority.WorkspaceIDs) <= 1 {
 				return result, err
 			}
 			if listed, said := authority.used.named(); len(listed) > 0 {
@@ -131,7 +138,7 @@ func mcpAnswerWorkspaces() mcp.Middleware {
 
 // mcpHeldWorkspaceLine says it at the end of every other tool's description,
 // on a connection reaching several workspaces (mcpListedArguments).
-const mcpHeldWorkspaceLine = " Takes workspace_id too: a target in another workspace is refused."
+const mcpHeldWorkspaceLine = " Takes workspace_id, refusing a target outside it."
 
 // mcpHeldWorkspaceRefusal is the answer of a call workspace_id held to one
 // workspace: a refusal whose target was in another of the connection's names

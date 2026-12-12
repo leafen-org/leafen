@@ -8,6 +8,7 @@
   "comment": "Commenta",
   "copiedPageLink": "Link della pagina copiato negli appunti",
   "copyLink": "Copia link",
+  "shareLink": "Condividi link",
   "copyInviteLink": "Copia link di invito",
   "expired": "Scaduto",
   "fullAccess": "Accesso completo",
@@ -119,12 +120,8 @@
     "settings": "Impostazioni del sito"
   },
   "siteReach": {
-    "loopback": "Solo il computer su cui gira Leafen apre questo server, quindi nessun altro può ancora vederlo.",
-    "home": "Solo la rete locale apre questo server, quindi nessuno dall'esterno può ancora vederlo."
-  },
-  "webLinkBanner": {
-    "text": "Condivisa sul web: chiunque abbia il link può visualizzare questa pagina.",
-    "editorsTip": "I nomi degli editor potrebbero essere visibili a chiunque possa visualizzare questa pagina."
+    "loopback": "Si apre solo su questo computer; per ora nessun altro può vederlo.",
+    "home": "Si apre solo su questa rete; per ora nessuno all'esterno può vederlo."
   },
   "requestEdit": "Richiedi permesso di modifica",
   "editRequested": "Accesso di modifica richiesto",
@@ -209,6 +206,7 @@
   "restoreOptions": "Visualizza le opzioni di ripristino delle autorizzazioni",
   "viewDefaults": "Visualizza le impostazioni predefinite",
   "restoreSettings": "Ripristina impostazioni",
+  "restoreShort": "Ripristina",
   "relinkTitle": "Vuoi ricollegare le impostazioni di condivisione?",
   "relinkDetail": "Queste impostazioni tornano a quelle di <page>{{title}}</page>",
   "relinkMore_one": "e altri {{count}}",
@@ -376,7 +374,8 @@
     "allow": "Concedi accesso in lettura",
     "ok": "Ok",
     "allowed": "Tutte le persone che hai invitato possono ora leggere gli elementi collegati.",
-    "refused": "Non è stato possibile concedere l'accesso ad alcuni elementi."
+    "refused": "Non è stato possibile concedere l'accesso ad alcuni elementi.",
+    "unread": "Impossibile verificare se tutti gli invitati possono aprire gli elementi collegati. La pagina è già condivisa."
   },
   "shareOffline": {
     "title": "Nessuna connessione al server",

@@ -3,20 +3,18 @@ import { updatePersonAbout } from "@/lib/peopleProfiles";
 import { heldTypedWrites } from "@/lib/typedWrites";
 import type { Session } from "@/types";
 
-// People's own five values, written the same from every view of People —
-// its own page, a linked view on any page, a dashboard's widget, a row's
-// page, a phone's (databaseSourceRules.tsx decides what else People's views
-// allow). Its read gives each row its person's Email and names the five the
-// reader doesn't change ("readOnlyValues", people_database_rules.go): Name,
-// Email, Membership Type and Person are its people's, kept by the server, so
-// none of them is written in a row; About is the person's own, which the
+// People's own five values, written the same from every view of People — its
+// own page, a linked view on any page, a dashboard's widget, a row's page, a
+// phone's (databaseSourceRules.tsx decides what else People's views allow).
+// Its read gives each row its person's Email and names the five the reader
+// doesn't change ("readOnlyValues", people_database_rules.go): Name, Email,
+// Membership Type and Person are its people's, kept by the server, so none
+// of them is written in a row; About is the person's own, which the
 // workspace's owner writes for anyone but a deactivated person, into their
 // profile, not the row — the server writes the row after it
 // (savePersonAbout). It shows at once, a step of ⌘Z like any value, and a
 // value typed in is saved once the typing ends (lib/typedWrites.ts) — one
-// save, one run of People's automations — as Notion's People lets its owner
-// (seen 2026-11-15 twice in a free test workspace: a press on another's
-// About cell opened its field, what was typed stayed, and ⌘Z took it back).
+// save, one run of People's automations — as People lets its owner.
 
 type PeopleCells = { fixed: ReadonlySet<string>; about: string; person: string };
 

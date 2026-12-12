@@ -282,6 +282,7 @@ func searchWorkspace(event *core.RequestEvent) error {
 	if query == "" {
 		browse := false
 		if filter, browse = filter.forBrowse(); !browse {
+			apiErrorAboutOnly(event, nil, apiErrorField{Name: "?q", Problem: apiErrorFieldMissing})
 			return apiError(event, http.StatusBadRequest, errorCodeWorkspaceSearchInvalid,
 				refusalMessage("Check the search query.", "q is empty: give words to look for, or a filter or sort to browse by"))
 		}
@@ -346,10 +347,11 @@ func searchWorkspace(event *core.RequestEvent) error {
 		return workspaceSearchAnswerError(event, err)
 	}
 	response.Results = answered.results
+	markWorkspaceSearchForms(plainQuery, response.Results)
 	if err := finishWorkspaceSearchAnswer(event.App, user.Id, &response, answered.editors); err != nil {
 		return workspaceSearchAnswerError(event, err)
 	}
-	recordContentReads(event.App, workspaceID, contentReader{UserID: user.Id, Via: contentReadViaApp}, answered.reads)
+	recordContentReads(event.App, workspaceID, contentReaderOf(event.App, user.Id), answered.reads)
 	if step.Indexing {
 		encoded, err := encodeWorkspaceSearchIndexCursor(step.IndexCursor)
 		if err != nil {

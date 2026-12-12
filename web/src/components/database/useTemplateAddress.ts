@@ -6,16 +6,15 @@ import { OpenDatabasePagesContext } from "./databaseRowOpeners";
 import { useRowWindowTemplateAddress } from "./rowWindowTemplate";
 
 /**
- * Where a database's template shows is in the address, as Notion's (seen
- * 2026-11-25 in Chrome at 1440, two tabs: a synthetic database's template):
- * its window over its database's page names it there — in the middle
- * "?p=〈template〉", beside it "&pm=s", the view menu's switch a step of none,
- * a reload keeping either — and opened whole (⤢, from either) it goes to its
- * own address /p/〈template〉 as a step of its own, back bringing its window
- * again and a reload or that address followed opening it whole; its link,
- * from its window or whole, is its own address. Leafen names it in its
- * window with its own parameter, kept apart from an opened row's, and opens
- * an old whole one (`&pm=f` over its database's page) at its own address.
+ * Where a database's template shows is in the address: its window over its
+ * database's page names it there — in the middle "?p=〈template〉", beside it
+ * "&pm=s", the view menu's switch a step of none, a reload keeping either —
+ * and opened whole (⤢, from either) it goes to its own address /p/〈template〉
+ * as a step of its own, back bringing its window again and a reload or that
+ * address followed opening it whole; its link, from its window or whole, is
+ * its own address. Leafen names it in its window with its own parameter,
+ * kept apart from an opened row's, and opens an old whole one (`&pm=f` over
+ * its database's page) at its own address.
  */
 export const TEMPLATE_PAGE_PARAM = "tp";
 
@@ -85,8 +84,8 @@ const addressWindows = new Map<string, symbol>();
  * One toolbar opens it, the first holding it; a toolbar inside a database page's window — a
  * template's or a row's (OpenDatabasePagesContext) — leaves the address to the window's own and
  * opens its templates by its presses alone, so a view of the same database in a template's body
- * doesn't open that template over itself again and again (2026-11-16: 12 windows on a reload); one
- * in a row's window the address names opens it in the window's place (rowWindowTemplate.ts).
+ * doesn't open that template over itself again and again; one in a row's window the address names
+ * opens it in the window's place (rowWindowTemplate.ts).
  */
 export function useTemplateAddress(templateIds: readonly string[], openId: string | null, open: (templateId: string | null) => void) {
   const openPages = useContext(OpenDatabasePagesContext), inWindow = openPages.length > 0;
@@ -124,8 +123,8 @@ export function useTemplateAddress(templateIds: readonly string[], openId: strin
     return () => { window.removeEventListener("popstate", follow); window.removeEventListener(ROUTE_CHANGE_EVENT, follow); };
   }, [claim, inWindow]);
   // Opening one adds it to the address; closing it takes it out, the one this toolbar showed.
-  // Each is a step of its own, as Notion's: its Escape and a press beside it push the page
-  // without the template, so back opens the template again (seen 2026-11-16, two tabs).
+  // Each is a step of its own: its Escape and a press beside it push the page without the
+  // template, so back opens the template again.
   const shown = useRef<string | null>(null);
   useEffect(() => {
     if (inWindow) return;

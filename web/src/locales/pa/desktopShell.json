@@ -11,18 +11,11 @@
       "hide": "Leafen ਲੁਕਾਓ",
       "hideOthers": "ਹੋਰ ਲੁਕਾਓ",
       "showAll": "ਸਭ ਦਿਖਾਓ",
-      "quitWithoutSavingTabs": "ਟੈਬਾਂ ਸੰਭਾਲੇ ਬਿਨਾਂ ਬੰਦ ਕਰੋ",
-      "quit": "ਬੰਦ ਕਰੋ",
-      "exitWithoutSavingTabs": "ਟੈਬਾਂ ਸੰਭਾਲੇ ਬਿਨਾਂ ਬਾਹਰ ਨਿਕਲੋ",
-      "exit": "ਬਾਹਰ ਨਿਕਲੋ"
+      "quit": "ਬੰਦ ਕਰੋ"
     },
     "file": {
       "title": "ਫਾਈਲ",
-      "newTab": "ਨਵੀਂ ਟੈਬ",
-      "newWindow": "ਨਵੀਂ ਵਿੰਡੋ",
-      "reopenClosedTab": "ਆਖਰੀ ਬੰਦ ਕੀਤੀ ਟੈਬ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ",
-      "closeTab": "ਟੈਬ ਬੰਦ ਕਰੋ",
-      "print": "ਪ੍ਰਿੰਟ…"
+      "closeWindow": "ਵਿੰਡੋ ਬੰਦ ਕਰੋ"
     },
     "edit": {
       "title": "ਸੰਪਾਦਨ",
@@ -30,8 +23,6 @@
       "redo": "ਮੁੜ ਕਰੋ",
       "cut": "ਕੱਟੋ",
       "copy": "ਕਾਪੀ ਕਰੋ",
-      "copyPageLink": "ਮੌਜੂਦਾ ਪੇਜ ਦਾ ਲਿੰਕ ਕਾਪੀ ਕਰੋ",
-      "copyPageName": "ਮੌਜੂਦਾ ਪੇਜ ਦਾ ਨਾਮ ਕਾਪੀ ਕਰੋ",
       "paste": "ਪੇਸਟ ਕਰੋ",
       "pasteAndMatchStyle": "ਪੇਸਟ ਕਰੋ ਅਤੇ ਸ਼ੈਲੀ ਮਿਲਾਓ",
       "selectAll": "ਸਭ ਚੁਣੋ",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "ਵੇਖੋ",
-      "reload": "ਮੁੜ ਲੋਡ ਕਰੋ",
-      "forceReload": "ਜ਼ਬਰਦਸਤੀ ਮੁੜ ਲੋਡ ਕਰੋ",
-      "developerTools": "ਡਿਵੈਲਪਰ ਟੂਲਜ਼ ਟੌਗਲ ਕਰੋ",
-      "sidebar": "ਸਾਈਡਬਾਰ ਦਿਖਾਓ/ਲੁਕਾਓ",
-      "zoomIn": "ਜ਼ੂਮ ਇਨ",
-      "zoomOut": "ਜ਼ੂਮ ਆਉਟ",
-      "actualSize": "ਅਸਲ ਆਕਾਰ",
-      "fullScreen": "ਪੂਰੀ ਸਕ੍ਰੀਨ ਟੌਗਲ ਕਰੋ"
-    },
-    "history": {
-      "title": "ਇਤਿਹਾਸ",
-      "back": "ਪਿੱਛੇ",
-      "forward": "ਅੱਗੇ"
+      "developerTools": "ਡਿਵੈਲਪਰ ਟੂਲਜ਼ ਟੌਗਲ ਕਰੋ"
     },
     "window": {
       "title": "ਵਿੰਡੋ",
       "minimize": "ਛੋਟਾ ਕਰੋ",
       "zoom": "ਜ਼ੂਮ",
-      "maximize": "ਵੱਡਾ ਕਰੋ",
-      "previousTab": "ਪਿਛਲੀ ਟੈਬ ਦਿਖਾਓ",
-      "nextTab": "ਅਗਲੀ ਟੈਬ ਦਿਖਾਓ",
       "bringAllToFront": "ਸਾਰੇ ਸਾਹਮਣੇ ਲਿਆਓ"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "ਐਕਸਪਲੋਰਰ ਵਿੱਚ ਲੌਗ ਦਿਖਾਓ",
       "openConsole": "ਕੰਸੋਲ ਖੋਲ੍ਹੋ",
       "documentation": "ਮਦਦ ਅਤੇ ਦਸਤਾਵੇਜ਼ ਖੋਲ੍ਹੋ",
-      "whatsNewMac": "macOS ਲਈ Leafen ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ ਖੋਲ੍ਹੋ",
-      "whatsNewWindows": "Windows ਲਈ Leafen ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ ਖੋਲ੍ਹੋ"
+      "whatsNewMac": "macOS ਲਈ Leafen ਵਿੱਚ ਨਵਾਂ ਕੀ ਹੈ ਖੋਲ੍ਹੋ"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "ਇਹ ਵਰਕਸਪੇਸ ਸਰਵ ਹੋ ਰਿਹਾ ਹੈ",
+    "open": "Leafen ਖੋਲ੍ਹੋ",
     "toggleCommandSearch": "ਕਮਾਂਡ ਖੋਜ ਟੌਗਲ ਕਰੋ",
     "changeCommandSearchKey": "ਕਮਾਂਡ ਖੋਜ ਸ਼ਾਰਟਕੱਟ ਬਦਲੋ",
     "menuBarIcon": "ਮੀਨੂ ਬਾਰ ਵਿੱਚ Leafen ਦਿਖਾਓ",
@@ -97,37 +73,10 @@
     "keepInBackground": "ਬੈਕਗਰਾਊਂਡ ਵਿੱਚ ਰੱਖੋ",
     "showImmediately": "ਤੁਰੰਤ ਦਿਖਾਓ"
   },
-  "tabs": {
-    "newTab": "ਨਵੀਂ ਟੈਬ",
-    "newTabTip": "ਨਵੀਂ ਟੈਬ",
-    "back": "ਪਿੱਛੇ",
-    "forward": "ਅੱਗੇ",
-    "openSidebar": "ਸਾਈਡਬਾਰ ਖੋਲ੍ਹੋ",
-    "closeSidebar": "ਸਾਈਡਬਾਰ ਬੰਦ ਕਰੋ",
-    "closeTab": "{{title}} ਟੈਬ ਬੰਦ ਕਰੋ",
-    "untitled": "ਟੈਬ",
-    "appMenu": "ਐਪ ਮੀਨੂ",
-    "inbox": "ਇਨਬਾਕਸ",
-    "compose": "ਨਵਾਂ",
-    "newPage": "ਨਵਾਂ ਪੰਨਾ",
-    "untitledGroup": "ਬੇਨਾਮ ਗਰੁੱਪ",
-    "groupHead_one": "{{name}}, {{count}} ਟੈਬ",
-    "groupHead_other": "{{name}}, {{count}} ਟੈਬਾਂ",
-    "expandGroup": "{{name}} ਫੈਲਾਓ",
-    "collapseGroup": "{{name}} ਸਮੇਟੋ"
-  },
-  "caption": {
-    "minimize": "ਛੋਟਾ ਕਰੋ",
-    "maximize": "ਵੱਡਾ ਕਰੋ",
-    "restore": "ਰੀਸਟੋਰ ਕਰੋ",
-    "close": "ਬੰਦ ਕਰੋ"
-  },
   "text": {
     "addToDictionary": "ਸ਼ਬਦਕੋਸ਼ ਵਿੱਚ ਸ਼ਾਮਲ ਕਰੋ",
     "disableSpellCheck": "ਸਪੈਲ ਚੈੱਕ ਬੰਦ ਕਰੋ",
     "enableSpellCheck": "ਸਪੈਲ ਚੈੱਕ ਚਾਲੂ ਕਰੋ",
-    "openLinkInNewTab": "ਲਿੰਕ ਨੂੰ ਨਵੀਂ ਟੈਬ ਵਿੱਚ ਖੋਲ੍ਹੋ",
-    "openLinkInNewWindow": "ਲਿੰਕ ਨੂੰ ਨਵੀਂ ਵਿੰਡੋ ਵਿੱਚ ਖੋਲ੍ਹੋ",
     "openLinkInBrowser": "ਲਿੰਕ ਨੂੰ ਬ੍ਰਾਊਜ਼ਰ ਵਿੱਚ ਖੋਲ੍ਹੋ",
     "copyEmail": "ਈਮੇਲ ਪਤਾ ਕਾਪੀ ਕਰੋ",
     "copyLink": "ਲਿੰਕ ਕਾਪੀ ਕਰੋ",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen ਆਪਣੀ ਵਿੰਡੋ ਖੋਲ੍ਹ ਨਹੀਂ ਸਕਿਆ: {{error}}",
     "webviewMissing": "Leafen ਨੂੰ ਆਪਣੀ ਵਿੰਡੋ ਖੋਲ੍ਹਣ ਲਈ Microsoft Edge WebView2 ਰਨਟਾਈਮ ਦੀ ਲੋੜ ਹੈ। ਇਸ ਦੀ ਪੇਸ਼ਕਸ਼ ਕਰਨ ਵਾਲਾ ਪੰਨਾ ਖੋਲ੍ਹਣ ਲਈ ਠੀਕ ਹੈ ਚੁਣੋ, ਇਸ ਨੂੰ ਇੰਸਟਾਲ ਕਰੋ ਅਤੇ ਫਿਰ Leafen ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ।"
+  },
+  "systemAsk": {
+    "location": "Leafen ਤੁਹਾਡਾ ਟਿਕਾਣਾ ਸਿਰਫ਼ ਤਦ ਵਰਤਦਾ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਕਿਸੇ ਥਾਂ ਲਈ “ਮੌਜੂਦਾ ਟਿਕਾਣਾ” ਚੁਣਦੇ ਹੋ।",
+    "camera": "Leafen ਕੈਮਰਾ ਸਿਰਫ਼ ਤਦ ਵਰਤਦਾ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਸਰਵਰ ਦਾ QR ਕੋਡ ਸਕੈਨ ਕਰਨਾ ਚੁਣਦੇ ਹੋ।",
+    "faceId": "Leafen Face ID ਸਿਰਫ਼ ਤਦ ਵਰਤਦਾ ਹੈ ਜਦੋਂ ਤੁਸੀਂ ਇਸ ਫ਼ੋਨ ਦੇ ਆਪਣੇ Leafen ਵਿੱਚ ਦੁਬਾਰਾ ਸਾਈਨ ਇਨ ਕਰਦੇ ਹੋ।"
   }
 }

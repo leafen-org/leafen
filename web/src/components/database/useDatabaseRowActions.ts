@@ -6,6 +6,7 @@ import type { DatabaseRowPageService } from "@/lib/databaseRowPageService";
 import type { DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
 import { pageHref } from "@/lib/navigation";
 import { isLegalHoldPermanentDeleteError } from "@/lib/nativeTrashLifecycle";
+import { useDeletionUnderWay } from "@/lib/deletionUnderWay";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { chooseStepRows } from "@/lib/stepRowChoice";
 import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
@@ -23,7 +24,7 @@ import { rowPagePresentationInput } from "./RowPageHeader";
  * What a database view does to its rows' pages, from their menus and their
  * pages' top bars: archive, look, lock, trash, delete for good, link and
  * favorite. Each reads the views again where the row changed in them, and
- * says only what the views don't already show, as Notion's (seen 2026-10-31).
+ * says only what the views don't already show.
  */
 export function useDatabaseRowActions({ session, service, reread, rowPageSnapshot, openedRowPage, rowPageOf, rowsTrashed, closeRow, pageId }: {
   session: Session | null;
@@ -40,6 +41,7 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
 }) {
   const { t } = useTranslation(["rowMenu", "pageTreeItem", "databaseView", "tableView", "pageArchive"]);
   const { notify, dismissMessage } = useProductToast();
+  const underWay = useDeletionUnderWay();
   const [busy, setBusy] = useState(false);
   // The open page's graph, which the views draw: a row sent to the trash or
   // the archive leaves them at the press.
@@ -66,12 +68,12 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
   // (`back`) before that read, and the toast says so (a press answers on the
   // next frame, the server is reconciled
   // last). The row's page, open beside the views, reads its own again.
-  // What it says comes at the press too, as Notion's ("휴지통으로 이동됨 ·
-  // 복원하기", seen 2026-11-13), and goes when the server refuses; what it
-  // offers ("복원하기", "보관 취소") waits for the write and the read, whose
-  // hold would undo it meanwhile. Kept for a server out of reach (the
-  // trash, rowTrashKept.ts), it stays as shown, the outbox showing it so, and
-  // what it offers comes at once; the page is read once the server has it.
+  // What it says comes at the press too ("휴지통으로 이동됨 · 복원하기"), and goes when
+  // the server refuses; what it offers ("복원하기", "보관 취소") waits for the write
+  // and the read, whose hold would undo it meanwhile. Kept for a server out
+  // of reach (the trash, rowTrashKept.ts), it stays as shown, the outbox
+  // showing it so, and what it offers comes at once; the page is read once
+  // the server has it.
   // `held` hears how to stop holding it shown early: a ⌘Z taking it back meanwhile.
   async function shownFirst(shown: (graph: ContentGraph) => ContentGraph, back: (graph: ContentGraph) => ContentGraph, rowIds: readonly string[],
     write: (session: Session, rowIds: readonly string[]) => Promise<"sent" | "kept">, success: string | null, failure: string, undo?: ToastAction,
@@ -107,7 +109,7 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
         return "sent";
       },
       archived ? t("toast.archivedPage") : null, t(archived ? "toast.couldntArchivePage" : "toast.couldntUnarchivePage"),
-      // "보관된 페이지 · 보관 취소", as Notion's.
+      // "보관된 페이지 · 보관 취소".
       archived ? { label: t("pageArchive:unarchive"), onClick: () => { void setArchived(rowId, false); } } : undefined);
   }
   // An icon or cover is the row page's; the page and the views read it again.
@@ -152,10 +154,9 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
     }
     const coming = ids.flatMap((id) => trashedHere.current.get(id) ?? []);
     const holder = rowsHolderPage(store?.get(), trash ? drawn : coming, pageId);
-    // Rows trashed are a step of the page's ⌘Z from the press, which brings them back as drawn at once (Notion's,
-    // 2026-10-21; 2026-11-27: recorded at the server's answer, a ⌘Z pressed as they left found nothing and was
-    // lost): taken back before the answer, they are no longer kept hidden for it, the server told after the trash.
-    // Refused, the step goes.
+    // Rows trashed are a step of the page's ⌘Z from the press, which brings them back as drawn at once: taken back
+    // before the answer, they are no longer kept hidden for it, the server told after the trash. Refused, the step
+    // goes.
     let letGo = () => {};
     const stepped = trash ? rowsTrashed?.(ids, drawn, () => letGo()) : undefined;
     const moved = await shownFirst(trash ? withoutRows(leaving) : withRowsAsDrawn(coming),
@@ -169,9 +170,8 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
     return moved;
   }
   // Rows the toast's "복원하기" brings back are chosen again in their places,
-  // as the page's ⌘Z leaves them, the way Notion's keep "1개 선택됨" (seen
-  // 2026-11-07): at once where they come back drawn as they were, else once
-  // the server has them.
+  // as the page's ⌘Z leaves them, "1개 선택됨" kept: at once
+  // where they come back drawn as they were, else once the server has them.
   async function restoreChosen(ids: readonly string[]) {
     const choose = () => chooseStepRows(ids);
     const shownBack = ids.every((id) => trashedHere.current.has(id));
@@ -181,7 +181,8 @@ export function useDatabaseRowActions({ session, service, reread, rowPageSnapsho
   }
   async function deleteForever(rowId: string) {
     const deleted = await run(async () => {
-      await service?.deletePermanently(rowId);
+      // One the connection lost the answer of waits for the server, saying meanwhile it is under way.
+      await underWay(async () => { await service?.deletePermanently(rowId); });
       await reread();
     }, t("toast.deletedPageForever"), (error) => t(isLegalHoldPermanentDeleteError(error) ? "toast.legalHoldKeepsPage" : "toast.couldntDeletePageForever"));
     if (deleted) closeRow();

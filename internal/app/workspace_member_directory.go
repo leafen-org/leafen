@@ -193,7 +193,10 @@ func loadWorkspaceMemberDirectoryPage(
 		for _, row := range rows {
 			ids = append(ids, row.UserID)
 		}
-		// An app's account is listed, marked as the app it is.
+		// An app's account is listed, marked as the app it is — the owner of
+		// an app's own workspace, a member where an app is installed — and
+		// counted with no one (workspaceMemberCountSQL): the screen names it
+		// "〈app〉 (app)" and manages it with the workspace's connections.
 		apps, err := integrationAccountUsers(txApp, ids)
 		if err != nil {
 			return err
@@ -206,6 +209,10 @@ func loadWorkspaceMemberDirectoryPage(
 			item := workspaceMemberDirectoryWireItem(row)
 			item.App, item.Restricted = apps[row.UserID], restricted[row.UserID]
 			item.Email = peopleEmailShown(authorization.Restricted, principalID, row.UserID, item.Email)
+			// An app's account has no address of its own to show.
+			if item.App {
+				item.Email = ""
+			}
 			response.Members = append(response.Members, item)
 		}
 		if err := withWorkspaceMemberDirectoryMemberships(
@@ -288,9 +295,6 @@ func loadWorkspaceMemberDirectoryRows(
 		FROM {{leafen_workspaces}} [[workspace]]
 		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[workspace]].[[workspace_owner]]
 		WHERE [[workspace]].[[id]]={:workspaceId} AND [[user]].[[id]]>{:afterUserId}
-			-- People only: an app's account owns the app's own workspace and
-			-- joins as a member where the app is installed (workspaceMemberCountSQL).
-			AND NOT ` + integrationAccountSQL("[[user]].[[id]]") + `
 		UNION ALL
 		SELECT [[user]].[[id]],[[membership]].[[workspace_id]],[[user]].[[id]],
 			COALESCE(NULLIF(trim([[user]].[[name]]),''),[[user]].[[email]]),
@@ -300,8 +304,7 @@ func loadWorkspaceMemberDirectoryRows(
 			INDEXED BY [[sqlite_autoindex_leafen_workspace_memberships_1]]
 		JOIN {{users}} [[user]] ON [[user]].[[id]]=[[membership]].[[user_id]]
 		WHERE [[membership]].[[workspace_id]]={:workspaceId}
-			AND [[membership]].[[user_id]]>{:afterUserId}
-			AND NOT ` + integrationAccountSQL("[[user]].[[id]]") + restrictedPeopleFilterSQL(restricted) + `
+			AND [[membership]].[[user_id]]>{:afterUserId}` + restrictedPeopleFilterSQL(restricted) + `
 		ORDER BY [[user_id]]
 		LIMIT {:limit}
 	`).Bind(dbx.Params{

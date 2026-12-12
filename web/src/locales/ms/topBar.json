@@ -8,6 +8,7 @@
   "comment": "Komen",
   "copiedPageLink": "Pautan halaman disalin ke papan keratan",
   "copyLink": "Salin pautan",
+  "shareLink": "Kongsi pautan",
   "copyInviteLink": "Salin pautan jemputan",
   "expired": "Tamat tempoh",
   "fullAccess": "Akses penuh",
@@ -111,12 +112,8 @@
     "settings": "Tetapan tapak"
   },
   "siteReach": {
-    "loopback": "Hanya komputer yang menjalankan Leafen dapat membuka pelayan ini, jadi orang lain belum boleh melihatnya.",
-    "home": "Hanya rangkaiannya sendiri dapat membuka pelayan ini, jadi orang di luarnya belum boleh melihatnya."
-  },
-  "webLinkBanner": {
-    "text": "Dikongsi di web: sesiapa yang mempunyai pautan boleh melihat halaman ini.",
-    "editorsTip": "Nama editor mungkin dipaparkan kepada sesiapa yang boleh melihat halaman ini."
+    "loopback": "Hanya terbuka pada komputer ini; orang lain belum dapat melihatnya.",
+    "home": "Hanya terbuka pada rangkaian ini; orang di luar belum dapat melihatnya."
   },
   "requestEdit": "Minta akses edit",
   "editRequested": "Akses edit diminta",
@@ -191,6 +188,7 @@
   "restoreOptions": "Lihat pilihan pemulihan kebenaran",
   "viewDefaults": "Lihat nilai lalai",
   "restoreSettings": "Pulihkan tetapan",
+  "restoreShort": "Pulihkan",
   "relinkTitle": "Pautkan semula tetapan perkongsian?",
   "relinkDetail": "Tetapan ini kembali kepada tetapan <page>{{title}}</page>",
   "relinkMore_other": "dan {{count}} lagi",
@@ -350,7 +348,8 @@
     "allow": "Beri akses baca",
     "ok": "OK",
     "allowed": "Semua orang yang anda jemput kini boleh membaca item yang dipautkan.",
-    "refused": "Sesetengah item tidak dapat dibuka untuk mereka."
+    "refused": "Sesetengah item tidak dapat dibuka untuk mereka.",
+    "unread": "Tidak dapat menyemak sama ada semua orang yang anda jemput boleh membuka item yang dipautkan. Halaman ini sudah dikongsi."
   },
   "shareOffline": {
     "title": "Tiada sambungan ke pelayan",

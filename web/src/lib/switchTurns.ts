@@ -1,7 +1,7 @@
 // A switch pressed while its screen waits for the server's answer moves at
 // once, in the dimmed look of a control that waits (2026-11-05: on a network
 // that stopped, a settings switch stayed put for ten seconds and more before
-// it said anything; Notion's moves as it is pressed). Most switches lock
+// it said anything). Most switches lock
 // while their change is out and turn only on the answer: the one pressed
 // shows where it is going while it is locked, and once free again shows
 // what its screen holds — turned, or back where it was.

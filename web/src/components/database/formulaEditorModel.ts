@@ -7,17 +7,18 @@ import {
   FORMULA_CATALOG, FORMULA_CATALOG_GROUPS, type FormulaCatalogEntry, type FormulaCatalogGroup, type FormulaValueKind,
 } from "./formulaFunctionCatalog";
 import { formulaTypeProblems, formulaValueTypeOf, type FormulaValueType } from "./formulaTypes";
-import { formulaBlankComments, formulaHelperContext, formulaVariablesAt } from "./formulaHelperContext";
+import { inPublicOrder } from "./propertyPublicOrder";
+import { formulaBlankComments, formulaHelperContext, formulaStrandedName, formulaVariablesAt } from "./formulaHelperContext";
 import type { FormulaMethodPlace } from "./formulaMethodForm";
 import { formulaPropertyTypes } from "./formulaPropertyTypes";
 import { formulaScopeNameType, type FormulaScopeName } from "./formulaScopeNames";
 
-// What the formula editor works out from the text being edited, as Notion's
-// editor shows it: the result's type, what keeps the text from being read,
-// the name being typed at the cursor, what choosing a suggestion writes, and
-// which suggestions it offers where the cursor is.
+// What the formula editor works out from the text being edited: the result's
+// type, what keeps the text from being read, the name being typed at the
+// cursor, what choosing a suggestion writes, and which suggestions it offers
+// where the cursor is.
 
-// A relation's page is a block, as Notion's editor names it (seen 2026-11-28 in Chrome, two tabs: '[Row] 유형:블록 목록').
+// A relation's page is a block.
 export type FormulaResultType = "text" | "number" | "checkbox" | "date" | "list" | "block" | "person";
 
 export function formulaResultType(value: FormulaValue): FormulaResultType | null {
@@ -32,15 +33,15 @@ export function formulaResultType(value: FormulaValue): FormulaResultType | null
 
 // formulaResultEmpty is whether a result has nothing in it — no value, empty
 // text or an empty list — which the editor shows as "출력 값 없음" with the
-// formula's own type, debug mode or not (Notion's, seen 2026-11-12).
+// formula's own type, debug mode or not.
 export function formulaResultEmpty(value: FormulaValue) {
   return value == null || value === "" || (Array.isArray(value) && !value.length);
 }
 
 // formulaListItemType is the type every item of a list has, when they share
-// one: Notion's editor names such a list by it ("숫자 목록", seen 2026-10-08),
-// and a list of lists by what the inner lists hold ([[1], [2]] is "숫자 목록";
-// [1, [2]] and [[1], 2] are "목록", seen 2026-11-28 in Chrome, two tabs).
+// one: the editor names such a list by it ("숫자 목록"), and a list of
+// lists by what the inner lists hold ([[1], [2]] is "숫자 목록"; [1, [2]] and
+// [[1], 2] are "목록").
 export function formulaListItemType(value: FormulaValue): FormulaResultType | null {
   if (!Array.isArray(value) || !value.length) return null;
   if (value.some(Array.isArray) && !value.every(Array.isArray)) return null;
@@ -52,7 +53,7 @@ export function formulaListItemType(value: FormulaValue): FormulaResultType | nu
 // FormulaProblem is what the editor shows for a formula it can't read, or a
 // name in it the formula doesn't know: the key of its words in the
 // formulaEditor locale, the token or name they tell, and where it is in the
-// formula as characters from its start, which Notion's editor writes after
+// formula as characters from its start, which the editor writes after
 // the words as "[start,end]".
 export type FormulaProblem = {
   key: string; token?: string; name?: string; start?: number; end?: number;
@@ -64,12 +65,12 @@ export type FormulaProblem = {
   values?: Record<string, string>;
   // Its place is in another formula, written as it is there.
   raw?: boolean;
-  // Where Notion's check comes to it: a type problem (formulaTypes.ts), a missing value (formulaArity.ts).
+  // Where the check comes to it: a type problem (formulaTypes.ts), a missing value (formulaArity.ts).
   at?: number;
 };
 
 // formulaTypeProblemsOf is a formula's type problems as the editor names
-// them, in Notion's order; a property's type is its values' type in a
+// them, in order; a property's type is its values' type in a
 // formula (a formula's or rollup's, formulaPropertyTypes), a page field's
 // as the field's, and a name's as it runs with it (formulaScopeNameType).
 export function formulaTypeProblemsOf(
@@ -92,12 +93,10 @@ export function formulaTypeProblemsOf(
 }
 
 // formulaProblemsInOrder puts a formula's name and call problems among its
-// type problems where Notion's one check of the formula comes to them (seen
-// 2026-11-14: (1 - "a") + foo names the math first, foo + (1 - "a") foo
-// first, abs(2, 1 - "a") the extra value before the math in it): a value its
-// function doesn't take before what is inside it, and a call short of values
-// before its values (formulaArity.ts), the others once what they are made of
-// is checked; one with no place first.
+// type problems where the one check of the formula comes to them: a
+// value its function doesn't take before what is inside it, and a call short
+// of values before its values (formulaArity.ts), the others once what they
+// are made of is checked; one with no place first.
 export function formulaProblemsInOrder(named: readonly FormulaProblem[], types: readonly FormulaProblem[]): FormulaProblem[] {
   const at = (problem: FormulaProblem) => problem.at ?? (problem.key === "argumentExtra" ? problem.start ?? -1 : problem.end ?? -1);
   const waiting = [...named].sort((left, right) => at(left) - at(right));
@@ -109,20 +108,23 @@ export function formulaProblemsInOrder(named: readonly FormulaProblem[], types: 
   return [...ordered, ...waiting];
 }
 
-// formulaNumberSettings is which number settings a formula property's "속성
-// 편집" offers, as Notion's (seen 2026-11-07): a number result takes the
-// format, decimal places and display; a list of numbers the format and display
-// with no decimal places; any other result, or none yet, only "수식 편집". A
-// related page's property is read as its database has it (`related`), as the
-// editor reads it: prop("Phasen").first().prop("Blended") of a related sum is
-// a number, which without them read as unknown and offered no format, though
-// the editor named the result a number.
+// formulaNumberSettings is which number settings a formula property's "속성 편집"
+// offers: a number result takes the format, decimal places and display; a list
+// of numbers the format and display with no decimal places; any other result,
+// or none yet, only "수식 편집". A related page's property is read as its database
+// has it (`related`), as the editor reads it:
+// prop("Phasen").first.prop("Blended") of a related sum is a number, which
+// without them read as unknown and offered no format, though the editor named
+// the result a number. One its text alone can't tell (it reads itself) offers
+// what it gave as saved (`saved`, formulaSavedResult.ts).
 export function formulaNumberSettings(expression: string, properties: readonly DbProperty[],
-  related?: Readonly<Record<string, readonly DbProperty[] | undefined>>): "all" | "format display" | null {
+  related?: Readonly<Record<string, readonly DbProperty[] | undefined>>, saved?: Pick<DbProperty, "config">): "all" | "format display" | null {
   if (!expression.trim()) return null;
   const shape = formulaValueTypeOf(expression, formulaPropertyTypes(properties, true, related));
-  if (shape?.type === "number") return "all";
-  return shape?.type === "array" && shape.items === "number" ? "format display" : null;
+  const type = shape?.type && shape.type !== "unknown" ? shape.type : saved?.config?.formulaResultType === "list" ? "array" : saved?.config?.formulaResultType;
+  const items = shape?.type && shape.type !== "unknown" ? shape.items : saved?.config?.formulaResultItems;
+  if (type === "number") return "all";
+  return type === "array" && items === "number" ? "format display" : null;
 }
 
 // formulaProblemPlace is where a problem is, as the editor writes it after
@@ -131,25 +133,24 @@ export function formulaProblemPlace(problem: FormulaProblem) {
   return problem.start === undefined || problem.end === undefined ? "" : ` [${problem.start},${problem.end}]`;
 }
 
-// Notion's editor colours a formula's tokens as Prism names them, in its
-// code blocks' colours (seen 2026-09-30, dark 2026-11-14 — formulaTokenTheme.ts):
-// if and the word operators as keywords, other called
-// names as functions, numbers and true or false alike, operators, strings,
-// brackets and commas as punctuation, and a closed /* … */ as a comment
-// (#998066 in dark, seen 2026-11-14). Other names keep the text's colour, and
-// so does what the tokens skip but a few characters (formulaSkippedPieces).
+// The editor colours a formula's tokens as Prism names them, in the code
+// blocks' colours: if and the word operators as keywords, other called names as
+// functions, numbers and true or false alike, operators, strings, brackets and
+// commas as punctuation, and a closed /* … */ as a comment (#998066 in dark).
+// Other names keep the text's colour, and so does what the tokens skip but a few
+// characters (formulaSkippedPieces).
 export type FormulaHighlightKind = "keyword" | "function" | "number" | "boolean" | "operator" | "string" | "punctuation" | "comment";
 
 const FORMULA_KEYWORDS = new Set(["if", "ifs", "let", "lets", "and", "or", "not"]);
 
 // A formula as its editor writes it: its tokens coloured, and each
 // prop("Name") naming a property or page field as one chip with the
-// property's type and name, as Notion's editor shows it (seen 2026-09-30);
-// a name no property has stays text. A chip keeps the text it stands for.
+// property's type and name; a name no property has stays text. A chip
+// keeps the text it stands for.
 export type FormulaPiece = {
   text: string;
   kind?: FormulaHighlightKind;
-  chip?: { name: string; type: string };
+  chip?: { name: string; type: string; variable?: boolean };
 };
 
 export function formulaPieces(
@@ -169,18 +170,18 @@ export function formulaPieces(
     const page = tokens[index - 1]?.type === "dot" ? named(tokens[index - 2]) : undefined;
     const ofPage = page?.page === true;
     const field = (name: string) => page?.fields?.find(({ property }) => property.name === name)?.property;
-    // So is one after "current." in map() or filter(), a chip as Notion's (seen 2026-11-04), and with anyPage any page's (formulaEditorPieces.ts).
+    // So is one after "current." in map or filter, a chip, and with anyPage any page's (formulaEditorPieces.ts).
     const ofCurrent = anyPage || tokens[index - 1]?.type === "dot" && tokens[index - 2]?.type === "identifier" && tokens[index - 2]?.value === "current";
     const chip = token.type === "identifier" && token.value === "prop" && (tokens[index - 1]?.type !== "dot" || ofPage || ofCurrent) &&
       open?.type === "paren" && open.value === "(" && reference?.type === "string" &&
       close?.type === "paren" && close.value === ")" ? field(reference.value) ?? chipOf(reference.value, reference.start) : undefined;
-    // A name the formula runs with is a chip of its own, as Notion's "페이지 실행".
+    // A name the formula runs with is a chip of its own.
     const name = !chip && tokens[index - 1]?.type !== "dot" && !(open?.type === "paren" && open.value === "(") ? named(token) : undefined;
     const end = Math.min((chip ? close!.end : token.end) ?? start, expression.length);
     if (start > at) pieces.push(...formulaSkippedPieces(expression.slice(at, start)));
     pieces.push(chip
       ? { text: expression.slice(start, end), chip }
-      : name ? { text: expression.slice(start, end), chip: { name: name.label, type: name.chip ?? name.type } }
+      : name ? { text: expression.slice(start, end), chip: { name: name.label, type: name.chip ?? name.type, ...(name.variable ? { variable: true } : {}) } }
       : { text: expression.slice(start, end), kind: formulaTokenKind(token, tokens[index + 1]) });
     at = end;
     if (chip) index += 3;
@@ -189,11 +190,10 @@ export function formulaPieces(
   return pieces;
 }
 
-// What no token starts with, coloured as Notion's highlighter names it though
-// the formula can't be read (seen 2026-11-28 in Chrome, two tabs): "@", "=",
-// "&" and "|" as operators, ";", "{" and "}" as punctuation; the rest — "#",
-// "$", "~", "×", a single quote, the quote of text left open — and spaces
-// keep the text's colour.
+// What no token starts with, coloured as the highlighter names it though
+// the formula can't be read: "@", "=", "&" and "|" as operators, ";", "{" and
+// "}" as punctuation; the rest — "#", "$", "~", "×", a single quote, the
+// quote of text left open — and spaces keep the text's colour.
 function formulaSkippedPieces(text: string): FormulaPiece[] {
   return text.split(/([@=&|;{}])/u).filter(Boolean).map((part) => (
     /^[@=&|]$/u.test(part) ? { text: part, kind: "operator" } : /^[;{}]$/u.test(part) ? { text: part, kind: "punctuation" } : { text: part }
@@ -201,8 +201,8 @@ function formulaSkippedPieces(text: string): FormulaPiece[] {
 }
 
 // formulaShownOffset is where a place in the formula's text falls as its
-// editor shows it, where a chip is one letter, as Notion counts a problem's
-// place.
+// editor shows it, where a chip is one letter, as a problem's place is
+// counted.
 export function formulaShownOffset(pieces: readonly FormulaPiece[], offset: number) {
   let text = 0;
   let shown = 0;
@@ -254,13 +254,13 @@ export function formulaErrorKey(message: string): string {
 
 // formulaWordAt is the name being typed right before the cursor. A number
 // is not a name: an operator chosen after one is written after it. Nor is
-// a written true or false, which Notion takes as the value it is.
+// a written true or false, which is taken as the value it is.
 export function formulaWordAt(expression: string, cursor: number): { start: number; word: string } {
   let start = cursor;
-  // Any letter counts, so a name shown in Korean is found by it (Notion's "페이지" finds "페이지 실행", seen 2026-10-24).
+  // Any letter counts, so a name shown in Korean is found by it.
   while (start > 0 && /[\p{L}\p{N}_]/u.test(expression[start - 1])) start -= 1;
   while (start < cursor && /[0-9]/.test(expression[start])) start += 1;
-  // A number's exponent ("1e3", "1.5E2") is not a name, where "1e" is (seen 2026-11-28 in Chrome, two tabs).
+  // A number's exponent ("1e3", "1.5E2") is not a name, where "1e" is.
   if (start > 0 && /[0-9.]/.test(expression[start - 1]) && /^[eE][0-9]+$/.test(expression.slice(start, cursor))) return { start: cursor, word: "" };
   const word = expression.slice(start, cursor);
   return word === "true" || word === "false" ? { start: cursor, word: "" } : { start, word };
@@ -286,17 +286,16 @@ export function formulaPropertyInsert(property: Pick<DbProperty, "name">) {
   return `prop(${JSON.stringify(property.name)})|`;
 }
 
-// formulaPropertyChoices are the properties a formula's editor offers: all
-// but the formula itself, the buttons, which hold no value, and the files, as
-// Notion's list leaves them out (buttons seen 2026-11-02, files 2026-11-03),
-// in the source's own order, then the page's created and edited fields no
-// property is named for.
+// formulaPropertyChoices are the properties a formula's editor offers: all but the formula itself,
+// the buttons, which hold no value, and the files, which the list leaves out, in the order
+// its database's API lists them (inPublicOrder), then the page's created and edited fields no
+// property is named for nor is of their kind.
 export function formulaPropertyChoices(
   properties: readonly DbProperty[], formula: Pick<DbProperty, "id" | "databaseId">,
 ): DbProperty[] {
-  const fields = FORMULA_PAGE_FIELDS.filter((field) => formulaPageField(properties, field.name))
+  const fields = FORMULA_PAGE_FIELDS.filter((field) => formulaPageField(properties, field.name) && !properties.some((property) => property.type === field.type))
     .map((field) => formulaPageFieldProperty(field, formula.databaseId));
-  return [...properties.filter((property) => property.id !== formula.id && property.type !== "button" && property.type !== "files"), ...fields];
+  return [...inPublicOrder(properties.filter((property) => property.id !== formula.id && property.type !== "button" && property.type !== "files")), ...fields];
 }
 
 export type FormulaSuggestionGroup =
@@ -309,43 +308,39 @@ export type FormulaSuggestionGroup =
 
 export type { FormulaScopeName } from "./formulaScopeNames";
 
-// formulaSuggestions lists what the editor offers at the cursor, by group,
-// as Notion's helper does (seen 2026-10-08): where a value is expected the
-// properties, then where an expression starts not, true and false, then the
-// functions; right after a value or its "." only the operators and functions that take
-// it (which value each takes, formulaHelperContext.ts); after a value and a space the properties, the operators that take it
-// and the functions but let() and lets(). A typed name keeps whatever has
-// its letters in order (Notion's "abc" finds dateSubtract), those starting
-// with it first, then those holding it, in the same groups (seen again
-// 2026-11-15 in Chrome: "da", "dn", "pi", "abc" gave Notion's lists in
-// Notion's order). Leafen's own nextWorkday() and addWorkdays() are found
-// by the same rule: "to" finds nextWorkday() beside toNumber() and today().
+// formulaSuggestions lists what the editor offers at the cursor, by group: where a value is expected the properties, then
+// where an expression starts not, true and false, then the functions; right after a value or its "." only the operators and
+// functions that take it (which value each takes, formulaHelperContext.ts); after a value and a space the properties, the
+// operators that take it and the functions but let and lets. A typed name keeps whatever has its letters in order
+// ("abc" finds dateSubtract), those starting with it first, then those holding it, in the same groups. Leafen's own
+// nextWorkday and addWorkdays are found by the same rule: "to" finds nextWorkday beside toNumber and today.
 export function formulaSuggestions(
   expression: string, cursor: number, properties: readonly DbProperty[], names: readonly FormulaScopeName[] = [],
   related?: Readonly<Record<string, readonly DbProperty[]>>,
 ): FormulaSuggestionGroup[] {
-  // In a text value, its closing quote not yet before the caret, there are none ("결과 없음"), as Notion's (formulaEditorKeys.ts).
+  // In a text value, its closing quote not yet before the caret, there are none ("결과 없음") (formulaEditorKeys.ts).
   if (formulaInText(expression, cursor)) return [];
-  // Characters no token starts with right before the caret are passed over, as Notion's ("'abc'" offers what abc
-  // finds, "1 + @" what follows the "+"; seen 2026-11-28 in Chrome).
+  // Characters no token starts with right before the caret are passed over ("'abc'" offers what abc finds, "1 +
+  // @" what follows the "+").
   const unread = formulaInvalidCharacters(tokenizeFormula(expression.slice(0, cursor))).at(-1);
   // A comment reads as a space (formulaHelperContext.ts formulaBlankComments).
   const plain = formulaBlankComments(expression.slice(0, cursor));
-  const { start, word } = formulaWordAt(plain.text, unread?.through === cursor ? unread.start : cursor), needle = word.toLowerCase();
+  const { start, word } = formulaWordAt(plain.text, unread?.through === cursor ? unread.start : cursor);
   const typeOf = (name: string) => (formulaPageField(properties, name) ?? resolveFormulaPropertyReference(properties, name))?.type;
   const read = formulaHelperContext(plain.text.slice(0, start), typeOf, names, formulaPropertyTypes(properties, true));
-  const context = read.kind === "value" && plain.closed && !word ? { ...read, operators: null } : read;
+  // A name it can't read up to, a space or a line after it, offers more than nothing (formulaStrandedName).
+  const stranded = read.kind === "none" && !word ? formulaStrandedName(plain.text.slice(0, start)) : null, needle = (stranded ?? word).toLowerCase();
+  const context = stranded !== null ? { kind: "start" as const, values: [] } : read.kind === "value" && plain.closed && !word ? { ...read, operators: null } : read;
   if (context.kind === "none") return [];
   // Where a page name stands for the page (an automation's "페이지 실행"), its
-  // properties are offered only after its ".", first, as Notion's are (seen
-  // 2026-10-23); the names alone elsewhere.
+  // properties are offered only after its ".", first; the names alone
+  // elsewhere.
   const paged = names.some((name) => name.page);
   const afterPage = paged && context.kind === "value" && context.dotted && (context.of?.includes("page") ?? false);
-  // So are a relation's page's, after its "." — and id() is not offered there (seen 2026-11-28 in Chrome, two tabs:
-  // prop("Rel").first(). lists the properties, then and() to unequal()).
+  // So are a relation's page's, after its "." — and id is not offered there.
   const own = properties.find((property) => property.databaseId)?.databaseId;
-  // Right after one, with no name typed, they come first too, written with a "." when chosen (prop("Rel").first()
-  // lists them, then == and != and and() to unequal(); choosing Text writes .Text — seen once in Chrome, 2026-11-28).
+  // Right after one, with no name typed, they come first too, written with a "." when chosen (prop("Rel").first lists
+  // them, then == and != and and to unequal; choosing Text writes .Text).
   const ofPage = context.kind === "value" && !context.spaced && context.page && (context.dotted || !needle) ? context.page : undefined;
   const pageProps = ofPage ? ofPage === own ? properties : formulaPropertyChoices(related?.[ofPage] ?? [], { id: "", databaseId: ofPage }) : undefined;
   // An operator by the kinds it takes, a function by its own; a value of a type not known takes no operator.
@@ -356,15 +351,14 @@ export function formulaSuggestions(
     return entry.after?.some((kind) => kinds.includes(kind)) ?? false;
   };
   const variables = !needle && (context.kind === "start" || context.kind === "operand") ? formulaVariablesAt(plain.text.slice(0, start)) : [];
-  // A typed name finds any function and property by its letters, an operator or a value only where one may stand
-  // (Notion's, seen 2026-11-28 in Chrome: "a" and "1 + a" offer false but not and, "1 a" neither, "true o" or).
+  // A typed name finds any function and property by its letters, an operator or a value only where one may
+  // stand.
   const offered = (entry: FormulaCatalogEntry) => {
-    if (entry.unlisted || (pageProps && entry.key === "id")) return false;
-    // After a value a typed name finds no let() or lets(), which name values, and after its "." only what is called
-    // on it (Notion's, seen 2026-11-28 in Chrome: "1le" and "1 le" offer length() but no let(), "1.da" median() alone).
+    if (entry.unlisted || (pageProps && entry.key === "id") || (stranded !== null && entry.group === "builtins")) return false;
+    // After a value a typed name finds no let or lets, which name values, and after its "." only what is called on it.
     const afterValue = context.kind === "value";
     if (needle && entry.group !== "builtins" && !(afterValue && context.dotted)) return !(afterValue && entry.names);
-    // Where current stands not, true and false don't ("[1].map(", seen 2026-11-28 in Chrome, two tabs).
+    // Where current stands not, true and false don't ("[1].map(").
     if (context.kind !== "value") {
       return entry.group !== "builtins" || (entry.start === true && (needle !== "" || !variables.includes("current") && context.values.includes(entry.label)));
     }
@@ -373,8 +367,8 @@ export function formulaSuggestions(
     if (context.spaced) return entry.group === "builtins" ? takes(entry) : !entry.names;
     return takes(entry);
   };
-  // The name typed itself comes first ("e" lists e() before exp(), seen 2026-11-28 in Chrome, two tabs); the
-  // operators and values keep their order ("t" lists not before true).
+  // The name typed itself comes first ("e" lists e before exp); the operators and values keep their order
+  // ("t" lists not before true).
   const ranked = <T,>(items: readonly T[], name: (item: T) => string, keepOrder = false) => {
     if (!needle) return [...items];
     const rank = (item: T) => {
@@ -398,8 +392,7 @@ export function formulaSuggestions(
     if (entries.length) groups.push({ group, entries, ...(method && group !== "builtins" ? { method } : {}) });
   }
   // Right after a value with no name typed, or after its ".", nothing but what joins it or is called on it; a name
-  // typed right after a value finds the properties first, as anywhere else (Notion's, seen 2026-11-28 in Chrome:
-  // "1ab", "now()ab" and "(1)ab" list Created By and Last Edited By before abs(), "1.ab" no property).
+  // typed right after a value finds the properties first, as anywhere else.
   const onValue = context.kind === "value" && !context.spaced && (context.dotted || !needle);
   const pageFields = names.find((name) => name.page && name.fields)?.fields?.map(({ property }) => property);
   const shown = afterPage ? ranked(pageFields ?? properties, (property) => property.name)
@@ -416,10 +409,10 @@ export function formulaSuggestions(
 // A name a formula gives as its helper lists it: the name itself, of no property's type.
 const formulaVariableName = (name: string): FormulaScopeName => ({ name, label: name, type: "formula", description: "" });
 
-// The help for a property, as Notion's (seen 2026-11-03, a database of every
-// kind): its kind's line, the property itself, then Notion's examples for the
-// kind — some written with the property, some with the sample names Notion
-// uses ("Priority", "Tags"...), which show as plain chips.
+// The help for a property: its kind's line, the property itself, then
+// the examples for the kind — some written with the property, some with
+// sample names ("Priority", "Tags"...), which show as plain
+// chips.
 export function formulaPropertyExamples(property: Pick<DbProperty, "name" | "type">): string[] {
   const p = `prop(${JSON.stringify(property.name)})`;
   switch (property.type) {
@@ -431,7 +424,7 @@ export function formulaPropertyExamples(property: Pick<DbProperty, "name" | "typ
     case "multi_select": return [`${p}.length()`, `prop("Tags").includes("Finance")`];
     case "date": return [`${p} > now()`, `${p}.dateAdd(1, "weeks")`, `dateBetween(${p}, now(), "days")`];
     case "person": return [`${p}.length()`, `${p}.at(0)`, `${p}.map(current.email())`, `${p}.some(current.name() == "Alice")`];
-    // Notion's middle name is a word the screen words keep for encryption (docs/screen-words.md).
+    // The example's middle name is a word the screen words keep for encryption (docs/screen-words.md).
     case "checkbox": return [`not ${p}`, `prop("Signed") and prop("Paid") and prop("Delivered")`];
     case "url": return [`${p} ? link("Link", ${p}).style("green") : ""`];
     case "email": return [`${p} ? link("Email", "mailto:" + ${p}).style("blue") : ""`];
@@ -446,7 +439,7 @@ export function formulaPropertyExamples(property: Pick<DbProperty, "name" | "typ
   }
 }
 
-/** The kinds whose help line Notion words itself (formulaEditor:propertyHelp). */
+/** The kinds whose help line is worded on its own (formulaEditor:propertyHelp). */
 export const FORMULA_PROPERTY_HELP_KINDS = new Set([
   "title", "rich_text", "number", "select", "multi_select", "status", "date", "person", "checkbox", "url", "email",
   "phone", "relation", "rollup", "unique_id", "created_time", "created_by", "last_edited_time", "last_edited_by",
@@ -457,8 +450,8 @@ const STATIC_RESULT: Record<FormulaValueType, FormulaResultType | "block" | "und
 };
 
 // formulaStaticResultType is a formula's type as an automation's editor names
-// it, with no page to run it on (Notion's "유형:텍스트", seen 2026-10-23): read
-// from its text, its names' types among it.
+// it, with no page to run it on: read from its text, its names' types among
+// it.
 export function formulaStaticResultType(
   expression: string, properties: readonly DbProperty[], names: readonly FormulaScopeName[],
 ): FormulaResultType | "block" | "undefined" | "unknown" {
@@ -466,7 +459,7 @@ export function formulaStaticResultType(
 }
 
 // formulaStaticResult is that type with its list's items' type, and whether its results are of types known to
-// differ (an if() of a date and a text); a run's page alone is a block (Notion's "유형:블록", seen 2026-11-21).
+// differ (an if of a date and a text); a run's page alone is a block.
 export function formulaStaticResult(
   expression: string, properties: readonly DbProperty[], names: readonly FormulaScopeName[], related?: Record<string, DbProperty[]>,
 ): { type: FormulaResultType | "block" | "undefined" | "unknown"; items?: FormulaResultType | "block" | "undefined" | "unknown"; mixed?: true } {
@@ -483,7 +476,7 @@ export function formulaStaticResult(
 
 // formulaLoneListItems is what a property read alone holds as a list, which
 // its type tells when the list is empty: people, pages, or a multi-select's
-// words (Notion's empty people property is "사람 목록", seen 2026-11-12).
+// words.
 export function formulaLoneListItems(expression: string, properties: readonly DbProperty[]): FormulaResultType | undefined {
   const quoted = /^prop\(\s*("(?:[^"\\]|\\.)*")\s*\)$/u.exec(expression.trim())?.[1];
   let name = "";

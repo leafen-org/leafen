@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Stránku sa nepodarilo vytvoriť: server je nedostupný.",
   "unreachableSave": "Zmenu sa nepodarilo uložiť: server je nedostupný.",
   "backend": {
+    "groupNameTaken": "Tento názov už používa iná skupina.",
     "workspaceAdminRequired": "Vyžaduje sa prístup správcu pracovného priestoru.",
     "workspaceOwnerRequired": "Vyžaduje sa prístup vlastníka pracovného priestoru.",
     "onlyOwnersAssignAdmin": "Rolu správcu môžu prideľovať len vlastníci pracovného priestoru.",
     "onlyOwnersManageAdmins": "Správcov môžu spravovať len vlastníci pracovného priestoru.",
+    "serverOwnerOnly": "Iba vlastník servera môže pridávať a odoberať správcov servera a odovzdávať vlastníctvo servera.",
+    "serverOwnerAccount": "Toto je účet vlastníka servera, ktorý mení iba jeho vlastník.",
+    "serverOwnerNeedsAdministrator": "Vlastníctvo servera možno odovzdať iba inému aktívnemu správcovi servera.",
     "onlyOwnersRemoveAdmins": "Správcov môžu odstraňovať len vlastníci pracovného priestoru.",
     "ownersCannotChangeRole": "Rolu vlastníka pracovného priestoru tu nie je možné zmeniť. Najprv preneste vlastníctvo.",
     "ownersCannotBeRemoved": "Vlastníka pracovného priestoru nie je možné odstrániť. Najprv preneste vlastníctvo.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Členovia organizácie musia používať overenú doménu organizácie.",
     "workspaceUrlInUse": "Táto URL pracovného priestoru sa už používa.",
     "mcpConnectionsFull": "Dosiahli ste limit pripojení agentov. V časti Nastavenia → Funkcie → Agenti odpojte pripojenie, ktoré už nepoužívate, a skúste to znova.",
-    "automationEmailOff": "Tento server zatiaľ neodosiela e-maily, takže e-mailový krok sa nedá spustiť. Poštu servera nastaví administrátor v časti Nastavenia → Server → Doručovanie e-mailov, alebo e-mailový krok odstráňte; potom automatizáciu zapnite.",
+    "automationEmailOff": "Tento server zatiaľ neposiela e-maily, takže krok s e-mailom sa nedá spustiť. Správca nastaví poštu servera v časti Správa servera → Doručovanie e-mailov, alebo krok s e-mailom vynechajte; potom automatizáciu zapnite.",
     "mcpConnectionHttpsRequired": "Adresa tohto servera nie je HTTPS, takže agenti sa k nej nemôžu pripojiť. Zapnite verejnú adresu alebo otvorte Leafen na jeho adrese localhost a pripojte sa tam.",
     "mcpConnectionCodesFull": "Príliš mnoho kódov pripojenia zatiaľ nebolo použitých. Kódy vypršia po 10 minútach, skúste to znova o chvíľu.",
     "invitationsFull": "Čaká príliš mnoho pozvánok. Najprv niektoré zrušte.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Organizácia tejto osoby povoľuje iba jednotné prihlásenie (SSO). Povedzte tejto osobe, aby sa prihlásila firemným účtom.",
     "permissionDenied": "Váš prístup tu túto zmenu neumožňuje. Požiadajte niekoho, kto to môže upraviť, aby vám udelil prístup.",
     "notionMigrationMovedBefore": "Toto už bolo presunuté do tohto pracovného priestoru alebo sa práve presúva, takže nový import by každú stránku zdvojil. Ak chcete z Notionu priniesť iba zmeny, v predchádzajúcom presune stlačte „Znova importovať zmeny“.",
-    "deviceSignInRestricted": "Vaša organizácia vyžaduje, aby ste sa prihlasovali e-mailom, heslom a kódom dvojstupňového overenia, nie kódom zariadenia: na novom zariadení sa prihláste týmto spôsobom."
+    "deviceSignInRestricted": "Vaša organizácia vyžaduje, aby ste sa prihlasovali e-mailom, heslom a kódom dvojstupňového overenia, nie kódom zariadenia: na novom zariadení sa prihláste týmto spôsobom.",
+    "organizationDomainAdded": "Táto organizácia už má túto doménu. Jej stav zostáva nezmenený.",
+    "organizationDomainInvalid": "Zadajte názov domény, napríklad example.com."
   }
 }

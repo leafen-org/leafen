@@ -16,8 +16,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
 
-// Notion tells managed users by email when their organization resets their
-// password or removes them from a workspace (its help, read 2026-10-02).
+// Managed users are told by email when their SSO connection's administrators
+// reset their password or remove them from a workspace, in the name of the
+// organization that takes the connection's people, else the connection's.
 // Those notices wait in a queue the email runner sends, as page invitations
 // do (page_share_invite_emails.go); without email settings they are skipped.
 
@@ -32,28 +33,29 @@ type storedManagedUserNotice struct {
 	ID               string `db:"id"`
 	UserID           string `db:"user_id"`
 	Kind             string `db:"kind"`
-	OrganizationName string `db:"organization_name"`
+	OrganizationName string `db:"sender_name"`
 	WorkspaceName    string `db:"workspace_name"`
 	Attempts         int    `db:"attempts"`
 }
 
 // queueManagedUserNotice queues one email to a managed user, sent after the
 // transaction commits.
-func queueManagedUserNotice(app core.App, organizationID, userID, kind, workspaceName string) error {
+func queueManagedUserNotice(app core.App, connectionID, userID, kind, workspaceName string) error {
 	var organizationName string
-	if err := app.DB().NewQuery(`SELECT [[name]] FROM {{leafen_organizations}} WHERE [[id]] = {:id}`).
-		Bind(dbx.Params{"id": organizationID}).Row(&organizationName); err != nil {
+	if err := app.DB().NewQuery(`SELECT [[connection]].[[name]]
+		FROM {{leafen_sso_connections}} [[connection]] WHERE [[connection]].[[id]] = {:id}`).
+		Bind(dbx.Params{"id": connectionID}).Row(&organizationName); err != nil {
 		return err
 	}
 	now := time.Now().UTC().UnixMilli()
 	if _, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_managed_user_notices}}
-			([[id]], [[organization_id]], [[user_id]], [[kind]], [[organization_name]], [[workspace_name]],
+			([[id]], [[connection_id]], [[user_id]], [[kind]], [[sender_name]], [[workspace_name]],
 			 [[status]], [[attempts]], [[next_attempt_at]], [[created_at]], [[updated_at]])
-		VALUES ({:id}, {:organizationId}, {:userId}, {:kind}, {:organizationName}, {:workspaceName},
+		VALUES ({:id}, {:connectionId}, {:userId}, {:kind}, {:organizationName}, {:workspaceName},
 			'pending', 0, {:now}, {:now}, {:now})
 	`).Bind(dbx.Params{
-		"id": security.RandomString(32), "organizationId": organizationID, "userId": userID, "kind": kind,
+		"id": security.RandomString(32), "connectionId": connectionID, "userId": userID, "kind": kind,
 		"organizationName": organizationName, "workspaceName": workspaceName, "now": now,
 	}).Execute(); err != nil {
 		return err
@@ -85,7 +87,7 @@ func sendDueNotices(ctx context.Context, app core.App, now time.Time) error {
 	}
 	rows := []storedManagedUserNotice{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[user_id]], [[kind]], [[organization_name]], [[workspace_name]], [[attempts]]
+		SELECT [[id]], [[user_id]], [[kind]], [[sender_name]], [[workspace_name]], [[attempts]]
 		FROM {{leafen_managed_user_notices}}
 		WHERE [[status]] = 'pending' AND [[next_attempt_at]] <= {:now}
 		ORDER BY [[next_attempt_at]], [[id]] LIMIT {:limit}

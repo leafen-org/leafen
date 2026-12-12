@@ -140,6 +140,7 @@ func revokeWorkspaceMembershipInTransaction(
 		return admission, err
 	}
 	noteWorkspaceSetChanges(userID)
+	appsChangedWithWorkspacePeople(txApp, workspaceID)
 	changed, err := result.RowsAffected()
 	if err != nil {
 		return admission, err

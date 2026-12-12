@@ -6,9 +6,7 @@ import { openComments } from "./commentPanelEvents";
 
 /**
  * A margin card open when its discussion's words are all taken out stays
- * open, as Notion's (seen 2026-12-02 in Chrome at 1440 dark, in two tabs at
- * different times: a card opened by pressing its words, the words then
- * deleted whole or a letter at a time with the caret left there): the margin
+ * open: the margin
  * lets it go with its words (MarginDiscussions, comment_original_gone.go),
  * and it stands on in a block's card under where they stood as it opened —
  * 480 wide, centred on them, 4px under them, there though the text moves back
@@ -16,16 +14,13 @@ import { openComments } from "./commentPanelEvents";
  * its field "댓글 추가" (CommentsPanel). The caret stays in the text and what
  * is typed goes on there; arrows leave it open; a press beside it or Escape
  * closes it. A card only resting or marked when the words went goes with
- * them, as Notion's.
+ * them.
  *
  * Its words back while that card still stands — an undo, someone's edit
  * undone — the discussion has one card again, open beside them as it was
  * before they went, the caret left in the text: before, its margin card came
  * back resting and the card under the words stood on too, two cards for one
- * discussion (2026-12-02). Notion's undo leaves the words out while that card
- * is open (seen 2026-12-02 in Chrome at 1440 dark, in two tabs at different
- * times); closed first, an undo brings them back with their card resting
- * beside them, as here. Leafen's undo keeps working with the card open.
+ * discussion. Leafen's undo keeps working with the card open.
  */
 export function useWordsGoneCard(pageId: string, openId: string | null, threads: readonly NativeComment[],
   comments: readonly NativeComment[], letGo: () => void) {

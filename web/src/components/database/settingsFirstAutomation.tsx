@@ -4,13 +4,13 @@ import { useDatabaseAutomationCount } from "./databaseAutomationCount";
 type FirstAutomationExits = { onBack(): void; onClose(): void };
 
 /**
- * The view settings' "자동화" on a database with no automation yet, as
- * Notion's (seen 2026-11-15 in two tabs, 1440 dark): the new one's window
- * opens over the settings, which stay behind it under its shade and are
- * there again as it closes; the one made shows the automations' list in
- * their place, its "←" back to the settings. With some already, or for a
- * reader, "자동화" opens the list as before; a phone's and a wide touch
- * screen's settings are sheets, whose "자동화" opens the automations' own.
+ * The view settings' "자동화" on a database with no automation yet: the new
+ * one's window opens over the settings, which stay behind it under its
+ * shade and are there again as it closes; the one made shows the
+ * automations' list in their place, its "←" back to the settings. With
+ * some already, or for a reader, "자동화" opens the list as before; a
+ * phone's and a wide touch screen's settings are sheets, whose "자동화"
+ * opens the automations' own.
  */
 export function useSettingsFirstAutomation(settingsOpen: boolean, automation: {
   databaseId: string;

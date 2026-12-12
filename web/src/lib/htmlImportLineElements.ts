@@ -1,9 +1,8 @@
 import { WORDS_GAP } from "./htmlImportSpacing";
 
 /**
- * Elements of an imported HTML document that is no export which Notion's
- * HTML import reads as a line or a block of their own in a block's words
- * (seen 2026-11-13). A script, a text area, an SVG drawing and a canvas
+ * Elements of an imported HTML document that is no export read as a line or
+ * a block of their own in a block's words. A script, a text area, an SVG drawing and a canvas
  * (LINE) are a line of their own holding a text area's or a drawing's words:
  * in a paragraph and in the page's body they end it, their words a paragraph
  * between ("<p>앞 <textarea>글</textarea> 뒤</p>" is "앞", "글" and "뒤"),

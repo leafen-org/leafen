@@ -8,8 +8,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The workspace invite link's lines in the organization's audit log, as
-// Notion's audit log keeps its invite link turned on or off and made anew.
+// The workspace invite link's lines in the organization's audit log: the
+// link turned on or off and made anew.
 const (
 	workspaceInviteLinkAuditEnable  = "workspace.invite_link.enable"
 	workspaceInviteLinkAuditDisable = "workspace.invite_link.disable"

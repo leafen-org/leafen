@@ -12,7 +12,7 @@ import (
 )
 
 // A thread on a media block's caption words marks them as one on a block's
-// text does (Notion's, seen 2026-11-09): the caption's runs, which the page's
+// text does: the caption's runs, which the page's
 // block structure holds rather than its collaborative text, take the
 // thread's id in their commentId. The change is the server's, recorded so
 // open pages take it up, and leaves the block's last editor as it was.

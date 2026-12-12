@@ -1,4 +1,4 @@
-/* The form builder, as Notion's (seen 2026-10-04, 2026-10-06, 2026-10-08):
+/* The form builder:
    "미리보기" and a blue "양식 공유" in the view's row, then one centred column — the form's
    title and description, who may answer with "변경", a card per question
    ("응답자의 답변" under it, "…" when pointed at) and "+". */
@@ -11,7 +11,7 @@
   padding: 28px 0 80px;
 }
 /* A database block's own form ends 96px under its "+", in a page's text and
-   on its own page alike, as Notion's (seen 2026-11-08 at 1303×873). */
+   on its own page alike. */
 :global([data-inline-database-wrapper] > section > [data-view-type="form"]) .root {
   min-height: 0;
 }
@@ -41,7 +41,7 @@
   font-size: 12px;
 }
 
-/* Notion's "미리보기" and "양식 공유" (seen 2026-11-15 at 1440 and in Android Chrome at 411): 14px 500, 8 in, the first outlined only, 6 after the tools, its eye 6 before its words. */
+/* "미리보기" and "양식 공유": 14px 500, 8 in, the first outlined only, 6 after the tools, its eye 6 before its words. */
 .barButton,
 .primary {
   display: inline-flex;
@@ -73,9 +73,9 @@
   opacity: 0.45;
 }
 
-/* As Notion's (seen 2026-10-10 at 1280px: 600px cards, centered), at least 40 in from each side of a narrower
-   room (seen 2026-11-06: 413 of an inline form's 493, grid "40px [content] 40px"): its database's block in a page's
-   text, or on its own page the page 96 in from each edge (--form-page-start, --form-page-width: FormBuilderColumn). */
+/* 600px cards, centered (at 1280px), at least 40 in from each side of a narrower room (413 of an inline form's
+   493, grid "40px [content] 40px"): its database's block in a page's text, or on its own page the page 96 in
+   from each edge (--form-page-start, --form-page-width: FormBuilderColumn). */
 .builderColumn {
   --form-room: var(--form-page-width, 100%);
   display: flex; flex-direction: column; gap: 24px;
@@ -83,17 +83,17 @@
   margin-inline: calc(var(--form-page-start, 0px) + (var(--form-room) - min(calc(var(--form-room) - 80px), 600px)) / 2) 0;
 }
 
-/* The new form's question card shows a table, an arrow and a form, as Notion's. */
-/* A table's mark, an arrow and a form's, 36·24·36 and 12px apart, as Notion's (seen 2026-11-02). */
+/* The new form's question card shows a table, an arrow and a form. */
+/* A table's mark, an arrow and a form's, 36·24·36 and 12px apart. */
 .startMarks { display: inline-flex; align-items: center; gap: 12px; }
 .startMarks > svg { width: 36px; height: 36px; }
 .startMarks > svg:nth-child(2) { width: 24px; height: 24px; }
 
-/* "양식 아이콘" and "양식 커버" show while the title's line or they
-   themselves are pointed at — not the description, the notice or a question
-   below — as Notion's (seen 2026-11-08). They are a page head's buttons
-   (PageHeader.module.css .ctrlBtn), 4 over the title (32 under the builder's
-   top), 40 under a cover, 8 under an icon, keeping their room while hidden. */
+/* "양식 아이콘" and "양식 커버" show while the title's line or they themselves are
+   pointed at — not the description, the notice or a question below. They are a
+   page head's buttons (PageHeader.module.css .ctrlBtn), 4 over the title (32
+   under the builder's top), 40 under a cover, 8 under an icon, keeping their
+   room while hidden. */
 .formDecor {
   display: flex;
   align-items: center;
@@ -112,8 +112,7 @@
 
 /* The icon 78 square over the title, 8 in from its words, 48 under the
    builder's top or 18 up into a cover, 12 over the title when no buttons
-   come between (Notion's, seen 2026-11-08); its box is 80 with the page
-   icon's 2 under it. */
+   come between; its box is 80 with the page icon's 2 under it. */
 .formIcon {
   position: relative;
   margin-top: 48px;
@@ -124,7 +123,7 @@
 .formIcon + .formTitle { margin-top: -14px; }
 
 /* A cover 160 high across the builder, 8 past its row on either side and 12
-   under it (Notion's, seen 2026-11-08). */
+   under it. */
 .formCover {
   margin: -16px -8px 0;
 }
@@ -147,9 +146,8 @@
   resize: none;
 }
 
-/* The form's title and description as Notion's (seen 2026-11-03): 40px/700
-   on a 48px line with the page title's faint hint, then 16px on 24px with
-   the disabled text's hint. */
+/* The form's title and description: 40px/700 on a 48px line with the page
+   title's faint hint, then 16px on 24px with the disabled text's hint. */
 .formTitle {
   display: block;
   min-height: 48px;
@@ -173,7 +171,7 @@
 
 .formDescription::placeholder { color: var(--text-disabled); opacity: 1; }
 
-/* 48 high, its lock and words 22 in at 14px, as Notion's (seen 2026-11-05). */
+/* 48 high, its words 22 in at 14px in the second text colour, its lock 16 from 20 in. */
 .audienceNotice {
   display: flex;
   align-items: center;
@@ -183,16 +181,16 @@
   padding: 10px 22px;
   border-radius: 6px;
   background: color-mix(in srgb, var(--text-default) 3%, transparent);
-  color: var(--text-default);
+  color: var(--text-secondary);
   font-size: 14px;
 }
 
-.audienceNotice > svg { flex: none; width: 14px; height: 14px; }
+.audienceNotice > svg { flex: none; width: 16px; height: 16px; margin-inline-start: -2px; }
 
-/* A closed form says so in red, without the lock, its "변경" red too (Notion's, seen 2026-11-05). */
+/* A closed form says so in red and a web one in yellow, without the lock, "변경" in their colour. */
 .audienceNotice[data-form-audience-notice="none"] { background: var(--form-closed-bg); color: var(--form-closed-text); }
-.audienceNotice[data-form-audience-notice="none"] > svg { display: none; }
-.audienceNotice[data-form-audience-notice="none"] button { color: var(--form-closed-text); }
+.audienceNotice:is([data-form-audience-notice="none"], [data-form-audience-notice="web"]) > svg { display: none; }
+.audienceNotice[data-form-audience-notice="web"] { background: var(--c-notice-yellow-bg); color: var(--c-notice-yellow-text); }
 
 .audienceNotice span { flex: 1; }
 
@@ -202,7 +200,7 @@
   margin-inline-end: 6px;
   padding: 0 8px;
   border-radius: 6px;
-  color: var(--text-default);
+  color: inherit;
   font-size: 14px;
   font-weight: 500;
 }
@@ -232,11 +230,10 @@
   background: var(--menu-divider);
 }
 
-/* "유형 선택", as Notion's (seen 2026-11-12): 290 wide, at most 80% of the
-   window tall (FormAddQuestionMenu); a 42 tall head (14 over its title, 16
-   in) that stays while the rows under it scroll, 12 in, 1 apart and keeping
-   their height. */
-.addMenu { width: 290px; max-height: 80vh; padding: 0; overflow: hidden; }
+/* "유형 선택": 290 wide, at most 80% of the window tall (FormAddQuestionMenu);
+   a 42 tall head (14 over its title, 16 in) that stays while the rows under
+   it scroll, 12 in, 1 apart and keeping their height. */
+.addMenu { width: 290px; max-height: 80vh; padding: 0; overflow: hidden; outline: none; }
 .addMenu > .addMenuHeader { flex: none; min-height: 42px; padding-block: 14px 6px; padding-inline: 16px; }
 .addMenuList { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-height: 0; padding: 0 12px 8px; overflow-y: auto; }
 .addMenuList > * { flex: none; }
@@ -277,7 +274,7 @@
 .addMenuMore + .addMenuSection { padding-block-start: 13px; }
 
 /* A row: 6 round a 32 square mark, its name 8 after it, the kind under the
-   name of a property already there (Notion's, seen 2026-11-12). */
+   name of a property already there. */
 .addMenuItem {
   display: flex;
   align-items: center;
@@ -291,8 +288,8 @@
   text-align: start;
 }
 
-.addMenuItem:hover, .addMenuItem[data-active],
-.addMenuItem:focus-visible { background: var(--bg-hover); outline: none; }
+/* The lit row, by the keys or the pointer (FormAddQuestionMenu), shaded with no ring. */
+.addMenuItem:hover, .addMenuItem[data-focused="true"] { background: var(--bg-hover); outline: none; }
 
 /* "··· N개 더 보기" after the first five existing properties, 42 tall. */
 .addMenuMore {
@@ -308,7 +305,7 @@
 }
 .addMenuMore > svg { flex: none; width: 32px; height: 20px; }
 .addMenuMore:hover,
-.addMenuMore:focus-visible { background: var(--bg-hover); outline: none; }
+.addMenuMore[data-focused="true"] { background: var(--bg-hover); outline: none; }
 
 .addMenuIcon {
   display: inline-flex;
@@ -320,7 +317,7 @@
   border: 1px solid var(--title-discussion-divider);
   border-radius: 4px;
   background: var(--menu-field-bg);
-  color: var(--icon-secondary); /* grey for every row, as Notion's (seen 2026-12-08 in Chrome, dpr 1, two tabs) */
+  color: var(--icon-secondary); /* grey for every row */
 }
 .addMenuIcon svg { width: 20px; height: 20px; }
 
@@ -329,7 +326,7 @@
 
 .addQuestionButton {
   display: inline-flex;
-  align-self: center; margin-top: -12px; /* 12 under the last card, 32 round with a 20 "+", as Notion's (seen 2026-11-06) */
+  align-self: center; margin-top: -12px; /* 12 under the last card, 32 round with a 20 "+" */
   align-items: center;
   justify-content: center;
   width: 32px;
@@ -342,9 +339,9 @@
 .addQuestionButton:hover:not(:disabled) { background: var(--bg-hover); }
 .addQuestionButton:disabled { color: var(--text-tertiary); cursor: default; }
 
-/* "양식 공유", as Notion's (seen 2026-11-03): 480 wide, rows 32 tall (2 0
-   out, 0 8 in) of a 20 icon, the name and the choice in grey with › (16,
-   pale); the link a 30 tall box beside "폼 링크 복사하기", 8 in all round. */
+/* "양식 공유": 480 wide, rows 32 tall (2 0 out, 0 8 in) of a 20 icon, the
+   name and the choice in grey with › (16, pale); the link a 30 tall box
+   beside "폼 링크 복사하기", 8 in all round. */
 .shareMenu { gap: 0; width: 480px; padding: 4px; border-radius: 10px; }
 
 .shareRow {
@@ -485,7 +482,7 @@
 }
 
 .readOnly { box-sizing: border-box; padding: 28px; }
-/* A touch screen's form view, as Notion's iPad and iPhone (seen 2026-11-13):
+/* A touch screen's form view:
    no builder but "양식 공유" and its alerts, a 72 screen in the tertiary grey 104 under
    the tabs, its words 14 grey on a 24 line 4 under it, 102 over the view's end. */
 .desktopOnly { display: none; }
@@ -504,13 +501,13 @@
 }
 :global([data-touch="true"]) .desktopOnly svg { width: 72px; height: 72px; color: var(--icon-tertiary); }
 :global([data-touch="true"]) .desktopOnly span { font-size: 14px; line-height: 24px; }
-/* Its "양식 공유" is "공유" there (Notion's iPad and iPhone, seen 2026-11-13). */
+/* Its "양식 공유" is "공유" there. */
 .shareShort { display: none; }
 :global([data-touch="true"]) .shareLong { display: none; }
 :global([data-touch="true"]) .shareShort { display: inline; }
 :global([data-phone="true"]) .readOnly { padding: 16px 10px 42px; }
 
-/* A question's condition group, as Notion's (seen 2026-11-05). */
+/* A question's condition group. */
 .conditionGroup { position: relative; display: flex; flex-direction: column; gap: 12px; margin-top: 8px; padding-inline-start: 54px; }
 .conditionGroup:not([data-folded])::before {
   content: ""; position: absolute; top: 28px; bottom: 0; inset-inline-start: 31px; width: 2px;

@@ -27,7 +27,7 @@ type AuthType = MCPServiceHeaderAuth["type"];
 type HeaderRow = { key: number; name: string; value: string };
 
 /**
- * "사용자 지정 MCP 서버", as Notion's (seen 2026-10-13): the address, looked
+ * "사용자 지정 MCP 서버": the address, looked
  * at as it is typed — a check mark, or a line under it saying what is wrong
  * — then the connection's name and how the server signs in. A server with a
  * sign-in page opens it in a window of its own (or, where windows can't be

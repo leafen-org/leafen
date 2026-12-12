@@ -1,0 +1,42 @@
+{
+  "pages": "ገጾች",
+  "pagesKinds": "እንደ Notion · Confluence · Coda ያሉ መሣሪያዎች",
+  "messenger": "መልእክተኛ",
+  "messengerKinds": "እንደ Slack · Microsoft Teams · Discord ያሉ መሣሪያዎች",
+  "building": "በግንባታ ላይ",
+  "messengerBuilding": "መልእክተኛው እየተሰራ ነው። ዝግጁ ሲሆን እዚህ ይከፈታል።",
+  "opening": "በአሳሽዎ ውስጥ በመክፈት ላይ…",
+  "opened": "በአሳሽዎ ውስጥ ተከፍቷል።",
+  "openFailed": "በአሳሽዎ ውስጥ መክፈት አልተቻለም። እንደገና ይጫኑ።",
+  "serverTitle": "አገልጋይ",
+  "server": {
+    "updateWaits": "አዲስ ስሪት ዝግጁ ነው"
+  },
+  "status": {
+    "ownHere": "ይህ ኮምፒውተር አገልጋዩ ነው · የሚከፍተው ይህ ኮምፒውተር ብቻ ነው",
+    "ownOutside": "ይህ ኮምፒውተር አገልጋዩ ነው · ሌሎች መሣሪያዎች በ{{address}} ይከፍቱታል",
+    "ownAway": "የዚህ ኮምፒውተር አገልጋይ ምላሽ አይሰጥም",
+    "server": "ከ{{server}} ጋር ተገናኝቷል",
+    "serverAway": "{{server}} ምላሽ አይሰጥም። ምላሽ ሲሰጥ መክፈት ይችላሉ።",
+    "thisComputer": "ይህ ኮምፒውተር",
+    "choose": "የሚከፈት አገልጋይ",
+    "addServer": "ሌላ አገልጋይ አክል",
+    "openOwnSpace": "በዚህ ኮምፒውተር ላይ የራሴን ቦታ ክፈት",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} እና 1 ተጨማሪ",
+    "moreWorkspaces_other": "{{names}} እና {{count}} ተጨማሪ"
+  },
+  "preferences": "ይህ ኮምፒውተር",
+  "close": "ዝጋ",
+  "handedOver": {
+    "title": "ገጾች አሁን በአሳሽዎ ይከፈታሉ",
+    "opened_one": "የከፈቱት ትር በአሳሽዎ እንደነበረ ተከፍቷል።",
+    "opened_other": "የከፈቱት {{count}} ትሮች በአሳሽዎ እንደነበሩ ተከፍተዋል።",
+    "unopened_one": "ከዚህ መተግበሪያ የወጣ መለያ ያለው ትር አልተከፈተም።",
+    "unopened_other": "ከዚህ መተግበሪያ የወጡ መለያዎች ያላቸው {{count}} ትሮች አልተከፈቱም።",
+    "left_one": "አገልጋዩ ያልተቀበለው ጽሑፍ ያለው ገጽ በዚህ መሣሪያ ላይ ብቻ ይቆያል።",
+    "left_other": "አገልጋዩ ያልተቀበለው ጽሑፍ ያላቸው {{count}} ገጾች በዚህ መሣሪያ ላይ ብቻ ይቆያሉ።",
+    "noticesMac": "ማሳወቂያዎች በምናሌ አሞሌ ውስጥ ከLeafen መምጣታቸውን ይቀጥላሉ።",
+    "noticesWindows": "ማሳወቂያዎች በተግባር አሞሌ ማሳወቂያ አካባቢ ውስጥ ከLeafen መምጣታቸውን ይቀጥላሉ።"
+  }
+}

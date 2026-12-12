@@ -10,8 +10,8 @@ type MainContentRect = { left: number; top: number; width: number; height: numbe
 // printed under the row's page (app/print.css). The page covering it is the
 // main landmark's own (aria-owns), as a page's body is: drawn over the area
 // from the document's end, a screen reader's "main" held only the route's
-// name, and a row page's properties and body stood outside it — Notion's
-// row page opened whole is in its main, its peeks beside it.
+// name, and a row page's properties and body stood outside it. A row page
+// opened whole is in the main landmark, its peeks beside it.
 export function useMainContentRect(active: boolean, cover?: RefObject<HTMLElement | null>) {
   const [rect, setRect] = useState<MainContentRect | null>(null);
   const coverId = `row-page-over-${useId().replace(/[^\w-]/g, "")}`;

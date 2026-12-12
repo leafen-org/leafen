@@ -15,20 +15,14 @@ function titleHoldsSomeWhole(keywords: SearchKeywords, title: string) {
 /**
  * A result found by a line of its page's body, whose title holds none of the
  * keywords whole, opens at that line's block, chosen, which the server names
- * (workspace_search_block.go), as Notion's opens such a match at "#<block>"
- * with the block chosen (seen 2026-11-11) — a database item's and a
- * template's too, full as its page: Notion's opens an item found by its body
+ * (workspace_search_block.go) at "#<block>"
+ * with the block chosen — a database item's and a
+ * template's too, full as its page: an item found by its body opens
  * at its own address and that block, chosen, whether searched from another
  * page or from its database's table or board with an item open in a side or
- * a center peek (seen 2026-11-22, four times). One whose title holds a
+ * a center peek. One whose title holds a
  * keyword opens at its top, nothing chosen, its line holding them all or not;
- * the last word typed held only as the start of a title's word doesn't count,
- * as Notion's (seen 2026-12-05 in Chrome at 1440, pages and database items,
- * from another page by ⌘K and Return or a press, in four tabs at three
- * times: "quorblen mivtarq" and "snarvik gelptho" opened the pages so titled
- * at their tops and "mivtarq" and "gelptho" at their lines; "plomvary
- * truxelk" the item "… plomvary" at its top and "truxelk" at its line;
- * "gelptho snarv" and "truxelk plomv" at their lines, in two tabs). A
+ * the last word typed held only as the start of a title's word doesn't count. A
  * person's page in People opens as their profile, and a line found in a file
  * block's document opens at that file (hit.file).
  */

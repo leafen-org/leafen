@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { FileUsageReportMaintenanceRun } from "@/fileUsageReportWire.generated";
 import { countText } from "@/lib/i18n";
@@ -16,8 +16,11 @@ import { useSettingsUnsaved } from "./settingsUnsaved";
 import { SettingsSectionTitle } from "@/components/settings/SettingsSectionTitle";
 import { formatFileSize } from "@/components/database/files";
 import { ListNotice } from "./SettingsRowNotice";
+import { ReadAgain } from "@/components/ReadFailed";
+import { isDiagnosticReference, messageWithDiagnosticReference } from "@/lib/diagnosticTrace";
+import { joinSentences } from "@/lib/sentenceGap";
 
-/** A size in the one way the app writes sizes (files.ts, as Notion: KiB, MiB). */
+/** A size in the one way the app writes sizes (files.ts: KiB, MiB). */
 function formatBytes(bytes: number | undefined) {
   return formatFileSize(Number.isFinite(bytes) ? Math.max(0, bytes ?? 0) : 0);
 }
@@ -33,7 +36,7 @@ export function WorkspaceUsageReport({
   session: Session;
   workspace: Workspace;
 }) {
-  const { t } = useTranslation(["workspaceSettingsDialog", "common"]);
+  const { t } = useTranslation(["workspaceSettingsDialog", "common", "productErrors"]);
   const usage = useWorkspaceUsageReport({
     session,
     workspace,
@@ -73,12 +76,18 @@ export function WorkspaceUsageReport({
     setStorageLimitError("");
   }, [usage.organization?.id, usage.organization?.storageLimitBytes]);
 
+  // A cleanup that failed says so under its own button, which the press
+  // keeps in view, with what to do next: try again, and if it fails still,
+  // give the server's administrator the reference its log keeps.
   async function cleanupExpiredUploads() {
     setCleanupError("");
     try {
       const cleanup = await usage.runCleanup();
       if (cleanup.status !== "completed" || cleanup.failedObjects > 0) {
-        setCleanupError(t("errCleanupUploads"));
+        setCleanupError(isDiagnosticReference(cleanup.diagnosticReference)
+          ? messageWithDiagnosticReference(joinSentences([t("errCleanupUploads"), t("cleanupFailedNext")]), cleanup.diagnosticReference,
+            t("productErrors:labels.reference"))
+          : t("errCleanupUploads"));
       }
     } catch (error) {
       if (error instanceof DOMException && error.name === "AbortError") return;
@@ -115,9 +124,9 @@ export function WorkspaceUsageReport({
     <>
       <section id="usage" className={styles.section} aria-label={t("navUsage")} aria-busy={usage.loading || usage.cleanupBusy || usage.storageLimitBusy}>
         <SettingsSectionTitle className={styles.sectionTitle} restates>{t("navUsage")}</SettingsSectionTitle>
-        {storageLimitError || cleanupError ? (
+        {storageLimitError ? (
           <div className={styles.notice} role="alert">
-            {storageLimitError || cleanupError}
+            {storageLimitError}
           </div>
         ) : null}
         {/* A failed read of the report, with a way to read it again. */}
@@ -131,14 +140,14 @@ export function WorkspaceUsageReport({
           <UsageRow label={t("usageStorage")} value={organizationStorageLimit
             ? t("usageOfLimit", { used: formatBytes(organizationReport.totals.activeStorageBytes), limit: formatBytes(organizationStorageLimit) })
             : formatBytes(organizationReport.totals.activeStorageBytes)}
-            description={t("usageOrganizationStorageDescription")} />
-          {organizationStorageState ? (
-            <p className={styles.storageLimitState} role="status" data-storage-limit-state={organizationStorageState.kind}>
-              {organizationStorageState.kind === "reached"
-                ? t("storageLimitReached")
-                : t("storageLimitNear", { remaining: formatBytes(organizationStorageState.remaining) })}
-            </p>
-          ) : null}
+            description={t("usageOrganizationStorageDescription")}
+            note={organizationStorageState ? (
+              <p className={styles.storageLimitState} role="status" data-storage-limit-state={organizationStorageState.kind}>
+                {organizationStorageState.kind === "reached"
+                  ? t("storageLimitReached")
+                  : t("storageLimitNear", { remaining: formatBytes(organizationStorageState.remaining) })}
+              </p>
+            ) : null} />
           <UsageRow label={t("filesTile")} value={String(organizationReport.totals.files)} />
           <UsageRow label={t("workspacesTile")} value={String(organizationReport.workspaceCount)} />
           {canManageOrganizationBilling ? (
@@ -196,6 +205,12 @@ export function WorkspaceUsageReport({
                   })
                   : t("usageNoCleanup")}
               </span>
+              {cleanupError ? (
+                <p className={styles.cleanupFailed} role="alert" data-usage-cleanup-failed>
+                  {cleanupError}{" "}
+                  {usage.cleanupBusy ? null : <ReadAgain onRetry={() => void cleanupExpiredUploads()} />}
+                </p>
+              ) : null}
             </div>
             <button type="button" className={rows.rowButton} onClick={() => void cleanupExpiredUploads()}
               disabled={usage.loading || usage.cleanupBusy || usage.storageLimitBusy}>
@@ -222,12 +237,18 @@ export function WorkspaceUsageReport({
   );
 }
 
-function UsageRow({ label, value, description }: { label: string; value: string; description?: string }) {
+/**
+ * A usage figure's row. A note on it — its limit reached or near — stands
+ * under its words, in the row, so the next row keeps the rows' 24px from it
+ * (2026-12-09: a note between two rows took the next row's gap away).
+ */
+function UsageRow({ label, value, description, note }: { label: string; value: string; description?: string; note?: ReactNode }) {
   return (
     <div className={styles.securityRow}>
       <div className={styles.securityInstruction}>
         <strong>{label}</strong>
         {description ? <span>{description}</span> : null}
+        {note}
       </div>
       <span className={rows.rowValue}>{value}</span>
     </div>

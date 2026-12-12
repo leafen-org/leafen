@@ -44,6 +44,9 @@
   "logOut": "登出",
   "logOutNoEmailTitle": "要在本裝置登出嗎？",
   "logOutNoEmailBody": "這個瀏覽器是此帳號唯一的登入方式：如要再次登入，需要另一台已登入的裝置，或由管理員提供的代碼。你可以先在「設定」→「帳號」中設定密碼或通行金鑰。",
+  "logOutNoEmailBodyApp": "此應用程式是進入此帳號的唯一方式：要再次登入，需要另一台已登入的裝置，或管理員提供的代碼。你可以先在設定 → 帳號中設定密碼或通行金鑰。",
+  "logOutWayBackUnreadBody": "無法連上伺服器，因此無法確認此帳號除了這個瀏覽器之外是否還有其他登入方式。若沒有的話，要再次登入需要另一台已登入的裝置，或管理員提供的代碼。",
+  "logOutWayBackUnreadBodyApp": "無法連線至伺服器，因此無法確認此帳號除了這個應用程式之外是否還有其他登入方式。如果沒有其他方式，就只能透過其他已登入的裝置或管理員提供的代碼重新登入。",
   "remoteSignOutUnresolved": "你已登出本裝置，但伺服器工作階段仍處於開啟狀態。請重新嘗試或聯絡管理員。",
   "retryRemoteSignOut": "重新嘗試",
   "pendingSignOutTitle": "要捨棄未同步的變更嗎？",
@@ -71,6 +74,7 @@
   "quickFind": "快速尋找",
   "shared": "共用",
   "sharedPages": "已分享",
+  "startCollaboration": "開始協作",
   "templates": "範本",
   "trash": "垃圾桶",
   "workspaceActions": "工作空間動作",
@@ -139,7 +143,7 @@
   "searchViews": "搜尋瀏覽模式…",
   "openDatabase": "打開資料庫",
   "profiles": {
-    "addAccount": "新增帳號",
+    "addAccount": "新增其他帳號",
     "thisDevice": "本裝置",
     "openOwnSpace": "在這部電腦上開啟自己的空間",
     "accountOptions": "帳號選項",
@@ -209,6 +213,8 @@
   "membershipAskMessage": "新增訊息",
   "membershipAskReason": "理由（選填）",
   "membershipAskBand": "你是這裡的訪客。成員可以使用整個工作空間。",
+  "membershipAskBandNamed": "你是 {{workspace}} 的訪客。成員可以使用整個工作空間。",
+  "membershipAskBandSend": "要求成員資格",
   "membershipAskSheetTitle": "要求加入{{workspace}}",
   "closeNewMenu": "關閉新增選單",
   "newMenuPage": "頁面",
@@ -254,5 +260,6 @@
   "manualOrderConfirm": "要改用手動排序嗎？",
   "manualOrderConfirmDetail": "你先前在{{section}}設定的手動順序將會消失。",
   "manualOrderConfirmAction": "改以手動方式進行",
-  "githubSupport": "在 GitHub 上支持 Leafen"
+  "githubSupport": "在 GitHub 上支持 Leafen",
+  "workspaceUnread": "無法讀取工作空間"
 }

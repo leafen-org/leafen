@@ -24,15 +24,15 @@ function oneLine(title: string, spans: readonly TextSpan[] | undefined): Draft {
 }
 
 /**
- * A rename box's title, as Notion's rename box (seen 2026-11-10): its words
+ * A rename box's title: its words
  * with their mentions — a page's with its icon, "@〈사람〉" and "@2026년 11월
  * 10일" lighter — a mention closed to its reader as a page's own title says
  * it, the box growing a line for a title that needs one; all chosen as it
  * opens, so typing replaces them, unless it opens with its caret at the end. What is typed keeps the mentions it still
  * holds, written with the title (`onTitleChange`'s spans: an empty list for
  * plain words, none for a title that opened with none and stays plain, which
- * its owner writes as words alone), and the title follows the typing, as
- * Notion's does (its row and the page's title follow each key): each key's
+ * its owner writes as words alone), and the title follows the typing (its
+ * row and the page's title follow each key): each key's
  * words are shown at once (`onTitleShown`, lib/renameShownAtPress.ts) and
  * saved once the typing stops (`onTitleChange`). Enter or Escape ends it
  * (`onDone`, told which), keeping what was typed; `finish` keeps it where
@@ -47,7 +47,7 @@ export function useRenameTitleField({ title, spans, placeholder, className, care
   className?: string;
   /**
    * Where the box opens: its words all chosen, or the caret after them, as
-   * Notion's library opens a row's name (seen 2026-11-11).
+   * the library opens a row's name.
    */
   caret?: "all" | "end";
   /** How what is typed is kept on the device as each key types it; without, it is saved as the typing pauses alone. */
@@ -65,7 +65,7 @@ export function useRenameTitleField({ title, spans, placeholder, className, care
   onDone: (key: "Enter" | "Escape") => void;
 }): { field: ReactElement; finish: () => void } {
   const { t } = useTranslation("pageHeader");
-  // "@" opens the mention menu, as Notion's rename box (2026-11-10), with
+  // "@" opens the mention menu, with
   // what the page's comments mention: dates, people and pages.
   const mentions = useCommentMentionSnapshot();
   const handle = useRef<RichTextCellHandle>(null);
@@ -89,7 +89,7 @@ export function useRenameTitleField({ title, spans, placeholder, className, care
     lastSaved.current = draftKey(next);
     savedOn.current = next;
     const keeping = keptRef.current;
-    // Written as typed, the spaces at its ends too, as Notion keeps them (titleMerge.ts).
+    // Written as typed, the spaces at its ends too (titleMerge.ts).
     if (keeping) typing.send(() => onTitleChange(next.title, spansOf(next)));
     else onTitleChange(next.title, spansOf(next));
   };

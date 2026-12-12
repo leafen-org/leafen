@@ -1,18 +1,16 @@
 /**
- * Where a page dragged from the sidebar over a database's view would go, as
- * Notion's (seen 2026-11-30 in Chrome at 1440 on a table, a list, a board and
- * a gallery, each in two tabs at two times; a gallery on its own page once):
+ * Where a page dragged from the sidebar over a database's view would go:
  * beside a table's or a list's row by its top and foot edges and into that
  * row's page over its middle; on a board, into the card's page over its
  * middle, before or after it by its top or foot; into a gallery card's page
  * anywhere on the card, and beside a card from the room around cards; under
- * the head of a table with rows, first; over "새 페이지" and under a view's
- * last row, last; into a group with nothing in it, its board column or its
- * list or gallery section, with its value. Over an empty table body, last;
- * over an empty table's head, the database's own place in the page takes it
- * (null here). A line shows where it goes; into a page or an empty group,
- * that is tinted. Seen only once: an empty list or gallery section, and an
- * empty filtered table's body and head.
+ * the head of a table with rows, first; over "새 페이지" and under a view's last
+ * row, last; into a group with nothing in it, its board column or its list or
+ * gallery section, with its value. Over an empty table body, last; over an
+ * empty table's head, the database's own place in the page takes it (null
+ * here). A line shows where it goes; into a page or an empty group, that is
+ * tinted. Seen only once: an empty list or gallery section, and an empty
+ * filtered table's body and head.
  */
 export type RowLanding = {
   /** The row it goes beside or into; none: last (of its group). */

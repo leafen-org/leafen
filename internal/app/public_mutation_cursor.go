@@ -15,9 +15,11 @@ type publicMutationPermissionCursor struct {
 	PrincipalID string `json:"u"`
 	WorkspaceID string `json:"w"`
 	PageID      string `json:"p"`
-	Revision    int    `json:"r"`
-	CreatedAt   int64  `json:"c"`
-	ID          string `json:"i"`
+	// A database's own shares, listed in its share window, name it.
+	DatabaseID string `json:"d,omitempty"`
+	Revision   int    `json:"r"`
+	CreatedAt  int64  `json:"c"`
+	ID         string `json:"i"`
 }
 
 type publicMutationPrincipalCursor struct {
@@ -45,7 +47,7 @@ func encodePublicMutationPermissionCursor(cursor publicMutationPermissionCursor)
 }
 
 func decodePublicMutationPermissionCursor(
-	raw, principalID, workspaceID, pageID string, revision int,
+	raw, principalID, workspaceID, pageID, databaseID string, revision int,
 ) (publicMutationPermissionCursor, error) {
 	if raw == "" {
 		return publicMutationPermissionCursor{}, nil
@@ -60,7 +62,8 @@ func decodePublicMutationPermissionCursor(
 	cursor := publicMutationPermissionCursor{}
 	if json.Unmarshal(payload, &cursor) != nil ||
 		cursor.Version != publicMutationPermissionCursorVersion || cursor.PrincipalID != principalID ||
-		cursor.WorkspaceID != workspaceID || cursor.PageID != pageID || cursor.ID == "" || cursor.CreatedAt < 0 {
+		cursor.WorkspaceID != workspaceID || cursor.PageID != pageID || cursor.DatabaseID != databaseID ||
+		cursor.ID == "" || cursor.CreatedAt < 0 {
 		return publicMutationPermissionCursor{}, errPublicMutationCursor
 	}
 	if cursor.Revision != revision {

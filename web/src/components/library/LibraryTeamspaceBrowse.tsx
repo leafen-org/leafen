@@ -10,7 +10,9 @@ import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { teamspaceSecurity, type DialogTeamspace } from "@/components/teamspace/teamspaceDialogModel";
 import { focusOpener } from "@/lib/overlayLayer";
 import { ownWords } from "@/lib/textDirection";
+import type { Page, Session } from "@/types";
 import { LibraryNoResults } from "./LibraryEmpty";
+import { LibraryTeamspaceJoinWindow } from "./LibraryTeamspaceJoinWindow";
 import panelStyles from "./LibraryPanel.module.css";
 import styles from "./LibraryView.module.css";
 import browseStyles from "./LibraryTeamspaces.module.css";
@@ -21,8 +23,7 @@ const GROUP_GUTTER = 24;
  * The teamspaces table's head: name, description, kind and members, each
  * with its filled mark. Grouped, each group draws its own under its name,
  * the joined ones' with the box that chooses them all and the others' without
- * one, as Notion's (its code, read 2026-11-16: the group's body is the head
- * and then its rows).
+ * one: the group's body is the head and then its rows.
  */
 export function LibraryTeamspaceHead({ selectBox }: { selectBox?: ReactNode }) {
   const { t } = useTranslation("library");
@@ -48,8 +49,8 @@ export function LibraryTeamspaceHead({ selectBox }: { selectBox?: ReactNode }) {
 }
 
 /**
- * A fold of the library's teamspaces once there are teamspaces to join, as
- * Notion's (seen 2026-11-12): "▼ 내 팀스페이스" over those the reader is in,
+ * A fold of the library's teamspaces once there are teamspaces to join:
+ * "▼ 내 팀스페이스" over those the reader is in,
  * "▶ 팀스페이스 더 보기" — folded at first — over those they may join. Open,
  * its body (LibraryTeamspaceGroupBody) holds the table's head and its rows.
  */
@@ -71,8 +72,7 @@ export function LibraryTeamspaceGroup({ group, open, onToggle }: { group: "mine"
 }
 
 /**
- * An open group's head and rows, 8px in from the group's name, as Notion's
- * (its code, read 2026-11-16: the body's paddingInlineStart 8 while grouped).
+ * An open group's head and rows, 8px in from the group's name.
  */
 export function LibraryTeamspaceGroupBody({ group, children }: { group: "mine" | "more"; children: ReactNode }) {
   return <div className={browseStyles.groupBody} role="rowgroup" data-library-teamspace-group-body={group}>{children}</div>;
@@ -80,11 +80,11 @@ export function LibraryTeamspaceGroupBody({ group, children }: { group: "mine" |
 
 /**
  * A group of the teamspaces table with no rows to show — the reader's own,
- * or those to join while a search leaves none — as Notion's (its code, read
- * 2026-11-17): under its head, while searching or where the reader may make
- * a teamspace, the band of "검색 초기화" and "+ 새 팀스페이스"; otherwise one
- * row of 12px tertiary words 8px into the name column, "참여한 팀스페이스
- * 없음" for the reader's own and "참여할 팀스페이스 없음" for the others.
+ * or those to join while a search leaves none: under its head, while
+ * searching or where the reader may make a teamspace, the band of "검색
+ * 초기화" and "+ 새 팀스페이스"; otherwise one row of 12px tertiary words 8px
+ * into the name column, "참여한 팀스페이스 없음" for the reader's own and
+ * "참여할 팀스페이스 없음" for the others.
  */
 export function LibraryTeamspaceGroupEmpty({ group, onClearSearch, onNew }: {
   group: "mine" | "more"; onClearSearch?: () => void; onNew?: () => void;
@@ -103,24 +103,29 @@ export function LibraryTeamspaceGroupEmpty({ group, onClearSearch, onNew }: {
 /**
  * A teamspace the reader may join, a row of the table's kind without the
  * handle or the box: its "▶" lists its pages as a joined one's does, and
- * its "⋯" holds Notion's "+ 팀스페이스 참여 · 멤버 보기 · 팀스페이스 복제"
- * (teamspaceMenuRows, seen 2026-11-12), a closed one's "팀스페이스 참여 요청"
- * in place of the join. A touch screen's row has no "⋯",
- * nor a menu from a press, as Notion's phone and iPad (seen 2026-11-16 at
- * 402 and 834); Notion's code (read 2026-11-16) gives every row its "▶".
+ * its "⋯" holds "+ 팀스페이스 참여 · 멤버 보기 · 팀스페이스 복제"
+ * (teamspaceMenuRows), a closed one's "팀스페이스 참여 요청" in place of the
+ * join. A touch screen's row has no "⋯", nor a menu from a press; its name
+ * opens the teamspace's window to join it from (LibraryTeamspaceJoinWindow).
+ * Every row has its "▶".
  */
-export function LibraryTeamspaceBrowseRow({ teamspace, canCreate, expanded, touch, onToggle, onManage, onAct }: {
+export function LibraryTeamspaceBrowseRow({ teamspace, canCreate, expanded, touch, session, pages, onToggle, onManage, onAct }: {
   teamspace: DialogTeamspace; canCreate: boolean;
   /** Its pages are listed under it. */
   expanded: boolean;
   touch: boolean;
+  /** For a touch screen's window: who reads and the workspace's pages. */
+  session: Session;
+  pages: readonly Page[];
   onToggle(): void;
   onManage(teamspaceId: string, invite: boolean): void; onAct(teamspace: DialogTeamspace, action: SidebarTeamspaceAction): void;
 }) {
   const { t } = useTranslation(["sidebar", "teamspaceDialog", "common"]);
   const { t: tl } = useTranslation("library");
   const button = useRef<HTMLButtonElement>(null);
+  const nameButton = useRef<HTMLButtonElement>(null);
   const [menu, setMenu] = useState(false);
+  const [joinWindow, setJoinWindow] = useState(false);
   function close(restoreFocus = true) {
     setMenu(false);
     if (restoreFocus) focusOpener(button.current, { preventScroll: true });
@@ -136,7 +141,12 @@ export function LibraryTeamspaceBrowseRow({ teamspace, canCreate, expanded, touc
           <CaretRightFill aria-hidden="true" />
         </button>
         <span className={browseStyles.glyph} aria-hidden="true">{teamspaceGlyph(teamspace)}</span>
-        <span className={browseStyles.name} {...ownWords()}>{teamspace.name}</span>
+        {touch ? (
+          <button ref={nameButton} type="button" className={`${browseStyles.name} ${browseStyles.nameButton}`} aria-haspopup="dialog"
+            aria-expanded={joinWindow} data-library-teamspace-browse-name {...ownWords()} onClick={() => setJoinWindow((current) => !current)}>
+            {teamspace.name}
+          </button>
+        ) : <span className={browseStyles.name} {...ownWords()}>{teamspace.name}</span>}
         {touch ? null : (
           <button ref={button} type="button" className={`${browseStyles.more} ${menu ? browseStyles.moreOpen : ""}`}
             aria-haspopup="menu" aria-expanded={menu}
@@ -155,11 +165,13 @@ export function LibraryTeamspaceBrowseRow({ teamspace, canCreate, expanded, touc
       {menu && !touch ? createPortal(<SidebarActionMenu button={button} label={menuLabel}
         close={close} contentWidth
         rows={teamspaceMenuRows({ t, teamspace, canCreate, onManage, onAct, close })} />, document.body) : null}
+      {joinWindow && touch ? <LibraryTeamspaceJoinWindow anchor={nameButton} session={session} teamspace={teamspace} pages={pages}
+        onManage={onManage} onClose={() => setJoinWindow(false)} /> : null}
     </div>
   );
 }
 
-/** A teamspace's description in its row of the table, as Notion's library (seen 2026-11-17). */
+/** A teamspace's description in its row of the table. */
 export function LibraryTeamspaceDescription({ teamspace }: { teamspace: Pick<DialogTeamspace, "description"> }) {
   return (
     <span className={`${styles.column} ${browseStyles.description}`} role="cell">

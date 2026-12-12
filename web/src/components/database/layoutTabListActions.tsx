@@ -7,15 +7,14 @@ import { CONTENT_TAB_KEY } from "./pageLayoutTabOrder";
 import { focusPickedViewName } from "./pickedViewName";
 
 /**
- * What a row's "⋯" does in the layout builder's "N개 더 보기", as Notion's
- * (seen 2026-11-24 in Chrome at 640 and 1440, two tabs at two times): the
- * content tab's closes the list and chooses it, its settings open under its
- * pill; a data tab's opens beside it "이름 바꾸기" and "보기 편집" — the
- * list closed, the tab chosen and its view settings open, its name chosen
- * whole for the first — then "보기 복제", the copy joining the end chosen
- * with its settings open and its name chosen, and "보기 삭제", which asks
- * first ("이 보기를 삭제하시겠습니까?" · "보기 제거") and leaves the list open
- * with the first tab chosen, saying "〈name〉 보기 삭제됨".
+ * What a row's "⋯" does in the layout builder's "N개 더 보기": the content
+ * tab's closes the list and chooses it, its settings open under its pill; a
+ * data tab's opens beside it "이름 바꾸기" and "보기 편집" — the list closed, the
+ * tab chosen and its view settings open, its name chosen whole for the
+ * first — then "보기 복제", the copy joining the end chosen with its settings
+ * open and its name chosen, and "보기 삭제", which asks first ("이 보기를
+ * 삭제하시겠습니까?" · "보기 제거") and leaves the list open with the first tab chosen,
+ * saying "〈name〉 보기 삭제됨".
  */
 export function useLayoutTabListActions({ nameOf, onChooseContent, onChoose, onSettings, onTabActions }: {
   nameOf(tabId: string): string;

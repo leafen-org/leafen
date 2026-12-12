@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ফাইল",
+      "insertLabel": "ফাইল",
       "description": "আপলোড করুন বা লিঙ্ক দিয়ে এমবেড করুন"
     },
     "child_database": {

@@ -3,9 +3,9 @@ import type { ImportReferenceMap } from "./importReferences";
 
 /**
  * A callout in an imported HTML document, as an export draws one: Notion's
- * an aside marked data-notion-callout (its icon, color and box, seen
- * 2026-11-13), which Notion's HTML import reads as a callout in any
- * document, and inside an export (Notion's or Leafen's, whose page is an
+ * an aside marked data-notion-callout (its icon, color and box),
+ * read as a callout in any document, and inside an export
+ * (Notion's or Leafen's, whose page is an
  * article holding the page's body) a box of the "callout" class — Notion's
  * figure of earlier exports, Leafen's figure holding a .callout-icon and a
  * .callout-body. Its icon is the emoji, the built-in icon's /icons/ path or

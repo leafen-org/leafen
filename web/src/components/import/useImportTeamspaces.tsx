@@ -14,8 +14,7 @@ const TeamspaceDialog = lazyScreen(() =>
 
 /**
  * The teamspaces an import window's "위치 가져오기" lists, and its "+ 새
- * 팀스페이스" for a reader who may make one there, as Notion's CSV and file
- * import windows (seen 2026-11-19 at 1440, dark): the row opens the window
+ * 팀스페이스" for a reader who may make one there: the row opens the window
  * that makes a teamspace over the import window, and the teamspace made
  * there becomes the import's place, listed with the others; closed without
  * making one, the place stays. One who may put nothing into private pages

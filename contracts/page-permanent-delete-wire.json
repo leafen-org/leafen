@@ -277,6 +277,25 @@
           "jsonName": "requestId",
           "goType": "string",
           "tsType": "string"
+        },
+        {
+          "goName": "ExpectedAuthorityRevision",
+          "jsonName": "expectedAuthorityRevision",
+          "goType": "int",
+          "tsType": "number",
+          "optional": true
+        }
+      ]
+    },
+    {
+      "goName": "pageDeletedPagePurgeInput",
+      "tsName": "PageDeletedPagePurgeInput",
+      "fields": [
+        {
+          "goName": "RequestID",
+          "jsonName": "requestId",
+          "goType": "string",
+          "tsType": "string"
         }
       ]
     },
@@ -498,8 +517,7 @@
           "goName": "TitleSpans",
           "jsonName": "titleSpans",
           "goType": "[]graphTextSpan",
-          "tsType": "import(\"./lib/modelTypes/content\").TextSpan[]",
-          "optional": true
+          "tsType": "import(\"./lib/modelTypes/content\").TextSpan[]"
         },
         {
           "goName": "Icon",
@@ -1029,6 +1047,11 @@
     {
       "table": "leafen_database_visits",
       "key": "container_id",
+      "disposition": "sqlite_cascade"
+    },
+    {
+      "table": "leafen_form_visits",
+      "key": "view_id",
       "disposition": "sqlite_cascade"
     },
     {

@@ -1,9 +1,8 @@
-/* The page a workspace update names (ActivityTarget), as Notion's link
-   (seen 2026-11-15): 1px about it, its icon box 18px wide and tall,
+/* The page a workspace update names (ActivityTarget): 1px about it, its icon box 18px wide and tall,
    standing on the text's top, its emoji the box's share (PageIconGlyph
-   emojiBox, as Notion's record icon: 12.6 or 16.2), 2px and a space
+   emojiBox: 12.6 or 16.2), 2px and a space
    before the name, and 3px after a name that has an icon before it. A
-   pointer on it lays the hover's ground under it, square (2026-11-16). */
+   pointer on it lays the hover's ground under it, square. */
 .target {
   padding: 1px;
   color: inherit;

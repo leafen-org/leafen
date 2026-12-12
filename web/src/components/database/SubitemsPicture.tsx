@@ -10,18 +10,17 @@ export type SubitemsPictureRow = {
 };
 
 /**
- * A sub-items setting's picture, as Notion's (seen 2026-11-03): a white
- * framed box 9 in above and below, of 24px rows 8 in from its sides — a
- * 24×20 toggle, 12 further in for a sub-item and turned down when open,
- * then 🐔 for a top row or 🐣 for a sub-item 5 before its 12px/500 name;
- * rows the filter leaves out at half strength under the filter's blue pill.
- * A merged list has no toggles, its rows 22 high, a parent's sub-items
- * counted after its name and a sub-item's parent property named after its
- * own (seen 2026-11-11).
+ * A sub-items setting's picture: a white framed box 9 in above and below,
+ * of 24px rows 8 in from its sides — a 24×20 toggle, 12 further in for a
+ * sub-item and turned down when open, then 🐔 for a top row or 🐣 for a
+ * sub-item 5 before its 12px/500 name; rows the filter leaves out at half
+ * strength under the filter's blue pill. A merged list has no toggles, its
+ * rows 22 high, a parent's sub-items counted after its name and a
+ * sub-item's parent property named after its own.
  */
 export function SubitemsPicture({ rows, pill, toggles = true, display, slots = rows.length }: {
   rows: readonly SubitemsPictureRow[]; pill?: string; toggles?: boolean;
-  /** The rows its box keeps room for, the most any choice draws, so it keeps its height as Notion's (seen 2026-11-11). */
+  /** The rows its box keeps room for, the most any choice draws, so it keeps its height. */
   slots?: number;
   /** The display option's picture, 2 further in than the filter's. */
   display?: boolean;
@@ -47,7 +46,7 @@ export function SubitemsPicture({ rows, pill, toggles = true, display, slots = r
 
 /**
  * A board's picture: a card naming its sub-items under its title, then a
- * person and a status, as Notion's (seen 2026-11-03).
+ * person and a status.
  */
 export function SubitemsCardPicture({ parent, child, person, status }: { parent: string; child: (number: number) => string; person: string; status: string }) {
   return (

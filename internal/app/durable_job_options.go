@@ -40,9 +40,12 @@ func durableJobWithoutContent(app core.App, jobID string) (bool, error) {
 }
 
 // pageDuplicationPayload is a page duplication's job payload: whether it
-// leaves database rows behind and the placeholder its copy's block replaces.
-func pageDuplicationPayload(withoutContent bool, placeholderID, teamspaceID string, private, quietMentions bool) string {
-	payload := map[string]any{}
+// leaves database rows behind, the placeholder its copy's block replaces, and
+// the connection its call came through, which its writes name
+// (durable_job_connection.go).
+func pageDuplicationPayload(withoutContent bool, placeholderID, teamspaceID string, private, quietMentions bool,
+	connection pageHistoryConnection) string {
+	payload := withJobConnection(connection, map[string]any{})
 	if quietMentions {
 		payload["quietMentions"] = true
 	}
@@ -63,8 +66,7 @@ func pageDuplicationPayload(withoutContent bool, placeholderID, teamspaceID stri
 }
 
 // pageDuplicationQuietMentions says whether the copy's mentions tell nobody,
-// as a connection's copy doesn't in Notion; one made in the app does (seen
-// 2026-11-05).
+// as a connection's copy's don't; one made in the app does.
 func pageDuplicationQuietMentions(app core.App, jobID string) (bool, error) {
 	raw := ""
 	if err := app.DB().NewQuery(`SELECT [[payload_json]] FROM {{leafen_jobs}} WHERE [[id]]={:id}`).

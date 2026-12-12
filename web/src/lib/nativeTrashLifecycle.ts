@@ -2,6 +2,8 @@ import {
   pagePermanentDeleteErrorCodes,
   type PagePermanentDeleteResponse,
 } from "@/pagePermanentDeleteWire.generated";
+import { LeafenApiError } from "@/apiTransport";
+import { requestUnanswered, serverMayAnswerAgain } from "./unansweredRequests";
 
 export const nativeTrashLifecycleErrorCodes = {
   responseInvalid: "LEAFEN_TRASH_LIFECYCLE_RESPONSE_INVALID",
@@ -35,6 +37,42 @@ function assertNotAborted(signal?: AbortSignal) {
   if (signal?.aborted) throw abortError();
 }
 
+/**
+ * Whether a deletion for good went unanswered (requestUnanswered). The
+ * server may have done it: it holds the page's 30 days once asked
+ * (2026-12-09: the server stopped a second after the press had held the
+ * page, and the trash said it couldn't delete it).
+ */
+export function deletionUnanswered(error: unknown) {
+  return requestUnanswered(error);
+}
+
+/**
+ * Sends a deletion for good until the server answers it, never saying it
+ * failed for an answer that didn't come (deletionUnanswered): it is sent
+ * again once the server may answer, and its answer said then. The server
+ * answers one it took with the same request ID as it did (a page's); one it
+ * can't tell from a new one (a row's, a database's) it finds gone, which
+ * then is the deletion done with the first, ending it with no answer
+ * (undefined). The wait goes until the server answers or the signal aborts:
+ * the screen meanwhile says the deletion is under way (useDeletionUnderWay),
+ * and the connection's notice that it is lost.
+ */
+export async function sendUntilAnswered<Answer>(send: () => Promise<Answer>, signal?: AbortSignal): Promise<Answer | undefined> {
+  let unanswered = false;
+  for (;;) {
+    try {
+      return await send();
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      if (unanswered && error instanceof LeafenApiError && error.status === 404) return undefined;
+      if (!deletionUnanswered(error)) throw error;
+    }
+    unanswered = true;
+    await serverMayAnswerAgain(signal, abortError);
+  }
+}
+
 const deletePhases = ["discovering", "authorizing", "cleaning", "publishing", "completed"];
 
 export async function drainPagePermanentDelete({
@@ -56,8 +94,11 @@ export async function drainPagePermanentDelete({
   let previousPhase = -1;
   for (;;) {
     assertNotAborted(signal);
-    const response = await request({ requestId }, signal);
+    // Asked again with the same request ID, the server answers the deletion
+    // it took (page_permanent_delete_storage.go).
+    const response = await sendUntilAnswered(() => request({ requestId }, signal), signal);
     assertNotAborted(signal);
+    if (!response) throw responseError();
     const phase = deletePhases.indexOf(response.phase);
     const progress = response.progress;
     if (

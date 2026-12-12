@@ -1,10 +1,9 @@
-/* The inbox's rows, as Notion's (seen 2026-10-07). */
+/* The inbox's rows. */
 
 /* An empty list's mark and words, in the middle of the whole panel under its
-   head, the list's foot room too: 32px mark, 6px, then the words, as
-   Notion's (seen 2026-11-13). Notion wraps them 32px in from each edge; the
-   wider bundled Noto Sans KR broke its one-line
-   "보관된 알림을 보려면 …" there, so they run to the list's own edges. */
+   head, the list's foot room too: 32px mark, 6px, then the words. They run
+   to the list's own edges: wrapped 32px in from each, the wider bundled Noto
+   Sans KR broke the one-line "보관된 알림을 보려면 …". */
 .empty {
   display: flex;
   flex-direction: column;
@@ -28,7 +27,7 @@
 }
 
 /* With every type turned off: a 500 title, its note 2px under it, then
-   "모든 유형 표시" 20px under that, outlined, 28px (Notion's, seen 2026-11-13). */
+   "모든 유형 표시" 20px under that, outlined, 28px. */
 .emptyTitle {
   font-weight: 500;
 }
@@ -99,8 +98,7 @@
   margin-top: 8px;
 }
 
-/* "오늘"·"이번 주"·"이전" in Notion's group gray (seen 2026-10-27: light
-   rgb(145,145,142), dark rgb(155,155,155) — a gray of its own, no text token). */
+/* "오늘"·"이번 주"·"이전" in the group gray. */
 .sectionLabel {
   display: flex;
   align-items: center;
@@ -192,8 +190,8 @@
   font-weight: 500;
 }
 
-/* A workspace update names other people and integrations in 600, as
-   Notion's (seen 2026-11-06); a notification's line stays 500. */
+/* A workspace update names other people and integrations in 600; a
+   notification's line stays 500. */
 .activityName {
   font-weight: 600;
 }
@@ -206,7 +204,7 @@
   height: 21px;
 }
 
-/* Notion's time is the faint text color (light rgb(161,158,153), dark rgb(125,122,117); 2026-10-27). */
+/* The time is the faint text color (light rgb(161,158,153), dark rgb(125,122,117)). */
 .time {
   color: var(--text-tertiary);
   font-size: 12px;
@@ -214,7 +212,7 @@
   white-space: nowrap;
 }
 
-/* Without the dot the time keeps a little more room at the right, as Notion's. */
+/* Without the dot the time keeps a little more room at the right. */
 .time:last-child {
   margin-inline-end: 4px;
 }
@@ -233,9 +231,9 @@
   overflow-wrap: anywhere;
 }
 
-/* On hover, a small group of buttons at the row's top right: Notion's
-   butGroBac in a 1px borPri line with a faint shadow, 10px in from the
-   row's top and right (seen 2026-11-06). */
+/* On hover, a small group of buttons at the row's top right: the
+   button group ground in a 1px primary border line with a faint shadow, 10px in from the
+   row's top and right. */
 .tools {
   position: absolute;
   top: 10px;
@@ -249,17 +247,16 @@
   box-shadow: 0 2px 4px rgb(22 29 27 / 2%);
 }
 
-/* Under the pointer, or with the keyboard's focus in the row: a pressed
-   button doesn't keep them up once the pointer leaves, as Notion's (seen
-   2026-11-06). */
+/* Under the pointer, the keys' focus in the row, or its bell's menu open (the menu hangs from the bell as the pointer
+   goes into it); a pressed button alone doesn't keep them once the pointer leaves. */
 .row:hover .tools,
-.row[data-keys-within] .tools {
+.row[data-keys-within] .tools,
+.row[data-menu-open] .tools {
   display: flex;
 }
 
 /* On a touch screen there is no hover: the buttons stay under the row's
-   text, 30px with 22px icons from 46px in, as Notion's mobile web inbox
-   (seen 2026-10-27); a phone shows none, as Notion's Android app
+   text, 30px with 22px icons from 46px in; a phone shows none
    (InboxRowTouch.module.css). The row is 8px in already. */
 :global([data-touch="true"]) .tools,
 :global([data-touch="true"]) .row:focus-within .tools {
@@ -293,7 +290,7 @@
   min-height: 0;
   padding: 0;
   border-radius: 4px;
-  /* Notion's row tools are icoSec, light and dark (seen 2026-10-27). */
+  /* The row tools are the secondary icon colour, light and dark. */
   color: var(--icon-secondary);
 }
 
@@ -331,9 +328,9 @@
   opacity: 0.5;
 }
 
-/* An automation's "1개 보기", as Notion's (seen 2026-10-24): 16px under its
-   message and 16px over the row's end, 24px, 14px/500, a faint 1px line
-   round it, nothing behind it; the message's lines are 20px. */
+/* An automation's "1개 보기": 16px under its message and 16px over the row's
+   end, 24px, 14px/500, a faint 1px line round it, nothing behind it; the
+   message's lines are 20px. */
 .viewPagesActions {
   display: flex;
   padding-block: 8px 16px;
@@ -364,8 +361,7 @@
   font-size: 12px;
 }
 
-/* An access request under its sentence, as Notion's inbox row (seen
-   2026-11-09): 9px under the text, the warning box 4px round with 5/8px in,
+/* An access request under its sentence: 9px under the text, the warning box 4px round with 5/8px in,
    12/16px in the palette's yellow and 13px over the buttons; the buttons 24px,
    6px round and 6px apart, 14px/500 — the role and "승인" in a 1px line,
    "거부" plain — and the row's 8px under them. Once decided, a 14/21px line in
@@ -417,7 +413,7 @@
   border: 1px solid var(--button-outline);
 }
 
-/* The name's trailing space and 1px keep the chevron Notion's 4px off. */
+/* The name's trailing space and 1px keep the chevron 4px off. */
 .requestRole [data-share-permission-root] > button {
   gap: 1px;
   border: 1px solid var(--button-outline);
@@ -456,7 +452,7 @@
   color: var(--c-accent-red);
 }
 
-/* Where it is, as Notion's (seen 2026-11-13): "·" and each "/" 4px apart from
+/* Where it is: "·" and each "/" 4px apart from
    the names, the names whole and the line cut where it ends. */
 .activityPlace { display: flex; min-width: 0; overflow: hidden; }
 .activityPlace > * { flex: none; }
@@ -465,9 +461,9 @@
 .activityPlacePiece { color: inherit; }
 .activityContinue { width: 100%; padding: 12px; color: var(--text-secondary); font-size: 12px; }
 
-/* An edit's changed lines under it, as Notion's (seen 2026-10-19): blue on a
+/* An edit's changed lines under it: blue on a
    pale blue band when added, struck and faded under "삭제됨" when deleted. */
-/* Each line a link the line's width, its words 2px past the sentence's and 16px from the end (Notion's, seen 2026-11-16). */
+/* Each line a link the line's width, its words 2px past the sentence's and 16px from the end. */
 .activityChanges:not(:empty) { display: flex; flex-direction: column; align-items: stretch; padding-inline: 54px 16px; }
 .activityChange {
   display: block;
@@ -480,10 +476,10 @@
   text-decoration: none;
   overflow-wrap: anywhere;
 }
-/* A line's band 29px, its words 4px in above and below, 32px apart, as the page's updates tab and Notion's (seen 2026-11-13); its own breaks kept as that tab keeps them. */
+/* A line's band 29px, its words 4px in above and below, 32px apart, as the page's updates tab; its own breaks kept as that tab keeps them. */
 .activityChangeText { display: block; padding-block: 4px; white-space: pre-wrap; }
 .activityChangeText > svg { margin-inline-end: 4px; vertical-align: -2px; }
-/* A line added whole on the faint blue band, words added to a line on Notion's faint blue mark, as the page's updates tab (seen 2026-11-13). */
+/* A line added whole on the faint blue band, words added to a line on a faint blue mark, as the page's updates tab. */
 .activityChange[data-change="added"]:not([data-blank]) .activityChangeText,
 .activityChange:is([data-change="page"], [data-change="database"]) .activityChangeText { background: var(--bg-block-selected); color: var(--c-accent-blue); }
 .activityChange [data-added] { background: var(--action-mark-blue-bg); color: var(--c-accent-blue); }
@@ -499,7 +495,7 @@
 /* A property's name over its value (updates/UpdatePropertyValue); a text's added words marked, a cleared one struck. */
 .activityChangeProperty { display: flex; align-items: center; gap: 6px; padding-top: 7px; margin-bottom: 4px; color: var(--text-tertiary); font-size: 12px; line-height: 1; }
 .activityChangeProperty svg { flex: none; }
-/* Its value's row 24px, the name's and the value's 49px in all, the next property right under it (Notion's, seen 2026-11-13). */
+/* Its value's row 24px, the name's and the value's 49px in all, the next property right under it. */
 .activityChange[data-change="property"],
 .activityChange[data-change="clearedProperty"] { padding-bottom: 0; color: var(--text-default); }
 .activityChange[data-change="property"] .activityChangeText,
@@ -507,8 +503,7 @@
 .activityChange[data-change="clearedProperty"] .activityChangeText { text-decoration: line-through; opacity: .4; }
 .activityChangesRest { margin-top: 10px; color: var(--text-tertiary); font-size: 12px; line-height: 18px; }
 
-/* "✓ 해결" under a notice whose discussion is resolved, faint and small,
-   as Notion's (seen 2026-11-06). */
+/* "✓ 해결" under a notice whose discussion is resolved, faint and small. */
 .resolved {
   display: inline-flex;
   align-items: center;
@@ -525,7 +520,7 @@
 
 /* Comments on two discussions or more say how many, 6px under the words: a
    16px bubble (faint icon colour) 4px before "토론 N건", 12px/16 in the faint
-   text colour, as Notion's (seen 2026-11-11; icoTer bubble 2026-11-17). */
+   text colour. */
 .discussionCount {
   display: inline-flex;
   align-items: center;
@@ -541,14 +536,13 @@
   color: var(--icon-tertiary);
 }
 
-/* The reader's own mention in a comment's line, as Notion's inbox marks it
-   (seen 2026-11-06: #cb9434 in both themes, its "@" at 60%). */
+/* The reader's own mention in a comment's line. */
 .readerMention {
   color: var(--c-yellow);
 }
 
 /* A person property's line: its kind's icon 6px before its name, the
-   people after it each with a fainter "@" (Notion's, seen 2026-11-09). */
+   people after it each with a fainter "@". */
 .propertyName {
   display: inline-flex;
   align-items: baseline;
@@ -575,8 +569,7 @@
 }
 
 /* A mention of a page closed to the reader keeps the line's gray, its eye
-   and "사용 권한 없음" in medium weight over the underline, as Notion's
-   inbox draws it (seen 2026-11-09, a guest: rgb(173,169,163) in dark). */
+   and "사용 권한 없음" in medium weight over the underline. */
 .preview [data-mention][data-mention-unavailable] {
   color: inherit;
 }

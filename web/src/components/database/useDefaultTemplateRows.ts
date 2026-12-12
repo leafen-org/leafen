@@ -16,9 +16,9 @@ import { newPageTemplate, viewDefaultTemplate, type NamedPageTemplate } from "./
 
 /**
  * The template a row made in place in the view starts from, as the database's
- * toolbar offers its templates: a card being made shows its icon before its
- * row has it, as Notion's board shows the task tracker's ✅ on "+ 새 작업"'s
- * card and on the next one Enter opens (seen 2026-11-08). None: the empty page.
+ * toolbar offers its templates: a card being made shows its icon before its row
+ * has it, as a board shows the task tracker's ✅ on "+ 새 작업"'s card and
+ * on the next one Enter opens. None: the empty page.
  */
 export function useNewRowTemplate(dataSourceId: string, view: Pick<GraphView, "config">) {
   const templates = useDatabaseTemplates(dataSourceId);
@@ -29,13 +29,11 @@ export function useNewRowTemplate(dataSourceId: string, view: Pick<GraphView, "c
  * Draws a row made here from one of its database's templates as the server
  * filled it, once it made it — the fill goes with the row's making
  * (madeFromTemplate, rowTemplateHere.ts) — and does not hold the row up
- * meanwhile: it opens and takes typing at once, however the network is
- * (2026-11-12: on a stalled network a new row waited for its template, its
- * page never opened and what was typed in it was lost). The server fills the
- * values and icon the row leaves empty and puts the template's body after
- * the row's own, unless the row took it copied here (`made.copied`); here
- * the row takes the values and icon it still leaves empty, so what was
- * typed meanwhile stays.
+ * meanwhile: it opens and takes typing at once, however the network is. The
+ * server fills the values and icon the row leaves empty and puts the
+ * template's body after the row's own, unless the row took it copied here
+ * (`made.copied`); here the row takes the values and icon it still leaves
+ * empty, so what was typed meanwhile stays.
  */
 export function fillRowFromTemplate(session: Session, row: GraphRow, templateId: string, publish: (filled: GraphRow) => void,
   shown: (rowId: string) => GraphRow | undefined, failed: ((error: unknown) => void) | undefined,
@@ -107,14 +105,13 @@ export async function makeRowFrom(start: RowStart | null, make: () => Promise<Gr
 
 /**
  * A row made in place starts from the view's default template, as the
- * toolbar's "새로 만들기" does: Notion's table end and board column "+" do
- * (seen 2026-11-05, the row's title the template's), its row's "+" and a
- * sub-item's "+ 새 하위 항목" too (seen the same day); a form's answer does
- * not. It is made first, so it keeps its place, its group's value and its
- * dates, and comes at once with the template's icon, values and body as
- * read ahead here (rowTemplateHere.ts); the template fills what it leaves
- * empty as the server makes the row, its making naming it (makeRowFrom) —
- * before the toolbar read its templates too, as newPageTemplate names it then.
+ * toolbar's "새로 만들기" does: a table's end and a board column's "+" do, a
+ * row's "+" and a sub-item's "+ 새 하위 항목" too; a form's answer does not. It is
+ * made first, so it keeps its place, its group's value and its dates, and
+ * comes at once with the template's icon, values and body as read ahead here
+ * (rowTemplateHere.ts); the template fills what it leaves empty as the server
+ * makes the row, its making naming it (makeRowFrom) — before the toolbar read
+ * its templates too, as newPageTemplate names it then.
  */
 export function useDefaultTemplateRows({ session, source, view, rows, properties, tableAdapter, boardAdapter, timelineAdapter }: {
   session?: Session | null;
@@ -176,7 +173,7 @@ export function useDefaultTemplateRows({ session, source, view, rows, properties
         createDatedRow: async (...args: Parameters<NativeTimelineProductAdapter["createDatedRow"]>) => {
           const start = startFrom();
           // What the view draws with the row (alongside) goes on with it: left out, its bar's title
-          // drew the whole timeline again after it (2026-11-15: ~20 ms at CPU ×2 inside the press).
+          // drew the whole timeline again after it.
           const [database, view, dayKey, seeds, isCurrent, ...rest] = args;
           return makeRowFrom(start, () => timelineAdapter.createDatedRow(database, view, dayKey, titledSeeds(start, database.id, seeds), isCurrent, ...rest),
             publish, shownRow);

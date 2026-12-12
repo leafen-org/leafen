@@ -11,9 +11,7 @@ export type PageHistoryPageProperties = { properties?: readonly PageHistoryPrope
 /**
  * A page's properties as its page shows them, which its version preview
  * draws under its title whoever opened its history — its menu, its updates'
- * "버전 보기", its wiki's updates — as Notion's (seen 2026-11-18 at 1416: a
- * database page's listed, a wiki page's as its bar of Owner, Verification
- * and Tags with "⋯"). They are read once from its page, its first block
+ * "버전 보기", its wiki's updates. They are read once from its page, its first block
  * only (readDatabaseRowPage); what the opener knows stands until then. A
  * page that is no database's page has none.
  */

@@ -1,8 +1,7 @@
-/* A status trigger's ticks (AutomationStatusConditionList.tsx), as Notion's
-   (seen 2026-11-11, 1975px dark): sections 4px in, rows 28 high 1px apart,
-   round 6, their 20px box cell 8px in (16 for an option under its group),
-   the box 14px round 3, blue with a white ✓ or − once ticked; a line 12px in
-   between "모든 옵션" and the groups. */
+/* A status trigger's ticks (AutomationStatusConditionList.tsx): sections 4px
+   in, rows 28 high 1px apart, round 6, their 20px box cell 8px in (16 for an
+   option under its group), the box 14px round 3, blue with a white ✓ or −
+   once ticked; a line 12px in between "모든 옵션" and the groups. */
 .list {
   outline: none;
 }
@@ -70,7 +69,7 @@
   background: var(--accent-blue) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
 }
 
-/* "−", Notion's 7.5 of 16 by 1.5 drawn in 12px. */
+/* "−", 7.5 of 16 by 1.5 drawn in 12px. */
 .dash {
   width: 5.625px;
   height: 1.125px;

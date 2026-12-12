@@ -132,11 +132,12 @@
     "prepare": "Preparar mi bóveda",
     "masterNote": "Tu contraseña maestra es distinta de tu contraseña de Leafen y, si la olvidas, nadie podrá recuperarla.",
     "prepared": "Preparada para {{email}} · hasta {{until}}",
-    "steps": {
-      "item1": "En la pantalla de inicio de sesión de la app de Bitwarden, elige «Autoalojado» e ingresa la dirección del servidor de arriba.",
-      "item2": "En «Crear cuenta», usa este correo electrónico y elige una nueva contraseña maestra.",
+    "signupSteps": {
+      "item1": "Presiona “Crear cuenta en la caja fuerte web” abajo y elige una nueva contraseña maestra para este correo electrónico.",
+      "item2": "En la pantalla de inicio de sesión de la app de Bitwarden, elige “Autoalojado” e ingresa la dirección del servidor de arriba.",
       "item3": "Inicia sesión con ese correo electrónico y esa contraseña maestra."
     },
+    "makeAccount": "Crear cuenta en la caja fuerte web",
     "otherEmail": "Usar otro correo",
     "made_one": "{{email}} · creado el {{date}} · {{count}} elemento",
     "made_many": "{{email}} · creado el {{date}} · {{count}} elementos",
@@ -150,7 +151,7 @@
     "resetWarning": "Todo lo que hay en la caja fuerte se elimina de forma permanente. Usa esto solo si olvidaste tu contraseña maestra.",
     "resetConfirm": "Eliminar",
     "keep": "Mantenerla",
-    "footnote": "Si las aplicaciones de Bitwarden no pueden conectarse, la opción «Abrir sin iniciar sesión» debe estar activada en Configuración → Servidor → Aplicaciones → Uso de la caja fuerte. Un administrador del servidor puede activarla.",
+    "footnote": "Si las apps de Bitwarden no pueden conectarse, “Abrir sin iniciar sesión” debe estar activado en Administración del servidor → Catálogo de apps → Uso de la caja fuerte. Un administrador del servidor puede activarlo.",
     "loading": "Cargando…",
     "noOrganization": "La caja fuerte se usa dentro de una organización; ábrela desde uno de sus espacios de trabajo.",
     "shared": "Cajas fuertes compartidas",
@@ -315,6 +316,7 @@
       "lossKept": "Archivos que Leafen no conserva (SVG, HTML, archivos vacíos)",
       "lossKeptWhy": "No se movió"
     },
+    "obsidianTitle": "Obsidian (Guardado remoto)",
     "obsidianSteps": {
       "item1": "Instala Remotely Save desde los complementos de la comunidad de Obsidian y elige WebDAV como servicio remoto.",
       "item2": "Ingresa la dirección de abajo como dirección del servidor; como usuario y contraseña, los de la contraseña de app; el tipo de autenticación, basic; y en profundidad, “solo admite profundidad 1”.",
@@ -358,6 +360,7 @@
     "unsaved": "Sin guardar",
     "notSaved": "No se pudo guardar",
     "notSavedNotice": "No se pudo guardar el archivo. Inténtalo de nuevo.",
+    "printFailed": "No se pudo imprimir. Reinténtalo.",
     "select": "Seleccionar"
   },
   "hwp-viewer": {
@@ -457,7 +460,7 @@
     "disconnect": "Desconectar",
     "connected": "Conectado con tu correo electrónico y tu token de API.",
     "notConnected": "Conecta tu cuenta con tu correo electrónico y un token de API.",
-    "credentialsOff": "Un administrador debe permitir primero que las personas conecten cuentas a esta app (la configuración de la app en Configuración › Servidor › Apps).",
+    "credentialsOff": "Un administrador tiene que permitir primero que las personas conecten cuentas a esta app (la configuración de la app en Administración del servidor → Catálogo de apps).",
     "credentialsMissing": "Primero, conecta tu cuenta de Confluence.",
     "load": "Mostrar espacios",
     "loadingSpaces": "Leyendo los espacios del sitio…",
@@ -630,11 +633,21 @@
     "printFailed": "No se pudo imprimir",
     "downloadFailed": "No se pudo descargar",
     "openElsewhere": "Los demás archivos se abren desde sus páginas: esta ventana edita el archivo que abriste aquí.",
+    "newElsewhere": "Los documentos nuevos se crean en la Biblioteca de Leafen → Documentos, con “Documento nuevo”: esta ventana edita el archivo que abriste aquí.",
     "exportElsewhere": "Los demás formatos no se pueden exportar desde aquí. Descarga el archivo desde su página o imprímelo para conservarlo como PDF."
   },
   "outsideAddress": {
-    "administrator": "Activa Tailscale (dirección pública gratuita) en Configuración → Servidor → Acceso desde fuera: Leafen obtiene una dirección https y esta cambia a esa.",
-    "member": "Cuando un administrador del servidor active Configuración → Servidor → Acceso desde fuera, Leafen tendrá una dirección https y esta cambiará a esa. Pídeselo.",
+    "administrator": "Activa Tailscale (dirección pública gratuita) en Administración del servidor → Acceso desde fuera: Leafen obtiene una dirección https y esta cambia a esa.",
+    "member": "Cuando un administrador del servidor active Administración del servidor → Acceso desde fuera, Leafen tendrá una dirección https y esta cambiará a esa. Pídeselo.",
     "turnOn": "Activar el acceso desde fuera"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "El archivo está dañado o no es un documento PDF.",
+      "docx": "El archivo está dañado o no es un documento de Word.",
+      "pptx": "El archivo está dañado o no es una presentación de PowerPoint.",
+      "hangul": "El archivo está dañado o no es un documento de Hangul."
+    },
+    "next": "Descárgalo para abrirlo con otra app."
   }
 }

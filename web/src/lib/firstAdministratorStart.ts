@@ -1,13 +1,15 @@
 import { cacheLanguagePreference, resolvedLanguageForPreference } from "@/i18n";
-import { loadAuthenticatedSession } from "@/components/auth/authenticatedModules";
+import { loadSessionWithChooser } from "@/components/auth/authenticatedModules";
 import { saveSession } from "@/lib/authSessionStore";
-import { wakeTabsBehind } from "@/lib/desktopTabs";
+import { desktopLandingHere } from "@/lib/desktopLanding";
 import { markFreshAccount } from "@/lib/freshAccount";
 import { languageChosenAhead } from "@/lib/firstRunLanguage";
+import { firstRunStepsLeft } from "@/lib/firstRunSteps";
 import { newId } from "@/lib/ids";
 import { prepareInitialWorkspace } from "@/lib/initialWorkspaceSetup";
 import { pageHref } from "@/lib/navigation";
-import { replaceRoute } from "@/lib/router";
+import { chooserAtRoot, landsOnChooser, PAGES_PATH } from "@/lib/pagesEntrance";
+import { replaceRoute, routeInfoFromPath } from "@/lib/router";
 import type { Session } from "@/types";
 
 /** Where an account's first language went: its welcome page, or the empty workspace list when none was made. */
@@ -60,32 +62,52 @@ export async function startFirstAdministrator(claimedSession: ClaimedSession, he
   const language = here ? languageChosenAhead() : "";
   const settled = claimed && language ? await settleLanguage(session, language, firstPage ?? "") : null;
   if (here && !settled) markFreshAccount(session.user.id, language);
-  if (await accept(session) && settled) openSettled(settled);
+  if (await accept(session) && settled) openSettled(settled, true);
 }
 
 async function settleLanguage(session: Session, preference: string, firstPage: string): Promise<SettledLanguage | null> {
   try {
-    // The product's code comes meanwhile: the account's steps open on it at
-    // once, with no loading screen between the name and the next step. The
+    // The product's code comes meanwhile, and the service chooser's that a
+    // browser's setup lands on, with the first run's steps left: the next
+    // step opens on them at once, with no loading screen and no bare chooser
+    // between the name and it. The
     // claim made the first workspace where it could (its first page); the
     // screen makes it otherwise ("follow the device" is resolved here).
     const [initial] = await Promise.all([firstPage ? { page: firstPage, restricted: false, joinable: false } : prepareInitialWorkspace({
       session, language: resolvedLanguageForPreference(preference), requestId: newId(),
       signal: new AbortController().signal, isCurrent: () => true,
     }).then((made) => ({ page: made.page?.id ?? null, restricted: made.restricted, joinable: made.joinable })),
-    loadAuthenticatedSession().then((module) => module.preloadAuthenticatedProduct()).catch(() => undefined)]);
+    loadSessionWithChooser().then((module) => module.preloadAuthenticatedProduct()).catch(() => undefined),
+    firstRunStepsLeft(session).catch(() => undefined)]);
     if (!cacheLanguagePreference(session.user.id, preference)) return null;
-    // The app's tabs behind go where this one went, awake.
-    wakeTabsBehind();
     return initial;
   } catch {
     return null;
   }
 }
 
-/** Opens where the account's first language went, but on an invite link's page, which stays to be answered (components/join). */
-export function openSettled(settled: SettledLanguage): void {
-  if (/^\/join\/?$/u.test(window.location.pathname)) return;
-  if (settled.page) replaceRoute(pageHref(settled.page));
-  else if (settled.restricted || settled.joinable) replaceRoute("/");
+/**
+ * Opens where the account's first language went — for an account that came
+ * by no address of its own (the root, the pages' start, Home, a sign-in or
+ * sign-up step's). One that came by a link — a page, an app, settings, an
+ * invite link's page to be answered (components/join) — stays to open as it
+ * asked: its welcome page took the place of an app's or a page's own notice,
+ * which showed only when the link was opened again (2026-12-09). A Mac or
+ * Windows app window stays on its service chooser, and a browser lands on
+ * it after the server's first setup (`firstSetup`) wherever that began, and
+ * otherwise when it came by the root or a sign-in step's address
+ * (lib/pagesEntrance.ts landsOnChooser): the welcome page is where its
+ * "페이지" card opens, when the person presses it — the pages' start page,
+ * which is the first page they made (useStartPage) — not a page the window
+ * was asked to show (lib/desktopLanding.ts). Any other tab at the pages' own
+ * start (their entrance, Home) opens it, as a phone's app, with no chooser, does.
+ */
+export function openSettled(settled: SettledLanguage, firstSetup = false): void {
+  if (desktopLandingHere()) return;
+  const { pathname } = window.location;
+  const asked = routeInfoFromPath(pathname).kind;
+  if (asked !== "home" && asked !== "unknown") return;
+  if (firstSetup ? chooserAtRoot() : landsOnChooser(pathname)) replaceRoute("/");
+  else if (settled.page) replaceRoute(pageHref(settled.page));
+  else if (settled.restricted || settled.joinable) replaceRoute(PAGES_PATH);
 }

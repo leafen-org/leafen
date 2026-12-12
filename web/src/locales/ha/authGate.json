@@ -93,7 +93,7 @@
   "setupTitle": "Barka da zuwa Leafen",
   "setupBody": "Zaɓi sunanku kuma kun shiga. Ku ne na farko a nan, don haka ku ke kula da wannan Leafen.",
   "setupBodyCode": "Zaɓi sunan ku, saka lambar saiti, kun shiga. Ku ne na farko a nan, don haka ku ke kula da wannan Leafen.",
-  "setupBackupsOff": "Kwafin ajiya da aka tsara a kashe su a yanzu: da zarar kun shiga, ku kunna su a Saituna → Uwar garken → Ajiya.",
+  "setupBackupsOff": "Ajiyar da aka tsara a kashe take a yanzu: da zarar ka shiga, kunna ta a Admin na sabar → Ajiya.",
   "setupCode": "Lambar saiti",
   "setupCodeRequired": "Shigar da lambar saitin.",
   "setupCta": "Ci gaba",
@@ -107,6 +107,13 @@
   "passwordMismatch": "Kalmomin sirri biyu sun bambanta.",
   "changePasswordCta": "Canza kalmar sirri sannan ku ci gaba",
   "signOutInstead": "Fita",
+  "authorizationFailed": {
+    "title": "Ba a iya haɗa manhaja ba",
+    "client": "Manhajar ba ta aika ID ɗin abokin ciniki ba, ko kuma wanda ba a yi rijista da shi a wannan sabar ba. Sanar da mai haɓaka manhajar.",
+    "redirect": "Adireshin da manhajar ta nemi ta koma ba ya nan ko kuma ba wanda aka yi rijista dominta ba ne. Sanar da mai haɓaka manhajar.",
+    "capacity": "Wannan sabar ba ta da wuri don wata manhajar wakili a yanzu. Sake gwadawa daga baya, ko tambayi mai kula da sabar.",
+    "cancel": "Soke"
+  },
   "notionConsent": {
     "titlePending": "Haɗa manhaja",
     "title": "Haɗa {{client}}",
@@ -195,7 +202,7 @@
     "later": "Daga baya",
     "open": "Buɗe"
   },
-  "serverAdminSeesAll": "Masu gudanar da wannan sabar suna iya ganin komai a cikin sabar.",
+  "serverAdminSeesAll": "Masu kula da wannan sabar suna gudanar da asusu da yadda mutane suke shiga, kuma suna yin ajiyar dukan sabar.",
   "deviceCodeTitle": "Shiga da lamba",
   "deviceCodeHint": "A na'urar da aka shiga, zaɓi sunan wurin aiki a gefen shafin → Ƙara na'ura don samun lamba da QR.",
   "deviceCodeNoDevice": "Babu na'urar da ta shiga?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Sabar za ta buɗe a kan abin da aka dawo da shi lokacin da ta sake farawa. Rufe sabar ko manhajar sannan a sake buɗe ta. Idan ta dawo, wannan burauza za ta shiga a matsayin asusun mai sabar.",
   "setupRestoreManualApp": "Sabar za ta buɗe da abin da aka maido da shi a lokacin da za ta sake farawa. Rufe manhajar kuma sake buɗe ta. Da zarar ta dawo, wannan manhaja za ta shiga a matsayin asusun mai sabar.",
   "setupRestoreClosed": "An riga an saita wannan uwar garke. Shiga.",
+  "setupRestoreRefusedAtStart": "Ba a iya dawo da ajiyar ba: lokacin da sabar ta sake farawa, wannan sigar ba ta iya buɗe bayanan da ajiyar ta ƙunsa ba, don haka ba a dawo da komai ba. Zaɓi wata ajiya, ko saita wannan sabar ba tare da ita ba.",
   "setupRestoreFolderUnreadable": "Ba a iya karanta wannan babban fayil ɗin ba. Duba cikakkiyar hanyarsa.",
   "setupRestoreFolderUnreadableContainer": "An kasa karanta wannan babban fayil. Wannan uwar garke tana aiki a cikin kwantena, don haka ba za ta iya karanta wata hanyar wannan kwamfuta ba. Saka hanyar da ke cikin {{folder}}, wurin da aka ɗora don kwafin ajiya.",
   "setupRestoreFolderUnreadableDevice": "Ba a iya karanta wannan babban fayil ɗin ba. Sake zaɓe shi.",

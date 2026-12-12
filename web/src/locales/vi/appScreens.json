@@ -130,11 +130,12 @@
     "prepare": "Chuẩn bị kho bảo mật",
     "masterNote": "Mật khẩu chính của bạn tách biệt với mật khẩu Leafen của bạn, và nếu bạn quên mật khẩu chính thì không ai có thể khôi phục được.",
     "prepared": "Đã chuẩn bị cho {{email}} · đến {{until}}",
-    "steps": {
-      "item1": "Trên màn hình đăng nhập của ứng dụng Bitwarden, chọn ‘Tự lưu trữ’ và nhập địa chỉ máy chủ ở trên.",
-      "item2": "Trong mục ‘Tạo tài khoản’, dùng email này và chọn một mật khẩu chính mới.",
+    "signupSteps": {
+      "item1": "Nhấn ‘Tạo tài khoản trong kho web’ bên dưới và chọn mật khẩu chính mới cho email này.",
+      "item2": "Trên màn hình đăng nhập của ứng dụng Bitwarden, chọn ‘Tự lưu trữ’ và nhập địa chỉ máy chủ ở trên.",
       "item3": "Đăng nhập bằng email và mật khẩu chính đó."
     },
+    "makeAccount": "Tạo tài khoản trong kho web",
     "otherEmail": "Dùng email khác",
     "made_other": "{{email}} · được tạo {{date}} · {{count}} mục",
     "devices": "Thiết bị",
@@ -146,7 +147,7 @@
     "resetWarning": "Mọi thứ trong kho lưu trữ sẽ bị xóa vĩnh viễn. Chỉ dùng tùy chọn này nếu bạn quên mật khẩu chính.",
     "resetConfirm": "Xóa",
     "keep": "Giữ lại",
-    "footnote": "Nếu ứng dụng Bitwarden không thể kết nối, tùy chọn ‘Mở mà không đăng nhập’ cần được bật trong Cài đặt → Máy chủ → Ứng dụng → Mức sử dụng của kho lưu trữ. Quản trị viên máy chủ có thể bật tùy chọn này.",
+    "footnote": "Nếu ứng dụng Bitwarden không thể kết nối, cần bật ‘Mở mà không đăng nhập’ trong Quản trị máy chủ → Danh mục ứng dụng → Mức sử dụng của kho. Quản trị viên máy chủ có thể bật lên.",
     "loading": "Đang tải...",
     "noOrganization": "Kho lưu trữ được dùng bên trong một tổ chức; hãy mở nó từ một trong các không gian làm việc của tổ chức.",
     "shared": "Kho lưu trữ chia sẻ",
@@ -297,6 +298,7 @@
       "lossKept": "Tệp Leafen không giữ (SVG, HTML, tệp trống)",
       "lossKeptWhy": "Không chuyển"
     },
+    "obsidianTitle": "Obsidian (Lưu từ xa)",
     "obsidianSteps": {
       "item1": "Cài đặt Remotely Save từ plugin cộng đồng của Obsidian và chọn WebDAV làm dịch vụ từ xa.",
       "item2": "Nhập địa chỉ bên dưới vào ô địa chỉ máy chủ, dùng mật khẩu ứng dụng cho tên người dùng và mật khẩu, chọn loại xác thực là basic và độ sâu là ‘chỉ hỗ trợ độ sâu 1’.",
@@ -336,6 +338,7 @@
     "unsaved": "Chưa lưu",
     "notSaved": "Không thể lưu",
     "notSavedNotice": "Không thể lưu tệp. Hãy thử lại.",
+    "printFailed": "Không in được. Hãy thử lại.",
     "select": "Chọn"
   },
   "hwp-viewer": {
@@ -431,7 +434,7 @@
     "disconnect": "Ngắt kết nối",
     "connected": "Đã kết nối bằng email và Token API của bạn.",
     "notConnected": "Kết nối tài khoản của bạn bằng email và Token API.",
-    "credentialsOff": "Quản trị viên phải cho phép mọi người kết nối tài khoản với ứng dụng này trước (phần cài đặt của ứng dụng trong Cài đặt › Máy chủ › Ứng dụng).",
+    "credentialsOff": "Quản trị viên phải cho phép mọi người kết nối tài khoản với ứng dụng này trước (phần cài đặt của ứng dụng trong Quản trị máy chủ → Danh mục ứng dụng).",
     "credentialsMissing": "Hãy kết nối tài khoản Confluence của bạn trước.",
     "load": "Hiển thị không gian",
     "loadingSpaces": "Đang đọc các không gian của trang…",
@@ -586,11 +589,21 @@
     "printFailed": "Không thể in",
     "downloadFailed": "Không thể tải xuống",
     "openElsewhere": "Các tệp khác được mở từ trang của chúng: cửa sổ này chỉnh sửa tệp bạn đã mở tại đây.",
+    "newElsewhere": "Tài liệu mới được tạo trong Thư viện → Tài liệu của Leafen, bằng “Tài liệu mới”: cửa sổ này chỉ chỉnh sửa tệp bạn mở ở đây.",
     "exportElsewhere": "Không thể xuất các định dạng khác từ đây. Hãy tải tệp xuống từ trang chứa tệp hoặc in tệp để giữ dưới dạng PDF."
   },
   "outsideAddress": {
-    "administrator": "Bật Tailscale (địa chỉ công khai miễn phí) trong Cài đặt → Máy chủ → Truy cập từ bên ngoài: Leafen sẽ có một địa chỉ https và địa chỉ này sẽ chuyển sang đó.",
-    "member": "Khi quản trị viên máy chủ bật Cài đặt → Máy chủ → Truy cập từ bên ngoài, Leafen sẽ có một địa chỉ https và địa chỉ này sẽ chuyển sang đó. Hãy yêu cầu họ bật lên.",
+    "administrator": "Bật Tailscale (địa chỉ công khai miễn phí) trong Quản trị máy chủ → Truy cập từ bên ngoài: Leafen sẽ có một địa chỉ https, và địa chỉ này sẽ đổi thành địa chỉ đó.",
+    "member": "Khi quản trị viên máy chủ bật Quản trị máy chủ → Truy cập từ bên ngoài, Leafen sẽ có một địa chỉ https và địa chỉ này sẽ đổi thành địa chỉ đó. Hãy nhờ họ bật.",
     "turnOn": "Bật truy cập từ bên ngoài"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Tệp bị hỏng hoặc không phải là tài liệu PDF.",
+      "docx": "Tệp bị hỏng hoặc không phải là tài liệu Word.",
+      "pptx": "Tệp bị hỏng hoặc không phải là bài thuyết trình PowerPoint.",
+      "hangul": "Tệp bị hỏng hoặc không phải là tài liệu Hangul."
+    },
+    "next": "Tải xuống để mở bằng ứng dụng khác."
   }
 }

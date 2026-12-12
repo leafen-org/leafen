@@ -13,14 +13,14 @@ export type SitePreviewSettings = {
   googleAnalyticsId: string;
   /** Whether search engines may index the site ("검색 엔진 인덱싱"); off at first. */
   allowIndexing: boolean;
-  /** Whether visitors may duplicate its pages ("템플릿으로 복제"); on at first, as Notion's. */
+  /** Whether visitors may duplicate its pages ("템플릿으로 복제"); on at first. */
   allowDuplicate: boolean;
-  /** Whether the site's header shows its share button, as Notion's "공유" switch. */
+  /** Whether the site's header shows its share button. */
   showShare: boolean;
 };
 
 export const SITE_IMAGE_TYPES = "image/png,image/jpeg,image/gif,image/webp";
-// A measurement ID (G-) or a Google tag ID (GT-), as Notion takes either (seen 2026-11-06).
+// A measurement ID (G-) or a Google tag ID (GT-).
 const MEASUREMENT_ID = /^GT?-[A-Z0-9]{4,20}$/u;
 
 export function validGoogleAnalyticsId(value: string) {

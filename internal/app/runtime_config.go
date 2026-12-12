@@ -87,12 +87,20 @@ func readPublicRuntimeConfig(event *core.RequestEvent) error {
 		UnsplashCoverEnabled:   unsplashCoverConfigured(),
 		Map:                    publicRuntimeMap(settings, err == nil),
 		PlaceSearchEnabled:     placeSearchAvailable(event.App, settings, err == nil),
-		SponsorCredits:         publicRuntimeSponsorCredits(event.App, settings, err == nil),
+		// The workspace menu's GitHub line, unless this server turned it off (sponsor_credit.go).
+		GitHubSupportLine: sponsorCreditShown(settings, err == nil),
+		// Where its pages start, which a desktop app signed in to it opens in the browser.
+		PagesEntrance: pagesEntrancePath,
 		Legal: publicRuntimeLegalLinks{
 			SourceURL: upstreamRepositoryURL,
 		},
 	})
 }
+
+// pagesEntrancePath is where the web app's pages start (web/src/lib/pagesEntrance.ts):
+// the root is the service chooser, whose "페이지" card leads here. A server
+// that doesn't say it is one where the root itself opens the pages.
+const pagesEntrancePath = "/pages"
 
 func configuredPublicAppHostname() string {
 	raw := strings.TrimSpace(os.Getenv("LEAFEN_PUBLIC_URL"))

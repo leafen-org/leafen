@@ -99,15 +99,19 @@ func addProductFileUsageReportSources(
 			ContentType: source.ContentType, Size: source.Size,
 			Status: source.Status, CreatedAt: source.CreatedAt,
 		}
-		accumulator.Totals.Files++
+		// What the server holds, finished or not; an upload that hasn't
+		// finished is no file yet: it counts among the uploads under way or
+		// unfinished alone, by the bytes received, so the files, the place
+		// they are used and the storage on one screen agree.
 		accumulator.Totals.Bytes += source.Size
 		bumpProductFileUsageReportStat(accumulator.ByStatus, source.Status, source.Size, false)
-		bumpProductFileUsageReportStat(accumulator.ByScope, "uploads", source.Size, false)
-		bumpProductFileUsageReportStat(
-			accumulator.ByContentType, strings.TrimSpace(source.ContentType), source.Size, true,
-		)
 		switch source.Status {
 		case "uploaded":
+			accumulator.Totals.Files++
+			bumpProductFileUsageReportStat(accumulator.ByScope, "uploads", source.Size, false)
+			bumpProductFileUsageReportStat(
+				accumulator.ByContentType, strings.TrimSpace(source.ContentType), source.Size, true,
+			)
 			accumulator.Totals.UploadedBytes += source.Size
 			accumulator.Totals.ActiveStorageBytes += source.Size
 		case "pending":

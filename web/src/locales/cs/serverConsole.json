@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Uživatelé",
+    "managed": "Spravované účty",
     "email": "Doručování e-mailů",
     "providers": "Registrace a přihlášení",
     "map": "Mapa",
     "updates": "Aktualizace",
     "newVersion": "Dostupná nová verze",
     "data": "Zálohy",
-    "apps": "Aplikace",
+    "apps": "Katalog aplikací",
     "tunnel": "Přístup zvenčí",
     "general": "Obecné",
     "standby": "Pohotovostní server",
-    "restore": "Obnovení a přesun"
+    "restore": "Obnovení a přesun",
+    "services": "Služby"
+  },
+  "page": {
+    "title": "Správa serveru",
+    "back": "Zpět do Leafen",
+    "readFailed": "Nepodařilo se načíst správu serveru.",
+    "unanswered": "Server zatím neodpověděl."
   },
   "email": {
     "title": "Doručování e-mailů přes SMTP",
@@ -207,6 +215,12 @@
     "confirmResetLinkDetail": "Dojde k odhlášení ze všech prohlížečů a aplikací, připojení AI se ukončí a současné heslo přestane platit. Dostanete odkaz, pomocí kterého si mohou zvolit nové heslo.",
     "passwordResetLink": "Ukončili jsme všechna přihlášení a připojení AI účtu {{name}} a vytvořili odkaz pro zvolení nového hesla.",
     "twoStepTurnedOff": "Dvoufázové ověření uživatele {{name}} bylo vypnuto. Pokud tento server odesílá poštu, dostanou o tom e-mail.",
+    "ownerBadge": "Vlastník serveru",
+    "handOnOwnership": "Předat vlastnictví serveru",
+    "confirmHandOnOwnership": "Předat vlastnictví tohoto serveru účtu {{name}}?",
+    "confirmHandOnOwnershipDetail": "Potom už jen nový vlastník přidává a odebírá správce serveru nebo znovu předává vlastnictví. Vy zůstáváte správcem serveru.",
+    "handOnOwnershipAction": "Předat",
+    "ownershipHandedOn": "{{name}} je nyní vlastníkem serveru",
     "deviceCodeRestricted": "Jejich organizace vyžaduje, aby se její lidé přihlašovali heslem a dvoufázovým ověřením, nikoli kódem zařízení. Přihlašují se e-mailem, heslem a kódem dvoufázového ověření; pokud heslo nemají, resetujte ho a pošlete jim odkaz, kde si ho zvolí."
   },
   "backup": {
@@ -286,10 +300,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Naposledy zkontrolováno: {{time}}",
     "dailyCheck": "Denně kontrolovat nové verze",
-    "checkHelp": "Jednou denně zjišťuje, zda se změnily podepsané informace o vydání (nejnovější verze, bezpečnostní příznak, seznam sponzorů), a když ano, stáhne je. Neodesílá žádné informace o pracovním prostoru, účtu ani využití. Sponzorství financují vývoj Leafenu.",
+    "checkHelp": "Jednou denně zjišťuje, zda se změnily podepsané informace o vydání (nejnovější verze, bezpečnostní příznak), a když ano, stáhne je. Neposílají se žádné informace o pracovním prostoru, účtu ani používání.",
     "checkEnvironmentOff": "Kontrolu vypíná proměnná prostředí serveru LEAFEN_UPDATE_CHECK=off, takže se používají pouze informace přiložené k vydání.",
     "sponsor": "Uvedení sponzora",
-    "sponsorHelp": "Zobrazuje na tomto serveru poděkování Leafenu: řádek „Podpořte Leafen na GitHubu“ v nabídce pracovního prostoru každému, dokud na něj jednou neklikne, a sponzory, kteří Leafen financují, všude, kde jim aplikace děkuje. Po vypnutí zde nikdo nevidí ani jedno. Nezaznamenává se, kdo co viděl.",
+    "sponsorHelp": "V menu pracovního prostoru na tomto serveru zobrazuje řádek „Podpořte Leafen na GitHubu“, a to každému, dokud na něj jednou neklikne. Když je vypnuto, nevidí ho tu nikdo. Nezaznamenává se, kdo ho viděl.",
     "sponsorEnvironmentOff": "Pro celý tento server je vypnuto serverovou proměnnou prostředí LEAFEN_SPONSOR_CREDIT=off, takže zůstane vypnuté bez ohledu na to, co říká tento přepínač.",
     "appAutoUpdate": "Automaticky aktualizovat aplikaci Leafen",
     "appAutoUpdateHelp": "Stáhne novější verzi na pozadí, ověří, kdo ji vytvořil, a přepne na ni při restartu aplikace. Kopie dat se zachová a verze, která se nepodaří spustit, se vrátí k předchozí.",
@@ -313,7 +327,10 @@
     "attributionPlaceholder": "Uvedení zdroje vyžadované poskytovatelem dlaždic",
     "attributionUrl": "Odkaz na zdroj",
     "otherServers": "Pro jiný server dlaždic zadejte adresu se zástupnými symboly {z}, {x} a {y} spolu s uvedením zdroje, které vyžaduje jeho poskytovatel.",
-    "outwardOff": "Vnější připojení tohoto serveru jsou vypnutá (Přístup zvenčí), takže mapy vykresluje jen server dlaždic v jeho síti; jinak mapy zobrazují přibalený obrys."
+    "outwardOff": "Vnější připojení tohoto serveru jsou vypnutá (Přístup zvenčí), takže mapy vykresluje jen server dlaždic v jeho síti; jinak mapy zobrazují přibalený obrys.",
+    "tileUrlInvalid": "Zadejte adresu dlaždic začínající http:// nebo https:// a obsahující {z}, {x} a {y}.",
+    "attributionRequired": "Zadejte uvedení zdroje, které poskytovatel dlaždic vyžaduje.",
+    "attributionUrlInvalid": "Zadejte odkaz na zdroj jako adresu začínající http:// nebo https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Tento server běží v kontejneru, kde se žádná složka pro zálohy neuchovává: složka zde zmizí při dalším nasazení serveru, třeba při aktualizaci. Zálohujte raději na server WebDAV nebo do úložiště kompatibilního s S3, případně vytvořte záložní soubor ke stažení.",
@@ -691,6 +708,7 @@
       "permissionAdded": "Nové",
       "permissionsDropped": "Co už nesmí dělat",
       "nameLooksLike": "Název vypadá jako {{name}}. Než ji nainstalujete, přesvědčte se, že opravdu pochází od toho, za koho se vydává.",
+      "makerLooksLike": "Aplikace uvádí jako tvůrce {{name}}, ale nic to nepotvrzuje. Než ji nainstalujete, ověřte, že opravdu pochází od toho, kdo to tvrdí.",
       "leafen": "Leafen",
       "revoked": "Katalog aplikací tuto verzi stáhl, proto ji nelze nainstalovat. Nahrajte jinou verzi. Důvod: {{reason}}",
       "needsLeafen": "Tato aplikace vyžaduje Leafen {{version}} nebo novější, proto ji tento server nemůže nainstalovat.",
@@ -708,12 +726,15 @@
       "showMore_many": "Zobrazit {{count}} dalších",
       "showMore_other": "Zobrazit {{count}} dalších",
       "whoTitle": "Kdo ji může používat",
-      "whoNote": "Toto můžete kdykoli změnit v Nastavení → Server → Aplikace.",
-      "credentialsNote": "Každý je zadá v okně Leafen a aplikace je nikdy neuvidí. Vypněte to nebo je všechny odvolejte v Nastavení → Server → Aplikace.",
+      "whoNote": "Po instalaci ji mohou členové každé organizace používat v rámci výše uvedených oprávnění (hosté ne). Vlastník nebo správci každé organizace ji mohou vypnout v Nastavení → Organizace → Aplikace.",
+      "credentialsNote": "Každý je zadá v okně Leafenu a aplikace je nikdy nevidí. Vypněte tuto možnost nebo je všechny odvolejte v části Správa serveru → Katalog aplikací.",
       "permissionsTitle": "Co aplikace smí dělat",
       "noPermissions": "Nepřistupuje k datům lidí ani k externím adresám",
       "unreviewedWarning": "Věřím tomu, kdo tuto aplikaci vytvořil (žádný katalog aplikací ji nezkontroloval).",
       "acknowledgeFirst": "Chcete-li ji nainstalovat, zaškrtněte níže „Důvěřuji autorovi této aplikace“.",
+      "acknowledgeFirstUpdate": "Pro aktualizaci zaškrtněte níže „Věřím autorovi aplikace“.",
+      "acknowledgeFirstReinstall": "Pro přeinstalaci zaškrtněte níže „Věřím autorovi aplikace“.",
+      "acknowledgeFirstDowngrade": "Pro instalaci starší verze zaškrtněte níže „Věřím autorovi aplikace“.",
       "install": "Nainstalovat",
       "update": "Aktualizovat",
       "permissionsAdded": "Co nově smí dělat",
@@ -734,7 +755,7 @@
       "personAccess_read": "Číst stránky, které uživatel aplikace vidí",
       "personAccess_content": "Číst a upravovat obsah, který uživatel aplikace smí měnit",
       "personAccess_structure": "Měnit stránky, databáze a jejich strukturu v rozsahu, v jakém to uživatel aplikace smí",
-      "personAccess_admin": "Jednat s právy správce, když aplikaci používá správce",
+      "personAccess_admin": "Měnit stránky, databáze a jejich strukturu podle oprávnění osoby, která aplikaci používá, a spravovat nastavení a členy pracovního prostoru, když jej používá jeho vlastník.",
       "directAddress": "Připojit se přímo k {{detail}} a vyměňovat data",
       "relayAddress": "Posílat požadavky na {{detail}} přes tento server",
       "privateNetwork": "Přistupovat k {{detail}} ve vaší privátní síti přes tento server",
@@ -868,7 +889,7 @@
     "strict": {
       "title": "Aplikace se připojují pouze přes tento server",
       "body": "Aplikace se připojují k jiným webům přes tento server, nikdy přímo. Každé připojení se zaznamenává.",
-      "byOrganization": "Nebo pouze pro tyto organizace:"
+      "byOrganization": "Nebo jen pro:"
     },
     "homeScreen": {
       "title": "Aplikace na domovské obrazovce",
@@ -949,7 +970,8 @@
         "realtime": "Zpráva v místnosti",
         "long": "Dlouho běžící",
         "roomLoop": "Smyčka místnosti",
-        "automation": "Automatizace"
+        "automation": "Automatizace",
+        "endpoint": "Koncový bod"
       },
       "status": {
         "ok": "hotovo",
@@ -1001,7 +1023,10 @@
         "default": "Výchozí v aplikaci ({{zone}})",
         "server": "Čas serveru ({{offset}})",
         "eachPerson": "vlastní časové pásmo každého"
-      }
+      },
+      "showLog": "Zobrazit protokol",
+      "hideLog": "Skrýt protokol",
+      "logCut": "Protokol tohoto spuštění dosáhl velikosti, kterou jedno spuštění uchovává; řádky zapsané poté už nebyly uchovány."
     },
     "guests": {
       "open": "Hosté",
@@ -1093,7 +1118,7 @@
         "url": "Adresa",
         "file": "Soubor"
       },
-      "key": "klíč {{fingerprint}}",
+      "key": "Klíč {{fingerprint}}",
       "apps_one": "{{count}} aplikace",
       "apps_few": "{{count}} aplikace",
       "apps_many": "{{count}} aplikace",
@@ -1107,6 +1132,7 @@
       "publicKey": "Klíč od vývojáře katalogu",
       "add": "Přidat",
       "uploadTitle": "Přidat katalog ze souboru (pro server bez internetu)",
+      "uploadReplaces": "Soubor podepsaný klíčem katalogu, který už zde existuje, tento katalog nahradí, místo aby přidal další.",
       "bundleName": "Název katalogu",
       "bundleKey": "Klíč od vývojáře katalogu",
       "bundleFile": "Vybrat soubor katalogu",
@@ -1230,6 +1256,36 @@
       "leftRows": "Řádky, které aplikace vložila do {{name}}: ponechány beze změny",
       "behind": "{{line}} — kde se předchozí aktualizace nedokončila"
     },
+    "agentWords": {
+      "title": "Co se mění v textu pro agenty",
+      "action": {
+        "add": "Nová akce pro agenty: {{name}}",
+        "remove": "Akce, kterou agenti už nedostávají: {{name}}",
+        "name": "Název akce",
+        "description": "{{name}}: popis",
+        "input": "{{name}}: vstup"
+      },
+      "summary": "Shrnutí aplikace",
+      "instructions": "Pokyny pro agenty",
+      "resource": {
+        "add": "Nový zdroj: {{name}}",
+        "remove": "Zdroj odebrán: {{name}}",
+        "name": "Název zdroje",
+        "action": "{{name}}: akce, kterou čte"
+      },
+      "prompt": {
+        "add": "Nový prompt: {{name}}",
+        "remove": "Prompt odebrán: {{name}}",
+        "name": "Název promptu",
+        "template": "{{name}}: znění"
+      },
+      "input": {
+        "added": "nová pole {{names}}",
+        "changed": "změněná pole {{names}}",
+        "removed": "vynechaná pole {{names}}",
+        "form": "stejná pole v jiné podobě"
+      }
+    },
     "people": {
       "open": "Vybraní lidé ({{count}})",
       "title": "Kdo může používat {{name}}",
@@ -1246,6 +1302,8 @@
       "save": "Uložit",
       "choose": "Vybrat lidi",
       "groups": "Skupiny",
+      "groupsNone": "Tato organizace zatím nemá žádné skupiny. Kdo může aplikaci používat, určují skupiny organizace; skupiny pracovního prostoru (Nastavení → Lidé → Skupiny) slouží ke sdílení stránek.",
+      "groupsMake": "Vytvořit skupinu organizace",
       "peopleHeading": "Lidé",
       "groupMembers_one": "{{count}} člověk",
       "groupMembers_few": "{{count}} lidé",
@@ -1280,7 +1338,7 @@
     "personDataFailure_many": "Nepodařilo se dokončit vytváření vlastních dat {{count}} osob pro tuto aplikaci. Bude pokračovat, až aplikaci příště použije každá z nich. Důvod: {{reason}}",
     "personDataFailure_other": "Nepodařilo se dokončit vytváření vlastních dat {{count}} osob pro tuto aplikaci. Bude pokračovat, až aplikaci příště použije každá z nich. Důvod: {{reason}}",
     "policiesTitle": "Zásady aplikací",
-    "nobodyYet": "Tuto aplikaci zatím nikdo nemůže používat. Níže vyberte, kdo ji může používat.",
+    "nobodyYet": "Tuto aplikaci zatím nemůže nikdo používat.",
     "statusHint": {
       "active": "Lidé mohou aplikaci používat.",
       "stopped": "Probíhající práce se dokončí a aplikace se zastaví.",
@@ -1298,7 +1356,9 @@
     "removeConfirmTrash_one": "Aplikace se zastaví a přesune se do koše. Můžete ji obnovit do {{count}} dne.",
     "removeConfirmTrash_few": "Aplikace se zastaví a přesune se do koše. Můžete ji obnovit do {{count}} dnů.",
     "removeConfirmTrash_many": "Aplikace se zastaví a přesune se do koše. Můžete ji obnovit do {{count}} dne.",
-    "removeConfirmTrash_other": "Aplikace se zastaví a přesune se do koše. Můžete ji obnovit do {{count}} dnů."
+    "removeConfirmTrash_other": "Aplikace se zastaví a přesune se do koše. Můžete ji obnovit do {{count}} dnů.",
+    "reachOpen": "Členové všech organizací (ne hosté). Vlastník nebo správci každé organizace ji mohou vypnout v Nastavení → Organizace → Aplikace.",
+    "reachChosen": "Jen organizace, které ji zapnuly: aplikace byla nainstalována předtím, než se nové aplikace otevřely všem organizacím. Vlastník nebo správci organizace ji zapnou v Nastavení → Organizace → Aplikace."
   },
   "placeSearch": {
     "title": "Vyhledávání míst",
@@ -1313,12 +1373,17 @@
     "apiKey": "Klíč API",
     "apiKeyId": "ID klíče API",
     "manual": "Vyhledávání se spustí jen tehdy, když někdo stiskne tlačítko Hledat. Použijte vlastní nebo smluvně zajištěný koncový bod Nominatim/Photon; veřejná služba OSMF Nominatim není podporována. Kakao/NAVER použijí svůj oficiální koncový bod, pokud je adresa prázdná.",
-    "clear": "Odebrat uložené nastavení poskytovatele"
+    "clear": "Odebrat uložené nastavení poskytovatele",
+    "providerRequired": "Zvolte poskytovatele pro vyhledávání míst.",
+    "endpointInvalid": "Zadejte adresu vyhledávání začínající na http:// nebo https://. Kakao a NAVER přijímají pouze https a veřejný OSMF Nominatim nelze použít.",
+    "apiKeyRequired": "Zadejte API klíč od svého poskytovatele.",
+    "apiKeyIdRequired": "Zadejte ID klíče API od svého poskytovatele."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} už na tento server nevede, takže odkazy, pozvánky a QR kódy vytvořené s touto adresou nikam nevedou. Změňte LEAFEN_PUBLIC_URL na adresu, kterou nyní otevíráte tam, kde se server spouští (na Railwayi v proměnných služby), a znovu jej nasaďte.",
     "title": "Přístup zvenčí",
     "meta": "Umožněte lidem a agentům mimo vaši síť (například ChatGPT nebo Claude na webu), aby se k tomuto serveru připojili bez domény, přesměrování portů nebo certifikátu. Zapnout tuto možnost mohou pouze správci.",
+    "metaPhone": "Leafen v tomto telefonu není přístupný zvenčí. Nastavte, jak se tento server připojuje ven.",
     "localOnly": "Leafen na tomto počítači funguje na této adrese jako každý jiný server: připojují se tam zařízení, která přidáte, lidé, které pozvete, a agenti. Přístup je možný jen tehdy, když je tento počítač zapnutý a nespí.",
     "cloudflare": "Rychlý tunel nebo váš vlastní tunel Cloudflare vede provoz přes vaši bezplatnou službu Cloudflare, kde se dešifruje.",
     "tailscale": "Tailscale (bezplatná veřejná adresa)",
@@ -1453,7 +1518,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Neznámá osoba",
-    "back": "Pracovní prostory serveru",
     "owner": "Vlastník {{name}}",
     "members_one": "{{count}} člen",
     "members_few": "{{count}} členové",
@@ -1467,12 +1531,10 @@
     "filesCount_few": "{{count}} soubory",
     "filesCount_many": "{{count}} souboru",
     "filesCount_other": "{{count}} souborů",
-    "notice": "Prohlížíte si to jako správce serveru. Vše, co zde otevřete nebo změníte, se zaznamenává a vlastník tohoto pracovního prostoru to vidí.",
+    "notice": "Stránky a soubory tohoto pracovního prostoru, které jeho vlastníci mohou číst, přesouvat do koše nebo mazat. Soukromé stránky ostatních členů a soubory na nich se nezobrazují. Co zde uděláte, se zaznamenává do protokolu auditu.",
     "tabs": {
       "pages": "Stránky",
-      "files": "Soubory",
-      "public": "Veřejné",
-      "log": "Protokol"
+      "files": "Soubory"
     },
     "failed": "To se nepodařilo.",
     "loadFailed": "Nepodařilo se načíst.",
@@ -1502,7 +1564,8 @@
       "takeOver": "Předat vlastníkovi",
       "takeOverMessage": "Předat {{title}} vlastníkovi pracovního prostoru.",
       "takeOverDetail": "Osoba, které tato stránka patřila, opustila pracovní prostor, takže nikdo nemůže změnit, kdo ji má. Vlastník získá plný přístup a může znovu rozhodnout o jejím sdílení. Všem ostatním zůstává přístup a tato událost se zapíše do níže uvedeného záznamu správce serveru.",
-      "takenOver": "Vlastník má nyní plný přístup k této stránce."
+      "takenOver": "Vlastník má nyní plný přístup k této stránce.",
+      "closed": "K této stránce nemáte vlastní přístup, proto se její obsah nezobrazuje."
     },
     "files": {
       "files": "Soubory",
@@ -1523,15 +1586,6 @@
       "historyOnlyHint": "Tento soubor teď nepoužívá žádná stránka; odkazuje na něj pouze historie verzí stránek. Smazáním se uvolní místo a v těchto verzích se soubor zobrazí jako smazaný.",
       "deleteHistoryOnlyDetail": "Tento soubor uchovává pouze historie verzí stránek. Po smazání ho neotevřou ani tyto verze a tuto akci nelze vrátit zpět."
     },
-    "public": {
-      "sites": "Weby",
-      "forms": "Formuláře",
-      "links": "Odkazy",
-      "disable": "Vypnout",
-      "disableMessage": "Vypnout veřejný přístup k {{title}}?",
-      "disableDetail": "Veřejná adresa okamžitě přestane fungovat.",
-      "empty": "Nic není veřejné"
-    },
     "log": {
       "actions": {
         "browse_pages": "Procházení stránek",
@@ -1546,7 +1600,7 @@
       },
       "empty": "Žádné záznamy",
       "title": "Protokol správce serveru",
-      "description": "Správci serveru vidí všechny pracovní prostory na serveru. Toto je záznam toho, co v tomto pracovním prostoru otevřeli nebo změnili."
+      "description": "Co správci serveru v tomto pracovním prostoru otevřeli nebo změnili, dokud ještě mohli otevřít jeho obsah."
     }
   },
   "replication": {
@@ -1580,7 +1634,7 @@
     "addHelp": "Druhý server Leafen sleduje tento server přes repliku a automaticky převezme provoz, pokud tento přestane odpovídat. Musí mít stejnou nebo novější verzi. Při adrese Tailscale odpovídá server, který provoz převzal, na stejné adrese. Při vlastní doméně namiřte doménu na server, který provoz převzal; u rychlého tunelu se adresa po převzetí změní.",
     "codeLabel": "Připojovací kód",
     "copy": "Kopírovat",
-    "codeHelp": "Vložte ho na druhém serveru v části Nastavení → Server → Pohotovostní server → Stát se pohotovostním serverem. Obsahuje klíče a heslo umístění zálohy: dejte ho pouze správci onoho serveru. Vytvořením nového kódu přestanou platit dřívější kódy, které ještě nebyly použity. Pokud se kód dostal někam, kam neměl, změňte klíče umístění zálohy i tam a nové klíče zadejte v umístění zálohy zde.",
+    "codeHelp": "Vložte ho na druhém serveru v části Správa serveru → Záložní server → Stát se záložním serverem. Obsahuje klíče a heslo úložiště záloh: dejte ho jen správci daného serveru. Vytvořením nového kódu zneplatníte dřívější kódy, které ještě nebyly použity. Pokud se kód dostal někam, kam neměl, změňte tam také klíče úložiště záloh a nové klíče zadejte tady v úložišti záloh.",
     "primaryHelp": "Pokud tento server po dobu 10 sekund nedokáže dosáhnout ani na umístění záloh, ani přímo na záložní server, přestane přijímat změny, dokud se to nepodaří, aby záložní server mohl bezpečně převzít provoz. Dokud na záložní server dosáhne přímo, přijímá je dál.",
     "paused": "Tento server nedosáhne na umístění zálohy, a proto teď nepřijímá změny; pohotovostní server může převzít provoz.",
     "beating": "Sleduje",
@@ -1650,7 +1704,6 @@
     "tunnelToken": "Prochází přes váš vlastní tunel Cloudflare?",
     "tunnelTokenBody": "Vložte token, který Cloudflare pro tento tunel poskytl: Leafen spouští tunel na tomto počítači a znovu ho připojí při každém spuštění serveru.",
     "domainRecommended": "Doporučeno pro firemní a domácí servery",
-    "directHint": "Pro firemní server nebo server, který už má přístup zvenčí (přesměrování portů nebo vlastní doménu), doporučujeme <way>Použít vlastní doménu</way>.",
     "quick": "Vyzkoušet na chvíli bez účtu",
     "quickBody": "Rychlý tunel Cloudflare: adresa se při každém spuštění změní, což přeruší připojené agenty a sdílené odkazy.",
     "later": "Později",
@@ -1780,7 +1833,7 @@
     "confirmQuestion": "Přesunout tento server na nový server?",
     "cancel": "Zrušit",
     "copy": "Kopírovat",
-    "outHelp": "Na novém serveru otevřete Nastavení → Server → Obnova a přesun → Přesunout sem server a vložte sem jeho kód. Nový server musí mít tuto nebo novější verzi.",
+    "outHelp": "Na novém serveru otevřete Správa serveru → Obnovení a přesun → Přesunout server sem a vložte sem jeho kód. Nový server potřebuje tuto verzi nebo novější.",
     "warning": "Od teď tu nikdo nemůže nic měnit a vzdálená adresa se přesune na nový server. Tento server zůstane jen pro čtení a ukazuje tam; „Použít tento server samostatně“ ho obnoví.",
     "copying": "Odesíláme vše na {{address}}… Mezitím tu nikdo nemůže nic měnit.",
     "finishing": "{{address}} ověřuje a obnovuje data; brzy se restartuje s daty tohoto serveru.",
@@ -1795,7 +1848,7 @@
     "inHelp": "Vytvoří kód platný jednu hodinu. Vše na tomto serveru se nahradí obsahem druhého serveru; stávající data zůstanou 7 dní stranou.",
     "inNotEmpty": "Tento server používají další lidé. Celý server lze přesunout jen na server, který zatím nikdo jiný nepoužívá; přesuňte místo toho pracovní prostor.",
     "inCodeLabel": "Kód pro server, který se sem přesune",
-    "inCodeHelp": "Vložte ho na starém serveru v Nastavení → Server → Obnova a přesun → Přesunout tento server, a to před {{time}}. Umožní sem připojit jen ten server: nesdílejte ho.",
+    "inCodeHelp": "Vložte ho na starém serveru v části Správa serveru → Obnovení a přesun → Přesunout tento server, a to ještě před {{time}}. Díky němu se sem může připojit jen tento server: nesdílejte ho.",
     "inStoppedIncomplete": "Příjem se zastavil: ne všechno, co bylo odesláno, dorazilo, nebo to neodpovídá svému seznamu.",
     "inStoppedBusy": "Příjem se zastavil: na tomto serveru probíhala záloha nebo obnovení.",
     "inStoppedFailed": "Příjem se zastavil: tento server nedokázal data, která dorazila, sestavit. Zkontrolujte protokol serveru.",
@@ -1833,6 +1886,7 @@
   },
   "build": {
     "title": "Sestavení",
+    "readFailed": "Nepodařilo se načíst podrobnosti sestavení.",
     "build": "Sestavení",
     "commit": "Commit {{commit}}, vytvořen {{time}}",
     "noCommit": "Toto sestavení neuvádí svůj commit.",
@@ -1859,7 +1913,8 @@
   "outward": {
     "title": "Vnější připojení",
     "switch": "Připojovat se mimo tuto síť",
-    "help": "Server se mimo svou síť připojuje jen kvůli tomu, co uvádí průvodce vlastním hostováním: denní kontrole nové verze a seznamu sponzorů, katalogu aplikací, mapovým dlaždicím v prohlížečích, náhledům odkazů, tunelům a službám, které připojíte. Data pracovního prostoru se do žádného z nich sama neodesílají. V uzavřené síti tuto možnost vypněte: server se pak nedostane za tento počítač a jeho síť; jeho poštovní server, poskytovatel přihlášení a zálohy tam fungují dál.",
+    "help": "Server se připojuje mimo svou síť jen kvůli tomu, co uvádí průvodce pro vlastní hostování: denní kontrola nové verze, katalog aplikací, mapové dlaždice v prohlížečích, náhledy odkazů, tunely a služby, které připojíte. Data pracovního prostoru se do žádné z nich sama neodesílají. V uzavřené síti to vypněte: server pak nebude přistupovat k ničemu mimo tento počítač a jeho síť; jeho poštovní server, poskytovatel přihlášení a zálohy tam budou dál fungovat.",
+    "helpPhone": "Server se připojuje mimo svou síť jen kvůli tomu, co uvádí průvodce pro vlastní hostování: denní kontrola nové verze, mapové dlaždice v prohlížečích, náhledy odkazů a služby, které připojíte. Data pracovního prostoru se do žádné z nich sama neodesílají. V uzavřené síti to vypněte: server pak nebude přistupovat k ničemu mimo tento telefon a jeho síť; jeho poštovní server, poskytovatel přihlášení a zálohy tam budou dál fungovat.",
     "environmentOff": "Vypnuto pro celé nasazení pomocí serverové proměnné prostředí LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1910,5 +1965,24 @@
     "untrusted": "Podpis souboru neodpovídá licenčnímu klíči Leafen. Přidejte soubor přesně tak, jak vám jej Leafen poslal.",
     "unreachable": "Nepodařilo se načíst seznam odvolaných licencí Leafen. Licence zatím platí na základě podpisu.",
     "unreachableOff": "Seznam odvolaných licencí zde nelze načíst: externí připojení jsou vypnutá nebo tato verze neuvádí jeho adresu. Licence platí na základě podpisu."
+  },
+  "services": {
+    "meta": "Služby, které tento server provozuje, každá na jednom řádku. Obsah služby spravují její vlastní správci přímo v této službě.",
+    "state": {
+      "running": "Běží",
+      "other": "Neběží"
+    },
+    "people_one": "{{count}} osoba",
+    "people_few": "{{count}} osoby",
+    "people_many": "{{count}} osoby",
+    "people_other": "{{count}} osob",
+    "storage": "{{size}} uloženo",
+    "open": "Otevřít",
+    "openNamed": "Otevřít {{name}}",
+    "readFailed": "Nepodařilo se načíst služby."
+  },
+  "moved": {
+    "workspacesTitle": "Pracovní prostory",
+    "workspacesBody": "Seznam pracovních prostorů se přesunul do nastavení jednotlivých organizací (Nastavení → Organizace → Pracovní prostory), kde vlastník a správci organizace vidí pracovní prostory své organizace. Pro tento účet tu žádný seznam není."
   }
 }

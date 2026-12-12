@@ -4,6 +4,8 @@
   "addRelationFirst": "Ajoutez d’abord une propriété de relation",
   "choose": "Sélectionner",
   "calculate": "Calculer",
+  "rollupTargetTypeChangedBand": "La propriété agrégée a changé de type. Choisissez à nouveau cette propriété pour corriger.",
+  "rollupTargetTypeChangedTip": "La propriété agrégée a changé de type. Modifiez la propriété pour corriger.",
   "cancelRelationCreation": "Annuler la création de relation",
   "defaultOptionName": "Option",
   "formula": "Formule",

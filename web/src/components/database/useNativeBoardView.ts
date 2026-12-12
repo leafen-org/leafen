@@ -60,8 +60,7 @@ export function useNativeBoardView(input: {
     view,
     properties,
     rows,
-    // Made when a board reads it: a table on the same rows never does
-    // (2026-11-11: 100,000 rows paired by ID for each edit that arrived).
+    // Made when a board reads it: a table on the same rows never does.
     get pagesById() { return rowsById(rows); },
     rowsAreAll: true,
     pagePresentationById: {},

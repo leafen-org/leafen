@@ -2,12 +2,13 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
-import type { AppEvent, AppJobs } from "@/appPlatformWire.generated";
+import type { AppEvent, AppJobs, AppRun } from "@/appPlatformWire.generated";
 import { countText } from "@/lib/i18n";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { appText, listAppApprovals, listAppJobs, listAppRuns, setAppSchedule } from "./administratorAppsApi";
+import { AppRunLog } from "./AppRunLog";
 import { AppScheduleRow } from "./AppScheduleRow";
 import { appEventLabel } from "./appPermissionWords";
 import styles from "./AdministratorApps.module.css";
@@ -19,7 +20,8 @@ import { ReadFailed } from "../ReadFailed";
  * 15): its schedules, each to be turned off or on and given a time zone, the changes it runs on,
  * what waits or failed, its recent runs with their outcome, and its
  * approvals (5) — the latest ones and the hours allowed now. The runs and
- * the approvals go on to the oldest with "더 보기".
+ * the approvals go on to the oldest with "더 보기"; a run that wrote to its
+ * log opens its lines under it (AppRunLog).
  */
 
 // What Leafen itself records of a failed run reads in the person's language;
@@ -56,6 +58,27 @@ function runFailure(error: string, t: TFunction) {
   if (output) return t("apps.jobs.failure.outputTooLarge", { count: Number(output[1]), bytes: output[1] });
   if (error.startsWith("the worker stopped")) return t("apps.jobs.failure.workerStopped");
   return t("apps.jobs.failure.other");
+}
+
+/**
+ * A word a data trigger waits on — a property, an option — as the app's data
+ * calls it in the reader's language (the setup file's names the server sends):
+ * the language's own names, else its primary language's, else English's, else
+ * the word as written ("Status = Done" reads "상태 = 끝남" in Korean).
+ */
+function eventWord(event: AppEvent, word: string, language: string) {
+  const names = event.names;
+  if (!names) return word;
+  const primary = (tag: string) => tag.toLowerCase().split("-")[0] ?? "";
+  const written = primary(event.language ?? "");
+  const want = language.toLowerCase();
+  if (primary(want) === written) return word;
+  for (const candidate of [want, primary(want), "en"]) {
+    if (primary(candidate) === written) continue;
+    const tag = Object.keys(names).find((key) => key.toLowerCase() === candidate);
+    if (tag) return names[tag]?.[word] ?? word;
+  }
+  return word;
 }
 
 export function AppJobsDialog({ session, installId, name, onClose }: {
@@ -125,13 +148,30 @@ export function AppJobsDialog({ session, installId, name, onClose }: {
 
   const when = (at: number) => displayDateTime(at);
   const actionName = (key: string, name: Record<string, string>) => appText(name, i18n.language) || key;
-  // What a data trigger watches, in the filter's words, not its key (2026-11-06).
-  const watched = (event: AppEvent) => (event.where?.length
-    ? event.where.map((condition) => condition.equals !== undefined ? `${condition.property} = ${condition.equals}`
-      : condition.notEquals !== undefined ? `${condition.property} ≠ ${condition.notEquals}`
-        : t(condition.empty ? "apps.jobs.whereEmpty" : "apps.jobs.whereNotEmpty", { property: condition.property })).join(" · ")
-    : (event.properties ?? []).join(", "));
-  const trigger = (value: string) => (["hook", "event", "schedule", "action", "tool", "realtime", "long", "roomLoop", "automation"].includes(value) ? t(`apps.jobs.trigger.${value}`) : value);
+  // What a data trigger watches, in the filter's words, not its key, as the
+  // workspace names them in the reader's language.
+  const watched = (event: AppEvent) => {
+    const word = (text: string) => eventWord(event, text, i18n.language);
+    return event.where?.length
+      ? event.where.map((condition) => condition.equals !== undefined ? `${word(condition.property)} = ${word(condition.equals)}`
+        : condition.notEquals !== undefined ? `${word(condition.property)} ≠ ${word(condition.notEquals)}`
+          : t(condition.empty ? "apps.jobs.whereEmpty" : "apps.jobs.whereNotEmpty", { property: word(condition.property) })).join(" · ")
+      : (event.properties ?? []).map(word).join(", ");
+  };
+  const trigger = (value: string) => (["hook", "event", "schedule", "action", "tool", "realtime", "long", "roomLoop", "automation", "endpoint"]
+    .includes(value) ? t(`apps.jobs.trigger.${value}`) : value);
+  // A run by what started it, as the app's screens name it: the action,
+  // schedule, webhook, endpoint (with the method it answered) or guest room's
+  // name, a data trigger by what it watches, else its key.
+  const runName = (run: AppRun) => {
+    const event = run.trigger === "event" ? jobs?.events.find(({ key }) => key === run.ref) : undefined;
+    const named = appText(run.name ?? {}, i18n.language) || (event ? watched(event) : "");
+    if (run.trigger === "endpoint") {
+      const [key = "", method = ""] = run.ref.split(" ");
+      return [named || key, method].filter(Boolean).join(" ");
+    }
+    return named || run.ref || run.function;
+  };
   return createPortal(
     <div ref={overlayRef} className={styles.overlay} style={{ zIndex }} data-app-jobs>
       <Backdrop className={styles.backdrop} disabled={busy} onClick={onClose} />
@@ -172,10 +212,11 @@ export function AppJobsDialog({ session, installId, name, onClose }: {
               <ul className={styles.runList} data-app-runs>
                 {jobs.runs.map((run) => (
                   <li key={run.id} data-status={run.status}>
-                    <span>{[when(run.created), trigger(run.trigger), appText(run.name ?? {}, i18n.language) || run.ref || run.function,
+                    <span>{[when(run.created), trigger(run.trigger), runName(run),
                       t(`apps.jobs.status.${run.status}`, { defaultValue: run.status }),
                       runDuration(run.durationMs, t)].join(" · ")}</span>
                     {run.error && run.status !== "halted" ? <span className={styles.runError}>{runFailure(run.error, t)}</span> : null}
+                    {run.hasLog ? <AppRunLog session={session} installId={installId} runId={run.id} /> : null}
                   </li>
                 ))}
               </ul>

@@ -131,11 +131,12 @@
     "prepare": "Széfem előkészítése",
     "masterNote": "A mesterjelszava különáll a Leafen-jelszavától, és ha elfelejti, senki nem tudja visszaállítani.",
     "prepared": "Előkészítve {{email}} számára · {{until}}-ig",
-    "steps": {
-      "item1": "A Bitwarden alkalmazás bejelentkező képernyőjén válassza a „Saját üzemeltetés” lehetőséget, és adja meg a fenti szervercímet.",
-      "item2": "A „Fiók létrehozása” alatt használja ezt az e-mail-címet, és válasszon új mesterjelszót.",
+    "signupSteps": {
+      "item1": "Kattints az alábbi „Fiók létrehozása a webes széfben” gombra, és válassz új mesterjelszót ehhez az e-mail-címhez.",
+      "item2": "A Bitwarden app bejelentkezési képernyőjén válaszd a „Saját üzemeltetésű” lehetőséget, és add meg a fenti kiszolgálócímet.",
       "item3": "Jelentkezz be azzal az e-mail-címmel és mesterjelszóval."
     },
+    "makeAccount": "Fiók létrehozása a webes széfben",
     "otherEmail": "Másik e-mail",
     "made_one": "{{email}} · készült: {{date}} · {{count}} elem",
     "made_other": "{{email}} · készült: {{date}} · {{count}} elem",
@@ -148,7 +149,7 @@
     "resetWarning": "A széfben minden véglegesen törlődik. Csak akkor használd, ha elfelejtetted a mesterjelszavad.",
     "resetConfirm": "Törlés",
     "keep": "Megtartás",
-    "footnote": "Ha a Bitwarden alkalmazásai nem tudnak csatlakozni, a „Bejelentkezés nélküli megnyitás” beállításnak be kell lennie kapcsolva a Beállítások → Szerver → Alkalmazások → Széf használata alatt. Egy kiszolgáló-rendszergazda bekapcsolhatja.",
+    "footnote": "Ha a Bitwarden appjai nem tudnak csatlakozni, a Kiszolgáló admin → Appkatalógus → a széf használata részben be kell kapcsolni a „Bejelentkezés nélküli megnyitás” lehetőséget. A kiszolgáló adminisztrátora tudja bekapcsolni.",
     "loading": "Betöltés…",
     "noOrganization": "A széfet szervezeten belül használják; nyisd meg a szervezet valamelyik munkaterületéről.",
     "shared": "Megosztott széfek",
@@ -306,6 +307,7 @@
       "lossKept": "Fájlok, amelyeket a Leafen nem őriz meg (SVG, HTML, üres fájlok)",
       "lossKeptWhy": "Nem áthelyezve"
     },
+    "obsidianTitle": "Obsidian (távoli mentés)",
     "obsidianSteps": {
       "item1": "Telepítsd a Remotely Save bővítményt az Obsidian közösségi bővítményei közül, és válaszd a WebDAV-ot távoli szolgáltatásként.",
       "item2": "Kiszolgálócímként adja meg a lenti címet, felhasználónévként és jelszóként az alkalmazásjelszót, hitelesítési típusként a basic-et, mélységként pedig az „1-es mélység támogatott” beállítást.",
@@ -347,6 +349,7 @@
     "unsaved": "Még nincs mentve",
     "notSaved": "Mentési hiba",
     "notSavedNotice": "Nem sikerült menteni a fájlt. Próbáld újra.",
+    "printFailed": "Nem sikerült nyomtatni. Próbáld újra.",
     "select": "Kiválasztás"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Leválasztás",
     "connected": "Csatlakoztatva e-mail-címével és API-tokenjével.",
     "notConnected": "Csatlakoztasd fiókodat e-mail-címeddel és egy API-token segítségével.",
-    "credentialsOff": "Előbb egy rendszergazdának engedélyeznie kell, hogy a felhasználók fiókokat csatlakoztathassanak ehhez az alkalmazáshoz (az alkalmazás beállításai: Beállítások › Szerver › Alkalmazások).",
+    "credentialsOff": "Előbb egy adminisztrátornak engedélyeznie kell, hogy a felhasználók fiókokat kapcsolhassanak ehhez az apphoz (az app beállításai a Kiszolgáló admin → Appkatalógus alatt).",
     "credentialsMissing": "Először kapcsolja össze a Confluence-fiókját.",
     "load": "Terek mutatása",
     "loadingSpaces": "A webhely tereinek olvasása…",
@@ -608,11 +611,21 @@
     "printFailed": "Nem sikerült nyomtatni",
     "downloadFailed": "Letöltés sikertelen",
     "openElsewhere": "Más fájlok a saját oldalukról nyílnak meg: ez az ablak az itt megnyitott fájlt szerkeszti.",
+    "newElsewhere": "Az új dokumentumok a Leafen Könyvtár → Dokumentumok részében jönnek létre, az „Új dokumentum” gombbal: ez az ablak csak az itt megnyitott fájlt szerkeszti.",
     "exportElsewhere": "Más formátumokat innen nem lehet exportálni. Töltsd le a fájlt az oldaláról, vagy nyomtasd ki PDF-ként, hogy megőrizd."
   },
   "outsideAddress": {
-    "administrator": "Kapcsold be a Tailscale-t (ingyenes nyilvános cím) a Beállítások → Kiszolgáló → Külső hozzáférés alatt: a Leafen kap egy https-címet, és ez a cím is arra változik.",
-    "member": "Amint a kiszolgáló rendszergazdája bekapcsolja a Beállítások → Kiszolgáló → Külső hozzáférés lehetőséget, a Leafennek https-címe lesz, és ez a cím is arra változik. Kérd meg rá.",
+    "administrator": "A Kiszolgáló admin → Hozzáférés kívülről alatt kapcsold be a Tailscale-t (ingyenes nyilvános cím): a Leafen https-címet kap, és ez a cím is arra változik.",
+    "member": "Ha egy kiszolgáló-adminisztrátor bekapcsolja a Kiszolgáló admin → Hozzáférés kívülről lehetőséget, a Leafen https-címet kap, és ez a cím is arra változik. Kérd meg rá.",
     "turnOn": "Külső hozzáférés bekapcsolása"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "A fájl sérült, vagy nem PDF-dokumentum.",
+      "docx": "A fájl sérült, vagy nem Word-dokumentum.",
+      "pptx": "A fájl sérült, vagy nem PowerPoint-bemutató.",
+      "hangul": "A fájl sérült, vagy nem Hangul-dokumentum."
+    },
+    "next": "Töltsd le, és nyisd meg egy másik alkalmazással."
   }
 }

@@ -116,30 +116,18 @@ func mcpActionAuthority(event *core.RequestEvent, key userKeyAuthority) mcpAutho
 }
 
 // What a token's switch asks about, as its person reads it — what the screen
-// confirms because it can't be taken back — and what it doesn't, which an
-// agent's person could take for the same: an account's or a backup's making
-// and an app's install go ahead, as the screen asks nothing for them, while
-// the safeguards over what an app may do are asked every time. Said alike in every ask and
-// in the switch's own question (mcp_token_hand_over.go); the asked, kind by
-// kind, in mcp_asked_kinds.go.
+// confirms because it can't be taken back — the asked, kind by kind, in
+// mcp_asked_kinds.go: said in the switch's own question
+// (mcp_token_hand_over.go). A question about one action says instead what
+// that action does (mcp_action_ask_effects.go).
 var (
 	mcpAskedActionsKo = mcpAskedActions(0)
 	mcpAskedActionsEn = mcpAskedActions(1)
 )
 
-const (
-	mcpUnaskedActionsKo = "계정·백업 만들기와 앱 설치는 묻지 않습니다."
-	mcpUnaskedActionsEn = "Making an account or a backup, or installing an app, doesn’t ask."
-)
-
 var (
 	mcpActionAskDo      = mcpWords{"에이전트가 리펜에서 이 작업을 하려고 합니다: ", "An agent wants to do this in Leafen: "}
 	mcpActionAskDoFinal = mcpWords{"에이전트가 리펜에서 되돌릴 수 없는 작업을 하려고 합니다: ", "An agent wants to do this in Leafen, and it can’t be undone: "}
-	mcpActionAskEffect  = mcpWords{"이 MCP 토큰은 ‘모두 맡기기(묻지 않음)’가 꺼져 있어 " + mcpAskedActionsKo + "를 하기 전에 묻습니다. " + mcpUnaskedActionsKo,
-		"This MCP token asks before " + mcpAskedActionsEn + ", as its “Hand it all over (don’t ask)” is off. " + mcpUnaskedActionsEn}
-	// The same for an agent connection, which isn't an MCP token: told it was one, its person looked for a token they never made.
-	mcpActionAskEffectAgent = mcpWords{"이 에이전트 연결은 ‘모두 맡기기(묻지 않음)’가 꺼져 있어 " + mcpAskedActionsKo + "를 하기 전에 묻습니다. " + mcpUnaskedActionsKo,
-		"This agent connection asks before " + mcpAskedActionsEn + ", as its “Hand it all over (don’t ask)” is off. " + mcpUnaskedActionsEn}
 	mcpActionAskForHour = mcpWords{"이 연결에서 이 작업을 1시간 동안 묻지 않고 합니다.", "This connection does this action without asking for an hour."}
 	// The fields a request sends as they already are, counted after what it changes.
 	mcpActionAskUnchanged = mcpWords{"그대로 두는 칸: %d개", "Fields left as they are: %d"}
@@ -156,8 +144,10 @@ var (
 )
 
 // mcpActionAsk is the question for an action, in the person's language:
-// what it does, to what, each value it sets with what it is now.
-func mcpActionAsk(app core.App, current func(path string) map[string]any, personID, operation, preview string) personAsk {
+// what it does, to what, each value it sets with what it is now; and what a
+// yes lets happen, then why the connection asks (agent: an agent
+// connection's, else an MCP token's) — kind is the action's kind of action.
+func mcpActionAsk(app core.App, current func(path string) map[string]any, personID, operation, kind, preview string, agent bool) personAsk {
 	language, err := serverTextLanguage(app, personID, nil)
 	// dropped read: words' language only; unread, they are in English
 	if err != nil {
@@ -179,8 +169,9 @@ func mcpActionAsk(app core.App, current func(path string) map[string]any, person
 	if words.Unchanged > 0 {
 		lines = append(lines, fmt.Sprintf(mcpActionAskUnchanged.in(language), words.Unchanged))
 	}
-	return personAsk{Question: strings.Join(lines, "\n"), Effect: mcpActionAskEffect.in(language), Input: preview,
-		ForHour: mcpActionAskForHour.in(language), Language: language}
+	_, body := mcpActionRequestParts(preview)
+	return personAsk{Question: strings.Join(lines, "\n"), Effect: mcpActionAskEffect(operation, kind, body, words.Final, agent, language),
+		Input: preview, ForHour: mcpActionAskForHour.in(language), Language: language}
 }
 
 // requireMCPActionApproval runs the call when its person said yes — to this
@@ -227,12 +218,14 @@ func requireMCPActionApprovalSaying(event *core.RequestEvent, key userKeyAuthori
 			return true, apiError(event, status, code, message)
 		}
 	}
-	ask := mcpActionAsk(app, current, authority.owner(), operation, preview)
+	// What a move opens (more) is sharing, whatever the route moving it is.
+	kind := mcpAskedKind(operation)
+	if more != nil {
+		kind = "sharing"
+	}
+	ask := mcpActionAsk(app, current, authority.owner(), operation, kind, preview, authority.Agent)
 	if more != nil {
 		ask.Question = strings.Join(append([]string{ask.Question}, more(ask.Language)...), "\n")
-	}
-	if authority.Agent {
-		ask.Effect = mcpActionAskEffectAgent.in(ask.Language)
 	}
 	if rule.everyTime {
 		ask.Effect, ask.ForHour = mcpActionAskEffectEveryTime.in(ask.Language), ""

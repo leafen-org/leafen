@@ -41,7 +41,8 @@ func registerDatabasePropertyTrashRoutes(event *core.ServeEvent, ygo *pocketBase
 // the same change, which the pair runner doesn't mirror, and restoring it
 // pairs the two again while its other side allows. A Verification or an
 // Owner of a pair takes the other along, a wiki's too
-// (database_verification_pair.go).
+// (database_verification_pair.go), and a two-way relation to its own
+// database its other side (database_property_trash_self_pairs.go).
 func (p *pocketBaseYgoPersistence) changeDatabasePropertyTrash(
 	ctx context.Context,
 	principalID, pageID, propertyID, requestID, relatedProperty string,
@@ -103,6 +104,12 @@ func (p *pocketBaseYgoPersistence) changeDatabasePropertyTrashWith(
 				// (database_property_trash_pairs.go).
 				if !trash {
 					operations, err := databaseRelationRepairOperation(txApp, target)
+					// One side of a two-way relation to its own database restored
+					// on its own pairs with a new other side
+					// (database_property_trash_self_pairs.go).
+					if err == nil && len(operations) == 0 && !together {
+						operations, err = databaseSelfRelationNewPairOperation(ctx, txApp, principalID, target)
+					}
 					return contentGraphMutationPreparation{Operations: operations}, err
 				}
 				if relatedProperty == "" || target.DeletedAt != 0 {
@@ -274,7 +281,7 @@ var errDatabasePropertyNotDeleted = fmt.Errorf("%w: not in Deleted properties", 
 
 // serveDatabaseViewShown keeps what a view shows by once it is shown: the
 // default a board, calendar or timeline naming none draws, or the fallback
-// for a property in Deleted properties, as Notion's writes them once shown
+// for a property in Deleted properties, written once shown
 // (databaseViewShownConfig). The server decides from what it holds, whatever
 // the page that showed it had read; "changed" says whether the view changed.
 func (p *pocketBaseYgoPersistence) serveDatabaseViewShown(event *core.RequestEvent) error {

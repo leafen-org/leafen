@@ -41,7 +41,7 @@ var mcpToolScopes = map[string]userKeyScope{
 	"notion-calendar-list-calendars": userKeyScopeRead, "notion-calendar-list-events": userKeyScopeRead,
 	"notion-calendar-list-coworkers-events": userKeyScopeRead, "notion-calendar-list-calendar-resources": userKeyScopeRead,
 	"notion-calendar-list-contacts": userKeyScopeRead, "notion-get-enabled-skills": userKeyScopeRead,
-	"notion-get-setup-guide": userKeyScopeRead, "notion-memory-search": userKeyScopeRead,
+	"notion-get-setup-guide": userKeyScopeRead, "notion-memory-search": userKeyScopeRead, "notion-complete-mcp-setup": userKeyScopeRead,
 	"notion-get-self": userKeyScopeRead, "notion-get-groups": userKeyScopeRead,
 	"notion-list-page-backlinks": userKeyScopeRead, "notion-list-favorite-pages": userKeyScopeRead,
 	"notion-list-recent-pages": userKeyScopeRead, "notion-page-view": userKeyScopeRead,

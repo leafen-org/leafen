@@ -1,6 +1,5 @@
-/* A pill's editor, as Notion's (seen 2026-10-01): the property's name in
-   faint 12px, its operator with a ˅, and "⋯" at the end; the value under
-   them. */
+/* A pill's editor: the property's name in faint 12px, its operator with
+   a ˅, and "⋯" at the end; the value under them. */
 .editorHead {
   display: flex;
   align-items: center;
@@ -10,9 +9,8 @@
   color: var(--text-tertiary);
   font-size: 12px;
 }
-/* The name takes what the condition leaves, cut short with "…" only then
-   (Notion's, seen 2026-11-12: "소속 프로젝트 값을 포함하지 않는 데이터 ⌄ ⋯"
-   whole at 260, a long name "소속 프로젝…" before the whole condition). */
+/* The name takes what the condition leaves, cut short with "…" only
+   then. */
 .editorName {
   flex: 0 1 auto;
   min-width: 0;
@@ -27,7 +25,7 @@
 }
 .editorOperator.editorCondition { flex: none; }
 /* Its ⌄ 12px, 4px after the words and 2px from the button's end, in the
-   faint icon colour (Notion's, seen 2026-11-12 at 1440: every pill's). */
+   faint icon colour. */
 .editorOperatorButton {
   grid-template-columns: minmax(0, auto) 12px;
   gap: 4px;
@@ -54,11 +52,9 @@
   position: relative;
   margin-inline-start: auto;
 }
-/* "⋯" has its top on the words' top, 8px under the window's top, as Notion's
-   (seen 2026-11-15 in Chrome at 1440: name, condition and "⋯" all at 219.4
-   under a window at 211.4). Its wrap is a 23px line every editor's head and
-   what follows are laid out by, so the button is moved down in it rather
-   than the line changed. */
+/* "⋯" has its top on the words' top, 8px under the window's top. Its wrap is
+   a 23px line every editor's head and what follows are laid out by, so the
+   button is moved down in it rather than the line changed. */
 .editorMore {
   position: relative;
   inset-block-start: 2px;
@@ -77,8 +73,8 @@
   color: var(--text-secondary);
   outline: none;
 }
-/* "⋯"'s menu, as Notion's (seen 2026-11-15 in Chrome at 1440): 240 wide,
-   its 28px rows 4px in and 1px apart, 65 tall for two. */
+/* "⋯"'s menu: 240 wide, its 28px rows 4px in and 1px apart, 65 tall for
+   two. */
 .editorMenu {
   display: flex;
   flex-direction: column;
@@ -102,9 +98,9 @@
   color: var(--text-tertiary);
   font-size: 14px;
 }
-/* A checkbox's states, as Notion's (seen 2026-11-12): 28px rows a pixel
-   apart, the first lit as they open, the chosen one's 16px tick 8px from
-   its end, and "지우기" under a line 12px in, 4px from each. */
+/* A checkbox's states: 28px rows a pixel apart, the first lit as they open,
+   the chosen one's 16px tick 8px from its end, and "지우기" under a line
+   12px in, 4px from each. */
 .editorChoices {
   display: flex;
   flex-direction: column;

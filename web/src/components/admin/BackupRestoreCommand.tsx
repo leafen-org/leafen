@@ -56,7 +56,7 @@ function RestoreCommand({ runs, words, command }: { runs: string; words: string;
  * Leafen's image (2026-11-21: it said only to use the command line, and no
  * command). The folder goes to the container as "${PWD}:/restore:ro", one
  * word in a POSIX shell and in PowerShell alike: PowerShell split
- * "$PWD":/restore:ro into two arguments (2026-11-25).
+ * "$PWD":/restore:ro into two arguments.
  */
 export function BackupRestoreCommand({ way, made }: { way: RestoreWay; made: AdministratorBackupJob | null }) {
   const { t } = useTranslation("serverConsole");

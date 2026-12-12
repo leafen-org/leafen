@@ -11,11 +11,10 @@ import (
 // FROM and JOIN each read a data source of data_source_urls, json_each or
 // json_tree of a column, a common table in scope, or a SELECT in
 // parentheses; a SELECT in parentheses anywhere else (a value, EXISTS, IN)
-// is a statement of its own, read the same way. Notion's SQL takes these
-// (seen 2026-11-16: WITH "ids"("x") AS (SELECT 'a' UNION ALL SELECT 'c')
-// read by IN, EXISTS and a value SELECT, a SELECT in FROM, WITH inside a
-// value SELECT), and its tool text teaches the first for inline rows; it
-// refuses WITH RECURSIVE and VALUES.
+// is a statement of its own, read the same way (WITH "ids"("x") AS (SELECT
+// 'a' UNION ALL SELECT 'c') read by IN, EXISTS and a value SELECT, a SELECT
+// in FROM, WITH inside a value SELECT); the tool text teaches the first for
+// inline rows, and WITH RECURSIVE and VALUES are refused.
 //
 // A common table is in scope only where SQLite reads it as one: in its
 // statement and the statements inside it, and in the bodies of the common
@@ -145,14 +144,14 @@ func (walk *databaseSQLWalk) statementInParentheses(scope *databaseSQLScope) (da
 }
 
 func databaseSQLValuesRefused() error {
-	return databaseSQLQueryInvalid("VALUES isn't taken, as in Notion's SQL: inline rows as WITH \"ids\"(\"x\") AS (SELECT 'a' UNION ALL SELECT 'b')")
+	return databaseSQLQueryInvalid("VALUES isn't taken: inline rows as WITH \"ids\"(\"x\") AS (SELECT 'a' UNION ALL SELECT 'b')")
 }
 
 // commonTables reads WITH's tables, each a name, its columns if it lists
 // them, AS and a SELECT in parentheses, into scope in turn.
 func (walk *databaseSQLWalk) commonTables(scope *databaseSQLScope) error {
 	if walk.word("RECURSIVE") {
-		return databaseSQLQueryInvalid("WITH RECURSIVE isn't taken, as in Notion's SQL: inline rows as WITH \"ids\"(\"x\") AS (SELECT 'a' UNION ALL SELECT 'b')")
+		return databaseSQLQueryInvalid("WITH RECURSIVE isn't taken: inline rows as WITH \"ids\"(\"x\") AS (SELECT 'a' UNION ALL SELECT 'b')")
 	}
 	shape := func() error {
 		return databaseSQLQueryInvalid("a WITH table is its name, its columns in parentheses if it names them, AS and a SELECT in parentheses: WITH \"ids\"(\"x\") AS (SELECT 'a' UNION ALL SELECT 'b')")

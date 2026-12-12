@@ -4,6 +4,8 @@
   "addRelationFirst": "ابتدا یک ویژگی رابطه اضافه کنید",
   "choose": "انتخاب کنید",
   "calculate": "محاسبه",
+  "rollupTargetTypeChangedBand": "نوع ویژگی‌ای که این مورد از آن تجمیع می‌گیرد تغییر کرده است. برای رفع آن، دوباره همان ویژگی را انتخاب کنید.",
+  "rollupTargetTypeChangedTip": "نوع ویژگی‌ای که این مورد از آن تجمیع می‌گیرد تغییر کرده است. برای رفع آن، ویژگی را ویرایش کنید.",
   "cancelRelationCreation": "لغو ایجاد رابطه",
   "defaultOptionName": "گزینه",
   "formula": "فرمول",

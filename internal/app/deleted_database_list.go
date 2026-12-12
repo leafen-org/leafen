@@ -119,12 +119,10 @@ func readDeletedDatabaseWindow(app core.App, userID, workspaceID, raw string) ([
 			listed.InPlace = true
 		}
 		// A database in a page in the trash (database_in_trashed_page.go), or
-		// one whose block is, is placed at its own last edit, as Notion's
-		// trash places "L inline" below the rows added to it after (seen
-		// 2026-11-12) and a database whose in_trash was set below the pages
-		// sent there between its last edit and then (seen 2026-11-13). One
-		// whose block was deleted from its page lists at that time, its last
-		// edit in Notion too (seen 2026-11-13, through the block menu).
+		// one whose block is, is placed at its own last edit — below the rows
+		// added to it after, and a database whose in_trash was set below the pages
+		// sent there between its last edit and then. One whose block was deleted
+		// from its page lists at that time, its last edit too.
 		listed.InTrashedPage = item.InTrashedPage
 		if !item.InPlace {
 			listed.EditedAt = item.EditedAt
@@ -141,10 +139,9 @@ func readDeletedDatabaseWindow(app core.App, userID, workspaceID, raw string) ([
 	for _, entry := range merged {
 		// A source kept in its database is a line of its own only as one
 		// named source of several: its database's only source, or one with
-		// no name, lists as its pages alone, as Notion's trash does (seen
-		// 2026-11-12: "S one", a full-page database's only source, and "I
-		// one", an inline one's, list none; an untitled one of two lists
-		// none, its pages "… / 새 데이터 소스"; "H one" and "V second", each
+		// no name, lists as its pages alone ("S one", a full-page database's only
+		// source, and "I one", an inline one's, list none; an untitled one of two
+		// lists none, its pages "… / 새 데이터 소스"; "H one" and "V second", each
 		// one of two, and both of "J one" and "J second" list).
 		if entry.item.InPlace && (entry.ownSources < 2 || strings.TrimSpace(entry.item.Title) == "") {
 			continue
@@ -185,9 +182,8 @@ func readDeletedDatabaseWindow(app core.App, userID, workspaceID, raw string) ([
 
 // nameDeletedDatabaseRowHolder names the database's page holding a database
 // in the trash — a row's body, a template's — which the app's page list
-// doesn't hold: the trash's line places the database below it, as Notion's
-// trash places a database from a row's body ("… / 행 하나", seen
-// 2026-11-15), the same as one from a page's body.
+// doesn't hold: the trash's line places the database below it ("… / 행
+// 하나"), the same as one from a page's body.
 func nameDeletedDatabaseRowHolder(app core.App, item *deletedDatabase) error {
 	holder := struct {
 		Title string `db:"title"`

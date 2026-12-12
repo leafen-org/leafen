@@ -21,7 +21,7 @@ import (
 // decides each: organizationKeyDenialOf as a token is used, notionTokenHeldExpiry
 // as one is made or made again — made within the policy's days rather than
 // refused, so making one is as before. Without a policy an API token
-// connection's token doesn't end, as Notion's doesn't.
+// connection's token doesn't end.
 //
 // A Notion-compatible integration a person connects by OAuth, as a Notion
 // public integration (notion_oauth_*.go), is a key of its workspace too,
@@ -128,8 +128,8 @@ func notionOAuthRefreshTaken(app core.App, workspaceID string, madeAt, endsAt in
 }
 
 // notionOAuthKeyPolicyFailure answers a code exchange or refresh its
-// organization's key policy refuses, as Notion's OAuth answers a grant it
-// won't take: invalid_grant, with why and what is left to do.
+// organization's key policy refuses, as OAuth answers a grant it won't
+// take: invalid_grant, with why and what is left to do.
 func notionOAuthKeyPolicyFailure(refusal string) error {
 	next := "Its person connects it again for a refresh token within them."
 	if refusal == organizationKeysOffDenial {

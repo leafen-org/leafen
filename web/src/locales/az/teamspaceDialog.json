@@ -24,7 +24,7 @@
   "archive": "Komanda sahəsini arxivləşdir",
   "restore": "Bərpa et",
   "restoreTeamspace": "Komanda sahəsini bərpa et",
-  "restoreNoDefault": "Bu komanda sahəsini bərpa etmək üçün arxivlənməmiş standart komanda sahəsi tələb olunur.",
+  "restoreNoDefault": "Bu komanda sahəsini bərpa etmək üçün arxivlənməmiş standart komanda sahəsi lazımdır. Əvvəlcə Parametrlər → Komanda sahələri bölməsində başqa komanda sahəsini standart təyin edin; heç biri yoxdursa, yenisini yaradın.",
   "restoreNotOwner": "Arxivlənmiş komanda sahəsini yalnız onun sahibləri bərpa edə bilər",
   "loadMore": "Daha çox yüklə",
   "fields": {

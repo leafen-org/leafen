@@ -16,7 +16,7 @@ import styles from "./DatabaseLinkPending.module.css";
 import sheet from "./databaseSheet";
 import { ViewBlockNameEditor, viewBlockNameAt } from "./ViewBlockNameEditor";
 
-// The layouts a waiting view can take, as Notion's "새 보기 추가" beside its tabs and on a phone (no form).
+// The layouts a waiting view can take, as "새 보기 추가" offers them beside its tabs and on a phone (no form).
 const PENDING_VIEW_TYPES: GraphViewType[] = NOTION_2023_VIEW_TYPES.map(({ type }) => type).filter((type) => type !== "form");
 
 /** A waiting link's own name and icon, kept on the source it stands on until it has one. */
@@ -29,21 +29,18 @@ export type DatabaseLinkPendingName = {
 };
 
 /**
- * A linked view still waiting for its data source, as Notion's "데이터 소스
- * 보기 연결" leaves it (seen 2026-11-02 at 1280px): its one tab, then a
+ * A linked view still waiting for its data source: its one tab, then a
  * folder, "새 표" and "데이터 소스 연결", which offers the sources again.
- * Its block menu's "이름 바꾸기" and "아이콘 편집" open over its tab, as a
- * view block's (seen 2026-11-09). It may hold several waiting views, a tab
- * each ("표|보드"), the chosen one's a chip, its "새 〈layout〉" under them;
+ * Its block menu's "이름 바꾸기" and "아이콘 편집" open over its tab, as a view
+ * block's. It may hold several waiting views, a tab each ("표|보드"), the
+ * chosen one's a chip, its "새 〈layout〉" under them;
  * the "+" after them, drawn while the pointer is on their row (CSS), opens
- * "새 보기 추가", its ten layouts five to a row (484px, seen 2026-11-11),
- * whose layout adds another and then offers the sources, as "새 데이터
- * 소스" does at once. On a phone its tab is a pill "표 ⌄" that opens the
- * sheet "N개 보기", the chosen view ticked, each with
- * its "⋯" ("보기 옵션": "다음과 같이 표시 ›", "보기 삭제" in red), then "새
- * 보기", whose layouts add another waiting view and then offer the sources,
- * and "새 데이터 소스", which offers them at once (Notion's, seen 2026-11-11
- * at 402pt in iOS Safari).
+ * "새 보기 추가", its ten layouts five to a row (484px), whose layout adds
+ * another and then offers the sources, as "새 데이터 소스" does at once. On a
+ * phone its tab is a pill "표 ⌄" that opens the sheet "N개 보기", the chosen
+ * view ticked, each with its "⋯" ("보기 옵션": "다음과 같이 표시 ›", "보기 삭제" in red),
+ * then "새 보기", whose layouts add another waiting view and then offer the
+ * sources, and "새 데이터 소스", which offers them at once.
  */
 export function DatabaseLinkPending({ view, views = [view], readOnly, onConnect, onDrawn, name, onSelect, onAddView, onDeleteView }: {
   view: GraphView; readOnly: boolean; onConnect(): void; name?: DatabaseLinkPendingName;
@@ -103,7 +100,7 @@ export function DatabaseLinkPending({ view, views = [view], readOnly, onConnect,
           : <button key={candidate.id} type="button" className={styles.tab} data-chosen="false" data-database-link-pending-view={candidate.id}
             onClick={() => onSelect?.(candidate)}>{tabFace(candidate)}</button>)}
         {!phone && !readOnly && onAddView ? (
-          <button ref={plusRef} type="button" className={styles.plus} aria-label={labels.addNewView} aria-haspopup="dialog" aria-expanded={adding !== null}
+          <button ref={plusRef} type="button" className={styles.plus} aria-label={labels.addView} title={labels.addNewView} aria-haspopup="dialog" aria-expanded={adding !== null}
             data-database-link-pending-add onClick={(event) => setAdding(adding ? null : popoverRectOf(event.currentTarget))}>
             <Plus size="small" aria-hidden="true" />
           </button>
@@ -120,7 +117,7 @@ export function DatabaseLinkPending({ view, views = [view], readOnly, onConnect,
         onActions={readOnly ? undefined : (candidate) => setMenu({ kind: "view", viewId: candidate.id })}
         onNewView={readOnly || !onAddView ? undefined : () => setMenu({ kind: "add" })}
         onAddSource={readOnly ? undefined : () => { setMenu(null); onConnect(); }} onClose={() => setMenu(null)} /> : null}
-      {/* "새 보기 추가" lists the layouts alone, without "새 데이터 소스" (Notion's, seen 2026-11-11). */}
+      {/* "새 보기 추가" lists the layouts alone, without "새 데이터 소스". */}
       {menu && menu.kind !== "overflow" ? <PhoneViewMenus kind={menu.kind} view={views.find(({ id }) => id === menu.viewId)} views={views}
         activeId={view.id} addTypes={PENDING_VIEW_TYPES} titleActions={() => []} viewActions={actionsFor} onDisplay={setDisplay}
         onSelect={(candidate) => { setMenu(null); onSelect?.(candidate); }}

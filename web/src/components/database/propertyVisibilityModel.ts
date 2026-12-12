@@ -1,20 +1,18 @@
-import { orderTableProperties, type TablePropertyLike } from "./tableViewModel";
+import { orderTableProperties, projectVisibleProperties, type TablePropertyLike } from "./tableViewModel";
 
 /**
  * `titleFree`: the title hides and moves as any property, as in a timeline's
- * table panel (Notion's, seen 2026-11-11); elsewhere it stays shown, and
- * in its place but in a list, where it moves as any property (viewTitleMoves).
+ * table panel; elsewhere it stays shown, and in its place but in a list, where
+ * it moves as any property (viewTitleMoves).
  */
 type ViewLike = { type: string; config: Readonly<Record<string, unknown>>; titleFree?: boolean; titleFirst?: boolean };
 
 /**
- * Whether the view's title hides as any property: in a timeline's table
- * panel (`titleFree`), and on a timeline's bars while its table shows, which
- * names the rows — a hidden title leaves a bar its values alone and one shown
- * again goes last. With the table shut its eye is dim and a hidden title
- * shows anyway, after the shown values (Notion's, seen 2026-11-15 at 1440:
- * "이름" dim and aria-disabled with "표 보기" off, hidden with it on, "완료 행
- * 8" once it was turned off again); a board's, a gallery's and a calendar's
+ * Whether the view's title hides as any property: in a timeline's table panel
+ * (`titleFree`), and on a timeline's bars while its table shows, which names
+ * the rows — a hidden title leaves a bar its values alone and one shown again
+ * goes last. With the table shut its eye is dim and a hidden title shows
+ * anyway, after the shown values; a board's, a gallery's and a calendar's
  * stay shown. Hidden, it is listed among `hiddenProperties`, whichever list
  * the view keeps, as the server reads a view's properties
  * (notion_view_property_entries.go).
@@ -26,12 +24,9 @@ export function viewTitleFree(view: ViewLike) {
 /**
  * Whether the title moves among the view's properties — not where it is
  * kept first (`titleFirst`, a relation picker's rows): a table's does, its
- * column moving with it, as Notion's (seen 2026-11-16 in Chrome and in its
- * desktop app: "이름" dragged in "속성 표시 여부" below "글", the columns
- * then "U · 글 · 이름"); a list's, what the view lists before it then
- * showing before it (listRowSides), as Notion's (seen 2026-11-12: "상태 ·
- * 이름 · 주소 · 선택" in its panel), and a timeline's, its table shown or
- * not (seen 2026-11-15: its handle there).
+ * column moving with it; a list's, what the view lists before it then
+ * showing before it (listRowSides), and a timeline's, its table shown or
+ * not.
  */
 export function viewTitleMoves(view: ViewLike) {
   return !view.titleFirst && (viewTitleFree(view) || view.type === "table" || view.type === "list" || view.type === "timeline");
@@ -60,20 +55,33 @@ function shownList(view: ViewLike) {
 }
 
 /**
- * A view's properties as Notion's "속성 표시 여부" lists them (seen
- * 2026-09-30): the shown ones in the view's order, then the hidden ones, in
- * its order too. Every view lists its title where its order puts it — a
- * table's wherever it was moved, so "모두 표시하기" leaves it there (seen
- * 2026-11-07), a list's too (viewTitleMoves), and a board's or a gallery's too:
- * first as one made in the app has it, last where the API left it out (seen
- * 2026-11-12: "주소 · 숫자 · 이름", the title without a handle).
+ * Whether the view's "속성 표시 여부" lists its title, and counts it: not a
+ * feed's, whose posts always show their title, large, over their values. It
+ * keeps its place in the view's order all the same, for another layout.
+ */
+export function viewListsTitle(view: { type: string }) {
+  return view.type !== "feed";
+}
+
+/** How many properties the view's "속성 표시 여부" names as shown. */
+export function viewShownPropertyCount(view: ViewLike, properties: readonly TablePropertyLike[]) {
+  const { config } = view;
+  return projectVisibleProperties({
+    properties, visiblePropertyIds: strings(config.visiblePropertyIds), propertyOrder: strings(config.propertyOrder),
+    visibleProperties: strings(config.visibleProperties), hiddenProperties: strings(config.hiddenProperties),
+  }).filter((property) => property.type !== "title" || viewListsTitle(view)).length;
+}
+
+/**
+ * A view's properties: the shown ones in the view's order, then the hidden
+ * ones, in its order too. Every view lists its title where its order puts it —
+ * a table's wherever it was moved, so "모두 표시하기" leaves it there, a list's too
+ * (viewTitleMoves), and a board's or a gallery's too: first as one made in the
+ * app has it, last where the API left it out.
  */
 export function viewPropertyVisibility<Property extends TablePropertyLike>(view: ViewLike, properties: readonly Property[]) {
-  const listed = shownList(view);
-  const hidden = new Set(strings(view.config.hiddenProperties) ?? []);
   const ordered = orderTableProperties(properties, strings(view.config.propertyOrder) ?? strings(view.config.visiblePropertyIds));
-  const isShown = (property: Property) => property.type === "title" ? !viewTitleFree(view) || !hidden.has(property.id)
-    : listed ? listed.includes(property.id) : !hidden.has(property.id);
+  const isShown = viewShowsProperty(view);
   return {
     shown: ordered.filter(isShown),
     hidden: ordered.filter((property) => !isShown(property)),
@@ -81,11 +89,21 @@ export function viewPropertyVisibility<Property extends TablePropertyLike>(view:
 }
 
 /**
- * The view's settings with these shown and hidden properties, in these
- * orders: a view that lists its shown properties keeps listing them, any
- * other lists its hidden ones. A change puts the title first but in a table
- * or a list (viewTitleMoves), as Notion's board does with a title its API left
- * last (seen 2026-11-12: "주소 · 숫자 · 이름" became "이름 · 주소 · 숫자 · …").
+ * Whether the view shows a property, as its "속성 표시 여부" lists it
+ * (viewPropertyVisibility): what the view's search reads too (viewRowQuery).
+ */
+export function viewShowsProperty(view: ViewLike): (property: { id: string; type: string }) => boolean {
+  const listed = shownList(view);
+  const hidden = new Set(strings(view.config.hiddenProperties) ?? []);
+  return (property) => property.type === "title" ? !viewTitleFree(view) || !hidden.has(property.id)
+    : listed ? listed.includes(property.id) : !hidden.has(property.id);
+}
+
+/**
+ * The view's settings with these shown and hidden properties, in these orders:
+ * a view that lists its shown properties keeps listing them, any other lists
+ * its hidden ones. A change puts the title first but in a table or a list
+ * (viewTitleMoves), as a board does with a title its API left last.
  */
 function configWith(view: ViewLike, properties: readonly TablePropertyLike[], shownIds: readonly string[], hidden: readonly string[]) {
   const titles = new Set(properties.filter((property) => property.type === "title").map((property) => property.id));
@@ -107,7 +125,7 @@ function configWith(view: ViewLike, properties: readonly TablePropertyLike[], sh
 }
 
 /**
- * Shows or hides one property. As in Notion, a property shown again goes to
+ * Shows or hides one property. A property shown again goes to
  * the end of the shown ones and a hidden one to the start of the hidden ones;
  * the title stays shown.
  */

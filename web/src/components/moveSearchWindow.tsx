@@ -13,9 +13,7 @@ export const MOVE_LOAD_MORE_KEY = "move:load-more";
 
 /**
  * How many of a move search's answers show: twenty, and twenty more at each
- * "더 불러오기", as Notion's move window (seen 2026-11-19 in two Chrome tabs:
- * 26 pages found showed 20 then all 26, 45 showed 20, 40, then all 45, the
- * row gone once every answer showed); another search starts at twenty again.
+ * "더 불러오기"; another search starts at twenty again.
  * `remoteLimit` is how many pages the server's search is asked for, a window
  * ahead of those shown, as a search's answers that name the query in their
  * text alone are not a move's answers (moveDestinations).
@@ -37,8 +35,8 @@ export function moveSearchShown<T>(found: readonly T[], searching: boolean, show
 
 /**
  * A move search's "더 불러오기" under its answers, a row the arrows reach as
- * the answers', as Notion's: its 16px arrow 4px in and its words 8px after,
- * both in the faint grey (seen 2026-11-19 at 1440, dark: rgb(125,122,117)).
+ * the answers': its 16px arrow 4px in and its words 8px after,
+ * both in the faint grey.
  */
 export function MoveLoadMoreRow<T>({ state }: { state: ListState<T> }) {
   const { t } = useTranslation("moveToDialog");

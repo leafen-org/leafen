@@ -12,7 +12,7 @@ import (
 )
 
 // A full-page database turned inline leaves its page behind as a signpost
-// to the database, as in Notion a full-page database's page ID stays its
+// to the database, as a full-page database's page ID stays its
 // database's: the page stays in the trash with its comments and the shares
 // given to it, out of the trash's list, and links to it lead to the
 // database wherever the database is now — its address opens the database

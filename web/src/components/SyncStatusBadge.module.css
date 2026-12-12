@@ -1,6 +1,7 @@
 .badge {
   position: fixed;
-  bottom: calc(14px + var(--developer-bar-height, 0px) + env(safe-area-inset-bottom, 0px));
+  /* Over a touch screen's editing tools or a soft keyboard at the foot of what shows, which covered it or it them (phoneToolsRoom.ts). */
+  bottom: max(calc(14px + var(--developer-bar-height, 0px) + env(safe-area-inset-bottom, 0px)), var(--phone-tools-room, 0px));
   /* Bottom-right: the bottom-left corner belongs to the sidebar's New page
      row (finding H2 — the pill covered it); the content area's bottom-right
      stays empty. */

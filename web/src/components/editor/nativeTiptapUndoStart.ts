@@ -43,16 +43,11 @@ function overwritesLines(before: EditorState, transaction: Transaction) {
  *
  * What was typed, deleted, pasted or cut over lines goes back chosen from the
  * first line's start to where the choice ended, its moving end at the bottom
- * however the choice was made. As Notion's, measured in Chrome with no script
- * before the action, the screen after ⌘Z and then one key: "q" typed over a
- * ⇧↓ choice came back chosen from the first line's start, and the next letter
- * replaced that (2026-11-15); one typed over a ⇧↑ choice came
- * back with its moving end at the bottom, ⇧→ and ⇧← after ⌘Z moving the lower
- * end (two of two, and two of two in another tab at another time; once
- * of those Notion's came back from where the choice began rather than from
- * the line's start). Typed letters undone leave the caret where they went in,
- * as Notion's (2 of 3 the same day; once, after a run of undos, Notion's
- * stayed where it had been clicked). A drop puts what was dragged elsewhere
+ * however the choice was made ("q" typed over a ⇧↓ choice comes back chosen
+ * from the first line's start, and the next letter replaces that; one typed
+ * over a ⇧↑ choice comes back with its moving end at the bottom, ⇧→ and ⇧←
+ * after ⌘Z moving the lower end). Typed letters undone leave the caret where
+ * they went in. A drop puts what was dragged elsewhere
  * and keeps its own choice.
  */
 export function typedUndoStart(before: EditorState, transaction: Transaction, typing: boolean) {
@@ -66,9 +61,9 @@ export function typedUndoStart(before: EditorState, transaction: Transaction, ty
 /**
  * What is typed, deleted, pasted, cut or composed over chosen lines, and
  * typed on right after it, is one Undo with the lines it took out: one ⌘Z
- * brings the lines back, chosen as typedUndoStart says, as Notion's (seen
- * 2026-11-13: "yz" typed over two lines, ⌫ or ⌘V or ⌘X then "a", came back
- * with one ⌘Z; here the first took back only "z").
+ * brings the lines back, chosen as typedUndoStart says ("yz" typed over two
+ * lines, ⌫ or ⌘V or ⌘X then "a", comes back with one ⌘Z; here the first once
+ * took back only "z").
  * Composing (Korean, Japanese, Chinese) begun over chosen lines: the browser
  * takes the lines' words out as it starts, and the engine reads that as a
  * change of its own before the composed letters come (2026-11-13: the first
@@ -101,6 +96,38 @@ export function typingOverLines<Action>() {
         joining = { action, time: own.time, composition: own.getMeta("composition") ?? (starting ? null : undefined) };
       }
       starting = false;
+    },
+  };
+}
+
+/** How long after the first of a run of keys' line changes the next still goes into its step. */
+export const KEY_LINES_JOIN_MS = 700;
+
+/**
+ * A change of the page's lines a key makes (Enter, Backspace joining lines,
+ * Tab) goes into the step of the one before it while that step began under
+ * KEY_LINES_JOIN_MS ago (Enter Enter at a list's last item — a new item,
+ * then the list ended — up to 0.6 s apart comes back with one ⌘Z, 0.7 s
+ * apart and more as two; three Enters 0.4 s apart come back as the first
+ * two, then the third — the time runs from the step's first key, not its
+ * last).
+ * Typing, a paste, a drop, a cut or a typed shortcut (an input rule) between
+ * them, or after, starts a step of its own: a letter 0.2 s after Enter came
+ * back alone.
+ */
+export function keyLineSteps<Action>() {
+  let step: { action: Action; since: number } | null = null, keyed = false;
+  return {
+    /** The step a change goes into: the run's, for a key's change of lines. */
+    joins(transaction: Transaction, structural: boolean) {
+      const own = done(transaction);
+      keyed = structural && !own.getMeta("uiEvent") && !own.getMeta("nativeInputRule");
+      if (!keyed || !step || !(own.time - step.since < KEY_LINES_JOIN_MS)) step = null;
+      return step?.action ?? null;
+    },
+    /** The step a change made (none when it joined one). */
+    made(action: Action | null | undefined, transaction: Transaction) {
+      step = keyed && action ? { action, since: done(transaction).time } : null;
     },
   };
 }

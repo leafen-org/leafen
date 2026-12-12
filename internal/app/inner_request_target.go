@@ -17,6 +17,11 @@ import (
 // running and kept its worker's place until the server restarted). Every
 // character a request line can't carry is written as its %XX, which the
 // router reads back as the same path; the call answers as for any other path.
+//
+// An address the tools give (collection://…, view://…) written into a path
+// stays one segment of it as given: its "//" goes as %2F%2F, which the
+// router reads back inside that segment. Bare, the router took it for an
+// empty segment and answered a redirect to a path naming nothing.
 
 // errInnerRequestMethod refuses a method that isn't one word of letters.
 var errInnerRequestMethod = errors.New("the method is an HTTP method, such as GET or POST")
@@ -24,11 +29,21 @@ var errInnerRequestMethod = errors.New("the method is an HTTP method, such as GE
 // innerRequestTarget is target with every byte a request line can't carry
 // written as %XX: spaces and controls, letters past ASCII, '#', a '%' that
 // doesn't begin an escape, and the few marks a URL never holds bare. The
-// path's '/' and the query's '?', '&' and '=' stay as they are.
+// path's '/' and the query's '?', '&' and '=' stay as they are, but for an
+// address's "://" in the path (see above).
 func innerRequestTarget(target string) string {
+	pathEnd := strings.IndexByte(target, '?')
+	if pathEnd < 0 {
+		pathEnd = len(target)
+	}
 	var escaped strings.Builder
 	for index := 0; index < len(target); index++ {
 		char := target[index]
+		if char == ':' && index+2 < pathEnd && target[index+1] == '/' && target[index+2] == '/' {
+			escaped.WriteString(":%2F%2F")
+			index += 2
+			continue
+		}
 		if char == '%' && index+2 < len(target) && innerRequestHexDigit(target[index+1]) && innerRequestHexDigit(target[index+2]) {
 			escaped.WriteByte(char)
 			continue

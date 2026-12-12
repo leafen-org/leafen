@@ -57,7 +57,7 @@
   outline: none;
 }
 
-/* A reader with none to list, as Notion's (seen 2026-11-05): a yellow bolt, the name and why, centred in the panel. */
+/* A reader with none to list: a yellow bolt, the name and why, centred in the panel. */
 .readerNote {
   display: flex;
   flex-direction: column;

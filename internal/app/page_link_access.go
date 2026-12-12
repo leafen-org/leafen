@@ -27,9 +27,8 @@ func registerPageLinkAccessRoutes(event *core.ServeEvent) {
 
 // joinPageShareLink records a signed-in person of the organization as come
 // in through a web link, and names the page to open in the app with the
-// link's role, as Notion opens a public page in the app for someone signed
-// in (seen 2026-11-06: a guest of the workspace without access reads it
-// there).
+// link's role, so a public page opens in the app for someone signed in (a
+// guest of the workspace without access reads it there).
 func joinPageShareLink(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {

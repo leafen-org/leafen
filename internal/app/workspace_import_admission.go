@@ -30,7 +30,9 @@ func (failure *workspaceImportAdmitError) Unwrap() error { return failure.err }
 
 // workspaceImportAdmissionAPIError answers an admission's refusal as the
 // import routes always have.
-func workspaceImportAdmissionAPIError(event *core.RequestEvent, err error, dlpOperation string) error {
+func workspaceImportAdmissionAPIError(
+	event *core.RequestEvent, err error, dlpOperation, principalID, workspaceID string, admission workspaceImportAdmission,
+) error {
 	if errors.Is(err, errWorkspaceImportRequestReused) {
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceImportRequestIDReused, "This request ID was used for a different import.")
 	}
@@ -52,7 +54,8 @@ func workspaceImportAdmissionAPIError(event *core.RequestEvent, err error, dlpOp
 		return apiError(event, http.StatusBadRequest, errorCodeWorkspaceImportInvalid, message)
 	case "policy-preflight", "admit":
 		if isPermissionDenied(cause) {
-			return apiError(event, http.StatusForbidden, errorCodePermissionDenied, "You don't have permission to import.")
+			return answerWorkspaceImportDenied(event, principalID, workspaceID,
+				firstNonempty(admission.TargetPageID, admission.Input.ParentPageID), firstNonempty(admission.MergeDataSourceID, admission.Input.DataSourceID))
 		}
 		if isDLPPolicyDecisionError(cause) {
 			return writeDLPPolicyError(event, cause, dlpOperation)
@@ -276,7 +279,7 @@ func (r *durableJobRunner) admitWorkspaceImport(
 ) error {
 	jobID, duplicate, err := r.startWorkspaceImport(event.App, ownerID, workspaceID, admission)
 	if err != nil {
-		return workspaceImportAdmissionAPIError(event, err, "workspace-import")
+		return workspaceImportAdmissionAPIError(event, err, "workspace-import", ownerID, workspaceID, admission)
 	}
 	if admission.Replace && !duplicate {
 		var invalidateErr error

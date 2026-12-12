@@ -121,7 +121,7 @@ func keepAuthProviderReturnsBefore(app core.App, previous, address string) {
 	}
 	// And the apps' outside sign-ins (app_platform_address_change.go); the
 	// note opens the sign-in settings, or the apps' when only apps need it.
-	target := "/admin/settings?section=providers"
+	target := "/server/providers"
 	if len(needed) == 0 {
 		target = appNoticeAdministratorTarget
 	}
@@ -247,12 +247,14 @@ func setAuthProviderReturnAdded(event *core.RequestEvent) error {
 	}
 	if changedNothing {
 		administratorRequestChangedNothing(event)
+	} else {
+		keptOwnAuditLine(event)
 	}
 	settings, err := loadAdministratorSettings(event.App)
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read the administrator settings.", err)
 	}
-	return event.JSON(http.StatusOK, projectAdministratorSettings(event.App, settings, authProviderReturnOrigin(event)))
+	return event.JSON(http.StatusOK, projectAdministratorSettingsFor(event, settings))
 }
 
 // setKeptReturnAdded notes that the current return address is added at the

@@ -10,7 +10,7 @@ import (
 )
 
 // A teamspace page's share window lists the teamspace's owners and members,
-// each with their role on the page, as Notion's (seen 2026-10-12):
+// each with their role on the page:
 // "〈팀스페이스〉의 멤버 · 팀스페이스 · N명의 사용자" opens to "소유자 · 팀
 // 소유자 N명" and "멤버 · 멤버 N명", and changing either ignores what the
 // pages above give — below the teamspace's top, once "변경 후 연결 해제" is

@@ -31,15 +31,15 @@ import { polyline, turned } from "./nativeIconArrows";
 
 const calendarFrame = `${rect(3, 4.25, 14, 12.75, 1.75)}M3 8.5h14M7 2.75v3M13 2.75v3`;
 const camera = "M3 7a1.5 1.5 0 0 1 1.5-1.5h2L8 3.75h4l1.5 1.75h2A1.5 1.5 0 0 1 17 7v8a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15Z";
-// A playing card's plate, as Notion's (read 2026-11-18): filled 4.375..15.625 by the round edge, its corners Notion's round
+// A playing card's plate: filled 4.375..15.625 by the round edge, its corners the icons' round
 // (nativeIconRound.ts), the suit cut out of it.
 const cardPlate = plate(4.375, 2.5, 15.625, 17.5, PLATE_CORNER);
 const chart = "M3 3v14h14";
-// Notion's bar chart (read 2026-11-18): a base a line thick across 1.25..18.75 at the foot, and standing on it three bars 3.75
+// The bar chart: a base a line thick across 1.25..18.75 at the foot, and standing on it three bars 3.75
 // wide and 1.25 apart, to 10, 3.125 and 7.5; turned a quarter, it lies on its side.
 const barChart = (quarters: number) => polygon(([[1.25, 15], ...[[3.125, 10], [8.125, 3.125], [13.125, 7.5]].flatMap(([x, top]) => [[x!, 15], [x!, top!], [x! + 3.75, top!], [x! + 3.75, 15]]),
   [18.75, 15], [18.75, 16.875], [1.25, 16.875]] as Array<[number, number]>).map((point) => turned(point, quarters)));
-// Notion's condense (read 2026-11-18): in each corner a bracket turning at 7.5 from the box's side and foot, its arms' ends on
+// The condense: in each corner a bracket turning at 7.5 from the box's side and foot, its arms' ends on
 // them, and from its turn a line out to the corner, its end past the box (1.9..3.2).
 const condensed = [0, 1, 2, 3].map((quarters) => polyline([[2.5 + HALF_LINE, 12.5], [7.5, 12.5], [7.5, 17.5 - HALF_LINE]], quarters)
   + polyline([[7.5, 12.5], [3.22, 16.78]], quarters)).join("");
@@ -67,10 +67,10 @@ function cloverLeaf(quarters: number) {
 
 export const NATIVE_ICON_GLYPHS_C: Readonly<Record<string, NativeIconGlyph>> = {
   button: inCircle("M6 9.75A4.25 4.25 0 0 1 9.75 6"),
-  // Notion's cactus (read 2026-11-18), filled: a stem 5 wide with a round top 5 across from 1.875 to the round edge's foot, an
+  // The cactus, filled: a stem 5 wide with a round top 5 across from 1.875 to the round edge's foot, an
   // arm 3.125 wide either side with a round top, the left from 5 bending into the stem at 12.5, the right from 8.125 at 15.625.
   cactus: { fill: "M14.0625 9.69A1.5625 1.5625 0 0 1 17.1875 9.69V12.81Q17.1875 15.625 14.375 15.625H12.5V17.5H7.5V12.5H5.625Q2.8125 12.5 2.8125 9.69V6.5625A1.5625 1.5625 0 0 1 5.9375 6.5625V9.375H7.5V4.375A2.5 2.5 0 0 1 12.5 4.375V12.5H14.0625Z" },
-  // Notion's cafe (read 2026-11-18), filled: a cup 10 wide from 3.125 to 12.5 with its foot corners and its handle Notion's
+  // The cafe, filled: a cup 10 wide from 3.125 to 12.5 with its foot corners and its handle the icons'
   // round 2.5, the handle's hole cut out, on a saucer across the box at 13.75 narrowing to the round edge's foot.
   cafe: {
     fill: `M16.25 3.125H5V10${curve(back(roundQuarters(7.5, 10, 2.5)[2]))}H12.5`
@@ -93,12 +93,12 @@ export const NATIVE_ICON_GLYPHS_C: Readonly<Record<string, NativeIconGlyph>> = {
   "camera-off": { stroke: `${camera}${circle(10, 11, 3)}M3 3l14 14` },
   "camera-roll": { stroke: `${rect(2.75, 6, 11.5, 8.5, 1.5)}M6 3.75h9.75a1.5 1.5 0 0 1 1.5 1.5v7` },
   "camera-roll-portrait": { stroke: `${rect(4, 5.5, 8.5, 11.5, 1.5)}M7 2.75h7a1.5 1.5 0 0 1 1.5 1.5v9.5` },
-  // Notion's tent (read 2026-11-18), filled: a tent rising at 2:1 to a flat top 1.875 across at 3.125, on a ground a line
+  // The tent, filled: a tent rising at 2:1 to a flat top 1.875 across at 3.125, on a ground a line
   // deep across 1.25..18.75, its door a like triangle from 9.375 cut out of it.
   "camping-tent": { fill: `${polygon([[16.875, 15], [10.94, 3.125], [9.06, 3.125], [3.125, 15], [1.25, 15], [1.25, 16.875], [18.75, 16.875], [18.75, 15]])}${polygon([[7.19, 15], [10, 9.375], [12.81, 15]])}` },
   "camping-trailer": { stroke: "M2.8 13.45v-3.4a3.5 3.5 0 0 1 3.5-3.5h7.75v6.9ZM15.4 13.45h3.05", fill: `${bar(10.6, 7.45, 3.4, 3.15)}${circle(7.4, 15.35, 1.55)}` },
   cancer: { stroke: `M4.5 8.5a5.5 3.5 0 0 1 10.5-1.5M15.5 11.5A5.5 3.5 0 0 1 5 13${circle(5.5, 8.5, 1.75)}${circle(14.5, 11.5, 1.75)}` },
-  // Notion's candy (read 2026-11-18), filled: a sweet 11.25 across in the middle with a swirl cut in it, and its wrapper's two
+  // The candy, filled: a sweet 11.25 across in the middle with a swirl cut in it, and its wrapper's two
   // ends flaring out to the box's sides, their ends crinkled.
   candy: {
     fill: `${circle(10, 10, 5.625)}M11.875 12.5Q11.875 10.8 10.32 10.65Q9.4 11.94 7.96 11.94Q7.1 11.94 6.27 11.46L6.9 10.38Q7.4 10.69 7.96 10.69Q8.8 10.69 9.28 9.96Q8.97 9.3 8.97 8.62Q8.97 6.95 10.6 6.04L11.23 7.13Q10.22 7.7 10.22 8.63Q10.22 9 10.4 9.39Q13.125 9.7 13.125 12.5Z`
@@ -134,7 +134,7 @@ export const NATIVE_ICON_GLYPHS_C: Readonly<Record<string, NativeIconGlyph>> = {
   // Two battlemented towers and the wall between them, an arched gate in it.
   castle: { fill: `M2.5 17.5V3h1.6v1.5h1.3V3H7v4.5h2.25V6h1.5v1.5H13V3h1.6v1.5h1.3V3h1.6v14.5ZM8 17.5v-3a2 2 0 0 1 4 0v3Z${bar(4.25, 8, 1.25, 2.5)}${bar(14.5, 8, 1.25, 2.5)}` },
   "castle-japanese": { stroke: "M4 7.5h12L14 5H6ZM3 11.5h14L14.5 9h-9ZM5 11.5V17h10v-5.5M9 17v-3h2v3M8.5 5V3.5h3V5" },
-  // Notion's cat (read 2026-11-18), filled, sitting in profile: its head with two ears at the top right, its back level at 7.5,
+  // The cat, filled, sitting in profile: its head with two ears at the top right, its back level at 7.5,
   // its tail curling up from its rump at the top left, and its legs to the round edge's foot.
   cat: { fill: "M15.625 5V3.125H14.53L12.19 7.5H4.54L4.01 6.44A2.54 2.54 0 0 1 3.75 5.32A2.51 2.51 0 0 1 6.25 2.81H7.65V1.25H6.25A4.07 4.07 0 0 0 2.61 7.14L3.125 8.15V9.18Q3.125 10.2 3.83 10.81Q4.375 11.4 4.375 12.33V12.5L3.125 14.375L3.28 14.85Q3.8 16.4 4.79 17.29L5 17.5H6.875V16.56Q6.875 15.625 5.94 15.625H5.39L5 14.84L8.125 12.5H11.25V15L11.34 15.45Q11.6 16.7 12.36 17.37L12.5 17.5H14.375V16.56Q14.375 15.625 13.43 15.625H13.125V12.5L14.96 10.66Q15.625 10 15.625 9.06Q15.625 8.125 16.56 8.125H17.5L18.125 6.875L15.625 5Z" },
 
@@ -144,14 +144,14 @@ export const NATIVE_ICON_GLYPHS_C: Readonly<Record<string, NativeIconGlyph>> = {
     stroke: "M10 10.5V17M6.75 5.75a4.5 4.5 0 0 0 0 6.5M13.25 5.75a4.5 4.5 0 0 1 0 6.5M4.25 3.5a7.75 7.75 0 0 0 0 11M15.75 3.5a7.75 7.75 0 0 1 0 11",
     fill: circle(10, 9, 1.25),
   },
-  // Notion's chair (read 2026-11-18), filled: a back 7.5 wide from the round edge's top, its top bowed, to 9.375; and under it a
+  // The chair, filled: a back 7.5 wide from the round edge's top, its top bowed, to 9.375; and under it a
   // seat on 10.625..14.375 between arms 1.875 wide with round ends 2.5 across from 6.25, on four legs to 16.25.
   chair: {
     fill: "M16.875 6.25A1.25 1.25 0 0 1 16.875 8.75V14.375H15V16.25H13.125V14.375H6.875V16.25H5V14.375H3.125V8.75A1.25 1.25 0 0 1 3.125 6.25H5V10.625H15V6.25Z"
       + "M13.75 4.32Q13.75 3.5 13.17 3.27Q11.9 2.5 10 2.5Q8.1 2.5 6.83 3.27Q6.25 3.5 6.25 4.32V9.375H13.75Z",
   },
   champagne: { stroke: "M7.4 3.45h5.2l1 3.6c.45 2-.85 3.6-3.6 3.6s-4.05-1.6-3.6-3.6ZM8.3 5h3.4M7.55 16.55h4.9", fill: bar(9.4, 11, 1.2, 5) },
-  // Notion's champagne (read 2026-11-18), filled: a bottle 7.5 wide at the left, its cap 3.75 wide from 1.25 over a neck 2.5
+  // The champagne, filled: a bottle 7.5 wide at the left, its cap 3.75 wide from 1.25 over a neck 2.5
   // wide to 5.625, its shoulders slanting out at 45° to 10.19, its foot corners round 1.25, a label cut out of it with a notch
   // to 10.625; and at the right a flute narrowing up to 4.61 across at the round edge's top, its bowl's foot round into a stem
   // 1.875 wide over a foot from 15.625, a band cut across its top.
@@ -178,7 +178,7 @@ export const NATIVE_ICON_GLYPHS_C: Readonly<Record<string, NativeIconGlyph>> = {
   // A bank cheque: its payee and amount lines.
   check: { stroke: "M2.2 5.95h15.6v8.1H2.2ZM4 7.6h3.3M4 10h5.4M12.8 7.6h2.3M12.5 12.4h3" },
   checklist: { stroke: "M3 5.25l1.25 1.25L6.5 4M3 10.25l1.25 1.25L6.5 9M3 15.25l1.25 1.25L6.5 14M9 5.5h8M9 10.5h8M9 15.5h8" },
-  // Notion's flask (read 2026-11-18), filled: a rim across 5.625..14.375 at the round edge's top, a neck 5.625 wide to 8.33,
+  // The flask, filled: a rim across 5.625..14.375 at the round edge's top, a neck 5.625 wide to 8.33,
   // a body widening at 4:3 to round feet on the round edge's foot, and its liquid line and neck's inside cut out.
   chemistry: {
     fill: "M16.31 13L12.81 8.33V4.375H14.375V2.5H5.625V4.375H7.19V8.34L3.69 13A2.83 2.83 0 0 0 3.125 14.69A2.82 2.82 0 0 0 5.94 17.5H14.06A2.82 2.82 0 0 0 16.875 14.69Q16.875 13.7 16.31 13Z"
@@ -202,18 +202,18 @@ export const NATIVE_ICON_GLYPHS_C: Readonly<Record<string, NativeIconGlyph>> = {
       + `${chessBase}${circle(4, 6.25, 1)}${circle(8, 5, 1)}${circle(12, 5, 1)}${circle(16, 6.25, 1)}`,
   },
   "chess-rook": { fill: `M5.5 3h2v1.75H9V3h2v1.75h1.5V3h2v4L13 8.25 13.5 14h-7L7 8.25 5.5 7Z${chessBase}` },
-  // Notion's chicken (read 2026-11-18), filled, in profile: its head and beak at the top right, its neck sloping down to its
-  // back, its tail up at the left, its body round to its legs and feet on the round edge's foot; rounds in Notion's round.
+  // The chicken, filled, in profile: its head and beak at the top right, its neck sloping down to its
+  // back, its tail up at the left, its body round to its legs and feet on the round edge's foot; rounds in the icons' round.
   chicken: { fill: `M17.5 3.75V6.25H15.625V9.375Q15.625 10.6 14.63 11.38L10.625 14.375V16.25H11.875V17.5H8.125V16.25H9.375V14.375H8.125${curve(roundQuarters(8.125, 11.875, 2.5)[2])}H5${curve(roundQuarters(5, 9.375, 2.5)[2])}`
     + `V4.375H3.75${curve(roundQuarters(3.75, 6.875, 2.5)[0])}V8.125H11.25L13.03 5.01Q13.7 3.75 15.2 3.75H15.625V2.5H16.25${curve(roundQuarters(16.25, 3.75, 1.25)[0])}Z` },
 
   child: { stroke: "M10 7v5M6.5 9l3.5-1 3.5 1M10 12l-2 4.5M10 12l2 4.5", fill: circle(10, 4.5, 1.75), weight: FIGURE_LINE },
-  // Notion's chili (read 2026-11-18), filled: a pod curving from its stalk at the top right down and round to a tip at the left
+  // The chili, filled: a pod curving from its stalk at the top right down and round to a tip at the left
   // on 13.125..15.625, and its stalk bending up to the right at the round edge's top.
   "chili-pepper": { fill: "M18.75 2.5V4.375H18.07Q17.1 4.375 16.51 5.21L15.625 6.54Q16.875 7.7 16.875 9.06C16.875 13.6 12 17.5 7.5 17.5Q3 17.5 1.25 15.625L1.875 13.125C9.6 13.125 8.4 5.625 13.28 5.625Q13.62 5.625 13.93 5.69L14.95 4.17Q16 2.5 18.07 2.5Z" },
   "christmas-tree": { fill: `M10 2.5 5.5 7.75h2.25L4.25 12h3L3.75 16h12.5L12.75 12h3l-3.5-4.25h2.25Z${bar(9.1, 16, 1.8, 1.75)}` },
   church: { stroke: "M10 2.25v3.5M8.5 3.75h3M5 17V9.5l5-3.75 5 3.75V17ZM3 17h14M8.5 17v-3a1.5 1.5 0 0 1 3 0v3" },
-  // Notion's cigarette (read 2026-11-18): a cigarette across 2.5..17.5 on 14.375..16.875 with two bands cut across its right
+  // The cigarette: a cigarette across 2.5..17.5 on 14.375..16.875 with two bands cut across its right
   // end, and two curls of smoke 1.25 wide rising from it, each looping round to the left at the top.
   cigarette: {
     weight: 1.25,
@@ -247,7 +247,7 @@ export const NATIVE_ICON_GLYPHS_C: Readonly<Record<string, NativeIconGlyph>> = {
   "clover-four-leaf": { fill: [0, 1, 2, 3].map(cloverLeaf).join(""), stroke: "M11.25 11.25c1.5 1.25 2.75 3 3.5 5.5" },
   // A glass on its coaster.
   coaster: { stroke: "M6.5 3.25h7l-1 10h-5ZM7.3 6.75h5.4", fill: rect(3, 15, 14, 2, 1) },
-  // Notion's coat (read 2026-11-18), filled: alike either side of the middle — a collar rising to 1.25, shoulders on 2.5 out to
+  // The coat, filled: alike either side of the middle — a collar rising to 1.25, shoulders on 2.5 out to
   // 13.96, sleeves slanting down and out at 3:1 to the box's edge, cuffs, the body's sides down to the round edge's foot and
   // its fronts 1.25 apart, their lapels turning in at 45° to the collar.
   coat: {
@@ -262,7 +262,7 @@ export const NATIVE_ICON_GLYPHS_C: Readonly<Record<string, NativeIconGlyph>> = {
       + `${bar(11.25, 11.25, 1.75, 1.75)}${bar(15.125, 15.125, 1.75, 1.75)}${bar(11.25, 15.375, 1.5, 1.5)}`
       + `${bar(15.125, 11.25, 1.75, 1.75)}`,
   },
-  // Notion's coffee to go (read 2026-11-18), filled: a lid across 2.5..17.5 on 4.375..6.25 with its top 9.68 across from the round
+  // The coffee to go, filled: a lid across 2.5..17.5 on 4.375..6.25 with its top 9.68 across from the round
   // edge's top, a cup narrowing to 8.125 across at its foot, and two bands cut across it under the lid and over the foot.
   coffee: {
     fill: polygon([[17.5, 4.375], [15.16, 4.375], [14.84, 2.5], [5.16, 2.5], [4.84, 4.375], [2.5, 4.375], [2.5, 6.25], [4.06, 6.25], [5.94, 17.5], [14.06, 17.5], [15.94, 6.25], [17.5, 6.25]])
@@ -274,12 +274,12 @@ export const NATIVE_ICON_GLYPHS_C: Readonly<Record<string, NativeIconGlyph>> = {
     fill: `${circle(6.75, 9.25, 1)}${circle(8.75, 6.25, 1)}${circle(12.25, 6.5, 1)}`,
   },
   "color-picker": { stroke: "M11 5.5l3.5 3.5M12.75 3.75a1.75 1.75 0 0 1 2.5 0l1 1a1.75 1.75 0 0 1 0 2.5l-1.75 1.75-3.5-3.5ZM11.5 7.25 4.25 14.5 3.5 16.5l2-.75 7.25-7.25" },
-  // Notion's colour swatch (read 2026-11-18), filled: a card 11.25 by 15 on the round edge, its colour's window 7.5 by 3.75
+  // The colour swatch, filled: a card 11.25 by 15 on the round edge, its colour's window 7.5 by 3.75
   // cut out near its foot.
   "color-swatch": { fill: `${bar(4.375, 2.5, 11.25, 15)}${bar(6.25, 11.875, 7.5, 3.75)}` },
 
   column: { stroke: `${square}M${n(near + third)} ${near}V${far}M${n(far - third)} ${near}V${far}` },
-  // Notion's comb (read 2026-11-18), filled, standing: a spine 3.125 wide from 1.875 to 18.125, its top left corner Notion's
+  // The comb, filled, standing: a spine 3.125 wide from 1.875 to 18.125, its top left corner the icons'
   // round 2.5, and four teeth 1.875 deep out to 14.375 from its top, 1.25 apart, the last rounding into the spine.
   comb: { fill: `M9.375 4.375V5H14.375V6.875H9.375V8.125H14.375V10H9.375V11.25H14.375V13.125H10.625${curve(back(roundQuarters(10.625, 14.375, 1.25)[3]))}V18.125H6.25V4.375`
     + `${curve(roundQuarters(8.75, 4.375, 2.5)[3])}H14.375V3.75H10${curve(back(roundQuarters(10, 4.375, 0.625)[3]))}Z` },
@@ -295,7 +295,7 @@ export const NATIVE_ICON_GLYPHS_C: Readonly<Record<string, NativeIconGlyph>> = {
     stroke: `${rect(5, 5, 10, 10, 1.5)}M8 ${pin}V5M12 ${pin}V5M8 15V${20 - pin}M12 15V${20 - pin}M${pin} 8H5M${pin} 12H5M15 8H${20 - pin}M15 12H${20 - pin}`,
     fill: `${rect(7.1, 7.1, 5.8, 5.8, 0.75)}${circle(8.75, 8.75, 0.7)}`,
   },
-  // Notion's conceal (read 2026-11-18), filled: a hat — its crown rising to two humps at the round edge's top, its brim across
+  // The conceal, filled: a hat — its crown rising to two humps at the round edge's top, its brim across
   // 1.25..18.75 on 8.75..10.625 — over dark glasses across 2.5..17.5 from 11.875, their lenses down to the round edge's foot,
   // a glint cut in each.
   conceal: {
@@ -305,7 +305,7 @@ export const NATIVE_ICON_GLYPHS_C: Readonly<Record<string, NativeIconGlyph>> = {
   },
 
   condense: { stroke: condensed },
-  // Notion's confetti ball (read 2026-11-18), filled: a ball split open into two halves tipped apart at the top, and confetti
+  // The confetti ball, filled: a ball split open into two halves tipped apart at the top, and confetti
   // falling under them — two dots, two short bars and three curls.
   "confetti-ball": {
     fill: `M1.875 4.75A3.91 3.91 0 0 1 8.875 8.25ZM18.125 4.75A3.91 3.91 0 0 0 11.125 8.25Z${circle(9.69, 14.69, 0.94)}${circle(16.56, 8.44, 0.94)}`

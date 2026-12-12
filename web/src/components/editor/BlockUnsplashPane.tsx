@@ -6,7 +6,7 @@ import emptyStyles from "./BlockEmptyPopover.module.css";
 import phoneStyles from "./BlockEmptyPhoneSheet.module.css";
 
 /**
- * Whether an image's window offers Unsplash (2026-10-18, Notion's tab): only
+ * Whether an image's window offers Unsplash: only
  * on a server whose operator gave it an Unsplash key, as the cover picker
  * does: the operator opts in, and there is no central key.
  */
@@ -25,7 +25,7 @@ export function useUnsplashEnabled(image: boolean) {
  * An image window's Unsplash tab, empty block and replacement alike: the
  * cover's Unsplash search, the picked photo's address, its credit in it, going
  * to `onPick` (CoverCredit names its photographer and Unsplash on it). On a
- * phone's sheet its search is the sheet's row, as Notion's.
+ * phone's sheet its search is the sheet's row.
  */
 export function BlockUnsplashPane({ onPick }: { onPick(url: string): boolean }) {
   return (

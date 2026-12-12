@@ -1,8 +1,8 @@
 import { collapseWords, KEPT_SPACES_MARK, keptLines } from "./htmlImportSpacing";
 
 /**
- * A checkbox in an imported HTML document that is no export, as Notion's
- * HTML import reads one (seen 2026-11-13). In a list item (itemCheckbox):
+ * A checkbox in an imported HTML document that is no export, read as the
+ * to-do its writer meant where it can be. In a list item (itemCheckbox):
  * the item's first checkbox outside the lists inside it, in a label or a
  * paragraph too, splits the item where it stands. The words before it are
  * the item's, and the item is a to-do, done as its box is, when there are
@@ -73,7 +73,7 @@ function formatted(node: Node, holder: Element) {
 }
 
 export function itemCheckbox(item: Element): ItemCheckbox | null {
-  // A box in a formatted part is the item's words (listItemBlocks), as Notion's HTML import reads it (seen 2026-11-13).
+  // A box in a formatted part is the item's words (listItemBlocks).
   const box = Array.from(item.querySelectorAll(CHECKBOX)).find((input) => input.closest("li") === item && !formatted(input, item));
   if (!(box instanceof HTMLInputElement)) return null;
   const checked = checkedBox(box);
@@ -122,7 +122,7 @@ export function boxMode(block: Element | null): BoxMode {
  * in its line, the body's formatted parts and code are each a block of their
  * own ("<b>앞 <input></b><i>기울</i> 글" is "**앞[ ] **", "*기울*" and "글");
  * one opening a paragraph is split at its box, its words after it under the
- * box — as Notion's HTML import reads them (seen 2026-11-13).
+ * box.
  */
 export function boxParts(nodes: Iterable<Node>, where: "body" | "paragraph" | "other" = "other"): BoxPart[] {
   const parts: BoxPart[] = [];
@@ -158,7 +158,7 @@ export function boxParts(nodes: Iterable<Node>, where: "body" | "paragraph" | "o
       tail = where === "body";
       continue;
     } else if (tail && node instanceof Element && (FORMATTING.has(node.tagName) || isCode(node))) {
-      // After a formatted part a box is in, its formatted parts and code stand apart, as Notion's HTML import has them.
+      // After a formatted part a box is in, its formatted parts and code stand apart.
       end();
       parts.push(Object.assign([node], isCode(node) ? { code: true } : {}));
       continue;
@@ -205,9 +205,9 @@ function isCode(node: Node) {
 
 /**
  * A formatted part of the page's body with the <label>s and <font>s right in
- * it holding a box left out, their words its own, as Notion's HTML import
- * reads them (seen 2026-11-13: "<b><font><input> 글</font> 뒤</b>" is the
- * to-do holding "**글 뒤**", as "<b><input> 글 뒤</b>" is); the node itself
+ * it holding a box left out, their words its own ("<b><font><input>
+ * 글</font> 뒤</b>" is the to-do holding "**글 뒤**", as "<b><input> 글
+ * 뒤</b>" is); the node itself
  * for any other.
  */
 function unwrapped(node: Node): Node {
@@ -223,8 +223,8 @@ function unwrapped(node: Node): Node {
 }
 
 /**
- * A formatted part of the page's body opening with a <span> a box opens, as
- * Notion's HTML import reads it (seen 2026-11-13): a to-do of the part's
+ * A formatted part of the page's body opening with a <span> a box opens: a
+ * to-do of the part's
  * words after the span, without the part's own formatting, the space opening
  * them kept ("<b><span><input> 글</span> 뒤</b>" is the to-do " 뒤"), holding
  * the span's words after the box, a paragraph up to each <br> or other box, in
@@ -243,8 +243,8 @@ function spanBoxParts(part: Element, span: Element): BoxPart[] {
 
 /**
  * The words a formatted part of the page's body holds after the box opening
- * it, under that box, as Notion's HTML import reads them (seen 2026-11-13):
- * a paragraph up to each <br> or other box, each in a copy of the part.
+ * it, under that box: a paragraph up to each <br> or other box, each in a
+ * copy of the part.
  */
 function heldWords(part: Element, box: Node): BoxPart[] {
   const held: BoxPart[] = [];
@@ -304,8 +304,7 @@ export function boxWords(box: HTMLInputElement, words: BoxWords) {
 }
 
 /**
- * A to-do's words, a block's that open with a box (leadBox), as Notion's
- * HTML import reads them (seen 2026-11-13): a <br> is a line break, those
+ * A to-do's words, a block's that open with a box (leadBox): a <br> is a line break, those
  * side by side one; another box is one, but none right after a line break
  * or a box; a line break opening the words is kept before plain words
  * ("<div><input><br>글</div>" is a to-do of a blank line and "글", but
@@ -333,8 +332,7 @@ export function todoWords(written: string) {
 }
 
 /**
- * Words whose boxes were read in their line (BoxWords "tail"), as Notion's
- * HTML import reads them (seen 2026-11-13): each box its mark and a line
+ * Words whose boxes were read in their line (BoxWords "tail"): each box its mark and a line
  * break, the spaces around it left out ("앞 [ ] 뒤" is "앞[ ] ⏎뒤"), and those
  * before a formatted part holding it too ("앞 <i>기울 [ ]…" is "앞*기울[ ] ⏎…");
  * a box ending the words its mark and its space alone; and <br>s side by side

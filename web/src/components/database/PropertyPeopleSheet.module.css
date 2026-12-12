@@ -1,11 +1,10 @@
-/* A person property's picker on a touch screen (PropertyPeopleCell), as
-   Notion's phone sheet named for the property (seen 2026-11-15 at 402pt in
-   iOS Safari, dark): the field a 52px group of its own (51 under the group's
-   1px top edge, PhoneSheet), what is typed 17px 16 in with no inset of its
-   own, 14 down, and the
-   chosen people before it, each a 24px face and its 16px name with "×" 6
-   after; then "원하는 만큼 선택" over the people's group, each a 45px row of a
-   28px face 12 in and its 16px name 10 after it, parted by the sheet's line. */
+/* A person property's picker on a touch screen (PropertyPeopleCell), a
+   phone sheet named for the property: the field a 52px group of its
+   own (51 under the group's 1px top edge, PhoneSheet), what is typed 17px 16 in
+   with no inset of its own, 14 down, and the chosen people before it, each a
+   24px face and its 16px name with "×" 6 after; then "원하는 만큼 선택" over the
+   people's group, each a 45px row of a 28px face 12 in and its 16px name 10
+   after it, parted by the sheet's line. */
 .field [data-people-field] {
   gap: 6px;
   min-height: 51px;

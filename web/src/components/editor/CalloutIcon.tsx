@@ -11,11 +11,11 @@ import styles from "./editorStyles.generated.module.css";
 
 const EDIT_BLOCK_ICON = "leafen:edit-block-icon";
 
-/** A callout's picker suggests these in its "콜아웃" row, Notion's, in its order (seen 2026-11-06). */
+/** A callout's picker suggests these in its "콜아웃" row, in this order. */
 const CALLOUT_EMOJIS = ["💡", "👉", "☝️", "👌", "🔑", "🚧", "⚠️", "🔥", "📌", "✂️", "❓", "🚫", "⛔", "⏰", "☎️",
   "🚨", "♻️", "✅", "🔒", "📎", "📖", "🗣️", "➡️", "📢", "🛠️", "⚙️"] as const;
 
-/** Opens a callout's or a button's icon picker, as its menu's "아이콘 편집" does (seen 2026-10-11, a button's 2026-12-06). */
+/** Opens a callout's or a button's icon picker, as its menu's "아이콘 편집" does. */
 export function requestBlockIconEdit(blockId: string) {
   window.dispatchEvent(new CustomEvent<string>(EDIT_BLOCK_ICON, { detail: blockId }));
 }
@@ -27,7 +27,7 @@ export function listenForBlockIconEdit(blockId: string, open: () => void) {
   return () => window.removeEventListener(EDIT_BLOCK_ICON, listener);
 }
 
-/** The callout's icon button, which opens the page icon picker as Notion's does. */
+/** The callout's icon button, which opens the page icon picker. */
 export function CalloutIcon({ adapter, block }: { adapter: NativeEditorGraphAdapter; block: GraphBlock }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);
@@ -40,11 +40,11 @@ export function CalloutIcon({ adapter, block }: { adapter: NativeEditorGraphAdap
     setOpen(true);
   }), [adapter.readOnly, block.id]);
   // Taken away, it has none and its lines start where it stood; "아이콘 편집"
-  // in its menu brings the picker back (Notion's, seen 2026-11-05).
+  // in its menu brings the picker back.
   const none = block.content.iconType === "none";
   // The picker opens centered under the icon, over the page's column as a
   // page's icon picker; with no icon, centered under the block's handle,
-  // with emoji and icons only (Notion's, seen 2026-11-06).
+  // with emoji and icons only.
   const iconAnchor = usePageIconPickerAnchor(open && !none, buttonRef);
   const [handleAnchor, setHandleAnchor] = useState<ReturnType<typeof underHandle>>(null);
   useLayoutEffect(() => { setHandleAnchor(open && none ? underHandle(wrapRef.current) : null); }, [open, none]);
@@ -70,8 +70,8 @@ export function CalloutIcon({ adapter, block }: { adapter: NativeEditorGraphAdap
         disabled={adapter.readOnly}
         onClick={() => { companions.current = []; setOpen(true); }}
       >
-        {/* A linked picture that can't be shown leaves its place blank, as Notion's
-            does for one Markdown named by a character alone (seen 2026-11-11). */}
+        {/* A linked picture that can't be shown leaves its place blank (one
+            Markdown named by a character alone). */}
         {icon ? <PageIconGlyph page={{ ...icon, workspaceId: adapter.workspaceId ?? undefined }} {...calloutGlyphSize(icon.iconType)}
           fallback={icon.iconType === "image" ? "none" : "💡"} /> : <EmojiGlyph emoji="💡" />}
       </button>}
@@ -79,9 +79,9 @@ export function CalloutIcon({ adapter, block }: { adapter: NativeEditorGraphAdap
         <AnchoredIconPicker anchor={anchor} marker="callout-icon-picker" rise={!none} onClose={() => setOpen(false)} picker={{
           suggestedEmojis: CALLOUT_EMOJIS,
           short: none, current: icon ?? undefined,
-          // The workspace's emoji, picked or added, and a picture uploaded or linked as the icon,
-          // as Notion's callout picker offers them: an emoji keeps its own file, an uploaded
-          // picture is the callout's, kept as a file block keeps its file (seen 2026-11-07).
+          // The workspace's emoji, picked or added, and a picture uploaded or linked as the icon:
+          // an emoji keeps its own file, an uploaded picture is the callout's, kept as a file
+          // block keeps its file.
           uploadTarget: adapter.workspaceId ? { workspaceId: adapter.workspaceId, pageId: adapter.pageId } : undefined,
           onPick: (emoji) => pick({ icon: emoji, iconType: "emoji" }),
           onPickImage: none ? undefined : (value) => pick(calloutPictureIcon(value)),
@@ -96,7 +96,7 @@ export function CalloutIcon({ adapter, block }: { adapter: NativeEditorGraphAdap
 
 // Under the block's handle, 25px left of its column and 22px under its top:
 // the picker's middle there and its top 16px under the handle's middle,
-// shortened rather than raised where the room ends (Notion's, seen 2026-11-06).
+// shortened rather than raised where the room ends.
 function underHandle(wrap: HTMLElement | null) {
   const group = wrap?.closest<HTMLElement>("[data-block-id]");
   if (!group) return null;

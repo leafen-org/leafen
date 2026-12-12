@@ -10,10 +10,14 @@
   "unreachableCreatePage": "서버에 연결할 수 없어 페이지를 만들지 못했습니다.",
   "unreachableSave": "서버에 연결할 수 없어 변경을 저장하지 못했습니다.",
   "backend": {
+    "groupNameTaken": "이 이름은 다른 그룹이 이미 쓰고 있습니다.",
     "workspaceAdminRequired": "워크스페이스 관리자 권한이 필요합니다.",
     "workspaceOwnerRequired": "워크스페이스 소유자 권한이 필요합니다.",
     "onlyOwnersAssignAdmin": "관리자 역할은 워크스페이스 소유자만 부여할 수 있습니다.",
     "onlyOwnersManageAdmins": "관리자는 워크스페이스 소유자만 관리할 수 있습니다.",
+    "serverOwnerOnly": "서버 관리자를 넣고 빼거나 서버 소유자를 넘기는 일은 서버 소유자만 할 수 있습니다.",
+    "serverOwnerAccount": "서버 소유자의 계정은 소유자 본인만 바꿀 수 있습니다.",
+    "serverOwnerNeedsAdministrator": "서버 소유자는 활성 상태인 다른 서버 관리자에게만 넘길 수 있습니다.",
     "onlyOwnersRemoveAdmins": "관리자는 워크스페이스 소유자만 제거할 수 있습니다.",
     "ownersCannotChangeRole": "워크스페이스 소유자의 역할은 여기서 바꿀 수 없습니다. 먼저 소유권을 이전해 주세요.",
     "ownersCannotBeRemoved": "워크스페이스 소유자는 제거할 수 없습니다. 먼저 소유권을 이전해 주세요.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "조직 멤버는 인증된 조직 도메인 이메일을 사용해야 합니다.",
     "workspaceUrlInUse": "이미 사용 중인 워크스페이스 URL입니다.",
     "mcpConnectionsFull": "에이전트 연결이 가득 찼습니다. 설정 → 기능 → 에이전트에서 사용하지 않는 연결을 끊은 뒤 다시 시도하세요.",
-    "automationEmailOff": "이 서버가 아직 메일을 보내지 않아 메일 단계를 실행할 수 없습니다. 관리자가 설정 → 서버 → 이메일 전송에서 메일을 설정하거나 메일 단계를 뺀 뒤 자동화를 켜세요.",
+    "automationEmailOff": "이 서버가 아직 메일을 보내지 않아 메일 단계를 실행할 수 없습니다. 관리자가 서버 관리 → 이메일 전송에서 메일을 설정하거나 메일 단계를 뺀 뒤 자동화를 켜세요.",
     "mcpConnectionHttpsRequired": "이 서버 주소는 HTTPS가 아니라 에이전트를 연결할 수 없습니다. 공개 주소를 켜거나 리펜을 localhost 주소로 열어 연결하세요.",
     "mcpConnectionCodesFull": "아직 사용하지 않은 연결 코드가 너무 많습니다. 코드는 10분 뒤 사라지니 잠시 뒤 다시 시도하세요.",
     "invitationsFull": "기다리는 초대가 너무 많습니다. 먼저 몇 개를 취소해 주세요.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "이 사람의 조직은 단일 로그인(SSO)으로만 로그인할 수 있습니다. 회사 계정으로 로그인하라고 알려 주세요.",
     "permissionDenied": "지금 권한으로는 이 변경을 할 수 없습니다. 편집 권한이 있는 사람에게 권한을 요청하세요.",
     "notionMigrationMovedBefore": "이미 이 워크스페이스로 옮겼거나 옮기는 중인 곳이라, 새로 가져오면 페이지가 두 벌 생깁니다. Notion에서 바뀐 것만 가져오려면 앞서 옮긴 것의 ‘바뀐 것 다시 가져오기’를 누르세요.",
-    "deviceSignInRestricted": "조직이 기기 코드 대신 이메일·비밀번호·2단계 인증 코드로 로그인하도록 정해 두었습니다. 새 기기에서 그렇게 로그인하세요."
+    "deviceSignInRestricted": "조직이 기기 코드 대신 이메일·비밀번호·2단계 인증 코드로 로그인하도록 정해 두었습니다. 새 기기에서 그렇게 로그인하세요.",
+    "organizationDomainAdded": "이미 이 조직에 추가된 도메인입니다. 상태는 그대로 둡니다.",
+    "organizationDomainInvalid": "도메인 이름을 example.com처럼 넣어 주세요."
   }
 }

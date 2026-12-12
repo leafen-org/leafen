@@ -6,6 +6,7 @@
   "preview": "미리보기:",
   "previewSearch": "검색",
   "pickPreview": "페이지 선택",
+  "previewSheetTitle": "페이지의 수식 결과 미리보기",
   "noRows": "미리 볼 페이지가 없습니다",
   "syntaxCheck": "구문 유효성 검사",
   "valid": "유효",
@@ -101,7 +102,8 @@
     "workdayCalendar": "'{{calendar}}'은(는) {{name}}()에서 쓸 수 있는 달력이 아닙니다. 리펜에 있는 달력: {{calendars}}.",
     "numberFormat": "“{{format}}”은(는) 숫자 형식이 아닙니다.",
     "unsafePattern": "정규식에서는 이미 반복하는 묶음을 다시 반복할 수 없습니다(예: (a+)+).",
-    "libraryCall": "{{name}}() 함수를 실행하지 못했습니다."
+    "libraryCall": "{{name}}() 함수를 실행하지 못했습니다.",
+    "cycle": "이 수식은 자기 자신을 다시 읽게 되어 값을 낼 수 없습니다."
   },
   "operators": {
     "plus": "두 값을 함께 추가합니다.",

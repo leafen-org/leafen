@@ -13,12 +13,11 @@ import { MoveTeamspaceGlyph } from "./MoveDestinationRow";
 import { isMoveListDatabase, rankedAmongPages, type MoveListDatabaseRow } from "./moveSearchOrder";
 
 /**
- * "옮기기" on a phone, as Notion's (seen 2026-10-31, 375px): a whole sheet
- * headed "옮기기" with "완료", the search under it, and under "추천",
- * "팀스페이스" and, once searched, "페이지" (MoveGroup) a row for each place,
- * a page's with where it is in gray, the databases found among the pages
- * (rankedAmongPages); the workspace at the foot. A search that finds nothing
- * shows "결과 없음" alone in a group's row (seen 2026-11-13, 402pt).
+ * "옮기기" on a phone: a whole sheet headed "옮기기" with "완료", the search
+ * under it, and under "추천", "팀스페이스" and, once searched, "페이지"
+ * (MoveGroup) a row for each place, a page's with where it is in gray, the
+ * databases found among the pages (rankedAmongPages); the workspace at the
+ * foot. A search that finds nothing shows "결과 없음" alone in a group's row.
  */
 export function MoveToPhoneSheet({ query, onQuery, placeholder, notice, destinations, databases, nothingFound, foot, owner, onChoose, onChooseDatabase, onMore, onClose }: {
   /** The reader, whose mark the private pages show. */
@@ -35,7 +34,7 @@ export function MoveToPhoneSheet({ query, onQuery, placeholder, notice, destinat
   foot?: ReactNode;
   onChoose: (destination: MoveDestination) => void;
   onChooseDatabase: (database: { id: string; title: string }) => void;
-  /** Shows a search's next answers, "더 불러오기" under them as the window's (moveSearchWindow.tsx); a phone's own row not yet seen in Notion. */
+  /** Shows a search's next answers, "더 불러오기" under them as the window's (moveSearchWindow.tsx), in a phone's own row. */
   onMore?: () => void;
   onClose: () => void;
 }) {

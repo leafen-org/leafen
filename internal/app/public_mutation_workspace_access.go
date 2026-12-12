@@ -52,10 +52,9 @@ func populatePublicMutationWorkspaceAccess(
 	// People's pages, its database's and its rows', are held by the
 	// workspace's owners and read by its members by People's own rule
 	// (people_database_access.go), which no share holds: their general
-	// access says so, as Notion's person page and People database say
-	// "<workspace>의 소유자 — 전체 허용" over "<workspace>의 모든 사용자 —
-	// 읽기 허용" under a building on the share button (seen 2026-11-16 in
-	// Chrome at 1440, in two tabs at two times). The database's two rows are
+	// access says so, "<workspace>의 소유자 — 전체 허용" over "<workspace>의
+	// 모든 사용자 — 읽기 허용" under a building on the share button. The
+	// database's two rows are
 	// fixed there; a person's page raises its members' role by a share of
 	// its own and lowers it by unlinking from People's rule, after which its
 	// own shares alone say who reads it (authorizePeopleDatabasePage).
@@ -122,8 +121,8 @@ func populatePublicMutationWorkspaceAccess(
 		known[id] = true
 	}
 	// Everyone in the workspace is named where it gives as much as another
-	// group does, as Notion's person menus name "<workspace>의 모든 사용자"
-	// over a teamspace that gives the same (publicMutationOtherAccessFor).
+	// group does, the person menus naming "<workspace>의 모든 사용자" over a
+	// teamspace that gives the same (publicMutationOtherAccessFor).
 	everyone := func(other *publicMutationOtherAccess) *publicMutationOtherAccess {
 		if other == nil || pageAccessRoleFromTeamspaceRole(other.Role) <= best {
 			return &publicMutationOtherAccess{Source: publicMutationOtherAccessWorkspace, Label: state.WorkspaceName, Role: publicMutationRoleFor(best)}

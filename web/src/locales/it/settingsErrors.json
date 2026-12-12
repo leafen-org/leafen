@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Impossibile creare la pagina: non è possibile raggiungere il server.",
   "unreachableSave": "Impossibile salvare la modifica: non è possibile raggiungere il server.",
   "backend": {
+    "groupNameTaken": "Un altro gruppo ha già questo nome.",
     "workspaceAdminRequired": "Sono necessari i permessi di amministratore dello spazio di lavoro.",
     "workspaceOwnerRequired": "Sono necessari i permessi di proprietario dello spazio di lavoro.",
     "onlyOwnersAssignAdmin": "Solo i proprietari dello spazio di lavoro possono assegnare il ruolo di amministratore.",
     "onlyOwnersManageAdmins": "Solo i proprietari dello spazio di lavoro possono gestire gli amministratori.",
+    "serverOwnerOnly": "Solo il proprietario del server aggiunge e rimuove gli amministratori del server e ne trasferisce la proprietà.",
+    "serverOwnerAccount": "Questo è l'account del proprietario del server, che solo il proprietario può modificare.",
+    "serverOwnerNeedsAdministrator": "La proprietà del server passa solo a un altro amministratore del server attivo.",
     "onlyOwnersRemoveAdmins": "Solo i proprietari dello spazio di lavoro possono rimuovere gli amministratori.",
     "ownersCannotChangeRole": "Non è possibile modificare qui il ruolo del proprietario dello spazio di lavoro. Trasferisci prima la proprietà.",
     "ownersCannotBeRemoved": "Non è possibile rimuovere il proprietario dello spazio di lavoro. Trasferisci prima la proprietà.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "I membri dell'organizzazione devono usare un dominio email verificato dell'organizzazione.",
     "workspaceUrlInUse": "Questo URL dello spazio di lavoro è già in uso.",
     "mcpConnectionsFull": "Hai raggiunto il limite di connessioni degli agenti. Disconnetti quella che non usi più in Impostazioni → Funzionalità → Agenti, quindi riprova.",
-    "automationEmailOff": "Questo server non invia ancora email, quindi il passaggio email non può essere eseguito. Un amministratore configura la posta del server in Impostazioni → Server → Consegna email, oppure rimuovi il passaggio email; poi attiva l'automazione.",
+    "automationEmailOff": "Questo server non invia ancora email, quindi il passaggio email non può essere eseguito. Un amministratore configura la posta del server in Amministrazione server → Consegna email, oppure togli il passaggio email; poi attiva l'automazione.",
     "mcpConnectionHttpsRequired": "L'indirizzo di questo server non è HTTPS, quindi gli agenti non possono collegarsi. Attiva un indirizzo pubblico oppure apri Leafen al suo indirizzo localhost e collegati da lì.",
     "mcpConnectionCodesFull": "Troppi codici di connessione non sono ancora stati usati. I codici scadono dopo 10 minuti, quindi riprova tra poco.",
     "invitationsFull": "Ci sono troppi inviti in sospeso. Annullane prima alcuni.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "L'organizzazione di questa persona consente solo il single sign-on (SSO). Questa persona deve accedere con il proprio account aziendale.",
     "permissionDenied": "Il tuo accesso qui non consente questa modifica. Chiedi a chi può modificarla di concederti l'accesso.",
     "notionMigrationMovedBefore": "Questo contenuto è già stato spostato in questo spazio di lavoro, o è in fase di spostamento, quindi una nuova importazione duplicherebbe ogni pagina. Per importare solo ciò che è cambiato in Notion, premi «Importa di nuovo le modifiche» sullo spostamento precedente.",
-    "deviceSignInRestricted": "La tua organizzazione richiede di accedere con email, password e codice in due passaggi, non con un codice dispositivo: accedi in questo modo sul nuovo dispositivo."
+    "deviceSignInRestricted": "La tua organizzazione richiede di accedere con email, password e codice in due passaggi, non con un codice dispositivo: accedi in questo modo sul nuovo dispositivo.",
+    "organizationDomainAdded": "Questa organizzazione ha già questo dominio. Il suo stato resta invariato.",
+    "organizationDomainInvalid": "Inserisci un nome di dominio, ad esempio example.com."
   }
 }

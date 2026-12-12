@@ -131,11 +131,12 @@
     "prepare": "Tresor vorbereiten",
     "masterNote": "Dein Master-Passwort ist getrennt von deinem Leafen-Passwort, und wenn du es vergisst, kann es niemand wiederherstellen.",
     "prepared": "Vorbereitet für {{email}} · bis {{until}}",
-    "steps": {
-      "item1": "Wähle auf dem Anmeldebildschirm der Bitwarden-App „Selbst gehostet“ und gib die Serveradresse oben ein.",
-      "item2": "Verwende unter „Konto erstellen“ diese E-Mail-Adresse und wähle ein neues Master-Passwort.",
+    "signupSteps": {
+      "item1": "Drücke unten auf „Konto im Web-Tresor erstellen“ und wähle ein neues Master-Passwort für diese E-Mail-Adresse.",
+      "item2": "Wähle auf dem Anmeldebildschirm der Bitwarden-App „Selbst gehostet“ und gib die Serveradresse oben ein.",
       "item3": "Melde dich mit dieser E-Mail-Adresse und dem Master-Passwort an."
     },
+    "makeAccount": "Konto im Web-Tresor erstellen",
     "otherEmail": "Andere E-Mail verwenden",
     "made_one": "{{email}} · erstellt am {{date}} · {{count}} Element",
     "made_other": "{{email}} · erstellt am {{date}} · {{count}} Elemente",
@@ -148,7 +149,7 @@
     "resetWarning": "Alles im Tresor wird endgültig gelöscht. Verwende dies nur, wenn du dein Master-Passwort vergessen hast.",
     "resetConfirm": "Löschen",
     "keep": "Beibehalten",
-    "footnote": "Wenn die Bitwarden-Apps keine Verbindung herstellen können, muss in Einstellungen → Server → Apps → Nutzung des Tresors „Ohne Anmeldung öffnen“ aktiviert sein. Ein Serveradministrator kann es einschalten.",
+    "footnote": "Wenn die Bitwarden-Apps keine Verbindung herstellen können, muss „Ohne Anmeldung öffnen“ unter Serververwaltung → App-Katalog → Nutzung des Tresors aktiviert sein. Eine/-r der Server-Admins kann es einschalten.",
     "loading": "Lädt …",
     "noOrganization": "Der Tresor wird innerhalb einer Organisation verwendet; öffne ihn über einen der Workspaces der Organisation.",
     "shared": "Geteilte Tresore",
@@ -306,6 +307,7 @@
       "lossKept": "Dateien, die Leafen nicht behält (SVG, HTML, leere Dateien)",
       "lossKeptWhy": "Nicht verschoben"
     },
+    "obsidianTitle": "Obsidian (Remotely Save-Plugin)",
     "obsidianSteps": {
       "item1": "Installiere Remotely Save aus den Community-Plug-ins von Obsidian und wähle WebDAV als Remote-Dienst.",
       "item2": "Gib die unten stehende Adresse als Serveradresse ein, das App-Passwort als Benutzername und Passwort, den Authentifizierungstyp „basic“ und die Tiefe „unterstützt nur Tiefe 1“.",
@@ -347,6 +349,7 @@
     "unsaved": "Noch nicht gespeichert",
     "notSaved": "Speichern fehlgeschlagen",
     "notSavedNotice": "Die Datei konnte nicht gespeichert werden. Versuche es erneut.",
+    "printFailed": "Drucken fehlgeschlagen. Versuche es erneut.",
     "select": "Auswählen"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Verbindung trennen",
     "connected": "Mit deiner E-Mail-Adresse und deinem API-Token verbunden.",
     "notConnected": "Verbinde dein Konto mit deiner E-Mail-Adresse und einem API-Token.",
-    "credentialsOff": "Ein Admin muss zuerst erlauben, dass Personen Konten mit dieser App verbinden (die Einstellungen der App unter Einstellungen › Server › Apps).",
+    "credentialsOff": "Eine/-r der Admins muss zuerst zulassen, dass Personen Konten mit dieser App verbinden (die App-Einstellungen unter Serververwaltung → App-Katalog).",
     "credentialsMissing": "Verbinde zuerst dein Confluence-Konto.",
     "load": "Bereiche anzeigen",
     "loadingSpaces": "Die Bereiche der Website werden gelesen…",
@@ -608,11 +611,21 @@
     "printFailed": "Drucken fehlgeschlagen",
     "downloadFailed": "Herunterladen fehlgeschlagen",
     "openElsewhere": "Andere Dateien werden von ihren Seiten aus geöffnet: In diesem Fenster bearbeitest du die Datei, die du hier geöffnet hast.",
+    "newElsewhere": "Neue Dokumente erstellst du in Leafens Bibliothek → Dokumente mit „Neues Dokument“; dieses Fenster bearbeitet die Datei, die du hier geöffnet hast.",
     "exportElsewhere": "Andere Formate können von hier nicht exportiert werden. Lade die Datei von ihrer Seite herunter oder drucke sie, um sie als PDF zu behalten."
   },
   "outsideAddress": {
-    "administrator": "Aktiviere Tailscale (kostenlose öffentliche Adresse) unter Einstellungen → Server → Zugriff von außen: Leafen erhält dann eine https-Adresse, und diese hier wird durch sie ersetzt.",
-    "member": "Sobald ein/-e Server-Administrator/-in unter Einstellungen → Server → Zugriff von außen aktiviert, erhält Leafen eine https-Adresse, und diese hier wird dann durch sie ersetzt. Bitte eine/-n Server-Administrator/-in darum.",
+    "administrator": "Aktiviere Tailscale (kostenlose öffentliche Adresse) unter Serververwaltung → Zugriff von außen: Leafen erhält eine HTTPS-Adresse, und diese hier wird dann durch sie ersetzt.",
+    "member": "Sobald eine/-r der Server-Admins Serververwaltung → Zugriff von außen einschaltet, hat Leafen eine HTTPS-Adresse und diese hier wird durch sie ersetzt. Bitte eine/-n Server-Admin darum, das einzuschalten.",
     "turnOn": "Zugriff von außen aktivieren"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Die Datei ist beschädigt oder kein PDF-Dokument.",
+      "docx": "Die Datei ist beschädigt oder kein Word-Dokument.",
+      "pptx": "Die Datei ist beschädigt oder keine PowerPoint-Präsentation.",
+      "hangul": "Die Datei ist beschädigt oder kein Hangul-Dokument."
+    },
+    "next": "Lade die Datei herunter, um sie mit einer anderen App zu öffnen."
   }
 }

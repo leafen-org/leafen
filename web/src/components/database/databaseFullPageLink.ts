@@ -9,8 +9,8 @@ export function useDatabaseFullPageLink() {
 
 /**
  * Where an inline database opens alone at its first view, whichever view it
- * shows: as a board group preview's "〈DB〉 열기" opens it (Notion's, seen
- * 2026-11-11), while "전체 페이지로 열기" keeps the view shown.
+ * shows: as a board group preview's "〈DB〉 열기" opens it, while "전체 페이지로 열기"
+ * keeps the view shown.
  */
 export const DatabaseFirstViewLinkContext = createContext<string | null>(null);
 
@@ -20,7 +20,7 @@ export function useDatabaseFirstViewLink() {
 
 /**
  * Whether the database is its page's: a full-page database, or one opened
- * alone, whose page title is the database's, as Notion's (seen 2026-10-01).
+ * alone, whose page title is the database's.
  */
 export const DatabaseOwnPageContext = createContext(false);
 
@@ -30,9 +30,8 @@ export function useDatabaseOwnPage() {
 
 /**
  * Whether the address is the database's own page's, which names its view
- * (`?v=`). The home's pinned database is shown away from its page: picking
- * a view, opening a row and closing it leave the home's address without one,
- * as Notion's home widget (seen 2026-11-14: `/<home>?p=<row>&pm=c`).
+ * (`?v=`). The home's pinned database is shown away from its page: picking a
+ * view, opening a row and closing it leave the home's address without one.
  */
 export const DatabaseNamesAddressContext = createContext(true);
 

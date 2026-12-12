@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { gofmt } from './gofmt.mjs'
 
 // Writes the short names Intl gives time zones in each language formulas
-// write dates in, as Notion shows a date's own zone ("EDT" in English,
+// write dates in, a date's own zone as it is shown ("EDT" in English,
 // "GMT-4" in Korean), for the server (English) and the web to share. A name
 // is kept by zone and offset in minutes, and only where it is not the plain
 // offset both write otherwise: "GMT+9", "GMT-3:30", and "UTC" at no offset.

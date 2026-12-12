@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "File",
+      "insertLabel": "File",
       "description": "Upload or embed with a link"
     },
     "child_database": {

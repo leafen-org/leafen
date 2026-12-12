@@ -1,4 +1,4 @@
-/* The page menu's "연결" beside the menu, as Notion's (seen 2026-11-13). */
+/* The page menu's "연결" beside the menu. */
 
 /* A connection made by someone shows who under its name: 45px rows, the
    name 13px/500, who made it 12px gray. The row's height names its element,
@@ -29,8 +29,7 @@ button.twoLines {
 
 /* "← 연결 추가하기": the way back and the box's name, 14px/600, 16px over
    the search, which stands 12px in from the box's sides and top and 8 over
-   what follows (RowMenu.module.css .submenuSearch), as Notion's (seen
-   2026-11-21 at 1440, dpr 1: name 4–32, search 48–76, "결과 없음" 84–112). */
+   what follows (RowMenu.module.css .submenuSearch). */
 .addHead {
   display: flex;
   align-items: center;
@@ -58,12 +57,11 @@ button.twoLines {
   outline: none;
 }
 
-/* A connection's "›", as Notion's (seen 2026-11-21 at 1440, dpr 1, 183px
-   wide): "연결 출처 📄 〈page〉" for one from a page above, 29 tall, 16 in,
+/* A connection's "›": "연결 출처 📄 〈page〉" for one from a page above, 29 tall, 16 in,
    12px on 16.8, its page a 20.8px button 7.6 under the box's top; "기능"
    4 under that (8 from the top without it), 12px/500 gray 16 in; what it may
    do (✓ blue) and may not (✕) in 20px rows, the mark 16 in and the words 20
-   after it; the line 6 under them; "연결 해제" with Notion's bolt struck
+   after it; the line 6 under them; "연결 해제" with a bolt struck
    through; who made it 12 under its line and 12 over the foot. */
 .source {
   display: flex;
@@ -78,8 +76,8 @@ button.twoLines {
   white-space: nowrap;
 }
 /* The page: its 12px mark 6 after "연결 출처" and its name 2 after the mark,
-   a button 2 in all round, round 2, that fills under the pointer as
-   Notion's (selLigGra100: #e3e2e080, #202020 in dark). */
+   a button 2 in all round, round 2, that fills under the pointer
+   (#e3e2e080, #202020 in dark). */
 .source > button {
   display: flex;
   flex: 0 1 auto;
@@ -130,8 +128,7 @@ button.twoLines {
   flex: 0 0 auto;
   color: var(--accent-blue);
 }
-/* A capability it lacks: its words faint, its ✕ the faint icon colour,
-   as Notion's (seen 2026-11-17: texTer words, icoTer ✕). */
+/* A capability it lacks: its words faint, its ✕ the faint icon colour. */
 .capability[data-on="false"] {
   color: var(--text-tertiary);
 }
@@ -145,8 +142,8 @@ button.shaded {
 }
 
 /* "결과 없음" where no connection to add matches, the line under it at its
-   foot, as Notion's (seen 2026-11-21: the line 0px under it, "연결 관리" 4px
-   under the line). Its element names it over the menu's own (RowMenu.module.css .menuEmpty). */
+   foot (the line 0px under it, "연결 관리" 4px under the line). Its element
+   names it over the menu's own (RowMenu.module.css .menuEmpty). */
 p.none {
   margin-bottom: -4px;
 }

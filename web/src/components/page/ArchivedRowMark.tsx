@@ -3,8 +3,7 @@ import { ArchivedMarkIcon } from "@/icons/leafen";
 
 /**
  * The archive box after an archived row's title in the lists that keep
- * showing it — the sidebar's recent pages and the library's — as Notion's
- * (seen 2026-12-08 in Chrome at 1440, dark, two tabs at different times): a
+ * showing it — the sidebar's recent pages and the library's: a
  * page archived itself, or a database a page's body holds whose block is
  * archived (DatabaseHead.archived), has its title in the tertiary text
  * colour and a filled 16px box in the disabled grey after it, centred on its
@@ -13,7 +12,7 @@ import { ArchivedMarkIcon } from "@/icons/leafen";
  * is. The page tree and the favorites leave such a row out, a page's copy
  * among the recent pages keeps its archived databases under it. A page of an
  * archived teamspace keeps its title and takes the box alone, with no words
- * or tip (`label` false), as Notion's recent pages mark it (seen 2026-11-14).
+ * or tip (`label` false).
  */
 export function ArchivedRowMark({ className, place, label = true }: { className: string; place: "tree" | "library"; label?: boolean }) {
   const { t } = useTranslation("pageTreeItem");

@@ -14,8 +14,7 @@ import { SYNCED_SOURCELESS, syncedBlockSource } from "./editor/syncedBlockModel"
  * its name, a page link as its page's title, a link's words without its
  * address, a synced copy of another page's original as what it holds — read
  * from the page as saved, open or not. Not its title, nor a database page's
- * properties (Notion's, seen 2026-11-28 twice: "row body line" alone for a
- * row holding a property). Resolves false when the page has nothing to copy,
+ * properties. Resolves false when the page has nothing to copy,
  * which isn't a failure.
  */
 export async function copyPageContents(session: Session, page: { id: string; workspaceId: string }, signal: AbortSignal) {

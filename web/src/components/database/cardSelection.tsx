@@ -24,66 +24,53 @@ import { pageTookPress } from "@/components/editor/caretShiftPress";
 import { useViewChoicePaste } from "./viewChoicePaste";
 
 /**
- * The cards or list rows a view has chosen, as Notion's board and list do
- * (seen 2026-11-03): a card made from "+ 새 작업" and left with Escape is
- * chosen, wearing Notion's halo (a blue ground, rgba(35,131,226,.14)); Escape
- * or a press elsewhere lets it go — not one that keeps a view's choice
- * (keepsViewChoice), the toolbar's "필터" or a filter's pill — and a card a
- * filter hides stays chosen, chosen again once it shows (Notion's board, seen
- * 2026-11-17); Delete or Backspace moves the chosen
- * ones to the trash, as the table's chosen rows go.
+ * The cards or list rows a view has chosen: a card made from "+ 새 작업" and
+ * left with Escape is chosen, wearing the halo (a blue ground,
+ * rgba(35,131,226.14)); Escape or a press elsewhere lets it go — not one that
+ * keeps a view's choice (keepsViewChoice), the toolbar's "필터" or a filter's
+ * pill — and a card a filter hides stays chosen, chosen again once it shows;
+ * Delete or Backspace moves the chosen ones to the trash, as the table's
+ * chosen rows go.
  *
  * Shift+press chooses an item, then every item between it and the next one so
  * pressed, in the view's order and across a board's columns. ↑ ↓ move as a
- * table's rows do (viewChoiceSteps.ts): to the item before the first chosen
- * or after the last, Shift with them stretching the choice from where it
- * began (Notion's board, timeline and calendar, seen 2026-11-12: 일 5–일 2
- * chosen, ↑ chooses 일 8), and past an inline view's first or last item to
- * its page's blocks, Shift+↓ joining them (viewChoiceJoin.ts, the page
- * taking the keys while they are); with none chosen they start as
- * useViewChoiceStart says, ↓ after a box from the view's empty room choosing
- * its first item (Notion's board, seen 2026-11-12). Within the view they move
- * the choice alone: the focus stays where it was, on the item or "⋯" a menu
- * gave it back to (chosenItemFocus.ts) or a view's control (Notion's, seen
- * 2026-12-07 in a front Edge window in every view). Enter opens the
- * item and leaves it chosen; ⌘D copies the chosen ones and chooses the copies;
- * ⌘A chooses every item the view shows, or hands the key to the page around
- * an inline view (chooseAllInView).
- * ← → do nothing (Notion's board, gallery and list, seen 2026-11-05). A card's
- * "⋯" or a list row's handle opens its menu with the item chosen, and it stays
- * chosen once the menu closes (seen 2026-11-05) — the views call `choose`. A
- * right press on a list's row, a gallery's or a board's card or a timeline's
- * bar does the same, alone unless it was among those chosen (menuChoose):
- * Notion's list wears the chosen blue on all its lines while its menu is open
- * (seen 2026-11-24 in two tabs), and its list, gallery, table, board,
- * timeline and calendar leave it chosen after Escape (its board's, timeline's
- * and calendar's seen 2026-12-07 with its window in front, Edge on Windows, ↓
- * then choosing the next card or bar; a Chrome tab whose window was not in
- * front drew a board's card and a timeline's bar unchosen).
- * ⌘C copies the chosen ones as Notion's does (rowPagesClipboard.ts): the first
- * as a heading, "# 제목", each other as a link to its page, a paragraph apart,
- * and pasted on a page in Leafen, copies of their pages as its sub-pages.
+ * table's rows do (viewChoiceSteps.ts): to the item before the first chosen or
+ * after the last, Shift with them stretching the choice from where it began,
+ * and past an inline view's first or last item to its page's blocks, Shift+↓
+ * joining them (viewChoiceJoin.ts, the page taking the keys while they are);
+ * with none chosen they start as useViewChoiceStart says, ↓ after a box from
+ * the view's empty room choosing its first item. Within the view they move the
+ * choice alone: the focus stays where it was, on the item or "⋯" a menu gave
+ * it back to (chosenItemFocus.ts) or a view's control. Enter opens the item
+ * and leaves it chosen; ⌘D copies the chosen ones and chooses the copies; ⌘A
+ * chooses every item the view shows, or hands the key to the page around an
+ * inline view (chooseAllInView).
+ * ← → do nothing. A card's "⋯" or a list row's handle opens its menu with the
+ * item chosen, and it stays chosen once the menu closes — the views call
+ * `choose`. A right press on a list's row, a gallery's or a board's card or a
+ * timeline's bar does the same, alone unless it was among those chosen
+ * (menuChoose): a list wears the chosen blue on all its lines while its menu
+ * is open, and a list, gallery, table, board, timeline and calendar leave it
+ * chosen after Escape, ↓ then choosing the next card or bar.
+ * ⌘C copies the chosen ones (rowPagesClipboard.ts): the first as a heading, "#
+ * 제목", each other as a link to its page, a paragraph apart, and pasted on a
+ * page in Leafen, copies of their pages as its sub-pages.
  * An item copied from its menu, or from a right press with none chosen,
- * leaves its copy chosen (Notion's board, seen 2026-11-08), copied from the
- * line the menu was opened on as ⌘D copies it (copyHere). A drag from the
- * view's empty room chooses the items it touches (viewMarquee.tsx). Rows ⌘Z
- * or ⌘⇧Z brings back — a copy's rows it was made from, rows from the trash, a
- * new item made again — are chosen once the view shows them, whole on every
- * line, as a table chooses its own (Notion's list and gallery, seen
- * 2026-11-24 in two tabs: 마 chosen again on both its lines as ⌘Z took its
- * copy; a list row trashed with Delete chosen as ⌘Z brought it back), and
- * so are items a move's ⌘Z puts back in their places; a ⌘⇧Z gives back
- * the lines chosen at its ⌘Z and lets go of the rest (stepRowChoice.ts).
+ * leaves its copy chosen, copied from the line the menu was opened on as ⌘D
+ * copies it (copyHere). A drag from the view's empty room chooses the items
+ * it touches (viewMarquee.tsx). Rows ⌘Z or ⌘⇧Z brings back — a copy's rows it
+ * was made from, rows from the trash, a new item made again — are chosen once
+ * the view shows them, whole on every line, as a table chooses its own, and
+ * so are items a move's ⌘Z puts back in their places; a ⌘⇧Z gives back the
+ * lines chosen at its ⌘Z and lets go of the rest (stepRowChoice.ts).
  *
  * A grouped view's item is a row's line under one group (viewGroupLines.ts):
- * its lines are chosen one by one, as Notion's grouped views do, a row chosen
- * on any of them wearing the halo on all, and a row chosen whole (a copy, a
- * menu's) by its id. What they do goes to their rows: each once, a copy for
- * each line (seen 2026-11-24). A board's card is its row's line under the
- * column it stands in (`data-card-group`, cardLine): chosen from its "⋯" in a
- * column, Notion's board wears the halo on all its cards and ⌘D copies it
- * from that column as a list's line (seen 2026-11-24 in two tabs: 마 chosen
- * under y wrote y's cards down first, under x x's).
+ * its lines are chosen one by one, a row chosen on any of them wearing the
+ * halo on all, and a row chosen whole (a copy, a menu's) by its id. What they
+ * do goes to their rows: each once, a copy for each line. A board's card is
+ * its row's line under the column it stands in (`data-card-group`, cardLine):
+ * chosen from its "⋯" in a column, a board wears the halo on all its
+ * cards and ⌘D copies it from that column as a list's line.
  */
 type CardSelection = { chosen: ReadonlySet<string>; chosenRows: ReadonlySet<string>; root: RefObject<HTMLDivElement | null>; marquee?: ReactNode;
   /** Chooses one item alone, as a press on it does. */
@@ -148,7 +135,9 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
   usePeekSetsChoiceAside(root, () => chosenNow.current, setChosen, shown);
   // Where a stretched choice began, and its moving end.
   const ends = useRef<{ anchor: string; head: string } | null>(null);
-  const order = () => Array.from(root.current?.querySelectorAll<HTMLElement>("[data-card-choice]") ?? [], (item) => cardLine(item) ?? "");
+  // Each line once, where it first stands: a calendar draws a card going on into the next week once in each week, and
+  // ↓ from it goes on to the next card, not to its own piece in the week after.
+  const order = () => [...new Set(Array.from(root.current?.querySelectorAll<HTMLElement>("[data-card-choice]") ?? [], (item) => cardLine(item) ?? ""))];
   // Chosen items drawn only by a part that stands for them (`data-card-choice-for`: a timeline's row of no date, in its table alone).
   const apart = (all: readonly string[]) => [...chosenNow.current].filter((id) => !all.includes(id)
     && root.current?.querySelector(`[data-card-choice-for="${CSS.escape(id)}"]`));
@@ -164,8 +153,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
   // An item a key reaches from outside the view (a view's start, the page's
   // blocks) is shown and takes the keys that follow, marked so until its focus
   // goes: it draws its choice on its own ground, not the pointer's a gallery
-  // card's focus draws otherwise, as a card ↓ reached does (Notion's gallery,
-  // seen 2026-12-07 in a front Edge window: ↓ chose the next card on its ground).
+  // card's focus draws otherwise, as a card ↓ reached does.
   const reach = (rowId: string) => {
     const item = itemOf(rowId);
     item?.scrollIntoView({ block: "nearest", inline: "nearest" });
@@ -182,7 +170,7 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
     setChosen(new Set([...windowedLines(root.current) ?? order(), ...Array.from(root.current?.querySelectorAll<HTMLElement>("[data-card-choice-for]") ?? [],
       (item) => item.dataset.cardChoiceFor ?? "")].filter(Boolean)));
   };
-  // From a view tab's key the tab keeps the focus, as Notion's list kept the ring on its tab (viewTabChoice.ts).
+  // From a view tab's key the tab keeps the focus, its ring on the tab (viewTabChoice.ts).
   const start = useViewChoiceStart({ root, order, empty: !chosen.size, ownPage, afterBox: true, chooseAll,
     head: () => chosenNow.current.size ? ends.current?.head ?? [...chosenNow.current][0] : undefined,
     choose: (rowId, fromTab) => { chooseOne(rowId); if (fromTab) itemOf(rowId)?.scrollIntoView({ block: "nearest", inline: "nearest" }); else reach(rowId); } });
@@ -222,11 +210,9 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
       event.preventDefault();
       event.stopPropagation();
       // One not among the items in order (a timeline's row of no date, which has no bar) joins the choice as it
-      // is, and stays through the stretches after (Notion's timeline table, seen 2026-11-24 in two tabs: 가
-      // chosen, Shift+바 of no date — its name or a cell — leaves 바 and 가; 바 and 나, Shift+마 leaves 바 and 마–나).
+      // is, and stays through the stretches after.
       if (!order().includes(rowId)) { setChosen(new Set([...chosenNow.current, rowId])); return; }
-      // Within what is chosen it stretches from the far end it last reached
-      // (Notion's, seen 2026-11-12: 일 7–일 3 chosen, Shift+일 5 leaves 일 7–일 5).
+      // Within what is chosen it stretches from the far end it last reached.
       const reached = ends.current;
       if (reached && chosenNow.current.has(rowId) && reached.head !== rowId) stretch(reached.head, rowId);
       else if (reached?.anchor) stretch(reached.anchor, rowId); else chooseOne(rowId);
@@ -282,8 +268,8 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
         }
         return;
       }
-      // ⌘X copies them as cut and moves them to the trash, one ⌘Z bringing them back chosen, as Notion's (seen 2026-11-27, a gallery and a table);
-      // pasted on a page, they leave the trash and their database for it (cutPagePaste.ts).
+      // ⌘X copies them as cut and moves them to the trash, one ⌘Z bringing them back chosen; pasted on a page, they leave the trash and their
+      // database for it (cutPagePaste.ts).
       if (primaryModifier(event) && !event.shiftKey && chordLetter(event) === "x" && onTrash && !window.getSelection()?.toString()) {
         event.preventDefault();
         event.stopPropagation();
@@ -416,12 +402,9 @@ export function useCardSelection({ onTrash, onMenu, onOpen, onDuplicate, room, m
   // An item's menu's "복제" copies the item from the line it was opened on —
   // its item's, the list row's handle's, or a board card's under the column
   // it stands in (`data-card-group`) — as ⌘D copies the chosen lines
-  // (copiesPlace), and chooses the copies: Notion's list, gallery, timeline
-  // and board, on 마 shown under x and y in a view no row of which was placed
-  // (seen 2026-11-24 in two tabs: from y's 마, y's rows were written first and
-  // the copy went before 다; from x's, x's rows and before 라; "마 (1)" chosen
-  // on both its lines, ⌘Z taking the copy and the order back). Without a way
-  // of the view's to copy, the page menu's own "복제" stays.
+  // (copiesPlace), and chooses the copies, in a list, gallery, timeline
+  // and board alike.
+  // Without a way of the view's to copy, the page menu's own "복제" stays.
   function copyHere(element: Element | null | undefined, rowId: string): (() => void) | undefined {
     if (!duplicateNow.current) return undefined;
     const item = element?.closest<HTMLElement>("[data-card-choice], [data-card-choice-for]");
@@ -464,11 +447,9 @@ export function CardSelectionProvider({ value, children }: { value: CardSelectio
  * The halo a chosen card or list row wears; its item is positioned and marked
  * `data-card-choice`. A timeline's bar wears it 2px in, its row in the table
  * beside it 2px in over a 32px line, and a calendar's card 1px in, rounded
- * 6px (Notion's, seen 2026-11-12); a board's or gallery's card 2px in,
- * rounded 8px, its own ground and edge showing round it (Notion's, seen
- * 2026-12-07 in a front Edge window at 1280, dark, chosen by a right press's
- * menu closed with Escape and by ↓). Not drawn while a drag carries the item,
- * which stays chosen (carriedChoice.ts).
+ * 6px; a board's or gallery's card 2px in, rounded 8px, its own ground and
+ * edge showing round it. Not drawn while a drag carries the item, which stays
+ * chosen (carriedChoice.ts).
  */
 export function CardChoiceHalo({ itemId, inset, radius = 6 }: { itemId: string; inset?: number | string; radius?: number }) {
   const chosen = useContext(CardSelectionContext)?.chosenRows.has(lineRowId(itemId));

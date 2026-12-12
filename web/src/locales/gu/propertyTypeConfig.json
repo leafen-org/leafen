@@ -4,6 +4,8 @@
   "addRelationFirst": "પહેલાં સંબંધ ગુણધર્મ ઉમેરો",
   "choose": "પસંદ કરો",
   "calculate": "ગણતરી કરો",
+  "rollupTargetTypeChangedBand": "જે પ્રોપર્ટી પર આ રોલઅપ થાય છે તેનો પ્રકાર બદલાઈ ગયો છે. ઠીક કરવા માટે એ પ્રોપર્ટી ફરી પસંદ કરો.",
+  "rollupTargetTypeChangedTip": "જે પ્રોપર્ટી પર આ રોલઅપ થાય છે તેનો પ્રકાર બદલાઈ ગયો છે. ઠીક કરવા માટે પ્રોપર્ટીમાં ફેરફાર કરો.",
   "cancelRelationCreation": "સંબંધ બનાવવાનું રદ કરો",
   "defaultOptionName": "વિકલ્પ",
   "formula": "ફોર્મ્યુલા",

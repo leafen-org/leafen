@@ -10,6 +10,7 @@ import { sessionDevice } from "./AccountDevicesSection";
 import { styles } from "./accountSettingsStyles";
 import { ListNotice } from "@/components/settings/SettingsRowNotice";
 import { shownAddress } from "@/lib/shownAddress";
+import { requestAccountHistory } from "@/lib/accountHistory";
 
 const SHOWN = 10;
 
@@ -61,7 +62,7 @@ export function AccountSignInHistory({ session, devices }: { session: Session; d
         {events.map((event) => (
           <div key={event.id} className={styles.securityRow} data-sign-in={event.outcome}>
             <div className={styles.securityInstruction}>
-              <strong>{authAuditSignInText(t, event.outcome, event.phase)}{" · "}{authAuditMethodText(t, event.method)}</strong>
+              <strong>{authAuditSignInText(t, event.outcome, event.phase, event.reasonCode)}{" · "}{authAuditMethodText(t, event.method)}</strong>
               <span>{[event.reasonCode ? t("accountHistory.reason", { reason: authAuditReasonText(t, event.method, event.reasonCode, event.reasonStatus) }) : "",
                 sessionDevice(event.userAgent ?? "")?.name ?? "", shownAddress(t, event.ip, event.addressHidden)].filter(Boolean).join(" · ")}</span>
             </div>
@@ -72,6 +73,26 @@ export function AccountSignInHistory({ session, devices }: { session: Session; d
       {cursor ? (
         <button type="button" className={styles.secondaryButton} onClick={() => void load(cursor)} data-sign-in-more>{t("signInHistory.more")}</button>
       ) : null}
+    </section>
+  );
+}
+
+/**
+ * One's whole activity history in the open workspace's organization, under
+ * the sign-ins: what one did and what others did to one's account
+ * (AccountHistoryDialog) — the way in for those who keep no audit log, whom
+ * the organization's member list doesn't offer it.
+ */
+export function AccountOwnHistory({ session, organizationId }: { session: Session; organizationId: string }) {
+  const { t } = useTranslation("workspaceSettingsDialog");
+  return (
+    <section className={styles.section} role="region" aria-label={t("accountHistory.title")} data-own-account-history>
+      <div className={styles.sectionTitle}>{t("accountHistory.title")}</div>
+      <div className={styles.securityRow}>
+        <div className={styles.securityInstruction}><span>{t("accountHistory.scope.self")}</span></div>
+        <button type="button" className={styles.secondaryButton}
+          onClick={() => requestAccountHistory({ organizationId, userId: session.user.id, name: session.user.name })}>{t("accountHistory.open")}</button>
+      </div>
     </section>
   );
 }

@@ -23,14 +23,14 @@ import { fieldEnter, fieldEscape } from "@/lib/fieldKeyBoundary";
 const MENU_WIDTH = 220;
 
 /**
- * A database view section's "…" menu, as Notion's (seen 2026-10-02, 220px,
- * each row led by its icon): "이름 변경" (a field beside it, the name shown
- * as its placeholder), "다음에서 열기" (사이드 보기 at first, 중앙에서 보기,
- * 전체 페이지 보기), "표시" (5, 10, 15 or 20, the number alone, seen
- * 2026-11-30 in Chrome, two tabs at two times), "페이지 아이콘 표시", "출처" (the data source
+ * A database view section's "…" menu (220px, each row led by its icon):
+ * "이름 변경" (a field beside it, the name shown as its placeholder), "다음에서
+ * 열기" (사이드 보기 at first, 중앙에서 보기, 전체 페이지 보기), "표시" (5, 10,
+ * 15 or 20, the number alone), "페이지 아이콘 표시", "출처" (the data source
  * window), "보기" (the source's views with "보기 검색…"), "템플릿" (the
  * template a new row starts from, "비어 있음" when none), then "섹션 제거"
- * and "사이드바 사용자 지정" — Notion's "탭으로 이동" goes with its tabs.
+ * and "사이드바 사용자 지정". There is no "탭으로 이동": the sidebar has no
+ * tabs.
  */
 export function SidebarViewSectionMenu({
   name,
@@ -140,9 +140,7 @@ export function SidebarViewSectionMenu({
 
 /**
  * "이름 변경": a field beside the row, the name shown as its placeholder.
- * Enter or Escape keeps the name typed, as Notion's rename fields do (its
- * tab's "이름 변경" and its page rename box, seen 2026-11-16: a letter typed
- * over the name stayed on Escape); Escape is heard before the menu's own
+ * Enter or Escape keeps the name typed; Escape is heard before the menu's own
  * (useMenuEscape), which would close the field without it.
  */
 function SidebarViewRename({ place, label, placeholder, value, onRename }: {

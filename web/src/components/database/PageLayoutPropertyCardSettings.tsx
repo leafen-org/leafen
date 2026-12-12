@@ -8,10 +8,8 @@ import popoverStyles from "./PageLayoutCardPopover.module.css";
 
 /**
  * A property card's settings in the layout builder, over its moves: a
- * desktop's under its type (Notion's, seen 2026-11-12: "숫자" over a
- * number's), the property's own settings, then a files or number
- * property's card "스타일" (Notion's, seen 2026-12-06 at 1440 and at 411:
- * a number's under its display options).
+ * desktop's under its type, the property's own settings, then a files
+ * or number property's card "스타일".
  */
 export function PageLayoutPropertyCardSettings({ property, module, editing, phone = false, onStyle, onClose }: {
   property: GraphProperty;

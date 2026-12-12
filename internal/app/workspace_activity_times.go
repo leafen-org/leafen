@@ -6,9 +6,9 @@ package app
 // another. An update is a group of one person's changes to one thing within
 // a window of ten minutes (workspaceActivityWindow), shown when it last
 // changed, so a row edited at 6:01, 6:02 and 6:03 was one update at 6:03 and
-// the database's history listed 6:02 nowhere, where the page's history and
-// Notion's database history list all three (seen 2026-11-30 in two tabs at
-// two times). A database's own update — its rows', its views', its
+// the database's history listed 6:02 nowhere, where the page's history
+// lists all three, and a person expects the same of the database's. A
+// database's own update — its rows', its views', its
 // properties' and its own, those that name their source — keeps when its
 // changes were, the last of each minute, ten at most in its window, and the
 // history lists a version at each.

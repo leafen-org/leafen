@@ -17,7 +17,7 @@ import (
 
 // People's requests for apps under the "request" install policy
 // (app_platform_install_policy.go): a person asks once while it waits, the
-// administrators hear of it and see it in Settings → Apps, and approving an
+// administrators hear of it and see it in Server admin → App catalog, and approving an
 // installed app lets that person use it in their organization; either way
 // the person hears.
 
@@ -89,7 +89,7 @@ func createAppRequest(app core.App, personID string, input appRequestInput, now 
 	}
 	notice := appRequestNoticeKind + id
 	if err := notifyAppPeopleFrom(app, personID, appNoticeRequestPrefix+id, entry.Name, administrators, "", notice, map[string]string{"en": preview},
-		"/admin/settings?section=apps"); err != nil {
+		"/server/apps"); err != nil {
 		app.Logger().Warn("leafen app notice failed", "request", id, "error", err)
 	}
 	return request, nil

@@ -217,15 +217,18 @@ export function useWorkspacePeople({
 
   /** Adds someone by email, as a restricted member if asked; says whether they were invited instead, and mailed (with the note, if any). */
   const addMember = useCallback(async (email: string, message?: string, restricted = false) => {
-    let outcome: { invited: boolean; inviteEmail: boolean; requested: boolean; signupToken?: string } = { invited: false, inviteEmail: false, requested: false };
+    let outcome: { invited: boolean; inviteEmail: boolean; requested: boolean; signupToken?: string; mailFailed?: boolean } = { invited: false, inviteEmail: false, requested: false };
     // Why it failed, as the roster's own error says it, for the window that asked.
     let failed = "";
     const added = await runRosterAction("addMember", t("memberAddFailed"), async (current) => {
       try {
         const result = await peopleService.addMember(current, email, message, restricted);
-        // The invitation's link, for the toast that hands it on where no mail carries it.
-        const signupToken = result.snapshot.invitations.find((invitation) => invitation.email === email.trim().toLowerCase())?.signupToken;
-        outcome = { invited: result.invited, inviteEmail: result.inviteEmail, requested: result.requested, ...(signupToken ? { signupToken } : {}) };
+        // The invitation's link, for the toast that hands it on where no mail carries it, and
+        // whether its mail already failed, as its row says (the server tries it at once).
+        const invitation = result.snapshot.invitations.find((item) => item.email === email.trim().toLowerCase());
+        const signupToken = invitation?.signupToken;
+        outcome = { invited: result.invited, inviteEmail: result.inviteEmail, requested: result.requested,
+          ...(signupToken ? { signupToken } : {}), ...(invitation?.mailFailed ? { mailFailed: true } : {}) };
         return result.snapshot;
       } catch (error) {
         failed = settingsErrorMessage(error, t("memberAddFailed"));

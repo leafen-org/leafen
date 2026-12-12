@@ -136,10 +136,10 @@ func refreshAdministratorInstanceReport(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeAdministratorReportReadFailed, "Couldn't create the report.", "administrator-report.refresh", "snapshot", errorCodeAdministratorReportReadFailed, err)
 	}
-	if replayed {
-		// The same request sent again made no new report.
-		administratorRequestChangedNothing(event)
-	}
+	// Counting the server's use again changes nothing on it: the audit log
+	// keeps no line of it (2026-12-09: each count read "서버 변경 · POST
+	// /admin/reports" beside the change an administrator had just made).
+	administratorRequestChangedNothing(event)
 	return event.JSON(http.StatusOK, administratorInstanceReportResult{
 		Replayed: replayed,
 		Report:   administratorInstanceReportResponse(stored),

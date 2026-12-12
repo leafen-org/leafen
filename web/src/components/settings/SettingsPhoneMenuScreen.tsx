@@ -6,12 +6,10 @@ import styles from "./WorkspaceMemberRoleMenu.module.css";
 
 /**
  * A settings menu on a phone, in the shape of the members' role choice
- * there (WorkspaceMemberRoleMenu's phone screen, Notion's phone "역할 선택",
- * seen 2026-11-12 at 402pt): a whole screen under its title with a blue
+ * there (WorkspaceMemberRoleMenu's phone screen, "역할 선택"): a whole screen under its title with a blue
  * "완료", a row for each choice — its mark, its name and what it does — the
- * current one ticked at its end, a removing one red. Notion's phone has no
- * screen for a workspace's guests, groups or teamspaces, so their
- * menus take this one's shape rather than a menu under the button. It
+ * current one ticked at its end, a removing one red. A workspace's guests,
+ * groups and teamspaces' menus take this one's shape rather than a menu under the button. It
  * takes the computer menu's rows (SidebarActionMenu); a row set apart there
  * starts a group of its own, and a row closes the screen before it runs.
  * A row that opens a further screen (`next`) ends in "›" and shows what is

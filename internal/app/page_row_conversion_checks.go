@@ -16,7 +16,7 @@ import (
 // place only for someone with full access to the database page, outside the
 // trash, not inside the database page, not a full-page database and, in the
 // app, not locked for the mover (pageLockedFor; Notion's API moves one under
-// a locked page, seen 2026-11-30), each refused for its reason
+// a locked page), each refused for its reason
 // (page_row_conversion_refusals.go).
 func checkDatabaseRowToPageParent(app core.App, request databaseRowToPageRequest, authority databaseRowPageAuthority) error {
 	if request.ParentID == "" {
@@ -24,6 +24,9 @@ func checkDatabaseRowToPageParent(app core.App, request databaseRowToPageRequest
 	}
 	parent, err := authorizePageBody(app, request.PrincipalID, request.ParentID, permissionWorkspaceWrite)
 	if isPermissionDenied(err) {
+		if unseen := destinationPageUnseen(app, request.PrincipalID, request.ParentID, "targetPageId"); unseen != nil {
+			return unseen
+		}
 		return destinationViewOnlyOr(app, request.PrincipalID, request.ParentID, "targetPageId", "the page "+request.ParentID,
 			rowUnderPageAccessRefused(request.ParentID))
 	}
@@ -100,13 +103,13 @@ func checkDatabaseRowToPagePlace(app core.App, request databaseRowToPageRequest,
 // for a database of theirs by any road, the app's, the API's, MCP's or a
 // sidebar drop; only for someone with full access to it, in its own place
 // too, as every move of a page asks (mayMovePageIntoDatabase) — a member
-// given only edit moves it into no database, as Notion's dims their
-// "옮기기" — each but an import's own page (authorizePageToBeRow) — into a
+// given only edit moves it into no database, their "옮기기" dimmed — each
+// but an import's own page (authorizePageToBeRow) — into a
 // database that takes added rows (database_added_rows.go) outside the Trash
 // and outside the page, holding no published site, and, in
-// the app, not under a page locked for the mover, which keeps it (Notion's
-// offers it no "옮기기" until its parent is unlocked for the reader, seen
-// 2026-11-30 in Chrome; its API moves it all the same) — each refused for its
+// the app, not under a page locked for the mover, which keeps it (no
+// "옮기기" until its parent is unlocked for the reader; the API moves it all
+// the same) — each refused for its
 // reason (page_row_conversion_refusals.go). No lock on the database refuses
 // it (database_move_lock.go).
 func checkPageToDatabaseRow(

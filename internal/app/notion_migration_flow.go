@@ -34,15 +34,16 @@ import (
 // what is so and leads only to Leafen's own tools).
 
 // notionMigrationFlowNext is what is left on a migration's road, and where it
-// is; steps says the run's stages still to come.
-func notionMigrationFlowNext(app core.App, ownerID string, migration notionMigration, job *notionImportJob, steps bool) string {
+// is; steps says the run's stages still to come, and runRead that the agent
+// read the guide's part on the run lately (notion_migration_guide_read.go).
+func notionMigrationFlowNext(app core.App, ownerID string, migration notionMigration, job *notionImportJob, steps, runRead bool) string {
 	switch {
 	case migration.Status == notionMigrationStatusScanning:
 		return "The scan isn't done: leafen_notion_migration_scan goes on with it, until its status is scanned."
 	case migration.RunState == notionMigrationRunRunning:
 		return notionMigrationRunningNext(app, ownerID, migration, job, steps)
 	case migration.RunState == notionMigrationRunDone:
-		return notionMigrationDoneNext(app, ownerID, migration)
+		return notionMigrationDoneNext(migration, runRead)
 	case migration.RunState == notionMigrationRunFailed:
 		started, stopped := int64(0), migration.RunEndedAt
 		// dropped read: words only; unread, the run's start goes unsaid
@@ -165,40 +166,62 @@ const notionMigrationAfterNext = " What follows it, as Leafen's import window sa
 	"Leafen's import screen, Completed › Import changes again, or an agent — brings only what is new or changed; once everything has moved, " +
 	"Notion is best made read-only or left. What they write in Leafen doesn't go back to Notion."
 
-// notionMigrationDoneAgain leads a done move's next with the run again for a
-// person who asked to move from Notion after its run ended
-// (notionMigrationAskedAgain); the report follows that run. A run this
-// conversation made goes on to the report.
-func notionMigrationDoneAgain(app core.App, ownerID string, migration notionMigration) string {
-	stored, err := loadNotionMigration(app, ownerID, migration.WorkspaceID, migration.ID)
-	// dropped read: words only; unread, none are added
-	if err != nil {
-		return ""
-	}
-	return notionMigrationAskedAgain(stored)
-}
-
 // notionMigrationDoneNext is what follows a run that ended: one report to
-// the person, then the finish, which gives the structure rights back; or,
-// asked to move again after it ended, the run again (notionMigrationDoneAgain).
-func notionMigrationDoneNext(app core.App, ownerID string, migration notionMigration) string {
-	again := notionMigrationDoneAgain(app, ownerID, migration)
+// the person, then the finish, which gives the structure rights back. It
+// says what this answer's state calls for: why the moved counts differ from
+// the plan's only when they do, a run again's tally only after one
+// (2026-12-11: agents named the done answer's 3 KB of report order and
+// every case at once hard to find the next step in). A person who asked to
+// move from Notion after the run ended, in a conversation that didn't run
+// it, has it read without migration_id (mcp_notion_migration_latest.go),
+// which leads with the run again (notionMigrationAskedAgain). Where the agent
+// read the guide's part on the run lately, the report's order is its section
+// 6's, named in brief.
+func notionMigrationDoneNext(migration notionMigration, runRead bool) string {
 	// The run checks itself against Notion before it is done; one that ran
 	// before the check was a step is checked first.
 	verify := migration.RunReport.Verify
 	if verify == nil {
-		return "Done, but not yet checked against Notion. " + again + "leafen_notion_migration_verify checks it."
+		return "Done, but not yet checked against Notion. leafen_notion_migration_verify checks it."
 	}
 	if next := notionMigrationVerifyNext(*verify); next != notionMigrationVerifiedNext {
-		return "Done and checked against Notion (runReport.verify). " + again + next
+		return "Done and checked against Notion (runReport.verify). " + next
 	}
-	next := "Done and checked against Notion (runReport.verify). " + again + "Left: one report to the person, with the moved content (" + notionMigrationLinkMark +
-		") and the \"Migration report\" page (report_link), grouped as that page is — " +
+	report := "Done and checked against Notion (runReport.verify). Left: one report to the person, with the moved content (" + notionMigrationLinkMark +
+		") and the \"Migration report\" page (report_link), "
+	if runRead {
+		return report + "grouped and said as the guide's section 6 says " + notionMigrationGuideReadAgain("run") +
+			"; what moved is runReport.moved, the counts Leafen's import window and the report say" + notionMigrationMovedSaid(migration.RunReport) +
+			", with the comments it moved (runReport.commentsImported, 0 where Notion gave none left to move)." + notionMigrationAfterNext
+	}
+	return report + "grouped as that page is — " +
 		"first what didn't move at all (files not copied, as file_groups says them; comments Notion didn't give; a people mapping that failed; values sent aside), " +
 		"then what didn't come whole, as not_whole says it — the three counts Leafen's finish screen and the report show, each item by its say and count — " +
-		"then what still differs from Notion (check_groups) and what stays at Leafen's defaults (formats_left_groups, forms), then what moved " +
-		"(a run again: made new, changed and left as it was, runReport.tally), what came differently, and what, if anything, is left for them. " +
+		"then what still differs from Notion (check_groups; a view's says what of its Notion setting didn't come, which list differences gives under dropped, as Notion gives it and as read) and what stays at Leafen's defaults (formats_left_groups, forms), then what moved " +
+		"(runReport.moved, the counts Leafen's import window and the report say" + notionMigrationMovedSaid(migration.RunReport) +
+		") with the comments it moved (runReport.commentsImported, 0 where Notion gave none left to move), " +
+		"what came differently, and what, if anything, is left for them. " +
 		"The report page says each kind in one line by its say and count, folding which pages, views or items under it." +
 		notionMigrationAfterNext
-	return next
+}
+
+// notionMigrationMovedSaid is why what a run moved differs from what its plan
+// brings, when it does (runReport.moved.planned), and a run again's tally of
+// what it made new, changed and left as it was; "" for neither.
+func notionMigrationMovedSaid(report notionMigrationRunReport) string {
+	said := ""
+	if moved := report.Moved; moved != nil && moved.Planned != nil {
+		fewer, more := notionMigrationMovedDiffers(notionMigrationRunCounts{Pages: moved.Pages, Databases: moved.Databases, Rows: moved.Rows}, *moved.Planned)
+		said += "; runReport.moved.planned is what the plan brought"
+		if fewer {
+			said += "; fewer moved: Notion didn't give them at the run — deleted or moved in Notion since the scan, or a source not shared with this connection"
+		}
+		if more {
+			said += "; more moved: the run found them in rows' bodies beyond the scan, or they were made since"
+		}
+	}
+	if tally := report.Tally; tally != nil && (tally.Changed != notionMigrationTallyCounts{} || tally.Kept != notionMigrationTallyCounts{}) {
+		said += "; as a run again, what it made new, changed and left as it was (runReport.tally)"
+	}
+	return said
 }

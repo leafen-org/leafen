@@ -14,9 +14,8 @@ function changedWhileRead(error: unknown) {
  * A page's comments, read whole. The server answers them oldest first, a
  * part at a time (commentBounds.listPage); everything that shows them — a
  * thread's newest reply and how many it folds, the margin cards, the blocks'
- * counts, the top bar's — needs every one, as Notion's page has all its
- * discussions (seen 2026-11-16: 35 comments in one thread show its first,
- * "답글 34개 더 보기" and the newest). Read only up to a part, a page of 33 or
+ * counts, the top bar's — needs every one (35 comments in one thread show
+ * its first, "답글 34개 더 보기" and the newest). Read only up to a part, a page of 33 or
  * more lost its newest from view, the one just written among them. Each part
  * goes to `onPart` with those before it as it comes; a page whose comments
  * change between two parts is read again from its first.

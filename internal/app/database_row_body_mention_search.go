@@ -7,9 +7,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The @ menu offers the databases database pages hold in their bodies, as
-// Notion's does (seen 2026-11-15: a row's inline database among its "페이지
-// 링크", by a table's icon, under "Top / ... / Row"). The workspace's page
+// The @ menu offers the databases database pages hold in their bodies (a
+// row's inline database among its "페이지 링크", by a table's icon, under
+// "Top / ... / Row"). The workspace's page
 // list carries the databases of the pages it lists (bootstrapInlineDatabases),
 // not those of rows, so the search the menu asks rows of finds them too: each
 // named, drawn and left out as the sidebar names, draws and leaves out a

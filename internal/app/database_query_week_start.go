@@ -8,9 +8,8 @@ import (
 
 // A week named from today — "this week" — starts on the day its reader's
 // weeks do: Monday where the person starts their weeks on Monday (their
-// display preferences, account_display_preferences.go), else Sunday, as
-// Notion's filters do with that setting on (seen 2026-12-01 in two tabs: on
-// a Tuesday "this week" kept Monday to Sunday, in its calendar and its rows).
+// display preferences, account_display_preferences.go), else Sunday (on a
+// Tuesday "this week" keeps Monday to Sunday, in a calendar and its rows).
 // Each query their person sends reads it — the screen's, the API's and an
 // agent's alike — and it is kept apart in the query's hash, so rows kept for
 // a week from Sunday are never given for one from Monday.

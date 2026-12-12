@@ -8,8 +8,7 @@ import { FIXED_RELATIVE_DATE_FILTER_VALUES, type RelativeFilterDay } from "@/sha
 export function filterOperatorLabels(): Record<FilterOperator, string> {
   const tr = (key: string) => i18next.t(`databaseView:operators.${key}`);
   // A fixed relative operator ("past_month") reads as the relative date it
-  // names, the way a date filter's pill words it ("지난 월", "Past month"),
-  // as Notion's (seen 2026-11-19).
+  // names, the way a date filter's pill words it ("지난 월", "Past month").
   const fixed = (operator: keyof typeof FIXED_RELATIVE_DATE_FILTER_VALUES) => {
     const value = FIXED_RELATIVE_DATE_FILTER_VALUES[operator];
     return dateFilterLabels().pillRelative(i18next.t(`databaseView:relativeDateDirections.${value.direction}`), 1, value.unit);
@@ -90,9 +89,9 @@ export const rollupMatchPatch = (key: string): { rollupMatch?: "none" | "every" 
 type DateFilterPillOperator = "before" | "after" | "on_or_before" | "on_or_after";
 
 /**
- * A relative date's unit words as its unit list names them, as Notion's (seen
- * 2026-11-11): one unit after "이번" and after a count of 1 ("월", "Month"),
- * several after a larger count ("개월", "Months").
+ * A relative date's unit words as its unit list names them: one unit after
+ * "이번" and after a count of 1 ("월", "Month"), several after a larger count
+ * ("개월", "Months").
  */
 export function relativeDateUnitLabels(value: { direction: string; count?: number }): Record<RelativeDateFilterUnit, string> {
   const tr = (key: string): string => i18next.t(`databaseView:${key}`);
@@ -102,10 +101,9 @@ export function relativeDateUnitLabels(value: { direction: string; count?: numbe
 }
 
 /**
- * A date filter editor's words, as Notion's (seen 2026-10-01): the date part
- * ("시작일", "종료일"), the day field, the relative date's units (a month is
- * "월" for "이번", "개월" after a count) and the pill's words ("이전 10월 7일",
- * "10월 5일 → 10월 9일", "지난 3 주").
+ * A date filter editor's words: the date part ("시작일", "종료일"), the day field,
+ * the relative date's units (a month is "월" for "이번", "개월" after a count)
+ * and the pill's words ("이전 10월 7일", "10월 5일 → 10월 9일", "지난 3 주").
  */
 export function dateFilterLabels() {
   const tr = (key: string, options?: Record<string, unknown>): string =>

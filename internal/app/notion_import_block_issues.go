@@ -27,6 +27,9 @@ type storedNotionImportBlockIssue struct {
 	Kind       string `db:"item_kind"`
 	Places     int    `db:"places"`
 	InTemplate bool   `db:"in_template"`
+	// The place is a database's own page its problem named by the database's
+	// name, said by that page alone (notionImportIssueOnItselfSQL).
+	OnItself bool `db:"on_itself"`
 }
 
 // readNotionImportBlockIssues lists an import's block, property and view

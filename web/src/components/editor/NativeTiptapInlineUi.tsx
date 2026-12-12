@@ -10,9 +10,8 @@ import { captureNativeTiptapRange, mapNativeTiptapRange, resolveNativeTiptapRang
 /**
  * Independent equation input never edits the contentDOM or provisional Y.Text.
  * Its piece stands in the line while its TeX is typed (nativeTiptapEquationDraft):
- * at a caret, empty; over chosen words, in their place and of them, as
- * Notion's √x turns them at once (seen 2026-09-30) — Escape or a click
- * elsewhere gives them back (2026-11-13).
+ * at a caret, empty; over chosen words, in their place and of them, as √x
+ * turns them at once — Escape or a click elsewhere gives them back.
  */
 export function NativeTiptapInlineUi() {
   const { adapter: live, controller } = useContext(NativeTiptapReactContext)!;
@@ -62,9 +61,8 @@ export function NativeTiptapInlineUi() {
       requestRef.current = null; setRequest(null);
       if (editor.isDestroyed) return;
       // Closed, it leaves the line as it was and the caret after its place,
-      // the words no longer chosen, as Notion's (2026-11-15, Chrome, no
-      // script before the action; judged by the screen and one typed letter:
-      // a word chosen, ⌘⇧E, Escape — the letter went in right after the word).
+      // the words no longer chosen: a word chosen, ⌘⇧E, Escape — a letter
+      // typed goes in right after the word.
       const range = adapter.isCurrent() ? resolveNativeTiptapRange(editor.state, adapter.collaborationDocument, request) : null;
       const tr = withoutEquationDraft(editor.state.tr).setMeta("addToHistory", false);
       if (range) tr.setSelection(TextSelection.create(tr.doc, range.to));

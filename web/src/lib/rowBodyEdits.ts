@@ -1,8 +1,8 @@
 import { useEffect, useRef } from "react";
 
 // A database page's body edited here by the person reading it: whatever shows
-// its row shows it last edited now, by them, as a value edit does — Notion's
-// "최종 편집 일시" turns within three seconds of a body edit (seen 2026-11-09).
+// its row shows it last edited now, by them, as a value edit does ("최종 편집
+// 일시" turns with a body edit).
 const listeners = new Set<(rowId: string) => void>();
 
 export function noteRowBodyEdited(rowId: string) {

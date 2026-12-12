@@ -8,7 +8,7 @@ import { useDatabasePageTitleNamesSource } from "./databaseFullPageLink";
 import { usePageLayoutTabMode } from "./pageLayoutTabEnvironment";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { DatabaseCardLayoutTiles } from "./DatabaseCardLayoutTiles";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import { firstViewDateSource, viewDateSources } from "./viewDateSource";
 import { timelineTableColumns } from "./timelineTableModel";
@@ -27,7 +27,7 @@ type LayoutOptionsProps = {
   properties: readonly GraphProperty[];
   onUpdateView: (view: GraphView) => void;
   disabled?: boolean;
-  /** "페이지 보기 선택", which each layout places where Notion's does. */
+  /** "페이지 보기 선택", where each layout places it. */
   openPagesIn?: ReactNode;
   /** "처음 불러오기", where the layout has it. */
   initialLoad?: ReactNode;
@@ -38,18 +38,14 @@ type LayoutOptionsProps = {
 const CALENDAR_LAYOUTS = ["month", "week"] as const;
 
 /**
- * The Layout menu's options, as Notion's (seen 2026-09-30, each layout again
- * 2026-10-05): whether the data source's title shows — not on the
- * database's own page, whose title is the database's, nor in a page
- * layout's tab, whose tabs name it (seen 2026-11-12: in every layout), nor
- * for a dashboard, whose layout screen is its tiles alone, the switch in its
- * settings' list (seen 2026-11-15 twice: a "/대시보드" view) — then in each
- * layout's order: page icons; a table's column lines and wrapping; a board's
- * wrapping, grouping and column colors; a gallery's wrapping; a timeline's
- * dates, table, its properties and first rows; a calendar's title wrapping, date, month or week and
- * weekends; a feed's wrapping and author; a map's place property and
- * height; where pages open and the first cards; then a board's or gallery's
- * card preview, size, media fit (with a preview) and layout's tiles.
+ * The Layout menu's options: whether the data source's title shows — not on the database's own
+ * page, whose title is the database's, nor in a page layout's tab, whose tabs name it, nor for a
+ * dashboard, whose layout screen is its tiles alone, the switch in its settings' list — then in
+ * each layout's order: page icons; a table's column lines and wrapping; a board's wrapping,
+ * grouping and column colors; a gallery's wrapping; a timeline's dates, table, its properties and
+ * first rows; a calendar's title wrapping, date, month or week and weekends; a feed's wrapping and
+ * author; a map's place property and height; where pages open and the first cards; then a board's
+ * or gallery's card preview, size, media fit (with a preview) and layout's tiles.
  */
 export function DatabaseViewLayoutOptions(props: LayoutOptionsProps) {
   const { view, onUpdateView } = props;
@@ -88,17 +84,17 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
     change: (value: string) => void) => (
     <label className={`${layoutStyles.layoutRow} ${layoutStyles.layoutChoiceRow}`} data-layout-option={name}>
       <span>{label}</span>
-      <NotionSelect ariaLabel={label} rowChoice className={layoutStyles.layoutChoice} buttonClassName={layoutStyles.layoutChoiceButton}
+      <MenuSelect ariaLabel={label} rowChoice className={layoutStyles.layoutChoice} buttonClassName={layoutStyles.layoutChoiceButton}
         value={value} options={options} onChange={change} disabled={disabled} />
     </label>
   );
   // A row choosing one of the properties: their list searched, each by its
-  // icon, under the row at its end (Notion's 표시 기준, seen 2026-11-06).
+  // icon, under the row at its end.
   const propertyChoice = (name: string, label: string, value: string, list: readonly GraphProperty[],
     change: (value: string) => void) => (
     <label className={`${layoutStyles.layoutRow} ${layoutStyles.layoutChoiceRow}`} data-layout-option={name}>
       <span data-view-setting-name="one-line">{label}</span>
-      <NotionSelect ariaLabel={label} rowChoice propertyChoice className={layoutStyles.layoutChoice} buttonClassName={layoutStyles.layoutChoiceButton}
+      <MenuSelect ariaLabel={label} rowChoice propertyChoice className={layoutStyles.layoutChoice} buttonClassName={layoutStyles.layoutChoiceButton}
         value={value} options={list.map((property) => ({ value: property.id, label: property.name || labels.untitled, icon: <PropertyTypeIcon type={property.type} size="regular" /> }))}
         search={{ ariaLabel: labels.searchProperties, placeholder: labels.searchProperties }} onChange={change} disabled={disabled} />
     </label>
@@ -106,11 +102,11 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
   const pageIcons = toggle("showPageIcons", labels.showPageIcons, viewShowsPageIcons(view.config),
     (checked) => update({ showPageIcons: checked ? undefined : false }));
   if (view.type === "table") {
-    // Freezing columns lives in the column menu, as in Notion.
+    // Freezing columns lives in the column menu.
     const propertyIds = properties.map((property) => property.id);
     return (
       <>
-        {/* Turned back on, the lines stay a setting of the view, as Notion's API then gives them (seen 2026-11-10). */}
+        {/* Turned back on, the lines stay a setting of the view, as the API then gives them. */}
         {toggle("showVerticalLines", labels.showVerticalLines, view.config.showVerticalLines !== false,
           (checked) => update({ showVerticalLines: checked }))}
         {toggle("showPageIcons", labels.showPageIcons, tableShowsPageIcons(view.config),
@@ -126,14 +122,14 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
     const preview = cardPreviewMode(typeof view.config.coverProperty === "string" ? view.config.coverProperty : undefined, view.type);
     const size = CARD_SIZES.find((option) => option === view.config.cardSize) ?? "medium";
     const layout = view.config.cardLayout === "compact" ? "compact" : "list";
-    // A board groups by what a table can, a title and relations too (Notion's, seen 2026-10-11): what a grouping list offers, and its own.
+    // A board groups by what a table can, a title and relations too: what a grouping list offers, and its own.
     const groupId = boardGroupPropertyId(view.config, properties);
     const groupable = properties.filter((property) => offeredGroupProperty(property, groupId));
     return (
       <>
         {pageIcons}
         {toggle("wrap", labels.wrapAllContent, view.config.wrap === true, (checked) => update({ wrap: checked || undefined }))}
-        {/* "그룹화 기준" opens the grouping screen, coming back here (Notion's, seen 2026-11-06). */}
+        {/* "그룹화 기준" opens the grouping screen, coming back here. */}
         {view.type === "board" && groupable.length > 0 && (openScreen ? (
           <button type="button" className={`${layoutStyles.layoutRow} ${layoutStyles.layoutChoiceRow}`} data-layout-option="groupBy"
             disabled={disabled} onClick={() => openScreen("group")}>
@@ -144,7 +140,7 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
           </button>
         ) : propertyChoice("groupBy", labels.groupBy, groupId ?? "", groupable,
           (groupBy) => onUpdateView({ ...view, config: regroupedViewConfig(view.config, groupBy, properties, "board") })))}
-        {/* "열 배경색": each column tinted by its option's color (on, seen 2026-10-05); groups of what cards hold have no color. */}
+        {/* "열 배경색": each column tinted by its option's color (on); groups of what cards hold have no color. */}
         {view.type === "board" && !isBoardValueGroupProperty(properties.find((property) => property.id === groupId)) && toggle("columnColors", labels.columnColors, view.config.boardColumnColors !== false,
           (checked) => update({ boardColumnColors: checked ? undefined : false }))}
         {openPagesIn}
@@ -156,13 +152,13 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
         {choice("cardSize", labels.cardSize, size, CARD_SIZES.map((option) => ({
           value: option, label: option === "small" ? labels.small : option === "medium" ? labels.medium : labels.large,
         })), (option) => update({ cardSize: option === "medium" ? undefined : option }))}
-        {/* "미디어 맞춤" fits the preview's media, so a card without one has none (Notion's, seen 2026-10-11). */}
+        {/* "미디어 맞춤" fits the preview's media, so a card without one has none. */}
         {preview !== CARD_PREVIEW_NONE && toggle("fitImage", labels.fitImage, view.config.fitImage === true,
           (checked) => update({ fitImage: checked || undefined }))}
         <DatabaseCardLayoutTiles value={layout} label={labels.cardLayout} disabled={disabled}
           names={{ compact: labels.cardLayoutCompact, list: labels.cardLayoutList }}
           onChange={(option) => update({ cardLayout: option === "list" ? undefined : option })}>
-          {/* "작게" opens its own settings from its box, as Notion's (seen 2026-11-03). */}
+          {/* "작게" opens its own settings from its box. */}
           {layout === "compact" && openScreen && (
             <button type="button" className={layoutStyles.compactCardsRow} data-layout-option="compactCards" onClick={() => openScreen("compactCards")}>
               <span>{labels.compactCardSettings}</span>
@@ -173,8 +169,7 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
       </>
     );
   }
-  // A list's "Directly edit page name": a press on a name edits it instead of opening the page (Notion's,
-  // seen 2026-11-07, off at first, after the icons; its Korean screen leaves the words in English).
+  // A list's "Directly edit page name": a press on a name edits it instead of opening the page.
   if (view.type === "list") return <>{pageIcons}{toggle("directEditPageName", labels.directEditPageName, view.config.directEditPageName === true,
     (checked) => update({ directEditPageName: checked || undefined }))}{openPagesIn}{initialLoad}</>;
   if (view.type === "calendar") {
@@ -210,11 +205,11 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
       </>
     );
   }
-  // A chart's settings are in its own panel (ChartSettingsPanel), as Notion's.
+  // A chart's settings are in its own panel (ChartSettingsPanel).
   if (view.type === "timeline") {
     const start = typeof view.config.timelineBy === "string" ? view.config.timelineBy : firstViewDateSource(dateProperties)?.id ?? "";
     // With two dates or more a bar may run from one to another: "별도의 시작일과 종료일 사용" shows
-    // "시작일" and "종료일", the end at first the start's, as Notion's (seen 2026-10-11).
+    // "시작일" and "종료일", the end at first the start's.
     const separate = dateProperties.length > 1 && typeof view.config.timelineEndBy === "string" && view.config.timelineEndBy !== "";
     return (
       <>
@@ -226,10 +221,10 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
         {dateProperties.length > 1 && toggle("timelineSeparateDates", labels.timelineSeparateDates, separate,
           (checked) => update({ timelineEndBy: checked ? start : undefined }))}
         {/* A layout tab's table is opened by its "≫" in the builder, its switch listed only while it is
-            open (Notion's builder, seen 2026-11-12). */}
+            open. */}
         {(!layoutTab || view.config.timelineShowTable === true) && toggle("timelineShowTable", labels.showTable, view.config.timelineShowTable === true,
           (checked) => update({ timelineShowTable: checked || undefined }))}
-        {/* Under it while the table shows, "표 속성 · N개 표시됨 ›" opens the table's list (Notion's, seen 2026-11-12). */}
+        {/* Under it while the table shows, "표 속성 · N개 표시됨 ›" opens the table's list. */}
         {view.config.timelineShowTable === true && openScreen && (
           <button type="button" className={`${layoutStyles.layoutRow} ${layoutStyles.layoutChoiceRow}`} data-layout-option="timelineTableProperties"
             disabled={disabled} onClick={() => openScreen("timelineTable")}>
@@ -257,7 +252,7 @@ function ViewTypeLayoutOptions({ view, properties, onUpdateView, disabled, openP
       </>
     );
   }
-  // A chart's "처음 불러오기" is all its layout keeps beside the data source title (Notion's, seen 2026-11-03).
-  // A dashboard's layout screen is its tiles alone, its pages opening as each widget's do (Notion's, seen 2026-11-07).
+  // A chart's "처음 불러오기" is all its layout keeps beside the data source title.
+  // A dashboard's layout screen is its tiles alone, its pages opening as each widget's do.
   return view.type === "chart" ? <>{initialLoad}</> : view.type === "dashboard" ? null : <>{openPagesIn}</>;
 }

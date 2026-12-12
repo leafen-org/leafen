@@ -6,7 +6,7 @@ import { safePresentationImage } from "@/components/page/pagePresentation";
 import styles from "./DeveloperTools.module.css";
 import own from "./ConnectionIcon.module.css";
 
-// A connection's square, as Notion's: its first letter on a color its name keeps.
+// A connection's square: its first letter on a color its name keeps.
 const MARK_COLORS = ["#9a6dd7", "#2383e2", "#448361", "#d9730d", "#cb912f", "#c14c8a", "#d44c47"];
 export function markColor(name: string) {
   let sum = 0;
@@ -28,9 +28,8 @@ export function ConnectionMark({ name, icon = "", size = "list" }: { name: strin
 }
 
 /**
- * The square on a connection's 정보 표시 with Notion's "편집" tag from its
- * bottom middle (an MCP token's, seen 2026-11-09; an internal connection's
- * "편집하기", 2026-10-30 and 2026-11-13). Either opens the icon picker a workspace's icon
+ * The square on a connection's 정보 표시 with its "편집" tag from its
+ * bottom middle (an internal connection's "편집하기"). Either opens the icon picker a workspace's icon
  * has — an emoji, or a picture's link, which a connection keeps as it owns
  * no file — and "제거" puts the first letter back.
  */

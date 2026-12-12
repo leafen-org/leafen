@@ -7,8 +7,7 @@ import (
 )
 
 // An organization owner gives members admin roles, each over one area of
-// the organization's settings, as Notion's admin roles (its guide
-// "Enterprise workspace management", read 2026-10-04): compliance (the audit
+// the organization's settings: compliance (the audit
 // log, content search and legal holds), people (members, guests and groups),
 // IT (identity, security and API integrations), analytics (every workspace's
 // analytics) and billing (storage and file usage). A member may hold

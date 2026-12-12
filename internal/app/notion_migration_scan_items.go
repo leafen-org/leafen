@@ -92,6 +92,14 @@ func (store notionMigrationScanStore) addPerson(person notionMigrationPerson) er
 	return store.append(notionMigrationItemPerson, person.ID, person)
 }
 
+// addKeptPerson keeps a Notion person a Leafen source keeps by name, a
+// bundle's too: they are someone else than the person moving it — pages
+// moved from Notion and on through a Leafen file named them — and stay kept
+// by name here, as the source kept them (notion_provider_kept_people.go).
+func (store notionMigrationScanStore) addKeptPerson(person notionMigrationPerson) error {
+	return store.append(notionMigrationItemPerson, person.ID, person)
+}
+
 // addIssue keeps an issue once.
 func (store notionMigrationScanStore) addIssue(issue notionMigrationIssue) error {
 	key := strings.Join([]string{issue.Code, notionMigrationSourceKey(issue.SourceID), issue.PropertyID, issue.Detail}, "\x00")

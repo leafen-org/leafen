@@ -1,4 +1,4 @@
-import { type CSSProperties, type RefObject, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type RefObject, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { defaultRangeExtractor, observeElementRect, type Range, type Rect, useVirtualizer } from "@tanstack/react-virtual";
 import { placeInScrollBox } from "./scrollBoxPlace";
 
@@ -19,10 +19,12 @@ const WHOLE_UP_TO = 100;
  * always draws, so the arrow keys move onto a line that is there and it is
  * scrolled to (`useKeyWalkScroll`). Drawn whole, the lines are the list's own children;
  * windowed, they go in the box `linesRef` names, `height` high, each placed
- * by `pickerWindowLine`.
+ * by `pickerWindowLine`. Given `lines`, what changes when they do (their
+ * list), they are placed anew as it changes, not at every draw: a list of
+ * 100,000 pages went over all of them each time its highlight moved.
  */
-export function usePickerWindow({ scrollRef, open, count, keyAt, sizeAt, gap = 0, focused }: {
-  scrollRef: RefObject<HTMLElement | null>; open: boolean; count: number; keyAt(index: number): string;
+export function usePickerWindow({ scrollRef, open, count, keyAt, lines: listed, sizeAt, gap = 0, focused }: {
+  scrollRef: RefObject<HTMLElement | null>; open: boolean; count: number; keyAt(index: number): string; lines?: unknown;
   /** A line's height as it is expected to draw, before it is measured. */
   sizeAt(index: number): number;
   /** The space between two lines. */
@@ -41,10 +43,15 @@ export function usePickerWindow({ scrollRef, open, count, keyAt, sizeAt, gap = 0
     setMargin((current) => Math.abs(current - next) < 0.5 ? current : next);
   });
   const pinned = windowed && focused >= 0 && focused < count ? focused : -1;
+  const keyNow = useRef(keyAt);
+  keyNow.current = keyAt;
+  const placedFor = listed ?? keyAt;
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- read through keyNow, made again as the lines change
+  const itemKey = useMemo(() => (index: number) => keyNow.current(index), [placedFor]);
   const virtualizer = useVirtualizer<HTMLElement, HTMLElement>({
     count, enabled: windowed, getScrollElement: () => scrollRef.current, estimateSize: sizeAt, gap, overscan: 8,
     observeElementRect: (instance, notify) => observeElementRect(instance, (rect) => notify(withinWindow(rect))),
-    scrollMargin: margin, getItemKey: keyAt,
+    scrollMargin: margin, getItemKey: itemKey,
     rangeExtractor: (range: Range) => {
       const indexes = defaultRangeExtractor(range);
       return pinned < 0 || indexes.includes(pinned) ? indexes : [...indexes, pinned].sort((left, right) => left - right);

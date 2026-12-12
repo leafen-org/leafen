@@ -1,0 +1,50 @@
+{
+  "pages": "Strony",
+  "pagesKinds": "Narzędzia takie jak Notion · Confluence · Coda",
+  "messenger": "Komunikator",
+  "messengerKinds": "Narzędzia takie jak Slack · Microsoft Teams · Discord",
+  "building": "W budowie",
+  "messengerBuilding": "Komunikator jest w budowie. Gdy będzie gotowy, otworzy się tutaj.",
+  "opening": "Otwieranie w przeglądarce…",
+  "opened": "Otwarto w przeglądarce.",
+  "openFailed": "Nie udało się otworzyć w przeglądarce. Naciśnij ponownie.",
+  "serverTitle": "Serwer",
+  "server": {
+    "updateWaits": "Dostępna jest nowsza wersja"
+  },
+  "status": {
+    "ownHere": "Ten komputer jest serwerem · otwiera się tylko na tym komputerze",
+    "ownOutside": "Ten komputer jest serwerem · inne urządzenia otwierają go pod adresem {{address}}",
+    "ownAway": "Serwer na tym komputerze nie odpowiada",
+    "server": "Połączono z {{server}}",
+    "serverAway": "{{server}} nie odpowiada. Gdy zacznie odpowiadać, będzie można go otworzyć.",
+    "thisComputer": "Ten komputer",
+    "choose": "Serwer do otwarcia",
+    "addServer": "Dodaj kolejny serwer",
+    "openOwnSpace": "Otwórz moją przestrzeń na tym komputerze",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} i jeszcze 1",
+    "moreWorkspaces_few": "{{names}} i jeszcze {{count}}",
+    "moreWorkspaces_many": "{{names}} i jeszcze {{count}}",
+    "moreWorkspaces_other": "{{names}} i jeszcze {{count}}"
+  },
+  "preferences": "Ten komputer",
+  "close": "Zamknij",
+  "handedOver": {
+    "title": "Strony otwierają się teraz w przeglądarce",
+    "opened_one": "Otwarta wcześniej karta otworzyła się w przeglądarce w niezmienionej postaci.",
+    "opened_few": "{{count}} otwarte wcześniej karty otworzyły się w przeglądarce w niezmienionej postaci.",
+    "opened_many": "{{count}} otwartych wcześniej kart otworzyło się w przeglądarce w niezmienionej postaci.",
+    "opened_other": "{{count}} otwartych wcześniej kart otworzyło się w przeglądarce w niezmienionej postaci.",
+    "unopened_one": "Nie otwarto karty konta, które nie jest już zalogowane w tej aplikacji.",
+    "unopened_few": "Nie otwarto {{count}} kart kont, które nie są już zalogowane w tej aplikacji.",
+    "unopened_many": "Nie otwarto {{count}} kart kont, które nie są już zalogowane w tej aplikacji.",
+    "unopened_other": "Nie otwarto {{count}} kart kont, które nie są już zalogowane w tej aplikacji.",
+    "left_one": "Strona z tekstem, którego serwer nie przyjął, pozostaje tylko na tym urządzeniu.",
+    "left_few": "{{count}} strony z tekstem, którego serwer nie przyjął, pozostają tylko na tym urządzeniu.",
+    "left_many": "{{count}} stron z tekstem, którego serwer nie przyjął, pozostaje tylko na tym urządzeniu.",
+    "left_other": "{{count}} stron z tekstem, którego serwer nie przyjął, pozostaje tylko na tym urządzeniu.",
+    "noticesMac": "Powiadomienia nadal będą przychodzić od Leafen z paska menu.",
+    "noticesWindows": "Powiadomienia nadal będą przychodzić od Leafen z obszaru powiadomień na pasku zadań."
+  }
+}

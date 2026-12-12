@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Người dùng",
+    "managed": "Tài khoản được quản lý",
     "email": "Gửi email",
     "providers": "Đăng ký và đăng nhập",
     "map": "Bản đồ",
     "updates": "Cập nhật",
     "newVersion": "Có phiên bản mới",
     "data": "Bản sao lưu",
-    "apps": "Ứng dụng",
+    "apps": "Danh mục ứng dụng",
     "tunnel": "Truy cập từ bên ngoài",
     "general": "Chung",
     "standby": "Máy chủ dự phòng",
-    "restore": "Khôi phục và di chuyển"
+    "restore": "Khôi phục và di chuyển",
+    "services": "Dịch vụ"
+  },
+  "page": {
+    "title": "Quản trị máy chủ",
+    "back": "Quay lại Leafen",
+    "readFailed": "Không thể tải Quản trị máy chủ.",
+    "unanswered": "Máy chủ vẫn chưa phản hồi."
   },
   "email": {
     "title": "Gửi email SMTP",
@@ -198,6 +206,12 @@
     "confirmResetLinkDetail": "Họ bị đăng xuất khỏi mọi trình duyệt và ứng dụng, các kết nối AI của họ kết thúc và mật khẩu của họ không còn dùng được. Bạn sẽ nhận được liên kết để họ chọn mật khẩu mới.",
     "passwordResetLink": "Đã chấm dứt mọi đăng nhập và kết nối AI của {{name}} và tạo liên kết để chọn mật khẩu mới.",
     "twoStepTurnedOff": "Đã tắt xác minh 2 bước cho {{name}}. Nếu máy chủ này có gửi thư, họ sẽ nhận được email thông báo.",
+    "ownerBadge": "Chủ sở hữu máy chủ",
+    "handOnOwnership": "Chuyển giao quyền sở hữu máy chủ",
+    "confirmHandOnOwnership": "Chuyển giao quyền sở hữu máy chủ này cho {{name}}?",
+    "confirmHandOnOwnershipDetail": "Sau đó, chỉ chủ sở hữu mới có thể thêm hoặc xóa quản trị viên máy chủ hay chuyển giao quyền sở hữu lần nữa. Bạn vẫn là quản trị viên máy chủ.",
+    "handOnOwnershipAction": "Chuyển giao",
+    "ownershipHandedOn": "{{name}} hiện là chủ sở hữu máy chủ",
     "deviceCodeRestricted": "Tổ chức của người này yêu cầu mọi người đăng nhập bằng mật khẩu và xác minh 2 bước, không dùng mã thiết bị. Họ đăng nhập bằng email, mật khẩu và mã 2 bước; nếu chưa có mật khẩu, hãy đặt lại mật khẩu để gửi cho họ liên kết chọn mật khẩu."
   },
   "backup": {
@@ -277,10 +291,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Kiểm tra lần cuối: {{time}}",
     "dailyCheck": "Kiểm tra phiên bản mới hằng ngày",
-    "checkHelp": "Mỗi ngày một lần, hỏi xem thông tin bản phát hành đã ký (phiên bản mới nhất, cờ bảo mật, danh sách nhà tài trợ) có thay đổi không và tải về khi có thay đổi. Không gửi thông tin về không gian làm việc, tài khoản hay mức sử dụng. Các khoản tài trợ dùng để phát triển Leafen.",
+    "checkHelp": "Mỗi ngày một lần, hệ thống hỏi xem thông tin bản phát hành đã ký (phiên bản mới nhất, cờ bảo mật) có thay đổi không và tải về khi có thay đổi. Không có thông tin nào về không gian làm việc, tài khoản hay mức sử dụng được gửi đi.",
     "checkEnvironmentOff": "Tính năng kiểm tra đã bị tắt bởi biến môi trường máy chủ LEAFEN_UPDATE_CHECK=off, nên chỉ thông tin đi kèm bản phát hành được dùng.",
     "sponsor": "Nhà tài trợ",
-    "sponsorHelp": "Hiển thị lời cảm ơn của Leafen trên máy chủ này: dòng “Ủng hộ Leafen trên GitHub” trong menu không gian làm việc, cho từng người cho đến khi họ nhấn một lần, và những nhà tài trợ đã tài trợ Leafen ở bất cứ nơi nào ứng dụng gửi lời cảm ơn. Khi tắt, không ai ở đây thấy cả hai. Không ghi lại ai đã thấy gì.",
+    "sponsorHelp": "Hiển thị dòng “Ủng hộ Leafen trên GitHub” trong menu không gian làm việc trên máy chủ này cho từng người cho đến khi họ nhấn một lần. Khi tắt, không ai ở đây thấy dòng này. Không ghi lại thông tin về người đã nhìn thấy.",
     "sponsorEnvironmentOff": "Đã tắt cho toàn bộ máy chủ này bằng biến môi trường máy chủ LEAFEN_SPONSOR_CREDIT=off, nên nó luôn tắt bất kể công tắc này nói gì.",
     "appAutoUpdate": "Tự động cập nhật ứng dụng Leafen",
     "appAutoUpdateHelp": "Tải phiên bản mới hơn trong nền, xác minh ai đã tạo ra bản đó và chuyển sang bản mới khi ứng dụng khởi động lại. Dữ liệu được giữ một bản sao, và phiên bản không khởi động được sẽ được khôi phục về bản trước.",
@@ -304,7 +318,10 @@
     "attributionPlaceholder": "Ghi nguồn mà nhà cung cấp ô bản đồ yêu cầu",
     "attributionUrl": "Liên kết ghi nguồn",
     "otherServers": "Với máy chủ ô bản đồ khác, nhập địa chỉ có các placeholder {z}, {x} và {y} cùng ghi nguồn mà nhà cung cấp yêu cầu.",
-    "outwardOff": "Kết nối bên ngoài của máy chủ này đang tắt (Truy cập từ bên ngoài), nên chỉ máy chủ tile bản đồ trong mạng của nó mới vẽ; nếu không, bản đồ chỉ hiển thị đường viền đi kèm."
+    "outwardOff": "Kết nối bên ngoài của máy chủ này đang tắt (Truy cập từ bên ngoài), nên chỉ máy chủ tile bản đồ trong mạng của nó mới vẽ; nếu không, bản đồ chỉ hiển thị đường viền đi kèm.",
+    "tileUrlInvalid": "Nhập địa chỉ ô bản đồ bắt đầu bằng http:// hoặc https:// và có chứa {z}, {x} và {y}.",
+    "attributionRequired": "Nhập thông tin ghi nguồn mà nhà cung cấp ô bản đồ yêu cầu.",
+    "attributionUrlInvalid": "Nhập liên kết ghi nguồn dưới dạng địa chỉ bắt đầu bằng http:// hoặc https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Máy chủ này chạy trong một container không giữ lại thư mục nào cho bản sao lưu: thư mục ở đây sẽ mất khi máy chủ được triển khai lại, chẳng hạn khi cập nhật. Thay vào đó, hãy sao lưu lên máy chủ WebDAV hoặc bộ nhớ tương thích S3, hoặc tạo tệp sao lưu để tải xuống.",
@@ -637,6 +654,7 @@
       "permissionAdded": "Mới",
       "permissionsDropped": "Những gì không còn được làm",
       "nameLooksLike": "Tên của ứng dụng có vẻ giống {{name}}. Hãy kiểm tra xem ứng dụng có thực sự đến từ nguồn mà nó khai báo trước khi cài đặt.",
+      "makerLooksLike": "Ứng dụng ghi {{name}} là nhà phát triển, nhưng không có gì xác nhận điều đó. Hãy kiểm tra xem ứng dụng có thật sự đến từ nguồn mà nó tự nhận không trước khi cài đặt.",
       "leafen": "Leafen",
       "revoked": "Một danh mục ứng dụng đã thu hồi phiên bản này nên không thể cài đặt. Hãy tải lên phiên bản khác. Lý do: {{reason}}",
       "needsLeafen": "Ứng dụng này cần Leafen {{version}} trở lên nên máy chủ này không thể cài đặt.",
@@ -651,12 +669,15 @@
       },
       "showMore_other": "Hiển thị thêm {{count}}",
       "whoTitle": "Ai có thể sử dụng",
-      "whoNote": "Bạn có thể thay đổi điều này bất cứ lúc nào trong Cài đặt → Máy chủ → Ứng dụng.",
-      "credentialsNote": "Mỗi người nhập chúng trong cửa sổ Leafen và ứng dụng không bao giờ thấy được. Hãy tắt tính năng này hoặc thu hồi tất cả trong Cài đặt → Máy chủ → Ứng dụng.",
+      "whoNote": "Sau khi cài đặt, thành viên của mọi tổ chức có thể dùng ứng dụng trong phạm vi các quyền ở trên (khách không thể). Chủ sở hữu hoặc quản trị viên của từng tổ chức có thể tắt ứng dụng trong Cài đặt → Tổ chức → Ứng dụng.",
+      "credentialsNote": "Mỗi người nhập chúng trong cửa sổ Leafen và ứng dụng không bao giờ thấy chúng. Tắt mục này hoặc thu hồi tất cả trong Quản trị máy chủ → Danh mục ứng dụng.",
       "permissionsTitle": "Những gì ứng dụng này có thể làm",
       "noPermissions": "Ứng dụng không truy cập dữ liệu của mọi người hay địa chỉ bên ngoài",
       "unreviewedWarning": "Tôi tin tưởng nguồn đã tạo ứng dụng này (chưa được danh mục ứng dụng nào xem xét).",
       "acknowledgeFirst": "Để cài đặt, hãy đánh dấu vào ô “Tôi tin tưởng người tạo ứng dụng này” bên dưới.",
+      "acknowledgeFirstUpdate": "Để cập nhật, hãy đánh dấu “Tôi tin tưởng nhà phát triển ứng dụng này” bên dưới.",
+      "acknowledgeFirstReinstall": "Để cài đặt lại, hãy đánh dấu “Tôi tin tưởng nhà phát triển ứng dụng này” bên dưới.",
+      "acknowledgeFirstDowngrade": "Để cài đặt phiên bản trước, hãy đánh dấu “Tôi tin tưởng nhà phát triển ứng dụng này” bên dưới.",
       "install": "Cài đặt",
       "update": "Cập nhật",
       "permissionsAdded": "Những gì mới được phép làm",
@@ -677,7 +698,7 @@
       "personAccess_read": "Đọc các trang mà người sử dụng ứng dụng có thể xem",
       "personAccess_content": "Đọc và chỉnh sửa nội dung mà người sử dụng ứng dụng có thể chỉnh sửa",
       "personAccess_structure": "Thay đổi trang, cơ sở dữ liệu và cấu trúc của chúng trong phạm vi mà người sử dụng ứng dụng có thể",
-      "personAccess_admin": "Thao tác với quyền của quản trị viên khi quản trị viên sử dụng ứng dụng",
+      "personAccess_admin": "Thay đổi trang, cơ sở dữ liệu và cấu trúc của chúng trong phạm vi quyền của người đang dùng ứng dụng, đồng thời thay đổi cài đặt và thành viên của không gian làm việc khi chủ sở hữu không gian làm việc dùng ứng dụng",
       "directAddress": "Kết nối trực tiếp đến {{detail}} và trao đổi dữ liệu với địa chỉ đó",
       "relayAddress": "Gửi yêu cầu đến {{detail}} thông qua máy chủ này",
       "privateNetwork": "Truy cập {{detail}} trên mạng riêng của bạn thông qua máy chủ này",
@@ -787,7 +808,7 @@
     "strict": {
       "title": "Ứng dụng chỉ kết nối qua máy chủ này",
       "body": "Ứng dụng kết nối với các trang khác qua máy chủ này, không bao giờ trực tiếp. Mỗi kết nối đều được ghi lại.",
-      "byOrganization": "Hoặc chỉ cho các tổ chức này:"
+      "byOrganization": "Hoặc chỉ cho:"
     },
     "homeScreen": {
       "title": "Ứng dụng màn hình chính",
@@ -865,7 +886,8 @@
         "realtime": "Tin nhắn phòng",
         "long": "Chạy lâu",
         "roomLoop": "Vòng lặp phòng",
-        "automation": "Tự động hóa"
+        "automation": "Tự động hóa",
+        "endpoint": "Điểm cuối"
       },
       "status": {
         "ok": "Hoàn tất",
@@ -908,7 +930,10 @@
         "default": "Mặc định ứng dụng ({{zone}})",
         "server": "Giờ máy chủ ({{offset}})",
         "eachPerson": "múi giờ riêng của từng người"
-      }
+      },
+      "showLog": "Xem nhật ký",
+      "hideLog": "Ẩn nhật ký",
+      "logCut": "Nhật ký của lượt chạy này đã đạt kích thước mà một lượt chạy lưu giữ; các dòng được ghi sau đó không được lưu lại."
     },
     "guests": {
       "open": "Khách",
@@ -994,7 +1019,7 @@
         "url": "Địa chỉ",
         "file": "Tệp"
       },
-      "key": "khóa {{fingerprint}}",
+      "key": "Khóa {{fingerprint}}",
       "apps_other": "{{count}} ứng dụng",
       "read": "Cập nhật {{date}}",
       "refresh": "Làm mới",
@@ -1005,6 +1030,7 @@
       "publicKey": "Khóa từ nhà phát triển danh mục",
       "add": "Thêm",
       "uploadTitle": "Thêm danh mục từ tệp (máy chủ không có internet)",
+      "uploadReplaces": "Tệp được ký bằng khóa của danh mục đã có ở đây sẽ thay thế danh mục đó chứ không thêm một danh mục khác.",
       "bundleName": "Tên danh mục",
       "bundleKey": "Khóa từ nhà phát triển danh mục",
       "bundleFile": "Chọn tệp danh mục",
@@ -1110,6 +1136,36 @@
       "leftRows": "Các hàng ứng dụng đã thêm vào {{name}}: giữ nguyên",
       "behind": "{{line}} — nơi một bản cập nhật trước đó chưa hoàn tất"
     },
+    "agentWords": {
+      "title": "Nội dung gửi cho trợ lý thay đổi những gì",
+      "action": {
+        "add": "Hành động mới cho trợ lý: {{name}}",
+        "remove": "Hành động trợ lý không còn nhận được: {{name}}",
+        "name": "Tên hành động",
+        "description": "{{name}}: mô tả",
+        "input": "{{name}}: đầu vào"
+      },
+      "summary": "Tóm tắt ứng dụng",
+      "instructions": "Hướng dẫn cho trợ lý",
+      "resource": {
+        "add": "Tài nguyên mới: {{name}}",
+        "remove": "Tài nguyên bị bỏ: {{name}}",
+        "name": "Tên tài nguyên",
+        "action": "{{name}}: hành động mà tài nguyên đọc"
+      },
+      "prompt": {
+        "add": "Câu lệnh mới: {{name}}",
+        "remove": "Câu lệnh bị bỏ: {{name}}",
+        "name": "Tên câu lệnh",
+        "template": "{{name}}: nội dung câu lệnh"
+      },
+      "input": {
+        "added": "trường mới {{names}}",
+        "changed": "trường thay đổi {{names}}",
+        "removed": "trường bị bỏ {{names}}",
+        "form": "các trường giống nhau ở một dạng khác"
+      }
+    },
     "people": {
       "open": "Người đã chọn ({{count}})",
       "title": "Ai có thể dùng {{name}}",
@@ -1123,6 +1179,8 @@
       "save": "Lưu",
       "choose": "Chọn người",
       "groups": "Nhóm",
+      "groupsNone": "Tổ chức này chưa có nhóm nào. Ai được phép dùng ứng dụng là do các nhóm của tổ chức quyết định; các nhóm của không gian làm việc (Cài đặt → Người → Nhóm) dùng để chia sẻ trang.",
+      "groupsMake": "Tạo nhóm tổ chức",
       "peopleHeading": "Người",
       "groupMembers_other": "{{count}} người",
       "openGroups": "{{groupsText}} · {{peopleText}}",
@@ -1142,7 +1200,7 @@
     "dataUpdateFailure": "Không thể hoàn tất việc nâng dữ liệu của ứng dụng này lên phiên bản mới. Quá trình sẽ tiếp tục vào lần tới khi có người mở ứng dụng. Lý do: {{reason}}",
     "personDataFailure_other": "Không thể tạo xong dữ liệu riêng của {{count}} người cho ứng dụng này. Quá trình sẽ tiếp tục vào lần tiếp theo mỗi người sử dụng ứng dụng. Lý do: {{reason}}",
     "policiesTitle": "Chính sách ứng dụng",
-    "nobodyYet": "Chưa ai có thể dùng ứng dụng này. Hãy chọn người được phép dùng bên dưới.",
+    "nobodyYet": "Chưa ai có thể sử dụng ứng dụng này.",
     "statusHint": {
       "active": "Mọi người có thể dùng ứng dụng.",
       "stopped": "Công việc đang chạy sẽ hoàn tất rồi ứng dụng dừng.",
@@ -1157,7 +1215,9 @@
     "trashedToast": "Đã chuyển {{name}} vào Thùng rác",
     "restoredToast": "Đã khôi phục {{name}}. Bật ứng dụng để sử dụng lại.",
     "updateTo": "Cập nhật lên {{version}}",
-    "removeConfirmTrash_other": "Ứng dụng sẽ dừng và được chuyển vào Thùng rác. Bạn có thể khôi phục trong vòng {{count}} ngày."
+    "removeConfirmTrash_other": "Ứng dụng sẽ dừng và được chuyển vào Thùng rác. Bạn có thể khôi phục trong vòng {{count}} ngày.",
+    "reachOpen": "Thành viên của mọi tổ chức (không phải khách). Chủ sở hữu hoặc quản trị viên của từng tổ chức có thể tắt tính năng này trong Cài đặt → Tổ chức → Ứng dụng.",
+    "reachChosen": "Chỉ những tổ chức đã bật: ứng dụng được cài trước khi ứng dụng mới mở cho mọi tổ chức. Chủ sở hữu hoặc quản trị viên tổ chức bật trong Cài đặt → Tổ chức → Ứng dụng."
   },
   "placeSearch": {
     "title": "Tìm kiếm địa điểm",
@@ -1172,12 +1232,17 @@
     "apiKey": "Khoá API",
     "apiKeyId": "ID khóa API",
     "manual": "Tìm kiếm chỉ chạy khi người dùng nhấn Tìm kiếm. Hãy dùng điểm cuối Nominatim/Photon tự lưu trữ hoặc theo hợp đồng; dịch vụ Nominatim công khai của OSMF không được hỗ trợ. Kakao/NAVER dùng điểm cuối chính thức khi địa chỉ để trống.",
-    "clear": "Xóa cài đặt nhà cung cấp đã lưu"
+    "clear": "Xóa cài đặt nhà cung cấp đã lưu",
+    "providerRequired": "Chọn nhà cung cấp để dùng cho tìm kiếm địa điểm.",
+    "endpointInvalid": "Nhập điểm cuối tìm kiếm bắt đầu bằng http:// hoặc https://. Kakao và NAVER chỉ nhận https, và không thể dùng OSMF Nominatim công khai.",
+    "apiKeyRequired": "Nhập khóa API từ nhà cung cấp của bạn.",
+    "apiKeyIdRequired": "Nhập ID khóa API từ nhà cung cấp của bạn."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} không còn kết nối đến máy chủ này nữa, nên các liên kết, lời mời và mã QR tạo bằng địa chỉ đó sẽ không dẫn đến đâu. Hãy đổi LEAFEN_PUBLIC_URL thành địa chỉ bạn đang mở ở nơi khởi động máy chủ (trên Railway là Variables của dịch vụ) rồi triển khai lại.",
     "title": "Truy cập từ bên ngoài",
     "meta": "Cho phép người và trợ lý bên ngoài mạng của bạn (như ChatGPT hay Claude trên web) truy cập máy chủ này mà không cần miền, chuyển tiếp cổng hay chứng chỉ. Chỉ quản trị viên mới có thể bật tính năng này.",
+    "metaPhone": "Leafen trên chính điện thoại này không mở ra ngoài. Hãy đặt cách máy chủ này kết nối ra ngoài.",
     "localOnly": "Tại địa chỉ này, Leafen trên máy tính này hoạt động như mọi máy chủ: thiết bị bạn thêm, người bạn mời và trợ lý đều kết nối đến đó. Chỉ có thể truy cập khi máy tính này đang bật và không ngủ.",
     "cloudflare": "Đường hầm nhanh hoặc đường hầm Cloudflare của riêng bạn đưa lưu lượng qua dịch vụ Cloudflare miễn phí của bạn, nơi lưu lượng được giải mã.",
     "tailscale": "Tailscale (địa chỉ công khai miễn phí)",
@@ -1312,17 +1377,14 @@
   },
   "workspaceContent": {
     "unknownPerson": "Người dùng không xác định",
-    "back": "Không gian làm việc máy chủ",
     "owner": "Chủ sở hữu {{name}}",
     "members_other": "{{count}} thành viên",
     "pagesCount_other": "{{count}} trang",
     "filesCount_other": "{{count}} tệp",
-    "notice": "Bạn đang xem với tư cách quản trị viên máy chủ. Những gì bạn mở hoặc thay đổi ở đây đều được ghi lại và chủ sở hữu không gian làm việc này sẽ thấy.",
+    "notice": "Đây là các trang và tệp của không gian làm việc này, được chủ sở hữu đọc, chuyển vào Thùng rác hoặc xóa. Trang riêng tư của thành viên khác và tệp trên đó không được hiển thị. Những gì bạn làm ở đây được lưu trong nhật ký kiểm tra.",
     "tabs": {
       "pages": "Trang",
-      "files": "Tệp",
-      "public": "Công khai",
-      "log": "Nhật ký"
+      "files": "Tệp"
     },
     "failed": "Không thể thực hiện.",
     "loadFailed": "Không tải được.",
@@ -1352,7 +1414,8 @@
       "takeOver": "Chuyển cho chủ sở hữu",
       "takeOverMessage": "Chuyển trang {{title}} cho chủ sở hữu không gian làm việc.",
       "takeOverDetail": "Người từng sở hữu trang này đã rời khỏi không gian làm việc nên không ai có thể thay đổi quyền sở hữu trang. Chủ sở hữu sẽ có toàn quyền truy cập và có thể quyết định lại việc chia sẻ. Những người khác vẫn giữ quyền truy cập của mình, và việc này được ghi vào nhật ký quản trị viên máy chủ bên dưới.",
-      "takenOver": "Chủ sở hữu hiện có toàn quyền truy cập trang này."
+      "takenOver": "Chủ sở hữu hiện có toàn quyền truy cập trang này.",
+      "closed": "Bạn không mở được trang này bằng quyền của mình nên nội dung không được hiển thị."
     },
     "files": {
       "files": "Tệp",
@@ -1370,15 +1433,6 @@
       "historyOnlyHint": "Hiện không có trang nào dùng tệp này; chỉ có lịch sử phiên bản của các trang trỏ đến tệp. Xóa tệp sẽ giải phóng dung lượng, và các phiên bản đó sẽ hiển thị tệp là đã bị xóa.",
       "deleteHistoryOnlyDetail": "Chỉ lịch sử phiên bản của các trang còn giữ tệp này. Sau khi xóa, các phiên bản đó cũng không thể mở tệp, và không thể hoàn tác thao tác này."
     },
-    "public": {
-      "sites": "Trang web",
-      "forms": "Biểu mẫu",
-      "links": "Liên kết",
-      "disable": "Tắt",
-      "disableMessage": "Tắt quyền truy cập công khai vào {{title}}?",
-      "disableDetail": "Địa chỉ công khai sẽ ngừng hoạt động ngay",
-      "empty": "Không có gì công khai"
-    },
     "log": {
       "actions": {
         "browse_pages": "Đã duyệt trang",
@@ -1393,7 +1447,7 @@
       },
       "empty": "Không có bản ghi nào",
       "title": "Nhật ký quản trị viên máy chủ",
-      "description": "Quản trị viên máy chủ có thể xem mọi không gian làm việc trên máy chủ. Đây là những gì họ đã mở hoặc thay đổi trong không gian làm việc này."
+      "description": "Những gì quản trị viên máy chủ đã mở hoặc thay đổi trong không gian làm việc này khi họ còn mở được nội dung của nó."
     }
   },
   "replication": {
@@ -1424,7 +1478,7 @@
     "addHelp": "Một máy chủ Leafen thứ hai theo máy chủ này qua bản sao và tự động tiếp quản nếu máy chủ này ngừng phản hồi. Máy chủ thứ hai cần cùng phiên bản hoặc mới hơn. Với địa chỉ Tailscale, máy chủ tiếp quản phản hồi tại cùng địa chỉ. Với miền riêng của bạn, hãy trỏ miền đến máy chủ đã tiếp quản; với đường hầm nhanh, địa chỉ thay đổi sau khi tiếp quản.",
     "codeLabel": "Mã kết nối",
     "copy": "Sao chép",
-    "codeHelp": "Dán mã này trên máy chủ kia trong Cài đặt → Máy chủ → Máy chủ dự phòng → Trở thành máy chủ dự phòng. Mã chứa khóa và mật khẩu của vị trí sao lưu: chỉ đưa cho quản trị viên của máy chủ đó. Tạo mã mới sẽ vô hiệu hóa các mã trước đó chưa được dùng. Nếu mã đã bị lộ, hãy đổi cả khóa của vị trí sao lưu ở đó và nhập khóa mới vào vị trí sao lưu tại đây.",
+    "codeHelp": "Dán mã này trên máy chủ kia trong Quản trị máy chủ → Máy chủ dự phòng → Trở thành máy chủ dự phòng. Mã chứa khóa và mật khẩu của vị trí sao lưu: chỉ đưa cho quản trị viên của máy chủ đó. Tạo mã mới sẽ làm các mã trước đó chưa dùng hết không còn dùng được. Nếu mã đã lọt ra ngoài, hãy đổi cả khóa của vị trí sao lưu ở đó và nhập khóa mới vào vị trí sao lưu ở đây.",
     "primaryHelp": "Nếu máy chủ này không kết nối trực tiếp được đến cả vị trí sao lưu lẫn máy chủ dự phòng trong 10 giây, máy chủ sẽ ngừng nhận thay đổi cho đến khi kết nối lại, để máy chủ dự phòng có thể tiếp quản an toàn. Trong khi vẫn kết nối trực tiếp được với máy chủ dự phòng, máy chủ tiếp tục nhận thay đổi.",
     "paused": "Máy chủ này không thể kết nối đến vị trí sao lưu nên hiện không nhận thay đổi; máy chủ dự phòng có thể tiếp quản.",
     "beating": "Đang theo dõi",
@@ -1491,7 +1545,6 @@
     "tunnelToken": "Đi qua đường hầm Cloudflare của riêng bạn?",
     "tunnelTokenBody": "Dán token Cloudflare đã cấp cho đường hầm đó: Leafen chạy đường hầm trên máy tính này và kết nối lại mỗi khi máy chủ khởi động.",
     "domainRecommended": "Đề xuất cho máy chủ công ty & gia đình",
-    "directHint": "Với máy chủ của công ty, hoặc máy chủ đã có đường vào từ bên ngoài (chuyển tiếp cổng hoặc miền riêng), nên dùng <way>Dùng miền riêng của tôi</way>.",
     "quick": "Dùng thử một lúc, không cần tài khoản",
     "quickBody": "Đường hầm nhanh Cloudflare: địa chỉ thay đổi mỗi lần khởi động, khiến các trợ lý đã kết nối và liên kết đã chia sẻ bị ngắt.",
     "later": "Để sau",
@@ -1621,7 +1674,7 @@
     "confirmQuestion": "Di chuyển máy chủ này sang máy chủ mới?",
     "cancel": "Hủy",
     "copy": "Sao chép",
-    "outHelp": "Trên máy chủ mới, mở Cài đặt → Máy chủ → Khôi phục và di chuyển → Di chuyển máy chủ đến đây, rồi dán mã của máy chủ mới vào đây. Máy chủ mới cần phiên bản này hoặc mới hơn.",
+    "outHelp": "Trên máy chủ mới, mở Quản trị máy chủ → Khôi phục và di chuyển → Chuyển một máy chủ đến đây, rồi dán mã của máy chủ đó vào đây. Máy chủ mới cần phiên bản này hoặc mới hơn.",
     "warning": "Từ giờ không ai có thể thay đổi ở đây nữa, và địa chỉ từ xa sẽ chuyển sang máy chủ mới. Máy chủ này sẽ ở chế độ chỉ đọc và trỏ đến đó; “Dùng máy chủ này riêng” sẽ khôi phục lại.",
     "copying": "Đang gửi mọi thứ đến {{address}}… Trong lúc đó, không ai có thể thay đổi ở đây.",
     "finishing": "{{address}} đang xác minh và khôi phục dữ liệu; máy chủ đó sẽ khởi động lại với dữ liệu của máy chủ này.",
@@ -1636,7 +1689,7 @@
     "inHelp": "Tạo mã có hiệu lực trong một giờ. Mọi thứ trên máy chủ này sẽ được thay bằng nội dung của máy chủ kia; dữ liệu hiện tại được giữ riêng trong 7 ngày.",
     "inNotEmpty": "Người khác đang sử dụng máy chủ này. Chỉ có thể di chuyển toàn bộ máy chủ đến nơi chưa có ai khác sử dụng; thay vào đó, hãy di chuyển không gian làm việc.",
     "inCodeLabel": "Mã cho máy chủ sẽ chuyển đến đây",
-    "inCodeHelp": "Dán mã này trên máy chủ cũ trong Cài đặt → Máy chủ → Khôi phục và di chuyển → Di chuyển máy chủ này, trước {{time}}. Mã này chỉ cho phép máy chủ đó kết nối đến đây: đừng chia sẻ mã này.",
+    "inCodeHelp": "Dán mã này trên máy chủ cũ trong Quản trị máy chủ → Khôi phục và di chuyển → Chuyển máy chủ này, trước {{time}}. Mã chỉ cho phép máy chủ đó kết nối đến đây: đừng chia sẻ mã.",
     "inStoppedIncomplete": "Đã dừng nhận: không phải toàn bộ dữ liệu gửi đến đều đã đến, hoặc không khớp với danh sách của nó.",
     "inStoppedBusy": "Đã dừng nhận: một bản sao lưu hoặc khôi phục đang chạy trên máy chủ này.",
     "inStoppedFailed": "Đã dừng nhận: máy chủ này không thể tổng hợp dữ liệu đã đến. Hãy kiểm tra nhật ký của máy chủ.",
@@ -1674,6 +1727,7 @@
   },
   "build": {
     "title": "Bản dựng",
+    "readFailed": "Không thể đọc chi tiết bản dựng.",
     "build": "Bản dựng",
     "commit": "Commit {{commit}}, tạo lúc {{time}}",
     "noCommit": "Bản dựng này không kèm commit của nó.",
@@ -1694,7 +1748,8 @@
   "outward": {
     "title": "Kết nối bên ngoài",
     "switch": "Kết nối ra ngoài mạng này",
-    "help": "Máy chủ chỉ kết nối ra ngoài mạng của nó cho những mục mà hướng dẫn tự lưu trữ liệt kê: kiểm tra phiên bản mới và danh sách nhà tài trợ hằng ngày, danh mục ứng dụng, tile bản đồ trong trình duyệt, bản xem trước liên kết, tunnel và các dịch vụ bạn kết nối. Dữ liệu không gian làm việc không tự động được gửi đến bất kỳ mục nào trong số đó. Với mạng đóng, hãy tắt tùy chọn này: khi đó máy chủ không kết nối đến bất cứ đâu ngoài máy tính này và mạng của nó, còn máy chủ email, nhà cung cấp đăng nhập và các bản sao lưu trong đó vẫn hoạt động bình thường.",
+    "help": "Máy chủ chỉ kết nối ra ngoài mạng của nó cho những gì hướng dẫn tự lưu trữ liệt kê: kiểm tra phiên bản mới hằng ngày, danh mục ứng dụng, ô bản đồ trong trình duyệt, bản xem trước liên kết, đường hầm và các dịch vụ bạn kết nối. Dữ liệu không gian làm việc không tự động đi đến bất kỳ đâu trong số đó. Với mạng kín, hãy tắt mục này: khi đó máy chủ không kết nối đến đâu ngoài máy tính này và mạng của nó, và máy chủ email, nhà cung cấp đăng nhập cùng các bản sao lưu ở đó vẫn hoạt động.",
+    "helpPhone": "Máy chủ chỉ kết nối ra ngoài mạng của nó cho những gì hướng dẫn tự lưu trữ liệt kê: kiểm tra phiên bản mới hằng ngày, ô bản đồ trong trình duyệt, bản xem trước liên kết và các dịch vụ bạn kết nối. Dữ liệu không gian làm việc không tự động đi đến bất kỳ đâu trong số đó. Với mạng kín, hãy tắt mục này: khi đó máy chủ không kết nối đến đâu ngoài điện thoại này và mạng của nó, và máy chủ email, nhà cung cấp đăng nhập cùng các bản sao lưu ở đó vẫn hoạt động.",
     "environmentOff": "Đã tắt cho toàn bộ triển khai bằng biến môi trường máy chủ LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1745,5 +1800,21 @@
     "untrusted": "Chữ ký của tệp không phải khóa giấy phép của Leafen. Hãy thêm đúng tệp mà Leafen đã gửi.",
     "unreachable": "Không thể kết nối đến danh sách giấy phép đã thu hồi của Leafen. Trong lúc này, giấy phép vẫn có giá trị nhờ chữ ký.",
     "unreachableOff": "Không thể đọc danh sách giấy phép đã thu hồi ở đây: kết nối ra ngoài đang tắt, hoặc phiên bản này không có địa chỉ cho danh sách đó. Giấy phép vẫn có giá trị nhờ chữ ký."
+  },
+  "services": {
+    "meta": "Các dịch vụ máy chủ này chạy, mỗi dòng một dịch vụ. Nội dung bên trong một dịch vụ do quản trị viên của chính dịch vụ đó quản lý, ngay trong dịch vụ.",
+    "state": {
+      "running": "Đang chạy",
+      "other": "Không chạy"
+    },
+    "people_other": "{{count}} người",
+    "storage": "Đã lưu {{size}}",
+    "open": "Mở",
+    "openNamed": "Mở {{name}}",
+    "readFailed": "Không thể tải các dịch vụ."
+  },
+  "moved": {
+    "workspacesTitle": "Không gian làm việc",
+    "workspacesBody": "Danh sách không gian làm việc đã chuyển vào cài đặt của từng tổ chức (Cài đặt → Tổ chức → Không gian làm việc), nơi chủ sở hữu và quản trị viên tổ chức xem các không gian làm việc của tổ chức mình. Tài khoản này không có danh sách nào ở đây."
   }
 }

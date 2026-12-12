@@ -6,10 +6,7 @@ import { styles } from "./topBarStyles";
 
 /**
  * ← and → after the sidebar's mark on a touch screen wider than a phone's,
- * once the tab has moved within the app, as Notion's iPad (seen 2026-11-16 in
- * iPad Safari 834: two 35×44 buttons 14 after the sidebar's mark, their 24px
- * arrows, the path 2 after them; one that leads nowhere is dim and does
- * nothing). A phone's bar and a pointer's have none; Leafen's Mac app has
+ * once the tab has moved within the app. A phone's bar and a pointer's have none; Leafen's Mac app has
  * them in its tab strip.
  */
 export function TopBarHistoryArrows() {

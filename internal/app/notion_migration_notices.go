@@ -46,8 +46,8 @@ func notifyNotionMigrationStage(app core.App, job storedJob, migrationID, ended,
 	if err != nil {
 		return err
 	}
-	left := notionMigrationMinutesLeft(&estimate, time.Now())
-	title, line := notionMigrationStageNotice(language, ended, now, left)
+	at := time.Now()
+	title, line := notionMigrationStageNotice(language, ended, now, notionMigrationMinutesLeft(&estimate, at), notionMigrationTimeShare(estimate, at))
 	return upsertNotionMigrationNotice(app, job, migrationID, "stage-"+ended, "", title, line)
 }
 
@@ -116,13 +116,13 @@ func upsertNotionMigrationNotice(app core.App, job storedJob, migrationID, kind,
 }
 
 // notionMigrationStageNotice is a stage's end as the notice says it: what is
-// done and, while more comes, about how long in its head, where it is seen
-// at a glance (2026-11-20: the time left at the end of a long line went
-// unseen), then what comes.
-func notionMigrationStageNotice(language, ended, now string, left int) (string, string) {
+// done and, while more comes, about how long in its head (left minutes, of a
+// run share thousandths gone), where it is seen at a glance (2026-11-20: the
+// time left at the end of a long line went unseen), then what comes.
+func notionMigrationStageNotice(language, ended, now string, left, share int) (string, string) {
 	title, line := notionMigrationStageNoticeWords(language, ended, now)
 	// Kept to the time left as the run goes (notion_migration_time_said.go).
-	return notionMigrationNoticeHead(language, title, left), line
+	return notionMigrationNoticeHead(language, title, left, share), line
 }
 
 // notionMigrationStageNoticeWords is what a stage's notice says of it.
@@ -151,14 +151,17 @@ func notionMigrationStageNoticeWords(language, ended, now string) (string, strin
 	return "The comments are in", "Leafen checks it against Notion and writes the report."
 }
 
-// notionMigrationLeftWords is a run's time left as its notices' heads say
-// it, as the import screen does: "약 40분 남음", "곧 끝남"; "" with none.
-func notionMigrationLeftWords(language string, left int) string {
+// notionMigrationLeftWords is a run's time left (minutes, 0 for none) as its
+// notices' heads and its stage lines say it, by the one rule the import
+// screen says it by too (notionMigrationAlmostDone): "약 40분 남음"; in its
+// last minute, "곧 끝남" once the bar beside it (share, thousandths) is past
+// half, else "약 1분 남음" — so the first line, said before any of the run
+// has gone (share 0), says about a minute; "" with none.
+func notionMigrationLeftWords(language string, left, share int) string {
 	switch {
-	case notionMigrationAlmostDone(left):
-		if language == accountLanguageKo {
-			return "곧 끝남"
-		}
+	case notionMigrationAlmostDone(left, share) && language == accountLanguageKo:
+		return "곧 끝남"
+	case notionMigrationAlmostDone(left, share):
 		return "almost done"
 	case left > 0 && language == accountLanguageKo:
 		return "약 " + notionMigrationDuration(language, left) + " 남음"
@@ -177,7 +180,8 @@ func notifyNotionMigrationLater(app core.App, job storedJob, migrationID string,
 	if err != nil {
 		return err
 	}
-	title := notionMigrationNoticeHead(language, notionMigrationTimeNoticeTitle(language, false, false), notionMigrationMinutesLeft(&estimate, now))
+	title := notionMigrationNoticeHead(language, notionMigrationTimeNoticeTitle(language, false, false),
+		notionMigrationMinutesLeft(&estimate, now), notionMigrationTimeShare(estimate, now))
 	return upsertNotionMigrationNotice(app, job, migrationID, "later", "", title, estimate.Say)
 }
 

@@ -1,5 +1,5 @@
-/* Notion's card in an embed's frame that will not load (seen 2026-11-16 at
-   1440 dark): the frame's whole box, half an em over and under and one em
+/* A card in an embed's frame that will not load: the frame's whole box,
+   half an em over and under and one em
    either side, its mark and words in a column in the middle, centred. */
 .card {
   position: absolute;

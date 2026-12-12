@@ -14,12 +14,10 @@ import styles from "./PagePeekAddTo.module.css";
 const MoveToDialog = lazyScreen(() => import("@/components/MoveToDialog").then(({ MoveToDialog: Dialog }) => ({ default: Dialog })), { typedOnOpen: true });
 
 /**
- * "추가 대상 ⌄" in the bar of a peek over a page the sidebar's "+" just made,
- * as Notion's (seen 2026-11-01): after a line, grey "추가 대상", the page it
+ * "추가 대상 ⌄" in the bar of a peek over a page the sidebar's "+" just made: after a line, grey "추가 대상", the page it
  * went into with its icon and a faint ⌄; pressed, the move list hangs under
  * it and moves the page where it is chosen. Pressed, it leaves the focus
  * where it was — in the page, mostly — which gets it back as the list closes
- * (Notion's, seen 2026-11-13: Escape put the caret back at the body's end).
  */
 export function PagePeekAddTo({ page, pages, session, onPageChange, onStatus }: {
   page: Page;

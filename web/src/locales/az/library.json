@@ -164,6 +164,7 @@
     "empty": "Gördüyünüz səhifələrdə sənəd faylı yoxdur.",
     "noMatch": "Sənəd tapılmadı",
     "loadFailed": "Sənədləri yükləmək alınmadı",
+    "loading": "Sənədlər yüklənir…",
     "open": "{{name}} aç",
     "newDocument": "Yeni sənəd",
     "where": "Yer",

@@ -4,6 +4,8 @@
   "addRelationFirst": "మొదట సంబంధ ప్రాపర్టీని జోడించండి",
   "choose": "ఎంచుకోండి",
   "calculate": "లెక్కించండి",
+  "rollupTargetTypeChangedBand": "ఇది రోలప్ చేసే ప్రాపర్టీకి కొత్త రకం ఉంది. సరిచేయడానికి ఆ ప్రాపర్టీని మళ్లీ ఎంచుకోండి.",
+  "rollupTargetTypeChangedTip": "ఇది రోలప్ చేసే ప్రాపర్టీకి కొత్త రకం ఉంది. సరిచేయడానికి ప్రాపర్టీని సవరించండి.",
   "cancelRelationCreation": "సంబంధ సృష్టిని రద్దు చేయండి",
   "defaultOptionName": "ఎంపిక",
   "formula": "ఫార్ములా",

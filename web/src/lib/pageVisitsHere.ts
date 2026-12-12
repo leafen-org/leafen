@@ -24,7 +24,7 @@ function changed(next: readonly VisitHere[]) {
  * is drawn (pageSideWork.ts), a page made here once the server has it, the
  * visit reaches the server a second or more later, and a list read meanwhile
  * lacked the page open (2026-11-22: Home opened at once, a page move window).
- * Notion counts a page visited as it opens. Answers what the server did with
+ * A page counts as visited as it opens. Answers what the server did with
  * it: kept it, or not.
  */
 export function noteVisitHere(userId: string, pageId: string, workspaceId?: string) {

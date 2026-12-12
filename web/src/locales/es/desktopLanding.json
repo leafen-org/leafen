@@ -1,0 +1,46 @@
+{
+  "pages": "Páginas",
+  "pagesKinds": "Herramientas como Notion · Confluence · Coda",
+  "messenger": "Mensajería",
+  "messengerKinds": "Herramientas como Slack · Microsoft Teams · Discord",
+  "building": "En construcción",
+  "messengerBuilding": "Estamos creando la mensajería. Cuando esté lista, se abrirá aquí.",
+  "opening": "Abriendo en tu navegador…",
+  "opened": "Se abrió en tu navegador.",
+  "openFailed": "No se pudo abrir en tu navegador. Presiona de nuevo.",
+  "serverTitle": "Servidor",
+  "server": {
+    "updateWaits": "Hay una versión más reciente disponible"
+  },
+  "status": {
+    "ownHere": "Esta computadora es el servidor · solo esta computadora lo abre",
+    "ownOutside": "Esta computadora es el servidor · otros dispositivos lo abren en {{address}}",
+    "ownAway": "El servidor de esta computadora no responde",
+    "server": "Conectado a {{server}}",
+    "serverAway": "{{server}} no responde. Cuando lo haga, podrás abrirlo.",
+    "thisComputer": "Esta computadora",
+    "choose": "Servidor para abrir",
+    "addServer": "Agregar otro servidor",
+    "openOwnSpace": "Abrir mi propio espacio en esta computadora",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} y 1 más",
+    "moreWorkspaces_many": "{{names}} y {{count}} más",
+    "moreWorkspaces_other": "{{names}} y {{count}} más"
+  },
+  "preferences": "Esta computadora",
+  "close": "Cerrar",
+  "handedOver": {
+    "title": "Ahora las páginas se abren en tu navegador",
+    "opened_one": "La pestaña que tenías abierta se abrió en tu navegador tal como estaba.",
+    "opened_many": "Las {{count}} pestañas que tenías abiertas se abrieron en tu navegador tal como estaban.",
+    "opened_other": "Las {{count}} pestañas que tenías abiertas se abrieron en tu navegador tal como estaban.",
+    "unopened_one": "No se abrió una pestaña de una cuenta que ya no tiene la sesión iniciada en esta app.",
+    "unopened_many": "No se abrieron {{count}} pestañas de cuentas que ya no tienen la sesión iniciada en esta app.",
+    "unopened_other": "No se abrieron {{count}} pestañas de cuentas que ya no tienen la sesión iniciada en esta app.",
+    "left_one": "Una página con texto que el servidor no recibió se queda solo en este dispositivo.",
+    "left_many": "{{count}} páginas con texto que el servidor no recibió se quedan solo en este dispositivo.",
+    "left_other": "{{count}} páginas con texto que el servidor no recibió se quedan solo en este dispositivo.",
+    "noticesMac": "Las notificaciones siguen llegando de Leafen en la barra de menú.",
+    "noticesWindows": "Las notificaciones siguen llegando de Leafen en el área de notificaciones de la barra de tareas."
+  }
+}

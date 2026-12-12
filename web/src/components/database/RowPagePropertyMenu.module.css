@@ -1,5 +1,5 @@
-/* A database page's property menu, as Notion's: under the property's name,
-   its items one to a line, a panel for the property's settings. */
+/* A database page's property menu: under the property's name, its items
+   one to a line, a panel for the property's settings. */
 .menu {
   position: fixed;
   z-index: 120;
@@ -14,11 +14,10 @@
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
 }
-/* A property's settings as Notion's "속성 편집" (seen 2026-12-06 at 1440, the
-   full page's and the side peek's alike): the icon and the name 12 from the
-   top and the start, the rows 8 in from either side and the last 8 over the
-   foot — the screen's own spacing (DatabaseSourceProperties .sourcePropertiesMenu)
-   inside 0 8 1. Its type list keeps the menu's 6 all round. */
+/* A property's settings: the icon and the name 12 from the top and the start, the
+   rows 8 in from either side and the last 8 over the foot — the screen's own
+   spacing (DatabaseSourceProperties .sourcePropertiesMenu) inside 0 8 1. Its type
+   list keeps the menu's 6 all round. */
 .menu[data-panel="rename"],
 .menu[data-panel="edit"],
 .menu[data-panel="new"] {
@@ -76,14 +75,14 @@
   flex: 0 0 auto;
   color: var(--text-tertiary);
 }
-/* A rollup's small form from its value: as wide as the form, as its cell's (Notion's 195, seen 2026-11-06). */
+/* A rollup's small form from its value: as wide as the form, as its cell's. */
 .menu[data-panel="rollupForm"] {
   min-width: 0;
   padding: 3px;
 }
 
-/* The menu itself as Notion's (seen 2026-11-06 at 1280px): 4px in, 28px
-   rows 1px apart, groups parted by a line 4px clear of them. */
+/* The menu itself (at 1280px): 4px in, 28px rows 1px apart, groups parted
+   by a line 4px clear of them. */
 .menu[data-panel="main"] {
   gap: 1px;
   padding: 4px;
@@ -101,7 +100,7 @@
 .menu:focus-visible {
   outline: none;
 }
-/* Its "유형" list, its head and rows 4px in, as Notion's (seen 2026-11-14 at 1440). */
+/* Its "유형" list, its head and rows 4px in. */
 .menu[data-panel="edit"] [data-property-type-choices],
 .menu[data-panel="rename"] [data-property-type-choices],
 .menu[data-panel="new"] [data-property-type-choices] {

@@ -11,8 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A workspace's owner takes guests out of it, as Notion's 설정 → 사람 →
-// 게스트 "워크스페이스에서 제거" does (seen 2026-11-09), and a guest
+// A workspace's owner takes guests out of it, from 설정 → 사람 → 게스트
+// "워크스페이스에서 제거", and a guest
 // themselves (authorizeWorkspaceGuestRemoval): every page of the
 // workspace shared with them stops being shared — by their account, by an
 // address they proved, or by the address itself, pages in the trash too, so
@@ -29,11 +29,15 @@ var errWorkspaceGuestRemoveInvalid = errors.New(errorCodeWorkspaceGuestRemoveInv
 // or by an address of theirs that counts in the share's workspace — proven
 // (account_email_identity.go), or trusted there
 // (account_email_workspace_trust.go) — as a page shared with such an address
-// opens to it.
+// opens to it. The shares are found by the account's keys, its id and its
+// addresses' index, so a statement narrowing them to a workspace writes that
+// condition unindexed (+[[workspace_id]]): read through the workspace, the
+// two together read every share the workspace held.
 func pageShareNamesAccountSQL(accountParam string) string {
 	account := `{:` + accountParam + `}`
-	return `(([[principal_type]] = 'user' AND [[principal_id]] = ` + account + `)
-		OR ([[principal_type]] = 'email' AND ` + accountShareEmailSQL("{{leafen_page_permissions}}", accountParam) + `))`
+	return `[[id]] IN (SELECT [[id]] FROM {{leafen_page_permissions}} WHERE [[principal_type]] = 'user' AND [[principal_id]] = ` + account + `
+		UNION ALL SELECT [[named_share]].[[id]] FROM {{leafen_page_permissions}} [[named_share]]
+		WHERE [[named_share]].[[principal_type]] = 'email' AND ` + accountShareEmailSQL("[[named_share]]", accountParam) + `)`
 }
 
 func removeWorkspaceGuests(event *core.RequestEvent) error {
@@ -89,8 +93,8 @@ func removeWorkspaceGuests(event *core.RequestEvent) error {
 
 // authorizeWorkspaceGuestRemoval admits the workspace's owners to take any
 // of its guests out, and a guest to take themselves out: their 설정 › 일반 ›
-// "워크스페이스 나가기", which Notion's guest has as its member does (seen
-// 2026-12-01 in Chrome, two tabs at different times). A member asking for
+// "워크스페이스 나가기", which a guest has as a member does. A member
+// asking for
 // themselves takes nothing (withdrawWorkspaceGuests): they leave as members do.
 func authorizeWorkspaceGuestRemoval(app core.App, actorID, workspaceID string, keys []string) (workspaceAuthorization, error) {
 	authorization, err := authorizeWorkspace(app, actorID, workspaceID, permissionWorkspaceOwner)
@@ -149,7 +153,7 @@ func withdrawWorkspaceGuests(txApp core.App, authorization workspaceAuthorizatio
 		if guest.AccountID != nil {
 			params["account"], targetID = *guest.AccountID, *guest.AccountID
 			statements = append(statements,
-				`DELETE FROM {{leafen_page_permissions}} WHERE [[workspace_id]] = {:workspaceId} AND `+pageShareNamesAccountSQL("account"),
+				`DELETE FROM {{leafen_page_permissions}} WHERE +[[workspace_id]] = {:workspaceId} AND `+pageShareNamesAccountSQL("account"),
 				`DELETE FROM {{leafen_page_share_access_pending}} WHERE [[workspace_id]] = {:workspaceId} AND [[principal_id]] = {:account}`)
 		} else {
 			address, isEmail := strings.CutPrefix(guest.Key, "email:")

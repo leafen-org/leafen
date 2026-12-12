@@ -7,5 +7,8 @@
   "continueOnlineHint": "Opcja „Kontynuuj tylko online” pozostawia zablokowane zmiany offline na tym urządzeniu zaszyfrowane — pozostają one na tym urządzeniu i nie zostaną zsynchronizowane, dopóki nie odblokujesz ich prawidłowym hasłem.",
   "wrongPassphrase": "To hasło jest nieprawidłowe.",
   "unsupportedBrowser": "Blokada lokalna nie jest dostępna w tej przeglądarce.",
-  "unsupportedBrowserApp": "Lokalna blokada nie jest dostępna w tej aplikacji"
+  "unsupportedBrowserApp": "Lokalna blokada nie jest dostępna w tej aplikacji",
+  "awayHint": "Nie można teraz połączyć się z serwerem. Tryb tylko online — żadna strona nie otworzy się, dopóki połączenie nie wróci.",
+  "onlineOnlyAwayTitle": "Ta karta działa tylko online",
+  "onlineOnlyAway": "Bez połączenia z serwerem nic nie jest widoczne. Odblokuj, aby otworzyć strony zapisane na tym urządzeniu."
 }

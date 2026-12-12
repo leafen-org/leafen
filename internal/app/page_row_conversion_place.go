@@ -8,15 +8,17 @@ import (
 
 // placeDatabasePageLeft puts a database page that left its database, and the
 // pages under it, in its new place: the person's private pages for one taken
-// out of a data source in the trash, shared with no one, as Notion says its
-// shares go; the place named at whose top it goes; or its new parent's place.
+// out of a data source in the trash, shared with no one, as its warning
+// says its shares go; the place named at whose top it goes; or its new parent's place.
 // The mover keeps its full access there (keepMoverFullAccess), which every
 // such move but the trashed source's asked (checkDatabaseRowToPageParent).
-func placeDatabasePageLeft(app core.App, request databaseRowToPageRequest, authority databaseRowPageAuthority) error {
+// The pages under it are judged by from, its place in its database, as a
+// moved page's are (movePageTreeToPlace).
+func placeDatabasePageLeft(app core.App, request databaseRowToPageRequest, authority databaseRowPageAuthority, from pagePlace) error {
 	switch {
 	case request.FromTrashedSource:
-		if err := movePageTreeToPlace(
-			app, authority.OwnerID, authority.WorkspaceID, authority.RowID, pagePlace{PrivateOwnerID: request.PrincipalID},
+		if err := movePageTreeToPlace(app, request.PrincipalID, authority.OwnerID, authority.WorkspaceID, authority.RowID,
+			from, pagePlace{PrivateOwnerID: request.PrincipalID},
 		); err != nil {
 			return err
 		}
@@ -24,7 +26,7 @@ func placeDatabasePageLeft(app core.App, request databaseRowToPageRequest, autho
 			return err
 		}
 	case request.ParentID == "" && request.Place != nil:
-		if err := moveDatabaseRowPageToPlace(app, authority, request.PrincipalID, *request.Place); err != nil {
+		if err := moveDatabaseRowPageToPlace(app, authority, request.PrincipalID, from, *request.Place); err != nil {
 			return err
 		}
 	case request.ParentID != "":
@@ -32,7 +34,7 @@ func placeDatabasePageLeft(app core.App, request databaseRowToPageRequest, autho
 		if err != nil {
 			return err
 		}
-		if err := movePageTreeToPlace(app, authority.OwnerID, authority.WorkspaceID, authority.RowID, pagePlaceOf(parent)); err != nil {
+		if err := movePageTreeToPlace(app, request.PrincipalID, authority.OwnerID, authority.WorkspaceID, authority.RowID, from, pagePlaceOf(parent)); err != nil {
 			return err
 		}
 	}

@@ -1,9 +1,9 @@
 import { inlineSign, readsRightToLeft } from "@/lib/readingDirection";
 
 // A property's settings opened for one of a table's columns (a relation just
-// made, a status's "속성 편집") roll the table sideways so that column shows
-// beside them, as Notion's (seen 2026-11-14 at 1440: a new relation's column
-// ending at 1019, 19px before the panel at 1038, the page left where it was).
+// made, a status's "속성 편집", one picked from the settings' property list)
+// roll the table sideways so that column shows beside them — back too, for a
+// column that shows further from them.
 // Docked at the page's end the panel lies over the table, which has its
 // width more room at its end while it is open (DatabaseViewSettingsPanel's
 // sheet), so its last column can roll out from under it. Its column's end goes
@@ -38,7 +38,7 @@ export function revealColumnBesidePanel(from: HTMLElement, propertyId: string, p
     const past = rtl ? (side.right + GAP) - column.left : column.right - (side.left - GAP);
     const lead = rtl ? room.right - column.right : column.left - room.left;
     const by = Math.min(past, lead);
-    if (by > 0) scroller.scrollLeft += by * inlineSign(scroller);
+    if (Math.abs(by) >= 1) scroller.scrollLeft += by * inlineSign(scroller);
     if (++settled <= SETTLE) window.requestAnimationFrame(step);
   };
   window.requestAnimationFrame(step);

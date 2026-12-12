@@ -17,13 +17,11 @@ const NO_PINS: readonly number[] = [];
 /**
  * A long gallery, its groups' heads and its lines of cards, drawn only near
  * the view as TanStack Virtual places them in what scrolls the page; gaps
- * stand in for the rest, so the page scrolls as if every card were there
- * (2026-11-11: a view of 100,000 rows turned into a gallery drew every card
- * and the tab stopped answering). Each line is a grid of the gallery's own
- * columns (.gallery), as many cards to it as the gallery's grid holds, and
- * stands as far from the line or head before it as the whole gallery's
- * grids do; the card holding focus and the card dragged stay drawn, and
- * page find reads every card's text.
+ * stand in for the rest, so the page scrolls as if every card were there.
+ * Each line is a grid of the gallery's own columns (.gallery), as many
+ * cards to it as the gallery's grid holds, and stands as far from the line
+ * or head before it as the whole gallery's grids do; the card holding focus
+ * and the card dragged stay drawn, and page find reads every card's text.
  */
 export function GalleryWindow({ sections, size, layout, contentPreview, renderCard, dragging, findText }: {
   sections: readonly GallerySection[];

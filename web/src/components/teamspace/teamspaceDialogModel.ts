@@ -19,15 +19,14 @@ export type DialogTeamspace = Teamspace & TeamspaceAccessDecision & {
   archiveLock?: TeamspaceArchiveLock;
 };
 
-/** Why the workspace's only default teamspace stays, as Notion's tips say. */
+/** Why the workspace's only default teamspace stays. */
 export type TeamspaceArchiveLock = "" | "multipleMembers" | "otherTeamspaces";
 
 /**
- * Why a teamspace may not be archived now, as Notion's (its code, 2026-11-11):
- * a default one goes while another default stays; the only one goes only
- * while the workspace has one member who is in no other teamspace in use,
- * else its "보관" is dim with a tip saying which. The server holds the same
- * rule (checkLastDefaultTeamspaceGoes).
+ * Why a teamspace may not be archived now: a default one goes while another
+ * default stays; the only one goes only while the workspace has one member
+ * who is in no other teamspace in use, else its "보관" is dim with a tip
+ * saying which. The server holds the same rule (checkLastDefaultTeamspaceGoes).
  */
 export function teamspaceArchiveLock(teamspace: Pick<DialogTeamspace, "id" | "isDefault">,
   peers: readonly Pick<DialogTeamspace, "id" | "isDefault" | "joined" | "archivedAt">[], memberCount: number | undefined): TeamspaceArchiveLock {
@@ -37,19 +36,18 @@ export function teamspaceArchiveLock(teamspace: Pick<DialogTeamspace, "id" | "is
 }
 
 /**
- * Why one may not leave a teamspace from its settings, as Notion's dim
- * "팀스페이스 나가기" with its tip (its code and seen 2026-11-11): everyone is
- * in a default one, its only owner stays until another owner comes, and
- * someone in it through a group stays while the group does.
+ * Why one may not leave a teamspace from its settings, its "팀스페이스
+ * 나가기" dim with its tip: everyone is in a default one, its only owner stays
+ * until another owner comes, and someone in it through a group stays while
+ * the group does.
  */
 export type TeamspaceLeaveLock = "" | "default" | "onlyOwner" | "group";
 
 /**
- * Why its settings' "팀스페이스 나가기" is dim, in Notion's order (its code,
- * 2026-11-11). Any group the reader is in it through dims it there, even
- * beside a membership of their own, as the decision lists them
- * (membershipGroups); the sidebar's row leaves that own membership
- * (teamspaceLeaveGroups).
+ * Why its settings' "팀스페이스 나가기" is dim, the first of these reasons that
+ * holds. Any group the reader is in it through dims it there, even beside a
+ * membership of their own, as the decision lists them (membershipGroups); the
+ * sidebar's row leaves that own membership (teamspaceLeaveGroups).
  */
 export function teamspaceLeaveLock(teamspace: Pick<DialogTeamspace, "isDefault" | "membershipRole" | "membershipGroups">,
   ownerCount: number): TeamspaceLeaveLock {
@@ -61,21 +59,21 @@ export function teamspaceLeaveLock(teamspace: Pick<DialogTeamspace, "isDefault" 
 /**
  * The groups that keep the reader in a teamspace they have no membership of
  * their own in, which the server will not take them out of
- * (membershipSource "group"); Notion's sidebar "팀스페이스 나가기" says so
- * instead of leaving (its code, 2026-11-11). Empty where they may leave.
+ * (membershipSource "group"); the sidebar's "팀스페이스 나가기" says so
+ * instead of leaving. Empty where they may leave.
  */
 export function teamspaceLeaveGroups(teamspace: Pick<DialogTeamspace, "membershipSource" | "membershipGroups">): string[] {
   return teamspace.membershipSource === "group" ? teamspace.membershipGroups ?? [] : [];
 }
 
-/** Why an archived teamspace stays archived for now, as Notion's tips on "팀스페이스 복원". */
+/** Why an archived teamspace stays archived for now. */
 export type TeamspaceRestoreLock = "" | "noDefault" | "notOwner";
 
 /**
- * Why an archived teamspace may not be restored now, as Notion's (its code,
- * 2026-11-11): it comes back while the workspace has a default teamspace in
- * use, or, open, as the default one; and only by its owners. The server holds
- * the same rule (restoredDefaultTeamspaces).
+ * Why an archived teamspace may not be restored now: it comes back while the
+ * workspace has a default teamspace in use, or, open, as the default one; and
+ * only by its owners. The server holds the same rule
+ * (restoredDefaultTeamspaces).
  */
 export function teamspaceRestoreLock(teamspace: Pick<DialogTeamspace, "access" | "membershipRole">,
   settings: Pick<TeamspaceSettings, "defaultTeamspaceIds"> | null | undefined): TeamspaceRestoreLock {
@@ -88,13 +86,13 @@ export function withArchiveLocks<T extends DialogTeamspace>(teamspaces: readonly
   return teamspaces.map((teamspace) => ({ ...teamspace, archiveLock: teamspaceArchiveLock(teamspace, teamspaces, memberCount) }));
 }
 
-/** Notion's four kinds of teamspace: the default one everybody is in, then
+/** The four kinds of teamspace: the default one everybody is in, then
  * its access. */
 export type TeamspaceSecurity = "default" | TeamspaceAccess;
 
 export const SECURITY_KINDS: TeamspaceSecurity[] = ["default", "open", "closed", "private"];
 
-/** Whether a teamspace is one of its workspace's default ones: several, at least one once any is chosen, as Notion's. */
+/** Whether a teamspace is one of its workspace's default ones: several, at least one once any is chosen. */
 export function isDefaultTeamspace(settings: Pick<TeamspaceSettings, "defaultTeamspaceIds"> | null | undefined, teamspaceId: string) {
   return settings?.defaultTeamspaceIds?.includes(teamspaceId) === true;
 }
@@ -103,15 +101,14 @@ export function teamspaceSecurity(teamspace: DialogTeamspace): TeamspaceSecurity
   return teamspace.isDefault ? "default" : teamspace.access;
 }
 
-/** The kinds a teamspace's menu offers, as Notion's (its code, 2026-11-11):
- * "기본" only to the workspace's owners, or on a default one. */
+/** The kinds a teamspace's menu offers: "기본" only to the workspace's owners,
+ * or on a default one. */
 export function securityKinds(workspaceAdmin: boolean, isDefault: boolean): TeamspaceSecurity[] {
   return workspaceAdmin || isDefault ? SECURITY_KINDS : SECURITY_KINDS.filter((kind) => kind !== "default");
 }
 
 /**
- * What a teamspace keeps as it turns open, closed or private, as Notion's
- * (seen 2026-11-18 at 1440 in its Business workspace, each way twice):
+ * What a teamspace keeps as it turns open, closed or private:
  * closing an open one takes the rest of the workspace's role away; opening
  * one the rest has no role in gives them the members' role, a role they had
  * staying; an open one lets every member invite, which it keeps when it
@@ -128,10 +125,9 @@ export function teamspaceKindChanges(teamspace: Pick<DialogTeamspace, "access" |
 }
 
 /**
- * Why a default teamspace's kind stays as it is, as Notion's (its code,
- * 2026-11-11): only the workspace's owners change a default teamspace, and a
- * workspace keeps at least one, so the only one stays until another is
- * made default; "" when it may change.
+ * Why a default teamspace's kind stays as it is: only the workspace's owners
+ * change a default teamspace, and a workspace keeps at least one, so the only
+ * one stays until another is made default; "" when it may change.
  */
 export function defaultSecurityLock(teamspace: Pick<DialogTeamspace, "id" | "isDefault">,
   settings: Pick<TeamspaceSettings, "defaultTeamspaceIds"> | null | undefined, workspaceAdmin: boolean): "" | "onlyDefault" | "notAdmin" {
@@ -158,7 +154,7 @@ export function ownedTeamspace(teamspace: Teamspace, isDefault: boolean, summary
   };
 }
 
-/** A copy's name as Notion gives it: "〈name〉 (1)", or the next number no
+/** A copy's name: "〈name〉 (1)", or the next number no
  * teamspace has yet. */
 export function duplicateTeamspaceName(name: string, taken: readonly string[], maxRunes = 80) {
   const used = new Set(taken);
@@ -211,7 +207,7 @@ export function optionLabel(options: TeamspacePrincipalOption[], type: "user" | 
   return options.find((option) => option.principalType === type && option.principalId === id)?.label ?? id;
 }
 
-/** Teamspaces in the reader's own order, as Notion's sidebar keeps them: those
+/** Teamspaces in the reader's own order: those
  * not in it yet — just made or joined — on top, newest first, then the rest
  * in that order. A rename or a change never moves one. */
 export function orderTeamspaces<T extends Pick<Teamspace, "id" | "createdAt">>(

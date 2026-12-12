@@ -6,8 +6,8 @@ import { bulletGlyph } from "./blockMarkerFormats";
 import { numberedListMarkerColumn, type NumberedListMarker } from "./numberedList";
 import type { PageHistoryPreviewRow } from "./pageHistoryRows";
 
-// A version's rows laid out as the editor lays its blocks out, which Notion's
-// preview does too (measured 2026-11-12, one renderer): each block's children
+// A version's rows laid out as the editor lays its blocks out, so a version
+// reads as the page did: each block's children
 // stand in from its start as the editor's do (EditorBlocks.module.css
 // --children-indent and the 2px of .children: 30 under a paragraph, 32 under
 // a list item, a to-do or a toggle, 25 under a quote, 26 elsewhere); a list
@@ -73,8 +73,8 @@ export function pageHistoryRowLayout<Row extends PageHistoryPreviewRow>(rows: re
   const byId = new Map<string, PageHistoryBlock>();
   for (const block of blocks) byId.set(block.id, block);
   for (const row of rows) if (!byId.has(row.block.id)) byId.set(row.block.id, row.block);
-  // A closed toggle's children are not drawn, as Notion's preview draws a
-  // toggle closed or open as the page shows it (seen 2026-11-12).
+  // A closed toggle's children are not drawn: the preview draws a toggle
+  // closed or open as the page shows it.
   const shown: Row[] = [];
   let closedDepth = Infinity;
   for (const row of rows) {

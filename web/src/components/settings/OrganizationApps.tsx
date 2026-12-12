@@ -1,0 +1,189 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { AppGrant, AppTenancy } from "@/appPlatformWire.generated";
+import { appText } from "@/components/admin/administratorAppsApi";
+import { AppGrantPeopleDialog } from "@/components/admin/AppGrantPeopleDialog";
+import { AppGrantRow } from "@/components/admin/AppGrantRow";
+import { AppRowIcon } from "@/components/admin/AppRowIcon";
+import { SwitchMark } from "@/components/Switch";
+import { OrganizationAppPolicies } from "./OrganizationAppPolicies";
+import { announceAppsChanged } from "@/lib/appsChangedEvents";
+import { userErrorText } from "@/lib/settingsErrors";
+import type { Session } from "@/types";
+import {
+  listOrganizationAppGroups, listOrganizationAppPeople, listOrganizationApps, setOrganizationAppGrant,
+  type OrganizationApp, type OrganizationAppGrant, type OrganizationAppSettings,
+} from "./organizationAppsApi";
+import { EmptyLineReadFailed } from "./SettingsRowNotice";
+import own from "./OrganizationApps.module.css";
+import { styles } from "./workspaceSettingsOverviewStyles";
+
+const OFF: OrganizationAppGrant = { everyone: false, userIds: [], groupIds: [] };
+const EVERYONE: OrganizationAppGrant = { everyone: true, userIds: [], groupIds: [] };
+
+/**
+ * 조직's Apps: the Leafen apps installed on the server as this organization
+ * uses them. A new install is on for its members until the organization
+ * turns it off (guests never use one); its owner and IT admin turn each on or
+ * off, for everyone or chosen people and groups, and its other admins read
+ * it, who may use each one included. Off and on again, its data in the
+ * organization stays. Who has opened it is listed by name; under the list,
+ * the organization's strict mode and oversight for all its apps
+ * (OrganizationAppPolicies). Installing, updating and removing an app is the
+ * server's app catalog's.
+ */
+export function OrganizationApps({ session, organizationId, organizationName, appRow }: {
+  session: Session;
+  organizationId: string;
+  organizationName: string;
+  /** The app whose row it opens at, as an app's "사용할 사람 정하기" asks. */
+  appRow?: string;
+}) {
+  const { t, i18n } = useTranslation(["workspaceSettingsDialog", "serverConsole"]);
+  const [apps, setApps] = useState<OrganizationApp[] | null>(null);
+  const [canManage, setCanManage] = useState(false);
+  const [settings, setSettings] = useState<OrganizationAppSettings | null>(null);
+  const [error, setError] = useState("");
+  const [turn, setTurn] = useState(0);
+  const [busy, setBusy] = useState("");
+  const [changeError, setChangeError] = useState<{ installId: string; text: string } | null>(null);
+  const [choosing, setChoosing] = useState<OrganizationApp | null>(null);
+  // Apps whose everyone check is unticked with no one chosen yet, by
+  // organization and install. Nothing is saved then: the app stays on for
+  // everyone, as it is, and its "사람 선택" shows beside the check until the
+  // people and groups chosen there are saved or the check is ticked again — an
+  // empty choice would turn it off for the whole organization at the untick.
+  const [narrowing, setNarrowing] = useState<ReadonlySet<string>>(() => new Set());
+  const narrowKey = (app: OrganizationApp) => `${organizationId}/${app.installId}`;
+  const narrowed = (app: OrganizationApp) => narrowing.has(narrowKey(app)) && (!app.grant || app.grant.everyone);
+  const narrow = (app: OrganizationApp, on: boolean) => setNarrowing((current) => {
+    const key = narrowKey(app);
+    if (current.has(key) === on) return current;
+    const next = new Set(current);
+    if (on) next.add(key);
+    else next.delete(key);
+    return next;
+  });
+  const tenancy: AppTenancy = { key: `org:${organizationId}`, name: organizationName, overseen: false, strict: false };
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setError("");
+    listOrganizationApps(session, organizationId, controller.signal).then((list) => {
+      setApps(list.apps);
+      setCanManage(list.canManage);
+      setSettings(list.settings ?? null);
+    }, (cause) => { if (!controller.signal.aborted) setError(userErrorText(cause, t("organizationApps.readFailed"))); });
+    return () => controller.abort();
+  }, [organizationId, session, t, turn]);
+
+  // The app asked for comes into sight once its row is drawn.
+  const litRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (apps && appRow) litRef.current?.scrollIntoView({ block: "center" }); }, [apps, appRow]);
+
+  // A change shows at once and is rolled back if the organization's settings
+  // refuse it; the refusal goes back to whoever asked, so the people window
+  // stays open with its choice to try again.
+  const save = useCallback(async (app: OrganizationApp, grant: OrganizationAppGrant) => {
+    const before = app;
+    const on = grant.everyone || grant.userIds.length > 0 || grant.groupIds.length > 0;
+    setApps((current) => current?.map((item) => item.installId === app.installId ? { ...item, on, byDefault: false, grant } : item) ?? current);
+    setBusy(app.installId);
+    setChangeError(null);
+    try {
+      const saved = await setOrganizationAppGrant(session, organizationId, app.installId, grant);
+      setApps((current) => current?.map((item) => item.installId === app.installId ? saved : item) ?? current);
+      announceAppsChanged();
+    } catch (cause) {
+      setApps((current) => current?.map((item) => item.installId === app.installId ? before : item) ?? current);
+      throw cause;
+    } finally {
+      setBusy("");
+    }
+  }, [organizationId, session]);
+
+  // A change pressed on the row says its refusal under the row.
+  const change = useCallback((app: OrganizationApp, grant: OrganizationAppGrant) => {
+    save(app, grant).catch((cause: unknown) => setChangeError({ installId: app.installId, text: userErrorText(cause, t("organizationApps.changeFailed")) }));
+  }, [save, t]);
+
+  // The everyone check: unticked where no one is chosen yet, it waits for the
+  // people chosen (above); ticked again there, the app is as it was. Otherwise
+  // it saves, keeping the people and groups chosen before.
+  const everyone = (app: OrganizationApp, value: boolean) => {
+    const chosen = Boolean(app.grant && (app.grant.userIds.length || app.grant.groupIds.length));
+    if (!value && !chosen) {
+      narrow(app, true);
+      return;
+    }
+    if (value && narrowed(app)) {
+      narrow(app, false);
+      return;
+    }
+    change(app, { ...(app.grant ?? OFF), everyone: value });
+  };
+
+  const grantOf = (app: OrganizationApp): AppGrant => ({ tenancyKey: tenancy.key, ...(narrowed(app) ? OFF : app.grant ?? (app.on ? EVERYONE : OFF)) });
+  const facts = (app: OrganizationApp) => {
+    const lines: string[] = [];
+    if (app.status !== "active") lines.push(t(`serverConsole:apps.status.${app.status}`));
+    lines.push(app.on ? t(app.byDefault ? "organizationApps.onByDefault" : "organizationApps.on") : t("organizationApps.off"));
+    if (app.users > 0) {
+      const names = app.usedBy.slice(0, 3).map((user) => user.name || user.email).join(", ");
+      lines.push(app.users > 3 ? t("organizationApps.usedByMore", { names, count: app.users - 3 }) : t("organizationApps.usedBy", { names, count: app.users }));
+    } else lines.push(t("organizationApps.usedByNone"));
+    return lines.join(" · ");
+  };
+
+  return (
+    <>
+    <section className={styles.section} aria-label={t("organizationTabs.apps")} aria-busy={apps === null && !error} data-organization-apps>
+      <p className={own.lead}>{t(canManage ? "organizationApps.lead" : "organizationApps.leadReadOnly")}</p>
+      {apps?.map((app) => {
+        const name = appText(app.name, i18n.language);
+        const lit = appRow === app.slug || appRow === app.installId;
+        return (
+          <div key={app.installId} ref={lit ? litRef : undefined} className={own.row} data-organization-app={app.slug}
+            data-lit={lit || undefined} data-on={app.on ? "true" : "false"}>
+            <AppRowIcon className={own.icon} name={name} iconUrl={app.iconUrl} />
+            <span className={own.text}>
+              <span className={own.name}>{name}</span>
+              <span className={own.facts}>{facts(app)}</span>
+            </span>
+            <button type="button" role="switch" className={own.switch} aria-checked={app.on} aria-label={t("organizationApps.switch", { name })}
+              disabled={!canManage || busy === app.installId} data-organization-app-switch={app.slug}
+              onClick={() => { narrow(app, false); change(app, app.on ? OFF : EVERYONE); }}>
+              <SwitchMark on={app.on} />
+            </button>
+            {/* Who may use it; the organization's other admins see it without changing it. */}
+            {app.on ? (
+              <span className={own.who}>
+                <AppGrantRow tenancyKey={tenancy.key} tenancyName={organizationName || t("organizationFallback")} grant={grantOf(app)}
+                  disabled={busy === app.installId} readOnly={!canManage}
+                  onEveryone={(value) => everyone(app, value)}
+                  onChoose={() => setChoosing(app)} />
+              </span>
+            ) : null}
+            {changeError?.installId === app.installId ? <p className={own.error} role="alert">{changeError.text}</p> : null}
+          </div>
+        );
+      })}
+      {apps && !apps.length && !error ? <p className={own.lead} data-organization-apps-none>{t("organizationApps.none")}</p> : null}
+      {error ? <EmptyLineReadFailed onRetry={() => setTurn((value) => value + 1)} data-error="true">{error}</EmptyLineReadFailed> : null}
+      {choosing ? (
+        <AppGrantPeopleDialog session={session} current={grantOf(choosing)} tenancy={tenancy} name={appText(choosing.name, i18n.language)}
+          loadPeople={listOrganizationAppPeople} loadGroups={listOrganizationAppGroups}
+          onSave={async (grant) => {
+            await save(choosing, { everyone: false, userIds: grant.userIds, groupIds: grant.groupIds ?? [] });
+            narrow(choosing, false);
+            setChoosing(null);
+          }}
+          onClose={() => setChoosing(null)} />
+      ) : null}
+    </section>
+    {settings ? (
+      <OrganizationAppPolicies session={session} organizationId={organizationId} settings={settings} canManage={canManage} onChange={setSettings} />
+    ) : null}
+    </>
+  );
+}

@@ -5,15 +5,11 @@ import { keepKeyboardUpInTap } from "@/lib/keyboardInTap";
  * A thread's reply box a press opens — its "↩", the thread pressed or
  * reopened in "모든 토론" or in its own view, its card pressed open beside its
  * block — takes the caret at its end once it is drawn, and what is typed from
- * the press until then goes in there (focusOpenedField), as Notion's, whose
- * box is there at the press (seen 2026-11-25: a letter typed right after a
- * block's thread was pressed in "모든 토론" went into its reply row; given the
- * caret a render on, the box lost the letters typed meanwhile). The box is
+ * the press until then goes in there (focusOpenedField), whose
+ * box is there at the press. The box is
  * the one in `within` — a thread's card, a margin card — the page left where
  * it is. Called in the press itself; gives what calls it off.
- * On a phone its keyboard comes with the caret at the first tap, as the
- * Notion Android app's "↩" (seen 2026-12-02 on the Galaxy A90, the box and
- * the keyboard at once; Android Chrome raises it a frame on too): an iPhone's
+ * On a phone its keyboard comes with the caret at the first tap: an iPhone's
  * is kept up from the tap (keepKeyboardUpInTap) — focused a frame on, the box
  * took the caret with the keyboard down, a second tap needed.
  * A box drawn only once its thread is read is looked for each frame up to

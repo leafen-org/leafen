@@ -19,12 +19,11 @@ import { sentenceGap } from "@/lib/sentenceGap";
 const TOKENS_NOTICE_LEFT = 5;
 
 /**
- * The features' "개발자" item, as Notion's (seen 2026-10-02, 2026-10-30):
+ * The features' "개발자" item:
  * "개발자 UI", whose switch the account keeps and which shows the developer
  * bar and the page menu's "개발자" (developerMode.ts), and "새 토큰" for a
  * personal access token for the open workspace, whose list is the
- * developer tools' (/developers/tokens), as Notion's "토큰은 여기에서
- * 관리하세요" says. The webhooks stay here.
+ * developer tools' (/developers/tokens). The webhooks stay here.
  */
 export function DeveloperSettingsSection({ session, workspace, onNavigate }: {
   session: Session; workspace: Workspace;

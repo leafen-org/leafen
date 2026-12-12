@@ -69,6 +69,8 @@
   "keptChangeRefused": "Palvelin ei hyväksynyt tälle laitteelle tallennettua muutosta, joten se poistettiin täältä.",
   "dlpRefusedEdits": "Organisaatiosi tietojen menetyksen estokäytäntö estää arkaluontoisen termin kirjoittamassasi, joten tätä sivua ei tallenneta. Poista termi, niin sivu tallentuu; siihen asti se pysyy vain tällä laitteella.",
   "dlpRefusedEditsInLine": "Organisaatiosi tietojen menetyksen estokäytäntö estää arkaluontoisen termin rivillä, joka alkaa ”{{line}}”, joten tätä sivua ei tallenneta. Poista termi siltä riviltä, niin sivu tallentuu; siihen asti se pysyy vain tällä laitteella.",
+  "heldNotice": "Ei tallennettu · Tällä sivulla on termi, jonka organisaatiosi estää",
+  "heldShowNotice": "Näytä ilmoitus",
   "lockRefusedKept": "Täällä tehdyt muutokset, joita ei voitu lähettää, on poistettu. Kopioi kirjoittamasi, jos haluat säilyttää sen.",
   "unsavedChanges": "Muutostasi ei voitu säilyttää tällä laitteella, eikä sitä ole vielä tallennettu. Pidä tämä välilehti auki — se lähetetään uudelleen, kun palvelin tai tämä laite voi ottaa sen vastaan.",
   "copyRefusedEdits": "Kopioi",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} muokkaus synkronoidaan, kun olet seuraavan kerran online-tilassa. Se säilytetään tällä laitteella.",
     "tipPending_other": "{{count}} muokkausta synkronoidaan, kun olet seuraavan kerran online-tilassa. Ne säilytetään tällä laitteella.",
     "tipReadOnly": "Et ole yhteydessä palvelimeen. Yhdistetään uudelleen…",
-    "retryHint": "Yritä yhdistää nyt painamalla"
+    "retryHint": "Yritä yhdistää nyt painamalla",
+    "heldLabel": "Ei tallennettu",
+    "heldHint": "Näytä ilmoitus uudelleen painamalla"
   },
   "offlineMark": {
     "title": "Ei yhteyttä palvelimeen",

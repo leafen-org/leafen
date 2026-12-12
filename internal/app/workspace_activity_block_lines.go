@@ -10,9 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// How an edit's changed line names a block's kind, as Notion's workspace
-// updates and a page's updates tab draw it alike (seen 2026-11-17, two tabs
-// each, test workspace): a toggle's
+// How an edit's changed line names a block's kind, as the workspace's
+// updates and a page's updates tab draw it alike: a toggle's
 // caret, a bulleted item's bullet, a numbered one's "1.", a to-do's box,
 // ticked when done, a heading's and a toggle heading's weight, a code block,
 // an equation, a quote and a callout boxed under their kind — each drawn by
@@ -25,7 +24,7 @@ import (
 const workspaceActivityChangeDatabase = "database"
 
 // workspaceActivityBareKinds are the blocks whose made line shows with no
-// words, as Notion's (seen 2026-11-17, two tabs each): a button's, a
+// words: a button's, a
 // breadcrumb's, an image's and a synced block's an empty band — a button's
 // name not shown even where it has one — a bookmark's an empty slot and a
 // callout's its box. A divider, a table of contents and a line with no words
@@ -37,8 +36,7 @@ var workspaceActivityBareKinds = map[string]bool{graphBlockTypeButton: true, gra
 // workspaceActivityMarked is a change with its block's kind: its type — none
 // for a line of text — a code block's language and whether a to-do is done.
 // A made bare block's line keeps no words, but a callout's; a deleted
-// button's is its name with its workflow's steps, boxed and struck as
-// Notion's (seen 2026-11-17, two pages).
+// button's is its name with its workflow's steps, boxed and struck.
 func workspaceActivityMarked(change workspaceActivityChange, block pageHistoryChangeSpan) workspaceActivityChange {
 	change.BlockType, change.Language, change.Checked, change.Steps = "", "", false, 0
 	if block.Type == graphBlockTypeParagraph {
@@ -79,12 +77,11 @@ func workspaceActivityExpression(block pageHistoryChangeSpan) string {
 }
 
 // workspaceActivityDatabaseLine is an inline database's line when the edit
-// made it, as Notion's workspace updates list one (seen 2026-11-16 at 1440
-// dark, three edits): the page glyph and its name on the added line's band,
+// made it: the page glyph and its name on the added line's band,
 // opening the database alone by its block. Its name is a linked one's own,
 // else its source's as it is now. One there before the edit is no line — its
 // renaming, views and rows are activities of their own — and one taken off
-// the page shows nothing yet (Notion's not seen).
+// the page shows nothing yet.
 func workspaceActivityDatabaseLine(app core.App, blockID string, after pageHistoryChangeSpan) (workspaceActivityChange, error) {
 	change := workspaceActivityChange{Kind: workspaceActivityChangeDatabase, BlockID: blockID}
 	content, err := parseDatabaseContainerBlockContent(json.RawMessage(after.Content))

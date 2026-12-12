@@ -22,6 +22,7 @@ import type {
 } from "@/teamspaceWire.generated";
 import { teamspaceErrorCodes } from "@/teamspaceWire.generated";
 import { teamspaceDialogCommands } from "./teamspaceDialogCommands";
+import { followTeamspaceMemberChange } from "./teamspaceMemberChange";
 import {
   type DialogTeamspace,
   type DialogView,
@@ -102,7 +103,7 @@ export function useTeamspaceDialog({
   const [icon, setIcon] = useState("");
   const [description, setDescription] = useState("");
   const [access, setAccess] = useState<TeamspaceAccess>("open");
-  // A new teamspace's members start with full access, as in Notion.
+  // A new teamspace's members start with full access.
   const [memberPageRole, setMemberPageRole] = useState<TeamspacePageRole>("full_access");
   const [openPageRole, setOpenPageRole] = useState<TeamspacePageRole>("full_access");
   const [membersCanInvite, setMembersCanInvite] = useState(true);
@@ -292,10 +293,6 @@ export function useTeamspaceDialog({
         canRequest: item.access === "closed", membershipRole: undefined, membershipSource: undefined, role: undefined,
         pageRole: item.access !== "private" && item.openPageRole !== "none" ? item.openPageRole : undefined,
       } : item));
-    } else if (input.action === "remove_member") {
-      setMembers((current) => current.filter((member) => (
-        member.principalType !== input.principalType || member.principalId !== input.principalId
-      )));
     } else if (input.action === "respond" && input.joinRequestId) {
       setRequests((current) => current.filter((request) => request.id !== input.joinRequestId));
     } else if (input.action === "archive" && input.teamspaceId) {
@@ -336,7 +333,7 @@ export function useTeamspaceDialog({
 
   /**
    * Sends a write after those pressed before it — none is dropped while one is
-   * out (2026-11-13) — and shows its answer; `input` may be read as it goes
+   * out — and shows its answer; `input` may be read as it goes
    * out, from the teamspace as the earlier answers left it (`latest`).
    */
   function execute(input: WriteInput | ((latest: (teamspace: DialogTeamspace) => DialogTeamspace) => WriteInput),
@@ -361,6 +358,7 @@ export function useTeamspaceDialog({
     return sent;
   }
 
+  const memberFollow = { currentUserId: session.user.id, setMembers, setTeamspaces, browser, publishSnapshot };
   async function send(input: WriteInput, success: string, make: MakeOnce | undefined, generation: number): Promise<TeamspaceMutationResponse | false> {
     if (generation !== actionGeneration.current) return false;
     try {
@@ -368,11 +366,13 @@ export function useTeamspaceDialog({
       if (!result || generation !== actionGeneration.current) return false;
       remember(input, result);
       applyMutation(input, result);
+      followTeamspaceMemberChange(input, true, memberFollow);
       setNoticeTarget(input.teamspaceId ?? "");
       setNotice(success);
       return result;
     } catch (cause) {
       if (generation === actionGeneration.current) {
+        followTeamspaceMemberChange(input, false, memberFollow);
         // The teamspace's rules are said in the reader's words.
         const code = cause instanceof LeafenApiError ? cause.code : "";
         setError(code === teamspaceErrorCodes.privateDefault ? t("teamspaceDialog:error.privateDefault")
@@ -481,7 +481,7 @@ export function useTeamspaceDialog({
     setMembersCanInvite, setName, setOpenPageRole, setSelectedId,
     currentUserId: session.user.id,
     session,
-    workspaceId: workspace.id,
+    workspaceId: workspace.id, organizationId: workspace.organizationId,
     openManage(teamspace: DialogTeamspace) { setSelectedId(teamspace.id); setView("manage"); setError(null); },
     /** A create whose answer was lost but whose teamspace is there ends as answered (lib/uncertainWrites.ts). */
     landedWithoutAnswer(success: string) { setError(null); setNoticeTarget(null); setNotice(success); },

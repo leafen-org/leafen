@@ -4,11 +4,9 @@ import { mapItems } from "@/lib/rowsReplaced";
 /**
  * A grouped view's line of a row: the row under one of its groups. A row
  * whose value holds several members — tags, people, related pages — stands
- * under each member's group, as Notion's tables, lists, galleries, boards and
- * timelines show it (tableGroupsOf; seen 2026-11-24 in Chrome at 1685, dpr 1:
- * tags x and y under x and under y), so a drag names the line it moves: the
- * group's key and the row's id. Where the view is not grouped a line is its
- * row's id alone.
+ * under each member's group, lists, galleries, boards and timelines show it
+ * (tableGroupsOf), so a drag names the line it moves: the group's key and the
+ * row's id. Where the view is not grouped a line is its row's id alone.
  */
 const MARK = "\u001f";
 
@@ -28,22 +26,20 @@ export function lineGroup(line: string) {
 /**
  * The rows a view's choice holds, each once: each chosen line's, and each row
  * chosen whole — copies just made, rows brought back, a row a menu chose.
- * A row stands chosen on all its lines, as Notion's grouped views tint every
- * line of a row one of whose lines is chosen (seen 2026-11-24).
+ * A row stands chosen on all its lines, every line of a row one of whose
+ * lines is chosen tinted.
  */
 export function chosenRowsOf(chosen: Iterable<string>): ReadonlySet<string> {
   return new Set(Array.from(chosen, lineRowId));
 }
 
 /**
- * A view's choice read on its lines (`lines`, in order), as Notion's grouped
- * table chooses: by the line pressed (seen 2026-11-24 in two tabs: 나, tagged
- * x and y, ticked under x read "1개 선택됨" with its line under y tinted, not
- * ticked; ticked under y too, "2개 선택됨"); a row chosen whole stands for its
- * first line (the copies of 나's two lines came chosen under x, their first
- * group), and so does a chosen line no longer shown, its row's value having
- * moved it. A chosen row the view doesn't show (a filter hides it) stays as
- * it is. The same set while each is a line shown.
+ * A view's choice read on its lines (`lines`, in order): by the line
+ * pressed; a row chosen whole stands for its first line (the copies of 나's
+ * two lines came chosen under x, their first group), and so does a chosen
+ * line no longer shown, its row's value having moved it. A chosen row the
+ * view doesn't show (a filter hides it) stays as it is. The same set while
+ * each is a line shown.
  */
 export function chosenAsLines(chosen: ReadonlySet<string>, lines: readonly string[]): ReadonlySet<string> {
   if (!chosen.size) return chosen;
@@ -58,10 +54,8 @@ export function chosenAsLines(chosen: ReadonlySet<string>, lines: readonly strin
  * The lines a drag of `source` carries among a view's lines in their order:
  * where it or its row is chosen, each chosen line under its own parent, in
  * that order — a row chosen whole by its line in the source's group where it
- * stands there too, else its first — as Notion's views carry their chosen
- * rows (chosenCarried); else it alone. Notion carries a row chosen under
- * another group from that group (seen 2026-11-24: 나 chosen under y and 가
- * dragged from x to z left 나 x and z).
+ * stands there too, else its first (chosenCarried), a row chosen under
+ * another group carried from that group; else it alone.
  */
 export function chosenLinesCarried(lines: readonly { line: string; parentId?: string | null }[], chosen: ReadonlySet<string>, source: string): string[] {
   if (!chosen.has(source) && !chosen.has(lineRowId(source))) return [source];
@@ -82,8 +76,8 @@ export function chosenLinesCarried(lines: readonly { line: string; parentId?: st
  * A drag of lines (`carried`) let go beside `target`'s: the rows it moves,
  * the row it lands beside, the group each stood in or lands in — the line's
  * own, which a row under several takes its value from (groupDropValue: tags
- * x and y dragged from y to z are x and z, seen 2026-11-24) — and the lines
- * then chosen, each row's in the group it lands in.
+ * x and y dragged from y to z are x and z) — and the lines then chosen,
+ * each row's in the group it lands in.
  */
 export function linesMoved(carried: readonly string[], target: string) {
   const groups = new Map<string, string | undefined>();
@@ -109,8 +103,7 @@ export function viewLinesDrag<Line extends { kind: string; depth?: number }>(lin
   rowOf: (line: Line, index: number) => LineRead | undefined, chosen: ReadonlySet<string>, kept?: LinesReadKept<Line>) {
   // Kept (a rowOf that reads the line alone), a list of lines spliced from one read (rows another session put in) is
   // read again for the lines put in alone (mapItems), and its rows' lines too where every line is a row's; what only
-  // a drag reads is worked out at the drag (2026-12-05: each change a CSV merged into a table of 50,000 rows read
-  // every line again, some 12 ms of each on the slower device).
+  // a drag reads is worked out at the drag.
   const read = kept ? mapItems(lines, kept.read, (line) => rowOf(line, -1)) : lines.map(rowOf);
   const allRows = read.every(Boolean);
   let rows: readonly LineRead[] | null = null, run: Parameters<typeof rowAfterInRun>[0] | null = null;
@@ -144,16 +137,14 @@ export function viewLinesOf(groups: readonly { key: string; rows: readonly { row
 /**
  * The lines a Shift+press on `line` chooses from the one pressed before
  * (`anchor`), among a view's lines in order: those between them where both
- * stand in one group, else it alone, as Notion's grouped table (seen
- * 2026-11-24: 바 to 나 under y chose 바, 다 and 나; 나 under x, then 다 under
- * y, chose 다 alone besides).
+ * stand in one group, else it alone.
  */
 export function linesBetween(lines: readonly string[], anchor: string, line: string) {
   const from = lines.indexOf(anchor), to = lines.indexOf(line);
   return from < 0 || to < 0 || lineGroup(anchor) !== lineGroup(line) ? [line] : lines.slice(Math.min(from, to), Math.max(from, to) + 1);
 }
 
-/** Rows each as many times as a line of it is chosen (or it is, whole): what Notion's menu for several counts (seen 2026-11-24: 나 ticked twice, "2개의 단어"). */
+/** Rows each as many times as a line of it is chosen (or it is, whole): what the menu for several counts. */
 export function rowsPerLine<Row extends { id: string }>(rows: readonly Row[], chosen: ReadonlySet<string>): Row[] {
   const lines = new Map<string, number>();
   for (const id of chosen) lines.set(lineRowId(id), (lines.get(lineRowId(id)) ?? 0) + 1);

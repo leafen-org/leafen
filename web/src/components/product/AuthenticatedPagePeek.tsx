@@ -33,7 +33,7 @@ import { PeekedInlineDatabaseAsk, usePeekedInlineDatabase } from "./usePeekedInl
 // A form a button opened, beside or over the page (`?pf=<link>&pfm=s|c`).
 const FormPeek = lazyScreen(() => import("@/components/forms/FormPeek").then((module) => ({ default: module.FormPeek })));
 // A person a mention in a peek opened there (openPersonInPeek).
-// Fetched once the app is idle, so it takes the peek's place at once, as Notion's swaps it.
+// Fetched once the app is idle, so it takes the peek's place at once.
 const PersonPeek = lazyScreen(() => import("@/components/people/PersonPeek").then((module) => ({ default: module.PersonPeek })), { typedOnOpen: true });
 // People beside the page, its own page named by the address (peoplePeekHref).
 const PeoplePeek = lazyScreen(() => import("@/components/people/PeoplePeek").then((module) => ({ default: module.PeoplePeek })));
@@ -82,11 +82,10 @@ export function AuthenticatedPagePeek({
   const shownPageId = database?.pageId ?? pageId;
   const page = peeked ? pages.find((candidate) => candidate.id === shownPageId && !candidate.inTrash) : undefined;
   // Read for a page this peek opens: a database row a view opens isn't one,
-  // and its read stood in line with the row page's (2026-11-12).
+  // and its read stood in line with the row page's.
   const access = usePageActionAccess(shownPageId ?? "", Boolean(page));
   // A locked page it shows is locked for the person as on its own page —
-  // unless this tab unlocked it for them, which the peek honors as Notion's
-  // side and center peeks do (seen 2026-11-30 in Chrome) — and says so, so
+  // unless this tab unlocked it for them, which the peek honors — and says so, so
   // text written here that its room refuses is let go and offered to copy
   // (lib/refusedTextLetGo.ts); a database page shown as one says so itself
   // (DatabaseRowPage).
@@ -100,7 +99,7 @@ export function AuthenticatedPagePeek({
   const wholeAt = pageId && peekMode === "full" && route.kind === "page" && route.pageId && !pages.some(({ id }) => id === pageId) ? pageId : null;
   const wholeHeld = useRowHasOpener(wholeAt);
   // One a view on the screen opens its own way (My tasks, Home's) steps through that view's rows with ⌃⇧K and ⌃⇧J,
-  // its bar showing no ∧ ∨, as Notion's (RowPeekSiblingKeys).
+  // its bar showing no ∧ ∨ (RowPeekSiblingKeys).
   const lentSiblings = useLentRowSiblings(peeked && !database ? pageId : null);
   const productPages = useProductPages();
   // A wiki's page in a peek — this one's, or a view's — takes the page menu with these (WikiPageMenu).
@@ -138,12 +137,10 @@ export function AuthenticatedPagePeek({
     </Suspense>;
   }
   // A wiki's page is its database's row and opens as one here too, though it
-  // is among the pages, with its properties, as Notion's (2026-11-02: peeked
-  // from another page it showed as a plain page).
+  // is among the pages, with its properties.
   const rowPage = pageDrawnAsRowPage(page);
   // One a view on the screen opens — the wiki's own "모든 페이지" — is that
-  // view's peek alone, as its other rows: Notion opens one peek (seen
-  // 2026-11-17 at 1440, twice), and this one stood over the view's.
+  // view's peek alone, as its other rows: one peek opens, not one over the view's.
   if (peeked && heldByView && rowPage) return null;
   // An ID no listed page has may be a person's until the workspace's people
   // come (a person's peek read again): asked as a row before, it came back
@@ -174,7 +171,7 @@ export function AuthenticatedPagePeek({
   }
   if (!page) return null;
   // An inline database of the page, opened alone in the peek: its page's lock
-  // holds it no more than opened alone, as Notion's (pageLockHoldsBody).
+  // holds it no more than opened alone (pageLockHoldsBody).
   const databaseBlockId = database?.blockId;
   if (databaseBlockId) {
     return (

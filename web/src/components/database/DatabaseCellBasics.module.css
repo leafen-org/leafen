@@ -22,7 +22,7 @@
   font-size: 14px;
   color: var(--text-default);
 }
-.rowTextCell.rowTextCell { /* Over .richCellInput's lines: 21px, 6px in, as Notion's page text value at rest (seen 2026-11-16) */
+.rowTextCell.rowTextCell { /* Over .richCellInput's lines: 21px, 6px in, as a page's text value at rest */
   display: block;
   height: auto;
   min-height: 31px;
@@ -33,13 +33,9 @@
   white-space: pre-wrap;
   word-break: break-word;
 }
-/* A page's text, number, link, email or phone value is written in a box over its line, as Notion's (seen
-   2026-11-14 at 1440 in a page, a center peek and a side peek: 3px into the value's line (its inset, here
-   --row-value-inset) and to its end, from its top, at least 38 high, 8px 9px in, 14/21 text, 6px round, the
-   menus' ground and shadow, over the value's tools). Its line grows with it as it wraps, the lines under it
-   moving down to its foot, 4px into the gap to the next, never covered (Notion's, seen 2026-11-16 in a side
-   peek: three lines, the box 79 high and the next line at its foot). Open still while its ⌘K link box has
-   the focus (RichTextCellToolbar). A phone writes it in its own sheet. */
+/* A page's text, number, link, email or phone value is written in a box over its line. Its line grows with
+   it as it wraps, the lines under it moving down to its foot, 4px into the gap to the next, never covered.
+   Open still while its ⌘K link box has the focus (RichTextCellToolbar). A phone's box is its own (phoneValueBox.ts). */
 .rowPropertyValue > .cellInput:is(:focus, [data-field-held]):not(:global([data-phone="true"]) *) {
   position: relative;
   z-index: 4;
@@ -83,8 +79,8 @@
   min-width: 0;
   width: 100%;
 }
-/* A row's icon before its title; an emoji a record icon's share of a 20px box in the 22px place, its em square
-   centred, the place 7.5px + 11 down the row as Notion's (typography.css; 14 and 18, seen 2026-12-08 at dpr 1 and 2). */
+/* A row's icon before its title; an emoji a record icon's share of a 20px box in the 22px place, its em square centred,
+   the place 7.5px + 11 down the row (typography.css; 14 and 18). */
 .titleCellIcon,
 .titleValueIcon {
   display: inline-flex; align-items: center; justify-content: center;
@@ -101,7 +97,7 @@
   min-width: 0;
   padding-inline-start: 4px;
 }
-/* A phone's table sets its title 3px further from the page's icon (Notion's 9px against the desktop's 6, seen 2026-10-25 at 375px). */
+/* A phone's table sets its title 3px further from the page's icon (9px against the desktop's 6, at 375px). */
 :global([data-phone="true"]) .titleCell .cellInput { padding-inline-start: 7px; }
 .titleValueText {
   min-width: 0;
@@ -109,9 +105,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A URL's, an email's or a phone number's value, as Notion's (seen
-   2026-11-03): the value is the link, inline in the text's color over a 1px
-   faint line at the bottom of its text; the rest of the box edits it. */
+/* A URL's, an email's or a phone number's value: the value is the link,
+   inline in the text's color over a 1px faint line at the bottom of its
+   text; the rest of the box edits it. */
 .linkCell {
   position: relative;
   display: flex;
@@ -138,14 +134,14 @@
   background-size: 100% 1px;
 }
 /* A short URL longer than its column is cut at the column's edge with no
-   "…", as Notion's (seen 2026-11-12: a long address in a 200px column). */
+   "…". */
 .linkValue[data-url-short] { text-overflow: clip; }
 /* A short URL's path, dimmed after its address (urlDisplay.ts shortUrlParts). */
 .urlPath {
   color: var(--text-tertiary);
 }
 /* The rest of the box edits it and keeps no room of its own, so the value
-   has the whole line (Notion's, seen 2026-11-07). */
+   has the whole line. */
 .linkEdit {
   flex: 1 1 0;
   align-self: stretch;
@@ -161,16 +157,15 @@
   align-items: center;
   padding: 0 8px;
 }
-/* In a table's cell its box sits 9px in and 11px down, as Notion's (seen
-   2026-11-07), however tall the row. */
+/* In a table's cell its box sits 9px in and 11px down, however tall the
+   row. */
 :global([data-table-cell]) .cellCheck {
   align-self: flex-start;
   padding-block: 11px 0;
   padding-inline: 7px 8px;
 }
 /* A rollup's checkboxes stand in a row 8px apart, the first 8px in and
-   10px down in a table's cell, as Notion's (seen 2026-11-12); a formula's
-   list of them 8px down. */
+   10px down in a table's cell; a formula's list of them 8px down. */
 .cellCheck[data-rollup-checks],
 .cellCheck[data-formula-checks] {
   gap: 8px;
@@ -191,11 +186,11 @@
   cursor: default;
 }
 /* A value nobody types — a created or edited time, an ID — reads as the
-   other values do, as Notion's (seen 2026-10-25: 14px, the text color, 8px
-   into the cell — the cell's own 2px and 6px here). */
+   other values do: 14px, the text color, 8px into the cell — the cell's own
+   2px and 6px here. */
 /* A value the page works out (an ID, when it was made or changed) sits in
    the same 31px box as an edited one, its line 5px down, so its row stays
-   Notion's 37px (seen 2026-11-02). */
+   37px. */
 .cellReadonly {
   display: block;
   padding: 5px 6px;
@@ -203,8 +198,7 @@
   font-size: 14px;
   line-height: 21px;
 }
-/* An ID's number is pale, in its cell, on a card and on its page, as
-   Notion's (seen 2026-11-03: rgb 161,158,153). */
+/* An ID's number is pale, in its cell, on a card and on its page. */
 span.uniqueIdValue.uniqueIdValue {
   color: var(--text-tertiary);
 }
@@ -220,7 +214,7 @@ span.uniqueIdValue.uniqueIdValue {
   min-width: 0;
   width: 100%;
 }
-/* A verified page's blue seal before its words, as Notion's (seen 2026-11-03). */
+/* A verified page's blue seal before its words. */
 .verifiedBadge {
   flex: none;
   margin-inline-end: 4px;
@@ -260,7 +254,7 @@ span.uniqueIdValue.uniqueIdValue {
 }
 /* A place's name 8px into a table's cell, as the other values' are (the
    cell's own 2px and 6px here), and where a page's other values start on
-   its property line (rowPropertyValue), as Notion's (seen 2026-11-12). */
+   its property line (rowPropertyValue). */
 .placeCellButton {
   width: 100%;
   min-width: 0;
@@ -273,9 +267,8 @@ span.uniqueIdValue.uniqueIdValue {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A button's cell, as Notion's (seen 2026-11-02): its name 14px/500 in a
-   24px button 8px and 6px into the cell, its words 6px in, ringed 1px and
-   rounded 6 on no ground. */
+/* A button's cell: its name 14px/500 in a 24px button 8px and 6px into the
+   cell, its words 6px in, ringed 1px and rounded 6 on no ground. */
 .databaseButtonCell {
   display: inline-flex;
   align-items: center;
@@ -334,8 +327,7 @@ span.uniqueIdValue.uniqueIdValue {
 }
 
 /* A checkbox cell's box and a table row's (and its head's) choosing box are
-   16px, as Notion's (seen 2026-11-09 at 1460: the row box 16 wide, 9px off
-   the first column). */
+   16px. */
 .cellCheck > input,
 .rowSelect {
   width: 16px;
@@ -349,7 +341,7 @@ span.uniqueIdValue.uniqueIdValue {
   min-width: 14px;
 }
 
-/* Checked, its box takes Notion's tick 1px in from its edge (styles.css
+/* Checked, its box takes the tick 1px in from its edge (styles.css
    --checkbox-tick: 14 in a 16 box, 12 in a 14) — a card's or a group's
    box (DatabaseBoardCards .cardCheckbox, its blue under this) too. */
 span.cardCheckbox[data-checked="true"],
@@ -380,7 +372,7 @@ span.cardCheckbox[data-checked="true"],
   background: var(--accent-blue);
 }
 
-/* A list's in-progress dash, 6px by 1.5px in its 14px box (Notion's "내 작업", seen 2026-11-08). */
+/* A list's in-progress dash, 6px by 1.5px in its 14px box. */
 .listCompletion > input:indeterminate::after {
   content: "";
   position: absolute;
@@ -409,8 +401,8 @@ span.cardCheckbox[data-checked="true"],
   cursor: default;
 }
 
-/* A formula's or rollup's value, in a cell's 14px words as Notion's (seen
-   2026-10-24); a rollup that can't reach its relation says so in grey. */
+/* A formula's or rollup's value, in a cell's 14px words; a rollup that
+   can't reach its relation says so in grey. */
 .rollupValue {
   display: block;
   width: 100%;
@@ -427,9 +419,9 @@ span.cardCheckbox[data-checked="true"],
 .rollupValue[data-rollup-no-access] {
   color: var(--text-secondary);
 }
-/* A number in a table's cell sits at its end, typed there too: a number's,
-   a formula's or a rollup's; a page's property row keeps it at the start
-   (Notion's, seen 2026-10-24); a timeline's table's too (seen 2026-11-12). */
+/* A number in a table's cell sits at its end, typed there too: a number's, a
+   formula's or a rollup's; a page's property row keeps it at the start; a
+   timeline's table's too. */
 :global(:is([data-table-cell], [data-timeline-table-cell])) .numberDisplay[data-number] {
   justify-content: flex-end;
   text-align: end;
@@ -438,8 +430,8 @@ span.cardCheckbox[data-checked="true"],
 :global(:is([data-table-cell], [data-timeline-table-cell])) .rollupValue[data-number] {
   text-align: end;
 }
-/* Shown without editing — a read-only table, a locked row's number, formula or rollup (PropValue
-   marks each), a layout builder's preview — it stands there too (Notion's, seen 2026-11-12 and 11-30). */
+/* Shown without editing — a read-only table, a locked row's number, formula or rollup (PropValue marks
+   each), a layout builder's preview — it stands there too. */
 :global([data-table-cell] [data-table-typed-value]:has([data-number-text], [data-number-display])),
 :global([data-table-cell] [data-table-typed-value] > span:has(> [data-number-text], > [data-number-display])) {
   flex: 1 1 auto;
@@ -449,9 +441,8 @@ span.cardCheckbox[data-checked="true"],
   text-align: end;
 }
 /* A table column set to wrap text shows its values on several lines, a
-   formula's or rollup's too (Notion's, seen 2026-11-07); a page's URL
-   always does, its full address on as many lines as it takes (Notion's
-   page properties, seen 2026-11-14: pre-wrap, break-word). */
+   formula's or rollup's too; a page's URL always does, its full
+   address on as many lines as it takes. */
 :global([data-wrap="true"]) .numberDisplay,
 :global([data-wrap="true"]) .titleValueText,
 :global([data-wrap="true"]) .linkValue,
@@ -483,13 +474,12 @@ span.cardCheckbox[data-checked="true"],
 .richCellInput[data-rich-cell-shown] a {
   pointer-events: none;
 }
-/* A long title ends in "…" until it is edited, as Notion's; a text's is only cut (seen 2026-11-03).
-   The field carries it to its lines (check-css-pseudo-invalidation.mjs), as the line breaks below. */
+/* A long title ends in "…" until it is edited; a text's is only cut. The field carries it to its
+   lines (check-css-pseudo-invalidation.mjs), as the line breaks below. */
 .richCellInput[data-table-title-input]:not(:focus) { --title-cut-end: ellipsis; --title-cut: hidden; }
 .richCellInput[data-table-title-input] > * { text-overflow: var(--title-cut-end, clip); overflow: var(--title-cut, visible); }
 /* A table's value reads on one line, a space for its line breaks, and its row
-   stays one line high, as Notion's (seen 2026-11-04); editing it or wrapping
-   its column shows the lines. */
+   stays one line high; editing it or wrapping its column shows the lines. */
 .richCellInput [data-cell-line-space] {
   display: none;
 }
@@ -504,16 +494,15 @@ span.cardCheckbox[data-checked="true"],
   word-break: break-word;
 }
 /* A page or database named in a value — a text or title being shown or
-   edited, a formula's or a card's — keeps the value's white space, as
-   Notion's: whole on the value's one line where its column doesn't wrap
-   (seen 2026-11-11: "회의 메모 확인 [항목 하나] 다음 주까지 정리" on one cut
-   line at 200px), breaking with the words where it does. The editor's own
-   rule lets a mention wrap in a page's text (white-space: normal). */
+   edited, a formula's or a card's — keeps the value's white space: whole
+   on the value's one line where its column doesn't wrap, breaking with
+   the words where it does. The editor's own rule lets a mention wrap in a
+   page's text (white-space: normal). */
 :is(.richCellInput[data-rich-cell-editor], .richCellText) :is(a[data-mention="page"], span[data-mention="page"][href], [data-mention="database"]):not([data-mention-unavailable]) {
   white-space: inherit;
 }
-/* Wrapped in a table, a value's lines are Notion's 21px apart from 8px
-   down, 6px left under the last. */
+/* Wrapped in a table, a value's lines are 21px apart from 8px down, 6px
+   left under the last. */
 :global([data-table-cell][data-wrap="true"]) .richCellInput,
 :global([data-table-cell][data-wrap="true"]) .numberDisplay,
 :global([data-table-cell][data-wrap="true"]) .rollupValue {
@@ -522,17 +511,14 @@ span.cardCheckbox[data-checked="true"],
   padding-bottom: 6px;
   line-height: 21px;
 }
-/* A title's, a text's or an e-mail's own lines sit 7.5px down with 7.5px
-   under the last, its row's line under that (Notion's, seen 2026-11-16 by its
-   rows' tops: three lines a 79px row, two a title's 58; the 78 read 2026-11-03
-   and 11-14 were its cells' boxes, 2026-11-06's 79 its row). */
+/* A title's, a text's or an e-mail's own lines sit 7.5px down with 7.5px under
+   the last, its row's line under that. */
 :global([data-table-cell][data-wrap="true"]) .richCellInput {
   padding-top: 7.5px;
   padding-bottom: 7.5px;
 }
 /* Over the page's own editor rule (".tiptap" in its surface wraps), a cell
-   keeps its text on one line unless its column wraps, as Notion's does
-   (2026-10-06: a long note made its table row three lines high). */
+   keeps its text on one line unless its column wraps. */
 .richCellInput[data-rich-cell-editor="single"]:global(.tiptap) {
   white-space: pre;
 }
@@ -544,7 +530,7 @@ span.cardCheckbox[data-checked="true"],
 
 /* Words an open thread was left on are marked by CellCommentMarks. */
 
-/* A phone's table cells are 16px, as Notion's at 375px (seen 2026-10-25). */
+/* A phone's table cells are 16px (at 375px). */
 :global([data-phone="true"] [data-table-scroll]) .cellInput,
 :global([data-phone="true"] [data-table-scroll]) .numberDisplay {
   font-size: 16px;
@@ -595,7 +581,7 @@ span.cardCheckbox[data-checked="true"],
   color: inherit;
   font-size: 14px;
 }
-/* One line, cut with "…", as Notion's cell. */
+/* One line, cut with "…". */
 .verificationCell > button {
   display: block;
   overflow: hidden;
@@ -603,6 +589,6 @@ span.cardCheckbox[data-checked="true"],
   text-overflow: ellipsis;
 }
 .verificationCell > button svg {
-  margin-inline-end: 4px;
+  margin-inline-end: 6px;
   vertical-align: -3px;
 }

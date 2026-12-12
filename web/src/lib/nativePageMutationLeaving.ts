@@ -18,6 +18,8 @@ import {
   leavingMutationId,
   openLeavingChange,
   sealLeavingChange,
+  sealLeavingForDevice,
+  readyLeavingSeal,
   type SealedLeavingChange,
 } from "./leavingChangeRecord";
 
@@ -92,7 +94,8 @@ export interface NativePageLeavingChanges {
 // couldn't take while another tab keeps it, the server out of reach, is
 // written down here too (nativePageMutationPastStore.ts). Under the passphrase
 // lock it is written down only sealed (leavingChangeRecord), so what the
-// lock keeps never lies on the disk as it is (2026-11-05).
+// lock keeps never lies on the disk as it is (2026-11-05); under the device's
+// own key sealed at once.
 // The most a page's changes going together as it goes carry, in characters.
 const LEAVING_TOGETHER_MOST = 32 * 1024;
 // How long a change kept elsewhere may take to read whole: one not whole by then went with its page.
@@ -135,7 +138,7 @@ export function createNativePageLeavingChanges(options: {
   const putElsewhere = (record: LeavingPageChange | SealedLeavingChange, text = JSON.stringify(record)): ElsewhereLeavingChange | null => {
     const mutationId = leavingMutationId(record);
     if (!overflow.write(mutationId, text)) return null;
-    const pageId = record.kind === "sealed" ? undefined : record.input.pageId;
+    const pageId = record.kind === "sealed" ? ("pageId" in record ? record.pageId : undefined) : record.input.pageId;
     const tab = (record as { tab?: string }).tab;
     return { kind: "elsewhere", mutationId, at: Date.now(), ...(pageId ? { pageId } : {}), ...(tab ? { tab } : {}) };
   };
@@ -211,8 +214,10 @@ export function createNativePageLeavingChanges(options: {
     }
   };
   // Big changes written down as they are made (nativeLeavingAtOnce.ts), in the list as it stands now.
-  const atOnce = leavingAtOnce<LeavingRecord>({ read: readLeaving, idOf: leavingMutationId, putElsewhere, drop: dropLeaving,
-    write: (list) => { unwritten = null; return writeList(list); } });
+  // Sealed at once under the device's own key (leavingChangeRecord.ts); null while this tab has no key yet.
+  const sealForDevice = <Record extends LeavingPageChange & { tab?: string; made?: number }>(record: Record) => sealLeavingForDevice(options.userId, leavingKey, record);
+  const atOnce = leavingAtOnce<LeavingRecord>({ userId: options.userId, read: readLeaving, idOf: leavingMutationId, putElsewhere, drop: dropLeaving,
+    seal: sealForDevice, write: (list) => { unwritten = null; return writeList(list); } });
   const lockBox = () => {
     const gate = localBoxIfSettled(options.userId);
     return gate && gate !== "device" && gate !== "pending" ? gate : null;
@@ -221,7 +226,10 @@ export function createNativePageLeavingChanges(options: {
   // Written at once where it can be — in the clear, or sealed already —
   // before anything is awaited: the page may have no more time.
   const writeDown = async (change: LeavingPageChange): Promise<boolean> => {
-    if (localEncryptionMode() !== "passphrase") return writeLeaving(change);
+    if (localEncryptionMode(options.userId) !== "passphrase") {
+      const record = sealForDevice(change);
+      return record ? writeLeaving(record) : false;
+    }
     const sealed = sealedOnItsWay.get(change.input.mutationId);
     if (sealed) return writeLeaving(sealed);
     // Sealing takes a moment the page may not have: it goes by its request then.
@@ -243,9 +251,7 @@ export function createNativePageLeavingChanges(options: {
       if (text === null) return Date.now() - record.at > ELSEWHERE_SETTLES_MS ? "gone" : undefined;
       return text === undefined ? undefined : openLeaving(JSON.parse(text) as LeavingPageChange | SealedLeavingChange);
     }
-    if (record.kind !== "sealed") return record;
-    const box = lockBox();
-    return box ? openLeavingChange<LeavingPageChange>(box, leavingKey, record) : undefined;
+    return record.kind === "sealed" ? openLeavingChange<LeavingPageChange>(lockBox(), leavingKey, record, options.userId) : record;
   };
   const sendChange = (change: LeavingPageChange, signal?: AbortSignal): Promise<unknown> => (
     change.kind === "graph" ? options.sendGraph(change.input, signal) : options.sendMetadata(change.input, signal)
@@ -263,7 +269,7 @@ export function createNativePageLeavingChanges(options: {
     if (writtenAtOnce) atOnce.onItsWay(change);
     onItsWay.set(mutationId, change);
     hearGoingLast();
-    const box = localEncryptionMode() === "passphrase" ? lockBox() : null;
+    const box = localEncryptionMode(options.userId) === "passphrase" ? lockBox() : null;
     if (!box) return;
     // Sealed now, for the page's going, when there is no more time.
     void sealLeavingChange(box, leavingKey, mutationId, change).then((sealed) => {
@@ -349,6 +355,7 @@ export function createNativePageLeavingChanges(options: {
   if (typeof window !== "undefined") {
     window.addEventListener("pagehide", leaveOnItsWay);
     window.addEventListener("pageshow", shownAgain);
+    readyLeavingSeal(options.userId);
   }
   // Whether a record is one a tab alive now (this one too) wrote on its way: that tab sends it.
   const liveTabRecord = async () => {
@@ -457,7 +464,7 @@ export function createNativePageLeavingChanges(options: {
     pagesKept() {
       const pages = new Set<string>();
       for (const record of readLeaving()) {
-        const pageId = record.kind === "elsewhere" ? record.pageId : record.kind === "sealed" ? undefined : record.input.pageId;
+        const pageId = record.kind === "elsewhere" || record.kind === "sealed" ? ("pageId" in record ? record.pageId : undefined) : record.input.pageId;
         if (!pageId) return "every";
         pages.add(pageId);
       }

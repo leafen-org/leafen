@@ -13,8 +13,9 @@ import (
 
 // singleInstance keeps one app running for its data: starting it again —
 // as the system does on Windows to open a leafen: link — hands the new
-// start's link to the running app and brings its window forward. A
-// development build pointed at other data is its own app.
+// start's link to the running app (links.go), or, started without one,
+// brings its window forward. A development build pointed at other data is
+// its own app.
 func singleInstance() *application.SingleInstanceOptions {
 	id := signInReturnScheme
 	if dir := os.Getenv(localDataDirEnvironment); dir != "" {
@@ -22,13 +23,13 @@ func singleInstance() *application.SingleInstanceOptions {
 		id += ".dev-" + hex.EncodeToString(digest[:6])
 	}
 	// A start that hands its request to the app running lets it come in
-	// front (window_tabs_take_front_windows.go).
+	// front (app_take_front_windows.go).
 	passFrontToRunningApp(id)
 	return &application.SingleInstanceOptions{
 		UniqueID: id,
 		OnSecondInstanceLaunch: func(data application.SecondInstanceData) {
 			// Started again as it ends, it starts again once it has ended,
-			// with that start's link (window_tabs_start_again.go).
+			// with that start's link (app_start_again.go).
 			if len(data.Args) > 0 && startAgainOnceEnded(data.Args[1:]) {
 				return
 			}
@@ -39,10 +40,19 @@ func singleInstance() *application.SingleInstanceOptions {
 					opened = true
 				}
 			}
-			if window := links.window; !opened && !showFront() && window != nil {
-				window.Show()
-				window.Focus()
+			if window := links.window; !opened && window != nil {
+				showAppWindow(window)
 			}
 		},
 	}
+}
+
+// showWindowForLink brings the app's window forward, the app in front of the
+// one in use: the link was opened in another app, or by a command in a
+// terminal.
+func showWindowForLink(window *application.WebviewWindow) {
+	onMain(func() {
+		showAppWindow(window)
+		bringAppForward()
+	})
 }

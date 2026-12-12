@@ -5,7 +5,7 @@ import { listZipEntries } from "./zipArchiveReader";
 import { importParagraphText } from "./importMarkdownText";
 
 /**
- * Reads the outline and book files Notion's ZIP import turns into pages:
+ * Reads the outline and book files a ZIP's import turns into pages:
  * an OPML outline becomes nested bulleted lists (an outline's note follows
  * its item), and an EPUB book becomes one page with its chapters in reading
  * order, each read by the HTML importer. A book's pictures are uploaded

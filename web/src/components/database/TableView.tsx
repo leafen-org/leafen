@@ -28,6 +28,7 @@ import { groupOptionNames, keepFocusAtPress } from "./TableGroupAddRow";
 import { TableGrid, tableRowPage } from "./TableGrid";
 import { TableInsertProperty } from "./TableInsertProperty";
 import { TablePropertyMenu, type TableRelationCreation } from "./TablePropertyMenu";
+import { useTablePropertyMenuUpkeep, type TablePropertyMenuAt } from "./tablePropertyMenuAt";
 import { TableSelectionProperties, useSelectionBarProperties } from "./TableSelectionProperties";
 import { TableSelectionToolbar } from "./TableSelectionToolbar";
 import { TableSummaryRow, useGroupSummaries } from "./TableSummaryRow";
@@ -113,11 +114,11 @@ export interface TableViewSnapshot {
   rowHasMore: boolean;
   rowNextCursor: string | null;
   subitemWindows: Readonly<Record<string, TableSubitemWindow | undefined>>;
-  /** Whether the source's sub-items are on, giving every row a toggle's room: on the title, or in the first column ("first", Notion's "제목에 중첩 토글 표시" off). */
+  /** Whether the source's sub-items are on, giving every row a toggle's room: on the title, or in the first column ("first", "제목에 중첩 토글 표시" off). */
   subitemsEnabled?: boolean | "first";
-  /** A task database's last row reads "+ 새 작업", as Notion's (seen 2026-11-02). */
+  /** A task database's last row reads "+ 새 작업". */
   taskDatabase?: boolean;
-  /** Rows shown for a sub-item or parent the filter keeps, not kept themselves: faded, as Notion's (seen 2026-10-11). */
+  /** Rows shown for a sub-item or parent the filter keeps, not kept themselves: faded. */
   fadedRowIds?: ReadonlySet<string>;
   formulaBounds: FormulaBounds;
   propertyCellEnvironment?: PropertyCellEnvironment;
@@ -215,34 +216,30 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   const offersNewRows = useViewOffersNewRows();
   const structureLocked = useDatabaseStructureLocked();
   // Its head ends with no "+ ⋯" in a dashboard widget being viewed or in a page's
-  // layout tab (its builder's keeps it), as Notion's (seen 2026-11-12).
+  // layout tab (its builder's keeps it).
   const widgetViewing = useDashboardWidgetViewing(), headAddsNone = usePageLayoutTabMode() === "page" || widgetViewing;
   const [expandedRows, setExpandedRows] = useState<ReadonlySet<string>>(new Set());
-  // A row shown for a sub-item the filter keeps opens onto it, as Notion's (seen 2026-10-11).
+  // A row shown for a sub-item the filter keeps opens onto it.
   useEffect(() => {
     const faded = snapshot.fadedRowIds;
     if (faded?.size && subitemFilterScope(snapshot.view.config) !== "parents") setExpandedRows((current) =>
       new Set([...current, ...faded]));
   },
     [snapshot.fadedRowIds, snapshot.view.config]);
-  // Rows without sub-items opened to add one, as Notion's toggle opens them.
+  // Rows without sub-items opened to add one.
   const [openLeaves, setOpenLeaves] = useState<ReadonlySet<string>>(new Set());
   const [collapsedGroups, setCollapsedGroups] = useCollapsedGroups(snapshot.view.id);
   const [groupMenu, setGroupMenu] = useState<ViewGroupMenuAt | null>(null);
   const [loaded, setLoaded] = useState<{ scope: object | null; rows: readonly GraphRow[] }>({ scope: null, rows: NO_ROWS });
-  const [propertyMenu,
-    setPropertyMenu] = useState<{ propertyId: string; left: number; top: number; headerTop?: number;
-      edges: { left: number; right: number }; trigger: HTMLElement; returnFocus: boolean; editing?: boolean;
-      settingsOnly?: boolean; frameWidth?: number } | null>(null);
+  const [propertyMenu, setPropertyMenu] = useState<TablePropertyMenuAt | null>(null);
   // A property inserted from a column's menu is named and typed beside it.
   const [insertion, setInsertion] = useState<{ targetId: string; side: ColumnSide; left: number; top: number; trigger: HTMLElement } | null>(null);
   const [relationDraft, setRelationDraft] = useState<{ beside?: { targetId: string; side: ColumnSide }; name: string; icon?: string; anchor: HTMLElement | null } | null>(null);
   const addOmits: PropertyType[] = snapshot.relationCreation ? [] : ["relation"];
   const idSource = newPropertySource(snapshot.dataSource.id, snapshot.properties);
   // A relation just made opens on its settings once it shows: the view
-  // settings' "속성 편집" in the place it was made in, as Notion's follows
-  // "관계형 추가" (seen 2026-11-02); its column's menu where there are no
-  // view settings.
+  // settings' "속성 편집" in the place it was made in; its column's menu
+  // where there are no view settings.
   const [editCreated, setEditCreated] = useState<string | null>(null);
   const openPropertySettings = useDatabasePropertySettings();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -260,26 +257,26 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   // snapshot starts without them: read here, not reset by an effect after it
   // draws, so an edit draws once. (Reset after each keystroke's drawing, fast
   // typing kept React counting nested updates until its 50th threw in a cell
-  // editor's next keystroke, which was lost: 2026-11-08, ".co" then "m".)
+  // editor's next keystroke, which was lost: ".co" then "m".)
   const loadedRows = loaded.scope === lifecycle ? loaded.rows : NO_ROWS;
   const addLoadedRows = (rows: readonly GraphRow[]) => setLoaded((current) => (
     { scope: lifecycle, rows: [...(current.scope === lifecycle ? current.rows : []), ...rows] }));
-  // The selection outlasts the rows' changes, its own edits included, as
-  // Notion's does; another view or source clears it.
+  // The selection outlasts the rows' changes, its own edits included;
+  // another view or source clears it.
   useEffect(() => setSelectedRows(new Set()), [snapshot.contextIdentity]);
-  // It comes back with the way back or forward, and goes on into the layout the view is switched to, as Notion's (selectionMemory.ts).
+  // It comes back with the way back or forward, and goes on into the layout the view is switched to (selectionMemory.ts).
   useKeptChoice(`rows:${snapshot.view.id}`, chosenIds, setSelectedRows, (id) => snapshot.rows.some((row) => row.id === lineRowId(id)), () => snapshot.rows.length > 0, false, snapshot.view.id);
-  // A property's menu stays open while the property changes, as Notion's
-  // does, showing it as it now is; another view or source, or the property
-  // going away, closes it.
+  // A property's menu stays open while the property changes, showing it as
+  // it now is; another view or source, or the property going away, closes
+  // it.
   const menuProperty = propertyMenu ? snapshot.properties.find((property) => property.id === propertyMenu.propertyId) : undefined;
   useEffect(() => setPropertyMenu(null), [snapshot.contextIdentity]);
-  useEffect(() => { if (propertyMenu && !menuProperty) setPropertyMenu(null); }, [propertyMenu, menuProperty]);
+  useTablePropertyMenuUpkeep(propertyMenu, menuProperty, setPropertyMenu);
   useEffect(() => setEditCreated(null), [snapshot.contextIdentity]);
   // The view's own list when nothing more was loaded, so rows changed in it change alone here (lib/rowsReplaced.ts).
   const allRows = useMemo(() => loadedRows.length === 0 ? snapshot.rows as GraphRow[]
     : [...new Map([...snapshot.rows, ...loadedRows].map((row) => [row.id, row])).values()], [loadedRows, snapshot.rows]);
-  // Sub-items just turned on open the first row onto its "새 하위 항목", as Notion's (seen 2026-11-03).
+  // Sub-items just turned on open the first row onto its "새 하위 항목".
   const subitemsWereOn = useRef(Boolean(snapshot.subitemsEnabled));
   useEffect(() => {
     const on = Boolean(snapshot.subitemsEnabled), first = allRows.find((row) => !row.subitemParentId)?.id;
@@ -301,32 +298,32 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   const groupPropertyId = typeof snapshot.view.config.groupBy === "string" ? snapshot.view.config.groupBy : null;
   const groupProperty = groupPropertyId ? snapshot.properties.find((property) => property.id === groupPropertyId) : undefined;
   // Grouped, a row whose value moves it to another group moves as soon as
-  // the groups are worked out behind the press (useDeferredPlacing), its
-  // value showing at once (groupedLinesAsNow), as an ungrouped table's order
-  // is worked out before it comes here (NativeTableViewMount); rows made or
-  // taken out are placed at once.
-  const placing = useDeferredPlacing(allRows, snapshot.view);
+  // the groups are worked out behind the press (useDeferredPlacing, with the
+  // related pages they read), its value showing at once (groupedLinesAsNow),
+  // as an ungrouped table's order is worked out before it comes here
+  // (NativeTableViewMount); rows made or taken out are placed at once.
+  const placing = useDeferredPlacing(allRows, snapshot.view, snapshot.propertyValueContext);
   const groupingRows = groupProperty ? placing.rows : allRows;
   const projectedInput = useMemo(() => tableProjectedRows(groupingRows, nested), [groupingRows, nested]);
   // Groups are named and ordered by what their property holds.
   const placedProjection = useMemo(() => {
-    const pagesById = snapshot.propertyValueContext?.pagesById;
+    const related = groupProperty && placing.related, pagesById = related?.pagesById;
     const grouper = groupProperty ? tableGrouper(groupProperty, { config: snapshot.view.config, currentUserId: snapshot.currentUserId,
       ...tableGroupPages(snapshot.properties, groupingRows, pagesById) }) : null;
     const groupsOf = groupProperty && grouper ? tableGroupsOf(groupProperty, grouper) : null;
     const groupValue = groupProperty ? tableGroupValueReader(groupProperty, snapshot.properties, groupingRows, pagesById,
-      snapshot.propertyValueContext?.propsByDatabaseId) : null;
+      related?.propsByDatabaseId) : null;
     // Rows changed in place change alone, moving between groups when theirs did (tableViewModel.ts).
     const projected = !groupsOf || !groupValue ? { ...projectUngroupedTableRows(projectedInput, expandedRows), described: new Map<string, TableGroupDescriptor>() }
       : projectGroupedTableRows(projectedInput, expandedRows, [groupProperty, snapshot.view.config, snapshot.currentUserId, snapshot.properties],
         (item) => groupsOf(groupValue(item.row)), !GROUPS_READ_OTHER_ROWS.has(groupProperty!.type));
     const described = new Map(projected.described);
-    // As Notion's, a table shows its empty groups when told to, leaves out
+    // A table shows its empty groups when told to, leaves out
     // the hidden ones and keeps an order set by hand.
     const groups = grouper && groupProperty ? arrangeViewGroups(projected.groups, { propertyType: groupProperty.type, propertyConfig: groupProperty.config,
       grouper, config: snapshot.view.config, described, empty: (key) => ({ key, rows: [] }) }) : projected.groups;
     return { ...projected, groups };
-  }, [groupingRows, expandedRows, groupProperty, projectedInput, snapshot.currentUserId, snapshot.properties, snapshot.propertyValueContext?.pagesById, snapshot.view.config]);
+  }, [groupingRows, expandedRows, groupProperty, groupProperty && placing.related, projectedInput, snapshot.currentUserId, snapshot.properties, snapshot.view.config]);
   const projection = useMemo(() => groupedLinesAsNow(placedProjection, groupingRows, allRows), [allRows, groupingRows, placedProjection]);
   const viewLines = useMemo(() => viewLinesOf(projection.groups, Boolean(groupProperty)), [groupProperty, projection.groups]);
   const selectedRows = useMemo(() => chosenAsLines(chosenIds, viewLines), [chosenIds, viewLines]); selectedNow.current = selectedRows;
@@ -370,7 +367,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   async function addRow(parentId: string | null, afterRowId: string | null, groupKey?: string, open = false, beforeRowId?: string) {
     if (readOnly) return;
     // A row made under a group, or by the "+" of a row in it, starts with that
-    // group's value, and with what the view's filters ask for, as Notion's.
+    // group's value, and with what the view's filters ask for.
     const seed = groupKey && groupProperty ? tableGroupSeedValue(groupProperty, groupKey, snapshot.view.config) : undefined;
     const grouped = seed !== undefined && groupProperty ? { [groupProperty.id]: seed } : {};
     const seeds = { ...graphViewFilterSeeds(snapshot.properties, snapshot.view, {
@@ -381,10 +378,9 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
     if (!open) afterRowId = tableRowAfterSearch(snapshot.view.config.search, operations.clearSearch, projection, parentId,
       afterRowId, beforeRowId, groupKey);
     const focus = requestCreatedRowFocus();
-    // Only a row whose page opens locks "+ 새 페이지" (for its page's copy), not a save still
-    // out (2026-11-19: the name typed in the row before held it 18 s at a 5 s round trip), nor
-    // a row typed in place, made in the press: its button locked lost the focus and took it
-    // back in the press's frame (lib/focusThroughWaits.ts, 2026-11-14), as a list's does not.
+    // Only a row whose page opens locks "+ 새 페이지" (for its page's copy), not a save still out,
+    // nor a row typed in place, made in the press: its button locked lost the focus and took
+    // it back in the press's frame (lib/focusThroughWaits.ts), as a list's does not.
     if (open) setRowsOpening(count => count + 1);
     // What is typed from the press on is held for its title, which takes the focus only after the row's first frame: letters put in with no key (an input method's, a tool's) reach no button.
     const make = async () => {
@@ -410,7 +406,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
             const value = groupProperty ? tableGroupValueReader(groupProperty, snapshot.properties, [row], snapshot.propertyValueContext?.pagesById) : null;
             const key = group?.(value?.(row) ?? null).key ?? "__no_group__";
             setCollapsedGroups(current => { if (!current.has(key)) return current; const next = new Set(current); next.delete(key); return next; });
-            // It opens with its title ready for typing, as Notion's group "+" (seen 2026-11-05).
+            // It opens with its title ready for typing.
             if (open) { requestPageTitleFocus(row.id); operations.openRow(row.id, context); }
             else if (!asking) { focus(row.id); operations.freshRow?.(row.id, row.values); }
           };
@@ -430,7 +426,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   }
   // "+ 신규 그룹" under the last group adds what its grouping takes (viewGroupAddKind), as a board's does.
   const addKind = !useViewAddsGroups("table") || readOnly || structureLocked ? undefined : viewGroupAddKind(groupProperty, snapshot.view.config);
-  // The named group shows at once, though empty, as Notion's does.
+  // The named group shows at once, though empty.
   const keepGroup = useKeepNewGroup((key) => replaceViewConfig(tableConfigAfterGroupKept(snapshot.view.config, key), `view-group-kept:${key}`, false));
   function addGroup(name: string) {
     if (!groupProperty || !name.trim()) return;
@@ -485,9 +481,9 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
     chooseRows, focusLifecycle, mutate, updateViewConfig,
   });
   function moveRows(sourceIds: readonly string[], targetId: string, side: "before" | "after", lines?: { to?: string; groupOf(rowId: string): string | undefined }) {
-    // The rows dropped are chosen, each by its line where it lands, and stay chosen through ⌘Z and ⌘⇧Z (Notion's, seen 2026-11-11).
+    // The rows dropped are chosen, each by its line where it lands, and stay chosen through ⌘Z and ⌘⇧Z.
     setSelectedRows(new Set(sourceIds.map((id) => lines?.to === undefined ? id : groupLine(lines.to, id))));
-    // A view keeping its own order moves the rows in it alone, as Notion's views do; else in the database's one order. Into another group they take its value (tableRowDrop.ts).
+    // A view keeping its own order moves the rows in it alone; else in the database's one order. Into another group they take its value (tableRowDrop.ts).
     const dropped = tableRowsDropped(snapshot.view, allRows, sourceIds, { id: targetId, side }, groupProperty && { property: groupProperty, groups: projection.groups, lines });
     if (dropped.view && structureLocked) return;
     if (dropped.view && !operations.moveRows) {
@@ -502,7 +498,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   // A property added from the header's "+" comes after every other and is
   // shown as the table's last column; one inserted from a column's menu
   // comes beside that column. A relation first asks for its database.
-  // An icon chosen in the new column's box comes with the property (Notion's, seen 2026-11-03).
+  // An icon chosen in the new column's box comes with the property.
   function addProperty(type: PropertyType, typedName: string, beside?: { targetId: string; side: ColumnSide }, icon?: string) {
     if (structureLocked) return;
     if (type === "relation") { setRelationDraft({ beside, name: typedName, icon, anchor: rootRef.current }); return; }
@@ -526,12 +522,12 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   function openPropertyMenu(property: GraphProperty, element: HTMLElement, editing = false, settingsOnly = false) {
     const rect = element.getBoundingClientRect();
     // Its closing gives the focus back to its header only when the keys opened it: pressed,
-    // Notion's leaves it on the page, with no ring or grip left on the header (seen 2026-11-06).
+    // it leaves it on the page, with no ring or grip left on the header.
     const returnFocus = keysLedFocus(element);
     // A header's menu opens right under it, 6px before its start, or over it
-    // where the window ends, as Notion's (seen 2026-11-02); a rollup cell's
-    // form over the cell, 2 above it (seen 2026-11-03). Its point is where
-    // the menu starts (placeAtPoint): the header's right read from the right.
+    // where the window ends; a rollup cell's form over the cell, 2 above it.
+    // Its point is where the menu starts (placeAtPoint): the header's right
+    // read from the right.
     setPropertyMenu(settingsOnly
       ? { propertyId: property.id, left: inlineStartX(rect, 0, element), top: rect.top - 2, edges: { left: rect.left, right: rect.right }, trigger: element, returnFocus, editing, settingsOnly }
       : { propertyId: property.id, left: inlineStartX(rect, -6, element), top: rect.bottom, headerTop: rect.top, edges: { left: rect.left, right: rect.right }, trigger: element, returnFocus, editing,
@@ -565,12 +561,10 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   }
   // A closed column menu first takes a name still being typed (its field
   // loses focus to the header), then leaves the focus on the page with no
-  // ring on the header, as Notion's (2026-11-15, Chrome, no script before the
-  // action; judged by the screen and one typed letter: a header pressed,
-  // Escape — no ring, the letter landing nowhere, the page's body focused).
+  // ring on the header.
   function closePropertyMenu() {
     // A rollup cell's form, opened by a press or the keys, leaves its cell
-    // chosen as it closes, as Notion's keeps its value (seen 2026-11-11).
+    // chosen as it closes.
     const trigger = propertyMenu?.returnFocus || propertyMenu?.settingsOnly ? propertyMenu.trigger : null;
     setPropertyMenu(null);
     if (trigger?.isConnected) { trigger.focus({ preventScroll: true }); if (!propertyMenu?.settingsOnly) trigger.blur(); }
@@ -602,7 +596,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
     }
 
   const barProperties = useSelectionBarProperties(properties, selectedList.map(({ id }) => id));
-  // A search or filter leaving no row, or no group, shows Notion's two actions under the header (seen 2026-10-11); no row at all for one who may not add one, why (DatabaseNoResults).
+  // A search or filter leaving no row, or no group, shows two actions under the header; no row at all for one who may not add one, why (DatabaseNoResults).
   const noResults = (snapshot.query?.queried === true || readOnly) && projection.rows.length === 0 && (!groupProperty || projection.groups.length === 0);
   const inWidget = useContext(DashboardWidgetHeightContext) !== null;
   const summaryOf = (counted: readonly GraphRow[]) => <TableSummaryRow properties={properties} allProperties={snapshot.properties} rows={counted} widths={widths} newColumnAt={newColumnAt}
@@ -612,7 +606,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
   const groupSummary = useGroupSummaries(groupProperty && projection.groups.length > 0 ? projection.groups : null, snapshot.viewRows ?? allRows, nested, properties, calculations, summaryOf);
   const noResultsBox = noResults ? <DatabaseNoResults searching={snapshot.query?.searching === true} nothingToAdd={snapshot.query?.queried !== true} onEditFilters={operations.openFilterSettings}
     onClearSearch={operations.clearSearch} onAddRow={readOnly ? undefined : () => void addRow(null, null, undefined, newRowOpensItsPage())} /> : null;
-  return <div ref={rootRef} onKeyDown={selectionKeyDown} {...{ [VIEW_CHOICE_ROOT]: "" }}>
+  return <div ref={rootRef} onKeyDown={selectionKeyDown} {...{ [VIEW_CHOICE_ROOT]: snapshot.view.id }}>
     {!readOnly && <TableSelectionToolbar count={rowsJoined ? 0 : selectedRows.size} onClear={() => setSelectedRows(new Set())}
       onDelete={deleteSelected} onDuplicate={duplicateSelected}
       onRowMenu={(trigger, point) => {
@@ -627,7 +621,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
         page={selectedList[0] && tableRowPage(selectedList[0], properties, snapshot.workspaceId)} properties={barProperties} rows={selectedList}
         onValue={setSelectedValue} />} />}
     <TableGrid openRowIn={placeOpensIn ?? effectiveOpenPageIn(snapshot.view)} onCloseRow={operations.closeRow} collapsedGroups={collapsedGroups} expandedRows={expandedRows}
-      groups={projection.groups} grouped={Boolean(groupProperty)} hasMore={snapshot.rowHasMore}
+      groups={projection.groups} grouped={Boolean(groupProperty)} hasMore={snapshot.rowHasMore} onClearEmptyGroupSearch={snapshot.query?.searching ? operations.clearSearch : undefined}
       onAddGroupRow={readOnly ? undefined : (groupKey) => void addRow(null, null, groupKey, newRowOpensItsPage())}
       onEditEmptyGroupFilters={tableViewFiltered(snapshot.view.config) && (!readOnly || snapshot.dataSource?.sourcePageInTrash) ? operations.openFilterSettings : undefined}
       onAddGroupRowFirst={readOnly ? undefined : (groupKey, beforeRowId) => void addRow(null, null, groupKey, true, beforeRowId ?? undefined)}
@@ -659,7 +653,7 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
           false, before && lineRowId(before))}
       onAddProperty={structureLocked || headAddsNone ? undefined : (type, name, icon) => addProperty(type, name, undefined, icon)}
       addPropertyOmits={addOmits} addPropertyIdSource={idSource}
-      onlyTitle={snapshot.properties.every((property) => property.type === "title")}
+      onlyTitle={snapshot.properties.every((property) => property.type === "title")} propertyCount={snapshot.properties.length}
       onOpenProperties={operations.openProperties}
       onCellValue={updateCell} onCellsValue={readOnly ? undefined : updateCells} onCopyCells={copyCells}
       onPasteCells={readOnly ? undefined : paste} onLoadMore={() => void loadRows()}
@@ -668,8 +662,8 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
       onOpenProperty={(property, element) => openPropertyMenu(property, element)}
       onConfigureProperty={readOnly || structureLocked ? undefined : (property, cell) => openPropertyMenu(property, cell, false, true)}
       onOpenRow={openRow} onOpenRowContextMenu={(rowId, event) => {
-        // A row's own menu selects it but on a phone (rowMenuChoosesRow), and its duplicate leaves the copy selected; the press
-        // leaves no cell being edited behind the menu (Notion's, seen 2026-11-05), but for a long press on its words (longPressKeptForWords).
+        // A row's own menu selects it but on a phone (rowMenuChoosesRow), and its duplicate leaves the copy selected; the press leaves no
+        // cell being edited behind the menu, but for a long press on its words (longPressKeptForWords).
         const editing = document.activeElement;
         if (editing instanceof HTMLElement && event.currentTarget.contains(editing)) { if (longPressKeptForWords(event)) return; editing.blur(); }
         const line = (event.target as Element).closest<HTMLElement>("[data-table-line]")?.dataset.tableLine ?? rowId;
@@ -693,9 +687,9 @@ function NativeTableView({ snapshot, operations, readOnly = false, staticReadOnl
       subitemMeta={snapshot.flatSubitems ? (row) => tableSubitemMetaShown(row, snapshot.flatSubitems!)
         ? <TableSubitemMeta row={row} flat={snapshot.flatSubitems!} onOpenParent={(id) => openRow(id)} /> : null : undefined}
       onToggleLeaf={(id) => setOpenLeaves((current) => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; })}
-      // Under the head inside the table's sideways scroll, its bar under it (Notion's, seen 2026-11-12); a widget's over its card (DashboardWidgets).
+      // Under the head inside the table's sideways scroll, its bar under it; a widget's over its card (DashboardWidgets).
       footer={noResults ? inWidget ? null : <div className={styles.tableNoResults} data-table-no-results>{noResultsBox}</div> : <>
-        {/* As Notion's, "New page" and the calculations sit in the table under its first column and scroll with it. */}
+        {/* "New page" and the calculations sit in the table under its first column and scroll with it. */}
         {/* Grouped, each group has its own; with no group to show, the table's stays. */}
         {!readOnly && offersNewRows && !(groupProperty && projection.groups.length > 0) && (allRows.length === 0 && !groupProperty
           ? <TableEmptyRows widths={widths} newColumnAt={newColumnAt} newRow={<>{newRowButton}{newRowExtra}</>} />

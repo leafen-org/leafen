@@ -47,7 +47,9 @@
     "remove": "Hapus",
     "clearChosen": "Hapus",
     "noPages": "Tidak ada hasil",
-    "unchoose": "Hapus {{name}}"
+    "unchoose": "Hapus {{name}}",
+    "sheet": "Filter",
+    "sortBy": "Urutkan menurut"
   },
   "date": {
     "today": "Hari ini",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Buka di tab baru",
-    "copyLink": "Salin tautan",
     "commandSearch": "Pencarian Perintah",
     "commandSearchEdit": "Klik untuk mengedit pintasan",
     "commandSearchTipHeader": "Gunakan pencarian di mana saja",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Tidak ada hasil",
-    "inTrash": "Beberapa hasil mungkin ada di halaman yang dihapus",
+    "inTrash": "Halaman yang dihapus mungkin berisi yang Anda cari.",
     "searchTrash": "Cari halaman yang dihapus"
   },
   "visits": {
@@ -124,15 +125,5 @@
     "database": "Database",
     "databasePage": "Database"
   },
-  "copiedResultLink": "Selesai menyalin tautan hasil ke clipboard",
-  "newTab": {
-    "placeholder": "Buka di tab baru...",
-    "newPage": "Halaman baru",
-    "card": {
-      "badge": "Pengaturan",
-      "breadcrumb": "Leafen / Buat halaman baru",
-      "title": "Buat halaman baru",
-      "description": "Buat halaman Leafen baru"
-    }
-  }
+  "moreFiles_other": "dan {{count}} lainnya"
 }

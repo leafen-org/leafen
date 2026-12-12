@@ -7,6 +7,7 @@
   "closed": "Lomake suljettu",
   "choose": "Valitse",
   "copyLink": "Kopioi lomakkeen linkki",
+  "embedForm": "Upota tämä lomake",
   "copyLinkFailed": "Lomakkeen linkin kopiointi epäonnistui",
   "description": "Kuvaus",
   "duplicateQuestion": "Kopioi kysymys",
@@ -67,7 +68,8 @@
   "questionType": "Kysymystyyppi",
   "linkedProperty": "Näytä linkitetty ominaisuus",
   "shareForm": "Jaa lomake",
-  "noticeWeb": "Kuka tahansa linkin saanut voi täyttää tämän lomakkeen.",
+  "noticeWeb": "Tämä lomake on julkinen, joten kuka tahansa linkin saanut voi vastata.",
+  "publicFormCaution": "Älä laita tähän lomakkeeseen salasanoja tai mitään muuta salassa pitämääsi.",
   "noticeWorkspace": "Vain tämän työtilan jäsenet voivat täyttää tämän lomakkeen.",
   "noticeWorkspaceNamed": "Vain {{workspace}}-työtilan jäsenet voivat vastata tähän lomakkeeseen.",
   "noticeClosed": "Tämä lomake on suljettu eikä vastaanota uusia vastauksia.",
@@ -118,6 +120,7 @@
   "responseCopy": "Lähetä minulle kopio sähköpostitse",
   "responseCopyPhone": "Lähetä kopio",
   "responseCopySent": "Kopio lähetettiin sähköpostiisi",
+  "responseCopySentTo": "Kopio lähetettiin osoitteeseen {{address}}.",
   "responseCopyFailed": "Kopiota ei voitu lähettää. Yritä uudelleen hetken kuluttua.",
   "buttonColorDefault": "Oletus",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Punainen"
   },
   "optionName": "Vaihtoehdon nimi",
+  "dragOption": "Siirrä {{name}} vetämällä",
   "removeOption": "Poista vaihtoehto",
   "optionNameNoComma": "Vaihtoehdon nimessä ei voi olla pilkkua.",
   "addOption": "Lisää vaihtoehto",

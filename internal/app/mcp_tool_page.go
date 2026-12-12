@@ -20,7 +20,7 @@ var (
 )
 
 type notionMCPFetchInput struct {
-	ID string `json:"id" jsonschema:"Notion page ID or URL"`
+	ID string `json:"id" jsonschema:"Notion page ID or URL; \"memory\" for the person's About page and Memories database, read without making them"`
 	// IncludeBlocks lists a page's blocks, which Markdown doesn't name.
 	IncludeBlocks bool `json:"include_blocks,omitzero" jsonschema:"Also list the page's blocks with their IDs and addresses (blocks): a block's address links to it, and its ID names it to leafen_call, as to move it to another page"`
 	// BlocksCursor lists on from where the last fetch's blocks stopped.
@@ -47,7 +47,7 @@ type notionMCPUpdatePageInput struct {
 	PageID                 string                        `json:"page_id" jsonschema:"Notion page ID"`
 	Command                string                        `json:"command" jsonschema:"Page mutation command: replace_content, insert_content, update_content, update_properties, apply_template or update_verification"`
 	NewString              string                        `json:"new_str,omitempty" jsonschema:"Required for replace_content: the complete replacement content, in Leafen page Markdown (notion://docs/notion-flavored-markdown-spec); \"\" empties the page. A long one can come from a file: new_str_file_upload_id"`
-	NewStrFileUploadID     string                        `json:"new_str_file_upload_id,omitempty" jsonschema:"For replace_content in place of new_str, for content too long to write in the call (tens of thousands of characters): the file_upload_id of a .md file this connection uploaded — notion-create-file-upload gives upload_url and file_upload_id, and the file goes to upload_url (curl -F file=@body.md <upload_url>). Its text is the replacement content, read and checked as new_str is"`
+	NewStrFileUploadID     string                        `json:"new_str_file_upload_id,omitempty" jsonschema:"For replace_content in place of new_str, for content too long to write in the call: the file_upload_id of a .md file this connection uploaded (notion-create-file-upload, then curl -F file=@body.md <upload_url>), its text read and checked as new_str is"`
 	Content                string                        `json:"content,omitempty" jsonschema:"Required for insert_content: the content to insert, in Leafen page Markdown (notion://docs/notion-flavored-markdown-spec)"`
 	Position               *notionMCPInsertPosition      `json:"position,omitempty" jsonschema:"Where insert_content puts the content; omitted appends"`
 	ContentUpdates         []notionMarkdownContentUpdate `json:"content_updates,omitempty" jsonschema:"Required for update_content: search-and-replace operations, made in turn; each old_str must match the page content exactly, once unless replace_all_matches is true. One that matches nothing is left out and named in warnings; when none matches, the update is refused"`
@@ -72,7 +72,7 @@ type leafenMCPUpdatePageInput struct {
 	Command     string `json:"command" jsonschema:"replace_content, or trash to put the page in the trash and restore to take it back out"`
 	NewString   string `json:"new_str,omitempty" jsonschema:"Required for replace_content: the complete replacement content, in Leafen page Markdown (notion://docs/notion-flavored-markdown-spec); \"\" empties the page. A long one can come from a file: new_str_file_upload_id"`
 	// NewStrFileUploadID names an uploaded file whose text is new_str (mcp_page_body_upload.go).
-	NewStrFileUploadID string `json:"new_str_file_upload_id,omitempty" jsonschema:"For replace_content in place of new_str, for content too long to write in the call (tens of thousands of characters): the file_upload_id of a .md file this connection uploaded — notion-create-file-upload gives upload_url and file_upload_id, and the file goes to upload_url (curl -F file=@body.md <upload_url>). Its text is the replacement content, read and checked as new_str is, base_cursor too"`
+	NewStrFileUploadID string `json:"new_str_file_upload_id,omitempty" jsonschema:"For replace_content in place of new_str, for content too long to write in the call: the file_upload_id of a .md file this connection uploaded (notion-create-file-upload, then curl -F file=@body.md <upload_url>), its text read and checked as new_str is, base_cursor too"`
 	MutationID         string `json:"mutation_id,omitempty" jsonschema:"Optional durable idempotency identity"`
 	BaseCursor         *int   `json:"base_cursor,omitempty" jsonschema:"Optional: the cursor leafen_fetch or a write's answer gave, as given; the write is refused if the page changed since — its body and what it shows of other pages, title, icon, cover or a database page's values"`
 	// AllowDeletingContent lets replace_content remove what Markdown can't hold.
@@ -116,6 +116,8 @@ type mcpUpdatePageInput struct {
 // or changed.
 type notionMCPPageOutput struct {
 	PageID string `json:"page_id"`
+	// URL is the page's address, as Notion's answer gives it beside its ID.
+	URL string `json:"url,omitempty"`
 	// Warnings are what an update left out or changed, as Notion's MCP says
 	// them (mcpMarkdownWarning).
 	Warnings []mcpMarkdownWarning `json:"warnings,omitempty" jsonschema:"What the update left out or changed: an update_content replacement whose old_str the page didn't hold (no_match), and what reading the Markdown changed or kept as text (markdown_parser_warning, its category the kind); and the people it newly mentioned who can't open the page, so get no notice (mention_not_notified)"`
@@ -141,7 +143,7 @@ func registerMCPPageTools(
 		Name: "notion-fetch", Title: "Fetch Leafen content",
 		Description: "Fetch one page, database or block by ID or address, a collection:// data source or a view:// saved view. The answer names what was read in metadata.type and wraps it in text as Notion's fetch does: a page's ancestors, properties (a database page's as SQLite values, followed by its data source's SQLite table), icon and Markdown content, and with include_discussions its open discussions; a database's data sources and views; a data source's configurable state and SQLite table; a view's configuration; a block's words and the blocks it holds; a page's or a block's answer opens with the time of its last edit, which changes only when it does. " +
 			"Pages use Leafen page Markdown; pass " + notionPageMarkdownSpecURI + " as id to read its specification. " +
-			"Uploaded files are named by stable notion-file-block:// addresses: keep them as written when editing or copying Markdown; notion-get-file-download-urls, or include_file_urls (a references map), gives their download addresses.",
+			"Uploaded files are named by stable notion-file-block:// addresses: keep them as written when editing or copying Markdown; notion-get-file-download-urls, or include_file_urls (a references map), gives their download addresses. A page's " + mcpVerificationSaid + ".",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPFetchInput) (*mcp.CallToolResult, notionMCPFetchOutput, error) {
 		result, output, err := fetchMCPNotionObject(ctx, app, input.ID, input.IncludeDiscussions)
@@ -158,10 +160,13 @@ func registerMCPPageTools(
 		Name: "notion-update-page", Title: "Update Leafen page",
 		Description: notionPageMarkdownSpecRule + " Apply one update to a page. " +
 			"The content is kept as given: a first-level heading on its first line stays a heading (only notion-create-pages reads one as the title). " +
-			"A body too long to write in the call comes from an uploaded .md file: new_str_file_upload_id. " + notionPageGrowingRecordRule,
+			notionPageGrowingRecordRule,
 		Annotations: updateAnnotations,
 	}, func(ctx context.Context, request *mcp.CallToolRequest, input notionMCPUpdatePageInput) (*mcp.CallToolResult, notionMCPPageOutput, error) {
 		output, err := updateNotionMCPPage(ctx, app, input, mcpCallArguments(request))
+		if authority, known := mcpAuthorityFromContext(ctx); err == nil && known == nil && output.PageID != "" {
+			output.URL = mcpPageURL(authority, output.PageID)
+		}
 		return nil, output, mcpNamedRefusal(ctx, app, err, mcpPage(input.PageID))
 	})
 	mcp.AddTool(server, &mcp.Tool{

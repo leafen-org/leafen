@@ -50,7 +50,7 @@ export function ColumnSlot({
   onEdgeStart?: (event: ReactPointerEvent<HTMLButtonElement>, edge: "start" | "end") => void;
 }) {
   const [controlsHot, setControlsHot] = useState(false);
-  const number = index + 1, rtl = readsRightToLeft();
+  const number = index + 1;
 
   function trackHotspot(event: ReactMouseEvent<HTMLDivElement>) {
     const rect = event.currentTarget.getBoundingClientRect();
@@ -74,13 +74,12 @@ export function ColumnSlot({
   // The column itself takes no focus: a press on a line in it focused the
   // column, the nearest thing between the line and the page that takes
   // focus, and the caret stayed where it had been. The browser's caret now
-  // goes where pressed, as Notion's (2026-11-15, worker Chrome, no script
-  // before the press: the second column's empty line, between a line's
-  // letters and past its end in the first; a letter typed next went in
-  // there). Its controls are the keyboard's way to it: Tab reaches them,
+  // goes where pressed — the second column's empty line, between a line's
+  // letters and past its end in the first — and a letter typed next goes in
+  // there. Its controls are the keyboard's way to it: Tab reaches them,
   // and ⌥ or ⌘ with an arrow on one moves the column.
-  // The list's outer edges have Notion's handle too, 46px out from either
-  // end (seen 2026-11-24), with no name to say in the gap's.
+  // The list's outer edges have a handle too, 46px out from either end, with
+  // no name to say in the gap's.
   const edge = (side: "start" | "end") => manageable && edges?.[side] && onEdgeStart ? (
     <button type="button" className={styles.columnResize} contentEditable={false} data-edge={side} tabIndex={-1} aria-hidden="true"
       data-resizing={edgeResizing === side ? "true" : undefined} onPointerDown={(event) => onEdgeStart(event, side)} />
@@ -90,8 +89,8 @@ export function ColumnSlot({
     {/* The handle between two columns is the whole gap before this one,
         beside the column rather than in it, so it reaches the row's full
         height whichever column is taller (EditorColumns .columnResize). It
-        shows no tip, as Notion's (seen 2026-11-19: a bare col-resize strip,
-        no name or title); it keeps its name, since here it also takes focus
+        shows no tip (a bare col-resize strip, no name or title), which would
+        cover the columns being sized; it keeps its name, since here it also takes focus
         and arrow keys. */}
     {manageable && index > 0 ? (
       <button type="button" className={styles.columnResize} contentEditable={false}
@@ -109,14 +108,14 @@ export function ColumnSlot({
             onClick={onAddAfter}>
             <Plus size="tiny" aria-hidden="true" />
           </button>
-          {/* The column before stands on the right where the screen reads
-              from the right: the names say the screen's side, the chevrons turn over. */}
-          <button type="button" aria-label={blockItemText(rtl ? "columns.moveRightNumbered" : "columns.moveLeftNumbered", { number })}
-            title={blockItemText(rtl ? "columns.moveRight" : "columns.moveLeft")} disabled={index <= 0} onClick={() => onMove(-1)}>
+          {/* The column before stands on the left whichever way the screen
+              reads, the columns laid from the left (NativeTiptapChildrenView). */}
+          <button type="button" aria-label={blockItemText("columns.moveLeftNumbered", { number })}
+            title={blockItemText("columns.moveLeft")} disabled={index <= 0} onClick={() => onMove(-1)}>
             <ChevronLeft size="tiny" aria-hidden="true" />
           </button>
-          <button type="button" aria-label={blockItemText(rtl ? "columns.moveLeftNumbered" : "columns.moveRightNumbered", { number })}
-            title={blockItemText(rtl ? "columns.moveLeft" : "columns.moveRight")} disabled={index >= count - 1} onClick={() => onMove(1)}>
+          <button type="button" aria-label={blockItemText("columns.moveRightNumbered", { number })}
+            title={blockItemText("columns.moveRight")} disabled={index >= count - 1} onClick={() => onMove(1)}>
             <ChevronRight size="tiny" aria-hidden="true" />
           </button>
           {count > 2 ? (

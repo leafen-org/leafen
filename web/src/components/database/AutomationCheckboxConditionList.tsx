@@ -7,9 +7,8 @@ import styles from "./AutomationStatusConditionList.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 
 /**
- * A checkbox trigger's two states in its desktop window, as Notion's menu
- * (seen 2026-11-18 in Chrome at 1440 dark, from "+ 새 조건" and from the
- * card): under "Done 속성 설정 값:" a line 12px in, then "체크 표시 해제됨"
+ * A checkbox trigger's two states in its desktop window: under "Done 속성
+ * 설정 값:" a line 12px in, then "체크 표시 해제됨"
  * and "체크 표시됨", 28px rows 1px apart 4px in, the words 8px in at 14px
  * and a 16px ✓ 8px from the end of each one ticked, both at first. A press
  * ticks or unticks one; ↑↓ light a row and Enter or Space presses it, the

@@ -8,7 +8,7 @@ import { publicDatabaseCard, publicPageCard, publicPagesById } from "./publicMen
 
 /**
  * The card a published page's page or database mention shows while the
- * pointer rests on it, as Notion's public pages do (seen 2026-10-01). A
+ * pointer rests on it, as a member's mention card does. A
  * mentioned page's first lines come from its first window, read through the
  * share link or site once while the page is open; a mention the visitor
  * can't open has no card.

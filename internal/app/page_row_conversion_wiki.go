@@ -8,10 +8,9 @@ import (
 // A page of a wiki that leaves it as a page — moved under a page outside the
 // wiki, to the top of a place, or out of the trash so — takes the wiki's
 // pages under it along at every depth, each a page under the page it sat
-// under, in the move's own change, as Notion's does (seen 2026-12-02 by a
-// wiki page's menu move and by a sidebar drag: a page moved under a page
-// outside its wiki took its sub-pages with it, each a page with no
-// properties under the one above it, and the wiki kept none of them). Another
+// under, in the move's own change, by a menu move or a sidebar drag alike:
+// each a page with no properties under the one above it, the wiki keeping
+// none of them. Another
 // database's page leaves its sub-items there as top-level rows
 // (databaseRowLeaveOperations).
 

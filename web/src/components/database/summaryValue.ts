@@ -7,7 +7,7 @@ import {
   type FormulaBounds,
 } from "./formula";
 import { normalizeFileAttachments } from "./files";
-import { formatNotionTimestamp } from "./dateUtils";
+import { formatShownTimestamp } from "./dateUtils";
 import { normalizePersonIds, personLabel } from "./people";
 import { evaluateRollupGroupingValue } from "./rollup";
 import {
@@ -183,7 +183,7 @@ function displaySummaryValueWithin(
   }
   if (prop.type === "created_time" || prop.type === "last_edited_time") {
     admitRollupValue(value, projection, budget);
-    return outputScalar(formatNotionTimestamp(value), projection, budget);
+    return outputScalar(formatShownTimestamp(value), projection, budget);
   }
   if (prop.type === "formula") {
     admitRollupValue(value, projection, budget);

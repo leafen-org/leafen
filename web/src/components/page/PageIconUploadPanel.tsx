@@ -9,7 +9,7 @@ import { useWaitingNote } from "@/lib/pendingChoice";
 import { uploadWorkspaceFile, type WorkspaceFileTarget } from "@/lib/storage";
 import { uploadRefusalReason } from "@/lib/uploadRefusal";
 import { CustomEmojiPreview, emojiNameOfFile } from "./CustomEmojiAddDialog";
-import { safeExternalPresentationImage } from "./pagePresentation";
+import { readImageLink } from "./pageIconImageLink";
 import { useWorkspaceCustomEmojis } from "./useWorkspaceCustomEmojis";
 import dialog from "./CustomEmojiAddDialog.module.css";
 import styles from "./PageIconPicker.module.css";
@@ -20,7 +20,7 @@ import { PageIconLinkStart, PageIconPickedPhoneActions, pageIconUploadPhone } fr
 type Picked = { file: File; url: string } | { link: string; url: string };
 
 /**
- * The icon picker's "업로드" tab, as Notion's (measured 2026-11-01):
+ * The icon picker's "업로드" tab:
  * "이미지 업로드" with a line offering ⌘+V to paste a picture or a link,
  * "취소"·"저장". A picked or pasted picture shows on white and on black, with
  * "워크스페이스 이모지 라이브러리에 추가" (off to start; on, it asks the
@@ -49,6 +49,9 @@ export function PageIconUploadPanel({ uploadTarget, canUpload, phone = false, on
   // Ten seconds without the server's answer, the panel says so (lib/storage.ts waits).
   const waitingNote = useWaitingNote(saving);
   const [error, setError] = useState("");
+  // A pasted link no picture was read from: two red lines in the hint's place, "저장" off (readImageLink).
+  const [noImage, setNoImage] = useState(false);
+  const reading = useRef<AbortController | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -57,15 +60,33 @@ export function PageIconUploadPanel({ uploadTarget, canUpload, phone = false, on
   const offerLibrary = Boolean(workspaceId && canAdd && onPickCustomEmoji) && !phone;
   const mod = primaryKeyName();
 
-  useEffect(() => () => abortRef.current?.abort(), []);
+  useEffect(() => () => { abortRef.current?.abort(); reading.current?.abort(); }, []);
   useEffect(() => () => { if (picked && "file" in picked) URL.revokeObjectURL(picked.url); }, [picked]);
 
   function pickFile(file?: File | null) {
     if (!canUpload || !file?.type.startsWith("image/")) return false;
+    reading.current?.abort();
     setPicked({ file, url: URL.createObjectURL(file) });
     setName(emojiNameOfFile(file));
     setError("");
+    setNoImage(false);
     return true;
+  }
+
+  // A link is shown as a picked picture once a picture is read from it; until then the tab stays as it was.
+  function pickLink(text: string) {
+    reading.current?.abort();
+    const controller = new AbortController();
+    reading.current = controller;
+    void readImageLink(text, controller.signal).then((link) => {
+      if (controller.signal.aborted) return;
+      reading.current = null;
+      setNoImage(!link);
+      if (!link) return;
+      setPicked({ link, url: link });
+      setName("");
+      setError("");
+    });
   }
 
   // ⌘V anywhere in the tab but a text field takes a picture or a link.
@@ -79,12 +100,10 @@ export function PageIconUploadPanel({ uploadTarget, canUpload, phone = false, on
         event.preventDefault();
         return;
       }
-      const link = safeExternalPresentationImage(event.clipboardData?.getData("text/plain").trim() ?? "");
-      if (!link) return;
+      const text = event.clipboardData?.getData("text/plain").trim() ?? "";
+      if (!text) return;
       event.preventDefault();
-      setPicked({ link, url: link });
-      setName("");
-      setError("");
+      pickLink(text);
     };
     document.addEventListener("paste", onPaste);
     return () => document.removeEventListener("paste", onPaste);
@@ -150,7 +169,7 @@ export function PageIconUploadPanel({ uploadTarget, canUpload, phone = false, on
   ) : null;
 
   const panelClass = phone ? `${styles.uploadPanel} ${pageIconUploadPhone.panel}` : styles.uploadPanel;
-  // A phone's picture is 22px, the plate 50 high (Notion's iPhone, seen 2026-11-29 at 402).
+  // A phone's picture is 22px, the plate 50 high.
   if (!picked && phone) return (
     <div className={panelClass} data-icon-panel>
       {canUpload ? (
@@ -179,7 +198,11 @@ export function PageIconUploadPanel({ uploadTarget, canUpload, phone = false, on
         </div>
       ) : null}
       {fileInput}
-      <div className={styles.uploadHint} data-key-hint>{t(canUpload ? "custom.pasteHint" : "custom.pasteLinkHint", { mod })}</div>
+      {noImage ? (
+        <div className={styles.uploadHint} role="alert" data-refused data-icon-link-refused>
+          {t("custom.link.noImage")}<br />{t("custom.link.pasteAnother", { mod })}
+        </div>
+      ) : <div className={styles.uploadHint} data-key-hint>{t(canUpload ? "custom.pasteHint" : "custom.pasteLinkHint", { mod })}</div>}
       <div className={dialog.actions}>
         <button type="button" className={dialog.cancel} onClick={onCancel}>{t("custom.add.cancel")}</button>
         <button type="button" className={dialog.save} disabled>{t("custom.add.save")}</button>

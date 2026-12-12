@@ -24,7 +24,7 @@
   "archive": "Arhiviraj ekipni prostor",
   "restore": "Obnovi",
   "restoreTeamspace": "Obnovi ekipni prostor",
-  "restoreNoDefault": "Za obnovitev tega ekipnega prostora je potreben privzeti ekipni prostor, ki ni arhiviran.",
+  "restoreNoDefault": "Za obnovitev tega timskega prostora potrebujete privzeti timski prostor, ki ni arhiviran. Najprej v Nastavitve → Timski prostori nastavite drug timski prostor za privzetega, in če ga ni, ga ustvarite.",
   "restoreNotOwner": "Arhivirani ekipni prostor lahko obnovijo le njegovi lastniki",
   "loadMore": "Naloži več",
   "fields": {

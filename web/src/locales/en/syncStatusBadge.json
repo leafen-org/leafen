@@ -69,6 +69,8 @@
   "keptChangeRefused": "The server didn’t accept a change kept on this device, so it was removed from here.",
   "dlpRefusedEdits": "Your organization’s data loss prevention policy blocks a sensitive term in what you wrote, so this page isn’t being saved. Take the term out and it saves; until then it stays only on this device.",
   "dlpRefusedEditsInLine": "Your organization’s data loss prevention policy blocks a sensitive term in the line beginning “{{line}}”, so this page isn’t being saved. Take the term out of that line and it saves; until then it stays only on this device.",
+  "heldNotice": "Not saved · This page has a term your organization blocks",
+  "heldShowNotice": "Show notice",
   "lockRefusedKept": "Changes made here that couldn’t be sent were removed. Copy what you wrote to keep it.",
   "unsavedChanges": "Your change couldn’t be kept on this device and isn’t saved yet. Keep this tab open — it’ll be sent again once the server or this device can take it.",
   "copyRefusedEdits": "Copy",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} edit will sync the next time you’re online. It’s kept on this device.",
     "tipPending_other": "{{count}} edits will sync the next time you’re online. They’re kept on this device.",
     "tipReadOnly": "You’re not connected to the server. Reconnecting…",
-    "retryHint": "Press to try connecting now"
+    "retryHint": "Press to try connecting now",
+    "heldLabel": "Not saved",
+    "heldHint": "Press to see the notice again"
   },
   "offlineMark": {
     "title": "No connection to the server",

@@ -6,7 +6,7 @@ import { inRegionCurrency } from "./databaseStarterRegionCurrency";
 
 export type DatabaseStarterSelection = { templateId: string; features: string[]; views: string[] };
 export type DatabaseStarterAuthor = { id: string; name: string };
-/** A feature: its properties, and its own icon where Notion's chip shows one rather than its first property's type ("chart-line" for progress). */
+/** A feature: its properties, and its own icon where its chip shows one rather than its first property's type ("chart-line" for progress). */
 export type DatabaseStarterFeature = { key: string; name: string; defaultOn: boolean; properties: string[]; icon?: string };
 export type DatabaseStarterViewChoice = { key: string; name: string; defaultOn: boolean; id: string; retainedProperties: string[] };
 export type DatabaseStarterTemplate = {
@@ -14,21 +14,20 @@ export type DatabaseStarterTemplate = {
   features: DatabaseStarterFeature[]; viewChoices: DatabaseStarterViewChoice[];
   properties: GraphProperty[]; views: GraphView[]; rows: GraphRow[];
   previewPropertyIds?: string[];
-  /** A template of Leafen's own, which none of Notion's starters matches: its words take the catalogs' own words first (database_starter_own_defaults.go). */
+  /** A template of Leafen's own, which none of the starters matches: its words take the catalogs' own words first (database_starter_own_defaults.go). */
   own?: boolean;
 };
 // A hidden template (the scoped "Memory" database agents make) isn't offered
 // in the add window.
 export const databaseStarterTemplates = (catalog.templates as unknown as readonly (DatabaseStarterTemplate & { hidden?: boolean })[])
   .filter((template) => !template.hidden);
-// The new database panel's suggestions in Notion's order, meeting notes
-// fourth (seen 2026-11-11).
+// The new database panel's suggestions in this order, meeting notes fourth.
 const SUGGESTED = ["tasks", "projects", "docs", "meetings", "brainstorm"];
 const SUGGESTED_SHOWN = 3;
 
 /**
- * The panel's suggestions as Notion's (seen 2026-11-11): the templates the
- * page already shows go to the end, then three are shown, four when meeting
+ * The panel's suggestions: the templates the page already shows go to the
+ * end, so it suggests what the page lacks, then three are shown, four when meeting
  * notes is the fourth (a page holding projects shows task tracker, docs hub
  * and meeting notes; one holding projects and meeting notes shows task
  * tracker, docs hub and brainstorm). A search finds among them all and shows
@@ -50,8 +49,8 @@ const starterWordKeys = new Map<string, string>();
     else if (value && typeof value === "object") index(value as Record<string, unknown>, `${prefix}${key}.`);
   }
 })(starterWords, "");
-// The words a language says otherwise in Leafen's own templates than in
-// Notion's ("ownWords": the Korean "완료" where the starters keep "Done").
+// The words a language says otherwise in Leafen's own templates than in the
+// starters ("ownWords": the Korean "완료" where the starters keep "Done").
 const ownWordKeys = new Map(Object.entries((starterWords as { ownWords?: Record<string, string> }).ownWords ?? {})
   .map(([key, value]) => [value, `ownWords.${key}`]));
 
@@ -66,9 +65,9 @@ export function defaultDatabaseStarterSelection(template: DatabaseStarterTemplat
 }
 /**
  * The selection a template is made with at once, with no customize window:
- * one with nothing to choose, as Notion's meeting notes is made from the new
- * database panel's suggestion and from its template gallery alike (seen
- * 2026-11-11; task tracker, projects, docs hub and brainstorm open theirs).
+ * one with nothing to choose, as meeting notes is made from the new database
+ * panel's suggestion and from its template gallery alike (task tracker,
+ * projects, docs hub and brainstorm open theirs).
  * Null for a template that opens its window.
  */
 export function databaseStarterMadeAtOnce(template: DatabaseStarterTemplate): DatabaseStarterSelection | null {
@@ -89,7 +88,7 @@ export function databaseStarterProperties(template: DatabaseStarterTemplate, fea
   return inRegionCurrency(template.properties.filter(p => !removed.has(p.id) && (!source || p.dataSourceId === source)), template.own);
 }
 
-/** Notion's customization preview clears disabled feature examples even when
+/** The customization preview clears disabled feature examples even when
  * the current view retains the schema. Applying selected views keeps the data. */
 export function databaseStarterPreviewRows(template: DatabaseStarterTemplate, features: readonly string[], viewId?: string) {
   const removed = new Set(template.features.filter(f => !features.includes(f.key)).flatMap(f => f.properties));

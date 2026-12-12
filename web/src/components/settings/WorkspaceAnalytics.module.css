@@ -1,5 +1,4 @@
-/* Settings tabs (애널리틱스, 보안, 사람), as Notion's (seen 2026-10-27 on
-   사람 and 보안): 28px pills 6px apart, all 14px/500, the chosen one on the
+/* Settings tabs (애널리틱스, 보안, 사람): 28px pills 6px apart, all 14px/500, the chosen one on the
    hover tint in the text color, no rule under them. */
 .tabs {
   display: flex;
@@ -27,12 +26,12 @@
   color: var(--text-default);
 }
 
-/* 사람's other tabs are fainter, as Notion's. */
+/* 사람's other tabs are fainter. */
 .tab[data-people-tab]:not([aria-selected="true"]) {
   color: var(--text-tertiary);
 }
 
-/* A 사람 tab's count stays faint on the chosen tab too, 4px after its name (Notion's, seen 2026-11-11). */
+/* A 사람 tab's count stays faint on the chosen tab too, 4px after its name. */
 .tabCount {
   padding-inline-start: 4px;
   color: var(--text-tertiary);
@@ -53,7 +52,7 @@
   flex: 1 1 180px;
 }
 
-/* The overview and the members tab, as Notion's: "User engagement", its two
+/* The overview and the members tab: "User engagement", its two
    counts side by side, then (overview) the three top lists in a row or
    (members) the active members over time and the table. */
 .overview {

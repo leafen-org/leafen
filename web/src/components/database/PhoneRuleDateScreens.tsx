@@ -7,10 +7,9 @@ import { databaseViewLabels } from "./databaseViewLabels";
 import styles from "./PhoneRuleDateScreens.module.css";
 
 /**
- * A rule's custom day on a screen of its own, from "날짜 선택 ›" (Notion's phone, seen 2026-12-02 on a Galaxy A90 at
- * 411, in Notion's app and in Chrome): the property's name and "완료" at its head, the system's date field in a white
- * band across the screen with its "ⓧ" once it has a day, emptying it there, and the month under it, a day picked
- * there written into the field.
+ * A rule's custom day on a screen of its own, from "날짜 선택 ›": the property's name and "완료" at its head, the
+ * system's date field in a white band across the screen with its "ⓧ" once it has a day, emptying it there, and the
+ * month under it, a day picked there written into the field.
  */
 export function PhoneRuleDayScreen({ property, day, onChange, onClose }: {
   property: DbProperty;

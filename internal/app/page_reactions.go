@@ -10,8 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Emoji reactions on a page itself, as Notion's feed posts take them (seen
-// 2026-10-11): a person reacts with an emoji once and reacting with it again
+// Emoji reactions on a page itself, as feed posts take them: a person
+// reacts with an emoji once and reacting with it again
 // takes it back, as on a comment; the page shows them over its comments,
 // each emoji in its place (comment_reaction_places.go). Anyone who can
 // comment on the page can react, and a reaction moves the page's comment

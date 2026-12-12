@@ -27,8 +27,9 @@ import (
 const blockMoveTurnLook = 40 * time.Millisecond
 
 // blockMoveActiveFenceSQL holds a move's or copy's pages while it runs; the
-// parent copy stays fenced until its child page copies finish as well. One
-// waiting its turn behind another holds nothing yet (blockMoveWaitingSQL):
+// parent copy stays fenced until its child page copies finish as well, and a
+// move with a change to land with until it has made it (blockMoveLandingSQL).
+// One waiting its turn behind another holds nothing yet (blockMoveWaitingSQL):
 // it finds its blocks again as it begins (blockMoveTurnBegins). Held while it
 // waited, its pages took no one's change meanwhile — the page a line put in
 // another page becomes there not even from the move before it, which makes it
@@ -37,13 +38,38 @@ const blockMoveTurnLook = 40 * time.Millisecond
 // server).
 func blockMoveActiveFenceSQL(alias string) string {
 	return `((` + alias + `.[[phase]] NOT IN ('completed','failed') AND NOT ` + blockMoveWaitingSQL(alias) + `) OR (` +
-		alias + `.[[phase]]='completed' AND EXISTS(SELECT 1 FROM {{leafen_page_duplication_jobs}} [[child]] WHERE ` +
+		alias + `.[[phase]]='completed' AND (` + blockMoveLandingSQL(alias) + ` OR ` + blockCopySubPagesUnderWaySQL(alias) + `)))`
+}
+
+// blockMoveLandingSQL is a move whose blocks are all there, still to make the
+// change it lands with (arriveBlockMove): its lines gone from the page they
+// left and not yet pages in the one they went to, nor their links where they
+// stood. Let go before it, a read of either page then showed neither the
+// lines nor their links, a long page's empty for most of a minute, and the
+// lines still text in the other (2026-12-10, NAS-class server: 1,001 lines
+// put in another page, 53 s of 200s of the page with no blocks); held, its
+// pages are read again once it has landed, as they are while it moves. Its own
+// writes then — what it starts as its blocks land (holdBlockMoveLanding), the
+// change it lands with — pass the hold (landBlockMoveWithinItsHold). A move
+// into a database's rows, which puts its blocks in one by one as it lands,
+// each a line or a row all along, holds nothing then (blockMoveRowsLandingSQL).
+func blockMoveLandingSQL(alias string) string {
+	return `EXISTS(SELECT 1 FROM {{leafen_jobs}} [[landingJob]] WHERE [[landingJob]].[[id]]=` + alias + `.[[job_id]]
+		AND [[landingJob]].[[status]]='queued' AND NOT ` + blockMoveRowsLandingSQL(alias, "[[landingJob]]") + `)`
+}
+
+// blockCopySubPagesUnderWaySQL is a finished copy whose sub-pages' copies
+// are still being made.
+func blockCopySubPagesUnderWaySQL(alias string) string {
+	return `EXISTS(SELECT 1 FROM {{leafen_page_duplication_jobs}} [[child]] WHERE ` +
 		partialIndexKey(`[[child]].[[parent_block_copy_job_id]]`, `=`+alias+`.[[job_id]]`) +
-		` AND [[child]].[[phase]] NOT IN ('completed','failed'))))`
+		` AND [[child]].[[phase]] NOT IN ('completed','failed'))`
 }
 
 // blockMoveWaitingSQL is a move or copy not yet begun while one asked before
-// it, alive, shares one of its pages (blockMoveWaitsItsTurn).
+// it shares one of its pages and holds it still: alive, or a finished copy
+// whose sub-pages are still being copied — the turn it waits
+// (blockMoveWaitsItsTurn) and so holds nothing meanwhile.
 func blockMoveWaitingSQL(alias string) string {
 	return `(` + alias + `.[[phase]]='discovering' AND ` + alias + `.[[revision]]=1 AND EXISTS(
 		SELECT 1 FROM {{leafen_block_move_jobs}} [[ahead]] JOIN {{leafen_jobs}} [[aheadBase]] ON [[aheadBase]].[[id]]=[[ahead]].[[job_id]]
@@ -52,14 +78,15 @@ func blockMoveWaitingSQL(alias string) string {
 			AND [[ahead]].[[job_id]]!=` + alias + `.[[job_id]]
 			AND ([[ahead]].[[created_at]]<` + alias + `.[[created_at]]
 				OR ([[ahead]].[[created_at]]=` + alias + `.[[created_at]] AND [[ahead]].[[job_id]]<` + alias + `.[[job_id]]))
-			AND [[aheadBase]].[[status]]='queued' AND [[ahead]].[[phase]]!='failed'
-			AND NOT ` + blockMoveRowsLandingSQL("[[ahead]]", "[[aheadBase]]") + `))`
+			AND (([[aheadBase]].[[status]]='queued' AND [[ahead]].[[phase]]!='failed'
+					AND NOT ` + blockMoveRowsLandingSQL("[[ahead]]", "[[aheadBase]]") + `)
+				OR ([[ahead]].[[phase]]='completed' AND ` + blockCopySubPagesUnderWaySQL("[[ahead]]") + `))))`
 }
 
 // blockMoveRowsLandingSQL is a move into a database's rows putting its blocks
-// in as it lands (block_move_rows.go), which holds no move after it: a line it
-// makes a page takes in the blocks inside it by a move of its own, which the
-// move waits for.
+// in as it lands (block_move_rows.go), which holds no move after it, nor its
+// pages: a line it makes a page takes in the blocks inside it by a move of its
+// own, which the move waits for.
 func blockMoveRowsLandingSQL(move, base string) string {
 	return `(` + move + `.[[phase]]='completed' AND json_extract(` + base + `.[[payload_json]],'$.rows') IS NOT NULL)`
 }

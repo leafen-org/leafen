@@ -20,16 +20,13 @@ export type RowPagePhoneChoices = {
 };
 
 /**
- * A property's menu on a database page on a phone, as Notion's sheet (seen
- * 2026-11-11 at 402pt in iOS Safari): half the screen high under the
- * property's name, its rows in white groups — "이름 바꾸기", "속성 편집",
+ * A property's menu on a database page on a phone: half the screen high
+ * under the property's name, its rows in white groups — "이름 바꾸기", "속성 편집",
  * "댓글"; "속성 표시 여부 ›", "속성 복제", "속성 삭제"; "레이아웃 사용자 지정".
- * "이름 바꾸기" and "속성 편집" turn the same sheet into the property's
- * settings, "속성 편집", its name not focused: as high as the menu was —
- * half the screen, or whole where the menu was pushed up — with no "‹", the
- * shade or a drag closing it all (Notion's, seen 2026-11-14 at 402pt for a
- * number, a select, a relation and a new text property: one sheet at 367 of
- * 714, 10 once pushed up). A row with "›" opens its choices over it.
+ * "이름 바꾸기" and "속성 편집" turn the same sheet into the property's settings,
+ * "속성 편집", its name not focused: as high as the menu was — half the screen,
+ * or whole where the menu was pushed up — with no "‹", the shade or a drag
+ * closing it all. A row with "›" opens its choices over it.
  */
 export function RowPagePropertyPhoneSheet({ propertyId, title, settingsTitle, size = "half", rows, choices, settings, settingsOpen, onSettings, onClose }: {
   propertyId: string;

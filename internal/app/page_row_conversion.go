@@ -14,7 +14,7 @@ import (
 )
 
 // A database page becomes a page, or a page a database page, by changing the
-// parent of its one record, as in Notion: its ID, body, sub-pages, databases,
+// parent of its one record: its ID, body, sub-pages, databases,
 // shares and favorites stay. The page holding the database records the change
 // as one graph change in which its database lets the row go or takes it; the
 // record's parent changes first, so the row's triggers keep what the record
@@ -69,6 +69,7 @@ func (p *pocketBaseYgoPersistence) convertDatabaseRowToPageRecord(
 	var authority databaseRowPageAuthority
 	var pairWork []databaseRelationPairWork
 	var along wikiRowsLeaving // a wiki's pages under it (page_row_conversion_wiki.go)
+	var from pagePlace        // its place before it leaves, which the pages under it shared (placeDatabasePageLeft)
 	defer func() { *authorityOut = authority }()
 	return p.applyContentGraphMutationContext(ctx, request.PrincipalID, request.ContainerPageID,
 		graphMutationInput{MutationID: request.MutationID},
@@ -107,12 +108,17 @@ func (p *pocketBaseYgoPersistence) convertDatabaseRowToPageRecord(
 				} else if err := takeRowOutOfTrashToMove(txApp, request, &authority); err != nil {
 					return contentGraphMutationPreparation{}, err
 				}
+				places, err := pagePlacesOf(txApp, []string{authority.RowID})
+				if err != nil {
+					return contentGraphMutationPreparation{}, err
+				}
+				from = places[authority.RowID]
 				noteDatabaseRowsMoving(txApp, authority.WorkspaceID, authority.RowID)
 				operations, err := planDatabaseRowLeave(txApp, authority, &along, &pairWork)
 				return contentGraphMutationPreparation{Operations: operations}, err
 			},
 			BeforeApplyOperations: func(txApp core.App, _ pageAuthorization, _ *crdt.Doc, _ []graphOperation) error {
-				// Its values wait for it, as Notion's do (database_row_kept_values.go).
+				// Its values wait for it (database_row_kept_values.go).
 				if err := keepDatabaseRowPageValues(txApp, authority); err != nil {
 					return err
 				}
@@ -137,7 +143,7 @@ func (p *pocketBaseYgoPersistence) convertDatabaseRowToPageRecord(
 						return err
 					}
 				}
-				if err := placeDatabasePageLeft(txApp, request, authority); err != nil {
+				if err := placeDatabasePageLeft(txApp, request, authority, from); err != nil {
 					return err
 				}
 				page, err := txApp.FindRecordById(pagesCollection, authority.RowID)
@@ -236,8 +242,8 @@ type pageToDatabaseRowRequest struct {
 	// ContainerPageID is the page holding the data source.
 	ContainerPageID string
 	// First puts the row before the source's first row, as a block moved
-	// into the database is put; a page moved in goes after its last row,
-	// as in Notion (seen 2026-11-10). Imported is the page an import of the
+	// into the database is put; a page moved in goes after its last row. Imported
+	// is the page an import of the
 	// mover's made to be the row, judged by the database (authorizePageToBeRow).
 	// MadeFromBlock is a page a block move made where its block stood, going
 	// in as that block: its leaving was asked as the blocks' (blockMoveRows.admit).
@@ -246,7 +252,7 @@ type pageToDatabaseRowRequest struct {
 	// as a cut row's paste taken back by ⌘Z (page_row_into_database_place.go).
 	Position string
 	// Checked is a to-do's check, which the row keeps in the source's
-	// checkbox property Notion names for it (page_row_todo_check.go); it is
+	// checkbox property named for it (page_row_todo_check.go); it is
 	// made, as CheckedPropertyID when one is given, when the source has none.
 	Checked           *bool
 	CheckedPropertyID string
@@ -341,8 +347,8 @@ func (p *pocketBaseYgoPersistence) convertPageToDatabaseRow(
 					return err
 				}
 				// The page and the pages under it take the database's place, its mover keeping their full access.
-				if err := movePageTreeToPlace(
-					txApp, page.Workspace.OwnerID, page.Workspace.WorkspaceID, record.Id, pagePlaceOf(container.Page),
+				if err := movePageTreeToPlace(txApp, request.PrincipalID, page.Workspace.OwnerID, page.Workspace.WorkspaceID,
+					record.Id, pagePlaceOf(record), pagePlaceOf(container.Page),
 				); err != nil {
 					return err
 				} else if err := keepMoverFullAccess(txApp, request.PrincipalID, page.Workspace.WorkspaceID, record.Id, moverHeld, time.Now().UnixMilli()); err != nil {

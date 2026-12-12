@@ -1,4 +1,5 @@
 import type { SettingsWindowState } from "./settingsWindowModel";
+import { openServerAdmin, serverAdminAddress } from "@/components/serverAdmin/serverAdminModel";
 
 const SETTINGS_WINDOW_REQUEST = "leafen:settings-window-request";
 
@@ -8,10 +9,16 @@ const SETTINGS_WINDOW_REQUEST = "leafen:settings-window-request";
  * the address and gives focus back to what opened it when it closes, as
  * the sidebar's settings do, not a trip to a settings address and back. An
  * opener its screen draws again as the window closes (the app's state read
- * again) carries `data-focus-return`, so the focus finds the new one.
+ * again) carries `data-focus-return`, so the focus finds the new one. A section of
+ * the server management page — a notice's "백업 켜기", an app's "앱 열기" —
+ * opens that page there instead, from the pages and from the page itself.
  */
 export function requestSettingsWindow(state: SettingsWindowState) {
   if (typeof window === "undefined") return;
+  if (serverAdminAddress(state)) {
+    openServerAdmin(state);
+    return;
+  }
   window.dispatchEvent(new CustomEvent<SettingsWindowState>(SETTINGS_WINDOW_REQUEST, { detail: state }));
 }
 

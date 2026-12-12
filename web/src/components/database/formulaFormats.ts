@@ -139,10 +139,9 @@ export function formatFormulaDate(moment: FormulaMoment, layout: string, locale:
   return result;
 }
 
-// A currency formatNumber() writes in: its code, its sign as Notion writes
-// it, and its usual decimals. Yen, won and dong without given decimals
-// round halves up, as Notion rounds them. The server keeps the same table
-// (database_formula_formats.go).
+// A currency formatNumber() writes in: its code, its sign and its usual
+// decimals. Yen, won and dong without given decimals round halves up. The
+// server keeps the same table (database_formula_formats.go).
 type Currency = { code: string; prefix: string; decimals: number; roundsUp?: boolean };
 
 const CURRENCY_FORMATS: Record<string, Currency> = {
@@ -215,11 +214,10 @@ function roundDigits(whole: string, fraction: string, digits: number) {
   return digits > 0 ? `${text.slice(0, text.length - digits)}.${text.slice(text.length - digits)}` : text;
 }
 
-// byteSize writes a number of bytes as Notion's formatNumber does (seen
-// 2026-11-08): in the largest unit its size reaches, by steps of 1024
-// (KiB … YiB) or 1000 (KB … YB), with at most two decimals or the given ones
-// and no trailing zeros or thousands separators: 1536 is "1.5 KiB" or
-// "1.54 KB", 1023 is "1023 B", -2048 is "-2 KiB".
+// byteSize writes a number of bytes: in the largest unit its size reaches,
+// by steps of 1024 (KiB … YiB) or 1000 (KB … YB), with at most two decimals
+// or the given ones and no trailing zeros or thousands separators: 1536 is
+// "1.5 KiB" or "1.54 KB", 1023 is "1023 B", -2048 is "-2 KiB".
 function byteSize(value: number, binary: boolean, digits: number) {
   if (!Number.isFinite(value)) return "";
   const base = binary ? 1024 : 1000;
@@ -234,18 +232,18 @@ function byteSize(value: number, binary: boolean, digits: number) {
   return `${value < 0 ? "-" : ""}${text} ${units[unit]}`;
 }
 
-// formatNumber(number, format, decimals) writes a number as Notion does:
-// plainly ("number"), with thousands separators ("number_with_commas",
-// "commas", or no format), as a percent, or in a currency named by its
-// Notion format name or its code, in any case, or as a byte size; a format
-// it doesn't know writes nothing. Decimals are a whole number from 0, at most
-// 12 (more writes 12, as Notion's, seen 2026-11-08), else unused, and a
-// currency without them has its usual decimals. A number rounds halves away
-// from zero as its shortest decimal form writes it.
+// formatNumber(number, format, decimals) writes a number: plainly
+// ("number"), with thousands separators ("number_with_commas", "commas", or
+// no format), as a percent, or in a currency named by its API format name
+// or its code, in any case, or as a byte size; a format it doesn't know
+// writes nothing. Decimals are a whole number from 0, at most 12 (more
+// writes 12), else unused, and a currency without them has its usual
+// decimals. A number rounds halves away from zero as its shortest decimal
+// form writes it.
 export function formatNumberValue(args: FormulaValue[], language: string) {
   const value = finiteNumber(args[0] ?? null);
   let format = args.length > 1 ? toText(args[1]).toLowerCase() : "number_with_commas";
-  // "humanize" is short in the viewer's language: 1.2B, 12억, as Notion's (seen 2026-11-04).
+  // "humanize" is short in the viewer's language: 1.2B, 12억.
   if (format === "humanize") return Number.isFinite(value) ? new Intl.NumberFormat(language, { notation: "compact" }).format(value) : "";
   const given = args.length > 2 ? finiteNumber(args[2]) : -1;
   const digits = Number.isInteger(given) && given >= 0 ? Math.min(given, 12) : -1;
@@ -253,7 +251,7 @@ export function formatNumberValue(args: FormulaValue[], language: string) {
   const currency = CURRENCIES.get(format);
   if (format === "commas") format = "number_with_commas";
   else if (currency) format = "currency";
-  // A format it doesn't know fails the formula, as Notion's (seen 2026-11-14: formatNumber(1, "foo")).
+  // A format it doesn't know fails the formula.
   else if (format !== "number" && format !== "number_with_commas" && format !== "percent") throw new FormulaRunError("numberFormat", { format: toText(args[1]) });
   const sign = value < 0 ? "-" : "";
   const shift = format === "percent" ? 2 : 0;

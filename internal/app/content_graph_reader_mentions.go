@@ -20,9 +20,8 @@ import (
 // (public_content_mentions.go). A page link or sub-page block naming a
 // page closed to them keeps neither the page's title nor its icon, only the
 // "pageLinkUnavailable" mark: a page link then reads "사용 권한 없음" by the
-// crossed-out eye, and a sub-page isn't drawn, as in Notion (seen
-// 2026-11-09 for a guest; 2026-12-03 for a member and for an owner who took
-// themselves off the sub-page).
+// crossed-out eye, and a sub-page isn't drawn — for a guest, a member and
+// an owner who took themselves off the sub-page alike.
 
 // The block content fields holding spans, and those holding a table row's
 // cells of spans.
@@ -67,9 +66,8 @@ func graphItemsAsRead(app core.App, readerID string, items []graphReadItem) []gr
 }
 
 // graphNameAsRead reads a database's name or description, or a linked
-// database's own name, as its reader reads it, as Notion's database name
-// reads (seen 2026-11-10: "사용 권한 없음" by the crossed-out eye to a guest
-// the mentioned page is closed to): a mention in its spans they can't open
+// database's own name, as its reader reads it ("사용 권한 없음" by the
+// crossed-out eye to a guest the mentioned page is closed to): a mention in its spans they can't open
 // in marks, and its words, while the spans spell them, again from the spans.
 func graphNameAsRead(value map[string]any, wordsKey, spansKey string, closer func() searchMentionCloser) {
 	spans, ok := value[spansKey].([]any)

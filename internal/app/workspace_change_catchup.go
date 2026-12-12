@@ -34,7 +34,7 @@ type workspaceChangeSnapshot struct {
 	AccountEmailRevision      string `db:"-" json:"accountEmailRevision"`
 	// WorkspaceSetRevision names the workspaces the person belongs to, so a
 	// workspace they are added to reaches a screen already open, whose
-	// workspace menu then lists it without a reload, as Notion's does.
+	// workspace menu then lists it without a reload.
 	WorkspaceSetRevision string `db:"-" json:"workspaceSetRevision"`
 	// AccessRevision is the server's access revision (ygo_access_revision_schema.go):
 	// a page's sharing, a membership or a page's place changed somewhere. It
@@ -321,12 +321,12 @@ func loadWorkspaceChangeSnapshotRows(
 		return nil, err
 	}
 	// An address a workspace trusts opens its shares there (account_email_workspace_trust.go).
-	trusted, err := accountTrustedEmailKeys(app, user.Id)
+	trusted, err := accountTrustedEmailsDigest(app, user.Id)
 	if err != nil {
 		return nil, err
 	}
-	if len(trusted) > 0 {
-		addresses = append(addresses, trusted...)
+	if trusted != "" {
+		addresses = append(addresses, trusted)
 	}
 	emailRevision := hashAuthMFAValue(user.Email() + "\x00" + strings.Join(addresses, "\x00"))
 	setRevision, err := workspaceSetRevision(app, user.Id)

@@ -1,7 +1,6 @@
 /* A bar's days marked on the dates over the bars (TimelineRangePill): under
    the dates, level with today's 22px circle, 3px down their 32px line; its
-   dates in words over the dates they hide (Notion's, seen 2026-11-15: 16 gone
-   under "11월 17일"). */
+   dates in words over the dates they hide. */
 .layer {
   position: absolute;
   inset: 0;

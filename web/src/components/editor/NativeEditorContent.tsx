@@ -20,8 +20,8 @@ import { listenOnceReached } from "./nodeViewListenersOnReach";
 //
 // A long page opening drew all its views in one task, a second with the
 // screen still. The views it opens with are drawn from the top, the first
-// screenful at once and the rest a part a frame, as Notion fills a long
-// page; the document holds every block meanwhile. Views made after (a typed
+// screenful at once and the rest a part a frame, as a long page fills; the
+// document holds every block meanwhile. Views made after (a typed
 // block, a paste) are drawn at once, but as many as a page's opening, made
 // at once — a long toggle opened — are drawn as it is.
 

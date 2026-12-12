@@ -15,8 +15,8 @@ export function shareDatabaseOf(page: SharePage) {
 }
 
 /**
- * What a share window shares: its page, or the database of it opened on its own, which has its own sharing as
- * Notion's (database_share_window.go) — its people, its page's as one row, how its page is open.
+ * What a share window shares: its page, or the database of it opened on its own, which has its own sharing
+ * (database_share_window.go) — its people, its page's as one row, how its page is open.
  */
 export function shareSubjectOf(page: SharePage) {
   const database = shareDatabaseOf(page);
@@ -26,10 +26,7 @@ export function shareSubjectOf(page: SharePage) {
 /**
  * Whose rules a share window reads in "고급". A database's page reads its own. A page holding an inline database
  * reads none of the database's, and that database opened on its own ("전체 페이지로 열기") reads the database's
- * alone — its page-level and property rules, "새 규칙 추가" with them, and their count beside "고급" — as Notion's
- * (seen 2026-12-02 in a Business workspace by its owner, in two tabs at two times: the page's "고급" held only who
- * may give agents access, no count beside it, a rule on its database given or not; the database's held both rule
- * sections and counted the rule given there). The server keeps a database's rules by the page holding it and
+ * alone — its page-level and property rules, "새 규칙 추가" with them, and their count beside "고급". The server keeps a database's rules by the page holding it and
  * reads them narrowed to the database (database_page_rules_scope.go); its count is read as the window opens.
  */
 export function useShareRules(session: Session, page: SharePage, state: PublicMutationState | null,

@@ -67,17 +67,17 @@ type SelectionToolbarViewProps = {
   /** Text outside blocks, such as a database cell, can't turn into a block
    * or take a comment. */
   blockActions?: boolean;
-  /** A database cell's text takes a comment all the same, as Notion's (seen 2026-10-31). */
+  /** A database cell's text takes a comment all the same. */
   commentAction?: boolean;
   /** Whether turning the block into another type is offered. */
   turnIntoAvailable?: boolean;
   /** Words chosen across several blocks: their types' row and its list for
    * that many blocks, though they take no block's own actions. */
   severalBlocks?: { count: number; mixed: boolean };
-  /** The inline equation shown but greyed, as Notion's across blocks. */
+  /** The inline equation shown but greyed, as across blocks. */
   inertEquation?: boolean;
   /** Gives the text the focus back, its words still chosen: Escape in the
-   * link picker does, the picker staying open, as Notion's (seen 2026-11-09). */
+   * link picker does, the picker staying open. */
   focusText?: () => void;
   copyCurrentLink: () => Promise<void>;
   currentLinkUrl: string;
@@ -91,7 +91,7 @@ type SelectionToolbarViewProps = {
   linkValue: string;
   /** Makes the selected text an inline equation and edits it; not offered when left out. */
   makeEquation?: () => void;
-  /** A greyed "⋯", as Notion's bar shows in a database's text (seen 2026-10-30). */
+  /** A greyed "⋯", as the bar shows in a database's text. */
   inertMore?: boolean;
   /** Opens the menu of the block the text is in, at the press; not offered when left out. */
   openBlockMenu?: (event: ReactMouseEvent<HTMLButtonElement>) => void;
@@ -114,12 +114,12 @@ type SelectionToolbarViewProps = {
   dismissToolbar: () => void;
   linkReturnFocusRef?: RefObject<HTMLElement | null>;
   selectLinkOnOpen?: boolean;
-  /** "row": one row of marks over the selection, as Notion's comment box
-   * shows (seen 2026-10-15), rather than the page's panel below it. */
+  /** "row": one row of marks over the selection, as a comment box shows it,
+   * rather than the page's panel below it. */
   layout?: "panel" | "row";
   /** The page the text is in, which the panel keeps to; the window without it. */
   page?: SelectionToolbarPage;
-  /** Only its link box shows, as ⌘K opens it in a database's name, which has no bar (Notion's, seen 2026-11-09). */
+  /** Only its link box shows, as ⌘K opens it in a database's name, which has no bar. */
   linkOnly?: boolean;
 };
 
@@ -128,28 +128,23 @@ type SelectionToolbarViewProps = {
  * left where the screen reads from the right —, and the text, whose scrolling places the panel again. */
 export type SelectionToolbarPage = { column: number; right: number; top: number; owner?: Element };
 
-// Notion's toolbar is a panel below the end of the selected text: the
+// The toolbar is a panel below the end of the selected text: the
 // block's type, then rows of marks, then comment and suggesting.
 const TOOLBAR_WIDTH = 192;
 // The panel's top left is 16px right of and below the selection's end;
-// below, it keeps 12px over the window's foot, by its own height (seen
-// 2026-11-09 at 1054×771: the 150px panel of a page's text or of code under
-// words ending at 592, over them from 593). Notion's page panel adds AI rows
-// only while its workspace has AI answers left — 317px with four, 191 with
-// "AI로 편집하기" alone, then none and 150 (seen 2026-11-09), choosing its
-// side by whichever it draws; this one has none (approved difference), as
-// Notion's last.
+// below, it keeps 12px over the window's foot, by its own height (the 150px
+// panel of a page's text or of code under words ending at 592 in a 771-high
+// window goes over them from 593). It has no AI rows.
 const PANEL_OFFSET = 16, PANEL_FOOT = 12;
-// Over the text, Notion's panel sits in a 16px frame that it measures while
-// opening at 98% of its size (popoverAppear.ts "panel"), so its foot comes 16px over the words less 2%
-// of the frame (seen 2026-11-09 at 1054×715, double-click or keys, one block
-// or several: 11.5 for its 191px panel, 12.4 for code's 150px; 9 for the
-// 317px one before) — 12.4 for this one's 150px.
+// Over the text, the panel sits in a 16px frame measured while it opens at
+// 98% of its size (popoverAppear.ts "panel"), so its foot comes 16px over the words less 2%
+// of the frame (at 1054×715, double-click or keys, one block or several: 11.5
+// for a 191px panel, 12.4 for code's 150px; 9 for the 317px one before) —
+// 12.4 for this one's 150px.
 const PANEL_OPENING_SCALE = 0.98;
 
 /**
- * The panel's place, as Notion's (read and seen 2026-11-09, 768×723 and
- * 1054×771): 16px right of the farthest end of the chosen lines and 16px
+ * The panel's place: 16px right of the farthest end of the chosen lines and 16px
  * under their foot; over them, its foot 16px over their top less 2% of its
  * frame (PANEL_OPENING_SCALE), when the room under them is short of the
  * panel and the 16px over and 12px under it (not above the page's top); against the column's right edge, 16px in, when the
@@ -180,26 +175,25 @@ function placePanel(rect: DOMRect, size: PopoverSize, viewport: PopoverViewport,
   return placeAtPoint({ x, y, contextElement: page?.owner }, size, viewport, { appear: "panel" });
 }
 
-// Notion's color menu is a 190px grid of 30px swatches, five to a row (seen 2026-10-08).
+// The color menu is a 190px grid of 30px swatches, five to a row.
 const COLOR_MENU_WIDTH = 190;
 const COLOR_MENU_MAX_HEIGHT = 430;
-// Notion's link picker is 330px, dropping from its button (seen 2026-10-08).
+// The link picker is 330px, dropping from its button.
 const LINK_MENU_WIDTH = 330;
 const TURN_MENU_WIDTH = 220;
-// The turn menu lists what the block menu's "전환" does for one block, as
-// Notion's selection menu does (seen 2026-10-31), but a synced block; for
-// several, what it does for several, a synced block and columns among them
-// (seen 2026-11-09).
+// The turn menu lists what the block menu's "전환" does for one block but a
+// synced block; for several, what it does for several, a synced block and
+// columns among them.
 const TURN_CHOICES = blockTurnChoices(1).filter((choice) => choice.type !== "synced_block");
 const turnChoicesFor = (count: number) => count > 1 ? blockTurnChoices(count) : TURN_CHOICES;
 // It sits against its button's right edge, centred on it and at most 70% of
-// the window tall, 12px from the window's edges (seen 2026-10-31), fading in as a list beside a row does (popoverAppear.ts).
+// the window tall, 12px from the window's edges, fading in as a list beside a row does (popoverAppear.ts).
 const placeTurnMenu = (button: PopoverRect, viewport: PopoverViewport): PopoverRequest => ({
   anchor: button, placement: "right", gap: 0, options: { cap: Math.round(viewport.height * 0.7), appear: "fade" } });
 // The pointer opens the list 300ms after it comes onto the type's row and
 // closes it 200ms after it leaves the row and the list, however the list was
 // opened; a press on the row leaves it open. The panel's other buttons open
-// on a press alone (Notion's, seen 2026-11-13 at 1440×723).
+// on a press alone.
 const TURN_HOVER_OPEN_MS = 300, TURN_HOVER_CLOSE_MS = 200;
 
 export function SelectionToolbarView(props: SelectionToolbarViewProps) {
@@ -228,13 +222,12 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
     ? placeCommentRow(rect, size, viewport)
     : placePanel(rect, size, viewport, page, outside), [rect, row, page?.column, page?.right, page?.top], undefined, {
       kind: "toolbar", onEscape: () => { escaped.current = true; dismissToolbar(); }, onOutsidePress: dismissToolbar,
-      inside: () => [selectionOwnerRef.current], returnFocusRef: selectionOwnerRef,
+      inside: () => [selectionOwnerRef.current], returnFocusRef: selectionOwnerRef, handlesUnder: Boolean(severalBlocks),
       shouldRestoreFocus: () => escaped.current,
     });
-  // As Notion's, the color menu drops from its "A" button, over the toolbar below it. While it or the turn list is open
+  // The color menu drops from its "A" button, over the toolbar below it. While it or the turn list is open
   // the page beside them still takes the wheel — they stand where they opened as the toolbar follows the words
-  // (useOpenerAtOpen) —, and a press there closes them and goes on — on another line's words it puts the caret there
-  // (Notion, Chrome 1440, two tabs 2026-11-16, judged by one letter typed after the press).
+  // (useOpenerAtOpen) —, and a press there closes them and goes on — on another line's words it puts the caret there.
   const colorOpener = useOpenerAtOpen(colorsOpen, colorButtonRef), turnOpener = useOpenerAtOpen(turnOpen, turnButtonRef, toolbarRef);
   const colorMenu = usePopoverPlacement(colorMenuRef, colorsOpen ? (size, viewport) => placeAround(
     colorOpener()!, size, viewport, { gap: 4, cap: COLOR_MENU_MAX_HEIGHT }) : null,
@@ -250,12 +243,11 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
     turnOpener()!, viewport) : null,
     [turnOpen, toolbarPlace], undefined, { kind: "toolbar", onEscape: () => closeTurn(false), onOutsidePress: dismissToolbar,
       inside, followsText: false, returnFocusRef: turnButtonRef, pressGoesOn: true });
-  // From ⌘K it opens in the middle under the selected text and the toolbar already shown stays behind it, as Notion's
-  // (seen 2026-11-08 after a double-click; with no toolbar shown, ⌘K adds none); from its button, under the button —
-  // over it in a comment box's row, leaving the box in sight (seen 2026-11-13). Escape in its field gives the chosen words
-  // the focus back, the picker staying, and the next closes it (seen 2026-11-09). While it is open the page, its words
-  // too, takes no wheel or press: a press there closes it alone, the words still chosen and the toolbar back, as Notion's
-  // (seen 2026-11-15 and 2026-11-16 at 1440: the wheel over the words and beside them left the page where it was).
+  // From ⌘K it opens in the middle under the selected text and the toolbar already shown stays behind it (with no
+  // toolbar shown, ⌘K adds none); from its button, under the button — over it in a comment box's row, leaving the box
+  // in sight. Escape in its field gives the chosen words the focus back, the picker staying, and the next closes it.
+  // While it is open the page, its words too, takes no wheel or press: a press there closes it alone, the words
+  // still chosen and the toolbar back; the wheel over the words and beside them leaves the page where it was.
   const [linkLeft, setLinkLeft] = useState(false);
   if (!linkOpen && linkLeft) setLinkLeft(false);
   const linkMenu = usePopoverPlacement(toolbarLinkMenuRef, linkOpen ? (size, viewport) => linkAtText
@@ -302,7 +294,7 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
   }, [colorsOpen]);
   const colorItems = [...recent.map((choice) => ({ ...choice, key: `recent:${choice.token}` })),
     ...[...TEXT_COLORS, ...BACKGROUND_COLORS].map((choice) => ({ ...choice, key: choice.token }))];
-  // As Notion's, the text's own color and its background are each marked:
+  // The text's own color and its background are each marked:
   // a text holding no color of a kind marks that kind's default.
   const colorChecked = (token: string) => token.endsWith("_background")
     ? activeBackground !== "mixed" && token === activeBackground
@@ -326,7 +318,7 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
     </>
   );
   const activeTurn = TURN_OPTIONS.find((option) => option.type === activeType);
-  // The button names a toggle heading as its heading, as Notion's (seen 2026-10-31).
+  // The button names a toggle heading as its heading.
   const headingType = activeType?.startsWith("toggle_heading_") ? activeType.slice("toggle_".length) : null;
   const shownTurn = activeTurn ?? TURN_OPTIONS.find((option) => option.type === headingType) ?? TURN_OPTIONS[0];
   const activeColorLabel = activeColor === "mixed"
@@ -343,7 +335,7 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
     strikethrough: t("selectionToolbar:marks.strikethrough"),
     code: t("selectionToolbar:marks.code"), link: t("selectionToolbar:marks.link"),
   };
-  // Each tip as Notion's text menu has it, its shortcut under it (seen 2026-10-28).
+  // Each tip as the text menu has it, its shortcut under it.
   const markTips: Record<Exclude<SelectionToolbarMark, "link">, [string, string]> = {
     bold: [t("selectionToolbar:tips.bold"), shortcutTipKeys("bold")],
     italic: [t("selectionToolbar:tips.italic"), shortcutTipKeys("italic")],
@@ -351,8 +343,7 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
     strikethrough: [t("selectionToolbar:tips.strikethrough"), shortcutTipKeys("strikethrough")],
     code: [t("selectionToolbar:tips.code"), shortcutTipKeys("inlineCode")],
   };
-  // Each mark is a 20px glyph, as Notion's panel draws them (seen
-  // 2026-10-31); a 16px one in a comment box's row (seen 2026-11-13).
+  // Each mark is a 20px glyph; a 16px one in a comment box's row.
   const glyph = row ? "small" : "regular";
   const markButton = (mark: Exclude<SelectionToolbarMark, "link">, Glyph: typeof BoldIcon) => (
     <button type="button" key={mark} className={styles.tbBtn}
@@ -371,7 +362,7 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
     </button>
   );
   // A comment box's row draws its link as 🔗▾, the whole of it opening the
-  // link picker, as Notion's (seen 2026-11-13).
+  // link picker.
   const linkButton = (
     <button type="button" ref={linkButtonRef} className={`${styles.tbBtn} ${styles.tbLinkBtn}`}
       aria-label={t("selectionToolbar:marks.link")} aria-haspopup="dialog" aria-expanded={linkOpen}
@@ -443,7 +434,7 @@ export function SelectionToolbarView(props: SelectionToolbarViewProps) {
           aria-label={t("selectionToolbar:comment.label")} onClick={commentSelection} title={t("selectionToolbar:comment.label")}>
           <CommentIcon size="regular" aria-hidden="true" /><span>{t("selectionToolbar:comment.label")}</span>
         </button>}
-        {/* The reaction sits by the suggesting pencil, as Notion's (seen 2026-10-31). */}
+        {/* The reaction sits by the suggesting pencil. */}
         <span className={styles.tbSpacer} />
         {reactToSelection && <button type="button" className={styles.tbBtn}
           aria-label={t("selectionToolbar:reaction")} title={t("selectionToolbar:tips.reaction")}

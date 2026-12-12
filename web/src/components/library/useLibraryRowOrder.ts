@@ -13,14 +13,13 @@ import type { Page } from "@/types";
 import type { LibraryPageActions } from "./LibrarySelectionBar";
 
 /**
- * The favorites' and the private pages' rows put in order by hand, as
- * Notion's library (seen 2026-11-14 and 2026-11-16 at 1440): each top row's
+ * The favorites' and the private pages' rows put in order by hand: each top row's
  * handle in the gutter drags it, a blue line where it lands, and "즐겨찾기
  * 상단으로 이동" or "개인 페이지 상단으로 이동" puts the chosen rows first.
  * The favorites' order is the sidebar's (its favoriteOrder), so both follow
  * a move; the private pages' is their own order by hand, the sidebar's
  * "수동". A view sorted (the private pages by last edit, at first) asks
- * first, as Notion's: "수동 정렬로 변경하시겠어요?" — yes takes the order
+ * first: "수동 정렬로 변경하시겠어요?" — yes takes the order
  * shown as the order by hand, drops the sort and then moves the row; no
  * leaves both. Rows opened under others don't move here. A database a
  * page's body holds among the favorites moves by its own key in the order.
@@ -44,7 +43,7 @@ export function useLibraryRowOrder({ view, sidebar, favorites, privatePages, sho
     sidebar.layout.favoriteOrder);
 
   // A page put at a position; one placed only to keep the order shown keeps
-  // who edited it last and when (keepLastEdit), as Notion's.
+  // who edited it last and when (keepLastEdit).
   function place(page: Page, position: number, keepLastEdit = false) {
     if (page.position === position) return;
     void Promise.resolve(actions.changePageMetadata(page, { parentId: page.parentId ?? "", position, ...(keepLastEdit ? { keepLastEdit } : {}) },
@@ -88,8 +87,7 @@ export function useLibraryRowOrder({ view, sidebar, favorites, privatePages, sho
   });
 
   // The chosen rows first, in the order they show. A sorted view asks
-  // first, as Notion's "개인 페이지 상단으로 이동" does (seen 2026-11-16 at
-  // 1440): the sidebar's question before a sorted section turns to "수동"
+  // first: the sidebar's question before a sorted section turns to "수동"
   // (confirmManualOrder), a red "수동으로 전환" and "취소".
   function moveToTop(chosen: readonly Page[]) {
     const ids = new Set(chosen.map((page) => page.id));

@@ -106,10 +106,9 @@ export function useViewMountRowMenu({
       ];
     };
   }, [readOnly, session, source.id, workspaceId]);
-  // "내 작업" opens its rows itself and reads no row page here (no
-  // `service`), yet each is a page of its own database: its menu acts on it
-  // as any row's, as Notion's (seen 2026-11-15: 즐겨찾기 … 휴지통, 최종 편집),
-  // and the list reads its tasks again after.
+  // "내 작업" opens its rows itself and reads no row page here (no `service`),
+  // yet each is a page of its own database: its menu acts on it as any
+  // row's, and the list reads its tasks again after.
   const tasks = listOnly === "tasks";
   // People's rows are pages too, opened as profiles (databasePagelessRows.ts).
   const pageless = useContext(DatabasePagelessRowsContext);
@@ -177,7 +176,7 @@ export function useViewMountRowMenu({
     viewRowPage,
     // Its own source's rows are where that source is; rows another source lent the list wait for their page's read.
     rowPlace: (row) => row.dataSourceId === source.id ? { workspaceId, containerPageId: source.pageId ?? pageId } : undefined,
-    // "내 작업"'s menu has no 보관, as Notion's (seen 2026-11-15).
+    // "내 작업"'s menu has no 보관.
     onArchive: pageMenuWritable && !tasks && archives ? async (rowId, archived) => { await setRowArchived(rowId, archived); } : undefined,
     notifications: session ? (rowId) => ({
       read: (signal) => api.readDatabaseRowNotificationPreference(session, rowId, signal),

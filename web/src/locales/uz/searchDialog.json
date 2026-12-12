@@ -47,7 +47,9 @@
     "remove": "Olib tashlash",
     "clearChosen": "Tozalash",
     "noPages": "Natija yo‘q",
-    "unchoose": "{{name}}ni olib tashlash"
+    "unchoose": "{{name}}ni olib tashlash",
+    "sheet": "Filtrlar",
+    "sortBy": "Saralash"
   },
   "date": {
     "today": "Bugun",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Yangi varaqda ochish",
-    "copyLink": "Havolani nusxalash",
     "commandSearch": "Buyruq qidiruvi",
     "commandSearchEdit": "Tezkor tugmani tahrirlash uchun bosing",
     "commandSearchTipHeader": "Istalgan joyda qidiruv",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Natija yo‘q",
-    "inTrash": "Ba’zi natijalar o‘chirilgan sahifalarda bo‘lishi mumkin",
+    "inTrash": "Izlayotgan narsangiz o‘chirilgan sahifalarda bo‘lishi mumkin",
     "searchTrash": "O‘chirilgan sahifalardan qidirish"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "Ma’lumotlar bazasi",
     "databasePage": "Ma’lumotlar bazasi"
   },
-  "copiedResultLink": "Natija havolasi buferga nusxalandi",
-  "newTab": {
-    "placeholder": "Yangi varaqda ochish…",
-    "newPage": "Yangi sahifa",
-    "card": {
-      "badge": "Sozlamalar",
-      "breadcrumb": "Leafen / Yangi sahifa yaratish",
-      "title": "Yangi sahifa yaratish",
-      "description": "Yangi Leafen sahifasini yaratish"
-    }
-  }
+  "moreFiles_one": "yana {{count}} ta",
+  "moreFiles_other": "yana {{count}} ta"
 }

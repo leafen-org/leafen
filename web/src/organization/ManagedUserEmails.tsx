@@ -13,9 +13,9 @@ import { styles as settingsStyles } from "@/components/settings/workspaceSetting
 import { Plus } from "@/icons/leafen";
 import { ReadFailed } from "@/components/ReadFailed";
 
-/** An organization's administrator manages only its verified addresses. */
-export function ManagedUserEmails({ session, organizationId, userId, primaryEmail, onPrimary }: {
-  session: Session; organizationId: string; userId: string;
+/** A connection's administrator manages only the addresses on its verified domains. */
+export function ManagedUserEmails({ session, userId, primaryEmail, onPrimary }: {
+  session: Session; userId: string;
   /** The person's address as the page has it: read again when it changes. */
   primaryEmail: string;
   onPrimary: (email: string) => void;
@@ -29,7 +29,7 @@ export function ManagedUserEmails({ session, organizationId, userId, primaryEmai
   const [readTurn, setReadTurn] = useState(0);
   const generation = useRef(0);
   const shownPath = useRef("");
-  const path = `/organizations/${encodeURIComponent(organizationId)}/managed-users/${encodeURIComponent(userId)}/emails`;
+  const path = `/admin/sso/managed-users/${encodeURIComponent(userId)}/emails`;
 
   useEffect(() => {
     const issued = ++generation.current;

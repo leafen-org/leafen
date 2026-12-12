@@ -1,5 +1,4 @@
-/* A webhook's and a variable's fields, as Notion's cards (seen 2026-10-24 at
-   1280px): a URL or header field is a 32px white box with a ring, a
+/* A webhook's and a variable's fields: a URL or header field is a 32px white box with a ring, a
    variable's words a 28px soft one; text buttons are grey 28px rows. */
 .webhook,
 .variables {
@@ -7,10 +6,11 @@
   min-width: 0;
 }
 
-/* "URL" stands in a 26px line (Notion's has a help mark there), its field 4px under. */
+/* "URL" stands in a 26px line, its field 4px under. */
 .urlName {
   display: flex;
   align-items: center;
+  gap: 4px;
   min-height: 26px;
 }
 
@@ -60,7 +60,7 @@
   outline: none;
 }
 
-/* Its field keeps its grey ring; the words are a pale red, as Notion's. */
+/* Its field keeps its grey ring; the words are a pale red. */
 .error {
   margin: 4px 0 0;
   line-height: 21px;
@@ -107,6 +107,8 @@
   background: var(--bg-hover);
 }
 
+/* "사용자 지정 헤더 추가" and "다른 변수 정의...": grey words, the same grey in
+   both themes. */
 .textButton {
   justify-self: start;
   height: 28px;
@@ -116,7 +118,7 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  color: var(--icon-secondary);
+  color: var(--text-gray-accent);
   font-size: 14px;
 }
 
@@ -174,6 +176,24 @@
   color: var(--danger);
 }
 
+/* A button property sends nothing: faded, not to be checked. */
+.check[data-disabled] {
+  cursor: default;
+}
+
+.check[data-disabled] .checkbox,
+.check[data-disabled] .checkIcon,
+.check[data-disabled] .checkName {
+  opacity: 0.4;
+}
+
+/* "기존 속성 모두 선택"'s ?, after its words in the icons' grey. */
+.allTip {
+  display: inline-flex;
+  margin-inline-start: -2px;
+  color: var(--icon-secondary);
+}
+
 .rule {
   width: 100%;
   margin: 8px 0 7px;
@@ -188,8 +208,7 @@
 }
 
 /* A text variable's words, 14px on 20px lines 6px in, wrapping as they
-   grow; "@" and Σ 20px at its end 2px apart, 4px in (Notion's, seen
-   2026-10-25 at 1280px). */
+   grow; "@" and Σ 20px at its end 2px apart, 4px in. */
 .softBox {
   display: flex;
   align-items: flex-end;
@@ -207,8 +226,7 @@
 }
 
 /* A formula of a type its property can't take, or one its editor names a
-   problem in: a 1px red border, the field 30 high (Notion's, seen 2026-11-10;
-   a variable's in two tabs 2026-11-21). */
+   problem in: a 1px red border, the field 30 high. */
 .softBox[data-invalid] {
   border: 1px solid var(--danger);
   box-shadow: none;
@@ -309,14 +327,14 @@
   background: var(--bg-hover);
 }
 
-/* Σ on a formula, blue: "텍스트로 편집" (Notion's, seen 2026-11-10). */
+/* Σ on a formula, blue: "텍스트로 편집". */
 .softBoxButton[aria-pressed="true"] {
   color: var(--accent-blue);
 }
 
-/* On a phone, as Notion's sheet (seen 2026-10-24 at 375px): "URL" and
-   "콘텐츠" 16px; the checks 45px white rows of 17px words, each over a line,
-   16px between the first and the rest. A variable's card is as on a desktop. */
+/* On a phone, a sheet: "URL" and "콘텐츠" 16px; the checks 45px white rows of
+   17px words, each over a line, 16px between the first and the rest. A
+   variable's card is as on a desktop. */
 :global([data-phone-automation-editor]) .urlName,
 :global([data-phone-automation-editor]) .contentName {
   font-size: 16px;

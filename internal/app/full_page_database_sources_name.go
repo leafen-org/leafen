@@ -10,11 +10,10 @@ import (
 )
 
 // An untitled full-page database of two or more sources of its own goes by
-// its sources' names listed, "새 데이터 소스 및 새 데이터 소스", as Notion's
-// names it in its page's title, its sidebar row, its path and its window
-// (seen 2026-11-18, a database made on the screen and one made through the
-// API alike; the API's database title read "New data source and New data
-// source"), as an untitled inline one of several goes by them
+// its sources' names listed, "새 데이터 소스 및 새 데이터 소스", in its page's
+// title, its sidebar row, its path and its window, made on the screen or
+// through the API alike (the API's database title "New data source and New
+// data source"), as an untitled inline one of several goes by them
 // (inline_database_own_name.go). The page list carries its sources' titles,
 // "" for an untitled one, for the app to name it in its reader's language
 // (untitledPageDisplayTitle); a page with a title, a database of one source,
@@ -22,13 +21,13 @@ import (
 // away lists its page again (page_list_changes_schema.go), and one sent to
 // the trash with its views no longer counts, as its database's own name
 // doesn't count it: one of several left with one so goes by that one's name,
-// as Notion's (seen 2026-11-19: "A 및 B" with B sent to the trash from its
-// 데이터 소스 관리 is "A" in its title, path, window and API title) — its page
+// ("A 및 B" with B sent to the trash from its 데이터 소스 관리 is "A" in its
+// title, path, window and API title) — its page
 // titled so as the trash leaves it (nameDatabaseByLeftSource), its page list
 // carrying that one title alone while it reads none. A list naming pages apart from the
 // page list — the inbox, recent edits, read history, search, an administrator's or a
-// person's pages — carries them too (pageNameKind.SourceTitles), as Notion's
-// search lists it by them (seen 2026-11-18), and so do a public page's own
+// person's pages — carries them too (pageNameKind.SourceTitles), as search
+// lists it by them, and so do a public page's own
 // title, its site's pages, links and mentions, as its visitor reads the
 // titles (publicLinkedPagesAsRead), and a connection's "연결 출처"
 // (page_notion_connections.go).

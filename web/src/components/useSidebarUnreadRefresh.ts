@@ -314,7 +314,7 @@ export function useSidebarUnreadRefresh({
     coordinator.setInboxOpen(updatesOpen);
   }, [coordinator, updatesOpen]);
 
-  // The inbox's badge follows updates as they come, as Notion's: while the
+  // The inbox's badge follows updates as they come: while the
   // app is in view it asks now and then, and at once when someone comments
   // on an open page, which may mention the reader.
   useEffect(() => {

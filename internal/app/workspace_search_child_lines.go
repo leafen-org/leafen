@@ -24,11 +24,10 @@ type searchChildLine struct {
 // searchPageChildLines is a page's blocks whose names are lines of it, in
 // the order read, with those lines.
 func searchPageChildLines(app core.App, pageID string) ([]string, map[string]searchChildLine, error) {
-	// A sub-page's title is a line of the page, as Notion's search finds it
-	// (seen 2026-09-30); so is the title of a wiki's page linked in its home,
-	// the link standing where the page's block stood (child_page_block_moves.go),
-	// as Notion's wiki is found by its home's pages and shows them as lines
-	// (seen 2026-11-11: "plistar" finds the wiki "W383 Vorquen wikitwo" with
+	// A sub-page's title is a line of the page; so is the title of a wiki's
+	// page linked in its home, the link standing where the page's block stood
+	// (child_page_block_moves.go), so a wiki is found by its home's pages and
+	// shows them as lines ("plistar" finds the wiki "W383 Vorquen wikitwo" with
 	// the line "W383 wtwo child Plistar").
 	children := []struct {
 		ID      string `db:"id"`
@@ -46,8 +45,8 @@ func searchPageChildLines(app core.App, pageID string) ([]string, map[string]sea
 	}
 	// A sub-page's title spelled by a name with mentions is found without
 	// their words, as its own title is, and its line says nothing for a
-	// custom emoji the workspace never had, as Notion's search line (seen
-	// 2026-11-11: "w284 kidprobe  end"; page_name_mentions.go).
+	// custom emoji the workspace never had ("w284 kidprobe  end";
+	// page_name_mentions.go).
 	childIDs := make([]string, 0, len(children))
 	for _, child := range children {
 		childIDs = append(childIDs, child.ChildID)

@@ -20,8 +20,7 @@ func buildSearchPageProjection(app core.App, dirty storedSearchDirty) (searchPag
 
 // buildSearchPageAs is a page's search text as a reader some pages are
 // closed to reads it (searchMentionCloser): without the line of a sub-page
-// closed to it, which it doesn't see on the page, as Notion's page and
-// search leave such a sub-page out (seen 2026-11-09); a database page's title
+// closed to it, which it doesn't see on the page; a database page's title
 // shown with a mention closed to it "Untitled".
 func buildSearchPageAs(app core.App, dirty storedSearchDirty, closed searchMentionCloser) (searchPageProjection, error) {
 	return buildSearchPage(app, dirty, false, closed)
@@ -116,7 +115,7 @@ func buildSearchPage(app core.App, dirty storedSearchDirty, index bool, closed s
 	// databases, whose names are lines of it, even before it has any text —
 	// a page an API, an agent or an import gave sub-pages alone has no live
 	// document (2026-11-11: such a parent wasn't found by its new sub-page's
-	// title, as Notion's search finds it).
+	// title).
 	structural, structuralFound, structuralDone, err := borrowYgoStreamDocument(app, ygoStructuralStream, page.Id)
 	if err != nil {
 		return searchPageProjection{}, err
@@ -234,11 +233,11 @@ func searchPageIndexed(app core.App, pageID string) ([]string, map[string]search
 
 // searchPassageWithoutSubPages is a found page's passage without its
 // sub-pages' titles (searchPageChildLines) when its own title holds every
-// keyword: Notion's row for such a page shows no sub-page as its line, only
-// its text's (seen 2026-11-14: "w925qx" finds "w925qx 부모 가" with no line,
-// though its sub-page "w925qx 자식 가" is one of its lines, and "w925qx 부모
-// 다" with its paragraph's; "w925qx 자식" shows the sub-page's line under
-// "w925qx 부모 가", which holds only some of the keywords). A page found by
+// keyword: its row shows no sub-page as its line, only its text's
+// ("w925qx" finds "w925qx 부모 가" with no line, though its sub-page "w925qx
+// 자식 가" is one of its lines, and "w925qx 부모 다" with its paragraph's;
+// "w925qx 자식" shows the sub-page's line under "w925qx 부모 가", which
+// holds only some of the keywords). A page found by
 // a sub-page's title alone still is, with that line ("zorvak").
 func searchPassageWithoutSubPages(app core.App, pageID, title string, keywords workspaceSearchKeywords, passage workspaceSearchPassage) (workspaceSearchPassage, error) {
 	if len(passage) == 0 {
@@ -372,10 +371,9 @@ func searchBlocksInReadingOrder(doc *crdt.Doc, ids []string) []string {
 }
 
 // searchBlocksInLineOrder orders a page's text blocks as its search lines
-// stand, as Notion's search lists a page's lines and highlights (seen
-// 2026-11-11 on a page and on database items, made at once and a block at a
-// time: "first, alpha, beta, after, alpha one, alpha two, beta one, alpha one
-// deep"): its top-level blocks, then the blocks inside them, a level at a
+// stand, a page's lines and highlights alike ("first, alpha, beta, after,
+// alpha one, alpha two, beta one, alpha one deep"): its top-level blocks,
+// then the blocks inside them, a level at a
 // time, each level in the page's order; any its structure doesn't reach
 // follow in their own order.
 func searchBlocksInLineOrder(doc *crdt.Doc, ids []string) []string {

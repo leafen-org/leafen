@@ -22,7 +22,7 @@ export function avatarIconName(value?: string | null): AvatarIconName | null {
  * The line's width on screen for an icon shown this large: one weight in the
  * drawing grew with the picture, heavy in the picker and on a profile
  * (2026-10-15: "선이 너무 굵어서 세련되지 못한"). Small places keep enough to
- * read; Notion's own icons run about 9% of their size, 2.25px at 24px.
+ * read: an icon's line runs about 9% of its size, 2.25px at 24px.
  */
 function avatarIconLineWidth(size: number) {
   if (size >= 48) return 2;
@@ -105,18 +105,15 @@ export function avatarKind(value?: string | null): "icon" | "image" | "emoji" | 
 
 /**
  * A person's picture, the same everywhere people are shown: their photo, the
- * line icon they picked, or — for everyone else, as Notion shows a person
- * without a photo — the first letter of their
- * name, or of their email when they have no name, on Notion's circle.
+ * line icon they picked, or — for everyone else — the first letter of their
+ * name, or of their email when they have no name, on a circle.
  */
 export function PersonAvatar({ userId, avatar, name, size = 20, className, title, bot }: {
   /** Reads the person's picture and name from the people directory. */
   userId?: string | null;
   /**
    * An integration rather than a person: its letter on a rounded square a
-   * little inside the slot, as Notion draws an integration that edited or
-   * made a page (seen 2026-11-06: 14px at radius 3 in a 16px slot, 25px at
-   * radius 4 in 28px).
+   * little inside the slot.
    */
   bot?: boolean;
   /** The picture to show when the directory doesn't have it. */

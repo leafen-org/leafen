@@ -4,7 +4,8 @@ import { useTranslation } from "react-i18next";
 import { LeafenApiError, request } from "@/apiTransport";
 import { refreshRuntimeConfig } from "@/lib/runtimeConfigService";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
-import { tunnelChangeMessage } from "@/components/remoteAccess/remoteAddressPrompt";
+import { opensNoPublicAddress, tunnelChangeMessage } from "@/components/remoteAccess/remoteAddressPrompt";
+import { requestSettingsWindow } from "@/components/settings/settingsWindowRequest";
 import { tunnelFailureLine, tunnelHeld } from "@/components/remoteAccess/tunnelFailureLine";
 import { TunnelFailureDetails } from "@/components/remoteAccess/TunnelFailureDetails";
 import type { Session } from "@/types";
@@ -40,6 +41,8 @@ type TunnelStatus = AddressCertificateStatus & {
   stage?: string;
   /** The packaged app's own server, which answers only its window. */
   localOnly?: boolean;
+  /** False on a phone's own server, which opens no public address. */
+  tailscaleAvailable?: boolean;
   /** A certificate for the Tailscale address the server didn't get, found in the public logs. */
   certificateAlert?: { issuer: string; notBefore: string; serial: string };
   /** When the public certificate logs were last read for the address, and last couldn't be. */
@@ -257,7 +260,7 @@ export function AdministratorTunnel({ session }: { session: Session }) {
   // The start settings' address is said in its own line under it.
   const off: [TunnelMode, string, string] = status?.platform === "railway"
     ? ["off", t("tunnel.offRailway"), !status.configured && openedFrom ? t("tunnel.offRailwayAt", { origin: openedFrom }) : t("tunnel.offRailwayDescription")]
-    // This computer's own server (the app's) listens on it alone: no device on its network opens it either (2026-12-02).
+    // This computer's own server (the app's) listens on it alone: no device on its network opens it either.
     : ["off", t("tunnel.off"), openedFrom ? t("tunnel.offReached", { origin: openedFrom }) : t(localOnly ? "tunnel.offThisComputer" : "tunnel.offDescription")];
   const choices: Array<[TunnelMode, string, string]> = [
     off,
@@ -283,6 +286,19 @@ export function AdministratorTunnel({ session }: { session: Session }) {
   };
   // Off chosen while the server still answers outside: it is being turned off.
   const stopping = busy && mode === "off" && Boolean(status && status.mode !== "off");
+  // A phone's own server opens no public address, as the first ask says: no way to choose, and the way to move
+  // it to a server that stays on (its proxy said in the phone's words too — AdministratorNetworkProxy).
+  if (opensNoPublicAddress(status)) return (
+    <section className={styles.section} aria-labelledby="administrator-tunnel-title" data-server-tunnel data-server-tunnel-phone>
+      <SettingsSectionTitle id="administrator-tunnel-title" className={styles.sectionTitle} restates>{t("tunnel.title")}</SettingsSectionTitle>
+      <div className={styles.settingRows}>
+        <SettingRow title={t("tunnel.way")} description={t("remoteChoice.phone")}>
+          <button type="button" className={styles.secondaryButton} data-server-tunnel-move
+            onClick={() => requestSettingsWindow({ section: "server-restore", part: "server-move" })}>{t("serverMove.title")}</button>
+        </SettingRow>
+      </div>
+    </section>
+  );
   // One choice in 설정's select, the chosen one's line under it (2026-11-05: five
   // bordered radio cards, each with its paragraph, all at once).
   return (
@@ -409,7 +425,7 @@ export function AdministratorTunnel({ session }: { session: Session }) {
         </div>
       ) : null}
       {/* Off, the server keeps no earlier address open — its kept certificate's
-          port, Tailscale's old device — until it is turned on again (2026-11-11);
+          port, Tailscale's old device — until it is turned on again;
           one behind the administrator's own proxy goes on while that sends it. */}
       {/* An earlier Tailscale address whose device asks to be signed in again doesn't
           forward until it is, which is said with the way back (2026-11-11: it said it

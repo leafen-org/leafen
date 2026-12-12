@@ -1,9 +1,19 @@
 /* The formula editor's list where nothing is offered (in a text value, after a name nothing is called): "No results"
-   12px/400 on 16.8px in the secondary grey, 8px in from the list's side and 14px down from its top, as Notion's. */
+   12px/400 on 16.8px in the secondary grey, 8px in from the list's side and 14px down from its top. */
 .empty {
   margin-block: 8px 0;
   margin-inline: 4px;
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 16.8px;
+}
+
+/* A phone sheet's list with nothing offered: "결과 없음" 14px/400 on a 19.2px line in the secondary grey, 16px in,
+   its top 36px under the list's top line — 7px lower than a group's name would stand. */
+.phone {
+  padding-block: 35px 0;
+  padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 19.2px;
 }

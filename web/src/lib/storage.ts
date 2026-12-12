@@ -1,6 +1,5 @@
 "use client";
 
-import { LeafenTransportError } from "@/apiTransport";
 import {
   fileTransferBounds,
   fileUploadPurposes,
@@ -8,7 +7,6 @@ import {
   type FileTransferFile,
   type FileUploadStateResponse,
 } from "@/fileTransferWire.generated";
-import { organizationErrorCodes } from "@/organizationWire.generated";
 import type { Session } from "@/types";
 import { loadSession } from "./authSessionStore";
 import { newId } from "./ids";
@@ -19,21 +17,8 @@ import {
   type WorkspaceFileTransport,
 } from "./workspaceFileTransport";
 import { sha256Hex } from "./browserCrypto";
-import { WAITING_NOTE_MS } from "./pendingChoice";
-import { onUncertainWritesSettled } from "./uncertainWrites";
+import { defaultWait, runResponseLossRetry, runStorageReconciliation, type RetryContext } from "./storageRetries";
 
-const NATIVE_FILE_UPLOAD_RETRY_DELAYS_MS = [100, 400] as const;
-// An upload the server doesn't answer waits for it, as other writes do
-// (2026-11-07: on a network that stopped, a custom emoji's save showed only
-// a dimmed button for almost 100 seconds, then failed). Its request says it
-// is waiting once it goes ten seconds unanswered, longer for what its bytes
-// take on a slow link, and it goes again — the same request, which the
-// server answers once — when the server answers again, or every while.
-const UPLOAD_WAITING_BYTES_PER_SECOND = 1024 * 1024;
-const UPLOAD_SEND_AGAIN_EVERY_MS = 15_000;
-const STORAGE_RECONCILIATION_RETRY_BASE_DELAY_MS = 100;
-const STORAGE_RECONCILIATION_MAX_ATTEMPTS = 30;
-const STORAGE_RECONCILIATION_MAX_ELAPSED_MS = 25_000;
 const MAX_WORKSPACE_FILE_SCOPE_CHARACTERS = 255;
 const MAX_WORKSPACE_FILE_TARGET_CHARACTERS = 255;
 
@@ -63,6 +48,7 @@ export type UploadProgressPhase = "preparing" | "uploading" | "finalizing" | "co
 
 export interface UploadProgress {
   phase: UploadProgressPhase;
+  /** How far, by the bytes the server confirmed (5 to 95 as they come); 0 until it confirmed any. */
   percent: number;
   loaded?: number;
   total?: number;
@@ -101,142 +87,8 @@ type WorkspaceFileStorageOptions = {
   wait?: (delayMs: number, signal?: AbortSignal) => Promise<void>;
 };
 
-type RetryContext = {
-  assertCurrentSession(): void;
-  signal?: AbortSignal;
-  wait: (delayMs: number, signal?: AbortSignal) => Promise<void>;
-  /** An upload's: it waits for the server rather than failing, and says when it is waiting. */
-  untilAnswered?: { bytes: number; onWaiting(waiting: boolean): void };
-};
-
-function defaultWait(delayMs: number, signal?: AbortSignal) {
-  return new Promise<void>((resolve, reject) => {
-    if (signal?.aborted) {
-      reject(signal.reason);
-      return;
-    }
-    const complete = () => {
-      signal?.removeEventListener("abort", abort);
-      resolve();
-    };
-    const timer = setTimeout(complete, delayMs);
-    const abort = () => {
-      clearTimeout(timer);
-      reject(signal?.reason ?? new Error("Workspace file operation was aborted."));
-    };
-    signal?.addEventListener("abort", abort, { once: true });
-  });
-}
-
 async function partSha256Hex(part: Blob) {
   return sha256Hex(await part.arrayBuffer());
-}
-
-function storageReconciliationPending(error: unknown) {
-  return !!error && typeof error === "object" && "code" in error
-    && error.code === organizationErrorCodes.storageReconciliationPending;
-}
-
-function storageReconciliationExhaustedError(
-  cause: unknown,
-  attempts: number,
-  elapsedMs: number,
-) {
-  return Object.assign(
-    new Error(`Storage reconciliation remained pending after ${attempts} attempt(s) and ${elapsedMs} ms.`),
-    {
-      code: "LEAFEN_STORAGE_RECONCILIATION_EXHAUSTED" as const,
-      cause,
-      attempts,
-      elapsedMs,
-      maxAttempts: STORAGE_RECONCILIATION_MAX_ATTEMPTS,
-      maxElapsedMs: STORAGE_RECONCILIATION_MAX_ELAPSED_MS,
-    },
-  );
-}
-
-async function runStorageReconciliation<T>(
-  request: () => Promise<T>,
-  options: {
-    now: () => number;
-    signal?: AbortSignal;
-    wait: (delayMs: number, signal?: AbortSignal) => Promise<void>;
-  },
-) {
-  const startedAt = options.now();
-  for (let attempt = 1; ; attempt += 1) {
-    try {
-      return await request();
-    } catch (error) {
-      if (!storageReconciliationPending(error)) throw error;
-      const elapsedMs = Math.max(0, options.now() - startedAt);
-      if (
-        attempt >= STORAGE_RECONCILIATION_MAX_ATTEMPTS
-        || elapsedMs >= STORAGE_RECONCILIATION_MAX_ELAPSED_MS
-      ) throw storageReconciliationExhaustedError(error, attempt, elapsedMs);
-      const delayMs = Math.min(
-        1_000,
-        STORAGE_RECONCILIATION_RETRY_BASE_DELAY_MS * (2 ** Math.min(attempt - 1, 4)),
-        STORAGE_RECONCILIATION_MAX_ELAPSED_MS - elapsedMs,
-      );
-      await options.wait(delayMs, options.signal);
-    }
-  }
-}
-
-async function runResponseLossRetry<T>(request: () => Promise<T>, context: RetryContext) {
-  const until = context.untilAnswered;
-  let waiting = false;
-  const sayWaiting = () => {
-    if (waiting) return;
-    waiting = true;
-    until?.onWaiting(true);
-  };
-  const timer = until ? setTimeout(sayWaiting, WAITING_NOTE_MS + (until.bytes / UPLOAD_WAITING_BYTES_PER_SECOND) * 1000) : undefined;
-  try {
-    for (let attempt = 0; ; attempt += 1) {
-      try {
-        const value = await request();
-        context.assertCurrentSession();
-        if (waiting) until?.onWaiting(false);
-        return value;
-      } catch (error) {
-        context.assertCurrentSession();
-        if (!(error instanceof LeafenTransportError)) throw error;
-        const delayMs = NATIVE_FILE_UPLOAD_RETRY_DELAYS_MS[attempt];
-        if (delayMs !== undefined) {
-          await context.wait(delayMs, context.signal);
-        } else if (until) {
-          sayWaiting();
-          await serverAnswersOrWhile(context);
-        } else {
-          throw error;
-        }
-        context.assertCurrentSession();
-      }
-    }
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/** Waits until the server answers again after a write it didn't answer, or a while. */
-async function serverAnswersOrWhile(context: RetryContext) {
-  let stop = () => {};
-  const answered = new Promise<void>((resolve) => { stop = onUncertainWritesSettled(resolve); });
-  const ended = new AbortController();
-  const forward = () => ended.abort(context.signal?.reason);
-  if (context.signal?.aborted) forward();
-  else context.signal?.addEventListener("abort", forward, { once: true });
-  const awhile = context.wait(UPLOAD_SEND_AGAIN_EVERY_MS, ended.signal);
-  awhile.catch(() => undefined);
-  try {
-    await Promise.race([answered, awhile]);
-  } finally {
-    stop();
-    context.signal?.removeEventListener("abort", forward);
-    ended.abort();
-  }
 }
 
 function boundedIdentity(value: string | undefined, label: string) {
@@ -404,15 +256,14 @@ export function createWorkspaceFileStorage(options: WorkspaceFileStorageOptions 
         ? { pageId: target.pageId.trim(), purpose: scope === "comments" ? fileUploadPurposes.comment : fileUploadPurposes.page }
         : {};
     report({ phase: "preparing", percent: 0 });
-    report({
-      phase: "uploading", percent: 5, loaded: 0, total: file.size,
-    });
+    // A request under way tells nothing of how far it got: no share is said until the server confirms bytes.
+    report({ phase: "uploading", percent: 0, loaded: 0, total: file.size });
 
     let completedFile: FileTransferFile;
     if (file.size <= fileTransferBounds.directBytes) {
       completedFile = await runResponseLossRetry(
-        () => transport.direct(captured.session, {
-          contentType, file, name, requestId, workspaceId, ...pageScope, signal: uploadOptions.signal,
+        (bytesWent) => transport.direct(captured.session, {
+          contentType, file, name, requestId, workspaceId, ...pageScope, signal: uploadOptions.signal, bytesWent,
         }),
         answered(file.size),
       );
@@ -428,7 +279,7 @@ export function createWorkspaceFileStorage(options: WorkspaceFileStorageOptions 
       ), file);
       report({
         phase: "uploading",
-        percent: 5 + (prepared.receivedBytes / file.size) * 90,
+        percent: prepared.receivedBytes > 0 ? 5 + (prepared.receivedBytes / file.size) * 90 : 0,
         loaded: prepared.receivedBytes,
         total: file.size,
       });
@@ -439,8 +290,8 @@ export function createWorkspaceFileStorage(options: WorkspaceFileStorageOptions 
         const sha256 = await digestPart(part);
         captured.assertCurrentSession();
         const state = await runResponseLossRetry(
-          () => transport.uploadPart(captured.session, {
-            part, partNumber, sha256, uploadId: prepared.uploadId, signal: uploadOptions.signal,
+          (bytesWent) => transport.uploadPart(captured.session, {
+            part, partNumber, sha256, uploadId: prepared.uploadId, signal: uploadOptions.signal, bytesWent,
           }),
           answered(part.size),
         );
@@ -457,9 +308,7 @@ export function createWorkspaceFileStorage(options: WorkspaceFileStorageOptions 
           total: file.size,
         });
       }
-      report({
-        phase: "finalizing", percent: 96, loaded: file.size, total: file.size,
-      });
+      report({ phase: "finalizing", percent: 96, loaded: file.size, total: file.size });
       const completed = await runResponseLossRetry(
         () => transport.complete(captured.session, {
           requestId, uploadId: prepared.uploadId, signal: uploadOptions.signal,

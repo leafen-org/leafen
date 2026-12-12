@@ -1,8 +1,8 @@
 /* The view settings' properties screens: a search, then the view's shown
    and hidden properties (DatabasePropertyVisibilityList) or the data
    source's properties, each opened for its details, new properties and the
-   deleted ones. The search is Notion's (seen 2026-09-30): 28px, a faint
-   ground and a hairline ring that stays as it is while typing. */
+   deleted ones. The search: 28px, a faint ground and a hairline ring that
+   stays as it is while typing. */
 .sourcePropertiesMenu {
   position: relative;
   display: flex;
@@ -20,15 +20,16 @@
   margin-bottom: 0;
 }
 
-.sourcePropertySearch {
-  display: block;
-}
+.sourcePropertySearch { display: block; }
+/* In the view settings panel it stays under the head, 8 below the body's top, as the rows scroll under its 8px band. */
+[data-view-settings-screen] > .sourcePropertiesMenu > .sourcePropertySearch { position: sticky; top: 8px; z-index: 2; background: var(--bg-app); box-shadow: 0 0 0 8px var(--bg-app); }
 
-/* A property's settings, as Notion's "속성 편집" (seen 2026-11-11 at 1440):
-   the name's row and the rows from edge to edge, the rows 16px under the
-   name and 28px a pixel apart — the type, its access and the type's own
-   settings, then a line 8px from the rows over and under it and the
-   table's wrap and status display, duplicate and delete. */
+/* A property's settings: the name's row and the rows from edge to edge,
+   the rows 16px under the name and 28px a pixel apart — the type, its
+   access and the type's own settings, then a line 8px from the rows over
+   and under it and the table's wrap and status display, duplicate and
+   delete, and a relation's, a rollup's or a formula's guide row under a
+   line as the others'. */
 .sourcePropertiesMenu[data-property-edit] {
   padding-inline: 0;
 }
@@ -39,7 +40,7 @@
   margin-top: 2px;
 }
 
-.propertyEditRows > :is(button, label, [data-property-app-editor]) {
+.propertyEditRows > :is(button, label, [data-property-app-editor], [data-guide-row]) {
   margin-top: 0;
   margin-bottom: 1px;
 }
@@ -48,7 +49,7 @@
   padding-inline: 8px;
 }
 
-.propertyEditRows > .layoutDivider {
+.propertyEditRows > :is(.layoutDivider, [role="separator"][data-tone="panel"]) {
   margin: 7px 8px 8px;
 }
 
@@ -57,8 +58,8 @@
 }
 
 /* A status's first group 11px under the row over it and 9px over its
-   options, and the line 8px under the last, as Notion's; an ID's prefix
-   button 8px over the line too. */
+   options, and the line 8px under the last; an ID's prefix button 8px
+   over the line too. */
 .propertyEditRows :is([data-status-options], [data-id-prefix-editor]) {
   margin-bottom: 1px;
 }
@@ -67,18 +68,18 @@
   margin: 10px 0 9px;
 }
 
-/* A title's type, which cannot change, faded as Notion's (0.4). */
-.propertyEditRows > [data-locked="title"] {
-  opacity: 0.4;
-}
+/* A type that cannot change — a title's, a verification pair's, one a task database or its sprints keep — faded
+   (0.4), lit by no pointer and with the arrow cursor, as nothing answers its press. */
+.propertyEditRows > button[data-locked] { opacity: 0.4; cursor: default; }
+.propertyEditRows > button[data-locked]:hover { background: none; }
 
-/* A property's "유형" in the view settings, as Notion's (seen 2026-11-11 at
-   1440): the types 4px wider than the settings' rows each side, under
-   "유형", a 28px line of 12px grey 8px in with its 20px 🔍 4px after it,
-   4px over the first; the search 8px in, 5px under the line and 8px over
-   the types; the types 28px a pixel apart, each its 20px icon 8px in and
-   its name 8px past it, the lit one's "?" and the current one's 16px ✓ at
-   the end, 8px in and 8px apart. */
+/* A property's "유형" in the view settings: the types 4px wider than the
+   settings' rows each side, under "유형", a 28px line of 12px grey 8px in
+   with its 20px 🔍 4px after it, 4px over the first; the search 8px in,
+   5px under the line and 8px over the types; the types 28px a pixel
+   apart, each its 20px icon 8px in and its name 8px past it, the lit
+   one's "?" and the current one's 16px ✓ at the end, 8px in and 8px
+   apart. */
 .sourcePropertiesMenu [data-type-heading] {
   gap: 1px;
   margin-inline: -4px;
@@ -146,7 +147,7 @@
   font-size: 14px;
   outline: none;
 }
-/* Ringed blue while typed in, as Notion's "속성을 검색하세요" (seen 2026-11-05). */
+/* Ringed blue while typed in. */
 .sourcePropertySearch input:focus {
   box-shadow: var(--filter-text-focus);
 }
@@ -164,9 +165,9 @@
   color: var(--icon-secondary);
 }
 
-/* "속성 편집"'s list, as Notion's (seen 2026-11-06): 16px under the search,
-   its rows 4px wider than it each side, 28px a pixel apart, each its 20px
-   mark 8px in and its name 8px past it. */
+/* "속성 편집"'s list: 16px under the search, its rows 4px wider than it each
+   side, 28px a pixel apart, each its 20px mark 8px in and its name 8px past
+   it. */
 .sourcePropertyList {
   display: flex;
   flex-direction: column;
@@ -239,8 +240,8 @@
 .sourcePropertyRow > button:not(.propertyToggle):focus-visible:not(:disabled),
 .sourcePropertyClose:hover,
 .sourcePropertyClose:focus-visible,
-.sourcePropertyActions button:hover,
-.sourcePropertyActions button:focus-visible {
+.sourcePropertyActions :is(button, a):hover,
+.sourcePropertyActions :is(button, a):focus-visible {
   background: var(--bg-hover);
   color: var(--text-default);
   outline: none;
@@ -259,7 +260,7 @@
   border-top: 1px solid var(--border-default);
 }
 
-.sourcePropertyActions button {
+.sourcePropertyActions :is(button, a) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -271,8 +272,7 @@
   text-align: start;
 }
 
-/* Nothing found, said as Notion's menus say it: a menu row's height and
-   type, in gray (seen 2026-10-17). */
+/* Nothing found, said: a menu row's height and type, in gray. */
 .sourcePropertyEmpty {
   display: flex;
   align-items: center;
@@ -286,13 +286,13 @@
 
 /* The deleted properties' heading. */
 
-/* A phone's settings sheet, as Notion's (seen 2026-10-23 at 375px): the
-   search alone in a white 12px-round group 45px high, its 16px words 8px
-   in, its field ending 16 in (2026-11-25); 16px under it the properties in a white group — 45px rows parted by a
-   1px line, the 19px icon 16px in, the 17px name 9px on, an 18px "›" 16px
-   from the end — and 16px under that "새 속성" in gray, its 22px icon 13px
-   in, as the settings' rows. The deleted properties follow under their
-   gray name. */
+/* A phone's settings sheet (at 375px): the search alone in a white
+   12px-round group 45px high, its 16px words 8px in, its field ending 16 in;
+   16px under it the properties in a white group — 45px rows parted by a 1px
+   line, the 19px icon 16px in, the 17px name 9px on, an 18px "›" 16px from
+   the end — and 16px under that "새 속성" in gray, its 22px icon 13px in, as
+   the settings' rows. The deleted properties follow under their gray
+   name. */
 :global([data-phone-settings]) .sourcePropertiesMenu {
   gap: 0;
   padding: 0;
@@ -329,7 +329,7 @@
   font-size: 16px;
 }
 /* Its "입력 값 지우기" once it holds words, a 24 box 12 in from the end, a
-   view's and the library's alike (Notion's, seen 2026-11-25 at 402). */
+   view's and the library's alike. */
 :global([data-phone-settings]) .sourcePropertySearchClear {
   margin-inline: 0 -4px;
 }
@@ -337,8 +337,7 @@
 /* As wide as the search over it: the desktop's -4px sides are not here.
    Each group's white starts 1px under its place and its rows are 44px over
    a line, the last without one, so a group of n rows takes n×45px and the
-   next starts 16px on, as Notion's "속성" (seen 2026-11-11 at 402pt: the
-   search's white 88–132, the properties' from 149, rows 45 apart). */
+   next starts 16px on. */
 :global([data-phone-settings]) .sourcePropertyList {
   gap: 0;
   margin: 16px 0 0;
@@ -406,7 +405,7 @@
   background-clip: padding-box;
 }
 
-:global([data-phone-settings]) .sourcePropertyActions button {
+:global([data-phone-settings]) .sourcePropertyActions :is(button, a) {
   gap: 11px;
   height: 44px;
   padding-block: 0;
@@ -415,13 +414,13 @@
   font-size: 17px;
 }
 
-:global([data-phone-settings]) .sourcePropertyActions button:hover,
-:global([data-phone-settings]) .sourcePropertyActions button:focus-visible {
+:global([data-phone-settings]) .sourcePropertyActions :is(button, a):hover,
+:global([data-phone-settings]) .sourcePropertyActions :is(button, a):focus-visible {
   background: var(--bg-app);
   color: var(--text-secondary);
 }
 
-:global([data-phone-settings]) .sourcePropertyActions button svg {
+:global([data-phone-settings]) .sourcePropertyActions :is(button, a) svg {
   width: 22px;
   height: 22px;
 }
@@ -450,8 +449,8 @@
 }
 
 /* "삭제한 속성 N ›" under "+ 새 속성", and the deleted screen's "모두 영구
-   삭제하기" under a rule, as Notion's (seen 2026-11-02): a 28px line with a
-   20px mark, its count and "›" in gray. */
+   삭제하기" under a rule: a 28px line with a 20px mark, its count and "›" in
+   gray. */
 .sourcePropertyMore,
 .sourcePropertyDeleteAll {
   display: flex;

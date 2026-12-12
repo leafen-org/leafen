@@ -8,7 +8,8 @@ Pick one way ([For agents](#for-agents) says which one an agent takes):
 
 - **Desktop app** (macOS, Windows) — for one person, or a few people on one
   computer that stays on, and to try Leafen: it needs nothing else
-  installed. The app is the server; phones and other devices join it.
+  installed. The app is the server, and its pages open in this computer's
+  browser; phones and other devices join it.
 - **Docker** — for a server that is always on, such as a company server or a
   hosted machine, and for Linux, which has no desktop app: Leafen runs in
   Docker there and is used in a browser.
@@ -118,6 +119,15 @@ so a person who looks sees where things stand.
   `railway variables` shows them; other platforms are in
   [Hosting templates](hosting-templates.md#the-first-administrator-on-each-platform).
   Give the link or the code to the person alone.
+- **Asked to bring Leafen to its new version** ("Update Leafen to the new
+  version"): `leafen_server_version` says, under `update`, whether a newer
+  Leafen is out, downloading or ready. In the desktop app,
+  `POST /admin/server-version/update` (through `leafen_call`) restarts the app
+  into the version it has ready — as the band's **Restart now** does, back on
+  the same page in a few seconds — or looks for one now and fetches it; read
+  `leafen_server_version` again for the version it runs. A server in Docker
+  doesn't update itself: pull the new image and make the container again
+  (the self-hosting guide's Upgrades).
 - **Asked why Leafen's update didn't finish** ("Why didn't Leafen's update
   finish?"): `leafen update-failure` on the server
   (`docker compose exec leafen leafen update-failure`) prints the update that
@@ -395,14 +405,15 @@ they are given.
      Installing Leafen from the Microsoft Store later opens the same data, and
      the store keeps it up to date.
 4. Choose **Start new on this computer** (or **Log in** for a Leafen you use
-   already) and enter your name. That is the first account, and the app opens
-   your workspace.
+   already) and enter your name. That is the first account. The app's window
+   then shows its start screen, whose **Pages** opens your workspace in this
+   computer's browser, logged in.
 
 To use it from a phone or another computer, choose the workspace name in the
-sidebar › **Add a device** (also in Settings › Account, the row with your
+browser's sidebar › **Add a device** (also in Settings › Account, the row with your
 name) and scan its QR code with the other device's camera (or the Leafen app,
 once released), or choose **Log in with a code** on that device's login screen and type the code it shows. To reach it
-from outside your network, open the server settings' **Access from outside**
+from outside your network, open **Access from outside** on the server admin page
 and choose **Tailscale (free public address)**.
 
 ## Docker
@@ -457,6 +468,11 @@ network, where the setup asks no code.
    as it makes whoever enters it the administrator.
 3. Enter the first administrator's name.
 
+After the first run's steps, the browser shows Leafen's start screen at the
+server's address: **Pages** opens your workspace (its address is the
+server's followed by `/pages`), and the **Server** line opens the server
+admin page.
+
 The server listens on port 8090. Settings such as the image's tag or another
 port go in a `.env` file beside `compose.yaml` (`LEAFEN_PORT=8091`, one a
 line; see the [self-hosting guide](self-hosting.md#docker-compose)). For
@@ -467,7 +483,7 @@ put a reverse proxy in front as the [self-hosting guide](self-hosting.md)
 describes, and write that address in `.env` as
 `LEAFEN_PUBLIC_URL=https://…`: the setup link, links and device codes then use it.
 It is the server's first address, not a lock: a way chosen later under
-Settings → Server → Access from outside (Tailscale, another domain) takes
+Server admin → Access from outside (Tailscale, another domain) takes
 over at once, with no new container, and the earlier address forwards to it
 while your proxy still sends it to the server.
 
@@ -508,7 +524,7 @@ that the NAS's own accounts can read, back up to the NAS over WebDAV
 instead: in **WebDAV Server** (from Package Center), under
 **Settings** > **HTTP/HTTPS**, select **Enable HTTP** (port 5005) and click
 **Apply**; make a folder for the backups in a shared folder with File
-Station; then in Leafen's Settings → Server → Backups choose a WebDAV server
+Station; then in Leafen's Server admin → Backups choose a WebDAV server
 with `http://<the NAS's IP address>:5005/<shared folder>/<that folder>/` and a
 DSM account that can write there. The backups are then that account's files.
 
@@ -534,7 +550,7 @@ Updating is a press on the **Docker** tab ([Updating](#updating)).
 
 ### Updating
 
-When **Settings → Server → Updates** says a new version is out, update in
+When **Server admin → Updates** says a new version is out, update in
 the folder of `compose.yaml`:
 
 ```sh

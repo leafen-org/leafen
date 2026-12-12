@@ -1,6 +1,5 @@
-/* The page layout builder, as Notion's "레이아웃 사용자 지정" (seen
-   2026-10-12): the window over the app, a bar with the database's name, the
-   previewed page and 취소 / 모든 페이지에 적용 ⌄ 16 in from each edge (2026-11-18), the
+/* The page layout builder: the window over the app, a bar with the database's
+   name, the previewed page and 취소 / 모든 페이지에 적용 ⌄ 16 in from each edge, the
    previewed page in a framed canvas with its modules, and 페이지 설정 on the right. */
 .builder {
   position: fixed;
@@ -28,9 +27,8 @@
   min-width: 0;
 }
 
-/* Notion's (seen 2026-11-07): the source's name 16/24 500 after a 20px
-   mark 4px before it; under it "미리보기: …" 12px 500, 3px by 6px, 6px to its
-   chevron, 20px tall. */
+/* The source's name 16/24 500 after a 20px mark 4px before it;
+   under it "미리보기: …" 12px 500, 3px by 6px, 6px to its chevron, 20px tall. */
 .barName {
   display: flex;
   align-items: center;
@@ -67,7 +65,7 @@
   gap: 8px;
 }
 
-/* "✕ 취소" and "✓ 모든 페이지에 적용 ⌄" as Notion's (2026-11-18, 1440): ✕ its 9.66 glyph's box, 12 in, 8 before its word; ✓ 8 in, 6 before; ⌄ 24 wide, its 16px mark 4 in and 2 down, as the toolbar's (SplitChevronDown). */
+/* "✕ 취소" and "✓ 모든 페이지에 적용 ⌄": ✕ its 9.66 glyph's box, 12 in, 8 before its word; ✓ 8 in, 6 before; ⌄ 24 wide, its 16px mark 4 in and 2 down, as the toolbar's (SplitChevronDown). */
 .cancel {
   display: inline-flex;
   align-items: center;
@@ -103,12 +101,12 @@
   font-weight: 500;
 }
 
-/* Its tags held apart by :first-of-type, not `a + b`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere (2026-11-13, a table row 65 ms). */
+/* Its tags held apart by :first-of-type, not `a + b`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere. */
 :where(.apply) button:not(button:first-of-type) {
   width: 24px;
   padding: 0;
   justify-content: center;
-  box-shadow: inset calc(1px * var(--inline-sign, 1)) 0 0 0 var(--block-divider); /* inside, as Notion's (2026-11-18) */
+  box-shadow: inset calc(1px * var(--inline-sign, 1)) 0 0 0 var(--block-divider); /* inside */
 }
 
 .apply button:hover,
@@ -119,13 +117,11 @@
 
 .apply button:disabled { opacity: 0.6; cursor: default; }
 
-/* The previewed page, as Notion's builder frames it at 1280px (seen 2026-10-25): from 24px in to the
-   settings, its top rounded 12 in a 3px light blue ring; the page's cards 28px down, up to 720px wide
-   and 40px in from their column, a 380 panel beside them with a 1px blue line (narrower:
-   layoutBuilderNarrow.css). The frame runs to the window's foot and its page and panel scroll each on
-   its own, the page's bar by the panel's line (seen 2026-11-12 at 1440: the page 24..769, its cards
-   64..729); the panel scrolls 128 past its last card and, scrolling, widens by its bar (2026-12-06,
-   15px bars: 28 padding and 100 margin under it, the line at 754, the page's cards 64..714). */
+/* The previewed page, as the builder frames it at 1280px: from 24px in to the settings, its top rounded 12 in
+   a 3px light blue ring; the page's cards 28px down, up to 720px wide and 40px in from their column, a 380
+   panel beside them with a 1px blue line (narrower: layoutBuilderNarrow.css). The frame runs to the window's
+   foot and its page and panel scroll each on its own, the page's bar by the panel's line (at 1440: the page
+   24..769, its cards 64..729); the panel scrolls 128 past its last card and, scrolling, widens by its bar. */
 .canvas {
   overflow: auto;
   padding-block: 0;
@@ -151,7 +147,7 @@
 
 .pageColumn > .modules {
   width: min(720px, calc(100% - 80px));
-  margin: 0 auto;
+  margin: 0 calc((100% - min(720px, calc(100% - 80px))) / 2); /* half the room beside it (VerticalScroller.module.css) */
   padding: 28px 0 40px;
 }
 
@@ -206,14 +202,13 @@
   font-weight: 500;
 }
 
-/* Its plus 12.8px across, the words 8px on, as Notion's desktop builder. */
+/* Its plus 12.8px across, the words 8px on. */
 .frame .addToPanel > svg {
   margin: 0 -1.6px;
 }
 
 /* The frame's module cards, their heads, the "⠿" and the drop line: DatabasePageLayoutModules.module.css. A panel
-   row's "⠿" is grey; its drop line marks its own rows only (2026-11-13: a bare attribute rule drew it on every
-   dragged-over row of the app, the sidebar's too). */
+   row's "⠿" is grey; its drop line marks its own rows only. */
 .listRow .dragHandle { color: var(--icon-tertiary); }
 .listRow[data-drop="before"] { box-shadow: inset 0 2px 0 var(--accent-blue); }
 .listRow[data-drop="after"] { box-shadow: inset 0 -2px 0 var(--accent-blue); }
@@ -263,9 +258,9 @@
   line-height: 14px;
 }
 
-/* The page's settings at 1280px, as Notion's (seen 2026-10-25): "페이지 설정"
-   16px/500 and "구조" 52.5px apart, the tiles 22px under it; "옵션" 54.5px
-   under the tiles' names and its rows' words 26.5px on, at the column's edge. */
+/* The page's settings at 1280px: "페이지 설정" 16px/500 and "구조" 52.5px apart, the
+   tiles 22px under it; "옵션" 54.5px under the tiles' names and its rows' words
+   26.5px on, at the column's edge. */
 .pageSide > .sideTitle {
   margin: 0 0 33px;
   font-size: 16px;
@@ -283,15 +278,14 @@
 }
 
 /* The page settings' rows light 8px past the column, their words at its
-   edge (Notion's, seen 2026-11-14 at 1440: words at 1174, the lit row
-   1166..1424, the switch ending at 1416). */
+   edge. */
 .pageSide .optionRow {
   width: calc(100% + 16px);
   margin: 0 -8px;
 }
 
-/* A structure's tile, as Notion's (seen 2026-10-25): 80px, round 6, a faint
-   1.5px ring, its picture at the top; the one chosen in a 2.5px blue ring. */
+/* A structure's tile: 80px, round 6, a faint 1.5px ring, its picture at the
+   top; the one chosen in a 2.5px blue ring. */
 .structure > span:first-child {
   display: flex;
   justify-content: center;
@@ -304,7 +298,7 @@
   color: var(--icon-tertiary);
 }
 
-.structure > span:first-child > svg {
+.structure > span[data-layout-structure-tile] > svg {
   flex: none;
 }
 
@@ -317,9 +311,7 @@
   font-weight: 600;
 }
 
-/* An option's row lights 8px past its words and its switch, round 6, as
-   Notion's builder rows (seen 2026-11-14: the page settings' and the title
-   card popover's "속성 라벨", whose words stand under "옵션"). */
+/* An option's row lights 8px past its words and its switch, round 6. */
 .optionRow {
   display: flex;
   align-items: center;
@@ -339,9 +331,7 @@
   outline: none;
 }
 
-/* An option's name with its ⓘ 4 after it, the ⓘ in the icons' grey, as
-   Notion's page settings (seen 2026-11-14 at 1440: "전체 너비" 1174..1226.2,
-   its 16px ⓘ at 1230.2, level with the words). */
+/* An option's name with its ⓘ 4 after it, the ⓘ in the icons' grey. */
 .optionName {
   display: inline-flex;
   align-items: center;
@@ -401,7 +391,7 @@
   color: var(--icon-secondary);
 }
 
-/* A row's icon button — 👁, 📌 — 24px round 6 round its 16px mark, as Notion's (seen 2026-12-05). */
+/* A row's icon button — 👁, 📌 — 24px round 6 round its 16px mark. */
 .listRow button:where([aria-label]) {
   display: grid;
   place-items: center;
@@ -488,14 +478,13 @@
   }
 }
 
-/* The "콘텐츠" module's body, the page's own read only, as Notion's builder draws it (seen 2026-11-12 at 1440: its first words 62.5
-   under the card's top and 20 in, 38 over its foot), never shorter than its "비어 있음" (2026-11-25: one line, empty too, a 136 card as
-   "비어 있음", two empty lines 160; 2026-12-05 the same on a phone); a press chooses the card. The page's foot isn't drawn. */
+/* The "콘텐츠" module's body, the page's own read only, never shorter than its "비어 있음"; a press chooses the card. The page's foot
+   isn't drawn. */
 :is(.frame, [data-layout-phone-area]) .contentPreview { min-height: 80px; padding: 9.5px 6px 15.5px; pointer-events: none; }
 :is(.frame, [data-layout-phone-area]) .contentPreview > * { padding-bottom: 0; }
 :is(.frame, [data-layout-phone-area]) .contentPreview [data-editor-tail] { display: none; }
 
-/* A row's page icon in the preview picker: its glyph 18px or its emoji its share (typography.css) of a 20px place before its name, as Notion's (seen 2026-11-14). */
+/* A row's page icon in the preview picker: its glyph 18px or its emoji its share (typography.css) of a 20px place before its name. */
 .previewIcon {
   display: inline-flex;
   flex: none;

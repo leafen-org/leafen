@@ -1,6 +1,5 @@
 {
   "trash": "Lixeira",
-  "empty": "As páginas que você excluir ficam aqui. Nada na lixeira.",
   "searchTrash": "Pesquisar em páginas na lixeira",
   "deletedPages": "Páginas excluídas",
   "noSearchMatches": "Nenhuma correspondência",
@@ -70,5 +69,6 @@
     "meMark": "(você)",
     "removeChoice": "Remover {{name}}"
   },
-  "deleteForeverNotAllowed": "Excluir esta página permanentemente exige uma permissão que você não tem."
+  "deleteForeverNotAllowed": "Excluir esta página permanentemente exige uma permissão que você não tem.",
+  "restoreNotAllowed": "Restaurar esta página exige acesso de edição. Peça a alguém que possa editá-la para restaurá-la."
 }

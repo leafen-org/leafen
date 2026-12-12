@@ -32,7 +32,7 @@
   justify-content: center;
 }
 
-/* A role one can change reads where a fixed one does, under 역할, as Notion's
+/* A role one can change reads where a fixed one does, under 역할, as the
    people table lines its role choice's words up with the column's: the
    choice's box stands out by its own 6px inset. */
 .roleSelect {

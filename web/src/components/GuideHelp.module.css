@@ -1,0 +1,263 @@
+/* A menu's help row: under the menu's line (12px in from its sides, 4px
+   above and below), a row of the menu's own height, padding and gap, its
+   20px circled "?" in the icons' secondary grey and its name in the
+   tertiary — the grey of the foot above it. */
+.line {
+  flex: none;
+  height: 1px;
+  margin: var(--menu-divider-margin);
+  background: var(--menu-divider);
+}
+
+.menuRow {
+  display: flex;
+  align-items: center;
+  gap: var(--menu-row-gap);
+  min-height: var(--menu-row-height);
+  padding: var(--menu-row-padding);
+  border-radius: var(--menu-row-radius);
+  color: var(--text-tertiary);
+  font-size: var(--menu-row-font-size);
+  line-height: var(--menu-row-line-height);
+  text-align: start;
+  text-decoration: none;
+}
+
+/* A settings panel's: its line 9px under the panel's last row, its words the panel's grey. */
+.line[data-tone="panel"] {
+  margin-top: 9px;
+}
+
+.menuRow[data-tone="panel"] {
+  color: var(--text-secondary);
+}
+
+.menuRow > svg {
+  flex: none;
+  color: var(--icon-secondary);
+}
+
+/* A menu's footer: its line from edge to edge, then a 36px row 8px in all
+   round, the 20px mark and its words 8px apart, both in the tertiary grey,
+   unlit under the pointer. */
+.line[data-tone="footer"] {
+  margin: 0;
+}
+
+.menuRow[data-tone="footer"] {
+  gap: 8px;
+  min-height: 36px;
+  padding: 8px;
+  border-radius: 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.menuRow[data-tone="footer"] > svg {
+  color: var(--icon-tertiary);
+}
+
+.menuRow[data-tone="footer"]:hover,
+.menuRow[data-tone="footer"]:focus-visible {
+  background: none;
+}
+
+/* A panel's help in its last action's row: a link drawn as that row. */
+.panelLink {
+  text-decoration: none;
+}
+
+.panelLink svg {
+  color: var(--icon-secondary);
+}
+
+.menuRow > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menuRow:hover,
+.menuRow:focus-visible,
+.button:hover,
+.button:focus-visible,
+.textLink:hover,
+.textLink:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+/* The "?" at a strip's end: a 24px box rounded 6px, its 16px mark in the middle in the icons' secondary grey. */
+.button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--icon-secondary);
+}
+
+/* A section heading's "?", in the fainter grey. */
+.faintButton {
+  color: var(--icon-tertiary);
+}
+
+/* A band's "?" takes the band's own ink. */
+.inkButton {
+  color: inherit;
+}
+
+.tipHolder {
+  display: inline-flex;
+  flex: none;
+}
+
+/* A phone sheet's head "?": a 36px box 16px in from the sheet's start (past
+   a turned phone's safe area), 16px after it, the 22px mark in the middle;
+   the head's 44px high for a finger — as the share sheet's. */
+.phoneHead {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: content-box;
+  width: 36px;
+  height: 44px;
+  padding-inline: calc(16px + var(--phone-safe-start, 0px)) 16px;
+  color: var(--icon-tertiary);
+}
+
+/* A heading's mark, its line's height, in the icons' secondary grey. */
+.headMark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+}
+
+.headMark > a {
+  display: inline-flex;
+  color: var(--icon-secondary);
+}
+
+/* A line's mark, in the fainter grey. */
+.lineMark > a {
+  color: var(--icon-tertiary);
+}
+
+/* A window's help beside its buttons: 24px high, its circle 6px in and its
+   14px words 6px after the circle, both in the tertiary grey, 6px to its end
+   (the 16px mark's circle stands 2px inside its box). */
+.textLink {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding-inline: 4px 6px;
+  border-radius: 6px;
+  color: var(--text-tertiary);
+  font-size: 14px;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.textLink > svg {
+  flex: none;
+  color: var(--icon-tertiary);
+}
+
+/* A plate's link: its words' grey over a hairline in the tertiary grey. */
+.plateLink {
+  border-bottom: 1px solid var(--text-tertiary);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+/* A settings line's "자세히 알아보기": the line's size, the blue of links, 8px after its words. */
+.subtitleLink {
+  margin-inline-start: 8px;
+  color: var(--accent-blue);
+  text-decoration: none;
+}
+
+.subtitleLink:hover {
+  text-decoration: underline;
+}
+
+/* A description's link: the description's own size and grey, underlined. */
+.inlineLink {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* A settings row's help line: 12px under the row, the help's circle at the
+   settings' start edge (the help's 6px inner start pulled back). */
+.settingsRow {
+  display: flex;
+  margin-block-start: var(--settings-item-gap, 12px);
+  margin-inline-start: -6px;
+}
+
+.settingsRow[data-spacing="lead"] {
+  margin-block: 18px 16px;
+}
+
+/* First under a section's heading: the heading's own 16px over it, 24px under it. */
+.settingsRow[data-spacing="first"] {
+  margin-block: 0 24px;
+}
+
+/* At a settings page's end: past the 48px that parts its sections, and 4px more. */
+.settingsRow[data-spacing="end"] {
+  margin-block-start: 52px;
+}
+
+/* A window foot's quiet button: 32px, 12px in, 14px medium secondary words. */
+.footButton {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 32px;
+  margin-inline: -12px auto;
+  padding-inline: 12px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 16.8px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.footButton:hover,
+.footButton:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+/* A side panel's foot: a faint line over 12px and 16px of room, its help in
+   the panel's gray. */
+.panelFoot {
+  display: flex;
+  flex: none;
+  padding: 12px 16px;
+  border-top: 1px solid var(--menu-divider);
+}
+
+.panelFootLink,
+.panelFootLink > svg {
+  color: var(--text-gray-accent);
+}
+
+/* A setting's name's mark: 2px after the name, its line's middle, the tertiary grey. */
+.nameMark {
+  display: inline-flex;
+  margin-inline-start: 2px;
+  vertical-align: -3px;
+  color: var(--icon-tertiary);
+}

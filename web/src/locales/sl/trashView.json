@@ -1,6 +1,5 @@
 {
   "trash": "Smeti",
-  "empty": "Strani, ki jih izbrišete, se prikažejo tukaj. Smetnjak je prazen.",
   "searchTrash": "Iskanje strani v smetnjaku",
   "deletedPages": "Izbrisane strani",
   "noSearchMatches": "Ni zadetkov",
@@ -74,5 +73,6 @@
     "meMark": "(vi)",
     "removeChoice": "Odstrani {{name}}"
   },
-  "deleteForeverNotAllowed": "Za trajni izbris te strani potrebujete dovoljenje, ki ga nimate."
+  "deleteForeverNotAllowed": "Za trajni izbris te strani potrebujete dovoljenje, ki ga nimate.",
+  "restoreNotAllowed": "Za obnovitev te strani potrebujete pravico urejanja. Prosite nekoga, ki jo lahko ureja, naj jo obnovi."
 }

@@ -19,8 +19,8 @@ export function useDocumentSheets() {
 }
 
 /**
- * Its tabs, as Notion's beside an embed's name and at the start of its
- * preview's head (measured 2026-11-15 at 1440 dark, twice): 28px pills 6px
+ * Its tabs, beside an embed's name and at the start of its
+ * preview's head: 28px pills 6px
  * apart in a row with 6px round it, 14px medium words 10px in, the chosen one
  * on the hover wash in the head's ink, the others in its grey; none for a
  * file of one sheet.

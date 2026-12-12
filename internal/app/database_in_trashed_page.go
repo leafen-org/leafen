@@ -11,13 +11,12 @@ import (
 )
 
 // An inline database of one source in a page in the trash, or in a page under
-// one, is a line of the trash's databases of its own, as Notion's trash lists
-// it beside the page holding it (seen 2026-11-12: "T inline" with a table
-// icon, "… / W682 T page"; "T sub inline", "… / T sub"); one of several
-// sources lists as its pages alone ("T m one row 1 · … / T m one", no line
-// for the database). Restoring one takes
+// one, is a line of the trash's databases of its own, listed beside the
+// page holding it ("T inline" with a table icon, "… / W682 T page"); one of
+// several sources lists as its pages alone ("T m one row 1 · … / T m one",
+// no line for the database). Restoring one takes
 // it out of that page as a full-page database at the top of the reader's
-// private pages, with its sources, rows and views, as Notion's does after
+// private pages, with its sources, rows and views, after
 // asking first, warning that the page goes to private pages and loses the
 // access its deleted parent gave; deleting one forever takes
 // its block out of that page and deletes it with its rows, as a deleted
@@ -73,7 +72,7 @@ func databasesInTrashedPagesListSQL() string {
 
 // restoreDatabaseFromTrashedPage makes the database a full-page database at
 // the top of the person's private pages: a page there, named after its
-// source, as Notion's comes back ("T inline"), that
+// source ("T inline"), that
 // the database's block moves into, as an inline database turned into a page
 // does (notion_database_turn.go). A move that can't be made takes the page
 // back to the trash; one still under way when the wait ends goes on.
@@ -95,7 +94,7 @@ func restoreDatabaseFromTrashedPage(
 			return graphConflictError(errorCodeGraphPageCursorConflict, "The page the database comes back as could not be made.")
 		}
 		pageID = created.Page.ID
-		// At the top of private pages, as Notion's restore puts it.
+		// At the top of private pages.
 		first, err := firstPageSiblingPosition(txApp, workspaceID, "")
 		if err != nil {
 			return err

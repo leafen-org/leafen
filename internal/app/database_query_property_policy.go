@@ -112,7 +112,7 @@ func databaseQueryFilterMatchesProperty(
 	default:
 		// A formula's or rollup's date compares by day, as a date's does, and
 		// is on a day by its date too, not by its text, by its start or end,
-		// from today or in a range (Notion's, seen 2026-11-11).
+		// from today or in a range.
 		_, ordered := databaseQueryDayOrderOperators[filter.Operator]
 		_, relative := databaseQueryRelativeOperators[filter.Operator]
 		dated := databaseQueryDateObject(actual)
@@ -129,8 +129,8 @@ func databaseQueryFilterMatchesProperty(
 
 // databaseQueryFormulaNegationWithoutResult says a formula that gives no
 // result meets no "is not" or "does not contain", of a number or a text,
-// as Notion's (seen 2026-11-14 through its API: prop("n") does_not_equal 5
-// and prop("t") does_not_contain "a" leave out the row with no n or t),
+// (prop("n") does_not_equal 5 and prop("t") does_not_contain "a" leave out
+// the row with no n or t),
 // while a property with no value, a rollup with none and a formula's made
 // "" (format(prop("n"))) still meet them. A condition still waiting for
 // its value keeps every row. The app's view filter keeps the same rule
@@ -215,8 +215,8 @@ func resolveDatabaseQueryFilterValue(value any, principalID, pageID string, spri
 	return value
 }
 
-// databaseQueryVerificationFilter reads a verification as Notion's filter
-// lists it (seen 2026-11-05): verified, expired or empty, none chosen keeping
+// databaseQueryVerificationFilter reads a verification as its filter lists
+// it: verified, expired or empty, none chosen keeping
 // every row.
 func databaseQueryVerificationFilter(actual, expected any, operator string) bool {
 	targets := databaseQueryValueStrings(expected)
@@ -393,9 +393,7 @@ func databaseQueryTextFilter(actual, expected any, operator string, property sto
 
 // databaseQueryUnorderedSortKey is the key of a formula's number that is no
 // number, which orders with no other: it comes after every number in either
-// direction and before the rows with no value (databaseQuerySortKey). Notion's
-// places it as its sort meets it (seen 2026-11-14: -3, NaN, 0 rising, 0, -3,
-// NaN falling).
+// direction and before the rows with no value (databaseQuerySortKey).
 const databaseQueryUnorderedSortKey = "\x00unordered"
 
 // databaseQueryPropertySortKey is a row's key for sorting by a property, and
@@ -432,9 +430,9 @@ func databaseQueryPropertySortKey(row databaseQueryRow, property storedDatabaseQ
 		key := databaseQueryVerificationSortKey(value)
 		return databaseNaturalOrderKey(key), key == ""
 	case graphValueTypeFormula, graphValueTypeRollup:
-		// A number sorts as one, not as its text, an infinite one too, as
-		// Notion's (seen 2026-11-14: -18, -3, 7 and 1.25, 1.3, 1.5; -Infinity,
-		// 0, Infinity, then the empty one), as the app's sort (querySortPolicy.ts);
+		// A number sorts as one, not as its text, an infinite one too (-18, -3, 7
+		// and 1.25, 1.3, 1.5; -Infinity, 0, Infinity, then the empty one), as the
+		// app's sort (querySortPolicy.ts);
 		// one that is no number has no order (databaseQueryUnorderedSortKey).
 		if number, ok := value.(float64); ok {
 			if math.IsNaN(number) {
@@ -444,7 +442,7 @@ func databaseQueryPropertySortKey(row databaseQueryRow, property storedDatabaseQ
 		}
 	}
 	text := databaseQueryPropertyDisplayText(value, property, context)
-	return databaseNaturalOrderKey(text), strings.TrimSpace(text) == ""
+	return databaseTextOrderKey(text), strings.TrimSpace(text) == ""
 }
 
 func databaseQueryPropertyDisplayText(value any, property storedDatabaseQueryProperty, _ databaseQueryContext) string {
@@ -522,7 +520,7 @@ func databaseQueryNumberOrderKey(value float64) string {
 
 // databaseQueryVerificationSortKey orders verifications by when they run
 // out, one verified indefinitely after every dated one; an unverified page
-// has no key, so it comes last either way, as Notion's (seen 2026-11-11).
+// has no key, so it comes last either way.
 func databaseQueryVerificationSortKey(value any) string {
 	object, _ := value.(map[string]any)
 	if state, _ := object["state"].(string); state != "verified" && state != "expired" {

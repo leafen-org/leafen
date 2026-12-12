@@ -41,6 +41,10 @@ export type LocalPassphraseBoxResult =
   | { box: LocalSecretBox; created: boolean }
   | { error: "unavailable" | "wrong-passphrase" };
 
+export type LocalPassphraseBoxOpenResult =
+  | { box: LocalSecretBox }
+  | { error: "missing" | "unavailable" | "wrong-passphrase" };
+
 function observeFailure(
   options: LocalPassphraseBoxOptions,
   stage: "capability" | "key-claim" | "key-rewrap",
@@ -177,6 +181,55 @@ export async function createLocalPassphraseBox(
   } catch (error) {
     observeFailure(options, "key-claim", error);
     return { error: "unavailable" };
+  }
+}
+
+/**
+ * Opens a box kept here with its passphrase, never making one: "missing"
+ * when there is none (claimLocalKeyValue makes one, for turning the lock on).
+ */
+export async function openLocalPassphraseBox(
+  name: string,
+  passphrase: string,
+  options: LocalPassphraseBoxOptions = {},
+): Promise<LocalPassphraseBoxOpenResult> {
+  const factory = options.factory ?? globalThis.indexedDB;
+  if (!factory || !name || !passphrase) {
+    observeFailure(options, "capability", new Error("Local passphrase capability is unavailable."));
+    return { error: "unavailable" };
+  }
+  try {
+    const stored = await readLocalKeyValue(
+      `${name}::keys`,
+      LOCAL_PASSPHRASE_BOX_WRAPPED_KEY,
+      factory,
+      options.beforeSchemaMigration,
+    );
+    if (stored === undefined) return { error: "missing" };
+    if (!validWrappedKeyRecord(stored)) return { error: "unavailable" };
+    const opened = await unwrapRecord(passphrase, stored, options, false);
+    return "error" in opened ? opened : { box: opened.box };
+  } catch (error) {
+    observeFailure(options, "key-claim", error);
+    return { error: "unavailable" };
+  }
+}
+
+/** Whether a box is kept here under the name: "unknown" when it can't be read. */
+export async function localPassphraseBoxFound(
+  name: string,
+  factory: IDBFactory | undefined = globalThis.indexedDB,
+): Promise<"absent" | "present" | "unknown"> {
+  if (!factory || !name) return "unknown";
+  const databaseName = `${name}::keys`;
+  try {
+    // Not listed, it isn't there: none is made by looking (an open makes its database).
+    if (typeof factory.databases === "function"
+      && !(await factory.databases()).some((database) => database.name === databaseName)) return "absent";
+    const stored = await readLocalKeyValue(databaseName, LOCAL_PASSPHRASE_BOX_WRAPPED_KEY, factory);
+    return stored === undefined ? "absent" : "present";
+  } catch {
+    return "unknown";
   }
 }
 

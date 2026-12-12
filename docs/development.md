@@ -187,9 +187,11 @@ workers' sources in `builtin-apps/<app>/worker/` (each its own Go module); a
 catalog app's folder, `catalog-apps/<app>/`, holds both, its worker's source
 in `worker-source/` (`leafen app build` packs the folder as it is; the Office
 Editor, which takes files from elsewhere in the source, packs with its
-`build-package.mjs`). After changing a worker run `node scripts/build-builtin-apps.mjs`
-(`--check` fails when the committed `workers/main.wasm` differs, and the
-public CI runs it). The wasm matches only from the same Go release, so each worker is built
+`build-package.mjs`). After changing a worker, or the Go helper `sdk/app/go`
+the workers build on, run `node scripts/build-builtin-apps.mjs` and raise each
+changed app's `version`
+(`--check` fails when the committed `workers/main.wasm` differs; the web
+build runs it among its checks). The wasm matches only from the same Go release, so each worker is built
 with the release its `go.mod` names — its `toolchain` line, else its `go`
 line's release — which Go fetches when the machine has another — and that
 release may not be older than the server's own (`go.mod`): the script fails
@@ -215,22 +217,21 @@ direct style, asset, locale, focus, and error-state dependencies coherent.
 
 `web/notices/` holds the license notices of everything Leafen is distributed
 with: the packages bundled into the web client, the Go modules linked into the
-executable and into the desktop and phone apps, the libraries in the built-in
-apps' screens the executable carries, and the Android app's libraries — one
+executable and into the desktop apps, and the libraries in the built-in
+apps' screens the executable carries — one
 file per edition, each naming only what that edition holds.
 `THIRD-PARTY-NOTICES.txt` is Leafen's with the app platform;
-`THIRD-PARTY-NOTICES-noapps.txt` is a build tagged `leafen_noapps` (the phone
-apps, the Mac App Store's), which carries no app runtime and, of the built-in
+`THIRD-PARTY-NOTICES-noapps.txt` is a build tagged `leafen_noapps` (the Mac
+App Store's), which carries no app runtime and, of the built-in
 apps, only the PDF reader its file preview uses. The executable embeds its
 edition's file and serves it at `/THIRD-PARTY-NOTICES.txt` (the login
 screen's foot and settings' server accounts link it beside the source and the
-license for everyone — AGPL-3.0's section 13 — and the server console's version
+license for everyone — AGPL-3.0's section 13 — and the server admin page's version
 line beside the source; `web/embed.go`, `web/src/components/LegalNotice.tsx`), the
 container image copies it to `/usr/share/licenses/leafen/` and the packaged
 executables carry it beside `LICENSE` and `NOTICE`. After changing a
 dependency, run `node scripts/generate-third-party-notices.mjs` (it needs the
-web build, `web/node_modules`, the Go module cache and a JDK for Gradle —
-`JAVA_HOME`, else Homebrew's `openjdk@21`); `--check` fails when a committed
+web build, `web/node_modules` and the Go module cache); `--check` fails when a committed
 file is stale, and the script stops on a license it can't name, for review.
 
 Code copied or closely followed from another project — its code, not only
@@ -244,7 +245,17 @@ license as that release has it in `web/vendor-licenses/<name>-<version>.LICENSE`
 add a line naming the project, its version and address and where the code is
 now to `adaptedCode()` in `scripts/generate-third-party-notices.mjs`, which
 lists it under "Leafen's screens (code adapted from other projects into the
-web client)" in both notices files; and run the script to write them again.
+web client)" in both notices files — code in the program's Go source to
+`adaptedProgramCode()` beside it, listed under "The Leafen program (code
+adapted from other projects into its Go source)", its license kept in
+`web/vendor-licenses/` too; and run the script to write them again. Data
+taken into a generated file (the formulas' date words, from moment's locale
+files) goes the same way, its notice written at the file's head by its
+generator. Data kept in a JSON file, which takes no comment (the emoji
+picker's words, the time zone lists' city names), names its source and
+license in a field its generator writes, and `bundledData()` in the same
+script lists it under "Leafen's screens (data bundled into the web
+client)".
 
 The libraries kept in the tree as their projects published them rather than
 through npm — the file preview's document engines, pdf.js, rhwp — sit once
@@ -329,7 +340,7 @@ zipped (`app-zip` too), which people download and the zip updates itself
 from; `--msix` adds the Microsoft Store's package (`msix`), which the store
 updates. The package is a release build
 (`leafen_release`) of web/package.json's version; `--development` packages a
-development build (version `0.8.2-dev`) instead, which starts without the
+development build (version `0.9.0-dev`) instead, which starts without the
 production keys, to try the steps.
 
 `--check` makes no package and needs no web build: it runs the same steps
@@ -498,14 +509,14 @@ To check a release image, with cosign 3 (from 0.2.1; earlier images aren't
 signed), on the GitHub Container Registry, which holds the signature:
 
 ```sh
-cosign verify ghcr.io/leafen-org/leafen:0.8.2 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v0.8.2 --certificate-oidc-issuer https://token.actions.githubusercontent.com
+cosign verify ghcr.io/leafen-org/leafen:0.9.0 --certificate-identity https://github.com/leafen-org/leafen/.github/workflows/release-image.yml@refs/tags/v0.9.0 --certificate-oidc-issuer https://token.actions.githubusercontent.com
 ```
 
 An image pulled from Docker Hub is checked there by its digest:
-`docker buildx imagetools inspect docker.io/leafenorg/leafen:0.8.2` shows it,
+`docker buildx imagetools inspect docker.io/leafenorg/leafen:0.9.0` shows it,
 and `cosign verify ghcr.io/leafen-org/leafen@<that digest>` with the same two
 options checks it. `--certificate-github-workflow-sha <commit>` also checks
-the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:0.8.2
+the commit the tag names. `docker buildx imagetools inspect ghcr.io/leafen-org/leafen:0.9.0
 --format '{{json .Provenance}}'` shows the provenance, and `--format '{{json
 .SBOM}}'` the SBOM.
 
@@ -551,5 +562,5 @@ registry of your own and run it from there:
 ```sh
 docker run -d --name registry -p 127.0.0.1:5000:5000 registry:2
 scripts/publish-image.sh --development --image 127.0.0.1:5000/leafen
-LEAFEN_IMAGE=127.0.0.1:5000/leafen:0.8.2-dev docker compose up -d
+LEAFEN_IMAGE=127.0.0.1:5000/leafen:0.9.0-dev docker compose up -d
 ```

@@ -14,8 +14,7 @@ function everyMemberOpens(state: PublicMutationState) {
 
 /**
  * The pages, of those a preset's items name, that not every member of the
- * workspace may open, as Notion's preset editor marks them with ⚠ (seen
- * 2026-11-09): read from each page's access summary, as its share button
+ * workspace may open: read from each page's access summary, as its share button
  * reads it. A page whose summary can't be read is marked too.
  */
 export function useSidebarPresetReach(session: Session, pageIds: readonly string[]): ReadonlySet<string> {

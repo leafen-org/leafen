@@ -18,12 +18,11 @@
   z-index: 40;
   display: flex;
   flex-direction: column;
-  /* Notion's is 300px whatever the sidebar's width, over the page beside it
-     (measured 2026-10-27). */
+  /* 300px whatever the sidebar's width, over the page beside it. */
   width: min(300px, calc(100vw - 16px));
   max-height: calc(100vh - 60px);
-  /* 8px in all round, a 36px head and 8px either side of each line
-     (measured 2026-11-02). */
+  /* 8px in all round, a 36px head and 8px either side of each line.
+     */
   padding: 8px;
   border-radius: var(--radius-menu);
   background: var(--bg-element);
@@ -51,7 +50,7 @@
   font-size: 24.75px;
 }
 /* An icon of its own fills the head's 36px without the tint: an emoji 36px,
-   a built-in icon or a picture 36px (Notion's, seen 2026-11-11). */
+   a built-in icon or a picture 36px. */
 .workspaceMenuIcon[data-workspace-icon]:not([data-workspace-icon="letter"]) {
   background: none;
   font-size: 36px;
@@ -63,7 +62,7 @@
   min-width: 0;
 }
 .workspaceMenuAccount strong,
-.workspaceMenuAccount > span:last-child span {
+.workspaceMenuAccount > span > span[data-workspace-member-count] {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -74,7 +73,7 @@
   font-weight: 500;
   line-height: 20px;
 }
-.workspaceMenuAccount > span:last-child span {
+.workspaceMenuAccount > span > span[data-workspace-member-count] {
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 16px;
@@ -86,8 +85,7 @@
   margin: 8px 0;
   background: var(--border-default);
 }
-/* Notion's rows: 28px, 6px in and between (measured 2026-10-27), each under the pointer's hand, the
-   workspace one is in too (seen 2026-11-21). */
+/* The rows: 28px, 6px in and between, each under the pointer's hand, the workspace one is in too. */
 .workspaceMenuItem {
   cursor: pointer;
   display: flex;
@@ -102,7 +100,7 @@
   line-height: var(--menu-row-line-height);
   text-align: start;
 }
-/* Its foot reads small and grey, as Notion's "모든 계정에서 로그아웃". */
+/* Its foot reads small and grey. */
 .workspaceMenuItem[data-workspace-menu-sign-out] {
   padding-block: 0;
   padding-inline: 6px 8px;
@@ -165,8 +163,7 @@
   gap: 8px;
   margin-top: 20px;
 }
-/* The add-server window's foot buttons, 32px at 14/500 as Notion's window
-   buttons (seen 2026-11-08); its "취소" keeps the shared outline look. */
+/* The add-server window's foot buttons, 32px at 14/500; its "취소" keeps the shared outline look. */
 .pendingSignOutActions button {
   height: 32px;
   padding: 0 12px;
@@ -192,9 +189,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* An account group, as Notion's (seen 2026-10-02): the account's email in
+/* An account group: the account's email in
    small grey letters with its "…", then its workspaces. */
-/* The accounts' list rolls past about ten lines, the rows around it staying (Notion's). */
+/* The accounts' list rolls past about ten lines, the rows around it staying. */
 .profileGroup {
   position: relative;
   display: flex;
@@ -205,9 +202,7 @@
 .profileGroup + .profileGroup {
   margin-top: 4px;
 }
-/* An account's head takes a ground under the pointer, rounded 6, its "…" on it too, as Notion's (seen
-   2026-11-21 in two tabs at 1440, dpr 1, dark: rgba(255, 255, 243, .082), the "…" rounded 6 with its own
-   hover over it). */
+/* An account's head takes a ground under the pointer, rounded 6, its "…" on it too. */
 .profileHeader:hover,
 .profileHeader:has(+ .profileOptionsButton:hover) {
   background: var(--border-subtle);
@@ -273,9 +268,8 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* An account's "…", as Notion's (seen 2026-10-30): 209px, each row's 20px icon 12px in and its words 40px in.
-   Leafen's Korean face is wider than Notion's, so it grows to show its words
-   whole rather than cut them. */
+/* An account's "…": 209px, each row's 20px icon 12px in and its words 40px in. The Korean face is wide, so it
+   grows to show its words whole rather than cut them. */
 .profileOptions {
   position: fixed;
   z-index: 60;
@@ -315,12 +309,12 @@
   color: var(--text-secondary);
   font-size: 12px;
 }
-/* The desktop menu's letter is Notion's, 0.6875 of its mark. */
+/* The desktop menu's letter is 0.6875 of its mark. */
 .workspaceMenu .profileWorkspaceIcon {
   font-size: 13.75px;
 }
 /* Pointed at, a workspace row's icon gives way to its order handle, a 14px ⋮⋮
-   in the icon's colour, as Notion's (seen 2026-11-16, dark 1440). */
+   in the icon's colour. */
 .profileWorkspaceHandle {
   position: absolute;
   inset: 3px;
@@ -342,18 +336,18 @@
   display: block;
   color: var(--text-secondary);
 }
-/* A workspace's own icon has no tint: an emoji its share of the 20px box (typography.css; 14px, Notion's, seen 2026-11-11). */
+/* A workspace's own icon has no tint: an emoji its share of the 20px box (typography.css; 14px). */
 .profileWorkspaceIcon[data-workspace-icon]:not([data-workspace-icon="letter"]),
 .workspaceMenu .profileWorkspaceIcon[data-workspace-icon]:not([data-workspace-icon="letter"]) {
   background: none;
   font-size: calc(20px * var(--emoji-share));
 }
-/* "게스트" as Notion's chip in its menu and on its switcher: the shared
+/* "게스트": the shared
    yellow tag (people/NameTag.module.css). */
 .profileGuestBadge {
   composes: tag yellow from "../people/NameTag.module.css";
 }
-/* On the switcher it sits 8px after the name and 6px before the ⌄, as Notion's. */
+/* On the switcher it sits 8px after the name and 6px before the ⌄. */
 .wsGuestBadge {
   margin-inline-start: -1px;
 }
@@ -373,7 +367,7 @@
 .profileNewWorkspace svg {
   color: var(--accent-blue);
 }
-/* Notion's rows touch; its "+ 새 워크스페이스" sits 1px under the last. */
+/* The rows touch; "+ 새 워크스페이스" sits 1px under the last. */
 .workspaceMenu .profileNewWorkspace {
   margin-top: 1px;
 }
@@ -412,11 +406,11 @@
   opacity: 0.65;
 }
 
-/* A workspace with unread notifications, as Notion marks it in the switcher
-   and on the sidebar's workspace mark (seen 2026-10-06/07): an 8px red dot
+/* A workspace with unread notifications, marked in the switcher
+   and on the sidebar's workspace mark: an 8px red dot
    at the mark's top-right corner, 2px above and 4px out, ringed in the
-   sidebar's color wherever it sits — Notion's ring is its secondary ground
-   in the menu too, not the menu's (var(--c-bacSec), read 2026-11-23). */
+   sidebar's color wherever it sits — its ring is the secondary ground
+   in the menu too, not the menu's (var(--c-bacSec)). */
 .workspaceUnreadDot {
   position: absolute;
   top: -2px;
@@ -431,14 +425,13 @@
 /* The mark holding the dot lets it out past its corner: the sidebar's, and
    a switcher row's icon, which the rows' rule for their text
    (.workspaceMenuItem span) clipped, cutting the dot's top and outer half
-   away (2026-11-23). */
+   away. */
 .wsIcon[data-unread="true"],
 .profileWorkspaceIcon[data-unread="true"] {
   position: relative;
   overflow: visible;
 }
-/* A switcher row's dot sits 3px above its 20px icon (Notion's, read
-   2026-11-23), where the sidebar mark's sits 2px. */
+/* A switcher row's dot sits 3px above its 20px icon, where the sidebar mark's sits 2px. */
 .profileWorkspaceIcon > .workspaceUnreadDot {
   top: -3px;
 }
@@ -452,7 +445,7 @@
   cursor: default;
 }
 
-/* A row being dragged floats, a grip where its icon was, as Notion's (seen 2026-11-03). */
+/* A row being dragged floats, a grip where its icon was. */
 .workspaceMenuItem[data-dragging="true"] {
   position: relative;
   border-radius: 6px;

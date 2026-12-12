@@ -14,14 +14,13 @@ import styles from "./DatabaseStartPanel.module.css";
 const PANEL_WIDTH = 290;
 
 /**
- * Notion's "기존 데이터 소스 연결하기" beside a dashboard's widget (seen
- * 2026-11-12 at 1440): a dashboard of a view block, or of a database of more
- * than one source, asks a new widget's source first — its search "연결하기…"
- * taking the keys, every source under "기존 데이터 소스", the database's own
- * among them, five before "N개 더 보기", no new source. "←" from the
- * widget's "새 보기" comes back here, its source under "추천", to give it
- * another. Escape, a press elsewhere and × close it. People isn't among the
- * sources, as Notion's leaves it out (SOURCES_TO_BUILD_ON).
+ * "기존 데이터 소스 연결하기" beside a dashboard's widget: a dashboard of a
+ * view block, or of a database of more than one source, asks a new widget's
+ * source first — its search "연결하기…" taking the keys, every source under "기존
+ * 데이터 소스", the database's own among them, five before "N개 더 보기", no new
+ * source. "←" from the widget's "새 보기" comes back here, its source under
+ * "추천", to give it another. Escape, a press elsewhere and × close it. People
+ * isn't among the sources (SOURCES_TO_BUILD_ON).
  */
 export function DashboardSourcePicker({ widgetId, current, onChoose, onClose }: {
   /** The widget it stands level with: the one being made, or the one whose source it changes. */

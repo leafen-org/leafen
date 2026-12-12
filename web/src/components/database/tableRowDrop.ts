@@ -8,17 +8,13 @@ type Lines = { to?: string; groupOf(rowId: string): string | undefined };
 
 /**
  * Where rows dropped beside `target` in a table go (shownRowsPlaced): a view keeping its own
- * order moves them in it alone, as Notion's views do (`view`, its order with
- * the rows placed there); else they take new places between their
- * neighbours in the database's one order. `shown` is the table's rows as it
- * shows them. Dropped in another group of a grouped table (`grouped`), the
- * rows not in it take its value (groupDropValue: in the group for no value
- * none) in the move's one step of ⌘Z, as Notion's
- * table (seen 2026-11-24 in two tabs, also two chosen rows dragged together:
- * they stood in the group as dropped, its value theirs, chosen; one ⌘Z put
- * back their group and place) and as a list's, a board's and a timeline's
- * (moveShownRows), each from the group of the line it was dragged by
- * (`lines`: tags x and y dragged from y to z were x and z, seen 2026-11-24).
+ * order moves them in it alone (`view`, its order with the rows placed there); else they
+ * take new places between their neighbours in the database's one order. `shown` is the
+ * table's rows as it shows them. Dropped in another group of a grouped table (`grouped`),
+ * the rows not in it take its value (groupDropValue: in the group for no value none) in the
+ * move's one step of ⌘Z, as a list's, a board's and a timeline's
+ * (moveShownRows), each from the group of the line it was dragged by (`lines`: tags x and y
+ * dragged from y to z were x and z).
  * `rows` are the rows the move writes — their new places,
  * or, in a view keeping its own order, the rows taking a value — with
  * `values` by row; `written`, those rows with their values, for a writer

@@ -9,7 +9,7 @@ import type {
 } from "@/lib/types";
 import { isRelativeDateFilterValue } from "@/shared/database/queryRelativeDate.mjs";
 import { DatabaseFilterValueInput } from "./DatabaseFilterValueInput";
-import { NotionSelect, type NotionSelectOption } from "./NotionSelect";
+import { MenuSelect, type MenuSelectOption } from "./MenuSelect";
 import { PropertyIcon } from "./PropertyIcon";
 import { NO_VALUE_FILTERS } from "./databaseFilterLabels";
 import { databaseViewLabels } from "./databaseViewLabels";
@@ -82,14 +82,14 @@ type FilterGroupEditorProps = {
   onAddGroup: (path: number[]) => void;
   /**
    * Changes the group at a path as a whole: with it, each rule and group has
-   * Notion's "⋯" — 제거, 복제, 그룹으로 전환, a group's 필터로 전환 and 상위 그룹
-   * 생성 (seen 2026-10-23) — as the phone's sheet does; without it, a "×".
+   * a "⋯" — 제거, 복제, 그룹으로 전환, a group's 필터로 전환 and 상위 그룹 생성 — as the
+   * phone's sheet does; without it, a "×".
    */
   onEdit?: (path: number[], change: (group: FilterGroup) => FilterGroup) => void;
-  propertyOptions?: NotionSelectOption[];
+  propertyOptions?: MenuSelectOption[];
 };
 
-export function databasePropertyOptions(props: DbProperty[]): NotionSelectOption[] {
+export function databasePropertyOptions(props: DbProperty[]): MenuSelectOption[] {
   const labels = disambiguatePropertyLabels(props, databaseViewLabels().untitled);
   return props.map((property, index) => ({
     value: property.id,
@@ -273,7 +273,7 @@ function FilterRow({
   filter: ViewFilter;
   props: DbProperty[];
   snapshot: DatabaseFilterSnapshot;
-  propertyOptions: NotionSelectOption[];
+  propertyOptions: MenuSelectOption[];
   onChange: (patch: Partial<ViewFilter>) => void;
   onRemove: () => void;
   /** Its "⋯" menu in place of the "×". */
@@ -292,7 +292,7 @@ function FilterRow({
       className={`${styles.ruleRow} ${isRelativeDate ? styles.relativeDateRuleRow : ""}`}
       data-filter-row
     >
-      <NotionSelect
+      <MenuSelect
         className={styles.ruleProperty}
         ariaLabel={databaseViewLabels().filterProperty}
         value={prop.id}
@@ -306,7 +306,7 @@ function FilterRow({
           });
         }}
       />
-      <NotionSelect
+      <MenuSelect
         className={styles.ruleCondition}
         ariaLabel={databaseViewLabels().filterCondition}
         value={operator}

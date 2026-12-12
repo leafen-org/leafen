@@ -5,7 +5,14 @@ import {
   type LocalSecretBoxSessionSnapshot,
 } from "./localSecretBox";
 
-const MODE_KEY = "leafen.encryption.mode";
+// Each account's own choice on this device, by its id: the lock is the one
+// person's who turned it on, never another account's who signs in here, on
+// this server or another at the same address (2026-12-09: an account that
+// never set it was asked to unlock, and what it typed became a passphrase).
+const MODE_KEY_PREFIX = "leafen.encryption.mode:";
+// What earlier versions kept for the whole address. Read only for an account
+// with no choice of its own yet, until its box is looked at (knowBox).
+const SHARED_MODE_KEY = "leafen.encryption.mode";
 const ONLINE_ONLY_SESSION_KEY_PREFIX = "leafen.local-lock.online-only:";
 const OLD_HISTORY_UNLOCK_KEY = "__leafenLocalLockSessionV1";
 
@@ -32,23 +39,37 @@ export interface LocalLockGateHost {
 }
 
 interface Gate {
+  /** The account's mode as the gate was made; a change to it elsewhere asks again. */
+  mode: LocalEncryptionMode;
   promise: Promise<LocalBoxGate>;
   resolve(value: LocalBoxGate): void;
   settled: LocalBoxGate | "pending";
 }
 
 export interface LocalLockGateRuntime {
+  /**
+   * Takes back this tab's choice to go on online only, so the lock asks again
+   * as the tab opens anew, and what was kept on this device opens once it is
+   * answered. False where online only wasn't chosen.
+   */
+  askAgain(userId: string): boolean;
   awaitLocalBox(userId: string): Promise<LocalBoxGate>;
   clearOnlineOnlyChoice(userId?: string): void;
   dispose(): void;
+  /**
+   * What the account's passphrase box on this device was found to be: one
+   * there keeps the lock its own; none, and nothing it kept can be sealed
+   * with it, so it opens with the device's key, unasked.
+   */
+  knowBox(userId: string, present: boolean): void;
   localBoxIfSettled(userId: string): LocalBoxGate | "pending";
-  localEncryptionMode(): LocalEncryptionMode;
+  localEncryptionMode(userId: string): LocalEncryptionMode;
   localLockPending(userId: string): boolean;
   onModeChange(listener: () => void): () => void;
   prime(userId: string, box: LocalSecretBox): void;
   reset(userId: string): void;
   resetToDevice(userId: string): void;
-  setLocalEncryptionMode(mode: LocalEncryptionMode): void;
+  setLocalEncryptionMode(userId: string, mode: LocalEncryptionMode): void;
   skip(userId: string): void;
 }
 
@@ -131,20 +152,28 @@ export function createLocalLockGateRuntime(host: LocalLockGateHost): LocalLockGa
     if (snapshot) host.holdUnlocked?.(userId, snapshot);
   };
 
-  const localEncryptionMode = (): LocalEncryptionMode => (
-    storageGet(host.localStorage, MODE_KEY) === "passphrase" ? "passphrase" : "device"
-  );
+  const modeKey = (userId: string) => `${MODE_KEY_PREFIX}${userId}`;
+  const ownMode = (userId: string): LocalEncryptionMode | null => {
+    const own = storageGet(host.localStorage, modeKey(userId));
+    return own === "passphrase" || own === "device" ? own : null;
+  };
+  const localEncryptionMode = (userId: string): LocalEncryptionMode => {
+    if (!userId) return "device";
+    return (ownMode(userId) ?? storageGet(host.localStorage, SHARED_MODE_KEY)) === "passphrase" ? "passphrase" : "device";
+  };
 
   const gateFor = (userId: string): Gate => {
     if (disposed) throw new Error("Local-lock gate runtime is disposed.");
     const existing = gates.get(userId);
     if (existing) return existing;
+    const mode = localEncryptionMode(userId);
     let settled: LocalBoxGate | "pending" = "pending";
-    if (!userId || localEncryptionMode() === "device") settled = "device";
+    if (mode === "device") settled = "device";
     else if (storageGet(host.sessionStorage, onlineOnlyKey(userId)) === "1") settled = null;
     else settled = "pending";
     if (settled !== "pending") {
       const gate: Gate = {
+        mode,
         promise: Promise.resolve(settled),
         resolve() {},
         settled,
@@ -154,7 +183,7 @@ export function createLocalLockGateRuntime(host: LocalLockGateHost): LocalLockGa
     }
     let resolve!: (value: LocalBoxGate) => void;
     const promise = new Promise<LocalBoxGate>((accept) => { resolve = accept; });
-    const gate: Gate = { promise, resolve, settled: "pending" };
+    const gate: Gate = { mode, promise, resolve, settled: "pending" };
     gates.set(userId, gate);
     return gate;
   };
@@ -179,16 +208,48 @@ export function createLocalLockGateRuntime(host: LocalLockGateHost): LocalLockGa
     }
   };
 
+  // Another tab's change to an account's mode asks again only where it
+  // changed what that account's gate stands on: one account's choice, or its
+  // box found, leaves another's — and an unchanged one its own — as it is.
   const unsubscribeStorage = host.subscribeStorage((key) => {
-    if (key !== null && key !== MODE_KEY) return;
-    invalidate();
+    if (key !== null && key !== SHARED_MODE_KEY && !key.startsWith(MODE_KEY_PREFIX)) return;
+    const changed = [...gates.entries()].some(([userId, gate]) => (
+      (key === null || key === SHARED_MODE_KEY || key === modeKey(userId)) && localEncryptionMode(userId) !== gate.mode
+    ));
+    if (changed) invalidate();
   });
 
   return {
+    askAgain(userId) {
+      const current = gates.get(userId);
+      if (!current || current.settled !== null || current.mode !== "passphrase") return false;
+      clearOnlineOnlyChoice(userId);
+      return true;
+    },
     awaitLocalBox(userId) {
       return gateFor(userId).promise;
     },
     clearOnlineOnlyChoice,
+    knowBox(userId, present) {
+      if (!userId) return;
+      // Found there, the lock it stood on stays the account's own once the
+      // shared mode of earlier versions goes.
+      if (present) {
+        if (ownMode(userId) === null && localEncryptionMode(userId) === "passphrase") {
+          storageSet(host.localStorage, modeKey(userId), "passphrase");
+        }
+        return;
+      }
+      storageSet(host.localStorage, modeKey(userId), "device");
+      const current = gates.get(userId);
+      if (current) releasePending(current, "device");
+      gates.set(userId, {
+        mode: "device",
+        promise: Promise.resolve("device"),
+        resolve() {},
+        settled: "device",
+      });
+    },
     dispose() {
       if (disposed) return;
       disposed = true;
@@ -215,6 +276,7 @@ export function createLocalLockGateRuntime(host: LocalLockGateHost): LocalLockGa
       const current = gates.get(userId);
       if (current) releasePending(current, box);
       gates.set(userId, {
+        mode: "passphrase",
         promise: Promise.resolve(box),
         resolve() {},
         settled: box,
@@ -231,18 +293,21 @@ export function createLocalLockGateRuntime(host: LocalLockGateHost): LocalLockGa
       const current = gates.get(userId);
       if (current) releasePending(current, "device");
       gates.set(userId, {
+        mode: "device",
         promise: Promise.resolve("device"),
         resolve() {},
         settled: "device",
       });
     },
-    setLocalEncryptionMode(mode) {
-      const previous = localEncryptionMode();
+    setLocalEncryptionMode(userId, mode) {
+      if (!userId) throw new Error("Local encryption mode needs its account.");
+      const previous = localEncryptionMode(userId);
       clearOnlineOnlyChoice();
       host.dropUnlocked?.();
-      if (mode === "passphrase") storageSet(host.localStorage, MODE_KEY, "passphrase");
-      else storageRemove(host.localStorage, MODE_KEY);
-      if (localEncryptionMode() !== mode) {
+      // Written as the account's own either way: off, the shared mode of
+      // earlier versions no longer stands for it.
+      storageSet(host.localStorage, modeKey(userId), mode);
+      if (localEncryptionMode(userId) !== mode) {
         throw new Error("Local encryption mode could not be persisted.");
       }
       // A browser does not dispatch a StorageEvent back to the tab that made

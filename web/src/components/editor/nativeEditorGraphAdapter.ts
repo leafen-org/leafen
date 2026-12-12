@@ -10,14 +10,14 @@ import { graphTextBlockTypes, type ContentGraph, type GraphBlock, type GraphBloc
 import { i18next } from "@/i18n";
 import { rememberCalloutChange, unwrapEditorCallouts, wrapEditorBlocksInCallouts } from "./calloutGraphModel";
 import {
-  changeEditorBlocksToTables, changeEditorBlocksToTabs, changeEditorBlockTypes, duplicateEditorBlocks,
+  changeEditorBlocksToTables, changeEditorBlocksToTabs, changeEditorBlockTypes, duplicateEditorBlocks, editorBlockById,
   editorSelectionOwnsDatabase, editorSelectionRoots, insertEditorBlock, insertEditorChildBlock,
   insertEditorTabBlock, insertEditorTableBlock, NEW_TABLE_SIZE, insertEditorTabItem,
   turnEditorBlockIntoNewTabs, moveEditorBlock, removeEditorBlocks, replaceEditorBlocks, updateEditorBlock,
 } from "./editorGraphModel";
 import { makesViewsOfSourcesElsewhere } from "./blockViewCopies";
 import { newSimpleTableWidths } from "./simpleTableColumns";
-import { changeToToggleHeading, toggleHeadingType } from "./toggleHeadingModel";
+import { changeToToggleHeading, takesInFollowersAsToggleHeading, toggleHeadingType } from "./toggleHeadingModel";
 import { createBlockMoveService } from "@/lib/blockMoveService";
 import { requestDatabaseStartPanel } from "@/lib/databaseStartPanel";
 import { markFreshDatabase } from "@/lib/freshDatabases";
@@ -55,7 +55,7 @@ import type { Session } from "@/types";
 import type { BlockPickerSnapshot } from "./blockPickerModel";
 import { databaseStandingNow, noteDatabaseTurned } from "./databaseTurnStanding";
 import { isPageBlock } from "./pageBlock";
-import { keepTextTurnedIntoPages, turnedPageTitles } from "./turnedPageOperations";
+import { keepTextTurnedIntoPages, subPagesTurnedBack, turnedPageTitles } from "./turnedPageOperations";
 import { localGraphChanges } from "./localGraphChanges";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
@@ -257,14 +257,11 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
             input.moveContext?.onStatus?.(heldRefusalReason(error) || i18next.t("syncStatusBadge:status.databaseStartFailed"), "error");
             return null;
           });
-        // Its page opens with Notion's "새 데이터베이스" panel, this once
-        // (seen 2026-11-04: not again on coming back, closed or not), its
-        // toolbar only settings and "새로 만들기" till it first changes, as an
-        // inline one's (seen 2026-11-06). The panel's first field takes the
-        // keys, the page's title not (Notion's, measured 2026-11-15 in Chrome
-        // at 1440 with no script in the page: a typed "z" went into the
-        // panel's first field, Notion's AI field being an approved difference,
-        // and nowhere after Esc).
+        // Its page opens with the "새 데이터베이스" panel, this once (not
+        // again on coming back, closed or not), its toolbar only settings and
+        // "새로 만들기" till it first changes, as an inline one's. The panel's
+        // first field takes the keys, the page's title not (a typed "z" goes
+        // into the panel's first field, and nowhere after Esc).
         if (started?.databaseBlockId) requestDatabaseStartPanel(started.databaseBlockId);
         if (started?.dataSourceId) markFreshDatabase(started.dataSourceId, started.databaseProperties);
       }
@@ -377,10 +374,10 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       noteDatabaseTurned(id, made); if (choose) choosePageBlocks(input.pageId, [made]);
       return made;
     };
-    // No word while it turns or once it has, as Notion's (seen 2026-11-06).
+    // No word while it turns or once it has.
     // The page it became stays chosen; the database brought inline from the
-    // menu does not, though ⌘Z either way leaves it chosen (seen 2026-11-05·06).
-    // A step of the page's ⌘Z from the moment it starts, as Notion's (seen 2026-11-05).
+    // menu does not, though ⌘Z either way leaves it chosen.
+    // A step of the page's ⌘Z from the moment it starts.
     const command = startNativeEditorCommand(`${input.workspaceId}/${input.pageId}/${session.user.id}`, `turn-database:${blockId}:${Date.now()}`);
     void go(turn, blockId, turn === "page").then((made) => {
       let way = turn, standing = made;
@@ -480,8 +477,8 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
     },
     changeType(requested, type: GraphBlockType, options) {
       // What becomes a callout goes inside one and a callout with no text of
-      // its own lets its lines go, each staying the block it is (seen
-      // 2026-11-05): the ids stand for what the change left.
+      // its own lets its lines go, each staying the block it is:
+      // the ids stand for what the change left.
       if (type === "callout") {
         const wrapped = wrapEditorBlocksInCallouts(current, requested);
         if (wrapped.ids.length && !commit(wrapped.graph, wrapped.operations)) return requested;
@@ -500,7 +497,7 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       }
       const blockIds = unwrapped.operations.length ? unwrapped.ids : requested;
       if (type === "tab") {
-        // An empty line starts a tab block as Notion's "/탭" does; a line with
+        // An empty line starts a tab block as "/탭" does; a line with
         // text or blocks under it becomes a tab holding them.
         const only = blockIds.length === 1 ? current.blocks.find((block) => block.id === blockIds[0]) : undefined;
         if (only && !blockText(only).trim() && !current.blocks.some((block) => block.parentId === only.id)) {
@@ -522,11 +519,11 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
         commit(result.graph, result.operations);
         return blockIds;
       }
-      // A block that becomes a toggle heading takes in what follows it, as
-      // Notion's does from its Markdown and its "전환" (seen 2026-10-01).
+      // A heading that becomes a toggle heading takes in what follows it; any
+      // other block leaves it where it is (toggleHeadingModel).
       const toggleHeading = blockIds.length === 1 ? toggleHeadingType(type) : null;
       const turned = current.blocks.find((block) => block.id === blockIds[0]);
-      if (toggleHeading && turned && !toggleHeadingType(turned.type)) {
+      if (toggleHeading && turned && takesInFollowersAsToggleHeading(turned.type)) {
         const result = changeToToggleHeading(current, turned.id, toggleHeading);
         if (result) {
           commit(result.graph, result.operations);
@@ -542,12 +539,10 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
         view: options.database.view,
       } : undefined;
       // A sub-page turned back into a line reads as the page's title.
-      const unmade = type === "child_page" ? [] : current.blocks.filter((block) => blockIds.includes(block.id) && block.type === "child_page")
-        .map((block) => ({ id: block.id, title: input.moveContext?.pages.find((page) => page.id === block.id)?.title
-          ?? (typeof block.content.childPageTitle === "string" ? block.content.childPageTitle : "") }));
+      const unmade = type === "child_page" ? [] : subPagesTurnedBack(current, blockIds, input.moveContext?.pages);
       if (!commit(result.graph, operations, openPageId, database)) return blockIds;
       for (const { id, title } of unmade) {
-        const turned = current.blocks.find((block) => block.id === id);
+        const turned = editorBlockById(current, id);
         if (turned && title.trim()) input.changeText(turned, title.trim());
       }
       return blockIds;
@@ -598,10 +593,8 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
         ...(at?.afterId ? { placeAfter: at.afterId, placeParent: at.parentId ?? "" } : {}) })).targetBlockId, spot, true))!;
     },
     // A cut database pasted is the same database: it comes back from the
-    // trash, then moves here. Notion's comes back so on its own page; on
-    // another, Notion pastes a copy named "(1)" and leaves the original in the
-    // trash, which Leafen moves instead so that links to it and its rows still
-    // lead to it (seen 2026-11-07).
+    // trash, then moves here, on its own page or another, so that links to
+    // it and its rows still lead to it.
     async moveCutDatabaseBlock(source, spot) {
       const session = input.session, sync = input.graphSync;
       if (!session || !sync || !canWrite() || !await sync.flush()) return null;
@@ -620,8 +613,8 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       return moveCutPage({ session: input.session, sync: input.graphSync, pageId: input.pageId, workspaceId: input.workspaceId, signal: input.signal,
         canWrite, serverBlock: (make) => serverBlock(input.graphSync!, make, spot) }, pageId);
     },
-    // A sub-page copied pastes as a copy of it under this page, as Notion's,
-    // on its own page or another: "Plans (1)" (seen 2026-11-11), named so by
+    // A sub-page copied pastes as a copy of it under this page, on its own
+    // page or another: "Plans (1)", named so by
     // the duplication in its workspace. One in the trash, or not to be read,
     // is linked to instead.
     async copyPageBlock(pageId, spot) {
@@ -642,7 +635,7 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
       // The copies are a step of the page's history once they are here: a
       // ⌘Z meanwhile waits for them rather than take back the action before,
       // and takes them away as they come where they are the step itself
-      // (`oneStep`, a duplicate's, as Notion's ⌘D).
+      // (`oneStep`, a duplicate's, as ⌘D's).
       const scope = `${input.workspaceId}/${input.pageId}/${session.user.id}`, key = `copy-on-server:${blockIds[0]}:${Date.now()}`;
       const held = startNativeEditorCommand(scope, key);
       let adopted = false;
@@ -656,7 +649,7 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
         // A page is copied as its menu copies it, which shows the copy in the
         // list at once and reads the list once it is made (usePageMenuActions);
         // a full-page database's line without content, its database without
-        // its pages, as its menu's "콘텐츠 제외 복제" (Notion's, seen 2026-11-25).
+        // its pages, as its menu's "콘텐츠 제외 복제".
         const copyPage = context?.pageMenu?.onDuplicatePage;
         for (const [index, root] of roots.entries()) {
           const page = pages[index];
@@ -685,9 +678,9 @@ export function createNativeEditorGraphAdapter(input: NativeEditorGraphAdapterIn
         return copies;
       } finally { if (!adopted) held.fail(); }
     },
-    remove(blockIds) {
+    remove(blockIds, syncedCopiesGo) {
       const sources = blockIds.map((id) => current.blocks.find((block) => block.id === id)?.parentId ?? "");
-      const result = removeEditorBlocks(current, blockIds);
+      const result = removeEditorBlocks(current, blockIds, syncedCopiesGo);
       const tidied = tidyColumns(result.graph, sources);
       commit(tidied.graph, [...result.operations, ...tidied.operations]);
     },

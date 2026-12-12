@@ -53,7 +53,7 @@ func notionProviderUserReference(user notionProviderUser) (map[string]any, error
 	if id == "" {
 		return nil, errors.New(errorCodeNotionImportProviderFailed)
 	}
-	sourceID := "notion-user:" + id
+	sourceID := notionMigrationKeptID(id)
 	displayName := optionalNotionString(user.Name)
 	email := normalizedNotionEmail(user.Person.Email)
 	if displayName == nil {

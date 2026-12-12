@@ -1,6 +1,5 @@
-/* A released hold's name with a grey "해제됨" 8px after it, as Notion marks
-   only an exception beside a name, never the usual state (its group list's
-   "제한됨", seen 2026-11-15), in the shared grey tag
+/* A released hold's name with a grey "해제됨" 8px after it: only an exception
+   is marked beside a name, never the usual state, in the shared grey tag
    (components/people/NameTag.module.css). */
 .nameLine {
   display: flex;

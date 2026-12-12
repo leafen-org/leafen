@@ -10,7 +10,7 @@ import { shortUrlParts } from "../database/urlDisplay";
 import type { PropertyType } from "@/lib/types";
 import styles from "./CsvImportPreview.module.css";
 
-/** The colors a preview's chips take, as Notion's new options do: any but the default. */
+/** The colors a preview's chips take: any but the default. */
 const CHIP_COLORS = COLOR_NAMES.filter((color) => color !== "default");
 
 function hashed(text: string) {
@@ -20,20 +20,18 @@ function hashed(text: string) {
 }
 
 /**
- * The right of the CSV window, as Notion's (seen 2026-10-01): before the
+ * The right of the CSV window: before the
  * columns are set, the table's name over a blank table; after, the table
  * with its "표" view, the columns it takes and the CSV's rows in them, read
  * as the import reads them — a number right-aligned, a checkbox as its box,
- * a day in full, a URL short, a select's names as chips. Notion colors those chips anew
- * each time it draws the table, whatever the options' colors; here they keep
+ * a day in full, a URL short, a select's names as chips, which keep
  * one color while the window is open. A new table no column is the title of
- * shows no table but "미리보기 사용 불가" and why, as Notion's (seen 2026-11-12).
+ * shows no table but "미리보기 사용 불가" and why.
  * A date column whose days of two numbers its cells don't settle the order of
- * (csvColumnDayOrder) is named above the table with how it reads them — a
- * line Notion's preview hasn't, whose import reads each cell on its own.
+ * (csvColumnDayOrder) is named above the table with how it reads them.
  * So is a number column holding cells that read as no number in the
  * person's decimal mark (`decimalComma`, csvNumbers.ts), left empty by the
- * import: Notion's merge leaves a number with a comma empty, saying nothing.
+ * import.
  */
 export function CsvImportPreview({ title, columns, rows, decimalComma = false }: {
   title: string;

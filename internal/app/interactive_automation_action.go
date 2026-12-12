@@ -26,15 +26,15 @@ type normalizedInteractiveAutomation struct {
 	DocumentHash  string
 }
 
-// A database automation may be left unnamed, as Notion's, and then reads as
+// A database automation may be left unnamed, and then reads as
 // its maker's.
 func normalizeDatabaseAutomationDocument(raw json.RawMessage) (normalizedInteractiveAutomation, error) {
 	return normalizeAutomationDocument(raw)
 }
 
-// A button's actions, as Notion's, may notify, email, call a webhook or post
-// to Slack, as a database automation's may; both go through the same outbox.
-// A new page button is unnamed until named, as Notion's (seen 2026-10-25).
+// A button's actions may notify, email, call a webhook or post to Slack, as
+// a database automation's may; both go through the same outbox. A new page
+// button is unnamed until named.
 func normalizeInteractiveAutomationDocument(raw json.RawMessage) (normalizedInteractiveAutomation, error) {
 	return normalizeAutomationDocument(raw)
 }
@@ -163,14 +163,14 @@ func normalizeInteractiveAutomationAction(
 		return normalizeInteractiveAutomationConfirmation(action)
 	case interactiveAutomationActionOpenPage:
 		action.PageID = strings.TrimSpace(action.PageID)
-		// Where it opens, as Notion's "에서" choice (seen 2026-11-02): beside
-		// the page, over it, or in its place; none is over it.
+		// Where it opens, its "에서" choice: beside the page, over it, or in its
+		// place; none is over it.
 		switch action.OpenIn {
 		case "", "side_peek", "center_peek", "full_page":
 		default:
 			return errAutomationOpenIn
 		}
-		// "이 페이지", as Notion's (seen 2026-11-02): the page the button
+		// "이 페이지": the page the button
 		// is on, or the row whose button was pressed, named by no page; or
 		// the page an earlier step adds (interactive_automation_step_results.go).
 		if step, named := addedPageStepOf(action.Target); named {
@@ -194,7 +194,7 @@ func normalizeInteractiveAutomationAction(
 			!boundedAutomationString(action.ViewID, interactiveAutomationMaxIdentifierRunes) {
 			return automationRefused("databaseId and viewId name the form's database and its form view, 1–%d characters each", interactiveAutomationMaxIdentifierRunes)
 		}
-		// Where its answer page opens, as a page's (Notion's, seen 2026-11-05).
+		// Where its answer page opens, as a page's.
 		switch action.OpenIn {
 		case "", "side_peek", "center_peek", "full_page":
 		default:
@@ -217,8 +217,8 @@ func normalizeInteractiveAutomationAction(
 		}
 		return normalizeInteractiveAutomationEditPages(action, variables)
 	case interactiveAutomationActionArchivePages:
-		// Notion's "페이지 보관하기…" names its pages as "페이지 편집 위치"
-		// does and sets nothing (seen 2026-11-15).
+		// "페이지 보관하기…" names its pages as "페이지 편집 위치" does and sets
+		// nothing.
 		if len(action.Changes) > 0 {
 			return automationRefused("changes goes only with edit_pages: archive_pages archives the pages its target names")
 		}
@@ -341,7 +341,7 @@ func normalizeInteractiveAutomationConfirmation(action *interactiveAutomationAct
 		action.CancelLabel = "Cancel"
 	}
 	// Its words may hold mentions or be one formula, as a notification's
-	// (interactive_automation_message.go), as Notion's (seen 2026-11-01).
+	// (interactive_automation_message.go).
 	switch {
 	case len(action.Title) > 0 && !boundedAutomationString(title, 200):
 		return automationRefused("title is 1–200 characters")

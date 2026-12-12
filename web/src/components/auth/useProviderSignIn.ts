@@ -100,7 +100,7 @@ export function useProviderSignIn(options: {
     }
     options.setBusy(true);
     try {
-      leaveForSignInProvider(authProviderService.startURL(provider));
+      leaveForSignInProvider(authProviderService.startURL(provider), () => options.setBusy(false));
     } catch (caught) {
       options.setError(authErrorLine(caught, "auth.providerExchange"));
       options.setBusy(false);

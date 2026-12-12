@@ -12,9 +12,9 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// Blocks are suggested away whole, as Notion's suggesting mode does from
-// "/" "삭제", a block's "⋮⋮" "삭제" and Backspace over chosen blocks (seen
-// 2026-11-18 in Chrome, a page and a database row's side peek): each
+// Blocks are suggested away whole — from "/" "삭제", a block's "⋮⋮" "삭제"
+// and Backspace over chosen blocks, on a page and in a database row's side
+// peek: each
 // block's own text that stands is suggested away, struck through, under one
 // suggestion; its card lists each block's words ("삭제: “four line”", then
 // "삭제: “tog line”"), none for an empty block, its words those the block
@@ -22,8 +22,8 @@ import (
 // takes the blocks away with all inside them; rejecting leaves them and
 // their text as they were. A block suggested in is not suggested away (its
 // own suggestion is rejected instead), nor is a block that holds no text,
-// as Notion's "삭제" on a divider while suggesting does nothing (seen once,
-// 2026-11-18); an empty text line is, its card listing no words.
+// so "삭제" on a divider while suggesting does nothing; an empty text line
+// is, its card listing no words.
 
 // textSuggestionRemove is a request to suggest blocks away.
 const textSuggestionRemove = "remove"

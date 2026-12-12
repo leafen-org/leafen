@@ -6,10 +6,9 @@ import { viewFilterSeedValues } from "./querySeeds";
 
 /**
  * The values a row made in a view starts with so the view keeps showing it:
- * what its filters ask for, the title among them, keyed by property. Notion's
- * table gives a new page these from its "+ New page" and its "New" alike
- * (seen 2026-10-15: a checkbox, a select, a multi-select, a number and
- * "me"), as Leafen's other views did already.
+ * what its filters ask for, the title among them, keyed by property. A
+ * table gives a new page these from its "+ New page" and its "New" alike,
+ * as the other views do.
  */
 export function graphViewFilterSeeds(
   properties: readonly GraphProperty[],

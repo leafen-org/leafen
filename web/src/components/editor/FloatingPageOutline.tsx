@@ -12,14 +12,13 @@ import styles from "./FloatingPageOutline.module.css";
 const OUTLINE_ROOM = 64;
 // Its marks end 20px inside the page's scroll area, beside its scrollbar,
 // the first 130px under that area's top, in a page and in a center peek's
-// window alike, as Notion's (seen 2026-11-14 at 1440: a page's marks end at
-// 1405 beside the scrollbar from 1425, the first at 174 under the bar from
-// 44; a center peek's end at 1172.5 inside its window's scrollbar from
-// 1192.5, the first at 246 under its bar from 116). Its box, where the
-// pointer opens its list, runs from 20px before the marks to the scrollbar
-// and from the first mark to 24px under the last (the module's padding), as
-// Notion's (seen 2026-11-14 and 2026-11-15 at 1440: 1369..1425 from 174, 68
-// tall for four marks; the list opened at 1371 and 1423, not at 1366).
+// window alike (a page's marks end at 1405 beside the scrollbar from 1425,
+// the first at 174 under the bar from 44; a center peek's end at 1172.5
+// inside its window's scrollbar from 1192.5, the first at 246 under its bar
+// from 116). Its box, where the pointer opens its list, runs from 20px
+// before the marks to the scrollbar and from the first mark to 24px under
+// the last (the module's padding: 1369..1425 from 174, 68 tall for four
+// marks; the list opens at 1371 and 1423, not at 1366).
 const FIRST_MARK_UNDER_TOP = 130;
 
 // The box a fixed element is placed in, in that box's own pixels: the
@@ -54,12 +53,11 @@ export function FloatingPageOutline({ adapter }: { adapter:NativeEditorGraphAdap
   // laid out the page it had just changed to place it again, inside the
   // press (2026-11-15: some 5 ms of a paste in a 1,031-block page at CPU ×2).
   const placed = headings.length >= 2;
-  // It floats only in the room right of the text, as Notion's, which shows
-  // none on a narrow screen (2026-10-16: at 390px it lay over the text's end)
-  // nor in a side peek (2026-11-07: a 720 side peek's page with headings),
-  // and only for a pointer: a touch screen shows none at any width, as
-  // Notion's iPad (seen 2026-11-15 at 834 and 1210, where Notion's window in
-  // Chrome with a mouse shows it at 1194 and 1440, seen 2026-11-16).
+  // It floats only in the room right of the text, so none on a narrow screen
+  // (at 390px it lay over the text's end) nor in a side peek (a 720 side
+  // peek's page with headings), and only for a pointer: a touch screen shows
+  // none at any width (at 834 and 1210 alike, where a window with a mouse
+  // shows it at 1194 and 1440).
   useLayoutEffect(() => {
     const scope = host.current?.closest<HTMLElement>("[data-page-scroll]"); if (!scope) return;
     if (host.current?.closest('[data-row-page-mode="side"]')) { setPosition((current) => ({ ...current, visible: false })); return; }
@@ -85,7 +83,7 @@ export function FloatingPageOutline({ adapter }: { adapter:NativeEditorGraphAdap
     // page's other size measures, before any of them writes (pageSizeWatch):
     // with an observer of its own it read the page after their writes and
     // laid it out again, 57 ms as a row's side peek opened beside a page of
-    // three tables (seen 2026-11-13).
+    // three tables.
     measure();
     const parent=host.current?.parentElement;
     const stops=[watchPageSize(scope,measure),...(parent ? [watchPageSize(parent,measure)] : []),followScreenKind(measure)];
@@ -96,15 +94,14 @@ export function FloatingPageOutline({ adapter }: { adapter:NativeEditorGraphAdap
   useEffect(() => { if (!visible) setOpen(false); }, [visible]);
   // A press beside its list closes it and goes on to what it pressed: the
   // list is there while the pointer or the focus rests on it and takes no
-  // press from the page, as Notion's, whose list is gone as the pointer
-  // leaves it. Its layer leaves a draw and an effect after the pointer does,
+  // press from the page; the list is gone as the pointer leaves it. Its
+  // layer leaves a draw and an effect after the pointer does,
   // so a press that came sooner — the pointer straight from the marks to the
   // page's "⋯", in a browser driven by a script or one kept busy — only
   // closed it, and the "⋯" opened nothing (2026-11-18).
   // Escape is the page's while the list only shows under the pointer: the list stays and the key goes on — the text
-  // holding the caret chooses its block, a page with no caret takes it nowhere —, as Notion's (2026-11-26, Chrome 1440,
-  // judged by the screen after the key with nothing run in the page before it: the caret at a line's end in two tabs
-  // at two times, no caret in two tabs at two times). With the focus in it, Escape gives it to the marks and closes it.
+  // holding the caret chooses its block, a page with no caret takes it nowhere (the caret at a line's end or no caret
+  // alike). With the focus in it, Escape gives it to the marks and closes it.
   const [focusIn,setFocusIn] = useState(false);
   useOverlayLayer(open && visible,{kind:"card",ref:host,escapeGoesOn:!focusIn,
     onEscape:focusIn ? ()=>{skipFocusOpen.current=true;trigger.current?.focus({preventScroll:true});setOpen(false);} : undefined,

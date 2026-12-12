@@ -93,7 +93,8 @@
       "or": "ili",
       "placeholder": "Zalijepite poveznicu do slike…",
       "next": "Dalje",
-      "noImage": "Na ovoj poveznici nije pronađena slika."
+      "noImage": "Na ovoj poveznici nije pronađena slika.",
+      "pasteAnother": "Pokušajte drugu poveznicu s {{mod}}+V."
     },
     "pasteHint": "ili {{mod}}+V da zalijepite sliku ili poveznicu",
     "pasteLinkHint": "Zalijepite poveznicu slike pomoću {{mod}}+V",

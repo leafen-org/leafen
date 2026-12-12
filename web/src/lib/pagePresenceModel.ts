@@ -268,9 +268,9 @@ export function projectPagePresenceSnapshot(
   for (const [clientId, raw] of states) {
     if (readerInSight(raw, pageId)) readers += 1;
     const state = cleanPagePresenceState(raw, pageId);
-    // Only those with the page in sight are here, as in Notion: a person
-    // whose page goes behind another tab leaves the others' bar at once and
-    // comes back as they look again (seen 2026-11-13, 0.16 seconds each way).
+    // Only those with the page in sight are here: a person whose page goes
+    // behind another tab leaves the others' bar at once and comes back as
+    // they look again.
     if (state?.away) away.add(state.identity.userId);
     if (!state || state.away) continue;
     const previous = selected.get(state.identity.userId);

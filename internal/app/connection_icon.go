@@ -8,8 +8,8 @@ import (
 	"unicode/utf8"
 )
 
-// A connection's icon, as Notion's "편집" on the square of an MCP token's
-// and an internal connection's 정보 표시 (seen 2026-10-30 and 2026-11-09):
+// A connection's icon, set by "편집" on the square of an MCP token's and
+// an internal connection's 정보 표시:
 // an emoji or a picture's link, as a workspace's icon takes them, kept with
 // the connection and shown in place of its first letter, there and in its
 // list. Empty, the first letter shows.

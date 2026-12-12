@@ -97,15 +97,14 @@ func recordWorkspaceGraphActivities(app core.App, page *core.Record, version sto
 			metadata.SubjectPageID = child.Id
 		}
 		// A sub-page made — a block turned into one too — is only an edit of
-		// its page, whose changes list it by its name: Notion's updates give
-		// its making no line of its own (seen 2026-11-13, made by "/페이지"
-		// and named, and made through the API). Its block deleted or moved is
+		// its page, whose changes list it by its name: its making has no line of
+		// its own, made by "/페이지" or through the API alike. Its block deleted or moved is
 		// a line of its own, named as the sub-page is named now
 		// (visibleWorkspaceActivity). Deleted — a sub-page put in the trash —
 		// that line is its one: it joins its page's edit, listed under
 		// "삭제됨", only where the person's edit of the page is a line
-		// already, as Notion's (seen 2026-11-13: trashed alone from its menu,
-		// the block's line alone; with other edits, in their line too).
+		// already (trashed alone from its menu, the block's line alone; with other
+		// edits, in their line too).
 		made := metadata.SubjectPageID != "" && (action == "create" || action == "edit" && old.Type != delta.Type)
 		if !made {
 			changes = append(changes, workspaceBlockActivity{BlockID: delta.BlockID, Action: action, Metadata: metadata})

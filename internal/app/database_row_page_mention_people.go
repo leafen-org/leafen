@@ -8,9 +8,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The @ menu finds the workspace's People database itself by its name, as
-// Notion's "[[" does ("[[People" offers People by its People icon, seen
-// 2026-11-21 in Chrome in a free workspace with People), though none of its
+// The @ menu finds the workspace's People database itself by its name
+// ("[[People" offers People by its People icon), though none of its
 // rows, which are its people (database_row_page_mention_search.go). People
 // is in no one's page list (people_database.go), so the menu's own pages
 // never hold it: the search the menu asks rows of finds it, for a reader who

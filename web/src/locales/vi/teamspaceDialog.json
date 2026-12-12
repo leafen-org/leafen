@@ -24,7 +24,7 @@
   "archive": "Lưu trữ không gian nhóm",
   "restore": "Khôi phục",
   "restoreTeamspace": "Khôi phục không gian nhóm",
-  "restoreNoDefault": "Để khôi phục không gian nhóm này, cần có một không gian nhóm mặc định chưa bị lưu trữ.",
+  "restoreNoDefault": "Khôi phục không gian nhóm này cần một không gian nhóm mặc định chưa bị lưu trữ. Trước tiên, hãy đặt một không gian nhóm khác làm mặc định trong Cài đặt → Không gian nhóm, và tạo mới nếu chưa có.",
   "restoreNotOwner": "Chỉ chủ sở hữu mới có thể khôi phục không gian nhóm đã lưu trữ",
   "loadMore": "Tải thêm",
   "fields": {

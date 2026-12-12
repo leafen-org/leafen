@@ -10,6 +10,8 @@
   "editProperty": "プロパティを編集",
   "verified": "検証済み",
   "verifiedUntil": "{{date}}まで有効",
+  "verifiedForTip": "{{start}}〜{{end}}（{{time}}）に<name>{{name}}</name>が確認",
+  "verifiedOnTip": "{{date}}に<name>{{name}}</name>が確認",
   "verificationFilterVerified": "有効",
   "verificationFilterExpired": "期限切れ",
   "verificationFilterEmpty": "未設定",

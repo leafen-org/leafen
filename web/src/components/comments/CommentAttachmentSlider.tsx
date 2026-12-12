@@ -5,11 +5,7 @@ import { inlineSign } from "@/lib/readingDirection";
 import styles from "./CommentAttachments.module.css";
 
 /**
- * A comment's file cards, being written or sent, as Notion's (seen
- * 2026-12-02 in Chrome at 1440, dpr 1, two tabs at different times: a page's
- * new comment, a reply, an edit — its held files counted with the new — and
- * a block's margin comment, one to five cards, and sent comments of two,
- * three and five): three or fewer stand one under another, 4 apart, at the
+ * A comment's file cards, being written or sent: three or fewer stand one under another, 4 apart, at the
  * start of the words; four or more stand on one line that slides
  * (CommentAttachmentSlider). Pictures beside them don't count.
  */
@@ -20,9 +16,7 @@ export function CommentFileCards({ children }: { children: ReactNode }) {
 }
 
 /**
- * A comment's files on one line that slides sideways, as Notion's comment
- * field and its comments show them (seen 2026-11-29 in Chrome at 1440, dpr 1,
- * a page comment, a reply and an edit): 4 apart, room over them for a card's
+ * A comment's files on one line that slides sideways: 4 apart, room over them for a card's
  * round "×"; at an end where more go on, the line fades over its last 30
  * into the menus' ground under a round 24 arrow, 12 from the line's top, which
  * slides it on four fifths of what shows.

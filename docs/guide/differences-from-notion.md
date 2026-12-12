@@ -8,8 +8,8 @@ web/src/locales/en/workspaceSettingsDialog.json
 web/src/locales/en/importDialog.json
 -->
 
-Leafen works like Notion wherever it can: the same pages, blocks, databases,
-views and menus, in the same places. This chapter lists where it works
+Leafen keeps the way of working someone moving from Notion already knows:
+pages, blocks, databases, views and menus. This chapter lists where it works
 differently on purpose, grouped by area, so someone moving from Notion knows
 what to expect. Each chapter of this guide repeats the differences that
 belong to its own feature in its "Differences from Notion" section. Small
@@ -18,10 +18,17 @@ differences in wording or help links are left out here.
 ## Where Leafen runs
 
 - **Your own server.** Leafen runs on your computer or your server, and the
-  desktop app is itself the server. Nothing opens to the internet until an
+  desktop app is itself the server; its pages open in your browser rather
+  than in the app's window. Nothing opens to the internet until an
   administrator chooses how
   ([Outside address](outside-address.md)). Its administrators can open what
   is on it.
+- **The server's address opens a start screen** of what the server runs:
+  **Pages** and **Messenger**, which is under construction, with the server's
+  settings for its administrators. **Pages** opens your start page, at the
+  server's address followed by `/pages`; Notion opens its start page at once.
+  Links to pages and Home open directly as before
+  ([Getting started](getting-started.md)).
 - **The first run asks for an internet address for the server** and offers
   to connect your own AI agents ([Getting started](getting-started.md)).
 - **No plans or billing.** Every feature, the enterprise ones included, is in
@@ -29,9 +36,19 @@ differences in wording or help links are left out here.
 - **Backups are yours.** Leafen keeps no copy of your data. Backups go to a
   folder, WebDAV server or S3 storage you choose, and they are off until an
   administrator turns them on ([Backups](backups.md)).
-- **The settings window also holds the server's settings**, under **Server**,
-  for the server's administrators. Enterprise controls and the organization
-  are among the **Admin** items.
+- **The server has its own admin page**, **Server admin** (`/server`), for
+  the server's administrators: its accounts, sign-in, mail, outside address,
+  backups and updates, and an account's suspension, restoring and deletion,
+  which are one per server for every app; its **Services**, one line each
+  with whether it runs, how many people use it and what it stores; and its
+  **App catalog**, the Leafen apps installed on the server. What a workspace
+  holds stays with its owners and its organization's admins. The settings
+  window keeps a **Server admin** line that leads to it. Enterprise controls
+  and the organization are among the **Admin** items.
+- **Single sign-on is the server's.** SAML, verified domains, SCIM and company
+  groups are kept on **Server admin** → **SSO connections**, one connection
+  for each company; **Identity** keeps their places, leading there or saying
+  what the server's sign-in is.
 
 ## What Leafen leaves out
 

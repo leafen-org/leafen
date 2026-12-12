@@ -12,13 +12,12 @@ import { Backdrop } from "@/lib/overlayLayer";
 const MENU_WIDTH = 250;
 
 /**
- * A template's "···" in a database page's empty body, as Notion's (seen
- * 2026-10-13): a 250px menu under it — "복제 주기 〈사용 안 함〉 ⌄ · 편집 · 복제 ·
- * 삭제" — acting through the database's toolbar. "복제 주기" opens the
- * template's repeats under its line, the menu kept, and saving goes back to
- * the menu with the new value, as the toolbar's template menu does (seen
- * 2026-11-02). Both sit on the document, out of the page view's own
- * transform and styles.
+ * A template's "···" in a database page's empty body: a 250px menu under it
+ * — "복제 주기 〈사용 안 함〉 ⌄ · 편집 · 복제 · 삭제" — acting through the database's
+ * toolbar. "복제 주기" opens the template's repeats under its line, the menu
+ * kept, and saving goes back to the menu with the new value, as the
+ * toolbar's template menu does. Both sit on the document, out of the page
+ * view's own transform and styles.
  */
 export function RowPageTemplateMenu({ anchor, dataSourceId, template, onClose }: {
   anchor: DOMRect; dataSourceId: string; template: DatabaseTemplateChoice; onClose(): void;
@@ -66,7 +65,7 @@ function RowPageTemplateActions({ anchor, dataSourceId, template, menuRef, onRep
         {({ labelProps }) => <><item.icon size="regular" aria-hidden="true" /><span {...labelProps}>{item.label}</span>
           {item.id === "repeat" ? <>
             <small>{metadata ? templateRepeatLabel(metadata, t) : t(template.repeating ? "templateRepeat.repeating" : "templateRowMenu.repeatOff")}</small>
-            <ChevronDown size="small" aria-hidden="true" />
+            <ChevronDown size="tiny" aria-hidden="true" />
           </> : null}</>}
       </NativeMenuItem>)}
     </div>
@@ -79,10 +78,11 @@ function RowPageTemplateRepeat({ menuRef, dataSourceId, templateId, onClose }: {
   const panelRef = useRef<HTMLDivElement>(null);
   const actions = databaseTemplateActions(dataSourceId);
   const template = actions?.template(templateId);
-  // Under the menu's "복제 주기" line; Escape and a press outside are the chooser's, which asks before dropping a change.
+  // Right under the menu's "복제 주기" line, as the database's template menu's; Escape and a press outside are the
+  // chooser's, which asks before dropping a change.
   const line = menuRef.current?.firstElementChild;
   const place = usePopoverPlacement(panelRef, line
-    ? (size, viewport) => placeAround(popoverAnchorOf(line), size, viewport, { align: "start", gap: 2 }) : null,
+    ? (size, viewport) => placeAround(popoverAnchorOf(line), size, viewport, { align: "start", gap: 0 }) : null,
   [line], undefined, false);
   if (!actions || !template) return null;
   return <DatabaseTemplateRepeatChooser template={template} boxRef={panelRef} placement={{ position: "fixed", ...popoverPlacementStyle(place) }}

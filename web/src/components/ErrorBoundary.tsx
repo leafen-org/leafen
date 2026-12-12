@@ -7,6 +7,7 @@ import { LATE_CODE_GRACE_MS, screenCodeStillComing, withLoadDeadline } from "@/l
 import { reloadWhenAtRest } from "@/lib/reloadAtRest";
 import { buildAssetGone, failedBuildAsset } from "@/lib/staleBuild";
 import { loadScreenCodeAgain } from "@/lib/appFileAgain";
+import { fetchFailedAppFilesAgain } from "@/lib/failedAppFiles";
 import englishLabels from "@/locales/en/errorBoundary.json";
 
 // The boundary also shows when the catalogs could not load; it then reads
@@ -153,8 +154,9 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     reloadWhenAtRest({ shown: true, why: "screen-code-late" });
   }
 
+  // The files that failed are fetched first: a new load alone could meet them failed still (failedAppFiles.ts).
   private reloadApplication() {
-    window.location.reload();
+    void fetchFailedAppFilesAgain().then(() => window.location.reload());
   }
 
   private showError() {

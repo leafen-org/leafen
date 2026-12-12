@@ -1,14 +1,14 @@
-// The frames Notion cuts a person out of, which its other chat and tabs
-// icons share (its chat, chat-user, comment, subtitles, tabs, tabs-user,
-// badge and card rastered at 400px, 2026-11-18): each a filled shape on
-// Notion's grid, what it holds cut out of it — a person by the person's
+// The frames a person is cut out of, which the other chat and tabs
+// icons share (chat, chat-user, comment, subtitles, tabs, tabs-user,
+// badge and card): each a filled shape on
+// the grid, what it holds cut out of it — a person by the person's
 // rule (nativeIconPerson.ts), kept a line or a neck inside the frame.
 
 import { EDGE_STEP, ROUND_EDGE, SQUARE_EDGE, polygon } from "./nativeIconGlyphShapes";
 import { NECK, type Shoulders } from "./nativeIconPerson";
 import { at, curve, enters, roundQuarters, split, type Point } from "./nativeIconRound";
 
-/** How far a frame's inside is from its outside: Notion's line on its grid, six half steps. */
+/** How far a frame's inside is from its outside: a line on its grid, six half steps. */
 export const FRAME_LINE = 6 * EDGE_STEP;
 /** A plate's corner (a badge's, a card's): eight half steps round. */
 export const PLATE_CORNER = 8 * EDGE_STEP;

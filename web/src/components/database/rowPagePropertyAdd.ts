@@ -10,10 +10,9 @@ import { newTablePropertyName } from "./tableAddPropertyModel";
 
 /**
  * A property a wiki's page adds under its "⋯" starts hidden always, whatever
- * its type, staying among the page's others there, as Notion's (measured
- * 2026-11-30 in two tabs at different times: a text, a formula, a box and a
- * created time); one its table's "+", its API or an agent adds starts
- * hidden while empty, as the server gives it (wiki_property_visibility.go).
+ * its type, staying among the page's others there; one its table's "+", its
+ * API or an agent adds starts hidden while empty, as the server gives it
+ * (wiki_property_visibility.go).
  */
 export const WIKI_NEW_PROPERTY_SETTINGS = { hideInPagePanel: true } as const;
 
@@ -22,8 +21,7 @@ export function newRowPageProperty(type: PropertyType, dataSourceId: string, pro
   /** Settings it starts with besides its type's: a wiki's page's (WIKI_NEW_PROPERTY_SETTINGS). */
   own?: Readonly<Record<string, unknown>>): GraphProperty {
   // After the last; the page lists it by name among the others, or after them
-  // where the database has a page order (rowPagePropertyOrder), as Notion's
-  // does (seen 2026-11-06: "되돌림" after "날짜"; 2026-11-08: "Aaa" last).
+  // where the database has a page order (rowPagePropertyOrder).
   const last = [...properties].sort(compareGraphOrder).at(-1);
   return {
     id: newId(),
@@ -54,13 +52,10 @@ export function writeNewRowPageProperty(property: GraphProperty, commit: (proper
 export type NewPropertyPlace = { session: Session; pageId: string; dataSourceId: string };
 
 /**
- * A property a section's "속성 추가" made goes last in that section, the
- * rows over the first section where it has none, for every page of the
- * database, as Notion's (seen 2026-12-06 at 1440 and on the A90's Chrome at
- * 411: a section with no property hidden, or with its hidden ones shown,
- * ends in its own "Add a property", and what it adds lands at its end): shown
- * there at once and written once the property is. Refused, the page reads
- * its layout again and the property stands last, where a new one lands.
+ * A property a section's "속성 추가" made goes last in that section, the rows
+ * over the first section where it has none, for every page of the database:
+ * shown there at once and written once the property is. Refused, the page
+ * reads its layout again and the property stands last, where a new one lands.
  */
 export function placeNewPropertyInSection({ session, pageId, dataSourceId }: NewPropertyPlace, propertyId: string, sectionId: string | null) {
   void changeDatabasePageLayout(session, pageId, dataSourceId, (layout) => placeInSection(layout, propertyId, sectionId),

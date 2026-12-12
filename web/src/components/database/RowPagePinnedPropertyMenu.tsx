@@ -16,16 +16,15 @@ export type PinnedPropertyMenu = {
 };
 
 /**
- * A pinned property's name opens its menu under it, as Notion's (seen
- * 2026-11-16 at 1440 on a full page and in a side peek): "이름 바꾸기",
- * "속성 편집" and "댓글", then "속성 삭제", then "레이아웃 사용자 지정",
- * without the property list's showing and copying rows; on a phone its sheet
- * (RowPagePropertyMenu). Its "댓글" opens the discussion's field 4 under the
- * value, its middle under the value's, as Notion's (a side peek: the value's
- * box to 182.4, the field from 186.4, both their middles at 855).
+ * A pinned property's name opens its menu under it: "이름 바꾸기", "속성 편집" and
+ * "댓글", then "속성 삭제", then "레이아웃 사용자 지정", without the property list's
+ * showing and copying rows; on a phone its sheet (RowPagePropertyMenu). Its
+ * "댓글" opens the discussion's field 4 under the value, its middle under the
+ * value's (a side peek: the value's box to 182.4, the field from 186.4, both
+ * their middles at 855).
  */
 export function usePinnedPropertyMenu(menu: PinnedPropertyMenu | undefined, properties: readonly GraphProperty[], row: Page, rowId: string,
-  /** A wiki's bar: the property list's menu, its showing and copying rows too, as Notion's (seen 2026-11-30 in two tabs). */
+  /** A wiki's bar: the property list's menu, its showing and copying rows too. */
   list = false) {
   const [open, setOpen] = useState<{ propertyId: string; anchor: PopoverRect } | null>(null);
   const [discussion, setDiscussion] = useState<{ propertyId: string; quote: string; left: number; top: number } | null>(null);

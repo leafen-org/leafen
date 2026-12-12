@@ -253,9 +253,8 @@ func workspaceExportZipHeader(name string, modified time.Time) *zip.FileHeader {
 }
 
 // workspaceExportZipTime is the time an export's zip entries carry: when the
-// export was asked for, as Notion's export dates its files when it was made
-// (seen 2026-11-21: its zip's entries at the export's time, in UTC), rather
-// than 1980, which unpacked the files as made on 1 January 1980. It is the
+// export was asked for, in UTC, rather than 1980, which unpacked the files
+// as made on 1 January 1980. It is the
 // job's own time, so a job built again after a stop comes out byte for byte
 // the same, as buildWorkspaceExportArtifact checks against the one it kept.
 func workspaceExportZipTime(job storedJob) time.Time {

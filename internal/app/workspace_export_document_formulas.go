@@ -5,8 +5,7 @@ import (
 	"strings"
 )
 
-// A formula's value is written as Notion's export writes it (seen 2026-11-12,
-// Markdown & CSV and HTML of the same database, a Seoul exporter in Korean):
+// A formula's value is written so, in Markdown & CSV and HTML alike:
 //
 //   - a date as format() writes it, on the clock it keeps, naming that clock
 //     only when its offset is not the exporter's, "2026년 1월 2일 오전 10:30",
@@ -60,9 +59,9 @@ func (document *workspaceExportDocument) formulaValueText(value any, top bool) s
 }
 
 // workspaceExportCheckboxPart is a checkbox's value: "Yes" or "No", in HTML
-// a disabled checkbox, as Notion's export writes a checkbox property and a
-// true or false formula (seen 2026-11-14 in the file: <input type="checkbox"
-// class="checkbox checkbox-on" disabled="" checked=""/>, a to-do's alike).
+// a disabled checkbox, for a checkbox property and a true or false formula
+// alike (<input type="checkbox" class="checkbox checkbox-on" disabled=""
+// checked=""/>, a to-do's alike).
 func workspaceExportCheckboxPart(checked bool) workspaceExportCellPart {
 	part := workspaceExportCellPart{Text: "No", Checkbox: "off"}
 	if checked {

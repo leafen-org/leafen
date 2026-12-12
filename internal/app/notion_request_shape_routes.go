@@ -442,7 +442,8 @@ var notionRouteShapes = []notionRouteShape{
 		// Leafen's own archive state, apart from the trash.
 		notionField("is_archived", notionMaybeBool))},
 	{method: http.MethodPost, path: "pages/*/move", scope: "pages:write", query: notionNoQuery, body: notionObjectOf(false,
-		notionField("parent", notionUnionOf(notionOpenParentBranch("page_id"), notionOpenParentBranch("data_source_id"))))},
+		notionField("parent", notionUnionOf(notionOpenParentBranch("page_id"), notionOpenParentBranch("data_source_id"))),
+		notionField("missing_properties", notionEnumOf("add", "omit").opt()))},
 	// A page's Markdown names its version in a read's query, which takes
 	// other keys too, and in a write's body, after what the write holds.
 	{method: http.MethodGet, path: "pages/*/properties/*", scope: "pages:read", query: notionPagePropertyQueryShape},
@@ -463,7 +464,6 @@ var notionRouteShapes = []notionRouteShape{
 			notionField("new_str", shapeOf(notionString)))),
 			notionField("markdown_version", notionMarkdownVersionShape)),
 	)},
-
 	{method: http.MethodPost, path: "databases", scope: "pages:write", query: notionNoQuery, body: notionObjectOf(false,
 		notionField("parent", notionTaggedOf("type",
 			notionTagBranch("page_id", notionField("page_id", shapeOf(notionUUID))),

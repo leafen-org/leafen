@@ -1,3 +1,33 @@
+// The English and Korean words and layouts below
+// (databaseFormulaEnglishLocale and databaseFormulaKoreanLocale) are
+// moment 2.30.1's (https://github.com/moment/moment: the English it writes
+// with no locale, and locale/ko.js), under its license:
+//
+// Copyright (c) JS Foundation and other contributors
+//
+// Permission is hereby granted, free of charge, to any person
+// obtaining a copy of this software and associated documentation
+// files (the "Software"), to deal in the Software without
+// restriction, including without limitation the rights to use,
+// copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the
+// Software is furnished to do so, subject to the following
+// conditions:
+//
+// The above copyright notice and this permission notice shall be
+// included in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+// OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+// NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+// HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+// WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+// OTHER DEALINGS IN THE SOFTWARE.
+//
+// The third-party notices list it too (web/notices/THIRD-PARTY-NOTICES.txt).
+
 package app
 
 import (
@@ -5,12 +35,12 @@ import (
 	"strings"
 )
 
-// A formula writes dates as text in the language of whoever reads them, as
-// Notion's do: its screen writes "2026년 1월 2일 오전 10:30" in Korean, and
-// what its server writes for that reader — a filter of a view, an export —
-// matches and writes the same words (seen 2026-11-12: a view's saved filter
-// "포함: 오전" kept the morning rows on screen and in the export, "AM" kept
-// none; the export's formula cells read "2026년 1월 2일 오전 10:30"). The
+// A formula writes dates as text in the language of whoever reads them: the
+// screen writes "2026년 1월 2일 오전 10:30" in Korean, and what the server
+// writes for that reader — a filter of a view, an export — matches and writes
+// the same words (a view's saved filter "포함: 오전" keeps the morning rows on
+// screen and in the export, and the export's formula cells read "2026년 1월
+// 2일 오전 10:30"). The
 // Public API reads English ("January 2, 2026 10:30 AM (GMT+9)", its "AM"
 // filter keeping the morning rows). The server writes Korean and English, as
 // its other dates (dateMentionLabelWords), the words and layouts the web's

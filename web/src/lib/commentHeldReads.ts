@@ -18,7 +18,7 @@ const waiting = new WeakMap<object, Map<string, Waiting>>();
  * `again` reads them once more a while after, again while it lasts. Said as a
  * failure, the room telling of the comments a move took along had each read
  * show the hold's words as an error at once, though the move was only the
- * person's own and over a moment later (seen 2026-11-30: "/페이지 위치:" or
+ * person's own and over a moment later ("/페이지 위치:" or
  * ⌘⇧P, then ⌘Z, "이 페이지의 블록을 옮기는 중이라…" as an error in over a
  * third of the tries, NAS, CPU ×2).
  */

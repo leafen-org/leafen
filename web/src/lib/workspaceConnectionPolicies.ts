@@ -3,7 +3,7 @@ import type { Session } from "@/types";
 
 /**
  * The workspace owner's policies of "연결 → 관리 → 사용 권한 관리하기" and
- * "이모지", as Notion's (seen 2026-10-02): who may make personal access
+ * "이모지": who may make personal access
  * tokens, whether automations and buttons may send webhooks, whether only
  * owners add custom emoji, whether pages published as sites say so, and
  * whether — and to which — custom MCP servers people connect their agents.

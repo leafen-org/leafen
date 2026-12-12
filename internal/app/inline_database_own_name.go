@@ -9,16 +9,16 @@ import (
 )
 
 // An inline database of two or more sources of its own goes by a name of
-// its own, apart from its sources', as Notion's does (seen 2026-11-11: the
-// title typed on it opened alone names it in its sidebar row, path and
-// window, its sources keeping theirs; a source added to one of one source,
-// on the screen or through the API, leaves it unnamed). Its block keeps that
+// its own, apart from its sources': the title typed on it opened alone
+// names it in its sidebar row, path and window, its sources keeping theirs;
+// a source added to one of one source, on the screen or through the API,
+// leaves it unnamed. Its block keeps that
 // name with its formatting (pageTitleSpans); without one it goes by its
 // sources' names listed ("A 및 B", untitledDatabaseSourcesName). One of one
 // source goes by that source's name; one sent to the trash with its views
-// (databaseTrashedWithViewsField) no longer counts, as Notion's (seen
-// 2026-11-11: one of two so sent leaves it "새 데이터베이스", its other
-// untitled source the same). Its sidebar row and favorite, its piece
+// (databaseTrashedWithViewsField) no longer counts (one of two so sent
+// leaves it "새 데이터베이스", its other untitled source the same). Its
+// sidebar row and favorite, its piece
 // of a path, its search entry, a page preview naming it and its API title
 // (notion_inline_database_projection.go) read it here.
 

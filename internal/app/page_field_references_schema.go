@@ -1,7 +1,7 @@
 package app
 
-// Backlinks come from more than a page's body, as Notion's do (seen
-// 2026-11-10): a page or database page mentioned in a database page's title
+// Backlinks come from more than a page's body: a page or database page
+// mentioned in a database page's title
 // or text cell, a database page a one-way relation holds — a two-way one,
 // shown on both its sides, makes none — and a page mentioned in an ordinary
 // page's title. Each such field feeds the one page reference table beside

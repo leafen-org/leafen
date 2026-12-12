@@ -33,7 +33,7 @@ type databaseQueryContext struct {
 	ClosedRelations map[string]bool
 	// Hidden are the related sources' unlinked items the person querying has
 	// no role in: rollups and formulas read past them, as rows they can't
-	// open (Notion's, seen 2026-10-14: a sum left out the hidden item's value).
+	// open (a sum leaves out the hidden item's value).
 	Hidden map[string]bool
 	Away   *databaseQueryRowsAway // where the rows its source's relations name are, read past in another database (database_query_relation_away.go)
 	// DeletedPropertyIDs are the source's properties in Deleted properties;
@@ -75,8 +75,8 @@ func (context databaseQueryContext) propertyNamed(dataSourceID, name string) (st
 }
 
 // databaseFormulaPageFields are a page's own created and edited fields,
-// which Notion's formulas name as prop("Created Time") and the rest even
-// where no property holds them (seen 2026-09-30).
+// which formulas name as prop("Created Time") and the rest even where no
+// property holds them.
 var databaseFormulaPageFields = map[string]string{
 	"Created By": graphValueTypeCreatedBy, "Created Time": graphValueTypeCreatedTime,
 	"Last Edited By": graphValueTypeLastEditedBy, "Last Edited Time": graphValueTypeLastEditedTime,
@@ -427,7 +427,7 @@ func databaseQuerySortKey(
 		if !ok {
 			continue
 		}
-		// A row with no value comes last in either direction, as Notion's (seen 2026-11-04).
+		// A row with no value comes last in either direction.
 		key, empty := databaseQueryPropertySortKey(row, property, clock, context)
 		switch {
 		case empty:
@@ -588,8 +588,8 @@ func databaseQueryValueText(value any) string {
 			}
 			return fmt.Sprint(object["id"])
 		}
-		// A place reads as its name and address, as Notion filters and
-		// sorts places by that text.
+		// A place reads as its name and address: filters and sorts read
+		// places by that text.
 		if _, latitude := object["lat"]; latitude {
 			parts := []string{}
 			for _, key := range []string{"name", "address"} {

@@ -1,6 +1,5 @@
 {
   "trash": "Papirkurv",
-  "empty": "Sider, du sletter, ender her. Der er intet i papirkurven.",
   "searchTrash": "Søg sider i papirkurven",
   "deletedPages": "Slettede sider",
   "noSearchMatches": "Ingen matches",
@@ -66,5 +65,6 @@
     "meMark": "(dig)",
     "removeChoice": "Fjern {{name}}"
   },
-  "deleteForeverNotAllowed": "For at slette denne side permanent kræves en tilladelse, du ikke har."
+  "deleteForeverNotAllowed": "For at slette denne side permanent kræves en tilladelse, du ikke har.",
+  "restoreNotAllowed": "Det kræver redigeringsadgang at gendanne denne side. Bed en person, der kan redigere den, om at gendanne den."
 }

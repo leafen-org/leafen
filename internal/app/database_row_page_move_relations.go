@@ -10,8 +10,8 @@ import (
 // A moved row stays in the relations that name it (database_relation_moved_targets.go):
 // the move lets go only of the relations its place makes, and a row coming
 // back to a database it left finds its two-way relations as their other
-// sides kept them, as Notion's does (seen 2026-11-29: moved back, the row's
-// own side of a two-way relation named the rows again). Its one-way
+// sides kept them: moved back, the row's own side of a two-way relation
+// names the rows again. Its one-way
 // relations, which no other side keeps, stay behind with the database it left.
 
 // databaseRowPlaceRelations are the relations of a data source that a row's

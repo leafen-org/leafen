@@ -1,5 +1,5 @@
 import { request } from "@/apiTransport";
-import type { SwitcherKeyIssued, SwitcherList } from "@/authWire.generated";
+import { authErrorCodes, type SwitcherKeyIssued, type SwitcherList } from "@/authWire.generated";
 import type { Session } from "@/types";
 import { followAddressChange } from "./addressChangeFollow";
 import { carriedLanguage, carryLanguage } from "./firstRunLanguage";
@@ -21,8 +21,12 @@ import {
   validListKey,
   type ServerProfile,
 } from "./profileRegistry";
-import { beginAddingAccount, refreshOtherAccountLists } from "./serverAccounts";
+import { refreshAccountsOn } from "./otherServerAccounts";
+import { absorbAccountKeys, accountKeysFor, leaveAccountOn, refreshHeldAccountsOn, signedInHere } from "./browserServerAccounts";
+import { giveListKeys, keepGivenKey } from "./givenListKeys";
+import { beginAddingAccount, noteHandedAccount, refreshOtherAccountLists } from "./serverAccounts";
 import { serverIdentity } from "./serverOrigin";
+import { keepForTrip, takeFromTrip } from "./tripRecord";
 import { answerIsNotLeafen } from "./addressNotLeafen";
 import { noteServerAnsweredAt, noteServerAwayAt } from "./serverAwayMemory";
 
@@ -32,13 +36,16 @@ import { noteServerAnsweredAt, noteServerAwayAt } from "./serverAwayMemory";
 // nothing else. Keys come by a hop to the other server, which asks the person
 // first, and move along when the person goes from one server's page to
 // another's, in the address's fragment — never sent to a server — so every
-// server's page lists the same. A packaged client asks with the sign-in it
-// keeps for each server instead.
+// server's page lists the same; with them go a key of each account signed in
+// on the server the person leaves (browserServerAccounts.ts). Every key
+// goes, however many servers: one left behind leaves that server out of the
+// next page's switcher. A packaged client asks with the sign-in it keeps for
+// each server instead.
 
 const HAND_OFF = "leafen-switch";
-const CONNECT_PENDING = "leafen:v2:switcher-connect";
+// The hop's way back, kept under its state (tripRecord.ts).
+const CONNECT_TRIP = "switcher-connect";
 const CONNECT_REQUEST = "leafen:v2:switcher-request";
-const MAX_KEYS = 32;
 const ASK_EVERY_MS = 30_000;
 // A server that hasn't answered its list in this long is taken as not answering.
 const LIST_WAIT_MS = 15_000;
@@ -85,7 +92,7 @@ function keysOf(value: unknown): ListKeyEntry[] {
   if (!Array.isArray(value)) return [];
   const seen = new Set<string>();
   const keys: ListKeyEntry[] = [];
-  for (const item of value.slice(0, MAX_KEYS)) {
+  for (const item of value) {
     const server = serverProfileId(typeof item?.server === "string" ? item.server : "");
     if (!server || seen.has(server) || !validListKey(item?.key)) continue;
     seen.add(server);
@@ -111,8 +118,7 @@ function randomState(): string {
 function knownListKeys(except = ""): ListKeyEntry[] {
   return listProfiles()
     .filter((profile) => profile.listKey && profile.id !== except && reachedAt(profile) !== except && profile.id !== serverIdentity())
-    .map((profile) => ({ server: profile.id, key: profile.listKey }))
-    .slice(0, MAX_KEYS);
+    .map((profile) => ({ server: profile.id, key: profile.listKey }));
 }
 
 /** Keeps keys another page handed over, but none for this server itself. */
@@ -122,13 +128,18 @@ function absorbKeys(keys: ListKeyEntry[]): void {
   announce();
 }
 
-/** A list key of this server for a page at `holder`, or "" when it gives none. */
+/**
+ * A list key of this server for a page at `holder`, or "" when it gives none;
+ * kept as given, so going there later hands it over again (givenListKeys.ts).
+ */
 async function issueListKey(signedIn: Session, holder: string): Promise<string> {
   try {
     const issued = await request<SwitcherKeyIssued>("/account/switcher-keys", {
       method: "POST", body: JSON.stringify({ holder }),
     }, signedIn);
-    return validListKey(issued.key) ? issued.key : "";
+    if (!validListKey(issued.key)) return "";
+    keepGivenKey(signedIn.user.id, holder, issued);
+    return issued.key;
   } catch {
     return "";
   }
@@ -150,9 +161,9 @@ export async function startServerConnect(signedIn: Session, target: string, then
   const own = await issueListKey(signedIn, target);
   const state = randomState();
   const link = ownPath(then);
-  session()?.setItem(CONNECT_PENDING, JSON.stringify({
-    state, target, returnPath: `${window.location.pathname}${window.location.search}`, ...(link ? { then: true } : {}),
-  }));
+  keepForTrip(CONNECT_TRIP, state, {
+    target, returnPath: `${window.location.pathname}${window.location.search}`, ...(link ? { then: true } : {}),
+  });
   const url = new URL("/connect", target);
   url.searchParams.set("from", self);
   url.searchParams.set("state", state);
@@ -164,15 +175,18 @@ export async function startServerConnect(signedIn: Session, target: string, then
 
 /**
  * The address that goes to another server's page with the keys this page
- * knows, and whether it starts a new workspace or signs in another account there.
+ * knows, its accounts' keys and which are signed in here, whether it starts
+ * a new workspace or signs in another account there, and the account there
+ * it opens in (`account`, one signed in there; else the one used there).
  */
-export function handOffUrl(target: string, path: string, workspaceId = "", create = false, addAccount = false): string {
+export function handOffUrl(target: string, path: string, workspaceId = "", create = false, addAccount = false, account = ""): string {
   const url = new URL(path || "/", target);
   // What the page's own address carries after "#" (a setup link's code) stays beside it.
   const kept = url.hash.replace(/^#/u, "");
   const language = carriedLanguage();
   url.hash = `${kept ? `${kept}&` :
     ""}${HAND_OFF}=${encode({ workspace: workspaceId, keys: knownListKeys(target), order: profileOrder(),
+      accounts: accountKeysFor(target), here: signedInHere(), ...(account ? { account } : {}),
       ...(create ? { create: true } : {}), ...(addAccount ? { addAccount: true } : {}),
       ...(LANGUAGE_TAG.test(language) ? { lang: language } : {}) })}`;
   return url.toString();
@@ -201,15 +215,9 @@ export function absorbSwitcherAddress(): void {
     return;
   }
   if (pathname === "/connect/return") {
-    let pending: { state?: string; target?: string; returnPath?: string; then?: boolean } = {};
-    try {
-      pending = JSON.parse(session()?.getItem(CONNECT_PENDING) ?? "{}");
-    } catch {
-      pending = {};
-    }
-    session()?.removeItem(CONNECT_PENDING);
-    const target = serverProfileId(pending.target ?? "");
-    if (target && pending.state && pending.state === query.get("state")) {
+    const pending = takeFromTrip<{ target?: string; returnPath?: string; then?: boolean }>(CONNECT_TRIP, query.get("state")) ?? {};
+    const target = serverProfileId(typeof pending.target === "string" ? pending.target : "");
+    if (target) {
       const answer = decode(fragment.get("answer") ?? "") as { key?: unknown; keys?: unknown } | null;
       if (answer && validListKey(answer.key)) setProfileListKey(target, answer.key);
       if (query.get("error") === "off") markProfileList(target, "off");
@@ -222,14 +230,17 @@ export function absorbSwitcherAddress(): void {
         return;
       }
     }
-    const back = pending.returnPath?.startsWith("/") && !pending.returnPath.startsWith("/connect") ? pending.returnPath : "/";
+    const back = typeof pending.returnPath === "string" && pending.returnPath.startsWith("/") && !pending.returnPath.startsWith("/connect")
+      ? pending.returnPath : "/";
     window.history.replaceState(null, "", back);
     return;
   }
   if (fragment.has(HAND_OFF)) {
-    const handed = decode(fragment.get(HAND_OFF) ?? "") as
-      { workspace?: unknown; keys?: unknown; create?: unknown; addAccount?: unknown; lang?: unknown } | null;
+    const handed = decode(fragment.get(HAND_OFF) ?? "") as { workspace?: unknown; keys?: unknown; create?: unknown;
+      addAccount?: unknown; lang?: unknown; accounts?: unknown; here?: unknown; account?: unknown } | null;
     absorbKeys(keysOf(handed?.keys));
+    absorbAccountKeys(handed?.accounts, handed?.here);
+    if (typeof handed?.account === "string") noteHandedAccount(handed.account);
     if (typeof handed?.lang === "string" && LANGUAGE_TAG.test(handed.lang)) carryLanguage(handed.lang);
     if (typeof handed?.workspace === "string" && handed.workspace) requestWorkspaceOpen(handed.workspace);
     if (handed?.create === true) requestWorkspaceCreate();
@@ -293,10 +304,11 @@ export function subscribeServerLists(listener: () => void): () => void {
   return () => { listeners.delete(listener); };
 }
 
-async function packagedSignIn(profileId: string): Promise<string> {
+// The sign-in the app keeps for a server, with the other accounts signed in there beside it (authSessionStore.ts).
+async function packagedSignIn(profileId: string): Promise<Session | null> {
   const credentials = await packagedCredentials();
   const kept = credentials ? await credentials.load(profileId).catch(() => "") : "";
-  return (sessionFromStored(kept) ?? storedSessionOf(profileId))?.token ?? "";
+  return sessionFromStored(kept) ?? storedSessionOf(profileId);
 }
 
 /**
@@ -326,11 +338,21 @@ async function readSwitcherList(profile: ServerProfile, bearer: string): Promise
  * its address (a tunnel's own page) — as the app's own requests take them
  * (apiTransport.ts).
  */
-async function answerSaysAway(response: Response): Promise<boolean> {
+function answerSaysAway(response: Response, body: string): boolean {
   if (response.status === 502 || response.status === 503 || response.status === 504) {
     return !/json/iu.test(response.headers.get("content-type") ?? "");
   }
-  return answerIsNotLeafen(response.status, await response.text().catch(() => ""));
+  return answerIsNotLeafen(response.status, body);
+}
+
+/** Whether a refused list key was taken back as its account logged out of that server's own page. */
+function keySignedOut(response: Response, body: string): boolean {
+  if (response.status !== 401) return false;
+  try {
+    return (JSON.parse(body) as { error?: { code?: unknown } }).error?.code === authErrorCodes.switcherKeySignedOut;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -341,15 +363,19 @@ async function answerSaysAway(response: Response): Promise<boolean> {
  * the server accounts say so, and opening it says so at once.
  */
 export async function refreshServerLists(force = false): Promise<void> {
+  const packaged = isPackagedClient();
+  // A browser gives the other servers' pages a key of each account signed in
+  // here they hold none of, at once for an account just added (givenListKeys.ts).
+  if (!packaged) void giveListKeys();
   const now = Date.now();
   if (!force && now - lastAsked < ASK_EVERY_MS) return;
   lastAsked = now;
   // The app asks with the sign-in it keeps for each server in the keychain, a
   // browser with the list key each server gave it.
-  const packaged = isPackagedClient();
   const self = serverIdentity();
   await Promise.all(listProfiles().filter((profile) => profile.id !== self && profile.id !== LOCAL_PROFILE_ID).map(async (profile) => {
-    const bearer = packaged ? await packagedSignIn(profile.id) : profile.listKey;
+    const held = packaged ? await packagedSignIn(profile.id) : null;
+    const bearer = packaged ? held?.token ?? "" : profile.listKey;
     if (!bearer) return;
     let response: Response;
     try {
@@ -361,7 +387,8 @@ export async function refreshServerLists(force = false): Promise<void> {
       return;
     }
     try {
-      if (!response.ok && await answerSaysAway(response)) {
+      const body = response.ok ? "" : await response.text().catch(() => "");
+      if (!response.ok && answerSaysAway(response, body)) {
         noteServerAwayAt(profile.id);
         markProfileList(profile.id, "failed");
         return;
@@ -377,6 +404,14 @@ export async function refreshServerLists(force = false): Promise<void> {
           })),
           apps: list.apps.map(({ slug, name }) => ({ slug, name })),
         });
+        // Every account signed in there is read beside it: the app's with the sign-ins it keeps, a browser's with their keys.
+        if (packaged) await refreshAccountsOn(profile, held, list);
+        else await refreshHeldAccountsOn(profile, list);
+      } else if (!packaged && keySignedOut(response, body)) {
+        // The account logged out of that server's page, which took its keys back: it leaves this menu as a
+        // log out from here takes it, the group going on with another account held there or leaving with it.
+        // A key the person withdrew there offers to connect again.
+        leaveAccountOn(profile.id);
       } else {
         markProfileList(profile.id, response.status === 401 && !packaged ? "unknown" : response.status === 403 ? "off" : "failed");
       }

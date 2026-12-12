@@ -1,0 +1,33 @@
+/* The formula editor on a touch screen wider than a phone: the phone's editor
+   (FormulaEditorPhone.module.css) in the window in the screen's middle
+   (PhoneSheetWindow.module.css), 6px round as a dialog of the page, over a
+   middle window's shade, its formula and preview on the raised surface and
+   its suggestions scrolling under them. */
+.shade {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--modal-shade);
+}
+
+.window {
+  composes: window from "../shell/PhoneSheetWindow.module.css";
+  border-radius: var(--radius) !important;
+  background: var(--bg-elevated);
+}
+
+.window > header,
+.window > div:not(:last-child) {
+  flex: none;
+}
+
+/* The suggestions take the rest of the window and scroll in it. */
+.window > [data-formula-phone-list="window"] {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}

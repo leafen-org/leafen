@@ -7,5 +7,8 @@
   "continueOnlineHint": "\"Fortsæt kun online\" betyder, at de låste offline-redigeringer på denne enhed forbliver krypterede — de bliver på enheden og synkroniseres ikke, før du låser dem op med den rigtige adgangssætning.",
   "wrongPassphrase": "Adgangssætningen er ikke korrekt",
   "unsupportedBrowser": "Lokal lås er ikke tilgængelig i denne browser",
-  "unsupportedBrowserApp": "Lokal lås er ikke tilgængelig i denne app"
+  "unsupportedBrowserApp": "Lokal lås er ikke tilgængelig i denne app",
+  "awayHint": "Serveren kan ikke nås lige nu. Kun online: ingen side åbner, før den kan nås.",
+  "onlineOnlyAwayTitle": "Dette faneblad er kun online",
+  "onlineOnlyAway": "Intet vises, mens serveren ikke kan nås. Lås op for at åbne de sider, der er gemt på denne enhed."
 }

@@ -20,7 +20,7 @@ export function setupRestoreAgentSentence(input: {
   elsewhere: boolean;
 }): string {
   const t = (key: string, options?: Record<string, unknown>) =>
-    String(i18next.t(`authGate:${key}`, { ...options, interpolation: { escapeValue: false } }));
+    String(i18next.t(`authGate:${key}`, { ...options, copied: true, interpolation: { escapeValue: false } }));
   const origin = input.origin.replace(/\/+$/u, "");
   const connectorPort = claudeConnectorBlockingPort(origin);
   return [

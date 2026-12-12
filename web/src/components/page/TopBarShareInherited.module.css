@@ -1,5 +1,4 @@
-/* The people a page inherits from a page above it, as Notion's share window
-   lists them (seen 2026-10-11; lead seen again 2026-11-06): a 48px row whose
+/* The people a page inherits from a page above it: a 48px row whose
    32px lead holds the page's 20px icon — › in its place under the pointer,
    ⌄ while open — then "〈page〉에 초대된 사용자" over "사용자 N명" and, shut,
    their widest role in grey; open, each person 23px in, a "게스트" mark
@@ -12,7 +11,7 @@
   text-align: start;
 }
 
-/* Notion's lights no row under the pointer (seen 2026-11-07): the page's
+/* No row lights under the pointer: the page's
    mark on its round tint gives way to a chevron, open or not. */
 .groupRow:focus-visible {
   background: var(--bg-hover);
@@ -86,24 +85,21 @@
   white-space: nowrap;
 }
 
-/* A small tag beside the name, as Notion's (seen 2026-11-05 dark,
-   2026-11-12 light at 402pt): "게스트" or "제한됨" in the shared yellow tag
+/* A small tag beside the name: "게스트" or "제한됨" in the shared yellow tag
    (people/NameTag.module.css). */
 .guest {
   composes: tag yellow from "../people/NameTag.module.css";
 }
 
-/* "워크스페이스 소유자" in the shared grey tag, as Notion's phone (seen
-   2026-11-12 at 402pt: rgb(142, 139, 134) words on rgb(240, 239, 237), on
-   rgb(59, 59, 57) dark — the grey's ground over the list). */
+/* "워크스페이스 소유자" in the shared grey tag. */
 .ownerTag {
   composes: tag gray from "../people/NameTag.module.css";
 }
 
 /* "현재 사용 권한" at the head of an inherited person's role menu. */
-/* "현재 사용 권한" over a role's menu, as Notion's (seen 2026-10-28): 12px/500
-   secondary heads, the role 14px with where it comes from 2px under (its
-   source in 600), a line 8px in from either side, "사용자 사용 권한". */
+/* "현재 사용 권한" over a role's menu: 12px/500 secondary heads, the role
+   14px with where it comes from 2px under (its source in 600), a line 8px
+   in from either side, "사용자 사용 권한". */
 .current {
   display: flex;
   flex-direction: column;
@@ -140,7 +136,7 @@
 
 /* The note that the page's sharing is no longer linked to the page above. */
 /* A note at the top of the share window, lined up with the field above it:
-   8px in, round 8, its words 14px/20px, as Notion's (seen 2026-11-06). */
+   8px in, round 8, its words 14px/20px. */
 .banner {
   display: flex;
   align-items: flex-start;
@@ -177,11 +173,33 @@
   outline: none;
 }
 
+/* A phone's sheet sets its field 20px in, and the note lines up with it. */
+:global([data-phone="true"]) .banner {
+  margin-inline: 20px;
+}
+
+/* A phone's "복원": the blue word at the note's end on its first line. */
+.banner > .bannerRestore {
+  width: auto;
+  height: 20px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--accent-blue);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.banner > .bannerRestore:hover,
+.banner > .bannerRestore:focus-visible {
+  background: none;
+}
+
 .bannerMenu {
   min-width: 172px;
 }
 
-/* Each choice after its mark, as Notion's (seen 2026-11-06). */
+/* Each choice after its mark. */
 .bannerMenu [role="menuitem"] {
   display: flex;
   align-items: center;
@@ -195,17 +213,15 @@
 /* A teamspace page's teamspace: the whole row opens its owners and members. */
 /* A page's teamspace (TopBarShareTeamspace) is a group row too: its square
    mark starts where the people's avatars do, giving way to a chevron in
-   Notion's icon grey under the pointer (measured 2026-11-17); its groups
-   stand 16px in, each with Notion's two people on the round tint. */
+   the icon grey under the pointer; its groups
+   stand 16px in, each with two people on the round tint. */
 .teamspaceLeadIcon {
   margin-inline-end: 4px;
 }
 
-/* Unlike the pages' groups it grounds once pressed, rounded 10px, in
-   Notion's pressed-button ground (its token butPreBacLig, app/olderInk.css),
-   0.15s, as Notion's. The ground is its pressed look, not a hover one:
-   Notion gives the row a pressedStyle and no hoveredStyle (its props, read
-   2026-11-17 04:1x, twice in two tabs), so it shows from a press on the row until the pointer
+/* Unlike the pages' groups it grounds once pressed, rounded 10px, in the
+   pressed-button ground (app/olderInk.css), 0.15s. The ground is its pressed
+   look, not a hover one: it shows from a press on the row until the pointer
    leaves it, and a pointer merely passing over it, before or after, shows
    none (TopBarShareTeamspace sets `data-pressed`). */
 .teamspaceHead {
@@ -217,7 +233,7 @@
   background: var(--button-light-pressed-bg);
 }
 
-/* Open, its words run to the row's end where the role was (Notion's 382 of 440). */
+/* Open, its words run to the row's end where the role was. */
 .teamspaceHead[aria-expanded="true"] {
   grid-template-columns: 32px minmax(0, 1fr);
 }
@@ -253,7 +269,7 @@
   line-height: 16px;
 }
 
-/* The parent page named in the note, underlined as Notion's (seen 2026-11-06). */
+/* The parent page named in the note, underlined. */
 .bannerLink {
   color: inherit;
   text-decoration: underline;
@@ -269,9 +285,7 @@
 
 /* A phone's row of those a page above gives (TopBarShareInheritedGroups):
    a person's row whose 40px circle holds the page's icon in the tint the
-   general access tile has, as Notion's phone (seen 2026-11-12 at 402pt: the
-   circle rgb(50,50,49) in dark, the icon 18px in the secondary icon colour,
-   "›" 11px after the title in its colour). */
+   general access tile has. */
 .phoneGroup {
   width: 100%;
   border: 0;

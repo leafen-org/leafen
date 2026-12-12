@@ -31,21 +31,20 @@ type databaseStarterViewChoice struct {
 type databaseStarterTemplate struct {
 	Key  string `json:"key"`
 	Name string `json:"name"`
-	// TaskDatabase is a template that makes a task database, as Notion's
-	// task tracker does (seen 2026-11-05).
+	// TaskDatabase is a template that makes a task database, as the task
+	// tracker does.
 	TaskDatabase bool `json:"taskDatabase,omitempty"`
-	// UntitledName is what its database calls its pages without a title, as
-	// Notion's template gives its database an item name (task tracker "신규
-	// 작업", projects "신규 프로젝트", docs hub "신규 문서", seen 2026-11-11;
-	// brainstorm "신규  아이디어", its item name " 아이디어" written with a
-	// space before it, which a title's place shows and a button's folds, seen
-	// 2026-11-12).
+	// UntitledName is what its database calls its pages without a title, its
+	// item name (task tracker "신규 작업", projects "신규 프로젝트", docs hub
+	// "신규 문서"; brainstorm "신규  아이디어", its item name " 아이디어"
+	// written with a space before it, which a title's place shows and a
+	// button's folds).
 	UntitledName string `json:"untitledName,omitempty"`
 	// Icon is the template's own, a built-in "name:color" or an emoji: the
 	// icon of a database of several sources, which none of them names.
 	Icon string `json:"icon,omitempty"`
-	// Own is a template of Leafen's own, which none of Notion's starters
-	// matches (the CRM): made, it reads as a database made by hand in the
+	// Own is a template of Leafen's own (the CRM): made, it reads as a
+	// database made by hand in the
 	// person's language (database_starter_own_defaults.go).
 	Own         bool                        `json:"own,omitempty"`
 	Features    []databaseStarterFeature    `json:"features"`
@@ -64,8 +63,8 @@ type databaseStarterTemplate struct {
 		Content  map[string]any `json:"content"`
 	} `json:"rowBodies"`
 	Templates []archiveTemplateValue `json:"templates"`
-	// PageLayout lays its pages out, as Notion's template does (task
-	// tracker, seen 2026-11-06); none leaves them as any database's.
+	// PageLayout lays its pages out (the task tracker's); none leaves them as
+	// any database's.
 	PageLayout json.RawMessage `json:"pageLayout,omitempty"`
 }
 type databaseStarterCatalog struct {
@@ -128,8 +127,7 @@ func remapDatabaseStarterValue(value any, ids map[string]string, labels map[stri
 // (web.DatabaseStarterWords), so the translation passes that fill the
 // screens fill these too. A word a language has no key for stays as written,
 // in English; Korean says the task tracker's and projects' "Done" as it is,
-// as Notion's Korean starters do (seen 2026-11-12 and 2026-11-28, in the
-// gallery and once made). None for English, the templates' own.
+// in the gallery and once made. None for English, the templates' own.
 func databaseStarterLanguage(language string) map[string]string {
 	code := leafenLanguageOfTag(language)
 	if language == "" || code == accountLanguageEn {
@@ -165,7 +163,7 @@ const databaseStarterOwnWordsKey = "ownWords."
 // databaseStarterItemNameLabel keys the words an item name reads in a
 // language where the same English reads otherwise elsewhere in its template:
 // the brainstorm's item name "New idea" is "신규  아이디어" in Korean, its
-// status of that name "새 아이디어" (Notion's, seen 2026-11-12).
+// status of that name "새 아이디어".
 const databaseStarterItemNameLabel = "item:"
 
 // databaseStarterItemName is what a template's item name reads as in a

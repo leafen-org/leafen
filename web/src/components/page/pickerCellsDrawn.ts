@@ -5,10 +5,10 @@ import { afterNextPaint } from "@/lib/afterPress";
 // as it opens and the rest after that frame, a step at a time, so a press
 // answers on the next frame. The emoji catalog's 1,843 drawn at once held a
 // phone's reaction sheet 176–360 ms, and even a screenful of 200 kept a
-// Galaxy A90 at 208–232 ms, most of it drawing the emoji's pictures
-// (2026-11-14); the 885 built-in icons drawn at once, solid, held the icon
+// Galaxy A90 at 208–232 ms, most of it drawing the emoji's pictures;
+// the 885 built-in icons drawn at once, solid, held the icon
 // tab's press 272–320 ms on a NAS-class server with Chrome's CPU ×2, and
-// drawn this way 72–96 ms (2026-11-16, Notion's own 88 ms). The emoji's
+// drawn this way 72–96 ms. The emoji's
 // first step is four rows of a phone's nine (three of the desktop picker's
 // twelve); the next fills the rest of a tall phone's screen, sixteen rows
 // of nine; each takes a phone about 30 ms.
@@ -41,7 +41,7 @@ export function usePickerCellsDrawn(total: number, restart: string, first = FIRS
  * drawn in the frame of the press that opened it, and what fills it (the
  * emoji with their filter and bar, the covers) after that frame is painted,
  * so the press answers on the next frame on a slow phone too. Drawn with the
- * card, the body held a Galaxy A90's press 152–256 ms (2026-12-02), most of
+ * card, the body held a Galaxy A90's press 152–256 ms, most of
  * it the emoji panel worked out and its first emoji laid out. Elsewhere — a
  * wider screen, a desk's popover — the body is drawn with the card.
  */

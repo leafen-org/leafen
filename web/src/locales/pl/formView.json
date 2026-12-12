@@ -7,6 +7,7 @@
   "closed": "Formularz zamknięty",
   "choose": "Wybierz",
   "copyLink": "Kopiuj link do formularza",
+  "embedForm": "Osadź ten formularz",
   "copyLinkFailed": "Nie udało się skopiować linku formularza",
   "description": "Opis",
   "duplicateQuestion": "Duplikuj pytanie",
@@ -71,7 +72,8 @@
   "questionType": "Typ pytania",
   "linkedProperty": "Pokaż powiązaną właściwość",
   "shareForm": "Udostępnij formularz",
-  "noticeWeb": "Każda osoba mająca link może wypełnić ten formularz.",
+  "noticeWeb": "Ten formularz jest publiczny, więc każdy, kto ma jego link, może odpowiedzieć.",
+  "publicFormCaution": "Nie wpisuj do tego formularza haseł ani innych informacji, które trzymasz w tajemnicy.",
   "noticeWorkspace": "Tylko członkowie tej przestrzeni roboczej mogą wypełnić ten formularz.",
   "noticeWorkspaceNamed": "Ten formularz jest dostępny tylko dla członków {{workspace}}.",
   "noticeClosed": "Ten formularz jest zamknięty i nie przyjmuje nowych odpowiedzi.",
@@ -130,6 +132,7 @@
   "responseCopy": "Wyślij mi kopię e-mailem",
   "responseCopyPhone": "Wyślij kopię",
   "responseCopySent": "Kopia została wysłana na Twój adres e-mail",
+  "responseCopySentTo": "Kopia została wysłana na adres {{address}}.",
   "responseCopyFailed": "Nie udało się wysłać kopii. Spróbuj ponownie za chwilę.",
   "buttonColorDefault": "Domyślny",
   "buttonColors": {
@@ -144,6 +147,7 @@
     "red": "Czerwony"
   },
   "optionName": "Nazwa opcji",
+  "dragOption": "Przeciągnij, aby przenieść {{name}}",
   "removeOption": "Usuń opcję",
   "optionNameNoComma": "Nazwa opcji nie może zawierać przecinka.",
   "addOption": "Dodaj opcję",

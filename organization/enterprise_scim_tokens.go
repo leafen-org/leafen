@@ -24,7 +24,7 @@ const (
 )
 
 type storedSCIMConfiguration struct {
-	OrganizationID   string `db:"organization_id"`
+	ConnectionID     string `db:"connection_id"`
 	Enabled          int    `db:"enabled"`
 	ProvisioningMode string `db:"provisioning_mode"`
 	Deprovision      string `db:"deprovision_action"`
@@ -35,77 +35,72 @@ type storedSCIMConfiguration struct {
 }
 
 type storedSCIMToken struct {
-	ID             string `db:"id"`
-	OrganizationID string `db:"organization_id"`
-	Label          string `db:"label"`
-	TokenPrefix    string `db:"token_prefix"`
-	TokenHash      string `db:"token_hash"`
-	Status         string `db:"status"`
-	ExpiresAt      int64  `db:"expires_at"`
-	LastUsedAt     int64  `db:"last_used_at"`
-	CreatedBy      string `db:"created_by"`
-	CreatedAt      int64  `db:"created_at"`
-	RevokedAt      int64  `db:"revoked_at"`
+	ID           string `db:"id"`
+	ConnectionID string `db:"connection_id"`
+	Label        string `db:"label"`
+	TokenPrefix  string `db:"token_prefix"`
+	TokenHash    string `db:"token_hash"`
+	Status       string `db:"status"`
+	ExpiresAt    int64  `db:"expires_at"`
+	LastUsedAt   int64  `db:"last_used_at"`
+	CreatedBy    string `db:"created_by"`
+	CreatedAt    int64  `db:"created_at"`
+	RevokedAt    int64  `db:"revoked_at"`
 }
 
 func saveSCIMConfiguration(
 	app core.App,
-	authorization leafen.OrganizationAuthorization,
+	access ssoConnectionAccess,
 	input leafen.SCIMConfigurationInput,
 ) (leafen.SCIMConfigurationResponse, error) {
 	if input.ProvisioningMode != leafen.SCIMProvisioningModeV2 ||
 		input.DeprovisionAction != leafen.SCIMDeprovisionDeactivate {
-		return leafen.SCIMConfigurationResponse{}, errOrganizationDomainNotVerified
+		return leafen.SCIMConfigurationResponse{}, errConnectionDomainNotVerified
 	}
 	now := time.Now().UTC().UnixMilli()
 	err := app.RunInTransaction(func(txApp core.App) error {
 		_, err := txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_scim_settings}} (
-				[[organization_id]], [[enabled]], [[provisioning_mode]], [[deprovision_action]],
+				[[connection_id]], [[enabled]], [[provisioning_mode]], [[deprovision_action]],
 				[[revision]], [[updated_by]], [[created_at]], [[updated_at]]
 			) VALUES (
-				{:organizationId}, {:enabled}, {:mode}, {:deprovision}, 1, {:actorId}, {:now}, {:now}
+				{:connectionId}, {:enabled}, {:mode}, {:deprovision}, 1, {:actorId}, {:now}, {:now}
 			)
-			ON CONFLICT ([[organization_id]]) DO UPDATE SET
+			ON CONFLICT ([[connection_id]]) DO UPDATE SET
 				[[enabled]] = excluded.[[enabled]],
 				[[provisioning_mode]] = excluded.[[provisioning_mode]],
 				[[deprovision_action]] = excluded.[[deprovision_action]],
 				[[revision]] = {{leafen_scim_settings}}.[[revision]] + 1,
 				[[updated_by]] = excluded.[[updated_by]], [[updated_at]] = excluded.[[updated_at]]
 		`).Bind(dbx.Params{
-			"organizationId": authorization.OrganizationID, "enabled": leafen.BoolInt(input.Enabled),
+			"connectionId": access.ConnectionID, "enabled": leafen.BoolInt(input.Enabled),
 			"mode": input.ProvisioningMode, "deprovision": input.DeprovisionAction,
-			"actorId": authorization.PrincipalID, "now": now,
+			"actorId": access.PrincipalID, "now": now,
 		}).Execute()
 		if err != nil {
 			return err
 		}
-		if err := leafen.BumpOrganizationPolicy(txApp, authorization.OrganizationID, now); err != nil {
-			return err
-		}
-		return leafen.RecordOrganizationAudit(
-			txApp, authorization.OrganizationID, authorization.PrincipalID,
-			"organization.scim.configuration.updated", "organization", authorization.OrganizationID,
-		)
+		return recordConnectionAudit(txApp, access.ConnectionID, access.PrincipalID,
+			"organization.scim.configuration.updated", "connection", access.ConnectionID, nil)
 	})
 	if err != nil {
 		return leafen.SCIMConfigurationResponse{}, err
 	}
-	return loadSCIMConfigurationResponse(app, authorization.OrganizationID)
+	return loadSCIMConfigurationResponse(app, access.ConnectionID)
 }
 
-func loadSCIMConfiguration(app core.App, organizationID string) (storedSCIMConfiguration, error) {
+func loadSCIMConfiguration(app core.App, connectionID string) (storedSCIMConfiguration, error) {
 	row := storedSCIMConfiguration{}
 	err := app.DB().NewQuery(`
-		SELECT [[organization_id]], [[enabled]], [[provisioning_mode]], [[deprovision_action]],
+		SELECT [[connection_id]], [[enabled]], [[provisioning_mode]], [[deprovision_action]],
 			[[revision]], [[updated_by]], [[created_at]], [[updated_at]]
-		FROM {{leafen_scim_settings}} WHERE [[organization_id]] = {:organizationId}
-	`).Bind(dbx.Params{"organizationId": organizationID}).One(&row)
+		FROM {{leafen_scim_settings}} WHERE [[connection_id]] = {:connectionId}
+	`).Bind(dbx.Params{"connectionId": connectionID}).One(&row)
 	return row, err
 }
 
-func loadSCIMConfigurationResponse(app core.App, organizationID string) (leafen.SCIMConfigurationResponse, error) {
-	configuration, err := loadSCIMConfiguration(app, organizationID)
+func loadSCIMConfigurationResponse(app core.App, connectionID string) (leafen.SCIMConfigurationResponse, error) {
+	configuration, err := loadSCIMConfiguration(app, connectionID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return leafen.SCIMConfigurationResponse{
 			ProvisioningMode:  leafen.SCIMProvisioningModeV2,
@@ -118,11 +113,11 @@ func loadSCIMConfigurationResponse(app core.App, organizationID string) (leafen.
 	}
 	rows := []storedSCIMToken{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]], [[organization_id]], [[label]], [[token_prefix]], [[token_hash]],
+		SELECT [[id]], [[connection_id]], [[label]], [[token_prefix]], [[token_hash]],
 			[[status]], [[expires_at]], [[last_used_at]], [[created_by]], [[created_at]], [[revoked_at]]
-		FROM {{leafen_scim_tokens}} WHERE [[organization_id]] = {:organizationId}
+		FROM {{leafen_scim_tokens}} WHERE [[connection_id]] = {:connectionId}
 		ORDER BY [[created_at]], [[id]]
-	`).Bind(dbx.Params{"organizationId": organizationID}).All(&rows); err != nil {
+	`).Bind(dbx.Params{"connectionId": connectionID}).All(&rows); err != nil {
 		return leafen.SCIMConfigurationResponse{}, err
 	}
 	tokens := make([]leafen.SCIMTokenMetadata, 0, len(rows))
@@ -140,19 +135,19 @@ func loadSCIMConfigurationResponse(app core.App, organizationID string) (leafen.
 
 func createSCIMToken(
 	app core.App,
-	authorization leafen.OrganizationAuthorization,
+	access ssoConnectionAccess,
 	input leafen.SCIMTokenCreateInput,
 ) (leafen.SCIMTokenCreationResponse, error) {
 	label := strings.TrimSpace(input.Label)
 	if label == "" || utf8.RuneCountInString(label) > leafen.SCIMMaxTokenLabelRunes {
-		return leafen.SCIMTokenCreationResponse{}, errOrganizationDomainNotVerified
+		return leafen.SCIMTokenCreationResponse{}, errConnectionDomainNotVerified
 	}
-	configuration, err := loadSCIMConfiguration(app, authorization.OrganizationID)
+	configuration, err := loadSCIMConfiguration(app, access.ConnectionID)
 	if err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return leafen.SCIMTokenCreationResponse{}, err
 	}
 	if err != nil || configuration.Enabled != 1 {
-		return leafen.SCIMTokenCreationResponse{}, errOrganizationDomainNotVerified
+		return leafen.SCIMTokenCreationResponse{}, errConnectionDomainNotVerified
 	}
 	secret, err := leafen.NewAuthProviderToken(scimSecretPrefix, 32)
 	if err != nil {
@@ -167,18 +162,16 @@ func createSCIMToken(
 	prefix := secret[:min(20, len(secret))]
 	err = app.RunInTransaction(func(txApp core.App) error {
 		_, err := txApp.DB().Insert(leafen.SCIMTokensTable, dbx.Params{
-			"id": id, "organization_id": authorization.OrganizationID, "label": label,
+			"id": id, "connection_id": access.ConnectionID, "label": label,
 			"token_prefix": prefix, "token_hash": hex.EncodeToString(digest[:]),
 			"status": scimTokenActive, "expires_at": 0, "last_used_at": 0,
-			"created_by": authorization.PrincipalID, "created_at": now, "revoked_at": 0,
+			"created_by": access.PrincipalID, "created_at": now, "revoked_at": 0,
 		}).Execute()
 		if err != nil {
 			return err
 		}
-		return leafen.RecordOrganizationAudit(
-			txApp, authorization.OrganizationID, authorization.PrincipalID,
-			"organization.scim.token.created", "scim_token", id,
-		)
+		return recordConnectionAudit(txApp, access.ConnectionID, access.PrincipalID,
+			"organization.scim.token.created", "scim_token", id, nil)
 	})
 	if err != nil {
 		return leafen.SCIMTokenCreationResponse{}, err
@@ -186,17 +179,17 @@ func createSCIMToken(
 	return leafen.SCIMTokenCreationResponse{ID: id, Label: label, Token: secret, CreatedAt: now}, nil
 }
 
-func revokeSCIMToken(app core.App, authorization leafen.OrganizationAuthorization, tokenID string) error {
+func revokeSCIMToken(app core.App, access ssoConnectionAccess, tokenID string) error {
 	now := time.Now().UTC().UnixMilli()
 	return app.RunInTransaction(func(txApp core.App) error {
 		result, err := txApp.DB().NewQuery(`
 			UPDATE {{leafen_scim_tokens}}
 			SET [[status]] = {:revoked}, [[revoked_at]] = {:now}
-			WHERE [[id]] = {:id} AND [[organization_id]] = {:organizationId}
+			WHERE [[id]] = {:id} AND [[connection_id]] = {:connectionId}
 				AND [[status]] = {:active}
 		`).Bind(dbx.Params{
 			"revoked": scimTokenRevoked, "now": now, "id": tokenID,
-			"organizationId": authorization.OrganizationID, "active": scimTokenActive,
+			"connectionId": access.ConnectionID, "active": scimTokenActive,
 		}).Execute()
 		if err != nil {
 			return err
@@ -205,10 +198,8 @@ func revokeSCIMToken(app core.App, authorization leafen.OrganizationAuthorizatio
 		if err != nil || changed != 1 {
 			return sql.ErrNoRows
 		}
-		return leafen.RecordOrganizationAudit(
-			txApp, authorization.OrganizationID, authorization.PrincipalID,
-			"organization.scim.token.revoked", "scim_token", tokenID,
-		)
+		return recordConnectionAudit(txApp, access.ConnectionID, access.PrincipalID,
+			"organization.scim.token.revoked", "scim_token", tokenID, nil)
 	})
 }
 
@@ -219,13 +210,13 @@ func authenticateSCIMToken(app core.App, secret string) (storedSCIMToken, error)
 	row := storedSCIMToken{}
 	prefix := secret[:min(20, len(secret))]
 	err := app.DB().NewQuery(`
-		SELECT [[token]].[[id]], [[token]].[[organization_id]], [[token]].[[label]],
+		SELECT [[token]].[[id]], [[token]].[[connection_id]], [[token]].[[label]],
 			[[token]].[[token_prefix]], [[token]].[[token_hash]], [[token]].[[status]],
 			[[token]].[[expires_at]], [[token]].[[last_used_at]], [[token]].[[created_by]],
 			[[token]].[[created_at]], [[token]].[[revoked_at]]
 		FROM {{leafen_scim_tokens}} [[token]]
 		JOIN {{leafen_scim_settings}} [[setting]]
-			ON [[setting]].[[organization_id]] = [[token]].[[organization_id]]
+			ON [[setting]].[[connection_id]] = [[token]].[[connection_id]]
 		WHERE [[token]].[[token_prefix]] = {:prefix} AND [[token]].[[status]] = {:active}
 			AND [[setting]].[[enabled]] = 1
 	`).Bind(dbx.Params{"prefix": prefix, "active": scimTokenActive}).One(&row)

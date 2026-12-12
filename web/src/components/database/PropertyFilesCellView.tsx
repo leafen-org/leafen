@@ -65,10 +65,9 @@ export function FileThumb({ file, className, iconSize }: {
   const isImage = isImageAttachment(file);
   const thumb = useWorkspaceFile(fileAttachmentAddress(file), ["data:image/"], { width: filePreviewWidth(120) });
   const url = thumb.url;
-  // A picture that couldn't be loaded, or whose file the server no longer
-  // gives, shows a broken picture, as Notion's thumbnail does (seen 2026-10-21).
-  // Any other file shows Notion's blank page, whatever its kind (seen 2026-11-15,
-  // twice: a pdf, a txt and a csv alike in a cell's chips, its list and the phone's screen).
+  // A picture that couldn't be loaded, or whose file the server no longer gives,
+  // shows a broken picture.
+  // Any other file shows a blank page, whatever its kind.
   const failed = useBackgroundImageFailure(isImage ? url : undefined, isImage ? thumb.failedStatus : 0);
   const style = isImage && url && !failed ? { backgroundImage: `url("${url.replace(/"/g, '\\"')}")` } : undefined;
   return (
@@ -84,21 +83,21 @@ const UNLOADABLE_PICTURE = "data:image/png;base64,";
 
 /**
  * A files value's picture, its words the link's around it: one that can't be
- * loaded is left as the browser draws an image it couldn't load, with no
- * alternative words, as Notion's is (seen 2026-11-16: Chrome's 16px broken
- * picture in a cell, a page's value and the files list; iPhone Safari's "?"
- * box) — one the server refused takes an address that can't load.
+ * loaded is left as the browser draws an image it couldn't load — in a cell
+ * and a page's value with no alternative words, Chrome's 16px broken
+ * picture, in the files list with the file's name after it (words). One the
+ * server refused takes an address that can't load.
  */
-function FilePicture({ url, refused, className }: { url: string; refused: boolean; className?: string }) {
+function FilePicture({ url, refused, className, words }: { url: string; refused: boolean; className?: string; words?: string }) {
   const [broken, setBroken] = useState("");
-  return <img className={className} src={refused ? UNLOADABLE_PICTURE : url} draggable={false} aria-hidden="true"
+  return <img className={className} src={refused ? UNLOADABLE_PICTURE : url} draggable={false} aria-hidden="true" alt={words}
     data-image-failed={refused || broken === url ? "true" : undefined} onError={() => setBroken(url)} />;
 }
 
 /**
  * A picture in a files value shows itself alone, 24px high with its own
- * width, no pill and no name, as Notion's cell (seen 2026-11-10); one that
- * can't be loaded is the browser's 16px broken picture (FilePicture).
+ * width, no pill and no name; one that can't be loaded is the browser's
+ * 16px broken picture (FilePicture).
  */
 export function FileImagePreview({ file }: { file: FileAttachment }) {
   const thumb = useWorkspaceFile(fileAttachmentAddress(file), ["data:image/"], { width: filePreviewWidth(120) });
@@ -130,18 +129,16 @@ export function PropertyFileOpenLink({
 
 /**
  * A picture's line in the files editor shows the picture itself, up to 180
- * high and the line's width, in place of its icon and name, as Notion's
- * (seen 2026-11-11, dark); pressed, it opens as the name does. One that
- * can't be loaded is the browser's 16px broken picture at the line's top,
- * the line 40 high with its 24px ⠿ (Notion's, seen 2026-11-16: 232×40, the
- * picture 16 high 8px down).
+ * high and the line's width, in place of its icon and name; pressed, it
+ * opens as the name does. One that can't be loaded is the browser's 16px
+ * broken picture at the line's top, the line 40 high with its 24px ⠿.
  */
 function FileMenuImage({ file, place }: { file: FileAttachment; place?: AttachmentPlace }) {
   const picture = useWorkspaceFile(fileAttachmentAddress(file), ["data:image/"], { width: filePreviewWidth(180) });
   return (
     <PropertyFileOpenLink file={file} className={styles.fileMenuImage} ariaLabel={i18next.t("propertyCell:open", { name: file.name })} place={place}>
       {picture.url || picture.failedStatus
-        ? <FilePicture url={picture.url} refused={Boolean(picture.failedStatus)} />
+        ? <FilePicture url={picture.url} refused={Boolean(picture.failedStatus)} words={file.name} />
         : <span className={styles.fileMenuImageEmpty} />}
     </PropertyFileOpenLink>
   );
@@ -207,8 +204,8 @@ export function PropertyFileListItem({
   const { t } = useTranslation(["propertyCell", "common"]);
   const isRenaming = renamingFileId === file.id;
   const picture = isImageAttachment(file) && !isRenaming;
-  // A file's line, as Notion's list (seen 2026-11-11): its ⠿, its icon (20px,
-  // 10 after the ⠿'s glyph, measured 2026-11-15), its name 8 after and "⋯"
+  // A file's line: its ⠿, its icon (20px, 10 after the ⠿'s glyph), its name 8
+  // after and "⋯"
   // at the end, 28px high, a picture's the picture alone; what
   // it can do is in "⋯". The ⠿, shown on every line, one alone too, drags
   // the file to another place in the value's order (Alt+↑↓ moves it by
@@ -225,7 +222,7 @@ export function PropertyFileListItem({
         <input
           className={styles.fileRenameInput}
           autoFocus
-          // Its Tab goes round the list as before, not out of the cell (tableCellEditorTab.ts; Notion's not measured).
+          // Its Tab goes round the list as before, not out of the cell (tableCellEditorTab.ts).
           data-keeps-tab=""
           aria-label={t("propertyCell:renameFile", { name: file.name })}
           value={renameDraft}
@@ -270,8 +267,8 @@ export function PropertyFileActionMenu({ file, menuRef, placement, style, close,
 }) {
   const { t } = useTranslation(["propertyCell", "common"]);
   const { touch } = useSidebarLayout(true);
-  // A linked file is only opened, renamed or let go, as Notion's (seen
-  // 2026-11-11: "원본 보기", "이름 바꾸기", "삭제"); an uploaded one downloads too.
+  // A linked file is only opened, renamed or let go; an uploaded one
+  // downloads too.
   const items = [
     ...(file.source === "external" ? [] : [{ id: "download", label: t("propertyCell:download"), run: () => void downloadOne(file) }]),
     { id: "open", label: t("propertyCell:viewOriginal"), run: () => void openOriginal(file) },
@@ -279,12 +276,11 @@ export function PropertyFileActionMenu({ file, menuRef, placement, style, close,
     { id: "delete", label: t("common:actions.delete"), run: () => removeFile(file.id) },
   ];
   const menu = useNativeMenu({ items, open: !touch, menuRef, label: t("propertyCell:fileActions", { name: file.name }),
-    // A choice closes the menu first, as Notion's, whatever it then comes to.
+    // A choice closes the menu first, whatever it then comes to.
     keyOf: item => item.id, textOf: item => item.label, onAction: item => { close(); item.run(); } });
-  // On a touch screen the same choices are Notion's phone half sheet "파일 작업"
-  // (seen 2026-11-15 at 411 on the A90, twice in two tabs): one group of 45px
-  // rows of 17px words, no icons; the sheet stands for the menu, so a press
-  // in it is not a press outside the menu.
+  // On a touch screen the same choices are a phone half sheet "파일 작업":
+  // one group of 45px rows of 17px words, no icons; the sheet stands for the
+  // menu, so a press in it is not a press outside the menu.
   if (touch) return (
     <PhoneSheet size="half" title={t("propertyCell:fileActionsTitle")} label={t("propertyCell:fileActions", { name: file.name })}
       sheetRef={menuRef} onClose={close} data={{ "data-file-action-sheet": "" }}>

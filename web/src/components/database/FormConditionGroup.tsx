@@ -83,11 +83,10 @@ function ConditionMatch({ anchor, matchAll, onChange, onClose }: {
 }
 
 /**
- * A question's condition group in the builder, as Notion's (seen 2026-11-05):
- * under the question, "▼ [옵션 ⌄] 필터가 선택된 경우" and, pointing, a bin that
- * takes the group and its questions; a line beside its question cards, then
- * "다른 질문 추가" — or, empty, one wide "질문 추가 또는 선택". Folded, the row
- * counts its questions.
+ * A question's condition group in the builder: under the question, "▼ [옵션 ⌄]
+ * 필터가 선택된 경우" and, pointing, a bin that takes the group and its questions; a
+ * line beside its question cards, then "다른 질문 추가" — or, empty, one wide "질문
+ * 추가 또는 선택". Folded, the row counts its questions.
  */
 export function FormConditionGroupView({ group, property, count, adding, children, onChange, onRemove, onAdding, addMenu }: {
   group: FormConditionGroup;

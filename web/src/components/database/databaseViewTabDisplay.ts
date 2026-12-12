@@ -3,10 +3,10 @@ import { personValue, storePersonValue } from "@/lib/browserStorage";
 import type { DatabaseViewTabShows } from "./databaseViewModel";
 
 /**
- * How a database's view tabs show, as Notion's view tab "다음과 같이 표시"
- * (seen 2026-10-11): text and icon, text alone or the icon alone, for the
- * person alone and wherever the database shows. Kept in this browser for the
- * person and data source, as a viewer's own filters are.
+ * How a database's view tabs show
+ * : text and icon, text alone or the icon alone, for the person alone and
+ * wherever the database shows. Kept in this browser for the person and data
+ * source, as a viewer's own filters are.
  */
 export type ViewTabDisplay = DatabaseViewTabShows;
 export const VIEW_TAB_DISPLAYS: readonly ViewTabDisplay[] = ["both", "text", "icon"];

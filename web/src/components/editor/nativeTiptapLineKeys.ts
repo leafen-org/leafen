@@ -2,12 +2,16 @@ import { Extension } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { takeDomSelection } from "@/lib/tiptapDomSelection";
+import { detectKeyboardShortcutPlatform } from "@/lib/keyboardShortcuts";
 
 /**
- * Home and End go to the start and end of the caret's line on screen, with
- * Shift widening the selection there, as Notion's do on every system: macOS
- * leaves them to scroll the page and keeps the caret where it was (seen
- * 2026-10-30, Notion's End took the caret to the end of a wrapped line).
+ * Home and End go to the start and end of the caret's line on screen, on
+ * every system — macOS on its own leaves them to scroll the page and keeps
+ * the caret where it was; End takes the caret to the end of a wrapped line.
+ * With Shift they widen the selection as the system's own text does: on a
+ * Mac to the start or end of the whole text (in the page body across its
+ * blocks: Shift+End in a line's middle chooses on to the last block's end),
+ * elsewhere to the line's ends.
  * Every text engine (page body, plain fields, table cells, formulas) carries
  * this one rule.
  *
@@ -27,7 +31,8 @@ export const NativeTiptapLineKeys = Extension.create({
       if (!this.editor.isEditable || imeComposing(view) || !view.hasFocus() || !(state.selection instanceof TextSelection)) return false;
       const selection = view.dom.ownerDocument.getSelection();
       if (!selection?.rangeCount || typeof selection.modify !== "function") return false;
-      selection.modify(extend ? "extend" : "move", forward ? "forward" : "backward", "lineboundary");
+      const whole = extend && detectKeyboardShortcutPlatform() === "mac";
+      selection.modify(extend ? "extend" : "move", forward ? "forward" : "backward", whole ? "documentboundary" : "lineboundary");
       takeDomSelection(view);
       reveal(view.dom, selection);
       return true;
@@ -43,7 +48,7 @@ export const NativeTiptapLineKeys = Extension.create({
  * Scrolls the boxes around the caret, nearest first, until it shows, as
  * the browser does for its own caret moves: selection.modify scrolls
  * nothing, and End on a long line of code with wrapping off left its end
- * out of sight (Notion's box scrolls to it, seen 2026-11-11).
+ * out of sight.
  */
 function reveal(root: HTMLElement, selection: Selection) {
   const focus = selection.focusNode;

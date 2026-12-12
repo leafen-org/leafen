@@ -68,6 +68,10 @@ type pendingRestore struct {
 	// TakesOver is a restore that takes the replica over: this server holds
 	// the data again, so the note that its data moved goes with it.
 	TakesOver bool `json:"takesOver,omitzero"`
+	// A restore its start refused (restore_start_refused.go): the record of
+	// the last restore before it, put back, and why.
+	PriorState json.RawMessage `json:"priorState,omitempty"`
+	Refusal    string          `json:"refusal,omitempty"`
 }
 
 // restoredState is what the last restore left: when, from which snapshot,
@@ -87,14 +91,26 @@ func registerPendingRestore(pb *pocketbase.PocketBase) {
 		Func: func(event *core.BootstrapEvent) error {
 			now := time.Now()
 			// A takeover's data is the primary's own, schedule and all (settleScheduledBackupAfterRestore).
-			waiting, _, _ := readRestoreStatus(event.App.DataDir()) // dropped read: unread, the restore below says why it can't go on
+			before := readRestoreBeforeStart(event.App.DataDir())
+			waiting := before.pending
 			tookOver := waiting != nil && waiting.TakesOver
 			applied, err := applyPendingRestore(event.App.DataDir(), now)
 			if err != nil {
 				return fmt.Errorf("finishing the restore asked for before the server stopped: %w", err)
 			}
-			if err := event.Next(); err != nil {
+			if err := event.Next(); restoreRefusedByStart(applied, err) {
+				// The start refused what came in: the data held before
+				// comes back, and the start begins again with it, from the
+				// first step — a hook's chain runs once (restore_start_refused.go).
+				if putErr := putBackRefusedRestore(event.App, before, err, now); putErr != nil {
+					return errors.Join(err, putErr)
+				}
+				return event.App.Bootstrap()
+			} else if err != nil {
 				return err
+			}
+			if err := finishAppliedRestore(event.App.DataDir(), before); err != nil {
+				event.App.Logger().Warn("leafen restore: the data an undone restore held couldn't be let go of", "error", err)
 			}
 			// A restore here, its undo, or one the command line made puts
 			// the data in another history: devices that knew this one
@@ -107,7 +123,6 @@ func registerPendingRestore(pb *pocketbase.PocketBase) {
 				if _, err := renewDataEpoch(event.App, now, dataEpochCauseOf(event.App.DataDir(), applied, waiting)); err != nil {
 					return fmt.Errorf("marking the restored data's new history: %w", err)
 				}
-				event.App.Store().Set(dataRestoredAtStartStoreKey, true)
 			}
 			return nil
 		},
@@ -172,7 +187,8 @@ func applyPendingRestore(dataDir string, now time.Time) (bool, error) {
 		return false, fmt.Errorf("the restore note can't be read: %w", err)
 	}
 	if (pending.Kind != restoreKindRestore && pending.Kind != restoreKindUndo) ||
-		!restoreFolderPattern.MatchString(pending.Source) || !restoreFolderPattern.MatchString(pending.Keep) ||
+		!(restoreFolderPattern.MatchString(pending.Source) || restoreRefusedPattern.MatchString(pending.Source)) ||
+		!restoreFolderPattern.MatchString(pending.Keep) ||
 		pending.Source == pending.Keep {
 		return false, errors.New("the restore note names folders it can't")
 	}
@@ -241,11 +257,10 @@ func applyPendingRestore(dataDir string, now time.Time) (bool, error) {
 			return false, err
 		}
 	} else {
-		// Undone: the data from before is back, and the restored data goes.
+		// Undone: the data from before is back, and the restored data goes
+		// once the start went through (finishAppliedRestore); cut off before,
+		// the next start lets go of it as of any folder no note names.
 		if err := os.Remove(filepath.Join(work, restoreStateName)); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return false, err
-		}
-		if err := os.RemoveAll(keep); err != nil {
 			return false, err
 		}
 	}
@@ -255,8 +270,9 @@ func applyPendingRestore(dataDir string, now time.Time) (bool, error) {
 	if err := os.Remove(filepath.Join(work, restorePendingName)); err != nil {
 		return false, err
 	}
-	// Done, the word of an earlier one that couldn't finish goes.
-	if err := os.Remove(filepath.Join(work, restoreFailedName)); err != nil && !errors.Is(err, fs.ErrNotExist) {
+	// Done, the word of an earlier one that couldn't finish goes, with the
+	// data a start refused then.
+	if err := forgetRestoreFailure(work); err != nil {
 		return false, err
 	}
 	return true, syncPath(work)

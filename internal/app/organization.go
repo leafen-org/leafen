@@ -148,8 +148,6 @@ func bumpOrganizationPolicyContext(
 	return err
 }
 
-const organizationDomainsTable = "leafen_organization_domains"
-
 func normalizeOrganizationDomain(value string) (string, error) {
 	value = strings.TrimSuffix(strings.ToLower(strings.TrimSpace(value)), ".")
 	if value == "" || len(value) > 253 || strings.ContainsAny(value, "@/*:_ ") || net.ParseIP(value) != nil {

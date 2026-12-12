@@ -7,7 +7,6 @@ import { agentSignInRefusal, signInWithAgentCode } from "@/lib/agentCodeSignIn";
 import { authErrorMessage } from "@/lib/authErrorPresentation";
 import { activeProfileId, addServerProfile, LOCAL_PROFILE_ID } from "@/lib/profileRegistry";
 import { openProfile, takeFirstScreenSignIn } from "@/lib/profileSwitch";
-import { wakeTabsBehind } from "@/lib/desktopTabs";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { useViewEntryFocus } from "@/lib/viewEntryFocus";
 import styles from "../AuthGate.module.css";
@@ -15,7 +14,7 @@ import css from "./FirstInstall.module.css";
 import { QrCodeIcon } from "@/icons/leafen/deviceIcons";
 import { scanCode } from "@/lib/codeScanner";
 import { askBrowserSignIn, linkAsksBrowserSignIn } from "@/lib/openInApp";
-import { listenForPackagedLinks, packagedLinkTarget } from "@/lib/packagedLinks";
+import { listenForPackagedLinks, packagedLinkTarget, showWindowForLink } from "@/lib/packagedLinks";
 import { firstRunLanguage, keepFirstRunLanguage } from "@/lib/firstRunLanguage";
 import { FirstRunLanguageStep } from "@/components/auth/LanguageStep";
 import { pageMarkSource } from "@/lib/pageMark";
@@ -66,13 +65,15 @@ export function FirstInstall({ onStartHere }: { onStartHere: () => void }) {
   }, []);
 
   // A page's "open in the app" (an invitation, a device code, any page of a
-  // server) opens that server's connection without the first question.
+  // server) opens that server's connection without the first question, in
+  // the window, which comes forward for it.
   useEffect(() => listenForPackagedLinks((links) => {
     const link = links[links.length - 1];
     const target = packagedLinkTarget(link, "", []);
     if (!target?.server) return;
     void (async () => {
       setBusy(true);
+      await showWindowForLink();
       const profile = addServerProfile(target.server);
       if (linkAsksBrowserSignIn(link)) askBrowserSignIn(target.server);
       await desktopFirstRun.connectedToServer().catch(() => undefined);
@@ -101,8 +102,6 @@ export function FirstInstall({ onStartHere }: { onStartHere: () => void }) {
     }
     const { origin } = found;
     const profile = addServerProfile(origin);
-    // The app's other tabs follow the choice awake (wakeTabsBehind).
-    wakeTabsBehind();
     await desktopFirstRun.connectedToServer().catch(() => undefined);
     openProfile(profile?.id ?? origin, "", path);
   }
@@ -161,8 +160,6 @@ export function FirstInstall({ onStartHere }: { onStartHere: () => void }) {
     setError("");
     // An agent's start past the language step takes the one picked in it, as its sign-in does.
     if (!firstRunLanguage() && picked.current) keepFirstRunLanguage(picked.current);
-    // The app's other tabs follow the start awake, till the server answers (main.tsx).
-    wakeTabsBehind();
     try {
       await desktopFirstRun.startHere();
       onStartHere();
@@ -177,8 +174,8 @@ export function FirstInstall({ onStartHere }: { onStartHere: () => void }) {
   const managed = Boolean(managedServer);
   const view = managed ? "managed" : other ? "other" : "first";
   // Each view takes the focus as it replaces the other; "뒤로" from signing
-  // in gives it back to the "로그인" that opened it, not to the first way
-  // (2026-11-16), the first view opening on its own button's autofocus.
+  // in gives it back to the "로그인" that opened it, not to the first way,
+  // the first view opening on its own button's autofocus.
   useViewEntryFocus(panelRef, view, { enterFirst: false });
   // Each view names the window and its tab after its head, as the first
   // run's other steps do (coverDocumentChrome): how to start while it asks,
@@ -215,7 +212,7 @@ export function FirstInstall({ onStartHere }: { onStartHere: () => void }) {
         <strong>{t("connectTitle")}</strong>
         <p>{phone ? t("phoneConnectBody") : t("connectBody")}</p>
       </div>
-      {/* Named over the field and said under it, as Notion's sign-in names its email field. */}
+      {/* Named over the field and said under it. */}
       <label className={styles.label} htmlFor="first-install-address">{t("address")}</label>
       <input id="first-install-address" className={styles.input} value={address} placeholder={t("addressPlaceholder")} autoFocus={fieldFocusOnOpen()}
         autoCapitalize="off" autoCorrect="off" spellCheck={false} disabled={busy} readOnly={Boolean(state?.managed?.serverUrl)}
@@ -295,7 +292,7 @@ function sameServer(typed: string, server: string): boolean {
  * or `leafen setup sign-in`, desktop/first_run.go), each once: the screen goes
  * on as if its button were pressed, or signs in with the code it brings. What
  * another of the app's tabs chose, this one follows, hidden or not, as the
- * first run's later steps do (2026-11-14): started here, it starts as that
+ * first run's later steps do: started here, it starts as that
  * one did (`chosen`, which finds the server starting); signed in to another
  * Leafen, it opens the one that tab opened.
  */

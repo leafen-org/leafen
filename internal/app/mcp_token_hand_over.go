@@ -38,9 +38,9 @@ type mcpHandsAllOverView struct {
 var (
 	mcpHandsAllOverAskEffect = mcpWords{
 		"켜면 이 토큰의 에이전트가 " + mcpAskedActionsKo + "를 묻지 않고 바로 합니다. " +
-			"앱 감독 같은 관리자 안전장치는 그래도 묻습니다. 리펜의 토큰 화면이나 대화에서 언제든 다시 끌 수 있고, 끌 때는 묻지 않습니다.",
+			mcpSafeguardExample[0] + " 같은 관리자 안전장치는 그래도 묻습니다. 리펜의 토큰 화면이나 대화에서 언제든 다시 끌 수 있고, 끌 때는 묻지 않습니다.",
 		"Turned on, this token’s agent goes ahead without asking with " + mcpAskedActionsEn + ". " +
-			"An administrator’s safeguards, such as approving every app action, still ask. " +
+			"An administrator’s safeguards, such as " + mcpSafeguardExample[1] + ", still ask. " +
 			"It can be turned off again anytime, on the token’s page in Leafen or in the conversation, without asking."}
 )
 
@@ -114,6 +114,8 @@ func setOwnMCPTokenHandsAllOver(event *core.RequestEvent) error {
 		dbx.HashExp{"id": key.ConnectionID}).Execute(); err != nil {
 		return mcpTokenSettingsFailure(event, err)
 	}
+	// Its token's open page shows it (mcp_connections_follow.go).
+	noteMCPConnectionsChanged(event.App, key.OwnerID)
 	event.Response.Header().Set("Cache-Control", "no-store")
 	return event.JSON(http.StatusOK, mcpHandsAllOverView{HandsAllOver: *input.HandsAllOver})
 }

@@ -10,9 +10,8 @@ import (
 // A page hanging on a line, a table row, a captioned block, a page's title
 // or a database page's cell (mention_anchored_pages.go,
 // mention_anchored_fields.go) whose mention there an integration took out
-// through the Public API stays there unmentioned, as Notion's does (seen
-// 2026-11-18 in two tabs of a Notion test page): it is no page in the trash,
-// Notion's API still gives that block or page as its parent, and Notion's
+// through the Public API stays there unmentioned: it is no page in the
+// trash, the API still gives that block or page as its parent, and the
 // sidebar leaves it out until a mention of it is back there, put in through
 // the API or typed. Later edits of the block or field leave it so; the
 // block deleted takes it to the trash, and the block back, by Undo or the
@@ -101,7 +100,7 @@ func notePageListChange(app core.App, pageID string) error {
 }
 
 // loadUnmentionedAnchoredPageSet says which of the pages hang unmentioned,
-// which the sidebar leaves out as Notion's does.
+// which the sidebar leaves out.
 func loadUnmentionedAnchoredPageSet(app core.App, pageIDs []string) (map[string]bool, error) {
 	result := map[string]bool{}
 	if len(pageIDs) == 0 {

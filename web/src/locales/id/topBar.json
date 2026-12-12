@@ -8,6 +8,7 @@
   "comment": "Komentar",
   "copiedPageLink": "Tautan halaman disalin ke clipboard",
   "copyLink": "Salin tautan",
+  "shareLink": "Bagikan tautan",
   "copyInviteLink": "Salin tautan undangan",
   "expired": "Kedaluwarsa",
   "fullAccess": "Akses penuh",
@@ -111,12 +112,8 @@
     "settings": "Pengaturan situs"
   },
   "siteReach": {
-    "loopback": "Hanya komputer tempat Leafen berjalan yang dapat membuka server ini, sehingga orang lain belum bisa melihatnya.",
-    "home": "Hanya jaringan yang sama yang dapat membuka server ini, sehingga orang di luarnya belum bisa melihatnya."
-  },
-  "webLinkBanner": {
-    "text": "Dibagikan di web: siapa pun yang memiliki tautan dapat melihat halaman ini.",
-    "editorsTip": "Nama editor dapat terlihat oleh siapa pun yang dapat melihat halaman ini."
+    "loopback": "Hanya terbuka di komputer ini; belum ada orang lain yang bisa melihatnya.",
+    "home": "Hanya terbuka di jaringan ini; belum ada orang di luar yang bisa melihatnya."
   },
   "requestEdit": "Minta akses edit",
   "editRequested": "Akses edit diminta",
@@ -191,6 +188,7 @@
   "restoreOptions": "Lihat opsi pulihkan izin",
   "viewDefaults": "Lihat default",
   "restoreSettings": "Pulihkan pengaturan",
+  "restoreShort": "Pulihkan",
   "relinkTitle": "Tautkan kembali pengaturan berbagi?",
   "relinkDetail": "Pengaturan ini kembali mengikuti <page>{{title}}</page>",
   "relinkMore_other": "Dan {{count}} lainnya...",
@@ -350,7 +348,8 @@
     "allow": "Berikan akses baca",
     "ok": "OKE",
     "allowed": "Semua orang yang Anda undang kini dapat membaca item yang ditautkan.",
-    "refused": "Tidak dapat memberikan akses baca ke beberapa item."
+    "refused": "Tidak dapat memberikan akses baca ke beberapa item.",
+    "unread": "Tidak dapat memeriksa apakah semua orang yang Anda undang dapat membuka item yang ditautkan. Halaman sudah dibagikan."
   },
   "shareOffline": {
     "title": "Tidak ada koneksi ke server",

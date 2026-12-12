@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "Notion'da",
     "items": [
-      "app.notion.com/developers/connections adresini açın (Notion’un geliştirici araçlarındaki “Developer connections”) ve Notion isterse oturum açın.",
-      "Listede daha önce Leafen için oluşturduğunuz bir bağlantı varsa, yenisini oluşturmak yerine onu açın (artık kullanmadığınız bir bağlantı, kendi sayfasındaki “Danger zone”dan silinebilir). Yoksa “New connection”a tıklayın, “Connection name”e Leafen gibi bir ad yazın, “Authentication method” altında “API token”ı seçili bırakın, sorulursa taşınacak çalışma alanını seçin ve “Create connection”a tıklayın. Bağlantı oluşturmak, Notion’un geliştirici koşullarını kabul etmek anlamına gelir.",
-      "Bağlantı sayfasında “Content access”i açın, “Edit access”e tıklayın, taşınacak en üst düzey sayfaları seçin ve “Save”e tıklayın. Altlarındaki sayfalar da birlikte gelir.",
-      "“Configuration” bölümüne dönün, “Capabilities” altında “Read content” ve “Read comments”ı işaretleyin (“Read comments” olmadan yorumlar gelmez). Leafen yalnızca okur; bu yüzden “Update content”, “Insert content” ve “Insert comments” kapalı kalabilir. “User capabilities” altında “Read user information including email addresses” seçeneğini seçin (böylece Notion’daki kişiler e-postayla Leafen üyeleriyle eşleşir ve davet edilebilir). Ardından “API token”ın yanındaki kopyalama düğmesiyle token’ı (ntn_…) kopyalayın."
+      "app.notion.com/developers/connections adresini açın (Notion’un geliştirici araçlarında “Geliştirici bağlantıları”) ve sorarsa Notion’a giriş yapın.",
+      "Listede daha önce Leafen için oluşturduğunuz bir bağlantı varsa, yeni bir tane oluşturmak yerine onu açın (artık kullanmadığınız bir bağlantı, sayfasındaki “Tehlikeli bölge”den silinebilir). Aksi takdirde “Yeni bağlantı”ya tıklayın, “Bağlantı adı”na Leafen gibi bir ad yazın, “Kimlik doğrulama yöntemi”nde “API token”ı seçili bırakın, sorarsa taşınacak çalışma alanını seçin ve “Bağlantı oluştur”a tıklayın. Bağlantı oluşturmak, Notion’un geliştirici koşullarını kabul ettiğiniz anlamına gelir.",
+      "Bağlantının sayfasında “İçerik erişimi”ni açın ve “Erişimi düzenle”ye tıklayın. Açılan pencerede sayfalar gruplar halinde durur (ekip alanlarınız, sizinle paylaşılan sayfalar, özel sayfalarınız): her grubu açın, taşınacak en üst sayfaları işaretleyin ve “Kaydet”e tıklayın. Altlarındaki sayfalar da birlikte gelir.",
+      "“Yapılandırma”ya dönün, “Yetenekler” altında “İçeriği oku” ve “Yorumları oku”yu işaretleyin (“Yorumları oku” olmadan yorumlar gelmez). Leafen yalnızca okur, bu nedenle “İçeriği güncelle”, “İçerik ekle” ve “Yorum ekle” kapalı kalabilir. “Kullanıcı yetenekleri” altında “E-posta adresleri dahil kullanıcı bilgilerini oku”yu seçin (böylece Notion kişileri e-postayla Leafen üyeleriyle eşleşir ve davet edilebilir). Ardından “API token”ın yanındaki kopyalama düğmesiyle jetonu (ntn_…) kopyalayın."
     ],
     "token": "Ardından belirteci aşağıdaki “Notion API belirteci” alanına girin."
   },
@@ -96,7 +96,7 @@
     "back": "Geri",
     "next": "Devam",
     "needCredentialHint": "Devam etmek için bir Notion belirteci girin veya kayıtlı bir bağlantı seçin.",
-    "serverRunningHint": "Bu pencereyi kapatabilirsiniz. İçe aktarma devam eder ve Tamamlandı bölümünde görünür.",
+    "serverRunningHint": "Bu pencereyi kapatabilirsiniz. İçe aktarma devam eder; bittiğinde veya durduğunda gelen kutunuza bildirim gelir.",
     "serverRunnerStatus": "Leafen bu içe aktarmayı sunucuda işliyor. Bu sekmeyi kapatmanız veya yenilemeniz işlemi duraklatmaz.",
     "chooseRoots": "Taşınacakları seç"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "{{count}} Notion veritabanı özelliği tam olarak içe aktarılamadı.",
     "viewSummary_one": "{{count}} Notion veritabanı görünümü tam olarak içe aktarılamadı.",
     "viewSummary_other": "{{count}} Notion veritabanı görünümü tam olarak içe aktarılamadı.",
+    "viewDatabasesSummary_one": "{{count}} Notion veritabanının görünümleri tamamen içe aktarılamadı.",
+    "viewDatabasesSummary_other": "{{count}} Notion veritabanının görünümleri tamamen içe aktarılamadı.",
+    "viewMixedSummary": "Bazı Notion veritabanı görünümleri tamamen içe aktarılamadı.",
     "hint": "Notion'da herhangi bir şeyi silmeden önce bu sayfaları Notion orijinalleriyle karşılaştırın.",
     "toolSummary_one": "{{count}} blok tam olarak içe aktarılamadı.",
     "toolSummary_other": "{{count}} blok tam olarak içe aktarılamadı.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "{{count}} veritabanı özelliği tam olarak içe aktarılamadı.",
     "toolViewSummary_one": "{{count}} veritabanı görünümü tam olarak içe aktarılamadı.",
     "toolViewSummary_other": "{{count}} veritabanı görünümü tam olarak içe aktarılamadı.",
+    "toolViewDatabasesSummary_one": "{{count}} veritabanının görünümleri tamamen içe aktarılamadı.",
+    "toolViewDatabasesSummary_other": "{{count}} veritabanının görünümleri tamamen içe aktarılamadı.",
+    "toolViewMixedSummary": "Bazı veritabanı görünümleri tamamen içe aktarılamadı.",
     "toolInReport": "İçe aktarma raporu sayfaları listeler. {{name}} içinde herhangi bir şeyi silmeden önce bunları orijinaliyle karşılaştırın.",
     "toolHint": "{{name}} içinde herhangi bir şeyi silmeden önce bu sayfaları {{name}} orijinalleriyle karşılaştırın.",
     "untitledPage": "Başlıksız sayfa",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Şablon",
       "why": {
         "unsupported_block_type": "Leafen'de olmayan bir blok türü olduğu için atlandı",
+        "block_not_given": "Notion’un bağlantılara içeriğini vermediği bir blok dışarıda bırakıldı.",
+        "block_not_given_remake": "Notion bağlantılara içeriğini vermediği için dışarıda bırakıldı; aynı türden Leafen’in kendi bloğuyla yeniden oluşturun.",
         "block_content_invalid": "okunamadığı veya saklanamadığı için atlandı",
         "block_setting_omitted": "simgesi veya rengi gibi bir ayar olmadan geldi",
         "title_shortened": "başlığı çok uzun olduğu için sonu kesildi",
@@ -399,6 +407,9 @@
     "moveTitle": "Leafen dosyasını içe aktar",
     "moveRefused": "Leafen dosyası okunamadı. Leafen’den yeniden dışa aktarıp bir kez daha deneyin.",
     "moveRefusedWhy": "Leafen dosyası okunamadı — {{detail}}. Leafen’den yeniden dışa aktarıp bir kez daha deneyin.",
+    "notLeafenFile": "Bu ZIP bir Leafen dosyası değil. Başka bir uygulama dışa aktardıysa, İçe Aktarma’da yukarıdaki “{{box}}” alanına koyun.",
+    "fileDamaged": "Leafen dosyası hasarlı veya başka bir program tarafından yeniden sıkıştırılmış olduğundan okunamadı. Dosyayı Leafen’in dışa aktardığı haliyle seçin ya da Leafen’den yeniden dışa aktarın.",
+    "fileStopped": "Leafen bu dosyayı içe aktarırken durdu. Tekrar deneyin.",
     "moveEarlierFailed": "Daha önce Leafen dosyalarından içe aktarılanlar yüklenemedi",
     "newWorkspace": "Yeni çalışma alanı oluştur",
     "sourceName": "Leafen dosyası",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Keşfet",
+    "running_one": "{{count}} işlem sürüyor",
+    "running_other": "{{count}} işlem sürüyor",
     "completed": "Tamamlandı"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "İçe aktarmalar yükleniyor…",
     "loadFailed": "İçe aktarmalar yüklenemedi",
     "empty": "Henüz tamamlanmış içe aktarma yok",
+    "runningTitle": "Devam edenler",
     "open": "Aç",
     "report": "Rapor",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Notion içe aktarma",
     "rerun": "Değişiklikleri yeniden içe aktar",
     "rerunTakes": "Yaklaşık {{time}} — Notion'u baştan yeniden okur ve yalnızca değişenleri değiştirir; değişmeyenler düzenleme zamanını ve düzenleyenini korur.",
+    "rerunTakesUnderMinute": "Bir dakikadan kısa sürer — Notion’u baştan yeniden okur ve yalnızca değişenleri değiştirir; değişmeyenler ise düzenleme zamanını ve düzenleyen kişiyi korur.",
     "rootsMore_one": "ve {{count}} tane daha",
     "rootsMore_other": "ve {{count}} tane daha",
     "rerunning": "Yeniden içe aktarılıyor…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Son tamamlanan taşımaya ({{time}}) kadarki her şey burada; okuma bitince yalnızca Notion'da değişenler değişir.",
     "tally": "{{made}} yeni oluşturuldu · {{changed}} değiştirildi · {{kept}} olduğu gibi bırakıldı",
     "openReport": "İçe aktarma raporunu aç",
-    "closeAnytime": "Bu pencereyi kapatabilirsiniz. İçe aktarma devam eder ve Tamamlananlar altında görünür.",
+    "closeAnytime": "Bu pencereyi kapatabilirsiniz. İçe aktarma devam eder; bittiğinde veya durduğunda gelen kutunuza haber verilir.",
     "stopped": "İçe aktarma durdu.",
     "stoppedAt": "{{stage}} aşamasında durdu.",
     "openStopped": "Durduğu yeri aç",
@@ -699,6 +714,9 @@
     "draftFailed": "İçe aktarma hazırlanamadı. Yeniden deneyin.",
     "done": "İçe aktarma tamamlandı",
     "moved": "Taşınan: sayfalar {{pages}} · veritabanları {{databases}} · satırlar {{rows}}",
+    "movedPlanned": "Plan: sayfalar {{pages}} · veritabanları {{databases}} · satırlar {{rows}}.",
+    "movedFewer": "Plandan eksik olanlar, Notion’un çalışmaya vermediği öğelerdir: taramadan sonra Notion’da silinmiş ya da taşınmış veya bu bağlantıyla paylaşılmamış bir kaynak.",
+    "movedMore": "Plandan fazla olanları çalışma, taramanın ötesine geçerek buldu: satırların gövdesine bakıp taramanın bulamadığı sayfa ve veritabanlarını buldu ya da bunlar taramadan sonra Notion’da oluşturuldu.",
     "commentsUnavailable": "Notion yorumları vermedi, bu yüzden taşınmadı.",
     "commentsUnreadable_one": "Notion, {{count}} sayfa veya bloğun yorumlarını vermediği için bu yorumlar taşınmadı.",
     "commentsUnreadable_other": "Notion, {{count}} sayfa veya bloğun yorumlarını vermediği için bu yorumlar taşınmadı.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Notion'dan taşıma",
     "lead": "Notion sayfalarınızı ve veritabanlarınızı Leafen'e taşıyın",
-    "leadInto": "Notion sayfalarınızı ve veritabanlarınızı {{workspace}} çalışma alanına taşıyın"
+    "leadInto": "Notion sayfalarınızı ve veritabanlarınızı {{workspace}} içine taşıyın"
   },
   "plan": {
     "show": "Planı gör",
@@ -812,6 +830,9 @@
     "stagingName": "{{name}} kaynağından taşınıyor",
     "bundleRefused": "Paket içe aktarılamadı. Uygulamada yeniden oluşturmayı deneyin.",
     "bundleRefusedWhy": "Paket içe aktarılamadı — {{detail}}. Uygulamada düzeltip yeniden oluşturun.",
+    "bundleUnreadable": "Uygulamanın oluşturduğu paket dosyası okunamadı. Uygulamada yeniden oluşturmayı deneyin.",
+    "bundleNotFitting": "Leafen, uygulamanın oluşturduğu paketin bazı bölümlerini içe aktaramıyor. Uygulamada yeniden oluşturun; bu işe yaramazsa uygulamayı yapana bildirin.",
+    "bundleStopped": "Leafen paketi içe aktarırken durdu. Yeniden deneyin.",
     "chooseRoot": "Taşınacak üst düzey sayfayı seçin",
     "again": "Yeni paketten yeniden içe aktarılıyor",
     "againLead": "Son planı yeniden çalıştırır: yeni olanlar içeri alınır, {{name}} içinde değişenler güncellenir ve bu çalışma alanında yaptığınız değişiklikler korunur.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} sayfa — tam genişlik · küçük metin · yazı tipi",
       "page_other": "{{count}} sayfa — tam genişlik · küçük metin · yazı tipi",
+      "database_page_one": "{{count}} tam sayfa veritabanı — tam genişlik · küçük metin · yazı tipi",
+      "database_page_other": "{{count}} tam sayfa veritabanı — tam genişlik · küçük metin · yazı tipi",
       "rows_one": "{{count}} veritabanı satırı — tam genişlik · küçük metin · yazı tipi",
       "rows_other": "{{count}} veritabanı satırı — tam genişlik · küçük metin · yazı tipi",
       "template_one": "{{count}} veritabanı şablonu — tam genişlik · küçük metin · yazı tipi",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} tablo görünümü — kaydırma",
       "calculations_one": "{{count}} tablo veya zaman çizelgesi görünümü — alt hesaplamalar",
       "calculations_other": "{{count}} tablo ve zaman çizelgesi görünümü — alt hesaplamalar",
+      "wrap+calculations_one": "{{count}} tablo görünümü — metin kaydırma ve alt hesaplamalar",
+      "wrap+calculations_other": "{{count}} tablo görünümü — metin kaydırma ve alt hesaplamalar",
       "form_one": "{{count}} form — sorular · kimlerin yanıtlayabileceği",
       "form_other": "{{count}} form — sorular · kimlerin yanıtlayabileceği",
       "view_template_one": "{{count}} görünüm — yalnızca bu görünüm için ayarlanmış varsayılan şablon",

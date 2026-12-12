@@ -12,8 +12,7 @@ import styles from "./NoAccessRequest.module.css";
  * page `address` names through the page access request: a database's own
  * address asks for the page holding it (lib/accessRequests.ts). The button
  * says how it went in its own words, dimmed, with nothing under it and no
- * notice, as Notion's (seen 2026-11-28 for a synced copy, 2026-12-06 for a
- * linked view): "권한 요청 완료" once the request is kept — Leafen keeps one
+ * notice: "권한 요청 완료" once the request is kept — Leafen keeps one
  * asked again while it waits as the same request — and "나중에 다시
  * 시도하기" when the server asks to wait. It dims at the press, before the
  * server answers (asking for access is the server's to decide); read again,

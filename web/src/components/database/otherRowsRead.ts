@@ -8,10 +8,9 @@ import { formulaPropertyReferences, resolveFormulaPropertyReference } from "./fo
  * their own row's value and, by it, the related pages. Compared by those
  * alone, such a cell is drawn again for their changes, not for each snapshot
  * made anew as any row changes — a row's peek holding a relation of 100
- * pages drew its 1,400 parts again for each of the peek's drawings, eight
- * as it opened (seen 2026-11-13). A rollup of rollups, relations or
- * formulas reads further rows, and a formula anything: those go by the
- * snapshot whole.
+ * pages drew its 1,400 parts again for each of the peek's drawings, eight as
+ * it opened. A rollup of rollups, relations or formulas reads further rows,
+ * and a formula anything: those go by the snapshot whole.
  */
 
 // A relation's picker, open, lists its database's pages: drawn again for any change (PropertyRelationCell).
@@ -73,8 +72,7 @@ const formulaReads = new WeakMap<readonly DbProperty[], Map<string, boolean>>();
  * do, a formula's where it names one of those, itself or through the
  * formulas it names. A formula of its own row's values alone is drawn again
  * for its row and its database's properties, not for each snapshot made anew
- * as any row changes (2026-11-14: a row made or copied in a table with a
- * formula column drew all its rows again, 86–111 ms, CPU ×2).
+ * as any row changes.
  */
 export function readsOtherRows(prop: DbProperty, properties: readonly DbProperty[] | undefined): boolean {
   if (OTHER_ROWS_VALUES.has(prop.type)) return true;

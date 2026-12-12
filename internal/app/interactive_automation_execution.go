@@ -158,6 +158,22 @@ func executeInteractiveAutomationButton(event *core.RequestEvent, ygo *pocketBas
 	}
 	if runner, ok := event.App.Store().Get(durableJobRunnerStoreKey).(*durableJobRunner); ok && (run.delivered || run.queued) {
 		runner.notify()
+		failed, err := interactiveAutomationFailedWebhook(event.Request.Context(), event.App, run.deliveryIDs, run.planned)
+		if err != nil {
+			return interactiveAutomationError(event, err, "execute")
+		}
+		if failed != "" {
+			run.response.Failed = true
+			run.response.Outcomes = interactiveAutomationOutcomesBefore(run.response.Outcomes, run.outcomeActions, run.planned, failed)
+			// The run stops at the webhook that ended this turn: no step after it runs, no
+			// confirmation after it asks, and a repeat of this request answers the same.
+			run.progress.Done = true
+			run.response.Pending, run.response.ContinuationToken, run.response.Confirmation = false, "", nil
+			run.status = http.StatusCreated
+			if err := saveInteractiveAutomationResult(event.App, run.stored, true, run.response, run.progress); err != nil {
+				return interactiveAutomationError(event, err, "execute")
+			}
+		}
 	}
 	run.response.Outcomes = withAnswerableFormTokens(event.App, user.Id, run.response.Outcomes)
 	return event.JSON(run.status, run.response)

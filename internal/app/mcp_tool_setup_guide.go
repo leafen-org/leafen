@@ -2,6 +2,8 @@ package app
 
 import (
 	"context"
+	"slices"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -9,8 +11,8 @@ import (
 
 // Notion's setup guide and memory search, as Leafen has them (Notion's MCP,
 // seen 2026-11-13): the guide is how agents use Leafen — what the native
-// endpoint tells each one at the start of a session — and Leafen's memory is
-// the person's workspace itself, so a memory search searches it.
+// endpoint tells each one at the start of a session — and a memory search
+// searches the person's Memories database (mcp_memory_search.go).
 
 type notionMCPSetupGuideInput struct{}
 
@@ -18,8 +20,23 @@ type notionMCPSetupGuideOutput struct {
 	Guide string `json:"guide"`
 }
 
+// notion-complete-mcp-setup is what an agent calls once it has walked its
+// person through Notion's guided setup; Leafen keeps no such record — a
+// connection is ready once its person connects it —, so it answers done and
+// changes nothing.
+type notionMCPCompleteSetupInput struct {
+	CompletedSetup string `json:"completed_setup" jsonschema:"The setup just completed: skills or setup_prompt"`
+}
+
+type notionMCPCompleteSetupOutput struct {
+	CompletedSetup string `json:"completed_setup"`
+	Message        string `json:"message"`
+}
+
+var notionMCPSetupKinds = []string{"skills", "setup_prompt"}
+
 type notionMCPMemorySearchInput struct {
-	Query string `json:"query" jsonschema:"Words or a short phrase to find in what the person and their agents keep in Leafen"`
+	Query string `json:"query" jsonschema:"Words or a short phrase to find in the person's memories"`
 	Limit int    `json:"limit,omitempty" jsonschema:"Maximum results to return, from 1 to 50 (default 10)"`
 }
 
@@ -41,13 +58,30 @@ func registerMCPSetupGuideTools(server *mcp.Server, app core.App, readOnly *mcp.
 		return nil, notionMCPSetupGuideOutput{Guide: guide}, nil
 	})
 	mcp.AddTool(server, &mcp.Tool{
-		Name: "notion-memory-search", Title: "Search what Leafen keeps",
-		Description: "Search the person's memory: in Leafen that is their workspace — the pages and databases where they and their agents keep context, preferences, corrections and decisions — searched as notion-search searches it. To keep something new, write it into the page or database where it belongs.",
+		Name: "notion-complete-mcp-setup", Title: "Finish a guided setup",
+		Description: "Says a guided setup of this connection is done. Leafen keeps no record of one — a connection is ready once its person connects it — " +
+			"so it answers done and changes nothing. Only call it when explicitly asked.",
+		Annotations: readOnly,
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPCompleteSetupInput) (*mcp.CallToolResult, notionMCPCompleteSetupOutput, error) {
+		if _, err := mcpAuthorityFromContext(ctx); err != nil {
+			return nil, notionMCPCompleteSetupOutput{}, err
+		}
+		if !slices.Contains(notionMCPSetupKinds, input.CompletedSetup) {
+			return nil, notionMCPCompleteSetupOutput{}, mcpInvalid("completed_setup is %s", strings.Join(notionMCPSetupKinds, " or "))
+		}
+		return nil, notionMCPCompleteSetupOutput{CompletedSetup: input.CompletedSetup,
+			Message: "Done: Leafen keeps no record of a guided setup, so nothing changed; this connection is ready."}, nil
+	})
+	mcp.AddTool(server, &mcp.Tool{
+		Name: "notion-memory-search", Title: "Search the person's memories",
+		Description: "Search the memories the person's agents saved in their private Memories database — context, preferences, corrections and decisions. " +
+			"Returns the best matches, not every memory: to list, count or filter them, fetch id \"memory\" and query its data source. " +
+			"Read " + mcpMemoryGuideURI + " (pass it to notion-fetch) once before searching or saving memories. Reading never authorizes a write.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPMemorySearchInput) (*mcp.CallToolResult, notionMCPSearchOutput, error) {
 		if input.Limit < 0 || input.Limit > 50 {
 			return nil, notionMCPSearchOutput{}, mcpInvalid("limit is from 1 to 50")
 		}
-		return searchNotionMCP(ctx, app, notionMCPSearchInput{Query: input.Query, PageSize: input.Limit, native: surface == mcpToolSurfaceNative, once: true})
+		return searchMCPMemories(ctx, app, input.Query, input.Limit)
 	})
 }

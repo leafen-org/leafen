@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentConnect } from "@/components/settings/AgentConnect";
+import { desktopLandingHere } from "@/lib/desktopLanding";
 import { useConnectedAgents } from "@/lib/useConnectedAgents";
 import type { Session } from "@/types";
 import auth from "../AuthGate.module.css";
@@ -61,8 +62,9 @@ export function AgentConnectStep({ session, workspaceId, onDone }: {
               <button type="button" className={css.laterLink} onClick={(event) => { if (event.detail < 2) onDone(false); }} data-first-run-agents-later>
                 {t("later")}
               </button>
-              {/* Later is one press from the workspace menu (WorkspaceMenuConnectRows), not three in the settings. */}
-              <p className={css.skipCost}>{t("agentsSkipCost", { connectAgent: t("sidebar:connectAgent") })}</p>
+              {/* Later is one press from the workspace menu (WorkspaceMenuConnectRows), not three in the settings;
+                  the Mac or Windows app's window draws no sidebar, so there it is the browser's. */}
+              <p className={css.skipCost}>{t(desktopLandingHere() ? "agentsSkipCostBrowser" : "agentsSkipCost", { connectAgent: t("sidebar:connectAgent") })}</p>
             </FirstRunLater>
           </>
         )}

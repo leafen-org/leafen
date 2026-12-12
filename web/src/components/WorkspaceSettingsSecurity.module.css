@@ -12,7 +12,7 @@
 }
 
 /* 설정 › 계정's security is flat rows, a name and its line on the left and
-   the button on the right, as Notion's (seen 2026-10-12). */
+   the button on the right. */
 [data-account-security] .securityPanel {
   margin-top: var(--settings-row-gap, 24px);
   padding: 0;
@@ -21,7 +21,7 @@
 }
 
 /* What a row says keeps room to be read beside its button. Rows stand 24px
-   apart, as Notion's settings rows do (seen 2026-10-11, 일반 and 기본 설정),
+   apart,
    after a field too (2026-10-19: 일반's landing page touched the icon above);
    a page may set other room, and a line through its middle
    (SettingsTouchWindow).
@@ -60,7 +60,7 @@
   pointer-events: none;
 }
 
-/* A row's choice, as Notion's (seen 2026-10-10): as wide as the chosen value
+/* A row's choice: as wide as the chosen value
    at the row's end (AppSelect "setting"). */
 .securityRow > [data-app-select] {
   justify-self: end;
@@ -74,8 +74,7 @@
   min-width: 0;
 }
 
-/* A row's buttons sit side by side, as Notion's (2026-10-18: the rule
-   above stacked two-step verification's and the local lock's two buttons). */
+/* A row's buttons sit side by side. */
 .securityRow > .sectionActions {
   display: flex;
   flex-wrap: wrap;
@@ -83,9 +82,8 @@
   gap: 6px;
 }
 
-/* A row's name and what it says, in Notion's sizes (seen 2026-10-11): 14px
-   medium on 20px, then 13px on 18px. A long name wraps under itself as
-   Notion's do (seen 2026-10-30, 보안's "멤버가 아닌 사용자가 링크를 가지고
+/* A row's name and what it says: 14px medium on 20px, then 13px on 18px. A
+   long name wraps under itself (보안's "멤버가 아닌 사용자가 링크를 가지고
    있는 경우 …" on two lines). */
 .securityRow strong,
 .securityInstruction strong,
@@ -96,9 +94,7 @@
   line-height: 20px;
 }
 
-/* A wider touch screen's row names are 15px on 20px, as Notion's iPad
-   (measured 2026-11-17 in iPad Safari at 834 and 1210 wide: 기본 설정, 멤버
-   and 일반); what they say stays 13px on 18px. */
+/* A wider touch screen's row names are 15px on 20px; what they say stays 13px on 18px. */
 :global([data-settings-touch]) :is(.securityRow, .securityInstruction, .recoveryCodes) strong {
   font-size: 15px;
 }
@@ -106,7 +102,7 @@
 /* What a row says, grey 13px on 18px. A notice in a row (errorText,
    noticeText: "다시 연결해야 함", "관리자가 … 승인하지 않아", a failed move or
    browser opening) is not what it says and keeps its own red or plain 12px
-   in its box — as a span it took this grey (2026-11-20). The exclusion sits
+   in its box — as a span it took this grey. The exclusion sits
    in :where, so the rule weighs what it did. */
 .securityRow span:not([data-app-select], [data-app-select] *, :where(.errorText, .noticeText, .errorText *, .noticeText *)),
 .securityInstruction span:not(:where(.errorText, .noticeText, .errorText *, .noticeText *)),
@@ -118,7 +114,7 @@
   overflow-wrap: anywhere;
 }
 
-/* Notion's blue "권장됨" after the passkey row's name (seen 2026-11-09): 11px/500
+/* A blue "권장됨" after the passkey row's name: 11px/500
    on a 4px-round chip, 6px off the name. */
 .securityRow .securityInstruction .recommendedBadge {
   display: inline-block;

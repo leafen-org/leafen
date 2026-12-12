@@ -23,7 +23,7 @@ export type DatabaseDescriptionSource = {
   onChange?: (change: DatabaseDescriptionChange) => void;
   /**
    * A full-page database named by its one source: its page's title is that
-   * name, rich text as Notion's, written to the source (the server titles the
+   * name, rich text, written to the source (the server titles the
    * page after it) — read so by whoever opens it, a web link's visitor too.
    */
   named?: boolean;
@@ -77,10 +77,9 @@ export function databasePageSource(
     linked = block?.content.linkedDatabaseSource === true;
     // One source of its own alone names it (full_page_database_name.go) —
     // one of several left with one by the trash, the rest sent there with
-    // their views, that one, its title typed renaming it, as Notion's (seen
-    // 2026-11-19); with more, those it links from other databases among them
+    // their views, that one, its title typed renaming it; with more, those it links from other databases among them
     // (databaseNamingSourceIds), its name is its page's own, its source
-    // keeping its name (seen 2026-11-25: "F3" typed left the source "F2").
+    // keeping its name.
     const left = block && !linked ? databaseNamingSourceIds(block) : [];
     const sourceId = left.length === 1 ? left[0] : String(block?.content.dataSourceId ?? "");
     source = graph.dataSources.find((candidate) => candidate.id === sourceId);
@@ -92,8 +91,7 @@ export function databasePageSource(
     onSpansChange: writes?.setPageNameSpans ? (spans: TextSpan[]) => writes.setPageNameSpans?.(top, spans as GraphDataSource["titleSpans"]) : undefined } : undefined;
   // A linked database whose source is closed to its reader — a member's, a
   // web link's visitor's — still heads its page as linked
-  // (linkedDatabasePageHead.ts): a name given it its large title, as Notion's
-  // published page shows it (seen 2026-12-07), its source's name and
+  // (linkedDatabasePageHead.ts): a name given it its large title, its source's name and
   // description nowhere.
   if (!source) return linked && top ? { generatedPageTitle, linked, ...(pageName ? { pageName } : {}) } : undefined;
   const own = source;
@@ -113,10 +111,7 @@ export function databasePageSource(
 
 /**
  * The head of a full-page database whose own sources are all in the trash:
- * the open view's source alone, its name written to that source, as Notion's
- * (seen 2026-11-12: "J one", then "J second" once its tab opens, the bar
- * keeping the database's name; an untitled one "새 데이터 소스" while the
- * database holds more, its only one "새 데이터베이스"). Undefined for any
+ * the open view's source alone, its name written to that source. Undefined for any
  * other database.
  */
 export function useTrashedSourcesHead(description: DatabaseDescriptionSource | undefined, userId: string | undefined) {
@@ -135,8 +130,7 @@ export function useTrashedSourcesHead(description: DatabaseDescriptionSource | u
 
 /**
  * A wiki's own database, whose description its head offers as a database
- * page's does — "설명 추가" in place of "댓글 추가", as Notion's wiki (seen
- * 2026-10-31).
+ * page's does — "설명 추가" in place of "댓글 추가".
  */
 export function wikiPageSource(
   graph: ContentGraph,
@@ -153,13 +147,12 @@ export function wikiPageSource(
 const SAVE_DELAY_MS = 500;
 
 /**
- * A database's description, as Notion's (seen 2026-10-01): "설명 추가" over
+ * A database's description: "설명 추가" over
  * the title opens an empty field under it ("설명을 추가하세요", 14px) and
  * becomes "설명 숨기기"; hiding keeps the text, and "설명 표시" shows it
  * again. A reader who can't change the database sees a shown description.
  * Its lock holds its words, not whether they show: locked, it offers "설명
- * 숨기기" or "설명 표시" alone, no "설명 추가" (Notion's, seen 2026-11-18 in
- * Chrome, two tabs, full page and inline opened alone; databaseHeadLock.ts).
+ * 숨기기" or "설명 표시" alone, no "설명 추가" (databaseHeadLock.ts).
  */
 export function useDatabaseDescription({ source, readOnly, locked = false, onChange }: {
   source: GraphDataSource | null;
@@ -194,7 +187,7 @@ export function useDatabaseDescription({ source, readOnly, locked = false, onCha
   const control = toggles && source ? (
     <button type="button" className={headerStyles.ctrlBtn} data-page-header-control
       data-database-description-control={shown ? "hide" : text ? "show" : "add"} onClick={toggle}>
-      {/* A filled circle with an "i", as Notion's "설명 추가" over a database's name (seen 2026-11-07). */}
+      {/* A filled circle with an "i". */}
       <InfoFillIcon size="tiny" aria-hidden="true" />
       <span>{label}</span>
     </button>
@@ -206,9 +199,7 @@ export function useDatabaseDescription({ source, readOnly, locked = false, onCha
 }
 
 /**
- * The description's field: its text with formatting, as Notion's takes
- * (seen 2026-10-30: ⌘B bolds it; the selection bar, links and @ mentions
- * are the rich text cell's). Typing saves after a pause and on leaving it;
+ * The description's field: its text with formatting. Typing saves after a pause and on leaving it;
  * plain text takes the formatting away.
  */
 function DescriptionField(props: { text: string; spans: readonly TextSpan[] | undefined; editable: boolean; autoFocus: boolean;

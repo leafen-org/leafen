@@ -1,5 +1,5 @@
-/* A wiki page version's bar where Notion's version preview draws it
-   (measured 2026-11-18 at 1416): 8px under the title, as the page's title
+/* A wiki page version's bar where the version preview draws it:
+   8px under the title, as the page's title
    keeps under it, and the body 28px under its line, as a database page's
    listed properties (PageHistoryProperties.module.css) — the blocks' own
    16px space folds into it. */

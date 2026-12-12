@@ -6,10 +6,10 @@ const ROW = "[data-row-id], [data-table-row-id], [data-list-row-id], [data-timel
 
 /**
  * ⌘⇧M on a row or card the keyboard is on opens its new comment's field, as
- * its menu's "댓글" does — Notion's row menu shows the key (seen
- * 2026-10-11). Text being typed keeps the key. Around every view's rows, a
- * widget's too, it is also where the pointer or the focus first reaches
- * them, which draws their menus ahead (warmViewRowMenus).
+ * its menu's "댓글" does — the row menu shows the key. Text being typed
+ * keeps the key. Around every view's rows, a widget's too, it is also where
+ * the pointer or the focus first reaches them, which draws their menus
+ * ahead (warmViewRowMenus).
  */
 export function DatabaseRowCommentKey({ onComment, children }: {
   onComment?: (rowId: string, element: HTMLElement) => void;

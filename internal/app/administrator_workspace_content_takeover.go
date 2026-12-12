@@ -11,10 +11,8 @@ import (
 
 // A private page whose person has left the workspace keeps the shares it
 // had, so no one may hold it in full any more and no one can change who has
-// it. Notion's owners take such pages over from their content search; here
-// a server administrator gives the workspace's owner full access to it, as
-// the owner's own act, kept in the workspace's record of what server
-// administrators did. Nobody else's access changes.
+// it, so the workspace's owner takes full access to it for themselves, kept
+// in their organization's audit log. Nobody else's access changes.
 
 // administratorContentTakeOverSQL marks such a page in the content list: a
 // private page of someone who is no longer a member, which the owner does
@@ -35,12 +33,26 @@ const administratorContentTakeOverSQL = `(` + administratorContentPrivateOwnerSQ
 const administratorContentPrivateOwnerSQL = `(CASE WHEN [[page]].[[private_owner_id]] = '` + leafenSystemAuthorID +
 	`' THEN '' ELSE COALESCE([[page]].[[private_owner_id]], '') END)`
 
+// workspaceContentMemberPrivateSQL is a page, aliased [[page]], that is
+// another member's own private page: its person is in the workspace still
+// and it is theirs, so its owner's view of the workspace's content leaves it
+// out, as their export of the workspace does. A private page whose person
+// left is in it, to be taken over.
+const workspaceContentMemberPrivateSQL = `(` + administratorContentPrivateOwnerSQL + ` NOT IN ('', {:personId})
+	AND EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[private_member]]
+		WHERE [[private_member]].[[workspace_id]] = {:workspaceId} AND [[private_member]].[[user_id]] = [[page]].[[private_owner_id]]))`
+
 var errAdministratorContentTakeOverRefused = errors.New("administrator content take-over refused")
+
+// errAdministratorContentTakeOverInTrash refuses a page in the trash, itself
+// or with a page above it (PageInTrashPathSQL), as any change to it is
+// until it is restored.
+var errAdministratorContentTakeOverInTrash = errors.New("administrator content take-over in the trash")
 
 // takeOverAdministratorWorkspacePage gives the workspace's owner full access
 // to a private page whose person has left.
 func takeOverAdministratorWorkspacePage(event *core.RequestEvent) error {
-	actorID, workspace, ok := administratorContentRequest(event)
+	actorID, workspace, ok := workspaceContentRequest(event)
 	if !ok {
 		return nil
 	}
@@ -49,12 +61,15 @@ func takeOverAdministratorWorkspacePage(event *core.RequestEvent) error {
 		return nil
 	}
 	change := func(txApp core.App) error {
-		eligible := false
-		if err := txApp.DB().NewQuery(`SELECT ` + administratorContentTakeOverSQL + ` FROM {{leafen_pages}} [[page]]
-			WHERE [[page]].[[id]] = {:pageId} AND [[page]].[[in_trash]] = FALSE`).Bind(dbx.Params{
+		eligible, inTrash := false, false
+		if err := txApp.DB().NewQuery(`SELECT `+administratorContentTakeOverSQL+`, `+PageInTrashPathSQL("[[page]].[[id]]")+`
+			FROM {{leafen_pages}} [[page]] WHERE [[page]].[[id]] = {:pageId}`).Bind(dbx.Params{
 			"pageId": page.Id, "workspaceId": workspace.ID, "personId": workspace.PersonID,
-		}).Row(&eligible); err != nil {
+		}).Row(&eligible, &inTrash); err != nil {
 			return err
+		}
+		if inTrash {
+			return errAdministratorContentTakeOverInTrash
 		}
 		if !eligible {
 			return errAdministratorContentTakeOverRefused
@@ -76,8 +91,11 @@ func takeOverAdministratorWorkspacePage(event *core.RequestEvent) error {
 		}
 		// The owner's own act, as the record below names it.
 		recordPagePermissionsWebhookEvent(txApp, page.Id, workspace.PersonID)
-		return recordAdministratorContentEvent(txApp, workspace.ID, actorID, administratorContentTakeOverPage,
-			"page", page.Id, workspace.titleAsRead(txApp, page.Id, page.GetString("title")))
+		if err := recordWorkspaceContentEvent(txApp, workspace, actorID, administratorContentTakeOverPage,
+			"page", page.Id, workspace.titleAsRead(txApp, page.Id, page.GetString("title"))); err != nil {
+			return err
+		}
+		return nil
 	}
 	// A key's call asks its person only for a take-over that would be made
 	// (user_key_acting_ask.go).
@@ -87,6 +105,9 @@ func takeOverAdministratorWorkspacePage(event *core.RequestEvent) error {
 			return askErr
 		}
 		err = event.App.RunInTransaction(change)
+	}
+	if errors.Is(err, errAdministratorContentTakeOverInTrash) {
+		return apiError(event, http.StatusConflict, errorCodePageInTrash, pageInTrashMessage)
 	}
 	if errors.Is(err, errAdministratorContentTakeOverRefused) {
 		return apiError(event, http.StatusConflict, errorCodeInvalidInput,

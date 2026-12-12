@@ -1,6 +1,8 @@
 package organization
 
 import (
+	"fmt"
+	"io"
 	"net/http"
 	"sort"
 
@@ -42,14 +44,16 @@ func serveNotionAdminLegalHoldUsersAdd(
 	if event.Request.ContentLength == 0 {
 		return notionAdminLegalHoldUsersMutationError(event, leafen.NotionAdminInvalid(errLegalHoldInvalid, "The body is empty: send user_ids."))
 	}
-	request := notionAdminLegalHoldUsersAddRequest{}
-	if err := event.BindBody(&request); err != nil {
-		if tooLarge, answer := notionAdminLegalHoldBodyTooLarge(event, err); tooLarge {
-			return answer
-		}
-		return notionAdminLegalHoldUsersMutationError(event, leafen.NotionAdminInvalid(errLegalHoldInvalid, leafen.NotionAdminValidationReason(err)))
+	raw, err := io.ReadAll(event.Request.Body)
+	if tooLarge, answer := notionAdminLegalHoldBodyTooLarge(event, err); tooLarge {
+		return answer
 	}
-	userIDs, err := normalizeNotionAdminLegalHoldUsersAdd(request)
+	request := notionAdminLegalHoldUsersAddRequest{}
+	body, err := leafen.ReadNotionAdminBody(raw, &request, errLegalHoldInvalid, false)
+	if err != nil {
+		return notionAdminLegalHoldUsersMutationError(event, err)
+	}
+	userIDs, err := normalizeNotionAdminLegalHoldUsersAdd(request, body)
 	if err != nil {
 		return notionAdminLegalHoldUsersMutationError(event, err)
 	}
@@ -64,24 +68,33 @@ func serveNotionAdminLegalHoldUsersAdd(
 	return event.JSON(http.StatusOK, response)
 }
 
+// normalizeNotionAdminLegalHoldUsersAdd is the people a request whose body
+// body read adds, every entry that isn't a user ID refused at once.
 func normalizeNotionAdminLegalHoldUsersAdd(
 	request notionAdminLegalHoldUsersAddRequest,
+	body *leafen.NotionAdminBody,
 ) ([]string, error) {
 	if request.UserIDs == nil {
-		return nil, leafen.NotionAdminInvalid(errLegalHoldInvalid, "user_ids is required.")
+		body.RefuseField("user_ids", "user_ids is required: an array of the user IDs to add.")
 	}
-	internalIDs := make([]string, 0, len(*request.UserIDs))
-	seen := make(map[string]struct{}, len(*request.UserIDs))
-	for _, publicID := range *request.UserIDs {
-		internalID, err := leafen.ResolveNotionUserIdentityFilter(publicID)
-		if err != nil {
-			return nil, leafen.NotionAdminInvalid(errLegalHoldInvalid, "user_ids has an entry that isn't a user ID.")
+	internalIDs := []string{}
+	seen := map[string]struct{}{}
+	if request.UserIDs != nil {
+		for index, publicID := range *request.UserIDs {
+			internalID, err := leafen.ResolveNotionUserIdentityFilter(publicID)
+			if err != nil {
+				body.Refuse(fmt.Sprintf("user_ids[%d] isn't a user ID: `%s`.", index, publicID))
+				continue
+			}
+			if _, duplicate := seen[internalID]; duplicate {
+				continue
+			}
+			seen[internalID] = struct{}{}
+			internalIDs = append(internalIDs, internalID)
 		}
-		if _, duplicate := seen[internalID]; duplicate {
-			continue
-		}
-		seen[internalID] = struct{}{}
-		internalIDs = append(internalIDs, internalID)
+	}
+	if err := body.Refusal(errLegalHoldInvalid); err != nil {
+		return nil, err
 	}
 	sort.Strings(internalIDs)
 	return internalIDs, nil

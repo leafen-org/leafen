@@ -1,6 +1,6 @@
 /**
- * A CSV column of amounts in one currency reads as a number column, as
- * Notion's CSV window and ZIP import read one (seen 2026-12-01): every filled
+ * A CSV column of amounts in one currency reads as a number column, in the
+ * CSV window and a ZIP's import alike: every filled
  * value is the currency's sign as an en-US screen writes it ("$", "£", "€",
  * "¥", "₹", "₩", "A$", "CN¥", "R$" …, or the code where that screen writes
  * one: "CHF", "SGD"), then a space or none, a minus or none, and digits with

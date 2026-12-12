@@ -2,13 +2,12 @@ import { Command as PhosphorCommand } from "@phosphor-icons/react";
 import { IconSvg, PhosphorIconSvg, type LeafenIconProps } from "./iconPrimitives";
 import { SplitChevronDown } from "./textMarkIcons";
 
-// The keyboard shortcuts window's tab marks that no other screen draws, as
-// Notion's (seen 2026-11-19): "편집 및 이동" a copy's squares with the one
+// The keyboard shortcuts window's tab marks that no other screen draws:
+// "편집 및 이동" a copy's squares with the one
 // behind dashed, "명령어" a ⌘ key's loops, "슬래시 명령어" a slash.
 
 /**
- * A copy's two squares, the one behind dashed, as Notion's squareOnSquareDashed
- * (read 2026-11-21 at 1440): the front square as the shared Copy's, the back
+ * A copy's two squares, the one behind dashed: the front square as the shared Copy's, the back
  * one 3–13.5 with its corners 1.26 round, drawn as its three corners and one
  * dash in the middle of its top and of its start side, each corner's arms
  * running on to 5.09 from its edge and each dash 7.42–9.08, round-ended.
@@ -25,9 +24,8 @@ export const CommandKeyIcon = (p: LeafenIconProps) => (
 );
 
 /**
- * A slash leaning to the end, as the "/" a command starts with: as steep as
- * Notion's, its ink 4.48 across and 14.27 down the middle of the 20 box
- * (seen 2026-11-21 at 1440).
+ * A slash leaning to the end, as the "/" a command starts with: its ink 4.48
+ * across and 14.27 down the middle of the 20 box.
  */
 export const SlashGlyphIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 20 20" glyph="slash" strokeWidth="1.25">
@@ -37,9 +35,8 @@ export const SlashGlyphIcon = (p: LeafenIconProps) => (
 
 /**
  * The chevron after the name the window's "더 보기…" takes for the lit
- * section in its menu, as Notion's (arrowChevronSingleDownFill, seen
- * 2026-11-21 at 1440 and 800): its 20-unit filled chevron in a box 20 high
- * and as wide as its ink, 12.56 from 3.72 across.
+ * section in its menu: a 20-unit filled chevron in a box 20 high and as wide
+ * as its ink, 12.56 from 3.72 across.
  */
 export const MoreChevronDown = ({ style, ...p }: LeafenIconProps) => (
   <SplitChevronDown size="regular" viewBox="3.72 0 12.56 20" width={12.56} {...p} style={{ marginBlockStart: 0, ...style }} />

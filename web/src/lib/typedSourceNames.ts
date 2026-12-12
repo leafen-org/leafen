@@ -7,15 +7,15 @@
  * databases it alone names (by their IDs), at each key, before the list or a
  * view's database is read again with it. So is the name of its own a
  * database of several sources keeps on its block, typed on its page opened
- * alone, in its sidebar rows: Notion's row follows each key typed there.
+ * alone, in its sidebar rows: the row follows each key typed there.
  *
  * A name typed stands until what names the source holds it: once its save
  * lands and the workspace's list has it — each listed database it names, each
  * linked page named after it — or at once where nothing listed names the
  * source (the database it was typed in took it as typed). From then on the
  * source is named as read, so a name another person or an agent gives it
- * afterwards shows even where it is one of the names typed over here, as
- * Notion names a source as its last change names it. Refused, it goes at
+ * afterwards shows even where it is one of the names typed over here, as a
+ * source goes by its last change's name. Refused, it goes at
  * once.
  */
 

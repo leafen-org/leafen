@@ -5,8 +5,7 @@ import styles from "./RelationPropertyCreationDialog.module.css";
 /**
  * A new relation's head: its screen's name and "×". Listing the databases
  * again from "새 관계형" it has a "←" before the name, back to "새 관계형"
- * with the database chosen, as Notion's (seen 2026-11-16 at 1440: a 24×22
- * button 10px in, the name 8px after it).
+ * with the database chosen.
  */
 export function RelationCreationHead({ title, busy, onBack, onCancel }: {
   title: string;

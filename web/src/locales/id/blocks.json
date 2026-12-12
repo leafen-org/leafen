@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "File",
+      "insertLabel": "File",
       "description": "Unggah atau sematkan dengan tautan"
     },
     "child_database": {

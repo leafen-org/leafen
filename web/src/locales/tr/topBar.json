@@ -8,6 +8,7 @@
   "comment": "Yorum",
   "copiedPageLink": "Sayfa bağlantısı panoya kopyalandı",
   "copyLink": "Bağlantıyı kopyala",
+  "shareLink": "Bağlantıyı paylaş",
   "copyInviteLink": "Davet bağlantısını kopyala",
   "expired": "Süresi doldu",
   "fullAccess": "Tam erişim",
@@ -115,12 +116,8 @@
     "settings": "Site ayarları"
   },
   "siteReach": {
-    "loopback": "Bu sunucuyu yalnızca Leafen’in çalıştığı bilgisayar açar, bu yüzden başka hiç kimse onu henüz göremez.",
-    "home": "Bu sunucuyu yalnızca kendi ağı açar, bu yüzden ağın dışındaki hiç kimse onu henüz göremez."
-  },
-  "webLinkBanner": {
-    "text": "Web'de paylaşıldı: bağlantıya sahip olan herkes bu sayfayı görüntüleyebilir.",
-    "editorsTip": "Bu sayfayı görüntüleyebilen herkes editör adlarını görebilir."
+    "loopback": "Yalnızca bu bilgisayarda açılır; başka hiç kimse henüz göremez.",
+    "home": "Yalnızca bu ağda açılır; dışarıdan henüz kimse göremez."
   },
   "requestEdit": "Düzenleme erişimi iste",
   "editRequested": "Düzenleme erişimi istendi",
@@ -200,6 +197,7 @@
   "restoreOptions": "İzinleri geri yükleme seçeneklerini görüntüle",
   "viewDefaults": "Varsayılanları gör",
   "restoreSettings": "Ayarları geri yükle",
+  "restoreShort": "Geri yükle",
   "relinkTitle": "Paylaşım ayarları yeniden bağlansın mı?",
   "relinkDetail": "Bu ayarlar <page>{{title}}</page> sayfasındaki ayarlara geri döner",
   "relinkMore_one": "ve {{count}} kişi daha",
@@ -363,7 +361,8 @@
     "allow": "Okuma erişimi ver",
     "ok": "Tamam",
     "allowed": "Davet ettiğiniz herkes artık bağlantılı öğeleri okuyabilir.",
-    "refused": "Bazı öğelere okuma erişimi verilemedi."
+    "refused": "Bazı öğelere okuma erişimi verilemedi.",
+    "unread": "Davet ettiğiniz herkesin bağlantılı öğeleri açabildiğini kontrol edemedik. Sayfa zaten paylaşıldı."
   },
   "shareOffline": {
     "title": "Sunucuya bağlantı yok",

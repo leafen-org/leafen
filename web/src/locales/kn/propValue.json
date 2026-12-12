@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} ತೆರೆಯಿರಿ",
   "openOrDownloadFile": "{{name}} ತೆರೆಯಿರಿ ಅಥವಾ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
-  "noAccess": "ಪ್ರವೇಶವಿಲ್ಲ"
+  "noAccess": "ಪ್ರವೇಶವಿಲ್ಲ",
+  "formulaError": "ದೋಷ"
 }

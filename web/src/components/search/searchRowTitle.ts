@@ -6,8 +6,7 @@ const NAMED_MENTIONS: ReadonlySet<TextSpan["mention"]> = new Set(["page", "datab
 type Titled = { title?: string | null; titleSpans?: readonly TextSpan[] };
 
 /**
- * A page as a result row of search names it, as Notion's rows (seen
- * 2026-11-16, twelve titles, in two tabs): the first and the last of the
+ * A page as a result row of search names it: the first and the last of the
  * title's own words lose the spaces at the title's ends, a page, database
  * or person mention not counting as words — "행 " and a mention reads
  * "행@대상", a mention and " 시작" "@대상시작", while "앞 ", a mention and " 뒤"

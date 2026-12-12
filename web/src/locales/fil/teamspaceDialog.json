@@ -24,7 +24,7 @@
   "archive": "I-archive ang teamspace",
   "restore": "I-restore",
   "restoreTeamspace": "I-restore ang teamspace",
-  "restoreNoDefault": "Kailangan ng isang default teamspace na hindi naka-archive para ma-restore ang teamspace na ito.",
+  "restoreNoDefault": "Para maibalik ang teamspace na ito, kailangan ng default na teamspace na hindi naka-archive. Gawing default muna ang ibang teamspace sa Mga Setting → Mga Teamspace, at gumawa ng bago kung wala.",
   "restoreNotOwner": "Ang naka-archive na teamspace ay maaari lamang i-restore ng mga may-ari nito",
   "loadMore": "Mag-load pa",
   "fields": {

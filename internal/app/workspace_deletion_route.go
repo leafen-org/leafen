@@ -9,7 +9,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A name taken before the limit became Notion's can still be typed to delete its workspace.
+// A name taken before the limit came in can still be typed to delete its workspace.
 const maxWorkspaceStoredNameRunes = 255
 
 var (
@@ -47,7 +47,7 @@ func previewWorkspaceDeletion(event *core.RequestEvent) error {
 	}
 	preview := workspaceDeletionPreviewResponse{}
 	err = assertNoActiveLegalHoldForPermanentDelete(event.App, authorization.Organization.OrganizationID,
-		legalHoldDeletionTarget{WorkspaceID: workspaceID})
+		legalHoldDeletionTarget{WorkspaceID: workspaceID, EntireWorkspace: true})
 	if errors.Is(err, errLegalHoldPreventsPermanentDelete) {
 		preview.LegalHold, err = true, nil
 	}

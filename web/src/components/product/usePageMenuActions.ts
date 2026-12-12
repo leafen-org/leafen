@@ -21,7 +21,7 @@ import { holdOwnWrite } from "@/lib/ownWritesInFlight";
 import { noteOwnLockFlip } from "@/lib/ownLockFlips";
 import { notePageChangeStep } from "@/components/editor/pageUndo";
 import { presentationBefore, type PagePresentationChange } from "@/components/page/pagePresentation";
-import { duplicateNativePage, shownPageCopy, type PageDuplicationOptions } from "@/lib/pageDuplicationService";
+import { duplicateNativePage, pageCopyId, shownPageCopy, type PageDuplicationOptions } from "@/lib/pageDuplicationService";
 import { upsertBootstrapPage } from "@/lib/bootstrapPageProjection";
 import { pageBodyReads } from "@/lib/pageBodyStats";
 import type { ContentGraph } from "@/contentGraph";
@@ -183,7 +183,7 @@ export function usePageMenuActions({
       // A title typed in its field shows already wherever the page is named
       // (lib/pageNames.ts): the list takes it, and the server's answer,
       // in a drawing a key pressed meanwhile goes before, not in one that held
-      // the keys of a 44,000-page workspace 218–357 ms at CPU ×2 (2026-11-15).
+      // the keys of a 44,000-page workspace 218–357 ms at CPU ×2.
       const shownAlready = change.title !== undefined && Object.keys(change).every((key) => key === "title" || key === "titleSpans")
         && typedPageTitle(page.id, baseline.title) === change.title;
       const putInList = (next: SetStateAction<Bootstrap>) => (shownAlready ? startTransition(() => setData(next)) : setData(next));
@@ -251,8 +251,8 @@ export function usePageMenuActions({
         if (latestPages.current.get(page.id) === optimistic) latestPages.current.set(page.id, baseline);
         if (change.title !== undefined) dropTypedPageTitle(page.id);
         // The list gives back what the change set by the page's own values, not by the screen: another page opened
-        // meanwhile kept a refused title, icon or style in the sidebar, the window's title and the page opened again
-        // (2026-12-01). A value written over it since stays.
+        // meanwhile kept a refused title, icon or style in the sidebar, the window's title and the page opened again.
+        // A value written over it since stays.
         const byWhoChanged = signedIn.current === by;
         if (byWhoChanged) {
           putInList((shown) => ({ ...shown, pages: shown.pages.map((item) => item.id === page.id ? withRefusedPageChangeTakenBack(item, baseline, optimistic) : item) }));
@@ -280,12 +280,16 @@ export function usePageMenuActions({
   async function duplicatePage(page: Page, signal: AbortSignal, options?: PageDuplicationOptions & { onOpened?: (copy: Page) => void }) {
     const generation = lifecycleGeneration.current;
     // The copy shows in the list at once, beside its page or last in the page
-    // it goes in (shownPageCopy), takes the server's ID once the server has
-    // it and its record once it is whole, and goes if it fails. One to private
-    // pages or another workspace, or a wiki's page, shows once it is made.
+    // it goes in (shownPageCopy), takes the ID the server makes it under as
+    // soon as that is worked out (pageCopyId), before it is asked for — so a
+    // list read while the answer to its asking is lost, before it is sent
+    // again, lists the server's copy as this same row, not a second one —
+    // and its record once it is whole, and goes if it isn't made. One to
+    // private pages or another workspace, or a wiki's page, shows once it is made.
+    const requestId = newId();
     const shown = isWikiDatabasePage(page) || options?.toPrivatePages
       || (options?.workspaceId && options.workspaceId !== page.workspaceId) ? null : shownPageCopy(page, shownPages.current, options?.parentId);
-    let shownId = shown?.id;
+    let shownId = shown?.id, taken = false;
     const showAs = (copyId: string | undefined) => {
       if (!shown || shownId === copyId) return;
       const was = shownId;
@@ -296,12 +300,21 @@ export function usePageMenuActions({
         return copyId && !rest.pages.some((item) => item.id === copyId) ? upsertBootstrapPage(rest, { ...listed, id: copyId }) : rest;
       });
     };
-    if (shown) setData((current) => upsertBootstrapPage(current, shown));
+    if (shown) {
+      setData((current) => upsertBootstrapPage(current, shown));
+      void pageCopyId(session.user.id, page.id, requestId).then((copyId) => {
+        if (!taken && shownId === shown.id) showAs(copyId);
+      }, () => undefined);
+    }
+    const takenAs = (copyId: string) => {
+      taken = true;
+      showAs(copyId);
+    };
     try {
-      return await duplicateShown(page, signal, generation, showAs, (copyId) => shown ? { ...shown, id: copyId } : null, options);
+      return await duplicateShown(page, signal, generation, takenAs, (copyId) => shown ? { ...shown, id: copyId } : null, { ...options, requestId });
     } catch (error) {
       // Not made, it goes; made and then failed, the list is read again.
-      if (shown && shownId === shown.id) showAs(undefined);
+      if (shown && !taken) showAs(undefined);
       else if (shown) void refreshBootstrap(session).catch(() => undefined);
       throw error;
     }
@@ -321,7 +334,7 @@ export function usePageMenuActions({
       : (await duplicateNativePage(session, page, signal, { ...options, onStarted: (targetId, finished) => {
         showAs(targetId);
         // A copy quick enough opens whole, the way it ends below. A longer
-        // one opens by then, as Notion's (seen 2026-11-05: 1.6 s): the one
+        // one opens by then: the one
         // the list shows, under the ID of the top the server made as it took
         // the copy on, opens without reading the list again (2026-11-11: a
         // workspace of 7,600 pages opened it after 4.7 s of list reads, and

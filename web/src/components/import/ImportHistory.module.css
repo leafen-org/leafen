@@ -28,8 +28,8 @@
 /* An import row's buttons, the finished list's and the Notion window's
    roots alike: its name and what it says keep 15rem of the row first, and
    the buttons sit beside them while the row has room for them too, and
-   otherwise on a line of their own at the row's end, as Notion's settings
-   rows put theirs under them in a narrow window (seen 2026-10-16). A
+   otherwise on a line of their own at the row's end, as settings
+   rows put theirs under them in a narrow window. A
    button's words stay on one line (2026-11-08: on a phone three buttons
    took 60% of the row, the name kept nine letters and "바뀐 것 다시
    가져오기" broke in two). */
@@ -132,4 +132,18 @@
   margin: 12px 0;
   color: var(--text-secondary);
   font-size: 14px;
+}
+
+/* "N개 진행 중": a title as "둘러보기"'s sections have, over the imports
+   and moves going on. */
+.running {
+  padding-top: 24px;
+}
+
+.running h3 {
+  margin: 0 0 8px;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
 }

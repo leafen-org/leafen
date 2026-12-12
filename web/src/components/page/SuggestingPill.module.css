@@ -1,7 +1,7 @@
-/* Suggesting mode's indicator in a page's top bar, which turns it off, as
-   Notion's (seen 2026-11-13 at 1440): 28px high and round, 10px in, its
-   20px mark, words and 16px ✕ 6px apart — 164px with the words, 62px a
-   peek's without — in blue over a faint blue that deepens under the pointer. */
+/* Suggesting mode's indicator in a page's top bar, which turns it off: 28px
+   high and round, 10px in, its 20px mark, words and 16px ✕ 6px apart — 164px
+   with the words, 62px a peek's without — in blue over a faint blue that
+   deepens under the pointer. */
 .suggestingPill {
   display: inline-flex;
   flex: 0 0 auto;

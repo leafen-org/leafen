@@ -1,7 +1,6 @@
-// How Notion's dates read in the reader's language, in one place: a date
-// picker's weekday heads, a day in a date editor's field, a date's time and
-// the words a typed time may carry. Seen 2026-11-19 in Notion's ar, de, ja,
-// he, en and ko on one date property (time format unset), side by side.
+// How dates read in the reader's language, in one place: a date picker's
+// weekday heads, a day in a date editor's field, a date's time and the words
+// a typed time may carry.
 import { BuddhistCalendar, CalendarDate, GregorianCalendar, toCalendar } from "@internationalized/date";
 import { i18next } from "@/i18n";
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
@@ -9,10 +8,10 @@ import { dayOrderOf, type DayOrder } from "@/lib/dayOrder";
 export type { DayOrder };
 import { asciiDigitsText } from "@/lib/typedDigits";
 
-// Notion's pickers head their weeks with date-fns's "short" day names in
-// Notion's own locales ('cccccc': "Su Mo …", "So Mo …", "أحد اثنين …", "א׳ ב׳ …"),
-// a width Intl does not give; Sunday first. A language Notion has no locale
-// for takes its catalog's (propertyCell:calendarWeekdays).
+// A picker heads its weeks with date-fns's "short" day names ('cccccc': "Su
+// Mo …", "So Mo …", "أحد اثنين …", "א׳ ב׳ …"), a width Intl does not give;
+// Sunday first. A language without such a locale here takes its catalog's
+// (propertyCell:calendarWeekdays).
 const NOTION_WEEKDAY_HEADS: Readonly<Record<string, readonly string[]>> = {
   en: ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
   ko: ["일", "월", "화", "수", "목", "금", "토"],
@@ -54,7 +53,7 @@ function format(name: string, options: Intl.DateTimeFormatOptions) {
 const clock = (hour: number, minute: number) => new Date(2000, 0, 1, hour, minute);
 
 /**
- * A date's time on Notion's default clock: the language's own short time
+ * A date's time on the default clock: the language's own short time
  * (its 'LT', lib/i18n.ts shortTimeFields), "10:17 AM", "오전 10:17", "10:17 ص",
  * and "10:17" or "18:00" where the language counts 24 hours, as German, Hebrew
  * and Japanese do — "05:21" where it writes the hour in two digits, as
@@ -69,12 +68,11 @@ export function twelveHourTime(hour: number, minute: number): string {
   return format("time12", { hour: "numeric", minute: "2-digit", hourCycle: "h12" }).format(clock(hour, minute));
 }
 
-// Where Notion's "12시간" time format puts a time, by language (its date menu's
-// table, read 2026-12-02): the day period first in Korean, Japanese and
-// Chinese ("A h:mm"), after the time in its other languages ("h:mm A"). A
-// language Notion lacks takes its own 12-hour order (twelveHourTime), and so
-// do German, French and Hebrew: Notion shows them no time format at all, and
-// here the row stays, its 12 hours on the 12-hour clock as it says.
+// Where the "12시간" time format puts a time, by language: the day period
+// first in Korean, Japanese and Chinese ("A h:mm"), after the time in the
+// other languages ("h:mm A"). Another language takes its own 12-hour order
+// (twelveHourTime), and so do German, French and Hebrew: their row stays,
+// its 12 hours on the 12-hour clock as it says.
 const TWELVE_HOUR_PERIOD_FIRST = new Set(["ko", "ja", "zh-Hans", "zh-Hant"]);
 const TWELVE_HOUR_PERIOD_AFTER = new Set(["en", "da", "fi", "nb", "nl", "sv", "es", "pt-BR", "vi", "th", "id", "ar", "it", "pl"]);
 
@@ -85,8 +83,8 @@ export function shortTimeCounts24Hours(): boolean {
 }
 
 /**
- * A time in a date's chosen "12시간" time format, as Notion writes it in the
- * language: "오후 5:00", "午後 5:00", "5:00 PM", "5:00 PM" in Portuguese; in
+ * A time in a date's chosen "12시간" time format, as the language writes it:
+ * "오후 5:00", "午後 5:00", "5:00 PM", "5:00 PM" in Portuguese; in
  * German "5:00 PM" too, the language's own 12-hour clock.
  */
 export function chosenTwelveHourTime(hour: number, minute: number): string {
@@ -101,7 +99,7 @@ export function chosenTwelveHourTime(hour: number, minute: number): string {
 }
 
 /**
- * A day as Notion's date editor writes it in its field: "Nov 1, 2026" in
+ * A day as the date editor writes it in its field: "Nov 1, 2026" in
  * English and the language's numeric date elsewhere, "2026. 11. 1.",
  * "1.11.2026", "2026/11/1", "1‏/11‏/2026".
  */
@@ -113,7 +111,7 @@ export function dayFieldText(date: Date): string {
 
 // The calendar other than the Gregorian that a language's day field writes
 // in (dayFieldText): Thai counts the Buddhist era on the Gregorian months
-// ("24/11/2569" is 2026-11-24, as Notion's Thai field writes it). A calendar
+// ("24/11/2569" is 2026-11-24). A calendar
 // of other months is never written (activeDateLocale).
 const LANGUAGE_CALENDARS: Readonly<Record<string, () => BuddhistCalendar>> = {
   buddhist: () => new BuddhistCalendar(),
@@ -123,9 +121,8 @@ const LANGUAGE_CALENDARS: Readonly<Record<string, () => BuddhistCalendar>> = {
  * A day typed as the language's day field writes one (dayFieldText) as its
  * Gregorian year, month and day: in Thai "24/11/2569" is 2026-11-24, as the
  * field shows it — read as a Gregorian year, Enter in an unchanged field
- * moved the day 543 years on. Notion's Thai field reads a typed year as a
- * Gregorian one (25/11/2569 became 25/11/3112 there, seen 2026-11-29); here
- * a day reads as the field writes it. Null for a day that calendar hasn't,
+ * moved the day 543 years on, so a day reads as the field writes it. Null
+ * for a day that calendar hasn't,
  * or a calendar this doesn't know.
  */
 export function languageCalendarDay(year: number, month: number, day: number): [number, number, number] | null {
@@ -145,8 +142,8 @@ const dayWordsByLocale = new Map<string, LanguageDayWords>();
 const plainWord = (text: string) => withoutDirectionMarks(text).toLowerCase().replace(/[\s\p{P}]+/gu, "");
 
 // The language's month names as its dates write them, long and short, alone
-// and beside a day ("декабря"), and English's, which Notion's date field reads
-// in any language ("Mar 5" in Korean, seen 2026-11-29), the longest first; the
+// and beside a day ("декабря"), and English's, which a date field reads in
+// any language ("Mar 5" in Korean), the longest first; the
 // words its long date writes between them ("年", "de", "г"); the word a month
 // written as its number carries ("11월"), and the one its long date ends on
 // after the day ("일", "日").
@@ -186,7 +183,7 @@ function languageDayWords(): LanguageDayWords {
  * its month by name in the language ("4 ديسمبر 2026", "4. Dezember 2026",
  * "4 de diciembre de 2026") or with the words its dates write ("2026年12月4日",
  * "12月4日", "2026년 7월 9일", "3월 5일" — a month by its number and word ends
- * on the day's word, as Notion's field reads "3월 5일" and not "3월 5"). A day
+ * on the day's word: "3월 5일", not "3월 5"). A day
  * without its year is in `fallbackYear`, or the year it gives for the month
  * and day. Undefined for text that isn't a day so written (the caller reads it
  * otherwise); null for one the calendar hasn't. Its year, month and day are
@@ -235,8 +232,8 @@ export function readTypedDay(text: string, order?: DayOrder,
 
 /**
  * The year a day typed without one is in for a date field: the one that puts
- * it nearest today, as Notion's field reads "3월 5일" and "3/5" late in
- * November 2026 as March 2027 and "11/20" as this November (seen 2026-11-29).
+ * it nearest today, so "3월 5일" and "3/5" late in November 2026 read as
+ * March 2027 and "11/20" as this November.
  */
 export function nearestYear(month: number, day: number, today = new Date()): number {
   const now = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
@@ -245,8 +242,8 @@ export function nearestYear(month: number, day: number, today = new Date()): num
 }
 
 /**
- * A day typed in a date field, as Notion's reads one past its format's own
- * shape (seen 2026-11-29 in each format): a day named by a word or its
+ * A day typed in a date field, read past its format's own shape, so a
+ * person need not type it as the format writes it: a day named by a word or its
  * beginning ("내일", "y", "mon"; typedDayName); else as readTypedDay reads it
  * in the format's `order`, or as the language writes one where that order
  * makes no day ("11/20" in a day/month/year field), a day without its year in
@@ -263,16 +260,14 @@ export function readFieldDay(text: string, order?: DayOrder, today = new Date())
 
 /**
  * A day typed as a word naming it, or the word's beginning, in the language or
- * in English, as Notion's date fields read one (seen 2026-12-03 in Chrome in
- * two or three tabs at different times, in a date filter's day and range
- * fields and a date property's day, today a Thursday, December 3; "내일"
- * 2026-11-29): today's, tomorrow's or yesterday's name, today's first ("y",
- * "t", "tom", "어", "내" — "t" and "to" today); else a weekday's, Sunday first,
- * the nearest such day within three either way and a week on for today's own
- * ("mon" and "월" November 30, "w" December 2, "th" December 10, "sun" and
- * "일" December 6; "s" read once as Sunday and once as Saturday); else a
- * month's, the first of it this month or after ("dec" December 1, "nov" and
- * "jan" the next year's, "ma" March). Words alone: text with a digit is not
+ * in English, in every date field (a date filter's day and range fields, a
+ * date property's day): today's, tomorrow's or yesterday's name, today's
+ * first ("y", "t", "tom", "어", "내" — "t" and "to" today); else a weekday's,
+ * Sunday first, the nearest such day within three either way and a week on
+ * for today's own (on Thursday, December 3: "mon" and "월" November 30, "w"
+ * December 2, "th" December 10, "sun" and "일" December 6); else a month's,
+ * the first of it this month or after ("dec" December 1, "nov" and "jan" the
+ * next year's, "ma" March). Words alone: text with a digit is not
  * one. Undefined for other text.
  */
 function typedDayName(text: string, today: Date): [number, number, number] | undefined {
@@ -319,9 +314,8 @@ function dayNamesIn(locale: string) {
 /**
  * A day typed as a property's short format writes one ("3월 5", "Mar 5",
  * "thg 3 5", Japanese "3 5"; shortMonthDay): the month's own part as the
- * language writes it beside a day, then the day — read by that shape, as
- * Notion's field reads its format ('MMM d', its code and screen 2026-11-29).
- * Its month and day, or null for other text.
+ * language writes it beside a day, then the day — read by that shape, the
+ * field's format 'MMM d'. Its month and day, or null for other text.
  */
 export function readShortMonthDay(text: string): [number, number] | null {
   const typed = plainDateDraft(text).trim().toLowerCase();

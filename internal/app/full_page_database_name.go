@@ -13,24 +13,21 @@ import (
 )
 
 // A full-page database's page title and its data source's name are one value
-// while one source of its own alone names it: Notion's page, its link,
-// path and window and its API's database title all show that source's name,
-// and its title typed on the page or renamed through the API (a database's
-// or a data source's) renames the source, which they all then show (seen
-// 2026-10-01, 2026-11-08 and 2026-11-11). Once it holds a second, each keeps
-// its own (seen 2026-11-08: the database's name and its first source's go
-// apart), and so does one that shows a source from another database beside
-// its one, which counts among those naming it (databaseNamingSources): seen
-// 2026-11-25 in Chrome at 1440 at two times, its source of its own renamed
-// "F2" through the API left its page and window "F", the API's database
-// title and child_database "F2", and its title typed "F3" on its page left
-// the source "F2". Notion keeps a database's own name apart from its one source's
+// while one source of its own alone names it: its page, its link, path and
+// window and its API's database title all show that source's name, and its
+// title typed on the page or renamed through the API (a database's or a
+// data source's) renames the source, which they all then show. Once it
+// holds a second, each keeps its own, and so does one that shows a source
+// from another database beside its one, which counts among those naming it
+// (databaseNamingSources): its source of its own renamed "F2" through the
+// API leaves its page and window "F", the API's database title and
+// child_database "F2", and its title typed "F3" on its page leaves the
+// source "F2". A database keeps its own name apart from its one source's
 // all along, unseen until a second source is added, when its page takes
 // that name again — the one it was made with, renames since being its
-// source's (seen 2026-11-11, the source added through the API or the
-// screen); here the page keeps the name it shows, but for one only its
-// source was renamed since, through the API or MCP, which takes its own name
-// again as Notion's does (full_page_database_own_name.go). The name is that of the
+// source's (the source added through the API or the screen); here so too,
+// the name it was made with kept on its block once its title was typed or
+// its source renamed (full_page_database_own_name.go). The name is that of the
 // one source its body's first database shows. A graph change to either
 // carries the other in the same change, a change that gives the page its
 // database names the source after the page, and a change to the page's
@@ -45,11 +42,10 @@ import (
 // (databaseNamingSources). A source sent to the trash with its views
 // (databaseTrashedWithViewsField) no longer counts, as it doesn't for an
 // inline database's name (inline_database_own_name.go): one of several left
-// with one so goes by that one's name, its title typed renaming it, as
-// Notion's (seen 2026-11-19: an untitled database of three with two so sent
-// titled by the third in white, a letter typed renaming it; a titled one of
-// two with one so sent titled by the other, its path, window and API title
-// alike).
+// with one so goes by that one's name, its title typed renaming it (an
+// untitled database of three with two so sent titled by the third in white,
+// a letter typed renaming it; a titled one of two with one so sent titled
+// by the other, its path, window and API title alike).
 func databaseNamingSource(content []byte) string {
 	own, live := databaseOwnSources(content)
 	switch {
@@ -95,8 +91,8 @@ func databaseLinkedMemberIDs(content []byte) []string {
 // keeps its title apart from its one source of its own's name while that one
 // names it through the API: it shows a source from another database beside
 // it. Renaming the database through the API then renames the source alone,
-// as Notion's (seen 2026-11-25: "F4" given to such a database renamed its
-// source, its page staying "F3").
+// ("F4" given to such a database renames its source, its page staying
+// "F3").
 func fullPageDatabaseTitleApart(app core.App, ownerID, pageID string) (bool, error) {
 	stored, found, err := loadDatabasePageBlock(app, ownerID, pageID)
 	if err != nil || !found {

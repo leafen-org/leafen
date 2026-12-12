@@ -93,7 +93,8 @@
       "or": "lub",
       "placeholder": "Wklej link do obrazu…",
       "next": "Dalej",
-      "noImage": "Nie znaleziono obrazu pod tym linkiem."
+      "noImage": "Nie znaleziono obrazu pod tym linkiem.",
+      "pasteAnother": "Spróbuj wkleić inny link za pomocą {{mod}}+V."
     },
     "pasteHint": "lub {{mod}}+V, aby wkleić obraz lub link",
     "pasteLinkHint": "Wklej link do obrazu skrótem {{mod}}+V",

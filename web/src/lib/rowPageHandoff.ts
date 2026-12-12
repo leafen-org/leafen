@@ -5,9 +5,8 @@ import { handPageTextOver } from "@/lib/pageTextAhead";
 /**
  * A database page opened whole from its peek (⤢, or the peek's view options)
  * draws at once from what the peek drew, its own read going behind, so the
- * page is there as its frame widens, as Notion's is (seen 2026-11-12 at
- * 1440×723: the row page is drawn in the frame through the whole widening).
- * Read from the server each time, it drew an empty frame for some 300 ms. It
+ * page is there as its frame widens. Read from the server each time, it drew
+ * an empty frame for some 300 ms. It
  * is handed over for the page opening next, and only for a moment, with the
  * values the peek shows now: a title just typed there doesn't go back to the
  * one read when it opened.

@@ -97,8 +97,7 @@ export function archivedPageIds(pages: readonly Page[]): ReadonlySet<string> {
  * What an archived page's band says: who archived the page and on what day,
  * the day without its time (its year when another year's), and
  * a page an automation archived — Leafen's own archive, which only an
- * automation makes — as "Automation", as Notion's band names its automations
- * (seen 2026-11-15; a person's band 2026-10-11).
+ * automation makes — as "Automation".
  */
 export function archiveBandText(archivedBy: string | null | undefined, archivedAt: string | null | undefined, currentUserId?: string) {
   const actor = archivedBy === LEAFEN_SYSTEM_USER_ID ? i18next.t("pageArchive:automationActor") : actorLabel(archivedBy, currentUserId);

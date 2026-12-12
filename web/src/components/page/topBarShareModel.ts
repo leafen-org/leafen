@@ -68,7 +68,7 @@ export function shareChangeTook(outcome: ShareMutationOutcome) {
   return outcome === "succeeded";
 }
 
-/** The web link's expiry choices, as Notion's (seen 2026-11-05): none, or an hour, a day or a week from now. */
+/** The web link's expiry choices: none, or an hour, a day or a week from now. */
 export type ExpiryChoice = "never" | "1h" | "1d" | "7d";
 export type SelectedPrincipal = {
   label: string;
@@ -84,16 +84,13 @@ export const expiryChoices: ExpiryChoice[] = ["never", "1h", "1d", "7d"];
 
 /**
  * The property "새 규칙 추가" starts on: the only one it offers, chosen with
- * "규칙 생성하기" ready, and none while it offers more, as Notion's (seen
- * 2026-11-18: in Chrome at 1440 in a Business database, "사람" and "생성자"
- * offered none chosen and the button faint; with "사람" ruled, "생성자" alone
- * came ✓ and the button blue; the same on a Galaxy A90 at 411).
+ * "규칙 생성하기" ready, and none while it offers more.
  */
 export function soleRuleProperty<T>(properties: readonly T[]): T | null {
   return properties.length === 1 ? properties[0] : null;
 }
 
-/** The line under a name in the share window: their address, as Notion's. A
+/** The line under a name in the share window: their address. A
  * person without one has just their name; anything else says what it is. */
 export function sharePrincipalNote(principal: { principalType: string; label: string; email: string; principalId?: string | null }, t: (key: string) => string) {
   if (principal.email && principal.email !== principal.label) return principal.email;
@@ -103,8 +100,7 @@ export function sharePrincipalNote(principal: { principalType: string; label: st
 }
 
 /** A page's title as plain text (plainTitleOf), or untitled — an untitled
- * database by the name its own page gives it, "새 데이터베이스", as Notion's
- * publish preview names one (seen 2026-11-11). */
+ * database by the name its own page gives it, "새 데이터베이스". */
 export function pageTitle(page: SharePage, untitled: string) {
   return plainTitleOf(page) || (page.kind === "database" ? untitledPageDisplayTitle(page) : untitled);
 }
@@ -112,17 +108,15 @@ export function pageTitle(page: SharePage, untitled: string) {
 /**
  * What an untitled page's site heads its link previews with, and the link
  * title field's placeholder: Leafen's own line, in every language, from the
- * contract the server's head reads too (publicMutationStrings), as Notion
- * heads an untitled page with a line of its own (seen 2026-11-12).
+ * contract the server's head reads too (publicMutationStrings).
  */
 export const SITE_UNTITLED_HEAD_TITLE: string = publicMutationStrings.untitledHeadTitle;
 
 /**
  * The title a page's site heads its link previews with until it is given a
  * link title (public_link_preview.go publicHeadTitleOrProduct): "〈title〉 |
- * Leafen", as Notion's link title starts out "〈title〉 | Notion" (seen
- * 2026-11-12). An untitled page has none of its own: its field starts empty
- * over SITE_UNTITLED_HEAD_TITLE, which its head says, as Notion's.
+ * Leafen". An untitled page has none of its own: its field starts empty
+ * over SITE_UNTITLED_HEAD_TITLE, which its head says.
  */
 export function siteHeadTitle(page: SharePage) {
   const title = plainTitleOf(page);
@@ -131,7 +125,7 @@ export function siteHeadTitle(page: SharePage) {
 
 /** The page a page's sharing comes from, or left, by its title or else by
  * what an untitled one of its kind is called — a database item's, its
- * database (Notion's banner, seen 2026-11-11). */
+ * database. */
 export function shareParentTitle(parent: { title: string; database?: boolean }) {
   return parent.title || untitledPageDisplayTitle(parent.database ? "database" : "page");
 }
@@ -141,8 +135,7 @@ export function shareParentTitle(parent: { title: string; database?: boolean }) 
  * the page above, or a database item's database whole, as the database's
  * piece of its path opens it (pagePathPlaceHref) — an inline one alone, a
  * full-page one its page, at the view this person (`userId`) last chose
- * there — as Notion's band opens it, not the page holding it (seen
- * 2026-12-03, twice: at the view last opened there).
+ * there, not the page holding it.
  */
 export function shareParentHref(parent: { parentId: string; parentDatabase?: boolean; parentBlockId?: string; parentViewId?: string }, userId: string | undefined) {
   if (!parent.parentDatabase) return pageHref(parent.parentId);
@@ -153,8 +146,7 @@ export function shareParentHref(parent: { parentId: string; parentDatabase?: boo
 /**
  * Where an unlinked page's "기본값 보기" and the name in its band go: the
  * page above (shareParentHref), or, for a page at its teamspace's top, the
- * teamspace's members in its settings, as Notion's (seen 2026-11-16; its
- * code, read the same day).
+ * teamspace's members in its settings.
  */
 export function shareUnlinkDefaultsHref(unlink: { parentId: string; parentDatabase?: boolean; parentBlockId?: string; parentViewId?: string; teamspace?: boolean }, userId: string | undefined) {
   if (!unlink.teamspace) return shareParentHref(unlink, userId);
@@ -164,8 +156,7 @@ export function shareUnlinkDefaultsHref(unlink: { parentId: string; parentDataba
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-/** A new site's address: the title's letters and the page's id, as Notion's
- * "Team-notes-40f1…" (seen 2026-11-05), so two pages never ask for
+/** A new site's address: the title's letters and the page's id, so two pages never ask for
  * the same one (a title of Korean and "page" alone made "page" twice). A
  * page named only by the name its linked database was made with takes an
  * untitled page's words: its visitor may not open that database, and the
@@ -187,8 +178,7 @@ const SITE_SLUG_LETTERS: Readonly<Record<string, string>> = {
  * between, at most `limit` letters (the server's rule, public_visibility.go).
  * A letter with an accent keeps its base letter in the word ("Bến" "ben",
  * "São" "sao"); its accent, split off, no longer splits the word in two
- * (2026-12-03: "Bến Gió Labs" made "be-n-gio-labs"). Notion's address drops
- * such letters ("B-n-Gi-Labs", seen 2026-12-03); Leafen's keeps them. */
+ * (2026-12-03: "Bến Gió Labs" made "be-n-gio-labs"). */
 function siteSlugWords(value: string, limit: number) {
   return value
     .normalize("NFKD")
@@ -237,17 +227,15 @@ export function matchingPrincipalOptions(
   )).slice(0, 8);
 }
 
-/** The field's test of an address, as Notion's: a name, one @ and a dotted
+/** The field's test of an address: a name, one @ and a dotted
  * domain. "guest-a3" and "guest-a3@ex" invite no one. */
 export function isInviteAddress(text: string) {
   return /^[^\s@,]+@[^\s@,.]+(\.[^\s@,.]+)+$/u.test(text);
 }
 
-/** Words that match no one offer addresses to choose, as Notion's (seen
- * 2026-11-04): common domains until a domain is begun, then what was typed.
+/** Words that match no one offer addresses to choose: common domains until a domain is begun, then what was typed.
  * Without domains to guess (a phone's invite screen) it is what was typed
- * alone, as Notion's phone offers "✉ z" for a typed "z" (seen 2026-11-16 in
- * a Galaxy A90's Chrome, two tabs). */
+ * alone. */
 export function inviteAddressOptions(draft: string, domains: string[]): PublicMutationPrincipalOption[] {
   const typed = draft.trim();
   if (!typed) return [];
@@ -290,10 +278,9 @@ export function principalForInvite(
 
 /**
  * An address typed in the share field names the person the window offers
- * under it, a member or a guest, as choosing their row does — Notion's
- * "공유하기" with a known person's whole address typed shares with them, not
- * with the address (seen 2026-11-16 in Chrome at 1440, two tabs at two
- * times: the toast named the person and the access list had their row).
+ * under it, a member or a guest, as choosing their row does — "공유하기"
+ * with a known person's whole address typed shares with them, not
+ * with the address.
  * An address no one offered is invited as an address.
  */
 export function principalForTypedAddress(address: string, options: readonly PublicMutationPrincipalOption[]): SelectedPrincipal {
@@ -305,15 +292,14 @@ export function principalForTypedAddress(address: string, options: readonly Publ
 }
 
 /**
- * What sharing says once it is done, as Notion's toasts (seen 2026-11-11):
+ * What sharing says once it is done:
  * "〈이름〉님에게 초대 보냄" when everyone shared with is an address or a guest,
  * else "〈이름〉님과 공유" — with more than one, the first and how many
- * others, "〈이름〉님 외 2명에게 초대 보냄" (Notion's inviteResultsToast
- * messages, 2026-11-16). Where an address's invitation mail went without
+ * others, "〈이름〉님 외 2명에게 초대 보냄". Where an address's invitation mail went without
  * its link, or didn't go — no mail from this server, or held back by the
  * limits (lib/inviteMail.ts) — a line under it says so and where the link
  * is: its row's "초대 링크 복사", as the row itself says; its "초대했습니다"
- * names them in Notion's list form (listNames).
+ * names them in a list form (listNames).
  */
 export function shareDoneNotice(shared: readonly SelectedPrincipal[], state: PublicMutationState | null, t: TFunction):
   { message: string; detail?: string } {
@@ -337,7 +323,7 @@ export function shareDoneNotice(shared: readonly SelectedPrincipal[], state: Pub
 export function siteNavigationCandidates(root: SharePage, pages: SharePage[], bound: number) {
   const pagesById = pageMapOf(pages), outOfTrash = outOfTrashIn(pages);
   return pages.filter((candidate) => {
-    // The site's first page is its title, not a shortcut (Notion's picker lists only the pages under it, seen 2026-11-05);
+    // The site's first page is its title, not a shortcut;
     // none in the trash or under a page in it (outOfTrashIn).
     if (candidate.id === root.id || candidate.workspaceId !== root.workspaceId || !outOfTrash(candidate)) return false;
     let current: SharePage | undefined = candidate;

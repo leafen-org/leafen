@@ -41,6 +41,7 @@ import { useReadSidebarLayout } from "@/components/sidebar/useSidebarLayout";
 import { pageMapOf } from "@/lib/pageIndex";
 import { ownWords } from "@/lib/textDirection";
 import { usePageBarUnderPeek } from "@/components/shell/pageBarUnderPeek";
+import { PhoneParentLine, phonePathClass, usePhoneTitleAway, type PhoneTitlePage } from "./TopBarPhoneTitle";
 
 function includeBreadcrumb(page: Page) {
   return !isSyntheticNotionImportRootPage(page);
@@ -60,8 +61,8 @@ function BreadcrumbContent({ breadcrumb, cut = false, current = false }: { bread
       <TitleWithCustomEmoji text={label} named={breadcrumb.page} workspaceId={breadcrumb.page.workspaceId} />
     </span>
   );
-  // A verified page above this one has its blue mark after its name, as
-  // Notion's path (PageNameVerifiedMark); the page's own piece has its
+  // A verified page above this one has its blue mark after its name in
+  // the path (PageNameVerifiedMark); the page's own piece has its
   // "인증됨" after the path instead (PageVerifiedBadge).
   const verified = !current && isPageVerified(breadcrumb.page);
   return (
@@ -98,9 +99,20 @@ export type TopBarTrailingCrumb = {
  * The mark is the path's own, so a peek opening styles only the path again
  * (pageBarUnderPeek.ts).
  */
-export function TopBarPath({ className, children }: { className: string; children: ReactNode }) {
+/**
+ * The bar's path; on a phone (`phone`) it names the page only once the page's
+ * title has scrolled away, the page above it on a second line: a page's bar
+ * and a database row's opened as its own page (RowPagePath), whose own marks
+ * come as `data`.
+ */
+export function TopBarPath({ className, children, phone, data }: {
+  className: string; children: ReactNode; phone?: PhoneTitlePage; data?: Partial<Record<`data-${string}`, string>>;
+}) {
   const underPeek = usePageBarUnderPeek();
-  return <div className={className} data-topbar-path data-under-side-peek={underPeek ? "true" : undefined}>{children}</div>;
+  const ref = useRef<HTMLDivElement>(null);
+  const away = usePhoneTitleAway(Boolean(phone), ref, phone?.page.id);
+  return <div ref={ref} className={phone ? `${className} ${phonePathClass}` : className} {...data} data-topbar-path data-under-side-peek={underPeek ? "true" : undefined}
+    data-phone-title={phone ? away ? "away" : "top" : undefined}>{children}{phone && away ? <PhoneParentLine {...phone} /> : null}</div>;
 }
 
 export function TopBarBreadcrumbs({
@@ -121,7 +133,7 @@ export function TopBarBreadcrumbs({
   /** A piece's own address where it isn't a page's, as an inline database's. */
   hrefOf?: (pageId: string) => string | undefined;
   currentOnly?: boolean;
-  /** Opens the rename popover at the current piece, as Notion's; none where the page can't be renamed. */
+  /** Opens the rename popover at the current piece; none where the page can't be renamed. */
   onRenameCurrent?: (at: { top: number; left: number }) => void;
   /** Draws the path as this window knows it and asks the server nothing: a page's place while the page is read (RowPageReading). */
   known?: boolean;
@@ -130,8 +142,8 @@ export function TopBarBreadcrumbs({
   const { t } = useTranslation(["topBar", "sidebar"]);
   const router = useRouter();
   const productPages = useProductPages();
-  // A full-page database's piece names the view it opens at, as Notion's path
-  // does (databasePageHref; seen twice 2026-11-25: a row page's database piece
+  // A full-page database's piece names the view it opens at
+  // (databasePageHref: a row page's database piece
   // /p/<database>?v=<the view last chosen there>), its views read as the
   // pointer comes to it where none is chosen yet.
   const userId = productPages?.session?.user.id;
@@ -152,8 +164,8 @@ export function TopBarBreadcrumbs({
   const readView = (pageId: string) => pathPieceIsPage(pageId) && databasePageViewUnknown(pageOf(pageId), userId)
     ? () => { void readDatabasePageViews(productPages?.session, pageOf(pageId)); } : undefined;
   // Where the path goes past the reader's pages — under a database's page —
-  // the server names the rest, as Notion's goes on up through the database
-  // page and its database (seen 2026-11-10).
+  // the server names the rest, up through the database
+  // page and its database.
   const leaves = useMemo(() => {
     const byId = pageMapOf(pages);
     return pathLeavesOwnPages(page, (id) => byId.get(id));
@@ -174,16 +186,10 @@ export function TopBarBreadcrumbs({
   );
 
   // The "…" spreads the pieces it hides out in its place, each titled one
-  // cut to its first letters, as Notion's (seen 2026-11-08,
-  // revealedBreadcrumbLabel); they stay out — through a
+  // cut to its first letters (revealedBreadcrumbLabel); they stay out — through a
   // click elsewhere, Escape and a rename — until another page opens, back
   // to the same page too. Pressed or keyed, the focus goes with the "…" to
-  // the page, and the next Tab goes on to the first piece shown, as Notion's.
-  // Measured after the press only (no script in the page before it), Notion
-  // in Chrome 1440, a page four levels deep: the "…" clicked, "z" typed went
-  // nowhere, the focus on <body>; Tab to the "…" and Enter, no ring anywhere
-  // and the next Tab ringing the first piece shown (2026-11-15, and again in
-  // another tab at another time).
+  // the page, and the next Tab goes on to the first piece shown.
   const [revealedFor, setRevealedFor] = useState<string | null>(null);
   if (revealedFor !== null && revealedFor !== page.id) setRevealedFor(null);
   const revealed = revealedFor === page.id && hidden.length > 0;
@@ -198,11 +204,10 @@ export function TopBarBreadcrumbs({
     before?.blur();
   }, [revealed]);
 
-  // A piece the pointer rests on lists the pages beside its page, as
-  // Notion's: a page of the workspace's own list, or a database a page of it
+  // A piece the pointer rests on lists the pages beside its page:
+  // a page of the workspace's own list, or a database a page of it
   // holds — its piece in the path or opened alone — listing what that page
-  // holds, the database among them (seen 2026-12-07, as a full-page
-  // database's piece lists its page's); not a database page standing in for
+  // holds, the database among them; not a database page standing in for
   // a page.
   const workspacePages = productPages?.pages, held = productPages?.inlineDatabases;
   const hover = useCrumbHover();
@@ -263,8 +268,8 @@ export function TopBarBreadcrumbs({
     router.push(hrefFor(pageId));
   }
 
-  // The last piece, the page's own or an inline database's opened alone, as
-  // Notion's (seen 2026-10-27): on a phone it opens the path as a sheet,
+  // The last piece, the page's own or an inline database's opened alone:
+  // on a phone it opens the path as a sheet,
   // elsewhere the rename popover under it.
   const [pathOpen, setPathOpen] = useState(false);
   // The page's "…" sheet opens the same sheet from its "이동 경로 보기" (pageHeadSheetOptions).
@@ -303,7 +308,7 @@ export function TopBarBreadcrumbs({
           <span className={styles.crumbWrap} data-hidden-crumbs>
             <span className={styles.sep} aria-hidden="true">/</span>
             {/* The pointer on it names how many it hides in the dark tip
-                (its title), and lists no pages, as Notion's (seen 2026-11-08). */}
+                (its title), and lists no pages. */}
             <button
               type="button"
               className={styles.crumb}
@@ -316,7 +321,7 @@ export function TopBarBreadcrumbs({
                 setRevealedFor(page.id);
               }}
             >
-              {/* Three full stops in the path's own words, as Notion's (seen 2026-11-07: 24px, dots on the line). */}
+              {/* Three full stops in the path's own words (24px, dots on the line). */}
               <span aria-hidden="true">...</span>
             </button>
           </span>

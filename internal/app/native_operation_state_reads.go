@@ -22,6 +22,7 @@ func init() {
 		"PUT /admin/apps/settings": appsRead + " (settings). It takes the settings whole: send all of them as read there, " +
 			"with what you change — strictNetwork true puts every app on the server under strict mode.",
 		"PUT /admin/apps/allowlist":              appsRead + " (allowlist).",
+		"POST /admin/server-version/update":      "Read it back in GET /admin/server-version (update: state, version), or with the MCP tool leafen_server_version — after a restart, the version it runs.",
 		"PUT /admin/backups/replication":         backupsRead + " (replication: enabled, state, lastSyncAt).",
 		"PUT /admin/backups/protection/password": backupsRead + " (protection: password, code, opened).",
 		"PUT /admin/backups/standby/auto":        backupsRead + " (standby.autoTakeover), or with the MCP tool leafen_standby.",

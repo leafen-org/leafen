@@ -24,8 +24,7 @@ export { PageVerifiedBadge } from "./PageVerifiedBadge";
 export { PageVerifyControl } from "./PageVerifyControl";
 
 /**
- * A database's verification, read as it opens as its own page (Notion: its
- * "인증 추가" and "인증됨" as a page's), for its header to show.
+ * A database's verification, read as it opens as its own page, for its header to show.
  */
 export function useDatabaseVerification(session: Session | null | undefined, pageId: string, blockId: string | undefined) {
   const [state, setState] = useState<PageVerification | null>(null);
@@ -62,8 +61,7 @@ const VERIFICATION_REFUSED_WAITS_MS = [500, 1_500, 4_000] as const;
 
 /**
  * A database page's verification, read once: its "인증 추가" goes among the
- * head's options between the cover and the layout, as Notion's (seen
- * 2026-10-17), and its badge after its path (RowPageVerifiedMark).
+ * head's options between the cover and the layout, and its badge after its path (RowPageVerifiedMark).
  */
 export function useRowPageVerification(session: Session | null | undefined, rowId: string) {
   const [state, setState] = useState<PageVerification | null>(null);
@@ -71,7 +69,7 @@ export function useRowPageVerification(session: Session | null | undefined, rowI
   const [unanswered, setUnanswered] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // A page refused a moment — one a copy is filling, as a template's
-  // database copied into a page just made from it (2026-11-14) — is read
+  // database copied into a page just made from it — is read
   // again before its read says it failed; one refused while it is known to
   // be held (lib/pageBusy.ts, lib/pageDatabaseCopies.ts) waits for the hold
   // to end, however long, and is read again then.
@@ -165,7 +163,7 @@ export function RowPageVerification({ verification }: { verification: RowPageVer
 
 /**
  * The database page's "인증됨" after its path in its own top bar, as a page's
- * (PageVerifiedBadge); a peek shows none, as Notion's (seen 2026-11-30). One
+ * (PageVerifiedBadge); a peek shows none. One
  * its database's Verification property verifies changes as that value
  * (`values`, rowPageVerificationValues.ts).
  */

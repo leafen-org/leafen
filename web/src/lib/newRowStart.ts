@@ -6,8 +6,8 @@ type NewRowSource = Pick<GraphDataSource, "id" | "sprintStatusPropertyId" | "spr
 
 /**
  * What a row made by hand starts with in a database that starts its rows: a
- * Sprints database's (sprintRows.ts), or a meeting notes database's, as
- * Notion's "+ 새 회의" (seen 2026-11-12): today, the maker's day, in its date —
+ * Sprints database's (sprintRows.ts), or a meeting notes database's ("+ 새
+ * 회의"): today, the maker's day, in its date —
  * the first date property, the one its template made — and the gray calendar
  * the server gives every meeting made there (database_meeting_rows.go).
  * Nothing for another database; the values a view's filter or group gives the

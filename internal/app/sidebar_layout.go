@@ -15,22 +15,21 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A person's sidebar in a workspace, one list without tabs: Notion's
-// sections as its 2026-09 redesign has
-// them (seen 2026-09-29 and 2026-10-01): the order of its sections and, for each,
+// A person's sidebar in a workspace, one list without tabs: its sections —
+// the order of its sections and, for each,
 // how its pages sort (by hand, or by when they were last edited, which
-// Notion starts with), how many it shows (5 to 100, 5 at first; a database
+// it starts with), how many it shows (5 to 100, 5 at first; a database
 // view 5 to 20) and whether it was taken off the sidebar ("섹션 제거"; "최근 항목" starts off it until
 // "섹션 추가" puts it on), and the tabs a person adds beside the home tab
-// (Notion's "탭 추가", seen 2026-10-01), each with a name it may hide and the
+// ("탭 추가"), each with a name it may hide and the
 // sections added or moved to it ("섹션 추가", "탭으로 이동"); a tab holds a
 // section once. A tab may also hold up to ten database views as sections
-// ("데이터베이스 보기", seen 2026-10-01): each names its database's page, data
+// ("데이터베이스 보기"): each names its database's page, data
 // source and view, with a name of its own, whether its rows show their
 // icons, where they open ("다음에서 열기", beside the page at first) and the
-// template a new row starts from (none at first; seen 2026-10-02). A
-// teamspace may be a section of its own too ("섹션 추가 › 팀스페이스 ›", seen
-// 2026-11-11), which the teamspaces section then leaves out. Above its
+// template a new row starts from (none at first). A
+// teamspace may be a section of its own too ("섹션 추가 › 팀스페이스 ›"),
+// which the teamspaces section then leaves out. Above its
 // sections a tab keeps up to ten shortcuts ("단축키 추가"): a new page in a
 // page (or at the top of the private pages), a page, a new database, the
 // settings, the library or the reader's tasks, each with a name of its own,
@@ -48,18 +47,28 @@ const (
 	sidebarFavoriteKeyMaxLength = 160
 )
 
-// sidebarSectionDefaults are a workspace's sections at first, in Notion's
-// order: favorites, the teamspaces, private pages and shared pages, and the
-// recent pages and the developer links, off the sidebar until added. Each
-// shows five, as Notion's recent, private, teamspace and shared pages do
-// (seen 2026-10-07).
+// sidebarSectionDefaults are a workspace's sections at first, in this
+// order: favorites, the teamspaces, shared pages and private pages (the
+// pages others share with a person above their own), and the recent pages
+// and the developer links, off the sidebar until added. Each shows five. A
+// person who keeps a layout of their own keeps its order.
 var sidebarSectionDefaults = []sidebarLayoutSectionWire{
 	{ID: sidebarSectionFavorites, Sort: sidebarSectionSortManual, Limit: sidebarSectionDefaultLimit},
 	{ID: sidebarSectionTeamspaces, Sort: sidebarSectionSortManual, Limit: sidebarSectionDefaultLimit},
-	{ID: sidebarSectionPrivate, Sort: sidebarSectionSortEdited, Limit: sidebarSectionDefaultLimit},
 	{ID: sidebarSectionShared, Sort: sidebarSectionSortEdited, Limit: sidebarSectionDefaultLimit},
+	{ID: sidebarSectionPrivate, Sort: sidebarSectionSortEdited, Limit: sidebarSectionDefaultLimit},
 	{ID: sidebarSectionRecents, Sort: sidebarSectionSortEdited, Limit: sidebarSectionDefaultLimit, Hidden: true},
 	{ID: sidebarSectionDeveloper, Sort: sidebarSectionSortManual, Limit: sidebarSectionDefaultLimit, Hidden: true},
+}
+
+// sidebarShortcutDefaults are the shortcuts a person's list starts with,
+// under Home: a new page at the top of their private pages and the
+// library — the two places a newcomer reaches for first, a press away and
+// named. They are shortcuts like any other: renamed, moved or taken off in
+// "사이드바 사용자 지정", and a layout kept without them stays so.
+var sidebarShortcutDefaults = []sidebarLayoutShortcutWire{
+	{Key: "new-page", Kind: sidebarShortcutNewPage},
+	{Key: "library", Kind: sidebarShortcutLibrary},
 }
 
 var sidebarSectionLimits = map[int]bool{5: true, 10: true, 15: true, 20: true, 50: true, 100: true}
@@ -223,8 +232,8 @@ func validSidebarLayout(layout sidebarLayoutWire) bool {
 				}
 				views++
 			case sidebarSectionTeamspace:
-				// One teamspace's pages ("섹션 추가 › 팀스페이스 ›", Notion's,
-				// seen 2026-11-11), naming the teamspace by its id.
+				// One teamspace's pages ("섹션 추가 › 팀스페이스 ›"), naming the
+				// teamspace by its id.
 				id := section.TeamspaceID
 				if id == "" || len(id) > maxWorkspacePermissionIdentifierLength || strings.TrimSpace(id) != id ||
 					!utf8.ValidString(id) || section.View != nil {
@@ -259,9 +268,9 @@ func validSidebarLayout(layout sidebarLayoutWire) bool {
 		}
 		ordered[id] = true
 	}
-	// The reader's own order of their favorites (Notion's: a new one comes
-	// first, and a drag in the section moves only it there, seen
-	// 2026-11-06), each once: a page's id, or a database's or a form's key.
+	// The reader's own order of their favorites (a new one comes first, and a
+	// drag in the section moves only it there), each once: a page's id, or a
+	// database's or a form's key.
 	favorites := map[string]bool{}
 	for _, key := range layout.FavoriteOrder {
 		if key == "" || len(key) > sidebarFavoriteKeyMaxLength || favorites[key] {
@@ -381,9 +390,8 @@ func completeSidebarLayout(layout sidebarLayoutWire) sidebarLayoutWire {
 				return
 			}
 			views++
-			// A database view lists 5 to 20 of its rows, as Notion's "표시"
-			// offers there; one kept with 50 or 100, as every section once
-			// offered, lists 20.
+			// A database view lists 5 to 20 of its rows, as "표시" offers there; one
+			// kept with 50 or 100, as every section once offered, lists 20.
 			section.Limit = min(section.Limit, sidebarViewRowsLimit)
 		}
 		listed[key] = len(complete.Sections)

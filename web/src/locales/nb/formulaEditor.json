@@ -6,6 +6,7 @@
   "preview": "Forhåndsvisning:",
   "previewSearch": "Søk",
   "pickPreview": "Velg side",
+  "previewSheetTitle": "Forhåndsvis resultatet av en formel på en side",
   "noRows": "Ingen sider å forhåndsvise",
   "syntaxCheck": "Syntaksvalidering",
   "valid": "Gyldig",
@@ -101,7 +102,8 @@
     "workdayCalendar": "«{{calendar}}» er ikke en kalender som {{name}}() kjenner. Leafen har: {{calendars}}.",
     "numberFormat": "Ugyldig tallformat «{{format}}».",
     "unsafePattern": "Regulære uttrykk kan ikke gjenta en gruppe som allerede gjentas, for eksempel (a+)+.",
-    "libraryCall": "Kunne ikke kjøre {{name}}()."
+    "libraryCall": "Kunne ikke kjøre {{name}}().",
+    "cycle": "Denne formelen leser seg selv, så den kan ikke regne ut en verdi."
   },
   "operators": {
     "plus": "Legger sammen to verdier.",

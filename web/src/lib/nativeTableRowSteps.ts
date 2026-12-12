@@ -2,34 +2,26 @@ import type { ProductStatusSink } from "@/lib/productStatus";
 import type { Dispatch, SetStateAction } from "react";
 import { i18next } from "@/i18n";
 import type { ContentGraph, GraphDataSource, GraphOperation, GraphRow } from "@/contentGraph";
-import { readDatabaseRowPage } from "@/databaseRowPageApi";
-import { duplicateRowAsRead } from "@/lib/rowActionAsRead";
 import { newId } from "@/lib/ids";
-import { LocalizedError } from "@/lib/settingsErrors";
-import { ROWS_COPIED_EVENT, copyPositions, rowOrderWithCopies, viewKeepsOwnRowOrder, viewOrderIds } from "@/components/database/viewRowOrder";
 import { graphPositionBetween } from "@/lib/graphPosition";
-import { graphOperationsAuthorityPageId } from "@/lib/nativeGraphAuthority";
 import type { NativeTableProductAdapter, ValueChange } from "@/lib/nativeTableProductAdapter";
 import type { Session } from "@/types";
 import { newRowStart } from "@/lib/newRowStart";
 import { holdRowsGone, rowsDrawn, rowsHolderPage, withoutRows, withRowsAsDrawn } from "@/lib/rowsShownAtPress";
 import { sendRowTrash } from "@/lib/rowTrashKept";
 import type { PageGraphStore } from "@/lib/pageGraphStore";
-import { rowCopiesHere, rowCopyIds } from "@/lib/rowCopiesHere";
-import { copiesOnTheirWay, withCopiesOnTheirWay } from "@/lib/copiesOnTheirWay";
 import { makeRowHere } from "@/lib/rowMadeHere";
 import { sameCell } from "@/lib/valueSteps";
 import { storedTimeZone, writtenDateRange } from "@/components/database/dateUtils";
 import { spliceItems } from "@/lib/rowsReplaced";
-import { keptViewRows, saveViewShown, viewOrderStepWrite, viewShown, type ViewOrderStep } from "@/lib/nativeRowMoveSteps";
+import { saveViewShown, viewOrderStepWrite, type ViewOrderStep } from "@/lib/nativeRowMoveSteps";
+import { createTableRowCopies } from "@/lib/nativeTableRowCopies";
 import { chooseAsAtUndo, chooseStepRows, keepChoiceForRedo } from "@/lib/stepRowChoice";
-import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 /**
  * A step of rows: one made, which ⌘Z sends to the trash when it still holds
  * the values it was made with, or rows trashed, which it brings back. A title
- * typed into a new row is a step of its own, taken back first (Notion's,
- * seen 2026-10-21).
+ * typed into a new row is a step of its own, taken back first.
  */
 /**
  * Rows a step made, trashed, copied or took away as made (`drawn`); a copy's
@@ -55,7 +47,7 @@ export type TableRowSteps = Pick<NativeTableProductAdapter, "createRow" | "publi
 type MakeRows = (source: GraphDataSource, parentId: string | null, afterRowId: string | null, seeds: Readonly<Record<string, unknown>>,
   rows: readonly GraphRow["values"][], subitemPair?: { parentPropertyId: string; childrenPropertyId: string }) => { rows: GraphRow[]; saved: Promise<boolean> };
 
-type RowStepOptions = {
+export type RowStepOptions = {
   graph: ContentGraph;
   pageId: string | null;
   /** Saves the table's writes on the pages that hold them (nativeTableProductAdapter persist). */
@@ -68,8 +60,6 @@ type RowStepOptions = {
   recordRows?: RecordRows;
   /** The open page's graph store, where a step's rows show ahead of the server (holdRowsGone). */
   store?: PageGraphStore | null;
-  /** Reads a page from the server once every write made here to it is saved (nativeTableProductAdapter). */
-  readAfterWrites?<Value>(pageId: string, read: () => Promise<Value | null>): Promise<Value | null>;
 };
 
 /** Records a step of rows as it shows; what it gives takes the step out again (the save refused). */
@@ -81,8 +71,8 @@ export const rowMadeStepKey = (rowId: string) => `rows/made/${rowId}`;
 /**
  * A row made where it shows is a step of the page's ⌘Z from the press that
  * made it, before what is typed into it next — a title typed at once is
- * taken back first, then the row, as Notion's table, board, list and
- * gallery (seen 2026-11-14); recorded at the server's answer, it came after
+ * taken back first, then the row, in a table, board, list and gallery
+ * alike; recorded at the server's answer, it came after
  * the title's step, so the first ⌘Z found the row changed and did nothing
  * and the row was never taken away. The server refusing the row takes the
  * step out again.
@@ -151,7 +141,7 @@ const drawnWhenTrashed = new WeakMap<RowStep, readonly GraphRow[]>();
 // then ⌘⇧Z at once, the step landing as it is taken) lets it go, the rows shown one way at a time.
 const stepHolds = new WeakMap<RowStep, () => void>();
 
-export function createTableRowSteps({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows, store, readAfterWrites }: RowStepOptions): TableRowSteps {
+export function createTableRowSteps({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows, store }: RowStepOptions): TableRowSteps {
   // A step's rows leave for the trash, or come back as drawn, at the press,
   // shown so over every read of the page meanwhile (holdRowsGone); their
   // row pages are written behind, each read first — one already where the
@@ -217,10 +207,9 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
     }
     // ⌘Z brings back a row taken away as made, as it was drawn, its title cell
     // chosen; ⌘⇧Z takes it away again, the choice left on its line
-    // (useChosenCellOutlivesRow) — Notion's (seen 2026-11-14). It goes with
-    // the values people set and the ID number it was given, which it keeps
-    // as Notion's (3 however often it comes back, seen 2026-11-14), the
-    // server working out its others.
+    // (useChosenCellOutlivesRow). It goes with the values people set and the
+    // ID number it was given, which it keeps (3 however often it comes back),
+    // the server working out its others.
     if (step.kind === "discarded") {
       const drawn = step.drawn ?? [];
       setGraph(forward ? withoutRows(new Set(step.rowIds)) : withRowsAsDrawn(drawn));
@@ -229,12 +218,12 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
         : drawn.map(({ id, dataSourceId, subitemParentId, position, values }) => ({ kind: "upsertRow" as const,
           row: { id, dataSourceId, subitemParentId, position, values: valuesWritten(values) } })));
     }
-    // ⌘Z takes copies away and chooses their rows again; ⌘⇧Z brings them back (Notion's, seen 2026-11-06),
+    // ⌘Z takes copies away and chooses their rows again; ⌘⇧Z brings them back,
     // chosen as the views were at that ⌘Z — the copies, unless a press let them go since (stepRowChoice.ts).
     // The view's order the copies were written into goes back and comes again
     // with them, shown at the press: in a grouped view no row of which was
-    // placed, ⌘D wrote the group's rows down first, and Notion's ⌘Z took that
-    // back with the copy (seen 2026-11-24 in two tabs).
+    // placed, ⌘D wrote the group's rows down first, and ⌘Z takes that back
+    // with the copy.
     if (step.kind === "copied") {
       const view = step.view && viewOrderStepWrite(graph, step.view, forward);
       if (view) void saveViewShown({ graph, pageId, persist, setGraph }, view).catch(() => false);
@@ -244,7 +233,7 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
       if (!forward && step.from?.length) chooseStepRows(step.from);
       return moved;
     }
-    // A row made again with ⌘⇧Z is chosen as it shows (Notion's timeline, seen 2026-11-15).
+    // A row made again with ⌘⇧Z is chosen as it shows.
     if (forward) return moveRows(step, step.rowIds, false, () => chooseStepRows(step.rowIds));
     const shown = graph.rows.find(({ id }) => id === step.rowIds[0]);
     const made = step.made ?? {};
@@ -321,7 +310,7 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
         position: graphPositionBetween(beforePosition, afterPosition),
         values: given,
       };
-      // A row comes at once, as Notion's, its title typed where it shows or
+      // A row comes at once, its title typed where it shows or
       // its page open: it is made on this device first and goes out behind
       // (rowMadeHere.ts), so what is typed next goes in however long the
       // server takes (2026-11-05: on a network that stopped a row waited six
@@ -332,9 +321,8 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
       const { saved, pageReady } = makeRowHere(row, session?.user.id, () => persist([{ kind: "upsertRow", row }]),
         () => setGraph((current) => ({ ...current, rows: current.rows.filter((candidate) => candidate.id !== row.id) })));
       // A row made where it shows is a step of the page's ⌘Z (recordRowMade); one whose page
-      // opens as it is made ("새로 만들기") is not, as Notion's (seen
-      // 2026-11-07: ⌘Z after closing that page kept the row, and took a row
-      // typed in under the table away).
+      // opens as it is made ("새로 만들기") is not (⌘Z after closing that page
+      // keeps the row, and takes a row typed in under the table away).
       if (!opensPage) recordRowMade(recordRows, row, saved);
       // A page opening next opens from what is kept here.
       if (opensPage) await pageReady;
@@ -378,7 +366,7 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
       if (deleted && isCurrent()) setMessage(i18next.t("databaseView:status.deleted"));
     },
     // A row "+ 새 페이지" made, left with Escape before anything was written in its title, goes at
-    // once and leaves no page (freshRows.ts), as Notion's (seen 2026-11-14); refused, it is back.
+    // once and leaves no page (freshRows.ts); refused, it is back.
     // Its step is the page's from the press, so a ⌘Z pressed before the server has taken it away finds it, its
     // writes going after the removal's; refused, the step goes.
     async discardRow(rowId) {
@@ -388,109 +376,6 @@ export function createTableRowSteps({ graph, pageId, persist, rereadGraph, sessi
       const drop = recordRows?.({ key: `rows/discarded/${rowId}`, kind: "discarded", rowIds: [rowId], drawn });
       if (!await persist([{ kind: "deleteRow", rowDeletion: { id: rowId } }])) { setGraph(withRowsAsDrawn(drawn)); drop?.(); }
     },
-    async duplicateRows(rowIds, isCurrent, inView, place) {
-      // Each selected item is duplicated by the server with its sub-items
-      // and page content, in the order given, once for each time it is
-      // given (a row chosen on two lines of a grouped view, copiesPlace); an
-      // item under another selected item comes along with it.
-      const selected = new Set(rowIds);
-      const byId = new Map(graph.rows.map((row) => [row.id, row]));
-      const underSelected = (row: GraphRow) => {
-        for (let parent = row.subitemParentId; parent; parent = byId.get(parent)?.subitemParentId ?? null) {
-          if (selected.has(parent)) return true;
-        }
-        return false;
-      };
-      const roots = rowIds.flatMap((id) => byId.get(id) ?? []).filter((row) => !underSelected(row));
-      if (!roots.length || !session || !pageId || !rereadGraph) return [];
-      // The copies go together after the last row, or where `place` puts
-      // them in the order shown, as Notion's (seen 2026-11-08): in the view's
-      // own order as saved (not a person's own sort or search over it), or,
-      // in a view showing the database's one order, by their positions there.
-      const saved = inView && (viewShown(graph, inView.id) ?? inView);
-      const keepsOrder = Boolean(saved && viewKeepsOwnRowOrder(saved.config));
-      const positions = saved && !keepsOrder && roots.length > 1
-        ? copyPositions(graph.rows.filter(({ dataSourceId }) => dataSourceId === roots[0]!.dataSourceId), roots.length, roots.at(-1)!.id, place) : null;
-      const requests = roots.map(() => newId());
-      const ordered = (copyIds: readonly string[]) => {
-        // The view's own database's rows: a page holding more than one keeps the others' out of its order.
-        const kept = viewOrderIds(keptViewRows(saved!.id) ?? graph.rows.filter(({ dataSourceId }) => dataSourceId === saved!.dataSourceId), saved!.config);
-        const rowOrder = rowOrderWithCopies(kept, copyIds, place, roots.at(-1)!.id,
-          Array.isArray(saved!.config.rowOrder) && saved!.config.rowOrder.length === 0);
-        return { ...saved!, config: { ...saved!.config, rowOrder } };
-      };
-      // The copies show at the press, in their places and chosen, under the
-      // IDs the server gives them (rowCopiesHere.ts), on their way until the
-      // server has made them behind (copiesOnTheirWay.ts); a view keeping its
-      // own order places them as they show (a press answers on the next frame —
-      // they came 645–737 ms after it).
-      let targets: ReadonlyMap<string, string>[];
-      try {
-        targets = await Promise.all(roots.map((row, index) => rowCopyIds(session.user.id, graph.rows, row.id, requests[index]!)));
-      } catch (error) {
-        throw new LocalizedError(heldRefusalReason(error) || i18next.t("rowMenu:toast.couldntDuplicatePage"), { cause: error });
-      }
-      const copies = roots.map((row, index) => targets[index]!.get(row.id)!);
-      const now = new Date().toISOString();
-      const drawn = roots.flatMap((row, index) => rowCopiesHere(graph.rows, targets[index]!, row.id, positions?.[index] || undefined, session.user.id, now));
-      const answered = copiesOnTheirWay(drawn);
-      setGraph(withCopiesOnTheirWay);
-      const placedView = keepsOrder ? ordered(copies) : null;
-      const viewWrites = { graph, pageId, persist, setGraph };
-      const placed = placedView ? saveViewShown(viewWrites, placedView).catch(() => false) : Promise.resolve(false);
-      const from = roots.map(({ id }) => id);
-      // The order written with the copies is of their step (stepRows).
-      const orderStep = placedView ? { id: placedView.id, rowIds: copies, before: (saved!.config.rowOrder as unknown[]).map(String),
-        after: (placedView.config.rowOrder as unknown[]).map(String) } : undefined;
-      const drop = recordRows?.({ key: `rows/copied/${newId()}`, kind: "copied", rowIds: copies, from, ...(orderStep ? { view: orderStep } : {}) });
-      window.dispatchEvent(new CustomEvent(ROWS_COPIED_EVENT, { detail: { from, copies } }));
-      void (async () => {
-        const made: string[] = [];
-        try {
-          // The view's order is written before any copy is asked for.
-          const placedFirst = await placed;
-          for (const [index, row] of roots.entries()) {
-            // The server copies the row as it holds it: what this device has
-            // still to send of it (a name typed just before, a row made just
-            // now) is sent first, whichever way the copy was asked for — ⌘D,
-            // the selection bar, a row's or card's menu (2026-11-19: at a 5 s
-            // round trip a name typed right before ⌘D was not in the copy).
-            // Refused as the row changed since this read, it is read the same way again and sent again (rowActionAsRead.ts).
-            const read = () => readDatabaseRowPage(session, row.id, { limit: 1 });
-            const holder = graphOperationsAuthorityPageId(graph, pageId, [{ kind: "upsertRow", row }]);
-            const readSaved = async () => (readAfterWrites && holder ? await readAfterWrites(holder, read) : await read())?.row.authorityRevision ?? null;
-            const revision = await readSaved();
-            if (revision === null) throw new Error("The row to copy wasn't read.");
-            made.push((await duplicateRowAsRead(session, row.id, {
-              requestId: requests[index]!, expectedAuthorityRevision: revision,
-              ...(positions?.[index] ? { position: positions[index] } : {}),
-            }, undefined, readSaved)).rowId);
-            answered(targets[index]!.values());
-          }
-          // Placed after they came where placing them ahead didn't take.
-          if (keepsOrder && (!placedFirst || made.some((copy, index) => copy !== copies[index]))) {
-            const view = ordered(made);
-            if (orderStep) Object.assign(orderStep, { rowIds: made, after: (view.config.rowOrder as unknown[]).map(String) });
-            await saveViewShown(viewWrites, view);
-          }
-          if (isCurrent()) setMessage(i18next.t("databaseView:status.duplicated"));
-        } catch {
-          // The rows are copied all or none: refused, the copies leave at
-          // once, their rows chosen again in their place, and their step
-          // leaves ⌘Z; those made go to the trash and the view's order lets
-          // them go; the failure reads as one row's does.
-          window.dispatchEvent(new CustomEvent(ROWS_COPIED_EVENT, { detail: { from: copies, copies: from } }));
-          answered();
-          setGraph(withoutRows(new Set(drawn.map(({ id }) => id))));
-          drop?.();
-          setMessage(i18next.t("rowMenu:toast.couldntDuplicatePage"), "error");
-          if (made.length) await sendRowTrash(session, made, true, { pageId: rowsHolderPage(graph, roots, pageId) }).catch(() => undefined);
-          if (await placed) await saveViewShown(viewWrites, saved!).catch(() => false);
-        } finally {
-          await rereadGraph(pageId).catch(() => false);
-        }
-      })();
-      return copies;
-    },
+    ...createTableRowCopies({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows }),
   };
 }

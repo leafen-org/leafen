@@ -5,8 +5,7 @@ import type { SetPageIconAutomationAction } from "@/lib/types";
 import styles from "./automationPageIconField.module.css";
 
 /**
- * "페이지 아이콘 설정"'s one line, as Notion's card (seen 2026-11-21 in a database's automation and a button
- * property, Chrome 1440 dark, two tabs at different times): "아이콘" and Notion's "아이콘 추가" button
+ * "페이지 아이콘 설정"'s one line: "아이콘" and the "아이콘 추가" button
  * (IconChoiceButton). "제거" leaves the step asking for an icon again; what it lacks shows in its card's mark alone,
  * its words staying as they are.
  */

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { AdministratorSettings } from "@/administratorWire.generated";
 import styles from "./BackupFailureNotice.module.css";
+import { BandWords } from "./BandWords";
 
 /**
  * A security release the server's daily check found, told to its
@@ -18,7 +19,7 @@ export function useSecurityUpdateNotice(settings: AdministratorSettings | null, 
   const text = t(settings?.updates.upgradeRuns === "app" ? "updates.securityBandApp" : "updates.securityBand", { version: shown });
   return (
     <div className={styles.suggestion} role="status" data-security-update-notice>
-      <span className={styles.text} title={text}>{text}</span>
+      <BandWords text={text} />
       <button type="button" className={styles.suggestionAction} onClick={openUpdates}>{t("updates.securityBandOpen")}</button>
     </div>
   );

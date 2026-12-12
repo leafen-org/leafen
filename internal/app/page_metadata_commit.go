@@ -127,7 +127,7 @@ func commitPageMetadata(
 	apply(page, editedAt)
 	lockOnly := pageMetadataLockOnly(fieldsBefore, page.FieldsData())
 	// Into the trash or back is the updates' own line (workspace_activity_page.go),
-	// not an edit the page's history keeps, as Notion lists neither as an edit.
+	// not an edit the page's history keeps.
 	trashOnly := pageMetadataTrashOnly(fieldsBefore, page.FieldsData())
 	page.Set("revision", page.GetInt("revision")+1)
 	page.Set("cursor", nextCursor)

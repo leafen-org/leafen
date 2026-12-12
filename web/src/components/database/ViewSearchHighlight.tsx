@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { foldViewSearchText, viewSearchTextRanges } from "@/lib/viewSearchText";
+import type { GraphViewType } from "@/contentGraph";
 
 const NAME = "leafen-view-search";
 const found = new Map<symbol, Range[]>();
@@ -39,18 +40,20 @@ function rangesIn(root: Element, query: string): Range[] {
 }
 
 /**
- * A view's search paints what it found in the rows' titles, as Notion's
- * (seen 2026-11-03: rgba(255, 205, 56, 0.4) under the matched letters),
- * without touching the titles themselves; the letters as written, accents
- * aside as the search finds them (viewSearchTextRanges, seen 2026-11-16).
+ * A table view's search paints what it found in its rows' titles, without
+ * touching the titles themselves; the letters as written, accents aside
+ * as the search finds them (viewSearchTextRanges). The other views' cards
+ * and rows (a board's, a gallery's, a list's) keep their titles as drawn:
+ * the ones the search leaves are what it found.
  */
-export function ViewSearchHighlight({ query, children }: { query: string; children: ReactNode }) {
+export function ViewSearchHighlight({ query, viewType, children }: { query: string; viewType: GraphViewType; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
+  const paints = viewType === "table";
   useEffect(() => {
     const root = ref.current;
     const key = Symbol(NAME);
     const needle = query.trim();
-    if (!root || !foldViewSearchText(needle) || typeof MutationObserver === "undefined") return undefined;
+    if (!paints || !root || !foldViewSearchText(needle) || typeof MutationObserver === "undefined") return undefined;
     let frame = 0;
     const collect = () => {
       frame = 0;
@@ -66,6 +69,6 @@ export function ViewSearchHighlight({ query, children }: { query: string; childr
       found.delete(key);
       publish();
     };
-  }, [query]);
+  }, [query, paints]);
   return <div ref={ref} style={{ display: "contents" }}>{children}</div>;
 }

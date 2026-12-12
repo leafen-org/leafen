@@ -80,19 +80,21 @@ var notionMigrationVerifyText = map[string]map[string]string{
 		"kind:rows": "행", "kind:templates": "템플릿", "kind:view": "보기", "kind:linked_view": "연결된 보기", "kind:relation": "관계",
 		"kind:cell": "칸", "kind:column": "나눈 대상의 열", "setting:empty_in_notion": "Notion에서는 빈 칸",
 		"setting:one_way": "한쪽만 이어짐", "setting:computed": "계산된 값(수식·롤업)", "setting:count": "개수", "setting:missing": "만들어지지 않음", "setting:columns": "보이는 열", "setting:widths": "열 너비",
-		"setting:sorts": "정렬", "setting:filter": "필터 조건", "setting:group": "그룹",
+		"setting:sorts": "정렬", "setting:filter": "필터 조건", "setting:group": "그룹", "setting:other": "그 밖의 보기 설정",
 		"reason:changed_meanwhile":    "리펜에서 휴지통으로 옮겨지거나 지워졌습니다",
 		"reason:not_made":             "만들어지지 않았습니다",
 		"reason:property_not_brought": "옮기지 않은 속성을 가리킵니다(계획에서 보고서로 보냈거나 리펜에 없는 유형)",
 		"reason:unexplained":          "까닭을 아직 모릅니다",
 		"reason:plan_changed":         "계획이 바꾼 것입니다 — 계획이 바꾼 속성(유형, 옵션 이름, 글로 남김, 보고서로 보냄, 다른 관계로 모음, 다른 관계를 모아 받는 관계, 합친 대상과 같이 쓰는 열)을 읽거나, 계획이 다른 속성의 행을 함께 담게 한 양방향 관계의 반대편입니다",
 		"reason:leafen_only":          "리펜에만 값이 있습니다(리펜에서 넣은 값이거나, Notion에서 비운 칸을 따라 비우지 않던 이전 버전의 실행이 남긴 값)",
-		"left:page":                   "페이지 너비·글꼴 %d", "left:rows": "행 페이지 너비·글꼴 %d", "left:database": "행 페이지 레이아웃 %d",
+		"left:page":                   "페이지 너비·글꼴 %d", "left:database_page": "전체 페이지 데이터베이스 너비·글꼴 %d", "left:rows": "행 페이지 너비·글꼴 %d", "left:database": "행 페이지 레이아웃 %d",
 		"left:board": "보드 열 %d", "left:form": "폼 질문·응답 받기 %d", "left:row_order": "손으로 정한 행 순서 %d",
 		"left:template": "템플릿 너비·글꼴 %d", "left:groups": "보기 그룹 %d", "left:wrap": "표 줄바꿈 %d",
 		"left:view_template": "보기에만 정한 기본 템플릿 %d", "left:group_calculation": "보드 그룹 머리 계산 %d",
-		"left:calculations": "표·타임라인 바닥 계산 %d",
-		"untitled":          "제목 없음",
+		"left:calculations":      "표·타임라인 바닥 계산 %d",
+		"left:wrap+calculations": "표 줄바꿈·바닥 계산 %d",
+		"untitled":               "제목 없음",
+		"dropped":                " — Notion에 있고 오지 않은 것: %s",
 	},
 	accountLanguageEn: {
 		"title": "Checked against Notion", "checked": "Compared with what was read from Notion: %d rows, %d templates, %d database views, %d linked views in pages and row pages.",
@@ -103,19 +105,21 @@ var notionMigrationVerifyText = map[string]map[string]string{
 		"kind:rows": "rows", "kind:templates": "templates", "kind:view": "view", "kind:linked_view": "linked view", "kind:relation": "relation",
 		"kind:cell": "cell", "kind:column": "column in a split’s target", "setting:empty_in_notion": "empty in Notion",
 		"setting:one_way": "one way only", "setting:computed": "computed value (formula or rollup)", "setting:count": "count", "setting:missing": "not made", "setting:columns": "shown columns", "setting:widths": "column widths",
-		"setting:sorts": "sorts", "setting:filter": "filter conditions", "setting:group": "group",
+		"setting:sorts": "sorts", "setting:filter": "filter conditions", "setting:group": "group", "setting:other": "other view settings",
 		"reason:changed_meanwhile":    "moved to the trash or deleted in Leafen",
 		"reason:not_made":             "not made",
 		"reason:property_not_brought": "names a property that didn’t come (sent to the report by the plan, or of a type Leafen has none for)",
 		"reason:unexplained":          "no known reason yet",
 		"reason:plan_changed":         "the plan’s doing — it reads a property the plan changes (its type, option names, kept as text, sent to the report, a relation gathered into another or one others are gathered into, or a column shared with the merge target), or it is the other side of a two-way relation the plan has also hold another property’s rows",
 		"reason:leafen_only":          "only Leafen holds a value (put there in Leafen, or left by a run of an earlier version that didn’t empty what Notion emptied)",
-		"left:page":                   "pages’ width and font %d", "left:rows": "row pages’ width and font %d", "left:database": "row page layouts %d",
+		"left:page":                   "pages’ width and font %d", "left:database_page": "full-page databases’ width and font %d", "left:rows": "row pages’ width and font %d", "left:database": "row page layouts %d",
 		"left:board": "board columns %d", "left:form": "form questions and who may answer %d", "left:row_order": "rows’ hand order %d",
 		"left:template": "templates’ width and font %d", "left:groups": "view groups %d", "left:wrap": "tables’ wrap %d",
 		"left:view_template": "views’ own default templates %d", "left:group_calculation": "board group heads’ calculation %d",
-		"left:calculations": "table and timeline foot calculations %d",
-		"untitled":          "Untitled",
+		"left:calculations":      "table and timeline foot calculations %d",
+		"left:wrap+calculations": "tables’ wrap and foot calculations %d",
+		"untitled":               "Untitled",
+		"dropped":                " — in Notion and didn’t come: %s",
 	},
 }
 
@@ -141,9 +145,24 @@ func notionMigrationVerifyGroups(verify *notionMigrationVerify, language, tool s
 	for _, difference := range verify.Remaining {
 		title := cmpOr(strings.TrimSpace(difference.Title), text["untitled"])
 		key := notionMigrationVerifyGroupKey(difference.Kind, difference.Setting, difference.Reason)
-		grouping.add(key, fmt.Sprintf(text["item"], title, cmpOr(difference.Notion, "-"), cmpOr(difference.Leafen, "-")), 1)
+		// What of Notion's setting didn't come, as the person reads it and
+		// as Notion gives it (notion_import_view_dropped.go), its first part
+		// followed by … where it was shortened.
+		dropped := []string{}
+		for _, part := range difference.Dropped {
+			notion := part.Notion
+			if part.Cut {
+				notion += " …"
+			}
+			dropped = append(dropped, strings.TrimSpace(part.Say+" ("+notion+")"))
+		}
+		said := ""
+		if len(dropped) > 0 {
+			said = fmt.Sprintf(text["dropped"], strings.Join(dropped, "; "))
+		}
+		grouping.add(key, fmt.Sprintf(text["item"], title, cmpOr(difference.Notion, "-"), cmpOr(difference.Leafen, "-"))+said, 1)
 		lines[key] = fmt.Sprintf(text["line"], title, text["kind:"+difference.Kind], text["setting:"+difference.Setting],
-			cmpOr(difference.Notion, "-"), cmpOr(difference.Leafen, "-"), why(difference.Reason))
+			cmpOr(difference.Notion, "-"), cmpOr(difference.Leafen, "-"), why(difference.Reason)) + said
 	}
 	keys := []string{}
 	for _, counted := range verify.RemainingGroups {

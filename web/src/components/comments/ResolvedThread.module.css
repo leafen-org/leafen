@@ -4,8 +4,7 @@
   gap: 2px;
 }
 
-/* The card in a thread's own view, as Notion's (seen 2026-11-25 at 1440,
-   dpr 2): across the view's body 12px in from either side, 8px under the
+/* The card in a thread's own view: across the view's body 12px in from either side, 8px under the
    last reply and 24px over the view's end; a 1px line in the view's own line
    colour, 16px round, 16px in and 20px under; its words and button centred,
    12px apart — "해결된 토론" in 16px words over a 14px line in the secondary

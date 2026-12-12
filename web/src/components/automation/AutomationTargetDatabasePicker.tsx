@@ -2,7 +2,7 @@ import { PageIconGlyph, type PageIconSource } from "@/components/page/PageIcon";
 import { pagesByIdOf } from "@/lib/pageIndex";
 "use client";
 
-import { useContext, useEffect, useMemo, useRef, useState } from "react";
+import { useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowUpRightIcon, CheckIcon, ChevronDown, DatabaseCylinderIcon, DotsHorizontal } from "@/icons/leafen";
 import { WarningFillIcon } from "@/icons/leafen/automationIcons";
@@ -19,26 +19,46 @@ import styles from "./automationActionEditor.module.css";
 import chipStyles from "./automationHeadChip.module.css";
 import menuStyles from "./automationTargetMenu.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
+import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { PhoneSheetMenu, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { AutomationPhoneSheets } from "./AutomationActionMenus";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
 import type { DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 import { AutomationAddedPageOptions, AutomationAddedPageWords, addedPagesShown, useAutomationDatabaseTitle } from "./AutomationAddedPageChoices";
 import { AutomationStepMark } from "./AutomationStepMark";
+import { AutomationTargetSearch } from "./AutomationTargetSearch";
 import type { AutomationAddedPage } from "./automationStepResults";
 
-// As Notion's (seen 2026-11-11 with over a hundred sources): five, or a
+// Five, or a
 // search's first twenty, then "⋯ N개 더 보기" naming the twenty more a press
 // shows, or the fewer left.
 const SHOWN_AT_FIRST = 5, SEARCH_SHOWN_AT_FIRST = 20, SHOWN_MORE = 20;
 const SEARCH_DELAY = 150;
+// Its side is chosen by the height its list has as it opens, while its sources are read (about 290), not
+// by the rows shown before the search answers: those fit under a chip low in the window, and the list then grew there
+// cut to one row, or turned over as its pointer came.
+const SIDE_BY = 290;
 
 type Option = { id: string; title: string; pageId?: string; sourceTitles?: DatabaseSourceTitle[]; databaseTitle?: string; icon?: PageIconSource };
 
+const named = (needle: string) => (option: { title: string }) => !needle || option.title.toLowerCase().includes(needle);
+
 /**
- * Where an action adds or edits pages, as Notion's: a search of the
+ * A search's answer laid over the rows already shown for the words typed: those it holds again keep their
+ * places, the rest of it coming after them, so an answer landing as a row is pressed moves no row from under
+ * the pointer.
+ */
+function keepingPlaces(shown: readonly RelationDatabaseOption[], answer: readonly RelationDatabaseOption[]) {
+  const answered = new Map(answer.map((option) => [option.id, option]));
+  const kept = shown.flatMap((option) => answered.get(option.id) ?? []);
+  const keptIds = new Set(kept.map(({ id }) => id));
+  return [...kept, ...answer.filter(({ id }) => !keptIds.has(id))];
+}
+
+/**
+ * Where an action adds or edits pages: a search of the
  * workspace's databases, each under the path of the page holding it, the
- * first five shown, twenty more a press (seen 2026-10-10, 2026-11-11), from
+ * first five shown, twenty more a press, from
  * the hundred read at once (EXISTING_COUNTED) or all a search finds.
  */
 export function AutomationTargetDatabasePicker({ number, value, warnEmpty = false, invalidTip, databases, targets, search, onChange, thisPage, steps }: {
@@ -56,8 +76,8 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
   search?: (query: string, signal: AbortSignal, upTo?: number) => Promise<RelationDatabaseOption[]>;
   onChange: (databaseId: string) => void;
   /**
-   * A button's edit may aim at its own row: above the data sources, as Notion's (seen 2026-11-04), "이 페이지";
-   * an automation's archive at the page that set it off, labelled "페이지 실행" (seen 2026-11-15).
+   * A button's edit may aim at its own row: above the data sources, "이 페이지";
+   * an automation's archive at the page that set it off, labelled "페이지 실행".
    */
   thisPage?: { chosen: boolean; onPick(): void; label?: string };
   /** An edit may aim at the page an earlier step adds, "❶ 페이지 추가됨", listed with "이 페이지" (automationStepResults.ts). */
@@ -69,16 +89,22 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  // The last answer and the words it answered: until the answer to the words now typed comes, its rows
+  // that don't name them are left out at once.
   const [found, setFound] = useState<RelationDatabaseOption[]>([]);
+  const [foundFor, setFoundFor] = useState("");
   const [searched, setSearched] = useState(false);
   const [shownCount, setShownCount] = useState(SHOWN_AT_FIRST);
   useEffect(() => {
     if (!open || !search) return;
     const controller = new AbortController();
+    const words = query.trim(), needle = words.toLowerCase();
     const timer = window.setTimeout(() => {
-      search(query.trim(), controller.signal, EXISTING_COUNTED).then(
-        result => { if (!controller.signal.aborted) { setFound(result); setSearched(true); } },
-        () => { if (!controller.signal.aborted) { setFound([]); setSearched(true); } },
+      search(words, controller.signal, EXISTING_COUNTED).then(
+        result => { if (!controller.signal.aborted) {
+          setFound(before => keepingPlaces(before.filter(named(needle)), result)); setFoundFor(needle); setSearched(true);
+        } },
+        () => { if (!controller.signal.aborted) { setFound([]); setFoundFor(needle); setSearched(true); } },
       );
     }, SEARCH_DELAY);
     return () => { controller.abort(); window.clearTimeout(timer); };
@@ -87,16 +113,17 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
   const thisPageLabel = thisPage?.label ?? t("openTargetThisPage");
   const options = useMemo(() => {
     const needle = query.trim().toLowerCase();
+    const answered = foundFor === needle ? found : found.filter(named(needle));
     const seen = new Set<string>();
     const local: Option[] = databases.filter(database => !needle || database.title.toLowerCase().includes(needle))
-      // A database here shows its path too, as Notion's list does (seen 2026-11-03): the page holding it.
-      .map(database => { const twin = found.find(item => item.id === database.id);
+      // A database here shows its path too: the page holding it.
+      .map(database => { const twin = answered.find(item => item.id === database.id);
         return { id: database.id, title: database.title,
           pageId: twin?.pageId ?? (pagesById[database.id] ? database.id : database.parentId ?? undefined),
           sourceTitles: twin?.sourceTitles, databaseTitle: twin?.databaseTitle,
           icon: { icon: database.icon ?? "", iconType: database.iconType } }; });
-    return [...local, ...found].filter(option => !seen.has(option.id) && Boolean(seen.add(option.id)));
-  }, [databases, found, pagesById, query]);
+    return [...local, ...answered].filter(option => !seen.has(option.id) && Boolean(seen.add(option.id)));
+  }, [databases, found, foundFor, pagesById, query]);
   const local = databases.find(database => database.id === value);
   const target = targets[value];
   const databaseTitle = useAutomationDatabaseTitle(databases, targets);
@@ -109,11 +136,37 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
       : target ? pageNames.title({ title: target.title, kind: "database" })
         : unavailable ? t("automationTargetUnavailable") : "…";
   const invalid = (warnEmpty && !value) || unavailable;
-  const close = () => { setOpen(false); setQuery(""); setShownCount(SHOWN_AT_FIRST); setSearched(false); };
+  const close = () => { setOpen(false); setQuery(""); setShownCount(SHOWN_AT_FIRST); setSearched(false); setFound([]); setFoundFor(""); setLit(0); };
+  // "없음" waits for the answer to the words typed now, which may find more than the names already shown.
+  const answeredNow = searched && foundFor === query.trim().toLowerCase();
   const shown = options.slice(0, shownCount);
   const phone = useContext(AutomationPhoneSheets);
-  const typed = (words: string) => { setQuery(words); setShownCount(words.trim() ? SEARCH_SHOWN_AT_FIRST : SHOWN_AT_FIRST); };
-  // A source's mark: 16px on the desktop's list, 24 on a phone's, as Notion's (seen 2026-11-16 on an A90 at 411).
+  const typed = (words: string) => { setQuery(words); setShownCount(words.trim() ? SEARCH_SHOWN_AT_FIRST : SHOWN_AT_FIRST); setLit(0); };
+  // One row is lit: the first as it opens and as the
+  // search changes, then the one the pointer or ↑↓ is on; Enter picks it, the search keeping the focus.
+  const [lit, setLit] = useState(0);
+  const thisPageShown = Boolean(thisPage) && (!query.trim() || thisPageLabel.toLowerCase().includes(query.trim().toLowerCase()));
+  const stepPagesShown = steps && addedPagesShown(steps.pages, query, t("messageNames.addedPage")) ? steps.pages : [];
+  const rows: { key: string; pick(): void }[] = [
+    ...(thisPageShown && thisPage ? [{ key: "this-page", pick: () => { thisPage.onPick(); close(); } }] : []),
+    ...stepPagesShown.map(page => ({ key: `step:${page.actionId}`, pick: () => { steps!.onPick(page); close(); } })),
+    ...shown.map(option => ({ key: `source:${option.id}`, pick: () => { onChange(option.id); close(); } })),
+    ...(options.length > shownCount ? [{ key: "more", pick: () => setShownCount(count => count + SHOWN_MORE) }] : []),
+  ];
+  const litKey = rows[Math.min(lit, rows.length - 1)]?.key;
+  const light = (key: string) => () => { const at = rows.findIndex(row => row.key === key); if (at >= 0) setLit(at); };
+  const keys = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (!rows.length || imeComposing(event)) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const at = Math.min(lit, rows.length - 1), next = event.key === "ArrowDown" ? at + 1 : at - 1;
+      setLit((next + rows.length) % rows.length);
+    } else if (fieldEnter(event)) {
+      event.preventDefault();
+      rows[Math.min(lit, rows.length - 1)]?.pick();
+    }
+  };
+  // A source's mark: 16px on the desktop's list, 24 on a phone's.
   const markOf = (option: Option, onPhone = false) => "icon" in option && option.icon
     ? <PageIconGlyph page={option.icon} size={onPhone ? 24 : 16} emojiBox={onPhone ? 24 : 18} box={onPhone ? 24 : undefined} fallback="database" />
     : <DatabaseCylinderIcon size={onPhone ? "large" : "small"} aria-hidden="true" />;
@@ -126,8 +179,8 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
       {steps?.chosen ? <AutomationAddedPageWords step={steps.chosen.step} /> : <span>{label}</span>}<ChevronDown size="tiny" aria-hidden="true" />
     </button>
     {/* On a phone a list rising from the screen's foot, its search first with no keyboard up, a row per source with
-        its 24px mark and the page holding it in the third grey under its name, then "⋯ N개 더 보기" with its 22px ⋯
-        (Notion's, seen 2026-11-15 and 2026-11-16 on an A90 at 411). */}
+        its 24px mark and the page holding it in the third grey under its name, then "⋯ N개 더 보기" with its 22px ⋯.
+        */}
     {open && phone ? <PhoneSheetMenu label={t("targetDatabaseForAction", { number })} marks="pages" onClose={close}>
       <PhoneSheetSearch autoFocus={fieldFocusOnOpen()} aria-label={t("searchDataSources")} placeholder={t("searchDataSources")}
         value={query} onValueChange={typed} />
@@ -146,43 +199,47 @@ export function AutomationTargetDatabasePicker({ number, value, warnEmpty = fals
           value={!own && option.id === value ? <CheckIcon size="small" /> : undefined}
           onPress={() => { close(); onChange(option.id); }} data={{ "data-automation-target-option": option.id }} />;
       })}
-      {!options.length && (searched || !search) ? <p className={sheetStyles.groupLabel}>{t("noDataSourcesFound")}</p> : null}
+      {!options.length && (answeredNow || !search) ? <p className={sheetStyles.groupLabel}>{t("noDataSourcesFound")}</p> : null}
       {options.length > shownCount ? <PhoneSheetRow muted icon={<DotsHorizontal size="wide" />} more={false}
         label={t("showMoreDataSources", { count: Math.min(SHOWN_MORE, options.length - shownCount) })}
         onPress={() => setShownCount(count => count + SHOWN_MORE)} /> : null}
     </PhoneSheetMenu> : null}
-    {/* 280 wide, centred on its chip and right on it, under it or over it where the room below is short (Notion's, seen 2026-11-15 at 1440). */}
+    {/* 280 wide, centred on its chip and right on it, under it or over it where the room below is short of SIDE_BY. */}
     {open && !phone && <CellMenuPortal triggerRef={button} ariaLabel={t("targetDatabaseForAction", { number })}
-      className={menuStyles.targetMenu} width={280} align="center" gap={0} onClose={close}>
-      <input autoFocus={fieldFocusOnOpen()} className={menuStyles.targetSearch} aria-label={t("searchDataSources")} placeholder={t("searchDataSources")}
-        value={query} onChange={event => typed(event.target.value)} />
+      className={`${menuStyles.targetMenu} ${menuStyles.litRows}`} width={280} align="center" gap={0} sideBy={SIDE_BY} onClose={close} onKeyDown={keys}>
+      <AutomationTargetSearch label={t("searchDataSources")} value={query} onValue={typed} />
       {fromRun(query) ? <div className={menuStyles.targetSection}>{t("openTargetFromAutomation")}</div> : null}
-      {thisPage && (!query.trim() || thisPageLabel.toLowerCase().includes(query.trim().toLowerCase())) ? <>
+      {thisPage && thisPageShown ? <>
         <button type="button" role="option" aria-selected={thisPage.chosen} className={menuStyles.targetOption}
+          data-lit={litKey === "this-page" || undefined} onPointerEnter={light("this-page")}
           onClick={() => { thisPage.onPick(); close(); }} data-automation-target-this-page>
           <span className={menuStyles.targetMark}><ArrowUpRightIcon size="small" aria-hidden="true" /></span><span><span className={menuStyles.targetTitle}>{thisPageLabel}</span></span>
           {thisPage.chosen ? <CheckIcon size="small" aria-hidden="true" /> : null}
         </button>
       </> : null}
       {steps ? <AutomationAddedPageOptions pages={steps.pages} query={query} chosen={steps.chosen?.actionId} databaseTitle={databaseTitle} check
+        lit={litKey?.startsWith("step:") ? litKey.slice(5) : undefined} onLight={(page) => light(`step:${page.actionId}`)()}
         onPick={page => { steps.onPick(page); close(); }} /> : null}
       <div className={menuStyles.targetSection}>{t("dataSourcesSection")}</div>
       <div role="listbox" aria-label={t("dataSourcesSection")}>
         {shown.map(option => {
           const path = databaseSourcePlace(option.pageId, pagesById, option.sourceTitles, option.databaseTitle);
           return <button key={option.id} type="button" role="option" aria-selected={!own && option.id === value}
+            data-lit={litKey === `source:${option.id}` || undefined} onPointerEnter={light(`source:${option.id}`)}
             className={menuStyles.targetOption} onClick={() => { onChange(option.id); close(); }}>
-            {/* Each by its own icon, as Notion's database pickers (seen 2026-11-10). */}
+            {/* Each by its own icon. */}
             <span className={menuStyles.targetMark}>{markOf(option)}</span>
             <span>
               <span className={menuStyles.targetTitle}>{pageNames.title({ title: option.title, kind: "database" })}</span>
               {path?.length ? <span className={menuStyles.targetPath}><PlaceLine place={path} /></span> : null}
             </span>
+            {!own && option.id === value ? <CheckIcon size="small" aria-hidden="true" /> : null}
           </button>;
         })}
-        {!options.length && (searched || !search) ? <p className={menuStyles.targetEmpty}>{t("noDataSourcesFound")}</p> : null}
+        {!options.length && (answeredNow || !search) ? <p className={menuStyles.targetEmpty}>{t("noDataSourcesFound")}</p> : null}
       </div>
       {options.length > shownCount ? <button type="button" className={menuStyles.targetMore}
+        data-lit={litKey === "more" || undefined} onPointerEnter={light("more")}
         onClick={() => setShownCount(count => count + SHOWN_MORE)}>··· {t("showMoreDataSources", { count: Math.min(SHOWN_MORE, options.length - shownCount) })}</button> : null}
     </CellMenuPortal>}
   </>;

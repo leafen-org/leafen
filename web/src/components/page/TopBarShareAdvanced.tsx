@@ -21,8 +21,7 @@ import { joinSentences } from "@/lib/sentenceGap";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * "고급" in the share tab, as Notion's (seen 2026-10-11, its sections placed
- * as Notion's 2026-11-14): a screen of its own in the window with "‹ 고급" at
+ * "고급" in the share tab: a screen of its own in the window with "‹ 고급" at
  * its head, a database's rule sections, then "에이전트 사용 권한 설정" —
  * who may give agents access, and the agents that have it here. Leafen's
  * agents are the apps installed as their own accounts, connected to a page
@@ -47,18 +46,15 @@ export function TopBarShareAdvanced({ state, loadApps, database, disabled, pageR
   const backRef = useRef<HTMLButtonElement>(null);
   const [apps, setApps] = useState<WorkspaceApp[] | null>(null);
   const { phone } = useSidebarLayout(true);
-  // A phone's names the sheet's head "‹ 고급", as Notion's (seen 2026-10-27), with its count 4px after it in the
-  // line's middle, as the computer's head has it (Notion's "고급 1" read 2026-11-18 on a Galaxy A90 at 411: the
-  // words and an 18.3px mark in a 22px line, gap 4; "고급 2" seen too).
+  // A phone's names the sheet's head "‹ 고급", with its count 4px after it in the
+  // line's middle, as the computer's head has it.
   const count = shareAdvancedCount(state);
   const headTitle = useMemo(() => count
     ? <span className={advanced.advancedHeadTitle}>{t("advanced")}<AdvancedCountMark count={count} head /></span> : t("advanced"), [count, t]);
   usePhoneSheetHead(phone ? { title: headTitle, onBack } : null);
-  // Pressed open, the screen takes no focus, as Notion's; opened with keys,
-  // "‹" takes them (not measured). Measured 2026-11-16 after the press only (no script in the page before it):
-  // Notion in Chrome 1440 (two tabs 6 minutes apart), "고급" pressed, nothing ringed, "z" typed went
-  // nowhere, the focus the page's; on a Galaxy A90's Chrome the same (two tabs 20 minutes apart), the keyboard
-  // down. Leafen had "‹" (a phone's first row) take it, ringed by the letter.
+  // Pressed open, the screen takes no focus: nothing ringed, a letter typed
+  // goes nowhere, the focus the page's; on a phone the keyboard stays down.
+  // Opened with keys, "‹" takes them.
   const keysNow = useOpenedFromKeyboard();
   const [openedByKeys] = useState(keysNow);
   useEffect(() => { if (openedByKeys) backRef.current?.focus(); }, [openedByKeys]);
@@ -72,7 +68,7 @@ export function TopBarShareAdvanced({ state, loadApps, database, disabled, pageR
     return permission ? [{ app, role: permission.role }] : [];
   });
   // People's pages hold People's own rule, its database's and each person's (people_database_page_rule.go). A wiki
-  // takes no new rule, as Notion's share window offers none, but one given before shows here to change or delete
+  // takes no new rule, but one given before shows here to change or delete
   // (database_page_rules_wiki.go): a page that is no database shows the section only while it holds a rule of its own
   // (an inline database's are in the database's own window, useShareRules).
   const held = !database && state?.workspaceOwnersHold !== true;
@@ -123,9 +119,7 @@ type AgentGrantScope = PublicMutationAgentGrantScopeInput["scope"];
 
 /**
  * Who may give agents access, as this person reads it. A guest reads "모든 권한이 있는 사용자만" whatever the page
- * holds, as Notion's (seen 2026-11-16 in Chrome 1440 on one synthetic page: the owner's "사용 권한이 있는 모든 사용자",
- * the same page's guest with full access "모든 권한이 있는 사용자만", its ✓ there too; a guest who may edit read the same
- * on a database and a page the same night). A guest with full access still changes the page's own choice: the
+ * holds. A guest with full access still changes the page's own choice: the
  * one picked reaches the owner, the guest's line stays as it was.
  */
 function shownAgentScope(state: PublicMutationState | null): AgentGrantScope {
@@ -134,10 +128,7 @@ function shownAgentScope(state: PublicMutationState | null): AgentGrantScope {
 
 /**
  * "고급"'s count, beside its word in the window's foot and at the head of its own screen: its page-level and property
- * rules, and one more when who may give agents access is not the page's default. Notion counts its non-default
- * "모든 권한이 있는 사용자만", which a guest always reads, so a guest always sees 1 (seen 2026-11-16 in Chrome 1440 dark: an
- * owner's page on "사용 권한이 있는 모든 사용자" shows none, switched to "모든 권한이 있는 사용자만" it shows 1 at the head
- * and the foot at once). Leafen's default is "모든 권한이 있는 사용자만", so it counts a page opened to
+ * rules, and one more when who may give agents access is not the page's default. Leafen's default is "모든 권한이 있는 사용자만", so it counts a page opened to
  * "사용 권한이 있는 모든 사용자", and a guest, who reads the default, sees none from it.
  */
 export function ShareAdvancedCount({ state }: { state: PublicMutationState | null }) {
@@ -155,12 +146,10 @@ function shareAdvancedCount(state: PublicMutationState | null) {
 /**
  * The row is the menu's button; the menu (300px) opens under its right end
  * with a ✓ on the choice. One who may not change it — a guest, or anyone
- * short of full access — sees the row dimmed whole with no "›", as Notion's
- * (seen 2026-11-15 by a guest who may edit), and pressing it does nothing.
- * The row's value and the choices word full access apart, as Notion's: the
+ * short of full access — sees the row dimmed whole with no "›", and pressing it does nothing.
+ * The row's value and the choices word full access apart: the
  * row "모든 권한이 있는 사용자만" / "Full access only", its choice "모두 허용 권한이
- * 있는 사람만" / "Only people with Full access" (seen 2026-11-16 in Chrome 1440
- * dark, Korean three times and English once), the role word written as the
+ * 있는 사람만" / "Only people with Full access", the role word written as the
  * share menu's "전체 허용".
  */
 function AgentGrantPicker({ value, disabled, phone, onChange }: { value: AgentGrantScope; disabled: boolean; phone: boolean; onChange(next: AgentGrantScope): void }) {
@@ -173,10 +162,9 @@ function AgentGrantPicker({ value, disabled, phone, onChange }: { value: AgentGr
   const label = (scope: AgentGrantScope) => t(scope === "access" ? "everyoneWithAccess" : "fullAccessOnly");
   const choiceLabel = (scope: AgentGrantScope) => t(scope === "access" ? "everyoneWithAccess" : "fullAccessOnlyChoice");
   const [choosing, setChoosing] = useState(false);
-  // A phone's row is Notion's (seen 2026-10-27): a 40px tile, 17px words and
-  // the choice grey. Its choices are the menu laid in a whole sheet, as
-  // Notion's (read 2026-11-18 on a Galaxy A90 at 411, twice): an empty 44px
-  // head under the grip, no title or "✕", then the
+  // A phone's row: a 40px tile, 17px words and the choice grey. Its choices
+  // are the menu laid in a whole sheet: an empty 44px head under the grip, no
+  // title or "✕", then the
   // menu's 300px with the sheet's 16px in — one white 12px-round group
   // 268px across of 45px rows, the 17px choice 16px in and its ✓ 16px from
   // the end (TopBarShareAdvanced.module.css).

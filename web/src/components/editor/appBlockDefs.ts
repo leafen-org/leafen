@@ -12,7 +12,7 @@ import type { BlockDef } from "./blockDefinitions";
  * the items it declares — one of its blocks under the item's name, or one of
  * its actions, run where the item was chosen. A block an item puts in is
  * listed by that item alone, its keywords with it, so each block is one line,
- * as Notion's "/" menu (2026-11-09: 결재's "결재 현황" stood twice). It also
+ * where 결재's "결재 현황" once stood twice. It also
  * says whether the list is still being read.
  */
 export function useAppBlockDefs(enabled: boolean): { defs: BlockDef[]; reading: boolean } {

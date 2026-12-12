@@ -1,5 +1,4 @@
-/* Where a moved block stood, as Notion's preview draws it (measured
-   2026-11-30 at 1440, dark): a 30px line across the column 8px past the
+/* Where a moved block stood: a 30px line across the column 8px past the
    words on either side, at the indent the block had and ending 6px short
    for each block over it there (a nested one 32 in and 6 short), on the soft
    ground rounded 4px; 6px in, a 16px arrow down to a line, 4px, "content moved"
@@ -24,10 +23,10 @@
   cursor: pointer;
 }
 
-/* Under the pointer, Notion's tertiary ground (bacTer, #383836 dark). */
+/* Under the pointer, the tertiary ground. */
 .press:hover,
 .press:focus-visible {
-  background: var(--tab-group-default-bac-ter);
+  background: var(--bg-tertiary);
 }
 
 .icon {

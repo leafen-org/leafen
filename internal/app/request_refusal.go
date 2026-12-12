@@ -59,10 +59,17 @@ func refusalAt(err error, at string) error {
 		return err
 	}
 	fields := make([]apiErrorField, 0, len(refusal.fields))
+	reasons := make([]string, 0, len(refusal.fields))
 	for _, field := range refusal.fields {
 		fields = append(fields, apiErrorField{Name: at + field.Name, Problem: at + field.Problem, Allowed: field.Allowed})
+		reasons = append(reasons, at+field.Problem)
 	}
-	return &requestRefusal{kind: refusal.kind, reason: at + refusal.reason, fields: fields}
+	// Each field's reason says where it is, as each field does.
+	reason := at + refusal.reason
+	if len(reasons) > 1 {
+		reason = strings.Join(reasons, "; ")
+	}
+	return &requestRefusal{kind: refusal.kind, reason: reason, fields: fields}
 }
 
 // refusalFields are the request's fields a refusal is about, each with why,

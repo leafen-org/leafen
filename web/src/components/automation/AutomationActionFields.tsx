@@ -67,8 +67,7 @@ export function AutomationActionFields({
   const { t } = useTranslation(["databaseView"]);
   const number = index + 1;
   // A message's formula its editor names a problem in turns the message's name red with a warning, a notification's
-  // and a confirmation's alike (Notion's, seen 2026-11-21 on a notification and 2026-11-29 on a page button's
-  // confirmation: "⚠ 확인 메시지" in redTexAccPri at 500).
+  // and a confirmation's alike.
   const messageFaulty = Boolean("messageFormula" in action && action.messageFormula
     && automationFormulaFault(action.messageFormula, properties, automationCheckedNames(surface, variables, properties)));
   const faultMark = messageFaulty ? <WarningFillIcon size="small" aria-hidden="true" /> : null;
@@ -83,8 +82,8 @@ export function AutomationActionFields({
     </>;
   }
 
-  // Notion's card has no choice to open the page it makes: its notice's
-  // "열기" does (seen 2026-11-04).
+  // The card has no choice to open the page it makes: its notice's
+  // "열기" does.
   if (action.type === "add_page") {
     return <AutomationAddPageFields action={action} number={number} surface={surface} properties={properties} pages={pages}
       targets={targets} variables={variables} onChange={onChange} />;
@@ -103,12 +102,11 @@ export function AutomationActionFields({
   }
 
   if (action.type === "send_notification") {
-    // Nothing until the chip names whom it goes to, as Notion's (seen 2026-10-24); once asked for, the chip says so (2026-11-08).
+    // Nothing until the chip names whom it goes to; once asked for, the chip says so.
     if (!recipientKind) return null;
-    // Once asked for, only its first problem is red, as Notion's (seen 2026-11-21 in a page's button four times in two
-    // tabs, a database's button and its automation): nobody to notify turns the people's name and box red and leaves
+    // Once asked for, only its first problem is red: nobody to notify turns the people's name and box red and leaves
     // the message's name white; with people picked an empty message's name goes red with what to do under its box.
-    // A new one starts grey (seen 2026-11-21 in two tabs).
+    // A new one starts grey.
     const problem = saved ? automationActionProblem(action) : null;
     const warn = Boolean(problem?.endsWith(".recipients"));
     const noMessage = Boolean(problem?.endsWith(".message"));

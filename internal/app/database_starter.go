@@ -98,10 +98,9 @@ func (p *pocketBaseYgoPersistence) applyDatabaseStarterTemplate(
 	// itself, its ID kept, under the template's icon, nothing going to the
 	// trash (2026-11-29: the page's ID a database through the API). A title
 	// the person gave the page stays, its source named so too; only an
-	// untitled page takes the template's name, as Notion's does (seen
-	// 2026-11-29: "タスク" with the task tracker and "회의 메모" with projects
-	// kept their titles under the template's icon, an untitled page became
-	// "회의록"). On a page made for it — the add window's — a name given
+	// untitled page takes the template's name ("タスク" with the task tracker
+	// and "회의 메모" with projects keep their titles under the template's icon,
+	// an untitled page becomes "회의록"). On a page made for it — the add window's — a name given
 	// meanwhile is kept alike.
 	receipt, err := p.applyContentGraphMutationContext(ctx, userID, pageID, mutation, contentGraphMutationHooks{
 		EnforcePageLock: true, PersonChange: true, SuppressNotifications: true, SuppressAutomationEvents: true,
@@ -223,12 +222,11 @@ func finishDatabaseStarter(app core.App, auth pageAuthorization, userID, pageID 
 	return nil
 }
 
-// markDatabaseStarterBand gives the page a template made its "시작하기" band, as
-// Notion's (seen 2026-11-06, task tracker): "샘플 페이지 삭제하기" for the
+// markDatabaseStarterBand gives the page a template made its "시작하기" band:
+// "샘플 페이지 삭제하기" for the
 // example rows it made, "투어" where Leafen knows the template's tour — the
-// task tracker's and the goal tracker's, as Notion's goal tracker has one
-// (seen 2026-12-07, two tabs) — and "맞춤 설정". The screen shows it on the
-// visit the template made it on alone, as Notion's (databaseStarterBand.ts).
+// task tracker's and the goal tracker's — and "맞춤 설정". The screen shows
+// it on the visit the template made it on alone (databaseStarterBand.ts).
 func markDatabaseStarterBand(prepared *preparedDatabaseStarter, key string) error {
 	samples := []string{}
 	for _, operation := range prepared.Operations {

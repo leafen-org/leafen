@@ -1,10 +1,9 @@
 import { personValue, storePersonValue } from "./browserStorage";
 
 /**
- * The page the product opens with in a workspace, as Notion's "시작 페이지"
- * (seen 2026-10-02): the last page visited there (the default), the
- * sidebar's top page, or the library. Notion keeps it on the device for
- * each person and workspace; its fourth choice, Notion AI, isn't in Leafen.
+ * The page the product opens with in a workspace ("시작 페이지"): the last
+ * page visited there (the default), the sidebar's top page, or the library,
+ * kept on the device for each person and workspace.
  */
 export const START_PAGES = ["last_visited_page", "sidebar_top_page", "library"] as const;
 export type StartPage = typeof START_PAGES[number];

@@ -34,20 +34,17 @@ import type { useRowPageSuggesting } from "./useRowPageSuggesting";
 const styles: Record<string, string> = sheet;
 
 /**
- * A database page's top bar actions, as Notion's (share, link, comments,
- * favorite, actions): opened whole, "오프라인" first while the connection is
- * lost, as a page's bar (TopBar) and Notion's row page at its address and
- * opened whole (seen 2026-11-18, 1440 dark: 28 before its edit time) — a peek
- * leaves it to the bar of the page it opens over; its suggesting pill and
- * last edit, who is here, "공유" with its menu, the link, the page's
- * discussions once it has any, the details toggle, the favorite and "…". The share and discussions it opens
- * are its own; a phone's "작업" sheet and an "@" invite open its share too.
+ * A database page's top bar actions (share, link, comments, favorite, actions): opened whole, "오프라인" first
+ * while the connection is lost, as a page's bar (TopBar) and a row page at its address and opened
+ * whole — a peek leaves it to the bar of the page it opens over; its suggesting pill and last edit, who is
+ * here, "공유" with its menu, the link, the page's discussions once it has any, the details toggle, the
+ * favorite and "…". The share and discussions it opens are its own; a phone's "작업" sheet and an "@" invite
+ * open its share too.
  * Beside its docked updates it keeps share, favorite and more, with no link
- * nor edit time, and "패널 닫기" at the panel's start, as a page's bar
- * (TopBar) and Notion's row page (seen 2026-11-16, 1440 dark). Over its open
- * details panel it has neither link nor edit time either, a peek's "»"
- * before who is here and "공유" (Notion's, seen 2026-12-06 at 1440 and 1054
- * in two tabs, beside the page and over its middle).
+ * nor edit time, and "패널 닫기" at the panel's start, as a page's bar (TopBar).
+ * Over its open details panel it has neither link nor
+ * edit time either, a peek's "»"
+ * before who is here and "공유".
  */
 export function DatabaseRowPageActions({
   snapshot, title, mode, phone, session, valueRow, topBar, suggesting, canEditPage, onOpenComments, comments, details,
@@ -72,7 +69,7 @@ export function DatabaseRowPageActions({
   openWhole?: () => void;
 }) {
   const { t } = useTranslation(["topBar"]);
-  // A touch screen's page bar shows share's mark alone, as a phone's and Notion's iPad (seen 2026-11-13 and 2026-11-16).
+  // A touch screen's page bar shows share's mark alone, as a phone's.
   const { touch } = useSidebarLayout(true);
   const [shareOpen, setShareOpen] = useState(false), [shareInvite, setShareInvite] = useState(""), shareRef = useRef<HTMLButtonElement>(null);
   const reach = usePageReach(session, snapshot.row.id, shareOpen ? 1 : 0);
@@ -87,12 +84,13 @@ export function DatabaseRowPageActions({
   const docked = barDockedPanel(topBar?.onClosePanel, topBar?.discussionsDocked), commentsLook = barCommentsLook(docked, discussionsOpen);
   // A guest who may not edit the page has no share nor link, opened whole or peeked, as a page's bar (barOffersShare).
   const shares = barOffersShare(canEditPage, useWorkspaceGuest(snapshot.workspaceId));
-  // Its details panel open beside the page, as a column of the page or of a peek (RowPageLayoutBody).
-  const detailsBeside = details.panel && details.open && !phone;
+  // Its details panel open beside the page, as a column of the page or of a peek (RowPageLayoutBody); one over a narrow
+  // side peek's page changes nothing in the bar.
+  const detailsBeside = details.panel && details.open && !details.floats && !phone;
   return (
     <div className={styles.rowPeekActions} data-row-peek-actions>
       <TopBarOffline active={mode === "full" && !phone} />
-      {suggesting.active ? <SuggestingPill compact={mode !== "full"} onStop={() => suggesting.control?.onChange(false)} /> : null}
+      {suggesting.active ? <SuggestingPill compact={mode !== "full" || docked !== null} onStop={() => suggesting.control?.onChange(false)} /> : null}
       {topBar && mode === "full" && !suggesting.active && barEditedTimeShown(docked) && !detailsBeside
         ? <TopBarEditedTime updatedAt={snapshot.row.updatedAt} onOpenUpdates={opensPageUpdates(canEditPage) ? topBar.onOpenUpdates : undefined}
           activity={session ? { session, page: { ...snapshot.row, workspaceId: snapshot.workspaceId } } : undefined} data-row-peek-edited-time /> : null}
@@ -100,7 +98,7 @@ export function DatabaseRowPageActions({
       {session && canEditPage ? <PagePresence pageId={snapshot.row.id} containerPageId={snapshot.row.containerPageId} session={session} /> : null}
       {session && shares ? (
         <span style={{ position: "relative", display: "inline-flex" }}>
-          {/* The top bar's "공유", as Notion's peek shows it (seen 2026-10-28). */}
+          {/* The top bar's "공유". */}
           <button ref={shareRef} type="button" className={`${topBarStyles.action} ${topBarStyles.shareAction}`} data-row-peek-share aria-haspopup="dialog"
             aria-label={t("topBar:share")} {...shareTip(reach)}
             data-private={onlyReader === true ? "true" : undefined} aria-expanded={shareOpen} onClick={() => setShareOpen((open) => !open)}>
@@ -115,7 +113,7 @@ export function DatabaseRowPageActions({
       ) : null}
       {topBar?.onCopyLink && !topBar.onClosePanel && shares && !detailsBeside
         ? <RowPageCopyLink onCopyLink={topBar.onCopyLink} session={session} pageId={snapshot.row.id} onOpenShare={() => setShareOpen(true)} /> : null}
-      {/* As Notion's, the bar offers the page's comments once it has any. */}
+      {/* The bar offers the page's comments once it has any. */}
       {onOpenComments && comments.any ? (
         <button ref={commentTriggerRef} type="button" className={`${styles.rowPeekIconAction} ${topBarStyles.panelButton}`} data-row-peek-comments
           aria-label={t(commentsLook.name)} title={t(commentsLook.tip)} aria-haspopup="dialog" aria-expanded={discussionsOpen} data-panel-open={commentsLook.open || undefined}

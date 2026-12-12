@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { GuideInlineLink } from "@/components/GuideHelp";
 
 import { LeafenApiError } from "@/apiTransport";
 import { X } from "@/components/icons";
@@ -18,7 +19,7 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 /**
- * Notion's "허용된 이메일 도메인" in 일반 (seen 2026-10-03): a field taking
+ * "허용된 이메일 도메인" in 일반: a field taking
  * the email domains whose people join the workspace as members without an
  * invitation. Owners add only domains the workspace's members use.
  */
@@ -32,6 +33,10 @@ export function WorkspaceAllowedEmailDomains({ session, workspaceId }: { session
   const [loadFailed, setLoadFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
+  // Each change, and each read, counts here: a read that began before a
+  // change answered doesn't put back what the change replaced.
+  const generation = useRef(0);
+
   useEffect(() => {
     const controller = new AbortController();
     setState(null);
@@ -42,7 +47,31 @@ export function WorkspaceAllowedEmailDomains({ session, workspaceId }: { session
     return () => controller.abort();
   }, [attempt, session, workspaceId]);
 
+  // The domains as the server holds them, read again: when the window comes
+  // back to the front, as another owner may have changed them meanwhile, and
+  // after a change that found them changed (2026-12-09: a domain another
+  // owner had taken out stayed, and its × said only to try again).
+  const readAgain = useCallback(() => {
+    const started = generation.current;
+    return readAllowedEmailDomains(session, workspaceId).then(
+      (next) => { if (generation.current === started) setState(next); },
+      () => undefined,
+    );
+  }, [session, workspaceId]);
+  useEffect(() => {
+    const follow = () => {
+      if (document.visibilityState === "visible") void readAgain();
+    };
+    window.addEventListener("focus", follow);
+    document.addEventListener("visibilitychange", follow);
+    return () => {
+      window.removeEventListener("focus", follow);
+      document.removeEventListener("visibilitychange", follow);
+    };
+  }, [readAgain]);
+
   async function change(run: () => Promise<AllowedEmailDomains>) {
+    generation.current += 1;
     setBusy(true);
     setError("");
     try {
@@ -50,6 +79,13 @@ export function WorkspaceAllowedEmailDomains({ session, workspaceId }: { session
       return true;
     } catch (failure) {
       const code = failure instanceof LeafenApiError ? failure.code : "";
+      // A domain taken out meanwhile — by another owner, or this one in
+      // another window — is gone already: what the server holds shows, as
+      // the field would have after taking it out here.
+      if (code === "LEAFEN_ALLOWED_EMAIL_DOMAIN_NOT_FOUND") {
+        await readAgain();
+        return true;
+      }
       setError(code === "LEAFEN_ALLOWED_EMAIL_DOMAIN_INVALID" ? t("allowedEmailDomainInvalid")
         : code === "LEAFEN_ALLOWED_EMAIL_DOMAIN_UNUSED" ? t("allowedEmailDomainUnused")
           : heldRefusalReason(failure) || t("allowedEmailDomainFailed"));
@@ -67,10 +103,10 @@ export function WorkspaceAllowedEmailDomains({ session, workspaceId }: { session
   }
 
   return (
-    // Flat in its section, as Notion's (seen 2026-10-30): the name over its words, the domains under them.
+    // Flat in its section: the name over its words, the domains under them.
     <div className={general.stacked} data-allowed-email-domains>
       <strong>{t("allowedDomainsField")}</strong>
-      <p>{t("allowedEmailDomainsDesc")}</p>
+      <p>{t("allowedEmailDomainsDesc")}<GuideInlineLink place="allowedDomains" after={t("allowedEmailDomainsDesc")} /></p>
       <div className={local.domainField} data-busy={busy ? "true" : undefined}>
         {state?.domains.map(({ domain }) => (
           <span key={domain} className={local.domainTag} data-allowed-email-domain={domain}>
@@ -80,11 +116,7 @@ export function WorkspaceAllowedEmailDomains({ session, workspaceId }: { session
               aria-label={t("allowedEmailDomainRemove", { domain })}
               disabled={busy}
               // The field keeps the keys: the button going away sent them to the settings
-              // search and scrolled the page 104px (2026-11-05). Notion's own field is not
-              // measured (its workspace's domains were left alone); of its other tag fields
-              // (2026-11-15, worker Chrome, no script before the press, a letter typed after),
-              // a multi-select's picker keeps the keys, the share window's address field
-              // drops them to the page.
+              // search and scrolled the page 104px.
               onClick={() => { inputRef.current?.focus({ preventScroll: true }); void change(() => removeAllowedEmailDomain(session, workspaceId, domain)); }}
             >
               <X size="tiny" aria-hidden="true" />

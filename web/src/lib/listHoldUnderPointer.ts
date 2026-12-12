@@ -5,13 +5,11 @@ import { useCallback, useMemo, useRef } from "react";
  * approved with the role its own row shows, and Settings › 요청 — keeps its
  * rows where they are while a pointer rests on it: what came from outside
  * meanwhile (someone else's new request, read as it comes, newest first)
- * waits until the pointer leaves, and is then read afresh. Notion's inbox
- * puts a new notice at its top at once, and at the list's top the rows under
- * a resting pointer go down by one (seen 2026-12-05 in Chrome at 1440, two
- * tabs at two times; once the list is scrolled the browser keeps them in
- * place): a press aimed at one request's 승인 then lands on the one above,
- * giving another person access, with the role that row shows. Leafen keeps
- * permissions narrow, so the row aimed at is the row pressed, whatever the
+ * waits until the pointer leaves, and is then read afresh. A new notice put
+ * at the list's top at once would move the rows under a resting pointer down
+ * by one: a press aimed at one request's 승인 would then land on the one
+ * above, giving another person access, with the role that row shows. Leafen
+ * keeps permissions narrow, so the row aimed at is the row pressed, whatever the
  * browser and wherever the list is scrolled. A touch holds while the finger
  * is down. The person's own changes — reading, archiving, deciding, choosing
  * a tab — show at once.

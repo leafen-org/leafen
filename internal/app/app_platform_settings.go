@@ -119,8 +119,10 @@ func loadAppSettingValues(app core.App, installID string) (map[string]string, er
 }
 
 // appManifestWithSettings gives the install's manifest with each socket
-// that names a setting at the address the administrator set — or without
-// it, while none is set.
+// that names a setting at the address the administrator set — or, while
+// none is set, kept with no address and marked so (Unset), which opens
+// nowhere: a run asking for it is told the administrator hasn't set it yet
+// (app_platform_sockets.go openSocket).
 func appManifestWithSettings(manifest appManifest, values map[string]string) appManifest {
 	if len(manifest.Settings) == 0 {
 		return manifest
@@ -137,12 +139,12 @@ func appManifestWithSettings(manifest appManifest, values map[string]string) app
 			continue
 		}
 		setting, ok := declared[key]
-		value := values[key]
-		if !ok || value == "" {
+		if !ok {
 			continue
 		}
-		host, port, err := parseAppSettingAddress(value, setting.DefaultPort)
+		host, port, err := parseAppSettingAddress(values[key], setting.DefaultPort)
 		if err != nil {
+			sockets = append(sockets, appManifestSocket{Setting: key, TLS: socket.TLS, Unset: true})
 			continue
 		}
 		socket.Host, socket.Port, socket.Setting = host, port, key

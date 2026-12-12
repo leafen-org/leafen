@@ -27,7 +27,6 @@
     "openIn": "Buksan sa",
     "newTab": "Bagong tab",
     "openInNewTab": "Buksan sa bagong tab",
-    "openInNewWindow": "Buksan sa bagong window",
     "openInSidePeek": "Buksan sa side peek",
     "copyLink": "Kopyahin ang link",
     "copyAllLinks": "Kopyahin ang lahat ng link",
@@ -122,6 +121,10 @@
     "nothingToCopy": "Walang makokopya sa pahinang ito",
     "alreadyDuplicatingPage": "Kasalukuyang nire-duplicate ang pahinang ito. Lalabas ang kopya sa sidebar kapag natapos na.",
     "couldntConvertToTeamspace": "Hindi nagawang gawing teamspace ang pahina"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Ikaw lang ang may full access sa page na ito. Bigyan muna ng full access ang ibang tao bago mo ito iwanan, o ilipat ito sa basurahan.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Abisuhan ako",

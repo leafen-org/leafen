@@ -25,7 +25,7 @@ import engineStyles from "./NativeTiptap.module.css";
  * The cells a simple table lays out whole, out of view too: past them its
  * rows out of view are laid out only as they come near (NativeTiptap.module.css),
  * which a reader of the page — a screen reader in Safari, a script reading its
- * words — finds empty (seen 2026-12-02: a 33-row table read as one empty row
+ * words — finds empty (a 33-row table read as one empty row
  * till it was scrolled to). Up to here a letter typed lays them all out in a
  * few ms (30,000 took 0.1 s).
  */
@@ -58,7 +58,9 @@ export function NativeTiptapBlockView(props: NodeViewProps) {
   const [wrapper, setWrapper] = useState<HTMLElement | null>(null);
   const wide = useWideColumnList(wrapper, block?.type === "column_list" ? storedListWidth(block.content) : null);
   if (!block || !source) return <NodeViewWrapper><NodeViewContent /></NodeViewWrapper>;
-  if (block.type === "column") return <NativeTiptapColumnView {...props} />;
+  // A column stands in its list's row; one a page holds by itself, out of any
+  // list, is a block of its own framed as a column (EditorColumns).
+  if (block.type === "column" && graphIndex.byId.get(block.parentId ?? "")?.type === "column_list") return <NativeTiptapColumnView {...props} />;
   if (block.type === "table_row") return <NodeViewWrapper ref={(row: HTMLElement | null) => drawNewTableRowWhole(props.editor, row)}
     data-block-id={occurrenceId} data-table-row-id={block.id} role="row">
     <NodeViewContent /></NodeViewWrapper>;
@@ -66,7 +68,7 @@ export function NativeTiptapBlockView(props: NodeViewProps) {
   const content = <NodeViewContent className={engineStyles.blockContent} />;
   const parent = tab;
   if (parent?.type === "tab") {
-    // A tab's item may be any block, as Notion's (a heading, a callout…): its
+    // A tab's item may be any block (a heading, a callout…): its
     // own line names the tab, its blocks are the tab's.
     const first = graphIndex.children.get(parent.id)?.[0];
     const active = (openTab ?? first?.id) === block.id;
@@ -92,13 +94,11 @@ export function NativeTiptapBlockView(props: NodeViewProps) {
       <div>{content}</div></div>
     : content;
   const collapsed = TOGGLE_BLOCK_TYPES.has(block.type) && block.content.collapsed === true;
-  // A sub-page its reader may not open isn't drawn, as Notion's: no row, no
-  // height (seen 2026-11-09 for a guest; 2026-12-03 for a member and for an
-  // owner who took themselves off it, after a reload — Notion's open tab
-  // keeps the old title until then); the server says so
-  // (content_graph_reader_mentions.go).
+  // A sub-page its reader may not open isn't drawn: no row, no height, for a
+  // guest, a member and an owner who took themselves off it alike; the
+  // server says so (content_graph_reader_mentions.go).
   const closedPage = block.type === "child_page" && block.content.pageLinkUnavailable === true;
-  // Nor is a copy syncing from no block (SYNCED_SOURCELESS), as Notion's.
+  // Nor is a copy syncing from no block (SYNCED_SOURCELESS).
   const sourceless = block.type === "synced_block" && source.blockId === SYNCED_SOURCELESS;
   // A line that is only a link runs on with its neighbours as a page block does.
   const words = props.node.firstChild?.type.name === "nativeText" ? props.node.firstChild.content : null;

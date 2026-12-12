@@ -16,11 +16,10 @@ type PickerProperty = Pick<DbProperty, "id" | "name" | "type" | "config">;
 
 /**
  * Whether what is typed finds a row: its letters, in order, case aside, in
- * the row's name followed by its type's name ("점수 숫자"), as Notion's
- * property picker searches (its code, read 2026-11-17: the fuzzy package's
- * test over the name and the type's name; seen in Chrome the same day in
- * Korean: "숫자" finds a number property, "prt" finds "Priority", "tpr" and
- * "number" nothing). A row stays in its place among the others.
+ * the row's name followed by its type's name ("점수 숫자"), a fuzzy test over
+ * the name and the type's name: "숫자" finds a number property, "prt" finds
+ * "Priority", "tpr" and "number" nothing. A row stays in its place among the
+ * others.
  */
 function pickerFound(text: string, query: string) {
   const line = text.toLocaleLowerCase();
@@ -29,23 +28,21 @@ function pickerFound(text: string, query: string) {
   return at === query.length;
 }
 
-/** A sheet row's state, as Notion's filter list marks a filter it has (seen 2026-10-24). */
+/** A sheet row's state, as the filter list marks a filter it has. */
 export type SheetRowMark = { applied?: boolean; unsaved?: boolean; value?: ReactNode };
 
 /**
- * Notion's first screen for a filter, sort or grouping (seen 2026-09-30): a
- * focused search ("필터 기준", "정렬 기준"), then the properties as 28px rows
- * of icon and name, and below them an action such as "고급 필터 추가". The
- * arrow keys move through the rows from the search and Enter picks one.
+ * The first screen for a filter, sort or grouping: a focused search
+ * ("필터 기준", "정렬 기준"), then the properties as 28px rows of icon and name,
+ * and below them an action such as "고급 필터 추가". The arrow keys move through
+ * the rows from the search and Enter picks one.
  */
 export function DatabasePropertyPicker({ placeholder, properties, keepOrder, leading, footer, sheet, sheetOpensMore = true, leadingApart = true, emptyApart, checked, mark, onPick }: {
   placeholder: string;
   properties: readonly PickerProperty[];
   /**
    * The properties in the order given: a phone's filter list puts those it
-   * filters first and then all by name, the name property among them, as
-   * Notion's phone (seen 2026-11-11; its sorting and grouping lists keep the
-   * name property first, as every desktop list).
+   * filters first and then all by name, the name property among them.
    */
   keepOrder?: boolean;
   /** A row before the properties, such as grouping's "없음". */
@@ -53,9 +50,9 @@ export function DatabasePropertyPicker({ placeholder, properties, keepOrder, lea
   /** An action below the properties, such as "고급 필터 추가", or "고급 필터" with its rules' count grey at its end ("규칙 2개"). */
   footer?: { icon: ReactNode; label: string; sheetLabel?: string; hint?: string; onClick(): void };
   /**
-   * In a phone's sheet, as Notion's "필터 및 정렬" (seen 2026-10-21): the
-   * leading row and the footer in groups of their own, the search and the
-   * properties in one between, each row opening more ("›").
+   * In a phone's sheet: the leading row and the footer in groups of their
+   * own, the search and the properties in one between, each row opening
+   * more ("›").
    */
   sheet?: boolean;
   /** In a sheet, a property opens more ("›"), as a filter's does; a sort's is picked at once. */
@@ -63,10 +60,10 @@ export function DatabasePropertyPicker({ placeholder, properties, keepOrder, lea
   /**
    * In a sheet, the leading row in a group of its own, as a filter's; a
    * grouping's "없음" heads the properties under the search, its choice or
-   * the property chosen checked (Notion's "그룹화 기준", seen 2026-10-23).
+   * the property chosen checked.
    */
   leadingApart?: boolean;
-  /** In a sheet, its "결과 없음" a group's gap under the search rather than just under it, as a dashboard's "속성 필터링", whose search stands apart from its sources' groups (Notion's, seen 2026-11-17). */
+  /** In a sheet, its "결과 없음" a group's gap under the search rather than just under it, as a dashboard's "속성 필터링", whose search stands apart from its sources' groups. */
   emptyApart?: boolean;
   /** The chosen row in a sheet: a property's ID, or "" for the leading row. */
   checked?: string;
@@ -78,15 +75,14 @@ export function DatabasePropertyPicker({ placeholder, properties, keepOrder, lea
   const inputRef = useRef<HTMLInputElement>(null), listRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
   // In a window that lends it its inside, its search and rows scroll in a box of
-  // their own, fading 1.7px a pixel scrolled up to 34px (Notion's mask, useEdgeFade;
+  // their own, fading 1.7px a pixel scrolled up to 34px (useEdgeFade;
   // DatabasePropertyPicker.module.css `.scroll`).
   const scrollRef = useRef<HTMLDivElement>(null);
   useEdgeFadeAsSized(scrollRef, 1.7);
   const [search, setSearch] = useState("");
   const query = search.trim().toLocaleLowerCase();
-  // The name property first, then the others by name, as every Notion list
-  // of a database's properties (seen 2026-11-03: grouping, sorting,
-  // filtering, conditional color) — not the table's column order.
+  // The name property first, then the others by name, as every list of a
+  // database's properties — not the table's column order.
   const found = properties.filter((property) => !query || pickerFound(`${property.name} ${propertyTypeLabel(property.type)}`, query));
   const matches = keepOrder ? found : propertyPickerOrder(found);
   const rows: Array<{ id: string; label: string; property?: PickerProperty; pick(): void }> = [
@@ -105,11 +101,11 @@ export function DatabasePropertyPicker({ placeholder, properties, keepOrder, lea
       <div ref={popoverRef} className={`${sheetStyles.stack} ${sheetStyles.propertyRows}`} data-property-picker data-property-picker-sheet>
         {leadingApart && leadingRow ? <PhoneSheetGroup>{leadingRow}</PhoneSheetGroup> : null}
         <PhoneSheetGroup>
-          {/* A filter's search row carries the filter's grey lines; a sort's starts at its edge (Notion's, seen 2026-10-21). */}
+          {/* A filter's search row carries the filter's grey lines; a sort's starts at its edge. */}
           <label className={`${sheetStyles.row} ${styles.sheetSearchRow} ${sheetOpensMore ? "" : styles.sheetSearchBare}`}>
             {sheetOpensMore ? <span className={`${sheetStyles.rowIcon} ${styles.sheetSearchIcon}`} aria-hidden="true" data-icon-own=""><FilterIcon size="wide" /></span> : null}
             <input {...picker.inputProps} ref={inputRef} className={styles.sheetSearch} placeholder={placeholder} />
-            {/* "입력 값 지우기" once it holds words, as Notion's sheet search (seen 2026-11-17 in Android Chrome at 411). */}
+            {/* "입력 값 지우기" once it holds words. */}
             <SearchClearButton value={search} inputRef={inputRef} onClear={() => setSearch("")} />
           </label>
           {leadingShown ? leadingRow : null}
@@ -132,8 +128,7 @@ export function DatabasePropertyPicker({ placeholder, properties, keepOrder, lea
             })}
           </div>
         </PhoneSheetGroup>
-        {/* Finding none, the search's group holds the search alone and "결과 없음" stands under it in small grey words,
-            as Notion's (seen 2026-11-17 in Android Chrome at 411: a filter's search, a dashboard's "속성 필터링"). */}
+        {/* Finding none, the search's group holds the search alone and "결과 없음" stands under it in small grey words. */}
         {!rows.length && !leadingShown ? <div className={styles.sheetEmpty} data-picker-empty data-apart={emptyApart ? "true" : undefined}>{labels.noSearchResults}</div> : null}
         {footer ? <PhoneSheetGroup><PhoneSheetRow icon={footer.icon} label={footer.sheetLabel ?? footer.label} onPress={footer.onClick} /></PhoneSheetGroup> : null}
       </div>
@@ -142,7 +137,7 @@ export function DatabasePropertyPicker({ placeholder, properties, keepOrder, lea
   return (
     <div ref={popoverRef} className={styles.picker} data-property-picker>
       <div ref={scrollRef} className={styles.scroll} data-edge-fade="">
-        {/* A touch screen's search waits for a tap, so no keyboard rises over the list, as Notion's iPad (seen 2026-11-12). */}
+        {/* A touch screen's search waits for a tap, so no keyboard rises over the list. */}
         <input {...picker.inputProps} ref={inputRef} className={styles.search} placeholder={placeholder} autoFocus={fieldFocusOnOpen()} />
         <div {...picker.listBoxProps} ref={listRef} className={styles.list}>
           {rows.map(row => (
@@ -150,7 +145,7 @@ export function DatabasePropertyPicker({ placeholder, properties, keepOrder, lea
               data-picker-property={row.property?.id}>{({ labelProps }) => <>
               {row.property && <span className={styles.icon} aria-hidden="true"><PropertyIcon property={row.property} size="regular" /></span>}
               <span {...labelProps} className={styles.name}>{row.label}</span>
-              {/* The chosen one ticked, as Notion's "그룹화 기준" (seen 2026-10-24): "없음" while nothing is. */}
+              {/* The chosen one ticked: "없음" while nothing is. */}
               {checked !== undefined && (row.property ? checked === row.property.id : checked === "")
                 ? <CheckIcon size="small" className={styles.check} aria-hidden="true" /> : null}
             </>}</NativePickerOption>

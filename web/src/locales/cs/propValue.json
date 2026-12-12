@@ -8,5 +8,6 @@
   },
   "openRelation": "Otevřít {{title}}",
   "openOrDownloadFile": "Otevřít nebo stáhnout {{name}}",
-  "noAccess": "Bez přístupu"
+  "noAccess": "Bez přístupu",
+  "formulaError": "Chyba"
 }

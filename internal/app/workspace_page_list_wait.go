@@ -15,7 +15,7 @@ import (
 // its sharing, to change from what they are when it comes, up to
 // workspacePageListWaitLimit, and then answers as a check does:
 // another person's renamed, added, moved or trashed page reaches the sidebar
-// within about a second, as Notion's does (0.6 to 1 second, seen 2026-10-15),
+// within about a second,
 // rather than at the next ten-second check. One reader per server looks at
 // the lists the waiting screens follow, four times a second, however many
 // they are; nothing looks while none waits. A new notice for the person in
@@ -64,11 +64,13 @@ type workspacePageListWaiter struct {
 	// icon (noteWorkspaceLookChangedAfterCommit), ending the wait at the next look.
 	workspaces bool
 	// server: the server's settings changed, for an administrator
-	// (server_settings_follow.go), ending the wait at the next look.
-	server bool
+	// (server_settings_follow.go); apps: the server's apps or who may use
+	// them (apps_changed_follow.go); each ends the wait at the next look.
+	server, apps bool
 	// account: the person's own preferences changed elsewhere
-	// (account_preferences_follow.go), ending the wait at the next look.
-	account bool
+	// (account_preferences_follow.go), ending the wait at the next look;
+	// connections: their MCP connections' settings (mcp_connections_follow.go).
+	account, connections bool
 	// sharing: a page's sharing in the workspace changed (page_sharing_follow.go),
 	// ending the wait at the next look.
 	sharing bool
@@ -81,7 +83,7 @@ type workspacePageListWaiter struct {
 	// is open rather than for one wait (hold); armed while it waits.
 	held  bool
 	armed bool
-	// ended: one of the person's sign-ins ended (endUser) while a held
+	// ended: one of the person's sign-ins ended (endUsers) while a held
 	// waiter wasn't waiting, which ends its next wait at once.
 	ended   bool
 	changed chan struct{}
@@ -134,15 +136,17 @@ func workspacePageListSince(app core.App, principalID, workspaceID string) (int6
 // notice came for the person, their workspaces changed, or their sidebar
 // layout there did (to the revision it names).
 type workspacePageListWaitEnd struct {
-	notified   bool
-	joined     bool
-	layout     int64
-	people     bool
-	favorites  bool
-	workspaces bool
-	server     bool
-	account    bool
-	sharing    bool
+	notified    bool
+	joined      bool
+	layout      int64
+	people      bool
+	favorites   bool
+	workspaces  bool
+	server      bool
+	apps        bool
+	account     bool
+	connections bool
+	sharing     bool
 	// graphs: the pages drawn in the sidebar whose graphs changed (workspace_change_graphs.go).
 	graphs []string
 }
@@ -162,7 +166,7 @@ func (watch *workspacePageListWatch) await(
 	watch.mu.Lock()
 	// What came for a held waiter between its waits ends this one at once.
 	if waiter.held && (waiter.notified || waiter.joined || waiter.layout != 0 || waiter.people || waiter.favorites || waiter.workspaces ||
-		waiter.server || waiter.account || waiter.sharing || len(waiter.graphs) > 0 || waiter.ended) {
+		waiter.server || waiter.apps || waiter.account || waiter.connections || waiter.sharing || len(waiter.graphs) > 0 || waiter.ended) {
 		end := waiter.take()
 		watch.mu.Unlock()
 		return end
@@ -206,10 +210,10 @@ func (watch *workspacePageListWatch) await(
 // take is why the waiter's wait ended, which a held one then forgets for its next.
 func (waiter *workspacePageListWaiter) take() workspacePageListWaitEnd {
 	end := workspacePageListWaitEnd{notified: waiter.notified, joined: waiter.joined, layout: waiter.layout, people: waiter.people,
-		favorites: waiter.favorites, workspaces: waiter.workspaces, server: waiter.server, account: waiter.account, sharing: waiter.sharing,
-		graphs: waiter.changedGraphs()}
-	waiter.notified, waiter.joined, waiter.layout, waiter.people, waiter.favorites, waiter.workspaces, waiter.server, waiter.account,
-		waiter.sharing, waiter.ended = false, false, 0, false, false, false, false, false, false, false
+		favorites: waiter.favorites, workspaces: waiter.workspaces, server: waiter.server, apps: waiter.apps, account: waiter.account,
+		connections: waiter.connections, sharing: waiter.sharing, graphs: waiter.changedGraphs()}
+	waiter.notified, waiter.joined, waiter.layout, waiter.people, waiter.favorites, waiter.workspaces, waiter.server, waiter.apps, waiter.account,
+		waiter.connections, waiter.sharing, waiter.ended = false, false, 0, false, false, false, false, false, false, false, false, false
 	return end
 }
 
@@ -267,7 +271,7 @@ func (watch *workspacePageListWatch) waitHeld(
 // noteWorkspaceSetChanges marks the waits of the people whose workspaces
 // changed, on every server watch, so a screen they have open lists the
 // workspace they were added to, or drops the one they left, within about a
-// second, as Notion's does (2026-11-11: the open menu didn't list it for
+// second (2026-11-11: the open menu didn't list it for
 // half a minute and more; the screen's change socket only followed its own
 // workspace). The writer may hold a transaction; the next look, a quarter
 // second on, finds it done.
@@ -387,12 +391,12 @@ func (watch *workspacePageListWatch) noteNotices(workspaceUsers map[[2]string]st
 	}
 }
 
-// endUser ends a person's waits now (sign_in_waits.go).
-func (watch *workspacePageListWatch) endUser(userID string) {
+// endUsers ends the people's waits now (sign_in_waits.go).
+func (watch *workspacePageListWatch) endUsers(userIDs map[string]struct{}) {
 	watch.mu.Lock()
 	defer watch.mu.Unlock()
 	for waiter := range watch.waiters {
-		if waiter.userID == userID {
+		if _, ended := userIDs[waiter.userID]; ended {
 			waiter.ended = waiter.held && !waiter.armed
 			watch.wake(waiter)
 		}
@@ -438,7 +442,7 @@ func (watch *workspacePageListWatch) look(ctx context.Context, app core.App) {
 		for waiter := range watch.waiters {
 			revision, found := revisions[waiter.workspaceID]
 			if waiter.armed && (waiter.notified || waiter.joined || waiter.layout != 0 || waiter.people || waiter.favorites || waiter.workspaces ||
-				waiter.server || waiter.account || waiter.sharing || len(waiter.graphs) > 0 ||
+				waiter.server || waiter.apps || waiter.account || waiter.connections || waiter.sharing || len(waiter.graphs) > 0 ||
 				(err == nil && waiter.follows && found && revision != waiter.since) ||
 				(guests && accessErr == nil && waiter.followsAccess && access != waiter.access)) {
 				watch.wake(waiter)

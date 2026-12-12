@@ -46,12 +46,11 @@ function placedPage(graph: ContentGraph, pageId: string, drop: BlockDrop) {
 /**
  * A page dragged from the sidebar onto a page's body goes where it was
  * dropped, as a sub-page's block there, chosen, and ⌘Z puts it back where it
- * was, as Notion's (2026-11-29, Chrome at 1440, two tabs at two times: a page
- * from the sidebar's recent list moved between two lines, one already a
- * sub-page here moved its block there, ⌥ put a copy "(1)" there; ⌘Z and ⌘⇧Z
- * took it back and there again). A page that can't go there — this page or one
- * above it, a locked one, one without the access to move — shows no line and
- * stays, as Notion's showed none for the page it was dragged over. A move goes
+ * was (a page from the sidebar's recent list moved between two lines, one
+ * already a sub-page here moved its block there, ⌥ put a copy "(1)" there;
+ * ⌘Z and ⌘⇧Z take it back and there again). A page that can't go there —
+ * this page or one above it, a locked one, one without the access to move —
+ * shows no line and stays. A move goes
  * by the page's own move (the same as onto its sidebar row), which says why
  * when the server refuses; a copy by the page's duplicate.
  */
@@ -134,7 +133,7 @@ export function useSidebarPageDrop(adapter: NativeEditorGraphAdapter, setSelecti
       if (!moved) shown.release(true);
       await sync.reread();
       shown.release();
-      // Done again by ⌘⇧Z, it is chosen once the page shows it, as Notion's.
+      // Done again by ⌘⇧Z, it is chosen once the page shows it.
       if (moved && again) choosePageBlocks(target, [page.id]);
       return moved;
     }

@@ -18,9 +18,8 @@ import styles from "./AutomationRelationCondition.module.css";
 /**
  * A relation condition's pages: its database's, as the automation's view
  * reads them (AutomationRelationRowsContext), in the relation picker's
- * order (useRelationRowsInOrder) — Notion's lists them so (seen 2026-11-17
- * in Chrome at 1440 and on a Galaxy A90 at 411: a page just picked moved up
- * the next time). None where the property is no relation.
+ * order (useRelationRowsInOrder). None where the
+ * property is no relation.
  */
 export function useTriggerRelationPages(property: DbProperty | undefined): readonly Page[] {
   const relation = property?.type === "relation";
@@ -34,9 +33,8 @@ export function relationPageName(page: Page) {
 }
 
 /**
- * A page a relation condition names on its card, as Notion's (seen
- * 2026-11-17 in Chrome at 1440 and on a Galaxy A90 at 411): its 18px icon
- * in a 20px box, its name 500 4px after it.
+ * A page a relation condition names on its card: its 18px icon in a 20px
+ * box, its name 500 4px after it.
  */
 export function RelationConditionPage({ page, name }: { page: Page | undefined; name: string }) {
   return (
@@ -50,14 +48,13 @@ export function RelationConditionPage({ page, name }: { page: Page | undefined; 
 }
 
 /**
- * A relation condition's pages on a phone's screen: Notion's relation
- * filter's list (PhoneChoiceList — seen 2026-11-17 on a Galaxy A90 at 411:
- * a field holding the chosen pages' chips, "하나 이상의 페이지 검색" while
- * none, the database's pages under it, the chosen ones "✓"), its chips and
- * row icons as its condition screen draws them (`condition`), the field
- * nested a level in (28px and a line over the screen's own). Its "ⓧ" takes
- * the chosen pages and the words back and leaves the search taking the keys,
- * the screen open (Notion's, seen 2026-11-17 on a Galaxy A90 at 411 twice).
+ * A relation condition's pages on a phone's screen: the relation filter's
+ * list (PhoneChoiceList — a
+ * field holding the chosen pages' chips, "하나 이상의 페이지 검색" while none, the
+ * database's pages under it, the chosen ones "✓"), its chips and row icons
+ * as its condition screen draws them (`condition`), the field nested a level
+ * in (28px and a line over the screen's own). Its "ⓧ" takes the chosen pages
+ * and the words back and leaves the search taking the keys, the screen open.
  */
 export function PhoneRelationConditionPages({ property, value, onChange }: {
   property: DbProperty;
@@ -69,7 +66,7 @@ export function PhoneRelationConditionPages({ property, value, onChange }: {
     id: page.id, label: relationPageName(page), icon: <PageIconGlyph page={pageIconSource(page)} size={22} emojiBox={24} />,
     chipIcon: <PageIconGlyph page={pageIconSource(page)} size={18} emojiBox={20} />,
   }));
-  // Notion holds the field a level further in than the screen's other lists: 28px and a line more above it.
+  // The field stands a level further in than the screen's other lists: 28px and a line more above it.
   return <>
     <div className={styles.phoneLevel} aria-hidden="true" />
     <PhoneChoiceList label={t("automationTriggerOperatorFor", { name: property.name })} placeholder={t("automationTriggerSearchPages")}
@@ -78,9 +75,9 @@ export function PhoneRelationConditionPages({ property, value, onChange }: {
 }
 
 /**
- * A relation condition's pages in a desktop's window, as Notion's (seen
- * 2026-11-17 in Chrome at 1440): a field 16px in holding the chosen pages'
- * chips (a 14.4px icon, the name 12/500, "×"), "하나 이상의 페이지 검색"
+ * A relation condition's pages in a desktop's window: a field 16px in
+ * holding the chosen pages' chips (a 14.4px icon, the name 12/500, "×"),
+ * "하나 이상의 페이지 검색"
  * while none and an "ⓧ" once one is chosen or a word typed; 12px under it
  * the pages, found where their words start (relationPagesFound), in 28px
  * rows 4px in — a 20px icon 8px in, the name 8px after it, "✓" 8px from the
@@ -103,8 +100,7 @@ export function RelationConditionPicks({ property, value, inputRef, onChange }: 
   const shown = useMemo(() => relationPagesFound([...pages], query, relationPageName), [pages, query]);
   // Past 100 pages only those around what the window shows are drawn, as the
   // relation cell's picker draws them (usePickerWindow): each 28 high, in the
-  // condition's window that scrolls them with its search (2026-11-22: 5,000
-  // pages drew in 557 ms).
+  // condition's window that scrolls them with its search.
   const rowsRef = useRef<HTMLDivElement>(null);
   const scrollRef = useMemo(() => ({ get current() { return rowsRef.current?.closest<HTMLElement>('[role="dialog"]') ?? rowsRef.current; } }), []);
   const drawn = usePickerWindow({ scrollRef, open: true, count: shown.length, keyAt: (index) => shown[index].id, sizeAt: () => 28, focused: -1 });

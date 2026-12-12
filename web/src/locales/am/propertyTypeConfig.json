@@ -4,6 +4,8 @@
   "addRelationFirst": "መጀመሪያ የግንኙነት ንብረት አክል",
   "choose": "ምረጥ",
   "calculate": "አስላ",
+  "rollupTargetTypeChangedBand": "ይህ ሮልአፕ የሚያጠቃልለው ንብረት አዲስ ዓይነት አለው። ለማስተካከል ያንን ንብረት እንደገና ይምረጡ።",
+  "rollupTargetTypeChangedTip": "ይህ ሮልአፕ የሚያጠቃልለው ንብረት አዲስ ዓይነት አለው። ለማስተካከል ንብረቱን ያርትዑ።",
   "cancelRelationCreation": "ግንኙነት መፍጠርን ሰርዝ",
   "defaultOptionName": "አማራጭ",
   "formula": "ቀመር",

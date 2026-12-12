@@ -54,8 +54,7 @@ function dayEdge(value: string, end: boolean) {
  * full-access holders see others' history within their reach.
  *
  * A workspace's owner without the organization's audit role reads its lines
- * alone (`workspaceId`), as Notion's workspace owners read their workspace's
- * audit log: a line under the title says so and who reads the rest, and the
+ * alone (`workspaceId`): a line under the title says so and who reads the rest, and the
  * organization's own parts — its export, its settings for the log, a
  * person's history across it — stay with those who keep the log.
  */
@@ -239,7 +238,7 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
     <section ref={sectionRef} className={styles.section} role="region" aria-label={t("navAuditLog")} data-audit-log>
       <div className={styles.sectionTitle}>{t("navAuditLog")}</div>
       {workspaceId ? <p className={styles.organizationMeta} data-audit-workspace-scope>{t("auditWorkspaceScope")}</p> : null}
-      {/* The log's settings above it, not under a list that grows to hundreds of lines (2026-11-05). */}
+      {/* The log's settings above it, not under a list that grows to hundreds of lines. */}
       {policy ? (
         <SettingsSwitchRow title={t("auditScopedViewTitle")} description={t("auditScopedView")} checked={policy.scopedView}
           attributes={{ "data-audit-scoped-view": "" }} onChange={(next) => void setScopedView(next)} />
@@ -260,14 +259,14 @@ export function WorkspaceOrganizationAudit({ organizationId, workspaceId = "", m
         </div>
       ) : null}
       <div className={`${styles.auditTools} ${policy || display ? styles.auditToolsAfterRows : ""}`}>
-        <AppSelect value={filter.actor} aria-label={t("auditFilterPerson")} data-audit-actor
+        <AppSelect value={filter.actor} aria-label={t("auditFilterPerson")} data-audit-actor menuFitsWords
           onChange={(event) => setFilter((current) => ({ ...current, actor: event.target.value }))}>
           <option value="">{t("auditEveryone")}</option>
           {filter.actor && !people.some((member) => member.userId === filter.actor)
             ? <option value={filter.actor}>{names[filter.actor] || filter.actor}</option> : null}
           {people.map((member) => <option key={member.userId} value={member.userId}>{withPersonDistinction(member.userId, member.displayName)}</option>)}
         </AppSelect>
-        <AppSelect value={filter.action} aria-label={t("ariaFilterAudit")} data-audit-action
+        <AppSelect value={filter.action} aria-label={t("ariaFilterAudit")} data-audit-action menuFitsWords
           onChange={(event) => setFilter((current) => ({ ...current, action: event.target.value }))}>
           <option value="">{t("auditAllEvents")}</option>
           {[...kinds].sort(([, a], [, b]) => a.localeCompare(b)).map(([value, label]) => <option key={value} value={value}>{label}</option>)}

@@ -130,8 +130,8 @@ func loadPageTrashEffect(app core.App, pageID string) (pageTrashEffect, bool, er
 	return effect, trashed, nil
 }
 
-// pageInTrashError refuses a change to a page in the trash, as Notion keeps a
-// trashed page read-only until it is restored.
+// pageInTrashError refuses a change to a page in the trash: a trashed page
+// is read-only until it is restored.
 func pageInTrashError() error {
 	return &graphRequestError{
 		status: http.StatusConflict, code: errorCodePageInTrash, message: pageInTrashMessage,

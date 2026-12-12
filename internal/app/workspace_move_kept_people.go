@@ -59,8 +59,9 @@ func workspaceImportStandInID(sourceID string) string {
 }
 
 // workspaceImportArchiveKeptOr is who a line names as its maker, last editor
-// or writer: the person kept by name it names beside the account, where the
-// move brings them, else the account.
+// or writer: the person kept by name it names beside the account — where the
+// move brings them, and where it names no one by that ID or there is no
+// move (workspaceImportArchivePerson) — else the account.
 func workspaceImportArchiveKeptOr(db workspaceImportArchiveQueryer, kept, account string) (string, error) {
 	if kept == "" {
 		return account, nil

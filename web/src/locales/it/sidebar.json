@@ -50,6 +50,9 @@
   "logOut": "Esci",
   "logOutNoEmailTitle": "Vuoi disconnetterti da questo dispositivo?",
   "logOutNoEmailBody": "Questo browser è l'unico modo per accedere a questo account: per rientrare serve un altro dispositivo connesso o un codice fornito da un amministratore. Puoi impostare prima una password o una passkey in Impostazioni → Account.",
+  "logOutNoEmailBodyApp": "Questa app è l'unico modo di accedere a questo account: per rientrare servono un altro dispositivo connesso o un codice da un amministratore. Puoi prima impostare una password o una passkey in Impostazioni → Account.",
+  "logOutWayBackUnreadBody": "Non è possibile raggiungere il server per verificare se questo account ha un altro modo di accesso oltre a questo browser. Se non ne ha, per rientrare servono un altro dispositivo connesso o un codice da un amministratore.",
+  "logOutWayBackUnreadBodyApp": "Impossibile raggiungere il server per verificare se questo account ha un altro modo per accedere oltre a questa app. Se non ne ha nessuno, per rientrare servono un altro dispositivo già connesso o un codice fornito da un amministratore.",
   "remoteSignOutUnresolved": "Sei disconnesso da questo dispositivo, ma la sessione sul server è ancora aperta. Riprova o contatta l'amministratore.",
   "retryRemoteSignOut": "Riprova",
   "pendingSignOutTitle": "Vuoi annullare le modifiche non sincronizzate?",
@@ -79,6 +82,7 @@
   "quickFind": "Ricerca rapida",
   "shared": "Condivise",
   "sharedPages": "Condivisi",
+  "startCollaboration": "Inizia a collaborare",
   "templates": "Modelli",
   "trash": "Cestino",
   "workspaceActions": "Azioni dello spazio di lavoro",
@@ -153,7 +157,7 @@
   "searchViews": "Cerca viste…",
   "openDatabase": "Apri database",
   "profiles": {
-    "addAccount": "Aggiungi account",
+    "addAccount": "Aggiungi un altro account",
     "thisDevice": "Questo dispositivo",
     "openOwnSpace": "Apri il mio spazio su questo computer",
     "accountOptions": "Opzioni dell'account",
@@ -227,6 +231,8 @@
   "membershipAskMessage": "Aggiungi un messaggio",
   "membershipAskReason": "Motivo (facoltativo)",
   "membershipAskBand": "Qui sei un ospite. I membri possono usare l'intero spazio di lavoro.",
+  "membershipAskBandNamed": "Sei un ospite in {{workspace}}. I membri possono usare l'intero spazio di lavoro.",
+  "membershipAskBandSend": "Richiedi adesione",
   "membershipAskSheetTitle": "Chiedi di unirti a {{workspace}}",
   "closeNewMenu": "Chiudi il menu Nuovo",
   "newMenuPage": "Pagina",
@@ -274,5 +280,6 @@
   "manualOrderConfirm": "Vuoi invece usare l'ordinamento manuale?",
   "manualOrderConfirmDetail": "L'ordinamento manuale impostato in precedenza in {{section}} andrà perso.",
   "manualOrderConfirmAction": "Passa a manuale",
-  "githubSupport": "Sostieni Leafen su GitHub"
+  "githubSupport": "Sostieni Leafen su GitHub",
+  "workspaceUnread": "Spazi di lavoro non letti"
 }

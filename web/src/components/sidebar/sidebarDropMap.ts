@@ -62,15 +62,14 @@ function siblingRow(row: Element, step: "previousElementSibling" | "nextElementS
 const pageOf = (row: Element | null) => row?.getAttribute("data-tree-page-id") ?? null;
 
 // Before or after a row as its line shows: before the row right after the dragged page, where that page
-// already is, lands inside the row instead; after the row right before it shows but lands nowhere, as Notion's
-// (seen 2026-11-27: the row lit inside and the page went into it; the line, and no move and no question).
+// already is, lands inside the row instead; after the row right before it shows but lands nowhere.
 function edgeSpot(row: Element, intent: PageTreeDropIntent, dragged: string): SidebarDropSpot {
   if (intent === "before" && pageOf(siblingRow(row, "previousElementSibling")) === dragged) return { element: row, intent: "inside", ownPlace: false };
   return { element: row, intent, ownPlace: intent === "after" && pageOf(siblingRow(row, "nextElementSibling")) === dragged };
 }
 
 /**
- * Where a page dropped on a row lands, as Notion's sidebar: the row's top
+ * Where a page dropped on a row lands: the row's top
  * before it, its middle inside it, its bottom after it (edgeSpot), but the
  * bottom of an open row puts it first among the pages under it — its line
  * where the first one's top is —, or inside an open row with none. A
@@ -117,11 +116,7 @@ const listsIn = (block: Element) => (block.matches(PAGE_LIST) ? [block] : [...bl
  * (`blocks`): in a list, its end; under a list, down to the next section,
  * that list's end — under the last, past "사이드바 사용자 지정" too —; under
  * a section of something else (recents) or above every list, the next
- * list's top, as Notion's (seen 2026-11-27 in Chrome, three tabs: under a
- * teamspace's "+ 새로 추가" down to "개인 페이지" its last page's line, and
- * "팀스페이스" itself the favorites' last line, or the line under the
- * teamspace's name with recents above it; once the 8px over "개인 페이지"
- * drew the private pages' first line, seen once and not taken).
+ * list's top.
  */
 function betweenLists(blocks: readonly Element[], clientY: number, dragged: string): SidebarDropSpot | null {
   const boxes = blocks.map((block) => ({ block, rect: block.getBoundingClientRect() }));
@@ -159,9 +154,7 @@ function gapSpot(container: Element, clientY: number, dragged: string): SidebarD
 
 /**
  * Where a page dragged over the sidebar's list lands, decided here for every
- * place of it at once, as Notion's sidebar (seen 2026-11-27 in Chrome, three
- * tabs at three times, synthetic pages: the private pages by last edit, a
- * teamspace folded and open, the favorites): a page's row by its parts
+ * place of it at once: a page's row by its parts
  * (rowSpot); a list's heading or its "모두 보기" its head; the space between
  * rows and an open page's "하위 페이지 없음" by gapSpot; a list's "+" rows,
  * its "하위 페이지 없음", the space around the lists and the teamspaces'

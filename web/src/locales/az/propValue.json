@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} aç",
   "openOrDownloadFile": "{{name}} faylını aç və ya endir",
-  "noAccess": "Giriş yoxdur"
+  "noAccess": "Giriş yoxdur",
+  "formulaError": "Xəta"
 }

@@ -13,7 +13,7 @@ import styles from "./LibraryView.module.css";
  * shows archived: a database a page's body holds, listed once opened alone,
  * by the workspace's list of them and a change made anywhere shown from its
  * press (lib/renameShownAtPress.ts) — renamed, given an icon or archived from
- * its menu here, its row changes at once, as Notion's (seen 2026-12-08); any
+ * its menu here, its row changes at once; any
  * other page as the row has it, archived while it is itself.
  */
 function useShownRowPage(page: Page): { page: Page; archived: boolean } {

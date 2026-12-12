@@ -7,39 +7,41 @@ import type { SAMLConfigurationInput } from "@/enterpriseSAMLWire.generated";
 import type { SCIMConfiguration } from "@/enterpriseSCIMWire.generated";
 import type {
   EnterpriseActionRunner,
-  EnterpriseSettingsService,
-  EnterpriseSettingsSnapshot,
+  EnterpriseIdentityService,
+  EnterpriseIdentitySnapshot,
 } from "@/lib/enterpriseSettingsAdapter";
 
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { styles } from "@/components/settings/workspaceSettingsOverviewStyles";
 import { SwitchMark } from "@/components/Switch";
-import { ArrowDown, Plus } from "@/icons/leafen";
+import { Plus } from "@/icons/leafen";
 import { serverUrl } from "@/lib/serverOrigin";
 import { EnterpriseActionFeedback, type EnterpriseActionResult } from "./EnterpriseActionFeedback";
 import { AppSelect } from "@/components/AppSelect";
 import { CopyableValue } from "@/components/settings/CopyableValue";
 import local from "@/components/settings/SettingsRows.module.css";
 import { SettingsRowMenu } from "@/components/settings/SettingsRowMenu";
-import { displayDate, displayDateTime } from "@/lib/displayDate";
+import { displayDateTime } from "@/lib/displayDate";
 import { SamlConfigDialog, ScimTokenDialog } from "./EnterpriseIdentityDialogs";
+import { GuideSettingsRow } from "@/components/GuideHelp";
 
 type SsoDraft = SAMLConfigurationInput;
 
 type EnterpriseIdentityProvisioningProps = {
   busy: string;
   canManageSecurity: boolean;
+  /** The SSO connection whose settings these are. */
   organizationId: string;
   runAction: EnterpriseActionRunner;
-  service: EnterpriseSettingsService;
-  snapshot: EnterpriseSettingsSnapshot;
+  service: EnterpriseIdentityService;
+  snapshot: EnterpriseIdentitySnapshot;
   /** The last save's outcome, said under the form it came from. */
   result: EnterpriseActionResult;
-  /** Only SAML SSO or only SCIM, where the settings' "신원" places each. */
+  /** Only SAML SSO or only SCIM, each in its place in the connection's settings. */
   part?: "sso" | "scim";
 };
 
-function initialSso(snapshot: EnterpriseSettingsSnapshot): SsoDraft {
+function initialSso(snapshot: EnterpriseIdentitySnapshot): SsoDraft {
   const provider = snapshot.saml.provider;
   return {
     enabled: provider?.enabled ?? false,
@@ -49,7 +51,6 @@ function initialSso(snapshot: EnterpriseSettingsSnapshot): SsoDraft {
     allowIdpInitiated: provider?.allowIdpInitiated ?? false,
     enforcement: provider?.enforcement ?? "optional",
     emailAttribute: provider?.emailAttribute ?? "email",
-    linkedWorkspaceId: provider?.linkedWorkspaceId ?? "",
     accountCreation: provider?.accountCreation ?? "off",
   };
 }
@@ -84,7 +85,7 @@ export function EnterpriseIdentityProvisioning({
 
   // The server serves these under its native API root on its published origin,
   // and its metadata, ACS and sign-in routes take the SAML provider's id (the
-  // organization's id resolves to it too). Build the shown addresses from the
+  // connection's id resolves to it too). Build the shown addresses from the
   // same facts so the IdP reaches what the server actually serves.
   const samlApiRoot = "/api/leafen/v1";
   const samlEntry = encodeURIComponent(samlProvider?.id ?? organizationId);
@@ -95,15 +96,15 @@ export function EnterpriseIdentityProvisioning({
   const endpoint = samlEndpointUrl(`${samlApiRoot}/scim/v2`);
   const samlMetadataUrl = samlEndpointUrl(`${samlApiRoot}/auth/saml/${samlEntry}/metadata`);
   // The server names itself to the identity provider by its metadata URL
-  // (newSAMLServiceProvider), as Notion's setup lists its "SAML SSO Entity
-  // ID" beside the ACS URL; a first provider takes the organization's id, so
+  // (newSAMLServiceProvider), shown as the "SAML SSO Entity ID" beside the
+  // ACS URL a provider's setup asks for; a first provider takes the connection's id, so
   // the value shown before the first save is the one the server checks.
   const samlEntityId = samlMetadataUrl;
   const samlAcsUrl = samlEndpointUrl(`${samlApiRoot}/auth/saml/acs`);
   const samlSignInUrl = samlEndpointUrl(`${samlApiRoot}/auth/saml/${samlEntry}/start`);
 
-  // Each switch and choice saves at once, as Notion's rows do, and what shows
-  // is what was saved: a refused save doesn't read as on (2026-10-16).
+  // Each switch and choice saves at once, and what shows is what was saved:
+  // a refused save doesn't read as on (2026-10-16).
   async function saveSso(draft: SsoDraft) {
     const next = await runAction("sso", (context) => service.updateSAML(context, {
       ...draft,
@@ -125,18 +126,12 @@ export function EnterpriseIdentityProvisioning({
     else void saveSso(enabled ? { ...sso, enabled } : { ...sso, enabled, enforcement: "optional" });
   }
 
-  // 계정 자동 생성, as Notion's switch: on, new people join the linked
-  // workspace, the one whose settings are open when none is linked yet.
-  const linkedWorkspaces = snapshot.saml.workspaces;
+  // 계정 자동 생성's switch: on, someone the identity provider signs in
+  // for the first time gets an account on the server; each app lets them
+  // in by its own ways (the documents' "신원" names the workspace).
   const autoCreate = sso.accountCreation === "automatic";
-  // The workspace new accounts join, deleted since: they would wait for an
-  // invitation, so the table says so and any workspace left can take them.
-  const joinsGone = autoCreate && !linkedWorkspaces.some((workspace) => workspace.id === sso.linkedWorkspaceId);
-  const choosesJoin = linkedWorkspaces.length > 1 || joinsGone;
   function setAutoCreate(on: boolean) {
-    const linked = linkedWorkspaces.some((workspace) => workspace.id === sso.linkedWorkspaceId) ? sso.linkedWorkspaceId
-      : linkedWorkspaces.find((workspace) => workspace.id === snapshot.currentWorkspaceId)?.id ?? linkedWorkspaces[0]?.id ?? "";
-    void saveSso({ ...sso, accountCreation: on ? "automatic" : "off", linkedWorkspaceId: on ? linked : sso.linkedWorkspaceId });
+    void saveSso({ ...sso, accountCreation: on ? "automatic" : "off" });
   }
 
   async function setServiceReturn(added: boolean) {
@@ -178,6 +173,8 @@ export function EnterpriseIdentityProvisioning({
       {part === "scim" ? null : (
       <section className={styles.section} role="region" aria-label={t("enterpriseSsoTitle")} data-saml-section>
         <div className={styles.sectionTitle}>{t("enterpriseSsoTitle")}</div>
+        {/* The section opens with the guide's help on single sign-on. */}
+        <GuideSettingsRow place="identity" words="singleSignOn" spacing="first" />
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
             <strong>{t("enterpriseEnableSso")}</strong>
@@ -217,55 +214,6 @@ export function EnterpriseIdentityProvisioning({
             onClick={() => setAutoCreate(!autoCreate)}>
             <SwitchMark on={autoCreate} />
           </button>
-        </div>
-        {/* With SAML SSO off, what it covers is dimmed, as Notion's. */}
-        <div className={local.dimmable} data-dimmed={sso.enabled ? undefined : ""}>
-          <div className={styles.securityInstruction} data-saml-linked-workspaces>
-            <strong>{t("enterpriseLinkedWorkspace")}</strong>
-            <span>{t("enterpriseLinkedWorkspacesDescription")}</span>
-          </div>
-          {joinsGone ? <p className={local.linkedGone} role="status" data-saml-new-accounts-gone>{t("enterpriseLinkedNewAccountsGone")}</p> : null}
-          <table className={`${local.table} ${local.linkedTable}`}>
-            <thead>
-              <tr>
-                <th aria-sort="ascending">
-                  <span className={local.sorted}>{t("enterpriseLinkedColumnName")}<ArrowDown pixels={12} aria-hidden="true" /></span>
-                </th>
-                <th>{t("enterpriseLinkedColumnMembers")}</th>
-                <th>{t("enterpriseLinkedColumnCreated")}</th>
-                {choosesJoin ? <th aria-label={t("domainActionsColumn")} /> : null}
-              </tr>
-            </thead>
-            <tbody>
-              {linkedWorkspaces.map((workspace) => {
-                // Where new accounts land is said only where there is a choice.
-                const joins = linkedWorkspaces.length > 1 && autoCreate && workspace.id === sso.linkedWorkspaceId;
-                return (
-                  <tr key={workspace.id} data-saml-linked-workspace={workspace.id}>
-                    <td>
-                      <span className={local.linkedName}>
-                        {workspace.name}
-                        {workspace.id === snapshot.currentWorkspaceId ? <span className={local.tag}>{t("current")}</span> : null}
-                        {joins ? <span className={local.tag} data-saml-new-accounts>{t("enterpriseLinkedNewAccounts")}</span> : null}
-                      </span>
-                    </td>
-                    <td>{t("enterpriseLinkedMemberCount", { count: workspace.memberCount })}</td>
-                    <td>{displayDate(workspace.createdAt)}</td>
-                    {choosesJoin ? (
-                      <td className={local.actions}>
-                        {canManageSecurity && sso.enabled && autoCreate && !joins ? (
-                          <SettingsRowMenu label={t("organizationMemberMenu", { name: workspace.name })} rows={[
-                            { key: "join", label: t("enterpriseLinkedNewAccountsHere"), disabled: busy === "sso",
-                              run: () => void saveSso({ ...sso, linkedWorkspaceId: workspace.id }) },
-                          ]} />
-                        ) : null}
-                      </td>
-                    ) : null}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
         </div>
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>

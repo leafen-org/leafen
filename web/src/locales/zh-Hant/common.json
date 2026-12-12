@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "這是臨時地址：每次 Leafen 重新啟動時（更新後，或重新啟動這台電腦或 Docker 後）以及關閉再開啟通道時都會變更，之後使用此地址的代理程式、手機和連結都會停止運作。如要固定不變的地址，請在設定 → 伺服器 → 從外部存取中使用自己的網域、自己的 Cloudflare 通道或 Tailscale。",
+  "quickAddressChanges": "這是臨時網址：每次 Leafen 重新啟動（更新後，或重新啟動這部電腦或 Docker）以及關閉再開啟通道時，這個網址都會改變，屆時使用該網址的代理程式、手機和連結都會失效。如需固定不變的網址，請在伺服器管理 → 外部存取中使用自己的網域、自己的 Cloudflare 通道或 Tailscale。",
   "serverBusy": "伺服器忙碌，無法執行此操作。請稍後重新嘗試。",
   "retry": "重新嘗試",
   "actions": {
@@ -122,20 +122,22 @@
     "unavailable": {
       "notInstalled": "此應用程式尚未安裝在此伺服器上。請要求管理員安裝。",
       "notInstalledRequest": "此應用程式尚未安裝在此伺服器上。你可以在應用程式清單中要求安裝。",
-      "notInstalledManager": "此應用程式尚未安裝在此伺服器上。你可以在「伺服器」→「應用程式」中找到並安裝。",
+      "notInstalledManager": "此伺服器未安裝此應用程式。你可以在伺服器管理 → 應用程式目錄中找到並安裝。",
       "stopped": "管理員已停止此應用程式。",
-      "stoppedManager": "此應用程式已停止。你可以在「伺服器」→「應用程式」中重新開啟。",
+      "stoppedManager": "此應用程式已停止。你可以在伺服器管理 → 應用程式目錄中重新開啟。",
       "trashed": "管理員已移除此應用程式。",
-      "trashedManager": "此應用程式位於「垃圾桶」中（將於 {{date}} 永久刪除）。你可以在「伺服器」→「應用程式」中還原。",
+      "trashedManager": "此應用程式位於垃圾桶中（將於 {{date}} 永久刪除）。你可以在伺服器管理 → 應用程式目錄中還原。",
       "revoked": "應用程式目錄已撤銷此版本，因此應用程式已停止。請要求管理員將其更新至其他版本。",
-      "revokedManager": "應用程式目錄已撤銷此版本，因此應用程式已停止。如要再次使用，請在「伺服器」→「應用程式」中將其更新至其他版本。",
+      "revokedManager": "應用程式目錄已撤銷此版本，因此應用程式已停止。請在伺服器管理 → 應用程式目錄中更新至其他版本，以再次使用。",
       "notGranted": "你不在可以使用此應用程式的人員名單中。請洽詢管理員。",
       "notGrantedAdd": "你尚未新增此應用程式。你可以在應用程式清單中自行新增。",
-      "notGrantedManager": "你還不在可以使用此應用程式的人員名單中。請在「伺服器」→「應用程式」中選擇可以使用的人員。",
+      "notGrantedManager": "你尚不在可使用此應用程式的人員名單中。組織的擁有者或管理員會在設定 → 組織 → 應用程式中開啟；若工作空間不屬於任何組織，則位於伺服器管理 → 應用程式目錄。",
       "otherOrganization": "此應用程式用於你的另一個組織，而非此工作空間所屬的組織。",
       "guest": "你是這裡的訪客，因此無法使用應用程式：應用程式供工作空間成員使用。管理員可以先將你新增至工作空間成為成員。",
-      "openServerApps": "打開「伺服器」→「應用程式」",
-      "browseApps": "瀏覽應用程式"
+      "openServerApps": "開啟應用程式目錄",
+      "browseApps": "瀏覽應用程式",
+      "notGrantedOrganization": "你尚不在此組織中可使用此應用程式的人員名單中。你可以在設定 → 組織 → 應用程式中開啟。",
+      "openOrganizationApps": "打開組織的應用程式"
     },
     "unreachableTitle": "無法打開應用程式",
     "unreachable": "無法連線至 Leafen。請重新嘗試。",
@@ -245,7 +247,7 @@
       "admins": "在此伺服器上，應用程式由伺服器管理員安裝。",
       "request": "提出應用程式申請後，管理員會審核並安裝。",
       "allowlist": "你可以新增伺服器管理員允許的應用程式。",
-      "manager": "安裝應用程式後，你選擇的人員即可立即使用。如要變更使用對象，請前往設定 → 伺服器 → 應用程式。"
+      "manager": "安裝應用程式後，所有組織的成員都能立即使用；各組織的擁有者或管理員可在設定 → 組織 → 應用程式中關閉。"
     },
     "open": "打開",
     "opensFromFiles": "從檔案打開",
@@ -263,6 +265,7 @@
     "requestFailed": "無法傳送要求。",
     "addFailed": "無法新增應用程式",
     "inTrash": "此應用程式在「垃圾桶」中。請要求管理員還原。",
+    "inTrashShort": "在垃圾桶內",
     "credentials": {
       "title": "提供給應用程式的憑證",
       "note": "應用程式看不到這些資料；應用程式替你連線時，Leafen 會自動填入。移除其中一項即可讓應用程式停止使用該項資料。",
@@ -410,5 +413,33 @@
   "listNames": {
     "two": "{{first}} 和 {{second}}",
     "more_other": "{{first}} 及其他 {{count}} 位使用者"
+  },
+  "guide": {
+    "databases": "了解資料庫",
+    "reminders": "了解提醒",
+    "automations": "了解自動化",
+    "teamspaces": "了解團隊協作區",
+    "teamspaceSecurity": "了解團隊協作區安全性",
+    "help": "幫助",
+    "learnMore": "深入了解",
+    "grouping": "了解分組",
+    "properties": "了解屬性",
+    "dataSources": "了解資料來源",
+    "relations": "了解關聯關係",
+    "rollups": "了解匯總",
+    "formulas": "了解公式",
+    "charts": "了解圖表",
+    "forms": "了解表單",
+    "importing": "了解匯入",
+    "sites": "了解 Leafen 網站",
+    "tasks": "了解任務資料庫",
+    "sprints": "了解衝刺",
+    "webhooks": "認識 Webhook 動作",
+    "roles": "了解每個角色",
+    "deleteWorkspace": "了解刪除工作空間",
+    "notifications": "了解通知",
+    "managedUsers": "了解受管理使用者",
+    "singleSignOn": "了解 SAML 單一登入",
+    "connections": "了解 API 權杖連接。"
   }
 }

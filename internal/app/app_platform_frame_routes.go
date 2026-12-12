@@ -25,7 +25,7 @@ import (
 const appFramePrefix = "/apps-frame/"
 
 // originlessFrameRoute is where an app's frame loads its files and opens its
-// rooms (localOwnerAppFrameRequest); a build without apps has none.
+// rooms (localOwnerOriginlessFrameRequest); a build without apps has none.
 func originlessFrameRoute(path string) bool {
 	return strings.HasPrefix(path, appFramePrefix) || strings.HasPrefix(path, apiRoot+appRoomsPath+"/")
 }
@@ -165,6 +165,10 @@ func openAppSessionRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return appPlatformFailure(event, err)
 	}
+	drawIcon, err := appHomeScreenIconToDraw(event.App, user.Id, manifestURL, session.App.Install, session.App.Manifest)
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
 	// An app that keeps no shared data has nothing to see in its workspace.
 	workspaceID := ""
 	for _, data := range session.App.Manifest.Data {
@@ -174,11 +178,12 @@ func openAppSessionRoute(event *core.RequestEvent) error {
 	}
 	return event.JSON(http.StatusOK, appSessionWire{
 		InstallID: session.App.Install.ID, Slug: session.App.Install.Slug, Version: session.App.Manifest.Version,
-		Name: session.App.Manifest.Name, Developer: appDeveloper(session.App.Manifest), Builtin: builtin,
+		Name: session.App.Manifest.Name, Developer: appDeveloper(session.App.Manifest, ""), Builtin: builtin,
 		TenancyKey: session.App.TenancyKey,
 		FrameURL:   appFramePrefix + session.Ticket + "/" + entry, Device: append([]string{}, session.App.Manifest.Device...),
 		Token: session.Token, ExpiresAt: session.ExpiresAt, WorkspaceID: workspaceID,
 		HomeURL: origin + "/apps/" + session.App.Install.Slug, ManifestURL: manifestURL, Administrator: administrator,
+		DrawHomeScreenIcon: drawIcon,
 	})
 }
 

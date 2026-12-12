@@ -8,6 +8,7 @@
   "comment": "댓글",
   "copiedPageLink": "클립보드에 페이지 링크 복사됨",
   "copyLink": "링크 복사",
+  "shareLink": "링크 공유",
   "copyInviteLink": "초대 링크 복사",
   "expired": "만료됨",
   "fullAccess": "전체 허용",
@@ -111,12 +112,8 @@
     "settings": "사이트 설정"
   },
   "siteReach": {
-    "loopback": "리펜이 도는 컴퓨터에서만 열리는 서버라 다른 사람은 아직 볼 수 없습니다.",
-    "home": "같은 네트워크에서만 열리는 서버라 그 밖의 사람은 아직 볼 수 없습니다."
-  },
-  "webLinkBanner": {
-    "text": "웹에 공개된 페이지입니다. 링크를 아는 사람은 누구나 볼 수 있습니다.",
-    "editorsTip": "이 페이지를 볼 수 있는 사람에게는 편집자 이름이 보일 수 있습니다."
+    "loopback": "이 컴퓨터에서만 열려 다른 사람은 아직 못 봅니다.",
+    "home": "같은 네트워크에서만 열려 밖에서는 아직 못 봅니다."
   },
   "requestEdit": "편집 권한 요청",
   "editRequested": "편집 권한 요청됨",
@@ -132,7 +129,7 @@
   "email": "이메일로 초대됨",
   "emailNotSent": "메일이 가지 않았습니다",
   "emailNoLink": "메일에 링크가 없습니다",
-  "fullAccessDescription": "편집, 제안, 댓글 달기, 공유",
+  "fullAccessDescription": "편집, 제안, 댓글 달기와 공유를 할 수 있습니다.",
   "canEditDescription": "편집, 제안, 댓글 달기",
   "canEditContentDescription": "행과 그 값은 바꿀 수 있고, 보기와 속성은 바꿀 수 없음",
   "canCommentDescription": "제안과 댓글 달기",
@@ -193,6 +190,7 @@
   "restoreOptions": "권한 복원 옵션 보기",
   "viewDefaults": "기본값 보기",
   "restoreSettings": "설정 복원",
+  "restoreShort": "복원",
   "relinkTitle": "공유 설정을 다시 연결할까요?",
   "relinkDetail": "다음 설정을 <page>{{title}}</page>의 설정으로 되돌립니다.",
   "relinkMore_other": "외 {{count}}명",
@@ -353,7 +351,8 @@
     "allow": "읽기 권한 주기",
     "ok": "확인",
     "allowed": "이제 초대한 사람 모두가 연결된 항목을 읽을 수 있습니다.",
-    "refused": "일부 항목은 읽기 권한을 주지 못했습니다."
+    "refused": "일부 항목은 읽기 권한을 주지 못했습니다.",
+    "unread": "초대한 사람이 연결된 항목을 열 수 있는지 확인하지 못했습니다. 공유는 이미 끝났습니다."
   },
   "shareOffline": {
     "title": "서버 연결 없음",

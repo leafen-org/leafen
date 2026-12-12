@@ -97,15 +97,14 @@ function sameItem(left: TimelineRenderedRow, right: TimelineRenderedRow) {
  * One bar of a timeline, drawn again only when what it shows changed (its
  * row's page, place, title, dates, color, or the timeline's frame); the
  * timeline made its items anew for any row, and drew every bar for one row's
- * value (2026-11-15: 31 bars, ~780 parts, NAS + CPU ×2). The value context,
- * made anew as any row comes or goes, counts only where a value it shows
- * reads other rows (sameOwnRowValues).
+ * value. The value context, made anew as any row comes or goes, counts only
+ * where a value it shows reads other rows (sameOwnRowValues).
  */
 export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, dateEnd, narrow, moving, tint, parentTitle, editingNew,
   dependencyFrom, barRef, frame, context, ways }: TimelineBarProps) {
   const id = item.row.id, line = item.line ?? id;
   const values = (run: readonly DbProperty[]) => run.length ? <span className={styles.timelineBarMeta} data-timeline-bar-values>
-    {/* A bar's people show as their faces alone, as Notion's. */}
+    {/* A bar's people show as their faces alone. */}
     <PersonValueLookArea look="faces">{run.map((property) => (
       <span key={property.id} className={styles.timelineBarProp}><PropValue context={context} row={item.row} prop={property} interactive={false} /></span>
     ))}</PersonValueLookArea>
@@ -124,8 +123,8 @@ export const TimelineBar = memo(function TimelineBar({ item, title, dateStart, d
       data-moving={moving || undefined}
       data-dates-fixed={frame.datesFixed ? "true" : undefined}
       // One who only reads it (a published site's visitor) points at a bar
-      // that opens and doesn't move, and pointing doesn't tint it: Notion's
-      // public timeline changes nothing under the pointer (seen 2026-11-24).
+      // that opens and doesn't move, and pointing doesn't tint it: a
+      // public timeline changes nothing under the pointer.
       data-read-only={frame.readOnly ? "true" : undefined}
       // A moment under the hour zooms covers no column: an 11px stub at its start (timelineHourSpan).
       data-moment={item.last < item.first ? "true" : undefined}

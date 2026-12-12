@@ -1,8 +1,7 @@
 import { compareGraphOrder, type ContentGraph, type GraphBlock } from "@/contentGraph";
 
 /**
- * A page as Notion's presentation mode shows it (help "Presentation mode",
- * seen 2026-10-12): its title and icon first, then a slide for each part of
+ * A page as the presentation mode shows it: its title and icon first, then a slide for each part of
  * the page between its top-level dividers, with the empty blocks at a part's
  * ends left out and a part with nothing else skipped. The open slide rides in
  * the page's address as `?present=N` (0 is the title), so its link opens the

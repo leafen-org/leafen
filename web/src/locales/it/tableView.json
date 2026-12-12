@@ -10,6 +10,8 @@
   "editProperty": "Modifica proprietà",
   "verified": "Verificata",
   "verifiedUntil": "Fino al giorno {{date}}",
+  "verifiedForTip": "Verificata da <name>{{name}}</name> nel periodo da {{start}} a {{end}} ({{time}})",
+  "verifiedOnTip": "Verificata da <name>{{name}}</name> il {{date}}",
   "verificationFilterVerified": "Verificata",
   "verificationFilterExpired": "Scaduta",
   "verificationFilterEmpty": "Vuoto",

@@ -226,7 +226,7 @@ func storeDatabaseRowBodyUpdates(
 
 // noteDatabaseRowBodyMarks moves a database page's body revision on after a
 // discussion marked its text: no edit, so its last edited time and editor
-// stay, as Notion's (seen 2026-11-11).
+// stay.
 func noteDatabaseRowBodyMarks(app core.App, rowID string) error {
 	_, err := app.DB().NewQuery(`
 		UPDATE {{leafen_database_row_pages}} SET [[body_snapshot_revision]]=[[body_snapshot_revision]]+1

@@ -24,20 +24,19 @@ export type DateEditorChoice = {
   current?: string;
   /** A second, grey line ("자정~오전 3시"). */
   description?: string;
-  /** A line after it, as Notion parts "일" from the weekdays. */
+  /** A line after it, as "일" is parted from the weekdays. */
   ruleAfter?: boolean;
 };
 
-/** The date property's formats, in the order Notion's date editor lists them (seen 2026-09-30). */
+/** The date property's formats, in the order the date editor lists them. */
 export const DATE_FORMATS = ["full", "short", "month_day_year", "day_month_year", "year_month_day", "relative"] as const;
 export const TIME_FORMATS = ["hidden", "12", "24"] as const;
 
 /**
  * The time format a date's row names: the one kept, or with none kept the one
  * its times show in — the language's short time, "24" where it counts 24 hours
- * ("17:00" in Japanese or German), else "12". Notion's row says 12 hours for
- * none in every language and shows no row in German, French and Hebrew; here
- * the row stays and names what the cells show, its choices the same.
+ * ("17:00" in Japanese or German), else "12". The row stays in every
+ * language and names what the cells show, its choices the same.
  */
 export function shownTimeFormat(timeFormat: string | undefined): string {
   return timeFormat || (shortTimeCounts24Hours() ? "24" : "12");
@@ -70,12 +69,14 @@ export function ChoiceRowButton({ rowRef, label, current, open, disabled, onOpen
 }
 
 /**
- * A row of the date editor that opens a list of choices, as in Notion: its
+ * A row of the date editor that opens a list of choices: its
  * label, its choice and a chevron.
  */
-export function DateChoiceRow({ label, choices, selected, disabled, onChoose, data, width = 180 }: {
+export function DateChoiceRow({ label, choices, selected, unlisted, disabled, onChoose, data, width = 180 }: {
   label: string;
-  /** Its list's width: Notion's formats 180, its reminders 250 (seen 2026-11-05). */
+  /** What the row says of a chosen value its list doesn't offer, as the reminder row says "당일" of a timed date's. */
+  unlisted?: string;
+  /** Its list's width: the formats 180, the reminders 250. */
   width?: number;
   choices: readonly DateEditorChoice[];
   selected: string;
@@ -88,13 +89,13 @@ export function DateChoiceRow({ label, choices, selected, disabled, onChoose, da
   const rowRef = useRef<HTMLButtonElement>(null);
   const close = () => setOpen(false);
   const chosen = choices.find((choice) => choice.value === selected);
-  const current = chosen?.current ?? chosen?.label ?? "";
+  const current = chosen?.current ?? chosen?.label ?? unlisted ?? "";
   return (
     <>
       <ChoiceRowButton rowRef={rowRef} label={label} current={current} open={open} disabled={disabled}
         onOpen={() => setOpen(true)} data={data} />
-      {/* A touch screen's list is a half sheet named for the row, the chosen one ticked, as Notion's phone
-          sheets of choices (seen 2026-11-15 at 402pt). */}
+      {/* A touch screen's list is a half sheet named for the row, the chosen one ticked, as the phone's
+          sheets of choices. */}
       {open && touch ? (
         <PhoneSheet size="half" title={label} onClose={close} data={{ "data-date-choices": "" }}>
           <PhoneSheetGroup>
@@ -118,10 +119,8 @@ export function DateChoiceRow({ label, choices, selected, disabled, onChoose, da
 
 /**
  * The date editor's time zone row: the zone's short name as it is now, and a
- * list to search by city, name or offset, as in Notion. Its name is today's,
- * whatever day the date is on, as Notion's row (seen 2026-11-29, today in
- * winter for New York: "EST" for 9:00 on July 15 in New York, "GMT+11" for
- * July 15 in Sydney, "GMT" for July 15 in London — the zone list's names too).
+ * list to search by city, name or offset. Its name is today's,
+ * whatever day the date is on.
  */
 export function DateZoneRow({ zone, offset = "", current, disabled, label: ownLabel, onChoose }: {
   /** The zone the date keeps its time in. */
@@ -131,7 +130,7 @@ export function DateZoneRow({ zone, offset = "", current, disabled, label: ownLa
   /** The reader's own zone. */
   current: string;
   disabled?: boolean;
-  /** Its name where a screen names it otherwise, as an automation's schedule ("Timezone", Notion's). */
+  /** Its name where a screen names it otherwise, as an automation's schedule ("Timezone"). */
   label?: string;
   onChoose: (zone: string) => void;
 }) {
@@ -177,14 +176,11 @@ export function DateZoneRow({ zone, offset = "", current, disabled, label: ownLa
 }
 
 /**
- * A row of the date editor with a switch, as Notion's end date and include
- * time rows. The row and its switch are each a stop of the keys, as Notion's
- * (seen 2026-12-02 twice in a table cell's date window and once in a date
- * mention's: Tab goes onto the row, lit and ringed, then onto its switch,
- * ringed on its own track; Enter or Space on either turns it). The row's
+ * A row of the date editor with a switch, as the end date and include
+ * time rows. The row and its switch are each a stop of the keys. The row's
  * press is a button holding its words, laid over the whole row
  * (switchRowPress), beside the switch and not around it, so neither control
- * holds the other; a press anywhere on the row turns it, as Notion's.
+ * holds the other; a press anywhere on the row turns it.
  */
 export function DateSwitchRow({ label, checked, disabled, onChange }: {
   label: string;
@@ -230,14 +226,14 @@ export function DateDraftInput({ label, value, iso, placeholder, autoFocus, data
   onCommit: (asked: boolean, picked?: string) => boolean | void;
   onReset: () => void;
 }) {
-  // Opened, its text is chosen to type over, as Notion's (seen 2026-11-02).
+  // Opened, its text is chosen to type over.
   const ref = useRef<HTMLInputElement>(null);
   const { touch } = useSidebarLayout(true);
   const refused = useRefusedText(value), tipId = useId();
   const commit = (asked: boolean) => refused.settle(onCommit(asked) !== false, value);
   useEffect(() => { if (autoFocus && !touch) ref.current?.select(); }, [autoFocus, touch]);
-  // On a touch screen the field is the system's own date or time field: a press opens the phone's picker,
-  // no keyboard, and a pick is written at once, as Notion's phone sheet "날짜" (seen 2026-11-15 on a Galaxy A90).
+  // On a touch screen the field is the system's own date or time field: a press opens the phone's picker, no
+  // keyboard, and a pick is written at once.
   if (touch && iso !== undefined) {
     return <input ref={ref} className={styles.input} type={data.endsWith("time") ? "time" : "date"} aria-label={label}
       value={iso} data-date-input={data} data-native-date="" data-active={active ? "true" : undefined}

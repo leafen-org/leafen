@@ -5,19 +5,19 @@ import { placeAround, type PopoverPlacement, popoverPlacementStyle, popoverRectA
 import { inlineSign } from "@/lib/readingDirection";
 import type { SlashMenuAnchor } from "./SlashMenu";
 
-// Notion's menu (seen 2026-09-30/10-01): 324px, 32px rows of an icon and a
-// name with the Markdown or keys that make it faint at the end, the chosen
-// row's description in a dark tip beside the menu, "메뉴 닫기 esc" at its foot.
+// The menu: 324px, 32px rows of an icon and a name with the Markdown or keys
+// that make it faint at the end, the chosen row's description in a dark tip
+// beside the menu, "메뉴 닫기 esc" at its foot.
 const MENU_WIDTH = 324;
 const MENU_MAX_HEIGHT = 400;
-// On a desktop window it is 40% of the window's height, 448px at most, as
-// Notion's (seen 2026-11-01 at 290–1300px tall: 116, 240, 360, 448), under
-// the "/" where that fits and else over it, however few its rows.
+// On a desktop window it is 40% of the window's height, 448px at most (at
+// 290–1300px tall: 116, 240, 360, 448), under the "/" where that fits and
+// else over it, however few its rows.
 const desktopMenuHeight = (windowHeight: number) => Math.min(Math.round(windowHeight * 0.4), 448);
 // It stands 12px under the "/" and 6.4px left of it, so the rows' marks start
-// just right of the "/" (seen 2026-11-01), and ends 6.4px right of it where
-// the screen reads from the right, whatever way the line reads (Notion's in
-// Hebrew, seen 2026-11-09); a phone's menu keeps its own place.
+// just right of the "/", and ends 6.4px right of it where the screen reads
+// from the right, whatever way the line reads; a phone's menu keeps its own
+// place.
 export const MENU_GAP = 12;
 const MENU_SHIFT = -6.4;
 const PHONE_MENU_GAP = 6;
@@ -52,8 +52,8 @@ export function useSlashMenuPlace(menuRef: RefObject<HTMLDivElement | null>, anc
     : null, [anchor, phone, templateMode], undefined, { kind: "caret-menu", onEscape: dismiss,
       onOutsidePress: dismiss,
       // A menu at the caret: a press beside it closes it and goes on, the
-      // page under it keeping the hover and only the wheel held back, as
-      // Notion's (pageHoverShield.ts holdWheelForCaretMenu).
+      // page under it keeping the hover and only the wheel held back
+      // (pageHoverShield.ts holdWheelForCaretMenu).
       pressGoesOn: atCaret,
       onCaretKeyDown: keys.onCaretKeyDown, inside: keys.inside });
   useLayoutEffect(() => {

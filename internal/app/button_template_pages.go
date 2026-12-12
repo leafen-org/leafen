@@ -8,9 +8,9 @@ import (
 )
 
 // A page made inside a button's draft, such as a database added to the
-// blocks the button inserts, belongs to the button's template: Notion keeps
-// it out of the sidebar and says it is a template being edited when it is
-// opened (seen 2026-10-10). Its sub-page block sits, at any depth, in the
+// blocks the button inserts, belongs to the button's template: it stays out
+// of the sidebar and says it is a template being edited when it is opened.
+// Its sub-page block sits, at any depth, in the
 // draft's template block under the button.
 
 // loadButtonTemplatePageSet says which of the pages sit in a button's draft.

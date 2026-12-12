@@ -8,10 +8,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Why a property's rule preview shows a person what it shows, as Notion's
-// "다음 사용자로 미리보기" says it under the level (its
-// columnPropertyPermissionsModal.viewAs lines and the code choosing them,
-// read 2026-11-18): someone who cannot open the database sees nothing of it;
+// Why a property's rule preview ("다음 사용자로 미리보기") shows a person what
+// it shows, as it says it under the level: someone who cannot open the
+// database sees nothing of it;
 // someone with full access to it has full access to every property; else an
 // exception naming them decides, a person's before a group's at the same
 // level, then the rule's level for everyone, then what the database gives.
@@ -147,7 +146,7 @@ func (preview *DatabasePropertyAccessPreview) explainVia(app core.App, target da
 }
 
 // propertyAccessPreviewConditions are the person-property exceptions above
-// what decides the person's level, as Notion's preview lists them: none
+// what decides the person's level, as the preview lists them: none
 // where an exception names them with no access or, with none naming them,
 // the rule gives everyone none; else each one higher than the person's own
 // exception (every one where none names them).

@@ -15,8 +15,7 @@ export type CustomEmojiShown = { fileId: string; name: string; gone: boolean };
 const NOTHING: CustomEmojiShown = { fileId: "", name: "", gone: false };
 const iconCache = new Map<string, { shown?: CustomEmojiShown; pending?: Promise<CustomEmojiShown> }>();
 // The last name each emoji was read under, kept past a rename's or a
-// deletion's fresh read: a deleted emoji's tip names it as it was last, as
-// Notion's (seen 2026-11-07).
+// deletion's fresh read: a deleted emoji's tip names it as it was last.
 const lastNames = new Map<string, string>();
 const listeners = new Map<string, Set<() => void>>();
 
@@ -32,8 +31,8 @@ function trimCache() {
   }
 }
 
-// An emoji the server no longer has: text that used it marks it deleted, as
-// Notion's (seen 2026-11-07); any other failure leaves the text's own name.
+// An emoji the server no longer has: text that used it marks it deleted; any
+// other failure leaves the text's own name.
 const deleted = (error: unknown) => error instanceof LeafenApiError && error.code === "LEAFEN_CUSTOM_EMOJI_NOT_FOUND";
 
 // An emoji ID as Leafen gives one; text an app wrote keeps any other as it
@@ -49,7 +48,7 @@ function loadIconShown(key: string, workspaceId: string, emojiId: string) {
   const session = loadSession();
   if (!session) return Promise.resolve(NOTHING);
   const pending = (workspaceId ? getWorkspaceCustomEmoji(session, workspaceId, emojiId) : getCustomEmoji(session, emojiId))
-    // A deleted one comes with the name it last had, kept by the server, as Notion's (seen 2026-11-07).
+    // A deleted one comes with the name it last had, kept by the server, so the text still says what was there.
     .then((emoji): CustomEmojiShown => emoji.deleted ? { ...GONE, name: emoji.name } : { fileId: emoji.fileId, name: emoji.name, gone: false })
     .catch((error): CustomEmojiShown => ({ ...NOTHING, name: lastNames.get(key) ?? "", gone: deleted(error) }))
     .then((shown) => {

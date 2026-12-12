@@ -11,10 +11,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A workspace's files as a server administrator sees them (administrator_
+// A workspace's files as its owner sees them in its usage (administrator_
 // workspace_content.go): the largest first and by who put them there, each
-// to download, and one no page uses to delete as the workspace's owner
-// would. A file a page uses goes with the page.
+// to download, and one no page uses to delete. A file a page uses goes with
+// the page; one shown on another member's own private page stays theirs.
 
 const (
 	administratorContentFileLimit = 100
@@ -35,23 +35,39 @@ type storedAdministratorContentFile struct {
 	CreatedAt   string `db:"created"`
 }
 
-// administratorContentFilesSQL are a workspace's own files that are not on
-// their way out.
-const administratorContentFilesSQL = `
+// workspaceContentStoredFilesSQL are a workspace's own files that are not on
+// their way out: what each person's files take is counted from them all.
+const workspaceContentStoredFilesSQL = `
 	FROM {{leafen_files}} [[file]]
 	WHERE [[file]].[[workspace]] = {:workspaceId} AND [[file]].[[authority_state]] = {:authority}
 		AND [[file]].[[created_by]] != ''
 		AND NOT EXISTS (SELECT 1 FROM {{leafen_file_delete_receipts}} [[deletion]]
 			WHERE [[deletion]].[[file_id]] = [[file]].[[id]] AND [[deletion]].[[status]] = {:pending})`
 
+// administratorContentFilesSQL are those of them the file list names, but
+// for one shown on another member's own private page
+// (workspaceContentFileOfMemberSQL).
+var administratorContentFilesSQL = workspaceContentStoredFilesSQL + `
+		AND NOT ` + workspaceContentFileOfMemberSQL
+
+// workspaceContentFileOfMemberSQL is a file, aliased [[file]], that a page
+// shows which is another member's own private page
+// (workspaceContentMemberPrivateSQL).
+var workspaceContentFileOfMemberSQL = `EXISTS (SELECT 1 FROM {{leafen_file_references}} [[member_reference]]
+	JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = ` + productFileReferenceShownPageSQL("[[member_reference]]") + `
+	WHERE [[member_reference]].[[file_id]] = [[file]].[[id]] AND ` + workspaceContentMemberPrivateSQL + `)`
+
 // administratorFilePageSQL is the one page a file's line names, its ID and
-// title from that same page: of the pages using it, the first by ID (two
-// unordered picks named one page's ID beside another's title).
-const administratorFilePageSQL = `SELECT [[reference]].[[page_id]] FROM {{leafen_file_references}} [[reference]]
-	WHERE [[reference]].[[file_id]] = [[file]].[[id]] ORDER BY [[reference]].[[page_id]] LIMIT 1`
+// title from that same page: of the pages showing it
+// (productFileReferenceShownPageSQL — a database item's value or comment on
+// the item), the first by ID (two unordered picks named one page's ID beside
+// another's title).
+var administratorFilePageSQL = `SELECT ` + productFileReferenceShownPageSQL("[[reference]]") + ` AS [[shown_page_id]]
+	FROM {{leafen_file_references}} [[reference]]
+	WHERE [[reference]].[[file_id]] = [[file]].[[id]] ORDER BY [[shown_page_id]] LIMIT 1`
 
 func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
-	actorID, workspace, ok := administratorContentRequest(event)
+	actorID, workspace, ok := workspaceContentRequest(event)
 	if !ok {
 		return nil
 	}
@@ -72,7 +88,7 @@ func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
 		ORDER BY [[file]].[[size]] DESC, [[file]].[[id]] LIMIT {:limit} OFFSET {:offset}
 	`).Bind(dbx.Params{
 		"workspaceId": workspace.ID, "authority": fileAuthorityWorkspace, "pending": fileDeleteStatusPending,
-		"limit": administratorContentFileLimit + 1, "offset": offset,
+		"personId": workspace.PersonID, "limit": administratorContentFileLimit + 1, "offset": offset,
 	}).All(&rows); err != nil {
 		return administratorContentError(event, err, "files")
 	}
@@ -130,7 +146,7 @@ func listAdministratorWorkspaceFiles(event *core.RequestEvent) error {
 		item.PageKind, item.ViewBlock, item.SourceTitles = kinds[item.PageID].Kind, kinds[item.PageID].ViewBlock, kinds[item.PageID].SourceTitles
 	}
 	if offset == 0 {
-		if err := recordAdministratorContentEvent(event.App, workspace.ID, actorID, administratorContentBrowseFiles,
+		if err := recordWorkspaceContentEvent(event.App, workspace, actorID, administratorContentBrowseFiles,
 			"workspace", workspace.ID, workspace.Name); err != nil {
 			return administratorContentError(event, err, "record")
 		}
@@ -153,7 +169,7 @@ func administratorFileHeld(app core.App, workspace administratorContentWorkspace
 // listAdministratorWorkspaceStorage is what each person's files in a
 // workspace take, the most first, a window at a time to the last person.
 func listAdministratorWorkspaceStorage(event *core.RequestEvent) error {
-	_, workspace, ok := administratorContentRequest(event)
+	_, workspace, ok := workspaceContentRequest(event)
 	if !ok {
 		return nil
 	}
@@ -173,7 +189,7 @@ func listAdministratorWorkspaceStorage(event *core.RequestEvent) error {
 			COALESCE((SELECT [[person]].[[name]] FROM {{users}} [[person]] WHERE [[person]].[[id]] = [[file]].[[created_by]]), '') AS [[name]],
 			COALESCE((SELECT ` + accountEmailSQL("person") + ` FROM {{users}} [[person]] WHERE [[person]].[[id]] = [[file]].[[created_by]]), '') AS [[email]],
 			COUNT(*) AS [[file_count]], COALESCE(SUM([[file]].[[size]]), 0) AS [[storage_bytes]]
-		` + administratorContentFilesSQL + `
+		` + workspaceContentStoredFilesSQL + `
 		GROUP BY [[file]].[[created_by]] ORDER BY [[storage_bytes]] DESC, [[file]].[[created_by]] LIMIT {:limit} OFFSET {:offset}
 	`).Bind(dbx.Params{
 		"workspaceId": workspace.ID, "authority": fileAuthorityWorkspace, "pending": fileDeleteStatusPending,
@@ -202,7 +218,12 @@ func administratorContentFile(event *core.RequestEvent, workspace administratorC
 	if err == nil {
 		pending, err = productFileDeletionPending(event.App, record.Id)
 	}
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && (pending || !workspaceFileRecordBelongsTo(record, workspace.ID))) {
+	memberPrivate := false
+	if err == nil {
+		err = event.App.DB().NewQuery(`SELECT ` + workspaceContentFileOfMemberSQL + ` FROM {{leafen_files}} [[file]] WHERE [[file]].[[id]] = {:fileId}`).
+			Bind(dbx.Params{"fileId": record.Id, "workspaceId": workspace.ID, "personId": workspace.PersonID}).Row(&memberPrivate)
+	}
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && (pending || memberPrivate || !workspaceFileRecordBelongsTo(record, workspace.ID))) {
 		_ = apiError(event, http.StatusNotFound, errorCodeFileNotFound, "File not found.")
 		return nil, false
 	}
@@ -214,7 +235,7 @@ func administratorContentFile(event *core.RequestEvent, workspace administratorC
 }
 
 func downloadAdministratorWorkspaceFile(event *core.RequestEvent) error {
-	actorID, workspace, ok := administratorContentRequest(event)
+	actorID, workspace, ok := workspaceContentRequest(event)
 	if !ok {
 		return nil
 	}
@@ -230,7 +251,7 @@ func downloadAdministratorWorkspaceFile(event *core.RequestEvent) error {
 	if err := verifyProductFileStorageIdentity(event.App, fsys, record); err != nil {
 		return apiError(event, http.StatusNotFound, errorCodeFileNotFound, "File not found.")
 	}
-	if err := recordAdministratorContentEvent(event.App, workspace.ID, actorID, administratorContentDownloadFile,
+	if err := recordWorkspaceContentEvent(event.App, workspace, actorID, administratorContentDownloadFile,
 		"file", record.Id, record.GetString("original_name")); err != nil {
 		return administratorContentError(event, err, "record")
 	}
@@ -244,7 +265,7 @@ func downloadAdministratorWorkspaceFile(event *core.RequestEvent) error {
 // deleteAdministratorWorkspaceFile deletes a file no page uses, unless a
 // legal hold keeps it.
 func deleteAdministratorWorkspaceFile(event *core.RequestEvent) error {
-	actorID, workspace, ok := administratorContentRequest(event)
+	actorID, workspace, ok := workspaceContentRequest(event)
 	if !ok {
 		return nil
 	}
@@ -282,10 +303,10 @@ func deleteAdministratorWorkspaceFile(event *core.RequestEvent) error {
 		}
 	}
 	if _, stage, err := deleteProductFileAs(event.Request.Context(), event.App, workspace.PersonID, record.Id,
-		"server-admin:"+strings.TrimSpace(input.RequestID)); err != nil {
+		"workspace-content:"+strings.TrimSpace(input.RequestID)); err != nil {
 		return fileDeleteError(event, err, "administrator-"+stage)
 	}
-	if err := recordAdministratorContentEvent(event.App, workspace.ID, actorID, administratorContentDeleteFile,
+	if err := recordWorkspaceContentEvent(event.App, workspace, actorID, administratorContentDeleteFile,
 		"file", record.Id, record.GetString("original_name")); err != nil {
 		return administratorContentError(event, err, "record")
 	}

@@ -21,17 +21,15 @@ const SHOWN = 4;
 type Row = { key: string; label: string; property?: GraphProperty; more?: string };
 
 /**
- * A dashboard's "필터 기준" while its widgets show more than one source, as
- * Notion's (seen twice on 2026-11-17 at 1440 in the Business trial's synthetic
- * dashboard: "AB03c 1105 · 1개 보기", "작업 트래커 · 3개 보기"): its widget
- * sources by name, each under its name in 12px grey with how many widgets
- * show it in 10px after it, then four of its properties by name — its name
- * property among them — and "⋯ N개 더 보기", which shows the rest of that
+ * A dashboard's "필터 기준" while its widgets show more than one source: its
+ * widget sources by name, each under its name in 12px grey with how many
+ * widgets show it in 10px after it, then four of its properties by name — its
+ * name property among them — and "⋯ N개 더 보기", which shows the rest of that
  * source's; a search lists every source's matches under their names. The
- * search stays put while the sources scroll under it, their ends fading as
- * the property pickers' do (useEdgeFade). A dashboard of one source lists
- * its properties as any view's picker does (DatabaseFilterMenu). A phone lays
- * them out as its sheet groups, the source's name over each (iPhone 17 402).
+ * search stays put while the sources scroll under it, their ends fading as the
+ * property pickers' do (useEdgeFade). A dashboard of one source lists its
+ * properties as any view's picker does (DatabaseFilterMenu). A phone lays them
+ * out as its sheet groups, the source's name over each (iPhone 17 402).
  * A toolbar's and a bar's list — a phone's "속성 필터링" too, in a group
  * of its own — end in "⚙ 다중 출처 필터링", whose card
  * takes the list's place (DashboardMultiSourceCard); a property picked from
@@ -43,7 +41,7 @@ export function DashboardFilterPropertyPicker({ sources, exclude = [], sheet = f
   /** Properties it already filters, which a phone's "+ 필터 추가하기" leaves out. */
   exclude?: readonly string[];
   sheet?: boolean;
-  /** Ends in "⚙ 다중 출처 필터링", as a toolbar's "필터" and a bar's "+ 필터" (Notion's, seen 2026-11-17). */
+  /** Ends in "⚙ 다중 출처 필터링", as a toolbar's "필터" and a bar's "+ 필터". */
   multiSource?: boolean;
   /** Closes the window holding it, from the card's "×"; else as its Escape does. */
   onClose?(): void;
@@ -64,7 +62,7 @@ export function DashboardFilterPropertyPicker({ sources, exclude = [], sheet = f
     return [{ id: source.id, title: name, views, rows }];
   }), [exclude, opened, query, sources]);
   const items = useMemo(() => groups.flatMap(({ rows }) => rows), [groups]);
-  // Its ends fade 1.7px a pixel scrolled, up to 34px, as Notion's (`[data-edge-fade]`).
+  // Its ends fade 1.7px a pixel scrolled, up to 34px (`[data-edge-fade]`).
   useEdgeFade(listRef, items, 1.7);
   const pick = (row: Row) => {
     if (row.property) onPick(row.property.id);

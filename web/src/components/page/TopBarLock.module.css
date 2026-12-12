@@ -1,0 +1,10 @@
+/* The bar's "잠금" and "다시 잠금" in a window under 1110px: their lock alone, 4px in, their word their
+   name (TopBarLock) — 24 wide, "다시 잠금" 26 with its line. Its other looks are TopBarChrome's .lockPill. */
+@media (max-width: 1109px) {
+  .lockPill[data-lock-worded] {
+    padding-inline: 4px;
+  }
+  .lockPill[data-lock-worded] > span {
+    display: none;
+  }
+}

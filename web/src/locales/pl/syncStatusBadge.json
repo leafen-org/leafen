@@ -79,6 +79,8 @@
   "keptChangeRefused": "Serwer nie przyjął zmiany przechowywanej na tym urządzeniu, więc została stąd usunięta.",
   "dlpRefusedEdits": "Zasady zapobiegania utracie danych Twojej organizacji blokują wrażliwy termin w tym, co wpisano, więc ta strona nie jest zapisywana. Usuń ten termin, a strona zostanie zapisana; do tego czasu pozostaje tylko na tym urządzeniu.",
   "dlpRefusedEditsInLine": "Zasady zapobiegania utracie danych Twojej organizacji blokują wrażliwy termin w wierszu zaczynającym się od „{{line}}”, więc ta strona nie jest zapisywana. Usuń ten termin z tego wiersza, a strona zostanie zapisana; do tego czasu pozostaje tylko na tym urządzeniu.",
+  "heldNotice": "Nie zapisano · Ta strona zawiera termin zablokowany przez Twoją organizację",
+  "heldShowNotice": "Pokaż komunikat",
   "lockRefusedKept": "Zmiany wprowadzone tutaj, których nie udało się wysłać, zostały usunięte. Skopiuj wprowadzoną treść, aby ją zachować.",
   "unsavedChanges": "Twojej zmiany nie udało się zachować na tym urządzeniu i nie jest jeszcze zapisana. Nie zamykaj tej karty — zostanie wysłana ponownie, gdy serwer lub to urządzenie będzie mogło ją przyjąć.",
   "copyRefusedEdits": "Kopiuj",
@@ -104,7 +106,9 @@
     "tipPending_many": "{{count}} edycji zostanie zsynchronizowanych przy następnym połączeniu z internetem. Są przechowywane na tym urządzeniu.",
     "tipPending_other": "{{count}} edycji zostanie zsynchronizowanych przy następnym połączeniu z internetem. Są przechowywane na tym urządzeniu.",
     "tipReadOnly": "Brak połączenia z serwerem. Trwa ponowne łączenie…",
-    "retryHint": "Kliknij, aby spróbować połączyć się teraz"
+    "retryHint": "Kliknij, aby spróbować połączyć się teraz",
+    "heldLabel": "Nie zapisano",
+    "heldHint": "Kliknij, aby ponownie zobaczyć komunikat"
   },
   "offlineMark": {
     "title": "Brak połączenia z serwerem",

@@ -14,15 +14,15 @@ import { recordInNativeEditorScope } from "./nativeEditorUndoScopes";
 
 /**
  * A cut page pasted here comes back from the trash and moves here, as a cut
- * database does (Notion pastes a copy on another page). A cut sub-page
+ * database does. A cut sub-page
  * comes with this page its parent. A cut database item — a table's row, a
  * board's, a list's or a gallery's item cut with ⌘X — leaves its database as a
  * sub-page here, by the same ID, its body and comments with it and its values
  * kept should it go back, out of the trash in the same move on the server
- * (POST /database-rows/{rowId}/page/move with fromTrash), as Notion's does on
- * the page it was cut from (seen 2026-11-27 in Chrome, two tabs at two times:
- * a table's, a board's, a list's and a gallery's items, pasted on a line or
- * with another database's item chosen). One not in the trash — pasted twice,
+ * (POST /database-rows/{rowId}/page/move with fromTrash), on the page it
+ * was cut from too (a table's, a board's, a list's and a gallery's items,
+ * pasted on a line or with another database's item chosen). One not in the
+ * trash — pasted twice,
  * or never cut — is linked to instead. `serverBlock` puts what came where the
  * paste wants it.
  */
@@ -67,11 +67,11 @@ const broughtOut = new Map<string, CutRow>();
 
 /**
  * The cut database items one paste brought here, once each came: one step of
- * the page's history after the paste's, as Notion's one ⌘Z takes the items
- * back into their database where they stood and takes their blocks away
- * (seen 2026-11-27, two tabs: a table's item, a board's two, and one pasted
- * with another database's item chosen); ⌘⇧Z takes them out to where their
- * blocks were again, as Notion's. At the press the blocks go, or come back
+ * the page's history after the paste's: one ⌘Z takes the items back into
+ * their database where they stood and takes their blocks away (a table's
+ * item, a board's two, and one pasted with another database's item chosen);
+ * ⌘⇧Z takes them out to where their blocks were again. At the press the
+ * blocks go, or come back
  * as drawn, and the rows leave their database as drawn, held over every read
  * till the server moved them (a press answers on
  * the next frame); a row going back fills in its place once it is there.

@@ -23,6 +23,8 @@ import { useShownChanges } from "@/lib/shownChanges";
 import { FirstRunSkipped } from "./FirstRunSkipped";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useProductPagesSelect } from "@/components/product/productPagesStore";
+import { SettingsTouchWorkspaceInfo } from "@/components/settings/SettingsTouchWorkspaceInfo";
+import { GuideInlineLink } from "@/components/GuideHelp";
 
 function todayIsoDate() {
   const today = new Date();
@@ -36,7 +38,7 @@ const START_PAGE_KEYS: Record<StartPage, string> = {
 };
 
 /**
- * The account's "기본 설정", in the order of Notion's (seen 2026-10-02): the
+ * The account's "기본 설정", in this order: the
  * theme and contrast this device shows, whether Enter breaks the line in
  * comment boxes, the language the account reads, which reloads the product
  * in it, whether calendars start their weeks on Monday, the page this
@@ -47,7 +49,7 @@ const START_PAGE_KEYS: Record<StartPage, string> = {
  * (components/search/searchScope.ts). A choice shows as it is made and goes to the server behind it; a
  * refused one is put back with why by its control (lib/shownChanges.ts).
  */
-// Notion sets the keys in the Enter row's description in bold (seen 2026-10-27).
+// The keys in the Enter row's description are bold.
 function boldKeys(text: string) {
   return text.split(/(Cmd|Ctrl|Enter)/u).map((part, index) => index % 2 ? <b key={index}>{part}</b> : part);
 }
@@ -55,7 +57,7 @@ function boldKeys(text: string) {
 export function AccountPreferences({ session, workspaceId, signIn }: {
   session: Session;
   workspaceId: string | null;
-  /** A phone's password and passkey rows, over the theme (AccountSecurityShare.tsx); nothing elsewhere. */
+  /** A touch screen's password and passkey rows, over the theme (AccountSecurityShare.tsx); nothing elsewhere. */
   signIn?: ReactNode;
 }) {
   const { t, i18n } = useTranslation(["workspaceSettingsDialog", "blockItem"]);
@@ -80,7 +82,7 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
   const display = { ...saved, ...pending.shown };
   const shownLanguage = pending.shown.language ?? language;
   const shownViewHistory = pending.shown.viewHistory ?? viewHistory;
-  // While automatic the zone shown is the device's, as Notion's locked row shows it.
+  // While automatic the zone shown is the device's.
   const shownTimeZone = display.timeZoneAuto ? deviceTimeZone() : display.timeZone || deviceTimeZone();
   // The zone list is made once for what it shows, not at each press (2026-11-13:
   // a switch's press redrew it, 40–50 ms before its paint), and holds the shown
@@ -131,14 +133,14 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
   function changeNumberFormat(numberFormat: AccountDisplayPreferences["numberFormat"]) {
     setError("");
     void pending.change({ numberFormat }, () => saveDisplayPreferences(session, { numberFormat }), "display")
-      // Numbers everywhere show it, so the app starts again with it, as Notion's does.
+      // Numbers everywhere show it, so the app starts again with it.
       .then(() => window.location.reload(), refused("languageTime"));
   }
 
   async function changeLanguage(next: string) {
     const name = next === "system" ? t("languageSystem") : languages.find((option) => option.value === next)?.label ?? next;
-    // Asks first, as Notion's does: the whole app starts again in it. Its
-    // Korean writes Notion's "…로" after a language's name; the system
+    // Asks first: the whole app starts again in it. Its
+    // Korean writes "…로" after a language's name; the system
     // option, Leafen's own, has a line of its own ("시스템 설정으로").
     const confirmed = await confirmAction({
       message: t("languageChangeConfirm", { language: name, context: next === "system" ? "system" : undefined }),
@@ -156,10 +158,10 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
   }
 
   // A phone lays the start page under the theme and the privacy last, under its own
-  // heading, as Notion's in iPhone Safari (seen 2026-11-14); the other groups' headings
+  // heading; the other groups' headings
   // go there (AccountSettingsPhone.module.css).
-  // Its heading is the desktop's "데스크톱 앱", a touch screen's "시작", as Notion's iPad (seen 2026-11-13).
-  // A plain browser shows it too, as Notion's web does (seen 2026-10-02 and 2026-11-19 in Chrome): the start
+  // Its heading is the desktop's "데스크톱 앱", a touch screen's "시작".
+  // A plain browser shows it too: the start
   // page is what a tab opened at the server's address opens, not the desktop app's alone.
   const startPageHeading = t(touch ? "startSection" : "desktopAppSection");
   const startPageSection = workspaceId ? (
@@ -184,13 +186,14 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
       </div>
     </section>
   ) : null;
+  const viewWords = viewDisplay === "person" ? t("viewHistoryDescription") : t(`viewHistoryOrganization.${viewDisplay}`);
   const privacySection = workspaceId ? (
     <section className={styles.section} role="region" aria-label={t("privacySection")} data-preferences-group="privacy">
       <div className={styles.sectionTitle}>{t("privacySection")}</div>
       <div className={styles.securityRow}>
         <div className={styles.securityInstruction}>
           <strong>{t("viewHistoryField")}</strong>
-          <span>{viewDisplay === "person" ? t("viewHistoryDescription") : t(`viewHistoryOrganization.${viewDisplay}`)}</span>
+          <span>{viewWords}<GuideInlineLink place="analytics" after={viewWords} /></span>
         </div>
         <button
           type="button"
@@ -209,11 +212,35 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
     </section>
   ) : null;
 
+  // A touch screen starts the week in the first group: after the theme on an
+  // iPad and after the start page on a phone; a desktop's among the formats.
+  const weekStartRow = (
+    <div className={styles.securityRow} data-preferences-row="week-start">
+      <div className={styles.securityInstruction}>
+        <strong>{t("weekStartMondayField")}</strong>
+        <span>{t("weekStartMondayDescription")}</span>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={display.weekStartsOnMonday}
+        aria-label={t("weekStartMondayField")}
+        data-waiting-note={pending.note("weekStartsOnMonday")}
+        onClick={() => changeDisplay({ weekStartsOnMonday: !display.weekStartsOnMonday })}
+      >
+        <SwitchMark on={display.weekStartsOnMonday} />
+      </button>
+    </div>
+  );
+  // A wider touch screen opens with the password and passkeys under the theme's head.
+  const wideTouch = touch && !phoneScreen;
+
   return (
     <div data-account-preferences>
-      {signIn}
+      {wideTouch ? null : signIn}
       <section className={styles.section} role="region" aria-label={t("themeField")}>
         <div className={styles.sectionTitle}>{t("themeField")}</div>
+        {wideTouch ? signIn : null}
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
             <strong>{t("themeField")}</strong>
@@ -244,8 +271,12 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
             <option value="high">{t("contrastHighOption")}</option>
           </AppSelect>
         </div>
+        {wideTouch ? weekStartRow : null}
       </section>
+      {/* The workspace's setup values right after the first group on a wider touch screen. */}
+      {wideTouch ? <SettingsTouchWorkspaceInfo workspaceId={workspaceId} /> : null}
       {phoneScreen ? startPageSection : null}
+      {phoneScreen ? <section className={styles.section} role="region" aria-label={t("weekStartMondayField")}>{weekStartRow}</section> : null}
       <section className={styles.section} role="region" aria-label={t("inputOptionsSection")}>
         <div className={styles.sectionTitle}>{t("inputOptionsSection")}</div>
         <div className={styles.securityRow}>
@@ -266,19 +297,19 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
         </div>
         {error && failedIn === "input" ? <div className={styles.notice} role="alert" {...writeUncertainMark(error)}>{error}</div> : null}
       </section>
-      <section className={styles.section} role="region" aria-label={t("languageAndTimeSection")}>
-        <div className={styles.sectionTitle}>{t("languageAndTimeSection")}</div>
+      <section className={styles.section} role="region" aria-label={t(touch ? "languageAndRegionSection" : "languageAndTimeSection")}>
+        <div className={styles.sectionTitle}>{t(touch ? "languageAndRegionSection" : "languageAndTimeSection")}</div>
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
             <strong>{t("languageField")}</strong>
             <span>{t("languageDescription")}</span>
           </div>
-          {/* Notion's language list: 240px from the select's left edge, a
-              scrollbar that takes room inside it (NotionSelect's settings
+          {/* The language list: 240px from the select's left edge, a
+              scrollbar that takes room inside it (MenuSelect's settings
               list), past the settings window's right one where it runs out
-              (measured 2026-11-19, 1440 window: 1163.5–1403.5 beside a window
-              ending at 1368), right on the button's edge (2026-11-14: 178..684
-              under 150..178). */}
+              (1440 window: 1163.5–1403.5 beside a window ending at 1368),
+              right on the button's edge (2026-11-14: 178..684 under
+              150..178). */}
           <AppSelect look="setting" menuWidth={240} menuAlign="start" menuGap={0} unmarked
             aria-label={t("languageField")}
             value={shownLanguage}
@@ -325,29 +356,14 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
             <SwitchMark on={display.alwaysShowTextDirection} />
           </button>
         </div>
-        <div className={styles.securityRow}>
-          <div className={styles.securityInstruction}>
-            <strong>{t("weekStartMondayField")}</strong>
-            <span>{t("weekStartMondayDescription")}</span>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={display.weekStartsOnMonday}
-            aria-label={t("weekStartMondayField")}
-            data-waiting-note={pending.note("weekStartsOnMonday")}
-            onClick={() => changeDisplay({ weekStartsOnMonday: !display.weekStartsOnMonday })}
-          >
-            <SwitchMark on={display.weekStartsOnMonday} />
-          </button>
-        </div>
+        {touch ? null : weekStartRow}
         <div className={styles.securityRow}>
           <div className={styles.securityInstruction}>
             <strong>{t("dateMentionFormatField")}</strong>
             <span>{t("dateMentionFormatDescription")}</span>
           </div>
           {/* The closed choice names the format at the row's end, as the other rows' do (2026-10-27: it filled
-              its row); the list shows each one's example under its name, as Notion's (seen 2026-10-17). */}
+              its row); the list shows each one's example under its name. */}
           <AppSelect look="setting" data-date-mention-format-default aria-label={t("dateMentionFormatField")}
             value={display.dateMentionFormat} data-waiting-note={pending.note("dateMentionFormat")}
             onChange={(event) => changeDisplay({ dateMentionFormat: event.target.value as typeof display.dateMentionFormat })}>
@@ -391,10 +407,10 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
             onChange={(event) => changeDisplay({ timeZone: event.target.value })}
             menuWidth={342}
             menuAlign="start"
-            // Notion's time zone list is at most 128px short of the window
-            // and right on its button's edge, so low in a 723 window it turns
-            // over it whole (seen 2026-11-14: 595 high, 12..607 over a button
-            // at 607..635, moved up to 116..711 over one at 400).
+            // The time zone list is at most 128px short of the window and
+            // right on its button's edge, so low in a 723 window it turns
+            // over it whole (595 high, 12..607 over a button at 607..635,
+            // moved up to 116..711 over one at 400).
             menuHeight={typeof window === "undefined" ? undefined : window.innerHeight - 128}
             menuGap={0}
             // A search nothing answers keeps the zones' head over "결과 없음", as the date window's (DateZoneChoices).
@@ -427,6 +443,8 @@ export function AccountPreferences({ session, workspaceId, signIn }: {
       {phoneScreen ? null : privacySection}
       {/* After the rows, a section of its own as they are (FirstRunSkipped). */}
       <FirstRunSkipped session={session} />
+      {/* A phone's 기본 설정 ends with the workspace's setup values, then the privacy. */}
+      {phoneScreen ? <SettingsTouchWorkspaceInfo workspaceId={workspaceId} /> : null}
       {phoneScreen ? privacySection : null}
     </div>
   );

@@ -20,11 +20,11 @@ function calendarRange(date: SearchFilters["date"]): { start?: string; end?: str
 }
 
 /**
- * The search window's date filter, as Notion's (seen 2026-10-12): the time it
+ * The search window's date filter: the time it
  * bounds ("최종 편집 ⌄" — 생성일 or 최종 편집) and "초기화" at its head, then
  * "오늘", "지난 7일" and "지난 30일", and a month of days.
  *
- * As Notion's (seen 2026-12-08 in two tabs at different times): a preset sets
+ * A preset sets
  * its days and closes the menu, and none is ever ticked — opened again, its
  * days are a range on the calendar, its first day's month shown. The calendar
  * picks a range's ends in turn as a database's "범위 내" filter does
@@ -34,19 +34,15 @@ function calendarRange(date: SearchFilters["date"]): { start?: string; end?: str
  * "날짜" for the end, and a day picked in a range the menu opened on moves its
  * start (1~8 → 3~8), the days after its end dim meanwhile.
  *
- * Its frame, as Notion's (seen 2026-12-08 in two tabs at different times, 1440
- * dark): 248 wide, the head's words 12 in, the presets' 28px rows 1 apart over
+ * Its frame: 248 wide, the head's words 12 in, the presets' 28px rows 1 apart over
  * a line across the menu, the month 12 in, and "제거하기" under a line 12 in
  * from either side, which takes the filter off the row as the teamspace's does.
  * The month the person left the calendar at — moved by "‹ ›" or a day picked
  * in it (`month`) — is shown again when the menu opens, through "초기화" and a
  * preset too, until the filter leaves the row or the window closes; till then
- * the month of its first day, or today's (Notion's, seen 2026-12-08 in three
- * tabs at different times: a day picked in November, then "초기화", stayed on
- * November; a preset left untouched, then "초기화", went to today's month).
+ * the month of its first day, or today's.
  *
- * "최종 편집 ⌄" lists 생성일 and 최종 편집 under itself, as Notion's (seen
- * 2026-12-08 in two tabs at different times, 1440 dark, dpr 2 and 1): 190 wide
+ * "최종 편집 ⌄" lists 생성일 and 최종 편집 under itself: 190 wide
  * at the button's foot, its start at the button's; 28px rows 1 apart, 4 in,
  * with no ✓ — the keys and the light start at the field it bounds, the
  * pointer lights the row it comes onto, ↑ ↓ move, Enter or a press chooses.

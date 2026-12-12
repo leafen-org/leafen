@@ -4,8 +4,7 @@ import own from "./DeveloperDangerZone.module.css";
 
 /**
  * The 위험 구역 card that closes an internal connection's, an OAuth
- * connection's and an MCP token's page, one shape for all three as Notion's
- * (seen 2026-11-21 on an internal connection): "위험 구역" and what deleting
+ * connection's and an MCP token's page, one shape for all three: "위험 구역" and what deleting
  * does on one side, "삭제하기" at the end of the row. The press asks first
  * (DeveloperQuestions.askDeveloperDelete) in the page's own onRemove.
  */

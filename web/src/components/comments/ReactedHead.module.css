@@ -1,5 +1,4 @@
-/* A thread begun by a reaction is headed by who reacted, as Notion's "본인
-   반응함" (seen 2026-11-09): in the name's place and size, the name at 500
+/* A thread begun by a reaction is headed by who reacted: in the name's place and size, the name at 500
    and the word after it at 400, both in the text's own color. */
 .reacted {
   overflow: hidden;
@@ -15,7 +14,7 @@
 }
 
 /* Two who reacted are two 20px pictures stacked in the 24px place, the second
-   3px up and back, the first 7px in and down, as Notion's. */
+   3px up and back, the first 7px in and down. */
 .faces {
   position: relative;
   width: 24px;

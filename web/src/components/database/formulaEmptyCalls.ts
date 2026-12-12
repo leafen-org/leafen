@@ -4,12 +4,11 @@ import type { FormulaPiece } from "./formulaEditorModel";
 import { resolveFormulaPropertyReference } from "./formulaReferences";
 import { tokenizeFormula } from "./formulaSyntax";
 
-// Notion's formula editor in debug mode warns of each function called on a
-// value that may be empty, in orange under the result with the call's place
-// ([0,20]; seen 2026-11-12, its type checker's CalledFunctionOnEmptyValue;
-// formulaEditor:emptyValueCall here). A number's or a date's property may be empty,
-// and so may a formula property whose formula may give nothing, a let's name
-// for such a value, and an if(), ifs() or "? :" one of whose results may be;
+// The formula editor in debug mode warns of each function called on a value
+// that may be empty, in orange under the result with the call's place ([0,20]). A
+// number's or a date's property may be empty, and so may a formula property whose
+// formula may give nothing, a let's name for such a value, and an if, ifs or "?:"
+// one of whose results may be;
 // every other property has a value (text is "", a list []), and so has what a
 // function or an operator gives. A call is warned of once, for its receiver
 // or first value, else for any other — not if(), ifs(), empty(), not(), and(),
@@ -164,7 +163,7 @@ function formulaTree(expression: string): FormulaNode | null {
 
 /**
  * The calls in a formula given a value that may be empty, where each is
- * written in it, in the order Notion names them (a call's values before it);
+ * written in it, in the order they are named (a call's values before it);
  * none when it can't be read.
  */
 export function formulaEmptyValueCalls(expression: string, properties: readonly DbProperty[]): FormulaEmptyCall[] {
@@ -191,9 +190,9 @@ export function formulaEmptyValueCalls(expression: string, properties: readonly 
 }
 
 /**
- * Where Notion ends a call's mark: after its ")", but before it when a
- * property's chip comes right before it ("format(수)" is [0,8], "max(1, 수 )"
- * [0,10], seen 2026-11-12).
+ * Where a call's mark ends: after its ")", but before it when a
+ * property's chip comes right before it ("format(수)" is [0,8], "max(1, 수)"
+ * [0,10]).
  */
 export function formulaEmptyCallEnd(expression: string, pieces: readonly FormulaPiece[], end: number) {
   if (expression[end - 1] !== ")") return end;

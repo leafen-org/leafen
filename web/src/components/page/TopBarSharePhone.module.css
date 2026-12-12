@@ -1,6 +1,6 @@
-/* A phone's "공유 설정" sheet, as Notion's (seen 2026-10-27 at 375px): its
-   parts 20px in, the people over a line across the sheet, then "일반 사용
-   권한", "고급" and "링크 복사". The tint of its grey fields is Notion's. */
+/* A phone's "공유 설정" sheet (at 375px): its parts 20px in, the people over
+   a line across the sheet, then "일반 사용 권한", "고급" and "링크 복사". Its
+   grey fields keep their own tint. */
 .sheet {
   --share-tint: rgba(42, 28, 0, 0.07);
 }
@@ -46,19 +46,23 @@
   font-weight: 500;
 }
 
-/* In dark the chosen half is the tint again over the tint (seen 2026-10-27). */
+/* In dark the chosen half is the tint again over the tint. */
 :global([data-theme="dark"]) .sheet :global([data-share-tabs]) > [data-active="true"] {
   background: var(--share-tint);
 }
 
 /* The field that opens the invite screen: 36px of tint, 10px round, an 18px
-   grey magnifier 12px in and the grey words 8px on. */
+   grey magnifier 12px in and the grey words 8px on, on one line cut at its
+   edge however long the language says them. */
 .search {
   display: flex;
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
   height: 36px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin: 0 20px 18px;
   padding-block: 0; padding-inline: calc(12px + var(--phone-safe-start, 0px)) calc(12px + var(--phone-safe-end, 0px));
   border: 0;
@@ -256,8 +260,7 @@
   font-weight: 500;
 }
 
-/* "고급" on a phone, as Notion's (seen 2026-10-27; its places 2026-11-15 at
-   402pt): its sections 12px in from the sheet's sides and 16px apart, 16px
+/* "고급" on a phone: its sections 12px in from the sheet's sides and 16px apart, 16px
    over the sheet's foot (a database's rule sections, TopBarSharePageRules,
    then the agents'); in the agents', 4px apart, the heading 15px/500 grey
    and the note 15px grey 8px further in, and a 48px row 8px in: a 40px tile
@@ -374,8 +377,7 @@
   line-height: 20px;
 }
 
-/* A general access row with a role, as a person's (Notion's phone and iPad,
-   seen 2026-11-13): the choice and its "›" over the role, 14px grey, their
+/* A general access row with a role, as a person's: the choice and its "›" over the role, 14px grey, their
    middles 24px apart, and a "⋯" at the end that opens "사용 권한 변경". */
 .generalText {
   display: flex;
@@ -392,8 +394,7 @@
   min-width: 0;
 }
 
-/* "링크 만료 시점" heading "제거"'s group (Notion's, A90 411 2026-11-18;
-   402pt and 834pt 2026-11-13): 17px, when it stops grey 6px past, "⌄" 6px
+/* "링크 만료 시점" heading "제거"'s group: 17px, when it stops grey 6px past, "⌄" 6px
    on, over a line, in its place in that group (TopBarShareWebExpiry .phoneSection). */
 .expiryRow {
   display: flex;
@@ -420,7 +421,7 @@
 }
 
 /* On a touch screen wider than a phone the list stands in the middle of the
-   screen, round, as Notion's iPad (seen 2026-11-13 at 834pt: 409pt wide),
+   screen, round,
    its rows a menu's — 14px words 11px in over 13px grey times, 28px one
    line and 46px two, each over a line — "날짜 선택" set apart by a line. */
 @media (min-width: 600px) {
@@ -463,8 +464,7 @@
   }
 }
 
-/* Under "링크 복사", what a web link lets anyone see (Notion's phone, seen
-   2026-11-13 at 402pt): an "ⓘ" 6px in, the 14px grey words 36px in, 16px
+/* Under "링크 복사", what a web link lets anyone see: an "ⓘ" 6px in, the 14px grey words 36px in, 16px
    under the button. */
 .webNote {
   display: flex;

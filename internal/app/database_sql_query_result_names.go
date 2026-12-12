@@ -5,7 +5,7 @@ import "strings"
 // A result column the query doesn't name with AS is named by SQLite: a
 // column by the name it is read by, anything else by its text as the query
 // writes it — SELECT CAST("Price" AS TEXT) gives a column
-// CAST("Price" AS TEXT), as Notion's SQL names it. The query runs rewritten,
+// CAST("Price" AS TEXT). The query runs rewritten,
 // its quoted names in backquotes and its words and signs spaced apart
 // (renderDatabaseSQLTokens), so SQLite names such a column by the rewritten
 // text, CAST ( `Price` AS TEXT ) (2026-11-19). Each column of the query's

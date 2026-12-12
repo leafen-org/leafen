@@ -14,10 +14,8 @@ const SAME_RETURN_MS = 250;
 /**
  * On an iPhone or iPad a field being written in — a page's title, a
  * database's name, a cell, a comment, a formula, a page's lines — is plain
- * text to the system, as Notion's (seen 2026-11-16 in iPad Safari: its
- * title, a database's name and its page's lines are
- * read-write-plaintext-only, and the keyboard's bar shows no B I U for any
- * of them, where it showed them for Leafen's). Formatting stays the field's
+ * text to the system (read-write-plaintext-only), so the keyboard's bar
+ * shows no B I U for any of them. Formatting stays the field's
  * own: its tools, ⌘B, ⌘I, ⌘U. The field marks its element (data-apple-plain)
  * and the stylesheet makes it plain while it is editable
  * (EditorCanvas.module.css).
@@ -27,17 +25,16 @@ const SAME_RETURN_MS = 250;
  * and kept it). The break is refused and the editor's own Return runs at
  * once — a page's lines split by their own keys — in place of the one
  * ProseMirror runs 200 ms later when the browser's new paragraph never
- * comes. A Return the browser sends no break for (after a Korean letter,
- * seen 2026-11-17 in iPad Safari) runs as its key comes up, not 200 ms
+ * comes. A Return the browser sends no break for (after a Korean letter
+ * in iPad Safari) runs as its key comes up, not 200 ms
  * later. A word being composed is taken in first, as AndroidEnter waits for
  * it. Where the browser shows the caret is taken in before it runs.
  *
  * ⇧Return is ⇧Return only while the Shift key is held: the keyboard's own
  * capital at a line's or sentence's start marks its Return shifted too, with
- * no Shift key pressed, and a page's line took a line break there where
- * Notion's makes a new line (seen 2026-11-17 in iPad Safari, the English
- * keyboard at an empty line's start and after "B. ": a new block, the next
- * letter in it).
+ * no Shift key pressed, and a page's line took a line break there where a
+ * new line is meant (the English keyboard at an empty line's start and
+ * after "B. ": a new block, the next letter in it).
  */
 export const AppleTouchPlainText = Extension.create({
   name: "appleTouchPlainText",

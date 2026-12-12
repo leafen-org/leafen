@@ -11,8 +11,8 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// A move may take several blocks of a page at once, as Notion's takes the
-// lines chosen together: the block its address names and, after it in their
+// A move may take several blocks of a page at once, the lines chosen
+// together: the block its address names and, after it in their
 // order, the blocks `followingBlockIds` names. They go as one move — one job
 // on the server, all of them or, refused, none — where the editor sent a
 // move for each in turn: leaving the page before the last was taken in left

@@ -13,7 +13,7 @@ export type NamedTitle = { title?: string | null; titleSpans?: readonly TextSpan
 /**
  * A page's title as every list, path, link and card draws it: its plain
  * title (titleWithClosedMentions) with each custom emoji in it drawn as its
- * picture, as Notion's do (seen 2026-11-11: the sidebar, the path, a
+ * picture (the sidebar, the path, a
  * favorite, a search result and its path, a mention, a page link and a
  * page's card; one the workspace hasn't as the dashed "?" at 1.25em, 0.5em
  * after it, on the text's top, as in a line of text — InlineCustomEmoji).
@@ -46,7 +46,7 @@ type NamedPage = Parameters<typeof usePageName>[0];
  * names (lib/pageNames.ts): read again as the page is renamed anywhere, and
  * as a page, database or person its title mentions is renamed — the titles
  * kept for mentions tell of it (setMentionPageTitles), the people directory
- * of a person's — as Notion's sidebar row and search result follow the name
+ * of a person's — as a sidebar row and a search result follow the name
  * (closedMentions.ts).
  */
 export function usePageDisplayTitle(page: NamedPage) {
@@ -88,8 +88,7 @@ export function useCustomEmojiTitles(pages: readonly NamedTitle[] | undefined) {
 
 /**
  * A place of titles (PlaceLine), each title holding a custom emoji drawn
- * with it as Notion's paths do (seen 2026-11-11, a search result's path:
- * 15px at 12px text, 6px after); its words by drawText.
+ * with it; its words by drawText.
  */
 export function PlaceWithCustomEmoji({ place, titles, drawText, className }: {
   place: Place;

@@ -26,9 +26,8 @@ import { fieldFocusOnOpen, raisesKeyboard } from "./screenKind";
  * field or first control takes the focus as the first time (2026-11-18: the
  * sign-in code step entered again after its "뒤로" focused that "뒤로", and
  * the code typed next went nowhere).
- * Notion's own in-place views do so: the person picker's "초대와 멘션" ←
- * gives the focus back to the '"주소" 초대' row that opened it (seen in
- * Chrome 2026-11-14 and 2026-11-15). Drawn anew, that control is found by
+ * The person picker's "초대와 멘션" ← so gives the focus back to the '"주소"
+ * 초대' row that opened it. Drawn anew, that control is found by
  * its place among the view's controls and its name; one gone leaves the
  * entry above.
  *

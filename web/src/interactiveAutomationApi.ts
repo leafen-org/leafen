@@ -20,7 +20,18 @@ export interface InteractiveAutomationTargetDatabase {
   tasks?: boolean;
   /** What its rows without a name are called: its default template's name. */
   untitledRowName?: string;
-  templates?: { id: string; name: string }[];
+  /** What a "페이지 추가" card adds its page from: the default one marked, each with its page's icon. */
+  templates?: AutomationTargetTemplate[];
+}
+
+export interface AutomationTargetTemplate {
+  id: string;
+  name: string;
+  icon?: string;
+  /** Its body holds a block: its document is drawn lined. */
+  hasContent?: boolean;
+  /** The database's default template, the one an add step naming none adds its page from. */
+  isDefault?: boolean;
 }
 
 type JsonRequest = <T>(

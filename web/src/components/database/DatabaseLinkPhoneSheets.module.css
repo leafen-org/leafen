@@ -1,12 +1,9 @@
-/* A linked view's phone sheets, as Notion's "새 데이터베이스" (seen
-   2026-11-11 at 402pt): the search a white 12px-round row 44px high, 1px
-   under its 45px place as a sheet group's white (--phone-sheet-group-top) (Notion's source search at
-   411: its place 93–138, its white from 94, the heading under it at 154,
-   2026-11-18), its
-   17px words 16px in, and once it holds words the shared "입력 값 지우기"
-   12px in from its end (Notion's sheet searches, seen 2026-11-17 in Android
-   Chrome at 411); the empty source's "+" in a 32px grey tile, which makes
-   its row 56px high. */
+/* A linked view's phone sheets ("새 데이터베이스"): the search a white
+   12px-round row 44px high, 1px under its 45px place as a sheet group's
+   white (--phone-sheet-group-top), its 17px words 16px in, and once it holds
+   words the shared "입력 값 지우기" 12px in from its end, as every sheet
+   search has it; the empty source's "+" in a 32px grey tile, which makes its
+   row 56px high. */
 .search {
   display: flex;
   flex: none;
@@ -60,7 +57,7 @@
 }
 
 /* "기존 데이터 소스" holding none: a bare grey "결과 없음" under its heading,
-   in line with it, no card (Notion's, seen 2026-11-11 at 402pt). */
+   in line with it, no card. */
 .bare[data-phone-sheet-group] {
   overflow: visible;
   border-radius: 0;

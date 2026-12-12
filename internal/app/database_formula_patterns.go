@@ -10,7 +10,7 @@ import (
 )
 
 // Formula patterns are JavaScript regular expressions without flags, read
-// over UTF-16 units as Notion and the editor's evaluator read them: a pattern
+// over UTF-16 units as JavaScript and the editor's evaluator read them: a pattern
 // is rewritten for regexp2's ECMAScript mode where the two differ
 // (database_formula_pattern_source.go), and text is matched as its units, a
 // surrogate unit standing in as a private-use character, because regexp2
@@ -240,8 +240,8 @@ func databaseFormulaExpand(result, template, text []rune, match *regexp2.Match, 
 }
 
 // databaseFormulaUnsafePattern is a pattern that repeats a group holding a
-// repetition — "(a+)+", "(a+)?", "(ab+)*c", "([a-z]+)*" — which Notion
-// refuses (seen 2026-11-14); an escaped sign or one in a class repeats
+// repetition — "(a+)+", "(a+)?", "(ab+)*c", "([a-z]+)*" — which a formula
+// refuses as unsafe; an escaped sign or one in a class repeats
 // nothing ("(a\+)+", "(a|b)+" are kept). The editor reads patterns the same
 // way (formulaRunError.ts unsafeFormulaPattern).
 func databaseFormulaUnsafePattern(pattern string) bool {

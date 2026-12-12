@@ -160,6 +160,7 @@
     "empty": "Tiada fail dokumen pada halaman yang boleh anda lihat.",
     "noMatch": "Tiada dokumen ditemui",
     "loadFailed": "Tidak dapat memuatkan dokumen",
+    "loading": "Memuatkan dokumen…",
     "open": "Buka {{name}}",
     "newDocument": "Dokumen baharu",
     "where": "Dalam",

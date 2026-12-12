@@ -3,12 +3,11 @@ package app
 import "encoding/json"
 
 // graphPropertyNamed says whether a property of valueType must have a name:
-// every one but a database's title property, which may have none, as
-// Notion's may (seen 2026-11-23: a database made through Notion's API with
-// its title property named "" keeps it so in its database and data source,
-// and Notion's table heads that column with its icon alone; renaming another
-// property to "" Notion refuses). A Notion move brings such a title over
-// unnamed (2026-11-23: one database's unnamed title stopped a move of
+// every one but a database's title property, which may have none: one made
+// through the API with its title property named "" keeps it so in its
+// database and data source, the table heading that column with its icon
+// alone, while renaming another property to "" is refused. A Notion move
+// brings such a title over unnamed (2026-11-23: one database's unnamed title stopped a move of
 // 15,747 things).
 func graphPropertyNamed(valueType string) bool {
 	return valueType != graphValueTypeTitle

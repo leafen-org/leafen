@@ -164,6 +164,7 @@
     "empty": "Keine Dokumentdateien auf den Seiten, die du sehen kannst.",
     "noMatch": "Keine Dokumente gefunden",
     "loadFailed": "Die Dokumente konnten nicht geladen werden.",
+    "loading": "Dokumente werden geladen …",
     "open": "{{name}} öffnen",
     "newDocument": "Neues Dokument",
     "where": "In",

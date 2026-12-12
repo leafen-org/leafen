@@ -11,10 +11,9 @@ import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
 /**
  * A table row's "+" and handle before its first column, in its row or in the
  * table's handle layer: a block's own two marks, 20px each in a 24 and an 18
- * box (Notion's plus and dragHandle, seen 2026-11-18 in Chrome, two tabs),
- * named and tipped as a block's (Notion's table and list rows, seen the same
- * day at 1440: the handle named for dragging to move and clicking for the
- * menu, and its two-line tip 6px under it; the "+" a block's "아래에 추가" name).
+ * box, named and tipped as a block's (the handle named for dragging to move
+ * and clicking for the menu, its two-line tip 6px under it; the "+" a
+ * block's "아래에 추가" name).
  */
 export function TableRowHandles({ rowId, reorder, neighbours, outside = false, onAdd, onMenu }: {
   rowId: string;
@@ -29,10 +28,10 @@ export function TableRowHandles({ rowId, reorder, neighbours, outside = false, o
   const { t } = useTranslation("tableView");
   const offersNewRows = useViewOffersNewRows();
   return <>
-    {/* Its "+" adds a row under it, or over it with Option held (Notion's, seen 2026-11-08), where the view makes rows. */}
+    {/* Its "+" adds a row under it, or over it with Option held, where the view makes rows. */}
     {offersNewRows ? <IconTipButton className={styles.rowGutterButton} data-table-row-add label={t("blockHandle:buttons.addBlockBelow", { key: optionKeyName() })} tip={<AddHereTip />} placement="bottom" wait="handle"
       onClick={(event) => onAdd(event.altKey)}><Plus size="regular" aria-hidden="true" /></IconTipButton> : null}
-    {/* Pressed, the handle chooses its row alone and opens the row's menu on its left (Notion's, seen 2026-11-03). */}
+    {/* Pressed, the handle chooses its row alone and opens the row's menu on its left. */}
     <IconTipButton tabIndex={-1} wait="handle" className={styles.rowDragHandle} label={t("blockHandle:buttons.dragHint")} tip={<HandleTip drag />}
       placement="bottom" data-row-menu-handle data-table-handle-line={rowId} {...reorder.handle(rowId, true, neighbours, { outside })} onClick={(event) => onMenu(event.currentTarget)}>
       <DragHandleIcon size="regular" aria-hidden="true" />
@@ -46,17 +45,16 @@ type Pointed = { id: string; index: number };
  * A table that keeps to its box (in a column, a callout, under another
  * block), scrolled sideways, is cut where its rows' boxes start
  * (DatabaseTableChrome's data-scrolled rule), and the "+ ⋮⋮" before them
- * with it. Notion's stay where they stood, outside the box, for the row
- * under the pointer (seen 2026-11-09 in a column scrolled 34, 100 and 300px:
- * "+" 88px and the handle 64px before the first column), and drag their row
- * from there. This layer beside the scroll box draws them there: its reach
- * over the cut strip finds the row level with the pointer, as the row's own
- * margin does before the table scrolls.
+ * with it. They stay where they stood, outside the box, for the row
+ * under the pointer, and drag their row from there: this layer beside the
+ * scroll box draws them there, its reach over the cut strip finding the row
+ * level with the pointer, as the row's own margin does before the table
+ * scrolls.
  */
 export function TableRowHandleLayer({ scrollRef, listRef, keep, handles }: {
   scrollRef: RefObject<HTMLElement | null>;
   listRef: RefObject<HTMLElement | null>;
-  /** Whether a row keeps its "+ ⋮⋮" with the pointer gone: being dragged (a chosen one's go, as Notion's). */
+  /** Whether a row keeps its "+ ⋮⋮" with the pointer gone: being dragged (a chosen one's go). */
   keep(rowId: string): boolean;
   /** The row's "+" and handle, by its id and its place among the rows shown. */
   handles(rowId: string, index: number): ReactNode;
@@ -103,7 +101,7 @@ export function TableRowHandleLayer({ scrollRef, listRef, keep, handles }: {
     };
     // First where the page is laid out already, as the box's observer first
     // answers: drawn by a press (a page unlocked), the layer lays out nothing
-    // in the press's frame (2026-11-13: 122–126 ms reading where it scrolled).
+    // in the press's frame.
     const resized = new ResizeObserver(check);
     resized.observe(scroller);
     scroller.addEventListener("scroll", check, { passive: true });

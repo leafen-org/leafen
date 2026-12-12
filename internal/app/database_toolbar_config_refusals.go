@@ -49,6 +49,13 @@ var errDatabaseSprintSettingsMissing = databaseToolbarRefused("settings is empty
 // databaseTemplateRepeatReason is what a template's repeat lacks, after
 // "repeat": the schedule's own reason where it says one.
 func databaseTemplateRepeatReason(err error) string {
+	if fields := refusalFields(err); len(fields) > 1 {
+		reasons := make([]string, 0, len(fields))
+		for _, field := range fields {
+			reasons = append(reasons, field.Problem)
+		}
+		return "." + strings.Join(reasons, "; repeat.")
+	}
 	if reason := refusalReason(err); reason != "" {
 		return "." + reason
 	}

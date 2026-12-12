@@ -10,6 +10,7 @@ import styles from "./AdministratorApps.module.css";
 import pickerStyles from "./AppGrantPeopleDialog.module.css";
 import { ReadFailed } from "../ReadFailed";
 import { ownWords } from "@/lib/textDirection";
+import { pushRoute } from "@/lib/router";
 
 /**
  * Who may use an app in one organization instead of everyone: its groups,
@@ -17,9 +18,12 @@ import { ownWords } from "@/lib/textDirection";
  * people one by one, found by name or email, checked or not. An installed
  * app's choice is saved as it closes; an app still to be installed keeps it
  * for its install (AppPackageReviewDialog.tsx), so no one else may use it
- * meanwhile.
+ * meanwhile. An organization's groups are its own (Settings → Organization),
+ * not a workspace's, which share pages: with none made yet the window says so
+ * where they would be, with the way to make one.
  */
-export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, onClose }: {
+export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, onClose,
+  loadPeople = listTenancyPeople, loadGroups = listTenancyGroups }: {
   session: Session;
   /** The organization's choice so far. */
   current: AppGrant | undefined;
@@ -28,6 +32,10 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
   /** Keeps the choice; a failure stays in the window to try again. */
   onSave: (grant: AppGrant) => Promise<void> | void;
   onClose: () => void;
+  /** Where its people are read: the server's app catalog's, or an organization's own settings' (organizationAppsApi.ts). */
+  loadPeople?: (session: Session, tenancy: string, query: string) => Promise<{ people: AppTenancyPerson[]; more: boolean }>;
+  /** Where its groups are read, the same. */
+  loadGroups?: (session: Session, tenancy: string, signal?: AbortSignal) => Promise<AppGroup[]>;
 }) {
   const { t } = useTranslation(["serverConsole", "common"]);
   const titleId = useId();
@@ -36,7 +44,7 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
   const searchRef = useRef<HTMLInputElement>(null);
   const [chosen, setChosen] = useState<Set<string>>(new Set(current?.userIds ?? []));
   const [groups, setGroups] = useState<Set<string>>(new Set(current?.groupIds ?? []));
-  const [tenancyGroups, setTenancyGroups] = useState<AppGroup[]>([]);
+  const [tenancyGroups, setTenancyGroups] = useState<AppGroup[] | null>(null);
   // Who may be chosen, once read; a failed read of them or of the groups is
   // said in their place with a way to read again, never as no one found.
   const [people, setPeople] = useState<AppTenancyPerson[] | null>(null);
@@ -53,24 +61,27 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
   useEffect(() => {
     let live = true;
     const timer = window.setTimeout(() => {
-      listTenancyPeople(session, tenancy.key, query).then((listed) => {
+      loadPeople(session, tenancy.key, query).then((listed) => {
         if (!live) return;
         setPeople(listed.people);
         setMore(listed.more);
       }, () => { if (live) { setReadFailed(true); setPeople(null); } });
     }, query ? 200 : 0);
     return () => { live = false; window.clearTimeout(timer); };
-  }, [query, readTurn, session, tenancy.key]);
+  }, [loadPeople, query, readTurn, session, tenancy.key]);
 
   // The organization's groups, read a window at a time as the dialog opens.
   useEffect(() => {
     const controller = new AbortController();
-    listTenancyGroups(session, tenancy.key, controller.signal).then(
+    loadGroups(session, tenancy.key, controller.signal).then(
       (listed) => { if (!controller.signal.aborted) setTenancyGroups(listed); },
       () => { if (!controller.signal.aborted) setReadFailed(true); },
     );
     return () => controller.abort();
-  }, [readTurn, session, tenancy.key]);
+  }, [loadGroups, readTurn, session, tenancy.key]);
+
+  // An organization's groups have their place once read, made or not; elsewhere there are none to choose.
+  const shownGroups = tenancyGroups && (tenancyGroups.length || tenancy.key.startsWith("org:")) ? tenancyGroups : null;
 
   const toggle = (userId: string, on: boolean) => setChosen((previous) => {
     const next = new Set(previous);
@@ -96,13 +107,20 @@ export function AppGrantPeopleDialog({ session, current, tenancy, name, onSave, 
       <section ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
         <h2 id={titleId} className={styles.dialogTitle}>{t("apps.people.title", { name })}</h2>
         <p className={styles.note}>{t("apps.people.lead", { tenancy: tenancy.name || t("apps.serverTenancy") })}</p>
-        {/* Whom the list leaves out, before someone looks for a guest in it (2026-11-29). */}
+        {/* Whom the list leaves out, before someone looks for a guest in it. */}
         <p className={styles.note} data-app-grant-guests>{t("apps.people.guests")}</p>
-        {tenancyGroups.length ? (
+        {shownGroups ? (
           <>
             <h3 className={pickerStyles.heading}>{t("apps.people.groups")}</h3>
+            {shownGroups.length ? null : (
+              <p className={styles.note} data-app-grant-groups-none>
+                {t("apps.people.groupsNone")}{" "}
+                <button type="button" className={styles.inlineLink} disabled={busy} data-app-grant-groups-make
+                  onClick={() => { onClose(); pushRoute("/settings?section=organization&part=organization-groups"); }}>{t("apps.people.groupsMake")}</button>
+              </p>
+            )}
             <ul className={`${pickerStyles.list} ${pickerStyles.groupList}`}>
-              {tenancyGroups.map((group) => (
+              {shownGroups.map((group) => (
                 <li key={group.id}>
                   <label className={pickerStyles.person} data-app-grant-group={group.id}>
                     <input type="checkbox" checked={groups.has(group.id)} disabled={busy}

@@ -380,7 +380,7 @@ func accumulateDatabaseQueryRollup(
 // accumulateDatabaseQueryRollupLeaf adds a related value to a rollup and
 // keeps leaf as the value its filters read and its counts count: a
 // relation's rows by ID, which it shows by name (an untitled one is a page
-// all the same, as Notion counts it).
+// all the same).
 func accumulateDatabaseQueryRollupLeaf(
 	app core.App,
 	job storedDatabaseQueryJob,

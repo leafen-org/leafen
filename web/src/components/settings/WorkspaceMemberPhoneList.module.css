@@ -1,5 +1,4 @@
-/* Notion's phone member lines (seen 2026-11-12 at 402pt; measured again
-   2026-11-15, iPhone Safari): the name and address 10px under and over a
+/* The phone member lines: the name and address 10px under and over a
    line under each, 63px with both, the face 10px in and 6px before the
    words, the role ending 2px from the screen's end, all centred down the line. */
 /* Across the screen: out past the phone settings' 18px sides (SettingsWindow.module.css). */
@@ -53,7 +52,7 @@
 }
 
 /* The role's tag beside the name: the owner's in the shared grey, a
-   restricted member's "제한됨" in the shared yellow, as Notion's. */
+   restricted member's "제한됨" in the shared yellow. */
 .tag {
   composes: tag phone gray from "../people/NameTag.module.css";
 }
@@ -96,7 +95,7 @@
 
 /* A filled button keeps outside it the 8px a role's bare button keeps
    inside, so its edge ends where the members' roles and ⌄ do, 10px from the
-   screen's end (measured 2026-11-17 at 402, iPhone Safari), not 2px. */
+   screen's end, not 2px. */
 .action:last-child {
   margin-inline-end: 8px;
 }

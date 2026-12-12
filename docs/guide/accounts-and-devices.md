@@ -4,6 +4,8 @@
 web/src/components/auth/SignInWays.tsx
 web/src/components/auth/AuthGateScreen.tsx
 web/src/components/auth/AgentSignInNumber.tsx
+web/src/components/auth/commonSignIn.ts
+web/src/components/account/AccountPage.tsx
 web/src/components/account/AccountAddDevice.tsx
 web/src/lib/useDeviceCode.ts
 web/src/locales/en/authGate.json
@@ -51,14 +53,24 @@ The login screen offers its ways in this order:
    Claude or Codex is connected to Leafen as you.
 3. **Log in with email**, **Log in with a passkey**, a **Continue with …**
    button for each login provider the server's administrator set up (such as
-   Google), and **Log in with your company account** when an organization on
-   the server logs its people in with its own identity provider.
+   Google), and **Log in with your company account** when the server logs a
+   company's people in with its own identity provider.
 
 **Create account** is at the bottom, and opens at the server's address followed
 by `/signup` too, so that step can be bookmarked or sent as a link. A server
 set up now lets in only invited people, people from a workspace's allowed
-email domains and people logging in with their organization's SSO; anyone
+email domains and people logging in with their company's SSO; anyone
 else is told that sign-up is closed and whom to ask.
+
+One login screen serves every Leafen app on the server: the pages now, and
+the apps that come later use the same screen rather than a login of their own.
+Opening any address of the server while logged out — the start, the pages, a
+page — shows it there, and logging in (or creating an account) opens that
+address; the start opens the server's choice of apps. A link elsewhere can
+send someone to log in first with the server's address followed by
+`/login?next=` and the address to come back to, or `/signup?next=` to create
+an account first. The first setup of a server, public sites and the desktop
+app's own login stay as they are.
 
 In the desktop app and the iPhone app (once released), the login page of the app's own
 server first offers **Log in as this device's owner** (Touch ID, Face ID,
@@ -91,8 +103,7 @@ company account.
 
 With no logged-in device left, choose **No device logged in?** on the code
 screen. A member asks an administrator for a one-time code; the
-administrator makes one with **Device code** on the person's row in Settings →
-Server → **Users**. Someone who runs the server makes one on the server's
+administrator makes one with **Device code** on the person's row in Server admin → **Users**. Someone who runs the server makes one on the server's
 computer with `leafen account device-code`, as
 [Self-hosting](../self-hosting.md#lost-devices-and-forgotten-passwords) shows.
 While no administrator has the server open on a device, the login screen
@@ -181,9 +192,11 @@ filled: logging in to it once, with its code from a logged-in device, its
 password or its passkey, joins the provider's login to it and verifies the
 address, and its other devices stay logged in. **Make a new account** makes
 one with the address, and the other account keeps everything but the
-address. Only the ways the server allows are shown. An organization's
-directory (SCIM) that adds a person with such an address makes a new
-account the same way.
+address. Only the ways the server allows are shown. A company's directory
+(SCIM) that adds a person with such an address waits for that choice: the
+account keeps its address and its login until its person logs in through
+the company's SSO and chooses, and the directory's next try joins the
+account they chose.
 
 Five wrong passwords for one account within 15 minutes make its next
 password login wait 1 minute; each wrong password after a wait doubles it
@@ -193,7 +206,11 @@ never locked: a code from a logged-in device, a passkey and SSO never wait.
 ## Your account settings
 
 Open the workspace name in the sidebar → **Settings**, then your name under
-**Account**.
+**Account**. The same settings also open as a page of their own at the
+server's address followed by `/account`, for every Leafen app on the server,
+with the app passwords that programs outside Leafen log in to your apps with
+(the same ones as on the **Apps** page). **Leafen** at the top of that page
+goes back to the server's start.
 
 ![The Account page of the settings: Profile with the preferred name, and Account security with Backup login, Email, Passkeys and 2-step verification](img/account-settings.png)
 
@@ -227,7 +244,9 @@ Under **Account security** → **Backup login**:
 offline use with a passphrase. A forgotten passphrase loses the offline edits
 that have not synced yet. Once it is on, a new tab asks for the passphrase;
 the tab that turned it on or changed it does not ask again when reloaded, and
-the other tabs already open ask once.
+the other tabs already open ask once. **Continue online only** opens none of
+this device's copy: while the server can't be reached such a tab has nothing
+to show, says so, and offers **Unlock** to ask for the passphrase again.
 
 ### Devices
 
@@ -243,10 +262,14 @@ logged in: a login an agent approved with **Log in with AI** says
 
 ### More accounts on one device
 
-The workspace menu's **Add account** signs another account of the same server
+The workspace menu's **Add another account** signs another account of the same server
 in on this device, and each stays logged in. Settings → **Server accounts**
 lists the accounts on other Leafen servers logged in on this device; you work
-on one server at a time. **Add account** → **Add an account on another server**
+on one server at a time. **Remove** on an account's row logs it out on its
+server and takes it off the list. However an account is logged out — from the
+workspace menu, from another account's menu or with **Remove** — one with no
+other way back in, such as a password, a passkey or another device logged in,
+is asked about first; keeping it goes back where you asked. **Add another account** → **Add an account on another server**
 takes that server's address or a link it gave you, such as an invitation: the
 link opens there first, so its invitation is the way in, in the language you
 read now, and you land where it leads. A link of this same server opens here,
@@ -257,7 +280,9 @@ where an invitation by your name lets your account in.
 **Delete my account** under **Support** deletes your account and the
 workspaces only you own, for good. A workspace you own with another owner stays
 with them, and so does your organization holding it. It is refused while you
-are a server's last administrator.
+are the server's owner — hand the ownership to another administrator first
+([Self-hosting: The server's owner](../self-hosting.md#the-servers-owner)) —
+or its last administrator.
 
 ## Names, limits and defaults
 
@@ -273,7 +298,7 @@ are a server's last administrator.
 | Password reset link | Once, 1 hour | Only on a server that sends mail. |
 | Administrator's link to choose a password | Once, 7 days | For an account an administrator made or reset; mailed too where the server sends mail. |
 | 2-step verification | 6-digit codes every 30 seconds, 8 recovery codes | For password login. |
-| Sign-up | Invited people only | On a server set up now; the administrator changes it in Settings → Server → **Sign-up and login**. |
+| Sign-up | Invited people only | On a server set up now; the administrator changes it in Server admin → **Sign-up and login**. |
 
 ## For agents and the API
 
@@ -297,6 +322,9 @@ password or a passkey for you. The `leafen account device-code` and
 - An invitation lets someone in with only a name.
 - The account switcher shows each account as the server and the name, with the
   email when you point at it.
+- The login screens and your account settings belong to the server, one set
+  for every Leafen app on it, and your account settings also open as a page
+  of their own at `/account`.
 
 ## Related chapters
 

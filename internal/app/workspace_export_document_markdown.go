@@ -7,13 +7,11 @@ import (
 	"strings"
 )
 
-// Markdown & CSV pages follow Notion's export: Markdown blocks, callouts as
-// HTML asides since Markdown has none, and each database as a CSV file the
-// page links to.
+// Markdown & CSV pages: Markdown blocks, callouts as HTML asides since
+// Markdown has none, and each database as a CSV file the page links to.
 
-// runsMarkdown is a text's Markdown, a line break in it a plain line end, as
-// Notion's export writes one in a paragraph, a list item, a to-do or a quote
-// (seen 2026-11-30 and 2026-12-01 on three pages, never two spaces before it).
+// runsMarkdown is a text's Markdown, a line break in it a plain line end in
+// a paragraph, a list item, a to-do or a quote, never two spaces before it.
 func (renderer *workspaceExportRenderer) runsMarkdown(runs []workspaceExportTextRun) string {
 	return workspaceExportRunsMarkdown(renderer.document.namedRuns(runs, renderer.linkUntitled()), renderer.link, renderer.page)
 }
@@ -37,8 +35,8 @@ func workspaceExportMarkdownListItem(blockType string) bool {
 }
 
 // blocksMarkdown separates blocks by a blank line and keeps consecutive list
-// items together as a tight list, of one kind or not, as Notion's export
-// does (seen 2026-11-07: a to-do, a bullet and a numbered item one per line).
+// items together as a tight list, of one kind or not (a to-do, a bullet and
+// a numbered item one per line).
 func (renderer *workspaceExportRenderer) blocksMarkdown(blocks []*workspaceExportDocBlock, indent string) string {
 	var builder strings.Builder
 	number := 0
@@ -107,7 +105,7 @@ func (renderer *workspaceExportRenderer) blockMarkdown(block *workspaceExportDoc
 		if checked, _ := block.Content["checked"].(bool); checked {
 			mark = "x"
 		}
-		// Notion writes two spaces after the box (seen 2026-11-07).
+		// Two spaces after the box.
 		return "- [" + mark + "]  " + text + nested("    ")
 	case graphBlockTypeQuote:
 		return renderer.quoteMarkdown(block, text)
@@ -193,12 +191,12 @@ func (renderer *workspaceExportRenderer) blockMarkdown(block *workspaceExportDoc
 }
 
 // linkedBefore reports whether the Markdown file being written already has a
-// line linking to a page, and notes it otherwise: Notion's Markdown export
+// line linking to a page, and notes it otherwise: the Markdown export
 // writes one page link line per page, its sub-page's or a page link's
 // whichever comes first in the page, inside a toggle too, and leaves out
-// those after (seen 2026-11-13: a page link after the sub-page it names, a
-// sub-page after a page link to it and a second link to one page outside the
-// export all gone). A mention is not a line and does not count. Its HTML
+// those after (a page link after the sub-page it names, a sub-page after a
+// page link to it and a second link to one page outside the export all
+// go). A mention is not a line and does not count. Its HTML
 // keeps every one.
 func (renderer *workspaceExportRenderer) linkedBefore(target string) bool {
 	if target == "" || renderer.linked == nil {
@@ -211,8 +209,8 @@ func (renderer *workspaceExportRenderer) linkedBefore(target string) bool {
 	return false
 }
 
-// quoteMarkdown is a quote as Notion's export writes it (seen 2026-11-30 and
-// 2026-12-01, three pages): its words after "> ", the lines its line breaks
+// quoteMarkdown is a quote as the export writes it: its words after "> ",
+// the lines its line breaks
 // start without it, then an empty quoted line; its blocks under a blank
 // quoted line, every line of them quoted, blank ones too, and an empty
 // quoted line after them.
@@ -228,8 +226,8 @@ func (renderer *workspaceExportRenderer) quoteMarkdown(block *workspaceExportDoc
 	return quote
 }
 
-// tabsMarkdown is a tab block as Notion's Markdown export writes it (seen
-// 2026-12-02 on a page of two tabs): each tab's name on a line of its own and
+// tabsMarkdown is a tab block as the Markdown export writes it: each tab's
+// name on a line of its own and
 // what the tab holds after it, unindented, a blank line between them all.
 // Under its name, four spaces in, what a tab holds read as a code block.
 func (renderer *workspaceExportRenderer) tabsMarkdown(block *workspaceExportDocBlock) string {
@@ -249,8 +247,8 @@ func (renderer *workspaceExportRenderer) tabsMarkdown(block *workspaceExportDocB
 	return strings.Join(parts, "\n\n")
 }
 
-// toggleChildrenMarkdown is a toggle's children as Notion's export writes
-// them (seen 2026-11-11): a blank line after the toggle's own line, the
+// toggleChildrenMarkdown is a toggle's children as the export writes them:
+// a blank line after the toggle's own line, the
 // children, and a blank line after them, every line of it indented under the
 // toggle, blank ones too. A toggle with no children is its line alone.
 func (renderer *workspaceExportRenderer) toggleChildrenMarkdown(block *workspaceExportDocBlock) string {
@@ -339,13 +337,12 @@ func (renderer *workspaceExportRenderer) rowMarkdown(row *workspaceExportDocRow)
 }
 
 // markdownFile is a page's Markdown file: its title as a heading, without
-// its icon, as Notion's export writes it (seen 2026-12-02, twice in two tabs:
-// a sub-page and rows with emoji icons headed "# 1. 입찰 개요"), the lines
-// naming its properties, then its blocks, a blank line apart.
-// Notion's files end without a line end (seen 2026-11-07) or a space after
-// it — a page ending in a quote ends in ">" (seen 2026-11-30 and 2026-12-01). Its heading is
-// its title without the spaces at its ends, the untitled name for none (seen
-// 2026-11-13: " 앞뒤 " heads "# 앞뒤", a title of spaces "# ").
+// its icon (a sub-page and rows with emoji icons headed "# 1. 입찰 개요"),
+// the lines naming its properties, then its blocks, a blank line apart. The
+// file ends without a line end or a space after it — a page ending in a
+// quote ends in ">". Its heading is its title without the spaces at its
+// ends, the untitled name for none (" 앞뒤 " heads "# 앞뒤", a title of
+// spaces "# ").
 func (renderer *workspaceExportRenderer) markdownFile(title string, properties []string, body []*workspaceExportDocBlock) string {
 	renderer.linked = map[string]bool{}
 	heading := renderer.untitled
@@ -376,19 +373,18 @@ func (renderer *workspaceExportRenderer) rowPropertyLines(row *workspaceExportDo
 }
 
 // rowPageListsProperty reports whether a database page's file names a
-// property under its title: one with a value, as Notion's export leaves an
-// empty one out, never set or cleared alike (seen 2026-11-13: an empty text,
+// property under its title: one with a value, an empty one left out, never
+// set or cleared alike (an empty text,
 // number, select, multi-select, date, person, file, URL, email, phone,
 // relation, rollup of pages and formula of nothing left out; a checkbox's
 // and a formula's "No", a count's and a sum's "0" and a status's default
-// written). Notion's HTML still lists a multi-select of none, its cell empty
-// (seen 2026-11-13), as a printable export does here; its Markdown does not,
-// and its HTML lists one hidden on the page while empty so too. A property
-// the page always hides (hideInPagePanel) is left out whatever it holds, as
-// Notion's Markdown and HTML leave it out (seen 2026-12-02: a wiki page's
-// Last edited time, which a wiki starts always hidden, and the same property
-// on an ordinary database's page set to always hide, left out of both; set
-// to always show, written).
+// written). The HTML still lists a multi-select of none, its cell empty, as
+// a printable export does here; the Markdown does not, and the HTML lists
+// one hidden on the page while empty so too. A property the page always
+// hides (hideInPagePanel) is left out whatever it holds, in Markdown and
+// HTML alike (a wiki page's Last edited time, which a wiki starts always
+// hidden, and the same property on an ordinary database's page set to
+// always hide; set to always show, written).
 func (renderer *workspaceExportRenderer) rowPageListsProperty(property *workspaceExportDocProperty, cell workspaceExportCell) bool {
 	if hidden, _ := property.Config["hideInPagePanel"].(bool); hidden {
 		return false
@@ -399,13 +395,12 @@ func (renderer *workspaceExportRenderer) rowPageListsProperty(property *workspac
 	return renderer.mode != workspaceExportModeMarkdown && property.Type == graphValueTypeMultiSelect
 }
 
-// databaseCSV writes a database as Notion does: a header of the property
+// databaseCSV writes a database: a header of the property
 // names its view shows and one line per row the view shows, values as the
 // database shows them. The "_all" file beside it (Markdown & CSV only) has
-// every property, those the view hides too, and every row (seen 2026-11-07).
-// Lines end in CRLF and the last has no line end, as Notion's do. Related
-// pages are named from the export's top, wherever the CSV stands, as
-// Notion's CSV and "_all" CSV name them (seen 2026-11-13: "빈 행
+// every property, those the view hides too, and every row. Lines end in
+// CRLF and the last has no line end. Related pages are named from the
+// export's top, wherever the CSV stands, in the CSV and the "_all" CSV alike ("빈 행
 // (w766%20…/%ED%96%89%ED%91%9C/%EB%B9%88%20%ED%96%89%20〈id〉.md)" in a CSV
 // inside "w766 내보내기/", ".html" in an HTML export's).
 func (document *workspaceExportDocument) databaseCSV(dataSourceID string, all bool) (string, error) {

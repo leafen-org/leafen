@@ -346,7 +346,7 @@ func (matcher *notionMigrationFormatsMatcher) apply(pageID string, operations []
 	if err != nil {
 		return err
 	}
-	references, err := matcher.linkedViewReferences(pageID, operations)
+	references, err := matcher.changeReferences(pageID, operations)
 	if err != nil {
 		return err
 	}

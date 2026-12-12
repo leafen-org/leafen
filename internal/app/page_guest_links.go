@@ -19,8 +19,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
 
-// A guest invite link (Leafen's own, a difference from Notion, which has no
-// such link: a guest is brought in with the same access, with an account that
+// A guest invite link (Leafen's own: a guest is brought in with the same
+// access, with an account that
 // gets in at once by its code) lets whoever opens it in as a guest of the
 // pages it names, with the
 // role it gives, until it expires, and once only unless it is made for

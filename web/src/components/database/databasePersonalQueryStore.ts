@@ -2,10 +2,10 @@ import type { GraphView } from "@/contentGraph";
 import { deviceValue, parseStored, personValue, storeDeviceValue, storePersonValue } from "@/lib/browserStorage";
 import { viewQuery, type PersonalQuery } from "./databasePersonalQuery";
 
-// A viewer's own filters and sorts on a view, as Notion keeps them (seen
-// 2026-10-01): in this browser, for that person and view, so a reload keeps
-// them while others see the view as saved; resetting them forgets them here.
-// The most recently changed views are kept.
+// A viewer's own filters and sorts on a view: in this browser, for that
+// person and view, so a reload keeps them while others see the view as
+// saved; resetting them forgets them here. The most recently changed views
+// are kept.
 
 const KEY = "leafen:v2:database-personal-queries";
 const LIMIT = 200;

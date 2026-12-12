@@ -1,5 +1,5 @@
-/* A built-in icon's colors, Notion's own icon palette rather than its text
-   colors (its icon files' fills, read 2026-11-06); high contrast keeps them. */
+/* A built-in icon's colors, an icon palette of their own rather than the
+   text colors; high contrast keeps them. */
 [data-theme="light"] {
   --icon-c-gray: #55534e;
   --icon-c-lightgray: #a6a299;
@@ -26,10 +26,9 @@
   --icon-c-red: #cd4945;
 }
 
-/* A teamspace's letter sits on Notion's graBacSecTra, not on a workspace's
+/* A teamspace's letter sits on a grey wash of its own, not on a workspace's
    ground (--letter-icon-bg): the same in light, a little brighter in dark
-   (its stylesheet, read 2026-11-16: #2a1c0012, dark #ffffeb1a; seen dark in
-   the sidebar's teamspaces and the library's teamspace list). */
+   (the sidebar's teamspaces and the library's teamspace list). */
 [data-theme="light"] {
   --teamspace-letter-bg: var(--letter-icon-bg);
 }

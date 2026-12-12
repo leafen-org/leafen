@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { LeafenApiError } from "@/apiTransport";
 import { pageHref } from "@/lib/navigation";
-import { pushRoute } from "@/lib/router";
+import { PAGES_PATH, pushRoute } from "@/lib/router";
 import { joinShareLink, rememberShareLinkJoin } from "@/lib/shareLinkJoin";
 import type { Session } from "@/types";
 import styles from "./SharedPageLinkAccess.module.css";
@@ -23,7 +23,7 @@ export function SharedPageLinkAccess({ token, pageId, role, session }: {
   async function open() {
     if (!session) {
       rememberShareLinkJoin({ token, pageId });
-      pushRoute("/");
+      pushRoute(PAGES_PATH);
       return;
     }
     setBusy(true);
@@ -41,7 +41,7 @@ export function SharedPageLinkAccess({ token, pageId, role, session }: {
     <div className={styles.strip} data-shared-link-access={role}>
       <span>{t(role === "edit" ? "linkAccess.canEdit" : "linkAccess.canComment")}</span>
       <button type="button" className={styles.open} disabled={busy} onClick={() => void open()}>
-        {/* Signed out, Notion's words without its sign-up: "댓글을 작성하려면 로그인하세요." (seen 2026-11-15). */}
+        {/* Signed out, the words without a sign-up: "댓글을 작성하려면 로그인하세요.". */}
         {t(session ? (role === "edit" ? "linkAccess.edit" : "linkAccess.comment") : role === "edit" ? "linkAccess.signInToEdit" : "linkAccess.signInToComment")}
       </button>
       {error ? <span role="alert" className={styles.error}>{error}</span> : null}

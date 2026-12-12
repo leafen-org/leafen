@@ -13,8 +13,8 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-// The Windows app's command search key, Ctrl+Shift+K as Notion's Windows
-// app's or the one chosen: RegisterHotKey on a thread of its own, whose
+// The Windows app's command search key, Ctrl+Shift+K or
+// the one chosen: RegisterHotKey on a thread of its own, whose
 // message loop hears the key while another app is in front; a change of key
 // is posted to that thread, which alone may give the key back
 // (command_search_desktop.go). The app's search window comes up on the
@@ -39,7 +39,7 @@ const (
 	commandSearchID    = 0x4C66 // 'Lf'
 )
 
-// hotKeyCodes are the keys' virtual-key codes, by the names Notion's setting
+// hotKeyCodes are the keys' virtual-key codes, by the names the setting
 // writes them with.
 var hotKeyCodes = map[string]int{
 	"space": 0x20, "return": 0x0D, "backspace": 0x08, "delete": 0x2E,

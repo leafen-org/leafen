@@ -28,9 +28,7 @@ export type DatabaseRowPhoneSheetActions = {
 };
 
 /**
- * A row's menu on a phone — a table's or a list's row long pressed — as
- * Notion's "작업" sheet (seen 2026-11-25 on a Galaxy A90 in Chrome at 411, in
- * two tabs, from a table's title and text cells and a list's row alike): its
+ * A row's menu on a phone — a table's or a list's row long pressed —: its
  * title 16px/600, where a page's "…" sheet has 17px/700 (RowMenuPhoneSheet's
  * `titleLarge`); under "페이지" favorite, icon, properties ›; comment; link,
  * duplicate, move, trash; who edited it last and the page's counts at its

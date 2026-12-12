@@ -9,8 +9,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Notion's "워크스페이스 소유자 + 선택된 그룹" (seen 2026-10-02 in the
-// connections' permissions, its own picker behind its Enterprise plan): the
+// "워크스페이스 소유자 + 선택된 그룹" in the connections' permissions: the
 // workspace's owners and the people of chosen groups may make personal
 // access tokens. Leafen's groups are the organization's (the "조직" item).
 

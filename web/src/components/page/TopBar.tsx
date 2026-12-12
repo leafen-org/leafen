@@ -22,7 +22,8 @@ import {
   StarFilled,
 } from "@/icons/leafen";
 import { copyPageLink as writePageLink } from "@/components/editor/pageLinkClipboard";
-import { matchesKeyboardShortcut, shortcutCompactLabel } from "@/lib/keyboardShortcuts";
+import { shortcutCompactLabel } from "@/lib/keyboardShortcuts";
+import { pageMoveKey } from "@/lib/productWindows";
 import { pageLinkToCopy } from "@/lib/databasePageLink";
 import type { PagePresenceSnapshot } from "@/lib/pagePresenceView";
 import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
@@ -53,7 +54,7 @@ import { shareKeyOverMenu, shareTip, TopBarShareFace } from "./TopBarShareFace";
 import { OPEN_PAGE_SHARE_EVENT, takePendingPageShare, type OpenPageShareDetail } from "./pageShareEvents";
 import { usePageCommentSummary } from "./usePageCommentSummary";
 import { barCommentsLook, barCommentsPress, barDockedPanel, barEditedTimeShown } from "./barCommentsButton";
-import { TopBarPageMenu, usePageMenuWarm, usePrintOpensExport } from "./TopBarPageMenu";
+import { TopBarPageMenu, usePageMenuWarm } from "./TopBarPageMenu";
 import { PageDiscussionsPopover } from "../comments/PageDiscussionsPopover";
 import { usePageDiscussionsAsked } from "../comments/commentPanelEvents";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
@@ -135,7 +136,7 @@ export function TopBar({
   inlineDatabase?: string;
   /** A piece after the page in its path: an inline database opened alone. */
   trailingCrumb?: TopBarTrailingCrumb;
-  /** The page's "인증됨", right after its path, as Notion's (PageVerifiedBadge). */
+  /** The page's "인증됨", right after its path (PageVerifiedBadge). */
   verifiedMark?: ReactNode;
   /** The path a screen that isn't a page shows in place of its title. */
   crumbs?: ReactNode;
@@ -175,15 +176,14 @@ export function TopBar({
   const { notify } = useProductToast();
   const aloneLock = useOpenedAloneDatabaseLock();
   // An untitled database is "새 데이터베이스", a view block's page "제목 없음", as its page names it —
-  // a visitor's bar too, as its heading and window (seen 2026-11-18). A title naming a page closed
+  // a visitor's bar too, as its heading and window. A title naming a page closed
   // to its reader says so, a visitor's too (closedMentions.ts).
   const pageTitle = titleWithClosedMentions(title, titleSpans) || untitledPageDisplayTitle(page ?? named);
-  // A database opened alone is what its ☆ makes a favorite and its link copies, as Notion's (aloneDatabaseFavorite.ts).
+  // A database opened alone is what its ☆ makes a favorite and its link copies (aloneDatabaseFavorite.ts).
   const { favorite, change: onFavoriteChange } = useAloneDatabaseFavorite(inlineDatabase, page, pageTitle) ?? { favorite: pageFavorite, change: onPageFavoriteChange };
   // The … menu, its page updates alone (from the edited time), or its export window (the app's 파일 › 인쇄).
   const [menuOpen, setMenuOpen] = useState<false | "menu" | "updates" | "export">(false);
   const [menuWarm, warmMenu] = usePageMenuWarm(page?.id);
-  usePrintOpensExport(Boolean(page && session && !standalone), () => { setShareOpen(false); setMenuOpen("export"); });
   const [moveOpen, setMoveOpen] = useState(false);
   // What opened the move popover, which it hangs under: the private place, else the "…".
   const moveFromRef = useRef<HTMLElement | null>(null);
@@ -204,20 +204,19 @@ export function TopBar({
   const menuTriggerRef = useRef<HTMLButtonElement>(null);
   const [discussionsOpen, setDiscussionsOpen] = useState(false);
   const commentTriggerRef = useRef<HTMLButtonElement>(null);
-  // A narrow bar leaves its long access actions in the page menu.
-  // A page panel beside it, its comments too, whose button stays (Notion's, seen 2026-11-16).
+  // A narrow bar leaves its long access actions in the page menu; a page panel beside it, its comments too, whose button stays.
   const docked = barDockedPanel(onClosePanel, commentsPanelOpen), sidePanelOpen = docked !== null, commentsLook = barCommentsLook(docked, discussionsOpen);
-  // Cmd/Ctrl+Shift+P with no block selected moves the page; with a row's
-  // peek open, or its own page shown, its row (RowPeekAddTo). Not in the trash (as the page view reads it), nor locked
-  // for the reader — the page, or the database opened alone — whose menu has no 옮기기, as Notion's (seen 2026-11-14), nor under a page locked for them (parentLockHolds).
+  // Cmd/Ctrl+Shift+P with no block selected, and no window over the product (pageMoveKey), moves the page; with a row's peek open, or its own
+  // page shown, its row (RowPeekAddTo). Not in the trash (as the page view reads it), nor locked for the reader — the page, or the database
+  // opened alone — whose menu has no 옮기기, nor under a page locked for them (parentLockHolds).
   const inTrash = Boolean(usePageTrashRoot(page, pages ?? (page ? [page] : undefined)));
-  const canMove = Boolean(page && session && onPageChange && !inTrash && canEdit && databaseAlone?.holder !== false) &&
+  const movable = Boolean(page && session && onPageChange && !inTrash && canEdit && databaseAlone?.holder !== false), canMove = movable &&
     !(databaseAlone ? aloneLock?.lock.locked && !aloneLock.lock.unlockedForMe :
       (page?.isLocked && !lockForMe?.unlockedForMe) || (page && parentLockHolds(page, pageLookup(pages ?? [page]))));
   useEffect(() => {
     if (!canMove) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented || !matchesKeyboardShortcut("movePage", event)) return;
+      if (event.defaultPrevented || !pageMoveKey(event)) return;
       if (document.querySelector("[data-row-page-mode]")) return;
       event.preventDefault();
       setMenuOpen(false);
@@ -342,8 +341,8 @@ export function TopBar({
 
   return (
     <header className={styles.topbar} data-phone={phone ? "true" : undefined} data-topbar-bar>
-      <TopBarSidebarToggle />
-      <TopBarPath className={styles.left}>
+      <TopBarSidebarToggle phoneBack={Boolean(page)} />
+      <TopBarPath className={styles.left} phone={phone && page ? { page: pathPage ?? page, pages: pages ?? [page] } : undefined}>
         {pathPage && session && !phone && !page?.databasesAlone ? (
           <TopBarTeamspaceCrumb page={pathPage} pages={pages ?? [pathPage]} session={session} onOpen={() => {
             setMenuOpen(false);
@@ -363,7 +362,7 @@ export function TopBar({
           <TitleWithCustomEmoji text={pageTitle} named={{ title, titleSpans }} />
         </TopBarTitleCrumb>}
         {page ? verifiedMark : null}
-        {page && canMove && !phone && !page.parentId && !page.teamspaceId && onlyReader === true ? (
+        {page && movable && !phone && !page.parentId && !page.teamspaceId && onlyReader === true ? (
           <TopBarPrivatePlace onMove={(from) => {
             setMenuOpen(false);
             setShareOpen(false);
@@ -372,12 +371,12 @@ export function TopBar({
           }} />
         ) : null}
         {page?.isLocked && session && !standalone && !databaseAlone ? (
-          <TopBarLock pageId={page.id} unlockedForMe={Boolean(lockForMe?.unlockedForMe)} lockedBy={page.lockedBy}
+          <TopBarLock unlockedForMe={Boolean(lockForMe?.unlockedForMe)} lockedBy={page.lockedBy}
             onUnlockForMe={canEdit && lockForMe ? () => void changeLockForMe(true) : undefined}
             onLockAgain={lockForMe ? () => void changeLockForMe(false) : undefined}
             onUnlockForEveryone={canEdit && onPageMetadataChange ? () => void unlockForEveryone() : undefined} />
         ) : aloneLock?.lock.locked && session && !standalone && inlineDatabaseOpenedAlone() === aloneLock.blockId ? (
-          // An inline database opened alone shows its own lock here, as Notion's (openedAloneDatabaseLock.ts).
+          // An inline database opened alone shows its own lock here (openedAloneDatabaseLock.ts).
           <TopBarLock unlockedForMe={aloneLock.lock.unlockedForMe} onLockAgain={aloneLock.lock.relock}
             onUnlockForMe={aloneLock.lock.unlockForMe} onUnlockForEveryone={aloneLock.lock.unlockForEveryone} />
         ) : null}
@@ -386,11 +385,10 @@ export function TopBar({
         <TopBarOffline active={!standalone && !phone} />
         {page ? null : screenActions}
         {/* Beside a page's own panel the bar keeps share, favorite and more:
-            no link to copy nor when it was edited, as Notion's beside its
-            updates and its discussions (seen 2026-11-07, 2026-11-16). */}
+            no link to copy nor when it was edited. */}
         {!standalone && page && session ? (
           <>
-            {suggesting?.active ? <SuggestingPill onStop={() => suggesting.onChange(false)} /> : null}
+            {suggesting?.active ? <SuggestingPill compact={sidePanelOpen} onStop={() => suggesting.onChange(false)} /> : null}
             {copyPercent !== null ? <PageCopyPercent percent={copyPercent} /> :
               barEditedTimeShown(docked) && !suggesting?.active ?
                 <PageEditedTime page={page} database={inlineDatabase} session={session} canEdit={canEdit} onOpenUpdates={() => {
@@ -398,7 +396,7 @@ export function TopBar({
               if (onOpenUpdatesPanel) onOpenUpdatesPanel();
               else setMenuOpen("updates");
             }} /> : null}
-            {/* Who is here after when it was edited: "1시간 전 편집 · 나 · june · 공유", as Notion's (seen 2026-11-15). */}
+            {/* Who is here after when it was edited: "1시간 전 편집 · 나 · june · 공유". */}
             {presence && canEdit ? <PagePresence pageId={page.id} database={inlineDatabase} session={session} /> : null}
             {/* An app's own workspace keeps what people may only view; its account can't be asked. */}
             {!canEdit && !accessPending && !inTrash && !busy && appManaged
@@ -406,8 +404,7 @@ export function TopBar({
                 {pageWorkspace?.appSlug ? <button type="button" className={styles.appOpen} data-topbar-app-open
                   onClick={() => pushRoute(`/apps/${pageWorkspace.appSlug}`)}>{t("topBar:openApp")}</button> : null}</>
               : null}
-            {/* A page in the trash keeps its share, link and "⋯", a full-page database's too, and no ☆ on a desktop, as Notion's (seen 2026-11-13
-                and 2026-11-15, two loads each); a wider touch screen keeps its ☆, which makes it a favorite, as Notion's iPad (2026-11-17, 834 and 1210). */}
+            {/* A page in the trash keeps its share, link and "⋯", a full-page database's too, and no ☆ on a desktop; a wider touch screen keeps its ☆, which makes it a favorite. */}
             {readOnlyGuest ? null : <><button
               ref={shareTriggerRef}
               type="button"
@@ -462,7 +459,7 @@ export function TopBar({
             >
               <LinkIcon size="regular" aria-hidden="true" />
             </button>}</>}
-            {/* As Notion's, the bar offers a page's comments once it has any. */}
+            {/* The bar offers a page's comments once it has any. */}
             {onOpenComments && comments.any ? (
               <button
                 ref={commentTriggerRef}

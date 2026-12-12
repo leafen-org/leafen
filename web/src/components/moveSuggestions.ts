@@ -4,15 +4,12 @@ import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage
 import { usePageVisitsNow } from "./library/useLibraryData";
 
 const MOVED_TO_KEY = "leafen:move-to:recent-pages";
-/** The most places a reader's moves are remembered, as Notion keeps them (seen 2026-11-19: ten). */
+/** The most places a reader's moves are remembered. */
 const MOVED_TO_LIMIT = 10;
 
 /**
  * The pages the reader last moved pages or blocks into in a workspace,
- * newest first, kept on this browser as the reader's own, as Notion keeps
- * its "옮기기" places (seen 2026-11-19 in two Chrome tabs: a page moved into
- * another came first in the next move's suggestions, that place now its
- * parent among them).
+ * newest first, kept on this browser as the reader's own.
  */
 export function movedToPageIds(userId: string, workspaceId: string): string[] {
   const kept = parseStored(personValue(MOVED_TO_KEY, { userId, part: workspaceId }));
@@ -30,9 +27,7 @@ export function rememberMoveTarget(session: Session, workspaceId: string, pageId
  * What a move window suggests before a search (pageMoveDialogModel): the
  * pages the reader last moved into and the pages they visited last, each
  * newest first, read as the window opens — a page opened a moment ago among
- * them before its visit reaches the server (usePageVisitsNow), as Notion's
- * page window suggests the page open, first of those visited (seen
- * 2026-11-22, another page moved from the sidebar).
+ * them before its visit reaches the server (usePageVisitsNow) first of those visited.
  */
 export function useMoveSuggestions(session: Session, workspaceId: string) {
   const visits = usePageVisitsNow(session, workspaceId);

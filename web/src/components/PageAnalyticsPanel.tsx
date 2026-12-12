@@ -36,11 +36,11 @@ export function PageAnalyticsPanel({
 }: {
   initialTab?: AnalyticsTab;
   /**
-   * Beside the open page, as Notion's (seen 2026-11-01): it takes the page's
+   * Beside the open page: it takes the page's
    * right side under its bar without covering or dimming it, begins with its
    * tabs, stays open through Escape and clicks in the page, and the bar's
    * "패널 닫기" closes it. Elsewhere it is a window over the page. A touch
-   * screen's, docked or not, is Notion's "페이지 업데이트" sheet (TouchPageUpdatesSheet).
+   * screen's, docked or not, is a "페이지 업데이트" sheet (TouchPageUpdatesSheet).
    */
   docked?: boolean;
   pageId: string;
@@ -56,7 +56,7 @@ export function PageAnalyticsPanel({
   service: PageAnalyticsPanelService;
   /** The page's updates, read from its history: its title, where it is, and who reads them. */
   updates?: { pageTitle: string; path: string; pathLinks?: ReadonlyArray<{ id: string; title: string; href?: string }>; session: Session;
-    /** A database row's title property's name, its title change's label (Notion's, seen 2026-10-27). */
+    /** A database row's title property's name, its title change's label. */
     titleLabel?: string;
     /** A database row's properties, whose values its updates show. */
     properties?: readonly PageUpdateRecordProperty[];
@@ -69,10 +69,9 @@ export function PageAnalyticsPanel({
 }) {
   const { t } = useTranslation("pageAnalytics");
   const titleId = useId();
-  // A guest of the page's workspace reads its updates alone: Notion draws a
+  // A guest of the page's workspace reads its updates alone: a
   // guest's panel — one who edits the page or has full access alike — with
-  // only its "업데이트" head, no analytics tab (seen 2026-11-28 in Chrome at
-  // 1440, two tabs at different times), and the server keeps the analytics
+  // only its "업데이트" head, no analytics tab, and the server keeps the analytics
   // from them (page_analytics_readers.go).
   const guest = useProductPagesSelect((pages) => pages?.workspaces?.find(({ id }) => id === workspaceId)?.guest === true);
   const shownTabs: readonly AnalyticsTab[] = guest ? ["updates"] : ["updates", "analytics"];
@@ -92,7 +91,7 @@ export function PageAnalyticsPanel({
     <PageUpdatesList pageId={rowId ?? pageId} row={Boolean(rowId)} pageTitle={updates.pageTitle} path={updates.path}
       rowOf={rowId ? { containerPageId: pageId, workspaceId, canEditPage: updates.canEdit === true } : undefined}
       pathLinks={updates.pathLinks} titleLabel={updates.titleLabel} properties={updates.properties} lockTarget={updates.lockTarget} source={updates.source} session={updates.session}
-      // A touch screen's updates have no version button, as Notion's phone and iPad (TouchPageUpdatesSheet).
+      // A touch screen's updates have no version button (TouchPageUpdatesSheet).
       onOpenVersion={touch ? undefined : onOpenPageHistory} onNavigate={onClose} />
   ) : <p>{t("updates.description")}</p>;
   if (touch) return <TouchPageUpdatesSheet pageId={rowId ?? pageId} session={updates?.session} listClassName={styles.updates} onClose={onClose}>{updatesList}</TouchPageUpdatesSheet>;

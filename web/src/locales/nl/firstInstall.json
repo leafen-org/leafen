@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Je agent kan Leafen nu lezen en schrijven met je toegang.",
   "agentsContinue": "Doorgaan",
   "agentsSkipCost": "Je kunt er later een koppelen via de workspacenaam in de zijbalk → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Je kunt er later een koppelen in je browser, via de workspacenaam in de zijbalk → {{connectAgent}}.",
   "managedServer": "Je organisatie heeft de server ingesteld die deze computer gebruikt",
   "freshBody": "Als je nieuw bent. Leafen staat op deze computer en je kunt het later ergens anders verplaatsen.",
   "phoneOnlyBody": "Als je nieuw bent. Leafen staat op deze telefoon om het uit te proberen. Het stopt wanneer de app sluit en je kunt het later ergens anders verplaatsen.",

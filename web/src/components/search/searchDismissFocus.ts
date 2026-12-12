@@ -5,7 +5,7 @@ import { placeCaret } from "@/components/editor/focus";
 import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import { enterCameLast } from "@/lib/lastPress";
 
-// A page's text: its blocks and its title, which Notion's page takes as one
+// A page's text: its blocks and its title, which the page takes as one
 // field — not a database page's name, nor a side peek's page, whose title is
 // a field of its own there (rowOpenPress.ts).
 const PAGE_TEXT = "[data-native-editor-content], [data-page-title-editor]:not([data-database-page-name])";
@@ -29,26 +29,14 @@ function titleOfTextAt(focused: Element | null): HTMLElement | null {
  * Search dismissed — by its key pressed again (⌘P or ⌘K), by Escape or by a
  * press beside it — after it was opened from a page's text, its title or its
  * blocks: the caret goes to the start of that page's title and the page stays
- * where it is, as Notion's (seen 2026-11-18 in Chrome at 1440, two tabs at
- * different times, nothing run in the page before the keys: after a click in
- * a line or in the middle of the title, ⌘P or ⌘K then ⌘P, ⌘K, Escape or a
- * press beside the window, one letter typed went in before the title's first
- * letter). Opened from anything else — the sidebar's "검색", whose button
- * Notion's Escape gives the focus back to — the focus goes back to it, as
+ * where it is. Opened from anything else — the sidebar's "검색" button —
+ * the focus goes back to it, as
  * the window's layer gives it (useOverlayLayer's restoreFocus); a result
- * opened from it gives it back there too, as Notion's (seen 2026-12-01 in
- * two tabs at two times: the sidebar's field ringed, the next Return opening
- * search again with its words chosen). Opened by Return on that field while
+ * opened from it gives it back there too. Opened by Return on that field while
  * blocks of the page are chosen, Escape gives the focus to the page instead,
  * its blocks chosen but not drawn: a letter goes nowhere, ↓ and ↑ choose the
  * block under or over them, Backspace takes them away; opened so by a press,
- * by Space or with nothing chosen, it goes back to the field as above, as
- * Notion's (seen 2026-12-05 in Chrome at 1440 and 1280, a line chosen with
- * Escape and the field's window closed with Escape first, nothing run in the
- * page before the keys: Return in eight tabs from 12:04 to 17:08, the field
- * unringed, the line's wash gone and ↓ choosing the line under it; ↑, a
- * letter and Backspace once each; a press, Space and Return with nothing
- * chosen each in two tabs).
+ * by Space or with nothing chosen, it goes back to the field as above.
  */
 export function useSearchDismissFocus(open: boolean, closeRef: RefObject<() => void>) {
   const title = useRef<HTMLElement | null>(null);
@@ -70,7 +58,7 @@ export function useSearchDismissFocus(open: boolean, closeRef: RefObject<() => v
     dismissed.current = "";
     if (to?.isConnected) placeCaret(to, "start", false);
     else if (kept?.isConnected) {
-      // Ringless, as Notion's page takes it.
+      // Ringless.
       kept.focus({ preventScroll: true, focusVisible: false } as FocusOptions);
       hideChosenWash(kept);
     }
@@ -81,7 +69,7 @@ export function useSearchDismissFocus(open: boolean, closeRef: RefObject<() => v
   };
   const dismiss = () => dismissAs("other");
   const dismissByEscape = () => dismissAs("escape");
-  /** The quick find key pressed again in the window closes it, as Notion's. */
+  /** The quick find key pressed again in the window closes it. */
   const dismissKey = (event: KeyboardEvent) => {
     if (!matchesKeyboardShortcut("quickFind", event)) return false;
     event.preventDefault();

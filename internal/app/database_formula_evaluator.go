@@ -115,12 +115,12 @@ func (environment *databaseFormulaEnvironment) evaluate(node *databaseFormulaNod
 		if node.text == "!" {
 			return !databaseFormulaTruthy(value), nil
 		}
-		// Of an empty property it fails the formula, as Notion's (seen
-		// 2026-11-14: format(-empty) is no value).
+		// Of an empty property it fails the formula (format(-empty) is no value).
 		if value == nil {
 			return nil, errDatabaseFormulaInvalid
 		}
-		return -databaseFormulaNumber(value), nil
+		number, err := databaseFormulaArithmeticNumber(value)
+		return -number, err
 	case databaseFormulaNodeTernary:
 		condition, err := environment.evaluate(node.children[0], scope)
 		if err != nil {
@@ -222,19 +222,20 @@ func (environment *databaseFormulaEnvironment) binary(node *databaseFormulaNode,
 		return order == -1 || order == 0, nil
 	case "+":
 		return environment.add(left, right)
-	case "^":
-		if left == nil || right == nil {
-			return nil, nil
-		}
-		return databaseFormulaPower(databaseFormulaNumber(left), databaseFormulaNumber(right))
-	case "/":
-		if left == nil && right == nil {
-			return float64(0), nil
-		}
 	}
-	// Arithmetic as Notion's (database_formula_decimal.go).
-	leftNumber, rightNumber := databaseFormulaNumber(left), databaseFormulaNumber(right)
+	// Arithmetic on decimal digits (database_formula_decimal.go), of numbers alone (database_formula_runtime_failures.go).
+	leftNumber, rightNumber, err := databaseFormulaArithmeticNumbers(left, right)
+	switch {
+	case err != nil:
+		return nil, err
+	case node.text == "^" && (left == nil || right == nil):
+		return nil, nil
+	case node.text == "/" && left == nil && right == nil:
+		return float64(0), nil
+	}
 	switch node.text {
+	case "^":
+		return databaseFormulaPower(leftNumber, rightNumber)
 	case "-":
 		return databaseFormulaSubtract(leftNumber, rightNumber)
 	case "*":
@@ -255,8 +256,8 @@ func (environment *databaseFormulaEnvironment) add(left, right any) (any, error)
 }
 
 // databaseFormulaJoinsAsText is whether "+" joins a value as text: text, a
-// date, a list, a mention, and true or false as its word (seen 2026-11-28
-// through the API and in the editor: true + true is "truetrue").
+// date, a list, a mention, and true or false as its word
+// (through the API and in the editor alike: true + true is "truetrue").
 func databaseFormulaJoinsAsText(value any) bool {
 	switch value.(type) {
 	case string, databaseFormulaDate, databaseFormulaRichText, []any, databaseFormulaReference, bool:
@@ -270,9 +271,9 @@ const databaseFormulaUnordered = 2
 
 var databaseFormulaDateShape = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}`)
 
-// compare orders two values as Notion does: dates by time, text by
+// compare orders two values: dates by time, text by
 // character, and anything else by number. NaN and an empty property compare
-// as unordered, even with each other (seen 2026-11-04: 5 >= empty, 0 <= empty
+// as unordered, even with each other (5 >= empty, 0 <= empty
 // and empty >= empty are all false); empty text is text.
 func (environment *databaseFormulaEnvironment) compare(left, right any) int {
 	if databaseFormulaBlank(left) || databaseFormulaBlank(right) {
@@ -384,8 +385,8 @@ func (environment *databaseFormulaEnvironment) call(
 		if count%2 == 1 {
 			return argument(count - 1)
 		}
-		// With no condition met and nothing else to give, nothing (Notion's,
-		// seen 2026-11-12: ifs(false, 1) null).
+		// With no condition met and nothing else to give, nothing (ifs(false, 1)
+		// is null).
 		return nil, nil
 	case "and", "or":
 		for index := 0; index < count; index++ {

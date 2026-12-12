@@ -1,7 +1,9 @@
 import { type FormEvent, useEffect, useId, useMemo, useRef, useState } from "react";
 import type { MakeOnce } from "@/lib/uncertainWrites";
 import { createPortal } from "react-dom";
-import { useTranslation } from "react-i18next";
+import { Trans, useTranslation } from "react-i18next";
+import { GuideWordsLink } from "@/components/GuideHelp";
+import { sentenceGap } from "@/lib/sentenceGap";
 import { AppSelect } from "@/components/AppSelect";
 import { ChevronDown, ChevronRight } from "@/icons/leafen";
 import { QuestionCircleIcon, WarningFillIcon, WebhookIcon } from "@/icons/leafen/automationIcons";
@@ -16,7 +18,7 @@ import type { Session } from "@/types";
 import own from "./InternalConnectionWebhooks.module.css";
 import portal from "./DeveloperSelect.module.css";
 
-/** A box that is checked, unchecked or partly checked, as Notion's event tree draws them. */
+/** A box that is checked, unchecked or partly checked. */
 function TreeCheck({ state, label, onChange }: { state: "all" | "some" | "none"; label: string; onChange(checked: boolean): void }) {
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { if (ref.current) ref.current.indeterminate = state === "some"; }, [state]);
@@ -25,14 +27,13 @@ function TreeCheck({ state, label, onChange }: { state: "all" | "some" | "none";
 }
 
 /**
- * "구독 생성하기", as Notion's (seen 2026-10-31): a 600px window over the
- * page — the webhook mark, its title and what it is for, "웹훅 URL",
- * "API 버전" (the newest first chosen) and "들을 이벤트를 선택하세요.": a
- * 192px tree, "이벤트(N개 선택됨)" over each kind's row (a box, its name,
- * "N개 이벤트" and ⌄ that opens its events, each with what it means on
- * hover). Comments warn while the connection can't read them. Editing,
- * it is "구독 편집" over "구독 업데이트", dimmed until something changes; a
- * verified subscription keeps its address.
+ * "구독 생성하기": a 600px window over the page — the webhook mark, its title
+ * and what it is for, "웹훅 URL", "API 버전" (the newest first chosen) and
+ * "들을 이벤트를 선택하세요.": a 192px tree, "이벤트(N개 선택됨)" over each
+ * kind's row (a box, its name, "N개 이벤트" and ⌄ that opens its events, each
+ * with what it means on hover). Comments warn while the connection can't
+ * read them. Editing, it is "구독 편집" over "구독 업데이트", dimmed until
+ * something changes; a verified subscription keeps its address.
  */
 export function InternalConnectionWebhookDialog({ session, workspaceId, connection, options, webhook, make, onSaved, onClose }: {
   session: Session; workspaceId: string; connection: InternalConnection; options: InternalConnectionWebhooks;
@@ -72,7 +73,7 @@ export function InternalConnectionWebhookDialog({ session, workspaceId, connecti
     return next;
   });
   const addressFixed = Boolean(webhook?.verified);
-  // Editing, "구독 업데이트" waits for a change, as Notion's (seen 2026-11-21).
+  // Editing, "구독 업데이트" waits for a change.
   const changed = !webhook || url.trim() !== webhook.url || version !== webhook.apiVersion
     || chosen.size !== webhook.eventTypes.length || webhook.eventTypes.some((type) => !chosen.has(type));
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -111,16 +112,18 @@ export function InternalConnectionWebhookDialog({ session, workspaceId, connecti
           <div className={own.field}>
             <span className={own.label}>{label("version")}</span>
             <AppSelect aria-label={label("version")} value={version} data-connection-webhook-version
-              className={portal.select} settingsList menuWidth={200} menuGap={0} menuAlign="start"
+              className={portal.select} settingsList menuWidth={200} menuGap={0} menuAlign="start" menuFitsWords
               onChange={(event) => {
-                // A new subscription takes the version's events, as Notion's dialog does.
+                // A new subscription takes the version's events.
                 const picked = options.versionEventTypes[event.target.value];
                 if (!webhook && picked) setChosen(new Set(picked));
                 setVersion(event.target.value);
               }}>
               {options.apiVersions.map((candidate) => <option key={candidate} value={candidate}>{candidate}</option>)}
             </AppSelect>
-            <span className={own.help}>{label("versionHelp")}</span>
+            {/* Its last words open the developers' chapter on the API versions. */}
+            <span className={own.help}>{label("versionHelp")}{sentenceGap(label("versionHelp"))}<Trans t={t}
+              i18nKey="developerTools.internal.webhooks.versionMore" components={{ guide: <GuideWordsLink place="apiVersions" /> }} /></span>
           </div>
           <div className={own.field}>
             <span className={own.label}>{label("events")}</span>

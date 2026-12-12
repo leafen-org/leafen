@@ -19,7 +19,7 @@ func contentGraphCompoundEnabled(input graphMutationInput) bool {
 }
 
 func validateContentGraphCompoundInput(input *graphMutationInput) error {
-	// As many blocks as one Notion request holds (1,000); their text is
+	// As many blocks as one Notion-compatible request holds (1,000); their text is
 	// held to nothing more than one update's bytes (maxYgoUpdateBytes).
 	if len(input.Operations) > maxGraphMutationOperations {
 		return graphRefused(errorCodeGraphInvalid, "Reduce the content change size.",

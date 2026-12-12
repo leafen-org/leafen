@@ -12,12 +12,9 @@ import (
 var errOrganizationSharingSecurityBlocked = errors.New(errorCodeOrganizationSharingSecurityBlocked)
 
 // defaultSharingSecurityPolicy is an organization's sharing security before
-// anyone changes it: everything allowed, with each request setting as
-// Notion's paid plans start it — members may ask to add other members, and
-// anyone with a teamspace invite link, guests included, may ask to become a
-// member (a Business workspace's Settings › Security › Members and guests;
-// a free one shows the latter locked at "모든 사용자"). Leafen has no plans,
-// so a setting only paid plans change starts at the paid default.
+// anyone changes it: everything allowed — members may ask to add other
+// members, and anyone with a teamspace invite link, guests included, may
+// ask to become a member (Settings › Security › Members and guests).
 func defaultSharingSecurityPolicy(organizationID string) storedOrganizationSharingSecurityPolicy {
 	return storedOrganizationSharingSecurityPolicy{
 		OrganizationID: organizationID, PublicWebSharing: 1, ExternalEmailSharing: 1,

@@ -8,11 +8,9 @@ import { childPageBlockPageId } from "./useBlockPageMenu";
  * another page only with the full access to the page they leave, and a
  * sub-page's block with its page's too, as the server's moves ask
  * (movesFromPage). Without it the row is dimmed, its reason beside it as the
- * page's "⋯" gives it (usePageMoveTip) — Notion's block menus to a guest
- * given edit, whatever the block (seen 2026-11-29 in Chrome at 1440, dpr 1,
- * two tabs at different times: a line, a toggle, a synced block, a simple
- * table, a sub-page and an inline database, each with the page's tip beside
- * the row). Its tip while dimmed; nothing while the blocks may move, or
+ * page's "⋯" gives it (usePageMoveTip), whatever the block (a line, a toggle,
+ * a synced block, a simple table, a sub-page and an inline database alike).
+ * Its tip while dimmed; nothing while the blocks may move, or
  * before the pages' access is read.
  */
 export function useBlockMoveTip(adapter: NativeEditorGraphAdapter, blocks: readonly GraphBlock[]): DimmedRowTip | undefined {

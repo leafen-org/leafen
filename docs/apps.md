@@ -1,8 +1,10 @@
 # Building Leafen apps
 
 A Leafen app adds screens, server-side logic, data and agent tools to a Leafen
-server without changing Leafen itself. An administrator installs it, approves
-exactly what it may reach, and chooses who may use it. This guide covers making
+server without changing Leafen itself. The server's administrator installs it
+and approves exactly what it may reach; every organization's members may use
+it at once, and each organization's owner or IT admin turns it off there or
+chooses who may use it. This guide covers making
 one; [Building on Leafen](developers.md) covers programs that call Leafen from
 outside, and [The app platform's design](app-platform.md) maps the design's
 section numbers, which Leafen's code cites, to this guide.
@@ -32,7 +34,9 @@ leafen app build my-app              # pack my-app-0.1.0.leafenapp
 data folder, a made-up administrator (`developer@example.test` with a printed
 random password) and an empty workspace. It installs the app for that
 workspace's organization, lets everyone there use it, and installs it again as
-`<version>-dev.<n>` whenever a file changes. Ctrl-C stops it and removes the
+`<version>-dev.<n>` whenever a file changes. As the app runs, it prints each
+run — what set it off, what ran, how it ended — with the lines its worker
+wrote to the log. Ctrl-C stops it and removes the
 folder (`--keep` keeps it). Nothing touches another Leafen's data.
 
 To sign a package:
@@ -72,8 +76,8 @@ An app is a `.leafenapp` file: a zip of
 | `signature.json` | An optional Ed25519 signature |
 
 At most 2,000 files, 1 GB per file (16 MB for a `data/` file), 2 GB packed and
-4 GB unpacked; a server's administrator may hold packages to less (Settings →
-Apps → largest app package). Leafen reads a package from disk and keeps its
+4 GB unpacked; a server's administrator may hold packages to less (Server admin →
+App catalog → largest app package). Leafen reads a package from disk and keeps its
 files in the server's file storage, so a large one never sits whole in memory
 or in the database. An installed version is fixed by its fingerprint: a SHA-256 over every file's path,
 size and digest, the signature aside. Leafen never loads code from elsewhere —
@@ -94,7 +98,15 @@ Apps act in three ways:
 
 Each organization that uses an app gets an app workspace that the app's
 account owns, with the app's data. People who may use the app become its
-members.
+members: in a new install, the owners and members of every organization's
+workspaces — never its guests — until an organization turns it off or names
+its people in Settings → Organization → Apps (`PUT
+/api/leafen/v1/organizations/{organizationId}/apps/{installId}/grant`); turned
+off, its data there stays for when it is turned on again. An app installed
+before new installs opened to every organization keeps each organization's
+choice, closed where none was made. Today an app is an app of the pages; the
+parts other services give it later are added without breaking an app already
+made.
 
 ## The manifest
 
@@ -113,8 +125,8 @@ runs them and lists every problem.
 | `name`, `description` | Text by language tag (`{"en": …, "ko": …}`); names up to 60, descriptions up to 300 characters |
 | `developer` | `name`, an `https` `url`, and `keyFingerprint` when packages are signed |
 | `icon`, `category`, `tags`, `license` | `icon` is a file under `ui/`; `category` is one of `work`, `connectors`, `mail`, `data`, `agents`, `public`, `games`, `personal`, `developer`; up to 8 tags |
-| `surfaces` | Where the app shows: `fullPage.entry`, its own page; `blocks` (`key`, `name`, `entry`, `defaultHeight` up to 2,000 pixels), blocks people put in pages; `sidePanel.entry`, beside a page (see [Blocks and panels](#blocks-and-panels)); `importSources` (`key`, `name`, `description`, `entry`), cards on the import screen for the tools the app moves content from (see [Moving from another tool](#moving-from-another-tool)); `fileOpeners` (`key`, `name`, `types` — extensions such as `.docx` or types such as `application/pdf`, 1–20 — and `entry`), screens that open a file from its block's menu ("Open with"): the screen gets `context.file` (`pageId`, `blockId`, `fileId`, `name`, `contentType`, `size`, `canEdit`) and reads the file's bytes, as an `ArrayBuffer`, with `api("GET", "/files/" + fileId)` as the person. With `edit: true` (and `personAccess` openedFile, content or more) the screen also saves: nobody holds a file — anyone who may change the page edits it, and Leafen shows, outside the screen, who else has it open — and `saveFile(bytes)` puts a new file in the block over the version opened; the old file stays in the page's history. When someone saved first, Leafen asks the person, outside the screen, to save over it, keep theirs as a copy in a new block right below (`copied`, where later saves go) or open the latest (the screen opens again with it). While the screen has changes it hasn't saved, it says so with `setUnsaved(true)` (and `setUnsaved(false)` once saved): Leafen asks before its window or the browser tab closes; when the person keeps the changes instead, the window's frame has the focus again, and the screen gives what was being typed in its caret back. When the person can no longer change the page, the window stays open, says saving has ended, and saves are refused. When an administrator removes the app and installs it again while the window holds changes, the window stays and its calls go on with the app as installed now; removed for good, the window says so and offers what the screen last tried to save as a file to download. An opener that edits may list `newFiles` (`type`, one of its extensions such as `.docx`; `name`; `template`, a file under `templates/` of at most 10 MB), up to 10: the library's Documents offers them under "New document", copies the template as the person into the end of a page they may change — by default their own private "Documents" page, made if they have none — and opens it with the opener. Its window gives the screen of an opener that edits the focus as the screen shows, so what is typed goes into it; there `closeEditor()` closes the window (asking first about unsaved changes), which a screen calls on Escape while it only reads or before the person has used it. Entries are files under `ui/` |
-| `personAccess` | What the person's token may do through the app: `openedFile`, `read`, `content`, `structure` or `admin`. `openedFile`, the narrowest, is for file openers: the token a screen gets when a person opens a file with it reads that file, uploads, and saves to that block or to a copy it keeps beside it — nothing else of the person's — and the app's own storage; anywhere else the app has no token. An injected script in such a screen stops at the document it opened |
+| `surfaces` | Where the app shows: `fullPage.entry`, its own page; `blocks` (`key`, `name`, `entry`, `defaultHeight` up to 2,000 pixels), blocks people put in pages; `sidePanel.entry`, beside a page (see [Blocks and panels](#blocks-and-panels)); `importSources` (`key`, `name`, `description`, `entry`), cards on the import screen for the tools the app moves content from (see [Moving from another tool](#moving-from-another-tool)); `fileOpeners` (`key`, `name`, `types` — extensions such as `.docx` or types such as `application/pdf`, 1–20 — and `entry`), screens that open a file from its block's menu ("Open with"): the screen gets `context.file` (`pageId`, `blockId`, `fileId`, `name`, `contentType`, `size`, `canEdit`) and reads the file's bytes, as an `ArrayBuffer`, with `api("GET", "/files/" + fileId)` as the person. With `edit: true` (and `personAccess` openedFile, content or more) the screen also saves: nobody holds a file — anyone who may change the page edits it, and Leafen shows, outside the screen, who else has it open — and `saveFile(bytes)` puts a new file in the block over the version opened; the old file stays in the page's history. When someone saved first, Leafen asks the person, outside the screen, to save over it, keep theirs as a copy in a new block right below (`copied`, where later saves go) or open the latest (the screen opens again with it). While the screen has changes it hasn't saved, it says so with `setUnsaved(true)` (and `setUnsaved(false)` once saved): Leafen asks before its window or the browser tab closes, and before the tab leaves the pages for another of the server's screens (the service chooser at the root, the server's page); when the person keeps the changes instead, the window's frame has the focus again, and the screen gives what was being typed in its caret back. When the person can no longer change the page, the window stays open, says saving has ended, and saves are refused. When an administrator removes the app and installs it again while the window holds changes, the window stays and its calls go on with the app as installed now; removed for good, the window says so and offers what the screen last tried to save as a file to download. An opener that edits may list `newFiles` (`type`, one of its extensions such as `.docx`; `name`; `template`, a file under `templates/` of at most 10 MB), up to 10: the library's Documents offers them under "New document", copies the template as the person into the end of a page they may change — by default their own private "Documents" page, made if they have none — and opens it with the opener. Its window gives the screen of an opener that edits the focus as the screen shows, so what is typed goes into it; there `closeEditor()` closes the window (asking first about unsaved changes), which a screen calls on Escape while it only reads or before the person has used it. Entries are files under `ui/` |
+| `personAccess` | What the person's token may do through the app: `openedFile`, `read`, `content`, `structure` or `admin`, each within what the person may do themselves. `admin` is `structure` and, used by a workspace's owner, that workspace's settings and members; the server's and an organization's administration, and the person's own sign-in, keys and connections, are never an app's. `openedFile`, the narrowest, is for file openers: the token a screen gets when a person opens a file with it reads that file, uploads, and saves to that block or to a copy it keeps beside it — nothing else of the person's — and the app's own storage; anywhere else the app has no token. An injected script in such a screen stops at the document it opened |
 | `data` | The data structure's setup files: each entry is `key`, `file` (its setup file under `data/`) and, if needed, `locked`, `hidden` or `perPerson` (see [Data](#data)) |
 | `network` | Outside addresses (see [Reaching outside](#reaching-outside)) |
 | `device` | Browser features for the frame: `camera`, `microphone`, `geolocation`, `clipboard-write`, `fullscreen` |
@@ -138,14 +150,29 @@ files, and an app doesn't work offline; `validate` warns.
 While a person has an app open, the browser's "install" adds that app — its
 name in their language, its `icon` (PNG, JPEG, WebP or SVG; else its first
 letter on its color) and `pwa.themeColor` — as an app of its own that starts
-at and stays within `/apps/<slug>/` and logs in like Leafen. Administrators
+at and stays within `/apps/<slug>/` and logs in like Leafen. On an iPhone,
+Safari keeps the first manifest a tab named, so a tab that came to the app
+from another Leafen page would add Leafen: the band's "Add to Home Screen"
+sheet then opens the app's address again first, and names the app in its
+steps. Safari's share sheet and home screen take only a PNG at a web
+address, so an SVG icon (or the first letter) is drawn as a 180px PNG by an
+administrator's browser the first time they open the app, and the server
+keeps it for that picture; until then the sheet shows Leafen's icon.
+Administrators
 can turn home screen apps off for the server. A review warns when an app's
-name passes for Leafen's or a built-in app's.
+name passes for Leafen's or a built-in app's, and when its `developer.name`
+names Leafen or the maker of one of Leafen's apps but the package isn't built
+in or from the official catalog. It shows a key only for a signed package: the
+key its signature was checked against.
 
 The administrator approves the list Leafen derives from these fields. A new
 version whose list differs is not installed until it is approved again, nor is
 one that changes what agents are given as the app's words: an action's
-description or input, or `agent`. Words only people read and the app's own
+description or input, or `agent`. An update's review, and the window where
+people who added the app themselves agree again, show what changes in those
+words, before and after: the actions agents may call, new or dropped or with
+another name, description or input fields, the agent's summary and
+instructions, its resources and prompts. Words only people read and the app's own
 screens are not approved: a new version that changes only its description or
 tags, an import card's description, a "/" line's `keywords`, or the screen a
 card or a cell editor opens reviews as the same: people who agreed to the app
@@ -155,7 +182,10 @@ scripts the screen makes and people's own account details among them.
 
 In each organization the administrator lets everyone use an app, or chosen
 groups and people. A group is named, not its people: whoever is in it now may
-use the app, so a group SCIM keeps follows the directory.
+use the app, so a group SCIM keeps follows the directory. A person the app is
+taken from — by its people, their group or the organization — sees its open
+screen give way to a notice saying why within about a second; what was typed
+in the screen stays, and the app shows again as it was when it is given back.
 
 ## The screen
 
@@ -195,7 +225,7 @@ Copy `sdk/app/dist/index.js` into `ui/` (`leafen app init` writes it as
 import { connect } from "./leafen-app-sdk.js";
 
 const leafen = await connect();
-leafen.context;   // { locale, theme, screen, path, homeUrl, app: { slug, version }, place, guest?, … }
+leafen.context;   // { locale, theme, screen, dateFormat, dateWords, path, homeUrl, app: { slug, version }, place, guest?, … }
 ```
 
 | Call | What it does |
@@ -212,7 +242,7 @@ leafen.context;   // { locale, theme, screen, path, homeUrl, app: { slug, versio
 | `navigate(path)` | Moves within the app; Leafen's address follows, and back and forward reach `onLocation` |
 | `link(path)` | The full public address of a place in the app (`context.homeUrl` plus the path), for mail and messages |
 | `openPage(pageId)` | Opens one of Leafen's pages in Leafen itself |
-| `openLink(url)` | Opens an outside page in a new tab after Leafen asks the person; an address on the Leafen server itself (its `homeUrl`'s origin) opens without asking — one of Leafen's screens, such as `/apps#app-passwords`, in place, a settings address (such as `/admin/settings?section=tunnel`) in the settings window over the app, which stays as it was, anything else the server serves in a new tab |
+| `openLink(url)` | Opens an outside page in a new tab after Leafen asks the person; an address on the Leafen server itself (its `homeUrl`'s origin) opens without asking — one of Leafen's screens, such as `/apps#app-passwords`, in place, a settings address (such as `/settings/people`) in the settings window over the app, which stays as it was, a server admin address (such as `/server/tunnel`, or the older `/admin/settings?section=tunnel`) on the server admin page, with its way back to the app, anything else the server serves in a new tab |
 | `notice(message)` | A short message Leafen shows outside the frame |
 | `printDocument(pdf)` | Prints a PDF the app made (up to 96 MB) in Leafen's page — an app's frame can't open a print dialog — once the person has used the page |
 | `printPages(pages, {title?})` | Prints pages the app drew — each `{svg, width, height}`, an SVG document and its sheet's size in millimetres, up to 96 MB in all — in Leafen's page as `printDocument` does, each page an image on its own sheet: nothing in an SVG runs or loads from elsewhere, so its pictures and fonts go inside as `data:` addresses. `title` is the name the print window offers for a PDF |
@@ -229,7 +259,7 @@ again.
 Some native API paths are closed to app tokens: anything that reaches outside
 addresses or publishes content (link previews, event webhooks, database
 automations, Notion import connections, view links, publishing, forms), as well
-as login, keys and administration.
+as login, keys, and the server's and organizations' administration.
 
 Leafen draws the app's header, confirmations and notices outside the frame. An
 app never asks for a person's Leafen password.
@@ -316,6 +346,16 @@ and `editable`. In the editor:
 `"touch"` (a wider one) or `"desktop"`, by Leafen's own rule: the frame's own
 width doesn't say, as it may stand beside Leafen's sidebar.
 
+`context.dateFormat` is how the person writes a day, their date format in
+Settings › Preferences: `"full"` (December 10, 2026), `"short"` (Dec 10),
+`"month_day_year"` (12/10/2026), `"day_month_year"` (10/12/2026),
+`"year_month_day"` (2026/12/10) or `"relative"` (today, tomorrow, a weekday of
+this week, next Friday …, the full date beyond). `context.dateWords` holds
+Leafen's words for those days near today in the person's language (`today`,
+`yesterday`, `tomorrow`, and `nextWeekday` and `lastWeekday` with
+`{{weekday}}` for the weekday's name), so an app writes days as Leafen's own
+screens do.
+
 A frame's document is drawn on white unless it says otherwise; add
 `<meta name="color-scheme" content="light dark">` and follow `context.theme`
 so a cell or block matches Leafen's dark theme.
@@ -330,14 +370,17 @@ screen, with Leafen's "App · 〈app〉" mark. The card opens a window Leafen dr
 tool needs (an account to connect, an export to choose) and makes a workspace
 bundle of it ([bundle.md](bundle.md)), its losses in the descriptor.
 
-`context.place` is `"importSource"`, with `importSource` — the tool's `key`, and
-`earlier`, the sources the person moved from this tool into this workspace
-before: each the source id a bundle's descriptor named (`source.workspaceId`).
+`context.place` is `"importSource"`, with `importSource` `{key, earlier}`:
+`importSource.key` is the tool's `key`, and `importSource.earlier` the sources
+the person moved from this tool into this workspace before, each the source id
+a bundle's descriptor named (`source.workspaceId`).
 `importBundle(blob)` hands Leafen the bundle, up to 5 GB; it settles once
-Leafen has taken it. Leafen puts it in a new workspace of its own, then the
+Leafen has taken it. A bundle Leafen refuses rejects it with the import's error
+code and what was wrong, as [Checking a bundle](bundle.md#checking-a-bundle)
+lists, while the window tells the person in their own words. Leafen puts it in a new workspace of its own, then the
 window goes on with the migration — the "as is" draft, where it goes, the run
 and the report, which names the tool and lists its losses — and deletes that
-workspace when the run is done. A bundle whose source id is one of `earlier`
+workspace when the run is done. A bundle whose source id is one of `importSource.earlier`
 runs that migration's plan again: what is new comes in, what the tool changed
 is updated, and what the person changed in Leafen stays; any other source id
 starts a migration of its own. So name the source by what stays the same in
@@ -525,7 +568,7 @@ Host functions (module `extism:host/user`, one memory offset in and out, JSON):
 | `leafen_relay` | A relay request → the response, or `{error}` |
 | `leafen_kv` | A store command (with `tenancy` when the run has none) → `{result}` or `{error}` |
 | `leafen_tenancies` | → `[{tenancy, workspaceId}]` or `{error}` |
-| `leafen_log` | A line for the run's log (16 KB per run, kept with the run) |
+| `leafen_log` | A line for the run's log (16 KB per run, kept with the run; a log that reaches it is cut there, at a whole character, and the lines after aren't kept — the jobs window and `leafen app dev` say so under it): administrators read it under the run in the app's jobs window, and `leafen app dev` prints it with each run; the log downloaded from the usage window leaves it out |
 | `leafen_socket_open` | `{host, port, tls}` → `{socket}` or `{error}`: a connection to an address `network.sockets` lists, through Leafen (checked where the name resolves; private addresses only for an entry marked `privateNetwork`; at most four open in a run, all closed when it ends; each recorded); `host: "{{setting:KEY}}"` opens the address the administrator set |
 | `leafen_socket_write`, `leafen_socket_read`, `leafen_socket_close` | `{socket, data}` (base64, up to 64 KB); `{socket, max, waitMs}` → `{data, closed}` (waits up to `waitMs`, at most 30 seconds, for bytes it may hand out — what may be the start of a credential the run wrote waits for the rest — so empty `data` means the wait passed); `{socket}` |
 | `leafen_room_next`, `leafen_room_send` | `{waitMs}` → `{messages, senders, stop, peers}` (up to 64 messages, waiting up to 30 seconds for the first; `senders[i]` is who sent `messages[i]`, as in `from`; Go `leafen.RoomNextFrom`, Rust `room_next_from`); `{message}` (text up to 64 KB, to everyone in the room) — room loops only |
@@ -670,7 +713,7 @@ that person, under a private page of theirs titled with the app's name
 their session lists them with `place: "person"`, after the organization's. A
 new version's new per-person steps are made the next time the app is reached
 for them; what was made stays as it is. While a person's couldn't be made,
-the app's row in Settings → Server → Apps says for how many people and why,
+the app's row in Server admin → App catalog says for how many people and why,
 until the next time the app is reached for them makes it.
 
 A new version's steps are compared with what each workspace was made from
@@ -684,8 +727,8 @@ package review — for a workspace an earlier update didn't finish in, what it
 gets from what it was made from, marked so — and an update that removes
 anything there or elsewhere installs only once they
 confirm (`acceptDataRemovals`); each workspace catches up right after, or the
-next time the app opens there. Until it has, the app's row in Settings → Server
-→ Apps says why it couldn't, as it does for data that couldn't be made the
+next time the app opens there. Until it has, the app's row in Server admin
+→ App catalog says why it couldn't, as it does for data that couldn't be made the
 first time. Step keys can't begin `root-` or `teamspace-`.
 
 `GET /app-data` (from the screen with `api`, or from a worker with
@@ -810,9 +853,10 @@ running for them; the app's own account has none.
   load from each (`connect`, `img`, `font`, `media`, `frame`). The administrator
   sees that the app may send data there. The server's strict mode (on
   screen, "Apps connect only through this server") turns direct access off
-  for every app; with it off, an administrator can turn it on for some
-  organizations only, and their frames lose direct access while the others
-  keep it.
+  for every app; with it off, an organization's owner or IT admin can turn
+  it on for that organization alone, in its settings › Apps (`PUT
+  /api/leafen/v1/organizations/{organizationId}/apps/settings`, `strict`), and
+  its frames lose direct access while other organizations' keep it.
 - **Through Leafen** — `network.relay` lists addresses (scheme, host, port and
   path prefix) the screen and workers may call through Leafen. For a service
   that gives each customer a site of its own, the host may start with `*.`:
@@ -829,9 +873,15 @@ running for them; the app's own account has none.
   only in headers, by name: `{{secret:NAME}}` for a secret
   the manifest lists and the administrator sets, `{{oauth:KEY}}` for an outside
   login token. Neither reaches the app, and responses have them masked.
-  A call made for an organization with data rules (DLP) has its body and query
-  checked against the organization's sensitive terms; one that matches doesn't
-  leave (`403 ORGANIZATION_DLP_POLICY_BLOCKED`, recorded as `dlp`).
+  A call made for an organization with data rules (DLP) has its path, query,
+  headers and body checked against the organization's sensitive terms as the
+  address reads them — escapes in the path and query, and in a JSON or form
+  body, undone; a secret's place, never the secret — and one that matches
+  doesn't leave (`403 ORGANIZATION_DLP_POLICY_BLOCKED`, recorded as `dlp`).
+  Data rules read the relay's calls only: the bytes a worker writes to a
+  socket it opened (`leafen_socket_write` — an app's mail sent over SMTP, say)
+  aren't checked against the terms, nor is what a frame sends straight to a
+  `network.direct` address.
   An app that reaches none of the person's data (no `personAccess`) holds no
   token; its screen's `relay` goes through Leafen's window with the person's
   own login, for the organization the screen opened in — the same entries,
@@ -842,7 +892,9 @@ running for them; the app's own account has none.
   `{"host": "{{setting:KEY}}", "tls": …, "privateNetwork": …}` without a port.
   The approval lists it as an address the administrator sets; the administrator
   gives it (`host` or `host:port`) when installing or in the app's settings, and
-  until then the socket doesn't open. A worker opens it by the setting's name —
+  until then the socket doesn't open: the worker's `{error}` says the
+  administrator hasn't set it yet, by the setting's name, and the run's record
+  says "not set". A worker opens it by the setting's name —
   `leafen_socket_open {host: "{{setting:KEY}}", tls}` — and reaches that address
   alone, through the same checks as any socket.
 - **A person's own credentials** — for an account each person has there, such
@@ -1024,9 +1076,11 @@ that needs approval asks the person inside their conversation with the agent,
 never through a link and never by an MCP elicitation form: the agent is told
 to ask its person in the conversation in the words given and, only on their
 yes, to call again with the request's id within a day (with `:hour` after it
-where they allowed it for an hour). That holds where the administrator
-oversees the organization's apps too. An agent turning the oversight itself
-on or off, or changing another of the administrator's safeguards over apps —
+where they allowed it for an hour). That holds where the organization oversees its apps too — every app action
+approved by a person, which its owner or IT admin turns on in its settings ›
+Apps (`overseen`). An agent turning the oversight itself on or off, or the
+organization's strict mode, or changing another of the administrator's
+safeguards over apps —
 which apps people may add, the app policies, connecting only through the
 server, and each app's running, people, guests, open address and people's
 credentials — asks its person every time, either way and however its
@@ -1078,7 +1132,7 @@ for an app chosen for the connection.
 
 ## Distribution
 
-- **Files** — an administrator installs a `.leafenapp` from Settings → Server → Apps.
+- **Files** — an administrator installs a `.leafenapp` from Server admin → App catalog.
   Unsigned packages, and those signed by a key no catalog vouches for, need the
   administrator to confirm they trust the maker.
 - **Catalogs** — an administrator trusts a catalog by its address and list key,
@@ -1090,21 +1144,29 @@ for an app chosen for the connection.
   icon as a `data:` address, PNG, JPEG, WebP or SVG of at most 16 KiB, which
   the lists and the install review show before the app is installed; without
   one they show the name's first letter — and the package's `url`,
-  `sha256`, `packageHash` and `size`), `featured` ids and `revoked` versions
-  (`id`, `packageHash`, `reason`). Leafen reads it every six hours, fetches
+  `sha256`, `packageHash` and `size`), `featured` ids, `retired` ids — apps
+  the catalog still carries for the servers that installed them, which keep
+  them and take their updates, but offers no other server — and `revoked`
+  versions (`id`, `packageHash`, `reason`). Leafen reads it every six hours, fetches
   exactly the file and version an entry names — to disk, going on with a range
   request when a download is cut (three tries, a minute of silence ending one),
   checking its SHA-256 before reading it — and stops any installed version
   a trusted catalog revokes, telling the server's administrators in their
   inbox. A bundle is a zip of `catalog.json`,
-  `catalog.json.sig` and `packages/*.leafenapp`.
+  `catalog.json.sig` and `packages/*.leafenapp`. A closed network reads its
+  catalog again by adding its new bundle: one signed with the list key of a
+  catalog already added from a file replaces that catalog, under the name
+  given, its installs and the apps people may add themselves kept. Adding a
+  catalog again by an address already trusted with the same key reads that
+  catalog again the same way.
 - **Making a catalog** — `leafen app publish <signed package> --package-url …`
   writes the app's entry, `apps/<id>/app.json`, with the package's address and
   hashes, into a catalog's folder and copies the package beside it as its
   release file, which stays a file of its own however large. `leafen app
   catalog <folder> --key <list key>` makes `catalog.json` and
-  `catalog.json.sig` from a folder's entries (with its `featured.json` and
-  `revoked.json`), reads them back as a server would and prints the list key.
+  `catalog.json.sig` from a folder's entries (with its `featured.json`,
+  `retired.json` and `revoked.json`), reads them back as a server would and
+  prints the list key.
   Serve each package at its entry's address and the two index files side by
   side; administrators add the catalog by the address of its `catalog.json`
   and its list key.
@@ -1116,9 +1178,10 @@ for an app chosen for the connection.
   build names none, and an administrator can add it by its address and list
   key.
 - **Built-in apps** — apps shipped inside Leafen appear in "Browse apps" as
-  Leafen's own, none installed at first. Leafen's other apps, such as the
-  Office Editor for Word, Excel and PowerPoint files and Drive, come from the
-  official catalog (`catalog-apps/`). An app that was built in and moved to
+  Leafen's own, none installed at first. Leafen's other apps, such as Mail and
+  Approvals, come from the official catalog (`catalog-apps/`); the Office
+  Editor and Drive are retired there, kept for the servers that installed
+  them. An app that was built in and moved to
   the catalog stays installed as it was on a server that had it — its
   package is kept, so its data, permissions and schedules go on, with or
   without a way to the catalog — and the catalog's later version shows as its

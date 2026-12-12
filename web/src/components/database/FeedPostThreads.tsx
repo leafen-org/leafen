@@ -17,13 +17,12 @@ import { askCaretForNewComment, giveNewCommentCaret } from "../editor/openedFiel
 const GAP = 4;
 
 /**
- * A feed post's discussion, opened from its line under the post, as
- * Notion's (seen 2026-10-21; 2026-11-25 in Chrome at 1440, two tabs): 480px
+ * A feed post's discussion, opened from its line under the post: 480px
  * wide, centered 4px under the line — 4px over it where the window has no
- * room under it — headed "토론", the post page's open
- * threads as the page shows them under its title — each answered from its
- * own reply row its "↩" opens, its replies folded behind their row — and
- * its field, which starts a new thread. Its threads have no "▯ 열기".
+ * room under it — headed "토론", the post page's open threads as the page
+ * shows them under its title — each answered from its own reply row its "↩"
+ * opens, its replies folded behind their row — and its field, which starts
+ * a new thread. Its threads have no "▯ 열기".
  */
 export function FeedPostThreads({ rowId, holderPageId, workspaceId, session, canComment, anchor, onClose }: {
   rowId: string;

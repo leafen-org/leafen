@@ -12,12 +12,11 @@ import (
 
 // A simple table's rows are lines of its page's search text where they
 // stand, beside its sub-pages' and databases' (searchPageChildLines): each
-// row its cells' words between bars, as Notion's search finds a page by a
-// word in a cell and shows the row holding it as its line, its row block
-// the one the result opens at (seen 2026-11-29 on a table of a synthetic
-// page: "oat milk" found it by "| w2978tabcell oat milk on request |
-// w2978tabtwo |", its header row "| w2978headcell | Price |" a line of its
-// own). A row without words is no line. A cell's mentions are read as a
+// row its cells' words between bars, so a page is found by a word in a cell
+// and shows the row holding it as its line, its row block the one the
+// result opens at ("oat milk" finds it by "| w2978tabcell oat milk on
+// request | w2978tabtwo |", its header row "| w2978headcell | Price |" a
+// line of its own). A row without words is no line. A cell's mentions are read as a
 // block's are: a person by their name now, a page or database without its
 // words, a date in full in English (searchSpansText).
 

@@ -1,6 +1,6 @@
-/* An advanced filter's rule or group menu (FilterActionMenu), as Notion's
-   (seen 2026-10-23): 4px in a 10px-round menu, 28px rows (45px with a gray
-   line under), a 20px icon 8px in, 14px words, "제거" in red. */
+/* An advanced filter's rule or group menu (FilterActionMenu): 4px in a
+   10px-round menu, 28px rows (45px with a gray line under), a 20px icon
+   8px in, 14px words, "제거" in red. */
 .menu {
   position: fixed;
   display: flex;

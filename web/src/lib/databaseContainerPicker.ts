@@ -21,7 +21,7 @@ export type DatabaseContainerSource = {
   databaseTitle?: string;
   /** Its first three properties by their place (a linked database's frame, withLinkedSourceFrame). */
   previewProperties?: import("@/contentGraph").GraphProperty[];
-  /** The three its card's sketch shows, as Notion picks them (the server's databaseContainerPickerSketchProperties). */
+  /** The three its card's sketch shows (the server's databaseContainerPickerSketchProperties). */
   sketchProperties?: import("@/contentGraph").GraphProperty[];
   /** The source's own icon, none where it has none (DataSourceMark). */
   icon?: string;

@@ -13,10 +13,9 @@ function stored(): Centers {
 
 /**
  * Where this viewer last left a timeline, kept on this browser for them
- * alone, as Notion keeps each person's timeline center (its local
- * preference store, seen 2026-11-12): a timeline opens there again. Unlike
- * Notion's, the view itself is not written as one opens or scrolls it, so
- * opening a timeline edits nothing for anyone else.
+ * alone: a timeline opens there again. The view itself is not written as
+ * one opens or scrolls it, so opening a timeline edits nothing for anyone
+ * else.
  */
 export function rememberedTimelineCenter(viewId: string): number | null {
   const center = stored()[viewId]?.center;

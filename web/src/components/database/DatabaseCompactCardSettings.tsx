@@ -9,8 +9,7 @@ import styles from "./DatabaseCompactCardSettings.module.css";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * "컴팩트 카드 설정", as Notion's (seen 2026-11-03, a gallery's layout with
- * "작게" chosen): a picture of a compact card, what turning a property on
+ * "컴팩트 카드 설정": a picture of a compact card, what turning a property on
  * does, then "전체 줄 표시" with a switch for each property the cards show —
  * the title's on and fixed, the others off at first — and "속성 표시하기",
  * which opens the properties shown.

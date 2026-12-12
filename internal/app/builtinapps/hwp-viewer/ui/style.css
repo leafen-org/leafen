@@ -41,7 +41,7 @@ body { display: flex; flex-direction: column; }
 .editor { flex: 1 1 auto; min-height: 0; }
 .editor iframe { display: block; border: 0; }
 @media (max-width: 640px) { #document { padding: 8px 0 24px; } #document.pages .page { margin-bottom: 8px; } }
-/* A phone's browser enlarges text it finds small, and lines laid out for the first size overlap (seen in iOS Safari, 2026-11-05). */
+/* A phone's browser enlarges text it finds small, and lines laid out for the first size overlap (iOS Safari, for one). */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Without a button showing, the status stands alone in the middle (the bar
    keeps a hidden one at all times, "편집기로 열기" or "저장"). */

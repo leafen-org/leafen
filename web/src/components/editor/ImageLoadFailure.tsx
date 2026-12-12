@@ -8,18 +8,16 @@ import { urlMetadataErrorCodes } from "@/urlMetadataWire.generated";
 import { blockItemText } from "./blockItemLabels";
 import styles from "./editorStyles.generated.module.css";
 
-// Where an image couldn't be loaded, Notion shows a grey square the image's
-// width with a broken picture and what went wrong — "couldn't find" for one
-// that is gone, "couldn't load" otherwise — over its help's "자세히
-// 알아보기" and the address (seen 2026-10-20, light; 2026-11-12, dark: a
-// 404 and an address whose host has no address alike "couldn't find" over
-// "example.com(오류 404)", a 500 and a 403 "couldn't load" over the host
-// alone). The help's link is left out,
-// its line kept.
+// Where an image couldn't be loaded, a grey square the image's width shows a
+// broken picture and what went wrong — "couldn't find" for one that is
+// gone, "couldn't load" otherwise — over the address (a 404 and an address
+// whose host has no address alike "couldn't find" over "example.com(오류
+// 404)", a 500 and a 403 "couldn't load" over the host alone). There is no
+// help link; its line is kept.
 
 // The server's own files answer the page's request; another site's answer
 // can't be read here, so the server asks it whether anything is there
-// (the URL metadata reader's "not found"), as Notion's image proxy does.
+// (the URL metadata reader's "not found").
 function useFailureStatus(url: string, session?: Session | null) {
   const [status, setStatus] = useState(0);
   useEffect(() => {

@@ -136,7 +136,7 @@ const {
   updateDatabaseFavorite: databaseFavoriteUpdate,
 } = workspaceMembershipOperations;
 
-export type SyncedBlockLocation = { blockId: string; pageId: string; /** An original that is a page's whole body, in the trash. */ inTrash?: boolean };
+export type SyncedBlockLocation = { blockId: string; pageId: string; /** The original's page in the trash. */ inTrash?: boolean; /** The original on no page any more. */ gone?: boolean };
 export type SyncedBlockLocations = {
   original: SyncedBlockLocation;
   copies: SyncedBlockLocation[];
@@ -526,12 +526,12 @@ export const api = {
     { signal: options.signal },
     session,
   ),
-  // The workspace's forms the person can read, for an open action to choose (form_view_picker.go).
-  formViewPicker: (session: Session, workspaceId: string, queryValue: string, options: { limit?: number; signal?: AbortSignal } = {}) =>
+  // The workspace's forms the person can read, for an open action to choose, or those they opened lately (form_view_picker.go).
+  formViewPicker: (session: Session, workspaceId: string, queryValue: string, options: { limit?: number; signal?: AbortSignal; view?: string; opened?: boolean } = {}) =>
     request<{ items: Array<{ viewId: string; name: string; dataSourceId: string; pageId: string; pageTitle: string;
       pageKind?: string; viewBlock?: boolean; sourceTitles?: import("@/components/editor/databaseTitles").DatabaseSourceTitle[];
       containerId?: string }> }>(
-      `/workspaces/${encodeURIComponent(workspaceId)}/form-views?${new URLSearchParams({ q: queryValue, limit: String(options.limit ?? 25) })}`,
+      `/workspaces/${encodeURIComponent(workspaceId)}/form-views?${new URLSearchParams({ q: queryValue, limit: String(options.limit ?? 25), ...(options.view ? { view: options.view } : {}), opened: options.opened ? "1" : "" })}`,
       { signal: options.signal },
       session,
     ),

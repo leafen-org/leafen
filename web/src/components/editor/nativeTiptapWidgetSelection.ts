@@ -5,12 +5,12 @@ import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { lineArrowStep } from "@/lib/readingDirection";
 import { requestEditorBlockCommand, requestEditorBlockSelection } from "./editorCommands";
 import { tableCellElementAt } from "./simpleTableMerges";
-import { atAcross, caretAcrossEditors, shown, visibleText } from "./caretAcrossEditors";
+import { acrossInText, atAcross, caretAcrossEditors, shown, visibleText } from "./caretAcrossEditors";
 import { caretPlacedByChange, leaveTurnedLine } from "./caretLineTurnedTextless";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { layerOverText } from "./layerOverText";
 
-// The caret goes from text to text, as in Notion (seen 2026-10-06): an arrow
+// The caret goes from text to text: an arrow
 // at a line's edge goes on into a table's cells (the first going on, the last
 // going back) and a synced block's lines, and past a block with no text. A
 // block's own controls (a table's grid, a synced block's header, an image)
@@ -55,16 +55,16 @@ function textAcross(view: EditorView, $head: ResolvedPos, dir: 1 | -1) {
     const $hit = view.state.doc.resolve(hit.pos);
     // Over a callout's icon or edge its lines are simply next — going in,
     // its first line down or its last up, coming out the line after or
-    // before it — at the caret's place across, as Notion's (seen 2026-11-14:
-    // ↓ from a quote's "인용 하|나" went to "콜아|웃 하나", not its start).
+    // before it — at the caret's place across (↓ from a quote's "인용 하|나"
+    // goes to "콜아|웃 하나", not its start).
     if (!$hit.parent.inlineContent && Array.from({ length: $hit.depth + 1 }, (_, depth) => $hit.node(depth)).some(node => node.attrs.kind === "callout")) {
       const entry = visibleText(view, view.state, dir > 0 ? $head.after() : $head.before(), dir, $head);
       return entry ? atAcross(view, entry, here.left) : null;
     }
     if (!$hit.parent.inlineContent || $hit.parent === $head.parent || !shown(view, hit.pos)) continue;
-    // The hit may be in the text's padding; its line's middle gives the place across it.
+    // The hit may be in the text's padding; its line's middle gives the place across it, inside its words (acrossInText).
     const line = view.coordsAtPos(hit.pos);
-    const exact = view.posAtCoords({ left: here.left, top: (line.top + line.bottom) / 2 });
+    const exact = view.posAtCoords({ left: acrossInText(view, $hit, here.left), top: (line.top + line.bottom) / 2 });
     const pos = exact && view.state.doc.resolve(exact.pos).parent === $hit.parent ? exact.pos : hit.pos;
     return TextSelection.create(view.state.doc, pos);
   }
@@ -84,9 +84,9 @@ function tableAt($pos: ResolvedPos) {
  * Down into a simple table from a line outside it goes to its first cell and
  * up to its last, as → and ← do, at the caret's place across when that stands
  * over the cell, else at the cell's start going down and its end going up
- * (Notion, seen 2026-11-11: down from over the second column went to the
- * first cell's start, up from over the first column or the table's edge to
- * the last cell's end). `entry` is the next text that way; the table it is in
+ * (down from over the second column goes to the first cell's start, up from
+ * over the first column or the table's edge to the last cell's end). `entry`
+ * is the next text that way; the table it is in
  * stands below or above the caret's line, not beside it in a column.
  */
 function intoTable(view: EditorView, $head: ResolvedPos, dir: 1 | -1, across: Selection | null, entry: Selection | null) {
@@ -113,9 +113,8 @@ function arrow(view: EditorView, key: "left" | "right" | "up" | "down") {
   const dir: 1 | -1 = vertical ? (key === "down" ? 1 : -1) : lineArrowStep(key === "left" ? "ArrowLeft" : "ArrowRight",
     view.domAtPos($head.pos).node.parentElement ?? view.dom, $head.parent.textContent);
   // ← or → beside a mention, a date or an inline equation goes past it at
-  // once, as Notion's (seen 2026-11-14: Home then → put the caret after a
-  // date mention; the engine's own step first chose the token unseen, and a
-  // second press went past it).
+  // once (Home then → puts the caret after a date mention; the engine's own
+  // step first chose the token unseen, and a second press went past it).
   const token = vertical || $head.textOffset ? null : dir > 0 ? $head.nodeAfter : $head.nodeBefore;
   if (token?.type.name === "nativeAtom") {
     view.dispatch(state.tr.setSelection(TextSelection.create(state.doc, $head.pos + dir * token.nodeSize)).scrollIntoView());
@@ -133,15 +132,14 @@ function arrow(view: EditorView, key: "left" | "right" | "up" | "down") {
 }
 
 // A selection dragged across blocks stops before a code block, a picture, a
-// bookmark or a file on its way, as Notion's (seen 2026-11-05/06: its text
-// ends at the last line before one; a simple table, an equation, a divider, a
-// video, an audio, a PDF and an embed let it through, the table's cells
-// chosen too; seen 2026-11-09: so do an inline and a full-page database, the
-// line after one chosen).
+// bookmark or a file on its way (its text ends at the last line before one;
+// a simple table, an equation, a divider, a video, an audio, a PDF and an
+// embed let it through, the table's cells chosen too; so do an inline and a
+// full-page database, the line after one chosen).
 const SELECTION_STOPS: ReadonlySet<string> = new Set(["code", "image", "file", "bookmark", "link_preview"]);
 // Shift+↑↓ stops before an inline database too, any view, the next press
-// choosing it as a block, as Notion's (seen 2026-11-14: Shift+↓ at a line's
-// end over a table, board or other view chose the line, then the view).
+// choosing it as a block (Shift+↓ at a line's end over a table, board or
+// other view chooses the line, then the view).
 const KEY_STOPS: ReadonlySet<string> = new Set([...SELECTION_STOPS, "inline_database"]);
 
 function stoppedSelection(doc: EditorState["doc"], $anchor: ResolvedPos, $head: ResolvedPos, stops = SELECTION_STOPS) {
@@ -171,9 +169,8 @@ export function selectionStopsBefore(doc: EditorState["doc"], $anchor: ResolvedP
 
 // A drag begun in a code block's code or in a caption chooses that field's
 // text only, from the press to the field's end or start however far it goes
-// on, as Notion's (seen 2026-11-07 and 11-09: a Mermaid block's code dragged
-// on into the line under it, an image's caption dragged up or down out of
-// it). A drag begun in a line may still run across blocks.
+// on (a Mermaid block's code dragged on into the line under it, an image's
+// caption dragged up or down out of it). A drag begun in a line may still run across blocks.
 const KEPT_FIELDS: ReadonlySet<string> = new Set(["nativeCode", "nativeCaption"]);
 const dragging = new WeakSet<EditorView>();
 // Where the pointer is while a drag goes on.
@@ -185,8 +182,8 @@ function keptInField(view: EditorView, $anchor: ResolvedPos, $head: ResolvedPos)
 }
 
 // A drag let go past its line as below, run on forward, runs out of the line
-// into the block after it, as Notion's selection does (seen 2026-11-09: its
-// text then ends "\n"): the text toolbar counts that line to its right edge.
+// into the block after it, its text then ending "\n": the text toolbar
+// counts that line to its right edge.
 const ranOut = new WeakMap<EditorView, Selection>();
 export function selectionRanOutOfLine(view: EditorView, selection: Selection) {
   return ranOut.get(view)?.eq(selection) ?? false;
@@ -194,10 +191,10 @@ export function selectionRanOutOfLine(view: EditorView, selection: Selection) {
 
 // Let go on a block with no text of its own (a database, a page, a divider)
 // or in a simple table's cell, a drag begun outside it chooses the text up to
-// it only, as Notion's (seen 2026-11-09: from "R|x one two three" onto a
-// database, "x one two three"; from a line into the table under it, that
-// line's words to its end, the cells unpainted; from the line under the table
-// up into its last cell, that line's words from its start). Run on past
+// it only (from "R|x one two three" onto a database, "x one two three";
+// from a line into the table under it, that line's words to its end, the
+// cells unpainted; from the line under the table up into its last cell,
+// that line's words from its start). Run on past
 // either, it chooses on to the line where it is let go.
 function landedOffText(view: EditorView, $anchor: ResolvedPos, $head: ResolvedPos) {
   if (!dragging.has(view) || $anchor.sameParent($head)) return null;
@@ -224,7 +221,7 @@ function landedOffText(view: EditorView, $anchor: ResolvedPos, $head: ResolvedPo
   const back = Selection.findFrom(doc.resolve(edge), forward ? -1 : 1, true);
   const head = back ? (forward ? back.$to.pos : back.$from.pos) : $anchor.pos;
   const chosen = TextSelection.create(doc, $anchor.pos, forward ? Math.max(head, $anchor.pos) : Math.min(head, $anchor.pos));
-  // Onto an inline database it stays by the words, each time (Notion's, seen 2026-11-13).
+  // Onto an inline database it stays by the words, each time.
   if (forward && !(overBlock && $over?.parent.attrs.kind === "inline_database")) ranOut.set(view, chosen);
   return chosen;
 }
@@ -236,7 +233,7 @@ function fieldBox(view: EditorView, start: number) {
 
 // Let go over a part with no text (a caption's picture, a diagram under its
 // code), the browser leaves the caret where it was pressed: the drag still
-// reaches the field's start above it or its end below it, as Notion's.
+// reaches the field's start above it or its end below it.
 function releasedOutside(view: EditorView, doc: EditorState["doc"], pressedAt: number, up: MouseEvent) {
   const { state } = view;
   if (state.doc !== doc) return;
@@ -293,8 +290,8 @@ function dragAnchor(view: EditorView, pressedAt: number | null) {
 // where the drag began — an inline database's empty cells and its "+ 새
 // 페이지" line take none — so the drag chooses the text up to that block
 // itself, as it would let go there (landedOffText), and goes on showing it
-// as Notion's does (seen 2026-11-13: from "끝| 줄" onto the table under it,
-// " 줄" chosen, its text toolbar under the words).
+// (from "끝| 줄" onto the table under it, " 줄" chosen, its text toolbar
+// under the words).
 function followOverBlock(view: EditorView, pressedAt: number | null) {
   const pointer = pointers.get(view), hit = pointer ? view.posAtCoords(pointer) : null;
   const { doc } = view.state;
@@ -309,10 +306,9 @@ function followOverBlock(view: EditorView, pressedAt: number | null) {
 
 // A drag from a line's end to the next line's start chooses only the break
 // between them, which shows nothing: let go, it is the caret at the first
-// line's end, whichever way it went, as Notion's (seen 2026-11-13: ⌫ takes
-// its last letter, Enter makes a line under it; measured 2026-11-15 in Chrome
-// at 1440 with no script in the page: a typed "z" went after the first line's
-// last letter, the lines kept apart). Any character or other block between
+// line's end, whichever way it went (⌫ takes its last letter, Enter makes a
+// line under it, a typed "z" goes after the first line's last letter, the
+// lines kept apart). Any character or other block between
 // them keeps the choice.
 function breakOnly(state: EditorState) {
   const { selection, doc } = state, { $from, $to } = selection;
@@ -350,7 +346,7 @@ function pressed(view: EditorView, event: MouseEvent) {
     pointers.set(view, { left: up.clientX, top: up.clientY });
     if (field && !view.isDestroyed) releasedOutside(view, field.doc, field.at, up);
     // A drag let go over such a block is no press on it: its "+ 새 페이지"
-    // makes no row (Notion's, seen 2026-11-13).
+    // makes no row.
     if (away && !field && !view.isDestroyed && followOverBlock(view, at?.pos ?? null)) {
       const swallow = (click: MouseEvent) => { click.preventDefault(); click.stopPropagation(); };
       window.addEventListener("click", swallow, { capture: true, once: true });
@@ -380,7 +376,7 @@ function pressed(view: EditorView, event: MouseEvent) {
  * first selection, on a page that starts with such a block, or one left while
  * the editor had no focus, is none. Chosen as a press on a line brought the
  * focus in, it took the press's caret away and left the page's first block
- * chosen off screen (2026-11-15); Notion's page opens with nothing chosen and
+ * chosen off screen (2026-11-15); a page opens with nothing chosen and
  * a press on any line puts the caret there.
  */
 function chosenWithoutText(selection: Selection) {
@@ -429,8 +425,8 @@ export const NativeTiptapWidgetSelection = Extension.create({
       },
       props: {
         // An embed a selection of text runs through is washed blue as a chosen
-        // block is (Notion's, seen 2026-11-06: its frame under the selection's
-        // blue; a video's, an audio's or a PDF's frame isn't).
+        // block is (its frame under the selection's blue; a video's, an
+        // audio's or a PDF's frame isn't).
         decorations: (state) => {
           const { selection, doc } = state;
           if (!(selection instanceof TextSelection) || selection.empty || selection.$from.sameParent(selection.$to)) return null;
@@ -449,7 +445,7 @@ export const NativeTiptapWidgetSelection = Extension.create({
         handleTextInput: (view) => nowhere(view.state),
         handleKeyDown: (view, event) => {
           if (!nowhere(view.state) || event.metaKey || event.ctrlKey || event.altKey) return false;
-          // Enter makes a line after the block, as on a selected image in Notion.
+          // Enter makes a line after the block, as on a selected image.
           if (fieldEnter(event) && !event.shiftKey) {
             const blockId = blockOf(view.state.selection);
             return Boolean(blockId) && requestEditorBlockCommand(blockId, "lineBelow", undefined, view.dom);

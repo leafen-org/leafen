@@ -9,9 +9,9 @@ import type { Session } from "@/types";
 import { DatabaseStartTour, databaseTourKnown } from "./DatabaseStartTour";
 import styles from "./DatabaseStartBand.module.css";
 
-// Notion's band lies over the page's foot, its top 122px above it, so a
-// database with a few rows doesn't scroll (seen 2026-11-06, 696px tall); a
-// longer one keeps it under its rows.
+// The band lies over the page's foot, its top 122px above it, so a
+// database with a few rows doesn't scroll; a longer one keeps it under its
+// rows.
 const FOOT = 122, GAP = 24;
 // A phone's foot holds its round search and new-page buttons, 48px 4px over
 // the window's foot (PhoneFoot.module.css): the band ends 12px over them,
@@ -21,14 +21,13 @@ const PHONE_FOOT = 4 + 48 + 12;
 /**
  * Where the view's own content ends, in the window: a box that reaches the
  * page's foot only to pin its scrollbar there (a wide table's scroll box)
- * ends where its content does, so the band goes by the rows, not the box —
- * by the box it stood under the foot and the page scrolled to it (2026-11-15).
- * The table's own scrollbar, a bar held at the foot below that box, is the
- * foot too, and the box reaching it reaches the foot: with a scrollbar that
- * takes room (a Mac with a mouse), the box ended 16px over the foot, the
- * band stood under it and the page scrolled 77px, its scrollbar coming in a
- * frame after the toolbar was drawn and moving the toolbar 15px under a
- * press (2026-11-15; Notion's page with a few rows doesn't scroll).
+ * ends where its content does, so the band goes by the rows, not the box — by
+ * the box it stood under the foot and the page scrolled to it. The table's own
+ * scrollbar, a bar held at the foot below that box, is the foot too, and the
+ * box reaching it reaches the foot: with a scrollbar that takes room (a Mac
+ * with a mouse), the box ended 16px over the foot, the band stood under it and
+ * the page scrolled 77px, its scrollbar coming in a frame after the toolbar
+ * was drawn and moving the toolbar 15px under a press.
  * Each box it reads it watches (`watch`), so new rows move the band.
  */
 function contentBottom(element: Element, foot: number, watch: (element: Element) => void): number {
@@ -78,12 +77,12 @@ function usePlacedNearFoot(ref: RefObject<HTMLDivElement | null>) {
 }
 
 /**
- * Notion's "시작하기" band on a database page a template made (seen
- * 2026-11-06): × and "시작하기" (12px/500, faint) over 32px pills 8px apart —
- * "샘플 페이지 삭제하기" while its example rows are there (to the trash at once,
- * "샘플 페이지 삭제됨 · 실행 취소"), "투어" where Leafen knows the template's
- * tour, and "맞춤 설정", which opens the view's settings. × closes it for good;
- * leaving the page closes it too (databaseStarterBand.ts).
+ * The "시작하기" band on a database page a template made: × and "시작하기"
+ * (12px/500, faint) over 32px pills 8px apart — "샘플 페이지 삭제하기" while its
+ * example rows are there (to the trash at once, "샘플 페이지 삭제됨 · 실행 취소"), "투어"
+ * where Leafen knows the template's tour, and "맞춤 설정", which opens the
+ * view's settings. × closes it for good; leaving the page closes it too
+ * (databaseStarterBand.ts).
  */
 export function DatabaseStartBand({ session, band, rowIds, onChange, onReread, onCustomize }: {
   session: Session;

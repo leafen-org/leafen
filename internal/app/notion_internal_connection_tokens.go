@@ -67,13 +67,10 @@ func renewInternalConnectionToken(event *core.RequestEvent) error {
 		return askErr
 	}
 	now := time.Now().UTC().UnixMilli()
-	// The new token lives as long as the one it replaces did, from now, within
-	// what the organization holds keys to now: one that didn't end gets those days.
-	expiresAt := int64(0)
-	if stored.ExpiresAt > stored.TokenMadeAt {
-		expiresAt = now + stored.ExpiresAt - stored.TokenMadeAt
-	}
-	expiresAt, err = notionTokenHeldExpiry(event.App, stored.WorkspaceID, now, expiresAt)
+	// The new token lives as the connection's "새 토큰 만료일" says, from now,
+	// within what the organization holds keys to now
+	// (notion_internal_connection_token_lifetime.go).
+	expiresAt, err := internalConnectionExpiry(event.App, stored.WorkspaceID, now, stored.TokenLifetime)
 	if err != nil {
 		return internalConnectionError(event, err, "token-expiry")
 	}
@@ -93,6 +90,10 @@ func renewInternalConnectionToken(event *core.RequestEvent) error {
 		if err != nil {
 			return internalConnectionError(event, err, "token-expiry")
 		}
+		// No later than its own end, as Notion's refresh leaves it.
+		if until = internalConnectionRefreshLeftUntil(until, stored.ExpiresAt); until <= now {
+			until = 0
+		}
 	}
 	// The token it had becomes the one that works until then, kept with its
 	// life; one kept from an earlier refresh stops now.
@@ -101,7 +102,7 @@ func renewInternalConnectionToken(event *core.RequestEvent) error {
 			[[previous_token_made_at]] = CASE WHEN {:until} > 0 THEN [[token_made_at]] ELSE 0 END,
 			[[previous_token_expires_at]] = CASE WHEN {:until} > 0 THEN [[expires_at]] ELSE 0 END,
 			[[token_hash]] = {:hash}, [[token_hint]] = {:hint}, [[token_sealed]] = {:sealed}, [[token_made_at]] = {:now},
-			[[expires_at]] = {:expires}, [[updated_at]] = {:now}
+			[[expires_at]] = {:expires}, [[token_used_at]] = 0, [[previous_token_exchanged]] = 0, [[updated_at]] = {:now}
 		WHERE [[id]] = {:id}`).Bind(dbx.Params{
 		"hash": notionPersonalAccessTokenHash(secret), "hint": internalConnectionTokenHint(secret), "sealed": sealed,
 		"now": now, "until": until, "expires": expiresAt, "id": stored.ID,
@@ -110,6 +111,7 @@ func renewInternalConnectionToken(event *core.RequestEvent) error {
 	}
 	// Its page shows whether the policy still refuses the new token.
 	stored.TokenHint, stored.TokenMadeAt, stored.PreviousUntil, stored.ExpiresAt = internalConnectionTokenHint(secret), now, until, expiresAt
+	stored.PreviousSwapped = false
 	response, err := internalConnectionAnswerOf(event.App, stored)
 	if err != nil {
 		return internalConnectionError(event, err, "token-read")
@@ -126,7 +128,7 @@ func internalConnectionExpiry(app core.App, workspaceID string, made int64, life
 	if lifetime != "" {
 		grow, known := personalAccessTokenLifetimes[lifetime]
 		if !known {
-			return 0, refuse(errInternalConnectionInvalid, "expiresIn is 7d, 30d, 90d, 180d or 1y, or left out, not %q", lifetime)
+			return 0, refuse(errInternalConnectionInvalid, "a token lifetime (expiresIn, or tokenLifetime on a change) is 7d, 30d, 90d, 180d or 1y, or \"\" for none, not %q", lifetime)
 		}
 		expiresAt = grow(time.UnixMilli(made)).UnixMilli()
 	}
@@ -203,23 +205,16 @@ func resolveNotionInternalConnectionBearer(event *core.RequestEvent, rawToken st
 		len(rawToken) > 128 {
 		return notionOAuthBearerIdentity{}, false, nil
 	}
-	stored := struct {
-		storedInternalConnection
-		TokenHash      string `db:"token_hash"`
-		PreviousHash   string `db:"previous_token_hash"`
-		PreviousMadeAt int64  `db:"previous_token_made_at"`
-		PreviousEnds   int64  `db:"previous_token_expires_at"`
-	}{}
+	stored := internalConnectionTokenRow{}
 	now := time.Now().UTC().UnixMilli()
 	hash := notionPersonalAccessTokenHash(rawToken)
-	// The token it had before a refresh works until its date.
-	err := event.App.DB().NewQuery(`SELECT [[id]], [[workspace_id]], [[creator_id]], [[grant_id]], [[token_made_at]], [[expires_at]],
-			[[created_at]], [[token_hash]], [[previous_token_hash]], [[previous_token_made_at]], [[previous_token_expires_at]],
-			[[previous_token_until]]
+	// The token it had before a refresh works until its date; one an exchange
+	// left, until the new one is first used.
+	err := event.App.DB().NewQuery(`SELECT ` + internalConnectionTokenRowColumns + `
 		FROM {{leafen_notion_internal_connections}}
 		WHERE [[token_hash]] = {:hash} OR ` + partialIndexKey(`[[previous_token_hash]]`, ` = {:hash}`) + ` AND [[previous_token_until]] > {:now}
 		LIMIT 1`).Bind(dbx.Params{"hash": hash, "now": now}).One(&stored)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && stored.ExpiresAt > 0 && stored.ExpiresAt <= now {
+	if errors.Is(err, sql.ErrNoRows) || err == nil && !stored.works(hash, now) {
 		return notionOAuthBearerIdentity{}, false, nil
 	}
 	if err != nil {
@@ -247,6 +242,9 @@ func resolveNotionInternalConnectionBearer(event *core.RequestEvent, rawToken st
 	}
 	resources, err := loadNotionOAuthGrantResources(event.App, grant.ID)
 	if err != nil {
+		return notionOAuthBearerIdentity{}, false, err
+	}
+	if err := markInternalConnectionTokenUsed(event.App, stored, hash, now); err != nil {
 		return notionOAuthBearerIdentity{}, false, err
 	}
 	return notionOAuthBearerIdentity{

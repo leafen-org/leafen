@@ -1,17 +1,16 @@
 import { useActiveCommentThreads } from "../comments/commentPanelEvents";
 
-// Text a thread was left on, as Notion's discussions (seen 2026-11-04): the
+// Text a thread was left on: the
 // server marks it with the threads' ids in the page's text, and while a thread
 // is open the text has a faint yellow background and underline, darker while
 // its card is open or its comment is being written, and darker again where two
 // discussions lie on the same text. It stays text to edit. A resolved or
 // deleted thread's text looks as any other. A thread over words chosen
-// across blocks, or a caption's words, marks them all alike (seen 2026-11-09).
-// The line sits 1px under the words (seen 2026-11-12). Words that are also a
+// across blocks, or a caption's words, marks them all alike.
+// The line sits 1px under the words. Words that are also a
 // suggested edit show the edit's marks instead of the yellow — at rest the
 // edit's own, while the thread's card is open the edit's open ones below
-// (Notion's, seen 2026-11-15 at 1440 dark: its open-discussion rules for
-// suggested words come after its yellow ones).
+// (the open-discussion rules for suggested words come after the yellow ones).
 
 const REST = "background: rgba(255, 203, 0, 0.12); border-bottom: 2px solid rgba(255, 203, 0, 0.35); padding-bottom: 1px;";
 const ACTIVE = "background: rgba(255, 203, 0, 0.24); border-bottom: 2px solid rgb(255, 203, 0); padding-bottom: 1px;";
@@ -22,9 +21,8 @@ const ACTIVE_OVERLAP = "background: rgba(255, 203, 0, 0.48); border-bottom: 2px 
 // is written and as faint as a resting one's while its draft is put away.
 const PENDING = `[data-rt-editable] [data-comment-pending="writing"] { ${ACTIVE} }
 [data-rt-editable] [data-comment-pending="kept"] { ${REST} }`;
-// A suggested edit whose card is open is marked darker, as Notion's (seen
-// 2026-11-15 at 1440 light and dark, the rules Notion writes for the open
-// discussion): words suggested in or restyled on a darker blue tint and line,
+// A suggested edit whose card is open is marked darker, in light and dark
+// alike: words suggested in or restyled on a darker blue tint and line,
 // their blue kept; words suggested away on a darker gray tint and line, in
 // secondary text and no longer struck through. Closed, they are as
 // EditorInlineMarks draws them.

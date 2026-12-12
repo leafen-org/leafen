@@ -15,7 +15,7 @@ func (failure *storedFileTypeAdmissionError) Error() string {
 }
 
 // admitStoredFileType is the type Leafen keeps a file of this name as. Any
-// file is kept, as Notion keeps any: what a browser could run is never served
+// file is kept: what a browser could run is never served
 // as it is, which product_file_served_type.go decides for every stored file.
 // Only a type that isn't a valid media type is refused. Two kinds keep their
 // type only where the server serves them safely: HTML, named so, in a build

@@ -4,7 +4,7 @@ import { libraryColumnMark } from "./libraryFilters";
 import type { LibraryColumn } from "./libraryModel";
 
 /**
- * A library column's mark before its name, as Notion's (seen 2026-10-07),
+ * A library column's mark before its name,
  * filled: a page for the name, a person for who made or last edited it, an
  * arrow for where it lives and a clock for its times — the marks its filter
  * and sort lists draw too (libraryColumnMark).

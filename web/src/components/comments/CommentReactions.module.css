@@ -1,11 +1,10 @@
-/* Notion's reaction chips (seen 2026-09-30, measured 2026-10-11 on a feed
-   post): 25px pills, a 16px emoji and a 12px count in even-width figures,
+/* The reaction chips: 25px pills, a 16px emoji and a 12px count in even-width figures,
    the person's own in blue on a 9.4% blue tint, the others' and the add on
-   its faint ground (bacTerTra, our --border-subtle; seen 2026-11-14 at 1440
-   dark: rgba(255,255,243,.082), its alpha half again under the pointer).
+   its faint ground (our --border-subtle: rgba(255,255,243.082) in dark,
+   its alpha half again under the pointer).
    The row's own selectors outrank the buttons of the page header and the
    comments panel they sit in. */
-/* 8px under the comment's words (Notion's, seen 2026-11-14 at 1440 and 411). */
+/* 8px under the comment's words. */
 .row {
   display: flex;
   flex-wrap: wrap;
@@ -14,7 +13,7 @@
   margin-top: 8px;
 }
 
-/* A page's own reactions, under its discussion head (seen 2026-10-11). */
+/* A page's own reactions, under its discussion head. */
 .row.pageRow {
   margin: 4px 0 14px;
 }
@@ -42,8 +41,8 @@
   outline: none;
 }
 
-/* One's own reaction: Notion's bluBacSecTra, its alpha half again under the
-   pointer (seen 2026-11-06: dark #439bff3d, light #007cd718). */
+/* One's own reaction: a blue tint, its alpha half again under the
+   pointer. */
 .row .chip[data-mine="true"] {
   background: var(--action-mark-blue-bg);
   color: var(--accent-blue);
@@ -58,7 +57,7 @@
   cursor: default;
 }
 
-/* The emoji in a 16px box, as Notion's picture of it, however wide the
+/* The emoji in a 16px box however wide the
    system's emoji font draws it (Android's ran 18.8). */
 .emoji {
   display: inline-flex;
@@ -68,7 +67,7 @@
 }
 
 /* A comment's add is a chip with its 16px smiley in the icons' grey: 32×25,
-   2px and 8px in (Notion's, seen 2026-11-14). */
+   2px and 8px in. */
 .row .add {
   display: inline-flex;
   align-items: center;
@@ -90,9 +89,7 @@
 
 /* A page's own reactions add and resolve on 24px rounds with no ground, the
    pointer's grey under it, the smiley 8px after the chips and the check 4px
-   after the smiley, as Notion's on a page and a row's page alike (seen
-   2026-11-14, 1440 wide dark: x+8 and x+4, in the icons' grey; a comment's
-   add keeps its pill). */
+   after the smiley. */
 .row.pageRow .add {
   width: 24px;
   height: 24px;
@@ -128,8 +125,7 @@
 }
 
 /* A reaction's tip: the emoji on a small light tile over who reacted, both
-   centered, 12px/500 (seen 2026-11-06: a 23×20 white tile, round 4, 4px over
-   the line, "님이" in the secondary color). */
+   centered, 12px/500. */
 span.tip {
   display: flex;
   flex-direction: column;
@@ -160,8 +156,8 @@ span.tip {
 /* On a phone the chips are 32px high with a 14px count, a comment's add
    34×32 with an 18px smiley; a page's own add and check are the smiley 22
    and the check 18 in their 24px rounds, the smiley on its 24px line's
-   baseline, 3px over the check's middle (Notion's at 411px, seen
-   2026-11-14: chip 32 high, smiley 1 under its top, check 4). */
+   baseline, 3px over the check's middle (at 411px: chip 32 high, smiley 1
+   under its top, check 4). */
 :global(body[data-phone="true"]) .row .chip {
   height: 32px;
   font-size: 14px;

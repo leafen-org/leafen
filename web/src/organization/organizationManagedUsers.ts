@@ -17,16 +17,19 @@ export type ManagedUser = {
   /** Milliseconds; 0 when never signed in. */
   lastActiveAt: number;
   twoStep: boolean;
+  /** Suspended by a connection — the reader's, another, or one taken away. */
   suspended: boolean;
   /** Milliseconds; when the person's scheduled deletion happens, or 0. */
   deletionDueAt: number;
+  /** Suspended or to be deleted by no connection the reader holds: the server's administrators lift it. */
+  heldElsewhere: boolean;
 };
 
 /** What deleting a managed user does to their workspaces, or why it can't. */
 export type ManagedUserDeletionPreview = {
   transferred: Array<{ id: string; name: string }>;
   deleted: Array<{ id: string; name: string }>;
-  blocker: "none" | "last_administrator" | "shared_organization";
+  blocker: "none" | "last_administrator" | "server_owner" | "shared_organization";
 };
 
 export type ManagedUserFilter = {
@@ -53,8 +56,12 @@ export type ManagedUserList = ManagedUserWindow & {
 /** A window of the workspace filter's choices whose name holds the query. */
 export type ManagedUserWorkspaceChoices = { items: ManagedUserWorkspace[]; nextCursor?: string };
 
-function usersPath(organizationId: string) {
-  return `/organizations/${encodeURIComponent(organizationId)}/managed-users`;
+// The managed people are the server's (internal/app/sso_connections.go):
+// its administrators reach every connection's, a connection's
+// administrators their own; the organization the settings are open in
+// names none of them.
+function usersPath(_organizationId: string) {
+  return "/admin/sso/managed-users";
 }
 
 function userPath(organizationId: string, userId: string) {

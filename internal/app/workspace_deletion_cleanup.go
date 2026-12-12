@@ -22,7 +22,7 @@ func advanceWorkspaceDeletion(
 	app core.App,
 	jobID string,
 ) (storedWorkspaceDeletionJob, error) {
-	if err := validateWorkspaceDeletionDirectAuthorityInventory(app); err != nil {
+	if err := checkWorkspaceDeletionInventory(app); err != nil {
 		return storedWorkspaceDeletionJob{}, err
 	}
 	for step := 0; step < maxWorkspaceDeletionStepsPerRequest; step++ {

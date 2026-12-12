@@ -1,10 +1,7 @@
-// The colours a phone app's system bars take around the page, as Notion's
-// Android app's bars follow each of its screens (seen 2026-12-06 on a Galaxy
-// A90, light and dark, two cold starts each: a page's bars white, #191919 in
-// dark; over it the "작업" sheet's shade dims the status bar — #cccccc light,
-// #050505 dark — while the navigation bar stays the page's, under a sheet of
-// #f9f8f7 or #202020; its home seen once: #f9f8f7 above, #ffffff below, and
-// #202020 and #191919 in dark). So the status bar takes the colour seen at
+// The colours a phone app's system bars take around the page, following each
+// screen so the bars read as part of it (a page's bars its ground; over it
+// the "작업" sheet's shade dims the status bar while the navigation bar stays
+// the page's, under the sheet). So the status bar takes the colour seen at
 // the window's top, a shade over it included, and the navigation bar the
 // screen's own colour at its foot, under any sheet or menu laid over part of
 // it — a layer laid over the whole window is a screen of its own.

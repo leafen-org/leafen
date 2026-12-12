@@ -13,9 +13,8 @@ type IconType = NonNullable<GraphDataSource["iconType"]>;
  * Where a database block's name box opens: 4 above the foot of its title row
  * and 42 before its start, its field starting where the title does — or, for
  * a view block with no title row (databaseViewBlock), over its tabs at the
- * handle, 42 before the block — as Notion's dashboard's (seen 2026-11-09) and
- * an inline or linked database's (seen 2026-11-28 in Chrome in two tabs at
- * two times: 380×36 from 42 before the title, 4 above its row's foot).
+ * handle, 42 before the block — for a dashboard and an inline or
+ * linked database alike.
  */
 export function viewBlockNameAt(blockLeft: number, tabsBottom: number, margin: number) {
   return { top: tabsBottom - 4, left: Math.max(margin, blockLeft - 42) };
@@ -24,10 +23,9 @@ export function viewBlockNameAt(blockLeft: number, tabsBottom: number, margin: n
 /**
  * Where a view block's icon picker opens, given its name box's place: its
  * middle under the block's handle, which stands where the box starts and is
- * 18 wide, and its top at the handle's foot, 4 above the box, as Notion's
- * dashboard's (seen 2026-11-09 at 1054×715: the handle 332–350 × 268–292,
- * the picker 408 wide from 137, 292 down). The picker opens 4 under its
- * place and is kept inside the window (AnchoredIconPicker).
+ * 18 wide, and its top at the handle's foot, 4 above the box. The picker
+ * opens 4 under its place and is kept inside the window
+ * (AnchoredIconPicker).
  */
 function viewBlockIconAnchor(at: { top: number; left: number }) {
   const width = Math.min(PICKER_WIDTH, window.innerWidth - 2 * POPOVER_MARGIN);
@@ -35,11 +33,11 @@ function viewBlockIconAnchor(at: { top: number; left: number }) {
 }
 
 /**
- * A database block's name box: its source's name for an inline database's
- * "이름 바꾸기", and a view block's own name and icon, edited over its tabs
- * with its name row left hidden, as Notion's dashboard and waiting link (seen
- * 2026-11-09): "이름 바꾸기" opens the small box, "제목 없음" while it has no
- * name, and "아이콘 편집" the icon picker under the block's handle.
+ * A database block's name box: its source's name for an inline database's "이름
+ * 바꾸기", and a view block's own name and icon, edited over its tabs with its
+ * name row left hidden, a dashboard's and a waiting link's: "이름 바꾸기"
+ * opens the small box, "제목 없음" while it has no name, and "아이콘 편집" the icon
+ * picker under the block's handle.
  */
 export function ViewBlockNameEditor({ editing, at, blockId, workspaceId, uploadPageId, title, titleSpans, icon, iconType, onTitleChange, onIconChange, onClose }: {
   editing: "rename" | "icon";

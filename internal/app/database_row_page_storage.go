@@ -279,11 +279,15 @@ func databaseRowPageRelatedPages(ctx context.Context, app core.App, principalID 
 			if err != nil {
 				return nil, err
 			}
-			// Named with its database, as its database's read names its rows.
+			// Named with its database, as its database's read names its rows, and
+			// drawn as they are: an empty document while its body holds nothing.
 			page := databaseRowPageRelatedPageWire{
 				ID: authority.RowID, DataSourceID: authority.DataSourceID,
 				Title: rowTitleAsRead(app, principalID, authority.RowID, databaseRowPageTitle(app, authority.RowID)),
 				Icon:  authority.Icon, IconType: authority.IconType,
+			}
+			if page.HasContent, err = rowPageBodyHolds(app, authority.OwnerID, authority.RowID); err != nil {
+				return nil, err
 			}
 			// A related row is called after its database's default template, as the row is.
 			if !authority.Template {
@@ -295,6 +299,17 @@ func databaseRowPageRelatedPages(ctx context.Context, app core.App, principalID 
 		}
 	}
 	return related, nil
+}
+
+// rowPageBodyHolds says whether a database page's body holds any block, as
+// its database's rows say it (graphRowPayloadColumn's hasContent).
+func rowPageBodyHolds(app core.App, owner, rowID string) (bool, error) {
+	var holds bool
+	err := app.DB().NewQuery(`SELECT EXISTS (
+		SELECT 1 FROM {{leafen_blocks}} [[content_block]] INDEXED BY [[idx_leafen_blocks_page_order]]
+		WHERE [[content_block]].[[owner]] = {:owner} AND [[content_block]].[[page_id]] = {:rowId}
+	)`).Bind(dbx.Params{"owner": owner, "rowId": rowID}).Row(&holds)
+	return holds, err
 }
 
 // databaseRowPageTime is a database page's time as its database's rows

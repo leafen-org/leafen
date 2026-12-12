@@ -1,4 +1,4 @@
-/* "↗" 4px in, its name 4px after, as Notion's (seen 2026-10-11). */
+/* "↗" 4px in, its name 4px after. */
 .linked {
   display: inline-flex;
   align-items: center;
@@ -26,8 +26,7 @@
 
 /* A source's icon in a 24px box — its 22px slot 1px before the box's start
    and 1px down (DatabaseTitleIcon .inlineTitle) — with a 16px "↗" over its
-   lower right corner, 10px in from its top and left (Notion's, seen
-   2026-11-08). */
+   lower right corner, 10px in from its top and left. */
 .icon {
   position: relative;
   flex: 0 0 auto;

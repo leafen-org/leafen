@@ -7,8 +7,8 @@ const chosenAtomsKey = new PluginKey<boolean>("nativeTiptapChosenAtoms");
 /**
  * Marks the atoms a text selection passes over (mentions, inline equations)
  * with `data-in-selection`, so they show the selection's highlight, which the
- * browser paints in no part that isn't written in, as Notion's do (seen
- * 2026-11-07: Shift+← over a person or page mention paints it whole).
+ * browser paints in no part that isn't written in (Shift+← over a person or
+ * page mention paints it whole).
  * Only while the editor has focus, as the browser paints the words around
  * them: an editor left keeps its selection, and a mention in it stayed
  * painted chosen once another place was written in (2026-12-02: a row page's

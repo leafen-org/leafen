@@ -14,8 +14,7 @@ function tellFavorites(pageId: string, favorite: boolean) {
  * Makes People's own page a favorite or not, and tells the favorites lists:
  * no list of pages holds it, so the sidebar's and the library's favorites
  * follow it as they follow a row's page (usePageFavorites) — at the press, a
- * new one first among them, as Notion's sidebar lists a starred People at
- * once (seen 2026-11-16), and back as it was if the server refuses.
+ * new one first among them, and back as it was if the server refuses.
  */
 export async function setPeopleDatabaseFavorite(session: Session, workspaceId: string, pageId: string, favorite: boolean, expectedRevision: number) {
   tellFavorites(pageId, favorite);

@@ -50,8 +50,8 @@ export function useBoardLanes({ props, view, snapshot, t, activeGroupProperty, c
   const subValues = subLanes?.values ?? null;
   // Split by the group's own property, a card's column says its sub-group too.
   const ownSubgroup = subgroupProperty?.id === activeGroupProperty.id;
-  // A sub-group splits the board into rows across its columns, as Notion's,
-  // in the order and with the groups its settings say.
+  // A sub-group splits the board into rows across its columns, in the order
+  // and with the groups its settings say.
   const laneMembership = (row: GraphRow) => subValues ? subValues.keysOf(row) : subgroupProperty ? boardGroupValueIds(subgroupProperty,
     valueAsRead(row, subgroupProperty, row.values[subgroupProperty.id]?.value), snapshot.groupingBounds, boardSubgroupMode(subgroup)) : [];
   const lanes = subgroupProperty && subLanes ? boardSubgroupSettings(subLanes.lanes, subgroup, boardSubgroupOrderType(subgroupProperty, snapshot.properties,
@@ -62,8 +62,7 @@ export function useBoardLanes({ props, view, snapshot, t, activeGroupProperty, c
     if (readOnly || structureLocked) { setOwnFolds(boardFoldedSubgroups(next)); return; }
     void writeView(viewConfigWithSubgroup(snapshot.view.config, boardSubgroupConfigAfterFold(subgroup, key, folded)), false);
   }
-  // "+ 신규 그룹" under the sub-groups adds what they are grouped by, as the columns' (viewGroupAddKind; Notion's, seen
-  // 2026-11-12: a title's, text's, URL's, person's or related page's too, not a status's or first letters'), shown though empty.
+  // "+ 신규 그룹" under the sub-groups adds what they are grouped by, as the columns' (viewGroupAddKind), shown though empty.
   const laneOptions = subgroupProperty?.type === "select" || subgroupProperty?.type === "multi_select" ? (subgroupProperty.config?.options ?? []) as BoardOption[] : null;
   const laneAdd = addsGroups && subgroupProperty ? viewGroupAddKind(subgroupProperty, subgroup) : undefined;
   const laneKeyOf = (value: string) => laneAdd === "person" || laneAdd === "option" || !laneAdd ? value : viewGroupAddedKey(laneAdd, value);
@@ -76,10 +75,10 @@ export function useBoardLanes({ props, view, snapshot, t, activeGroupProperty, c
       .then(() => keepLane(option.id));
   }
   // A sub-group's "⋯" menu does to it what a column's does: its settings,
-  // its count (hidden until shown, as Notion's were), hiding it, its cards
-  // to the trash, and an option's color (Notion's, seen 2026-11-04).
+  // its count (hidden until shown), hiding it, its cards to the trash, and
+  // an option's color.
   const laneCounts = new Set(Array.isArray(subgroup.shownGroupCounts) ? subgroup.shownGroupCounts.map(String) : []);
-  // An option's group offers its colors under "색", a select's or multi-select's; a status's doesn't (Notion's, seen 2026-11-06).
+  // An option's group offers its colors under "색", a select's or multi-select's; a status's doesn't.
   const laneColors = subgroupProperty && !subValues && ["select", "multi_select"].includes(subgroupProperty.type)
     ? (subgroupProperty.config?.options ?? []) as BoardOption[] : null;
   function writeSubgroup(next: Record<string, unknown>) {

@@ -14,10 +14,8 @@ import styles from "./DatabaseStartPanel.module.css";
 
 /**
  * "기존 데이터 소스", each by its mark and where it sits (DataSourceListRow), a few before "자세히 표시",
- * which shows `most` and stops there, searched or not — a waiting view's "새
- * 데이터베이스" and a new chart's alike (Notion's, seen 2026-11-18 twice from
- * "/차트": three, then five, no search of its own; the sources past them are
- * found under "기존 데이터 소스 연결하기", SourceList).
+ * which shows `most` and stops there, searched or not — a waiting view's "새 데이터베이스" and a new
+ * chart's alike.
  */
 export function ExistingSources({ query, first, most, busy, failed, load, own, foot, onChoose, onShown }: {
   query: string; first: number; busy: boolean; failed: boolean; own: string;
@@ -40,7 +38,7 @@ export function ExistingSources({ query, first, most, busy, failed, load, own, f
   const [all, setAll] = useState(false);
   const pages = useProductPages()?.pages;
   const pagesById = pagesByIdOf(pages ?? []);
-  // Searched, it still shows three, then five (Notion's, seen 2026-11-11).
+  // Searched, it still shows three, then five.
   const shown = all ? sources : sources.slice(0, first);
   const more = shown.length < sources.length;
   const found = sources.length > 0;
@@ -60,12 +58,10 @@ export function ExistingSources({ query, first, most, busy, failed, load, own, f
 }
 
 /**
- * What the search a database opened alone starts with finds, as Notion's
- * (seen 2026-11-17 at 1440, dark, on its own page): "기존 데이터 소스" with
- * three before "자세히 표시", then in a band of the menu's ground, 4px
+ * What the search a database opened alone starts with finds: "기존 데이터 소스"
+ * with three before "자세히 표시", then in a band of the menu's ground, 4px
  * under them or 8px under the search where none is found, "+ 새 '〈search〉'
- * 데이터 소스" and "CSV 가져오기" (Notion draws "{name}" there, its own slip;
- * the search is drawn here).
+ * 데이터 소스" and "CSV 가져오기", the search drawn in its place.
  */
 export function StartSearchFound({ query, name, busy, failed, load, own, lit, onShown, onChoose, onNamed, onCsv }: {
   query: string; name: string; busy: boolean; failed: boolean; own: string;

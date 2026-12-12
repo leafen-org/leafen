@@ -1,0 +1,20 @@
+/* A phone page's ‹: a 40×44 box from the bar's start, its 20px chevron in
+   the text color 33px from the screen's start to its middle, under the thumb
+   where a phone app keeps its way back, and no gray cell under a tap; the
+   name a scrolled page shows starts 6px after it. A database row's page,
+   opened as its own page, starts its bar the same way. */
+:global(body[data-phone="true"]) .back[data-topbar-phone-back] {
+  justify-content: flex-start;
+  width: 40px;
+  height: 44px;
+  padding-inline-start: 19.5px;
+  margin-inline-end: 2px; /* with the bar's 4px gap */
+  color: var(--text-default);
+}
+:global(body[data-phone="true"]) .back[data-topbar-phone-back]:not(:focus-visible) {
+  background: transparent;
+}
+:global(body[data-phone="true"]) .back[data-topbar-phone-back] svg {
+  width: 20px;
+  height: 20px;
+}

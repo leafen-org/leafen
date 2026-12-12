@@ -20,13 +20,13 @@ import { HtmlFrameView } from "./HtmlFrameView";
 import { PhoneEmbedCard, usePhoneEmbedForm } from "./PhoneEmbedCard";
 import { useHtmlFrame } from "./useHtmlFrame";
 
-// User HTML (docs/app-platform.md 14). An empty "HTML" block is
-// Notion's gray row; pressed, it opens a window to choose or drop an HTML
-// file (Notion's AI generation stays outside "no AI in the editor").
+// User HTML (docs/app-platform.md 14). An empty "HTML" block is a gray row;
+// pressed, it opens a window to choose or drop an HTML file (no AI
+// generation: there is no AI in the editor).
 // An uploaded HTML file is drawn under its name, marked as user HTML, in a
 // frame with no origin that the server opens with a ticket: no bridge and
-// none of Leafen's data, so its own scripts may run. It stands as Notion's
-// (measured 2026-11-30 at 1440): a document embed's head ("전체화면으로 열기"
+// none of Leafen's data, so its own scripts may run. It stands as a
+// document embed does: its head ("전체화면으로 열기"
 // and "더 보기") and rounded frame, 500px high until sized, the page 16px in
 // from its sides, its corners and foot to size it; until its "상호 작용" is
 // pressed it takes no press or wheel, as a document's. A phone shows it as a
@@ -46,7 +46,7 @@ export function HtmlEmbedEmpty({ adapter, block }: { adapter: NativeEditorGraphA
 
   if (adapter.readOnly) return <BlockEmptyRow name="html" icon={<OpenInNew size="regular" />} label={blockItemText("htmlEmbed.title")} />;
   // The empty media blocks' row and window (BlockEmptyPopover); made from the
-  // "/" menu, it opens on its upload choice, as Notion's file blocks do.
+  // "/" menu, it opens on its upload choice, as the file blocks do.
   return (
     <BlockEmptyPopover blockId={block.id} name="html" icon={<OpenInNew size="regular" />} label={blockItemText("htmlEmbed.title")}
       width={540} tabs={[{ id: "upload", label: blockItemText("htmlEmbed.tab") }]} phoneTitle={blockItemText("htmlEmbed.phoneTitle")} phoneHalf

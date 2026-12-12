@@ -8,9 +8,9 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // under it (pageTrashWalkSQL), and their list has no page above it to tell
 // it by (outOfTrashIn in the web app), so the page says so itself, with when
 // the page holding it went there — its mentions read "휴지통에 있음" and the
-// sidebar leaves it out, as for anyone who reads the page above it (Notion,
-// seen 2026-11-24 in two tabs: a mention of a page, a database, a database
-// page or a data source under a page in the trash is marked as one in it).
+// sidebar leaves it out, as for anyone who reads the page above it (a
+// mention of a page, a database, a database page or a data source under a
+// page in the trash is marked as one in it).
 // A page whose page above it they open is told by that page, as before.
 func markSharedPagesUnderUnseenTrash(app core.App, readerID string, rows []storedBootstrapPage) error {
 	ids := []string{}

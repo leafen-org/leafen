@@ -10,19 +10,13 @@ const ITEM_OWN_CONTROL = "[data-row-card-tools] button, [data-card-own-control]"
  * card's tools; a table's row by its title cell. Escape leaves it ringed, the
  * keys leading (a "⋯" with its tip), a press outside unringed, the item still
  * chosen (viewChoiceSteps.ts keepsViewChoice); ↑ ↓ then move the choice and
- * leave the focus there (cardSelection.tsx). As Notion's with its window in
- * front (seen 2026-12-07 in Edge on Windows at 1280, dark, in two tabs at
- * different times, judged after the action by the screen, one letter and ↓:
- * every view's right press and a card's "⋯", closed by Escape or a press
- * outside); a Chrome tab whose window was not in front left a board's card
- * and a timeline's bar unchosen and the focus on the page. Any other control
+ * leave the focus there (cardSelection.tsx) — every view's right press and a
+ * card's "⋯" alike, closed by Escape or a press outside. Any other control
  * of an item leaves it on the page (overlayLayer.ts focusGoesToPage).
  * A chosen row's title cell is that row's control too, as the focus ⌘/
- * opened the row's menu from (useRowContextMenu): Notion's gives it back held
- * for the row, ringed after Escape, the row still chosen, a letter landing
- * nowhere (seen 2026-11-25 in Chrome at 1440, dark, in two tabs at different
- * times, judged after the key by the screen and one letter; closed by a press
- * outside, unringed, once).
+ * opened the row's menu from (useRowContextMenu): it is given back held for
+ * the row, ringed after Escape, the row still chosen, a letter landing
+ * nowhere (closed by a press outside, unringed).
  */
 export function chosenItemControl(opener: Element | null | undefined): HTMLElement | null {
   if (!(opener instanceof HTMLElement)) return null;
@@ -39,12 +33,10 @@ export function chosenItemControl(opener: Element | null | undefined): HTMLEleme
  * cell (data-row-focus, rowHoldsCellFocus): drawn with no chosen edge, only
  * the keyboard's ring while the keys lead, a letter landing nowhere, ↑ ↓
  * moving the rows' choice with the focus and its ring staying, Escape letting
- * the rows go, and Enter writing that row's title, the rows let go, as
- * Notion's title cell held so (seen 2026-11-24 at 1685 in Chrome, dark, dpr
- * 1, in two tabs at different times each, judged after the action by the
- * screen and one key: after Escape and after a press on the page's margin).
- * Given back after a press, it is the press's, ringless, whatever keys led or
- * were typed into the menu (focusForLastPress, seen 2026-11-25). A press on
+ * the rows go, and Enter writing that row's title, the rows let go (after
+ * Escape and after a press on the page's margin alike). Given back after a
+ * press, it is the press's, ringless, whatever keys led or were typed into
+ * the menu (focusForLastPress). A press on
  * the cell chooses it as any press does.
  */
 export function focusChosenItem(opener: HTMLElement, options?: FocusOptions) {

@@ -321,6 +321,7 @@
   color: var(--accent-blue-text);
   font-size: 13px;
   font-weight: 600;
+  line-height: round(1.5em, 1px); /* whole pixels, its words in the middle (ButtonLine.module.css) */
   white-space: nowrap;
 }
 
@@ -330,9 +331,7 @@
   outline: none;
 }
 
-.primaryButton:focus-visible {
-  box-shadow: var(--keyboard-focus-ring);
-}
+.primaryButton:focus-visible { box-shadow: var(--keyboard-focus-ring); }
 
 .primaryButton:disabled {
   cursor: default;
@@ -341,9 +340,7 @@
 
 /* A block is one settings item, no box or line around it (2026-11-05: the
    server's pages stood apart from the rest of 설정): its words, its fields or
-   buttons and a note under them stand 12px apart, as Notion's settings item
-   holds its parts (seen 2026-11-20: 워크스페이스 이름's and 허용된 도메인's
-   description 12 over the box, 페이지 조회's row 12 over 자세히 알아보기); a
+   buttons and a note under them stand 12px apart; a
    part in it keeps no room of its own under it (2026-11-20: 예비 서버's and
    옮기기's note stood 28 under the code). */
 .emailProviderBlock {

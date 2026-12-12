@@ -11,8 +11,8 @@ import (
 
 // A database goes by one name wherever it is named apart from its own block
 // — a mention of it, a link to it, a mention's card, the API's and MCP's
-// words for a mention — as Notion's does (seen 2026-11-18, mentions and
-// links on the screen and through the API): a full-page database by its
+// words for a mention, on the screen and through the API: a full-page
+// database by its
 // page's title (full_page_database_name.go), a linked one on a page of its
 // own too, as its page, path and window call it, an inline one of two or more
 // sources of its own by the name it keeps (inline_database_own_name.go),
@@ -24,19 +24,18 @@ import (
 // fetch heads an inline one of several by that name too, its rows' ancestor
 // line and path, its tag on its page and the trash tools' answers
 // (databaseOwnName, mcpDatabaseOfSeveralTitle), in the trash or out of it,
-// as the API's title (seen 2026-11-09: Notion's fetch names a database of
-// two sources by its own title); one deleted from its page by the name it
+// as the API's title; one deleted from its page by the name it
 // went by there (deleted_database_name.go); the API's title of it and of
 // its child_database block (notion_database_api_name.go). databaseNameFrom
 // alone decides, and databaseNamingSources which of its sources count: on
 // the screen a source it shows from another database counts as one of its
-// own does, while its API names it by its own alone (seen 2026-11-25 in
-// Chrome: an inline database of one source of its own and one it links
-// opened alone titled "C 및 X 보기", its window and path the same, a mention
-// of it the same and, named, by its name, while the API's database title,
-// its child_database block and a mention's words read "C", its data_sources
-// listing C alone; one of two of its own and one linked "A, B, X 보기" on
-// the screen, "A and B" through the API).
+// own does, while its API names it by its own alone: an inline database
+// of one source of its own and one it links opened alone is titled "C 및 X
+// 보기", its window, path and a mention of it the same and, named, by its
+// name, while the API's database title, its child_database block and a
+// mention's words read "C", its data_sources listing C alone; one of two of
+// its own and one linked reads "A, B, X 보기" on the screen, "A and B"
+// through the API.
 
 // databaseContainerName is a database's name as written: Title with the
 // spans that spell it (none for a page's title, which its page reads), and,
@@ -93,7 +92,7 @@ func databaseNameFrom(
 	// Its page's title names a full-page one, but its API's of one source of
 	// its own by that one's, which its page's title keeps apart from while it
 	// shows one from another database beside it (full_page_database_name.go:
-	// seen 2026-11-25, the page "F" and its API title and child_database "F2").
+	// the page "F" and its API title and child_database "F2").
 	ownOne := naming == databaseNamingAPI && kind == databaseContainerKindSource && len(own) == 1
 	switch {
 	case fullPage && !ownOne:
@@ -117,15 +116,13 @@ func databaseNameFrom(
 // title and child_database block, MCP, its path, the sidebar, search: its
 // own but those sent to the trash with their views (gone), or all its own
 // when every one was, and those it shows from other databases (linked),
-// which its API leaves out before (databaseNameFrom), as Notion's lists
-// them in its data_sources. Notion's leaves a source so sent out of its
-// database's name and of its path (seen 2026-11-11 and 2026-11-19,
-// full_page_database_name.go); the screen's app counts them alike
+// which its API leaves out before (databaseNameFrom) and lists in its
+// data_sources. A source so sent stays out of its database's name and of
+// its path (full_page_database_name.go); the screen's app counts them alike
 // (nativeDataSourceManagement.ts databaseNamingSourceIds). Its order is its
 // own first and those it links after, whatever order they came in, as its
-// block writes their positions (projectDatabaseContainerBlock) and Notion's
-// lists them (seen 2026-11-25 in Chrome, two tabs: "A", "X" linked, then "B"
-// of its own — "A, B, X 보기" while its tabs read A, X, B).
+// block writes their positions (projectDatabaseContainerBlock): "A", "X"
+// linked, then "B" of its own read "A, B, X 보기" while its tabs read A, X, B.
 func databaseNamingSources[T any](sources []T, gone, linked func(T) bool) []T {
 	ownKept := false
 	for _, source := range sources {
@@ -249,7 +246,7 @@ func databaseContainerNamesAsRead(
 	return titles, sources, nil
 }
 
-// databaseContainerTitle is a database's name as Notion's API writes a
+// databaseContainerTitle is a database's name as the Notion-compatible API writes a
 // mention of it (databaseContainerAPINames), by its own sources alone: one
 // without a name of several by their names listed in English, "New data
 // source" for an unnamed one; a database whose block left its page, which

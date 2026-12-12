@@ -9,7 +9,7 @@ import { pagesByIdOf } from "@/lib/pageIndex";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import { PendingCheckbox } from "@/components/PendingCheckbox";
-import { InternalConnectionPagesPicker } from "./InternalConnectionPagesPicker";
+import { ConnectionPagesAccessDialog } from "./ConnectionPagesAccessDialog";
 import styles from "./DeveloperTools.module.css";
 import own from "./InternalConnection.module.css";
 import token from "./McpToken.module.css";
@@ -23,7 +23,7 @@ function Check({ on, of, label, onChange, mark }: { on: number; of: number; labe
 }
 
 /**
- * A tool's name as Notion's token page shows it (seen 2026-11-10): its MCP
+ * A tool's name: its MCP
  * name without "notion-", "_" for "-" — notion-get-self is get_self — and
  * Leafen's own leafen_* as they are. Its line saying what it does is keyed
  * by this name.
@@ -31,10 +31,10 @@ function Check({ on, of, label, onChange, mark }: { on: number; of: number; labe
 const shownToolName = (name: string) => name.replace(/^notion-/u, "").replaceAll("-", "_");
 
 /**
- * "도구", as Notion's (seen 2026-11-09): "모든 도구" with "도구 N/M개", then
+ * "도구": "모든 도구" with "도구 N/M개", then
  * a grey row for each of its six groups that opens on its tools, each a box,
  * its name in bold and under it a grey line, in the screen's language, saying
- * what it does (seen 2026-11-10). A tool turned off is not offered to the
+ * what it does. A tool turned off is not offered to the
  * agent; the scope the token holds on the API follows what is left on
  * (mcp_token_tools.go).
  */
@@ -93,12 +93,12 @@ export function McpTokenTools({ settings, onChange }: { settings: McpTokenSettin
 }
 
 /**
- * "콘텐츠 사용 권한", as Notion's (seen 2026-11-09): what the token reaches,
+ * "콘텐츠 사용 권한": what the token reaches,
  * "편집 권한" to choose pages, and who may change that — with "모든 페이지"
  * at its top, on for a new token:
  * every page its person reads, later ones too. Off, or once a page is
  * chosen, it reaches the chosen pages and those under them, none chosen
- * reaching no page, as Notion's "페이지 사용 권한 없음".
+ * reaching no page.
  */
 export function McpTokenAccess({ session, settings, onSettings, onError }: {
   session: Session; settings: McpTokenSettings; onSettings(settings: McpTokenSettings): void; onError(message: string): void;
@@ -117,8 +117,6 @@ export function McpTokenAccess({ session, settings, onSettings, onError }: {
       throw failure;
     }
   }
-  const toggle = (pageId: string, connect: boolean) =>
-    reach({ allPages: false, pageIds: connect ? [...chosen, pageId] : chosen.filter((id) => id !== pageId) });
   return (
     <section className={styles.card} data-mcp-token-card="access">
       <div className={own.cardHead}>
@@ -161,9 +159,9 @@ export function McpTokenAccess({ session, settings, onSettings, onError }: {
           <small>{t("developerTools.mcpToken.managersOwnerNote")}</small>
         </span>
       </div>
-      {editing ? <InternalConnectionPagesPicker session={session} toggle={toggle} chosen={new Set(chosen)}
-        workspaceId={settings.workspaces[0]?.id} failedText={t("developerTools.mcpToken.pagesFailed")}
-        onChanged={() => undefined} onClose={() => setEditing(false)} /> : null}
+      {editing && settings.workspaces[0] ? <ConnectionPagesAccessDialog session={session} chosen={new Set(chosen)}
+        workspaceId={settings.workspaces[0].id} failedText={t("developerTools.mcpToken.pagesFailed")}
+        applyAll={(pageIds) => reach({ allPages: false, pageIds })} onChanged={() => undefined} onClose={() => setEditing(false)} /> : null}
     </section>
   );
 }

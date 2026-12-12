@@ -6,9 +6,9 @@ import { readsOtherRows } from "./otherRowsRead";
 /**
  * What a view's memoized items (a gallery's cards, a timeline's bars) share:
  * one item is drawn again when what it shows changed, not for each drawing of
- * its view. A gallery's state or a row made drew every card again, some
- * 1,900 parts for 34 cards, three times inside one ⌘D (2026-11-15, NAS +
- * CPU ×2); a timeline's every bar for one row's value.
+ * its view. A gallery's state or a row made drew every card again, some 1,900
+ * parts for 34 cards, three times inside one ⌘D; a timeline's every bar for
+ * one row's value.
  */
 
 /**

@@ -5,9 +5,9 @@ import type { Page } from "@/lib/types";
  * Whether a data source is in the trash as a page's graph reads it: the
  * source itself, its database keeping it there (sourceInTrash), or the page
  * holding it, itself or with a page above it (sourcePageInTrash,
- * content_graph_window.go). A list of databases leaves such a source out, as
- * Notion's do (seen 2026-11-24 twice: an automation's "페이지 편집" list
- * offered neither a source in the trash nor one whose page was there).
+ * content_graph_window.go). A list of databases leaves such a source out (an
+ * automation's "페이지 편집" list offers neither a source in the trash nor one
+ * whose page is there).
  */
 export function dataSourceInTrash(source: { sourceInTrash?: boolean; sourcePageInTrash?: boolean }): boolean {
   return source.sourceInTrash === true || source.sourcePageInTrash === true;

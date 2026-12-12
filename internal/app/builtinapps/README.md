@@ -5,7 +5,7 @@ The executable vouches for their bytes, so they are trusted as "builtin". None
 is installed at first: an administrator turns them on from "Browse apps", on a
 closed network too. A build without the app platform (`leafen_noapps`) leaves
 this folder out. Leafen's other apps — the Office Editor, Drive, Mail,
-Approvals, Daily Briefing, Vault and Team Quiz — aren't built in: they ship
+Approvals, Daily Briefing and Team Quiz — aren't built in: they ship
 through Leafen's app catalog (`catalog-apps/README.md`).
 
 - Each folder here holds one app's package files exactly as a `.leafenapp`

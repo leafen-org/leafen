@@ -5,3 +5,8 @@
   font-size: 12px;
   line-height: 1.4;
 }
+
+/* "이 양식 임베드": the code's screen takes the window's whole width, its head's line from side to side. */
+.embed > [data-site-screen] {
+  margin: -4px;
+}

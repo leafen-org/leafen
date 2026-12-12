@@ -1,13 +1,11 @@
 "use client";
 
-import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { triggerBrowserLinkDownload } from "@/lib/browserFileDownload";
 import { useOverlayLayer } from "@/lib/overlayLayer";
-import { CollapseIcon, DownloadCircleIcon, type GlyphFrame } from "@/icons/leafen";
-import { DividerIcon, Plus } from "./icons";
-import { keepRightPress } from "@/lib/desktopTextMenu";
+import { CollapseIcon, DownloadCircleIcon, type GlyphFrame, ZoomInIcon, ZoomOutIcon } from "@/icons/leafen";
 import styles from "./ImagePreviewDialog.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { CoverCredit } from "./page/CoverCredit";
@@ -22,13 +20,12 @@ import {
   zoomedIn, zoomedOut,
 } from "./imagePreviewZoom";
 
-// Where Notion paints its bar's marks in their 20px boxes (its dashLong,
-// arrowInCircleDown and arrowCollapse, measured 2026-11-15 at 1440): a dash
-// 10.6 by 1, a circle 15.3 across, the way out 13.5 across. Its "+" is
-// Leafen's already (12.8).
-const ZOOM_OUT_MARK: GlyphFrame = { drawn: [2.5, 9.375, 15, 1.25], notion: [4.71, 9.5, 10.59, 1] };
-const DOWNLOAD_MARK: GlyphFrame = { drawn: [1.875, 1.875, 16.25, 16.25], notion: [2.37, 2.37, 15.26, 15.26] };
-const CLOSE_MARK: GlyphFrame = { drawn: [3.125, 3.125, 13.75, 13.75], notion: [3.24, 3.24, 13.53, 13.53] };
+// Where the bar's marks lie in their 20px boxes: the zoom's magnifiers 15.25
+// across, a little up from the middle (their glass over their handle), the
+// download's circle 15.3 across and the way out 13.5 across.
+const MAGNIFIER_MARK: GlyphFrame = { drawn: [1.858, 1.858, 16.267, 16.267], target: [2.38, 2.625, 15.25, 15.25] };
+const DOWNLOAD_MARK: GlyphFrame = { drawn: [1.875, 1.875, 16.25, 16.25], target: [2.37, 2.37, 15.26, 15.26] };
+const CLOSE_MARK: GlyphFrame = { drawn: [3.125, 3.125, 13.75, 13.75], target: [3.24, 3.24, 13.53, 13.53] };
 
 export function ImagePreviewDialog({
   src,
@@ -46,6 +43,8 @@ export function ImagePreviewDialog({
   square = false,
   downloads = true,
   steps,
+  picture,
+  shape,
   onClose,
   onDownload,
 }: {
@@ -53,7 +52,7 @@ export function ImagePreviewDialog({
   alt: string;
   label: string;
   closeLabel: string;
-  /** Notion's view has no way to open the original (seen 2026-11-05); kept for callers. */
+  /** The view has no way to open the original; kept for callers. */
   openLabel?: string;
   openText?: string;
   downloadLabel: string;
@@ -65,22 +64,26 @@ export function ImagePreviewDialog({
   restoreFocusOnClose?: boolean;
   /**
    * A files value's picture grows to the view, small ones too, where an
-   * image block's stays at most its own size, as Notion's two views (seen
-   * 2026-11-29: a 400px square 659 high in a files value's at 1440×723 and
-   * 402 wide at 402×714, 400 in an image block's "전체 화면" on both).
+   * image block's stays at most its own size.
    */
   fills?: boolean;
   /**
    * A comment's picture stays within a square of the view's shorter side as
-   * well as at most its own size, as Notion's comment picture view holds one
-   * whose shape it doesn't yet know (seen 2026-11-29 in Chrome at 1440×779,
-   * dpr 1: an 800×200 picture 715 wide, where an image block's shows it 800).
+   * well as at most its own size, holding one
+   * whose shape it doesn't yet know.
    */
   square?: boolean;
-  /** A picture not yet sent with its comment has no download, as Notion's (seen 2026-11-29). */
+  /** A picture not yet sent with its comment has no download. */
   downloads?: boolean;
   /** The other pictures it steps to, as a comment's (ImagePreviewSteps). */
   steps?: PictureSteps;
+  /**
+   * Drawn in place of an image at src: a diagram drawn on the page, sized
+   * by its caller, in the middle of its room.
+   */
+  picture?: ReactNode;
+  /** The room's shape (width over height) where it isn't the picture's own, as a diagram's, which has room about it. */
+  shape?: number;
   onClose: () => void;
   onOpen?: () => void;
   onDownload?: () => void;
@@ -88,7 +91,7 @@ export function ImagePreviewDialog({
   const { t } = useTranslation("blockItem");
   const backdropRef = useRef<HTMLDivElement>(null);
   const pictureRef = useRef<HTMLDivElement>(null);
-  // A phone's view is Notion's app's (ImagePreviewPhone): a head and a foot a tap hides and brings back.
+  // A phone's view (ImagePreviewPhone): a head and a foot a tap hides and brings back.
   const [phone] = useState(phoneScreen);
   const [barsHidden, setBarsHidden] = useState(false);
   const [zoom, setZoom] = useState(100);
@@ -97,8 +100,8 @@ export function ImagePreviewDialog({
   const [typedZoom, setTypedZoom] = useState<string | null>(null);
   const typed = useRef<string | null>(null);
   const zoomField = useRef<HTMLInputElement>(null);
-  // Its controls show while the pointer moves and go after it rests, as
-  // Notion's (seen 2026-11-05); a key's focus in them keeps them.
+  // Its controls show while the pointer moves and go after it rests; a key's
+  // focus in them keeps them.
   const [controlsShown, setControlsShown] = useState(false);
   const controlsTimer = useRef<number | null>(null);
   const showControls = () => {
@@ -114,10 +117,10 @@ export function ImagePreviewDialog({
   zoomNow.current = zoom;
   const panNow = useRef(pan);
   panNow.current = pan;
-  // A wheel's zoom goes between whole steps; it reads whole, as Notion's (160%).
+  // A wheel's zoom goes between whole steps; it reads whole (160%).
   const shownZoom = Math.round(zoom);
   // A new zoom from the buttons, the keys, the wheel or the field keeps the shift and drops it at 100% or under, and
-  // shows the bars, as Notion's (150% shifted, + to 200% and − back to 150% kept it, − to 100% dropped it).
+  // shows the bars (150% shifted, + to 200% and − back to 150% kept it, − to 100% dropped it).
   function zoomTo(to: number) {
     const held = heldZoom(to);
     zoomNow.current = held;
@@ -128,7 +131,7 @@ export function ImagePreviewDialog({
 
   // The picture's shape, which its room in the view takes (.picture).
   const [ratio, setRatio] = useState<number | null>(null);
-  // Another picture stepped to comes at 100%, as Notion's (seen 2026-11-29: 150% on the fifth, the fourth at 100%).
+  // Another picture stepped to comes at 100%.
   const shownSrc = useRef(src);
   useLayoutEffect(() => {
     if (shownSrc.current === src) return;
@@ -142,10 +145,10 @@ export function ImagePreviewDialog({
   usePictureStepKeys(steps);
   const stepping = Boolean(steps && steps.count > 1);
 
-  // A zoomed picture follows a drag over it at the drag's pace over the zoom, from where it was pressed, as
-  // Notion's (seen 2026-11-29 at 150%, a drag 100 right and 50 down moved it 66.67 and 33.33): the place pressed
+  // A zoomed picture follows a drag over it at the drag's pace over the zoom, from where it was pressed:
+  // the place pressed
   // over the zoom less the shift is held, and whatever the hold (heldShift) keeps off moves that place, so a drag
-  // back moves it at once. No ease while it is held down, as Notion's.
+  // back moves it at once. No ease while it is held down.
   const pressedAt = useRef<{ x: number; y: number } | null>(null);
   const dragFrom = useRef<PictureShift | null>(null);
   const [held, setHeld] = useState(false);
@@ -158,7 +161,7 @@ export function ImagePreviewDialog({
   }
   function pressPicture(x: number, y: number) {
     pressedAt.current = { x, y };
-    // A phone's drag moves it with the finger, as Notion's app.
+    // A phone's drag moves it with the finger.
     const scale = phone ? 1 : zoomNow.current / 100;
     dragFrom.current = { x: x / scale - panNow.current.x, y: y / scale - panNow.current.y };
     setHeld(true);
@@ -182,7 +185,7 @@ export function ImagePreviewDialog({
       { width: room.clientWidth, height: room.clientHeight });
   }
   // A phone's tap hides the head and foot or brings them back, and a double tap zooms about where it lands, the
-  // place under it staying there, as Notion's app (seen 2026-12-02: beside the picture too; 175%, 300%, 100%).
+  // place under it staying there.
   const phoneTap = usePhonePictureTaps({
     single: () => setBarsHidden((hidden) => !hidden),
     double: (x, y) => {
@@ -197,7 +200,7 @@ export function ImagePreviewDialog({
       }, to));
     },
   });
-  // A phone's swipe across a picture that fits steps to the next or the one before, as Notion's app.
+  // A phone's swipe across a picture that fits steps to the next or the one before.
   const swipeFrom = useRef<{ x: number; y: number } | null>(null);
   function swiped(x: number, y: number) {
     const from = swipeFrom.current;
@@ -210,9 +213,7 @@ export function ImagePreviewDialog({
     if (to >= 0 && to < steps.count) steps.go(towardEnd ? 1 : -1);
   }
 
-  // A press on the picture zooms it toward where it lands (pressedZoom, pressedShift), as Notion's (seen 2026-11-15
-  // and 2026-11-29 in two tabs: 100 → 150, 150, 200 and 50 → 100; the first press while the bars have gone zooms
-  // too, seen three times in two tabs), and shows the bars; a drag over it keeps the zoom (150 stayed).
+  // A press on the picture zooms it toward where it lands (pressedZoom, pressedShift), and shows the bars; a drag over it keeps the zoom (150 stayed).
   function pressImage(x: number, y: number) {
     const from = pressedAt.current;
     pressedAt.current = null;
@@ -225,8 +226,7 @@ export function ImagePreviewDialog({
     showControls();
   }
 
-  // The keys + and = zoom in, - and _ out, as Notion's (seen 2026-11-29; with Command or Control they stay the
-  // browser's), and a wheel over the view zooms or moves the picture (wheelZoomBy), the page under it staying still.
+  // The keys + and = zoom in, - and _ out, and a wheel over the view zooms or moves the picture (wheelZoomBy), the page under it staying still.
   useEffect(() => {
     const key = (event: KeyboardEvent) => {
       if (event.defaultPrevented || imeComposing(event) || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -257,8 +257,7 @@ export function ImagePreviewDialog({
   }, []);
 
   /**
-   * Its zoom pressed opens a field with the number chosen whole, as Notion's
-   * (seen 2026-11-15 in two tabs, at 100% too): Enter or leaving the field
+   * Its zoom pressed opens a field with the number chosen whole: Enter or leaving the field
    * takes a number typed there, held between 50% and 200% (500 is 200, 10 is
    * 50), and keeps the zoom for anything else; Escape keeps it and leaves the
    * view open.
@@ -285,8 +284,7 @@ export function ImagePreviewDialog({
   // opened over it takes the key, and the focus goes back where asked. It
   // takes no focus as it opens, and Tab moves none while it is open — the
   // focus stays off it, on the page's body, and its controls are no Tab
-  // stops — as Notion's (seen 2026-11-26 in Chrome 1440, two tabs, no script
-  // before the keys: the focus on the body as it opened and after Tab).
+  // stops.
   const { zIndex } = useOverlayLayer(true, {
     kind: "dialog", ref: backdropRef, modalOwned: () => [backdropRef.current], restoreFocus: restoreFocusOnClose, onEscape: () => onClose(),
     initialFocus: "opener",
@@ -316,8 +314,7 @@ export function ImagePreviewDialog({
       tabIndex={-1}
       // Drawn into the body but still inside its opener's React tree, a
       // press in it goes no further: a press on the shade closes the view
-      // alone, as Notion's (seen 2026-11-29 in Chrome 1440 and iPhone Safari
-      // 402) — before, it went on to the files value that opened it, whose
+      // alone — before, it went on to the files value that opened it, whose
       // list or "파일 속성" screen opened under it.
       onPointerDown={(event) => {
         event.stopPropagation();
@@ -333,11 +330,10 @@ export function ImagePreviewDialog({
       }}
       onPointerMove={showControls}
       onAuxClick={(event) => event.stopPropagation()}
-      onContextMenu={keepRightPress}
+      onContextMenu={(event) => event.stopPropagation()}
     >
       {/* Its bars, centred together over the foot: a comment's back and next first, 10 before the rest, whose
-          place stays empty with no other picture, as Notion's (seen 2026-11-29 at 1440: 56 + 10 + 160 from
-          607, and 10 + 160 from 635 alone). */}
+          place stays empty with no other picture. */}
       {phone ? <ImagePreviewPhoneBars
         title={steps && stepping ? steps.placeNote(steps.at + 1, steps.count) : t("image.place", { position: 1, count: 1 })}
         closeLabel={closeLabel} shareLabel={t("image.share")} downloadLabel={downloadLabel} onClose={onClose}
@@ -360,7 +356,7 @@ export function ImagePreviewDialog({
           disabled={zoom <= minimumZoom}
           onClick={() => zoomTo(zoomedOut(zoom))}
         >
-          <DividerIcon size="regular" frame={ZOOM_OUT_MARK} aria-hidden="true" />
+          <ZoomOutIcon size="regular" frame={MAGNIFIER_MARK} aria-hidden="true" />
         </button>
         {typedZoom === null ? (
           <button type="button" className={`${styles.control} ${styles.zoom}`} aria-label={zoomLevelLabel}
@@ -377,7 +373,7 @@ export function ImagePreviewDialog({
                 // Escape shuts the field alone, the view staying open (the overlay leaves a prevented key).
                 event.preventDefault();
                 closeZoomField(fieldEnter(event));
-                // The focus goes to the view itself, so a key typed next lands nowhere, as Notion's (its page's body).
+                // The focus goes to the view itself, so a key typed next lands nowhere (the page's body).
                 backdropRef.current?.focus();
               }} />
             <span aria-hidden="true">%</span>
@@ -391,7 +387,7 @@ export function ImagePreviewDialog({
           disabled={zoom >= maximumZoom}
           onClick={() => zoomTo(zoomedIn(zoom))}
         >
-          <Plus size="regular" aria-hidden="true" />
+          <ZoomInIcon size="regular" frame={MAGNIFIER_MARK} aria-hidden="true" />
         </button>
         {downloads ? <>
           <span className={styles.separator} aria-hidden="true" />
@@ -402,8 +398,8 @@ export function ImagePreviewDialog({
             <DownloadCircleIcon size="regular" frame={DOWNLOAD_MARK} aria-hidden="true" /></button>
         </> : null}
         <span className={styles.separator} aria-hidden="true" />
-        {/* Notion's way out is the last control; it has no × (seen 2026-11-05). Its tip is "닫기" and its key,
-            half white (seen 2026-11-29 at 1440, dpr 1, in an image block's view and a files value's). */}
+        {/* The way out is the last control, with no ×. Its tip is "닫기" and its key,
+            half white. */}
         <button type="button" className={styles.control} aria-label={closeLabel} title={t("common.close")}
           data-tip-note={t("image.closeKey")} data-tip-note-half
           data-image-preview-control="close" onClick={onClose}><CollapseIcon size="regular" frame={CLOSE_MARK} aria-hidden="true" /></button>
@@ -412,14 +408,14 @@ export function ImagePreviewDialog({
       {/* A photo from Unsplash names its photographer and Unsplash in the window's top end corner while the
           controls show (CoverCredit). */}
       <CoverCredit cover={src} place="top" shown={controlsShown} />
-      {/* The picture's room, as Notion's (seen 2026-11-29 at 1440, dpr 1, in two tabs): the view's room
+      {/* The picture's room: the view's room
           at the picture's shape — square for a comment's, whose shape it holds unknown — which the picture
           fills or stands in the middle of, at most its own size; a press anywhere in it zooms as on the
           picture, and only one beside it closes the view. It zooms whole, and its pointer says what a press
           does: zoom-in at 100% and under, zoom-out over it. A pointer shortcut: the zoom buttons are the
           keyboard's way. */}
       {/* eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events */}
-      {src ? <div
+      {src || picture ? <div
         ref={pictureRef}
         className={styles.picture}
         data-image-preview-picture
@@ -427,7 +423,7 @@ export function ImagePreviewDialog({
         data-held={held ? "true" : undefined}
         style={{
           transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom / 100})`,
-          "--picture-ratio": square ? 1 : ratio ?? 1,
+          "--picture-ratio": square ? 1 : shape ?? ratio ?? 1,
         } as CSSProperties}
         onPointerDown={(event) => {
           if (event.button !== 0) return;
@@ -439,7 +435,7 @@ export function ImagePreviewDialog({
         onPointerCancel={letGo}
         onClick={(event) => pressImage(event.clientX, event.clientY)}
       >
-        <img
+        {picture ?? <img
           className={styles.image}
           src={src}
           alt={alt}
@@ -450,7 +446,7 @@ export function ImagePreviewDialog({
             if (naturalWidth > 0 && naturalHeight > 0) setRatio(naturalWidth / naturalHeight);
           }}
           draggable={false}
-        />
+        />}
       </div> : null}
     </div>
   );

@@ -11,15 +11,6 @@
     "nextWeek": "Следующая неделя",
     "nextMonth": "Следующий месяц"
   },
-  "weekdays": {
-    "sun": "Вс",
-    "mon": "Пн",
-    "tue": "Вт",
-    "wed": "Ср",
-    "thu": "Чт",
-    "fri": "Пт",
-    "sat": "Сб"
-  },
   "gridAriaLabel": "Календарь «{{title}}»",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} элемент",

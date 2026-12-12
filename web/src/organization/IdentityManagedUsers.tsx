@@ -10,9 +10,7 @@ import {
   type ManagedUserList,
 } from "./organizationManagedUsers";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
-import type { Session } from "@/types";
 import table from "@/components/settings/DeveloperSettings.module.css";
-import { ManagedUserPolicies } from "./ManagedUserPolicies";
 import { ManagedUserProfile } from "./ManagedUserProfile";
 import { ManagedUsersWorkspaceFilter } from "./ManagedUsersWorkspaceFilter";
 import styles from "@/components/settings/SettingsItemRows.module.css";
@@ -20,10 +18,14 @@ import { styles as settingsStyles } from "@/components/settings/workspaceSetting
 import { ListNotice } from "@/components/settings/SettingsRowNotice";
 import { activeDateLocale } from "@/lib/i18n";
 import { AppSelect } from "@/components/AppSelect";
+import { GuideSettingsRow } from "@/components/GuideHelp";
+import type { OrganizationManagedUsersProps } from "@/lib/organizationModule";
+import { ArrowUpRightIcon } from "@/icons/leafen";
+import { useServerSignInReach } from "./IdentityServerSignIn";
 
 /**
- * The Identity item's "사용자 관리", as Notion's managed users (its help,
- * read 2026-10-02): it applies to everyone on the organization's verified
+ * The Identity item's "사용자 관리", for the managed users: it applies to
+ * everyone on the organization's verified
  * domains; the dashboard lists them with their workspaces — other
  * organizations' marked external — last activity, 2-step verification and
  * suspension, searched by name, email or ID and filtered by workspace and
@@ -32,10 +34,21 @@ import { AppSelect } from "@/components/AppSelect";
  * filters, and opens one person's profile with the actions on them;
  * the policies follow (ManagedUserPolicies), then "관리 대상 사용자 모두
  * 로그아웃" and "모든 관리 대상 사용자의 비밀번호 재설정", for all but the admin.
+ * The actions on the accounts are the server management page's, where the
+ * dashboard opens at once (`place` "server", at `account`'s profile when
+ * asked), the two for all among them; in "신원" the dashboard stays, its
+ * profile's suspension leading there (ManagedUserProfile), with the policies.
  */
-export function IdentityManagedUsers({ session, organizationId }: { session: Session; organizationId: string }) {
+export function IdentityManagedUsers({ session, organizationId, place = "identity", account, openOnServer }: OrganizationManagedUsersProps) {
   const { t } = useTranslation("workspaceSettingsDialog");
-  const [open, setOpen] = useState(false);
+  const onServer = place === "server";
+  // The managed people are the server's: in "신원", one who keeps none of
+  // its SSO connections reads that its administrators keep them.
+  const reached = useServerSignInReach(session);
+  const keptOnServer = !onServer && reached === false;
+  const [open, setOpen] = useState(onServer);
+  // The account the page was opened at, opened once the list holding it is read.
+  const asked = useRef(account);
   const [filter, setFilter] = useState<ManagedUserFilter>({ query: "", workspaceId: "", twoStep: "" });
   const [users, setUsers] = useState<ManagedUserList | null>(null);
   const [selected, setSelected] = useState<ManagedUser | null>(null);
@@ -65,6 +78,9 @@ export function IdentityManagedUsers({ session, organizationId }: { session: Ses
           listed.current = filter;
           setUsers(list);
           setReadFailed(null);
+          const wanted = asked.current ? list.items.find((user) => user.id === asked.current) : undefined;
+          asked.current = undefined;
+          if (wanted) setSelected(wanted);
         })
         .catch((failure) => {
           if (controller.signal.aborted) return;
@@ -132,11 +148,21 @@ export function IdentityManagedUsers({ session, organizationId }: { session: Ses
     ? new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long" }).format(new Date(value))
     : t("managedUsersNever");
   return (
-    <section className={settingsStyles.section} role="region" aria-label={t("managedUsersTitle")} data-managed-users>
-      <div className={settingsStyles.sectionTitle}>{t("managedUsersTitle")}</div>
-      <p className={settingsStyles.organizationMeta}>{t("managedUsersDescription")}</p>
+    <section className={settingsStyles.section} role="region" aria-label={t("managedUsersTitle")} data-managed-users={place}>
+      {onServer ? null : <>
+        <div className={settingsStyles.sectionTitle}>{t("managedUsersTitle")}</div>
+        <p className={settingsStyles.organizationMeta}>{t("managedUsersDescription")}</p>
+        <GuideSettingsRow place="identity" words="managedUsers" spacing="lead" />
+      </>}
       <div className={styles.rowStack}>
-        <div className={settingsStyles.securityRow}>
+        {keptOnServer ? (
+          <div className={settingsStyles.securityRow} data-managed-users-kept-on-server>
+            <div className={settingsStyles.securityInstruction}>
+              <strong>{t("identityServerSignIn.managed")}</strong>
+              <span>{t("identityServerSignIn.keptBy")}</span>
+            </div>
+          </div>
+        ) : onServer ? null : <div className={settingsStyles.securityRow}>
           <div className={settingsStyles.securityInstruction}>
             <strong>{t("managedUsersDashboard")}</strong>
             <span>{t("managedUsersDashboardDescription")}</span>
@@ -145,10 +171,10 @@ export function IdentityManagedUsers({ session, organizationId }: { session: Ses
             data-managed-users-dashboard>
             {t(open ? "managedUsersClose" : "managedUsersOpen")}
           </button>
-        </div>
+        </div>}
         {open && selected ? (
           <ManagedUserProfile key={selected.id} session={session} organizationId={organizationId} user={selected}
-            onChange={changed} onBack={() => setSelected(null)} />
+            onChange={changed} onBack={() => setSelected(null)} place={place} openOnServer={openOnServer} />
         ) : open ? (
           <div data-managed-users-list>
             <div className={styles.filters}>
@@ -164,8 +190,8 @@ export function IdentityManagedUsers({ session, organizationId }: { session: Ses
                 <option value="none">{t("managedUsersTwoStepNone")}</option>
               </AppSelect>
             </div>
-            {/* Narrowed to no one, it says so, as Notion's people search does
-                (2026-11-05: "nobody" read as no one on the verified domains). */}
+            {/* Narrowed to no one, it says the search found nobody — not that no one
+                is on the verified domains (2026-11-05). */}
             {readFailed ? (
               <ListNotice role="alert" data-managed-users-read-failed onRetry={() => {
                 if (readFailed.more) void readMore(); else { setReadFailed(null); setReadTurn((turn) => turn + 1); }
@@ -222,8 +248,8 @@ export function IdentityManagedUsers({ session, organizationId }: { session: Ses
             ) : null}
           </div>
         ) : null}
-        <ManagedUserPolicies session={session} organizationId={organizationId} />
-        {([
+        {/* The two for all: done on the server management page; here, their places lead there. */}
+        {!onServer && !openOnServer ? null : ([
           ["logout", "managedUsersLogoutAll", "managedUsersLogoutAllDescription", "managedUsersLogoutAllButton", "managedUsersLogoutAllConfirm", "logout-all"],
           ["password", "managedUsersPasswordResetAll", "managedUsersPasswordResetAllDescription", "managedUsersPasswordResetAllButton",
             "managedUsersPasswordResetAllConfirm", "password-reset-all"],
@@ -242,9 +268,11 @@ export function IdentityManagedUsers({ session, organizationId }: { session: Ses
                 <button type="button" className={table.secondary} onClick={() => setConfirmingAll("")}>{t("managedUsersCancel")}</button>
               </span>
             ) : (
-              <button type="button" className={settingsStyles.secondaryButton} onClick={() => { setNotice(""); setConfirmingAll(kind); }}
+              <button type="button" className={settingsStyles.secondaryButton}
+                onClick={() => { if (!onServer) { openOnServer?.(); return; } setNotice(""); setConfirmingAll(kind); }}
                 {...{ [`data-managed-users-${data}`]: true }}>
                 {t(button)}
+                {onServer ? null : <ArrowUpRightIcon size="small" aria-hidden="true" />}
               </button>
             )}
           </div>

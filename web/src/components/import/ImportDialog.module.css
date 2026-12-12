@@ -11,7 +11,7 @@
   height: 100%;
   padding: 0;
   border: 0;
-  background: var(--modal-shade); /* Notion's window shade (seen 2026-11-05 on its export window) */
+  background: var(--modal-shade); /* the window shade */
 }
 
 /* The window stands --import-window-edge below the screen's top and, at its
@@ -333,7 +333,7 @@
   font-weight: 600;
 }
 
-/* "페이지와 데이터베이스 검색" over the roots, as Notion's name field. */
+/* "페이지와 데이터베이스 검색" over the roots. */
 .scopeSearch {
   width: 100%;
   height: var(--name-field-height);
@@ -444,8 +444,8 @@
 }
 
 /* Where the list is, in the job panel's words wherever it stands: the
-   finished window, and the completed row, which gave it its own 16px
-   (2026-11-07). */
+   finished window, and the completed row, which gave it its own 16px.
+   */
 .omissionHint {
   color: var(--text-secondary);
   font-size: 12px;

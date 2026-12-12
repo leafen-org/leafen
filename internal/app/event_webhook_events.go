@@ -15,8 +15,8 @@ import (
 
 // A change a subscription can ask for becomes an event in its workspace,
 // recorded with the change itself, when some subscription there wants its
-// kind. Changes a few seconds apart gather into one event, or cancel out, as
-// Notion's webhooks aggregate them (event_webhook_aggregation.go). An event
+// kind. Changes a few seconds apart gather into one event, or cancel out
+// (event_webhook_aggregation.go). An event
 // that can't be recorded is logged and the change goes on: a webhook never
 // stops a save.
 
@@ -161,6 +161,22 @@ func eventWebhookWanted(app core.App, workspaceID, eventType string) (bool, erro
 	return wanted == 1, err
 }
 
+// eventWebhookHeard is whether an event of a kind would be kept: one of the
+// workspace's webhooks wants it, or the workspace is an app's, whose own
+// entries decide. A read that failed counts as heard, as a wanted kind's does.
+func eventWebhookHeard(app core.App, workspaceID, eventType string) bool {
+	if transactionKeptFromApps(app) {
+		return false
+	}
+	// dropped read: unread, the kind is taken as heard — what changed is
+	// worked out and the event kept, as a wanted kind's is.
+	if wanted, err := eventWebhookWanted(app, workspaceID, eventType); err != nil || wanted {
+		return true
+	}
+	workspace, err := appDataWorkspaceOf(app, workspaceID)
+	return err != nil && !errors.Is(err, sql.ErrNoRows) || workspace.InstallID != ""
+}
+
 // eventWebhookWantsAny is whether some subscription wants any of the kinds.
 func eventWebhookWantsAny(app core.App, workspaceID string, eventTypes ...string) bool {
 	for _, eventType := range eventTypes {
@@ -252,6 +268,10 @@ func recordPageHistoryWebhookEvent(app core.App, page *core.Record, version stor
 		input.Type = eventWebhookContentUpdated
 		input.Data = map[string]any{"parent": eventWebhookParent(page), "updated_blocks": eventWebhookBlockList(blocks)}
 	case pageHistoryEventPage, pageHistoryEventMetadata:
+		// What changed is read only for an event someone hears.
+		if !eventWebhookHeard(app, input.WorkspaceID, eventWebhookPropertiesUpdated) {
+			return
+		}
 		changed, err := pageHistoryChangedFields(app, page.Id, version.VersionCursor, payload)
 		// dropped read: an outside event only; unread, this change sends none, as a delivery that fails
 		if err != nil || len(changed) == 0 {
@@ -262,7 +282,7 @@ func recordPageHistoryWebhookEvent(app core.App, page *core.Record, version stor
 	default:
 		return
 	}
-	// A full-page database is a database to Notion, not a page.
+	// A full-page database is a database to the API, not a page.
 	if isFullPageDatabase(page) {
 		return
 	}

@@ -177,7 +177,7 @@
   "placeMapSmaller": "Xaritani kichraytirish",
   "placeSearchOffer": "Joy qidiruvini yoqish",
   "placeSearchOfferNote": "Qidiruv so‘zlari komoot’ning ochiq serveri Photon’ga yuboriladi.",
-  "placeSearchOfferFailed": "Joy qidiruvini yoqib bo‘lmadi. Uni Sozlamalar → Server → Xarita bo‘limida yoqishingiz mumkin.",
+  "placeSearchOfferFailed": "Joy qidiruvini yoqib bo‘lmadi. Uni Server boshqaruvi → Xarita bo‘limida yoqishingiz mumkin.",
   "editProperty": "Xususiyatni tahrirlash",
   "deadline": {
     "label": "O‘tkazib yuborilmas muddat",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Yangi bog‘langan sahifa yaratish",
   "newPageTitle": "Sarlavha kiriting…",
   "relationMoveHere": "Bu sahifaning havolasini {{name}} ga ko‘chirasizmi?",
-  "relationMoveLeaves": "Uning {{database}} ga havolasi o‘chiriladi.",
+  "relationMoveLeaves": "Uning {{name}} bilan bog‘lanishi o‘chiriladi.",
   "relationMoveContinue": "Davom etish",
   "relationMoveHint": "Bu ma’lumotlar bazasidagi sahifa faqat bitta yozuvga bog‘lanishi mumkin.",
+  "subitemCycle": {
+    "self": "Element o‘zining yuqori yoki quyi elementi bo‘la olmaydi.",
+    "related": "Bu ikki element allaqachon yuqori va quyi element. Bitta element bir xil elementning ham yuqorisi, ham quyisi bo‘la olmaydi.",
+    "loop": "Bularni bog‘lash elementlarni bir-biriga halqa qilib qo‘yadi. Element o‘zining quyi elementlari ostiga tusha olmaydi.",
+    "ok": "OK"
+  },
   "renamePage": "Sahifani qayta nomlash",
   "linkAnotherPage": "Boshqa sahifani bog‘lash",
   "addPage": "Sahifa qo‘shish",

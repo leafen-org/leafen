@@ -4,7 +4,6 @@ import { Plugin, Selection, TextSelection, type EditorState, type Transaction } 
 import type { EditorView } from "@tiptap/pm/view";
 import type { GraphBlockType } from "@/contentGraph";
 import { sanitizeTextSpans } from "@/lib/textOperations";
-import type { TextSpan } from "@/lib/types";
 import { clipboardHtmlForEngine } from "@/lib/clipboardHtml";
 import { composedWords } from "@/lib/composedPastes";
 import { LEAFEN_WORDS_MIME, readTextWithMime } from "@/lib/clipboard";
@@ -46,7 +45,7 @@ function inlineFieldSlice(slice: Slice, schema: Schema, caption: boolean) {
     if (index) content = content.append(Fragment.from(schema.nodes.hardBreak.create()));
     content = content.append(part);
   });
-  // A caption takes a paste's first 100,000 characters, as Notion's (PASTE_CHARACTERS).
+  // A caption takes a paste's first 100,000 characters (PASTE_CHARACTERS).
   if (caption) content = nativeRichTextToFragment(firstSpanCharacters(singleLineCaptionSpans(fragmentToNativeRichText(content)), PASTE_CHARACTERS), schema);
   return new Slice(content, 0, 0);
 }
@@ -66,16 +65,14 @@ function captionTakes(state: EditorState, slice: Slice) {
 
 /**
  * The paste rules the body's editor runs (its enablePasteRules). A paste's
- * Markdown is read once, by this paste's own reader, as Notion's paste reads
- * it: a line's marks by pastedLine.ts, several lines' by markdownPaste.ts.
+ * Markdown is read once, by this paste's own reader: a line's marks by
+ * pastedLine.ts, several lines' by markdownPaste.ts.
  * Tiptap's bold, italic, strike and code rules read again what that reader
  * left as words, by patterns of their own, and took the characters they
  * matched: "*「重要」**を読む", "a * b * c", "x ~~ d ~~ y" and "a **(b)**c"
  * pasted came in with marks and fewer stars or tildes (a drop of words ran
- * the same rules), where Notion's paste keeps them as written (real ⌘V, seen
- * 2026-11-29). The link rule stays: it links a mail address among pasted
- * words ("write foo@example.com now"), as Notion's paste does (seen
- * 2026-11-29).
+ * the same rules), where they stay as written now. The link rule stays: it
+ * links a mail address among pasted words ("write foo@example.com now").
  */
 export const NATIVE_PASTE_RULES = ["link"];
 
@@ -100,19 +97,15 @@ function pastedNode(schema: Schema, pasted: PastedBlock, instance = ""): Node {
 
 /**
  * What a page's title hands its body (pageBodyStart.ts): the blocks at the very
- * start, above what is there. The body's only line, when empty, is the first
- * of them, as a paste onto an empty line makes it.
+ * start, above what is there — a body of one empty line keeps it under them,
+ * ("paste one⏎paste two" pasted at the title's end over an empty first line
+ * makes [the pasted block, the empty line]).
  */
 export function pasteAtDocStart(state: EditorState, blocks: readonly PastedBlock[]) {
-  const { doc, schema } = state;
+  const { schema } = state;
   const nodes = blocks.map(block => pastedNode(schema, block));
   admitNativeTiptapSlice(new Slice(Fragment.fromArray(nodes), 0, 0));
-  const only = doc.childCount === 1 ? doc.firstChild! : null;
-  const tr = state.tr;
-  if (only?.attrs.kind === "paragraph" && only.childCount === 1 && only.firstChild!.type.name === "nativeText" && !only.firstChild!.content.size) {
-    nodes[0] = nodes[0].type.create({ ...nodes[0].attrs, id: only.attrs.id, sourceId: only.attrs.sourceId }, nodes[0].content);
-    tr.replaceWith(0, doc.content.size, nodes);
-  } else tr.insert(0, nodes);
+  const tr = state.tr.insert(0, nodes);
   return { tr: tr.setMeta("uiEvent", READ_PASTE), blockIds: nodes.map(node => String(node.attrs.sourceId || node.attrs.id)) };
 }
 
@@ -208,27 +201,19 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
           const internal = here ? withFilesBroughtTo(parseInternalPastedBlocks(data, EDITOR_PASTE_BOUNDS), here)
             : parseInternalPastedBlocks(data, EDITOR_PASTE_BOUNDS);
           const url = pastedUrl(text);
-          // A page's link copied here pastes as its mention where the caret
-          // is, the caret after it, as Notion's (seen 2026-11-07).
-          const mention = url ? pageLinkMention(internal) : null;
-          if (mention && point.parent.inlineContent) {
-            view.dispatch(view.state.tr.replaceSelection(new Slice(nativeRichTextToFragment(mention, view.state.schema), 0, 0))
-              .setMeta("uiEvent", READ_PASTE).scrollIntoView());
-            return true;
-          }
-          // One line of outside text is read as Notion's paste reads one (pastedLine.ts).
+          // One line of outside text is read as a pasted line (pastedLine.ts).
           const field = point.parent.type.name === "nativeTableCell" || point.parent.type.name === "nativeCaption";
           const read = !internal.length && !html && !text.trimEnd().includes("\n") && point.parent.inlineContent
             ? readPastedLine(text, EDITOR_PASTE_BOUNDS, !field) : null;
           // A link alone — a bare address, or a Markdown link named by its
           // words; at the caret, words around it, a space even, make it a
-          // link among words with no menu, as Notion's (seen 2026-11-11).
+          // link among words with no menu.
           const spaced = !html && view.state.selection.empty && /^\s|\s$/u.test(text.replace(/[\r\n]+$/u, ""));
           const link = !internal.length && url && !spaced ? { text: url, href: url, url } : read?.kind === "link" ? read : null;
           // It goes in at the caret in a line of text or a table's cell, at
           // its start, its end or between words, as a link whose "붙여넣기
-          // 형식" menu opens (PastedLinkMenu); not in a caption or code, as
-          // Notion's (seen 2026-11-11, a Markdown link's too).
+          // 형식" menu opens (PastedLinkMenu); not in a caption or code, a
+          // Markdown link's alike.
           const line = point.parent.type.name === "nativeText" ? container
             : point.parent.type.name === "nativeTableCell" && point.depth > 2 ? point.node(point.depth - 2) : null;
           if (link && view.state.selection.empty && line?.type.name === "nativeBlock") {
@@ -240,15 +225,15 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
             if (request) queueMicrotask(() => { if (!this.editor.isDestroyed) dispatchPastedUrlMenu(request); });
             return true;
           }
-          // In a caption it is a link there, with no menu (Notion's, seen 2026-11-11).
+          // In a caption it is a link there, with no menu.
           if (link && view.state.selection.empty && point.parent.type.name === "nativeCaption") {
             const slice = new Slice(nativeRichTextToFragment([{ text: link.text, link: link.href }], view.state.schema), 0, 0);
             if (!captionTakes(view.state, slice)) { refuse(new RangeError("The caption can't hold the paste.")); return true; }
             view.dispatch(view.state.tr.replaceSelection(slice).setMeta("uiEvent", READ_PASTE).scrollIntoView());
             return true;
           }
-          // A link pasted over chosen words links them, the caret after them, as Notion's (seen 2026-11-03, a Markdown link's 2026-11-11;
-          // again 2026-11-15, worker Chrome, no script before ⌘V: a letter typed next went in right after the linked word, in both).
+          // A link pasted over chosen words links them, the caret after them, a Markdown link's too: a letter
+          // typed next goes in right after the linked word.
           if (link && !view.state.selection.empty && point.sameParent(view.state.selection.$to) && point.parent.inlineContent) {
             const { from, to } = view.state.selection;
             const tr = view.state.tr.addMark(from, to, view.state.schema.marks.link.create({ href: link.href }));
@@ -271,10 +256,10 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
           if (read?.kind === "divider") { if (pasteDivider(view, read.rest, instance)) return true; typed = true; return false; }
           if (field) {
             // Several lines of outside text in a cell or a caption have their
-            // Markdown read as a line's is, one line break between them, as
-            // Notion's cell takes them (seen 2026-11-29: "x **a** y⏎z *b*" bold
-            // and italic in one cell); the link rule links its addresses there,
-            // as Notion's (a mail address and "example.com", the same paste).
+            // Markdown read as a line's is, one line break between them ("x
+            // **a** y⏎z *b*" bold and italic in one cell); the link rule links
+            // its addresses there (a mail address and "example.com", the same
+            // paste).
             if (!internal.length && !html && text.trim()) {
               const spans = parseInlineMarkdown(text.replace(/\r\n?/gu, "\n").replace(/\n+$/u, ""), EDITOR_PASTE_BOUNDS);
               const slice = inlineFieldSlice(new Slice(nativeRichTextToFragment(spans, view.state.schema), 0, 0), view.state.schema,
@@ -291,9 +276,9 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
             return true;
           }
           // Several lines read as Markdown, a plain line going on the block
-          // before it, as Notion's (real ⌘V, seen 2026-11-04).
+          // before it.
           if (!internal.length && !html && !read && !text.trimEnd().includes("\n")) return false;
-          // Chosen words stay and the copy goes after their last line (chosenEnd), as Notion's (real ⌘V, seen 2026-11-04).
+          // Chosen words stay and the copy goes after their last line (chosenEnd).
           if (pastesServerBlocks(internal) && this.options.onDatabasesPasted && container?.type.name === "nativeBlock") {
             const line = chosenEnd(view.state.selection).block;
             const after = line?.type.name === "nativeBlock" ? line : container;
@@ -306,8 +291,8 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
             : read?.kind === "blocks" ? read.blocks : parsePastedMarkdown(text, EDITOR_PASTE_BOUNDS, { softLineBreaks: true });
           if (!blocks.length) return false;
           // Outside HTML whose text is one line goes in the line (pastedLineSpans);
-          // with more lines, its blocks go after it, one paragraph too (seen
-          // 2026-11-13: '<p><b>가줄</b> 나줄</p>' with '가줄↵나줄').
+          // with more lines, its blocks go after it, one paragraph too
+          // ('<p><b>가줄</b> 나줄</p>' with '가줄↵나줄').
           const inLine = !internal.length && html && !text.trimEnd().includes("\n");
           if (inLine && blocks[0].type !== "table" && (blocks.length > 1 || blocks[0].children?.length
             || LINE_KINDS.has(blocks[0].type) && text.trim())) {
@@ -327,16 +312,14 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
             const emptyLine = container?.type.name === "nativeBlock" && container.attrs.kind === "paragraph"
               && !point.parent.content.size && selection.empty;
             // Chosen words stay, in one line or over several, and the blocks
-            // go after where the choice ends (chosenEnd), chosen, as Notion's
-            // (seen 2026-11-13: outside lines, Markdown, an equation alone and
-            // its own blocks over '둘째 글' 1 → '끝 글' 1 or within '둘째 글');
-            // words copied over lines go in as words do. Undo brings the words
-            // back chosen as they were (Notion's for its own blocks; for
-            // outside text it chose from the page's start, a difference kept).
+            // go after where the choice ends (chosenEnd), chosen (outside
+            // lines, Markdown, an equation alone and its own blocks over '둘째
+            // 글' 1 → '끝 글' 1 or within '둘째 글'); words copied over lines go
+            // in as words do. Undo brings the words back chosen as they were,
+            // after outside text too.
             const chosenStay = !selection.empty && selection instanceof TextSelection;
             const tr = view.state.tr;
-            // Copies of synced blocks take an empty line's place, as Notion's
-            // ⌘V of a synced block does (seen 2026-11-01).
+            // Copies of synced blocks take an empty line's place.
             const syncedCopies = blocks.every(block => block.type === "synced_block"
               && typeof (block.content as Record<string, unknown> | undefined)?.syncedBlockId === "string");
             if (emptyLine && internal.length && syncedCopies && !childGroup(container)) {
@@ -344,8 +327,8 @@ export const NativeTiptapClipboard = Extension.create<{ onRefused(error: RangeEr
               tr.replaceWith(from, point.after(point.depth - 1), fragment).setMeta(blocksWithOwnIdsMeta, true);
               tr.setSelection(Selection.near(tr.doc.resolve(from + fragment.size), -1));
             } else if (selection.empty && !emptyLine || chosenStay) {
-              // After the line, which stays whole wherever the caret is in it,
-              // as Notion's (real ⌘V, seen 2026-11-04); a body with no line
+              // After the line, which stays whole wherever the caret is in it;
+              // a body with no line
               // yet (a page just made) takes them where the caret stands
               // (2026-11-10: they threw and nothing was saved).
               const { at, block } = chosenEnd(selection), fragment = Fragment.fromArray(nodes);
@@ -424,10 +407,10 @@ function pasteOwnBlocksOntoEmptyLine(view: EditorView, slice: Slice): boolean {
 
 /**
  * The block a paste of blocks goes after: the caret's line, or of the blocks
- * holding both ends of a choice, the one holding its end, as Notion's (seen
- * 2026-11-13: '둘째 글' 1 → its indented '끝 글' 1, or '앞 글' 1 → that
- * '끝 글' 1, went after '둘째 글' and its children; that '끝 글' 1 → '다음
- * 글' 1 after '다음 글'). With no line yet, where the caret stands.
+ * holding both ends of a choice, the one holding its end ('둘째 글' 1 → its
+ * indented '끝 글' 1, or '앞 글' 1 → that '끝 글' 1, go after '둘째 글' and
+ * its children; that '끝 글' 1 → '다음 글' 1 after '다음 글'). With no line
+ * yet, where the caret stands.
  */
 function chosenEnd(selection: Selection): { at: number; block: Node | null } {
   const { $from, $to } = selection;
@@ -438,8 +421,8 @@ function chosenEnd(selection: Selection): { at: number; block: Node | null } {
 
 /**
  * "---" pasted on an empty line makes it a divider, a line after it taking
- * the caret, as typing it does and Notion's paste (real ⌘V, seen
- * 2026-11-11); further dashes go on that line ("----": "-"). Anywhere else
+ * the caret, as typing it does; further dashes go on that line ("----":
+ * "-"). Anywhere else
  * it goes in as words, ending as typing them would ("-—").
  */
 function pasteDivider(view: EditorView, rest: string, instance: string) {
@@ -456,15 +439,4 @@ function pasteDivider(view: EditorView, rest: string, instance: string) {
   tr.setSelection(TextSelection.create(tr.doc, from + divider.nodeSize + next.nodeSize - 2));
   view.dispatch(tr.setMeta("uiEvent", READ_PASTE).scrollIntoView());
   return true;
-}
-
-/** The mention a page's link copy holds (pageLinkClipboard.ts): one line of
- * nothing but a page's mention. */
-function pageLinkMention(blocks: readonly PastedBlock[]): TextSpan[] | null {
-  if (blocks.length !== 1) return null;
-  const [block] = blocks;
-  const rich = (block.content as { rich?: unknown }).rich;
-  if (block.type !== "paragraph" || block.children?.length || !Array.isArray(rich) || rich.length !== 1) return null;
-  const [span] = rich as TextSpan[];
-  return span?.mention === "page" && typeof span.pageId === "string" && span.pageId ? [span] : null;
 }

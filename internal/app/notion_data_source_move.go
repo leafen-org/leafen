@@ -139,18 +139,20 @@ func applyNotionDataSourceMutation(
 	plan func(txApp core.App, current notionDatabaseRowPageAuthorization, doc *crdt.Doc) ([]graphOperation, error),
 	after func(txApp core.App) (bool, error),
 ) error {
-	return applyNotionDataSourceMutationReach(ctx, ygo, authorization, mutationID, plan, after, false)
+	return applyNotionDataSourceMutationReach(ctx, ygo, authorization, mutationID, plan, after, false, "")
 }
 
 // applyNotionDataSourceMutationReach with anyTrash also changes a source in
 // the trash, as a database renames its first source kept in the trash where
-// it stands (notion_database_update.go).
+// it stands (notion_database_update.go). With requestHash, the change is
+// known by it before it is planned: the same request under the same mutation
+// ID is answered as the change it made, not planned again.
 func applyNotionDataSourceMutationReach(
 	ctx context.Context, ygo *pocketBaseYgoPersistence, authorization notionDatabaseRowPageAuthorization,
 	mutationID string,
 	plan func(txApp core.App, current notionDatabaseRowPageAuthorization, doc *crdt.Doc) ([]graphOperation, error),
 	after func(txApp core.App) (bool, error),
-	anyTrash bool,
+	anyTrash bool, requestHash string,
 ) error {
 	current := func(txApp core.App) (notionDatabaseRowPageAuthorization, error) {
 		current, err := authorizeNotionDataSourceParentReach(
@@ -189,6 +191,9 @@ func applyNotionDataSourceMutationReach(
 		operations, err := plan(txApp, current, doc)
 		return contentGraphMutationPreparation{Operations: operations}, err
 	}
+	if requestHash != "" {
+		hooks.ResolveRequestHash = func(core.App, pageAuthorization, *crdt.Doc) (string, error) { return requestHash, nil }
+	}
 	_, err := ygo.applyContentGraphMutationContext(
 		ctx, authorization.Identity.PrincipalID, authorization.Container.PageID,
 		graphMutationInput{MutationID: mutationID}, hooks,
@@ -205,6 +210,9 @@ type dataSourceMoveRequest struct {
 	// NamedAfterSource names the table view the move makes after the source,
 	// as a move made in the app does (dataSourceMoveSpec.ViewName).
 	NamedAfterSource bool
+	// Ask, for a move the app asked under a request ID, gives the new view
+	// and database their IDs and its job the request (dataSourceMoveAsk).
+	Ask dataSourceMoveAsk
 }
 
 // resolveDataSourceMoveTarget authorizes where a move goes: an existing
@@ -217,6 +225,9 @@ func resolveDataSourceMoveTarget(
 			notionDataSourceMoveInvalid("Choose a database or a page to move the data source to.")
 	}
 	viewID := newDatabaseEntityID()
+	if request.Ask.ViewID != "" {
+		viewID = request.Ask.ViewID
+	}
 	// A database chosen in the page picker comes by its ID where a page's
 	// would: an inline one's is its database's (inline databases are found
 	// among pages, as Notion's "다음으로 이동:" finds them, seen 2026-11-11).
@@ -252,6 +263,9 @@ func resolveDataSourceMoveTarget(
 		}
 	}
 	blockID := uuid.NewString()
+	if request.Ask.DatabaseID != "" {
+		blockID = request.Ask.DatabaseID
+	}
 	return notionDataSourceMoveTarget{
 		ContainerID: blockID, OwnerID: page.Workspace.OwnerID, WorkspaceID: identity.WorkspaceID, PageID: request.PageID,
 	}, dataSourceMoveSpec{
@@ -288,6 +302,16 @@ func startDataSourceCrossPageMove(
 ) (string, dataSourceMoveSpec, error) {
 	jobID, moved := "", dataSourceMoveSpec{}
 	err := app.RunInTransaction(func(txApp core.App) error {
+		// The same request taken meanwhile is that move (data_source_move_taken_before.go).
+		if request.Ask.Key != "" {
+			taken, found, err := dataSourceMoveJobTaken(txApp, authorization.Identity.PrincipalID, request.Ask)
+			if err != nil || found {
+				if found {
+					jobID, moved, err = dataSourceMoveJobSpec(txApp, taken)
+				}
+				return err
+			}
+		}
 		current, err := authorizeNotionDataSourceParentCurrent(
 			txApp, authorization.Identity, authorization.Container.DataSource, permissionWorkspaceWrite,
 		)
@@ -305,7 +329,7 @@ func startDataSourceCrossPageMove(
 			spec.ViewName = dataSourceMoveViewName(current.Container.Title)
 		}
 		moved = spec
-		jobID, err = admitDataSourceMove(txApp, current.Identity.PrincipalID, current, target, spec)
+		jobID, err = admitDataSourceMove(txApp, current.Identity.PrincipalID, current, target, spec, request.Ask)
 		return err
 	})
 	return jobID, moved, err

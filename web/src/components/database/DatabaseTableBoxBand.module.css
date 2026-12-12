@@ -1,23 +1,37 @@
 /* Scrolled so far sideways that its columns pass under the rows' box strip,
    a table shows every row's box while a head's box is pointed at, the rows'
-   "+ ⋮⋮" staying hidden; before that, only the head's (Notion's, seen
-   2026-11-15 twice in Chrome at 1440: scrolled 250 and 600, every row's box
-   at full strength; scrolled 100 and 190, the first column still clear of
-   the strip, the head's box alone). Frozen columns keep their own margin.
-   The margin takes the state (--row-gutter-band) its controls read: a rule
-   ending in its controls (":not(.rowSelect)") styled the whole table again
-   as the scroll or the pointer flipped either mark (4,006 elements). */
+   "+ ⋮⋮" staying hidden; before that, only the head's. Frozen columns keep
+   their own margin. The margin takes the state (--row-gutter-band) its
+   controls read: a rule ending in its controls (":not(.rowSelect)") styled
+   the whole table again as the scroll or the pointer flipped either mark
+   (4,006 elements). */
 .tableScroll[data-scrolled-under="true"] > .table[data-head-box-pointed="true"]:not([data-frozen-columns]) .tableRow > .rowGutterCell {
   opacity: 1;
 }
 .tableScroll[data-scrolled-under="true"] > .table[data-head-box-pointed="true"]:not([data-frozen-columns]) .tableRow:not(:hover, [data-row-selected="true"]) > .rowGutterCell {
   --row-gutter-band: hidden;
 }
+/* With rows chosen it is the same: scrolled so far that the columns pass under
+   the strip, every row's strip is drawn whole in the table's ground with its
+   box, so the values scrolled under it are hidden, a chosen row's strip in its
+   tint; scrolled less, only the chosen rows' boxes show. A key pressed after
+   keeps it (the attributes outweigh the rule that puts row tools away). */
+.tableScroll[data-scrolled-under="true"] > .table[data-rows-chosen="true"]:not([data-frozen-columns]) .tableRow[data-table-row-id] > .rowGutterCell[data-table-row-gutter-cell] {
+  opacity: 1;
+  pointer-events: auto;
+}
+.tableScroll[data-scrolled-under="true"] > .table[data-rows-chosen="true"]:not([data-frozen-columns]) .tableRow:not(:hover, [data-row-selected="true"]) > .rowGutterCell {
+  --row-gutter-band: hidden;
+}
+.tableScroll[data-scrolled-under="true"] > .table:not([data-frozen-columns]) .tableRow[data-row-selected] > .rowGutterCell {
+  background:
+    linear-gradient(calc(270deg * var(--inline-sign, 1)), var(--bg-block-selected) var(--table-row-box), transparent 0),
+    linear-gradient(calc(270deg * var(--inline-sign, 1)), var(--table-row-ground) var(--table-row-box), transparent 0);
+}
 /* A chosen row away from the pointer shows its box alone, its "+" and handle
-   only under the pointer, as Notion's (seen 2026-11-16 twice, a row chosen by
-   its box and by keys: "+ ⠿" on the pointed row only); the margin takes the
-   state its controls read (DatabaseTableRows .rowGutterCell > *); its box
-   pressed keeps the focus there with them hidden, a key's focus shows one. */
+   only under the pointer; the margin takes the state its controls read
+   (DatabaseTableRows .rowGutterCell > *); its box pressed keeps the focus
+   there with them hidden, a key's focus shows one. */
 .tableRow[data-row-selected="true"]:not(:hover, [data-row-dragging="true"]) > .rowGutterCell:not(:hover) {
   --row-gutter-handles: hidden;
 }
@@ -26,4 +40,12 @@
 }
 .rowGutterCell > :not(.rowSelect):focus-visible {
   visibility: var(--row-gutter-band, visible);
+}
+/* A menu just closed over a still pointer leaves a row's "+" and handle away,
+   its box as it is, the focus given back to the handle or not, until the
+   pointer moves (pointerHover.ts holdHoverUntilPointerMoves); only their
+   look waits, a press there still reaching them. */
+:global(:root[data-pointer-still="closed"]) .tableRow:not([data-row-dragging="true"]) > .rowGutterCell > .rowGutterButton,
+:global(:root[data-pointer-still="closed"]) .tableRow:not([data-row-dragging="true"]) > .rowGutterCell > .rowDragHandle {
+  opacity: 0;
 }

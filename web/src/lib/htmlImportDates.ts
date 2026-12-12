@@ -2,9 +2,8 @@ import { withoutWordMarks } from "./htmlImportSpacing";
 import { collapse } from "./importMarkdownBlocks";
 
 /**
- * A <time> with a datetime is a date mention, as Notion's HTML import reads
- * one, in a page Notion's HTML export wrote and in any other (seen
- * 2026-11-29): the date its datetime starts, a time written without an offset
+ * A <time> with a datetime is a date mention, in a page Notion's HTML export
+ * wrote and in any other: the date its datetime starts, a time written without an offset
  * on UTC's clock, in the full date format — the relative one where the <time>
  * says data-notion-date-format="relative", as Notion's HTML export and
  * Leafen's mark a date shown relative to today. The importer reads

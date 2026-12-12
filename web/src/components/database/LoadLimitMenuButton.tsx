@@ -6,13 +6,19 @@ import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement 
 import { TABLE_INITIAL_LOAD_OPTIONS } from "./queryProjection";
 import styles from "./LoadLimitMenuButton.module.css";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
+import { useSidebarLayout } from "@/components/shell/AppShell";
 
 /**
- * The "⋯" on a "더 불러오기" line, as Notion's (seen 2026-10-01): it chooses
- * how many rows or cards the view first shows ("처음 불러오기에서 보기": 10,
- * 25, 50 or 100 pages).
+ * The "⋯" on a "더 불러오기" line: it chooses how many rows or cards the view
+ * first shows ("처음 불러오기에서 보기": 10, 25, 50 or 100 pages). A touch screen's
+ * line has none, only "더 불러오기".
  */
-export function LoadLimitMenuButton({ limit, onLimit }: { limit: number; onLimit(limit: number): void }) {
+export function LoadLimitMenuButton(props: { limit: number; onLimit(limit: number): void }) {
+  const { touch } = useSidebarLayout(true);
+  return touch ? null : <LoadLimitMenu {...props} />;
+}
+
+function LoadLimitMenu({ limit, onLimit }: { limit: number; onLimit(limit: number): void }) {
   const { t } = useTranslation("tableView");
   const [menu, setMenu] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);

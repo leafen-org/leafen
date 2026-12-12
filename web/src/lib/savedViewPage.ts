@@ -26,14 +26,12 @@ function savedViewDatabase(pageId: string, source: SavedViewSource, config: Reco
 }
 
 /**
- * Saves a view on a page, as Notion's group preview "다음에 보기로 저장"
- * does (seen 2026-10-11): a new page under the chosen one, named
- * "〈database〉 보기" ("새 데이터베이스 보기" for an untitled one, seen
- * 2026-11-11), is the database linked as a table with the view's filters —
- * a name it has until it is given its own, with no large title meanwhile
- * (seen 2026-10-15). The table has no name, so each reader sees its
- * layout's name in their own language (seen 2026-11-11: an empty name field,
- * its tab "표"). A page whose database couldn't be made goes to the trash.
+ * Saves a view on a page, as the group preview's "다음에 보기로 저장" does:
+ * a new page under the chosen one, named "〈database〉 보기" ("새 데이터베이스
+ * 보기" for an untitled one), is the database linked as a table with the
+ * view's filters — a name it has until it is given its own, with no large
+ * title meanwhile. The table has no name, so each reader sees its layout's
+ * name in their own language (its tab "표"). A page whose database couldn't be made goes to the trash.
  * Returns the new page.
  */
 export async function createSavedViewPage(session: Session, input: {

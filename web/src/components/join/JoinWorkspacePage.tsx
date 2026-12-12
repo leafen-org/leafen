@@ -7,7 +7,7 @@ import type { WorkspaceInvite } from "@/accessRequestWire.generated";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { resetDocumentChrome } from "@/lib/documentChrome";
 import { requestOpenWorkspace } from "@/lib/openWorkspace";
-import { pushRoute } from "@/lib/router";
+import { PAGES_PATH, pushRoute } from "@/lib/router";
 import { invitationEndedText, personalInvitation, readSignupInvitation } from "@/lib/signupInvitation";
 import styles from "./JoinWorkspacePage.module.css";
 import { KeptIconGlyph } from "@/components/teamspace/KeptIconGlyph";
@@ -32,8 +32,8 @@ function refused(reason: unknown, t: TFunction): JoinState {
 
 /**
  * Where a workspace's invite link opens (/join#key): the workspace it
- * invites to, which joining makes the person a member of at once, as
- * Notion's link does; a member goes on into it. A teamspace's link opens
+ * invites to, which joining makes the person a member of at once; a
+ * member goes on into it. A teamspace's link opens
  * here too: a member of its workspace joins the teamspace at once, anyone
  * else asks to join the workspace first. An invite link turned off or
  * replaced invites to nothing, and says why where the server says; one that
@@ -103,7 +103,7 @@ export default function JoinWorkspacePage() {
   }, [session, token, waiting]);
   // "열기" opens the workspace invited to, not the one the page was opened in.
   function openInvited(workspaceId: string) {
-    pushRoute("/");
+    pushRoute(PAGES_PATH);
     requestOpenWorkspace({ workspaceId });
   }
   // A member of the workspace a link invites to, a new account the link
@@ -142,12 +142,11 @@ export default function JoinWorkspacePage() {
         </> : null}
         {state.kind === "failed" ? <p className={styles.text} role="alert" data-error>{t("failed")}</p> : null}
         {teamspace && !teamspace.member ? <>
-          {/* Someone outside the workspace asks an owner first, as Notion's teamspace link shows them
-              (seen 2026-11-09): no teamspace named, a way back and the request side by side. */}
+          {/* Someone outside the workspace asks an owner first: no teamspace named, a way back and the request side by side. */}
           <h1 className={`${styles.title} ${styles.notMemberTitle}`}>{t("notMemberTitle")}</h1>
           <p className={styles.text} role={teamspace.pending ? "status" : undefined}>{t(teamspace.pending ? "pending" : "notMemberBody")}</p>
           <div className={styles.actions}>
-            <button type="button" className={styles.secondary} onClick={() => pushRoute("/")}>{t("backToContent")}</button>
+            <button type="button" className={styles.secondary} onClick={() => pushRoute(PAGES_PATH)}>{t("backToContent")}</button>
             {teamspace.pending ? null
               : <button type="button" className={styles.primary} disabled={busy} data-join-teamspace="request" onClick={() => void join("requestFailed")}>{t("request")}</button>}
           </div>
@@ -179,7 +178,7 @@ export default function JoinWorkspacePage() {
           </>}
         </> : null}
         {invite && failure ? <p className={styles.text} role="alert" data-error data-join-failure {...writeUncertainMark(failure)}>{failure}</p> : null}
-        {/* Leafen's own: a server's administrators see all on it. */}
+        {/* Leafen's own: what a server's administrators do — its accounts, sign-in and backups. */}
         {invite && !invite.member ? (
           <p className={styles.note} data-server-admin-sees>{t("serverAdminSeesAll")}</p>
         ) : null}

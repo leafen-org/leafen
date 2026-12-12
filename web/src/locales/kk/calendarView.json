@@ -11,15 +11,6 @@
     "nextWeek": "Келесі апта",
     "nextMonth": "Келесі ай"
   },
-  "weekdays": {
-    "sun": "Жс",
-    "mon": "Дс",
-    "tue": "Сс",
-    "wed": "Ср",
-    "thu": "Бс",
-    "fri": "Жм",
-    "sat": "Сн"
-  },
   "gridAriaLabel": "{{title}} күнтізбесі",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} элемент",

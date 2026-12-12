@@ -17,14 +17,13 @@ import { keyCameLast } from "@/lib/lastPress";
 import { requestEditorBlockSelection } from "./editorCommands";
 
 /**
- * Makes the block a slash item names, as Notion's slash menu does (seen
- * 2026-09-30): in an empty text line's place, or in a new line right after a
+ * Makes the block a slash item names: in an empty text line's place, or in
+ * a new line right after a
  * line with text, which keeps its text; the "+" menu always adds after its block.
  * An empty line of another kind — a list item, to-do, heading, quote or
- * toggle — stays as it is and the block goes right after it (Notion's,
- * measured 2026-11-30 in Chrome by keys, one letter typed after each: a
- * callout or heading picked on an empty numbered or bulleted item, to-do,
- * heading 1, quote or closed toggle came after it, the line kept empty).
+ * toggle — stays as it is and the block goes right after it (a callout or
+ * heading picked on an empty numbered or bulleted item, to-do, heading 1,
+ * quote or closed toggle comes after it, the line kept empty).
  * An inline database is made at once by the line and starts as the item's
  * view; the linked view of a data source opens the database picker for the
  * line; a page or a full-page database opens once it is made.
@@ -42,8 +41,8 @@ export function placeSlashBlock(adapter: NativeEditorGraphAdapter, line: GraphBl
     return;
   }
   if (def.type === "inline_database" && adapter.database.onChooseDatabase) {
-    // A linked view is made at once too, as Notion's: a table waiting for
-    // its source, with the sources offered by it (seen 2026-11-02).
+    // A linked view is made at once too: a table waiting for its source, with
+    // the sources offered by it.
     const link = def.id === "inline_database_linked";
     adapter.database.onChooseDatabase({
       lineId: line.id, replaceLine: inPlace, view: link ? "table" : def.databaseView,
@@ -51,12 +50,9 @@ export function placeSlashBlock(adapter: NativeEditorGraphAdapter, line: GraphBl
       made: adapter.localGraphChanged,
     });
     // A dashboard, which opens no start panel, leaves the caret at the start
-    // of the page's title, as Notion's. Measured in the worker Chrome in the
-    // Business trial workspace, no script in the page before the keys:
-    // "/대시보드" Enter on an empty line after a line of words, then one
-    // letter, which went in before the title's words — 2026-11-15 07:1x twice
-    // in one tab (the second dashboard on the page too) and 07:2x on another
-    // page in another tab. The other views open their start panel first.
+    // of the page's title ("/대시보드" Enter on an empty line after a line of
+    // words, then a letter, which goes in before the title's words). The
+    // other views open their start panel first.
     if (def.databaseView === "dashboard") focusEditable(`title:${adapter.pageId}`, "start");
     else leaveNoCaret();
     return;
@@ -100,13 +96,11 @@ export function placeSlashBlock(adapter: NativeEditorGraphAdapter, line: GraphBl
     });
     return;
   }
-  // A toggle (or toggle heading) the menu makes starts closed, as Notion's
-  // (seen 2026-11-02 — one a line turns into, by "> " or its shortcut, is open).
-  // A callout takes its line inside it: that line is where the caret stays (seen 2026-11-05).
+  // A toggle (or toggle heading) the menu makes starts closed (one a line
+  // turns into, by "> " or its shortcut, is open).
+  // A callout takes its line inside it: that line is where the caret stays.
   // A block with sample words ("/mermaid") has them all chosen, the next key
-  // writing over them. Notion's, measured 2026-11-15 in Chrome by keys with
-  // no script in the page: "/토글 제목 1" closed, "/콜아웃" and "/mermaid"
-  // as said, one letter typed after each landing there.
+  // writing over them.
   const content = def.type === "callout" ? undefined : TOGGLE_BLOCK_TYPES.has(def.type as never) ? { ...def.content, collapsed: true }
     : def.type === "code" && !def.content ? { language: newCodeBlockLanguage() } : def.content;
   if (inPlace) {
@@ -145,28 +139,33 @@ function leaveCaret(adapter: NativeEditorGraphAdapter, blockId: string, def: Blo
     // its window sends the caret on when put away (BlockEmptyPopover).
     leaveNoCaret();
     requestBlockSetup(blockId, keyCameLast() ? { slashKey: { pageId: adapter.pageId } } : {});
+  } else if (def.content?.service === "app") {
+    // An app's block has no words and nothing to set up first: it is chosen,
+    // as its handle would choose it, so ↑↓ and Backspace act on it and a
+    // letter typed goes nowhere — not to the page's title, nor lost from an
+    // editor that no longer has the focus.
+    selectBlockWithoutCaret(blockId);
   } else if (NEXT_LINE.has(def.type)) caretToNextLine(adapter, blockId);
-  else if (NO_CARET.has(def.type)) selectMadeBlock(adapter, blockId, def.type === "tab");
+  else if (NO_CARET.has(def.type)) selectBlockWithoutCaret(blockId);
   else if (LINE_AFTER.has(def.type)) writeOnAfter(adapter, blockId);
   else if (!inPlace || (!adapter.readOnly && TEXT_BLOCKS.has(def.type))) focusEditable(blockId, "start");
 }
 
-// What a block without text leaves, as Notion's, measured in Chrome by keys
-// with no script in the page and one letter typed after (2026-11-15, and
-// again in another tab at another time): "/표"
+// What a block without text leaves, one letter typed after: "/표"
 // (a simple table) is selected even with an empty line right after it, the
 // letter going nowhere — after a line with words too, words typed at once
-// lost the same, and Enter then puts the caret in its first cell (2026-11-29,
-// two tabs); "/목차" and "/이동 경로" put the caret at the start of the next
-// line that takes words, passing another table of contents (an empty line
-// right after takes it too), and at the page's end are selected.
-// A tab block is selected, or an empty line already after it takes the caret
-// (seen 2026-10-29). A divider is followed by an empty line that takes the
-// caret; a button's settings, a media block's upload choice, a link block's
-// field and a math block's editor take it.
-const NO_CARET: ReadonlySet<string> = new Set(["tab", "table", "table_of_contents", "breadcrumb"]);
+// lost the same, and Enter then puts the caret in its first cell; "/목차",
+// "/이동 경로" and "/탭" put the caret at the start of the next
+// line that takes words ("/탭" Enter over "K12", then "Q": "QK12"), passing
+// another table of contents (an empty line right after takes it too), and
+// at the page's end are selected. A divider is followed by an empty line
+// that takes the caret; a button's settings, a media block's upload choice,
+// a link block's field and a math block's editor take it.
+const NO_CARET: ReadonlySet<string> = new Set(["table"]);
 // Blocks whose caret goes on to the next line that takes words.
-const NEXT_LINE: ReadonlySet<string> = new Set(["table_of_contents", "breadcrumb"]);
+const NEXT_LINE: ReadonlySet<string> = new Set(["table_of_contents", "breadcrumb", "tab"]);
+// Blocks that caret passes on its way there.
+const PASSED: ReadonlySet<string> = new Set(["table_of_contents", "breadcrumb"]);
 const LINE_AFTER: ReadonlySet<string> = new Set(["divider"]);
 // Blocks that open what they first need (blockSetup.ts).
 const SETUP: ReadonlySet<string> = new Set(["button", "image", "video", "audio", "file", "pdf", "bookmark", "embed", "equation"]);
@@ -176,22 +175,10 @@ function writeOnAfter(adapter: NativeEditorGraphAdapter, blockId: string) {
   if (line) focusEditable(line.id, "start");
 }
 
-/** Leaves a block without text selected, or, where emptyLineTakes, the empty line after it takes the caret. */
-function selectMadeBlock(adapter: NativeEditorGraphAdapter, blockId: string, emptyLineTakes: boolean) {
-  const made = adapter.graph.blocks.find(({ id }) => id === blockId);
-  const siblings = made ? editorBlockChildren(adapter.graph, made.parentId) : [];
-  const next = siblings[siblings.findIndex(({ id }) => id === blockId) + 1];
-  if (emptyLineTakes && next?.type === "paragraph" && !adapter.text(next).trim() && editorBlockChildren(adapter.graph, next.id).length === 0) {
-    focusEditable(next.id, "start");
-    return;
-  }
-  selectBlockWithoutCaret(blockId);
-}
-
 /**
  * The caret goes to the start of the first line after the block that takes
- * words, in reading order: past other blocks of NEXT_LINE's kind, and on past
- * the end of what holds it; with none, the block is selected.
+ * words, in reading order: past a table of contents or a breadcrumb (PASSED),
+ * and on past the end of what holds it; with none, the block is selected.
  */
 function caretToNextLine(adapter: NativeEditorGraphAdapter, blockId: string) {
   let block = adapter.graph.blocks.find(({ id }) => id === blockId);
@@ -203,7 +190,7 @@ function caretToNextLine(adapter: NativeEditorGraphAdapter, blockId: string) {
         focusEditable(next.id, "start");
         return;
       }
-      if (!NEXT_LINE.has(next.type)) {
+      if (!PASSED.has(next.type)) {
         selectBlockWithoutCaret(blockId);
         return;
       }

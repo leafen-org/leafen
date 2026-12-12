@@ -12,7 +12,7 @@ import { RowPeekViewOptions } from "@/components/database/RowPageTopBarItems";
 import type { DatabaseViewOpenMode } from "@/components/database/DatabaseView";
 import sheet from "@/components/database/databaseSheet";
 import {
-  clampRowPeekWidth, rowPeekMaxWidth, rowPeekMinWidth, storeRowPeekWidth, storedRowPeekWidth, useCenterPeekScrollbar,
+  clampRowPeekWidth, rowPeekMaxWidth, rowPeekMinWidth, rowPeekWidthValues, storeRowPeekWidth, storedRowPeekWidth, useCenterPeekScrollbar,
 } from "@/components/database/sidePeekWidth";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { peekControlKeepsEscape, usePeekTitleEscape } from "@/lib/peekTitleEscape";
@@ -46,12 +46,8 @@ import { useSidebarLayout } from "../shell/AppShell";
 import { inlineSign, inlineStartKey } from "@/lib/readingDirection";
 
 /**
- * A full-page database's title in its peek, as Notion's side peek opens one
- * with the caret at its title's end (seen 2026-12-07 in Chrome, judged by the
- * screen and one letter typed after it opened: its own database's name, and a
- * linked one's — an unnamed one's empty, the name it goes by its placeholder;
- * a tab that had not read that page yet opened it once with none, and its
- * title waits here as a page's does). Its head is known once its body has
+ * A full-page database's title in its peek, which opens
+ * with the caret at its title's end. Its head is known once its body has
  * read which database it heads (`data-database-head-read`): a linked one's
  * swaps the page's plain title for its own (linkedDatabasePageHead), which a
  * caret placed sooner left.
@@ -61,8 +57,7 @@ const DATABASE_PEEK_TITLE = `[data-database-head-read] :is(${PEEK_TITLE}, [data-
 const INLINE_DATABASE_PEEK_TITLE = "[data-inline-database-peek-title] [contenteditable='true']";
 
 /**
- * A page opened in a peek, as Notion's (seen 2026-10-01: ⌥Click on a page
- * opens it at the side, `?p=<page>&pm=s`): beside the page that stays open,
+ * A page opened in a peek: beside the page that stays open,
  * or over its center, with "»" to close, "전체 페이지로 열기" and the view
  * options a database page's peek has, then the page's cover, title and body,
  * edited as the page is. It shares the database page peek's frame and width.
@@ -105,8 +100,7 @@ export function PagePeek({
   /** The top bar's share, link, comments, favorite and "…", as the page's own bar has them. */
   actions: Omit<ComponentProps<typeof PagePeekActions>, "page" | "session" | "onPageChange" | "onPresentationChange" | "onOpenFullPage" | "canEdit" | "suggesting">;
   /**
-   * An inline database of the page opened alone in the peek, as Notion's
-   * "사이드 보기에서 열기" shows it (seen 2026-10-10): the database — its
+   * An inline database of the page opened alone in the peek: the database — its
    * title, views and rows — without the page's cover, title and other blocks,
    * its bar's the one it has opened alone as a page (PagePeekActions).
    */
@@ -148,8 +142,8 @@ export function PagePeek({
   // An inline database opened alone is named by the name it goes by, as its body reads it (inlineDatabaseShownName).
   const [openedDatabase, setOpenedDatabase] = useState<OpenedRowPageDatabase | null>(null);
   const title = inlineDatabaseBlockId ? openedDatabase?.title || inlineDatabasePlaceholderTitle() : pageNames.title(page);
-  // The page's own discussion under its title, as the full page and Notion's
-  // peek show it (seen 2026-10-20): its open threads, or "댓글 추가" starting
+  // The page's own discussion under its title, as the full page shows it:
+  // its open threads, or "댓글 추가" starting
   // one. A full-page database takes none, as on its own page.
   const pageComments = usePageCommentSummary({ pageId: inlineDatabaseBlockId ? undefined : page.id, session });
   const discussionPlace = usePageDiscussionPlace(page.id, pageComments.open, pageComments.reactions);
@@ -159,19 +153,15 @@ export function PagePeek({
   // A full-page database is drawn as on its own page, its views right under
   // its title rather than its block's own title line under the page's; a
   // wiki whose pages are its database's as its page shows it, its Home and
-  // views' picker under its title rather than its database's block (Notion's
-  // side peek, seen 2026-11-14).
+  // views' picker under its title rather than its database's block.
   const databasePeek = page.kind === "database" ? "database"
     : page.isWiki && page.wikiRootId === page.id && page.wikiDataSourceId ? "wiki" : undefined;
   // Its database's description, as on its own page: "설명 추가" over the
-  // title, the field under it (Notion's side peek, seen 2026-11-14: "아이콘
-  // 추가 · 커버 추가 · 인증 추가 · 설명 추가", "설명 숨기기" over a shown
-  // one), read from its body; a linked database's or a view block's page
+  // title, the field under it, read from its body; a linked database's or a view block's page
   // neither shows nor offers its source's, as on its own page (PageView).
   const [databaseSource, setDatabaseSource] = useState<DatabaseDescriptionSource>();
   const pageDiscussionShown = pageCommentsAllowed && discussionPlace.shown;
-  // Suggesting edits, as the page opened full and Notion's peek (seen
-  // 2026-11-13): its "…" menu and a block's "편집 내용 제안" turn it on where
+  // Suggesting edits, as on the page opened full: its "…" menu and a block's "편집 내용 제안" turn it on where
   // the reader may comment, not on a locked page; the head waits meanwhile.
   const lockedForMe = lock ? lock.lockedForMe : Boolean(page.isLocked);
   const suggesting = useRowPageSuggesting(page.id, canComment && !lockedForMe && !inlineDatabaseBlockId && page.kind !== "database");
@@ -194,7 +184,7 @@ export function PagePeek({
     <PageVerifyControl page={page} session={session} onChange={(change) => onPageChange({ ...page, ...change })} />
   );
 
-  // The page makes room for the peek beside it (Notion's, seen 2026-11-03).
+  // The page makes room for the peek beside it.
   useSideRowPeekPlace(panelRef, mode === "side", sideWidth, page.id);
   useEffect(() => {
     if (!addTo || !panelRef.current || !isFreshPage(page.id)) return;
@@ -202,11 +192,9 @@ export function PagePeek({
   }, [addTo, page.id]);
   useEffect(() => {
     // Focus goes back where a key left it: a peek a press opened — a page
-    // block's ⌥ press, the sidebar's "+" — closes to nothing chosen, as
-    // Notion's (seen 2026-11-13: Escape left the focus on the body, no ring
-    // on the block and no caret in the page).
+    // block's ⌥ press, the sidebar's "+" — closes to nothing chosen.
     const giveBack = peekFocusReturn(panelRef);
-    // Its title takes the caret at its end as Notion's does, what is typed from
+    // Its title takes the caret at its end, what is typed from
     // the opening on waiting for it (caretAtPeekTitle); else the panel takes
     // focus a frame on, unless its title already has it, or typing is held for
     // its new page's title or body — a center one's first button the layer
@@ -286,13 +274,13 @@ export function PagePeek({
     else panelRef.current?.querySelector<HTMLElement>("[data-page-peek-body] [contenteditable='true']")?.focus();
   }
   // An empty body's room, under its starter, is the body's own: a press there
-  // starts the writing on its first line, as Notion's peeks and a new page's
-  // window from the sidebar's "+" (seen 2026-11-07), and a row page's (DatabaseRowPage).
+  // starts the writing on its first line, as a new page's
+  // window from the sidebar's "+", and a row page's (DatabaseRowPage).
   const [bodyEmpty, setBodyEmpty] = useState(false);
   const writeFromRoom = !readOnly && !suggesting.active && bodyEmpty ? {
     "data-writes-from-room": "",
     onMouseDown: (event: ReactMouseEvent) => { if (event.target === event.currentTarget) event.preventDefault(); },
-    onClick: (event: ReactMouseEvent) => { if (event.target === event.currentTarget) focusBody("new"); },
+    onClick: (event: ReactMouseEvent) => { if (event.target === event.currentTarget) focusBody("room"); },
   } : undefined;
 
   const motionState = entered ? "open" : "opening";
@@ -309,7 +297,7 @@ export function PagePeek({
         {mode === "side" ? (
           <div className={sheet.rowPeekResizeHandle} role="separator" tabIndex={0}
             aria-label={t("databaseView:resizeSidePreview")} aria-orientation="vertical"
-            aria-valuemin={rowPeekMinWidth()} aria-valuemax={rowPeekMaxWidth()} aria-valuenow={sideWidth}
+            {...rowPeekWidthValues(sideWidth)}
             onPointerDown={startResize} onKeyDown={onResizeKeyDown} />
         ) : null}
         <div className={sheet.rowPeekTop}>
@@ -346,7 +334,7 @@ export function PagePeek({
           {inlineDatabaseBlockId ? (
             <div className={sheet.rowPeekDoc} data-inline-database-peek={inlineDatabaseBlockId}>
               <section className={sheet.rowPeekEditor} data-page-peek-body aria-label={title}>
-                {/* In the peek: its view press leaves the address and the window's title alone, as Notion's (useDatabaseViewController). */}
+                {/* In the peek: its view press leaves the address and the window's title alone (useDatabaseViewController). */}
                 <PeekedInlineDatabaseContext.Provider value={inlineDatabaseBlockId}>
                   <RowPageBodyEditor key={`${page.id}:${inlineDatabaseBlockId}`} session={session} rowId={page.id} workspaceId={page.workspaceId}
                     readOnly={readOnly} ownPage onlyBlockId={inlineDatabaseBlockId} peek={mode} onOpenedDatabase={setOpenedDatabase} />

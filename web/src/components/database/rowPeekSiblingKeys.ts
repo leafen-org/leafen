@@ -8,7 +8,7 @@ const KEYS = [["previous", "previousPeekPage"], ["next", "nextPeekPage"]] as con
 
 /**
  * ⌃⇧K and ⌃⇧J, which open the row before or after this one from anywhere
- * while its peek is open, as Notion's do (seen 2026-11-01).
+ * while its peek is open.
  */
 export function useRowPeekSiblingKeys(siblings: RowPeekSiblings) {
   const latest = useRef(siblings);
@@ -28,9 +28,7 @@ export function useRowPeekSiblingKeys(siblings: RowPeekSiblings) {
 
 /**
  * The keys alone, for a peek whose bar shows no ∧ and ∨: a task's opened
- * from "내 작업" or Home's "내 작업", as Notion's (seen 2026-11-26 in the
- * test workspace, two tabs: no ∧ ∨ in the bar, yet ⌃⇧J and ⌃⇧K step through
- * the list's tasks of the same group).
+ * from "내 작업" or Home's "내 작업".
  */
 export function RowPeekSiblingKeys({ siblings }: { siblings: RowPeekSiblings }) {
   useRowPeekSiblingKeys(siblings);

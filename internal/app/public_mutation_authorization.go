@@ -202,8 +202,8 @@ func authorizePublicMutationFor(app core.App, actorID, pageID string, input publ
 	return authorization, nil
 }
 
-// Anyone who opens a page reads who has it, as Notion's share window (seen
-// 2026-11-04); only full access changes it.
+// Anyone who opens a page reads who has it in its share window; only full
+// access changes it.
 func authorizePublicMutationReader(app core.App, actorID, pageID string) (pageAuthorization, error) {
 	return authorizePublicMutationAccess(app, actorID, pageID, pageAccessRoleView)
 }
@@ -373,7 +373,7 @@ func readPublicMutationState(
 		}
 		// "검색 엔진 인덱싱" shows the words the site's head gives its first
 		// page while the site keeps no description of its own
-		// (publicSiteDocumentHTML), as Notion's preview and field do.
+		// (publicSiteDocumentHTML), in its preview and field alike.
 		if site.Published {
 			state.Site.DefaultDescription = publicPageDescription(app, stored.WorkspaceID, stored.PageID)
 		}
@@ -422,8 +422,7 @@ func readPublicMutationState(
 // web link's and the site's addresses, invite links, what would stay after a
 // share is taken away and where the sharing was unlinked are for those who
 // change them. Who reads only their own line still reads how the page is open
-// — its general access and who may give agents access — as words, as Notion's
-// restricted member does (seen 2026-11-07).
+// — its general access and who may give agents access — as words.
 func redactPublicMutationStateForReader(app core.App, authorization pageAuthorization, state *publicMutationState) error {
 	state.ShareLink, state.Site, state.ShareUnlink = nil, nil, nil
 	if state.InheritedWebLink != nil {
@@ -468,9 +467,8 @@ func redactPublicMutationStateForReader(app core.App, authorization pageAuthoriz
 // read who else has a page, and their addresses: the workspace's own members
 // may, as they read its members, at every role below full access. A guest or
 // a restricted member may not, whether they read, comment or edit: who else a
-// page is shared with, and at what addresses, is not theirs to read — kept
-// narrower than Notion's, whose editing guest and reading restricted member
-// see the other people's rows (seen 2026-11-05 and 2026-11-12). With full
+// page is shared with, and at what addresses, is not theirs to read, so no
+// one learns another's address by being shared a page. With full
 // access they manage the page's sharing and read its people as its other
 // managers do. guest says which of the two they are.
 func publicMutationReaderSeesPeople(app core.App, authorization pageAuthorization) (seesPeople, guest bool, err error) {

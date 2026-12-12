@@ -93,7 +93,8 @@
       "or": "tai",
       "placeholder": "Liitä kuvan linkki…",
       "next": "Seuraava",
-      "noImage": "Tästä linkistä ei löytynyt kuvaa."
+      "noImage": "Tästä linkistä ei löytynyt kuvaa.",
+      "pasteAnother": "Kokeile toista linkkiä yhdistelmällä {{mod}}+V."
     },
     "pasteHint": "tai {{mod}}+V liittääksesi kuvan tai linkin",
     "pasteLinkHint": "Liitä kuvalinkki yhdistelmällä {{mod}}+V",

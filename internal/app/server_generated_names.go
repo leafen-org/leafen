@@ -7,10 +7,11 @@ import (
 )
 
 // The names the server gives what it makes for someone follow that person's
-// language, as Notion names what it makes in the language of the person who
-// makes it: a wiki's database, a database's sub-item and dependency
-// properties, a sprint database and its board, a new status's options and
-// the checkbox a to-do moved into a database keeps its check in. The server
+// language, as a person expects of what is made for them: a wiki's
+// database, a database's sub-item and dependency
+// properties, a sprint database and its board, a new status's options, the
+// checkbox a to-do moved into a database keeps its check in and the new
+// other side of a relation restored on its own. The server
 // writes these names in the languages it writes its text in, by the one rule
 // its texts follow (server_text_language.go): the chosen language, or for
 // one following the system or not chosen the language their own request
@@ -20,22 +21,21 @@ import (
 // started" while its questions to the same person were Korean), Korean where
 // that language is Korean and English otherwise. The web sends a new wiki's
 // names in its own language. The Owner that comes with a Verification property
-// a database is given is named alike in every language, as Notion names it
-// "Owner" on a Korean screen too, beside the Verification itself, while the
-// sub-item and dependency pairs it makes beside them take the screen's
-// language (seen 2026-11-30 in two tabs; no Korean text of its own reads
-// "Owner": a wiki's Owner is "소유자", made from its own words).
+// a database is given is named alike in every language, "Owner" on a
+// Korean screen too, beside the Verification itself, while the sub-item and
+// dependency pairs it makes beside them take the screen's language (a
+// wiki's Owner is "소유자", made from its own words).
 
 type generatedNames struct {
 	Wiki                 wikiDatabaseNames
 	ParentItem, SubItems string
-	// A task database's sub-item pair, as Notion's names it (seen 2026-11-02).
+	// A task database's sub-item pair.
 	ParentTask, SubTasks string
-	// A wiki's, as Notion's wiki names it (seen 2026-11-11).
+	// A wiki's.
 	ParentPage, SubPages string
 	BlockedBy, Blocking  string
 	// The date a database's dependencies shift, made with their pair where
-	// it has none, as Notion's (seen 2026-11-18).
+	// it has none.
 	Date string
 	// The checkbox a to-do moved into a database keeps its check in.
 	Checked string
@@ -48,6 +48,11 @@ type generatedNames struct {
 	// What an untitled page reads as where its name is given to something
 	// else: a teamspace made of it (teamspace_page_conversion.go).
 	UntitledPage string
+	// The new other side a relation to its own database restored on its own
+	// pairs with, of its database's title and its own name
+	// (database_property_trash_self_pairs.go), an untitled database by
+	// the word the screen shows for it.
+	RelatedTo, UntitledDatabase string
 }
 
 type generatedStatusNames struct {
@@ -89,6 +94,7 @@ var generatedNamesByLanguage = map[string]generatedNames{
 			NotStarted: "Not started", InProgress: "In progress", Done: "Done", ToDo: "To-do", Complete: "Complete",
 		},
 		UntitledPage: "New page",
+		RelatedTo:    "Related to %s (%s)", UntitledDatabase: "New database",
 	},
 	accountLanguageKo: {
 		Wiki: wikiDatabaseNames{
@@ -113,6 +119,7 @@ var generatedNamesByLanguage = map[string]generatedNames{
 			NotStarted: "시작 전", InProgress: "진행 중", Done: "완료", ToDo: "할 일", Complete: "완료",
 		},
 		UntitledPage: "새 페이지",
+		RelatedTo:    "%s (%s)에 관계됨", UntitledDatabase: "새 데이터베이스",
 	},
 }
 

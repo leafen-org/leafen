@@ -13,8 +13,8 @@ import (
 // server deletes it on its own when its wait is over; the cleanup leaves it
 // (the data is kept on purpose). A cleanup done says so: how many such
 // files the workspace still keeps, when the last of them goes and which
-// they are, the way to delete one now named in the operation's note (seen
-// 2026-11-26: a cleanup asked for a file just uploaded and on no page
+// they are, the way to delete one now named in the operation's note (before,
+// a cleanup asked for a file just uploaded and on no page
 // answered "completed", 0 scanned, and the agent told its person the
 // workspace held no unused file).
 

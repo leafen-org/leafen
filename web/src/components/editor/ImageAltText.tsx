@@ -8,8 +8,8 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 
 /**
- * "ALT" at the foot's end of a picture that has alt text, as Notion's (seen
- * 2026-11-12): drawn as the picture's tools are, there without the pointer
+ * "ALT" at the foot's end of a picture that has alt text: drawn as the
+ * picture's tools are, there without the pointer
  * on the picture; its tip is the alt text over a line offering a click to see
  * and edit it, and a press opens the alt text window over it.
  */
@@ -28,10 +28,10 @@ export function ImageAltBadge({ alt, buttonRef, onOpen }: { alt: string; buttonR
 export type ImageAltTextAnchor = { badge: Element } | { at: PopoverRect };
 
 /**
- * A picture's alt text, as Notion's window (seen 2026-11-12): 310px, why
- * alt text helps over its field, "대체 텍스트 추가" when empty, a close
- * button at its top end. Enter, Escape, a press beside or the close button
- * keep what is written and close it; written empty, the picture has none.
+ * A picture's alt text, in a 310px window: why alt text helps over its
+ * field, "대체 텍스트 추가" when empty, a close button at its top end. Enter,
+ * Escape, a press beside or the close button keep what is written and close
+ * it; written empty, the picture has none.
  */
 export function ImageAltTextWindow({ anchor, alt, onSave, onClose }: {
   anchor: ImageAltTextAnchor; alt: string; onSave: (text: string) => void; onClose: () => void;
@@ -40,10 +40,9 @@ export function ImageAltTextWindow({ anchor, alt, onSave, onClose }: {
   const ref = useRef<HTMLDivElement>(null), inputRef = useRef<HTMLInputElement>(null);
   const [text, setText] = useState(alt);
   const done = useRef(false);
-  // Closed, it gives the focus back to the badge it opened from, as Notion's (2026-11-15, Chrome, no script
-  // before the action; judged by the screen and one typed letter: ALT pressed, Escape — the badge ringed with
-  // its tip, the letter landing nowhere; 2026-11-26, two tabs: a press beside it or × — the badge unringed,
-  // the letter nowhere). A window opened as it closes keeps the focus (Escape and ⌘⇧O at once, the same day).
+  // Closed, it gives the focus back to the badge it opened from (Escape: the badge ringed with its tip; a press
+  // beside it or ×: the badge unringed; a letter typed after lands nowhere either way). A window opened as it
+  // closes keeps the focus (Escape and ⌘⇧O at once).
   const badge = useRef<HTMLElement | null>("badge" in anchor && anchor.badge instanceof HTMLElement ? anchor.badge : null);
   const close = () => {
     if (done.current) return;

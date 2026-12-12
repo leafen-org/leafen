@@ -11,18 +11,11 @@
       "hide": "Leafen മറയ്ക്കുക",
       "hideOthers": "മറ്റുള്ളവ മറയ്ക്കുക",
       "showAll": "എല്ലാം കാണിക്കുക",
-      "quitWithoutSavingTabs": "ടാബുകൾ സംരക്ഷിക്കാതെ പുറത്തുകടക്കുക",
-      "quit": "പുറത്തുകടക്കുക",
-      "exitWithoutSavingTabs": "ടാബുകൾ സംരക്ഷിക്കാതെ പുറത്തുകടക്കുക",
-      "exit": "പുറത്തുകടക്കുക"
+      "quit": "പുറത്തുകടക്കുക"
     },
     "file": {
       "title": "ഫയൽ",
-      "newTab": "പുതിയ ടാബ്",
-      "newWindow": "പുതിയ വിൻഡോ",
-      "reopenClosedTab": "അവസാനം അടച്ച ടാബ് വീണ്ടും തുറക്കുക",
-      "closeTab": "ടാബ് അടയ്ക്കുക",
-      "print": "പ്രിന്റ് ചെയ്യുക…"
+      "closeWindow": "വിൻഡോ അടയ്ക്കുക"
     },
     "edit": {
       "title": "എഡിറ്റ്",
@@ -30,8 +23,6 @@
       "redo": "വീണ്ടും ചെയ്യുക",
       "cut": "മുറിക്കുക",
       "copy": "പകർത്തുക",
-      "copyPageLink": "നിലവിലെ പേജിലേക്കുള്ള ലിങ്ക് പകർത്തുക",
-      "copyPageName": "നിലവിലെ പേജിന്റെ പേര് പകർത്തുക",
       "paste": "ഒട്ടിക്കുക",
       "pasteAndMatchStyle": "ഒട്ടിച്ച് സ്റ്റൈൽ പൊരുത്തപ്പെടുത്തുക",
       "selectAll": "എല്ലാം തിരഞ്ഞെടുക്കുക",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "കാഴ്ച",
-      "reload": "വീണ്ടും ലോഡ് ചെയ്യുക",
-      "forceReload": "നിർബന്ധിച്ച് വീണ്ടും ലോഡ് ചെയ്യുക",
-      "developerTools": "ഡെവലപ്പർ ടൂളുകൾ ടോഗിൾ ചെയ്യുക",
-      "sidebar": "സൈഡ്ബാർ കാണിക്കുക/മറയ്ക്കുക",
-      "zoomIn": "സൂം ഇൻ ചെയ്യുക",
-      "zoomOut": "സൂം ഔട്ട് ചെയ്യുക",
-      "actualSize": "യഥാർത്ഥ വലുപ്പം",
-      "fullScreen": "പൂർണ്ണ സ്ക്രീൻ ടോഗിൾ ചെയ്യുക"
-    },
-    "history": {
-      "title": "ചരിത്രം",
-      "back": "പിന്നോട്ട്",
-      "forward": "മുന്നോട്ട്"
+      "developerTools": "ഡെവലപ്പർ ടൂളുകൾ ടോഗിൾ ചെയ്യുക"
     },
     "window": {
       "title": "വിൻഡോ",
       "minimize": "ചെറുതാക്കുക",
       "zoom": "സൂം",
-      "maximize": "വലുതാക്കുക",
-      "previousTab": "മുമ്പത്തെ ടാബ് കാണിക്കുക",
-      "nextTab": "അടുത്ത ടാബ് കാണിക്കുക",
       "bringAllToFront": "എല്ലാം മുൻപിലേക്ക് കൊണ്ടുവരിക"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "എക്സ്പ്ലോററിൽ ലോഗുകൾ കാണിക്കുക",
       "openConsole": "കൺസോൾ തുറക്കുക",
       "documentation": "സഹായവും ഡോക്യുമെന്റേഷനും തുറക്കുക",
-      "whatsNewMac": "macOS-നുള്ള Leafen-ലെ പുതിയ സവിശേഷതകൾ തുറക്കുക",
-      "whatsNewWindows": "Windows-നുള്ള Leafen-ലെ പുതിയ കാര്യങ്ങൾ തുറക്കുക"
+      "whatsNewMac": "macOS-നുള്ള Leafen-ലെ പുതിയ സവിശേഷതകൾ തുറക്കുക"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "ഈ വർക്ക്സ്പേസ് സെർവ് ചെയ്യുന്നു",
+    "open": "Leafen തുറക്കുക",
     "toggleCommandSearch": "കമാൻഡ് തിരയൽ ടോഗിൾ ചെയ്യുക",
     "changeCommandSearchKey": "കമാൻഡ് തിരയൽ കുറുക്കുവഴി മാറ്റുക",
     "menuBarIcon": "മെനു ബാറിൽ Leafen കാണിക്കുക",
@@ -97,37 +73,10 @@
     "keepInBackground": "പശ്ചാത്തലത്തിൽ തുടരുക",
     "showImmediately": "ഉടൻ കാണിക്കുക"
   },
-  "tabs": {
-    "newTab": "പുതിയ ടാബ്",
-    "newTabTip": "പുതിയ ടാബ്",
-    "back": "പിന്നോട്ട്",
-    "forward": "മുന്നോട്ട്",
-    "openSidebar": "സൈഡ്ബാർ തുറക്കുക",
-    "closeSidebar": "സൈഡ്ബാർ അടയ്ക്കുക",
-    "closeTab": "{{title}} ടാബ് അടയ്ക്കുക",
-    "untitled": "ടാബ്",
-    "appMenu": "ആപ്പ് മെനു",
-    "inbox": "ഇൻബോക്സ്",
-    "compose": "പുതിയത്",
-    "newPage": "പുതിയ പേജ്",
-    "untitledGroup": "പേരില്ലാത്ത ഗ്രൂപ്പ്",
-    "groupHead_one": "{{name}}, {{count}} ടാബ്",
-    "groupHead_other": "{{name}}, {{count}} ടാബുകൾ",
-    "expandGroup": "{{name}} വികസിപ്പിക്കുക",
-    "collapseGroup": "{{name}} ചുരുക്കുക"
-  },
-  "caption": {
-    "minimize": "ചെറുതാക്കുക",
-    "maximize": "വലുതാക്കുക",
-    "restore": "പുനഃസ്ഥാപിക്കുക",
-    "close": "അടയ്ക്കുക"
-  },
   "text": {
     "addToDictionary": "നിഘണ്ടുവിൽ ചേർക്കുക",
     "disableSpellCheck": "അക്ഷരവിന്യാസ പരിശോധന ഓഫാക്കുക",
     "enableSpellCheck": "അക്ഷരവിന്യാസ പരിശോധന ഓണാക്കുക",
-    "openLinkInNewTab": "പുതിയ ടാബിൽ ലിങ്ക് തുറക്കുക",
-    "openLinkInNewWindow": "പുതിയ വിൻഡോയിൽ ലിങ്ക് തുറക്കുക",
     "openLinkInBrowser": "ബ്രൗസറിൽ ലിങ്ക് തുറക്കുക",
     "copyEmail": "ഇമെയിൽ വിലാസം പകർത്തുക",
     "copyLink": "ലിങ്ക് പകർത്തുക",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen-ന് അതിന്റെ വിൻഡോ തുറക്കാനായില്ല: {{error}}",
     "webviewMissing": "Leafen-ന്റെ വിൻഡോ തുറക്കാൻ Microsoft Edge WebView2 റൺടൈം ആവശ്യമാണ്. അത് ലഭ്യമാക്കുന്ന പേജ് തുറക്കാൻ ശരി തിരഞ്ഞെടുക്കുക, അത് ഇൻസ്റ്റാൾ ചെയ്ത ശേഷം Leafen വീണ്ടും തുറക്കുക."
+  },
+  "systemAsk": {
+    "location": "ഒരു സ്ഥലത്തിന് നിലവിലെ ലൊക്കേഷൻ തിരഞ്ഞെടുക്കുമ്പോൾ മാത്രമേ Leafen നിങ്ങളുടെ ലൊക്കേഷൻ ഉപയോഗിക്കൂ.",
+    "camera": "സർവറിന്റെ QR കോഡ് സ്കാൻ ചെയ്യാൻ തിരഞ്ഞെടുക്കുമ്പോൾ മാത്രമേ Leafen ക്യാമറ ഉപയോഗിക്കൂ.",
+    "faceId": "ഈ ഫോണിലെ Leafen-ലേക്ക് വീണ്ടും സൈൻ ഇൻ ചെയ്യുമ്പോൾ മാത്രമേ Leafen Face ID ഉപയോഗിക്കൂ."
   }
 }

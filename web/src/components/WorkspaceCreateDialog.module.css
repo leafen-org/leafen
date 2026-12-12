@@ -11,7 +11,7 @@
   height: 100%;
   padding: 0;
   border: 0;
-  background: var(--modal-shade); /* Notion's window shade (seen 2026-11-05 on its export window) */
+  background: var(--modal-shade); /* the window shade */
 }
 
 .dialog {
@@ -193,7 +193,7 @@
 }
 
 /* The workspaces open to the person's email domain, offered before making
-   one, as Notion's "워크스페이스 생성 또는 참여". */
+   one. */
 .joinList {
   display: grid;
   gap: 6px;

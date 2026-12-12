@@ -5,7 +5,7 @@ import { confirmAction } from "@/components/ConfirmActionDialog";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { SidebarActionMenu } from "@/components/sidebar/SidebarActionMenu";
 import { DotsHorizontal, GroupPeopleIcon, Plus, Search, Trash } from "@/icons/leafen";
-import type { OrganizationSettingsMutation } from "@/lib/workspaceOrganizationSettings";
+import type { OrganizationSettingsMutate } from "@/lib/organizationModule";
 import {
   organizationSettingsActions,
   type OrganizationSettingsGroup,
@@ -15,6 +15,8 @@ import dialogs from "./DeveloperSettings.module.css";
 import { SettingsFormDialog } from "./SettingsFormDialog";
 import rows from "./SettingsRows.module.css";
 import { WorkspaceGroupAddMembers } from "./WorkspaceGroupAddMembers";
+import { SelfMark } from "@/components/people/SelfMark";
+import { groupMembersReaderFirst } from "./groupMemberOrder";
 import people from "./WorkspaceGroupDetail.module.css";
 import groupStyles from "./WorkspaceGroups.module.css";
 import { styles } from "./workspaceSettingsOverviewStyles";
@@ -24,13 +26,14 @@ import { ownWords } from "@/lib/textDirection";
 /**
  * The organization's groups, as 사람 → 그룹's list: what they are for — and
  * that sharing a page offers a workspace's own groups instead (its 사람 →
- * 그룹), the share window's people being the workspace's, as Notion's — and a
+ * 그룹), the share window's people being the workspace's — and a
  * group opens to its name and members. A group an identity provider keeps
  * (SCIM) only shows them.
  */
 export function WorkspaceOrganizationGroups({
   groups,
   members,
+  userId,
   canManage,
   disabled,
   mutate,
@@ -40,14 +43,14 @@ export function WorkspaceOrganizationGroups({
   userId: string;
   canManage: boolean;
   disabled: boolean;
-  mutate: (mutation: OrganizationSettingsMutation) => void | Promise<void>;
+  mutate: OrganizationSettingsMutate;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [creating, setCreating] = useState(false);
   const [openId, setOpenId] = useState("");
   const open = groups.find((group) => group.id === openId);
   return (
-    <section className={styles.section} role="region" aria-label={t("groupsTitle")} data-organization-groups>
+    <section className={styles.section} role="region" aria-label={t("groupsTitle")} data-organization-groups data-settings-part="organization-groups">
       <div className={styles.sectionTitle}>{t("groupsTitle")}</div>
       <div className={styles.securityRow}>
         <div className={styles.securityInstruction}>
@@ -78,42 +81,59 @@ export function WorkspaceOrganizationGroups({
       ) : <p className={rows.emptyLine}>{t("noGroups")}</p>}
       {creating ? (
         <GroupCreateDialog disabled={disabled} onClose={() => setCreating(false)}
-          onCreate={(name) => mutate({ action: organizationSettingsActions.groupCreate, value: name })} />
+          onCreate={async (name, onRefused) => { await mutate({ action: organizationSettingsActions.groupCreate, value: name }, { onRefused }); }} />
       ) : null}
       {open ? (
-        <GroupDialog group={open} members={members} canManage={canManage} disabled={disabled} mutate={mutate}
+        <GroupDialog group={open} members={members} userId={userId} canManage={canManage} disabled={disabled} mutate={mutate}
           onClose={() => setOpenId("")} />
       ) : null}
     </section>
   );
 }
 
+/**
+ * The window that names a new group. A name the server refuses — one another
+ * group of the organization has — is said under its button and the window
+ * stays, its name kept to change, rather than closing on a notice.
+ */
 function GroupCreateDialog({ disabled, onCreate, onClose }: {
   disabled: boolean;
-  onCreate(name: string): void | Promise<void>;
+  onCreate(name: string, onRefused: (reason: string) => void): Promise<void>;
   onClose(): void;
 }) {
   const { t } = useTranslation(["workspaceSettingsDialog", "common"]);
   const [name, setName] = useState("");
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
-    if (!name.trim()) return;
-    void onCreate(name.trim());
-    onClose();
+    if (!name.trim() || creating) return;
+    setCreating(true);
+    setError("");
+    let refused = false;
+    await onCreate(name.trim(), (reason) => {
+      refused = true;
+      setError(reason);
+    });
+    setCreating(false);
+    if (!refused) onClose();
+    else nameRef.current?.focus();
   };
   return (
     <SettingsFormDialog title={t("addGroup")} busy={false} initialFocus={nameRef} onClose={onClose}>
-      <form className={dialogs.dialogBody} onSubmit={submit} data-organization-group-create>
+      <form className={dialogs.dialogBody} onSubmit={(event) => void submit(event)} data-organization-group-create>
         <label className={rows.dialogField}>
           {t("groupCreateNameLabel")}
           <input ref={nameRef} value={name} autoComplete="off" placeholder={t("placeholderGroupExamples")}
-            onChange={(event) => setName(event.target.value)} />
+            aria-invalid={error ? true : undefined} onChange={(event) => setName(event.target.value)} />
         </label>
         <div className={dialogs.dialogActions}>
           <button type="button" className={dialogs.cancel} onClick={onClose}>{t("common:actions.cancel")}</button>
-          <button type="submit" className={dialogs.primary} disabled={disabled || !name.trim()}>{t("addGroup")}</button>
+          <button type="submit" className={dialogs.primary} disabled={disabled || creating || !name.trim()}
+            aria-busy={creating || undefined}>{t("addGroup")}</button>
         </div>
+        {error ? <p className={dialogs.error} role="alert" data-error>{error}</p> : null}
       </form>
     </SettingsFormDialog>
   );
@@ -126,17 +146,20 @@ function GroupCreateDialog({ disabled, onCreate, onClose }: {
  * people by name or email, then each with their picture, name and email and
  * a "…" with "그룹에서 제거".
  */
-function GroupDialog({ group, members, canManage, disabled, mutate, onClose }: {
+function GroupDialog({ group, members, userId, canManage, disabled, mutate, onClose }: {
   group: OrganizationSettingsGroup;
   members: OrganizationSettingsMember[];
+  userId: string;
   canManage: boolean;
   disabled: boolean;
-  mutate: (mutation: OrganizationSettingsMutation) => void | Promise<void>;
+  mutate: OrganizationSettingsMutate;
   onClose(): void;
 }) {
   const { t } = useTranslation(["workspaceSettingsDialog", "common"]);
   const editable = canManage && group.managedBy === "manual";
   const [name, setName] = useState(group.name);
+  // A name another group has is said under its field, which keeps it to change; closing says it in a notice.
+  const [nameError, setNameError] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const [query, setQuery] = useState("");
@@ -146,7 +169,8 @@ function GroupDialog({ group, members, canManage, disabled, mutate, onClose }: {
   const inGroup = new Set(group.members.map((member) => member.organizationMemberId));
   const available = members.filter((member) => !inGroup.has(member.id));
   const wanted = query.trim().toLowerCase();
-  const shown = group.members.filter((member) => !wanted || `${member.displayName} ${member.email}`.toLowerCase().includes(wanted));
+  const shown = groupMembersReaderFirst(group.members, userId)
+    .filter((member) => !wanted || `${member.displayName} ${member.email}`.toLowerCase().includes(wanted));
   const menuMember = group.members.find((member) => member.id === menuFor);
   // The people picked go in one after another: each change is made against
   // the settings as the one before left them.
@@ -161,24 +185,28 @@ function GroupDialog({ group, members, canManage, disabled, mutate, onClose }: {
     setQueued(userIds.flatMap((picked) => available.filter((candidate) => candidate.userId === picked).map((member) => member.id)));
     setAdding(false);
   };
-  const saveName = () => {
+  const saveName = (closing = false) => {
     if (name.trim() && name.trim() !== group.name) {
-      void mutate({ action: organizationSettingsActions.groupUpdate, targetId: group.id, value: name.trim() });
+      setNameError("");
+      void mutate({ action: organizationSettingsActions.groupUpdate, targetId: group.id, value: name.trim() },
+        closing ? undefined : { onRefused: setNameError });
     }
   };
   return (
-    <SettingsFormDialog title={group.name} busy={false} wide initialFocus={editable ? nameRef : closeRef} onClose={() => { saveName(); onClose(); }}>
+    <SettingsFormDialog title={group.name} busy={false} wide initialFocus={editable ? nameRef : closeRef} onClose={() => { saveName(true); onClose(); }}>
       <div className={dialogs.dialogBody} data-organization-group-dialog={group.id}>
         {editable ? (
           <label className={rows.dialogField}>
             {t("groupCreateNameLabel")}
             {/* Saved on Enter, on leaving the window and on closing it, not on moving to its own
                 buttons: the save holds them a moment and their click was lost (2026-11-05: 제거 took two). */}
-            <input ref={nameRef} value={name} disabled={disabled} onChange={(event) => setName(event.target.value)}
+            <input ref={nameRef} value={name} disabled={disabled} aria-invalid={nameError ? true : undefined}
+              onChange={(event) => { setName(event.target.value); setNameError(""); }}
               onKeyDown={(event) => { if (fieldEnter(event)) saveName(); }}
               onBlur={(event) => {
                 if (!event.currentTarget.closest("[role=dialog]")?.contains(event.relatedTarget as Node | null)) saveName();
               }} />
+            {nameError ? <span className={dialogs.error} role="alert" data-error>{nameError}</span> : null}
           </label>
         ) : <p className={dialogs.dialogNote}>{t("organizationGroupScim")}</p>}
         {/* The search and the list as one part, 20px apart, as a workspace group's members tab. */}
@@ -202,7 +230,7 @@ function GroupDialog({ group, members, canManage, disabled, mutate, onClose }: {
                   <li key={member.id} className={people.person}>
                     <PersonAvatar userId={member.userId} name={member.displayName} size={28} />
                     <span className={people.personText}>
-                      <span className={people.personName}>{label}</span>
+                      <span className={people.personName}>{label}{member.userId === userId ? <SelfMark /> : null}</span>
                       {member.email && member.email !== label ? <span>{member.email}</span> : null}
                     </span>
                     {editable ? (
@@ -231,7 +259,7 @@ function GroupDialog({ group, members, canManage, disabled, mutate, onClose }: {
               {t("groupDelete")}
             </button>
           ) : null}
-          <button ref={closeRef} type="button" className={dialogs.primary} onClick={() => { saveName(); onClose(); }}>{t("common:actions.done")}</button>
+          <button ref={closeRef} type="button" className={dialogs.primary} onClick={() => { saveName(true); onClose(); }}>{t("common:actions.done")}</button>
         </div>
       </div>
       {menuFor && menuMember ? (

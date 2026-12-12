@@ -17,8 +17,7 @@ import (
 // Notion-compatible API's page writes, Leafen's own API, the screen's
 // changes, an agent's calls, a CSV import's or merge's turns — answers once
 // the runner has applied the work it made, so the next read sees what it
-// did, as Notion's API answers with the other side written (seen
-// 2026-11-29: 0 of 20 reads right after a write read the old other side).
+// did.
 // Answered at once, 28 of 30 reads of the other side right after a write
 // through the Notion-compatible API read it as it was, and an agent that
 // changed 34 rows' relation and read their rollup back counted 27 of the 40.

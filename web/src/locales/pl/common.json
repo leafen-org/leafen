@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "To adres tymczasowy: zmienia się przy każdym ponownym uruchomieniu Leafen (po aktualizacji albo restarcie tego komputera lub Dockera) oraz po wyłączeniu i włączeniu tunelu; wtedy agenci, telefony i linki korzystające z tego adresu przestają działać. Aby uzyskać stały adres, użyj własnej domeny, własnego tunelu Cloudflare lub Tailscale w Ustawieniach → Serwer → Dostęp z zewnątrz.",
+  "quickAddressChanges": "To jest tymczasowy adres: zmienia się za każdym razem, gdy Leafen uruchamia się ponownie (po aktualizacji lub po ponownym uruchomieniu tego komputera albo Dockera) oraz gdy tunel zostanie wyłączony i włączony; wtedy agenci, telefony i linki, które go używają, przestają działać. Aby adres był stały, użyj własnej domeny, własnego tunelu Cloudflare lub Tailscale w Administracji serwerem → Dostęp z zewnątrz.",
   "serverBusy": "Serwer był zbyt zajęty, aby to zrobić. Spróbuj ponownie za chwilę.",
   "retry": "Spróbuj ponownie",
   "actions": {
@@ -128,20 +128,22 @@
     "unavailable": {
       "notInstalled": "Ta aplikacja nie jest zainstalowana na tym serwerze. Poproś administratora o jej zainstalowanie.",
       "notInstalledRequest": "Ta aplikacja nie jest zainstalowana na tym serwerze. Możesz o nią poprosić na liście aplikacji.",
-      "notInstalledManager": "Ta aplikacja nie jest zainstalowana na tym serwerze. Możesz ją znaleźć i zainstalować w sekcji Serwer → Aplikacje.",
+      "notInstalledManager": "Ta aplikacja nie jest zainstalowana na tym serwerze. Możesz ją znaleźć i zainstalować w Administracji serwerem → Katalog aplikacji.",
       "stopped": "Administrator zatrzymał tę aplikację.",
-      "stoppedManager": "Ta aplikacja jest zatrzymana. Możesz ją ponownie włączyć w sekcji Serwer → Aplikacje.",
+      "stoppedManager": "Ta aplikacja jest zatrzymana. Możesz ją ponownie włączyć w Administracji serwerem → Katalog aplikacji.",
       "trashed": "Administrator usunął tę aplikację.",
-      "trashedManager": "Ta aplikacja jest w koszu (zostanie trwale usunięta dnia {{date}}). Możesz ją przywrócić w sekcji Serwer → Aplikacje.",
+      "trashedManager": "Ta aplikacja jest w koszu (zostanie trwale usunięta {{date}}). Możesz ją przywrócić w Administracji serwerem → Katalog aplikacji.",
       "revoked": "Katalog aplikacji wycofał tę wersję, dlatego aplikacja została zatrzymana. Poproś administratora o zaktualizowanie jej do innej wersji.",
-      "revokedManager": "Katalog aplikacji wycofał tę wersję, dlatego aplikacja została zatrzymana. Zaktualizuj ją do innej wersji w sekcji Serwer → Aplikacje, aby znów móc z niej korzystać.",
+      "revokedManager": "Katalog aplikacji wycofał tę wersję, więc aplikacja została zatrzymana. Zaktualizuj ją do innej wersji w Administracji serwerem → Katalog aplikacji, aby móc znów jej używać.",
       "notGranted": "Nie należysz do osób, które mogą używać tej aplikacji. Zapytaj administratora.",
       "notGrantedAdd": "Ta aplikacja nie została jeszcze dodana. Możesz ją dodać samodzielnie na liście aplikacji.",
-      "notGrantedManager": "Nie należysz jeszcze do osób, które mogą używać tej aplikacji. Wybierz, kto może jej używać w sekcji Serwer → Aplikacje.",
+      "notGrantedManager": "Nie należysz jeszcze do osób, które mogą używać tej aplikacji. Właściciel organizacji lub jej administratorzy włączają ją w Ustawieniach → Organizacja → Aplikacje; w przypadku przestrzeni roboczych poza organizacją jest ona dostępna w Administracji serwerem → Katalog aplikacji.",
       "otherOrganization": "Ta aplikacja jest używana w innej z Twoich organizacji, a nie w tej przestrzeni roboczej.",
       "guest": "Jesteś tu gościem, więc nie możesz korzystać z aplikacji: są one przeznaczone dla członków przestrzeni roboczej. Administrator może najpierw dodać Cię do przestrzeni roboczej jako członka.",
-      "openServerApps": "Otwórz Serwer → Aplikacje",
-      "browseApps": "Przeglądaj aplikacje"
+      "openServerApps": "Otwórz katalog aplikacji",
+      "browseApps": "Przeglądaj aplikacje",
+      "notGrantedOrganization": "Nie należysz do osób, które mogą używać tej aplikacji w tej organizacji. Możesz ją włączyć w Ustawieniach → Organizacja → Aplikacje.",
+      "openOrganizationApps": "Otwórz aplikacje organizacji"
     },
     "unreachableTitle": "Nie udało się otworzyć aplikacji",
     "unreachable": "Nie udało się połączyć z Leafen. Spróbuj ponownie.",
@@ -254,7 +256,7 @@
       "admins": "Na tym serwerze aplikacje instalują jego administratorzy.",
       "request": "Poproś o aplikację, a administrator ją sprawdzi i zainstaluje.",
       "allowlist": "Możesz dodawać aplikacje dozwolone przez administratorów serwera.",
-      "manager": "Po zainstalowaniu aplikacji wybrane osoby mogą od razu z niej korzystać. Zmień, kto może jej używać, w sekcji Ustawienia → Serwer → Aplikacje."
+      "manager": "Po zainstalowaniu aplikacji członkowie każdej organizacji mogą od razu z niej korzystać; właściciel lub administratorzy każdej organizacji wyłączają ją w Ustawieniach → Organizacja → Aplikacje."
     },
     "open": "Otwórz",
     "opensFromFiles": "Otwiera się z plików",
@@ -272,6 +274,7 @@
     "requestFailed": "Nie udało się wysłać żądania.",
     "addFailed": "Nie udało się dodać aplikacji",
     "inTrash": "Ta aplikacja jest w koszu. Poproś administratora o jej przywrócenie.",
+    "inTrashShort": "W koszu",
     "credentials": {
       "title": "Dane przekazane aplikacjom",
       "note": "Aplikacje nigdy ich nie widzą; Leafen wypełnia je, gdy aplikacja łączy się w Twoim imieniu. Usuń wpis, aby aplikacja przestała z niego korzystać.",
@@ -434,5 +437,33 @@
     "more_few": "{{first}} i {{count}} inne",
     "more_many": "{{first}} i {{count}} innych",
     "more_other": "{{first}} i {{count}} innych"
+  },
+  "guide": {
+    "databases": "Informacje o bazach danych",
+    "reminders": "Informacje o przypomnieniach",
+    "automations": "Informacje o automatyzacjach",
+    "teamspaces": "Informacje o przestrzeniach zespołu",
+    "teamspaceSecurity": "Informacje o zabezpieczeniach przestrzeni zespołu",
+    "help": "Pomoc",
+    "learnMore": "Dowiedz się więcej",
+    "grouping": "Informacje o grupowaniu",
+    "properties": "Informacje o właściwościach",
+    "dataSources": "Informacje o źródłach danych",
+    "relations": "Informacje o relacjach",
+    "rollups": "Informacje o rollupach",
+    "formulas": "Informacje o formułach",
+    "charts": "Informacje o wykresach",
+    "forms": "Informacje o formularzach",
+    "importing": "Więcej o importowaniu",
+    "sites": "Dowiedz się więcej o witrynach Leafen",
+    "tasks": "Dowiedz się więcej o bazach danych zadań",
+    "sprints": "Więcej o sprintach",
+    "webhooks": "Dowiedz się więcej o akcjach webhooków",
+    "roles": "Dowiedz się więcej o każdej roli",
+    "deleteWorkspace": "Dowiedz się więcej o usuwaniu przestrzeni roboczej",
+    "notifications": "Więcej o powiadomieniach",
+    "managedUsers": "Dowiedz się więcej o użytkownikach zarządzanych",
+    "singleSignOn": "Dowiedz się więcej o SAML SSO",
+    "connections": "Dowiedz się więcej o połączeniach z tokenami API."
   }
 }

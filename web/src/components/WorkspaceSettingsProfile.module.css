@@ -67,8 +67,7 @@
   box-shadow: var(--keyboard-focus-ring);
 }
 
-/* 설정 › 계정's profile, as Notion's (seen 2026-10-12): a 60px round picture
-   beside the preferred name. */
+/* 설정 › 계정's profile: a 60px round picture beside the preferred name. */
 .accountProfileRow {
   display: flex;
   align-items: center;
@@ -76,7 +75,7 @@
   margin-top: 12px;
 }
 
-/* The picture inside takes Notion's photo button: its circle tinted, a
+/* The picture inside takes a photo button's look: its circle tinted, a
    hairline around it in light, the letter in the text's color. */
 .accountProfileAvatar {
   --avatar-bg: var(--avatar-profile-bg);
@@ -112,8 +111,8 @@
   font-size: 12px;
 }
 
-/* The name's field is Notion's filled one with a faint ring, as the other
-   settings fields (seen 2026-10-30: 250x28, 10px in). */
+/* The name's field is a filled one with a faint ring, as the other
+   settings fields. */
 .accountProfileName input {
   height: 28px;
   padding: 0 10px;
@@ -130,8 +129,8 @@
   box-shadow: var(--name-field-ring-focus);
 }
 
-/* The line under the picture, as Notion's (seen 2026-10-30): 14px on 21px
-   in its gray, 8px under the picture. */
+/* The line under the picture: 14px on 21px in its gray, 8px under the
+   picture. */
 .profilePhotoHint {
   margin: 8px 0 0;
   color: var(--c-accent-gray);
@@ -140,7 +139,7 @@
 }
 
 /* "사진을 추가" in the photo hint: a blue text button that opens the photo
-   chooser, as Notion's is (seen 2026-10-25). */
+   chooser. */
 .profilePhotoAdd {
   padding: 0;
   border: 0;

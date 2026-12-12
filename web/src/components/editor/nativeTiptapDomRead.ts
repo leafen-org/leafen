@@ -44,10 +44,10 @@ export function takesWidgetOut(tr: Transaction) {
  * execCommand) and an extension's take a widget's element out of the page,
  * and the engine read that as the block gone: an inline database left the
  * page for good (2026-11-13). The change read so is refused whole and the
- * engine draws the page back as it was, as Notion's puts the element back
- * (seen 2026-11-13: a database's element taken out came back, the same
- * element; text typed over chosen lines with a database among them did
- * nothing). A phone's delete and Enter come as input before they are read
+ * engine draws the page back as it was, the element back in its place (a
+ * database's element taken out comes back, the same element; text typed over
+ * chosen lines with a database among them does nothing). A phone's delete
+ * and Enter come as input before they are read
  * and go as keys there (nativeTiptapMergeKeys); text put in over lines goes
  * as typed, in place of what is read (typesOverLines).
  */
@@ -122,12 +122,12 @@ function typedText(view: EditorView, event: Event) {
  * letter does (the engine's keypress): the lines join around it, the caret
  * after it, one ⌘Z taking it back. Left to the browser, it emptied the last
  * line's element rather than take it out, and the engine read an empty line
- * after the joined one (2026-11-13); Notion's joins them (seen 2026-11-13:
- * '뒤 글' to '끝 글' chosen across, 'y' made '뒤y 글' with no line after it,
- * one ⌘Z bringing both back). In code, Chrome took the colored words'
+ * after the joined one (2026-11-13); now they join ('뒤 글' to '끝 글' chosen
+ * across, 'y' makes '뒤y 글' with no line after it, one ⌘Z bringing both
+ * back). In code, Chrome took the colored words'
  * element out with the choice and put the letter beside the field, where
  * nothing reads it (2026-11-06). Over a widget block — an inline database, a
- * picture — nothing changes, as Notion's (seen 2026-11-13). Within one line's
+ * picture — nothing changes. Within one line's
  * text the browser's own stays.
  */
 function typesOverLines(view: EditorView) {
@@ -151,7 +151,7 @@ const keptViews = new WeakMap<globalThis.Node, KeptView>();
  * A node view's own drawing — what its component draws in the view's box: a
  * database, a picture, a block's frame around its line — taken out of the
  * page by anything but the engine or the component is put back where it
- * was, as Notion's puts a block's element back (seen 2026-11-13). The engine
+ * was. The engine
  * doesn't read what is drawn there as the page, so the block stayed but
  * showed nothing, nor what the engine draws inside it (2026-11-13: an inline
  * database's block frame, [data-block-id], taken out by a script, the

@@ -1,4 +1,4 @@
-/* The account's devices, as Notion's "기기" (seen 2026-10-12): a table of
+/* The account's devices: a table of
    name, last activity and place under a line that signs every other device
    out, the first three rows shown and the rest a click away. */
 /* "모든 기기에서 로그아웃" and "내 계정 삭제": a settings row's red button. */
@@ -75,7 +75,7 @@
   font-size: 12px;
 }
 
-/* "마지막 활동 ⓘ" names its hint in a tip and greys under the pointer, as Notion's. */
+/* "마지막 활동 ⓘ" names its hint in a tip and greys under the pointer. */
 .lastActive {
   display: inline-flex;
   align-items: center;

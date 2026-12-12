@@ -14,9 +14,9 @@ import (
 // A page shared with an address no account has proved yet names the
 // address on the permission lines of whoever shares it, gives it another
 // role or takes it away, as a guest's share does
-// (page_share_permission_notices.go): Notion's invitation makes the address
-// a person at once, named by the address with "게스트" on its share row and
-// in a person cell (seen 2026-11-12), so its changes are a guest's. The line
+// (page_share_permission_notices.go): the invitation makes the address a
+// person at once, named by the address with "게스트" on its share row and
+// in a person cell, so its changes are a guest's. The line
 // names the workspace's invitee of the address (people_value_invitees.go) —
 // by the address, and by the account once one proves it. No one else hears
 // of it: the address has no updates to read, and the account that proves it

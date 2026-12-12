@@ -33,8 +33,6 @@ func companyServer(app core.App, email string) bool {
 	verified := 0
 	// dropped read: what the reach screen suggests only; unread, the server
 	// is suggested what a person's is.
-	_, _ = queryRow(app.DB().NewQuery(`SELECT
-		(SELECT COUNT(*) FROM {{leafen_organization_domains}} WHERE [[status]] = 'verified') +
-		(SELECT COUNT(*) FROM {{leafen_saml_domains}} WHERE [[status]] = 'verified')`), &verified)
+	_, _ = queryRow(app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_server_domains}} WHERE [[status]] = 'verified'`), &verified)
 	return verified > 0
 }

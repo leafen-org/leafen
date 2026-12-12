@@ -139,8 +139,11 @@ func (repair *notionMarkdownRepair) trailing() string {
 // openTags are the block tags met so far that no closing tag closed or
 // closed over, in order (notionMarkdownBlockTagsLeft).
 func (repair *notionMarkdownRepair) openTags() []string {
-	open, _, _ := notionMarkdownBlockTagsLeft(repair.inline)
-	return open
+	if repair.openFor != len(repair.inline) {
+		repair.open, _, _ = notionMarkdownBlockTagsLeft(repair.inline)
+		repair.openFor = len(repair.inline)
+	}
+	return slices.Clip(repair.open)
 }
 
 // stray is a line that is only a block's closing tags that no tag before
@@ -237,29 +240,52 @@ var notionMarkdownVersion2NeverOpen = map[string]bool{"empty-block": true, "tabl
 // the names that they don't close, outside code, one standing in text, after
 // words or a to-do's box, opening none (stray).
 func notionMarkdownVersion2OpensBefore(lines []string, names ...string) bool {
-	open, fence := 0, ""
-	for _, line := range lines {
-		if trimmed := strings.TrimLeft(line, " \t>"); fence != "" || notionMarkdownVersion2Fence(trimmed) {
-			if fence == "" {
-				fence = notionMarkdownFenceOf(trimmed)
-			} else if inside := strings.TrimSpace(trimmed); strings.HasPrefix(inside, fence) && strings.Trim(inside, "`") == "" {
-				fence = ""
-			}
-			continue
+	opens := notionMarkdownVersion2OpenScan{lines: lines, names: names}
+	return opens.before(len(lines))
+}
+
+// notionMarkdownVersion2OpenScan tells, as notionMarkdownVersion2OpensBefore
+// does, whether the lines before a line open a tag of the names that they
+// don't close, for a reading that asks of later and later lines: each line
+// is read once, carried on from the last one asked. Read again from the top
+// for each line asked, a page of 5,000 blocks spent a third of an agent's
+// append reading its lines again.
+type notionMarkdownVersion2OpenScan struct {
+	lines, names []string
+	read, open   int
+	fence        string
+}
+
+func (opens *notionMarkdownVersion2OpenScan) before(end int) bool {
+	if end < opens.read {
+		opens.read, opens.open, opens.fence = 0, 0, ""
+	}
+	for ; opens.read < end; opens.read++ {
+		opens.line(opens.lines[opens.read])
+	}
+	return opens.open > 0
+}
+
+func (opens *notionMarkdownVersion2OpenScan) line(line string) {
+	if trimmed := strings.TrimLeft(line, " \t>"); opens.fence != "" || notionMarkdownVersion2Fence(trimmed) {
+		if opens.fence == "" {
+			opens.fence = notionMarkdownFenceOf(trimmed)
+		} else if inside := strings.TrimSpace(trimmed); strings.HasPrefix(inside, opens.fence) && strings.Trim(inside, "`") == "" {
+			opens.fence = ""
 		}
-		codes, marks := notionMarkdownInlineCodeRanges(line), len(notionMarkdownVersion2MarkerRun.FindString(line))
-		for _, found := range notionMarkdownRepairTag.FindAllStringSubmatchIndex(line, -1) {
-			inCode := slices.ContainsFunc(codes, func(code [2]int) bool { return code[0] <= found[0] && found[0] < code[1] })
-			switch name := line[found[4]:found[5]]; {
-			case inCode || notionMarkdownEscapedAt(line, found[0]) || !slices.Contains(names, name) || found[9] > found[8]:
-			case found[3] > found[2]:
-				open = max(open-1, 0)
-			case found[0] < marks || strings.TrimSpace(line[marks:found[0]]) == "":
-				open++
-			}
+		return
+	}
+	codes, marks := notionMarkdownInlineCodeRanges(line), len(notionMarkdownVersion2MarkerRun.FindString(line))
+	for _, found := range notionMarkdownRepairTag.FindAllStringSubmatchIndex(line, -1) {
+		inCode := slices.ContainsFunc(codes, func(code [2]int) bool { return code[0] <= found[0] && found[0] < code[1] })
+		switch name := line[found[4]:found[5]]; {
+		case inCode || notionMarkdownEscapedAt(line, found[0]) || !slices.Contains(opens.names, name) || found[9] > found[8]:
+		case found[3] > found[2]:
+			opens.open = max(opens.open-1, 0)
+		case found[0] < marks || strings.TrimSpace(line[marks:found[0]]) == "":
+			opens.open++
 		}
 	}
-	return open > 0
 }
 
 var (

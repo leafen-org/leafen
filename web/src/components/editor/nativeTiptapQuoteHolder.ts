@@ -4,8 +4,8 @@ import { Plugin, Selection, TextSelection } from "@tiptap/pm/state";
 /**
  * A quote whose own words are gone while it holds blocks only holds them
  * (EditorBlocks.module.css draws no line for its words), so a caret left in
- * those words goes to the start of the first block in it, as Notion's (seen
- * 2026-11-11: "zz" over "kk" in a quote, two Backspaces, the caret before "kk").
+ * those words goes to the start of the first block in it ("zz" over "kk" in
+ * a quote, two Backspaces, the caret before "kk").
  */
 export const NativeTiptapQuoteHolder = Extension.create({
   name: "nativeTiptapQuoteHolder",

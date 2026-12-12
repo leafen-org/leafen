@@ -1,6 +1,5 @@
 {
   "trash": "Trash",
-  "empty": "Pages you delete land here. Nothing in Trash.",
   "searchTrash": "Search pages in Trash",
   "deletedPages": "Deleted pages",
   "noSearchMatches": "No matches",
@@ -66,5 +65,6 @@
     "meMark": "(You)",
     "removeChoice": "Remove {{name}}"
   },
-  "deleteForeverNotAllowed": "Permanently deleting this page needs a permission you don’t have."
+  "deleteForeverNotAllowed": "Permanently deleting this page needs a permission you don’t have.",
+  "restoreNotAllowed": "Restoring this page needs edit access. Ask someone who can edit it to restore it."
 }

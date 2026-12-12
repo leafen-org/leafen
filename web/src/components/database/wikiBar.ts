@@ -5,11 +5,11 @@ export const WIKI_BAR_ROOMY = 3;
 
 /**
  * A wiki page's properties as its bar under the title and its "⋯" share
- * them, as Notion's (measured 2026-11-30 in two tabs at different times): in
- * its pages' order (rowPagePropertyOrder), those its "속성 표시 여부" shows —
- * always, or while they hold a value — stand in the bar and the others go
- * under "⋯", moving the moment a value comes or goes; the wiki's nesting
- * (`hidden`) in neither. A version preview reads its version's values so.
+ * them: in its pages' order (rowPagePropertyOrder), those its "속성 표시 여부"
+ * shows — always, or while they hold a value — stand in the bar and the
+ * others go under "⋯", moving the moment a value comes or goes; the wiki's
+ * nesting (`hidden`) in neither. A version preview reads its version's
+ * values so.
  */
 export function wikiBarProperties<P extends { id: string; type: string; name: string; config?: unknown }>(
   properties: readonly P[], hidden: readonly string[], empty: (property: P) => boolean,
@@ -22,18 +22,17 @@ export function wikiBarProperties<P extends { id: string; type: string; name: st
   return { bar, more };
 }
 
-// The widest a property of three or fewer grows, by its type (Notion's,
-// measured 2026-11-30 at 1440 in two tabs); a text takes the line's rest.
+// The widest a property of three or fewer grows, by its type; a text
+// takes the line's rest.
 const ROOMY_WIDTHS: Readonly<Record<string, number>> = {
   person: 350, select: 280, multi_select: 280, verification: 250, date: 200, url: 200, number: 150,
 };
 
 /**
- * The widest a property in a wiki's bar or a page's pinned line grows, as
- * Notion's (the pinned line's measured 2026-11-30 in two tabs too): with
- * more than three, 200 each, the line scrolling sideways; with three or
- * fewer, by its type, a text taking the rest of the line ("line"). A type
- * not measured takes 200.
+ * The widest a property in a wiki's bar or a page's pinned line grows:
+ * with more than three, 200 each, the line scrolling sideways; with three
+ * or fewer, by its type, a text taking the rest of the line ("line"). A
+ * type not measured takes 200.
  */
 export function wikiBarWidth(type: string, count: number): number | "line" {
   if (count > WIKI_BAR_ROOMY) return 200;

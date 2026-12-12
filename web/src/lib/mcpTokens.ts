@@ -58,7 +58,7 @@ export function changeMcpToken(session: Session, id: string,
   return request<McpTokenSettings>(path(id, "settings"), { method: "PATCH", body: JSON.stringify(change) }, session);
 }
 
-/** Its key, for its person to see again, as Notion's eye shows it; a key not kept answers 404. */
+/** Its key, for its person to see again, as its eye shows it; a key not kept answers 404. */
 export async function revealMcpToken(session: Session, id: string) {
   return (await request<{ key: string }>(path(id, "token/reveal"), { method: "POST", body: "{}" }, session)).key;
 }
@@ -95,7 +95,7 @@ export function takeMcpTokenKey(id: string) {
 
 const CHANGED = "leafen:mcp-connections-changed";
 
-/** Says that the person's MCP connections changed (one disconnected or deleted), for lists showing them. */
+/** Says that the person's MCP connections changed (one disconnected or deleted, or its settings changed elsewhere), for lists and pages showing them. */
 export function announceMcpConnectionsChanged() {
   window.dispatchEvent(new Event(CHANGED));
 }

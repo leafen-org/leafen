@@ -6,7 +6,7 @@ import { triggerBrowserLinkDownload, triggerBrowserURLDownload, withFileDownload
 import { createFileDownloadCapabilityResolver } from "@/lib/fileDownloadCapability";
 import { usePublicFileUrl } from "@/lib/publicFileUrls";
 import { enterpriseDLPErrorCodes } from "@/enterpriseDLPWire.generated";
-import { safeMediaUrl } from "./mediaBlockUrl";
+import { linkedFileAddress, safeMediaUrl } from "./mediaBlockUrl";
 import { canPreviewPassively, createPassiveFilePreviewObjectURL } from "@/lib/passiveFilePreview";
 import { errorField } from "@/lib/errorField";
 
@@ -15,7 +15,12 @@ import { errorField } from "@/lib/errorField";
 export function useBlockFileActions(block: GraphBlock, session: Session | null) {
   const publicFileUrl = usePublicFileUrl();
   const fileId = isManagedFileBlock(block) ? String(block.content.fileId ?? "") : "";
-  const external = fileId ? "" : safeMediaUrl(block.content.url);
+  // A file's link opens only where it is one (linkedFileAddress), as its row;
+  // one that opens nothing ("abc", "javascript:…", spaces alone) keeps its
+  // menu, replacing, renaming and copying it (a "data:" file's menu with
+  // "바꾸기", "원본 보기" and "이름 바꾸기").
+  const external = fileId ? "" : block.type === "file" ? linkedFileAddress(block.content.url) : safeMediaUrl(block.content.url);
+  const kept = !fileId && block.type === "file" && typeof block.content.url === "string" && block.content.url !== "";
   const name = String(block.content.name ?? block.content.fileName ?? "");
   const contentType = String(block.content.contentType ?? "");
   const source = useMemo(() => ({ fileId, external, session, publicFileUrl,
@@ -55,6 +60,7 @@ export function useBlockFileActions(block: GraphBlock, session: Session | null) 
   }
   function open() {
     clear();
+    if (!fileId && !external) return;
     // A file no tab can show is a download; a tab reserved for it stays blank.
     if (fileId && !canPreviewPassively(contentType)) { void download(); return; }
     // Reserve the tab during the click, before an asynchronous capability
@@ -78,7 +84,7 @@ export function useBlockFileActions(block: GraphBlock, session: Session | null) 
       tab.document.body.append(link); link.click(); link.remove();
     }).catch((cause) => { tab.close(); fail(cause); });
   }
-  return { available: Boolean(external || fileId && (session || publicFileUrl)), error, blocked, resolve,
+  return { available: Boolean(external || kept || fileId && (session || publicFileUrl)), error, blocked, resolve,
     /** Opening this file downloads it, as no tab can show it. */
     downloadsOnOpen: Boolean(fileId && !canPreviewPassively(contentType)),
     isCurrent: () => current.current === source,

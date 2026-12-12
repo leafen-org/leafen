@@ -46,7 +46,7 @@ section > .table:last-child {
    statuses, times, a row's menu) keep one line, their heads too: a narrow
    window gave the name the room and broke "파일" a letter a line (375px in
    the desktop app, 2026-11-15). The linked workspaces' table, whose widths
-   are Notion's, keeps them (below). */
+   are its own, keeps them (below). */
 .table :is(th, td):not(:first-child) {
   white-space: nowrap;
 }
@@ -378,15 +378,7 @@ section.dialogWide {
 
 /* New accounts' workspace deleted since: said in red under the linked
    workspaces' description. */
-.linkedGone {
-  margin: 4px 0 0;
-  color: var(--danger);
-  font-size: 13px;
-  line-height: 18px;
-}
-
-/* What a SAML SSO configuration covers (Notion's 연결된 워크스페이스, seen
-   2026-11-05): 24px under the row before it, dimmed to 0.4 while SAML SSO is
+/* What a SAML SSO configuration covers: 24px under the row before it, dimmed to 0.4 while SAML SSO is
    off; the name column takes half the table, the other two a quarter each,
    under a 32px head. */
 .dimmable {
@@ -430,7 +422,7 @@ section.dialogWide {
   vertical-align: middle;
 }
 
-/* Notion's 현재 mark: 9px words on a filled 4px-round chip. */
+/* The 현재 mark: 9px words on a filled 4px-round chip. */
 .tag {
   padding: 2px 6px;
   border-radius: 4px;

@@ -22,7 +22,7 @@ export type SlashAction =
 export type InlineSlashKind = "person" | "page" | "date" | "emoji" | "equation";
 
 /**
- * The slash menu's groups, in Notion's order (seen 2026-09-30): the block
+ * The slash menu's groups, in order: the block
  * groups, "Inline", "Embed", then what acts on the line — turn into,
  * actions, text colors and background colors.
  */
@@ -85,14 +85,14 @@ export interface BlockDef {
   app?: { name: string; title: string; keywords?: readonly string[] };
   /** An app's "/" item that runs one of its actions where it was chosen. */
   appAction?: { usable: UsableApp; action: string };
-  /** Notion's blue "New" after the name, on the items Notion marks (seen 2026-10-27). */
+  /** A blue "New" after the name, on the items marked new. */
   newMark?: true;
-  /** Notion's grey "베타" after the name ("여기에서 발표", seen 2026-10-31). */
+  /** A grey "베타" after the name ("여기에서 발표"). */
   betaMark?: true;
 }
 
-// Notion's service embeds that draw from a link alone, each making an embed
-// block named for its service (seen 2026-10-01).
+// The service embeds that draw from a link alone, each making an embed
+// block named for its service.
 const EMBED_SERVICE_DEFS: BlockDef[] = EMBED_SERVICES.map((service) => ({
   id: `embed_${service.id}`,
   type: "embed",
@@ -213,8 +213,8 @@ export const BLOCK_DEFS: BlockDef[] = [
     keywords: ["toggle", "heading", "h4", "th4", "expand", "four", "subsubsub heading"],
     koKeywords: ["토글", "제목"],
     placeholder: "Heading 4",
-    // Notion's "/" makes toggle headings 1-3 only; the fourth is a "Turn into"
-    // item alone (seen 2026-10-31: "/toggle", "/heading", "/제목").
+    // "/" makes toggle headings 1-3 only; the fourth is a "Turn into"
+    // item alone ("/toggle", "/heading", "/제목").
     hiddenWhenEmpty: true,
     slashHidden: true,
   },
@@ -274,7 +274,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     description: "Make writing stand out",
     glyph: "💡",
     group: "Basic",
-    // Not "note": Notion's "/note" lists AI 노트 and two services, no callout (seen 2026-11-11).
+    // Not "note": "/note" lists no callout.
     keywords: ["callout"],
     koKeywords: ["콜아웃"],
     placeholder: "Type something…",
@@ -313,7 +313,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     description: "Show an outline of your page",
     glyph: "☰",
     group: "Advanced",
-    // Not "headings": Notion's "/heading" doesn't list it (seen 2026-10-31).
+    // Not "headings": "/heading" doesn't list it.
     keywords: ["toc", "contents", "table"],
     koKeywords: ["목차"],
   },
@@ -323,7 +323,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     description: "Sync content across pages",
     glyph: "↔",
     group: "Advanced",
-    // Notion's "/embed" lists it first (seen 2026-10-31), "/reuse" nothing (2026-11-11).
+    // "/embed" lists it first, "/reuse" nothing.
     keywords: ["synced", "sync", "embed", "reference", "portal", "group"],
     koKeywords: ["동기화", "임베드"],
   },
@@ -333,7 +333,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     description: "Run custom automations with a click",
     glyph: "▣",
     group: "Advanced",
-    // Notion's "/duplicate" and "/lica" list it before 복제 (seen 2026-11-11).
+    // "/duplicate" and "/lica" list it before 복제.
     keywords: ["button", "automation", "template", "duplicate", "btn"],
     koKeywords: ["버튼", "템플릿", "복제"],
   },
@@ -343,7 +343,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     description: "Organize content in tabs",
     glyph: "▤",
     group: "Advanced",
-    // Notion's "/toggle" and "/토글" list it, "/sec", "/orga" and "/cont" don't (seen 2026-10-31, 2026-11-15).
+    // "/toggle" and "/토글" list it, "/sec", "/orga" and "/cont" don't.
     keywords: ["tab", "tabs", "tabbed", "toggle", "switch"],
     koKeywords: ["탭", "토글", "위치"],
     placeholder: "Tabs",
@@ -421,7 +421,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     keywords: ["mermaid", "diagram", "flowchart", "code", "graphviz"],
     koKeywords: ["머메이드", "mermaid", "다이어그램", "graphviz", "그래프", "문서", "순서", "코드"],
     content: { language: "mermaid" },
-    // Made with a diagram to change, the code chosen, as Notion's (seen 2026-11-03).
+    // Made with a diagram to change, the code chosen.
     sampleText: "graph TD\n  Mermaid --> Diagram",
   },
   {
@@ -430,7 +430,7 @@ export const BLOCK_DEFS: BlockDef[] = [
     description: "Upload or embed with a link",
     glyph: "▧",
     group: "Media",
-    // Not "embed": Notion's "/embed" doesn't list it (seen 2026-10-31).
+    // Not "embed": "/embed" doesn't list it.
     keywords: ["image", "img", "photo", "picture", "media", "gif", "giphy", "jpg"],
     koKeywords: ["이미지", "사진", "gif", "giphy", "jpg", "미디어"],
   },
@@ -467,13 +467,13 @@ export const BLOCK_DEFS: BlockDef[] = [
     description: "For PDFs, Google Maps, and more",
     glyph: "▣",
     group: "Embed",
-    // Not "website": Notion's "/website" lists HTML alone (seen 2026-11-11).
+    // Not "website": "/website" lists HTML alone.
     keywords: ["embed", "iframe"],
     koKeywords: ["임베드"],
   },
-  // Notion's "HTML" after "임베드" (seen 2026-10-07): an uploaded HTML file
-  // in a frame with no origin; its AI generation is outside "no AI in the
-  // editor". A build without the app platform has no item.
+  // "HTML" after "임베드": an uploaded HTML file in a frame with no origin,
+  // with no AI generation (no AI in the editor). A build without the app
+  // platform has no item.
   {
     id: "embed_html",
     type: "embed",
@@ -481,9 +481,8 @@ export const BLOCK_DEFS: BlockDef[] = [
     description: "Upload or link an HTML file",
     glyph: "▣",
     group: "Embed",
-    // Notion lists it for "/website", "/web page", "/웹 페이지", "/web pa",
-    // "/page", "/age" and "/페이지" (last of 7) but not "/webpage" or "/웹페"
-    // (seen 2026-11-11; "/페이지" didn't list it 2026-11-05 and 11-07).
+    // "/website", "/web page", "/웹 페이지", "/web pa", "/page", "/age" and
+    // "/페이지" (last of 7) list it, "/webpage" and "/웹페" don't.
     keywords: ["html", "artifact", "embed", "website", "web page", "htm"],
     koKeywords: ["HTML", "임베드", "웹사이트", "웹 페이지"],
     content: { service: "html" },

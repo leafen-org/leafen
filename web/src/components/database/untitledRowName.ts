@@ -12,7 +12,7 @@ export const DatabaseTaskRowsContext = createContext(false);
 
 /**
  * The properties a task database works by, its status, assignee and due date:
- * their type stays and they can't be deleted, as Notion's (seen 2026-11-05).
+ * their type stays and they can't be deleted.
  */
 export const DatabaseTaskRolePropertiesContext = createContext<ReadonlySet<string>>(new Set());
 
@@ -20,7 +20,7 @@ export const DatabaseTaskRolePropertiesContext = createContext<ReadonlySet<strin
  * A source's own properties, kept as they are, where its source says so:
  * People's five (databaseSourceRules.tsx). Their column's menu and settings have
  * no name, kind, settings, copy or delete — their view's rows alone — as
- * Notion's People shows its owner (seen 2026-11-15).
+ * People shows its owner.
  */
 export const DatabaseFixedPropertiesContext = createContext<ReadonlySet<string>>(new Set());
 
@@ -46,17 +46,15 @@ export const DatabaseGoalRowsContext = createContext(false);
 export const DatabaseOwnUntitledNameContext = createContext("");
 
 /**
- * What a new row of the database shown is called: "새 작업" in a task
- * database — "+ 새 작업" (seen 2026-11-02) — "새 스프린트" in a Sprints
- * database (seen 2026-11-04), "새 프로젝트" in a database made as projects
- * (seen 2026-11-05), "새 회의" in one made as meeting notes, "새 문서" in one
- * made from the docs hub (seen 2026-11-11), "새 목표" in one made from the goal
- * tracker (seen 2026-12-07, two tabs), else the name the database keeps
- * for its untitled pages — Notion's brainstorm, whose item name is its own
- * word rather than one of its kinds, reads "+ 신규 아이디어" (seen
- * 2026-11-12) — else "새 페이지". An untitled row goes by its database's
- * name for them, its kind's word last (DatabaseRowTemplateNameContext,
- * untitledRowNames.ts), which this names too where none is shown.
+ * What a new row of the database shown is called: "새 작업" in a task database
+ * — "+ 새 작업" — "새 스프린트" in a Sprints database, "새 프로젝트" in a database made
+ * as projects, "새 회의" in one made as meeting notes, "새 문서" in one made from
+ * the docs hub, "새 목표" in one made from the goal tracker, else the name the
+ * database keeps for its untitled pages — a brainstorm, whose item
+ * name is its own word rather than one of its kinds, reads "+ 신규 아이디어" —
+ * else "새 페이지". An untitled row goes by its database's name for them, its
+ * kind's word last (DatabaseRowTemplateNameContext, untitledRowNames.ts),
+ * which this names too where none is shown.
  */
 export function useUntitledRowName() {
   const tasks = useContext(DatabaseTaskRowsContext), sprints = useContext(DatabaseSprintRowsContext);
@@ -74,8 +72,7 @@ export function useUntitledRowName() {
  * What the shown database calls its pages without a title, by the name it
  * keeps for them or its untitled default template's (databaseUntitledName,
  * NativeDatabaseViewMount), else its kind's word (databaseKindRowName):
- * Notion's task tracker's cards read "신규 작업" while its "+ 새 작업" stays
- * (seen 2026-11-08).
+ * a task tracker's cards read "신규 작업" while its "+ 새 작업" stays.
  */
 export const DatabaseRowTemplateNameContext = createContext("");
 
@@ -97,12 +94,8 @@ export function useRowDisplayTitle() {
  * alike: the name it keeps for them (a task tracker's "신규 작업", by its data
  * source's ID), else its default template's name while that template's page
  * has no title of its own, else "" — then what a new row of it is called.
- * Notion names them by its database's own word for its items, whichever
- * template is default (seen 2026-11-11: in its task tracker a new template
- * made with no name reads "신규 작업" in the template menu, its title's
- * place, path and window, as its untitled rows do, with "Tmpl B" made
- * default too; where the titled "Tmpl A" is the default of a database
- * without such a word, an untitled row and a new template read "새 페이지"):
+ * It names them by its database's own word for its items, whichever
+ * template is default:
  * a titled default template gives the rows it makes its title, and names
  * none.
  */
@@ -141,10 +134,10 @@ export function useTemplateDisplayName(templates: readonly { name: string; title
  * it now), else as its database's read names its untitled rows, its kind's
  * word in the reader's language (untitledRowNames.ts), else by the name it
  * was read with (`untitledName`), else as any untitled row of it is
- * (`rowName`). A template being edited goes by the name it was made with,
- * as its database's menus call it — Notion's task tracker's "신규 작업" opened
- * full reads so in its path, window and title's place (seen 2026-11-11) — and
- * one made with none as its database's untitled pages, as the menus name it.
+ * (`rowName`). A template being edited goes by the name it was made with, as
+ * its database's menus call it — a task tracker's "신규 작업" opened full
+ * reads so in its path, window and title's place — and one made with none as
+ * its database's untitled pages, as the menus name it.
  */
 export function untitledRowPageName({ template, untitledName, rowId, dataSourceId, rowName, templates }: {
   template: boolean; untitledName?: string; rowId: string; dataSourceId: string; rowName: string;

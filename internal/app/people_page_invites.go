@@ -7,11 +7,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A person's page is not shared with the workspace's restricted members, as
-// Notion's: its share window offers the restricted member under "추천" as
-// "제한됨", yet sharing with them answers "초대를 처리하는 데 실패했습니다."
-// and adds no share (seen 2026-11-16 in Chrome at 1440, the workspace's
-// owner on their own person's page, in two tabs at two times). A restricted
+// A person's page is not shared with the workspace's restricted members:
+// sharing with one answers "초대를 처리하는 데 실패했습니다." and adds no
+// share. A restricted
 // member reads only their own person's page (people_database_access.go), so
 // such an invite would open nothing.
 var errPersonPageRestrictedInvite = errors.New(errorCodePublicMutationPersonPageRestricted)

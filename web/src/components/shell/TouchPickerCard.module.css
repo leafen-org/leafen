@@ -1,8 +1,7 @@
-/* A page's cover or icon picker on a touch screen wider than a phone, as
-   Notion's iPad (seen 2026-11-13 and 2026-11-14 in iPad Safari, light): a
+/* A page's cover or icon picker on a touch screen wider than a phone: a
    card up to 414 wide, 12px round on the page's white with the menus'
    shadow, over a shade of rgba(15, 15, 15, 0.6), placed by the rule of
-   Notion's touch windows, as the page history's card (PageHistoryTouch):
+   the touch windows, as the page history's card (PageHistoryTouch):
    in a tall window 60% of the screen's height with the browser's bars
    folded, centered over a 20px foot (692 from 183 in a 1078 high window at
    834 wide); in a wide one from 44 under the top to 20 over the foot (638
@@ -41,10 +40,9 @@
   background: rgba(15, 15, 15, 0.6) !important;
 }
 
-/* A phone's is the whole screen, square, as Notion's iPhone (seen
-   2026-11-13 in Safari 402 wide: 402 × 714 from the page's top), on a phone
-   sheet's ground with its bands in the raised white (PhoneSheet.module.css;
-   seen 2026-11-17: rgb(37, 37, 37) on rgb(32, 32, 32) in dark). */
+/* A phone's is the whole screen, square, on a phone
+   sheet's ground with its bands in the raised white (PhoneSheet.module.css:
+   rgb(37, 37, 37) on rgb(32, 32, 32) in dark). */
 :global([data-phone="true"]) .card {
   --bg-app: var(--bg-elevated);
   inset-block: 0 auto !important;
@@ -57,13 +55,8 @@
   animation: phoneCardRise 210ms cubic-bezier(0.33, 1, 0.68, 1);
 }
 
-/* It rises from the screen's foot over the page as the shade comes on, as
-   Notion's Android app brings its icon and cover cards (seen 2026-12-02 on
-   the Galaxy A90, screen recordings of two sessions, six of each card in
-   all: the "작업" sheet gone at the press, then the page darkening and the
-   card sliding up whole to the top, slowing to a stop some 200 ms after it
-   shows — an ease-out cubic over 210 ms fits its frames best, some 3% of
-   the screen off on average). The page shows under the shade, not through the card. */
+/* It rises from the screen's foot over the page as the shade comes on.
+   The page shows under the shade, not through the card. */
 :global([data-phone="true"]) .shade { animation: phoneShadeOn 210ms ease-out; }
 @keyframes phoneCardRise { from { transform: translateY(100%); } }
 @keyframes phoneShadeOn { from { opacity: 0; } }
@@ -72,11 +65,8 @@
 }
 
 /* The head across the card on the soft ground, its line a shadow taking no
-   room: 1px of the faint border over the tab row's top, as Notion's iPhone,
-   Android and iPad (seen 2026-11-17 at 402 dark, 411 light and 834 light: a
-   44px head, position relative over the tab row, box-shadow 0 1px 0 of
-   rgba(255,255,243,.082) in dark and rgba(42,28,0,.07) in light, rgb(249,
-   248, 247) under it in light; the tab row from 44). */
+   room: 1px of the faint border over the tab row's top,
+   Android and iPad. */
 .head {
   position: relative;
   z-index: 1;
@@ -88,11 +78,8 @@
 /* A card's tab row (the icon picker's and the cover picker's): a 44px band
    of the card's white, its 28px tabs 16 in and 8 under its top, the chosen
    one's line at the band's foot (--tab-line-drop, which the pickers' tabs
-   draw their line by), a line of the faint border inside its foot, as
-   Notion's iPhone, Android and iPad (seen 2026-11-17 at 402, 411 and 834:
-   the icon card's emoji, icon and upload tabs and, on the phones, the cover
-   card's gallery, upload, link and Unsplash ones alike; the iPad's row
-   2px 16px 0 in, its chosen line at 42–44). Within the card, so it outweighs
+   draw their line by), a line of the faint border inside its foot, on
+   every touch screen. Within the card, so it outweighs
    the pickers' own desk rows (PageIconPicker .head, PageCover .menuHeader). */
 .card .tabRow {
   --tab-line-drop: 8px;

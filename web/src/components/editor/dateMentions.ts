@@ -6,8 +6,8 @@ import { dateReminderHtmlAttributes } from "@/lib/dateReminders";
 import { escapeHtml } from "./richtextHtmlEscaping";
 
 /**
- * The formats a date mention shows its date in, as Notion's (seen
- * 2026-10-02): "@2026년 10월 9일", "@10월 9", "@10/09/2026", "@09/10/2026",
+ * The formats a date mention shows its date in: "@2026년 10월 9일",
+ * "@10월 9", "@10/09/2026", "@09/10/2026",
  * "@2026/10/09" or relative to today — "@오늘", "@내일", "@어제", a weekday
  * of this week, "@다음주 금요일" or "@지난주 금요일" (weeks from Monday), and
  * the full date beyond. A mention without one reads as relative.
@@ -22,10 +22,10 @@ export function safeDateMentionFormat(value: unknown): DateMentionFormat | undef
 }
 
 /**
- * How a date mention with a time shows it, as Notion's "시간 형식" (seen
- * 2026-10-05): none kept, the language's short time, its row naming that
- * format (shownTimeFormat); 12 hours chosen, Notion's 12-hour form in the
- * language (chosenTwelveHourTime); 24 hours ("9:00"); or not at all.
+ * How a date mention with a time shows it ("시간 형식"): none kept, the
+ * language's short time, its row naming that format (shownTimeFormat); 12
+ * hours chosen, the 12-hour form in the language (chosenTwelveHourTime); 24
+ * hours ("9:00"); or not at all.
  */
 export const DATE_MENTION_TIME_FORMATS = ["hidden", "12", "24"] as const;
 export type DateMentionTimeFormat = typeof DATE_MENTION_TIME_FORMATS[number];
@@ -49,8 +49,8 @@ const knownZone = (timeZone?: string) => timeZone && validZone(timeZone) ? timeZ
 
 /**
  * One end of a date mention: its day and time on the reader's clock, a time kept on a clock of its own — its time
- * zone, or the offset or "Z" it was written with — read there, as Notion's mention shows it in each of its formats
- * (seen 2026-11-29 in Seoul: New York's 2026-11-20 10:00, kept by its zone or by "-05:00", reads "@지난주 토요일 오전
+ * zone, or the offset or "Z" it was written with — read there, in each of its formats (in Seoul, New York's
+ * 2026-11-20 10:00, kept by its zone or by "-05:00", reads "@지난주 토요일 오전
  * 12:00", "@2026년 11월 21일 오전 12:00", "@11/21/2026 오전 12:00", "@11월 21 0:00" in 24 hours and "@2026년 11월 21일"
  * with its time hidden, and names no clock); or on its own clock (`own`), as a copy gives it. A day, and a time on no
  * clock of its own, as written.
@@ -72,8 +72,8 @@ function mentionDayWords(date: Date, today: Date, format: DateMentionFormat) {
   return formatDayAs(date, format);
 }
 
-// Today on a date's own clock, as a copy judges its relative words (Notion's ⌘C within a line in Seoul, 2026-11-29
-// at 23:55 in New York: its 2026-11-28 10:00 "@오늘 오전 10:00 (GMT-5)"); the reader's today for a date on none.
+// Today on a date's own clock, as a copy judges its relative words (⌘C within a line in Seoul at 23:55 in New York:
+// its 2026-11-28 10:00 "@오늘 오전 10:00 (GMT-5)"); the reader's today for a date on none.
 function todayOnItsClock(value: string, zone: string, now: Date) {
   const clock = ownClockOf(value, zone);
   if (!clock) return startOfLocalDay(now);
@@ -84,8 +84,8 @@ function todayOnItsClock(value: string, zone: string, now: Date) {
 /**
  * The clock a copy or a pointer's tip names after a date mention's time, " (GMT-5)", " (UTC)": `part`'s own clock,
  * when the mention's start keeps a clock whose offset is not the reader's; "" otherwise (a zone at the reader's
- * offset, as Tokyo's for Seoul, names none), as Notion's (seen 2026-11-29: "2026년 11월 20일 10:00 오전 (GMT-5)",
- * "수요일 오후8:00 (UTC)", Tokyo's with none).
+ * offset, as Tokyo's for Seoul, names none): "2026년 11월 20일 10:00 오전 (GMT-5)",
+ * "수요일 오후8:00 (UTC)", Tokyo's with none.
  */
 export function dateMentionClockName(part: string, timeZone?: string, start = part) {
   const zone = knownZone(timeZone);
@@ -100,9 +100,9 @@ type MentionWordsOptions = { now?: Date; format?: string; timeFormat?: string; t
 /**
  * A date mention's words, the one place they are made: on the reader's clock, as its chip shows them, or on its own
  * clock (`own`), as a copy gives them, naming that clock after a time when it is not the reader's ("(GMT-5)", "(UTC)";
- * a zone at the reader's offset names none), as Notion's ⌘C (seen 2026-11-29: "2026년 11월 27일 오전 9:00 (GMT-5) →
+ * a zone at the reader's offset names none), as ⌘C gives them ("2026년 11월 27일 오전 9:00 (GMT-5) →
  * 오전 11:00", Tokyo's "2026년 11월 25일 오전 10:00" for a reader in Seoul). A range's end on its start's day says its
- * time alone, as Notion's mention and copy (seen 2026-11-29: "@2026년 11월 21일 오전 12:00 → 오전 12:00").
+ * time alone, in a mention and a copy ("@2026년 11월 21일 오전 12:00 → 오전 12:00").
  */
 function dateMentionWords(value: string, end: string, options: MentionWordsOptions) {
   const { now = new Date(), timeFormat, own = false } = options;
@@ -146,7 +146,7 @@ export function dateMentionDisplayText(
 
 /**
  * A date mention's text in a copy for other apps: the date itself on its own clock, with no "@" and no "오늘" that
- * would be wrong another day, as Notion's ⌘C of "@오늘" gives "2026년 11월 6일" (seen 2026-11-06), and its clock named
+ * would be wrong another day — "@오늘" copies as "2026년 11월 6일" — and its clock named
  * when it is not the reader's (dateMentionWords).
  */
 export function dateMentionCopyText(value: string, end = "", format?: string, timeFormat?: string, timeZone?: string) {
@@ -156,15 +156,15 @@ export function dateMentionCopyText(value: string, end = "", format?: string, ti
 
 /**
  * A date mention's words copied from within one line: in its own format on its own clock, its clock named when it is
- * not the reader's, as Notion's (seen 2026-11-29: "@오늘 오전 10:00 (GMT-5)", "@어제 오전 9:00 (GMT-5) → 오전 11:00");
+ * not the reader's ("@오늘 오전 10:00 (GMT-5)", "@어제 오전 9:00 (GMT-5) → 오전 11:00");
  * a mention on the reader's clock as its chip shows it.
  */
 export function dateMentionShownCopyText(value: string, end = "", format?: string, timeFormat?: string, timeZone?: string, now = new Date()) {
   return dateMentionWords(value, end, { now, format, timeFormat, timeZone, own: true });
 }
 
-// A time as a pointer's tip says it, on the 12-hour clock whatever time format the mention shows (Notion's, seen
-// 2026-11-29 in two tabs: a 15:00 shown "15:00", or hidden, tips "오후3:00"): its clock first and its half of the day
+// A time as a pointer's tip says it, on the 12-hour clock whatever time format the mention shows (a 15:00 shown
+// "15:00", or hidden, tips "오후3:00"): its clock first and its half of the day
 // after it, "10:00 오전", or (`halfFirst`) the half of the day against the clock where the language puts it first,
 // "오전10:00".
 function tipClock(time: string, halfFirst: boolean) {
@@ -179,7 +179,7 @@ function tipClock(time: string, halfFirst: boolean) {
 
 /**
  * A date mention's words in the tip a resting pointer brings, on its own clock and naming that clock when it is not
- * the reader's (dateMentionClockName), in the form its chip does not show, as Notion's (seen 2026-11-29 in two tabs,
+ * the reader's (dateMentionClockName), in the form its chip does not show (in
  * Seoul): a relative mention its full date, "2026년 11월 25일 10:00 오전"; any other format its words relative to
  * today there, "수요일 오전10:00", "오늘", "지난주 금요일 오전10:00 (GMT-5)", the full date beyond, "2027년 1월 15일
  * 오후3:00"; a time always (tipClock). An end on its start's day says its time alone, "→ 11:00 오전"; another day's

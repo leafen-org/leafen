@@ -93,7 +93,7 @@ export function createOfflineWorkspaceFiles(options: OfflineWorkspaceFilesOption
     // Passphrase mode promises sealed durable local data. CacheStorage cannot
     // bind a streaming response to that non-extractable key without buffering
     // the whole file, so plaintext attachment persistence fails closed.
-    return encryptionMode() !== "passphrase";
+    return encryptionMode(ownerId()) !== "passphrase";
   }
 
   function ownerId() {

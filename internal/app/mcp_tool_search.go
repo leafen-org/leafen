@@ -188,6 +188,21 @@ func (result notionMCPSearchResult) fields() map[string]any {
 	return item
 }
 
+// mcpSearchResultSaid says, in both search tools' descriptions, what two of a
+// result's facts are, which carry Notion's search's shape and mark
+// (notionMCPSearchResult, mcpSearchHighlightPassage): highlight's ** and
+// verification. An agent read neither from the answer itself — "[**주간**]"
+// in a highlight against the title's own "[주간]", and "unverified" on every
+// result read as doubt about the match (2026-12-09 and 12-10, isolated agents
+// asked plainly in Korean). The fetch tools say verification the same way
+// (mcpVerificationSaid).
+const mcpSearchResultSaid = " In a result, highlight wraps the matched words in ** (Markdown bold, not in the page's text); " + mcpVerificationSaid + "."
+
+// mcpVerificationSaid is what a page's verification is, wherever an answer
+// gives it.
+const mcpVerificationSaid = "verification is whether someone marked the page verified: " +
+	"unverified, as most pages are, says nothing of it"
+
 func registerMCPSearchTools(
 	server *mcp.Server,
 	app core.App,
@@ -198,7 +213,8 @@ func registerMCPSearchTools(
 		Name: "notion-search", Title: "Search Leafen content",
 		Description: "Search every workspace this connection reaches, or the one teamspace_id, page_url or data_source_url " +
 			"keeps to, using the bounded native index; leafen_search searches only the workspaces you name. " +
-			"An answer with a notice and no results is still searching: call again with its next_cursor.",
+			"Where this connection reaches several workspaces, a result's path starts with its workspace's name. " +
+			"An answer with a notice and no results is still searching: call again with its next_cursor." + mcpSearchResultSaid,
 		Annotations: annotations,
 	}
 	mcp.AddTool(server, notionSearch, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPSearchInput) (*mcp.CallToolResult, notionMCPSearchOutput, error) {
@@ -213,7 +229,7 @@ func registerMCPSearchTools(
 		Description: "Search the workspaces you name, or every one this connection reaches, using the bounded native index. " +
 			"Name the ones the conversation or your memory places the pages in; search all only when you don't know, " +
 			"then narrow to where results came from; Leafen keeps no choice between calls. " +
-			"An answer with indexing true is still searching: call again with its next_cursor.",
+			"An answer with indexing true is still searching: call again with its next_cursor." + mcpSearchResultSaid,
 		Annotations: annotations,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPSearchInput) (*mcp.CallToolResult, mcpSearchOutput, error) {
 		return searchMCPWorkspace(ctx, app, mcpSearchInput{
@@ -270,7 +286,12 @@ func searchNotionMCPPages(ctx context.Context, app core.App, input notionMCPSear
 		NextCursor: output.NextCursor, Type: "workspace_search",
 		Notice: output.Notice, Backlog: output.Backlog,
 	}
+	workspaceNamed, err := mcpSearchPathWorkspaces(ctx)
+	if err != nil {
+		return notionMCPSearchOutput{}, err
+	}
 	for _, result := range output.Results {
+		result.Path = workspaceNamed(result.WorkspaceID, result.Path)
 		shown := result.Title
 		result.Title = result.indexed
 		title, listed := notionMCPSearchTitle(app, result, shown)

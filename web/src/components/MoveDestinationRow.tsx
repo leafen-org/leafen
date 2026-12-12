@@ -20,17 +20,13 @@ keysFocusHolder(styles.treeRow, { part: styles.result });
 
 /**
  * One place in the move list. Among the suggestions it has a toggle that
- * opens the pages under it, each level 14px in, and shows its title alone,
- * as Notion's (seen 2026-10-01); a search result also says where it is,
+ * opens the pages under it, each level 14px in, and shows its title alone; a search result also says where it is,
  * draws a page's icon at 18px in place of 16, and a database with no icon of
- * its own as a 20px cylinder in place of the suggestions' 18px table (seen
- * 2026-11-11), and a long title cut in its middle (MiddleTitle), where the
- * suggestions cut it at its end (seen 2026-11-12).
- * The private pages show the person's own mark and a lock after their name,
- * as Notion's (seen 2026-10-31), a teamspace its mark as the sidebar draws it;
- * neither says where it is once searched (seen 2026-11-13). A full-page
+ * its own as a 20px cylinder in place of the suggestions' 18px table, and a long title cut in its middle (MiddleTitle), where the
+ * suggestions cut it at its end.
+ * The private pages show the person's own mark and a lock after their name, a teamspace its mark as the sidebar draws it;
+ * neither says where it is once searched. A full-page
  * database opens to nothing: its row keeps the toggle's room without one
- * (seen 2026-11-10).
  */
 export function MoveDestinationRow<T>({
   destination, state, itemKey, depth = 0, expanded = false, onToggle, owner,
@@ -46,7 +42,7 @@ export function MoveDestinationRow<T>({
 }) {
   const { t } = useTranslation("moveToDialog");
   // A search's page draws its place a title a piece (PlaceLine), named with
-  // its title as Notion's row is (rowNameProps).
+  // its title (rowNameProps).
   const place = onToggle || destination.type !== "page" || !destination.where.length ? undefined : destination.where;
   const option = (
     <NativePickerOption state={state} itemKey={itemKey} className={styles.result}
@@ -101,9 +97,7 @@ export function MoveTeamspaceGlyph({ place }: { place: { icon?: string; label: s
  * The move list's rows (moveListRows), a page's window's and a block's
  * alike: the suggestions with their toggles, or a search's results, which
  * have none (onToggle left out), the databases it found among its pages
- * (rankedAmongPages, drawn by `database`); each group under its heading, as
- * Notion's (seen 2026-11-13: "추천", then "팀스페이스"; searched,
- * "팀스페이스" over "페이지").
+ * (rankedAmongPages, drawn by `database`); each group under its heading.
  */
 export function MoveListRows<T, D = never>({ rows, state, owner, onToggle, heading, database }: {
   rows: readonly (MoveListRow | MoveListDatabaseRow<D>)[];
@@ -131,13 +125,7 @@ export function MoveListRows<T, D = never>({ rows, state, owner, onToggle, headi
  * a dimmed row — the moving page and the pages under it, a locked page, a
  * database a database can't go into — takes the arrows and a search's first
  * place as any row does, lit by nothing, and Enter there does nothing; the
- * pointer lights it never. As Notion's (seen 2026-11-18 in Chrome at 1440,
- * judged by the screen after each key with no script before it, in two tabs
- * by "•••" › "옮기기": searched "W1851" while "W1851 Mover" moves, its row
- * first and dimmed, nothing lit, Enter left the window as it was, ↓ lit
- * "W1851 Other", ↓↓ over the two dimmed pages under the moving one lit
- * nothing, ↓ lit the next; by ⌘⇧P nothing lit too; a block's window the
- * same with a locked page first, ↓ then ↑ back on it lighting nothing).
+ * pointer lights it never.
  */
 export const MOVE_LIST_KEYS = { dimmedRowsTakeKeys: true } as const;
 
@@ -147,8 +135,8 @@ export function MoveGroupHeading({ group, children }: { group: MoveGroup; childr
 }
 
 /**
- * Under an opened place with no pages, as Notion's "하위 페이지 없음": its
- * words 4px past where the opened row's mark starts (seen 2026-11-10).
+ * Under an opened place with no pages: its
+ * words 4px past where the opened row's mark starts.
  */
 export function MoveTreeEmptyRow({ depth }: { depth: number }) {
   const { t } = useTranslation("moveToDialog");
@@ -160,8 +148,7 @@ export function MoveTreeEmptyRow({ depth }: { depth: number }) {
 }
 
 /**
- * The move list's fade at the edges it runs on past, as Notion's list fades
- * there (seen 2026-11-10): the one rule every scrolling menu list follows
+ * The move list's fade at the edges it runs on past: the one rule every scrolling menu list follows
  * (lib/edgeFade.ts), measured again as what it shows (contentKey) changes.
  */
 export function useMoveListEdges(listRef: RefObject<HTMLElement | null>, contentKey: unknown) {

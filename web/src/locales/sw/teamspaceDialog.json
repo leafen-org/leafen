@@ -24,7 +24,7 @@
   "archive": "Weka nafasi ya timu kwenye kumbukumbu",
   "restore": "Rejesha",
   "restoreTeamspace": "Rejesha nafasi ya timu",
-  "restoreNoDefault": "Kurejesha nafasi hii ya timu kunahitaji nafasi ya timu chaguo-msingi ambayo haijawekwa kwenye kumbukumbu.",
+  "restoreNoDefault": "Kurejesha nafasi hii ya timu kunahitaji nafasi ya timu ya chaguo-msingi ambayo haijawekwa kwenye kumbukumbu. Kwanza weka nafasi nyingine ya timu kuwa chaguo-msingi katika Mipangilio → Nafasi za timu, na uunde moja ikiwa hakuna.",
   "restoreNotOwner": "Nafasi ya timu iliyohifadhiwa inaweza kurejeshwa na wamiliki wake pekee.",
   "loadMore": "Pakia zaidi",
   "fields": {

@@ -14,10 +14,11 @@ import (
 )
 
 // A database item's page lists everyone its database's page and the pages
-// above that give it as one group named for its database, as Notion's (seen
-// 2026-10-13: "Rows에 초대된 사용자" with a table icon, though the person was
-// shared the page above it), each person at the widest role those pages
-// give and naming the page that gives it. Lowering or removing one unlinks
+// above, and the database's own shares, give it as one group named for its
+// database ("Rows에 초대된 사용자" with a table icon, though the person was
+// shared the page above it), each person at the widest role those give and
+// naming the page that gives it — the database itself for its own shares
+// (public_mutation_database_above.go). Lowering or removing one unlinks
 // the item's sharing from its database's (database_row_unlinked_access.go),
 // as a page's does from its parent's.
 
@@ -38,11 +39,11 @@ func (share storedRowInheritedShare) key() string {
 	return share.PrincipalType + ":" + share.PrincipalID
 }
 
-// loadRowInheritedShares reads a window of the people the pages above a
+// loadRowInheritedShares reads a window of the people the shares above a
 // database item's page give, in the order they were first shared, after the
 // given place in it.
 func loadRowInheritedShares(
-	ctx context.Context, app core.App, workspaceID, pageID, ownerID string, ancestorIDs []string,
+	ctx context.Context, app core.App, workspaceID, pageID, ownerID string, ancestorIDs []string, database databaseAbove,
 	afterAt int64, afterKey string, limit int,
 ) ([]storedRowInheritedShare, error) {
 	rows := []storedRowInheritedShare{}
@@ -56,8 +57,8 @@ func loadRowInheritedShares(
 	err = app.DB().NewQuery(`
 		SELECT * FROM (
 			SELECT [[grouped]].*, (
-				SELECT MIN([[first]].[[created_at]]) FROM {{leafen_page_permissions}} [[first]]
-				WHERE [[first]].[[workspace_id]]={:workspaceId} AND [[first]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
+				SELECT MIN([[first]].[[created_at]]) FROM ` + sharesAboveSQL() + ` [[first]]
+				WHERE [[first]].[[workspace_id]]={:workspaceId}
 					AND [[first]].[[principal_type]]=[[grouped]].[[principal_type]] AND [[first]].[[principal_id]]=[[grouped]].[[principal_id]]
 			) AS [[first_at]]
 			FROM (
@@ -66,10 +67,9 @@ func loadRowInheritedShares(
 					MAX(CASE [[permission]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
 						WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END) AS [[top_role]],
 					[[permission]].[[page_id]] AS [[page_id]]
-				FROM {{leafen_page_permissions}} [[permission]]
+				FROM ` + sharesAboveSQL() + ` [[permission]]
 				` + publicMutationPrincipalJoinsSQL + `
 				WHERE [[permission]].[[workspace_id]]={:workspaceId}
-					AND [[permission]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
 					AND ` + inheritedShareFilterSQL + `
 				GROUP BY [[permission]].[[principal_type]],[[permission]].[[principal_id]]
 			) [[grouped]]
@@ -77,10 +77,10 @@ func loadRowInheritedShares(
 		WHERE ([[first_at]], [[principal_type]] || ':' || [[principal_id]]) > ({:afterAt}, {:afterKey})
 		ORDER BY [[first_at]], [[principal_type]] || ':' || [[principal_id]]
 		LIMIT {:limit}
-	`).WithContext(ctx).Bind(dbx.Params{
+	`).WithContext(ctx).Bind(database.bind(dbx.Params{
 		"workspaceId": workspaceID, "pageId": pageID, "ownerId": ownerID, "pages": string(encoded),
 		"afterAt": afterAt, "afterKey": afterKey, "limit": limit,
-	}).All(&rows)
+	})).All(&rows)
 	return rows, err
 }
 
@@ -143,31 +143,35 @@ func populatePublicMutationRowInheritedAccess(
 	if err := populatePublicMutationRowShareDiffers(ctx, app, authorization.Page, state, ids[1:], database); err != nil {
 		return err
 	}
+	above, err := loadDatabaseAbove(app, authorization.Page)
+	if err != nil {
+		return err
+	}
 	owner := state.AccessOwner.PrincipalID
-	rows, err := loadRowInheritedShares(ctx, app, state.WorkspaceID, state.PageID, owner, ids[1:], -1, "", publicMutationInheritedPeopleWindow)
+	rows, err := loadRowInheritedShares(ctx, app, state.WorkspaceID, state.PageID, owner, ids[1:], above, -1, "", publicMutationInheritedPeopleWindow)
 	if err != nil || len(rows) == 0 {
 		return err
 	}
-	var count, top int
+	var count, top, low int
 	encoded, err := json.Marshal(ids[1:])
 	if err != nil {
 		return err
 	}
 	// The roles are found by page; the workspace is read after (+), or
 	// SQLite, which keeps no statistics, reads the workspace's every role.
+	// People at different roles make the group's "mixed".
 	if err := app.DB().NewQuery(`
-		SELECT COUNT(*), COALESCE(MAX([[top_role]]), 0) FROM (
+		SELECT COUNT(*), COALESCE(MAX([[top_role]]), 0), COALESCE(MIN([[top_role]]), 0) FROM (
 			SELECT MAX(CASE [[permission]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
 				WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END) AS [[top_role]]
-			FROM {{leafen_page_permissions}} [[permission]]
+			FROM `+sharesAboveSQL()+` [[permission]]
 			WHERE +[[permission]].[[workspace_id]]={:workspaceId}
-				AND [[permission]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
 				AND `+inheritedShareFilterSQL+`
 			GROUP BY [[permission]].[[principal_type]],[[permission]].[[principal_id]]
 		)
-	`).WithContext(ctx).Bind(dbx.Params{
+	`).WithContext(ctx).Bind(above.bind(dbx.Params{
 		"workspaceId": state.WorkspaceID, "pageId": state.PageID, "ownerId": owner, "pages": string(encoded),
-	}).Row(&count, &top); err != nil {
+	})).Row(&count, &top, &low); err != nil {
 		return err
 	}
 	people, err := rowInheritedPeople(ctx, app, state.WorkspaceID, rows)
@@ -175,7 +179,7 @@ func populatePublicMutationRowInheritedAccess(
 		return err
 	}
 	group := publicMutationInheritedGroup{
-		PageID: ids[1], PageTitle: database, Count: count, Role: publicMutationRoleFor(pageAccessRole(top)),
+		PageID: ids[1], PageTitle: database, Count: count, Role: publicMutationRoleFor(pageAccessRole(top)), Mixed: low != top,
 		People: people, Database: true,
 	}
 	// A wiki's page sits under the page above it, which names the group.
@@ -212,8 +216,12 @@ func readRowInheritedSharePeople(
 	if err != nil {
 		return response, err
 	}
+	above, err := loadDatabaseAbove(app, authorization.Page)
+	if err != nil {
+		return response, err
+	}
 	rows, err := loadRowInheritedShares(ctx, app, workspaceID, authorization.Page.Id, holder,
-		ancestors[1:], afterAt, afterKey, publicMutationInheritedPeoplePage+1)
+		ancestors[1:], above, afterAt, afterKey, publicMutationInheritedPeoplePage+1)
 	if err != nil {
 		return response, err
 	}
@@ -242,10 +250,8 @@ func databaseRowShareTitle(app core.App, rowPage *core.Record) (string, error) {
 // database, named in its bands as the page above it: as the database's
 // piece in the item's path opens it (pagePathDatabasePiece) — an inline one
 // alone at its block, at its first view; a full-page one at its page, no
-// block — since Notion's band opens the database whole, at a view, where its
-// path's name does, not the page holding it (seen 2026-12-03 in Chrome: an
-// item raised above its database, and one unlinked from it, its name and
-// "기본값 보기" alike). None for a database it can't find.
+// block — the band opening the database whole, at a view, where its path's
+// name does, not the page holding it. None for a database it can't find.
 func databaseRowSharePlace(app core.App, rowPage *core.Record) (blockID, viewID string, err error) {
 	source, err := loadMCPDataSourceLocationToRead(app, rowPage.GetString("data_source_id"))
 	var containerID string

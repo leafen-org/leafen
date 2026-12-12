@@ -1,9 +1,9 @@
 {
   "justNow": "刚刚",
-  "editedJustNow": "刚刚编辑",
-  "editedMinutesAgo": "{{minutes}} 分钟前编辑",
-  "editedHoursAgo": "{{hours}} 小时前编辑",
-  "editedDaysAgo": "{{days}} 天前编辑",
+  "editedJustNow": "上次编辑 刚刚",
+  "editedMinutesAgo": "上次编辑 {{minutes}} 分钟前",
+  "editedHoursAgo": "上次编辑 {{hours}} 小时前",
+  "editedDaysAgo": "上次编辑 {{days}} 天前",
   "editedOn": "上次编辑 {{date}}",
   "noEditsYet": "暂无编辑",
   "todayAt": "今天 {{time}}",

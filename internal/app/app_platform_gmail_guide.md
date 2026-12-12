@@ -19,8 +19,8 @@ agent, after one question for a yes carrying that an app password named
 theirs):
 
 1. The administrator has installed the Mail app, which comes from Leafen's app
-   catalog (Settings → Server → Apps → Browse apps,
-   `<Leafen's address>/admin/settings?section=apps`), and, in the Mail app's
+   catalog (Server admin → App catalog → Browse apps,
+   `<Leafen's address>/server/apps`), and, in the Mail app's
    "Secrets" window, turned on "Let people give this
    app their own account details". If the Mail app says the administrator
    hasn't allowed it, that is the administrator's to do: a line to them
@@ -65,8 +65,8 @@ the Google project and client below; without one, a step at a time:
    exactly as the Mail app's "Secrets" window in Leafen shows it — it is
    `<Leafen's address>/api/leafen/v1/apps/oauth/callback`. Create it.
 5. Google shows a client ID and a client secret. They go, in Leafen, into
-   Settings → Server → Apps → Mail → Secrets
-   (`<Leafen's address>/admin/settings?section=apps`):
+   Server admin → App catalog → Mail → Secrets
+   (`<Leafen's address>/server/apps`):
    `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, typed by you in your tab or
    by the administrator. Don't take them in this conversation.
 6. Each person then opens the Mail app → Gmail → "Sign in with Google instead"

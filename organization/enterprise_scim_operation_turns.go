@@ -15,13 +15,13 @@ import (
 )
 
 type storedSCIMOperationMember struct {
-	Position             int    `db:"position"`
-	OrganizationMemberID string `db:"organization_member_id"`
+	Position int    `db:"position"`
+	UserID   string `db:"user_id"`
 }
 
 type storedSCIMOldGenerationMember struct {
-	Generation           int    `db:"generation"`
-	OrganizationMemberID string `db:"organization_member_id"`
+	Generation int    `db:"generation"`
+	UserID     string `db:"user_id"`
 }
 
 // continueEnterpriseSCIMOperation advances exactly one idempotent/resumable
@@ -130,7 +130,7 @@ func loadSCIMOperationMemberTurn(
 ) ([]storedSCIMOperationMember, error) {
 	rows := []storedSCIMOperationMember{}
 	err := app.DB().NewQuery(`
-		SELECT [[position]], [[organization_member_id]]
+		SELECT [[position]], [[user_id]]
 		FROM {{leafen_scim_operation_members}}
 		WHERE [[operation_id]] = {:operationId} AND [[position]] >= {:cursor}
 		ORDER BY [[position]]
@@ -173,14 +173,14 @@ func insertSCIMGenerationMembers(
 	values := make([]string, 0, len(members))
 	for index, member := range members {
 		key := fmt.Sprintf("member%d", index)
-		params[key] = member.OrganizationMemberID
+		params[key] = member.UserID
 		values = append(values, "({:groupId}, {:generation}, {:"+key+"}, {:now})")
 	}
 	_, err := app.DB().NewQuery(`
-		INSERT INTO {{leafen_scim_group_members}}
-			([[group_id]], [[generation]], [[organization_member_id]], [[created_at]])
+		INSERT INTO {{leafen_company_group_members}}
+			([[group_id]], [[generation]], [[user_id]], [[created_at]])
 		VALUES ` + strings.Join(values, ", ") + `
-		ON CONFLICT ([[group_id]], [[generation]], [[organization_member_id]]) DO NOTHING
+		ON CONFLICT ([[group_id]], [[generation]], [[user_id]]) DO NOTHING
 	`).WithContext(ctx).Bind(params).Execute()
 	return err
 }
@@ -217,10 +217,10 @@ func activateSCIMOperationGeneration(
 	}
 	var priorExternalID string
 	if err := app.DB().NewQuery(`
-		SELECT [[external_id]] FROM {{leafen_scim_groups}}
-		WHERE [[id]] = {:groupId} AND [[organization_id]] = {:organizationId}
+		SELECT [[external_id]] FROM {{leafen_company_groups}}
+		WHERE [[id]] = {:groupId} AND [[connection_id]] = {:connectionId}
 	`).Bind(dbx.Params{
-		"groupId": operation.ResourceID, "organizationId": operation.OrganizationID,
+		"groupId": operation.ResourceID, "connectionId": operation.ConnectionID,
 	}).WithContext(ctx).Row(&priorExternalID); err != nil {
 		return err
 	}
@@ -229,36 +229,42 @@ func activateSCIMOperationGeneration(
 		deletedAt = now
 	}
 	if _, err := app.DB().NewQuery(`
-		UPDATE {{leafen_scim_groups}}
+		UPDATE {{leafen_company_groups}}
 		SET [[display_name]] = {:displayName}, [[normalized_name]] = {:normalizedName},
 			[[external_id]] = {:externalId}, [[active_generation]] = {:generation},
 			[[current_payload_hash]] = {:payloadHash},
 			[[deleted_at]] = {:deletedAt}, [[updated_at]] = {:now}
-		WHERE [[id]] = {:groupId} AND [[organization_id]] = {:organizationId}
+		WHERE [[id]] = {:groupId} AND [[connection_id]] = {:connectionId}
 	`).Bind(dbx.Params{
 		"displayName": payload.DisplayName, "normalizedName": normalizeSCIMGroupName(payload.DisplayName),
 		"externalId": payload.ExternalID, "generation": operation.TargetGeneration,
 		"payloadHash": operation.PayloadHash, "deletedAt": deletedAt, "now": now,
-		"groupId": operation.ResourceID, "organizationId": operation.OrganizationID,
+		"groupId": operation.ResourceID, "connectionId": operation.ConnectionID,
 	}).WithContext(ctx).Execute(); err != nil {
 		return err
 	}
 	if err := leafen.SyncSCIMGroupListAccessInTransaction(
-		ctx, app, operation.OrganizationID, operation.ResourceID,
+		ctx, app, operation.ConnectionID, operation.ResourceID,
 		priorExternalID, payload.ExternalID, payload.Deleted,
 	); err != nil {
 		return err
 	}
-	if err := leafen.BumpOrganizationPolicyContext(ctx, app, operation.OrganizationID, now); err != nil {
+	// The organizations whose members are on the group use it as theirs:
+	// their settings and the apps given to the group follow who is in it now.
+	listed := []string{}
+	if err := app.DB().NewQuery(`SELECT DISTINCT [[user_id]] FROM {{leafen_company_group_members}} WHERE [[group_id]] = {:groupId}`).
+		Bind(dbx.Params{"groupId": operation.ResourceID}).WithContext(ctx).Column(&listed); err != nil {
 		return err
 	}
-	// The line names the group by the name it took; a deleted group's line
-	// keeps it (organizationAuditTargetNameSQL).
-	if err := leafen.RecordOrganizationAuditEventContext(ctx, app, leafen.OrganizationAuditEvent{
-		OrganizationID: operation.OrganizationID, ActorID: "scim", Action: "organization.scim.group.updated",
-		TargetType: "scim_group", TargetID: operation.ResourceID, OccurredAt: now,
-		Metadata: map[string]any{"name": payload.DisplayName, "deleted": payload.Deleted},
-	}); err != nil {
+	if err := leafen.CompanyPeopleChanged(app, listed, now); err != nil {
+		return err
+	}
+	action := "scim.group.updated"
+	if payload.Deleted {
+		action = "scim.group.deleted"
+	}
+	if err := recordConnectionAudit(app, operation.ConnectionID, "scim", action, "company_group",
+		operation.ResourceID+" "+payload.DisplayName, nil); err != nil {
 		return err
 	}
 	status, terminalAt, phase, err := nextSCIMOperationCleanupState(ctx, app, operation, now)
@@ -335,10 +341,10 @@ func loadSCIMOldGenerationTurn(
 ) ([]storedSCIMOldGenerationMember, error) {
 	rows := []storedSCIMOldGenerationMember{}
 	err := app.DB().NewQuery(`
-		SELECT [[generation]], [[organization_member_id]]
-		FROM {{leafen_scim_group_members}}
+		SELECT [[generation]], [[user_id]]
+		FROM {{leafen_company_group_members}}
 		WHERE [[group_id]] = {:groupId} AND [[generation]] != {:generation}
-		ORDER BY [[generation]], [[organization_member_id]]
+		ORDER BY [[generation]], [[user_id]]
 		LIMIT {:limit}
 	`).Bind(dbx.Params{
 		"groupId":    operation.ResourceID,
@@ -363,13 +369,13 @@ func deleteSCIMOldGenerationTurn(
 		generationKey := fmt.Sprintf("generation%d", index)
 		memberKey := fmt.Sprintf("member%d", index)
 		params[generationKey] = row.Generation
-		params[memberKey] = row.OrganizationMemberID
+		params[memberKey] = row.UserID
 		keys = append(keys, "({:"+generationKey+"}, {:"+memberKey+"})")
 	}
 	_, err := app.DB().NewQuery(`
-		DELETE FROM {{leafen_scim_group_members}}
+		DELETE FROM {{leafen_company_group_members}}
 		WHERE [[group_id]] = {:groupId}
-			AND ([[generation]], [[organization_member_id]]) IN (` + strings.Join(keys, ", ") + `)
+			AND ([[generation]], [[user_id]]) IN (` + strings.Join(keys, ", ") + `)
 	`).WithContext(ctx).Bind(params).Execute()
 	return err
 }
@@ -382,7 +388,7 @@ func hasSCIMOldGenerationMembers(
 	var found int
 	err := app.DB().NewQuery(`
 		SELECT EXISTS (
-			SELECT 1 FROM {{leafen_scim_group_members}}
+			SELECT 1 FROM {{leafen_company_group_members}}
 			WHERE [[group_id]] = {:groupId} AND [[generation]] != {:generation}
 			LIMIT 1
 		)

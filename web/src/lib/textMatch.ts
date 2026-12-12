@@ -34,12 +34,9 @@ const FOLDED_LETTER = new RegExp(`[${Object.keys(FOLDED_LETTERS).join("")}]`, "g
  * voicing marks, and with the Latin letters that carry a stroke as their
  * letter (ł l, đ d, ø o, ħ h, ŧ t, ı i), those written as two as their two
  * (æ ae, œ oe, þ th, ð d) and the Arabic letters written alike as one: "strasse"
- * finds "Straße", "lodz" "Łódź", "aero" "Ærø", "cafe" "café". Notion's search
- * folds forms, case and diacritics so (seen 2026-11-16; its Arabic letters
- * not measured), its views' search and filters' "contains" accents alone
- * (seen 2026-11-29); Leafen's folds the same everywhere, so a Japanese input
- * method's full-width letters and Arabic typed without its marks find what
- * they name.
+ * finds "Straße", "lodz" "Łódź", "aero" "Ærø", "cafe" "café". It folds the
+ * same everywhere, so a Japanese input method's full-width letters and
+ * Arabic typed without its marks find what they name.
  */
 export function foldSearchLetters(value: string) {
   if (!PAST_ASCII.test(value)) return value.toLowerCase();

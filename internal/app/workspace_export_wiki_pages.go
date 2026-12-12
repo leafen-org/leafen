@@ -1,10 +1,9 @@
 package app
 
 // A page of a wiki exported with its sub-pages takes the pages of the wiki
-// under it, as a page takes its sub-pages: in Notion a wiki's pages are the
-// pages under one another, and its export of one with its sub-pages writes
-// them in its folder (seen 2026-12-02, its Markdown & CSV and its HTML
-// export: "Parent doc <id>.md", "Parent doc/Child doc <id>.md" and
+// under it, as a page takes its sub-pages: a wiki's pages are the pages
+// under one another, and an export of one with its sub-pages writes them
+// in its folder ("Parent doc <id>.md", "Parent doc/Child doc <id>.md" and
 // "Parent doc/Child doc/Grand doc <id>.md", each with its properties, its
 // line linking to the file in its folder). A page of a wiki sits under its
 // data source, its place in the wiki its row's (wiki_parent_schema.go), so

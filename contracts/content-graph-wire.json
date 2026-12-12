@@ -646,6 +646,31 @@
   ],
   "classifications": [
     {
+      "goName": "graphLeafBlockTypes",
+      "tsName": "graphLeafBlockTypes",
+      "enum": "GraphBlockType",
+      "values": [
+        "code",
+        "divider",
+        "equation",
+        "bookmark",
+        "link_preview",
+        "embed",
+        "image",
+        "video",
+        "audio",
+        "file",
+        "pdf",
+        "table_of_contents",
+        "breadcrumb",
+        "link_to_page",
+        "child_page",
+        "child_database",
+        "inline_database",
+        "table_row"
+      ]
+    },
+    {
       "goName": "graphManagedFileBlockTypes",
       "tsName": "graphManagedFileBlockTypes",
       "enum": "GraphBlockType",
@@ -1466,6 +1491,13 @@
           "goType": "bool",
           "tsType": "boolean",
           "optional": true
+        },
+        {
+          "goName": "SyncedCopiesGo",
+          "jsonName": "syncedCopiesGo",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
         }
       ]
     },
@@ -2148,6 +2180,13 @@
         {
           "goName": "ReadOnlyForMe",
           "jsonName": "readOnlyForMe",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "EditableForMe",
+          "jsonName": "editableForMe",
           "goType": "bool",
           "tsType": "boolean",
           "optional": true

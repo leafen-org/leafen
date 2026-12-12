@@ -93,7 +93,7 @@
   "setupTitle": "Leafen'e hoş geldiniz",
   "setupBody": "Adınızı seçin, hemen başlayın. Buraya ilk gelen kişi olarak bu Leafen'i siz yöneteceksiniz.",
   "setupBodyCode": "Adınızı seçin, kurulum kodunu girin, hemen başlayın. Buraya ilk gelen olarak bu Leafen'a siz bakarsınız.",
-  "setupBackupsOff": "Planlı yedeklemeler şimdilik kapalı: kurulumu tamamladıktan sonra Ayarlar → Sunucu → Yedeklemeler bölümünden bunları açın.",
+  "setupBackupsOff": "Zamanlanmış yedeklemeler şimdilik kapalı: içeri girdikten sonra Sunucu yönetimi → Yedeklemeler bölümünden bunları açın.",
   "setupCode": "Kurulum kodu",
   "setupCodeRequired": "Kurulum kodunu girin.",
   "setupCta": "Devam et",
@@ -107,6 +107,13 @@
   "passwordMismatch": "Şifreler eşleşmiyor.",
   "changePasswordCta": "Şifreyi değiştir ve devam et",
   "signOutInstead": "Çıkış yap",
+  "authorizationFailed": {
+    "title": "Uygulama bağlanamıyor",
+    "client": "Uygulama istemci kimliği göndermedi veya bu sunucuda kayıtlı olmayan bir kimlik gönderdi. Uygulama geliştiricisine bildirin.",
+    "redirect": "Uygulamanın geri dönmek istediği adres eksik veya bu uygulama için kayıtlı değil. Uygulama geliştiricisine bildirin.",
+    "capacity": "Bu sunucuda şu anda başka bir ajan uygulaması için yer yok. Daha sonra tekrar deneyin veya sunucu yöneticisine sorun.",
+    "cancel": "İptal"
+  },
   "notionConsent": {
     "titlePending": "Bir uygulama bağla",
     "title": "{{client}} bağla",
@@ -195,7 +202,7 @@
     "later": "Daha sonra",
     "open": "Aç"
   },
-  "serverAdminSeesAll": "Bu sunucunun yöneticileri sunucudaki her şeyi görebilir.",
+  "serverAdminSeesAll": "Bu sunucunun yöneticileri hesapları ve oturum açma yöntemlerini yönetir, ayrıca tüm sunucuyu yedekler.",
   "deviceCodeTitle": "Kodla giriş yap",
   "deviceCodeHint": "Oturum açmış cihazda kenar çubuğu → çalışma alanı adı → Cihaz ekle ile kod ve QR alın.",
   "deviceCodeNoDevice": "Oturum açmış cihaz yok mu?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Sunucu bir sonraki başlatılışında geri yüklenen içerikle açılır. Sunucuyu veya uygulamayı kapatıp yeniden açın. Geri geldiğinde bu tarayıcı sunucu sahibinin hesabıyla giriş yapar.",
   "setupRestoreManualApp": "Sunucu, bir sonraki başlatılışında geri yüklenen içerikle açılır. Uygulamayı kapatıp yeniden açın. Geri geldiğinde bu uygulama sunucu sahibinin hesabıyla giriş yapar.",
   "setupRestoreClosed": "Bu sunucu zaten kurulmuş. Oturum açın.",
+  "setupRestoreRefusedAtStart": "Yedek geri yüklenemedi: sunucu yeniden başlarken bu sürüm yedeğin içerdiği verileri açamadığı için hiçbir şey geri yüklenmedi. Başka bir yedek seçin veya bu sunucuyu yedeksiz kurun.",
   "setupRestoreFolderUnreadable": "Bu klasör okunamadı. Tam yolunu kontrol edin.",
   "setupRestoreFolderUnreadableContainer": "O klasör okunamadı. Bu sunucu bir konteynerde çalıştığı için bu bilgisayarın bir yolunu okuyamaz. Yedekler için bağlanmış {{folder}} içinde bir yol girin.",
   "setupRestoreFolderUnreadableDevice": "Bu klasör okunamadı. Yeniden seçin.",

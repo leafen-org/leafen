@@ -1,18 +1,7 @@
-/* A date property's editor on a touch screen (DateEditorFrame), as Notion's
-   phone sheet "날짜" (seen 2026-11-15 at 402pt in iOS Safari, dark): four
-   groups 16 apart — the date field (16 round it, a 28px field of 16px words
-   8 in on a faint ground inside its faint line, as the window's), the
-   calendar (a week's seven 44px squares centred under a head 16 down, as
-   tall as its month's box: the month 16px/500 on a 24px line in a clear 2px
-   edge 4 down, its words 4% of the squares' width in from that edge,
-   Notion's phone rule `padding-inline-start: 4%` on its caption read at 411
-   on the A90 — the edge drawn on whole screen pixels, so the head is 31.81
-   at dpr 2.625 and 32 at 2 or 3 (read again 2026-12-08); "‹ ›"
-   two 24px buttons side by side 4 before the squares' end, on a 16px/24px
-   line of the device's face centred in the head; 14px weekdays in a 44px row in the other
-   months' days' grey, 36px days of 16px numbers each in its square, today
-   a 32px red circle, 16 under the last week; the same at 411 on the A90), the settings (45px
-   rows of 17px words 16 in, a value 16px grey) and "삭제". */
+/* A date property's editor on a touch screen (DateEditorFrame): four groups 16 apart — the
+   date field (16 round it, a 28px field of 16px words 8 in on a faint ground inside its
+   faint line, as the window's), the calendar, the settings (45px rows of 17px words 16 in, a
+   value 16px grey) and "삭제". */
 .sheet {
   display: flex;
   flex-direction: column;
@@ -30,11 +19,9 @@
   margin: 0;
   padding: 16px;
 }
-/* Its fields are the phone's own date and time fields (DateDraftInput), as
-   Notion's: a 28px box 8px in with its faint line drawn round it, each field
-   bare inside it, so the system's "⌄" stands at the field's end, 8 before the
-   box's (seen 2026-11-15 on the A90 at 411: box 32..379.4, field 40..371.4;
-   with a time, two 156.2px fields and the split between them). */
+/* Its fields are the phone's own date and time fields (DateDraftInput): a
+   28px box 8px in with its faint line drawn round it, each field bare inside
+   it, so the system's "⌄" stands at the field's end, 8 before the box's. */
 .sheet > [data-date-inputs] > * {
   display: flex;
   width: 100%;
@@ -62,8 +49,7 @@
   font-size: 16px;
 }
 /* The day reads from the field's start on an iPhone too, where Safari
-   centres it (Notion's, seen 2026-11-15 in iOS Safari at 402: the day at 41,
-   its time where Safari puts it, as here). */
+   centres it. */
 .sheet > [data-date-inputs] input[type="date"],
 .sheet > [data-date-inputs] input[type="date"]::-webkit-date-and-time-value {
   text-align: start;
@@ -80,7 +66,7 @@
   margin-inline: auto;
   padding: 0;
 }
-.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > :first-child > span {
+.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > .calendarHead > span {
   margin-top: 4px;
   border: 2px solid transparent;
   padding-inline-start: calc(0.04 * 7 * 44px);
@@ -89,15 +75,13 @@
 }
 /* "‹ ›" stand on the baseline of a 16px/24px line in the device's own face,
    4 from the squares' end, that line in the head's middle, as a filter's
-   month on a phone (DateFilterPhoneCalendar.module.css .nav; Notion's phone
-   month's nav, seen 2026-12-08 on the A90 at 411 in two tabs: its line
-   26.857 in a 31.81 head, the arrows 2.476 under its top — an iPhone's face
-   draws its own line). A window draws no such box (display: contents), its
-   arrows standing in the head beside "오늘". */
+   month on a phone (DateFilterPhoneCalendar.module.css .nav). A window
+   draws no such box (display: contents), its arrows standing in the head
+   beside "오늘". */
 .calendarNav {
   display: contents;
 }
-.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > :first-child > .calendarNav {
+.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > .calendarHead > .calendarNav {
   display: block;
   padding-inline-end: 4px;
   font: 16px/24px ui-sans-serif, -apple-system, system-ui, "Segoe UI Variable Display", "Segoe UI", Helvetica, Arial, sans-serif;
@@ -105,19 +89,17 @@
 }
 /* Each a phone month's, the same as a filter's on a phone, not a computer's
    date window's: 24px square, 3 round, in the date window's older ink in
-   either theme (--calendar-shift-text), its mark in Notion's 12 by 16 box 6
-   in and 4 down, drawn as large as Notion's chevron
-   (nativeDateCalendar.module.css; seen 2026-12-08 on the A90 at 411, a date
-   cell's sheet and a filter's month alike, light and dark, in two tabs at
-   different times). */
-.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > :first-child > .calendarNav > button {
+   either theme (--calendar-shift-text), its mark in a 12 by 16 box 6
+   in and 4 down, drawn as large as the chevron
+   (nativeDateCalendar.module.css). */
+.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > .calendarHead > .calendarNav > button {
   width: 24px;
   height: 24px;
   padding: 0;
   border-radius: 3px;
   color: var(--calendar-shift-text);
 }
-.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > :first-child > .calendarNav > button > svg {
+.sheet > :not([data-date-inputs], [data-date-options], [role="group"]) > .calendarHead > .calendarNav > button > svg {
   width: 12px;
   height: 16px;
 }
@@ -145,9 +127,8 @@
   font-size: 16px;
 }
 /* Today's red circle is a phone's, 32 on the 36px day, as a filter's month
-   on a phone: Notion sets a phone's cell, day and today together (44, 36,
-   32) where a computer's are 32, 28, 24 (seen 2026-12-08 on the A90 at 411,
-   light and dark, two tabs). */
+   on a phone: a phone's cell, day and today are set together (44, 36,
+   32) where a computer's are 32, 28, 24. */
 .sheet [role="grid"] [role="rowgroup"] button[data-today="true"]::after {
   width: 32px;
   height: 32px;
@@ -199,10 +180,7 @@
 .sheet > [data-date-options] [class*="choiceValue"] {
   font-size: 16px;
 }
-/* A setting's value stands 16 before its 18px "›", 16 in from the row's end,
-   as Notion's sheet rows (seen 2026-11-16 on the A90 at 411: "전체 날짜" and
-   "알림 없음" to 345.4, the value's margin-inline-end 16, "›" 361.4–379.4
-   and its own margin 16 to the row's end at 395.4). */
+/* A setting's value stands 16 before its 18px "›", 16 in from the row's end. */
 .sheet > [data-date-options] [class*="choiceChevron"] {
   margin-inline-start: 8px;
 }

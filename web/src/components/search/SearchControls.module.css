@@ -1,5 +1,4 @@
-/* The results' sort beside "검색 결과(N개)", as Notion's (seen 2026-11-14,
-   dark 1440): its words and 14px ⌄ 2px apart, no room around them and no
+/* The results' sort beside "검색 결과(N개)": its words and 14px ⌄ 2px apart, no room around them and no
    ground under them, hovered or open, its right edge the label row's. */
 .sort {
   position: relative;
@@ -28,8 +27,8 @@ span.sort.sort {
 }
 
 /* The element in the selector outranks SearchFilterMenu.module.css .filterMenu on the same element
-   whatever order the stylesheets load in. As Notion's (seen 2026-11-14, dark 1440): 4px under
-   the button (placed by SearchSortMenu) from its start, 180px, its rows' words 14px. */
+   whatever order the stylesheets load in: 4px under the button (placed by SearchSortMenu) from its
+   start, 180px, its rows' words 14px. */
 div.sortMenu {
   position: fixed;
   z-index: 120;
@@ -42,8 +41,7 @@ div.sortMenu {
   font-size: 14px;
 }
 
-/* The foot: "⌘↵ 새 탭에서 열기" and "검색 설정", as Notion's (seen
-   2026-11-14): 41px with its line, 16px and 12px in, 1px under the results
+/* The foot: "⌘↵ 새 탭에서 열기" and "검색 설정": 41px with its line, 16px and 12px in, 1px under the results
    and the preview, which end at its line. */
 .footer {
   position: relative;
@@ -59,7 +57,7 @@ div.sortMenu {
   border-top: 1px solid var(--border-default);
 }
 
-/* Notion's hints stand 20px apart (its source, read 2026-11-13). */
+/* The hints stand 20px apart. */
 .footerHints {
   display: inline-flex;
   align-items: center;
@@ -130,8 +128,7 @@ div.sortMenu {
 }
 
 /* No result: a word that some may be in deleted pages, and their search. */
-/* Nothing found, 12px under the middle of the results at 14px, as Notion's
-   (seen 2026-10-31): the title on a 20px line, the note on 16.8px ones, the
+/* Nothing found, 12px under the middle of the results at 14px: the title on a 20px line, the note on 16.8px ones, the
    link on a 25px one. */
 .noResults {
   display: flex;
@@ -166,7 +163,7 @@ div.sortMenu {
   text-decoration: underline;
 }
 
-/* "+ 필터": the filters not on the row yet, as Notion's (seen 2026-11-14):
+/* "+ 필터": the filters not on the row yet:
    5px in before its "+", 9px after its name, round 12, 6px between them.
    The element in the selector outranks SearchDialog.module.css .filterOption
    on the same element whatever order the stylesheets load in. */

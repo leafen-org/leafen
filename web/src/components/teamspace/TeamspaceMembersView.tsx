@@ -7,6 +7,7 @@ import { confirmAction } from "@/components/ConfirmActionDialog";
 import type { TeamspaceMember, TeamspaceMemberRole, TeamspacePageRole } from "@/teamspaceWire.generated";
 import { TeamspaceInviteDialog } from "./TeamspaceInviteDialog";
 import { TeamspaceRoleMenu } from "./TeamspaceRoleMenu";
+import { requestAccountHistory } from "@/lib/accountHistory";
 import { teamspaceOwnerDropQuestion, teamspaceRemoveMemberQuestion } from "./teamspaceLeaveQuestion";
 import { teamspacePageRoleQuestion } from "./TeamspaceMemberPageRoleMenu";
 import { teamspacePrivilegedQuestion } from "./teamspacePrivilegedQuestion";
@@ -16,16 +17,15 @@ import { ReadFailed } from "@/components/ReadFailed";
 import { nameInitial } from "@/lib/nameInitial";
 
 /**
- * A teamspace's members, as Notion's "멤버" tab (seen 2026-10-06): a search,
- * "멤버 추가" opening the invite dialog, and a table of names and roles whose
- * role menu also removes, after asking. What would take your own place in it
- * asks Notion's own questions (seen 2026-11-17): your ownership given up, the
- * owner's (teamspaceOwnerDropQuestion); yourself removed, leaving's (onLeave);
- * someone else removed, Notion's (teamspaceRemoveMemberQuestion). A
- * workspace owner who doesn't manage it may still choose "팀스페이스 소유자"
- * on their own row, after Notion's privileged question, as its Enterprise
- * workspace owner (its code, 2026-11-18: the owner role open to oneself;
- * privilegedTeamspaceSelfMembership).
+ * A teamspace's members, its "멤버" tab: a search, "멤버 추가" opening the
+ * invite dialog, and a table of names and roles whose role menu also removes,
+ * after asking. What would take your own place in it asks first: your
+ * ownership given up, the owner's question (teamspaceOwnerDropQuestion);
+ * yourself removed, leaving's (onLeave); someone else removed, the removal's
+ * (teamspaceRemoveMemberQuestion). A workspace owner who doesn't manage it
+ * may still choose "팀스페이스 소유자" on their own row, after the privileged
+ * question, the owner role being open to them
+ * (privilegedTeamspaceSelfMembership).
  */
 export function TeamspaceMembersView({ controller, initialInvite = false, onLeave }: {
   controller: TeamspaceDialogController; initialInvite?: boolean;
@@ -35,7 +35,7 @@ export function TeamspaceMembersView({ controller, initialInvite = false, onLeav
   const { t } = useTranslation("teamspaceDialog");
   const [query, setQuery] = useState("");
   const [inviting, setInviting] = useState(initialInvite);
-  // Owners first, as Notion's "↓ 역할"; the header turns the order around.
+  // Owners first; the header turns the order around.
   const [ownersFirst, setOwnersFirst] = useState(true);
   const { busy, canInviteSelected, canManageSelected, managementRead, memberCursor, members, readFailed, selected, workspaceAdmin } = controller;
   if (!selected) return null;
@@ -50,13 +50,12 @@ export function TeamspaceMembersView({ controller, initialInvite = false, onLeav
     );
   }
   // Roles and removals are its owners' — not a restricted owner's, who changes no one's place
-  // (membersLocked, the server's decision; Notion's offers them and refuses, seen 2026-11-18).
+  // (membersLocked, the server's decision).
   const changesMembers = canManageSelected && !selected.membersLocked;
   const ownerCount = members.filter((member) => member.role === "owner").length || selected.summary.ownerCount;
   // No one leaves a default teamspace, and a teamspace keeps an owner (the server's refusals): "제거"
   // and the last owner's "팀스페이스 멤버" stay dimmed, saying why beside them — on the only owner's
-  // own row, in a default teamspace or another, that another owner is needed first (Notion's, seen
-  // 2026-12-01 in Chrome, two tabs at different times).
+  // own row, in a default teamspace or another, that another owner is needed first.
   const lastOwner = (member: TeamspaceMember) => member.role === "owner" && ownerCount < 2;
   const removeLocked = (member: TeamspaceMember, you: boolean) => lastOwner(member) && you ? t("manageSection.leaveOnlyOwner")
     : selected.isDefault ? t("memberList.removeDefault") : lastOwner(member) ? t("error.lastOwner") : undefined;
@@ -78,7 +77,7 @@ export function TeamspaceMembersView({ controller, initialInvite = false, onLeav
     void controller.updateMember(member, role, t("notice.memberUpdated"));
   }
 
-  // A member's own role on the teamspace's pages, after Notion's question; the members' own gives them that again.
+  // A member's own role on the teamspace's pages, after its question; the members' own gives them that again.
   async function changePageRole(member: TeamspaceMember, role: TeamspacePageRole) {
     if (!selected || !await confirmAction(teamspacePageRoleQuestion(controller.memberLabel(member)))) return;
     void controller.updateMember(member, "member", t("notice.memberUpdated"), role === selected.memberPageRole ? undefined : role);
@@ -105,7 +104,7 @@ export function TeamspaceMembersView({ controller, initialInvite = false, onLeav
         </button> : null}
       </div>
       {/* A search that finds no one keeps only the table's top rule and says so under it, its
-          "이름 / 역할" head gone, as Notion's (2026-11-19, its Korean and English screens). */}
+          "이름 / 역할" head gone. */}
       <div className={styles.table} role="table" aria-label={t("members")}>
         {shown.length ? <div className={styles.headRow} role="row">
           <span role="columnheader">{t("memberList.name")}</span>
@@ -119,7 +118,7 @@ export function TeamspaceMembersView({ controller, initialInvite = false, onLeav
         {shown.map((member) => {
           const label = controller.memberLabel(member);
           const you = member.principalType === "user" && member.principalId === controller.currentUserId;
-          // As Notion's row: the name, "(나)", the workspace owner's or a restricted member's badge, the email under it.
+          // The name, "(나)", the workspace owner's or a restricted member's badge, the email under it.
           const option = controller.principalOptions.find((item) => item.principalType === member.principalType
             && item.principalId === member.principalId);
           return (
@@ -149,7 +148,9 @@ export function TeamspaceMembersView({ controller, initialInvite = false, onLeav
                     onRemove={() => void remove(member, you)} removeLocked={removeLocked(member, you)}
                     demoteLocked={demoteLocked(member, you)}
                     pageRole={changesMembers && member.role === "member" ? { own: member.pageRole ?? "", floor: selected.memberPageRole,
-                      onChoose: (role) => void changePageRole(member, role) } : undefined} />
+                      onChoose: (role) => void changePageRole(member, role) } : undefined}
+                    onHistory={canManageSelected && member.principalType === "user" && !you && controller.organizationId
+                      ? () => requestAccountHistory({ organizationId: controller.organizationId, userId: member.principalId, name: label }) : undefined} />
                 ) : <span className={styles.roleFixed}>{t(member.role === "owner" ? "memberList.ownerRole" : "memberList.memberRole")}</span>}
               </span>
             </div>

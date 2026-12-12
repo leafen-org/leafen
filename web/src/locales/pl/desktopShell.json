@@ -11,18 +11,11 @@
       "hide": "Ukryj Leafen",
       "hideOthers": "Ukryj inne",
       "showAll": "Pokaż wszystko",
-      "quitWithoutSavingTabs": "Zakończ bez zapisywania kart",
-      "quit": "Zakończ",
-      "exitWithoutSavingTabs": "Wyjdź bez zapisywania kart",
-      "exit": "Wyjdź"
+      "quit": "Zakończ"
     },
     "file": {
       "title": "Plik",
-      "newTab": "Nowa karta",
-      "newWindow": "Nowe okno",
-      "reopenClosedTab": "Otwórz ponownie ostatnio zamkniętą kartę",
-      "closeTab": "Zamknij kartę",
-      "print": "Drukuj…"
+      "closeWindow": "Zamknij okno"
     },
     "edit": {
       "title": "Edytuj",
@@ -30,8 +23,6 @@
       "redo": "Ponów",
       "cut": "Wytnij",
       "copy": "Kopiuj",
-      "copyPageLink": "Kopiuj link do bieżącej strony",
-      "copyPageName": "Kopiuj nazwę bieżącej strony",
       "paste": "Wklej",
       "pasteAndMatchStyle": "Wklej i dopasuj styl",
       "selectAll": "Zaznacz wszystko",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Widok",
-      "reload": "Odśwież",
-      "forceReload": "Wymuś odświeżenie",
-      "developerTools": "Narzędzia deweloperskie",
-      "sidebar": "Pokaż/ukryj pasek boczny",
-      "zoomIn": "Powiększ",
-      "zoomOut": "Pomniejsz",
-      "actualSize": "Rzeczywisty rozmiar",
-      "fullScreen": "Pełny ekran"
-    },
-    "history": {
-      "title": "Historia",
-      "back": "Wstecz",
-      "forward": "Dalej"
+      "developerTools": "Narzędzia deweloperskie"
     },
     "window": {
       "title": "Okno",
       "minimize": "Minimalizuj",
       "zoom": "Powiększ/zmniejsz",
-      "maximize": "Maksymalizuj",
-      "previousTab": "Pokaż poprzednią kartę",
-      "nextTab": "Pokaż następną kartę",
       "bringAllToFront": "Przenieś wszystko na wierzch"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Pokaż logi w Eksploratorze",
       "openConsole": "Otwórz konsolę",
       "documentation": "Otwórz pomoc i dokumentację",
-      "whatsNewMac": "Otwórz „Co nowego” w Leafen dla macOS",
-      "whatsNewWindows": "Otwórz okno „Co nowego w Leafen dla Windows”"
+      "whatsNewMac": "Otwórz „Co nowego” w Leafen dla macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Udostępnianie obszaru roboczego",
+    "open": "Otwórz Leafen",
     "toggleCommandSearch": "Przełącz wyszukiwanie poleceń",
     "changeCommandSearchKey": "Zmień skrót wyszukiwania poleceń",
     "menuBarIcon": "Pokaż Leafen w pasku menu",
@@ -97,39 +73,10 @@
     "keepInBackground": "Pozostaw w tle",
     "showImmediately": "Pokaż natychmiast"
   },
-  "tabs": {
-    "newTab": "Nowa karta",
-    "newTabTip": "Nowa karta",
-    "back": "Wstecz",
-    "forward": "Dalej",
-    "openSidebar": "Otwórz pasek boczny",
-    "closeSidebar": "Zamknij pasek boczny",
-    "closeTab": "Zamknij kartę {{title}}",
-    "untitled": "Karta",
-    "appMenu": "Menu aplikacji",
-    "inbox": "Skrzynka odbiorcza",
-    "compose": "Nowy",
-    "newPage": "Nowa strona",
-    "untitledGroup": "Grupa bez tytułu",
-    "groupHead_one": "{{name}}, {{count}} karta",
-    "groupHead_few": "{{name}}, {{count}} karty",
-    "groupHead_many": "{{name}}, {{count}} kart",
-    "groupHead_other": "{{name}}, {{count}} karty",
-    "expandGroup": "Rozwiń {{name}}",
-    "collapseGroup": "Zwiń {{name}}"
-  },
-  "caption": {
-    "minimize": "Minimalizuj",
-    "maximize": "Maksymalizuj",
-    "restore": "Przywróć",
-    "close": "Zamknij"
-  },
   "text": {
     "addToDictionary": "Dodaj do słownika",
     "disableSpellCheck": "Wyłącz sprawdzanie pisowni",
     "enableSpellCheck": "Włącz sprawdzanie pisowni",
-    "openLinkInNewTab": "Otwórz link w nowej karcie",
-    "openLinkInNewWindow": "Otwórz link w nowym oknie",
     "openLinkInBrowser": "Otwórz link w przeglądarce",
     "copyEmail": "Kopiuj adres e-mail",
     "copyLink": "Kopiuj link",
@@ -150,5 +97,10 @@
   "fatal": {
     "windowFailed": "Nie udało się otworzyć okna Leafen: {{error}}",
     "webviewMissing": "Do otwarcia okna Leafen potrzebne jest środowisko Microsoft Edge WebView2 Runtime. Wybierz OK, aby otworzyć stronę z tym środowiskiem, zainstaluj je i otwórz Leafen ponownie."
+  },
+  "systemAsk": {
+    "location": "Leafen używa Twojej lokalizacji tylko wtedy, gdy wybierzesz „Bieżąca lokalizacja” dla miejsca.",
+    "camera": "Leafen używa aparatu tylko wtedy, gdy wybierzesz skanowanie kodu QR serwera.",
+    "faceId": "Leafen używa Face ID tylko wtedy, gdy zalogujesz się ponownie do Leafen na tym telefonie."
   }
 }

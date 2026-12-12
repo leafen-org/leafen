@@ -29,7 +29,7 @@ export type TailscaleGuideLook = "screen" | "dialog";
 // Tailscale's pages are in English only, drawn as they are: its sign-in
 // from the QR sign-in picture in Tailscale's docs ("Add a device using a QR
 // code"), and its page that turns on HTTPS and Funnel from the consent page
-// pictured for Serve ("Tailscale Serve"), both seen 2026-11-08. The docs show
+// pictured for Serve ("Tailscale Serve"). The docs show
 // no picture of Funnel's own page, so its title and button are that
 // template's with Funnel's name. The address is the docs' example tailnet.
 // The outside address's example before choosing (outsideAddressGuideScreens)
@@ -141,7 +141,7 @@ export function Phone({ host, camera, children }: { host?: string; camera?: bool
             <i className={styles.island} />
             <span className={styles.signal} />
           </span>
-          {host ? <span className={styles.urlBar}>{host}</span> : null}
+          {host ? <span className={styles.urlBar} data-address>{host}</span> : null}
           {children}
         </div>
       </div>

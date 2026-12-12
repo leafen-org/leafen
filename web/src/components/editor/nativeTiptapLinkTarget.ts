@@ -24,10 +24,9 @@ export function markLinkWindowTarget(view: EditorView, target: LinkWindowTarget)
  * While a link window is open on words — ⌘K's, the selection toolbar's link
  * button's, a link's "편집" — they are drawn on the gray ground in a span 2.5px
  * taller above and below, a link among them as plain words
- * (EditorInlineDecorations), so the window shows what it links, as Notion's
- * (measured 2026-11-14 and 2026-11-15 in Chrome at 1440: graBacSecTra, light
- * #2a1c0012 and dark #ffffeb1a, padding 2.5px 0, the link's own fade and
- * underline gone while its "편집" window is open). The words follow the text's
+ * (EditorInlineDecorations), so the window shows what it links (the link's
+ * own fade and underline gone while its "편집" window is open). The words
+ * follow the text's
  * changes while it stays open.
  */
 export const NativeTiptapLinkTarget = Extension.create({

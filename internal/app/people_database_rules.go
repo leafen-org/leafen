@@ -19,10 +19,9 @@ import (
 // server as they join and by no one else (database_added_rows.go), so no
 // view of it offers a new page; its data source settings are its "속성
 // 편집" alone; and its five own properties stay as the server keeps them.
-// Notion's linked view of People shows no "새로 만들기" and no "+ 새
-// 페이지", and "속성 편집" alone under its data source settings (seen
-// 2026-11-19 in Chrome at 1440, its Business-trial owner), as its People
-// page does (seen 2026-11-15). A read tells the app which of its sources is
+// A linked view of People shows no "새로 만들기" and no "+ 새 페이지", and
+// "속성 편집" alone under its data source settings, as its People page
+// does. A read tells the app which of its sources is
 // People and which of its properties are People's own (the web's
 // databaseSourceRules.tsx follows them); a write never sets either
 // (normalizeGraphDataSource).

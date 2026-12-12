@@ -3,7 +3,7 @@ import type { Page } from "@/types";
 export type TrashPerson = { userId: string; label: string };
 export type TrashFilterState = { editors: TrashPerson[]; inPages: string[]; teamspaces: string[] };
 
-/** The trash's filters start with the reader's own pages, as Notion's do. */
+/** The trash's filters start with the reader's own pages. */
 export function initialTrashFilters(reader: TrashPerson): TrashFilterState {
   return { editors: [reader], inPages: [], teamspaces: [] };
 }
@@ -26,7 +26,7 @@ export function trashFilterMatches(page: Page, filters: TrashFilterState, pagesB
 }
 
 /**
- * The trash's search, as Notion's (seen 2026-11-07): the words typed are
+ * The trash's search: the words typed are
  * looked for apart, and a line shows with any of them — `trashSearchHits`
  * counts how many it holds, 0 leaving it out (1 for every line while nothing
  * is typed).
@@ -51,7 +51,7 @@ export function searchTrash<T>(items: readonly T[], query: string, text: (item: 
  * Where a line stands in the trash, in the milliseconds the server counts:
  * a time to the nearest millisecond, as the server rounds a page's (the
  * time its database stands at, trashedPageTreeCTE) — read to the millisecond
- * below, a line came after its page's half the time (2026-11-12) — written
+ * below, a line came after its page's half the time — written
  * with a "T" or, as a page's last edit is, a space.
  */
 export function trashLineMoment(at: string | number | null | undefined): number {

@@ -6,8 +6,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database in a page is published to the web on its own, as Notion's
-// database opened alone is from its own share window (public_database_root.go):
+// A database in a page is published to the web on its own from its own
+// share window (public_database_root.go):
 // its site and the link that serves it keep the page holding it as their
 // root, which they are deleted, moved and counted with, and name the
 // database in it (root_container_id); a page's own site and link name none.

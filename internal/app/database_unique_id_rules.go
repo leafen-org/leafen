@@ -15,8 +15,8 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// Notion's ID property rules (seen 2026-11-11 through its API and app): a
-// data source has one ID property, one in Deleted properties counting, and
+// The ID property rules: a data source has one ID property, one in Deleted
+// properties counting, and
 // a prefix is one data source's in its workspace — an ID property in Deleted
 // properties keeps holding its prefix, a data source in the trash loses it
 // once another takes it.
@@ -24,9 +24,9 @@ import (
 // (guardDatabaseUniqueIDProperties); the app's menus and prefix editor ask
 // first (serveDatabaseUniqueIDState) and the public API also refuses
 // turning a property into an ID or an ID into another type
-// (notion_unique_id_prefix.go). A wiki takes no ID property, as Notion's
-// (seen 2026-11-30: its API refuses one, its type lists dim "ID" saying so,
-// and a database can't become a wiki). Copies, imports and the system's
+// (notion_unique_id_prefix.go). A wiki takes no ID property (the API
+// refuses one, its type lists dim "ID" saying so, and a database can't
+// become a wiki). Copies, imports and the system's
 // rewrites keep what they copy.
 
 const (
@@ -46,7 +46,7 @@ func dataSourceIsWiki(app core.App, dataSourceID string) (bool, error) {
 }
 
 // uniqueIDPrefixInUse is the answer to a prefix another data source of the
-// workspace has, as Notion's API refuses it, in Leafen's words.
+// workspace has, refused in Leafen's words.
 func uniqueIDPrefixInUse(prefix string) error {
 	return graphConflictError(errorCodeGraphChangeInvalid, fmt.Sprintf(
 		"Unique ID prefix %q is taken: in a workspace, each prefix belongs to one data source.",
@@ -137,8 +137,8 @@ func uniqueIDPrefixHolders(
 }
 
 // takeUniqueIDPrefixFromTrash leaves the ID properties of data sources in
-// the trash without the prefix another one now takes, as Notion's: its rows'
-// IDs lose it, and it stays without one once restored (seen 2026-11-11). The
+// the trash without the prefix another one now takes: its rows' IDs lose
+// it, and it stays without one once restored. The
 // trash alone keeps it.
 func takeUniqueIDPrefixFromTrash(app core.App, holders []uniqueIDPrefixHolder) error {
 	for _, holder := range holders {
@@ -201,7 +201,7 @@ func databaseSourceUniqueIDProperties(
 }
 
 // guardDatabaseSchemaOperations keeps what a person's change does to a
-// database's properties within the rules its features and Notion's ID
+// database's properties within the rules its features and its ID
 // properties set.
 func guardDatabaseSchemaOperations(app core.App, workspaceID, pageID string, operations []graphOperation) error {
 	if err := guardLockedDatabaseRollups(app, pageID, operations); err != nil {
@@ -211,9 +211,9 @@ func guardDatabaseSchemaOperations(app core.App, workspaceID, pageID string, ope
 }
 
 // guardDatabaseUniqueIDProperties refuses a person's change that gives a
-// wiki an ID property, a data source a second one, or an ID property a prefix Notion
-// refuses (notion_unique_id_prefix.go) or another data source of the
-// workspace has; the prefix is asked about first, as Notion's API answers.
+// wiki an ID property, a data source a second one, or an ID property a prefix the
+// Notion-compatible rules refuse (notion_unique_id_prefix.go) or another data source of the
+// workspace has; the prefix is asked about first, as the API answers.
 // A prefix one in the trash has is taken from it.
 func guardDatabaseUniqueIDProperties(app core.App, workspaceID string, operations []graphOperation) error {
 	removed := map[string]struct{}{}

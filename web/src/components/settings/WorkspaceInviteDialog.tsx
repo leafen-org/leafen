@@ -1,18 +1,16 @@
 import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useCopyNotice } from "@/lib/copyNotice";
-import { useProductToast } from "@/lib/productToast";
 import { useClosedForLink } from "@/lib/productWindows";
-import { serverUrl } from "@/lib/serverOrigin";
 import type { Session, Workspace } from "@/types";
+import { invitationsMailFollow, useInvitationToast } from "./useInvitationToast";
 import { useWorkspacePeople } from "./useWorkspacePeople";
 import { WorkspaceAddMembersDialog, type WorkspaceAddMembersResult } from "./WorkspaceAddMembersDialog";
 import { addWorkspaceMembers } from "./workspaceMemberAdds";
 
 const keepWorkspaces = async () => {};
 
-/** "멤버 초대" from the workspace menu: Notion opens its "멤버 추가하기" window
- *  alone over the page, not over the settings window (seen 2026-11-06). What
+/** "멤버 초대" from the workspace menu: the "멤버 추가하기" window opens
+ * alone over the page, not over the settings window. What
  *  happened shows as a toast whose "사람" opens who was added or is waiting.
  *  Where this person cannot add or ask, 사람 opens with the reason instead. */
 export function WorkspaceInviteDialog({ onClose, onOpenPeople, session, workspace }: {
@@ -22,14 +20,12 @@ export function WorkspaceInviteDialog({ onClose, onOpenPeople, session, workspac
   workspace: Workspace;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
-  const { t: tSidebar } = useTranslation("sidebar");
-  const { notify } = useProductToast();
+  const invitationToast = useInvitationToast();
   // A link going to a place here closes it, as the settings window (closeWindowsForLink).
   useClosedForLink(onClose);
-  const copyNotice = useCopyNotice();
   const people = useWorkspacePeople({ onWorkspaceRefresh: keepWorkspaces, session, workspace });
   const snapshot = people.snapshot;
-  // The window opens at once, as Notion's: the people here and the policy
+  // The window opens at once: the people here and the policy
   // come as the list is read, sending waits for them (a busy server held the
   // window back with no sign for as long as its read was retried).
   const canManage = snapshot ? snapshot.currentMember.role === "owner" : workspace.role !== "member";
@@ -44,14 +40,10 @@ export function WorkspaceInviteDialog({ onClose, onOpenPeople, session, workspac
     const result = await addWorkspaceMembers(people.addMember, t, emails, message, picked, people.addMemberById, restricted);
     // A line to read, with the next step: the invitation's link to hand on
     // where no mail carries it, as its pending row's "링크 복사" copies it;
-    // else the way to who was added or is waiting.
-    const token = result.signupToken;
-    // The link no mail carried stays offered till it is closed: gone after five seconds, it was
-    // to be found again in the list (a home server sends no mail, the link its one way).
-    if (result.notice) notify(result.notice, "default", token
-      ? { label: t("inviteLinkCopy"), onClick: () => void copyNotice(serverUrl(`/#invitation=${encodeURIComponent(token)}`), t("inviteLinkCopied")),
-        autoDismissMs: null, dismissible: true }
-      : { label: tSidebar("people"), onClick: onOpenPeople });
+    // else the way to who was added or is waiting. A mail the server then
+    // couldn't send turns it into the failure, as the invitation's row says.
+    invitationToast(result.notice, result.signupToken, onOpenPeople,
+      invitationsMailFollow(session, workspace.id, result.follow?.mailed ?? [], result.follow?.mailFailedText ?? ""));
     return { added: result.added, error: result.error };
   }
 

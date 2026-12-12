@@ -3,9 +3,9 @@ package app
 import "encoding/json"
 
 // databasePersonDefaultsToCreator reports whether a person property reads as
-// its row's creator while it names no one, as Notion's "기본값: 생성자"
-// (seen 2026-10-10: read, not stored; clearing it shows the creator again,
-// and turning the default off empties those rows).
+// its row's creator while it names no one ("기본값: 생성자": read, not
+// stored; clearing it shows the creator again, and turning the default off
+// empties those rows).
 func databasePersonDefaultsToCreator(propertyType, config string) bool {
 	if propertyType != graphValueTypePerson || config == "" {
 		return false
@@ -50,9 +50,9 @@ func databaseValueAsRead(propertyType, config string, value json.RawMessage, cre
 }
 
 // databaseOptionValueKnown is a select's or multi-select's stored value
-// without the options it no longer has, as Notion's rows read once the
-// option is taken away (seen 2026-11-08: a select empty, a multi-select
-// without it, and a filter for an empty select finds it).
+// without the options it no longer has, as rows read once the option is
+// taken away (a select empty, a multi-select without it, and a filter for
+// an empty select finds it).
 func databaseOptionValueKnown(config string, value json.RawMessage) json.RawMessage {
 	if len(value) == 0 || string(value) == "null" || string(value) == `""` || string(value) == "[]" {
 		return value

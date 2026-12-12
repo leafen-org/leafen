@@ -8,7 +8,7 @@ import styles from "./NotionMoveLive.module.css";
 import { ownWords } from "@/lib/textDirection";
 
 // A Notion move's stage as it goes, as a copy window shows a copy (a screen
-// of Leafen's own, where Notion's import window shows a bar alone): the name
+// of Leafen's own): the name
 // of what is read or
 // made now passes about a second apart, leaving Notion while it is read,
 // coming into Leafen while it is made, going between the two while it is

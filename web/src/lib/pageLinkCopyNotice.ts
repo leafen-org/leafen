@@ -6,9 +6,9 @@ import type { Session } from "@/types";
 type Notify = (message: string, tone?: "default" | "success" | "error", action?: ToastAction, icon?: "lock") => void;
 
 // Top-bar and share-window copies explain native access. Menus and keyboard
-// copies keep the plain confirmation (Notion, 2026-10-09). The share window's
-// own copy offers no button, the window being open already (Notion,
-// 2026-11-07): `openShare` is left out there. Never infer sole access from a
+// copies keep the plain confirmation. The share window's own copy offers no
+// button, the window being open already: `openShare` is left out there.
+// Never infer sole access from a
 // paginated roster, or offer management after its authorization fails.
 export async function notifyPageLinkCopied(
   session: Session | undefined,

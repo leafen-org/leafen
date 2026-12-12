@@ -11,12 +11,11 @@ import (
 
 // A page whose sharing is unlinked from its parent's takes no connection from
 // the pages above: the connections it reached are its own copies from then
-// on, as Notion's unlinked page holds its own bot permissions (seen
-// 2026-11-21 in Notion's web app: "연결 해제" on a connection a page has from
-// its parent asks "상위 페이지에서 〈이름〉의 연결을 해제하고 공유 설정을
-// 해제하시겠습니까?", and yes unlinks the page's sharing, keeps the other
-// connections as the page's own — their "›" no longer names a "연결 출처" —
-// and sets that one to none on the page). Relinking takes the page's copies
+// on, as an unlinked page holds its own bot permissions: "연결 해제" on a
+// connection a page has from its parent asks "상위 페이지에서 〈이름〉의 연결을
+// 해제하고 공유 설정을 해제하시겠습니까?", and yes unlinks the page's sharing,
+// keeps the other connections as the page's own — their "›" no longer names
+// a "연결 출처" — and sets that one to none on the page. Relinking takes the page's copies
 // the pages above cover away again, as it does its shares
 // (page_share_inheritance.go).
 
@@ -91,8 +90,8 @@ func dropPageNotionConnectionsCoveredAbove(app core.App, authorization pageAutho
 }
 
 // disconnectInheritedPageNotionConnection takes a connection the page has
-// from a page above off it, as Notion's "연결 해제 및 링크 해제하기" (seen
-// 2026-11-21): the page's sharing unlinks from its parent's, keeping its own
+// from a page above off it ("연결 해제 및 링크 해제하기"): the page's
+// sharing unlinks from its parent's, keeping its own
 // copy of each connection it reached, and this one leaves the copy, so it
 // no longer reaches the page or the pages under it. Unlinking the sharing
 // takes full access to the page.

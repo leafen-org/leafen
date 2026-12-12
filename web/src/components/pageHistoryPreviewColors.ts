@@ -2,9 +2,10 @@ import type { PageHistoryRowLayout } from "@/lib/pageHistoryRowLayout";
 import type { PageHistoryPreviewRow } from "@/lib/pageHistoryRows";
 import type { PageHistoryBlock } from "@/pageHistoryWire.generated";
 import { blockColorStyle } from "./editor/blockHandleModel";
+import { drawnBlockColor } from "./editor/blockMenuShape";
 
-// A version's block colors as Notion's preview draws them, as its editor does
-// (measured 2026-11-12): a text color is the block's words and marker and
+// A version's block colors as the preview draws them, as its editor does:
+// a text color is the block's words and marker and
 // those of the blocks under it, unless one has its own; a background is a box
 // around the block and the blocks under it. A quote's line, in its words'
 // color, runs down the blocks under it too.
@@ -57,7 +58,7 @@ export function pageHistoryPreviewColors(rows: readonly PageHistoryPreviewRow[],
     const seen = new Set<string>();
     for (let around: PageHistoryBlock | undefined = block; around && !seen.has(around.id); around = byId.get(around.parentId)) {
       seen.add(around.id);
-      const color = blockColorStyle(around.content.color)?.color;
+      const color = blockColorStyle(drawnBlockColor(around))?.color;
       if (typeof color === "string") return color;
       if (!around.parentId) break;
     }
@@ -80,7 +81,7 @@ export function pageHistoryPreviewColors(rows: readonly PageHistoryPreviewRow[],
         const end = lastUnder(at);
         const back = indent - (layouts.get(block.id)?.indent ?? 0);
         const ending = layout?.ends.get(block.id) ?? 0;
-        const background = blockColorStyle(block.content.color)?.background;
+        const background = blockColorStyle(drawnBlockColor(block))?.background;
         if (typeof background === "string") {
           const place: PageHistoryBandPlace = own ? (end > at ? "open" : "whole") : index === end ? "close" : "inside";
           bands.unshift({ background, back, depth: rows[at].depth, place, end: ending });

@@ -5,8 +5,7 @@ import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from "reac
  * tools (TableCellValueTools), which show only under the pointer or while
  * they hold the focus: the cell under the pointer and the one whose tools
  * have the focus. Drawn in every cell, the hidden trays were over a third
- * of a table's nodes (6,540 of 17,418 for 30 rows of 40 properties,
- * 2026-11-12).
+ * of a table's nodes (6,540 of 17,418 for 30 rows of 40 properties).
  */
 export type CellToolsShown = {
   pointerOver(target: EventTarget | null): void;

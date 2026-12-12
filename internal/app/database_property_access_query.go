@@ -8,7 +8,7 @@ import (
 )
 
 // A database query under the source's property access rules
-// (database_property_access.go), as Notion's views keep them: a view that
+// (database_property_access.go), as views keep them: a view that
 // filters or sorts by a property whose values the person may not see
 // doesn't open for them, a search reads only the values they may see in
 // each row, and the rows it answers leave out what they may not see.
@@ -89,6 +89,9 @@ func redactDatabaseQueryRows(app core.App, readerID, dataSourceID string, rows [
 	}
 	for index := range rows {
 		rows[index].ReadOnlyForMe = items.readOnly(rows[index].ID)
+	}
+	if err := markQueryRowsEditedByOwnShare(app, readerID, dataSourceID, rows); err != nil {
+		return err
 	}
 	reader, err := newDatabasePropertyAccessReader(app, readerID, []string{dataSourceID})
 	if err != nil || reader == nil {

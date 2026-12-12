@@ -10,8 +10,8 @@ import (
 
 // A file goes up for a page as well as for its workspace (2026-10-17: a guest
 // who may comment on a page couldn't attach a file to a comment, nor one who
-// may edit it add an image, as an upload asked for a workspace writer, which
-// Notion doesn't). An upload may name the page it is for and what for: the
+// may edit it add an image, as an upload asked for a workspace writer). An
+// upload may name the page it is for and what for: the
 // page's content, or a comment on it. Someone who isn't a workspace writer
 // may send it when they may edit that page, or comment on it for a comment's
 // file. The page and purpose stay with the upload, so each later step asks

@@ -12,27 +12,25 @@ import {
 } from "@/workspaceMembershipWire.generated";
 
 /**
- * The sidebar is one list without tabs: Notion's sections as its 2026-09
- * redesign has them (seen 2026-09-29 and
- * 2026-10-01): each sorts its pages by hand or by when they were last edited
+ * The sidebar is one list without tabs, of sections:
+ * each sorts its pages by hand or by when they were last edited
  * and shows 5 to 100 of them, with "모두 보기" past that; "위로 옮기기" and
  * "아래로 옮기기" change their order, "섹션 제거" takes one off the sidebar
  * and "섹션 추가" puts it back at the end. The recent pages and the developer
  * links start off it. The
  * list may also show a database view's rows as a section ("데이터베이스
- * 보기") and a teamspace's pages as one ("팀스페이스 ›", seen 2026-11-11),
+ * 보기") and a teamspace's pages as one ("팀스페이스 ›"),
  * each leaving the sidebar when taken off it. The server keeps a
  * person's layout per workspace (sidebar_layout.go), the tabs it had before
  * folded into the list; the functions here still name the one tab, "home".
  */
 
-/** How many pages a section may show, as Notion's "표시" offers. */
+/** How many pages a section may show. */
 export const SIDEBAR_SECTION_LIMITS = [5, 10, 15, 20, 50, 100] as const;
 
 /**
  * How many rows a database view section may show: the counts up to the
- * server's most, as Notion's "표시" there offers 5, 10, 15 and 20 alone
- * (seen 2026-11-30 in Chrome, two tabs at two times).
+ * server's most, 10, 15 and 20 alone
  */
 export const SIDEBAR_VIEW_SECTION_LIMITS = SIDEBAR_SECTION_LIMITS.filter((limit) => limit <= workspaceMembershipBounds.sidebarViewRows);
 
@@ -44,7 +42,7 @@ export type KnownSidebarSectionId = Exclude<SidebarSectionId, "view" | "teamspac
 
 const SIDEBAR_SECTION_IDS: readonly KnownSidebarSectionId[] = ["favorites", "teamspaces", "private", "shared", "recents", "developer"];
 
-/** How many rows a database view section shows at first, as Notion's "표시". */
+/** How many rows a database view section shows at first. */
 export const SIDEBAR_VIEW_LIMIT = 5;
 
 /**
@@ -74,13 +72,18 @@ export function knownSidebarSection(key: string): KnownSidebarSectionId | null {
   return (SIDEBAR_SECTION_IDS as readonly string[]).includes(key) ? key as KnownSidebarSectionId : null;
 }
 
-/** The layout a workspace starts with, as the server's. */
+/**
+ * The layout drawn until the reader's is read: the sections a workspace starts with, as the server's — the
+ * shared pages above the private ones (sidebar_layout.go). The shortcuts a new list starts with (a new page
+ * and the library) come with the server's answer, not here, so a list kept without them never shows them
+ * for a moment as a workspace opens.
+ */
 export const DEFAULT_SIDEBAR_LAYOUT: SidebarLayout = {
   sections: [
     { id: "favorites", sort: "manual", limit: 5, hidden: false },
     { id: "teamspaces", sort: "manual", limit: 5, hidden: false },
-    { id: "private", sort: "edited", limit: 5, hidden: false },
     { id: "shared", sort: "edited", limit: 5, hidden: false },
+    { id: "private", sort: "edited", limit: 5, hidden: false },
     { id: "recents", sort: "edited", limit: 5, hidden: true },
     { id: "developer", sort: "manual", limit: 5, hidden: true },
   ],
@@ -145,13 +148,12 @@ export function sidebarAddableSections(layout: SidebarLayout, tab: string, teams
   return SIDEBAR_ADD_ORDER.filter((id) => !shown.has(id) || (teamspaceLeft && id === "teamspaces"));
 }
 
-// "섹션 추가" lists the sections in Notion's order, whatever the tab's own
-// (seen 2026-11-09: 즐겨찾기, 최근, 개인, 공유, 팀스페이스, then 데이터베이스 보기).
+// "섹션 추가" lists the sections in one order, whatever the tab's own
 const SIDEBAR_ADD_ORDER: readonly KnownSidebarSectionId[] = ["favorites", "recents", "private", "shared", "teamspaces", "developer"];
 
 /**
  * The layout with a teamspace as a section of its own, after the sections
- * the tab shows ("섹션 추가 › 팀스페이스 ›", Notion's, seen 2026-11-11): its
+ * the tab shows: its
  * pages leave the teamspaces section for it.
  */
 export function addSidebarTeamspace(layout: SidebarLayout, tab: string, teamspaceId: string): SidebarLayout {
@@ -315,7 +317,7 @@ export function addSidebarPreset(
   return next;
 }
 
-/** A tab's shortcuts, above its sections ("단축키 추가", Notion seen 2026-10-01). */
+/** A tab's shortcuts, above its sections. */
 export function sidebarTabShortcuts(layout: SidebarLayout, tab: string): readonly SidebarLayoutShortcut[] {
   if (tab === SIDEBAR_HOME_TAB) return layout.shortcuts ?? [];
   return layout.tabs.find((candidate) => candidate.id === tab)?.shortcuts ?? [];
@@ -377,8 +379,7 @@ export function sidebarItemName(name: string): string {
 
 /**
  * Where a shortcut's page opens, a full page until another is chosen, and
- * where a view section's rows open, beside the open page until then (Notion,
- * seen 2026-10-02).
+ * where a view section's rows open, beside the open page until then.
  */
 export function sidebarShortcutOpenMode(shortcut: SidebarLayoutShortcut): SidebarOpenMode {
   return shortcut.openIn || "full";
@@ -406,7 +407,7 @@ export function favoriteOrderKey(kind: "page" | "database" | "form", id: string)
 }
 
 /**
- * Favorites in the reader's order (Notion's, seen 2026-11-06): those it
+ * Favorites in the reader's order: those it
  * names, as it names them, then any it doesn't — kept before it had one —
  * as they come.
  */

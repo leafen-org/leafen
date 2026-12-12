@@ -50,10 +50,9 @@ function substringValue(args: FormulaValue[]) {
   return text.slice(from, Math.max(from, toIndex(end)));
 }
 
-// A pattern is a regular expression; as in Notion, one that is not fails
-// the formula, and so does one repeating a repetition, named as its call's
-// failure (seen 2026-11-14: test("aaa", "a" + "(a+)+") names test()'s call
-// at [0,26]; one written in the formula is a type problem, formulaTypes.ts).
+// A pattern is a regular expression; one that is not fails the
+// formula, and so does one repeating a repetition, named as its call's
+// failure.
 function pattern(source: string, flags = "") {
   if (unsafeFormulaPattern(source)) throw new FormulaWorkError("A pattern repeating a repetition");
   try {
@@ -78,8 +77,7 @@ function matchValue(args: FormulaValue[]) {
   return listValue(Array.from(text.match(pattern(source, "g")) ?? []).slice(0, MAX_FORMULA_LIST_ITEMS + 1));
 }
 
-// padStart() and padEnd() pad to at most this many characters, as Notion's
-// (seen 2026-10-14).
+// padStart and padEnd pad to at most this many characters.
 const MAX_FORMULA_PAD_LENGTH = 10_000;
 function padValue(args: FormulaValue[], start: boolean) {
   const target = Math.min(Math.trunc(finiteNumber(args[1] ?? 0)), MAX_FORMULA_PAD_LENGTH);
@@ -92,21 +90,19 @@ function padValue(args: FormulaValue[], start: boolean) {
   return start ? padding + text : text + padding;
 }
 
-// How many copies repeat() writes, as Notion counts them (seen 2026-10-13): a
-// fraction counts up — 2.4 copies are 3 — nothing below one, and at most
-// 10,000; the text is never cut.
+// How many copies repeat writes: a fraction counts up — 2.4 copies are 3 —
+// nothing below one, and at most 10,000; the text is never cut.
 const MAX_FORMULA_REPEAT = 10_000;
 function formulaRepeatCount(number: number) {
   if (Number.isNaN(number) || number <= 0) return 0;
   return Math.min(MAX_FORMULA_REPEAT, Math.ceil(number));
 }
 
-// formulaToNumber reads a value as Notion's toNumber does (seen 2026-10-10):
-// a date as its instant's milliseconds, true and false as 1 and 0, and text
-// as the number it spells or begins with — "1e3" is 1000, "0x10" 16, "12abc"
-// 12 and "1,234" 1 — and blank text and other text as empty; a list, an
-// empty one too, fails the formula (seen 2026-11-14). Arithmetic still
-// counts an empty value as 0.
+// formulaToNumber reads a value: a date as its instant's milliseconds, true
+// and false as 1 and 0, and text as the number it spells or begins with —
+// "1e3" is 1000, "0x10" 16, "12abc" 12 and "1,234" 1 — and blank text and
+// other text as empty; a list, an empty one too, fails the formula.
+// Arithmetic still counts an empty value as 0.
 function formulaToNumber(value: FormulaValue, timeZone: string): FormulaValue {
   if (Array.isArray(value)) throw new FormulaRunError("toNumberList");
   if (value == null) return null;
@@ -124,9 +120,8 @@ function textFunction(name: string, args: FormulaValue[], viewer: FormulaViewer)
   const text = (index: number) => toText(args[index] ?? "");
   switch (name) {
     case "format": return { value: formatText(args[0] ?? null, viewer) };
-    // It takes numbers only: an empty one fails it, as Notion's (seen
-    // 2026-11-14: empty(formatNumber(prop("n"), "number")) of an empty n is
-    // no value), as the functions of numbers (NUMBERS_ONLY).
+    // It takes numbers only: an empty one fails it, as the functions of
+    // numbers (NUMBERS_ONLY).
     case "formatNumber":
       if (args.some((value) => value == null)) throw new Error("formatNumber() takes only numbers");
       return { value: formatNumberValue(args, formulaLanguage()) };
@@ -159,8 +154,7 @@ function textFunction(name: string, args: FormulaValue[], viewer: FormulaViewer)
       return { value: source ? pattern(source).test(text(0)) : false };
     }
     case "match": return { value: matchValue(args) };
-    // With no separator written it splits at spaces (seen 2026-11-28 in Chrome, two tabs: split("a b") is ["a", "b"],
-    // "a-b".split() ["a-b"], "a-b".split("") each letter).
+    // With no separator written it splits at spaces.
     case "split": return { value: listValue(text(0).split(args.length > 1 ? text(1) : " ")) };
     case "length": {
       if (Array.isArray(args[0])) return { value: args[0].length };
@@ -174,11 +168,8 @@ function textFunction(name: string, args: FormulaValue[], viewer: FormulaViewer)
     case "equal": return { value: sameFormulaValue(args[0] ?? null, args[1] ?? null) };
     case "unequal": return { value: !sameFormulaValue(args[0] ?? null, args[1] ?? null) };
     case "empty":
-      // With nothing to test it comes to nothing, as Notion's (seen 2026-11-04);
-      // false is empty, as 0 and "" are (seen 2026-11-15 through its API and on
-      // screen: empty(false), empty(1 == 2) and an unchecked checkbox's
-      // empty(prop("c")) are true, empty([false]) false), as the server's
-      // (database_formula_text.go).
+      // With nothing to test it comes to nothing; false is empty, as 0 and ""
+      // are, as the server's (database_formula_text.go).
       if (args.length === 0) return { value: null };
       return {
         value: Array.isArray(args[0]) ? args[0].length === 0
@@ -205,8 +196,7 @@ function listFunction(name: string, args: FormulaValue[], viewer: FormulaViewer)
   const list = requireList(args[0], name);
   switch (name) {
     // An item that isn't there is an empty value, which a list then leaves
-    // out, and at() counts a negative index from the end, as Notion's (seen
-    // 2026-11-12 through its API: first([]) null, at([1, 2], -1) 2).
+    // out, and at counts a negative index from the end.
     case "at": {
       const given = Math.trunc(finiteNumber(args[1] ?? 0));
       const index = given < 0 ? given + list.length : given;
@@ -219,8 +209,8 @@ function listFunction(name: string, args: FormulaValue[], viewer: FormulaViewer)
       const end = args.length > 2 ? relativeIndex(args[2], list.length) : list.length;
       return { value: listValue(list.slice(start, Math.max(start, end))) };
     }
-    // As Notion's (seen 2026-10-08): nothing is removed unless a count is given,
-    // and a start past the end adds at the end.
+    // Nothing is removed unless a count is given, and a start past
+    // the end adds at the end.
     case "splice": {
       const start = relativeIndex(args[1], list.length);
       const removed = Math.max(0, Math.trunc(finiteNumber(args[2] ?? 0)) || 0);
@@ -251,10 +241,9 @@ function exactLog(value: number, base: number, logarithm: (value: number) => num
 }
 
 // These take numbers only: an empty property given to one fails the
-// formula, as Notion's (its code read 2026-11-14; seen: empty(abs(empty)),
-// format(round(empty)), pow(2, empty) and round(2, empty) are no value, where
-// empty(empty) is true). The server's are the same
-// (database_formula_list_values.go databaseFormulaNumbersOnly).
+// formula (empty(abs(empty)), format(round(empty)), pow(2, empty) and
+// round(2, empty) are no value, where empty(empty) is true). The server's
+// are the same (database_formula_list_values.go databaseFormulaNumbersOnly).
 const NUMBERS_ONLY = new Set(["pow", "mod", "sqrt", "cbrt", "exp", "ln", "log10", "log2", "sign", "abs", "floor", "ceil", "round"]);
 
 function numberFunction(name: string, args: FormulaValue[]): { value: FormulaValue } | undefined {
@@ -271,7 +260,7 @@ function numberFunction(name: string, args: FormulaValue[]): { value: FormulaVal
       if (!numbers.length && name !== "sum" && args.every((value) => value == null)) return { value: null };
       return { value: aggregateNumbers(name, numbers) };
     }
-    // Arithmetic as Notion's (formulaDecimal.ts).
+    // Arithmetic (formulaDecimal.ts).
     case "add": return { value: args.reduce<number>((sum, _value, index) => formulaAdd(sum, number(index)), 0) };
     case "multiply": return { value: args.length ? args.reduce<number>((product, _value, index) => formulaMultiply(product, number(index)), 1) : 0 };
     case "subtract": return { value: formulaSubtract(number(0), number(1)) };

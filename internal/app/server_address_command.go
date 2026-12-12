@@ -79,7 +79,7 @@ func addressCommand(pb *pocketbase.PocketBase) *cobra.Command {
 				if automatic {
 					fmt.Fprintln(out, "Nothing answers HTTPS there yet: the server hasn't got the certificate. Check that the DNS record points at "+
 						"this server's public address and the router sends outside port 443 here; the server asks again by itself, and "+
-						"Settings › Server › Access from outside (or an agent's leafen_remote_access) says why it hasn't.")
+						"Server admin › Access from outside (or an agent's leafen_remote_access) says why it hasn't.")
 					break
 				}
 				fmt.Fprintln(out, "Nothing answers HTTPS there yet: check the proxy, the port forwarding or the firewall.")

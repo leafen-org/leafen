@@ -17,10 +17,8 @@ func readTeamspaceSnapshotState(
 
 // readTeamspaceTableSnapshotState reads 설정 › 팀스페이스's table and the
 // window it opens on a row: for the workspace's owner every active
-// teamspace, a private one they are not in too, as Notion's Enterprise
-// workspace owner sees in that table (its help: "Workspace owners on the
-// Enterprise Plan can see, join and make themselves owner of any
-// teamspace"; its code, 2026-11-18) and joins from its "…"
+// teamspace, a private one they are not in too, which they may see, join
+// and make themselves owner of, joining from its "…"
 // (privilegedTeamspaceSelfMembership); for anyone else what they see
 // anyway. Such a teamspace's decision still says it is not visible to them:
 // the sidebar, search, move targets and a page's path keep to the

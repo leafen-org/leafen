@@ -1,6 +1,6 @@
 /**
  * A view's deletion is asked about by its tabs, which own it: a form's
- * "폼 설정" › "양식 삭제" (Notion's, seen 2026-11-04) asks them here.
+ * "폼 설정" › "양식 삭제" asks them here.
  */
 type DeletionListener = (viewId: string) => boolean;
 const deletionListeners = new Set<DeletionListener>();
@@ -18,9 +18,9 @@ export function listenViewDeletion(listener: DeletionListener) {
 
 /**
  * "기존 데이터 소스 연결하기" in a database's "데이터 소스 관리" asks its tabs
- * for a new table view whose settings open at the sources to choose, as
- * Notion's (seen 2026-11-15: the press makes a "표" view and its "기존 데이터
- * 소스 연결하기" picker opens, × and no way back). The view made is marked so
+ * for a new table view whose settings open at the sources to choose (the
+ * press makes a "표" view and its "기존 데이터 소스 연결하기" picker opens, ×
+ * and no way back). The view made is marked so
  * its new-view settings start there whatever the database holds.
  */
 type SourceFirstListener = (databaseId: string) => boolean;
@@ -50,7 +50,7 @@ export function sourceFirstView(viewId: string) {
 // A linked view whose "새 보기" went on to "+ 새 표 보기" has its source
 // chosen already: its new-view settings open at the settings themselves, not
 // at the sources a linked database's new view asks for first
-// (DatabaseLinkedStarter; Notion's, seen 2026-11-18).
+// (DatabaseLinkedStarter).
 const sourceChosenViews = new Set<string>();
 
 export function markSourceChosenView(viewId: string) {

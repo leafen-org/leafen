@@ -4,8 +4,7 @@ import styles from "./CommentFileDrop.module.css";
 
 /**
  * A comment being written or a discussion takes the files dragged onto it as
- * that comment's files, as Notion's (seen 2026-12-02 in Chrome, two tabs at
- * different times): a new comment's box, a reply's — the whole discussion it
+ * that comment's files: a new comment's box, a reply's — the whole discussion it
  * is under, its comments' words too — and an edit's take them as the files
  * the paperclip or a paste gives (CommentAttachmentDraft add), never the page
  * under them as a file block. While a file is over one, a 14% blue veil lies
@@ -43,9 +42,7 @@ const takesNothing = () => {};
 /**
  * A discussion's box that shows no reply box to give dropped files to — a
  * resting card beside the page: it takes them, its veil over it, and they go
- * nowhere, not into the page under it, as Notion's resting card (seen
- * 2026-12-02 in two tabs: the veil over the whole card, the drop taken, no
- * file block and no reply). Pressed, the card opens to its reply box, which
+ * nowhere, not into the page under it. Pressed, the card opens to its reply box, which
  * takes them.
  */
 export function CommentFileDropBox({ className, children, ...rest }: HTMLAttributes<HTMLDivElement>) {

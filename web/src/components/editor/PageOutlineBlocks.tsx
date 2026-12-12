@@ -28,9 +28,8 @@ export function BreadcrumbBlock({ adapter, block }: { adapter?: NativeEditorGrap
         {index < segments.length - 1 ? <span className={styles.breadcrumbSeparator}>/</span> : null}</span>
     )) : <span className={styles.breadcrumbEmpty}>{blockItemText("breadcrumb.empty")}</span>}</nav>;
   }
-  // A full-page database's piece names the view it opens at, as Notion's
-  // breadcrumb block does (seen 2026-11-25: /p/<database>?v=<the view last
-  // chosen there>, as its path's piece, seen twice; databasePageHref).
+  // A full-page database's piece names the view it opens at, the view last
+  // chosen there (/p/<database>?v=<view>, as its path's piece; databasePageHref).
   const userId = adapter?.session?.user.id;
   const open = (href: string, event: MouseEvent<HTMLAnchorElement>) => {
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -40,7 +39,7 @@ export function BreadcrumbBlock({ adapter, block }: { adapter?: NativeEditorGrap
   return <nav className={styles.breadcrumbBlock} contentEditable={false} aria-label={blockItemText("breadcrumb.label")}>
     {pages.map((page, index) => {
       const last = index === pages.length - 1;
-      // A page with its own icon shows it before its name; one without shows none (Notion, seen 2026-10-31).
+      // A page with its own icon shows it before its name; one without shows none.
       const icon = page.icon && page.iconType ? <span className={styles.breadcrumbIcon} aria-hidden="true">
         <PageIconGlyph page={{ icon: page.icon, iconType: page.iconType, workspaceId: page.workspaceId }} size={16} fallback="none" /></span> : null;
       return <span key={page.id} className={styles.breadcrumbSegment}>
@@ -53,9 +52,8 @@ export function BreadcrumbBlock({ adapter, block }: { adapter?: NativeEditorGrap
 }
 
 /**
- * A table of contents in its block's color, as Notion draws it (seen
- * 2026-11-10: "default" the page's text color, red red); one with no color
- * of its own gray, the color Notion gives a new one.
+ * A table of contents in its block's color ("default" the page's text color,
+ * red red); one with no color of its own gray, the color a new one gets.
  */
 export function TableOfContentsBlock({ adapter, color }: { adapter: NativeEditorGraphAdapter; color?: string }) {
   const host = useRef<HTMLElement>(null);

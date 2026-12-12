@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Agenten din kan nå lese og skrive i Leafen med tilgangen din.",
   "agentsContinue": "Fortsett",
   "agentsSkipCost": "Du kan koble til én senere fra arbeidsområdenavnet i sidestolpen → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Du kan koble til en senere i nettleseren, fra arbeidsområdenavnet i sidestolpen → {{connectAgent}}.",
   "managedServer": "Organisasjonen din har angitt serveren denne datamaskinen bruker",
   "freshBody": "Hvis du er ny. Leafen ligger på denne datamaskinen, og du kan flytte den et annet sted senere.",
   "phoneOnlyBody": "Hvis du er ny. Leafen ligger på denne telefonen så du kan prøve den. Den stopper når appen lukkes, og du kan flytte den et annet sted senere.",

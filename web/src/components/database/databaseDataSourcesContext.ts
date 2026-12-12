@@ -14,7 +14,7 @@ export type DatabaseDataSourcesSurface = {
   pageId: string;
   workspaceId: string;
   session?: Session | null;
-  /** A locked database lists its sources without changing them, as Notion's (seen 2026-10-01). */
+  /** A locked database lists its sources without changing them. */
   readOnly?: boolean;
   /** Its own sources, each one it keeps in the trash where it stands marked `sourceInTrash`. */
   own: readonly GraphDataSource[];
@@ -34,11 +34,11 @@ export type DatabaseDataSourcesSurface = {
   linked: readonly { dataSourceId: string; title: string; href?: string; sourceContainerId?: string; pageId?: string }[];
   add(): Promise<boolean>;
   link(candidate: DatabaseContainerSource): Promise<boolean>;
-  /** The database's views; one alone keeps its source, as Notion's (seen 2026-10-11). */
+  /** The database's views; one alone keeps its source. */
   viewCount: number;
   /** Its views themselves, which a new view of a linked source may take after too (DatabaseViewSourceViews). */
   views?: readonly GraphView[];
-  /** How many of the database's views show each of its sources, as Notion's source rows count them (seen 2026-10-30). */
+  /** How many of the database's views show each of its sources, as the source rows count them. */
   viewCounts: Readonly<Record<string, number>>;
   /** Turns a view of the database to another source, linking it first when it is another database's. */
   switchView(viewId: string, candidate: DatabaseContainerSource): Promise<boolean>;
@@ -80,13 +80,11 @@ export function viewSourceIsLinked(surface: DatabaseDataSourcesSurface | null, d
 }
 
 /**
- * Whether a view's "데이터베이스 ›" turns it to another source, its view
- * settings' row and its tab's menu alike, as Notion's: a view of a source
- * another database owns can always turn, a linked view alone in its block
- * too (seen 2026-11-08: "↗ 〈source〉 ›", its block alone then showing the
- * new source); a view of the database's own source only beside another view,
- * its only view keeping its source (seen 2026-10-11); a locked or read-only
- * database's views keep theirs.
+ * Whether a view's "데이터베이스 ›" turns it to another source, its view settings'
+ * row and its tab's menu alike: a view of a source another database owns can
+ * always turn, a linked view alone in its block too; a view of the
+ * database's own source only beside another view, its only view keeping its
+ * source; a locked or read-only database's views keep theirs.
  */
 export function viewSourceSwitchable(surface: DatabaseDataSourcesSurface | null, dataSourceId: string, locked: boolean) {
   return Boolean(surface && !surface.readOnly && !locked && (surface.viewCount > 1 || viewSourceIsLinked(surface, dataSourceId)));

@@ -93,7 +93,8 @@
       "or": "o",
       "placeholder": "Pega un enlace a una imagen…",
       "next": "Siguiente",
-      "noImage": "No se encontró ninguna imagen en este enlace."
+      "noImage": "No se encontró ninguna imagen en este enlace.",
+      "pasteAnother": "Prueba otro enlace con {{mod}}+V."
     },
     "pasteHint": "o {{mod}}+V para pegar una imagen o un enlace",
     "pasteLinkHint": "Pega un enlace a una imagen con {{mod}}+V",

@@ -1,6 +1,6 @@
-// A property's description, as Notion lets each property have one (seen
-// 2026-09-30): kept in its settings as config.description, where the public
-// API, MCP and Notion import read and write it.
+// A property's description, each property having one of its own: kept in
+// its settings as config.description, where the public API, MCP and Notion
+// import read and write it.
 
 type DescribedProperty = { config?: unknown };
 

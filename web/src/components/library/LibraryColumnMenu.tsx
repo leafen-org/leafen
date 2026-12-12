@@ -10,14 +10,13 @@ import menuStyles from "./LibraryColumnMenu.module.css";
 import styles from "./LibraryView.module.css";
 
 /**
- * A library column's header and its menu, as Notion's (seen 2026-10-01,
- * 220px): "필터", which opens the column's pill in the filter bar, "정렬"
+ * A library column's header and its menu: "필터", which opens the column's pill in the filter bar, "정렬"
  * with its two orders beside it — A → Z and back for text, old → new and
  * back for times — "그룹화", which groups the view by the column or, ticked,
  * stops, "숨기기" for every column but the page name, and "콘텐츠
  * 줄바꿈하기". The source column doesn't filter, sort or group. The page
- * name's and the last edit's menus start with "속성 편집", which Notion's
- * library shows disabled (seen 2026-10-02). The menu sits over the window,
+ * name's and the last edit's menus start with "속성 편집", shown
+ * disabled. The menu sits over the window,
  * as the header cells and the table's scroll would clip it.
  */
 type LibraryColumnMenuProps = {

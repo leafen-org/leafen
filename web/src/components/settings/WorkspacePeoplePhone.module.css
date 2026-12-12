@@ -1,4 +1,4 @@
-/* Notion's phone "멤버" (seen 2026-11-15 at 402, dark, iPhone Safari): 28px
+/* The phone's "멤버": 28px
    under its head "멤버 추가" runs across a block 14px in, then a line, then
    the invite link's block 14px in — its words (14/21, the note 14/20 grey,
    8px apart) beside a 51px switch, the link in a 28px field 5px under them
@@ -23,23 +23,23 @@
   gap: 8px;
 }
 
-.invite > :first-child > :first-child {
+.invite > [data-invite-link-row] > [data-invite-link-text] {
   flex: 1 1 auto;
   gap: 8px;
   min-width: 0;
 }
 
-.invite > :first-child > :first-child > strong {
+.invite > [data-invite-link-row] > [data-invite-link-text] > strong {
   font-size: 14px;
   line-height: 21px;
 }
 
-.invite > :first-child > :first-child > span {
+.invite > [data-invite-link-row] > [data-invite-link-text] > span {
   font-size: 14px;
   line-height: 20px;
 }
 
-.invite > :first-child > :last-child {
+.invite > [data-invite-link-row] > [data-invite-link-controls] {
   flex: none;
 }
 
@@ -89,8 +89,7 @@
 }
 
 /* A wider touch screen's search and add, in a line of their own at the end
-   over the list (WorkspacePeopleSection), as Notion's iPad's "멤버 관리" tools
-   over its table (seen 2026-11-16 at 834): its four tabs leave them no room. */
+   over the list (WorkspacePeopleSection): its four tabs leave them no room. */
 .touchActions {
   display: flex;
   align-items: center;

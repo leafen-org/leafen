@@ -1,8 +1,7 @@
-/* Notion's feed card (seen 2026-10-17 and 2026-10-20): 12px round, a faint
-   shadow ringing it in place of a border, 16px in (19px under the comment
-   box's face: 12px under its 31px row); the author's face in a 24px column,
-   everything else 8px after it. Up to 752px, centered, an inline database's
-   as wide as it (seen 2026-11-02: 752 on a database's page, 692 inline). */
+/* A feed card: 12px round, a faint shadow ringing it in place of a
+   border, 16px in (19px under the comment box's face: 16px under its 27px
+   row); the author's face in a 24px column, everything else 8px after it.
+   Up to 752px, centered, an inline database's as wide as it. */
 .post {
   position: relative;
   display: grid;
@@ -12,7 +11,7 @@
   max-width: 752px;
   width: 100%;
   margin: 0 auto;
-  padding: 16px 16px 17px;
+  padding: 16px;
   border-radius: 12px;
   background: var(--bg-app);
   box-shadow: 0 12px 32px rgb(0 0 0 / 2%), 0 0 0 1px rgb(0 0 0 / 5%);
@@ -33,15 +32,15 @@
 }
 
 /* Without its author shown, the post has no face column: its title 2px in
-   and its body at the card's inside, as Notion's (seen 2026-11-17). */
+   and its body at the card's inside. */
 .post:not(:has(> .avatar)) .main {
   grid-column: 1 / -1;
   padding-inline-start: 2px;
   --post-column-end: 0px;
 }
 
-/* On a phone the posts lose their cards and are parted by lines, as
-   Notion's (seen 2026-10-17 at 390px). */
+/* On a phone the posts lose their cards and are parted by lines (at
+   390px). */
 @media (max-width: 599px) {
   .post,
   :global([data-theme="dark"]) .post {
@@ -55,7 +54,7 @@
 
 /* Under the pointer, "리액션" and "⋯" in a small white bar, the buttons 19px
    from the top and the right, 24px with a 16px glyph in the secondary icon
-   color (Notion's, seen 2026-10-11; both buttons 2026-11-02). */
+   color. */
 .actions {
   position: absolute;
   top: 17px;
@@ -103,9 +102,13 @@
   line-height: 21px;
 }
 
-/* Without a title line the 5px under the byline stays, as Notion's (seen 2026-11-03: 145 against 176). */
+/* Without a title line what follows starts 9px under the byline, or 5px
+   into the card without one. */
 .post[data-untitled="true"] .byline {
-  margin-bottom: 5px;
+  margin-bottom: 9px;
+}
+.post[data-untitled="true"] .main:not(:has(> .byline)) {
+  padding-top: 5px;
 }
 .byline strong {
   overflow: hidden;
@@ -116,10 +119,17 @@
   white-space: nowrap;
 }
 
+/* The title's row: 29px high, 6px under the byline or at the card's top
+   without one, its 26px line at its top; what follows starts 5px under it. */
 .header {
   display: flex;
+  align-items: flex-start;
   min-width: 0;
-  margin-top: 5px;
+  min-height: 29px;
+  margin-block: 6px 5px;
+}
+.main > .header:first-child {
+  margin-block-start: 0;
 }
 
 /* The title 26px/600 with the page's icon at its start, 5px before it. */
@@ -131,7 +141,6 @@
   min-width: 0;
   color: var(--text-default);
   padding: 0;
-  margin-top: 2px;
   font-size: 26px;
   font-weight: 600;
   line-height: 26px;
@@ -150,15 +159,10 @@
   white-space: nowrap;
 }
 
-/* The values 11px under the title, their 30px boxes' text at 88 as Notion's,
-   and what follows 17px under their text. */
+/* The values' 30px boxes and the body follow one another right under the
+   title's row. */
 .main > [data-feed-post-properties] {
-  margin-top: 5px;
-  margin-bottom: -6px;
-}
-
-.body:not(:empty) {
-  margin-top: 7px;
+  margin-block: 0;
 }
 
 .title:hover .titleText,
@@ -173,9 +177,8 @@
   box-shadow: var(--keyboard-focus-ring);
 }
 
-/* The page's blocks as Notion's feed shows them (seen 2026-11-03): each a
-   box 2px before the title's edge, its 21px lines 8px in all round — a
-   paragraph 37px; at most 500px high (2026-11-17, FeedPostBodyBox). */
+/* The page's blocks: each a box 2px before the title's edge, its 21px
+   lines 8px in all round — a paragraph 37px; at most 500px high. */
 .body {
   display: flex;
   flex-direction: column;
@@ -200,7 +203,7 @@
   margin: 0;
 }
 
-/* Headings at the page's sizes for these 14px words — 1.875, 1.5 and 1.25 of them on a 1.3 line, 32, 28 or 24px down — as Notion's feed (seen 2026-11-17). */
+/* Headings at the page's sizes for these 14px words — 1.875, 1.5 and 1.25 of them on a 1.3 line, 32, 28 or 24px down. */
 .heading1, .heading2, .heading3 {
   padding: 32px 8px 8px;
   font-size: 26.25px;
@@ -263,7 +266,7 @@
 }
 
 /* A picture that couldn't be loaded keeps the page's square, cut by the
-   post's height as Notion's feed cuts it (seen 2026-10-21). */
+   post's height. */
 .body > [data-image-failed] {
   flex-shrink: 0;
 }
@@ -277,7 +280,7 @@
 }
 
 /* A to-do: its 16px box 13px in and 8px down, its words 38px in a 35px
-   line that sits 3px down (Notion's, seen 2026-11-03). */
+   line that sits 3px down. */
 .todo {
   position: relative;
   padding-block: 3px 11px;
@@ -333,24 +336,23 @@
   color: var(--text-default);
 }
 
-/* The reactions 17px under what is above, then the comment box 12px on, 6px
-   into the column, the card 17px past the box (Notion's, seen 2026-10-20 and
-   2026-11-02: a 176px card with no properties). */
+/* The reactions 12px under what is above, then the comment box 12px on, 6px
+   into the column, the card 16px past the box. */
 .comments {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  margin-top: 17px;
+  margin-top: 12px;
   padding-inline-start: 6px;
 }
-/* Under its author's line the title, values, body and comments end 30px short of the card's inside, as Notion's (seen 2026-11-17 at 1440 and 700); without the author, or on a phone where the post has no card, at its edge. */
+/* Under its author's line the title, values, body and comments end 30px short of the card's inside; without the author, or on a phone where the post has no card, at its edge. */
 .main > :not(.byline) {
   margin-inline-end: var(--post-column-end, 30px);
 }
 
-/* The line standing for its comments, as Notion's (seen 2026-10-21): a 32px
-   row 4px in, the writers' 24px faces, "답글 N개" (14px) and when the last
-   came (12px, grey), 8px apart; it opens the discussion. */
+/* The line standing for its comments: a 32px row 4px in, the writers' 24px
+   faces, "답글 N개" (14px) and when the last came (12px, grey), 8px apart;
+   it opens the discussion. */
 .threadLine {
   display: flex;
   align-items: center;
@@ -379,7 +381,7 @@
   display: inline-flex;
 }
 
-/* :first-child, not `* + *`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere (2026-11-13, a table row 65 ms). */
+/* :first-child, not `* + *`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere. */
 .threadFaces > :where(:not(:first-child)) {
   margin-inline-start: -6px;
   border-radius: 50%;
@@ -416,7 +418,7 @@
   margin-top: 0;
 }
 
-/* Its marks 24px, 6px round, 30px apart (seen 2026-11-02). */
+/* Its marks 24px, 6px round, 30px apart. */
 .post .composer [data-comment-mention] {
   width: 24px;
   height: 24px;
@@ -429,10 +431,12 @@
   font-size: 12px;
 }
 
-/* The post's reactions over its comments, with "리액션 추가" always there, as
-   Notion's (seen 2026-10-11): a 40×25 pill, 13px round, on the soft
-   background with a 20px icon. */
+/* The post's reactions over its comments, with "리액션 추가" always there: a
+   40×25 pill, 13px round, on the soft background with a 20px icon, at the
+   top of a row at least 27px high. */
 .comments .reactions {
+  align-items: flex-start;
+  min-height: 27px;
   margin: 0;
 }
 
@@ -455,8 +459,8 @@
   outline: none;
 }
 
-/* A post's viewers, at the right end of its reaction row (seen 2026-10-11):
-   faces 20px overlapping and the count, in a 25px pill. */
+/* A post's viewers, at the right end of its reaction row: faces 20px
+   overlapping and the count, in a 25px pill. */
 .viewers {
   display: inline-flex;
   align-items: center;

@@ -1,8 +1,7 @@
 /*
  * "사용 권한 요청" in a block's place the reader can't open (NoAccessRequest),
- * as Notion's under a synced copy and a linked view alike (seen 2026-11-28
- * and 2026-12-06 in Chrome at 1440): a 32px outlined button (14px, 500, 12px
- * in, 6px corners), dimmed once asked.
+ * under a synced copy and a linked view alike: a 32px outlined button (14px,
+ * 500, 12px in, 6px corners), dimmed once asked.
  */
 .request {
   height: 32px;
@@ -21,7 +20,7 @@
   background: var(--bg-hover);
 }
 
-/* Asked, or asked to wait: its words say so, dimmed, as Notion's (0.4, seen 2026-11-28). */
+/* Asked, or asked to wait: its words say so, dimmed (0.4). */
 .request[aria-disabled="true"] {
   opacity: 0.4;
   cursor: default;

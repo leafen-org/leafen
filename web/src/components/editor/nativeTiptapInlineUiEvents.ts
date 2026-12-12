@@ -14,8 +14,8 @@ export function requestNativeTiptapLinkEdit(editor: unknown, opener?: HTMLElemen
 
 /**
  * A link window's choosing of its link's words: "quiet" while it is open,
- * which draws no selection toolbar not already shown, as Notion's (seen
- * 2026-11-09: the first Escape in a window opened by the link's "편집" chooses
+ * which draws no selection toolbar not already shown (the first Escape in a
+ * window opened by the link's "편집" chooses
  * the words, no toolbar), and "done" as it closes, which may draw one.
  */
 export const LINK_WINDOW_CHOICE = "leafenLinkWindowChoice";

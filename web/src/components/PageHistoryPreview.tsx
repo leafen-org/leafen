@@ -1,6 +1,6 @@
 import { type CSSProperties, Fragment, type ReactNode, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AudioIcon, ChevronUp, FileText, FileUploadIcon, ImageIcon, PdfFileIcon, VideoIcon } from "@/icons/leafen";
+import { AudioIcon, ChevronUp, FileText, ImageIcon, PdfFileIcon, VideoIcon } from "@/icons/leafen";
 import { useProductPages } from "@/components/product/productPagesContext";
 import type { PageHistoryRowMark, PageHistoryTextPart } from "@/lib/pageHistoryChanges";
 import { pageHistoryRowLayout } from "@/lib/pageHistoryRowLayout";
@@ -46,11 +46,11 @@ import { pageMapOf } from "@/lib/pageIndex";
 import { EquationPreview } from "./editor/EquationPreview";
 
 // A file block reads as its row on the page: the block's icon, the file's
-// name and its size, as Notion's preview shows it (seen 2026-10-18).
+// name and its size.
 const FILE_BLOCK_ICONS = { file: FileText, image: ImageIcon, pdf: PdfFileIcon, video: VideoIcon, audio: AudioIcon } as const;
 
-// Text blocks Notion's preview leaves as an empty line when they hold no
-// text (seen 2026-10-01); other blocks with nothing to show say so.
+// Text blocks the preview leaves as an empty line when they hold no
+// text; other blocks with nothing to show say so.
 const TEXT_BLOCK_TYPES = new Set([
   "paragraph", "heading_1", "heading_2", "heading_3", "heading_4", "bulleted_list_item", "numbered_list_item", "to_do",
   "toggle", "toggle_heading_1", "toggle_heading_2", "toggle_heading_3", "toggle_heading_4", "quote", "callout", "code",
@@ -63,7 +63,7 @@ const OWN_LINE = {
 } as CSSProperties;
 
 // A toggle's caret, a toggle heading's too, turned down while it is open, as
-// Notion's preview draws it as the page shows it (seen 2026-11-12).
+// the preview draws it as the page shows it.
 const TOGGLE_TYPES = new Set(["toggle", "toggle_heading_1", "toggle_heading_2", "toggle_heading_3", "toggle_heading_4"]);
 
 /**
@@ -113,16 +113,14 @@ export function PageHistoryPreview({
   usePageHistoryColumnRoom(articleRef);
   const author = usePageHistoryChangeAuthor(articleRef, marks);
   const colorVar = (color: string | undefined) => color ? { "--history-change-color": color } as CSSProperties : undefined;
-  // A page block shows its page's icon and name, as Notion's preview does
-  // (seen 2026-10-01); one made elsewhere keeps its name only on the page.
+  // A page block shows its page's icon and name; one made elsewhere keeps its name only on the page.
   const pagesById = pageMapOf(useProductPages()?.pages ?? []);
   // The version's rows as the editor lays them out (pageHistoryRowLayout):
   // where each stands, its marker, its spacing, and closed toggles' children
   // left out.
   const { rows, layouts } = useMemo(() => {
     // A restore keeping the databases as they are leaves away those the page
-    // doesn't hold now, a linked view too, as Notion's preview shows it
-    // (seen 2026-11-25 twice).
+    // doesn't hold now, a linked view too.
     const now = currentDatabases ? new Set(currentDatabases.map((database) => database.blockId)) : null;
     const away = new Set(now ? databases.filter((database) => !database.later && !now.has(database.blockId)).map((database) => database.blockId) : []);
     const after = (preview?.blocks ?? []).filter((block) => !away.has(block.id));
@@ -142,13 +140,13 @@ export function PageHistoryPreview({
   return (
     <article ref={articleRef} className={`${styles.historyPreviewDocument} ${changeMarks.document} ${fontStyles.font}`}
       data-history-full-page-database={fullPageDatabase ? "true" : undefined}
-      // The version's own font and small text, as Notion's preview reads them (PageHistoryPreviewFont.module.css).
+      // The version's own font and small text (PageHistoryPreviewFont.module.css).
       data-font={preview?.font && preview.font !== "default" ? preview.font : undefined}
       data-small-text={preview?.smallText ? "true" : undefined}
       onMouseOver={author.onMouseOver} onMouseLeave={author.onMouseLeave}>
       {author.chip}
       {/* The version's icon as a page's head shows it: 78px, 8px in, 12px over
-          the title, as Notion's preview (seen 2026-10-17). */}
+          the title. */}
       {preview?.icon ? (
         <div className={styles.historyPreviewIcon} aria-hidden="true">
           <PageIconGlyph page={{ icon: preview.icon, iconType: (preview.iconType || "emoji") as Page["iconType"] }} size={78} fallback="none" />
@@ -165,8 +163,7 @@ export function PageHistoryPreview({
         title={preview.title} changed={changedValues} changeColor={marks?.color()} />
         : <PageHistoryProperties properties={properties} values={preview.values} pageId={preview.pageId} title={preview.title}
           changed={changedValues} changeColor={marks?.color()} />) : null}
-      {/* A version with no blocks shows its title alone, as Notion's
-          (seen 2026-11-06). */}
+      {/* A version with no blocks shows its title alone. */}
       <div className={styles.historyPreviewBlocks} data-history-preview-blocks>
         {pageHistoryPreviewRowGroups(pageHistoryPreviewCallouts(rows)).map((group) => group.removed ? (
           <RemovedContent key={`removed:${group.rows[0].block.id}`}>
@@ -226,7 +223,7 @@ export function PageHistoryPreview({
       );
     }
     // A button reads as its outlined chip, its icon and name, muted and not
-    // to be pressed, as Notion's preview draws it (measured 2026-11-12).
+    // to be pressed.
     if (block.type === "button") {
       const changed = !removed && changes?.has(block.id);
       const icon = storedBlockIcon(block);
@@ -254,7 +251,7 @@ export function PageHistoryPreview({
     const marker = layouts.get(block.id)?.marker;
     // A file shows the mark the page's file row shows for its kind (fileKindIcon).
     const FileIcon = block.type === "file"
-      ? fileKindIcon(fileRowKindOf(String(block.content.name ?? ""), String(block.content.contentType ?? "")), FileUploadIcon)
+      ? fileKindIcon(fileRowKindOf(String(block.content.name ?? ""), String(block.content.contentType ?? "")))
       : FILE_BLOCK_TYPES.has(block.type) ? FILE_BLOCK_ICONS[block.type as keyof typeof FILE_BLOCK_ICONS] : null;
     const fileSize = fileBlockSize(block);
     const page = pageBlock ? pagesById.get(String(block.content.childPageId ?? block.id)) : undefined;
@@ -267,7 +264,7 @@ export function PageHistoryPreview({
     const { style: colorStyle, ...colorMarks } = pageHistoryRowColorProps(database ? undefined : colors.get(block.id));
     const inlineDatabase = database && !database.fullPage ? database : undefined;
     // One on the page's own line, not in a toggle, a list or a callout's box,
-    // takes the row Notion's preview gives a database (PageHistoryDatabaseRow.module.css).
+    // takes the row the preview gives a database (PageHistoryDatabaseRow.module.css).
     const ownRow = inlineDatabase && !inBox && base === 0 && depth === 0 && (layouts.get(block.id)?.indent ?? 0) === 0 ? "true" : undefined;
     const row = (
         <div
@@ -292,8 +289,8 @@ export function PageHistoryPreview({
               style={{ "--history-rail-back": `${rail.back}px`, "--history-rail-end": `${rail.end}px`,
                 color: rail.color ?? "var(--text-default)" } as CSSProperties} />
           ))}
-          {/* A page's line, or a full-page database's with its table, as
-              Notion's preview: the icon 1px in, the name 5px past it. */}
+          {/* A page's line, or a full-page database's with its table, as the
+              preview draws it: the icon 1px in, the name 5px past it. */}
           {(pageBlock && !database) || database?.fullPage ? (
             <span className={styles.historyPreviewPageIcon} aria-hidden="true" data-history-page-icon>
               <PageIconGlyph page={page ?? { icon: "", iconType: "none", kind: database?.fullPage ? "database" : undefined }} size={18} emojiBox={22} />
@@ -334,9 +331,9 @@ export function PageHistoryPreview({
         </div>
     );
     if (!inlineDatabase) return <Fragment key={block.id}>{row}</Fragment>;
-    // An inline database is one block, its name and its table, which Notion's
+    // An inline database is one block, its name and its table, which the
     // preview outlines whole and counts as a change when the version changed
-    // its words or the database itself (seen 2026-11-15).
+    // its words or the database itself.
     const changedDatabase = Boolean(parts) || changedDatabases?.has(block.id);
     const indent = { "--history-indent": `${(layouts.get(block.id)?.indent ?? 0) - base}px` } as CSSProperties;
     return (
@@ -360,8 +357,7 @@ export function PageHistoryPreview({
   }
 
   /**
-   * A callout as Notion's preview draws it, as its editor does (measured
-   * 2026-11-07 and 2026-11-12): a box, its background color's or lined,
+   * A callout as the preview draws it, as its editor does: a box, its background color's or lined,
    * with its icon and, beside it, its own words and the lines it holds. A
    * gray one's ground is the editor's gray callout's (EditorRichBlocks).
    */
@@ -375,8 +371,8 @@ export function PageHistoryPreview({
     const spans = blockPreviewSpans(block);
     const rich = spans && text && spans.map((span) => span.text).join("").trim() === text ? spans : null;
     // A callout written here keeps its words in its first line, a block of
-    // its own; Notion's keeps them in the callout, which a change to them
-    // outlines whole (seen 2026-11-15), so a change to that line marks the box.
+    // its own; the preview keeps them in the callout, which a change to them
+    // outlines whole, so a change to that line marks the box.
     const firstLine = !text && !removed ? inside?.[0]?.block.id : undefined;
     const wordsChanged = Boolean(firstLine && changes?.has(firstLine));
     // The block that changed: the callout, or its first line holding its words.
@@ -433,8 +429,7 @@ function changedText(parts: readonly PageHistoryTextPart[], spans: readonly Text
 }
 
 /**
- * Blocks a version deleted, kept where they stood as Notion's preview keeps
- * them (seen 2026-10-01, its marks 2026-11-07): a light red box across the
+ * Blocks a version deleted, kept where they stood: a light red box across the
  * column under a red erase tag and "콘텐츠를 삭제함", whose chevron, up while
  * open, folds it to that heading.
  */

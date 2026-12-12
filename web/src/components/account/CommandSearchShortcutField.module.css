@@ -1,4 +1,4 @@
-/* The key field, as Notion's: its keys in the middle, no caret; why a key
+/* The key field: its keys in the middle, no caret; why a key
    was refused under it in red, 12px, 10 below, at its end. */
 .field {
   display: flex;

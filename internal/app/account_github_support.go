@@ -6,14 +6,13 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The workspace menu's "GitHub에서 리펜 응원하기" line (where the sponsor
-// credit was) shows to a person until they
-// press it once; the account keeps that it was pressed, beside its display
-// preferences, so it shows on none of their devices again
-// (account_display_preferences.go carries it as githubSupportOpened).
-// The sponsor credit's one decision — the administrator's switch, or
-// LEAFEN_SPONSOR_CREDIT=off over it — takes the line away for everyone
-// (sponsorCreditShown, sponsor_credit.go).
+// The workspace menu's "GitHub에서 리펜 응원하기" line, Leafen's one ask in
+// the app, shows to a person until they press it once; the account keeps
+// that it was pressed, beside its display preferences, so it shows on none of
+// their devices again (account_display_preferences.go carries it as
+// githubSupportOpened). The server's one decision for the line — the
+// administrator's switch, or LEAFEN_SPONSOR_CREDIT=off over it — takes it
+// away for everyone (sponsorCreditShown, sponsor_credit.go).
 
 func ensureNativeAccountGitHubSupportSchema(app core.App) error {
 	if _, err := app.DB().NewQuery(`ALTER TABLE {{leafen_account_display_preferences}}

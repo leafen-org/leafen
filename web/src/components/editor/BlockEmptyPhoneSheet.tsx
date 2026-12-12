@@ -6,8 +6,8 @@ import { PhoneSheet } from "../shell/PhoneSheet";
 export const BlockEmptyPhoneContext = createContext(false);
 
 /**
- * An empty block's window on a phone, as Notion's (seen 2026-11-15 on a
- * Galaxy A90 at 411, "+ › 웹 북마크" and a page's empty rows): a whole
+ * An empty block's window on a phone ("+ › 웹 북마크" and a page's empty
+ * rows alike): a whole
  * screen, its name ("북마크"; "임베드" for a picture, video or any embed;
  * "파일" for a file) over a line with "닫기" at its end, its tabs on a white
  * row under the head where it has them, then flat white rows 28px apart —

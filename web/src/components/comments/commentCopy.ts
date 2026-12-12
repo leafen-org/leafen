@@ -1,8 +1,7 @@
 import type { ClipboardEvent } from "react";
 
 /**
- * A comment's words copied as Notion's posted comments copy them (seen
- * 2026-11-11): every mention is its words — "@이름", "@오늘", a workspace
+ * A comment's words copied: every mention is its words — "@이름", "@오늘", a workspace
  * emoji's name — and a page's or a link's a link to where it leads, their
  * marks kept, so in a page or another comment they paste as words and a
  * link, not as the mentions a page's own text copies (its editor's copy).

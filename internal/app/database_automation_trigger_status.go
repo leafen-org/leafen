@@ -7,13 +7,13 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A status condition may name a whole group, as Notion's does (seen
-// 2026-11-11: picking "완료" with all its options reads "상태 속성이
-// [Complete] 값으로 설정되었습니다" and is kept as the group). Such a condition
-// is met by whatever options are in the group as it runs: Notion's ran for a
-// row set to an option added to "Complete" after the automation was saved,
-// for a row moved from "Done" to "Archived" inside it, and not for a row moved
-// out of it to "In progress". A condition's list holds option IDs and the IDs
+// A status condition may name a whole group (picking "완료" with all its
+// options reads "상태 속성이 [Complete] 값으로 설정되었습니다" and is kept as
+// the group). Such a condition is met by whatever options are in the group
+// as it runs: it runs for a row set to an option added to "Complete" after
+// the automation was saved, for a row moved from "Done" to "Archived" inside
+// it, and not for a row moved out of it to "In progress". A condition's list
+// holds option IDs and the IDs
 // of the groups ticked whole; an option's ID wins over a group's, as a view's
 // status filter reads them (databaseQueryOptionTargets).
 

@@ -7,7 +7,7 @@ export const INLINE_DATABASE_LINK = "data-leafen-inline-database";
  * Notion's HTML export draws an inline database in its page as the
  * database's table of rows ("collection-content", its ID the database's),
  * where its Markdown export links the database's CSV, which the HTML export
- * has too (seen 2026-11-13); Leafen's HTML export draws one the same way.
+ * has too; Leafen's HTML export draws one the same way.
  * Brought back, the database is that CSV's, standing in its place inline,
  * with its rows, properties and views: the table becomes a line linking the
  * CSV's database marked inline, where the importer stands the database's

@@ -16,7 +16,7 @@ import (
 
 // A page made, moved or restored under a wiki's page, or under a page of a
 // wiki, becomes the wiki database's page with the live pages under it, as a
-// Notion wiki's pages are its database's pages: owned by whoever put it
+// wiki's pages are its database's pages: owned by whoever put it
 // there, under the page it sits under.
 
 // wikiPlace is where a page under a given parent sits in a wiki: the wiki's

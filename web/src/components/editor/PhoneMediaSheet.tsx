@@ -17,13 +17,12 @@ const WAYS: readonly Way[] = [
 ];
 
 /**
- * A phone strip's picture, in a line or the title: Notion Android app's
- * "미디어 삽입" sheet (seen 2026-11-21 on the A90 at 411, from a line and from
- * the title), "갤러리 열기", "사진 촬영하기" and "동영상 캡처하기". A browser
+ * A phone strip's picture, in a line or the title: the "미디어 삽입" sheet,
+ * "갤러리 열기", "사진 촬영하기" and "동영상 캡처하기". A browser
  * opens them as a file field: the gallery as the phone's chooser of pictures
  * and videos, the photo and the video straight in the camera (`capture`).
  * The sheet goes as one is pressed, the page's focus and the keyboard with it
- * as the app's; what was picked comes to `onFiles`.
+ * too; what was picked comes to `onFiles`.
  */
 export function PhoneMediaSheet({ onClose, onFiles }: { onClose(): void; onFiles(files: File[]): void }) {
   const { t } = useTranslation("editor");

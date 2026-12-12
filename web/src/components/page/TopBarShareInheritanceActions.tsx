@@ -19,7 +19,7 @@ const roleRank = (role: PublicMutationRole) => ROLE_ORDER.indexOf(role);
 // How many of the changes linking sharing again makes its question lists.
 const RELINK_CHANGES_SHOWN = 20;
 
-/** The parent a relink matches, after a page's mark, as Notion's names it (seen 2026-11-06). */
+/** The parent a relink matches, after a page's mark. */
 function RelinkParentName({ children }: { children?: ReactNode }) {
   return <span className={relink.relinkPage}><PageIconGlyph page={{ icon: "", iconType: "none" }} size={12} />{children}</span>;
 }
@@ -28,8 +28,7 @@ function RelinkParentName({ children }: { children?: ReactNode }) {
  * Whether everyone in the workspace opens the page by a page above alone,
  * which the page may lower or take off by unlinking: not by an open
  * teamspace, set there, nor by a share of the page's own. A person's page
- * takes People's own rule so, as Notion's (seen 2026-11-16: "초대받은
- * 사용자만" on and the role menu's "제거"); People's database page keeps its
+ * takes People's own rule so; People's database page keeps its
  * rows fixed (people_database_access.go).
  */
 export function inheritedWorkspaceLowers(state: PublicMutationState | null | undefined) {
@@ -57,15 +56,15 @@ type Grant = { action: "grant_permission"; principalType: PublicMutationInherite
  * it: raising someone is a share of its own; lowering or removing them,
  * changing its teamspace's roles or the web link it has from above unlinks
  * its sharing from its parent's once confirmed, and "설정 복원" links it
- * again, as Notion's (seen 2026-10-11, 2026-10-12, 2026-11-06).
+ * again.
  */
 export function useShareInheritanceActions({ stateRef, runMutation, t }: {
   stateRef: MutableRefObject<PublicMutationState | null>;
   runMutation(input: Inheritance | Grant): Promise<string>;
   t: ReturnType<typeof useTranslation>["t"];
 }) {
-  // The ask before a change unlinks the page's sharing from its parent's, as
-  // Notion's: its mark, a small line and a filled red action (seen 2026-11-06).
+  // The ask before a change unlinks the page's sharing from its parent's:
+  // its mark, a small line and a filled red action.
   const unlinkConfirm = () => ({ message: t("topBar:unlinkConfirmTitle"), detail: t("topBar:unlinkConfirmDetail"),
     confirmLabel: t("topBar:unlinkConfirm"), danger: "filled" as const, compact: true,
     icon: <UnlinkSharingIcon size="card" aria-hidden="true" /> });
@@ -86,10 +85,9 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
     void runMutation({ inheritance: { action: "teamspace_role", principalId: group, role } });
   }
 
-  // A private page's owner's role changes as anyone's from a page above does, as Notion's (seen 2026-12-02 twice, two
-  // tabs: on a page under a member's private page and on that page itself). The owner lowering or taking off their own
-  // asks first with a red action, and only while someone else keeps full access — Notion says to give it to someone
-  // else first, with one button — or nobody could share the page again; anyone else's change on a page that follows
+  // A private page's owner's role changes as anyone's from a page above does. The owner lowering or taking off their own
+  // asks first with a red action, and only while someone else keeps full access,
+  // or nobody could share the page again; anyone else's change on a page that follows
   // the one above asks to unlink it, as for anyone inherited (page_private_owner_role.go).
   async function changePrivateOwner(role: PublicMutationRole | null, followsAbove: boolean) {
     const state = stateRef.current, owner = state?.accessOwner;
@@ -111,13 +109,8 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
 
   // Everyone in the workspace from a page above, lowered, taken off by "제거"
   // or by "초대받은 사용자만" here, asks the same and unlinks the page,
-  // keeping the lower role or none of it, as Notion's (seen 2026-11-16 at
-  // 1440 on two pages under a page shared with the workspace: the general
-  // access menu and the role menu's "제거" both ask first whether to change
-  // the access and unlink the page's sharing, then the page is
-  // "초대받은 사용자만" under the unlinked band). Its role menu's "검색 결과에서
-  // 숨기기" is a change of it too, keeping the role, as Notion's row offers it
-  // under the same note (seen 2026-11-16 on a person's page).
+  // keeping the lower role or none of it. Its role menu's "검색 결과에서
+  // 숨기기" is a change of it too, keeping the role.
   const changeInheritedWorkspace = async (role: PublicMutationRole | null, hideFromSearch?: boolean) => {
     const workspaceId = stateRef.current?.workspaceId ?? "";
     return await confirmAction(unlinkConfirm()) && await runMutation({ inheritance: {
@@ -127,8 +120,7 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
   const lowersInheritedWorkspace = () => inheritedWorkspaceLowers(stateRef.current);
   // Everyone in the workspace an open teamspace lets in, taken off by "초대받은 사용자만" or the row's "제거",
   // asks the same while the page follows the teamspace's default and leaves it, its owners and members keeping
-  // their roles, as Notion's (seen in two workspaces on a page at an open teamspace's top: "변경 후 연결 해제",
-  // then only the workspace's access gone); one from a page above goes after it, as above.
+  // their roles; one from a page above goes after it, as above.
   const takeInheritedWorkspaceOff = async () => {
     const teamspace = stateRef.current?.teamspace;
     if (teamspace?.openRole) {
@@ -153,9 +145,8 @@ export function useShareInheritanceActions({ stateRef, runMutation, t }: {
       from: sharePermissionLabel(change.fromRole, t), to: sharePermissionLabel(change.toRole, t),
     })));
     // Every change is read; the box names the first of them and counts the
-    // rest: each person's name over their role before and after, as Notion's
-    // (seen 2026-11-06), under the parent named with a page's mark — a
-    // teamspace, for a page at its top, by its name alone (seen 2026-11-16).
+    // rest: each person's name over their role before and after, under the parent named with a page's mark — a
+    // teamspace, for a page at its top, by its name alone.
     const box = changes.length ? <>
       {changes.slice(0, RELINK_CHANGES_SHOWN).map((change, index) => <span key={index} className={relink.relinkChange}>
         <span {...ownWords()}>{change.name}</span>

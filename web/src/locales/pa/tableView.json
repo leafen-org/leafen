@@ -10,6 +10,8 @@
   "editProperty": "ਪ੍ਰਾਪਰਟੀ ਸੋਧੋ",
   "verified": "ਪ੍ਰਮਾਣਿਤ",
   "verifiedUntil": "{{date}} ਤੱਕ",
+  "verifiedForTip": "<name>{{name}}</name> ਵੱਲੋਂ {{start}} ਤੋਂ {{end}} ({{time}}) ਤੱਕ ਤਸਦੀਕ ਕੀਤਾ ਗਿਆ",
+  "verifiedOnTip": "<name>{{name}}</name> ਵੱਲੋਂ {{date}} ਨੂੰ ਤਸਦੀਕ ਕੀਤਾ ਗਿਆ",
   "verificationFilterVerified": "ਪ੍ਰਮਾਣਿਤ",
   "verificationFilterExpired": "ਮਿਆਦ ਪੁੱਗੀ",
   "verificationFilterEmpty": "ਖਾਲੀ",

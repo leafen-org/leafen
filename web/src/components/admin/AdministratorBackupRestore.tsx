@@ -13,7 +13,8 @@ import dialogStyles from "../WorkspaceCreateDialog.module.css";
 import { styles as settingsStyles } from "../account/accountSettingsStyles";
 import { displayDateTime } from "@/lib/displayDate";
 import { Backdrop, useOverlayLayer } from "../../lib/overlayLayer";
-import { canRestartPackagedServer, restartPackagedServer } from "../../lib/packagedServerRestart";
+import { isPackagedClient } from "../../lib/packagedClient";
+import { restartPackagedServer } from "../../lib/packagedServerRestart";
 import { awaitRestoredServer, stopAwaitingRestoredServer } from "@/lib/restoredPlace";
 import { focusWhenFree } from "@/lib/focusThroughWaits";
 import type { Session } from "../../types";
@@ -36,8 +37,9 @@ type Ask = { kind: "restore"; snapshot: Snapshot } | { kind: "undo" } | { kind: 
  * Restoring the server from one of its folder backups: the backup replaces
  * what the server holds now, and what it
  * held stays aside so the restore can be undone for a week or until the next
- * backup. The server starts itself again where it can; an app's own server,
- * or one on Windows, restores when it is next opened.
+ * backup. The server starts itself again where it can; an app's own server
+ * restores when it is next started — "지금 다시 시작" here, in the phone
+ * app's window or a browser alike, or the app opened again.
  */
 export function AdministratorBackupRestore({
   session,
@@ -207,7 +209,7 @@ export function AdministratorBackupRestore({
   // again, which the page waits for beyond this screen and opens afresh once
   // it answers (lib/restoredPlace.ts), or the next step is in sight.
   function settle(next: Schedule) {
-    if (ask) setStepOwed(Boolean(next.restorePending) && next.restoreRestart !== "automatic" && canRestartPackagedServer());
+    if (ask) setStepOwed(Boolean(next.restorePending) && next.restoreRestart !== "automatic");
     setAsk(null);
     if (next.restorePending && next.restoreRestart === "automatic") {
       setRestarting(true);
@@ -221,11 +223,23 @@ export function AdministratorBackupRestore({
     setBusy(true);
     setError("");
     try {
-      await restartPackagedServer();
-      // This window had it restored: it opens on the new data, where it was
-      // if that is still there (lib/restoredPlace.ts).
-      awaitRestoredServer(session, "back");
+      if (isPackagedClient()) {
+        // The app's window starts its own server again and hears when it answers.
+        await restartPackagedServer();
+        // This window had it restored: it opens on the new data, where it was
+        // if that is still there (lib/restoredPlace.ts).
+        awaitRestoredServer(session, "back");
+      } else {
+        // A browser asks the server, which has the app start it again once it
+        // has answered: the page waits for it as for a server that starts itself again.
+        awaitRestoredServer(session);
+        await api.restartForScheduledBackupRestore(session);
+        if (!mounted.current) return;
+        setRestarting(true);
+        awaitRestoredServer(session, "restarting");
+      }
     } catch {
+      stopAwaitingRestoredServer();
       if (mounted.current) {
         setError(t("restore.restartFailed"));
         setBusy(false);
@@ -253,7 +267,7 @@ export function AdministratorBackupRestore({
           </p>
           <div ref={nextStepRef} className={dataStyles.actions}>
             {/* The app starts its own server again on the spot, which finishes the restore. */}
-            {manual && canRestartPackagedServer() ? (
+            {manual ? (
               <button type="button" className={styles.primaryButton} disabled={busy} data-backup-restore-restart-now
                 onClick={() => void restartNow()}>
                 {t("restore.restartNow")}
@@ -391,8 +405,7 @@ function RestoreDialog({ ask, anyway, label, manual, busy, progress, error, reas
             ? t("restore.undoBody")
             : ask.kind === "replica" ? t("restore.replicaConfirmBody", { name: label })
               : t(ask.snapshot.otherServer ? "restore.confirmBodyOtherServer" : "restore.confirmBody", { time: label })}</p>
-          <p className={dialogStyles.message}>{!manual ? t("restore.restartAutomatic")
-            : canRestartPackagedServer() ? t("restore.restartInApp") : t("restore.restartManual")}</p>
+          <p className={dialogStyles.message}>{manual ? t("restore.restartInApp") : t("restore.restartAutomatic")}</p>
           {progress ? <BackupProgressLine progress={progress} /> : null}
           {error ? <p className={dataStyles.live} data-error="true" role="alert">{error}</p> : null}
           {error && reason ? <p className={dataStyles.live} data-backup-restore-reason>{reason}</p> : null}

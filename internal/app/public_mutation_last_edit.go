@@ -8,13 +8,12 @@ import (
 )
 
 // A person's change of a page's share with someone — a person, an address,
-// a group — edits the page, by them and now, as Notion's does (seen
-// 2026-12-03 in Chrome on synthetic pages, in four tabs at nine times: a
-// share given to an address and to an account, roles lowered — lowering one
-// the page above gave unlinked the page first — and shares taken away;
-// after each, where looked at, the top bar read "지금 편집", the ⋯ menu's
-// "최종 편집 일시" foot named the person and that minute, and the public
-// API's last_edited_time and last_edited_by moved to them). The page's
+// a group — edits the page, by them and now: a share given to an address
+// and to an account, roles lowered — lowering one the page above gave
+// unlinks the page first — and shares taken away; after each the top bar
+// reads "지금 편집", the ⋯ menu's "최종 편집 일시" foot names the person and
+// that minute, and the public API's last_edited_time and last_edited_by
+// move to them. The page's
 // edit is noted in the change's transaction, so the page lists' order by
 // last edit, its updates and the Notion-compatible API read it with the
 // share: a share given, its role changed or taken away
@@ -23,7 +22,7 @@ import (
 //
 // The share with everyone in the workspace, an agent's connection, the web
 // link, the site and the teamspace's roles keep the page's last edit as it
-// was: Notion's was not seen for them. Nor does a change of a page's shares
+// was. Nor does a change of a page's shares
 // the person did not make on the page (sharesKeepLastEdit): a guest joining
 // through an invite link someone made earlier, or a person leaving a page
 // shared with them, which changes their own access and not the page's

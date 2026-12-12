@@ -29,12 +29,12 @@ export function movedRowsValues(properties: readonly GraphProperty[], values?: R
  * Where rows dropped beside `target` go among a view's rows as it shows them
  * (`shown`, in its sorts' and filters' order): in the view alone once it
  * keeps its own order (viewRowOrder.ts: `view`, its order with the rows
- * placed there), as Notion's views do, else between their neighbours in the
- * database's one order. Several go together in the order given, the view's
- * (chosenCarried). `values` are the values the move sets, by row (another
- * group's); `rows` are the rows the move writes — their new places, or, in a
- * view keeping its own order, the rows taking a value — and `written`, those
- * rows with their values, for a writer that saves rows alone.
+ * placed there), else between their neighbours in the database's one order.
+ * Several go together in the order given, the view's (chosenCarried).
+ * `values` are the values the move sets, by row (another group's); `rows`
+ * are the rows the move writes — their new places, or, in a view keeping its
+ * own order, the rows taking a value — and `written`, those rows with their
+ * values, for a writer that saves rows alone.
  */
 export function shownRowsPlaced(view: GraphView, shown: readonly GraphRow[], rowIds: readonly string[],
   target: { id: string; side: "before" | "after" }, values?: Readonly<Record<string, GraphRow["values"]>>) {
@@ -64,11 +64,11 @@ export function shownRowsPlaced(view: GraphView, shown: readonly GraphRow[], row
  * makes it a step of ⌘Z (nativeRowMoveSteps.ts) and, in a sorted view, asks
  * whether the sort goes (useDatabasePersonalQueries, sortedViewDrop.ts). The
  * values the move sets (`values`, by row: another group's) go in that one
- * step, as Notion's: a row dropped in another group of a list or a timeline
- * went back to its group and place at one ⌘Z (seen 2026-11-24 in Chrome, two
- * tabs, several times), and so did two chosen rows dragged there together.
- * `withDates`: the row's dates were written at once by another write (a
- * timeline's bar carried along the days too), whose step joins this one.
+ * step: a row dropped in another group of a list or a timeline went back to
+ * its group and place at one ⌘Z, and so did two chosen rows dragged there
+ * together. `withDates`: the row's dates were written at once by another
+ * write (a timeline's bar carried along the days too), whose step joins this
+ * one.
  */
 export function moveShownRows(writer: RowMover, view: GraphView, shown: readonly GraphRow[], rowIds: readonly string[],
   target: { id: string; side: "before" | "after" }, isCurrent: () => boolean, values?: Readonly<Record<string, GraphRow["values"]>>, withDates?: boolean): Promise<void> {

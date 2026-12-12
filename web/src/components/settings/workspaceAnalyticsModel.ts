@@ -6,7 +6,7 @@ import { plainTitleOf } from "@/lib/closedMentions";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import type { DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 
-// Workspace analytics, as Notion's: the owner's overview, members and
+// Workspace analytics: the owner's overview, members and
 // searches, and everyone's content, over the last 7, 30, 90 or 365 days,
 // each list exported as CSV.
 
@@ -178,8 +178,7 @@ export type WorkspaceAnalyticsChange =
   | { kind: "same" | "fromNone" | "unknown" };
 
 /**
- * How a count moved against the window before, as Notion's "118% more than
- * previous 90 days". A window the organization didn't keep has no "before".
+ * How a count moved against the window before. A window the organization didn't keep has no "before".
  */
 export function workspaceAnalyticsChange(
   current: number,

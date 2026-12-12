@@ -24,7 +24,7 @@
   "archive": "Csapattér archiválása",
   "restore": "Visszaállítás",
   "restoreTeamspace": "Csapattér visszaállítása",
-  "restoreNoDefault": "A csapattér visszaállításához szükség van egy nem archivált alapértelmezett csapattérre.",
+  "restoreNoDefault": "A csapattér visszaállításához kell egy nem archivált alapértelmezett csapattér. Előbb jelölj meg egy másik csapattért alapértelmezettként a Beállítások → Csapatterek alatt; ha nincs ilyen, hozz létre egyet.",
   "restoreNotOwner": "Az archivált csapattér csak a tulajdonosai által állítható vissza.",
   "loadMore": "Továbbiak betöltése",
   "fields": {

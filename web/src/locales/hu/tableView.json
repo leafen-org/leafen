@@ -10,6 +10,8 @@
   "editProperty": "Tulajdonság szerkesztése",
   "verified": "Ellenőrizve",
   "verifiedUntil": "{{date}}-ig",
+  "verifiedForTip": "<name>{{name}}</name> hitelesítette: {{start}} – {{end}} ({{time}})",
+  "verifiedOnTip": "<name>{{name}}</name> hitelesítette: {{date}}",
   "verificationFilterVerified": "Ellenőrizve",
   "verificationFilterExpired": "Lejárt",
   "verificationFilterEmpty": "Üres",

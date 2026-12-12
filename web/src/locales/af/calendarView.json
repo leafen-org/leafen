@@ -11,15 +11,6 @@
     "nextWeek": "Volgende week",
     "nextMonth": "Volgende maand"
   },
-  "weekdays": {
-    "sun": "So",
-    "mon": "Ma",
-    "tue": "Di",
-    "wed": "Wo",
-    "thu": "Do",
-    "fri": "Vry",
-    "sat": "Sat"
-  },
   "gridAriaLabel": "{{title}}-kalender",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} item",

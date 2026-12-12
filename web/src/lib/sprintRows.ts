@@ -12,8 +12,8 @@ export function isNewSprintName(title: string | null | undefined) {
 }
 
 /**
- * What a row made by hand in a Sprints database starts with, as Notion's
- * "+ 새 스프린트" (seen 2026-11-04): that name, a future sprint, and the runner
+ * What a row made by hand in a Sprints database starts with ("+ 새
+ * 스프린트"): that name, a future sprint, and the runner
  * the server gives every row there. Nothing for another database.
  */
 export function newSprintRowStart(source: Pick<GraphDataSource, "sprintStatusPropertyId" | "sprintFutureOptionId"> | undefined, titlePropertyId: string) {

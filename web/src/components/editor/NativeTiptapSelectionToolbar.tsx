@@ -5,7 +5,6 @@ import { memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, useS
 import { createPortal, flushSync } from "react-dom";
 import type { BlockType } from "@/lib/types";
 import { copyText } from "@/lib/copyText";
-import { desktopTextMenuUp, watchDesktopTextMenu } from "@/lib/desktopTextMenu";
 import { SelectionToolbarView, type SelectionToolbarPage } from "./SelectionToolbarView";
 import { INACTIVE_MARKS, type SelectionToolbarMark } from "./selectionToolbarModel";
 import { storedEditorColor } from "./colorMemory";
@@ -51,11 +50,9 @@ function chosenWordsElement(view: EditorView): Element {
 
 /**
  * What ⌘K's link window opens on: the chosen words, but in a picture's caption
- * the caption's box, whose middle the window takes, as Notion's (measured
- * 2026-11-14 and 2026-11-15 in Chrome at 1440: a 704-wide picture's caption
- * word at 497.5 opened a window centred on 847.5, the caption's middle; in a
- * bookmark's, code block's, video's or file's caption, a simple table's cell or
- * a synced block, it stood under the words). Read where they are each time,
+ * the caption's box, whose middle the window takes; in a bookmark's, code
+ * block's, video's or file's caption, a simple table's cell or a synced
+ * block, it stands under the words. Read where they are each time,
  * as the panel's place (liveChosenTextBox), it stays at them as the page scrolls.
  */
 function linkWindowAnchor(view: EditorView, state: EditorState): DOMRect | null {
@@ -82,7 +79,7 @@ function chosenCharacters(state: EditorState) {
  * (wordsChosenByPerson — not an input method's clause), not a block's own
  * part, nor the break between two lines alone — a right press beside a
  * line's words chooses it, as does a drag from a line's end to the next
- * one's start — which draws none, as Notion's (seen 2026-11-13).
+ * one's start — which draws none.
  */
 function drawsForWords(view: EditorView) {
   const { state } = view;
@@ -152,14 +149,11 @@ export const NativeTiptapSelectionToolbar = memo(function NativeTiptapSelectionT
       const linkChoice = event?.transaction?.getMeta(LINK_WINDOW_CHOICE);
       if (linkChoice === "quiet" && !shownRef.current) { dismissedSelection.current = selection; return; }
       if (linkChoice === "done") dismissedSelection.current = null;
-      // The words a right press chose in the Mac app draw none while its menu is up, nor after
-      // while they stay chosen, as Notion's app's (desktopTextMenu.ts).
-      if (desktopTextMenuUp()) { dismissedSelection.current = selection; show(null); return; }
       if (dismissedSelection.current?.eq(selection)) return;
       dismissedSelection.current = null;
       // "페이지 위치:"'s window, which takes the keys, is the toolbar's too, as
       // is a link's window opened from it (NativeTiptapLinkPill), which
-      // leaves it shown, as Notion's (seen 2026-11-09).
+      // leaves it shown.
       const linkWindow = document.activeElement?.closest("[data-link-edit-window]");
       if (linkWindow && !shownRef.current) return;
       // Another tab or window in front leaves it up, as the text menus (editorHoldsPageFocus).
@@ -169,8 +163,8 @@ export const NativeTiptapSelectionToolbar = memo(function NativeTiptapSelectionT
         // the menus go with the toolbar's body.
         show(null); return;
       }
-      // By the chosen lines whichever way they were chosen, as Notion's
-      // (seen 2026-10-31: Shift+Home puts it after the line, not before).
+      // By the chosen lines whichever way they were chosen: Shift+Home puts
+      // it after the line, not before.
       const place = chosenTextPlace(editor.view, state, firstPanel.current === "done"), { rect, page } = place;
       const drawn = shownRef.current;
       if (drawn && drawn.state.doc === state.doc && drawn.state.selection.eq(selection) && drawn.state.storedMarks === state.storedMarks
@@ -180,8 +174,7 @@ export const NativeTiptapSelectionToolbar = memo(function NativeTiptapSelectionT
     }
     const blur = () => queueMicrotask(() => update());
     editor.on("transaction", update); editor.on("focus", update); editor.on("blur", blur);
-    const stopMenu = watchDesktopTextMenu(() => update());
-    return () => { editor.off("transaction", update); editor.off("focus", update); editor.off("blur", blur); stopMenu(); };
+    return () => { editor.off("transaction", update); editor.off("focus", update); editor.off("blur", blur); };
   }, [editor, show]);
   // Out of sight, still open, while its words are scrolled out of the window (chosenTextAway).
   const [away, setAway] = useState(false);
@@ -235,7 +228,7 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
   const ids = [...new Set(projectedBlocks(editor.state.doc).filter(block => block.node.isTextblock
     && block.contentFrom < editor.state.selection.to && block.contentFrom + block.node.content.size > editor.state.selection.from)
     .map(block => block.nativeId))];
-  // Words chosen across blocks: their types' row, Notion's (seen 2026-11-09),
+  // Words chosen across blocks: their types' row,
   // named by the first block's type, or "여러 유형" for blocks of several types.
   const several = !target && ids.length > 1;
   const byId = blocksById(adapter.graph.blocks);
@@ -243,22 +236,20 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
   const mixed = several && ids.some(id => byId.get(id)?.type !== firstBlock?.type);
   const writable = !adapter.readOnly && !suggesting.active;
   // The words a comment or a reaction is left on: a block's, a caption's, a
-  // table cell's or across blocks, each taking both in the last row, as
-  // Notion's (seen 2026-11-09; a cell's 2026-11-22).
+  // table cell's or across blocks, each taking both in the last row.
   const chosen = chosenCommentText(editor.state);
   const activeMarks = { ...INACTIVE_MARKS };
   for (const key of Object.keys(markNames) as SelectionToolbarMark[]) activeMarks[key] = editor.isActive(markNames[key]);
   const activeColor = editor.getAttributes("nativeColor").stringValue ?? "default";
   const activeBackground = editor.getAttributes("nativeBackground").stringValue ?? "default_background";
-  // The text takes the focus back with its words still chosen, as Notion's after
-  // its link field's Enter (measured 2026-11-15 in Chrome, no script in the page:
-  // the toolbar stayed and the next letter typed took the words' place).
+  // The text takes the focus back with its words still chosen, as after its
+  // link field's Enter: the toolbar stays and the next letter typed takes the
+  // words' place.
   function refocus() { if (!editor.isDestroyed) editor.view.focus(); }
   // ⌘⇧O over the toolbar or its turn list lets the words go, the caret left at their end, and the toolbar closes as
-  // the share opens, as Notion's (2026-11-26, Chrome 1440, two tabs at two times, judged by the screen and one letter
-  // after the keys: the share's field took it; after its Escape nothing was chosen and no toolbar came back). The
-  // letter then lands at that caret, as after any share the key opened (Notion's goes to the page's start).
-  // Over the colors menu the share opens over it and the toolbar, which stay (not yet compared with Notion's).
+  // the share opens: the share's field takes the next letter; after its Escape nothing is chosen and no toolbar comes
+  // back. The letter then lands at that caret, as after any share the key opened.
+  // Over the colors menu the share opens over it and the toolbar, which stay.
   useShareKeyOpened(true, (over) => {
     if (over !== "toolbar" || colorsOpen || editor.isDestroyed) return;
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, editor.state.selection.to)));
@@ -281,26 +272,25 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
     if (mark === "link") {
       const href = editor.getAttributes("link").href ?? "";
       // A link already there opens its own window, as its "편집" does: from
-      // the link button, under it; from ⌘K, under the words. The toolbar
-      // stays, as Notion's (seen 2026-11-09).
+      // the link button, under it; from ⌘K, under the words. The toolbar stays.
       if (href) { requestNativeTiptapLinkEdit(editor, fromKeys ? null : linkButtonRef.current); return; }
       setHadLinkOnOpen(Boolean(href)); setLinkValue(href); setLinkCopied(false);
       setColorsOpen(false); setTurnOpen(false); setLinkOpen(true); return;
     }
     if (suggesting.active) controller.suggestFormat({ [mark]: !activeMarks[mark] });
-    // The words stay chosen with the text's focus (Notion's "B", measured 2026-11-15
-    // in Chrome as above: the toolbar stayed, the next letter took the words' place).
+    // The words stay chosen with the text's focus: the toolbar stays, the
+    // next letter takes the words' place.
     else if (writable) editor.chain().focus().toggleMark(markNames[mark]).run();
   }
-  // As Notion's, the menu stays open and the text keeps its chosen words (measured
-  // 2026-11-15 in Chrome as above: after a color the next letter took their place).
+  // The menu stays open and the text keeps its chosen words: after a color
+  // the next letter takes their place.
   function applyColor(token: string) {
     colorChosenWords(editor, token, { suggest: suggesting.active ? controller.suggestFormat : undefined, writable });
   }
   function clearMarks() {
     if (!writable) return;
     const chain = editor.chain().focus();
-    // Links stay, as Notion's "형식 초기화" keeps them (seen 2026-10-30).
+    // Links stay through "형식 초기화".
     for (const name of [...Object.values(markNames).filter((name) => name !== "link"), "nativeColor", "nativeBackground"]) chain.unsetMark(name);
     chain.run();
   }
@@ -309,14 +299,14 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
   function onCommand(command: EditorSelectionCommand) {
     if (command === "comment") comment();
     else if (command === "color") {
-      // ⌘⇧H colors the words with the color last used, as Notion's; before any, it opens the colors.
+      // ⌘⇧H colors the words with the color last used; before any, it opens the colors.
       const last = storedEditorColor();
       if (last) applyColor(last); else setColorsOpen(true);
     }
     else if (command === "clear") clearMarks();
     else if (command === "equation") {
       // The same editor the toolbar's equation button opens, where it may.
-      // Code holds only characters (Notion's turns the words to a broken glyph, seen 2026-11-05).
+      // Code holds only characters.
       if (writable && target && !suggesting.active && !target.node.type.spec.code) requestNativeTiptapEquation(editor, editor.state.selection.from, editor.state.selection.to);
     }
     else {
@@ -359,9 +349,8 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
       onChoose={(pageId) => void putInPage(pageId)}
       onClose={(leaveList) => { setPageInPlace(null); if (leaveList) pageInPlace.onLeaveList(); }} />
   ) : null;
-  // Code takes no inline code: its button is off there, as Notion's (seen
-  // 2026-11-07), and in a code block's caption (seen 2026-11-09, not in a
-  // picture's). Words across blocks take no link (seen 2026-11-09).
+  // Code takes no inline code: its button is off there, and in a code
+  // block's caption (not in a picture's). Words across blocks take no link.
   const { $from } = editor.state.selection;
   const offMarks = { code: $from.parent.type.name === "nativeCode"
     || ($from.parent.type.name === "nativeCaption" && $from.node($from.depth - 1).attrs.kind === "code"), link: several };
@@ -375,7 +364,7 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
     }}
     activeType={(block ?? firstBlock)?.type as BlockType ?? null} commentOnly={adapter.readOnly && !suggesting.active} apply={mark => apply(mark)}
     severalBlocks={several ? { count: ids.length, mixed } : undefined} focusText={refocus}
-    // A caption's or a table cell's "⋯", and the equation and "⋯" across blocks, are greyed, as Notion's (seen 2026-11-09; a cell's 2026-11-22).
+    // A caption's or a table cell's "⋯", and the equation and "⋯" across blocks, are greyed.
     inertMore={several || target?.field === "caption" || typeof target?.field === "number"} inertEquation={several}
     applyColor={applyColor} clearFormatting={clearMarks} linkPages={adapter.session ? { session: adapter.session, workspaceId: adapter.workspaceId } : undefined}
     applyLinkValue={(given) => {
@@ -400,10 +389,9 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
     commentSelection={comment} blockActions={Boolean(target?.field === "text")} commentAction={Boolean(chosen)}
     reactToSelection={reaction && chosen ? react : undefined}
     // The blocks turned, the words stay chosen with the text's focus and the
-    // panel goes, as Notion's (measured 2026-11-16 in Chrome, no script in the
-    // page: a word chosen, and words across two lines, turned into 제목 2 and
-    // 제목 3 from the panel's list — the panel gone, the next letter took the
-    // words' place); a new choosing draws it again.
+    // panel goes (a word chosen, or words across two lines, turned into 제목 2
+    // from the panel's list: the next letter takes the words' place); a new
+    // choosing draws it again.
     turnIntoAvailable={writable && Boolean(ids.length)} turnInto={choice => {
       if (writable) controller.run(() => { turnBlocksInto(adapter, ids, choice); });
       dismissedSelection.current = editor.state.selection;
@@ -411,9 +399,9 @@ function ShownSelectionToolbar({ rect, page, hide, toolbarRef, dismissedSelectio
     }} onPageIn={adapter.moveContext && writable ? setPageInPlace : undefined}
     // Its "⋯" opens the block's menu where it was pressed and chooses the
     // block, chosen still once Escape closes the menu, as a block's own tools'
-    // "⋯" (openBlockToolMenu), not under the block's box as ⌘/ does (Notion's,
-    // seen 2026-11-18 in Chrome at 1440: the menu's top left at the pointer,
-    // over it where only that has room, kept 12px inside the window). The bar
+    // "⋯" (openBlockToolMenu), not under the block's box as ⌘/ does: the
+    // menu's top left at the pointer, over it where only that has room, kept
+    // 12px inside the window. The bar
     // is drawn outside the editor: the chosen words say which editor and which
     // drawing of the block (a synced copy's) it is.
     openBlockMenu={block ? (event) => openBlockToolMenu(block.id, event, chosenWordsElement(editor.view)) : undefined}

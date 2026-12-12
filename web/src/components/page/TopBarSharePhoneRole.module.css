@@ -1,6 +1,5 @@
 /* "사용 권한 변경" of a general access row on a touch screen heads with whom
-   it opens the page to, as Notion's phone and iPad (seen 2026-11-16 at 402pt
-   and 834pt): a 44px band across the sheet right under its head, in the
+   it opens the page to: a 44px band across the sheet right under its head, in the
    groups' colour, its 40px tile 16px in and the name 12px on at the row's
    own 14px, a row line under it, the roles 16px below. */
 .target {
@@ -31,19 +30,16 @@
   white-space: nowrap;
 }
 
-/* Its "제거" under a bin: the bin's 22px box 16px in and the word 3.5px on,
-   as Notion's (seen 2026-11-16 in iPad Safari: the bin's ink 19.5 and the
-   word 42.5 into the group, the bin 14.5×16.5). */
+/* Its "제거" under a bin: the bin's 22px box 16px in and the word 3.5px on. */
 .removeMark :global([data-share-remove]) {
   gap: 3.5px;
   padding-inline-start: calc(16px + var(--phone-safe-start, 0px));
 }
 
 /* What stands with "제거" — the web link's expiry (TopBarShareWebExpiry
-   .phoneSection) — heads its group, as Notion's touch screens (A90 Chrome
-   2026-11-18; iPhone and iPad Safari 2026-11-13): no gap between them,
+   .phoneSection) — heads its group: no gap between them,
    "제거"'s group squared where the two meet, its transparent pixel over its
-   white showing the sheet between the line and "제거" as Notion's does. */
+   white showing the sheet between the line and "제거". */
 .removeHeaded {
   display: flex;
   flex: none;

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowRight, CalendarIcon, Pencil, Plus, TextJustifyLeftSmallIcon } from "@/icons/leafen";
+import { ArrowRight, CalendarIcon, LeftAlignedLinesIcon, Pencil, Plus } from "@/icons/leafen";
 import type { AutomationAction, AutomationValueExpression, DbProperty } from "@/lib/types";
 import { AutomationActionIcon } from "@/components/automation/AutomationActionIcon";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
@@ -12,50 +12,46 @@ import type { AutomationTriggerDraft, EventTriggerConditionDraft } from "./datab
 import styles from "./AutomationMarks.module.css";
 
 /**
- * A trigger or an action as a list card's mark: Notion's tinted 28px squares
- * (seen 2026-10-24 on a phone, 2026-10-25 at 1280px) — a page added and any
- * property's edit blue, a recurring one's calendar blue, one that names a
- * single option in that option's colour (Stage = Lost red, Stage → Won
- * green), the rest grey. A condition or an edit of a deleted property has
- * none, and "→" shows only between marks on both sides (Notion's, seen
- * 2026-11-11). Past six slots a side ends in a grey "+n" (fitAutomationMarks).
+ * A trigger or an action as a list card's mark: tinted 28px squares — a page
+ * added and any property's edit blue, a recurring one's calendar blue, one
+ * that names a single option in that option's colour (Stage = Lost red,
+ * Stage → Won green), the rest grey. A condition or an edit of a deleted
+ * property has none, and "→" shows only between marks on both sides. Past
+ * six slots a side ends in a grey "+n" (fitAutomationMarks).
  *
- * A property's condition, on or paused alike (Notion's, seen 2026-11-18 in
- * Chrome at 1440 on four automations): blue where its value is no option
- * (Count = 5, Note = hi, Due edited), an option's colour where it names one
- * (Tags contains A yellow, Stage = Won green), grey where it names several
- * or all of them; one person its face, 26 round and ringed; a checkbox's
- * none.
+ * A property's condition, on or paused alike: blue where its value is no
+ * option (Count = 5, Note = hi, Due edited), an option's colour where it
+ * names one (Tags contains A yellow, Stage = Won green), grey where it names
+ * several or all of them; one person its face, 26 round and ringed; a
+ * checkbox's none.
  *
- * An action's mark is chosen per action as Notion's list card does (its
- * CollectionSettingsAutomationsView, read 2026-11-18): a notification a blue
- * bell, a page added somewhere a blue "+" (none until its database is
- * chosen), a webhook grey braces, "변수 정의" four grey lines (not the equals
- * sign its card and the list of actions draw; seen 2026-11-18 in Chrome at
- * 1440), Slack and the mail their own mark in a bordered box with no ground
- * (Notion's Slack and Gmail; Leafen's mail is its envelope), a page archived
+ * An action's mark is chosen per action: a notification a blue bell, a page
+ * added somewhere a blue "+" (none until its database is chosen), a webhook
+ * grey braces, "변수 정의" four grey lines (not the equals sign its card and
+ * the list of actions draw), Slack and the mail their own mark in a bordered
+ * box with no ground (the mail's is Leafen's envelope), a page archived
  * none. An edit that sets one property of this database shows that
  * property's mark: a select or status its option's colour, and none when the
  * option is gone or not chosen; a multi-select its one option's colour, grey
- * for several, none for none (seen 2026-11-18 in two tabs: "Stage 지우기" and
- * "Tags 지우기" left the card "+" alone); one person their face, anyone else
- * grey; any other property grey. An edit setting two or more properties
- * shows its own pencil in grey; one setting none, or a property of another
- * database, or a checkbox line still at "선택…", none. Each action shows its
- * own mark, the same one twice too (seen 2026-11-18 in Chrome at 1440: Count
- * set by "속성 편집" and by "페이지 편집" of this database "+ → # #", Done ☑
- * by "속성 편집" beside a "페이지 편집" Done line at "선택…" "+ → ☑").
+ * for several, none for none ("Stage 지우기" and "Tags 지우기" leave the card
+ * "+" alone); one person their face, anyone else grey; any other property
+ * grey. An edit setting two or more properties shows its own pencil in grey;
+ * one setting none, or a property of another database, or a checkbox line
+ * still at "선택…", none. Each action shows its own mark, the same one twice
+ * too (Count set by "속성 편집" and by "페이지 편집" of this database "+ → #
+ * #", Done ☑ by "속성 편집" beside a "페이지 편집" Done line at "선택…" "+ →
+ * ☑").
  */
 function Mark({ tone, children }: { tone: string; children: ReactNode }) {
   return <span className={styles.mark} data-tone={tone} aria-hidden="true">{children}</span>;
 }
 
-/** Slack's and the mail's mark: their own, 16 in a 1px bordered box rounded 6, no ground (Notion's app mark). */
+/** Slack's and the mail's mark: their own, 16 in a 1px bordered box rounded 6, no ground. */
 function AppMark({ children }: { children: ReactNode }) {
   return <span className={styles.app} aria-hidden="true" data-automation-app-mark>{children}</span>;
 }
 
-/** The marks a side holds past its slots, "+n" in a grey 28 square (Notion's, seen 2026-11-18). */
+/** The marks a side holds past its slots, "+n" in a grey 28 square. */
 function MoreMarks({ count }: { count: number }) {
   return count ? <span className={styles.more} aria-hidden="true" data-automation-mark-more>+{count}</span> : null;
 }
@@ -114,9 +110,9 @@ function actionMark(action: AutomationAction, properties: DbProperty[]): ReactNo
   case "send_notification": return own("blue");
   case "add_page": return action.databaseId ? own("blue") : null;
   case "send_webhook": return own("gray");
-  // A page's icon set reads as a gray face (Notion's, seen 2026-11-21).
+  // A page's icon set reads as a gray face.
   case "set_page_icon": return own("gray");
-  case "define_variables": return own("gray", <TextJustifyLeftSmallIcon size="small" />);
+  case "define_variables": return own("gray", <LeftAlignedLinesIcon size="small" />);
   case "send_slack":
   case "send_email":
     return <AppMark key={action.id}><AutomationActionIcon type={action.type} /></AppMark>;

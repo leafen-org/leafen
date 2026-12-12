@@ -11,11 +11,10 @@ type TabAction = { key: string; label: string; icon: ReactNode; run(): void };
 
 /**
  * A tab's menu, opened by pressing it with the other button or with the menu
- * key, as Notion's tabs offer (seen 2026-10-06): rename, edit its icon, copy
+ * key: rename, edit its icon, copy
  * its link and delete it — the last tab cannot be deleted. It hangs from the
  * tab, not the pointer: its start at the tab's, 4px under it, wherever the tab
- * was pressed (Notion's, seen 2026-11-18 in Chrome at 1440: tabs at 558.9 and
- * 607.1, 429..461, pressed at 580,445 and 641,452, opened at 558.9 and 607.1, 465).
+ * was pressed.
  */
 export function TabBlockMenu({ opener, label, deletable, writable, onRename, onEditIcon, onCopyLink, onDelete, onClose }: {
   /** The tab pressed. */
@@ -41,9 +40,8 @@ export function TabBlockMenu({ opener, label, deletable, writable, onRename, onE
     { key: "link", label: blockItemText("tabs.menu.copyLink"), icon: <LinkIcon size="regular" aria-hidden="true" />, run: onCopyLink },
     ...(deletable ? [{ key: "delete", label: blockItemText("tabs.menu.delete"), icon: <Trash size="regular" aria-hidden="true" />, run: onDelete }] : []),
   ];
-  // Opened by the pointer it lights no row until the pointer comes in, as
-  // Notion's (seen 2026-12-08 in Chrome: all four rows unlit at the right
-  // press); the menu key lights the first.
+  // Opened by the pointer it lights no row until the pointer comes in; the
+  // menu key lights the first.
   const menu = useNativeMenu({ items: actions, open: place !== null, menuRef, label: blockItemText("tabs.menu.label", { label }), quietOnPointer: true,
     keyOf: (action) => action.key, textOf: (action) => action.label,
     onAction: (action) => { onClose(); action.run(); } });

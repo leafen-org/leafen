@@ -26,8 +26,7 @@ function markWords(query: string): MarkWord[] {
     if (!reading.folded) return [];
     return [{ ...reading, lineStart: STARTING_WORD.test(word) && !reading.paired }];
   });
-  // A word of letters and digits marks by its parts too, each whole, after the words (seen 2026-11-24:
-  // "Tarvokin4" marks "[Tarvokin]4291" and a title "[4] 스프린트").
+  // A word of letters and digits marks by its parts too, each whole, after the words.
   for (const word of words) {
     const parts = word.match(WORD_PART) ?? [];
     if (parts.length > 1) marked.push(...parts.map((part) => ({ ...read(part), lineStart: false, part: true as const })));
@@ -57,10 +56,7 @@ function wordStarts(text: string, typed: string) {
 }
 
 /**
- * Where a keyword also marks a word it starts, as Notion's search marks it
- * (seen 2026-11-24 in two tabs at 13:1x and 13:4x, again at 15:3x and 15:5x,
- * on pages five minutes old and more, in the business
- * trial workspace; a free one the same): `lead`, a title leading the results
+ * Where a keyword also marks a word it starts: `lead`, a title leading the results
  * (searchLead.ts), the words its search answered by, whole
  * (searchLeadRanges); `typedStart`, a result's title holding another of
  * several words whole (searchTitleTypedStart) or a line of a body
@@ -79,18 +75,14 @@ export type SearchMarkStarts = {
 };
 
 /**
- * Where the search window marks its query in a text, as Notion's search
- * marks it (seen 2026-11-16 in ⌘K, Chrome 1440): a whole word, or a part of
+ * Where the search window marks its query in a text: a whole word, or a part of
  * letters or of digits of one ("tarvokin" and "4291" in "Tarvokin4291"), that
  * is a word of the query, or a part of one of letters and digits, folded (foldSearchText: "strasse" marks "Straße",
  * "aero" "Ærø", "nang" "Nẵng") or has its English stem (englishStem, read
  * before the accents go: "run" and "runs" mark "running", "happy"
  * "happiness", "car" "cars", "general" "generalization"); not "strass" in
  * "Straße", nor "cafe" in "Cafés". A word's front alone marks only where
- * `starts` says (SearchMarkStarts): Notion marked no front on 2026-11-16, and
- * none on pages a few minutes old on 2026-11-24 ("longe", "stras", "morv",
- * "gener" at 1 to 4 minutes, "vexlo" at 2 to 5), whose search reads them
- * only once its index holds them. A word of a script written without spaces
+ * `starts` says (SearchMarkStarts). A word of a script written without spaces
  * is marked where it stands in a word, two letters of it at least ("가나" in
  * "가나다라마", "방학" in "여름방학계획표"); a letter alone marks only a word
  * that is it, or it and one letter more ("검" marks "검색", "칠" "칠"; "여"
@@ -145,13 +137,13 @@ const WORD_CHARACTER = /[\p{L}\p{N}\p{M}]/u;
 
 /**
  * searchMarkRanges with the query's words standing in its order, each after the
- * one before with only spaces or marks between, as one range, as Notion marks
- * them (seen 2026-11-24: "11/23", "11-23", "11.23" and "11 23" one for "11/23"
- * and for "11 23", "2026/11/23" for "2026-11-23"; "23/11" and "11/23" for
- * "2026-11-23" each word on its own; an agent's highlight the same,
+ * one before with only spaces or marks between, as one range ("11/23",
+ * "11-23", "11.23" and "11 23" one for "11/23" and for "11 23", "2026/11/23"
+ * for "2026-11-23"; "23/11" and "11/23" for "2026-11-23" each word on its
+ * own; an agent's highlight the same,
  * mcp_search_highlight_marks.go). A word marked by its start stands on its
  * own ("[zz] [vexlo]rran"). A word of letters and digits typed alone runs by
- * its parts ("13차" marks "[13 차]" as one, seen 2026-11-30).
+ * its parts ("13차" marks "[13 차]" as one).
  */
 export function searchMarkRuns(text: string, query: string, starts: SearchMarkStarts = {}): CanonicalTextRange[] {
   if (starts.lead) return searchLeadRanges(text, query);
@@ -185,10 +177,7 @@ function startsOnly(text: string, word: MarkWord, tokens: MarkTokens) {
  * Whether a text holds a keyword as written: a word or a part of one that is
  * it, folded, or a word of a script written without spaces holding it — not
  * a word of its English stem, which a title marks but a result's line marks
- * again (seen 2026-11-24 in two tabs: "run zzqq" and "running" mark
- * "{running} x {running} x {running}" under "w2486 lx [runs]", "kestroms
- * zzqq" "{kestroms} line one" under "w2486 lx [kestrom]"; "jump zzqq" leaves
- * "jump trevo" unmarked under "w2486 lx [jump]").
+ * again.
  */
 export function searchTextHoldsWritten(text: string, keyword: string) {
   const word = markWords(keyword).find((candidate) => !candidate.part);
@@ -212,22 +201,15 @@ export function searchTitleHoldsStart(title: string, query: string, keyword: str
 
 /**
  * The last word typed of several, which a result's title marks by the
- * letters it starts a word with, as Notion's rows found by its server mark it
- * (seen 2026-11-24 in two tabs: "jx plumb" "w2496 [jx] 71834 [plumb]ert",
- * "plumb" alone nothing in it) — where the title holds another of the words
- * whole: a title the last word's start alone answers marks nothing (seen
- * 2026-12-05 in two tabs: "brimvatel snorq" and "brimvatel zelpodrin snorq"
- * "w3630 [brimvatel] [snorq]uentil 셋", its body holding "zelpodrin";
- * "fendrupax snorq", "zelpodrin snorq" and "klavrodt snorq" nothing in
- * "w3630 snorquentil 제목 둘" nor in "… brimvatel snorquentil 셋", found by
- * their bodies or not); none after a closing quote. A title leading the
+ * letters it starts a word with — where the title holds another of the words
+ * whole: a title the last word's start alone answers marks nothing; none after a closing quote. A title leading the
  * results marks the words its search answered by instead (searchLead.ts).
  */
 export function searchTitleTypedStart(query: string, title: string) {
   if (/["“”]\s*$/u.test(query)) return undefined;
   const words = markWords(query).filter((word) => !word.part);
   const word = words.at(-1);
-  // A common English word doesn't count ("the plumb" marks nothing in "w2496 jx 71834 plumbert", seen 2026-11-24).
+  // A common English word doesn't count ("the plumb" marks nothing in "w2496 jx 71834 plumbert").
   if (words.filter((other) => !searchCommonWord(other.typed)).length < 2 || !word?.lineStart) return undefined;
   const tokens = markTokens(title);
   return words.slice(0, -1).some((other) => wholeRanges(title, other, tokens).length > 0) ? word.typed : undefined;
@@ -238,12 +220,12 @@ export function searchTitleTypedStart(query: string, title: string) {
  * (SearchMarkStarts.typedStart) — of several, only right after the word
  * typed before it (searchTypedAfter) — where the title shown beside the line
  * marks it neither whole nor by its start, nor its place whole; none after a
- * closing quote. Seen 2026-12-05 in two tabs: "trabelquin snorq" marks
+ * closing quote. So "trabelquin snorq" marks
  * "[trabelquin] [snorq]ueline 본문 줄" under "w3630 snorquentil 넷", whose
  * title marks nothing (searchTitleTypedStart), and nothing of "snorqueline
  * trabelquin 거꾸로 줄" nor of "trabelquin 가운데 낱말 snorqueline 떨어진 줄";
  * "quembrast vorkel" "[quembrast] [vorkel]line" — as "zz vexlo" "zz
- * [vexlo]rran zz" and "line gri" nothing in "grindle line one" (2026-11-24).
+ * [vexlo]rran zz" and "line gri" nothing in "grindle line one".
  * One word typed alone keeps out of a line whose title it starts a word of.
  */
 export function searchTypedStart(query: string, title: string, place = "") {
@@ -268,8 +250,7 @@ export function searchTypedAfter(query: string) {
  * A word of a script written without spaces where it stands — one of Hangul
  * across the spaces of a run of it too ("주거 불평등" for "주거불평등"); a
  * letter alone, a word of one or two letters it starts, or a part of a word
- * of letters and digits that is it ("차" in "제13차", so "13차" marks
- * "제[13차]" as Notion's search does, seen 2026-11-30).
+ * of letters and digits that is it.
  */
 function pairedRanges(text: string, folded: string, tokens: MarkTokens) {
   const found = canonicalTextRanges(text, folded);

@@ -37,7 +37,7 @@ function shiftedDateKey(key: string, days: number): string {
 }
 
 function filterSeedValue(prop: DbProperty, filter: ViewFilter): unknown | typeof NO_FILTER_SEED {
-  // A number not left empty starts at 0, as Notion's (seen 2026-10-30).
+  // A number not left empty starts at 0.
   if (filter.operator === "is_not_empty" && prop.type === "number") return 0;
   if (filter.operator === "is_empty" || filter.operator === "is_not_empty") return NO_FILTER_SEED;
 
@@ -63,8 +63,7 @@ function filterSeedValue(prop: DbProperty, filter: ViewFilter): unknown | typeof
     if (!Number.isFinite(value)) return NO_FILTER_SEED;
     if (filter.operator === "equals") return value;
     if (prop.type !== "number") return NO_FILTER_SEED;
-    // A comparison gives the nearest whole number it keeps, as Notion's
-    // (seen 2026-10-30: "> 4" gives 5, "< 4" gives 3).
+    // A comparison gives the nearest whole number it keeps.
     switch (filter.operator) {
       case "greater_than": return Math.floor(value) + 1;
       case "less_than": return Math.ceil(value) - 1;
@@ -76,10 +75,8 @@ function filterSeedValue(prop: DbProperty, filter: ViewFilter): unknown | typeof
 
   if (prop.type === "date") {
     // A span named from today — this week, the past week, the next month —
-    // gives a row made under it today, which each of them holds, as Notion's
-    // (seen 2026-12-01 in two tabs: this and past week, and next month, each
-    // gave the day of today, not the span's first); a day named so, "today"
-    // or "one week ago", gives that day as a date would.
+    // gives a row made under it today, which each of them holds; a day named
+    // so, "today" or "one week ago", gives that day as a date would.
     const today = seedDateKey(new Date());
     if (isRelativeDateFilterOperator(filter.operator)) return today || NO_FILTER_SEED;
     const day = relativeFilterDay(filter.value, today) ?? filter.value;
@@ -90,8 +87,7 @@ function filterSeedValue(prop: DbProperty, filter: ViewFilter): unknown | typeof
       return value ? value : NO_FILTER_SEED;
     }
     if (filter.operator === "after" || filter.operator === "before") {
-      // The day after or before, as Notion's (seen 2026-10-30: after
-      // 10월 15일 gives 10월 16일).
+      // The day after or before.
       const value = seedDateKey(day);
       return /^\d{4}-\d{2}-\d{2}$/u.test(value) ? shiftedDateKey(value, filter.operator === "after" ? 1 : -1) : NO_FILTER_SEED;
     }
@@ -124,8 +120,7 @@ function filterSeedValue(prop: DbProperty, filter: ViewFilter): unknown | typeof
     return ids.length ? ids : NO_FILTER_SEED;
   }
 
-  // A view kept to someone, "me" among them, makes its pages theirs, as
-  // Notion's does (seen 2026-10-15).
+  // A view kept to someone, "me" among them, makes its pages theirs.
   if (prop.type === "person") {
     if (filter.operator !== "contains" && filter.operator !== "equals") return NO_FILTER_SEED;
     const ids = optionIds(filter.value);
@@ -207,8 +202,7 @@ export function viewFilterSeedValues(
   }
 
   // The filters the view shows its rows by, the filter bar's among them, as
-  // its query reads them (2026-10-30: the bar's were left out, so a row made
-  // under them took no value and left the view while its title was typed).
+  // its query reads them.
   const group = effectiveFilterGroup(view.config, byId, bounds);
   if (group) collectGroup(group);
 

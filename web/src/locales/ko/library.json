@@ -160,6 +160,7 @@
     "empty": "볼 수 있는 페이지에 문서 파일이 없습니다.",
     "noMatch": "찾는 문서가 없습니다.",
     "loadFailed": "문서를 불러오지 못했습니다.",
+    "loading": "문서를 불러오는 중…",
     "open": "{{name}} 열기",
     "newDocument": "새 문서",
     "where": "위치",

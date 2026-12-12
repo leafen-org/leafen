@@ -4,25 +4,23 @@ import { commentBlockElement, commentDrawnBox, commentWordsHolder, inCommentWord
 import type { CommentTextPlace } from "./commentQuotePlaces";
 import { pendingCommentBox } from "./pendingCommentMark";
 
-// A block's card: its width — a new comment's field alone is narrower — as
-// Notion's 480 and 470 (seen 2026-10-08, 2026-11-06 and 2026-11-09).
+// A block's card: its width — a new comment's field alone is narrower:
+// 480 and 470.
 export const ANCHORED_WIDTH = 480;
 export const ANCHORED_COMPOSER_WIDTH = 470;
 // How far it keeps from the window's sides, and how much room it leaves
-// under itself to stand below what it was opened from, as Notion's (seen
-// 2026-11-09 at 1054×715: 12px off the right side; under the words while
-// 8px stays below the card, over them with 7).
+// under itself to stand below what it was opened from.
 const SIDE_EDGE = 12;
 const END_EDGE = 8;
 // A new comment's field stands 4px under one block's chosen words and 7px
-// under the last line of words chosen across blocks, as Notion's 18px-high
-// words (seen 2026-11-09); Leafen draws the same words 20px high, 1px lower.
+// under the last line of words chosen across blocks, for 18px-high words;
+// Leafen draws the same words 20px high, 1px lower.
 const UNDER_WORDS = 3;
 const UNDER_ACROSS = 6;
 // How far a card under or over a block drawing a box keeps off the box (commentDrawnBox).
 const BOX_GAP = 4;
-// Where the comment count Notion puts by a block's first line ends, past the
-// block's right edge (seen 2026-11-09: "💬 1" to 977 by a block to 943).
+// Where the comment count put by a block's first line ends, past the
+// block's right edge.
 const COUNT_MARK_END = 34;
 
 /**
@@ -63,11 +61,8 @@ const wordsPlace = (words: DOMRect, rowTop: number): WordsPlace =>
 /**
  * Notes where a discussion's words in its block stand now: a card under them
  * that stays once they are all taken out stays there — the same place across
- * the window, following the block up and down — as Notion's card, open when
- * its words were deleted, stays where they stood (seen 2026-12-02 in Chrome at 1440 in
- * two tabs at different times: centred on the words as the card opened, 4px
- * under them, though the text moved back to the page's middle as the margin
- * emptied).
+ * the window, following the block up and down, open when
+ * its words were deleted, stays where they stood.
  */
 export function noteDiscussionWordsPlace(threadId: string, blockId: string) {
   const words = pressedWordsBox(blockId, [threadId]), row = anchoredRow(blockId);
@@ -75,11 +70,10 @@ export function noteDiscussionWordsPlace(threadId: string, blockId: string) {
 }
 
 /**
- * What a new comment's field stands under, as Notion's (seen 2026-11-09, 1054
- * wide): one block's chosen words, centred on them; words chosen across
- * blocks, centred on the box Notion takes round the whole choice — from its
+ * What a new comment's field stands under: one block's chosen words, centred on them; words chosen across
+ * blocks, centred on the box round the whole choice — from its
  * leftmost line, or the left of a block chosen whole between the first and
- * the last, to the end of the count Notion puts by the first block at once —
+ * the last, to the end of the count put by the first block at once —
  * so the field stands right of the words' middle, the same however they
  * were chosen.
  */
@@ -98,18 +92,16 @@ function newCommentPlace(places: readonly CommentTextPlace[]): { centre: number;
 }
 
 /**
- * Where a block's card stands, as Notion's (seen 2026-11-09, 1054×715):
+ * Where a block's card stands:
  * opened from text a discussion was left on, centred on that discussion's
  * words in the block pressed — all their lines, its caption's words in a
  * caption, the pressed block's words of one running across blocks — 4px
  * off their underline; opened from the block's side mark, its reactions
  * or an address, centred on the block, just under it; for a new
  * comment, under the selected text (newCommentPlace). It is kept inside the window,
- * centred even where that puts it over the sidebar (Notion's x 152 under a
- * line's first word); it stands below while the card as it is leaves 8px
- * under it, else above while it fits there, else — a picture taller than
- * the window — over the block, 8px off the window's bottom (Notion's at
- * 560–707 over a 608px picture). It follows the words or the block
+ * centred even where that puts it over the sidebar; no taller than half the window, it stands below while the card
+ * leaves 8px under it, else above while it fits there, else on the roomier side, else — a picture taller than
+ * the window — over the block, 8px off the window's bottom. It follows the words or the block
  * wherever they move — once the words it was opened from are all taken
  * out, where they stood as it opened (noteDiscussionWordsPlace); a row's
  * card follows the row or card it was opened from.
@@ -136,7 +128,7 @@ export function useAnchoredPlace(blockId: string | null | undefined, quoting: bo
     let frame = 0;
     let last = "";
     let noted = false;
-    // A block's card overlaps a line of words 2px, as Notion's: 3px off the
+    // A block's card overlaps a line of words 2px: 3px off the
     // line, which lies 5px inside its block; a row's keeps 2px off the row.
     // One by a block drawing a box keeps 4px off the box (commentDrawnBox).
     const lineGap = element ? 2 : 3;
@@ -173,9 +165,16 @@ export function useAnchoredPlace(blockId: string | null | undefined, quoting: bo
       const below = window.innerHeight - END_EDGE - anchor.under;
       const above = anchor.over - END_EDGE;
       const room = window.innerHeight - 2 * END_EDGE;
-      setPlace(height <= below ? { left, width, top: anchor.under, maxHeight: below }
-        : height <= above ? { left, width, bottom: window.innerHeight - anchor.over, maxHeight: above }
-        : { left, width, top: Math.max(END_EDGE, Math.min(anchor.under, END_EDGE + room - height)), maxHeight: room });
+      // No taller than half the window, its threads scrolling inside past that,
+      // it stands under or over what it was opened from rather than over it;
+      // with room for that on neither side, on the roomier one, scrolling in
+      // what is there — unless that is under a quarter of the window.
+      const most = window.innerHeight / 2, shown = Math.min(height, most);
+      const under = { left, width, top: anchor.under }, over = { left, width, bottom: window.innerHeight - anchor.over };
+      setPlace(shown <= below ? { ...under, maxHeight: Math.min(below, most) }
+        : shown <= above ? { ...over, maxHeight: Math.min(above, most) }
+        : Math.max(below, above) >= most / 2 ? (below >= above ? { ...under, maxHeight: below } : { ...over, maxHeight: above })
+        : { left, width, top: Math.max(END_EDGE, Math.min(anchor.under, END_EDGE + room - shown)), maxHeight: Math.min(room, most) });
     }
     measure();
     return () => window.cancelAnimationFrame(frame);

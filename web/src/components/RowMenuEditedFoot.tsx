@@ -19,7 +19,7 @@ import activityStyles from "./RowMenuEditedFoot.module.css";
 /**
  * Who edited last in a menu's foot: their face and name, and for an edit
  * through a connection its 12px mark tucked 4px behind the face and "〈사람〉
- * 〈연결〉와(과)" — Notion's page, sidebar row and block menus (seen 2026-11-09).
+ * 〈연결〉와(과)" — the page, sidebar row and block menus.
  * Unless `bot` says so, the face is a connection's when the people directory
  * names the editor as one (an app's own account among them).
  */
@@ -39,19 +39,18 @@ export function EditedByLine({ className, userId, name, bot, via, data }: {
 }
 
 /**
- * A person's name in a menu's foot, as a link to their profile — Notion's
- * page "⋯" and block "⋮⋮" feet (seen 2026-11-26 in Chrome 1440, two tabs,
- * no script before the keys): grey as the foot, the text's own color under
+ * A person's name in a menu's foot, as a link to their profile — the
+ * page "⋯" and block "⋮⋮" feet: grey as the foot, the text's own color under
  * the pointer and in the keys' ring; pressed, their profile opens in a new
  * tab and the menu stays; Enter on it opens nothing. It is a stop of the
  * menu's Tab round (menuTabStops.ts): Tab from the search reaches it and
  * the next Tab goes back. A connection, an app's account, someone invited
  * or deactivated, or a workspace without profiles (openPersonProfile) has
- * no profile to open: their name stays words, as Notion's connection's.
+ * no profile to open: their name stays words.
  * The activity panel beside the foot names its people so too
  * (FootActivityPanel), out of the menu's Tab round (`menuStop` false): its
  * Tab goes from the field to the foot's name and back, the panel's passed
- * over (seen 2026-11-26).
+ * over.
  */
 function EditorName({ userId, name, menuStop = true }: { userId: string | null; name: string; menuStop?: boolean }) {
   const profiles = usePeopleProfileSettings();
@@ -73,28 +72,26 @@ function EditorName({ userId, name, menuStop = true }: { userId: string | null; 
 }
 
 /**
- * The foot of a sidebar row's "…" menu, as Notion's (seen 2026-10-03 and
- * 2026-10-04): under a line, who edited the page last and when ("오늘 오전
- * 12:07"). A page's own "…" menu puts its word count above ("0개의 단어", seen
- * 2026-10-07); the library's puts its words and characters below.
+ * The foot of a sidebar row's "…" menu: under a line, who edited the page last and when ("오늘 오전
+ * 12:07"). A page's own "…" menu puts its word count above ("0개의 단어");
+ * the library's puts its words and characters below.
  */
 export function RowMenuEditedFoot({ name, editorId, via, at, marker, words, counts, activity }: {
   name: string;
   /**
-   * Who edited last, for a page's own "…" menu and a sidebar row's: Notion's
+   * Who edited last, for a page's own "…" menu and a sidebar row's: the
    * foot there names them on a line of their own under "Last edited", with
-   * their face (seen 2026-10-19 and 2026-10-20); the label stays in Korean on
+   * their face; the label stays in Korean on
    * Korean screens.
    */
   editorId?: string | null;
   /**
-   * The connection the last edit came through, beside the editor as Notion's
-   * (usePageLastEditVia); an integration's names the edit alone, as Notion's
-   * foot and activity name an integration's (seen 2026-11-05).
+   * The connection the last edit came through, beside the editor
+   * (usePageLastEditVia); an integration's names the edit alone.
    */
   via?: PageLastEditVia;
   at?: string | null;
-  /** The page's word count line, last, for the page's own menu (seen 2026-10-17). */
+  /** The page's word count line, last, for the page's own menu. */
   words?: string;
   /** The page's words and characters, last, for the library's menu. */
   counts?: string;
@@ -114,9 +111,7 @@ export function RowMenuEditedFoot({ name, editorId, via, at, marker, words, coun
   const shown = usePageActivityShown() ? activity : undefined;
   const { open, pointed } = useFootActivityHover(Boolean(shown));
   const time = at ? Date.parse(at) : Number.NaN;
-  // Its time, words and characters in the language's own digits, as Notion's
-  // foot writes them (Arabic "اليوم الساعة ٩:٤٥ ص", "٢٣ من الكلمات", seen
-  // 2026-11-19); the activity beside it keeps its "… ago" times.
+  // Its time, words and characters in the language's own digits; the activity beside it keeps its "… ago" times.
   const when = Number.isNaN(time) ? "" : menuFootEditedTime(time);
   if (!name && !when && !words && !counts) return null;
   const integration = via?.integration ? via.name : "";
@@ -163,10 +158,9 @@ export function footActivityRows(labels: { /** "편집자:" */ editor: string; /
   ];
 }
 
-// Notion's panel comes a quarter of a second after the pointer comes to the
+// The panel comes a quarter of a second after the pointer comes to the
 // foot and goes half a second after the pointer has left the foot and the
-// panel both (seen 2026-11-26 in Chrome 1440, dpr 1, two tabs: in 259 ms
-// twice, out 535–544 ms four times, drawn and gone at once with nothing faded).
+// panel both.
 const ACTIVITY_SHOW_MS = 250;
 const ACTIVITY_HIDE_MS = 500;
 
@@ -176,7 +170,7 @@ export type FootActivityRow = { key: string; label: string; person: EditedFootPe
 /**
  * Whether the pointer rests on a menu's foot or on its activity panel: each
  * passes `pointed` the pointer coming and going, so the way from the foot
- * into the panel keeps it, as Notion's (seen 2026-11-26).
+ * into the panel keeps it.
  */
 export function useFootActivityHover(enabled: boolean) {
   const [shown, setShown] = useState(false);
@@ -196,12 +190,9 @@ export function useFootActivityHover(enabled: boolean) {
 
 /**
  * The "활동" panel beside a menu while the pointer rests on its foot, as
- * Notion's page "⋯", sidebar row and row page menus show it (seen
- * 2026-10-20) and its block "⋮⋮" menu for the block (BlockMenuFooter, seen
- * 2026-11-26): "활동", then "편집자: 〈name〉" and "생성자 〈name〉" with their
+ * the page "⋯", sidebar row and row page menus show it and the block "⋮⋮" menu for the block (BlockMenuFooter): "활동", then "편집자: 〈name〉" and "생성자 〈name〉" with their
  * faces and how long ago, 6px beside the menu on the side with room, centred
- * on the foot. It is a card the pointer may go into (seen 2026-11-26 in
- * Chrome 1440, two tabs, judged after each action with a letter typed): a
+ * on the foot. It is a card the pointer may go into: a
  * person's name in it is the same link to their profile as the foot's
  * (EditorName), a connection's words; a press on it leaves the menu open,
  * the focus going to the page's body; it takes no key — Escape closes the
@@ -217,8 +208,7 @@ export function FootActivityPanel({ foot, head, rows, pointed, under = false }: 
   /**
    * Under what it tells of — the bar's edited time (TopBarEditedTime) — 6px
    * below it from its start, moved in to keep 12px from the window's edge
-   * (POPOVER_MARGIN), as Notion's (seen 2026-11-28 at 1440: the time's left
-   * 1206.5, 1194.4 and 1154.5 drew the card's at 1127.5, 1128.4 and 1127.5).
+   * (POPOVER_MARGIN).
    */
   under?: boolean;
 }) {
@@ -229,7 +219,7 @@ export function FootActivityPanel({ foot, head, rows, pointed, under = false }: 
     const at = foot.current?.getBoundingClientRect();
     const menu = (foot.current?.parentElement ?? foot.current)?.getBoundingClientRect();
     const top = at?.top ?? 0, bottom = at?.bottom ?? 0;
-    // At once, with nothing faded or grown, as Notion's (seen 2026-11-26).
+    // At once, with nothing faded or grown.
     return placeBeside({ top, bottom, left: menu?.left ?? 0, right: menu?.right ?? 0 }, size, viewport,
       { gap: 6, offsetTop: (bottom - top - size.height) / 2, appear: "none" });
   }, [], undefined, { kind: "hovercard" });

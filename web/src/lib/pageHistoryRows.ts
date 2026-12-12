@@ -7,8 +7,7 @@ import type { PageHistoryBlock } from "@/pageHistoryWire.generated";
 
 /**
  * A block that shows only as what it holds: columns, and a synced block's
- * own content, which Notion's preview shows as its blocks with no line of
- * its own (seen 2026-10-01).
+ * own content, which the preview shows as its blocks with no line of its own.
  */
 function holdsOnly(block: PageHistoryBlock) {
   return columnsOnly(block) || (block.type === "synced_block" && !block.content.syncedBlockId && !block.content.sourceId);
@@ -53,9 +52,8 @@ export function pageHistoryPreviewRows(blocks: PageHistoryBlock[], holds = holds
 
 /**
  * A version's rows with the blocks it deleted from the entry before it kept
- * where they stood, as Notion's version preview keeps them under "콘텐츠를
- * 삭제함" (seen 2026-10-01; in its place after the line before it, seen
- * 2026-11-16). Only when both versions' blocks are whole can a block missing
+ * where they stood, under "콘텐츠를 삭제함", in its place after the line
+ * before it. Only when both versions' blocks are whole can a block missing
  * from this one be told deleted. A deleted row follows the row it followed in
  * the version before — the last one this version kept before it, with those
  * deleted beside it in their order — not its position: a version's positions
@@ -87,7 +85,7 @@ export function pageHistoryPreviewRowGroups<Row extends PageHistoryPreviewRow>(r
   const groups: Array<{ removed: false; row: Row } | { removed: true; rows: Row[] }> = [];
   for (const row of rows) {
     const last = groups.at(-1);
-    // An empty line taken out shows nothing, as Notion's preview: no empty
+    // An empty line taken out shows nothing: no empty
     // "콘텐츠를 삭제함" box for a version that only took blank lines out.
     if (row.removed && row.block.type === "paragraph" && !row.block.plainText.trim()) continue;
     if (row.removed && last?.removed) last.rows.push(row);
@@ -101,8 +99,8 @@ export function pageHistoryPreviewRowGroups<Row extends PageHistoryPreviewRow>(r
 export type PageHistoryPreviewItem = PageHistoryPreviewRow & { inside?: PageHistoryPreviewRow[] };
 
 /**
- * The rows with each callout holding the rows under it, as Notion's preview
- * draws a callout's lines in its box (seen 2026-11-07); a deleted callout
+ * The rows with each callout holding the rows under it, so the preview draws
+ * a callout's lines in its box; a deleted callout
  * keeps only its deleted lines.
  */
 export function pageHistoryPreviewCallouts(rows: readonly PageHistoryPreviewRow[]): PageHistoryPreviewItem[] {

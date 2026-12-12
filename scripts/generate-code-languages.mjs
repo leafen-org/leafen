@@ -6,8 +6,8 @@ import { gofmt } from './gofmt.mjs'
 
 // The code block languages and the names a fence or code element may give
 // them, for the editor and the server alike (contracts/code-languages.json):
-// also the name an HTML export marks each with, Prism's, as Notion's HTML
-// export does (seen 2026-11-14: "javascript" as "jsx", "c++" as "cpp"; its
+// also the name an HTML export marks each with, Prism's, as the
+// Notion-format HTML export marks it ("javascript" as "jsx", "c++" as "cpp"; its
 // own name where none is listed), and the ones it marks with none, as plain
 // text ("ascii art").
 

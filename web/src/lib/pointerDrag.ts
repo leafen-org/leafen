@@ -31,8 +31,8 @@ let following = false;
  * as the rows of a list do (dragReorderPointer), and a finger's drag stays
  * the browser's own (Pragmatic drag and drop, which also owns any drag from
  * elsewhere: a page's blocks, files). The browser's drop was lost at times in
- * WebKit, the desktop app's window — let go quickly (seen 2026-11-12) or after
- * the pointer rested still a moment (seen 2026-11-16) — and what was dragged
+ * WebKit, the desktop app's window — let go quickly or after
+ * the pointer rested still a moment — and what was dragged
  * went back. Takes Pragmatic's own arguments; the source and the drop targets
  * hear the same events with the same payloads (no drag preview: a copy of the
  * element goes with the pointer, see-through, dragReorderLine's carriedCopy;
@@ -236,9 +236,8 @@ const LONGEST_FRAME = 50;
 /**
  * Near the edge of what scrolls under the pointer (under an open menu, the
  * page under its backdrop, underDrag), it scrolls, along either axis, at the
- * speed Notion's sidebar and page scroll under a drag (edgeScrollSpeed —
- * measured along their height; across, the board's columns, not measured
- * against Notion), as the browser scrolled under its own drag. `moved` hears each step.
+ * sidebar's and page's speed under a drag (edgeScrollSpeed — across too, the
+ * board's columns), as the browser scrolled under its own drag. `moved` hears each step.
  */
 function edgeScroll(at: () => Input, moved: () => void) {
   let frame = 0, last = 0;

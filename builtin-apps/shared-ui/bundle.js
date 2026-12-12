@@ -105,8 +105,8 @@ export function isPicture(name, contentType = fileType(name)) {
   return IMAGE_TYPES.has(contentType);
 }
 
-// A code block's language is one of the names Leafen's code block offers
-// (Notion's); the migration leaves out a code block with any other.
+// A code block's language is one of the names Leafen's code block offers;
+// the migration leaves out a code block with any other.
 const CODE_LANGUAGES = new Set(["abap", "arduino", "bash", "basic", "c", "clojure", "coffeescript", "c++", "c#", "css", "dart", "diff",
   "docker", "elixir", "elm", "erlang", "flow", "fortran", "f#", "gherkin", "glsl", "go", "graphql", "groovy", "haskell", "html", "java",
   "javascript", "json", "julia", "kotlin", "latex", "less", "lisp", "livescript", "lua", "makefile", "markdown", "markup", "matlab",

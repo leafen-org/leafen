@@ -47,7 +47,9 @@
     "remove": "ہٹائیں",
     "clearChosen": "صاف کریں",
     "noPages": "کوئی نتیجہ نہیں",
-    "unchoose": "{{name}} کو ہٹائیں"
+    "unchoose": "{{name}} کو ہٹائیں",
+    "sheet": "فلٹرز",
+    "sortBy": "ترتیب دیں"
   },
   "date": {
     "today": "آج",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "نئے ٹیب میں کھولیں",
-    "copyLink": "لنک کاپی کریں",
     "commandSearch": "کمانڈ تلاش",
     "commandSearchEdit": "شارٹ کٹ میں ترمیم کے لیے کلک کریں",
     "commandSearchTipHeader": "کہیں بھی تلاش کریں",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "کوئی نتیجہ نہیں",
-    "inTrash": "کچھ نتائج حذف شدہ صفحات میں ہو سکتے ہیں",
+    "inTrash": "حذف شدہ صفحات میں وہ ہو سکتا ہے جو آپ تلاش کر رہے ہیں۔",
     "searchTrash": "حذف شدہ صفحات تلاش کریں"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "ڈیٹا بیس",
     "databasePage": "ڈیٹا بیس"
   },
-  "copiedResultLink": "نتیجے کا لنک کلپ بورڈ پر کاپی ہو گیا",
-  "newTab": {
-    "placeholder": "نئے ٹیب میں کھولیں…",
-    "newPage": "نیا صفحہ",
-    "card": {
-      "badge": "ترتیبات",
-      "breadcrumb": "Leafen / نیا صفحہ بنائیں",
-      "title": "نیا صفحہ بنائیں",
-      "description": "نیا Leafen صفحہ بنائیں"
-    }
-  }
+  "moreFiles_one": "اور {{count}} مزید",
+  "moreFiles_other": "اور {{count}} مزید"
 }

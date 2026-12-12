@@ -29,6 +29,7 @@
   "saved": "Il proxy è salvato e in uso",
   "loading": "Caricamento del proxy di rete in corso…",
   "managedByApp": "Questo server è quello dell'app desktop: il suo proxy si imposta nelle impostazioni dell'app, Account server → Proxy di rete.",
+  "phoneServer": "Questo server è il Leafen del telefono: si connette direttamente all'esterno, senza proxy.",
   "readFailed": "Impossibile leggere il proxy di rete",
   "saveFailed": "Impossibile salvare il proxy di rete"
 }

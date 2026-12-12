@@ -6,6 +6,7 @@
   "preview": "Preview:",
   "previewSearch": "Search",
   "pickPreview": "Select page",
+  "previewSheetTitle": "Preview a page’s formula result",
   "noRows": "No pages to preview",
   "syntaxCheck": "Syntax validation",
   "valid": "Valid",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” is not a calendar {{name}}() knows. Leafen has: {{calendars}}.",
     "numberFormat": "Invalid number format “{{format}}”.",
     "unsafePattern": "Regular expressions can’t repeat a group that already repeats, such as (a+)+.",
-    "libraryCall": "{{name}}() could not run."
+    "libraryCall": "{{name}}() could not run.",
+    "cycle": "This formula ends up reading itself, so it can’t work out a value."
   },
   "operators": {
     "plus": "Adds two values together.",

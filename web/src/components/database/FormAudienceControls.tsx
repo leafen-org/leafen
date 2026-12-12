@@ -7,8 +7,8 @@ import type { FormAudience } from "@/lib/types";
 import { submitterAccessLabels } from "./FormShareMenu";
 import styles from "./FormView.module.css";
 
-// A form never set up is open to the workspace's members, as Notion's new
-// form is (seen 2026-11-02); one that was closed stays closed.
+// A form never set up is open to the workspace's members; one that was
+// closed stays closed.
 export function audienceForView(view: GraphView): FormAudience {
   const audience = view.config.leafenFormAudience;
   if (audience === "workspace" || audience === "web") return audience;

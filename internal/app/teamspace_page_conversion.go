@@ -16,10 +16,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A teamspace's page becomes a teamspace of its own, as Notion's sidebar
-// "⋯ › 전환 › 팀스페이스" makes one for an owner of the teamspace the page
-// is in, after asking (seen 2026-12-03 in Chrome, two tabs at two times: a
-// page at its teamspace's top, and a page under another): an invite-only
+// A teamspace's page becomes a teamspace of its own, as the sidebar's "⋯ ›
+// 전환 › 팀스페이스" makes one for an owner of the teamspace the page is in,
+// after asking, a page at its teamspace's top or under another: an invite-only
 // teamspace named as the page — "New page" in its maker's language for an
 // untitled one, which the screen names as it shows it — wearing the page's
 // icon, its name's letter where the page has none; its maker its owner, and

@@ -9,6 +9,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import i18next from "i18next";
 import { ToastStack } from "@/components/ToastStack";
@@ -19,10 +20,8 @@ import type { LiveAnnouncement, ToastAction, ToastMessage } from "./toastStackVi
 type ProductToastTone = NonNullable<ToastMessage["tone"]>;
 
 // Every toast stays five seconds unless what says it sets its own time, with
-// a button or without, an error or not, as Notion's snackbar (its web client
-// read 2026-11-16: `durationMs ?? 5e3` for the one shown, 360 of 371 callers
-// leaving it; seen the same day, "링크가 복사되었지만…" with its button gone
-// after 5.27 s, and a failure snackbar after 5.27 s).
+// a button or without, an error or not: long enough to read a line and press
+// its button, short enough not to stand in the way.
 const TOAST_LIFETIME_MS = 5_000;
 
 type ProductToastContextValue = {
@@ -34,8 +33,8 @@ type ProductToastContextValue = {
   dismissMessage: (message: string) => void;
   /** Takes away the failures still showing, as when the sign-in they came from ends. */
   dismissErrors: () => void;
-  /** Says a message to a screen reader only, nothing drawn, as Notion's
-   * "1개 블록 삭제됨" when blocks go (seen 2026-11-08). */
+  /** Says a message to a screen reader only, nothing drawn ("1개 블록 삭제됨"
+   * when blocks go). */
   announce: (message: string) => void;
 };
 
@@ -43,9 +42,23 @@ type ProductToastContextValue = {
 const ANNOUNCEMENT_KEPT_MS = 7000;
 
 const ProductToastContext = createContext<ProductToastContextValue | null>(null);
-// The stack the app has mounted, for what is drawn outside the app's tree
-// (the Mac app's right-press menu, components/desktop/DesktopTextMenu.tsx).
+// The stack the app has mounted, for what is drawn outside the app's tree.
 let mountedStack: ProductToastContextValue | null = null;
+
+// The messages the mounted stack shows now, for what stands in for one put
+// away (useToastMessageShown).
+let shownMessages = new Set<string>();
+const shownListeners = new Set<() => void>();
+
+function subscribeShown(listener: () => void) {
+  shownListeners.add(listener);
+  return () => { shownListeners.delete(listener); };
+}
+
+/** Whether a toast shows this message now: what stands in for it while it is closed asks so. */
+export function useToastMessageShown(message: string) {
+  return useSyncExternalStore(subscribeShown, () => shownMessages.has(message), () => false);
+}
 
 export function ProductToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -77,7 +90,7 @@ export function ProductToastProvider({ children }: { children: ReactNode }) {
   }, [dismissToast]);
 
   // A toast under the pointer or holding focus waits for it to leave, then
-  // starts its whole time again, as Notion's.
+  // starts its whole time again, so it isn't gone while being read.
   const holdToast = useCallback((id: string, held: boolean) => {
     const lifetime = timed.current.get(id);
     if (lifetime === undefined) return;
@@ -157,6 +170,17 @@ export function ProductToastProvider({ children }: { children: ReactNode }) {
   useEffect(() => () => {
     for (const timer of dismissalTimers.current.values()) clearTimeout(timer);
     dismissalTimers.current.clear();
+  }, []);
+
+  useEffect(() => {
+    const next = new Set(toasts.map((toast) => toast.message));
+    if (next.size === shownMessages.size && [...next].every((message) => shownMessages.has(message))) return;
+    shownMessages = next;
+    for (const listener of shownListeners) listener();
+  }, [toasts]);
+  useEffect(() => () => {
+    shownMessages = new Set();
+    for (const listener of shownListeners) listener();
   }, []);
 
   const value = useMemo(() => ({ announce, dismissErrors, dismissMessage, dismissToast, notify }), [announce, dismissErrors, dismissMessage, dismissToast, notify]);

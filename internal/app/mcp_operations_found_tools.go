@@ -21,12 +21,21 @@ import (
 type mcpOperationsToolsKey struct{}
 
 // mcpOperationsWithTools answers leafen_operations with the connection's
-// tools at hand: every tool its list may call that does something,
-// leafen_operations and leafen_call aside.
+// tools at hand.
 func mcpOperationsWithTools(ctx context.Context, next mcp.MethodHandler, call *mcp.CallToolRequest) (mcp.Result, error) {
-	listed, err := next(ctx, "tools/list", &mcp.ListToolsRequest{Session: call.Session, Params: &mcp.ListToolsParams{}, Extra: call.Extra})
+	tools, err := mcpConnectionTools(ctx, next, call)
 	if err != nil {
 		return next(ctx, "tools/call", call)
+	}
+	return next(context.WithValue(ctx, mcpOperationsToolsKey{}, tools), "tools/call", call)
+}
+
+// mcpConnectionTools are every tool the connection's list may call that does
+// something, leafen_operations and leafen_call aside.
+func mcpConnectionTools(ctx context.Context, next mcp.MethodHandler, call *mcp.CallToolRequest) ([]nativeOperationTool, error) {
+	listed, err := next(ctx, "tools/list", &mcp.ListToolsRequest{Session: call.Session, Params: &mcp.ListToolsParams{}, Extra: call.Extra})
+	if err != nil {
+		return nil, err
 	}
 	tools := []nativeOperationTool{}
 	if typed, ok := listed.(*mcp.ListToolsResult); ok {
@@ -40,7 +49,7 @@ func mcpOperationsWithTools(ctx context.Context, next mcp.MethodHandler, call *m
 				readOnly: tool.Annotations != nil && tool.Annotations.ReadOnlyHint, inputSchema: tool.InputSchema})
 		}
 	}
-	return next(context.WithValue(ctx, mcpOperationsToolsKey{}, slices.Clip(tools)), "tools/call", call)
+	return slices.Clip(tools), nil
 }
 
 // mcpOperationsToolsOf are the tools mcpOperationsWithTools put at hand.

@@ -13,8 +13,7 @@ func recordWorkspaceDatabaseActivities(app core.App, page *core.Record, version 
 	before map[string]pageHistoryDatabaseState, after pageHistoryDatabaseChanges, restored map[string]bool, jobID, wikiHome string) error {
 	// Lines of one time list as written, the last first (workspaceActivityOrder):
 	// a database's own line, then its properties' and its views', each in
-	// its order — a new database's "보기", "속성", "컬렉션" from the top, as
-	// Notion's.
+	// its order — a new database's "보기", "속성", "컬렉션" from the top.
 	for _, sourceID := range slices.Sorted(maps.Keys(after)) {
 		now := after[sourceID]
 		was := before[sourceID]
@@ -103,8 +102,8 @@ func recordWorkspaceDatabaseActivities(app core.App, page *core.Record, version 
 			}
 		}
 		// A wiki's Home, made with its database, is the first of the wiki's
-		// views in its updates, as Notion's ("〈wiki〉에서 홈 보기를
-		// 생성했습니다" under its other views, seen 2026-11-17 at 1416): no view
+		// views in its updates ("〈wiki〉에서 홈 보기를 생성했습니다" under its other
+		// views): no view
 		// of the database, it is named in the reader's language by its kind.
 		if sourceID == wikiHome {
 			if err := write("view", wikiHomeViewID, "create", "", "", wikiHomeViewKind); err != nil {
@@ -159,17 +158,16 @@ func workspaceActivityEqual(before, after any) bool {
 // which a row made, moved, copied or removed in the view changes. It is no
 // edit of the view's settings: not in the workspace's updates
 // (workspaceActivitySameView) nor in a view.updated event
-// (databaseViewChangedFields), as Notion's view keeps the page order apart
-// from the name, filter, sorts and configuration its API and events name
-// (seen 2026-11-13: a row dragged or added in Notion's table moved the view's
-// last_edited_time while its API object stayed the same).
+// (databaseViewChangedFields): the page order is kept apart from the name,
+// filter, sorts and configuration the API and events name, a row dragged
+// or added moving the view's last_edited_time alone.
 const databaseViewRowOrderKey = "rowOrder"
 
 // workspaceActivitySameView tells whether a view changed only where its rows
 // stand: the view's own order of rows (`rowOrder`) changes as rows are made,
-// moved, copied or removed in it, and Notion's updates list those as the
-// rows' own lines, never as an edit of the view (seen 2026-11-13: a row made
-// in a table or a card made on a board is the row's creation alone). Its
+// moved, copied or removed in it, and the updates list those as the rows'
+// own lines, never as an edit of the view (a row made in a table or a card
+// made on a board is the row's creation alone). Its
 // settings — filters, sorts, columns, layout — still count. The page's
 // history keeps the order (pageHistoryDatabaseView), so restoring a version
 // still puts its rows back where they stood.

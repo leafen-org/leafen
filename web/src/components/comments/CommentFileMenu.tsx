@@ -22,9 +22,8 @@ export function downloadCommentFile(url: string, name: string) {
 }
 
 /**
- * The "⋯" menu of one of a comment's files, a chip's or a picture's, as
- * Notion's (a file's seen 2026-11-06, a picture's 2026-12-02 in Chrome at
- * 1440, the margin's card and a page's comment): its kind's name ("파일",
+ * The "⋯" menu of one of a comment's files, a chip's or a picture's: its
+ * kind's name ("파일",
  * "이미지"), then 삭제 in the menu's own color with "Del" for the comment's
  * writer, 원본 보기 and 다운로드 with their marks, and under a line who put it
  * there and when. It opens where it was pressed; from the keyboard, under

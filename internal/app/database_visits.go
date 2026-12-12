@@ -11,25 +11,22 @@ import (
 )
 
 // A database held in a page's body that its reader opens alone, as its own
-// page, is a visit of theirs too, apart from the page holding it, as
-// Notion's: its "전체 페이지로 열기" puts the database among the reader's
-// recent pages and its search window leads it by its name thereafter, where
-// opening only the page holding it does neither (seen 2026-12-08 in Chrome,
-// two tabs at different times: "qzxtrom", one source, led after it was
-// opened alone and not before; an untitled one of "qzxmsa" and "qzxmsb" so
-// too, by its sources' rows; "qzxpelk", its page opened only, never). The
+// page, is a visit of theirs too, apart from the page holding it: its
+// "전체 페이지로 열기" puts the database among the reader's recent pages
+// and the search window leads it by its name thereafter — an untitled one
+// by its sources' rows — where opening only the page holding it does
+// neither. The
 // visits a database's page list reads (readPageVisitsRoute) carry them
 // apart, by its name, its first source's icon and its sources as a search
 // result names them (workspaceSearchDatabaseOf), for the lists that read
-// them as Notion's search window does (searchVisits.ts); the other lists of
+// them as the search window does (searchVisits.ts); the other lists of
 // visits read pages alone. Kept the newest pageVisitsKept per person, while
 // the database is in its page and out of the trash, for whoever may read it.
 
 // inlineDatabaseVisitHolder is the page holding a database an ID opens alone:
 // one in a page's body — of its own sources' or a linked view of another's,
-// which Notion's recent pages and library list once opened alone too (seen
-// 2026-12-08 in Chrome, two tabs at different times) — not a full-page
-// database's own; none for any other ID.
+// which the recent pages and library list once opened alone too — not a
+// full-page database's own; none for any other ID.
 func inlineDatabaseVisitHolder(app core.App, id string) (string, bool, error) {
 	holderID := ""
 	err := app.DB().NewQuery(`
@@ -188,16 +185,14 @@ func readDatabaseVisits(app core.App, userID, workspaceID string) ([]databaseVis
 }
 
 // libraryDatabaseVisit is what the library shows of a database a page's body
-// holds that the reader opened alone, as Notion's library "최근" lists it among
-// the pages (seen 2026-12-08 in Chrome, two tabs at different times: "qzxgivo"
-// under its page's name as its "출처", made by and last edited as its block
-// was, visited when it was opened alone): its name as read, its first
+// holds that the reader opened alone, as the library's "최근" lists it among
+// the pages — under its page's name as its "출처", made by and last edited
+// as its block was, visited when it was opened alone: its name as read, its first
 // source's icon, the page holding it, its block's maker and last edit
 // (pageBlockLastEdit, else the database's own times) and the reader's visit,
 // and whether it is a view block, which goes by "제목 없음" while it has no
-// name, as the sidebar names it (database_view_block.go; Notion's library,
-// seen 2026-12-08 in Chrome, two tabs at different times: an untitled
-// dashboard and a link still waiting for its source opened alone).
+// name, as the sidebar names it (database_view_block.go): an untitled
+// dashboard and a link still waiting for its source opened alone.
 // None for a database out of the workspace or one the reader may not read
 // (databaseVisitReadable).
 func libraryDatabaseVisit(

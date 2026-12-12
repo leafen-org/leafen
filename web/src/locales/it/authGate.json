@@ -94,7 +94,7 @@
   "setupTitle": "Ti diamo il benvenuto su Leafen",
   "setupBody": "Scegli il tuo nome e sei dentro. Dato che sei il primo, sarai tu a gestire questo Leafen.",
   "setupBodyCode": "Scegli il tuo nome, inserisci il codice di configurazione e sei dentro. Come primo arrivato, ti occupi di questo Leafen.",
-  "setupBackupsOff": "I backup programmati sono disattivati per ora: una volta dentro, attivali in Impostazioni → Server → Backup.",
+  "setupBackupsOff": "I backup pianificati sono disattivati per ora: una volta effettuato l'accesso, attivali in Amministrazione server → Backup.",
   "setupCode": "Codice di configurazione",
   "setupCodeRequired": "Inserisci il codice di configurazione.",
   "setupCta": "Continua",
@@ -108,6 +108,13 @@
   "passwordMismatch": "Le due password non coincidono.",
   "changePasswordCta": "Modifica password e continua",
   "signOutInstead": "Esci",
+  "authorizationFailed": {
+    "title": "Impossibile connettere l'app",
+    "client": "L'app non ha inviato alcun ID client o ne ha inviato uno non registrato su questo server. Avvisa lo sviluppatore dell'app.",
+    "redirect": "L'indirizzo a cui l'app ha chiesto di tornare manca o non è registrato per l'app. Avvisa lo sviluppatore dell'app.",
+    "capacity": "Al momento questo server non ha spazio per un'altra app agente. Riprova più tardi o chiedi all'amministratore del server.",
+    "cancel": "Annulla"
+  },
   "notionConsent": {
     "titlePending": "Collega un'app",
     "title": "Collega {{client}}",
@@ -198,7 +205,7 @@
     "later": "Più tardi",
     "open": "Apri"
   },
-  "serverAdminSeesAll": "Gli amministratori di questo server possono vedere tutto ciò che c'è sul server.",
+  "serverAdminSeesAll": "Gli amministratori di questo server gestiscono gli account e le modalità di accesso ed eseguono il backup dell'intero server.",
   "deviceCodeTitle": "Accedi con un codice",
   "deviceCodeHint": "Su un dispositivo connesso, scegli il nome dello spazio di lavoro nella barra laterale → Aggiungi un dispositivo per ottenere codice e QR.",
   "deviceCodeNoDevice": "Nessun dispositivo connesso?",
@@ -412,6 +419,7 @@
   "setupRestoreManual": "Il server si apre con quanto ripristinato alla prossima accensione. Chiudi il server o l'app e riaprilo. Quando sarà di nuovo attivo, questo browser entrerà come account del proprietario del server.",
   "setupRestoreManualApp": "Il server si aprirà con quanto è stato ripristinato alla prossima accensione. Chiudi l'app e riaprila. Quando sarà di nuovo attivo, questa app entrerà come account del proprietario del server.",
   "setupRestoreClosed": "Questo server è già configurato. Accedi.",
+  "setupRestoreRefusedAtStart": "Impossibile ripristinare il backup: al nuovo avvio del server, questa versione non è riuscita ad aprire i dati contenuti nel backup, quindi non è stato ripristinato nulla. Scegli un altro backup o configura questo server senza backup.",
   "setupRestoreFolderUnreadable": "Impossibile leggere la cartella. Controlla il percorso completo.",
   "setupRestoreFolderUnreadableContainer": "Impossibile leggere quella cartella. Questo server gira in un container, quindi non può leggere un percorso di questo computer. Inserisci un percorso in {{folder}}, il punto montato per i backup.",
   "setupRestoreFolderUnreadableDevice": "Impossibile leggere quella cartella. Sceglila di nuovo.",

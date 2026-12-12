@@ -4,10 +4,9 @@ import { pageLeaving } from "@/lib/pageLeaving";
 // A value typed into a field — a database cell's text, People's About — is
 // one edit, saved once: its writes are held while the typing goes on and go
 // together once it pauses for TYPING_PAUSE_MS, as one change on the server
-// that sets off a database's automations once, as Notion's does (seen
-// 2026-11-15: "Design" typed into a People row's property ran its automation
-// once; here it ran six times, a save for each letter, and an ordinary
-// table's text cell the same). The value shows as it is typed; only its save
+// that sets off a database's automations once (2026-11-15: "Design" typed
+// into a People row's property ran its automation six times, a save for
+// each letter, and an ordinary table's text cell the same). The value shows as it is typed; only its save
 // waits. What is held goes at once when the typing ends otherwise: the field
 // left (focus moving away; Enter, Escape or Tab), ⌘Z or ⌘⇧Z pressed, or the
 // page hidden or going — and any other change the same place sends takes it

@@ -6,10 +6,10 @@ import { defaultCSVNewDatabaseChoices, type CSVDateFormat, type CSVPreviewColumn
 import { CSV_MERGE_OPTION_NAME_MAX } from "./csvOptionColumns";
 
 /**
- * What a CSV column fills, as Notion's "CSV 열 설정" chooses it (seen
- * 2026-10-01): "" leaves it out, `property:<id>` fills an existing property
- * and `new:<type>` a new property of that type; a new date can name its
- * display format, `new:date:<format>`, from "날짜"'s formats (seen 2026-10-05).
+ * What a CSV column fills, as "CSV 열 설정" chooses it: "" leaves it out,
+ * `property:<id>` fills an existing property and `new:<type>` a new property
+ * of that type; a new date can name its display format, `new:date:<format>`,
+ * from "날짜"'s formats.
  */
 export type CSVMergeChoice = "" | `property:${string}` | `new:${CSVMergeNewType}` | `new:date:${CSVDateFormat}`;
 
@@ -21,7 +21,7 @@ export function csvMergeNewType(choice: CSVMergeChoice): { type: CSVMergeNewType
   return { type: rest as CSVMergeNewType };
 }
 
-/** The types a column's new property takes, as Notion's "Add new property" lists them (seen 2026-10-01). */
+/** The types a column's new property takes, as "Add new property" lists them. */
 export const CSV_MERGE_NEW_TYPES = [
   "rich_text", "number", "select", "multi_select", "status", "date", "checkbox", "url", "email", "phone", "person",
 ] as const;
@@ -29,12 +29,11 @@ export const CSV_MERGE_NEW_TYPES = [
 export type CSVMergeNewType = (typeof CSV_MERGE_NEW_TYPES)[number];
 
 /**
- * What each column fills at first, as Notion matches it: the property named
- * as its header; else, while no header names the title property, the first
- * column read as text fills the title; else a new property of the type its
- * rows read as, by the rule a new database's columns take theirs
- * (defaultCSVNewDatabaseChoices) — Notion's, seen 2026-11-16 in two tabs
- * merging into a database whose title is "이름": "Name,Count,Note" and
+ * What each column fills at first: the property named as its header; else,
+ * while no header names the title property, the first column read as text
+ * fills the title; else a new property of the type its rows read as, by the
+ * rule a new database's columns take theirs (defaultCSVNewDatabaseChoices) —
+ * merging into a database whose title is "이름", "Name,Count,Note" and
  * "Item,Score,Tagline" put Name and Item in the title and Count and Score in
  * new numbers, "Qty,Label,Extra" a new number, then Label in the title. A
  * column of names longer than a merge's new option may be is a new text
@@ -99,8 +98,8 @@ export function csvMergeColumns(
 }
 
 /**
- * The columns rows added to a database show, as Notion's preview has them
- * (seen 2026-10-01): the CSV's columns in its order, each as the property it
+ * The columns rows added to a database show in the preview: the CSV's
+ * columns in its order, each as the property it
  * fills, then the database's other properties in its own order.
  */
 export function csvMergePreviewColumns(
@@ -125,7 +124,7 @@ export function csvMergePreviewColumns(
   return [...filled, ...others];
 }
 
-/** A database's properties as "기존 속성" lists them: the title property last (seen 2026-10-01). */
+/** A database's properties as "기존 속성" lists them: the title property last. */
 export function csvMergeMenuProperties<T extends { type: string }>(properties: readonly T[]): T[] {
   return [
     ...properties.filter((property) => property.type !== "title"),
@@ -134,8 +133,8 @@ export function csvMergeMenuProperties<T extends { type: string }>(properties: r
 }
 
 /**
- * The choices with a column filling an existing property, as Notion's menu
- * takes one (seen 2026-11-13): no property is greyed out for being taken,
+ * The choices with a column filling an existing property: no property is
+ * greyed out for being taken,
  * and a column that had it fills a new property of its type instead — the
  * title's a new text property, as is one of a type no new property takes.
  */

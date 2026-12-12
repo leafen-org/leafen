@@ -3,8 +3,8 @@ import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { linkedViewDefaults, newViewDefaults } from "@/components/database/viewLayoutDefaults";
 import { fullPageDatabaseAtAddress } from "@/lib/inlineDatabaseAddress";
 
-// The linked starter's order, observed in Notion 2026-10-09. Form is a
-// source-owned view and the linked page follows the existing form policy.
+// The linked starter's order. Form is a source-owned view and the linked
+// page follows the existing form policy.
 export const DATABASE_STARTER_LINKED_TYPES: readonly GraphViewType[] = [
   "table", "board", "timeline", "calendar", "list", "gallery", "chart", "feed", "map", "dashboard",
 ];
@@ -31,8 +31,8 @@ export function leftLinkedView(view: GraphView): GraphView {
 }
 
 // The linked views this reading is making, by the page each shows on. A view
-// just linked to a source asks for its view in "새 보기" here alone and once,
-// as Notion's (seen 2026-11-09): its page opened again, read again or seen by
+// just linked to a source asks for its view in "새 보기" here alone and once:
+// its page opened again, read again or seen by
 // anyone else shows the window no more, and a view whose window went without
 // a choice as its page was left is the unnamed table it waited as.
 const making = new Map<string, { path: string } | "left">();
@@ -83,8 +83,8 @@ export function takeLeftLinkedView(viewId: string) {
  * (makingLinkedView). It is called "새 보기" there alone, unnamed as stored:
  * opened by any other reading — after a reload, in another tab or on
  * another device — it is the unnamed table it waits as, its layout's name
- * and no window, as Notion's (seen 2026-11-18 in two tabs: "새 보기" in the
- * tab whose window stands, "표" in the other; after a reload "표").
+ * and no window ("새 보기" in the tab whose window stands, "표" in the other;
+ * after a reload "표").
  */
 export function askingLinkedViewHere(view: { id?: string; config?: object }) {
   const waits = (view.config as { linkedStarterPending?: unknown } | undefined)?.linkedStarterPending === true;

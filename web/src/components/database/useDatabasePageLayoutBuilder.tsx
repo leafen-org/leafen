@@ -6,11 +6,9 @@ import type { Page } from "@/lib/types";
 import { DatabasePageLayoutBuilder, type DatabasePageLayoutBuilderProps } from "./DatabasePageLayoutBuilder";
 
 /**
- * The pages the builder's "미리보기" offers, by when they were last edited,
- * the latest first, the order given where those tie: its database's pages
- * alike whether it opened from a view or from one of them, as Notion's (seen
- * 2026-11-14: 둘째·첫·넷째·셋째 from a view showing 넷째·셋째·둘째·첫, and
- * from 셋째's own page, 셋째 chosen in its place).
+ * The pages the builder's "미리보기" offers, by when they were last edited, the
+ * latest first, the order given where those tie: its database's pages alike
+ * whether it opened from a view or from one of them.
  */
 function lastEditedFirst(pages: readonly Page[]) {
   return pages.map((page, index) => ({ page, index, edited: page.updatedAt ? Date.parse(page.updatedAt) || 0 : 0 }))
@@ -68,16 +66,14 @@ export function useDatabasePageLayoutBuilder(props: Omit<DatabasePageLayoutBuild
   if (!open || !props) return null;
   const { resolveTitle: _resolve, previewRows, onOpen: _onOpen, firstShown: _first, ...builder } = props;
   const listed = typeof previewRows === "function" ? previewRows() : previewRows;
-  // Opened from a template, the template is previewed, first in the list before its database's pages, as
-  // Notion's (seen 2026-11-16 at 1440, twice: "미리보기: 〈template〉", it ✓ over the pages by when they were edited).
+  // Opened from a template, the template is previewed, first in the list before its database's pages.
   const own = open.preview;
   const rows = own ? [own, ...lastEditedFirst(listed.filter(({ id }) => id !== own.id))] : lastEditedFirst(listed);
-  // Left — "취소" or "모든 페이지에 적용" — it goes back to the page it was opened from, a row's page or a
-  // template's, under it all along, the caret at the end of that page's title wherever it was before, once
-  // the builder is gone, as Notion's (seen 2026-11-16 at 1440: a template's, from its title and from its
-  // body, and a row's side peek; a letter typed next landed at the title's end), what is typed meanwhile
-  // waiting for it there (focusAfterPaint — called off by a key, it went nowhere, 2026-11-21). A new press
-  // first keeps its own focus. A touch screen's is not measured, and keeps the focus where the builder leaves it.
+  // Left — "취소" or "모든 페이지에 적용" — it goes back to the page it was opened from, a row's page or a template's,
+  // under it all along, the caret at the end of that page's title wherever it was before, once the builder is
+  // gone, what is typed meanwhile waiting for it there (focusAfterPaint — called off by a key, it went nowhere).
+  // A new press first keeps its own focus. A touch screen's is not measured, and keeps the focus where the
+  // builder leaves it.
   const from = open.rowId;
   const close = () => {
     setOpen(null);

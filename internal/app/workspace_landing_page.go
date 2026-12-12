@@ -9,8 +9,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A workspace's landing page, as Notion's "사용자 지정 랜딩 페이지" (seen
-// 2026-10-05): the page a person who joins the workspace opens first. The
+// A workspace's landing page ("사용자 지정 랜딩 페이지"): the page a person
+// who joins the workspace opens first. The
 // owner chooses one of the workspace's pages; a member who can't read it, or
 // who has opened pages there before, starts as usual (useStartPage).
 
@@ -47,10 +47,9 @@ func workspaceLandingPageUsable(app core.App, ownerID, workspaceID, pageID strin
 }
 
 // workspaceLandingPageOpenToNewcomers reports whether someone who joins the
-// workspace opens the page, as Notion asks of its landing page (seen
-// 2026-11-14: a private page, shared with one person or with no one, and a
-// page of a teamspace whose other members have no access are refused, as
-// some of the workspace couldn't see them; a page of
+// workspace opens the page (a private page, shared with one person or with
+// no one, and a page of a teamspace whose other members have no access are
+// refused, as some of the workspace couldn't see them; a page of
 // a default or an open teamspace is taken, whoever has joined it). Someone
 // joining is a member in no group and no teamspace of their own,
 // nothing shared with them by name: the page's teamspace gives them a role

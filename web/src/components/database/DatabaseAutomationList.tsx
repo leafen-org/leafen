@@ -3,6 +3,7 @@
 import { DatabaseAutomationReaderNote } from "./DatabaseAutomationReaderNote";
 import { DatabaseAutomationReaderPopover } from "./DatabaseAutomationReaderPopover";
 import { SwitchMark } from "@/components/Switch";
+import { GuideHeadMark } from "@/components/GuideHelp";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -18,35 +19,38 @@ import type { AutomationTriggerDraft } from "./databaseAutomationPanelModel";
 import { useDockedPanelTop } from "./useDockedPanelTop";
 import { useAutomationListPopover } from "./automationListPopover";
 import { useDatabaseOwnPage } from "./databaseFullPageLink";
+import { useSidebarLayout } from "@/components/shell/AppShell";
 import { mouseBringsTips, useTipPress } from "@/lib/tipTiming";
 import dockColumn from "./dockedPanelColumn.module.css";
 import styles from "./DatabaseAutomationList.module.css";
 
-// A moment over a card before its name and sentence show beside it, as Notion's.
+// A moment over a card before its name and sentence show beside it.
 const TIP_DELAY_MS = 500;
 
 /**
  * The automations a desktop's "⚡" opens: the list's panel, or for a reader
- * with none to read Notion's small window under the button instead
- * (DatabaseAutomationReaderPopover) — at once where the page's read counted
- * none, else once the list comes back empty.
+ * with none to read a small window under the button instead
+ * (DatabaseAutomationReaderPopover), from the view settings with a "←" back
+ * to them — at once where the page's read counted none, else once the list
+ * comes back empty.
  */
 export function DesktopAutomationList({ automationCount, ...props }: Parameters<typeof AutomationListPanel>[0] & { automationCount?: number }) {
   const none = props.readOnly && !props.error && !props.automations.length && (!props.loading || automationCount === 0);
-  return none ? <DatabaseAutomationReaderPopover onClose={props.onClose} /> : <AutomationListPanel {...props} />;
+  return none ? <DatabaseAutomationReaderPopover onClose={props.onClose} onBack={props.onBack} toolbar={props.dockRef} />
+    : <AutomationListPanel {...props} />;
 }
 
 /**
- * A database's automations on a desktop, as Notion's (seen 2026-10-25 at
- * 1280px): a 290px panel on the right where the view settings open — under a
- * database page's toolbar, the page narrowing beside it — headed "자동화"
- * (after "←" when the view settings led here) with a round "×"; a search;
+ * A database's automations on a desktop: a 290px panel on the right where
+ * the view settings open — under a database page's toolbar, the page
+ * narrowing beside it — headed "자동화"
+ * (after "←" when the view settings led here) with its "?" 4px after it,
+ * the guide's chapter on automations, and a round "×"; a search;
  * a white 10px card per automation — its marks, its name with "⏸ 중단됨"
  * when off, its sentence in two lines — with "⋯" on hover (AutomationCardMenu)
  * and its name and sentence (an invalid one's: what to fix) in a dark tip
- * beside it after a moment; and a blue "+ 새 자동화". Notion's "ⓘ" and its "트리거
- * 반복 시도 ↗" card lead to its help centre, left out; why one
- * stopped, Leafen's own, stays under its sentence.
+ * beside it after a moment; and a blue "+ 새 자동화". Why one stopped stays
+ * under its sentence.
  */
 function AutomationListPanel({ automations, loading, readOnly, busy, error, nameOf, statusOf, reasonOf, noteOf, summaryOf, triggerOf, actionsOf,
   properties, dockRef: toolbarRef, searchRef: givenSearchRef, onNew, onOpen, onToggle, onDuplicate, onDelete, onClose, onBack }: {
@@ -92,8 +96,11 @@ function AutomationListPanel({ automations, loading, readOnly, busy, error, name
   const [tip, setTip] = useState<{ automation: DatabaseAutomationDefinition; rect: DOMRect } | null>(null);
   const tipTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(tipTimer.current), []);
-  const ownPage = useDatabaseOwnPage(), dockRef = ownPage ? toolbarRef : undefined;
-  const popover = useAutomationListPopover(panelRef, ownPage ? undefined : toolbarRef);
+  // A database's own page hangs it at the page's end, but in a window narrower than a phone's it opens
+  // as the inline database's popover, as tall as its cards.
+  const ownPage = useDatabaseOwnPage(), { mobile } = useSidebarLayout(true), docked = ownPage && !mobile;
+  const dockRef = docked ? toolbarRef : undefined;
+  const popover = useAutomationListPopover(panelRef, docked ? undefined : toolbarRef);
   const { zIndex } = useOverlayLayer(true, { kind: "picker", ref: panelRef, restoreFocus: false, onEscape: onClose, onOutsidePress: popover ? onClose : undefined,
     inside: () => [toolbarRef?.current?.querySelector('[data-database-toolbar-menu="automations"]')] });
   // The page narrows beside the panel rather than going under it, as beside the view settings; a popover's stays.
@@ -108,7 +115,7 @@ function AutomationListPanel({ automations, loading, readOnly, busy, error, name
   const needle = query.trim().toLocaleLowerCase();
   const shown = automations.filter((automation) => nameOf(automation).toLocaleLowerCase().includes(needle));
   const hideTip = () => { window.clearTimeout(tipTimer.current); setTip(null); };
-  // A press takes a card's tip and its wait, as Notion's every tip goes as the mouse goes down (lib/tipTiming.ts).
+  // A press takes a card's tip and its wait, as every tip goes as the mouse goes down (lib/tipTiming.ts).
   useTipPress(true, hideTip);
   const showTip = (automation: DatabaseAutomationDefinition, card: HTMLElement) => {
     if (!mouseBringsTips()) return;
@@ -123,13 +130,16 @@ function AutomationListPanel({ automations, loading, readOnly, busy, error, name
   return createPortal(
     <aside ref={panelRef} className={popover ? `${styles.panel} ${styles.popover}` : `${styles.panel} ${dockColumn.column}`} style={style}
       role="dialog" aria-label={t("databaseView:automations")} data-desktop-automations data-popover={popover ? "true" : undefined}>
-      <header className={styles.head}>
+      <header className={styles.head} data-back={onBack ? "true" : undefined}>
         {onBack ? (
           <button type="button" className={styles.back} aria-label={t("databaseView:backToViewSettings")} onClick={onBack}>
             <ArrowLeft size="small" aria-hidden="true" />
           </button>
         ) : null}
-        <strong className={styles.title}>{t("databaseView:automations")}</strong>
+        <span className={styles.titleRow}>
+          <strong className={styles.title}>{t("databaseView:automations")}</strong>
+          <GuideHeadMark place="automations" />
+        </span>
         <button type="button" className={styles.close} aria-label={t("databaseView:closeAutomations")} onClick={onClose}>
           <X size="tiny" aria-hidden="true" />
         </button>
@@ -137,8 +147,7 @@ function AutomationListPanel({ automations, loading, readOnly, busy, error, name
       <label className={styles.search}>
         <input ref={searchRef} value={query} placeholder={t("databaseView:automationSearch")} aria-label={t("databaseView:automationSearch")}
           onChange={(event) => setQuery(event.currentTarget.value)} />
-        {/* Notion's "입력 값 지우기" here is the shared one: the field keeps the focus
-            (seen 2026-11-17 at 1440, a letter typed after the press went into the search). */}
+        {/* The "입력 값 지우기" here is the shared one: the field keeps the focus. */}
         <SearchClearButton value={query} inputRef={searchRef} onClear={() => setQuery("")} />
       </label>
       <div className={styles.list}>
@@ -202,13 +211,10 @@ function AutomationListPanel({ automations, loading, readOnly, busy, error, name
 type CardMenuItem = { key: "toggle" | "edit" | "duplicate" | "delete"; text: string };
 
 /**
- * A card's "⋯", as Notion's desktop (seen 2026-11-15 four times, Plus and
- * Business, inline and full-page databases): 180px under its button, "⚡ 사용
- * 중" with its switch lit as it opens, a line, then "삭제" — editing is the
- * card itself; an invalid one's (seen 2026-11-15 in two tabs) has no "사용 중"
- * nor line, as it cannot be turned on until fixed, but "편집", "복제" and
- * "삭제". The phone's keeps "편집" and "복제" (PhoneAutomationList), as
- * Notion's phone.
+ * A card's "⋯": 180px under its button, "⚡ 사용 중" with its switch lit as it
+ * opens, a line, then "편집", "복제" (the same automation again, on) and
+ * "삭제"; an invalid one's has no "사용 중" nor line, as it cannot be turned on
+ * until fixed. The phone's lists the same (PhoneAutomationList).
  */
 function AutomationCardMenu({ automation, name, trigger, invalid, onClose, onToggle, onEdit, onDuplicate, onDelete }: {
   automation: DatabaseAutomationDefinition;
@@ -225,10 +231,9 @@ function AutomationCardMenu({ automation, name, trigger, invalid, onClose, onTog
   const ref = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const items: CardMenuItem[] = [
-    ...(invalid ? [
-      { key: "edit" as const, text: t("databaseView:edit") },
-      { key: "duplicate" as const, text: t("databaseView:automationDuplicate") },
-    ] : [{ key: "toggle" as const, text: t("databaseView:automationInUse") }]),
+    ...(invalid ? [] : [{ key: "toggle" as const, text: t("databaseView:automationInUse") }]),
+    { key: "edit", text: t("databaseView:edit") },
+    { key: "duplicate", text: t("databaseView:automationDuplicate") },
     { key: "delete", text: t("common:actions.delete") },
   ];
   const run: Record<CardMenuItem["key"], () => void> = { toggle: onToggle, edit: onEdit, duplicate: onDuplicate, delete: onDelete };
@@ -236,7 +241,7 @@ function AutomationCardMenu({ automation, name, trigger, invalid, onClose, onTog
     returnFocusRef: { current: trigger } });
   const menu = useNativeMenu({ items, open: true, menuRef: listRef, label: t("databaseView:automationMenuFor", { name }), highlightOnOpen: true,
     keyOf: (item) => item.key, textOf: (item) => item.text,
-    // Each closes the menu first, the switch too, as Notion's (seen 2026-11-02: the card then says "중단됨").
+    // Each closes the menu first, the switch too.
     onAction: (item) => { onClose(); run[item.key](); } });
   // Under its "⋯", centred on it and kept on the screen.
   const rect = trigger.getBoundingClientRect();
@@ -251,7 +256,7 @@ function AutomationCardMenu({ automation, name, trigger, invalid, onClose, onTog
         {items.map((item) => (
           <NativeMenuItem key={item.key} state={menu.state} itemKey={item.key} className={styles.menuItem}
             role={item.key === "toggle" ? "menuitemcheckbox" : undefined} aria-checked={item.key === "toggle" ? on : undefined}
-            data-menu-rule={(item.key === "delete" && !invalid) || undefined} data-desktop-automation-action={item.key}>
+            data-menu-rule={(item.key === "edit" && !invalid) || undefined} data-desktop-automation-action={item.key}>
             {({ labelProps }) => (
               <>
                 <span className={styles.menuIcon} aria-hidden="true">{icons[item.key]}</span>
@@ -267,7 +272,7 @@ function AutomationCardMenu({ automation, name, trigger, invalid, onClose, onTog
   );
 }
 
-/** A card's name and sentence in a dark tip at its left, its top level with the card's, as Notion's. */
+/** A card's name and sentence in a dark tip at its left, its top level with the card's. */
 function AutomationCardTip({ rect, name, summary }: { rect: DOMRect; name: string; summary: string }) {
   const ref = useRef<HTMLDivElement>(null);
   // Only shown, not a layer of its own: Escape still closes the panel.

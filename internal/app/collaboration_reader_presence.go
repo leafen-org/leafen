@@ -8,9 +8,9 @@ const pagePresenceAwarenessField = "leafenPresence"
 
 // readerPresenceState is what the others in a page's room learn of someone
 // who may only read or comment it: that someone with the page in sight is
-// here, never who, nor where they look. As Notion's (seen 2026-11-12): while
-// only a reader has the page open, its editor's bar shows their own face, and
-// no reader's face is shown to anyone. The page, the sequence the client
+// here, never who, nor where they look: while only a reader has the page
+// open, its editor's bar shows their own face, and no reader's face is
+// shown to anyone. The page, the sequence the client
 // orders its states by, and whether the page is out of sight are kept; all
 // else (the name, the person, the cursor) is dropped. A state that isn't the
 // page's presence is dropped as removed.

@@ -23,6 +23,7 @@
   "cancel": "Zrušit",
   "export": "Exportovat",
   "exporting": "Exportuje se…",
+  "toldWhenEnded": "Odkaz ke stažení vám také pošleme do schránky.",
   "exported": "Export byl stažen",
   "printing": "Tiskové okno otevřeno",
   "failed": "Tuto stránku se nepodařilo exportovat. Zkuste to znovu.",
@@ -32,6 +33,7 @@
     "busy": "Server byl zaneprázdněn jinou prací, proto se stránka neexportovala. Zkuste to za chvíli znovu.",
     "permission": "Nemáte přístup k exportu této stránky ani stránky, která je v ní.",
     "save": "Soubor se vytvořil, ale tento prohlížeč ho nedokázal uložit. Zkontrolujte volné místo a zkuste to znovu.",
+    "saveApp": "Soubor byl vytvořen, ale nepodařilo se ho uložit v tomto zařízení. Zkontrolujte volné místo a zkuste to znovu.",
     "reference": "Reference chyby: {{reference}}"
   },
   "linkOutside": "Propojená databáze nebo relace na této stránce odkazuje na databázi mimo tuto stránku, takže tuto stránku nelze exportovat samostatně jako archiv Leafenu. Chcete-li ji přenést i se zdrojem, použijte Export archivu pracovního prostoru.",

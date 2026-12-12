@@ -20,7 +20,7 @@ type PageMutationOutbox = ReturnType<
  * of the list takes both from the list itself, which keeps itself once it
  * changed (useAuthenticatedBootstrap): read again and written whole here
  * besides, a 47,000-page copy (37 MB) was decrypted, parsed and sealed again
- * for each page a menu changed (2026-11-15).
+ * for each page a menu changed.
  */
 export function authenticatedPageChanges({
   session,

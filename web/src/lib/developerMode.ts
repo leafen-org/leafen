@@ -6,8 +6,8 @@ import { deviceValue, storeDeviceValue } from "./browserStorage";
 import { primaryModifier } from "@/lib/keyboardShortcuts";
 
 /**
- * The developer UI of the Developer item's "개발자 기능 활성화", as Notion's
- * (seen 2026-10-02): a bar along the window's bottom with the IDs the
+ * The developer UI of the Developer item's "개발자 기능 활성화": a bar along
+ * the window's bottom with the IDs the
  * Notion-compatible API knows the person, the workspace and the page by, and
  * a "개발자" group in the page menu. The account keeps whether it is on; this
  * device keeps whether the bar is hidden, which ⌘⇧. toggles.

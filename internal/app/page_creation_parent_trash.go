@@ -8,7 +8,7 @@ import (
 
 // No page is made inside the trash: under a page in the trash, under a page
 // whose page above is (pageInTrashPath), or in a database page whose row or
-// database's page is, as Notion's API refuses one (seen 2026-11-20: 400,
+// database's page is, as Notion's API refuses one (400,
 // the block archived directly under a page in the trash, an archived
 // ancestor further down). Someone who could add pages to the
 // parent once it is restored is told it is in the trash, as the editor tells

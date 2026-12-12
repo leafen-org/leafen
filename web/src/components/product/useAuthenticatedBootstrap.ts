@@ -11,8 +11,9 @@ import { collectBootstrapPages } from "@/lib/bootstrapCollection";
 import { sharingShownParts } from "@/lib/bootstrapSameParts";
 import { createReadGenerationOwner } from "@/lib/readGeneration";
 import { requestedPageIdFromLocation, screenDrawsPage } from "@/lib/authenticatedProductRoute";
-import { pushRoute, replaceRoute, routeInfoFromPath, useSearchParams } from "@/lib/router";
+import { PAGES_PATH, pushRoute, replaceRoute, routeInfoFromPath, useSearchParams } from "@/lib/router";
 import { addressWithoutWorkspace, workspaceAskedBy } from "@/lib/workspaceAddress";
+import { knowWorkspaceHomes, useHomeAddressWorkspace } from "@/lib/workspaceHomeAddress";
 import { noteFullPageDatabases } from "@/lib/inlineDatabaseAddress";
 import { onWorkspaceOpenRequest } from "@/lib/workspaceOpenEvents";
 import type { LocalFirstSnapshotLoadResult } from "@/lib/localFirstSnapshotLifecycle";
@@ -110,7 +111,7 @@ export function useAuthenticatedBootstrap({
   // the developer tools — holds none open: the page left is let go as the
   // address moves there, in the same drawing, not in one more drawing of the
   // whole product after it (the effect below did, 2026-11-14). Kept, its
-  // graph and room stayed open drawn nowhere, and ⌘⌥L copied it (2026-11-18).
+  // graph and room stayed open drawn nowhere, and ⌘⌥L copied it.
   // A page a press left stands till its new screen is painted, still the page
   // open, and is let go then with its place (lib/pageLeftAfterPaint.ts).
   if (!screenDrawsPage(pathname) && selectedPageId !== null && !leavingPageHeld()) setSelectedPageId(null);
@@ -127,6 +128,7 @@ export function useAuthenticatedBootstrap({
   // A profile switch may ask for one of the profile's workspaces; the ask
   // stays until a list that has the workspace arrives.
   const [selectedWorkspaceId, setSelectedWorkspaceId] = useState<string | null>(() => peekWorkspaceOpenRequest() || null);
+  useHomeAddressWorkspace(pathname, list.workspaces, selectedWorkspaceId, setSelectedWorkspaceId);
   // The address's page in the list is picked as the address moves, in the
   // same drawing, as home lets the page go above (the effect below picks it
   // too). Picked only once drawn, a wiki's page opened whole from its peek
@@ -151,7 +153,7 @@ export function useAuthenticatedBootstrap({
   const [listSettled, setListSettled] = useState(false);
   // Whether any list was drawn yet, cached or the server's, or the first read
   // ended without one: until then the product isn't drawn, so starting shows
-  // the person's workspace and not an empty one first (2026-10-16).
+  // the person's workspace and not an empty one first.
   const [listShown, setListShown] = useState(false);
   const readContext = useRef({
     principalId: session.user.id,
@@ -178,6 +180,7 @@ export function useAuthenticatedBootstrap({
     readSnapshot.current = wholeList.current = normalized;
     setData(normalized);
     setListShown(true);
+    knowWorkspaceHomes(normalized.workspaces);
     const requestedPageId = requestedPageIdFromLocation();
     const requestedPage = requestedPageId
       ? normalized.pages.find((page) => page.id === requestedPageId)
@@ -439,7 +442,7 @@ export function useAuthenticatedBootstrap({
     void refresh(session).then(() => {
       setSelectedWorkspaceId(workspaceId);
       setSelectedPageId(null);
-      pushRoute("/");
+      pushRoute(PAGES_PATH);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }), [session]);

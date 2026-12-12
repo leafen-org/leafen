@@ -7,8 +7,7 @@ import type { Session } from "@/types";
 
 /**
  * The requests the inbox's rows are about, as they stand — waiting ones the
- * rows approve or decline, decided ones that say who decided them and when —
- * as Notion's inbox does (seen 2026-11-09).
+ * rows approve or decline, decided ones that say who decided them and when.
  */
 export function useAccessRequestDecisions({ requestIds, session, workspaceId }: {
   requestIds: string[];
@@ -66,5 +65,6 @@ export function useAccessRequestDecisions({ requestIds, session, workspaceId }: 
   }, [busy, session]);
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
-  return { busy, decide, failed, loadFailed, records, retry };
+  // The account the rows decide as, for what a decision then reads again (useApprovedRequestToast).
+  return { busy, decide, failed, loadFailed, records, retry, session };
 }

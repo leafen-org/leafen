@@ -11,7 +11,7 @@ import (
 // The address the administrator chose is the server's canonical address:
 // links, invitations,
 // mails, agent connection texts and sign-in provider returns all use it: the
-// one chosen in Settings › Server › Access from outside — their own address,
+// one chosen in Server admin › Access from outside — their own address,
 // a tunnel of their own Cloudflare account, the Tailscale name (even while
 // Tailscale is briefly away, so links don't change meanwhile) — or a quick
 // tunnel's only while it runs, since its address dies with it; with no way

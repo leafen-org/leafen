@@ -1,7 +1,6 @@
 /**
  * The top bar asks the open page's header to open its rename popover under
- * the path's last piece, as Notion's click on that piece does (seen
- * 2026-10-27); the header owns the title and its saving: the page's, or the
+ * the path's last piece; the header owns the title and its saving: the page's, or the
  * inline database's opened alone.
  */
 export type PageRenameRequest = { pageId: string; at: { top: number; left: number } };

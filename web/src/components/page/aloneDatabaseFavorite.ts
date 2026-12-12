@@ -7,8 +7,7 @@ let linkTarget: { id: string; title: string } | null = null;
 /**
  * The ☆ over a database opened alone — one in a page's body or in a row's
  * page's body — which makes the database a favorite, not the page holding
- * it, as Notion's (seen 2026-11-15 twice: the database then stands among
- * the favorites with its table icon). None for a page's own bar. The same
+ * it. None for a page's own bar. The same
  * database is what the page link keys copy while it is shown.
  */
 export function useAloneDatabaseFavorite(blockId: string | undefined, holder: { id: string; workspaceId: string } | undefined, title: string) {
@@ -39,9 +38,8 @@ export function useDatabaseFavorite(blockId: string | undefined, holder: { id: s
 /**
  * The database opened alone whose link ⌘⌥L (⌘L in the Mac app) and the Mac
  * app's "현재 페이지 링크 복사" and "현재 페이지의 이름 복사" copy, as its bar's
- * link does: its own address with its view, never the page holding it.
- * Notion's ⌘⌥L there copies the database's address and says "클립보드에 블록
- * 링크 복사 완료", over a page "클립보드에 페이지 링크 복사됨" (seen 2026-11-15).
+ * link does: its own address with its view, never the page holding it. It
+ * says "클립보드에 블록 링크 복사 완료", over a page "클립보드에 페이지 링크 복사됨".
  */
 export function aloneDatabaseLinkTarget() {
   return linkTarget;

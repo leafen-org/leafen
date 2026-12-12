@@ -10,7 +10,7 @@
     "documents": "Documenti"
   },
   "viewsLabel": "Visualizzazioni libreria",
-  "moreViews_one": "Altra {{count}}…",
+  "moreViews_one": "Altre {{count}}…",
   "moreViews_many": "Altre {{count}}…",
   "moreViews_other": "Altre {{count}}…",
   "searchViews": "Cerca viste...",
@@ -168,6 +168,7 @@
     "empty": "Nessun documento nelle pagine che puoi vedere.",
     "noMatch": "Nessun documento trovato",
     "loadFailed": "Impossibile caricare i documenti",
+    "loading": "Caricamento documenti…",
     "open": "Apri {{name}}",
     "newDocument": "Nuovo documento",
     "where": "In",

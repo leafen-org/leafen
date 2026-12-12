@@ -1,7 +1,7 @@
-/* A choice as Notion's link field lists it (seen 2026-11-15, 1280 and 1440,
-   dark): a page with a place under its title, a found page or the typed
-   address on two lines, 45px high, 4px in, its icon at the top 1px down; a
-   page at the top on one line, 28px, its icon in the middle; 1px between. */
+/* A choice in the link field's list: a page with a place under its title, a
+   found page or the typed address on two lines, 45px high, 4px in, its icon
+   at the top 1px down; a page at the top on one line, 28px, its icon in the
+   middle; 1px between. */
 .tbLinkRow {
   display: flex;
   align-items: center;
@@ -29,7 +29,7 @@
   background: var(--bg-hover);
 }
 /* The page the arrows moved to is ringed as well, the pointer grounding the
-   one under it apart, as Notion's link field (seen 2026-11-14). */
+   one under it apart. */
 [data-keyed="true"] .tbLinkRow[data-active="true"] {
   box-shadow: var(--keyboard-focus-ring);
 }
@@ -55,7 +55,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* An archived page's title, greyed with no mark, as Notion's link field (seen 2026-11-19). */
+/* An archived page's title, greyed with no mark. */
 .tbLinkTitle[data-archived] {
   color: var(--text-tertiary);
 }

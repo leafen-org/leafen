@@ -8,8 +8,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// "검색 결과에서 숨기기" on a page open to everyone in the workspace, as
-// Notion's (seen 2026-11-05): its address still opens it, but search shows it
+// "검색 결과에서 숨기기" on a page open to everyone in the workspace: its
+// address still opens it, but search shows it
 // only to those it is shared with some other way — a share of their own, or
 // the page's place: their own private pages or a teamspace that opens it to
 // them (2026-11-15: a person's own private page they had shared

@@ -18,16 +18,13 @@ import viewStyles from "./SidebarViewRows.module.css";
 type ViewRowMarker = "data-favorite-database-view" | "data-favorite-people-view" | "data-tree-link-view" | "data-tree-database-view";
 
 /**
- * The views under an open database's row at `depth`, as Notion's sidebar
- * lists them (measured 2026-11-30 in two Chrome tabs): each a row a level
+ * The views under an open database's row at `depth`: each a row a level
  * further in, a small "•" where a page's icon goes, and, while the address
  * names a view, the view the open page shows lit as the open page is — of a
  * `database` block, the view it shows (shownDatabaseViewId), which a view
  * tab pressed moves with the address; else the one the address names.
  * Pressed, a row opens its view, chosen as a tab's is, whatever view was
- * chosen at that address before, as Notion's (seen 2026-12-07 in Chrome, two
- * tabs at two times: a view tab pressed lights its row, a row pressed opens
- * its view and lights it). In a phone's drawer they are 40px rows starting
+ * chosen at that address before. In a phone's drawer they are 40px rows starting
  * 22px past their database's row (Android Chrome, 411 wide).
  */
 export function SidebarViewRows({ views, depth, href, marker, database }: {
@@ -87,7 +84,7 @@ export function SidebarDatabaseViews({ session, pageId, blockId = "", depth, mar
 
 /**
  * What an open page row at `depth` lists under it: a full-page database's
- * views, as Notion's sidebar lists them, and the rows under the page (none
+ * views, and the rows under the page (none
  * under a database's, whose rows aren't pages of the tree); with neither, a
  * line saying no pages are inside. A wiki lists its pages, not views.
  */

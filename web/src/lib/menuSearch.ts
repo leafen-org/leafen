@@ -2,9 +2,8 @@
 // by letter, so the syllable being typed finds the ones it begins ("보"
 // finds "복제" and "링크 복사"), and where it stands in a line of a thing's
 // words ranks it (actionMenuScore) — the line being it, then a line starting
-// with it, then one with a word starting with it, then one holding it, as
-// Notion's action menus rank their results (its "/" menu, its page "⋯" menu
-// and its block "⋮⋮" menu).
+// with it, then one with a word starting with it, then one holding it, in
+// the "/" menu, the page "⋯" menu and the block "⋮⋮" menu alike.
 
 const HANGUL_FIRST = 0xac00;
 const HANGUL_LAST = 0xd7a3;
@@ -19,8 +18,8 @@ const LONE_LEADS = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ";
  * vowel and last letter, and a lone consonant as a first letter — so the
  * consonant an input method shows while a syllable is begun ("ㅈ") and a
  * syllable before its last letter ("제" of "젠") find the names they begin,
- * as Notion's "/" and "@" menus do (seen 2026-11-12: "/ㅈ" 제목1 and 지도
- * 보기, "@ㅇ" a name holding "음", "/젬" nothing).
+ * in the "/" and "@" menus alike ("/ㅈ" 제목1 and 지도 보기, "@ㅇ" a name
+ * holding "음", "/젬" nothing).
  */
 export function searchLetters(text: string): string {
   let out = "";
@@ -46,11 +45,13 @@ export const LINE_PART = "\n";
 /**
  * A row's search words with the name it shows after them, parted from them
  * (LINE_PART), where they don't hold it: every menu row here is found by its
- * shown name, where Notion finds some only by words of their own — its page
- * menu's 연결 by "Connections", its block menu's 할 일 목록 by "할일".
- * Coming after them, it leaves what the words themselves find
- * where it was; parted, a search's letters never run on from the words into
- * it, so it adds only what the name finds by itself.
+ * shown name, besides words of their own — the page menu's 연결 by
+ * "Connections", the block menu's 할 일 목록 by "할일".
+ * A row its words find ranks by its words alone, and one only its shown name
+ * finds ranks after every row the words find (actionMenuScore): "/토글 제목"
+ * lists 토글 제목1 · 전환, 토글 제목2 · 전환, 토글 제목1 and 토글 제목2 by
+ * their words, then 토글 제목3, its "· 전환" and 토글 제목4 · 전환 by their
+ * names. Parted, a search's letters never run on from the words into it.
  */
 export function withShownName(words: string, shown: string): string {
   const name = shown.trim();
@@ -59,17 +60,16 @@ export function withShownName(words: string, shown: string): string {
 
 /**
  * The one line of a block menu row's words its search scores
- * (actionMenuScore), as Notion's "/" and "⋮⋮" menus read theirs: the row's
+ * (actionMenuScore), in the "/" and "⋮⋮" menus alike: the row's
  * words, its group's words and its words again — so two words of the row,
  * or one of the row and one of its group, find it typed in either order —
  * with the name it shows at the very end, parted from them, where the line
  * doesn't hold it (withShownName). There it adds no letters between
  * a row's words and its group's: "red color" finds 빨간색 텍스트 before 빨간색
- * 배경, as Notion's both menus do (seen 2026-11-21), where the shown name
- * between them put the background first. Parted, a search's letters don't
- * run on from the row's words into it: on a Korean screen "/database -",
- * "/heading 제목1" and "/텍스트텍" find no 데이터베이스 - 전체 페이지, 제목1 or
- * text color, as Notion's "/" and "⋮⋮" (seen 2026-11-22).
+ * 배경, where the shown name between them put the background first. Parted,
+ * a search's letters don't run on from the row's words into it: on a Korean
+ * screen "/database -", "/heading 제목1" and "/텍스트텍" find no 데이터베이스
+ * - 전체 페이지, 제목1 or text color.
  */
 export function blockMenuLine(words: string, groupWords: readonly string[], shown = ""): string {
   return withShownName([words, ...groupWords, words].join(" "), shown);
@@ -80,7 +80,7 @@ export function startsInLetters(word: string, query: string) {
   return searchLetters(word).startsWith(searchLetters(query));
 }
 
-// The fuzzy score of Notion's search: each letter of the query met in order
+// The fuzzy score of a search: each letter of the query met in order
 // adds its run, a run growing 1, 3, 7… as letters follow one another, all
 // within one part of the line (LINE_PART).
 function fuzzyRuns(needle: string, line: string) {
@@ -96,13 +96,8 @@ function fuzzyRuns(needle: string, line: string) {
   return at === needle.length ? total : -1;
 }
 
-// How Notion's action menus — the "/" menu, the page "⋯" menu and the block
-// "⋮⋮" menu — score a line of a row's words against a search (read
-// 2026-11-16 from Notion's web app, its action menu search, and checked in
-// Chrome against its page "⋯" menu on "m", "l", "a", "d", "페", "co", "lk",
-// "테마" and "page c", its block "⋮⋮" menu on "제", "red", "co", "t" and
-// "제목 3", and its "/" menu's lines, 61,596 scores alike: the same rows, in
-// the same order, under the same names). Both are taken apart as
+// How the action menus — the "/" menu, the page "⋯" menu and the block "⋮⋮"
+// menu — score a line of a row's words against a search. Both are taken apart as
 // Unicode's NFKD does (a Hangul syllable into its letters, the lone consonant
 // an input method shows into a syllable's first letter) and read in lower
 // case; the search's letters must all stand in the line in order, and then:
@@ -128,8 +123,20 @@ const unaccented = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "
 const ZHUYIN_TONES = /[ˉˊˇˋ˙]/gu;
 const folded = (text: string) => text.normalize("NFKD").replace(ZHUYIN_TONES, "").toLowerCase();
 
-/** How well a line of a row's words answers `query` in Notion's action menus: 0 not at all. */
+// A row found by its shown name alone scores under every row its words find
+// (withShownName): its name's score, scaled under 1, the least a row's words
+// score.
+const SHOWN_NAME_SCALE = 10_000_000;
+
+/** How well a line of a row's words answers `query` in the action menus: 0 not at all. */
 export function actionMenuScore(query: string, line: string): number {
+  const part = line.lastIndexOf(LINE_PART);
+  if (part < 0) return wordsScore(query, line);
+  const words = wordsScore(query, line.slice(0, part));
+  return words > 0 ? words : wordsScore(query, line.slice(part + LINE_PART.length)) / SHOWN_NAME_SCALE;
+}
+
+function wordsScore(query: string, line: string): number {
   const needle = folded(query), text = folded(line);
   if (!needle) return 0;
   const fuzzy = fuzzyRuns(needle, text);
@@ -152,8 +159,8 @@ export function actionMenuScore(query: string, line: string): number {
 /**
  * How well a query finds an app's line in a menu by its words — its name and
  * its app's (actionMenuScore over that line, a leading "/" set aside): 0 not
- * at all. Notion's menus have no app lines; each menu finds its
- * apps' lines so, as the "/" menu finds an app's item (appLinesFound).
+ * at all. Each menu finds its apps' lines so, as the "/" menu finds an app's
+ * item (appLinesFound).
  */
 export function appLineScore(query: string, words: string): number {
   const needle = query.trim().toLowerCase().replace(/^\//u, "");

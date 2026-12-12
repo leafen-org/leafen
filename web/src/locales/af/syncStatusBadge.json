@@ -69,6 +69,8 @@
   "keptChangeRefused": "Die bediener het nie 'n verandering wat op hierdie toestel gehou is, aanvaar nie, so dit is hiervandaan verwyder.",
   "dlpRefusedEdits": "Jou organisasie se beleid teen dataverlies blokkeer ’n sensitiewe term in wat jy geskryf het, so hierdie bladsy word nie gestoor nie. Haal die term uit en dit word gestoor; tot dan bly dit net op hierdie toestel.",
   "dlpRefusedEditsInLine": "Jou organisasie se beleid teen dataverlies blokkeer ’n sensitiewe term in die reël wat met “{{line}}” begin, so hierdie bladsy word nie gestoor nie. Haal die term uit daardie reël en dit word gestoor; tot dan bly dit net op hierdie toestel.",
+  "heldNotice": "Nie gestoor nie · Hierdie bladsy het ’n term wat jou organisasie blokkeer",
+  "heldShowNotice": "Wys kennisgewing",
   "lockRefusedKept": "Veranderinge wat hier gemaak is en nie gestuur kon word nie, is verwyder. Kopieer wat jy geskryf het om dit te behou.",
   "unsavedChanges": "Jou wysiging kon nie op hierdie toestel bewaar word nie en is nog nie gestoor nie. Hou hierdie oortjie oop — dit word weer gestuur sodra die bediener of hierdie toestel dit kan aanvaar.",
   "copyRefusedEdits": "Kopieer",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} wysiging sal die volgende keer wat jy aanlyn is, sinkroniseer. Dit word op hierdie toestel bewaar.",
     "tipPending_other": "{{count}} wysigings sal die volgende keer wat jy aanlyn is, sinkroniseer. Hulle word op hierdie toestel bewaar.",
     "tipReadOnly": "Jy is nie aan die bediener verbind nie. Besig om weer te verbind…",
-    "retryHint": "Druk om nou weer te probeer verbind"
+    "retryHint": "Druk om nou weer te probeer verbind",
+    "heldLabel": "Nie gestoor",
+    "heldHint": "Druk om die kennisgewing weer te sien"
   },
   "offlineMark": {
     "title": "Geen verbinding met die bediener nie",

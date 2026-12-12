@@ -7,16 +7,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A relation keeps the rows in trash it names. Reads leave them out, as
-// Notion hides trashed pages from relations, and a write whose writer's
+// A relation keeps the rows in trash it names. Reads leave them out, and a
+// write whose writer's
 // reads leave them out keeps them, so restoring a row brings its relations
 // back. So it does the rows on a page deleted for good in its 30 days, and
 // reads leave out the rows deleted for good (database_relation_gone_targets.go),
 // and the rows moved to another database while they are there
 // (database_relation_moved_targets.go). An agent's notion-fetch names a row
-// in the trash, as Notion's MCP fetch names a trashed related page, so its
-// update that leaves one out takes it out, as Notion's API drops a trashed
-// page a write leaves out (seen 2026-12-03): an agent that emptied a
+// in the trash, as the MCP fetch names a trashed related page, so its
+// update that leaves one out takes it out: an agent that emptied a
 // relation, or gave it another row, read the trashed row it had left out
 // still there, and only restoring it, taking it out and trashing it again
 // removed it (2026-12-03).

@@ -16,11 +16,8 @@ const DRAFT_RELATION = "draft-relation-";
 
 /**
  * The layout builder's changes to its database's properties, which wait in
- * the draft until it is applied, as Notion's (seen 2026-10-25: a visibility
- * chosen or a property added is gone on 취소; 2026-11-12: a relation made
- * there is not in the database before, and gone on 취소, nor a tab's
- * property renamed from its column's head): changed and new properties, of
- * the database or a tab's source, relations — each a stand-in property the
+ * the draft until it is applied: changed and new properties, of the
+ * database or a tab's source, relations — each a stand-in property the
  * draft names until its relation is made — and the properties to delete.
  * A source a tab reads from its own page (sourcePages) has its properties'
  * changes written there, the database's writers not reaching it yet.
@@ -63,9 +60,8 @@ export function usePageLayoutPropertyDraft(editing: DatabasePropertyEditing | un
     onDeleteProperty: (propertyId) => drop(propertyId, base.some((property) => property.id === propertyId)),
   }, [base, draftRelationCreation, editing, shownProperties]);
   // The tabs show their sources as the draft has them: a new two-way
-  // relation's other side among its source's columns (Notion's, seen
-  // 2026-11-12: "w556 과제" in the new tab's table before it is applied),
-  // and a column's property changed from its head waiting with the layout.
+  // relation's other side among its source's columns, and a column's
+  // property changed from its head waiting with the layout.
   const sourceName = plainTitleOf(editing?.dataSource);
   const draftTabEnvironment = useCallback((given: PageLayoutTabEnvironment): PageLayoutTabEnvironment => {
     if (!editing) return given;

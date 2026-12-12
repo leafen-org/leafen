@@ -9,7 +9,7 @@ import (
 )
 
 // People's pictures: a person without a photo shows the first letter of
-// their name on a circle, as in Notion, until they upload a photo or pick a
+// their name on a circle, until they upload a photo or pick a
 // line icon (new accounts are no longer each given an icon). An account's
 // profile_avatar is what it shows — a photo,
 // "avatar:<icon>", an emoji kept from before, or "" for the first letter.

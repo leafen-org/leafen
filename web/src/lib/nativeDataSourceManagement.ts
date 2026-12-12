@@ -8,7 +8,7 @@ import { viewTakenAfter } from "@/lib/viewTakenAfter";
 import { isDashboardWidget } from "@/lib/dashboardLayout";
 import { configKeepingTitle, newViewTitleConfig } from "@/lib/databaseTitleSetting";
 import { dataSourceDisplayTitle } from "@/components/editor/databaseTitles";
-import { newViewDefaults } from "@/components/database/viewLayoutDefaults";
+import { newViewDefaults, switchedTableColumns } from "@/components/database/viewLayoutDefaults";
 
 // A database block lists the sources it owns first and the sources it links
 // from other databases after them. These helpers rewrite that membership the
@@ -42,8 +42,8 @@ export function databaseBlockMembers(block: GraphBlock): { own: string[]; linked
 
 /**
  * The own sources a database still shows: one sent to the trash from 데이터 소스 관리 took its views along and no
- * longer counts, as Notion's (seen 2026-11-11: one of two so sent leaves the database named "새 데이터베이스" and its
- * other untitled source the same), unless every one went so; one in the trash with its tabs (the API's) still counts.
+ * longer counts (one of two so sent leaves the database named "새 데이터베이스" and its other untitled source the
+ * same), unless every one went so; one in the trash with its tabs (the API's) still counts.
  */
 export function databaseOwnNamingSourceIds(block: GraphBlock): string[] {
   const gone = Array.isArray(block.content.trashedWithViewsDataSourceIds) ? block.content.trashedWithViewsDataSourceIds : [];
@@ -55,10 +55,10 @@ export function databaseOwnNamingSourceIds(block: GraphBlock): string[] {
 /**
  * The sources a database goes by on the screen — how many name it, as an untitled source of several is "새 데이터
  * 소스" and a database of several takes a name of its own: its own it still shows and those it links from other
- * databases, as Notion's counts them (seen 2026-11-25 in Chrome: one of one source of its own and one it links,
- * opened alone, titled "C 및 X 보기" until named, its untitled own "새 데이터 소스"); its API names it by its own alone.
- * Its own first, those it links after, whatever order they came in, as Notion's ("A, B, X 보기" with X linked before B,
- * seen 2026-11-25) and the server's (database_container_name.go databaseNamingSources). A linked database has none. */
+ * databases (one of one source of its own and one it links, opened alone, titled "C 및 X 보기" until named, its
+ * untitled own "새 데이터 소스"); its API names it by its own alone. Its own first, those it links after, whatever
+ * order they came in ("A, B, X 보기" with X linked before B), as the server's (database_container_name.go
+ * databaseNamingSources). A linked database has none. */
 export function databaseNamingSourceIds(block: GraphBlock): string[] {
   const own = databaseOwnNamingSourceIds(block);
   return own.length > 0 ? [...own, ...databaseBlockMembers(block).linked.map(({ dataSourceId }) => dataSourceId)] : [];
@@ -85,12 +85,12 @@ export function databaseSourceInTrash(block: GraphBlock, source: { id: string; s
 }
 
 /**
- * The name a database block's page layout builder is headed with, as
- * Notion's: of a database of two or more sources, the source its pages are in
- * (seen 2026-11-07: "첫 소스"), an untitled one named as its database's sources
- * are while it holds them; of a database of one, the database's name as its
- * path shows it (`databaseTitle`), which its one source shares, as Notion's
- * (the server keeps the two one value, full_page_database_name.go).
+ * The name a database block's page layout builder is headed with: of a
+ * database of two or more sources, the source its pages are in ("첫 소스"),
+ * an untitled one named as its database's sources are while it holds them;
+ * of a database of one, the database's name as its path shows it
+ * (`databaseTitle`), which its one source shares (the server keeps the two
+ * one value, full_page_database_name.go).
  */
 export function databaseBlockSourceName(block: GraphBlock, source: { title: string }, databaseTitle?: string) {
   const sources = databaseNamingSourceIds(block).length;
@@ -99,7 +99,7 @@ export function databaseBlockSourceName(block: GraphBlock, source: { title: stri
 
 /**
  * Whether a database block only shows views, with no database of its own,
- * as Notion's view blocks (seen 2026-11-09): a linked database, a linked view
+ * a view block: a linked database, a linked view
  * still waiting for its source and a dashboard made by "/대시보드 보기" hold
  * no data source (the API's `data_sources` is empty, "데이터 소스 관리" lists
  * none), are named by the block's own name, "제목 없음" while it has none,
@@ -111,8 +111,7 @@ export function databaseBlockSourceName(block: GraphBlock, source: { title: stri
  * dashboards' widgets stands on a source of its own: a database whose one
  * tab became a dashboard keeps its source in its first widget, the view it
  * was, and stays a database, its widgets' "+" charting that source at once
- * (Notion's, seen 2026-11-15 twice: a chart widget and "새 보기", no source
- * asked). `views` is the graph's views or the block's tabs with its
+ * (a chart widget and "새 보기", no source asked). `views` is the graph's views or the block's tabs with its
  * dashboards' widgets (the server's database_view_block.go says the same).
  */
 export function databaseViewBlock(block: GraphBlock, views: readonly GraphView[]) {
@@ -139,8 +138,8 @@ export function databaseBlockTabs(block: GraphBlock, views: readonly GraphView[]
  * The own sources a database block lists wherever sources are offered or
  * named — "데이터 소스 관리", a view's or a widget's "데이터베이스", a
  * dashboard's first widget: none for a view block, whose unnamed source only
- * holds its dashboard or waiting link up (databaseViewBlock), as Notion's
- * view block lists no source (seen 2026-11-12: "출처" empty, "연결됨" alone).
+ * holds its dashboard or waiting link up (databaseViewBlock) ("출처" empty,
+ * "연결됨" alone).
  */
 export function databaseListedOwnSourceIds(block: GraphBlock, views: readonly GraphView[]): string[] {
   return databaseViewBlock(block, views) ? [] : databaseBlockMembers(block).own;
@@ -215,7 +214,7 @@ export function addDataSourceOperations(
 // the chosen view, so the original database's views stay unchanged.
 export function linkDataSourceOperations(
   block: GraphBlock, graph: ContentGraph, candidate: DatabaseContainerSource,
-  /** A new view that then asks which of the source's views to take, as Notion's "새 보기" (seen 2026-11-02). */
+  /** A new view that then asks which of the source's views to take ("새 보기"). */
   starter?: { viewId: string; name: string },
 ): GraphOperation[] | null {
   const { own, linked } = databaseBlockMembers(block);
@@ -247,17 +246,14 @@ export function linkDataSourceOperations(
 
 /**
  * A database just made, or a linked view waiting for its source or back from
- * its "새 보기", becoming a linked view of the chosen source in place, as
- * Notion's start panel links it (seen 2026-10-30): the same block, so one
- * opened alone or in a side peek stays where it is (Notion's, seen
- * 2026-11-09), with a new view that then asks which of the source's views to
+ * its "새 보기", becoming a linked view of the chosen source in place, as the
+ * start panel links it: the same block, so one opened alone or in a side
+ * peek stays where it is, with a new view that then asks which of the source's views to
  * take. Its own empty sources and the views it owned go. The layout it was
  * made in stays, with the settings no property names: "/캘린더 보기" asks in
  * "새 보기" as a calendar ("+ 새 캘린더 보기"), and a chart ("/세로 막대
  * 차트", "/도넛 차트") stays that chart, named as it was, asking nothing —
- * its settings open instead (DatabaseStartPanel) — as Notion's (seen
- * 2026-12-02 in Chrome, a vertical bar chart and a calendar view linked to
- * one source by "기존 데이터 소스 연결하기").
+ * its settings open instead (DatabaseStartPanel).
  */
 export function linkSourceInPlaceOperations(
   block: GraphBlock, graph: ContentGraph, candidate: DatabaseContainerSource,
@@ -290,16 +286,15 @@ export function linkSourceInPlaceOperations(
 
 /**
  * One view of a database showing views alone linked in place to the chosen
- * source, as Notion's (seen 2026-11-11 at 1440px and 402pt): a view waiting
- * for its source, or a linked view back from its "새 보기", becomes a view of
- * that source where its tab stands, its layout kept, asking which of the
- * source's views to take (as "+ 새 보드 보기" for a board); the block's other
- * views stay as they are, those waiting still waiting. The database then
- * links the source, its own empty source going with no view left on it: its
- * views still waiting stand on the source it links, showing none of its rows
- * (InlineDatabaseBlock draws them waiting). Null for a view that neither
- * waits nor is linked: a database just made links in its place
- * (linkSourceInPlaceOperations).
+ * source: a view waiting for its source, or a linked view back from its "새
+ * 보기", becomes a view of that source where its tab stands, its layout kept,
+ * asking which of the source's views to take (as "+ 새 보드 보기" for a
+ * board); the block's other views stay as they are, those waiting still
+ * waiting. The database then links the source, its own empty source going
+ * with no view left on it: its views still waiting stand on the source it
+ * links, showing none of its rows (InlineDatabaseBlock draws them waiting).
+ * Null for a view that neither waits nor is linked: a database just made
+ * links in its place (linkSourceInPlaceOperations).
  */
 export function linkViewInPlaceOperations(
   block: GraphBlock, graph: ContentGraph, viewId: string, candidate: DatabaseContainerSource,
@@ -330,9 +325,8 @@ export function linkViewInPlaceOperations(
 }
 
 // What a view keeps of its settings when it shows another source: the settings no property names, a widget its
-// dashboard — not a table's wrapping, its columns' (tableConfigAfterWrapAll), so it starts unwrapped (seen 2026-11-18).
-// The rest starts as the layout's first, as Notion's view does on its new source (seen 2026-10-11: a board grouped
-// by the new source's select).
+// dashboard — not a table's wrapping, its columns' (tableConfigAfterWrapAll), so it starts unwrapped.
+// The rest starts as the layout's first (a board grouped by the new source's select).
 const SOURCE_FREE_VIEW_KEYS = [
   "dashboardViewId", "icon", "description", "showDataSourceTitle", "showPageIcons", "wrap", "fitImage", "cardSize", "cardLayout", "openPageIn",
   "rowHeight", "initialLoadLimit", "madeLoadLimit", "showVerticalLines", "calendarLayout", "showWeekends", "mapHeight", "chartType",
@@ -346,13 +340,13 @@ function sourceFreeViewConfig(view: GraphView): Record<string, unknown> {
 }
 
 /**
- * A view of the database turned to another source, as Notion's view
- * settings "데이터베이스 ›" turns it (seen 2026-10-11): a source of the
+ * A view of the database turned to another source, as the view settings'
+ * "데이터베이스 ›" turns it: a source of the
  * database's own keeps the view with it; another database's is linked first,
  * the database owning the view of it. A linked source no other view of the
- * database shows any more leaves it, as Notion's linked view turned to
- * another source then lists that one alone under its sources (seen
- * 2026-11-08), the source staying in its own database.
+ * database shows any more leaves it, so a linked view turned to another
+ * source then lists that one alone under its sources, the source staying in
+ * its own database.
  */
 export function switchViewDataSourceOperations(
   block: GraphBlock, graph: ContentGraph, viewId: string, candidate: DatabaseContainerSource, defaults: Record<string, unknown>,
@@ -365,7 +359,12 @@ export function switchViewDataSourceOperations(
   const config = sourceFreeViewConfig(view);
   const { containerId: _container, ...rest } = view;
   void _container;
-  const switched: GraphView = { ...rest, dataSourceId: candidate.dataSourceId, ...(owned ? {} : { containerId: block.id }), config: { ...config, ...defaults } };
+  // A table shows its new source's columns as that source's first view sets them (switchedTableColumns): one
+  // of the database's own its first view here, another database's the one its candidate brings.
+  const first = owned ? graph.views.filter((other) => other.dataSourceId === candidate.dataSourceId && !other.containerId
+    && !isDashboardWidget(other)).sort(compareGraphOrder)[0] : undefined;
+  const columns = view.type === "table" ? switchedTableColumns(first ? { viewType: first.type, viewConfig: first.config } : candidate) : {};
+  const switched: GraphView = { ...rest, dataSourceId: candidate.dataSourceId, ...(owned ? {} : { containerId: block.id }), config: { ...config, ...defaults, ...columns } };
   const left = linked.some(({ dataSourceId }) => dataSourceId === view.dataSourceId)
     && !graph.views.some((other) => other.id !== viewId && other.containerId === block.id && other.dataSourceId === view.dataSourceId);
   const members = [...linked, ...(member ? [] : [{ dataSourceId: candidate.dataSourceId, sourceContainerId: candidate.id }])]
@@ -378,8 +377,8 @@ export function switchViewDataSourceOperations(
 
 /**
  * A view takes after one of its source's views in that source's own
- * database — layout, name and settings (viewTakenAfter) — as Notion's new
- * view does from "〈소스〉의 조회수" (seen 2026-10-11).
+ * database — layout, name and settings (viewTakenAfter) — as a new view does
+ * from "〈소스〉의 조회수".
  */
 export function adoptSourceViewOperations(graph: ContentGraph, viewId: string, saved: GraphView): GraphOperation[] | null {
   const view = graph.views.find(({ id }) => id === viewId);

@@ -92,7 +92,7 @@ export interface ListViewSnapshot {
   workspaceId: string;
   contextPageId?: string;
   currentUserId?: string;
-  /** Rows shown only around those the filter keeps: faded, as Notion's (seen 2026-10-11). */
+  /** Rows shown only around those the filter keeps: faded. */
   fadedRowIds?: ReadonlySet<string>;
   subitemQueryIdentity: string;
   dataSource: GraphDataSource;
@@ -174,7 +174,7 @@ export function ListView({
   const adds = !readOnly && offersNewRows;
   const ownValue = useContext(DatabaseOwnValueContext);
   const [expandedRows, setExpandedRows] = useState<Set<string>>(() => new Set());
-  // A row shown for a sub-item the filter keeps opens onto it, as Notion's (seen 2026-10-11).
+  // A row shown for a sub-item the filter keeps opens onto it.
   useEffect(() => {
     const faded = snapshot.fadedRowIds;
     if (faded?.size && subitemFilterScope(snapshot.view.config) !== "parents") setExpandedRows((current) =>
@@ -185,12 +185,12 @@ export function ListView({
   const [collapsedGroups, setCollapsedGroups] = useCollapsedGroups(snapshot.view.id),
     groupLoads = useListGroupLoads(snapshot.view, operations.madeRowIds, operations.setCardLoadLimit), cutGroup = groupLoads.cut;
   const [groupMenu, setGroupMenu] = useState<ViewGroupMenuAt | null>(null);
-  // A row just made here, its title edited in place as Notion's list does.
+  // A row just made here, its title edited in place.
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
   // Where the caret goes in the title being typed, from the press that started it (titleCaretAt); its end otherwise.
   const editCaret = useRef<number | undefined>(undefined);
   const editStarted = useRef<string | null>(null);
-  // The row just added, whose empty dates say how to fill them until its title is done (Notion's, seen 2026-11-05).
+  // The row just added, whose empty dates say how to fill them until its title is done.
   const [addedRowId, setAddedRowId] = useState<string | null>(null);
   const datePressed = useRef(false);
   const coordinator = useMemo(() => createListOperationCoordinator(), []);
@@ -268,10 +268,10 @@ export function ListView({
     subitemsEnabled: snapshot.subitemsEnabled === true,
     subitemAdds: !readOnly,
   }), [expandedRows, readOnly, shownRows, snapshot.subitemsEnabled, subtaskConfig]);
-  // A search or filter leaving no row shows the "no results" actions, its database holding rows or none, as Notion's (seen 2026-11-27 twice).
+  // A search or filter leaving no row shows the "no results" actions, its database holding rows or none.
   const noResults = hierarchy.items.length === 0 && query.queried;
   // A grouped list draws its groups as the table does, each with its head and
-  // "+ 새 페이지" (Notion's, seen 2026-10-25).
+  // "+ 새 페이지".
   const groupBy = snapshot.view.config?.groupBy;
   const groupProperty = typeof groupBy === "string" ? snapshot.properties.find((property) => property.id === groupBy) : undefined;
   const groups = useMemo(() => groupProperty ? listGroups({ property: groupProperty, properties: snapshot.properties,
@@ -296,15 +296,15 @@ export function ListView({
     void operations.commitProperty?.({ ...groupProperty, config: { ...config, options: [...options, option] } } as GraphProperty, operationContext(`property:${groupProperty.id}`))
       .then(() => keepGroup(option.id));
   }
-  const tasksAcrossSources = view.config?.tasksAcrossSources === true;
+  const tasksAcrossSources = view.config?.tasksAcrossSources === true, emptyBodies = tasksAcrossSources || query.searching || (query.queried && !readOnly);
   const entries = useMemo<Entry[]>(() => groups ? groups.flatMap((group): Entry[] => { const cut = cutGroup(group.key, group.rows); return collapsedGroups.has(group.key) ? [{ kind: "groupHead", group }] : [
     { kind: "groupHead", group },
     ...projectListHierarchy({ displayMode: subtaskConfig?.displayMode ?? "show", expandedRowIds: expandedRows, rows: cut.rows,
       subitemsEnabled: snapshot.subitemsEnabled === true, subitemAdds: !readOnly }).entries,
-    // "내 작업"'s empty group shows Notion's empty body in place of its "+ 새 작업" (ListGroupEnd).
-    ...(tasksAcrossSources && group.rows.length === 0 ? [{ kind: "groupAdd" as const, group, empty: true }] : adds ? [{ kind: "groupAdd" as const, group }] : []), ...(cut.more ? [{ kind: "groupMore" as const, group }] : []),
-  ]; }).concat(canAddGroup ? [{ kind: "newGroup" }] : []) : hierarchy.entries,
-  [adds, canAddGroup, collapsedGroups, cutGroup, expandedRows, groups, hierarchy.entries, readOnly, snapshot.subitemsEnabled, subtaskConfig, tasksAcrossSources]);
+    // An empty group of a list a search or filter narrows ("내 작업"'s always) shows an empty body in place of its "+ 새 …" (ListGroupEnd).
+    ...(emptyBodies && group.rows.length === 0 ? [{ kind: "groupAdd" as const, group, empty: true }] : adds ? [{ kind: "groupAdd" as const, group }] : []),
+    ...(cut.more ? [{ kind: "groupMore" as const, group }] : []), ]; }).concat(canAddGroup ? [{ kind: "newGroup" }] : []) : hierarchy.entries,
+  [adds, canAddGroup, collapsedGroups, cutGroup, expandedRows, groups, hierarchy.entries, emptyBodies, readOnly, snapshot.subitemsEnabled, subtaskConfig, tasksAcrossSources]);
   const visible = useMemo(
     () => visibleViewProperties(props, view, snapshot.queryBounds),
     [props, snapshot.queryBounds, view],
@@ -314,7 +314,7 @@ export function ListView({
     [props, snapshot.importedViewBounds, view],
   );
   // What the view lists before its title shows before it, the rest at the
-  // row's end, as Notion's list (listRowSides).
+  // row's end (listRowSides).
   const { leading, others } = useMemo(() => listRowSides(visible, completionBinding?.property.id), [completionBinding, visible]);
   const propertyValueContext = useMemo<PropertyValueReadContext>(() => ({
     ...snapshot.propertyValueContext,
@@ -336,7 +336,7 @@ export function ListView({
     </button>
   );
   const viewingArchived = useViewingArchivedRows();
-  const ownEmpty = Boolean(emptyRows) && hierarchy.items.length === 0 && !query.searching && !viewingArchived; // grouped or not ("내 작업", Notion's 2026-11-15)
+  const ownEmpty = Boolean(emptyRows) && hierarchy.items.length === 0 && !query.searching && !viewingArchived; // grouped or not
   const flattenedSubtasks = snapshot.subitemsEnabled === true && subtaskConfig?.displayMode === "flattened";
   const hiddenSubtasks = snapshot.subitemsEnabled === true && subtaskConfig?.displayMode === "hidden";
 
@@ -420,7 +420,7 @@ export function ListView({
 
   // From the no-results state the new page opens, since the view would not show it.
   // A page made in a group starts with the group's value: from its head's "+" first and opened, from its "+ 새 페이지" last.
-  // A row made from "+ 새 작업" is chosen; Delete moves the chosen ones to the trash (Notion's, seen 2026-11-03).
+  // A row made from "+ 새 작업" is chosen; Delete moves the chosen ones to the trash.
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: openRow,
     onTrash: readOnly || !operations.trashRows ? undefined : (ids) => void operations.trashRows?.(ids),
     onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
@@ -479,7 +479,7 @@ export function ListView({
     : entry.item.row.id, parentId: entry.item.row.subitemParentId ?? null, depth: entry.item.depth }, selection.value.chosen), [entries, entryKeys, groups, selection.value.chosen]);
   const rowReorder = useDragReorder(`list-row:${view.id}`, (sourceId, targetId, side, carried) => {
     const moved = drag.moved(carried, targetId), context = operationContext(`row-order:${drag.rowOf(sourceId)}`);
-    selection.chooseMany(moved.landed); // The rows dropped are chosen, each by its line where it lands, as Notion's (seen 2026-11-12, several 2026-11-24).
+    selection.chooseMany(moved.landed); // The rows dropped are chosen, each by its line where it lands.
     void operations.moveRows?.(moved.rowIds, moved.targetId, side, context,
       groupMoveValues(groupProperty, moved.rowIds, moved.to, moved.groupOf, snapshot.view.config as Record<string, unknown>,
         snapshot.rows)).catch((error) =>
@@ -497,7 +497,7 @@ export function ListView({
     }
   }
 
-  // What every row draws alike, and what its presses do by the list as last drawn (ListViewRow); no "+" by "내 작업"'s rows (Notion's, 2026-11-15).
+  // What every row draws alike, and what its presses do by the list as last drawn (ListViewRow); no "+" by "내 작업"'s rows.
   const showIcons = viewShowsPageIcons(view.config ?? {}), directEdit = view.config?.directEditPageName === true && !readOnly && Boolean(titleProperty);
   // Its values' editors take the list's latest ways, the same object as the rows' own drawings stay (liveEnvironment).
   const environmentNow = useRef(snapshot.propertyCellEnvironment);
@@ -512,7 +512,7 @@ export function ListView({
   waysNow.current = {
     openRow, openClick: openRowClick, openKey: openRowKey,
     contextMenu: (rowId, event) => { selection.menuChoose(event.currentTarget); operations.openRowContextMenu(rowId, event, selection.copyHere(event.currentTarget, rowId)); },
-    // Its menu opens with the row chosen, and Escape leaves it chosen (Notion's, seen 2026-11-05; a right press's too, cardSelection.tsx).
+    // Its menu opens with the row chosen, and Escape leaves it chosen.
     handleMenu: (rowId, element) => { selection.choose(element.dataset.cardHandleFor ?? rowId); operations.openRowContextMenuFromElement(rowId, element, selection.copyHere(element, rowId)); },
     handle: (rowId) => rowReorder.handle(rowId, true, {}),
     addNear: (row, before, line) => void createRow(row.subitemParentId ?? null, false,
@@ -585,8 +585,8 @@ export function ListView({
           if (entry.kind === "groupMore") return <ListGroupMore key={entryKeys[slot.index]} groupKey={entry.group.key} measure={windowedRows.measure} index={slot.index} loads={groupLoads} />;
           if (entry.kind === "groupAdd") {
             const topRows = entry.group.rows.filter((row) => !row.subitemParentId || !entry.group.rows.some((candidate) => candidate.id === row.subitemParentId));
-            return <ListGroupEnd key={entryKeys[slot.index]} measure={windowedRows.measure} index={slot.index} groupKey={entry.group.key}
-              empty={entry.empty === true} disabled={createBusy} label={newItemText} onEditFilters={operations.openFilterSettings}
+            return <ListGroupEnd key={entryKeys[slot.index]} measure={windowedRows.measure} index={slot.index} groupKey={entry.group.key} disabled={createBusy}
+              empty={entry.empty === true} label={newItemText} onEditFilters={readOnly ? undefined : operations.openFilterSettings} onClearSearch={query.searching ? operations.clearSearch : undefined}
               onAdd={adds ? () => void createRow(null, newRowOpensItsPage(), { key: entry.group.key, afterRowId: topRows.at(-1)?.id }) : undefined} />;
           }
           if (entry.kind === "subitemAdd") {
@@ -615,7 +615,7 @@ export function ListView({
         })}
         {!ownEmpty && windowedRows.after > 0 && <div aria-hidden="true" style={windowGapStyle(windowedRows.after)} />}
       </div>
-      {/* As Notion's, an empty list is only its "+ 새 페이지" (seen 2026-10-11). */}
+      {/* An empty list is only its "+ 새 페이지". */}
       {!noResults && !ownEmpty && adds && !viewingArchived && !groups && (newPageExtra
         ? <div className={styles.listNewRow}>{newPageButton}{newPageExtra}</div> : newPageButton)}
       {operations.loadMoreCards ? <CardsLoadMore placement="view" {...operations.loadMoreCards} /> : null}

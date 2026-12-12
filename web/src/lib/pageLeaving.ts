@@ -13,10 +13,10 @@
 // still here a while after (a link that only downloaded a file).
 
 let leaving = false;
-// The Mac or Windows app closes the page's tab or window: it takes the page
+// The Mac or Windows app ends with the page in its window: it takes the page
 // to a blank page so it goes as a browser's closed tab does, and nothing on
-// it asks to stay first — the app closed it without asking before
-// (desktop/window_tabs_leave.go).
+// it asks to stay first — the app ended without asking before
+// (desktop/app_leave.go).
 let appCloses = false;
 let asked: BeforeUnloadEvent | null = null;
 let askedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -24,7 +24,8 @@ let staying: Array<() => void> = [];
 
 const STAYS_AFTER_MS = 10_000;
 
-// The app lets the page go itself (goForTheApp): first it goes as a closed
+// The app lets the page go itself (goForTheApp): first, once what it writes
+// down with is ready (holdGoingStartFor), it goes as a closed
 // tab does — its "pagehide", where it writes down what it hasn't sent — and
 // it takes itself to the blank page only once what it wrote in IndexedDB
 // then is written (holdGoingFor). A Mac app's page, taken there at once, lost
@@ -33,16 +34,22 @@ const STAYS_AFTER_MS = 10_000;
 // the lines' words were on neither the server nor the device; Chrome and
 // Windows keep such writes).
 const goingWrites = new Set<Promise<unknown>>();
+// What the page writes down with, still being made ready as the app closes
+// it in its first moment — the tab's key for sealing what it writes down
+// (writtenDownSeal.ts) — is waited for before it goes: written down without
+// it, nothing would be.
+const goingStarts = new Set<Promise<unknown>>();
 let goneForTheApp = false;
 // The most the page takes to go so, below the app's own wait for it.
 const APP_GOING_MOST_MS = 15_000;
 
 // Then to the blank page, or, the app reloading the page (its 다시 불러오기), the page loaded again.
 async function goForTheApp(reload: boolean) {
-  window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: false }));
   const most = new Promise((done) => { setTimeout(done, APP_GOING_MOST_MS); });
   let late = false;
   void most.then(() => { late = true; });
+  while (goingStarts.size && !late) await Promise.race([Promise.allSettled([...goingStarts]), most]);
+  window.dispatchEvent(new PageTransitionEvent("pagehide", { persisted: false }));
   // What the step wrote down a moment after it (a microtask) is held too, and what writing that began.
   await Promise.resolve();
   while (goingWrites.size && !late) await Promise.race([Promise.allSettled([...goingWrites]), most]);
@@ -96,6 +103,13 @@ export function holdGoingFor(write: Promise<unknown>) {
   const held = write.then(() => undefined, () => undefined);
   goingWrites.add(held);
   void held.then(() => { goingWrites.delete(held); });
+}
+
+/** Holds a page the Mac or Windows app closes, before it writes down what it holds, till `ready` ends (goForTheApp). */
+export function holdGoingStartFor(ready: Promise<unknown>) {
+  const held = ready.then(() => undefined, () => undefined);
+  goingStarts.add(held);
+  void held.then(() => { goingStarts.delete(held); });
 }
 
 /** Whether an IndexedDB write begun now lands: not once a page the app closes is on its way to the blank page. */

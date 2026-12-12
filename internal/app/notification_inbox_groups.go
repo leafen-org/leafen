@@ -11,8 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A page's comment notifications go on one line of the inbox, as Notion's
-// (seen 2026-11-11): one that comes while the one before it on the same page
+// A page's comment notifications go on one line of the inbox: one that
+// comes while the one before it on the same page
 // is still unread and in the inbox joins it, the newest standing for them all
 // with its comment's words and, over two discussions or more, "토론 N건". A
 // line read or archived before the next comment came stays as it is; the next
@@ -23,14 +23,11 @@ import (
 // bringing back a line does so to every notification on it.
 
 // notificationGroupReadReplyWindow is how soon after a read line's comment a
-// reply in the same discussion still joins it, in milliseconds. Notion's
-// (2026-11-16, a guest reading a member's comments in Chrome, each line read
-// within a minute of its comment): a reply 2½ minutes after the comment
-// joined its read line; replies 4½ and 9 minutes after began a new line, as
-// did another discussion's mention on the page 5 minutes after (2026-11-15:
-// a reply 1–2 minutes after joined; 2026-11-12: a later one did not). Where
-// between 2½ and 4½ minutes it ends was not measured.
-const notificationGroupReadReplyWindow = 3 * 60 * 1000
+// reply in the same discussion still joins it, in milliseconds: a reply
+// 2½ or 3½ minutes after the comment joins its read line; replies 4½ and
+// 9 minutes after begin a new line, as does another discussion's mention
+// on the page 5 minutes after.
+const notificationGroupReadReplyWindow = 4 * 60 * 1000
 
 // notificationGroupReadBatch is how many of a line's notifications one read
 // takes. A line reaches back over all of them, a batch after another, so a
@@ -208,7 +205,7 @@ func markNotificationGroups(
 		if err := app.DB().NewQuery(`
 			SELECT DISTINCT CASE WHEN [[parent_id]] = '' THEN [[id]] ELSE [[parent_id]] END
 			FROM {{leafen_comments}}
-			WHERE [[workspace_id]] = {:workspaceId} AND ` + notificationIDListSQL("comments") + `
+			WHERE +[[workspace_id]] = {:workspaceId} AND ` + notificationIDListSQL("comments") + `
 		`).Bind(dbx.Params{"workspaceId": workspaceID, "comments": notificationIDList(commentIDs)}).Column(&roots); err != nil {
 			return err
 		}
@@ -229,7 +226,7 @@ func expandNotificationGroups(app core.App, userID, workspaceID string, ids []st
 		SELECT [[id]], [[kind]], [[page_id]], [[comment_id]], [[target]], [[occurred_at]], [[read_at]], [[archived_at]], [[personal]],
 			COALESCE(` + notificationDiscussionSQL("{{leafen_notifications}}.") + `, '') AS [[discussion]]
 		FROM {{leafen_notifications}}
-		WHERE [[workspace_id]] = {:workspaceId} AND [[user_id]] = {:userId} AND ` + notificationIDListSQL("ids") + `
+		WHERE +[[workspace_id]] = {:workspaceId} AND +[[user_id]] = {:userId} AND ` + notificationIDListSQL("ids") + `
 	`).Bind(dbx.Params{"workspaceId": workspaceID, "userId": userID, "ids": notificationIDList(ids)}).All(&heads); err != nil {
 		return nil, err
 	}

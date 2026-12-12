@@ -16,13 +16,13 @@ type interactiveAutomationPageTarget struct {
 }
 
 // interactiveAutomationTargetThisPage aims a step at the row its button is on,
-// Notion's "이 페이지 편집" (seen 2026-11-02), or at the row that set off a
-// database's automation, Notion's "보관 [↗ 페이지 실행]" (seen 2026-11-15).
+// "이 페이지 편집", or at the row that set off a database's automation,
+// "보관 [↗ 페이지 실행]".
 const interactiveAutomationTargetThisPage = "this_page"
 
 // interactiveAutomationAimsAtPages: a step that edits or archives pages names
-// them alike, a database's by filter or this_page (Notion's "페이지 편집
-// 위치" and "페이지 보관하기…", seen 2026-11-15).
+// them alike, a database's by filter or this_page ("페이지 편집 위치" and
+// "페이지 보관하기…").
 func interactiveAutomationAimsAtPages(action interactiveAutomationAction) bool {
 	return action.Type == interactiveAutomationActionEditPages || action.Type == interactiveAutomationActionArchivePages
 }
@@ -119,9 +119,12 @@ func prepareInteractiveAutomationFilterTurn(app core.App, auth pageAuthorization
 
 // One local action phase, shared by buttons and durable event/schedule runs.
 // Confirmations and native copies have their interactive owners outside it.
+// A button's webhook ends its phase (webhookEndsTurn): the steps after it
+// wait for its first try, so a webhook that doesn't go through stops the run
+// there (interactiveAutomationFailedWebhook).
 func planInteractiveAutomationActionTurn(app core.App, auth pageAuthorization, source interactiveAutomationSource,
 	document interactiveAutomationDocument, executionID string, reference time.Time,
-	progress interactiveAutomationProgress) (interactiveAutomationPlan, []interactiveAutomationAction, error) {
+	progress interactiveAutomationProgress, webhookEndsTurn bool) (interactiveAutomationPlan, []interactiveAutomationAction, error) {
 	begin, end := progress.NextAction, progress.NextAction
 	if begin < 0 || begin > len(document.Actions) {
 		return interactiveAutomationPlan{}, nil, errInteractiveAutomationUnavailable
@@ -144,6 +147,9 @@ func planInteractiveAutomationActionTurn(app core.App, auth pageAuthorization, s
 		for end < len(document.Actions) && document.Actions[end].Type != interactiveAutomationActionShowConfirmation &&
 			document.Actions[end].SourceBlockID == "" && !interactiveAutomationUsesFilter(document.Actions[end]) {
 			end++
+			if webhookEndsTurn && document.Actions[end-1].Type == interactiveAutomationActionSendWebhook {
+				break
+			}
 		}
 		actions = document.Actions[begin:end]
 	}

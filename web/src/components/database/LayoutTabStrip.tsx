@@ -8,7 +8,7 @@ import { useTextWidthsVersion } from "@/lib/textWidth";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { DatabaseViewActionChoices, DatabaseViewActionsBeside, type DatabaseViewAction } from "./DatabaseTabMenus";
 import { databaseViewLabels } from "./databaseViewLabels";
-import { reckonedViewTabWidth, VIEW_TAB_ROOM, visibleDatabaseViewTabs } from "./databaseViewModel";
+import { useDrawnViewTabWidths } from "./drawnViewTabWidths";
 import sheet from "./databaseSheet";
 import listStyles from "./DatabaseViewList.module.css";
 import { ownWords } from "@/lib/textDirection";
@@ -19,26 +19,18 @@ export type LayoutStripTab = { id: string; name: string; icon: ReactNode };
 const ADD = "__add-tab";
 
 /**
- * A page layout's row of tabs, on a row page and in its layout builder, as
- * Notion's (seen 2026-11-24 at 1440, a row page twice in two tabs and its
- * builder twice): one line, the tabs that fit in the room before the tools
- * — or the whole line where none stand beside them — with the shown tab
- * among them, the rest under "N개 더 보기", which lists every tab, the shown
- * one ticked, under a search. The line folds as a views' row does
- * (visibleDatabaseViewTabs with VIEW_TAB_ROOM: each tab its name in the
- * browser's sans-serif and 51 more, 1 apart; 80 kept past them while all
- * show, 90 before they show again, 85 for "N개 더 보기"), its room the
- * line's own box, which ends where the tools' share begins, and its end
- * cutting the label where the tabs as drawn run past (Notion's row page,
- * seen 2026-11-30 in Chrome at 1440, dpr 1, its width stepped a quarter
- * pixel at a time both ways: three tabs opened to four at a 539.3 line with
- * its "»" 8.7 further on; its builder alike, its tabs drawn 5 apart and
- * still reckoned 1 apart, with a data tab's tools beside them and with
- * none). The builder's
- * "+" goes into the list as "새 보기" while some are folded. The builder's
- * list is its views' list (DatabaseViewList): each row with its handle,
- * which moves the tab — the content tab too — and its "⋯" (seen 2026-11-24
- * in two tabs at 640 and 1440); a page's has neither.
+ * A page layout's row of tabs, on a row page and in its layout builder: one
+ * line, the tabs that fit in the room before the tools — or the whole line
+ * where none stand beside them — with the shown tab among them, the rest
+ * under "N개 더 보기", which lists every tab, the shown one ticked, under a
+ * search. The line folds as a views' row does (useDrawnViewTabWidths: each
+ * tab as wide as drawn, its name in the browser's sans-serif and 51 more
+ * until then, 1 apart; 80 kept past them while all show, 90 before they show
+ * again, "N개 더 보기" its own width), its room the line's own box, which ends
+ * where the tools' share begins. The builder's "+" goes into the list as "새 보기" while some are
+ * folded. The builder's list is its views' list (DatabaseViewList): each
+ * row with its handle, which moves the tab — the content tab too — and its
+ * "⋯"; a page's has neither.
  */
 export function LayoutTabStrip({ tabs, activeId, renderTab, after, onPick, onAdd, onMove, rowActions, listOpen, onListOpen, className, attributes }: {
   tabs: LayoutStripTab[];
@@ -55,9 +47,9 @@ export function LayoutTabStrip({ tabs, activeId, renderTab, after, onPick, onAdd
   /** The builder's: a row's "⋯" — its actions beside it, or a press of its own; `close` puts the list away. */
   rowActions?(id: string, close: () => void): DatabaseViewAction[] | (() => void);
   /**
-   * Whether "N개 더 보기" is open, kept by the row's owner: the builder draws
-   * its row anew as another tab shows, and a tab deleted from the list leaves
-   * it open (Notion's, seen 2026-11-24).
+   * Whether "N개 더 보기" is open, kept by the row's owner: the builder draws its
+   * row anew as another tab shows, and a tab deleted from the list leaves it
+   * open.
    */
   listOpen?: boolean;
   onListOpen?(open: boolean): void;
@@ -93,12 +85,20 @@ export function LayoutTabStrip({ tabs, activeId, renderTab, after, onPick, onAdd
   }, []);
   // Whether every tab showed when last drawn: once some fold, they all show again only with more room (VIEW_TAB_ROOM).
   const allShown = useRef(true);
-  const views = tabs.map((tab) => ({ id: tab.id, name: tab.name, type: "table" }));
-  const projected = Number.isFinite(room)
-    ? visibleDatabaseViewTabs(views, activeId, room, VIEW_TAB_ROOM, "both", (view) => reckonedViewTabWidth(view.name, "both"), allShown.current)
+  const views = tabs.map((tab) => ({ id: tab.id, name: tab.name, type: "table" })), drawnTabs = useDrawnViewTabWidths("both");
+  const projected = Number.isFinite(room) ? drawnTabs.tabs(views, activeId, room, (view) => view.name, allShown.current)
     : { visible: tabs.map(({ id }) => id), overflow: [], collapsed: false };
   useLayoutEffect(() => { allShown.current = !projected.collapsed && projected.overflow.length === 0; });
   const shown = tabs.filter((tab) => projected.visible.includes(tab.id));
+  // The tabs as drawn, each the strip's child in its turn, and "N개 더 보기" after them, once a new set stands.
+  const drawnSet = useRef("");
+  useLayoutEffect(() => {
+    const strip = ref.current, set = `${shown.map(({ id, name }) => `${id}:${name}`).join("|")}|${projected.overflow.length}`;
+    if (!strip || projected.collapsed || set === drawnSet.current) return;
+    drawnSet.current = set;
+    drawnTabs.note(shown.flatMap((tab, at) => strip.children[at] ? [[tab.id, strip.children[at]] as const] : []),
+      strip.querySelector(':scope > [data-layout-tabs-more="more"]'), parseFloat(getComputedStyle(strip).columnGap) || 0);
+  });
   // Kept open while no tab is folded any more, it closes.
   const folds = projected.overflow.length > 0 || projected.collapsed;
   useLayoutEffect(() => { if (open && Number.isFinite(room) && !folds) close(); });

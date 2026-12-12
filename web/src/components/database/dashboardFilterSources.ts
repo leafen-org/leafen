@@ -12,14 +12,11 @@ export type DashboardFilterSource = { source: GraphDataSource; name: string; pro
 /**
  * A dashboard's filters pick and filter the properties of its widgets'
  * sources, each source's under its own name with how many widgets show it
- * ("작업 트래커 · 3개 보기"), as Notion's "필터 기준" (seen twice on 2026-11-17
- * at 1440 in a Business trial's synthetic dashboard, and on an iPhone): the
- * sources and their properties by name in English order, Latin
- * before Hangul ("AB03c 1105" before "작업 트래커", "Q3 · Q4 · 날짜"), the
- * name property among them. A filter on a property narrows the widgets of
+ * ("작업 트래커 · 3개 보기"): the sources and their properties by name in English
+ * order, Latin before Hangul ("AB03c 1105" before "작업 트래커", "Q3 · Q4 · 날짜"),
+ * the name property among them. A filter on a property narrows the widgets of
  * that property's source alone (dashboardFilter.ts). With no widget yet there
- * is none to list: a phone's "속성 필터링" finds no property, as Notion's
- * ("결과 없음", seen twice on 2026-11-17 in Android Chrome at 411). Only more
+ * is none to list: a phone's "속성 필터링" finds no property ("결과 없음"). Only more
  * than one source is listed apart (groupedSources).
  */
 const byName = new Intl.Collator("en").compare;
@@ -36,7 +33,7 @@ export function dashboardFilterSources(block: GraphBlock, widgets: readonly Grap
   }).sort((a, b) => byName(a.name, b.name));
 }
 
-/** The sources a dashboard's filter lists apart, under their names: more than one; one is listed as any view's (Notion's, seen 2026-11-17). */
+/** The sources a dashboard's filter lists apart, under their names: more than one; one is listed as any view's. */
 export function groupedSources(sources: readonly DashboardFilterSource[] | null) {
   return sources && sources.length > 1 ? sources : null;
 }

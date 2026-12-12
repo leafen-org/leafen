@@ -17,8 +17,7 @@ import {
 import { IconSvg, PhosphorIconSvg, type LeafenIconProps } from "./iconPrimitives";
 
 /**
- * The emoji picker's group bar and random button, as Notion's picker draws
- * them (seen 2026-10-07): a face, a leaf, a carrot, a soccer ball, an
+ * The emoji picker's group bar and random button: a face, a leaf, a carrot, a soccer ball, an
  * airplane, a light bulb, a checked circle and a flag.
  */
 export const SmileyIcon = (p: LeafenIconProps) => (
@@ -54,8 +53,8 @@ export const FlagIcon = (p: LeafenIconProps) => (
 );
 
 /**
- * The built-in icons tab's group bar where it parts from the emoji tab's, as
- * Notion's (seen 2026-12-06 at 1440 and on the A90 at 411): food a pizza
+ * The built-in icons tab's group bar where it parts from the emoji tab's, on
+ * a computer and a phone alike: food a pizza
  * slice, objects a cube, arrows and shapes four outward arrows, symbols and
  * controls a circle.
  */
@@ -86,7 +85,7 @@ export const AddCircleFillIcon = (p: LeafenIconProps) => (
 
 /**
  * A workspace emoji that was deleted, in the text that used it: a dashed
- * square around a question mark, as Notion draws it (seen 2026-11-07).
+ * square around a question mark.
  */
 export const MissingEmojiIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="missing-emoji">

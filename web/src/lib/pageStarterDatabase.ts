@@ -5,7 +5,7 @@ import type { DbProperty, PropertyConfig } from "@/lib/types";
 import { newId } from "@/lib/ids";
 import { viewWrapsAtFirst } from "@/lib/viewFirstWrap";
 
-/** A new form starts with Notion's two questions and response metadata. */
+/** A new form starts with two questions and response metadata. */
 export function createPageStarterForm(pageId: string, title: string) {
   const label = (key: string, count?: number) => i18next.t(`editor:starter.formDefaults.${key}`, { count });
   const created = createInlineDatabase([], title, pageId, { name: label("question", 1) },
@@ -13,8 +13,8 @@ export function createPageStarterForm(pageId: string, title: string) {
   const properties: GraphProperty[] = [...created.properties];
   const operations: GraphOperation[] = [...created.operations];
   // Its responses read question 1, respondent, submission time, then the
-  // second question, with questions added later after them, as the form
-  // Notion starts on an empty page (seen 2026-11-08).
+  // second question, with questions added later after them, as a form
+  // started on an empty page.
   for (const [type, name, config] of [
     ["created_by", label("respondent"), {}],
     ["created_time", label("submittedAt"), {}],
@@ -30,14 +30,14 @@ export function createPageStarterForm(pageId: string, title: string) {
     id: property.id, databaseId: property.dataSourceId, type: property.type, name: property.name,
     config: property.config as PropertyConfig, position,
   })));
-  // Notion's starter choice question permits one answer even though the
+  // The starter's choice question permits one answer even though the
   // response column is multi-select; later edits keep their saved limits.
   for (const question of form.questions) {
     if (properties.find(property => property.id === question.propertyId)?.type === "multi_select") question.maxSelections = 1;
   }
-  // A new form is open to the workspace's members, as Notion's starter says (seen 2026-11-05).
+  // A new form is open to the workspace's members, as its starter says.
   const first: GraphView = { ...created.views[0], config: { leafenForm: form, leafenFormAudience: "workspace" } };
-  // Its responses table wraps its content at first, as Notion's form (seen 2026-11-05).
+  // Its responses table wraps its content at first, so long answers read whole.
   const responses = { ...created.views[0], id: newId(), type: "table" as const, name: label("responses"),
     position: "a1", config: viewWrapsAtFirst("table") ? { wrap: true } : {} };
   return { formViewId: first.id, operations: operations.map(operation => operation.kind === "upsertView"

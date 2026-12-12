@@ -1,6 +1,7 @@
 import type { GraphProperty } from "@/contentGraph";
 import type { DbProperty } from "@/lib/types";
 import { formulaStaticResultType } from "./formulaEditorModel";
+import { formulaResultOrSaved } from "./formulaSavedResult";
 import { orderTableProperties, tableColumnWidth, type TablePropertyLike } from "./tableViewModel";
 import { regroupedViewConfig } from "./viewLayoutDefaults";
 import { urlShownFull } from "./urlDisplay";
@@ -42,9 +43,7 @@ function sharedColumnSettings(config: ViewConfigLike, properties: readonly Table
 
 /**
  * The config with the order its columns show in now kept, as any change of a
- * column made through the view keeps Notion's (seen 2026-11-12: resized,
- * wrapped or hidden, a view showing its columns by name lists them all so,
- * and a property made afterwards follows them).
+ * column made through the view keeps it.
  */
 function tableConfigKeepingOrder(config: ViewConfigLike, properties: readonly TablePropertyLike[]): Record<string, unknown> {
   if (strings(config.propertyOrder)) return { ...config };
@@ -106,10 +105,9 @@ export function tableConfigAfterDuplicate(
 
 /**
  * The config that shows a property added from the table's header as its last
- * column. The view keeps its columns' order from then on, as Notion's head
- * "+" sets it (seen 2026-11-12: a view showing its columns by name took the
- * new one last, its others staying put); it names the property, so the
- * server's hiding of it in the source's other tables passes over this one.
+ * column. The view keeps its columns' order from then on; it names the
+ * property, so the server's hiding of it in the source's other tables passes
+ * over this one.
  */
 export function tableConfigAfterAdd(config: ViewConfigLike, properties: readonly TablePropertyLike[], propertyId: string) {
   const { next, order, hidden, visible } = sharedColumnSettings(config, properties);
@@ -127,7 +125,7 @@ export function tableConfigAfterSort(config: ViewConfigLike, propertyId: string,
 
 /**
  * The columns whose text wraps: every column when the view wraps all content
- * (Notion's "모든 콘텐츠 줄바꿈", the API's `wrap_cells`), else those wrapped
+ * ("모든 콘텐츠 줄바꿈", the API's `wrap_cells`), else those wrapped
  * on their own.
  */
 export function tableWrappedColumnIds(config: ViewConfigLike, propertyIds: readonly string[]): ReadonlySet<string> {
@@ -140,9 +138,9 @@ export function tableColumnWrapped(config: ViewConfigLike, propertyId: string) {
 
 /**
  * Turns text wrapping in a column on or off. Unwrapping one column of a view
- * that wraps all content leaves the others wrapped and the view's switch off,
- * as in Notion (seen 2026-09-30); the switch is then set off, as Notion's API
- * gives `wrap_cells: false` once a column's wrap changed (seen 2026-11-10).
+ * that wraps all content leaves the others wrapped and the view's switch
+ * off; the switch is then set off, as the API gives
+ * `wrap_cells: false` once a column's wrap changed.
  */
 export function tableConfigAfterWrap(config: ViewConfigLike, propertyId: string, properties: readonly TablePropertyLike[]) {
   const wrapped = [...tableWrappedColumnIds(config, properties.map(({ id }) => id))];
@@ -153,8 +151,8 @@ export function tableConfigAfterWrap(config: ViewConfigLike, propertyId: string,
 }
 
 /**
- * The status columns a table shows as checkboxes, as Notion's column menu
- * "다음과 같이 표시: 체크박스" (seen 2026-10-11; the API's `status_show_as`).
+ * The status columns a table shows as checkboxes, the column menu's
+ * "다음과 같이 표시: 체크박스".
  */
 export function tableStatusCheckboxIds(config: ViewConfigLike): ReadonlySet<string> {
   return new Set(strings(config.statusCheckboxColumns) ?? []);
@@ -170,7 +168,7 @@ export function tableConfigAfterStatusDisplay(config: ViewConfigLike, propertyId
 
 /**
  * The URL columns a table's view held as showing their links in full before
- * Notion's "전체 URL 표시" became the property's (urlDisplay.ts), read only:
+ * "전체 URL 표시" became the property's (urlDisplay.ts), read only:
  * a property's own setting goes before it.
  */
 export function tableFullUrlColumnIds(config: ViewConfigLike): ReadonlySet<string> {
@@ -182,27 +180,24 @@ export function propertyShowsFullUrl(property: GraphProperty, config?: ViewConfi
   return urlShownFull(property, Boolean(config && tableFullUrlColumnIds(config).has(property.id)));
 }
 
-/** The property with its "전체 URL 표시" turned on or off, wherever it shows (Notion's, seen 2026-11-14). */
+/** The property with its "전체 URL 표시" turned on or off, wherever it shows. */
 export function propertyAfterFullUrl(property: GraphProperty, full: boolean): GraphProperty {
   return { ...property, config: { ...property.config, showFullUrl: full } };
 }
 
 /**
- * Whether the layout's "모든 콘텐츠 줄바꿈" switch is on: the view wraps all
- * its content, not each column on its own — Notion's switch stays off over
- * columns all wrapped one by one (seen 2026-11-08 on a linked view whose
- * columns came wrapped from its source).
+ * Whether the layout's "모든 콘텐츠 줄바꿈" switch is on: the view wraps all its
+ * content, not each column on its own — the switch stays off over
+ * columns all wrapped one by one.
  */
 export function tableWrapsAllColumns(config: ViewConfigLike) {
   return config.wrap === true;
 }
 
 /**
- * Wraps every column, or none. Turned on it wraps each of its columns too,
- * as Notion's switch does (seen 2026-11-08: the view's `table_wrap` and every
- * column's own wrap), which a linked view made from it takes (linkedViewDefaults).
- * Turned off, it stays set off, as Notion's API then gives `wrap_cells: false`
- * (seen 2026-11-10).
+ * Wraps every column, or none. Turned on it wraps each of its columns too, which a
+ * linked view made from it takes (linkedViewDefaults). Turned off, it stays set
+ * off, as the API then gives `wrap_cells: false`.
  */
 export function tableConfigAfterWrapAll(config: ViewConfigLike, wrap: boolean, columnIds: readonly string[] = []) {
   const next: Record<string, unknown> = { ...config, wrap: true, wrappedColumns: [...columnIds] };
@@ -213,7 +208,7 @@ export function tableConfigAfterWrapAll(config: ViewConfigLike, wrap: boolean, c
 
 /**
  * Shows a property inserted beside a column, to its left or right, as
- * Notion's column menu inserts one.
+ * the column menu inserts one.
  */
 export function tableConfigAfterInsert(
   config: ViewConfigLike,
@@ -243,8 +238,8 @@ export function tableConfigAfterGroup(config: ViewConfigLike, propertyId: string
 }
 
 /**
- * Whether the title column shows each page's icon, as Notion's tables do
- * until "show page icon" is turned off (seen 2026-09-30).
+ * Whether the title column shows each page's icon, as tables do
+ * until "show page icon" is turned off.
  */
 export function tableShowsPageIcons(config: ViewConfigLike) {
   return config.showPageIcons !== false;
@@ -267,9 +262,7 @@ export function tableColumnFrozenEdge(config: ViewConfigLike, shownIds: readonly
 
 /**
  * Whether the columns up to this one may be frozen: together no wider than
- * the frame the table is in less 100px, as Notion's, whose "고정" is grey past
- * that (seen 2026-11-06: in a 1010px frame, 910 frozen yes and 912 no; 1110
- * yes once the sidebar closed to a 1280 frame).
+ * the frame the table is in less 100px, whose "고정" is grey past that.
  */
 export function tableColumnFreezable(config: ViewConfigLike, shown: readonly { id: string; type: string }[], propertyId: string, frameWidth: number | undefined) {
   const index = shown.findIndex((property) => property.id === propertyId);
@@ -296,12 +289,11 @@ export function tableConfigAfterCalculation(config: ViewConfigLike, propertyId: 
 }
 
 /**
- * The column's two sorts as Notion names them (seen 2026-09-30): text sorts
- * A to Z, a number low to high, a date old to new, a checkbox unchecked to
- * checked (seen 2026-10-11), anything else ascending.
+ * The column's two sorts: text (a place's name too) sorts A to Z, a number low to high, a date
+ * old to new, a checkbox unchecked to checked, anything else ascending.
  */
 function tableSortLabels(type: string): readonly [ascending: string, descending: string] {
-  if (["title", "rich_text", "url", "email", "phone", "phone_number", "person", "relation", "created_by", "last_edited_by", "files"].includes(type)) return ["sortAToZ", "sortZToA"];
+  if (["title", "rich_text", "url", "email", "phone", "phone_number", "person", "relation", "created_by", "last_edited_by", "files", "place"].includes(type)) return ["sortAToZ", "sortZToA"];
   if (type === "number") return ["sortLowToHigh", "sortHighToLow"];
   if (["date", "created_time", "last_edited_time"].includes(type)) return ["sortOldToNew", "sortNewToOld"];
   if (type === "checkbox") return ["sortUncheckedToChecked", "sortCheckedToUnchecked"];
@@ -311,10 +303,11 @@ function tableSortLabels(type: string): readonly [ascending: string, descending:
 const FORMULA_RESULT_SORTS_AS: Partial<Record<string, string>> = { text: "rich_text", number: "number", checkbox: "checkbox", date: "date", person: "person" };
 
 /**
- * A sort's directions, named for what the property holds, as Notion's (seen
- * 2026-11-04): a formula's for what it comes to.
+ * A sort's directions, named for what the property holds: a formula's for
+ * what it comes to.
  */
 export function propertySortLabels(property: DbProperty | undefined, properties: readonly DbProperty[]) {
   if (property?.type !== "formula") return tableSortLabels(property?.type ?? "");
-  return tableSortLabels(FORMULA_RESULT_SORTS_AS[formulaStaticResultType(property.config?.formula ?? "", properties, [])] ?? "");
+  const read = formulaStaticResultType(property.config?.formula ?? "", properties, []);
+  return tableSortLabels(FORMULA_RESULT_SORTS_AS[formulaResultOrSaved({ type: read }, property)?.type ?? ""] ?? "");
 }

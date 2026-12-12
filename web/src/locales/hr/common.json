@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Ovo je privremena adresa: mijenja se svaki put kad se Leafen ponovno pokrene (nakon ažuriranja ili ponovnog pokretanja ovog računala ili Dockera) te kad se tunel isključi i ponovno uključi, a tada agenti, telefoni i poveznice koji je koriste prestaju raditi. Za stalnu adresu upotrijebite vlastitu domenu, vlastiti Cloudflare tunel ili Tailscale u Postavkama → Poslužitelj → Pristup izvana.",
+  "quickAddressChanges": "Ovo je privremena adresa: mijenja se svaki put kad se Leafen ponovno pokrene (nakon ažuriranja ili ponovnog pokretanja ovog računala ili Dockera) i kad se tunel isključi i uključi, a tada agenti, telefoni i poveznice koji je koriste prestaju raditi. Za adresu koja ostaje stalna upotrijebite vlastitu domenu, vlastiti Cloudflare tunel ili Tailscale u odjeljku Administracija poslužitelja → Pristup izvana.",
   "serverBusy": "Poslužitelj je bio previše zauzet da bi to obavio. Pokušajte ponovno za koji trenutak.",
   "retry": "Pokušajte ponovno",
   "actions": {
@@ -126,20 +126,22 @@
     "unavailable": {
       "notInstalled": "Ova aplikacija nije instalirana na ovom poslužitelju. Zatražite od administratora da ju instalira.",
       "notInstalledRequest": "Ova aplikacija nije instalirana na ovom poslužitelju. Možete ju zatražiti na popisu aplikacija.",
-      "notInstalledManager": "Ova aplikacija nije instalirana na ovom poslužitelju. Možete ju pronaći i instalirati u odjeljku Poslužitelj → Aplikacije.",
+      "notInstalledManager": "Ova aplikacija nije instalirana na ovom poslužitelju. Možete je pronaći i instalirati u odjeljku Administracija poslužitelja → Katalog aplikacija.",
       "stopped": "Administrator je zaustavio ovu aplikaciju.",
-      "stoppedManager": "Ova je aplikacija zaustavljena. Možete ju ponovno uključiti u odjeljku Poslužitelj → Aplikacije.",
+      "stoppedManager": "Ova aplikacija je zaustavljena. Možete je ponovno uključiti u odjeljku Administracija poslužitelja → Katalog aplikacija.",
       "trashed": "Administrator je uklonio ovu aplikaciju.",
-      "trashedManager": "Ova je aplikacija u smeću (trajno se briše {{date}}). Možete ju vratiti u odjeljku Poslužitelj → Aplikacije.",
+      "trashedManager": "Ova aplikacija je u smeću (trajno se briše {{date}}). Možete je vratiti u odjeljku Administracija poslužitelja → Katalog aplikacija.",
       "revoked": "Katalog aplikacija povukao je ovu verziju pa je aplikacija zaustavljena. Zatražite od administratora da ju ažurira na drugu verziju.",
-      "revokedManager": "Katalog aplikacija povukao je ovu verziju pa je aplikacija zaustavljena. Ažurirajte ju na drugu verziju u odjeljku Poslužitelj → Aplikacije da biste ju ponovno mogli koristiti.",
+      "revokedManager": "Katalog aplikacija povukao je ovu verziju pa se aplikacija zaustavila. Ažurirajte je na drugu verziju u odjeljku Administracija poslužitelja → Katalog aplikacija da biste je ponovno mogli koristiti.",
       "notGranted": "Niste među osobama koje smiju koristiti ovu aplikaciju. Obratite se administratoru.",
       "notGrantedAdd": "Još niste dodali ovu aplikaciju. Možete ju sami dodati na popisu aplikacija.",
-      "notGrantedManager": "Još niste među osobama koje smiju koristiti ovu aplikaciju. Odaberite tko ju smije koristiti u odjeljku Poslužitelj → Aplikacije.",
+      "notGrantedManager": "Još niste među osobama koje smiju koristiti ovu aplikaciju. Vlasnik ili administratori organizacije uključuju je u odjeljku Postavke → Organizacija → Aplikacije; za radne prostore izvan organizacije to je u odjeljku Administracija poslužitelja → Katalog aplikacija.",
       "otherOrganization": "Ova se aplikacija koristi u drugoj vašoj organizaciji, a ne u ovom radnom prostoru.",
       "guest": "Ovdje ste gost pa ne možete koristiti aplikacije: one su za članove radnog prostora. Administrator vas može najprije dodati u radni prostor kao člana.",
-      "openServerApps": "Otvorite Poslužitelj → Aplikacije",
-      "browseApps": "Pregledaj aplikacije"
+      "openServerApps": "Otvorite katalog aplikacija",
+      "browseApps": "Pregledaj aplikacije",
+      "notGrantedOrganization": "Niste među osobama koje u ovoj organizaciji smiju koristiti ovu aplikaciju. Možete je uključiti u odjeljku Postavke → Organizacija → Aplikacije.",
+      "openOrganizationApps": "Otvorite aplikacije organizacije"
     },
     "unreachableTitle": "Aplikaciju nije moguće otvoriti",
     "unreachable": "Veza s Leafenom nije uspjela. Pokušajte ponovno.",
@@ -251,7 +253,7 @@
       "admins": "Na ovom poslužitelju aplikacije instaliraju administratori poslužitelja.",
       "request": "Zatražite aplikaciju i administrator će je pregledati i instalirati.",
       "allowlist": "Možete dodati aplikacije koje dopuste administratori vašeg poslužitelja.",
-      "manager": "Kad instalirate aplikaciju, osobe koje odaberete mogu je odmah koristiti. Popis osoba promijenite u Postavke → Poslužitelj → Aplikacije."
+      "manager": "Kad instalirate aplikaciju, članovi svake organizacije mogu je odmah koristiti; vlasnik ili administratori svake organizacije isključuju je u odjeljku Postavke → Organizacija → Aplikacije."
     },
     "open": "Otvori",
     "opensFromFiles": "Otvara se iz datoteka",
@@ -269,6 +271,7 @@
     "requestFailed": "Nije moguće poslati zahtjev.",
     "addFailed": "Nije moguće dodati aplikaciju",
     "inTrash": "Ova je aplikacija u smeću. Zatražite od administratora da je vrati.",
+    "inTrashShort": "U smeću",
     "credentials": {
       "title": "Što ste dali aplikacijama",
       "note": "Aplikacije ih nikad ne vide; Leafen ih popunjava kad se aplikacija povezuje u vaše ime. Uklonite jedan unos da ga aplikacija prestane koristiti.",
@@ -426,5 +429,33 @@
     "more_one": "{{first}}, i još {{count}} drugi",
     "more_few": "{{first}}, i još {{count}} druga",
     "more_other": "{{first}}, i još {{count}} drugih"
+  },
+  "guide": {
+    "databases": "Više o bazama podataka",
+    "reminders": "Više o podsjetnicima",
+    "automations": "Više o automatizacijama",
+    "teamspaces": "Više o timskim prostorima",
+    "teamspaceSecurity": "Više o sigurnosti timskih prostora",
+    "help": "Pomoć",
+    "learnMore": "Saznajte više",
+    "grouping": "Više o grupiranju",
+    "properties": "Više o svojstvima",
+    "dataSources": "Više o izvorima podataka",
+    "relations": "Više o relacijama",
+    "rollups": "Više o rollupovima",
+    "formulas": "Više o formulama",
+    "charts": "Više o grafikonima",
+    "forms": "Više o obrascima",
+    "importing": "Saznajte više o uvozu",
+    "sites": "Saznajte više o Leafenovim web-mjestima",
+    "tasks": "Saznajte više o bazama podataka zadataka",
+    "sprints": "Saznajte više o sprintovima",
+    "webhooks": "Saznajte više o radnjama webhooka",
+    "roles": "Saznajte više o svakoj ulozi",
+    "deleteWorkspace": "Saznajte više o brisanju radnog prostora",
+    "notifications": "Saznajte više o obavijestima",
+    "managedUsers": "Saznajte više o upravljanim korisnicima",
+    "singleSignOn": "Saznajte više o SAML SSO-u",
+    "connections": "Saznajte više o vezama s API tokenima."
   }
 }

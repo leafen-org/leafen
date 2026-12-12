@@ -10,9 +10,9 @@
     "documents": "Documentos"
   },
   "viewsLabel": "Visualizações",
-  "moreViews_one": "Mais {{count}}…",
-  "moreViews_many": "Mais {{count}}…",
-  "moreViews_other": "Mais {{count}}…",
+  "moreViews_one": "Mais {{count}}",
+  "moreViews_many": "Mais {{count}}",
+  "moreViews_other": "Mais {{count}}",
   "searchViews": "Pesquisar visualizações...",
   "columns": {
     "name": "Nome da página",
@@ -168,6 +168,7 @@
     "empty": "Nenhum arquivo de documento nas páginas que você pode ver.",
     "noMatch": "Nenhum documento encontrado",
     "loadFailed": "Não foi possível carregar os documentos",
+    "loading": "Carregando documentos…",
     "open": "Abrir {{name}}",
     "newDocument": "Novo documento",
     "where": "Em",

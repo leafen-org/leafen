@@ -4,6 +4,8 @@
   "addRelationFirst": "आधी संबंध प्रॉपर्टी जोडा",
   "choose": "निवडा",
   "calculate": "गणना",
+  "rollupTargetTypeChangedBand": "ज्या प्रॉपर्टीचा हा रोलअप करतो तिचा प्रकार बदलला आहे. ती प्रॉपर्टी पुन्हा निवडून हे दुरुस्त करा.",
+  "rollupTargetTypeChangedTip": "ती प्रॉपर्टी संपादित करून हे दुरुस्त करा.",
   "cancelRelationCreation": "संबंध निर्मिती रद्द करा",
   "defaultOptionName": "पर्याय",
   "formula": "सूत्र",

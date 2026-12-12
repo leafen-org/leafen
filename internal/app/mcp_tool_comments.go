@@ -343,9 +343,9 @@ func createMCPComment(
 		return nil, notionMCPCreateCommentOutput{}, mcpInvalid("page_id names the page to comment on; a reply names its discussion_id or reply_to_comment_id instead")
 	}
 	var target mcpCommentTargetAuthorization
-	replyTo, replyKind, ownThread := replyInput, "comment", false
+	replyTo, replyNamed, replyKind, ownThread := replyInput, replyInput, "comment", false
 	if discussionInput != "" {
-		replyTo, replyKind = discussionInput, "discussion"
+		replyTo, replyNamed, replyKind = discussionInput, discussionInput, "discussion"
 		// dropped read: reads an id only; unread, it goes on as written and is told as not found
 		if _, _, id, err := parseMCPDiscussionID(app, authority, discussionInput); err == nil {
 			replyTo = id
@@ -354,7 +354,7 @@ func createMCPComment(
 		ownThread = mcpNamesPageDiscussion(app, authority, discussionInput)
 	}
 	if replyTo != "" {
-		target, err = authorizeMCPReplyTarget(app, authority, replyTo, replyKind)
+		target, err = authorizeMCPReplyTarget(app, authority, replyTo, replyNamed, replyKind)
 	} else {
 		target, err = authorizeMCPCommentTarget(app, authority, input.PageID, permissionWorkspaceWrite)
 	}
@@ -372,7 +372,7 @@ func createMCPComment(
 			return nil, notionMCPCreateCommentOutput{}, mcpCommentError(err)
 		}
 		if !found {
-			return nil, notionMCPCreateCommentOutput{}, mcpReplyTargetMissing(replyTo, replyKind)
+			return nil, notionMCPCreateCommentOutput{}, mcpReplyTargetMissing(replyNamed, replyKind)
 		}
 		blockID, parentID = root.BlockID, root.ID
 		if ownThread {

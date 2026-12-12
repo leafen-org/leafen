@@ -34,7 +34,7 @@ export function AccountMFASection({ security, onOpenChange }: {
   return <div className={styles.securityPanel} data-account-mfa>
     <div className={styles.securityRow}>
       <div className={styles.securityInstruction}><strong>{t("mfaTitle")}</strong>
-        {/* On or off, and its buttons, are the account read's: none until it is in (2026-11-20). */}
+        {/* On or off, and its buttons, are the account read's: none until it is in. */}
         {security.snapshot ? <span>{enabled ? `${t("mfaOn")} · ${t("mfaEnabledDesc")}` : `${t("mfaOff")} · ${t("mfaDisabledDesc")}`}</span> : null}</div>
       {security.snapshot ? <div className={styles.sectionActions}>
         {enabled ? <button className={styles.secondaryButton} disabled={security.loading || busy} onClick={() => changeAction("recovery")}>{t("manageRecoveryTitle")}</button> : null}
@@ -55,7 +55,7 @@ export function AccountMFASection({ security, onOpenChange }: {
       </> : null}
               {security.enrollment ? (
                 <form className={styles.securitySetup} onSubmit={submitEnrollment} aria-label={t("mfaSetupAriaLabel")}>
-                  {/* The dialog's title names the step; it isn't said again inside (2026-10-16). */}
+                  {/* The dialog's title names the step; it isn't said again inside. */}
                   <div className={styles.securityInstruction}><span>{t("mfaSetupIntro")}</span></div>
                   <div className={styles.totpStep}>
                     <span className={styles.totpStepMarker}>1</span>

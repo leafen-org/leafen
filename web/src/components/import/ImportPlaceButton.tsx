@@ -4,12 +4,11 @@ import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import styles from "./ImportPlaceButton.module.css";
 
 /**
- * The field that opens where an import goes, as Notion's import windows'
- * "위치 가져오기" (measured 2026-11-07): the page's mark small and gray, its
+ * The field that opens where an import goes: the page's mark small and gray, its
  * name, and a small chevron at the end. Every import window that picks a
  * place shows this one field; a database chosen as the place shows the
  * table mark its list row has, a teamspace its sidebar mark (its icon or its
- * name's first letter, as Notion's after "+ 새 팀스페이스", seen 2026-11-19).
+ * name's first letter).
  */
 export function ImportPlaceButton({ label, emoji, isPrivate, isDatabase, teamspace, ref, className, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children" | "type"> & {
   label: string;

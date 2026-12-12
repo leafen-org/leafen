@@ -5,8 +5,8 @@ import { longestLength } from "./longLists";
 
 /**
  * A table holding a picture anywhere — a cell, its head, a link, bold, a
- * paragraph in a cell — in a document that is no export, as Notion's HTML
- * import reads it (seen 2026-11-13, 24 synthetic tables): an inline database
+ * paragraph in a cell — in a document that is no export, read as a table of
+ * pictures: an inline database
  * at its place, which the importer makes of the table the mark
  * [](leafen-table:database,…) opens (workspace_import_markdown_database.go).
  * A table of more than one row names the columns by its first row, a table
@@ -15,11 +15,10 @@ import { longestLength } from "./longLists";
  * cells keep their words, formatted, the pictures' places left as the spaces
  * around them were. An empty row is a row too. The title is the first column
  * whose cells under the first row hold no link, or a new empty column after
- * the others when each does (Notion's of one row whose two cells link is
- * "1열", "2열", the title "3열" and the pictures "4열"). A picture is the file
- * the import uploaded for it, or else the address written. Notion's leaves
- * the first row's pictures out; here they stand as pictures right before the
- * database, so none is lost. One of a single column is its cells' blocks
+ * the others when each does (one row whose two cells link is "1열", "2열",
+ * the title "3열" and the pictures "4열"). A picture is the file the import
+ * uploaded for it, or else the address written. The first row's pictures
+ * stand as pictures right before the database, so none is lost. One of a single column is its cells' blocks
  * (columnTableBlocks).
  */
 export function holdsImageTable(table: Element, context: HtmlContext) {

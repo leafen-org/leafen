@@ -8,17 +8,16 @@ import (
 )
 
 // The blocks an HTML export lays other blocks out in — a callout, columns, a
-// simple table, a table of contents, a synced block, a breadcrumb — as
-// Notion's HTML export writes them.
+// simple table, a table of contents, a synced block, a breadcrumb.
 
-// calloutHTML writes a callout as Notion's HTML export does (seen
-// 2026-11-14): an aside marked a callout, in its color's class and named by
+// calloutHTML writes a callout: an aside marked a callout, in its color's
+// class and named by
 // data-notion-callout-background, its icon's box, then its words and blocks
 // in a box of its width. Its icon is named in data-notion-callout-icon — an
 // emoji as it is, drawn from the attribute, a built-in icon by its picture's
 // path in Notion's icon set, drawn inside the file — and a picture, linked or
 // uploaded, is its image alone. A callout with no icon has no icon box. Its words are its first
-// line's, a paragraph in Leafen, as Notion's callout holds its own.
+// line's, a paragraph in Leafen.
 func (renderer *workspaceExportRenderer) calloutHTML(block *workspaceExportDocBlock) string {
 	color := workspaceExportBlockColor(block)
 	class, background := "callout", ""
@@ -72,17 +71,16 @@ func (renderer *workspaceExportRenderer) calloutIcon(block *workspaceExportDocBl
 	return drawn.Name, drawn.HTML()
 }
 
-// workspaceExportToggleHeadingSizes are a toggle heading's sizes, as Notion's
-// export draws its heading in the toggle's summary (seen 2026-11-14: 1.875em,
-// 1.5em and 1.25em; a fourth level the text's).
+// workspaceExportToggleHeadingSizes are a toggle heading's sizes in the
+// toggle's summary (1.875em, 1.5em and 1.25em; a fourth level the text's).
 var workspaceExportToggleHeadingSizes = map[string]string{"1": "1.875em", "2": "1.5em", "3": "1.25em", "4": "1em"}
 
-// columnListHTML writes columns side by side, as Notion's export does (seen
-// 2026-11-14, 2026-11-15): each column named by its block and its share of
+// columnListHTML writes columns side by side: each column named by its
+// block and its share of
 // the row, the part of the row its width keeps in percent (the editor's,
 // columnLayoutModel.ts) — "0.3" and "width:30%" for 30 — or 1 and
-// "width:100%" each for columns sharing it alike, which Notion's draws in
-// the row's flex box.
+// "width:100%" each for columns sharing it alike, drawn in the row's flex
+// box.
 func (renderer *workspaceExportRenderer) columnListHTML(block *workspaceExportDocBlock) string {
 	columns := renderer.children[block.ID]
 	// Each column's weight is its width ÷ 100, or 1 without one, and its
@@ -139,7 +137,7 @@ func (renderer *workspaceExportRenderer) syncedHTML(block *workspaceExportDocBlo
 	return rendered
 }
 
-// tableHTML writes a simple table as Notion's export does (seen 2026-11-14):
+// tableHTML writes a simple table:
 // a header row in the table's head, each row named by its block, each cell
 // by its column (workspaceExportTableColumnID), a header cell in the
 // header's colors and any other cell of no class.
@@ -182,8 +180,7 @@ func (renderer *workspaceExportRenderer) tableHTML(block *workspaceExportDocBloc
 }
 
 // tableRows are a simple table's rows as an export writes them: none for one
-// without rows or without width, which Notion's exports leave out, Markdown
-// and HTML (seen 2026-11-14).
+// without rows or without width, in Markdown and HTML alike.
 func (renderer *workspaceExportRenderer) tableRows(block *workspaceExportDocBlock) []*workspaceExportDocBlock {
 	if width, _ := notionIntegerContentValue(block.Content["tableWidth"]); width < minGraphTableWidth {
 		return nil
@@ -197,9 +194,9 @@ func (renderer *workspaceExportRenderer) tableRows(block *workspaceExportDocBloc
 	return rows
 }
 
-// workspaceExportTableColumnID names a simple table's column, which Notion's
-// export names each of its cells by (seen 2026-11-14: <td id="fFzg" …>, the
-// same down a column). Leafen's table keeps no column IDs, so an export makes
+// workspaceExportTableColumnID names a simple table's column, which the
+// export names each of its cells by (<td id="fFzg" …>, the same down a
+// column). Leafen's table keeps no column IDs, so an export makes
 // one from the table's block and the column's place, the same each time.
 func workspaceExportTableColumnID(tableID string, column int) string {
 	const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
@@ -211,9 +208,8 @@ func workspaceExportTableColumnID(tableID string, column int) string {
 	return string(id)
 }
 
-// tableOfContentsHTML writes a table of contents as Notion's export does
-// (seen 2026-11-14): a nav in its color, gray when it has none, as Notion
-// draws one, its headings' links under it, each indented by how many
+// tableOfContentsHTML writes a table of contents: a nav in its color, gray
+// when it has none, its headings' links under it, each indented by how many
 // headings above it are of a higher level (a third level under a first is
 // one in).
 func (renderer *workspaceExportRenderer) tableOfContentsHTML(id, color string) string {

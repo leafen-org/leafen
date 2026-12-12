@@ -10,9 +10,8 @@ import (
 )
 
 // A visitor copies a database published alone (public_database_root.go) as
-// its site offers, as Notion's database site offers it ("템플릿으로 복제" on
-// its own "게시" tab, on by default, and the duplicate button over the
-// visitor's screen, seen 2026-12-06; what Notion's copy makes is unseen): the
+// its site offers ("템플릿으로 복제" on its own "게시" tab, on by default, and
+// the duplicate button over the visitor's screen): the
 // copy is the database alone, a full-page database in their private pages
 // holding the rows its site lists, as any visitor's copy takes what its site
 // shows (public_page_duplicate.go), and a mention of the page holding it
@@ -104,8 +103,14 @@ func leaveDatabaseAloneHolder(app core.App, jobID string, pages map[string]strin
 // pageDuplicationTopTitle is the name a copy's top takes: a database copied
 // alone the database's, as its site lists it (publicDatabaseRootStandIn),
 // unnumbered, as its source's copy keeps its own; any other page's copy as
-// pageDuplicationCopyTitle names it.
-func pageDuplicationTopTitle(app core.App, page *core.Record, publicLinkID string, numbered bool) (string, error) {
+// pageDuplicationCopyTitle names it, numbered in its own workspace as
+// pageCopyNumbered says for the placeholder a block copy left for it.
+func pageDuplicationTopTitle(app core.App, page *core.Record, publicLinkID, placeholderID string, ownWorkspace bool) (string, error) {
+	numbered, err := pageCopyNumbered(app, placeholderID)
+	if err != nil {
+		return "", err
+	}
+	numbered = numbered && ownWorkspace
 	container, err := publicLinkDatabaseAlone(app, publicLinkID, page.Id)
 	if err != nil || container == "" {
 		if err != nil {

@@ -5,21 +5,18 @@
   min-width: 0;
   container-type: inline-size;
 }
-/* A to-do's assignees and due date at its line's end, as Notion's (measured
-   2026-11-09 at 1460px, dark): 24px buttons rounded 6, the faces 18px and
-   overlapping, each ringed 1px in the page's color, the date 12px grey, 32px
-   of room before them. It floats at the end of the text's first line, so
-   only that line runs short of it, and its buttons stand 6 apart, as
-   Notion's (measured 2026-11-16: its box floats at the inline end, the next
-   lines run the text's whole width). A hidden add button keeps its room,
-   8px of room before the buttons then, so the box is as wide with the
-   pointer on it as without — 62px with both add buttons, 38px and the date
-   with the date alone, Notion's at rest and under the pointer alike. It
-   stands over its text, whose box (EditorText .editable, positioned) runs
-   under it: else a pointer's press there went to the text, its caret at the
-   line's end and no window opened. Notion's box is the same, positioned and
-   raised one (measured 2026-12-02 at 1440: position relative, z-index 1; its
-   room before the buttons its own too, a press there choosing the block). */
+/* A to-do's assignees and due date at its line's end: 24px buttons rounded
+   6, the faces 18px and overlapping, each ringed 1px in the page's color,
+   the date 12px grey, 32px of room before them. It floats at the end of the
+   text's first line, so only that line runs short of it (the next lines run
+   the text's whole width), and its buttons stand 6 apart. A hidden add
+   button keeps its room, 8px of room before the buttons then, so the box is
+   as wide with the pointer on it as without — 62px with both add buttons,
+   38px and the date with the date alone. It stands over its text, whose box
+   (EditorText .editable, positioned) runs under it: else a pointer's press
+   there went to the text, its caret at the line's end and no window opened.
+   The box is positioned and raised one (position relative, z-index 1), its
+   room before the buttons its own too, a press there choosing the block. */
 .chips {
   position: relative;
   z-index: 1;
@@ -32,9 +29,7 @@
   gap: 6px;
   min-height: 24px;
   /* Its top on the first line's, the text's own top padding (EditorText
-     .editable's 3px, on a phone's list line too), as Notion's (measured
-     2026-11-17: its box's margin its text's padding, 2px at 1440 and at 402
-     in iPhone Safari, the box on the line's top both times). */
+     .editable's 3px, on a phone's list line too). */
   margin-block-start: 3px;
   margin-inline-start: -2px;
   padding-inline-start: 32px;
@@ -44,8 +39,7 @@
   padding-inline-start: 8px;
 }
 /* A text narrower than 300px shows no task, its words taking the whole
-   line, as Notion's (measured 2026-11-16 at 1440 and 1024: a text box
-   299.8px wide hid it, 300.5px showed it, in a column or nested alike). */
+   line, in a column or nested alike. */
 @container (width < 300px) {
   .chips {
     display: none;

@@ -50,8 +50,8 @@ export async function nameUnnamedAgain(userId: string, nameChange: (record: Else
 // A change kept elsewhere, as a list holds it in full: its page, unless sealed under the passphrase lock, and the record.
 function readRecord(text: string): { pageId?: string; record: unknown } | null {
   try {
-    const record = JSON.parse(text) as { kind?: unknown; input?: { pageId?: unknown } };
-    if (record.kind === "sealed") return { record };
+    const record = JSON.parse(text) as { kind?: unknown; pageId?: unknown; input?: { pageId?: unknown } };
+    if (record.kind === "sealed") return typeof record.pageId === "string" ? { pageId: record.pageId, record } : { record };
     if ((record.kind === "graph" || record.kind === "metadata") && typeof record.input?.pageId === "string") return { pageId: record.input.pageId, record };
   } catch {
     // Not a change written down: nothing takes it in.

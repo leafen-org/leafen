@@ -16,10 +16,10 @@ import (
 // option name, adding an option the target lacks with its color; status
 // values move by option name; relations move only between properties that
 // relate to the same database. A value whose property the target lacks
-// brings that property along, by its type and settings, as Notion's move adds
-// it to the target database (seen 2026-10-31), under its name or, where the
-// target gives the name another type, the name with a number after it (seen
-// 2026-11-29). A relation the target can't hold waits for the row's return to
+// brings that property along, by its type and settings, added to the
+// target database under its name or, where the target gives the name
+// another type, the name with a number after it. A relation the target
+// can't hold waits for the row's return to
 // the database it left (database_row_page_move_kept.go); what still can't
 // come the mover sees before it is dropped. The row leaves its parent item,
 // its sub-items go with it under their own, its dependency edges end, and the
@@ -254,7 +254,7 @@ func planDatabaseRowPageMoveValues(
 			if !found {
 				target, found = chosen[source.ID]
 			}
-			if !found && !held {
+			if !found && !held && !authority.mover.addsNone {
 				var added *graphProperty
 				if added, err = databaseRowPageMoveAddedProperty(app, source, targetProperties, targetDataSourceID); err != nil {
 					return result, err
@@ -329,7 +329,7 @@ func planDatabaseRowPageMoveValues(
 }
 
 // databaseRowPageMoveTreeRow is a moved row: the row itself and every
-// sub-item under it, which move with it as in Notion.
+// sub-item under it, which move with it.
 type databaseRowPageMoveTreeRow struct {
 	ID       string `db:"id"`
 	ParentID string `db:"subitem_parent_id"`
@@ -360,7 +360,7 @@ func databaseRowPageMoveTreeIDs(tree []databaseRowPageMoveTreeRow) []string {
 }
 
 // databaseRowPageMoveTreeOperations writes the moved rows in the target,
-// after its last row (tail), as Notion puts a page moved into a database:
+// after its last row (tail), as a page moved into a database goes:
 // the row leaves its parent item and each sub-item keeps its own.
 func databaseRowPageMoveTreeOperations(
 	tree []databaseRowPageMoveTreeRow, values databaseRowPageMoveValues, targetDataSourceID, tail string,

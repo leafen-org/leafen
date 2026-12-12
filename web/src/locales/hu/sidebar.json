@@ -47,6 +47,9 @@
   "logOut": "Kijelentkezés",
   "logOutNoEmailTitle": "Kijelentkezik ezen az eszközön?",
   "logOutNoEmailBody": "Ebbe a fiókba csak ezen a böngészőn keresztül lehet bejutni: a visszajutáshoz egy másik bejelentkezett eszközre vagy egy rendszergazdától kapott kódra van szükség. A Beállítások → Fiók menüben előbb beállíthatsz jelszót vagy jelkulcsot.",
+  "logOutNoEmailBodyApp": "Ez az alkalmazás az egyetlen belépési lehetőség ehhez a fiókhoz: a visszajutáshoz egy másik bejelentkezett eszközre vagy egy adminisztrátortól kapott kódra lesz szükség. Előbb beállíthatsz jelszót vagy passkeyt a Beállítások → Fiók alatt.",
+  "logOutWayBackUnreadBody": "A szerver nem érhető el, ezért nem lehet ellenőrizni, van-e ehhez a fiókhoz más belépési lehetőség ezen a böngészőn kívül. Ha nincs, a visszajutáshoz egy másik bejelentkezett eszközre vagy egy adminisztrátortól kapott kódra lesz szükség.",
+  "logOutWayBackUnreadBodyApp": "A szerver nem érhető el, ezért nem lehet ellenőrizni, van-e ehhez a fiókhoz más belépési lehetőség ezen az alkalmazáson kívül. Ha nincs, a visszajutáshoz egy másik bejelentkezett eszközre vagy egy adminisztrátortól kapott kódra lesz szükség.",
   "remoteSignOutUnresolved": "Ezen az eszközön kijelentkeztél, de a kiszolgálón a munkamenet még nyitva van. Próbáld újra, vagy fordulj a rendszergazdához.",
   "retryRemoteSignOut": "Újrapróbálás",
   "pendingSignOutTitle": "Elveti a nem szinkronizált módosításokat?",
@@ -75,6 +78,7 @@
   "quickFind": "Gyorskeresés",
   "shared": "Megosztott",
   "sharedPages": "Megosztott",
+  "startCollaboration": "Együttműködés indítása",
   "templates": "Sablonok",
   "trash": "Kuka",
   "workspaceActions": "Munkaterület műveletei",
@@ -146,7 +150,7 @@
   "searchViews": "Nézetek keresése…",
   "openDatabase": "Adatbázis megnyitása",
   "profiles": {
-    "addAccount": "Fiók hozzáadása",
+    "addAccount": "Másik fiók hozzáadása",
     "thisDevice": "Ez az eszköz",
     "openOwnSpace": "Saját területem megnyitása ezen a számítógépen",
     "accountOptions": "Fiókbeállítások",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Üzenet hozzáadása",
   "membershipAskReason": "Indok (nem kötelező)",
   "membershipAskBand": "Vendégként van itt. A tagok a teljes munkaterületet használhatják.",
+  "membershipAskBandNamed": "Vendég vagy ezen a munkaterületen: {{workspace}}. A tagok a teljes munkaterületet használhatják.",
+  "membershipAskBandSend": "Tagság kérése",
   "membershipAskSheetTitle": "Csatlakozási kérés: {{workspace}}",
   "closeNewMenu": "Az új menü bezárása",
   "newMenuPage": "Oldal",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Áttér a kézi rendezésre?",
   "manualOrderConfirmDetail": "A {{section}} szakaszban korábban beállított kézi sorrend elvész.",
   "manualOrderConfirmAction": "Váltás kézire",
-  "githubSupport": "Támogasd a Leafent a GitHubon"
+  "githubSupport": "Támogasd a Leafent a GitHubon",
+  "workspaceUnread": "Munkaterületek nem olvashatók"
 }

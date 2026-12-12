@@ -1,4 +1,20 @@
 export type Theme = "light" | "dark";
+/**
+ * How a person writes a day, their date format in Leafen's settings:
+ * "full" (December 10, 2026), "short" (Dec 10), "month_day_year"
+ * (12/10/2026), "day_month_year" (10/12/2026), "year_month_day"
+ * (2026/12/10) or "relative" (today, tomorrow, a weekday of this week, next
+ * Friday …, the full date beyond).
+ */
+export type DateFormat = "full" | "short" | "month_day_year" | "day_month_year" | "year_month_day" | "relative";
+/** Leafen's words for days near today in the person's language; "{{weekday}}" stands for the weekday's name. */
+export interface DateWords {
+    today: string;
+    yesterday: string;
+    tomorrow: string;
+    nextWeekday: string;
+    lastWeekday: string;
+}
 /** The credentials the person has given an app, by key. */
 export interface CredentialList {
     /** Whether the administrator lets people give this app credentials. */
@@ -86,6 +102,10 @@ export interface LeafenContext {
         name: string;
         color: string;
     }[];
+    /** The person's date format; `formatDay(day, context)` writes a day so, as Leafen's own screens do. */
+    dateFormat?: DateFormat;
+    /** Leafen's words for days near today, which `formatDay` uses for "relative". */
+    dateWords?: DateWords;
 }
 /**
  * What saving a file answered: the new version, or why it wasn't saved. When

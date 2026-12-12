@@ -61,8 +61,8 @@ function modifierMatches(actual: boolean | undefined, requirement: ModifierRequi
 /**
  * Whether a key comes with the primary key: ⌘ on a Mac, where ⌃ with a
  * letter is macOS's own text command (⌃K deletes to the paragraph's end, ⌃A
- * and ⌃E go to the line's ends, ⌃P and ⌃N up and down) and Notion leaves it
- * so; Ctrl elsewhere, as it was.
+ * and ⌃E go to the line's ends, ⌃P and ⌃N up and down), left so; Ctrl
+ * elsewhere, as it was.
  */
 export function primaryModifier(event: { metaKey?: boolean; ctrlKey?: boolean }) {
   macPlatform ??= detectKeyboardShortcutPlatform() === "mac";
@@ -177,7 +177,7 @@ function chordDisplayKeys(
   const keys: string[] = [];
   if (chordDefinition.primary) keys.push(platform === "mac" && !chordDefinition.ctrl ? "Cmd" : platform === "mac" ? "Control" : "Ctrl");
   if (chordDefinition.control) keys.push("Control");
-  // Shift before Option, as Notion's shortcuts window writes "Cmd Shift Option L" (seen 2026-11-20) and its menus "⌘⇧⌥X".
+  // Shift before Option, as the shortcuts window writes "Cmd Shift Option L" and the menus "⌘⇧⌥X".
   if (chordDefinition.shift === true) keys.push("Shift");
   if (chordDefinition.alt === true) keys.push(platform === "mac" ? "Option" : "Alt");
   // Away from a Mac the keys are words, Enter too, as menuKeyHint writes them.
@@ -187,8 +187,8 @@ function chordDisplayKeys(
 }
 
 /**
- * A tip's shortcut line, as Notion's: every chord, " or " between them
- * ("⌘⇧X or ⌘⇧S" for strikethrough, seen 2026-10-28).
+ * A tip's shortcut line: every chord, " or " between them ("⌘⇧X or ⌘⇧S" for
+ * strikethrough).
  */
 export function shortcutTipKeys(
   id: KeyboardShortcutId,
@@ -213,8 +213,8 @@ export function shortcutCompactLabel(
 }
 
 /**
- * A shortcut's keys set apart from the words beside them, read in the screen's direction as Notion's menus and
- * tips write them (seen 2026-11-19 in Arabic and Hebrew: "⌘⇧P" reads "P⇧⌘" from the left, ⌘ at the line's start).
+ * A shortcut's keys set apart from the words beside them, read in the screen's direction in menus and tips alike
+ * (in Arabic and Hebrew "⌘⇧P" reads "P⇧⌘" from the left, ⌘ at the line's start).
  */
 export function isolatedShortcut(label: string | undefined) {
   const rightToLeft = typeof document !== "undefined" && document.documentElement.dir === "rtl";
@@ -228,7 +228,7 @@ function compactChord(definition: KeyboardShortcutChord, platform: KeyboardShort
 function chordLabel(definition: KeyboardShortcutChord, platform: KeyboardShortcutPlatform) {
   if (definition.control && platform !== "mac") return "";
   if (platform === "mac") {
-    // Notion's menus put ⇧ before ⌥ ("⌘⇧⌥X", seen 2026-10-04, 2026-10-11).
+    // The menus put ⇧ before ⌥ ("⌘⇧⌥X").
     const modifiers = [
       definition.primary ? (definition.ctrl ? "⌃" : "⌘") : "",
       definition.control ? "⌃" : "",

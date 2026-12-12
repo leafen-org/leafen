@@ -55,7 +55,7 @@ func listDatabaseAutomationDefinitions(
 
 // markAutomatedDatabases tells a read how many automations each of its data
 // sources has, paused and turned off ones too: the toolbar's ⚡ is blue while
-// there is one, as Notion's (seen 2026-11-08).
+// there is one.
 func markAutomatedDatabases(app core.App, owner string, items []graphReadItem) error {
 	for _, item := range items {
 		if item.Kind != graphReadKindDataSource {

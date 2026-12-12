@@ -115,8 +115,7 @@ func readWorkspaceActivityTurn(ctx context.Context, app core.App, user *core.Rec
 		"subject": cursor.TrashOf}
 	// One database's own updates are read by its sources, one page's trash moves by it, the workspace's by time.
 	// A page's way back from the trash is its restore marked trashRestore; a version restored
-	// is its own restore too, which a page's updates leave out, as Notion's list no line for
-	// one (seen 2026-11-15: three version restores, none listed).
+	// is its own restore too, which a page's updates leave out.
 	index, source := "idx_leafen_workspace_activity_feed", ""
 	if len(sources) > 0 {
 		// However many sources a database has, one read walks them all by
@@ -346,8 +345,8 @@ func visibleWorkspaceActivity(ctx context.Context, app core.App, actor string, s
 		return item, false, err
 	}
 	// A database's, its views' and its properties' lines name the database
-	// as it is named now, as Notion's do (seen 2026-11-13: lines written
-	// while it was "새 데이터베이스" read its new name once it had one).
+	// as it is named now (lines written while it was "새 데이터베이스" read its
+	// new name once it has one).
 	if row.EntityType == "dataSource" || row.EntityType == "view" || row.EntityType == "property" {
 		name, known := targets.sourceNames[metadata.SourceID]
 		switch {
@@ -363,8 +362,8 @@ func visibleWorkspaceActivity(ctx context.Context, app core.App, actor string, s
 			return item, false, err
 		}
 	}
-	// A sub-page's block line names the sub-page as it is named now, as
-	// Notion's do: one made with no name and named after reads its name; a
+	// A sub-page's block line names the sub-page as it is named now: one made
+	// with no name and named after reads its name; a
 	// page's own block's line too.
 	subPageBlock := row.EntityType == "block" && metadata.SubjectPageID != ""
 	if subPageBlock || ownBlock || item.Name == "" && row.EntityType == "page" && row.EntityID == page.Page.Id {
@@ -410,9 +409,9 @@ func visibleWorkspaceActivity(ctx context.Context, app core.App, actor string, s
 }
 
 // workspaceActivityIntegrations are the integrations a group's versions came
-// through, and whether all of them did: Notion's workspace updates name an
+// through, and whether all of them did: the workspace's updates name an
 // integration's edit by it alone, and "나와 〈integration〉님" when its
-// person edited too (seen 2026-11-06).
+// person edited too.
 func workspaceActivityIntegrations(app core.App, row storedWorkspaceActivity) ([]string, bool, error) {
 	first, last := row.FirstVersion, row.LastVersion
 	if !first.Valid || !last.Valid {

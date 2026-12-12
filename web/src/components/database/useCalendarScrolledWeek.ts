@@ -3,19 +3,13 @@ import { type RefObject, useEffect, useState } from "react";
 /**
  * The first day of the week a month calendar on its database's own page has
  * scrolled to, or null at its first week (or inline, or by weeks): its head
- * and its month's own days then follow the month that week ends in, as
- * Notion's do (seen twice in Chrome at 1440, 2026-11-30: opened on December
- * from 11/29, "2026년 12월" turned "2027년 1월" as 12/27–1/2 went up, and
- * "2027년 2월" at 1/31–2/6, the month before and after it in the outside
- * colour; back at the top it named December again; ‹, › and 오늘 still go
- * from the month it opened on, and a reload opens on that month at the
- * top). A week is scrolled to once the page has scrolled further than its
- * top lies below the calendar's own top, wherever the calendar stands on
- * the page: in Notion a title wrapped onto a second line, and a week grown
- * to 306px by its cards, moved where the head turns by nothing; a window
- * 200px lower by nothing either. Inline, its head stays as the page scrolls.
- * The head's month alone is kept, so scrolling past a week of the same
- * month draws nothing again.
+ * and its month's own days then follow the month that week ends in. A week
+ * is scrolled to once the page has scrolled further than its top lies below
+ * the calendar's own top, wherever the calendar stands on the page: a
+ * title wrapped onto a second line, a week grown to 306px by its cards or a
+ * window 200px lower moves where the head turns by nothing. Inline, its head stays as the page scrolls. The head's
+ * month alone is kept, so scrolling past a week of the same month draws
+ * nothing again.
  */
 export function useCalendarScrolledWeek(gridRef: RefObject<HTMLElement | null>, running: boolean, cells: readonly Date[]): Date | null {
   const [scrolled, setScrolled] = useState<{ from: number; month: string; day: Date } | null>(null);

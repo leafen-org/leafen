@@ -1,10 +1,9 @@
-/* Notion's question before a page becomes a teamspace (seen 2026-12-03 in
-   Chrome at 1443, dpr 1, dark): 350 wide, 24 in, its 32px mark 24 from the
+/* The question before a page becomes a teamspace: 350 wide, 24 in, its 32px mark 24 from the
    top, the question 18/27 600 16 under the mark, its line 14/21 12 under the
    question and centered — the mark and the line in its softer grey (#bcbab6
    there, the sidebar's page names') — the blue action 18 under that over the
-   outlined "취소", 8 apart (302×32 each). Notion's card ends with a help
-   link, which Leafen's cards leave out, so it is 267 tall here. Each part is
+   outlined "취소", 8 apart (302×32 each), and no help
+   link, so it is 267 tall here. Each part is
    ConfirmActionDialog's with a class of its own beside its own. */
 .spacious[data-spacious="true"] {
   width: min(350px, 100%);

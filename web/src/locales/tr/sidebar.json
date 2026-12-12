@@ -47,6 +47,9 @@
   "logOut": "Çıkış yap",
   "logOutNoEmailTitle": "Bu cihazdan çıkış yapılsın mı?",
   "logOutNoEmailBody": "Bu tarayıcı bu hesaba girişin tek yolu: tekrar giriş yapmak için oturum açmış başka bir cihaz veya yöneticiden alınacak bir kod gerekir. Önce Ayarlar → Hesap bölümünden bir parola veya geçiş anahtarı belirleyebilirsiniz.",
+  "logOutNoEmailBodyApp": "Bu uygulama bu hesaba girişin tek yolu: geri dönmek için oturum açmış başka bir cihaz veya yöneticiden alınan bir kod gerekir. Önce Ayarlar → Hesap bölümünde bir parola ya da geçiş anahtarı belirleyebilirsiniz.",
+  "logOutWayBackUnreadBody": "Bu hesabın bu tarayıcı dışında başka bir giriş yolu olup olmadığını denetlemek için sunucuya ulaşılamıyor. Başka yolu yoksa geri dönmek için oturum açmış başka bir cihaz veya yöneticiden alınan bir kod gerekir.",
+  "logOutWayBackUnreadBodyApp": "Bu hesabın bu uygulama dışında başka bir giriş yolu olup olmadığını denetlemek için sunucuya ulaşılamıyor. Başka yolu yoksa geri dönmek için oturum açmış başka bir cihaz veya yöneticiden alınan bir kod gerekir.",
   "remoteSignOutUnresolved": "Bu cihazda oturumunuz kapatıldı, ancak sunucu oturumu hâlâ açık. Tekrar deneyin veya yöneticinize başvurun.",
   "retryRemoteSignOut": "Yeniden dene",
   "pendingSignOutTitle": "Eşitlenmemiş değişiklikler atılsın mı?",
@@ -75,6 +78,7 @@
   "quickFind": "Hızlı Bul",
   "shared": "Paylaşılan",
   "sharedPages": "Paylaşılan sayfalar",
+  "startCollaboration": "Birlikte çalışmaya başla",
   "templates": "Şablonlar",
   "trash": "Çöp kutusu",
   "workspaceActions": "Çalışma alanı işlemleri",
@@ -146,7 +150,7 @@
   "searchViews": "Görünümlerde ara…",
   "openDatabase": "Veritabanını aç",
   "profiles": {
-    "addAccount": "Hesap ekle",
+    "addAccount": "Başka bir hesap ekle",
     "thisDevice": "Bu cihaz",
     "openOwnSpace": "Bu bilgisayarda kendi alanımı aç",
     "accountOptions": "Hesap seçenekleri",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Mesaj ekle",
   "membershipAskReason": "Neden (isteğe bağlı)",
   "membershipAskBand": "Burada misafir olarak bulunuyorsunuz. Üyeler çalışma alanının tamamını kullanabilir.",
+  "membershipAskBandNamed": "{{workspace}} içinde misafirsiniz. Üyeler çalışma alanının tamamını kullanabilir.",
+  "membershipAskBandSend": "Üyelik iste",
   "membershipAskSheetTitle": "{{workspace}} için katılma isteği",
   "closeNewMenu": "Yeni menüyü kapat",
   "newMenuPage": "Sayfa",
@@ -252,7 +258,7 @@
   "tabPresets": "Çalışma alanı ön ayarları",
   "presetAdded": "{{name}} ön ayarı eklendi",
   "accountsAndWorkspaces": "Hesaplar ve Çalışma Alanları",
-  "phoneAddAccount": "Başka hesap ekle",
+  "phoneAddAccount": "Başka bir hesap ekle",
   "connectAgent": "Yapay zeka ajanı bağla",
   "appsPlace": "Uygulamalar",
   "moreMenu": "Daha fazla",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Bunun yerine el ile sıralamayı kullanmak ister misiniz?",
   "manualOrderConfirmDetail": "{{section}} bölümünde daha önce ayarladığınız el ile sıralama kaldırılır.",
   "manualOrderConfirmAction": "Manuele geç",
-  "githubSupport": "GitHub'da Leafen'i destekleyin"
+  "githubSupport": "GitHub'da Leafen'i destekleyin",
+  "workspaceUnread": "Çalışma alanları okunamadı"
 }

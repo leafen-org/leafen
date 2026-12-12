@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "Notionissa",
     "items": [
-      "Avaa app.notion.com/developers/connections (Notionin kehittäjätyökaluissa ”Developer connections”) ja kirjaudu sisään Notioniin, jos sitä pyydetään.",
-      "Jos luettelossa on jo aiemmin Leafenille tekemäsi yhteys, avaa se uuden luomisen sijaan (käyttämättömän yhteyden voi poistaa sen sivun ”Vaaravyöhyke”-osiossa). Muussa tapauksessa napsauta ”Uusi yhteys”, kirjoita ”Yhteyden nimi” -kohtaan esimerkiksi Leafen, pidä ”API-tunnus” kohdassa ”Todennusmenetelmä”, valitse siirrettävä työtila, jos sitä pyydetään, ja napsauta ”Luo yhteys”. Yhteyden luominen tarkoittaa Notionin kehittäjäehtojen hyväksymistä.",
-      "Avaa yhteyden sivulla ”Sisällön käyttöoikeus”, napsauta ”Muokkaa käyttöoikeuksia”, valitse siirrettävät ylätason sivut ja napsauta ”Tallenna”. Niiden alisivut tulevat mukana.",
-      "Palaa ”Määritykset”-kohtaan, valitse ”Ominaisuudet”-kohdasta ”Lue sisältö” ja ”Lue kommentit” (ilman ”Lue kommentit” -valintaa kommentit eivät tule). Leafen vain lukee, joten ”Päivitä sisältö”, ”Lisää sisältö” ja ”Lisää kommentit” voivat jäädä pois päältä. Valitse ”Käyttäjän ominaisuudet” -kohdasta ”Lue käyttäjätiedot, mukaan lukien sähköpostiosoitteet” (jotta Notionin henkilöt yhdistetään Leafenin jäseniin sähköpostilla ja heidät voidaan kutsua). Kopioi sitten tunnus (ntn_…) ”API-tunnus”-kohdan vieressä olevalla kopiointipainikkeella."
+      "Avaa app.notion.com/developers/connections (”Kehittäjäyhteydet” Notionin kehittäjätyökaluissa) ja kirjaudu Notioniin, jos sitä pyydetään.",
+      "Jos luettelossa on jo aiemmin Leafenille tekemäsi yhteys, avaa se uuden tekemisen sijaan (käytöstä poistetun voi poistaa sen sivun ”Vaaravyöhykkeestä”). Muussa tapauksessa napsauta ”Uusi yhteys”, kirjoita nimeksi esimerkiksi Leafen kohtaan ”Yhteyden nimi”, pidä ”API-valtuus” kohdassa ”Todennusmenetelmä”, valitse siirrettävä työtila, jos sitä kysytään, ja napsauta ”Luo yhteys”. Yhteyden luominen tarkoittaa Notionin kehittäjäehtojen hyväksymistä.",
+      "Siirry yhteyden sivulla kohtaan ”Sisällön käyttöoikeus” ja napsauta ”Muokkaa käyttöoikeutta”. Avautuvassa ikkunassa sivut ovat ryhmissä (tiimitilasi, sinulle jaetut sivut, yksityiset sivut): avaa kukin ryhmä, merkitse siirrettävät ylimmät sivut ja napsauta ”Tallenna”. Niiden alla olevat sivut tulevat mukana.",
+      "Palaa kohtaan ”Määritykset” ja merkitse kohdassa ”Ominaisuudet” valinnat ”Lue sisältöä” ja ”Lue kommentit” (ilman kohtaa ”Lue kommentit” kommentit eivät tule). Leafen vain lukee, joten ”Päivitä sisältöä”, ”Lisää sisältöä” ja ”Lisää kommentteja” voivat jäädä pois päältä. Valitse kohdassa ”Käyttäjän ominaisuudet” ”Lue käyttäjätietoja, mukaan lukien sähköpostiosoitteet” (jotta Notionin henkilöt täsmäävät sähköpostiosoitteen perusteella Leafenin jäseniin ja heidät voidaan kutsua). Kopioi sitten valtuus (ntn_…) kopiointipainikkeella kohdan ”API-valtuus” vierestä."
     ],
     "token": "Aseta valtuus sitten alla olevaan ”Notion API -valtuus” -kenttään."
   },
@@ -96,7 +96,7 @@
     "back": "Takaisin",
     "next": "Jatka",
     "needCredentialHint": "Syötä Notion-valtuus tai valitse tallennettu yhteys jatkaaksesi.",
-    "serverRunningHint": "Voit sulkea tämän ikkunan. Tuonti jatkuu ja näkyy kohdassa Valmiit.",
+    "serverRunningHint": "Voit sulkea tämän ikkunan. Tuonti jatkuu, ja postilaatikkosi saa ilmoituksen, kun se päättyy tai pysähtyy.",
     "serverRunnerStatus": "Leafen käsittelee tätä tuontia palvelimella. Tämän välilehden sulkeminen tai uudelleenlataus ei keskeytä sitä.",
     "chooseRoots": "Valitse siirrettävät"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "{{count}} Notion-tietokannan ominaisuutta jäi osittain tuomatta.",
     "viewSummary_one": "{{count}} Notion-tietokantanäkymä jäi osittain tuomatta.",
     "viewSummary_other": "{{count}} Notion-tietokantanäkymää jäi osittain tuomatta.",
+    "viewDatabasesSummary_one": "{{count}} Notion-tietokannan näkymät jäivät osittain tuomatta.",
+    "viewDatabasesSummary_other": "{{count}} Notion-tietokannan näkymät jäivät osittain tuomatta.",
+    "viewMixedSummary": "Joitakin Notion-tietokannan näkymiä ei tuotu kokonaan.",
     "hint": "Vertaa näitä sivuja Notionin alkuperäisiin ennen kuin poistat mitään Notionista.",
     "toolSummary_one": "{{count}} lohko jäi osittain tuomatta.",
     "toolSummary_other": "{{count}} lohkoa jäi osittain tuomatta.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "{{count}} tietokannan ominaisuutta jäi osittain tuomatta.",
     "toolViewSummary_one": "{{count}} tietokantanäkymä jäi osittain tuomatta.",
     "toolViewSummary_other": "{{count}} tietokantanäkymää jäi osittain tuomatta.",
+    "toolViewDatabasesSummary_one": "{{count}} tietokannan näkymät jäivät osittain tuomatta.",
+    "toolViewDatabasesSummary_other": "{{count}} tietokannan näkymät jäivät osittain tuomatta.",
+    "toolViewMixedSummary": "Joitakin tietokannan näkymiä ei tuotu kokonaan.",
     "toolInReport": "Tuontiraportti luettelee sivut. Vertaa niitä alkuperäiseen ennen kuin poistat mitään kohteesta {{name}}.",
     "toolHint": "Vertaa näitä sivuja alkuperäisiin {{name}}-sivuihin ennen kuin poistat mitään kohteesta {{name}}.",
     "untitledPage": "Nimetön sivu",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Malli",
       "why": {
         "unsupported_block_type": "lohkotyyppi, jota Leafenissä ei ole, jätetty pois",
+        "block_not_given": "lohko, jonka sisältöä Notion ei anna yhteyksille, jätetty pois",
+        "block_not_given_remake": "jätetty pois, koska Notion ei anna yhteyksille sen sisältöä; tee se uudelleen Leafenin omalla vastaavanlaisella lohkolla",
         "block_content_invalid": "ei voitu lukea tai säilyttää, jätetty pois",
         "block_setting_omitted": "tuli ilman asetusta, kuten kuvaketta tai väriä",
         "title_shortened": "otsikko oli liian pitkä, joten loppu leikattiin pois",
@@ -399,6 +407,9 @@
     "moveTitle": "Tuo Leafen-tiedosto",
     "moveRefused": "Leafen-tiedoston lukeminen epäonnistui. Vie tiedosto Leafenistä uudelleen ja yritä vielä kerran.",
     "moveRefusedWhy": "Leafen-tiedoston lukeminen epäonnistui – {{detail}}. Vie tiedosto Leafenistä uudelleen ja yritä vielä kerran.",
+    "notLeafenFile": "Tämä ZIP ei ole Leafen-tiedosto. Jos toinen sovellus vei sen, laita se Tuonnissa yllä olevaan ”{{box}}”-kohtaan.",
+    "fileDamaged": "Leafen-tiedosto on vahingoittunut tai toinen ohjelma on pakannut sen uudelleen, joten sitä ei voitu lukea. Valitse tiedosto sellaisena kuin Leafen vei sen, tai vie se Leafenista uudelleen.",
+    "fileStopped": "Leafen pysähtyi tuodessaan tätä tiedostoa. Yritä uudelleen.",
     "moveEarlierFailed": "Aiemmin Leafen-tiedostoista tuodun lataaminen epäonnistui.",
     "newWorkspace": "Luo uusi työtila",
     "sourceName": "Leafen-tiedosto",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Tutustu",
+    "running_one": "{{count}} käynnissä",
+    "running_other": "{{count}} käynnissä",
     "completed": "Valmis"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "Ladataan tuonteja…",
     "loadFailed": "Tuontien lataaminen epäonnistui",
     "empty": "Ei vielä valmiita tuonteja",
+    "runningTitle": "Käynnissä",
     "open": "Avaa",
     "report": "Raportti",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Notion-tuonti",
     "rerun": "Tuo muutokset uudelleen",
     "rerunTakes": "Noin {{time}} – se lukee Notionin uudelleen alusta ja muuttaa vain muuttuneet; muuttumattomat säilyttävät muokkausaikansa ja muokkaajansa.",
+    "rerunTakesUnderMinute": "Alle minuutti – se lukee Notionin uudelleen alusta ja muuttaa vain muuttuneet; muuttumattomat säilyttävät muokkausaikansa ja muokkaajansa.",
     "rootsMore_one": "ja {{count}} muu",
     "rootsMore_other": "ja {{count}} muuta",
     "rerunning": "Tuodaan uudelleen…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Kaikki viimeksi päättyneestä siirrosta ({{time}}) on täällä; kun lukeminen loppuu, vain Notionissa muuttuneet asiat muuttuvat.",
     "tally": "{{made}} uutta · {{changed}} muutettua · {{kept}} jätetty ennalleen",
     "openReport": "Avaa tuontiraportti",
-    "closeAnytime": "Voit sulkea tämän ikkunan. Tuonti jatkuu ja näkyy kohdassa Valmiit.",
+    "closeAnytime": "Voit sulkea tämän ikkunan. Tuonti jatkuu, ja postilaatikkosi saa ilmoituksen, kun se päättyy tai pysähtyy.",
     "stopped": "Tuonti pysähtyi.",
     "stoppedAt": "Se pysähtyi vaiheessa: {{stage}}.",
     "openStopped": "Avaa pysähtymiskohta",
@@ -699,6 +714,9 @@
     "draftFailed": "Tuonnin valmistelu epäonnistui. Yritä uudelleen.",
     "done": "Tuonti valmis",
     "moved": "Siirretty: sivut {{pages}} · tietokannat {{databases}} · rivit {{rows}}",
+    "movedPlanned": "Suunnitelmassa oli sivuja {{pages}} · tietokantoja {{databases}} · rivejä {{rows}}.",
+    "movedFewer": "Se, mikä on suunnitelmaa vähemmän, on jäänyt saamatta, koska Notion ei antanut sitä ajolle: se on poistettu tai siirretty Notionissa skannauksen jälkeen, tai lähdettä ei ole jaettu tälle yhteydelle.",
+    "movedMore": "Mitä suunnitelmaa enemmän ajo löysi skannauksen lisäksi: se lukee rivien sisältöön ja löysi sieltä sivuja ja tietokantoja, joita skannaus ei löytänyt tai jotka on luotu Notioniin skannauksen jälkeen.",
     "commentsUnavailable": "Notion ei antanut kommentteja, joten niitä ei siirretty.",
     "commentsUnreadable_one": "Notion ei antanut {{count}} sivun tai lohkon kommentteja, joten niitä ei siirretty.",
     "commentsUnreadable_other": "Notion ei antanut {{count}} sivun tai lohkon kommentteja, joten niitä ei siirretty.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Siirrä Notionista",
     "lead": "Siirrä Notionin sivut ja tietokannat Leafeniin",
-    "leadInto": "Siirrä Notion-sivusi ja tietokantasi työtilaan {{workspace}}"
+    "leadInto": "Siirrä Notion-sivusi ja tietokantasi kohteeseen {{workspace}}"
   },
   "plan": {
     "show": "Näytä suunnitelma",
@@ -812,6 +830,9 @@
     "stagingName": "Siirretään kohteesta {{name}}",
     "bundleRefused": "Paketin tuonti epäonnistui. Yritä luoda se uudelleen sovelluksessa.",
     "bundleRefusedWhy": "Paketin tuonti epäonnistui – {{detail}}. Korjaa se sovelluksessa ja luo se uudelleen.",
+    "bundleUnreadable": "Sovelluksen luoman paketin lukeminen epäonnistui. Yritä luoda se uudelleen sovelluksessa.",
+    "bundleNotFitting": "Leafen ei voi tuoda joitakin sovelluksen luoman paketin osia. Luo se uudelleen sovelluksessa, ja jos siitä ei ole apua, kerro asiasta sovelluksen tekijälle.",
+    "bundleStopped": "Leafen pysähtyi pakettia tuotaessa. Yritä uudelleen.",
     "chooseRoot": "Valitse siirrettävä ylätason sivu",
     "again": "Tuodaan uudelleen uudesta paketista",
     "againLead": "Suorittaa edellisen suunnitelman uudelleen: uudet asiat tuodaan, kohteessa {{name}} muuttuneet päivitetään ja tässä työtilassa tekemäsi muutokset säilyvät.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} sivu — täysi leveys · pieni teksti · fontti",
       "page_other": "{{count}} sivua — täysi leveys · pieni teksti · fontti",
+      "database_page_one": "{{count}} koko sivun tietokanta — täysi leveys · pieni teksti · fontti",
+      "database_page_other": "{{count}} koko sivun tietokantaa — täysi leveys · pieni teksti · fontti",
       "rows_one": "{{count}} tietokantarivi — täysi leveys · pieni teksti · fontti",
       "rows_other": "{{count}} tietokantariviä — täysi leveys · pieni teksti · fontti",
       "template_one": "{{count}} tietokantamalli — täysi leveys · pieni teksti · fontti",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} taulukkonäkymää — rivitys",
       "calculations_one": "{{count}} taulukko- tai aikajananäkymä — alalaskennat",
       "calculations_other": "{{count}} taulukko- ja aikajananäkymää — alalaskennat",
+      "wrap+calculations_one": "{{count}} taulukkonäkymä — rivitys ja alaosan laskelmat",
+      "wrap+calculations_other": "{{count}} taulukkonäkymää — rivitys ja alaosan laskelmat",
       "form_one": "{{count}} lomake — kysymykset · kuka voi vastata",
       "form_other": "{{count}} lomaketta — kysymykset · kuka voi vastata",
       "view_template_one": "{{count}} näkymä — oletusmallit vain tälle näkymälle",

@@ -66,7 +66,8 @@
         { "goName": "LastUsedAt", "jsonName": "lastUsedAt", "goType": "*int64", "tsType": "number | null" },
         { "goName": "Reconnect", "jsonName": "reconnect", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Moves", "jsonName": "moves", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "Pages", "jsonName": "pages", "goType": "*int", "tsType": "number", "optional": true }
+        { "goName": "Pages", "jsonName": "pages", "goType": "*int", "tsType": "number", "optional": true },
+        { "goName": "Capabilities", "jsonName": "capabilities", "goType": "[]string", "tsType": "Array<\"readContent\" | \"updateContent\" | \"insertContent\" | \"readComments\" | \"insertComments\" | \"userInfo\">", "optional": true }
       ]
     },
     {

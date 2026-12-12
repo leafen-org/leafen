@@ -9,8 +9,9 @@
 // Otherwise, or when the studio doesn't start, @rhwp/core draws its pages to
 // read.
 import { connect } from "./leafen-app-sdk.js";
-import { nameScreen, shapedWords } from "./screen-words.js";
+import { nameScreen, shapedWords, sharedWords } from "./screen-words.js";
 import { closeByEscape } from "./closing-key.js";
+import { showUnopened } from "./unopened.js";
 
 const VERSION = "0.8.7";
 const STUDIO_WAIT_MS = 30_000;
@@ -29,6 +30,8 @@ const editInstead = document.getElementById("editInstead");
 // language is known, and a frame that never connects says why in English,
 // Leafen's own fallback.
 let say = { failed: "This document couldn’t be opened." };
+// The words said of a file that read but couldn't be opened (unopened.js).
+let unopened = {};
 // The window's Escape while the frame has the focus (closing-key.js).
 let escape = null;
 // After the bar's Save pressed with a mouse (the press takes the focus, ending what is being typed),
@@ -69,6 +72,7 @@ addEventListener("focus", (event) => {
 try {
   const leafen = await connect();
   say = shapedWords(leafen.context, { functions: { page: ["at", "of"] }, lists: [], keys: {} });
+  unopened = sharedWords(leafen.context, "unopened");
   nameScreen(leafen.context);
   document.documentElement.dataset.theme = leafen.context.theme;
   leafen.onTheme((theme) => { document.documentElement.dataset.theme = theme; });
@@ -116,7 +120,7 @@ try {
   document.getElementById("editor").hidden = true;
   root.hidden = false;
   root.replaceChildren(state);
-  state.textContent = say.failed;
+  showUnopened(state, say.failed, unopened, error?.unreadable ? "hangul" : "");
   state.dataset.error = String(error?.message ?? error);
 }
 
@@ -133,7 +137,13 @@ async function view(bytes, why, editLater) {
     return context.measureText(text).width;
   };
   await rhwp.default({ module_or_path: wasmUrl });
-  const doc = new rhwp.HwpDocument(bytes);
+  let doc;
+  try {
+    doc = new rhwp.HwpDocument(bytes);
+  } catch (error) {
+    // Read whole, but not a document rhwp can make out: damaged, or another kind of file.
+    throw Object.assign(error instanceof Error ? error : new Error(String(error)), { unreadable: true });
+  }
   const count = doc.pageCount();
   state.remove();
   root.replaceChildren();

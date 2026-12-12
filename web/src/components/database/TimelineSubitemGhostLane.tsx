@@ -5,14 +5,13 @@ import { readsRightToLeft } from "@/lib/readingDirection";
 import styles from "./databaseSheet";
 
 // How far a point lies into a box along the reading direction: from its left,
-// or from its right where the screen reads from the right (the days run from
-// there, as Notion's in Hebrew, seen 2026-11-11).
+// or from its right where the screen reads from the right.
 export function inlineInto(box: Element, clientX: number) {
   const rect = box.getBoundingClientRect();
   return readsRightToLeft(box) ? rect.right - clientX : clientX - rect.left;
 }
 
-/** Pointed at, the bar a sub-item made here would be; pressed, it is made there (Notion's, seen 2026-11-05). */
+/** Pointed at, the bar a sub-item made here would be; pressed, it is made there. */
 export function TimelineSubitemGhostLane({ lane, dayWidth, columns, onCreate }: { lane: number; dayWidth: number; columns: number; onCreate(first: number): void }) {
   const [at, setAt] = useState<number | null>(null);
   const columnOf = (event: ReactMouseEvent<HTMLElement>) => Math.max(0, Math.floor(inlineInto(event.currentTarget, event.clientX) / dayWidth));

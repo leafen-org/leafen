@@ -11,8 +11,7 @@ import { nameInitial } from "@/lib/nameInitial";
 
 /**
  * An icon kept as a bare string — a teamspace's or a group's, as a
- * template's (nativeIcons `storedIconType`) — as Notion draws them from its
- * picker's three tabs (seen 2026-11-11): an emoji as it is, a built-in icon's
+ * template's (nativeIcons `storedIconType`): an emoji as it is, a built-in icon's
  * "name:color" and a picture's address each as large as the emoji would be
  * in its place; without one, its fallback. A picture uploaded there is the
  * workspace file's address, read as the workspace's files are.

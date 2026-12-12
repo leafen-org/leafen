@@ -192,7 +192,7 @@ func databaseSprintRowPosition(sequence int) string {
 }
 
 // databaseSprintViewFilters are the filters of the task views that follow
-// the sprints, as Notion's Sprint board's (seen 2026-11-04): pills for the
+// the sprints, the Sprint board's: pills for the
 // current sprint — fixed, dimmed — and the people tasks are assigned to,
 // for the current sprint; a rule group of the current, next or last sprint
 // or none, and pills for unfinished tasks and their people, for sprint
@@ -237,7 +237,7 @@ func databaseSprintViewFilters(stored storedDatabaseSprints, roles databaseTaskR
 }
 
 // databaseSprintUnfinished is a task's status short of its last group —
-// Notion's "상태: 선택 값과 동일하지 않음 Complete" — or an unchecked box.
+// "상태: 선택 값과 동일하지 않음 Complete" — or an unchecked box.
 func databaseSprintUnfinished(app core.App, dataSourceID, statusPropertyID string) (map[string]any, error) {
 	var status struct {
 		Type   string `db:"type"`
@@ -260,12 +260,12 @@ func databaseSprintUnfinished(app core.App, dataSourceID, statusPropertyID strin
 	return map[string]any{"propertyId": statusPropertyID, "operator": "does_not_equal", "value": []any{done}}, nil
 }
 
-// databaseSprintBoardViewConfigs are the Sprint board's three views as
-// Notion makes them (seen 2026-11-04): the current sprint's board by status
+// databaseSprintBoardViewConfigs are the Sprint board's three views: the
+// current sprint's board by status
 // showing names, assignees and sub-tasks, its columns without counts;
 // sprint planning's table by sprint, empty sprints shown, showing all but
 // the sub-item properties; the backlog's table of name,
-// status, assignee and sprint. Each has Notion's icon, lists those first
+// status, assignee and sprint. Each has its own icon, lists those first
 // and the rest by name, and starts with its filter bar closed.
 func databaseSprintBoardViewConfigs(app core.App, stored storedDatabaseSprints, roles databaseTaskRoles) (map[string]json.RawMessage, error) {
 	unfinished, err := databaseSprintUnfinished(app, stored.DataSourceID, roles.StatusPropertyID)
@@ -328,10 +328,10 @@ func databaseSprintBoardViewConfigs(app core.App, stored storedDatabaseSprints, 
 		return hidden
 	}
 	return map[string]json.RawMessage{
-		// Its board shows no counts, its later groups' neither, as Notion's
-		// board, whose count is one for the view (seen 2026-11-04, 2026-11-12).
+		// Its board shows no counts, its later groups' neither: a board's count
+		// is one for the view.
 		"current": databaseSprintJSON(map[string]any{
-			"icon": "playback-play-button:gray", "groupBy": roles.StatusPropertyID, "quickFilters": filters["current"]["quickFilters"],
+			"icon": databaseSprintCurrentViewIcon, "groupBy": roles.StatusPropertyID, "quickFilters": filters["current"]["quickFilters"],
 			"filterBarHidden": true, "groupCountsHidden": true,
 			"propertyOrder":     order(title, roles.AssigneePropertyID, pair.Children, roles.StatusPropertyID, roles.DueDatePropertyID, stored.TaskSprintPropertyID),
 			"visibleProperties": ids(title, roles.AssigneePropertyID, pair.Children),
@@ -345,11 +345,11 @@ func databaseSprintBoardViewConfigs(app core.App, stored storedDatabaseSprints, 
 		"backlog": databaseSprintJSON(map[string]any{
 			"icon": "inbox:gray", "quickFilters": filters["backlog"]["quickFilters"], "filterBarHidden": true,
 			"propertyOrder": order(title, roles.StatusPropertyID, roles.AssigneePropertyID, stored.TaskSprintPropertyID),
-			// A table lists what it hides, so a property added later shows, as Notion's tables do (seen 2026-11-04).
+			// A table lists what it hides, so a property added later shows.
 			"hiddenProperties": except(ids(title, roles.StatusPropertyID, roles.AssigneePropertyID, stored.TaskSprintPropertyID)),
 		}),
 		// A sprint page's second view: its tasks in a table by assignee,
-		// showing their names and status (Notion's "담당자별", seen 2026-11-05).
+		// showing their names and status ("담당자별").
 		"byAssignee": databaseSprintJSON(map[string]any{
 			"groupBy": roles.AssigneePropertyID, "filterBarHidden": true,
 			"propertyOrder":    order(title, roles.StatusPropertyID),
@@ -443,7 +443,7 @@ func enableDatabaseSprints(
 	}
 
 	// The Sprint board and Sprints are full-page databases right after the
-	// task database's block, as Notion's (seen 2026-11-03): beside a
+	// task database's block: beside a
 	// full-page one, in the page an inline one is in after the top block
 	// holding it; the board first, with its runner.
 	taskPage, err := app.FindRecordById(pagesCollection, authority.PageID)
@@ -531,7 +531,7 @@ func enableDatabaseSprints(
 		map[string]any{"id": "complete", "name": names.Complete, "color": "green", "optionIds": []string{"sprint-last", "sprint-past"}},
 	}}
 	// The current sprint, dated, then the next and future ones, undated
-	// until each becomes current, as Notion's (seen 2026-11-03). They are
+	// until each becomes current. They are
 	// numbered here, as those made together would otherwise number in no order.
 	sprintRow := func(rowID string, sequence int, status string, dates map[string]any) graphOperation {
 		values := map[string]graphRowValue{
@@ -596,9 +596,9 @@ func enableDatabaseSprints(
 		func(databasePageRecords) ([]graphOperation, error) {
 			return []graphOperation{{Kind: graphOperationKindUpsertProperty, Property: &graphProperty{
 				ID: stored.TaskSprintPropertyID, DataSourceID: authority.DataSourceID, Type: graphValueTypeRelation,
-				// A task is in one sprint at a time: its relation takes one page, as
-				// Notion's (seen 2026-11-07: 제한 1개 페이지, and linking a task in
-				// another sprint asks to take it out of that one).
+				// A task is in one sprint at a time: its relation takes one page (제한 1개
+				// 페이지, and linking a task in another sprint asks to take it out of that
+				// one).
 				Name: names.Sprint, Position: "zsprint", Config: databaseSprintJSON(map[string]any{
 					"relationDatabaseId": stored.SprintsDataSourceID, "relatedPropertyId": stored.SprintTasksPropertyID,
 					"icon": databaseSprintIcon, "limit": 1,
@@ -690,7 +690,7 @@ func updateDatabaseSprintSettings(
 	if err != nil {
 		return err
 	}
-	// The sprints keep their dates, as Notion's do (seen 2026-11-03): a new
+	// The sprints keep their dates: a new
 	// length or start day shapes the sprints that follow. An automatic
 	// rollover follows the current sprint's end.
 	rollover := int64(0)

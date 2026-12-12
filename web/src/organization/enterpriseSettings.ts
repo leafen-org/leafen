@@ -11,7 +11,6 @@ import type { LegalHold } from "@/enterpriseLegalHoldWire.generated";
 import type { OrganizationAuditExport } from "@/organizationAuditWire.generated";
 import type { OrganizationDiscoveryExport } from "@/organizationDiscoveryWire.generated";
 import type { Session } from "@/types";
-import { loadSAMLManagementSnapshot } from "./enterpriseSAMLManagementTransport";
 import { enterpriseApi } from "./enterpriseSettingsApi";
 import { runOrganizationAuditExport } from "./organizationAuditTransport";
 import { listOrganizationDiscoveryExports, runOrganizationDiscoveryExport } from "./organizationDiscoveryTransport";
@@ -70,19 +69,7 @@ export async function loadEnterpriseModuleSnapshot(
   // others keep empty values the screens don't show.
   const { areas } = context;
   const when = <T>(allowed: boolean, read: () => Promise<T>, empty: T) => (allowed ? read() : Promise.resolve(empty));
-  const samlRead = () => loadSAMLManagementSnapshot(session, context.organizationId, {
-    requestGeneration: context.requestGeneration,
-    current: () => {
-      const current = context.current();
-      return { organizationId: current.organizationId, requestGeneration: current.requestGeneration };
-    },
-    signal: context.signal,
-  });
-  const [saml, scim, dlp, auditRetention, legalHolds, auditExports, discoveryExports, mcpPolicy] = await Promise.all([
-    when(areas.identity, samlRead, { provider: null, domains: [], workspaces: [] }),
-    when(areas.identity, () => enterpriseApi.readSCIMConfiguration(session, context.organizationId, context.signal), {
-      enabled: false, provisioningMode: "scim_v2", deprovisionAction: "deactivate", revision: 0, tokens: [],
-    }),
+  const [dlp, auditRetention, legalHolds, auditExports, discoveryExports, mcpPolicy] = await Promise.all([
     // A compliance admin reads the DLP rules too, unchanged (EnterpriseDataLossPrevention's readOnly).
     when(areas.security || areas.auditLog, () => enterpriseApi.readDLPPolicy(session, context.organizationId, context.signal), {
       enabled: false, contentScanMode: "off", sensitiveTerms: [], blockPublicSharing: false,
@@ -101,13 +88,11 @@ export async function loadEnterpriseModuleSnapshot(
   assertReadCurrent(context);
   return {
     identity: {
-      revisions: [saml.provider?.revision ?? 0, scim.revision, dlp.revision, auditRetention.revision, mcpPolicy?.revision ?? 0],
+      revisions: [dlp.revision, auditRetention.revision, mcpPolicy?.revision ?? 0],
       legalHolds: legalHolds.map(({ id, status }) => [id, status]),
       auditExports: auditExports.map(({ id, status }) => [id, status]),
       discoveryExports: discoveryExports.map(({ id, revision }) => [id, revision]),
     },
-    saml,
-    scim,
     dlp,
     mcpPolicies: mcpPolicy ? { [context.workspaceId]: mcpPolicy } : {},
     auditRetention,
@@ -137,38 +122,6 @@ export function createEnterpriseModuleService(
     readMCPPolicy: (context, workspaceId) => run(context, () => enterpriseApi.readMCPGovernancePolicy(
       session, context.organizationId, workspaceId, context.signal,
     )),
-    updateSAML: async (context, input) => run(context, async () => {
-      await enterpriseApi.updateSAMLConfiguration(session, context.organizationId, input, context.signal);
-      assertOperationCurrent(context, isCurrent);
-      return loadSAMLManagementSnapshot(session, context.organizationId, {
-        requestGeneration: context.requestGeneration,
-        current: () => ({ organizationId: context.organizationId, requestGeneration: context.requestGeneration }),
-        signal: context.signal,
-      });
-    }),
-    setSAMLServiceReturn: async (context, added) => run(context, async () => {
-      await enterpriseApi.setSAMLServiceReturn(session, context.organizationId, added, context.signal);
-      assertOperationCurrent(context, isCurrent);
-      return loadSAMLManagementSnapshot(session, context.organizationId, {
-        requestGeneration: context.requestGeneration,
-        current: () => ({ organizationId: context.organizationId, requestGeneration: context.requestGeneration }),
-        signal: context.signal,
-      });
-    }),
-    updateSCIM: (context, input) => run(context, () => enterpriseApi.updateSCIMConfiguration(
-      session, context.organizationId, input, context.signal,
-    )),
-    createSCIMToken: (context, input) => run(context, async () => {
-      const token = await enterpriseApi.createSCIMToken(session, context.organizationId, input, context.signal);
-      assertOperationCurrent(context, isCurrent);
-      const configuration = await enterpriseApi.readSCIMConfiguration(session, context.organizationId, context.signal);
-      return { configuration, token };
-    }),
-    revokeSCIMToken: (context, tokenId) => run(context, async () => {
-      await enterpriseApi.revokeSCIMToken(session, context.organizationId, tokenId, context.signal);
-      assertOperationCurrent(context, isCurrent);
-      return enterpriseApi.readSCIMConfiguration(session, context.organizationId, context.signal);
-    }),
     updateMCPPolicy: (context, workspaceId, input) => run(context, () => enterpriseApi.updateMCPGovernancePolicy(
       session, context.organizationId, workspaceId, input, context.signal,
     )),

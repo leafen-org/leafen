@@ -1,10 +1,9 @@
-/* Notion's member table (seen 2026-10-10): a 32px head between two lines,
-   14px names over the columns in the secondary color (2026-11-09, its
+/* The member table: a 32px head between two lines,
+   14px names over the columns in the secondary color (its
    member and guest tables alike), 42px rows each over a line. Its columns
    are 280, 160, 160 and 200 of the 800px the settings give it, each giving
    way by its share where they give less, down to 751 (263, 150, 150, 188),
-   past which it scrolls sideways (seen 2026-11-14 at 1440 and 834: Notion's
-   cells flex 0 1 at those widths in a row at least 751 wide). */
+   past which it scrolls sideways. */
 .scroller {
   max-width: 100%;
   overflow-x: auto;
@@ -27,9 +26,7 @@
 }
 
 /* Past the person's column, a column's words stand 8px into its cell's 12,
-   as the words of its buttons do (Notion's, seen 2026-11-14: "팀스페이스",
-   "그룹" and "역할 ↑" over "팀스페이스 1개 ⌄" and "워크스페이스 소유자 ⌄", all
-   20px in, the sort button's 6px in that): where the table is cut at its
+   as the words of its buttons do: where the table is cut at its
    edge, the cut falls in a column's space, not on its next column's first
    letters (2026-11-13: a sliver of "그룹" at 834). */
 .members .headCell + .headCell {
@@ -54,8 +51,7 @@
 }
 
 /* A search that finds no one keeps the head and says so in a 32px row over
-   its line, 12px words 4px in, secondary color (Notion's member and guest
-   tables alike, seen 2026-11-19). */
+   its line, 12px words 4px in, secondary color. */
 .emptyRow {
   display: flex;
   align-items: center;
@@ -125,7 +121,7 @@
 }
 
 /* "팀스페이스 N개 ⌄": 28px at its cell's 12px, 8px in, 14px/400 words, its
-   chevron 6px on in the tertiary icon color (Notion's, seen 2026-11-14). */
+   chevron 6px on in the tertiary icon color. */
 .countButton {
   display: inline-flex;
   align-items: center;
@@ -164,8 +160,8 @@
 
 /* A teamspace's 16px mark in a person's teamspace list, which opens apart
    from the table (2026-11-07: kept to the table's box, it stretched the
-   row's width as a grey bar); Notion's rows show it at 16px, centred in a 20px
-   place (seen 2026-11-09). */
+   row's width as a grey bar); the rows show it at 16px, centred in a 20px
+   place. */
 .teamspaceIcon {
   flex: 0 0 16px;
   margin-inline: 2px;
@@ -185,10 +181,39 @@
   color: var(--danger);
 }
 
-/* An invitation's role with its "링크 복사" and "초대 취소": where the role
-   is a longer one (제한된 멤버) the actions go under it rather than past the
-   table's end. */
-.invitationRoleCell {
-  flex-wrap: wrap;
-  padding-block: 4px;
+/* An invitation's role with its "링크 복사" and "초대 취소", one line as a
+   member's role: the two are 28px icons named in their tips, where their
+   words went to a second line even at the column's widest (200px, and
+   "Cancel invitation" alone near fills it); a role too long beside them
+   is cut, the icons kept. */
+.invitationRole {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.invitationAction {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius);
+  color: var(--icon-secondary);
+}
+
+.invitationAction:hover,
+.invitationAction:focus-visible {
+  background: var(--bg-hover);
+  color: var(--text-default);
+  outline: none;
+}
+
+.invitationAction:focus-visible {
+  box-shadow: var(--keyboard-focus-ring);
+}
+
+.invitationAction:disabled {
+  opacity: 0.4;
 }

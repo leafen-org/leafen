@@ -6,11 +6,12 @@ import { ConfirmCard } from "@/components/ConfirmActionDialog";
 import { copyText } from "@/lib/copyText";
 import { useProductToast } from "@/lib/productToast";
 import { serverUrl } from "@/lib/serverOrigin";
-import { setSignedInLinkNoticeShown } from "@/lib/signedInLinkNoticeShown";
 import { pageHref } from "@/lib/navigation";
+import { PAGES_PATH } from "@/lib/pagesEntrance";
 import { dropSignupInvitationFromAddress, guestLinkHeldText, invitationEndedText } from "@/lib/signupInvitation";
 import { thisWindowKey } from "@/lib/thisWindowWords";
 import { useAfterTyping } from "@/lib/typingHold";
+import { useWindowBesideProduct } from "@/lib/windowsBesideProduct";
 import type { Session } from "@/types";
 import type { LinkLeftWhileSignedIn } from "./initialAuthEntry";
 import { takeSignupInvitation } from "./takeSignupInvitation";
@@ -26,7 +27,7 @@ import { takeSignupInvitation } from "./takeSignupInvitation";
  * only when it couldn't be taken: a guest link's card, saying why where the
  * server says, with nothing to copy (2026-11-23: it had the card of an
  * invitation that makes a new account). In Leafen's own app the card says
- * the app stays signed in, not "this browser" (2026-11-23).
+ * the app stays signed in, not "this browser".
  */
 export function SignedInLinkNotice({ session, link, onClose }: {
   session: Session;
@@ -39,10 +40,9 @@ export function SignedInLinkNotice({ session, link, onClose }: {
   const [invited, setInvited] = useState<string | null | undefined>(link.kind === "invitation" ? undefined : "");
   // Why it can't be used, where the server says (a guest invite link used, ended or turned off).
   const [ended, setEnded] = useState("");
-  useEffect(() => {
-    setSignedInLinkNoticeShown(true);
-    return () => setSignedInLinkNoticeShown(false);
-  }, []);
+  // What the product opens by itself meanwhile, as the window asking someone
+  // without a workspace to make one, waits for it, so it isn't hidden under it.
+  useWindowBesideProduct(true);
 
   useEffect(() => {
     if (link.kind !== "invitation") return undefined;
@@ -57,7 +57,7 @@ export function SignedInLinkNotice({ session, link, onClose }: {
       if (taken) {
         // A workspace's invitation opens that workspace (takeSignupInvitation.ts), not the page shown before.
         window.location.assign(taken.pageId ? pageHref(taken.pageId)
-          : taken.workspaceId ? "/" : `${window.location.pathname}${window.location.search}`);
+          : taken.workspaceId ? PAGES_PATH : `${window.location.pathname}${window.location.search}`);
         return;
       }
       if (held) {

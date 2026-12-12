@@ -8,13 +8,11 @@ import styles from "./WorkspaceMemberPhoneList.module.css";
 import { styles as overview } from "./workspaceSettingsOverviewStyles";
 
 /**
- * A phone's guests, in its members' shape (WorkspaceMemberPhoneList, as
- * Notion's phone "멤버" lines, seen 2026-11-12 at 402pt): no table and no
+ * A phone's guests, in its members' shape (WorkspaceMemberPhoneList): no table and no
  * ticks, a line for each guest — their 28px face, their name in 16px, their
  * address in 14px under it — and at its end their "페이지 N개 ⌄", which
  * opens the pages they can open on a whole screen with what the owner may
- * do with them under those, as a member's role opens its choices. Notion's
- * phone has no guests screen.
+ * do with them under those, as a member's role opens its choices.
  */
 export function WorkspaceGuestPhoneList({ session, workspace, guests, busy, error, keyOf, labelOf, actionsFor }: {
   session: Session;
@@ -39,11 +37,11 @@ export function WorkspaceGuestPhoneList({ session, workspace, guests, busy, erro
             <PersonAvatar className={styles.avatar} userId={guest.userId || undefined} name={name} size={28} />
             <span className={styles.text}>
               <span className={styles.nameLine}><strong className={styles.name}>{name}</strong></span>
-              <span className={styles.sub}>{guest.userId ? guest.email : t("guestEmailInvite")}</span>
+              <span className={styles.sub}>{guest.app ? t("appAccountGuest") : guest.userId ? guest.email : t("guestEmailInvite")}</span>
             </span>
             <span className={styles.role}>
               <WorkspaceGuestPagesButton session={session} workspace={workspace} guestKey={guestKey} name={name}
-                count={guest.pageCount} disabled={busy} actions={actionsFor?.(guest)} />
+                count={guest.pageCount} disabled={busy} actions={guest.app ? undefined : actionsFor?.(guest)} />
             </span>
           </div>
         );

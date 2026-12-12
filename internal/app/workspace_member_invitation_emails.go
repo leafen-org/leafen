@@ -3,8 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"mime"
-	"net/mail"
 	"strings"
 	"time"
 
@@ -255,18 +253,36 @@ func buildWorkspaceInvitationEmail(app core.App, settings storedAdministratorSet
 		body.WriteString(invitationLinkLine(row.Language, link))
 		body.WriteString("\r\n--\r\nIf you didn’t expect this invitation, you can ignore this email.\r\n")
 	}
-	from := (&mail.Address{Name: settings.SenderName, Address: settings.SenderAddress}).String()
-	headers := []string{
-		"From: " + from,
-		"To: " + (&mail.Address{Address: row.Email}).String(),
-		"Subject: " + mime.QEncoding.Encode("UTF-8", subject),
-		"Date: " + time.Now().UTC().Format(time.RFC1123Z),
-		"Auto-Submitted: auto-generated",
-		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=UTF-8",
-		"Content-Transfer-Encoding: 8bit",
+	workspaceLabel, workspaceIcon, people, err := invitationMailWorkspace(app, workspace, row.Language)
+	if err != nil {
+		return nil, err
 	}
-	return []byte(strings.Join(headers, "\r\n") + "\r\n\r\n" + body.String()), nil
+	sentence := name + " invited you to join " + workspaceLabel + " as a member."
+	if row.Language == accountLanguageKo {
+		sentence = name + "님이 " + workspaceLabel + "에 회원님을 멤버로 초대했습니다."
+	}
+	return writeLeafenMail(settings, row.Email, leafenMail{
+		Subject: subject, Language: row.Language, Plain: body.String(), Origin: othersLinkOrigin(), Narrow: true,
+		Body: invitationMailBody(invitationMailPage{
+			Language: row.Language, Inviter: name, InviterEmail: strings.TrimSpace(inviter.Email()), Sentence: sentence,
+			Name: workspaceLabel, Link: link, Nowhere: strings.TrimSpace(invitationLinkLine(row.Language, "")),
+			Note:      strings.TrimSpace(strings.ReplaceAll(note, "\r\n", "\n")),
+			Address:   invitationMailAddressLine(row.Language, row.Email, true),
+			Workspace: workspaceLabel, WorkIcon: workspaceIcon, WorkPeople: people,
+		}),
+	}), nil
+}
+
+// invitationMailAction is an invitation mail's button, to the way in its link
+// opens; none without one.
+func invitationMailAction(language, link string) mailAction {
+	if link == "" {
+		return mailAction{}
+	}
+	if language == accountLanguageKo {
+		return mailAction{Label: "초대 수락", URL: link}
+	}
+	return mailAction{Label: "Accept invitation", URL: link}
 }
 
 // invitationLinkLine is where an invitation mail says the way in: its link, or

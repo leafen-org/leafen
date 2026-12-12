@@ -23,9 +23,9 @@ function pageLayoutTabRows(tab: PageLayoutTab, row: Page | undefined, context: P
 }
 
 /**
- * A data source's tab on a database page, as Notion's (seen 2026-10-12): a
- * table of the source's pages — those the page relates to through the tab's
- * relation, or all of them — with the source's properties as its columns.
+ * A data source's tab on a database page: a table of the source's pages —
+ * those the page relates to through the tab's relation, or all of them —
+ * with the source's properties as its columns.
  * A page's name opens it: on a published page, inside the site or link it
  * was opened from.
  */

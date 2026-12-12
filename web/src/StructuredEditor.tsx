@@ -165,8 +165,7 @@ export function StructuredEditor({
   // One block's content has no page starter of its own.
   const onlyBlock = rootBlockId === null && !embeddedBody && onlyBlockId === null && graph.blocks.length === 1 ? graph.blocks[0] : null;
   // The only line's emptiness, followed as it is typed and erased: its
-  // "시작하기" row comes back once its text is gone, as Notion's does (seen
-  // 2026-10-31).
+  // "시작하기" row comes back once its text is gone.
   const onlyLineId = onlyBlock?.type === "paragraph" ? onlyBlock.id : null;
   const onlyLineEmpty = useSyncExternalStore(
     useCallback((notify: () => void) => {

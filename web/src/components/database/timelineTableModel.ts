@@ -1,24 +1,22 @@
 import { comparePropertyNames } from "./viewPropertyOrder";
+import { tableColumnUnresizedWidth } from "./tableInteractionModel";
 
 /**
  * A timeline's table panel lists the properties chosen for it, apart from
- * the properties its bars show, as Notion's "Table properties". Its title
- * hides and moves as any of them, as Notion's (seen 2026-11-11: "Owner |
- * Name"); settings that don't list it show it first. A property the settings
- * do not list stays out of the panel.
+ * the properties its bars show. Its title hides and moves as any of them;
+ * settings that don't list it show it first. A property the settings do not
+ * list stays out of the panel.
  */
 export type TimelineTableProperty = { id: string; visible: boolean; width?: number; wrap?: boolean };
 
-// A column 200px, the title's 280px, the panel as wide as its columns
-// however far it reaches, as Notion's (seen 2026-11-12 at 1440).
-const TIMELINE_TABLE_COLUMN_WIDTH = 200;
-const TIMELINE_TABLE_TITLE_WIDTH = 280;
+// A column as wide as a table's (tableColumnUnresizedWidth), the panel as
+// wide as its columns however far it reaches.
 const TIMELINE_TABLE_MIN_WIDTH = 60;
 const TIMELINE_TABLE_MAX_WIDTH = 2000;
 
 /** A column's width nobody resized, which Home on its handle puts back. */
 export function timelineTableColumnWidth(type: string | undefined) {
-  return type === "title" ? TIMELINE_TABLE_TITLE_WIDTH : TIMELINE_TABLE_COLUMN_WIDTH;
+  return tableColumnUnresizedWidth(type);
 }
 
 type PropertyLike = { id: string; name: string; type: string };
@@ -45,8 +43,7 @@ export function timelineTableProperties(config: Record<string, unknown> | undefi
 
 /**
  * Every property, the listed ones first in their order; the title first and
- * shown where they don't list it; the rest hidden after them by name, as
- * Notion's "표" tab lists them (seen 2026-11-12, viewPropertyOrder.ts).
+ * shown where they don't list it; the rest hidden after them by name.
  */
 export function timelineTableOptions<Property extends PropertyLike>(
   properties: readonly Property[],
@@ -85,8 +82,7 @@ export function timelineTableColumns<Property extends PropertyLike>(
 
 /**
  * The panel's settings as a table view's, so its list in "속성 표시 여부" reads
- * and changes as any view's does (propertyVisibilityModel.ts), as Notion's
- * "표" tab (seen 2026-11-04).
+ * and changes as any view's does (propertyVisibilityModel.ts).
  */
 export function timelineTableAsView<Property extends PropertyLike>(
   properties: readonly Property[],

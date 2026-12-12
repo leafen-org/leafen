@@ -190,7 +190,8 @@ function GuestLinks({ session, workspaceId, pageId, disabled, guestsAllowed, sta
       {link.revocable ? <button type="button" className={own.secondary} disabled={disabled} data-share-guest-link-off
         onClick={() => void turnOff(link)}>{t("guestLinkTurnOff")}</button> : null}
     </div>)}
-    {picking ? <InternalConnectionPagesPicker session={session} chosen={chosenSet} title={t("guestLinkPickTitle")}
+    {/* A link lets people into one workspace: only its pages are offered (the server refuses another's). */}
+    {picking ? <InternalConnectionPagesPicker session={session} chosen={chosenSet} title={t("guestLinkPickTitle")} workspaceId={workspaceId}
       toggle={async (id, add) => setChosen((current) => add ? [...current, id] : current.filter((item) => item !== id || item === pageId))}
       onChanged={() => undefined} onClose={() => setPicking(false)} /> : null}
   </div>;

@@ -4,12 +4,12 @@ import type { Session } from "@/types";
 import type { SidebarLayout, SidebarLayoutSection, SidebarLayoutShortcut } from "@/workspaceMembershipWire.generated";
 
 /**
- * A workspace's sidebar tab presets, as Notion's settings "Sidebar" holds
- * them (seen 2026-10-11 and 2026-11-09): tabs its owners set up, each with an
+ * A workspace's sidebar tab presets, as the settings' "Sidebar" holds them:
+ * tabs its owners set up, each with an
  * icon, a name, and the sections and the shortcuts a tab holds; a "Default"
  * one is a tab a new member's sidebar starts with, an "Optional" one a
  * member may add. Its shortcuts and sections may name pages and database
- * views, as Notion's do; the editor says when one is not open to every member.
+ * views; the editor says when one is not open to every member.
  */
 export type SidebarPreset = {
   id: string;

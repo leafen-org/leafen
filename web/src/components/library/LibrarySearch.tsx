@@ -5,7 +5,7 @@ import { Search, X } from "@/icons/leafen";
 import panelStyles from "./LibraryPanel.module.css";
 
 /**
- * The tab row's "검색", as Notion's library (seen 2026-10-07): a magnifier
+ * The tab row's "검색": a magnifier
  * that opens a field in its place, with ×; Escape or × closes it and lets
  * what was typed go. The field takes the focus within the press itself, so a
  * phone's keyboard comes up with it (iOS Safari raises it only then).

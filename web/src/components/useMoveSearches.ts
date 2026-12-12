@@ -26,9 +26,7 @@ export type MoveDatabaseResult = Pick<RelationDatabaseOption, "id" | "title" | "
  * as a database's page, searched only where databaseWorkspaceId names a
  * workspace (a copy to another workspace offers none). A database is found
  * by its own name alone, as a page is (pageSearchRank): one only the pages
- * above it name is no answer, as Notion's move window finds none (seen twice
- * 2026-11-16: "옮길" lists the database "… 옮길 표", not "… 아무 표" in the
- * page "… 옮길 곳"), where the lists of sources to link find it by its place
+ * above it name is no answer, where the lists of sources to link find it by its place
  * too (database_container_picker_place.go).
  */
 export function useMoveSearches({

@@ -49,6 +49,8 @@ type workspaceExportJobPayload struct {
 	// bundle carries to their accounts there; such a bundle goes only from
 	// server to server, never to its owner (workspaceExportResponse).
 	CarriedPrivateOf []string `json:"carriedPrivateOf,omitempty"`
+	// TellWhenEnded marks the export a person asked for, whose end their inbox hears of (job_end_notices.go).
+	TellWhenEnded bool `json:"tellWhenEnded,omitzero"`
 }
 
 type workspaceExportAdmissionInput struct {
@@ -64,6 +66,8 @@ type workspaceExportAdmissionInput struct {
 	Language    string
 	// CarriedPrivateOf is a move's alone (workspace_move_out_send.go).
 	CarriedPrivateOf []string
+	// TellWhenEnded is a person's own request's (job_end_notices.go).
+	TellWhenEnded bool
 }
 
 type workspaceExportAdmissionResult struct {
@@ -113,6 +117,8 @@ func (r *durableJobRunner) createWorkspaceExport(event *core.RequestEvent) error
 		input.Scope.Kind = workspaceExportScopeWorkspace
 	}
 	scope, scopeValid := normalizeWorkspaceExportScope(input.Format, input.Scope)
+	sentTargetID := scope.TargetID
+	scope.TargetID = workspaceExportScopeTargetID(event.App, scope)
 	options, valid := normalizeWorkspaceExportOptions(input.Format, input.Options)
 	if input.RequestID == "" || len([]rune(input.RequestID)) > maxWorkspaceExportRequestIDRunes || !scopeValid || !valid {
 		apiErrorAbout(event, nil, workspaceExportRefusedFields(input.Format, input.Scope, input.Options)...)
@@ -133,7 +139,7 @@ func (r *durableJobRunner) createWorkspaceExport(event *core.RequestEvent) error
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		result, err = admitWorkspaceExportInTransaction(txApp, workspaceExportAdmissionInput{
 			ActorID: user.Id, WorkspaceID: workspaceID, Format: input.Format, Scope: scope, Options: options,
-			RequestID: func(string) string { return input.RequestID }, Language: language,
+			RequestID: func(string) string { return input.RequestID }, Language: language, TellWhenEnded: true,
 		})
 		return err
 	})
@@ -142,6 +148,9 @@ func (r *durableJobRunner) createWorkspaceExport(event *core.RequestEvent) error
 		return answerPageHeld(event, pageID, busy)
 	}
 	if isPermissionDenied(err) {
+		if answered, answer := answerWorkspaceExportTargetMissing(event, user.Id, workspaceID, scope, sentTargetID); answered {
+			return answer
+		}
 		return apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
 	}
 	if result.IdentityReused {
@@ -236,6 +245,7 @@ func admitWorkspaceExportInTransaction(
 		SourceItems: totalItems,
 		Phase:       workspaceExportPhaseScope, CreatedAt: now.Format(time.RFC3339Nano),
 		NotionAdmin: input.NotionAdmin, Language: input.Language, LinkedView: linkedView, CarriedPrivateOf: input.CarriedPrivateOf,
+		TellWhenEnded: input.TellWhenEnded,
 	})
 	if err != nil {
 		return result, err

@@ -47,7 +47,9 @@
     "remove": "제거하기",
     "clearChosen": "지우기",
     "noPages": "검색 결과 없음",
-    "unchoose": "{{name}} 제거"
+    "unchoose": "{{name}} 제거",
+    "sheet": "필터",
+    "sortBy": "정렬 기준"
   },
   "date": {
     "today": "오늘",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "새 탭에서 열기",
-    "copyLink": "링크 복사",
     "commandSearch": "명령어 검색",
     "commandSearchEdit": "클릭하여 단축키 편집",
     "commandSearchTipHeader": "어디서나 검색 사용",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "결과 없음",
-    "inTrash": "일부 결과는 삭제된 페이지에 있을 수 있습니다.",
+    "inTrash": "삭제된 페이지에 찾는 내용이 있을 수도 있습니다.",
     "searchTrash": "삭제된 페이지 검색"
   },
   "visits": {
@@ -124,15 +125,5 @@
     "database": "데이터베이스",
     "databasePage": "Database"
   },
-  "copiedResultLink": "클립보드에 결과 링크 복사됨",
-  "newTab": {
-    "placeholder": "새 탭에서 열기…",
-    "newPage": "새 페이지",
-    "card": {
-      "badge": "설정",
-      "breadcrumb": "리펜 / 새 페이지 생성",
-      "title": "새 페이지 만들기",
-      "description": "새 리펜 페이지 생성"
-    }
-  }
+  "moreFiles_other": "외 {{count}}개"
 }

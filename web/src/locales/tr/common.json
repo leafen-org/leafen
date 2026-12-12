@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Bu geçici bir adres: Leafen her yeniden başlatıldığında (bir güncellemeden sonra veya bu bilgisayar ya da Docker yeniden başlatıldığında) ve tünel kapatılıp yeniden açıldığında değişir; ardından onu kullanan ajanlar, telefonlar ve bağlantılar çalışmayı durdurur. Kalıcı bir adres için Ayarlar → Sunucu → Dışarıdan erişim bölümünde kendi alan adınızı, kendi Cloudflare tünelinizi veya Tailscale'i kullanın.",
+  "quickAddressChanges": "Bu geçici bir adrestir: Leafen her yeniden başlatıldığında (bir güncellemeden sonra veya bu bilgisayar ya da Docker yeniden başlatıldığında) ve tünel kapatılıp açıldığında değişir; ardından bu adresi kullanan ajanlar, telefonlar ve bağlantılar çalışmaz. Kalıcı bir adres için Sunucu yönetimi → Dışarıdan erişim bölümünde kendi alan adınızı, kendi Cloudflare tünelinizi veya Tailscale'i kullanın.",
   "serverBusy": "Sunucu bunu yapamayacak kadar meşguldü. Birazdan tekrar deneyin.",
   "retry": "Tekrar dene",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Bu uygulama bu sunucuda yüklü değil. Yüklemesi için bir yöneticiye başvurun.",
       "notInstalledRequest": "Bu uygulama bu sunucuda yüklü değil. Uygulamalar listesinden talep edebilirsiniz.",
-      "notInstalledManager": "Bu uygulama bu sunucuda yüklü değil. Sunucu → Uygulamalar bölümünde bulup yükleyebilirsiniz.",
+      "notInstalledManager": "Bu uygulama bu sunucuda yüklü değil. Sunucu yönetimi → Uygulama kataloğu bölümünde bulup yükleyebilirsiniz.",
       "stopped": "Bir yönetici bu uygulamayı durdurdu.",
-      "stoppedManager": "Bu uygulama durduruldu. Sunucu → Uygulamalar bölümünde yeniden açabilirsiniz.",
+      "stoppedManager": "Bu uygulama durdurulmuş. Sunucu yönetimi → Uygulama kataloğu bölümünde yeniden açabilirsiniz.",
       "trashed": "Bir yönetici bu uygulamayı kaldırdı.",
-      "trashedManager": "Bu uygulama çöp kutusunda ({{date}} tarihinde kalıcı olarak silinecek). Sunucu → Uygulamalar bölümünde geri yükleyebilirsiniz.",
+      "trashedManager": "Bu uygulama çöp kutusunda ({{date}} tarihinde kalıcı olarak silinecek). Sunucu yönetimi → Uygulama kataloğu bölümünde geri yükleyebilirsiniz.",
       "revoked": "Bir uygulama kataloğu bu sürümü geri çektiği için uygulama durdu. Başka bir sürüme güncellemesi için bir yöneticiye başvurun.",
-      "revokedManager": "Bir uygulama kataloğu bu sürümü geri çektiği için uygulama durdu. Yeniden kullanmak için Sunucu → Uygulamalar bölümünde başka bir sürüme güncelleyin.",
+      "revokedManager": "Bir uygulama kataloğu bu sürümü geri çektiği için uygulama durdu. Yeniden kullanmak için Sunucu yönetimi → Uygulama kataloğu bölümünde başka bir sürüme güncelleyin.",
       "notGranted": "Bu uygulamayı kullanabilecek kişiler arasında değilsiniz. Bir yöneticiye başvurun.",
       "notGrantedAdd": "Bu uygulamayı henüz eklemediniz. Uygulamalar listesinden kendiniz ekleyebilirsiniz.",
-      "notGrantedManager": "Henüz bu uygulamayı kullanabilecek kişiler arasında değilsiniz. Sunucu → Uygulamalar bölümünde kimlerin kullanabileceğini seçin.",
+      "notGrantedManager": "Henüz bu uygulamayı kullanabilecek kişiler arasında değilsiniz. Bir kuruluşun sahibi veya yöneticileri bunu Ayarlar → Kuruluş → Uygulamalar bölümünde açar; kuruluş dışındaki çalışma alanları için bu ayar Sunucu yönetimi → Uygulama kataloğu bölümündedir.",
       "otherOrganization": "Bu uygulama bu çalışma alanında değil, diğer kuruluşlarınızdan birinde kullanılıyor.",
       "guest": "Burada konuksunuz, bu yüzden uygulamaları kullanamazsınız: uygulamalar çalışma alanı üyeleri içindir. Bir yönetici önce sizi bir çalışma alanına üye olarak ekleyebilir.",
-      "openServerApps": "Sunucu → Uygulamalar'ı aç",
-      "browseApps": "Uygulamalara göz at"
+      "openServerApps": "Uygulama kataloğunu aç",
+      "browseApps": "Uygulamalara göz at",
+      "notGrantedOrganization": "Bu kuruluşta bu uygulamayı kullanabilecek kişiler arasında değilsiniz. Ayarlar → Kuruluş → Uygulamalar bölümünde açabilirsiniz.",
+      "openOrganizationApps": "Kuruluşun uygulamalarını aç"
     },
     "unreachableTitle": "Uygulama açılamadı",
     "unreachable": "Leafen'e ulaşılamadı. Tekrar deneyin.",
@@ -248,7 +250,7 @@
       "admins": "Bu sunucuda uygulamaları sunucu yöneticileri yükler.",
       "request": "Bir uygulama talep edin, yönetici inceleyip yüklesin.",
       "allowlist": "Sunucu yöneticilerinizin izin verdiği uygulamaları kendiniz ekleyebilirsiniz.",
-      "manager": "Bir uygulama yüklediğinizde seçtiğiniz kişiler hemen kullanabilir. Kimlerin kullanacağını Ayarlar → Sunucu → Uygulamalar'dan değiştirin."
+      "manager": "Bir uygulama yüklediğinizde, tüm kuruluşların üyeleri onu hemen kullanabilir; her kuruluşun sahibi veya yöneticileri bunu Ayarlar → Kuruluş → Uygulamalar bölümünde kapatır."
     },
     "open": "Aç",
     "opensFromFiles": "Dosyalardan açılır",
@@ -266,6 +268,7 @@
     "requestFailed": "İstek gönderilemedi.",
     "addFailed": "Uygulama eklenemedi",
     "inTrash": "Bu uygulama Çöp Kutusu'nda. Geri yüklenmesi için bir yöneticiye başvurun.",
+    "inTrashShort": "Çöp kutusunda",
     "credentials": {
       "title": "Uygulamalara verdikleriniz",
       "note": "Uygulamalar bunları hiçbir zaman görmez; bir uygulama sizin adınıza bağlandığında Leafen bunları doldurur. Bir kaydı kaldırırsanız uygulama onu artık kullanamaz.",
@@ -418,5 +421,33 @@
     "two": "{{first}} ve {{second}}",
     "more_one": "{{first}} ve {{count}} diğeri",
     "more_other": "{{first}} ve {{count}} diğeri"
+  },
+  "guide": {
+    "databases": "Veritabanlarını öğrenin",
+    "reminders": "Hatırlatıcıları öğrenin",
+    "automations": "Otomasyonları öğrenin",
+    "teamspaces": "Ekip alanlarını öğrenin",
+    "teamspaceSecurity": "Ekip alanı güvenliği hakkında bilgi edinin",
+    "help": "Yardım",
+    "learnMore": "Daha fazla bilgi",
+    "grouping": "Gruplamayı öğrenin",
+    "properties": "Özellikleri öğrenin",
+    "dataSources": "Veri kaynaklarını öğrenin",
+    "relations": "İlişkileri öğrenin",
+    "rollups": "Rollup'ları öğrenin",
+    "formulas": "Formülleri öğrenin",
+    "charts": "Grafikleri öğrenin",
+    "forms": "Formları öğrenin",
+    "importing": "İçe aktarmayı öğrenin",
+    "sites": "Leafen siteleri hakkında bilgi edinin",
+    "tasks": "Görev veritabanları hakkında bilgi edinin",
+    "sprints": "Sprint’leri öğrenin",
+    "webhooks": "Webhook işlemleri hakkında bilgi edinin",
+    "roles": "Her rol hakkında bilgi edinin",
+    "deleteWorkspace": "Çalışma alanı silme hakkında bilgi edinin",
+    "notifications": "Bildirimleri öğrenin",
+    "managedUsers": "Yönetilen kullanıcılar hakkında bilgi edinin",
+    "singleSignOn": "SAML SSO hakkında bilgi edinin",
+    "connections": "API belirteci bağlantıları hakkında bilgi edinin."
   }
 }

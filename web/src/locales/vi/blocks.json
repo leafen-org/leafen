@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Tệp",
+      "insertLabel": "Tệp",
       "description": "Tải lên hoặc nhúng bằng liên kết"
     },
     "child_database": {

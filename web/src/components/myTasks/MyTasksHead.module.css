@@ -1,0 +1,47 @@
+/* "내 작업"'s head as a page's head: with no cover its 28px row of options
+   4px under the 44px top bar and 4px over the title (the title where it
+   stood, the page's own 36px top less 32), shown under the pointer; on a
+   touch screen a 24px row 16px under the bar and 12px over the title, always
+   shown; a phone's has none. A cover spans the page's width right under the
+   bar, the title 48px under it with no row between, as a page's without an
+   icon. */
+.head {
+  margin-top: -32px;
+}
+.controls {
+  display: flex;
+  min-height: 28px;
+  margin-bottom: 4px;
+  margin-inline-start: -9px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.12s;
+  font-family: var(--font-ui);
+}
+.head:hover .controls,
+.controls:focus-within {
+  opacity: 1;
+  pointer-events: auto;
+}
+:global([data-touch="true"]) .head {
+  margin-top: -20px;
+}
+:global([data-touch="true"]) .controls {
+  min-height: 24px;
+  margin-bottom: 12px;
+  opacity: 1;
+  pointer-events: auto;
+}
+:global([data-phone="true"]) .head {
+  margin-top: 0;
+}
+.head[data-has-cover="true"],
+:global(:is([data-touch="true"], [data-phone="true"])) .head[data-has-cover="true"] {
+  margin-top: -36px;
+}
+.cover {
+  margin-inline: calc(-1 * var(--page-gutter, 104px));
+}
+.cover + h1 {
+  margin-top: 46.5px;
+}

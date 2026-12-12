@@ -9,13 +9,13 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A data source's mention is the data source's own, as Notion's is (not its
-// database's): the app draws it by the source's icon, or the cylinder, and
+// A data source's mention is the data source's own (not its database's):
+// the app draws it by the source's icon, or the cylinder, and
 // the source's name, "휴지통에 있음" after one in the trash, and a press opens
-// its database at a view of the source (seen 2026-11-22 in Chrome at 1440: a
-// full-page database's only source, an inline database's first of two and one
-// sent to the trash, live and in the trash alike; a database's icon is not
-// the source's); a title's path and window name say "@" and the source's
+// its database at a view of the source — a full-page database's only
+// source, an inline database's first of two and one sent to the trash,
+// live and in the trash alike; a database's icon is not the source's; a
+// title's path and window name say "@" and the source's
 // name. Markdown reads it back by its address alone, the public API's rich
 // text leaves it out and the MCP's fetch names nothing for it in a title,
 // whether a source answers to it or not (notion_markdown_kept_data_sources.go).
@@ -88,8 +88,8 @@ func mentionedDataSourceHolderPage(app core.App, databaseID string) (string, boo
 }
 
 // notionMarkdownDataSourceID is the ID a data source's mention reads by in
-// Markdown: a source here by its public API ID, as Notion's Markdown names
-// one, a writer named it and the MCP tools name every source
+// Markdown: a source here by its public API ID, as the Markdown names one,
+// a writer named it and the MCP tools name every source
 // (mcpDataSourcePublicID), for a reader of Leafen's own IDs too; an ID kept
 // as written stays as it is.
 func notionMarkdownDataSourceID(app core.App, id string) string {

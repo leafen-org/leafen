@@ -8,7 +8,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A Notion-compatible file upload's events, as Notion's webhooks send them:
+// A Notion-compatible file upload's events, as its webhooks send them:
 // made, its contents complete (sent, or fetched from its address), its
 // fetch failed with the import's result, or an hour gone by without it
 // being attached. Only the connection that made the upload hears of it, as
@@ -88,7 +88,7 @@ func recordFileUploadAdmittedWebhookEvents(app core.App, upload storedProductFil
 }
 
 // recordFileUploadFailedWebhookEvent tells of an upload whose address
-// couldn't be fetched, with Notion's import result.
+// couldn't be fetched, with the import's result.
 func recordFileUploadFailedWebhookEvent(app core.App, upload storedProductFileUpload) {
 	result := notionFileUploadFailureObject(upload)
 	result["imported_time"] = notionFileUploadTimestamp(upload.UpdatedAt)

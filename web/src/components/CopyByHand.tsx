@@ -11,9 +11,7 @@ let root: Root | null = null;
 let opened = 0;
 
 /**
- * Text the clipboard didn't take (copyText.ts), as Notion shows it where its
- * clipboard is refused (seen 2026-11-01 at 1280×900 and 1000×700, copying a
- * page's link and a code block alike): a 300px card across the window's
+ * Text the clipboard didn't take (copyText.ts): a 300px card across the window's
  * middle, its foot at the window's half height, with the text selected in a
  * three-line field and "마우스 오른쪽 버튼을 클릭하여 위의 링크 복사" under it.
  * Escape or a press outside closes it, and focus goes back to the opener.

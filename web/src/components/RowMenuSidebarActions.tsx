@@ -14,40 +14,37 @@ import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { menuKeyHint } from "@/lib/menuKeyHint";
 import { keepLayerKeys } from "@/lib/overlayLayer";
-import { archivesPages } from "@/lib/pageReaderChrome";
+import { archivesPages, duplicatesToPrivate, pageMenuForPointer } from "@/lib/pageReaderChrome";
+import { touchScreen } from "@/lib/screenKind";
 import { type DimmedRowTip, type PageMoveRow, usePageMenuDimmedTips } from "@/lib/dimmedRowTips";
 import { useRecentPageRemoval } from "./sidebar/useRecentsRemoval";
 
 /**
- * A sidebar page's own short menu, as Notion's "삭제, 복제 등…" (seen
- * 2026-10-01 and 2026-10-04): headed "페이지" — favorite; copy link,
- * duplicate, rename, move, archive (2026-10-11), trash; wiki; open in a new
+ * A sidebar page's own short menu: headed "페이지" — favorite; copy link,
+ * duplicate, rename, move, archive, trash; wiki; open in a new
  * tab and open in side peek (⌥Click) — over who edited the page last and when, with the keys
  * Leafen has: ⌘⇧R renames from a page's title and ⌘⇧↵ opens a focused row in
- * a new tab, as Notion's (seen 2026-10-02). A favorite's row in the
+ * a new tab. Its rename, opens and keys are a pointer's screen's alone
+ * (pageMenuForPointer). A favorite's row in the
  * favorites lists leaves out duplicate and trash but keeps archive. A row
- * among the recent pages has "최근 항목에서 제거" under favorite (Notion,
- * seen 2026-12-08 in Chrome, two tabs at different times). Someone who can't edit the
- * page sees only favorite, copy link and the two opens, over a line saying so
- * (Notion's for comment and read access, seen 2026-10-08). A locked page's
- * keeps favorite, copy link, a dimmed trash and the opens (Notion, seen
- * 2026-10-31); Leafen's archive dims with the trash. A database's is headed
+ * among the recent pages has "최근 항목에서 제거" under favorite. Someone who can't edit the
+ * page sees only favorite, copy link and the two opens, over a line saying so.
+ * A locked page's
+ * keeps favorite, copy link, a dimmed trash and the opens; Leafen's archive dims with the trash. A database's is headed
  * "데이터베이스", its "복제 ›" opening "콘텐츠 포함 복제 ⌘D" and "콘텐츠 제외
- * 복제 ⌘⇧D" beside it, with no wiki (Notion, seen 2026-11-10). A guest's
+ * 복제 ⌘⇧D" beside it, with no wiki. A guest's
  * follows the page above as their page menu (useGuestEditsPageAbove): "복제"
  * and a lit trash only under a page above they edit, "옮기기" always dimmed,
- * no archive nor wiki (Notion, seen 2026-11-16 in two tabs by a guest who
- * edits: under a page they edit, and the page topping what is shared). The
- * page topping what is shared with a guest has "나가기" under favorite
- * (useGuestRowMenu; Notion, seen 2026-11-16 in two tabs). A guest's other
+ * no archive nor wiki. The
+ * page topping what is shared with a guest, and a page heading a member's
+ * Shared section, has "나가기" under favorite (useGuestRowMenu). A guest's other
  * rows follow their access (GuestSidebarRows): over none they edit "복제
  * 대상 ›" beside its row, their own workspaces, 220 wide. Anyone's "옮기기" —
  * a member's given edit too — is the page's "⋯"'s, lit or dimmed with the
  * same tip (usePageMoveRow), and "위키로 전환" is anyone's with full access
  * alone (useGuestRowMenu's turnsWiki, which leaves `onWiki` out without it).
  * For an owner of the teamspace the page is in, the row is "전환 ›" instead,
- * its "팀스페이스" and "위키" beside it (RowMenuConvertSubmenu; Notion's, seen
- * 2026-12-03 in two tabs: the teamspace's members and private pages keep
+ * its "팀스페이스" and "위키" beside it (RowMenuConvertSubmenu: the teamspace's members and private pages keep
  * "위키로 전환"), with the same keys and pointer as "복제 ›".
  */
 export function RowMenuSidebarActions({
@@ -60,6 +57,7 @@ export function RowMenuSidebarActions({
   guest = false,
   guestRows,
   aboveClosed = false,
+  sharedHead = false,
   move,
   heldBy = "",
   lockedForMe,
@@ -96,6 +94,8 @@ export function RowMenuSidebarActions({
   guestRows?: GuestSidebarRows;
   /** The page above isn't theirs to edit, so the page doesn't go to the trash (usePageLeavesAbove). */
   aboveClosed?: boolean;
+  /** A member's row heading their Shared section, whose copy goes to their private pages (duplicatesToPrivate). */
+  sharedHead?: boolean;
   /** "옮기기" by the rule of every menu of the page (usePageMoveRow); lit when left out. */
   move?: PageMoveRow;
   /** Why the page takes no changes for now, which is why this menu is short. */
@@ -107,7 +107,7 @@ export function RowMenuSidebarActions({
   /** A database's copy without its rows. */
   onDuplicateWithoutContent?: () => void;
   onFavorite(): void;
-  /** A guest's leaving the page topping what is shared with them (useGuestRowMenu). */
+  /** Leaving the page topping what is shared with them, a guest's or a member's (useGuestRowMenu). */
   onLeave?: () => void;
   onArchive?: () => void;
   /** Moving it; a favorite database page's row, which moves in its database, has none here. */
@@ -132,6 +132,9 @@ export function RowMenuSidebarActions({
   const besideHover = useSubmenuHover(beside?.kind ?? null, (kind, row) => setBeside({ kind, row }), () => setBeside(null));
   // A guest's rows dimmed by their access say why beside them, as the page's "⋯" (usePageMenuDimmedTips).
   const dimmedTips = usePageMenuDimmedTips();
+  // A touch screen's menu has no rename, opens nor keys (pageMenuForPointer).
+  const pointer = pageMenuForPointer(touchScreen());
+  const keys = (mac: string) => (pointer ? menuKeyHint(mac) : undefined);
   const item = (key: string, icon: ReactNode, label: string, onClick: () => void, hint?: string, disabled = false, tip?: DimmedRowTip) => (
     <NativeActionMenuItem key={key} type="button" className={styles.item} data-menu-item
       data-sidebar-page-action={key} role="menuitem" disabled={busy || disabled} onClick={onClick} {...(disabled ? tip : undefined)}>
@@ -154,15 +157,16 @@ export function RowMenuSidebarActions({
       {divider}
       {item("copy-link", <LinkIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.copyLink"), onCopyLink)}
       {canEdit && !favoritesList && !lockedForMe && (guestRows?.duplicate ?? true)
-        ? database && onDuplicateWithoutContent
+        ? duplicatesToPrivate(guest, aboveClosed, sharedHead) ? item("duplicate-private", <Copy size="regular" aria-hidden="true" />, t("rowMenu:actions.duplicateToPrivate"), onDuplicate)
+        : database && onDuplicateWithoutContent
           ? <RowMenuSubmenuRow key="duplicate-menu" kind="duplicate" icon={<Copy size="regular" aria-hidden="true" />} label={t("rowMenu:actions.duplicate")}
             value="" open={duplicateRow !== null} disabled={busy} onOpen={(row) => setBeside({ kind: "duplicate", row })} data={{ "data-sidebar-page-action": "duplicate-menu" }} />
-          : item("duplicate", <Copy size="regular" aria-hidden="true" />, t("rowMenu:actions.duplicate"), onDuplicate, menuKeyHint("⌘D"))
+          : item("duplicate", <Copy size="regular" aria-hidden="true" />, t("rowMenu:actions.duplicate"), onDuplicate, keys("⌘D"))
         : null}
-      {onRename && canEdit && !lockedForMe
-        ? item("rename", <ComposeIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.rename"), onRename, menuKeyHint("⌘⇧R"))
+      {pointer && onRename && canEdit && !lockedForMe
+        ? item("rename", <ComposeIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.rename"), onRename, keys("⌘⇧R"))
         : null}
-      {canEdit && onMove && !lockedForMe ? item("move", <MoveIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.moveTo"), onMove, menuKeyHint("⌘⇧P"),
+      {canEdit && onMove && !lockedForMe ? item("move", <MoveIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.moveTo"), onMove, keys("⌘⇧P"),
         move ? !move.moves : false, move?.tip) : null}
       {canEdit && onArchive && archiveState !== "inherited" && archivesPages(guest)
         ? item("archive", <ArchiveIcon size="regular" aria-hidden="true" />,
@@ -182,20 +186,22 @@ export function RowMenuSidebarActions({
             : item("wiki", <RepeatIcon size="regular" aria-hidden="true" />, wikiRoot ? t("topBar:undoWiki") : t("topBar:turnIntoWiki"), onWiki)}
         </>
       ) : null}
-      {divider}
-      {item("new-tab", <OpenInNew size="regular" aria-hidden="true" />, t("rowMenu:actions.openInNewTab"), onOpenInNewTab, menuKeyHint("⌘⇧↵"))}
-      {onOpenInSidePeek
-        ? item("side-peek", <SidePeekIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.openInSidePeek"), onOpenInSidePeek, menuKeyHint("⌥Click"))
-        : null}
+      {pointer ? <>
+        {divider}
+        {item("new-tab", <OpenInNew size="regular" aria-hidden="true" />, t("rowMenu:actions.openInNewTab"), onOpenInNewTab, keys("⌘⇧↵"))}
+        {onOpenInSidePeek
+          ? item("side-peek", <SidePeekIcon size="regular" aria-hidden="true" />, t("rowMenu:actions.openInSidePeek"), onOpenInSidePeek, keys("⌥Click"))
+          : null}
+      </> : null}
       </NativeActionMenu>
       </span>
       {duplicateRow && onDuplicateWithoutContent ? (
         <span className={styles.submenuHost} onKeyDown={keepLayerKeys} onPointerMove={besideHover.hold}>
           <RowMenuBesideSubmenu row={duplicateRow} width={275} label={t("rowMenu:actions.duplicate")} onClose={() => setBeside(null)} ownMenu>
             <NativeActionMenu aria-label={t("rowMenu:actions.duplicate")}>
-              {/* Its two rows have no icon, each with its key, as the page menu's. */}
-              {item("duplicate", null, t("rowMenu:actions.duplicateWithContent"), onDuplicate, menuKeyHint("⌘D"))}
-              {item("duplicate-empty", null, t("rowMenu:actions.duplicateWithoutContent"), onDuplicateWithoutContent, menuKeyHint("⌘⇧D"))}
+              {/* Its two rows have no icon, each with its key on a pointer's screen, as the page menu's. */}
+              {item("duplicate", null, t("rowMenu:actions.duplicateWithContent"), onDuplicate, keys("⌘D"))}
+              {item("duplicate-empty", null, t("rowMenu:actions.duplicateWithoutContent"), onDuplicateWithoutContent, keys("⌘⇧D"))}
             </NativeActionMenu>
           </RowMenuBesideSubmenu>
         </span>

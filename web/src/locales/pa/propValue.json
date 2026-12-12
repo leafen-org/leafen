@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} ਖੋਲ੍ਹੋ",
   "openOrDownloadFile": "{{name}} ਖੋਲ੍ਹੋ ਜਾਂ ਡਾਊਨਲੋਡ ਕਰੋ",
-  "noAccess": "ਕੋਈ ਪਹੁੰਚ ਨਹੀਂ"
+  "noAccess": "ਕੋਈ ਪਹੁੰਚ ਨਹੀਂ",
+  "formulaError": "ਗਲਤੀ"
 }

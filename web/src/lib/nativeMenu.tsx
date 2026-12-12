@@ -19,9 +19,8 @@ export { useOpenedFromKeyboard };
 
 // Aria's triggers open on the press and its items choose on any release over
 // them, a native press-drag-release. A menu lying over its button (a settings
-// row's long list moved up to fit, as Notion's language list) then took the
-// opening click's own release for a choice; Notion's lists choose nothing
-// there (seen 2026-10-30). A release where its press began, outside the item,
+// row's long list moved up to fit, as the language list) then took the
+// opening click's own release for a choice. A release where its press began, outside the item,
 // is no choice; a drag onto an item still is. A key pressed after the release
 // ends its moment: the click an Enter gives the lit item is a choice, however
 // soon it comes (2026-11-16: on a busy home "새로" pressed and Enter at once
@@ -52,8 +51,8 @@ export function stopOpeningPressRelease(event: ReactMouseEvent<HTMLElement>) {
  * at once (preventFocusOnPress, and the menu's own focus handler). Chrome
  * starts a drag only from a mousedown whose default goes on and whose focus
  * stays where it put it, so an item in a row the person can drag (a
- * calendar's "날짜 없음" list, whose rows Notion's drags onto a day, seen
- * 2026-11-15) leaves the mousedown to the browser, its focus unheard by the
+ * calendar's "날짜 없음" list, whose rows drag onto a day) leaves the
+ * mousedown to the browser, its focus unheard by the
  * menu, and gives the focus back to the owner just after it.
  */
 function keepingDragStart(ariaMouseDown: ((event: ReactMouseEvent<HTMLButtonElement>) => void) | undefined) {
@@ -74,8 +73,8 @@ function keepingDragStart(ariaMouseDown: ((event: ReactMouseEvent<HTMLButtonElem
 
 /** Native action/checked state stays with its owner. Aria supplies the real
  * menu collection, key/typeahead focus and each item's press/hover semantics.
- * As in Notion, DOM focus stays on the menu (or its search field) and only
- * the highlight moves: Aria's virtual focus with `aria-activedescendant`. */
+ * DOM focus stays on the menu (or its search field) and only the highlight
+ * moves: Aria's virtual focus with `aria-activedescendant`. */
 export function useNativeMenu<T>({ items, open, menuRef, label, id, keyOf, textOf, onAction, disabledKeys = [], firstKey,
   onClose, focusOnOpen = true, highlightOnOpen: highlightOnOpenOption, quietOnPointer = false, menuOptions, focusOwnerRef, ownerKeepsTab, ownerSearches = true, nameStop, searchLights, tabRings }: {
   items: T[]; open: boolean; menuRef: RefObject<HTMLElement | null>; label: string;
@@ -89,8 +88,7 @@ export function useNativeMenu<T>({ items, open, menuRef, label, id, keyOf, textO
    */
   highlightOnOpen?: boolean;
   /** Opened from the pointer, it lights no row until moved in (a view's tab or
-   *  list menus, Notion's seen 2026-11-05); others light their first (a
-   *  group's "⋯", a card's menu, seen 2026-11-06). */
+   *  list menus); others light their first (a group's "⋯", a card's menu). */
   quietOnPointer?: boolean;
   menuOptions?: Pick<AriaMenuOptions<unknown>, "id" | "aria-labelledby" | "onKeyDown" | "onKeyUp" | "autoFocus" | "onClose">;
   /** A search field that keeps DOM focus while its results are highlighted. */
@@ -108,7 +106,7 @@ export function useNativeMenu<T>({ items, open, menuRef, label, id, keyOf, textO
 }) {
   // How it was opened is read as it opens: a later key (the first ↓) would
   // otherwise light the first row under it and move on to the second, where
-  // Notion's ↓ lights the first (seen 2026-11-05).
+  // ↓ should light the first.
   const keyboardNow = useOpenedFromKeyboard(), openedBy = useRef<boolean | null>(null);
   if (!open) openedBy.current = null; else if (openedBy.current === null) openedBy.current = keyboardNow;
   const fromKeyboard = openedBy.current ?? keyboardNow;
@@ -171,8 +169,8 @@ export function useNativeSubmenu({ triggerKey, rootTrigger, parentMenuRef, subme
   const aria = useSubmenuTrigger({ parentMenuRef, submenuRef, delay: SUBMENU_SETTLE_MS }, state, triggerRef);
   // A menu that opens under a still pointer (⌘/ with the pointer resting
   // where its "목록 형식" comes) opens no submenu there until the pointer
-  // moves: the keys typed go on to its search (Notion's, seen 2026-11-07 —
-  // Leafen's had opened the submenu, which took the keys).
+  // moves: the keys typed go on to its search (the submenu once opened and
+  // took the keys).
   const [openedAt] = useState(() => performance.now());
   // Closed with the pointer on its row, it waits for the pointer to leave the row (submenuHoverHold.ts).
   const held = useSubmenuHoverHold(state.isOpen, triggerRef);
@@ -204,9 +202,8 @@ export function useNativeSubmenu({ triggerKey, rootTrigger, parentMenuRef, subme
   return { state, ...aria, submenuTriggerProps: { ...aria.submenuTriggerProps, onHoverChange } };
 }
 
-// The keyboard ring follows the input that leads (menuInputLead.ts), as
-// Notion's menus' (seen 2026-11-14 at 1440): one holding the focus itself
-// rings its lit row however it was lit, as its :focus-visible (a column's
+// The keyboard ring follows the input that leads (menuInputLead.ts): a menu
+// holding the focus itself rings its lit row however it was lit, as its :focus-visible (a column's
 // "유형 변경": ↓↓ ringed "선택", the pointer's first move into "상태" only
 // shaded it, moving on into "날짜" took the highlight with the ring, ↓ rang
 // "사람"); under a search field only a row the keys lit (the block menu's:
@@ -214,10 +211,9 @@ export function useNativeSubmenu({ triggerKey, rootTrigger, parentMenuRef, subme
 // 링크 복사" took the highlight without it). Escape and typed keys leave the
 // rows as the lead before them: one that closes a submenu the pointer opened
 // and used gives its row back the pointer's shade, one the keys opened the
-// ring (seen 2026-11-16, a page's "⋯" "테마와 레이아웃 ›": pressed open and a
-// switch in it pressed twice, Escape left the row grey, ↓ then ringed the
-// next; reached by ↓ and opened by →, Escape left it ringed; once, a block
-// menu's "전환 ›" opened by the pointer resting on it: Escape left it grey).
+// ring (a page's "⋯" "테마와 레이아웃 ›": pressed open and a switch in it
+// pressed, Escape leaves the row grey; reached by ↓ and opened by →, Escape
+// leaves it ringed).
 watchPointerMoves();
 
 export function NativeMenuItem<T>({ state, itemKey, buttonRef, itemOptions, children, ...attributes }: {
@@ -246,16 +242,16 @@ export function NativeMenuItem<T>({ state, itemKey, buttonRef, itemOptions, chil
     onHoverEnd: (event) => { hoverStartAt.current = null; itemOptions?.onHoverEnd?.(event); } }, state, ref);
   // A menu that opens, or redraws, under a still pointer leaves the row there
   // unlit, only shaded (its :hover): the pointer lights a row only as it
-  // comes into one, as Notion's (seen 2026-11-14 at 1440: a row page's
-  // "속성 편집 › 유형" pressed open shaded "선택" under the pointer, moved
-  // within it lit nothing, ↓ lit the first row; its property menu shown
-  // again by Escape the same).
+  // comes into one (a row page's "속성 편집 › 유형" pressed open shades
+  // "선택" under the pointer, moved within it lights nothing, ↓ lights the
+  // first row; its property menu shown again by Escape the same).
   const ariaEnter = menuItemProps.onPointerEnter;
   const onMouseDown = keepingDragStart(menuItemProps.onMouseDown);
   const onPointerEnter = (event: ReactPointerEvent<HTMLButtonElement>) => {
     const manager = state.selectionManager, focused = manager.isFocused, key = manager.focusedKey;
-    // Nor the row the pointer first comes onto in a list beside a row that came up lit elsewhere (arrivalHoldsLight).
-    const still = pointerStill(event) || arrivalHoldsLight(ref.current);
+    // Nor the row the pointer first comes onto in a list beside a row that came up lit elsewhere (arrivalHoldsLight),
+    // nor any row of a menu the pointer only shades, its light kept where its opening or the keys put it (`data-pointer-shades`).
+    const still = pointerStill(event) || arrivalHoldsLight(ref.current) || Boolean(ref.current?.closest("[data-pointer-shades]"));
     ariaEnter?.(event);
     if (!still || manager.focusedKey === key && manager.isFocused === focused) return;
     manager.setFocused(focused); manager.setFocusedKey(key);
@@ -273,13 +269,12 @@ export function NativeMenuItem<T>({ state, itemKey, buttonRef, itemOptions, chil
   const menu = ref.current?.closest<HTMLElement>("[data-native-menu]");
   const menuHoldsFocus = typeof document !== "undefined" && menu === document.activeElement;
   // A menu's name holding the focus rings none of its rows (useMenuVirtualFocus's
-  // nameStop), nor a menu whose owner says Notion's rings none there
+  // nameStop), nor a menu whose owner says it rings none there
   // (`data-ringless`): one that keeps the focus on the page (a row page
   // property's "유형", a paste's menu), or one whose rows the keys light grey
   // alone, its search holding the focus or the menu itself (the sidebar's
-  // "단축키 추가" and "섹션 추가"; seen 2026-11-18 at 1440 in three tabs, while
-  // the page's "⋯" ringed the row ↓ lit under its search, and the sidebar's
-  // other menus theirs).
+  // "단축키 추가" and "섹션 추가", while the page's "⋯" rings the row ↓ lights
+  // under its search).
   const nameHolds = typeof document !== "undefined" && (menu?.dataset.ringless === "true"
     || menu?.dataset.nameStop === "true" && isTextField(document.activeElement));
   const expanded = menuItemProps["aria-expanded"] === true || menuItemProps["aria-expanded"] === "true";

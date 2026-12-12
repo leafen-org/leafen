@@ -17,10 +17,9 @@ import { useCopyNotice } from "@/lib/copyNotice";
 import { errorField } from "@/lib/errorField";
 
 /**
- * Notion's "새 개인 액세스 토큰" (seen 2026-10-02 and 2026-11-13): a name, a
+ * "새 개인 액세스 토큰": a name, a
  * lifetime of a year unless chosen otherwise from the small "1년 ⌄" at the end
- * of its row, what the token can do, and "토큰 생성하기", which waits for a name. Workers, the other capability there, is not in
- * Leafen, nor Notion's developer terms. Once made, the same window
+ * of its row, what the token can do, and "토큰 생성하기", which waits for a name. Once made, the same window
  * shows the secret for the one time it can be copied.
  */
 export function PersonalAccessTokenDialog({

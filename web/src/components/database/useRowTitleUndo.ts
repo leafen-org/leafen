@@ -16,16 +16,12 @@ export function useRowTitleUndo(rowId: string) {
 /**
  * ⌘Z with the caret in a row page's title undoes what was typed there, then
  * goes on to the page's own steps, as a page's title passes it on
- * (PageHeader; Notion has one ⌘Z for a page, seen 2026-11-05). ↓ on the
- * title's last line goes to the "댓글 추가" field under it, or without one
- * to the body's first line under the caret, as a page's title does
- * (titleBodyCaret); a body kept unseen takes no caret, and the caret stays
- * (Notion's, seen 2026-11-24 in two tabs: a relation tab open, ↓ then a
- * letter went to the title's end, no line made). Tab moves nothing from it,
- * as a page's title (pageTitleEngine): Notion's row title in a side peek, a
- * centre peek and a row page open whole kept the caret, a letter typed after
- * Tab going in at its end (Chrome 1440, no script before the key, each in two
- * tabs 2026-11-26).
+ * (PageHeader). ↓ on the title's last line goes to the "댓글 추가" field under
+ * it, or without one to the body's first line under the caret, as a page's
+ * title does (titleBodyCaret); a body kept unseen takes no caret, and the
+ * caret stays. Tab moves nothing from it, as a page's title
+ * (pageTitleEngine): in a side peek, a centre peek and a row page open
+ * whole the caret stays, a letter typed after Tab going in at its end.
  */
 export function rowTitleKeys(rowId: string, handle: RefObject<RichTextCellHandle | null>, focusBody: (at: "start") => void) {
   return (event: KeyboardEvent): boolean | undefined => {

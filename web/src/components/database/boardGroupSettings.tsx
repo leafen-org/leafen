@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 import { reorderBoardOptionsById, type BoardOption } from "./boardViewModel";
-import { listedViewGroups, manualAddedLast, tableConfigAfterGroupMoved, tableKeptGroupKeys, viewGroupOrderIndex } from "./tableGroupSettingsModel";
+import {
+  listedViewGroups, manualAddedLast, tableConfigAfterAllGroupsShown, tableConfigAfterGroupEye, tableConfigAfterGroupMoved, tableKeptGroupKeys, viewGroupOrderIndex,
+} from "./tableGroupSettingsModel";
 import { NO_BOARD_GROUP, tableGroupsFollowHandOrder } from "./tableGrouping";
 import { optionGroupsStartOrder } from "./optionGroupOrder";
 import type { GroupPage } from "./GroupPageGlyph";
@@ -18,7 +20,7 @@ export type BoardGroupsSurface = {
   viewId: string;
   groups: readonly BoardSettingsGroup[];
   hidden: ReadonlySet<string>;
-  /** The groups left out while "빈 그룹 숨기기" hides the empty ones, their eyes shut. */
+  /** The groups left out while "빈 그룹 숨기기" hides the empty ones, their eyes shut until pressed. */
   hiddenAsEmpty: ReadonlySet<string>;
   pinned: ReadonlySet<string>;
   movable: boolean;
@@ -62,7 +64,7 @@ function usePublishBoardGroups(surface: BoardGroupsSurface) {
 
 type Column = { key: string; label: string; rows: readonly unknown[] };
 
-/** A status board's "정렬": in its order at first, the reverse or by hand, as Notion's (seen 2026-10-24). */
+/** A status board's "정렬": in its order at first, the reverse or by hand. */
 export function boardStatusSort(viewConfig: object) {
   const sort = (viewConfig as Config).groupSort;
   return sort === "manual" || sort === "descending" ? sort : "ascending";
@@ -70,20 +72,18 @@ export function boardStatusSort(viewConfig: object) {
 
 /**
  * Whether a status board by hand keeps an order of its own, as one made by
- * Notion's API by hand does (by name, seen 2026-11-12): its columns move in
- * it, as an option board's do, not by reordering the status's options.
+ * the API by hand does (by name): its columns move in it, as an option
+ * board's do, not by reordering the status's options.
  */
 export function boardStatusKeepsViewOrder(viewConfig: object) {
   return boardStatusSort(viewConfig) === "manual" && Array.isArray((viewConfig as Config).groupOrder);
 }
 
 /**
- * A board's columns as its grouping settings order and show them, as
- * Notion's: the group for no value first while they sort by value
- * (noValueGroupLeads) — by name either way, a status's in its order or the
- * reverse (seen 2026-11-08); by hand where the view's own order
- * (`groupOrder`, seen 2026-10-30: moving a column left the property's
- * options as they were) puts it, else last, as a person's (seen 2026-11-08).
+ * A board's columns as its grouping settings order and show them: the group
+ * for no value first while they sort by value (noValueGroupLeads) — by name
+ * either way, a status's in its order or the reverse; by hand where the
+ * view's own order (`groupOrder`) puts it, else last, as a person's.
  * Groups the order doesn't name follow it in their options' order — so a
  * group added from "+ 신규 그룹" goes after the group for no value. A board by
  * options from before that order keeps its options' order with the group for
@@ -98,7 +98,7 @@ export function arrangeBoardColumns<C extends Column>(columns: readonly C[], vie
   const none = columns.filter(({ key }) => key === NO_BOARD_GROUP);
   const named = columns.filter(({ key }) => key !== NO_BOARD_GROUP);
   const order = Array.isArray(config.groupOrder) ? config.groupOrder.map(String) : null;
-  // Groups added by hand show though empty, as Notion's (seen 2026-11-12, empty groups hidden).
+  // Groups added by hand show though empty.
   const kept = tableKeptGroupKeys(config);
   const byOrder = (kept: readonly string[]) => {
     const first = columns.map(({ key }) => key);
@@ -123,7 +123,7 @@ export function arrangeBoardColumns<C extends Column>(columns: readonly C[], vie
     arranged = [...named];
     arranged.splice(Math.max(0, Math.min(arranged.length, Math.trunc(config.noValueAt))), 0, ...none);
   } else if (propertyType === "person") {
-    // A person added from "+ 신규 그룹" stands after the group for no one, as Notion's (seen 2026-11-12).
+    // A person added from "+ 신규 그룹" stands after the group for no one.
     arranged = [...named.filter(({ key }) => !kept.has(key)), ...none, ...named.filter(({ key }) => kept.has(key))];
   } else if (propertyType === "select" || propertyType === "multi_select") {
     // With no order of its own yet, as a new grouping by its options starts (optionGroupsStartOrder): by name.
@@ -138,7 +138,7 @@ export function arrangeBoardColumns<C extends Column>(columns: readonly C[], vie
 /**
  * Whether a board leaves out its empty groups: by options, people or a box
  * only when told to; by what cards hold unless told not to, its group for no
- * value too (Notion's, seen 2026-10-11 and 2026-11-12).
+ * value too.
  */
 export function boardHidesEmptyGroups(viewConfig: object, valueGroups: boolean) {
   const config = viewConfig as Config;
@@ -150,12 +150,11 @@ type Config = Readonly<Record<string, unknown>>;
 /**
  * The surface a board gives its settings: moving a group by hand keeps the
  * view's own order, as dragging its column does (a sort by name gives way),
- * the group for no value too as Notion's (seen 2026-11-08), a status's
- * reorders its options; hiding one is its column's "숨기기"; pinning one
- * lists it beside the board.
+ * the group for no value too, a status's reorders its options; hiding one
+ * is its column's "숨기기"; pinning one lists it beside the board.
  */
 export function boardGroupsSurface({ viewId, columns, hidden, valueGroups, propertyType, options, config: viewConfig, readOnly, writeOptions,
-  replaceConfig, setHidden }: {
+  replaceConfig }: {
   viewId: string;
   columns: readonly (BoardSettingsGroup & { rows: readonly unknown[] })[];
   hidden: ReadonlySet<string>;
@@ -167,7 +166,6 @@ export function boardGroupsSurface({ viewId, columns, hidden, valueGroups, prope
   readOnly: boolean;
   writeOptions(options: BoardOption[]): void;
   replaceConfig(config: Record<string, unknown>): void;
-  setHidden(key: string, hidden: boolean): void;
 }): BoardGroupsSurface {
   const config = viewConfig as Config;
   const status = !valueGroups && propertyType === "status" && !boardStatusKeepsViewOrder(viewConfig);
@@ -195,18 +193,19 @@ export function boardGroupsSurface({ viewId, columns, hidden, valueGroups, prope
       // Moved by hand, a status's sorts by hand.
       if (config.groupSort !== "manual") replaceConfig({ ...config, groupSort: "manual" });
     },
-    setHidden: (key, isHidden) => { if (!readOnly) setHidden(key, isHidden); },
+    // An eye keeps every group as the list shows it (tableConfigAfterGroupEye), an empty one shown too.
+    setHidden: (key, isHidden) => {
+      if (!readOnly) replaceConfig(tableConfigAfterGroupEye(config, listed.map((group) => ({ key: group.key, shown: !hidden.has(group.key) && !hiddenAsEmpty.has(group.key) })), key, !isHidden));
+    },
     setPinned: (key, isPinned) => { if (!readOnly) replaceConfig(boardConfigAfterGroupPinned(config, key, isPinned)); },
-    setAllHidden: (isHidden) => { if (!readOnly) replaceConfig({ ...config, hiddenGroups: isHidden ? keys : undefined }); },
+    setAllHidden: (isHidden) => { if (!readOnly) replaceConfig(tableConfigAfterAllGroupsShown(config, keys, !isHidden)); },
   };
 }
 
 /**
  * Whether a board's group shows no count: its counts hide and show all at
- * once, as Notion's board has one count for the view (seen 2026-11-12: a
- * column's "집계 표시" showed every column's, "집계 숨기기" hid them all, a
- * board made through the API had none, its later groups too); a list of
- * groups whose counts hide, as a starter's board keeps, hides theirs.
+ * once, as a board has one count for the view; a list of groups
+ * whose counts hide, as a starter's board keeps, hides theirs.
  */
 export function boardGroupCountHidden(viewConfig: object, key: string) {
   const config = viewConfig as Config;
@@ -215,8 +214,7 @@ export function boardGroupCountHidden(viewConfig: object, key: string) {
 
 /**
  * A board's settings with all its groups' counts shown, or hidden: a
- * calculation picked in their place goes with them, shown again as the count,
- * as Notion's (seen 2026-12-07: a sum hidden, "집계 표시" showed the count).
+ * calculation picked in their place goes with them, shown again as the count.
  */
 export function boardConfigWithGroupCounts(viewConfig: object, shown: boolean): Record<string, unknown> {
   return { ...viewConfig, groupCountsHidden: shown ? undefined : true, hiddenGroupCounts: undefined, groupCalculation: undefined };

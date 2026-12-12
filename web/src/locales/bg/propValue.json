@@ -8,5 +8,6 @@
   },
   "openRelation": "Отваряне на {{title}}",
   "openOrDownloadFile": "Отваряне или изтегляне на {{name}}",
-  "noAccess": "Няма достъп"
+  "noAccess": "Няма достъп",
+  "formulaError": "Грешка"
 }

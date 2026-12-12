@@ -1,5 +1,4 @@
-/* A presentation's bar (PresentationBar), a page's and a PowerPoint file's,
-   as Notion's (seen 2026-11-09 and 2026-11-12): 24px above the window's foot
+/* A presentation's bar (PresentationBar), a page's and a PowerPoint file's: 24px above the window's foot
    in its middle, fading in and out in 300ms. */
 .controls {
   position: fixed;
@@ -14,7 +13,7 @@
   opacity: 1;
 }
 
-/* Notion's bacEle ground and shaOutMd edge, #202020 in dark (seen 2026-11-09). */
+/* The raised element ground and its edge, #202020 in dark. */
 .bar {
   display: flex;
   align-items: center;
@@ -37,7 +36,7 @@
   border: 0;
   border-radius: 6px;
   background: none;
-  /* Notion's graTexAccPri, the same gray in both themes (seen 2026-11-09). */
+  /* An accented gray, the same in both themes. */
   color: var(--text-gray-accent);
 }
 
@@ -49,7 +48,7 @@
   opacity: 0.4;
 }
 
-/* 14px on 20px lines (Notion's, measured 2026-11-12 on a PowerPoint file's bar). */
+/* 14px on 20px lines. */
 .count {
   padding: 0 4px;
   color: var(--text-secondary);

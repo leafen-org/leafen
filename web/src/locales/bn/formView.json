@@ -7,6 +7,7 @@
   "closed": "ফর্ম বন্ধ",
   "choose": "বেছে নিন",
   "copyLink": "ফর্ম লিংক কপি করুন",
+  "embedForm": "এই ফর্মটি এমবেড করুন",
   "copyLinkFailed": "ফর্ম লিংক কপি করা যায়নি",
   "description": "বিবরণ",
   "duplicateQuestion": "প্রশ্ন ডুপ্লিকেট করুন",
@@ -67,7 +68,8 @@
   "questionType": "প্রশ্নের ধরন",
   "linkedProperty": "সংযুক্ত প্রপার্টি দেখুন",
   "shareForm": "ফর্ম শেয়ার করুন",
-  "noticeWeb": "লিংকটি থাকলে যে কেউ এই ফর্মটি পূরণ করতে পারবেন।",
+  "noticeWeb": "এই ফর্মটি পাবলিক, তাই এর লিংক আছে এমন যে কেউ উত্তর দিতে পারবে।",
+  "publicFormCaution": "পাসওয়ার্ড বা গোপন রাখা অন্য কোনো তথ্য এই ফর্মে লিখবেন না।",
   "noticeWorkspace": "কেবল এই ওয়ার্কস্পেসের সদস্যরা এই ফর্মটি পূরণ করতে পারবেন।",
   "noticeWorkspaceNamed": "এই ফর্মটি কেবল {{workspace}}-এর সদস্যদের জন্য খোলা।",
   "noticeClosed": "এই ফর্মটি বন্ধ এবং নতুন কোনো উত্তর নেয় না।",
@@ -118,6 +120,7 @@
   "responseCopy": "আমার ইমেলে একটি কপি পাঠান",
   "responseCopyPhone": "একটি কপি পাঠান",
   "responseCopySent": "আপনার ইমেলে একটি কপি পাঠানো হয়েছে",
+  "responseCopySentTo": "{{address}} ঠিকানায় একটি কপি পাঠানো হয়েছে।",
   "responseCopyFailed": "কপিটি পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।",
   "buttonColorDefault": "ডিফল্ট",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "লাল"
   },
   "optionName": "বিকল্পের নাম",
+  "dragOption": "{{name}} সরাতে ড্র্যাগ করুন",
   "removeOption": "বিকল্প মুছুন",
   "optionNameNoComma": "বিকল্পের নামে কমা থাকতে পারে না।",
   "addOption": "বিকল্প যোগ করুন",

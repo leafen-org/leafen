@@ -12,8 +12,8 @@ import type { TextSpan } from "@/lib/types";
 import { cellSpans, cellValueFromSpans } from "@/components/database/richTextCellModel";
 
 /**
- * An inline database opened alone as a page, as Notion's "전체 페이지로
- * 열기" does (seen 2026-10-01): its own ID's address with its view, the
+ * An inline database opened alone as a page ("전체 페이지로 열기"): its own
+ * ID's address with its view, the
  * database's name as the page's title. An older link names its page with this
  * parameter.
  */
@@ -29,9 +29,8 @@ export function inlineDatabaseOpenedAlone() {
  * The ID of the row the sidebar marks as the one open: the open page's, or
  * the database of its body the address opens alone — every row of that
  * database (under its page, among favorites and the recent pages) and not
- * its page's, as Notion's (seen 2026-12-08 in Chrome, two tabs at different
- * times: "w3922 dbqzx" opened by its "전체 페이지로 열기", its rows lit,
- * "w3922 holder qzx" not).
+ * its page's: a database opened by its "전체 페이지로 열기" lights its rows,
+ * not the page holding it.
  */
 export function sidebarOpenRowId(page: { id: string; kind?: string } | null | undefined) {
   if (!page) return null;
@@ -50,7 +49,7 @@ export function blockNameSpans(spans: unknown, title: string): TextSpan[] | unde
 
 /**
  * A name written to a block's content as typed, the spaces at its ends too
- * (as Notion keeps them, seen 2026-11-13: "앱DB 끝 "): with its formatting
+ * ("앱DB 끝 "): with its formatting
  * when given (an empty list, the name plain), else with what
  * it had while it keeps the same words — as a data source's name keeps its
  * formatting (data_source_title_spans.go).
@@ -77,7 +76,7 @@ export function linkedDatabasePresentation(block: GraphBlock) {
  * The names a database of several sources is listed by while it has no name
  * of its own (untitledDatabaseSourcesName), given its naming sources in their
  * order: one it shows from another database marked linked, which names it
- * "〈원본〉 보기" there ("C 및 X 보기", seen 2026-11-25), as the server marks it
+ * "〈원본〉 보기" there ("C 및 X 보기"), as the server marks it
  * (database_source_titles.go).
  */
 export function databaseNamingSourceTitles(block: GraphBlock, sources: readonly Pick<GraphDataSource, "id" | "title">[]): DatabaseSourceTitle[] {
@@ -86,9 +85,9 @@ export function databaseNamingSourceTitles(block: GraphBlock, sources: readonly 
 }
 
 /**
- * An inline database's name, as Notion's (seen 2026-11-11): one of one source
- * goes by that source's; one of two or more — its own and those it links
- * (databaseNamingSourceIds, seen 2026-11-25) — by a name of its own, which
+ * An inline database's name: one of one source goes by that source's; one
+ * of two or more — its own and those it links (databaseNamingSourceIds) — by
+ * a name of its own, which
  * its block keeps with its formatting (pageTitleSpans), its sources keeping
  * theirs — its sources' names listed ("A 및 B", one it links "X 보기") stand
  * in while it has none. The server names it so (inline_database_own_name.go).
@@ -199,8 +198,7 @@ function sourceNamedNow(source: GraphDataSource): GraphDataSource {
  * drawn again as a source naming it is renamed or typed anywhere on the
  * screen: a linked one's "〈원본〉 보기" in its window, path and bar follows
  * each key typed in its source's name — its sidebar row's rename box, its
- * large title — as Notion's does in the key's own frame, its head with it
- * (seen 2026-12-07 in Chrome, two tabs at two times).
+ * large title — in the key's own frame, its head with it.
  */
 export function useInlineDatabaseShownName(opened: OpenedInlineDatabase | null | undefined) {
   useSourceNamesFollowed(opened ? [opened.titleSource.id, ...(opened.sources ?? []).map(({ id }) => id)] : []);
@@ -266,7 +264,7 @@ export function inlineDatabasePageView(
   if (!opened) return undefined;
   const source = opened.titleSource;
   // A linked database opened alone is named and shown by its own name and
-  // icon, its source's staying as they are (Notion's, seen 2026-10-15).
+  // icon, its source's staying as they are.
   if (opened.block.content.linkedDatabaseSource === true) {
     const block = opened.block, own = linkedDatabasePresentation(block);
     return {
@@ -288,7 +286,7 @@ export function inlineDatabasePageView(
   }
   // A view block — a dashboard, or a link still waiting for its source — is
   // named by its block's name, "제목 없음" while it has none, in its window
-  // and path, and shows no name on its page (Notion's, seen 2026-11-09). One
+  // and path, and shows no name on its page. One
   // of several sources goes by its own name, which its title renames, its
   // sources keeping theirs (inlineDatabaseName), and its own icon, theirs kept too.
   const sources = opened.sources ?? [];
@@ -321,8 +319,8 @@ export function inlineDatabasePageView(
 
 /**
  * The icon a database of several sources of its own keeps on its block, apart
- * from its sources', as Notion's (seen 2026-11-22: its sources' headings keep
- * theirs) — "none" once taken away — or null while it has never had one, its
+ * from its sources' (their headings keep theirs) — "none" once taken away —
+ * or null while it has never had one, its
  * first source's showing as before (database_own_icon.go).
  */
 function databaseOwnIcon(block: GraphBlock): { icon: string; iconType: GraphDataSourceIconType } | null {

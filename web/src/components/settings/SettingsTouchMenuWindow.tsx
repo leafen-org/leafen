@@ -6,8 +6,7 @@ import styles from "./WorkspaceMemberRoleMenu.module.css";
 
 /**
  * A settings menu on a touch screen wider than a phone, in the shape of a
- * workspace member's role choice there (Notion's iPad "역할 선택", seen
- * 2026-11-13 in iPad Safari at 1210 landscape): not a menu under the button
+ * workspace member's role choice there: not a menu under the button
  * but the window in the screen's middle the touch screen's lists open in
  * (DatabaseTouchMenuWindow) — its title over a line with its blue "완료",
  * then the computer's rows of a mark, a name and what it does, the current

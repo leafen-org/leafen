@@ -4,8 +4,7 @@ import { nextWorkspaceMemberSort, type WorkspaceMemberSort, type WorkspaceMember
 import tableStyles from "./WorkspaceMemberTable.module.css";
 
 /**
- * A people table's sortable column head, as Notion's member table (seen
- * 2026-10-10): the column's name and, on the sorted one, ↑ or ↓; pressing it
+ * A people table's sortable column head: the column's name and, on the sorted one, ↑ or ↓; pressing it
  * sorts by that column, or turns the order around when it already does. The
  * workspace's members and the organization's take the one head.
  */

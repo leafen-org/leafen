@@ -203,15 +203,29 @@ function overlayOne(graph: ContentGraph, operation: GraphOperation, placing: Pla
  * row's empty title, or a row deleted, while the server was away took the row
  * off the screen and the next kept change drew it back from its making kept
  * before (2026-11-25: back 16 ms after the press, until the page was read
- * again). The same graph when there is nothing to add.
+ * again). The views those changes write that place such a row go with it,
+ * so it stands where it will once sent: left out, a view keeping its own
+ * order showed it after the rows it had placed, last, and first once the
+ * server was reached. Rows an earlier call made (`madeBefore`:
+ * another tab's kept rows, shown here before they are sent) are made again
+ * from the changes kept now, so a title written there after the row was made
+ * shows too, and one a later kept change deletes goes (2026-12-09: another
+ * tab's new row showed here without the title written in it). The same graph
+ * when there is nothing to add.
  */
-export function withRowsKeptMade(graph: ContentGraph, operations: readonly GraphOperation[]): ContentGraph {
-  const shown = new Set(graph.rows.map(({ id }) => id));
+export function withRowsKeptMade(graph: ContentGraph, operations: readonly GraphOperation[], madeBefore: ReadonlySet<string> = new Set()): ContentGraph {
+  const shown = new Set(graph.rows.flatMap(({ id }) => madeBefore.has(id) ? [] : [id]));
   const lastDeleted = new Map<string, number>();
   operations.forEach((operation, at) => { if (operation.kind === "deleteRow") lastDeleted.set(operation.rowDeletion.id, at); });
-  const made = operations.filter((operation, at) => operation.kind === "upsertRow" && !shown.has(operation.row.id)
-    && at > (lastDeleted.get(operation.row.id) ?? -1));
-  return made.length ? overlayPendingGraphOperations(graph, made) : graph;
+  const made = new Set(operations.flatMap((operation, at) => operation.kind === "upsertRow" && !shown.has(operation.row.id)
+    && at > (lastDeleted.get(operation.row.id) ?? -1) ? [operation.row.id] : []));
+  const gone = graph.rows.filter(({ id }) => madeBefore.has(id) && lastDeleted.has(id) && !made.has(id));
+  if (gone.length) graph = { ...graph, rows: graph.rows.filter((row) => !gone.includes(row)) };
+  if (!made.size) return graph;
+  const placing = (operation: GraphOperation) => operation.kind === "upsertView" && Array.isArray(operation.view.config.rowOrder)
+    && operation.view.config.rowOrder.some((id) => made.has(String(id)));
+  return overlayPendingGraphOperations(graph, operations.filter((operation, at) => placing(operation)
+    || (operation.kind === "upsertRow" && made.has(operation.row.id) && at > (lastDeleted.get(operation.row.id) ?? -1))));
 }
 
 /**

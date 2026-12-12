@@ -13,7 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Desktop push, as in Notion's Settings → Notifications, is turned on per
+// Desktop push, in Settings → Notifications, is turned on per
 // browser: the browser subscribes with the instance's VAPID key and the
 // server keeps the subscription for the signed-in person. Only the browser
 // vendors' push services are accepted as endpoints, so a subscription
@@ -41,6 +41,10 @@ type webPushSubscriptionInput struct {
 		P256DH string `json:"p256dh"`
 		Auth   string `json:"auth"`
 	} `json:"keys"`
+	// The mark of the desktop app on the browser's computer, when the app
+	// opened it there; that app shows what this browser would be pushed
+	// while it runs (desktop_notice_watches.go). None for any other browser.
+	Computer string `json:"computer,omitempty"`
 }
 
 func registerWebPushRoutes(event *core.ServeEvent) {
@@ -83,20 +87,21 @@ func webPushSubscriptionID(endpoint string) string {
 }
 
 // saveWebPushSubscriptionFor keeps a browser's subscription for a person,
-// moving it from whoever used that browser before. Every device keeps its
+// moving it from whoever used that browser before, with the mark of the
+// desktop app on its computer as it gives it now. Every device keeps its
 // subscription until it turns it off or its push service says it is gone.
 func saveWebPushSubscriptionFor(app core.App, userID string, input webPushSubscriptionInput, now time.Time) error {
 	return app.RunInTransaction(func(txApp core.App) error {
 		_, err := txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_web_push_subscriptions}}
-				([[id]], [[user_id]], [[endpoint]], [[p256dh]], [[auth]], [[failures]], [[created_at]], [[updated_at]])
-			VALUES ({:id}, {:userId}, {:endpoint}, {:p256dh}, {:auth}, 0, {:now}, {:now})
+				([[id]], [[user_id]], [[endpoint]], [[p256dh]], [[auth]], [[computer]], [[failures]], [[created_at]], [[updated_at]])
+			VALUES ({:id}, {:userId}, {:endpoint}, {:p256dh}, {:auth}, {:computer}, 0, {:now}, {:now})
 			ON CONFLICT ([[endpoint]]) DO UPDATE SET
 				[[user_id]] = excluded.[[user_id]], [[p256dh]] = excluded.[[p256dh]], [[auth]] = excluded.[[auth]],
-				[[failures]] = 0, [[updated_at]] = excluded.[[updated_at]]
+				[[computer]] = excluded.[[computer]], [[failures]] = 0, [[updated_at]] = excluded.[[updated_at]]
 		`).Bind(dbx.Params{
 			"id": webPushSubscriptionID(input.Endpoint), "userId": userID, "endpoint": input.Endpoint,
-			"p256dh": input.Keys.P256DH, "auth": input.Keys.Auth,
+			"p256dh": input.Keys.P256DH, "auth": input.Keys.Auth, "computer": desktopComputerMark(input.Computer),
 			"now": now.UnixMilli(),
 		}).Execute()
 		return err

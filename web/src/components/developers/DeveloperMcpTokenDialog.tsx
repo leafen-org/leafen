@@ -10,15 +10,17 @@ import { X } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import type { Session, Workspace } from "@/types";
 import dialogStyles from "@/components/settings/DeveloperSettings.module.css";
+import own from "./DeveloperConnectionDialog.module.css";
 
 /**
- * "+ 새 MCP 토큰" on its tab, as Notion makes one there (its documentation:
- * a token an MCP client sends as a bearer, with no sign-in): its name and
- * how long it lives, a year unless chosen, as Notion's personal access
- * tokens, or with no expiry, as an agent's key may — then straight to the token's
- * page, as Notion goes (seen 2026-11-09), which shows the key until it is
+ * "+ 새 MCP 토큰" on its tab (a token an MCP client sends as a bearer, with
+ * no sign-in): its name and
+ * how long it lives, a year unless chosen, or with no expiry, as an agent's key may — then straight to the token's
+ * page, which shows the key until it is
  * left and chooses its tools. It acts as the person who makes it, with every
- * tool on, as the settings' manual tokens do.
+ * tool on, as the settings' manual tokens do. It is laid out as the new
+ * connection window is, and opens on its ×, no field taking the first key,
+ * as a token's or a connection's window does.
  */
 export function DeveloperMcpTokenDialog({ session, workspace, onClose, onMade }: {
   session: Session; workspace: Workspace; onClose(made: boolean): void; onMade(id: string): void;
@@ -26,7 +28,7 @@ export function DeveloperMcpTokenDialog({ session, workspace, onClose, onMade }:
   const { t } = useTranslation(["workspaceSettingsDialog", "common"]);
   const titleId = useId();
   const overlayRef = useRef<HTMLDivElement>(null), dialogRef = useRef<HTMLElement>(null);
-  const nameRef = useRef<HTMLInputElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
   const connections = useWorkspaceAIConnections({ session, workspace });
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -39,7 +41,7 @@ export function DeveloperMcpTokenDialog({ session, workspace, onClose, onMade }:
   useEffect(() => {
     if (!made || !madeId) return;
     rememberMcpTokenKey(madeId, made);
-    // Its description is kept with it before its page opens, as Notion's.
+    // Its description is kept with it before its page opens.
     const words = description.trim();
     void (words ? changeMcpToken(session, madeId, { description: words }).catch(() => undefined) : Promise.resolve())
       .then(() => onMade(madeId));
@@ -47,37 +49,38 @@ export function DeveloperMcpTokenDialog({ session, workspace, onClose, onMade }:
   }, [made, madeId]);
   const busy = connections.busyActions.has("manual-token");
   const { zIndex } = useOverlayLayer(true, {
-    kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy) onClose(Boolean(made)); }, initialFocus: nameRef,
+    kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy) onClose(Boolean(made)); }, initialFocus: closeRef,
   });
   return createPortal(
     <div ref={overlayRef} className={dialogStyles.overlay} style={{ zIndex }} data-developer-mcp-token-dialog>
       <Backdrop className={dialogStyles.backdrop} disabled={busy}
         onClick={() => onClose(Boolean(made))} />
-      <section ref={dialogRef} className={dialogStyles.dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-busy={busy || undefined}>
-        {/* Notion's window: its × at the top end, no "취소" (seen 2026-11-09). */}
-        <div className={dialogStyles.dialogHead}>
-          <h2 id={titleId} className={dialogStyles.dialogTitle}>{t("developerTools.newMcpToken")}</h2>
-          <button type="button" className={dialogStyles.dialogClose} aria-label={t("common:actions.close")} disabled={busy}
-            onClick={() => onClose(Boolean(made))}><X size="small" aria-hidden="true" /></button>
+      <section ref={dialogRef} className={`${dialogStyles.dialog} ${own.dialog}`} role="dialog" aria-modal="true" aria-labelledby={titleId}
+        aria-busy={busy || undefined}>
+        {/* Its × at the top end, no "취소". */}
+        <div className={`${dialogStyles.dialogHead} ${own.head}`}>
+          <h2 id={titleId} className={`${dialogStyles.dialogTitle} ${own.title}`}>{t("developerTools.newMcpToken")}</h2>
+          <button ref={closeRef} type="button" className={`${dialogStyles.dialogClose} ${own.close}`} aria-label={t("common:actions.close")}
+            disabled={busy} onClick={() => onClose(Boolean(made))}><X size="small" aria-hidden="true" /></button>
         </div>
-        <div className={dialogStyles.dialogBody}>
-          <p className={dialogStyles.dialogNote}>{t("developerTools.mcpTokenNote")}</p>
+        <p className={`${dialogStyles.dialogLead} ${own.lead}`}>{t("developerTools.mcpTokenNote")}</p>
+        <div className={`${dialogStyles.dialogBody} ${own.body}`}>
           <label className={dialogStyles.field}>
-            <span className={dialogStyles.fieldLabel}>{t("developerTools.mcpTokenName")}</span>
-            <input ref={nameRef} type="text" value={name} maxLength={255} placeholder={t("developerTools.mcpTokenNamePlaceholder")}
+            <span className={`${dialogStyles.fieldLabel} ${own.label}`}>{t("developerTools.mcpTokenName")}</span>
+            <input type="text" value={name} maxLength={255} placeholder={t("developerTools.mcpTokenNamePlaceholder")} className={own.input}
               onChange={(event) => setName(event.target.value)} />
-            <span className={dialogStyles.dialogNote}>{t("developerTools.mcpTokenNameHint")}</span>
+            <span className={`${dialogStyles.fieldNote} ${own.note}`}>{t("developerTools.mcpTokenNameHint")}</span>
           </label>
           <label className={dialogStyles.field}>
-            <span className={dialogStyles.fieldLabel}>{t("developerTools.mcpTokenDescription")}</span>
+            <span className={`${dialogStyles.fieldLabel} ${own.label}`}>{t("developerTools.mcpTokenDescription")}</span>
             <input type="text" value={description} maxLength={500} placeholder={t("developerTools.mcpTokenDescriptionPlaceholder")}
-              data-developer-mcp-token-description onChange={(event) => setDescription(event.target.value)} />
-            <span className={dialogStyles.dialogNote}>{t("developerTools.mcpTokenDescriptionHint")}</span>
+              className={own.input} data-developer-mcp-token-description onChange={(event) => setDescription(event.target.value)} />
+            <span className={`${dialogStyles.fieldNote} ${own.note}`}>{t("developerTools.mcpTokenDescriptionHint")}</span>
           </label>
-          <KeyLifetimeRow value={lifetime} onChange={setLifetime} heldDays={heldDays} endless />
+          <div className={own.lifetime}><KeyLifetimeRow value={lifetime} onChange={setLifetime} heldDays={heldDays} endless /></div>
           {connections.error ? <div className={dialogStyles.error} role="alert">{connections.error}</div> : null}
           <div className={dialogStyles.dialogActions}>
-            <button type="button" className={dialogStyles.primary} disabled={busy || !name.trim()} data-developer-mcp-token-create
+            <button type="button" className={`${dialogStyles.primary} ${own.create}`} disabled={busy || !name.trim()} data-developer-mcp-token-create
               onClick={() => void connections.createManualConnection({ clientName: name.trim(), expiresIn: keyLifetimeOffered(lifetime, heldDays, true) })}>{t("developerTools.mcpTokenCreate")}</button>
           </div>
         </div>

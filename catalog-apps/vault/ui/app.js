@@ -190,11 +190,27 @@ function prepareForm() {
     h("p", { class: "hint" }, w.masterNote));
 }
 
+// The web vault's last step of account making, with the token only the
+// person who prepared the vault is shown: a Bitwarden app's own "Create
+// account" is refused, as anyone could ask it for any email.
+function signupAddress() {
+  const query = new URLSearchParams({ email: vault.email, token: vault.token });
+  return `${serverAddress()}/#/finish-signup?${query}`;
+}
+
 function pendingBox() {
+  const make = secure() && vault.token
+    ? h("button", { class: "primary", type: "button", "data-vault-signup": true, on: { click: () => void app.openLink(signupAddress()) } },
+      w.makeAccount ?? w.webVault)
+    : null;
+  // A Leafen older than this version of the app has the earlier words only.
+  const steps = w.signupSteps ?? w.steps ?? [];
   return h("section", { class: "box", "data-vault-state": "pending" },
     h("h2", {}, w.prepared(vault.email, when(vault.expires))),
-    h("ol", { class: "steps" }, w.steps.map((step) => h("li", {}, step))),
-    h("div", { class: "actions" }, h("button", { class: "text", type: "button", on: { click: () => { editing = true; render(); } } }, w.otherEmail)));
+    h("ol", { class: "steps" }, steps.map((step) => h("li", {}, step))),
+    secure() ? null : h("p", { class: "warning", "data-vault-web-https": true }, w.webVaultHttps),
+    h("div", { class: "actions" }, make,
+      h("button", { class: "text", type: "button", on: { click: () => { editing = true; render(); } } }, w.otherEmail)));
 }
 
 function activeBox() {

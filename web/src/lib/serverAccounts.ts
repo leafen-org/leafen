@@ -11,20 +11,24 @@ import {
   switchToOtherSession,
 } from "./authSessionStore";
 import { carryLanguageToAddedAccount } from "@/i18n";
-import { startPageOverAt } from "./packagedClient";
+import { isPackagedClient, startPageOverAt } from "./packagedClient";
 import {
   appOf,
+  peekWorkspaceOpenRequest,
   requestWorkspaceCreate,
   requestWorkspaceOpen,
   workspaceOf,
   type ProfileApp,
   type ProfileWorkspace,
 } from "./profileRegistry";
+import { forgetGivenKeysOf } from "./givenListKeys";
+import { PAGES_PATH } from "./pagesEntrance";
 import { markSignOutHere } from "./remoteSignOut";
-import { serverOrigin, serverScopedName } from "./serverOrigin";
+import { keepPlaceThroughLeave } from "./reloadKeepingPlace";
+import { serverOrigin, serverScopedName, serverScopedNameFor } from "./serverOrigin";
 
 // More than one account on the active server (a profile is a server and an
-// account, 2026-09-24), as Notion's "계정 추가하기": the account signed in now
+// account, 2026-09-24), by "내 다른 계정 추가": the account signed in now
 // stays signed in while another signs in, and one is active at a time.
 // authSessionStore.ts holds their sign-ins; here is what the workspace menu
 // shows of each. Switching makes the other one active and starts the page
@@ -52,9 +56,9 @@ export function accountProfileId(userId: string): string {
   return `${PROFILE_ID_PREFIX}${userId}`;
 }
 
-/** The account an ID of the workspace menu names, or "" for a server's. */
+/** The account on this server an ID of the workspace menu names, or "" for a server's or another server's account (otherServerAccounts.ts). */
 export function accountOfProfileId(id: string): string {
-  return id.startsWith(PROFILE_ID_PREFIX) ? id.slice(PROFILE_ID_PREFIX.length) : "";
+  return id.startsWith(PROFILE_ID_PREFIX) && !id.includes("@") ? id.slice(PROFILE_ID_PREFIX.length) : "";
 }
 
 const listeners = new Set<() => void>();
@@ -70,9 +74,9 @@ export function subscribeServerAccounts(listener: () => void): () => void {
   };
 }
 
-function stored(): ServerAccount[] {
+function stored(name = serverScopedName(ACCOUNTS_KEY)): ServerAccount[] {
   try {
-    const parsed = JSON.parse(localStorage.getItem(serverScopedName(ACCOUNTS_KEY)) ?? "[]") as unknown;
+    const parsed = JSON.parse(localStorage.getItem(name) ?? "[]") as unknown;
     if (!Array.isArray(parsed)) return [];
     return parsed.flatMap((value: Partial<ServerAccount> | null) => typeof value?.userId === "string" ? [{
       userId: value.userId,
@@ -89,13 +93,27 @@ function stored(): ServerAccount[] {
   }
 }
 
-function save(accounts: ServerAccount[]): void {
+function save(accounts: ServerAccount[], name = serverScopedName(ACCOUNTS_KEY)): void {
   try {
-    localStorage.setItem(serverScopedName(ACCOUNTS_KEY), JSON.stringify(accounts));
+    localStorage.setItem(name, JSON.stringify(accounts));
   } catch {
     // The menu shows what it knew; nothing else depends on it.
   }
   announce();
+}
+
+/**
+ * What the app keeps of the accounts on another of its server profiles, as
+ * that server's page kept them while it was active there: one page origin
+ * holds every profile's (serverScopedName).
+ */
+export function serverAccountsOf(identity: string): ServerAccount[] {
+  return stored(serverScopedNameFor(ACCOUNTS_KEY, identity)).sort((left, right) => left.addedAt - right.addedAt);
+}
+
+/** Keeps another profile's accounts as they stand now (otherServerAccounts.ts). */
+export function keepServerAccountsOf(identity: string, accounts: ServerAccount[]): void {
+  save(accounts, serverScopedNameFor(ACCOUNTS_KEY, identity));
 }
 
 function blank(session: Session, addedAt: number): ServerAccount {
@@ -132,15 +150,19 @@ export function rememberServerAccount(session: Session, workspaces: ProfileWorks
   save(known ? accounts.map((account) => account === known ? next : account) : [...accounts, next]);
 }
 
-/** Drops an account from the menu, once signed out. */
+/** Drops an account from the menu, once signed out, and the list keys given for it (givenListKeys.ts). */
 export function forgetServerAccount(userId: string): void {
+  forgetGivenKeysOf(userId);
   const accounts = stored();
   if (accounts.some((account) => account.userId === userId)) save(accounts.filter((account) => account.userId !== userId));
 }
 
-/** Where an account goes on: the page it was last at. */
+/**
+ * Where an account goes on: the page it was last at, else the pages' start —
+ * it is opened from the pages' own menus, not the root's chooser (lib/pagesEntrance.ts).
+ */
 export function serverAccountPath(userId: string): string {
-  return stored().find((account) => account.userId === userId)?.lastPath || "/";
+  return stored().find((account) => account.userId === userId)?.lastPath || PAGES_PATH;
 }
 
 function rememberPathOf(session: Session | null): void {
@@ -205,27 +227,58 @@ export async function addAccountSession(next: Session, isCurrent: () => boolean)
   return true;
 }
 
-/** Makes another account on this server the active one and opens it where it was. */
-export async function openOtherAccount(userId: string, workspaceId = "", at = "", create = false): Promise<void> {
+/**
+ * Makes another account on this server the active one and opens it where it
+ * was; `keepPlace` keeps what is open over the page through its start over.
+ */
+export async function openOtherAccount(userId: string, workspaceId = "", at = "", create = false, keepPlace = false): Promise<void> {
   rememberPathOf(loadSession());
-  const path = at || (workspaceId ? "/" : serverAccountPath(userId));
+  // A workspace asked for opens on the pages' start (lib/pagesEntrance.ts).
+  const path = at || (workspaceId ? PAGES_PATH : serverAccountPath(userId));
   if (!await switchToOtherSession(userId)) {
     forgetServerAccount(userId);
     return;
   }
   requestWorkspaceOpen(workspaceId);
   if (create) requestWorkspaceCreate();
+  if (keepPlace) keepPlaceThroughLeave();
   startPageOverAt(path);
+}
+
+let handed = "";
+
+/** The account another server's page asked this one to open in (switcherLists.ts handOffUrl). */
+export function noteHandedAccount(userId: string): void {
+  handed = userId.slice(0, 64);
+}
+
+/**
+ * Makes the account another server's page asked for the one used here, as
+ * the page starts, where it is signed in here; asked to open nothing else,
+ * it opens where that account was last here, as switching here does.
+ */
+export async function openHandedAccount(): Promise<void> {
+  const userId = handed;
+  handed = "";
+  if (!userId || isPackagedClient() || loadSession()?.user.id === userId) return;
+  if (!otherSessions().some((session) => session.user.id === userId)) return;
+  const asked = `${window.location.pathname}${window.location.search}${window.location.hash}` !== "/" || peekWorkspaceOpenRequest() !== "";
+  if (!await switchToOtherSession(userId).catch(() => false) || asked) return;
+  const path = serverAccountPath(userId);
+  if (path !== "/") window.history.replaceState(null, "", path);
 }
 
 /**
  * Signs out of another account on this server through its own page, where its
- * unsent changes are asked about as any account's are (useProductSignOut.ts);
- * the page then goes on in the account it came from.
+ * unsent changes and its way back in are asked about as any account's are
+ * (useProductSignOut.ts) — the pages' entrance, as the pages ask it
+ * (lib/pagesEntrance.ts); the page then goes on in the account it came from,
+ * with what was open over it — the settings window whose "제거" this is
+ * (reloadKeepingPlace.ts) — whether that account ended or was kept.
  */
 export function signOutOfOtherAccount(userId: string): void {
-  markSignOutHere("one");
-  void openOtherAccount(userId, "", "/");
+  markSignOutHere("one", loadSession()?.user.id ?? "");
+  void openOtherAccount(userId, "", PAGES_PATH, false, true);
 }
 
 /**

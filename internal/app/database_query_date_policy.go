@@ -14,7 +14,7 @@ type databaseQueryRelativeDateValue struct {
 
 func databaseQueryDateFilter(actual, expected any, filter databaseQueryFilter, plan databaseQueryPlan) bool {
 	// A date's start, or its end (its start when it has none) when the
-	// filter reads "종료일", as Notion's (seen 2026-10-01).
+	// filter reads "종료일".
 	if filter.DatePart == "end" {
 		actual = databaseQueryDateEnd(actual)
 	}
@@ -67,8 +67,8 @@ func databaseQueryOrderMatches(operator string, order int) bool {
 
 // databaseQueryFilterMinute reads a date filter's value written with a time
 // of day ("2020-01-02T10:00:00+09:00", as the API takes one) as its minute,
-// or false for a day alone. Such a filter compares moments to the minute, as
-// Notion's does (seen 2026-11-11), and a time written with no offset is UTC.
+// or false for a day alone. Such a filter compares moments to the minute,
+// and a time written with no offset is UTC.
 func databaseQueryFilterMinute(value any) (time.Time, bool) {
 	text, _ := value.(string)
 	if !strings.Contains(text, "T") {
@@ -192,9 +192,9 @@ func databaseQueryDateKey(value any, location *time.Location) string {
 }
 
 // databaseQueryRelativeFilterDays are the days a day condition's value may
-// name from today instead of a date, as Notion's "사용자 지정 날짜 ⌄" choices
-// (seen 2026-11-11: "1주 전" reads back through its API as before
-// "one_week_ago"), each today shifted; a month clamps to its last day
+// name from today instead of a date, the "사용자 지정 날짜 ⌄" choices ("1주
+// 전" reads back through the API as before "one_week_ago"), each today
+// shifted; a month clamps to its last day
 // (the web's queryRelativeDate.mjs relativeFilterDay).
 var databaseQueryRelativeFilterDays = map[string]struct {
 	count int
@@ -233,8 +233,8 @@ var databaseQueryFixedRelativeDates = map[string]databaseQueryRelativeDateValue{
 	"next_year":  {Direction: "next", Count: 1, Unit: "year"},
 }
 
-// databaseQueryRelativeDateMatches matches a day against a relative date, as
-// Notion's (seen 2026-10-01): "이번" is the calendar day, week (from the
+// databaseQueryRelativeDateMatches matches a day against a relative date:
+// "이번" is the calendar day, week (from the
 // reader's first day of one, weekStart: database_query_week_start.go), month
 // or year holding today; "지난 N" runs from N units before today to today and
 // "다음 N" from today to N units after, both ends included.

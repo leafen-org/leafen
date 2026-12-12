@@ -6,7 +6,7 @@ import { useTranslation } from "react-i18next";
 import { MapPinPlusIcon, X } from "@/icons/leafen";
 import type { DbProperty, DbView, Page, PlacePropertyValue } from "@/lib/types";
 import type { CurrentDatabaseViewsReadSnapshot } from "./CurrentDatabaseViews";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import { PropertyIcon } from "./PropertyIcon";
 import { databaseViewLabels } from "./databaseViewLabels";
 import { MapBaseLayer, useMapTileConfig } from "./DatabaseMapBase";
@@ -30,6 +30,8 @@ import { rowOpenModeOfClick } from "./rowOpenClick";
 import { DatabaseViewControls } from "./DatabaseViewControls";
 import { UndatedRowsMenu } from "./UndatedRowsMenu";
 import { useRowDisplayTitle } from "./untitledRowName";
+import { useDatabaseOwnPage } from "./databaseFullPageLink";
+import { mapHeightOf } from "./MapHeightChoice";
 import { placePropertySummary } from "./structuredPropertyValues";
 
 function isPlaceValue(value: unknown): value is PlacePropertyValue {
@@ -39,14 +41,15 @@ function isPlaceValue(value: unknown): value is PlacePropertyValue {
 }
 
 /**
- * Notion's map view: rows with a place sit as pins on a map that zooms and
- * pans; a pin opens its page. At most 100 pins show at once. Under the pins
+ * A map view: rows with a place sit as pins on a map that zooms and
+ * pans; a pin opens its page, and the pointer resting on it brings its page's
+ * card over it (mentionPreviewCard.tsx). At most 100 pins show at once. Under the pins
  * lies the server's tile map, or the bundled outline and a coordinate grid
  * when external tiles are off or fail (`MapBaseLayer`). A conditional color
- * fills a pin with that color's accent, Notion's blue pin staying for the
- * rest and for "default" (seen 2026-10-12). Its top right holds "핀 추가 모드
- * 활성화": on, the map takes a press as a new page placed there, which
- * opens, and the mode goes off (Notion's, seen 2026-11-02).
+ * fills a pin with that color's accent, the blue pin staying for the
+ * rest and for "default". Its top right holds "핀 추가 모드 활성화": on, the map
+ * takes a press as a new page placed there, which opens, and the mode goes
+ * off.
  */
 const MAP_CAMERA = "database.map-camera";
 
@@ -80,6 +83,7 @@ export function MapView({
   const rowTitle = useRowDisplayTitle();
   const labels = databaseViewLabels();
   const tileConfig = useMapTileConfig();
+  const height = mapHeightOf(view.config?.mapHeight, useDatabaseOwnPage());
   const properties = snapshot.properties as DbProperty[];
   const placeProperties = properties.filter((property) => property.type === "place");
   const placeProperty = placeProperties.find((property) => property.id === view.config?.mapBy)
@@ -91,7 +95,7 @@ export function MapView({
     })
     : [], [placeProperty, rows]);
   const points = allPoints.slice(0, MAP_PIN_LIMIT);
-  // The rows with no place, listed from the toolbar as Notion's "위치 없음(N개)" (seen 2026-11-02).
+  // The rows with no place, listed from the toolbar.
   const placeless = useMemo(() => placeProperty
     ? rows.filter((row) => !isPlaceValue(cellValue(row, placeProperty)))
     : [], [placeProperty, rows]);
@@ -100,7 +104,7 @@ export function MapView({
   }, snapshot.queryBounds), [properties, snapshot.propertyValueContext, snapshot.queryBounds, view.config]);
   const canvasRef = useRef<HTMLDivElement>(null);
   const [viewport, setViewport] = useState<MapViewport>({ width: 720, height: 420 });
-  // Moved, a view comes back to where its reader left it, as Notion's (seen 2026-11-03).
+  // Moved, a view comes back to where its reader left it.
   const [camera, setCameraNow] = useState<MapCamera | null>(() => savedMapCamera(view.id));
   const moved = useRef(camera !== null);
   const setCamera = (next: MapCamera | ((previous: MapCamera | null) => MapCamera)) => setCameraNow((previous) => {
@@ -207,7 +211,7 @@ export function MapView({
       ) : null}
       {placeProperties.length > 1 && placeProperty ? (
         <div className={styles.toolbar}>
-          <NotionSelect
+          <MenuSelect
             ariaLabel={labels.mapBy}
             value={placeProperty.id}
             options={placeProperties.map((property) => ({
@@ -220,8 +224,8 @@ export function MapView({
           />
         </div>
       ) : null}
-      {/* A map with no row placed yet shows the map, as Notion's does (seen
-          2026-10-06); only a screen reader hears that no row is on it. */}
+      {/* A map with no row placed yet shows the map; only a screen reader
+          hears that no row is on it. */}
       {!placeProperty ? (
         <div className={styles.empty}>{labels.mapNeedsPlace}</div>
       ) : (
@@ -233,7 +237,7 @@ export function MapView({
           aria-label={labels.mapPlotAria(viewDisplayName(view))}
           tabIndex={0}
           data-map-zoom={current.zoom.toFixed(2)}
-          data-height={view.config?.mapHeight ?? "medium"}
+          data-height={height}
           data-adding-pin={addingPin ? "true" : undefined}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
@@ -269,8 +273,7 @@ export function MapView({
                 className={styles.pin}
                 style={{ left: `${left}px`, top: `${top}px`, ...(tinted ? { "--pin-color": `var(--c-accent-${tinted})` } : {}) }}
                 aria-label={labels.openMapRow(title, place)}
-                title={`${title} · ${place}`}
-                data-map-pin={row.id}
+                data-map-pin={row.id} data-page-card="above" data-page-id={row.id}
                 data-conditional-color={tinted}
                 onClick={(event) => { const mode = rowOpenModeOfClick(event); onOpenRow(row.id, mode === "default" ? undefined : mode); }}
               >

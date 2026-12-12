@@ -6,7 +6,7 @@ import readingStyles from "./PageBodyReading.module.css";
 
 /**
  * A page opened before its body is read shows no head either until both draw
- * in one frame, as Notion's (PageBodyReading.module.css): while its own body
+ * in one frame (PageBodyReading.module.css): while its own body
  * is first read, its page (the element holding its head) wears the reading
  * class. It holds only for the page's first read in this view — a head once
  * shown stays, though its body is read again — and not while the body is

@@ -8,8 +8,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A link a change adds moves the row at its other end from the row edited,
-// as Notion's does (seen 2026-11-08): naming a Blocked by moves that
+// A link a change adds moves the row at its other end from the row edited:
+// naming a Blocked by moves that
 // predecessor to end before the edited row starts; naming a Blocking, or
 // drawing a link on a timeline, moves that successor to start after the
 // predecessor ends. Only "only when dates overlap" moves them, by the same working-day or calendar rule a date
@@ -17,15 +17,19 @@ import (
 // closes a cycle, a row without dates on either end, and a row the change
 // edits itself move nothing — but a row the change makes that a link drawn
 // on a timeline makes follow a bar (a link from the bar's end let go on its
-// "+ 새로 만들기") moves after that bar as any successor drawn to does, as
-// Notion's new row did (seen 2026-12-05 twice: made from the day pointed at
-// before the bar's end, it starts after the bar). The moves then carry on
+// "+ 새로 만들기") moves after that bar as any successor drawn to does —
+// made from the day pointed at before the bar's end, it starts after the
+// bar. The moves then carry on
 // through the moved row's own links like any date change.
 
-// databaseDependencyLinkMove is a row a new link moves, with its dates.
+// databaseDependencyLinkMove is a row a new link moves, with its dates, the
+// row at the link's other end and whether it was pulled earlier as that
+// row's predecessor.
 type databaseDependencyLinkMove struct {
 	row           databaseDependencyDateRow
 	before, after databaseTaskSpan
+	from          string
+	pulled        bool
 }
 
 // databaseDependencyLinkedRows lists the rows a row already links to, on
@@ -117,8 +121,7 @@ func databaseDependencyLinkMoves(
 		}
 	}
 	// A timeline draws a link from a predecessor to the successor it is
-	// dropped on, which moves, as Notion's (seen 2026-11-08), a row the
-	// change makes too (made, below).
+	// dropped on, which moves, a row the change makes too (made, below).
 	made := func(id string) bool {
 		_, existed := stored[id]
 		return editedRows[id] != nil && !existed
@@ -187,7 +190,7 @@ func databaseDependencyLinkMoves(
 		}
 		if shifted {
 			moved[link.other] = true
-			moves = append(moves, databaseDependencyLinkMove{row: other, before: otherSpan, after: next})
+			moves = append(moves, databaseDependencyLinkMove{row: other, before: otherSpan, after: next, from: link.from, pulled: link.otherPrecedes})
 		}
 	}
 	return moves, nil
@@ -195,7 +198,7 @@ func databaseDependencyLinkMoves(
 
 // databaseDependencyShiftsAreTasks tells whether the rows a change moved
 // are all a task database's, which its notice names "작업" rather than
-// "항목", as Notion's (seen 2026-11-07 and 2026-11-08).
+// "항목".
 func databaseDependencyShiftsAreTasks(app core.App, derived []graphOperation) (bool, error) {
 	seen := map[string]bool{}
 	for _, operation := range derived {
@@ -260,19 +263,27 @@ func databaseDependencyMadeDateRow(settings databaseDependencyShiftSettings, row
 func databaseDependencyLinkMovesWritten(
 	settings databaseDependencyShiftSettings, dataSourceID string, moves []databaseDependencyLinkMove,
 	rows []*graphDatabaseRow, admit func(graphOperation) (bool, error),
-	change func(id string, before, after databaseTaskSpan) databaseDependencyDateChange,
-) (writes, made []graphOperation, changes []databaseDependencyDateChange, err error) {
+	change func(id string, before, after databaseTaskSpan) databaseDependencyDateChange, path databaseDependencyShiftPath,
+) (writes, made []graphOperation, changes []databaseDependencyDateChange, restore func(), err error) {
 	edited := map[string]*graphDatabaseRow{}
 	for _, row := range rows {
 		edited[row.ID] = row
 	}
+	// What a made row's own values were before a move took them, put back
+	// when the moves come back around a cycle and none is made.
+	kept := []func(){}
+	restore = func() {
+		for index := len(kept) - 1; index >= 0; index-- {
+			kept[index]()
+		}
+	}
 	for _, move := range moves {
 		operation, err := databaseDependencyShiftOperation(settings, dataSourceID, move.row, move.after)
 		if err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		}
 		if allowed, err := admit(operation); err != nil {
-			return nil, nil, nil, err
+			return nil, nil, nil, nil, err
 		} else if !allowed {
 			continue
 		}
@@ -281,12 +292,23 @@ func databaseDependencyLinkMovesWritten(
 			if row.Values == nil {
 				row.Values = map[string]graphRowValue{}
 			}
+			for propertyID := range operation.Row.Values {
+				value, had := row.Values[propertyID]
+				kept = append(kept, func() {
+					if had {
+						row.Values[propertyID] = value
+					} else {
+						delete(row.Values, propertyID)
+					}
+				})
+			}
 			maps.Copy(row.Values, operation.Row.Values)
 			made = append(made, operation)
 		} else {
 			writes = append(writes, operation)
 		}
-		changes = append(changes, change(move.row.ID, move.before, move.after))
+		path.place(move.row.ID, move.from, move.after)
+		changes = append(changes, change(move.row.ID, move.before, move.after).onward(settings, move.pulled))
 	}
-	return writes, made, changes, nil
+	return writes, made, changes, restore, nil
 }

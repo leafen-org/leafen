@@ -22,28 +22,21 @@ type CommentsController = ReturnType<typeof useCommentsPanelController>;
 
 /**
  * One comment of a resting margin card — its thread's first or its last
- * reply — with the comment's own buttons while it is hovered, as Notion's
- * resting card (seen 2026-11-16 at 1440 dark): [😊 ✓ ⋯] on the first,
- * [✓ ✕ 😊 ⋯] on an open suggestion's (seen 2026-11-25, two tabs) and
+ * reply — with the comment's own buttons while it is hovered: [😊 ✓ ⋯] on the first,
+ * [✓ ✕ 😊 ⋯] on an open suggestion's and
  * [😊 ⋯] on the reply, 4px over the comment's face and ending where its
  * words may, 12px inside the card. Its "…" and ✓ leave the card at rest; its
  * 😊 opens the card with the picker over it (onOpenReactionPicker,
- * restingCardReaction.tsx — Notion's, seen 2026-11-26 in two tabs; it rested
- * on 2026-11-16). Their "…" holds what an open card's does, and its edit
+ * restingCardReaction.tsx). Their "…" holds what an open card's does, and its edit
  * turns the comment's words into their field right there in the resting card.
  * Its reactions' chips stand 8px under its words, as an open card's, with
- * the smiley after them (Notion's, measured 2026-11-26 in Chrome at 1440 dpr
- * 2 in two tabs at different times: 25px pills from the words' start, 4px
- * apart, the person's own in blue): a chip pressed takes the person's emoji
+ * the smiley after them: a chip pressed takes the person's emoji
  * back or adds it and opens the card as a press on it does; the smiley opens
  * the card and the picker as the 😊 does, the picker centred under where it
  * stood.
  * Its files stand under its words as an open card's (CommentAttachmentList),
  * and a comment holding only files shows them with no line of words, as
- * Notion's resting card (seen 2026-12-02 in Chrome at 1440 dpr 1 in two tabs
- * at different times: two pictures, one file, words and a picture, five
- * pictures — each laid out as the open card lays them, at the words' start,
- * 8 under the name); a picture pressed opens the picture view and a file its
+ * a resting card does; a picture pressed opens the picture view and a file its
  * own way, the card staying at rest (MarginDiscussions).
  */
 export function MarginRestingEntry({ comment, thread, controller, userId, canComment, canEditPage, linkTarget, onOpenReactionPicker, onStatus }: {
@@ -99,7 +92,7 @@ export function MarginRestingEntry({ comment, thread, controller, userId, canCom
     <div className={`${styles.entry} ${commentHoverHost}`} data-margin-rest-entry={comment.id}>
       {editDraft ? null : <CommentHoverActions canReact={canComment} onOpenReactionPicker={onOpenReactionPicker}
         resolve={canResolve ? { resolved: !!comment.resolved, onToggle: () => controller.toggleResolved(comment) } : undefined}
-        // A suggestion's folded card leads with its accept and reject, as Notion's [✓ ✕ 😊 ⋯] (suggestionSettleButtons).
+        // A suggestion's folded card leads with its accept and reject, [✓ ✕ 😊 ⋯] (suggestionSettleButtons).
         settle={first ? suggestionSettleButtons(comment, { userId, canComment, canEditPage }, (decision) => controller.settle(comment, decision)) : undefined}
         menu={menu} />}
       <span className={styles.meta}>
@@ -118,7 +111,7 @@ export function MarginRestingEntry({ comment, thread, controller, userId, canCom
         {suggestion ? <span className={styles.text} dir="auto" data-suggestion-summary=""><SuggestionSummary facts={suggestion} /></span>
           : filesOnly ? null : <RestingWords words={words} more={more}>
             {words ? renderCommentRichText(withoutBlankEnds(spans)) : t("commentsPanel:card.emptyComment")}</RestingWords>}
-        {/* A suggestion's closed card ends its line with a faint "… 더 보기", opening it as the card does (Notion's, seen 2026-11-15 twice). */}
+        {/* A suggestion's closed card ends its line with a faint "… 더 보기", opening it as the card does. */}
         {suggestion ? <span ref={keepMoreWidth} className={styles.suggestionMore} aria-hidden="true">{more}</span> : null}
         <CommentAttachmentList comment={comment} attachments={comment.attachments} canRemove={powers.edit}
           editor={{ id: face.userId ?? "", name: author, at: comment.editedAt || comment.createdAt, bot: face.bot }}
@@ -131,14 +124,12 @@ export function MarginRestingEntry({ comment, thread, controller, userId, canCom
 }
 
 /**
- * A comment's words on a closed card, as Notion's (seen 2026-11-22 twice at
- * 1440 dpr 1): its line breaks kept, six lines at most in a box as wide as
+ * A comment's words on a closed card: its line breaks kept, six lines at most in a box as wide as
  * its longest line; words that run past the sixth end it with a faint
  * "… 더 보기" at the box's end, the last line fading out under it
  * (MarginDiscussions.module.css), the card opening when pressed there as
  * anywhere on it. They keep their bold, links and mentions as the open card
- * draws them, a date "@내일" (Notion's, seen 2026-11-29: bold and a date
- * mention as posted; here they showed as plain words and "2026-11-27").
+ * draws them, a date "@내일".
  * `words` are its plain words, read again for the six lines as they change.
  */
 function RestingWords({ words, more, children }: { words: string; more: string; children: ReactNode }) {
@@ -170,7 +161,7 @@ function RestingWords({ words, more, children }: { words: string; more: string; 
 
 /**
  * Keeps a closed card's "… 더 보기" width on its line as --more-width, the
- * length its last line fades over under it, as Notion measures its own
+ * length its last line fades over under it
  * (MarginDiscussions.module.css): one observer per button, following the
  * language and the font as they change its width.
  */

@@ -13,15 +13,18 @@ import (
 // comment or discussion it names, on whatever page that is, as Notion's MCP
 // finds it by that ID alone (seen 2026-11-11: page_id, and a discussion://
 // address's page and block, aren't looked at). One the connection can't
-// reach is answered as one that isn't there.
+// reach is answered as one that isn't there, named as the agent wrote it
+// (named) — a discussion's address or an ID without its dashes is looked
+// for by the ID it stands for, and the refusal names what was sent, as
+// every not-found answer does.
 func authorizeMCPReplyTarget(
-	app core.App, authority mcpAuthority, id, kind string,
+	app core.App, authority mcpAuthority, id, named, kind string,
 ) (mcpCommentTargetAuthorization, error) {
 	if !validCommentIdentifier(id) {
-		return mcpCommentTargetAuthorization{}, mcpReplyTargetMissing(id, kind)
+		return mcpCommentTargetAuthorization{}, mcpReplyTargetMissing(named, kind)
 	}
 	// A comment is named by the ID the MCP or the public API gives it
-	// (mcpCommentInternalID); a refusal names it as given.
+	// (mcpCommentInternalID).
 	commentID := mcpCommentInternalID(app, id)
 	row := storedComment{}
 	err := app.DB().NewQuery(`
@@ -29,7 +32,7 @@ func authorizeMCPReplyTarget(
 		WHERE [[id]]={:id} LIMIT 1
 	`).Bind(dbx.Params{"id": commentID}).One(&row)
 	if errors.Is(err, sql.ErrNoRows) {
-		return mcpCommentTargetAuthorization{}, mcpReplyTargetMissing(id, kind)
+		return mcpCommentTargetAuthorization{}, mcpReplyTargetMissing(named, kind)
 	}
 	if err != nil {
 		return mcpCommentTargetAuthorization{}, failedBecause(errMCPToolFailed, err)
@@ -42,7 +45,7 @@ func authorizeMCPReplyTarget(
 	}
 	if _, err := authorizeMCPCommentTargetCurrent(app, authority, target, permissionWorkspaceRead); err != nil {
 		if errors.Is(err, errMCPScopeDenied) {
-			return mcpCommentTargetAuthorization{}, mcpReplyTargetMissing(id, kind)
+			return mcpCommentTargetAuthorization{}, mcpReplyTargetMissing(named, kind)
 		}
 		return mcpCommentTargetAuthorization{}, err
 	}

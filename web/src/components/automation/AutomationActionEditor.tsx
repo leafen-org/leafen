@@ -15,6 +15,7 @@ import {
   TRIGGER_PAGE_TYPES,
   automationActionProblem,
   automationActionTypesForSurface,
+  automationMessageWritten,
   automationPropertyOrder,
   databasePages,
   defaultPropertyValue,
@@ -43,7 +44,7 @@ import { aimEditPagesAtThisPage, type PagesAutomationAction } from "./Automation
 import { automationCardHead, type AutomationCardHeadContext } from "./AutomationActionCardHead";
 import { useAutomationDatabaseTitle } from "./AutomationAddedPageChoices";
 import { automationStepsResolved, droppedSteps, withDroppedOpensCleared, withoutAutomationStep } from "./automationStepResults";
-import { AutomationActionTypeMenu, AutomationPhoneSheets, actionTypeMenuRoom, floatingAbove, type AutomationActionTypePage } from "./AutomationActionMenus";
+import { AutomationActionTypeMenu, AutomationPhoneSheets, actionListAbove, type AutomationActionTypePage } from "./AutomationActionMenus";
 import { useAutomationTargetDatabases } from "./automationTargetDatabases";
 import { GonePropertyGlyph, GonePropertyMenu } from "./AutomationGoneProperty";
 import styles from "./automationActionEditor.module.css";
@@ -52,6 +53,9 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 export * from "./automationActionModel";
 
 export type { AutomationEditorBounds } from "./automationActionBudget";
+
+// The steps a list holds one of at most.
+const ONCE_TYPES: ReadonlySet<AutomationActionType> = new Set(["send_notification", "set_page_icon", "send_email"]);
 
 export function AutomationActionEditor({
   surface,
@@ -81,17 +85,16 @@ export function AutomationActionEditor({
   draftContext?: NativeEditorGraphAdapter;
   draftOwnerId?: string;
   readActions?: () => AutomationAction[];
-  /** An automation's: "+ 새 작업" until it has one, as Notion's dialog and sheet. */
+  /** An automation's: "+ 새 작업" until it has one. */
   newWhenEmpty?: boolean;
   /**
    * A database automation's: adding an action warns on every one before it
-   * left unfinished, as Notion's (seen 2026-11-02; its buttons' editor
-   * doesn't), the one just added still gray.
+   * left unfinished, the one just added still gray.
    */
   warnEarlierOnAdd?: boolean;
   /**
    * Counts presses of a dimmed "활성화": each marks every action as asked
-   * for, its mark and what it lacks in red, as Notion's (seen 2026-11-08).
+   * for, its mark and what it lacks in red.
    */
   revealProblems?: number;
   /** Whether any action shows its unfinished warning, for the window's foot. */
@@ -108,21 +111,20 @@ export function AutomationActionEditor({
   // a formula's in its formula editor alone.
   const [editing, setEditing] = useState<{ id: string; fresh: boolean; picking: boolean; formula?: boolean } | null>(null);
   // On a desktop a property just chosen asks its value in a window under where it was asked for, and its
-  // card comes once a value is: until then the action is only this draft (Notion's, seen 2026-11-02).
+  // card comes once a value is: until then the action is only this draft.
   const [pending, setPending] = useState<{ action: EditPropertyAutomationAction; beforeId?: string; anchor: DOMRect; added: boolean; above?: boolean } | null>(null);
   // The draft whose card a value made, before it shows as added.
   const pendingAdded = useRef<string | null>(null);
   // Where an open card's value window hangs: under the card.
   const [cardAnchor, setCardAnchor] = useState<DOMRect | null>(null);
-  // A deleted property's card pressed: "속성 복원" and "작업 삭제" under it (Notion's, seen 2026-11-11).
+  // A deleted property's card pressed: "속성 복원" and "작업 삭제" under it.
   const [goneMenu, setGoneMenu] = useState<{ id: string; propertyId: string; anchor: HTMLElement; opener: HTMLElement | null } | null>(null);
   const addRef = useRef<HTMLDivElement>(null);
   const latest = useRef({ actions, onChange, readActions }); latest.current = { actions, onChange, readActions };
   const currentActions = () => latest.current.readActions?.() ?? latest.current.actions;
   const copying = useRef(new Set<string>());
   // An unfinished choice warns only on actions saved before this editor
-  // opened or copied in it (copy), as Notion's: one just added starts gray (seen 2026-10-10 and 2026-12-04; a page
-  // button's is red only in its save's blink about a second in, which isn't followed).
+  // opened or copied in it (copy): one just added starts gray.
   const saved = useRef<Set<string> | null>(null);
   const savedIds = saved.current ??= new Set(actions.map((action) => action.id));
   // The opens and edits naming an add step not before them as it opened: such an edit warns, such an open that
@@ -140,8 +142,7 @@ export function AutomationActionEditor({
   const databases = useMemo(() => databasePages(pages), [pages]);
   // The database the actions belong to, decided here alone: a database's automation's or button's own, the one its
   // properties are in — not the first of the page's databases, which leads its lists — and none for a page's button,
-  // though its page holds databases. Its "↗ 이 페이지" and own forms are this one's (Notion's open list, seen
-  // 2026-11-24: a database's button on its second source offers "이 페이지", a page's button under a database none).
+  // though its page holds databases. Its "↗ 이 페이지" and own forms are this one's.
   const ownDatabaseId = surface === "page_button" ? undefined : properties[0]?.databaseId;
   const ownDatabase = useMemo(() => databases.find(({ id }) => id === ownDatabaseId), [databases, ownDatabaseId]);
   const targets = useAutomationTargetDatabases(actions, databases, draftContext?.workspaceId);
@@ -156,8 +157,8 @@ export function AutomationActionEditor({
   // opened, one so just now grey until the settings close (automationStepResults.ts).
   const problemOf = (action: AutomationAction) => { const at = actions.findIndex(({ id }) => id === action.id);
     return automationActionProblem(actions[at] ?? action, checked, namesAt(at), dropped.current!.has(action.id) ? actions : undefined); };
-  // A formula of a type its property can't take warns at once, as Notion's (seen 2026-11-10): "속성 편집"'s or a page
-  // line's; so does "속성 편집"'s that can't be read (seen 2026-11-21).
+  // A formula of a type its property can't take warns at once: "속성 편집"'s or a page
+  // line's; so does "속성 편집"'s that can't be read.
   const shownProblem = (action: AutomationAction) => {
     const problem = problemOf(action);
     return problem !== null && (savedIds.has(action.id) || problem.endsWith(".formulaType") || problem.endsWith(".formulaParse")) ? problem : null;
@@ -165,15 +166,13 @@ export function AutomationActionEditor({
   const warned = view.some((action) => shownProblem(action) !== null);
   useEffect(() => { onWarnings?.(warned); }, [onWarnings, warned]);
   // A card's mark is red while it says what it lacks, once asked for: a page button's new notification too stays grey
-  // (Notion's, seen 2026-11-21 in two tabs; red only in a save's blink about 0.9s in, which isn't followed).
   const markWarned = (action: AutomationAction) => shownProblem(action) !== null;
-  // An automation or a button notifies once and sets its page's icon once: with one, the list — "+ 작업 추가" and a
-  // card's "위에/아래에 작업 추가" — offers no other and its card no "복제" (Notion's, seen 2026-11-08 in a database's
-  // automation and a page's button; the icon 2026-11-21 twice in a database's button, once in its automation).
-  const once = new Set<AutomationActionType>(actions.map((action) => action.type).filter((type) => type === "send_notification" || type === "set_page_icon"));
-  // A database's automation posts to Slack once too (Notion's, seen 2026-11-15); a page's button may post twice.
+  // An automation or a button notifies once, sets its page's icon once and sends one email: with one, the list —
+  // "+ 작업 추가" and a card's "위에/아래에 작업 추가" — offers no other and its card no "복제".
+  const once = new Set<AutomationActionType>(actions.map((action) => action.type).filter((type) => ONCE_TYPES.has(type)));
+  // A database's automation posts to Slack once too; a page's button may post twice.
   const slacks = surface === "event_automation" && actions.some((action) => action.type === "send_slack");
-  // A data source chosen and gone since says a data source is to be chosen, as a red card's head does (seen 2026-11-09).
+  // A data source chosen and gone since says a data source is to be chosen, as a red card's head does.
   const goneTip = t("databaseView:actionChipProblems.destination");
   const owner = useId();
   // The organization's apps with actions an automation may run (Leafen).
@@ -233,22 +232,22 @@ export function AutomationActionEditor({
   const editable = useMemo(() => properties.filter(isDatabaseAutomationListedProperty).sort(automationPropertyOrder), [properties]);
   const buttonRowDatabase = surface === "database_button" ? ownDatabaseId : undefined;
   // A property another action already sets is left out — "속성 편집..."'s, or a line of a page edit in this
-  // database — and once every one is "속성 편집..." goes from the list too (Notion's, seen 2026-11-10).
+  // database — and once every one is "속성 편집..." goes from the list too.
   const unset = (except?: string) => editable.filter(property => !actions.some(action => action.id !== except
     && (action.type === "edit_property" ? action.propertyId === property.id
       : action.type === "edit_pages" && action.target.databaseId === property.databaseId
         && action.changes.some(change => change.propertyId === property.id))));
   const allSet = !buttonRowDatabase && editable.length > 0 && !unset().length;
-  // Opening is one row, "페이지, 양식 또는 URL 열기", its card choosing which (Notion's, seen 2026-11-02).
+  // Opening is one row, "페이지, 양식 또는 URL 열기", its card choosing which.
   const types = allowedTypes.filter(type => type !== "open_form" && type !== "open_url" && !once.has(type)
     && !(slacks && type === "send_slack") && !(allSet && type === "edit_property")).map(type => ({ type, label: t(menuLabelKey(type)) }));
-  // "속성 편집..." asks its property first, on the list's own page, then opens its value (Notion's, seen 2026-10-24).
+  // "속성 편집..." asks its property first, on the list's own page, then opens its value.
   const propertyPage = (beforeId?: string): AutomationActionTypePage => (type, { close, back }) => type === "edit_property" && editable.length
     ? <AutomationPropertyPick properties={buttonRowDatabase ? editable : unset()} onBack={back} onClose={close}
       onPick={property => { close(); addProperty(property, beforeId); }} /> : undefined;
 
-  // A button's edit or archive can aim at the row it is on, Notion's "↗ 이 페이지" (seen 2026-11-04); an automation's
-  // archive at the page that set it off, "↗ 페이지 실행" (seen 2026-11-15), which a schedule has none of.
+  // A button's edit or archive can aim at the row it is on, "↗ 이 페이지"; an automation's
+  // archive at the page that set it off, "↗ 페이지 실행", which a schedule has none of.
   const triggerDatabase = surface === "event_automation" && editsItsPage ? ownDatabaseId : undefined;
   const editThisPage = (action: PagesAutomationAction) => {
     const databaseId = buttonRowDatabase ?? (action.type === "archive_pages" ? triggerDatabase : undefined);
@@ -260,7 +259,7 @@ export function AutomationActionEditor({
     const actions = currentActions();
     const insertion = beforeId ? actions.findIndex(action => action.id === beforeId) : actions.length;
     if (insertion < 0 || !allowedTypes.includes("edit_property")) return;
-    // On a button "속성 편집..." makes the card for its own row, more properties to go in it (Notion's, seen 2026-11-02).
+    // On a button "속성 편집..." makes the card for its own row, more properties to go in it.
     if (buttonRowDatabase) {
       const card: AutomationAction = { id: newId(), type: "edit_pages", target: { type: "this_page", databaseId: buttonRowDatabase, filter: {} },
         changes: [{ propertyId: property.id, value: defaultPropertyValue(property) }] };
@@ -279,17 +278,16 @@ export function AutomationActionEditor({
       const at = beforeId ? document.querySelector(`[data-automation-action="${CSS.escape(beforeId)}"]`) : addRef.current;
       // From "+ 작업 추가" it opens where the action list did (AutomationValuePopover).
       const anchor = at?.getBoundingClientRect();
-      if (anchor) { setPending({ action, beforeId, anchor, added: false, above: !beforeId && floatingAbove(anchor, 0, actionTypeMenuRoom(types.length)) }); return; }
+      if (anchor) { setPending({ action, beforeId, anchor, added: false, above: !beforeId && actionListAbove(anchor, types.length) }); return; }
     }
     const next = [...actions]; next.splice(insertion, 0, action);
     onChange(next);
     setEditing({ id: action.id, fresh: true, picking: false });
   }
   // The draft's value: the first makes its card, where it was asked for; a
-  // select's or a status's one choice also closes the window, as Notion's.
+  // select's or a status's one choice also closes the window.
   // People and a multi-select's options are picked in the open window, their
-  // card made as it closes and "←" still taking them back (Notion's, seen
-  // 2026-11-11).
+  // card made as it closes and "←" still taking them back.
   function setPendingValue(next: AutomationAction, closing = false) {
     if (!pending || next.type !== "edit_property") return;
     const property = properties.find(candidate => candidate.id === next.propertyId);
@@ -309,8 +307,7 @@ export function AutomationActionEditor({
     setPending(property?.type === "select" || property?.type === "status" ? null : { ...pending, action: next, added: true });
   }
   // However the draft's window closes — "완료", Escape or a press outside — with nothing chosen it makes its card,
-  // "메모 지우기" (Notion's, seen 2026-11-10: Escape on a text and a select, a press outside on a URL, "완료" on a
-  // number and a date); only "←" takes it back.
+  // "메모 지우기"; only "←" takes it back.
   function finishPending() {
     if (pending && !pending.added && pendingAdded.current !== pending.action.id) setPendingValue(pending.action, true);
     setPending(null);
@@ -332,8 +329,7 @@ export function AutomationActionEditor({
           && draftContext?.isCurrent()) draftContext.remove([cloned.sourceBlockId!]);
         return;
       }
-      // A copy says what it lacks at once, its original as it was, as Notion's (seen 2026-12-04 in two tabs, a page's
-      // button and a database's: a copy of a grey or a red card red, one added from a menu grey): it counts as saved,
+      // A copy says what it lacks at once, its original as it was: it counts as saved,
       // and as dropped where its original is (droppedSteps).
       savedIds.add(cloned.id);
       if (dropped.current!.has(action.id)) dropped.current!.add(cloned.id);
@@ -351,23 +347,24 @@ export function AutomationActionEditor({
     ? <AutomationValuePopover anchor={cardAnchor} wide={wide} onClose={() => setEditing(null)}>{content}</AutomationValuePopover> : content;
   const head: AutomationCardHeadContext = { t, actions, properties, pages, views, databases, ownDatabase, targets, databaseTitle, draftContext,
     savedIds, problemOf, shownProblem, goneTip, editThisPage, replace };
-  return <div className={styles.root}>
+  // A step marked red by a dimmed save leaves the focus on that button (focusThroughWaits.ts).
+  return <div className={styles.root} data-refusals-keep-focus>
     <div className={styles.list}>
       {view.map((action, index) => {
         const remove = () => latest.current.onChange(withoutAutomationStep(currentActions(), action.id, savedIds));
         // What a red card lacks: its head tips it, a red chip in it too (AutomationActionCard's problemTip).
         const markTip = automationMarkTip(t, problemOf(action));
         const edited = action.type === "edit_property" ? properties.find(property => property.id === action.propertyId) : undefined;
-        // One setting a property the database deleted is Notion's red card (seen 2026-11-11): its type's mark on red.
+        // One setting a property the database deleted is a red card: its type's mark on red.
         const gone = action.type === "edit_property" && action.propertyId && !edited ? action.propertyId : null;
         const open = action.type === "edit_property" && editing?.id === action.id ? editing : null;
-        // A page's button has no page to take people from: its notification
-        // goes to people picked, from the start, under Notion's "특정
-        // 사용자에게 알림 보내기" (seen 2026-11-01).
-        const pickedOnly = action.type === "send_notification" && surface === "page_button";
+        // A page's button and a scheduled run have no page to take people from: their notification
+        // goes to people picked, from the start, under "특정
+        // 사용자에게 알림 보내기".
+        const pickedOnly = action.type === "send_notification" && (surface === "page_button" || surface === "schedule_automation");
         // Its chip's kind is kept with the action (automationRecipientKindOf); one kept before that had words said people.
         const kind = action.type === "send_notification"
-          ? automationRecipientKindOf(action) ?? (pickedOnly || action.message.trim() || action.messageFormula ? "people" : null) : null;
+          ? pickedOnly ? "people" : automationRecipientKindOf(action) ?? (action.message.trim() || action.messageFormula ? "people" : null) : null;
         return <AutomationActionCard key={action.id} id={action.id} owner={owner}
           index={index} count={actions.length} title={t(pickedOnly ? "databaseView:notifyPickedPeople" : labelKey(action.type))} types={types} onMove={move}
           icon={edited ? <span className={styles.actionIcon} data-tone="property"><EditPropertyCardMark property={edited} /></span>
@@ -385,13 +382,13 @@ export function AutomationActionEditor({
           } : action.type === "edit_property" ? () => {
             if (!phone) setCardAnchor(document.querySelector(`[data-automation-action="${CSS.escape(action.id)}"]`)?.getBoundingClientRect() ?? null);
             const picking = !edited || !isDatabaseAutomationEditableProperty(edited);
-            // A formula's card opens its formula editor at once (Notion's, seen 2026-11-10).
+            // A formula's card opens its formula editor at once.
             setEditing(open ? null : { id: action.id, fresh: false, picking, formula: !picking && action.value.kind === "formula" });
           } : undefined}
           menu={(type, after, controls) => propertyPage(after ? actions[index + 1]?.id : action.id)(type, controls)}
           onRemove={remove} fixed={action.type === "set_page_icon"}
-          // A notification's and a page icon's menu has no "복제" (Notion's, seen 2026-11-08 and 2026-11-21).
-          onCopy={action.type === "send_notification" || action.type === "set_page_icon" ? undefined : () => void copy(action)}
+          // A step that comes once has no "복제" in its menu.
+          onCopy={ONCE_TYPES.has(action.type) ? undefined : () => void copy(action)}
           onAdd={(type, after) => add(type, after ? actions[index + 1]?.id : action.id)}>
           {action.type === "edit_property" ? open ? open.formula ? <AutomationValueFormula action={action} properties={properties} pages={pages}
             names={automationFormulaNames(t, { surface, variables: earlierAutomationVariables(actions, index), properties })} anchor={phone ? null : cardAnchor}
@@ -408,9 +405,10 @@ export function AutomationActionEditor({
             onBack={open.fresh ? () => setEditing({ ...open, picking: true }) : undefined} onDone={() => setEditing(null)} />,
           open.picking || wideFor(action.propertyId)) : null
             : action.type === "open_page" || action.type === "open_form" || action.type === "open_url" ? null
-            // Until it has a data source, Notion's card is its head alone (seen 2026-11-02), a notification's until it names whom (2026-11-08).
+            // Until it has a data source, the card is its head alone, a notification's until it names whom, a Slack post's
+            // until it has a channel (or words already).
             : action.type === "add_page" && !action.databaseId || action.type === "edit_pages" && !action.target.databaseId || action.type === "archive_pages" ? null
-            : action.type === "send_notification" && !kind ? null
+            : action.type === "send_notification" && !kind || action.type === "send_slack" && !action.channelId && !automationMessageWritten(action) ? null
             : <AutomationActionFields action={action} index={index} surface={surface} properties={properties}
               propertyLabels={propertyLabels} draftContext={draftContext} draftOwnerId={draftOwnerId} pages={pages} databases={databases} apps={apps}
               targets={targets} saved={savedIds.has(action.id)} variables={earlierAutomationVariables(actions, index)} recipientKind={kind}
@@ -433,7 +431,7 @@ export function AutomationActionEditor({
       <AddActionMenu open={menuOpen} onOpenChange={(open) => { setMenuOpen(open); if (!open) setMenuStart(undefined); }} disabled={false} page={propertyPage()}
         startPage={menuStart}
         buttonLabel={t((phone || newWhenEmpty) && !actions.length ? "databaseView:automationNewAction" : "databaseView:addAction")} types={types} onAdd={add} />
-      {/* Notion's five webhooks: told when one is left, and why none is offered after. */}
+      {/* Five webhooks at most: told when one is left, and why none is offered after. */}
       {webhookCount >= MAX_WEBHOOK_ACTIONS - 1 && automationActionTypesForSurface(surface).includes("send_webhook") ? (
         <p data-automation-webhooks-capacity={webhookCount >= MAX_WEBHOOK_ACTIONS ? "full" : "near"}>
           {t(webhookCount >= MAX_WEBHOOK_ACTIONS ? "databaseView:webhooksFull" : "databaseView:webhooksNear",

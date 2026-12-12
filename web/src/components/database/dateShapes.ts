@@ -1,12 +1,13 @@
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
+import { appReadsFromRight } from "@/lib/textDirection";
 
 // The shapes the date views (timeline, calendar) write their dates in, each
 // made once a language: a year of days asked the browser for a new format
 // with each of their labels (some 460 as a 46-row timeline with its table
-// opened, ~30 ms a drawing at CPU ×2, 2026-11-15), and a calendar's 27 weeks
-// of days named each of theirs with every drawing (189 days, ~15 ms a drawing
-// at CPU ×2, five drawings as a card is dropped on a day, 2026-11-18). The
-// same text as `toLocaleDateString` with them.
+// opened, ~30 ms a drawing at CPU ×2), and a calendar's 27 weeks of days
+// named each of theirs with every drawing (189 days, ~15 ms a drawing at CPU
+// ×2, five drawings as a card is dropped on a day). The same text as
+// `toLocaleDateString` with them.
 const DATE_SHAPES = {
   month: { month: "short" },
   longMonth: { month: "long" },
@@ -52,9 +53,8 @@ export function dateInShapeParts(date: Date, shape: DateShape, locale?: string) 
 /**
  * A day in a date property's short format: the month as the language
  * abbreviates it beside a day, a space, then the day — in that order in every
- * language, as Notion writes it ("11월 24", "Nov 24", "Nov. 24", "พ.ย. 24",
- * "thg 11 24", "نوفمبر 24"; seen 2026-11-29 in its ko, de, ja, ar, fi, vi and
- * th screens). Its format takes the month's own part out of the language's
+ * language ("11월 24", "Nov 24", "Nov. 24", "พ.ย. 24", "thg 11 24", "نوفمبر
+ * 24"). Its format takes the month's own part out of the language's
  * month-and-day shape, so where that shape writes the month as a number with a
  * word or a dot beside it (Japanese and Chinese "11月", Finnish "11.") the
  * number stands alone: "11 24".
@@ -64,4 +64,15 @@ export function shortMonthDay(date: Date, locale?: string) {
   const month = parts.find((part) => part.type === "month")?.value;
   const day = parts.find((part) => part.type === "day")?.value;
   return month && day ? `${month} ${day}` : dateInShape(date, "shortDay", locale);
+}
+
+/**
+ * The arrow a range of dates shows between its two ends, pointing from its
+ * start to its end the way the screen reads: → where it reads from the left,
+ * ← where from the right, its start then standing on the right. What a
+ * range writes as text — a copy, an export, a formula's text, a stored
+ * value — keeps →, which every reader of it takes.
+ */
+export function rangeArrow(): "→" | "←" {
+  return appReadsFromRight() ? "←" : "→";
 }

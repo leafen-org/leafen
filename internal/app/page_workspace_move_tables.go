@@ -301,6 +301,7 @@ var pageWorkspaceMoveTables = []pageWorkspaceMoveTable{
 	movedTable("leafen_wiki_verification_queue", "page_id", pageWorkspaceMoveItemPage),
 	{Table: "leafen_workspace_activity", Workspace: "workspace_id", Organization: "organization_id", Key: "page_id", Kind: pageWorkspaceMoveItemPage, Rule: pageWorkspaceMoveRuleMove},
 	keptTable("leafen_workspace_allowed_email_domains", keptWorkspaceOwn),
+	keptTable("leafen_workspace_sso_arrivals", keptWorkspaceOwn),
 	movedTable("leafen_workspace_carried_people", "page_id", pageWorkspaceMoveItemPage),
 	keptTable("leafen_workspace_analytics_member_daily", keptWorkspaceOwn),
 	keptTable("leafen_workspace_archive_import_targets", keptWorkspaceOwn),

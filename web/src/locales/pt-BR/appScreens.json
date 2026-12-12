@@ -132,11 +132,12 @@
     "prepare": "Preparar meu cofre",
     "masterNote": "Sua senha mestra é separada da sua senha do Leafen e, se você esquecê-la, ninguém pode recuperá-la.",
     "prepared": "Preparado para {{email}} · até {{until}}",
-    "steps": {
-      "item1": "Na tela de login do aplicativo Bitwarden, escolha ‘Auto-hospedado’ e insira o endereço do servidor acima.",
-      "item2": "Em ‘Criar conta’, use este e-mail e escolha uma nova senha mestra.",
+    "signupSteps": {
+      "item1": "Pressione “Criar conta no cofre web” abaixo e escolha uma nova senha mestra para este e-mail.",
+      "item2": "Na tela de login do app Bitwarden, escolha “Auto-hospedado” e insira o endereço do servidor acima.",
       "item3": "Faça login com esse e-mail e essa senha mestra."
     },
+    "makeAccount": "Criar conta no cofre web",
     "otherEmail": "Usar outro e-mail",
     "made_one": "{{email}} · criado em {{date}} · {{count}} item",
     "made_many": "{{email}} · criado em {{date}} · {{count}} itens",
@@ -150,7 +151,7 @@
     "resetWarning": "Tudo no cofre é excluído, de forma permanente. Use isto apenas se você esqueceu sua senha mestra.",
     "resetConfirm": "Excluir",
     "keep": "Manter",
-    "footnote": "Se os aplicativos do Bitwarden não conseguirem se conectar, ‘Abrir sem fazer login’ precisa estar ativado em Configurações → Servidor → Aplicativos → Uso do cofre. Um administrador do servidor pode ativá-lo.",
+    "footnote": "Se os apps do Bitwarden não conseguirem se conectar, “Abrir sem fazer login” precisa estar ativado em Administração do servidor → Catálogo de apps → Uso do cofre. Um administrador do servidor pode ativá-lo.",
     "loading": "Carregando…",
     "noOrganization": "O cofre é usado dentro de uma organização. Abra-o a partir de um dos espaços de trabalho dela.",
     "shared": "Cofres compartilhados",
@@ -315,6 +316,7 @@
       "lossKept": "Arquivos que o Leafen não mantém (SVG, HTML, arquivos vazios)",
       "lossKeptWhy": "Não movido"
     },
+    "obsidianTitle": "Obsidian (Salvamento remoto)",
     "obsidianSteps": {
       "item1": "Instale o Remotely Save nos plug-ins da comunidade do Obsidian e escolha WebDAV como serviço remoto.",
       "item2": "Insira o endereço abaixo como endereço do servidor, a senha de app como nome de usuário e senha, o tipo de autenticação basic e a profundidade “only supports depth 1”.",
@@ -358,6 +360,7 @@
     "unsaved": "Ainda não salvo",
     "notSaved": "Não foi possível salvar",
     "notSavedNotice": "Não foi possível salvar o arquivo. Tente novamente.",
+    "printFailed": "Não foi possível imprimir. Tente novamente.",
     "select": "Selecionar"
   },
   "hwp-viewer": {
@@ -457,7 +460,7 @@
     "disconnect": "Desconectar",
     "connected": "Conectado com seu e-mail e token de API.",
     "notConnected": "Conecte sua conta com seu e-mail e um token de API.",
-    "credentialsOff": "Um administrador precisa permitir que as pessoas conectem contas a este app primeiro (nas configurações do app, em Configurações › Servidor › Apps).",
+    "credentialsOff": "Um administrador precisa primeiro permitir que as pessoas conectem contas a este app (as configurações do app em Administração do servidor → Catálogo de apps).",
     "credentialsMissing": "Conecte sua conta do Confluence primeiro.",
     "load": "Mostrar espaços",
     "loadingSpaces": "Lendo os espaços do site…",
@@ -630,11 +633,21 @@
     "printFailed": "Não foi possível imprimir",
     "downloadFailed": "Falha ao baixar",
     "openElsewhere": "Outros arquivos são abertos das suas páginas: esta janela edita o arquivo que você abriu aqui.",
+    "newElsewhere": "Novos documentos são criados na Biblioteca → Documentos do Leafen, com “Novo documento”: esta janela edita o arquivo que você abriu aqui.",
     "exportElsewhere": "Outros formatos não podem ser exportados daqui. Baixe o arquivo na página dele ou imprima-o para mantê-lo como PDF."
   },
   "outsideAddress": {
-    "administrator": "Ative o Tailscale (endereço público gratuito) em Configurações → Servidor → Acesso externo: o Leafen recebe um endereço https, e este aqui muda para ele.",
-    "member": "Quando um administrador do servidor ativar Configurações → Servidor → Acesso externo, o Leafen terá um endereço https e este aqui mudará para ele. Peça a um administrador do servidor para ativá-lo.",
+    "administrator": "Ative o Tailscale (endereço público gratuito) em Administração do servidor → Acesso de fora: o Leafen recebe um endereço https, e este endereço passa a ser ele.",
+    "member": "Quando um administrador do servidor ativar Administração do servidor → Acesso de fora, o Leafen terá um endereço https e este endereço mudará para ele. Peça a um administrador para ativar.",
     "turnOn": "Ativar acesso externo"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "O arquivo está danificado ou não é um documento PDF.",
+      "docx": "O arquivo está danificado ou não é um documento do Word.",
+      "pptx": "O arquivo está corrompido ou não é uma apresentação do PowerPoint.",
+      "hangul": "O arquivo está corrompido ou não é um documento do Hangul."
+    },
+    "next": "Baixe o arquivo para abri-lo com outro app."
   }
 }

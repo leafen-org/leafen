@@ -6,10 +6,10 @@ import { knownSidebarSection, sidebarSectionTeamspace } from "./sidebarLayoutMod
 
 /**
  * A section's mark in a customize list (the sidebar's and a preset's) and in
- * its "섹션 추가", as Notion's rows have one (seen 2026-10-08), at the size
+ * its "섹션 추가", at the size
  * the row draws it (16px unless said): a known section's glyph, a
  * teamspace's, and a database view's source — its own icon, else the
- * cylinder (DataSourceMark, Notion's seen 2026-11-15) — once it is known.
+ * cylinder (DataSourceMark) — once it is known.
  */
 export function SidebarSectionGlyph({ id, view, session, size = "small" }: { id: string; view?: SidebarLayoutView; session?: Session | null; size?: LeafenIconSize }) {
   const known = knownSidebarSection(id);

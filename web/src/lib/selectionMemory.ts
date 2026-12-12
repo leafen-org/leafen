@@ -5,44 +5,36 @@ import { onReloadKeepingPlace, takeKeptPlace } from "./reloadKeepingPlace";
 
 /**
  * What a page's views and blocks have chosen comes back with the browser's
- * way back or forward to the step it was chosen in, as Notion's does (seen
- * 2026-11-27 in Chrome at 1440, dark, after each step by the screen, in two
- * tabs at different times: a table's ticked row with its "1개 선택됨", its
- * view opening pages whole, the row opened from its "열기", then the
- * browser's back, ticked again, and again after forward and back; a board's
- * card chosen with Shift and opened with Enter, back, chosen again; the
- * same page opened afresh from a link, nothing ticked, and two steps back,
- * ticked; seen 2026-11-16: a page's block chosen, then a page link or a
- * sidebar row, back, chosen again). Each chooser keeps its choice under its
+ * way back or forward to the step it was chosen in, so the person picks up
+ * where they were (a table's ticked row with its "1개 선택됨", the row opened
+ * from its "열기", then the browser's back: ticked again, and again after
+ * forward and back; a board's card chosen with Shift and opened with Enter,
+ * back, chosen again; the same page opened afresh from a link, nothing
+ * ticked; a page's block chosen, then a page link or a sidebar row, back,
+ * chosen again). Each chooser keeps its choice under its
  * own scope for each step of the tab's history (historyStep.ts) with the
  * address it was made at, and takes it back once each time the tab comes
  * back to that step, of the items still there.
  *
  * A press that takes the tab to another page — a row's "열기" opening it
  * whole, the breadcrumb, a link — keeps for the step it leaves what that
- * press let go on its way, as Notion's (seen 2026-11-27: a row ticked, the
- * breadcrumb pressed, back, ticked).
+ * press let go on its way (a row ticked, the breadcrumb pressed, back, ticked).
  *
  * A page's chosen blocks are kept for the tab (sessionStorage) and come back
- * after a reload too, of that step or of another one gone back from (seen
- * 2026-11-12, and 2026-11-27: a block chosen, forward to a row's page,
- * reloaded there, back, chosen). A view's ticked rows and chosen cards are
- * kept while the app stays loaded: a reload lets them go, of their step or
- * of one the tab then goes back from, as Notion's (seen 2026-11-27 in two
- * tabs at different times: a row ticked, reloaded, none; ticked, opened
- * whole, reloaded there, back, none) — but a reload the app asks for itself
+ * after a reload too, of that step or of another one gone back from (a
+ * block chosen, forward to a row's page, reloaded there, back, chosen). A
+ * view's ticked rows and chosen cards are kept while the app stays loaded: a
+ * reload lets them go, of their step or of one the tab then goes back from
+ * (a row ticked, reloaded, none) — but a reload the app asks for itself
  * keeps those of the step it shows (reloadKeepingPlace.ts). A new tab on
  * the same page, or the page opened afresh, has nothing chosen.
  *
  * A view's ticked rows or chosen cards go on with it into the layout it is
- * switched to, as Notion's (seen 2026-11-27 in Chrome at 1440, dark, after
- * each switch by the screen, in two tabs at different times: a board's card
- * chosen with Shift, the view made a table from its "레이아웃", showed its
- * row ticked and "1개 선택됨"; a table's ticked row made a board, a list, a
- * gallery and a timeline showed it chosen in each; two gallery cards chosen
- * made a table showed both ticked, "2개 선택됨"; a ticked row made a gallery,
- * then Shift on another card, chose those between too, once beside it and
- * once two cards on, in another group). Its rows go, each chosen whole there
+ * switched to, so a choice survives a change of look (a board's card chosen
+ * with Shift, the view made a table from its "레이아웃", shows its row ticked
+ * and "1개 선택됨"; two gallery cards chosen made a table show both ticked,
+ * "2개 선택됨"; a ticked row made a gallery, then Shift on another card,
+ * chooses those between too). Its rows go, each chosen whole there
  * (viewGroupLines.ts), of those the new layout shows — unless another press
  * came before the new layout drew them (carryViewChoice).
  */

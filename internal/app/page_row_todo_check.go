@@ -10,8 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A to-do moved into a full-page database keeps its check, as Notion's does
-// (seen 2026-11-11): the row's value in the source's checkbox property named
+// A to-do moved into a full-page database keeps its check: the row's value
+// in the source's checkbox property named
 // "체크 표시됨" ("Checked") in the mover's language, which the first to-do
 // moved in makes, last among the source's properties, and later ones find by
 // its name — renamed, the next to-do makes another. A database locked for the

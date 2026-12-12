@@ -23,14 +23,12 @@ type Named = { title: string; spans: TextSpan[] };
 let steps = 0;
 
 /**
- * A full-page database's title: its name as rich text, as Notion's (seen
- * 2026-11-07; DatabaseTitleField), with the keys a page's title has there
- * (PageHeader): Escape takes the caret to its start (seen 2026-11-06), ⌘Z is
- * the page's, a run of typing one step of it (seen 2026-11-05), ⌘⇧R opens
+ * A full-page database's title: its name as rich text (DatabaseTitleField), with the keys a page's title has there
+ * (PageHeader): Escape takes the caret to its start, ⌘Z is
+ * the page's, a run of typing one step of it, ⌘⇧R opens
  * the rename popover, ⌘A chooses the name and then the body, and ↓ at its
  * end goes to the database under it. Enter leaves the caret where it is, in
- * the name (Notion's, seen 2026-11-28 in Chrome in two tabs at two times, a
- * letter typed after it landing there). A page just made asks for its caret
+ * the name. A page just made asks for its caret
  * (requestPageTitleFocus).
  */
 export function DatabasePageNameField({ pageId, title, name, className, label, untitled, onFocusBody, onRename }: {
@@ -69,8 +67,7 @@ export function DatabasePageNameField({ pageId, title, name, className, label, u
   }, [pageId]);
 
   // What the name was last written as in this run of typing: a key that
-  // leaves it as it is writes nothing. A space typed at its ends is kept, as
-  // Notion keeps it (seen 2026-11-13: "앱DB 끝 ").
+  // leaves it as it is writes nothing. A space typed at its ends is kept.
   const written = useRef<Named | null>(null);
   function write(next: Named) {
     typed.current = next.title;
@@ -133,7 +130,7 @@ export function DatabasePageNameField({ pageId, title, name, className, label, u
 
   return (
     <DatabaseTitleField className={className} value={title} spans={name.spans} placeholder={untitled} ariaLabel={label}
-      dataAttributes={{ "data-page-title-editor": "true", "data-database-page-name": pageId, dir: "auto" }} names={pageId}
+      dataAttributes={{ "data-page-title-editor": "true", "data-database-page-name": pageId }} names={pageId}
       onTitleChange={(next, spans) => { typed.current = next; changed({ title: next, spans }); }}
       onFinish={() => { burst.current = null; written.current = null; }}
       onKeyDown={keyDown} handleRef={field} />

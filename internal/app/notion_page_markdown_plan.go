@@ -192,6 +192,8 @@ func notionMarkdownReplacementPlan(
 		used[ids[item.ID]] = true
 	}
 	calloutTexts := notionMarkdownCalloutTextChanges(old, oldIDs, items, ids, edited, used)
+	// Lines under a block that takes no blocks stand beside it (notion_page_markdown_leaf_lines.go).
+	notionMarkdownLeafLinesBeside(items, ids, current)
 
 	operations := []graphOperation{}
 	textUpdates := []graphTextUpdate{}

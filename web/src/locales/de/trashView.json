@@ -1,6 +1,5 @@
 {
   "trash": "Papierkorb",
-  "empty": "Gelöschte Seiten landen hier. Der Papierkorb ist leer.",
   "searchTrash": "Seiten im Papierkorb suchen",
   "deletedPages": "Gelöschte Seiten",
   "noSearchMatches": "Keine Treffer",
@@ -66,5 +65,6 @@
     "meMark": "(Du)",
     "removeChoice": "{{name}} entfernen"
   },
-  "deleteForeverNotAllowed": "Zum endgültigen Löschen dieser Seite fehlt dir eine Berechtigung."
+  "deleteForeverNotAllowed": "Zum endgültigen Löschen dieser Seite fehlt dir eine Berechtigung.",
+  "restoreNotAllowed": "Zum Wiederherstellen dieser Seite ist Bearbeitungszugriff erforderlich. Bitte eine Person mit Bearbeitungszugriff, die Seite wiederherzustellen."
 }

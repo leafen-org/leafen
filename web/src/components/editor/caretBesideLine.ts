@@ -20,9 +20,8 @@ function caretRangeAt(x: number, y: number): Range | null {
  * Puts the caret in a line's text from a point beside it: at the place in the
  * text across from the point, so at a line's end right of it and at its start
  * left of it, on the line nearest the point's height — a click in the page's
- * margin beside a line, as Notion's (2026-10-16; measured once 2026-11-15 in
- * Chrome 1440 with no script before the press: a letter typed after a press
- * right of a line went at its end, far left at its start), and a finger's tap anywhere
+ * margin beside a line, a letter typed after a press right of a line going
+ * at its end and far left at its start — and a finger's tap anywhere
  * on a line's block on a phone (2026-11-09).
  */
 export function caretBesideLine(field: HTMLElement, point: Point): boolean {

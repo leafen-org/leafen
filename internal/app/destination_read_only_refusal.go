@@ -19,7 +19,7 @@ import (
 // words after "the new parent can't take it").
 // Before, these said only that the move failed, the general "no permission
 // … ask an administrator", or an access reason naming the page that leaves.
-// Notion dims such pages in its pickers, as Leafen's do, so a person meets
+// The pickers dim such pages, so a person meets
 // the refusal only when their access changed after the picker read it; an
 // agent naming the page meets it at once. A page they can't read stays one
 // not found, and one they may edit but that refuses for another reason (a
@@ -70,4 +70,20 @@ func destinationViewOnlyIfDenied(app core.App, actorID, pageID, field, page stri
 		return err
 	}
 	return destinationViewOnlyOr(app, actorID, pageID, field, page, err)
+}
+
+// destinationPageUnseen is the refusal of a page named where something goes
+// (field) that the person can't open at all — none has that ID, or none of
+// theirs — as not found, naming it, as an import's or an export's place is
+// answered (workspace_import_target_missing.go); nil for one they can open,
+// or one an operation holds for a while, which the way's own refusal says
+// (2026-12-09: a copy given a page that wasn't there was told it couldn't
+// add pages under it, and its agent asked the person for access).
+func destinationPageUnseen(app core.App, actorID, pageID, field string) error {
+	_, err := authorizePage(app, actorID, pageID, permissionWorkspaceRead)
+	if !isPermissionDenied(err) || pageAccessHeld(err) != "" {
+		return nil
+	}
+	return refusedForMissing(http.StatusNotFound, errorCodePageNotFound, fmt.Sprintf("Check %s: no page you can open has the ID %s.", field, pageID),
+		apiErrorTarget{Kind: "page", ID: pageID}, apiErrorField{Name: field, Problem: "not found"})
 }

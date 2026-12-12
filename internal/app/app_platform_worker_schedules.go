@@ -4,6 +4,7 @@ package app
 
 import (
 	"errors"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -181,6 +182,7 @@ func loadAppJobs(app core.App, install storedAppInstall, manifest appManifest) (
 		for _, condition := range event.Where {
 			wire.Where = append(wire.Where, appEventConditionWire{Property: condition.Property, Equals: condition.Equals, NotEquals: condition.NotEquals, Empty: condition.Empty})
 		}
+		wire.Language, wire.Names = appEventWords(app, install, manifest, event)
 		jobs.Events = append(jobs.Events, wire)
 	}
 	if err := app.DB().NewQuery(`SELECT COUNT(*) FILTER (WHERE [[status]] IN ('waiting', 'running')), COUNT(*) FILTER (WHERE [[status]] = 'failed')
@@ -192,13 +194,65 @@ func loadAppJobs(app core.App, install storedAppInstall, manifest appManifest) (
 	return jobs, err
 }
 
+// appEventWords is the language a data event's words are written in and
+// what those words — its properties and the values it waits for — are called
+// in the app's data in each other language (its setup file's names), so the
+// jobs window says what it watches as the workspace names it: "상태 = 끝남"
+// in Korean for "Status = Done". None when its data has no names.
+func appEventWords(app core.App, install storedAppInstall, manifest appManifest, event appManifestEvent) (string, map[string]map[string]string) {
+	file := ""
+	for _, data := range manifest.Data {
+		if data.Key == event.DataSource {
+			file = data.File
+		}
+	}
+	if file == "" {
+		return "", nil
+	}
+	raw, err := loadAppPackageFile(app, install.PackageHash, file)
+	// dropped read: a trigger whose data's names can't be read says its words as the app wrote them
+	if err != nil {
+		return "", nil
+	}
+	setup, err := parseAppDataSetup(raw)
+	if err != nil || len(setup.Names) == 0 {
+		return "", nil
+	}
+	words := append([]string{}, event.Properties...)
+	for _, condition := range event.Where {
+		words = append(words, condition.Property)
+		for _, value := range []*string{condition.Equals, condition.NotEquals} {
+			if value != nil {
+				words = append(words, *value)
+			}
+		}
+	}
+	names := map[string]map[string]string{}
+	for language, named := range setup.Names {
+		for _, word := range words {
+			if as := named[word]; as != "" {
+				if names[language] == nil {
+					names[language] = map[string]string{}
+				}
+				names[language][word] = as
+			}
+		}
+	}
+	if len(names) == 0 {
+		return "", nil
+	}
+	return setup.Language, names
+}
+
 // loadAppRuns is a window of the app's runs, newest first, from after on. A
-// run is named by the action or schedule it ran, not its function; a key the
-// app doesn't declare (a run recorded before runs kept their key) is left out.
+// run is named by the action, schedule, webhook, endpoint or guest room it
+// ran by, as the app's screens call it, not its function; a key the app
+// doesn't declare (a run recorded before runs kept their key) is left out.
+// Whether it wrote to its log says so; the lines come on their own route.
 func loadAppRuns(app core.App, install storedAppInstall, manifest appManifest, after timeIDCursor) ([]appRunWire, string, error) {
 	runs := []appRunWire{}
-	if err := app.DB().NewQuery(`SELECT [[id]], [[trigger]], [[subject]], [[function]], [[trigger_ref]] AS [[ref]], [[status]], [[error]], [[duration_ms]], [[created]]
-		FROM {{leafen_app_runs}} WHERE [[install_id]] = {:install}
+	if err := app.DB().NewQuery(`SELECT [[id]], [[trigger]], [[subject]], [[function]], [[trigger_ref]] AS [[ref]], [[status]], [[error]], [[duration_ms]], [[created]],
+			[[logs]] != '' AS [[has_log]] FROM {{leafen_app_runs}} WHERE [[install_id]] = {:install}
 			AND ({:afterId} = '' OR [[created]] < {:afterAt} OR ([[created]] = {:afterAt} AND [[id]] > {:afterId}))
 		ORDER BY [[created]] DESC, [[id]] LIMIT {:limit}`).
 		Bind(dbx.Params{"install": install.ID, "afterAt": after.At, "afterId": after.ID, "limit": appRunsPerWindow + 1}).All(&runs); err != nil {
@@ -217,7 +271,18 @@ func loadAppRuns(app core.App, install storedAppInstall, manifest appManifest, a
 		case appQueueEvent:
 			_, known = appManifestEventByKey(manifest, run.Ref)
 		case appQueueHook:
-			_, known = appManifestHook(manifest, run.Ref)
+			hook, found := appManifestHook(manifest, run.Ref)
+			known, runs[index].Name = found, appTextOrEmpty(hook.Name)
+		case "endpoint":
+			// Its ref is the endpoint's key and the method it answered.
+			key, _, _ := strings.Cut(run.Ref, " ")
+			if endpoint, found := appManifestEndpointByKey(manifest, key); found {
+				runs[index].Name = appTextOrEmpty(endpoint.Name)
+			}
+		case "realtime", "roomLoop":
+			if manifest.Guests != nil {
+				runs[index].Name = appTextOrEmpty(manifest.Guests.Names[run.Ref])
+			}
 		}
 		if !known {
 			runs[index].Ref, runs[index].Name = "", nil

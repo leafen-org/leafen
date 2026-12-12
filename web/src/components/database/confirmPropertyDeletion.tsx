@@ -14,15 +14,14 @@ type DeletedProperty = {
 };
 
 /**
- * Asks before a property goes to the database's deleted properties, as
- * Notion's does (seen 2026-10-06). A two-way relation to another database
- * asks what happens to its other side (seen 2026-11-11): "관련 속성도 함께
- * 삭제", chosen first, or "이 속성만 삭제", which ends the two-way sync — each
- * a card naming that database, under a bin, "삭제하기" in solid red. True
- * once the person confirms; the choice goes with the deletion
- * (lib/relatedPropertyDeletion.ts). A Verification or the Owner it names,
- * a wiki's too, says the other goes with it and asks once for both, as
- * Notion's (seen 2026-11-30 in two tabs at two times), in words of our own.
+ * Asks before a property goes to the database's deleted properties. A
+ * two-way relation to another database asks what happens to its other side:
+ * "관련 속성도 함께 삭제", chosen first, or "이 속성만 삭제", which ends the two-way sync
+ * — each a card naming that database, under a bin, "삭제하기" in solid red.
+ * True once the person confirms; the choice goes with the deletion
+ * (lib/relatedPropertyDeletion.ts). A Verification or the Owner it names, a
+ * wiki's too, says the other goes with it and asks once for both, in words
+ * of our own, in the narrower card of a plain question.
  */
 export async function confirmPropertyDeletion({ property, database, relatedDatabase, properties = [] }: {
   property: DeletedProperty;
@@ -40,7 +39,7 @@ export async function confirmPropertyDeletion({ property, database, relatedDatab
   const partner = verificationPartner(properties, property.id);
   if (partner) {
     return confirmAction({ message: t("tableView:deleteVerificationPairConfirm", { database, other: partner.name }),
-      confirmLabel: t("tableView:deleteVerificationPairAction"), danger: true, roomy: true });
+      confirmLabel: t("tableView:deleteVerificationPairAction"), danger: true });
   }
   const message = t("tableView:deletePropertyConfirm", { database });
   if (!twoWay) {

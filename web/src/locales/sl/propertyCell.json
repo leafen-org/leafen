@@ -187,7 +187,7 @@
   "placeMapSmaller": "Pomanjšaj zemljevid",
   "placeSearchOffer": "Vklopi iskanje krajev",
   "placeSearchOfferNote": "Iskalne besede se pošljejo v Photon, javni strežnik komoot.",
-  "placeSearchOfferFailed": "Iskanja krajev ni bilo mogoče vklopiti. Vklopite ga lahko v Nastavitve → Strežnik → Zemljevid.",
+  "placeSearchOfferFailed": "Iskanja krajev ni bilo mogoče vklopiti. Vklopite ga lahko v Skrbniku strežnika → Zemljevid.",
   "editProperty": "Uredi lastnost",
   "deadline": {
     "label": "Rok, ki ga ne smete zamuditi",
@@ -250,9 +250,15 @@
   "newRelatedPage": "Ustvari novo povezano stran",
   "newPageTitle": "Vnesite naslov…",
   "relationMoveHere": "Ali želite povezavo te strani premakniti na {{name}}?",
-  "relationMoveLeaves": "Povezava z {{database}} bo odstranjena.",
+  "relationMoveLeaves": "Povezava z {{name}} bo odstranjena.",
   "relationMoveContinue": "Nadaljuj",
   "relationMoveHint": "Stran v tej zbirki podatkov se lahko poveže samo z enim zapisom.",
+  "subitemCycle": {
+    "self": "Element ne more biti nad ali pod samim seboj.",
+    "related": "Ta dva elementa sta že v razmerju nadrejenega in podrejenega. En element ne more biti hkrati nad in pod istim elementom.",
+    "loop": "Povezava med njima bi ustvarila zanko. Element ne more priti pod svoje podrejene elemente.",
+    "ok": "V redu"
+  },
   "renamePage": "Preimenuj stran",
   "linkAnotherPage": "Poveži drugo stran",
   "addPage": "Dodaj stran",

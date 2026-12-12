@@ -5,16 +5,13 @@ import { statusOptionsInGroupOrder } from "./propertyStatusPolicy";
 import { statusConditionItems } from "./automationStatusCondition";
 
 /**
- * What a property trigger may say the edit left in the property, as Notion's
- * (seen 2026-10-24 at 1280px on the synthetic "Color cards"): a select's or
- * status's "다음과 동일함"/"다음과 동일하지 않음" some options, a number's =
- * ≠ > < ≥ ≤, words' "다음 값으로 설정됨"/"…되지 않음", "다음을 포함"/"…하지
- * 않음", "다음 값으로 시작함"/"끝남", people's and a multi-select's
- * "다음을 포함"/"…하지 않음", each also "편집됨" (any edit, stored as no
- * operator) and "초기화됨"; a checkbox checked or unchecked ("is" one of
- * them, both any edit); a date only edited; a relation's "다음을 포함"/"…하지
- * 않음" some of its database's pages (seen 2026-11-17 in Chrome at 1440 and on
- * a Galaxy A90 at 411). The server reads the same (database_automation_trigger_values.go).
+ * What a property trigger may say the edit left in the property: a select's or status's
+ * "다음과 동일함"/"다음과 동일하지 않음" some options, a number's = ≠ > < ≥ ≤, words' "다음 값으로 설정됨"/"…되지
+ * 않음", "다음을 포함"/"…하지 않음", "다음 값으로 시작함"/"끝남", people's and a multi-select's "다음을 포함"/"…하지
+ * 않음", each also "편집됨" (any edit, stored as no operator) and "초기화됨"; a checkbox checked or
+ * unchecked ("is" one of them, both any edit); a date only edited; a relation's "다음을
+ * 포함"/"…하지 않음" some of its database's pages. The server reads the same
+ * (database_automation_trigger_values.go).
  */
 export type TriggerOperator = typeof databaseAutomationTriggerConditionOperators[number];
 /** An operator as the editor offers it: "edited" is any edit, stored as none. */
@@ -35,7 +32,7 @@ export function triggerConditionKind(property: Pick<DbProperty, "type"> | undefi
   return "none";
 }
 
-/** The operators a property's trigger offers, in Notion's order. */
+/** The operators a property's trigger offers, in order. */
 export function triggerOperatorChoices(property: Pick<DbProperty, "type"> | undefined): TriggerOperatorChoice[] {
   switch (triggerConditionKind(property)) {
   case "options": return ["is", "is_not", "edited", "cleared"];
@@ -47,11 +44,10 @@ export function triggerOperatorChoices(property: Pick<DbProperty, "type"> | unde
 }
 
 /**
- * A property's new condition, as Notion starts it: an option list's all
- * options, a number's "=", words' "다음 값으로 설정됨" with an empty "값 입력"
- * (a title and plain words alike, seen 2026-11-17 in Chrome at 1440 in three
- * tabs and on a Galaxy A90 at 411; left empty it settles to any edit,
- * settledTriggerCondition), a status (all its options ticked) any edit.
+ * A property's new condition: an option list's all options, a number's
+ * "=", words' "다음 값으로 설정됨" with an empty "값 입력"
+ * (a title and plain words alike), a status (all its options ticked) any
+ * edit.
  */
 export function defaultTriggerCondition(property: Pick<DbProperty, "type"> | undefined): { operator?: TriggerOperator; value?: unknown } {
   switch (triggerConditionKind(property)) {
@@ -67,10 +63,8 @@ export function defaultTriggerCondition(property: Pick<DbProperty, "type"> | und
  * press outside or a card's "←"): a relation's pages, all taken back, leave
  * it "초기화됨" whichever of its two it was (the relation cleared), there
  * being no "모든 옵션" of pages; a number's comparison with no number "초기화됨"
- * (the number cleared), words' with no words any edit ("이름 속성 편집"),
- * whatever their operator (Notion's, seen 2026-11-17 in Chrome at 1440 in two
- * tabs: "=" and "다음 값으로 설정됨" left empty both by "완료" and a press
- * outside, ">" and "다음을 포함" by "완료").
+ * (the number cleared), words' with no words any edit ("이름 속성 편집"), whatever
+ * their operator.
  */
 export function settledTriggerCondition(property: Pick<DbProperty, "type"> | undefined,
   condition: { operator?: TriggerOperator; value?: unknown }): { operator?: TriggerOperator; value?: unknown } {
@@ -119,21 +113,20 @@ export function triggerChosen(value: unknown): Array<string | boolean> | null {
   return Array.isArray(value) ? value.filter((item): item is string | boolean => typeof item === "string" || typeof item === "boolean") : null;
 }
 
-/** "A, B 또는 C", as Notion joins a condition's options; pages "A 및 B" (`joint`). */
+/** "A, B 또는 C", as a condition's options are joined; pages "A 및 B" (`joint`). */
 function triggerJoin(t: TFunction, names: readonly string[], joint = "databaseView:automationTriggerOr") {
   if (names.length < 2) return names[0] ?? "";
   return `${names.slice(0, -1).join(", ")}${t(joint)}${names.at(-1)}`;
 }
 
 /**
- * What a property trigger says, as Notion's card and list read it (seen
- * 2026-10-24), in the sentences of databaseView's automationTrigger* keys:
- * Stage set to Lead, Won or Lost, Tags holding Red or Blue, "Amount > 15",
- * "Note 다음을 포함 urgent", Owner cleared, "Done 속성 편집". A relation's
- * pages (seen 2026-11-17 in Chrome at 1440 and on a Galaxy A90 at 411): one
- * held or not held, more joined with "및" as one of them held or none of
- * them held (`many`); people picked the same (seen 2026-11-18 in Chrome at 1440). The
- * values come as the caller names them (pills on a card, words in the list).
+ * What a property trigger says, in the sentences of databaseView's
+ * automationTrigger* keys:
+ * Stage set to Lead, Won or Lost, Tags holding Red or Blue, "Amount > 15", "Note 다음을
+ * 포함 urgent", Owner cleared, "Done 속성 편집". A relation's pages: one held or not held,
+ * more joined with "및" as one of them held or none of them held (`many`); people
+ * picked the same. The values come as the caller names them (pills on a card, words
+ * in the list).
  */
 export type TriggerSentence =
   | { form: "edited"; name: string }
@@ -152,8 +145,8 @@ export function triggerSentence(t: TFunction, property: DbProperty, operator: Tr
   const kind = triggerConditionKind(property);
   const name = property.name;
   if (!operator) return { form: "edited", name };
-  // A checkbox's state in the words of Notion's automation trigger, not its window's rows ("선택됨"·"선택 취소됨",
-  // seen 2026-11-18 in Chrome at 1440 on the card and in the list).
+  // A checkbox's state in the words of an automation trigger, not its window's rows ("선택됨"·"선택
+  // 취소됨").
   if (kind === "checkbox") {
     const states = (triggerChosen(value) ?? []).map((state) => state === true);
     return { form: "set", name, states,
@@ -183,7 +176,7 @@ export function triggerSentence(t: TFunction, property: DbProperty, operator: Tr
     // None chosen is all of them: a select's or multi-select's every option, people or pages "모든 옵션".
     const names = chosen ? chosen.map((id) => nameOf(String(id)))
       : kind === "options" || property.type === "multi_select" ? triggerPropertyOptions(property).map((option) => option.name) : [];
-    // Set to nothing reads as cleared, as Notion's does for a select with no option (seen 2026-11-15).
+    // Set to nothing reads as cleared, as for a select with no option.
     if (operator === "is") return names.length ? { form: "set", name, values: names } : { form: "cleared", name };
     if (operator === "contains") return { form: "holds", name, values: names.length ? names : [t("databaseView:automationTriggerAllOptions")] };
     return { form: "compare", name, operator: triggerOperatorLabel(t, property, operator), values: names };
@@ -210,9 +203,8 @@ export function triggerHoldsKey(sentence: Extract<TriggerSentence, { form: "hold
 }
 
 /**
- * The words of a condition setting values, each Notion's own: a checkbox's ("Done set to checked", its
- * checkboxPropertySet), a status's ("Stage set to Done", statusPropertySet) and a select's ("Stage is set to Won",
- * selectPropertyIs) — one Korean sentence for all three.
+ * The words of a condition setting values, each its own: a checkbox's ("Done set to checked"), a status's ("Stage
+ * set to Done") and a select's ("Stage is set to Won") — one Korean sentence for all three.
  */
 export function triggerSetKey(sentence: Extract<TriggerSentence, { form: "set" }>) {
   return sentence.states ? "databaseView:automationTriggerCheckbox.set"

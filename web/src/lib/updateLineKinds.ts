@@ -1,7 +1,6 @@
 // How an update's changed line shows by its block's kind, the workspace's
-// updates and a page's updates tab alike, as Notion's (seen 2026-11-17, two
-// tabs each, test workspace;
-// drawn by updates/UpdateLine.tsx). The server keeps the same kinds for the
+// updates and a page's updates tab alike (drawn by updates/UpdateLine.tsx).
+// The server keeps the same kinds for the
 // workspace's updates (workspace_activity_block_lines.go).
 
 /**
@@ -25,7 +24,7 @@ export const updateLineWordless = (blockType: string | undefined) => updateLineB
 /**
  * Whether a line is its box, with no band or padding of its own: a code
  * block's, an equation's, a quote's and a callout's, and a deleted button's,
- * boxed under "버튼" with its workflow's steps (seen 2026-11-17, two pages).
+ * boxed under "버튼" with its workflow's steps.
  */
 export const updateLineBoxed = (blockType: string | undefined, change: string) =>
   BOXED_KINDS.has(blockType ?? "") || (blockType === "button" && change === "deleted");

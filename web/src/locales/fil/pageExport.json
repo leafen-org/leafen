@@ -23,6 +23,7 @@
   "cancel": "Kanselahin",
   "export": "I-export",
   "exporting": "Nag-i-export…",
+  "toldWhenEnded": "Ipapadala rin namin ang download link sa iyong inbox.",
   "exported": "Na-download ang export",
   "printing": "Nabuksan ang dialog ng pag-print",
   "failed": "Hindi na-export ang pahinang ito. Subukan muli.",
@@ -32,6 +33,7 @@
     "busy": "Abala ang server sa ibang gawain, kaya hindi na-export ang page. Subukan ulit maya-maya.",
     "permission": "Wala kang access para i-export ang page na ito o ang isang page sa loob nito.",
     "save": "Nagawa ang file, pero hindi ito ma-save ng browser na ito. Tingnan ang libreng espasyo nito at subukan ulit.",
+    "saveApp": "Nagawa ang file, pero hindi ito na-save sa device na ito. Tingnan ang libreng espasyo nito at subukan muli.",
     "reference": "Reference ng error: {{reference}}"
   },
   "linkOutside": "Ang naka-link na database o relation sa pahinang ito ay tumuturo sa isang database sa labas nito, kaya hindi mai-export ang pahinang ito nang mag-isa bilang Leafen archive. Gamitin ang pag-export ng workspace archive para maisama ito kasama ng pinagmulan nito.",

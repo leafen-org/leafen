@@ -9,8 +9,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The Sprints database's properties and its table, as Notion's (seen
-// 2026-11-04): a sprint's name, dates, number and tasks, how many tasks it
+// The Sprints database's properties and its table: a sprint's name, dates,
+// number and tasks, how many tasks it
 // has and how many of them are done, and its status. The two rollups are the
 // sprint's own: their relation, property and calculation stay as they are
 // made (a person sets only how their numbers show), and the table shows the
@@ -21,14 +21,19 @@ type databaseSprintPropertyIDs struct {
 	Name, Dates, Number, Tasks, Total, Completed, Status string
 }
 
-// databaseSprintDatabaseIcon is the database's icon, Notion's light gray database.
+// databaseSprintDatabaseIcon is the database's icon, the light gray database.
 const databaseSprintDatabaseIcon = "database:lightgray"
 
-// databaseSprintIcon is Notion's light gray runner, on the Sprint board, each
+// databaseSprintIcon is the light gray runner, on the Sprint board, each
 // sprint and the tasks' Sprint relation.
 const databaseSprintIcon = "run:lightgray"
 
-// The properties' places, in Notion's order.
+// databaseSprintCurrentViewIcon marks the view showing the current sprint,
+// the gray play mark: the Sprint board's first view, and a view the
+// sprints are managed in.
+const databaseSprintCurrentViewIcon = "playback-play-button:gray"
+
+// The properties' places, in order.
 const (
 	databaseSprintNamePosition      = "p0"
 	databaseSprintDatesPosition     = "p1"
@@ -72,9 +77,8 @@ func databaseSprintRollupConfigs(
 	}
 	completed["numberDisplay"], completed["numberDisplayColor"] = "ring", "blue"
 	total["hideInPagePanel"] = true
-	// Each has an icon of its own, not the rollup's: a list and a checklist, as
-	// Notion's Sprints database names them (seen 2026-11-06; a rollup a person
-	// makes keeps the rollup's icon whatever it works out).
+	// Each has an icon of its own, not the rollup's: a list and a checklist (a
+	// rollup a person makes keeps the rollup's icon whatever it works out).
 	total["icon"], completed["icon"] = "list:lightgray", "checklist:lightgray"
 	return total, completed, nil
 }
@@ -139,8 +143,8 @@ func guardLockedDatabaseRollups(app core.App, pageID string, operations []graphO
 }
 
 // A row made in a Sprints database by any means takes the runner. Only the
-// app's "+ 새 스프린트" also names it and makes it a future sprint, as
-// Notion's (seen 2026-11-04): one made through the API or MCP has no status
+// app's "+ 새 스프린트" also names it and makes it a future sprint: one made
+// through the API or MCP has no status
 // rather than the status's default, which would be a second next sprint.
 
 // prepareDatabaseSprintRows lists the rows a change adds to the Sprints
@@ -247,7 +251,7 @@ func markSprintDatabases(app core.App, items []graphReadItem) error {
 	return nil
 }
 
-// A Sprints database's pages lay out as Notion's (seen 2026-11-05) until
+// A Sprints database's pages lay out so until
 // someone lays them out otherwise: its status, dates and completed tasks under
 // the title, its number and task count after them, and its tasks in a
 // relations group ("관계형") of their own. It is the layout such a database has with
@@ -264,7 +268,7 @@ func databaseSprintPageLayout(properties databaseSprintPropertyIDs) databasePage
 	}
 	page := []databasePageLayoutModule{{ID: "properties", Kind: "properties"}}
 	if properties.Tasks != "" {
-		// Its tasks in a relations group of their own after the properties, one line, as Notion's (seen 2026-11-06).
+		// Its tasks in a relations group of their own after the properties, one line.
 		page = append(page, databasePageLayoutModule{ID: "relations", Kind: "relations",
 			Relations: []databasePageLayoutRelation{{PropertyID: properties.Tasks, Display: "minimized"}}})
 	}

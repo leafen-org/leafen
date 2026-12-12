@@ -2,7 +2,7 @@ import { request } from "@/apiTransport";
 import type { KeyRefusal } from "@/lib/keyRefusal";
 import type { Session } from "@/types";
 
-/** How long a new token lasts: the lifetimes Notion offers. */
+/** How long a new token lasts: the lifetimes offered. */
 export const PERSONAL_ACCESS_TOKEN_LIFETIMES = ["7d", "30d", "90d", "180d", "1y"] as const;
 export type PersonalAccessTokenLifetime = typeof PERSONAL_ACCESS_TOKEN_LIFETIMES[number];
 
@@ -62,6 +62,15 @@ export function createPersonalAccessToken(
   return request<{ token: PersonalAccessToken; secret: string }>(
     tokensPath(workspaceId),
     { method: "POST", body: JSON.stringify(input) },
+    session,
+  );
+}
+
+/** Names a token anew; its key and dates stay as they are. */
+export function renamePersonalAccessToken(session: Session, workspaceId: string, tokenId: string, name: string) {
+  return request<PersonalAccessToken>(
+    `${tokensPath(workspaceId)}/${encodeURIComponent(tokenId)}`,
+    { method: "PATCH", body: JSON.stringify({ name }) },
     session,
   );
 }

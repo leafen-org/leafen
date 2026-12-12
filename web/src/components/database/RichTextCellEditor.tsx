@@ -44,8 +44,7 @@ export type RichTextCellHandle = {
   undoTyped(): boolean;
   /**
    * Takes the caret to the field's end at once — Tiptap's focus comes a frame
-   * later, and letters played into the field meanwhile went nowhere
-   * (2026-11-09: "빠른 이름" typed while a database was made kept "른 이름").
+   * later, and letters played into the field meanwhile went nowhere.
    */
   focusEnd(): void;
   /** Chooses all its words, as "이름 바꾸기" does a database's name. */
@@ -109,8 +108,7 @@ export function RichTextCellEditor(props: {
   /**
    * The page whose title it is (a row's, in its table cell or its page's
    * head): what is typed shows wherever the page is named at each key, a
-   * syllable still composing too, as Notion's (the table row under a row's
-   * side peek, seen 2026-11-21 in macOS Chrome with the Korean input method).
+   * syllable still composing too (the table row under a row's side peek).
    */
   names?: string;
   /**
@@ -126,21 +124,19 @@ export function RichTextCellEditor(props: {
   mentionSnapshot?: BlockPickerSnapshot | null;
   /**
    * A comment box's "@": the menu offers its dates, and a bare "@" shows the
-   * row picked in grey after it — its name, or for a reminder what to type —
-   * as Notion's comment box does (seen 2026-10-28; its page body shows none).
+   * row picked in grey after it — its name, or for a reminder what to type.
    */
   commentMention?: boolean;
-  /** A database cell: its "@" reminds, and ":", "[[", "+" and "$$" work as in a line, as Notion's (seen 2026-11-05). */
+  /** A database cell: its "@" reminds, and ":", "[[", "+" and "$$" work as in a line. */
   lineRules?: boolean;
   /**
    * A paste keeps its marks and has its Markdown read, as a comment box's,
-   * though typing takes no line's shortcuts: a database's description, as
-   * Notion's (seen 2026-11-11).
+   * though typing takes no line's shortcuts: a database's description.
    */
   pastedMarks?: boolean;
   /** Files pasted in it go here before any words: true when the owner took them (the engine's `takesFiles`). */
   takesFiles?: (files: File[]) => boolean;
-  /** Typing takes a line's shortcuts within words ("--" "—", "**b**"), its menus none: a database's title, as Notion's (seen 2026-11-11). */
+  /** Typing takes a line's shortcuts within words ("--" "—", "**b**"), its menus none: a database's title. */
   typedRules?: boolean;
   /** A title that takes titles saved elsewhere as they come, merged with the typing here (the engine's `follows`). */
   follows?: boolean;
@@ -159,8 +155,14 @@ export function RichTextCellEditor(props: {
   pageTitle?: { comment(): (() => void) | undefined };
   /** A database's name: a touch screen's tools under its caret are its "@" and the keyboard's alone (NativePhoneToolbar). */
   phoneName?: boolean;
-  /** A table's text cell: on a phone its caret and chosen words take the strip on the keyboard (CellPhoneStrip), not the bar. */
+  /** A text value, a table's or a row page's: on a phone its caret and chosen words take the strip on the keyboard (CellPhoneStrip), not the bar. */
   phoneStrip?: boolean;
+  /**
+   * A row page's text value: on a touch screen wider than a phone's its caret
+   * takes the page's line of tools under it, all but its "@" dimmed
+   * (NativePhoneToolbar); a phone's takes the strip (`phoneStrip`).
+   */
+  touchValue?: boolean;
   /** The owner's own @ menu in place of the page's, as an automation message's (AutomationMentionMenu). */
   renderMentionMenu?: (menu: { anchor: MentionTrigger["anchor"]; query: string; pick(item: MentionItem): void; close(): void }) => ReactNode;
   handleRef?: Ref<RichTextCellHandle>;
@@ -195,10 +197,10 @@ export function RichTextCellEditor(props: {
   const linkWorkspace = fieldPages?.workspaceId ?? productPages?.workspaceId;
   const linkPages = useMemo(() => linkSession && linkWorkspace ? { session: linkSession, workspaceId: linkWorkspace } : undefined,
     [linkSession, linkWorkspace]);
-  // A cell's "@" ends its people with an invite, as a line's: of the typed
-  // name, or "초대" with none typed, which opens the sharing of the page the
-  // cell is on — its database's page, or a row page's own (Notion's, seen 2026-11-09).
-  // A comment's "@" does so for the page it is on, as Notion's (seen 2026-11-11).
+  // A cell's "@" ends its people with an invite, as a line's: of the typed name, or
+  // "초대" with none typed, which opens the sharing of the page the cell is on — its
+  // database's page, or a row page's own. A comment's "@" does so for the page it is
+  // on.
   const invitePage = linkSession ? props.lineRules ? props.inviteOn ?? fieldPages?.pageId
     : props.commentMention ? props.pageId : undefined : undefined;
   const menus = useFieldMenus({ field: () => coreRef.current, core, snapshot: mentionSnapshot, lineRules: props.lineRules,
@@ -214,8 +216,8 @@ export function RichTextCellEditor(props: {
   // formula's are: taken down while still on it, ProseMirror took
   // contenteditable and its other attributes off a shown field, which made
   // the browser work out styles at once (a side peek's title and comment
-  // field as it closed, 13–56 elements 3–9 ms, 2026-11-14, NAS condition,
-  // CPU ×2). Drawn again meanwhile (React's second look in development), the
+  // field as it closed, 13–56 elements 3–9 ms on a slow server at CPU ×2).
+  // Drawn again meanwhile (React's second look in development), the
   // field keeps it.
   const lease = useRef<{ active: boolean; core: RichTextCellEngine } | null>(null);
   const release = (kept: { active: boolean; core: RichTextCellEngine }) => () => {
@@ -231,8 +233,8 @@ export function RichTextCellEditor(props: {
   const fieldAttributes = () => ({ class: `${editorStyles.richMarks} ${latest.current.className ?? ""}`,
     role: "textbox", tabindex: "0", "aria-label": latest.current.ariaLabel,
     "aria-multiline": String(latest.current.multiline === true),
-    // Spelling is marked only while the words are being written: a cell
-    // left keeps its field but shows its words plain, as Notion's (seen 2026-11-06).
+    // Spelling is marked only while the words are being written: a cell left keeps
+    // its field but shows its words plain.
     spellcheck: String(Boolean(coreRef.current?.editor.isFocused)),
     "data-rich-cell-editor": latest.current.multiline ? "multiline" : "single",
     "data-empty": (coreRef.current?.read().some(span => span.text.length) ?? Boolean(latest.current.value)) ? "false" : "true",
@@ -303,9 +305,8 @@ export function RichTextCellEditor(props: {
     // editor is made in the task after the frame it first shows in: made in
     // that frame, setting contenteditable made the browser work out the
     // styles of all the window drawn so far at once — a row page's title and
-    // a text value 16–24 ms each of a table's "새로 만들기" (2026-11-15, NAS
-    // condition, CPU ×2). A press or focus reaching it, or the caret asked
-    // there (liveField), makes it at once.
+    // a text value 16–24 ms each of a table's "새로 만들기". A press or focus
+    // reaching it, or the caret asked there (liveField), makes it at once.
     let added: string[] = [];
     const draw = () => {
       element.classList.remove(...added);
@@ -352,31 +353,29 @@ export function RichTextCellEditor(props: {
   useLayoutEffect(() => { coreRef.current?.redrawCommentPending(); }, [core, pendingKey]);
   const pageTitle = Boolean(props.pageTitle);
   const phoneName = Boolean(props.phoneName) && !pageTitle;
-  // A title's chosen words take no bar, ⌘K still opening its link box, as
-  // Notion's: a table's title cell (seen 2026-11-15 twice and 2026-11-18), a
-  // database's name (seen 2026-11-09) and a row page's title (seen 2026-11-18
-  // in Chrome at 1440, two tabs: a word double-clicked in the side peek's and
-  // in the full page's, and dragged across in the full page's), as the
+  // A title's chosen words take no bar, ⌘K still opening its link box: a
+  // table's title cell, a database's name and a row page's title, as the
   // rename window's title; a text cell's, a value's and a comment's take it.
   // On a touch screen a page title's chosen words take the page's line of
   // tools (PhoneSelectionTools).
   const title = props.titleCell === true || props.holds === "title";
-  const { phone } = useSidebarLayout(true);
+  const { phone, touch } = useSidebarLayout(true);
   const strip = Boolean(props.phoneStrip) && phone;
+  const wideValue = Boolean(props.touchValue) && touch && !phone && !pageTitle && !phoneName;
   useEffect(() => {
     const element = ref.current;
-    if (!core || !element || !(pageTitle || phoneName)) return undefined;
-    return registerPhoneTitleTools(element, phoneName ? { editor: core.editor, name: true, mention: () => menusRef.current.mention(), comment: () => undefined }
-      : { editor: core.editor, mention: () => menusRef.current.mention(), comment: () => latest.current.pageTitle?.comment(), words: cellWords(core) });
-  }, [core, pageTitle, phoneName]);
+    if (!core || !element || !(pageTitle || phoneName || wideValue)) return undefined;
+    const mention = () => menusRef.current.mention();
+    return registerPhoneTitleTools(element, phoneName ? { editor: core.editor, name: true, mention, comment: () => undefined }
+      : wideValue ? { editor: core.editor, value: true, mention, comment: () => undefined }
+      : { editor: core.editor, mention, comment: () => latest.current.pageTitle?.comment(), words: cellWords(core) });
+  }, [core, pageTitle, phoneName, wideValue]);
   useEffect(() => core && !core.editor.isDestroyed ? keepWritingLookWhileCaretStays(core.editor.view.dom) : undefined, [core]);
   // Pressing words a thread was left on while it is being written opens that
-  // thread, as Notion's do: a table's cell, a row page's value and a card's
-  // value box. A press that starts writing it — its caret not in it yet, as
-  // a resting cell, one the pointer woke, or a chosen cell — opens it alone,
-  // the next press on those words the thread (seen 2026-12-07 in Chrome at
-  // 1440, dpr 1, in two tabs: a table grouped and not, pressed at once and
-  // after the pointer rested on it, and a side peek's value).
+  // thread: a table's cell, a row page's value and a card's value box. A
+  // press that starts writing it — its caret not in it yet, as a resting
+  // cell, one the pointer woke, or a chosen cell — opens it alone, the next
+  // press on those words the thread.
   useEffect(() => {
     if (!core || core.editor.isDestroyed) return;
     const dom = core.editor.view.dom;
@@ -400,8 +399,8 @@ export function RichTextCellEditor(props: {
   };
   useImperativeHandle(props.handleRef, () => ({
     // The body's ⌘Z with nothing left undoes the title here at once: put off
-    // to the next frame, the caret let a quick third ⌘Z go to the body and
-    // the title stayed (2026-11-05). A field asleep has nothing typed to undo.
+    // to the next frame, the caret let a quick third ⌘Z go to the body and the
+    // title stayed. A field asleep has nothing typed to undo.
     undoTyped: () => {
       const current = coreRef.current;
       if (!current || current.editor.isDestroyed || !current.editor.can().undo()) return false;

@@ -89,8 +89,9 @@ func duplicateMCPPage(
 	if isDatabaseRowPageRecord(authorization.Page) {
 		return duplicateMCPDatabaseRowPage(ctx, app, authority, pageID, requestID)
 	}
+	// Admitted as the call, so the copy the job makes later names its connection (durable_job_connection.go).
 	admission, err := admitPageDuplicationFrom(
-		app, pageDuplicationFromIntegration, authority.PrincipalID, pageID, pageDuplicationInput{
+		userKeyApp{App: app, ctx: ctx}, pageDuplicationFromIntegration, authority.PrincipalID, pageID, pageDuplicationInput{
 			RequestID: requestID, DestinationParentID: authorization.Page.GetString("parent_id"),
 		},
 	)

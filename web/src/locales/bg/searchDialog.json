@@ -47,7 +47,9 @@
     "remove": "Премахване",
     "clearChosen": "Изчистване",
     "noPages": "Няма резултати",
-    "unchoose": "Премахване на {{name}}"
+    "unchoose": "Премахване на {{name}}",
+    "sheet": "Филтри",
+    "sortBy": "Сортиране по"
   },
   "date": {
     "today": "Днес",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Отваряне в нов раздел",
-    "copyLink": "Копиране на връзката",
     "commandSearch": "Търсене на команди",
     "commandSearchEdit": "Щракнете, за да редактирате прекия път",
     "commandSearchTipHeader": "Търсене навсякъде",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Няма резултати",
-    "inTrash": "Някои резултати може да са в изтритите страници",
+    "inTrash": "Това, което търсите, може да е в изтритите страници.",
     "searchTrash": "Търсене в изтрити страници"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "База данни",
     "databasePage": "База данни"
   },
-  "copiedResultLink": "Връзката към резултата е копирана в клипборда",
-  "newTab": {
-    "placeholder": "Отваряне в нов раздел…",
-    "newPage": "Нова страница",
-    "card": {
-      "badge": "Настройки",
-      "breadcrumb": "Leafen / Създаване на нова страница",
-      "title": "Създаване на нова страница",
-      "description": "Създаване на нова страница в Leafen"
-    }
-  }
+  "moreFiles_one": "и още {{count}}",
+  "moreFiles_other": "и още {{count}}"
 }

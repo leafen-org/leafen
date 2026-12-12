@@ -7,6 +7,7 @@
   "closed": "फॉर्म बंद",
   "choose": "निवडा",
   "copyLink": "फॉर्म लिंक कॉपी करा",
+  "embedForm": "हा फॉर्म एम्बेड करा",
   "copyLinkFailed": "फॉर्म लिंक कॉपी करता आली नाही",
   "description": "वर्णन",
   "duplicateQuestion": "प्रश्न डुप्लिकेट करा",
@@ -67,7 +68,8 @@
   "questionType": "प्रश्नाचा प्रकार",
   "linkedProperty": "लिंक केलेला गुणधर्म पहा",
   "shareForm": "फॉर्म शेअर करा",
-  "noticeWeb": "लिंक असलेले कोणीही हा फॉर्म भरू शकतात.",
+  "noticeWeb": "हा फॉर्म सार्वजनिक आहे, म्हणून त्याची लिंक असलेला कोणीही उत्तर देऊ शकतो.",
+  "publicFormCaution": "पासवर्ड किंवा तुम्ही गुप्त ठेवलेली इतर कोणतीही माहिती या फॉर्ममध्ये टाकू नका.",
   "noticeWorkspace": "फक्त या वर्कस्पेसचे सदस्य हा फॉर्म भरू शकतात.",
   "noticeWorkspaceNamed": "हा फॉर्म केवळ {{workspace}} मधील सदस्यांसाठी उघडा आहे.",
   "noticeClosed": "हा फॉर्म बंद आहे आणि नवीन प्रतिसाद घेत नाही.",
@@ -118,6 +120,7 @@
   "responseCopy": "मला ईमेलवर कॉपी पाठवा",
   "responseCopyPhone": "कॉपी पाठवा",
   "responseCopySent": "तुमच्या ईमेलवर कॉपी पाठवली आहे",
+  "responseCopySentTo": "{{address}} वर एक प्रत पाठवली गेली आहे.",
   "responseCopyFailed": "कॉपी पाठवता आली नाही. थोड्या वेळाने पुन्हा प्रयत्न करा.",
   "buttonColorDefault": "डीफॉल्ट",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "लाल"
   },
   "optionName": "पर्यायाचे नाव",
+  "dragOption": "{{name}} हलवण्यासाठी ड्रॅग करा",
   "removeOption": "पर्याय हटवा",
   "optionNameNoComma": "पर्यायाच्या नावात स्वल्पविराम असू शकत नाही.",
   "addOption": "पर्याय जोडा",

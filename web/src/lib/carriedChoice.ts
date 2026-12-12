@@ -2,13 +2,12 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { lineRowId } from "@/components/database/viewGroupLines";
 
 /**
- * The items a drag carries wear no chosen look while they go, as Notion's
- * database views (seen 2026-11-24 in Chrome at 1685, dpr 1, a synthetic
- * database: chosen rows of a table, a list and a timeline's table and chosen
- * cards of a gallery and a board dragged by one of them — the blue of their
- * choice went from the items left in place, from a timeline row's bar too,
- * and the see-through copies going with the pointer had none); let go, they
- * are chosen again where they land.
+ * The items a drag carries wear no chosen look while they go, in every
+ * database view (chosen rows of a table, a list and a timeline's table and
+ * chosen cards of a gallery and a board dragged by one of them — the blue of
+ * their choice goes from the items left in place, from a timeline row's bar
+ * too, and the see-through copies going with the pointer have none), so the
+ * drag reads as the move; let go, they are chosen again where they land.
  *
  * A drag of chosen items says which it carries here as it starts and lets
  * them go as it ends (useDragReorder's `carry`, a board's cards); what draws
@@ -33,11 +32,11 @@ const subscribe = (listener: () => void) => {
 
 /**
  * A drag of a view's items given up with Escape puts them back and lets the
- * view's chosen items go, as Notion's views do (seen 2026-11-24 in Chrome at
- * 1685, dpr 1, a synthetic database: a table's, a list's and a board's
- * chosen rows and cards dragged, and a timeline's bars moved alone or chosen,
- * stretched, or carried by its table's ⠿ — after Escape the items were where
- * they had been, the copies gone and none chosen). A timeline's bar drag says
+ * view's chosen items go, as Escape gives up what it ends (a table's, a
+ * list's and a board's chosen rows and cards dragged, and a timeline's bars
+ * moved alone or chosen, stretched, or carried by its table's ⠿ — after
+ * Escape the items are where they had been, the copies gone and none
+ * chosen). A timeline's bar drag says
  * so outright (letGoChosen); a drag of rows or cards (dragReorderPointer,
  * pointerDrag) only while it carries a view's items, so a menu's rows put
  * back keep the menu and what it was opened on (letGoCarried). The views'

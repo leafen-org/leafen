@@ -12,8 +12,7 @@ import styles from "./LibraryPanel.module.css";
 import { escapeLayerOver } from "@/lib/overlayLayer";
 
 /**
- * The library's view settings, as Notion's "설정" opens them (seen
- * 2026-10-02 and 11-14): a 290px panel at the table's right, "설정 보기"
+ * The library's view settings: a 290px panel at the table's right, "설정 보기"
  * with the rows the view has (librarySettingsItems). "속성 표시 여부" and
  * the count shown lists the columns shown in the table ("표에 표시하기",
  * with "모두 숨기기") and those hidden from it ("표에서 숨기기", with "모두

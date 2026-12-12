@@ -76,6 +76,11 @@ func workspaceImportArchiveAfterApply(
 			if err := saveNotionYgoDocuments(txApp, job.Owner, documents); err != nil {
 				return err
 			}
+			// The names its mentions carry of people kept by name
+			// (workspace_import_archive_kept_names.go).
+			if err := keepWorkspaceImportArchiveMentionedNames(txApp, job.WorkspaceID, deltas); err != nil {
+				return err
+			}
 		}
 		for _, item := range items {
 			if item.PropertyDeletedAt != nil && item.Operation != nil && item.Operation.Property != nil {

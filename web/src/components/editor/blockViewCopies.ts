@@ -6,9 +6,9 @@ import { newId } from "@/lib/ids";
  * their container — go with its copy as copies of their own, the copy showing
  * the copy of the tab its block names: a linked database duplicated, ⌥-dragged
  * or copied and pasted is a linked view of the same source with the same tabs
- * and settings, as Notion's (seen 2026-11-25 in two tabs: ⌘D, ⌘⇧D, "복제 ›"
- * and a paste on its page and on another all made one, its rows shown, its
- * first tab open though the original showed another). Without them the copy
+ * and settings (⌘D, ⌘⇧D, "복제 ›" and a paste on its page and on another all
+ * make one, its rows shown, its first tab open though the original showed
+ * another). Without them the copy
  * named its original's view, which the server refuses as another block's.
  */
 function copyViews(views: readonly GraphView[], copyId: string) {
@@ -34,8 +34,7 @@ const upsertViews = (views: readonly GraphView[]) => views.map((view) => ({ kind
  * (deleteOrphanedLinkedDatabaseViews): a linked database removed takes its
  * tabs with it, and whatever brings the block back — ⌘Z of its removal, ⌘⇧Z
  * of its making (editorHistoryModel.ts) — makes them again with it, the same
- * tabs with their filters and sorts, as Notion's ⌘Z brings a removed linked
- * view back (seen 2026-11-25). Without them its return named a view the
+ * tabs with their filters and sorts. Without them its return named a view the
  * server no longer had, and the server refused it.
  */
 export function ownViewsOf(graph: ContentGraph, blockIds: ReadonlySet<string>) {

@@ -111,6 +111,14 @@ export interface RecordCacheMutationOrchestrator {
     records: readonly RecordCacheProjectionRecord<V>[],
     options?: RecordCacheMutationOptions,
   ): Promise<void>;
+  /** replaceTable, then `after` in the same task: the bookkeeping both read is read once. */
+  replaceTableThen<V>(
+    userId: string,
+    table: string,
+    records: readonly RecordCacheProjectionRecord<V>[],
+    after: (runtime: RecordCacheBrowserRuntime) => Promise<void>,
+    options?: RecordCacheMutationOptions,
+  ): Promise<void>;
   setMeta(
     userId: string,
     key: string,
@@ -350,6 +358,14 @@ export function createRecordCacheMutationOrchestrator(
         (runtime) => replaceAccounted(runtime, table, bounded),
         mutationOptions,
       );
+    },
+
+    replaceTableThen(userId, table, records, after, mutationOptions) {
+      const bounded = boundedArray(records, "replacement table");
+      return enqueue(userId, [table], async (runtime) => {
+        await replaceAccounted(runtime, table, bounded);
+        await after(runtime);
+      }, mutationOptions);
     },
 
     setMeta(userId, key, value, mutationOptions) {

@@ -31,8 +31,8 @@ async function shrinkPhoto(file: File): Promise<Blob> {
 
 /**
  * Where a person picks their picture: a line icon, a photo they upload or
- * the first letter of their name, which a person without a photo shows, as
- * in Notion. Removing a photo goes back to the first letter.
+ * the first letter of their name, which a person without a photo shows.
+ * Removing a photo goes back to the first letter.
  */
 export function AccountAvatarPicker({ session, avatar, onPick, onClose, returnFocusRef, uploadFirst = false }: {
   session: Session;

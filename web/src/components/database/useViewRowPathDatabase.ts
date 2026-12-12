@@ -7,13 +7,13 @@ import type { TextSpan } from "@/lib/types";
 import type { RowPathDatabase } from "./RowPagePath";
 
 /**
- * The inline database a view's pages name in their path, as Notion's: the
- * database the view is, by its name, while it holds its one source; while it
- * holds several, its own name or its sources' with the page's source under it;
- * and a linked view's, the database it shows the source from, as the
- * workspace's list names it, none while that list doesn't hold it — as the
- * path of a page made from it names it (rowPathDatabaseHere.ts). None for a
- * database open as its own page, or one that can't be opened alone.
+ * The inline database a view's pages name in their path: the database the view
+ * is, by its name, while it holds its one source; while it holds several, its
+ * own name or its sources' with the page's source under it; and a linked
+ * view's, the database it shows the source from, as the workspace's list names
+ * it, none while that list doesn't hold it — as the path of a page made from
+ * it names it (rowPathDatabaseHere.ts). None for a database open as its own
+ * page, or one that can't be opened alone.
  */
 export function useViewRowPathDatabase({ block, source, dataSources, views, pageId, displayTitle, ownPage, href }: {
   block: GraphBlock;

@@ -5,9 +5,11 @@ export function upsertBootstrapPage(current: Bootstrap, incoming: Page): Bootstr
   // A page's own answers don't say whether its body holds anything, so the
   // known answer stays; a page arriving under a parent is a block in the
   // parent's body, which then holds something.
-  const page = incoming.hasContent === undefined && previous?.hasContent !== undefined
+  const known = incoming.hasContent === undefined && previous?.hasContent !== undefined
     ? { ...incoming, hasContent: previous.hasContent }
     : incoming;
+  // Nor do they name the site it is published as, which the page list said (PublishedSiteBanner).
+  const page = known.sitePath === undefined && previous?.sitePath !== undefined ? { ...known, sitePath: previous.sitePath } : known;
   const newParentId = page.parentId && page.parentId !== previous?.parentId && !page.inTrash ? page.parentId : null;
   const removesWikiRoot = Boolean(
     previous?.isWiki

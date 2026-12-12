@@ -1,10 +1,10 @@
 /* A page section's line and what it brings out at its start under the
-   pointer, as Notion's (seen 2026-11-15 at 1440, dark): "+" in a 24px box
-   44px before the line, its 16px mark in the secondary icon grey, round 6;
-   ⠿ in a 22×24 box right before the line, its 14px mark in the tertiary
-   grey; both 4px down the 32px line and out of its flow, so the page's icon
-   stays 6px in. The handle's rules are doubled to stand over the ones that
-   put it in the line's flow (DatabaseRelationCells.module.css). */
+   pointer: "+" in a 24px box 44px before the line, its 16px mark in the
+   secondary icon grey, round 6; ⠿ in a 22×24 box right before the line, its
+   14px mark in the tertiary grey; both 4px down the 32px line and out of
+   its flow, so the page's icon stays 6px in. The handle's rules are doubled
+   to stand over the ones that put it in the line's flow
+   (DatabaseRelationCells.module.css). */
 .line { position: relative; }
 
 .add,

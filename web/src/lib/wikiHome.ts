@@ -1,16 +1,16 @@
 import type { GraphBlock, GraphView } from "@/contentGraph";
 
 /**
- * A wiki's Home is one of its views as Notion's is (seen 2026-11-11): the
+ * A wiki's Home is one of its views: the
  * address names it with `v=` as it names a view, and it is the view a person
  * last chose there, kept as a view's choice is (databaseViewChoice).
  */
 export const WIKI_HOME_VIEW_ID = "home";
 
 /**
- * Home's own name and its place among the wiki's views, which Notion keeps
- * for everyone as it keeps a view's (seen 2026-11-11: renaming Home and
- * dragging it below "모든 페이지" were saved to the wiki); here on the
+ * Home's own name and its place among the wiki's views, kept for everyone as
+ * a view's are (renaming Home and dragging it below "모든 페이지" are saved
+ * to the wiki); here on the
  * wiki's database block. Empty, Home has no name of its own and stands first.
  */
 export type WikiHome = { name: string; position: string };

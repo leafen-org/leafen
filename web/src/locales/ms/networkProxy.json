@@ -29,6 +29,7 @@
   "saved": "Proksi telah disimpan dan sedang digunakan.",
   "loading": "Memuatkan proksi rangkaian…",
   "managedByApp": "Pelayan ini ialah pelayan aplikasi desktop itu sendiri: proksinya ditetapkan dalam tetapan aplikasi, Akaun pelayan → Proksi rangkaian.",
+  "phoneServer": "Pelayan ini ialah Leafen dalam telefon ini: ia menyambung keluar secara terus, tanpa proksi.",
   "readFailed": "Proksi rangkaian tidak dapat dibaca",
   "saveFailed": "Proksi rangkaian tidak dapat disimpan"
 }

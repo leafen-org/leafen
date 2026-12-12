@@ -48,32 +48,22 @@ func assertNoLegalHoldOnDatabasePages(app core.App, workspaceID, organizationID,
 }
 
 // databasePagesKeptByLegalHold names those of the database pages that go
-// with the page an active legal hold may keep, with their owners as
-// custodians; none while no hold is active in the workspace's organization.
+// with the page an active legal hold may keep; none while no hold is active
+// in the workspace's organization.
 func databasePagesKeptByLegalHold(app core.App, workspaceID, pageID string) (legalHoldDeletionTarget, error) {
 	target := legalHoldDeletionTarget{WorkspaceID: workspaceID}
 	if active, err := workspaceLegalHoldActive(app, workspaceID); err != nil || !active {
 		return target, err
 	}
-	// Each with its owner, for a hold on its owner as custodian to keep it.
-	held := []struct {
-		ID    string `db:"id"`
-		Owner string `db:"owner"`
-	}{}
+	held := []string{}
 	if err := app.DB().NewQuery(pagePermanentDeleteDatabasePagesSQL() + `
-		SELECT [[database_pages]].[[id]], COALESCE([[page]].[[owner]], '') AS [[owner]] FROM [[database_pages]]
-		LEFT JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[database_pages]].[[id]]
+		SELECT [[database_pages]].[[id]] FROM [[database_pages]]
 		WHERE ` + legalHoldRetainsPageSQL("[[database_pages]].[[id]]", "{:workspaceId}") + `
 		ORDER BY [[database_pages]].[[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{"parentId": pageID, "workspaceId": workspaceID, "limit": pageTreeLegalHoldScan}).All(&held); err != nil {
+	`).Bind(dbx.Params{"parentId": pageID, "workspaceId": workspaceID, "limit": pageTreeLegalHoldScan}).Column(&held); err != nil {
 		return target, err
 	}
-	for _, page := range held {
-		target.PageIDs = append(target.PageIDs, page.ID)
-		if page.Owner != "" {
-			target.CustodianUserIDs = append(target.CustodianUserIDs, page.Owner)
-		}
-	}
+	target.PageIDs = held
 	return target, nil
 }
 

@@ -13,15 +13,14 @@ const sameSort = (left: LibrarySort | null | undefined, right: LibrarySort) =>
 
 /**
  * A library view's settings, the private and the shared pages' sort one
- * setting with the sidebar's section of the same pages, as Notion's (seen
- * 2026-11-16 at 1440, each way twice): the section's "정렬 · 수동" leaves the
+ * setting with the sidebar's section of the same pages: the section's "정렬 · 수동" leaves the
  * view unsorted and its "최종 편집 일시" sorts it by last edit, newest first,
  * while the view has no sort of its own; one of its own (by name, say)
  * stays whatever the section is set to and doesn't change the section, and
  * taken off, the view follows the section again. The view's "수동으로 전환"
  * turns the section to "수동" (`setManual`). Here the view's sort by last edit
  * alone is the section's "최종 편집 일시" and taking it off its "수동"
- * (Notion's private view shows that sort with no pill to take off). The
+ * (the private view shows that sort with no pill to take off). The
  * section is the home tab's. A private view put by hand before the two were
  * one (its sort taken off, kept in this browser) moves to the section once.
  */

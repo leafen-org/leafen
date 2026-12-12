@@ -23,6 +23,7 @@
   "cancel": "Batalkan",
   "export": "Ekspor",
   "exporting": "Mengekspor...",
+  "toldWhenEnded": "Kami juga akan mengirim tautan unduhan ke kotak masuk Anda.",
   "exported": "Ekspor diunduh",
   "printing": "Dialog cetak dibuka",
   "failed": "Tidak dapat mengekspor halaman ini. Coba lagi.",
@@ -32,6 +33,7 @@
     "busy": "Server sedang sibuk dengan pekerjaan lain, sehingga halaman tidak diekspor. Coba lagi sebentar lagi.",
     "permission": "Anda tidak memiliki akses untuk mengekspor halaman ini atau halaman di dalamnya.",
     "save": "File sudah dibuat, tetapi browser ini tidak dapat menyimpannya. Periksa ruang penyimpanan yang tersedia dan coba lagi.",
+    "saveApp": "File sudah dibuat, tetapi tidak dapat disimpan di perangkat ini. Periksa ruang kosongnya dan coba lagi.",
     "reference": "Referensi kesalahan: {{reference}}"
   },
   "linkOutside": "Database tertaut atau relasi di halaman ini mengarah ke database di luarnya, sehingga halaman ini tidak dapat diekspor sebagai arsip Leafen sendiri. Gunakan Ekspor arsip ruang kerja untuk menyertakannya bersama sumbernya.",

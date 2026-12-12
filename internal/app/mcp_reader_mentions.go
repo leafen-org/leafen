@@ -21,8 +21,8 @@ import (
 // either closed — there, not the reader's to open — or missing: nothing
 // answers to its ID (a page deleted for good, an ID an import or an API
 // wrote). How an unnamed mention reads is decided here (unnamedMentionWords):
-//   - on a person's screen, in marks the app draws as Notion draws such a
-//     mention (seen 2026-11-09): a closed one an eye crossed out and
+//   - on a person's screen, in marks the app draws for such a mention: a
+//     closed one an eye crossed out and
 //     "사용 권한 없음", a missing one a page and "찾을 수 없음", each in its
 //     own formatting (collaboration_reader_mentions.go);
 //   - through the Public API or MCP, "Untitled", as Notion's API gives an

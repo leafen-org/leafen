@@ -1,9 +1,9 @@
 
-/* File: one line of its icon, name and size, as Notion's (seen 2026-10-04:
-   "evidence.txt 67 B"), with a hover background and its actions. Since
-   2026-10-31 a 28px row across the block, 6px in a 40px block: a 22px icon,
-   4px, the name at 16/24, 6px, the size at 12/16; a reader's or a phone's
-   actions at the row's right end, where Notion's own hover button is. */
+/* File: one line of its icon, name and size ("evidence.txt 67 B"), with a
+   hover background and its actions: a 28px row across the block, 6px in a
+   40px block: a 22px icon, 4px, the name at 16/24, 6px, the size at 12/16;
+   a reader's or a phone's actions at the row's right end, where a hover
+   button would stand. */
 .fileBlock {
   width: 100%;
   margin: 1px 0;
@@ -20,7 +20,7 @@
 }
 .fileCard:hover { background: var(--bg-hover); }
 /* Its 22px mark stands in a 21.6px box, spilling over it evenly, so the name
-   starts 33.6px into the block, as Notion's (measured 2026-11-08). */
+   starts 33.6px into the block. */
 .fileIcon {
   display: inline-flex;
   align-items: center;
@@ -30,13 +30,13 @@
   height: 22px;
   color: var(--text-default);
 }
-/* A document's row colors its mark by format, as Notion's (seen 2026-11-05). */
+/* A document's row colors its mark by format. */
 .fileIcon[data-kind="docx"] { color: var(--file-kind-word); }
 .fileIcon[data-kind="xlsx"] { color: var(--file-kind-sheet); }
 .fileIcon[data-kind="pptx"] { color: var(--file-kind-slides); }
 .fileIcon[data-kind="pdf"] { color: var(--file-kind-pdf); }
 .fileIcon[data-kind="hwp"], .fileIcon[data-kind="hwpx"] { color: var(--file-kind-hwp); }
-/* A code file's "</>" is purple and a CSV file's table green, as Notion's (seen 2026-11-12, dark). */
+/* A code file's "</>" is purple and a CSV file's table green. */
 .fileIcon[data-kind="code"] { color: var(--c-purple); }
 .fileIcon[data-kind="table"] { color: var(--file-kind-sheet); }
 .fileInfo {
@@ -52,7 +52,7 @@
   cursor: pointer;
 }
 button.fileInfo:focus-visible { outline: none; box-shadow: none; }
-/* The keyboard's ring goes round the whole row, its mark too, as Notion's does when its preview closes by Escape (2026-11-07, 2026-11-15) — WebKit's too, where the focus given back takes the keys' own mark (data-key-focus), which every :focus-visible rule takes too (postcss.config.mjs). The name's own box spread over the row draws it: asked of the row with :has(), the mark there, which moves with every focus the keys lead anywhere, had Chrome work out every :has() over each focus again (2026-11-15: 2.5 ms a focus move in a table inside a toggle, 0.4 so). */
+/* The keyboard's ring goes round the whole row, its mark too, as when its preview closes by Escape — WebKit's too, where the focus given back takes the keys' own mark (data-key-focus), which every :focus-visible rule takes too (postcss.config.mjs). The name's own box spread over the row draws it: asked of the row with :has(), the mark there, which moves with every focus the keys lead anywhere, had Chrome work out every :has() over each focus again (2026-11-15: 2.5 ms a focus move in a table inside a toggle, 0.4 so). */
 button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0; border-radius: 4px; box-shadow: var(--keyboard-focus-ring); pointer-events: none; }
 .fileName,
 .fileMeta {
@@ -101,13 +101,13 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   color: var(--text-secondary);
   font-size: 12px;
 }
-/* An editor's hovered row shows its background alone, as Notion's (seen
-   2026-11-01; its "AI에게 질문하기" is left out): replacing,
-   opening and downloading are the block menu's — a signed-in reader's on a
-   computer too (fileActionsInMenu). A touch screen's row shows
+/* An editor's hovered row shows its background alone (no AI question
+   button): replacing,
+   opening and downloading are the block menu's — any signed-in reader's
+   too, whose press on the row opens the file (fileActionsInMenu). A touch screen's row shows
    none either, a phone's too: a long press opens the block's menu
-   (useBlockLongPress), as Notion's iPhone and iPad (seen 2026-11-13: the
-   row its 40px, "바꾸기" and "다운로드" in the "작업" sheet). */
+   (useBlockLongPress), on a phone and a tablet alike (the row its 40px,
+   "바꾸기" and "다운로드" in the "작업" sheet). */
 .fileActions [data-editor-file-action] {
   display: none;
 }
@@ -116,7 +116,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 }
 /* On a phone the name comes first and a reader's download takes a line of
    its own under it: beside it it left a name too short to tell files apart
-   (seen in iOS Safari, 2026-11-05). */
+   (in iOS Safari). */
 :global([data-phone="true"]) .fileCard:has(> .fileActions > :not([data-editor-file-action])) {
   flex-wrap: wrap;
 }
@@ -129,9 +129,9 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   padding-inline-start: 26px;
 }
 /* A touch screen's row, a phone's or wider, draws its mark at 26px in its
-   21.6 × 24 box, the name on a 22px line and the size at 14/20, as Notion's
-   iPhone and iPad (measured 2026-11-13 at 402 and 834: a 28px row in a 40px
-   block, the size 6px after the name); the finger held on it opens the
+   21.6 × 24 box, the name on a 22px line and the size at 14/20 (at 402 and
+   834: a 28px row in a 40px block, the size 6px after the name); the finger
+   held on it opens the
    block's menu, not the system's own for its link or words. */
 :global([data-touch="true"]) .fileCard {
   -webkit-touch-callout: none;
@@ -162,10 +162,10 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   outline: none;
 }
 
-/* PDF, as Notion's (seen 2026-10-31): a grey box 8px into its block that
-   scrolls its pages (PdfPages), 8px from its top and apart, white, 16px from
-   its sides; 320px high until resized, linked 2px in each side and uploaded
-   8px (measured 2026-11-01: 704×320 and 692×320 in 336px blocks). */
+/* PDF: a grey box 8px into its block that scrolls its pages (PdfPages), 8px
+   from its top and apart, white, 16px from its sides; 320px high until
+   resized, linked 2px in each side and uploaded 8px (704×320 and 692×320 in
+   336px blocks). */
 .pdfBlock {
   width: 100%;
   margin: 3px 0;
@@ -174,27 +174,26 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   position: relative;
   margin: 0 2px;
   overflow: hidden;
-  /* Square, as Notion's viewer clips (measured 2026-11-01). */
+  /* Square, as the viewer clips. */
   border-radius: 0;
   background: rgb(226, 226, 226);
 }
 .pdfBlock[data-file-source="managed"]:not([data-upload-box="column"]) .pdfFrame {
   margin: 0 8px;
 }
-/* An uploaded PDF in the middle of its column keeps Notion's 708px box as an
+/* An uploaded PDF in the middle of its column keeps a 708px box as an
    uploaded video's (EditorMediaBlocks .videoBlock): no wider than the page,
-   past the column in a narrower window (seen 2026-11-14 at 768: 708 over a
-   545 column, in its middle). One the block API made spans the column as a
-   linked one (seen 2026-11-15 at 1440: 704). */
+   past the column in a narrower window (at 768: 708 over a 545 column, in
+   its middle). One the block API made spans the column as a linked one (at
+   1440: 704). */
 .pdfBlock[data-upload-box="page"] {
   width: min(708px, var(--page-room, 100%));
   margin-inline: calc((100% - min(708px, var(--page-room, 100%))) / 2);
 }
 /* A phone's PDF is its file's row (PdfBlock's PhonePdfRow), in a 40px box
    where a linked PDF's viewer stands, uploaded or linked: 2px in from the
-   block's place and its row 6px in from that, as Notion's iPhone (measured
-   2026-11-13 at 402: the box 26–376 and 7.6px down a 56px block, the row
-   32–370). */
+   block's place and its row 6px in from that (at 402: the box 26–376 and
+   7.6px down a 56px block, the row 32–370). */
 .pdfRow {
   margin: 0 2px;
   padding: 6px;
@@ -203,8 +202,8 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   background: var(--bg-soft);
 }
 /* The box reaches 16px past the frame, which hides its scrollbar there, so
-   each page's white runs to 16px from the frame's side, as Notion's
-   (measured 2026-11-05: frame 692, box 708, white 661, picture 645). */
+   each page's white runs to 16px from the frame's side (frame 692, box 708,
+   white 661, picture 645). */
 .pdfPages {
   display: flex;
   flex-direction: column;
@@ -216,17 +215,16 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   overflow-y: auto;
 }
 /* A linked PDF's box is the frame itself, its scrollbar showing inside, so
-   the white is the page's own width, as Notion's (measured 2026-11-06:
-   frame 704, box 704, white and picture 657; uploaded 692, 708, 661, 645),
-   and so is one the block API made across its column (seen 2026-11-29:
-   box 704, white 657). */
+   the white is the page's own width (frame 704, box 704, white and picture
+   657; uploaded 692, 708, 661, 645), and so is one the block API made
+   across its column (box 704, white 657). */
 .pdfBlock:not([data-file-source="managed"]) .pdfPages,
 .pdfBlock[data-upload-box="column"] .pdfPages {
   width: 100%;
 }
 /* An embed's PDF is the block's viewer in the embed's frame (PdfEmbed), on
    the block's grey, as high as the frame: across its column its scrollbar
-   inside, and in a width of its own past it, hidden (seen 2026-11-29 at
+   inside, and in a width of its own past it, hidden (at
    1440: a 704 frame, box 704, white 657; the API's 400 box, a 384 frame,
    box 400, white 353; on an iPhone the same, the box 16 past its frame). */
 .webEmbedFrame.pdfEmbedFrame {
@@ -255,15 +253,16 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 }
 /* A touch screen wider than a phone's draws an upload's frame as a link's,
    8px in from each side of its block, its box the frame itself (the
-   scrollbar lies over the pages there) and 500px high until resized, as
-   Notion's iPad (measured 2026-11-13 in iPad Safari at 834: both frames
-   326 in a 342 block, 500 high in a 516 block, the pages 16px in). */
+   scrollbar lies over the pages there; at 834 both frames 326 in a 342
+   block, the pages 16px in), and as high as a desktop's until resized: the
+   editor keeps 320 with a PDF it is given and draws it so on a tablet too
+   (block_height 320, upright and on its side); only a block that has no
+   height (one the block API made) is 500 there, as on a desktop. */
 :global([data-touch="true"]) .pdfBlock[data-file-source="managed"] .pdfFrame {
   margin: 0 2px;
 }
 :global([data-touch="true"]) .pdfPages {
   width: 100%;
-  height: 500px;
 }
 .pdfPage {
   position: relative;
@@ -279,7 +278,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 .pdfBlock[data-resizing] .pdfPage canvas {
   max-width: 100%;
 }
-/* Notion's corner handles (seen 2026-10-31): 20px in each lower corner of
+/* Corner handles: 20px in each lower corner of
    the box, a rounded mark that shows while the pointer is on the block. */
 .cornerHandle {
   position: absolute;
@@ -337,39 +336,6 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 .pdfBlock[data-resizing] .cornerHandle {
   opacity: 1;
 }
-/* pdf.js's text layer (its pdf_viewer.css): the page's words, unseen, over
-   the drawing for choosing and copying. */
-.pdfTextLayer {
-  position: absolute;
-  top: 0;
-  inset-inline-start: 0;
-  overflow: clip;
-  line-height: 1;
-  text-align: initial;
-  transform-origin: 0 0;
-  --min-font-size: 1;
-  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
-  --min-font-size-inv: calc(1 / var(--min-font-size));
-}
-.pdfTextLayer :is(span, br) {
-  position: absolute;
-  color: transparent;
-  white-space: pre;
-  cursor: text;
-  transform-origin: 0% 0%;
-  user-select: text;
-}
-.pdfTextLayer > :not(:global(.markedContent)),
-.pdfTextLayer :global(.markedContent) span:not(:global(.markedContent)) {
-  --font-height: 0;
-  --scale-x: 1;
-  --rotate: 0deg;
-  font-size: calc(var(--text-scale-factor) * var(--font-height));
-  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
-}
-.pdfTextLayer :global(.markedContent) {
-  display: contents;
-}
 .pdfActions {
   position: absolute;
   top: 8px;
@@ -393,7 +359,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   color: var(--text-default);
   font-size: 12px;
 }
-/* A PDF that did not draw: its words at the top left of the box, as Notion's pdf.js line (16px, 2026-11-06). */
+/* A PDF that did not draw: its words at the top left of the box (16px). */
 .pdfBroken {
   margin: 0;
   padding: 2px 0;
@@ -402,8 +368,7 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   line-height: 24px;
 }
 /* A PDF it can't draw keeps the viewer's 500px box with its line at the
-   top left, 16 in and 11 down, as Notion's (seen 2026-11-08: "Failed to
-   load PDF file." there; Leafen's own words and "원본 열기"). */
+   top left, 16 in and 11 down, in Leafen's own words with "원본 열기". */
 .pdfUnavailable {
   display: flex;
   flex-direction: column;
@@ -434,11 +399,10 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
   }
 }
 
-/* Table of contents: as Notion's (measured 2026-10-31 at 1280px), one 30.2px
-   row a heading across the column 8px in from each side, its words 14px on
-   1.3 2px in, in the gray text color over a 1px line only as wide as they
-   are; hovering tints the row; each level 24px further; none marked as where
-   the reader is. */
+/* Table of contents (at 1280px): one 30.2px row a heading across the column
+   8px in from each side, its words 14px on 1.3 2px in, in the gray text
+   color over a 1px line only as wide as they are; hovering tints the row;
+   each level 24px further; none marked as where the reader is. */
 .toc {
   display: flex;
   flex-direction: column;
@@ -483,8 +447,8 @@ button.fileInfo:focus-visible::after { content: ""; position: absolute; inset: 0
 .tocItem[data-level="4"] {
   padding-inline-start: 74px;
 }
-/* A contents block with no heading yet is one 40px line, as Notion's (seen
-   2026-10-30): its words 14px on 1.3, 3px 2px in, 8px from the block's edges. */
+/* A contents block with no heading yet is one 40px line: its words 14px on
+   1.3, 3px 2px in, 8px from the block's edges. */
 .tocEmpty {
   padding: 3px 2px;
   color: var(--text-tertiary);

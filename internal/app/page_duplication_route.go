@@ -65,17 +65,17 @@ func startPageDuplication(event *core.RequestEvent) error {
 	input.DestinationParentID = strings.TrimSpace(input.DestinationParentID)
 	input.Title = strings.TrimSpace(input.Title)
 	input.DestinationTeamspaceID = strings.TrimSpace(input.DestinationTeamspaceID)
-	// A copy to the person's private pages goes to their top, in this workspace.
-	if input.ToPrivatePages && (input.DestinationParentID != "" || input.DestinationTeamspaceID != "" ||
-		input.DestinationWorkspaceID != "") {
-		return pageDuplicationError(event, errPageDuplicationInvalid, "validate")
+	// A copy to the person's private pages goes to their top, in the
+	// workspace it names or the page's own.
+	if err := pageDuplicationPrivateIn(event.App, sourcePageID, &input); err != nil {
+		return pageDuplicationError(event, err, "source-read")
 	}
-	if sourcePageID == "" || input.RequestID == "" ||
-		len([]rune(input.RequestID)) > maxPageDuplicationRequestIDRunes ||
-		len(input.DestinationParentID) > maxWorkspacePermissionIdentifierLength ||
-		len(input.DestinationTeamspaceID) > maxWorkspacePermissionIdentifierLength ||
-		len([]rune(input.Title)) > maxGraphTitleRunes {
-		return pageDuplicationError(event, errPageDuplicationInvalid, "validate")
+	// Every field at fault named at once (pageDuplicationInputRefusal).
+	if refusal := pageDuplicationInputRefusal(input); refusal != nil || sourcePageID == "" || input.RequestID == "" {
+		if refusal == nil {
+			refusal = errPageDuplicationInvalid
+		}
+		return pageDuplicationError(event, refusal, "validate")
 	}
 
 	admission, err := admitPageDuplication(event.App, user.Id, sourcePageID, input)
@@ -168,8 +168,8 @@ func pageDuplicationError(event *core.RequestEvent, err error, stage string) err
 }
 
 // besideItsSource says whether a copy that names no place goes beside its
-// page, in the same parent, as Notion's duplicate does — its menu's and its
-// MCP's notion-duplicate-page, which takes no place (2026-11-16: a copy asked
+// page, in the same parent — the menu's duplicate and MCP's
+// notion-duplicate-page, which takes no place (2026-11-16: a copy asked
 // for with no destinationParentId went to the top of the workspace). The app
 // names the parent it copies into, its source's for a duplicate.
 func besideItsSource(body []byte, input pageDuplicationInput) bool {

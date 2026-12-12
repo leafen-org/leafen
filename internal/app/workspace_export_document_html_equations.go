@@ -8,12 +8,10 @@ import (
 	"sync"
 )
 
-// An HTML export's equations as Notion's HTML export names them (seen
-// 2026-11-14): a block equation a figure of the "equation" class holding its
-// TeX in data-notion-equation, an inline one a span holding it in
-// data-notion-inline-equation. Notion writes KaTeX's drawing of each into the
-// file (its HTML only, no MathML) and loads KaTeX's style from a CDN; Leafen
-// has no script engine to draw them while it writes, so it writes the TeX and
+// An HTML export's equations: a block equation a figure of the "equation"
+// class holding its TeX in data-notion-equation, an inline one a span
+// holding it in data-notion-inline-equation. Leafen has no script engine to
+// draw them while it writes, so it writes the TeX and
 // carries the web app's own KaTeX in the export (exportkatex, a copy of the
 // web app's made by scripts/generate-export-katex.mjs), which draws them when the file is
 // opened, with no request outside the export. Where scripts don't
@@ -84,7 +82,7 @@ func workspaceExportHasEquations(body string) bool {
 	return strings.Contains(body, ` data-notion-equation="`) || strings.Contains(body, ` data-notion-inline-equation="`)
 }
 
-// workspaceExportInlineEquationHTML is an inline equation as Notion's export
+// workspaceExportInlineEquationHTML is an inline equation as the export
 // names it, its TeX inside it for KaTeX to draw over.
 func workspaceExportInlineEquationHTML(tex string) string {
 	escaped := workspaceExportEscape(tex)

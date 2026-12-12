@@ -112,8 +112,7 @@ export const taskRow = (task: DatabaseMyTask, sourceId: string, position: string
 });
 
 /**
- * The person's views name them as "나", whoever reads them, as Notion's
- * "담당자: 값을 포함하는 데이터 나" (seen 2026-11-08); a view kept with their own
+ * The person's views name them as "나", whoever reads them; a view kept with their own
  * id as its assignee is the same person here, so it reads as "나" too.
  */
 export function withAssigneeAsMe(view: GraphView, me: string): GraphView {
@@ -125,6 +124,6 @@ export function withAssigneeAsMe(view: GraphView, me: string): GraphView {
   return { ...view, config: { ...view.config, quickFilters: filters.map((filter) => isMe(filter) ? { ...filter, value: [currentUserFilterValue()] } : filter) } };
 }
 
-/** Its tab's check is Notion's light grey (seen 2026-11-15: #7f7f7f on dark), a view kept with the earlier grey too. */
+/** Its tab's check is the light grey, a view kept with the earlier grey too. */
 export const withTabIcon = (view: GraphView): GraphView =>
   view.config.icon === "checkmark-square:gray" ? { ...view, config: { ...view.config, icon: MY_TASKS_TAB_ICON } } : view;

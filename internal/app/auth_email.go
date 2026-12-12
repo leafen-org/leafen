@@ -59,7 +59,7 @@ func confirmEmailVerification(event *core.RequestEvent) error {
 	if errors.Is(err, errAuthMessageConsumed) {
 		return apiError(event, http.StatusConflict, errorCodeAuthTokenConsumed, "This verification link was already used.")
 	}
-	if errors.Is(err, errAuthMessageInvalid) {
+	if errors.Is(err, errAuthMessageInvalid) || errors.Is(err, errAccountBeingDeleted) {
 		return apiError(event, http.StatusConflict, errorCodeAuthTokenInvalid, "The verification link expired or is invalid.")
 	}
 	if errors.Is(err, errSAMLRequired) || errors.Is(err, errAuthSessionCapacity) || errors.Is(err, errAdministratorAccountDisabled) {

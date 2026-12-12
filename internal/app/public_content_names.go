@@ -220,24 +220,34 @@ func publicReadTitleCustomEmoji(
 }
 
 // publicSearchFound is, of the pages a site's search found by their titles
-// as written, those whose titles as search finds them — without a page or
-// database mention's words (searchNameWords) — hold the query.
-func publicSearchFound(app core.App, summaries []publicContentPageSummary, rows []storedPublicContentPage, query string) []publicContentPageSummary {
+// as written or by their bodies' words, those whose titles as search finds
+// them — without a page or database mention's words (searchNameWords) — hold
+// the query, and those its visitor's reading of their bodies found it in
+// (byBody, public_content_site_search.go).
+func publicSearchFound(app core.App, summaries []publicContentPageSummary, rows []storedPublicContentPage, query string, byBody map[string]bool) []publicContentPageSummary {
 	ids := make([]string, 0, len(rows))
 	for _, row := range rows {
 		ids = append(ids, row.ID)
 	}
 	named, err := pagesNamedWithMentions(app, ids)
-	// dropped read: names only; unread, the titles go as kept
-	if err != nil || len(named) == 0 {
-		return summaries
+	mentioned := map[string]bool{}
+	// dropped read: names only; unread, the titles go as written
+	if err == nil {
+		for _, id := range named {
+			mentioned[id] = true
+		}
 	}
 	unfound := map[string]bool{}
 	for _, row := range rows {
-		for _, id := range named {
-			if id == row.ID && !strings.Contains(strings.ToLower(searchNameWords(app, row.ID, row.Title)), strings.ToLower(query)) {
-				unfound[id] = true
-			}
+		if byBody[row.ID] {
+			continue
+		}
+		title := row.Title
+		if mentioned[row.ID] {
+			title = searchNameWords(app, row.ID, row.Title)
+		}
+		if !strings.Contains(strings.ToLower(title), strings.ToLower(query)) {
+			unfound[row.ID] = true
 		}
 	}
 	found := summaries[:0]

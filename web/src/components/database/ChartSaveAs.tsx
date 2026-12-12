@@ -13,13 +13,13 @@ import styles from "./ChartSaveAs.module.css";
 import chartStyles from "./chartView.module.css";
 
 /**
- * "다른 이름으로 차트 저장…", as Notion's (seen 2026-10-05): a preview of the
- * picture, its background (the gradient first) and "PNG로 복사", "PNG
- * 다운로드" and "SVG 다운로드". The chart is drawn again, out of sight, at
- * the size its picture holds it for the background chosen (chartExport.ts),
- * and the preview and the files are made from that drawing, the swatches and
- * the picture in the app's theme. The preview stands on the menu itself, so
- * a see-through dark background shows over it as the saved PNG would.
+ * "다른 이름으로 차트 저장…": a preview of the picture, its background (the gradient
+ * first) and "PNG로 복사", "PNG 다운로드" and "SVG 다운로드". The chart is drawn again,
+ * out of sight, at the size its picture holds it for the background chosen
+ * (chartExport.ts), and the preview and the files are made from that
+ * drawing, the swatches and the picture in the app's theme. The preview
+ * stands on the menu itself, so a see-through dark background shows over it
+ * as the saved PNG would.
  */
 export function ChartSaveAs({ drawPicture }: { drawPicture: ChartPublication["drawPicture"] }) {
   const { t } = useTranslation("chartView");
@@ -86,8 +86,7 @@ export function ChartSaveAs({ drawPicture }: { drawPicture: ChartPublication["dr
 
 /**
  * The panel's "다른 이름으로 차트 저장…" row, for a chart drawn on the screen;
- * a phone's settings sheet has none, as Notion's (seen 2026-11-18 on a Galaxy
- * A90 in Chrome at 411, in two tabs: its rows end at "차트에 대해 알아보기").
+ * a phone's settings sheet has none.
  */
 export function ChartSaveAsRow({ viewId }: { viewId: string }) {
   const { t } = useTranslation("chartView");

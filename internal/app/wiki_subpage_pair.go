@@ -11,9 +11,9 @@ import (
 )
 
 // A wiki's pages sit where they are in the wiki — under another of its
-// pages, or at its top — by their rows' sub-item parent alone, as a Notion
-// wiki's pages sit in its tree with no relation among its properties (seen
-// 2026-11-11: "하위 페이지" off in its settings). Its Sub-pages, turned on,
+// pages, or at its top — by their rows' sub-item parent alone, with no
+// relation among its properties ("하위 페이지" off in its settings). Its
+// Sub-pages, turned on,
 // are a relation pair of its own, Parent page and Sub-pages, which its views
 // nest by and which leave the pages' places in the wiki as they are. Wikis
 // made before kept their places in a Parent item and Sub-items pair as well;

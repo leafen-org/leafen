@@ -9,9 +9,8 @@ import { openBlockToolMenu, requestEditorBlockCommand } from "./editorCommands";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 
 /**
- * A document's head as Notion's (seen 2026-11-12, a CSV, an Excel, a Word and
- * a PowerPoint file; 2026-11-30 at 1440 an HTML file): its name — a
- * plain-table sheet's tabs after it (seen 2026-11-15), an HTML file's "user
+ * A document's head (a CSV, an Excel, a Word, a PowerPoint or an HTML file
+ * alike): its name — a plain-table sheet's tabs after it, an HTML file's "user
  * HTML" mark —, and at its end, while the pointer is on the block, "댓글 추가"
  * (a sheet's), "전체화면으로 열기" (a sheet's, a Word or an HTML file's) or
  * "프레젠테이션 모드" (a PowerPoint file's), then "더 보기" always; no tools

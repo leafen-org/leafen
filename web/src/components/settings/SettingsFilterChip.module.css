@@ -1,6 +1,5 @@
-/* Notion's settings filters (seen 2026-10-12): a pill, blue while it filters;
-   24px tall, 8px in, its icon, name and ⌄ (SettingsChevron) 6px apart (seen
-   2026-11-16, the teamspaces' filters and the guests' sort, Chrome 1440). */
+/* The settings filters: a pill, blue while it filters;
+   24px tall, 8px in, its icon, name and ⌄ (SettingsChevron) 6px apart. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -69,7 +68,7 @@
   font-size: 14px;
   text-align: start;
 }
-/* Rows 1px apart, as Notion's menus (seen 2026-10-27). */
+/* Rows 1px apart. */
 .item + .item {
   margin-top: var(--menu-row-space);
 }
@@ -101,8 +100,8 @@
   white-space: nowrap;
 }
 
-/* Nothing found, said as Notion's menus say it: a menu row's height and
-   type, in gray (seen 2026-10-17). */
+/* Nothing found, said: a menu row's height and
+   type, in gray. */
 .empty {
   display: flex;
   align-items: center;
@@ -127,7 +126,7 @@
   flex: 1;
 }
 
-/* A table's search field, after its magnifier: borderless, 120×20 (Notion's, 2026-10-27). */
+/* A table's search field, after its magnifier: borderless, 120×20. */
 .searchField {
   width: 120px;
   height: 20px;
@@ -149,7 +148,7 @@
   color: var(--text-secondary);
 }
 
-/* Notion's search mark is lighter than the secondary words in dark (seen 2026-10-28). */
+/* The search mark is lighter than the secondary words in dark. */
 :global([data-theme="dark"]) .iconButton {
   color: var(--text-accent-secondary);
 }
@@ -161,7 +160,7 @@
   outline: none;
 }
 
-/* A table's empty row, as Notion's when it has no verified pages to show. */
+/* A table's empty row. */
 .emptyCell {
   padding: 10px 0;
   color: var(--text-secondary);

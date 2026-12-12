@@ -13,7 +13,6 @@ import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useAttemptNotice } from "@/lib/useNoticeFor";
 import { phoneWindowForm } from "@/lib/phoneWindowSheet";
 import { phoneScreen } from "@/lib/screenKind";
-import { savesPdfFile } from "@/lib/desktopMenuCommands";
 import {
   clampPrintScale,
   PRINT_PAPER_FORMATS,
@@ -37,14 +36,14 @@ export type PageExportChoice = {
   includeComments: boolean;
   /** Databases show their first view instead of the one their block shows. */
   defaultDatabaseViews: boolean;
-  /** A whole workspace's private pages go too (Notion's "개인 페이지 포함", off). */
+  /** A whole workspace's private pages go too ("개인 페이지 포함", off). */
   includePrivatePages: boolean;
   paper: PrintPaperFormat;
   scale: number;
 };
 
 const FORMATS: PageExportFormat[] = ["pdf", "html", "markdown_csv", "leafen_archive"];
-// The format last chosen opens the next export, as Notion's does (seen 2026-10-08), in this browser.
+// The format last chosen opens the next export, in this browser.
 const FORMAT_KEY = "leafen:page-export-format";
 
 function rememberedFormat(formats: readonly PageExportFormat[]): PageExportFormat {
@@ -57,6 +56,16 @@ function rememberFormat(format: PageExportFormat) {
   try { window.localStorage.setItem(FORMAT_KEY, format); } catch { /* the choice just isn't kept */ }
 }
 
+/**
+ * Whether an export's end comes to its person's inbox too: one carrying more
+ * than the page — its subpages, or an archive, which carries them always — as
+ * the window says of a mail for a page with its subpages (the server tells the
+ * same exports, job_end_notices.go).
+ */
+export function exportToldWhenEnded(choice: Pick<PageExportChoice, "format" | "includeSubpages">) {
+  return choice.includeSubpages || choice.format === "leafen_archive";
+}
+
 /** A new export's choices, on the format last chosen. */
 export function initialExportChoice(formats: readonly PageExportFormat[]): PageExportChoice {
   return {
@@ -66,10 +75,10 @@ export function initialExportChoice(formats: readonly PageExportFormat[]): PageE
 }
 
 /**
- * The rows of Notion's export window, the same for a page, a database and a
- * whole workspace (seen 2026-11-04): format, database view, page content, a
+ * The rows of the export window, the same for a page, a database and a
+ * whole workspace: format, database view, page content, a
  * PDF's paper and scale, subpages (not for a workspace, which is every page),
- * a workspace's private pages (seen 2026-11-13, off at first), their folders,
+ * a workspace's private pages, their folders,
  * an HTML's comments.
  */
 export function ExportChoiceRows({ choice, update, formats, archiveNote, everyPage = false }: {
@@ -78,7 +87,7 @@ export function ExportChoiceRows({ choice, update, formats, archiveNote, everyPa
 }) {
   const { t } = useTranslation("pageExport");
   const readable = choice.format === "html" || choice.format === "markdown_csv";
-  // Each choice's list, as Notion's export window's (seen 2026-11-07): 180px
+  // Each choice's list: 180px
   // wide at its button's end, 4px under it, its rows unmarked and none lit.
   const list = { look: "value", plain: "spaced", menuAlign: "end", menuWidth: 180 } as const;
   const toggle = (key: "includeSubpages" | "includePrivatePages" | "createFolders" | "includeComments", label: string, disabled = false) => (
@@ -135,21 +144,20 @@ export function ExportChoiceRows({ choice, update, formats, archiveNote, everyPa
       {everyPage && readable ? toggle("includePrivatePages", t("includePrivatePages")) : null}
       {readable ? toggle("createFolders", t("createFolders"), !everyPage && !choice.includeSubpages) : null}
       {choice.format === "html" ? toggle("includeComments", t("includeComments")) : null}
-      {/* The Mac and Windows apps save the PDF straight to a file, with no print window to explain, as Notion's app does. */}
-      {choice.format === "pdf" && !savesPdfFile() ? <p className={styles.note}>{t("pdfNote")}</p> : null}
+      {choice.format === "pdf" ? <p className={styles.note}>{t("pdfNote")}</p> : null}
     </>}
   </>;
 }
 
 /**
- * Notion's page export: a format and the choices that format takes, in
- * Notion's order and words (seen 2026-10-08) — format, database view, page
+ * The page export: a format and the choices that format takes, in
+ * this order — format, database view, page
  * content, a PDF's paper and scale, subpages, their folders (only with
  * subpages), an HTML's comments — under no heading. The Leafen archive always
  * carries files and subpages so it can be restored. A database page offers
- * Notion's formats alone, as its database restores it. A PDF is one file, or
- * the browser's print window, so it has no folders. On a phone it is Notion's
- * phone screen of fewer rows (PageExportPhone).
+ * the Notion-compatible formats alone, as its database restores it. A PDF is one file, or
+ * the browser's print window, so it has no folders. On a phone it is a
+ * screen of fewer rows (PageExportPhone).
  */
 export function PageExportDialog({
   formats = FORMATS,
@@ -169,8 +177,7 @@ export function PageExportDialog({
   const dialogRef = useRef<HTMLElement>(null);
   // A modal layer: the page stays still, Escape closes it while nothing
   // opened over it takes the key, and the focus goes back to its opener —
-  // ringed and named in its tip after a press on its shade too, as Notion's
-  // "⋯" (seen 2026-11-26 in Chrome at 1440, two tabs at different times).
+  // ringed and named in its tip after a press on its shade too.
   const { zIndex } = useOverlayLayer(true, {
     kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!busy) onClose(); }, initialFocus: "first",
     ringsAfterPress: true,
@@ -203,6 +210,11 @@ export function PageExportDialog({
   const update = (change: Partial<PageExportChoice>) => setChoice((current) => ({ ...current, ...change }));
   // On a phone whose form for it is the whole screen (phoneWindowSheet.ts), its content is the phone's screen.
   const [phone] = useState(() => phoneScreen() && phoneWindowForm("data-page-export-dialog") === "screen");
+  // One whose end the inbox hears of says so while it runs and may close, and
+  // its "닫기" takes the focus.
+  const told = busy && !phone && exportToldWhenEnded(choice);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (told) closeRef.current?.focus(); }, [told]);
 
   async function submit() {
     if (busy) return;
@@ -239,7 +251,7 @@ export function PageExportDialog({
       />
       <section
         ref={dialogRef}
-        className={`${styles.dialog} ${busy && !phone ? styles.dialogBusy : ""}`}
+        className={`${styles.dialog} ${told ? styles.dialogTold : busy && !phone ? styles.dialogBusy : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
@@ -249,8 +261,16 @@ export function PageExportDialog({
         {phone ? <PageExportPhone titleId={titleId} choice={choice} formats={formats} busy={busy} turnedOff={turnedOff} error={error ?? ""}
           onFormat={(format) => { rememberFormat(format); update({ format }); }} update={update} onClose={onClose} onExport={() => void submit()} /> : <>
         <h2 id={titleId} className={styles.title}>{t("pageExport:title")}</h2>
-        {/* While it runs, the window is a small card saying so, as Notion's (seen 2026-11-07: 180×60, its words and a spinner). */}
-        {busy ? <p className={styles.progress} role="status" data-page-export-progress>
+        {/* While it runs, the window is a small card saying so;
+            one carrying its subpages says its end comes to the inbox too, and closes with the export going on. */}
+        {told ? <div className={styles.progressCard} data-page-export-progress="told">
+          <div className={styles.progressWords} role="status">
+            <span className={styles.spinner} aria-hidden="true" />
+            <p>{t("pageExport:exporting")}</p>
+            <p className={styles.progressNote}>{t("pageExport:toldWhenEnded")}</p>
+          </div>
+          <button ref={closeRef} type="button" className={styles.progressClose} onClick={onClose}>{t("common:actions.close")}</button>
+        </div> : busy ? <p className={styles.progress} role="status" data-page-export-progress>
           {t("pageExport:exporting")}<span className={styles.spinner} aria-hidden="true" />
         </p> : <>
         <fieldset className={styles.body} disabled={busy || turnedOff}>

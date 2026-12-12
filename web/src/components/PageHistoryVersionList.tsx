@@ -35,11 +35,11 @@ export type PageHistoryListBookmarks = {
 };
 
 /**
- * The version history's list, as Notion's (seen 2026-09-30): "버전 기록"
+ * The version history's list: "버전 기록"
  * over the page's name and the "Group by" choice, then each entry's time
  * with a dot and name for each person whose changes it holds. A bookmark
  * sits above the entry holding its version, and "Group by 북마크" lists the
- * bookmarks alone (seen 2026-10-01). An entry's "›" opens its changes.
+ * bookmarks alone. An entry's "›" opens its changes.
  */
 export function PageHistoryVersionList({
   timelineToggle,
@@ -120,7 +120,7 @@ export function PageHistoryVersionList({
       <div className={styles.historyVersionHeader}>
         {timelineToggle}
         <div id={titleId} className={styles.historyVersionLabel}>{t("updatesPanel:versions.versionHistory")}</div>
-        {/* An untitled page or database reads "제목 없음" here, as Notion's (seen twice 2026-11-30). */}
+        {/* An untitled page or database reads "제목 없음" here. */}
         <div className={styles.historyVersionPageTitle}>{pageTitle || t("common:labels.untitled")}</div>
         <div className={styles.historyGroupBy}>
           <button

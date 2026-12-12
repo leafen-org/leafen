@@ -177,7 +177,7 @@
   "placeMapSmaller": "Gør kortet mindre",
   "placeSearchOffer": "Slå stedsøgning til",
   "placeSearchOfferNote": "Søgeord sendes til Photon, komoots offentlige server.",
-  "placeSearchOfferFailed": "Kunne ikke slå stedsøgning til. Du kan slå den til i Indstillinger → Server → Kort.",
+  "placeSearchOfferFailed": "Kunne ikke slå stedsøgning til. Du kan slå den til under Serveradmin → Kort.",
   "editProperty": "Rediger egenskab",
   "deadline": {
     "label": "Deadline, der ikke må overskrides",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Opret en ny relateret side",
   "newPageTitle": "Indtast en titel ...",
   "relationMoveHere": "Vil du flytte denne sides link til {{name}}?",
-  "relationMoveLeaves": "Dens link til {{database}} fjernes.",
+  "relationMoveLeaves": "Linket til {{name}} fjernes.",
   "relationMoveContinue": "Fortsæt",
   "relationMoveHint": "En side i denne database kan kun knyttes til én post.",
+  "subitemCycle": {
+    "self": "Et element kan ikke være over eller under sig selv.",
+    "related": "Disse to elementer er allerede overordnet og underelement. Et element kan ikke være både over og under det samme element.",
+    "loop": "Hvis disse sammenkædes, vil elementerne pege tilbage på hinanden. Et element kan ikke lægges under sine egne underelementer.",
+    "ok": "OK"
+  },
   "renamePage": "Omdøb siden",
   "linkAnotherPage": "Link en anden side",
   "addPage": "Tilføj en side",

@@ -54,10 +54,9 @@ func pageTrashedAtSQL(alias string) string {
 // itself, a database page with its row or else with what holds it there:
 // its data source, kept in its database there, gone there with its
 // database's block or with its database deleted from its page, or its
-// template deleted. Notion's banner on such a page, and on a page under it,
-// says when its source went (seen 2026-11-30: an item and a page under it,
-// their source sent to the trash where it stands, "… 님이 이 페이지를 지금에
-// 휴지통으로 이동했습니다"); the pages under such an item opened with no
+// template deleted. The banner on such a page, and on a page under it,
+// says when its source went ("… 님이 이 페이지를 지금에 휴지통으로
+// 이동했습니다"); the pages under such an item open with no
 // banner, its time read as none. A list's walk reads pageTrashedAtSQL alone:
 // only a page's own read answers when.
 func pageTrashedAtOrSourceSQL(alias string) string {
@@ -83,13 +82,12 @@ func pageTrashedAtOrSourceSQL(alias string) string {
 // the app names a page's (PageTrashBanner.tsx), a database page by its row's
 // trash, or else by who sent what holds it there — its data source, kept in
 // its database there, its database's block, its database deleted from its
-// page, or its template. Notion's banner on such a page, and on a page under
-// it, names whoever sent its source there, not the page's last editor (seen
-// 2026-11-30 twice: an item a person last edited, its source sent there
-// through the API, named the integration; an item the integration made, its
-// database sent there by a person from its menu, named the person); the API
-// keeps the item's last editor. One the trash kept no name for names its
-// last editor.
+// page, or its template. The banner on such a page, and on a page under it,
+// names whoever sent its source there, not the page's last editor (an item
+// a person last edited, its source sent there through the API, names the
+// integration; an item the integration made, its database sent there by a
+// person from its menu, names the person); the API keeps the item's last
+// editor. One the trash kept no name for names its last editor.
 func pageTrashedByOrSourceSQL(alias string) string {
 	return `COALESCE(CASE WHEN ` + alias + `.[[data_source_id]] = '' THEN NULL ELSE COALESCE(
 		(SELECT NULLIF([[row_trash_by]].[[trashed_by]], '') FROM {{leafen_database_row_trash}} AS [[row_trash_by]]

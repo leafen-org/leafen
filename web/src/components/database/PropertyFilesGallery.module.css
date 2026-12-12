@@ -1,5 +1,4 @@
-/* A files card's tiles, as Notion's (seen 2026-12-06 at 1440 dpr 2 and on the
-   A90's Chrome at 411): columns as wide as a tile and no narrower than the
+/* A files card's tiles: columns as wide as a tile and no narrower than the
    style's least, as many as fit, 8 apart; on the page 6 under the card's name,
    6 in from its edges (the value's own inset) and 6 over its foot. A tile is
    its style's size or the column's width where that is less, framed in the
@@ -69,9 +68,9 @@
   white-space: nowrap;
 }
 
-/* Its "⋯": 22 square, 4 in from the top corner inside the frame, its 14px
-   dots white on a 30% black veil rounded 4 (Notion's, seen 2026-12-06 on the
-   A90), shown on a hover or while its actions are open; a touch screen's always. */
+/* Its "⋯": 22 square, 4 in from the top corner inside the frame, its 14px dots
+   white on a 30% black veil rounded 4, shown on a hover or while its actions are
+   open; a touch screen's always. */
 .more {
   position: absolute;
   inset-block-start: 4px;
@@ -133,7 +132,7 @@
 }
 
 /* A tile's new name: a menu's surface 180 wide round a name field, from the "⋯"'s foot at its start; its field 164 wide
-   and 28 high, 4 in from the top and 8 from the start, the words 10 inside it (Notion's, seen 2026-12-06 at 1440). */
+   and 28 high, 4 in from the top and 8 from the start, the words 10 inside it. */
 .rename {
   position: fixed;
   display: flex;
@@ -159,15 +158,13 @@
   line-height: 20px;
 }
 
-/* A touch screen's: a white strip at the screen's foot, over the keyboard, 36 high, its field as the desktop's (Notion's,
-   seen 2026-12-06 on the A90's Chrome at 411). */
+/* A touch screen's: a white strip at the screen's foot, over the keyboard, 36 high, its field as the desktop's. */
 .renameStripField {
   display: flex;
   padding: 4px 8px;
 }
 
-/* A tile's "⋯" menu has Notion's standard rows there: each mark 20px and its words 8 after it (seen 2026-12-06 at 1440;
-   the sidebar's icon rows keep their 6, SidebarViews.module.css). */
+/* A tile's "⋯" menu has the standard rows there: each mark 20px and its words 8 after it. */
 :global([data-file-tile-menu][role="menu"] > [role="menuitem"]:has(> svg:first-child)) {
   gap: 8px;
 }

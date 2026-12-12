@@ -1,6 +1,6 @@
 /**
  * The rows a step of the page's ⌘Z leaves chosen in the views that show
- * them, as Notion's (seen 2026-11-24 in a table, two tabs): ⌘Z chooses the
+ * them, so the person sees what the step touched: ⌘Z chooses the
  * rows the step had chosen before it — rows moved, back in their places; a
  * copy's rows it was made from; rows brought back from the trash — wherever
  * the focus is and whatever was chosen since (a press on the page's empty

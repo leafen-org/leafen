@@ -1,6 +1,6 @@
 
 /* ── Block actions menu ────────────────────────────────────── */
-/* 265px with its rows 4px in, as Notion's (seen 2026-10-17). */
+/* 265px with its rows 4px in. */
 .blockMenu {
   position: fixed;
   z-index: 1001;
@@ -11,11 +11,10 @@
   border-radius: var(--radius-menu);
   box-shadow: var(--shadow-menu);
 }
-/* The block menu's search, as Notion's (seen 2026-10-01): a text field
+/* The block menu's search: a text field
    (--name-field-bg and -ring), 14px text on a 20px line — 28px, 8px in
    from the rows' sides, 12px under the menu's top, its first group's name
-   where it was (seen 2026-10-27; 28 and 12 seen 2026-11-15 twice, a code
-   block's ⌘/ and a line's, where it had been 27 and 11). */
+   where it was (a code block's ⌘/ and a line's alike). */
 .blockMenuSearch {
   display: block;
   width: calc(100% - 16px);
@@ -31,10 +30,9 @@
   color: var(--text-default);
   font-size: 14px;
 }
-/* With the search over its own scrolling rows (BlockMenuList), as Notion's
-   (seen 2026-11-14 and 2026-11-15 at 1440: a code block's ⌘/ menu 506 high,
-   the search 241 wide, the scroll bar beside the rows alone from 48 under
-   the menu's top), the rows and the scroll bar take the menu's full width and
+/* With the search over its own scrolling rows (BlockMenuList; a code block's
+   ⌘/ menu: the scroll bar beside the rows alone from 48 under the menu's
+   top), the rows and the scroll bar take the menu's full width and
    the search's room stays where it was. */
 .blockMenu.blockMenuHead {
   display: flex;
@@ -47,10 +45,9 @@
   margin: 12px 12px 8px;
 }
 /* A touch screen's search is a plain line of 16px words 20 high, with no
-   box or ground, its first group's name 18 under it as above, as
-   Notion's iPad (measured 2026-11-16 in iPad Pro 11 Safari's Web Inspector:
-   241×20, 12 inside the menu, 16px on a 16.8 line, no padding, border,
-   background or radius). */
+   box or ground, its first group's name 18 under it as above (241×20, 12
+   inside the menu, 16px on a 16.8 line, no padding, border, background or
+   radius). */
 :global([data-touch="true"]) .blockMenuHead > .blockMenuSearch {
   height: 20px;
   padding: 0;
@@ -67,14 +64,14 @@
   padding: 4px;
 }
 /* A group's name right under the search keeps its 6px over it, which the
-   search's margin would swallow (Notion's groups are padded apart). */
+   search's margin would swallow (the groups are padded apart). */
 .blockMenuList > .menuLabel:first-child,
 .blockMenuSearch + .menuLabel {
   margin-top: 0;
   padding-top: 6px;
 }
-/* ⌘/ search's groups, as Notion's (measured 2026-11-13 at 1440: "빨" lists
-   텍스트 색상 and 배경 색상, "제" 전환 and the block's actions): a group's
+/* ⌘/ search's groups ("빨" lists 텍스트 색상 and 배경 색상, "제" 전환 and
+   the block's actions): a group's
    name 12px on a 14.4px line, 9.5 over its first row, its text 58.5 under
    the menu's top for the first group; each group after the first opens
    with a line 4 under the row before (9 under a color's), 4 over the
@@ -114,15 +111,14 @@
   min-height: var(--menu-row-height);
   line-height: var(--menu-row-line-height);
 }
-/* Rows 1px apart, as Notion's menus (seen 2026-10-27). */
+/* Rows 1px apart, as in every menu. */
 .menuItem + .menuItem {
   margin-top: var(--menu-row-space);
 }
-/* A group's name is one of them: Notion's groups are columns of their name
-   and rows 1px apart, the first row 8 + 1 under the name (seen 2026-11-18
-   at 1440, dpr 2: the block menu's "텍스트", the colors' "텍스트 색상", the
-   sidebar ⋯'s "페이지"; the view settings' groups the same) — past the
-   name's 8, which a smaller margin here would fold into (a search's group
+/* A group's name is one of them: every menu's groups are columns of their
+   name and rows 1px apart, the first row 8 + 1 under the name (the block
+   menu's "텍스트", the colors' "텍스트 색상", the sidebar ⋯'s "페이지"; the
+   view settings' groups the same) — past the
    name keeps its own 9.5, which this folds into). */
 .blockMenuList > .menuLabel + .menuItem {
   margin-top: calc(8px + var(--menu-row-space));
@@ -137,10 +133,9 @@
   outline: none;
 }
 /* A row's name stays on its one line and gives way with "…" to the keys at
-   its end, which stay whole, as Notion's (read 2026-11-18 at 1440 from the
-   row's own rule — the name grows and shrinks on one line, its keys do
-   neither — and seen on its French screen: "Suggérer des modificat… ⌘⇧⌥X"
-   in a row 28 high, the menu 265 as in every language). */
+   its end, which stay whole: the name grows and shrinks on one line, its
+   keys do neither ("Suggérer des modificat… ⌘⇧⌥X" in a row 28 high, the
+   menu 265 as in every language). */
 .blockMenu .menuItem > span:not([aria-hidden="true"]):not(.menuHint):not(.menuShortcut) {
   flex: 1 1 auto;
   min-width: 0;
@@ -153,8 +148,8 @@
   flex: 0 0 auto;
   white-space: nowrap;
 }
-/* A name with a mark after it gives way alone: the mark stays whole, as
-   Notion's "Présenter à partir d… [Bêta] ⌘⌥P" (seen 2026-11-18). */
+/* A name with a mark after it gives way alone: the mark stays whole
+   ("Présenter à partir d… [Bêta] ⌘⌥P"). */
 .blockMenu .menuItem > .menuBadged {
   display: flex;
   align-items: center;
@@ -168,8 +163,8 @@
 .menuBadged > .menuBadge {
   flex: 0 0 auto;
 }
-/* A row that can't be chosen now is dimmed, as Notion's "간단한 표로 전환"
-   is without full access (seen 2026-10-11). */
+/* A row that can't be chosen now is dimmed, as "간단한 표로 전환" is
+   without full access. */
 .blockMenu .menuItem[aria-disabled="true"] {
   --menu-mark: currentColor;
   color: var(--text-tertiary);
@@ -179,16 +174,16 @@
   background: var(--bg-hover);
 }
 /* The row under the pointer is shaded too, one the menu opened under a still
-   pointer as well, beside the row the keys light, as Notion's (seen
-   2026-11-15, twice: ⌘/ opened over a resting pointer shaded "삭제" at once,
-   red; ↓ then ringed "전환" and "삭제" kept its shade). */
+   pointer as well, beside the row the keys light (⌘/ opened over a resting
+   pointer shades "삭제" at once, red; ↓ then rings "전환" and "삭제" keeps
+   its shade). */
 @media (hover: hover) {
   .blockMenu .menuItem:hover:not([aria-disabled="true"]),
   .blockSubmenu [data-block-menu-item]:hover {
     background: var(--bg-hover);
   }
 }
-/* "삭제" reads as the other rows and turns red under the pointer, as Notion's (seen 2026-10-07). */
+/* "삭제" reads as the other rows and turns red under the pointer. */
 .blockMenu .menuItemDanger[data-focused="true"],
 .blockMenu .menuItemDanger:hover {
   --menu-mark: currentColor;
@@ -196,8 +191,7 @@
 }
 /* A touch screen has no pointer to bring the red, and no keys to show: its
    "삭제" is red as the menu opens and the rows show no shortcuts, its
-   submenus' neither, as Notion's iPad (seen 2026-11-13 in iPad Safari 834
-   wide, "추가 옵션 › 이름 바꾸기" too). */
+   submenus' neither ("추가 옵션 › 이름 바꾸기" too). */
 :global([data-touch="true"]) .blockMenu .menuItemDanger {
   --menu-mark: currentColor;
   color: var(--menu-danger);
@@ -207,7 +201,7 @@
   display: none;
 }
 /* A row's mark is the menu rows' icon color, a little softer than its name (a dimmed row's and a red "삭제"'s the row's own); a submenu's row
-   ends in a chevron in the secondary gray and stays marked while it is open, as Notion's block menu (seen 2026-11-20 in dark: rgb(230,229,227), rgb(173,169,163)). */
+   ends in a chevron in the secondary gray and stays marked while it is open (in dark: rgb(230,229,227), rgb(173,169,163)). */
 .menuItem svg {
   flex: 0 0 auto;
   color: var(--menu-mark, var(--icon-primary));
@@ -219,8 +213,8 @@
 .menuItem[aria-expanded="true"] {
   background: var(--bg-hover);
 }
-/* Turn into and color open beside the block menu, as Notion's (seen
-   2026-10-01): a 205px list with 4px inside, 28px rows 1px apart, a 20px
+/* Turn into and color open beside the block menu: a 205px list with 4px
+   inside, 28px rows 1px apart, a 20px
    type icon or a 26px swatch before 14px names, and a check at the block's
    own type. The row the pointer or the keys reach is marked. */
 .blockSubmenu {
@@ -228,14 +222,14 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
-  /* 220 wide, or as its rows need, as Notion's (seen 2026-11-05). */
+  /* 220 wide, or as its rows need. */
   width: max-content;
   min-width: 220px;
   max-width: calc(100vw - 2 * var(--popover-edge));
   padding: 4px;
 }
-/* The main menu's search finds the turn choices as Notion's lists them
-   there (seen 2026-11-13: rows 28 high, a 20px icon, 14px words). */
+/* The main menu's search finds the turn choices as they are listed there
+   (rows 28 high, a 20px icon, 14px words). */
 .blockSubmenu .turnItem,
 .blockMenu[data-block-menu-panel="main"] .turnItem,
 .blockSubmenu .colorItem,
@@ -252,13 +246,12 @@
 .blockSubmenu [data-focused="true"] {
   background: var(--bg-hover);
 }
-/* The row the arrow keys chose is ringed, as the slash menu's (Notion, seen 2026-11-01). */
+/* The row the arrow keys chose is ringed, as the slash menu's. */
 .blockSubmenu[data-moved-by="keys"] [data-focused="true"] {
   box-shadow: var(--keyboard-focus-ring);
 }
 /* Each row's 20px icon stands on the menu with no tile of its own, the row's
-   fill behind it, as Notion's "전환" (seen 2026-11-14 and 2026-11-15 in
-   dark at 1440). */
+   fill behind it, in "전환" as elsewhere. */
 .blockSubmenu .turnGlyph {
   display: inline-flex;
   flex: 0 0 20px;
@@ -274,18 +267,18 @@
   white-space: nowrap;
 }
 /* A group's name beside the menu ("텍스트 색상", "배경 색상") is the group
-   head every menu draws (.menuLabel, the menu tokens): Notion's colors are
+   head every menu draws (.menuLabel, the menu tokens): the colors are
    groups 6 apart, each 6 in at its top and 4 at its foot, the name 6 under
-   that, 14.898 high, and the first row 8 + 1 under it (seen 2026-11-18 at
-   1440, dpr 2: the name's words 22.25 under the row before, the first row
-   9.648 under them). A later group's name: 4 + 6 + 6 + 6 under the row
+   that, 14.898 high, and the first row 8 + 1 under it (the name's words
+   22.25 under the row before, the first row 9.648 under them). A later
+   group's name: 4 + 6 + 6 + 6 under the row
    before, less the list's 1px. */
 .blockSubmenu .colorList + .menuLabel,
 .blockSubmenu .colorItem + .menuLabel {
   margin-top: 21px;
 }
 /* The main menu's search finds the colors as rows of the color submenu
-   (Notion's, seen 2026-11-13: 28 high, a 26px swatch, the name 42 in). */
+   (28 high, a 26px swatch, the name 42 in). */
 .blockSubmenu .colorItem,
 .blockMenu[data-block-menu-panel="main"] .colorItem {
   grid-template-columns: 26px 1fr;
@@ -315,7 +308,7 @@
   color: var(--text-tertiary);
   font-size: 12px;
 }
-/* A "베타" mark after a row's name, as Notion's "여기에서 발표" (seen 2026-10-12). */
+/* A "베타" mark after a row's name ("여기에서 발표"). */
 .menuBadge {
   display: inline-block;
   margin-inline-start: 6px;
@@ -334,9 +327,9 @@
   font-weight: 400;
 }
 /* The menu's foot: who last edited the blocks, when, and their words and
-   characters, grey 12px lines under the menu, as Notion's (seen 2026-10-01):
-   from the menu's head's left, 8px over and under, 2px between the lines and
-   4px under "최종 편집 일시", the name 4px after its 16px face (measured 2026-11-11). */
+   characters, grey 12px lines under the menu: from the menu's head's left,
+   8px over and under, 2px between the lines and 4px under "최종 편집 일시",
+   the name 4px after its 16px face. */
 .blockMenuFoot {
   display: flex;
   flex-direction: column;
@@ -346,7 +339,7 @@
   font-size: 12px;
   line-height: 16px;
 }
-/* "최종 편집 일시" 500 and the name grey as the lines, as Notion's (seen 2026-11-13). */
+/* "최종 편집 일시" 500 and the name grey as the lines. */
 .blockMenuFootLabel {
   margin-bottom: 2px;
   font-weight: 500;
@@ -396,7 +389,7 @@
 .turnItem .colorCheck {
   margin-inline-start: auto;
 }
-/* The chosen type's check and "페이지 위치:"'s mark are the name's color, as Notion's "전환" (seen 2026-11-20 in dark: rgb(240,239,237)). */
+/* The chosen type's check and "페이지 위치:"'s mark are the name's color, in "전환" as elsewhere (in dark: rgb(240,239,237)). */
 .turnItem .colorCheck,
 .turnItem[data-turn-type="page_in"] .turnGlyph svg {
   color: var(--text-default);
@@ -469,7 +462,7 @@
 }
 /* The line a "/" or "+" menu is open over shows no handles or "💬+", the
    pointer resting on it too (menuLineHandles.ts), nor does an awake handle's
-   row while that menu is open (drawnHandles.ts), as Notion's. */
+   row while that menu is open (drawnHandles.ts), so the menu's line stays clear. */
 .blockRow:is([data-menu-line], [data-caret-menu-open]) > :is(.gutter, .blockCommentAdd) {
   visibility: hidden;
 }

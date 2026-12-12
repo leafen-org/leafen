@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ไฟล์",
+      "insertLabel": "ไฟล์",
       "description": "อัพโหลดหรือฝังลิงค์"
     },
     "child_database": {

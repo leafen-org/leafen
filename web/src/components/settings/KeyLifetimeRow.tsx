@@ -5,7 +5,7 @@ import { type AgentKeyLifetime, keyLifetimeOffered, keyLifetimesWithin } from "@
 import { personalAccessTokenExpiry } from "@/lib/personalAccessTokens";
 import styles from "./DeveloperSettings.module.css";
 
-/** Each lifetime's word, as Notion's menu names them; an agent's key's "no expiry" last. */
+/** Each lifetime's word; an agent's key's "no expiry" last. */
 export const KEY_LIFETIME_KEYS: Record<AgentKeyLifetime, string> = {
   "7d": "personalAccessTokenLifetime7d",
   "30d": "personalAccessTokenLifetime30d",
@@ -32,12 +32,10 @@ export function keyLifetimeEnd(lifetime: AgentKeyLifetime, heldDays = 0) {
 }
 
 /**
- * The expiry row of Notion's "새 개인 액세스 토큰" (seen 2026-10-02 and
- * 2026-11-13): "만료일" over the day the key ends, and the small "1년 ⌄" at
+ * The expiry row of "새 개인 액세스 토큰": "만료일" over the day the key ends, and the small "1년 ⌄" at
  * the row's end. Agent keys take the same lifetimes, so their windows share
  * it, with "no expiry" after a year (`endless`): a key that works until its
- * person disconnects it, as Notion's internal integration tokens don't
- * expire; a personal access token keeps Notion's five. Where an organization holds keys to fewer days,
+ * person disconnects it; a personal access token keeps its five. Where an organization holds keys to fewer days,
  * only the lifetimes within them are offered, never no expiry
  * (lib/heldKeyDays).
  */

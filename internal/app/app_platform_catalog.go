@@ -23,7 +23,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 
 	"leafen.org/leafen/internal/netproxy"
 )
@@ -63,20 +62,6 @@ func appCatalogNameRefusal(name string) error {
 		return refuse(errAppInputInvalid, "name is at most 80 characters")
 	}
 	return nil
-}
-
-type appCatalogIndex struct {
-	Schema   int                `json:"schema"`
-	Catalog  string             `json:"catalog"`
-	Featured []string           `json:"featured,omitempty"`
-	Apps     []appCatalogApp    `json:"apps"`
-	Revoked  []appCatalogRevoke `json:"revoked,omitempty"`
-}
-
-type appCatalogRevoke struct {
-	ID          string `json:"id"`
-	PackageHash string `json:"packageHash"`
-	Reason      string `json:"reason"`
 }
 
 type storedAppCatalog struct {
@@ -418,18 +403,18 @@ func addAppCatalog(app core.App, input appCatalogInput, actorID string, now time
 	if err != nil {
 		return err
 	}
-	if _, err := app.DB().Insert(appCatalogsTable, dbx.Params{
-		"id": security.RandomString(15), "name": name, "kind": "partner", "source": "url", "url": strings.TrimSpace(input.URL),
-		"public_key": strings.TrimSpace(input.PublicKey), "index_json": string(index), "fetched_at": now.UnixMilli(),
-		"created_by": actorID, "created": now.UnixMilli(),
-	}).Execute(); err != nil {
-		return err
-	}
-	return applyAppCatalogRevocations(app, now)
+	// An address already trusted with the same key is read again (app_platform_catalog_file_again.go).
+	return app.RunInTransaction(func(tx core.App) error {
+		_, err := keepAppCatalogAddress(tx, name, strings.TrimSpace(input.URL), strings.TrimSpace(input.PublicKey), index, actorID, now)
+		if err != nil {
+			return err
+		}
+		return applyAppCatalogRevocations(tx, now)
+	})
 }
 
-// browseAppCatalogs is every trusted catalog's apps and the built-in ones,
-// with which are installed and which versions were revoked.
+// browseAppCatalogs is the apps every trusted catalog offers this server and
+// the built-in ones, with which are installed and which versions were revoked.
 func browseAppCatalogs(app core.App) (appCatalogBrowseWire, error) {
 	browse := appCatalogBrowseWire{Catalogs: []appCatalogSourceWire{}, Apps: []appCatalogEntryWire{}, Categories: appCategories}
 	catalogs, err := loadAppCatalogs(app)
@@ -454,7 +439,7 @@ func browseAppCatalogs(app core.App) (appCatalogBrowseWire, error) {
 		index, ok := readAppCatalogIndex(catalog)
 		browse.Catalogs = append(browse.Catalogs, appCatalogSourceWire{ID: catalog.ID, Name: catalog.Name, Kind: catalog.Kind, Source: catalog.Source,
 			URL: catalog.URL, KeyFingerprint: appCatalogKeyFingerprint(catalog.PublicKey), FetchedAt: catalog.FetchedAt, LastError: catalog.LastError,
-			AppCount: len(index.Apps)})
+			AppCount: len(appCatalogOffered(index, installed))})
 		if !ok {
 			continue
 		}
@@ -462,7 +447,7 @@ func browseAppCatalogs(app core.App) (appCatalogBrowseWire, error) {
 		for _, id := range index.Featured {
 			featured[id] = true
 		}
-		for _, entry := range index.Apps {
+		for _, entry := range appCatalogOffered(index, installed) {
 			_, isRevoked := revoked[entry.Package.PackageHash]
 			wire := appCatalogEntryWire{IconURL: appCatalogEntryIcon(entry.Icon), CatalogID: catalog.ID, CatalogName: catalog.Name, CatalogKind: catalog.Kind, ID: entry.ID,
 				Slug: entry.Slug, Name: entry.Name, Summary: appTextOrEmpty(entry.Summary), Developer: entry.Developer, Category: entry.Category, Tags: entry.Tags,

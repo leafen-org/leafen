@@ -1,6 +1,5 @@
 {
   "trash": "Kuka",
-  "empty": "A törölt oldalak ide kerülnek. A kuka üres.",
   "searchTrash": "Oldalak keresése a kukában",
   "deletedPages": "Törölt oldalak",
   "noSearchMatches": "Nincs találat",
@@ -66,5 +65,6 @@
     "meMark": "(te)",
     "removeChoice": "{{name}} eltávolítása"
   },
-  "deleteForeverNotAllowed": "Az oldal végleges törléséhez olyan jogosultság szükséges, amellyel nem rendelkezik."
+  "deleteForeverNotAllowed": "Az oldal végleges törléséhez olyan jogosultság szükséges, amellyel nem rendelkezik.",
+  "restoreNotAllowed": "Az oldal visszaállításához szerkesztési jogosultság kell. Kérd meg valakit, aki szerkesztheti, hogy állítsa vissza."
 }

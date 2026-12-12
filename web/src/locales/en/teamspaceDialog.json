@@ -24,7 +24,7 @@
   "archive": "Archive teamspace",
   "restore": "Restore",
   "restoreTeamspace": "Restore teamspace",
-  "restoreNoDefault": "Restoring this teamspace needs a default teamspace that isn’t archived.",
+  "restoreNoDefault": "Restoring this teamspace needs a default teamspace that isn’t archived. First make another teamspace the default in Settings → Teamspaces, creating one if there is none.",
   "restoreNotOwner": "An archived teamspace can be restored only by its owners",
   "loadMore": "Load more",
   "fields": {

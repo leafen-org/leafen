@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { GuideTextLink } from "@/components/GuideHelp";
 import { AnchoredIconPicker, usePageIconPickerAnchor } from "@/components/page/AnchoredEmojiPicker";
 import { ICON_FIRST_TABS } from "@/components/page/pageIconPickerModel";
 import { SharePeopleIcon, TeamspaceIcon } from "@/icons/leafen";
@@ -18,13 +19,12 @@ import { KeptIconGlyph, keptIconPicture, keptIconUploadTarget } from "./KeptIcon
 export type TeamspaceFromGroup = { id: string; name: string; icon?: string };
 
 /**
- * "팀스페이스 만들기", as Notion's (seen 2026-10-06): its icon and name, a
- * description and the kind of teamspace, then the button, dim until it has a
- * name. Made from a group, as Notion's "그룹 정보로 팀스페이스 생성" (its code,
- * 2026-11-11; its window measured 2026-11-11), the window is 520 wide, the
- * kind reads "워크스페이스 사용 권한" and starts 참가 제한, a "그룹 역할" (멤버
- * or 소유자, by the people mark) follows it, the fields 20px apart, and a
- * full-width "팀스페이스 생성하기" stands over "취소" in words.
+ * "팀스페이스 만들기": its icon and name, a description and the kind of
+ * teamspace, then the button, dim until it has a name. Made from a group
+ * ("그룹 정보로 팀스페이스 생성"), the window is 520 wide, the kind reads
+ * "워크스페이스 사용 권한" and starts 참가 제한, a "그룹 역할" (멤버 or 소유자,
+ * by the people mark) follows it, the fields 20px apart, and a full-width
+ * "팀스페이스 생성하기" stands over "취소" in words.
  */
 
 export function TeamspaceCreatePanel({ controller, titleId, closeButton, workspaceName, nameRef, iconRef, fromGroup, onCancel, onCreated }: {
@@ -36,8 +36,7 @@ export function TeamspaceCreatePanel({ controller, titleId, closeButton, workspa
 }) {
   const { t } = useTranslation(["teamspaceDialog", "common"]);
   const [iconPicking, setIconPicking] = useState(false);
-  // Its picker opens on "아이콘", its middle under the icon's, 4px down, over the window rather than in it, as
-  // Notion's new teamspace (seen 2026-11-16 at 1440: picker 312,313 under the 32px icon at 500,277).
+  // Its picker opens on "아이콘", its middle under the icon's, 4px down, over the window rather than in it.
   const iconAnchor = usePageIconPickerAnchor(iconPicking, iconRef);
   const [security, setSecurity] = useState<TeamspaceSecurity>(fromGroup ? "closed" : "open");
   const [groupRole, setGroupRole] = useState<TeamspaceMemberRole>("member");
@@ -56,7 +55,7 @@ export function TeamspaceCreatePanel({ controller, titleId, closeButton, workspa
   }
   // The fields stay open while the teamspaces load, so the name takes focus at once.
   const { actionBusy, busy, workspaceAdmin } = controller;
-  // "기본" only for the workspace's owners, as Notion's menu (its code, 2026-11-11).
+  // "기본" only for the workspace's owners, who decide where every member lands.
   const choices: TeamspaceChoice<TeamspaceSecurity>[] = securityKinds(workspaceAdmin, false).map((kind) => ({
     value: kind, icon: <TeamspaceKindIcon security={kind} size="regular" />, label: t(`security.${kind}`), description: t(`security.${kind}Description`, { workspace: workspaceName }),
   }));
@@ -86,16 +85,11 @@ export function TeamspaceCreatePanel({ controller, titleId, closeButton, workspa
     onCreated({ id: result.teamspace.id, name: result.teamspace.name, icon: result.teamspace.icon });
   }
 
-  // The window takes its first focus on its icon, with nothing lit, as
-  // Notion's (seen 2026-11-12; measured 2026-11-16 in Chrome at 1440 with no
-  // script before the press: "새 팀스페이스" pressed, no ring, "z" typed went
-  // nowhere — the name stayed empty — and only then the icon was ringed,
-  // Leafen the same). The icon stays focusable while the teamspaces
+  // The window takes its first focus on its icon, with nothing lit. The
+  // icon stays focusable while the teamspaces
   // load and only its picker waits for them, so that first focus never falls
   // to the name field instead (2026-11-11: it did, with the field's ring).
-  // Enter opens its picker, a space doesn't, as Notion's icon box (seen
-  // 2026-11-19 in Chrome at 1440, keys pressed as the window opened, nothing
-  // run in the page before: "t", space, "a" went nowhere, Enter opened it):
+  // Enter opens its picker, a space doesn't:
   // a name typed as the window opened opened the picker at its space, and its
   // next letters went into the picker's search.
   const noSpacePress = (event: KeyboardEvent<HTMLButtonElement>) => { if (event.key === " ") event.preventDefault(); };
@@ -146,7 +140,7 @@ export function TeamspaceCreatePanel({ controller, titleId, closeButton, workspa
             setSecurity(kind);
             controller.setAccess(kind === "default" ? "open" : kind);
             // The rest of the workspace has the members' role in an open teamspace's pages and no access to a closed or
-            // private one's, as Notion's new teamspaces (seen 2026-11-18: an open one's rest "전체 허용").
+            // private one's.
             controller.setOpenPageRole(kind === "open" || kind === "default" ? controller.memberPageRole : "none");
           }}>
           {current.icon}
@@ -174,6 +168,7 @@ export function TeamspaceCreatePanel({ controller, titleId, closeButton, workspa
         </div>
       ) : (
         <div className={styles.createFoot}>
+          <GuideTextLink place="teamspaces" />
           <button type="submit" className={styles.primary} disabled={busy || !controller.name.trim()}>{t("createPanel.submit")}</button>
         </div>
       )}

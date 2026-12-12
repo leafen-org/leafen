@@ -11,15 +11,15 @@ import (
 )
 
 // A copy into another workspace leaves the page where it is and makes one
-// there, as Notion's "옮기기" does across workspaces (its help, read
-// 2026-10-01); on this server a move there moves the page itself
+// there, as "옮기기" across workspaces does; on this server a move there
+// moves the page itself
 // (page_workspace_move.go). A copy then reads its pages from one workspace and
 // writes them to another: the job keeps the workspace it reads, with its
 // owner, beside the one it writes. A copy within a workspace reads and writes
 // the same one.
 //
 // A linked database of a database the copy doesn't take comes along, its
-// views with it, as a linked view not yet linked, as Notion's copy leaves it
+// views with it, as a linked view not yet linked
 // (page_duplication_unlinked_views.go).
 
 // sourceOwner is the owner of the pages a copy reads.

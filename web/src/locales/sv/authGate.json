@@ -93,7 +93,7 @@
   "setupTitle": "Välkommen till Leafen",
   "setupBody": "Välj ditt namn och kom igång. Eftersom du är den första här ansvarar du för den här Leafen.",
   "setupBodyCode": "Välj ditt namn, ange installationskoden, så är du igång. Som första person här ansvarar du för den här Leafen.",
-  "setupBackupsOff": "Schemalagda säkerhetskopior är avstängda tills vidare: när du är igång slår du på dem i Inställningar → Server → Säkerhetskopior.",
+  "setupBackupsOff": "Schemalagda säkerhetskopior är avstängda just nu: när du har kommit in slår du på dem i Serveradministration → Säkerhetskopior.",
   "setupCode": "Konfigurationskod",
   "setupCodeRequired": "Ange konfigurationskoden.",
   "setupCta": "Fortsätt",
@@ -107,6 +107,13 @@
   "passwordMismatch": "De två lösenorden stämmer inte överens.",
   "changePasswordCta": "Ändra lösenord och fortsätt",
   "signOutInstead": "Logga ut",
+  "authorizationFailed": {
+    "title": "Det går inte att ansluta appen",
+    "client": "Appen skickade inget klient-ID, eller ett som inte är registrerat på den här servern. Meddela appens utvecklare.",
+    "redirect": "Adressen som appen ville återvända till saknas eller är inte registrerad för den. Meddela appens utvecklare.",
+    "capacity": "Den här servern har inte plats för ännu en agentapp just nu. Försök igen senare eller fråga serverns administratör.",
+    "cancel": "Avbryt"
+  },
   "notionConsent": {
     "titlePending": "Anslut en app",
     "title": "Anslut {{client}}",
@@ -195,7 +202,7 @@
     "later": "Senare",
     "open": "Öppna"
   },
-  "serverAdminSeesAll": "Administratörerna för den här servern kan se allt på servern.",
+  "serverAdminSeesAll": "Den här serverns administratörer hanterar konton och hur personer loggar in, och säkerhetskopierar hela servern.",
   "deviceCodeTitle": "Logga in med kod",
   "deviceCodeHint": "På en inloggad enhet: välj arbetsytans namn i sidofältet → Lägg till en enhet för att få en kod och QR.",
   "deviceCodeNoDevice": "Ingen enhet inloggad?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Servern öppnas med det återställda innehållet nästa gång den startar. Stäng servern eller appen och öppna den igen. När den är tillbaka loggas den här webbläsaren in som serverägarens konto.",
   "setupRestoreManualApp": "Servern öppnas med det som återställdes nästa gång den startar. Stäng appen och öppna den igen. När den är tillbaka loggas den här appen in som serverägarens konto.",
   "setupRestoreClosed": "Den här servern är redan konfigurerad. Logga in.",
+  "setupRestoreRefusedAtStart": "Det gick inte att återställa säkerhetskopian: när servern startade igen kunde den här versionen inte öppna de data som säkerhetskopian innehöll, så ingenting återställdes. Välj en annan säkerhetskopia eller konfigurera servern utan.",
   "setupRestoreFolderUnreadable": "Det gick inte att läsa mappen. Kontrollera den fullständiga sökvägen.",
   "setupRestoreFolderUnreadableContainer": "Det gick inte att läsa den mappen. Den här servern körs i en container och kan därför inte läsa en sökväg på den här datorn. Ange en sökväg i {{folder}}, platsen som är monterad för säkerhetskopior.",
   "setupRestoreFolderUnreadableDevice": "Det gick inte att läsa mappen. Välj den igen.",

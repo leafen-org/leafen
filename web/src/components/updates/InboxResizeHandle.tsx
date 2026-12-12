@@ -1,19 +1,19 @@
 import { useState, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { Trans, useTranslation } from "react-i18next";
-import { clampInboxWidth, INBOX_MAX_WIDTH, INBOX_MIN_WIDTH, INBOX_WIDTH_STEP } from "./inboxDock";
+import { clampInboxWidth, inboxWidthValues, INBOX_WIDTH_STEP } from "./inboxDock";
 import styles from "../UpdatesPanelChrome.module.css";
 import tipStyles from "../IconTipButton.module.css";
 import { inlineSign, inlineStartKey, readsRightToLeft } from "@/lib/readingDirection";
 
 // A press that moves less than this is a click: it closes the inbox.
 const CLICK_SLOP = 3;
-// The tip stands 10px past the pointer, its middle at the pointer's height (Notion's, seen 2026-11-13).
+// The tip stands 10px past the pointer, its middle at the pointer's height.
 const TIP_GAP = 10;
 const TIP_MARGIN = 8;
 
 /**
- * The inbox's right edge, as Notion's (seen 2026-10-07, 2026-11-13): a thin
+ * The inbox's right edge: a thin
  * line between the inbox and what lies beside it, twice as thick and darker
  * under the pointer; dragged, it makes the inbox wider or narrower, clicked
  * it closes it, and pointed at it says so in a tip by the pointer. The left
@@ -69,9 +69,9 @@ export function InboxResizeHandle({ width, onWidthChange, onClose }: {
   return (
     <>
       <div className={styles.resizeHandle} role="separator" aria-orientation="vertical" tabIndex={0}
-        aria-label={t("inbox.resize")} aria-valuenow={width} aria-valuemin={INBOX_MIN_WIDTH} aria-valuemax={INBOX_MAX_WIDTH}
+        aria-label={t("inbox.resize")} {...inboxWidthValues(width)}
         data-inbox-resize onPointerDown={startDrag} onKeyDown={onKeyDown}
-        // Where the pointer comes onto the edge the tip stays, as Notion's does.
+        // Where the pointer comes onto the edge the tip stays.
         onPointerEnter={(event) => {
           if (event.pointerType !== "touch" && event.buttons === 0) {
             setTip({ x: event.clientX, y: event.clientY, rtl: readsRightToLeft(event.currentTarget) });

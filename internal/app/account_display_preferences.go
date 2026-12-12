@@ -14,8 +14,8 @@ import (
 
 // The account's display preferences other than its language, kept apart
 // from the language row because that row also says the language was chosen
-// (account_language.go). Each follows the person to every device, as
-// Notion's "기본 설정" does (seen 2026-10-02): "한 주의 시작을 월요일로
+// (account_language.go). Each follows the person to every device ("기본
+// 설정"): "한 주의 시작을 월요일로
 // 설정하기" makes calendars and date pickers start their weeks on Monday,
 // right away, the setting for Enter to add a new line makes Enter break the
 // line in comment boxes, which Cmd/Ctrl+Enter then sends, "숫자 형식" sets
@@ -28,8 +28,10 @@ import (
 // item's "개발자 기능 활성화" shows the developer bar and page menu
 // (developer_ids.go). Beside them the account keeps that the person pressed
 // the workspace menu's GitHub line, which then shows them no more
-// (account_github_support.go), and whether their search window searches
-// every workspace they reach, or the one open (account_search_workspaces.go).
+// (account_github_support.go), whether their search window searches
+// every workspace they reach, or the one open (account_search_workspaces.go),
+// and the newest Leafen version they saw in Server admin → Updates, which
+// then marks the lines to it no more for them (account_update_seen.go).
 
 const (
 	accountDisplayPreferencesPath      = "/account/display-preferences"
@@ -53,6 +55,10 @@ type accountDisplayPreferences struct {
 	GitHubSupportOpened bool `json:"githubSupportOpened"`
 	// The search window searches every workspace the person reaches.
 	SearchAllWorkspaces bool `json:"searchAllWorkspaces"`
+	// The newest Leafen version the person saw in Server admin → Updates,
+	// which the server's settings answer to its administrators
+	// (updates.seenVersion), not this one.
+	UpdateSeenVersion string `json:"-"`
 }
 
 // A change names only the preferences it sets.
@@ -67,10 +73,11 @@ type accountDisplayPreferencesInput struct {
 	AlwaysShowTextDirection *bool   `json:"alwaysShowTextDirection"`
 	GitHubSupportOpened     *bool   `json:"githubSupportOpened"`
 	SearchAllWorkspaces     *bool   `json:"searchAllWorkspaces"`
+	UpdateSeenVersion       *string `json:"updateSeenVersion"`
 }
 
-// accountNumberFormats are Notion's "숫자 형식" (seen 2026-10-02): the
-// separators of the person's language, "1,000,000.00" or "1.000.000,00".
+// accountNumberFormats are the "숫자 형식": the separators of the person's
+// language, "1,000,000.00" or "1.000.000,00".
 var accountNumberFormats = map[string]struct{}{"default": {}, "comma_period": {}, "period_comma": {}}
 
 func validAccountNumberFormat(format string) bool {
@@ -118,6 +125,7 @@ type storedAccountDisplayPreferences struct {
 	AlwaysShowTextDirection int    `db:"always_show_text_direction"`
 	GitHubSupportOpened     int    `db:"github_support_opened"`
 	SearchAllWorkspaces     int    `db:"search_all_workspaces"`
+	UpdateSeenVersion       string `db:"update_seen_version"`
 }
 
 func registerAccountDisplayPreferenceRoutes(event *core.ServeEvent) {
@@ -132,7 +140,7 @@ func loadAccountDisplayPreferences(app core.App, ownerID string) (accountDisplay
 	err := app.DB().NewQuery(`
 		SELECT [[week_starts_monday]], [[enter_adds_new_line]], [[developer_mode]], [[date_mention_format]],
 			[[number_format]], [[time_zone_auto]], [[time_zone]], [[always_show_text_direction]], [[github_support_opened]],
-			[[search_all_workspaces]]
+			[[search_all_workspaces]], [[update_seen_version]]
 		FROM {{leafen_account_display_preferences}}
 		WHERE [[owner_id]] = {:ownerId}
 	`).Bind(dbx.Params{"ownerId": ownerID}).One(&stored)
@@ -150,6 +158,9 @@ func loadAccountDisplayPreferences(app core.App, ownerID string) (accountDisplay
 	if !validAccountTimeZone(stored.TimeZone) {
 		stored.TimeZone = ""
 	}
+	if !validUpdateSeenVersion(stored.UpdateSeenVersion) {
+		stored.UpdateSeenVersion = ""
+	}
 	return accountDisplayPreferences{
 		WeekStartsOnMonday:      stored.WeekStartsMonday == 1,
 		EnterAddsNewLine:        stored.EnterAddsNewLine == 1,
@@ -161,6 +172,7 @@ func loadAccountDisplayPreferences(app core.App, ownerID string) (accountDisplay
 		AlwaysShowTextDirection: stored.AlwaysShowTextDirection == 1,
 		GitHubSupportOpened:     stored.GitHubSupportOpened == 1,
 		SearchAllWorkspaces:     stored.SearchAllWorkspaces == 1,
+		UpdateSeenVersion:       stored.UpdateSeenVersion,
 	}, err
 }
 
@@ -189,14 +201,16 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 	bound := event.BindBody(&input)
 	if bound == nil && input.WeekStartsOnMonday == nil && input.EnterAddsNewLine == nil && input.DeveloperMode == nil &&
 		input.DateMentionFormat == nil && input.NumberFormat == nil && input.TimeZoneAuto == nil &&
-		input.TimeZone == nil && input.AlwaysShowTextDirection == nil && input.GitHubSupportOpened == nil && input.SearchAllWorkspaces == nil {
+		input.TimeZone == nil && input.AlwaysShowTextDirection == nil && input.GitHubSupportOpened == nil && input.SearchAllWorkspaces == nil &&
+		input.UpdateSeenVersion == nil {
 		// Each is a change of its own; one at least is sent (api_missing_input.go).
 		return apiError(event, http.StatusBadRequest, errorCodeAccountDisplayPreferencesInvalid, "Send at least one of weekStartsOnMonday, "+
-			"enterAddsNewLine, developerMode, dateMentionFormat, numberFormat, timeZoneAuto, timeZone, alwaysShowTextDirection, githubSupportOpened and searchAllWorkspaces to change.")
+			"enterAddsNewLine, developerMode, dateMentionFormat, numberFormat, timeZoneAuto, timeZone, alwaysShowTextDirection, githubSupportOpened, searchAllWorkspaces and updateSeenVersion to change.")
 	}
 	if bound != nil || input.TimeZone != nil && !validAccountTimeZone(*input.TimeZone) ||
 		input.DateMentionFormat != nil && !validDateMentionFormat(*input.DateMentionFormat) ||
-		input.NumberFormat != nil && !validAccountNumberFormat(*input.NumberFormat) {
+		input.NumberFormat != nil && !validAccountNumberFormat(*input.NumberFormat) ||
+		input.UpdateSeenVersion != nil && !validUpdateSeenVersion(*input.UpdateSeenVersion) {
 		return apiError(event, http.StatusBadRequest, errorCodeAccountDisplayPreferencesInvalid, "Check the display settings.")
 	}
 	flag := func(on bool) int {
@@ -241,14 +255,18 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 		if input.SearchAllWorkspaces != nil {
 			current.SearchAllWorkspaces = *input.SearchAllWorkspaces
 		}
+		if input.UpdateSeenVersion != nil {
+			current.UpdateSeenVersion = newerSeenVersion(current.UpdateSeenVersion, *input.UpdateSeenVersion)
+		}
 		if _, err := txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_account_display_preferences}}
 				([[owner_id]], [[week_starts_monday]], [[enter_adds_new_line]], [[developer_mode]],
 				 [[date_mention_format]], [[number_format]], [[time_zone_auto]], [[time_zone]],
-				 [[always_show_text_direction]], [[github_support_opened]], [[search_all_workspaces]], [[updated_at]])
+				 [[always_show_text_direction]], [[github_support_opened]], [[search_all_workspaces]], [[update_seen_version]],
+				 [[updated_at]])
 			VALUES ({:ownerId}, {:weekStartsMonday}, {:enterAddsNewLine}, {:developerMode}, {:dateMentionFormat},
 				{:numberFormat}, {:timeZoneAuto}, {:timeZone}, {:alwaysShowTextDirection}, {:githubSupportOpened},
-				{:searchAllWorkspaces}, {:updatedAt})
+				{:searchAllWorkspaces}, {:updateSeenVersion}, {:updatedAt})
 			ON CONFLICT ([[owner_id]]) DO UPDATE SET
 				[[week_starts_monday]] = excluded.[[week_starts_monday]],
 				[[enter_adds_new_line]] = excluded.[[enter_adds_new_line]],
@@ -260,6 +278,7 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 				[[always_show_text_direction]] = excluded.[[always_show_text_direction]],
 				[[github_support_opened]] = excluded.[[github_support_opened]],
 				[[search_all_workspaces]] = excluded.[[search_all_workspaces]],
+				[[update_seen_version]] = excluded.[[update_seen_version]],
 				[[updated_at]] = excluded.[[updated_at]]
 		`).Bind(dbx.Params{
 			"ownerId": user.Id, "weekStartsMonday": flag(current.WeekStartsOnMonday),
@@ -269,6 +288,7 @@ func saveAccountDisplayPreferences(event *core.RequestEvent) error {
 			"alwaysShowTextDirection": flag(current.AlwaysShowTextDirection),
 			"githubSupportOpened":     flag(current.GitHubSupportOpened),
 			"searchAllWorkspaces":     flag(current.SearchAllWorkspaces),
+			"updateSeenVersion":       current.UpdateSeenVersion,
 			"updatedAt":               time.Now().UnixMilli(),
 		}).Execute(); err != nil {
 			return err

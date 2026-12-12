@@ -292,6 +292,7 @@
         { "goName": "SprintsDataSourceID", "jsonName": "sprintsDataSourceId", "goType": "string", "tsType": "string" },
         { "goName": "TaskSprintPropertyID", "jsonName": "taskSprintPropertyId", "goType": "string", "tsType": "string" },
         { "goName": "CurrentViewID", "jsonName": "currentViewId", "goType": "string", "tsType": "string" },
+        { "goName": "ManagedViewIDs", "jsonName": "managedViewIds", "goType": "[]string", "tsType": "string[]" },
         { "goName": "PlanningViewID", "jsonName": "planningViewId", "goType": "string", "tsType": "string" },
         { "goName": "BacklogViewID", "jsonName": "backlogViewId", "goType": "string", "tsType": "string" },
         { "goName": "Sprints", "jsonName": "sprints", "goType": "[]databaseSprintSummaryWire", "tsType": "DatabaseSprintSummary[]" },
@@ -327,6 +328,7 @@
         { "goName": "IconType", "jsonName": "iconType", "goType": "string", "tsType": "\"none\" | \"emoji\" | \"image\" | \"custom_emoji\" | \"icon\"" },
         { "goName": "DatabaseIcon", "jsonName": "databaseIcon", "goType": "string", "tsType": "string" },
         { "goName": "DatabaseIconType", "jsonName": "databaseIconType", "goType": "string", "tsType": "\"none\" | \"emoji\" | \"image\" | \"custom_emoji\" | \"icon\"" },
+        { "goName": "DatabaseOnlyReader", "jsonName": "databaseOnlyReader", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "CanEdit", "jsonName": "canEdit", "goType": "bool", "tsType": "boolean" },
         { "goName": "StatusName", "jsonName": "statusName", "goType": "string", "tsType": "string" },
         { "goName": "StatusColor", "jsonName": "statusColor", "goType": "string", "tsType": "string" },
@@ -371,6 +373,7 @@
         { "goName": "Icon", "jsonName": "icon", "goType": "string", "tsType": "string" },
         { "goName": "IconType", "jsonName": "iconType", "goType": "string", "tsType": "\"none\" | \"emoji\" | \"image\" | \"custom_emoji\" | \"icon\"" },
         { "goName": "CanEdit", "jsonName": "canEdit", "goType": "bool", "tsType": "boolean" },
+        { "goName": "OnlyReader", "jsonName": "onlyReader", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Path", "jsonName": "path", "goType": "[]string", "tsType": "string[]" },
         { "goName": "TitlePropertyID", "jsonName": "titlePropertyId", "goType": "string", "tsType": "string" },
         { "goName": "AssigneePropertyID", "jsonName": "assigneePropertyId", "goType": "string", "tsType": "string" },
@@ -380,7 +383,6 @@
         { "goName": "StatusOptions", "jsonName": "statusOptions", "goType": "[]databaseMyTaskStatusOptionWire", "tsType": "DatabaseMyTaskStatusOption[]" },
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "int64", "tsType": "number" },
         { "goName": "UntitledName", "jsonName": "untitledName", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "DefaultTemplate", "jsonName": "defaultTemplate", "goType": "*databaseToolbarTemplateMetadataWire", "tsType": "DatabaseToolbarTemplateMetadataWire", "optional": true },
         { "goName": "Properties", "jsonName": "properties", "goType": "[]databaseMyTaskSourcePropertyWire", "tsType": "DatabaseMyTaskSourceProperty[]", "optional": true }
       ]
     },

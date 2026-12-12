@@ -10,9 +10,8 @@ import (
 )
 
 // A release must trust only the production keys: one that trusted the
-// development keys would take an update notice, a desktop update list or a
-// sponsor list signed with them, whose private halves sit in a development
-// repository (2026-10-18: nothing stopped a release keeping them). So a
+// development keys would take an update notice or a desktop update list
+// signed with them, whose private halves sit in a development repository (2026-10-18: nothing stopped a release keeping them). So a
 // release build (the leafen_release tag) won't start with a development key
 // or with none, and a build stamped with any version but a development one
 // (a pre-release naming "dev") won't start unless it is a release build.
@@ -21,7 +20,6 @@ import (
 // name a list gives them.
 var developmentReleaseKeys = []string{
 	"-xHs8Vn5YTabTkMU-rWililXbIa3cL-ZFdiSPZmnTCQ",
-	"LybQYQqr76o0SqpGp5iJh_RsxN_48ThW1D2dYiOlelA",
 }
 
 func checkReleaseKeys(release bool, version string, lists ...map[string]string) error {
@@ -50,7 +48,7 @@ func checkReleaseKeys(release bool, version string, lists ...map[string]string) 
 // registerReleaseKeyCheck stops a misbuilt release before any command runs.
 func registerReleaseKeyCheck(pb *pocketbase.PocketBase) {
 	pb.OnBootstrap().BindFunc(func(event *core.BootstrapEvent) error {
-		if err := checkReleaseKeys(releaseBuild, leafenReleaseVersion, releaseNoticeKeys, sponsorListKeys); err != nil {
+		if err := checkReleaseKeys(releaseBuild, leafenReleaseVersion, releaseNoticeKeys); err != nil {
 			return err
 		}
 		if err := checkCommercialLicenseKeys(releaseBuild, commercialLicenseKeys); err != nil {

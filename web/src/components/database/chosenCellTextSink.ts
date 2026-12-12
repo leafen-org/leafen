@@ -5,12 +5,10 @@
  * the cell's shadow tree. WebKit sends text that comes with no key of its own
  * — the emoji window's, dictation's — only where an editing place holds the
  * selection, and with none — a choice's picker closed by a press on the
- * page's words, the focus given back to its cell — it went nowhere (seen
- * 2026-12-03 in headless WebKit; Chrome's cell takes it with its
- * EditContext, chosenCellComposition.ts). In the cell's own shadow tree the
- * place keeps the cell holding the focus, its keys, presses and pastes the
- * cell's own, and no focus moves as it takes the selection; the cell's
- * children show through it as before.
+ * page's words, the focus given back to its cell — it went nowhere. In the
+ * cell's own shadow tree the place keeps the cell holding the focus, its
+ * keys, presses and pastes the cell's own, and no focus moves as it takes the
+ * selection; the cell's children show through it as before.
  */
 const places = new WeakMap<HTMLElement, HTMLElement>();
 

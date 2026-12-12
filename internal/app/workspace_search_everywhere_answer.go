@@ -82,7 +82,7 @@ func (search everywhereSearch) answer(event *core.RequestEvent, places []mcpSear
 		for at, row := range rows {
 			shown[index][row.PageID] = everywhereShown{result: answered.results[at], editor: answered.editors[at]}
 		}
-		recordContentReads(app, workspaceID, contentReader{UserID: search.userID, Via: contentReadViaApp}, answered.reads)
+		recordContentReads(app, workspaceID, contentReaderOf(app, search.userID), answered.reads)
 	}
 	editors := make([]string, 0, len(taken))
 	for _, at := range taken {
@@ -91,6 +91,7 @@ func (search everywhereSearch) answer(event *core.RequestEvent, places []mcpSear
 			editors = append(editors, item.editor)
 		}
 	}
+	markWorkspaceSearchForms(search.query, response.Results)
 	if err := finishWorkspaceSearchAnswer(app, search.userID, &response, editors); err != nil {
 		return workspaceSearchAnswerError(event, err)
 	}

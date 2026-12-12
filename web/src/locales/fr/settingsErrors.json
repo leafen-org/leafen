@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Impossible de créer la page : le serveur est injoignable.",
   "unreachableSave": "Impossible d’enregistrer la modification : le serveur est injoignable.",
   "backend": {
+    "groupNameTaken": "Ce nom est déjà utilisé par un autre groupe.",
     "workspaceAdminRequired": "Vous devez être administrateur de l’espace de travail.",
     "workspaceOwnerRequired": "Vous devez être propriétaire de l’espace de travail.",
     "onlyOwnersAssignAdmin": "Seul·es les propriétaires de l’espace de travail peuvent attribuer le rôle d’administrateur.",
     "onlyOwnersManageAdmins": "Seul·es les propriétaires de l’espace de travail peuvent gérer les administrateurs.",
+    "serverOwnerOnly": "Seul le propriétaire du serveur ajoute et retire les administrateurs du serveur et transmet la propriété du serveur.",
+    "serverOwnerAccount": "Il s’agit du compte du propriétaire du serveur, que seul son propriétaire peut modifier.",
+    "serverOwnerNeedsAdministrator": "La propriété du serveur ne peut être transmise qu’à un autre administrateur du serveur actif.",
     "onlyOwnersRemoveAdmins": "Seul·es les propriétaires de l’espace de travail peuvent supprimer les administrateurs.",
     "ownersCannotChangeRole": "Le rôle du propriétaire de l’espace de travail ne peut pas être modifié ici. Transférez d’abord la propriété.",
     "ownersCannotBeRemoved": "Le propriétaire de l’espace de travail ne peut pas être supprimé. Transférez d’abord la propriété.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Les membres de l’organisation doivent utiliser un domaine vérifié de l’organisation.",
     "workspaceUrlInUse": "Cette URL d’espace de travail est déjà utilisée.",
     "mcpConnectionsFull": "Vous avez atteint la limite de connexions d’agents. Déconnectez une connexion que vous n’utilisez plus dans Paramètres → Fonctionnalités → Agents, puis réessayez.",
-    "automationEmailOff": "Ce serveur n’envoie pas encore d’e-mail, l’étape d’e-mail ne peut donc pas s’exécuter. Un administrateur configure la messagerie du serveur dans Paramètres → Serveur → Envoi des e-mails, ou supprimez l’étape d’e-mail ; activez ensuite l’automatisation.",
+    "automationEmailOff": "Ce serveur n’envoie pas encore d’e-mail, l’étape d’e-mail ne peut donc pas s’exécuter. Un administrateur configure la messagerie du serveur dans Administration du serveur → Envoi des e-mails, ou retirez l’étape d’e-mail, puis activez l’automatisation.",
     "mcpConnectionHttpsRequired": "L’adresse de ce serveur n’est pas en HTTPS, les agents ne peuvent donc pas s’y connecter. Activez une adresse publique ou ouvrez Leafen à son adresse localhost pour vous y connecter.",
     "mcpConnectionCodesFull": "Trop de codes de connexion n’ont pas encore été utilisés. Les codes expirent au bout de 10 minutes. Réessayez dans quelques instants.",
     "invitationsFull": "Trop d’invitations sont en attente. Annulez-en d’abord quelques-unes.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "L’organisation de cette personne autorise uniquement l’authentification unique (SSO). Demandez-lui de se connecter avec son compte d’entreprise.",
     "permissionDenied": "Vos droits d’accès ici ne permettent pas cette modification. Demandez à une personne qui peut la modifier de vous accorder l’accès.",
     "notionMigrationMovedBefore": "Cet élément a déjà été déplacé dans cet espace de travail, ou est en cours de déplacement : un nouvel import créerait chaque page en double. Pour n’importer que ce qui a changé dans Notion, cliquez sur « Importer les modifications à nouveau » lors du déplacement précédent.",
-    "deviceSignInRestricted": "Votre organisation demande une connexion avec votre e-mail, votre mot de passe et votre code de vérification en deux étapes, et non un code d’appareil : connectez-vous ainsi sur le nouvel appareil."
+    "deviceSignInRestricted": "Votre organisation demande une connexion avec votre e-mail, votre mot de passe et votre code de vérification en deux étapes, et non un code d’appareil : connectez-vous ainsi sur le nouvel appareil.",
+    "organizationDomainAdded": "Cette organisation a déjà ce domaine. Son statut reste inchangé.",
+    "organizationDomainInvalid": "Saisissez un nom de domaine, par exemple example.com."
   }
 }

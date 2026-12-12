@@ -1,0 +1,46 @@
+{
+  "pages": "Pagini",
+  "pagesKinds": "Instrumente ca Notion · Confluence · Coda",
+  "messenger": "Mesager",
+  "messengerKinds": "Instrumente ca Slack · Microsoft Teams · Discord",
+  "building": "În construcție",
+  "messengerBuilding": "Mesagerul este în construcție. Când va fi gata, se va deschide aici.",
+  "opening": "Se deschide în browserul tău…",
+  "opened": "S-a deschis în browserul tău.",
+  "openFailed": "Nu s-a putut deschide în browserul tău. Apasă din nou.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "O versiune nouă este disponibilă"
+  },
+  "status": {
+    "ownHere": "Acest computer este serverul · doar acest computer îl deschide",
+    "ownOutside": "Acest computer este serverul · alte dispozitive îl deschid la {{address}}",
+    "ownAway": "Serverul acestui computer nu răspunde",
+    "server": "Conectat la {{server}}",
+    "serverAway": "{{server}} nu răspunde. Când va răspunde, îl poți deschide.",
+    "thisComputer": "Acest computer",
+    "choose": "Server de deschis",
+    "addServer": "Adaugă alt server",
+    "openOwnSpace": "Deschide spațiul meu pe acest computer",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} și încă unul",
+    "moreWorkspaces_few": "{{names}} și încă {{count}}",
+    "moreWorkspaces_other": "{{names}} și încă {{count}}"
+  },
+  "preferences": "Acest computer",
+  "close": "Închide",
+  "handedOver": {
+    "title": "Paginile se deschid acum în browserul tău",
+    "opened_one": "Fila pe care o aveai deschisă s-a deschis în browser așa cum era.",
+    "opened_few": "Cele {{count}} file pe care le aveai deschise s-au deschis în browser așa cum erau.",
+    "opened_other": "Cele {{count}} de file pe care le aveai deschise s-au deschis în browser așa cum erau.",
+    "unopened_one": "O filă a unui cont care nu mai este conectat la această aplicație nu s-a deschis.",
+    "unopened_few": "{{count}} file ale unor conturi care nu mai sunt conectate la această aplicație nu s-au deschis.",
+    "unopened_other": "{{count}} de file ale unor conturi care nu mai sunt conectate la această aplicație nu s-au deschis.",
+    "left_one": "O pagină cu text pe care serverul nu l-a preluat rămâne doar pe acest dispozitiv.",
+    "left_few": "{{count}} pagini cu text pe care serverul nu l-a preluat rămân doar pe acest dispozitiv.",
+    "left_other": "{{count}} de pagini cu text pe care serverul nu l-a preluat rămân doar pe acest dispozitiv.",
+    "noticesMac": "Notificările continuă să vină de la Leafen în bara de meniu.",
+    "noticesWindows": "Notificările continuă să vină de la Leafen în zona de notificări a barei de activități."
+  }
+}

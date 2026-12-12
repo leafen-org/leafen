@@ -3,12 +3,8 @@ import type { GraphViewType } from "@/contentGraphWire.generated";
 
 /*
  * Over a view's empty conditional colors, a small picture of that layout
- * with tinted items, as Notion shows one for each layout (seen 2026-11-12,
- * 1440 dark: a table's tinted rows, a board's and a gallery's tinted cards,
- * a list's tinted rows, a calendar's tinted cards under three days, a
- * timeline's tinted bars each with its color down its start, a map's pins
- * in three colors, a feed's tinted post). Drawn here, in the app's own
- * tints, with bars for words, not taken from Notion.
+ * with tinted items, one for each layout, drawn in the app's own tints
+ * with bars for words.
  */
 
 const WORDS = "var(--text-default)";

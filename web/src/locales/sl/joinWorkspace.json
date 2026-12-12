@@ -22,5 +22,5 @@
   "pending": "Zaprosili ste za pridružitev. Vstop bo mogoč, ko to odobri lastnik delovnega prostora.",
   "alreadyMember": "Že ste član tega delovnega prostora.",
   "open": "Odpri delovni prostor",
-  "serverAdminSeesAll": "Skrbniki tega strežnika vidijo vse na strežniku."
+  "serverAdminSeesAll": "Skrbniki tega strežnika upravljajo račune in način prijave uporabnikov ter varnostno kopirajo celoten strežnik."
 }

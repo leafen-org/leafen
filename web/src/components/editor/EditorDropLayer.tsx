@@ -27,7 +27,7 @@ import { caretBesideLine } from "./caretBesideLine";
 import { caretBesideMarginFrame, pressedFrameRoom, pressFrameRoom, shownEditorLines, type FrameRoomPress } from "./blockFramePress";
 import { caretToNewLine, pressedColumnRoom, pressColumnRoom, type ColumnRoomPress } from "./columnRoomPress";
 import { pageBodyFrame } from "./pageBodyFrame";
-import { pageFirstLine } from "./pageFirstLine";
+import { emptyBodyPress, pageFirstLine } from "./pageFirstLine";
 import { pageEndLine } from "./pageEndLine";
 import { OWN_PRESS } from "./nativeTiptapNodeViews";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
@@ -39,8 +39,8 @@ const up = (rect: DOMRect, point: Point) => point.y < rect.top ? rect.top - poin
 // Text — a simple table cell's room past its text too — and controls keep their own pointer behaviour; a drag elsewhere selects blocks.
 // A handle dragged to resize or move an edge — a table column's, its freeze
 // line's, a dashboard widget's — is a control too: a table's chosen cell stays
-// chosen through a column's resize, as Notion's (seen 2026-11-08), not left
-// for the database block the drag would otherwise select.
+// chosen through a column's resize, not left for the database block the drag
+// would otherwise select.
 const OWN_POINTER = '[data-rt-editable], [data-native-table-cell], [data-native-atom], [contenteditable="true"]:not([data-native-editor-content]), input, textarea, select, button, a, [role="textbox"]:not([data-native-editor-content]), [role="dialog"], [role="menu"], [role="separator"]';
 
 // The element that scrolls the editor while files are dragged to its edge.
@@ -103,7 +103,7 @@ export function EditorDropLayer({
     return target instanceof HTMLElement ? target.closest<HTMLElement>("[data-block-id]")?.dataset.blockId ?? null : null;
   }
 
-  // What was dropped is chosen, with no notice, as Notion's (seen 2026-11-03).
+  // What was dropped is chosen, with no notice.
   function moveBlocks(blockIds: readonly string[], drop: BlockDrop) {
     if (!adapter.changeLayout((graph) => placeDroppedBlocks(graph, blockIds, drop))) {
       notify(blockItemLabels().cantMoveBlockHere);
@@ -147,7 +147,7 @@ export function EditorDropLayer({
   }, [adapter, placing]);
 
   // The drags over this layer: blocks dragged in the page and pages dragged from the sidebar (sidebarPageDrop.ts), by the pointer (pointerDrag) or the browser, and files;
-  // blocks held by the pane's top or foot scroll it as Notion's (lib/edgeAutoScroll.ts). The layer keeps where blocks
+  // blocks held by the pane's top or foot scroll it (lib/edgeAutoScroll.ts). The layer keeps where blocks
   // land and what a drop does. An editor inside one of these blocks takes what is dropped over it.
   const latest = useRef({ adapter, moveBlocks, copyBlocks, insertFiles, sidebarPage });
   latest.current = { adapter, moveBlocks, copyBlocks, insertFiles, sidebarPage };
@@ -188,8 +188,8 @@ export function EditorDropLayer({
       return element && id && !takesDroppedFile(latest.current.adapter.graph.blocks.find((block) => block.id === id)) ? { id, mode, rect: element.getBoundingClientRect() } : null;
     };
     // A file let go anywhere else in the page's pane lands there too: over the
-    // first block above them, at the end below them, as Notion's (seen 2026-11-05:
-    // on a new page or under the last block the browser opened the file instead).
+    // first block above them, at the end below them (on a new page or under
+    // the last block the browser opened the file instead).
     const paneAfter = (clientY: number) => {
       const { adapter: current } = latest.current;
       const blocks = editorBlockChildren(current.graph, null);
@@ -203,7 +203,7 @@ export function EditorDropLayer({
       return element && id ? { id, mode: "after", rect: element.getBoundingClientRect() } : null;
     };
     // While blocks are dragged the page's frames — embeds, videos, HTML —
-    // take no pointer, as Notion's covers them (seen 2026-11-08): the drag
+    // take no pointer, covered for the drag: the drag
     // stays over the page, which finds where the blocks land over them.
     // They are covered in the drag's first event, before the pointer can reach one.
     let covered: { frame: HTMLIFrameElement; was: string }[] = [];
@@ -276,8 +276,8 @@ export function EditorDropLayer({
   }, []);
 
   // A click below the page's blocks goes to the page's end: the end of its last line where that takes it (pageEndLine:
-  // an empty one, or any on a phone), a new line after its last block, or, on a page with none, its first line, made
-  // outside its history (pageFirstLine).
+  // an empty one, or any on a phone), a new line after its last block, or, on a page with none, its first line
+  // (pageFirstLine), each a step of the page's history.
   function focusPageEnd(finger = false) {
     if (adapter.readOnly || adapter.fixedBody) return false;
     const last = editorBlockChildren(adapter.graph, null).at(-1), line = pageEndLine(adapter.graph, block => adapter.text(block), finger && phoneScreen());
@@ -286,9 +286,8 @@ export function EditorDropLayer({
   }
 
   // A click in the page's margin beside a line puts the caret on that line —
-  // at its end right of it, at its start left of it — as Notion's does
-  // (2026-10-16: the caret left the page, and what was typed went nowhere or
-  // to where the caret had been).
+  // at its end right of it, at its start left of it (the caret left the
+  // page, and what was typed went nowhere or to where the caret had been).
   function focusLineBeside(point: Point) {
     const nearest = shownLines().filter(({ rect }) => rect.top <= point.y && point.y <= rect.bottom)
       .sort((left, right) => across(left.rect, point) - across(right.rect, point))[0];
@@ -296,10 +295,8 @@ export function EditorDropLayer({
   }
 
   // A press between the page's head and its first block, or beside the head,
-  // puts the caret on the body's first line, as Notion's frames all do (seen
-  // 2026-11-11 on a full page and in both peeks, 2026-11-12 beside a title
-  // and a row's properties; measured once 2026-11-15 in Chrome 1440 on a full
-  // page with no script before the press, a letter typed after): at the
+  // puts the caret on the body's first line, in every frame (a full page and
+  // both peeks, beside a title and a row's properties alike): at the
   // line's end, or at its start when pressed before the column's start; past
   // a first block that has no line — a
   // divider — at the start of the first line after it.
@@ -330,7 +327,7 @@ export function EditorDropLayer({
       const field = at?.closest<HTMLElement>('[contenteditable="true"]');
       if (field && island.contains(field)) { caretBesideLine(field, point); return; }
       // A database's cell at rest has no field until it is pressed: the
-      // press goes to it now, opening it as Notion's first press on a page
+  // press goes to it now, opening it as a first press on a page
       // just opened does, and what was typed meanwhile goes into the field it
       // opens (2026-11-10: the cell stayed shut and the typing was dropped).
       const cell = at?.closest<HTMLElement>('[data-table-cell], [role="gridcell"], [data-timeline-table-cell]');
@@ -368,9 +365,8 @@ export function EditorDropLayer({
     const onMove = (move: PointerEvent) => {
       if (move.pointerId !== pointerId) return;
       // A finger moving past a tap's slop is the page being scrolled: it ends
-      // there, choosing no block and putting no caret down, as Notion's phone
-      // (2026-11-07: a swipe up from under the body chose the inline database
-      // above it before the browser took the pan, or with no page left to pan).
+  // there, choosing no block and putting no caret down (a swipe up from under the body chose the inline database
+  // above it before the browser took the pan, or with no page left to pan).
       const touch = move.pointerType === "touch", slop = touch ? 10 : 4;
       if (!moved && Math.abs(move.clientX - start.x) < slop && Math.abs(move.clientY - start.y) < slop) return;
       if (touch) { cleanup(); return; }
@@ -416,13 +412,12 @@ export function EditorDropLayer({
   }
 
   // A press in an inline database is the database's — its cards and rows
-  // dragged, its cells chosen — and starts no drag over the page's blocks, as
-  // Notion's (seen 2026-11-12: a card dragged on a board, or a drag from a
-  // gallery's empty room out past it, left the database block unchosen;
-  // 2026-11-11: the card's first move, before the browser's drag began, chose
-  // the whole database block). It lets go of the page's chosen blocks, as
-  // Notion's (seen 2026-11-12: a row's "열기", a cell, the title or the search
-  // did; a to-do's box or a toggle's arrow keeps them, here too).
+  // dragged, its cells chosen — and starts no drag over the page's blocks (a
+  // card dragged on a board, or a drag from a gallery's empty room out past
+  // it, leaves the database block unchosen; the card's first move, before the
+  // browser's drag began, chose the whole database block). It lets go of the
+  // page's chosen blocks (a row's "열기", a cell, the title or the search; a
+  // to-do's box or a toggle's arrow keeps them, here too).
   function onPointerDown(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || !owns(event.target)) return;
     const target = event.target as HTMLElement;
@@ -431,9 +426,9 @@ export function EditorDropLayer({
       roomPressTakesNoFocus(target, adapter.fixedBody ? null : caretKeptBy(target), !adapter.fixedBody && !target.closest("[data-view-type]"));
     } else if (!target.closest(OWN_POINTER)) {
       // A mouse's press in a simple table's room off its grid or off a framed block's box is the page's, not the block's, and a press in a column's
-      // room under its blocks the column's end's: its mousedown reaches neither the engine nor the block (blockFramePress, columnRoomPress).
+      // room under its blocks the column's end's, one on a body with no line yet the page's end's: its mousedown reaches neither the engine nor the block (blockFramePress, columnRoomPress, emptyBodyPress).
       const room = adapter.readOnly || adapter.fixedBody ? null : (event.pointerType !== "touch" ? pressedFrameRoom(target, { x: event.clientX, y: event.clientY }) : null)
-        ?? pressedColumnRoom(target, { x: event.clientX, y: event.clientY });
+        ?? pressedColumnRoom(target, { x: event.clientX, y: event.clientY }) ?? emptyBodyPress(event.nativeEvent);
       if (room) event.preventDefault();
       startMarquee(target, { x: event.clientX, y: event.clientY }, event.pointerId, room ?? "beside");
     }
@@ -441,10 +436,10 @@ export function EditorDropLayer({
 
   // A database's room is never one of the page's blocks: a press in it that
   // nothing in it takes — below or beside the table, its head row's empty
-  // end — leaves the focus where Notion's does. A full-page database's leaves
-  // it nowhere (seen 2026-11-14: the page kept no focus); an inline one's
+  // end — leaves the focus where it was. A full-page database's leaves it
+  // nowhere (the page keeps no focus); an inline one's
   // view leaves the page's caret where it was, typing going on there, and its
-  // title line or filter bar leaves no caret (seen 2026-11-14). Its block took
+  // title line or filter bar leaves no caret. Its block took
   // the focus here, the page's selection on it: Enter there made a row, and
   // what was typed went nowhere until a key ringed the block. A cell being
   // written still ends and stays chosen (useCellChosenAfterPressAway).
@@ -501,8 +496,8 @@ export function EditorDropLayer({
     // reached nothing), under them, and above them — between the page's head
     // and its first block (2026-11-11: a peek's or a page's focus went to its
     // frame, and what was typed next went nowhere) and beside the head, its
-    // title, properties and discussion (2026-11-12: the caret went nowhere,
-    // where Notion's goes to the first line with a peek open or not) — a full
+  // title, properties and discussion (the caret went nowhere, where it
+  // should go to the first line with a peek open or not) — a full
     // page's, a peek's and a row page's alike. An empty body's room that
     // starts its writing itself (`data-writes-from-room`, PagePeek and
     // DatabaseRowPage) keeps its press.
@@ -512,12 +507,12 @@ export function EditorDropLayer({
       // or it is still opening, and the press is the opened page's; or it is unseen.
       if (holdingTypingForAnotherPage() || pressedWhileOpening(event) || !shown()) return;
       const target = event.target as HTMLElement;
-      const margin = margins.includes(target);
+      const margin = margins.includes(target), empty = emptyBodyPress(event);
       if (event.button !== 0 || target.hasAttribute("data-writes-from-room")
-        || (target !== surface && !margin && !target.closest("[data-editor-tail]"))) return;
+        || (target !== surface && !margin && !empty && !target.closest("[data-editor-tail]"))) return;
       const box = layer?.getBoundingClientRect();
       if (!box) return;
-      const place = event.clientY > box.bottom ? "below" : event.clientY >= box.top ? "beside" : "above";
+      const place = empty ?? (event.clientY > box.bottom ? "below" : event.clientY >= box.top ? "beside" : "above");
       startMarqueeRef.current(target, { x: event.clientX, y: event.clientY }, event.pointerId, place);
     }
     const listened = [surface, ...margins];

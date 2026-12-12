@@ -55,21 +55,13 @@ export function useDatabaseOwnTabSources(session: Session | undefined, pageId: s
 }
 
 /**
- * The lists of the layout tab menu's "기존 데이터 소스 연결하기", as Notion's
- * (seen 2026-11-18 at 1440, from the pages of databases of one, two and
- * three sources, and again from a peek over the one of two): a database of several lists its own sources first under
- * "추천", in its order, the one its pages are of among them, then
- * "기존 데이터 소스" the others, four of them and "N개 더 보기" counting the
- * rest; a database of one lists its source first under "기존 데이터 소스",
- * then four others. Either way the hundred counted are its pages' source and
- * 99 others (95 more each time), and a search keeps under "추천" those of
- * its own whose names hold it, the rest of what it finds under "기존 데이터
- * 소스", its own sources among them (seen 2026-11-18 twice, from a page and
- * from a peek over its database: "w1810" kept all three under "추천",
- * "w1810 한원본" none, its three below; "w1810 나 소스" kept 나 alone, 가
- * below), those among the first twenty it found, then "N개 더 보기" (seen
- * 2026-11-18: 20 and "51개 더 보기", 40 and "31개 더 보기") — `limit`, the
- * reach every source window keeps (useSourceListLimit, existingSourcesShown).
+ * The lists of the layout tab menu's "기존 데이터 소스 연결하기": a database of several lists its own sources first under "추천",
+ * in its order, the one its pages are of among them, then "기존 데이터 소스" the others, four of them and "N개 더 보기"
+ * counting the rest; a database of one lists its source first under "기존 데이터 소스", then four others. Either way the
+ * hundred counted are its pages' source and 99 others (95 more each time), and a search keeps under "추천" those of
+ * its own whose names hold it, the rest of what it finds under "기존 데이터 소스", its own sources among them, those among
+ * the first twenty it found, then "N개 더 보기" — `limit`, the reach every source window keeps (useSourceListLimit,
+ * existingSourcesShown).
  * "기존 데이터 소스" says "결과 없음" when it lists none, as the view
  * settings' list of sources does (DatabaseViewSourceScreen).
  */

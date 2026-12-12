@@ -1,7 +1,7 @@
 import { createContext, type FocusEvent, type KeyboardEvent, type ReactNode, type RefObject, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
-import { ArrowDiagonalUpRightSmallIcon } from "@/icons/leafen/automationPropertyGlyphs";
+import { OutwardArrowIcon } from "@/icons/leafen/automationPropertyGlyphs";
 import { EnvelopeIcon, PhoneIcon } from "@/icons/leafen";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { layerOpenOver } from "@/lib/overlayLayer";
@@ -15,9 +15,9 @@ import { isEmptyRowProperty } from "./rowPropertiesModel";
 import { valueAsRead } from "./valueAsRead";
 
 /**
- * The values written in a box of their own over where they stand, as
- * Notion's on a page's pinned line, a wiki's bar and its "⋯" list (measured
- * 2026-11-30 in two tabs): a text, a URL, an email, a phone number and a number.
+ * The values written in a box of their own over where they stand, on
+ * a page's pinned line, a wiki's bar and its "⋯" list: a text, a URL, an email,
+ * a phone number and a number.
  */
 export const VALUE_BOX_TYPES: ReadonlySet<string> = new Set(["rich_text", "url", "email", "phone", "number"]);
 
@@ -25,25 +25,23 @@ export const VALUE_BOX_TYPES: ReadonlySet<string> = new Set(["rich_text", "url",
  * A value on a line whose text-like values are written in a box over them
  * (useValueEditorBox): a URL's, an email's or a phone number's words there
  * are no link but the value's, a press on them opening its box as a press
- * beside them does, its link opened from its tools (ValueBoxTools) — as
- * Notion's pinned line and wiki bar (measured 2026-11-30 in two tabs: the
- * value one button, no anchor in it). A table's cell and a page's property
- * line keep the words a link, as Notion's do.
+ * beside them does, its link opened from its tools (ValueBoxTools), on the
+ * pinned line and the wiki bar. A table's cell and a page's property
+ * line keep the words a link.
  */
 export const ValueBoxLine = createContext(false);
 
 // The tools a value of the line takes under the pointer, and the mark of the link each opens.
-const OPENS: Readonly<Record<string, typeof EnvelopeIcon>> = { url: ArrowDiagonalUpRightSmallIcon, email: EnvelopeIcon, phone: PhoneIcon };
+const OPENS: Readonly<Record<string, typeof EnvelopeIcon>> = { url: OutwardArrowIcon, email: EnvelopeIcon, phone: PhoneIcon };
 const TOOLED: ReadonlySet<string> = new Set(["rich_text", ...Object.keys(OPENS)]);
 
 /**
- * A value's tools on a pinned line or a wiki bar under the pointer, as
- * Notion's (measured 2026-11-30 in two tabs): a text's "클립보드에 복사"; a
- * URL's, an email's or a phone number's that and after it its link — ↗ the
- * address in a new tab, the envelope a mail to it, the phone a call — in
- * the tray a table cell's tools take, at the value's end. None on an empty
- * value, or where no pointer brings them (a touch screen writes the value
- * in place, its words its link).
+ * A value's tools on a pinned line or a wiki bar under the pointer: a
+ * text's "클립보드에 복사"; a URL's, an email's or a phone number's that and
+ * after it its link — ↗ the address in a new tab, the envelope a mail to
+ * it, the phone a call — in the tray a table cell's tools take, at the
+ * value's end. None on an empty value, or where no pointer brings them (a
+ * touch screen writes the value in place, its words its link).
  */
 export function ValueBoxTools({ row, property }: { row: Page; property: DbProperty }) {
   const { t } = useTranslation("propertyCell");
@@ -76,20 +74,17 @@ type OpenValue = { propertyId: string; name: string; anchor: HTMLElement; at: Va
 
 /**
  * A line of values whose text-like ones are written in a box over the value,
- * not in place, as Notion's pinned line, wiki bar and "⋯" list (measured
- * 2026-11-30 in two tabs at different times): the box stands 1 out of the
- * value's box (a "⋯" line's level with its top: ValueBoxAt), as wide as it
- * and 1 more but at least 240, 8 9 in, the
- * menus' ground and shadow, 6 round, its words wrapping as they grow it
- * down, the caret at their end. Enter, Escape or a press beside it close it,
- * what was typed kept and the focus left on the page. Notion's press beside
- * it only closes it; here the press goes on to what it pressed, so another
- * value opens its own box at once, one press as before the box came. The
- * value's own field taking the focus — pressed, or reached by Tab —
- * opens the box, whose own editor takes the caret; Tab in the box goes on
- * from the value it is over. The line stays one line, cut short, under it.
- * A touch screen writes the value where it stands, as before (Notion's phone
- * and tablet not measured).
+ * not in place, wiki bar and "⋯" list: the box stands 1 out of the value's
+ * box (a "⋯" line's level with its top: ValueBoxAt), as wide as it and 1
+ * more but at least 240, 8 9 in, the menus' ground and shadow, 6 round, its
+ * words wrapping as they grow it down, the caret at their end. Enter, Escape
+ * or a press beside it close it, what was typed kept and the focus left on
+ * the page. A press beside it goes on to what it pressed, so another value
+ * opens its own box at once, one press as before the box came. The value's
+ * own field taking the focus — pressed, or reached by Tab — opens the box,
+ * whose own editor takes the caret; Tab in the box goes on from the value it
+ * is over. The line stays one line, cut short, under it.
+ * A touch screen writes the value where it stands, as before.
  */
 export function useValueEditorBox(onWriting?: (propertyId: string | null) => void) {
   const [open, setOpen] = useState<OpenValue | null>(null);

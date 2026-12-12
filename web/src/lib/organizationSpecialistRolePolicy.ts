@@ -1,9 +1,8 @@
 import type { Organization } from "@/organizationWire.generated";
 
 /**
- * The enterprise settings areas a person's admin roles cover, as Notion's
- * admin roles (its guide "Enterprise workspace management", read
- * 2026-10-04): IT has identity, security and API integrations; compliance
+ * The enterprise settings areas a person's admin roles cover: IT has
+ * identity, security and API integrations; compliance
  * the audit log, content search and legal holds; the Admin API's tokens are
  * the organization owner's alone. An owner has them all.
  */

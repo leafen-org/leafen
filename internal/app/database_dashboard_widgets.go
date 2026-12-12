@@ -9,20 +9,20 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// A dashboard view lays out widget views in rows, as Notion does: at most four
+// A dashboard view lays out widget views in rows: at most four
 // widgets in a row and twelve in all. A widget is an ordinary view whose config
 // names its dashboard in dashboardViewId; the dashboard's config lists widget
 // IDs row by row in dashboardRows. Widgets are not tabs of their database, and
 // deleting a dashboard deletes its widgets. A dashboard may also keep each
-// row's height in pixels (0 is the default height, -1 its widgets' content —
-// Notion's "Snap to view height") in dashboardRowHeights and each widget's
+// row's height in pixels (0 is the default height, -1 its widgets'
+// content) in dashboardRowHeights and each widget's
 // share of its row in dashboardWidgetWidths; both follow the shape of
 // dashboardRows.
 
 const (
 	maxDashboardWidgets       = 12
 	maxDashboardWidgetsPerRow = 4
-	// Notion's rows are 240–2140 high (read 2026-11-15); rows kept from
+	// Rows are 240–2140 high; rows kept from
 	// before at 160 or more stay valid.
 	minDashboardRowHeight   = 160
 	maxDashboardRowHeight   = 2140

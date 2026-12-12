@@ -57,7 +57,8 @@ func destinationPrivatePagesRefused(field string) error {
 // goes under it, or nil: one of that workspace the person may add pages to —
 // for a page moved over (moved), outside the trash and no database's item
 // (a copy's place says those itself, pageDuplicationPlacementFailure). One
-// the person may only view or comment on says that, as every way of sending
+// the person can't open at all is not found (destinationPageUnseen); one
+// they may only view or comment on says that, as every way of sending
 // something there does (destinationViewOnlyOr).
 func destinationParentRefused(
 	app core.App, actorID, parentID string, parent pageAuthorization, err error, workspaceID, code string, moved bool,
@@ -65,6 +66,9 @@ func destinationParentRefused(
 	field := apiErrorField{Name: "destinationParentId", Problem: "not a page this can go under"}
 	switch {
 	case isPermissionDenied(err):
+		if unseen := destinationPageUnseen(app, actorID, parentID, "destinationParentId"); unseen != nil {
+			return unseen
+		}
 		return destinationViewOnlyOr(app, actorID, parentID, "destinationParentId", "that page",
 			refusedFor(http.StatusForbidden, errorCodePermissionDenied, "Check destinationParentId: you can't add pages under that page.", field))
 	case err != nil:

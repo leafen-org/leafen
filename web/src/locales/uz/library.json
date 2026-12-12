@@ -164,6 +164,7 @@
     "empty": "Ko‘rishingiz mumkin bo‘lgan sahifalarda hujjat fayllari yo‘q.",
     "noMatch": "Hujjatlar topilmadi",
     "loadFailed": "Hujjatlarni yuklab bo‘lmadi",
+    "loading": "Hujjatlar yuklanmoqda…",
     "open": "{{name}}ni ochish",
     "newDocument": "Yangi hujjat",
     "where": "Joy",

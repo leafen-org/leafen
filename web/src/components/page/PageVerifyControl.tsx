@@ -14,10 +14,10 @@ import { type PageVerificationChange, type PageVerificationFields, useVerificati
 import { localDayAfter, periodText, verifiedUntilDay, VERIFY_PERIODS, VerifyPeriodRows } from "./verifyPeriods";
 
 /**
- * The "Verify" a page someone can edit offers when its header is hovered, as
- * Notion's does: verified until a day or indefinitely. A wiki's page is
+ * The "Verify" a page someone can edit offers when its header is hovered:
+ * verified until a day or indefinitely. A wiki's page is
  * verified with its wiki's Verification property instead. A touch screen's
- * head and a workspace guest's leave it out, as Notion's (verifyOffered.ts:
+ * head and a workspace guest's leave it out (verifyOffered.ts:
  * "아이콘 추가 · 커버 추가 · 댓글 추가" there; a member's mouse head keeps it at
  * every width, 640 to 1440, with a side peek open or not); a phone's is a row
  * of the page's "…" sheet (usePhoneVerifySheet), verified or not.
@@ -76,7 +76,7 @@ export function PageVerifyControl({
           </div>
           {choosing ? (
             <div className={styles.untilRow}>
-              {/* From tomorrow on, as Notion's "날짜 선택" (seen 2026-11-11: today and before can't be picked). */}
+              {/* From tomorrow on. */}
               <AppDateField label={t("verify.pickDate")} value={until} min={localDayAfter(1)} emptyLabel={t("verify.pickDate")}
                 onChange={setUntil} />
               <button type="button" className={styles.primary} disabled={!until}

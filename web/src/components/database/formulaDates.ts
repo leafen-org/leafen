@@ -11,7 +11,7 @@ import { BUSINESS_CALENDARS, workdayCalendar } from "./formulaWorkdays";
 // own offset, or a date whose time zone is named, keeps that clock: adding
 // to it counts on it, and it is written at its own offset. Results keep the
 // input's precision: a day stays a day, and a time on the viewer's clock is
-// written as its UTC instant. As in Notion, parseDate() and a day given
+// written as its UTC instant. parseDate() and a day given
 // hours read on the viewer's clock. The server reads dates the same way
 // (database_formula_dates.go).
 
@@ -84,14 +84,9 @@ function instantOf(wall: Wall, timeZone: string) {
 }
 
 // wholeMinute is an instant at the start of its minute. Formula times keep
-// whole minutes, as Notion's: a time read from text, now() and
-// fromTimestamp() drop their seconds and milliseconds (seen 2026-11-15
-// through its API and on screen: timestamp(now()) % 60000 is 0,
-// formatDate(now(), "ss.SSS") "00.000", fromTimestamp(1700000012345) is 22:13
-// UTC and its timestamp() 1699999980000, parseDate("2026-11-20T10:30:45")
-// 10:30, so dateBetween() of times 12 seconds apart in seconds is 0), as
-// dateAdd() of hours, minutes and seconds keeps them, and as the server's
-// (database_formula_date_minutes.go).
+// whole minutes: a time read from text, now and fromTimestamp drop their
+// seconds and milliseconds, as dateAdd of hours, minutes and seconds keeps
+// them, and as the server's (database_formula_date_minutes.go).
 function wholeMinute(instant: number) {
   return Math.floor(instant / 60_000) * 60_000;
 }
@@ -100,7 +95,7 @@ function momentAt(instant: number, timeZone: string, hasTime: boolean): FormulaM
   return { instant, wall: wallAt(instant, timeZone), hasTime };
 }
 
-/** A moment on the clock formatDate()'s zone names, "UTC+1" or "Asia/Seoul"; a name it doesn't know gives none, as Notion's (seen 2026-11-04). */
+/** A moment on the clock formatDate's zone names, "UTC+1" or "Asia/Seoul"; a name it doesn't know gives none. */
 function momentInNamedZone(moment: FormulaMoment, zone: string): FormulaMoment | null {
   const offset = /^UTC([+-])(\d{1,2})(?::(\d{2}))?$/.exec(zone);
   if (offset) {
@@ -183,10 +178,8 @@ function pad(value: number, width: number) {
 }
 
 // A time is a date while its UTC year is 0 to 9999, a day while JavaScript
-// counts it, past 9999 too ("10001-02-03"); past that it is Notion's invalid
-// date (seen 2026-11-15 through its API: fromTimestamp(3e14) and dateAdd(now(),
-// 3e6, "days") are "Invalid DateTime", dateAdd(parseDate("9999-12-31"), 400,
-// "days") 10001-02-03, fromTimestamp(-62135596800001) 0000-12-31T23:59).
+// counts it, past 9999 too ("10001-02-03"); past that it is an invalid
+// date.
 function momentValid(moment: FormulaMoment) {
   if (!countable(moment.instant)) return false;
   const year = new Date(moment.instant).getUTCFullYear();
@@ -208,13 +201,11 @@ function momentValue(moment: FormulaMoment): FormulaValue {
 }
 
 /**
- * Notion's invalid date, which a formula keeps as a date: its cell shows
- * nothing, empty() of it is false, and a function that reads a date fails on
+ * An invalid date, which a formula keeps as a date: its cell shows
+ * nothing, empty of it is false, and a function that reads a date fails on
  * it, giving a number that is no number — on a day past 9999 too, whose text
- * has more than four digits — but dateAdd(), dateStart(), dateEnd() and
- * dateRange() keep it, and as text it is "" ("@" joined to text), as Notion's
- * (seen 2026-11-15 through its API: timestamp(), year(), day() and
- * dateBetween() of it null, format() ""; its editor "num" with no value).
+ * has more than four digits — but dateAdd, dateStart, dateEnd and dateRange
+ * keep it, and as text it is "" ("@" joined to text).
  */
 export const INVALID_FORMULA_DATE = "Invalid DateTime";
 
@@ -222,11 +213,10 @@ export const INVALID_FORMULA_DATE = "Invalid DateTime";
 const unreadable = (value: FormulaValue | undefined) => value instanceof FormulaDate && !parseFormulaDate(value, "UTC");
 const invalidDate = () => new FormulaDate(INVALID_FORMULA_DATE);
 
-// dateUnit is a duration unit as Notion's date functions read it: a year,
-// quarter, month, week, day, hour, minute, second or millisecond, one or
-// more, in any case and with nothing around it; any other fails the
-// formula, named as the unit with an "s" (seen 2026-11-14: "foo" is
-// "foos", " days" fails, "Days" is days).
+// dateUnit is a duration unit: a year, quarter, month, week, day, hour,
+// minute, second or millisecond, one or more, in any case and with
+// nothing around it; any other fails the formula, named as the unit with
+// an "s".
 const DURATION_UNITS = ["years", "quarters", "months", "weeks", "days", "hours", "minutes", "seconds", "milliseconds"];
 function dateUnit(value: FormulaValue | undefined, name: string) {
   const unit = toText(value ?? "days").toLowerCase();
@@ -254,21 +244,20 @@ function addDays(wall: Wall, days: number): Wall {
   return { ...wall, year: date.getUTCFullYear(), month: date.getUTCMonth() + 1, day: date.getUTCDate() };
 }
 
-// How many days a unit's fraction counts, as Notion's dateAdd: whole units
-// go on the calendar and the rest as time, a month of 30 days, a quarter of
-// 91 and a year of 365 (seen 2026-10-10: 1.5 months from January 1 is
-// February 16). The server counts the same (databaseFormulaCasualDays).
+// How many days a unit's fraction counts: whole units go on the calendar
+// and the rest as time, a month of 30 days, a quarter of 91 and a year of
+// 365. The server counts the same (databaseFormulaCasualDays).
 const CASUAL_DAYS: Record<string, number> = { years: 365, quarters: 91, months: 30, weeks: 7, days: 1 };
 
 function dateAdd(value: FormulaValue | undefined, amountValue: FormulaValue | undefined, unitValue: FormulaValue | undefined, sign: number, timeZone: string) {
   const unit = dateUnit(unitValue, sign > 0 ? "dateAdd" : "dateSubtract");
   const moment = parseFormulaDate(value, timeZone);
   if (!moment && unreadable(value)) return invalidDate();
-  // An empty amount leaves the date empty, as Notion's (seen 2026-10-10).
+  // An empty amount leaves the date empty.
   if (!moment || amountValue === undefined || amountValue === null || amountValue === "") return "";
   const amount = sign * finiteNumber(amountValue) + 0;
   if (CLOCK_UNITS[unit]) {
-    // Times keep whole minutes, as Notion's (2.5 minutes adds two).
+    // Times keep whole minutes (2.5 minutes adds two).
     const instant = moment.instant + Math.round(amount * CLOCK_UNITS[unit]);
     const next = momentAt(wholeMinute(instant), timeZone, true);
     return momentValue(moment.own ? { ...next, own: moment.own } : next);
@@ -304,7 +293,7 @@ function placeWall(moment: FormulaMoment, wall: Wall, timeZone: string): Formula
 }
 
 // workday moves a date to a working day of the calendar it names, else its
-// workspace's (formulaWorkdays.ts) — Leafen's, beside Notion's functions; the server counts the same
+// workspace's (formulaWorkdays.ts) — Leafen's, beside the built-in functions; the server counts the same
 // (databaseFormulaEnvironment.workday): the next one for nextWorkday, a count of them on for
 // addWorkdays, on the clock the date keeps, its time of day as it was. A calendar Leafen hasn't
 // fails the formula, named as dateUnit's unknown unit is; a count of more than ten years gives no date.
@@ -341,16 +330,12 @@ function workday(value: FormulaValue | undefined, countValue: FormulaValue | und
 // make a range of days. Given a time at one end and a day at the other, the
 // day takes a time on that clock — a start the day's first minute, an end its
 // last, 23:59 — and a time kept on another clock keeps its wall-clock time on
-// the range's, as Notion's (seen 2026-11-15 through its API in UTC and on
-// screen in Seoul: dateRange(now(), d) of a day d ends at 23:59 of d,
-// dateRange(d, now()) starts at 00:00, dateRange(t, d) of a 10:30 +09:00 time
-// ends at 23:59 +09:00, dateRange(now(), t) of a 10:30 New York time ends at
-// 10:30 on the viewer's clock). The server's is the same
-// (database_formula_date_range.go). It names one time zone, its clock's.
+// the range's. The server's is the same (database_formula_date_range.go). It
+// names one time zone, its clock's.
 function dateRange(startValue: FormulaValue | undefined, endValue: FormulaValue | undefined, timeZone: string): FormulaValue {
   let start = parseFormulaDate(startValue, timeZone);
   let end = parseFormulaDate(endValue, timeZone);
-  // An end that can't be read stays Notion's invalid date, the other as it is.
+  // An end that can't be read stays an invalid date, the other as it is.
   if ((start || unreadable(startValue)) && (end || unreadable(endValue)) && (!start || !end)) {
     const text = (moment: FormulaMoment | null) => moment ? momentText(moment) : INVALID_FORMULA_DATE;
     return new FormulaDate(`${text(start)}/${text(end)}`, start ? ownZone(start) : end ? ownZone(end) : "");
@@ -406,12 +391,8 @@ function dateBetween(leftValue: FormulaValue | undefined, rightValue: FormulaVal
   return Math.trunc(difference) + 0;
 }
 
-// Notion's date functions by the places of the values they take as a date or
-// a number: an empty one given there fails the formula, as Notion's (seen
-// 2026-11-14 through its API: dateAdd(prop("d"), 1, "days"), dateAdd(now(),
-// prop("n"), "days"), dateBetween(), dateRange(), dateStart(), dateEnd(),
-// timestamp(), fromTimestamp(), formatDate() and year() … minute() of an empty
-// property are no value, empty() of them too), as numbers do
+// The date functions by the places of the values they take as a date or a
+// number: an empty one given there fails the formula, as numbers do
 // (formulaFunctions.ts NUMBERS_ONLY). The server's are the same
 // (database_formula_dates.go databaseFormulaDatesOnly).
 const DATES_ONLY: Readonly<Record<string, readonly number[]>> = {
@@ -452,9 +433,8 @@ export function dateFunction(name: string, args: FormulaValue[], now: Date, view
       return { value: moment ? momentValue(moment) : unreadable(args[0]) ? invalidDate() : "" };
     }
     case "parseDate": {
-      // Text is read on the viewer's clock, as Notion reads it; text that is
-      // no date gives an empty date, as Notion's (seen 2026-11-14:
-      // parseDate("abc") is {"type":"date","date":null} and empty).
+      // Text is read on the viewer's clock; text that is no date gives an
+      // empty date.
       const moment = parsed();
       return { value: moment ? momentValue({ ...moment, own: undefined }) : null };
     }
@@ -475,8 +455,7 @@ export function dateFunction(name: string, args: FormulaValue[], now: Date, view
       const moment = parsed();
       if (!moment) return { value: "" };
       const shown = args.length > 2 ? momentInNamedZone(moment, toText(args[2])) : moment;
-      // A zone it doesn't know fails it, as Notion's (seen 2026-11-14:
-      // empty(formatDate(now(), "YYYY", "Nowhere/Zone")) is no value).
+      // A zone it doesn't know fails it.
       if (!shown) throw new Error("formatDate() takes a time zone it knows");
       return { value: formatFormulaDate(shown, toText(args[1] ?? "") || "YYYY-MM-DD", viewer.locale) };
     }

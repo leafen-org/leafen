@@ -1,6 +1,4 @@
-/* The choices "일반 사용 권한" opens on a phone, as Notion's (seen
-   2026-10-27; its rows read 2026-11-18 on a Galaxy A90's Chrome at 411,
-   twice): right under the head a white 12px-round group with a 1px
+/* The choices "일반 사용 권한" opens on a phone: right under the head a white 12px-round group with a 1px
    edge. A row is a 24px box for its mark, 5 under the row's padding and 4
    over it, 13 in — the lock dark, the workspace's letter on a tint — and its
    label after it, 16px/22, 4 on and 16 short of the ✓ (18px, 16 from the
@@ -65,7 +63,7 @@
   height: 20px;
 }
 
-/* The lock in a 20×22 box a pixel down, as Notion's draws it. */
+/* The lock in a 20×22 box a pixel down. */
 .choice[data-share-general-choice="invited"] .choiceIcon svg {
   height: 22px;
   margin-top: 1px;
@@ -120,7 +118,7 @@
   margin-inline-end: 16px;
 }
 
-/* The checked choice pressed again, lit, the sheet left open (Notion's, 2026-11-18). */
+/* The checked choice pressed again, lit, the sheet left open. */
 .choice[data-lit="true"] {
   background: var(--bg-hover);
 }

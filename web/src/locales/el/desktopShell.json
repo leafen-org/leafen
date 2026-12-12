@@ -11,18 +11,11 @@
       "hide": "Απόκρυψη Leafen",
       "hideOthers": "Απόκρυψη άλλων",
       "showAll": "Εμφάνιση όλων",
-      "quitWithoutSavingTabs": "Τερματισμός χωρίς αποθήκευση καρτελών",
-      "quit": "Τερματισμός",
-      "exitWithoutSavingTabs": "Έξοδος χωρίς αποθήκευση καρτελών",
-      "exit": "Έξοδος"
+      "quit": "Τερματισμός"
     },
     "file": {
       "title": "Αρχείο",
-      "newTab": "Νέα καρτέλα",
-      "newWindow": "Νέο παράθυρο",
-      "reopenClosedTab": "Επανάνοιγμα της τελευταίας κλειστής καρτέλας",
-      "closeTab": "Κλείσιμο καρτέλας",
-      "print": "Εκτύπωση…"
+      "closeWindow": "Κλείσιμο παραθύρου"
     },
     "edit": {
       "title": "Επεξεργασία",
@@ -30,8 +23,6 @@
       "redo": "Επανάληψη",
       "cut": "Αποκοπή",
       "copy": "Αντιγραφή",
-      "copyPageLink": "Αντιγραφή συνδέσμου στην τρέχουσα σελίδα",
-      "copyPageName": "Αντιγραφή ονόματος τρέχουσας σελίδας",
       "paste": "Επικόλληση",
       "pasteAndMatchStyle": "Επικόλληση και αντιστοίχιση στυλ",
       "selectAll": "Επιλογή όλων",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Προβολή",
-      "reload": "Επαναφόρτωση",
-      "forceReload": "Αναγκαστική επαναφόρτωση",
-      "developerTools": "Εργαλεία για προγραμματιστές",
-      "sidebar": "Εμφάνιση/Απόκρυψη πλαϊνής στήλης",
-      "zoomIn": "Μεγέθυνση",
-      "zoomOut": "Σμίκρυνση",
-      "actualSize": "Πραγματικό μέγεθος",
-      "fullScreen": "Εναλλαγή πλήρους οθόνης"
-    },
-    "history": {
-      "title": "Ιστορικό",
-      "back": "Πίσω",
-      "forward": "Μπροστά"
+      "developerTools": "Εργαλεία για προγραμματιστές"
     },
     "window": {
       "title": "Παράθυρο",
       "minimize": "Ελαχιστοποίηση",
       "zoom": "Ζουμ",
-      "maximize": "Μεγιστοποίηση",
-      "previousTab": "Εμφάνιση προηγούμενης καρτέλας",
-      "nextTab": "Εμφάνιση επόμενης καρτέλας",
       "bringAllToFront": "Μεταφορά όλων στο προσκήνιο"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Εμφάνιση αρχείων καταγραφής στην Εξερεύνηση",
       "openConsole": "Άνοιγμα κονσόλας",
       "documentation": "Άνοιγμα βοήθειας και τεκμηρίωσης",
-      "whatsNewMac": "Άνοιγμα του «Τι νέο υπάρχει» στο Leafen για macOS",
-      "whatsNewWindows": "Τι νέο υπάρχει στο Leafen για Windows"
+      "whatsNewMac": "Άνοιγμα του «Τι νέο υπάρχει» στο Leafen για macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Παροχή αυτού του χώρου εργασίας",
+    "open": "Άνοιγμα Leafen",
     "toggleCommandSearch": "Εναλλαγή αναζήτησης εντολών",
     "changeCommandSearchKey": "Αλλαγή συντόμευσης αναζήτησης εντολών",
     "menuBarIcon": "Εμφάνιση του Leafen στη γραμμή μενού",
@@ -97,37 +73,10 @@
     "keepInBackground": "Διατήρηση στο παρασκήνιο",
     "showImmediately": "Εμφάνιση αμέσως"
   },
-  "tabs": {
-    "newTab": "Νέα καρτέλα",
-    "newTabTip": "Νέα καρτέλα",
-    "back": "Πίσω",
-    "forward": "Εμπρός",
-    "openSidebar": "Άνοιγμα πλαϊνής στήλης",
-    "closeSidebar": "Κλείσιμο πλαϊνής στήλης",
-    "closeTab": "Κλείσιμο καρτέλας, {{title}}",
-    "untitled": "Καρτέλα",
-    "appMenu": "Μενού εφαρμογής",
-    "inbox": "Εισερχόμενα",
-    "compose": "Νέο",
-    "newPage": "Νέα σελίδα",
-    "untitledGroup": "Ομάδα χωρίς τίτλο",
-    "groupHead_one": "{{name}}, {{count}} καρτέλα",
-    "groupHead_other": "{{name}}, {{count}} καρτέλες",
-    "expandGroup": "Ανάπτυξη {{name}}",
-    "collapseGroup": "Σύμπτυξη {{name}}"
-  },
-  "caption": {
-    "minimize": "Ελαχιστοποίηση",
-    "maximize": "Μεγιστοποίηση",
-    "restore": "Επαναφορά",
-    "close": "Κλείσιμο"
-  },
   "text": {
     "addToDictionary": "Προσθήκη στο λεξικό",
     "disableSpellCheck": "Απενεργοποίηση ορθογραφικού ελέγχου",
     "enableSpellCheck": "Ενεργοποίηση ορθογραφικού ελέγχου",
-    "openLinkInNewTab": "Άνοιγμα συνδέσμου σε νέα καρτέλα",
-    "openLinkInNewWindow": "Άνοιγμα συνδέσμου σε νέο παράθυρο",
     "openLinkInBrowser": "Άνοιγμα συνδέσμου στο πρόγραμμα περιήγησης",
     "copyEmail": "Αντιγραφή διεύθυνσης email",
     "copyLink": "Αντιγραφή συνδέσμου",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Το Leafen δεν μπόρεσε να ανοίξει το παράθυρό του: {{error}}",
     "webviewMissing": "Το Leafen χρειάζεται το Microsoft Edge WebView2 Runtime για να ανοίξει το παράθυρό του. Επιλέξτε OK για να ανοίξει η σελίδα που το προσφέρει, εγκαταστήστε το και ανοίξτε ξανά το Leafen."
+  },
+  "systemAsk": {
+    "location": "Το Leafen χρησιμοποιεί την τοποθεσία σας μόνο όταν επιλέγετε «Τρέχουσα τοποθεσία» για ένα μέρος.",
+    "camera": "Το Leafen χρησιμοποιεί την κάμερα μόνο όταν επιλέγετε να σαρώσετε τον κωδικό QR ενός διακομιστή.",
+    "faceId": "Το Leafen χρησιμοποιεί το Face ID μόνο όταν συνδέεστε ξανά στο Leafen αυτού του τηλεφώνου."
   }
 }

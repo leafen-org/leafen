@@ -43,7 +43,7 @@ func tellAddressChange(app core.App, previous, address string) {
 		cut := known && !reaches
 		notifyAddressChanged(app, previous, address, cut)
 		if cut {
-			notifyAdministratorsOfAddress(app, addressCutActivityPrefix, address, "", "/admin/settings?section=users")
+			notifyAdministratorsOfAddress(app, addressCutActivityPrefix, address, "", "/server/users")
 		}
 	})
 	background.behind("login redirect URIs", func() { keepAuthProviderReturnsBefore(app, previous, address) })

@@ -8,9 +8,9 @@
 .indicators span[data-active="true"] { background:var(--outline-mark-current); box-shadow:0 0 3px var(--outline-mark-current); }
 /* The list opened from the marks stands 10px past their end and 10px over
    the first, on the page's ground with a menu's shadow, its words 22px in
-   and down, a level 12px further, as Notion's (seen 2026-11-14 at 1440: the
-   box 1183..1415 from 164 beside marks ending at 1405 from 174, 14px round,
-   the words at 1205, 1217 and 1229 from 186, a line every 24.9). The marks'
+   and down, a level 12px further (the box 1183..1415 from 164 beside marks
+   ending at 1405 from 174, 14px round, the words at 1205, 1217 and 1229
+   from 186, a line every 24.9). The marks'
    box ends 20px past them and starts at the first. */
 .panel {
   position:absolute;

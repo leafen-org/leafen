@@ -8,5 +8,6 @@
   },
   "openRelation": "Abrir {{title}}",
   "openOrDownloadFile": "Abrir ou transferir {{name}}",
-  "noAccess": "Sem acesso"
+  "noAccess": "Sem acesso",
+  "formulaError": "Erro"
 }

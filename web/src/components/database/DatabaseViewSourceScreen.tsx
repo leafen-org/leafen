@@ -19,31 +19,22 @@ import { PhoneSettingsListContext } from "./PropertySettingRow";
 import linkStyles from "./DatabaseLinkPhoneSheets.module.css";
 
 /**
- * The view settings' "데이터베이스" screen, as Notion's (seen 2026-10-11): a
- * search "데이터 소스 연결" — a new view's, "기존 데이터 소스 연결하기"'s,
- * "연결하기…" (seen 2026-11-15) — "추천" — the database's other sources, its
- * own and those it links from other databases (seen 2026-11-18 in Chrome 1440
- * and a phone: a table of the database's own source suggests the one it links,
- * a table of that one the database's own) — then "기존 데이터 소스", each
- * with where it is and its source's mark (DataSourceMark), the view's own
- * source left out. The first five of the
- * hundred it reads count the database's own sources first, the only one or the
- * view's own too though not listed, so "기존 데이터 소스" shows five less
- * them (seen 2026-11-15: 4 by one source, 3 by two, 2 by three, none by five,
- * the switch and the new view alike), then "N개 더 보기", which counts the
- * rest of the hundred and shows twenty more a press (seen 2026-11-11), a
- * search the first twenty found — the reach kept through searches
- * (useSourceListLimit, existingSourcesShown). Choosing one
+ * The view settings' "데이터베이스" screen: a search "데이터 소스 연결" — a new view's, "기존
+ * 데이터 소스 연결하기"'s, "연결하기…" — "추천" — the database's other sources, its own and
+ * those it links from other databases — then "기존 데이터 소스", each with where it is
+ * and its source's mark (DataSourceMark), the view's own source left out. The
+ * first five of the hundred it reads count the database's own sources first,
+ * the only one or the view's own too though not listed, so "기존 데이터 소스" shows
+ * five less them, then "N개 더 보기", which counts the rest of the hundred and
+ * shows twenty more a press, a search the first twenty found — the reach kept
+ * through searches (useSourceListLimit, existingSourcesShown). Choosing one
  * turns the view to it; a new view goes on to that source's views
- * (`onSwitched`), its "추천" every source of its database, the one it shows
- * too and those it links from other databases, as Notion's (seen 2026-11-02;
- * a linked database's, 2026-11-12). Under each name, the pages it sits
- * under, then its database's name while that holds several, the
- * database's own sources under "추천" too ("… / 사과 DB 및 사과 둘째", seen 2026-11-15).
- * A new view's list, "기존 데이터 소스 연결하기", leaves People out as a
- * source to build on, while a view's own "데이터베이스" turns to it too
- * (Notion's, seen 2026-12-04 in Chrome: "People" found under the one, nothing
- * under the other; SOURCES_TO_BUILD_ON).
+ * (`onSwitched`), its "추천" every source of its database, the one it shows too
+ * and those it links from other databases. Under each name, the pages it sits
+ * under, then its database's name while that holds several, the database's own
+ * sources under "추천" too ("… / 사과 DB 및 사과 둘째"). A new view's list, "기존 데이터 소스
+ * 연결하기", leaves People out as a source to build on, while a view's own "데이터베이스"
+ * turns to it too (SOURCES_TO_BUILD_ON).
  */
 export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, newView = false, onDone, onSwitched }: {
   surface: DatabaseDataSourcesSurface;
@@ -73,17 +64,16 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
   const ownIds = new Set(surface.own.map(({ id }) => id));
   // The sources it links from other databases are among its "추천", not again below.
   const linkedIds = new Set(surface.linked.map(({ dataSourceId }) => dataSourceId));
-  // The view's own source isn't among the others to turn to, as Notion's
-  // (seen 2026-11-11: 4 + "95개 더 보기" of a hundred); a new view's is, to go on to its views.
+  // The view's own source isn't among the others to turn to; a new view's is, to go on to
+  // its views.
   const sources = (candidates ?? []).filter((candidate, index, list) => !ownIds.has(candidate.dataSourceId)
     && !linkedIds.has(candidate.dataSourceId) && (newView || candidate.dataSourceId !== currentSourceId)
     && list.findIndex((other) => other.dataSourceId === candidate.dataSourceId) === index);
   const needle = query.trim().toLocaleLowerCase();
   const pages = useProductPages()?.pages;
   const pagesById = pagesByIdOf(pages ?? []);
-  // A source in the trash isn't one to turn to, as Notion's (seen 2026-11-11); a database's
-  // only source isn't suggested to its new view, which lists "기존 데이터 소스" alone (seen 2026-11-15),
-  // nor one left alone by the trash, nor counted (seen 2026-11-19, twice: no "추천").
+  // A source in the trash isn't one to turn to; a database's only source isn't suggested to its
+  // new view, which lists "기존 데이터 소스" alone, nor one left alone by the trash, nor counted.
   const several = surface.own.filter((own) => !own.sourceInTrash).length + surface.linked.length > 1;
   const suggested = surface.own.filter((own) => several && !own.sourceInTrash && (newView || own.id !== currentSourceId)
     && (!needle || own.title.toLocaleLowerCase().includes(needle)))
@@ -98,9 +88,7 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
   const members = surface.own.filter((own) => !own.sourceInTrash).length + surface.linked.length;
   // A search reads up to a hundred found, past the hundred listed unsearched, and shows those among the first
   // twenty it found — the database's own, those it links and the view's own count there though listed above or
-  // not at all — then "N개 더 보기" for the rest, as Notion's (seen 2026-11-18 in Chrome 1440: 24 sources found,
-  // 11 past the hundred, 20 shown and "38개 더 보기"; "DB", which the view's own and its linked source answer
-  // too, 18 and "64개 더 보기"; unsearched 2 + 2 and "95개 더 보기").
+  // not at all — then "N개 더 보기" for the rest.
   const { shown, hidden: moreCount } = existingSourcesShown((candidates ?? []).map(({ dataSourceId }) => dataSourceId), sources,
     { searched: query.trim() !== "", limit, ahead: members, key: ({ dataSourceId }) => dataSourceId });
   const search = setQuery;
@@ -128,10 +116,9 @@ export function DatabaseViewSourceScreen({ surface, viewId, currentSourceId, new
   };
   const label = newView ? t("databaseView:startPanel.linkSearch") : t("propertyTypeConfig:connectDataSource");
   if (phone) {
-    // A phone's, as Notion's sheet (seen 2026-11-18 on a Galaxy A90 at 411, a new view's "기존 데이터 소스
-    // 연결하기"): the search a white round row (DatabaseLinkPhoneSheets' own), taking the keys as the screen
-    // opens, the keyboard up (judged from the screen after the press and one letter typed); its groups under
-    // their grey heads, a source's grey mark, its name and where it is.
+    // A phone's: the search a white round row (DatabaseLinkPhoneSheets' own), taking the keys as the screen
+    // opens, the keyboard up; its groups under their grey heads, a source's grey mark, its name and where it
+    // is.
     // A source with nowhere to name has no second line, as on a wide screen.
     const placeLine = (place: ReturnType<typeof foundDatabaseSourcePlace>) => place.length ? <PlaceLine place={place} /> : undefined;
     const phoneRow = (candidate: DatabaseContainerSource) => (

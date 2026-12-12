@@ -28,8 +28,7 @@ export function useSyncedOriginalDenied(session: Session, pageId: string, missin
 
 /**
  * A synced copy whose original is on a page the reader can't open, in the
- * copy's place, as Notion's (seen 2026-11-28 in Chrome, two tabs at
- * different times): a box ringed in a hairline, a crossed-out eye, its name
+ * copy's place: a box ringed in a hairline, a crossed-out eye, its name
  * and a line under it, and a button asking for access to the original's
  * page (NoAccessRequest).
  */

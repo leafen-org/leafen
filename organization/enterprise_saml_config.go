@@ -28,7 +28,7 @@ var (
 
 type storedSAMLProvider struct {
 	ID                string `db:"id"`
-	OrganizationID    string `db:"organization_id"`
+	ConnectionID      string `db:"connection_id"`
 	Enabled           int    `db:"enabled"`
 	Issuer            string `db:"issuer"`
 	LoginURL          string `db:"login_url"`
@@ -36,7 +36,6 @@ type storedSAMLProvider struct {
 	AllowIDPInitiated int    `db:"allow_idp_initiated"`
 	Enforcement       string `db:"enforcement"`
 	EmailAttribute    string `db:"email_attribute"`
-	LinkedWorkspaceID string `db:"linked_workspace_id"`
 	AccountCreation   string `db:"account_creation"`
 	Revision          int    `db:"revision"`
 	CreatedAt         int64  `db:"created_at"`
@@ -46,16 +45,6 @@ type storedSAMLProvider struct {
 type samlProviderConfig struct {
 	storedSAMLProvider
 	Certificate string
-}
-
-type storedSAMLDomain struct {
-	ProviderID string `db:"provider_id"`
-	Domain     string `db:"domain"`
-	Status     string `db:"status"`
-	Challenge  string `db:"challenge"`
-	VerifiedAt int64  `db:"verified_at"`
-	CreatedAt  int64  `db:"created_at"`
-	UpdatedAt  int64  `db:"updated_at"`
 }
 
 func normalizeSAMLConfiguration(input leafen.SAMLConfigurationInput) (leafen.SAMLConfigurationInput, error) {
@@ -125,14 +114,14 @@ func validSAMLEnforcement(value string) bool {
 
 func saveSAMLConfiguration(
 	app core.App,
-	organization leafen.OrganizationAuthorization,
+	access ssoConnectionAccess,
 	input leafen.SAMLConfigurationInput,
 ) (leafen.SAMLProviderResponse, error) {
 	// The certificate is never shown again, so a save that leaves it empty
 	// keeps the one stored — turning SSO off or changing its rule doesn't
 	// ask for it once more (2026-10-18).
 	if strings.TrimSpace(input.Certificate) == "" {
-		if current, err := loadStoredSAMLProviderByOrganization(app, organization.OrganizationID); err == nil && current.CertificateCipher != "" {
+		if current, err := loadStoredSAMLProviderByConnection(app, access.ConnectionID); err == nil && current.CertificateCipher != "" {
 			kept, err := leafen.DecryptAdministratorSetting(app, current.CertificateCipher)
 			if err != nil {
 				return leafen.SAMLProviderResponse{}, err
@@ -146,17 +135,13 @@ func saveSAMLConfiguration(
 	if err != nil {
 		return leafen.SAMLProviderResponse{}, err
 	}
-	normalized.LinkedWorkspaceID = strings.TrimSpace(normalized.LinkedWorkspaceID)
 	// 계정 자동 생성 keeps its value when a request leaves it out (an older
 	// screen or an API call that knows nothing of it); a new configuration
-	// makes accounts once it names the workspace they join.
+	// makes no accounts until it is turned on.
 	normalized.AccountCreation = strings.TrimSpace(normalized.AccountCreation)
 	if normalized.AccountCreation == "" {
 		normalized.AccountCreation = leafen.SAMLAccountCreationOff
-		if normalized.LinkedWorkspaceID != "" {
-			normalized.AccountCreation = leafen.SAMLAccountCreationAutomatic
-		}
-		if current, err := loadStoredSAMLProviderByOrganization(app, organization.OrganizationID); err == nil {
+		if current, err := loadStoredSAMLProviderByConnection(app, access.ConnectionID); err == nil {
 			normalized.AccountCreation = current.AccountCreation
 		} else if !errors.Is(err, errSAMLProviderNotFound) {
 			return leafen.SAMLProviderResponse{}, err
@@ -166,29 +151,9 @@ func saveSAMLConfiguration(
 		return leafen.SAMLProviderResponse{}, samlRefused(leafen.ErrorCodeSAMLFieldsRequired,
 			"Choose whether SAML login makes accounts.")
 	}
-	// A newly linked workspace must be the organization's. One linked before
-	// and deleted since stays as it is (sign-in then leaves new people to be
-	// invited), so the rest of the settings still save.
-	if normalized.LinkedWorkspaceID != "" {
-		open, err := leafen.OrganizationWorkspaceOpen(app, normalized.LinkedWorkspaceID, organization.OrganizationID)
-		if err != nil {
-			return leafen.SAMLProviderResponse{}, err
-		}
-		if !open {
-			current, err := loadStoredSAMLProviderByOrganization(app, organization.OrganizationID)
-			if err != nil && !errors.Is(err, errSAMLProviderNotFound) {
-				return leafen.SAMLProviderResponse{}, err
-			}
-			open = err == nil && current.LinkedWorkspaceID == normalized.LinkedWorkspaceID
-		}
-		if !open {
-			return leafen.SAMLProviderResponse{}, samlRefused(leafen.ErrorCodeSAMLLinkedWorkspaceInvalid,
-				"The linked workspace must be one of the organization's workspaces.")
-		}
-	}
 	response := leafen.SAMLProviderResponse{}
 	err = app.RunInTransaction(func(txApp core.App) error {
-		current, err := loadStoredSAMLProviderByOrganization(txApp, organization.OrganizationID)
+		current, err := loadStoredSAMLProviderByConnection(txApp, access.ConnectionID)
 		if err != nil && !errors.Is(err, errSAMLProviderNotFound) {
 			return err
 		}
@@ -207,12 +172,12 @@ func saveSAMLConfiguration(
 		createdAt := current.CreatedAt
 		now := time.Now().UTC().UnixMilli()
 		if errors.Is(err, errSAMLProviderNotFound) {
-			// A first provider takes its organization's id, so the metadata
+			// A first provider takes its connection's id, so the metadata
 			// URL the settings show before the first save — the server's
 			// entity ID (newSAMLServiceProvider), which the identity provider
 			// is given while its side is set up — stays the one it checks.
 			// Providers made earlier keep the ids their identity providers have.
-			providerID = organization.OrganizationID
+			providerID = access.ConnectionID
 			revision = 1
 			createdAt = now
 		}
@@ -221,71 +186,58 @@ func saveSAMLConfiguration(
 			return err
 		}
 		if requiresSAMLEnforcementTransition(current, normalized) {
-			if err := revokeSessionsForSAMLEnforcement(txApp, organization.OrganizationID, providerID, normalized.Enforcement, now); err != nil {
+			if err := endAccessForSAMLEnforcement(txApp, access.ConnectionID, normalized.Enforcement); err != nil {
 				return err
 			}
 		}
 		_, err = txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_saml_providers}} (
-				[[id]], [[organization_id]], [[enabled]], [[issuer]], [[login_url]],
+				[[id]], [[connection_id]], [[enabled]], [[issuer]], [[login_url]],
 				[[certificate_cipher]], [[allow_idp_initiated]], [[enforcement]],
-				[[email_attribute]], [[linked_workspace_id]], [[account_creation]], [[revision]], [[created_at]], [[updated_at]]
+				[[email_attribute]], [[account_creation]], [[revision]], [[created_at]], [[updated_at]]
 			) VALUES (
-				{:id}, {:organizationId}, {:enabled}, {:issuer}, {:loginUrl},
+				{:id}, {:connectionId}, {:enabled}, {:issuer}, {:loginUrl},
 				{:certificateCipher}, {:allowIdpInitiated}, {:enforcement},
-				{:emailAttribute}, {:linkedWorkspaceId}, {:accountCreation}, {:revision}, {:createdAt}, {:updatedAt}
+				{:emailAttribute}, {:accountCreation}, {:revision}, {:createdAt}, {:updatedAt}
 			)
-			ON CONFLICT ([[organization_id]]) DO UPDATE SET
+			ON CONFLICT ([[connection_id]]) DO UPDATE SET
 				[[enabled]] = excluded.[[enabled]], [[issuer]] = excluded.[[issuer]],
 				[[login_url]] = excluded.[[login_url]],
 				[[certificate_cipher]] = excluded.[[certificate_cipher]],
 				[[allow_idp_initiated]] = excluded.[[allow_idp_initiated]],
 				[[enforcement]] = excluded.[[enforcement]],
 				[[email_attribute]] = excluded.[[email_attribute]],
-				[[linked_workspace_id]] = excluded.[[linked_workspace_id]],
 				[[account_creation]] = excluded.[[account_creation]],
 				[[revision]] = excluded.[[revision]], [[updated_at]] = excluded.[[updated_at]]
 		`).Bind(dbx.Params{
-			"id": providerID, "organizationId": organization.OrganizationID,
+			"id": providerID, "connectionId": access.ConnectionID,
 			"enabled": leafen.BoolInt(normalized.Enabled), "issuer": normalized.Issuer,
 			"loginUrl": normalized.LoginURL, "certificateCipher": certificateCipher,
 			"allowIdpInitiated": leafen.BoolInt(normalized.AllowIDPInitiated),
 			"enforcement":       normalized.Enforcement, "emailAttribute": normalized.EmailAttribute,
-			"linkedWorkspaceId": normalized.LinkedWorkspaceID,
-			"accountCreation":   normalized.AccountCreation,
-			"revision":          revision, "createdAt": createdAt, "updatedAt": now,
+			"accountCreation": normalized.AccountCreation,
+			"revision":        revision, "createdAt": createdAt, "updatedAt": now,
 		}).Execute()
 		if err != nil {
-			return err
-		}
-		if _, err := txApp.DB().NewQuery(`
-			UPDATE {{leafen_organization_policy_state}}
-			SET [[version]] = [[version]] + 1, [[updated]] = {:updated}
-			WHERE [[organization_id]] = {:organizationId}
-		`).Bind(dbx.Params{
-			"organizationId": organization.OrganizationID, "updated": now,
-		}).Execute(); err != nil {
 			return err
 		}
 		changes, err := samlAuditChanges(txApp, current, normalized)
 		if err != nil {
 			return err
 		}
-		if err := leafen.RecordOrganizationAuditEvent(txApp, leafen.OrganizationAuditEvent{
-			OrganizationID: organization.OrganizationID, ActorID: organization.PrincipalID,
-			Action: "organization.saml.updated", TargetType: "saml_provider", TargetID: providerID + ":" + strconv.Itoa(revision),
-			// Named by the identity provider's entity ID as it then was.
-			Metadata: map[string]any{"changes": changes, "name": normalized.Issuer}, OccurredAt: now,
-		}); err != nil {
+		// Named by the identity provider's entity ID as it then was.
+		if err := recordConnectionAudit(txApp, access.ConnectionID, access.PrincipalID, "organization.saml.updated",
+			"saml_provider", providerID+":"+strconv.Itoa(revision),
+			map[string]any{"changes": changes, "name": normalized.Issuer}); err != nil {
 			return err
 		}
 		response = publicSAMLProviderResponse(storedSAMLProvider{
-			ID: providerID, OrganizationID: organization.OrganizationID,
+			ID: providerID, ConnectionID: access.ConnectionID,
 			Enabled: leafen.BoolInt(normalized.Enabled), Issuer: normalized.Issuer,
 			LoginURL: normalized.LoginURL, AllowIDPInitiated: leafen.BoolInt(normalized.AllowIDPInitiated),
 			Enforcement: normalized.Enforcement, EmailAttribute: normalized.EmailAttribute,
-			LinkedWorkspaceID: normalized.LinkedWorkspaceID, AccountCreation: normalized.AccountCreation,
-			Revision: revision, CreatedAt: createdAt, UpdatedAt: now,
+			AccountCreation: normalized.AccountCreation,
+			Revision:        revision, CreatedAt: createdAt, UpdatedAt: now,
 		})
 		return nil
 	})
@@ -300,14 +252,12 @@ func samlAuditChanges(app core.App, current storedSAMLProvider, next leafen.SAML
 	before := map[string]any{
 		"enabled": current.Enabled == 1, "issuer": current.Issuer, "loginUrl": current.LoginURL,
 		"allowIdpInitiated": current.AllowIDPInitiated == 1, "enforcement": current.Enforcement,
-		"emailAttribute": current.EmailAttribute, "linkedWorkspaceId": current.LinkedWorkspaceID,
-		"accountCreation": current.AccountCreation,
+		"emailAttribute": current.EmailAttribute, "accountCreation": current.AccountCreation,
 	}
 	after := map[string]any{
 		"enabled": next.Enabled, "issuer": next.Issuer, "loginUrl": next.LoginURL,
 		"allowIdpInitiated": next.AllowIDPInitiated, "enforcement": next.Enforcement,
-		"emailAttribute": next.EmailAttribute, "linkedWorkspaceId": next.LinkedWorkspaceID,
-		"accountCreation": next.AccountCreation,
+		"emailAttribute": next.EmailAttribute, "accountCreation": next.AccountCreation,
 	}
 	changes := leafen.OrganizationSettingsChanges(before, after)
 	certificate := ""
@@ -326,11 +276,10 @@ func samlAuditChanges(app core.App, current storedSAMLProvider, next leafen.SAML
 
 func publicSAMLProviderResponse(provider storedSAMLProvider) leafen.SAMLProviderResponse {
 	return leafen.SAMLProviderResponse{
-		ID: provider.ID, OrganizationID: provider.OrganizationID,
+		ID: provider.ID, ConnectionID: provider.ConnectionID,
 		Enabled: provider.Enabled == 1, Issuer: provider.Issuer, LoginURL: provider.LoginURL,
 		AllowIDPInitiated: provider.AllowIDPInitiated == 1, Enforcement: provider.Enforcement,
-		EmailAttribute: provider.EmailAttribute, LinkedWorkspaceID: provider.LinkedWorkspaceID,
-		AccountCreation: provider.AccountCreation, Revision: provider.Revision,
+		EmailAttribute: provider.EmailAttribute, AccountCreation: provider.AccountCreation, Revision: provider.Revision,
 	}
 }
 
@@ -339,8 +288,8 @@ func requiresSAMLEnforcementTransition(current storedSAMLProvider, next leafen.S
 		(current.Enabled == 0 || current.Enforcement != next.Enforcement)
 }
 
-func loadStoredSAMLProviderByOrganization(app core.App, organizationID string) (storedSAMLProvider, error) {
-	return loadStoredSAMLProvider(app, "[[organization_id]] = {:value}", organizationID)
+func loadStoredSAMLProviderByConnection(app core.App, connectionID string) (storedSAMLProvider, error) {
+	return loadStoredSAMLProvider(app, "[[connection_id]] = {:value}", connectionID)
 }
 
 func loadStoredSAMLProviderByID(app core.App, providerID string) (storedSAMLProvider, error) {
@@ -354,9 +303,9 @@ func loadStoredSAMLProviderByIssuer(app core.App, issuer string) (storedSAMLProv
 func loadStoredSAMLProvider(app core.App, predicate string, value string) (storedSAMLProvider, error) {
 	provider := storedSAMLProvider{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]], [[organization_id]], [[enabled]], [[issuer]], [[login_url]],
+		SELECT [[id]], [[connection_id]], [[enabled]], [[issuer]], [[login_url]],
 			[[certificate_cipher]], [[allow_idp_initiated]], [[enforcement]],
-			[[email_attribute]], [[linked_workspace_id]], [[account_creation]], [[revision]], [[created_at]], [[updated_at]]
+			[[email_attribute]], [[account_creation]], [[revision]], [[created_at]], [[updated_at]]
 		FROM {{leafen_saml_providers}} WHERE ` + predicate + `
 	`).Bind(dbx.Params{"value": value}).One(&provider)
 	if errors.Is(err, sql.ErrNoRows) {

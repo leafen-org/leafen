@@ -6,6 +6,8 @@ export interface OfflinePagePinWarmResult {
 
 export interface OfflinePagePinServiceOptions {
   getPins(userId: string): Promise<Record<string, true>>;
+  /** The pins a walk over them reads (lib/pinWalkRead.ts); getPins's when not given. */
+  walkPins?(userId: string): Promise<Record<string, true>>;
   setPin(userId: string, pageId: string, pinned: boolean): Promise<unknown>;
   warm(userId: string, pageId: string): Promise<OfflinePagePinWarmResult>;
 }
@@ -49,7 +51,7 @@ export function createOfflinePagePinService(
       const running = retrying.get(userId);
       if (running) return running;
       const walk = (async () => {
-        const pinned = Object.keys(await options.getPins(userId)).sort();
+        const pinned = Object.keys(await (options.walkPins ?? options.getPins)(userId)).sort();
         const after = pinned.findIndex((pageId) => pageId > (lastRetried.get(userId) ?? ""));
         const start = after < 0 ? 0 : after;
         const pageIds = [...pinned.slice(start), ...pinned.slice(0, start)].slice(0, MAX_PIN_RETRY_PAGES);

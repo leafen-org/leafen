@@ -51,7 +51,7 @@ export function usePageFavorites({
       read: (pageId) => favoriteStatesRef.current.find((item) => item.pageId === pageId),
       reconcile: async () => { await refreshRef.current(ownerSession); },
       requestId: newId,
-      // A page added to favorites comes first among them, as Notion's.
+      // A page added to favorites comes first among them.
       send: (pageId, input, signal) => api.setPageFavorite(ownerSession, pageId, input, signal).then((response) => {
         const workspaceId = pagesRef.current.find(({ id }) => id === pageId)?.workspaceId;
         if (input.favorite && !response.duplicate && workspaceId) putFavoriteFirst(ownerSession, workspaceId, favoriteOrderKey("page", pageId));

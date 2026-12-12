@@ -5,14 +5,11 @@ import { choiceOut } from "./viewChoiceSteps";
 
 /**
  * Blocks pasted with an inline database's items chosen go on its page after
- * the database's block, chosen there, the items let go, as Notion's (seen
- * 2026-11-27 in Chrome, two tabs at two times: a table's and a gallery's cut
- * items pasted with another database's item chosen stood after that database
- * as sub-pages). The page takes the choice on the database's block
- * (choiceOut) and is handed the paste once it has it, as a paste on chosen
- * blocks goes after them (useBlockSelectionKeys). Only Leafen's own blocks,
- * the paste Notion was seen to take so; a full-page database's view, which
- * no page holds, takes none.
+ * the database's block, chosen there, the items let go. The page takes the
+ * choice on the database's block (choiceOut) and is handed the paste once it
+ * has it, as a paste on chosen blocks goes after them
+ * (useBlockSelectionKeys). Only Leafen's own blocks; a full-page database's
+ * view, which no page holds, takes none.
  */
 export function useViewChoicePaste(root: RefObject<HTMLElement | null>, chosen: boolean, letGo: () => void) {
   const release = useRef(letGo);

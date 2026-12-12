@@ -15,14 +15,13 @@ import { useSendAgainWhenAnswered } from "@/lib/uncertainWrites";
 import { uploadRefusalReason } from "@/lib/uploadRefusal";
 import { nativeWorkspaceFileLocator } from "@/lib/workspaceFileTransport";
 import styles from "./CustomEmojiAddDialog.module.css";
-import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
-/** A picked file's name without its extension, as Notion names a new emoji. */
+/** A picked file's name without its extension. */
 export function emojiNameOfFile(file: File) {
   return Array.from(file.name.replace(/\.[^.]+$/u, "").trim()).slice(0, 100).join("");
 }
 
-/** A picked picture under "미리 보기", on white and on black, as Notion's (measured 2026-11-01). */
+/** A picked picture under "미리 보기", on white and on black. */
 export function CustomEmojiPreview({ src, large, onReplace, onBroken }: { src: string; large?: boolean; onReplace?: () => void; onBroken?: () => void }) {
   const { t } = useTranslation("emojiPicker");
   return (
@@ -42,7 +41,7 @@ export function CustomEmojiPreview({ src, large, onReplace, onBroken }: { src: s
 }
 
 /**
- * "사용자 지정 이모지 추가", as Notion's (measured 2026-11-01): hung under
+ * "사용자 지정 이모지 추가": hung under
  * the "+" or "추가" that opened it (over it where there is no room below), a
  * line saying everyone in the workspace can use it, "이미지 업로드" — the
  * picked picture then shows on the screen's ground first, then the other
@@ -50,12 +49,14 @@ export function CustomEmojiPreview({ src, large, onReplace, onBroken }: { src: s
  * emoji's name, its file's name to start with, the caret in it; "취소" at the
  * left, "저장" at the right. Saved, the emoji joins the workspace's own.
  * Given an emoji, it is "사용자 지정 이모지 편집" for it, as settings' "⋯ ›
- * 편집" opens Notion's (seen 2026-11-02): its picture, "바꾸기", its name.
+ * 편집" opens it: its picture, "바꾸기", its name.
  */
-export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, onAdded, onClose }: {
+export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, returnsFocus = true, onAdded, onClose }: {
   anchor: HTMLElement;
   uploadTarget: WorkspaceFileTarget;
   editing?: WorkspaceCustomEmoji;
+  /** Whether it gives the focus back to `anchor` as it closes; settings › 이모지's add window doesn't (EmojiSettingsSection). */
+  returnsFocus?: boolean;
   onAdded: (emoji: WorkspaceCustomEmoji) => void;
   onClose: () => void;
 }) {
@@ -69,7 +70,7 @@ export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, onAdded, o
   const shown = preview || current || "";
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  // A file no picture can be drawn from isn't kept as an emoji (seen 2026-11-05).
+  // A file no picture can be drawn from isn't kept as an emoji.
   const [broken, setBroken] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -79,13 +80,14 @@ export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, onAdded, o
   // The name a file gave, replaced by the next file's unless it was edited.
   const fileNameRef = useRef("");
   // Closed, the focus goes back to what opened it: a settings row's "⋯",
-  // whose menu row "편집" is gone by then (2026-11-07: Enter's save left it on
-  // the next row's "⋯").
+  // whose menu row "편집" is gone by then (2026-11-07: a save left it on the
+  // next row's "⋯").
   const anchorRef = useRef(anchor);
   anchorRef.current = anchor;
   const place = usePopoverPlacement(ref, (size, viewport) => placeAround(popoverRectOf(anchor)!, size, viewport,
     { gap: 0, minHeight: 0 }), [anchor], undefined,
-    { kind: "picker", onEscape: onClose, onOutsidePress: onClose, inside: () => [anchor], initialFocus: nameRef, returnFocusRef: anchorRef });
+    { kind: "picker", onEscape: onClose, onOutsidePress: onClose, inside: () => [anchor], initialFocus: nameRef, returnFocusRef: anchorRef,
+      restoreFocus: returnsFocus });
 
   useEffect(() => () => abortRef.current?.abort(), []);
   useEffect(() => {
@@ -110,7 +112,7 @@ export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, onAdded, o
 
   const making = useRef<{ file: File; name: string; fileId: string; requestId: string } | null>(null);
   // Something to save: a new emoji's picture and name, or an emoji's changed
-  // picture or name — Notion's "저장" stays dim until then (seen 2026-11-07).
+  // picture or name — "저장" stays dim until then.
   const changed = Boolean(name.trim()) && (editing ? Boolean(file) || name.trim() !== editing.name : Boolean(file));
   // Its file goes up and the emoji is made as other writes are: ten seconds
   // without the server's answer, the window says so (lib/storage.ts waits).
@@ -146,7 +148,7 @@ export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, onAdded, o
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
-      // Said wherever it was added from, as Notion's (seen 2026-11-07).
+      // Said wherever it was added from.
       toast?.notify(t(editing ? "custom.edited" : "custom.added", { name: emoji.name }));
       onAdded(emoji);
     } catch (error) {
@@ -189,14 +191,11 @@ export function CustomEmojiAddDialog({ anchor, uploadTarget, editing, onAdded, o
           event.target.value = "";
         }} />
       <label className={styles.nameLabel} htmlFor={nameId}>{t("custom.add.name")}</label>
+      {/* Enter in the name saves nothing: the emoji is made by "저장" alone, so a key meant to end the name keeps
+          the window, the caret in its name. */}
       <input ref={nameRef} id={nameId} className={styles.field} value={name} placeholder={t("custom.add.namePlaceholder")}
         maxLength={100} autoFocus
-        onChange={(event) => setName(event.target.value)}
-        onKeyDown={(event) => {
-          if (!fieldEnter(event)) return;
-          event.preventDefault();
-          void save();
-        }} />
+        onChange={(event) => setName(event.target.value)} />
       {error ? <div className={styles.error} role="alert" {...writeUncertainMark(error)}>{error}</div>
         : waitingNote ? <div className={styles.error} role="status" data-write-uncertain="">{waitingNote}</div> : null}
       <div className={styles.actions}>

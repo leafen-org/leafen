@@ -7,7 +7,7 @@ import { FormulaDate } from "./formulaSyntax";
 import { civilDate, civilAtInstant, civilDateFromParts, civilDays, civilMonth, civilMonths,
   localDate, readWallDateTime, clockAtInstant, readClock } from "@/lib/nativeDate";
 import { toCalendarDate } from "@internationalized/date";
-import { shortMonthDay } from "./dateShapes";
+import { rangeArrow, shortMonthDay } from "./dateShapes"; export { rangeArrow };
 import { chosenTwelveHourTime, dayFieldText, plainDateDraft, plainTimeDraft, readFieldDay, readShortMonthDay, shortTime, twelveHourTime, type DayOrder } from "../../lib/dateWords";
 
 const pad2 = (value: number) => String(value).padStart(2, "0");
@@ -86,8 +86,8 @@ export function parseDateDraft(value: string, fallbackYear = new Date().getFullY
 
   if (/^\d{4}-\d{2}-\d{2}[T ]/u.test(raw)) return parseDate(raw);
   // Only with its year written ("Mar 5" is 2001's to the engine) and a day it writes ("2026" is January 1 to V8, and a
-  // range's stored reading takes one from it), and no time after it: Notion's date field refuses "07/12/2026 11:45" red,
-  // its time shown or not (seen 2026-12-03 in two tabs), which the engine read month first — July 12 on a day/month screen.
+  // range's stored reading takes one from it), and no time after it: a date field refuses "07/12/2026 11:45" red, its
+  // time shown or not, which the engine read month first — July 12 on a day/month screen.
   if (!/\d{4}/u.test(raw) || /\d:\d{2}/u.test(raw)) return null;
   const parsed = new Date(raw), written = new Set(raw.match(/\d+/gu)?.map(Number));
   if (Number.isNaN(parsed.getTime()) || !written.has(parsed.getFullYear()) || !written.has(parsed.getDate())) return null;
@@ -98,7 +98,7 @@ export function formatDateInput(date: Date | null): string {
   return date ? date.toLocaleDateString(activeDateLocale(), { month: "short", day: "numeric", year: "numeric" }) : "";
 }
 
-/** A day as the date editor's input writes it: in the property's format, as Notion's ("2023/08/30", the short "1월 2"; seen 2026-11-29), the full and relative ones as its field reads in the language (dayFieldText). */
+/** A day as the date editor's input writes it: in the property's format ("2023/08/30", the short "1월 2"), the full and relative ones as its field reads in the language (dayFieldText). */
 export function formatDateDraft(date: Date | null, dateFormat?: string): string {
   if (!date) return "";
   const day = pad2(date.getDate()), month = pad2(date.getMonth() + 1), year = date.getFullYear();
@@ -110,8 +110,8 @@ export function formatDateDraft(date: Date | null, dateFormat?: string): string 
 
 /**
  * A typed day, read as a date field reads one: text left as the field wrote `shown` is that day (a short date has no year
- * to read back); the short format's shape first, in this year as Notion's ("3월 5" typed over 2027-01-02 became 2026-03-05;
- * seen 2026-11-29); else readFieldDay ("내일", "3월 5일" and "3/5" in the year nearest today; "3월 5" and "5" none).
+ * to read back); the short format's shape first, in this year ("3월 5" typed over 2027-01-02 became 2026-03-05); else
+ * readFieldDay ("내일", "3월 5일" and "3/5" in the year nearest today; "3월 5" and "5" none).
  */
 export function parseDateDraftIn(value: string, dateFormat?: string, shown?: Date | null): Date | null {
   const typed = plainDateDraft(value).trim(), short = dateFormat === "short" ? readShortMonthDay(typed) : null;
@@ -242,7 +242,7 @@ export function shiftDateValueBy(value: unknown, days: number, hours = 0): unkno
  * Move a (possibly range) date value so the day it shows on becomes
  * `targetDay`, keeping its times, its duration and how it was stored. A date
  * on a clock of its own moves by the days between the day it shows on for the
- * viewer and the target, as Notion's calendar places it by that day.
+ * viewer and the target, as the calendar places it by that day.
  */
 export function shiftDateValueToDay(value: unknown, targetDay: Date): unknown {
   const shown = shownDate(value);
@@ -252,13 +252,13 @@ export function shiftDateValueToDay(value: unknown, targetDay: Date): unknown {
 
 type DateDisplayOptions = {
   locale?: string;
-  /** The property's date format, as Notion's date editor sets it for the property. */
+  /** The property's date format, as the date editor sets it for the property. */
   dateFormat?: string;
   /** The property's time format: none (the default), "12", "24" or "hidden". */
   timeFormat?: string;
 };
 
-/** A date's day in the property's format, as Notion writes it (seen 2026-09-30). */
+/** A date's day in the property's format. */
 function formatDay(date: Date, options: DateDisplayOptions, locale: string) {
   const day = date.getDate();
   const month = date.getMonth() + 1;
@@ -287,10 +287,10 @@ function mondayOf(date: Date) {
 }
 
 /**
- * A day relative to today, as Notion's relative dates and date mentions
- * name it (seen 2026-10-02): today, tomorrow and yesterday, a weekday of
- * this week, "다음주"/"지난주" and a weekday for the weeks either side —
- * weeks from Monday — and null beyond, where the full date stands.
+ * A day relative to today, as relative dates and date mentions
+ * name it: today, tomorrow and yesterday, a weekday of this week,
+ * "다음주"/"지난주" and a weekday for the weeks either side — weeks from
+ * Monday — and null beyond, where the full date stands.
  */
 export function relativeDayLabel(date: Date, today: Date, locale = activeDateLocale(), weekdayWidth: "long" | "short" = "long"): string | null {
   const offset = differenceInCalendarDays(date, today);
@@ -298,7 +298,7 @@ export function relativeDayLabel(date: Date, today: Date, locale = activeDateLoc
   if (offset === -1) return i18next.t("dateUtils:relative.yesterday");
   if (offset === 1) return i18next.t("dateUtils:relative.tomorrow");
   const weeks = Math.round(differenceInCalendarDays(mondayOf(date), mondayOf(today)) / 7);
-  // A schedule's next run says the weekday short ("다음주 월"), as Notion's (seen 2026-10-24).
+  // A schedule's next run says the weekday short ("다음주 월").
   const weekday = date.toLocaleDateString(locale, { weekday: weekdayWidth });
   if (weeks === 0) return weekday;
   if (weeks === 1) return i18next.t("dateUtils:relative.nextWeekday", { weekday });
@@ -311,7 +311,7 @@ export function formatDayAs(date: Date, dateFormat: string, locale = activeDateL
   return formatDay(date, { dateFormat }, locale);
 }
 
-/** The full date, Notion's default in every language ("November 3, 2026", seen 2026-11-03). */
+/** The full date, the default in every language ("November 3, 2026"). */
 function fullDay(date: Date, locale: string) {
   let format = fullDayFormats.get(locale);
   if (!format) {
@@ -323,11 +323,11 @@ function fullDay(date: Date, locale: string) {
 
 // One formatter a language: toLocaleDateString makes one for each call, and
 // a table's date column writes every row's date again with each letter typed
-// in any of its cells (2026-11-12).
+// in any of its cells.
 const fullDayFormats = new Map<string, Intl.DateTimeFormat>();
 
-/** A time in the property's time format, as Notion's: unset, the language's short time ("17:00" in Japanese); "12"
- *  its 12-hour format in the language (chosenTwelveHourTime: "午後 5:00"); "24" "17:00"; "" hidden. */
+/** A time in the property's time format: unset, the language's short time ("17:00" in Japanese); "12" its 12-hour
+ * format in the language (chosenTwelveHourTime: "午後 5:00"); "24" "17:00"; "" hidden. */
 function formatClock(time: string, options: DateDisplayOptions) {
   if (options.timeFormat === "hidden") return "";
   const [hour, minute] = time.split(":").map(Number);
@@ -347,9 +347,8 @@ export function ownClockOf(part: unknown, zone: string): { instant: number; offs
 }
 
 // The day and time a date shows: a time kept on a clock of its own on the
-// viewer's clock, as Notion's date cells show it, or on its own clock (`own`),
-// as a copy gives it. A day, or a time without a clock of its own, shows as
-// written.
+// viewer's clock, or on its own clock (`own`), as a copy gives it. A day, or a
+// time without a clock of its own, shows as written.
 export function shownDateParts(part: unknown, zone: string, own = false): { date: Date; time: string } | null {
   const date = parseDate(part);
   if (!date) return null;
@@ -383,9 +382,8 @@ function formatDatePart(shown: { date: Date; time: string } | null, options: Dat
 
 /**
  * The day and time a date value shows on for the viewer: a time on a clock of
- * its own on the viewer's clock, as its cell shows it and as Notion's calendar
- * places it (seen 2026-09-30); a day, or a time without a clock of its own,
- * as written.
+ * its own on the viewer's clock, as its cell shows it and; a day, or a time
+ * without a clock of its own, as written.
  */
 export function shownDate(value: unknown): { date: Date; time: string } | null {
   return shownDateParts(dateStart(value), namedTimeZone(value));
@@ -433,7 +431,7 @@ export function storedTimeZone(value: unknown) {
 
 /**
  * What a time written with an offset of its own other than UTC's keeps after
- * its minutes (":00.000-04:00", as Notion's API writes one), or "".
+ * its minutes (":00.000-04:00"), or "".
  */
 export function writtenOffset(value: unknown) {
   const text = String(dateStart(value) ?? "").trim();
@@ -452,22 +450,20 @@ export function formatDate(value: unknown, options: DateDisplayOptions = {}) {
 }
 
 /**
- * A date as its own zone's clock reads it, as a copy of Notion's date cell gives it (seen
- * 2026-11-06: a 16:00 New York time copies as "2026년 11월 5일 16:00 (GMT-5)" where its cell
- * shows Seoul's "2026년 11월 6일 6:00 (GMT+9)").
+ * A date as its own zone's clock reads it, as a copy of a date cell gives it.
  */
 function formatDateInItsZone(value: unknown, options: DateDisplayOptions = {}) {
   return formatDateOnClock(value, options, true);
 }
 
 // A date kept on a clock whose offset isn't the viewer's says which clock it
-// shows on (Notion's, seen 2026-11-12): a cell shows it on the viewer's clock
-// and names the viewer's offset, "… 오후 7:30 (GMT+9)", a copy on its own clock
-// and names that, "… 오전 10:30 (UTC)". The name follows the start; a range
-// ending on another day names it after its end too, "… (GMT+9) → 2026년 1월 4일
-// 오후 5:00 (GMT+9)", one ending the same day only after the start, "… (GMT+9) →
-// 오전 2:00". A time zone at the viewer's offset (Tokyo's for Seoul's) and a
-// time on the viewer's clock say none.
+// shows on: a cell shows it on the viewer's clock and names the viewer's
+// offset, "… 오후 7:30 (GMT+9)", a copy on its own clock and names that, "… 오전
+// 10:30 (UTC)". The name follows the start; a range ending on another day
+// names it after its end too, "… (GMT+9) → 2026년 1월 4일 오후 5:00 (GMT+9)", one
+// ending the same day only after the start, "… (GMT+9) → 오전 2:00"; the screen's arrow (rangeArrow), a copy's →. A time zone
+// at the viewer's offset (Tokyo's for Seoul's) and a time on the viewer's
+// clock say none.
 function formatDateOnClock(value: unknown, options: DateDisplayOptions, ownClock: boolean) {
   const startValue = dateStart(value);
   const named = namedTimeZone(value);
@@ -483,20 +479,19 @@ function formatDateOnClock(value: unknown, options: DateDisplayOptions, ownClock
     return ` (${ownClock ? clockName(clock.offset, named || (clock.offset === 0 ? "UTC" : ""))
       : clockName(clockOffset({ zone: viewer }, clock.instant), viewer)})`;
   };
-  const endPart = extractEnd(value);
+  const endPart = extractEnd(value), arrow = ownClock ? "→" : rangeArrow();
   const endShown = endPart ? shownDateParts(endPart, named, ownClock) : null;
   const end = formatDatePart(endShown, options);
-  if (!end) return `${start}${said(startValue)}${endPart ? " →" : ""}`; // an end it can't read: its arrow alone, as Notion's formula cell
+  if (!end) return `${start}${said(startValue)}${endPart ? ` ${arrow}` : ""}`; // an end it can't read: its arrow alone
   const endClock = endShown?.time ? formatClock(endShown.time, options) : "";
   if (startShown && endClock && dateKey(startShown.date) === dateKey(endShown!.date)) {
-    return `${start}${said(startValue)} → ${endClock}`;
+    return `${start}${said(startValue)} ${arrow} ${endClock}`;
   }
-  return `${start}${said(startValue)} → ${end}${said(endPart)}`;
+  return `${start}${said(startValue)} ${arrow} ${end}${said(endPart)}`;
 }
 
-// A clock's name as Notion's date says it (seen 2026-11-12): "UTC" for UTC's
-// own, and otherwise its offset, "GMT+9", "GMT-5", "GMT+5:30", "GMT+0" for
-// London's in winter.
+// A clock's name: "UTC" for UTC's own, and otherwise its offset, "GMT+9",
+// "GMT-5", "GMT+5:30", "GMT+0" for London's in winter.
 export function clockName(offset: number, zone: string) {
   if (zone === "UTC" || zone === "Etc/UTC") return "UTC";
   const minutes = Math.round(Math.abs(offset) / 60_000);
@@ -516,13 +511,13 @@ export function copiedDateForProperty(value: unknown, prop: Pick<DbProperty, "co
 
 /**
  * A created or last edited time as its property shows it: in the date and
- * time formats its "속성 편집" sets, as Notion's (seen 2026-10-05), or as
- * Notion's timestamp while none is set.
+ * time formats its "속성 편집" sets, or as the default timestamp while none
+ * is set.
  */
 export function formatTimestampForProperty(value: unknown, prop?: Pick<DbProperty, "config">) {
   const dateFormat = prop?.config?.dateFormat;
   const timeFormat = prop?.config?.timeFormat;
-  if (!dateFormat && !timeFormat) return formatNotionTimestamp(value);
+  if (!dateFormat && !timeFormat) return formatShownTimestamp(value);
   return formatDate(instantOnViewerClock(value), { dateFormat, timeFormat });
 }
 
@@ -539,7 +534,7 @@ export function instantOnViewerClock(value: unknown): unknown {
   return shown ? `${dateKey(shown.date)}T${shown.time}` : value;
 }
 
-export function formatNotionTimestamp(value: unknown) {
+export function formatShownTimestamp(value: unknown) {
   const source = dateStart(value);
   if (source == null || source === "") return "";
   const raw = String(source);
@@ -547,7 +542,6 @@ export function formatNotionTimestamp(value: unknown) {
   const literalDay = /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? parseDate(trimmed) : null;
   const date = literalDay ?? new Date(raw);
   if (Number.isNaN(date.getTime())) return String(source);
-  // The full date and the language's short time, as Notion's created and
-  // edited times (seen 2026-11-19: "19. November 2026 11:03", "19 نوفمبر 2026 11:03 ص").
+  // The full date and the language's short time, as created and edited times show.
   return `${fullDay(date, activeDateLocale())} ${shortTime(date.getHours(), date.getMinutes())}`;
 }

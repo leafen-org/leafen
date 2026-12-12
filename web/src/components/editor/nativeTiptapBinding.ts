@@ -15,6 +15,7 @@ import { createNativeCompositionText, keepCompositionCaret } from "./nativeTipta
 import { replacedRunIndex } from "./nativeTiptapReplacedCaret";
 import { holdTakenCaret } from "./takenCaret";
 import { compositionEnds } from "@/lib/fieldKeyBoundary";
+import { nativeDomSelectionUnsettled, noteNativeDomSelectionDrawn, putNativeDomSelectionBack } from "@/lib/tiptapDomSelection";
 import { nativeWordsChange, wordsShownTracker, writeNativeWords } from "./nativeTiptapWordsChange";
 import { writeLineWords } from "./nativeTiptapLineWords";
 
@@ -106,9 +107,10 @@ function relativeSelection(state: Pick<EditorState, "selection">, blocks: readon
 // The selection the screen shows in a focused editor, where it isn't the editor's: a press or a key moves the
 // browser's selection first and the editor reads it a moment later (its selectionchange), and someone else's change
 // drawn in between put the editor's older one back over it — the caret stayed in the paragraph it was in, and the
-// letters typed next went there. Taken as the person's newest; the editor's own where the screen's can't be read.
+// letters typed next went there. Taken as the person's newest; the editor's own where the screen's can't be read, or
+// where a drawing may have moved it since the person did (nativeDomSelectionUnsettled).
 function selectionShown(view: EditorView): Pick<EditorState, "selection"> {
-  const { state } = view, shown = view.hasFocus() ? view.dom.ownerDocument.getSelection() : null;
+  const { state } = view, shown = view.hasFocus() && !nativeDomSelectionUnsettled(view) ? view.dom.ownerDocument.getSelection() : null;
   if (!shown?.anchorNode || !shown.focusNode || !view.dom.contains(shown.anchorNode) || !view.dom.contains(shown.focusNode)) return state;
   try {
     const anchor = view.posAtDOM(shown.anchorNode, shown.anchorOffset), head = view.posAtDOM(shown.focusNode, shown.focusOffset);
@@ -184,13 +186,14 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
   // A composition's end lets the changes held for it in once the editor took
   // its last words, and before a next composition starts (fieldKeyBoundary.ts):
   // macOS Chrome's Korean starts the next syllable in the same key press, and
-  // ending a frame later dropped the composition that had begun meanwhile.
+  // ending a frame later dropped the composition that had begun meanwhile. One
+  // the editor let go of itself, its end not to come, ends where it holds them.
   const compositionEnd = compositionEnds(() => view, () => {
     if (!composition) return;
-    selection = composingSelection();
-    composition = null;
+    selection = composingSelection(); composition = null;
     flushDeferred();
   });
+  const held = () => { compositionEnd.settle(); return composition !== null; };
 
   function composingSelection(state = view?.state): NativeRelativeSelection | null {
     if (!composition || !state) return null;
@@ -203,7 +206,7 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
   }
 
   function flushDeferred() {
-    if (!view || options.deferProjection?.() || composition) return;
+    if (!view || options.deferProjection?.() || held()) return;
     const changed = new Set(deferredTypes); deferredTypes.clear();
     const blocks = pendingStructure; pendingStructure = null;
     if (blocks) projectStructure(blocks);
@@ -424,7 +427,7 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
     }),
     projectStructure(blocks: readonly Node[]) {
       if (!view) return;
-      if (options.deferProjection?.() || composition) { pendingStructure = blocks; return; }
+      if (options.deferProjection?.() || held()) { pendingStructure = blocks; return; }
       if (publishing) {
         if (!pendingStructure) queueMicrotask(() => {
           const wanted = pendingStructure;
@@ -449,6 +452,7 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
   function projectStructure(blocks: readonly Node[]) {
     if (!view) return;
     const previous = projectedBlocks(view.state.doc, resolveId);
+    const unsettled = !selection && nativeDomSelectionUnsettled(view);
     const saved = selection ?? relativeSelection(selectionShown(view), previous, options.document);
     const tr = reconcileNativeTiptapProjection(view.state.tr, blocks)
       .setMeta(nativeProjectionMeta, true).setMeta("addToHistory", false);
@@ -474,15 +478,19 @@ export function createNativeTiptapBinding(options: NativeTiptapBindingOptions) {
     if (!tr.docChanged && !tr.selectionSet) return;
     publishing = true;
     try { view.dispatch(tr); }
-    finally { publishing = false; }
+    finally { publishing = false; noteNativeDomSelectionDrawn(view); }
+    if (unsettled) putNativeDomSelectionBack(view);
     // Someone else took away the block the caret was in: the caret goes with
-    // it, the page keeping the focus, as Notion's (takenCaret.ts). PM would
+    // it, the page keeping the focus (takenCaret.ts). PM would
     // have mapped it to the page's end, where the next letters land unseen. A
-    // change made here places its own caret before this runs.
+    // change made here places its own caret before this runs — the page's own
+    // ⌘Z too, even where it gives the caret back to the very place PM mapped
+    // it to (the end of the line before a last line it took away).
     if (caretTaken) {
-      const placed = view.state.selection;
+      const placed = view.state.selection, projected = plugin.getState(view.state);
       queueMicrotask(() => {
-        if (!view?.hasFocus() || !view.state.selection.eq(placed)) return;
+        const last = view && plugin.getState(view.state) as Transaction;
+        if (!view?.hasFocus() || !view.state.selection.eq(placed) || last !== projected && last?.selectionSet) return;
         stopTakenCaret?.();
         stopTakenCaret = holdTakenCaret(view, () => { stopTakenCaret = null; });
       });

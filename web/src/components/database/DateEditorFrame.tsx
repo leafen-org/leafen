@@ -2,18 +2,17 @@ import type { ReactNode, RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneSheet } from "../shell/PhoneSheet";
+import { GuidePhoneHeadButton, MenuGuideRow } from "@/components/GuideHelp";
 import { CellMenuPortal } from "./PropertyCellMenu";
 import { PickerOpened } from "./PropertySelectPicker";
 import styles from "./databaseSheet";
 import sheet from "./DateEditorSheet.module.css";
 
 /**
- * Where a date property's editor stands: a window hanging from its value,
- * moved up to show whole, 248px wide for its month and as wide as its
- * widest line beyond that (widestLine), as Notion's date window; on a touch screen Notion's
- * phone sheet "날짜", the type's name whatever the property is called (seen
- * 2026-11-15 at 402pt in iOS Safari, twice: "마감일" opens "날짜", as a
- * relation opens "관계형" where a person opens the property's own name):
+ * Where a date property's editor stands: a window hanging from its value, moved up to show
+ * whole, 248px wide for its month and as wide as its widest line beyond that (widestLine);
+ * on a touch screen a phone sheet "날짜", the type's name whatever the property is
+ * called:
  * the whole screen, its date field, calendar, settings and "삭제"
  * each a group of their own (DateEditorSheet.module.css), its field not
  * focused, so no keyboard rises until it is pressed.
@@ -25,7 +24,7 @@ export function DateEditorFrame({ label, triggerRef, onClose, children }: {
   children: ReactNode;
 }) {
   const { touch } = useSidebarLayout(true);
-  if (touch) return <DateEditorSheet label={label} onClose={onClose}>{children}</DateEditorSheet>;
+  if (touch) return <DateEditorSheet label={label} help onClose={onClose}>{children}</DateEditorSheet>;
   return (
     <CellMenuPortal rise under triggerRef={triggerRef} onClose={onClose} ariaLabel={label} className={styles.dateMenu}
       backdropClassName={styles.menuBackdrop} width={248} widestLine>
@@ -36,20 +35,36 @@ export function DateEditorFrame({ label, triggerRef, onClose, children }: {
 
 /**
  * Every date editor on a touch screen — a date property's, a date mention's
- * (a to-do's due date and a comment's date too) and a form's date answer —
- * as Notion's phone sheet "날짜", whatever the date is called (seen 2026-11-15
- * for a property; a mention's and a form answer's alike, seen 2026-11-16):
- * its groups the date field (data-date-inputs), the calendar, the settings
- * (data-date-options) and "삭제" (data-date-clear), DateEditorSheet.module.css.
+ * (a to-do's due date and a comment's date too) and a form's date answer,
+ * whatever the date is called: its groups the date field (data-date-inputs),
+ * the calendar, the settings (data-date-options) and "삭제" (data-date-clear),
+ * DateEditorSheet.module.css.
  */
-export function DateEditorSheet({ label, onClose, children }: { label: string; onClose(): void; children: ReactNode }) {
+export function DateEditorSheet({ label, help = false, onClose, children }: {
+  label: string;
+  /** A date with reminders: the head's start has the "?" to the guide on them, where a window has its foot row (DateReminderGuide). */
+  help?: boolean;
+  onClose(): void;
+  children: ReactNode;
+}) {
   const { t } = useTranslation("propertyTypes");
   return (
     <TouchSheetLayout>
-      <PhoneSheet title={t("propertyTypes:labels.date")} label={label} tone="settings" onClose={onClose} data={{ "data-date-sheet": "" }}>
+      <PhoneSheet title={t("propertyTypes:labels.date")} label={label} tone="settings" onClose={onClose} data={{ "data-date-sheet": "" }}
+        start={help ? <GuidePhoneHeadButton place="reminders" /> : undefined}>
         <div className={sheet.sheet}>{children}</div>
       </PhoneSheet>
       <PickerOpened />
     </TouchSheetLayout>
   );
+}
+
+/**
+ * A date editor's last row in a window, under "삭제": "리마인더에 대해 알아보기",
+ * the guide on a date's reminders; a touch screen's sheet has its "?" at
+ * its head instead (DateEditorSheet `help`).
+ */
+export function DateReminderGuide() {
+  const { touch } = useSidebarLayout(true);
+  return touch ? null : <MenuGuideRow place="reminders" />;
 }

@@ -1,7 +1,7 @@
 /**
- * A database opens at its own ID, as Notion's one address does, which
- * turning it inline or into a page keeps (seen 2026-11-05 and 2026-11-14):
- * /p/<its block>. One in a page has no page of its own, so the screen keeps
+ * A database opens at its own ID, one address that turning it inline or into
+ * a page keeps, so a link to it never breaks: /p/<its block>. One in a page
+ * has no page of its own, so the screen keeps
  * which page holds it and routes the address to that page, which shows it
  * alone; a full-page one's address opens its page, and its page's links name
  * that address (pageHref) — its page's ID changes as it turns, the block's
@@ -86,8 +86,8 @@ function forgetFullPage(blockId: string) {
  * databaseBlockId): a database it names anew is its page's, over what this
  * tab kept of it in a page — another tab turned it — and a page it lists as
  * a page again holds none. One in the trash keeps its address, as the server
- * answers it (page_links.go) and Notion opens it there under its trash
- * banner (seen 2026-11-14): forgetting it sent its address to the server and
+ * answers it (page_links.go), opened there under its trash banner:
+ * forgetting it sent its address to the server and
  * back without end. A page out of the trash naming the same database comes
  * first.
  */

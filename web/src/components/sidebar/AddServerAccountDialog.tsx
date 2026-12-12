@@ -16,7 +16,7 @@ import { useClosedForLink } from "@/lib/productWindows";
 import { styles } from "./sidebarStyles";
 
 /**
- * "Add account": an account on another Leafen server, signed in on that
+ * "Add another account": an account on another Leafen server, signed in on that
  * server itself. The server's address — read as the first install
  * reads one, so it needs no scheme — is checked, kept in the menu, and opened
  * for its sign-in (an invite link at its page — its invitation the way in, the
@@ -24,7 +24,7 @@ import { styles } from "./sidebarStyles";
  * there to list that account's workspaces here (lib/switcherLists.ts). The
  * address of a server an account here is signed in on already — the one open
  * now or another in the menu — signs in another account on it, as that
- * server's own "계정 추가하기" does, and never just opens the account there
+ * server's own "내 다른 계정 추가" does, and never just opens the account there
  * (2026-11-29: a known server's address opened its account with no sign-in).
  * A link of this very server — an invitation to another of its workspaces —
  * opens here, where the account signed in takes it if it is theirs

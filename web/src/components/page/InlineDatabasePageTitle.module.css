@@ -1,13 +1,10 @@
 /* An inline database opened alone: its icon and name as the page's title,
    with "아이콘 추가" over it on hover, as a page's header controls — always
-   on a touch screen, as those of Notion's iPad (seen 2026-11-12); not for
-   the caret in its name, as a page's (PageHeader.module.css) and Notion's
-   database name in a side peek (seen 2026-12-07 in Chrome, its own and a
-   linked one's), but while the focus is in the row itself. */
-/* 36px under the top bar, as a full-page database's title (Notion's, seen
-   2026-10-01); the options' 28px row takes 32px of it, 4px under the bar
-   and 4px over the name (Notion's inline database opened alone and its
-   full-page one, 2026-11-18 at 1440: the row at 48..76 for the name at 80). */
+   on a touch screen; not for
+   the caret in its name, as a page's (PageHeader.module.css) and a
+   database name in a side peek, but while the focus is in the row itself. */
+/* 36px under the top bar, as a full-page database's title; the options' 28px row takes 32px of it, 4px under the bar
+   and 4px over the name. */
 .title {
   position: relative;
   padding-top: 36px;
@@ -16,9 +13,7 @@
   padding-top: 4px;
 }
 /* Its options as a full-page database's (PageHeader.module.css .controls):
-   side by side, the first 9px before the name's words (Notion's inline
-   database opened alone, 2026-11-18 at 1440: "아이콘 추가" at 95, "커버
-   추가" at 195.3 for words at 104, as its full-page one's). */
+   side by side, the first 9px before the name's words. */
 .controls {
   display: flex;
   gap: 0;
@@ -40,16 +35,17 @@
   position: relative;
   display: inline-flex;
 }
-/* Its icon 36px in a 36px box 2px in, level with the name's line, and the
+/* Its icon 36px in a 36px box 2px in, in the middle of the name's lines —
+   of its one line, or of all of them where a long name wraps — and the
    name's words 8px after it, or with no icon 2px in where a page's text
    starts (--page-title-inset), as a full-page database's — one rule
-   (PageHeader.module.css .title and its .titleRow's gap): an inline
+   (PageHeader.module.css .title and its .titleRow): an inline
    database opened alone once had its name at the column's edge, 2px short
    of its views' tabs and first column (2026-11-18 at 1440: 102 against a
-   full-page database's 104). */
+   full-page database's 104), and its icon by a wrapped name's first line. */
 .row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: calc(8px - var(--page-title-inset, 0px));
 }
 .icon,
@@ -60,14 +56,14 @@
   justify-content: center;
   width: 36px;
   height: 36px;
-  margin-block: 1.2px 0;
+  margin-block: 0;
   margin-inline: 2px 0;
   padding: 0;
   border-radius: 6px;
   font-size: 36px;
   line-height: 1;
 }
-.icon:hover,
+/* Grounded under the keys' focus only, never a passing pointer. */
 .icon:focus-visible {
   background: var(--bg-hover);
   outline: none;
@@ -87,7 +83,7 @@
   font-weight: 700;
   line-height: 1.2;
   outline: none;
-  /* A long name wraps on to more lines, as Notion's (seen 2026-10-04). */
+  /* A long name wraps on to more lines. */
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -99,12 +95,12 @@
   pointer-events: none;
 }
 /* A view block's head is its icon alone, 36px under the top bar, its views
-   12px under it — 48px under the bar without one (Notion's, seen 2026-11-09). */
+   12px under it — 48px under the bar without one. */
 .title[data-nameless="true"] :is(.icon, .glyph) {
   margin-block: 0;
 }
-/* Under a cover its icon stands 48px down, the options' band in that room
-   (Notion's view block, seen 2026-11-09). */
+/* Under a cover its icon stands 48px down, the options' band in that room.
+   */
 :global([data-has-cover="true"]) > .title[data-nameless="true"] {
   padding-top: 48px;
 }
@@ -114,9 +110,7 @@
 /* A touch screen sets it as a full-page database's head there
    (PageHeader.module.css): the buttons' row 16 under the bar, 28 tall, 7
    out from the column and 12 over the 36px icon, the icon 8 over the 28px
-   name, the name's words 2 in (Notion's phone, an inline database opened
-   alone as a full-page one, seen 2026-11-15 at 411: buttons at 23,60, icon
-   at 32,100, the name at 144 in 28px, its views 16 under it). */
+   name, the name's words 2 in. */
 :global([data-touch="true"]) .title:not([data-nameless="true"]) {
   margin-bottom: 16px;
 }
@@ -125,10 +119,7 @@
 }
 /* A phone's has no options' row, they are rows of the page's "…" sheet
    (usePageHeadSheet), and its name or icon stands 30 under the head's
-   top, a full-page database's place (PageHeader.module.css --head-top), as
-   Notion's Android app shows a guest an inline database opened alone (seen
-   2026-12-02 on the Galaxy A90 twice: the name's words 28 under a page
-   title's, as a full-page database's). */
+   top, a full-page database's place (PageHeader.module.css --head-top). */
 :global([data-phone="true"]) .title[data-options-in-sheet="true"]:not([data-nameless="true"]):not(:has(.controls)) {
   padding-top: 30px;
 }
@@ -148,27 +139,25 @@
   margin-block: 0;
 }
 :global([data-touch="true"]) .name {
-  font-size: 28px;
+  font-size: var(--phone-page-title-size, 28px);
 }
 /* A linked database's page heads itself so in a peek too (PagePeek), its
    body under its head with no line between and 9px of room, as a full-page
    database's peek leaves under its title (PageView.module.css): its "↗
-   〈source〉" where it stands on its full page, as Notion's side peek (seen
-   2026-12-07 at 1440: the source's name about 108px down the window, 107 on
-   the full page). */
+   〈source〉" where it stands on its full page. */
 .title + :global([data-page-peek-body]) {
   padding-top: 9px;
   border-top: 0;
 }
 /* Its name 32px in a side peek, as a page's title there (PageHeader's
-   compact head; Notion's side peek title, seen 2026-12-07: 32px), 40px
+   compact head), 40px
    elsewhere, as a page's. */
 :global([data-peek-mode="side"]) > .title {
   --page-title-size: 32px;
 }
 /* An unnamed linked database's name waiting for the caret its peek opens
    with (nameAsked): its field there to take it, unseen and taking no room
-   till it has it, as Notion's side peek shows none before. */
+   till it has it. */
 .title[data-name-waiting="true"] .name {
   position: absolute;
   inline-size: 1px;

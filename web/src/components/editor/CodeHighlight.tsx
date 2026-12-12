@@ -22,7 +22,7 @@ function usePrismGrammar(id: string | null) {
   return ready ? id : null;
 }
 
-/** A code block's source colored as Notion's: by the Prism grammar of its language, once loaded. */
+/** A code block's source colored by the Prism grammar of its language, once loaded. */
 export function CodeHighlight({ code, spans, language }: { code: string; spans?: readonly TextSpan[]; language: string }) {
   const prism = usePrismGrammar(prismGrammarId(language));
   const html = useMemo(() => {

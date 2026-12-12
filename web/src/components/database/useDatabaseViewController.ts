@@ -9,13 +9,14 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { pushRoute, ROUTE_CHANGE_EVENT } from "@/lib/router";
 import { leaveSidePeek } from "@/lib/sidePeekMotion";
 import { addressWithView, INLINE_DATABASE_PEEK_PARAM, peekedPageId, peekKeepsView } from "@/lib/pagePeek";
-import { addressViewLeftByPeek, noteDatabaseViewAdded } from "@/lib/databaseViewChoice";
+import { addressViewLeftByPeek, forgetDatabaseViewAdded, noteDatabaseViewAdded } from "@/lib/databaseViewChoice";
 import { databaseStartRefused } from "@/lib/databaseStartRefusal";
 import type { NativeDatabaseViewProductAdapter } from "@/lib/nativeDatabaseViewProductAdapter";
 import { DatabaseNamesAddressContext, useDatabaseOwnPage } from "./databaseFullPageLink";
 import { SuggestingModeContext } from "@/components/editor/suggestingMode";
 import { useTemplateWindow } from "./templateWindow";
 import { TEMPLATE_PAGE_PARAM } from "./useTemplateAddress";
+import { useFreshRowsLeaving } from "./freshRows";
 import {
   announceRowSelection, OpenDatabasePagesContext, RowsOpenInContext, subscribeRowOpeners, useRowOpener,
 } from "./databaseRowOpeners";
@@ -59,7 +60,7 @@ function operationSurface(operations: DatabaseViewOperations): DatabaseViewOpera
  * holding the row. With a `rowScope`, the mount opens rows only for that view, and a row
  * the URL names for another view stays closed here. A dashboard `widget`'s
  * scope is its dashboard: the address names the dashboard, never the widget,
- * whatever the widget does, so the address reopens the dashboard (Notion's
+ * whatever the widget does, so the address reopens the dashboard (its
  * `?v=` names the dashboard); a row a widget opens names it too, and a
  * dashboard opens none itself. With a `publicHref`, a published page's
  * database opens a row in full, or in a new tab, as the row's public page.
@@ -86,10 +87,8 @@ export function useDatabaseViewController(
   } | null>(null);
   const opener = useRowOpener();
   const openPages = useContext(OpenDatabasePagesContext);
-  // A touch screen opens a row as its own page, as Notion's phone does (seen
-  // 2026-10-29: there is no room beside or around a preview there) and its
-  // iPad (seen 2026-11-12 in iPad Safari 834: a row's "열기" opens its whole
-  // page, "←" back to the database).
+  // A touch screen opens a row as its own page, on a phone and a tablet
+  // alike.
   const { touch } = useSidebarLayout(true);
   // The place showing the view may open its rows its own way (RowsOpenInContext).
   const placeOpensIn = useContext(RowsOpenInContext);
@@ -98,26 +97,28 @@ export function useDatabaseViewController(
   // Whether this view opens the address's row, or leaves it to its own way of opening rows.
   const addressRowHere = !opensRowsItself;
   const shownMode = useCallback((mode: DatabaseViewRowMode): DatabaseViewRowMode => (touch ? "full" : placeOpensIn ?? mode), [placeOpensIn, touch]);
-  // A database's own page names its chosen view in its address, as Notion's;
-  // an inline database's choice leaves the page's address alone, and so does
-  // the home's pinned database, whose rows open there without a view
+  // A database's own page names its chosen view in its address; an inline
+  // database's choice leaves the page's address alone, and so does the
+  // home's pinned database, whose rows open there without a view
   // (DatabaseNamesAddressContext).
   const namesAddress = useContext(DatabaseNamesAddressContext);
   const onOwnPage = useDatabaseOwnPage();
   const pageNamesView = onOwnPage && namesAddress;
   const ownPage = pageNamesView && !widget;
   // A database's own page opened in a peek over another page names its view
-  // there too as it opens, beside the peek's (`?v=<view>&p=<its page>&pm=s`),
-  // as Notion's (seen 2026-11-14: a full-page database ⌥-pressed open; its
-  // `v` stays once it closes); the view it shows there is the person's choice
-  // all the same (chosenDatabaseView). One opened alone from a page — by its
-  // own ID (inlineDatabasePeekHref), or an older address's `pdb` — leaves the
+  // there too as it opens, beside the peek's (`?v=<view>&p=<its page>&pm=s`);
+  // the view it shows there is the person's choice all the same
+  // (chosenDatabaseView). One opened alone from a page — by its own ID
+  // (inlineDatabasePeekHref), or an older address's `pdb` — leaves the
   // address as it was.
   const holderPageId = snapshot.holderPageId;
   const peekedHere = useCallback((url: URL) => ownPage && Boolean(holderPageId)
     && peekedPageId(url.searchParams.get("p")) === holderPageId && !url.searchParams.has(INLINE_DATABASE_PEEK_PARAM), [holderPageId, ownPage]);
   // Shown in a side or center peek, a full-page one or one opened alone (SuggestingMode `inPeek`).
   const inPeek = useContext(SuggestingModeContext).inPeek === true;
+  // A fresh row let go of as its page closes is out of the views from that
+  // press (shownDatabaseRows.ts), and still this view's while its page slides out.
+  const leaving = useFreshRowsLeaving();
 
   const isCurrent = useCallback((context: DatabaseViewOperationContext) => {
     const current = currentSnapshot.current;
@@ -140,15 +141,11 @@ export function useDatabaseViewController(
   const operations = useMemo<DatabaseViewOperations>(() => ({
     isCurrent,
     // A view chosen on a database's own page is a step in the history, its
-    // address naming it, as Notion's (seen twice 2026-11-25 in Chrome, two
-    // tabs: each view tab pressed one more entry, back and forward going
-    // through the views chosen, the window's title with them). The address
-    // moves first, so the choice is the person's at it (databaseViewChoice.ts)
-    // and back to the address before shows its view again. One in a peek over
-    // another page leaves the address as the peek opened it, the history too,
-    // as Notion's (seen twice that day: a side peek's tab press kept `?v=` and
-    // the history's length; back and forward to it show the view last chosen),
-    // and an inline database's leaves the page's own.
+    // address naming it. The address moves first, so the choice is the
+    // person's at it (databaseViewChoice.ts) and back to the address before
+    // shows its view again. One in a peek over another page leaves the address
+    // as the peek opened it, the history too, and an inline database's leaves
+    // the page's own.
     selectView(view, context) {
       if (!isCurrent(context)) return;
       if (ownPage && typeof window !== "undefined" && !inPeek && !peekedHere(currentUrl())) {
@@ -163,7 +160,7 @@ export function useDatabaseViewController(
       // Its ⌘Z shows the view shown now again (noteDatabaseViewAdded).
       const blockId = snapshot.block.id, fromId = snapshot.activeView.id;
       // It takes its database's title setting (newViewTitleConfig), but a dashboard on its database's own page
-      // starts with its title row, "새 대시보드", off (Notion's, seen 2026-11-18 in two tabs).
+      // starts with its title row, "새 대시보드", off.
       const titleOff = onOwnPage && type === "dashboard" ? { showDataSourceTitle: false } : undefined;
       return adapter.createView(snapshot.block, snapshot.dataSource, type, () => isCurrent(context), snapshot.activeView, titleOff, (made) => {
         noteDatabaseViewAdded(blockId, made.id, fromId);
@@ -173,18 +170,18 @@ export function useDatabaseViewController(
     updateViews(views, context, step) {
       return adapter.updateViews(views, () => isCurrent(context), step);
     },
-    // The view shown going, the first left shows, its address in the page's
-    // too, as Notion's (seen 2026-11-05: deleting the shown view opens
-    // "Default view"); a stale address would reopen the gone view's fallback.
+    // The view shown going, the first left shows at once, its address in the
+    // page's too; a stale address would reopen the gone view's fallback.
     async deleteView(view, context) {
-      await adapter.deleteView(view, () => isCurrent(context));
-      if (!isCurrent(context) || snapshot.activeView.id !== view.id) return;
-      const next = snapshot.views.find(({ id }) => id !== view.id);
-      if (!next) return;
-      adapter.selectView(snapshot.block, next);
-      if (ownPage && typeof window !== "undefined") {
-        publishUrl(databaseViewUrlWithSelection(currentUrl(), { viewId: next.id }), true);
+      forgetDatabaseViewAdded(view.id);
+      const next = snapshot.activeView.id === view.id ? snapshot.views.find(({ id }) => id !== view.id) : undefined;
+      if (next && isCurrent(context)) {
+        adapter.selectView(snapshot.block, next);
+        if (ownPage && typeof window !== "undefined") {
+          publishUrl(databaseViewUrlWithSelection(currentUrl(), { viewId: next.id }), true);
+        }
       }
+      await adapter.deleteView(view, () => isCurrent(context));
     },
     restoreView(view, context) {
       return adapter.restoreView(view, () => isCurrent(context));
@@ -196,15 +193,15 @@ export function useDatabaseViewController(
         window.open(publicHref ? publicHref(rowId) : pageHref(rowId), "_blank", "noopener,noreferrer");
         return;
       }
-      // A row opened as a full page goes to its own address, as Notion's (seen
-      // 2026-11-04); back returns to the database.
+      // A row opened as a full page goes to its own address; back returns to
+      // the database.
       if (mode === "full") {
         pushRoute(publicHref ? publicHref(rowId) : pageHref(rowId));
         return;
       }
-      // One a template's body opens takes its window's place, as Notion's (templateWindow.ts): the address names the row
-      // instead of the template in one step, so back opens the template again, and the view on the page holding the row —
-      // else the page's peek (AuthenticatedPagePeek) — opens it as the address moves, the template's window leaving.
+      // One a template's body opens takes its window's place (templateWindow.ts): the address names the row instead of
+      // the template in one step, so back opens the template again, and the view on the page holding the row — else the
+      // page's peek (AuthenticatedPagePeek) — opens it as the address moves, the template's window leaving.
       if (templateWindow) {
         const next = databaseViewUrlWithSelection(currentUrl(), { rowId, rowMode: mode, openAbove: [] });
         next.searchParams.delete(TEMPLATE_PAGE_PARAM);
@@ -221,14 +218,10 @@ export function useDatabaseViewController(
           : [];
       // The address names the view the row opened from where the database is
       // shown as a page — its own, a wiki's, one alone in a peek — and none,
-      // dropping one named there, for a database in a page, as Notion's (seen
-      // 2026-11-25 in Chrome, two tabs: an inline database's row "열기" gave
-      // `?p=<row>&pm=s` under the page's address and under a `?v=` a closed
-      // peek left; in that database's side peek `?v=<its view>&p=<row>&pm=s`;
-      // on a full-page database `?v=<view>&p=<row>&pm=s`). Its menu's "다음에서
-      // 열기 › 사이드 보기" opens the row as a page is (`fromMenu`): the view
-      // stays only as the address's own (peekKeepsView) — in a database's
-      // peek it gave `?p=<row>&pm=s`. A dashboard's widget names its dashboard.
+      // dropping one named there, for a database in a page. Its menu's "다음에서 열기
+      // › 사이드 보기" opens the row as a page is (`fromMenu`): the view stays only
+      // as the address's own (peekKeepsView) — in a database's peek it gave
+      // `?p=<row>&pm=s`. A dashboard's widget names its dashboard.
       const keepsView = pageNamesView && (!fromMenu || peekKeepsView(currentUrl(), rowId));
       opened.current = rowId;
       publishUrl(databaseViewUrlWithSelection(currentUrl(), {
@@ -244,13 +237,12 @@ export function useDatabaseViewController(
   }), [adapter, inPeek, isCurrent, namesAddress, onError, opener, openPages, ownPage, pageNamesView, peekedHere, publicHref,
     rowScope, shownMode, snapshot.activeView.id, snapshot.block, snapshot.dataSource, templateWindow]);
 
-  // A database page's address names the view it shows, as Notion's does (seen
-  // 2026-11-03): from the start, and whenever the address comes back to the
-  // page without one while the view stays — a board group preview's "열기",
-  // the sidebar or a link to the page it is on — so a copied address reopens
-  // that view. One in a page leaves the page's own, and one whose page's
-  // start was refused, drawn till the page is read again, names none
-  // (databaseStartRefused).
+  // A database page's address names the view it shows: from the start, and
+  // whenever the address comes back to the page without one while the view
+  // stays — a board group preview's "열기", the sidebar or a link to the page
+  // it is on — so a copied address reopens that view. One in a page leaves
+  // the page's own, and one whose page's start was refused, drawn till the
+  // page is read again, names none (databaseStartRefused).
   useEffect(() => {
     if (!ownPage || typeof window === "undefined") return;
     const path = window.location.pathname;
@@ -274,12 +266,12 @@ export function useDatabaseViewController(
     };
   }, [holderPageId, ownPage, peekedHere, snapshot.activeView.id, snapshot.views]);
 
-  // The view an address names (`?v=`, as "copy view link" makes it) opens
-  // when the page opens or the address turns to it, as Notion's does; the
-  // view the person picks afterwards stays theirs, so the same address does
-  // not pull it back; going back or forward to another view's address shows
-  // that view. In a peek the person's choice shows, whatever the peek's
-  // address names, and a peek closed leaves its view to no one (chosenDatabaseView).
+  // The view an address names (`?v=`, as "copy view link" makes it) opens when the
+  // page opens or the address turns to it; the view the person picks afterwards
+  // stays theirs, so the same address does not pull it back; going back or forward
+  // to another view's address shows that view. In a peek the person's choice shows,
+  // whatever the peek's address names, and a peek closed leaves its view to no one
+  // (chosenDatabaseView).
   useEffect(() => {
     if (typeof window === "undefined") return;
     function synchronize() {
@@ -292,7 +284,7 @@ export function useDatabaseViewController(
         if (linked && linked.id !== snapshot.activeView.id) adapter.selectView(snapshot.block, linked);
       }
       const ownsRow = (rowId: string | null) => Boolean(rowId) && ([...snapshot.rows, ...(snapshot.archivedRows ?? [])]
-        .some(({ id }) => id === rowId) || Boolean(snapshot.trashedRowIds?.includes(rowId!)));
+        .some(({ id }) => id === rowId) || Boolean(snapshot.trashedRowIds?.includes(rowId!)) || leaving.has(rowId!));
       if (!url.rowId && url.openAbove.length === 0) opened.current = null;
       // The row the address opens, or else the nearest row above it that
       // this view opened, which stays open beneath the one opened from it.
@@ -328,7 +320,7 @@ export function useDatabaseViewController(
       window.removeEventListener(ROUTE_CHANGE_EVENT, synchronize);
       unsubscribe();
     };
-  }, [adapter, addressRowHere, inPeek, openPages, opener, rowScope, shownMode, snapshot.activeView.id, snapshot.activeView.type,
+  }, [adapter, addressRowHere, inPeek, leaving, openPages, opener, rowScope, shownMode, snapshot.activeView.id, snapshot.activeView.type,
     snapshot.archivedRows, snapshot.block, snapshot.rows, snapshot.trashedRowIds, snapshot.views]);
   // This view opens the address's pages of its own source only: a page of
   // its database's other source opens in the page's peek over it
@@ -343,11 +335,11 @@ export function useDatabaseViewController(
 
   const closeRow = useCallback(() => {
     if (typeof window !== "undefined") {
-      // Closing a preview closes the rows beneath it too, as Notion's does
-      // (back returns to them); a row opened in full from inside another row
-      // goes back to that row's page. A database in a page leaves the page's
-      // own address, without the view the row was opened from; a database
-      // page keeps its view (Notion's, seen 2026-11-03).
+      // Closing a preview closes the rows beneath it too (back returns to
+      // them); a row opened in full from inside another row goes back to
+      // that row's page. A database in a page leaves the page's own address,
+      // without the view the row was opened from; a database page keeps its
+      // view.
       const state = databaseViewUrlState(currentUrl());
       const parent = state.rowId === rowSelection?.rowId && rowSelection?.mode === "full" ? state.openAbove.at(-1) : undefined;
       publishUrl(databaseViewUrlWithSelection(currentUrl(), parent

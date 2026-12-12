@@ -17,13 +17,12 @@ import menuStyles from "./PersonGroupMenu.module.css";
 import { useGroupAddPicker } from "./useGroupAddPicker";
 
 /**
- * The workspace's people for a person's group, as Notion's (seen 2026-11-12
- * from "+ 신규 그룹", 2026-11-28 from a person group's chip): the reader first
- * as "〈이름〉(나)", searched as typed, 240 wide, its left on what opened it,
- * `gap` under it; one with a group already (`has`) says "그룹이 이미
- * 존재합니다.", the list staying open; with no one to list it says "결과
- * 없음", offering no invite. Its keys are useGroupAddPicker's; it opens with
- * the search taking the caret and closes as `onClose` says.
+ * The workspace's people for a person's group: the reader first as
+ * "〈이름〉(나)", searched as typed, 240 wide, its left on what opened it, `gap`
+ * under it; one with a group already (`has`) says "그룹이 이미 존재합니다.", the list
+ * staying open; with no one to list it says "결과 없음", offering no invite.
+ * Its keys are useGroupAddPicker's; it opens with the search taking the
+ * caret and closes as `onClose` says.
  */
 export function PersonGroupMenu({ environment, triggerRef, gap, ariaLabel, has, onPick, onClose }: {
   environment: PropertyCellEnvironment;
@@ -79,7 +78,7 @@ export function PersonGroupMenu({ environment, triggerRef, gap, ariaLabel, has, 
     <CellMenuPortal triggerRef={triggerRef} onClose={onClose} ariaLabel={ariaLabel} className={`${styles.peopleMenu} ${menuStyles.groupPeopleMenu}`}
       backdropClassName={styles.menuBackdrop} width={240} gap={gap} halfHigh
       onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); onClose(); } }}>
-      {/* A box of its own, not a property picker's strip, as Notion's (seen 2026-11-12). */}
+      {/* A box of its own, not a property picker's strip. */}
       <div className={styles.peopleSearchBox}>
         <input {...picker.inputProps} ref={searchRef} className={styles.peopleSearch} type="text"
           placeholder={t("propertyCell:searchPersonOrGroup")} aria-label={t("propertyCell:searchOrganizationPeople")} />

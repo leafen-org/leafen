@@ -5,12 +5,10 @@ import { newOptionColor } from "./colors";
 import { optionSortOf, sortedOptions } from "./selectOptionSort";
 
 /**
- * An option's name holds no comma, as Notion's: its fields leave the comma
- * out as it is typed or pasted (seen 2026-11-26 in Chrome: "Errands,
- * groceries" was offered as "Errands groceries", and ", garden" typed into
- * an option's name kept "Home garden"). The server refuses one in a name it
- * is sent new, saying the column and the option (database_option_names.go);
- * a name an option already has keeps its comma until it is renamed.
+ * An option's name holds no comma: its fields leave the comma out as it is
+ * typed or pasted. The server refuses one in a name it is sent new, saying
+ * the column and the option (database_option_names.go); a name an option
+ * already has keeps its comma until it is renamed.
  */
 
 /** A name as an option's field keeps it: without its commas. */
@@ -50,11 +48,9 @@ export function newNamedOption(name: string, options: readonly { color?: string 
  * Whether a name is among names given — an option's, its commas left out and
  * trimmed, whatever the case of its letters: two options a column's names
  * tell apart by case alone are refused as one name, as the server refuses
- * them (database_option_names.go). Notion's option editor refuses them too
- * (seen 2026-11-28 in Chrome, two tabs: "not started" over "Not started",
- * "alpha" over "Alpha"); its group chip lets them through and then keeps two
- * options its pages can't tell apart, moving the renamed one's cards to the
- * other's group, which Leafen doesn't follow, so no card changes its value.
+ * them (database_option_names.go): let through, a group chip would keep two
+ * options its pages can't tell apart and move the renamed one's cards to
+ * the other's group, so no card changes its value.
  */
 export function optionNameAmong(names: readonly string[], typed: string): boolean {
   const name = optionNameWithoutCommas(typed).trim().toLowerCase();

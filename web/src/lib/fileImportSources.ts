@@ -30,10 +30,9 @@ export function isDatabaseImportKind(kind: FileImportKind) {
   return kind === "csv" || kind === "tsv" || kind === "dsv" || kind === "xlsx" || kind === "xls" || kind === "ods";
 }
 
-/** A document larger than this is not read at all: Notion's largest file to import (50 MB on paid plans). */
+/** A document larger than this is not read at all (50 MB). */
 export const FILE_IMPORT_SOURCE_MAX_BYTES = 50 * 1024 * 1024;
-/** A ZIP holds at most what Notion's does (seen 2026-10-30: 5GB); its
- * entries are read one at a time. */
+/** A ZIP holds at most 5GB; its entries are read one at a time. */
 export const FILE_IMPORT_ZIP_MAX_BYTES = 5 * 1024 * 1024 * 1024;
 
 export { FileImportTooLargeError };
@@ -89,12 +88,10 @@ export type FileImportConversion = {
 };
 
 /**
- * The import kind of a file. As in Notion, spreadsheets other than CSV and
- * OPML outlines are read only inside a ZIP; an EPUB book is read alone too
- * (Notion's file imports name EPUB, seen 2026-10-30). A file chosen alone is
- * Markdown by the other names and type Notion's "콘텐츠 가져오기" takes as
- * Markdown too (.mdown, .mkd, text/x-markdown — seen 2026-11-19; a ZIP's
- * entries by them not measured).
+ * The import kind of a file. Spreadsheets other than CSV and OPML outlines
+ * are read only inside a ZIP; an EPUB book is read alone too. A file chosen
+ * alone is Markdown by the other names and type "콘텐츠 가져오기" takes as
+ * Markdown too (.mdown, .mkd, text/x-markdown).
  */
 export function fileImportKind(name: string, type = "", inArchive = false): FileImportKind | null {
   const lower = name.toLowerCase();
@@ -130,7 +127,7 @@ export function fileImportTitle(name: string, untitled: string, exported = false
  * An exported page's file begins with its title as a heading (Leafen's and
  * Notion's exports both): brought back, the title is the page's own and the
  * heading goes, its icon too. A title with page mentions is in the file's
- * name with each mention "@" and its name (Notion's, seen 2026-11-13); its
+ * name with each mention "@" and its name, as Notion's export names it; its
  * heading naming them stays for the server, which takes it as the title with
  * its mentions (workspace_import_field_pages.go), except a database row's,
  * whose title its database's CSV gives. A converted heading keeping its
@@ -160,7 +157,7 @@ function withoutTitleHeading(markdown: string, title: string, row = false) {
 /**
  * An exported row page lists its properties under its title, as Notion's
  * export and Leafen's write them ("Status: Done" lines in Markdown, a
- * properties table in HTML's header, seen 2026-11-07): brought back, they
+ * properties table in HTML's header): brought back, they
  * are the row's, from its database's CSV, and the page's body is what follows.
  */
 function withoutRowProperties(markdown: string, names: readonly string[]) {
@@ -191,10 +188,9 @@ export async function databaseRowShape(source: FileImportSource) {
 }
 
 /**
- * An archive's folders, each of which becomes a page, as Notion's ZIP import
- * makes one even for a folder holding no document or nothing (seen
- * 2026-11-07); and its one folder at the top, when everything sits in it,
- * which Notion makes the import's own page rather than a page under it.
+ * An archive's folders, each of which becomes a page, even a folder holding
+ * no document or nothing; and its one folder at the top, when everything
+ * sits in it, which is the import's own page rather than a page under it.
  */
 export type ArchiveLayout = { folders: string[]; root: string };
 
@@ -213,7 +209,7 @@ export function archiveLayout(files: readonly string[], named: readonly string[]
  * The folder an export gives a page's or database's own files, by its file:
  * its title, or, for a second one of that title, its title and its ID's first
  * and last four characters ("Page <id>.md" beside "Page/" or "Page 4111-8d5d/",
- * as Notion's and Leafen's exports name them, seen 2026-11-07), when that
+ * as Notion's and Leafen's exports name them), when that
  * distinct folder is in the archive.
  */
 export function exportFolderOf(path: string, folders: ReadonlySet<string>) {
@@ -259,7 +255,7 @@ export function exportAttachments(paths: readonly string[]): ReadonlySet<string>
 }
 
 /** A ZIP's file no document shows or links to, which comes along as an
- * uploaded attachment, as Notion's ZIP import keeps it (seen 2026-11-07). */
+ * uploaded attachment, so nothing in the archive is lost. */
 export type FileImportAttachment = { name: string; blob: () => Promise<Blob> };
 
 /**
@@ -295,7 +291,7 @@ export async function collectFileImportSources(files: readonly File[], untitled:
       const attached = exportAttachments(entries.map((entry) => entry.name));
       for (const entry of entries) {
         const kind = fileImportKind(entry.name, "", true);
-        // As in Notion, a ZIP's PDFs are not imported; PDFs are chosen as files.
+        // A ZIP's PDFs are not imported; PDFs are chosen as files.
         if (!kind || kind === "pdf" || attached?.has(entry.name)) {
           notDocuments.push(entry);
           continue;
@@ -360,7 +356,7 @@ export async function collectFileImportSources(files: readonly File[], untitled:
 /**
  * An export's database comes as its view's CSV and, beside it, an "_all" CSV
  * with every property, those the view hides too (Notion's Markdown & CSV
- * export, and Leafen's, seen 2026-11-07). They are one database: it keeps
+ * export, and Leafen's). They are one database: it keeps
  * the view CSV's place and name, which the pages link to, and reads the
  * "_all" file, so no property is lost.
  */
@@ -379,7 +375,7 @@ function foldAllCsv(sources: FileImportSource[], key: string) {
 
 /**
  * Notion's HTML export writes a full-page database both as its CSV and as a
- * page of the same name drawing its rows' table (seen 2026-11-13). Brought
+ * page of the same name drawing its rows' table. Brought
  * back, the database is the CSV's, and the page drawing it is left out:
  * links to it lead to the database (archiveConversionContext); its header's
  * icon and cover are the database page's (convertBlob).

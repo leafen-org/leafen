@@ -22,5 +22,5 @@
   "pending": "Anda meminta untuk bergabung. Anda dapat masuk setelah pemilik ruang kerja menyetujui.",
   "alreadyMember": "Anda sudah menjadi anggota ruang kerja ini.",
   "open": "Buka ruang kerja",
-  "serverAdminSeesAll": "Administrator server ini dapat melihat semua yang ada di server."
+  "serverAdminSeesAll": "Administrator server ini mengelola akun dan cara orang masuk, serta membuat cadangan seluruh server."
 }

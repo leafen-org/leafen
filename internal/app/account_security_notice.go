@@ -9,6 +9,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
+// The login screen's link to reset a forgotten password, named as the screen
+// names it (the web app's authGate forgotPassword words): the mail sends a
+// person who fears their account was taken there, and a name the screen
+// doesn't show was hard to find (2026-12-09).
+const (
+	loginForgotPasswordLinkKo = "비밀번호를 잊어버리셨나요?"
+	loginForgotPasswordLinkEn = "Forgot your password?"
+)
+
 // An account's security changing — its password, its email addresses, its
 // 2-step verification, its passkeys, a sign-in with a recovery code — tells
 // the account by mail, what changed, when and from where, and what to do if
@@ -145,10 +154,10 @@ func accountSecurityNotice(change accountSecurityChange, language string, facts 
 			lines = append(lines, "", "모르는 일이면 서버 관리자에게 알리세요.")
 		case signedOut:
 			lines = append(lines, "", "직접 한 일이면 이 메일은 무시해도 됩니다.",
-				"아니라면 바로 비밀번호를 재설정하세요(로그인 화면의 “비밀번호를 잊으셨나요?”).")
+				"아니라면 바로 비밀번호를 재설정하세요(로그인 화면의 “"+loginForgotPasswordLinkKo+"”).")
 		default:
 			lines = append(lines, "", "직접 한 일이면 이 메일은 무시해도 됩니다.",
-				"아니라면 바로 비밀번호를 재설정하고(로그인 화면의 “비밀번호를 잊으셨나요?”), 설정 → 계정에서 모든 기기에서 로그아웃하세요.")
+				"아니라면 바로 비밀번호를 재설정하고(로그인 화면의 “"+loginForgotPasswordLinkKo+"”), 설정 → 계정에서 모든 기기에서 로그아웃하세요.")
 		}
 		if facts.Origin != "" {
 			lines = append(lines, reset)
@@ -169,10 +178,10 @@ func accountSecurityNotice(change accountSecurityChange, language string, facts 
 		lines = append(lines, "", "If you don’t know about it, tell the server’s administrator.")
 	case signedOut:
 		lines = append(lines, "", "If this was you, you can ignore this email.",
-			"If it wasn’t, reset your password again now (“Forgot your password?” on the login page).")
+			"If it wasn’t, reset your password again now (“"+loginForgotPasswordLinkEn+"” on the login page).")
 	default:
 		lines = append(lines, "", "If this was you, you can ignore this email.",
-			"If it wasn’t, reset your password now (“Forgot your password?” on the login page) and log out of all devices in Settings → Account.")
+			"If it wasn’t, reset your password now (“"+loginForgotPasswordLinkEn+"” on the login page) and log out of all devices in Settings → Account.")
 	}
 	if facts.Origin != "" {
 		lines = append(lines, reset)

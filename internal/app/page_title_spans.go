@@ -10,12 +10,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// An ordinary page's title keeps its mentions, links and formatting, as
-// Notion's does (seen 2026-11-10: its API takes a title of text, page,
-// database, person and date mentions, an inline equation, a link and
-// marks, and gives them all back; its editor's "@" opens the body's mention
-// menu in the title, and draws mentions, equations and links there, its
-// marks in the title's own look): the spans spell the title (title_spans),
+// An ordinary page's title keeps its mentions, links and formatting (the
+// API takes a title of text, page, database, person and date mentions, an
+// inline equation, a link and marks, and gives them all back; the editor's
+// "@" opens the body's mention menu in the title, and draws mentions,
+// equations and links there, its marks in the title's own look): the spans spell the title (title_spans),
 // each with its marks, link or mention, as a database page's title cell's
 // do (rowTitleSpans) and a full-page database's name's
 // (page_name_mentions.go). Every place that names the page reads them for
@@ -338,8 +337,8 @@ func pageTitleSpansAsReadBy(app core.App, closer func() searchMentionCloser, pag
 // wiki's page listed whose name holds a mention, its name's spans as the
 // reader reads them (pageNameSpans), as an ordinary page's: a plain title
 // says each mention by them (closedMentions.ts), and a rename box shows and
-// keeps them, as Notion's sidebar, path and rename box do (seen 2026-11-10:
-// "W202 DB @W202 대상").
+// keeps them, in the sidebar, path and rename box alike ("W202 DB @W202
+// 대상").
 func namedPagesTitleSpansAsReadBy(app core.App, closer func() searchMentionCloser, pages []*pageResponse) {
 	byID := make(map[string]*pageResponse, len(pages))
 	for _, page := range pages {
@@ -373,7 +372,7 @@ func namedPagesTitleSpansAsReadBy(app core.App, closer func() searchMentionClose
 // mention, as that reader reads them, while they spell that title: a list
 // that names pages without their spans (an inbox's notices, an
 // administrator's lists) carries them so, for a plain
-// title to say each mention as Notion's does ("@〈name〉", closedMentions.ts).
+// title to say each mention ("@〈name〉", closedMentions.ts).
 func titleSpansAsReadFor(app core.App, closer func() searchMentionCloser, titles map[string]string) map[string][]graphTextSpan {
 	found := map[string][]graphTextSpan{}
 	ids := make([]string, 0, len(titles))

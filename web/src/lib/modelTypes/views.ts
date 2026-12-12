@@ -17,7 +17,7 @@ export type ViewType =
   | "map";
 
 export type FormAudience = "none" | "workspace" | "web";
-// "blue" is the default, Notion's dark button; "azure" is its blue.
+// "blue" is the default, the dark button; "azure" is its blue.
 export type FormButtonColor = "blue" | "gray" | "brown" | "yellow" | "orange" | "green" | "azure" | "purple" | "pink" | "red";
 
 export interface FormViewQuestion {
@@ -25,6 +25,8 @@ export interface FormViewQuestion {
   propertyId: string;
   label: string;
   description: string;
+  /** "설명" is on, kept while its words are empty; without it a question shows its description when it has words. */
+  showDescription?: boolean;
   required: boolean;
   hidden: boolean;
   syncWithPropertyName: boolean;
@@ -33,10 +35,10 @@ export interface FormViewQuestion {
   longAnswer?: boolean;
   optionsDisplay?: "list" | "dropdown";
   maxSelections?: number;
-  /** A date question's answer has an end, or a time, as Notion's (seen 2026-11-05). */
+  /** A date question's answer has an end, or a time. */
   includeEndDate?: boolean;
   includeTime?: boolean;
-  /** A checkbox question's words beside its box (Notion's "체크박스 라벨(선택 사항)", seen 2026-11-17). */
+  /** A checkbox question's words beside its box ("체크박스 라벨(선택 사항)"). */
   checkboxLabel?: string;
   /** The condition group the question sits in: it is asked only while that group's condition holds. */
   conditionGroupId?: string;
@@ -44,8 +46,8 @@ export interface FormViewQuestion {
 }
 
 /**
- * Questions asked only after a given answer, as Notion's "조건부 로직 추가"
- * (seen 2026-11-05): of a choice question, any of the options; of a checkbox,
+ * Questions asked only after a given answer ("조건부 로직 추가"): of a choice
+ * question, any of the options; of a checkbox,
  * checked or not. With nothing chosen its questions are never asked.
  */
 export interface FormConditionGroup {
@@ -62,7 +64,7 @@ export interface FormViewSubmitConfig {
   confirmationTitle: string;
   confirmationBody: string;
   buttonColor: FormButtonColor;
-  /** The thanks' "내 응답 보기", "이메일로 사본 받기" and "다른 응답 제출하기"; unset shows each. A new form keeps the last off, as Notion's (seen 2026-11-08). */
+  /** The thanks' "내 응답 보기", "이메일로 사본 받기" and "다른 응답 제출하기"; unset shows each. A new form keeps the last off. */
   showViewResponse?: boolean;
   showResponseCopy?: boolean;
   showSubmitAnother?: boolean;
@@ -79,7 +81,7 @@ export interface FormViewConfig {
   coverPosition?: number;
   questions: FormViewQuestion[];
   conditionGroups?: FormConditionGroup[];
-  /** "익명의 응답": a member's answer does not say whose it is (Notion's, seen 2026-11-05). */
+  /** "익명의 응답": a member's answer does not say whose it is. */
   anonymous?: boolean;
   submit: FormViewSubmitConfig;
 }
@@ -168,15 +170,15 @@ export interface ViewFilter {
   value?: unknown;
   /** A date property's day the filter reads: "end" for its end (its start when it has none), else its start. */
   datePart?: "end";
-  /** Which of a rollup's related values the condition is about: none of them, every one, else at least one (Notion's "최소 하나의 옵션 ⌄"). */
+  /** Which of a rollup's related values the condition is about: none of them, every one, else at least one ("최소 하나의 옵션 ⌄"). */
   rollupMatch?: "none" | "every";
-  /** The kind of value a rollup filter made through Notion's API names where it isn't its related values' own: it matches them only by being empty or not. */
+  /** The kind of value a rollup filter made through the API names where it isn't its related values' own: it matches them only by being empty or not. */
   rollupKind?: string;
-  /** A rule the database keeps: its pill dimmed, opening nothing (the Sprint board's current sprint, Notion's, seen 2026-11-04). */
+  /** A rule the database keeps: its pill dimmed, opening nothing (the Sprint board's current sprint). */
   locked?: boolean;
   /**
    * A dashboard's filter over one property of each of several widget sources
-   * (Notion's "다중 출처 필터링", dashboardMultiSourceFilter.ts): the properties,
+   * ("다중 출처 필터링", dashboardMultiSourceFilter.ts): the properties,
    * `propertyId` first, the name it was given and its icon ("name:color").
    */
   multiSource?: { propertyIds: string[]; name?: string; icon?: string };
@@ -252,12 +254,12 @@ export interface ViewConfig {
   filterBarHidden?: boolean; // kept by views that started their bar closed; every bar starts so now (databaseFilterBar.ts)
   sorts?: ViewSort[];
   wrappedColumns?: string[]; // property ids whose table cells wrap text
-  statusCheckboxColumns?: string[]; // status property ids a table shows as checkboxes (Notion's status_show_as)
+  statusCheckboxColumns?: string[]; // status property ids a table shows as checkboxes (the API's status_show_as)
   groupBy?: string; // propertyId
   groupByMode?: "group" | "option"; // Status board column axis
   hiddenGroupCounts?: string[]; // group keys whose board aggregate is hidden
   groupCountsHidden?: boolean; // every group's board aggregate hidden
-  showGroupCounts?: boolean; // table group heads show their counts (Notion's "집계 표시", off at first)
+  showGroupCounts?: boolean; // table group heads show their counts ("집계 표시", off at first)
   hiddenGroups?: string[]; // board group keys hidden from the board
   pinnedGroups?: string[]; // board group keys listed under "pinned groups" beside the board
   noValueAt?: number; // where a board ordered by hand shows its group for no value among its options' groups, once a group was added after it
@@ -299,7 +301,7 @@ export interface ViewConfig {
   chartAggregateBy?: string; // compatible property id aggregated for non-count chart aggregations
   mapBy?: string; // place property id used by map views
   showPageIcons?: boolean; // false hides pages' icons (table rows, cards, list rows, feed posts)
-  directEditPageName?: boolean; // a list's name edited where pressed, not opened (Notion's "Directly edit page name")
+  directEditPageName?: boolean; // a list's name edited where pressed, not opened ("Directly edit page name")
   dashboardTitleIcons?: boolean; // a dashboard's widget names led by their views' icons
   boardColumnColors?: boolean; // false leaves board columns untinted
   calendarWrapTitles?: boolean; // calendar cards wrap their titles

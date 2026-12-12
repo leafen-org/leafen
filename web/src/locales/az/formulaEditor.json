@@ -6,6 +6,7 @@
   "preview": "Önizləmə:",
   "previewSearch": "Axtar",
   "pickPreview": "Səhifə seçin",
+  "previewSheetTitle": "Səhifənin formul nəticəsinə önizləmə",
   "noRows": "Önizləmək üçün səhifə yoxdur",
   "syntaxCheck": "Sintaksis yoxlaması",
   "valid": "Düzgün",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” {{name}}() funksiyasının tanıdığı təqvim deyil. Leafen-də olanlar: {{calendars}}.",
     "numberFormat": "Etibarsız ədəd formatı: “{{format}}”.",
     "unsafePattern": "Müntəzəm ifadələr artıq təkrarlanan qrupu yenidən təkrarlaya bilməz, məsələn (a+)+.",
-    "libraryCall": "{{name}}() icra oluna bilmədi."
+    "libraryCall": "{{name}}() icra oluna bilmədi.",
+    "cycle": "Bu formul sonda özünü oxuyur, ona görə də dəyər hesablaya bilmir."
   },
   "operators": {
     "plus": "İki dəyəri birlikdə toplayır.",

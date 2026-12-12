@@ -213,7 +213,7 @@ func runAppRelay(ctx context.Context, call appRelayCall, input appRelayInput) (a
 	}
 	// What leaves meets the organization's data rules (DLP).
 	if organizationID := appTenancyOrganization(call.Tenancy); organizationID != "" {
-		if err := enforceOrganizationDLPContent(call.App, organizationID, string(body), target.RawQuery); err != nil {
+		if err := enforceOrganizationDLPContent(call.App, organizationID, appRelayDLPTexts(target, input.Headers, headers.Get("Content-Type"), body)...); err != nil {
 			if errors.Is(err, errDLPPolicyBlocked) {
 				entry.outcome = "dlp"
 			}

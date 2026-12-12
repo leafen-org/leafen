@@ -5,12 +5,11 @@ import { FILE_CARD_STYLES, fileCardStyle, NUMBER_CARD_STYLES, numberCardStyle } 
 import styles from "./PageLayoutCardStylePicker.module.css";
 
 /**
- * A property card's "스타일", as Notion's card settings (seen 2026-12-06 at
- * 1440 and on the A90's Chrome at 411): its 12px name over the choices side
- * by side 8 apart, each a 50px high box with a drawing in it over its 12px
- * name, the chosen one ringed in blue with its name bold; it stays open as
- * one is chosen. A files card's are "가로", "세로" and "정사각형", the tile's
- * shape drawn; a number's "크게" and "작게", digits drawn at either size.
+ * A property card's "스타일": its 12px name over the choices side by side 8
+ * apart, each a 50px high box with a drawing in it over its 12px name, the
+ * chosen one ringed in blue with its name bold; it stays open as one is
+ * chosen. A files card's are "가로", "세로" and "정사각형", the tile's shape drawn;
+ * a number's "크게" and "작게", digits drawn at either size.
  */
 export function PageLayoutCardStylePicker({ kind, value, phone = false, onChange }: {
   kind: "files" | "number";

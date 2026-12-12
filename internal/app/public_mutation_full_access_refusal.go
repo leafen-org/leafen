@@ -8,7 +8,7 @@ import (
 )
 
 // Someone who reads a page but hasn't full access to it — what changing or
-// managing its sharing takes, as Notion's share menu has only full access
+// managing its sharing takes, the share menu letting only full access
 // invite — hears that, with the access they have, rather than that its
 // sharing isn't found: a member with edit access sharing a page heard
 // "Public sharing settings not found." and couldn't tell a page they lack

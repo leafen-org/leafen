@@ -8,11 +8,8 @@ const GIVEN_BACK_MS = 1000;
  * A window closing on another view than it opened over gives the focus no
  * way back into the view's box (`panelId`): what held the focus there before
  * the switch — a table's or a timeline's chosen cell, a card — stays behind
- * and the focus goes nowhere, as Notion's (seen 2026-11-26 in Chrome at
- * 1440, two tabs at different times, after the choice only: a table's cell
- * chosen, "N개 더 보기" opened over it and another table view chosen there,
- * no cell chosen and a letter going nowhere). What a press or a key focuses
- * after the switch is the person's own.
+ * and the focus goes nowhere. What a press or a key focuses after the switch
+ * is the person's own.
  */
 export function useViewSwitchGivesNoFocusBack(panelId: string) {
   const shown = useRef(panelId);

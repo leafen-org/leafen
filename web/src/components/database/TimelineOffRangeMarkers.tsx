@@ -1,5 +1,5 @@
 import { type MutableRefObject, type RefObject, useLayoutEffect, useState } from "react";
-import { holdMeasure, holdStyleWrite } from "./heldStyleWrites";
+import { holdStyleWrite, startWithMeasures } from "./heldStyleWrites";
 import { ArrowLeft, ArrowRight } from "@/icons/leafen";
 import { readsRightToLeft } from "@/lib/readingDirection";
 import type { TimelineRenderedRow } from "./TimelineRows";
@@ -22,37 +22,27 @@ const TITLE_AFTER_END = 5;
 const BAR_PADDING = 6;
 /**
  * A bar narrower than this keeps its title at its own start and slides off
- * with it, never pulled out beside the arrow (Notion's, seen 2026-11-17 at
- * the month, quarter and year zooms: bars 33, 37, 45 and 47px kept it, 52,
- * 57, 69 and 77px pulled it out — so a one-day bar wholly past the start
- * shows the arrow alone).
+ * with it, never pulled out beside the arrow.
  */
 const TITLE_PULLED_FROM = 50;
 
 /**
- * A row whose bar lies past an edge of the shown days keeps a gray arrow at
- * that edge of its lane, 8px in, as Notion's timeline (seen 2026-11-06 and
- * 2026-11-11: 16px, round 4), a row dated past the canvas's window too
- * (seen 2026-11-13: a year off, every line its arrow). The days shown start past the table laid
- * over them, so its arrows stand 8px past the table's edge. A bar wholly
- * past keeps its arrow in a 220px box at the edge, pressed as the arrow and
- * showing its dates beside it with the pointer anywhere in it (Notion's,
- * seen 2026-11-17; DatabaseTimelineOffRange.module.css); a bar the edge
- * cuts keeps the arrow over its shown part, and at the start the title of
- * one 50px or wider comes out beside it (.timelineBarLabel), a narrower
- * one's staying at its own start. Where the bar's shown part is
- * too short for its title, the title runs on past the bar's end, 5px after
- * it once that end comes nearer the edge than the pulled-out title, so it
- * slides under the table with the bar (Notion's, seen 2026-11-11: "행 1"
- * at the bar's end + 5 while the bar ends before the table's edge + 23).
- * Pressing the arrow brings the bar 200px in from that edge, one near the
- * window's end followed as the window is drawn again (useTimelineBringing),
- * one past the window by drawing the window again around it (onBringAway), and chooses it
- * alone, the focus left on the page, so Escape or a press on the empty room
- * lets it go (Notion's, seen 2026-11-17 in two tabs: a bar brought from either
- * side wore the chosen halo, the focus on BODY). Its edges are
- * the days' start and end, so where they run from the right a later bar's
- * arrow stands at the left, pointing there.
+ * A row whose bar lies past an edge of the shown days keeps a gray arrow at that edge of its
+ * lane, 8px in, a row dated past the canvas's window too. The days shown start past the table
+ * laid over them, so its arrows stand 8px past the table's edge. A bar wholly past keeps its
+ * arrow in a 220px box at the edge, pressed as the arrow and showing its dates beside it with
+ * the pointer anywhere in it (DatabaseTimelineOffRange.module.css); a bar the edge cuts keeps
+ * the arrow over its shown part, and at the start the title of one 50px or wider comes out
+ * beside it (.timelineBarLabel), a narrower one's staying at its own start. Where the bar's
+ * shown part is too short for its title, the title runs on past the bar's end, 5px after it
+ * once that end comes nearer the edge than the pulled-out title, so it slides under the table
+ * with the bar.
+ * Pressing the arrow brings the bar 200px in from that edge, one near the window's end
+ * followed as the window is drawn again (useTimelineBringing), one past the window by
+ * drawing the window again around it (onBringAway), and chooses it alone, the focus left
+ * on the page, so Escape or a press on the empty room lets it go. Its edges are the days'
+ * start and end, so where they run from the right a later bar's arrow stands at the left,
+ * pointing there.
  */
 export function TimelineOffRangeMarkers({ scrollRef, barElements, items, away, onBringAway, layoutKey, dateOf, titleOf }: {
   scrollRef: RefObject<HTMLDivElement | null>;
@@ -71,7 +61,12 @@ export function TimelineOffRangeMarkers({ scrollRef, barElements, items, away, o
   const [marks, setMarks] = useState<Mark[]>([]);
   const choose = useChooseCard();
   const bring = useTimelineBringing(barElements);
-  useLayoutEffect(() => {
+  // Started with the view's other first measures (startWithMeasures), once
+  // the canvas it is drawn in has its box: a canvas drawn new with its bars
+  // (a view switched to) lays this out before its own box is set, and,
+  // starting then, a phone's timeline, with no table to measure again after,
+  // never drew an arrow.
+  useLayoutEffect(() => startWithMeasures(() => {
     const scroller = scrollRef.current;
     if (!scroller) return undefined;
     let frame = 0;
@@ -117,7 +112,7 @@ export function TimelineOffRangeMarkers({ scrollRef, barElements, items, away, o
     };
     const schedule = () => { if (!frame) frame = window.requestAnimationFrame(measure); };
     // First with the view's other first measures, its writes after theirs (heldStyleWrites).
-    const dropFirst = holdMeasure(measure, measure);
+    measure();
     scroller.addEventListener("scroll", schedule, { passive: true });
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
     observer?.observe(scroller);
@@ -125,12 +120,11 @@ export function TimelineOffRangeMarkers({ scrollRef, barElements, items, away, o
     const table = scroller.parentElement?.querySelector("[data-timeline-table-pane]");
     if (table) observer?.observe(table);
     return () => {
-      dropFirst();
       scroller.removeEventListener("scroll", schedule);
       observer?.disconnect();
       if (frame) window.cancelAnimationFrame(frame);
     };
-  }, [barElements, items, layoutKey, scrollRef]);
+  }), [barElements, items, layoutKey, scrollRef]);
 
   function bringIn({ item, side, away: far }: Mark) {
     const scroller = scrollRef.current;

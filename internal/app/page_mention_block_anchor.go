@@ -12,8 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A page mention may name a block on its page, as Notion's mention of a
-// block does (seen 2026-11-11, Notion-Version 2026-03-11): a mention of the
+// A page mention may name a block on its page: a mention of the
 // page holding the block, named by the block's words now — "Untitled" for a
 // block without words (an empty line, a divider, a synced block, a
 // bookmark) — that leads to the page at the block, `/p/<page>#<block>`; its
@@ -22,15 +21,15 @@ import (
 // a JSON mention's page ID, an address's fragment or its path's last part;
 // an ID that names neither stays a mention of nothing by that ID. The span
 // keeps the page as its pageId and the block as its blockId, with the
-// block's words when it was written. Notion's screen draws one as the
+// block's words when it was written. The screen draws one as the
 // page's title, " - " and the block's words now, and opening it goes to
 // the block; this server answers those words to the app by the block
 // (readBlockMentionPreview). A block gone from its page leaves the mention
 // with the words it was written with, through the JSON API and the public
 // API's Markdown "v1"; its Markdown "v2", and the MCP's written alike, as a
-// mention of nothing by the block's ID, as Notion's "v2" does (seen
-// 2026-11-11, a block in the trash). A Notion import keeps a mention of a block it did not bring
-// by the block's Notion ID, a block gone from the page here.
+// mention of nothing by the block's ID. A Notion import keeps a mention of
+// a block it did not bring by the block's Notion ID, a block gone from the
+// page here.
 
 const blockMentionPreviewPath = "/pages/{pageId}/blocks/{blockId}/mention-preview"
 
@@ -91,8 +90,8 @@ func pageMentionAnchorBlock(app core.App, pageID, blockID string) (storedNotionB
 	return block, true, nil
 }
 
-// pageMentionBlockWords is what a mention of a block reads by, as Notion
-// says a block's words (seen 2026-11-11): its text as it stands, a mention
+// pageMentionBlockWords is what a mention of a block reads by: its text as
+// it stands, a mention
 // in it as say says it ("@" and what it names), an inline equation between
 // "$"s; an equation block its expression; nothing for a block without text.
 func pageMentionBlockWords(app core.App, block storedNotionBlock, say func(graphTextSpan) string) string {
@@ -181,7 +180,7 @@ func notionBlockMentionWords(
 }
 
 // notionBlockMentionReading is a mention of a block as the Public API reads
-// it, as Notion's (seen 2026-11-11): a mention of its page, its words now
+// it: a mention of its page, its words now
 // ("Untitled" for none), leading to the page at the block; a block gone
 // from the page keeps the words it was written with.
 func notionBlockMentionReading(
@@ -208,8 +207,8 @@ func notionBlockMentionReading(
 }
 
 // nameAnchoredPageMention gives a page mention of a block the block's words
-// as the writer, by their ID, says them, "Untitled" for none, as Notion's
-// API reads it back.
+// as the writer, by their ID, says them, "Untitled" for none, as the API
+// reads it back.
 func nameAnchoredPageMention(app core.App, writerID, workspaceID string, span *graphTextSpan, block storedNotionBlock) {
 	span.Text = pageMentionBlockWords(app, block, pageMentionBlockSayer(app, writerID, workspaceID))
 	if span.Text == "" {
@@ -218,8 +217,8 @@ func nameAnchoredPageMention(app core.App, writerID, workspaceID string, span *g
 }
 
 // blockMention reads a page mention's block for a page's Markdown:
-// at the page's address, its fragment the block's ID without dashes, as
-// Notion's — the Public API's ID, or Leafen's for the MCP tools
+// at the page's address, its fragment the block's ID without dashes — the
+// Public API's ID, or Leafen's for the MCP tools
 // (mcpBlockAnchor); its words with a mention in them said as "@" and what
 // the reader reads it by. A block gone from the page reads by its own
 // address, as one nothing answers to.
@@ -267,8 +266,8 @@ func (reader notionMarkdownReader) blockMention(
 
 // mcpBlockAnchor is the fragment an address by Leafen's IDs, as the MCP
 // tools write one, takes for a block on its page: "#" and the block's ID
-// without dashes, as Notion's MCP writes a block's mention (seen 2026-11-22:
-// …/p/<page>#<block>, both 32 hexadecimal digits); an ID whose dashes no
+// without dashes, as Notion's MCP writes a block's mention
+// (…/p/<page>#<block>, both 32 hexadecimal digits); an ID whose dashes no
 // reader could put back keeps Leafen's own "#block-". Either reads as the
 // block (mcpLinkedBlockID, notionMarkdownPageMentionID), the dashed form of
 // before too.
@@ -280,7 +279,7 @@ func mcpBlockAnchor(blockID string) string {
 }
 
 // notionBlockAnchorHex is the fragment an address to a block on a page takes
-// through the Public API: the block's ID there without dashes, as Notion's.
+// through the Public API: the block's ID there without dashes.
 func notionBlockAnchorHex(app core.App, workspaceID, blockID string) string {
 	publicID, err := notionBlockPublicID(app, workspaceID, blockID)
 	if err != nil {
@@ -290,7 +289,7 @@ func notionBlockAnchorHex(app core.App, workspaceID, blockID string) string {
 }
 
 // notionMarkdownPageMentionID is the ID a page mention's address names: the
-// block its fragment names — Notion's 32 hexadecimal digits, or Leafen's
+// block its fragment names — 32 hexadecimal digits, or Leafen's
 // "block-" and the block's ID — or else the ID its path ends in.
 func notionMarkdownPageMentionID(address string) string {
 	if parsed, err := url.Parse(address); err == nil && parsed.Fragment != "" {
@@ -306,8 +305,8 @@ func notionMarkdownPageMentionID(address string) string {
 }
 
 // readBlockMentionPreview answers the words a mention of a block on a page
-// reads by now for its reader, and the page's title: what the app draws, as
-// Notion's screen does; a block no longer on that page isn't found.
+// reads by now for its reader, and the page's title: what the app draws; a
+// block no longer on that page isn't found.
 func readBlockMentionPreview(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {

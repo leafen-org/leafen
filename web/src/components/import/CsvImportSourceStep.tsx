@@ -4,13 +4,14 @@ import { useTranslation } from "react-i18next";
 
 import styles from "./CsvImportDialog.module.css";
 import sourceStyles from "./CsvImportSourceStep.module.css";
+import { GuideTextLink } from "@/components/GuideHelp";
 import { ImportPlaceButton } from "./ImportPlaceButton";
 import { ownWords } from "@/lib/textDirection";
 
 export type CsvImportMethod = "new" | "merge";
 
 /**
- * The CSV window's first step, as Notion's (seen 2026-10-01): the file, how
+ * The CSV window's first step: the file, how
  * it imports when the window was opened to choose, where its database goes or
  * the database its rows join, then "CSV 헤더 매핑".
  */
@@ -38,7 +39,7 @@ export function CsvImportSourceStep({
   const input = useRef<HTMLInputElement>(null);
   return (
     <>
-      {/* Its fields scroll in a short window, its button staying at the foot (Notion's, seen 2026-11-12). */}
+      {/* Its fields scroll in a short window, its button staying at the foot. */}
       <div className={styles.sourceScroll}>
         <h2 id={titleId} className={styles.title}>{t("importDialog:csvWindow.title")}</h2>
         <p className={styles.hint}>{t("importDialog:csvWindow.hint")}</p>
@@ -74,7 +75,7 @@ export function CsvImportSourceStep({
                     <strong>{t(option === "new" ? "importDialog:csvMerge.newDatabase" : "importDialog:csvMerge.existingDatabase")}</strong>
                     <small>{t(option === "new" ? "importDialog:csvMerge.newDatabaseHint" : "importDialog:csvMerge.existingDatabaseHint")}</small>
                   </span>
-                  {/* Its choice shows as Notion's radio at the card's end (seen 2026-11-09). */}
+                  {/* Its choice shows. */}
                   <span className={styles.methodRadio} aria-hidden="true" />
                 </button>
               ))}
@@ -88,8 +89,7 @@ export function CsvImportSourceStep({
           <button type="button" className={sourceStyles.place} data-empty={database.label ? undefined : "true"}
             aria-haspopup={database.onOpen ? "dialog" : undefined} disabled={!database.onOpen}
             data-csv-database="true" onClick={(event) => database.onOpen?.(event.currentTarget)}>
-            {/* One of several sources follows its database's name, which gives way first, as Notion's
-                "위치 가져오기" names a database of two sources (seen 2026-12-07). */}
+            {/* One of several sources follows its database's name, which gives way first. */}
             {database.label && database.holder ? <>
               <TableIcon size="regular" aria-hidden="true" />
               <span className={sourceStyles.holder}>{database.holder}</span>
@@ -97,7 +97,7 @@ export function CsvImportSourceStep({
             </> : null}
             {database.label ? <DatabaseCylinderIcon size="regular" aria-hidden="true" /> : null}
             <span className={database.holder ? sourceStyles.source : undefined}>{database.label || t("importDialog:csvWindow.chooseDatabase")}</span>
-            {/* Its ⇕ stays while it is fixed, dimmed with it, as Notion's. */}
+            {/* Its ⇕ stays while it is fixed, dimmed with it. */}
             <ChevronUpDown size="small" aria-hidden="true" />
           </button>
         )}
@@ -106,7 +106,7 @@ export function CsvImportSourceStep({
         <button type="button" className={styles.primary} disabled={!canMap} data-csv-map="true" onClick={onMap}>
           {t("importDialog:csvWindow.mapHeaders")}
         </button>
-        <div className={styles.footSpace} aria-hidden="true" />
+        <GuideTextLink place="importing" className={styles.footHelp} />
       </div>
     </>
   );

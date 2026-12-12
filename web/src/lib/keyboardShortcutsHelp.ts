@@ -1,12 +1,11 @@
 import { shortcutDisplayKeys, type KeyboardShortcutId, type KeyboardShortcutPlatform } from "./keyboardShortcuts";
 
 /**
- * What the keyboard shortcuts window lists, in Notion's order (read
- * 2026-11-19 in Chrome 1440, ko and en): its sections — the tabs along its
- * top —, their groups and rows. A row that is one of Leafen's shortcuts shows
- * that shortcut's own keys (keyboardShortcuts.ts); the rest show what Notion
- * writes: keys the editor reads as Notion's do ("Enter", "Shift Tab"), the
- * Markdown typed before a space, and the "@", "+", "[[" and "/" commands.
+ * What the keyboard shortcuts window lists: its sections — the tabs along
+ * its top —, their groups and rows. A row that is one of Leafen's shortcuts
+ * shows that shortcut's own keys (keyboardShortcuts.ts); the rest show keys
+ * the editor reads ("Enter", "Shift Tab"), the Markdown typed before a
+ * space, and the "@", "+", "[[" and "/" commands.
  */
 export type ShortcutsHelpSectionId = "popular" | "createStyle" | "editMove" | "markdown" | "commands" | "slash";
 
@@ -66,7 +65,7 @@ export const SHORTCUTS_HELP: readonly ShortcutsHelpSection[] = [
 
 /**
  * A key as the window writes it, a word on a Mac too: "Cmd", "Option",
- * "Shift", "Ctrl", "Enter", "Delete" (Notion's, seen 2026-11-19).
+ * "Shift", "Ctrl", "Enter", "Delete".
  */
 function word(key: string, platform: KeyboardShortcutPlatform) {
   const mac = platform === "mac";
@@ -78,7 +77,7 @@ function word(key: string, platform: KeyboardShortcutPlatform) {
   return key;
 }
 
-/** A row's key caps: each key of its shortcut, or each piece Notion writes. */
+/** A row's key caps: each key of its shortcut, or each piece the row writes. */
 export function shortcutsHelpCaps(item: ShortcutsHelpRow, platform: KeyboardShortcutPlatform): readonly string[] {
   if (item.caps) return item.caps;
   const pressed = item.shortcut ? shortcutDisplayKeys(item.shortcut, platform)[item.chord ?? 0] ?? [] : item.keys ?? [];

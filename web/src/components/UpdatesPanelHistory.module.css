@@ -1,5 +1,4 @@
-/* The version history over the whole window, as Notion's (seen
-   2026-09-30): the versions on the left, the chosen version on the right. */
+/* The version history over the whole window: the versions on the left, the chosen version on the right. */
 .historyWindow {
   position: fixed;
   inset: 0;
@@ -143,7 +142,7 @@
   outline: none;
 }
 
-/* Nothing chosen under "북마크", as Notion's (seen 2026-10-12): the page's
+/* Nothing chosen under "북마크": the page's
    title and a line asking to pick a version in the middle of the preview. */
 .historyPreviewChoose {
   display: flex;
@@ -163,8 +162,7 @@
   font-weight: 600;
 }
 
-/* A version reads in a column as Notion's preview lays it (measured
-   2026-11-07 at 999 and 1280 wide): up to 900px, at least 20px from the
+/* A version reads in a column: up to 900px, at least 20px from the
    preview's sides, centered, its text 8px in; a full-page database's across
    the preview, its 32px name 80px down and 104px in. */
 .historyPreviewCanvas {

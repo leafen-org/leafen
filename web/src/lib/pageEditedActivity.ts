@@ -15,13 +15,10 @@ export type EditedFootActivity = { editor: EditedFootPerson; creator?: EditedFoo
  * under the bar's edited time and beside a menu's foot — is shown to its
  * reader at all: to the workspace's own people (its owner and members,
  * whatever they may do on the page), never to its guests, one allowed to
- * edit it too, as Notion's (seen 2026-11-28 in Chrome at 1440, dpr 1, two
- * tabs at different times each, nothing in the page before the pointer: the
- * owner's edited time took the card on a page, a row's page opened whole
- * and a database opened alone; a guest allowed to edit, to comment or to
- * read had none, and a guest who edits none beside the "⋯" foot either; a
- * member reading a page shared with them had the card, seen by an earlier
- * worker in two tabs). Updates follow their own rule (opensPageUpdates).
+ * edit it too, as who works in a workspace is its own people's to know (a
+ * guest allowed to edit, to comment or to read has none, beside the "⋯"
+ * foot either; a member reading a page shared with them has the card).
+ * Updates follow their own rule (opensPageUpdates).
  */
 export function pageActivityShown(guest: boolean): boolean {
   return !guest;
@@ -33,7 +30,7 @@ export function usePageActivityShown(workspaceId?: string): boolean {
     pages?.workspaces?.find(({ id }) => id === (workspaceId ?? pages.workspaceId))?.guest === true));
 }
 
-/** A page's last editor and maker, as its menus' feet show them (Notion, seen 2026-10-20). */
+/** A page's last editor and maker, as its menus' feet show them. */
 export function pageEditedActivity(page: {
   id?: string; lastEditedBy?: string | null; createdBy?: string | null; updatedAt?: string | null; createdAt?: string | null;
 }, currentUserId: string): EditedFootActivity {
@@ -49,14 +46,14 @@ export function pageEditedActivity(page: {
 /**
  * The connection a page's last edit came through; an integration's names the
  * edit alone. `maker` is the integration that made the page and who it made
- * it as, which Notion's activity names as its maker alone too (seen 2026-11-05).
+ * it as, which the activity names as its maker alone too.
  */
 export type PageLastEditVia = { name: string; integration: boolean; maker?: { actorId: string; name: string } };
 
 /**
  * The connection a page's last edit came through, "" for one made in the
- * app, read as a menu that names the last editor opens: Notion names it
- * beside the person there ("나 · 〈연결〉와(과)", seen 2026-10-29). Every edit
+ * app, read as a menu that names the last editor opens, which names it
+ * beside the person ("나 · 〈연결〉와(과)"). Every edit
  * makes or extends a version that names its connection, one through another
  * connection never extending it (page_history_connections.go), so the
  * page's newest version is its last edit — taken only when it is that
@@ -83,9 +80,8 @@ export function usePageLastEditVia(session: Session | undefined, pageId: string,
 /**
  * A page's last edit as its menu's foot shows it, read again from the server
  * when the menu opens: an edit made elsewhere (an agent, another person)
- * reaches the open text at once but not the page's own fields, which Notion's
- * foot shows at once (seen 2026-11-07: an API edit read 12:11 three seconds on;
- * Leafen's foot kept the minute before for tens of seconds).
+ * reaches the open text at once but not the page's own fields (2026-11-07:
+ * the foot kept the minute before an API edit for tens of seconds).
  */
 export function usePageLastEdit(session: Session | undefined, page: Pick<Page, "id" | "updatedAt" | "lastEditedBy">, enabled: boolean) {
   const [read, setRead] = useState<{ id: string; updatedAt?: string; lastEditedBy?: string; imported?: Pick<Page, "importedCreatedBy" | "importedLastEditedBy"> } | null>(null);
@@ -111,11 +107,9 @@ export function usePageLastEdit(session: Session | undefined, page: Pick<Page, "
 
 /**
  * An inline database's own last edit, opened alone: its block's, as its block
- * menu's foot names it, never its page's — Notion's database opened alone
- * heads its "⋯" foot and its bar's edited time with the database's edit (seen
- * 2026-12-06 in Chrome 1440, two tabs: "오전 10:25" and "45분 전 편집" while
- * its page read "오전 10:23", "47분 전 편집"), which someone it alone is shared
- * with reads too. Null until read, and for a page read whole.
+ * menu's foot names it, never its page's — the "⋯" foot and the bar's edited
+ * time of a database opened alone name the database's edit, which someone it
+ * alone is shared with reads too. Null until read, and for a page read whole.
  */
 export function useDatabaseLastEdit(session: Session | undefined, pageId: string, databaseBlockId: string | undefined, enabled: boolean) {
   const [read, setRead] = useState<{ key: string; updatedAt?: string; lastEditedBy?: string; via: PageLastEditVia } | null>(null);

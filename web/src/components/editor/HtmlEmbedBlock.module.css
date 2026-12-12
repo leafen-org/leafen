@@ -1,4 +1,4 @@
-/* User HTML: Notion's "HTML" block (seen 2026-10-07, measured 2026-11-30) —
+/* User HTML: the "HTML" block —
    the uploaded file under its name in a document embed's head and frame
    (EditorMediaBlocks .documentEmbedHead, .documentEmbedBox), with Leafen's
    "user HTML" mark. Its empty row and upload window are the shared ones
@@ -32,8 +32,8 @@
 }
 
 /* An HTML file's page, in its block or opened whole (HtmlFrameView). The
-   frame stands on the page's own ground, as Notion's (seen 2026-12-06 in
-   Chrome 1440 dark: the frame rgb(25, 25, 25), color-scheme dark), so a page
+   frame stands on the page's own ground (in dark the frame rgb(25, 25, 25),
+   color-scheme dark), so a page
    still loading shows the page's ground, not a white box; once drawn, a page
    that sets no ground is white, as a browser draws a light page in a dark
    frame, and a dark one its own (Chrome and WebKit at 2x alike, a page held
@@ -41,8 +41,8 @@
    Safari and the Mac app — draws a framed page on whole pixels, so at a
    width with a fraction, in a column or a block sized by hand, the frame's
    own ground showed in the last pixel past the page's end: a white line
-   beside a dark page when that ground was white (seen 2026-12-06 in WebKit
-   at 2x: 12 of 60 frames in three columns at widths 1110–1129). The frame
+   beside a dark page when that ground was white (in WebKit at 2x: 12 of 60
+   frames in three columns at widths 1110–1129). The frame
    reaches a pixel past either side and is cut back to its place, so the
    page always covers it (none of 60 dark pages with a light line, none of
    60 white pages with a dark one). */

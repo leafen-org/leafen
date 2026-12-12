@@ -6,6 +6,7 @@ import { PageActionSearch } from "@/components/PageActionSearch";
 import { pageMenuItem, usePageMenu, type PageMenuEntry, type PageMenuSubmenu } from "@/components/PageMenu";
 import { RowMenuConnectionsSubmenu } from "@/components/RowMenuConnections";
 import { RowMenuEditedFoot } from "@/components/RowMenuEditedFoot";
+import { MenuGuideRow } from "@/components/GuideHelp";
 import { usePageConnections } from "@/components/RowMenuSubmenus";
 import { ConnectionsIcon, LinkIcon } from "@/icons/leafen";
 import { shortcutCompactLabel } from "@/lib/keyboardShortcuts";
@@ -17,17 +18,15 @@ import type { Session } from "@/types";
 import { Backdrop } from "@/lib/overlayLayer";
 
 /**
- * People's "⋯" menu, as Notion's People page's (seen 2026-11-16 at 1440 in
- * two tabs at two times: 1172–1428, 256 wide, from 44): "작업 검색..." with
+ * People's "⋯" menu: "작업 검색..." with
  * the caret in it, "링크 복사 ⌘⌥L", under a line "연결 ›" with how many
  * the page has ("없음") and its 350-wide box beside it, as any page's
  * (RowMenuConnectionsSubmenu) — a connected app reads People as a member
  * does (people_database_access.go) — and under another who edited People
  * last and when, as a database page's menu ends (RowMenuEditedFoot): the
- * owner who changed it, or Leafen, which made it (Notion's People names its
- * owner who changed it, seen 2026-11-16 in two tabs). Notion's "Mac 앱에서
- * 열기" is the open-in-app band's and its "데이터베이스 사용법" opens
- * Notion's help center, both left out as a database page's menu leaves them.
+ * owner who changed it, or Leafen, which made it — and last, as a database
+ * page's menu ends, "데이터베이스 사용법", the guide's chapter on databases.
+ * Opening in an app is left out, as a database page's menu leaves it.
  */
 export function PeopleDatabaseMenu({ anchor, session, workspaceId, pageId, updatedAt, lastEditedBy, title, onCopyLink, onClose }: {
   anchor: RefObject<HTMLButtonElement | null>; session: Session; workspaceId: string; pageId: string; updatedAt: string;
@@ -69,6 +68,7 @@ export function PeopleDatabaseMenu({ anchor, session, workspaceId, pageId, updat
         {/* A search lists rows alone, as a page's menu. */}
         {query.trim() ? null : <RowMenuEditedFoot name={editorId ? editorName(editorId, session.user.id) : ""} editorId={editorId}
           via={via} at={edited.updatedAt ?? updatedAt} marker="people-menu-edited" />}
+        {query.trim() ? null : <MenuGuideRow place="databases" />}
       </div>
       {pageMenu.overlay(groups)}
     </>,

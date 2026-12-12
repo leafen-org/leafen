@@ -1,14 +1,11 @@
-// The built-in icons Notion draws as outlines in its otherwise solid set
-// (its 885 icons compared by name with Leafen's 2026-11-16 at 1440 dark, by
-// the share of each one's outline its ink fills and then by eye): the shapes'
+// The built-in icons drawn as outlines in an otherwise solid set: the shapes'
 // outlines and their part-filled kinds, the outlined star, heart, bookmark,
 // pin and person in a ring, the lens, a ring round a point turned down, a
 // target's rings, the tones of a circle, the clouds without a mark cut out
 // of them, and the round signs drawn as a ring with their mark — "no", the
 // parking and smoking signs, peace, a steering wheel, a dashboard's gauge, a
 // clock (a disc glyph named here is drawn so, nativeIconDrawing.tsx). So
-// are the frames and rings Notion fills a mark inside (seen 2026-11-16 by
-// shape over all 885): a hand in an octagon, a photo's mountains and sun, a
+// are the frames and rings a mark is filled inside: a hand in an octagon, a photo's mountains and sun, a
 // post's blocks, a calendar's head, a chip's core, a window's bar, the
 // liquid in a glass, an eye's iris, a target's middle, the piano's black
 // keys; their glyph's lines are the frame and its fill the mark. An octagon,

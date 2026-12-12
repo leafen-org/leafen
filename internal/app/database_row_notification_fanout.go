@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 
@@ -190,15 +191,24 @@ func tellDatabaseRowFollowers(ctx context.Context, app core.App, fanout database
 		important[follower.UserID] = follower.Level != databaseRowNotificationAllUpdates
 	}
 	if len(followers) > 0 {
-		propertyIDs := []string{}
-		if err := json.Unmarshal([]byte(fanout.PropertyIDsJSON), &propertyIDs); err != nil {
+		changed, keptBefore, err := decodeDatabaseRowChangedProperties(fanout.PropertyIDsJSON)
+		if err != nil {
 			return false, err
 		}
 		properties, err := loadDatabaseRowNotificationProperties(app, map[string]struct{}{fanout.DataSourceID: {}})
 		if err != nil {
 			return false, err
 		}
-		stored, _, err := loadDatabaseRowNotificationValues(app, []string{fanout.RowID})
+		stored, storedSpans, _, err := loadDatabaseRowNotificationValuesWithSpans(app, []string{fanout.RowID})
+		if err != nil {
+			return false, err
+		}
+		// What each follower's notice in this window says already, which this change joins.
+		noticeIDs := make([]string, 0, len(followers))
+		for _, userID := range followers {
+			noticeIDs = append(noticeIDs, databaseRowNoticeID(fanout.WorkspaceID, userID, fanout.ActivityKey))
+		}
+		kept, err := loadDatabaseRowNoticeChanges(app, noticeIDs)
 		if err != nil {
 			return false, err
 		}
@@ -213,25 +223,40 @@ func tellDatabaseRowFollowers(ctx context.Context, app core.App, fanout database
 			if userID == fanout.ActorID {
 				continue
 			}
-			names := []string{}
-			for _, propertyID := range propertyIDs {
-				property, known := properties[propertyID]
-				if !known || important[userID] && !databaseTaskImportantProperty(roles, propertyID) {
+			seen := []databaseRowNoticeChange{}
+			for _, change := range changed {
+				property, known := properties[change.ID]
+				if !known || important[userID] && !databaseTaskImportantProperty(roles, change.ID) {
 					continue
 				}
 				if shown, err := visibility.sees(userID, property, row, stored[fanout.RowID]); err != nil {
 					return false, err
 				} else if shown {
-					names = append(names, property.Name)
+					seen = append(seen, databaseRowNoticeChange{PropertyID: change.ID, Before: change.Before,
+						After: databaseRowStoredValue(property.Type, stored[fanout.RowID][change.ID], storedSpans[fanout.RowID][change.ID])})
 				}
 			}
-			if len(names) == 0 {
+			if len(seen) == 0 {
 				continue
 			}
-			plan.Items = append(plan.Items, plannedDatabaseRowNotification{
-				RowID: fanout.RowID, UserID: userID, Kind: "page_edit",
-				Preview: strings.Join(names, ", "), ActivityKey: fanout.ActivityKey,
-			})
+			item := plannedDatabaseRowNotification{RowID: fanout.RowID, UserID: userID, Kind: "page_edit", ActivityKey: fanout.ActivityKey}
+			// Its changes joined to the ones its notice in this window keeps (none from a fan-out kept before
+			// changes had their values); its line names their properties, for what says the notice in words.
+			notice := databaseRowNoticeChanges{Changes: seen}
+			if keptBefore {
+				notice = joinDatabaseRowNoticeChanges(kept[databaseRowNoticeID(fanout.WorkspaceID, userID, fanout.ActivityKey)], seen)
+				if encoded, err := json.Marshal(notice); err == nil {
+					item.PreviewSpans = string(encoded)
+				}
+			}
+			names := []string{}
+			for _, change := range append(notice.Changes, seen...) {
+				if name := properties[change.PropertyID].Name; !slices.Contains(names, name) {
+					names = append(names, name)
+				}
+			}
+			item.Preview = strings.Join(names, ", ")
+			plan.Items = append(plan.Items, item)
 		}
 		if err := deliverDatabaseRowNotifications(ctx, app, plan, now); err != nil {
 			return false, err

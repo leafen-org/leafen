@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"slices"
 	"strings"
@@ -14,24 +15,22 @@ import (
 // the words it was left on still carrying its mark (a write that left its
 // <span discussion-urls> out, words typed over) — stays among the page's
 // open discussions, its words no longer quoted and no card beside the text,
-// as Notion's screen shows one (seen 2026-11-27, a span left out of a
-// replace_content through the public API: the words unmarked, no card in the
-// margin, and in the discussions side view the thread under a line saying
-// its original is deleted in place of its words) and as its public API says
-// of it (original_content_deleted, notionCommentOriginals.deleted — the
-// same rule here). Notion's MCP get-comments leaves such a discussion out of
-// its list (mcp_discussion_places.go). The screen reads it on each
+// the discussions side view showing the thread under a line saying its
+// original is deleted in place of its words (a span left out of a
+// replace_content through the public API leaves the words unmarked, no card
+// in the margin), as the public API says of it (original_content_deleted,
+// notionCommentOriginals.deleted — the same rule here). MCP's get-comments
+// leaves such a discussion out of its list (mcp_discussion_places.go). The screen reads it on each
 // discussion's first comment (originalGone).
 //
 // One on words whose mark stands in another block now has not lost them on
 // the screen: it stands by the first block in the page that holds its mark,
-// as Notion's screen keeps it (seen 2026-12-02 in Chrome at 1440 dark, two
-// pages in two tabs at different times: a line holding a discussion's words
-// joined into the line above with Backspace at its start, its block gone —
-// the words kept their mark, the card stood on beside the joined line, after
-// the page was opened again too, and the discussions side view quoted its
-// words). Notion's public API still names the block it was left on and says
-// its original is deleted, which its list here keeps. Before, the screen let
+// (a line holding a discussion's words joined into the line above with
+// Backspace at its start, its block gone, keeps its words' mark, the card
+// standing on beside the joined line, after the page is opened again too,
+// and the discussions side view quoting its words). The public API still
+// names the block it was left on and says its original is deleted, which
+// its list here keeps. Before, the screen let
 // the card go though the words and their mark stood in the joined line.
 
 // attachCommentListDetails sets a listed page's or database page's comment
@@ -51,16 +50,47 @@ func attachCommentListDetails(app core.App, actorID string, rows []storedComment
 	return attachCommentDetails(app, actorID, records)
 }
 
-// attachAnsweredCommentDetail sets the details of a comment answered for a
-// change (its stored row) as attachCommentListDetails sets a listed one's:
-// the app puts it in its list in place of the one listed.
-func attachAnsweredCommentDetail(app core.App, actorID string, row storedComment, record *commentRecord) error {
-	records := []commentRecord{*record}
-	if err := attachCommentListDetails(app, actorID, []storedComment{row}, records); err != nil {
-		return err
+// answeredAsListed is the answer of a change to a comment on target that
+// ended with err: as it is when the change failed, else with its comment
+// read as the list reads it (answerCommentAsListed).
+func answeredAsListed(
+	app core.App, actorID string, target nativeCommentTarget, response commentMutationResponse, err error,
+) (commentMutationResponse, error) {
+	if err != nil {
+		return response, err
 	}
-	*record = records[0]
-	return nil
+	return response, answerCommentAsListed(app, actorID, target, &response.Comment)
+}
+
+// answerCommentAsListed sets on a comment answered for a change (record, on
+// target), once the change is committed, what the list reads of it from its
+// page's text as attachCommentListDetails does: whether its discussion lost
+// what it was left on, the block its words stand in now, and its quote as
+// the reader (actorID) reads it. The app puts it in its list in place of
+// the one listed. The change sets within its write what it wrote
+// (attachCommentDetail: reactions, the reader's state of the thread); the
+// page's text is read here, in a read snapshot of its own, so the write
+// holds the one write connection for its own rows, whatever the page's size.
+// A change sent again answers with its receipt's comment, kept as stored,
+// read here the same way.
+func answerCommentAsListed(app core.App, actorID string, target nativeCommentTarget, record *commentRecord) error {
+	row := storedComment{
+		ID: record.ID, WorkspaceID: record.WorkspaceID, PageID: target.StoragePageID,
+		TargetKind: target.Kind, TargetID: target.ID, BlockID: record.BlockID,
+		ParentID: record.ParentID, AuthorID: record.AuthorID, BodyJSON: string(record.Body),
+	}
+	records := []commentRecord{*record}
+	err := runReadSnapshot(context.Background(), app, func(txApp core.App) error {
+		originals, err := commentListOriginals(txApp, []storedComment{row}, records)
+		if err != nil {
+			return err
+		}
+		return originals.quotesAsRead(txApp, actorID, records)
+	})
+	if err == nil {
+		*record = records[0]
+	}
+	return err
 }
 
 // commentListOriginals sets on each discussion's first comment among the

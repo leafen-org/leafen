@@ -19,8 +19,7 @@ const recentEditsLooked = 100
 
 // recentEditTitleSQL is a page's title as the list names it: a template by
 // its name, as its database's menus name it (databaseTemplateNameSQL), as
-// Notion's Home names a template the reader was in (seen 2026-11-11: "최근
-// 방문" carries an edited template's card under its name).
+// Home's "최근 방문" names a template the reader was in.
 var recentEditTitleSQL = `CASE WHEN COALESCE([[leafen_pages.` + databaseTemplatePageField + `]], FALSE)
 	THEN COALESCE((SELECT ` + databaseTemplateNameSQL("[[template]]") + ` FROM {{leafen_database_templates}} [[template]]
 		WHERE [[template]].[[id]] = [[leafen_pages.id]]), [[leafen_pages.title]])

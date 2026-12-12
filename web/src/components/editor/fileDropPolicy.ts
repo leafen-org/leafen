@@ -3,6 +3,7 @@ import { isSandboxedHtmlFile } from "@/lib/fileSecurity";
 import { waitingNoteText } from "@/lib/pendingChoice";
 import type { UploadProgress } from "@/lib/storage";
 import type { BlockType } from "@/lib/types";
+import { fileTypeByNameToo } from "@/lib/videoFiles";
 
 // One upload progress, the storage's (it says when the server isn't answering).
 export type { UploadProgress, UploadProgressPhase } from "@/lib/storage";
@@ -10,17 +11,23 @@ export type { UploadProgress, UploadProgressPhase } from "@/lib/storage";
 export type DroppedFileBlockType = Extract<BlockType, "image" | "video" | "audio" | "pdf" | "file">;
 export type BlockUploadProgress = UploadProgress & { fileName: string };
 
+/**
+ * The block a file is shown in by its type — a video whose type the browser
+ * didn't name by its name's ending (fileTypeByNameToo), whichever way it
+ * came: a picture, video, sound or PDF its own kind, any other file a file.
+ */
 export function fileBlockType(file: File): DroppedFileBlockType {
-  if (file.type.startsWith("image/")) return "image";
-  if (file.type.startsWith("video/")) return "video";
-  if (file.type.startsWith("audio/")) return "audio";
-  if (file.type.split(";", 1)[0]?.trim().toLowerCase() === "application/pdf") return "pdf";
+  const type = fileTypeByNameToo(file);
+  if (type.startsWith("image/")) return "image";
+  if (type.startsWith("video/")) return "video";
+  if (type.startsWith("audio/")) return "audio";
+  if (type === "application/pdf") return "pdf";
   return "file";
 }
 
 /**
- * The block a file given to a media block's or an embed's upload makes, as
- * Notion's (seen 2026-11-07): a picture, video, sound or PDF its own kind of
+ * The block a file given to a media block's or an embed's upload makes: a
+ * picture, video, sound or PDF its own kind of
  * block, whichever block it was given to; any other file an embed of it — a
  * Word, Excel, PowerPoint or CSV file its document, a text file its words,
  * a .bin its row in the frame (ManagedEmbedBlock). An HTML file stays a
@@ -33,10 +40,8 @@ export function uploadBlockType(file: File): DroppedFileBlockType | "embed" {
 }
 
 // The documents a drop from outside shows in an embed, by the name's extension
-// whatever type the browser gives it, as Notion's (seen 2026-11-13 by hand
-// from Finder, a .docx framed and a .pdf a row, and 2026-11-15 by a script's
-// drop in two tabs each: a .docx with no type framed, a .bin typed as Word a
-// row). Every other file — a PDF, .xlsx, .xltx, .pptm, .ppsx, .potx,
+// whatever type the browser gives it (a .docx with no type framed, a .bin
+// typed as Word a row). Every other file — a PDF, .xlsx, .xltx, .pptm, .ppsx, .potx,
 // OpenDocument text, slides and drawings, CSV, text, Markdown, JSON, ZIP,
 // EPUB — is a row there too.
 const DROPPED_EMBED_EXTENSIONS: ReadonlySet<string> = new Set([
@@ -47,10 +52,8 @@ const DROPPED_EMBED_EXTENSIONS: ReadonlySet<string> = new Set([
  * The block a file dropped or pasted on a page makes: a picture, video or
  * sound its own kind; dropped, a Word, Excel, PowerPoint, OpenDocument sheet,
  * RTF or Apple iWork document of the extensions above an embed of it
- * (ManagedEmbedBlock), as Notion's; anything else a file row — a PDF too,
- * dropped or pasted (Notion's, seen 2026-11-06 and 2026-11-13), and every
- * pasted document (Notion's, seen 2026-11-15 in two tabs: a pasted .docx,
- * .pptx or .doc a row).
+ * (ManagedEmbedBlock); anything else a file row — a PDF too, dropped or
+ * pasted, and every pasted document (a pasted .docx, .pptx or .doc a row).
  */
 export function insertedFileBlockType(file: File, how: "dropped" | "pasted"): DroppedFileBlockType | "embed" {
   const type = fileBlockType(file);

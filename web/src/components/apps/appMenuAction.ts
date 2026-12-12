@@ -37,7 +37,7 @@ export async function runAppMenuAction({ session, usable, action, label, input, 
 }): Promise<boolean> {
   const name = appText(usable.name, language);
   // A line that takes a while says so: most end before this shows, and the
-  // longest would leave ten silent seconds after the menu closed (2026-11-05).
+  // longest would leave ten silent seconds after the menu closed.
   let stopRunning: (() => void) | undefined;
   const runningTimer = window.setTimeout(() => {
     const message = t("appPlace.actionRunning", { name: label, app: name });

@@ -25,12 +25,10 @@ import { useServerKnownAway } from "@/lib/serverAwayMemory";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * The workspace menu's account groups, as Notion's: one per signed-in
+ * The workspace menu's account groups: one per signed-in
  * account, here one per server profile, in the order they were
- * added, each with its "…", its workspaces and "New workspace" (seen
- * 2026-10-30: the current account keeps its place, every account ends with
- * it); the active one's then lists the server's apps the person may use
- *, whose own workspaces open from the app.
+ * added, each with its "…", its workspaces and "New workspace"; the active one's then lists the server's apps the person may use,
+ * whose own workspaces open from the app.
  * Another server's group shows the list it last answered at once and is
  * asked again while the menu is open (lib/switcherLists.ts); one whose list
  * can't be read offers to connect it.
@@ -58,7 +56,7 @@ export function SidebarProfileGroups({
   workspaces: Workspace[];
   /** The apps this account may use on this server. */
   apps?: UsableApp[];
-  /** This account's other workspaces with unread notifications, each marked with a red dot as Notion's. */
+  /** This account's other workspaces with unread notifications, each marked with a red dot. */
   unread: ReadonlySet<string>;
   onCloseMenu: () => void;
   onCreateWorkspace: () => void;
@@ -73,7 +71,7 @@ export function SidebarProfileGroups({
   const appPlatformMissing = useAppPlatformMissing();
   const appPlatform = appPlatformHere || appPlatformMissing !== "";
   // The open "…" and where its menu goes: beside it, past the sidebar's edge
-  // that would cut it off, as Notion's.
+  // that would cut it off.
   const [options, setOptions] = useState<ProfileMenuOptions | null>(null);
   // The app keeps a sign-in on each server in the system's keychain, so
   // leaving one signs out of it; a browser only lists them.
@@ -94,9 +92,9 @@ export function SidebarProfileGroups({
 
   const ownWorkspaces = useMemo(() => workspaces.filter((item) => !item.appInstallId), [workspaces]);
   const orderedWorkspaces = useWorkspaceOrderDrag(active.id, ownWorkspaces);
-  // A workspace named as one on another server shows its server after it (2026-10-20). Two of one name on one
+  // A workspace named as one on another server shows its server after it. Two of one name on one
   // server — in one group, or two accounts' there — have one server to show, which tells them nothing apart:
-  // they show none, as Notion's rows show only icon and name.
+  // they show none.
   const serversNamed = new Map<string, Set<string>>();
   for (const [profile, list] of [[active, ownWorkspaces] as const, ...others.map((other) => [other, other.workspaces] as const)]) {
     for (const item of list) serversNamed.set(item.name, (serversNamed.get(item.name) ?? new Set<string>()).add(profileServer(profile, t("profiles.thisDevice"))));
@@ -116,7 +114,7 @@ export function SidebarProfileGroups({
   const heads = [profileHead(active, besideOthers, thisDevice), ...others.map((profile) => profileHead(profile, true, thisDevice))];
   const sameHeads = new Set(heads.filter((head, index) => heads.indexOf(head) !== index));
 
-  // The workspace one is in is a row like the others, as Notion's (seen 2026-11-21 in two tabs): it takes the
+  // The workspace one is in is a row like the others: it takes the
   // pointer and the hover ground, and choosing it only closes the menu.
   function workspaceRow(item: ProfileWorkspace, current: boolean, open: () => void, marked: boolean, server: string) {
     return (
@@ -224,9 +222,10 @@ export function SidebarProfileGroups({
               // A page a server serves signs out there by going to that
               // server's page and back (remoteSignOut.ts), as the app ends the
               // sign-in it keeps. A server whose list this page wasn't allowed
-              // to read gave it no key to ask with: its row only leaves the
+              // to read gave it no key to ask with, and one the app keeps no
+              // account on has nothing to sign out of: its row only leaves the
               // menu, and says so.
-              label: packaged || profile.listed ? t("logOut") : t("profiles.removeFromList"), icon: out,
+              label: profile.listed ? t("logOut") : t("profiles.removeFromList"), icon: out,
               run: () => onSignOutProfile(profile.id),
             }]),
           ]} showHost sameHeads={sameHeads} options={options} onOptions={setOptions} />
@@ -318,8 +317,7 @@ function profileHead(profile: SwitcherProfile, showHost: boolean, thisDevice: st
 }
 
 /**
- * A group's account, as "server · name" (2026-10-20, an approved difference
- * from Notion's email: Leafen's accounts are each a server's), its email
+ * A group's account, as "server · name", its email
  * and address on hover; a head another group has too shows the email after
  * it (`sameHeads`).
  */
@@ -355,7 +353,7 @@ function ProfileHeader({ profile, actions, showHost, sameHeads, options, onOptio
  */
 function ProfileListStateRow({ profile }: { profile: SwitcherProfile }) {
   const { t } = useTranslation(["sidebar", "syncStatusBadge"]);
-  const away = useServerKnownAway(profile.id);
+  const away = useServerKnownAway(profile.serverId ?? profile.id);
   if (!away && profile.listState !== "off" && profile.listState !== "failed") return null;
   return (
     <NativeActionMenuItem type="button" className={`${styles.workspaceMenuItem} ${styles.profileListState}`} data-workspace-menu-item

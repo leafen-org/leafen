@@ -131,11 +131,12 @@
     "prepare": "Prepare my vault",
     "masterNote": "Your master password is separate from your Leafen password, and if you forget it no one can recover it.",
     "prepared": "Prepared for {{email}} · until {{until}}",
-    "steps": {
-      "item1": "On the Bitwarden app’s login screen, choose ‘Self-hosted’ and enter the server address above.",
-      "item2": "Under ‘Create account’, use this email and choose a new master password.",
+    "signupSteps": {
+      "item1": "Press ‘Create account in web vault’ below and choose a new master password for this email.",
+      "item2": "On the Bitwarden app’s login screen, choose ‘Self-hosted’ and enter the server address above.",
       "item3": "Log in with that email and master password."
     },
+    "makeAccount": "Create account in web vault",
     "otherEmail": "Use another email",
     "made_one": "{{email}} · made {{date}} · {{count}} item",
     "made_other": "{{email}} · made {{date}} · {{count}} items",
@@ -148,7 +149,7 @@
     "resetWarning": "Everything in the vault is deleted, for good. Use this only if you forgot your master password.",
     "resetConfirm": "Delete",
     "keep": "Keep it",
-    "footnote": "If Bitwarden’s apps can’t connect, ‘Open without logging in’ needs to be on in Settings → Server → Apps → Vault’s usage. A server administrator can turn it on.",
+    "footnote": "If Bitwarden’s apps can’t connect, ‘Open without logging in’ needs to be on in Server admin → App catalog → Vault’s usage. A server administrator can turn it on.",
     "loading": "Loading…",
     "noOrganization": "The vault is used inside an organization; open it from one of its workspaces.",
     "shared": "Shared vaults",
@@ -306,6 +307,7 @@
       "lossKept": "Files Leafen doesn’t keep (SVG, HTML, empty files)",
       "lossKeptWhy": "Not moved"
     },
+    "obsidianTitle": "Obsidian (Remotely Save)",
     "obsidianSteps": {
       "item1": "Install Remotely Save from Obsidian’s community plugins and choose WebDAV as the remote service.",
       "item2": "Enter the address below as the server address, the app password’s user name and password, auth type basic, and depth ‘only supports depth 1’.",
@@ -347,6 +349,7 @@
     "unsaved": "Not saved yet",
     "notSaved": "Couldn’t save",
     "notSavedNotice": "Couldn’t save the file. Try again.",
+    "printFailed": "Couldn’t print. Try again.",
     "select": "Select"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Disconnect",
     "connected": "Connected with your email and API token.",
     "notConnected": "Connect your account with your email and an API token.",
-    "credentialsOff": "An administrator has to let people connect accounts to this app first (the app’s settings in Settings › Server › Apps).",
+    "credentialsOff": "An administrator has to let people connect accounts to this app first (the app’s settings in Server admin → App catalog).",
     "credentialsMissing": "Connect your Confluence account first.",
     "load": "Show spaces",
     "loadingSpaces": "Reading the site’s spaces…",
@@ -608,11 +611,21 @@
     "printFailed": "Couldn’t print",
     "downloadFailed": "Couldn’t download",
     "openElsewhere": "Other files open from their pages: this window edits the file you opened here.",
+    "newElsewhere": "New documents are made in Leafen’s Library → Documents, with “New document”: this window edits the file you opened here.",
     "exportElsewhere": "Other formats can’t be exported from here. Download the file from its page, or print it to keep it as a PDF."
   },
   "outsideAddress": {
-    "administrator": "Turn on Tailscale (free public address) under Settings → Server → Access from outside: Leafen gets an https address, and this one changes to it.",
-    "member": "Once a server administrator turns on Settings → Server → Access from outside, Leafen has an https address and this one changes to it. Ask them to.",
+    "administrator": "Turn on Tailscale (free public address) under Server admin → Access from outside: Leafen gets an https address, and this one changes to it.",
+    "member": "Once a server administrator turns on Server admin → Access from outside, Leafen has an https address and this one changes to it. Ask them to.",
     "turnOn": "Turn on outside access"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "The file is damaged or isn’t a PDF document.",
+      "docx": "The file is damaged or isn’t a Word document.",
+      "pptx": "The file is damaged or isn’t a PowerPoint presentation.",
+      "hangul": "The file is damaged or isn’t a Hangul document."
+    },
+    "next": "Download it to open it with another app."
   }
 }

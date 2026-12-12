@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { Session } from "@/types";
@@ -9,21 +9,19 @@ import {
   type WorkspaceExportJob,
 } from "@/workspaceExportWire.generated";
 import { durableJobUnreachable } from "@/lib/durableJobPolling";
-import { readRememberedWorkspaceExportJob } from "@/lib/workspaceExportJobMemory";
 import { downloadWorkspaceExportToBrowser } from "@/lib/workspaceExportDownload";
 import { workspaceExportService } from "@/lib/workspaceExportService";
 import { useReadGeneration } from "@/lib/useReadGeneration";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { useProductToast } from "@/lib/productToast";
 import {
-  formatWorkspaceExportBytes,
   workspaceExportFailureMessage,
   workspaceExportJobCanRetry,
-  workspaceExportJobFailure,
   workspaceExportJobIsActive,
   workspaceExportIsReadable,
   workspaceExportOptions,
 } from "./workspaceExportDialogModel";
+import { ExportJobCard } from "./ExportJobCard";
 import { ExportChoiceRows, initialExportChoice, type PageExportChoice, type PageExportFormat } from "./PageExportDialog";
 import dialogStyles from "./PageExportDialog.module.css";
 import styles from "./WorkspaceExportDialog.module.css";
@@ -49,9 +47,9 @@ const EXPORT_RECONNECT_MS = 2_000;
 const EXPORT_START_RECONNECT_TRIES = 150;
 
 /**
- * Notion's export window for a whole workspace (seen 2026-11-04): the same
+ * The export window for a whole workspace: the same
  * 320px card and rows as a page's, without subpages, since it is every page,
- * and with its private pages left out unless asked for (seen 2026-11-13).
+ * and with its private pages left out unless asked for.
  * The Leafen archive is ours. The export is a job on the server that goes on
  * if the window closes; while it is open a finished export downloads at once.
  */
@@ -143,14 +141,17 @@ export function WorkspaceExportDialog({
     const restoreRead = beginRestoreRead();
     setJob(null);
     setError("");
-    // A page export shares this memory; only a workspace export restores here.
-    const rememberedJob = readRememberedWorkspaceExportJob(actorId, workspaceId);
-    const remembered = rememberedJob?.scope.kind === "workspace" ? rememberedJob : null;
-    if (remembered) adoptJobChoices(remembered.format, remembered.options);
     setLoading(true);
     // The server keeps the person's latest export of the workspace, whatever
     // this browser remembers (2026-10-16: an export the server took while
     // its answer was lost, and finished after a restart, never showed).
+    // The choices the window opened with stay what the person reads and
+    // what "내보내기" makes: a finished export's answer, coming a moment
+    // later, never turns them into its own (an HTML window turned into the
+    // archive's as its card came, and its export made an archive). Its file
+    // shows, with its download, under its own format once that is chosen.
+    // Only a running export takes the window, its choices with it, as its
+    // progress stands where they were.
     let retry = 0;
     workspaceExportService.current(session, workspaceId)
       .then((result) => {
@@ -160,8 +161,10 @@ export function WorkspaceExportDialog({
         shownBefore.current = currentJob;
         setJob(currentJob);
         setKept(result.finished ?? []);
-        if (currentJob?.format) adoptJobChoices(currentJob.format, currentJob.options);
-        if (workspaceExportJobIsActive(currentJob)) downloadWhenDone.current = true;
+        if (currentJob && workspaceExportJobIsActive(currentJob)) {
+          adoptJobChoices(currentJob.format, currentJob.options);
+          downloadWhenDone.current = true;
+        }
       })
       .catch((cause) => {
         if (!restoreRead.isCurrent()) return;
@@ -305,7 +308,7 @@ export function WorkspaceExportDialog({
 
   const busy = action !== null;
   const active = workspaceExportJobIsActive(job);
-  // What comes where "취소" stood as the export ends waits a moment for a press.
+  // What comes where another button stood as the export starts or ends waits a moment for a press.
   const finishSettled = useSettledPress(active);
   // A finished job belongs to its format: picking another format hides its
   // card and download, so "다운로드" never hands out a different format. That
@@ -317,21 +320,6 @@ export function WorkspaceExportDialog({
   const finishedJob = latestForChoice?.status === "completed" ? latestForChoice : keptForChoice ?? latestForChoice;
   const shown = active ? job : finishedJob;
   const showJob = !loading && shown && (active || shown.status === "failed" || shown.status === "completed");
-  const statusLabel = shown
-    ? t(`sidebar:workspaceExportStatus.${shown.status}`)
-    : "";
-  const failure = useMemo(() => workspaceExportJobFailure(shown), [shown]);
-  // Its size is said in pages — its pages and database pages, as the card of
-  // the import that takes it in says them — not in the parts it is written
-  // in (2026-11-13: "항목 77개", then 81, and "112 / 112 항목" on import).
-  const progressDetails = shown
-    ? [
-        shown.pageCount
-          ? t("sidebar:workspaceExportPages", { count: shown.pageCount })
-          : "",
-        formatWorkspaceExportBytes(shown.artifactBytes),
-      ].filter(Boolean).join(" · ")
-    : "";
 
   const dialog = (
     <div ref={overlayRef} className={dialogStyles.overlay} style={{ zIndex }}>
@@ -355,28 +343,9 @@ export function WorkspaceExportDialog({
         <fieldset className={dialogStyles.body} disabled={busy || loading || active}>
           {active ? null : <ExportChoiceRows choice={choice} update={update} formats={FORMATS} everyPage
             archiveNote={t("sidebar:workspaceExportNativeDescription")} />}
-          {showJob ? (
-            <section className={styles.job} aria-label={t("sidebar:workspaceExportCurrentJob")} data-workspace-export-job={shown.status}>
-              <div className={styles.jobHeading}>
-                <strong>{t(`pageExport:formats.${choiceFormatOf(shown.format)}`)}</strong>
-                <span data-status={shown.status}>{statusLabel}</span>
-              </div>
-              {active ? <p>{t(`sidebar:workspaceExportPhase_${shown.phase}`, { defaultValue: statusLabel })}</p> : null}
-              {progressDetails ? <p>{progressDetails}</p> : null}
-              {shown.omittedPageCount ? (
-                <p>{t("sidebar:workspaceExportOmittedPages", { count: shown.omittedPageCount })}</p>
-              ) : null}
-              {shown.omittedFileCount ? (
-                <p data-workspace-export-omitted-files>{t("sidebar:workspaceExportOmittedFiles", { count: shown.omittedFileCount })}</p>
-              ) : null}
-              {failure ? (
-                <div role="alert">
-                  <p>{failure.cause} {failure.nextAction}</p>
-                  {failure.referenceShown ? <small>{failure.referenceLabel}: {failure.reference}</small> : null}
-                </div>
-              ) : null}
-            </section>
-          ) : null}
+          {showJob ? <ExportJobCard job={shown} /> : null}
+          {/* Closed meanwhile, it goes on and its end comes to the inbox (job_end_notices.go). */}
+          {active ? <p className={dialogStyles.note} data-export-told-when-ended>{t("pageExport:toldWhenEnded")}</p> : null}
           {reconnecting ? (
             <p className={dialogStyles.note} role="status" data-workspace-export-reconnecting>
               {t("sidebar:workspaceExportReconnecting")}
@@ -384,16 +353,23 @@ export function WorkspaceExportDialog({
           ) : null}
           {error ? <p className={dialogStyles.error} role="alert">{error}</p> : null}
         </fieldset>
+        {/* While the export runs, "닫기" stands where "내보내기" was pressed and "내보내기 취소" left of it: a second
+            press, or a hand that shook, closes the window over an export that goes on, never cancels it; either
+            waits a moment for a press as it comes (2026-12-09: the red cancel came under the pointer). */}
         <footer className={dialogStyles.footer}>
-          <button type="button" className={dialogStyles.secondary} onClick={onClose} disabled={busy}>
-            {t(active ? "common:actions.close" : "pageExport:cancel")}
-          </button>
-          {active ? (
-            <button type="button" className={styles.danger} onClick={() => void cancelExport()} disabled={busy}>
+          {active ? <>
+            <button type="button" className={styles.danger} onClick={() => { if (finishSettled()) void cancelExport(); }} disabled={busy}
+              data-workspace-export-cancel>
               {action === "cancel" ? t("sidebar:workspaceExportCancelling") : t("sidebar:workspaceExportCancel")}
             </button>
-          ) : (
+            <button type="button" className={dialogStyles.secondary} onClick={() => { if (finishSettled()) onClose(); }} disabled={busy}>
+              {t("common:actions.close")}
+            </button>
+          </> : (
             <>
+              <button type="button" className={dialogStyles.secondary} onClick={onClose} disabled={busy}>
+                {t("pageExport:cancel")}
+              </button>
               {finishedJob?.status === "completed" && !loading ? (
                 <button type="button" className={dialogStyles.secondary} onClick={() => { if (finishSettled()) void downloadExport(finishedJob); }} disabled={busy}>
                   {action === "download" ? t("sidebar:workspaceExportDownloading") : t("sidebar:workspaceExportDownload")}

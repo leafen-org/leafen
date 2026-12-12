@@ -18,12 +18,9 @@ type RowDiscussionsProps = {
 };
 
 /**
- * A database page's own comments under its properties, as Notion's (seen
- * 2026-09-30, 2026-10-08; head 2026-11-25): its head ("토론"), its open
- * threads and, always, the field for a new one. A phone has no head: its
- * threads and field follow the properties, as Notion's Android app shows a
- * database page (seen 2026-12-03 on the Galaxy A90 in two app starts, a page
- * with a comment and one without).
+ * A database page's own comments under its properties: its head ("토론"), its
+ * open threads and, always, the field for a new one. A phone has no head:
+ * its threads and field follow the properties.
  */
 export function RowPageComments({ autoFocus = false, ...row }: RowDiscussionsProps & {
   /** Puts the caret in the field for a new one, as a wiki page's "댓글 추가" does. */
@@ -42,11 +39,9 @@ export function RowPageComments({ autoFocus = false, ...row }: RowDiscussionsPro
 /**
  * The layout builder's preview of a database page's discussion: the
  * previewed page's open threads, read and drawn as the page itself shows
- * them, as Notion's builder does (seen 2026-11-25 in Chrome at 1440, two
- * tabs: a resolved thread left out, the open ones over "댓글 추가"). It only
- * shows them: no field (the preview draws its own, PageLayoutCanvas), and
- * nothing in it takes a press, a hover or the focus — a press chooses the
- * module, as on any card.
+ * them. It only shows them: no field (the preview draws its own,
+ * PageLayoutCanvas), and nothing in it takes a press, a hover or the
+ * focus — a press chooses the module, as on any card.
  */
 export function RowPageDiscussionsPreview({ className, ...row }: Omit<RowDiscussionsProps, "canComment" | "canEditPage"> & { className?: string }) {
   return <RowPageDiscussions {...row} canComment={false} canEditPage={false} className={className} preview />;

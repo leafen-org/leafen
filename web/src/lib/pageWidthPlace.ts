@@ -1,12 +1,10 @@
 /*
  * The block a page is read at stays where it stands as the page's width
  * changes — a side peek opening or closing beside it, the sidebar shown or
- * hidden, the window made wider or narrower — as Notion's (seen 2026-11-14
- * at 1440×723: a row's side peek opened from an inline database in the
- * middle of a long page and closed by Escape left the line above the
- * database at 175 → 175 → 175 and the one under it at 466 → 481 → 466, the
- * 15 between being the database's own sideways scrollbar while the page was
- * narrow). The browser's own scroll anchoring stands down whenever a width
+ * hidden, the window made wider or narrower — so the person keeps reading
+ * where they were (a row's side peek opened from an inline database in the
+ * middle of a long page and closed by Escape leaves the line above the
+ * database where it was). The browser's own scroll anchoring stands down whenever a width
  * rule changes over the block it holds, as the peek's room does
  * (PageView.module.css), and the page lost its place by 300px and more.
  *
@@ -38,7 +36,7 @@ type Place = { block: Element; top: number };
 
 function blockAtTop(scroller: HTMLElement): Place | null {
   // A page at its top stays there, as the browser's own anchoring leaves a
-  // page at its top (and Notion's with it): nothing to hold, and no point of
+  // page at its top: nothing to hold, and no point of
   // it hit-tested.
   if (scroller.scrollTop <= 0) return null;
   const box = scroller.getBoundingClientRect();

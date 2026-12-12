@@ -1,7 +1,6 @@
 /* A card's "페이지 콘텐츠": its page's first block at 12px on a faint tint,
-   8px in from its top and sides, as Notion's (seen 2026-10-08: 148px on a
-   medium board card; 2026-11-17: a gallery card's 8px 8px 0, the block's
-   own room inside that, CardPreviewBlocks). */
+   8px in from its top and sides (148px on a medium board card; a gallery
+   card's 8px 8px 0, the block's own room inside that, CardPreviewBlocks). */
 div.pageContent {
   display: block;
   box-sizing: border-box;
@@ -28,7 +27,7 @@ div.blocks {
 .cover { position: relative; }
 
 /* A cover that couldn't be loaded is left blank on the card's colour, and a
-   picture in the page's content the same, as Notion's (seen 2026-10-21). */
+   picture in the page's content the same. */
 .cover[data-image-failed="true"] {
   background-color: transparent;
 }

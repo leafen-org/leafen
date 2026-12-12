@@ -4,12 +4,11 @@ import { LoadLimitMenuButton } from "./LoadLimitMenuButton";
 import styles from "./TableLoadMoreRow.module.css";
 
 /**
- * The line under an inline table's first rows, as Notion's (seen
- * 2026-10-01): "더 불러오기" anywhere on it shows as many more as the table first
- * shows (seen 2026-11-03), and its "⋯"
- * chooses how many the table first shows ("처음 불러오기에서 보기": 10, 25,
- * 50 or 100 pages). A grouped table's group ends in it too, the "⋯" saying
- * how many each group first shows (seen 2026-11-27 in two tabs).
+ * The line under an inline table's first rows: "더 불러오기" anywhere on it shows
+ * as many more as the table first shows, and its "⋯"
+ * chooses how many the table first shows ("처음 불러오기에서 보기": 10, 25, 50 or
+ * 100 pages). A grouped table's group ends in it too, the "⋯" saying how
+ * many each group first shows.
  */
 export function TableLoadMoreRow({ loading, limit, onLoadMore, onLimit }: {
   loading: boolean;

@@ -7,9 +7,10 @@ import { DocPlainTextIcon, TableIcon } from "@/icons/leafen";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { useProductPages } from "@/components/product/productPagesContext";
-import { inDesktopTab } from "@/lib/desktopTabs";
 import { PageDatabaseStartPicker } from "./PageDatabaseStartPicker";
 import { PageStarterMore, type StarterPill } from "./PageStarterMore";
+import { PhoneStarterStrip } from "./PhoneStarterStrip";
+import { useSidebarLayout } from "@/components/shell/AppShell";
 import { useStarterPillsFolded } from "./pageStarterFold";
 import type { EditorPageStarterActions, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
@@ -17,32 +18,22 @@ import styles from "./editorStyles.generated.module.css";
 /** How long a page opening takes to settle under its starter. */
 const STARTER_SETTLES_MS = 400;
 
-/** Notion's starter lies over the page's foot: its box 254px above the
- * bottom of the page's scroller however tall the head above it is (seen
- * 2026-10-31 at 900, 700 and 450px tall, with a cover and without); how far
+/** The starter lies over the page's foot: its box 254px above the
+ * bottom of the page's scroller however tall the head above it is, with a
+ * cover and without; how far
  * an empty page reaches under it is the editor's (EditorCanvas). Without a
  * scroller it stays in the flow. */
 const STARTER_FOOT = 254;
 
-/** In the Mac and Windows apps Notion's tab bar (40 tall) is in its page's
- * own document, over the page, and the starter keeps its place over that
- * document's foot: 40 lower over the page than in the browser — the pills'
- * middle 38–39 above the window's bottom at 488 and 640 tall, its sidebar
- * open or folded (Notion 7.44.1's Windows app, measured 2026-12-06), where
- * it stood 78 above it here. The strip here is a view of its own over the
- * page's, so the page reaches that foot by the strip's height. */
-const DESKTOP_TAB_BAR = 40;
-
 /**
  * How far a page discussion under the title pushes the starter down from the
- * foot, as Notion's does (seen 2026-12-03 in Chrome 1440 at 723 and 823 tall,
- * with a cover and without, a comment with two to four replies): while the
+ * foot (with a cover and without, a comment with two to four replies): while the
  * discussion is no taller than a comment with two one-line replies the
  * starter keeps its place over the foot, over the discussion's end if it
  * reaches there; once it is taller, the starter goes down by the
  * discussion's height, whatever the head above it, and so stays under it.
- * Notion's discussion of a comment and two replies runs 160 tall, and 167
- * less than the box that holds it here; the push is that height and 87.
+ * The box that holds the discussion here is 167 taller than the discussion
+ * itself; the push is the discussion's height and 87.
  */
 const DISCUSSION_KEEPS_FOOT = 336;
 const discussionPush = (held: number) => held > DISCUSSION_KEEPS_FOOT ? held - 167 + 87 : 0;
@@ -58,8 +49,8 @@ function usePinnedToScrollerFoot(ref: RefObject<HTMLDivElement | null>, visible:
     // While the page that shows it opens, it shows once its place holds for
     // a frame, and there at once; it slides only as the page changes after
     // (a cover added). Placed as the page opened, it slid from mid-page down
-    // to its place as the head above it settled a frame later (2026-11-13:
-    // 391 → 637px over 220 ms; Notion's stands in place).
+    // to its place as the head above it settled a frame later (391 → 637px
+    // over 220 ms).
     starter.style.transition = "none";
     starter.style.visibility = "hidden";
     const opened = performance.now();
@@ -80,7 +71,7 @@ function usePinnedToScrollerFoot(ref: RefObject<HTMLDivElement | null>, visible:
     const place = () => {
       const top = surface.getBoundingClientRect().top - foot.getBoundingClientRect().top + foot.scrollTop;
       const push = discussionPush(discussion?.getBoundingClientRect().height ?? 0);
-      starter.style.top = `${foot.clientHeight - STARTER_FOOT + (inDesktopTab() ? DESKTOP_TAB_BAR : 0) + push - top}px`;
+      starter.style.top = `${foot.clientHeight - STARTER_FOOT + push - top}px`;
       starter.dataset.pinned = "true";
     };
     place();
@@ -98,12 +89,11 @@ function usePinnedToScrollerFoot(ref: RefObject<HTMLDivElement | null>, visible:
   }, [ref, visible]);
 }
 
-/** Notion's empty-page starting points: a database chooser, a new form (not
+/** The empty page's starting points: a database chooser, a new form (not
  * for a guest) and "⋯" (the page as a database in another view, or an
- * import); its AI pills and "템플릿" are left out (seen 2026-10-31). Writing uses the
+ * import); there are no AI pills or "템플릿". Writing uses the
  * editor's blank line; Escape returns to that line. With a hint it is that
- * line alone, as a database template's empty body (Notion's, seen
- * 2026-10-30). */
+ * line alone, as a database template's empty body. */
 export function PageStarter({ actions, adapter, onAddDatabase, onText, hint, visible = true }: {
   actions?: EditorPageStarterActions;
   hint?: string;
@@ -116,7 +106,7 @@ export function PageStarter({ actions, adapter, onAddDatabase, onText, hint, vis
   const { t } = useTranslation("editor");
   const toast = useOptionalProductToast();
   const productPages = useProductPages();
-  // A guest's row has no form, as Notion's guest's "데이터베이스 · 템플릿 · ⋯" (seen 2026-10-31).
+  // A guest's row has no form.
   const guest = productPages?.workspaces?.find((workspace) => workspace.id === productPages.workspaceId)?.guest === true;
   const [pickerOpen, setPickerOpen] = useState(false), [creating, setCreating] = useState<GraphViewType | null>(null);
   const work = useRef<AbortController | null>(null);
@@ -136,7 +126,7 @@ export function PageStarter({ actions, adapter, onAddDatabase, onText, hint, vis
     }
     toolbarProps.onKeyDown?.(event);
   }
-  // The page shows the database it became; Notion says nothing more.
+  // The page shows the database it became, and nothing more is said.
   async function startView(view: GraphViewType) {
     if (!actions || work.current) return;
     const controller = new AbortController(); work.current = controller; setCreating(view);
@@ -154,6 +144,9 @@ export function PageStarter({ actions, adapter, onAddDatabase, onText, hint, vis
     }
   }
   const openImport = productPages?.openImport;
+  const importHere = openImport ? () => openImport({ pageId: adapter.pageId,
+    title: productPages?.pages.find((page) => page.id === adapter.pageId)?.title ?? "" }) : undefined;
+  const { phone } = useSidebarLayout(true);
   const busy = creating !== null;
   // The pills before "⋯"; those a narrow row has no room for go into its menu (pageStarterFold.ts).
   const pills: StarterPill[] = [
@@ -169,6 +162,12 @@ export function PageStarter({ actions, adapter, onAddDatabase, onText, hint, vis
     disabled={pill.disabled} onClick={pill.onPress}>
     <span className={styles.pageStarterIcon}>{pill.icon}</span><span className={styles.pageStarterText}>{pill.label}</span>
   </button>;
+  const picker = pickerOpen && actions && visible ? <PageDatabaseStartPicker actions={actions} pageId={adapter.pageId} onClose={() => setPickerOpen(false)} /> : null;
+  // A phone's are a strip on the keyboard while the title has the caret (PhoneStarterStrip).
+  if (phone && !hint) {
+    return <>{visible && actions ? <PhoneStarterStrip pills={pills} busy={busy} onView={(view) => void startView(view)}
+      onImport={importHere} /> : null}{picker}</>;
+  }
   if (hint) {
     return visible ? <div className={styles.pageStarterHint} contentEditable={false}>
       <button type="button" data-page-starter-hint onClick={onText}>{hint}</button>
@@ -179,11 +178,9 @@ export function PageStarter({ actions, adapter, onAddDatabase, onText, hint, vis
       <div className={styles.pageStarterLabel}>{t("starter.getStarted")}</div>
       <div ref={rowRef} className={styles.pageStarterPrimary} role="group" aria-label={t("starter.actions")}>
         {pills.map((pill, index) => button(pill, index >= shown))}
-        {actions ? <PageStarterMore disabled={busy} folded={pills.slice(shown)} onView={(view) => void startView(view)}
-          onImport={openImport ? () => openImport({ pageId: adapter.pageId,
-            title: productPages?.pages.find((page) => page.id === adapter.pageId)?.title ?? "" }) : undefined} /> : null}
+        {actions ? <PageStarterMore disabled={busy} folded={pills.slice(shown)} onView={(view) => void startView(view)} onImport={importHere} /> : null}
       </div>
     </div> : null}
-    {pickerOpen && actions && visible ? <PageDatabaseStartPicker actions={actions} pageId={adapter.pageId} onClose={() => setPickerOpen(false)} /> : null}
+    {picker}
   </>;
 }

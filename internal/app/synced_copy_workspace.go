@@ -8,18 +8,18 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A new synced copy shows an original of its own page's workspace only, as
-// Notion's: its menus offer no synced block of what was pasted from another
-// workspace's page, blocks or a link to a block, and its API refuses a
-// synced_from naming a block of another workspace (notionUnreachableBlockTarget).
+// A new synced copy shows an original of its own page's workspace only: no
+// menu offers a synced block of what was pasted from another workspace's
+// page, blocks or a link to a block, and the API refuses a synced_from
+// naming a block of another workspace (notionUnreachableBlockTarget).
 // The two workspaces' people and access differ, and one block would be
 // changed from both. The app's menus offer none (pastedSyncedCopy.ts
 // syncsHere); every content change that writes a copy — the app's editor,
 // the API, an agent's MCP call, the public API's blocks and Markdown — is
 // held to the same here, the writer told what to do instead.
 //
-// A copy its page already shows such an original through is kept, as
-// Notion keeps one a page carries into another workspace
+// A copy its page already shows such an original through is kept, as is one
+// a page carries into another workspace
 // (page_workspace_move_synced_copies.go): a page copied, restored or moved
 // there, or written before this was refused. Its page may write it again,
 // duplicate it beside it, or bring it back once deleted — an undo, a version

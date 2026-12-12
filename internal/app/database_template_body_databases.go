@@ -12,10 +12,10 @@ import (
 
 // A database page's body — a row's, a template's — may hold a database of
 // its own. A copy of the body takes a copy of that database with its views
-// and rows, as Notion's does (seen 2026-11-14: a page made from a template
-// got its title, values and icon at once, then "페이지 복제 중" and a few
-// seconds later the body with a new database and copies of its rows; a row's
-// duplicate got a new database with copies of its rows too): the body's
+// and rows (a page made from a template gets its title, values and icon at
+// once, then "페이지 복제 중" and a few seconds later the body with a new
+// database and copies of its rows; a row's duplicate gets a new database
+// with copies of its rows too): the body's
 // other blocks are written at once, and each database is copied after them
 // into its place, one after another, by a job (database_row_page_database_
 // copies.go) that takes each through the copy a database's block takes
@@ -176,7 +176,7 @@ func rowPageOwnDatabasesCopied(target *core.Record) bool {
 // showed "데이터베이스를 사용할 수 없습니다", its block refused every change,
 // and a copy of it in turn got no database, its block not being on the page
 // it was copied from. Its copy now takes a copy of the database the block
-// names, as Notion's copy of a body takes what the body shows, and a block
+// names, as a copy of a body takes what the body shows, and a block
 // no database holds any more is left out, as one the copy can't read.
 func placeRowPageOwnDatabaseHolders(app core.App, workspaceID, sourcePageID string, databases []rowPageOwnDatabase) error {
 	return placeRowPageDatabaseHolders(app, "[[source]].[[workspace_id]] = {:workspaceId}", workspaceID, sourcePageID, databases)

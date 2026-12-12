@@ -190,6 +190,8 @@ func saveNetworkProxy(event *core.RequestEvent) error {
 	}
 	if !kept {
 		administratorRequestChangedNothing(event)
+	} else {
+		keptOwnAuditLine(event)
 	}
 	if err := applyNetworkProxy(event.App); err != nil {
 		event.App.Logger().Warn("network proxy: couldn't apply the administrator's proxy", "error", err)

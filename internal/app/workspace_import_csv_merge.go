@@ -133,7 +133,7 @@ func readWorkspaceCSVMergeTarget(event *core.RequestEvent) error {
 	}
 	destination, err := loadWorkspaceCSVMergeDestination(event, user.Id)
 	if isPermissionDenied(err) {
-		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, "You don't have permission to import.")
+		return answerWorkspaceImportDenied(event, user.Id, destination.WorkspaceID, "", destination.DataSourceID)
 	}
 	if err != nil {
 		return workspaceImportAPIError(event, err, "csv-merge-target")
@@ -174,7 +174,7 @@ func (r *durableJobRunner) createWorkspaceCSVMerge(event *core.RequestEvent) err
 	}
 	destination, err := loadWorkspaceCSVMergeDestination(event, user.Id)
 	if isPermissionDenied(err) {
-		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, "You don't have permission to import.")
+		return answerWorkspaceImportDenied(event, user.Id, destination.WorkspaceID, "", destination.DataSourceID)
 	}
 	if err != nil {
 		return workspaceImportAPIError(event, err, "authorize-csv-merge")
@@ -218,7 +218,7 @@ func (r *durableJobRunner) mergeWorkspaceImportCSV(
 ) error {
 	destination, err := workspaceCSVMergeDestinationOf(event.App, userID, workspaceID, input.DataSourceID)
 	if isPermissionDenied(err) {
-		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, "You don't have permission to import.")
+		return answerWorkspaceImportDenied(event, userID, workspaceID, "", input.DataSourceID)
 	}
 	if err != nil {
 		return workspaceImportAPIError(event, err, "authorize-csv-merge")

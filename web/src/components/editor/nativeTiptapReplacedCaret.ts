@@ -5,10 +5,10 @@ import * as Y from "yjs";
  * kept to. A relative position on a removed character falls back to where
  * that character stood; when the same change wrote new text there (a page
  * version restored, a block's text set anew, a replaced selection), that is
- * before the new text, so the next letters land at the block's start.
- * Notion keeps the caret's character offset inside the replaced text, cut to
- * the new text's length (seen 2026-11-07: a restore leaves the caret at the
- * end of the restored line). The replaced run is the change's removed and
+ * before the new text, so the next letters would land at the block's start.
+ * Here the caret keeps its character offset inside the replaced text, cut to
+ * the new text's length (a restore leaves the caret at the end of the
+ * restored line). The replaced run is the change's removed and
  * written characters next to each other; a removal with no writing keeps the
  * relative position's place.
  *

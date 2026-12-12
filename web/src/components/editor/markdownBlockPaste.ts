@@ -42,6 +42,7 @@ import {
   stripDepthIndent,
 } from "./markdownPasteLines";
 import { calloutContent, calloutIcon, isAsideClose, isAsideOpen } from "./notionPasteShapes";
+import { bareToDoMark, itemWordsOf, toDoMark } from "./markdownToDoMark";
 
 function nestEntries(entries: PastedEntry[], context: MarkdownPasteContext) {
   const roots: PastedBlock[] = [];
@@ -80,25 +81,10 @@ function block(
 // link definition, HTML) stays the text it was written as. `words` is its
 // text's Markdown, which lines after it may go on. A list item whose words
 // are a list item of their own ("- * a", "1. - a", "- -") is an empty one
-// holding that one, `inner`, as Notion's paste reads it; a to-do's keeps
-// them as its words ("- [ ] * a" is "a", seen 2026-11-13).
-type LineRead = { read: PastedBlock; words: string; inner?: LineRead & { line: string } };
-
-// A list item line's words, its mark and the spaces after it off.
-const itemWordsOf = (line: string) => line.replace(/^(?:[-+*]|\d{1,9}[.)])[ \t]+/u, "");
-
-/**
- * A list item line's to-do mark, as Notion's paste reads one (seen
- * 2026-11-13): the item's words, under any list mark, starting with "[ ]" or
- * "[x]" — never "[X]" ("- [X] a" is a bulleted "[X] a"). Spaces after it
- * end the mark; anything else, or nothing, leaves it in the words ("- [ ]"
- * is a to-do "[ ]", "1. [x]a" a done one "[x]a", "- [ ]⇥a" a to-do "[ ]⇥a").
- */
-function toDoMark(line: string) {
-  const words = itemWordsOf(line);
-  const mark = /^\[([ x])\]( +(?=\S))?/u.exec(words);
-  return mark ? { checked: mark[1] === "x", words: mark[2] ? words.slice(mark[0].length) : words } : null;
-}
+// holding that one, `inner`; a to-do's keeps
+// them as its words ("- [ ] * a" is "a"). A to-do with
+// no list mark before its own is `bare` (bareToDoMark).
+type LineRead = { read: PastedBlock; words: string; inner?: LineRead & { line: string }; bare?: boolean };
 
 function standardLineBlock(line: string, depth: number, context: MarkdownPasteContext): LineRead {
   const token = markdownBlockTokens(line).find((candidate) => candidate.type !== "space");
@@ -117,13 +103,13 @@ function standardLineBlock(line: string, depth: number, context: MarkdownPasteCo
     }
     const type = token.ordered ? "numbered_list_item" : "bulleted_list_item";
     if (item.task) {
-      // "[X] ", a to-do mark to the lexer, is words to Notion's paste.
+      // "[X] ", a to-do mark to the lexer, is words to a paste.
       const words = itemWordsOf(line);
       return { read: block(type, words, undefined, depth, context), words };
     }
     // The lexer turns a tab in an item's first line into spaces up to the
-    // next tab stop; Notion's paste keeps it ("- a⇥b" is "a⇥b", seen
-    // 2026-11-14), so such words are read from the line.
+    // next tab stop; a paste keeps it ("- a⇥b" is "a⇥b"), so such words are
+    // read from the line.
     const own = itemWordsOf(line).trimEnd();
     const tabbed = own.includes("\t") && item.tokens?.[0]?.type !== "code";
     const words = tabbed ? own : item.text ?? "";
@@ -133,6 +119,12 @@ function standardLineBlock(line: string, depth: number, context: MarkdownPasteCo
     return { read: block(type, words, tabbed ? undefined : { rich: spans(item.tokens) }, depth, context), words };
   }
   if (token?.type === "hr") return { read: block("divider", "", { rich: [] }, depth, context), words: "" };
+  // A link it starts ("[x](…)") is the link.
+  const bare = token?.type === "paragraph" && token.tokens?.[0]?.type !== "link" ? bareToDoMark(line) : null;
+  if (bare) {
+    const rich = parseInlineMarkdownWithin(bare.words, context);
+    return { read: block("to_do", bare.words, { rich, checked: bare.checked }, depth, context), words: bare.words, bare: true };
+  }
   if (token?.type === "paragraph") return { read: block("paragraph", line, { rich: spans(token.tokens) }, depth, context), words: line.trim() };
   return { read: block("paragraph", line, { rich: [{ text: line }] }, depth, context), words: line.trim() };
 }
@@ -157,8 +149,7 @@ function asideCloses(lines: readonly string[], start: number) {
 }
 
 // An equation with nothing in it ("$$ $$", "$$$$", or "$$" lines around
-// none): Notion's paste drops it, the lines around it staying apart (seen
-// 2026-11-11); here its lines stay the words they were, a line of their own
+// none): its lines stay the words they were, a line of their own
 // between those, as a pasted line of it does.
 function emptyEquationWords(lines: readonly string[], depth: number, context: MarkdownPasteContext) {
   const words = lines.map(line => line.trim()).join("\n");
@@ -168,9 +159,9 @@ function emptyEquationWords(lines: readonly string[], depth: number, context: Ma
 // An equation whose lines run on from an opening line to one ending in
 // "$$": its TeX, its ends' spaces and line breaks off, and the line after
 // it; null when no line closes it or a line can't be one of it (words gives
-// null). Notion's paste reads "$$ m", "n $$" as "m⏎n", and a list item's or
+// null). "$$ m", "n $$" read as "m⏎n", and a list item's or
 // a quote's "$$" lines as its words: "1. $$", "   w", "   $$" is an item "w"
-// and "> $$", "> q", "> $$" a quote "q" (seen 2026-11-13).
+// and "> $$", "> q", "> $$" a quote "q".
 function equationLines(lines: readonly string[], start: number, first: string, words: (line: string) => string | null) {
   const tex = [first];
   for (let index = start + 1; index < lines.length; index++) {
@@ -189,7 +180,7 @@ const SOFT_LINE_BLOCKS: ReadonlySet<BlockType> = new Set(["paragraph", "bulleted
 
 // The Markdown of a block's words over its lines, read again whole once
 // they're all in, so a mark or an equation may run over them ("**a⏎b**",
-// "$a⏎b$", "`a⏎b`" as "a b"), as Notion's paste reads one (seen 2026-11-13).
+// "$a⏎b$", "`a⏎b`" as "a b").
 type SoftLines = { words: Map<PastedBlock, string>; ran: Set<PastedBlock> };
 
 function continueBlock(lines: SoftLines, pasted: PastedBlock, line: string) {
@@ -213,7 +204,7 @@ function readSoftLines(lines: SoftLines, context: MarkdownPasteContext) {
 /**
  * A list mark, "*", "-" or "•", with the spaces after it, starting a piece
  * of a heading's, list item's or to-do's words is no word of its own:
- * Notion's paste drops one from the start of each piece, whatever its marks
+ * a paste drops one from the start of each piece, whatever its marks
  * ("# **a" is "*a", "# * a" and "- -a" are "a", "- *a**" is "a" in italics,
  * "# **a**-b" is "a" in bold and "b"); a page line whose words start with
  * one, a mark of their own or not, is a bulleted item ("*a" is "a", "--a" is
@@ -222,7 +213,6 @@ function readSoftLines(lines: SoftLines, context: MarkdownPasteContext) {
  * side), unless the line goes on the block before it ("x⏎*a" stays
  * "x⏎*a"). A quote keeps it, "+" and "1." stay words, and a line's first
  * mark opening words in italics or bold reads as that ("*a*b", "**a** b").
- * Seen 2026-11-13.
  */
 const LIST_MARK = /^[*\-•][^\S\n]*/u;
 
@@ -242,15 +232,15 @@ function dropListMarks(pasted: PastedBlock) {
 }
 
 /**
- * Reads pasted Markdown, a block for each line Notion's paste makes one of
- * (seen 2026-11-11): a heading, a list item or to-do, a quote, a divider, a
+ * Reads pasted Markdown, a block for each line that makes one: a heading, a
+ * list item or to-do, a quote, a divider, a
  * code fence, an equation, a table, a callout's "<aside>" lines and a line
  * of nothing but a picture. Any other line is words, however it looks — a
  * link, "[[name]]", "[Button: …]", "▶ …" — read as standard Markdown. With
  * softLineBreaks such a line right after a paragraph, list item or to-do is
  * that block's next line instead, and "===" or "---" under a paragraph makes
- * it a heading, as standard Markdown has it and Notion's paste (seen
- * 2026-11-04 and 2026-11-11); under a list item's or to-do's words it
+ * it a heading, as standard Markdown has it; under a list item's or to-do's
+ * words it
  * underlines them (ItemWords). A quote's lines are Markdown of their own,
  * the blocks after its words in it (markdownQuotePaste.ts).
  */
@@ -315,7 +305,7 @@ function readMarkdown(text: string, context: MarkdownPasteContext, options: { so
 
     // Four columns further in than where it goes, a line goes on the words
     // before it, or after a blank line or another block is code, its lines
-    // running on to one that stands less far in (seen 2026-11-13: "p⏎⏎    q"
+    // running on to one that stands less far in ("p⏎⏎    q"
     // and "- a⏎⏎      c" make code, "p⏎    q" the paragraph "p⏎q").
     if (columnsOf(line) - place.column >= 4) {
       if (continues && !wordless) {
@@ -361,7 +351,7 @@ function readMarkdown(text: string, context: MarkdownPasteContext, options: { so
     }
     const aside = asides.at(-1);
     if (aside?.first) {
-      // Its first line starts with its icon, as Notion writes one.
+      // Its first line starts with its icon, as a copy writes one.
       aside.first = false;
       const icon = calloutIcon(stripped);
       aside.callout.content = calloutContent(icon);
@@ -393,7 +383,7 @@ function readMarkdown(text: string, context: MarkdownPasteContext, options: { so
 
     if (stripped === "$$") {
       // It closes at a line ending in "$$", what stands before that its TeX's
-      // last line (seen 2026-11-13: "## $$h$$" closed one as "## $$h").
+      // last line (otherwise "## $$h$$" closed one as "## $$h").
       const equation: string[] = [];
       index++;
       while (index < lines.length && !(lines[index] ?? "").trimEnd().endsWith("$$")) {
@@ -468,7 +458,7 @@ function readMarkdown(text: string, context: MarkdownPasteContext, options: { so
         continue;
       }
       // Its lines: the ">" ones and the lines of words between them, which go
-      // on its words (seen 2026-11-13: "> q⏎*⏎  b" is "q" and an item "b").
+      // on its words ("> q⏎*⏎  b" is "q" and an item "b").
       let end = index + 1;
       while (options.softLineBreaks && end < lines.length && quoteGoesOn(stripDepthIndent(lines[end] ?? "", indent).trim())) end++;
       const read = readQuoteLines(lines.slice(index, end).map((next) => stripDepthIndent(next, indent)).join("\n"), context);
@@ -483,7 +473,7 @@ function readMarkdown(text: string, context: MarkdownPasteContext, options: { so
       continue;
     } else if (/^\$\$(.*)\$\$$/.test(stripped) && !stripped.slice(2, -2).includes("$$")) {
       // A line of one "$$…$$" is an equation; "$$x$$ $$y$$" is two inline
-      // ones, as Notion's paste reads them (seen 2026-11-13).
+      // ones.
       const expression = stripped.replace(/^\$\$/, "").replace(/\$\$$/, "").trim();
       push(depth, expression ? block("equation", expression, { expression }, depth, context) : emptyEquationWords([stripped], depth, context));
     } else if (options.softLineBreaks && continues && LIST_BLOCKS.has(continues.type) && !wordless && held?.item === continues && /^(?:=+|-+)$/.test(stripped)) {
@@ -491,10 +481,10 @@ function readMarkdown(text: string, context: MarkdownPasteContext, options: { so
       underline(itemWords, continues, stripped);
     } else if (options.softLineBreaks && continues?.type === "paragraph" && /^(?:=+|-+)$/.test(stripped)) {
       // "===" or "---" under a paragraph makes it a heading, as standard
-      // Markdown and Notion's paste read one (seen 2026-11-11).
+      // Markdown reads one.
       continues.type = stripped.startsWith("=") ? "heading_1" : "heading_2";
     } else {
-      const { read, words, inner } = standardLineBlock(stripped, depth, context);
+      const { read, words, inner, bare } = standardLineBlock(stripped, depth, context);
       const itemEquation = LIST_BLOCKS.has(read.type) && read.plainText?.trim() === "$$"
         ? equationLines(lines, index, "", (next) => stripDepthIndent(next, indent + 1))
         : null;
@@ -512,13 +502,15 @@ function readMarkdown(text: string, context: MarkdownPasteContext, options: { so
       const breaksIn = markLine && stripped !== "-" && !!continues && !wordless && (continues.type === "paragraph"
         ? depthOf(entries, continues) === depth
         : LIST_BLOCKS.has(continues.type) && held?.item === continues);
-      if (options.softLineBreaks && continues && ((read.type === "paragraph" && (!wordless || held?.item === continues)) || breaksIn)) {
+      // A to-do mark alone goes on the words before it, as their next line (bareToDoMark).
+      const lineWords = bare && continues?.type === "paragraph" ? stripped : words;
+      if (options.softLineBreaks && continues && (((read.type === "paragraph" || bare) && (!wordless || held?.item === continues)) || breaksIn)) {
         if (wordless) {
-          softLines.words.set(continues, words);
+          softLines.words.set(continues, lineWords);
           softLines.ran.add(continues);
           itemWords.wordless.delete(continues);
           if (held) held.bare = false;
-        } else continueBlock(softLines, continues, breaksIn ? stripped : words);
+        } else continueBlock(softLines, continues, breaksIn ? stripped : lineWords);
         softLineOf = continues;
       } else {
         // A paragraph a line starts right in an item after a block of it may

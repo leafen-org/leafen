@@ -1,5 +1,4 @@
-/* A desktop menu of the automation dialog, as Notion's (seen 2026-10-24 at
-   1280px, 2026-11-10): 28px rows 4px in, a 20px mark 8px in and the words 8px
+/* A desktop menu of the automation dialog: 28px rows 4px in, a 20px mark 8px in and the words 8px
    after it (36px in; a property's mark a 24px box, its words 40px in), groups
    under a 12px grey name, two-line rows 45px. */
 .popover {
@@ -16,13 +15,13 @@
   padding: 8px 8px 4px;
 }
 
-/* "+ 새 조건"'s: the 242px search 12px in, the list 12px under it (Notion's, seen 2026-11-02). */
+/* "+ 새 조건"'s: the 242px search 12px in, the list 12px under it. */
 .popover[data-flush] .searchRow {
   padding: 12px 12px 8px;
 }
 
 /* A page line's properties: the search 16px under the top, 12px in, and
-   "제거" 4px under a line 4px under the last (Notion's, seen 2026-11-10). */
+   "제거" 4px under a line 4px under the last. */
 .popover[data-flush][data-properties] .searchRow {
   padding-top: 16px;
 }
@@ -52,8 +51,8 @@
   box-shadow: var(--name-field-ring-focus);
 }
 
-/* The people's search with those picked before its words, wrapping, as
-   Notion's (seen 2026-11-08): the ringed box grows a line at a time, "⊗" at
+/* The people's search with those picked before its words, wrapping: the
+   ringed box grows a line at a time, "⊗" at
    its end. */
 .searchBox {
   display: flex;
@@ -107,7 +106,7 @@
   overflow-y: auto;
 }
 
-/* A group's line over it, the group before it empty (Notion's condition "⋯": its "삭제" 5px under the top). */
+/* A group's line over it, the group before it empty (a condition's "⋯": its "삭제" 5px under the top). */
 .popover[data-after-empty-group] .list {
   padding-top: 5px;
 }
@@ -159,8 +158,7 @@
   padding-inline-start: 8px;
 }
 
-/* A menu's mark in its words' colour, as Notion's (seen 2026-11-11: a
-   condition's "⋯"'s "삭제" rgb(240, 239, 237) dark); a list of what to add
+/* A menu's mark in its words' colour; a list of what to add
    ("+ 새 조건") draws its marks grey (rgb(173, 169, 163) dark). */
 .icon {
   display: inline-flex;
@@ -174,8 +172,7 @@
   color: var(--icon-secondary);
 }
 
-/* A property's mark in its 24px box sits 2px from the box's end, as Notion's
-   (seen 2026-11-10: the 19.2px mark 12.4px into the row). */
+/* A property's mark in its 24px box sits 2px from the box's end. */
 .icon[data-wide] {
   width: 24px;
   box-sizing: border-box;
@@ -183,9 +180,7 @@
   padding-inline-end: 2px;
 }
 
-/* A property's 16px mark a fifth larger and grey, as Notion draws it in these
-   lists (seen 2026-11-11: "+ 새 조건"'s and "속성 편집..."'s rgb(173, 169, 163)
-   dark, rgb(142, 139, 134) on a light phone). */
+/* A property's 16px mark a fifth larger and grey. */
 .propertyMark {
   display: inline-flex;
   color: var(--icon-secondary);
@@ -219,8 +214,7 @@
   padding-top: 7px;
 }
 
-/* Where a page opens (the open action's "에서"), as Notion's (seen
-   2026-11-05): its words run to two lines, the mark and the ✓ on the first. */
+/* Where a page opens (the open action's "에서"): its words run to two lines, the mark and the ✓ on the first. */
 .popover[data-stacked] .tallItem {
   align-items: flex-start;
   height: auto;

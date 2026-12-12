@@ -8,39 +8,49 @@ import { ArchivedRowMark } from "./DatabaseArchivedRowsMode";
 import styles from "./CardRowTitle.module.css";
 import { useRowDisplayTitle } from "./untitledRowName";
 import { useCardTitleFit } from "./cardTitleFit";
-import { keepRightPress } from "@/lib/desktopTextMenu";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { keysLedFocus } from "@/lib/lastPress";
 
+/**
+ * A key pressed on a card's tools is theirs, not the card's: Enter or Space
+ * presses the tool rather than opening the card, and the card's menu and
+ * move keys stay with the card itself. The page's own chords — ⌘ or Ctrl
+ * with a letter or a sign, as ⌘Z and ⌘⇧Z — go on to the page as they do from
+ * the card, so a "⋯" its menu gave the focus back to still takes back the
+ * copy ⌘D made.
+ */
+function pageChord(event: { key: string; metaKey: boolean; ctrlKey: boolean }) {
+  return (event.metaKey || event.ctrlKey) && event.key.length === 1 && event.key !== " ";
+}
+
 /** A card's pencil edits its title in place. Enter, Escape and leaving the
- * field keep the title, as Notion's board does (seen 2026-10-09); focus goes
- * back only when the keyboard started the edit and Enter or Escape ends it —
- * a row made in place or a pencil clicked leaves nothing chosen, as Notion's
- * (seen 2026-11-03). Notion's pencil is not reached with Tab, so where the
- * keys' edit gives it back is Leafen's own: where it began, the pencil drawn
- * again in the place the side view button held while typing, or the card if
- * it has none, so the next Tab and Enter go on from there. The caller
- * keys this surface by its view context and owns the guarded row write. An
- * unrelated refreshed row must not discard the title being typed. A row just
- * made in place opens its title for typing (editNow), as Notion's list. */
+ * field keep the title; focus goes back only when the keyboard started the
+ * edit and Enter or Escape ends it — a row made in place or a pencil clicked
+ * leaves nothing chosen. The pencil is not reached with Tab, so where the
+ * keys' edit gives it back is chosen here: where it began, the pencil
+ * drawn again in the place the side view button held while typing, or the
+ * card if it has none, so the next Tab and Enter go on from there. The
+ * caller keys this surface by its view context and owns the guarded row
+ * write. An unrelated refreshed row must not discard the title being typed.
+ * A row just made in place opens its title for typing (editNow). */
 export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inline = false, showTitle = true, editNow = false,
   editCaret, opensBeside = false, onEditStarted, onEscaped, onCommit, onMenu, onOpenSide, onEditingChange, holdRef, after }: {
   row: Page; icon?: ReactNode; className?: string; readOnly: boolean; inline?: boolean; showTitle?: boolean;
-  /** A card's title being typed stands by this where its page has no icon: the empty page's (Notion's board, seen 2026-11-06). */
+  /** A card's title being typed stands by this where its page has no icon: the empty page's. */
   editingIcon?: ReactNode;
-  /** What a list row shows right after its title and before its pencil: its comment count (Notion's list, seen 2026-11-06). */
+  /** What a list row shows right after its title and before its pencil: its comment count. */
   after?: ReactNode;
   editNow?: boolean; onEditStarted?(): void; onEscaped?(): void;
   /** Where the caret goes as `editNow` starts the typing: so many letters in, past the end its end. */
   editCaret?: number;
-  /** A press on the row types its title, so the pointer shows the side view button, not the pencil (Notion's list with "페이지 이름 직접 편집", seen 2026-11-15). */
+  /** A press on the row types its title, so the pointer shows the side view button, not the pencil. */
   opensBeside?: boolean;
   onCommit(title: string): Promise<unknown>; onMenu?(element: HTMLElement): void;
-  /** While a title is typed, the pencil's place opens it in the side view, keeping what was typed (Notion's list, seen 2026-11-05, and board, 2026-11-06). */
+  /** While a title is typed, the pencil's place opens it in the side view, keeping what was typed. */
   onOpenSide?(): void;
   /** Whether its title is being typed, for the card's property slots (CardPropertySlots). */
   onEditingChange?(editing: boolean): void;
-  /** True while one of those slots' editors is open: the title leaving the caret stays typed, and ends at a press outside its card (Notion's, seen 2026-11-06). */
+  /** True while one of those slots' editors is open: the title leaving the caret stays typed, and ends at a press outside its card. */
   holdRef?: MutableRefObject<boolean>;
 }) {
   const { t } = useTranslation("tableView");
@@ -66,7 +76,7 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editNow]);
   const editing = draft !== null;
-  // A card's title wraps where Notion's does (cardTitleFit).
+  // A card's title wraps where its lines are set to break (cardTitleFit).
   const titleRef = useRef<HTMLSpanElement>(null);
   useCardTitleFit(titleRef, !inline && !editing && Boolean(row.title), title);
   useEffect(() => { onEditingChange?.(editing); }, [editing]); // eslint-disable-line react-hooks/exhaustive-deps -- reports the change only
@@ -101,12 +111,11 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
     setBusy(true);
     try { await onCommit(value); } finally { setBusy(false); }
   }
-  // A card's tools name themselves over it, the "⋯" as what its menu does, as Notion's (seen 2026-12-07 in a front window:
-  // "편집" and "이름 바꾸기, 삭제, 옮기기 등" 6px over the gallery card's pencil and "⋯", centred on each).
+  // A card's tools name themselves over it, the "⋯" as what its menu does.
   const above = inline ? undefined : "top";
   const tools = writable || onMenu ? <span className={inline ? styles.inlineTools : styles.cardTools}
-    data-row-card-tools onClick={event => event.stopPropagation()} onKeyDown={event => event.stopPropagation()}
-    onPointerDown={event => event.stopPropagation()} onContextMenu={keepRightPress}>
+    data-row-card-tools onClick={event => event.stopPropagation()} onKeyDown={event => { if (!pageChord(event)) event.stopPropagation(); }}
+    onPointerDown={event => event.stopPropagation()} onContextMenu={event => event.stopPropagation()}>
     {writable && (draft !== null || opensBeside) && onOpenSide ? <button type="button" aria-label={t("openInSidePeek")} title={t("openInSidePeek")} data-row-title-open-side
       onMouseDown={event => event.preventDefault()} onClick={() => { if (draft === null) onOpenSide(); else void finish(draft).finally(onOpenSide); }}>
       <SidePeekIcon size="small" aria-hidden="true" /></button>
@@ -133,8 +142,8 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
       <span ref={titleRef} className={`${className ?? ""} ${styles.title}`} data-row-title={draft === null ? "" : undefined}
         data-inline-editing={inline && draft !== null ? "" : undefined}>
       {draft !== null && editingIcon && !row.icon ? editingIcon : icon}
-      {/* An untitled row reads "새 페이지" in the faint placeholder color, and an empty title being typed says "이름 입력", as Notion's (seen 2026-10-11). */}
-      {draft === null ? row.title ? <RowTitleText row={row} title={title} />
+      {/* An untitled row reads "새 페이지" in the faint placeholder color, and an empty title being typed says "이름 입력". */}
+      {draft === null ? row.title ? <RowTitleText row={row} title={title} lines={!inline} />
         : <><span className={styles.untitled} data-untitled-row>{title}</span>{row.archivedAt ? <ArchivedRowMark /> : null}</>
         : <input ref={fieldRef} autoFocus data-row-title-editor placeholder={t("titlePlaceholder")}
         className={styles.input} aria-label={t("editRowTitle", { title })} value={draft}
@@ -144,7 +153,7 @@ export function CardRowTitle({ row, icon, editingIcon, className, readOnly, inli
           field.setSelectionRange(at, at);
         }} onChange={event => setDraft(event.currentTarget.value)}
         onClick={event => event.stopPropagation()} onPointerDown={event => event.stopPropagation()}
-        onContextMenu={keepRightPress} onBlur={event => { if (!holdRef?.current) void finish(event.currentTarget.value); }}
+        onContextMenu={event => event.stopPropagation()} onBlur={event => { if (!holdRef?.current) void finish(event.currentTarget.value); }}
         onKeyDown={event => {
           event.stopPropagation();
           if (!imeComposing(event) && (fieldEnter(event) || event.key === "Escape")) {

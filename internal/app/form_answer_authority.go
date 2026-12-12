@@ -12,10 +12,10 @@ import (
 // goes in by the form's grant, not by one person's reach. Opening the form
 // to them was the grant, made by one who could edit the database, and the
 // form keeps taking answers wherever its database is moved — under another
-// member's private page, into a teamspace its maker never joined — as
-// Notion's does: a members' form whose database the owner moved into their
-// own private pages took the answers of its maker, who could no longer open
-// it, and showed no one a warning (seen 2026-12-02 in two tabs).
+// member's private page, into a teamspace its maker never joined — a
+// members' form whose database the owner moved into their own private
+// pages takes the answers of its maker, who can no longer open it, and
+// shows no one a warning.
 //
 // Asked as a person instead — the workspace's first owner, in whose name
 // its data is kept — every answer was refused while the form still opened:

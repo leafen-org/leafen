@@ -14,7 +14,7 @@ import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
 
-/** The page a run starts from, as a relation value names it on each run: Notion's "페이지 실행". */
+/** The page a run starts from, as a relation value names it on each run: "페이지 실행". */
 export type AutomationRelationSource = "trigger_page";
 /** A relation value's pages: one by its ID, or the page the run starts from. */
 export type AutomationRelationItem = string | { source: AutomationRelationSource };
@@ -36,8 +36,7 @@ export function automationRelationItemsOf(value: AutomationValueExpression): Aut
 }
 
 /**
- * Whether a relation value may name the page a run starts from, as Notion's
- * "페이지 실행" (seen 2026-11-22): where a run has a page — a database's
+ * Whether a relation value may name the page a run starts from: where a run has a page — a database's
  * automation or button — and the relation points to the database it is in.
  */
 export function relationTakesTriggerPage(property: DbProperty, surface: AutomationEditorSurface | undefined) {
@@ -48,9 +47,8 @@ export function relationTakesTriggerPage(property: DbProperty, surface: Automati
 /**
  * The related database's pages, as the automation's view reads them; in the
  * relation picker's order (useRelationRowsInOrder) where they are `listed`:
- * Notion's value window lists them as its relation cell's picker does, the
- * last edited first (seen 2026-11-22 at 1440 dark, seven pages edited a
- * minute apart: the window, the cell's picker and a condition's list alike).
+ * the value window lists them as its relation cell's picker does, the
+ * last edited first.
  */
 function useRelationPages(property: DbProperty, listed = false) {
   const rows = useAutomationRelationPages(property.config?.relationDatabaseId ?? property.databaseId);
@@ -66,8 +64,7 @@ function usePagesById(pages: readonly Page[]) {
 }
 
 /**
- * A relation value in a card's sentence, as Notion's (seen 2026-11-22 at
- * 1440 dark): each page by its 18px icon 6 before its name in 500, the page
+ * A relation value in a card's sentence: each page by its 18px icon 6 before its name in 500, the page
  * a run starts from in a blue tag with a 14px ↗, in the order picked, with
  * the language's list words between them; `small` as a line's field shows
  * them, 14px icons in 12px words.
@@ -93,8 +90,7 @@ export function RelationValueChips({ items, property, small = false }: {
 }
 
 /**
- * A relation property's value, as Notion's window (seen 2026-11-22 at 1440
- * dark, 266 wide): a field holding the pages picked — each by its 14px icon
+ * A relation property's value: a field holding the pages picked — each by its 14px icon
  * and name in 12px 500 with "×", the page a run starts from in a blue tag,
  * "⊗" taking all back — and "하나 이상의 페이지 검색"; under it "다음으로
  * 교체… ⌄" ("추가…", "제거…", "토글…"); then "↗ 페이지 실행" where the run

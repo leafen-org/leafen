@@ -2,21 +2,24 @@ import i18next from "i18next";
 import { BLOCK_TEXT_ROOT_PREFIX, replaceBlockTextRange } from "@/lib/blockTextEditing";
 import type { GraphBlock } from "@/contentGraph";
 import { copyText } from "@/lib/copyText";
+import { keyCameLast } from "@/lib/lastPress";
 import { rememberCodeBlockLanguage } from "@/lib/blockDefaults";
 import { blockItemText } from "./blockItemLabels";
 import { codeFormattable, formatCode } from "./codeFormat";
 import { codeLanguageOptions, PLAIN_TEXT_CODE_LANGUAGE } from "./codeLanguages";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
+import { blockMenuRowActedOpen } from "./useBlockMenuCaretReturn";
 
 type Notify = (message: string, tone?: "default" | "success" | "error") => void;
 
 /**
- * A code block's own rows in its menu, as Notion's (seen 2026-10-11): copy
- * its code, wrap its lines, and its language, as its own toolbar sets them;
- * then, for the languages Notion formats, "코드 포맷팅" (seen 2026-10-13),
- * one undo step.
+ * A code block's own rows in its menu: copy its code, wrap its lines, and its
+ * language, as its own toolbar sets them; then, for the languages it formats,
+ * "코드 포맷팅", one undo step.
  */
-export function codeMenu(adapter: NativeEditorGraphAdapter, block: GraphBlock, onDone: () => void, notify: Notify) {
+export function codeMenu(adapter: NativeEditorGraphAdapter, block: GraphBlock, onDone: () => void, notify: Notify,
+  /** Gives the caret back to the code where it was, the menu left open. */
+  caretBack?: () => void) {
   const stored = typeof block.content.language === "string" ? block.content.language.trim() : "";
   const wrap = block.content.wrap === true;
   const update = (change: Record<string, unknown>) => {
@@ -31,7 +34,16 @@ export function codeMenu(adapter: NativeEditorGraphAdapter, block: GraphBlock, o
         copied ? "success" : "error"));
     },
     wrap,
-    onToggleWrap: () => { update({ wrap: !wrap }); onDone(); },
+    // Its switch flips with the menu left open: after a key the
+    // next key goes on in the menu (its search), after a press the next
+    // letter goes in the code where its caret was, the menu still open.
+    onToggleWrap: () => {
+      const current = adapter.graph.blocks.find((candidate) => candidate.id === block.id);
+      update({ wrap: current ? current.content.wrap !== true : !wrap });
+      // By the keys, the menu put away then gives the caret back where it was.
+      if (!keyCameLast()) caretBack?.();
+      else blockMenuRowActedOpen();
+    },
     onFormat: codeFormattable(stored) && !adapter.readOnly ? () => {
       onDone();
       const document = adapter.collaborationDocument;

@@ -46,13 +46,13 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// menuBarIconSide is Notion's menu bar icon's (menuBarIconTemplate, 32 pixels
+// menuBarIconSide is the menu bar icon's side (32 pixels
 // at twice the scale), which makes its item 34 points wide with the room
 // AppKit leaves around a picture.
 const menuBarIconSide = 16
 
 // setMenuBarIcon puts the picture on the menu bar item SystemTray.New has just
-// made, on the main thread, at Notion's size: Wails sizes a template to the
+// made, on the main thread, at that size: Wails sizes a template to the
 // bar's thickness (22 points, an item 40 wide). False when no such item was
 // found.
 func setMenuBarIcon(icon []byte) bool {
@@ -62,3 +62,7 @@ func setMenuBarIcon(icon []byte) bool {
 // setTaskbarIcon is Windows' (tray_windows.go): a Mac's menu bar colors the
 // template itself.
 func setTaskbarIcon(*application.App, *application.SystemTray) {}
+
+// showTrayUnread is Windows' (tray_windows.go): a Mac's Dock shows the count
+// with no window open too.
+func showTrayUnread(bool) {}

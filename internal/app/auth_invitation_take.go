@@ -12,7 +12,7 @@ import (
 )
 
 // An email invitation's link opened by an account that already holds its
-// address is that account's to take, as Notion's invitation to an existing
+// address is that account's to take, as an invitation to an existing
 // account lets it in (2026-11-11: an account made on a server without mail,
 // its address unproven, was shared with by that address and met "사용 권한
 // 없음"). The account is signed in — before opening the link, or through the

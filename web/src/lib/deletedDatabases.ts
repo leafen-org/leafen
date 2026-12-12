@@ -11,6 +11,7 @@ import { untitledDatabaseSourcesName, type DatabaseSourceTitle } from "@/compone
 import { untitledPageDisplayTitle } from "./pageTitle";
 import { isServerUnreachable } from "./serverReach";
 import { useReadAgainWhenAnswered } from "./unansweredRead";
+import { sendUntilAnswered } from "./nativeTrashLifecycle";
 
 // The databases in the trash (deleted_databases.go): a deleted inline
 // database's block, or one turned into a simple table, with its rows kept.
@@ -44,11 +45,13 @@ export function restoreDeletedDatabase(session: Session, workspaceId: string, bl
 }
 
 export async function deleteDeletedDatabase(session: Session, workspaceId: string, blockId: string) {
-  await request<unknown>(
+  // One whose answer the connection lost is sent again once the server
+  // answers; found gone then, it went with the first (sendUntilAnswered).
+  await sendUntilAnswered(() => request<unknown>(
     path(databaseDataSourceOperations.deleteDeletedDatabase.path, { workspaceId, blockId }),
     { method: databaseDataSourceOperations.deleteDeletedDatabase.method, body: "{}" },
     session,
-  );
+  ));
 }
 
 /**

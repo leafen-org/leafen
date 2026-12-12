@@ -11,12 +11,11 @@ import (
 // one rule, as the app's (web/src/lib/blockAddress.ts): an address names a
 // block only when the block is on the page it opens and is not that page
 // itself. A full-page database's own block is its page, so an address at it
-// opens the page with nothing chosen, as Notion's link to a full-page
-// database opens it, and its own address with its ID after #, unchosen
-// (seen 2026-11-22).
+// opens the page with nothing chosen, and its own address with its ID
+// after #, unchosen.
 
 // sameAddressID reports whether two IDs name the same page or block, written
-// with dashes or without (Notion's 32 hexadecimal digits), in either case.
+// with dashes or without (32 hexadecimal digits), in either case.
 func sameAddressID(left, right string) bool {
 	return left != "" && strings.EqualFold(strings.ReplaceAll(left, "-", ""), strings.ReplaceAll(right, "-", ""))
 }

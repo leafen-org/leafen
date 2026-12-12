@@ -6,9 +6,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A published page's people come with it by name and picture, as Notion's
-// published pages show them, whose publish notice — like Leafen's — says
-// whoever has the link sees the names of those who worked on it: a visitor's
+// A published page's people come with it by name and picture, as its
+// publish notice says whoever has the link sees the names of those who
+// worked on it: a visitor's
 // app has no list of people, so a person property, who made or last edited
 // a page and who verified it read "알 수 없는 사용자" there (2026-11-29). Only
 // the people the read's rows name come, after the property rules took out

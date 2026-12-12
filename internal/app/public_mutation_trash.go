@@ -6,9 +6,9 @@ import (
 )
 
 // refusePublicMutationInTrash keeps the sharing of a page in the trash, or
-// under a page in it, as it is until it is restored: Notion's share window
-// reads it there, its field, roles and general access greyed and its "게시"
-// tab saying a page in the trash can't be published (seen 2026-11-13). What
+// under a page in it, as it is until it is restored: the share window reads
+// it there, its field, roles and general access greyed and its "게시" tab
+// saying a page in the trash can't be published. What
 // the page made public may still be turned off (authorizePublicMutationFor).
 func refusePublicMutationInTrash(app core.App, pageID string) error {
 	trashed, err := pageInTrashPath(app, pageID)
@@ -23,9 +23,9 @@ func refusePublicMutationInTrash(app core.App, pageID string) error {
 
 // refusePublicMutationInTrashFor is refusePublicMutationInTrash for a change
 // from the share window, but a page whose own site is published keeps its
-// site's settings in reach: Notion's "게시" tab for a published page in the
-// trash is its usual published tab, every row there, with no restore in it
-// (seen 2026-11-24) — so the site's settings are changed there as ever, and
+// site's settings in reach: the "게시" tab for a published page in the trash
+// is its usual published tab, every row there, with no restore in it — so
+// the site's settings are changed there as ever, and
 // show once the page is restored (its site isn't read while it is in the
 // trash, authorizePublicContentPage). A site not published yet still waits
 // for the page to be restored.

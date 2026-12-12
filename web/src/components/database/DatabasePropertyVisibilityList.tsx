@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent, ReactNode } from "react";
 import type { GraphProperty, GraphView } from "@/contentGraph";
 import { ChevronRight } from "@/icons/leafen";
 import { DragHandleIcon, EyeIcon, EyeSlashIcon } from "../icons";
@@ -9,6 +9,7 @@ import {
   viewConfigAfterPropertyMoved,
   viewConfigAfterPropertyShown,
   viewPropertyVisibility,
+  viewListsTitle,
   viewTitleFree,
   viewTitleMoves,
 } from "./propertyVisibilityModel";
@@ -19,10 +20,18 @@ import styles from "./DatabasePropertyVisibilityList.module.css";
 const PROPERTY_DRAG = "application/x-leafen-view-property";
 
 /**
- * Notion's "속성 표시 여부" list — a database view's and the library's
- * alike: its groups (PropertyVisibilityGroup); while a search holds words a
- * phone's rows go without their drag handle, as Notion's (seen 2026-11-25
- * in iPhone Safari at 402).
+ * A mouse press on an eye or a "모두 …" leaves the focus where it was, on the
+ * search while there is one, so the next key goes on searching as the row moves
+ * to its other group; the library's list too.
+ */
+export function keepFocusAtPress(event: MouseEvent<HTMLButtonElement>) {
+  if (event.button === 0) event.preventDefault();
+}
+
+/**
+ * The "속성 표시 여부" list — a database view's and the library's alike: its
+ * groups (PropertyVisibilityGroup); while a search holds words a phone's
+ * rows go without their drag handle.
  */
 export function PropertyVisibilityListBox({ searching, opensProperties, children }: {
   searching: boolean;
@@ -38,7 +47,7 @@ export function PropertyVisibilityListBox({ searching, opensProperties, children
 }
 
 /**
- * One group of Notion's "속성 표시 여부" — a database view's and the
+ * One group of "속성 표시 여부" — a database view's and the
  * library's alike: its name with its "모두 숨기기" or "모두 표시하기" (left out
  * while searching), then its rows (styles.row), drawn by this list's rules,
  * the phone sheet's under [data-phone-settings].
@@ -55,7 +64,8 @@ export function PropertyVisibilityGroup({ title, kind, action, children }: {
         <span>{title}</span>
         {action ? (
           <span className={styles.groupActionLine}>
-            <button type="button" className={styles.groupAction} disabled={action.disabled} {...action.data} onClick={action.onPress}>
+            <button type="button" className={styles.groupAction} disabled={action.disabled} {...action.data}
+              onMouseDown={keepFocusAtPress} onClick={action.onPress}>
               {action.label}
             </button>
           </span>
@@ -67,12 +77,10 @@ export function PropertyVisibilityGroup({ title, kind, action, children }: {
 }
 
 /**
- * A view's properties as Notion's "속성 표시 여부" lists them (seen
- * 2026-09-30): "표에 표시하기" with "모두 숨기기", then "표에서 숨기기" with
+ * A view's properties: "표에 표시하기" with "모두 숨기기", then "표에서 숨기기" with
  * "모두 표시하기", each row a drag handle, the property's icon and name and
  * an eye that shows or hides it. Searching leaves out the "모두" links.
- * A timeline's "표 속성" adds "›" to each, which opens its settings
- * (Notion's, seen 2026-11-12).
+ * A timeline's "표 속성" adds "›" to each, which opens its settings.
  */
 export function DatabasePropertyVisibilityList({ view, properties, search, writable, onUpdateView, timelineTable, other, onOpenProperty }: {
   view?: GraphView;
@@ -82,7 +90,7 @@ export function DatabasePropertyVisibilityList({ view, properties, search, writa
   onUpdateView?(view: GraphView): void;
   /** Lists a timeline's table columns rather than what its bars show. */
   timelineTable?: boolean;
-  /** Lists what something else shows, in a view's terms (timelineTableAsView, relationPickerAsView). */
+  /** Lists what something else shows, in a view's terms (timelineTableAsView). */
   other?: { asView: { type: string; config: Record<string, unknown>; titleFirst?: boolean }; shownIn: string; hiddenIn: string; onChange(config: Record<string, unknown>): void };
   onOpenProperty?(propertyId: string): void;
 }) {
@@ -90,7 +98,10 @@ export function DatabasePropertyVisibilityList({ view, properties, search, writa
   const listed = other?.asView ?? (timelineTable && view ? timelineTableAsView(properties, view.config) : view!);
   const shownIn = other?.shownIn ?? labels.propertiesShownIn(timelineTable ? "table" : listed.type);
   const hiddenIn = other?.hiddenIn ?? labels.propertiesHiddenIn(timelineTable ? "table" : listed.type);
-  const { shown, hidden } = viewPropertyVisibility(listed, properties);
+  // A feed's title is not listed (viewListsTitle).
+  const visibility = viewPropertyVisibility(listed, properties);
+  const listedHere = (property: GraphProperty) => property.type !== "title" || viewListsTitle(listed);
+  const shown = visibility.shown.filter(listedHere), hidden = visibility.hidden.filter(listedHere);
   const query = search.trim().toLocaleLowerCase();
   const matches = (property: GraphProperty) => !query || property.name.toLocaleLowerCase().includes(query);
   const update = (config: Record<string, unknown> | null) => {
@@ -110,7 +121,7 @@ export function DatabasePropertyVisibilityList({ view, properties, search, writa
   const group = (list: readonly GraphProperty[], isShown: boolean) => {
     const rows = list.filter(matches);
     if (!rows.length) return null;
-    // "모두 숨기기" stays even over the title alone, which it leaves shown, as Notion's (seen 2026-11-06).
+    // "모두 숨기기" stays even over the title alone, which it leaves shown.
     const allAction = isShown
       ? { label: labels.hideAll, show: false }
       : { label: labels.showAll, show: true };
@@ -126,18 +137,20 @@ export function DatabasePropertyVisibilityList({ view, properties, search, writa
           const titleFirst = (at: number) => at === 0 && !!list[0] && pinnedTitle(list[0]);
           const inList = (sourceId: string) => !titleFirst(index) && list.some(({ id }) => id === sourceId);
           return (
-            <div key={property.id} className={styles.row} data-view-property={property.id} {...reorder.row(property.id, inList)}>
-              <button type="button" className={styles.handle} disabled={!writable || title}
+            // A title kept first has no handle, its icon in the handle's place.
+            <div key={property.id} className={styles.row} data-view-property={property.id} data-pinned={title ? "true" : undefined}
+              {...reorder.row(property.id, inList)}>
+              {title ? null : <button type="button" className={styles.handle} disabled={!writable}
                 aria-label={labels.dragToMoveProperty(property.name)}
-                {...reorder.handle(property.id, writable && !title, {
+                {...reorder.handle(property.id, writable, {
                   above: titleFirst(index - 1) ? undefined : list[index - 1]?.id, below: list[index + 1]?.id,
                 })}>
                 <DragHandleIcon size="regular" aria-hidden="true" />
-              </button>
+              </button>}
               <span className={styles.icon}><PropertyIcon property={property} size="regular" /></span>
               <span className={styles.name}>{property.name}</span>
               <button type="button" className={styles.eye} aria-pressed={isShown} disabled={!writable || keptTitle(property)}
-                aria-label={labels.togglePropertyShown(property.name)}
+                aria-label={labels.togglePropertyShown(property.name)} onMouseDown={keepFocusAtPress}
                 onClick={() => update(viewConfigAfterPropertyShown(listed, properties, property.id, !isShown))}>
                 {isShown ? <EyeIcon size="regular" aria-hidden="true" /> : <EyeSlashIcon size="regular" aria-hidden="true" />}
               </button>

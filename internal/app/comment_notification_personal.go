@@ -179,8 +179,8 @@ func commentNotificationPersonal(
 }
 
 // commentThreadMentionedPeople lists whom a thread's comments mention, but for
-// one of them: as Notion's, a person mentioned in a discussion hears of the
-// replies after it as its writers do (seen 2026-11-07, 2026-11-11).
+// one of them: a person mentioned in a discussion hears of the replies
+// after it as its writers do.
 func commentThreadMentionedPeople(
 	ctx context.Context, app core.App, workspaceID, pageID, rootID, exceptID string,
 ) (map[string]struct{}, error) {

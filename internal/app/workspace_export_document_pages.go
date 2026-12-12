@@ -16,14 +16,12 @@ func (renderer *workspaceExportRenderer) containerHTML(container *workspaceExpor
 	return builder.String()
 }
 
-// databaseHTML writes a database as Notion's export does (seen 2026-11-07):
-// in a page, its name in a small heading over the table, in a box named by
-// its block; alone, the table under the page's own title; two line breaks
-// after the table (seen 2026-11-14). The columns keep their widths on screen as
+// databaseHTML writes a database: in a page, its name in a small heading
+// over the table, in a box named by its block; alone, the table under the
+// page's own title; two line breaks after the table. The columns keep their widths on screen as
 // parts of the table's, and each header names its property's kind by icon.
 // Each row is named by its ID and each cell by its property's (a title's
-// "cell-title"), a row's title linking its page by ID, as Notion's (seen
-// 2026-11-14).
+// "cell-title"), a row's title linking its page by ID.
 func (renderer *workspaceExportRenderer) databaseHTML(dataSourceID, id string, table workspaceExportViewTable, titled bool) string {
 	document := renderer.document
 	source := document.DataSources[dataSourceID]
@@ -33,7 +31,7 @@ func (renderer *workspaceExportRenderer) databaseHTML(dataSourceID, id string, t
 	properties := table.Properties
 	var builder strings.Builder
 	if titled {
-		// An unnamed one's heading is empty, as Notion's (seen 2026-11-13).
+		// An unnamed one's heading is empty.
 		builder.WriteString(`<div ` + id + `class="collection-content" dir="ltr"><h4 class="collection-title">` +
 			workspaceExportEscape(workspaceExportIconText(source.Icon, source.IconType)+source.Title) + `</h4>`)
 	}
@@ -81,9 +79,8 @@ func workspaceExportPropertyIconHTML(kind string) string {
 	return `<span class="icon property-icon">` + icon + "</span>"
 }
 
-// databaseArticleOpen opens the article of a database's own page, as
-// Notion's export names a full-page database's (seen 2026-11-14: its ID, its
-// icon).
+// databaseArticleOpen opens the article of a database's own page, by its
+// ID and its icon.
 func (renderer *workspaceExportRenderer) databaseArticleOpen(source *workspaceExportDocDataSource, icon workspaceExportIcon) string {
 	id := source.PageID
 	if id == "" {
@@ -93,9 +90,9 @@ func (renderer *workspaceExportRenderer) databaseArticleOpen(source *workspaceEx
 }
 
 // rowTitleHTML is a row's title in its database's table: its icon and
-// title, linking its row page when the export holds one, as Notion's export
-// writes it (seen 2026-11-14: <a …><img class="icon notion-static-icon" …/>
-// 내장 행</a>, an emoji's <span class="icon" data-emoji="🍊"></span>).
+// title, linking its row page when the export holds one (<a …><img
+// class="icon notion-static-icon" …/> 내장 행</a>, an emoji's <span
+// class="icon" data-emoji="🍊"></span>).
 func (renderer *workspaceExportRenderer) rowTitleHTML(row *workspaceExportDocRow) string {
 	words := renderer.pageIcon(row.Icon, row.IconType).HTML() + workspaceExportEscape(workspaceExportTitle(row.Title, renderer.untitled))
 	if href := renderer.link(row.ID); href != "" {
@@ -111,8 +108,8 @@ func workspaceExportIconText(icon, iconType string) string {
 	return ""
 }
 
-// headerHTML opens a page header with its cover, icon and title, as
-// Notion's export does (seen 2026-11-14): the cover (coverHTML), then the
+// headerHTML opens a page header with its cover, icon and title: the cover
+// (coverHTML), then the
 // icon in its box (workspaceExportIcon), marked as under a cover when there
 // is one; the caller closes it after any row properties.
 func (renderer *workspaceExportRenderer) headerHTML(title string, icon workspaceExportIcon, cover workspaceExportCover) string {
@@ -128,9 +125,8 @@ func (renderer *workspaceExportRenderer) headerHTML(title string, icon workspace
 		}
 		builder.WriteString(`<div class="` + box + `">` + drawn + `</div>`)
 	}
-	// Notion's export keeps an empty description line under the title (seen
-	// 2026-11-07), which gives the title its room. The title is as written,
-	// empty for none (seen 2026-11-13: "   " and "").
+	// An empty description line under the title gives the title its room.
+	// The title is as written, empty for none ("   " and "").
 	builder.WriteString(`<h1 class="page-title" dir="auto">` + workspaceExportEscape(title) + "</h1>" +
 		`<p class="page-description" dir="auto"></p>`)
 	return builder.String()
@@ -171,9 +167,9 @@ func (renderer *workspaceExportRenderer) rowArticleHTML(row *workspaceExportDocR
 		if property.Type == graphValueTypeTitle || !renderer.rowPageListsProperty(property, cell) {
 			continue
 		}
-		// Each row names its property's kind by Notion's own name for it, as
-		// its MCP does (seen 2026-11-14: property-row-text, -file,
-		// -phone_number, -auto_increment_id, -person, -place).
+		// Each row names its property's kind by its API name, as MCP does
+		// (property-row-text, -file, -phone_number, -auto_increment_id, -person,
+		// -place).
 		properties.WriteString(`<tr class="property-row property-row-` + workspaceExportEscape(mcpNotionPropertyType(property.Type)) + `"><th>` +
 			workspaceExportPropertyIconHTML(property.Type) + workspaceExportEscape(property.Name) + "</th><td>" + renderer.cellHTML(cell) + "</td></tr>")
 	}
@@ -243,12 +239,12 @@ func (renderer *workspaceExportRenderer) commentHTML(comment *workspaceExportDoc
 		renderer.runsHTML(workspaceExportRunsFromSpans(body["rich"], renderer.document.Language, renderer.document.exportLocation())) + "</div></div>"
 }
 
-// workspaceExportHTMLDocument is an exported file as Notion's export writes
-// one (seen 2026-11-14): its character set as an http-equiv, its title and
+// workspaceExportHTMLDocument is an exported file: its character set as an
+// http-equiv, its title and
 // what else its head holds (its page's icon, its equations' style), its
 // style, then its body and an empty line of the page's font after it.
-// Unlike Notion's it is a standards document, which KaTeX needs to draw its
-// equations (it refuses a quirks mode one), and fits a phone's width.
+// It is a standards document, which KaTeX needs to draw its equations (it
+// refuses a quirks mode one), and fits a phone's width.
 func workspaceExportHTMLDocument(title, head, body string) string {
 	return "<!DOCTYPE html>\n<html><head><meta http-equiv=\"Content-Type\" content=\"text/html; charset=utf-8\"/>" +
 		"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"/><title>" + workspaceExportEscape(title) + "</title>" +

@@ -12,10 +12,8 @@ export type RowPressPoint = { x: number; y: number; pressed: true; rightPress: t
  * A sidebar row's right press opens its "⋯" menu where it was pressed, not
  * the browser's, and the row (`row`, the pressed element unless given) keeps
  * the focus as the menu closes — ringed after Escape, plain after a press
- * outside — where the menu "⋯" opens leaves it on the page. As Notion's
- * sidebar does for its page, database, favorite, view section and teamspace
- * rows (seen 2026-11-30 in Chrome at 1440, dark, dpr 2, in two tabs, judged
- * after each by the screen and the focus). Shortcut rows and section headings
+ * outside — where the menu "⋯" opens leaves it on the page. Database, favorite, view section and teamspace
+ * rows. Shortcut rows and section headings
  * there open the sidebar's own menu instead (SidebarChromeMenu).
  */
 export function onRowContextMenu(event: MouseEvent<HTMLElement>, open: (at: RowPressPoint) => void, row: HTMLElement | null = event.currentTarget) {
@@ -69,9 +67,7 @@ function keepFocusAfterMenu(row: HTMLElement) {
 
 /**
  * A rename a row's right press opened gives the row the focus back as it
- * closes, if nothing else took it, as Notion's (seen 2026-11-30 in Chrome at
- * 1440, two tabs, judged after the action: Escape left the row ringed and a
- * letter typed then went nowhere); one "⋯" opened leaves it on the page.
+ * closes, if nothing else took it; one "⋯" opened leaves it on the page.
  */
 export function focusRowAfterRename(row: HTMLElement | null | undefined) {
   window.requestAnimationFrame(() => {

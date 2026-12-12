@@ -32,8 +32,7 @@ func scheduleWikiMutationFailure(
 	if !terminal {
 		delay := durableJobReadyDelay
 		// A cleanup that keeps failing waits longer each time and in the end
-		// stops, so it holds neither the job runner nor its page (measured
-		// 2026-10-30, approved the same day).
+		// stops, so it holds neither the job runner nor its page.
 		if detail.Phase == wikiMutationPhaseCleaning {
 			if base.Attempt+1 >= wikiCleaningMaxAttempts {
 				return true, giveUpWikiCleaning(app, jobID, reference, applyErr)
@@ -115,7 +114,7 @@ func cleanWikiMutationWindow(
 }
 
 // A wiki cleanup that keeps failing waits twice as long each time, up to
-// five minutes, and stops on its twelfth attempt (measured 2026-10-30: the
+// five minutes, and stops on its twelfth attempt (the
 // other wiki changes of its workspace answer 409 until it stops).
 const (
 	wikiCleaningMaxAttempts   = 12

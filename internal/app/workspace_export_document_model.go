@@ -373,7 +373,7 @@ func (document *workspaceExportDocument) add(item workspaceExportInventoryItem) 
 		}
 		document.Views[view.ID] = view
 	case workspaceExportItemRow:
-		// A document export leaves out rows in trash, as Notion's does.
+		// A document export leaves out rows in trash.
 		if mapString(value, "trashedAt") != "" {
 			break
 		}

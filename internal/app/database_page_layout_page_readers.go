@@ -8,7 +8,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database's pages are laid out alike whoever reads them, as Notion's
+// A database's pages are laid out alike whoever reads them, as its
 // "레이아웃 사용자 지정" lays out each of them: someone reading one of its pages
 // alone — a row shared with a guest who can't open the database — reads the
 // layout too, as its readers do. Without it the page showed every property,

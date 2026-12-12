@@ -45,12 +45,10 @@ import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
 
 /**
- * A database's automations in a phone's sheet, as Notion's (seen 2026-10-24
- * at 375px): "‹ 자동화", a search, a white 10px card per automation — its
- * triggers' and actions' marks, its name with "⏸ 중단됨" after it when off,
- * and its sentence, "⋯" for "사용 중", "편집", "복제" and "삭제" — and a blue
- * "+ 새 자동화". Notion's "ⓘ" and its "트리거 반복 시도 ↗" card lead to its
- * help centre, left out.
+ * A database's automations in a phone's sheet: "‹ 자동화", a search, a white
+ * 10px card per automation — its triggers' and actions' marks, its name
+ * with "⏸ 중단됨" after it when off, and its sentence, "⋯" for "사용 중", "편집",
+ * "복제" and "삭제" — and a blue "+ 새 자동화".
  */
 export function PhoneAutomationList({ automations, loading, readOnly, busy, error, triggerOf, actionsOf, statusOf, summaryOf, nameOf,
   properties, onNew, onOpen, onToggle, onDelete, onDuplicate, onClose, onBack }: {
@@ -147,23 +145,21 @@ type Picking = { kind: "add" } | { kind: "menu"; id: string } | { kind: "mode" }
   | { kind: "condition"; id?: string; propertyId: string; draft: TriggerConditionValue } | null;
 
 /**
- * An automation's editor in a phone's sheet, as Notion's "자동화 생성" (seen
- * 2026-10-24 at 375px): "←" and a blue "저장" in its head; on white its name
- * (with a clear), an open one's "활성" switch (at once, as Notion's), where it
- * applies ("〈DB|보기〉 ⌄ 의 모든 페이지에 적용", or a recurring one's "〈DB〉에
- * 적용"), "다음 경우에 사용:" (with two or more, "〈모든|하나라도 ⌄〉 조건 발생
- * 시") over a card per condition with "⋯", "+ 새 조건"/"+ 조건 추가" that lists
- * the conditions at the bottom, a line down to "작업", and the actions' cards
- * with their own "+ 새 작업". A condition on a deleted property is the
- * desktop's red card, its press "속성 복원" and "조건 삭제" in a sheet; one
- * with no value to ask ("마감일 속성 편집") opens nothing (Notion's, seen
- * 2026-11-11 at 402px).
+ * An automation's editor in a phone's sheet: "←" and a blue "저장" in its
+ * head; on white its name (with a clear), an open one's "활성" switch (at
+ * once), where it applies ("〈DB|보기〉 ⌄ 의 모든 페이지에 적용", or a recurring one's
+ * "〈DB〉에 적용"), "다음 경우에 사용:" (with two or more, "〈모든|하나라도 ⌄〉 조건 발생 시") over a
+ * card per condition with "⋯", "+ 새 조건"/"+ 조건 추가" that lists the conditions
+ * at the bottom, a line down to "작업", and the actions' cards with their own
+ * "+ 새 작업". A condition on a deleted property is the desktop's red card, its
+ * press "속성 복원" and "조건 삭제" in a sheet; one with no value to ask ("마감일 속성
+ * 편집") opens nothing.
  */
 export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, databaseName, databaseIcon, draftActions, draftName, namePlaceholder, draftSurface, draftTrigger,
   draftScope, setDraftScope, active, onToggleActive, editorPages, properties, triggerProperties = properties, editsItsPage, serializedDraftTrigger, triggerPropertyLabels, views, onBack, onSave,
   setDraftActions, setDraftName, setDraftTrigger, selectSchedule }: {
   isNew: boolean;
-  /** Whether the draft differs from where it began: an automation opened unchanged has nothing to save, as Notion's. */
+  /** Whether the draft differs from where it began: an automation opened unchanged has nothing to save. */
   changed: boolean;
   readOnly: boolean;
   broken: boolean;
@@ -203,10 +199,8 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
   const [picking, setPicking] = useState<Picking>(null);
   const [query, setQuery] = useState("");
   // A new one's name field holds its maker's name as its words, ⓧ clearing
-  // them to the grey stand-in (Notion's phone, seen 2026-11-09 in the app and
-  // 2026-11-15 at 411 on the web); left so, it is saved unnamed and reads as
-  // its maker's still. One saved unnamed opens so again, black with its ⓧ
-  // (Notion's phone and iPad, seen 2026-11-15).
+  // them to the grey stand-in; left so, it is saved unnamed and reads as its
+  // maker's still. One saved unnamed opens so again, black with its ⓧ.
   const [nameCleared, setNameCleared] = useState(false);
   const shownName = draftName || (!nameCleared && !readOnly ? namePlaceholder ?? "" : "");
   const close = () => { setPicking(null); setQuery(""); };
@@ -219,9 +213,9 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
     && automationEditorActionsValid(draftActions, draftSurface, databaseAutomationEditorBounds, properties, serverMail) && !busy;
   const addCondition = (condition: ConditionKind) => setDraftTrigger((current) => withTriggerCondition(current, condition));
   const removeCondition = (id: string) => setDraftTrigger((current) => withoutTriggerCondition(current, id));
-  // What "+ 조건 추가" offers: "편집된 모든 속성" first, a page added once,
-  // "매..." while there is nothing else, and each property not yet a
-  // condition, "›" where it can say what its edit leaves (Notion's, seen 2026-10-24).
+  // What "+ 조건 추가" offers: "편집된 모든 속성" first, a page added once, "매..." while there
+  // is nothing else, and each property not yet a condition, "›" where it can say what
+  // its edit leaves.
   const choices = [
     ...(!has({ type: "property_edited", propertyId: "" }) && draftTrigger.type === "events"
       ? [{ key: "any_edit", icon: <Pencil size="regular" />, label: t("databaseView:automationAnyPropertyEdited"), more: false }] : []),
@@ -231,18 +225,18 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
       .map((property) => ({ key: `property:${property.id}`, icon: <PropertyIcon property={property} size="regular" />, label: labelOf(property.id),
         more: triggerConditionKind(property) !== "none" })),
   ].filter((choice) => choice.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-  // Its marks grey, as Notion's (seen 2026-11-11 at 402px: rgb(142, 139, 134)).
+  // Its marks grey (rgb(142, 139, 134)).
   const choiceMark = (icon: ReactNode, key: string) => <span className={styles.choiceMark} data-property={key.startsWith("property:") || undefined}>{icon}</span>;
   const pick = async (key: string) => {
     if (key === "schedule") {
-      // "매..." asks its "주기" at once, as Notion's.
+      // "매..." asks its "주기" at once.
       selectSchedule();
       setQuery("");
       setPicking({ kind: "presets" });
       return;
     } else if (key === "row_added") addCondition({ type: "row_added" });
     else if (key === "any_edit") {
-      // Any property's edit takes the place of each property's, once asked (Notion's, seen 2026-10-24).
+      // Any property's edit takes the place of each property's, once asked.
       const others = triggerNamesProperties(draftTrigger);
       close();
       if (others && !await confirmAction({ message: t("databaseView:automationReplaceTitle"), detail: t("databaseView:automationReplaceDetail"),
@@ -394,8 +388,7 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
         </AutomationPhoneSheets.Provider>
       ) : null}
       {picking?.kind === "condition" ? (() => {
-        // The screen edits its condition as it goes: "←" keeps a card's as "완료" does, a new one's goes back to the list
-        // unmade, as Notion's (seen 2026-11-17 on a Galaxy A90 at 411; its desktop window keeps it on Escape and a press outside).
+        // The screen edits its condition as it goes: "←" keeps a card's as "완료" does, a new one's goes back to the list unmade.
         const property = properties.find(({ id }) => id === picking.propertyId);
         return property ? <PhoneTriggerConditionScreen property={property} condition={picking.draft}
           onChange={(draft) => setPicking({ ...picking, draft })}
@@ -403,7 +396,7 @@ export function PhoneAutomationEditor({ isNew, changed, readOnly, broken, busy, 
       })() : null}
       {picking?.kind === "menu" ? (
         <PhoneSheetMenu label={t("databaseView:automationConditionMenu")} onClose={close}>
-          {/* A condition's "삭제" is dark, as Notion's; an automation's and an action's red. */}
+          {/* A condition's "삭제" is dark; an automation's and an action's red. */}
           <PhoneSheetRow icon={<Trash size="regular" />} label={t("common:actions.delete")} more={false}
             data={{ "data-phone-automation-condition-delete": "" }} onPress={() => { removeCondition(picking.id); close(); }} />
         </PhoneSheetMenu>

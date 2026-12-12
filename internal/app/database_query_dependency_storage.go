@@ -84,8 +84,7 @@ func loadDatabaseQuerySourceRowsByID(
 
 // loadDatabaseQueryRowsByIDReach is loadDatabaseQueryRowsByID with the rows
 // in the trash too when withTrashed: a row page read in the trash computes
-// its own formulas and rollups, as Notion's does (2026-11-12: its page
-// answered 500 once it was in the trash), from rows out of it.
+// its own formulas and rollups, from rows out of it.
 func loadDatabaseQueryRowsByIDReach(
 	app core.App,
 	owner string,
@@ -139,7 +138,7 @@ func loadDatabaseQueryRowsByIDReach(
 
 // databaseQueryDependencyRows are the related rows a query's formulas and
 // rollups read, with their values and their pages' created and edited times
-// and people, which a rollup or a formula reads of them as Notion's do.
+// and people, which a rollup or a formula reads of them.
 func databaseQueryDependencyRows(
 	app core.App,
 	owner string,
@@ -204,7 +203,7 @@ func loadDatabaseQueryRowHeadersByID(
 
 // loadDatabaseQueryRollupRelation is what a rollup reads of a relation on a
 // related row: the rows it holds, which a filter on the rollup matches by
-// their IDs as Notion's does (seen 2026-11-12), and the names it shows of
+// their IDs, and the names it shows of
 // them. Computed rows leave their relations out, so the one a rollup reads is
 // read on its own.
 func loadDatabaseQueryRollupRelation(

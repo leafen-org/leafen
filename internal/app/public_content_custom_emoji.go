@@ -15,8 +15,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
 
-// A published page shows a workspace emoji in its text as its picture, as
-// Notion's public pages do. A visitor has no session to look the emoji up
+// A published page shows a workspace emoji in its text as its picture. A
+// visitor has no session to look the emoji up
 // with, so while projecting the page's text the server seals, for each
 // workspace emoji the page shows, a token naming the link, the emoji and its
 // picture's file, for an hour. The picture is served for the token only while

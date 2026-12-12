@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"strconv"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -11,19 +12,18 @@ import (
 )
 
 // Deleting a database property moves it to the database's Deleted
-// properties, as in Notion: the column and its values leave the database's
+// properties: the column and its values leave the database's
 // views, queries, forms and exports, and come back unchanged on restore. The
 // views that group or date by it keep naming it until it is deleted for good
 // (database_property_trash_views.go).
 // Deleting it from Deleted properties hands it to the database deletion
 // lifecycle. A deleted property stays until a person deletes it for good or
-// the database goes; however many there are, none leaves on its own (Notion
-// keeps them too, and asks for room only past its 1.5 MB bin).
+// the database goes; however many there are, none leaves on its own.
 
 var errDatabasePropertyInUse = errors.New(errorCodeDatabasePropertyInUse)
 
 // A task database's status, assignee and due date stay and keep their type
-// until it stops being one, as Notion refuses (seen 2026-11-05).
+// until it stops being one.
 var errDatabasePropertyInTaskRole = graphInputError(errorCodeGraphInvalid, "This property belongs to the database's type, so it can't be deleted.")
 
 // errDatabaseSprintRelationPair refuses turning a sprint's relation one-way or
@@ -67,7 +67,7 @@ func loadDatabasePropertyTrashTarget(app core.App, pageID, propertyID string) (d
 }
 
 // trashDatabaseProperty moves a live property to Deleted properties. A title
-// stays, as Notion's has no "속성 삭제". The views grouped or dated by it keep
+// stays: it has no "속성 삭제". The views grouped or dated by it keep
 // naming it (database_property_trash_views.go).
 func trashDatabaseProperty(app core.App, target databasePropertyTrashTarget, actorID string, now time.Time) error {
 	if target.DeletedAt != 0 {
@@ -81,7 +81,7 @@ func trashDatabaseProperty(app core.App, target databasePropertyTrashTarget, act
 	} else if role {
 		return errDatabasePropertyInTaskRole
 	}
-	// A sprint's status stays while its sprints do, as Notion's (seen 2026-11-07: 🔒 속성 삭제).
+	// A sprint's status stays while its sprints do (🔒 속성 삭제).
 	if kind, err := databaseSprintManagedProperty(app, target.DataSourceID, target.ID); err != nil {
 		return err
 	} else if kind == databaseSprintManagedStatus {
@@ -108,7 +108,13 @@ func trashDatabaseProperty(app core.App, target databasePropertyTrashTarget, act
 	if err != nil {
 		return err
 	}
-	for _, propertyID := range []string{target.ID, partner, verificationPartner} {
+	// The other side of a two-way relation to its own database goes too
+	// (database_property_trash_self_pairs.go).
+	selfPartner, err := databaseSelfRelationPartnerOf(app, target)
+	if err != nil {
+		return err
+	}
+	for _, propertyID := range []string{target.ID, partner, verificationPartner, selfPartner} {
 		if propertyID == "" {
 			continue
 		}
@@ -121,6 +127,11 @@ func trashDatabaseProperty(app core.App, target databasePropertyTrashTarget, act
 			"propertyId": propertyID, "owner": target.Owner, "workspaceId": target.WorkspaceID,
 			"actorId": actorID, "now": now.UnixMilli(),
 		}).Execute(); err != nil {
+			return err
+		}
+	}
+	if selfPartner != "" {
+		if err := turnDatabaseSubitemsOffForPair(app, target); err != nil {
 			return err
 		}
 	}
@@ -205,8 +216,10 @@ func databasePropertyDeletionRequestID(propertyID string) string {
 }
 
 // listDatabaseDeletedProperties lists a window of a source's deleted
-// properties, newest first, from the cursor on; next goes on from there, ""
-// once all are listed.
+// properties in the order they were deleted (라, 가, 나, 다 deleted are
+// listed so, the other side taken along after the one deleted), from the
+// cursor on;
+// next goes on from there, "" once all are listed.
 func listDatabaseDeletedProperties(app core.App, pageID, dataSourceID, cursor string) ([]databaseDeletedProperty, string, error) {
 	after, err := decodeTimeIDCursor(cursor)
 	if err != nil {
@@ -218,17 +231,19 @@ func listDatabaseDeletedProperties(app core.App, pageID, dataSourceID, cursor st
 		Type      string `db:"type"`
 		DeletedAt int64  `db:"deleted_at"`
 		DeletedBy string `db:"deleted_by"`
+		// Among those of one moment, the order they went in.
+		Turn int64 `db:"turn"`
 	}{}
 	if err := app.DB().NewQuery(`
 		SELECT [[property]].[[id]], [[property]].[[name]], [[property]].[[type]],
-			[[trash]].[[deleted_at]], [[trash]].[[deleted_by]]
+			[[trash]].[[deleted_at]], [[trash]].[[deleted_by]], [[trash]].rowid AS [[turn]]
 		FROM {{leafen_database_property_trash}} AS [[trash]]
 		JOIN {{leafen_database_properties}} AS [[property]] ON [[property]].[[id]] = [[trash]].[[property_id]]
 		WHERE [[property]].[[page_id]] = {:pageId} AND [[property]].[[data_source_id]] = {:sourceId}
 			AND [[trash]].[[deleting]] = 0
-			AND ({:afterId} = '' OR [[trash]].[[deleted_at]] < {:afterAt}
-				OR ([[trash]].[[deleted_at]] = {:afterAt} AND [[property]].[[id]] > {:afterId}))
-		ORDER BY [[trash]].[[deleted_at]] DESC, [[property]].[[id]]
+			AND ({:afterId} = '' OR [[trash]].[[deleted_at]] > {:afterAt}
+				OR ([[trash]].[[deleted_at]] = {:afterAt} AND [[trash]].rowid > CAST({:afterId} AS INTEGER)))
+		ORDER BY [[trash]].[[deleted_at]], [[trash]].rowid
 		LIMIT {:limit}
 	`).Bind(dbx.Params{
 		"pageId": pageID, "sourceId": dataSourceID, "afterAt": after.At, "afterId": after.ID,
@@ -240,7 +255,7 @@ func listDatabaseDeletedProperties(app core.App, pageID, dataSourceID, cursor st
 	if len(stored) > databaseDeletedPropertiesWindow {
 		stored = stored[:databaseDeletedPropertiesWindow]
 		last := stored[len(stored)-1]
-		next = encodeTimeIDCursor(last.DeletedAt, last.ID)
+		next = encodeTimeIDCursor(last.DeletedAt, strconv.FormatInt(last.Turn, 10))
 	}
 	items := make([]databaseDeletedProperty, 0, len(stored))
 	for _, property := range stored {
@@ -311,7 +326,7 @@ func databaseTaskRoleProperty(app core.App, dataSourceID, propertyID string) (bo
 }
 
 // databaseTaskRoleTypeLocked reports whether a task database's property
-// keeps its type, as Notion's roles do. The one change a role takes is the
+// keeps its type, as its role asks. The one change a role takes is the
 // one turning into a task database finishes: the select chosen as its status
 // made a status, which the roles name with statusWasSelect before it is
 // (useTaskDatabaseConversion, and an agent the same way).
@@ -335,8 +350,8 @@ const (
 
 // databaseSprintManagedProperty names what a property is to a task database's
 // sprints while they are on: a task's Sprint, a sprint's Tasks, or a sprint's
-// status ("" for none). As Notion's (seen 2026-11-07), these keep their type
-// and their two-way relation, and the status stays.
+// status ("" for none). These keep their type and their two-way relation,
+// and the status stays.
 func databaseSprintManagedProperty(app core.App, dataSourceID, propertyID string) (string, error) {
 	kind := ""
 	err := app.DB().NewQuery(`SELECT CASE

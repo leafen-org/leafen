@@ -13,8 +13,7 @@ import styles from "./PageHistoryDatabaseTable.module.css";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A database's table in a version's preview, as Notion's (seen 2026-10-01,
- * 2026-11-07): the properties the version kept, each head with its icon, at
+ * A database's table in a version's preview: the properties the version kept, each head with its icon, at
  * the widths its first view gives them (a title 280, the others 200) and an
  * empty column on to the preview's edge; its first rows with the values they
  * had, each named with its page's icon and each value drawn as the table's
@@ -89,8 +88,7 @@ export function PageHistoryDatabaseTable({ database, marks, renamed, colorOf, wo
 /**
  * Whether a cell holds a number, which the table's cell sets at its end as
  * the database's table does: a number's, or a formula's or a rollup's that
- * works out to one (Notion's version preview, seen 2026-11-30 twice: a
- * number's and a rollup's 9px before the column's line).
+ * works out to one.
  */
 function numberCell(type: string, value: unknown) {
   return type === "number" || ((type === "formula" || type === "rollup") && typeof value === "number");

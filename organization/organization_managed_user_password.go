@@ -11,21 +11,28 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Notion's password resets for managed users (its help, read 2026-10-02; the
-// Identity row that forces a reset at every managed user's next sign-in, seen
-// behind its upgrade): one person's or everyone's but the admin's, each told
+// Password resets for managed users (and the Identity row that forces a
+// reset at every managed user's next sign-in): one person's or everyone's
+// but the admin's, each told
 // by email. In Leafen the person sets a new password the
 // next time they open the app, as after a server administrator's reset
 // (must_change_password), their current one still signing them in until
 // then.
 
 // resetManagedUserPassword asks one person for a new password and queues the
-// email telling them.
-func resetManagedUserPassword(app core.App, authorization leafen.OrganizationAuthorization, userID string, now int64) error {
+// email telling them, from their connection.
+func resetManagedUserPassword(app core.App, authorization managedAuthorization, userID string, now int64) error {
 	if err := leafen.SetMustChangePasswordInTransaction(app, userID, authorization.PrincipalID, leafen.AccountPasswordReasonReset); err != nil {
 		return err
 	}
-	if err := queueManagedUserNotice(app, authorization.OrganizationID, userID, managedUserNoticePasswordReset, ""); err != nil {
+	if authorization.ConnectionID == "" {
+		connectionID, err := managedPersonConnection(app, authorization.Scope, userID)
+		if err != nil {
+			return err
+		}
+		authorization.Scope, authorization.ConnectionID = scopeOf(connectionID), connectionID
+	}
+	if err := queueManagedUserNotice(app, authorization.ConnectionID, userID, managedUserNoticePasswordReset, ""); err != nil {
 		return err
 	}
 	return recordManagedUserAudit(app, authorization, "managed_user.password_reset", userID, nil, now)
@@ -58,9 +65,9 @@ func resetOrganizationManagedUserPassword(event *core.RequestEvent) error {
 	return respondOrganizationManagedUser(event, authorization, userID)
 }
 
-// resetOrganizationManagedUserPasswords asks everyone on the organization's
-// domains for a new password but those an admin doesn't act on: the admin,
-// the organization's owner and server administrators.
+// resetOrganizationManagedUserPasswords asks everyone on the connections'
+// domains for a new password but those an admin doesn't act on: the admin
+// and anyone their connection keeps out of its reach.
 func resetOrganizationManagedUserPasswords(event *core.RequestEvent) error {
 	authorization, ok := authorizeManagedUsers(event)
 	if !ok {
@@ -69,11 +76,13 @@ func resetOrganizationManagedUserPasswords(event *core.RequestEvent) error {
 	users := 0
 	change := func(txApp core.App) error {
 		ids := []string{}
-		if err := txApp.DB().NewQuery(`SELECT [[id]] FROM (` + organizationManagedUsersSQL + `) WHERE [[id]] NOT IN ({:principalId}, {:ownerId})
-			AND [[id]] NOT IN (SELECT [[user_id]] FROM {{leafen_administrators}})`).Bind(dbx.Params{
-			"organizationId": authorization.OrganizationID, "query": "", "id": "",
-			"principalId": authorization.PrincipalID, "ownerId": authorization.OwnerID,
+		if err := txApp.DB().NewQuery(`SELECT [[id]] FROM (` + organizationManagedUsersSQL + `)`).Bind(dbx.Params{
+			"ssoScope": authorization.Scope, "query": "", "id": "",
 		}).Column(&ids); err != nil {
+			return err
+		}
+		ids, err := managedTargetsOf(txApp, authorization, ids)
+		if err != nil {
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()

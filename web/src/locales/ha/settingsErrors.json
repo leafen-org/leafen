@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Ba a iya ƙirƙirar shafin ba: ba za a iya isa sabar ba.",
   "unreachableSave": "Ba a iya adana canjin ba: ba za a iya isa sabar ba.",
   "backend": {
+    "groupNameTaken": "Wata ƙungiya tana da wannan suna tuni.",
     "workspaceAdminRequired": "Ana buƙatar damar admin na wurin aiki.",
     "workspaceOwnerRequired": "Ana buƙatar damar mai wurin aiki.",
     "onlyOwnersAssignAdmin": "Masu wurin aiki ne kawai za su iya ba da matsayin admin.",
     "onlyOwnersManageAdmins": "Masu wurin aiki ne kawai za su iya sarrafa admin.",
+    "serverOwnerOnly": "Mai uwar garken ne kaɗai ke ƙara da cire masu kula da uwar garken kuma ke miƙa mallakar uwar garken.",
+    "serverOwnerAccount": "Wannan asusun mai uwar garken ne, wanda mai shi kaɗai ke canza shi.",
+    "serverOwnerNeedsAdministrator": "Ana miƙa mallakar uwar garken ga wani mai kula da uwar garken mai aiki kawai.",
     "onlyOwnersRemoveAdmins": "Masu wurin aiki ne kawai za su iya cire admin.",
     "ownersCannotChangeRole": "Ba za a iya canza matsayin mai wurin aiki a nan ba. Da farko a miƙa ikon mallaka.",
     "ownersCannotBeRemoved": "Ba za a iya cire mai wurin aiki ba. Da farko a miƙa ikon mallaka.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Dole ne membobin ƙungiya su yi amfani da domain ɗin ƙungiya da aka tabbatar.",
     "workspaceUrlInUse": "An riga an yi amfani da wannan URL ɗin wurin aiki.",
     "mcpConnectionsFull": "Kun kai iyakar haɗin wakili. Cire haɗin wanda ba ku ƙara amfani da shi a Saituna → Fasaloli → Wakilai, sannan sake gwadawa.",
-    "automationEmailOff": "Wannan sabar ba ta aika imel tukuna, don haka ba za a iya gudanar da matakin imel ba. Wani mai gudanarwa ya saita imel ɗin sabar a Saituna → Sabar → Aika imel, ko kuma a cire matakin imel; sannan a kunna aikin atomatik.",
+    "automationEmailOff": "Wannan uwar garken ba ta aika imel ba tukuna, don haka matakin imel ba zai iya gudana ba. Mai kula yana saita wasiƙun uwar garken a Gudanarwar uwar garken → Isar da imel, ko kuma ka cire matakin imel; sannan ka kunna aikin atomatik.",
     "mcpConnectionHttpsRequired": "Adireshin wannan sabar ba HTTPS ba ne, don haka wakilai ba za su iya haɗawa da ita ba. Kunna adireshin jama'a, ko buɗe Leafen a adireshin localhost ɗinta sannan ku haɗa a can.",
     "mcpConnectionCodesFull": "Akwai lambobin haɗi da yawa da ba a yi amfani da su ba tukuna. Lambobin suna ƙarewa bayan minti 10, don haka sake gwadawa nan ba da jimawa ba.",
     "invitationsFull": "Akwai gayyata da yawa da ke jira. Soke wasu da farko.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Ƙungiyar wannan mutum tana ba da izinin shiga ta hanyar SSO kawai. A gaya wa mutumin ya shiga da asusun kamfaninsa.",
     "permissionDenied": "Izinin shigarka a nan bai yarda da wannan canji ba. Ka roƙi wanda zai iya gyara shi ya ba ka izini.",
     "notionMigrationMovedBefore": "An riga an matsar da wannan zuwa wannan wurin aiki, ko ana matsar da shi, don haka sabon shigo da shi zai ninka kowane shafi. Don kawo abin da ya canza a Notion kawai, ka danna “Sake shigo da canje-canje” a matsar da aka yi a baya.",
-    "deviceSignInRestricted": "Ƙungiyarka tana buƙatar ka shiga da imel ɗinka, kalmar sirri da lambar mataki na biyu, ba da lambar na'ura ba: yi shiga haka a sabuwar na'urar."
+    "deviceSignInRestricted": "Ƙungiyarka tana buƙatar ka shiga da imel ɗinka, kalmar sirri da lambar mataki na biyu, ba da lambar na'ura ba: yi shiga haka a sabuwar na'urar.",
+    "organizationDomainAdded": "Wannan ƙungiya tana da wannan yanki tuni. Matsayinsa zai kasance kamar yadda yake.",
+    "organizationDomainInvalid": "Shigar da sunan yanki, kamar example.com."
   }
 }

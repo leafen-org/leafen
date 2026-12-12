@@ -26,7 +26,7 @@ html, body { margin: 0; height: 100%; background: var(--back); color: var(--ink)
 #viewerContainer[hidden] { display: none; }
 .pdfViewer .page { box-shadow: 0 1px 3px rgba(0, 0, 0, .15); border: 0; margin: 12px auto; }
 @media (max-width: 640px) { .pdfViewer .page { margin: 6px auto; } }
-/* A phone's browser enlarges text it finds small, and lines laid out for the first size overlap (seen in iOS Safari, 2026-11-05). */
+/* A phone's browser enlarges text it finds small, and lines laid out for the first size overlap (iOS Safari, for one). */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 /* Without a save button, the status stands alone in the middle. */
 .bar:has(.save[hidden]) .status { min-width: 0; text-align: center; }

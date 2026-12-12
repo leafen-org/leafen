@@ -5,9 +5,9 @@ import { placeCommentAdd } from "./BlockCommentAdd";
 import { framedPast } from "./framedBlockReach";
 
 /**
- * How far beside a block the pointer is still on it, as Notion's (seen
- * 2026-11-12 at 1440 and 1024, the discussions beside the page or not, a
- * page of the usual width or full): 150px before its box, where its
+ * How far beside a block the pointer is still on it (the discussions beside
+ * the page or not, a page of the usual width or full): 150px before its
+ * box, where its
  * handles show, and 150px past the end of the page's column, where its
  * "💬+" shows and its handles go away; the room between a block narrower
  * than the column (discussions beside it) and the column's end is no
@@ -22,9 +22,9 @@ const ROW = '[role="group"][data-type]';
 const LIST = '[data-type="column_list"]';
 
 /**
- * The block of a column list a pointer beside or between its columns reaches,
- * as Notion's (seen 2026-11-24 in Chrome at 1685, dark, dpr 1, two and three
- * columns, lines of different heights): in the gap between two columns, the
+ * The block of a column list a pointer beside or between its columns
+ * reaches (two and three columns, lines of different heights): in the gap
+ * between two columns, the
  * later column's block at the pointer's height, else the earlier one's (the
  * gap's line staying, the press still the gap's); before the list, the first
  * column's; past it, the last column's — its handles, no "💬+"; in a column,
@@ -49,7 +49,7 @@ function columnBlockAt(list: Element, x: number, y: number, rtl: boolean): { row
   const listEnd = rtl ? columns[last].box.left : columns[last].box.right;
   if (at < start(columns[0])) { const row = rowIn(0); return row ? { row, side: "before", end: listEnd } : null; }
   if (at > end(columns[last])) { const row = rowIn(last); return row ? { row, side: "past", end: listEnd } : null; }
-  // In a column's own room beside its blocks (6px each side), its block at that height, as Notion's blocks reach the column's edges.
+  // In a column's own room beside its blocks (6px each side), its block at that height, so blocks reach the column's edges.
   const inside = columns.findIndex((column) => at >= start(column) && at <= end(column));
   const gap = columns.findIndex((column, index) => index < last && at >= end(column) && at < start(columns[index + 1]));
   const row = inside >= 0 ? rowIn(inside) : gap < 0 ? null : rowIn(gap + 1) ?? rowIn(gap);
@@ -106,7 +106,7 @@ export function useBlockHoverReach(ref: RefObject<HTMLElement | null>) {
       const found = document.elementFromPoint(box.left + box.width / 2, event.clientY);
       const inner = found && editor.contains(found) ? found.closest<HTMLElement>(ROW) : null;
       // A synced block's lines show its handle while it isn't being edited
-      // (EditorFileBlocks), and no "💬+" past them, as Notion's (seen 2026-11-13).
+      // (EditorFileBlocks), and no "💬+" past them.
       const synced = inner?.parentElement?.closest<HTMLElement>('[role="group"][data-type="synced_block"]');
       const frame = synced?.querySelector("section");
       const whole = Boolean(frame && frame.dataset.caretInside !== "true" && !frame.matches(":focus-within"));
@@ -114,9 +114,8 @@ export function useBlockHoverReach(ref: RefObject<HTMLElement | null>) {
       if (list) {
         const reached = columnBlockAt(list, x, event.clientY, rtl);
         const near = reached?.row.parentElement?.getBoundingClientRect();
-        // Past a list widened beyond the page's column (columnListWidth), 150px past its own end, as Notion's (seen
-        // 2026-11-24 at 1685, dark, dpr 1: a 1008 list ending at 1481.5 kept its last column's handles to 1628 and not
-        // from 1632).
+        // Past a list widened beyond the page's column (columnListWidth), 150px past its own end (a 1008 list ending
+        // at 1481.5 keeps its last column's handles to 1628 and not from 1632).
         const listEnd = !reached ? columnEnd : rtl ? Math.min(columnEnd, reached.end) : Math.max(columnEnd, reached.end);
         const inReach = !reached || !near ? false : reached.side === "between"
           || reached.side === "before" && (rtl ? x <= near.right + REACH : x >= near.left - REACH)

@@ -83,7 +83,7 @@ type customEmojiCreateInput struct {
 type customEmojiRenameInput struct {
 	Name         string `json:"name"`
 	BaseRevision int    `json:"baseRevision"`
-	// A new picture, as Notion's "편집" replaces it; empty keeps the one it has.
+	// A new picture, as "편집" replaces it; empty keeps the one it has.
 	FileID string `json:"fileId,omitempty"`
 }
 

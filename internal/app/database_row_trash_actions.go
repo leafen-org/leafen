@@ -137,8 +137,11 @@ func (p *pocketBaseYgoPersistence) serveDatabaseRowTrashChange(event *core.Reque
 	// A change sent as its page goes may go as the row is held (asHeld): it
 	// had no time to read the row's revision first.
 	rowID, input, err := bindDatabaseRowActionAsHeld(event)
-	if err != nil || input.TargetDataSourceID != "" || input.Preview || len(input.AcceptDroppedPropertyIDs) > 0 || input.Position != "" {
+	if err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the trash details.")
+	}
+	if refused, err := refuseDatabaseRowActionUnread(event, "trash", input); refused {
+		return err
 	}
 	fromSource, err := trashedSourceRow(event.App, user.Id, rowID)
 	var response databaseRowPageActionResponse
@@ -174,8 +177,11 @@ func deleteDatabaseRowPagePermanently(event *core.RequestEvent) error {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	rowID, input, err := bindDatabaseRowPageAction(event)
-	if err != nil || input.TargetDataSourceID != "" || input.Preview || len(input.AcceptDroppedPropertyIDs) > 0 || input.Position != "" {
+	if err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the permanent deletion details.")
+	}
+	if refused, err := refuseDatabaseRowActionUnread(event, "delete-permanently", input); refused {
+		return err
 	}
 	if err := rehearseBeforeAsking(event, func(txApp core.App) error {
 		_, err := deleteDatabaseRowPageForever(txApp, user.Id, rowID, input)

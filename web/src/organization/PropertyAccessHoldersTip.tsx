@@ -8,15 +8,14 @@ import styles from "./PropertyAccessHoldersTip.module.css";
 
 /**
  * The fixed first exception's icon and name, naming in a dark tip over them
- * who has full access to the database, as Notion's (read 2026-11-19 in Chrome
- * at 1440, dpr 2, a private database and a teamspace's, two states each): the
- * rule's sentence, 6 under it a row each — a person's 18px face, else an
+ * who has full access to the database, a private one's and a teamspace's
+ * alike: the rule's sentence, 6 under it a row each — a person's 18px face, else an
  * 18px group of people in grey — 6 before the name, 12/16.8, rows 4 apart; a
  * person's name in the tip's own white, the others' in its grey. It is 300
  * wide and starts at the icon, 6 over it, while the pointer rests on the icon
  * or the name and not on the rest of the row. Who they are comes with the
  * rule read (database_property_access_holders.go); past those it names, the
- * last row counts the rest — Leafen's own (Notion's long list not seen).
+ * last row counts the rest.
  */
 export function PropertyAccessHoldersTip({ fullAccess, className, children }: {
   fullAccess: PropertyAccessRule["fullAccess"]; className?: string; children: ReactNode;

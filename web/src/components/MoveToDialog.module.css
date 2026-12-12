@@ -15,8 +15,8 @@
   background: transparent;
 }
 
-/* "옮기기" is a popover under what opened it, as Notion's (seen 2026-09-30),
-   453px tall however few places it lists (2026-10-31); another workspace's
+/* "옮기기" is a popover under what opened it,
+   453px tall however few places it lists; another workspace's
    list keeps that room under the note, which makes it taller. */
 .dialog {
   position: relative;
@@ -33,20 +33,19 @@
 }
 
 /* With no workspace to choose at its foot — a block's, or a just-made page's
-   "추가 대상" — it is that much shorter, 420px, as Notion's (seen 2026-11-13:
-   both 330×420, a page's "옮기기" 453 with the workspace under its list). */
+   "추가 대상" — it is that much shorter, 420px. */
 .dialog[data-workspace-foot="none"] {
   height: min(420px, calc(100vh - 24px));
   max-height: min(420px, calc(100vh - 24px));
 }
 
-/* A search's list is as long as what it found, as Notion's (seen 2026-11-05). */
+/* A search's list is as long as what it found. */
 .dialog[data-searching="true"] {
   height: auto;
 }
 
 /* A filled 28px field 12px in, its magnifier 6px in and the words 6px after,
-   ringed blue while typed in, as Notion's (seen 2026-11-07). */
+   ringed blue while typed in. */
 .searchRow {
   display: flex;
   align-items: center;
@@ -75,10 +74,10 @@
   font-size: 14px;
 }
 
-/* Another workspace's list opens under Notion's note that the page is
-   copied there, not moved (seen 2026-10-31): a faint gray box 12px in and
+/* Another workspace's list opens under a note that the page is
+   copied there, not moved: a faint gray box 12px in and
    14px under the search, its orange triangle at the start of the words.
-   Notion's "자세히 알아보기" to its help is left out. */
+   There is no "자세히 알아보기" to a help page. */
 /* The note is two lines at 330px: 12px over it and 56px of box. */
 .dialog[data-copying="true"] {
   height: min(521px, calc(100vh - 24px));
@@ -112,8 +111,7 @@
 }
 /* Rows past the list's edge fade out at that edge (useMoveListEdges, styles.css [data-edge-fade]). */
 
-/* Notion's picker of where to put something ("페이지에 추가", seen
-   2026-11-06 at 1280): 320px wide and as tall as what it lists up to 360px,
+/* The picker of where to put something ("페이지에 추가"): 320px wide and as tall as what it lists up to 360px,
    its search 12px in, 28px, with no magnifier, "추천" in the lighter gray,
    rows 4px in, and under them a fixed "새 개인 페이지" past a line. */
 .dialog[data-place="true"] {
@@ -183,7 +181,7 @@
 
 /* "추천" and "팀스페이스" over the places before a search, "팀스페이스" and
    "페이지" over what it found; before a search one group's heading comes right
-   under the other's last row (seen 2026-11-13: 34px, as the first's). */
+   under the other's last row. */
 .groupHeading {
   padding: 12px 14px 4px;
   color: var(--text-secondary);
@@ -195,8 +193,8 @@
 /* A teamspace's mark as the sidebar's (TeamspaceGlyph). */
 .teamspaceGlyph { composes: glyph from "./teamspace/TeamspaceGlyph.module.css"; }
 
-/* A destination's row as Notion's (seen 2026-10-17): 28px, its mark in 22px,
-   the name 4px after in 14px regular. */
+/* A destination's row: 28px, its mark in 22px, the name 4px after in 14px
+   regular. */
 .result {
   display: flex;
   align-items: center;
@@ -216,7 +214,7 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* A row that can't be chosen greys its title alone, its mark and where it is as they were, as Notion's (seen 2026-11-10),
+/* A row that can't be chosen greys its title alone, its mark and where it is as they were
    rather than fading whole as a menu's disabled item. */
 .result:disabled,
 .result[data-disabled="true"] {
@@ -281,7 +279,7 @@
   margin-inline-start: auto;
   color: var(--text-tertiary);
 }
-/* After the private pages' name, 4px on (seen 2026-10-31). */
+/* After the private pages' name, 4px on. */
 .privateLock {
   margin-inline-start: 4px;
   vertical-align: -3px;
@@ -289,8 +287,7 @@
 }
 
 /* A search that finds nothing: "결과 없음" in a row's place, 4px in and
-   10px under the search field, its words 8px in, as Notion's (seen
-   2026-11-13: 322×28 at 4,50, 14px in the secondary gray). */
+   10px under the search field, its words 8px in. */
 .empty {
   display: flex;
   align-items: center;
@@ -305,8 +302,8 @@
   margin: -2px 0 0;
 }
 
-/* Only a phone's window takes it across, as Notion's keeps its 330px
-   popover beside a 751px window's pointer (seen 2026-10-07). */
+/* Only a phone's window takes it across: a 751px window keeps the 330px
+   popover beside its pointer. */
 :global([data-phone="true"]) .dialog,
 :global([data-phone="true"]) .dialog[data-copying="true"] {
   height: auto;
@@ -315,7 +312,7 @@
   margin-top: 20px;
 }
 
-/* The suggestions open into the pages under them, as Notion's: a toggle
+/* The suggestions open into the pages under them: a toggle
    before each place, each level 14px in. */
 .treeRow {
   display: flex;
@@ -326,8 +323,7 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* A row is one band across the picker, its toggle in it, with no rounding,
-   as Notion's (seen 2026-11-07). */
+/* A row is one band across the picker, its toggle in it, with no rounding. */
 .dialog:not([data-place="true"]) .result {
   padding: 4px 14px;
   border-radius: 0;
@@ -346,7 +342,7 @@
   background: transparent;
 }
 /* What a search finds stays 4px in, rounded and 1px apart under "페이지"
-   18px below the field and 8px in, its title 36px in (seen 2026-11-07). */
+   18px below the field and 8px in, its title 36px in. */
 .dialog:not([data-place="true"])[data-searching="true"] .results {
   display: flex;
   flex-direction: column;
@@ -362,8 +358,7 @@
   padding: 6px 8px 8px;
   line-height: var(--menu-label-line-height);
 }
-/* A later group's heading 14px under the last row found, as Notion's "페이지"
-   under "팀스페이스" (seen 2026-11-13). */
+/* A later group's heading 14px under the last row found. */
 .dialog:not([data-place="true"])[data-searching="true"] .result + .groupHeading {
   margin-top: 7px;
 }
@@ -375,8 +370,7 @@
 .dialog:not([data-place="true"])[data-searching="true"] .icon {
   width: 20px;
 }
-/* A found row is a page's row as every Notion page picker draws it (seen
-   2026-11-19 at dpr 2, "옮기기" and the "/페이지 링크" picker alike): its
+/* A found row is a page's row as every page picker draws it: its
    title and the line under it — its place, or why it can't be chosen — each
    a 16.8px line, 2px apart, in a 45px row's middle (title 4.7 down, place
    23.5), its icon at the top 1px down (`data-placed`); alone, one line in
@@ -416,7 +410,7 @@ span.treeToggle:hover {
 .treeToggle[data-expanded="true"] svg {
   transform: rotate(90deg);
 }
-/* 27px: one 21px line of 14px words and 6px under it (seen 2026-11-10). */
+/* 27px: one 21px line of 14px words and 6px under it. */
 .treeEmpty {
   padding-top: 0;
   padding-bottom: 6px;
@@ -425,7 +419,7 @@ span.treeToggle:hover {
   line-height: 21px;
 }
 
-/* A search's "더 불러오기" (MoveLoadMoreRow), as Notion's (seen 2026-11-19 at 1440, dark): 28px, its
+/* A search's "더 불러오기" (MoveLoadMoreRow): 28px, its
    16px arrow 4px in and its 14px words 8px after it, both in the faint grey, 4px under the last answer
    and over the list's foot — not a found row's columns (after the searching rows' rules, which it overrides). */
 .dialog .results > .result.loadMore {

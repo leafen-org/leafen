@@ -20,9 +20,7 @@ import (
 // (page_history_restore_later.go); with them, a linked database it brings
 // back, none of whose own views is left, takes the views it had then, its
 // tabs with their filters and sorts. Without them it came back reading that
-// its database couldn't be used. Notion's restore brings it back as an empty
-// table cut off from its data source (seen 2026-11-25 twice), a broken
-// result Leafen doesn't follow (DIV).
+// its database couldn't be used.
 //
 // A restored version writes the page's blocks itself, not through the
 // content graph, so it settles their databases' rows as the graph does

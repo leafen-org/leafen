@@ -93,7 +93,7 @@ func selectedNotificationReadCandidates(
 	candidates := []storedNotificationReadCandidate{}
 	err = app.DB().NewQuery(`
 		SELECT [[id]],[[page_id]],[[target]],[[occurred_at]] FROM {{leafen_notifications}}
-		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId}
+		WHERE +[[workspace_id]]={:workspaceId} AND +[[user_id]]={:userId}
 			AND [[read_at]]=0 AND [[archived_at]]=0 AND ` + notificationShownSQL("") + `
 			AND ` + notificationIDListSQL("ids") + `
 		ORDER BY [[id]]
@@ -129,8 +129,8 @@ func markVisibleNotificationCandidatesRead(
 	params["ids"] = notificationIDList(ids)
 	result, err := app.DB().NewQuery(`
 		UPDATE {{leafen_notifications}}
-		SET [[read_at]]={:readAt},[[updated_at]]={:readAt}
-		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId}
+		SET [[read_at]]={:readAt},[[updated_at]]={:readAt},[[read_on_open]]=0
+		WHERE +[[workspace_id]]={:workspaceId} AND +[[user_id]]={:userId}
 			AND [[read_at]]=0 AND [[archived_at]]=0 AND ` + notificationShownSQL("") + `
 			AND ` + notificationIDListSQL("ids") + `
 	`).Bind(params).Execute()

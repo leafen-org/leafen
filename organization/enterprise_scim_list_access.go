@@ -12,7 +12,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 	"github.com/elimity-com/scim"
 	scimErrors "github.com/elimity-com/scim/errors"
 	scimFilter "github.com/elimity-com/scim/filter"
@@ -29,31 +28,36 @@ type scimListAccessWindow struct {
 type storedSCIMListUser struct {
 	ID          string `db:"id"`
 	UserID      string `db:"user_id"`
-	Status      string `db:"status"`
+	Active      int    `db:"active"`
 	ExternalID  string `db:"external_id"`
-	Created     string `db:"created"`
-	Updated     string `db:"updated"`
+	CreatedAt   int64  `db:"created_at"`
+	UpdatedAt   int64  `db:"updated_at"`
 	Email       string `db:"email"`
 	DisplayName string `db:"display_name"`
 }
 
+// storedSCIMListUserColumns read a person with their account.
+const storedSCIMListUserColumns = `[[person]].[[id]], [[person]].[[user_id]], [[person]].[[active]],
+	[[person]].[[external_id]], [[person]].[[created_at]], [[person]].[[updated_at]],
+	[[user]].[[email]], [[user]].[[name]] AS [[display_name]]`
+
 type storedSCIMListGroupMember struct {
-	GroupID              string `db:"group_id"`
-	OrganizationMemberID string `db:"organization_member_id"`
+	GroupID  string `db:"group_id"`
+	PersonID string `db:"person_id"`
 }
 
 func loadSCIMListAccessWindow(
 	app core.App,
-	organizationID, resourceType, filterKey, filterValue string,
+	connectionID, resourceType, filterKey, filterValue string,
 	params scim.ListRequestParams,
 ) (scimListAccessWindow, error) {
 	window := scimListAccessWindow{}
 	err := app.DB().NewQuery(`
 		SELECT [[list_id]], [[total]] FROM {{leafen_scim_list_access_state}}
-		WHERE [[organization_id]] = {:organizationId} AND [[resource_type]] = {:resourceType}
+		WHERE [[connection_id]] = {:connectionId} AND [[resource_type]] = {:resourceType}
 			AND [[filter_key]] = {:filterKey} AND [[filter_value]] = {:filterValue}
 	`).Bind(dbx.Params{
-		"organizationId": organizationID, "resourceType": resourceType,
+		"connectionId": connectionID, "resourceType": resourceType,
 		"filterKey": filterKey, "filterValue": filterValue,
 	}).Row(&window.ListID, &window.Total)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -121,39 +125,35 @@ func loadSCIMListAccessWindow(
 
 func loadSCIMUserList(
 	app core.App,
-	organizationID string,
+	connectionID string,
 	params scim.ListRequestParams,
 ) (scim.Page, error) {
 	var page scim.Page
 	err := app.RunInTransaction(func(txApp core.App) error {
 		var err error
-		page, err = loadSCIMUserListSnapshot(txApp, organizationID, params)
+		page, err = loadSCIMUserListSnapshot(txApp, connectionID, params)
 		return err
 	})
 	return page, err
 }
 
-func loadSCIMUserListSnapshot(app core.App, organizationID string, params scim.ListRequestParams) (scim.Page, error) {
+func loadSCIMUserListSnapshot(app core.App, connectionID string, params scim.ListRequestParams) (scim.Page, error) {
 	window, err := loadSCIMListAccessWindow(
-		app, organizationID, leafen.SCIMListAccessResourceTypeUser, leafen.SCIMListAccessAllFilterKey, "", params,
+		app, connectionID, leafen.SCIMListAccessResourceTypeUser, leafen.SCIMListAccessAllFilterKey, "", params,
 	)
 	if err != nil || window.Anchor == "" {
 		return scim.Page{TotalResults: window.Total, Resources: []scim.Resource{}}, err
 	}
 	rows := []storedSCIMListUser{}
 	err = app.DB().NewQuery(`
-		SELECT [[membership]].[[id]], [[membership]].[[user]] AS [[user_id]],
-			[[membership]].[[status]], [[membership]].[[scim_external_id]] AS [[external_id]],
-			[[membership]].[[created]], [[membership]].[[updated]],
-			[[user]].[[email]], [[user]].[[name]] AS [[display_name]]
+		SELECT ` + storedSCIMListUserColumns + `
 		FROM (
 			SELECT [[resource_id]] FROM {{leafen_scim_list_access_entries}}
 			WHERE [[list_id]] = {:listId} AND [[resource_id]] >= {:anchor}
 			ORDER BY [[resource_id]] LIMIT {:limit}
 		) [[selected]]
-		JOIN {{leafen_organization_memberships}} [[membership]]
-			ON [[membership]].[[id]] = [[selected]].[[resource_id]]
-		JOIN {{users}} [[user]] ON [[user]].[[id]] = [[membership]].[[user]]
+		JOIN {{leafen_sso_people}} [[person]] ON [[person]].[[id]] = [[selected]].[[resource_id]]
+		JOIN {{users}} [[user]] ON [[user]].[[id]] = [[person]].[[user_id]]
 		ORDER BY [[selected]].[[resource_id]]
 	`).Bind(dbx.Params{
 		"listId": window.ListID, "anchor": window.Anchor, "limit": params.Count,
@@ -161,7 +161,7 @@ func loadSCIMUserListSnapshot(app core.App, organizationID string, params scim.L
 	if err != nil {
 		return scim.Page{}, err
 	}
-	addresses, err := loadSCIMUserEmails(app, organizationID, rows)
+	addresses, err := loadSCIMUserEmails(app, connectionID, rows)
 	if err != nil {
 		return scim.Page{}, err
 	}
@@ -177,15 +177,7 @@ func loadSCIMUserListSnapshot(app core.App, organizationID string, params scim.L
 }
 
 func scimUserResource(row storedSCIMListUser, addresses []string) (scim.Resource, error) {
-	created, err := types.ParseDateTime(row.Created)
-	if err != nil {
-		return scim.Resource{}, err
-	}
-	updated, err := types.ParseDateTime(row.Updated)
-	if err != nil {
-		return scim.Resource{}, err
-	}
-	createdAt, updatedAt := created.Time(), updated.Time()
+	createdAt, updatedAt := time.UnixMilli(row.CreatedAt).UTC(), time.UnixMilli(row.UpdatedAt).UTC()
 	emails := []interface{}{}
 	for _, email := range addresses {
 		emails = append(emails, map[string]interface{}{"value": email, "type": "work", "primary": email == row.Email})
@@ -194,12 +186,12 @@ func scimUserResource(row storedSCIMListUser, addresses []string) (scim.Resource
 		ID: row.ID,
 		Attributes: scim.ResourceAttributes{
 			"userName": row.Email, "displayName": row.DisplayName,
-			"active": row.Status == leafen.OrganizationMemberStatusActive,
+			"active": row.Active == 1,
 			"emails": emails,
 		},
 		Meta: scim.Meta{
 			Created: &createdAt, LastModified: &updatedAt,
-			Version: fmt.Sprintf("W/\"%s\"", row.Updated),
+			Version: fmt.Sprintf("W/\"%d\"", row.UpdatedAt),
 		},
 	}
 	if row.ExternalID != "" {
@@ -210,7 +202,7 @@ func scimUserResource(row storedSCIMListUser, addresses []string) (scim.Resource
 
 func loadSCIMGroupList(
 	app core.App,
-	organizationID string,
+	connectionID string,
 	params scim.ListRequestParams,
 ) (scim.Page, error) {
 	filterKey, filterValue, pointColumn, pointValue, err := scimGroupListFilter(params.FilterValidator)
@@ -218,17 +210,17 @@ func loadSCIMGroupList(
 		return scim.Page{}, err
 	}
 	if pointColumn != "" {
-		return loadSCIMGroupPoint(app, organizationID, pointColumn, pointValue, params)
+		return loadSCIMGroupPoint(app, connectionID, pointColumn, pointValue, params)
 	}
 	window, err := loadSCIMListAccessWindow(
-		app, organizationID, leafen.SCIMListAccessResourceTypeGroup, filterKey, filterValue, params,
+		app, connectionID, leafen.SCIMListAccessResourceTypeGroup, filterKey, filterValue, params,
 	)
 	if err != nil || window.Anchor == "" {
 		return scim.Page{TotalResults: window.Total, Resources: []scim.Resource{}}, err
 	}
 	rows := []storedSCIMGroup{}
 	err = app.DB().NewQuery(`
-		SELECT [[group]].[[id]], [[group]].[[organization_id]], [[group]].[[display_name]],
+		SELECT [[group]].[[id]], [[group]].[[connection_id]], [[group]].[[display_name]],
 			[[group]].[[normalized_name]], [[group]].[[external_id]],
 			[[group]].[[active_generation]], [[group]].[[current_payload_hash]],
 			[[group]].[[deleted_at]], [[group]].[[created_at]], [[group]].[[updated_at]]
@@ -237,7 +229,7 @@ func loadSCIMGroupList(
 			WHERE [[list_id]] = {:listId} AND [[resource_id]] >= {:anchor}
 			ORDER BY [[resource_id]] LIMIT {:limit}
 		) [[selected]]
-		JOIN {{leafen_scim_groups}} [[group]] ON [[group]].[[id]] = [[selected]].[[resource_id]]
+		JOIN {{leafen_company_groups}} [[group]] ON [[group]].[[id]] = [[selected]].[[resource_id]]
 		ORDER BY [[selected]].[[resource_id]]
 	`).Bind(dbx.Params{
 		"listId": window.ListID, "anchor": window.Anchor, "limit": params.Count,
@@ -277,21 +269,21 @@ func scimGroupListFilter(
 
 func loadSCIMGroupPoint(
 	app core.App,
-	organizationID, column, value string,
+	connectionID, column, value string,
 	params scim.ListRequestParams,
 ) (scim.Page, error) {
 	if column != "id" && column != "normalized_name" {
 		return scim.Page{}, scimRefusal(scimErrors.ScimErrorInvalidFilter, "The filter takes id or displayName here.")
 	}
 	row := storedSCIMGroup{}
-	query := `SELECT [[id]], [[organization_id]], [[display_name]], [[normalized_name]],
+	query := `SELECT [[id]], [[connection_id]], [[display_name]], [[normalized_name]],
 		[[external_id]], [[active_generation]], [[current_payload_hash]],
 		[[deleted_at]], [[created_at]], [[updated_at]]
-		FROM {{leafen_scim_groups}}
-		WHERE [[organization_id]] = {:organizationId} AND [[deleted_at]] = 0 AND [[` + column + `]] = {:value}
+		FROM {{leafen_company_groups}}
+		WHERE [[connection_id]] = {:connectionId} AND [[source]] = 'scim' AND [[deleted_at]] = 0 AND [[` + column + `]] = {:value}
 		LIMIT 1`
 	err := app.DB().NewQuery(query).Bind(dbx.Params{
-		"organizationId": organizationID, "value": value,
+		"connectionId": connectionID, "value": value,
 	}).One(&row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return scim.Page{Resources: []scim.Resource{}}, nil
@@ -318,24 +310,26 @@ func scimGroupResources(app core.App, groups []storedSCIMGroup) ([]scim.Resource
 	}
 	rows := []storedSCIMListGroupMember{}
 	if err := app.DB().NewQuery(`
-		SELECT [[member]].[[group_id]], [[member]].[[organization_member_id]]
-		FROM {{leafen_scim_group_members}} [[member]]
-		JOIN {{leafen_scim_groups}} [[group]]
+		SELECT [[member]].[[group_id]], [[person]].[[id]] AS [[person_id]]
+		FROM {{leafen_company_group_members}} [[member]]
+		JOIN {{leafen_company_groups}} [[group]]
 			ON [[group]].[[id]] = [[member]].[[group_id]]
 			AND [[group]].[[active_generation]] = [[member]].[[generation]]
+		JOIN {{leafen_sso_people}} [[person]]
+			ON [[person]].[[connection_id]] = [[group]].[[connection_id]] AND [[person]].[[user_id]] = [[member]].[[user_id]]
 		WHERE [[member]].[[group_id]] IN (` + strings.Join(placeholders, ", ") + `)
 	`).Bind(params).All(&rows); err != nil {
 		return nil, err
 	}
 	sort.Slice(rows, func(left, right int) bool {
 		if rows[left].GroupID == rows[right].GroupID {
-			return rows[left].OrganizationMemberID < rows[right].OrganizationMemberID
+			return rows[left].PersonID < rows[right].PersonID
 		}
 		return rows[left].GroupID < rows[right].GroupID
 	})
 	members := make(map[string][]string, len(groups))
 	for _, row := range rows {
-		members[row.GroupID] = append(members[row.GroupID], row.OrganizationMemberID)
+		members[row.GroupID] = append(members[row.GroupID], row.PersonID)
 	}
 	resources := make([]scim.Resource, 0, len(groups))
 	for _, group := range groups {

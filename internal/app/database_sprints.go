@@ -13,7 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A task database can run sprints as Notion's do: turning them on creates,
+// A task database can run sprints: turning them on creates,
 // beside the task database, a Sprints database (sprint name, status, dates
 // and its tasks) and a Sprint board page whose linked view of the tasks has
 // Current sprint, Sprint planning and Backlog tabs, and a Sprint relation on
@@ -76,6 +76,10 @@ type databaseSprintViews struct {
 	Backlog  string `json:"backlog"`
 	All      string `json:"all"`
 	Timeline string `json:"timeline"`
+	// Managed are the views the sprints are managed in beside the Sprint
+	// board's current sprint view, each showing the current sprint with its
+	// "스프린트 완료" as that one keeps doing (manageDatabaseSprintsInView).
+	Managed []string `json:"managed,omitempty"`
 }
 
 func (sprints storedDatabaseSprints) views() databaseSprintViews {
@@ -248,6 +252,7 @@ func readDatabaseSprintState(app core.App, readerID, dataSourceID string) (datab
 		SprintsPageID: stored.SprintsPageID, BoardPageID: stored.BoardPageID,
 		SprintsDataSourceID:  stored.SprintsDataSourceID,
 		TaskSprintPropertyID: stored.TaskSprintPropertyID, CurrentViewID: views.Current,
+		ManagedViewIDs: append([]string{}, views.Managed...),
 		PlanningViewID: views.Planning, BacklogViewID: views.Backlog, Sprints: summaries,
 	}
 	if stored.Automatic && stored.NextRolloverAt > 0 {

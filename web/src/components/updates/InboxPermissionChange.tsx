@@ -4,8 +4,7 @@ import styles from "./InboxPermissionChange.module.css";
 
 /**
  * Under a line telling the reader a share of theirs changed: their name and
- * the role, as Notion's inbox shows it (seen 2026-11-16 in the second
- * account's inbox of the free test workspace, Korean and dark): a share
+ * the role: a share
  * given them on the added band, the role blue ("june lee / 전체 허용", twice);
  * a role changed either way as "〈old〉 → 〈new〉" in the default color
  * ("읽기 허용 → 전체 허용", "전체 허용 → 댓글 허용"); a share taken away, the
@@ -31,8 +30,7 @@ export function InboxPermissionChange({ reader, from, to }: { reader: string; fr
 
 /**
  * The shares one line changed, each under the one before with only the gaps
- * their boxes keep (InboxPermissionChange.module.css), as Notion's updates
- * stack them — whatever gap the line puts between its own parts.
+ * their boxes keep (InboxPermissionChange.module.css) — whatever gap the line puts between its own parts.
  */
 export function InboxPermissionChanges({ changes }: { changes: readonly { reader: string; from: string; to: string }[] }) {
   return (

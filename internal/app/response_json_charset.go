@@ -14,7 +14,7 @@ import (
 // Leafen's JSON answers say they are UTF-8: Content-Type: application/json;
 // charset=utf-8. JSON is UTF-8 whatever its header says (RFC 8259), and
 // browsers, MCP clients (the MCP SDK reads the media type alone) and the
-// Notion SDK read it so (its own API said the charset already); but Windows PowerShell
+// Notion SDK read it so; but Windows PowerShell
 // 5.1's Invoke-RestMethod reads an answer whose type names no charset as
 // ISO-8859-1, so a workspace named “June’s 스튜디오” came out as "âJuneâs
 // ì¤íëì¤" in the connection text's own lines and in every call an agent

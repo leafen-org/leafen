@@ -11,8 +11,8 @@ import type { PastedBlock } from "./markdownPasteTypes";
 // whole paste, and only its first line stayed (2026-12-02: a quote, a heading
 // and two columns with a picture). Each such file block pastes empty, as a
 // pasted file's block does, and takes this workspace's own copy of the file
-// as an upload ends (page_file_bring.go, mediaBlockUpload.ts), as Notion's
-// paste into another workspace keeps its pictures and their captions.
+// as an upload ends (page_file_bring.go, mediaBlockUpload.ts), so a paste
+// into another workspace keeps its pictures and their captions.
 
 /** The file a pasted block named in the workspace it was copied in. */
 export type BroughtFile = { fileId: string; workspaceId: string; name: string; requestId: string };

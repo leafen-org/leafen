@@ -12,9 +12,9 @@ import (
 )
 
 // The people a workspace's members see named across the app — in person
-// properties, mentions, bylines and "by" lines — as Notion names them: the
-// workspace's owner and members with their names and pictures, and whether
-// an organization suspended them (whose picture Notion crosses out). Any
+// properties, mentions, bylines and "by" lines: the workspace's owner and
+// members with their names and pictures, and whether an organization
+// suspended them (whose picture is crossed out). Any
 // member reads it; the owner's member directory with emails and roles stays
 // the settings' (workspace_member_directory.go). A guest, who reads only the
 // pages shared with them, asks for the people those pages show by their IDs

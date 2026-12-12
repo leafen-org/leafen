@@ -4,15 +4,14 @@ import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
 import { CheckboxIcon, ClockIcon, GridIcon, Plus } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import styles from "./DatabaseTaskConvertDialog.module.css";
+import { GuideTextLink } from "@/components/GuideHelp";
 import { initialTaskRole, missingTaskRoles, NEW_TASK_PROPERTY, taskRoleCandidates, type TaskDatabaseChoice, type TaskRole } from "./taskConversionChange";
 
-// A few tasks of Leafen's own for the picture at the left (the same idea as
-// Notion's, in Leafen's words).
-// Notion's example tasks (seen 2026-11-07): an emoji each, a status, a
-// project cut short and a green or orange mark.
+// A few tasks of Leafen's own for the picture at the left: an emoji each, a
+// status, a project cut short and a green or orange mark.
 const SAMPLE = [
   ["📅", "sampleTask1", "sampleBlocked", "green"], ["📚", "sampleTask2", "sampleInProgress", "orange"],
   ["🎨", "sampleTask3", "sampleInProgress", "orange"], ["🛫", "sampleTask4", "sampleNotStarted", "green"],
@@ -20,13 +19,12 @@ const SAMPLE = [
 ] as const;
 
 /**
- * "작업 데이터베이스로 전환" as Notion's (seen 2026-11-02): a 768×450 window
- * in the middle, rounded 12, 32px in — at the left what a task database is
- * for, at the right a line saying a task database needs those three
- * properties over the assignee, status and due date, each under a grey line
- * and picked from the database's properties (or "새로 만들기"), a select
- * chosen for the status saying it becomes one (a checkbox stays one); a blue "작업 데이터베이스로
- * 전환" under them. Its help link is left out.
+ * "작업 데이터베이스로 전환": a 768×450 window in the middle, rounded 12, 32px in — at the left
+ * what a task database is for, at the right a line saying a task database needs those
+ * three properties over the assignee, status and due date, each under a grey line and
+ * picked from the database's properties (or "새로 만들기"), a select chosen for the status
+ * saying it becomes one (a checkbox stays one); a blue "작업 데이터베이스로 전환" under them. Its
+ * help link is left out.
  */
 export function DatabaseTaskConvertDialog({ properties, busy, onConvert, onClose }: {
   properties: readonly GraphProperty[];
@@ -39,14 +37,14 @@ export function DatabaseTaskConvertDialog({ properties, busy, onConvert, onClose
   const dialogRef = useRef<HTMLDivElement>(null);
   const { zIndex } = useOverlayLayer(true, { kind: "alertdialog", ref: dialogRef, onEscape: () => { if (!busy) onClose(); } });
   // Each starts on the database's one property that can be it, on "새로 만들기"
-  // where none can, and waits to be chosen among more, whatever their names
-  // (Notion's, seen 2026-11-03); none is ever a choice (taskConversionChange).
+  // where none can, and waits to be chosen among more, whatever their names;
+  // none is ever a choice (taskConversionChange).
   const { assigneeId: people, statusId: statuses, dueId: dates } = taskRoleCandidates(properties);
   const [assigneeId, setAssigneeId] = useState(() => initialTaskRole(people));
   const [statusId, setStatusId] = useState(() => initialTaskRole(statuses));
   const [dueId, setDueId] = useState(() => initialTaskRole(dates));
-  // Pressed with one not chosen, those say so in red until chosen; one with no
-  // property of its kind is "새로 만들기", dimmed, and doesn't open (Notion's, seen 2026-11-18).
+  // Pressed with one not chosen, those say so in red until chosen; one with no property of
+  // its kind is "새로 만들기", dimmed, and doesn't open.
   const [missing, setMissing] = useState<readonly TaskRole[]>([]);
   const chosenStatus = statuses.find(({ id }) => id === statusId);
   const options = (list: readonly GraphProperty[]) => [
@@ -59,7 +57,7 @@ export function DatabaseTaskConvertDialog({ properties, busy, onConvert, onClose
       <div className={styles.field} data-task-convert-field={key} data-required={required || undefined}>
         <span className={styles.lead}>{lead}</span>
         <span className={styles.pickerPlace}>
-          <NotionSelect ariaLabel={lead} value={value} options={options(list)} placeholder={t("pickPlaceholder")}
+          <MenuSelect ariaLabel={lead} value={value} options={options(list)} placeholder={t("pickPlaceholder")}
             buttonClassName={styles.picker} disabled={busy || !list.length} onChange={set} />
           {required ? <span className={styles.required}>{t("requiredProperty")}</span> : null}
         </span>
@@ -105,6 +103,7 @@ export function DatabaseTaskConvertDialog({ properties, busy, onConvert, onClose
           <button type="button" className={styles.convert} disabled={busy} data-task-convert onClick={convert}>
             {t("convertToTaskDatabase")}
           </button>
+          <GuideTextLink place="tasks" className={styles.learn} />
         </div>
       </div>
     </div>,

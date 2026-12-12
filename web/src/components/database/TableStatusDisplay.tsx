@@ -7,10 +7,9 @@ import { statusAfterCheckboxClick, statusCheckboxState } from "./propertyStatusP
 import styles from "./databaseSheet";
 
 /**
- * A status column's cell shown as a checkbox (Notion's "다음과 같이 표시:
- * 체크박스", seen 2026-10-11), and a page's value so (rowPageStatusDisplay.ts):
- * checked when finished, a dash while in progress; a click finishes it, or
- * sets it back.
+ * A status column's cell shown as a checkbox, and a page's value so
+ * (rowPageStatusDisplay.ts): checked when finished, a dash while in
+ * progress; a click finishes it, or sets it back.
  */
 export function TableStatusCheckbox({ property, value, readOnly, label, onChange }: {
   property: Pick<GraphProperty, "config"> | { config?: unknown };
@@ -31,16 +30,16 @@ export function TableStatusCheckbox({ property, value, readOnly, label, onChange
 }
 
 /**
- * A "다음과 같이 표시" choice's mark, as Notion's in a column's menu, a
- * property's settings and the phone's sheet alike (seen 2026-11-16): "체크박스"
- * an outlined box with a ✓, not its type's filled one; "선택" a lighter ring
- * than its type's (SelectChoiceIcon).
+ * A "다음과 같이 표시" choice's mark, in a column's menu, a property's
+ * settings and the phone's sheet alike: "체크박스" an outlined box with a ✓,
+ * not its type's filled one; "선택" a lighter ring than its type's
+ * (SelectChoiceIcon).
  */
 export function StatusShowAsIcon({ choice, size }: { choice: "checkbox" | "select"; size: LeafenIconSize }) {
   return choice === "checkbox" ? <CheckSquareOutlineIcon size={size} aria-hidden="true" /> : <SelectChoiceIcon size={size} aria-hidden="true" />;
 }
 
-/** "다음과 같이 표시:" under its row in a status column's menu: "체크박스" or "선택", each with its mark (StatusShowAsIcon), as Notion's (seen 2026-11-02). */
+/** "다음과 같이 표시:" under its row in a status column's menu: "체크박스" or "선택", each with its mark (StatusShowAsIcon). */
 export function TableStatusDisplayMenu({ label, focusOnOpen, checkbox, choices, onPick }: {
   label: string; focusOnOpen: boolean; checkbox: boolean; choices: { checkbox: string; select: string }; onPick(checkbox: boolean): void;
 }) {

@@ -20,13 +20,12 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * "새 그룹 생성", as Notion's (seen 2026-10-12; its measures 2026-11-08; its
- * "아이콘 및 이름" 2026-11-11): a group icon over the title and a line on what
+ * "새 그룹 생성": a group icon over the title and a line on what
  * groups do, the group's icon — an emoji picked from the box before the name,
  * the people mark until one is — and name,
  * its members picked from the workspace's ("아직 멤버 없음" until one is), a
  * full-width "그룹 생성" that waits for a name, and "취소" under it. It opens
- * on the members field, as Notion's (seen 2026-11-11). The group made goes to
+ * on the members field. The group made goes to
  * `onCreated`, which opens its window.
  */
 export function WorkspaceGroupCreateDialog({ session, workspace, members, make, onClose, onCreated }: {
@@ -92,7 +91,7 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, make, 
             <span className={groupStyles.iconSlot}>
               <button type="button" className={groupStyles.nameIcon} aria-label={t("groupIconChange")} disabled={busy}
                 onClick={() => setIconPicking(true)} data-group-create-icon>
-                {/* Notion's box holds its two people at 24px, a picked emoji at 20 (seen 2026-11-13). */}
+                {/* The box holds its two people at 24px, a picked emoji at 20. */}
                 <WorkspaceGroupIcon icon={icon} size={icon ? 20 : 24} />
               </button>
               {iconPicking ? (
@@ -141,8 +140,8 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, make, 
               {choices.map((member) => (
                 <li key={member.userId} role="option" aria-selected="false">
                   <button type="button" onClick={() => {
-                    // Picked by pointer, the focus rests on no control, as
-                    // Notion's (seen 2026-11-15): not on the "그룹 생성"
+                    // Picked by pointer, the focus rests on no control:
+                    // not on the "그룹 생성"
                     // that stands where the list was, which Enter would press.
                     dialogRef.current?.focus({ preventScroll: true });
                     setPicked((current) => [...current, member.userId]); setQuery("");
@@ -155,8 +154,9 @@ export function WorkspaceGroupCreateDialog({ session, workspace, members, make, 
               ))}
             </ul>
           ) : null}
-          {error ? <p className={groupStyles.error} role="alert" {...writeUncertainMark(error)}>{error}</p> : null}
           <button type="submit" className={groupStyles.create} disabled={!name.trim() || busy}>{t("groupCreate")}</button>
+          {/* Why it wasn't made — a name another group has among them — under the button, the window left open. */}
+          {error ? <p className={groupStyles.error} role="alert" {...writeUncertainMark(error)}>{error}</p> : null}
           <button type="button" className={groupStyles.cancel} disabled={busy} onClick={onClose}>{t("common:actions.cancel")}</button>
         </form>
       </section>

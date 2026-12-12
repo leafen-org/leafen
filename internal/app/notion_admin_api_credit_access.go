@@ -1,9 +1,7 @@
 package app
 
 import (
-	"encoding/json"
 	"errors"
-	"io"
 	"net/http"
 	"strings"
 	"unicode/utf8"
@@ -268,152 +266,65 @@ func (request notionCreditAccessRequest) change(route notionCreditAccessRoute) (
 	}
 	switch route {
 	case notionCreditAccessRoutePolicies:
-		body := notionCreditAccessPolicyCreateBody{}
-		if err := decodeNotionCreditAccessBody(request.event, &body); err != nil {
+		raw := notionCreditAccessPolicyCreateBody{}
+		body, err := decodeNotionCreditAccessBody(request.event, &raw)
+		if err != nil {
 			return nil, err
 		}
-		if body.Name == nil || body.Limit == nil {
-			return nil, notionAdminInvalid(errNotionCreditAccessInvalid, "body.name and body.limit are needed.")
+		if raw.Name == nil {
+			body.RefuseField("name", "body.name is needed: 1 to 128 characters.")
 		}
-		name, limit, err := normalizeNotionCreditAccessPolicy(body.Name, body.Limit)
-		if err != nil {
+		if raw.Limit == nil {
+			body.RefuseField("limit", "body.limit is needed: its kind, `no_access`, `limited` or `unlimited`, and credits with limited.")
+		}
+		name, limit := normalizeNotionCreditAccessPolicy(body, raw.Name, raw.Limit)
+		if err := body.Refusal(errNotionCreditAccessInvalid); err != nil {
 			return nil, err
 		}
 		return createNotionCreditAccessPolicy(ctx, app, request.secret, request.identity, request.workspaceID, *name, *limit)
 	case notionCreditAccessRoutePolicy:
-		body := notionCreditAccessPolicyUpdateBody{}
-		if err := decodeNotionCreditAccessBody(request.event, &body); err != nil {
-			return nil, err
-		}
-		if body.ExpectedVersion == nil || !validNotionCreditAccessVersion(*body.ExpectedVersion) {
-			return nil, notionAdminInvalid(errNotionCreditAccessInvalid, "body.expected_version should be the policy's version: 1 to 256 characters.")
-		}
-		name, limit, err := normalizeNotionCreditAccessPolicy(body.Name, body.Limit)
+		raw := notionCreditAccessPolicyUpdateBody{}
+		body, err := decodeNotionCreditAccessBody(request.event, &raw)
 		if err != nil {
 			return nil, err
 		}
-		change := notionCreditAccessPolicyChange{ExpectedVersion: *body.ExpectedVersion, Name: name, Limit: limit}
+		if raw.ExpectedVersion == nil || !validNotionCreditAccessVersion(*raw.ExpectedVersion) {
+			body.RefuseField("expected_version", "body.expected_version should be the policy's version: 1 to 256 characters.")
+		}
+		name, limit := normalizeNotionCreditAccessPolicy(body, raw.Name, raw.Limit)
+		if err := body.Refusal(errNotionCreditAccessInvalid); err != nil {
+			return nil, err
+		}
+		change := notionCreditAccessPolicyChange{ExpectedVersion: *raw.ExpectedVersion, Name: name, Limit: limit}
 		return updateNotionCreditAccessPolicy(ctx, app, request.secret, request.identity, request.workspaceID, request.targetID, change)
 	case notionCreditAccessRoutePolicyAssignments:
-		body := notionCreditAccessAssignmentCreateBody{}
-		if err := decodeNotionCreditAccessBody(request.event, &body); err != nil {
+		raw := notionCreditAccessAssignmentCreateBody{}
+		body, err := decodeNotionCreditAccessBody(request.event, &raw)
+		if err != nil {
 			return nil, err
 		}
-		selector, err := normalizeNotionCreditAccessSelector(body.Selector)
-		if err != nil {
+		selector := normalizeNotionCreditAccessSelector(body, raw.Selector)
+		if err := body.Refusal(errNotionCreditAccessInvalid); err != nil {
 			return nil, err
 		}
 		return assignNotionCreditAccessPolicy(ctx, app, request.secret, request.identity, request.workspaceID, request.targetID, selector)
 	default:
-		body := notionCreditAccessAssignmentUpdateBody{}
-		if err := decodeNotionCreditAccessBody(request.event, &body); err != nil {
+		raw := notionCreditAccessAssignmentUpdateBody{}
+		body, err := decodeNotionCreditAccessBody(request.event, &raw)
+		if err != nil {
 			return nil, err
 		}
-		if body.PolicyID == nil {
-			return nil, notionAdminInvalid(errNotionCreditAccessInvalid, "body.policy_id is needed.")
+		policyID := ""
+		if raw.PolicyID == nil {
+			body.RefuseField("policy_id", "body.policy_id is needed.")
+		} else if policyID, err = resolveNotionCreditAccessID(notionCreditAccessPolicyIdentity, strings.TrimSpace(*raw.PolicyID)); err != nil {
+			body.Refuse("body.policy_id isn't a credit access policy ID.")
 		}
-		policyID, err := resolveNotionCreditAccessID(notionCreditAccessPolicyIdentity, strings.TrimSpace(*body.PolicyID))
-		if err != nil {
-			return nil, notionAdminInvalid(errNotionCreditAccessInvalid, "body.policy_id isn't a credit access policy ID.")
+		if err := body.Refusal(errNotionCreditAccessInvalid); err != nil {
+			return nil, err
 		}
 		return moveNotionCreditAccessAssignment(ctx, app, request.secret, request.identity, request.workspaceID, request.targetID, policyID)
 	}
-}
-
-func decodeNotionCreditAccessBody(event *core.RequestEvent, target any) error {
-	event.Request.Body = http.MaxBytesReader(event.Response, event.Request.Body, notionCreditAccessMaxBodyBytes)
-	decoder := json.NewDecoder(event.Request.Body)
-	decoder.DisallowUnknownFields()
-	if err := decoder.Decode(target); err != nil {
-		return notionAdminInvalid(errNotionCreditAccessInvalid, notionAdminValidationReason(err))
-	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		return notionAdminInvalid(errNotionCreditAccessInvalid, "The body holds more than one JSON value.")
-	}
-	return nil
-}
-
-// normalizeNotionCreditAccessPolicy reads a policy's name and limit, each
-// when given.
-func normalizeNotionCreditAccessPolicy(rawName *string, rawLimit *notionCreditAccessLimitBody) (*string, *notionCreditAccessLimit, error) {
-	if rawName != nil {
-		if runes := utf8.RuneCountInString(*rawName); runes < 1 || runes > notionCreditAccessMaxNameRunes {
-			return nil, nil, notionAdminInvalid(errNotionCreditAccessInvalid, "body.name should be 1 to 128 characters.")
-		}
-	}
-	if rawLimit == nil {
-		return rawName, nil, nil
-	}
-	limit := notionCreditAccessLimit{}
-	if rawLimit.Kind != nil {
-		limit.Kind = *rawLimit.Kind
-	}
-	switch limit.Kind {
-	case notionCreditAccessNoAccess, notionCreditAccessUnlimited:
-		if rawLimit.Credits != nil {
-			return nil, nil, notionAdminInvalid(errNotionCreditAccessInvalid, "body.limit.credits goes only with kind limited.")
-		}
-	case notionCreditAccessLimited:
-		if rawLimit.Credits == nil || *rawLimit.Credits < 1 || *rawLimit.Credits > notionCreditAccessMaxCredits {
-			return nil, nil, notionAdminInvalid(errNotionCreditAccessInvalid, "body.limit.credits should be a whole number from 1 to 100000000.")
-		}
-		credits := *rawLimit.Credits
-		limit.Credits = &credits
-	default:
-		return nil, nil, notionAdminInvalid(errNotionCreditAccessInvalid, "body.limit.kind should be `no_access`, `limited`, or `unlimited`.")
-	}
-	return rawName, &limit, nil
-}
-
-// normalizeNotionCreditAccessSelector reads an assignment's selector, its
-// user and group as internal IDs; whether they are in the workspace is
-// checked with the write.
-func normalizeNotionCreditAccessSelector(raw *notionCreditAccessSelectorBody) (notionCreditAccessSelector, error) {
-	if raw == nil || raw.Type == nil {
-		return notionCreditAccessSelector{}, notionAdminInvalid(errNotionCreditAccessInvalid, "body.selector.type is needed.")
-	}
-	selector := notionCreditAccessSelector{Type: *raw.Type}
-	// Each type takes exactly its own fields.
-	user, group, scim := raw.UserID != nil, raw.GroupID != nil, raw.Attribute != nil || raw.Value != nil
-	switch selector.Type {
-	case notionCreditAccessSelectorAll:
-		if user || group || scim {
-			return selector, notionAdminInvalid(errNotionCreditAccessInvalid, "A selector of type all_space_members takes no other field.")
-		}
-	case notionCreditAccessSelectorUser:
-		if !user || group || scim {
-			return selector, notionAdminInvalid(errNotionCreditAccessInvalid, "A selector of type user takes user_id only.")
-		}
-		userID, err := resolveNotionCompatibleUserID(strings.TrimSpace(*raw.UserID))
-		if err != nil {
-			return selector, notionAdminInvalid(errNotionCreditAccessInvalid, "body.selector.user_id isn't a user ID.")
-		}
-		selector.UserID = userID
-	case notionCreditAccessSelectorGroup:
-		if !group || user || scim {
-			return selector, notionAdminInvalid(errNotionCreditAccessInvalid, "A selector of type space_permission_group takes group_id only.")
-		}
-		groupID, err := resolveNotionCompatibleGroupID(strings.TrimSpace(*raw.GroupID))
-		if err != nil {
-			return selector, notionAdminInvalid(errNotionCreditAccessInvalid, "body.selector.group_id isn't a group ID.")
-		}
-		selector.GroupID = groupID
-	case notionCreditAccessSelectorSCIM:
-		if raw.Attribute == nil || raw.Value == nil || user || group {
-			return selector, notionAdminInvalid(errNotionCreditAccessInvalid, "A selector of type scim_attribute takes attribute and value only.")
-		}
-		if !notionCreditAccessSCIMAttributes[*raw.Attribute] {
-			return selector, notionAdminInvalid(errNotionCreditAccessInvalid, "body.selector.attribute should be `cost_center`, `department`, `division`, or `user_type`.")
-		}
-		if runes := utf8.RuneCountInString(*raw.Value); runes < 1 || runes > notionCreditAccessMaxScimValueRunes {
-			return selector, notionAdminInvalid(errNotionCreditAccessInvalid, "body.selector.value should be 1 to 1024 characters.")
-		}
-		selector.Attribute, selector.Value = *raw.Attribute, *raw.Value
-	default:
-		return selector, notionAdminInvalid(errNotionCreditAccessInvalid, "body.selector.type should be `all_space_members`, `user`, `space_permission_group`, or `scim_attribute`.")
-	}
-	return selector, nil
 }
 
 func validNotionCreditAccessVersion(version string) bool {

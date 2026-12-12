@@ -1,6 +1,5 @@
 /*
- * A synced copy whose original the reader can't open, as Notion's (seen
- * 2026-11-28 in Chrome at 1440, dpr 2, two tabs): the block's width, 32px
+ * A synced copy whose original the reader can't open: the block's width, 32px
  * in, a hairline ring and 4px corners; its parts centred one under another
  * 16px apart — a 22px crossed-out eye in the secondary text colour, the name
  * (17px, 600) with its line 8px under it (14px, secondary), and a 32px

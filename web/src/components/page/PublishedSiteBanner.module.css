@@ -1,9 +1,10 @@
-/* The bar over a page published as a site, as Notion's (seen 2026-10-02): the
+/* The bar over a page published as a site: the
    page's width under the top bar, 44px, the message and two outlined buttons
-   centered. Notion draws it in its blue's second background and its words
-   and buttons in its blue's second text (bluBacSec, bluTexSec: rgb(229, 242,
-   252) and rgb(56, 125, 201) light, rgb(35, 56, 80) dark, seen 2026-11-13);
-   a page open to anyone with its link has the same bar. */
+   centered, in a blue's second background with its words
+   and buttons in the blue's second text (rgb(229, 242,
+   252) and rgb(56, 125, 201) light, rgb(35, 56, 80) dark).
+   Its words break between words, never inside a Korean one, on a narrow
+   screen as wide (keep-all; a word longer than the line still breaks). */
 .banner {
   display: flex;
   flex: 0 0 auto;
@@ -18,6 +19,8 @@
   line-height: 1.4;
   text-align: center;
   flex-wrap: wrap;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 
 .message a {
@@ -29,8 +32,7 @@
   text-decoration: underline;
 }
 
-/* Its buttons' 1px line is Notion's blue one (read 2026-11-24: light
-   rgba(0,112,219,.286), dark rgba(81,166,255,.494)). */
+/* Its buttons' 1px line is blue. */
 .button {
   --banner-button-line: rgba(0, 112, 219, 0.286);
   display: inline-flex;
@@ -56,15 +58,8 @@
   background: color-mix(in srgb, var(--accent-blue) 8%, transparent);
 }
 
-/* The ⓘ after a web link's message, its tip under it. */
-.info {
-  display: inline-flex;
-  align-items: center;
-  cursor: default;
-}
-
-/* On a server no one outside opens: a line of its own under the message and
-   its buttons, with a warning mark, in the bar's blue. */
+/* On a server no one outside opens: a short line of its own under the
+   message and its buttons, with a warning mark, in the bar's blue. */
 .notOutside {
   display: inline-flex;
   flex-basis: 100%;

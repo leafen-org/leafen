@@ -4,13 +4,14 @@
 // under them, each note's Markdown as blocks — headings, lists and tasks,
 // quotes, callouts, code, math, tables, rules, pictures and files — with its
 // text's formatting, [[links]], aliases and links to other notes as page
-// mentions, highlights as a yellow background, front matter as a table at
+// mentions (a link shown by other words keeps them before its mention),
+// highlights as a yellow background, front matter as a table at
 // the top; and what has no place counted as the bundle's losses. A tool's own
 // syntax is made Markdown first (`rewrite`). Ids come from the paths and
 // blocks' content, so the folder's next state carries the same migration on.
 
 import { codeLanguage, createBundle, isPicture } from "./bundle.js";
-import { markdownRuns } from "./markdown.js";
+import { linkedMention, markdownRuns } from "./markdown.js";
 
 const CALLOUTS = {
   note: ["📝", "blue_background"], abstract: ["📋", "blue_background"], summary: ["📋", "blue_background"], info: ["ℹ️", "blue_background"],
@@ -125,8 +126,8 @@ export function parseBlocks(lines) {
         }
         // A line of words right under the quote's words goes on them, as
         // CommonMark's lazy line does and as Obsidian shows it ("> a", then
-        // "b", then the "> " closing it, the way Notion's and Leafen's exports
-        // write a quote's line breaks); code, a table or another block don't.
+        // "b", then the "> " closing it, the way Leafen's export
+        // writes a quote's line breaks); code, a table or another block don't.
         const last = inner[inner.length - 1] ?? "";
         if (fenced || isBlank(current) || isBlank(last) || startsBlock(current) || startsBlock(last) || /^\s*\|/u.test(last)) break;
         inner.push(current);
@@ -147,7 +148,7 @@ export function parseBlocks(lines) {
         const words = [current[4]];
         index += 1;
         // A line of words right under the item's words goes on them, as
-        // CommonMark's lazy line does (Notion's and Leafen's exports write a
+        // CommonMark's lazy line does (Leafen's export writes a
         // list item's line breaks that way); a block's start, a table or a
         // picture's line doesn't.
         while (index < lines.length && words[0].trim() !== "" && !startsBlock(words[0]) && !isBlank(lines[index]) && indentOf(lines[index]) <= base
@@ -164,7 +165,7 @@ export function parseBlocks(lines) {
         const shift = Math.min(...sub.filter((part) => !isBlank(part)).map(indentOf), Infinity);
         const children = parseBlocks(sub.map((part) => part.replace(/\t/gu, "    ").slice(Number.isFinite(shift) ? shift : 0)));
         // An item whose words begin with another marker holds a list of its
-        // own, as CommonMark reads it and Leafen's and Notion's imports do:
+        // own, as CommonMark reads it and Leafen's import does:
         // "2026. 12. 1. meeting" is three lists, one in another, "meeting"
         // the last one's item.
         const holds = current[3] === undefined && listItem.test(words[0]);
@@ -381,8 +382,8 @@ class NoteConverter {
         const [icon, color] = CALLOUTS[block.kind] ?? ["📌", "gray_background"];
         if (block.fold) this.lose(this.labels.lossFold, this.labels.lossFoldWhy);
         // The callout's line is its title as written, its own marks and no
-        // more: Notion's Markdown import keeps that line's words as they are
-        // (it reads "> [!warning] …" as a quote), so nothing turns it bold.
+        // more: that line's words stay as they are (a reader
+        // without callouts takes "> [!warning] …" as a quote), so nothing turns it bold.
         const title = block.title || block.kind[0].toUpperCase() + block.kind.slice(1);
         const { runs } = this.runs(title);
         const id = this.block(parentId, "callout", { icon, iconType: "emoji", color }, runs);
@@ -432,7 +433,7 @@ class NoteConverter {
       const [noteName, anchor] = target.split("#");
       if (anchor !== undefined) this.lose(this.labels.lossAnchor, this.labels.lossAnchorWhy);
       const path = noteName.trim() ? this.resolveNote(noteName, this.path) : this.path;
-      if (path) at.add(label || noteName.trim() || stem(path), { ...marks, mention: "page", pageId: this.noteIds.get(path) });
+      if (path) linkedMention(at, label, noteName.trim() || stem(path), { mention: "page", pageId: this.noteIds.get(path) }, marks);
       else {
         at.add(label || target, marks);
         this.lose(this.labels.lossBrokenLink, this.labels.lossBrokenLinkWhy);

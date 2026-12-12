@@ -12,6 +12,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { isLegalHoldPermanentDeleteError } from "@/lib/nativeTrashLifecycle";
+import { useDeletionUnderWay } from "@/lib/deletionUnderWay";
 import { pagePermanentDeleteErrorCodes } from "@/pagePermanentDeleteWire.generated";
 import { openPageInNewTab } from "@/lib/databasePageLink";
 import { inlineDatabaseFullPageHref } from "@/lib/inlineDatabaseFullPage";
@@ -30,6 +31,7 @@ import type { DeletedDatabase, DeletedDatabaseRestored } from "@/databaseDataSou
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { confirmAction } from "./ConfirmActionDialog";
 import { HoverTip } from "./IconTipButton";
+import { GuideHelpButton } from "./GuideHelp";
 import { PlaceLine } from "./PlaceLine";
 import { TrashFilterBar } from "./TrashFilters";
 import { TrashPhoneSheet, type TrashEntry } from "./TrashPhoneSheet";
@@ -62,11 +64,12 @@ function sidebarMoreButton() {
 }
 
 /**
- * The trash, as Notion's (seen 2026-09-30): a window over the sidebar's
+ * The trash: a window over the sidebar's
  * foot with a search, the last editor (the reader at first), where to look
  * and teamspace filters, a row per deleted page with its place and buttons
- * to restore it or delete it forever, and at its foot how long pages stay.
- * A deleted inline database is there too, as in Notion: restoring it puts
+ * to restore it or delete it forever, and at its foot how long pages stay,
+ * with a "?" at its end to the guide's chapter on the trash.
+ * A deleted inline database is there too: restoring it puts
  * its block back at the end of its page, where it opens alone as a page.
  */
 export function TrashView({
@@ -104,8 +107,8 @@ export function TrashView({
   onDatabaseRestored?(restored: DeletedDatabaseRestored, item: DeletedDatabase): Promise<void>;
 }) {
   const { t } = useTranslation(["trashView", "common"]);
-  // A phone's trash is a sheet over the whole screen, as Notion's (seen 2026-11-10);
-  // a wider touch screen's the sheet in its middle, as Notion's iPad (seen 2026-11-13).
+  // A phone's trash is a sheet over the whole screen;
+  // a wider touch screen's the sheet in its middle.
   const { phone: phoneScreen, touch } = useSidebarLayout(true);
   const phone = phoneScreen || touch;
   const workspaceId = workspace.id;
@@ -133,12 +136,13 @@ export function TrashView({
     ? t(database ? "trashView:confirm.legalHoldErrorDatabase" : "trashView:confirm.legalHoldError")
     : !canPermanentlyDelete ? t("trashView:deleteForeverNotAllowed") : undefined;
   const [actionBusy, setActionBusy] = useState(false);
+  const underWay = useDeletionUnderWay();
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   // The trash is a layer over the page; its delete confirmation, the app's
   // own over it, takes Escape first.
   const { zIndex: popoverLayer } = useOverlayLayer(!phone, { kind: "panel", ref: popoverRef, onEscape: onClose });
-  // Notion's stands over the sidebar's "더 보기" (seen 2026-11-01): its left
+  // It stands over the sidebar's "더 보기": its left
   // edge at the button's, its foot 6px over it, kept 12px inside the window.
   // With no button on screen (a closed sidebar, a phone) it keeps its place.
   const [moreButton] = useState(() => (phone ? null : sidebarMoreButton()));
@@ -155,15 +159,11 @@ export function TrashView({
   // A line is found by the words it shows: its name, an untitled one's too, and where it was.
   const pageText = useCallback((page: Page) => `${pageTitle(page)} ${pagePath(page, pagesById)}`, [pagesById]);
   // A database sits where the page holding it is, named down to that page; a
-  // full-page database's page where that page sits — as Notion's trash shows
-  // a database (seen 2026-11-11). A data source kept in its database sits
-  // through that database, as Notion's (seen 2026-11-12: "… / W639 H db", an
-  // inline one by its name, its sources' while it has none — "… / I one 및 I
-  // second").
+  // full-page database's page where that page sits. A data source kept in its database sits
+  // through that database.
   // One a database's page holds — a row's body, a template's — sits below
   // that page, which the page list doesn't hold: the path the server reads
-  // above it, then its name, as Notion's trash places one from a row's body
-  // (seen 2026-11-15: "〈test page〉 / ... / 행 하나").
+  // above it, then its name.
   const pathsRead = usePagePathsAbove(useMemo(() => deletedDatabases.items
     .filter((item) => item.holderRow && !pagesById[item.pageId]).map((item) => ({ id: item.pageId, workspaceId })),
   [deletedDatabases.items, pagesById, workspaceId]));
@@ -181,19 +181,18 @@ export function TrashView({
   }, [pagesById, pathsRead]);
   const databaseText = useCallback((item: DeletedDatabase) =>
     `${databaseLineTitle(item)} ${placeText(databasePlace(item) ?? [])}`, [databasePlace]);
-  // A line being restored leaves the list at the press, as Notion's (below).
+  // A line being restored leaves the list at the press (below).
   const [leaving, setLeaving] = useState<ReadonlySet<string>>(() => new Set());
   const filtered = useMemo(() => searchTrash(trashed.filter((page) => !leaving.has(page.id) && trashFilterMatches(page, filters, pagesById)),
     query, pageText), [filters, leaving, pageText, pagesById, query, trashed]);
   const databases = useMemo(() => searchTrash(deletedDatabases.items, query, databaseText),
     [databaseText, deletedDatabases.items, query]);
   // Pages and databases rank together, the lines holding more of the words
-  // first, then the latest sent there, as Notion's trash lists a data source
-  // between the pages that went there before and after it (seen 2026-11-12) —
-  // what went there with what holds it at its own last edit, as Notion's
-  // places "L inline" below the rows added to it after; of those at one
-  // moment, a page before what went with it, as Notion's lists a trashed
-  // page above the pages, databases and rows in it.
+  // first, then the latest sent there, a data source listed
+  // between the pages that went there before and after it —
+  // what went there with what holds it at its own last edit ("L inline"
+  // below the rows added to it after); of those at one
+  // moment, a page before what went with it databases and rows in it.
   const hits = new Map<string, number>([...filtered.map((page) => [page.id, trashSearchHits(query, pageText(page))] as const),
     ...databases.map((item) => [`database:${item.blockId}`, trashSearchHits(query, databaseText(item))] as const)]);
   const sentAt = new Map<string, number>([...filtered.map((page) => [page.id, trashLineMoment(page.trashedAt)] as const),
@@ -213,8 +212,7 @@ export function TrashView({
   async function restoreDatabase(item: DeletedDatabase) {
     if (actionBusy) return;
     // A database in a page in the trash comes back as a full-page database in
-    // private pages, as Notion's after it asks as for a page there (seen
-    // 2026-11-12: "T inline").
+    // private pages.
     if (item.inTrashedPage && !(await confirmAction({
       message: t("trashView:confirm.restoreToPrivate"), detail: t("trashView:confirm.restoreToPrivateDetail"),
       confirmLabel: t("trashView:actions.restore"), accent: true,
@@ -229,12 +227,10 @@ export function TrashView({
     }
   }
 
-  // Notion asks before a page goes for good (seen 2026-10-28, 10-29) in its
+  // A page asks before it goes for good in its
   // confirmation card, the red-outlined
-  // "영구 삭제하기" taking focus above "취소" (2026-11-15, worker Chrome, no
-  // script before the press: document.activeElement read after the card
-  // showed was that button, in both). The focus back on the list once it is
-  // gone is not Notion's measured: nothing of Notion's is deleted for good.
+  // "영구 삭제하기" taking focus above "취소". The focus goes back on the list once it is
+  // gone.
   async function deleteForever(run: () => Promise<void>) {
     if (actionBusy) return;
     const confirmed = await confirmAction({
@@ -243,10 +239,14 @@ export function TrashView({
     if (!confirmed) return;
     setActionBusy(true);
     try {
-      await run();
+      // One whose answer the connection lost is asked again once the server
+      // answers (sendUntilAnswered), saying meanwhile it is under way.
+      await underWay(run);
       onStatus(t("trashView:toast.deletedForever"), "default");
       window.requestAnimationFrame(() => listRef.current?.focus());
     } catch (error) {
+      // The trash closed meanwhile: what the server did shows as it opens again.
+      if (error instanceof DOMException && error.name === "AbortError") return;
       onStatus(t(isLegalHoldPermanentDeleteError(error) ? "trashView:confirm.legalHoldError"
         : errorField(error, "code") === pagePermanentDeleteErrorCodes.conflict ? "trashView:toast.deletingAlready" : "trashView:toast.couldntDelete"), "error");
     } finally {
@@ -256,8 +256,7 @@ export function TrashView({
 
   async function restoreFromTrash(page: Page) {
     if (actionBusy) return;
-    // Notion asks first when the page comes back to private pages (seen
-    // 2026-11-12 with a page of a data source in the trash): "복원" in blue
+    // A page asks first when it comes back to private pages: "복원" in blue
     // above "취소".
     if (restoresToPrivatePages?.(page) && !(await confirmAction({
       message: t("trashView:confirm.restoreToPrivate"), detail: t("trashView:confirm.restoreToPrivateDetail"),
@@ -266,14 +265,12 @@ export function TrashView({
     setActionBusy(true);
     // Its line leaves the list at the press; the trash closes and what came
     // back opens once it can (a page at once, a database's row once the
-    // server has it back), as Notion's (a row's, seen twice 2026-11-16 in
-    // Chrome: "표시할 결과 없음" on the next screen, then the row's page).
+    // server has it back).
     // A refusal puts the line back.
     setLeaving((ids) => new Set(ids).add(page.id));
     try {
       await onRestorePage(page);
-      // Notion closes the trash and opens what came back, without a notice
-      // (seen 2026-11-06 with a page and a database).
+      // The trash closes and what came back opens, without a notice
       onOpenPage(page);
       onClose();
     } catch {
@@ -297,8 +294,7 @@ export function TrashView({
     onClose();
   }
 
-  // A database's line opens it alone, under the trash's banner, as Notion's
-  // (seen 2026-11-24, an inline one sent there alone, two tabs): at its own
+  // A database's line opens it alone, under the trash's banner: at its own
   // address in its page (lib/trashedDatabaseAlone.ts). A source kept in its
   // database, and one in a database page's body, have no line to open.
   function openTrashedDatabase(item: DeletedDatabase, newTab: boolean) {
@@ -365,8 +361,7 @@ export function TrashView({
             placeholder={t("trashView:searchTrash")}
             onChange={(e) => setQuery(e.target.value)}
           />
-          {/* Words in it bring Notion's shared "입력 값 지우기" (seen 2026-11-15, and
-              2026-11-17 at 1440 with no tooltip): it empties the search, the keys staying in it. */}
+          {/* Words in it bring the shared "입력 값 지우기": it empties the search, the keys staying in it. */}
           <SearchClearButton value={query} inputRef={searchRef} onClear={() => setQuery("")} />
         </div>
         <TrashFilterBar filters={filters} onChange={setFilters} pages={pages} session={session} workspace={workspace} />
@@ -383,14 +378,13 @@ export function TrashView({
               <Trash size="wide" />
               <p>{unansweredReadText()}</p>
             </div>
-          ) : emptyTrash ? (
-            <div className={trashStyles.empty} role="status">
-              <Trash size="wide" />
-              <p>{t("trashView:empty")}</p>
-            </div>
-          ) : entries.length === 0 ? <TrashNoMatches searched={Boolean(query.trim())} /> : entries.map((entry) => {
-            // A data source kept in its database shows a data source's icon, as Notion's (seen 2026-11-12);
-            // a page its own icon at the page size, 18 in the row's 20px box, as Notion's and the sidebar's (seen 2026-11-16).
+          ) : entries.length === 0 ? (
+            // An empty trash says so as a list its filters leave empty: the
+            // window opens filtered to the pages its reader last edited.
+            <TrashNoMatches searched={Boolean(query.trim())} />
+          ) : entries.map((entry) => {
+            // A data source kept in its database shows a data source's icon;
+            // a page its own icon at the page size, 18 in the row's 20px box, as the sidebar's.
             const glyph = entry.page ? <PageIconGlyph emojiBox={20} page={entry.page} size={18} />
               : entry.source ? <DatabaseCylinderIcon size="regular" aria-hidden="true" /> : <TableIcon size="regular" aria-hidden="true" />;
             const text = (
@@ -470,7 +464,8 @@ export function TrashView({
         </div>
         {/* Pages go for good 30 days after they went into the trash, but for what a legal hold keeps. */}
         <div className={trashStyles.retention} data-trash-retention>
-          <span>{t("trashView:retention")}{held.size > 0 ? ` ${t("trashView:retentionHeld")}` : ""}</span>
+          <span><span>{t("trashView:retention")}{held.size > 0 ? ` ${t("trashView:retentionHeld")}` : ""}</span>
+            <GuideHelpButton place="trash" words="help" /></span>
         </div>
       </div>
     </>

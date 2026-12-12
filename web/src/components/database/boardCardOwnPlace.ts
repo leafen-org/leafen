@@ -9,12 +9,9 @@ export function cardDrawnAfter(card: HTMLElement): HTMLElement | null {
 }
 
 /**
- * The cards a drag of `card` carries, as Notion's board does (seen
- * 2026-11-24 in Chrome at 1685, dpr 1: two chosen cards, one dragged into
- * another column, stood there together where it was dropped, in their
- * order, chosen, a faint copy of each going with the pointer): the chosen
- * cards of its board as drawn, each once, when it is chosen and its board
- * moves several in one step (`data-cards-carry`); else it alone.
+ * The cards a drag of `card` carries: the chosen cards of its board as
+ * drawn, each once, when it is chosen and its board moves several in one
+ * step (`data-cards-carry`); else it alone.
  */
 export function boardCardsCarried(card: HTMLElement): HTMLElement[] {
   const chosen = (element: HTMLElement) => Boolean(element.querySelector("[data-card-chosen]"));
@@ -44,9 +41,8 @@ export function cardCarried(dragged: Record<string | symbol, unknown>, rowId: st
 /**
  * The side of `card` a dragged card lands on: by the nearer half (`after`),
  * except that a card drawn right after one the drag carries in its column
- * takes them after itself whichever half, as Notion's board column
- * (sidePastOwnPlace). `dragged` is the dragged card's drag data, its `next`
- * those cards' elements.
+ * takes them after itself whichever half (sidePastOwnPlace). `dragged` is
+ * the dragged card's drag data, its `next` those cards' elements.
  */
 export function boardCardSide(dragged: Record<string | symbol, unknown>, card: HTMLElement, after: boolean): "before" | "after" {
   return sidePastOwnPlace(after ? "after" : "before", Array.isArray(dragged.next) ? dragged.next.includes(card) : dragged.next === card);

@@ -3,17 +3,12 @@ import { pushRoute, useSearchParams } from "@/lib/router";
 
 /**
  * The one discussion open in its own view beside the page — by a page
- * title thread's "▯ 열기" — named by the address, as Notion's (seen
- * 2026-11-25 in Chrome at 1440, a page and a database row's page in a side
- * peek, two tabs): "?d=〈discussion〉&c=〈comment〉&dm=s" after what the address
+ * title thread's "▯ 열기" — named by the address: "?d=〈discussion〉&c=〈comment〉&dm=s" after what the address
  * already holds (a peek's "p"/"pm" stay before it). Opening it and closing it
  * by "»", "✕" or Escape each add a step to the tab's history, so the way back
  * closes it and opens it again, and a reload or the address opened afresh
  * opens it. A thread resolved — in the view or elsewhere — leaves the address as
- * it is and the view open on it (Notion's, seen 2026-11-25 in Chrome at 1440,
- * two tabs: "✓ 해결됨" by its time and a card to reopen it where its reply row
- * was, the address and the tab's history unchanged; a reload, the way back or
- * the address opened afresh open it so); a thread gone leaves the address and
+ * it is and the view open on it; a thread gone leaves the address and
  * opens nothing. Here a page's thread is named by its first comment, which is
  * both the discussion and the comment the view opens at.
  *

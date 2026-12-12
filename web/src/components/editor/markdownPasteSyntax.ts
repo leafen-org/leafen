@@ -43,12 +43,12 @@ const CHARACTER_REFERENCE = /&(?:#[xX]([0-9a-fA-F]{1,6})|#([0-9]{1,7})|([A-Za-z]
 let referenceReader: HTMLTextAreaElement | null = null;
 
 /**
- * Words with their character references read, as CommonMark and Notion's
- * paste read them (seen 2026-11-11): "&copy;" is "©" and "&nbsp;" a
+ * Words with their character references read, as CommonMark reads them:
+ * "&copy;" is "©" and "&nbsp;" a
  * no-break space — any of HTML's names, by the browser's own table — and
  * "&#169;" or "&#xA9;" its number's character (U+FFFD for none); a name
  * HTML lacks ("&foo;") or one without its ";" ("&copy") stays as written.
- * Code and an equation are not read so, as Notion's keeps them.
+ * Code and an equation are not read so.
  */
 export function decodeCharacterReferences(text: string) {
   if (!text.includes("&")) return text;

@@ -22,13 +22,9 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* A file: its 20px icon and name on a ground, as Notion's (seen 2026-10-25:
-   24px high, 6px in, 4px between, 14px text), at most 200px wide with its
+/* A file: its 20px icon and name on a ground, at most 200px wide with its
    name's "…" wherever it shows — a table's cell however wide its column, a
-   card, a list's row, a row page's value (Notion's, seen 2026-11-30 at 1440
-   dpr 1 in two tabs: a long name 200 in 400 and 600 columns and on a board's,
-   a gallery's and a list's lines; three long names in a 600 column 200, 194
-   and 174, narrowing with the others to its 40px least). */
+   card, a list's row, a row page's value. */
 .fileChip {
   display: inline-flex;
   align-items: center;
@@ -45,8 +41,8 @@
 }
 /* A picture shows itself alone: at most 24px high, a smaller one at its own
    size (1×1 a dot, 16×16 16px), at the top of its line, its shape kept,
-   corners 4, no pill and no name, as Notion's cell (seen 2026-11-10 and
-   2026-11-13); a broken one the browser's broken picture, 16px. */
+   corners 4, no pill and no name; a broken one the browser's broken
+   picture, 16px. */
 .fileImageChip {
   display: inline-flex;
   align-items: flex-start;
@@ -62,11 +58,12 @@
   max-height: 24px;
   border-radius: 4px;
 }
-/* A broken one keeps its 16px whatever the value's other files take, as
-   Notion's (seen 2026-11-16: two beside a link's chip cut to "https://examp…"). */
+/* A broken one keeps its 16px whatever the value's other files take. */
 .fileImageChip:has(img[data-image-failed]) {
   flex-shrink: 0;
 }
+/* In a wrapped table cell a picture's line is the picture's own height, a broken one's 16, the next file 6 under it. */
+.cell[data-wrap="true"] .fileImageChip { height: auto; }
 .fileImagePending {
   display: block;
   width: 24px;
@@ -76,9 +73,8 @@
 }
 /* On a card's line (board, gallery) a file is a 20px pill of 12px words and
    a picture 20px high, the line 28px with 4px over and under it and the pill
-   10px in from the card's edge; in a list row a 20px pill of 13px words, as
-   Notion's (seen 2026-11-12 at 1440); files 6px apart and 4px between lines
-   (seen 2026-11-30 at 1440 dpr 1 in two tabs). */
+   10px in from the card's edge; in a list row a 20px pill of 13px words;
+   files 6px apart and 4px between lines. */
 .cardLine:has(> .filesChips) { padding: 4px 5px; }
 :is(.cardLine, .listField) .filesChips { gap: 4px 6px; }
 :is(.cardLine, .listField) .fileChip { height: 20px; font-size: 12px; line-height: 20px; }
@@ -160,19 +156,17 @@
 .fileMenuThumb[data-image="true"] {
   background-color: var(--c-bg-gray);
 }
-/* A picture that couldn't be loaded: its broken picture on the page colour,
-   as Notion's thumbnail (seen 2026-10-21). */
+/* A picture that couldn't be loaded: its broken picture on the page colour. */
 .fileThumb[data-image-failed="true"],
 .fileMenuThumb[data-image-failed="true"] {
   background-color: var(--bg-app);
 }
-/* The files editor over its cell, as Notion's (seen 2026-11-11, dark): 240
-   wide (or the cell's width), wider to its longest file's name (CellMenuPortal
-   fitWidth), rounded 6, the menu's ground and shadow; its
-   files' 28px lines 4px in, a line 12px in from its sides under them, and
-   "모두 다운로드하기" and "+ 파일 또는 이미지를 추가하세요" 4px in, 1px apart
-   (3px down on an empty value, 34 high), their words 36px in, 14px in the
-   secondary gray. */
+/* The files editor over its cell: 240 wide (or the cell's width), wider to its
+   longest file's name (CellMenuPortal fitWidth), rounded 6, the menu's ground
+   and shadow; its files' 28px lines 4px in, a line 12px in from its sides
+   under them, and "모두 다운로드하기" and "+ 파일 또는 이미지를 추가하세요" 4px in, 1px apart (3px
+   down on an empty value, 34 high), their words 36px in, 14px in the secondary
+   gray. */
 .filesMenu {
   position: absolute;
   z-index: 53;
@@ -191,7 +185,7 @@
     box-shadow 120ms ease;
 }
 /* Holding the focus after a file is added from the window it opened by
-   itself, it shows no ring, as Notion's. */
+   itself, it shows no ring. */
 .filesMenuDropSurface:focus {
   outline: none;
 }
@@ -247,10 +241,10 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* The add window (PropertyFilesAddWindow.tsx), Notion's 300 by 128 (seen
-   2026-11-11): its upload tab's blue button 12px under the tabs with "폴더
-   업로드" (28px) 4px beside it, the hint 14px under them in 12px tertiary
-   gray, 16px over the window's foot; the link tab is the media window's. */
+/* The add window (PropertyFilesAddWindow.tsx), 300 by 128: its
+   upload tab's blue button 12px under the tabs with "폴더 업로드" (28px) 4px
+   beside it, the hint 14px under them in 12px tertiary gray, 16px over the
+   window's foot; the link tab is the media window's. */
 .filesAddWindow {
   z-index: 2;
   /* The keyboard's ring as the theme draws it, read here, outside the tab a
@@ -258,8 +252,8 @@
   --files-add-open-ring: var(--keyboard-focus-ring);
 }
 /* The window an empty value opens by itself rings its first tab though a
-   press opened it, as Notion's (2026-11-26, two tabs at two times), until
-   a press inside it; opened from its "+" line by a press, no ring. */
+   press opened it, until a press inside it; opened from its "+" line by a
+   press, no ring. */
 .filesAddWindow [data-rings-at-open]:focus {
   box-shadow: var(--files-add-open-ring);
 }
@@ -343,16 +337,15 @@
   border-radius: inherit;
   background: var(--accent-blue);
 }
-/* Its files' lines 4px in, as Notion's (seen 2026-11-11): 28px, rounded 6,
-   the icon 8px in, the name 14px 8px after it, "⋯" (24px) 2px from the end. */
+/* Its files' lines 4px in: 28px, rounded 6, the icon 8px in, the name 14px
+   8px after it, "⋯" (24px) 2px from the end. */
 .filesMenuList {
   display: flex;
   flex-direction: column;
   padding: 4px;
   overflow: visible;
 }
-/* Its "⋯" in an 18px slot 8px in, the 24px button over the slot's end by 6,
-   as Notion's (seen 2026-11-11, dark). */
+/* Its "⋯" in an 18px slot 8px in, the 24px button over the slot's end by 6. */
 .filesMenuItem {
   position: relative;
   display: grid;
@@ -368,8 +361,7 @@
   margin-inline-end: -6px;
 }
 /* A picture's line: the picture where the icon and name go, 8px from the
-   line's top and foot, the ⠿ and "⋯" at its top (seen 2026-11-11, dark:
-   a square picture 180×180 in a 196 line). */
+   line's top and foot, the ⠿ and "⋯" at its top. */
 .filesMenuItem[data-image-line] {
   align-items: start;
   padding-block: 8px;
@@ -382,10 +374,13 @@
   display: flex;
   min-width: 0;
 }
+/* A picture that can't be loaded names its file after it in 14/16.8. */
 .fileMenuImage img {
   display: block;
   max-width: 100%;
   max-height: 180px;
+  font-size: 14px;
+  line-height: 1.2;
 }
 /* Its room while the picture is on its way. */
 .fileMenuImageEmpty {
@@ -396,9 +391,9 @@
 .filesMenuItem:focus-within {
   background: var(--bg-hover);
 }
-/* A file's ⠿ at the start of its line, as Notion's (seen 2026-11-11, dark):
-   20×24 at 8 in, its 16px glyph in the secondary icon gray, on every line;
-   the dragged line goes with the pointer, the others making way. */
+/* A file's ⠿ at the start of its line: 20×24 at 8 in, its 16px glyph in the
+   secondary icon gray, on every line; the dragged line goes with the
+   pointer, the others making way. */
 .fileDragHandle {
   display: inline-flex;
   align-items: center;
@@ -409,8 +404,7 @@
   color: var(--icon-secondary);
   cursor: grab;
 }
-/* Pressed, it shows no ring when keys follow (⌘Z), as Notion's; it is no
-   stop of Tab. */
+/* Pressed, it shows no ring when keys follow (⌘Z); it is no stop of Tab. */
 .filesMenuItem .fileDragHandle[role="button"]:focus {
   outline: none;
   box-shadow: none;
@@ -432,7 +426,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A name typed here is Notion's name field (seen 2026-10-17). */
+/* A name typed here is the file's name field. */
 .fileRenameInput {
   min-width: 0;
   height: var(--name-field-height);
@@ -453,8 +447,8 @@
   align-self: center;
   justify-self: end;
 }
-/* A file's "⋯" menu, as Notion's (seen 2026-11-11): 200 wide from under
-   "⋯", 4px in, 28px rows 1px apart of 14px words. */
+/* A file's "⋯" menu: 200 wide from under "⋯", 4px in, 28px rows 1px
+   apart of 14px words. */
 .fileActionMenu {
   position: absolute;
   top: 32px;

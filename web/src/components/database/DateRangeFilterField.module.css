@@ -1,8 +1,7 @@
-/* A rule's "범위 내" value or its day, as Notion's (seen 2026-11-11 and
-   2026-11-12, 1440 dark): a 165px field 32px high, 8px in, "범위 선택" or
-   "날짜 선택" grey in 14px at 500 and its ⌄ at the end 8px after, Notion's
-   thin one (arrowChevronSingleDownSmall, 8.64 by 14, seen 2026-11-22);
-   the days once picked in the text's colour, cut at the field's end. */
+/* A rule's "범위 내" value or its day: a 165px field 32px high, 8px in,
+   "범위 선택" or "날짜 선택" grey in 14px at 500 and its ⌄ at the end 8px
+   after, the thin one; the days once picked in the text's colour,
+   cut at the field's end. */
 .field {
   display: flex;
   flex: none;
@@ -45,7 +44,7 @@
 
 /* Its window right under it at its start: 260px, the fields 16px in and 12px
    from the top, 28px high and 8px apart, then the month 8px under them and
-   12px over its foot (Notion's, seen 2026-11-12 at 1440: 345 tall). */
+   12px over its foot. */
 .window {
   position: fixed;
   display: flex;
@@ -76,13 +75,13 @@
   color: var(--text-default);
   font-size: 14px;
 }
-/* The end a day goes to next keeps its blue edge without the focus, as after its "ⓧ" (Notion's, seen 2026-11-16). */
+/* The end a day goes to next keeps its blue edge without the focus, as after its "ⓧ". */
 .input:focus,
 .end[data-due] > .input {
   box-shadow: var(--name-field-ring-focus);
 }
-/* A day's window (Notion's, seen 2026-11-12 at 1440): its field 12px in and
-   from the top, the month 20px under it and 20px over its foot. */
+/* A day's window: its field 12px in and from the top, the month 20px under
+   it and 20px over its foot. */
 .dayWindow {
   gap: 20px;
   padding: 12px 12px 20px;

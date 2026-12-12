@@ -46,8 +46,7 @@ export function formCoverPage(form: Pick<FormViewConfig, "cover" | "coverPositio
 
 /**
  * A form's cover across the top of its page, over the page's own margin, as
- * a page's cover is, the form's column under it (Notion's respondent page
- * and preview, seen 2026-11-08: 30% of the window high, the full width).
+ * a page's cover is, the form's column under it.
  */
 export function FormCover({ form }: { form: FormViewConfig }) {
   if (!form.cover) return null;
@@ -67,12 +66,12 @@ export function FormHeader({
 }) {
   assertFormHeader(form, bounds);
   const lang = useFormContentLanguage();
-  // A form with no head of its own starts at its questions, as Notion's member page (seen 2026-11-03).
+  // A form with no head of its own starts at its questions.
   if (!form.icon && !form.title && !form.description) return null;
   return (
     <header className={styles.header}>
       <div className={styles.headerBody}>
-        {/* Its icon as a page's, 78 square, 8 in, 42 up into a cover (Notion's, seen 2026-11-08). */}
+        {/* Its icon as a page's, 78 square, 8 in, 42 up into a cover. */}
         {form.icon ? <span className={styles.icon} aria-hidden="true">
           <PageIconGlyph page={formIconSource(form.icon)} size={78} box={78} fallback="none" />
         </span> : null}
@@ -83,10 +82,10 @@ export function FormHeader({
   );
 }
 
-/** "다음 이름으로 응답 제출 [나] 〈이름〉": who a signed-in respondent answers as, as Notion's form shows (seen 2026-10-08). */
+/** "다음 이름으로 응답 제출 [나] 〈이름〉": who a signed-in respondent answers as. */
 export function FormRespondent({ respondent, anonymous = false }: { respondent: { id: string; name: string }; anonymous?: boolean }) {
   const { t } = useTranslation("formView");
-  // An anonymous form says so in place of the name (Notion's, seen 2026-11-05).
+  // An anonymous form says so in place of the name.
   if (anonymous) return <p className={styles.respondent} data-form-respondent="anonymous"><span>{t("formView:respondingAnonymously")}</span></p>;
   return (
     <p className={styles.respondent} data-form-respondent>
@@ -102,7 +101,7 @@ function answerEmpty(value: unknown) {
     || (typeof value === "string" && value.trim() === "") || (Array.isArray(value) && value.length === 0);
 }
 
-/** The shown required questions still unanswered, by property, as Notion checks them on "보내기" (seen 2026-11-03). */
+/** The shown required questions still unanswered, by property. */
 export function unansweredRequiredQuestions(form: FormViewConfig, properties: readonly FormProperty[], values: Record<string, unknown>) {
   const present = new Set(properties.map(({ id }) => id));
   return formAskedQuestions(form, values)
@@ -110,7 +109,7 @@ export function unansweredRequiredQuestions(form: FormViewConfig, properties: re
     .map((question) => question.propertyId);
 }
 
-/** A typed answer Notion turns back at "보내기", under its question (seen 2026-11-04). */
+/** A typed answer turned back at "보내기", under its question. */
 export type FormAnswerProblem = "email" | "number" | "url" | "phone";
 
 // An email as the server takes one (form_submission_values.go validFormEmail).
@@ -153,6 +152,9 @@ export function invalidAnswers(form: FormViewConfig, properties: readonly FormPr
   return problems;
 }
 
+// The answers picked rather than typed: every kind but the typed field's.
+const PICKED_ANSWERS = new Set(["person", "relation", "select", "status", "multi_select", "checkbox", "date", "files", "place"]);
+
 function optionList(property: FormProperty) {
   return Array.isArray(property.config?.options) ? property.config.options : [];
 }
@@ -179,7 +181,7 @@ function textField(
   if ((property.type === "rich_text" || property.type === "title") && question.longAnswer) {
     return <textarea {...common} className={styles.textarea} rows={3} />;
   }
-  // A number is typed as text, so a wrong one says so as Notion's does.
+  // A number is typed as text, so a wrong one says so.
   const type = property.type === "email"
       ? "email"
       : property.type === "phone"
@@ -219,7 +221,7 @@ function choiceField(
       </span>
     );
   }
-  // A choice of at most one is round, as the builder and Notion draw it.
+  // A choice of at most one is round, as the builder draws it.
   const single = !multi || question.maxSelections === 1;
   return (
     <div className={styles.choiceList} role={single ? "radiogroup" : "group"} aria-required={question.required}>
@@ -278,12 +280,13 @@ export function FormQuestionFields({
   missing = [],
   invalid = {},
   onChange,
+  onLeave,
 }: {
   form: FormViewConfig;
   bounds: FormSurfaceBounds;
   properties: FormProperty[];
   values: Record<string, unknown>;
-  /** Required questions left unanswered at "보내기": each says so under its answer, its "*" red. */
+  /** Required questions shown unanswered (PublicFormView decides when): each says so under its answer, its "*" red. */
   missing?: readonly string[];
   /** Answers not of their kind, by property, once "보내기" was pressed (invalidAnswers). */
   invalid?: Readonly<Record<string, FormAnswerProblem>>;
@@ -304,6 +307,8 @@ export function FormQuestionFields({
   /** Searches places by name for a place question; none where the form can't, as in the builder's preview. */
   searchPlaces?: (propertyId: string, query: string, signal: AbortSignal) => Promise<PlaceSearchResponse>;
   onChange: (propertyId: string, value: unknown) => void;
+  /** A question left: focus gone out of it, or an answer picked. */
+  onLeave?: (propertyId: string) => void;
 }) {
   const { t } = useTranslation("formView");
   const lang = useFormContentLanguage();
@@ -325,6 +330,9 @@ export function FormQuestionFields({
         const value = values[property.id];
         // As many as the question takes: its own most, if it sets one.
         const referenceMax = formQuestionMostSelections(question, property) ?? Number.MAX_SAFE_INTEGER;
+        // A typed answer is checked again once its question is left, a picked one as it is picked.
+        const typed = !PICKED_ANSWERS.has(property.type);
+        const answer = (next: unknown) => { onChange(property.id, next); if (!typed) onLeave?.(property.id); };
         const field = property.type === "person" || property.type === "relation"
           ? (
             <span className={styles.dropdown} data-form-answer={property.id}>
@@ -344,17 +352,17 @@ export function FormQuestionFields({
                 respondentId={respondentId}
                 max={referenceMax}
                 onRequest={(append, query, pageFilter) => onRequestReferenceOptions?.(property.id, append, query, pageFilter)}
-                onChange={(next) => onChange(property.id, next)}
+                onChange={(next) => answer(next)}
               />
               {question.required && <input className={styles.dropdownRequired} tabIndex={-1} aria-hidden="true" required disabled={disabled}
                 value={Array.isArray(value) && value.length ? "1" : ""} onChange={() => undefined} />}
             </span>
           )
           : property.type === "select" || property.type === "status" || property.type === "multi_select"
-          ? choiceField(property, question, value, disabled, (next) => onChange(property.id, next), label || property.name, t("formView:typedAnswerPlaceholder"), lang)
+          ? choiceField(property, question, value, disabled, (next) => answer(next), label || property.name, t("formView:typedAnswerPlaceholder"), lang)
           : property.type === "checkbox"
             ? (
-              // Its label stands after its box and checks it too, as Notion's (seen 2026-11-17: 18px box, the words 12px after it).
+              // Its label stands after its box and checks it too (an 18px box, the words 12px after it).
               <label className={styles.checkboxAnswer}>
                 <input
                   className={styles.choiceInput}
@@ -364,7 +372,7 @@ export function FormQuestionFields({
                   disabled={disabled}
                   required={question.required}
                   checked={value === true}
-                  onChange={(event) => onChange(property.id, event.currentTarget.checked)}
+                  onChange={(event) => answer(event.currentTarget.checked)}
                 />
                 <span className={styles.choiceMarker} aria-hidden="true" />
                 {question.checkboxLabel ? <span className={styles.checkboxLabel} lang={lang} {...ownWords()}>{question.checkboxLabel}</span> : null}
@@ -372,13 +380,13 @@ export function FormQuestionFields({
             )
             : property.type === "date"
               ? <FormDateField property={property} question={question} value={value} disabled={disabled} label={label || property.name}
-                placeholder={t("formView:typedAnswerPlaceholder")} clearLabel={t("common:actions.delete")} onChange={(next) => onChange(property.id, next)} />
+                placeholder={t("formView:typedAnswerPlaceholder")} clearLabel={t("common:actions.delete")} onChange={(next) => answer(next)} />
               : property.type === "files"
                 ? (
                   <>
                     <FormFileField id={property.id} label={label || property.name} value={value} disabled={disabled}
                       upload={uploadFile ? (file, requestId) => uploadFile(property.id, file, requestId) : undefined}
-                      onChange={(next) => onChange(property.id, next)} />
+                      onChange={(next) => answer(next)} />
                     {question.required && <input className={styles.dropdownRequired} tabIndex={-1} aria-hidden="true" required disabled={disabled}
                       value={Array.isArray(value) && value.length ? "1" : ""} onChange={() => undefined} />}
                   </>
@@ -388,7 +396,7 @@ export function FormQuestionFields({
                   <span className={styles.dropdown} data-form-answer={property.id}>
                     <FormPlaceField id={property.id} label={label || property.name} value={value} disabled={disabled}
                       search={searchPlaces ? (query, signal) => searchPlaces(property.id, query, signal) : undefined}
-                      placeholder={t("formView:typedAnswerPlaceholder")} onChange={(next) => onChange(property.id, next)} />
+                      placeholder={t("formView:typedAnswerPlaceholder")} onChange={(next) => answer(next)} />
                     {question.required && <input className={styles.dropdownRequired} tabIndex={-1} aria-hidden="true" required disabled={disabled}
                       value={value ? "1" : ""} onChange={() => undefined} />}
                   </span>
@@ -396,6 +404,7 @@ export function FormQuestionFields({
               : textField(property, question, value, disabled, t("formView:typedAnswerPlaceholder"), (next) => onChange(property.id, next));
         return (
           <section className={styles.question} key={question.id} data-form-question={property.id}
+            onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget as Node | null)) onLeave?.(property.id); }}
             data-missing={missing.includes(property.id) || undefined}
             data-field-refused={missing.includes(property.id) || invalid[property.id] ? "" : undefined}>
             <label className={styles.questionLabel} htmlFor={`form-answer-${property.id}`} {...ownWords()}>
@@ -403,18 +412,17 @@ export function FormQuestionFields({
               {question.required && <span className={styles.required} aria-hidden="true">*</span>}
             </label>
             {question.description && <p className={styles.questionDescription} lang={lang} {...ownWords()}>{question.description}</p>}
-            {/* How many a multi-select's, a person's or a page's question takes, as Notion's says to its respondent
-                (seen 2026-11-06; a multi-select's 2026-12-08) — not a multi-select of one, a single choice there. */}
+            {/* How many a multi-select's, a person's or a page's question takes — not a multi-select of one, a single choice there. */}
             {property.type === "person" || property.type === "relation" || (property.type === "multi_select" && question.maxSelections !== 1)
               ? <span className={styles.questionHint}>
                 {formQuestionMostSelections(question, property) === undefined ? t("formView:pickAnyHint")
                   : t("formView:pickMostHint", { count: formQuestionMostSelections(question, property) })}</span> : null}
-            {/* A one-answer choice can be taken back, as Notion's (seen 2026-11-05). */}
+            {/* A one-answer choice can be taken back. */}
             {question.optionsDisplay !== "dropdown" && !disabled && (property.type === "select" || property.type === "status"
               || (property.type === "multi_select" && question.maxSelections === 1))
               && (Array.isArray(value) ? value.length > 0 : Boolean(value)) ? (
               <button type="button" className={styles.clearChoice} data-form-clear-choice
-                onClick={() => onChange(property.id, property.type === "multi_select" ? [] : "")}>{t("formView:clearChoice")}</button>
+                onClick={() => answer(property.type === "multi_select" ? [] : "")}>{t("formView:clearChoice")}</button>
             ) : null}
             {field}
             {missing.includes(property.id) ? <p className={styles.missing} role="alert">{t("formView:requiredAnswer")}</p>

@@ -8,8 +8,7 @@ const caretLineKey = new PluginKey<boolean>("nativeTiptapCaretLine");
  * Marks the text line the caret stands in while the editor has focus: its
  * view carries `data-caret-block`, for a touch screen to show that line's
  * handles alone (EditorBlockHandles.module.css), and, empty, `data-caret-line`,
- * so that line alone shows its hint, as Notion's does (seen 2026-10-31;
- * EditorText.module.css).
+ * so that line alone shows its hint (EditorText.module.css).
  */
 export const NativeTiptapCaretLine = Extension.create({
   name: "nativeTiptapCaretLine",

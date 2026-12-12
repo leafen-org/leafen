@@ -10,11 +10,12 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Server administrators see every workspace on the server by name, with its
-// owner, organization, members, pages out of trash, and stored files, and
-// find one by its name or its owner's name or email. The counts are read
-// for the window shown; `id` reads one workspace's, as its own page asks
-// again after a file or page there is removed.
+// An organization's owner and admins see its workspaces by name, with each
+// one's owner, members, pages out of trash and stored files, and find one by
+// its name or its owner's name or email: the organization's own, whether or
+// not they are in each, and none of another organization's or of the
+// workspaces outside any. The counts are read for the window shown; `id`
+// reads one workspace's again.
 
 const administratorWorkspaceCursorPrefix = "hws1."
 
@@ -34,13 +35,38 @@ type storedAdministratorServerWorkspace struct {
 	Created        string `db:"created"`
 }
 
-func registerAdministratorWorkspaceRoutes(event *core.ServeEvent) {
-	event.Router.GET(apiRoot+"/admin/workspaces", listAdministratorWorkspaces)
+func registerOrganizationWorkspaceDirectoryRoute(event *core.ServeEvent) {
+	event.Router.GET(apiRoot+organizationWorkspaceDirectoryPath, listOrganizationWorkspaceDirectory)
 }
 
-func listAdministratorWorkspaces(event *core.RequestEvent) error {
-	if !authorizeAdministratorRequest(event) {
-		return nil
+// administratorWorkspaceCountedPageSQL is a page of the workspace aliased
+// the server's workspace list counts: its owner's, not one an import is
+// still bringing in, out of the trash itself, no database item and none the
+// server makes. Its columns take the prefix, "+" where another index finds
+// the page.
+func administratorWorkspaceCountedPageSQL(prefix string) string {
+	return prefix + `[[page]].[[owner]] = [[workspace]].[[owner]] AND ` + prefix + `[[page]].[[notion_import_staging]] = FALSE
+		AND ` + prefix + `[[page]].[[in_trash]] = FALSE AND ` + prefix + `[[page]].[[data_source_id]] = ''
+		AND ` + workspaceArchiveTargetPageSQL("[[page]]")
+}
+
+// listOrganizationWorkspaceDirectory lists the organization's workspaces,
+// each with its members, its files and its pages out of the trash: a page
+// there itself, or
+// under a page or database there, is not counted. A page out of the trash
+// itself is in it exactly when the page above it is — its parent, as none
+// counted is a database item — so the trash's one rule (pageTrashWalkSQL) is
+// asked of the parents, each once however many pages it holds, and the pages
+// under those in the trash are taken off: asked of every page, a workspace
+// of 20,000 pages took seconds.
+func listOrganizationWorkspaceDirectory(event *core.RequestEvent) error {
+	user, ok := authenticatedUser(event)
+	if !ok {
+		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
+	}
+	organizationID := strings.TrimSpace(event.Request.PathValue("organizationId"))
+	if _, err := authorizeOrganization(event.App, user.Id, organizationID, permissionOrganizationAdmin); err != nil {
+		return organizationSettingsError(event, err, "workspace-directory")
 	}
 	query := event.Request.URL.Query()
 	search := strings.ToLower(strings.TrimSpace(query.Get("query")))
@@ -51,8 +77,8 @@ func listAdministratorWorkspaces(event *core.RequestEvent) error {
 	if !ok {
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the list position.")
 	}
-	filter := `TRUE`
-	params := dbx.Params{"limit": administratorWorkspaceListLimit + 1}
+	filter := `[[workspace]].[[organization]] = {:organizationId}`
+	params := dbx.Params{"limit": administratorWorkspaceListLimit + 1, "organizationId": organizationID}
 	if id := strings.TrimSpace(query.Get("id")); id != "" {
 		filter += ` AND [[workspace]].[[id]] = {:id}`
 		params["id"] = id
@@ -75,10 +101,13 @@ func listAdministratorWorkspaces(event *core.RequestEvent) error {
 			COALESCE([[owner]].[[name]], '') AS [[owner_name]], COALESCE([[owner]].[[email]], '') AS [[owner_email]],
 			COALESCE([[workspace]].[[organization]], '') AS [[organization_id]], [[workspace]].[[created]],
 			` + workspaceMemberCountSQL("[[workspace]].[[id]]") + ` AS [[member_count]],
-			(SELECT COUNT(*) FROM {{leafen_pages}} [[page]]
-				WHERE [[page]].[[workspace]] = [[workspace]].[[id]] AND [[page]].[[owner]] = [[workspace]].[[owner]]
-					AND [[page]].[[notion_import_staging]] = FALSE AND [[page]].[[in_trash]] = FALSE
-					AND [[page]].[[data_source_id]] = '' AND ` + workspaceArchiveTargetPageSQL("[[page]]") + `) AS [[page_count]],
+			(SELECT COUNT(*) FROM {{leafen_pages}} [[page]] WHERE [[page]].[[workspace]] = [[workspace]].[[id]]
+				AND ` + administratorWorkspaceCountedPageSQL("") + `) - (` + pageTrashWalkSQL(`[[walk_page]].[[id]] IN (
+					SELECT [[child]].[[parent_id]] FROM {{leafen_pages}} [[child]] WHERE [[child]].[[workspace]] = [[workspace]].[[id]]
+						AND [[child]].[[data_source_id]] = '' AND [[child]].[[parent_id]] != '')`) + `
+				SELECT COUNT(*) FROM [[trash_walk]] [[gone]] CROSS JOIN {{leafen_pages}} [[page]]
+					ON [[page]].[[workspace]] = [[workspace]].[[id]] AND [[page]].[[parent_id]] = [[gone]].[[page_id]]
+				WHERE [[gone]].[[in_trash]] AND ` + administratorWorkspaceCountedPageSQL("+") + `) AS [[page_count]],
 			(SELECT COUNT(*) FROM {{leafen_files}} [[file]] WHERE [[file]].[[workspace]] = [[workspace]].[[id]]) AS [[file_count]],
 			(SELECT COALESCE(SUM([[file]].[[size]]), 0) FROM {{leafen_files}} [[file]]
 				WHERE [[file]].[[workspace]] = [[workspace]].[[id]]) AS [[storage_bytes]]
@@ -88,7 +117,7 @@ func listAdministratorWorkspaces(event *core.RequestEvent) error {
 		ORDER BY lower([[workspace]].[[name]]), [[workspace]].[[id]] LIMIT {:limit}
 	`).Bind(params).All(&rows); err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed,
-			"Couldn't read the workspace list.", "administrator-workspaces", "read", errorCodeAdministratorReadFailed, err)
+			"Couldn't read the workspace list.", "organization-workspace-directory", "read", errorCodeAdministratorReadFailed, err)
 	}
 	list := administratorServerWorkspaceList{Items: []administratorServerWorkspace{}}
 	if len(rows) > administratorWorkspaceListLimit {

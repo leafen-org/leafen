@@ -1,9 +1,7 @@
-/* "🔒 공유 ⌄" on a connection page's bar and its window, as Notion's (seen
-   2026-11-21 at 1440, dpr 1): the button 28px with a faint line, 14px; the
+/* "🔒 공유 ⌄" on a connection page's bar and its window: the button 28px with a faint line, 14px; the
    window 456px, 8px under it at its end, "공유" 14/500 over a line; 16px in,
    a 32px field and the blue "공유" 8px apart — 32px high, its words 12px in
-   from each side, as Notion's button rule has it (borderRadius 6,
-   paddingInline 12, size lg, read in its developer portal code 2026-11-16),
+   from each side,
    48px in Korean and as wide as its words in any other; the people 21px under
    them — a 32px face, 10px, the name 14/20 over the email 13/18, "모두 허용
    ⌄" 24px at the end — 10px apart; "링크 복사" 32px at the end under a

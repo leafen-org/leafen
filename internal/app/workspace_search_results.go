@@ -247,7 +247,9 @@ func hydrateWorkspaceSearchResults(
 		return nil, err
 	}
 	// Database items read their title from the index and show their icon and
-	// lock, which a picker of a place to put something in dims them by.
+	// lock, which a picker of a place to put something in dims them by, and
+	// their verification, whose mark their row shows after the name as a
+	// page's does (2026-12-09: a wiki's page just verified had none).
 	itemRows := []storedWorkspaceSearchResult{}
 	readItems := func(itemTerms []string, matchExpression string) error {
 		if len(itemTerms) == 0 {
@@ -264,6 +266,7 @@ func hydrateWorkspaceSearchResults(
 			strftime('%Y-%m-%d %H:%M:%fZ', [[row_page]].[[created]] / 1000.0, 'unixepoch') AS [[created]],
 			` + keptCreatedBySQL("[[row_page]].[[row_id]]", "[[row_record]]") + ` AS [[created_by]],
 			` + keptLastEditedBySQL("[[row_page]].[[row_id]]", "[[row_page]].[[updated]]", "[[row_record]]") + ` AS [[last_edited_by]],
+			[[row_record]].[[verified_at]], [[row_record]].[[verified_by]], [[row_record]].[[verification_expires_at]],
 			` + workspaceSearchPreviewSQL + ` AS [[preview]], [[projection]].[[partial]],
 			` + workspaceSearchPassageLaterSQL + ` AS [[passage_later]]
 		FROM {{leafen_search_pages_fts}} [[fts]]

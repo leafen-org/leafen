@@ -1,5 +1,5 @@
-/* Notion's "아이콘 추가" button (IconChoiceButton.tsx), measured 2026-11-21 in Chrome at 1440, dark: 28 square,
-   6 corners, raised in its shaOutSm (a 1px ring over a 2px-down shadow; its sidebar card's, 2026-11-24), nothing behind. */
+/* The "아이콘 추가" button (IconChoiceButton.tsx): 28 square,
+   6 corners, raised (a 1px ring over a 2px-down shadow), nothing behind. */
 .button {
   display: grid;
   flex: none;
@@ -14,11 +14,12 @@
   box-shadow: var(--shadow-outline-small);
 }
 
+/* Its face with no icon chosen is in the secondary icon grey. */
 .empty {
-  color: var(--icon-tertiary);
+  color: var(--icon-secondary);
 }
 
-/* An emoji at its share (typography.css) of its 24 place, its glyph from the box's start as Notion's (16.8, 5.6 in). */
+/* An emoji at its share (typography.css) of its 24 place, its glyph from the box's start (16.8, 5.6 in). */
 .emoji {
   display: block;
   width: calc(24px * var(--emoji-share));

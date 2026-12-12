@@ -10,15 +10,15 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// A full-page database is a kind of page, as in Notion, rather than a page
+// A full-page database is a kind of page, rather than a page
 // that happens to hold one database: its page records the kind, and its
 // body is its database. The pages that held only their own database when
 // the kind arrived are full-page databases; one that held more, or had
 // sub-pages, stays a page. A wiki's page stays a page whose database is
 // shown as its page, and another database's rows and templates are pages;
-// a page of a wiki may be a full-page database, as a Notion wiki holds
-// databases among its pages (seen 2026-10-29: one made in a wiki's page
-// shows the wiki's owner, verification and tags over its views).
+// a page of a wiki may be a full-page database, a wiki holding databases
+// among its pages (one made in a wiki's page shows the wiki's owner,
+// verification and tags over its views).
 
 const (
 	pageKindPage     = "page"
@@ -48,8 +48,8 @@ func readPageKind(kind string) string {
 	return pageKindPage
 }
 
-// changePageKind makes a page a full-page database, as a new page in Notion
-// starts as one, or a full-page database a page again, as a database turned
+// changePageKind makes a page a full-page database, as a new page may start
+// as one, or a full-page database a page again, as a database turned
 // inline leaves its page. A page that becomes a full-page database is a page
 // of its own or a wiki's, not another database's row, a template or a wiki,
 // with no sub-pages; the change
@@ -223,8 +223,8 @@ func keepDatabaseStartWriting(app core.App, doc *crdt.Doc, page *core.Record, in
 
 // fullPageDatabase is the database a full-page database is, with the title
 // the database object gives it: its page's, which a database of several
-// sources keeps apart from its first source's name, as Notion's child
-// database does (seen 2026-11-10; one source shares its name with the page,
+// sources keeps apart from its first source's name, as the API's child
+// database does (one source shares its name with the page,
 // full_page_database_name.go, but while it shows one from another database),
 // and the times its database record keeps.
 type fullPageDatabase struct {
@@ -238,8 +238,8 @@ type fullPageDatabase struct {
 // fullPageDatabaseFromSQL finds, for the page {:page} of {:owner}, the
 // database a full-page database is: the one at the top of its body, its own
 // or one it links from another database — a linked database shown as a page
-// of its own is a database too, as Notion's API reads one (seen 2026-12-07:
-// a page started from "기존 데이터 소스" is a child_database, is_inline
+// of its own is a database too, as Notion's API reads one (a
+// page started from "기존 데이터 소스" is a child_database, is_inline
 // false, its page's address refused as a page's).
 const fullPageDatabaseFromSQL = `
 		FROM {{leafen_database_containers}} AS [[container]]
@@ -279,10 +279,9 @@ func loadFullPageDatabase(app core.App, page *core.Record) (fullPageDatabase, bo
 	// one rule (notionDatabaseBlockTitle): by its page's title while two or
 	// more sources of its own name it, by its one source's name while one
 	// does — which its page's title keeps apart from while it shows one from
-	// another database beside it (seen 2026-11-25: child_database "F2" under
+	// another database beside it (child_database "F2" under
 	// a page titled "F") — and unnamed by its sources' names listed when it
-	// has two or more (seen 2026-11-13: "A and B"), else "New database" (seen
-	// 2026-11-12).
+	// has two or more ("A and B"), else "New database".
 	if err == nil && database.Kind == "source" {
 		var named string
 		var found bool

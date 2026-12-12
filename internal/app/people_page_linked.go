@@ -10,11 +10,8 @@ import (
 // A person's page keeps the access People gives: its share window offers to
 // lower what everyone in the workspace reads it with ("초대받은 사용자만",
 // 제거) under a note that its access comes from People, and asks "변경 후
-// 연결 해제", yet the page never unlinks — Notion's shows the unlinked band
-// for a moment and goes back to "〈ws〉의 모든 사용자 — 읽기 허용" with no word
-// (seen 2026-11-16 in a free workspace in Chrome at 1440, two tabs, three
-// times: a restricted member's page and the owner's own; a Business plan's
-// was not measured). So every change that would unlink one
+// 연결 해제", yet the page never unlinks: it goes back to "〈ws〉의 모든
+// 사용자 — 읽기 허용" with no word. So every change that would unlink one
 // (cutPageShareInheritance) is refused here, and the window reads its sharing
 // again as it was. A person's page lowered before keeps "설정 복원"
 // (people_page_relink.go).

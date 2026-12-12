@@ -10,8 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database item's page whose sharing is unlinked from its database's, as
-// Notion's "변경 후 연결 해제" on an item (seen 2026-10-13): what the
+// A database item's page whose sharing is unlinked from its database's, by
+// "변경 후 연결 해제" on an item: what the
 // database's page gives no longer opens it. Its own shares do, with its
 // teamspace's roles on it and the private owner of the page its database
 // sits in, and the database's views show it to each person by that role —
@@ -96,9 +96,9 @@ type databaseRowAccess struct {
 // loadDatabaseRowAccess reads the reader's role in the data sources'
 // unlinked items; nil when none of their items is unlinked. A visitor through
 // a public link ("") holds none: an unlinked item left the published graphs
-// above it (public_share_graph_upkeep.go), and Notion's site leaves it out
-// of the database's views too (seen 2026-11-11: the table and board drop it
-// and its own address says the page isn't found).
+// above it (public_share_graph_upkeep.go), and a site leaves it out of the
+// database's views too: the table and board drop it and its own address says
+// the page isn't found.
 func loadDatabaseRowAccess(app core.App, readerID string, dataSourceIDs []string) (*databaseRowAccess, error) {
 	if len(dataSourceIDs) == 0 {
 		return nil, nil

@@ -1,5 +1,5 @@
-/* A document embed's "상호 작용" (EmbedInteractOverlay), as Notion's (seen
-   2026-11-12, 1440 dark): over the whole document, clear, shown in 120ms
+/* A document embed's "상호 작용" (EmbedInteractOverlay), in light and dark:
+   over the whole document, clear, shown in 120ms
    while the pointer is on the document; the document under it dimmed to
    85% in 120ms and taking no presses. Its pill 36px high, 16px in, round,
    #2c2c2b with #f0efed in either theme, a 20px hand 6px before 14px words

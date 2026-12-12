@@ -13,12 +13,10 @@ import (
 )
 
 // A copy's own edit of a page it made — "〈x〉 (1) 페이지를 편집했습니다" in
-// Notion's workspace updates — lists what the copy holds, each as made: "Aa
+// the workspace's updates — lists what the copy holds, each as made: "Aa
 // 제목 〈x (1)〉" first, then its lines and sub-pages (workspaceActivityCopyOrder),
-// a line inside another under it (seen 2026-11-17 in two tabs, an hour apart:
-// pages at the top with text
-// alone and with sub-pages and a toggle duplicated from '⋯', and a sub-page
-// duplicated from its block's handle, its own line its name and its body). A
+// a line inside another under it, a sub-page duplicated from its block's
+// handle by its name and its body. A
 // copy writes its blocks with no versions of the page's history, so they are
 // read as the copy left them: the page's first kept state where its history
 // began after the copy, else the page as it is. A sub-page's copy is named by
@@ -129,15 +127,12 @@ func workspaceActivityCopyState(app core.App, pageID string) ([]pageHistoryBlock
 	return blocks, document, err
 }
 
-// workspaceActivityCopyOrder is a copy's blocks as Notion's updates list
+// workspaceActivityCopyOrder is a copy's blocks as the updates list
 // them: the page's order — each block's children right under it, siblings
 // by their places — but a sub-page before the sibling right above it, that
-// sibling's children with it, where that sibling is no sub-page. Notion's
-// "w1625 d (1)" listed d sub A, d one, d sub B, d two, d three for a page of
-// d one, d sub A, d two, d sub B, d three; "w1625 e (1)" E1, E2, e one, E3,
-// e two, E4, e toggle, e inner for E1, e one, E2, E3, e two, e toggle (e
-// inner in it), E4 (seen 2026-11-17 in another tab, and so "t4 (1)"). Its own
-// edits list a page's
+// sibling's children with it, where that sibling is no sub-page: a copy of
+// d one, d sub A, d two, d sub B, d three lists d sub A, d one, d sub B, d
+// two, d three. Its own edits list a page's
 // blocks in its order. A block whose parent isn't among them stands with
 // those at the top.
 func workspaceActivityCopyOrder(blocks []pageHistoryBlockState) []pageHistoryBlockState {
@@ -178,7 +173,7 @@ func workspaceActivityCopyOrder(blocks []pageHistoryBlockState) []pageHistoryBlo
 }
 
 // workspaceActivityMadeLine is the line of a block an edit made — each of a
-// copy's — as Notion's updates list one: an equation's expression or a
+// copy's — as the updates list one: an equation's expression or a
 // line's words added, with its kind (workspaceActivityMarked); a sub-page by
 // its name, only to who can see it; an inline database by its name
 // (workspaceActivityDatabaseLine). A block with no words is no line, but one
@@ -214,9 +209,9 @@ func workspaceActivityMadeLine(app core.App, actor string, scope workspaceAuthor
 // workspaceActivityClipped is a change with its words cut to the list's
 // length; a line cut short shows as plain text, as its spans spell it whole.
 func workspaceActivityClipped(change workspaceActivityChange) workspaceActivityChange {
-	for _, field := range []*string{&change.Before, &change.Added, &change.After, &change.Text, &change.Was} {
+	for _, field := range []*string{&change.Before, &change.Added, &change.After, &change.Text, &change.Was, &change.Removed} {
 		if clipped := workspaceActivityClip(*field); clipped != *field {
-			*field, change.Spans = clipped, nil
+			*field, change.Spans, change.WasSpans = clipped, nil, nil
 		}
 	}
 	return change

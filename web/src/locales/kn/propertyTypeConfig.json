@@ -4,6 +4,8 @@
   "addRelationFirst": "ಮೊದಲು ಸಂಬಂಧ ಗುಣಲಕ್ಷಣ ಸೇರಿಸಿ",
   "choose": "ಆಯ್ಕೆಮಾಡಿ",
   "calculate": "ಲೆಕ್ಕಹಾಕಿ",
+  "rollupTargetTypeChangedBand": "ಇದು ರೋಲ್ ಅಪ್ ಮಾಡುವ ಗುಣಲಕ್ಷಣಕ್ಕೆ ಹೊಸ ಪ್ರಕಾರವಿದೆ. ಸರಿಪಡಿಸಲು ಆ ಗುಣಲಕ್ಷಣವನ್ನು ಮತ್ತೆ ಆಯ್ಕೆಮಾಡಿ.",
+  "rollupTargetTypeChangedTip": "ಇದು ರೋಲ್ ಅಪ್ ಮಾಡುವ ಗುಣಲಕ್ಷಣಕ್ಕೆ ಹೊಸ ಪ್ರಕಾರವಿದೆ. ಸರಿಪಡಿಸಲು ಗುಣಲಕ್ಷಣವನ್ನು ಸಂಪಾದಿಸಿ.",
   "cancelRelationCreation": "ಸಂಬಂಧ ರಚನೆ ರದ್ದುಮಾಡಿ",
   "defaultOptionName": "ಆಯ್ಕೆ",
   "formula": "ಸೂತ್ರ",

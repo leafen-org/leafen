@@ -10,9 +10,9 @@ import { PhoneSheet, PhoneSheetGroup } from "@/components/shell/PhoneSheet";
 import { PropertyIcon } from "./PropertyIcon";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import { FORMULA_CATALOG, FORMULA_SIGNATURES, type FormulaCatalogEntry, type FormulaReturnType } from "./formulaFunctionCatalog";
-import { FORMULA_PROPERTY_HELP_KINDS, formulaPieces, formulaPropertyExamples, type FormulaScopeName, type FormulaSuggestionGroup } from "./formulaEditorModel";
+import { FORMULA_PROPERTY_HELP_KINDS, formulaPieces, formulaPropertyExamples, formulaPropertyInsert, type FormulaScopeName, type FormulaSuggestionGroup } from "./formulaEditorModel";
 import { formulaScopeNameMark } from "./formulaScopeNames";
-import { formulaMethodExamples, formulaMethodTitle, type FormulaMethodPlace } from "./formulaMethodForm";
+import { formulaMethodExamples, formulaMethodInsert, formulaMethodTitle, type FormulaMethodPlace } from "./formulaMethodForm";
 import { formulaHelpResult } from "./formulaHelpResult";
 import { localizedPropertyTypeLabel } from "./propertyTypes";
 import codeStyles from "./FormulaCode.module.css";
@@ -21,15 +21,21 @@ import styles from "./FormulaEditor.module.css";
 import emptyStyles from "./FormulaHelperEmpty.module.css";
 import phoneStyles from "./FormulaEditorPhone.module.css";
 
-// The formula editor's help, as Notion's: the suggestions for the name being
-// typed by group, each marked with the type it gives, and for the chosen one
-// what it does and examples with their results.
+// The formula editor's help: the suggestions for the name being typed by
+// group, each marked with the type it gives, and for the chosen one what it
+// does and examples with their results.
 
 export type FormulaHelperItem =
   | { kind: "name"; name: FormulaScopeName }
   | { kind: "property"; property: DbProperty; dotted?: true }
   // method: called on the value before the caret, as its help then writes it (formulaMethodForm.ts).
   | { kind: "entry"; entry: FormulaCatalogEntry; method?: FormulaMethodPlace };
+
+/** What an entry of the list writes into the formula: a name, a property (after a page's "." with one), a call. */
+export function formulaHelperItemText(item: FormulaHelperItem): string {
+  return item.kind === "name" ? item.name.name : item.kind === "property" ? (item.dotted ? "." : "") + formulaPropertyInsert(item.property)
+    : item.method ? formulaMethodInsert(item.entry.key, item.method) : item.entry.insert;
+}
 
 function formulaHelperItems(groups: FormulaSuggestionGroup[]): FormulaHelperItem[] {
   return groups.flatMap((group): FormulaHelperItem[] => ("names" in group
@@ -51,20 +57,23 @@ const RETURN_ICON: Record<FormulaReturnType, PropertyType> = {
   number: "number", text: "rich_text", boolean: "checkbox", date: "date", list: "multi_select", person: "person", any: "formula",
 };
 
-export function FormulaEditorHelper({ groups, names = [], edit, enclosing = "", ownerRef, phone, onCaretReady, onInsert }: {
+export function FormulaEditorHelper({ groups, names = [], edit, enclosing = "", ownerRef, phone, unlit = false, onCaretReady, onInsert }: {
   groups: FormulaSuggestionGroup[];
   /** The function whose parentheses the caret is in (formulaHelperContext.ts formulaEnclosingCall), or "". */
   enclosing?: string;
   /**
    * On a phone the suggestions alone, across the sheet, each with a "?" at its end that opens its help as a sheet
-   * of its own, "정의" with a blue "완료" (Notion's, seen 2026-11-14 at 402pt): flat on the sheet's grey where the
-   * editor is a sheet of its own, in white 12px-round groups 16px in where it opened over another sheet.
+   * of its own, "정의" with a blue "완료": flat on the sheet's grey where the editor is a sheet of its own, in white
+   * 12px-round groups 16px in where it opened over another sheet; in a touch screen's middle window (`window`) flat
+   * on its grey in the window's own rows, as a menu's, the "?" at each one's end.
    */
-  phone?: "flat" | "grouped";
+  phone?: "flat" | "grouped" | "window";
+  /** None lit as it opens or as the formula is typed, on a phone, whose suggestions are tapped and whose Enter breaks the line (formulaEditorKeys.ts). */
+  unlit?: boolean;
   /** The names the formula runs with, written as chips in their examples. */
   names?: readonly FormulaScopeName[];
-  // edit changes with every edit and caret move; as Notion's, the first
-  // suggestion is chosen again then.
+  // edit changes with every edit and caret move;, the first suggestion
+  // is chosen again then.
   edit: string; ownerRef: RefObject<HTMLElement | null>;
   onCaretReady(handler: ((event: KeyboardEvent) => void) | null): void;
   onInsert: (item: FormulaHelperItem) => void;
@@ -72,12 +81,11 @@ export function FormulaEditorHelper({ groups, names = [], edit, enclosing = "", 
   const { t } = useTranslation(["formulaEditor", "common"]);
   const items = useMemo(() => formulaHelperItems(groups), [groups]), listRef = useRef<HTMLDivElement>(null), id = useId();
   const picker = useCaretPicker({ items, query: edit, id, label: t("helperToggle"), listRef, ownerRef,
-    keyOf: formulaHelperItemKey, textOf: helperItemLabel, pointerTakesAtOnce: true,
+    keyOf: formulaHelperItemKey, textOf: helperItemLabel, pointerTakesAtOnce: true, lightFirst: !unlit,
     onPick: onInsert, onClose: () => {} });
   const selected = items[picker.active] ?? null;
-  // With no suggestion ("결과 없음") the help stays: the function the caret is in, else the suggestion last
-  // chosen, as Notion's (seen 2026-11-27 in Chrome, two tabs: lower( with 'Done' chosen, then " shows lower()'s
-  // help; pi() + q chooses equal(), then qqq keeps equal()'s).
+  // With no suggestion ("결과 없음") the help stays: the function the caret is in, else the suggestion last chosen
+  // (lower(with 'Done' chosen, then " shows lower's help; pi + q chooses equal, then qqq keeps equal's).
   const lastChosen = useRef<FormulaHelperItem | null>(null);
   if (selected) lastChosen.current = selected;
   const around = enclosing ? FORMULA_CATALOG.find((entry) => entry.key === enclosing && entry.group !== "builtins" && !entry.unlisted) : undefined;
@@ -86,6 +94,8 @@ export function FormulaEditorHelper({ groups, names = [], edit, enclosing = "", 
   useLayoutEffect(() => { onCaretReady(picker.onCaretKeyDown); return () => onCaretReady(null); }, [picker.onCaretKeyDown, onCaretReady]);
   if (phone) return (
     <div {...picker.listBoxProps} ref={listRef} className={phoneStyles.list} data-formula-phone-list={phone}>
+      {/* A phone sheet's list says "결과 없음" where nothing is offered, as the editor's list on a pointer's screen does; a wider touch screen's window shows nothing there. */}
+      {items.length || phone === "window" ? null : <div className={emptyStyles.phone} data-formula-no-result>{t("noResult")}</div>}
       {groups.map((group, index) => (
         <div key={group.group} role="group" aria-label={t(`groups.${group.group}`)} className={phoneStyles.section}>
           {group.group === "properties" && groups[index - 1]?.group === "names" ? null
@@ -104,12 +114,14 @@ export function FormulaEditorHelper({ groups, names = [], edit, enclosing = "", 
                     <span {...labelProps} className={phoneStyles.rowLabel}>{helperItemLabel(item)}</span>
                     </>}
                   </CaretPickerOption>
-                  {/* A place has no help in Notion's (seen 2026-11-03), so no "?" either. */}
+                  {/* A place has no help, so no "?" either. */}
                   {item.kind === "property" && item.property.type === "place" ? null : (
-                    <button type="button" className={phoneStyles.rowHelp} aria-label={t("showDefinition")} aria-haspopup="dialog"
-                      onMouseDown={(event) => event.preventDefault()} onClick={() => setDefined(item)}>
-                      <QuestionCircleIcon aria-hidden="true" />
-                    </button>
+                    <span className={phoneStyles.rowHelpCell}>
+                      <button type="button" className={phoneStyles.rowHelp} aria-label={t("showDefinition")} aria-haspopup="dialog"
+                        onMouseDown={(event) => event.preventDefault()} onClick={() => setDefined(item)}>
+                        <QuestionCircleIcon aria-hidden="true" />
+                      </button>
+                    </span>
                   )}
                 </div>
               );
@@ -128,11 +140,11 @@ export function FormulaEditorHelper({ groups, names = [], edit, enclosing = "", 
   return (
     <div className={styles.helper}>
       <div {...picker.listBoxProps} ref={listRef} className={styles.helperList}>
-        {/* None where the caret is (in a text value, after a name nothing is called): "결과 없음" at the list's head, as Notion's. */}
+        {/* None where the caret is (in a text value, after a name nothing is called): "결과 없음" at the list's head. */}
         {items.length ? null : <div className={emptyStyles.empty}>{t("noResult")}</div>}
         {groups.map((group, index) => (
           <div key={group.group} role="group" aria-label={t(`groups.${group.group}`)}>
-            {/* The names and the properties under one "Properties", as Notion lists an automation's. */}
+            {/* The names and the properties under one "Properties". */}
             {group.group === "properties" && groups[index - 1]?.group === "names" ? null
               : <div className={styles.helperGroup}>{t(`groups.${group.group}`)}</div>}
             {formulaHelperItems([group]).map((item) => {
@@ -176,7 +188,7 @@ function FormulaHelperDetail({ item, names }: { item: FormulaHelperItem; names: 
   }
   if (item.kind === "property") {
     const { property } = item;
-    // A place has no help in Notion's (seen 2026-11-03).
+    // A place has no help.
     if (property.type === "place") return null;
     // The property shows with its kind's mark; an example's sample names as plain chips.
     const chips = (name: string) => ({ name, type: name === property.name ? property.type : "" as const });
@@ -213,7 +225,7 @@ function FormulaHelperDetail({ item, names }: { item: FormulaHelperItem; names: 
 }
 
 const NO_CHIPS = () => undefined;
-// An example's properties are plain chips, as Notion's help writes them.
+// An example's properties are plain chips.
 const SAMPLE_CHIPS = (name: string) => ({ name, type: "" as const });
 
 // run is what works out its result, where it is written otherwise (formulaMethodExamples).
@@ -228,7 +240,7 @@ function FormulaExample({ expression, run = expression, evaluate, chips, names }
     <div className={styles.example}>
       <code className={FORMULA_CODE}>
         {pieces.map((piece, index) => piece.chip ? (
-          <span key={index} className={codeStyles.chip}>
+          <span key={index} className={codeStyles.chip} data-variable={piece.chip.variable || undefined}>
             {piece.chip.type ? <PropertyTypeIcon size="tiny" type={piece.chip.type as PropertyType} /> : null}{piece.chip.name}
           </span>
         ) : piece.kind ? <span key={index} className={formulaTokenClass(piece.kind)}>{piece.text}</span> : piece.text)}

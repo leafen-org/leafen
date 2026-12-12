@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} öğesini aç",
   "openOrDownloadFile": "{{name}} öğesini aç veya indir",
-  "noAccess": "Erişim yok"
+  "noAccess": "Erişim yok",
+  "formulaError": "Hata"
 }

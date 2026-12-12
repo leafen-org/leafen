@@ -11,15 +11,6 @@
     "nextWeek": "اگلا ہفتہ",
     "nextMonth": "اگلا مہینہ"
   },
-  "weekdays": {
-    "sun": "اتوار",
-    "mon": "پیر",
-    "tue": "منگل",
-    "wed": "بدھ",
-    "thu": "جمعرات",
-    "fri": "جمعہ",
-    "sat": "ہفتہ"
-  },
   "gridAriaLabel": "{{title}} کیلنڈر",
   "cell": {
     "ariaLabel_one": "{{date}}، {{count}} آئٹم",

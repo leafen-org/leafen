@@ -15,9 +15,8 @@ import (
 )
 
 // An uploaded video shows a still from about its first second before it
-// plays, as Notion's does (seen 2026-11-07: its server makes
-// "〈name〉_thumbnail.jpg", 640 × 360, and gives it as the video's poster), so
-// a video that opens on a black frame isn't a black box on the page. Leafen's
+// plays, so a video that opens on a black frame isn't a black box on the
+// page. Leafen's
 // server reads no video, so the browser that has the video makes the still
 // and sends it here: the uploader's at once, from the file it sent, or the
 // first editor's that shows a video without one. The still is kept beside
@@ -30,7 +29,7 @@ const (
 	productFilePosterPath     = "/files/{id}/poster"
 	productFilePosterName     = "poster.jpg"
 	productFilePosterMaxBytes = 512 * 1024
-	// The still is at most this many pixels on a side (Notion's is 640 wide).
+	// The still is at most this many pixels on a side.
 	productFilePosterMaxSide           = 1920
 	errorCodeFilePosterInvalid         = "LEAFEN_FILE_POSTER_INVALID"
 	errorCodeFilePosterNotFound        = "LEAFEN_FILE_POSTER_NOT_FOUND"

@@ -20,7 +20,7 @@ func registerManagedUserEmailRoutes(event *core.ServeEvent) {
 	event.Router.DELETE(path, func(event *core.RequestEvent) error { return changeManagedUserEmail(event, "remove") })
 }
 
-func managedUserEmailSnapshot(app core.App, user *core.Record, organizationID string) (leafen.AccountEmailState, error) {
+func managedUserEmailSnapshot(app core.App, user *core.Record, connectionID string) (leafen.AccountEmailState, error) {
 	state, err := leafen.AccountEmailSnapshot(app, user)
 	if err != nil {
 		return state, err
@@ -28,7 +28,7 @@ func managedUserEmailSnapshot(app core.App, user *core.Record, organizationID st
 	state.CanAdd = len(state.Emails) < leafen.AccountSecondaryEmailLimit+1
 	visible := []leafen.AccountEmailAddress{}
 	for _, address := range state.Emails {
-		if requireVerifiedOrganizationDomain(app, organizationID, address.Email) == nil {
+		if requireConnectionDomain(app, connectionID, address.Email) == nil {
 			visible = append(visible, address)
 		}
 	}
@@ -51,7 +51,7 @@ func readManagedUserEmails(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
-		state, err = managedUserEmailSnapshot(txApp, user, authorization.OrganizationID)
+		state, err = managedUserEmailSnapshot(txApp, user, authorization.ConnectionID)
 		return err
 	})
 	if err != nil {
@@ -79,7 +79,7 @@ func changeManagedUserEmail(event *core.RequestEvent, action string) error {
 		if err := authorizeManagedUserTarget(txApp, authorization, userID); err != nil {
 			return err
 		}
-		if err := requireVerifiedOrganizationDomain(txApp, authorization.OrganizationID, email); err != nil {
+		if err := requireConnectionDomain(txApp, authorization.ConnectionID, email); err != nil {
 			return leafen.RefusedUnlessStorage(errManagedUserEmailInvalid, err)
 		}
 		// An address the person no longer has says so before whether the
@@ -114,7 +114,7 @@ func changeManagedUserEmail(event *core.RequestEvent, action string) error {
 				return leafen.ErrAccountEmailMissing
 			}
 			if email != leafen.NormalizePageShareEmail(user.Email()) {
-				retained, err := retainedManagedPrimary(txApp, user, authorization.OrganizationID, true)
+				retained, err := retainedManagedPrimary(txApp, user, authorization.ConnectionID, true)
 				if err != nil {
 					return err
 				}
@@ -139,7 +139,7 @@ func changeManagedUserEmail(event *core.RequestEvent, action string) error {
 		if err := recordManagedUserAudit(txApp, authorization, "account_email."+action, userID, map[string]any{"email": email}, leafen.AuthMFANow()().UnixMilli()); err != nil {
 			return err
 		}
-		state, err = managedUserEmailSnapshot(txApp, user, authorization.OrganizationID)
+		state, err = managedUserEmailSnapshot(txApp, user, authorization.ConnectionID)
 		return err
 	}
 	// A key's call asks its person only for a change that would be made

@@ -11,15 +11,6 @@
     "nextWeek": "សប្តាហ៍បន្ទាប់",
     "nextMonth": "ខែបន្ទាប់"
   },
-  "weekdays": {
-    "sun": "អាទិត្យ",
-    "mon": "ចន្ទ",
-    "tue": "អង្គារ",
-    "wed": "ពុធ",
-    "thu": "ព្រហស្បតិ៍",
-    "fri": "សុក្រ",
-    "sat": "សៅរ៍"
-  },
   "gridAriaLabel": "ប្រតិទិន {{title}}",
   "cell": {
     "ariaLabel_other": "{{date}}, {{count}} ធាតុ",

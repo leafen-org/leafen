@@ -7,8 +7,7 @@
   color: var(--text-default);
 }
 
-/* The mark 30px square 20px in from the corner, its name 10px after it, as
-   Notion's head (seen 2026-11-09). */
+/* The mark 30px square 20px in from the corner, its name 10px after it. */
 .brand {
   position: absolute;
   top: 20px;
@@ -32,8 +31,7 @@
   height: 30px;
 }
 
-/* A 708px column in the middle of the window, under all else, as Notion's
-   (seen 2026-11-09): wider than a narrow window, it is cut at its sides. */
+/* A 708px column in the middle of the window, under all else: wider than a narrow window, it is cut at its sides. */
 .outline {
   position: absolute;
   top: 50%;
@@ -53,7 +51,7 @@
   background: rgba(227, 226, 224, 0.5);
 }
 
-/* Notion dims the same bars in its dark theme. */
+/* The same bars dim in the dark theme. */
 :global(:root[data-theme="dark"]) .outline span {
   background: rgba(136, 136, 134, 0.5);
 }
@@ -75,8 +73,8 @@
   transform: translate(-50%, -50%);
 }
 
-/* Notion's card (seen 2026-11-09): 40px in, its mark, title and line 12px apart, the
-   button 28px under the line and 232px wide. */
+/* The card: 40px in, its mark, title and line 12px apart, the button 28px
+   under the line and 232px wide. */
 .mark {
   display: flex;
   align-items: center;
@@ -105,9 +103,7 @@
   line-height: 22px;
 }
 
-/* A no-access card's title is plain but for its workspace's name, as
-   Notion's (seen 2026-11-13: "〈작업공간〉" 600, "에서 이 페이지에 대한 사용
-   권한 없음" 400). */
+/* A no-access card's title is plain but for its workspace's name. */
 .card h1.noAccessTitle {
   font-weight: 400;
 }
@@ -161,8 +157,7 @@
   line-height: 16px;
 }
 
-/* Centred in the band between the 50px head and the 108px foot, as Notion's
-   "페이지 찾지 못함" (seen 2026-11-06: its title 345px down an 873px window). */
+/* Centred in the band between the 50px head and the 108px foot. */
 .notFound {
   position: absolute;
   top: 50px;
@@ -208,7 +203,7 @@
   background: var(--bg-hover);
 }
 
-/* The signed-in line 44px over the window's foot, as Notion's (seen 2026-11-06). */
+/* The signed-in line 44px over the window's foot. */
 .account {
   position: absolute;
   inset-inline-end: 16px;
@@ -244,8 +239,7 @@
   color: var(--text-default);
 }
 
-/* Lines fill as Notion's card fills them (seen 2026-11-06: "…이 페이지에 대 /
-   한 사용 권한 없음"), Korean breaking between syllables; a long address
+/* Lines fill the card, Korean breaking between syllables; a long address
    still breaks rather than overflowing. */
 .card h1, .card p, .notFound h1, .notFound p {
   overflow-wrap: anywhere;

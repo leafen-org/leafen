@@ -1,0 +1,26 @@
+/* A phone's pick of the page a formula is previewed on (FormulaPreviewRowSheet):
+   its search 8 in from its group's edge, the pages' group 25 under it, and
+   each page's row as the editor's list draws its pages, only 45 high — the
+   page's mark 14.4 in the middle of the row's 22 box in the icons' second
+   grey, its title right after the box in 14px words of the second grey on a
+   20px line; the ✓ of the page previewed now stays dark. */
+.search > label {
+  padding-inline: calc(8px + var(--phone-safe-start, 0px)) calc(8px + var(--phone-safe-end, 0px));
+}
+.rows {
+  margin-block-start: 9px;
+}
+.rows [data-formula-preview-row] {
+  gap: 1px;
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+.rows [data-formula-preview-row] [data-phone-sheet-part="icon"] {
+  color: var(--icon-secondary);
+}
+.rows [data-formula-preview-row] [data-phone-sheet-part="icon"] + span {
+  line-height: 20px;
+}
+.rows [data-formula-preview-row] [data-phone-sheet-part="value"] {
+  color: var(--text-default);
+}

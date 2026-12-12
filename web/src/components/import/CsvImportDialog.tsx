@@ -63,7 +63,7 @@ const PREVIEW_ROWS = 50;
 type ParsedCSV = { text: string; records: string[][]; width: number };
 
 /**
- * Notion's "CSV를 Notion으로 가져오기" window (seen 2026-10-01), for "/csv",
+ * The CSV window, for "/csv",
  * a database page's "CSV와 병합" and a CSV chosen to import: a CSV makes a
  * new database where the reader puts it, or adds its rows to a database,
  * once each column's property type is set. A new database is named by the
@@ -138,10 +138,7 @@ export function CsvImportDialog({
   // A database page's "CSV와 병합" fills that page's own database, an inline
   // database's the database it was chosen from: the source its shown view
   // reads, else its first. One of several sources lets "위치 가져오기" choose
-  // another of them, as Notion's "여기로 가져오기" (seen 2026-12-07: a
-  // database of two sources, at either view, named the view's source and
-  // listed both); a database of one keeps its field fixed, as Notion's
-  // "CSV와 병합" there.
+  // another of them; a database of one keeps its field fixed.
   const ownIds = mergeDataSourceIds?.join(" ");
   useEffect(() => {
     if (!merge || !page) return;
@@ -199,7 +196,7 @@ export function CsvImportDialog({
       }
       const records = readCSVRecords(read.text);
       const width = longestLength(records);
-      // An empty file stays chosen and the window's button stays off, as Notion's (seen 2026-11-05).
+      // An empty file stays chosen and the window's button stays off.
       if (records.length === 0 || width === 0) return;
       setCSV({ text: read.text, records, width });
     } catch (caught) {
@@ -229,14 +226,14 @@ export function CsvImportDialog({
   // Its numbers read in the person's decimal mark, the server told so too (csvNumbers.ts).
   const decimalComma = writesDecimalComma();
   // A merge of more rows than this sets off none of the database's
-  // automations, as Notion's, whose window says so over its button.
+  // automations, whose window says so over its button.
   const rowsAdded = csv ? csv.records.length - (header ? 1 : 0) : 0;
   const notice = merging && rowsAdded > workspaceImportBounds.csvMergeAutomationRows
     ? t("importDialog:csvWindow.automationsNotRun", { count: workspaceImportBounds.csvMergeAutomationRows }) : undefined;
 
   function openColumns() {
     if (!csv) return;
-    // A select's names are read from the rows the file's first bytes hold, as Notion's window reads them.
+    // A select's names are read from the rows the file's first bytes hold.
     const sample = csvOptionSampleRecords(csv.text);
     setNewChoices(defaultCSVNewDatabaseChoices(csv.records, csv.width, undefined, sample));
     setMergeChoices(target ? defaultCSVMergeChoices(names, target.properties, csv.records, sample) : []);
@@ -274,7 +271,7 @@ export function CsvImportDialog({
       return;
     }
     onClose();
-    // A new database opens, as Notion's does once made.
+    // A new database opens.
     if (done.rootPageId) (onNavigate ?? pushRoute)(pageHref(done.rootPageId));
   }
 
@@ -340,15 +337,13 @@ export function CsvImportDialog({
     }
   }
 
-  // A database's own sources, the one chosen first, as Notion's list (seen 2026-12-07), those whose names hold the words searched.
+  // A database's own sources, the one chosen first, those whose names hold the words searched.
   // Until their names are read, told by the IDs the window opened with, so
   // its field isn't drawn dimmed, as a fixed one's, meanwhile.
   const severalOwn = merge && (ownSources.length ? ownSources.length > 1 : (mergeDataSourceIds?.length ?? 0) > 1);
   // Its field names the source it opened on by the name the screen gave it — a
   // database of one source by the database's — from the window's first frame,
-  // a source chosen in it by the name read, as Notion's names it in its first
-  // drawn frame (seen 2026-12-07 in Chrome, three tabs at different times: its
-  // "데이터베이스 선택", in the page for 5 ms before, was never drawn).
+  // a source chosen in it by the name read.
   // One of several without a name is "새 데이터 소스" (importDatabaseLabel); a
   // target chosen from the workspace's list goes by the name the server gives
   // it, its source's own, never its page's (workspace_import_csv_merge.go).
@@ -364,10 +359,10 @@ export function CsvImportDialog({
     : place.kind === "teamspace" ? place.label : t(needsPlace ? "importDialog:csvWindow.choosePlace" : "importDialog:csvWindow.privatePage");
   // The preview is named by the file, rows added to a database too.
   const previewTitle = file ? csvFileTitle(file.name) : "";
-  // The preview leaves the first row out whatever the switch says, as Notion's does.
+  // The preview leaves the first row out whatever the switch says.
   const rows = csv ? csv.records.slice(1, 1 + PREVIEW_ROWS) : [];
   // A new database's preview shows its title first, the rest in the CSV's
-  // order, as Notion's does (seen 2026-11-12).
+  // order.
   const newColumns: CSVPreviewColumn[] = newChoices.flatMap((choice, index) => (choice ? [{
     key: `column-${index}`, name: names[index] ?? "", type: csvChoiceType(choice).type, source: index,
     title: choice === "title", dateFormat: csvChoiceType(choice).dateFormat,
@@ -393,8 +388,7 @@ export function CsvImportDialog({
           </button>
         )}
         {adding && !merged ? (
-          // As Notion's "CSV와 병합" once its import starts (seen 2026-12-05 in
-          // two tabs): the window says the rows are coming and may close
+          // The window says the rows are coming and may close
           // meanwhile, the import going on, its end in Completed.
           <div className={outcomeStyles.done} data-csv-adding="true">
             <div className={outcomeStyles.progressMarks} aria-hidden="true">

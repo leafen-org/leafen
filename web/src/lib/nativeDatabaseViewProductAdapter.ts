@@ -2,7 +2,7 @@ import type { ProductStatusSink } from "@/lib/productStatus";
 import { blockInPlace, compareGraphOrder, createGraphProperty, withDataSourceChange } from "@/contentGraph";
 import type { Dispatch, SetStateAction } from "react";
 import type { ContentGraph, GraphBlock, GraphDataSource, GraphDataSourceWrite, GraphOperation, GraphView, GraphViewType } from "@/contentGraph";
-import { boardGroupDefault, newViewDefaults } from "@/components/database/viewLayoutDefaults";
+import { boardGroupDefault, newDashboardWidgetConfig, newViewDefaults } from "@/components/database/viewLayoutDefaults";
 import { createDefaultStatusConfig } from "@/lib/statusPropertyDefaults";
 import { i18next } from "@/i18n";
 import { activePersistentGeneratedLabels } from "@/lib/persistentGeneratedLabels";
@@ -126,9 +126,9 @@ type AdapterOptions = {
   workspaceId?: string | null;
 };
 
-// A new form is "양식 작성기", as Notion's (seen 2026-11-02); the others' is their layout's name.
+// A new form is "양식 작성기"; the others' is the name a view never named goes by (untitledViewName).
 function viewName(type: GraphViewType) {
-  return type === "form" ? i18next.t("databaseView:newFormName") : i18next.t(`databaseView:viewTypes.${type}`);
+  return type === "form" ? i18next.t("databaseView:newFormName") : i18next.t(`databaseView:untitledViewNames.${type}`, { defaultValue: i18next.t(`databaseView:viewTypes.${type}`) });
 }
 
 const DASHBOARD_KEYS = ["dashboardRows", "dashboardRowHeights", "dashboardWidgetWidths"] as const;
@@ -204,7 +204,7 @@ export function createNativeDatabaseViewProductAdapter({
     void persistGraphOperations(pageId, operations);
   }
 
-  // A chosen view is this person's here, as Notion's; the block's saved view stays.
+  // A chosen view is this person's here; the block's saved view stays.
   function selectView(block: GraphBlock, view: GraphView) {
     writeDatabaseViewChoice(session?.user.id, block.id, view.id);
   }
@@ -292,8 +292,8 @@ export function createNativeDatabaseViewProductAdapter({
 
   // A dashboard's rows name its own widgets: one written naming another
   // dashboard's — its copy, "보기 복제" — takes a copy of each, its own view
-  // with the same layout, name and settings, the copy's rows naming them, as
-  // Notion's copy keeps its widgets (seen 2026-11-12), the two then apart.
+  // with the same layout, name and settings, the copy's rows naming them, so
+  // the copy keeps its widgets, the two then apart.
   function withOwnWidgets(given: readonly GraphView[]) {
     const copies: GraphView[] = [];
     const last = new Map<string, string | undefined>();
@@ -320,10 +320,9 @@ export function createNativeDatabaseViewProductAdapter({
 
   // A new view's first settings, and the properties it makes for them: a
   // view that places pages by a property makes one where the source has
-  // none and places them by it, as Notion's does — a map "위치" (seen
-  // 2026-10-05), a calendar or timeline "날짜" (seen 2026-10-06); a board
-  // with nothing to group by makes a status "상태" (its rows "시작 전") and
-  // groups by it (seen 2026-10-06). A new board or gallery starts with the
+  // none and places them by it, so it shows something at once — a map
+  // "위치", a calendar or timeline "날짜"; a board with nothing to group by
+  // makes a status "상태" (its rows "시작 전") and groups by it. A new board or gallery starts with the
   // title alone, a list with one property beside it, a gallery previewing
   // its pages' content.
   function newViewParts(dataSourceId: string, type: GraphViewType, context?: Parameters<typeof newViewDefaults>[2]) {
@@ -420,11 +419,11 @@ export function createNativeDatabaseViewProductAdapter({
     dataSources,
     async createView(block, source, type, isCurrent, from, config, shown) {
       // A view of a linked source belongs to the database showing it and leaves
-      // the original alone; forms stay in the original database, as in Notion.
+      // the original alone; forms stay in the original database.
       const linkedSource = databaseLinksSource(block, source.id);
       if ((linkedSource && type === "form") || !isCurrent()) return null;
       const containerId = linkedSource ? block.id : undefined;
-      // It goes after every tab of the database, whichever source each shows, as Notion's (seen 2026-11-02).
+      // It goes after every tab of the database, whichever source each shows.
       const own = databaseBlockMembers(block).own;
       const siblings = graph.views
         .filter((view) => view.containerId === block.id
@@ -432,9 +431,7 @@ export function createNativeDatabaseViewProductAdapter({
         .sort(compareGraphOrder);
       const parts = newViewParts(source.id, type, { from, siblings: siblings.filter((view) => view.dataSourceId === source.id) });
       // A new view has no name of its own, so each reader sees its layout's
-      // name in their own language, as Notion leaves a view added from its
-      // menus (seen 2026-11-11: "Untitled" through its API for a board, a
-      // chart and a dashboard); a form is "양식 작성기", as Notion names it.
+      // name in their own language; a form is "양식 작성기".
       const view: GraphView = {
         id: newId(), dataSourceId: source.id,
         ...(containerId ? { containerId } : {}),
@@ -463,24 +460,24 @@ export function createNativeDatabaseViewProductAdapter({
     updateViews,
     // A dashboard widget is a view of one of the database's sources that
     // names its dashboard; the dashboard's rows place it.
-    // A widget starts with a new view's settings of its kind, never named as a new view.
+    // A widget starts with a new view's settings of its kind, a chart as the kind after the last one made, never named as a new view.
     async addDashboardWidget(block, dashboard, dataSourceId, type, placement, isCurrent) {
       const parts = newViewParts(dataSourceId, type);
       const widget: GraphView = {
-        ...widgetOwner(block, dataSourceId), type, name: "", config: { ...parts.config, dashboardViewId: dashboard.id },
+        ...widgetOwner(block, dataSourceId), type, name: "", config: { ...parts.config, ...newDashboardWidgetConfig(type), dashboardViewId: dashboard.id },
       };
       return addWidget(dashboard, widget, placement, isCurrent, parts);
     },
     // A widget of another database's source links it in the same write, the
-    // widget the database's own (Notion's first widget of a dashboard, its
-    // source asked first, seen 2026-11-12); the page is read again for the
+    // widget the database's own (a dashboard's first widget, its source
+    // asked first); the page is read again for the
     // source's properties and rows.
     async addLinkedDashboardWidget(block, dashboard, candidate, type, placement, isCurrent) {
       const { own, linked } = databaseBlockMembers(block);
       const parts = newViewParts(candidate.dataSourceId, type);
       const widget: GraphView = {
         ...widgetOwner(block, candidate.dataSourceId, true), type, name: "",
-        config: { ...parts.config, dashboardViewId: dashboard.id },
+        config: { ...parts.config, ...newDashboardWidgetConfig(type), dashboardViewId: dashboard.id },
       };
       const linking = withDatabaseBlockMembers(block, own, [...linked, { dataSourceId: candidate.dataSourceId, sourceContainerId: candidate.id }]);
       const added = await addWidget(dashboard, widget, placement, isCurrent, parts, linking);
@@ -529,7 +526,7 @@ export function createNativeDatabaseViewProductAdapter({
     // as the dashboard (a view keeps its name through any change of layout),
     // and a copy of it as it was becomes the dashboard's first widget, taking
     // after it as any view copy does (viewTakenAfter: its layout, its name as
-    // typed with its spaces, its settings), as Notion's (2026-10-11, 11-18).
+    // typed with its spaces, its settings).
     async turnViewIntoDashboard(block, view, isCurrent) {
       if (view.type === "dashboard" || isDashboardWidget(view)) return false;
       const taken = viewTakenAfter({ ...widgetOwner(block, view.dataSourceId), type: view.type, name: "", config: {} }, view);
@@ -545,7 +542,7 @@ export function createNativeDatabaseViewProductAdapter({
       return true;
     },
     // A dashboard turned into another layout keeps its settings and loses its
-    // widgets, without asking, as Notion's (seen 2026-10-11).
+    // widgets, without asking.
     async turnDashboardInto(dashboard, next, isCurrent) {
       const widgets = graph.views.filter((view) => view.config.dashboardViewId === dashboard.id);
       const config = { ...next.config };
@@ -572,14 +569,14 @@ export function createNativeDatabaseViewProductAdapter({
       const moved = next ? graph.blocks
         .filter((block) => block.type === "inline_database" && block.content.viewId === view.id)
         .map((block) => ({ ...block, content: { ...block.content, viewId: next.id } })) : [];
-      if (!await persist([{ kind: "deleteView", viewDeletion: { id: view.id } },
-        ...moved.map((block) => ({ kind: "upsertBlock" as const, block }))]) || !isCurrent()) return;
+      // Gone at once and deleted behind it, as a view added shows (saveShownAtOnce): a phone showed it for seconds on a busy NAS.
       const movedById = new Map(moved.map((block) => [block.id, block]));
-      setGraph((current) => ({
+      if (!await saveShownAtOnce(graph, pageId, [{ kind: "deleteView", viewDeletion: { id: view.id } },
+        ...moved.map((block) => ({ kind: "upsertBlock" as const, block }))], persist, isCurrent, () => setGraph((current) => ({
         ...current,
         views: current.views.filter((candidate) => candidate.id !== view.id),
         blocks: movedById.size ? current.blocks.map((block) => movedById.get(block.id) ?? block) : current.blocks,
-      }));
+      })))) return;
       setMessage(i18next.t("databaseView:status.deleted"));
     },
     async restoreView(view, isCurrent) {
@@ -594,9 +591,8 @@ export function createNativeDatabaseViewProductAdapter({
 }
 
 /**
- * The status a board makes where its source has nothing it groups by, as
- * Notion's new board (seen 2026-10-06) and a view turned into a board (seen
- * 2026-11-11, from its layout screen): "상태", its rows "시작 전", the board
+ * The status a board makes where its source has nothing it groups by, a new
+ * board and a view turned into a board alike: "상태", its rows "시작 전", the board
  * grouped by it.
  */
 export function boardGroupingProperty(type: GraphViewType, properties: Parameters<typeof boardGroupDefault>[0]) {

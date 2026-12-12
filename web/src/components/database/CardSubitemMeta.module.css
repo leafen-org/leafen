@@ -1,6 +1,6 @@
-/* A flattened list's sub-items on a card, as Notion's (seen 2026-10-11): a
-   parent's count after ↳ among its properties, and a sub-item's parent after
-   ↰ above its title, both in the faint text. */
+/* A flattened list's sub-items on a card: a parent's count after ↳ among its
+   properties, and a sub-item's parent after ↰ above its title, both in the
+   faint text. */
 .count {
   display: inline-flex;
   align-items: center;

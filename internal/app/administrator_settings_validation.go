@@ -206,8 +206,8 @@ func storedSettingsFromInput(input administratorSettingsInput, smtpCipher, googl
 
 // fillAdministratorSettingsInput writes the settings as a change writes
 // them, which a change's request is then read over: a policy, a mail setting
-// or a sign-in provider's it leaves out stays as it is, as Notion's PATCH
-// keeps what isn't sent (2026-11-13: a change sending only some mail settings
+// or a sign-in provider's it leaves out stays as it is, as a PATCH keeps
+// what isn't sent (2026-11-13: a change sending only some mail settings
 // emptied the rest, and one without Google turned its sign-in off). Secrets
 // are kept unless sent or cleared; the version and revision are the
 // request's own. The screen sends every setting.
@@ -259,6 +259,20 @@ func administratorSettingsFieldError(event *core.RequestEvent, err error) error 
 		return apiError(event, 400, errorCodeAdministratorOIDCSecretRequired, "Give the OIDC client secret.")
 	case errorCodeAdministratorOIDCScopesInvalid:
 		return apiError(event, 400, errorCodeAdministratorOIDCScopesInvalid, "Give the OIDC scopes, with openid among them.")
+	case errorCodeAdministratorPlaceSearchProviderRequired:
+		return apiError(event, 400, errorCodeAdministratorPlaceSearchProviderRequired, "Choose the place search provider: nominatim, photon, kakao or naver.")
+	case errorCodeAdministratorPlaceSearchEndpointInvalid:
+		return apiError(event, 400, errorCodeAdministratorPlaceSearchEndpointInvalid, "Give the place search server's http or https address, https for Kakao and NAVER; the public nominatim.openstreetmap.org service isn't allowed.")
+	case errorCodeAdministratorPlaceSearchAPIKeyRequired:
+		return apiError(event, 400, errorCodeAdministratorPlaceSearchAPIKeyRequired, "Give the place search provider's API key.")
+	case errorCodeAdministratorPlaceSearchAPIKeyIDRequired:
+		return apiError(event, 400, errorCodeAdministratorPlaceSearchAPIKeyIDRequired, "Give the place search provider's API key ID.")
+	case errorCodeAdministratorMapTileURLInvalid:
+		return apiError(event, 400, errorCodeAdministratorMapTileURLInvalid, "Give the tile server's http or https address with {z}, {x} and {y} in it.")
+	case errorCodeAdministratorMapAttributionRequired:
+		return apiError(event, 400, errorCodeAdministratorMapAttributionRequired, "Give the attribution the tile provider asks for.")
+	case errorCodeAdministratorMapAttributionURLInvalid:
+		return apiError(event, 400, errorCodeAdministratorMapAttributionURLInvalid, "Give the attribution link as an http or https address.")
 	}
 	return administratorSettingsInputError(event)
 }

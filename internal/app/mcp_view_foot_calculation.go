@@ -25,6 +25,9 @@ func (change *mcpViewConfigure) setting(words *mcpViewWords) (bool, error) {
 	if handled, err := change.groupSetting(words); handled {
 		return true, err
 	}
+	if handled, err := change.pageSetting(words); handled {
+		return true, err
+	}
 	switch {
 	case words.keyword("ROW", "ORDER"):
 		return true, change.rowOrder(words)

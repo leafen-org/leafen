@@ -1,9 +1,15 @@
-/* An MCP token's page, as Notion's (seen 2026-11-09): its fields on the
+/* An MCP token's page: its fields on the
    cards' grid (DeveloperTools.module.css .fieldGrid); the tools' 28px "모든 도구" row
    12px under their line, a grey 36px row for each group, 8px apart and 24px in, its 12px chevron, its box 34px
-   and its name 58px into the row, a group's tools 56px in (seen 2026-11-10); the content
-   card's bordered box, empty with its mark in the middle. Its 위험 구역 is
+   and its name 58px into the row, a group's tools 56px in; the content
+   card's bordered box, empty with its mark in the middle. "모든 도구" is
+   14/20/500. Its 위험 구역 is
    the developer tools' one card (DeveloperDangerZone). */
+/* Its 정보 표시's square and fields stand 16 under the card's title (an
+   internal connection's 12). */
+.displayCard > h2 {
+  margin-bottom: 16px;
+}
 .oneLine {
   overflow: hidden;
   white-space: nowrap;
@@ -31,6 +37,10 @@
   color: var(--text-default);
   font-size: 14px;
   cursor: pointer;
+}
+.allRow > span {
+  font-weight: 500;
+  line-height: 20px;
 }
 .count {
   margin-inline-start: auto;
@@ -75,7 +85,7 @@
   white-space: nowrap;
 }
 /* A tool: its box beside its name in bold, a grey line under the name saying
-   what it does, 48px from one tool to the next (seen 2026-11-10). */
+   what it does, 48px from one tool to the next. */
 .toolList {
   padding-block: 6px;
   padding-inline: 56px 12px;
@@ -107,8 +117,8 @@
   font-size: 12px;
   line-height: 16px;
 }
-/* The red bin of the developer tools' delete question, in Notion's
-   rgb(229, 100, 88) (seen 2026-11-21). */
+/* The red bin of the developer tools' delete question, in
+   rgb(229, 100, 88). */
 .dangerMark {
   display: flex;
   color: var(--danger-fill);

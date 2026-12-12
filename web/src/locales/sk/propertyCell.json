@@ -187,7 +187,7 @@
   "placeMapSmaller": "Zmenšiť mapu",
   "placeSearchOffer": "Zapnúť vyhľadávanie miest",
   "placeSearchOfferNote": "Vyhľadávacie výrazy sa odosielajú na Photon, verejný server komootu.",
-  "placeSearchOfferFailed": "Nepodarilo sa zapnúť vyhľadávanie miest. Zapnúť ho môžete v Nastavenia → Server → Mapa.",
+  "placeSearchOfferFailed": "Nepodarilo sa zapnúť vyhľadávanie miest. Zapnúť ho môžete v časti Správa servera → Mapa.",
   "editProperty": "Upraviť vlastnosť",
   "deadline": {
     "label": "Termín, ktorý netreba zmeškať",
@@ -250,9 +250,15 @@
   "newRelatedPage": "Vytvoriť novú prepojenú stránku",
   "newPageTitle": "Zadať názov...",
   "relationMoveHere": "Presunúť prepojenie tejto stránky na {{name}}?",
-  "relationMoveLeaves": "Prepojenie na {{database}} sa odstráni.",
+  "relationMoveLeaves": "Prepojenie s {{name}} sa odstráni.",
   "relationMoveContinue": "Pokračovať",
   "relationMoveHint": "Stránka v tejto databáze sa môže prepojiť iba s jedným záznamom.",
+  "subitemCycle": {
+    "self": "Položka nemôže byť nad ani pod sebou.",
+    "related": "Tieto dve položky už sú nadradená a podradená položka. Jedna položka nemôže byť zároveň nadradená aj podradená tej istej položke.",
+    "loop": "Prepojením by sa položky navzájom zacyklili. Položka nemôže ísť pod vlastné podpoložky.",
+    "ok": "OK"
+  },
   "renamePage": "Premenovať stránku",
   "linkAnotherPage": "Prepojiť ďalšiu stránku",
   "addPage": "Pridať stránku",

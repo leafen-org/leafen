@@ -51,9 +51,9 @@
     "title": "Dans Notion",
     "items": [
       "Ouvrez app.notion.com/developers/connections (« Connexions de développeur » dans les outils de développement de Notion) et connectez-vous à Notion si on vous le demande.",
-      "Si la liste contient déjà une connexion que vous avez créée pour Leafen auparavant, ouvrez-la au lieu d’en créer une nouvelle (une connexion que vous n’utilisez plus peut être supprimée dans la « Zone de danger » de sa page). Sinon, cliquez sur « Nouvelle connexion », saisissez un nom tel que Leafen dans « Nom de la connexion », laissez « Jeton d’API » sous « Méthode d’authentification », choisissez l’espace de travail à déplacer si on vous le demande, puis cliquez sur « Créer une connexion ». Créer une connexion revient à accepter les conditions d’utilisation pour les développeurs de Notion.",
-      "Sur la page de la connexion, ouvrez « Accès au contenu », cliquez sur « Modifier l’accès », choisissez les pages de premier niveau à déplacer et cliquez sur « Enregistrer ». Les pages situées en dessous sont incluses.",
-      "De retour dans « Configuration », cochez « Lire le contenu » et « Lire les commentaires » sous « Capacités » (sans « Lire les commentaires », aucun commentaire n’est importé). Leafen ne fait que lire, donc « Mettre à jour le contenu », « Insérer du contenu » et « Insérer des commentaires » peuvent rester désactivés. Sous « Capacités utilisateur », choisissez « Lire les informations utilisateur, y compris les adresses e-mail » (pour que les personnes Notion correspondent aux membres Leafen par e-mail et puissent être invitées). Copiez ensuite le jeton (ntn_…) avec le bouton de copie à côté de « Jeton d’API »."
+      "Si la liste contient déjà une connexion que vous avez créée pour Leafen auparavant, ouvrez-la au lieu d’en créer une nouvelle (une connexion que vous n’utilisez plus peut être supprimée dans la « Zone de danger » de sa page). Sinon, cliquez sur « Nouvelle connexion », saisissez un nom comme Leafen dans « Nom de la connexion », laissez « Jeton d’API » sous « Méthode d’authentification », choisissez l’espace de travail à déplacer si on vous le demande, puis cliquez sur « Créer une connexion ». Créer une connexion revient à accepter les conditions d’utilisation pour les développeurs de Notion.",
+      "Sur la page de la connexion, ouvrez « Accès au contenu » et cliquez sur « Modifier l’accès ». Dans la fenêtre qui s’ouvre, les pages sont regroupées (vos espaces d’équipe, les pages partagées avec vous, vos pages privées) : ouvrez chaque groupe, cochez les pages principales à déplacer et cliquez sur « Enregistrer ». Les pages qu’elles contiennent suivent.",
+      "De retour dans « Configuration », cochez « Lire le contenu » et « Lire les commentaires » sous « Fonctionnalités » (sans « Lire les commentaires », aucun commentaire n’est importé). Leafen ne fait que lire : « Mettre à jour le contenu », « Insérer du contenu » et « Insérer des commentaires » peuvent rester désactivés. Sous « Fonctionnalités utilisateur », choisissez « Lire les informations utilisateur, y compris les adresses e-mail » (pour que les personnes Notion correspondent aux membres Leafen par e-mail et puissent être invitées). Copiez ensuite le jeton (ntn_…) avec le bouton de copie à côté de « Jeton d’API »."
     ],
     "token": "Placez ensuite le jeton dans le champ « Jeton d’API Notion » ci-dessous."
   },
@@ -96,7 +96,7 @@
     "back": "Retour",
     "next": "Continuer",
     "needCredentialHint": "Saisissez un jeton Notion ou sélectionnez une connexion enregistrée pour continuer.",
-    "serverRunningHint": "Vous pouvez fermer cette fenêtre. L’importation se poursuit et apparaît dans « Terminé ».",
+    "serverRunningHint": "Vous pouvez fermer cette fenêtre. L’importation continue et votre boîte de réception vous prévient lorsqu’elle se termine ou s’arrête.",
     "serverRunnerStatus": "Leafen traite cette importation sur le serveur. Fermer ou recharger cet onglet ne l’interrompt pas.",
     "chooseRoots": "Sélectionner les éléments à déplacer"
   },
@@ -172,6 +172,10 @@
     "viewSummary_one": "{{count}} vue de base de données Notion n’a pas été entièrement importée.",
     "viewSummary_many": "{{count}} vues de base de données Notion n’ont pas été entièrement importées.",
     "viewSummary_other": "{{count}} vues de base de données Notion n’ont pas été entièrement importées.",
+    "viewDatabasesSummary_one": "Les vues de {{count}} base de données Notion n’ont pas été complètement importées.",
+    "viewDatabasesSummary_many": "Les vues de {{count}} bases de données Notion n’ont pas été complètement importées.",
+    "viewDatabasesSummary_other": "Les vues de {{count}} bases de données Notion n’ont pas été complètement importées.",
+    "viewMixedSummary": "Certaines vues de bases de données Notion n’ont pas été complètement importées.",
     "hint": "Comparez ces pages aux originaux Notion avant de supprimer quoi que ce soit dans Notion.",
     "toolSummary_one": "{{count}} bloc n’a pas été entièrement importé.",
     "toolSummary_many": "{{count}} blocs n’ont pas été entièrement importés.",
@@ -182,6 +186,10 @@
     "toolViewSummary_one": "{{count}} vue de base de données n’a pas été entièrement importée.",
     "toolViewSummary_many": "{{count}} vues de base de données n’ont pas été entièrement importées.",
     "toolViewSummary_other": "{{count}} vues de base de données n’ont pas été entièrement importées.",
+    "toolViewDatabasesSummary_one": "Les vues de {{count}} base de données n’ont pas été complètement importées.",
+    "toolViewDatabasesSummary_many": "Les vues de {{count}} bases de données n’ont pas été complètement importées.",
+    "toolViewDatabasesSummary_other": "Les vues de {{count}} bases de données n’ont pas été complètement importées.",
+    "toolViewMixedSummary": "Certaines vues de bases de données n’ont pas été complètement importées.",
     "toolInReport": "Le rapport d’importation liste les pages. Avant de supprimer quoi que ce soit dans {{name}}, comparez-les avec l’original.",
     "toolHint": "Comparez ces pages aux originaux de {{name}} avant de supprimer quoi que ce soit dans {{name}}.",
     "untitledPage": "Page sans titre",
@@ -364,6 +372,8 @@
       "templateUnnamed": "Modèle",
       "why": {
         "unsupported_block_type": "un type de bloc absent de Leafen, non importé",
+        "block_not_given": "un bloc dont Notion ne donne pas le contenu aux connexions, laissé de côté",
+        "block_not_given_remake": "laissé de côté, car Notion ne donne pas son contenu aux connexions ; recréez-le avec le bloc équivalent de Leafen",
         "block_content_invalid": "n’a pas pu être lu ni conservé, laissé de côté",
         "block_setting_omitted": "importé sans un paramètre tel que son icône ou sa couleur",
         "title_shortened": "son titre était trop long, la fin a été tronquée",
@@ -454,6 +464,9 @@
     "moveTitle": "Importer un fichier Leafen",
     "moveRefused": "Impossible de lire le fichier Leafen. Exportez-le à nouveau depuis Leafen et réessayez.",
     "moveRefusedWhy": "Impossible de lire le fichier Leafen — {{detail}}. Exportez-le à nouveau depuis Leafen et réessayez.",
+    "notLeafenFile": "Ce ZIP n’est pas un fichier Leafen. S’il a été exporté par une autre application, déposez-le dans « {{box}} » ci-dessus, dans Importer.",
+    "fileDamaged": "Le fichier Leafen est endommagé ou a été recompressé par un autre programme, ce qui l’a rendu illisible. Choisissez le fichier tel que Leafen l’a exporté, ou exportez-le à nouveau depuis Leafen.",
+    "fileStopped": "Leafen s’est arrêté pendant l’importation de ce fichier. Réessayez.",
     "moveEarlierFailed": "Impossible de charger ce qui avait été importé depuis des fichiers Leafen.",
     "newWorkspace": "Créer un nouvel espace de travail",
     "sourceName": "Fichier Leafen",
@@ -514,6 +527,9 @@
   },
   "tabs": {
     "browse": "Découvrir",
+    "running_one": "{{count}} en cours",
+    "running_many": "{{count}} en cours",
+    "running_other": "{{count}} en cours",
     "completed": "Terminé"
   },
   "browse": {
@@ -586,6 +602,7 @@
     "loading": "Chargement des importations…",
     "loadFailed": "Impossible de charger les importations",
     "empty": "Aucune importation terminée pour l’instant",
+    "runningTitle": "En cours",
     "open": "Ouvrir",
     "report": "Rapport",
     "status": {
@@ -602,6 +619,7 @@
     "migration": "Importation Notion",
     "rerun": "Réimporter les modifications",
     "rerunTakes": "Environ {{time}} — Notion est relu depuis le début et seules les modifications sont reprises ; ce qui n’a pas changé conserve son heure de modification et la personne qui l’a modifié.",
+    "rerunTakesUnderMinute": "Moins d’une minute : il relit Notion depuis le début et ne change que ce qui a changé ; le reste garde son heure de modification et la personne qui l’a modifié.",
     "rootsMore_one": "et {{count}} de plus",
     "rootsMore_many": "et {{count}} de plus",
     "rootsMore_other": "et {{count}} de plus",
@@ -766,7 +784,7 @@
     "phaseChangesLater": "Tout ce qui a été déplacé jusqu’au dernier déplacement terminé ({{time}}) est ici ; une fois la lecture terminée, seules les modifications faites dans Notion seront reprises.",
     "tally": "{{made}} créés · {{changed}} modifiés · {{kept}} laissés tels quels",
     "openReport": "Ouvrir le rapport d’importation",
-    "closeAnytime": "Vous pouvez fermer cette fenêtre. L’importation continue et apparaîtra dans Terminé.",
+    "closeAnytime": "Vous pouvez fermer cette fenêtre. L’importation continue et votre boîte de réception vous prévient lorsqu’elle se termine ou s’arrête.",
     "stopped": "L’importation s’est arrêtée.",
     "stoppedAt": "L’importation s’est arrêtée pendant {{stage}}.",
     "openStopped": "Ouvrir au point d’arrêt",
@@ -795,6 +813,9 @@
     "draftFailed": "Impossible de préparer l’importation. Réessayez.",
     "done": "Importation terminée",
     "moved": "Déplacé : pages {{pages}} · bases de données {{databases}} · lignes {{rows}}",
+    "movedPlanned": "Le plan prévoyait {{pages}} pages · {{databases}} bases de données · {{rows}} lignes.",
+    "movedFewer": "Ce qui est inférieur au plan correspond à ce que Notion n’a pas fourni lors de l’exécution : des éléments supprimés ou déplacés dans Notion depuis l’analyse, ou une source non partagée avec cette connexion.",
+    "movedMore": "Ce qui dépasse le plan, l’exécution l’a trouvé au-delà de l’analyse : elle lit dans le corps des lignes, où elle a trouvé des pages et des bases de données que l’analyse n’avait pas vues, ou bien elles ont été créées dans Notion depuis l’analyse.",
     "commentsUnavailable": "Notion n’a pas fourni les commentaires, ils n’ont donc pas été déplacés.",
     "commentsUnreadable_one": "Notion n’a pas fourni les commentaires de {{count}} page ou bloc, ils n’ont donc pas été déplacés.",
     "commentsUnreadable_many": "Notion n’a pas fourni les commentaires de {{count}} pages ou blocs, ils n’ont donc pas été déplacés.",
@@ -853,7 +874,7 @@
   "window": {
     "title": "Déplacer depuis Notion",
     "lead": "Déplacez vos pages et bases de données Notion dans Leafen",
-    "leadInto": "Déplacez vos pages et bases de données Notion dans l’espace de travail {{workspace}}"
+    "leadInto": "Déplacez vos pages et bases de données Notion vers {{workspace}}"
   },
   "plan": {
     "show": "Afficher le plan",
@@ -924,6 +945,9 @@
     "stagingName": "Déplacement depuis {{name}}",
     "bundleRefused": "Impossible d’importer le paquet. Réessayez de le créer dans l’application.",
     "bundleRefusedWhy": "Impossible d’importer le paquet — {{detail}}. Corrigez-le dans l’application et recréez-le.",
+    "bundleUnreadable": "Impossible de lire le fichier de bundle créé par l’application. Essayez de le recréer dans l’application.",
+    "bundleNotFitting": "Leafen ne peut pas importer certaines parties du bundle créé par l’application. Recréez-le dans l’application et, si cela ne suffit pas, prévenez l’éditeur de l’application.",
+    "bundleStopped": "Leafen s’est arrêté pendant l’importation du bundle. Réessayez.",
     "chooseRoot": "Sélectionnez la page de premier niveau à déplacer",
     "again": "Nouvelle importation depuis le nouveau paquet",
     "againLead": "Relance le dernier plan : les nouveautés sont importées, ce qui a changé dans {{name}} est mis à jour et ce que vous avez modifié dans cet espace de travail est conservé.",
@@ -994,6 +1018,9 @@
       "page_one": "{{count}} page — pleine largeur · texte de petite taille · police",
       "page_many": "{{count}} pages — pleine largeur · texte de petite taille · police",
       "page_other": "{{count}} pages — pleine largeur · texte de petite taille · police",
+      "database_page_one": "{{count}} base de données pleine page — pleine largeur · petit texte · police",
+      "database_page_many": "{{count}} bases de données pleine page — pleine largeur · petit texte · police",
+      "database_page_other": "{{count}} bases de données pleine page — pleine largeur · petit texte · police",
       "rows_one": "{{count}} ligne de base de données — pleine largeur · texte de petite taille · police",
       "rows_many": "{{count}} lignes de base de données — pleine largeur · texte de petite taille · police",
       "rows_other": "{{count}} lignes de base de données — pleine largeur · texte de petite taille · police",
@@ -1018,6 +1045,9 @@
       "calculations_one": "{{count}} vue de tableau ou de chronologie — calculs de pied",
       "calculations_many": "{{count}} vues de tableau et de chronologie — calculs de pied",
       "calculations_other": "{{count}} vues de tableau et de chronologie — calculs de pied",
+      "wrap+calculations_one": "{{count}} vue Table — renvoi à la ligne et calculs en pied",
+      "wrap+calculations_many": "{{count}} vues Table — renvoi à la ligne et calculs en pied",
+      "wrap+calculations_other": "{{count}} vues Table — renvoi à la ligne et calculs en pied",
       "form_one": "{{count}} formulaire — questions · qui peut répondre",
       "form_many": "{{count}} formulaires — questions · qui peut répondre",
       "form_other": "{{count}} formulaires — questions · qui peut répondre",

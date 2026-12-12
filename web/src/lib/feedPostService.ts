@@ -73,9 +73,8 @@ export function createFeedPostService(
      * them: title, properties and first rows, read from the page's own
      * content (the same the page opens with). One of several sources — its
      * own and those it links, as far as the reader may read them — carries
-     * its tabs and each source's table, as Notion's feed shows its tabs
-     * (seen 2026-11-30: a post's database of two sources, choosing the
-     * second's tab showed its rows and named it by that source).
+     * its tabs and each source's table (a post's database of two sources:
+     * choosing the second's tab shows its rows and names it by that source).
      */
     async readDatabases(rowId: string, blockIds: readonly string[], signal: AbortSignal): Promise<Map<string, PageHistoryDatabase>> {
       const items: GraphReadItem[] = [];

@@ -8,11 +8,13 @@ import type { BlockTurnChoice } from "./blockTurnInto";
 import { storedEditorColor } from "./colorMemory";
 import editorStyles from "./editorStyles.generated.module.css";
 import styles from "./BlockActionPhoneSheet.module.css";
+import { SheetGuideGroup } from "@/components/GuideHelp";
+import type { GuidePlace } from "@/lib/guideSections";
 
 /** A row of the sheet, from the block menu's own rows. */
 export type BlockSheetRow = {
   id: string; label: string; icon?: ReactNode; run(): void;
-  /** A list it opens inside the sheet, with "‹" back, as Notion's "전환 ›" and "색 ›". */
+  /** A list it opens inside the sheet, with "‹" back, as "전환 ›" and "색 ›" do. */
   submenu?: BlockSubmenu;
   /** Its switch, where the row turns something on or off. */
   switched?: boolean;
@@ -26,11 +28,10 @@ export type BlockSheetPanel = { title: string; onBack(): void; rows: BlockSheetR
 export type BlockMenuRowSource = { id: string; label: string; run(): void; before?: ReactNode; submenu?: BlockSubmenu;
   attributes?: Record<string, unknown> };
 
-// Rows a phone's sheet leaves out of the menu's: "편집 내용 제안" and "여기에서
-// 발표", which no block's sheet has on Notion's phone (seen 2026-11-15 on the
-// A90 at 411, the same workspace whose computer menus have both: a line of
-// text, a picture, a file, a bookmark, an uploaded video and a map's embed).
-const NOT_IN_SHEET = new Set(["back", "suggest", "present"]);
+// The row a phone's sheet leaves out of the menu's: its "‹", which the sheet's
+// own head draws. A touch screen's menu has no "편집 내용 제안" nor "여기에서
+// 발표" to leave out (BlockActionMenu).
+const NOT_IN_SHEET = new Set(["back"]);
 
 /**
  * The menu's rows in the sheet's groups, parted where the menu draws a line
@@ -54,22 +55,24 @@ export function blockSheetGroups(rows: BlockMenuRowSource[], iconOf: (id: string
 }
 
 /**
- * A block's menu on a phone, as Notion's "작업" sheet from the editing tools'
- * "더 보기" (seen 2026-11-11, iOS Safari 402 and Android Chrome 411, light and
- * dark): a grip and the title over the block's kind in grey, then its rows in
+ * A block's menu on a phone, the "작업" sheet from the editing tools' "더 보기"
+ * (on iOS and Android, light and dark): a grip and the title over the block's
+ * kind in grey, then its rows in
  * round groups as the menu parts them — no search, so no keyboard rises, and
  * no keys beside the rows — and who edited it last in a group of its own at
  * the foot. A row with "›" opens its list in the same sheet under that name,
  * "‹" going back. The page's focus leaves as it opens, so the keyboard and the
  * tools go down; the shade closes it.
  */
-export function BlockActionPhoneSheet({ typeLabel, groups, source, panel, footer, sheetRef, onClose, onColor, turnInto }: {
+export function BlockActionPhoneSheet({ typeLabel, groups, source, panel, footer, guide, sheetRef, onClose, onColor, turnInto }: {
   typeLabel?: ReactNode;
   groups: BlockSheetRow[][];
   /** What each list the rows open holds. */
   source(kind: BlockSubmenu): BlockSubmenuSource;
   panel?: BlockSheetPanel;
   footer?: ReactNode;
+  /** The guide's section its last group opens, under the foot: a database's (SheetGuideGroup). */
+  guide?: GuidePlace;
   /** The menu's own element, which its submenu machinery reads while the sheet stands for it. */
   sheetRef?: Ref<HTMLDivElement>;
   onClose(): void;
@@ -136,6 +139,7 @@ export function BlockActionPhoneSheet({ typeLabel, groups, source, panel, footer
           <PhoneSheetGroup key={rows[0]?.id ?? index} label={index === 0 ? typeLabel : undefined}>{rows.map(sheetRow)}</PhoneSheetGroup>
         ))}
         {footer ? <PhoneSheetGroup className={styles.foot}>{footer}</PhoneSheetGroup> : null}
+        {guide ? <SheetGuideGroup place={guide} /> : null}
       </>}
     </PhoneSheet>
   );

@@ -1,0 +1,192 @@
+/* The server management page: the whole window, its sections listed in a
+   240px column on the sidebar's ground and the chosen one on a page's, as
+   the settings window lays out its own (SettingsWindow.module.css, whose
+   list items, panel and section heads it takes). */
+.page {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  height: 100vh;
+  height: 100dvh;
+  background: var(--bg-app);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 8px 8px 16px;
+  background: var(--bg-sidebar);
+}
+
+/* "Leafen" back to the services: a 28px line as the list's items are. */
+.back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  height: 28px;
+  padding-inline: 4px 8px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 500;
+  text-align: start;
+}
+
+.back:hover,
+.back:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}
+
+.back svg {
+  flex: 0 0 auto;
+  color: var(--icon-secondary);
+}
+
+.mark {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+}
+
+/* The page's name and the server's, over its sections. */
+.head {
+  display: grid;
+  gap: 2px;
+  margin-block: 16px 8px;
+  padding-inline: 8px;
+}
+
+.headTitle {
+  margin: 0;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.headServer {
+  overflow-wrap: anywhere;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.sections {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* A section with nothing to show says so in the rows' second color. */
+.none {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Someone who sees no section of it: the page is not found. */
+.missing {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+  color: var(--text-default);
+  text-align: center;
+}
+
+.missing h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.missing p {
+  max-width: 420px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.missing button {
+  height: 32px;
+  padding-inline: 12px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+}
+
+.missing button:hover {
+  background: var(--bg-hover);
+}
+
+.missingMark {
+  width: 40px;
+  height: 40px;
+}
+
+/* A phone's screen, or a window narrower than 600px: the sections go across
+   the top, under "Leafen" and the page's name, scrolling sideways, as the
+   settings window's list does there. */
+@media (max-width: 599px) {
+  .page {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .nav {
+    overflow: visible;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border-default);
+  }
+
+  .head {
+    margin-block: 8px 6px;
+  }
+
+  .sections {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .sections > * {
+    width: auto;
+    flex: 0 0 auto;
+  }
+}
+
+.page[data-phone="true"] {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding-top: env(safe-area-inset-top);
+}
+
+.page[data-phone="true"] .nav {
+  overflow: visible;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-default);
+}
+
+.page[data-phone="true"] .sections {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+
+.page[data-phone="true"] .sections > * {
+  width: auto;
+  flex: 0 0 auto;
+}

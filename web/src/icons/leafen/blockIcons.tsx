@@ -11,15 +11,13 @@ import { ServiceIcon } from "./serviceIcons";
 export * from "./mediaBlockMarks";
 export * from "./blockMenuMarks";
 
-// The blocks' marks in the "/" and "+" menus and "전환", drawn after the
-// shapes Notion uses there (seen 2026-10-07): each names what the block
-// looks like, as a toggle list's triangles beside lines or a callout's
+// The blocks' marks in the "/" and "+" menus and "전환": each names what the
+// block looks like, as a toggle list's triangles beside lines or a callout's
 // boxed T. Leafen draws them itself on its 20-unit grid.
 
-// Notion's feed, map and dashboard views, drawn here from its measures
-// (seen 2026-11-03; the feed's flap 2.4 wide from 2.5 on the 20 box, again
-// 2026-11-27): a newspaper with a folded flap at its left, lines and a
-// box on it; a map folded in three; two wide and two narrow boxes crosswise.
+// The feed, map and dashboard views: a newspaper with a folded flap at its
+// left, lines and a box on it; a map folded in three; two wide and two
+// narrow boxes crosswise.
 export const FeedIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="feed">
     <path d="M6.9 10V5.8a.8.8 0 0 1 .8-.8h6.6a.8.8 0 0 1 .8.8v8a1.2 1.2 0 0 1-1.2 1.2H5.2a.7.7 0 0 1-.7-.7V10h2.4v4.3a.7.7 0 0 1-.7.7" />
@@ -50,8 +48,8 @@ export const PdfFileIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorFilePdf} />
 );
 
-// A PDF's file row, as Notion's (seen 2026-11-07): a page whose lower right
-// side gives way to the letters "PDF", drawn here in Leafen's own lines.
+// A PDF's file row: a page whose lower right side gives way to the letters
+// "PDF", drawn here in Leafen's own lines.
 export const PdfRowIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 20 20" glyph="pdf-row">
     <path strokeWidth="1.25" d="M15.25 9.25V7.68L10.58 3H6.25a1.5 1.5 0 0 0-1.5 1.5v11a1.5 1.5 0 0 0 1.5 1.5h7.5a1.5 1.5 0 0 0 1.2-.6" />
@@ -61,12 +59,12 @@ export const PdfRowIcon = (p: LeafenIconProps) => (
 );
 
 // A spreadsheet's file row: a table with a round "···" mark at its lower
-// right, as Notion's xlsx row (seen 2026-11-07; its pptx and docx rows have
-// no mark). The table stops short of the mark.
+// right (a slides or text file's row has no mark). The table stops short of
+// the mark.
 export const SheetRowIcon = (p: LeafenIconProps) => {
   const cut = `sheet-mark-${useId().replace(/:/g, "")}`;
-  // Notion's spreadsheet row (seen 2026-11-07): a two-column, three-row table
-  // whose lower right corner gives way to a round "···" badge.
+  // A spreadsheet's row: a two-column, three-row table whose lower right
+  // corner gives way to a round "···" badge.
   return (
     <IconSvg {...p} viewBox="0 0 20 20" glyph="sheet-row">
       <defs>
@@ -90,7 +88,7 @@ export const SheetRowIcon = (p: LeafenIconProps) => {
 
 export const SlidesRowIcon = (p: LeafenIconProps) => {
   const cut = `slides-mark-${useId().replace(/:/g, "")}`;
-  // Notion's slides row (seen 2026-11-07): a card tilted behind a level one.
+  // A slides row: a card tilted behind a level one.
   return (
     <IconSvg {...p} viewBox="0 0 20 20" glyph="slides-row">
       <defs>
@@ -115,8 +113,8 @@ export const WordDocumentIcon = (p: LeafenIconProps) => (
   <ServiceIcon {...p} service="word" name="Word" />
 );
 
-// Notion's form (seen 2026-11-03, drawn here from its measures): a page with
-// two lines, its right side open where a slanted pencil crosses it.
+// A form: a page with two lines, its right side open where a slanted pencil
+// crosses it.
 export const FormBlockIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="form-block">
     <path d="M14.2 7.16V5.6A1.2 1.2 0 0 0 13 4.4H7A1.2 1.2 0 0 0 5.8 5.6v8.8A1.2 1.2 0 0 0 7 15.6h6a1.2 1.2 0 0 0 1.2-1.2v-2.82" />
@@ -127,10 +125,10 @@ export const FormBlockIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's lined page (docPlainText, seen 2026-11-16 on a new page's
-// "시작하기" 폼 chip, 20px — not the form's pencil page, FormBlockIcon): a tall
-// rounded page with three lines, the last shorter, drawn on Notion's whole
-// 20-unit box, its page in a 1.25 line and its lines in 1.1.
+// A lined page (a new page's "시작하기" 폼 chip, 20px — not the form's pencil
+// page, FormBlockIcon): a tall rounded page with three lines, the last
+// shorter, drawn on the whole 20-unit box, its page in a 1.25 line and its
+// lines in 1.1.
 export const DocPlainTextIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="doc-plain-text" viewBox="0 0 20 20" line={1.25}>
     <rect x="4.75" y="3" width="10.5" height="14" rx="1.5" />
@@ -138,9 +136,9 @@ export const DocPlainTextIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's mark for a submitted answer (seen 2026-11-15 on a phone, 56px, as
-// on a computer): a page with two lines, open at its lower right where a
-// check crosses it, drawn on Notion's whole 20-unit box with its 1.25 line.
+// A submitted answer's mark, on a phone and a computer alike: a page with two
+// lines, open at its lower right where a check crosses it, drawn on the
+// whole 20-unit box with a 1.25 line.
 export const FormSubmittedIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="form-submitted" viewBox="0 0 20 20" line={1.25}>
     <path d="M15.25 10.9V4.5a1.5 1.5 0 0 0-1.5-1.5h-7.5a1.5 1.5 0 0 0-1.5 1.5v11a1.5 1.5 0 0 0 1.5 1.5h2.7" />
@@ -150,10 +148,9 @@ export const FormSubmittedIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// A table standing in a frame's four corners, as Notion's "데이터베이스 -
-// 인라인" (read again 2026-11-27 on its 20-unit box at 20px): corners 13.75
-// across in 1.25 lines, and inside them a table 7.2 by 9.2 of two columns and
-// three rows in 1.2 lines.
+// A table standing in a frame's four corners, "데이터베이스 - 인라인"'s mark
+// on its 20-unit box: corners 13.75 across in 1.25 lines, and inside them a
+// table 7.2 by 9.2 of two columns and three rows in 1.2 lines.
 export const InlineDatabaseIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 20 20" glyph="inline-database" line={1.25}>
     <path d="M3.75 7.3V5.75a2 2 0 0 1 2-2H7.3M12.7 3.75h1.55a2 2 0 0 1 2 2V7.3M16.25 12.7v1.55a2 2 0 0 1-2 2H12.7M7.3 16.25H5.75a2 2 0 0 1-2-2V12.7" />
@@ -174,9 +171,8 @@ export const LinkedViewIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// An empty math block's row, as Notion's (seen 2026-11-20): the TeX logo in
-// solid serif letters — a T, an E dropped half its height, an X — drawn
-// here in Leafen's own outlines at the places Notion's letters stand in the
+// An empty math block's row: the TeX logo in solid serif letters — a T, an E
+// dropped half its height, an X — drawn here in Leafen's own outlines in the
 // 20-unit box (stems 0.8–0.9 wide, hairlines about 0.3), not the "/" menu's Σ.
 export const TexMarkIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 20 20" glyph="tex-mark">
@@ -190,10 +186,9 @@ export const TexMarkIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// The embed block's mark in the "/" menu, as Notion's (seen 2026-11-20): a
-// capture frame's three rounded corners with a chain link across the fourth,
-// drawn here in Leafen's own 1.25 lines at the places Notion's stand in the
-// 20-unit box.
+// The embed block's mark in the "/" menu: a capture frame's three rounded
+// corners with a chain link across the fourth, drawn here in Leafen's own
+// 1.25 lines in the 20-unit box.
 export const LinkCaptureIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 20 20" glyph="link-capture">
     <path strokeWidth="1.25" d="M3.75 7.25v-1.5a2 2 0 0 1 2-2h1.5M12.75 3.75h1.5a2 2 0 0 1 2 2v1.5M3.75 12.75v1.5a2 2 0 0 0 2 2h1.5" />
@@ -207,7 +202,7 @@ export const SquareRootIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-/** A chart's "누적": bars rising one after another (Notion's, seen 2026-11-06). */
+/** A chart's "누적": bars rising one after another. */
 export const RisingBarsIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="chart-bars-rising">
     <rect x="4.4" y="11.6" width="2.4" height="4" rx="0.6" />
@@ -217,10 +212,9 @@ export const RisingBarsIcon = (p: LeafenIconProps) => (
 );
 
 // A simple table's header row and header column switches, and its "너비에
-// 맞추기", drawn after where Notion's own put their ink (read 2026-11-16 at
-// 1440 in dark, on their 20 box at 10 times their size; overlap 0.98 and
-// more), not from Notion's paths: a table of two columns and three rows with
-// its first row or column filled, and two arrows pointing apart. Lines 1.25.
+// 맞추기", in Leafen's own lines on the 20 box: a table of two columns and
+// three rows with its first row or column filled, and two arrows pointing
+// apart. Lines 1.25.
 const TABLE_FRAME = <rect x="3" y="4.75" width="14" height="10.45" rx="1.4" />;
 
 export const TableHeaderRowIcon = (p: LeafenIconProps) => (
@@ -247,11 +241,10 @@ export const TableFitWidthIcon = (p: LeafenIconProps) => (
 
 /**
  * The "전환" mark, a block's "전환" and a simple table's "데이터베이스로
- * 전환" in Notion's menus (seen 2026-11-16, the same glyph in both), also
- * drawn for a sidebar view section's source row: a line running right and
- * down into an arrow, and one rising from an arrow and running right along
- * the bottom. Drawn after where Notion's puts its ink (overlap 0.93), not
- * from its path.
+ * 전환" alike (one glyph for one action), also drawn for a sidebar view
+ * section's source row: a line running right and down into an arrow, and one
+ * rising from an arrow and running right along the bottom, in Leafen's own
+ * lines.
  */
 export const TurnIntoIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 20 20" glyph="turn-into" strokeWidth="1.25">
@@ -259,18 +252,18 @@ export const TurnIntoIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-/** Two arrows joining into one upward, as a table cell menu's "셀 병합" shows (Notion's, seen
- * 2026-11-10): Phosphor's meet downward, so it is turned over. */
+/** Two arrows joining into one upward, as a table cell menu's "셀 병합" shows:
+ * Phosphor's meet downward, so it is turned over. */
 export const TableMergeCellsIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} style={{ ...p.style, transform: "scaleY(-1)" }} icon={PhosphorArrowsMerge} glyph="arrows-merge" />
 );
 
-/** A box split down its middle, as a table cell menu's "셀 병합 해제" shows (Notion's, seen 2026-11-10). */
+/** A box split down its middle, as a table cell menu's "셀 병합 해제" shows. */
 export const TableUnmergeCellsIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorSquareSplitHorizontal} />
 );
 
-/** A speech bubble with a plus inside, its tail at the lower start, as a block line's "💬+" shows (Notion's, seen 2026-11-12). */
+/** A speech bubble with a plus inside, its tail at the lower start, as a block line's "💬+" shows. */
 export const CommentAddIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="comment-add">
     <path d="M5.4 4.2h9.2a1.8 1.8 0 0 1 1.8 1.8v6.4a1.8 1.8 0 0 1-1.8 1.8H10l-3.3 2.6v-2.6H5.4a1.8 1.8 0 0 1-1.8-1.8V6a1.8 1.8 0 0 1 1.8-1.8z" />

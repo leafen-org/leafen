@@ -1,8 +1,4 @@
-/* The view settings' "데이터베이스" screen, as Notion's (seen 2026-10-11;
-   2026-11-06: its search 266 wide 4px in and 29px under the heading, words
-   6px in; "기존 데이터 소스" in 12px gray 18px under it; the sources 4px
-   wider than the rows each side, a pixel apart, each its 20px mark 8px in
-   and 5px down, its name 8px past it and where it is 2px under that). */
+/* The view settings' "데이터베이스" screen. */
 .screen {
   display: flex;
   flex-direction: column;
@@ -16,10 +12,7 @@
 
 /* Its groups as a menu's (DashboardWidgetPanel's too): each a column 4px in,
    its items 1px apart, under the menu group-name head, so a head sits 9px
-   over its first row, 14px under the group above and 18px under the search
-   (Notion's "기존 데이터 소스 연결하기" and "← 새 보기", measured 2026-11-18
-   in Chrome 1440 at 1x: 12px/500 in the second grey, its box 15.4 high,
-   margin 6 0 8, padding 0 8; the rows 282 wide in a 290 panel). */
+   over its first row, 14px under the group above and 18px under the search. */
 .group {
   display: flex;
   flex-direction: column;
@@ -34,8 +27,7 @@
 }
 
 /* A phone's: its search and groups 16px apart, as a sheet's body (PhoneSheet);
-   a source's mark and "+ 새 표 보기"'s "+" grey, the icons' second grey
-   (Notion's, rgb(142,139,134) on a Galaxy A90, 2026-11-18). */
+   a source's mark and "+ 새 표 보기"'s "+" grey, the icons' second grey. */
 .phone {
   display: flex;
   flex-direction: column;
@@ -103,7 +95,7 @@
   padding-top: 1px;
   line-height: 1.2;
 }
-/* "N개 더 보기" in gray (Notion's, seen 2026-11-06). */
+/* "N개 더 보기" in gray. */
 .source[data-view-source-more] {
   color: var(--text-secondary);
 }
@@ -114,14 +106,11 @@
   white-space: nowrap;
 }
 
-/* Nothing found, said as Notion's menus say it: a menu row's height and
-   type, in gray (seen 2026-10-17). */
-/* "결과 없음" under "기존 데이터 소스", as Notion's in every such list (seen
-   2026-12-04 in Chrome at 1586 dpr 1, a view's "데이터베이스" and "데이터 소스
-   관리"'s "기존 데이터 소스 연결하기" alike: its words 31.9px under the
-   heading's): a menu row's 4px 8px 2px under the heading's 8px and the 1px
-   between rows, 1px further in, its words 12px in the secondary gray 1.4 high
-   and 2px down, 6px over what follows (DatabaseStartPanel.module.css's too). */
+/* Nothing found, said: a menu row's height and type, in gray. */
+/* "결과 없음" under "기존 데이터 소스", as in every such list: a menu row's 4px
+   8px 2px under the heading's 8px and the 1px between rows, 1px further in, its
+   words 12px in the secondary gray 1.4 high and 2px down, 6px over what follows
+   (DatabaseStartPanel.module.css's too). */
 .none {
   margin: 2px 0 6px;
   margin-inline-start: 1px;
@@ -142,7 +131,7 @@
   line-height: var(--menu-row-line-height);
 }
 
-/* A new view's second step: 28px lines, the mark 12px in, as Notion's (seen 2026-10-11). */
+/* A new view's second step: 28px lines, the mark 12px in. */
 .choice {
   display: flex;
   align-items: center;

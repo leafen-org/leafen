@@ -18,7 +18,7 @@ import { WorkspaceGuestList } from "./WorkspaceGuestList";
 import { WorkspaceInviteLinkControls } from "./WorkspaceInviteLinkControls";
 import { WorkspaceMemberTable } from "./WorkspaceMemberTable";
 import { WorkspaceAddMembersDialog, type WorkspaceAddMembersResult } from "./WorkspaceAddMembersDialog";
-import { addWorkspaceMembers } from "./workspaceMemberAdds";
+import { addWorkspaceMembers, type MemberAddNotice } from "./workspaceMemberAdds";
 import addMembersStyles from "./WorkspaceAddMembersDialog.module.css";
 import { workspaceMemberRoleName } from "./WorkspaceMemberRoleMenu";
 import { WorkspaceGroupsTab } from "./WorkspaceGroupsTab";
@@ -33,16 +33,12 @@ import phoneCss from "./WorkspacePeoplePhone.module.css";
 
 type PeopleTab = "members" | "guests" | "groups" | "requests";
 
-// Notion's 사람 tabs on a paid plan (Plus seen 2026-11-09, Business
-// 2026-11-11): 멤버 n · 게스트 n · 그룹 n · 연락처, the members first and
-// open, right under the link row. Only a free Notion workspace puts 게스트
-// first (its showGuestTabFirst); Leafen has no plans and works as a workspace
-// with no plan limit, so it keeps the paid row. Contacts come from accounts
-// Notion connects to elsewhere; Leafen connects to none, so it has no
+// 사람's tabs: 멤버 n · 게스트 n · 그룹 n, the members first and
+// open, right under the link row. Leafen has no plans and works as a workspace
+// with no plan limit, and connects to no outside contacts, so it has no
 // contacts tab.
 const PEOPLE_TABS: readonly PeopleTab[] = ["members", "guests", "groups"];
-// A wider touch screen's are Notion's iPad's (seen 2026-11-16 in iPad Safari
-// at 834 and 1210, a paid workspace): 멤버 n · 그룹 n · 게스트 n · 요청 n, a 0
+// A wider touch screen's: 멤버 n · 그룹 n · 게스트 n · 요청 n, a 0
 // shown too, the tabs at the page's top and the invite link under them in
 // 멤버's own; its 요청 is this tab, not an item of the settings' list.
 const TOUCH_PEOPLE_TABS: readonly PeopleTab[] = ["members", "groups", "guests", "requests"];
@@ -95,7 +91,11 @@ export function WorkspacePeopleSection({
       !userId && invitations.some((invitation) => invitation.email.toLowerCase() === email),
     ];
   }));
-  const [memberAddNotice, setMemberAddNotice] = useNoticeFor<string>(addedStanding);
+  const [memberAddNotice, setMemberAddNotice] = useNoticeFor<MemberAddNotice>(addedStanding);
+  // An invitation whose mail the server then couldn't send reads so here as its row does.
+  const memberAddNoticeText = memberAddNotice?.mailFailedText && invitations.some((invitation) =>
+    invitation.mailFailed && memberAddNotice.mailed?.includes(invitation.email.toLowerCase()))
+    ? memberAddNotice.mailFailedText : memberAddNotice?.text ?? "";
   // Imported people map to the owner and the members, not to apps.
   const mappingMembers = useMemo(() => members
     .filter((member) => !member.app && (member.role === "owner" || member.role === "member"))
@@ -113,12 +113,12 @@ export function WorkspacePeopleSection({
   const filteredInvitations = normalizedMemberQuery
     ? invitations.filter((invitation) => invitation.email.includes(normalizedMemberQuery))
     : invitations;
-  // A search that finds no one keeps the table's head and says so in it, as Notion's (2026-11-19);
+  // A search that finds no one keeps the table's head and says so in it;
   // a phone's list has no head and keeps its own empty line.
   const searchMissedInTable = !phone && normalizedMemberQuery !== "" && !people.loading && people.snapshot !== null
     && filteredMembers.length === 0 && filteredInvitations.length === 0;
   const canManage = people.snapshot?.currentMember.role === "owner";
-  // A restricted member sees, as in Notion (seen 2026-10-12), no counts and
+  // A restricted member sees no counts and
   // nothing about adding members: only the people they share a place with
   // are listed to them.
   const restricted = people.snapshot?.currentMember.restricted === true;
@@ -142,8 +142,7 @@ export function WorkspacePeopleSection({
   const [requestCount, setRequestCount] = useState<number | null>(null);
   const [groupCreateOpen, setGroupCreateOpen] = useState(false);
   const tabListRef = useRef<HTMLDivElement>(null);
-  // The guests' and the groups' counts show on their tabs before they open,
-  // as Notion's "게스트 n" and "그룹 n", and follow who joins and what is
+  // The guests' and the groups' counts show on their tabs before they open, and follow who joins and what is
   // made while one is open.
   const accessRevision = useAccessRevision();
   useEffect(() => {
@@ -158,15 +157,17 @@ export function WorkspacePeopleSection({
     }, controller.signal).then((list) => setRequestCount(list.length), () => undefined);
     return () => controller.abort();
   }, [accessRevision, session, touchTabs, workspace.id]);
-  // A tab's count, as Notion's: none at 0, and none at all to a restricted
-  // member (seen 2026-11-05).
+  // A tab's count: none at 0, and none at all to a restricted
+  // member. It counts people: an app's account is listed
+  // among the members, marked as the app it is, and counted with no one.
+  const memberCount = useMemo(() => members.filter((member) => !member.app).length, [members]);
   const tabCount = (item: PeopleTab) => restricted ? 0
-    : item === "members" ? members.length : (item === "guests" ? guestCount : item === "groups" ? groupCount : requestCount) ?? 0;
+    : item === "members" ? memberCount : (item === "guests" ? guestCount : item === "groups" ? groupCount : requestCount) ?? 0;
   const countShown = (item: PeopleTab) => !restricted && (touchTabs || tabCount(item) > 0);
   const tabName = (item: PeopleTab) => t(item === "members" ? "peopleTabMembers" : item === "guests" ? "peopleTabGuests"
     : item === "groups" ? "peopleTabGroups" : "navRequests");
   const tabLabel = (item: PeopleTab) => countShown(item) ? `${tabName(item)} ${tabCount(item)}` : tabName(item);
-  // A member has no 요청, as Notion's member's settings (seen 2026-11-21).
+  // A member has no 요청.
   const peopleTabs = touchTabs ? TOUCH_PEOPLE_TABS.filter((item) => item !== "requests" || canManage) : PEOPLE_TABS;
   const tabList = useNativeTabs<PeopleTab>({
     tabs: peopleTabs.map((item) => ({ key: item, text: tabLabel(item) })),
@@ -178,7 +179,7 @@ export function WorkspacePeopleSection({
   // window with their addresses.
   async function upgradeGuests(guests: WorkspaceGuestDirectoryItem[]) {
     setMemberAddError("");
-    setMemberAddNotice("");
+    setMemberAddNotice(null);
     if (guests.some((guest) => !guest.userId)) {
       setAddInitial(guests.map((guest) => guest.email));
       setMemberAddOpen(true);
@@ -196,10 +197,10 @@ export function WorkspacePeopleSection({
 
   async function addMembers(emails: string[], message: string, picked: readonly { userId: string }[] = [], restricted = false): Promise<WorkspaceAddMembersResult> {
     setMemberAddError("");
-    setMemberAddNotice("");
+    setMemberAddNotice(null);
     const result = await addWorkspaceMembers(people.addMember, t, emails, message, picked, people.addMemberById, restricted);
     setAddedPeople(result.added);
-    if (result.notice) setMemberAddNotice(result.notice);
+    if (result.follow) setMemberAddNotice(result.follow);
     return { added: result.added, error: result.error };
   }
 
@@ -218,16 +219,17 @@ export function WorkspacePeopleSection({
     aria-haspopup="dialog"
     aria-expanded={memberAddsEnabled && memberAddOpen}
     disabled={!memberAddsEnabled}
-    // An add that can't be used says why at the button too (2026-10-16).
+    // An add that can't be used says why at the button too.
     title={memberAddsDisabled ? memberAddsReason : undefined}
     aria-describedby={reasonShown ? memberAddsReasonId : undefined}
     data-add-members-open
-    // A phone's leads the screen across its width, as Notion's phone "멤버 추가" over its invite link (seen 2026-11-12).
+    // A phone's leads the screen across its width.
     data-phone-wide={phone ? "true" : undefined}
     onClick={() => { setAddInitial([]); setMemberAddOpen(true); }}
   >
-    {/* A member's opens their request, its button "멤버 추가" as Notion's member's (seen 2026-11-21). */}
-    {t(phone ? "memberPhoneAdd" : canManage ? "addMembers" : "memberRequestOpen")}
+    {/* An owner's on a computer reads as the window it opens, "멤버 추가하기"; a touch screen's, phone or wider,
+        is the short "멤버 추가"; a member's opens their request. */}
+    {t(phone ? "memberPhoneAdd" : !canManage ? "memberRequestOpen" : touch ? "memberPhoneAdd" : "addMembers")}
   </button>;
 
   const directoryLink = (
@@ -264,8 +266,8 @@ export function WorkspacePeopleSection({
 
       {currentError ? <div className={styles.notice} role="alert">{currentError}</div> : null}
 
-      {memberAddNotice && !currentError ? (
-        <div className={styles.notice} data-tone="neutral" role="status">{memberAddNotice}</div>
+      {memberAddNoticeText && !currentError ? (
+        <div className={styles.notice} data-tone="neutral" role="status">{memberAddNoticeText}</div>
       ) : null}
 
       {reasonShown ? (
@@ -280,8 +282,8 @@ export function WorkspacePeopleSection({
         </div>
       ) : null}
 
-      {/* In the settings window the link sits at the end of the title's line, as Notion's (seen 2026-11-07); elsewhere on a line of its own.
-          A phone's members screen has none, as Notion's phone (seen 2026-11-16 at 402): the directory opens from the library and the sidebar there. */}
+      {/* In the settings window the link sits at the end of the title's line; elsewhere on a line of its own.
+          A phone's members screen has none: the directory opens from the library and the sidebar there. */}
       {directoryShown && !phone ? (titleAction ? createPortal(directoryLink, titleAction)
         : <div className={styles.peopleDirectoryRow}>{directoryLink}</div>) : null}
 
@@ -303,7 +305,7 @@ export function WorkspacePeopleSection({
       </div>
 
       {touchTabs && tab === "members" && canManage ? <WorkspaceInviteLinkControls session={session} workspace={workspace} phone={phone} /> : null}
-      {/* A wider touch screen's search and add stand in their own line over the list, as Notion's iPad's over its table. */}
+      {/* A wider touch screen's search and add stand in their own line over the list. */}
       {touchTabs && tab !== "requests" ? <div className={phoneCss.touchActions}>{tabActions}</div> : null}
       {tab === "requests" ? (
         <WorkspaceRequestsSection session={session} workspace={workspace} onOpenApps={onOpenApps} touchTab onOpenSecurity={onOpenSecurity} />
@@ -336,7 +338,7 @@ export function WorkspacePeopleSection({
           onRestrict={(userId, restricted) => void people.restrictMember(userId, restricted)}
           onRemove={(userId) => void people.removeMember(userId)}
           onCancelInvitation={(invitationId) => {
-            setMemberAddNotice("");
+            setMemberAddNotice(null);
             void people.cancelInvitation(invitationId);
           }} />
       ) : null}

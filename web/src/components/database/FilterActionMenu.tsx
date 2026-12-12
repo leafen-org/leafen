@@ -16,13 +16,11 @@ export type FilterAction = {
 };
 
 /**
- * An advanced filter's rule or group "⋯", as Notion's (seen 2026-10-23 at
- * 1280px): its menu drops from the button's left edge, 10px round, 28px rows
- * of a 20px icon 8px in and 14px words — "제거" in red, then "복제",
- * "그룹으로 전환" or a group's "필터로 전환" and "상위 그룹 생성". It takes
- * the keys as every menu does: opened by Enter from the window's keys
- * (useFilterWindowKeys) it lights "제거" ringed, as Notion's (seen
- * 2026-11-24 at 1685 dark).
+ * An advanced filter's rule or group "⋯": its menu drops from the button's
+ * left edge, 10px round, 28px rows of a 20px icon 8px in and 14px words —
+ * "제거" in red, then "복제", "그룹으로 전환" or a group's "필터로 전환" and "상위 그룹 생성". It
+ * takes the keys as every menu does: opened by Enter from the window's keys
+ * (useFilterWindowKeys) it lights "제거" ringed.
  */
 export function FilterActionMenu({ label, actions, className, trigger, data }: {
   label: string;

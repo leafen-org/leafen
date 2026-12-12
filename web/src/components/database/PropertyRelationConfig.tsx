@@ -2,7 +2,7 @@
 
 import type { PageIconSource } from "@/components/page/PageIcon";
 import { SwitchInput } from "@/components/Switch";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DbProperty } from "@/lib/types";
 import { ArrowUpRightIcon, LinkedViewIcon } from "@/icons/leafen";
@@ -10,7 +10,7 @@ import { ArrowsExpandHorizontal, NumbersIcon } from "../icons";
 import { DataSourceMark } from "./DataSourceMark";
 import { PropertySettingButton, PropertySettingPopover } from "./PropertySettingRow";
 import numberStyles from "./NumberPropertyConfig.module.css";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import type {
   PropertyTypeConfigOperationContext,
   PropertyTypeConfigOps,
@@ -20,11 +20,10 @@ import { sprintManagedProperty } from "./databaseSprintContext";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 
 /**
- * Relation config: the related database, chosen when the relation is made
- * and shown dimmed after, as Notion's (seen 2026-10-10); limit it to one page or none
- * (Notion's "제한"), and optionally add the related property (Notion's
- * "관련된 속성 추가하기"), a relation on the related database the server
- * creates and keeps in step.
+ * Relation config: the related database, chosen when the relation is made and shown
+ * dimmed after; limit it to one page or none ("제한"), and optionally add the
+ * related property ("관련된 속성 추가하기"), a relation on the related database the
+ * server creates and keeps in step.
  */
 export function PropertyRelationConfig({
   databaseOptions,
@@ -43,8 +42,8 @@ export function PropertyRelationConfig({
   const { t } = useTranslation(["propertyTypeConfig", "propertyCell", "common"]);
   const targetDbId = prop.config?.relationDatabaseId ?? prop.databaseId;
   // A relation to its own database made here relates both rows on its own
-  // (relationSymmetric), as Notion's; shown two-way it keeps a second
-  // property on the same database in step.
+  // (relationSymmetric); shown two-way it keeps a second property on the
+  // same database in step.
   const linkedId = prop.config?.relatedPropertyId;
   const twoWay = Boolean(linkedId);
   const sprintRelation = sprintManagedProperty(prop);
@@ -53,8 +52,11 @@ export function PropertyRelationConfig({
     : undefined;
 
   const [reciprocalName, setReciprocalName] = useState(reciprocal?.name ?? "");
+  // While its name is typed the field keeps the words typed, the related
+  // property the first of them made coming meanwhile.
+  const typingName = useRef(false);
   useEffect(() => {
-    setReciprocalName(reciprocal?.name ?? "");
+    if (!typingName.current) setReciprocalName(reciprocal?.name ?? "");
   }, [reciprocal?.id, reciprocal?.name]);
 
   // Load the target schema so the reciprocal property name renders when the
@@ -88,32 +90,30 @@ export function PropertyRelationConfig({
     void ops.setRelationTwoWay(operationContext, prop.id, true, trimmed);
   }
 
-  // A relation to its own database reads "이 데이터베이스", as Notion's (seen 2026-10-11).
+  // A relation to its own database reads "이 데이터베이스".
   const self = Boolean(targetDbId) && targetDbId === prop.databaseId;
   const targetOption = databaseOptions.find((option) => option.value === targetDbId);
   const targetName = self ? t("propertyTypeConfig:thisDatabaseSuffix") : targetOption?.label ?? t("propertyCell:unavailable");
-  // The related property's row: "↔ 양방향 관계형" to another database, "↗ 관련된 속성
-  // 추가하기" to its own, each with its own ⓘ, its value "이 데이터베이스" with no icon
-  // before it and the target's row a table with an arrow either way, as Notion's
-  // (seen 2026-11-09, 2026-11-14).
+  // The related property's row: "↔ 양방향 관계형" to another database, "↗ 관련된 속성 추가하기"
+  // to its own, each with its own ⓘ, its value "이 데이터베이스" with no icon before it
+  // and the target's row a table with an arrow either way.
   const pairLabel = t(self ? "propertyTypeConfig:twoWayRelation" : "propertyTypeConfig:twoWayRelationSetting");
   const pairIcon = self ? <ArrowUpRightIcon size="small" /> : <ArrowsExpandHorizontal size="small" />;
-  // While the database it reaches is in the trash it keeps its pair as it is, its row dimmed with no "›", as
-  // Notion's (seen 2026-11-24 in two tabs: "양방향 관계형 꺼짐" disabled with the target's page in the trash, and
-  // open again once the page came back); "관계형 대상" names it still.
+  // While the database it reaches is in the trash it keeps its pair as it is, its row dimmed with no "›";
+  // "관계형 대상" names it still.
   const pairLocked = !self && targetOption?.inTrash === true;
   const pairTip = t(self ? "propertyTypeConfig:relatedPropertyTip" : "propertyTypeConfig:twoWayRelationTip");
   return (
     <div className={styles.propertyHeaderFieldset}>
       <div>
         <PropertySettingButton label={t("propertyTypeConfig:relationTarget")} icon={<LinkedViewIcon size="small" />}
-          // The target by its data source's mark, its emoji or else the cylinder in a 20px box, as Notion's (seen
-          // 2026-11-16: "🍎" 18px, a cylinder 13.8×15.3), a link to it whose name stands 6px after the mark (data-value-link).
+          // The target by its data source's mark, its emoji or else the cylinder in a 20px box, a link to it whose name stands
+          // 6px after the mark (data-value-link).
           valueIcon={self ? undefined : <DataSourceMark source={targetOption?.page ?? {}} />}
           disabled value={targetName} data-value-link="" />
       </div>
       <div>
-        <NotionSelect
+        <MenuSelect
           ariaLabel={t("propertyTypeConfig:relationLimit")} settingLabel={t("propertyTypeConfig:relationLimit")} settingIcon={<NumbersIcon size="regular" />}
           value={prop.config?.limit === 1 ? "one" : "none"}
           options={[
@@ -124,7 +124,7 @@ export function PropertyRelationConfig({
         />
       </div>
       {/* A relation its sprints manage — a task's "스프린트", a sprint's "작업" — stays two-way, its row dimmed and its
-          ⓘ saying the other database is not this one's to change, as Notion's (seen 2026-11-07, 2026-11-08). */}
+          ⓘ saying the other database is not this one's to change. */}
       {sprintRelation ? (
         <div>
           <PropertySettingButton label={t("propertyTypeConfig:twoWayRelationSetting")}
@@ -145,17 +145,22 @@ export function PropertyRelationConfig({
             aria-label={pairLabel}
             onChange={e => void ops.setRelationTwoWay(operationContext, prop.id, e.target.checked)} />
         </label>
+        {/* The window opens on the related property's name, its switch off or on; a name typed with it
+            off turns it on, the related property taking the name. */}
         <label className={styles.propertyHeaderField}>
           <span>{t("propertyTypeConfig:relatedPropertyName")}</span>
           <input
-            autoFocus
-            disabled={!twoWay}
+            // On a phone the form brings its keyboard up for a two-way relation's name only.
+            autoFocus={twoWay}
             placeholder={databaseOptions.find(option => option.value === prop.databaseId)?.label}
             value={reciprocalName}
             aria-label={t("propertyTypeConfig:relatedPropertyName")}
-            onFocus={(e) => e.currentTarget.select()}
-            onChange={(e) => setReciprocalName(e.target.value)}
-            onBlur={commitReciprocalName}
+            onFocus={(e) => { typingName.current = true; e.currentTarget.select(); }}
+            onChange={(e) => {
+              setReciprocalName(e.target.value);
+              if (!twoWay && e.target.value.trim()) void ops.setRelationTwoWay(operationContext, prop.id, true, e.target.value);
+            }}
+            onBlur={() => { typingName.current = false; commitReciprocalName(); }}
             onKeyDown={(e) => {
               if (imeComposing(e)) return;
               if (fieldEnter(e)) {

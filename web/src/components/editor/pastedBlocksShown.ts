@@ -14,17 +14,15 @@ function scrollerOf(element: HTMLElement) {
 /**
  * Copied blocks pasted and chosen show their first block: in the frame they
  * are drawn in, at once, the page follows it as it follows a block the arrows
- * chose (showChosen: its wash 66 from the scroller's foot or top), as
- * Notion's does (seen 2026-11-27 in Chrome at 1441, two tabs at different
- * times, real ⌘V, judged after the paste: one block or three, at the page's
- * end with nothing chosen, after a chosen block, after the caret's line —
- * below the window the first one's wash stopped 66 above its foot, the
- * others left below it; already in that room, the page stayed). Pasted from
- * the caret (`fromCaret`) above the window, they show 66 below its top; after
- * chosen blocks above it, the page stays where it was, as Notion's (twice).
+ * chose (showChosen: its wash 66 from the scroller's foot or top): one block
+ * or three, at the page's end with nothing chosen, after a chosen block,
+ * after the caret's line — below the window the first one's wash stops 66
+ * above its foot, the others left below it; already in that room, the page
+ * stays. Pasted from the caret (`fromCaret`) above the window, they show 66
+ * below its top; after chosen blocks above it, the page stays where it was.
  * What is pasted chosen from words — a line of text or several, a table
- * cell's, another app's HTML — leaves the page where it was, as Notion's
- * does; words pasted at the caret show by the caret's own scroll
+ * cell's, another app's HTML — leaves the page where it was; words pasted
+ * at the caret show by the caret's own scroll
  * (nativeTiptapCaretClear).
  */
 export function showPastedBlocks(root: HTMLElement, ids: readonly string[], fromCaret: boolean) {

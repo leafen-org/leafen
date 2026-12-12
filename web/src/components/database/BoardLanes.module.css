@@ -1,11 +1,8 @@
-/* A board split by a sub-group (Notion's, seen 2026-10-10): the columns'
-   heads once on top, each sub-group a row across them with its name and a
-   cell per column; cells keep the columns' width and 12px gap. The first
-   sub-group's 36px head sits right under the columns' 40px heads, and each
-   next one 16px under the cells before it, which end 8px under their last
-   "+ 새 페이지" (Notion's, seen 2026-11-15 at 1440: heads at 174.4, the first
-   sub-group's at 214.4, its cards at 258.4, the next head 24 under the last
-   "+ 새 페이지"). */
+/* A board split by a sub-group: the columns' heads once on top, each
+   sub-group a row across them with its name and a cell per column; cells
+   keep the columns' width and 12px gap. The first sub-group's 36px head
+   sits right under the columns' 40px heads, and each next one 16px under
+   the cells before it, which end 8px under their last "+ 새 페이지". */
 .lanes {
   display: flex;
   flex: 0 0 auto;
@@ -72,13 +69,19 @@
   color: var(--text-secondary);
 }
 
-/* An option's chip pressed to rename it: its 3px press area around the chip,
-   which stays where it stood (BoardLanes). */
+/* An option's chip in its 3px press area right after the fold, so the chip
+   stands 3px past the fold where plain words stand 4px past it, and 3px on
+   to "⋯ +"; a reader's chip, not pressed, keeps the same place (BoardLanes). */
 .laneName {
-  margin-inline: -3px;
+  margin-inline: 0 3px;
+}
+.laneChip {
+  display: inline-flex;
+  padding: 3px;
+  margin-inline-end: 3px;
 }
 
-/* Its triangle 11.2px, 0.7 of the board's 16px (Notion's, seen 2026-11-15). */
+/* Its triangle 11.2px, 0.7 of the board's 16px. */
 .fold svg {
   width: 11.2px;
   height: 11.2px;
@@ -96,8 +99,7 @@
 
 /* The sub-groups' "+ 신규 그룹" (the views' one button) 8px under the last
    sub-group and 8px in from the board's start, kept there as the board
-   scrolls sideways (Notion's, seen 2026-11-12 at 1440: x 382 for a board at
-   374, 16px under the last "+ 새 페이지"). */
+   scrolls sideways. */
 .addLane {
   position: sticky;
   inset-inline-start: 8px;

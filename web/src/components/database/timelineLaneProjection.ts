@@ -13,24 +13,23 @@ export type TimelineBarLane = TimelineRenderedRow & { line?: string };
 /** A row dated wholly past the canvas's window: its lane holds an arrow at that edge (TimelineOffRangeMarkers). */
 export type TimelineAwayLane = TimelineHierarchyRow & { start: Date; end: Date; side: "start" | "end"; lane: number };
 /**
- * A grouped timeline's lanes, as Notion's (seen 2026-11-01 at 1280px): a
- * group's head, then — beside a table — its columns' names, its rows, its
- * "더 불러오기" while it holds more (seen 2026-11-27), its "+ 새로 만들기"
- * and a lane's space; "+ 신규 그룹" last.
+ * A grouped timeline's lanes: a group's head, then — beside a table — its
+ * columns' names, its rows, its "더 불러오기" while it holds more, its "+ 새로
+ * 만들기" and a lane's space; "+ 신규 그룹" last.
  */
 export type TimelineLaneKind = "head" | "columns" | "row" | "more" | "add" | "gap" | "newGroup";
 /** A group's "+ 새로 만들기" lane, or, `more`, its "더 불러오기" before it (TimelineGroupMoreLane). */
 export type TimelineAddLane = { key: string; lane: number; more?: true };
 /** Under an open row, the line that adds a sub-item to it: on a table "+ 새 하위 항목", on the canvas a bar's ghost. */
 export type TimelineSubitemAddLane = { parentId: string; depth: number; lane: number };
-/** A sub-item with no date under a bar: its name beside the line from its parent (Notion's, seen 2026-11-05). */
+/** A sub-item with no date under a bar: its name beside the line from its parent. */
 export type TimelineSubitemLink = { row: Page; lane: number; first: number };
 /** The line from a bar down to its sub-item's lane. */
 export type TimelineSubitemElbow = { key: string; parentLane: number; lane: number; first: number; columns: number };
 
-/** Notion's heights for a grouped timeline without its table, a phone's rows taller; beside one the table's rows are measured. */
-export function timelineLaneHeight(kind: TimelineLaneKind, phone: boolean) {
-  if (phone && (kind === "row" || kind === "add")) return 44;
+/** The heights for a grouped timeline without its table, a touch screen's rows taller; beside one the table's rows are measured. */
+export function timelineLaneHeight(kind: TimelineLaneKind, touch: boolean) {
+  if (touch && (kind === "row" || kind === "add")) return 44;
   return { head: 32, columns: 32, row: 36, more: 33, add: 36, gap: 36, newGroup: 38 }[kind];
 }
 
@@ -93,9 +92,15 @@ export function projectTimelineLanes({ dated, away: awayRows = [], undated, hier
   const byId = new Map(graphRows.map(row => [row.id, row]));
   const readValue = groupProperty ? tableGroupValueReader(groupProperty, properties, graphRows, pagesById, propsByDatabaseId) : undefined;
   const grouper = groupProperty ? tableGrouper(groupProperty, { config, currentUserId, ...tableGroupPages(properties, graphRows, pagesById) }) : undefined;
-  // A row goes under each group its value falls in, as a table's (tableGroupsOf: a tag's, a person's; Notion's, seen 2026-11-24).
+  // A row goes under each group its value falls in, as a table's (tableGroupsOf: a tag's, a person's).
   const groupsOf = grouper && groupProperty ? tableGroupsOf(groupProperty, grouper) : undefined;
-  const values = rows.map(row => { const graphRow = byId.get(row.row.id); return graphRow && readValue ? readValue(graphRow) : undefined; });
+  // A sub-item shown under its row goes in that row's groups, as a table's (projectTableRows): its top row's, whose line comes first.
+  let topValue: unknown;
+  const values = rows.map(row => {
+    if (row.depth > 0) return topValue;
+    const graphRow = byId.get(row.row.id);
+    return topValue = graphRow && readValue ? readValue(graphRow) : undefined;
+  });
   const descriptors = groupsOf && groupProperty ? tableGroupsWithCounts(groupProperty, values, config, groupsOf) : [];
   const hidden = tableHiddenGroupKeys(config), kept = tableKeptGroupKeys(config);
   const rowsByGroup = new Map<string, TimelineHierarchyRow[]>();

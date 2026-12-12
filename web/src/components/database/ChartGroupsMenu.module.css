@@ -1,12 +1,11 @@
-/* "그룹" under a chart axis's sorts, as Notion's (seen 2026-10-05): a 12px
-   gray name with a blue "모두 숨기기", then 28px rows with a handle, the
-   group's chip or name and an eye. A row stays clear under the pointer, as
-   the view settings' group lists (Notion's, seen 2026-11-18 at 1440: the
-   242x28 row transparent). The name's row is a menu label 24 high for its
-   button — under a line 9 below the last sort, 12 under the line, the first
-   group 9 under it — and "모두 숨기기" a 24 high button, its words 6 in,
-   ending at the eyes' end (read 2026-11-18: five sorts and four groups in a
-   250 by 319 menu). */
+/* "그룹" under a chart axis's sorts: a 12px gray name with a blue "모두
+   숨기기", then 28px rows with a handle, the group's chip or name and an eye.
+   A row stays clear under the pointer, as the view settings' group lists
+   (the 242x28 row transparent). The name's row is a menu label 24 high for
+   its button — under a line 9 below the last sort, 12 under the line, the
+   first group 9 under it — and "모두 숨기기" a 24 high button, its words 6
+   in, ending at the eyes' end (five sorts and four groups in a 250 by 319
+   menu). */
 .head {
   display: flex;
   align-items: center;
@@ -56,8 +55,8 @@
   opacity: 0.4;
 }
 
-/* Its ⠿ an 18x24 box 8px in with the 16px glyph, the name 6px past it
-   (Notion's, seen 2026-11-18 at 1440: box +8, name +32). */
+/* Its ⠿ an 18x24 box 8px in with the 16px glyph, the name 6px past
+   it. */
 .handle {
   display: inline-flex;
   flex: none;
@@ -85,8 +84,7 @@
 }
 
 /* The eye is the menu row's 24px small button, round 6, 8px from the row's
-   end (DatabaseMenuRowTool; Notion's chart group eye, seen 2026-11-18 at
-   1440). */
+   end (DatabaseMenuRowTool). */
 .eye {
   composes: tool from "./DatabaseMenuRowTool.module.css";
   color: var(--icon-primary);

@@ -8,7 +8,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Areas, a second way to divide who sees what beside Notion's own tools
+// Areas, a second way to divide who sees what beside the other tools
 // (teamspaces, groups, shares and what pages above give, a database's page
 // rules and property access), were taken out before release (2026-11-21).
 // Migration 835 takes away the tables they were kept in, the area an

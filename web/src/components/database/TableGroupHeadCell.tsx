@@ -14,7 +14,7 @@ export type TableGroupHeadWays = {
  * A grouped table's group head's one cell across the table (GroupHeadContent),
  * drawn again only for what it shows: its row is the table's to place, and a
  * row made in a group moved every head under it, each drawn whole again for
- * its new place (2026-11-15).
+ * its new place.
  */
 export const TableGroupHeadCell = memo(function TableGroupHeadCell({ group, span, collapsed, count, menu, add, ways }: {
   group: GroupHeadGroup;

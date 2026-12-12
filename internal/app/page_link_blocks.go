@@ -8,8 +8,8 @@ import (
 
 // A block's own address — /p/ and its ID, as notion-fetch's ancestor-path
 // names a column or a toggle above a page (mcp_fetch_ancestor_blocks.go) —
-// opens the page holding it at the block (#block-), as Notion's opens a
-// block's address on its page, for a reader who may read that page.
+// opens the page holding it at the block (#block-), for a reader who may
+// read that page.
 
 // resolveBlockPageLink answers where a block's ID opens: its page at it, or
 // nowhere for one that names no block or a page's or database's.

@@ -38,7 +38,11 @@ set automations up. Formulas used inside actions are described in
 
 The **Automations** list shows each automation with a sentence that sums it
 up ("When Stage set to Complete, set Done to checked"), and **Active** or
-**Paused**. Press one to edit it; its menu has **Duplicate** and delete.
+**Paused**. The question mark after its heading opens this chapter in a new
+tab. Press one to edit it; its menu has **Active** to turn it on or off,
+**Edit**, **Duplicate** and **Delete**. **Done** after an edit saves it, and
+"〈name〉 updated" confirms it. The list shows the automation changed last
+first — saved, or turned on or off — the next time it opens.
 Automations is also in **Settings** › **Automations**.
 
 Only people with full access to a database can make or change its
@@ -53,6 +57,11 @@ create automations." A database in the trash takes no automations.
 | **Any property edited** | any property of a watched row changes; adding it replaces the property triggers ("Replace other triggers?") |
 | A property, under **Property** | that property changes as the condition says |
 | **Every…** | on a schedule |
+
+**Page added** waits about four seconds after the row is made, then runs with
+the row as it is: a name or value typed into it meanwhile counts, for the
+conditions beside **Page added** too, and those first edits set off no
+property trigger of their own.
 
 Rows added by **Merge with CSV** set off **Page added** like any other, unless
 the CSV adds more than 5,000 rows: then the import runs none of the database's
@@ -100,7 +109,7 @@ from it starts the schedule afresh), and **Enable** waits until it can run.
 | **Archive pages…** | archives rows of a database, all or matching a filter |
 | **Send notification to…** | sends a notification in Leafen's inbox to people: specific people (up to 20 by name), the people in a Person property, or a **Custom formula**; with a **Message**. Under the message the inbox names the row it ran for, which a press opens |
 | **Send mail…** | sends an email, with a subject and body, from the server |
-| **Send webhook** | sends the row's properties as JSON to an address, with custom headers |
+| **Send webhook** | sends the row's properties checked under **Content** as JSON to an address, with custom headers |
 | **Send Slack notification to…** | posts a message to a Slack channel |
 | **Define variables** | names values (text, or a formula) that later actions use |
 | **Run app action** | runs an action of an installed app, where an app offers one |
@@ -110,8 +119,13 @@ names: **Whoever triggered** (the person whose edit ran it), **Page creator**,
 **Time triggered**, **Date triggered** and **Trigger page**. A scheduled run
 has no triggering person or row.
 
-**Send webhook**'s address must be on the open internet; an address on this
-computer or a private network shows "Invalid URL". An automation takes at
+**Send webhook**'s address — http or https — must be on the open internet;
+an address on this computer or a private network shows "Invalid URL". The **?** after **URL**
+opens this section in a new tab. Under **Content**,
+**Select all existing properties** checks every property but buttons, which
+send nothing; a property added later is sent only once it is checked too. A
+database's **Button** property has the same **Content**; a Button block sends
+its page with all of its properties. An automation takes at
 most 5 webhook actions. A workspace owner can turn webhook actions off in the
 workspace's settings (**Allow webhook actions in automations**).
 
@@ -120,7 +134,7 @@ the server's administrator set up with the `LEAFEN_AUTOMATION_SLACK_CONNECTIONS`
 setting (a JSON object of connection names and Slack bot tokens). Without
 one, the action has no channel to choose. **Send mail…** names its **To**,
 **Subject** and **Message** fields and sends through the server's own email
-(**Settings → Server → Email delivery**). On a server whose email isn't set
+(**Server admin → Email delivery**). On a server whose email isn't set
 up, the step says so in red and the automation can't be turned on until an
 administrator sets it up or the step is taken out.
 
@@ -157,13 +171,28 @@ notice in their inbox naming it, its database and the reason.
    - **Show confirmation**: asks before the next actions run, with a
      **Confirmation message** ("Continue?"), and **Continue** and **Cancel**
      button texts;
-   - **Open page, form, or URL**: opens a page, a form or an address. Only
+   - **Open page, form, or URL**: opens a page, a form or an address. Before
+     you type, its list offers the pages you visited lately under **Pages**
+     and the forms you opened lately — a form's builder or the form itself —
+     under **Forms**; typing searches them all. Only
      the first action can open an address; on a later one the pasted
-     address is shown faded and can't be chosen.
+     address is shown faded and can't be chosen. Resting the pointer on a
+     button whose first action opens an address shows, under it, that
+     page's title, description and site — a database's **Button** property
+     too.
 4. Press **Done**.
 
 Pressing the button runs its actions in order. **Whoever clicked** and
-**This page** name the person and the page in its messages and values.
+**This page** name the person and the page in its messages and values. When
+a webhook it sends doesn't go through, its notice says "Couldn't run the
+button" in place of what it made and changed, and it stops there: what the
+actions before that webhook did stays done, and the actions after it don't
+run. The same holds for a database's **Button** property.
+
+A button one of whose actions lacks what it needs — what to add or edit, a
+property to set, or a formula that can't run — shows ⚠ after its name (a
+database's **Button** property, after its column's name), and pressing it
+opens its settings instead of running.
 
 The button's block menu (its ⋮⋮ handle) starts with **Color**,
 **Click effect** and **Edit icon**. **Click effect** › **Confetti** throws a

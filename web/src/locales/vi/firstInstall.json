@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Trợ lý của bạn giờ có thể đọc và ghi Leafen bằng quyền truy cập của bạn.",
   "agentsContinue": "Tiếp tục",
   "agentsSkipCost": "Bạn có thể kết nối sau từ tên không gian làm việc trên thanh bên → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Bạn có thể kết nối sau trong trình duyệt, từ tên không gian làm việc trong thanh bên → {{connectAgent}}.",
   "managedServer": "Tổ chức của bạn đã đặt máy chủ mà máy tính này sử dụng",
   "freshBody": "Nếu bạn mới bắt đầu. Leafen nằm trên máy tính này, và bạn có thể chuyển nó đi nơi khác sau.",
   "phoneOnlyBody": "Nếu bạn mới bắt đầu. Leafen nằm trên điện thoại này để dùng thử. Nó sẽ dừng khi bạn đóng ứng dụng, và bạn có thể chuyển nó đi nơi khác sau.",

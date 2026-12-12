@@ -79,8 +79,8 @@ const PROFILES = {
     typeChangeContent: "preserve_text",
     newContent: "rich",
   },
-  // A heading takes no blocks in it, as Notion's: Tab under one does nothing
-  // (2026-10-16: the paragraph went in and took its size). A toggle heading does.
+  // A heading takes no blocks in it: Tab under one does nothing (2026-10-16:
+  // the paragraph went in and took its size). A toggle heading does.
   heading: {
     ...COMMON,
     editableText: true,
@@ -223,8 +223,8 @@ interface BlockSpecAssignment {
   definitionType: BlockType;
   turnIntoOrder: number | null;
   blockSelectionTurnIntoOrder: number | null;
-  // The text selection bar's turn menu, in the order of Notion's (seen
-  // 2026-10-31): text, headings, lists, to-do, toggle, code, quote, callout.
+  // The text selection bar's turn menu, in this order: text, headings,
+  // lists, to-do, toggle, code, quote, callout.
   textSelectionTurnIntoOrder: number | null;
   turnAction: BlockTurnAction;
 }
@@ -331,18 +331,16 @@ export const CONTAINER_BLOCK_TYPES: ReadonlySet<BlockType> = new Set(
 /**
  * Blocks Tab puts the block after them into, as their last child: any that
  * holds blocks but a table, whose children are its rows. Tab after a table
- * does nothing, a line's or a chosen block's, as Notion's (seen 2026-11-02
- * and 2026-11-14: a chosen picture after one sent a change the server
- * refused, with a red notice).
+ * does nothing, a line's or a chosen block's (a chosen picture after one
+ * once sent a change the server refused, with a red notice).
  */
 export const TAB_INTO_BLOCK_TYPES: ReadonlySet<BlockType> = new Set(
   BLOCK_TYPES.filter((type) => BLOCK_SPECS[type].canContainChildren && type !== "table"),
 );
 /**
  * Blocks that take blocks inside even before anything is in them: a list
- * item, to-do, toggle (an open one), quote or callout, as Notion's do for a
- * drop (seen 2026-11-07) and for Cmd/Ctrl+Shift+Arrow (seen 2026-11-08). A
- * line of text takes blocks only once it holds some.
+ * item, to-do, toggle (an open one), quote or callout, for a drop and for
+ * Cmd/Ctrl+Shift+Arrow alike. A line of text takes blocks only once it holds some.
  */
 export const TAKES_FIRST_CHILD_BLOCK_TYPES: ReadonlySet<BlockType> = new Set<BlockType>([
   "bulleted_list_item", "numbered_list_item", "to_do", "quote", "callout", ...TOGGLE_BLOCK_TYPES,
@@ -350,10 +348,10 @@ export const TAKES_FIRST_CHILD_BLOCK_TYPES: ReadonlySet<BlockType> = new Set<Blo
 
 /**
  * Whether a block of this type is kept out of synced blocks where a person
- * places it, as Notion's is (seen 2026-11-08): dragged, a synced block finds
- * no place anywhere inside one, ⌘⇧↑ leaves it beside one, and inside one "/"
- * and "전환" offer none. Notion's ⌘⇧↓, Tab and paste still put a synced block
- * in one, as its API does, so one can stand in another: the rule is how a
+ * places it: dragged, a synced block finds no place anywhere inside one, ⌘⇧↑
+ * leaves it beside one, and inside one "/" and "전환" offer none. ⌘⇧↓, Tab
+ * and paste still put a synced block in one, as the API does, so one can
+ * stand in another: the rule is how a
  * person places it, not what a synced block holds. A block holding a synced
  * block goes in by any way (syncedBlockKeepingOut).
  */

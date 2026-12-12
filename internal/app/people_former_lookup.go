@@ -8,11 +8,10 @@ import (
 )
 
 // Someone People keeps as deactivated — a former guest — is still named where
-// the workspace's pages name them, as Notion's (seen 2026-11-15 twice, a free
-// test workspace: its removed guest in a person property's cell read by name
-// and picture, not as someone unknown). A lookup names them, marked
-// deactivated, for whoever is shown the workspace's guests: no picker offers
-// them, and their mention opens nothing (Notion's, seen 2026-11-15).
+// the workspace's pages name them (a removed guest in a person property's
+// cell reads by name and picture, not as someone unknown). A lookup names
+// them, marked deactivated, for whoever is shown the workspace's guests: no
+// picker offers them, and their mention opens nothing.
 
 // lookupFormerPeople names those among ids the workspace keeps as former
 // guests: not its owner, a member nor its guest again, and not an app's

@@ -69,15 +69,15 @@ const NUMBER_ROLLUP_FUNCTIONS = [
 const DATE_ROLLUP_FUNCTIONS = [
   ...COMMON_ROLLUP_FUNCTIONS, "earliest_date", "latest_date", "date_range",
 ] as const satisfies readonly NotionRollupFunction[];
-// A checkbox's rollup counts its boxes, checked or not, as Notion's
-// (seen 2026-10-10): no unique values and no empty counts.
+// A checkbox's rollup counts its boxes, checked or not: no unique
+// values and no empty counts.
 const CHECKBOX_ROLLUP_FUNCTIONS = [
   "show_original", "count", "checked", "unchecked",
   "percent_checked", "percent_unchecked",
 ] as const satisfies readonly NotionRollupFunction[];
 
 // A status's rollup shows its values or counts them, all or in a status
-// group, or takes a group's share, as Notion's menu (seen 2026-11-12).
+// group, or takes a group's share.
 const STATUS_ROLLUP_MENU = [
   "show_original", "count", "count_per_group", "percent_per_group",
 ] as const satisfies readonly NotionRollupFunction[];
@@ -278,10 +278,10 @@ export function rollupFunctionsForPropertyType(
   return COMMON_ROLLUP_FUNCTIONS;
 }
 
-// A rollup's calculate menu, as Notion's (seen 2026-10-10): the
-// calculations chosen on the spot, then the table calculate menu's groups —
-// counts, percents and, for numbers "추가 옵션", for dates "날짜" — holding
-// what the target's type offers, in Notion's order.
+// A rollup's calculate menu: the calculations chosen on the spot, then the
+// table calculate menu's groups — counts, percents and, for numbers "추가
+// 옵션", for dates "날짜" — holding what the target's type offers, in
+// order.
 const ROLLUP_CALCULATION_GROUPS = [
   { key: "count", items: ["count", "count_values", "unique", "empty", "not_empty", "checked", "unchecked", "count_per_group"] },
   { key: "percent", items: ["percent_empty", "percent_not_empty", "percent_checked", "percent_unchecked", "percent_per_group"] },
@@ -313,9 +313,8 @@ export function rollupGroupCountOf(config: { rollupFunction?: unknown; rollupSta
 
 /**
  * The calculation a rollup's cell shows by: one counting its values per group
- * shows the values themselves, as Notion's table, board and page show them
- * (seen 2026-11-12: "A B" chips, "1, 2"), unless it names a status group,
- * whose count ("2/4") or share it shows.
+ * shows the values themselves, board and page show them, unless it names a
+ * status group, whose count ("2/4") or share it shows.
  */
 export function rollupShownFunction(
   config: { rollupFunction?: unknown; rollupStatusGroup?: unknown } | null | undefined,
@@ -348,16 +347,15 @@ const VALUE_COUNTS = new Set<NotionRollupFunction>([
 
 /**
  * Whether the counts of values count a related value: a checkbox, ticked or
- * not, or a formula's true or false is neither a value nor empty to them, as
- * Notion's (seen 2026-11-12: 0 for each count, and a share shows the boxes).
+ * not, or a formula's true or false is neither a value nor empty to them.
  */
 export function rollupCountsValue(value: unknown, targetType: string | undefined) {
   return targetType !== "checkbox" && typeof value !== "boolean";
 }
 
 /**
- * A calculation over a checkbox Notion's menu doesn't offer but its API sets
- * and its table shows: a count of values, or its values each once.
+ * A calculation over a checkbox the menu doesn't offer but the API sets
+ * and the table shows: a count of values, or its values each once.
  */
 export function rollupCheckboxTakes(fn: NotionRollupFunction, targetType: string | undefined) {
   return targetType === "checkbox" && (VALUE_COUNTS.has(fn) || fn === "show_unique");
@@ -378,14 +376,14 @@ export function valueIsPresent(value: unknown) {
   return Array.isArray(value) ? value.length > 0 : value !== null && value !== undefined && value !== "";
 }
 
-/** A status group's share: always two places, "0.00%", as Notion's (seen 2026-11-04). */
+/** A status group's share: always two places, "0.00%". */
 export function rollupGroupPercent(count: number, total: number) {
   return `${((count / total) * 100).toFixed(2)}%`;
 }
 
 export function rollupPercent(count: number, total: number) {
   if (!total) return "0%";
-  // With two decimal places, as Notion's (seen 2026-11-04: 100.00%).
+  // With two decimal places.
   return `${((count / total) * 100).toFixed(2)}%`;
 }
 
@@ -409,8 +407,7 @@ export function rollupValuePiecesFromAdmitted(
 }
 
 // The dates read from a moment with its zone — a page's created or edited
-// time — whose day is the viewer's, as Notion shows it (seen 2026-11-12:
-// "11월 12일" at 00:58 in Seoul for 15:58 UTC the day before).
+// time — whose day is the viewer's.
 const MOMENTS = new WeakSet<Date>();
 // The dates written as a day alone, with no time; any other keeps its time,
 // at midnight too (a time in Seoul at 09:00 is midnight in UTC).

@@ -92,7 +92,7 @@
   "setupTitle": "歡迎使用 Leafen",
   "setupBody": "選擇你的名字即可開始。你是這裡的第一個人，因此這個 Leafen 由你負責管理。",
   "setupBodyCode": "選擇你的名字、輸入設定碼，就能開始使用。你是這裡的第一個人，這個 Leafen 由你負責管理。",
-  "setupBackupsOff": "排程備份目前未開啟：進入後，請到「設定」→「伺服器」→「備份」將其開啟。",
+  "setupBackupsOff": "排程備份目前為關閉狀態：進入後，請在伺服器管理 → 備份中將其開啟。",
   "setupCode": "設定代碼",
   "setupCodeRequired": "請輸入設定代碼。",
   "setupCta": "繼續",
@@ -106,6 +106,13 @@
   "passwordMismatch": "兩個密碼不一致。",
   "changePasswordCta": "變更密碼並繼續",
   "signOutInstead": "登出",
+  "authorizationFailed": {
+    "title": "無法連接應用程式",
+    "client": "應用程式未傳送用戶端 ID，或該 ID 未在此伺服器註冊。請通知應用程式的開發人員。",
+    "redirect": "應用程式要求返回的網址不存在，或不是為其註冊的網址。請通知應用程式的開發人員。",
+    "capacity": "此伺服器目前無法再容納其他代理程式應用程式。請稍後重新嘗試，或詢問伺服器管理員。",
+    "cancel": "取消"
+  },
   "notionConsent": {
     "titlePending": "連接應用程式",
     "title": "連接 {{client}}",
@@ -192,7 +199,7 @@
     "later": "稍後",
     "open": "打開"
   },
-  "serverAdminSeesAll": "此伺服器的管理員可以查看伺服器上的所有內容。",
+  "serverAdminSeesAll": "此伺服器的管理員負責管理帳號與人員的登入方式，並備份整個伺服器。",
   "deviceCodeTitle": "使用代碼登入",
   "deviceCodeHint": "在已登入的裝置上，於側邊欄選擇工作空間名稱 → 新增裝置，即可取得代碼和 QR 碼。",
   "deviceCodeNoDevice": "沒有已登入的裝置嗎？",
@@ -400,6 +407,7 @@
   "setupRestoreManual": "伺服器下次啟動時會開啟還原的內容。請關閉伺服器或應用程式再重新開啟。重新上線後，此瀏覽器會以伺服器擁有者的帳號登入。",
   "setupRestoreManualApp": "伺服器下次啟動時，會開啟還原的內容。請關閉應用程式後再重新開啟。伺服器恢復後，此應用程式會以伺服器擁有者的帳號登入。",
   "setupRestoreClosed": "此伺服器已完成設定。請登入。",
+  "setupRestoreRefusedAtStart": "無法還原備份：伺服器重新啟動時，此版本無法開啟備份中的資料，因此未還原任何內容。請選擇其他備份，或不使用備份來設定此伺服器。",
   "setupRestoreFolderUnreadable": "無法讀取該資料夾，請檢查完整路徑。",
   "setupRestoreFolderUnreadableContainer": "無法讀取該資料夾。這台伺服器執行於容器中，因此無法讀取這台電腦的路徑。請輸入 {{folder}}（掛載作為備份的位置）中的路徑。",
   "setupRestoreFolderUnreadableDevice": "無法讀取該資料夾，請重新選擇。",

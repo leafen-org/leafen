@@ -1,0 +1,42 @@
+{
+  "pages": "Seiten",
+  "pagesKinds": "Tools wie Notion · Confluence · Coda",
+  "messenger": "Messenger",
+  "messengerKinds": "Tools wie Slack · Microsoft Teams · Discord",
+  "building": "Im Aufbau",
+  "messengerBuilding": "Der Messenger wird gerade entwickelt. Sobald er fertig ist, öffnet er sich hier.",
+  "opening": "Wird im Browser geöffnet…",
+  "opened": "Im Browser geöffnet.",
+  "openFailed": "Konnte nicht im Browser geöffnet werden. Versuche es erneut.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "Eine neuere Version ist bereit"
+  },
+  "status": {
+    "ownHere": "Dieser Computer ist der Server · nur dieser Computer öffnet ihn",
+    "ownOutside": "Dieser Computer ist der Server · andere Geräte öffnen ihn unter {{address}}",
+    "ownAway": "Der Server dieses Computers antwortet nicht",
+    "server": "Verbunden mit {{server}}",
+    "serverAway": "{{server}} antwortet nicht. Sobald das der Fall ist, kannst du ihn öffnen.",
+    "thisComputer": "Dieser Computer",
+    "choose": "Server zum Öffnen",
+    "addServer": "Weiteren Server hinzufügen",
+    "openOwnSpace": "Eigenen Bereich auf diesem Computer öffnen",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} und 1 weiterer",
+    "moreWorkspaces_other": "{{names}} und {{count}} weitere"
+  },
+  "preferences": "Dieser Computer",
+  "close": "Schließen",
+  "handedOver": {
+    "title": "Seiten werden jetzt im Browser geöffnet",
+    "opened_one": "Der Tab, den du offen hattest, wurde im Browser unverändert geöffnet.",
+    "opened_other": "Die {{count}} Tabs, die du offen hattest, wurden im Browser unverändert geöffnet.",
+    "unopened_one": "Ein Tab eines Kontos, das nicht mehr in dieser App angemeldet ist, wurde nicht geöffnet.",
+    "unopened_other": "{{count}} Tabs von Konten, die nicht mehr in dieser App angemeldet sind, wurden nicht geöffnet.",
+    "left_one": "Eine Seite mit Text, den der Server nicht übernommen hat, bleibt nur auf diesem Gerät.",
+    "left_other": "{{count}} Seiten mit Text, den der Server nicht übernommen hat, bleiben nur auf diesem Gerät.",
+    "noticesMac": "Benachrichtigungen kommen weiterhin von Leafen in der Menüleiste.",
+    "noticesWindows": "Benachrichtigungen kommen weiterhin von Leafen im Infobereich der Taskleiste."
+  }
+}

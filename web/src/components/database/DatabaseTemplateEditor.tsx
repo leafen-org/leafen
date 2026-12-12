@@ -13,6 +13,7 @@ import { createPageAnalyticsPanelService } from "@/lib/pageAnalyticsPanelService
 import { lazyScreen } from "@/lib/lazyScreen";
 import { requestPageLayoutBuilder } from "@/lib/databasePageLayout";
 import { lockForMeShownFirstIn } from "@/lib/lockForMeShownFirst";
+import { rowLockShownFirstIn } from "@/lib/rowPageLockShownFirst";
 import { requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import { usePathname } from "@/lib/router";
 import { serverUrl } from "@/lib/serverOrigin";
@@ -34,6 +35,7 @@ import { RowPageWhileReading } from "./rowPageWhileReading";
 import { TemplateEditingBanner } from "./TemplateEditingBanner";
 import { useTemplatePageScrolledPastOptions } from "./templatePagePhoneScroll";
 import { ROW_PAGE_READING } from "@/lib/rowPageHandoff";
+import { DatabasePropertySettingsContext } from "./databasePropertySettings";
 import { templatePageProperties, useDatabaseTemplateCells, type DatabaseTemplatePropertyCells } from "./DatabaseTemplateProperties";
 import { openTemplateWhole, showTemplateWindowMode, templateAddress, templateWindowMode, type TemplateWindowMode } from "./useTemplateAddress";
 import { newRowPageProperty, writeNewRowPageProperty } from "./rowPagePropertyAdd";
@@ -54,7 +56,7 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
  * picture is kept as its address — an uploaded one as its workspace file's,
  * as a teamspace's is (keptIconPicture) — and a workspace emoji as
  * "custom_emoji:<id>", which its page and a page made from it show as the
- * emoji, as Notion's (seen 2026-11-11).
+ * emoji.
  */
 function templateIconOf(change: PagePresentationChange) {
   if (change.iconType === "image") return keptIconPicture(change.icon ?? "");
@@ -95,8 +97,8 @@ function templateWhileReading(template: DatabaseToolbarTemplateMetadataWire, pro
 
 /**
  * A template as its page shows its title: one with a name and no title (made with a name alone, or a copy of one,
- * "Rpt" → "Rpt (1)") has its name as its title's text, Notion's one name for a template, what is typed going on
- * after it (seen 2026-11-16: a copy "NT1 (1)" opened at its title's end, "Zq" typed → "NT1 (1)Zq").
+ * "Rpt" → "Rpt (1)") has its name as its title's text, a template having one name, what is typed going on
+ * after it.
  */
 function titledTemplate(template: DatabaseToolbarTemplateMetadataWire) {
   return template.title.trim() || !template.name.trim() ? template : { ...template, title: template.name };
@@ -107,13 +109,13 @@ const PageAnalyticsPanel = lazyScreen(() => (
 ));
 
 /**
- * A database template opened for editing, as Notion opens it: a page — the
- * row page window over the database (templates are the
- * database's hidden pages) — under a band naming the database with the
- * template's "복제 주기", its title, look and body a page's, its property
- * values the template's own ("오늘", "나" when duplicated). Notion saves as
- * it goes and has no "저장": a title or value is kept as it is written, as
- * any edit is (templateDraftSend.ts), however the editor is left.
+ * A database template opened for editing: a page — the row page window
+ * over the database (templates are the database's hidden pages) — under a
+ * band naming the database with the template's "복제 주기", its title, look
+ * and body a page's, its property values the template's own ("오늘", "나"
+ * when duplicated). It saves as it goes and has no "저장": a title or
+ * value is kept as it is written, as any edit is (templateDraftSend.ts),
+ * however the editor is left.
  */
 export function DatabaseTemplateEditor({
   session,
@@ -140,12 +142,10 @@ export function DatabaseTemplateEditor({
 }: {
   session: Session | null;
   template: DatabaseToolbarTemplateMetadataWire;
-  /** The database the template belongs to, which the banner names, as Notion's
-   * "다음에서 템플릿을 편집 중입니다. 〈database〉" does (seen 2026-10-06). */
+  /** The database the template belongs to, which the banner names. */
   databaseTitle: string;
   /** The database's icon, of any kind, beside its name in the banner; its
-   *  database glyph and an underlined name without one, as Notion's (seen
-   *  2026-11-07: a task tracker's ✅ and its plain name). */
+   * database glyph and an underlined name without one. */
   databaseIcon?: ComponentProps<typeof PageIconGlyph>["page"];
   /** The database's properties, whose values the template holds. */
   properties: readonly GraphProperty[];
@@ -161,7 +161,7 @@ export function DatabaseTemplateEditor({
    * Saves the database's properties, as its pages' property editing does; none where the reader may not change them.
    * Its "속성 추가" and layout builder come from it here, in one place, so every way a template opens — its
    * database's templates menu, an empty database page's "템플릿을 생성하세요" where no view of it shows
-   * (StandaloneRowTemplates), its address, the trash — shows the same property rows, as Notion's template page does.
+   * (StandaloneRowTemplates), its address, the trash — shows the same property rows.
    */
   onCommitProperties: ((properties: readonly GraphProperty[]) => unknown) | undefined;
   /** Its page menu's "복제" and "휴지통으로 이동", the template's duplicate and delete. */
@@ -172,7 +172,7 @@ export function DatabaseTemplateEditor({
   /** A deleted template's trash banner: "페이지 복원" and "영구 삭제하기". */
   onRestore?(): Promise<boolean>;
   onDeleteForever?(): Promise<boolean>;
-  /** A template just made opens with the caret in its title, as Notion's. */
+  /** A template just made opens with the caret in its title. */
   focusTitle?: boolean;
   /** Opened at its own address, whole (StandaloneRowTemplates), its path naming its database there. */
   whole?: boolean;
@@ -203,13 +203,10 @@ export function DatabaseTemplateEditor({
     writeNewRowPageProperty(newRowPageProperty(type, dataSourceId, properties, name, icon), onCommitProperties) : undefined;
   // Its comments, as a database page's (comment_policy.go takes a template's).
   const [comments, setComments] = useState<{ detail?: OpenCommentsDetail } | null>(null);
-  // Its window opens as the address names it, beside or in the middle; ⤢ and its view menu's "전체 페이지 보기" open it whole at
-  // its own address, as Notion's (useTemplateAddress), where it opens whole (`whole`), and "새로운 탭" there in a new tab. A touch
-  // screen opens it full, a phone's as a tablet's, however it was opened, as
-  // Notion's iPad (seen 2026-11-13 at 834) and its phone (seen 2026-11-25 on a
-  // Galaxy A90's Chrome at 411, in two tabs: made from an empty row page's
-  // "템플릿을 생성하세요" or its templates sheet's "새 템플릿", and its "⋯ ›
-  // 편집" and "복제" there), under its phone band (TemplateEditingBanner).
+  // Its window opens as the address names it, beside or in the middle; ⤢ and its view menu's "전체 페이지 보기" open it whole at its
+  // own address (useTemplateAddress), where it opens whole (`whole`), and "새로운 탭" there in a new tab. A touch screen opens it
+  // full, a phone's as a tablet's, however it was opened, under its phone band
+  // (TemplateEditingBanner).
   const { touch, phone } = useSidebarLayout(true);
   const [mode, setMode] = useState<TemplateWindowMode>(() => whole || touch ? "full" : templateWindowMode(template.id));
   const changeMode = (next: TemplateWindowMode | "new_tab") => {
@@ -217,14 +214,13 @@ export function DatabaseTemplateEditor({
     else if (next !== "full") { setMode(next); showTemplateWindowMode(template.id, next); } else if (whole || touch) setMode("full");
     else openTemplateWhole(draftNow.current);
   };
-  // Its "…", Notion's page menu (seen 2026-10-30), with what a template's page does so far.
+  // Its "…", a page's menu, with what a template's page does so far.
   const [actions, setActions] = useState<{ anchor: { x: number; y: number }; extras: RowPageMenuExtras } | null>(null);
   // Its updates and analytics, as a database page's (row_page_analytics.go takes a template's), from its "…" and its bar's last edit time.
   const [analyticsOpen, setAnalyticsOpen] = useState(false);
   const analyticsService = useMemo(() => (session ? createPageAnalyticsPanelService(session) : null), [session]);
   // Open full, it docks its "모든 토론" or its updates beside it as a database page does, the one opened last, kept open over its
-  // visits until closed there; in its window either opens it full with that one docked (openWholeWith). So does Notion's, open
-  // at its own address (seen 2026-11-25 in Chrome at 1440, two tabs: its window's "모두 보기" and "업데이트와 애널리틱스", aside 1055·0·385).
+  // visits until closed there; in its window either opens it full with that one docked (openWholeWith).
   const sidePanel = useRowPageDockedPanel({ rowId: template.id, whole: mode === "full", read: Boolean(read), keep: true,
     updates: { open: analyticsOpen, show: analyticsService ? () => setAnalyticsOpen(true) : undefined, close: () => setAnalyticsOpen(false) },
     all: { open: Boolean(comments?.detail?.all), show: () => setComments({ detail: { pageId: template.id, all: true } }),
@@ -301,8 +297,8 @@ export function DatabaseTemplateEditor({
     return () => controller.abort();
   }, [session, template.id]);
 
-  // A template is a page, which keeps what was written however it is left, as
-  // Notion's does: what it holds was kept as it was written, and goes now.
+  // A template is a page, which keeps what was written however it is left:
+  // what it holds was kept as it was written, and goes now.
   const close = () => {
     if (session) sendTemplateDraftNow(session, template.id);
     onClose();
@@ -315,11 +311,11 @@ export function DatabaseTemplateEditor({
     if (pathname !== openedAt.current) latestClose.current();
   }, [pathname]);
 
-  // A view in its body names the template itself first among its database's pages, by its name and icon,
-  // as Notion's (seen 2026-11-12): each page made from it then reads as its own (database_template_linked_views.go).
+  // A view in its body names the template itself first among its database's pages, by its name and icon: each page
+  // made from it then reads as its own (database_template_linked_views.go).
   const shownIcon = snapshot && draft.icon === snapshot.row.icon ? { icon: snapshot.row.icon, iconType: snapshot.row.iconType } : storedIconPresentation(draft.icon);
   const ownSourceId = properties.find((property) => property.type === "title")?.dataSourceId, ownName = useNamedPage({ id: template.id, title: draft.title }).title;
-  // A row a view of its body makes by "this page" is its on a two-way relation's other side, as Notion's template lists it
+  // A row a view of its body makes by "this page" is its on a two-way relation's other side, as the template lists it
   // there (templateBodyRows.ts): its value takes the row as any value it is given, and each page made from it the row.
   // It is kept at once too: the row's page opens in the window's place as it is made (templateWindow.ts), and the window
   // gone before it drew the row, its value would go unkept.
@@ -376,8 +372,9 @@ export function DatabaseTemplateEditor({
   };
   const lock = editable ? {
     locked: snapshot.row.locked, unlockedForMe: snapshot.row.unlockedForMe,
-    onLock: (locked: boolean) => void changeLock(() => setDatabaseRowPageLock(session, template.id,
-      { locked, expectedAuthorityRevision: snapshot.row.authorityRevision }),
+    // For everyone too, it shows at the press (rowPageLockShownFirst.ts).
+    onLock: (locked: boolean) => void changeLock(() => rowLockShownFirstIn(setSnapshot, snapshot, locked, session.user.id,
+      () => setDatabaseRowPageLock(session, template.id, { locked, expectedAuthorityRevision: snapshot.row.authorityRevision })),
     t("rowMenu:toast.couldntChangePageLock")),
     // Undone for oneself, it shows at the press (lockForMeShownFirst.ts).
     onLockForMe: (unlocked: boolean) => void changeLock(() => lockForMeShownFirstIn(setSnapshot, template.id, unlocked,
@@ -391,7 +388,9 @@ export function DatabaseTemplateEditor({
   // template's own, which its page lays out as its database's pages are — pinned, in sections, hidden.
   const shown: DatabaseRowPageSnapshot = { ...snapshot, untitledName: draft.name, row: { ...snapshot.row, ...look,
     values: { ...templateCells.values, ...(titleProperty ? { [titleProperty.id]: { type: "title", value: draft.title } } : {}) } } };
-  const valueRow: Page = { ...templateCells.row, title: draft.title, icon: snapshot.row.icon, iconType: "none" };
+  // Its times and people are the template's own, as its page shows them.
+  const { createdAt, createdBy, updatedAt, lastEditedBy } = snapshot.row;
+  const valueRow: Page = { ...templateCells.row, title: draft.title, icon: snapshot.row.icon, iconType: "none", createdAt, createdBy, updatedAt, lastEditedBy };
   const page = (<>
     <RowPageWhileReading mode={mode} onOpenMode={changeMode} properties={pageProperties} snapshot={shown} propertyValueContext={propertyCells.valueContext}
       sidePanelShown={analyticsDocked} pathDatabase={pathDatabase}
@@ -402,8 +401,8 @@ export function DatabaseTemplateEditor({
         else setProperty(property.id, value === "" ? null : value, textSpans);
       } : undefined}
       onPresentationChange={editable ? changeLook : undefined} onAddProperty={addProperty} onBodyContentChange={onBodyContentChange}
-      // The builder opens over the template's window, which stays under it: "취소" and "모든 페이지에 적용" go
-      // back to the template, as Notion's (seen 2026-11-16 at 1440), as a row page's do (useDatabasePageLayoutBuilder).
+      // The builder opens over the template's window, which stays under it: "취소" and "모든 페이지에 적용" go back to the
+      // template, as a row page's do (useDatabasePageLayoutBuilder).
       onCustomizeLayout={addProperty ? () => {
         requestPageLayoutBuilder({ pageId: snapshot.row.containerPageId, dataSourceId: snapshot.row.dataSourceId, rowId: template.id,
           preview: { ...valueRow, ...look, hasContent: snapshot.body.length > 0 } });
@@ -430,7 +429,7 @@ export function DatabaseTemplateEditor({
         if (deleted) onClose();
         return deleted;
       } : undefined}
-      // A template in the trash keeps its repeat button, as Notion's (seen 2026-10-30).
+      // A template in the trash keeps its repeat button.
       banner={<TemplateEditingBanner databaseTitle={databaseTitle} databaseIcon={databaseIcon} viewing={!writable}
         repeat={writable ? { template, onSave: onSetRepeat } : undefined} />}
       template />
@@ -467,18 +466,18 @@ export function DatabaseTemplateEditor({
   </>);
   // Its layout's tabs show their views as a database page's do, read from the page holding its database where
   // no view around gives them theirs — a template opened from the database's "새로 만들기" — with filter, sort,
-  // search, "새로 만들기" and an empty view's "필터 편집하기 · + 새 페이지" (Notion's, seen 2026-11-12).
-  const own = <OpenDatabasePagesContext.Provider value={openedPages}><PageLayoutTabHolderContext.Provider value={tabHolder}>
+  // search, "새로 만들기" and an empty view's "필터 편집하기 · + 새 페이지".
+  // A status's picker in it ends without "속성 편집", as a row page's: only the view's cells open the view's settings.
+  const own = <DatabasePropertySettingsContext.Provider value={null}><OpenDatabasePagesContext.Provider value={openedPages}><PageLayoutTabHolderContext.Provider value={tabHolder}>
     <FilterThisPageContext.Provider value={thisPage}><TemplateWindowContext.Provider value={windowShown}>{page}</TemplateWindowContext.Provider></FilterThisPageContext.Provider>
-  </PageLayoutTabHolderContext.Provider></OpenDatabasePagesContext.Provider>;
+  </PageLayoutTabHolderContext.Provider></OpenDatabasePagesContext.Provider></DatabasePropertySettingsContext.Provider>;
   return typeof document === "undefined" ? own : createPortal(own, document.body);
 }
 
 /**
  * The database's own icon in its templates' band: a full-page database's
- * page's, else its source's — never the page holding an inline database, as
- * Notion's (seen 2026-11-15: an inline database in a 👋 page shows the plain
- * database mark, one with 📘 its 📘). Unread yet, none: the plain mark.
+ * page's, else its source's — never the page holding an inline database.
+ * Unread yet, none: the plain mark.
  */
 export function templateBandDatabaseIcon(holder: PageIconSource | undefined,
   source: { icon?: string | null; iconType?: string | null } | undefined, workspaceId?: string): PageIconSource | undefined {

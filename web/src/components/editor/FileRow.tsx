@@ -6,10 +6,10 @@ import styles from "./editorStyles.generated.module.css";
 /**
  * A file's row — its mark, its name and what follows it (a size) — pressed as
  * one control that opens the file, wherever the row is drawn: an uploaded
- * file's, a linked file's and a phone's PDF row. Notion's whole row opens the
- * file, its mark and the room after its name too (seen 2026-12-05: an
- * uploaded PDF's row, a linked PDF's and a linked text file's, the PDFs in
- * its preview and the text file in a new tab). The row's button takes the
+ * file's, a linked file's and a phone's PDF row. The whole row opens the
+ * file, its mark and the room after its name too (an uploaded PDF's row, a
+ * linked PDF's and a linked text file's, the PDFs in the preview and the
+ * text file in a new tab). The row's button takes the
  * focus when its mark is pressed, as from a press on the name, so what opens
  * gives the focus back there; the keys reach the row through that button. A
  * row with nothing to open (`open` left out: a link kept that opens nothing)

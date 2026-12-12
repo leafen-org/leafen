@@ -1,0 +1,39 @@
+/* A run's log under its line in the app's jobs: the control in the run
+   line's own size and color, the lines as the worker wrote them. */
+
+.toggle {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--text-default);
+}
+
+.log {
+  max-height: 240px;
+  margin-block: 2px 0;
+  margin-inline: 0;
+  padding: 6px 8px;
+  overflow: auto;
+  border-radius: 4px;
+  background: var(--bg-hover);
+  color: var(--text-default);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A log cut at the run's limit says so under it, in the run line's own size. */
+.cut {
+  color: var(--text-secondary);
+}

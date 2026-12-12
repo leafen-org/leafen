@@ -70,7 +70,7 @@ func readPublicContentSnapshot(
 // the source is still public (a share or view link not removed or expired, a
 // site still published), the page is in it and not in the trash. A visitor's
 // open tab asks it again (the "check" action), so a link taken away closes
-// the tab's page as Notion's does.
+// the tab's page.
 func authorizePublicContentPage(
 	app core.App,
 	input *publicContentSnapshotRequest,
@@ -322,14 +322,18 @@ func searchPublicSiteContentTransaction(
 	if !configuration.ShowSearch {
 		return publicContentSearchResponse{}, errPublicContentNotFound
 	}
+	// A window read on by a cursor goes on in its own sort and no other.
 	queryHash := publicContentQueryHash(input.Query)
+	if input.Sort != "" && input.Sort != publicSiteSearchSortBest {
+		queryHash = publicContentQueryHash(input.Sort + "\x00" + input.Query)
+	}
 	cursor, err := decodePublicContentCursor(
 		input.Cursor, publicContentCursorSearch, authorization, "", queryHash,
 	)
 	if err != nil {
 		return publicContentSearchResponse{}, refusalAt(err, "cursor ")
 	}
-	rows, err := loadPublicContentSearchRows(app, authorization, input.Query, cursor)
+	rows, err := loadPublicContentSearchRows(app, authorization, input.Query, input.Sort, cursor)
 	if err != nil {
 		return publicContentSearchResponse{}, err
 	}
@@ -342,15 +346,26 @@ func searchPublicSiteContentTransaction(
 	// (public_content_made_names.go).
 	now := time.Now().UTC()
 	closer := publicVisitorCloser(app, authorization, now)
-	results := publicSearchNamed(app, closer, publicSearchFound(app, publicContentPageSummaries(rows), rows, input.Query))
+	reading, err := readPublicSiteSearchPages(app, authorization, closer, rows, input.Query)
+	if err != nil {
+		return publicContentSearchResponse{}, err
+	}
+	results := publicSearchNamed(app, closer, publicSearchFound(app, publicContentPageSummaries(rows), rows, input.Query, reading.byBody))
+	if _, byTime := publicSiteSearchTimeOrders[input.Sort]; !byTime {
+		results = reading.titlesFirst(results)
+	}
 	publicSummariesAsRead(app, closer, results)
 	customEmoji, err := publicReadTitleCustomEmoji(app, publicContentSourceSite, authorization, now, nil, results)
 	if err != nil {
 		return publicContentSearchResponse{}, err
 	}
+	hits, err := reading.hits(app, results)
+	if err != nil {
+		return publicContentSearchResponse{}, err
+	}
 	response := publicContentSearchResponse{
 		SearchResults: results, HasMore: hasMore,
-		SourceRevision: authorization.SourceRevision, CustomEmoji: customEmoji,
+		SourceRevision: authorization.SourceRevision, CustomEmoji: customEmoji, Hits: hits,
 	}
 	if hasMore {
 		next, err := encodePublicContentCursor(publicContentCursor{
@@ -364,36 +379,6 @@ func searchPublicSiteContentTransaction(
 		response.NextCursor = &next
 	}
 	return response, nil
-}
-
-func loadPublicContentSearchRows(
-	app core.App,
-	authorization publicVisibilityAuthorization,
-	query string,
-	cursor string,
-) ([]storedPublicContentPage, error) {
-	rows := []storedPublicContentPage{}
-	err := app.DB().NewQuery(`
-		SELECT ` + publicContentPageSummaryColumns + `,
-			[[member]].[[position]] || char(0) || [[member]].[[page_id]] AS [[sort_key]]
-		FROM {{leafen_public_share_graph_memberships}} [[member]]
-		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[member]].[[page_id]]
-		WHERE [[member]].[[share_link_id]] = {:authorityId}
-			AND [[member]].[[root_page_id]] = {:rootPageId}
-			AND [[member]].[[source_revision]] = {:sourceRevision}
-			AND [[member]].[[state]] = 'complete' AND ` + publicRootShownSQL("[[member]]") + `
-			AND [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[owner]] = {:ownerId}
-			AND [[page]].[[notion_import_staging]] = 0 AND [[page]].[[in_trash]] = 0
-			AND instr(lower([[page]].[[title]]), lower({:query})) > 0
-			AND ([[member]].[[position]] || char(0) || [[member]].[[page_id]]) > {:cursor}
-		ORDER BY [[member]].[[position]], [[member]].[[page_id]] LIMIT {:limit}
-	`).Bind(dbx.Params{
-		"authorityId": authorization.AuthorityID, "rootPageId": authorization.RootPageID, "rootContainerId": authorization.RootContainerID,
-		"sourceRevision": authorization.SourceRevision, "workspaceId": authorization.WorkspaceID,
-		"ownerId": authorization.Workspace.GetString("owner"), "query": query,
-		"cursor": cursor, "limit": maxPublicContentSearchResults + 1,
-	}).All(&rows)
-	return rows, err
 }
 
 func loadPublicSiteConfiguration(

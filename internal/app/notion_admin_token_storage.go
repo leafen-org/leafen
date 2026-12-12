@@ -214,9 +214,10 @@ func revokeNotionAdminToken(
 	input notionAdminTokenRevokeInput,
 ) (notionAdminTokenMutationResponse, error) {
 	tokenID, requestID := strings.TrimSpace(tokenID), strings.TrimSpace(input.RequestID)
-	if tokenID == "" || requestID == "" ||
-		utf8.RuneCountInString(tokenID) > notionAdminTokenMaxResourceIDRunes ||
-		utf8.RuneCountInString(requestID) > notionAdminTokenMaxRequestIDRunes {
+	if err := notionAdminTokenRequestIDRefusal(requestID); err != nil {
+		return notionAdminTokenMutationResponse{}, err
+	}
+	if tokenID == "" || utf8.RuneCountInString(tokenID) > notionAdminTokenMaxResourceIDRunes {
 		return notionAdminTokenMutationResponse{}, errNotionAdminTokenInvalid
 	}
 	release := acquireProductOperationLock(

@@ -13,12 +13,12 @@ import (
 )
 
 // A row moves to a database on another page of its workspace in one change
-// of the target page, as in Notion. The target writes the row with the
+// of the target page. The target writes the row with the
 // values its database can hold, as a move within a page does. In the same
 // transaction the source page lets the row go: its dependency edges end,
 // its parent's Sub-items and the dependencies naming it let it go, its
 // sub-items go with it under their own, and the rows leave the source graph. Every other relation naming it keeps it while reads leave it out,
-// as Notion's do, and the target's two-way relations whose other side names
+// and the target's two-way relations whose other side names
 // it give it back through the relation pair runner
 // (database_row_page_move_relations.go). The row keeps its
 // identity, and what hangs on it moves with it to the target page: its page
@@ -39,6 +39,9 @@ type databaseRowPageMoveLeave struct {
 	// them.
 	released []string
 	edges    bool
+	// places are the rows' pages' places before they leave, which the pages
+	// under each shared with it (movePageTreeToPlace).
+	places map[string]pagePlace
 }
 
 // databaseRowPageMoveAccess checks, inside the move, that the mover may
@@ -52,8 +55,10 @@ type databaseRowPageMoveAccess struct {
 type databaseRowPageMoveAcrossRequest struct {
 	PrincipalID, RowID, MutationID, RequestHash    string
 	SourcePageID, TargetPageID, TargetDataSourceID string
-	// Lock is pageLockIgnored for a move by access alone (databaseMover).
-	Lock pageLockMode
+	// Lock is pageLockIgnored for a move by access alone, and AddsNone
+	// makes no property for a value (databaseMover).
+	Lock     pageLockMode
+	AddsNone bool
 	// ExpectedRevision, when set, is the row authority the mover saw.
 	ExpectedRevision int
 	Accept           func(propertyID string) bool
@@ -104,7 +109,7 @@ func (p *pocketBaseYgoPersistence) applyDatabaseRowPageMoveAcrossRecord(
 					return contentGraphMutationPreparation{}, err
 				}
 				noteDatabaseRowsMoving(txApp, authority.WorkspaceID, databaseRowPageMoveTreeIDs(tree)...)
-				authority.mover = databaseMover{request.PrincipalID, request.Lock}
+				authority.mover = databaseMover{principalID: request.PrincipalID, lock: request.Lock, addsNone: request.AddsNone}
 				values, err := planDatabaseRowPageMoveValues(
 					txApp, authority, request.TargetPageID, request.TargetDataSourceID, databaseRowPageMoveTreeIDs(tree),
 				)
@@ -175,7 +180,7 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPageAcross(
 	accepted map[string]struct{},
 ) error {
 	receipt, err := p.applyDatabaseRowPageMoveAcross(event.Request.Context(), databaseRowPageMoveAcrossRequest{
-		PrincipalID: userID, RowID: rowID, Lock: databaseRowMover(event, userID).lock,
+		PrincipalID: userID, RowID: rowID, Lock: databaseRowMover(event, userID).lock, AddsNone: input.OmitMissingProperties,
 		MutationID:   databaseRowPageActionIdentity("move", userID, rowID, input.RequestID),
 		RequestHash:  databaseRowPageActionRequestHash("move", rowID, input),
 		SourcePageID: preliminary.ContainerPageID, TargetPageID: targetPageID,
@@ -221,6 +226,11 @@ func leaveDatabaseRowPageSource(
 ) (databaseRowPageMoveLeave, error) {
 	leave := databaseRowPageMoveLeave{authority: authority, rows: databaseRowPageMoveTreeIDs(tree)}
 	sourcePageID := authority.ContainerPageID
+	places, err := pagePlacesOf(app, leave.rows)
+	if err != nil {
+		return leave, err
+	}
+	leave.places = places
 	edges, err := databaseRowPageMoveDependencyDeletions(app, authority, leave.rows)
 	if err != nil {
 		return leave, err
@@ -335,7 +345,7 @@ func (leave databaseRowPageMoveLeave) finish(app core.App, actorID, mutationID, 
 	}
 	for _, rowID := range leave.rows {
 		if err := movePageTreeToPlace(
-			app, leave.authority.OwnerID, leave.authority.WorkspaceID, rowID, pagePlaceOf(target),
+			app, actorID, leave.authority.OwnerID, leave.authority.WorkspaceID, rowID, leave.places[rowID], pagePlaceOf(target),
 		); err != nil {
 			return err
 		}

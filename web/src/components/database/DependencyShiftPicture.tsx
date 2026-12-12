@@ -2,9 +2,8 @@ import { useEffect, useId, useRef } from "react";
 import { dependencyShiftMotion, dependencyShiftScene, type DependencyShiftScene } from "./dependencyShiftMotion";
 import styles from "./DependencyShiftPicture.module.css";
 
-// Notion's picture (seen 2026-11-18 in desktop Chrome at 1440 and on a Galaxy
-// A90's Chrome at 411), laid from the picture's middle so it holds its place at
-// any width: a dotted day line every 40px from 160 left of the middle, and the
+// The picture, laid from the picture's middle so it holds its place at any
+// width: a dotted day line every 40px from 160 left of the middle, and the
 // tasks, arrows and pointer the motion moves (dependencyShiftMotion.ts).
 const DAY = 40;
 const DAY_LINES = Array.from({ length: 24 }, (_, day) => -160 + DAY * day);
@@ -33,13 +32,13 @@ function draw(picture: SVGSVGElement, scene: DependencyShiftScene) {
 }
 
 /**
- * A task's ring and shadow, as Notion's: a 1px ring (rgba(18,18,18,.1), the
- * dragged one's rgba(51,126,169,.2)) and a shadow 2 down blurred 2
- * (rgba(18,18,18,.1); the pointer's .2, no ring).
+ * A task's ring and shadow: a 1px ring (rgba(18,18,18.1), the dragged one's
+ * rgba(51,126,169.2)) and a shadow 2 down blurred 2 (rgba(18,18,18.1); the
+ * pointer's .2, no ring).
  */
 function Lift({ id, ring, ringOpacity, shadowOpacity, region }: {
   id: string; ring?: string; ringOpacity?: number; shadowOpacity: number;
-  /** The shadow's box in the drawing's own units, as Notion's pointer cuts it (0.75, 0.91, 17.75 × 24.244). */
+  /** The shadow's box in the drawing's own units (0.75, 0.91, 17.75 × 24.244). */
   region?: { x: number; y: number; width: number; height: number };
 }) {
   return (
@@ -64,7 +63,7 @@ function Lift({ id, ring, ringOpacity, shadowOpacity, region }: {
 }
 
 /**
- * Notion's picture of a task moving the one after it along, over
+ * A picture of a task moving the one after it along, over
  * "날짜 자동 이동": a box 112 high with a 1px line, round 6, on its palette's
  * light gray (DependencyShiftPicture.module.css), playing the drag of the
  * chosen way (`mode`, its choices' values), from the start again when the
@@ -73,8 +72,8 @@ function Lift({ id, ring, ringOpacity, shadowOpacity, region }: {
 export function DependencyShiftPicture({ className, mode }: { className?: string; mode: string }) {
   const id = useId().replace(/[^\w-]/g, "");
   const picture = useRef<SVGSVGElement>(null);
-  // Frame by frame, as Notion's, by the time since the last; drawn on the
-  // picture itself, nothing else drawn again.
+  // Frame by frame, by the time since the last; drawn on the picture
+  // itself, nothing else drawn again.
   useEffect(() => {
     const shown = picture.current;
     if (!shown) return undefined;
@@ -108,8 +107,8 @@ export function DependencyShiftPicture({ className, mode }: { className?: string
           <rect key={index} x={task.x} y={task.y} width={TASK_WIDTH} height={TASK_HEIGHT} rx="3"
             data-part={index === 1 ? "moved" : "task"} filter={`url(#${id}-${index === 1 ? "moved" : "task"})`} />
         ))}
-        {/* Notion's two-layer pointer, its paths as they are (seen 2026-11-18 in its picture): the arrow, and over it the
-            same arrow a quarter pixel larger, lined white 0.5. */}
+        {/* A two-layer pointer, its paths as they are: the arrow, and over it the same arrow a quarter pixel
+            larger, lined white 0.5. */}
         <g data-part="pointer" filter={`url(#${id}-pointer)`} transform={`translate(${START.pointer.x} ${START.pointer.y})`}>
           <path d="M14 12.25h-3.334l2.193 5.294-2.309.956-2.194-5.294L6 15.563l-.75-.75V3.94l1.06-.44L14 11.19v1.06z" />
           <path data-outline="" d={POINTER_OUTLINE} />

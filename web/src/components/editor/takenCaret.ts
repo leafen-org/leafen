@@ -10,8 +10,8 @@ const WRITES = new Set(["Enter", "Backspace", "Delete", "Tab", "ArrowLeft", "Arr
 
 /**
  * Someone else took away the block the caret was in, and the caret goes with
- * it, as Notion's (seen 2026-11-12, a guest's caret at a line's end, the line
- * chosen and deleted by another): the page keeps the focus with no caret
+ * it (a guest's caret at a line's end, the line chosen and deleted by
+ * another): the page keeps the focus with no caret
  * showing, letters typed land nowhere, and Space, Page Down and Page Up, the
  * arrows up and down, Home and End move the page as a browser moves it.
  * Shortcuts with ⌘ or Ctrl go on as they do. It lasts until the person

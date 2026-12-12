@@ -10,10 +10,14 @@
   "unreachableCreatePage": "无法创建页面：无法连接服务器。",
   "unreachableSave": "无法保存更改：无法连接服务器。",
   "backend": {
+    "groupNameTaken": "同名群组已存在。",
     "workspaceAdminRequired": "需要工作空间管理员权限。",
     "workspaceOwnerRequired": "需要工作空间所有者权限。",
     "onlyOwnersAssignAdmin": "只有工作空间所有者才能分配管理员角色。",
     "onlyOwnersManageAdmins": "只有工作空间所有者才能管理管理员。",
+    "serverOwnerOnly": "只有服务器的所有者才能添加和移除服务器管理员，以及移交服务器的所有权。",
+    "serverOwnerAccount": "这是服务器所有者的帐号，只有其所有者才能更改。",
+    "serverOwnerNeedsAdministrator": "服务器的所有权只能移交给另一位活跃的服务器管理员。",
     "onlyOwnersRemoveAdmins": "只有工作空间所有者才能移除管理员。",
     "ownersCannotChangeRole": "无法在此更改工作空间所有者的角色。请先转移所有权。",
     "ownersCannotBeRemoved": "无法移除工作空间所有者。请先转移所有权。",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "组织成员必须使用经过验证的组织域名。",
     "workspaceUrlInUse": "该工作空间 URL 已在使用中。",
     "mcpConnectionsFull": "你已达到代理连接数上限。请在设置 → 功能 → 代理中断开不再使用的连接，然后再试一次。",
-    "automationEmailOff": "此服务器尚未发送电子邮件，因此电子邮件步骤无法运行。请管理员在设置 → 服务器 → 电子邮件发送中设置服务器的邮件，或移除电子邮件步骤；然后开启自动化。",
+    "automationEmailOff": "此服务器尚未发送电子邮件，因此电子邮件步骤无法运行。管理员可在服务器管理 → 电子邮件发送中设置服务器的邮件，或移除电子邮件步骤，然后开启自动化。",
     "mcpConnectionHttpsRequired": "此服务器的地址不是 HTTPS，因此代理无法连接到它。请开启公开地址，或在 localhost 地址上打开 Leafen 并在那里连接。",
     "mcpConnectionCodesFull": "尚未使用的连接代码太多。代码会在 10 分钟后过期，请稍后再试。",
     "invitationsFull": "待处理的邀请太多。请先取消一些。",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "此人所在的组织仅允许使用单点登录（SSO）。请告知其使用公司帐号登录。",
     "permissionDenied": "你当前的访问权限不允许进行此更改。请让拥有编辑权限的人员授予你访问权限。",
     "notionMigrationMovedBefore": "此内容已移入此工作空间，或正在移入，因此重新导入会让每个页面出现两份。若只想导入 Notion 中更改的内容，请在之前的移动操作中点击“再次导入更改”。",
-    "deviceSignInRestricted": "你的组织要求你使用电子邮件、密码和两步验证码登录，而不是设备代码：请在新设备上以这种方式登录。"
+    "deviceSignInRestricted": "你的组织要求你使用电子邮件、密码和两步验证码登录，而不是设备代码：请在新设备上以这种方式登录。",
+    "organizationDomainAdded": "此组织已添加此域名。其状态保持不变。",
+    "organizationDomainInvalid": "输入域名，例如 example.com。"
   }
 }

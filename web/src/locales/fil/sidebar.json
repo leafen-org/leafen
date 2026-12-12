@@ -47,6 +47,9 @@
   "logOut": "Mag-log out",
   "logOutNoEmailTitle": "Mag-log out sa device na ito?",
   "logOutNoEmailBody": "Ang browser na ito ang tanging paraan para makapasok sa account na ito: kailangan ng isa pang naka-log in na device o code mula sa administrator para makabalik. Maaari kang magtakda muna ng password o passkey sa Settings → Account.",
+  "logOutNoEmailBodyApp": "Ang app na ito ang tanging paraan papasok sa account na ito: para makabalik, kailangan ng isa pang naka-log in na device o ng code mula sa administrator. Maaari kang magtakda muna ng password o passkey sa Mga Setting → Account.",
+  "logOutWayBackUnreadBody": "Hindi maabot ang server para tingnan kung may iba pang paraan papasok ang account na ito maliban sa browser na ito. Kung wala, kailangan ng isa pang naka-log in na device o ng code mula sa administrator para makabalik.",
+  "logOutWayBackUnreadBodyApp": "Hindi maabot ang server para tingnan kung may iba pang paraan papasok ang account na ito maliban sa app na ito. Kung wala, kailangan ng isa pang naka-log in na device o ng code mula sa administrator para makabalik.",
   "remoteSignOutUnresolved": "Naka-log out ka na sa device na ito, pero bukas pa rin ang session sa server. Subukan muli o makipag-ugnayan sa administrator.",
   "retryRemoteSignOut": "Subukan muli",
   "pendingSignOutTitle": "Itapon ang mga hindi pa naka-sync na pagbabago?",
@@ -75,6 +78,7 @@
   "quickFind": "Mabilisang paghahanap",
   "shared": "Ibinahagi",
   "sharedPages": "Mga ibinahaging page",
+  "startCollaboration": "Simulan ang pagtutulungan",
   "templates": "Mga template",
   "trash": "Basurahan",
   "workspaceActions": "Mga aksyon sa workspace",
@@ -146,7 +150,7 @@
   "searchViews": "Maghanap ng mga view…",
   "openDatabase": "Buksan ang database",
   "profiles": {
-    "addAccount": "Magdagdag ng account",
+    "addAccount": "Magdagdag ng isa pang account",
     "thisDevice": "Ang device na ito",
     "openOwnSpace": "Buksan ang sarili kong espasyo sa computer na ito",
     "accountOptions": "Mga opsyon ng account",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Magdagdag ng mensahe",
   "membershipAskReason": "Dahilan (opsyonal)",
   "membershipAskBand": "Nandito ka bilang guest. Magagamit ng mga miyembro ang buong workspace.",
+  "membershipAskBandNamed": "Guest ka sa {{workspace}}. Magagamit ng mga miyembro ang buong workspace.",
+  "membershipAskBandSend": "Humiling ng membership",
   "membershipAskSheetTitle": "Hilinging sumali sa {{workspace}}",
   "closeNewMenu": "Isara ang bagong menu",
   "newMenuPage": "Pahina",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Gamitin na lang ang manual na pag-sort?",
   "manualOrderConfirmDetail": "Mawawala ang manual na pagkakasunod-sunod na itinakda mo dati sa {{section}}.",
   "manualOrderConfirmAction": "Lumipat sa manual",
-  "githubSupport": "Suportahan ang Leafen sa GitHub"
+  "githubSupport": "Suportahan ang Leafen sa GitHub",
+  "workspaceUnread": "Hindi mabasa ang mga workspace"
 }

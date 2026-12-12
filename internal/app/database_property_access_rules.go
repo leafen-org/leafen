@@ -14,7 +14,7 @@ import (
 
 // Reading and writing a property's access rule, which the organization
 // module offers (database_property_access.go). Only someone with full
-// access to the database reads or changes its rules, as Notion's; a rule
+// access to the database reads or changes its rules; a rule
 // that keeps the level for everyone at "inherit" with no exceptions is no
 // rule. A database takes rules on at most 20 properties, never on its
 // title, IDs, who made or last edited a row and when, nor its Parent item

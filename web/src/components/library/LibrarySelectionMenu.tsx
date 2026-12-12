@@ -8,6 +8,7 @@ import { useOverlayLayer } from "@/lib/overlayLayer";
 import { placeAtPoint, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { PopoverLayer } from "@/lib/popoverLayer";
 import { RowMenuEditedFoot } from "@/components/RowMenuEditedFoot";
+import { MenuGuideRow } from "@/components/GuideHelp";
 import rowMenuStyles from "@/components/RowMenu.module.css";
 import styles from "./LibrarySelection.module.css";
 import { menuKeyHint } from "@/lib/menuKeyHint";
@@ -27,12 +28,12 @@ export type LibrarySelectionKind = "page" | "database" | "mixed";
 const NO_PAGE = { id: "", updatedAt: "", lastEditedBy: "" };
 
 /**
- * The chosen rows' "…", as Notion's library (seen 2026-10-07): a search
+ * The chosen rows' "…": a search
  * field, then under "페이지" — for one page: "즐겨찾기에 추가" or, a
  * favorite, "즐겨찾기 해제" under a struck star, "즐겨찾기 상단으로 이동" or
  * "개인 페이지 상단으로 이동" where the menu was opened from the row itself
  * (its handle or a right click — the bar's "…" leaves it to the bar's own
- * button; seen 2026-11-16 in both tabs), "최근 항목에서 제거" (in 최근), edit icon, rename | open in a new tab, in side peek | copy link,
+ * button), "최근 항목에서 제거" (in 최근), edit icon, rename | open in a new tab, in side peek | copy link,
  * move, archive, trash, over the foot a sidebar row's menu has — "최종 편집 일시", the
  * editor's face and name, when — and its title's words and characters; for
  * several: "최근 항목에서 제거", edit icon | copy every link, move, archive, trash,
@@ -42,9 +43,7 @@ const NO_PAGE = { id: "", updatedAt: "", lastEditedBy: "" };
  * headed "데이터베이스", and pages and databases together — a full-page one
  * with one opened alone too — "블록 N개", with no "아이콘 편집" while one
  * opened alone is among them, the words of the pages' titles alone under
- * them (Notion, seen 2026-12-08 in Chrome in a Business workspace, two tabs
- * at different times; archive shows there alone, and its "데이터베이스 사용법"
- * at the foot opens Notion's help center and is left out). It opens
+ * them. It opens
  * at the pointer, or beside a row's handle, its rows as a page's own "…"
  * (28px).
  */
@@ -54,9 +53,7 @@ export function LibrarySelectionMenu({
   /**
    * Where it opens: at the point, or beside a row's handle — to its left, 5
    * from it, its middle level with the handle's, slid into the window where
-   * it would cross it, as Notion's (seen 2026-11-16 at 1440: a handle at
-   * 312..330 centred at 306.4 put the menu's 42..307 centred at 306.4, one
-   * near the top at 12 and one near the foot 11.65 from it).
+   * it would cross it.
    */
   anchor: { x: number; y: number; beside?: { left: number; right: number; top: number; bottom: number } };
   count: number;
@@ -113,7 +110,7 @@ export function LibrarySelectionMenu({
   const copyLinks: Entry = { key: "copyLink", icon: <LinkIcon size="regular" aria-hidden="true" />, label: t("library:selection.copyLinks") };
   const removeRecent: Entry[] = recents ? [{ key: "removeRecent", icon: <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />, label: t("library:selection.removeRecent") }] : [];
   const iconEntry: Entry = { key: "icon", icon: <SmileIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.editIcon") };
-  // A database leaves "최근" as a page does, as Notion's (seen 2026-12-08 in Chrome, two tabs: one opened alone from a page's body).
+  // A database leaves "최근" as a page does.
   const places: Entry[] = changes ? [
     { key: "move", icon: <MoveIcon size="regular" aria-hidden="true" />, label: t("rowMenu:actions.moveTo"), hint: menuKeyHint("⌘⇧P") },
     ...(archive ? [{ key: "archive" as const, icon: <ArchiveIcon size="regular" aria-hidden="true" />,
@@ -178,6 +175,8 @@ export function LibrarySelectionMenu({
           <div className={styles.menuCounts} data-library-selection-counts>{counts}</div>
         </>
       ) : null}
+      {/* One database's ends with the guide's chapter on databases, as its sidebar row's menu. */}
+      {single && database && !needle ? <MenuGuideRow place="databases" /> : null}
     </div></PopoverLayer>
   );
 }

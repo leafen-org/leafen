@@ -51,7 +51,7 @@ export function createPageActionAccess(session: Session) {
     canEdit: (pageId: string) => reads.get(pageId)?.editable === true || own(pageId),
     /** Comments take edit or suggest access, as the open page's do. */
     canComment: (pageId: string) => reads.get(pageId)?.editable === true || reads.get(pageId)?.suggests === true || own(pageId),
-    /** Full access, which moving the page asks, as Notion's move does. */
+    /** Full access, which moving the page asks. */
     canManage: (pageId: string) => reads.get(pageId)?.manages === true || own(pageId),
     /** Whether its answer said the page it is in isn't theirs to edit, so it neither moves nor goes to the trash (the server's pageAboveClosedTo). */
     aboveClosed: (pageId: string) => reads.get(pageId)?.aboveClosed === true,
@@ -98,7 +98,7 @@ export function createPageActionAccess(session: Session) {
             // read and the server out of reach, this device's copy of the
             // page says what they may do there until the server answers, so
             // a page that can be written offline takes new pages under it,
-            // as Notion's (2026-11-07: its row had no "+" offline). What
+            // (2026-11-07: its row had no "+" offline). What
             // stood before it was forgotten stands as well.
             if ((entry.known || entry.kept) && !refused(error)) entry.asked = -1;
             else if (!refused(error) && await copyAllowsEditing(pageId)) {

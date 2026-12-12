@@ -1,7 +1,7 @@
 // Reading a QR code with the phone app's camera, for connecting to a server
 // from the code another device shows (its "Open on your phone"): iOS through
-// the app's own scanner (desktop/code_scanner_ios.go), Android through
-// LeafenCodeScanner.java, reached by messages only the app's page can send.
+// the app's own scanner service, Android through the scanner its window
+// offers, reached by messages only the app's page can send.
 // The camera is asked for only when the person chooses to scan.
 
 export type CodeScan =

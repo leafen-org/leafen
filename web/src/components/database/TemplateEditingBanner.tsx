@@ -6,6 +6,7 @@ import { ChevronDown, DatabaseCylinderIcon } from "@/icons/leafen";
 import { hasExplicitPageIcon, PageIconGlyph } from "@/components/page/PageIcon";
 import { placeAround, popoverAnchorOf, popoverPlacementStyle, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { screenKind } from "@/lib/screenKind";
+import { GuideTipButton } from "@/components/GuideHelp";
 import { DatabaseTemplateRepeatChooser, templateRepeatLabel } from "./DatabaseTemplateRepeatChooser";
 import { templateRepeats } from "./templateRepeatModel";
 import { databaseViewLabels } from "./databaseViewLabels";
@@ -17,17 +18,14 @@ import styles from "./databaseSheet";
 // signed-in product's first screen.
 
 /**
- * The band over a template being edited: "다음에서 템플릿을 편집 중입니다.", the
- * database it is a template of, and its "복제 주기 ⌄" where its reader may
- * change it — over its window, and over one of its own databases opened
- * alone (RowPageDatabaseAlone), as Notion's (seen 2026-11-15). One who may
- * not change it reads "다음에서 템플릿을 보고 있습니다." without the repeat, as
- * Notion's reader of its database (seen 2026-11-15). On a touch screen, a
- * phone's as a tablet's, it names where the template lives, "〈DB〉 내 템플릿",
- * from its start and without the repeat, as Notion's iPad (seen 2026-11-15 and
- * 2026-11-16 at 834: the mark 20 in, 4 before the name, 8 before "내
- * 템플릿") and its phone (seen 2026-11-25 on a Galaxy A90's Chrome at 411,
- * two tabs); its "?" is a Help Center link, left out.
+ * The band over a template being edited: "다음에서 템플릿을 편집 중입니다.", the database it
+ * is a template of, its "?" to the guide's chapter on templates and its "복제 주기 ⌄"
+ * where its reader may change it — over
+ * its window, and over one of its own databases opened alone
+ * (RowPageDatabaseAlone). One who may not change it reads "다음에서 템플릿을 보고 있습니다."
+ * without the repeat, as a reader of its database does. On a touch screen, a
+ * phone's as a tablet's, it names where the template lives, "〈DB〉 내 템플릿", from
+ * its start and without the repeat.
  */
 export function TemplateEditingBanner({ databaseTitle, databaseIcon, repeat, viewing = false }: {
   databaseTitle: string;
@@ -44,18 +42,19 @@ export function TemplateEditingBanner({ databaseTitle, databaseIcon, repeat, vie
     <div className={styles.templateEditorBanner} data-database-template-editor data-touch-band={touchBand || undefined}>
       {touchBand ? before ? <span>{before}</span> : null : <span>{viewing ? labels.viewingTemplateIn : labels.editingTemplateIn}</span>}
       <span className={styles.templateEditorBannerSource}>
-        {/* A database with no icon of its own is Notion's "collection", a cylinder with one band (seen 2026-11-15, 20 in the icons' gray). */}
+        {/* A database with no icon of its own is a cylinder with one band. */}
         {icon ? <span className={styles.templateEditorBannerIcon} aria-hidden="true"><PageIconGlyph page={icon} size={18} emojiBox={20} fallback="none" /></span> : <DatabaseCylinderIcon size="regular" aria-hidden="true" />}
         <span className={styles.templateEditorBannerName}>{databaseTitle}</span>
       </span>
       {after ? <span>{after}</span> : null}
+      {viewing ? null : <GuideTipButton place="templates" />}
       {repeat && !touchBand ? <TemplateRepeatButton template={repeat.template} label={templateRepeats(repeat.template)
         ? `${t("templateMenu.repeat")} ${templateRepeatLabel(repeat.template, t)}` : t("templateMenu.repeat")} onSave={repeat.onSave} /> : null}
     </div>
   );
 }
 
-/** The banner's "복제 주기 ⌄" ("복제 주기 3 주 ⌄" while it repeats, as Notion's), which opens the template's repeat below it. */
+/** The banner's "복제 주기 ⌄" ("복제 주기 3 주 ⌄" while it repeats), which opens the template's repeat below it. */
 function TemplateRepeatButton({ template, label, onSave }: {
   template: DatabaseToolbarTemplateMetadataWire; label: string; onSave(repeat: DatabaseToolbarTemplateRepeatWire | null): void;
 }) {

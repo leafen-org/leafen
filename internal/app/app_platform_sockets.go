@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net"
 	"os"
@@ -172,7 +173,7 @@ func (host *appWorkerHost) openSocket(request appSocketRequest) ([]byte, error) 
 	setting, named := appSettingName(request.Host)
 	for index, candidate := range host.manifest.Network.Sockets {
 		if named && candidate.Setting == setting && candidate.TLS == request.TLS ||
-			strings.EqualFold(candidate.Host, strings.TrimSpace(request.Host)) && candidate.Port == request.Port && candidate.TLS == request.TLS {
+			!candidate.Unset && strings.EqualFold(candidate.Host, strings.TrimSpace(request.Host)) && candidate.Port == request.Port && candidate.TLS == request.TLS {
 			entry = &host.manifest.Network.Sockets[index]
 		}
 	}
@@ -186,6 +187,14 @@ func (host *appWorkerHost) openSocket(request appSocketRequest) ([]byte, error) 
 	if entry == nil {
 		host.logSocket(&appSocket{address: address, opened: time.Now(), outcome: "not approved"})
 		return appSocketRefusal("the address isn't among the app's approved sockets")
+	}
+	// An address the administrator sets but hasn't yet is said so, by its
+	// setting's name, as the app's settings window says it: the app is fine,
+	// and the setting is where to look.
+	if entry.Unset {
+		host.logSocket(&appSocket{address: request.Host, opened: time.Now(), outcome: "not set"})
+		return appSocketRefusal(fmt.Sprintf("the administrator hasn't set the app's %q yet (Server admin › App catalog › the app's settings)",
+			appSettingEnglishName(host.manifest, entry.Setting)))
 	}
 	if len(host.sockets) >= appSocketsPerRun {
 		return appSocketRefusal("a run keeps at most 4 sockets open")
@@ -214,6 +223,19 @@ func (host *appWorkerHost) openSocket(request appSocketRequest) ([]byte, error) 
 	}
 	host.sockets[host.nextSocket] = opened
 	return appSocketAnswer(map[string]int{"socket": host.nextSocket})
+}
+
+// appSettingEnglishName is a setting's name as a worker's messages say it,
+// in English, else its key.
+func appSettingEnglishName(manifest appManifest, key string) string {
+	for _, setting := range manifest.Settings {
+		if setting.Key == key {
+			if name := appEnglish(setting.Name); name != "" {
+				return name
+			}
+		}
+	}
+	return key
 }
 
 func (host *appWorkerHost) closeSocket(id int, outcome string) {

@@ -52,7 +52,7 @@ func handleDatabaseQuery(event *core.RequestEvent) error {
 		for _, row := range turn.Response.Rows {
 			listed = append(listed, contentRead{Kind: "row", ID: row.ID, How: contentReadList})
 		}
-		recordContentReads(event.App, turn.Authorization.Workspace.WorkspaceID, contentReader{UserID: user.Id, Via: contentReadViaApp}, listed)
+		recordContentReads(event.App, turn.Authorization.Workspace.WorkspaceID, contentReaderOf(event.App, user.Id), listed)
 	}
 	// What names a page closed to this reader (content_graph_reader_mentions.go).
 	queryRowsAsRead(event.App, user.Id, turn.Response.Rows)
@@ -471,8 +471,8 @@ func classifyDatabaseQueryError(err error) (int, string, string) {
 
 // databaseQueryHiddenRows are the data source's unlinked items the
 // principal has no role in, and the sub-items under them, which its views
-// leave out as Notion's do (seen 2026-10-15: a guest's table shows neither,
-// though the sub-item's page still opens for them).
+// leave out (a guest's table shows neither, though the sub-item's page
+// still opens for them).
 func databaseQueryHiddenRows(app core.App, principalID, dataSourceID string) ([]string, error) {
 	access, err := loadDatabaseRowAccess(app, principalID, []string{dataSourceID})
 	if err != nil || access == nil {

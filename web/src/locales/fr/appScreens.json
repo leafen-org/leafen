@@ -132,11 +132,12 @@
     "prepare": "Préparer mon coffre-fort",
     "masterNote": "Votre mot de passe principal est distinct de votre mot de passe Leafen et, si vous l’oubliez, personne ne pourra le récupérer.",
     "prepared": "Préparé pour {{email}} · jusqu’à {{until}}",
-    "steps": {
-      "item1": "Sur l’écran de connexion de l’application Bitwarden, choisissez « Auto-hébergé » et saisissez l’adresse du serveur ci-dessus.",
-      "item2": "Sous « Créer un compte », utilisez cette adresse e-mail et choisissez un nouveau mot de passe principal.",
+    "signupSteps": {
+      "item1": "Appuyez sur « Créer un compte dans le coffre web » ci-dessous et choisissez un nouveau mot de passe principal pour cette adresse e-mail.",
+      "item2": "Sur l’écran de connexion de l’application Bitwarden, choisissez « Auto-hébergé » et saisissez l’adresse du serveur ci-dessus.",
       "item3": "Connectez-vous avec cette adresse e-mail et ce mot de passe principal."
     },
+    "makeAccount": "Créer un compte dans le coffre web",
     "otherEmail": "Utiliser un autre e-mail",
     "made_one": "{{email}} · créé le {{date}} · {{count}} élément",
     "made_many": "{{email}} · créé le {{date}} · {{count}} éléments",
@@ -150,7 +151,7 @@
     "resetWarning": "Tout le contenu du coffre est supprimé définitivement. N’utilisez cette option que si vous avez oublié votre mot de passe principal.",
     "resetConfirm": "Supprimer",
     "keep": "Conserver",
-    "footnote": "Si les applications Bitwarden ne peuvent pas se connecter, « Ouvrir sans se connecter » doit être activé dans Paramètres → Serveur → Applications → Utilisation du coffre. Un administrateur de serveur peut l’activer.",
+    "footnote": "Si les applications Bitwarden ne peuvent pas se connecter, « Ouvrir sans se connecter » doit être activé dans Administration du serveur → Catalogue d’applications → Utilisation du coffre. Un administrateur du serveur peut l’activer.",
     "loading": "Chargement en cours…",
     "noOrganization": "Le coffre s’utilise au sein d’une organisation ; ouvrez-le depuis l’un de ses espaces de travail.",
     "shared": "Coffres partagés",
@@ -315,6 +316,7 @@
       "lossKept": "Fichiers que Leafen ne conserve pas (SVG, HTML, fichiers vides)",
       "lossKeptWhy": "Non déplacé"
     },
+    "obsidianTitle": "Obsidian (sauvegarde à distance)",
     "obsidianSteps": {
       "item1": "Installez Remotely Save depuis les plugins communautaires d’Obsidian et choisissez WebDAV comme service distant.",
       "item2": "Saisissez l’adresse ci-dessous comme adresse du serveur, le nom d’utilisateur et le mot de passe du mot de passe d’application, le type d’authentification « basic » et la profondeur « prend uniquement en charge la profondeur 1 ».",
@@ -358,6 +360,7 @@
     "unsaved": "Pas encore enregistré",
     "notSaved": "Impossible d’enregistrer",
     "notSavedNotice": "Impossible d’enregistrer le fichier. Réessayez.",
+    "printFailed": "Impossible d’imprimer. Réessayez.",
     "select": "Sélectionner"
   },
   "hwp-viewer": {
@@ -457,7 +460,7 @@
     "disconnect": "Déconnecter",
     "connected": "Connecté avec votre e-mail et votre jeton d’API.",
     "notConnected": "Connectez votre compte avec votre e-mail et un jeton d’API.",
-    "credentialsOff": "Un administrateur doit d’abord autoriser la connexion de comptes à cette application (les paramètres de l’application dans Paramètres › Serveur › Applications).",
+    "credentialsOff": "Un administrateur doit d’abord autoriser la connexion de comptes à cette application (les paramètres de l’application dans Administration du serveur → Catalogue d’applications).",
     "credentialsMissing": "Connectez d’abord votre compte Confluence.",
     "load": "Afficher les espaces",
     "loadingSpaces": "Lecture des espaces du site…",
@@ -630,11 +633,21 @@
     "printFailed": "Impossible d’imprimer",
     "downloadFailed": "Impossible de télécharger",
     "openElsewhere": "Les autres fichiers s’ouvrent depuis leur page : cette fenêtre ne modifie que le fichier ouvert ici.",
+    "newElsewhere": "Les nouveaux documents se créent dans Bibliothèque → Documents de Leafen, avec « Nouveau document » : cette fenêtre ne modifie que le fichier que vous avez ouvert ici.",
     "exportElsewhere": "Impossible d’exporter d’autres formats depuis ici. Téléchargez le fichier depuis sa page ou imprimez-le pour le conserver au format PDF."
   },
   "outsideAddress": {
-    "administrator": "Activez Tailscale (adresse publique gratuite) dans Paramètres → Serveur → Accès depuis l’extérieur : Leafen obtient une adresse https, et cette adresse devient celle-ci.",
-    "member": "Dès qu’un·e administrateur·rice du serveur active Paramètres → Serveur → Accès depuis l’extérieur, Leafen obtient une adresse https, et cette adresse devient celle-ci. Demandez-lui de l’activer.",
+    "administrator": "Activez Tailscale (adresse publique gratuite) dans Administration du serveur → Accès depuis l’extérieur : Leafen obtient une adresse https, et l’adresse actuelle est remplacée par celle-ci.",
+    "member": "Une fois qu’un administrateur du serveur a activé Administration du serveur → Accès depuis l’extérieur, Leafen dispose d’une adresse https et l’adresse actuelle est remplacée par celle-ci. Demandez-lui de le faire.",
     "turnOn": "Activer l’accès depuis l’extérieur"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Le fichier est endommagé ou ce n’est pas un document PDF.",
+      "docx": "Le fichier est endommagé ou ce n’est pas un document Word.",
+      "pptx": "Le fichier est endommagé ou n’est pas une présentation PowerPoint.",
+      "hangul": "Le fichier est endommagé ou n’est pas un document Hangul."
+    },
+    "next": "Téléchargez-le pour l’ouvrir avec une autre application."
   }
 }

@@ -9,10 +9,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database's own share window has a "게시" tab, as Notion's database opened
-// alone has (seen 2026-12-06 in Chrome: the same rows as a page's — address,
-// site style, indexing, duplicating as a template, "게시 취소" and "사이트
-// 보기" — with the blue dot beside the tab while it is published). It
+// A database's own share window has a "게시" tab, with the same rows as a
+// page's — address, site style, indexing, duplicating as a template, "게시
+// 취소" and "사이트 보기" — and the blue dot beside the tab while it is
+// published. It
 // publishes the database alone (public_database_root.go) through a page's
 // publishing (public_site_state.go): its site and the link serving it are
 // made, changed and taken down as a page's are, with the page holding it as
@@ -191,7 +191,7 @@ func publicDatabaseItemsNamed(app core.App, readerID string, items []publicConte
 
 // unpublishDatabaseAsOwner takes a database's site down as the workspace's
 // owner would in its own share window, for the server acting for them — a
-// server administrator, or a workspace moved to another server — who decided
+// workspace moved to another server, its site taken down here — who decided
 // already that they may.
 func unpublishDatabaseAsOwner(app core.App, ownerID, pageID, containerID string) error {
 	return app.RunInTransaction(func(txApp core.App) error {

@@ -12,23 +12,26 @@ const SERVICE_LABELS = {
 } as const;
 
 /**
- * A published site's "사이트 공유" for its visitors, as Notion's (seen
- * 2026-11-06 at 1280×683, signed out): a 500px panel under the share button,
+ * A published site's "사이트 공유" for its visitors: a 500px panel under the share button,
  * its title, a small picture of the site fading out at its foot, a line, the
  * address with a blue "URL 복사", and the services as round buttons.
  */
-export function PublicSiteSharePanel({ link, title, titleNamed }: { link: string; title: string; titleNamed?: NamedTitle }) {
+export function PublicSiteSharePanel({ link, title, titleNamed, heading }: {
+  link: string; title: string; titleNamed?: NamedTitle;
+  /** What the panel says it shares, a site's "사이트 공유" unless given. */
+  heading?: string;
+}) {
   // The picture names the page as the site does, its custom emoji drawn (TitleWithCustomEmoji).
   const shown = <TitleWithCustomEmoji text={title} named={titleNamed} />;
   const { t } = useTranslation("publicSiteView");
   // "URL 복사" keeps its words while a toast says the address was copied.
   const notice = useCopyNotice();
   const field = useRef<HTMLInputElement>(null);
-  // The address shows its end, as Notion's field does.
+  // The address shows its end.
   useEffect(() => { if (field.current) field.current.scrollLeft = field.current.scrollWidth; }, [link]);
   return (
-    <div className={styles.panel} role="dialog" aria-label={t("sharePanelTitle")} data-site-menu="share">
-      <h2 className={styles.title}>{t("sharePanelTitle")}</h2>
+    <div className={styles.panel} role="dialog" aria-label={heading ?? t("sharePanelTitle")} data-site-menu="share">
+      <h2 className={styles.title}>{heading ?? t("sharePanelTitle")}</h2>
       <div className={styles.preview} aria-hidden="true">
         <div className={styles.frameBar}><span /><span /><span /></div>
         <div className={styles.siteBar}>

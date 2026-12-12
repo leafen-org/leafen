@@ -22,8 +22,7 @@ import { ownWords } from "@/lib/textDirection";
 import styles from "./PeopleView.module.css";
 
 /**
- * The workspace's people list and its members' profiles, as Notion's
- * "People" (seen 2026-10-12), where the workspace has them — a guest, or a
+ * The workspace's people list and its members' profiles, where the workspace has them — a guest, or a
  * workspace whose owner turned "사용자 디렉토리" off, has no people list.
  */
 export function PeopleView({ session, workspace, userId }: {
@@ -51,7 +50,7 @@ export function PeopleCrumbs({ person, people = true }: { person?: { userId: str
     <>
       {people || !person ? <span className={topBarStyles.crumbWrap}>
         <button type="button" className={topBarStyles.crumb} data-people-crumb onClick={() => pushRoute(PEOPLE_DIRECTORY_HREF)}>
-          {/* People's own icon 18px, as a page's path draws a page's icon (Notion's, seen 2026-11-19). */}
+          {/* People's own icon 18px, as a page's path draws a page's icon. */}
           <span className={topBarStyles.crumbIcon} data-topbar-crumb-icon aria-hidden="true"><PeopleDatabaseIcon pixels={18} /></span>
           <span className={topBarStyles.crumbLabel} {...ownWords()}>{name}</span>
         </button>
@@ -61,8 +60,8 @@ export function PeopleCrumbs({ person, people = true }: { person?: { userId: str
           {people ? <span className={topBarStyles.sep}><ChevronRight size="small" aria-hidden="true" /></span> : null}
           <span className={topBarStyles.crumbWrap}>
             <span className={topBarStyles.crumb} data-topbar-current-page>
-              {/* Their photo is their page's icon, a page's picture as Notion's (seen 2026-11-16: 16px
-                  rounded 4); a person without one keeps their letter. */}
+              {/* Their photo is their page's icon, a page's picture (16px rounded 4); a person without one keeps
+                  their letter. */}
               {avatarKind(person.avatar) === "image"
                 ? <span className={topBarStyles.crumbIcon}><PageIconGlyph page={{ icon: PERSON_ICON_PREFIX + person.userId, iconType: "image" }} size={16} /></span>
                 : <PersonAvatar userId={person.userId} avatar={person.avatar} name={person.name} size={16} />}
@@ -82,12 +81,11 @@ export function MembershipTag({ membership }: { membership: PersonMembership }) 
 }
 
 /**
- * The people list, as Notion's "People" (seen 2026-10-12): a database of its
+ * The people list: a database of its
  * own under its title — "Directory View" and "Card View", the reader's own
  * filters, sorts and search, guests and the deactivated left out until the
  * filter is changed — whose person opens their profile the way its view's
- * "페이지 보기 선택" says: beside it at first (`?p=〈person〉&pm=s`, "사이드 보기"
- * in Notion, seen 2026-11-15 in two workspaces), in the middle (`pm=c`) or
+ * "페이지 보기 선택" says: beside it at first, in the middle (`pm=c`) or
  * as its own page as its owner sets it; someone joining or changing, or its
  * owner saving its views, shows without a reload.
  */
@@ -117,8 +115,7 @@ function PeopleDirectoryView({ session, workspace, directory }: {
     <>
       <TopBar title={name} crumbs={<PeopleCrumbs />} screenActions={database?.updatedAt
         ? <PeopleDatabaseTopBarActions session={session} workspace={workspace} database={database} title={name} /> : undefined} />
-      {/* A full-page database's frame, as Notion's People is one (seen
-          2026-11-12): its title and table where a database page has them,
+      {/* A full-page database's frame: its title and table where a database page has them,
           the table running on to the window's edge (PageView.module.css), in
           the page's own scroller as a database page's, so its view reaches
           the window's foot with its sideways bar and its head stays at the

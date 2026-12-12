@@ -10,7 +10,7 @@
 }
 
 /* No wider than its list, however long its head: its chips give way, their
-   names cut with "…", and its words stay whole (Notion's, seen 2026-11-15). */
+   names cut with "…", and its words stay whole. */
 .card {
   display: grid;
   gap: 7px;
@@ -29,7 +29,7 @@
 }
 
 .card header > button:last-child { margin-inline-start: auto; }
-/* The sentence runs on, its words and chips together, as Notion's ("작업 전체 ⌄ 편집 T ⌄ 에서", seen 2026-11-05), the card's tools at the end. */
+/* The sentence runs on, its words and chips together, the card's tools at the end. */
 .card header .actionFold { margin-inline-start: auto; }
 .card header .actionFold + button:last-child { margin-inline-start: 0; }
 
@@ -45,7 +45,7 @@
 }
 
 /* The card's own fields: bare inputs in its fields area, not a menu opened
-   from the card, a part with its own look (2026-10-17) or a checkbox, which
+   from the card, a part with its own look or a checkbox, which
    is the shared box (styles.css). */
 .actionFields input:not([class], [type="checkbox"]),
 .actionFields textarea:not([class]) {
@@ -149,15 +149,15 @@
 .card[data-drop="before"] { border-top-color: var(--accent-blue); }
 .card[data-drop="after"] { border-bottom-color: var(--accent-blue); }
 .card header .actionTitle { flex: 1; width: auto; min-width: 0; display: block; overflow: hidden; text-align: start; text-overflow: ellipsis; white-space: nowrap; font: inherit; }
-/* A heading that reads before its chip ("Add page to [chip]") keeps to its words; words right after the mark start 8px after it, 40 in ("변수 정의", "웹훅 보내기": Notion's, seen 2026-11-18 in Chrome at 1440 and on a Galaxy A90 at 411). */
+/* A heading that reads before its chip ("Add page to [chip]") keeps to its words; words right after the mark start 8px after it, 40 in. */
 .card header .actionTitle[data-lead] { flex: none; } .card header .actionIcon + .actionTitle { padding-inline-start: 0; }
 .card header .actionTitleText { flex: none; white-space: nowrap; }
 .card header .actionHandle { cursor: grab; color: var(--icon-secondary); }
-/* Each action's mark before its heading, tinted as Notion's (seen 2026-10-10). */
+/* Each action's mark before its heading, tinted. */
 .card header .actionIcon { display: inline-flex; flex: none; color: var(--icon-secondary); }
 .card header .actionIcon[data-tone="blue"] { color: var(--c-accent-blue, var(--accent-blue)); }
 .card header .actionIcon[data-tone="red"] { color: var(--c-accent-red, var(--danger)); }
-.card .actionWarning { margin: 0; color: var(--danger); font-size: 12px; line-height: 16px; } /* 12/16 (Notion's, seen 2026-11-21) */
+.card .actionWarning { margin: 0; color: var(--danger); font-size: 12px; line-height: 16px; } /* 12/16 */
 .actionFields { display: grid; gap: 8px; min-width: 0; }
 .actionFields[hidden] { display: none; }
 .menu > input {
@@ -174,10 +174,9 @@
 }
 
 .blockDraft { position: relative; min-height: 70px; padding: 10px 12px; border: 1px solid var(--border-default); border-radius: 6px; background: var(--bg-app); }
-/* Empty — one empty paragraph — it says to click in it, and clicked it shows
-   the blue ring, as Notion's (seen 2026-11-08: the hint 18 in, its line's
-   middle 19.5 down). */
-.blockDraft:not(:focus-within):has([data-native-editor-content] > :only-child [data-kind="paragraph"] :global(br.ProseMirror-trailingBreak):only-child)::after {
+/* Empty — one empty paragraph, not a block holding one — it says to click in it, and clicked it shows
+   the blue ring. */
+.blockDraft:not(:focus-within):has([data-native-editor-content] > :only-child > [data-kind="paragraph"] :global(br.ProseMirror-trailingBreak):only-child)::after {
   content: attr(data-hint);
   position: absolute;
   top: 9px;
@@ -192,7 +191,7 @@
 .blockDraft [data-editor-root] { min-height: 48px; }
 .blockDraft [data-native-editor-content] { min-height: 48px; }
 /* A select's or a checkbox's value in a page line: its pills or its box 6px in, no ground and a 1px ring outside, opening the
-   value window, lighter under the pointer (Notion's, seen 2026-11-05, 2026-11-10; its ring 2026-11-15 on a desktop and an A90). */
+   value window, lighter under the pointer. */
 .changeValue {
   display: flex;
   align-items: center;
@@ -230,7 +229,7 @@
 .card header .positionButton { display: inline-flex; gap: 4px; width: auto; padding: 0 4px; font: inherit; }
 .card header .positionButton:hover { background: var(--bg-hover); }
 
-/* Where an action adds or edits pages: a database chosen from a search, as Notion's. */
+/* Where an action adds or edits pages: a database chosen from a search. */
 .card .targetButton {
   display: inline-flex;
   align-items: center;
@@ -247,21 +246,20 @@
 }
 .card .targetButton > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Unfinished, once asked for: red words and a 16px ⚠ 4px in on a pale red
-   ground, its "⌄" grey, in both themes (Notion's, seen 2026-11-15 dark:
-   rgb(229, 100, 88) on rgb(253, 245, 242)). */
+   ground, its "⌄" grey, in both themes. */
 .card .targetButton[aria-invalid="true"] { color: var(--danger); background: var(--unfinished-chip-ground); }
 .card .targetButton[aria-invalid="true"] > svg:first-child:not(:last-child) { width: 16px; height: 16px; margin-inline-start: -2px; }
 .card .targetButton[aria-invalid="true"] > svg:last-child { color: var(--icon-secondary); }
 .card header .targetButton { display: inline-flex; flex: 0 1 auto; width: auto; min-width: 0; height: 24px; min-height: 24px; }
-/* A database automation's head chips, a phone's too: 20 high, 4 round, Notion's tint (seen 2026-11-09, 2026-11-15). */
-:global(:is([data-automation-dialog], [data-phone-automation-editor])) .card header .targetButton { height: 20px; min-height: 20px; border-radius: 4px; }
-:global(:is([data-automation-dialog], [data-phone-automation-editor])) .card header .targetButton:not([aria-invalid="true"]) { background: var(--border-subtle); }
+/* An automation's head chips, a page button's and a phone's too: 20 high, 4 round, a tint. */
+:global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .card header .targetButton { height: 20px; min-height: 20px; border-radius: 4px; }
+:global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .card header .targetButton:not([aria-invalid="true"]) { background: var(--border-subtle); }
 /* The chip sits in its sentence, a word's space from the words around it. */
 .card header .targetButton + .actionTitle, .card header .actionTitleText + .targetButton,
 .card header .actionTitle[data-lead] + .targetButton { margin-inline-start: -4px; }
-/* In a desktop's automation dialog, as Notion's (seen 2026-10-24 at 1280px): white 10px cards ringed in #f0efed, their head 46px with
-   the mark 14px in (the handle over it on hover), "+ 작업 추가" a ringed 46px row of grey 14px; 8px apart, "+ 새 작업" right under "작업"
-   with no card — a phone's editor's too (seen 2026-11-17 on a Galaxy A90 at 411: 4px under the "작업" line, 8px under a card). */
+/* In a desktop's automation dialog: white 10px cards ringed in #f0efed, their head 46px with the mark 14px in
+   (the handle over it on hover), "+ 작업 추가" a ringed 46px row of grey 14px; 8px apart, "+ 새 작업" right under
+   "작업" with no card — a phone's editor's too (4px under the "작업" line, 8px under a card). */
 :global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .root,
 :global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .list {
   gap: 8px;
@@ -300,11 +298,10 @@
   opacity: 1;
 }
 
-/* A card's head as Notion's (seen 2026-10-31): 44px, the action's 14px mark
-   in a 20px box of its tone 12px in, its words 8px after and ending 12px
-   from the card's end (seen 2026-11-15); the card is dragged by its mark,
-   and "⇕" and "⋯" (24px) show on hover over its end in a white ringed group
-   8px from the card's end. */
+/* A card's head: 44px, the action's 14px mark in a 20px box of its tone 12px
+   in, its words 8px after and ending 12px from the card's end; the card is
+   dragged by its mark, and "⇕" and "⋯" (24px) show on hover over its end in
+   a white ringed group 8px from the card's end. */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .card header {
   min-height: 44px;
   padding-block: 0;
@@ -329,7 +326,7 @@
   width: 14px;
   height: 14px;
 }
-/* An edited property's own mark stands bare, 16px and grey, 14px in (Notion's, seen 2026-11-11). */
+/* An edited property's own mark stands bare, 16px and grey, 14px in. */
 :global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .card header .actionIcon[data-tone="property"] {
   background: transparent;
 }
@@ -347,7 +344,7 @@
 :global(:is([data-automation-dialog], [data-page-button-setup])) .card:hover header:has(.actionIcon) .actionHandle {
   opacity: 0;
 }
-/* With two or more actions the grip takes the mark's place under the pointer, 20px grey, lit under it (Notion's, seen 2026-11-11), but for a red mark, which stays and tips what its card lacks (AutomationActionIcon). */
+/* With two or more actions the grip takes the mark's place under the pointer, 20px grey, lit under it, but for a red mark, which stays and tips what its card lacks (AutomationActionIcon). */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .card[data-movable] header:has(.actionIcon) .actionHandle { border-radius: 4px; color: var(--icon-tertiary); }
 :global(:is([data-automation-dialog], [data-page-button-setup])) .card[data-movable]:hover header:has(.actionIcon:not([data-warning])) .actionHandle,
 :global(:is([data-automation-dialog], [data-page-button-setup])) .card[data-movable] header:has(.actionIcon) .actionHandle:focus-visible { opacity: 1; }
@@ -373,7 +370,7 @@
   width: 20px;
   height: 20px;
 }
-:global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .card header > button:last-child svg {
+:global(:is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .card header > button[data-automation-action-more] svg {
   width: 16px;
   height: 16px;
 }
@@ -392,8 +389,7 @@
   pointer-events: none;
 }
 /* In the automation dialog a card and its tools' group stand on the dialog's
-   ground, the tools on the page's, as Notion's (seen 2026-11-10: rgb(32,32,32)
-   and rgb(25,25,25) dark, white alike in light); a page's button setup sits
+   ground, the tools on the page's; a page's button setup sits
    on the page's ground already. */
 :global([data-automation-dialog]) .card,
 :global([data-automation-dialog]) .card header::after {
@@ -408,7 +404,7 @@
   background: var(--bg-hover);
 }
 /* A sentence card's line 12px under its top and over its foot, its mark at
-   the line's top (Notion's, seen 2026-11-11). */
+   the line's top. */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .card[data-sentence="true"] header {
   align-items: flex-start;
   min-height: 0;
@@ -425,7 +421,7 @@
    "header" and "button" restyled every button on the page at each focus move
    (2026-11-12: about 10 ms a move on a table of 30 rows by 40 properties). */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .card:is(:hover, :focus-within),
-/* A touch screen shows them on every card, no pointer bringing them (Notion's iPad, seen 2026-11-13), a phone over its head's end (an A90, 2026-11-15). */
+/* A touch screen shows them on every card, no pointer bringing them, a phone over its head's end (an A90, 2026-11-15). */
 :global([data-touch="true"] :is([data-automation-dialog], [data-page-button-setup], [data-phone-automation-editor])) .card {
   --card-tools-shown: 1;
 }
@@ -436,8 +432,7 @@
   margin-inline: 2px;
 }
 
-/* Fields start 10px under the head's line, as Notion's (seen 2026-10-31 on
-   a confirmation, a notification, a webhook and blocks to insert). */
+/* Fields start 10px under the head's line. */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .actionFields:not([hidden]) {
   display: grid;
   gap: 7px;
@@ -445,8 +440,8 @@
   border-top: 1px solid var(--border-secondary);
 }
 /* Blocks to insert are written in a white box ringed in grey, rounded 5px,
-   its first line 3px and 10px in; its place "버튼 아래 ⌄" a grey 20px chip
-   (seen 2026-10-31). */
+   its first line 3px and 10px in; its place "버튼 아래 ⌄" a 20px chip on the head chips'
+   tint. */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .blockDraft {
   min-height: 64px;
   padding: 3px 10px 24px;
@@ -465,10 +460,10 @@
   align-items: center;
   height: 20px;
   border-radius: 4px;
-  background: var(--action-mark-gray-bg);
+  background: var(--border-subtle);
 }
-/* A field as Notion's (seen 2026-10-31 on a confirmation): a small label 12px/500 in the third color 6px over a 32px
-   white box ringed in grey, 14px words 10px in, typed in ringed as every field (2026-11-21); a message's label 14px in the
+/* A field: a small label 12px/500 in the third color 6px over a 32px
+   white box ringed in grey, 14px words 10px in, typed in ringed as every field; a message's label 14px in the
    second color over its grey box. The confirmation's fields stand 16px apart, 10px under the head. */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .fieldLabel {
   gap: 6px;
@@ -501,8 +496,7 @@
 :global(:is([data-automation-dialog], [data-page-button-setup])) .actionFields:has(> .messageFieldLabel):not([hidden]) {
   gap: 16px;
 }
-/* A notification: each 20px name 6px over its field, the next name 16px under it, in a page's button (Notion,
-   seen 2026-11-01) and a database's button and automation windows alike (computed 2026-11-21 at 1440 dpr 2). */
+/* A notification: each 20px name 6px over its field, the next name 16px under it, in a page's button and a database's button and automation windows alike (computed 2026-11-21 at 1440 dpr 2). */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .actionFields:has(> .recipients):not([hidden]) {
   gap: 6px;
 }
@@ -519,7 +513,7 @@
 
 /* "+ 새 작업" as the dialog's "+ 새 조건" (DatabaseAutomationDialog.module.css
    .add): its "+" in a 20px slot 12px in, the words 8px after — 15 and 41 from
-   its edge, a page button's too (Notion's, seen 2026-10-31, 2026-11-15). */
+   its edge, a page button's too. */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .addButton {
   justify-content: flex-start;
   gap: 8px;
@@ -532,8 +526,8 @@
   font-size: 14px;
 }
 
-/* In a phone's automation sheet, as Notion's (seen 2026-10-24 at 375px, 2026-11-15 at 402pt dark: #202020 on
-   #191919): raised 10px cards ringed, their head 44px, "+ 새 작업" a ringed 46px row in grey 14px with an 18px "+". */
+/* In a phone's automation sheet (dark: #202020 on #191919): raised 10px cards ringed, their head 44px, "+ 새 작업"
+   a ringed 46px row in grey 14px with an 18px "+". */
 :global([data-phone-automation-editor]) .card {
   gap: 0;
   padding: 0;
@@ -551,8 +545,7 @@
 }
 
 /* Its mark in a 20px place 12px in, its words 40px in; a deleted
-   property's on the desktop's red 20px ground (Notion's, seen 2026-11-11 at
-   402px). */
+   property's on the desktop's red 20px ground. */
 :global([data-phone-automation-editor]) .card header .actionIcon {
   justify-content: center;
   width: 20px;
@@ -564,12 +557,12 @@
   background: var(--action-mark-red-bg);
 }
 
-/* No handle on a phone, as Notion's: "⋯" moves an action there. */
+/* No handle on a phone: "⋯" moves an action there. */
 :global([data-phone-automation-editor]) .card header .actionHandle {
   display: none;
 }
 
-/* Fields 10px under the head's line, as the dialog's (Notion's, seen 2026-11-15 on an A90 at 411: a line's name 54px down a card). */
+/* Fields 10px under the head's line, as the dialog's. */
 :global([data-phone-automation-editor]) .actionFields:not([hidden]) {
   display: grid;
   gap: 7px;
@@ -594,7 +587,7 @@
 }
 
 /* A card that is its sentence ("Stage 속성을 [Won] 값으로 설정"), pressed to
-   set it; "⇕" folds a card's fields (Notion's, seen 2026-10-24). */
+   set it; "⇕" folds a card's fields. */
 .card header .actionSentence {
   display: flex;
   flex: 1;
@@ -624,7 +617,7 @@
   gap: 8px;
 }
 
-/* The dialog's list, as Notion's (seen 2026-11-02): rounded 10, rows 28px
+/* The dialog's list: rounded 10, rows 28px
    1px apart and 4px in, the 242×28 search 12px in on the faint ground in its
    1px ring, blue while it is typed in, and the rows 12px under it. */
 .menu[data-floating] {
@@ -663,7 +656,7 @@
 .menu[data-floating] > button[data-focused="true"] {
   background: var(--bg-hover);
 }
-/* A line between a menu's groups, 12px in from its sides (Notion's, seen 2026-11-08). */
+/* A line between a menu's groups, 12px in from its sides. */
 .menuRule {
   height: 1px;
   margin: 3px 8px;
@@ -672,8 +665,7 @@
 
 /* A list row's 20px icon 8 before its name, in a slot of its own width so
    every name starts at the same x: an action's mark in the list it is added
-   from grey, as Notion's (seen 2026-11-11: rgb(173, 169, 163) dark, rgb(142,
-   139, 134) on a light phone); a card menu's in its words' colour. */
+   from grey; a card menu's in its words' colour. */
 .listIcon,
 .menuIcon {
   display: inline-flex;

@@ -8,6 +8,7 @@
   "comment": "Bình luận",
   "copiedPageLink": "Đã sao chép liên kết trang vào khay nhớ tạm",
   "copyLink": "Sao chép liên kết",
+  "shareLink": "Chia sẻ liên kết",
   "copyInviteLink": "Sao chép liên kết mời",
   "expired": "Đã hết hạn",
   "fullAccess": "Truy cập đầy đủ",
@@ -111,12 +112,8 @@
     "settings": "Cài đặt trang web"
   },
   "siteReach": {
-    "loopback": "Chỉ máy tính đang chạy Leafen mới mở được máy chủ này, nên chưa ai khác có thể xem được.",
-    "home": "Máy chủ này chỉ mở trong mạng của chính nó, nên chưa ai bên ngoài mạng có thể xem được."
-  },
-  "webLinkBanner": {
-    "text": "Đã chia sẻ trên web: bất kỳ ai có liên kết đều có thể xem trang này.",
-    "editorsTip": "Tên người chỉnh sửa có thể hiển thị với bất kỳ ai có thể xem trang này."
+    "loopback": "Chỉ mở trên máy tính này; chưa ai khác nhìn thấy.",
+    "home": "Chỉ mở trên mạng này; chưa ai bên ngoài nhìn thấy."
   },
   "requestEdit": "Yêu cầu cấp quyền chỉnh sửa",
   "editRequested": "Đã yêu cầu cấp quyền chỉnh sửa",
@@ -191,6 +188,7 @@
   "restoreOptions": "Xem các tùy chọn khôi phục quyền hạn",
   "viewDefaults": "Xem chế độ mặc định",
   "restoreSettings": "Khôi phục cài đặt",
+  "restoreShort": "Khôi phục",
   "relinkTitle": "Liên kết lại cài đặt chia sẻ?",
   "relinkDetail": "Các cài đặt này trở về như của <page>{{title}}</page>",
   "relinkMore_other": "Và {{count}} mục khác…",
@@ -350,7 +348,8 @@
     "allow": "Cấp quyền đọc",
     "ok": "OK",
     "allowed": "Giờ đây tất cả những người bạn đã mời đều có thể đọc các mục được liên kết.",
-    "refused": "Không thể cấp quyền đọc cho một số mục."
+    "refused": "Không thể cấp quyền đọc cho một số mục.",
+    "unread": "Không thể kiểm tra xem tất cả những người bạn đã mời có mở được các mục được liên kết không. Trang đã được chia sẻ rồi."
   },
   "shareOffline": {
     "title": "Không có kết nối đến máy chủ",

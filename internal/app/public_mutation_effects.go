@@ -341,14 +341,10 @@ func settlePublicMutationRoutingEffect(
 		children = children[:publicMutationRoutingWindow]
 	}
 	for _, child := range children {
-		if _, err := app.DB().NewQuery(`
-			INSERT INTO {{leafen_public_share_graph_memberships}}
-				([[share_link_id]],[[root_page_id]],[[page_id]],[[source_revision]],[[state]],[[updated_at]],[[position]])
-			VALUES ({:linkId},{:rootPageId},{:pageId},{:revision},'building',{:now},{:position})
-			ON CONFLICT ([[share_link_id]],[[page_id]]) DO NOTHING
-		`).Bind(dbx.Params{
+		// In the site's tree order (public_share_graph_order.go).
+		if _, err := app.DB().NewQuery(publicShareGraphMemberSQL()).Bind(dbx.Params{
 			"linkId": payload.LinkID, "rootPageId": effect.PageID, "pageId": child.ID,
-			"revision": payload.SourceRevision, "now": now, "position": child.ID,
+			"revision": payload.SourceRevision, "now": now,
 		}).Execute(); err != nil {
 			return err
 		}

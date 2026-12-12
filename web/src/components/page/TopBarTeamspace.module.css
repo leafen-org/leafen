@@ -1,5 +1,4 @@
-/* A teamspace page's first path piece and its window, as Notion's (seen
-   2026-10-28, 1280 light): the piece 24px, 2px 5px 2px 3px in, its icon in
+/* A teamspace page's first path piece and its window: the piece 24px, 2px 5px 2px 3px in, its icon in
    an 18px gray square 5px before the name; the window under it, as wide as
    its head needs from 280px, the head 36px with a 28px icon square, the
    teamspace's top pages under it in 28px rows. */
@@ -105,7 +104,7 @@
 .settings:focus {
   outline: none;
 }
-/* The window opens with focus on it, lit and ringed, as Notion's; one a
+/* The window opens with focus on it, lit and ringed; one a
    finger's tap opened lights and rings nothing, as a touch screen shows no
    tip there (data-pointer-focus, lib/lastPress.ts), a key bringing both. */
 .settings:hover,
@@ -140,7 +139,7 @@
   white-space: nowrap;
   opacity: 0.4;
 }
-/* Dark, as Notion's: the icon squares a warm white 10%. */
+/* Dark: the icon squares a warm white 10%. */
 :global([data-theme="dark"]) .crumbGlyph,
 :global([data-theme="dark"]) .headGlyph {
   background: rgba(255, 255, 235, 0.1);

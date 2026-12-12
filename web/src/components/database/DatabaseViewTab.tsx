@@ -30,7 +30,7 @@ export function useSprintTabName() {
 export function NativeDatabaseViewTab({ view, state, panelId, active, display, movable, menuOpen, onOpenMenu, register }: {
   view: GraphView; state: TabListState<GraphView>; panelId: string; active: boolean; display: ViewTabDisplay; movable: boolean;
   menuOpen: boolean;
-  /** Opens the view's menu: Notion's chosen tab opens it when pressed again (seen 2026-10-11). */
+  /** Opens the view's menu: the chosen tab opens it when pressed again. */
   onOpenMenu?(element: HTMLElement): void;
   register(element: HTMLButtonElement | null): void;
 }) {
@@ -42,19 +42,16 @@ export function NativeDatabaseViewTab({ view, state, panelId, active, display, m
   // Whether the tab was the chosen one as the press began, not after it chose it.
   const chosenAtPress = useRef(false);
   // A touch screen's tap acts at once, with no tip: it chooses the tab, or
-  // opens the chosen one's menu as the finger lifts, as Notion's iPad (seen
-  // 2026-11-15 at 834 on fresh pages, the chosen tab twice and another once)
-  // — iOS sends no click after a tap that brings the row's "+" out.
+  // opens the chosen one's menu as the finger lifts — iOS sends no click
+  // after a tap that brings the row's "+" out.
   const touchOpened = useRef(false);
   const tabTip = useViewTabTip(viewDisplayName(view), databaseViewLabels().database);
   // As the person shows the tabs: icon and name, the name alone, or the icon named for a screen reader.
-  // Each tab is a stop of Tab and ⇧Tab, the chosen one or not, its view kept as it takes the focus (Notion's,
-  // seen 2026-11-15 in Chrome at 1440 after the key only, twice: 필터 ⇧Tab → the last tab → the first).
+  // Each tab is a stop of Tab and ⇧Tab, the chosen one or not, its view kept as it takes the focus.
   return <><button {...tabProps} tabIndex={0} ref={ref} type="button" id={`database-view-tab-${view.id}`} aria-controls={panelId}
     onMouseEnter={tabTip.handlers.onMouseEnter} onMouseLeave={tabTip.handlers.onMouseLeave} onPointerDown={(event) => {
       tabTip.handlers.onPointerDown();
-      // Shift and a press choose no view and open no menu: the tab only takes the keys, the caret leaving the page's
-      // text, as Notion's (seen 2026-11-25 in Chrome, two tabs at different times, with the caret in the page and without).
+      // Shift and a press choose no view and open no menu: the tab only takes the keys, the caret leaving the page's text.
       if (event.shiftKey && event.button === 0) { event.currentTarget.focus({ preventScroll: true }); return; }
       tabProps.onPointerDown?.(event);
     }}
@@ -78,7 +75,7 @@ export function NativeDatabaseViewTab({ view, state, panelId, active, display, m
       if (chosenAtPress.current && onOpenMenu) onOpenMenu(event.currentTarget);
       chosenAtPress.current = false;
     }}
-    // A right press opens any tab's menu where it stands, the chosen view kept (Notion's, seen 2026-11-06).
+    // A right press opens any tab's menu where it stands, the chosen view kept.
     onContextMenu={(event) => {
       if (!onOpenMenu) return;
       event.preventDefault();
@@ -89,7 +86,7 @@ export function NativeDatabaseViewTab({ view, state, panelId, active, display, m
       const opens = onOpenMenu && (((fieldEnter(event) || event.key === " ") && active)
         || event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"));
       if (opens) { event.preventDefault(); onOpenMenu(event.currentTarget); return; }
-      // ↑ and ↓ choose on the page or in the view, as Notion's tabs do (viewTabChoice.ts).
+      // ↑ and ↓ choose on the page or in the view (viewTabChoice.ts).
       viewTabArrowKey(event.nativeEvent, event.currentTarget);
       tabProps.onKeyDown?.(event);
     }}>

@@ -9,6 +9,7 @@ import type { SidebarLayoutShortcut, SidebarOpenMode } from "@/workspaceMembersh
 import { sidebarShortcutOpenMode } from "./sidebarLayoutModel";
 import { createSidebarViewRow, focusNewRowTitle, heldSidebarGraph, sidebarShortcutView } from "./sidebarViewNewRow";
 import { markFreshRow } from "@/components/database/freshRows";
+import { templateRowTakesTitleFocus } from "@/lib/templateRowFocus";
 
 export type SidebarShortcutActions = {
   session: Session | null;
@@ -24,7 +25,7 @@ export type SidebarShortcutActions = {
   openPage(page: Page): void;
   /**
    * Makes a page among the private pages without opening it: "새 페이지"'s
-   * last, as Notion's shortcut puts it; a database, which starts as one, first.
+   * last; a database, which starts as one, first.
    */
   createRootPage(database: boolean): Promise<Page | null>;
   /** Makes a page in a page without opening it. */
@@ -40,18 +41,17 @@ export function openSidebarPageIn(pageId: string, mode: SidebarOpenMode, actions
 }
 
 /**
- * A shortcut does what it names, as Notion's (seen 2026-10-01 and
- * 2026-10-02): a new page in its page (or at the top of the private pages)
+ * A shortcut does what it names: a new page in its page (or at the top of the private pages)
  * and a page open where the shortcut says, a full page at first; a new
  * database starts at the top of the private pages and opens; a database's
  * new page is a row first in it, from the shortcut's template, opened where
- * the shortcut says with the cursor in its title (seen 2026-10-30); the settings,
+ * the shortcut says with the cursor in its title; the settings,
  * the library, its documents, the tasks and an app open. A database's new
  * page is made on this device at the press from the database as read ahead
  * (useSidebarShortcutAhead), as a view section's "+" makes its row, and goes
  * to the server behind (a press answers on the
  * next frame); read first at the press, it opened two round trips later and
- * not at all with the server out of reach (2026-11-14). Not read yet, the
+ * not at all with the server out of reach. Not read yet, the
  * database is read first, as before.
  */
 export async function openSidebarShortcut(shortcut: SidebarLayoutShortcut, actions: SidebarShortcutActions) {
@@ -74,12 +74,13 @@ export async function openSidebarShortcut(shortcut: SidebarLayoutShortcut, actio
       // One kept for a server out of reach waits to be sent; its page can't open meanwhile.
       if (!made || made.kept) return false;
       const { rowId } = made;
-      // Left untouched it goes, as Notion's (freshRows.ts); a template's page stays.
+      // Left untouched it goes (freshRows.ts); a template's page stays.
       if (!shortcut.templateId) markFreshRow(rowId, shortcut.pageId, made.values);
-      // Its title takes the caret with what was typed meanwhile, as any new page's.
-      requestPageTitleFocus(rowId);
+      // Its title takes the caret with what was typed meanwhile, as any new page's; a template's not on a touch screen.
+      const caret = !shortcut.templateId || templateRowTakesTitleFocus();
+      if (caret) requestPageTitleFocus(rowId);
       openSidebarPageIn(rowId, sidebarShortcutOpenMode(shortcut), { pages: [], openPage: () => {} });
-      focusNewRowTitle(rowId);
+      if (caret) focusNewRowTitle(rowId);
       return true;
     });
   } else if (shortcut.kind === "new_database") await holdTypingWhile(async () => {

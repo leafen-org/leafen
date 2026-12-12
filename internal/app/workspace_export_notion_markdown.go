@@ -7,7 +7,7 @@ import (
 )
 
 // writeWorkspaceExportNotionMarkdown writes the page — or the block and what
-// is under it — as Notion's page Markdown, the same Markdown the page's API
+// is under it — as the Notion-compatible page Markdown, the same Markdown the page's API
 // read answers (notion_page_markdown.go), as the person exporting reads it.
 // Past the record limit it says some blocks were left out.
 //
@@ -19,11 +19,10 @@ import (
 // an agent gets a download URL for it with notion-get-file-download-urls, and
 // written back to the page the line keeps its block and file. A download
 // address, as an API read gives, lasted minutes, and the file kept a link
-// that soon opened nothing. Notion's own exports hold no hosted address
-// either: Markdown & CSV links a file by its path in the bundle (seen
-// 2026-11-29: "[name](<page title>/name)", the file beside it, or with files
-// left out the link alone), as Leafen's Markdown & CSV and HTML exports
-// link the files they hold.
+// that soon opened nothing. The other exports hold no hosted address
+// either: Markdown & CSV links a file by its path in the bundle
+// ("[name](<page title>/name)", the file beside it, or with files left out
+// the link alone), as HTML does the files it holds.
 func writeWorkspaceExportNotionMarkdown(app core.App, output io.Writer, job storedJob, payload workspaceExportJobPayload,
 	pageID string, blocks []workspaceExportMarkdownBlock) error {
 	publicPageID, err := notionPagePublicID(app, pageID)

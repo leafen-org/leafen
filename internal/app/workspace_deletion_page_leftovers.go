@@ -13,8 +13,8 @@ import (
 // passed: an automation's schedule reads its definition, which the lanes
 // clear last, and writes the run's event and occurrence behind their lanes;
 // a row's follower fanout, which no page lane clears, writes its
-// notifications in a later transaction than the one that read it (seen in
-// the code, 2026-11-11). Some rows no writer leaves: the trash's record of a
+// notifications in a later transaction than the one that read it.
+// Some rows no writer leaves: the trash's record of a
 // data source kept in the trash where it stands goes with its source only on
 // the trash's retention's next turn. The page-owned tables keep no lane by
 // workspace, so such a row stopped the last step for good.

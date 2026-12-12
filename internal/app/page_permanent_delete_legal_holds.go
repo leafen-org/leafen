@@ -42,17 +42,14 @@ func workspaceLegalHoldActive(app core.App, workspaceID string) (bool, error) {
 }
 
 // pageTreeKeptByLegalHold names the pages of the tree a permanent deletion of
-// the page takes that an active legal hold keeps, the page itself among them,
-// with their owners as custodians; none while no hold may keep any.
+// the page takes that an active legal hold keeps, the page itself among them;
+// none while no hold may keep any.
 func pageTreeKeptByLegalHold(app core.App, workspaceID, pageID string) (legalHoldDeletionTarget, error) {
 	target := legalHoldDeletionTarget{WorkspaceID: workspaceID}
 	if active, err := workspaceLegalHoldActive(app, workspaceID); err != nil || !active {
 		return target, err
 	}
-	held := []struct {
-		ID    string `db:"id"`
-		Owner string `db:"owner"`
-	}{}
+	held := []string{}
 	// Each step looks the pages up by the page above them and the rows by
 	// the page they are on (+ keeps the workspace out), as the deletion's
 	// own discovery does, and each page it reaches is then looked up by its
@@ -71,42 +68,15 @@ func pageTreeKeptByLegalHold(app core.App, workspaceID, pageID string) (legalHol
 			CROSS JOIN {{leafen_database_rows}} AS [[row]] ON [[row]].[[page_id]] = [[tree]].[[id]]
 				AND +[[row]].[[workspace_id]] = {:workspaceId}
 		)
-		SELECT [[page]].[[id]], [[page]].[[owner]] FROM [[tree]]
+		SELECT [[page]].[[id]] FROM [[tree]]
 		CROSS JOIN {{leafen_pages}} AS [[page]] ON [[page]].[[id]] = [[tree]].[[id]]
 		WHERE ` + legalHoldRetainsPageSQL("[[page]].[[id]]", "{:workspaceId}") + `
 		ORDER BY [[page]].[[id]] LIMIT {:limit}
-	`).Bind(dbx.Params{"pageId": pageID, "workspaceId": workspaceID, "limit": pageTreeLegalHoldScan}).All(&held); err != nil {
+	`).Bind(dbx.Params{"pageId": pageID, "workspaceId": workspaceID, "limit": pageTreeLegalHoldScan}).Column(&held); err != nil {
 		return target, err
 	}
-	owners := map[string]bool{}
-	for _, page := range held {
-		target.PageIDs = append(target.PageIDs, page.ID)
-		if page.Owner != "" && !owners[page.Owner] {
-			owners[page.Owner] = true
-			target.CustodianUserIDs = append(target.CustodianUserIDs, page.Owner)
-		}
-	}
+	target.PageIDs = held
 	return target, nil
-}
-
-// markDeletedPagesKeptBelow marks the lines of the 30 days' list whose page
-// or database item a hold keeps a page under, for the line to say a legal
-// hold keeps it and offer no deletion now, as one it keeps itself.
-func markDeletedPagesKeptBelow(app core.App, workspaceID string, lines []storedDeletedPageLine) error {
-	if active, err := workspaceLegalHoldActive(app, workspaceID); err != nil || !active {
-		return err
-	}
-	for index, line := range lines {
-		if line.LegalHold || line.Kind != deletedPageKindPage && line.Kind != deletedPageKindRow {
-			continue
-		}
-		target, err := pageTreeKeptByLegalHold(app, workspaceID, line.PageID)
-		if err != nil {
-			return err
-		}
-		lines[index].LegalHold = len(target.PageIDs) > 0
-	}
-	return nil
 }
 
 // endRefusedPagePermanentDelete ends a deletion a legal hold refused before

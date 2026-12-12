@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Tidak dapat membuat halaman: server tidak dapat dihubungi.",
   "unreachableSave": "Tidak dapat menyimpan perubahan: server tidak dapat dihubungi.",
   "backend": {
+    "groupNameTaken": "Grup lain sudah memakai nama ini.",
     "workspaceAdminRequired": "Akses admin ruang kerja diperlukan.",
     "workspaceOwnerRequired": "Akses pemilik ruang kerja diperlukan.",
     "onlyOwnersAssignAdmin": "Hanya pemilik ruang kerja yang dapat menetapkan peran admin.",
     "onlyOwnersManageAdmins": "Hanya pemilik ruang kerja yang dapat mengelola admin.",
+    "serverOwnerOnly": "Hanya pemilik server yang menambahkan dan menghapus administrator server serta mengalihkan kepemilikan server.",
+    "serverOwnerAccount": "Ini akun pemilik server, yang hanya dapat diubah oleh pemiliknya sendiri.",
+    "serverOwnerNeedsAdministrator": "Kepemilikan server hanya dapat dialihkan ke administrator server lain yang aktif.",
     "onlyOwnersRemoveAdmins": "Hanya pemilik ruang kerja yang dapat menghapus admin.",
     "ownersCannotChangeRole": "Peran pemilik ruang kerja tidak dapat diubah di sini. Transfer kepemilikan terlebih dahulu.",
     "ownersCannotBeRemoved": "Pemilik ruang kerja tidak dapat dihapus. Transfer kepemilikan terlebih dahulu.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Anggota organisasi harus menggunakan domain organisasi yang terverifikasi.",
     "workspaceUrlInUse": "URL ruang kerja tersebut sudah digunakan.",
     "mcpConnectionsFull": "Anda telah mencapai batas koneksi agen. Putuskan koneksi agen yang tidak lagi Anda gunakan di Pengaturan → Fitur → Agen, lalu coba lagi.",
-    "automationEmailOff": "Server ini belum mengirim email, sehingga langkah email tidak dapat dijalankan. Administrator mengatur email server di Pengaturan → Server → Pengiriman email, atau keluarkan langkah email; lalu aktifkan automasi.",
+    "automationEmailOff": "Server ini belum mengirim email, sehingga langkah email tidak dapat dijalankan. Administrator mengatur email server di Admin server → Pengiriman email, atau hapus langkah email; lalu aktifkan automasi.",
     "mcpConnectionHttpsRequired": "Alamat server ini bukan HTTPS, sehingga agen tidak dapat terhubung. Aktifkan alamat publik, atau buka Leafen di alamat localhost-nya lalu hubungkan di sana.",
     "mcpConnectionCodesFull": "Terlalu banyak kode koneksi yang belum digunakan. Kode kedaluwarsa setelah 10 menit, jadi coba lagi sebentar lagi.",
     "invitationsFull": "Terlalu banyak undangan yang tertunda. Batalkan beberapa terlebih dahulu.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Organisasi orang ini hanya mengizinkan single sign-on (SSO). Beri tahu orang tersebut agar masuk dengan akun perusahaannya.",
     "permissionDenied": "Akses Anda di sini tidak mengizinkan perubahan ini. Minta orang yang dapat mengeditnya untuk memberi Anda akses.",
     "notionMigrationMovedBefore": "Ini sudah dipindahkan ke ruang kerja ini, atau sedang dipindahkan, sehingga impor baru akan membuat setiap halaman menjadi dua. Untuk hanya membawa yang berubah di Notion, tekan “Impor perubahan lagi” pada pemindahan sebelumnya.",
-    "deviceSignInRestricted": "Organisasi Anda meminta Anda masuk dengan email, kata sandi, dan kode 2 langkah, bukan kode perangkat: masuklah dengan cara itu di perangkat baru."
+    "deviceSignInRestricted": "Organisasi Anda meminta Anda masuk dengan email, kata sandi, dan kode 2 langkah, bukan kode perangkat: masuklah dengan cara itu di perangkat baru.",
+    "organizationDomainAdded": "Organisasi ini sudah memiliki domain ini. Statusnya tetap seperti sekarang.",
+    "organizationDomainInvalid": "Masukkan nama domain, seperti example.com."
   }
 }

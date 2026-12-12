@@ -12,7 +12,7 @@ import (
 )
 
 // A line sent to another page as a page there ("페이지 위치:", its ⌘⇧Z)
-// leaves a link to that page where it stood, as Notion's does: the move's
+// leaves a link to that page where it stood: the move's
 // departure change, made with its arrival (block_move_arrival.go) once the
 // line has gone and become that page there. Before, the editor turned the
 // line into a page and its link here first, a change of its own, and moved

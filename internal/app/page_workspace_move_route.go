@@ -19,7 +19,9 @@ import (
 // with leafen_call's wait_seconds while it goes (mcp_call_wait.go). Only
 // someone with full access to the page moves it, and only where they may add
 // pages in the other workspace: under a page they can edit, at the top of a
-// teamspace they can edit in, or at the top of their own private pages.
+// teamspace they can edit in, or at the top of their own private pages; and
+// only with every page under it open to them
+// (page_workspace_move_closed_pages.go).
 
 const pageWorkspaceMoveMaxBodyBytes = 4096
 
@@ -142,10 +144,18 @@ func admitPageWorkspaceMove(app core.App, actorID, pageID string, input pageWork
 		if err := refusePageWorkspaceMoveBusy(txApp, move); err != nil {
 			return err
 		}
+		closed, err := pageWorkspaceMoveClosedPages(txApp, move)
+		if err != nil {
+			return err
+		}
+		if closed > 0 && !input.DryRun {
+			return pageWorkspaceMoveClosedPagesRefused(closed)
+		}
 		plan, err := countPageWorkspaceMovePlan(txApp, move, audience)
 		if err != nil {
 			return err
 		}
+		plan.ClosedPages = closed
 		if err := storePageWorkspaceMovePlan(txApp, move.JobID, plan); err != nil {
 			return err
 		}
@@ -171,11 +181,11 @@ func admitPageWorkspaceMove(app core.App, actorID, pageID string, input pageWork
 				 [[chunk_count]],[[captured_bytes]])
 			VALUES
 				({:id},{:owner},{:workspaceId},{:requestId},{:requestHash},{:kind},{:pageId},
-				 'queued','','',{:now},{:now},{:now},'{}','',0,{:count},0,{:maxAttempts},0,0)
+				 'queued','','',{:now},{:now},{:now},{:payload},'',0,{:count},0,{:maxAttempts},0,0)
 		`).Bind(dbx.Params{
 			"id": move.JobID, "owner": actorID, "workspaceId": move.TargetWorkspaceID,
 			"requestId": input.RequestID, "requestHash": requestHash, "kind": pageWorkspaceMoveJobKind,
-			"pageId": pageID, "now": now, "count": count, "maxAttempts": pageWorkspaceMoveMaxAttempts,
+			"pageId": pageID, "now": now, "count": count, "maxAttempts": pageWorkspaceMoveMaxAttempts, "payload": jobConnectionPayload(txApp),
 		}).Execute(); err != nil {
 			return err
 		}

@@ -64,16 +64,15 @@ func applyTeamspaceMutation(
 	if teamspace.Revision != input.ExpectedRevision {
 		return teamspaceMutationResponse{}, errTeamspaceConflict
 	}
-	// Only a teamspace's owners change its access level, "기본" too, as
-	// Notion's: a workspace owner who doesn't own it sees it dim (its code
-	// and seen 2026-11-11).
+	// Only a teamspace's owners change its access level, "기본" too: a
+	// workspace owner who doesn't own it sees it dim.
 	if (input.Action == teamspaceActionUpdate && input.Access != teamspace.Access ||
 		input.Action == teamspaceActionSetDefault) && decision.MembershipRole != teamspaceMemberRoleOwner {
 		return teamspaceMutationResponse{}, errTeamspaceNotFound
 	}
 	// Only its owners archive a teamspace or bring it back, even the
-	// workspace's owners not (Notion's "팀스페이스 보관" shows to its owners
-	// alone, and its code, read 2026-11-11, lets only them restore one).
+	// workspace's owners not: "팀스페이스 보관" shows to its owners alone, and
+	// only they restore one.
 	if (input.Action == teamspaceActionArchive || input.Action == teamspaceActionRestore) &&
 		decision.MembershipRole != teamspaceMemberRoleOwner {
 		return teamspaceMutationResponse{}, errTeamspaceNotFound
@@ -143,14 +142,14 @@ func applyTeamspaceMutation(
 
 // A member who doesn't manage it (managesTeamspace) — a workspace owner who
 // is only its member too — may invite or remove only members, and only where
-// the teamspace's security lets every member do so, as Notion's "who can
-// invite or remove teamspace members" — save a workspace owner putting
+// the teamspace's security lets every member do so ("who can invite or
+// remove teamspace members") — save a workspace owner putting
 // themselves in (privilegedTeamspaceSelfMembership). A restricted member
 // changes no one's place in it — adding, removing, a role, a request
 // answered — its owner or not, while its settings stay theirs to change as
-// its owner (decision.MembersLocked, decideTeamspaceAccess; Notion's free
-// workspace 2026-11-18: a restricted owner's role change, removal and add
-// each refused for lacking the access it takes, their description saved). Leaving needs a
+// its owner (decision.MembersLocked, decideTeamspaceAccess: a restricted
+// owner's role change, removal and add each refused for lacking the access
+// it takes, their description saved). Leaving needs a
 // membership of one's own: someone in it only through a group ("group") or
 // as everyone in a default one has none to take out, and the screens say so
 // from the same decision.

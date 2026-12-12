@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 import { personValue, storePersonValue } from "./browserStorage";
 
-// The view a person last chose on a database block, as Notion keeps it (seen
-// 2026-10-01): in this browser, for that person and block, so a reload shows
+// The view a person last chose on a database block: in this browser, for
+// that person and block, so a reload shows
 // it again while others keep their own; the block's saved view stays the
 // default. Choosing a view writes nothing to the page.
 
@@ -16,9 +16,9 @@ const memory = new Map<string, string>();
 let linkedViewId: string | null = null;
 // The address a view was last chosen at. The view an address names (`?v=`,
 // as "보기 링크 복사" makes it) is the one a database draws first when the
-// page opens on it, as Notion's opens straight on it (2026-11-15: going in
-// the app to a page's `?v=` drew its last chosen view first, then the
-// address's); a view chosen while that address stands is the person's.
+// page opens on it, straight on it (2026-11-15: going in the app to a page's
+// `?v=` drew its last chosen view first, then the address's); a view chosen
+// while that address stands is the person's.
 let chosenAtAddress: string | null = null;
 let version = 0;
 // The view each block last had added in this window, the view shown as it was added, and whether it has shown since.
@@ -36,11 +36,10 @@ function addressHere() {
 let leftByPeek: string | null = null;
 
 /**
- * Notes the address a peek closing leaves its view in (`?v=`, as Notion's,
- * seen 2026-11-25): it names the view the peek opened on, which the page
- * under it doesn't take — Notion's database in the page keeps its own (seen
- * that day in two tabs: under that `?v=` and under a peek's address naming
- * another of its views).
+ * Notes the address a peek closing leaves its view in (`?v=`): it names the
+ * view the peek opened on, which the page under it doesn't take — the
+ * database in the page keeps its own (under that `?v=` and under a peek's
+ * address naming another of its views).
  */
 export function noteViewLeftByPeek(address: string) {
   leftByPeek = address;
@@ -61,8 +60,8 @@ function addressViewId() {
 /**
  * Whether the address peeks a database by its own ID (inlineDatabasePeekHref):
  * its view is the peek's, which the database under it in the page doesn't
- * take, as Notion's keeps its own there (seen 2026-11-25, a peek's address
- * loaded anew at another of its views).
+ * take, keeping its own there (a peek's address loaded anew at another of
+ * its views).
  */
 function addressPeeks(blockId: string) {
   return typeof window !== "undefined" && new URLSearchParams(window.location.search).get("p") === blockId;
@@ -71,9 +70,9 @@ function addressPeeks(blockId: string) {
 /**
  * The view this person last chose on a database block here, if any. A window
  * keeps the one it first read until a view is chosen in it: one chosen in
- * another window of this browser shows there, and here after a reload, as
- * Notion's windows keep their own (2026-11-06: another window's choice turned
- * this one's view the next time it drew).
+ * another window of this browser shows there, and here after a reload, so
+ * each window keeps its own (2026-11-06: another window's choice turned this
+ * one's view the next time it drew).
  */
 export function readDatabaseViewChoice(userId: string | undefined, blockId: string) {
   const shown = key(userId, blockId);
@@ -87,15 +86,13 @@ export function readDatabaseViewChoice(userId: string | undefined, blockId: stri
 /**
  * A database's address (`href`) at the view this person last chose on its
  * block here (readDatabaseViewChoice), in place of the one it names; as it is
- * where they chose none. Notion's links to a database name the view their
- * reader last opened on it in that browser: a path's piece, a database item's
- * share band, a sidebar row, a link to it and the parent key name or open it,
- * and a mention opens there (seen twice 2026-12-03 in Chrome, two tabs at
- * different times: once its second view was opened each went to that one,
- * and to the first again once that was opened; another tab of the same
- * browser the same; another person, and the same person on a phone, its
- * first until they opened another there; also 2026-11-30, a database of two
- * sources: its piece going to the view last chosen on it, of either source).
+ * where they chose none. Links to a database name the view their reader last
+ * opened on it in that browser, so a link takes them back to what they were
+ * looking at: a path's piece, a database item's share band, a sidebar row, a
+ * link to it and the parent key name or open it, and a mention opens there
+ * (another tab of the same browser the same; another person, and the same
+ * person on a phone, its first until they open another there; a database of
+ * two sources: the view last chosen on it, of either source).
  */
 export function chosenViewHref(href: string, blockId: string, userId: string | undefined) {
   const viewId = readDatabaseViewChoice(userId, blockId);
@@ -141,14 +138,23 @@ export function useDatabaseViewChoices(follow = true) {
 /**
  * Notes a view added on a block over the view shown then. Taken back by ⌘Z,
  * the view shown before it shows again, and stays chosen when ⌘⇧Z brings the
- * added view back as a tab, as Notion's (seen 2026-11-15 in Chrome in two
- * tabs: a board added over a lone table, a gallery over that board, each
- * ⌘Z once its panel was closed going back to the view before it, ⌘⇧Z
- * bringing the tab back with that view still shown; with the panel open ⌘Z
- * is its name field's own and the view stays).
+ * added view back as a tab (a board added over a lone table, a gallery over
+ * that board, each ⌘Z once its panel is closed going back to the view
+ * before it, ⌘⇧Z bringing the tab back with that view still shown; with the
+ * panel open ⌘Z is its name field's own and the view stays).
  */
 export function noteDatabaseViewAdded(blockId: string, viewId: string, fromId: string) {
   added.set(blockId, { viewId, fromId, shown: false });
+}
+
+/**
+ * Forgets a view's adding as it is deleted: a delete is no ⌘Z of the adding,
+ * so the view it was added over does not come back for it and the first left
+ * shows (a view saved as new from a board's filters, then deleted, leaves
+ * "Default view" shown, not the board).
+ */
+export function forgetDatabaseViewAdded(viewId: string) {
+  for (const [blockId, add] of added) if (add.viewId === viewId) added.delete(blockId);
 }
 
 /**
@@ -156,9 +162,8 @@ export function noteDatabaseViewAdded(blockId: string, viewId: string, fromId: s
  * address names, kept as this person's choice, else this person's choice
  * here, else the block's saved view, else the first. One in a peek
  * (`followsAddress` false) goes by the person's choice, whatever `?v=` the
- * peek's address keeps, as Notion's (seen twice 2026-11-25 in Chrome: a side
- * peek's address loaded anew at another view, and gone back to after a view
- * was chosen in it, showed the view last chosen).
+ * peek's address keeps (a side peek's address loaded anew at another view,
+ * and gone back to after a view was chosen in it, shows the view last chosen).
  */
 export function chosenDatabaseView<View extends { id: string }>(
   views: readonly View[],
@@ -181,9 +186,9 @@ export function chosenDatabaseView<View extends { id: string }>(
   const addressed = followsAddress && !addressPeeks(blockId) ? addressViewId() : null;
   const linked = views.find((view) => view.id === linkedViewId);
   const fromAddress = linked ? undefined : addressed ? views.find((view) => view.id === addressed) : undefined;
-  // Opened on the address's view, the person has it as their choice, as a
-  // view a link opens on Notion's database page stays its database's for a
-  // reload of the page holding it (seen 2026-11-24 in Chrome): a database in
+  // Opened on the address's view, the person has it as their choice, so a
+  // view a link opens on a database page stays its database's for a reload
+  // of the page holding it: a database in
   // a page, whose address a row opened and closed there leaves without the
   // view, opens on it again after a reload.
   if (fromAddress && chosen !== fromAddress.id) {
@@ -201,8 +206,8 @@ export function chosenDatabaseView<View extends { id: string }>(
  * The view a database's own page shows among its views (chosenDatabaseView),
  * read without keeping anything: a view link's, the address's while it
  * stands, this person's choice, the block's saved view, the first. The
- * sidebar lights its row, as Notion's follows the view shown — a view tab
- * pressed moves it there (seen 2026-12-07 in Chrome).
+ * sidebar lights its row, following the view shown — a view tab pressed
+ * moves it there.
  */
 export function shownDatabaseViewId(views: readonly { id: string }[], userId: string | undefined, blockId: string, savedViewId: unknown) {
   const addressed = addressPeeks(blockId) ? null : addressViewId();

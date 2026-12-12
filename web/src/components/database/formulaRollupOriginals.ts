@@ -8,16 +8,13 @@ import { rollupShownFunction } from "./rollupPolicy";
 const reading = new Set<string>();
 
 /**
- * A rollup that shows its related values as a formula reads it, as Notion's
- * formulas read it (seen 2026-12-02 on its screen, the formula editor's
- * preview, and through its API's values, over numbers, checkboxes, selects,
- * multi-selects, dates, titles and unique numbers): a list of each related
- * page's value of the rolled-up property in the relation's order, read there
- * as prop() reads it (`read`) — a number a number, a checkbox true or false,
- * an option its name, a date a date, a page or a person itself — so
- * prop("R").sum() adds the numbers and map() and first() take them one by
- * one. A value that is a list (a multi-select, people, pages) puts its items
- * in the list, an empty one none; a single value left empty is an empty item.
+ * A rollup that shows its related values as a formula reads it: a list of
+ * each related page's value of the rolled-up property in the relation's
+ * order, read there as prop reads it (`read`) — a number a number, a checkbox
+ * true or false, an option its name, a date a date, a page or a person itself
+ * — so prop("R").sum adds the numbers and map and first take them one by one.
+ * A value that is a list (a multi-select, people, pages) puts its items in
+ * the list, an empty one none; a single value left empty is an empty item.
  * "고유한 값 표시" keeps each item once. The cell still shows the values
  * joined. The server reads it the same way (database_formula_rollup_originals.go).
  */

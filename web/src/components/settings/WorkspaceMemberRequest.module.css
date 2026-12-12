@@ -1,5 +1,4 @@
-/* A member's "멤버 초대 요청", as Notion's (seen 2026-11-21 in two tabs of the
-   business trial's member, 1440 dpr 1, dark): 420 wide and 20 in, round 12;
+/* A member's "멤버 초대 요청": 420 wide and 20 in, round 12;
    its title 16/24 500; 10 under it the address field, 28 tall, round 4, its
    words 14/20 3 down; 10 under the field a line across, and 5 under the line
    "요청 이유" 16/24; 5 under that the reason, 8 in a faint box round 6 with a
@@ -27,8 +26,7 @@
 }
 
 /* The line under the field, drawn in the label's top 5 so the window keeps
-   Notion's height. Notion draws "요청 이유" in its light theme's grey on dark
-   (rgba(55,53,47,.7), near the window's own colour); Leafen gives it the
+   its height. "요청 이유" takes the
    secondary text colour in either theme, readable. */
 .reason {
   display: block;

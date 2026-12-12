@@ -1,5 +1,5 @@
 {
-  "addProperty": "Een eigenschap toevoegen",
+  "addProperty": "Eigenschap toevoegen",
   "propertyNamePlaceholder": "Typ naam van eigenschap",
   "chooseType": "Type selecteren",
   "changeType": "Type wijzigen",
@@ -10,6 +10,8 @@
   "editProperty": "Eigenschap bewerken",
   "verified": "Geverifieerd",
   "verifiedUntil": "Tot {{date}}",
+  "verifiedForTip": "Geverifieerd door <name>{{name}}</name> van {{start}} tot {{end}} ({{time}})",
+  "verifiedOnTip": "Geverifieerd door <name>{{name}}</name> op {{date}}",
   "verificationFilterVerified": "Geverifieerd",
   "verificationFilterExpired": "Verlopen",
   "verificationFilterEmpty": "Leeg",

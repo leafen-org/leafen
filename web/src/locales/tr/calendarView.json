@@ -11,15 +11,6 @@
     "nextWeek": "Sonraki hafta",
     "nextMonth": "Sonraki ay"
   },
-  "weekdays": {
-    "sun": "Paz",
-    "mon": "Pzt",
-    "tue": "Sal",
-    "wed": "Çar",
-    "thu": "Per",
-    "fri": "Cum",
-    "sat": "Cmt"
-  },
   "gridAriaLabel": "{{title}} takvimi",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} öğe",

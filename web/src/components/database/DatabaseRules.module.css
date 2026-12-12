@@ -31,10 +31,10 @@
 .relativeDateRuleRow .ruleRemove {
   grid-area: remove;
 }
-/* A relative date's row wherever it is set, as Notion's quick and advanced
-   filters (seen 2026-11-22 at 1440 dark, dpr 2, two tabs): "지난 ⌄" and
-   "주 ⌄" as wide as their words 4px apart, the count 8px further from either
-   (12 between); after "이번" its two choices share the row. */
+/* A relative date's row wherever it is set, in quick and advanced
+   filters: "지난 ⌄" and "주 ⌄" as wide as their words 4px apart, the count 8px
+   further from either (12 between); after "이번" its two choices share the
+   row. */
 .relativeDateValue {
   grid-area: value;
   display: flex;
@@ -49,16 +49,15 @@
 .relativeDateValue[data-direction="this"] > [data-notion-select] {
   flex: 1 1 auto;
 }
-/* Its choices' ⌄ as drawn (RelativeDateFilterValueInput: Notion's thin one,
-   9.88 by 16) in the secondary icon colour, in every editor alike (seen
-   2026-11-22 at 1440 dark, dpr 2, a quick and an advanced filter's). */
+/* Its choices' ⌄ as drawn (RelativeDateFilterValueInput: the thin one,
+   9.88 by 16) in the secondary icon colour, in every editor alike. */
 .relativeDateValue [data-notion-select-button] > svg {
   flex: none;
   width: auto;
   height: auto;
   color: var(--icon-secondary);
 }
-/* A day condition's "사용자 지정 날짜 ⌄" before its day's field, 8px apart (Notion's, seen 2026-11-11). */
+/* A day condition's "사용자 지정 날짜 ⌄" before its day's field, 8px apart. */
 .dateDayValue {
   display: flex;
   flex: 1 1 auto;
@@ -69,12 +68,11 @@
 .dateDayValue > [data-date-day-field] {
   flex: 1 1 auto;
 }
-/* Its count: a faint field (bacSecTra, 1px of borPriTra outside, rounded
+/* Its count: a faint field (the faint ground, 1px of the faint border outside, rounded
    6) with its words 6px in, taking the row's room from 60px up to its own
    110.13px, so a lone rule's window keeps it at 60 and a wider rule's lets it
-   grow (Notion's, seen 2026-11-22: quick 103.91 in a 260 window, advanced 60
-   alone and 110.13 beside a typed value); typed in, the input ring; the
-   browser's ▲▼ while pointed at or typed in (app/numberFields.css). */
+   grow; typed in, the input ring; the browser's ▲▼ while pointed at or typed
+   in (app/numberFields.css). */
 .relativeDateValue > .relativeDateCount {
   flex: 1 1 0;
   box-sizing: border-box;
@@ -165,8 +163,8 @@
   }
 }
 
-/* A relative date's lists, as Notion's (seen 2026-11-06): 4px in, rows 28px
-   a pixel apart, the word 14px in the text's colour 8px into its row, ✓ 8px from its end. */
+/* A relative date's lists: 4px in, rows 28px a pixel apart, the word 14px
+   in the text's colour 8px into its row, ✓ 8px from its end. */
 .relativeChoiceMenu {
   --select-inset: 4px;
 }
@@ -183,7 +181,7 @@
 .relativeChoiceOption > span:first-child:empty {
   display: none;
 }
-/* A dashboard widget's "필터 ✕" over its filters' list (Notion's, seen 2026-11-11). */
+/* A dashboard widget's "필터 ✕" over its filters' list. */
 .widgetFiltersHead {
   display: flex;
   align-items: center;
@@ -207,8 +205,7 @@
   color: var(--text-secondary);
 }
 /* A checkbox rule's value: the 16px box a checkbox cell shows, ringed or
-   blue with a white tick, at its button's start (Notion's filter value,
-   seen 2026-11-12: a 50.64 button, its ⌄ at the end when it is wider). */
+   blue with a white tick, at its button's start. */
 .checkboxFilterValue {
   display: flex;
   flex: 1 1 auto;

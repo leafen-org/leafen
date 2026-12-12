@@ -25,8 +25,8 @@ function bodyWithThreadParts(reply: unknown, former: unknown): unknown {
 }
 
 /**
- * A page's comments once one is deleted, as Notion's delete leaves them (seen
- * 2026-11-21): the comment alone goes and its replies stay in their
+ * A page's comments once one is deleted: the comment alone goes and its
+ * replies stay in their
  * discussion. A first comment's first reply takes over the discussion — its
  * place, its quote, whether it is resolved and the reader's state of it —
  * and the other replies are its replies; a reply's own replies go to its

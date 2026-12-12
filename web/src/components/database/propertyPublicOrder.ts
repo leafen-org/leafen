@@ -9,14 +9,11 @@ export function publicOrderOf(property: object) {
 }
 
 /**
- * Orders properties as their API lists them: the order Notion picks a view's
+ * Orders properties as their API lists them: the order a view's
  * first property of a kind in — a new or API-made board's group, a
  * calendar's or timeline's date, a chart's X axis, a new list's shown
- * property — and the fallback of a view whose property went (seen
- * 2026-11-12: selects made 선택1, 선택2, 선택3 with IDs "qUdm", "@_mA",
- * "Z_j|" grouped a new board by 선택2 and, 선택2 deleted, by 선택3; the dates
- * alike), neither their names' nor their columns' order. Those marked alike
- * keep the order given.
+ * property — and the fallback of a view whose property went, neither their
+ * names' nor their columns' order. Those marked alike keep the order given.
  */
 export function inPublicOrder<T extends object>(properties: readonly T[]): T[] {
   return [...properties].sort((left, right) => publicOrderOf(left) - publicOrderOf(right));

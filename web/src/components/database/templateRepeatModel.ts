@@ -3,9 +3,8 @@ import { defaultScheduleTriggerDraft, storedTrigger, type ScheduleTriggerDraft }
 
 /**
  * Whether a template repeats now: it has a repeat with a page still to make,
- * not paused. One that made its last page reads "사용 안 함" again and loses
- * its mark, as Notion's (seen 2026-11-03 once a repeat ending after one page
- * made it).
+ * not paused. One that made its last page reads "사용 안 함" again and loses its
+ * mark.
  */
 export function templateRepeats(template: { repeat?: DatabaseToolbarTemplateRepeatWire | null; repeatNextRunAt?: string;
   repeatPausedReason?: string }) {

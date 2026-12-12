@@ -18,8 +18,8 @@ import (
 )
 
 // Someone invited into a person value becomes that person once their
-// account proves the address (people_value_invitees.go), as Notion's invited
-// person is the one who joins: the runner turns the workspace's person
+// account proves the address (people_value_invitees.go), the invited
+// person being the one who joins: the runner turns the workspace's person
 // values and its views' filters naming the invitee into the account, a page
 // at a time in page order. It is no one's act: the values read as the
 // account from the moment it proves the address, in the app and to a token

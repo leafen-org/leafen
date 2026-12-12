@@ -1,11 +1,8 @@
 package app
 
 // A synced copy keeps showing its original when the two end up in different
-// workspaces, as Notion's copies do when their page goes to another
-// workspace: its move there duplicates the page, and the duplicate's copy of
-// an original left behind goes on showing that original, edits and all (seen
-// 2026-12-02 in Chrome, read on the copy and again after the original was
-// edited from another tab). A copy into another workspace and an archive
+// workspaces: a page's duplicate in another workspace keeps showing an
+// original left behind, edits and all. A copy into another workspace and an archive
 // brought into one keep them the same way (synced_block_duplication.go,
 // workspace_import_archive_references.go); a move here does too, both ways:
 // a copy on a moved page showing an original that stays, and a copy that

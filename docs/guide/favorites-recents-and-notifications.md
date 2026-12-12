@@ -48,9 +48,17 @@ notifications beside the sidebar; the button names how many are unread.
 A notification says what happened, such as "Alex Example mentioned you in
 Trip plan", "… commented in …", "… invited you to …", "… requested access
 to …", "Reminder in …" or "… edited …", grouped by **Today**, **This week**,
-**Last week** and **Earlier**. Choose one to open the place it names. Hover
+**Last week** and **Earlier**. Choose one to open the place it names.
+Opening a page any way — from the inbox, a mail's link, the sidebar or its
+address — marks its page comments' notifications read; a discussion on its
+text or on a property stays unread until you open it, and so does a
+notification line that holds one. Hover
 it to **Mark this notification as read** (or unread) or **Archive this
 notification**; an access request has **Approve** and **Decline** in place.
+When your access to a page or database is taken away while the inbox is
+open, its notifications stay where they are, with **No access** in place of
+its name and nothing under it, and open nothing; the next time the inbox
+opens they are gone.
 
 The inbox's header holds:
 
@@ -72,7 +80,9 @@ tells you: **Notify me** › **All comments** (how a page starts) or **Replies
 and @mentions** ([Pages](pages.md#the-page-menu)). A database's page also
 offers **All updates** (every comment and property change), and a task
 database's page offers **Important updates** — every comment, and changes to
-its status, assignee or due date — in place of **All comments**. Whoever makes
+its status, assignee or due date — in place of **All comments**. A property
+change's notification says which properties changed, each with its new value
+and the words added to a text marked. Whoever makes
 a task, and whoever is put in its assignee, follows it for important updates.
 The bell at the top of a page's discussions, and **Change page notification
 settings** on its notifications in the inbox, offer the same choices as its
@@ -94,7 +104,15 @@ Settings › **Notifications** (in the **Account** group):
 
 Email needs the server to send mail; without it, the email settings are off
 and say so, and an administrator sets up mail in Settings › **Email
-delivery**. Each digest has a link to stop that digest alone.
+delivery**. It also needs an email address on your account: an account made
+without one sees the email settings off and is pointed to Settings ›
+**Account** › **Manage emails** to add one. Each digest has a link to stop
+that digest alone. **get notifications for**, in **Page updates**' words,
+and **Learn about notifications**, at the end of the settings, open this
+section in a new tab. A workspace's owner can stop either digest for the whole
+workspace in Settings › **General** › **Email**; while it is stopped, that
+switch shows off in the workspace's notification settings and says its owner
+turned it off, and your own choice is kept for when it is allowed again.
 
 ## Names, limits and defaults
 

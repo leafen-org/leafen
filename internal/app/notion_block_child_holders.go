@@ -21,15 +21,10 @@ import (
 // takes children there, as page Markdown gives it some, the others none.
 // The words are Leafen's.
 
-// notionLeafBlockNames are the blocks that take no blocks under them, by
-// their names in Notion's API.
-var notionLeafBlockNames = map[string]string{
-	graphBlockTypeCode: "code", graphBlockTypeDivider: "divider", graphBlockTypeEquation: "equation",
-	graphBlockTypeBookmark: "bookmark", graphBlockTypeEmbed: "embed", graphBlockTypeImage: "image",
-	graphBlockTypeVideo: "video", graphBlockTypeAudio: "audio", graphBlockTypeFile: "file",
-	graphBlockTypePDF: "pdf", graphBlockTypeTableOfContents: "table_of_contents",
-	graphBlockTypeBreadcrumb: "breadcrumb", graphBlockTypeLinkToPage: "link_to_page",
-}
+// The blocks that take no blocks under them are one list for the public
+// API, a content change (content_graph_leaf_places.go) and page Markdown
+// (notion_page_markdown_leaf_lines.go): graphLeafBlockTypes of the content
+// graph's wire, its names the public API's.
 
 const (
 	notionDatabaseTakesNoBlocks = "A database takes no blocks under it: add pages to it as rows instead."
@@ -52,8 +47,14 @@ func notionBlockAppendTargetRefusal(target notionBlockAppendTarget) string {
 	case graphBlockTypeInlineDatabase, graphBlockTypeChildDatabase:
 		return notionDatabaseTakesNoBlocks
 	}
-	if name, leaf := notionLeafBlockNames[target.ParentType]; leaf {
-		return "This " + name + " block takes no blocks under it."
+	return notionLeafBlockRefusal(target.ParentType)
+}
+
+// notionLeafBlockRefusal is why a block of a type takes no blocks under it,
+// or "" for one that takes them.
+func notionLeafBlockRefusal(blockType string) string {
+	if _, leaf := graphLeafBlockTypes[blockType]; leaf {
+		return "This " + blockType + " block takes no blocks under it."
 	}
 	return ""
 }

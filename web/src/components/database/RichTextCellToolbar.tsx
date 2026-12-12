@@ -48,17 +48,16 @@ function selectedCellRange(core: RichTextCellEngine, toolbar?: HTMLElement | nul
 const LINK_COPY_BOUNDS = 2048;
 
 /**
- * The selection toolbar of a database cell's text, as Notion's (seen
- * 2026-10-30): the marks, the text and background colors, "형식 초기화",
- * the link editor, which ⌘K opens too, an inline equation and a greyed "⋯";
- * a database cell's text also "댓글" under a line (seen 2026-10-31). A cell's
- * text turns into no block.
+ * The selection toolbar of a database cell's text: the marks, the text and
+ * background colors, "형식 초기화", the link editor, which ⌘K opens too, an
+ * inline equation and a greyed "⋯"; a database cell's text also "댓글" under
+ * a line. A cell's text turns into no block.
  */
 export function RichTextCellToolbar({ core, linkRequest, layout, onComment, linkPages, linkOnly = false, marksLinkTarget = false }: {
   core: RichTextCellEngine;
   /** Whether the words its link window links are drawn as its target while it is open. */
   marksLinkTarget?: boolean;
-  /** No bar over chosen words, only ⌘K's link box: a database's name's (Notion's, seen 2026-11-09). */
+  /** No bar over chosen words, only ⌘K's link box: a database's name's. */
   linkOnly?: boolean;
   /** Changes when ⌘K asks for the link editor. */
   linkRequest: number;
@@ -84,8 +83,7 @@ export function RichTextCellToolbar({ core, linkRequest, layout, onComment, link
   const [linkCopied, setLinkCopied] = useState(false);
   const [equation, setEquation] = useState<{ range: StoredRange; anchor: DOMRect; initial: string } | null>(null);
   // The field stays open in the box it is written in while its link or
-  // equation box has the focus, as Notion's page value does (seen 2026-11-14:
-  // ⌘K over a page's text value; DatabaseCellBasics .rowTextCell).
+  // equation box has the focus.
   const held = linkOpen || equation !== null;
   useLayoutEffect(() => {
     if (!held) return undefined;
@@ -95,9 +93,7 @@ export function RichTextCellToolbar({ core, linkRequest, layout, onComment, link
   }, [editor, held]);
   // The words the link window links are drawn as its target while it is open,
   // as the page's (nativeTiptapLinkTarget): a text cell's and a comment box's,
-  // and no table name cell's, as Notion's (seen 2026-11-15 and 2026-11-16 in
-  // Chrome at 1440: a text cell's word on the gray ground, padding 2.5px, a
-  // name cell's plain, both times; a comment box's on the gray ground, once).
+  // and no table name cell's.
   useLayoutEffect(() => {
     if (!linkOpen || !marksLinkTarget) return undefined;
     const { from, to } = editor.state.selection;
@@ -156,7 +152,7 @@ export function RichTextCellToolbar({ core, linkRequest, layout, onComment, link
     setRange(selected.range);
     setRect(selected.rect);
     setPage(fieldPageAround(editor.view.dom));
-    // In the middle under the chosen words, as Notion's in a cell and a comment box (seen 2026-11-09).
+    // In the middle under the chosen words, in a cell and a comment box alike.
     const chosen = document.getSelection();
     setLinkAtText(chosen?.rangeCount && editor.view.dom.contains(chosen.anchorNode) ? chosen.getRangeAt(0).getBoundingClientRect() : selected.rect);
     openLinkEditor(selected.range);
@@ -217,12 +213,7 @@ export function RichTextCellToolbar({ core, linkRequest, layout, onComment, link
     <SelectionToolbarView
       layout={layout} selectionOwnerRef={editorRef} linkReturnFocusRef={editorRef} linkPages={linkPages} linkOnly={linkOnly}
       // Escape in its link picker gives the cell's text the focus back, the
-      // picker staying, and the next closes it, as the page's and Notion's
-      // cell's (measured 2026-11-15 in Chrome only, a text cell's word chosen
-      // by a double-click and its toolbar's link button clicked, no script in
-      // the page: after one Escape the next letter typed took the word's place
-      // and the picker and toolbar closed; after two the picker was gone, the
-      // toolbar stayed and the next letter took the word's place).
+      // picker staying, and the next closes it, as the page's does.
       focusText={() => { if (!editor.isDestroyed) editor.view.focus(); }} dismissToolbar={() => {
         dismissedRange.current = core.selection();
         setRect(null); setLinkOpen(false); setColorsOpen(false);

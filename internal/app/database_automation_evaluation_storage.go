@@ -22,6 +22,7 @@ func loadDatabaseAutomationEvaluationCandidates(
 			[[event]].[[event_type]], [[event]].[[changed_property_ids]], [[event]].[[row_snapshot_json]],
 			[[event]].[[created]] AS [[event_created]], [[event]].[[captured_frontier]],
 			[[definition]].[[id]] AS [[definition_id]], [[definition]].[[name]] AS [[definition_name]],
+			[[definition]].[[created]] AS [[definition_created]],
 			[[definition]].[[revision]] AS [[definition_revision]], [[definition]].[[updated_frontier]],
 			[[definition]].[[status]] AS [[definition_status]], [[definition]].[[trigger_type]], [[definition]].[[scope_type]],
 			[[definition]].[[view_id]], [[definition]].[[trigger_json]], [[definition]].[[action_json]]

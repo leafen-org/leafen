@@ -7,7 +7,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Duplicating a database item duplicates its sub-items too, as in Notion,
+// Duplicating a database item duplicates its sub-items too,
 // those the person may open.
 // Every copy gets an ID derived from its source and the request, so a
 // retried request makes the same copies. The copies keep their tree under
@@ -110,8 +110,8 @@ func (tree databaseRowDuplicateTree) partition(app core.App, owner, pageID strin
 // planDatabaseRowDuplicate writes one change's rows of the tree as new rows;
 // the item copied is the first row of the first change. The item's copy goes
 // right after it (databaseRowCopyPlace), or at the position the request
-// gives: copies of several rows go together after the last, as Notion's
-// (seen 2026-11-08). Copies of its sub-items each go right after theirs,
+// gives: copies of several rows go together after the last. Copies of its
+// sub-items each go right after theirs,
 // under its copy. The web client draws the copies so at the press, before
 // they come (web/src/lib/rowCopiesHere.ts).
 func planDatabaseRowDuplicate(
@@ -135,6 +135,10 @@ func planDatabaseRowDuplicate(
 	if err != nil {
 		return nil, nil, err
 	}
+	subitems, err := databaseRowDuplicateSubitemsProperties(app, authority.DataSourceID)
+	if err != nil {
+		return nil, nil, err
+	}
 	values := make(map[string]map[string]graphRowValue, len(sources))
 	for _, value := range stored {
 		if _, uncopied := databaseRowDuplicateUncopiedTypes[value.Type]; uncopied {
@@ -151,7 +155,9 @@ func planDatabaseRowDuplicate(
 		if !json.Valid(raw) {
 			return nil, nil, errDatabaseRowPageConflict
 		}
-		if value.Type == graphValueTypeRelation {
+		if _, ofCopies := subitems[value.PropertyID]; ofCopies && value.Type == graphValueTypeRelation {
+			raw = databaseRowDuplicateCopiesOnly(raw, targets)
+		} else if value.Type == graphValueTypeRelation {
 			raw = remapDatabaseRowDuplicateRelation(raw, targets)
 		}
 		if values[value.RowID] == nil {
@@ -161,8 +167,8 @@ func planDatabaseRowDuplicate(
 		if propertyType == graphValueTypeTitle || propertyType == graphValueTypeRichText {
 			copied.Spans = databaseStoredSpans(value.Spans)
 		}
-		// The item copied and its sub-items are each named as a copy, as
-		// Notion names them ("Child" → "Child (1)", seen 2026-11-03).
+		// The item copied and its sub-items are each named as a copy ("Child" →
+		// "Child (1)").
 		if value.Type == graphValueTypeTitle {
 			copied = duplicateCopyTitleValue(copied)
 		}
@@ -247,6 +253,54 @@ func remapDatabaseRowDuplicateRelation(raw json.RawMessage, targets map[string]s
 		return raw
 	}
 	encoded, err := json.Marshal(related)
+	if err != nil {
+		return raw
+	}
+	return encoded
+}
+
+// A copy's sub-items are copies only. A sub-item left behind — one the
+// person can't open, or one in the trash — stays under the item copied, the
+// original left as it was: named in the copy's Sub-items
+// (a wiki's Sub-pages), it would go under the copy, a sub-item having one
+// parent (normalizeDatabaseSubitemParents), and the item copied would lose
+// it to someone's copy that can't even show it.
+
+// databaseRowDuplicateSubitemsProperties names the data source's Sub-items,
+// or a wiki's Sub-pages, if it has them.
+func databaseRowDuplicateSubitemsProperties(app core.App, sourceID string) (map[string]struct{}, error) {
+	properties := map[string]struct{}{}
+	pairs, err := loadDatabaseSubitemPairs(app, []string{sourceID})
+	if err != nil {
+		return nil, err
+	}
+	if pair, found := pairs[sourceID]; found {
+		properties[pair.Children] = struct{}{}
+	}
+	wikis, err := wikiSourcePairs(app, []string{sourceID})
+	if err != nil {
+		return nil, err
+	}
+	if pair := wikis[sourceID]; pair != nil && pair.Children != "" {
+		properties[pair.Children] = struct{}{}
+	}
+	return properties, nil
+}
+
+// databaseRowDuplicateCopiesOnly is a Sub-items value naming the copies of
+// the sub-items it names that are copied, and none of the others.
+func databaseRowDuplicateCopiesOnly(raw json.RawMessage, targets map[string]string) json.RawMessage {
+	related := []string{}
+	if json.Unmarshal(raw, &related) != nil {
+		return raw
+	}
+	copies := make([]string, 0, len(related))
+	for _, id := range related {
+		if target, found := targets[id]; found {
+			copies = append(copies, target)
+		}
+	}
+	encoded, err := json.Marshal(copies)
 	if err != nil {
 		return raw
 	}

@@ -7,5 +7,8 @@
   "continueOnlineHint": "「僅在線上繼續」會讓此裝置上已鎖定的離線編輯內容保持加密，這些內容會留在本裝置上，直到你使用正確的密碼短語解鎖後才會同步。",
   "wrongPassphrase": "密碼短語不正確",
   "unsupportedBrowser": "此瀏覽器不支援本機鎖定",
-  "unsupportedBrowserApp": "此應用程式無法使用本機鎖定"
+  "unsupportedBrowserApp": "此應用程式無法使用本機鎖定",
+  "awayHint": "目前無法連接伺服器。此模式僅限線上使用，在連線恢復前無法開啟任何頁面。",
+  "onlineOnlyAwayTitle": "此分頁僅限線上使用",
+  "onlineOnlyAway": "伺服器無法連接時不會顯示任何內容。解鎖即可開啟本裝置保留的頁面。"
 }

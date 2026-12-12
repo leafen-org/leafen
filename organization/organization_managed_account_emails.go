@@ -9,18 +9,19 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The organizations that verified a person's email domain manage the person's
-// emails: they may keep the primary, allow secondaries only on their own
-// domains and hear of every change.
+// The SSO connections whose verified domains a person's email is on manage
+// the person's emails: they may keep the primary, allow secondaries only on
+// their own domains, and the server's audit log keeps every change.
 
 func managedEmailChange(app core.App, user *core.Record, target string) error {
 	var blocked int
-	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_organization_domains}} [[domain]]
-		LEFT JOIN {{leafen_organization_managed_user_policies}} [[policy]] ON [[policy]].[[organization_id]] = [[domain]].[[organization_id]]
-		WHERE [[domain]].[[status]] = 'verified' AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("{:userId}") + `)
+	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_server_domains}} [[domain]]
+		LEFT JOIN {{leafen_managed_user_policies}} [[policy]] ON [[policy]].[[connection_id]] = [[domain]].[[connection_id]]
+		WHERE [[domain]].[[status]] = 'verified' AND [[domain]].[[connection_id]] != ''
+		AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("{:userId}") + `)
 		AND (COALESCE([[policy]].[[secondary_emails]], 'disabled') = 'disabled' OR
 			(COALESCE([[policy]].[[secondary_emails]], 'disabled') = 'verified_domains' AND NOT EXISTS (
-				SELECT 1 FROM {{leafen_organization_domains}} [[target]] WHERE [[target]].[[organization_id]] = [[domain]].[[organization_id]]
+				SELECT 1 FROM {{leafen_server_domains}} [[target]] WHERE [[target]].[[connection_id]] = [[domain]].[[connection_id]]
 				AND [[target]].[[status]] = 'verified' AND [[target]].[[domain]] = {:targetDomain})))`).
 		Bind(dbx.Params{"userId": user.Id, "targetDomain": leafen.EmailDomain(target)}).Row(&blocked)
 	if err == nil && blocked > 0 {
@@ -34,12 +35,12 @@ func managedEmailAddition(app core.App, user *core.Record, target string) error 
 		return err
 	}
 	var blocked int
-	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_organization_domains}} [[domain]]
-		LEFT JOIN {{leafen_organization_managed_user_policies}} [[policy]] ON [[policy]].[[organization_id]] = [[domain]].[[organization_id]]
-		WHERE [[domain]].[[status]] = 'verified' AND [[domain]].[[domain]] = {:targetDomain}
-		AND (COALESCE([[policy]].[[secondary_emails]], 'disabled') = 'disabled' OR NOT EXISTS (
-			SELECT 1 FROM {{leafen_organization_memberships}} [[membership]] WHERE [[membership]].[[organization]] = [[domain]].[[organization_id]]
-			AND [[membership]].[[user]] = {:userId} AND [[membership]].[[status]] = 'active' AND [[membership]].[[role]] <> 'guest'))`).
+	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_server_domains}} [[domain]]
+		LEFT JOIN {{leafen_managed_user_policies}} [[policy]] ON [[policy]].[[connection_id]] = [[domain]].[[connection_id]]
+		WHERE [[domain]].[[status]] = 'verified' AND [[domain]].[[connection_id]] != '' AND [[domain]].[[domain]] = {:targetDomain}
+		AND (COALESCE([[policy]].[[secondary_emails]], 'disabled') = 'disabled' OR (NOT EXISTS (
+			SELECT 1 FROM {{leafen_sso_people}} [[person]] WHERE [[person]].[[connection_id]] = [[domain]].[[connection_id]]
+			AND [[person]].[[user_id]] = {:userId} AND [[person]].[[active]] = 1)))`).
 		Bind(dbx.Params{"targetDomain": leafen.EmailDomain(target), "userId": user.Id}).Row(&blocked)
 	if err == nil && blocked > 0 {
 		err = leafen.ErrAccountEmailManaged
@@ -48,46 +49,39 @@ func managedEmailAddition(app core.App, user *core.Record, target string) error 
 }
 
 func auditManagedEmailChange(app core.App, user *core.Record, email, action string) error {
-	cursor := ""
-	for {
-		organizations := []struct {
-			ID         string `db:"organization_id"`
-			OwnsTarget bool   `db:"owns_target"`
-		}{}
-		if err := app.DB().NewQuery(`SELECT [[organization_id]], MAX([[domain]] = {:targetDomain}) AS [[owns_target]] FROM {{leafen_organization_domains}}
-			WHERE [[status]] = 'verified' AND [[domain]] IN (` + leafen.ManagedAccountDomainSQL("{:userId}") + ` UNION SELECT {:targetDomain})
-			AND [[organization_id]] > {:cursor} GROUP BY [[organization_id]] ORDER BY [[organization_id]] LIMIT 100`).
-			Bind(dbx.Params{"userId": user.Id, "targetDomain": leafen.EmailDomain(email), "cursor": cursor}).All(&organizations); err != nil {
+	connections := []struct {
+		ID         string `db:"connection_id"`
+		OwnsTarget bool   `db:"owns_target"`
+	}{}
+	if err := app.DB().NewQuery(`SELECT [[domain]].[[connection_id]], MAX([[domain]].[[domain]] = {:targetDomain}) AS [[owns_target]]
+		FROM {{leafen_server_domains}} [[domain]]
+		WHERE [[domain]].[[status]] = 'verified' AND [[domain]].[[connection_id]] != ''
+			AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("{:userId}") + ` UNION SELECT {:targetDomain})
+		GROUP BY [[domain]].[[connection_id]] ORDER BY [[domain]].[[connection_id]]`).
+		Bind(dbx.Params{"userId": user.Id, "targetDomain": leafen.EmailDomain(email)}).All(&connections); err != nil {
+		return err
+	}
+	for _, connection := range connections {
+		target := "user:" + user.Id
+		if connection.OwnsTarget {
+			target += " " + email
+		}
+		if err := leafen.InsertServerAuditLine(app, user.Id, "sso.account_email."+action, connection.ID, target); err != nil {
 			return err
 		}
-		for _, organization := range organizations {
-			metadata := map[string]any{}
-			if organization.OwnsTarget {
-				metadata["email"] = email
-			}
-			if err := leafen.RecordOrganizationAuditEvent(app, leafen.OrganizationAuditEvent{OrganizationID: organization.ID, ActorID: user.Id,
-				Action: "account_email." + action, TargetType: "user", TargetID: user.Id,
-				Metadata: metadata, OccurredAt: time.Now().UTC().UnixMilli()}); err != nil {
-				return err
-			}
-			if err := leafen.BumpOrganizationPolicy(app, organization.ID, time.Now().UTC().UnixMilli()); err != nil {
-				return err
-			}
-		}
-		if len(organizations) < 100 {
-			break
-		}
-		cursor = organizations[len(organizations)-1].ID
 	}
-	return nil
+	if len(connections) == 0 {
+		return nil
+	}
+	return leafen.CompanyPeopleChanged(app, []string{user.Id}, time.Now().UTC().UnixMilli())
 }
 
 // A managing organization cannot erase another domain's primary address.
 // An unverified foreign primary cannot become a verified secondary as a
 // side effect of an administrator proving only their own domain.
-func retainedManagedPrimary(app core.App, user *core.Record, organizationID string, keep bool) (string, error) {
+func retainedManagedPrimary(app core.App, user *core.Record, connectionID string, keep bool) (string, error) {
 	email := leafen.NormalizePageShareEmail(user.Email())
-	foreign := requireVerifiedOrganizationDomain(app, organizationID, email) != nil
+	foreign := requireConnectionDomain(app, connectionID, email) != nil
 	if foreign && !user.Verified() {
 		return "", leafen.ErrAccountEmailManaged
 	}

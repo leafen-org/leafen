@@ -57,6 +57,9 @@ type notionAdminNullableInt64Input struct {
 	Value   *int64
 }
 
+// NotionAdminBodyTakes is what such a field takes: a number or null.
+func (*notionAdminNullableInt64Input) NotionAdminBodyTakes() string { return "nz" }
+
 func (input *notionAdminNullableInt64Input) UnmarshalJSON(data []byte) error {
 	input.Present = true
 	if bytes.Equal(bytes.TrimSpace(data), []byte("null")) {
@@ -67,11 +70,11 @@ func (input *notionAdminNullableInt64Input) UnmarshalJSON(data []byte) error {
 	decoder.UseNumber()
 	var number json.Number
 	if err := decoder.Decode(&number); err != nil {
-		return leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "The value should be a whole number.")
+		return leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "takes a whole number or null")
 	}
 	value, err := strconv.ParseInt(number.String(), 10, 64)
 	if err != nil {
-		return leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "The value should be a whole number.")
+		return leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "takes a whole number or null")
 	}
 	input.Value = &value
 	return nil
@@ -187,10 +190,18 @@ func serveNotionAdminAgentCreationPolicy(
 		return notionAdminAgentError(event, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "This request takes no query parameters."))
 	}
 	request := notionAdminAgentCreationPolicyRequest{}
-	if decodeNotionAdminAgentBody(event, &request) != nil ||
-		!governanceOneOf(request.Policy, "all_workspace_members", "disabled", "workspace_owners_only") ||
-		request.DisableExistingAgents && request.Policy != "disabled" {
-		return notionAdminAgentError(event, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "policy takes all_workspace_members, disabled or workspace_owners_only; disable_existing_agents goes only with disabled."))
+	body, err := decodeNotionAdminAgentBody(event, &request)
+	if err != nil {
+		return notionAdminAgentError(event, err)
+	}
+	if !governanceOneOf(request.Policy, "all_workspace_members", "disabled", "workspace_owners_only") {
+		body.RefuseField("policy", "policy takes all_workspace_members, disabled or workspace_owners_only, not `"+request.Policy+"`.")
+	}
+	if request.DisableExistingAgents && request.Policy != "disabled" {
+		body.Refuse("disable_existing_agents goes only with policy disabled.")
+	}
+	if err := body.Refusal(errNotionAdminAgentInvalid); err != nil {
+		return notionAdminAgentError(event, err)
 	}
 	response, err := updateNotionAdminAgentCreationPolicy(
 		event.Request.Context(), event.App, secret, identity, workspaceID, request,
@@ -208,9 +219,8 @@ func serveNotionAdminWorkspaceCreditLimit(
 		return notionAdminAgentError(event, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "This request takes no query parameters."))
 	}
 	request := notionAdminAgentWorkspaceCreditLimitRequest{}
-	if decodeNotionAdminAgentBody(event, &request) != nil || !request.DefaultAgentCreditLimit.Present ||
-		request.DefaultAgentCreditLimit.Value != nil && *request.DefaultAgentCreditLimit.Value < 0 {
-		return notionAdminAgentError(event, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "default_agent_credit_limit is required: a number not below 0, or null."))
+	if err := decodeNotionAdminAgentCreditLimit(event, &request, "default_agent_credit_limit", &request.DefaultAgentCreditLimit); err != nil {
+		return notionAdminAgentError(event, err)
 	}
 	response, err := updateNotionAdminWorkspaceCreditLimit(
 		event.Request.Context(), event.App, secret, identity, workspaceID,
@@ -229,9 +239,15 @@ func serveNotionAdminAgentStatus(
 		return notionAdminAgentError(event, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "This request takes no query parameters."))
 	}
 	request := notionAdminAgentStatusRequest{}
-	if decodeNotionAdminAgentBody(event, &request) != nil ||
-		!governanceOneOf(request.AdminStatus, "active", "disabled") {
-		return notionAdminAgentError(event, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "admin_status takes active or disabled."))
+	body, err := decodeNotionAdminAgentBody(event, &request)
+	if err != nil {
+		return notionAdminAgentError(event, err)
+	}
+	if !governanceOneOf(request.AdminStatus, "active", "disabled") {
+		body.RefuseField("admin_status", "admin_status takes active or disabled, not `"+request.AdminStatus+"`.")
+	}
+	if err := body.Refusal(errNotionAdminAgentInvalid); err != nil {
+		return notionAdminAgentError(event, err)
 	}
 	response, err := updateNotionAdminAgentStatus(
 		event.Request.Context(), event.App, secret, identity, workspaceID, agentID, request.AdminStatus,
@@ -263,9 +279,8 @@ func serveNotionAdminAgentCreditLimit(
 		return notionAdminAgentError(event, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "This request takes no query parameters."))
 	}
 	request := notionAdminAgentCreditLimitRequest{}
-	if decodeNotionAdminAgentBody(event, &request) != nil || !request.CreditLimit.Present ||
-		request.CreditLimit.Value != nil && *request.CreditLimit.Value < 0 {
-		return notionAdminAgentError(event, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "credit_limit is required: a number not below 0, or null."))
+	if err := decodeNotionAdminAgentCreditLimit(event, &request, "credit_limit", &request.CreditLimit); err != nil {
+		return notionAdminAgentError(event, err)
 	}
 	response, err := updateNotionAdminAgentCreditLimit(
 		event.Request.Context(), event.App, secret, identity, workspaceID, agentID, request.CreditLimit.Value,
@@ -276,18 +291,28 @@ func serveNotionAdminAgentCreditLimit(
 	return event.JSON(http.StatusOK, response)
 }
 
-func decodeNotionAdminAgentBody(event *core.RequestEvent, target any) error {
+// decodeNotionAdminAgentBody reads a request's body into target: what it
+// refuses, gathered for the request's own checks.
+func decodeNotionAdminAgentBody(event *core.RequestEvent, target any) (*leafen.NotionAdminBody, error) {
 	event.Request.Body = http.MaxBytesReader(event.Response, event.Request.Body, notionAdminAgentMaxBodyBytes)
-	decoder := json.NewDecoder(event.Request.Body)
-	decoder.DisallowUnknownFields()
-	if decoder.Decode(target) != nil {
-		return leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "The body has a field this request doesn't take, or a value of the wrong kind.")
+	raw, err := io.ReadAll(event.Request.Body)
+	if err != nil {
+		return nil, leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, leafen.NotionAdminValidationReason(err))
 	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		return leafen.NotionAdminInvalid(errNotionAdminAgentInvalid, "The body holds more than one JSON value.")
+	return leafen.ReadNotionAdminBody(raw, target, errNotionAdminAgentInvalid, true)
+}
+
+// decodeNotionAdminAgentCreditLimit reads a body of one credit limit, key,
+// into target, its limit read in limit.
+func decodeNotionAdminAgentCreditLimit(event *core.RequestEvent, target any, key string, limit *notionAdminNullableInt64Input) error {
+	body, err := decodeNotionAdminAgentBody(event, target)
+	if err != nil {
+		return err
 	}
-	return nil
+	if !limit.Present || limit.Value != nil && *limit.Value < 0 {
+		body.RefuseField(key, key+" is required: a number not below 0, or null.")
+	}
+	return body.Refusal(errNotionAdminAgentInvalid)
 }
 
 func governanceOneOf(value string, allowed ...string) bool {

@@ -4,7 +4,7 @@ import type { PastedBlock } from "./markdownPasteTypes";
 
 /*
  * The shapes Notion's copy gives other apps for blocks they cannot hold, read
- * back as those blocks (seen 2026-11-05): a to-do is a list item "[x]  text",
+ * back as those blocks: a to-do is a list item "[x]  text",
  * a callout is lines between "<aside>" and "</aside>" with its icon first, an
  * equation is lines between "$$", in its HTML and its Markdown alike.
  * Leafen's own Markdown copy and export write a callout the same way.
@@ -21,7 +21,7 @@ export function taskMark(text: string) {
   return match ? { checked: match[1] !== " ", length: match[0].length } : null;
 }
 
-// A picture icon, as Notion writes an uploaded one: <img src="attachment:…" alt="…" width="40px" /> (seen 2026-11-07).
+// A picture icon, as Notion writes an uploaded one: <img src="attachment:…" alt="…" width="40px" />.
 const PICTURE = /^<img\s[^>]*?\bsrc="([^"]*)"[^>]*>(?:\s+|$)/iu;
 
 type CalloutIcon = { icon: string; length: number; picture?: boolean };
@@ -139,10 +139,9 @@ export function asideRun(nodes: readonly ChildNode[], start: number) {
  * block's words as its own clipboard kind holds them
  * (text/_notion-blocks-v3-production), in the order the page shows them,
  * children after their block. Its HTML drops the spaces at a block's ends,
- * which that kind keeps and Notion's paste of the copy keeps (seen
- * 2026-11-16 in Chrome, in two tabs: ' Plain `코드`⇧↵Next ', ' item **bold**
- * end ', a heading ' Head ' and '  two lead and trail  ' copied as blocks and
- * pasted in Notion kept every edge space; the HTML had none).
+ * which that kind keeps, and a paste of it keeps them too (' Plain
+ * `코드`⇧↵Next ', ' item **bold** end ', a heading ' Head ' and '  two lead
+ * and trail  ').
  */
 export type NotionCopy = { titles: readonly string[] };
 

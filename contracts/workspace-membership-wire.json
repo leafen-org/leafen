@@ -380,6 +380,7 @@
         { "goName": "IsLocked", "jsonName": "isLocked", "goType": "bool", "tsType": "boolean" },
         { "goName": "InTrash", "jsonName": "inTrash", "goType": "bool", "tsType": "boolean" },
         { "goName": "TrashedAt", "jsonName": "trashedAt", "goType": "*string", "tsType": "string", "optional": true },
+        { "goName": "RestoreClosed", "jsonName": "restoreClosed", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "ArchivedAt", "jsonName": "archivedAt", "goType": "*string", "tsType": "string", "optional": true },
         { "goName": "ArchivedBy", "jsonName": "archivedBy", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "LockedBy", "jsonName": "lockedBy", "goType": "string", "tsType": "string", "optional": true },
@@ -399,6 +400,7 @@
         { "goName": "ButtonTemplate", "jsonName": "buttonTemplate", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "FieldAnchored", "jsonName": "fieldAnchored", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "AnchorUnmentioned", "jsonName": "anchorUnmentioned", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "AnchorBlockID", "jsonName": "anchorBlockId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "HasContent", "jsonName": "hasContent", "goType": "*bool", "tsType": "boolean", "optional": true },
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string" },
         { "goName": "UpdatedAt", "jsonName": "updatedAt", "goType": "string", "tsType": "string" },
@@ -424,7 +426,8 @@
         { "goName": "AuthorityRevision", "jsonName": "authorityRevision", "goType": "int", "tsType": "number", "optional": true },
         { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true },
         { "goName": "CopyNaming", "jsonName": "copyNaming", "goType": "string", "tsType": "\"kept\" | \"sources\"", "optional": true },
-        { "goName": "DatabasesAlone", "jsonName": "databasesAlone", "goType": "[]string", "tsType": "string[]", "optional": true }
+        { "goName": "DatabasesAlone", "jsonName": "databasesAlone", "goType": "[]string", "tsType": "string[]", "optional": true },
+        { "goName": "SitePath", "jsonName": "sitePath", "goType": "*string", "tsType": "string", "optional": true }
       ]
     },
     {
@@ -808,7 +811,8 @@
         { "goName": "DisplayName", "jsonName": "displayName", "goType": "string", "tsType": "string" },
         { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" },
         { "goName": "Avatar", "jsonName": "avatar", "goType": "*string", "tsType": "string | null" },
-        { "goName": "PageCount", "jsonName": "pageCount", "goType": "int", "tsType": "number" }
+        { "goName": "PageCount", "jsonName": "pageCount", "goType": "int", "tsType": "number" },
+        { "goName": "App", "jsonName": "app", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -1108,7 +1112,8 @@
         { "goName": "Person", "jsonName": "person", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "DatabaseClosed", "jsonName": "databaseClosed", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true },
-        { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "ArchivedAt", "jsonName": "archivedAt", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

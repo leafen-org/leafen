@@ -11,18 +11,11 @@
       "hide": "Leafenni yashirish",
       "hideOthers": "Boshqalarni yashirish",
       "showAll": "Hammasini ko‘rsatish",
-      "quitWithoutSavingTabs": "Varaqlarni saqlamasdan chiqish",
-      "quit": "Chiqish",
-      "exitWithoutSavingTabs": "Varaqlarni saqlamasdan chiqish",
-      "exit": "Chiqish"
+      "quit": "Chiqish"
     },
     "file": {
       "title": "Fayl",
-      "newTab": "Yangi varaq",
-      "newWindow": "Yangi oyna",
-      "reopenClosedTab": "Oxirgi yopilgan varaqni qayta ochish",
-      "closeTab": "Varaqni yopish",
-      "print": "Chop etish…"
+      "closeWindow": "Oynani yopish"
     },
     "edit": {
       "title": "Tahrirlash",
@@ -30,8 +23,6 @@
       "redo": "Qayta bajarish",
       "cut": "Kesish",
       "copy": "Nusxalash",
-      "copyPageLink": "Joriy sahifa havolasini nusxalash",
-      "copyPageName": "Joriy sahifa nomini nusxalash",
       "paste": "Qo‘yish",
       "pasteAndMatchStyle": "Qo‘yish va uslubni moslashtirish",
       "selectAll": "Hammasini tanlash",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Ko‘rinish",
-      "reload": "Qayta yuklash",
-      "forceReload": "Majburiy qayta yuklash",
-      "developerTools": "Ishlab chiquvchi vositalari",
-      "sidebar": "Yon panelni ko‘rsatish/yashirish",
-      "zoomIn": "Kattalashtirish",
-      "zoomOut": "Kichiklashtirish",
-      "actualSize": "Haqiqiy o‘lcham",
-      "fullScreen": "To‘liq ekranga o‘tish"
-    },
-    "history": {
-      "title": "Tarix",
-      "back": "Orqaga",
-      "forward": "Oldinga"
+      "developerTools": "Ishlab chiquvchi vositalari"
     },
     "window": {
       "title": "Oyna",
       "minimize": "Kichraytirish",
       "zoom": "Masshtablash",
-      "maximize": "Kattalashtirish",
-      "previousTab": "Oldingi varaqni ko‘rsatish",
-      "nextTab": "Keyingi varaqni ko‘rsatish",
       "bringAllToFront": "Hammasini oldinga chiqarish"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Jurnallarni Explorer’da ko‘rsatish",
       "openConsole": "Konsolni ochish",
       "documentation": "Yordam va hujjatlarni ochish",
-      "whatsNewMac": "Leafen’ning macOS uchun yangiliklarini ochish",
-      "whatsNewWindows": "Windows uchun Leafendagi yangiliklarni ochish"
+      "whatsNewMac": "Leafen’ning macOS uchun yangiliklarini ochish"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Bu ish maydoni server rejimida ishlamoqda",
+    "open": "Leafen’ni ochish",
     "toggleCommandSearch": "Buyruq qidiruvini almashtirish",
     "changeCommandSearchKey": "Buyruq qidiruvi tezkor tugmasini o‘zgartirish",
     "menuBarIcon": "Leafenni menyu panelida ko‘rsatish",
@@ -97,37 +73,10 @@
     "keepInBackground": "Fonda qoldirish",
     "showImmediately": "Darhol ko‘rsatish"
   },
-  "tabs": {
-    "newTab": "Yangi varaq",
-    "newTabTip": "Yangi varaq",
-    "back": "Orqaga",
-    "forward": "Oldinga",
-    "openSidebar": "Yon panelni ochish",
-    "closeSidebar": "Yon panelni yopish",
-    "closeTab": "{{title}} varaqini yopish",
-    "untitled": "Varaq",
-    "appMenu": "Ilova menyusi",
-    "inbox": "Kiruvchi xabarlar",
-    "compose": "Yangi",
-    "newPage": "Yangi sahifa",
-    "untitledGroup": "Nomsiz guruh",
-    "groupHead_one": "{{name}}, {{count}} ta varaq",
-    "groupHead_other": "{{name}}, {{count}} ta varaq",
-    "expandGroup": "{{name}} guruhini yoyish",
-    "collapseGroup": "{{name}}ni yig‘ish"
-  },
-  "caption": {
-    "minimize": "Kichraytirish",
-    "maximize": "Kattalashtirish",
-    "restore": "Tiklash",
-    "close": "Yopish"
-  },
   "text": {
     "addToDictionary": "Lug‘atga qo‘shish",
     "disableSpellCheck": "Imlo tekshiruvini o‘chirish",
     "enableSpellCheck": "Imlo tekshiruvini yoqish",
-    "openLinkInNewTab": "Havolani yangi varaqda ochish",
-    "openLinkInNewWindow": "Havolani yangi oynada ochish",
     "openLinkInBrowser": "Havolani brauzerda ochish",
     "copyEmail": "Elektron pochta manzilini nusxalash",
     "copyLink": "Havolani nusxalash",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen o‘z oynasini ocha olmadi: {{error}}",
     "webviewMissing": "Leafen oynasini ochish uchun Microsoft Edge WebView2 Runtime kerak. OK tugmasini tanlasangiz, uni taqdim etuvchi sahifa ochiladi; uni o‘rnatib, Leafen’ni qayta oching."
+  },
+  "systemAsk": {
+    "location": "Leafen joylashuvingizdan faqat biror joy uchun “Joriy joylashuv”ni tanlaganingizda foydalanadi.",
+    "camera": "Leafen kameradan faqat serverning QR kodini skanerlashni tanlaganingizda foydalanadi.",
+    "faceId": "Leafen Face ID’dan faqat ushbu telefoningizdagi Leafen’ga qayta kirganingizda foydalanadi."
   }
 }

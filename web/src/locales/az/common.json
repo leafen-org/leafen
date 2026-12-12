@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Bu müvəqqəti ünvandır: hər dəfə Leafen yenidən işə salındıqda (yeniləmədən sonra və ya bu kompüterin yaxud Docker-in yenidən başladılmasından sonra) və tunel söndürülüb yenidən açıldıqda dəyişir; bundan sonra ondan istifadə edən agentlər, telefonlar və linklər işləməyi dayandırır. Dəyişməyən ünvan üçün Parametrlər → Server → Xaricdən giriş bölməsində öz domeninizi, öz Cloudflare tunelinizi və ya Tailscale-i istifadə edin.",
+  "quickAddressChanges": "Bu müvəqqəti ünvandır: Leafen hər dəfə yenidən işə düşəndə (yeniləmədən sonra, yaxud bu kompüter və ya Docker yenidən başladıqda) və tunel söndürülüb yandırılanda dəyişir; onda ondan istifadə edən agentlər, telefonlar və linklər işləməyi dayandırır. Dəyişməyən ünvan üçün Server idarəetməsi → Xaricdən giriş bölməsində öz domeninizi, öz Cloudflare tunelinizi və ya Tailscale-i istifadə edin.",
   "serverBusy": "Server bunu etmək üçün çox məşğul idi. Bir azdan yenidən cəhd edin.",
   "retry": "Yenidən cəhd et",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Bu tətbiq bu serverdə quraşdırılmayıb. Quraşdırmaq üçün administratora müraciət edin.",
       "notInstalledRequest": "Bu tətbiq bu serverdə quraşdırılmayıb. Tətbiqlər siyahısında onu istəyə bilərsiniz.",
-      "notInstalledManager": "Bu tətbiq bu serverdə quraşdırılmayıb. Onu Server → Tətbiqlər bölməsində tapıb quraşdıra bilərsiniz.",
+      "notInstalledManager": "Bu tətbiq bu serverdə quraşdırılmayıb. Onu Server idarəetməsi → Tətbiq kataloqunda tapıb quraşdıra bilərsiniz.",
       "stopped": "Administrator bu tətbiqi dayandırıb.",
-      "stoppedManager": "Bu tətbiq dayandırılıb. Onu Server → Tətbiqlər bölməsində yenidən işə sala bilərsiniz.",
+      "stoppedManager": "Bu tətbiq dayandırılıb. Onu Server idarəetməsi → Tətbiq kataloqunda yenidən işə sala bilərsiniz.",
       "trashed": "Administrator bu tətbiqi silib.",
-      "trashedManager": "Bu tətbiq zibil qutusundadır ({{date}} tarixində birdəfəlik silinəcək). Onu Server → Tətbiqlər bölməsində bərpa edə bilərsiniz.",
+      "trashedManager": "Bu tətbiq zibil qutusundadır ({{date}} tarixində birdəfəlik silinəcək). Onu Server idarəetməsi → Tətbiq kataloqunda bərpa edə bilərsiniz.",
       "revoked": "Tətbiq kataloqu bu versiyanı geri götürdü, ona görə tətbiq dayandı. Administratordan onu başqa versiyaya yeniləməsini xahiş edin.",
-      "revokedManager": "Tətbiq kataloqu bu versiyanı geri götürdü, ona görə tətbiq dayandı. Yenidən istifadə etmək üçün onu Server → Tətbiqlər bölməsində başqa versiyaya yeniləyin.",
+      "revokedManager": "Tətbiq kataloqu bu versiyanı ləğv etdi, buna görə tətbiq dayandı. Yenidən istifadə etmək üçün onu Server idarəetməsi → Tətbiq kataloqunda başqa versiyaya yeniləyin.",
       "notGranted": "Siz bu tətbiqdən istifadə edə bilən şəxslər sırasında deyilsiniz. Administratora müraciət edin.",
       "notGrantedAdd": "Siz hələ bu tətbiqi əlavə etməmisiniz. Onu tətbiqlər siyahısında özünüz əlavə edə bilərsiniz.",
-      "notGrantedManager": "Siz hələ bu tətbiqdən istifadə edə bilən şəxslər sırasında deyilsiniz. Kimin istifadə edə biləcəyini Server → Tətbiqlər bölməsində seçin.",
+      "notGrantedManager": "Siz hələ bu tətbiqdən istifadə edə bilən şəxslər sırasında deyilsiniz. Təşkilatın sahibi və ya administratorları onu Parametrlər → Təşkilat → Tətbiqlər bölməsində aktivləşdirir; təşkilatdan kənar iş sahələri üçün bu, Server idarəetməsi → Tətbiq kataloqundadır.",
       "otherOrganization": "Bu tətbiq sizin digər təşkilatınızda istifadə olunur, bu iş sahəsində deyil.",
       "guest": "Siz burada qonaqsınız, ona görə tətbiqlərdən istifadə edə bilməzsiniz: tətbiqlər iş sahəsi üzvləri üçündür. Administrator sizi əvvəlcə iş sahəsinə üzv kimi əlavə edə bilər.",
-      "openServerApps": "Server → Tətbiqləri aç",
-      "browseApps": "Tətbiqlərə bax"
+      "openServerApps": "Tətbiq kataloqunu aç",
+      "browseApps": "Tətbiqlərə bax",
+      "notGrantedOrganization": "Siz bu təşkilatda bu tətbiqdən istifadə edə bilən şəxslər sırasında deyilsiniz. Onu Parametrlər → Təşkilat → Tətbiqlər bölməsində aktivləşdirə bilərsiniz.",
+      "openOrganizationApps": "Təşkilatın tətbiqlərini aç"
     },
     "unreachableTitle": "Tətbiq açılmadı",
     "unreachable": "Leafen ilə əlaqə qurulmadı. Yenidən cəhd edin.",
@@ -248,7 +250,7 @@
       "admins": "Bu serverdə tətbiqləri server administratorları quraşdırır.",
       "request": "Tətbiq üçün sorğu göndərin, administrator onu yoxlayıb quraşdırsın.",
       "allowlist": "Serverinizin administratorlarının icazə verdiyi tətbiqləri əlavə edə bilərsiniz.",
-      "manager": "Tətbiqi quraşdırdıqdan sonra seçdiyiniz şəxslər ondan dərhal istifadə edə bilər. Kimlərin istifadə edəcəyini Parametrlər → Server → Tətbiqlər bölməsində dəyişin."
+      "manager": "Tətbiqi quraşdırdıqdan sonra bütün təşkilatların üzvləri ondan dərhal istifadə edə bilər; hər təşkilatın sahibi və ya administratorları onu Parametrlər → Təşkilat → Tətbiqlər bölməsində söndürür."
     },
     "open": "Aç",
     "opensFromFiles": "Fayllardan açılır",
@@ -266,6 +268,7 @@
     "requestFailed": "Sorğu göndərilmədi.",
     "addFailed": "Tətbiq əlavə edilmədi",
     "inTrash": "Bu tətbiq zibil qutusundadır. Bərpa etmək üçün administratora müraciət edin.",
+    "inTrashShort": "Zibil qutusunda",
     "credentials": {
       "title": "Tətbiqlərə verdikləriniz",
       "note": "Tətbiqlər bunları heç vaxt görmür; tətbiq sizin adınızdan qoşulanda onları Leafen doldurur. Tətbiqin onlardan istifadəsini dayandırmaq üçün birini silin.",
@@ -418,5 +421,33 @@
     "two": "{{first}} və {{second}}",
     "more_one": "{{first}} və daha {{count}} nəfər",
     "more_other": "{{first}} və daha {{count}} nəfər"
+  },
+  "guide": {
+    "databases": "Verilənlər bazaları haqqında məlumat",
+    "reminders": "Xatırlatmalar haqqında məlumat",
+    "automations": "Avtomatlaşdırmalar haqqında məlumat",
+    "teamspaces": "Komanda sahələri haqqında məlumat",
+    "teamspaceSecurity": "Komanda sahəsinin təhlükəsizliyi haqqında məlumat",
+    "help": "Kömək",
+    "learnMore": "Daha çox məlumat",
+    "grouping": "Qruplaşdırma haqqında məlumat",
+    "properties": "Xüsusiyyətlər haqqında məlumat",
+    "dataSources": "Məlumat mənbələri haqqında məlumat",
+    "relations": "Əlaqələr haqqında məlumat",
+    "rollups": "Toplamalar haqqında məlumat",
+    "formulas": "Düsturlar haqqında məlumat",
+    "charts": "Diaqramlar haqqında məlumat",
+    "forms": "Formalar haqqında məlumat",
+    "importing": "İdxal haqqında öyrənin",
+    "sites": "Leafen saytları haqqında öyrənin",
+    "tasks": "Tapşırıq verilənlər bazaları haqqında öyrənin",
+    "sprints": "Sprintlər haqqında öyrənin",
+    "webhooks": "Webhook əməliyyatları haqqında öyrənin",
+    "roles": "Hər rol haqqında öyrənin",
+    "deleteWorkspace": "İş sahəsinin silinməsi haqqında öyrənin",
+    "notifications": "Bildirişlər haqqında öyrənin",
+    "managedUsers": "İdarə olunan istifadəçilər haqqında öyrənin",
+    "singleSignOn": "SAML SSO haqqında öyrənin",
+    "connections": "API token bağlantıları haqqında öyrənin."
   }
 }

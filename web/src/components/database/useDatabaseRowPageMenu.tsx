@@ -100,9 +100,9 @@ function rowPageShares(session: Session, rowId: string): PageConnectionShares {
 }
 
 /**
- * A database page's own "…" below its search, as Notion's (seen 2026-10-17):
- * the page menu's layout — link, contents, duplicate, move, history, updates
- * | 테마와 레이아웃 › (fonts; small text, full width, 목차 | 레이아웃 사용자 지정)
+ * A database page's own "…" below its search: the page menu's layout — link,
+ * contents, duplicate, move, history, updates | 테마와 레이아웃 › (fonts; small
+ * text, full width, 목차 | 레이아웃 사용자 지정)
  * | suggest edits, notifications › | lock, archive, trash | 더 보기 ›
  * (presentation mode, undo, import, export | connections ›). The AI rows
  * aren't Leafen's. The rows go in the menu, the rows beside it outside it.
@@ -123,7 +123,7 @@ export function useDatabaseRowPageMenu({
   suggesting?: PageSuggestingControl;
   /** How the reader follows the row once read; null while unknown or not offered. */
   notifyLevel: DatabaseRowNotificationLevel | null;
-  /** The levels the row offers, in its menu's order (Notion's task rows: important updates for all comments, seen 2026-12-05). */
+  /** The levels the row offers, in its menu's order. */
   notifyLevels?: readonly DatabaseRowNotificationLevel[];
   notifyBusy: boolean;
   onNotifyLevel?: (level: DatabaseRowNotificationLevel) => void;
@@ -167,10 +167,9 @@ export function useDatabaseRowPageMenu({
   const connections = usePageConnections(page ?? { id: "", workspaceId: "" }, page?.session as Session, Boolean(page) && !readOnly, shares);
   // Every row is made; the menu's search finds and ranks them (usePageMenu).
   const visible: PageMenuShow = menu.matches;
-  // The lock switch turns at its press and the menu stays open with the
-  // locked page's rows, as Notion's (seen 2026-11-16, Chrome 1440: a page's, a
-  // database's and a database page's "…", the last twice): what was pressed
-  // shows until the page is read again with it, or goes back if refused.
+  // The lock switch turns at its press and the menu stays open with the locked
+  // page's rows: what was pressed shows until the page is read again with it,
+  // or goes back if refused.
   const [pressedLock, setPressedLock] = useState<boolean | null>(null);
   const shownLock = lock && pressedLock !== null ? { ...lock, locked: pressedLock } : lock;
   const turnLock = () => {
@@ -187,19 +186,19 @@ export function useDatabaseRowPageMenu({
   const sendable = Boolean(!readOnly && page?.sendable && !page.template);
   const item = pageMenuItem(busy);
   const styleLocked = busy || readOnly || locked;
-  // Locked, the page keeps only its database's layout there, as Notion's (seen 2026-11-14).
+  // Locked, the page keeps only its database's layout there.
   const theme = usePageThemeSubmenu({
     busy, disabled: styleLocked, styled: !locked,
     style: pageStyle?.value ?? { font: "default", smallText: false, fullWidth: false },
     onChange: (change) => pageStyle?.onChange(change),
     rows: (show) => [
-      // Nor 목차 while its database's lock holds its layout, as Notion's (seen 2026-11-16 twice, Chrome 1440).
+      // Nor 목차 while its database's lock holds its layout.
       pageStyle && !locked && !page?.layout?.lockHeld ? item(show, "outline", t("rowMenu:customize.tableOfContents"), <TableOfContentsIcon size="regular" aria-hidden="true" />,
         () => pageStyle.onChange({ tableOfContentsDisplay: pageStyle.value.tableOfContentsDisplay === "off" ? "default" : "off" }),
         { disabled: readOnly || locked, role: "menuitemcheckbox", checked: pageStyle.value.tableOfContentsDisplay !== "off",
           trailing: menuSwitch(pageStyle.value.tableOfContentsDisplay !== "off"), data: { "data-page-outline-toggle": "" } }) : null,
     ],
-    // Apart from the theme's rows, as Notion's (seen 2026-11-21 twice); faint while its database's lock holds it (seen 2026-11-16, Chrome 1440).
+    // Apart from the theme's rows; faint while its database's lock holds it.
     apart: (show) => [
       onCustomizeLayout || page?.layout?.lockHeld ? item(show, "layout", t("rowMenu:actions.customizeLayout"), <PageLayoutIcon size="regular" aria-hidden="true" />,
         () => { onClose(); onCustomizeLayout?.(); }, { disabled: !onCustomizeLayout, data: { "data-row-page-customize-layout": "" } }) : null,
@@ -252,8 +251,8 @@ export function useDatabaseRowPageMenu({
     sections: (show) => [
       {
         rows: [
-          // "프레젠테이션 모드" presents the open page from its title, as Notion's row page menu (seen 2026-10-12)
-          // and a template's (seen 2026-11-16, Chrome 1440: 프레젠테이션 모드 · 번역 · 실행 취소 · 가져오기 · 내보내기 | 연결 | Mac 앱에서 열기).
+          // "프레젠테이션 모드" presents the open page from its title
+          // and a template's.
           canPresentPage(page.id) ? item(show, "present", t("rowMenu:actions.presentationMode"), <PresentIcon size="regular" aria-hidden="true" />,
             () => { onClose(); requestPresentation({ pageId: page.id }); },
             { hint: shortcutCompactLabel("presentPage"), badge: t("rowMenu:actions.beta"), data: { "data-page-present-action": "" } }) : null,
@@ -270,7 +269,7 @@ export function useDatabaseRowPageMenu({
         ],
       },
       {
-        // To whoever edits it, "없음" or how many with nothing connected or read yet, as Notion's guest's (seen 2026-11-28).
+        // To whoever edits it, "없음" or how many with nothing connected or read yet.
         rows: [!readOnly && lockRows.connections ? {
           submenu: "connections", label: t("rowMenu:actions.connections"), search: pageMenuSearchWords("connections"),
           icon: <ConnectionsIcon size="regular" aria-hidden="true" />, width: 350,
@@ -304,8 +303,8 @@ export function useDatabaseRowPageMenu({
     ],
     [lockRows.pageStyle && offers("theme") && (locked ? onCustomizeLayout : pageStyle || onCustomizeLayout) ? theme : null],
     [
-      // Not on a locked page, as Notion's. Offered (suggesting given) to whoever may suggest on the body, one who may only
-      // comment too — the page's own menu offers it them as well — so the page being read-only for them doesn't dim it.
+      // Not on a locked page. Offered (suggesting given) to whoever may suggest on the body, one who may only comment too
+      // — the page's own menu offers it them as well — so the page being read-only for them doesn't dim it.
       suggesting && !locked ? item(visible, "suggest", t("rowMenu:actions.suggestEdits"), <SuggestEditIcon size="regular" aria-hidden="true" />,
         () => { suggesting.onChange(!suggesting.active); onClose(); },
         { data: { "data-page-suggest-action": "" }, trailing: suggesting.active ? suggestingStop(t("rowMenu:actions.stopSuggesting")) : null }) : null,
@@ -324,7 +323,7 @@ export function useDatabaseRowPageMenu({
     ],
     [more],
   ];
-  // A phone's sheet holds the same actions as Notion's "작업" sheet does a database's page (seen 2026-10-27).
+  // A phone's sheet holds the same actions as a page's "작업" sheet does.
   const phone: RowPagePhoneActions = {
     kind: "row", canEdit: !readOnly, canExport: contentsLeave, busy, lockedForMe: locked,
     style: { ...(pageStyle?.value ?? page.shownStyle), ...pageLayoutCommentsStyle(layout) },
@@ -335,7 +334,7 @@ export function useDatabaseRowPageMenu({
     onCopyLink: () => void onCopyLink(),
     onCopyContents: () => void copyContents(),
     onDuplicate: onDuplicate ? () => void onDuplicate() : undefined,
-    // "옮기기" opens the pages' move, as Notion's phone does a database's page (seen 2026-10-31).
+    // "옮기기" opens the pages' move.
     move: onMove ? onOpenMove ? { onPress: onOpenMove } : {
       sheet: (close) => <DatabaseRowMovePhoneList busy={busy} moveTargets={moveTargets} searchMoveTargets={searchMoveTargets}
         onMove={onMove} onPreviewMove={onPreviewMove} onDone={() => { close(); onClose(); }} />,

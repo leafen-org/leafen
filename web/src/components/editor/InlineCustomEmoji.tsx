@@ -11,11 +11,11 @@ import { nativeWorkspaceFileLocator } from "@/lib/workspaceFileTransport";
 import styles from "./InlineCustomEmoji.module.css";
 
 /**
- * A workspace's emoji in a line of text, as Notion's: its picture at the
+ * A workspace's emoji in a line of text: its picture at the
  * text's size, its ":name:" while the picture loads. Pointed at, it shows
  * larger with its name as it is now (renamed, the new one); deleted, or never
  * the workspace's, a dashed question mark whose tip says so with its last
- * name (Notion's, seen 2026-11-07 and 2026-11-10). A published page's visitor
+ * name. A published page's visitor
  * sees the picture by the token its text carries.
  */
 export function InlineCustomEmoji({ workspaceId, emojiId, name, publicToken }: {
@@ -43,7 +43,7 @@ const deletedNote = () => i18next.t("emojiPicker:custom.deleted");
 
 // The words of an emoji the workspace never had, kept by its ID from text an
 // app wrote (notion_missing_custom_emoji.go): no name to show, so its tip
-// says only "(삭제됨)", as Notion's (seen 2026-11-10).
+// says only "(삭제됨)".
 const UNNAMED = ":?:";
 const shownName = (name: string) => (name === UNNAMED ? "" : name);
 const goneLabel = (name: string) => (shownName(name) ? `${name} ${deletedNote()}` : deletedNote());

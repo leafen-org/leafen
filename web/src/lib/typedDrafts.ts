@@ -2,6 +2,9 @@ import { newId } from "./ids";
 import { localBoxIfSettled, localEncryptionMode } from "./localLock";
 import { serverScopedName } from "./serverOrigin";
 import type { TextSpan } from "./types";
+import { openWrittenDown, sealWrittenDown, writtenDownSealed } from "./writtenDownSeal";
+
+const encoder = new TextEncoder();
 
 /*
  * What a field types, kept on this device at each key — before its typing
@@ -13,10 +16,12 @@ import type { TextSpan } from "./types";
  * Chrome writes localStorage to the disk seconds later, and a value written
  * then and the browser killed was gone 6 times in 6 on a phone; one put in
  * IndexedDB stayed each time (2026-11-27, a Galaxy A90's Chrome stopped by
- * force; Notion's web app keeps each key's change in IndexedDB the same way).
+ * force).
  * Under the passphrase lock it is kept sealed only, as the outbox's changes
  * are (localLock.ts), a moment later; with the lock not yet opened it is
- * kept in memory until its field sends it.
+ * kept in memory until its field sends it. Under the device's own key it is
+ * kept sealed too, at once (writtenDownSeal.ts), as the page's copy here is;
+ * before the tab has that key, in memory until its field sends it.
  *
  * Each tab holds a lock of its own while it lives; a record of a tab whose
  * lock is gone — a tab closed, reloaded, its browser killed — is taken
@@ -137,11 +142,21 @@ function createTypedDrafts(name: string, userId: string) {
   // A record's key in the store: this tab's and its record's, which under the
   // passphrase lock says nothing of what it writes.
   const sealedKeys = new Map<string, string>();
-  const rowKey = (recordKey: string) => localEncryptionMode() === "passphrase"
+  const rowKey = (recordKey: string) => localEncryptionMode(userId) === "passphrase"
     ? `${TAB_ID}|${sealedKeys.get(recordKey) ?? sealedKeys.set(recordKey, newId()).get(recordKey)!}` : `${TAB_ID}|${recordKey}`;
   const lockBox = () => {
     const gate = localBoxIfSettled(userId);
     return gate && gate !== "device" && gate !== "pending" ? gate : null;
+  };
+
+  // One kept sealed under the device's own key (writtenDownSeal.ts).
+  const openTypedNow = async (sealed: string): Promise<TypedDraft | undefined> => {
+    const bytes = await openWrittenDown(userId, name, sealed);
+    try {
+      return bytes ? JSON.parse(new TextDecoder().decode(bytes)) as TypedDraft : undefined;
+    } catch {
+      return undefined;
+    }
   };
 
   // The newest value of each record, put together after the key's own task.
@@ -154,12 +169,16 @@ function createTypedDrafts(name: string, userId: string) {
     flushing = false;
     const db = await open();
     if (!db || !rows.length) return;
-    const sealed = localEncryptionMode() === "passphrase";
+    const sealed = localEncryptionMode(userId) === "passphrase";
     const box = sealed ? lockBox() : null;
     // Without the lock opened it can't be kept sealed: it waits for its field's send.
     if (sealed && !box) return;
-    const stored = await Promise.all(rows.map(async (row) => box
-      ? { key: row.key, tabId: row.tabId, seq: row.seq, typedAt: row.typedAt, sealed: await box.seal(row.draft, name) } : row));
+    const stored = (await Promise.all(rows.map(async (row): Promise<Row | null> => {
+      if (box) return { key: row.key, tabId: row.tabId, seq: row.seq, typedAt: row.typedAt, sealed: await box.seal(row.draft, name) };
+      const now = sealWrittenDown(userId, name, encoder.encode(JSON.stringify(row.draft)));
+      if (now === "clear") return row;
+      return now === null ? null : { key: row.key, tabId: row.tabId, seq: row.seq, typedAt: row.typedAt, sealed: now };
+    }))).filter((row): row is Row => row !== null);
     const transaction = db.transaction(STORE, "readwrite");
     const store = transaction.objectStore(STORE);
     // A sealed one finished late doesn't write over a newer value.
@@ -216,7 +235,8 @@ function createTypedDrafts(name: string, userId: string) {
       const box = lockBox();
       const read: { key: string; typedAt: number; draft: TypedDraft }[] = [];
       for (const row of left) {
-        const draft = row.sealed === undefined ? row.draft : box ? await box.open<TypedDraft>(row.sealed, name).catch(() => undefined) : undefined;
+        const draft = row.sealed === undefined ? row.draft : typeof row.sealed === "string" && writtenDownSealed(row.sealed)
+          ? await openTypedNow(row.sealed) : box ? await box.open<TypedDraft>(row.sealed, name).catch(() => undefined) : undefined;
         if (draft?.recordKey && draft.mutationId) read.push({ key: row.key, typedAt: row.typedAt, draft });
       }
       const newest = new Map<string, (typeof read)[number]>();

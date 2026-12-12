@@ -31,6 +31,6 @@ export function actedSince(page: Document) {
 }
 
 // How near the caret may come to its scroller's top or bottom, and how far it
-// is then scrolled from it (Notion's, seen 2026-11-06; nativeTiptapController's editorProps take them too).
+// is then scrolled from it (nativeTiptapController's editorProps take them too).
 export const CARET_SCROLL_THRESHOLD = 35;
 export const CARET_SCROLL_MARGIN = 74;

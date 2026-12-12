@@ -1,9 +1,9 @@
-/* A callout as its page draws it, in a feed post and in a card's "페이지
-   콘텐츠" alike, as Notion's both (seen 2026-11-17 at 1440): a round 10px box
-   8px in from the block's edges (a card's at the preview's own 8), its line
-   1px in the divider's color (clear under a background color), 12px in; its
-   24px icon 13 in and 20.5 down, an emoji on a 21.6px line; its words 8px
-   further in and down, 45 in — at the post's 14px and the card's 12px. */
+/* A callout as its page draws it, in a feed post and in a card's "페이지 콘텐츠"
+   alike: a round 10px box 8px in from the block's edges (a card's at the
+   preview's own 8), its line 1px in the divider's color (clear under a
+   background color), 12px in; its 24px icon 13 in and 20.5 down, an emoji
+   on a 21.6px line; its words 8px further in and down, 45 in — at the
+   post's 14px and the card's 12px. */
 .callout {
   display: flex;
   margin: 8px;

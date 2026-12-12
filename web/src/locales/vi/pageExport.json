@@ -23,6 +23,7 @@
   "cancel": "Hủy",
   "export": "Xuất",
   "exporting": "Đang xuất…",
+  "toldWhenEnded": "Chúng tôi cũng sẽ gửi liên kết tải xuống đến hộp thư đến của bạn.",
   "exported": "Đã tải xuống tệp xuất",
   "printing": "Đã mở hộp thoại in",
   "failed": "Không thể xuất trang này. Hãy thử lại.",
@@ -32,6 +33,7 @@
     "busy": "Máy chủ đang bận việc khác nên trang đã không được xuất. Vui lòng thử lại sau giây lát.",
     "permission": "Bạn không có quyền xuất trang này hoặc một trang bên trong trang này.",
     "save": "Tệp đã được tạo nhưng trình duyệt này không thể lưu tệp. Hãy kiểm tra dung lượng trống và thử lại.",
+    "saveApp": "Tệp đã được tạo nhưng không thể lưu trên thiết bị này. Hãy kiểm tra dung lượng trống và thử lại.",
     "reference": "Tham chiếu lỗi: {{reference}}"
   },
   "linkOutside": "Một cơ sở dữ liệu được liên kết hoặc một quan hệ trên trang này trỏ tới một cơ sở dữ liệu bên ngoài trang, vì vậy không thể xuất riêng trang này dưới dạng lưu trữ Leafen. Hãy dùng Xuất lưu trữ không gian làm việc để xuất nó cùng nguồn.",

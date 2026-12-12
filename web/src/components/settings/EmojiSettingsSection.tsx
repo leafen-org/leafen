@@ -26,14 +26,14 @@ import { ListNotice } from "./SettingsRowNotice";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * The features' "이모지" item, as Notion's (seen 2026-10-02, and its help):
+ * The features' "이모지" item:
  * the workspace's custom emoji with who added each, "이모지 추가" with the
  * same window as the emoji picker's, and editing or deleting what the
  * reader added (the owner, any), and the owner's "워크스페이스 소유자의 커스텀
  * 이모지", which keeps new emoji to owners while those added stay their
  * adders' to change.
  *
- * Its list, as Notion's (seen 2026-11-02): the count, a search by name or
+ * Its list: the count, a search by name or
  * adder and the blue "이모지 추가", then a table of picture, name, adder and
  * date added, newest first, each row's "⋯" opening "편집" (the add window,
  * for its picture and name) and "삭제" (asked in the middle of the window).
@@ -42,7 +42,7 @@ export function EmojiSettingsSection({ session, workspace }: { session: Session;
   const { t, i18n } = useTranslation("workspaceSettingsDialog");
   const [items, setItems] = useState<WorkspaceCustomEmoji[] | null>(null);
   const [cursor, setCursor] = useState<string | null>(null);
-  // The button the add or edit window hangs from, as Notion's (seen 2026-11-01).
+  // The button the add or edit window hangs from.
   const [adding, setAdding] = useState<HTMLElement | null>(null);
   const [editing, setEditing] = useState<{ emoji: WorkspaceCustomEmoji; anchor: HTMLElement } | null>(null);
   const [menuFor, setMenuFor] = useState<WorkspaceCustomEmoji | null>(null);
@@ -141,8 +141,11 @@ export function EmojiSettingsSection({ session, workspace }: { session: Session;
         </div>
       ) : null}
       <hr className={styles.divider} />
+      {/* After an emoji is added or deleted the focus is on nothing, a Space or Enter then doing nothing: the add window
+          gives it back to no button (returnsFocus), and the empty screen, the rows and a row's menu are parts whose
+          removal leaves it on nothing (data-focus-leaves). An edited emoji's window gives it back to its row's "⋯". */}
       {empty ? (
-        <div className={styles.empty}>
+        <div className={styles.empty} data-focus-leaves>
           <SmileyIcon pixels={64} className={styles.emptyMark} aria-hidden="true" />
           <p className={styles.emptyText}>{t("emojiEmpty")}</p>
           {canAdd ? (
@@ -182,7 +185,7 @@ export function EmojiSettingsSection({ session, workspace }: { session: Session;
               <span role="columnheader" aria-hidden="true" />
             </div>
             {shown.map((emoji) => (
-              <div key={emoji.id} className={styles.row} role="row" data-custom-emoji={emoji.id}>
+              <div key={emoji.id} className={styles.row} role="row" data-custom-emoji={emoji.id} data-focus-leaves>
                 <span role="cell" className={styles.picture} aria-hidden="true"><CustomEmojiImage emoji={emoji} /></span>
                 <span role="cell" className={styles.text} {...ownWords()}>{emoji.name}</span>
                 <span role="cell" className={styles.text}>{emoji.creatorName ?? ""}</span>
@@ -210,7 +213,7 @@ export function EmojiSettingsSection({ session, workspace }: { session: Session;
       {error ? <div className={styles.error} role="alert">{error}</div> : null}
       {menuFor ? (
         <SidebarActionMenu button={menuButton} label={t("emojiEditNamed", { name: menuFor.name })} width={180} gap={0} shift={156}
-          close={() => setMenuFor(null)}
+          close={() => setMenuFor(null)} data={{ "data-focus-leaves": "" }}
           rows={[
             { key: "edit", label: t("emojiEdit"), icon: <Pencil size="regular" aria-hidden="true" />,
               run: () => { const anchor = menuButton.current; setMenuFor(null); if (anchor) setEditing({ emoji: menuFor, anchor }); } },
@@ -219,7 +222,7 @@ export function EmojiSettingsSection({ session, workspace }: { session: Session;
           ]} />
       ) : null}
       {adding ? (
-        <CustomEmojiAddDialog anchor={adding} uploadTarget={{ workspaceId: workspace.id }}
+        <CustomEmojiAddDialog anchor={adding} uploadTarget={{ workspaceId: workspace.id }} returnsFocus={false}
           onClose={() => setAdding(null)}
           onAdded={() => { setAdding(null); void load(null); }} />
       ) : null}

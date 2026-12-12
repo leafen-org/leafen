@@ -7,6 +7,7 @@
   "closed": "ફોર્મ બંધ છે",
   "choose": "પસંદ કરો",
   "copyLink": "ફોર્મ લિંક કૉપિ કરો",
+  "embedForm": "આ ફોર્મ એમ્બેડ કરો",
   "copyLinkFailed": "ફોર્મ લિંક કૉપિ કરી શકાઈ નહીં",
   "description": "વર્ણન",
   "duplicateQuestion": "પ્રશ્ન ડુપ્લિકેટ કરો",
@@ -67,7 +68,8 @@
   "questionType": "પ્રશ્નનો પ્રકાર",
   "linkedProperty": "લિંક કરેલી પ્રોપર્ટી જુઓ",
   "shareForm": "ફોર્મ શેર કરો",
-  "noticeWeb": "લિંક ધરાવતી કોઈપણ વ્યક્તિ આ ફોર્મ ભરી શકે છે.",
+  "noticeWeb": "આ ફોર્મ જાહેર છે, તેથી તેની લિંક ધરાવતું કોઈપણ જવાબ આપી શકે છે.",
+  "publicFormCaution": "પાસવર્ડ કે બીજી કોઈ પણ ગુપ્ત રાખવાની વસ્તુ આ ફોર્મમાં ન લખો.",
   "noticeWorkspace": "ફક્ત આ વર્કસ્પેસના સભ્યો જ આ ફોર્મ ભરી શકે છે.",
   "noticeWorkspaceNamed": "આ ફોર્મ ફક્ત {{workspace}} ના સભ્યો માટે ખુલ્લું છે.",
   "noticeClosed": "આ ફોર્મ બંધ છે અને નવા પ્રતિસાદ સ્વીકારતું નથી.",
@@ -118,6 +120,7 @@
   "responseCopy": "મને ઈમેલમાં નકલ મોકલો",
   "responseCopyPhone": "નકલ મોકલો",
   "responseCopySent": "તમારા ઈમેલ પર નકલ મોકલવામાં આવી છે",
+  "responseCopySentTo": "{{address}} પર એક નકલ મોકલવામાં આવી છે.",
   "responseCopyFailed": "નકલ મોકલી શકાઈ નહીં. થોડી વારમાં ફરી પ્રયાસ કરો.",
   "buttonColorDefault": "ડિફૉલ્ટ",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "લાલ"
   },
   "optionName": "વિકલ્પનું નામ",
+  "dragOption": "{{name}} ખસેડવા ખેંચો",
   "removeOption": "વિકલ્પ કાઢી નાખો",
   "optionNameNoComma": "વિકલ્પના નામમાં અલ્પવિરામ હોઈ શકે નહીં.",
   "addOption": "વિકલ્પ ઉમેરો",

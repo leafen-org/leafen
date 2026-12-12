@@ -1,24 +1,20 @@
 // A sheet that isn't an Excel workbook (.xlsx) or a CSV file — Excel 97–2003 (.xls), macro-enabled (.xlsm),
-// binary (.xlsb), OpenDocument (.ods) or Numbers — drawn as Notion's preview and embed draw one: a plain table,
-// not the workbook view of light-sheet.js (seen 2026-11-15 at 1440 dark, twice for .xls and .ods, once for .xlsm
-// and .xlsb). The page that frames this one draws the sheets' tabs in its own head (Notion's sit beside the
-// file's name): this one tells it their names and draws the one it picks (preview.js).
+// binary (.xlsb), OpenDocument (.ods) or Numbers — drawn as a plain table in the preview and an embed alike,
+// not the workbook view of light-sheet.js. The page that frames this one draws the sheets' tabs in its own head,
+// beside the file's name: this one tells it their names and draws the one it picks (preview.js).
 //
 // The table: the sheet's first row is its head, on the bar's ground in the head's grey; under it each row has
 // its number from 1 in a 48px column (12px, the faint grey, tabular figures); a cell is 30px high with a 1px line
 // under it and at its end, its words 12px in from either side, cut with "…", a number's at its end; the cells keep
-// the file's fill; a cell with an error shows "—" at its end in the faint grey (measured twice on 2026-11-15, as the
-// words' 13px Arial in a span 12px in on both sides of the cell, cut with "…"). Words are in the size of the file's
+// the file's fill; a cell with an error shows "—" at its end in the faint grey, as the words' 13px Arial in a
+// span 12px in on both sides of the cell, cut with "…". Words are in the size of the file's
 // default face (10pt → 13px),
-// or, when the file says none (an .ods file), 11px in the head and 16px under it, in a sans face (measured
-// 2026-11-15 twice: .xls and .xlsm 13px, .xlsb 16px, .ods 11px and 16px). In an embed, empty lines fill the room
+// or, when the file says none (an .ods file), 11px in the head and 16px under it, in a sans face (.xls and
+// .xlsm 13px, .xlsb 16px, .ods 11px and 16px). In an embed, empty lines fill the room
 // under the last row. A column is as wide as the file says, in Excel's pixels for that face (columnPixels: .xls
-// and .xlsm 100 and 50, .xlsb 114 and 57, measured twice), or else as its longest words (6px a letter, 12px a wide
-// one, and its 24px of room), from 64px to 108px (.ods, measured twice); the last column takes the rest.
-// Notion's server works the widths out once for each uploaded copy and keeps them: the same .xls (a 10pt default
-// face) uploaded ten times in one tab came back five times 100 and 50 and five times 86 and 43, each copy the same
-// on every reopen (2026-11-15, two tabs ten minutes apart), so nothing on the screen decides it; Leafen keeps
-// Excel's 100 and 50.
+// and .xlsm 100 and 50, .xlsb 114 and 57), or else as its longest words (6px a letter, 12px a wide
+// one, and its 24px of room), from 64px to 108px (.ods); the last column takes the rest.
+// A column keeps Excel's widths (100 and 50 for a 10pt default face) every time.
 import { script } from "./light.js";
 
 const NUMBERS_PX = 48;
@@ -83,7 +79,7 @@ function wordsOf(cell) {
 }
 
 // A column w wide in the file is trunc((256w + trunc(128/d)) / 256 · d) pixels for d the face's widest digit, as
-// Excel and Notion's preview count it (light-sheet.js's columnPixels).
+// Excel counts it (light-sheet.js's columnPixels).
 function columnPx(ws, rows, c, digit) {
   const column = ws["!cols"]?.[c];
   if (column?.hidden) return 0;
@@ -129,7 +125,7 @@ function drawSheet(XLSX, ws, root, digit) {
   };
   let drawn = 0;
   // In a page's embed (preview.js embed) empty lines follow the last row as many as fit whole in the view, so a
-  // short sheet doesn't scroll; the preview window draws none under it (Notion's, 2026-11-15).
+  // short sheet doesn't scroll; the preview window draws none under it.
   const embedded = document.documentElement.classList.contains("embed");
   // The sheet's rows as far as the view reaches and a batch past it.
   const fill = () => {

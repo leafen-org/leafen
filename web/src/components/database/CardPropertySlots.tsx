@@ -34,8 +34,7 @@ export const typed = (page: Page, environment: PropertyCellEnvironment): Selecti
 /** A card whose name is being typed — one being made, or one whose pencil
  * was pressed — shows under its name every property the cards show: its
  * value, or an empty one's icon, name and "추가", whose press opens its editor
- * there — a status its group's, a box its name, a rollup what it shows
- * (Notion's board and gallery, seen 2026-11-06). */
+ * there — a status its group's, a box its name, a rollup what it shows. */
 export function CardPropertySlots({ cardProps, context, page, rowId, environment, group, holdRef, ensureRow, onClosed, className, ...rest }: {
   cardProps: readonly DbProperty[]; context: PropertyValueReadContext;
   /** Its row, once made. */
@@ -89,7 +88,7 @@ export function CardPropertySlots({ cardProps, context, page, rowId, environment
             {content}
           </span>
         );
-        if (!empty && page) return slot(<PropValue context={context} row={page} prop={property} interactive={false} linksOpen checkboxName />);
+        if (!empty && page) return slot(<PropValue context={context} row={page} prop={property} interactive={false} linksOpen checkboxName presentation="card" />);
         if (!page && group?.propertyId === property.id) return slot(group.value);
         if (property.type === "checkbox") return slot(page
           ? <PropValue context={context} row={page} prop={property} interactive={false} linksOpen checkboxName />
@@ -98,9 +97,9 @@ export function CardPropertySlots({ cardProps, context, page, rowId, environment
       })}
       </PersonValueLookArea>
     </div>
-    {/* Its own picker over the slot, or a field there for what is typed (Notion's, seen 2026-11-06). */}
+    {/* Its own picker over the slot, or a field there for what is typed. */}
     {editing && editingProperty && page && environment && typeof document !== "undefined" ? createPortal(
-      // Its corner 1px left of the slot's and 1.5px over it (Notion's, seen 2026-11-06: 387,338 on a slot at 388,339.4).
+      // Its corner 1px left of the slot's and 1.5px over it.
       <SelectedRowsPropertyEditor own at={{ x: editing.anchor.left - 1, y: editing.anchor.top - 1.5 }}
         size={{ width: editing.anchor.right - editing.anchor.left, height: editing.anchor.bottom - editing.anchor.top }}
         environment={environment} page={page} property={graphPropertyOf(editingProperty)} onValue={typed(page, environment)} onClose={close} />,

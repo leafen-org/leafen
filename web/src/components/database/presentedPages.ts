@@ -8,9 +8,7 @@ import { galleryPresentationPage, type GalleryPagePresentation } from "./gallery
  * A card view's rows as pages by ID — a board's, a list's, a gallery's, a
  * calendar's, a timeline's — made for each list of rows once, and for a
  * list with rows changed in place again for those rows alone
- * (lib/rowsReplaced.ts), each other row keeping its page (2026-11-11: each
- * edit that arrived on a view of 100,000 rows presented every row anew, and
- * a list view each time it drew).
+ * (lib/rowsReplaced.ts), each other row keeping its page.
  */
 
 /** The rows by ID, kept for each list of rows and following it (lib/keptLookup.ts). */
@@ -72,10 +70,8 @@ type PagesKept = WeakMap<readonly GraphRow[], Kept>;
 // Each kind of view keeps the pages it makes apart (its `presenting`): the
 // views of one database on a page read the same rows, and a board, a list
 // and a calendar each make their pages their own way; kept as one, each made
-// every row's page again over the others', and every card of each drew
-// again for a row made in the table beside them (2026-11-27: a table's
-// "+ 새 페이지" with its board, list, gallery, calendar and timeline on the
-// page drew some 6,900 parts for 50 rows, 290 ms on a NAS and CPU ×2).
+// every row's page again over the others', and every card of each drew again
+// for a row made in the table beside them.
 const pagesKept = new WeakMap<PagePresenting, PagesKept>(), rowPagesKept: PagesKept = new WeakMap();
 function pagesKeptFor(presenting: PagePresenting) {
   let store = pagesKept.get(presenting);
@@ -90,10 +86,9 @@ const someKeys = <Value extends object>(record: Value | undefined) => {
 };
 
 // The pages of rows taken out of the list and put in it (a row made, a copy,
-// rows to the trash and back): those put in made, each between the places
-// of the pages around it (madeBetween), the others kept, so a list drawn
-// again draws the rows put in alone (2026-11-14: every row of a list was
-// made again for the one made, and every row after a copy for its place).
+// rows to the trash and back): those put in made, each between the places of
+// the pages around it (madeBetween), the others kept, so a list drawn again
+// draws the rows put in alone.
 function splicedPages(spliced: { value: Kept; removed: readonly number[]; added: readonly number[] }, source: readonly GraphRow[],
   pageOf: (row: GraphRow, position: number) => Page) {
   const moved = spliceItems<Page | null>(spliced.value.pages, spliced.removed, spliced.added.map((index) => [index, null] as const));

@@ -14,9 +14,9 @@ import (
 // were all written in the one write with its row, and a settle's first page
 // was always written whole — a long page held the one write connection while
 // people's typing waited). The last write then holds the page's row, its
-// chunks' order and the check that it didn't change since it was read; were
-// it changed, the next turn makes the chunks what it is then, each chunk
-// known by what it holds.
+// chunks' order and the check whether it changed since it was read; were it
+// changed, it is written as read all the same and the next turn makes the
+// chunks what it is then, each chunk known by what it holds.
 
 // prepareSearchPageChunks writes what changed of a page's chunks in writes
 // of about workspaceSearchSettleBudget, waiting for people's edits before

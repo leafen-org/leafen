@@ -1,6 +1,6 @@
-/* "적용할 페이지 위치"'s rows, as Notion's (seen 2026-10-24 at 375px): 64px,
-   the name 16px in (a view's after its mark), its line under it, the
-   chosen one's dark tick by the name. */
+/* "적용할 페이지 위치"'s rows (at 375px): 64px, the name 16px in (a view's
+   after its mark), its line under it, the chosen one's dark tick by the
+   name. */
 .group button[data-described] {
   min-height: 64px;
   padding-inline-start: calc(16px + var(--phone-safe-start, 0px));
@@ -18,7 +18,7 @@
   margin-top: 2px;
 }
 
-.group button[data-described] > span:last-child > svg {
+.group button[data-described] > span[data-phone-sheet-part="value"] > svg {
   margin-top: 10px;
   color: var(--text-default);
 }

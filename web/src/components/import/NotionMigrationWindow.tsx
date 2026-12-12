@@ -11,8 +11,8 @@ import type { NotionImportArrival, NotionImportController } from "./useNotionImp
 import importStyles from "./ImportDialog.module.css";
 import styles from "./NotionMigrationWindow.module.css";
 
-// "Notion에서 옮기기": a window like Notion's
-// Confluence migration window, where the person connects Notion, picks the
+// "Notion에서 옮기기": a window
+// where the person connects Notion, picks the
 // root and imports it. Someone who wants to change the structure on the way
 // tells their connected agent, which has the migration tools.
 
@@ -48,7 +48,7 @@ export function NotionMigrationWindow({ arrival = "", controller, onClose, sessi
   });
   // The window opens on what is first to fill — the connection's token, a
   // field to type in — as a window asking for words does; the close button
-  // only when the window has nothing to fill yet (2026-11-09).
+  // only when the window has nothing to fill yet.
   useEffect(() => {
     return focusOpenedField(() => dialogRef.current?.querySelector<HTMLElement>("input:not([type=hidden]):not(:disabled), textarea:not(:disabled)")
       ?? closeRef.current);

@@ -23,7 +23,7 @@ export function useMentionedIds(selector: string, read: (element: HTMLElement) =
 
 /**
  * A mentioned page's image or custom emoji icon, once its address is known:
- * 16px in the mark's 20, rounded 1, as Notion's (measured 2026-11-01) — or a
+ * 16px in the mark's 20, rounded 1 — or a
  * mentioned database's, `selector` its mentions' slot.
  */
 export function MentionImageIconRule({ page, selector = mentionSelector(page.id) }: { page: MentionIconPage; selector?: string }) {

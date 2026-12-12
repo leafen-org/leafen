@@ -10,6 +10,8 @@ import { refreshRuntimeConfig } from "@/lib/runtimeConfigService";
 import { announceAccountPreferencesChanged } from "@/lib/accountPreferencesEvents";
 import { announcePageSharingChanged } from "@/lib/pageSharingEvents";
 import { announcePeopleChange } from "@/lib/peopleProfiles";
+import { announceMcpConnectionsChanged } from "@/lib/mcpTokens";
+import { announceAppsChanged } from "@/lib/appsChangedEvents";
 import { afterOwnWrites } from "@/lib/ownWritesInFlight";
 import { followListToken, listToken, unfollowListToken } from "@/lib/workspaceListToken";
 import { serverWebSocketUrl } from "@/lib/serverOrigin";
@@ -26,10 +28,26 @@ const WORKSPACE_CHANGE_CHECK_MS = 10_000;
 // The server's settings changed elsewhere: an administrator's open settings
 // read again, and so do the server's public settings every screen draws from
 // (subscribeRuntimeConfig) — the sidebar's outside address card goes once an
-// agent turned the address on, not at the next reload (2026-12-02).
+// agent turned the address on, not at the next reload.
 function serverSettingsChanged(missed = false) {
   announceServerSettingsChanged(missed);
   void refreshRuntimeConfig().catch(() => undefined);
+}
+// What the open screens follow by the socket and otherwise read only as they
+// open: one change made while no socket listened — before the first opened,
+// while the screen was hidden, while one was closed — is said to each as one,
+// and each reads again what it shows: an administrator's open settings and
+// the server's public ones, an open share window, the person's own language
+// and display preferences (lib/accountPreferencesEvents.ts), their MCP
+// connections and their apps (2026-12-12: what changed between the screen's
+// first reads and its first socket stayed unseen until the screen was hidden
+// and shown again — an app removed and installed again, among them).
+function announceChangesMissed() {
+  serverSettingsChanged(true);
+  announcePageSharingChanged();
+  announceAccountPreferencesChanged();
+  announceMcpConnectionsChanged();
+  announceAppsChanged();
 }
 // A closed socket is opened again after a pause twice as long each time, up
 // to half a minute, so a server going away isn't asked without end; one that
@@ -38,13 +56,12 @@ const SOCKET_RETRY_FIRST_MS = 1_000;
 const SOCKET_RETRY_MAX_MS = 30_000;
 
 /**
- * The page list follows the changes other people and other sessions make,
- * as Notion's sidebar does: while the app is in view, and whenever it comes
+ * The page list follows the changes other people and other sessions make: while the app is in view, and whenever it comes
  * back into view, it asks whether the workspace changed since its list was
  * read, and reads the list again when it did or is no longer open to them.
  * A member's screen in view keeps a socket open to the server, which says
  * when another person's page change or sharing change came, read then within
- * about a second (Notion's: 0.6 to 1 second, seen 2026-10-15); meanwhile the
+ * about a second; meanwhile the
  * ten-second check rests. The socket also says when a notice came for the
  * person, whose inbox then reads it at once, whatever page is open, when the
  * workspace's People changed, which an open People list then reads again,
@@ -52,11 +69,15 @@ const SOCKET_RETRY_MAX_MS = 30_000;
  * agent, which the sidebar then reads again (sidebar/useSidebarLayout.ts),
  * as it does when the screen comes back into view, and when a workspace of
  * theirs was renamed or given another icon, whose name the sidebar head and
- * workspace menu then show, as Notion's do within seconds, when the server's
+ * workspace menu then show, when the server's
  * settings changed elsewhere, which an administrator's open settings then
- * read again (lib/serverSettingsEvents.ts), when the person's own language
+ * read again (lib/serverSettingsEvents.ts), when the server's apps or who may
+ * use them changed, which the open app lists and app places then read again
+ * (lib/appsChangedEvents.ts), when the person's own language
  * or display preferences changed elsewhere, which their screen then takes
- * (lib/accountPreferencesEvents.ts), when a page's sharing there
+ * (lib/accountPreferencesEvents.ts), when their MCP connections' settings
+ * changed elsewhere — by their agent, say — which an open token page then
+ * reads again (lib/mcpTokens.ts), when a page's sharing there
  * changed elsewhere, which an open share window then reads again and the
  * check asks whether the person's own access moved with it
  * (lib/pageSharingEvents.ts), and when a page
@@ -67,7 +88,7 @@ const SOCKET_RETRY_MAX_MS = 30_000;
  * back, within about a second (workspace_change_socket.go), the rest as its
  * ten-second check would. It is a socket rather than a waiting request
  * because a browser keeps six requests to a plain-HTTP server, which six
- * tabs' waits used up (measured 2026-10-30). An open page whose connection the server closed
+ * tabs' waits used up. An open page whose connection the server closed
  * asks at once: a lowered or removed access shows within about a second.
  * The check says which page changes the list holds, and takes the pages
  * changed since in place of the whole list read again, when they say what
@@ -101,8 +122,6 @@ export function useWorkspaceChangeFollow(
     // it: the pages made since the newest one listed are read at once, one
     // read at a time, again after it for what was said meanwhile
     // (useAuthenticatedBootstrap.ts readNewPages); the whole read follows
-    // (2026-11-14: on a NAS a 47,000-page workspace's other screen showed a
-    // new page 17–25 s later, Notion's within a second).
     let readingNew = false;
     let readNewAgain = false;
     const readNew = async () => {
@@ -126,21 +145,19 @@ export function useWorkspaceChangeFollow(
     // What the socket would have said while none listened — since the list
     // shown was read (a 47,000-page list's first part, seconds before it is
     // shown), while the screen was hidden, or while a socket was closed — is
-    // asked once: what changed, People, the sidebar layout and the workspaces;
-    // and, after a socket that listened, the pages the sidebar draws, read
-    // again (as the first opens, they are being read anyway).
+    // asked once, the first socket's opening as any other's: what changed,
+    // People, the sidebar layout, the workspaces and what the open screens
+    // follow (announceChangesMissed); and, after a socket that listened, the
+    // pages the sidebar draws, read again — as the first opens they are being
+    // read anyway, and it is told which they are (tellDrawn).
     let listenedBefore = false;
     const askMissed = () => {
       void check();
       announcePeopleChange(workspaceId);
       readSidebarLayoutAgain(session, workspaceId);
       readWorkspaces();
-      // An administrator's open settings too (lib/serverSettingsEvents.ts), an open share window, and the
-      // person's own language and display preferences (lib/accountPreferencesEvents.ts).
-      if (listenedBefore) {
-        announceGraphsChanged(graphsDrawnBeside()); serverSettingsChanged(true); announcePageSharingChanged();
-        announceAccountPreferencesChanged();
-      }
+      announceChangesMissed();
+      if (listenedBefore) announceGraphsChanged(graphsDrawnBeside());
       listenedBefore = true;
     };
     // A workspace renamed or given another icon by its owner shows in the
@@ -228,14 +245,18 @@ export function useWorkspaceChangeFollow(
       };
       opened.onmessage = (message) => {
         let said: { changed?: boolean; notified?: boolean; layout?: number; people?: boolean; workspaces?: boolean; server?: boolean;
-          account?: boolean; sharing?: boolean; graphs?: unknown } = {};
+          apps?: boolean; account?: boolean; connections?: boolean; sharing?: boolean; graphs?: unknown } = {};
         try { said = JSON.parse(String(message.data)); } catch { return; }
         if (Array.isArray(said.graphs)) announceGraphsChanged(said.graphs);
         if (said.notified) announceNoticeArrival(workspaceId);
         if (said.people) announcePeopleChange(workspaceId);
         if (said.workspaces) readWorkspaces();
         if (said.server) serverSettingsChanged();
+        // An app given, taken back, installed or removed elsewhere: the open app lists and app places read again.
+        if (said.apps) announceAppsChanged();
         if (said.account) announceAccountPreferencesChanged();
+        // An MCP token's settings changed elsewhere: its open page reads them (DeveloperMcpTokenPage.tsx).
+        if (said.connections) announceMcpConnectionsChanged();
         if (said.sharing) announcePageSharingChanged();
         if (typeof said.layout === "number") readSidebarLayoutAgain(session, workspaceId, said.layout);
         if (said.changed || said.sharing) void check();

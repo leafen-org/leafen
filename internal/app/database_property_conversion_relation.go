@@ -9,8 +9,8 @@ import (
 // relation made text writes its pages as mentions.
 
 // RelationFrom gives a cell made a relation the rows of the related data
-// source its value names, as Notion's (seen 2026-11-07: a relation made text
-// and made a relation again took its pages back): the rows its page mentions
+// source its value names (a relation made text and made a relation again
+// takes its pages back): the rows its page mentions
 // point at, then the rows whose titles its comma-separated words are. What
 // names no such row is not kept, so no cell is left holding what a relation
 // can't read.

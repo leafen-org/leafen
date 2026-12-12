@@ -11,7 +11,7 @@ import (
 // person lost the authenticator and its recovery codes — the last way back
 // for someone an organization asks for 2-step verification. It is the
 // server's command's `leafen account reset-password --turn-off-two-step`, on
-// the server's screen (Settings › Server › Users, the account's row) and
+// the server's screen (Server admin › Users, the account's row) and
 // through the API an agent calls: the account's authenticator, recovery
 // codes and open 2-step sign-ins go (turnOffAccountTwoStep), the account's
 // audit log keeps who did it, and its person is told by mail. An agent's

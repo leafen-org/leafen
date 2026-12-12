@@ -1,7 +1,6 @@
 /* A person's group window — "+ 신규 그룹"'s and a person group chip's — is a
-   menu's frame, rounded 10 (Notion's, seen 2026-11-28 in Chrome at 1054,
-   dpr 2: a chip's in two tabs, "+ 신규 그룹"'s in one): the people picker's
-   own radius, whichever sheet is read first. */
+   menu's frame, rounded 10: the people picker's own radius, whichever
+   sheet is read first. */
 .groupPeopleMenu {
   --picker-radius: 10px;
 }

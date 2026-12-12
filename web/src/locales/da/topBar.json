@@ -8,6 +8,7 @@
   "comment": "Kommentar",
   "copiedPageLink": "Du har kopieret et sidelink til udklipsholderen",
   "copyLink": "Kopiér link",
+  "shareLink": "Del link",
   "copyInviteLink": "Kopiér invitationslink",
   "expired": "Udløbet",
   "fullAccess": "Fuld adgang",
@@ -115,12 +116,8 @@
     "settings": "Indstillinger for websted"
   },
   "siteReach": {
-    "loopback": "Kun computeren, som Leafen kører på, åbner denne server, så ingen andre kan se den endnu.",
-    "home": "Kun dets eget netværk åbner denne server, så ingen uden for det kan se den endnu."
-  },
-  "webLinkBanner": {
-    "text": "Delt på nettet: Alle, der har linket, kan se denne side.",
-    "editorsTip": "Navne på redaktører kan være synlige for alle, der kan se denne side."
+    "loopback": "Åbnes kun på denne computer; ingen andre kan se det endnu.",
+    "home": "Åbnes kun på dette netværk; ingen udefra kan se det endnu."
   },
   "requestEdit": "Anmod om redigeringsadgang",
   "editRequested": "Anmodet om redigeringsadgang",
@@ -200,6 +197,7 @@
   "restoreOptions": "Se muligheder for at gendanne tilladelser",
   "viewDefaults": "Se standardtilladelser",
   "restoreSettings": "Gendan indstillinger",
+  "restoreShort": "Gendan",
   "relinkTitle": "Vil du linke indstillingerne for deling igen?",
   "relinkDetail": "Disse indstillinger går tilbage til det, <page>{{title}}</page> har",
   "relinkMore_one": "og {{count}} mere",
@@ -363,7 +361,8 @@
     "allow": "Giv læseadgang",
     "ok": "OK",
     "allowed": "Alle, du har inviteret, kan nu læse de linkede elementer.",
-    "refused": "Nogle elementer kunne ikke åbnes for dem."
+    "refused": "Nogle elementer kunne ikke åbnes for dem.",
+    "unread": "Kunne ikke kontrollere, om alle, du har inviteret, kan åbne de linkede elementer. Siden er allerede delt."
   },
   "shareOffline": {
     "title": "Ingen forbindelse til serveren",

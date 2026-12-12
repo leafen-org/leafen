@@ -3,14 +3,13 @@ package app
 import "unicode"
 
 // A highlight shows a long line's middle, 179 characters and the rest of a
-// word they cut, as Notion's do (seen 2026-11-11 on lines of 162 to 562
-// characters, a keyword placed from their start to their end): of 262
+// word they cut: of 262
 // characters with the keyword at 50, 200 or 250, the same 178 from the 40th,
 // whatever the keyword's place as long as it stands in that middle. A
 // keyword before the middle starts the highlight ("talquiren e001 …
 // e034..."), and one past it ends it, from the first word starting at most
 // 199 characters before it ("...p012 … p050 parvolin", the line's " q001 …
-// end" left out; 2026-11-14: "...sit amet lorem … sit amet korvan", 198
+// end" left out; "...sit amet lorem … sit amet korvan", 198
 // before). A line of 179 characters or fewer shows whole.
 const (
 	workspaceSearchHighlightRunes = 179

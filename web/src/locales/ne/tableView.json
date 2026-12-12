@@ -10,6 +10,8 @@
   "editProperty": "प्रोपर्टी सम्पादन गर्नुहोस्",
   "verified": "प्रमाणित",
   "verifiedUntil": "{{date}} सम्म",
+  "verifiedForTip": "<name>{{name}}</name> द्वारा {{start}} देखि {{end}} ({{time}}) सम्म प्रमाणित",
+  "verifiedOnTip": "<name>{{name}}</name> द्वारा {{date}} मा प्रमाणित",
   "verificationFilterVerified": "प्रमाणित",
   "verificationFilterExpired": "म्याद सकिएको",
   "verificationFilterEmpty": "खाली",

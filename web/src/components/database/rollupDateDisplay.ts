@@ -2,12 +2,12 @@ import { i18next } from "@/i18n";
 import { formatDate } from "./dateUtils";
 import { lineWithClosedMentions } from "@/lib/closedMentions";
 
-// How a date rollup reads, as Notion shows it (seen 2026-10-04): the
-// earliest and the latest as a date with its year ("2026년 10월 1일"), times
-// left out; a range as the time between its ends — minutes under an hour,
-// hours under a day, days under 30, then months of 30 days under a year and
-// years of 365, those two to one decimal ("2.5개월", "1.7년"). The values stay
-// dates, for sorting, filters and the API.
+// How a date rollup reads: the earliest and the latest as a date with its
+// year ("2026년 10월 1일"), times left out; a range as the time between its
+// ends — minutes under an hour, hours under a day, days under 30, then
+// months of 30 days under a year and years of 365, those two to one decimal
+// ("2.5개월", "1.7년"). The values stay dates, for sorting, filters and the
+// API.
 
 const MINUTE = 60_000;
 
@@ -27,10 +27,10 @@ export function rollupDurationText(milliseconds: number): string {
 }
 
 /**
- * A rollup's text as its cell shows it: a date function's date or range read
- * as Notion reads it, anything else as it is, a mention its reader may not
- * open as the mention says itself (closedMentions.ts). The text is the
- * server's or the app's own: a date, or a range's two ends joined by " → ".
+ * A rollup's text as its cell shows it: a date function's date or range
+ * read, anything else as it is, a mention its reader may not open as the
+ * mention says itself (closedMentions.ts). The text is the server's or the
+ * app's own: a date, or a range's two ends joined by " → ".
  */
 export function rollupShownText(rollupFunction: unknown, text: string): string {
   if (!text) return text;

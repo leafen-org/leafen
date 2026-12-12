@@ -141,7 +141,7 @@ func mcpServiceClientNeedText(err error, language string) string {
 		host = parsed.Host
 	}
 	instead := "connect from Leafen opened at a public address, once a Leafen administrator turns one on in " +
-		mcpScreen(language, "settings", "server", "serverRemoteAccess") + "."
+		mcpScreen(language, "serverAdmin", "serverRemoteAccess") + "."
 	if unreachable.public != "" {
 		instead = "connect from Leafen opened at its public address, " + unreachable.public + "."
 	}

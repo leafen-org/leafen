@@ -10,13 +10,12 @@ import chipStyles from "./SettingsFilterChip.module.css";
 import { SettingsChipIcon } from "./SettingsFilterChip";
 import styles from "./WorkspaceGroups.module.css";
 
-/** Who manages a group, as Notion's group list tells its groups apart. */
+/** Who manages a group. */
 export type WorkspaceGroupType = "user_managed" | "admin_managed";
 export const workspaceGroupTypes: readonly WorkspaceGroupType[] = ["user_managed", "admin_managed"];
 
 /**
- * "그룹 유형 ⌄" over the group list, as Notion's (seen 2026-11-11, and its
- * code): a 320px card under it, "그룹 유형" with "모두 선택" across its head,
+ * "그룹 유형 ⌄" over the group list: a 320px card under it, "그룹 유형" with "모두 선택" across its head,
  * a box for 사용자 관리 and 관리자 관리, and "지우기" and a blue "적용" at its
  * foot. The boxes ticked apply as "적용" is pressed; none ticked shows every
  * group. The chip is blue while it filters. On a touch screen the card is

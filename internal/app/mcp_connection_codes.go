@@ -208,6 +208,13 @@ func exchangeMCPConnectionCode(event *core.RequestEvent) error {
 		if err != nil {
 			return err
 		}
+		// Not while its person's organization's login rule holds them; the
+		// code waits, within its ten minutes, for them to do what it asks.
+		if held, err := credentialHeldBySignInRule(txApp, stored.OwnerID); err != nil {
+			return err
+		} else if held {
+			return errSignInRuleStepsOwed
+		}
 		// The agent names itself as it trades the code, so agents connected
 		// this way are told apart (2026-10-16: each was "에이전트"); without a
 		// name, the one the code was made with, which says when.
@@ -274,6 +281,10 @@ func exchangeMCPConnectionCode(event *core.RequestEvent) error {
 	})
 	if errors.Is(err, errMCPConnectionCodeInvalid) {
 		return apiError(event, http.StatusBadRequest, errorCodeMCPConnectionCodeInvalid, "This connection code is wrong, used or expired.")
+	}
+	if errors.Is(err, errSignInRuleStepsOwed) {
+		return apiError(event, http.StatusForbidden, errorCodeAccountFirstStepsRequired,
+			"This connection code waits: "+signInRuleKeyRefusal+" Trade it again then, within its ten minutes, or have them make a new one.")
 	}
 	if err != nil {
 		return mcpManualCompletionError(event, err)

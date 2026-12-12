@@ -1,8 +1,8 @@
 import { chartTextWidth } from "./ChartLegend";
 
-// A category axis's names as Notion's chart (Highcharts) sets them (seen 2026-11-12): a 12px
-// name's line is 15 high, its box 14 (a date's, drawn as a page element, 15); names 8 from the
-// plot, turned a quarter back when their room is under 80 and the longest does not fit it.
+// A category axis's names (Highcharts) sets them: a 12px name's line is 15 high, its box 14 (a
+// date's, drawn as a page element, 15); names 8 from the plot, turned a quarter back when
+// their room is under 80 and the longest does not fit it.
 const LINE = 15;
 const DISTANCE = 8;
 const TURN_BELOW = 80;
@@ -29,12 +29,11 @@ function longestStart(chars: readonly string[], fits: (text: string) => boolean)
 }
 
 /**
- * A name kept to a width as Notion's chart keeps it (seen 2026-11-12): an
- * SVG name whole when it is no wider than the width less 12, else its
- * longest start within that and "…" — whole after all when that start lacks
- * only its last letter ("No 이름" in 42), nothing when not even its first
- * fits; a date's name, a page element, whole when it fits, else its longest
- * start that fits with "…" after it.
+ * A name kept to a width: an SVG name whole when it is no wider than the
+ * width less 12, else its longest start within that and "…" — whole after
+ * all when that start lacks only its last letter ("No 이름" in 42), nothing
+ * when not even its first fits; a date's name, a page element, whole when
+ * it fits, else its longest start that fits with "…" after it.
  */
 export function chartNameWithin(text: string, width: number, date = false) {
   const letters = Array.from(text);
@@ -67,14 +66,14 @@ export type ChartCategoryNames = {
 };
 
 /**
- * The names under a column or line chart's groups, as Notion's chart sets
- * them (seen 2026-11-12): with 80 or more for each group every name shows,
- * one wider than its room less 10 narrowed to it; with less, every step-th
- * name shows, a step that leaves 21.2 for each, and when the longest shown
- * does not fit its room less 10 they all turn a quarter back, ending 8 under
- * the plot below their group — narrowed to a third of the chart's height
- * when the longest is over half of it, a name running past the chart's left
- * 10 narrowed to end there — and the plot gives them the room they take.
+ * The names under a column or line chart's groups: with 80 or more for each
+ * group every name shows, one wider than its room less 10 narrowed to it;
+ * with less, every step-th name shows, a step that leaves 21.2 for each, and
+ * when the longest shown does not fit its room less 10 they all turn a
+ * quarter back, ending 8 under the plot below their group — narrowed to a
+ * third of the chart's height when the longest is over half of it, a name
+ * running past the chart's left 10 narrowed to end there — and the plot
+ * gives them the room they take.
  */
 export function chartCategoryNames(labels: readonly string[], { slot, length, height, center, date }: {
   /** Each group's room along the axis. */
@@ -117,13 +116,12 @@ export function chartCategoryNames(labels: readonly string[], { slot, length, he
 export const CHART_TURNED_BASELINE = DISTANCE + TURNED_SHIFT.y;
 
 /**
- * Every how many groups a bar chart's side names them, as Notion's (seen
- * 2026-11-12): every one while a group has 11.25 down the side, else every
- * step-th, from the first.
+ * Every how many groups a bar chart's side names them: every one while a
+ * group has 11.25 down the side, else every step-th, from the first.
  */
 export function chartSideNameStep(rowHeight: number, count: number) {
   return nameStep(0.75 * LINE, rowHeight, count);
 }
 
-/** A bar chart's side names are 250 at the most (Notion's, seen 2026-11-12). */
+/** A bar chart's side names are 250 at the most. */
 export const CHART_SIDE_NAME_WIDTH = 250;

@@ -3,7 +3,7 @@ import { restoreDatabaseRowPage } from "@/databaseRowPageApi";
 import { restoreDeletedDatabase } from "@/lib/deletedDatabases";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { newId } from "@/lib/ids";
-import { isLegalHoldPermanentDeleteError } from "@/lib/nativeTrashLifecycle";
+import { isLegalHoldPermanentDeleteError, sendUntilAnswered } from "@/lib/nativeTrashLifecycle";
 import { pageMetadataBaseline, sendKeptPageMetadata } from "@/lib/nativePageMetadata";
 import { useProductToast } from "@/lib/productToast";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
@@ -22,7 +22,7 @@ function formatDay(at: number) {
 
 /**
  * 보안 › 데이터 보존's list of the pages deleted for good that wait their 30
- * days (as Notion keeps a deleted page) — with the database items, templates
+ * days — with the database items, templates
  * and databases deleted so: only the workspace's owner sees them, and brings
  * one back or deletes it at once.
  */
@@ -99,7 +99,10 @@ export function WorkspaceDeletedPages(props: { session: Session; workspaceId: st
     if (!confirmed) return;
     setBusy(true);
     try {
-      await api.purgeDeletedPage(session, workspaceId, page.pageId, { requestId: newId() });
+      // One whose answer the connection lost is sent again once the server
+      // answers; found gone then, it went with the first (sendUntilAnswered).
+      const input = { requestId: newId() };
+      await sendUntilAnswered(() => api.purgeDeletedPage(session, workspaceId, page.pageId, input));
       leave(page.pageId);
       notify(t("deletedPagesPurged"), "success");
     } catch (error) {

@@ -8,9 +8,7 @@ import { useMembershipRequestSend } from "./membershipRequestSend";
 import styles from "./WorkspaceMembershipRequestSheet.module.css";
 
 /**
- * A guest's request to become a member on a phone, as Notion's Android app
- * asks it from its guest band (seen 2026-12-02 on the Galaxy A90 at 411,
- * twice): a short white sheet at the screen's foot over the dark shade, with
+ * A guest's request to become a member on a phone: a short white sheet at the screen's foot over the dark shade, with
  * no grip or head, holding the workspace's name over a field for the reason,
  * the blue send and a lined "취소" under it — none of the computer window's
  * picture or lines. The request and the state it keeps are the window's

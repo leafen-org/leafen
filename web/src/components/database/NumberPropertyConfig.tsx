@@ -5,7 +5,7 @@ import { storePersonValue } from "@/lib/browserStorage";
 import type { DbProperty, PropertyConfig } from "@/lib/types";
 import { NativeChoiceGrid } from "@/lib/nativeChoiceGrid";
 import { asciiDigitsText } from "@/lib/typedDigits";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import { PhonePropertySection, usePhonePropertySettings } from "./PhonePropertySettings";
 import phoneStyles from "./PhonePropertySettings.module.css";
 import {
@@ -26,16 +26,15 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 const KINDS: readonly NumberDisplayKind[] = ["number", "bar", "ring"];
 
 /**
- * A number property's settings, as Notion's "속성 편집" (seen 2026-09-30): its
- * format and decimal places, then how its values show — a number, a bar or a
- * ring, on three preview cards — and for a bar or a ring its color, the value
- * a full one stands for ("나누기", 100) and whether the number shows beside
- * it. They belong to the property, so every view showing it follows them.
+ * A number property's settings, its "속성 편집": its format and decimal
+ * places, then how its values show — a number, a bar or a ring, on three
+ * preview cards — and for a bar or a ring its color, the value a full one
+ * stands for ("나누기", 100) and whether the number shows beside it. They
+ * belong to the property, so every view showing it follows them.
  * The format list has a search, names each currency with its code, "원
- * (KRW)", and marks none, showing the name alone once chosen (seen
- * 2026-10-01). In a phone's "속성 편집" its format and places are rows of
- * the type's group and "표시 옵션" a section under it, as Notion's there
- * (seen 2026-11-11).
+ * (KRW)", and marks none, showing the name alone once chosen. In a phone's
+ * "속성 편집" its format and places are rows of the type's group and "표시
+ * 옵션" a section under it.
  */
 export function NumberPropertyConfig({ prop, onConfig, shows = "all", viewsNote = true }: {
   prop: DbProperty;
@@ -76,7 +75,7 @@ export function NumberPropertyConfig({ prop, onConfig, shows = "all", viewsNote 
           <span className={styles.preview} aria-hidden="true">
             {kind === "number" && <span className={styles.previewNumber}>42</span>}
             {kind === "bar" && <span className={styles.previewBar}><span /></span>}
-            {/* Its ring 20 across, the cells' 21, filling from the top (Notion's settings, seen 2026-12-06 at 1440 dpr 2: a view's and a layout card's). */}
+            {/* Its ring 20 across, the cells' 21, filling from the top. */}
             {kind === "ring" && (
               <svg width={20} height={20} viewBox="0 0 14 14">
                 <path className={styles.previewTrack} d="M 7 0 A 7 7 0 1 1 7 14 A 7 7 0 1 1 7 0 M 7 2 A 5 5 0 1 0 7 12 A 5 5 0 1 0 7 2 Z" />
@@ -93,11 +92,11 @@ export function NumberPropertyConfig({ prop, onConfig, shows = "all", viewsNote 
   const displayOptions = (
     <>
       {/* In a box under the cards, a view's washed grey and a page layout's card settings lined as a card (the
-          one that leaves out the note), as Notion's (NumberPropertyConfig.module.css .options). */}
+          one that leaves out the note) (NumberPropertyConfig.module.css .options). */}
       {display.kind !== "number" && (
         <div className={styles.options} data-number-options={viewsNote ? "view" : "layout"} data-phone={phone || undefined}>
           <div>
-            <NotionSelect
+            <MenuSelect
               ariaLabel={t("numberColor")} settingLabel={t("numberColor")} settingCaret="down" settingMenuWidth={150}
               value={display.color}
               options={NUMBER_DISPLAY_COLORS.map((name) => ({
@@ -137,7 +136,7 @@ export function NumberPropertyConfig({ prop, onConfig, shows = "all", viewsNote 
     <>
       {formatRows && <>
       <div>
-        <NotionSelect
+        <MenuSelect
           ariaLabel={t("numberFormat")} settingLabel={t("numberFormat")} settingMenuWidth={192}
           value={display.format}
           options={numberFormatsLastCurrencyFirst().map((format) => {
@@ -158,7 +157,7 @@ export function NumberPropertyConfig({ prop, onConfig, shows = "all", viewsNote 
         />
       </div>
       {shows === "all" && <div>
-        <NotionSelect
+        <MenuSelect
           ariaLabel={t("decimalPlaces")} settingLabel={t("decimalPlaces")}
           value={display.decimals === undefined ? "" : String(display.decimals)}
           options={[

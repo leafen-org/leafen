@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
+import { ListNotice } from "@/components/settings/SettingsRowNotice";
 import { displayDateTime } from "@/lib/displayDate";
+import { userFailureText } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
 import styles from "./AdministratorSettingsPage.module.css";
 import own from "./AdministratorServerBuild.module.css";
@@ -34,11 +36,25 @@ export type ServerVersion = {
 export function AdministratorServerBuild({ session }: { session: Session }) {
   const { t } = useTranslation("serverConsole");
   const [version, setVersion] = useState<ServerVersion | null>(null);
+  // A read that failed says so in the section's place, with a way to read it again (ListNotice).
+  const [failed, setFailed] = useState("");
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    void api.serverVersion(session, controller.signal).then(setVersion, () => undefined);
+    setFailed("");
+    void api.serverVersion(session, controller.signal).then(setVersion, (cause: unknown) => {
+      if (!controller.signal.aborted) setFailed(userFailureText(cause, t("build.readFailed"), t("common:labels.reference")));
+    });
     return () => controller.abort();
-  }, [session]);
+  }, [session, attempt, t]);
+  if (!version && failed) {
+    return (
+      <section className={styles.section} aria-labelledby="administrator-build-title" data-server-build="">
+        <div id="administrator-build-title" className={styles.sectionTitle}>{t("build.title")}</div>
+        <ListNotice role="alert" onRetry={() => setAttempt((current) => current + 1)} data-server-build-read-failed>{failed}</ListNotice>
+      </section>
+    );
+  }
   if (!version) return null;
   const { changes, previous } = version;
   const changesLine = !version.commit ? t("build.changesNoCommit")

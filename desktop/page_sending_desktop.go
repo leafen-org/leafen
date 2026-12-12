@@ -8,9 +8,9 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// A page of the app that holds changes this device hasn't sent yet — its
-// own, or what a tab closed meanwhile left for it to send — says so while it
-// holds them (web/src/lib/pageSending.ts), and the Mac app keeps its pages
+// A page of the app that holds changes this device hasn't sent yet — the
+// window's own, kept from before or left by a page that went — says so while
+// it holds them (web/src/lib/pageSending.ts), and the Mac app keeps its pages
 // going at a shown page's pace though no window shows them, until none holds
 // any (page_sending_darwin.go). A Mac app hidden or behind other apps'
 // windows had WebKit slow its pages so that the 30,000 lines a tab closed

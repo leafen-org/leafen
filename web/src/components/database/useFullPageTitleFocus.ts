@@ -6,16 +6,12 @@ import { caretAtRowTitleEnd } from "./rowPageTitleCaret";
 
 /**
  * A database page opened full takes the caret at its title's end only while its body is
- * empty, as Notion's (seen 2026-11-06: an empty page's "rp2|", none once it had a line);
+ * empty;
  * a peek's always does (DatabaseRowPage). Once per page, and not over what has focus.
  * Drawn by the address the document opened at in a tab that showed the app before — a
  * reload, an address typed into it — it leaves the selection empty, titled or not; the
  * tab's first, a link or address opened in a new tab, takes it as one opened in the app.
- * Notion's, measured with no script in the page, judged by a "z" typed after: 2026-11-15
- * in Chrome at 1440, after ⤡ from a row's side peek it went after the title's last letter
- * and after a reload nowhere; 2026-12-03 at 1440, dpr 1, an empty row page's or page's
- * address opened in a new tab took it in eight tabs at two times, and typed into a tab
- * already showing Notion went nowhere, twice. A touch screen's leaves it (openingTakesTitleCaret). One
+ * A touch screen's leaves it (openingTakesTitleCaret). One
  * opened read only (`readOnly`, its row read) takes none when it turns editable where it
  * stands, as a page's (emptyPageTitleCaret.ts).
  */

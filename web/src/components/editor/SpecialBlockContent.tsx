@@ -25,7 +25,7 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 // A math block shows its formula, or a grey "Add a TeX equation" row when
-// empty, and is edited in a panel under it, as Notion's (seen 2026-10-16):
+// empty, and is edited in a panel under it:
 // a click opens it, so does making the block from the "/" menu; the block
 // shows what is typed as it is typed.
 function EquationBlock({ adapter, block }: { adapter: NativeEditorGraphAdapter; block: GraphBlock }) {
@@ -34,28 +34,27 @@ function EquationBlock({ adapter, block }: { adapter: NativeEditorGraphAdapter; 
   const [editing, setEditing] = useState<PopoverRect | null>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const open = () => {
-    // The panel hangs from the formula's grey, as Notion's (seen 2026-11-01).
+    // The panel hangs from the formula's grey.
     const rect = (ref.current?.firstElementChild ?? ref.current)?.getBoundingClientRect();
     if (adapter.readOnly || !rect || editing) return;
     setEditing({ top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right, contextElement: ref.current ?? undefined });
   };
   useBlockSetupRequest(block.id, open);
-  // Closed, the panel leaves the block selected, as Notion's (seen 2026-11-01),
-  // with the blocks chosen with it when Enter opened it (2026-11-06).
+  // Closed, the panel leaves the block selected, with the blocks chosen with
+  // it when Enter opened it.
   const close = () => {
     setEditing(null);
     setTyped(null);
     requestEditorBlockSelection(block.id, true);
   };
   const shown = typed ?? expression;
-  // The formula's box is a button, as Notion's (seen 2026-11-01): a press on
+  // The formula's box is a button: a press on
   // it is the click's and leaves the blocks' selection as it was. Selecting
   // the block on the press redrew the formula under the pointer, and the
   // click that opens the panel was lost. The block's own 8px round the box,
-  // on every side, is not the button's: a press there chooses the block and
-  // a key typed at once goes nowhere, as Notion's (seen 2026-11-20 at 1440:
-  // its button 8px in from its block, a press 4px over the block's foot, by
-  // its side or under its top chose the block). The panel, drawn elsewhere,
+  // on every side, is not the button's: a press there (4px over the block's
+  // foot, by its side or under its top) chooses the block and a key typed at
+  // once goes nowhere. The panel, drawn elsewhere,
   // keeps its presses from the block it hangs from.
   return <div ref={ref} className={styles.equationBlock} contentEditable={false} data-editing={editing ? "true" : undefined}
     data-readonly={adapter.readOnly ? "true" : undefined}
@@ -67,10 +66,10 @@ function EquationBlock({ adapter, block }: { adapter: NativeEditorGraphAdapter; 
           event.preventDefault();
           open();
         } })}>
-      {/* Spaces alone are a formula of nothing, drawn blank, as Notion's (seen 2026-11-10, its API's "   "). */}
+      {/* Spaces alone are a formula of nothing, drawn blank (an API's "   "). */}
       {shown ? <EquationPreview className={styles.equationPreview} expression={shown} />
-        // Notion's empty block row, as the empty media and link blocks (seen 2026-10-17), marked
-        // with the TeX logo rather than the "/" menu's Σ (seen 2026-11-20).
+        // The empty block row, as the empty media and link blocks', marked
+        // with the TeX logo rather than the "/" menu's Σ.
         : <div className={`${emptyStyles.row} ${styles.equationEmpty}`}>
           <span className={emptyStyles.rowIcon} aria-hidden="true">{emptyRowMark("equation")}</span>
           <span className={emptyStyles.rowLabel}>{blockItemText("equation.empty")}</span>
@@ -110,10 +109,10 @@ function orderedTableRows(blocks: readonly GraphBlock[], tableId: string) {
 
 type StructuredTableProps = { adapter: NativeEditorGraphAdapter; block: GraphBlock; rowsContent: ReactNode };
 
-// A table without width — Notion's Markdown makes one without rows, its rows
-// then without cells — is its block's box alone, nothing drawn in it, as
-// Notion's (seen 2026-11-14: 16px, its rows not drawn); its rows stay in the
-// editor's document, unseen.
+// A table without width — the API's Markdown can make one without rows, its
+// rows then without cells — is its block's box alone, nothing drawn in it
+// (16px, its rows not drawn); its rows stay in the editor's document,
+// unseen.
 export function StructuredTableBlock(props: StructuredTableProps) {
   if (Number(props.block.content.tableWidth) >= 1) return <SimpleTableBlock {...props} />;
   return <div className={styles.simpleTableWrap} role="region" aria-label={blockTypeLabel("table")} data-structured-table
@@ -149,7 +148,7 @@ function SimpleTableBlock({ adapter, block, rowsContent }: StructuredTableProps)
         <SimpleTableHandles adapter={adapter} block={block} rows={rows} width={width} canvasRef={canvasRef} cellsFor={cellsFor} />
       </div>
     </div>
-    {/* Its header row and column switch from its block menu, as Notion's (seen 2026-10-11); its rows and columns from their handles. */}
+    {/* Its header row and column switch from its block menu; its rows and columns from their handles. */}
   </div>;
 }
 

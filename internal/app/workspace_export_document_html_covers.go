@@ -14,12 +14,12 @@ import (
 	"leafen.org/leafen/web"
 )
 
-// A cover as an HTML export writes it, as Notion's export does (seen
-// 2026-11-14): a picture at the head of its page's header, a page's, a
+// A cover as an HTML export writes it: a picture at the head of its page's
+// header, a page's, a
 // database page's and a full-page database's alike, moved as the page shows
 // it (object-position, its place from its top; 50% where it was not moved).
-// Notion's gallery covers load from notion.so; Leafen's gallery pictures and
-// its color and gradient covers are pictures of the export itself,
+// The gallery pictures and the color and gradient covers are pictures of
+// the export itself,
 // placed beside the page as an uploaded cover is and named by the picture: a
 // gallery picture as the web app carries it, a color or gradient as the
 // 1500×600 picture it stands for (coverGradient.ts), painted as a shared
@@ -47,9 +47,9 @@ func workspaceExportCoverOf(value map[string]any) workspaceExportCover {
 	return workspaceExportCover{Value: strings.TrimSpace(mapString(value, "cover")), Position: position}
 }
 
-// coverHTML is a cover's picture, "" for none it can show, as Notion's
-// export writes it (seen 2026-11-14: <img class="page-cover-image"
-// src="…" style="object-position:center 10.73%"/>, no words for it).
+// coverHTML is a cover's picture, "" for none it can show (<img
+// class="page-cover-image" src="…" style="object-position:center 10.73%"/>,
+// no words for it).
 func (renderer *workspaceExportRenderer) coverHTML(cover workspaceExportCover) string {
 	href := renderer.coverHref(cover.Value)
 	if href == "" {

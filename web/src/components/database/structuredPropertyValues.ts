@@ -2,7 +2,7 @@ import type {
   PlacePropertyValue,
   VerificationPropertyValue,
 } from "@/lib/types";
-import { formatDate, formatNotionTimestamp } from "./dateUtils";
+import { formatDate, formatShownTimestamp } from "./dateUtils";
 
 function recordValue(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -50,10 +50,10 @@ function namedLocationSummary(value: unknown) {
   return "";
 }
 
-// A place reads as Notion's wherever its value shows — a table cell, a row
-// page, a board, gallery or calendar card, a list row, a timeline bar (seen
-// 2026-11-12): its name alone, else its address, else its point to two
-// places ("37.50, 127.00"). One map pin's label reads the same.
+// A place reads the same wherever its value shows — a table cell, a row
+// page, a board, gallery or calendar card, a list row, a timeline bar: its
+// name alone, else its address, else its point to two places ("37.50,
+// 127.00"). One map pin's label reads the same.
 export function placePropertySummary(value: unknown) {
   const record = recordValue(value);
   if (!record) return typeof value === "string" ? value.trim() : "";
@@ -75,7 +75,7 @@ export function verifiedPropertyValue(end: Date | string | null, verifierId?: st
     ...(verifierId ? { verified_by: verifierId } : {}) };
 }
 
-/** The Verification value with its verification taken away: its cell reads empty, as Notion's (seen 2026-11-30). */
+/** The Verification value with its verification taken away: its cell reads empty. */
 export function unverifiedPropertyValue() {
   return { state: "unverified" as const };
 }
@@ -97,8 +97,7 @@ export function verificationPropertyValue(value: unknown): VerificationPropertyV
   } as VerificationPropertyValue;
 }
 
-// An unverified page's verification is empty, as Notion's wikis show it
-// (seen 2026-10-15).
+// An unverified page's verification is empty.
 export function verificationPropertySummary(
   value: unknown,
   labels: { verified: string; expired: string; verifiedUntil?: (date: string) => string },
@@ -107,9 +106,9 @@ export function verificationPropertySummary(
   if (!verification || verification.state === "unverified") return "";
   const label = labels[verification.state];
   const end = verification.date && typeof verification.date === "object" ? verification.date.end : null;
-  // One verified indefinitely says so alone, "인증 완료" (Notion, seen 2026-11-11).
+  // One verified indefinitely says so alone, "인증 완료".
   if (verification.state === "verified" && !end) return label;
-  // A verification that runs out says until when, "2026년 11월 10일까지 인증 유효", as Notion's (seen 2026-11-03).
+  // A verification that runs out says until when, "2026년 11월 10일까지 인증 유효".
   if (verification.state === "verified" && end && labels.verifiedUntil) {
     // The day alone, on the reader's calendar.
     const day = new Date(end);
@@ -121,7 +120,7 @@ export function verificationPropertySummary(
   const date = verification.date && typeof verification.date === "object"
     ? verification.date.end ?? verification.date.start
     : null;
-  const formattedDate = date ? formatNotionTimestamp(date) : "";
+  const formattedDate = date ? formatShownTimestamp(date) : "";
   return formattedDate ? `${label} · ${formattedDate}` : label;
 }
 
@@ -130,5 +129,5 @@ export function runtimeOwnedPropertySummary(
   value: unknown,
 ) {
   if (type === "location") return namedLocationSummary(value);
-  return formatNotionTimestamp(value);
+  return formatShownTimestamp(value);
 }

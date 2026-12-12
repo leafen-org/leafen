@@ -9,6 +9,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { motionSafeScrollBehavior } from "@/lib/motion";
 import { afterPageShown } from "@/lib/pageSideWork";
 import { openPage } from "@/lib/pageLeft";
+import { presencePlaceElement } from "@/lib/pagePresencePlace";
 import { usePagePresenceSnapshot } from "@/lib/pagePresenceStore";
 import { pagePresenceColor } from "@/lib/pagePresenceModel";
 import { pagePresenceAwarenessLabel, pagePresenceStatusLabel } from "@/lib/pagePresenceView";
@@ -31,12 +32,10 @@ function viewedTarget(pageId: string, containerPageId: string | undefined, datab
 
 /**
  * Others who viewed the page and may still edit it, newest first: before this
- * visit, and those seen leaving it since, as Notion's (seen 2026-11-12: a
- * guest and a limited member who went to another page stayed in the bar 2½
- * minutes on, their cards "마지막으로 본 시간: 1분 전"; one who could only read
- * went within 8 seconds). Someone whose page went behind another tab is still
+ * visit, and those seen leaving it since — closing the tab they look at it in
+ * too (pagePresenceController.ts). Someone whose page went behind another tab is still
  * here, out of sight: they go from the faces until they look again (away);
- * one who goes from there, as closing the tab, is gone for this visit.
+ * one who goes from there, as closing that hidden tab, is gone for this visit.
  */
 function usePastViewers(session: Session, pageId: string, containerPageId: string | undefined, database: string | undefined,
   here: readonly { userId: string; isCurrent: boolean; label: string }[], away: readonly string[]) {
@@ -46,9 +45,8 @@ function usePastViewers(session: Session, pageId: string, containerPageId: strin
   // Those seen leaving, from when: shown at once, then as the server reads
   // them again — one it no longer names, as only reading it, goes.
   const [left, setLeft] = useState<ReadonlyMap<string, PastViewer & { at: number }>>(() => new Map());
-  // Those whose page went out of sight and then went (a tab closed) leave the
-  // faces for the rest of this visit, as Notion's (seen 2026-11-06 and
-  // 2026-11-12: gone within seconds), until they come back.
+  // Those whose page went out of sight and then went (a hidden tab closed)
+  // leave the faces for the rest of this visit, until they come back.
   const awayBefore = useRef(away);
   const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
@@ -59,7 +57,7 @@ function usePastViewers(session: Session, pageId: string, containerPageId: strin
     setClosed(new Set());
   }, [pageId]);
   // Leaving the page (another page, closing the tab) tells the server when
-  // this reader was last here, which those who open it later see (2026-11-06):
+  // this reader was last here, which those who open it later see:
   // closing the tab at once, going to another page once that one is drawn and
   // has read what it shows (pageSideWork.ts), signing out before the sign-in
   // ends (pageLeft.ts). A renewed sign-in is the same reader, still here.
@@ -94,7 +92,7 @@ function usePastViewers(session: Session, pageId: string, containerPageId: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [containerPageId, database, pageId, readings, session.user.id]);
   // Who may still edit it changes with its sharing: a person made a reader
-  // here drops out of the faces at once, as in Notion.
+  // here drops out of the faces at once.
   useEffect(() => {
     const reread = () => setReadings((count) => count + 1);
     window.addEventListener(PUBLIC_CONTENT_CHANGED_EVENT, reread);
@@ -128,22 +126,21 @@ function usePastViewers(session: Session, pageId: string, containerPageId: strin
     .sort((one, other) => Date.parse(other.lastViewedAt) - Date.parse(one.lastViewedAt));
 }
 
+/** To the line someone is on, or the inline database's row they chose. */
 function revealPerson(pageId: string, blockId: string | undefined) {
-  if (!blockId) return;
-  document.querySelector(`[data-editor-page="${CSS.escape(pageId)}"] [data-block-id="${CSS.escape(blockId)}"]`)
-    ?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: "center", inline: "nearest" });
+  const editor = blockId ? document.querySelector(`[data-editor-page="${CSS.escape(pageId)}"]`) : null;
+  if (!editor || !blockId) return;
+  presencePlaceElement(editor, blockId)?.scrollIntoView({ behavior: motionSafeScrollBehavior(), block: "center", inline: "nearest" });
 }
 
 /**
- * The faces in a page's bar, as Notion's (seen 2026-11-05): once anyone else
+ * The faces in a page's bar: once anyone else
  * is or has been here, this person's own and the others' with their colour
  * round them; someone here who may only read shows no face of their own, but
- * this person's shows for them (seen 2026-11-12). Resting on someone shows their card under a line saying they are
+ * this person's shows for them. Resting on someone shows their card under a line saying they are
  * here, and pressing goes to where they are; someone who viewed it before it
  * was opened or left it since is dimmed, their card saying when they last
- * viewed the page (usePastViewers). A touch screen's bar has none,
- * as Notion's phone and iPad (seen 2026-11-12 in iPad Safari 834: none in a
- * page's bar with the sidebar shut, nor in a row's page) — the faces beside
+ * viewed the page (usePastViewers). A touch screen's bar has none — the faces beside
  * the lines stay.
  */
 export function PagePresence(props: PagePresenceProps) {
@@ -169,7 +166,7 @@ function PresenceFaces({ pageId, containerPageId, database, session }: PagePrese
   const connected = status === "connected";
   const others = connected ? peers.filter((peer) => !peer.isCurrent) : [];
   // Someone who may only read is here unnamed: only this person's own face
-  // shows for them, as Notion's (seen 2026-11-12).
+  // shows for them.
   const readersHere = connected && readers > 0;
   const trouble = status === "auth_lost" || status === "kicked" || status === "disconnected";
   const hadOthers = peers.some((peer) => !peer.isCurrent);

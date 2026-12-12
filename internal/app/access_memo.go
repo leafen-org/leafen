@@ -94,7 +94,10 @@ type teamspaceAccessMemoValue struct {
 // ancestors', in its workspace (a move's pages are both its workspace's),
 // so where the workspace has none no page needs to look (2026-10-15: these
 // checks were a quarter of each permission check). A finished move whose
-// copies of sub-pages still run counts while any such copy runs.
+// copies of sub-pages still run counts while any such copy runs, and one
+// whose blocks are all there while its job still runs: it may have a change
+// to land with still (blockMoveLandingSQL) — looked for among the jobs still
+// running, as every move ever finished in the workspace stays one.
 type pageFences struct {
 	Moving      bool `db:"moving"`
 	Deleting    bool `db:"deleting"`
@@ -113,7 +116,10 @@ func workspacePageFences(app core.App, workspaceID string) (pageFences, error) {
 		err := app.DB().NewQuery(`
 			SELECT
 				EXISTS(SELECT 1 FROM {{leafen_block_move_jobs}} WHERE [[workspace_id]] = {:workspaceId} AND [[phase]] NOT IN ('completed','failed'))
-					OR EXISTS(SELECT 1 FROM {{leafen_page_duplication_jobs}} WHERE [[parent_block_copy_job_id]] != '' AND [[phase]] NOT IN ('completed','failed')) AS [[moving]],
+					OR EXISTS(SELECT 1 FROM {{leafen_page_duplication_jobs}} WHERE [[parent_block_copy_job_id]] != '' AND [[phase]] NOT IN ('completed','failed'))
+					OR EXISTS(SELECT 1 FROM {{leafen_jobs}} [[job]] INDEXED BY [[idx_leafen_jobs_ready]] JOIN {{leafen_block_move_jobs}} [[landing]] ON [[landing]].[[job_id]] = [[job]].[[id]]
+						WHERE [[job]].[[status]] = 'queued' AND [[job]].[[kind]] = {:blockMoveKind}
+							AND [[landing]].[[workspace_id]] = {:workspaceId} AND [[landing]].[[phase]] = 'completed') AS [[moving]],
 				EXISTS(SELECT 1 FROM {{leafen_pages}} WHERE [[deletion_job_id]] != '' AND [[workspace]] = {:workspaceId}) AS [[deleting]],
 				EXISTS(SELECT 1 FROM {{leafen_pages}} WHERE [[wiki_active_job_id]] != '' AND [[workspace]] = {:workspaceId}) AS [[wiki]],
 				EXISTS(SELECT 1 FROM {{leafen_pages}} WHERE [[duplication_source_job_id]] != '' AND [[workspace]] = {:workspaceId}) AS [[duplicating]],
@@ -121,7 +127,7 @@ func workspacePageFences(app core.App, workspaceID string) (pageFences, error) {
 					WHERE [[source_workspace_id]] = {:workspaceId} AND [[phase]] IN ('moving','rolling_back'))
 					OR EXISTS(SELECT 1 FROM {{leafen_page_workspace_moves}} INDEXED BY [[idx_leafen_page_workspace_moves_target]]
 					WHERE [[target_workspace_id]] = {:workspaceId} AND [[phase]] IN ('moving','rolling_back')) AS [[workspace_moving]]
-		`).Bind(dbx.Params{"workspaceId": workspaceID}).One(&fences)
+		`).Bind(dbx.Params{"workspaceId": workspaceID, "blockMoveKind": blockMoveJobKind}).One(&fences)
 		return fences, err
 	})
 }

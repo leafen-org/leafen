@@ -37,18 +37,16 @@ const tooth = "M6.5 3c1.25 0 2.25.75 3.5.75C11.25 3.75 12.25 3 13.5 3 15.5 3 16.
 const eye = "M2.5 10c2-3.75 4.75-5.5 7.5-5.5s5.5 1.75 7.5 5.5c-2 3.75-4.75 5.5-7.5 5.5s-5.5-1.75-7.5-5.5Z";
 const speaker = "M3 7.5h3L10 4v12l-4-3.5H3Z";
 const videoCamera = `${rect(2.75, 5.5, 10, 9, 1.75)}M12.75 8.75l4.5-2.5v7.5l-4.5-2.5`;
-// A person in a ring (Notion's user circles rastered at 400px, 2026-11-18):
-// the head's top a neck under the ring's inside, the usual head, and
-// shoulders cut along the ring's inside — along its line for the ring,
-// along its inside for the disc they are cut from. In the dashed ring the
-// head is seven half steps round and the shoulders end a dash's break
-// inside the ring, clear of its broken line.
+// A person in a ring: the head's top a neck under the ring's inside, the
+// usual head, and shoulders cut along the ring's inside — along its line
+// for the ring, along its inside for the disc they are cut from. In the
+// dashed ring the head is seven half steps round and the shoulders end a
+// dash's break inside the ring, clear of its broken line.
 const ringInside = ROUND_EDGE - NATIVE_ICON_LINE;
 const personInRing = person(10, 10 - ringInside + NECK, PERSON_HEAD);
 const personInDashedRing = person(10, 10 - ringInside + NECK, 7 * EDGE_STEP);
-// Notion divides its triangle in three from the middle to the middles of
-// its sides (triangle-one-third and -two-thirds rastered at 400px and seen at
-// 150px, 2026-11-18): each third a kite round a corner, filled from the one
+// The triangle divides in three from the middle to the middles of
+// its sides (triangle-one-third and -two-thirds): each third a kite round a corner, filled from the one
 // at the top and then clockwise.
 const [triangleTop, triangleRight, triangleLeft] = triangleCorners;
 const between = ([ax, ay]: [number, number], [bx, by]: [number, number]): [number, number] => [(ax + bx) / 2, (ay + by) / 2];
@@ -88,7 +86,7 @@ export const NATIVE_ICON_GLYPHS_TZ: Readonly<Record<string, NativeIconGlyph>> = 
       + `M6.1 4.75h7.8l-1.3 3.85H7.4Z${circle(6.5, 10.75, 1)}${circle(13.5, 10.75, 1)}M7.6 15.6h4.8l2 2.15h-1.95l-.8-.9H8.35l-.8.9H5.6Z`,
   },
   "train-light-rail": { stroke: `${rect(5, 5.5, 10, 9, 2)}M8 5.5 10 3l2 2.5M7 3h6M5 10h10M7 17l1-2.5M13 17l-1-2.5` },
-  // Notion's maglev train (read 2026-11-18), filled, front on: a car 11.87 wide from its roof light at 1.56 to its skirts on the
+  // The maglev train, filled, front on: a car 11.87 wide from its roof light at 1.56 to its skirts on the
   // round edge's foot, parted under its bumper, its windscreen and two lamps cut out.
   "train-magnetic-levitation": {
     fill: "M11.09 3.18H11.12L10.6 1.56H9.41L8.88 3.18H8.92Q5.8 3.5 4.07 5V15A2.5 2.5 0 0 0 6.57 17.5H8.125V15.625H6.875A0.625 0.625 0 0 1 6.25 15V13.75H13.75V15A0.625 0.625 0 0 1 13.125 15.625H11.875V17.5H13.44A2.5 2.5 0 0 0 15.94 15V5Q14.2 3.5 11.09 3.18Z"
@@ -101,7 +99,7 @@ export const NATIVE_ICON_GLYPHS_TZ: Readonly<Record<string, NativeIconGlyph>> = 
   "triangle-one-third": { stroke: triangle, fill: `${triangleThirds[0]}${triangleCornerCuts}` },
   "triangle-two-thirds": { stroke: triangle, fill: `${triangleThirds[1]}${triangleCornerCuts}` },
   trophy: { stroke: "M6 3h8v5a4 4 0 0 1-8 0ZM6 4.5H3.5A2.5 2.5 0 0 0 6 8M14 4.5h2.5A2.5 2.5 0 0 1 14 8M10 12v2.5M7 17h6M8 14.5h4V17H8Z" },
-  // Notion's cocktail (read 2026-11-18), filled: a glass 8.75 across at its rim on the round edge's top, waisted at 6.25 and
+  // The cocktail, filled: a glass 8.75 across at its rim on the round edge's top, waisted at 6.25 and
   // swelling to 8.75 across at 10.625, on a stem a line wide over a foot 6.875 across, a band cut under its rim.
   "tropical-cocktail": {
     fill: "M14.375 4.375V2.5H5.625V4.375Q6.875 5.06 6.875 6.25Q6.875 7.43 6.25 8.6Q5.625 9.6 5.625 10.625Q5.625 13.98 9.06 14.31V15.625H6.5625V17.5H13.4375V15.625H10.94V14.31Q14.375 13.98 14.375 10.625Q14.375 9.6 13.75 8.6Q13.125 7.44 13.125 6.25Q13.125 5.07 14.375 4.375Z"
@@ -128,7 +126,7 @@ export const NATIVE_ICON_GLYPHS_TZ: Readonly<Record<string, NativeIconGlyph>> = 
   "user-circle": { stroke: ring, fill: `${personInRing.head}${shouldersWithin(personInRing.shoulders, RING_RADIUS)}` },
   "user-circle-dashed": { fill: `${dashedRing}${personInDashedRing.head}${shouldersWithin(personInDashedRing.shoulders, ringInside - DASH_BREAK)}` },
   "user-circle-filled": { fill: `${disc}${personInRing.head}${shouldersWithin(personInRing.shoulders, ringInside)}` },
-  // An at sign, its outer turn on the round edge (ROUND_EDGE) as Notion's.
+  // An at sign, its outer turn on the round edge (ROUND_EDGE).
   username: { stroke: "M13.25 10a3.25 3.25 0 1 1-3.25-3.25A3.25 3.25 0 0 1 13.25 10v1.25a1.65 1.65 0 0 0 3.3 0V10a6.55 6.55 0 1 0-2.48 5.19" },
   "vacuum-cleaner": {
     stroke: "M9.5 10.5a3.5 3.5 0 0 1 7 0V15h-7ZM9.5 12c-2.5 0-4-1.5-4-4V3.5M3 17h5l-.5-2h-4ZM5.5 15V8",
@@ -151,10 +149,10 @@ export const NATIVE_ICON_GLYPHS_TZ: Readonly<Record<string, NativeIconGlyph>> = 
   videotape: { fill: `${rect(2.5, 5, 15, 10, 1.25)}${rect(4.5, 7, 11, 6, 1)}${circle(7.25, 10, 1.6)}${circle(12.75, 10, 1.6)}${rect(9.4, 8.25, 1.2, 3.5, 0.3)}` },
   view: { stroke: eye, fill: circle(10, 10, 2.75) },
   "view-off": { stroke: `${eye}${circle(10, 10, 2.5)}M3 3l14 14` },
-  // Notion's record (read 2026-11-18): a disc 13.75 across at the left, its label a ring 4.375 across with a hole, and a
+  // The record: a disc 13.75 across at the left, its label a ring 4.375 across with a hole, and a
   // tone arm a line wide down the right from a round top, bending at 60° toward the disc's foot.
   "vinyl-record": { fill: `${circle(8.125, 10, 6.875)}${circle(8.125, 10, 2.1875)}${circle(8.125, 10, 0.9375)}${circle(17.1875, 5.3125, 0.9375)}`, stroke: "M17.1875 6.25V12.48L15.03 16.22" },
-  // Notion's violin (read 2026-11-18), filled, upright: a body waisted at 11.875 with its neck up to a scroll at the box's top,
+  // The violin, filled, upright: a body waisted at 11.875 with its neck up to a scroll at the box's top,
   // its foot parted to the box's foot, a slot cut across its body, and its bow upright at the right.
   violin: {
     fill: "M16.25 2.02V19.375H14.375V0.625H15L15.56 0.9Q16.25 1.25 16.25 2.02Z"
@@ -170,16 +168,16 @@ export const NATIVE_ICON_GLYPHS_TZ: Readonly<Record<string, NativeIconGlyph>> = 
   },
   volcano: { stroke: "M2.5 17 7 8.5h6l4.5 8.5ZM7 8.5l1.5 2 1.5-1 1.5 1 1.5-2M9 6c-.5-1 0-2 1-2.5M11.5 5.5c.5-1 .25-2-.5-3" },
   "volume-high": { stroke: `${speaker}M13 7.5a3.5 3.5 0 0 1 0 5M15.25 5.25a6.5 6.5 0 0 1 0 9.5` },
-  // Notion's speaker with its sound off (read 2026-11-18): the speaker of its volume (a box 2.81 wide on 7.5..12.5 and a cone
+  // The speaker with its sound off: the speaker of its volume (a box 2.81 wide on 7.5..12.5 and a cone
   // to 4.06..15.94, its back 1.25 deep) set 2.5 right and cut by the slash.
   "volume-off": { fill: `${offCut([[5, 7.5], [7.81, 7.5], [11.25, 4.0625], [12.5, 4.0625], [12.5, 15.9375], [11.25, 15.9375], [7.81, 12.5], [5, 12.5]])}${offSlash}` },
-  // Notion's walker (read 2026-11-18), filled: a head 3.125 across at the top and a body upright, an arm bent down at each side,
+  // The walker, filled: a head 3.125 across at the top and a body upright, an arm bent down at each side,
   // one leg stepping back to the foot left and the other forward to the round edge's foot.
   walk: { fill: `${circle(10, 3.75, 1.5625)}M12.35 8.98Q13.2 10.625 15.625 10.625V9.06Q14.4 9.06 13.54 7.98Q12.4 6.25 10 6.25Q5 6.25 5 11.25H6.5625Q6.5625 8.9 8.44 8.08V10Q8.44 13.4 5 16.17L6.33 17.5Q9.3 15 9.99 12.3Q12.5 14.6 12.5 17.5H14.375Q14.375 13.7 11.5625 11.2V8.2Q11.9 8.4 12.35 8.98Z` },
   wall: { stroke: "M2.75 4h14.5v12H2.75ZM2.75 8h14.5M2.75 12h14.5M7 4v4M13 4v4M10 8v4M5 12v4M15 12v4" },
   "watch-analog": { stroke: `${circle(10, 10, 4.5)}M7.5 6.25 8 3h4l.5 3.25M7.5 13.75 8 17h4l.5-3.25M10 8v2l1.25 1` },
   water: { stroke: "M10 2.75s5.5 6 5.5 9.25a5.5 5.5 0 0 1-11 0C4.5 8.75 10 2.75 10 2.75Z" },
-  // Notion's whale (read 2026-11-18), filled: a body from its tail fluke at the top left swelling to the box's right side, a
+  // The whale, filled: a body from its tail fluke at the top left swelling to the box's right side, a
   // fin under it, an eye cut out of it and a spout above.
   whale: {
     fill: "M13.125 3.125H11.875V1.875H13.125Q15 1.875 15 3.75V3.84Q15.29 3.75 15.625 3.75H16.875V5H15.625Q15 5 15 5.625V6.25H13.75V3.75Q13.75 3.125 13.125 3.125Z"
@@ -187,23 +185,23 @@ export const NATIVE_ICON_GLYPHS_TZ: Readonly<Record<string, NativeIconGlyph>> = 
   },
 
   wheat: { stroke: "M2.6 16.8 14.2 5.6M4.6 14.87V8.95M8.3 11.3V5.35M10.68 9h5.07M6.33 13.2h5.72", fill: "M13.9 5.8c.3-2.4 1.9-3.3 4.25-3.3-.1 2.4-1.7 3.4-4.25 3.3Z", weight: 1.3 },
-  // Notion's wheelchair (read 2026-11-18), filled: a back from a handle at the top left, a seat across to 13.75, a footrest
+  // The wheelchair, filled: a back from a handle at the top left, a seat across to 13.75, a footrest
   // reaching down to the right, a big wheel 8.12 across at the foot left with its hub cut out, and a small wheel at the right.
   wheelchair: {
     fill: "M14.69 12.81L16.35 15.31L18.75 13.72L18.05 12.68L16.7 13.58L15.35 11.56H13.75V8.125Q13.75 6.25 11.875 6.25H6.5625V5Q6.5625 3.125 4.68 3.125H3.125V4.375H4.68Q5.31 4.375 5.31 5V9.43A4.06 4.06 0 0 0 1.875 13.44A4.06 4.06 0 1 0 10 13.44Q10 13.1 9.94 12.81H12.5V13.86A1.875 1.875 0 1 0 13.75 13.86V12.81Z"
       + "M5.94 16.25A2.82 2.82 0 0 1 3.125 13.44Q3.125 11.1 5.31 10.7V10.94Q5.31 12.81 7.19 12.81H8.68Q8.75 13.11 8.75 13.44A2.82 2.82 0 0 1 5.94 16.25ZM12.5 8.75H6.5625V7.5H11.875Q12.5 7.5 12.5 8.125Z",
   },
   "wheelchair-access": { stroke: wheelchairPerson, fill: circle(9.5, 3.5, 1.25) },
-  // Notion's powered wheelchair (read 2026-11-18), filled: a person's back and seat from the top left, a seat across to a motor
+  // The powered wheelchair, filled: a person's back and seat from the top left, a seat across to a motor
   // housing at the right with a lever, a big wheel 5 across at the foot right and a small one 3.75 across at the foot left.
   "wheelchair-motorized": {
     fill: "M16.25 14.97V15A2.5 2.5 0 1 1 11.25 15H8.28L7.08 13.8L6.06 14.82A1.875 1.875 0 1 1 5.18 13.93L6.25 12.86V11.25H5.31L2.81 2.5L3.53 2.14Q4.1 1.875 4.65 1.875H4.86Q5.8 1.875 6.07 2.78L6.37 3.84Q6.5 4.6 6.05 5.07L5.625 5.5L5.75 5.94H6.03Q7 5.94 7.23 6.84L7.24 6.875H11.875V8.125H7.6L7.95 9.375H13.76A1.25 1.25 0 0 1 13.76 11.875V12.5Q15.2 12.5 15.89 13.71L17.44 12.67L18.125 13.71L16.26 14.96Z",
   },
-  // Notion's whistle (read 2026-11-18), filled: a round body 11 across at the left, its mouthpiece a stub to the box's side on
+  // The whistle, filled: a round body 11 across at the left, its mouthpiece a stub to the box's side on
   // 8.75..11.25, and its pipe from its top across to the box's side, 3.75 deep, sloping down into the body, a vent cut in its top.
   whistle: { fill: "M20 4.375V8.125H18.44A5.55 5.55 0 0 0 13.82 10.59L12.12 13.15A5.54 5.54 0 0 1 7.5 15.625A5.63 5.63 0 0 1 2.02 11.25H0V8.75H2.02A5.62 5.62 0 0 1 7.5 4.375H9.375V6.25H11.25V4.375Z" },
   wifi: { stroke: "M7.25 12.5a4 4 0 0 1 5.5 0M4.75 10a7.5 7.5 0 0 1 10.5 0M2.25 7.5a11 11 0 0 1 15.5 0", fill: circle(10, 15.25, 1.25) },
-  // Notion's wind (read 2026-11-18): three lines from 3.125, the top one turning up a quarter round 2.65 to the box's top, the
+  // The wind: three lines from 3.125, the top one turning up a quarter round 2.65 to the box's top, the
   // middle one curling up and back round 2.5 to end over it, the foot one curling down round 1.875 to end under itself.
   wind: {
     stroke: "M4.0625 6.5625H6.41A2.65 2.65 0 0 0 9.0625 3.91V3.4375M4.0625 9.6875H14.06A2.5 2.5 0 1 0 11.64 6.5625"

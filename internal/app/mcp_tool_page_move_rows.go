@@ -21,14 +21,24 @@ import (
 // (database_row_page_move.go). As the screen asks only when a move would
 // leave values behind, those the other database has nowhere to hold — a
 // status option it lacks, a relation the move ends — such a move is refused,
-// naming them, and nothing moves — unless the call says drop_values, which
-// Leafen's endpoint takes; it then moves without them, the answer's warning
-// naming them.
+// naming them, and nothing moves — unless the call says missing_properties,
+// as Notion's move takes it, or drop_values, which Leafen's endpoint takes;
+// it then moves without them, the answer's warning naming them.
+
+// mcpRowMoveValues is what a move does with an item's values the data
+// source it goes into has no property for: drop moves it without those it
+// can't hold, and addNone makes no property for them there
+// (missing_properties omit).
+type mcpRowMoveValues struct {
+	drop, addNone bool
+}
 
 // mcpRowMove is a database's item a move takes into another data source.
 type mcpRowMove struct {
-	index int
-	rowID string
+	// addNone makes no property for a value (mcpRowMoveValues).
+	addNone bool
+	index   int
+	rowID   string
 	// requestID names the move, one per call (mcpPageMoveMutationID).
 	requestID string
 	title     string
@@ -57,7 +67,7 @@ func admitMCPRowMove(
 		return nil
 	}
 	return mcpInvalid("%s isn't moved, nor is anything else: its values for %s would be left behind, the other database having nowhere to hold them. "+
-		"Give that database room for them first (a status option it lacks, say), or call again with drop_values true to move it without them", cmp.Or(move.title, move.rowID), mcpRowMoveDroppedNames(move.dropped))
+		"Give that database room for them first (a status option it lacks, say), or call again with missing_properties add to move it without them", cmp.Or(move.title, move.rowID), mcpRowMoveDroppedNames(move.dropped))
 }
 
 // moveMCPRow moves the admitted row into the data source.
@@ -87,6 +97,7 @@ func mcpRowMoveCall(
 ) (databaseRowPageActionResponse, error) {
 	result, err := mcpNativeCall(ctx, "POST", "/database-rows/"+move.rowID+"/page/move", "", databaseRowPageActionInput{
 		RequestID: move.requestID, ExpectedAuthorityRevision: move.revision, TargetDataSourceID: dataSourceID, Preview: preview, AcceptDroppedPropertyIDs: accepted,
+		OmitMissingProperties: move.addNone,
 	})
 	if err != nil {
 		return databaseRowPageActionResponse{}, err

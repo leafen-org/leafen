@@ -79,6 +79,8 @@
   "keptChangeRefused": "Server nepřijal změnu uloženou v tomto zařízení, a proto byla odsud odstraněna.",
   "dlpRefusedEdits": "Zásady prevence úniku dat vaší organizace blokují citlivý výraz v textu, který jste napsali, a proto se tato stránka neukládá. Odstraňte ten výraz a stránka se uloží; do té doby zůstává pouze na tomto zařízení.",
   "dlpRefusedEditsInLine": "Zásady prevence úniku dat vaší organizace blokují citlivý výraz na řádku začínajícím „{{line}}“, a proto se tato stránka neukládá. Odstraňte ten výraz z daného řádku a stránka se uloží; do té doby zůstává pouze na tomto zařízení.",
+  "heldNotice": "Neuloženo · Stránka obsahuje termín, který vaše organizace blokuje",
+  "heldShowNotice": "Zobrazit oznámení",
   "lockRefusedKept": "Změny provedené zde, které se nepodařilo odeslat, byly odstraněny. Zkopírujte si, co jste napsali, abyste o to nepřišli.",
   "unsavedChanges": "Vaše změna nemohla být na tomto zařízení uchována a ještě není uložená. Nechte tuto kartu otevřenou — bude odeslána znovu, jakmile ji server nebo toto zařízení bude moci přijmout.",
   "copyRefusedEdits": "Kopírovat",
@@ -104,7 +106,9 @@
     "tipPending_many": "{{count}} úpravy se synchronizují, až budete příště online. Jsou uloženy v tomto zařízení.",
     "tipPending_other": "{{count}} úprav se synchronizuje, až budete příště online. Zůstávají uloženy v tomto zařízení.",
     "tipReadOnly": "Nejste připojeni k serveru. Probíhá opětovné připojení…",
-    "retryHint": "Stisknutím se ihned pokusíte o připojení"
+    "retryHint": "Stisknutím se ihned pokusíte o připojení",
+    "heldLabel": "Neuloženo",
+    "heldHint": "Kliknutím zobrazíte oznámení znovu"
   },
   "offlineMark": {
     "title": "Žádné připojení k serveru",

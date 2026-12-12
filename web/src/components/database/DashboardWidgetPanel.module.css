@@ -1,7 +1,6 @@
-/* The choices of "새 보기" beside a new widget, as Notion's (measured
-   2026-11-18 at 1x): each group its own column 4px in, its items 1px apart,
-   under a menu's group-name head — so a head sits 9 over its first row and
-   14 under the group above. */
+/* The choices of "새 보기" beside a new widget: each group its own column 4px
+   in, its items 1px apart, under a menu's group-name head — so a head sits
+   9 over its first row and 14 under the group above. */
 .panelMenu {
   display: flex;
   flex-direction: column;
@@ -56,4 +55,9 @@
   width: 20px;
   color: var(--icon-secondary);
   text-align: center;
+}
+
+/* A widget's settings button while its "새 보기" is open beside it: pressed, on a deeper blue wash than its name's. */
+:global([data-dashboard-widget-tools] [data-widget-new-view-open]) {
+  background: color-mix(in srgb, var(--accent-blue) 24%, transparent);
 }

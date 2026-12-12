@@ -1,0 +1,35 @@
+/* "속성 스타일 변경하기" under a board's or gallery's "속성 표시 여부" when its cards are
+   laid out "작게". */
+/* 2px past the menu's 6px gap. */
+.footer {
+  margin: 2px -4px 0;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-default);
+}
+.footer > .row,
+.footer > .row > svg:first-child {
+  color: var(--text-secondary);
+}
+
+/* A touch screen's sheet holds it in a white 12-round box of its own 17px
+   under the list's, 44px, laid out as a row without a handle — its brush
+   where a kept title's icon is, its words where that title's name is — in
+   the rows' size and the secondary gray. */
+:global([data-phone-settings]) .footer {
+  margin: 17px 0 0;
+  padding: 0;
+  border-top: 0;
+}
+:global([data-phone-settings]) .footer > .row {
+  gap: 8.5px;
+  height: 44px;
+  padding-block: 0;
+  padding-inline: calc(16.5px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
+  border-radius: 12px;
+  background: var(--bg-app);
+  font-size: 17px;
+}
+:global([data-phone-settings]) .footer > .row > svg:first-child {
+  width: 19px;
+  height: 19px;
+}

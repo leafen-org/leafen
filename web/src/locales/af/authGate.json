@@ -93,7 +93,7 @@
   "setupTitle": "Welkom by Leafen",
   "setupBody": "Kies jou naam en jy is in. As jy die eerste een hier is, sorg jy vir hierdie Leafen.",
   "setupBodyCode": "Kies jou naam, voer die opstelkode in, en jy is in. As die eerste hier, sorg jy vir hierdie Leafen.",
-  "setupBackupsOff": "Geskeduleerde rugsteun is vir eers af: sodra jy in is, skakel dit aan in Instellings → Bediener → Rugsteun.",
+  "setupBackupsOff": "Geskeduleerde rugsteune is tans af: sodra jy ingaan, skakel dit aan in Bedieneradministrasie → Rugsteune.",
   "setupCode": "Opstelkode",
   "setupCodeRequired": "Voer die opstelkode in.",
   "setupCta": "Gaan voort",
@@ -107,6 +107,13 @@
   "passwordMismatch": "Die twee wagwoorde verskil.",
   "changePasswordCta": "Verander wagwoord en gaan voort",
   "signOutInstead": "Meld af",
+  "authorizationFailed": {
+    "title": "Kan nie die app verbind nie",
+    "client": "Die app het geen kliënt-ID gestuur nie, of een wat nie by hierdie bediener geregistreer is nie. Laat die app se ontwikkelaar weet.",
+    "redirect": "Die adres waarna die app gevra het om terug te keer, ontbreek of is nie een wat daarvoor geregistreer is nie. Laat die app se ontwikkelaar weet.",
+    "capacity": "Hierdie bediener het tans geen ruimte vir nog 'n agent-app nie. Probeer later weer, of vra die bediener se administrateur.",
+    "cancel": "Kanselleer"
+  },
   "notionConsent": {
     "titlePending": "Koppel 'n app",
     "title": "Koppel {{client}}",
@@ -195,7 +202,7 @@
     "later": "Later",
     "open": "Open"
   },
-  "serverAdminSeesAll": "Die administrateurs van hierdie bediener kan alles op die bediener sien.",
+  "serverAdminSeesAll": "Hierdie bediener se administrateurs bestuur rekeninge en hoe mense aanmeld, en neem rugsteune van die hele bediener.",
   "deviceCodeTitle": "Meld aan met ’n kode",
   "deviceCodeHint": "Kies op ’n aangemelde toestel die werkruimte se naam in die kantbalk → Voeg ’n toestel by om ’n kode en QR te kry.",
   "deviceCodeNoDevice": "Geen toestel aangemeld nie?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Die volgende keer dat die bediener begin, open dit met wat herstel is. Maak die bediener of app toe en open dit weer. Sodra dit terug is, kom hierdie blaaier in as die bediener-eienaar se rekening.",
   "setupRestoreManualApp": "Die bediener open met wat herstel is die volgende keer wat dit begin. Maak die app toe en maak dit weer oop. Sodra dit terug is, kom hierdie app in as die bediener-eienaar se rekening.",
   "setupRestoreClosed": "Hierdie bediener is reeds opgestel. Teken in.",
+  "setupRestoreRefusedAtStart": "Die rugsteun kon nie herstel word nie: toe die bediener weer begin het, kon hierdie weergawe nie die data oopmaak wat die rugsteun bevat het nie, so daar is niks herstel nie. Kies 'n ander rugsteun, of stel hierdie bediener sonder een op.",
   "setupRestoreFolderUnreadable": "Kon nie daardie gids lees nie. Kontroleer die volledige pad.",
   "setupRestoreFolderUnreadableContainer": "Kon nie daardie vouer lees nie. Hierdie bediener loop in ’n houer en kan nie ’n pad van hierdie rekenaar lees nie. Voer ’n pad binne {{folder}} in, die plek wat vir rugsteune gemonteer is.",
   "setupRestoreFolderUnreadableDevice": "Kon nie daardie gids lees nie. Kies dit weer.",

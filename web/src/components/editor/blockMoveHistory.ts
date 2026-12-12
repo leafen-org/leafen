@@ -56,10 +56,12 @@ function blocksWithin(graph: ContentGraph, rootIds: readonly string[]) {
 // no end (2026-11-22: ⌘Z right after ⌘⇧P or "/페이지 위치:" to another page overflowed the stack, the blocks
 // staying gone; lines made pages, kept gone after the step, left their pages and links in the page).
 const blocksShownBack = new Map<string, number>();
+// Whether a step taking them back shows any of these blocks back now: a hold showing them moved leaves them be.
+export const shownBackNow = (ids: Iterable<string>) => [...ids].some((id) => blocksShownBack.has(id));
 
 /**
- * Blocks going to another page shown gone from this one at once, as
- * Notion's leave at the press (a press answers on
+ * Blocks going to another page shown gone from this one at once, at the
+ * press (a press answers on
  * the next frame — they stayed until the server had moved them, a few round
  * trips): the open page (its graph store) and every graph it takes meanwhile
  * show them gone, until the page is read again once they are moved; refused,
@@ -181,13 +183,13 @@ export function showBlocksBack(store: PageGraphStore | null | undefined, adapter
 }
 
 /**
- * Blocks moved to another page going there and back within this page's ⌘Z, as
- * Notion's (seen 2026-11-05). Moved, the caret is at the start of the page's
+ * Blocks moved to another page going there and back within this page's ⌘Z.
+ * Moved, the caret is at the start of the page's
  * title. Moved back, chosen blocks are chosen again; a line that held the caret
  * does not get it back.
  *
- * Moved to their own page they go last on it (the server's block move), as
- * Notion's (seen 2026-11-10): a line that held the caret has it again where it
+ * Moved to their own page they go last on it (the server's block move): a
+ * line that held the caret has it again where it
  * was in the line, and chosen blocks are no longer chosen; moved back, the
  * caret is at the start of the page's title.
  */
@@ -198,10 +200,11 @@ export function pageMove(adapter: NativeEditorGraphAdapter, blockIds: readonly s
      * lines, without their pages' links, till their moves back have made them
      * these lines again (arrivalOf); the pages and links `asMoved`, the pages
      * listed as `made` till the server lists them. Their moves make them pages
-     * there and their links here (`landing`); `again` shows that here again for ⌘⇧Z, till what it answers.
+     * there and their links here (`landing`); `again` shows that here again for ⌘⇧Z, till what it answers;
+     * `heldTillRead`, what showed it from the press, is let go once the page is read after the move.
      */
     turned?: ShownBack & { links: ReadonlySet<string>; asMoved: GraphBlock[]; made: readonly Page[]; again(): (refused?: boolean) => void;
-      landing(blockId: string): { arrivalChange: GraphOperation[]; departureChange: GraphOperation[] } };
+      landing(blockId: string): { arrivalChange: GraphOperation[]; departureChange: GraphOperation[] }; heldTillRead?: () => void };
   } = {}) {
   const context = adapter.moveContext;
   if (!context) throw new Error("The page cannot move blocks.");
@@ -330,10 +333,8 @@ export function pageMove(adapter: NativeEditorGraphAdapter, blockIds: readonly s
   // start of the title when a line the caret was in went, or lines made pages
   // ("페이지 위치:"), and none for chosen blocks — a line chosen by Escape then
   // ⌘⇧P, a link duplicated by ⋮⋮ "복제" then ⌘⇧P, a line chosen by its ⋮⋮
-  // then Escape then ⌘⇧P, and ⋮⋮ "옮기기" (seen 2026-11-16, five times in two
-  // tabs; once, in a tab whose menus had taken keys oddly before, Escape then
-  // ⌘⇧P put the letter before the title's words — seen once, no condition
-  // found), and two lines chosen by Escape and ⇧↓ (2026-11-24).
+  // then Escape then ⌘⇧P, and ⋮⋮ "옮기기", and two
+  // lines chosen by Escape and ⇧↓.
   const arrivesWithCaret = ownPage ? !chosen && caret !== undefined : caret !== undefined || Boolean(turned);
   // As the move lands: off the page by that rule; on their own page a line's caret once it shows them last, else none.
   const arrived = (asked: MovedOffCaret) => ownPage && arrivesWithCaret ? landed(asked.land) : landMovedOffCaret(asked, caretAtTitle);
@@ -351,7 +352,7 @@ export function pageMove(adapter: NativeEditorGraphAdapter, blockIds: readonly s
       let shown: Awaited<ReturnType<typeof moveThere>>;
       try { shown = await moveThere(signal); } finally { carried?.done(context.onPagesChanged?.()); }
       // Read again without them, they are no longer held gone; the read failing, they stay gone.
-      if (shown) void (sync?.reread() ?? Promise.resolve(false)).then((read) => { if (read) shown.moved(); });
+      void (shown && sync ? sync.reread() : Promise.resolve(false)).then((read) => { if (read) shown?.moved(); turned?.heldTillRead?.(); });
     },
     // `there`, once the server has them on the page the step takes them to, before they are placed and read again;
     // `shown`, what its key showed before the move had landed (ahead).
@@ -446,7 +447,7 @@ export async function moveBlocksToPage(
 
 /**
  * moveBlocksToPage for an inline database opened alone, answering how its
- * notice's "실행 취소" takes it back to its place, as Notion's (seen 2026-11-11):
+ * notice's "실행 취소" takes it back to its place:
  * `back` once the server has it there, before the page is read again; whether it went.
  */
 export async function moveBlocksToPageUndoable(
@@ -477,7 +478,7 @@ const droppedBlockMoves = new Map<string, DroppedBlockMove>();
  * Blocks dragged from a page onto another page in the sidebar move as its
  * move dialog moves them (moveBlocksToPage): gone from the page at the drop,
  * one step of its ⌘Z, and taken back they are chosen where they stood, with
- * no notice, as Notion's (seen 2026-11-13). A whole page's editor offers
+ * no notice. A whole page's editor offers
  * this while it shows the page; answers how to stop.
  */
 export function offerDroppedBlockMove(adapter: NativeEditorGraphAdapter, store: PageGraphStore | null) {

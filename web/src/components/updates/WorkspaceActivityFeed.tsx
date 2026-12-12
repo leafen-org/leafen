@@ -51,9 +51,8 @@ function ActivityActor({ parts, children }: { parts: ActivityActorParts; childre
 }
 
 /**
- * A database's view or property: its layout's or type's icon, then its name,
- * as Notion's lines show it. A view is a link to its database showing it; a
- * property is no link (Notion's, seen 2026-11-16).
+ * A database's view or property: its layout's or type's icon, then its name. A view is a link to its database showing it; a
+ * property is no link.
  */
 function ActivityDatabasePart({ entityType, kind, href, onOpen, children }: {
   entityType: string; kind: string; href?: string; onOpen?: (href: string) => void; children?: ReactNode;
@@ -64,8 +63,7 @@ function ActivityDatabasePart({ entityType, kind, href, onOpen, children }: {
 }
 
 /**
- * Where an update's thing is (workspace_activity_location.go), after its time
- * as Notion's workspace updates say it (seen 2026-11-13): "· 〈top〉 / ... /
+ * Where an update's thing is (workspace_activity_location.go), after its time: "· 〈top〉 / ... /
  * 〈last〉", the first piece and the last with "..." for those between, two or
  * fewer whole, each a link to where it opens — a database at the view its
  * reader last chose there (pagePathPlaceHref); the line is cut at its end, no
@@ -92,8 +90,7 @@ function ActivityPlace({ place, userId, untitled, onOpen }: {
   </span>;
 }
 
-// A database's own line, a view's and a property's, as Notion's workspace
-// updates say them (seen 2026-11-13): "〈DB〉 컬렉션을 생성했습니다.", "…
+// A database's own line, a view's and a property's: "〈DB〉 컬렉션을 생성했습니다.", "…
 // 〈DB〉에서 ⊞ 〈view〉 보기를 편집했습니다" (no stop), "… 〈DB〉의 ≡ 〈property〉
 // 속성을 편집했습니다." — the database by its name now and a new name an edit,
 // after who did it as every line names them (koreanActorSubject).
@@ -121,8 +118,8 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
   const rendered = virtualized ? virtual.getVirtualItems().map((row) => ({ item: controller.data.items[row.index], row, index: row.index }))
     : controller.data.items.map((item, index) => ({ item, row: null, index }));
   const profiles = useMemo(() => new Map(controller.data.actorProfiles.map((profile) => [profile.userId, profile])), [controller.data.actorProfiles]);
-  // A page's access for everyone in the workspace is named by the workspace,
-  // as Notion's line names it ("〈작업공간〉의 모든 사용자", page_share_general_access_notices.go).
+  // A page's access for everyone in the workspace is named by the workspace
+  // ("〈작업공간〉의 모든 사용자", page_share_general_access_notices.go).
   const workspaceName = useProductPagesSelect((product) => product?.workspaces?.find(({ id }) => id === controller.data.workspaceId)?.name ?? "");
   const pageMap = pageMapOf(pages);
   useEffect(() => {
@@ -147,7 +144,7 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
         const person = self ? t("updatesPanel:inbox.activity.self") : profile?.displayName || t("updatesPanel:inbox.someone");
         const subject = koreanActorSubject(self ? "reader" : profile?.displayName ? "person" : "unnamed");
         // An integration's edit is named by it alone, and beside its person
-        // when they edited too ("나와 〈integration〉님"), as Notion's are (seen 2026-11-06).
+        // when they edited too ("나와 〈integration〉님").
         const integration = item.integrations?.join(", ") ?? "";
         // An app's own account is named as an integration is: its name alone
         // on a connection's face, never "〈app〉 님이" (the page's history marks it "(앱)").
@@ -155,7 +152,7 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
         const bot = Boolean(integration && item.integrationsOnly) || app;
         const ko = i18n.language.startsWith("ko");
         // Other people and integrations are named in the page's weight, the reader
-        // in the line's: "나와 〈integration〉님", "june lee, 〈integration〉님" (Notion, seen 2026-11-06).
+        // in the line's: "나와 〈integration〉님", "june lee, 〈integration〉님".
         const joiner = new Intl.ListFormat(languageIntlLocale(i18n.language), { type: "conjunction" }).formatToParts(["a", "b"]).find((part) => part.type === "literal")?.value ?? ", ";
         // Made through an app or an agent, its person is named with it, as
         // the page's history names them ("내가 〈app〉을 통해").
@@ -187,19 +184,19 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
         // reads as their inbox read it, its person and roles under it; who did it bold, the reader not.
         const permission = item.action === "permission";
         const entity = permission ? "" : t(`updatesPanel:inbox.activity.entities.${item.entityType}`);
-        // After its kind's own word the particle is that word's ("페이지를", "블록을"), as Notion's lines
-        // (activity.blockEdited "{pageTitle} 페이지를 편집했습니다."; seen 2026-11-17) — no pair after a set word.
+        // After its kind's own word the particle is that word's ("페이지를", "블록을")
+        // — no pair after a set word.
         const entityObject = permission ? "" : t(`updatesPanel:inbox.activity.objectParticles.${item.entityType}`, { defaultValue: "" });
         // A row back from the trash comes as made again, any other page as its block restored (the server's reading).
         const action = item.action;
         // A page's own made and deleted lines say where it is now — "개인 페이지로",
-        // "워크스페이스에" — as Notion's do (workspace_activity_page_scope.go).
+        // "워크스페이스에" (workspace_activity_page_scope.go).
         const sentence = item.scope && item.entityType === "page" && (action === "create" || action === "delete") ? `${item.scope}${action === "create" ? "Create" : "Delete"}` : action;
         const database = databaseEntities.has(item.entityType);
         const databaseName = item.databaseName?.trim() || untitledActivityName("dataSource", "");
         const databaseVerb = t(`updatesPanel:inbox.activity.database.verbs.${databaseVerbs.has(action) ? action : "edit"}`);
         // What the sentence names is its link: the page, the database, a view
-        // with its database showing it (Notion's, seen 2026-11-16) — an inline
+        // with its database showing it — an inline
         // database opened alone, by its block, not the page holding it.
         const databaseId = database && item.blockId ? item.blockId : item.pageId;
         if (databaseId !== item.pageId) rememberInlineDatabaseAddress(databaseId, item.pageId);
@@ -211,9 +208,7 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
           style={row ? { position: "absolute", top: 0, left: 0, width: "100%", transform: `translateY(${row.start}px)` } : undefined}
           aria-posinset={row ? row.index + 1 : undefined} aria-setsize={virtualized ? controller.data.items.length : undefined}>
           {/* Only its links open anything — what the sentence names, where it is,
-              a changed line — the line itself pressing nothing, as Notion's
-              (seen 2026-11-16: its blank, its words and its face left the panel
-              as it was). The face is the person's own, the reader's too: their
+              a changed line — the line itself pressing nothing. The face is the person's own, the reader's too: their
               picture or their name's letter, never one of the word the line calls them by. */}
           <div className={rowStyles.main}>
             <span className={rowStyles.face}>
@@ -248,7 +243,7 @@ export function WorkspaceActivityFeed({ controller, pages, actorId, now, onOpen 
                   : profiles.get(change.entityId)?.displayName ?? "", from: change.fromRole ?? "", to: change.toRole ?? "" }))}/> : null}
             </span>
             {/* The filled lock at the end of the sentence's first line while only the reader opens the page now,
-                as its share button's lock (workspace_activity_only_reader.go; Notion's, seen 2026-11-16 and 2026-11-17). */}
+                as its share button's lock (workspace_activity_only_reader.go). */}
             {item.onlyReader ? <span className={rowStyles.lock}><LockIcon size="tiny" weight="fill" aria-label={t("updatesPanel:inbox.activity.private")}/></span> : null}
           </div>
           {item.hasChanges ? <WorkspaceActivityChanges item={item} read={controller.readChanges} onOpen={onOpen}

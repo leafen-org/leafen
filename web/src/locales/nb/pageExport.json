@@ -23,6 +23,7 @@
   "cancel": "Avbryt",
   "export": "Eksporter",
   "exporting": "Eksporterer …",
+  "toldWhenEnded": "Vi sender også nedlastingslenken til innboksen din.",
   "exported": "Eksporten er lastet ned",
   "printing": "Utskriftsdialogen er åpnet",
   "failed": "Kunne ikke eksportere denne siden. Prøv på nytt.",
@@ -32,6 +33,7 @@
     "busy": "Serveren var opptatt med annet arbeid, så siden ble ikke eksportert. Prøv på nytt om et øyeblikk.",
     "permission": "Du har ikke tilgang til å eksportere denne siden eller en side i den.",
     "save": "Filen ble laget, men denne nettleseren kunne ikke lagre den. Sjekk ledig plass og prøv på nytt.",
+    "saveApp": "Filen ble laget, men den kunne ikke lagres på denne enheten. Sjekk ledig plass og prøv på nytt.",
     "reference": "Feilreferanse: {{reference}}"
   },
   "linkOutside": "En lenket database eller relasjon på denne siden peker til en database utenfor den, så denne siden kan ikke eksporteres som et Leafen-arkiv alene. Bruk Eksporter arbeidsområdearkiv for å få den med sammen med kilden.",

@@ -47,6 +47,9 @@
   "logOut": "Hesabdan çıx",
   "logOutNoEmailTitle": "Bu cihazda hesabdan çıxılsın?",
   "logOutNoEmailBody": "Bu brauzer bu hesaba daxil olmağın yeganə yoludur: geri qayıtmaq üçün başqa bir daxil olmuş cihaz və ya administratorun kodu lazımdır. Əvvəlcə Parametrlər → Hesab bölməsində parol və ya passkey təyin edə bilərsiniz.",
+  "logOutNoEmailBodyApp": "Bu tətbiq bu hesaba daxil olmağın yeganə yoludur: geri qayıtmaq üçün başqa cihazda daxil olunmuş hesab və ya administratorun kodu tələb olunur. Əvvəlcə Parametrlər → Hesab bölməsində parol və ya keçid açarı təyin edə bilərsiniz.",
+  "logOutWayBackUnreadBody": "Bu hesabın bu brauzerdən başqa giriş yolu olub-olmadığını yoxlamaq üçün serverlə əlaqə qurula bilmir. Belə yol yoxdursa, yenidən daxil olmaq üçün başqa cihazda daxil olunmuş hesab və ya administratorun kodu lazımdır.",
+  "logOutWayBackUnreadBodyApp": "Bu hesabın bu tətbiqdən başqa giriş yolu olub-olmadığını yoxlamaq üçün serverlə əlaqə qurula bilmir. Belə yol yoxdursa, yenidən daxil olmaq üçün başqa cihazda daxil olunmuş hesab və ya administratorun kodu lazımdır.",
   "remoteSignOutUnresolved": "Bu cihazda çıxış etmisiniz, amma server sessiyası hələ açıqdır. Yenidən cəhd edin və ya administratorunuzla əlaqə saxlayın.",
   "retryRemoteSignOut": "Yenidən cəhd et",
   "pendingSignOutTitle": "Sinxronlaşmamış dəyişikliklər atılsın?",
@@ -75,6 +78,7 @@
   "quickFind": "Sürətli axtarış",
   "shared": "Paylaşılan",
   "sharedPages": "Paylaşılan",
+  "startCollaboration": "Əməkdaşlığa başla",
   "templates": "Şablonlar",
   "trash": "Zibil qutusu",
   "workspaceActions": "İş sahəsi əməliyyatları",
@@ -146,7 +150,7 @@
   "searchViews": "Görünüşləri axtar…",
   "openDatabase": "Verilənlər bazasını aç",
   "profiles": {
-    "addAccount": "Hesab əlavə et",
+    "addAccount": "Başqa hesab əlavə et",
     "thisDevice": "Bu cihaz",
     "openOwnSpace": "Bu kompüterdə öz məkanımı aç",
     "accountOptions": "Hesab seçimləri",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Mesaj əlavə et",
   "membershipAskReason": "Səbəb (istəyə bağlı)",
   "membershipAskBand": "Burada qonaq kimi iştirak edirsiniz. Üzvlər bütün iş sahəsindən istifadə edə bilər.",
+  "membershipAskBandNamed": "{{workspace}} iş sahəsində qonaqsınız. Üzvlər bütün iş sahəsindən istifadə edə bilərlər.",
+  "membershipAskBandSend": "Üzvlük tələb et",
   "membershipAskSheetTitle": "{{workspace}} üzvlüyünə qoşulma xahişi",
   "closeNewMenu": "Yeni menyunu bağla",
   "newMenuPage": "Səhifə",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Əvəzində əl ilə sıralamadan istifadə edilsin?",
   "manualOrderConfirmDetail": "{{section}} bölməsində əvvəllər təyin etdiyiniz əl ilə sıralama itiriləcək.",
   "manualOrderConfirmAction": "Əl ilə sıralamaya keç",
-  "githubSupport": "GitHub-da Leafen-i dəstəkləyin"
+  "githubSupport": "GitHub-da Leafen-i dəstəkləyin",
+  "workspaceUnread": "İş sahələri oxunmadı"
 }

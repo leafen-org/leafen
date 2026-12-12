@@ -19,7 +19,8 @@ import type {
 } from "@/enterpriseMCPGovernanceWire.generated";
 import type {
   SAMLConfigurationInput,
-  SAMLManagementSnapshot,
+  SAMLDomain,
+  SAMLProvider,
 } from "@/enterpriseSAMLWire.generated";
 import type {
   SCIMConfiguration,
@@ -45,10 +46,49 @@ export interface EnterpriseWorkspaceOption {
   name: string;
 }
 
-export interface EnterpriseSettingsSnapshot {
+/**
+ * An SSO connection's SAML sign-in, as the server's single sign-on section
+ * shows it: its provider and the domains it signs in.
+ */
+export type SAMLManagementSnapshot = {
+  provider: SAMLProvider | null;
+  domains: SAMLDomain[];
+};
+
+/** What an SSO connection's SAML and SCIM settings show (EnterpriseIdentityProvisioning). */
+export interface EnterpriseIdentitySnapshot {
   snapshotIdentity: string;
   saml: SAMLManagementSnapshot;
   scim: SCIMConfiguration;
+}
+
+/** The SAML and SCIM settings of an SSO connection, the context's organizationId naming the connection. */
+export interface EnterpriseIdentityService {
+  updateSAML(
+    context: EnterpriseOperationContext,
+    input: SAMLConfigurationInput,
+  ): Promise<SAMLManagementSnapshot>;
+  /** After the server's address changed, says the identity provider has the new values, or takes it back. */
+  setSAMLServiceReturn(
+    context: EnterpriseOperationContext,
+    added: boolean,
+  ): Promise<SAMLManagementSnapshot>;
+  updateSCIM(
+    context: EnterpriseOperationContext,
+    input: SCIMConfigurationInput,
+  ): Promise<SCIMConfiguration>;
+  createSCIMToken(
+    context: EnterpriseOperationContext,
+    input: SCIMTokenCreateInput,
+  ): Promise<{ configuration: SCIMConfiguration; token: SCIMTokenCreation }>;
+  revokeSCIMToken(
+    context: EnterpriseOperationContext,
+    tokenId: string,
+  ): Promise<SCIMConfiguration>;
+}
+
+export interface EnterpriseSettingsSnapshot {
+  snapshotIdentity: string;
   dlp: DLPPolicy;
   mcpPolicies: Readonly<Record<string, MCPGovernancePolicy | undefined>>;
   auditRetention: AuditRetentionPolicy;
@@ -57,7 +97,7 @@ export interface EnterpriseSettingsSnapshot {
   auditExports: readonly OrganizationAuditExport[];
   discoveryExports: readonly OrganizationDiscoveryExport[];
   workspaces: readonly EnterpriseWorkspaceOption[];
-  /** The workspace whose settings are open, as Notion's 현재 marks it. */
+  /** The workspace whose settings are open, which "현재" marks. */
   currentWorkspaceId: string;
   memberUserIds: readonly string[];
 }
@@ -94,27 +134,6 @@ export interface EnterpriseSettingsService {
     context: EnterpriseOperationContext,
     workspaceId: string,
   ): Promise<MCPGovernancePolicy>;
-  updateSAML(
-    context: EnterpriseOperationContext,
-    input: SAMLConfigurationInput,
-  ): Promise<SAMLManagementSnapshot>;
-  /** After the server's address changed, says the identity provider has the new values, or takes it back. */
-  setSAMLServiceReturn(
-    context: EnterpriseOperationContext,
-    added: boolean,
-  ): Promise<SAMLManagementSnapshot>;
-  updateSCIM(
-    context: EnterpriseOperationContext,
-    input: SCIMConfigurationInput,
-  ): Promise<SCIMConfiguration>;
-  createSCIMToken(
-    context: EnterpriseOperationContext,
-    input: SCIMTokenCreateInput,
-  ): Promise<{ configuration: SCIMConfiguration; token: SCIMTokenCreation }>;
-  revokeSCIMToken(
-    context: EnterpriseOperationContext,
-    tokenId: string,
-  ): Promise<SCIMConfiguration>;
   updateMCPPolicy(
     context: EnterpriseOperationContext,
     workspaceId: string,

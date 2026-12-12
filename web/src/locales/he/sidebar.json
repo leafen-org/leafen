@@ -50,6 +50,9 @@
   "logOut": "התנתקות",
   "logOutNoEmailTitle": "להתנתק מהמכשיר הזה?",
   "logOutNoEmailBody": "אפשר להיכנס לחשבון הזה רק דרך הדפדפן הזה: כדי להיכנס שוב יש צורך במכשיר אחר שמחובר לחשבון או בקוד ממנהל/ת מערכת. אפשר להגדיר קודם סיסמה או מפתח גישה בהגדרות ← חשבון.",
+  "logOutNoEmailBodyApp": "האפליקציה הזו היא הדרך היחידה להיכנס לחשבון הזה: כדי להיכנס שוב צריך מכשיר מחובר אחר או קוד ממנהל/ת מערכת. אפשר לקבוע קודם סיסמה או מפתח גישה בהגדרות ← חשבון.",
+  "logOutWayBackUnreadBody": "לא ניתן להגיע לשרת כדי לבדוק אם לחשבון הזה יש דרך אחרת להיכנס מלבד הדפדפן הזה. אם אין לו, כדי להיכנס שוב צריך מכשיר מחובר אחר או קוד ממנהל/ת מערכת.",
+  "logOutWayBackUnreadBodyApp": "לא ניתן להגיע לשרת כדי לבדוק אם לחשבון הזה יש דרך אחרת להיכנס מלבד האפליקציה הזו. אם אין לו, כדי לחזור יהיה צורך במכשיר אחר שמחובר לחשבון או בקוד ממנהל/ת מערכת.",
   "remoteSignOutUnresolved": "אתם מנותקים במכשיר הזה, אבל הסשן בשרת עדיין פתוח. יש לנסות שוב או לפנות למנהל/ת המערכת.",
   "retryRemoteSignOut": "יש לנסות שוב",
   "pendingSignOutTitle": "לבטל שינויים שלא סונכרנו?",
@@ -79,6 +82,7 @@
   "quickFind": "חיפוש מהיר",
   "shared": "משותף",
   "sharedPages": "משותף",
+  "startCollaboration": "להתחיל לשתף פעולה",
   "templates": "תבניות",
   "trash": "פח האשפה",
   "workspaceActions": "פעולות בסביבת העבודה",
@@ -153,7 +157,7 @@
   "searchViews": "חיפוש בתצוגות...",
   "openDatabase": "פתיחת מאגר הידע",
   "profiles": {
-    "addAccount": "הוספת חשבון",
+    "addAccount": "הוספת חשבון נוסף",
     "thisDevice": "מכשיר זה",
     "openOwnSpace": "פתיחת המרחב שלי במחשב הזה",
     "accountOptions": "אפשרויות חשבון",
@@ -227,6 +231,8 @@
   "membershipAskMessage": "הוספת הודעה",
   "membershipAskReason": "סיבה (אופציונלי)",
   "membershipAskBand": "אתם כאן כאורחים. חברים יכולים להשתמש בכל סביבת העבודה.",
+  "membershipAskBandNamed": "אתם אורחים ב-{{workspace}}. חברים יכולים להשתמש בכל סביבת העבודה.",
+  "membershipAskBandSend": "בקשת הצטרפות",
   "membershipAskSheetTitle": "בקשה להצטרף אל {{workspace}}",
   "closeNewMenu": "סגירת התפריט 'חדש'",
   "newMenuPage": "דף",
@@ -274,5 +280,6 @@
   "manualOrderConfirm": "להשתמש במיון ידני במקום?",
   "manualOrderConfirmDetail": "הסדר הידני שקבעתם בעבר עבור {{section}} ייעלם.",
   "manualOrderConfirmAction": "החלפה למיון ידני",
-  "githubSupport": "תמיכה ב-Leafen ב-GitHub"
+  "githubSupport": "תמיכה ב-Leafen ב-GitHub",
+  "workspaceUnread": "סביבות עבודה לא נקראו"
 }

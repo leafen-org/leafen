@@ -11,8 +11,8 @@ import { joinSentences } from "@/lib/sentenceGap";
 export const pageWallStyles = { screen: styles.screen, card: styles.card };
 
 /*
- * The sign-in screen at the address of a page someone isn't signed in for,
- * as Notion's (a picture of it, signed out): a faint
+ * The sign-in screen at the address of a page someone isn't signed in for:
+ * a faint
  * page behind, and over it a card headed by the workspace's icon, a heading
  * that the reader is nearly there and a line asking them to sign in to see the
  * page in that workspace, then the server's own ways in (AuthGateScreen).

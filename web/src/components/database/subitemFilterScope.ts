@@ -5,7 +5,7 @@ export type SubitemDisplayMode = "disabled" | "flattened" | "hidden" | "show";
 
 type SubitemsConfig = { subtasks?: { displayMode?: unknown; filterScope?: unknown } } | undefined;
 
-/** A view's sub-item filter option: "상위 항목만" until another is chosen, as Notion's (seen 2026-10-11). */
+/** A view's sub-item filter option: "상위 항목만" until another is chosen. */
 export function subitemFilterScope(config: SubitemsConfig): SubitemFilterScope {
   const scope = config?.subtasks?.filterScope;
   return scope === "parents_and_subitems" || scope === "subitems" ? scope : "parents";
@@ -20,8 +20,8 @@ export function subitemDisplayMode(config: SubitemsConfig): SubitemDisplayMode {
  * The filter a board, gallery or calendar keeps for its sub-item option: its
  * parent property "비어 있음" while it shows the top rows — as a card property,
  * or a flattened list's parents — and "비어 있지 않음" for a flattened list's
- * sub-items only. Notion shows it by the filter icon's color alone, with no
- * pill and no name in the view's settings (seen 2026-11-05).
+ * sub-items only. It shows by the filter icon's color alone, with no
+ * pill and no name in the view's settings.
  */
 export function cardSubitemFilter(
   view: { type: string; config?: object },
@@ -33,6 +33,31 @@ export function cardSubitemFilter(
   const mode = subitemDisplayMode(config), scope = subitemFilterScope(config);
   if (mode === "show" || mode === "hidden" || (mode === "flattened" && scope === "parents")) return { propertyId: subitems.parentPropertyId, operator: "is_empty" };
   return mode === "flattened" && scope === "subitems" ? { propertyId: subitems.parentPropertyId, operator: "is_not_empty" } : null;
+}
+
+/**
+ * The rows a board, gallery or calendar shows as cards, of those its filters
+ * keep, while the database's sub-items are on: as a card property (the
+ * default) or hidden, the top rows; flattened, the top rows, every row or the
+ * sub-items its "포함" says; disabled, every row.
+ */
+export function cardRowsWithSubitems<R extends Row>(rows: readonly R[], config: SubitemsConfig): readonly R[] {
+  const mode = subitemDisplayMode(config), scope = subitemFilterScope(config);
+  if (mode === "disabled" || mode === "flattened" && scope === "parents_and_subitems") return rows;
+  const subitemsAlone = mode === "flattened" && scope === "subitems";
+  return rows.filter((row) => !!row.subitemParentId === subitemsAlone);
+}
+
+/**
+ * Sub-items as loaded while the Parent item they nest by is in the database:
+ * deleting either of their pair turns them off, as the server does, so the
+ * rows lie flat at the press, before the settings are read
+ * again (useToolbarSettingsRead).
+ */
+export function subitemsWhilePaired<Feature extends { parentPropertyId: string; childrenPropertyId: string }>(
+  feature: Feature | null, properties: readonly { id: string }[],
+): Feature | null {
+  return feature && [feature.parentPropertyId, feature.childrenPropertyId].every((id) => properties.some((property) => property.id === id)) ? feature : null;
 }
 
 /** The database's sub-items as its toolbar settings name them, when on. */
@@ -54,13 +79,12 @@ function withoutViewFilters<Config extends Record<string, unknown>>(config: Conf
 type Row = { id: string; subitemParentId?: string | null };
 
 /**
- * The rows a filtered view shows with sub-items, as Notion's (seen
- * 2026-10-11), from every row in the view's order and those its filter
- * keeps. Nested: "상위 항목만" shows each kept top row with all its
- * sub-items; "상위 항목 및 하위 항목" each kept row; "하위 항목만" each kept
- * sub-item — a row shown for one it holds or that holds it, but not kept,
- * fades. Merged: the kept top rows, the kept rows, or the kept sub-items;
- * with sub-items hidden, the kept top rows.
+ * The rows a filtered view shows with sub-items, from every row in the
+ * view's order and those its filter keeps. Nested: "상위 항목만" shows each
+ * kept top row with all its sub-items; "상위 항목 및 하위 항목" each kept row; "하위
+ * 항목만" each kept sub-item — a row shown for one it holds or that holds
+ * it, but not kept, fades. Merged: the kept top rows, the kept rows, or
+ * the kept sub-items; with sub-items hidden, the kept top rows.
  */
 export function scopeFilteredSubitems<R extends Row>({ ordered, kept, displayMode, scope }: {
   ordered: readonly R[];
@@ -113,14 +137,28 @@ export function scopeFilteredSubitems<R extends Row>({ ordered, kept, displayMod
 /**
  * A view's rows as `read` gives them with its settings — filtered and
  * sorted — and, where some are sub-items, those around them its sub-item
- * option shows, read again without its filters for their order.
+ * option shows, read again without its filters for their order. Nested
+ * with "상위 항목 및 하위 항목", a search keeps each top row it finds a row
+ * under, or finds itself, with the rows its filter shows under it: what the
+ * search passes over neither fades nor opens.
  */
 export function readScopedRows<R extends Row, Config>(rows: readonly R[], config: Config, read: (config: Config) => R[]) {
   const kept = read(config);
   if (!rows.some((row) => !!row.subitemParentId)) return { rows: kept, faded: new Set<string>() as ReadonlySet<string> };
-  const options = config as SubitemsConfig;
-  return scopeFilteredSubitems({
-    ordered: read(withoutViewFilters((config ?? {}) as Record<string, unknown>) as Config), kept: new Set(kept.map((row) => row.id)),
-    displayMode: subitemDisplayMode(options), scope: subitemFilterScope(options),
-  });
+  const options = config as SubitemsConfig, settings = (config ?? {}) as Record<string, unknown>;
+  const displayMode = subitemDisplayMode(options), scope = subitemFilterScope(options);
+  const ordered = read(withoutViewFilters(settings) as Config);
+  const search = typeof settings.search === "string" && settings.search.trim() !== "";
+  if (!search || displayMode !== "show" || scope !== "parents_and_subitems") {
+    return scopeFilteredSubitems({ ordered, kept: new Set(kept.map((row) => row.id)), displayMode, scope });
+  }
+  const filtered = scopeFilteredSubitems({ ordered, kept: new Set(read({ ...settings, search: undefined } as Config).map((row) => row.id)), displayMode, scope });
+  const byId = new Map(filtered.rows.map((row) => [row.id, row]));
+  const topOf = (row: R) => {
+    let top = row;
+    for (let steps = 0; top.subitemParentId && byId.has(top.subitemParentId) && steps <= filtered.rows.length; steps += 1) top = byId.get(top.subitemParentId)!;
+    return top.id;
+  };
+  const found = new Set(kept.flatMap((row) => byId.has(row.id) ? [topOf(byId.get(row.id)!)] : []));
+  return { rows: filtered.rows.filter((row) => found.has(topOf(row))), faded: filtered.faded };
 }

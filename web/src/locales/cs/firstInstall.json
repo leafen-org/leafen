@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Váš agent teď může s vaším přístupem číst Leafen a zapisovat do něj.",
   "agentsContinue": "Pokračovat",
   "agentsSkipCost": "Připojit ho můžete později přes název pracovního prostoru v postranním panelu → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Později jej můžete připojit v prohlížeči z názvu pracovního prostoru na postranním panelu → {{connectAgent}}.",
   "managedServer": "Server, který tento počítač používá, nastavila vaše organizace",
   "freshBody": "Pokud začínáte. Leafen běží na tomto počítači a později ho můžete přesunout jinam.",
   "phoneOnlyBody": "Pokud začínáte. Leafen si můžete vyzkoušet na tomto telefonu. Po zavření aplikace se zastaví a později ho můžete přesunout jinam.",

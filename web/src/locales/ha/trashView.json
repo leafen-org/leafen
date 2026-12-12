@@ -1,6 +1,5 @@
 {
   "trash": "Kwandon shara",
-  "empty": "Shafukan da ka goge suna zuwa nan. Babu komai a Shara.",
   "searchTrash": "Nemo shafuka a Shara",
   "deletedPages": "Shafukan da aka share",
   "noSearchMatches": "Babu sakamako",
@@ -66,5 +65,6 @@
     "meMark": "(Kai)",
     "removeChoice": "Cire {{name}}"
   },
-  "deleteForeverNotAllowed": "Share wannan shafin har abada yana buƙatar izinin da ba ka da shi."
+  "deleteForeverNotAllowed": "Share wannan shafin har abada yana buƙatar izinin da ba ka da shi.",
+  "restoreNotAllowed": "Dawo da wannan shafi yana buƙatar izinin gyara. Ka roƙi wanda zai iya gyara shi ya dawo da shi."
 }

@@ -24,17 +24,13 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 export type NewPropertyChoice = { type: PropertyType; name: string; icon?: string };
 
 /**
- * The view settings' "+ 새 속성", as Notion's (seen 2026-11-17 at 1440 in
- * Chrome, the panel's own screen under "← 〈database〉의 새 속성", its "←"
- * back to the properties): the icon button ("아이콘 바꾸기", the text type's
- * mark until an icon is picked) beside "속성 이름", which takes the keys,
- * then "유형" with its 🔍 over the types in the order of a database page's
- * "속성 추가" — Notion's "AI 자동 채우기" rows between them Leafen has none of,
- * nor the line under them. A type picked makes the property named
- * as typed, else for its type; the name's arrows move the types' mark,
- * keeping the keys (seen 2026-11-21); Enter in it makes the type marked,
- * else a text property, as Notion's ("q" then Enter, 2026-11-17). Either way the property's own
- * settings follow, its name chosen whole, and their "←" comes back here.
+ * The view settings' "+ 새 속성": the icon button ("아이콘 바꾸기", the text type's mark until an icon
+ * is picked) beside "속성 이름", which takes the keys, then "유형" with its 🔍 over the types in the
+ * order of a database page's "속성 추가", with no rows between them nor the line under them; a
+ * name that is a type's whole name marks that type. A type picked makes the property named as typed, else for its
+ * type; the name's arrows move the types' mark, keeping the keys; Enter in it makes the type
+ * marked, else a text property ("q" then Enter). Either way the property's own settings follow,
+ * its name chosen whole, and their "←" comes back here.
  * Opened first since the document loaded, it takes the turn of a database
  * page's "속성 추가" whose keys would go to the types' search (newPropertyOpening).
  */
@@ -71,7 +67,8 @@ export function DatabaseNewPropertyScreen({ idSource, onMake }: {
           {chosenIcon ? <BuiltInIconGlyph icon={chosenIcon} size={18} /> : <PropertyTypeIcon type="rich_text" size="regular" />}
         </button>
         <input ref={nameRef} autoFocus={fieldFocusOnOpen()} className={menuStyles.name} value={name} placeholder={t("propertyName")}
-          aria-label={t("propertyName")} data-new-property-name onChange={(event) => setName(event.target.value)}
+          aria-label={t("propertyName")} data-new-property-name
+          onChange={(event) => { setName(event.target.value); typeKeys.current?.markName(event.target.value); }}
           onKeyDown={(event) => {
             if (imeComposing(event) || typeKeys.current?.onNameKeyDown(event) || !fieldEnter(event)) return;
             event.preventDefault();

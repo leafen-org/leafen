@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "İstifadəçilər",
+    "managed": "İdarə olunan hesablar",
     "email": "E-poçt göndərilməsi",
     "providers": "Qeydiyyat və giriş",
     "map": "Xəritə",
     "updates": "Yeniləmələr",
     "newVersion": "Yeni versiya var",
     "data": "Ehtiyat nüsxələri",
-    "apps": "Tətbiqlər",
+    "apps": "Tətbiq kataloqu",
     "tunnel": "Xaricdən giriş",
     "general": "Ümumi",
     "standby": "Ehtiyat server",
-    "restore": "Bərpa və köçürmə"
+    "restore": "Bərpa və köçürmə",
+    "services": "Xidmətlər"
+  },
+  "page": {
+    "title": "Server idarəçiliyi",
+    "back": "Leafen-ə qayıt",
+    "readFailed": "Server idarəçiliyi yüklənə bilmədi.",
+    "unanswered": "Server hələ cavab verməyib."
   },
   "email": {
     "title": "SMTP e-poçt göndərilməsi",
@@ -201,6 +209,12 @@
     "confirmResetLinkDetail": "Onların bütün brauzer və tətbiqlərdəki girişləri bağlanır, AI bağlantıları sonlanır və parolları artıq işləmir. Onlara yeni parol seçmələri üçün link alırsınız.",
     "passwordResetLink": "{{name}} üçün bütün girişlər və AI bağlantıları sonlandırıldı və yeni parol seçmək üçün link yaradıldı.",
     "twoStepTurnedOff": "{{name}} üçün ikiaddımlı doğrulama söndürüldü. Bu server e-poçt göndərirsə, onlara bu barədə e-poçt göndərilir.",
+    "ownerBadge": "Server sahibi",
+    "handOnOwnership": "Server sahibliyini ötür",
+    "confirmHandOnOwnership": "Bu serverin sahibliyini {{name}} istifadəçisinə ötürmək istəyirsiniz?",
+    "confirmHandOnOwnershipDetail": "Bundan sonra yalnız yeni sahib server administratorlarını əlavə edə və çıxara və ya sahibliyi yenidən ötürə bilər. Siz server administratoru olaraq qalırsınız.",
+    "handOnOwnershipAction": "Ötür",
+    "ownershipHandedOn": "{{name}} artıq serverin sahibidir.",
     "deviceCodeRestricted": "Onların təşkilatı əməkdaşlarından cihaz kodu əvəzinə parol və iki addımlı doğrulama ilə daxil olmalarını tələb edir. Onlar öz e-poçtları, parolları və iki addımlı doğrulama kodları ilə daxil olurlar; parolları yoxdursa, ona parol seçmək üçün link göndərmək məqsədilə parolu sıfırlayın."
   },
   "backup": {
@@ -280,10 +294,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Son yoxlama: {{time}}",
     "dailyCheck": "Yeni versiyaları hər gün yoxla",
-    "checkHelp": "Gündə bir dəfə imzalanmış buraxılış məlumatlarının (son versiya, təhlükəsizlik işarəsi, sponsor siyahısı) dəyişib-dəyişmədiyini yoxlayır və dəyişdikdə onları gətirir. Heç bir iş sahəsi, hesab və ya istifadə məlumatı göndərilmir. Sponsorluq Leafen inkişafını maliyyələşdirir.",
+    "checkHelp": "Gündə bir dəfə imzalanmış buraxılış məlumatlarının (son versiya, təhlükəsizlik nişanı) dəyişib-dəyişmədiyini yoxlayır və dəyişibsə, onu gətirir. Heç bir iş sahəsi, hesab və ya istifadə məlumatı göndərilmir.",
     "checkEnvironmentOff": "Yoxlama server mühit dəyişəni LEAFEN_UPDATE_CHECK=off ilə söndürülüb, ona görə yalnız buraxılışla gələn məlumatlardan istifadə olunur.",
     "sponsor": "Sponsor qeydi",
-    "sponsorHelp": "Bu serverdə Leafen-in təşəkkürünü göstərir: iş sahəsi menyusundakı “GitHub-da Leafen-i dəstəklə” sətri hər kəsə bir dəfə basana qədər göstərilir, Leafen-i maliyyələşdirən sponsorlar isə tətbiqin onlara təşəkkür etdiyi hər yerdə görünür. Söndürüldükdə burada heç kim ikisini də görmür. Kimin nə gördüyü barədə heç nə qeyd olunmur.",
+    "sponsorHelp": "Bu serverdə iş sahəsi menyusundakı “GitHub-da Leafen-i dəstəklə” sətrini göstərir; hər kəs onu bir dəfə basana qədər bu sətri görür. Söndükdə burada heç kim onu görməz. Kimin gördüyü qeyd olunmur.",
     "sponsorEnvironmentOff": "LEAFEN_SPONSOR_CREDIT=off server mühit dəyişəni ilə bütün bu serverdə söndürülüb; bu açar nə göstərsə də, söndürülmüş qalır.",
     "appAutoUpdate": "Leafen tətbiqini avtomatik yenilə",
     "appAutoUpdateHelp": "Yeni versiyanı arxa planda endirir, kimin hazırladığını yoxlayır və tətbiq yenidən başladıqda ona keçir. Məlumatların surəti saxlanılır və başlaya bilməyən versiya əvvəlkinə qaytarılır.",
@@ -307,7 +321,10 @@
     "attributionPlaceholder": "Plitə təchizatçısının tələb etdiyi mənbə mətni",
     "attributionUrl": "Mənbə linki",
     "otherServers": "Başqa plitə serveri üçün {z}, {x} və {y} yer tutucuları olan ünvanı və onun təchizatçısının tələb etdiyi mənbə mətnini daxil edin.",
-    "outwardOff": "Bu serverin xarici bağlantıları söndürülüb (Xaricdən giriş), buna görə yalnız öz şəbəkəsi daxilindəki plitə serveri xəritəni çəkir; əks halda xəritələr buraxılışla gələn konturu göstərir."
+    "outwardOff": "Bu serverin xarici bağlantıları söndürülüb (Xaricdən giriş), buna görə yalnız öz şəbəkəsi daxilindəki plitə serveri xəritəni çəkir; əks halda xəritələr buraxılışla gələn konturu göstərir.",
+    "tileUrlInvalid": "http:// və ya https:// ilə başlayan və tərkibində {z}, {x} və {y} olan plitə ünvanını daxil edin.",
+    "attributionRequired": "Plitə təchizatçısının tələb etdiyi mənbə qeydini daxil edin.",
+    "attributionUrlInvalid": "Mənbə keçidini http:// və ya https:// ilə başlayan ünvan kimi daxil edin."
   },
   "schedule": {
     "helpNoKeptFolder": "Bu server ehtiyat nüsxələr üçün heç bir qovluğun saxlanmadığı konteynerdə işləyir: buradakı qovluq, yeniləmədə olduğu kimi, server yenidən yerləşdirildikdə itir. Əvəzində ehtiyat nüsxələri WebDAV serverində və ya S3 ilə uyğun yaddaşda saxlayın, yaxud yükləmək üçün ehtiyat nüsxə faylı yaradın.",
@@ -655,6 +672,7 @@
       "permissionAdded": "Yeni",
       "permissionsDropped": "Artıq edə bilməyəcəkləri",
       "nameLooksLike": "Adı {{name}} kimi görünür. Quraşdırmadan əvvəl onun həqiqətən iddia etdiyi mənbədən olduğunu yoxlayın.",
+      "makerLooksLike": "{{name}} onun yaradıcısı kimi göstərilir, lakin bunu heç nə təsdiqləmir. Quraşdırmadan əvvəl onun həqiqətən iddia etdiyi mənbədən olduğunu yoxlayın.",
       "leafen": "Leafen",
       "revoked": "Tətbiq kataloqu bu versiyanı ləğv edib, buna görə quraşdırıla bilməz. Başqa versiya yükləyin. Səbəb: {{reason}}",
       "needsLeafen": "Bu tətbiq Leafen {{version}} və ya daha yeni versiya tələb edir, buna görə bu server onu quraşdıra bilməz.",
@@ -670,12 +688,15 @@
       "showMore_one": "Daha {{count}} göstər",
       "showMore_other": "Daha {{count}} göstər",
       "whoTitle": "Kim istifadə edə bilər",
-      "whoNote": "Bunu istənilən vaxt Parametrlər → Server → Tətbiqlər bölməsində dəyişə bilərsiniz.",
-      "credentialsNote": "Hər kəs onları Leafen pəncərəsində daxil edir və tətbiq onları heç vaxt görmür. Bunu söndürün və ya hamısını Parametrlər → Server → Tətbiqlər bölməsində ləğv edin.",
+      "whoNote": "Quraşdırıldıqdan sonra hər təşkilatın üzvləri ondan yuxarıdakı icazələr çərçivəsində istifadə edə bilər (qonaqlar istifadə edə bilməz). Hər təşkilatın sahibi və ya administratorları onu Parametrlər → Təşkilat → Tətbiqlər bölməsindən söndürə bilər.",
+      "credentialsNote": "Hər kəs onları Leafen pəncərəsində daxil edir və tətbiq onları heç vaxt görmür. Bunu söndürün və ya hamısını Server idarəetməsi → Tətbiq kataloqunda ləğv edin.",
       "permissionsTitle": "Bu tətbiq nə edə bilər",
       "noPermissions": "İnsanların məlumatlarına və ya xarici ünvanlara giriş əldə etmir.",
       "unreviewedWarning": "Bu tətbiqi kimin hazırladığına güvənirəm (heç bir tətbiq kataloqu onu yoxlamayıb).",
       "acknowledgeFirst": "Qurmaq üçün aşağıdakı “Bu tətbiqi hazırlayana etibar edirəm” qeydini işarələyin.",
+      "acknowledgeFirstUpdate": "Yeniləmək üçün aşağıda “Bu tətbiqi hazırlayana etibar edirəm” seçimini işarələyin.",
+      "acknowledgeFirstReinstall": "Yenidən quraşdırmaq üçün aşağıda “Bu tətbiqi hazırlayana etibar edirəm” seçimini işarələyin.",
+      "acknowledgeFirstDowngrade": "Əvvəlki versiyanı quraşdırmaq üçün aşağıda “Bu tətbiqi hazırlayana etibar edirəm” seçimini işarələyin.",
       "install": "Quraşdır",
       "update": "Yenilə",
       "permissionsAdded": "Yeni edə biləcəkləri",
@@ -696,7 +717,7 @@
       "personAccess_read": "İstifadəçinin görə bildiyi səhifələri oxumaq",
       "personAccess_content": "İstifadəçinin redaktə edə bildiyi məzmunu oxumaq və redaktə etmək",
       "personAccess_structure": "İstifadəçinin bacardığı qədər səhifələri, verilənlər bazalarını və onların strukturunu dəyişmək",
-      "personAccess_admin": "Administrator ondan istifadə edərkən administrator hüquqları ilə işləmək",
+      "personAccess_admin": "İstifadə edən şəxsin bacardığı qədər səhifələri, verilənlər bazalarını və onların strukturunu dəyişmək, iş sahəsinin sahibi ondan istifadə etdikdə isə iş sahəsinin parametrlərini və üzvlərini idarə etmək",
       "directAddress": "{{detail}} ünvanına birbaşa qoşulmaq və onunla məlumat mübadiləsi etmək",
       "relayAddress": "Sorğuları bu server vasitəsilə {{detail}} ünvanına göndərmək",
       "privateNetwork": "Bu server vasitəsilə daxili şəbəkənizdəki {{detail}} ünvanına çatmaq",
@@ -814,7 +835,7 @@
     "strict": {
       "title": "Tətbiqlər yalnız bu server vasitəsilə qoşulur",
       "body": "Tətbiqlər digər saytlara bu server vasitəsilə qoşulur, heç vaxt birbaşa deyil. Hər qoşulma qeydə alınır.",
-      "byOrganization": "Və ya yalnız bu təşkilatlar üçün:"
+      "byOrganization": "Və ya yalnız:"
     },
     "homeScreen": {
       "title": "Ana ekran tətbiqləri",
@@ -893,7 +914,8 @@
         "realtime": "Otaq mesajı",
         "long": "Uzunmüddətli",
         "roomLoop": "Otaq dövrü",
-        "automation": "Avtomatlaşdırma"
+        "automation": "Avtomatlaşdırma",
+        "endpoint": "Son nöqtə"
       },
       "status": {
         "ok": "Tamamlandı",
@@ -939,7 +961,10 @@
         "default": "Tətbiqin standartı ({{zone}})",
         "server": "Server vaxtı ({{offset}})",
         "eachPerson": "hər kəsin öz saat qurşağı"
-      }
+      },
+      "showLog": "Jurnalı göstər",
+      "hideLog": "Jurnalı gizlət",
+      "logCut": "Bu icranın jurnalı bir icranın saxladığı həcmə çatdı; bundan sonra yazılan sətirlər saxlanmadı."
     },
     "guests": {
       "open": "Qonaqlar",
@@ -1027,7 +1052,7 @@
         "url": "Ünvan",
         "file": "Fayl"
       },
-      "key": "açar {{fingerprint}}",
+      "key": "Açar {{fingerprint}}",
       "apps_one": "{{count}} tətbiq",
       "apps_other": "{{count}} tətbiq",
       "read": "{{date}} yeniləndi",
@@ -1039,6 +1064,7 @@
       "publicKey": "Kataloqun tərtibatçısından açar",
       "add": "Əlavə et",
       "uploadTitle": "Fayldan kataloq əlavə et (internetsiz server üçün)",
+      "uploadReplaces": "Artıq burada olan kataloqun açarı ilə imzalanmış fayl başqa bir kataloq əlavə etmək əvəzinə həmin kataloqu əvəz edir.",
       "bundleName": "Kataloq adı",
       "bundleKey": "Kataloqun tərtibatçısından açar",
       "bundleFile": "Kataloq faylını seç",
@@ -1150,6 +1176,36 @@
       "leftRows": "Tətbiqin {{name}} içinə yazdığı sətirlər: olduğu kimi qalır",
       "behind": "{{line}} — əvvəlki yeniləmənin tamamlanmadığı yer"
     },
+    "agentWords": {
+      "title": "Agentlərə verilən sözlərdə nə dəyişir",
+      "action": {
+        "add": "Agentlər üçün yeni əməliyyat: {{name}}",
+        "remove": "Agentlərin artıq almadığı əməliyyat: {{name}}",
+        "name": "Əməliyyat adı",
+        "description": "{{name}}: təsvir",
+        "input": "{{name}}: giriş"
+      },
+      "summary": "Tətbiqin xülasəsi",
+      "instructions": "Agentlər üçün təlimatlar",
+      "resource": {
+        "add": "Yeni resurs: {{name}}",
+        "remove": "Çıxarılan resurs: {{name}}",
+        "name": "Resurs adı",
+        "action": "{{name}}: oxuduğu əməliyyat"
+      },
+      "prompt": {
+        "add": "Yeni prompt: {{name}}",
+        "remove": "Çıxarılan prompt: {{name}}",
+        "name": "Prompt adı",
+        "template": "{{name}}: məzmunu"
+      },
+      "input": {
+        "added": "yeni sahələr {{names}}",
+        "changed": "dəyişdirilmiş sahələr {{names}}",
+        "removed": "sahələr çıxarıldı: {{names}}",
+        "form": "eyni sahələr başqa formada"
+      }
+    },
     "people": {
       "open": "Seçilmiş şəxslər ({{count}})",
       "title": "{{name}} tətbiqindən kimlər istifadə edə bilər",
@@ -1164,6 +1220,8 @@
       "save": "Yadda saxla",
       "choose": "Şəxsləri seç",
       "groups": "Qruplar",
+      "groupsNone": "Bu təşkilatın hələ qrupları yoxdur. Tətbiqdən kimin istifadə edə biləcəyini təşkilatın qrupları müəyyən edir; iş sahəsinin qrupları (Parametrlər → İnsanlar → Qruplar) səhifələri paylaşmaq üçündür.",
+      "groupsMake": "Təşkilat qrupu yarat",
       "peopleHeading": "Şəxslər",
       "groupMembers_one": "{{count}} nəfər",
       "groupMembers_other": "{{count}} nəfər",
@@ -1188,7 +1246,7 @@
     "personDataFailure_one": "Bu tətbiq üçün bir nəfərin öz məlumatlarının hazırlanması tamamlanmadı. Növbəti dəfə tətbiqdən istifadə edəndə davam edəcək. Səbəb: {{reason}}",
     "personDataFailure_other": "Bu tətbiq üçün {{count}} nəfərin öz məlumatlarının hazırlanması tamamlanmadı. Onların hər biri növbəti dəfə tətbiqdən istifadə edəndə davam edəcək. Səbəb: {{reason}}",
     "policiesTitle": "Tətbiq siyasətləri",
-    "nobodyYet": "Hələ heç kim bu tətbiqdən istifadə edə bilmir. Aşağıda kimin istifadə edə biləcəyini seçin.",
+    "nobodyYet": "Hələ heç kim bu tətbiqdən istifadə edə bilmir.",
     "statusHint": {
       "active": "Şəxslər tətbiqdən istifadə edə bilər.",
       "stopped": "İşlər bitdikdən sonra tətbiq dayanır.",
@@ -1204,7 +1262,9 @@
     "restoredToast": "{{name}} bərpa edildi. Yenidən istifadə etmək üçün onu aktivləşdirin.",
     "updateTo": "{{version}} versiyasına yenilə",
     "removeConfirmTrash_one": "Tətbiq dayanır və Zibil qutusuna köçürülür. {{count}} gün ərzində bərpa edə bilərsiniz.",
-    "removeConfirmTrash_other": "Tətbiq dayanır və Zibil qutusuna köçürülür. {{count}} gün ərzində bərpa edə bilərsiniz."
+    "removeConfirmTrash_other": "Tətbiq dayanır və Zibil qutusuna köçürülür. {{count}} gün ərzində bərpa edə bilərsiniz.",
+    "reachOpen": "Bütün təşkilatların üzvləri (qonaqlar deyil). Hər təşkilatın sahibi və ya adminləri onu Parametrlər → Təşkilat → Tətbiqlər bölməsindən söndürə bilər.",
+    "reachChosen": "Yalnız onu aktivləşdirən təşkilatlar: yeni tətbiqlər bütün təşkilatlara açılmadan əvvəl quraşdırılıb. Təşkilatın sahibi və ya adminləri onu Parametrlər → Təşkilat → Tətbiqlər bölməsindən aktivləşdirir."
   },
   "placeSearch": {
     "title": "Yer axtarışı",
@@ -1219,12 +1279,17 @@
     "apiKey": "API açarı",
     "apiKeyId": "API açarı ID",
     "manual": "Axtarış yalnız istifadəçi “Axtar” düyməsini basdıqda işləyir. Özünüzdə yerləşdirdiyiniz və ya müqavilə ilə əldə etdiyiniz Nominatim/Photon ünvanından istifadə edin; OSMF-in ictimai Nominatim xidməti dəstəklənmir. Kakao/NAVER ünvan boş olduqda rəsmi ünvanlarından istifadə edir.",
-    "clear": "Saxlanılan provayder parametrlərini sil"
+    "clear": "Saxlanılan provayder parametrlərini sil",
+    "providerRequired": "Yer axtarışı üçün istifadə ediləcək provayderi seçin.",
+    "endpointInvalid": "http:// və ya https:// ilə başlayan axtarış ünvanı daxil edin. Kakao və NAVER yalnız https qəbul edir, OSMF-nin ictimai Nominatim xidmətindən isə istifadə etmək olmaz.",
+    "apiKeyRequired": "Provayderinizdən aldığınız API açarını daxil edin.",
+    "apiKeyIdRequired": "Provayderinizdən aldığınız API açarının ID-sini daxil edin."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} artıq bu serverə çatmır, ona görə onunla yaradılmış linklər, dəvətlər və QR kodları heç yerə aparmır. LEAFEN_PUBLIC_URL-i serverin işə salındığı yerdə (Railway-də xidmətin Variables bölməsi) indi açdığınız ünvana dəyişib yenidən deploy edin.",
     "title": "Kənardan giriş",
     "meta": "Şəbəkənizdən kənardakı insanlar və agentlər (məsələn, vebdəki ChatGPT və ya Claude) domen, port yönləndirməsi və ya sertifikat olmadan bu serverə qoşula bilər. Onu yalnız administratorlar aktivləşdirə bilər.",
+    "metaPhone": "Telefonun özündəki Leafen xaricə açıq deyil. Bu serverin xaricə necə qoşulacağını təyin edin.",
     "localOnly": "Bu ünvanda bu kompüterdəki Leafen hər hansı server kimi işləyir: əlavə etdiyiniz cihazlar, dəvət etdiyiniz insanlar və agentlər oraya qoşulur. O, yalnız bu kompüter açıq və oyaq olduqda əlçatan olur.",
     "cloudflare": "Sürətli tunel və ya öz Cloudflare tuneliniz trafiki pulsuz Cloudflare xidmətinizdən keçirir, orada isə şifrədən açılır.",
     "tailscale": "Tailscale (pulsuz ictimai ünvan)",
@@ -1359,7 +1424,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Naməlum şəxs",
-    "back": "Server iş sahələri",
     "owner": "Sahib {{name}}",
     "members_one": "{{count}} üzv",
     "members_other": "{{count}} üzv",
@@ -1367,12 +1431,10 @@
     "pagesCount_other": "{{count}} səhifə",
     "filesCount_one": "{{count}} fayl",
     "filesCount_other": "{{count}} fayl",
-    "notice": "Buna server administratoru kimi baxırsınız. Burada açdığınız və ya dəyişdiyiniz hər şey qeydə alınır və bu iş sahəsinin sahibi bunu görür.",
+    "notice": "Bu iş sahəsinin səhifələri və faylları: sahibləri onları oxuyur, zibil qutusuna atır və ya silir. Digər üzvün öz şəxsi səhifələri və onlardakı fayllar göstərilmir. Burada etdikləriniz audit jurnalında qeyd olunur.",
     "tabs": {
       "pages": "Səhifələr",
-      "files": "Fayllar",
-      "public": "İctimai",
-      "log": "Jurnal"
+      "files": "Fayllar"
     },
     "failed": "Bunu etmək alınmadı.",
     "loadFailed": "Yüklənə bilmədi",
@@ -1402,7 +1464,8 @@
       "takeOver": "Sahibinə ver",
       "takeOverMessage": "{{title}} səhifəsini iş sahəsinin sahibinə ver.",
       "takeOverDetail": "Bu səhifənin aid olduğu şəxs iş sahəsindən ayrıldığı üçün onun kimə məxsus olduğunu heç kim dəyişə bilməz. Sahib tam giriş əldə edir və onun paylaşımını yenidən müəyyənləşdirə bilər. Qalan hər kəsin girişi qalır və bu, aşağıdakı server administratoru qeydinə yazılır.",
-      "takenOver": "Sahib artıq bu səhifəyə tam girişə malikdir."
+      "takenOver": "Sahib artıq bu səhifəyə tam girişə malikdir.",
+      "closed": "Bu səhifə öz giriş hüququnuzla açılmır, ona görə məzmunu göstərilmir."
     },
     "files": {
       "files": "Fayllar",
@@ -1421,15 +1484,6 @@
       "historyOnlyHint": "İndi heç bir səhifə bu fayldan istifadə etmir; ona yalnız səhifələrin versiya tarixçəsi istinad edir. Onu silməklə yer boşalır və həmin versiyalarda fayl silinmiş kimi görünür.",
       "deleteHistoryOnlyDetail": "Bu faylı yalnız səhifələrin versiya tarixçəsi saxlayır. Silindikdən sonra həmin versiyalar da onu aça bilməyəcək və bu əməliyyat geri qaytarıla bilməz."
     },
-    "public": {
-      "sites": "Saytlar",
-      "forms": "Formlar",
-      "links": "Keçidlər",
-      "disable": "Söndür",
-      "disableMessage": "{{title}} üçün ictimai giriş söndürülsün?",
-      "disableDetail": "İctimai ünvanı dərhal işləməyəcək",
-      "empty": "İctimai heç nə yoxdur"
-    },
     "log": {
       "actions": {
         "browse_pages": "Səhifələrə baxdı",
@@ -1444,7 +1498,7 @@
       },
       "empty": "Qeyd yoxdur",
       "title": "Server administratoru qeydləri",
-      "description": "Server administratorları serverdəki bütün iş sahələrini görə bilər. Bu, onların bu iş sahəsində açdıqları və ya dəyişdirdikləri şeylərdir."
+      "description": "Server administratorlarının bu iş sahəsində məzmununu hələ də aça bildikləri dövrdə açdıqları və ya dəyişdirdikləri qeydlər."
     }
   },
   "replication": {
@@ -1476,7 +1530,7 @@
     "addHelp": "İkinci Leafen server replika vasitəsilə bu serveri izləyir və bu server cavab verməyi dayandırsa, avtomatik olaraq onun yerinə keçir. Eyni və ya daha yeni versiyada olmalıdır. Tailscale ünvanı ilə yerinə keçən server eyni ünvanda cavab verir. Öz domeniniz varsa, onu yerinə keçən serverə yönəldin; sürətli tunel ilə isə ünvan keçiddən sonra dəyişir.",
     "codeLabel": "Bağlantı kodu",
     "copy": "Kopyala",
-    "codeHelp": "Onu digər serverdə Parametrlər → Server → Ehtiyat server → Ehtiyat server olmaq bölməsinə yapışdırın. O, ehtiyat nüsxə yerinin açarlarını və parolunu ehtiva edir: onu yalnız həmin serverin administratoruna verin. Yeni kod yaratmaq, hələ istifadə olunmamış əvvəlki kodları dayandırır. Kod lazım olmayan bir yerə düşübsə, orada ehtiyat nüsxə yerinin açarlarını da dəyişin və yeni açarları buradakı ehtiyat nüsxə yerinə daxil edin.",
+    "codeHelp": "Onu digər serverdə Server admini → Ehtiyat server → Ehtiyat server ol bölməsində yapışdırın. Tərkibində ehtiyat nüsxə yerinin açarları və parolu var: onu yalnız həmin serverin administratoruna verin. Yeni kod yaratmaq hələ istifadə edilməmiş əvvəlki kodları dayandırır. Kod getməməli olduğu yerə gedibsə, orada da ehtiyat nüsxə yerinin açarlarını dəyişin və yeni açarları buradakı ehtiyat nüsxə yerinə daxil edin.",
     "primaryHelp": "Bu server 10 saniyə ərzində nə ehtiyat nüsxə yerinə, nə də ehtiyat serverə birbaşa çata bilmirsə, ehtiyat serverin təhlükəsiz şəkildə devrala bilməsi üçün çatana qədər dəyişiklik qəbul etməyi dayandırır. Ehtiyat serverə birbaşa çata bildiyi müddətcə qəbul etməyə davam edir.",
     "paused": "Bu server ehtiyat nüsxə yerinə çata bilmir, ona görə indi dəyişiklikləri qəbul etmir; ehtiyat server onun yerini tuta bilər.",
     "beating": "İzləyir",
@@ -1544,7 +1598,6 @@
     "tunnelToken": "Öz Cloudflare tuneliniz vasitəsilə gəlir?",
     "tunnelTokenBody": "Cloudflare-in həmin tunel üçün verdiyi tokeni yapışdırın: Leafen tuneli bu kompüterdə işə salır və server hər dəfə başlayanda onu yenidən qoşur.",
     "domainRecommended": "Şirkət və ev serverləri üçün tövsiyə olunur",
-    "directHint": "Şirkət serveri və ya artıq xaricdən giriş yolu olan server üçün (port yönləndirməsi və ya öz domeniniz) <way>Öz domenimdən istifadə et</way> tövsiyə olunur.",
     "quick": "Hesabsız bir müddət sına",
     "quickBody": "Cloudflare sürətli tuneli: hər işə düşəndə ünvan dəyişir, bu da qoşulmuş agentləri və paylaşılan linkləri pozur.",
     "later": "Sonra",
@@ -1674,7 +1727,7 @@
     "confirmQuestion": "Bu serveri yeni serverə köçürək?",
     "cancel": "Ləğv et",
     "copy": "Kopyala",
-    "outHelp": "Yeni serverdə Parametrlər → Server → Bərpa və köçürmə → Serveri buraya köçür bölməsini açın və onun kodunu buraya yapışdırın. Yeni server bu versiyada və ya daha yenisində olmalıdır.",
+    "outHelp": "Yeni serverdə Server admini → Bərpa və köçürmə → Serveri buraya köçür bölməsini açın və onun kodunu bura yapışdırın. Yeni server bu versiyada və ya daha yenisində olmalıdır.",
     "warning": "Bundan sonra burada heç kim dəyişiklik edə bilməyəcək və uzaq ünvan yeni serverə keçəcək. Bu server yalnız oxuna bilən olaraq qalır və ora yönəlir; “Bu serveri təkbaşına işlədin” onu bərpa edir.",
     "copying": "Hər şey {{address}} ünvanına göndərilir… Bu arada burada heç kim dəyişiklik edə bilməz.",
     "finishing": "{{address}} məlumatları yoxlayır və bərpa edir; bu serverin məlumatları ilə yenidən başlayacaq.",
@@ -1689,7 +1742,7 @@
     "inHelp": "Bir saat etibarlı kod yaradır. Bu serverdəki hər şey digər serverin məlumatları ilə əvəz olunur; hazırkı məlumatlar 7 gün yana saxlanılır.",
     "inNotEmpty": "Bu serveri başqa insanlar istifadə edir. Bütöv server yalnız hələ heç kimin istifadə etmədiyi serverə köçürülə bilər; əvəzində iş sahəsini köçürün.",
     "inCodeLabel": "Buraya köçən server üçün kod",
-    "inCodeHelp": "Onu {{time}} vaxtından əvvəl köhnə serverdə Parametrlər → Server → Bərpa və köçürmə → Bu serveri köçür bölməsində yapışdırın. Bu kod yalnız həmin serverin buraya qoşulmasına imkan verir: onu başqaları ilə paylaşmayın.",
+    "inCodeHelp": "Onu {{time}} vaxtına qədər köhnə serverdə Server admini → Bərpa və köçürmə → Bu serveri köçür bölməsində yapışdırın. Bu kod yalnız həmin serverin buraya qoşulmasına imkan verir: onu paylaşmayın.",
     "inStoppedIncomplete": "Qəbul dayandırıldı: göndərilənlərin hamısı gəlmədi və ya siyahısı ilə uyğun gəlmir.",
     "inStoppedBusy": "Qəbul dayandırıldı: bu serverdə ehtiyat nüsxə və ya bərpa prosesi gedirdi.",
     "inStoppedFailed": "Qəbul dayandırıldı: bu server gələn məlumatları yığa bilmədi. Server jurnalını yoxlayın.",
@@ -1727,6 +1780,7 @@
   },
   "build": {
     "title": "Yığım",
+    "readFailed": "Build məlumatlarını oxumaq alınmadı.",
     "build": "Yığım",
     "commit": "Kommit {{commit}}, {{time}} vaxtı hazırlanıb",
     "noCommit": "Bu yığımda öz kommiti yoxdur.",
@@ -1749,7 +1803,8 @@
   "outward": {
     "title": "Xarici bağlantılar",
     "switch": "Bu şəbəkədən kənara qoşulma",
-    "help": "Server öz şəbəkəsindən kənara yalnız öz hostinq təlimatında sadalananlar üçün çıxır: yeni versiya və sponsorlar siyahısı üçün gündəlik yoxlama, tətbiq kataloqu, brauzerlərdə xəritə plitələri, link ön baxışları, tunellər və sizin qoşduğunuz xidmətlər. İş sahəsi məlumatları bunlardan heç birinə özbaşına getmir. Qapalı şəbəkə üçün bunu söndürün: o zaman server bu kompüter və onun şəbəkəsindən kənara heç nəyə çıxmaz, oradakı poçt serveri, giriş provayderi və ehtiyat nüsxələri işləməyə davam edər.",
+    "help": "Server şəbəkəsindən kənara yalnız self-hosting təlimatında göstərilənlər üçün çıxır: gündəlik yeni versiya yoxlaması, tətbiq kataloqu, brauzerlərdə xəritə plitələri, keçid önizləmələri, tünellər və qoşduğunuz xidmətlər. İş sahəsi məlumatları özbaşına onların heç birinə getmir. Qapalı şəbəkə üçün bunu söndürün: o zaman server bu kompüterdən və onun şəbəkəsindən kənara heç nəyə çatmır, oradakı poçt serveri, giriş provayderi və ehtiyat nüsxələr isə işləməyə davam edir.",
+    "helpPhone": "Server şəbəkəsindən kənara yalnız self-hosting təlimatında göstərilənlər üçün çıxır: gündəlik yeni versiya yoxlaması, brauzerlərdə xəritə plitələri, keçid önizləmələri və qoşduğunuz xidmətlər. İş sahəsi məlumatları özbaşına onların heç birinə getmir. Qapalı şəbəkə üçün bunu söndürün: o zaman server bu telefondan və onun şəbəkəsindən kənara heç nəyə çatmır, oradakı poçt serveri, giriş provayderi və ehtiyat nüsxələr isə işləməyə davam edir.",
     "environmentOff": "Server mühit dəyişəni LEAFEN_OUTWARD_CONNECTIONS=off tərəfindən bütün yerləşdirmə üçün söndürülüb."
   },
   "license": {
@@ -1800,5 +1855,22 @@
     "untrusted": "Faylın imzası Leafen lisenziya açarı deyil. Faylı Leafen göndərdiyi kimi əlavə edin.",
     "unreachable": "Leafen-in ləğv edilmiş lisenziyalar siyahısına çatmaq mümkün olmadı. Bu arada lisenziya öz imzası ilə qüvvədədir.",
     "unreachableOff": "Ləğv edilmiş lisenziyalar siyahısını burada oxumaq mümkün deyil: xarici bağlantılar söndürülüb və ya bu versiyada onun üçün ünvan göstərilməyib. Lisenziya öz imzası ilə qüvvədədir."
+  },
+  "services": {
+    "meta": "Bu serverin işlətdiyi xidmətlər, hər biri bir sətirdə. Xidmətin içindəkiləri həmin xidmətin öz administratorları xidmətin daxilində idarə edir.",
+    "state": {
+      "running": "İşləyir",
+      "other": "İşləmir"
+    },
+    "people_one": "{{count}} nəfər",
+    "people_other": "{{count}} nəfər",
+    "storage": "{{size}} saxlanılıb",
+    "open": "Aç",
+    "openNamed": "{{name}} aç",
+    "readFailed": "Xidmətləri yükləmək alınmadı."
+  },
+  "moved": {
+    "workspacesTitle": "İş sahələri",
+    "workspacesBody": "İş sahələrinin siyahısı hər təşkilatın parametrlərinə (Parametrlər → Təşkilat → İş sahələri) köçürülüb; təşkilatın sahibi və administratorları öz təşkilatlarının iş sahələrini orada görürlər. Bu hesab üçün burada siyahı yoxdur."
   }
 }

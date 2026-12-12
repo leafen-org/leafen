@@ -4,7 +4,7 @@ package app
 // in the person's own language with what they can do, and the words it came
 // with — cloudflared's or Tailscale's own, or the server's — which the
 // screens keep folded under "자세히" for whoever looks into it (2026-11-25:
-// Settings › Server › Remote access showed them, in English, as its line;
+// Server admin › Remote access showed them, in English, as its line;
 // web/src/components/remoteAccess/tunnelFailureLine.ts).
 type tunnelFailure struct {
 	kind string

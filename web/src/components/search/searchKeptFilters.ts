@@ -10,10 +10,8 @@ import { serverScopedName } from "@/lib/serverOrigin";
 // The words and filters of the last search come back for the next one in the
 // same tab, however it was closed — Escape, a press beside it, a result opened
 // — the chips left with nothing chosen gone, for two minutes: a search shut
-// longer starts over, as Notion's (seen 2026-12-08 in two tabs at different
-// times: kept at 1:24, 1:50 and 1:55 shut, gone at 2:06, 2:11, 3:00 and 10:00).
-// Notion's "검색 설정" switch "세션 전반에 걸쳐 필터 유지" (seen 2026-09-30,
-// off at first) keeps the filters past that: on, they come back on this device
+// longer starts over.
+// The "검색 설정" switch "세션 전반에 걸쳐 필터 유지" keeps the filters past that: on, they come back on this device
 // after a reload, in a new tab or after those minutes too; off, those start
 // with none.
 
@@ -75,12 +73,11 @@ export function useSearchKeptFilters(open: boolean, forget: (start: KeptSearchFi
     if (!next) store(FILTERS_KEY, null);
   }, []);
   const closedAt = useRef<number | null>(null);
-  /** The filters the next search starts with, once this one closes: these, unless `startOver` (a search for a new tab, which
-   * starts as a new tab's does) and the switch is off. */
-  const onClose = useCallback((current: KeptSearchFilters, startOver = false): KeptSearchFilters => {
+  /** The filters the next search starts with, once this one closes: these. */
+  const onClose = useCallback((current: KeptSearchFilters): KeptSearchFilters => {
     closedAt.current = Date.now();
     if (keep) store(FILTERS_KEY, current);
-    return keep || !startOver ? current : NONE;
+    return current;
   }, [keep]);
   // Read as it opens, before its first frame is painted, so the old words never show.
   const forgetting = useRef({ forget, keep }); forgetting.current = { forget, keep };

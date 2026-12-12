@@ -11,7 +11,7 @@ import { editorBlockChildren, insertEditorBlock, removeEditorBlocks } from "./ed
 
 /** One change carries at most this many operations; a turn that needs more is not offered. */
 export const SIMPLE_TABLE_TURN_MAX_OPERATIONS = 1000;
-/** As wide as a table row can hold (Notion keeps 2,000 columns and more). */
+/** As wide as a table row can hold. */
 export const SIMPLE_TABLE_MAX_WIDTH = graphWireBounds.tableWidth;
 
 export type SimpleTableTurn = { graph: ContentGraph; operations: GraphOperation[] };
@@ -36,16 +36,17 @@ export type SimpleTableDatabaseNames = {
 };
 
 /**
- * The inline database a simple table turns into, as Notion's "데이터베이스로
- * 전환" makes it (seen 2026-10-11): an untitled database whose first column
+ * The inline database a simple table turns into ("데이터베이스로 전환"): an
+ * untitled database whose first column
  * is its title and every other a text property, named by the header row, or
  * "제목", "1열", "2열" … without one; every other row, empty ones too,
  * becomes a row with its cells' text and formatting. Its columns keep the
- * table's widths and its view doesn't wrap, a title cell's line break
- * becoming a space (seen 2026-11-07: 240px columns stayed 240, a
- * long title one line, "E⏎S" the title "E S"). Its one view has no name,
- * so each reader sees its layout's name in their own language, as Notion
- * leaves it (seen 2026-11-11: an empty name field, its tab "표"). Null when
+ * table's order and widths (a view lists the columns its order doesn't name
+ * by name: "2열" before a header's "y1") and its view doesn't wrap, a title cell's line break
+ * becoming a space (240px columns stay 240, a long title one line, "E⏎S"
+ * the title "E S"). Its one view has no name, so each reader sees its
+ * layout's name in their own language (an empty name field, its tab "표").
+ * Null when
  * the database would not fit one change.
  */
 export function databaseFromSimpleTable(graph: ContentGraph, table: GraphBlock, pageId: string, names: SimpleTableDatabaseNames) {
@@ -65,7 +66,8 @@ export function databaseFromSimpleTable(graph: ContentGraph, table: GraphBlock, 
   const widths = names.widths?.length === width
     ? Object.fromEntries(properties.map((property, index) => [property.id, names.widths![index]])) : null;
   const view: GraphView = { id: newId(), dataSourceId: dataSource.id, type: "table", name: "",
-    position: graphPositionBetween(undefined, undefined), config: { wrap: false, ...(widths ? { propertyWidths: widths } : {}) } };
+    position: graphPositionBetween(undefined, undefined),
+    config: { wrap: false, propertyOrder: properties.map((property) => property.id), ...(widths ? { propertyWidths: widths } : {}) } };
   let rowPosition: string | undefined;
   const rows = bodyRows.map((tableRow): GraphRow => {
     rowPosition = graphPositionBetween(rowPosition, undefined);
@@ -96,15 +98,18 @@ export function databaseFromSimpleTable(graph: ContentGraph, table: GraphBlock, 
  */
 export function withMadeDatabase(graph: ContentGraph, next: ContentGraph, operations: readonly GraphOperation[]): ContentGraph {
   if (!operations.some((operation) => operation.kind === "upsertDataSource" || operation.kind === "upsertView")) return graph;
+  // Each thing once, the first of an id kept.
   const add = <T extends { id: string }>(items: T[], made: (T | undefined)[]) => {
-    const known = new Set(items.map((item) => item.id));
-    const fresh = made.filter((item): item is T => !!item && !known.has(item.id));
+    const known = new Set(items.map((item) => item.id)), fresh: T[] = [];
+    for (const item of made) if (item && !known.has(item.id)) fresh.push(item), known.add(item.id);
     return fresh.length ? [...items, ...fresh] : items;
   };
   const blocks = new Set(operations.flatMap((operation) => operation.kind === "upsertBlock" ? [operation.block.id] : []));
-  // A pasted linked view's source this page doesn't hold shows as drawn where it was copied (blockViewCopies.ts).
+  // A pasted linked view's source this page doesn't hold shows as drawn where it was copied (blockViewCopies.ts);
+  // a source the change makes comes with its own properties, which drawn again showed a turned table's columns twice.
+  const made = new Set(operations.flatMap((operation) => operation.kind === "upsertDataSource" ? [operation.dataSource.id] : []));
   const shown = new Set(operations.flatMap((operation) => operation.kind === "upsertView" ? [operation.view.dataSourceId] : []));
-  const framed = new Set([...shown].filter((id) => !graph.dataSources.some((source) => source.id === id)));
+  const framed = new Set([...shown].filter((id) => !made.has(id) && !graph.dataSources.some((source) => source.id === id)));
   return {
     ...graph,
     databaseContainers: add(graph.databaseContainers, next.databaseContainers.filter((container) => blocks.has(container.blockId))),

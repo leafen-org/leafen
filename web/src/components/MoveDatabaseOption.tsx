@@ -9,9 +9,8 @@ import { ownWords } from "@/lib/textDirection";
 
 /**
  * A database a move search found, standing among its pages
- * (rankedAmongPages): its source's mark, as Notion's (seen 2026-11-11,
- * 2026-11-15: "🍎 사과 DB"), its name, and where it is under it as a page's
- * result says it (seen 2026-11-10), named by both (rowNameProps); none
+ * (rankedAmongPages): its source's mark, its name, and where it is under it as a page's
+ * result says it, named by both (rowNameProps); none
  * given, its name alone.
  */
 export function MoveDatabaseOption<T>({ database, location, state, itemKey }: {

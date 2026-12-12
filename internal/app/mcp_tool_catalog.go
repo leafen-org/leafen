@@ -18,7 +18,7 @@ import (
 // view whose query gives computed values, and each column with its type and
 // the SQLite columns notion-query-data-sources names it by. Notion's MCP has
 // no such tool; the names and columns are the ones notion-fetch gives. Each
-// carries its path, as Notion's search gives every result one — the pages
+// carries its path, as a search result does — the pages
 // above it, so two of one name are told apart without a fetch (2026-11-22:
 // four names held two databases each, with nothing to tell which).
 

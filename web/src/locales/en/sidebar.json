@@ -47,6 +47,9 @@
   "logOut": "Log out",
   "logOutNoEmailTitle": "Log out on this device?",
   "logOutNoEmailBody": "This browser is this account’s only way in: getting back in takes another logged-in device or a code from an administrator. You can set a password or a passkey first in Settings → Account.",
+  "logOutNoEmailBodyApp": "This app is this account’s only way in: getting back in takes another logged-in device or a code from an administrator. You can set a password or a passkey first in Settings → Account.",
+  "logOutWayBackUnreadBody": "The server can’t be reached to check whether this account has another way in besides this browser. If it has none, getting back in takes another logged-in device or a code from an administrator.",
+  "logOutWayBackUnreadBodyApp": "The server can’t be reached to check whether this account has another way in besides this app. If it has none, getting back in takes another logged-in device or a code from an administrator.",
   "remoteSignOutUnresolved": "You’re logged out on this device, but the server session is still open. Try again or contact your administrator.",
   "retryRemoteSignOut": "Try again",
   "pendingSignOutTitle": "Discard unsynced changes?",
@@ -75,6 +78,7 @@
   "quickFind": "Quick Find",
   "shared": "Shared",
   "sharedPages": "Shared",
+  "startCollaboration": "Start collaborating",
   "templates": "Templates",
   "trash": "Trash",
   "workspaceActions": "Workspace actions",
@@ -146,7 +150,7 @@
   "searchViews": "Search views…",
   "openDatabase": "Open database",
   "profiles": {
-    "addAccount": "Add account",
+    "addAccount": "Add another account",
     "thisDevice": "This Device",
     "openOwnSpace": "Open my own space on this computer",
     "accountOptions": "Account options",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Add a message",
   "membershipAskReason": "Reason (optional)",
   "membershipAskBand": "You’re here as a guest. Members can use the whole workspace.",
+  "membershipAskBandNamed": "You’re a guest in {{workspace}}. Members can use the whole workspace.",
+  "membershipAskBandSend": "Request membership",
   "membershipAskSheetTitle": "Ask to join {{workspace}}",
   "closeNewMenu": "Close the new menu",
   "newMenuPage": "Page",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Use manual sort instead?",
   "manualOrderConfirmDetail": "The manual order you set before in {{section}} goes away.",
   "manualOrderConfirmAction": "Switch to manual",
-  "githubSupport": "Support Leafen on GitHub"
+  "githubSupport": "Support Leafen on GitHub",
+  "workspaceUnread": "Workspaces not read"
 }

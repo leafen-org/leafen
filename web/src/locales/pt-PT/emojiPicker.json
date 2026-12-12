@@ -93,7 +93,8 @@
       "or": "ou",
       "placeholder": "Cole um link de imagem…",
       "next": "Seguinte",
-      "noImage": "Nenhuma imagem encontrada neste link."
+      "noImage": "Nenhuma imagem encontrada neste link.",
+      "pasteAnother": "Tente outro link com {{mod}}+V."
     },
     "pasteHint": "ou {{mod}}+V para colar uma imagem ou um link",
     "pasteLinkHint": "Cole um link de imagem com {{mod}}+V",

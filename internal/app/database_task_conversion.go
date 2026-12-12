@@ -16,8 +16,8 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// Turning a database into a task database, and back, is one change, as
-// Notion's is (seen 2026-11-02): the properties the window makes for the
+// Turning a database into a task database, and back, is one change: the
+// properties the window makes for the
 // roles ("새로 만들기" — assignee, due date, status), a select chosen for the
 // status becoming a status, and the task settings naming them go in one
 // request and one transaction. Refused anywhere — the settings changed

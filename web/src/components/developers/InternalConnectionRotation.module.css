@@ -1,0 +1,137 @@
+/* What an API token connection's page adds: the small blue "New" after a field's or card's name (11/500,
+   about 18 tall), the "새 토큰 만료일" button with its calendar and lifetime
+   (32 tall, a thin ring), the "프로그래밍 방식 토큰 교체" card's "서명 키" row
+   with "+ 서명 키 추가" at its end, and the keys under it. */
+.marked {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.newMark {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--accent-blue-tint);
+  color: var(--accent-blue);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 14px;
+}
+.lifetimeButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--button-outline);
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 500;
+}
+.lifetimeButton:hover {
+  background: var(--bg-hover);
+}
+.keysHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 28px;
+}
+.keysTitle {
+  margin: 0;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.keysHead button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.keys {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 14px;
+  line-height: 20px;
+}
+.keys th {
+  height: 32px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 500;
+  text-align: start;
+}
+.keys td {
+  height: 40px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-default);
+}
+.keys th:first-child,
+.keys td:first-child {
+  padding-inline-start: 0;
+}
+.keys tr[data-revoked="true"] td {
+  color: var(--text-tertiary);
+}
+.keyId {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 320px;
+}
+.keyId code {
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.keyAction {
+  text-align: end;
+}
+.revoke {
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--danger);
+  font-size: 14px;
+}
+.revoke:hover {
+  background: var(--bg-hover);
+}
+.switchRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+/* "자동 교체": its words and the switch 16 apart. */
+.autoRotateRow {
+  gap: 16px;
+}
+.publicKey {
+  min-height: 120px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius);
+  box-shadow: var(--name-field-ring);
+  background: var(--name-field-bg);
+  color: var(--text-default);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 18px;
+  resize: vertical;
+}
+.publicKey:focus {
+  outline: none;
+  box-shadow: var(--name-field-ring-focus);
+}

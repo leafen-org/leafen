@@ -1,6 +1,5 @@
 {
   "trash": "Papirkurv",
-  "empty": "Sider du sletter, havner her. Ingenting i papirkurven.",
   "searchTrash": "Søk på sider i papirkurven",
   "deletedPages": "Slettede sider",
   "noSearchMatches": "Ingen treff",
@@ -66,5 +65,6 @@
     "meMark": "(du)",
     "removeChoice": "Fjern {{name}}"
   },
-  "deleteForeverNotAllowed": "Sletting av denne siden for godt krever en tillatelse du ikke har."
+  "deleteForeverNotAllowed": "Sletting av denne siden for godt krever en tillatelse du ikke har.",
+  "restoreNotAllowed": "Å gjenopprette denne siden krever redigeringstilgang. Be noen som kan redigere den, om å gjenopprette den."
 }

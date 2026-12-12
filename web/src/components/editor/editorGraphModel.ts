@@ -7,7 +7,7 @@ import type {
 } from "@/contentGraph";
 import { editorBlockChildren, editorBlockChildrenNow, editorBlockNeighbors, editorDescendantIds, newBlockPlace, siblingPlace } from "./editorBlockIndex";
 
-export { editorBlockChildren, editorBlockNeighbors, editorDescendantIds } from "./editorBlockIndex";
+export { editorBlockById, editorBlockChildren, editorBlockNeighbors, editorDescendantIds } from "./editorBlockIndex";
 export { duplicateEditorBlocks, editorSelectionRoots } from "./editorBlockCopies";
 export { applyEditorBlockChanges } from "./editorGraphChanges";
 
@@ -87,7 +87,7 @@ function placeNewEditorBlock(graph: ContentGraph, block: GraphBlock) {
 }
 
 /**
- * A database a line's menu adds goes by that line, as in Notion: in the
+ * A database a line's menu adds goes by that line: in the
  * line's place when the line is empty and goes, or right after it. A new
  * database starts as the view the menu names.
  */
@@ -98,13 +98,13 @@ export type EditorDatabaseChoice = {
   /** The view's first settings, as a chart's kind. */
   viewConfig?: Record<string, unknown>;
   /**
-   * Makes the new database at once, as Notion's database and view items do;
+   * Makes the new database at once, for the menu's database and view items;
    * a linked view of a data source asks which source instead.
    */
   create?: boolean;
   /**
-   * Made to show a data source linked into it, as Notion's "데이터 소스 보기
-   * 연결" (seen 2026-11-02): the new block waits, empty, for its source.
+   * Made to show a data source linked into it ("데이터 소스 보기 연결"): the
+   * new block waits, empty, for its source.
    */
   link?: boolean;
   /** Told what the database's making changed, for the page's history. */
@@ -170,7 +170,7 @@ export function insertEditorChildBlock(
   return { ...placed, operations: [{ kind: "upsertBlock", block: placed.block }] as GraphOperation[] };
 }
 
-/** How many tabs a new tab block starts with, as Notion's ("탭 1–3", seen 2026-10-06). */
+/** How many tabs a new tab block starts with ("탭 1–3"). */
 const NEW_TAB_BLOCK_TABS = 3;
 
 function addEditorTabItems(graph: ContentGraph, parentId: string, count: number) {
@@ -213,7 +213,7 @@ function emptyTableCells(width: number) {
   return Array.from({ length: width }, () => [] as Array<Record<string, unknown>>);
 }
 
-/** A new simple table's columns and rows, as Notion's "/표" makes it (3×3, seen 2026-10-06). */
+/** A new simple table's columns and rows, as "/표" makes it (3×3). */
 export const NEW_TABLE_SIZE = 3;
 
 function addEditorTableRows(graph: ContentGraph, tableId: string, width: number) {
@@ -229,7 +229,7 @@ function addEditorTableRows(graph: ContentGraph, tableId: string, width: number)
   return { graph: nextGraph, rows, operations };
 }
 
-/** A new simple table: empty cells, no header row or column, as Notion's. */
+/** A new simple table: empty cells, no header row or column. */
 export function insertEditorTableBlock(
   graph: ContentGraph,
   afterId: string | null,
@@ -279,7 +279,7 @@ export function changeEditorBlocksToTables(
   return { graph: nextGraph, operations };
 }
 
-/** A tab added to a tab block, empty as Notion's "+" adds it. */
+/** A tab added to a tab block, empty as "+" adds it. */
 export function insertEditorTabItem(
   graph: ContentGraph,
   parentId: string,
@@ -355,10 +355,13 @@ export function changeEditorBlockTypes(
   const unmade = new Set(graph.blocks.filter((block) => ids.has(block.id) && block.type === "child_page" && type !== "child_page")
     .map((block) => block.id));
   const byId = new Map(changed.map((block) => [block.id, block]));
+  // A simple table turned into another block leaves its rows behind; which
+  // were tables is told by the blocks read above, not by a search through the
+  // page for each (30,000 lines chosen turned into headings searched the page
+  // 30,000 times).
   const removed = editorDescendantIds(
     graph,
-    changed.filter((block) => graph.blocks.find((candidate) => candidate.id === block.id)?.type === "table")
-      .map((block) => block.id),
+    graph.blocks.filter((block) => block.type === "table" && ids.has(block.id)).map((block) => block.id),
   );
   for (const block of changed) removed.delete(block.id);
   return {
@@ -431,7 +434,7 @@ export function editorSelectionOwnsDatabase(graph: ContentGraph, blockIds: reado
 // editorSelectionCopiesDatabase reports whether blocks, or blocks under them,
 // include a database a duplicate copies with its pages or without them
 // ("복제 ›", ⌘⇧D): one that isn't a view block, whose duplicate is "복제 ⌘D"
-// alone (databaseViewBlock; Notion's, seen 2026-11-09 and 2026-12-08), as its
+// alone (databaseViewBlock), as its
 // own block menu's (BlockMenuDatabase.copiesWithoutContent).
 export function editorSelectionCopiesDatabase(graph: ContentGraph, blockIds: readonly string[]) {
   const ids = editorDescendantIds(graph, blockIds);
@@ -439,11 +442,13 @@ export function editorSelectionCopiesDatabase(graph: ContentGraph, blockIds: rea
     && !databaseViewBlock(block, graph.views));
 }
 
-export function removeEditorBlocks(graph: ContentGraph, blockIds: readonly string[]) {
+/** Takes blocks off with what's inside them; a synced original among `syncedCopiesGo` takes its copies, past ten, along. */
+export function removeEditorBlocks(graph: ContentGraph, blockIds: readonly string[], syncedCopiesGo?: ReadonlySet<string>) {
   const removed = editorDescendantIds(graph, blockIds);
   return {
     graph: { ...graph, blocks: graph.blocks.filter((block) => !removed.has(block.id)) },
-    operations: [...removed].map((blockId) => ({ kind: "deleteBlock", deletion: { blockId } }) as GraphOperation),
+    operations: [...removed].map((blockId) => ({ kind: "deleteBlock",
+      deletion: syncedCopiesGo?.has(blockId) ? { blockId, syncedCopiesGo: true } : { blockId } }) as GraphOperation),
   };
 }
 

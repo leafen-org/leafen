@@ -85,8 +85,8 @@ func (formulas *interactiveAutomationFormulas) contextScope() (databaseFormulaSc
 }
 
 // executionDate is the day the run began, as the person whose authority it
-// runs on keeps their days (their time zone, else the server's): Notion's "자동 실행된
-// 날짜" (seen 2026-10-23), a date without a time.
+// runs on keeps their days (their time zone, else the server's): "자동
+// 실행된 날짜", a date without a time.
 func (formulas *interactiveAutomationFormulas) executionDate() any {
 	return databaseFormulaDate{Text: formulas.executionDay()}
 }
@@ -97,7 +97,7 @@ func (formulas *interactiveAutomationFormulas) executionDay() string {
 	return formulas.now.In(formulas.clock()).Format("2006-01-02")
 }
 
-// triggerPage is the row that triggered the run, as a page: Notion's "페이지
+// triggerPage is the row that triggered the run, as a page: "페이지
 // 실행", whose properties follow it — triggerPage.prop("Name") — as they
 // were when it was triggered.
 func (formulas *interactiveAutomationFormulas) triggerPage() any {
@@ -179,7 +179,7 @@ func (formulas *interactiveAutomationFormulas) resolveNotificationRecipients(
 	return action, nil
 }
 
-// Notion permits one user, a flat person list, or an undefined value. Text,
+// A recipient value is one user, a flat person list, or an undefined value. Text,
 // page references and mixed or nested lists are not notification addresses.
 func interactiveAutomationRecipientPeople(value any) ([]string, error) {
 	if value == nil {

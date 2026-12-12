@@ -27,7 +27,7 @@ func noteDiscussionsSeenAfterOpen(app core.App, userID, workspaceID, room string
 // else's comment after where they read them to and still show read — a reply
 // kept read while they were away (keepAwayRepliesRead): they have been in
 // them past those words now, so a reply written while they are away again is
-// new to them, with "New" before it, as Notion's (comment_readers_present.go).
+// new to them, with "New" before it (comment_readers_present.go).
 // One that shows unread stays so: seeing it reads nothing (comment_thread_states.go).
 func noteDiscussionsSeen(app core.App, userID, workspaceID, room string, rowPage bool) error {
 	where := `[[page_id]]={:room} AND [[target_kind]]='page'`

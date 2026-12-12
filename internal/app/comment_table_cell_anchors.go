@@ -10,11 +10,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A thread on words in a simple table's cell is its row's, as Notion's is
-// (seen 2026-11-22 through its MCP: a selection of one cell's words, a pipe
-// table's or a tagged one's, became a discussion on the row, context block,
-// its text-context the words, and the words took its mark in the cell —
-// <span discussion-urls> around them in the row's Markdown). Its first
+// A thread on words in a simple table's cell is its row's: through MCP a
+// selection of one cell's words, a pipe table's or a tagged one's, becomes a
+// discussion on the row, context block, its text-context the words, and the
+// words take its mark in the cell — <span discussion-urls> around them in
+// the row's Markdown. Its first
 // comment names the cell in its quote's field, "cell:<n>" counting from 0,
 // with the words' offsets in the cell's text; the cell's runs, which the
 // row's content holds rather than the page's collaborative text, take the
@@ -88,7 +88,8 @@ func validGraphTableCellSpan(span graphTextSpan) bool {
 }
 
 // commentTableCellThreads are the threads whose marks a page's table rows
-// hold in their cells, by row, among the blocks named.
+// hold in their cells, by row, among the blocks named: those rows whose
+// content names a thread at all, each looked up among the blocks once.
 func commentTableCellThreads(app core.App, pageID string, blockIDs []string) map[string][]string {
 	rows := []struct {
 		ID      string `db:"id"`
@@ -96,14 +97,19 @@ func commentTableCellThreads(app core.App, pageID string, blockIDs []string) map
 	}{}
 	// dropped read: places discussions only; unread, they are listed without their cells
 	if err := app.DB().NewQuery(`
-		SELECT [[id]],[[content]] FROM {{leafen_blocks}} WHERE [[page_id]]={:pageId} AND [[type]]={:type}
+		SELECT [[id]],[[content]] FROM {{leafen_blocks}}
+		WHERE [[page_id]]={:pageId} AND [[type]]={:type} AND instr([[content]], '"commentId"') > 0
 	`).Bind(dbx.Params{"pageId": pageID, "type": graphBlockTypeTableRow}).All(&rows); err != nil {
 		return nil
+	}
+	named := make(map[string]bool, len(blockIDs))
+	for _, id := range blockIDs {
+		named[id] = true
 	}
 	threads := map[string][]string{}
 	for _, row := range rows {
 		content := graphTableRowBlockContent{}
-		if !slices.Contains(blockIDs, row.ID) || json.Unmarshal([]byte(row.Content), &content) != nil {
+		if !named[row.ID] || json.Unmarshal([]byte(row.Content), &content) != nil {
 			continue
 		}
 		for _, cell := range content.Cells {

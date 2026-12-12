@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Hii ni anwani ya muda: hubadilika kila Leafen inapoanza upya (baada ya sasisho, au kuwasha upya kompyuta hii au Docker) na pia unapozima na kuwasha tunnel, na hapo mawakala, simu na viungo vinavyoitumia huacha kufanya kazi. Kwa anwani ya kudumu, tumia kikoa chako, tunnel yako ya Cloudflare au Tailscale katika Mipangilio → Seva → Ufikiaji kutoka nje.",
+  "quickAddressChanges": "Hii ni anwani ya muda: hubadilika kila Leafen inapoanza upya (baada ya sasisho, au kuwasha upya kompyuta hii au Docker) na tuneli inapozimwa na kuwashwa, na kisha mawakala, simu na viungo vinavyotumia anwani hiyo huacha kufanya kazi. Kwa anwani inayodumu, tumia kikoa chako, tuneli yako ya Cloudflare au Tailscale katika Usimamizi wa seva → Ufikiaji kutoka nje.",
   "serverBusy": "Seva ilikuwa na shughuli nyingi kufanya hivi. Jaribu tena baada ya muda mfupi.",
   "retry": "Jaribu tena",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Programu hii haijasakinishwa kwenye seva hii. Mwombe msimamizi aisakinishe.",
       "notInstalledRequest": "Programu hii haijasakinishwa kwenye seva hii. Unaweza kuiomba kwenye orodha ya programu.",
-      "notInstalledManager": "Programu hii haijasakinishwa kwenye seva hii. Unaweza kuipata na kuisakinisha katika Seva → Programu.",
+      "notInstalledManager": "Programu hii haijasakinishwa kwenye seva hii. Unaweza kuipata na kuisakinisha katika Usimamizi wa seva → Katalogi ya programu.",
       "stopped": "Msimamizi amesimamisha programu hii.",
-      "stoppedManager": "Programu hii imesimamishwa. Unaweza kuiwasha tena katika Seva → Programu.",
+      "stoppedManager": "Programu hii imesimamishwa. Unaweza kuiwasha tena katika Usimamizi wa seva → Katalogi ya programu.",
       "trashed": "Msimamizi ameondoa programu hii.",
-      "trashedManager": "Programu hii iko kwenye tupio (itafutwa kabisa tarehe {{date}}). Unaweza kuirejesha katika Seva → Programu.",
+      "trashedManager": "Programu hii iko kwenye Tupio (itafutwa kabisa tarehe {{date}}). Unaweza kuirejesha katika Usimamizi wa seva → Katalogi ya programu.",
       "revoked": "Katalogi ya programu ilibatilisha toleo hili, kwa hivyo programu ilisimama. Mwombe msimamizi aisasishe hadi toleo lingine.",
-      "revokedManager": "Katalogi ya programu ilibatilisha toleo hili, kwa hivyo programu ilisimama. Isasishe hadi toleo lingine katika Seva → Programu ili uitumie tena.",
+      "revokedManager": "Katalogi ya programu ilibatilisha toleo hili, kwa hivyo programu imesimamishwa. Isasishe hadi toleo lingine katika Usimamizi wa seva → Katalogi ya programu ili uweze kuitumia tena.",
       "notGranted": "Wewe si miongoni mwa watu wanaoweza kutumia programu hii. Mwombe msimamizi.",
       "notGrantedAdd": "Bado hujaongeza programu hii. Unaweza kuiongeza mwenyewe kwenye orodha ya programu.",
-      "notGrantedManager": "Bado wewe si miongoni mwa watu wanaoweza kutumia programu hii. Chagua nani anaweza kuitumia katika Seva → Programu.",
+      "notGrantedManager": "Bado hujaorodheshwa miongoni mwa watu wanaoweza kutumia programu hii. Mmiliki au wasimamizi wa shirika huiwasha katika Mipangilio → Shirika → Programu; kwa nafasi za kazi zilizo nje ya shirika, iko katika Usimamizi wa seva → Katalogi ya programu.",
       "otherOrganization": "Programu hii inatumika katika shirika lako lingine, si katika nafasi ya kazi hii.",
       "guest": "Wewe ni mgeni hapa, kwa hivyo huwezi kutumia programu: ni za wanachama wa nafasi za kazi. Msimamizi anaweza kukuongeza kwenye nafasi ya kazi kama mwanachama kwanza.",
-      "openServerApps": "Fungua Seva → Programu",
-      "browseApps": "Vinjari programu"
+      "openServerApps": "Fungua katalogi ya programu",
+      "browseApps": "Vinjari programu",
+      "notGrantedOrganization": "Bado hujaorodheshwa miongoni mwa watu wanaoweza kutumia programu hii katika shirika hili. Unaweza kuiwasha katika Mipangilio → Shirika → Programu.",
+      "openOrganizationApps": "Fungua programu za shirika"
     },
     "unreachableTitle": "Imeshindwa kufungua programu",
     "unreachable": "Imeshindwa kufikia Leafen. Jaribu tena.",
@@ -248,7 +250,7 @@
       "admins": "Kwenye seva hii, wasimamizi wa seva husakinisha programu.",
       "request": "Omba programu, msimamizi atakagua na kuisakinisha.",
       "allowlist": "Unaweza kuongeza programu zinazoruhusiwa na wasimamizi wa seva yako.",
-      "manager": "Ukisakinisha programu, watu unaowachagua wanaweza kuitumia mara moja. Badilisha watakaoweza kuitumia katika Mipangilio → Seva → Programu."
+      "manager": "Ukiisakinisha programu, wanachama wa kila shirika wanaweza kuitumia mara moja; mmiliki au wasimamizi wa kila shirika huizima katika Mipangilio → Shirika → Programu."
     },
     "open": "Fungua",
     "opensFromFiles": "Inafunguka kutoka faili",
@@ -266,6 +268,7 @@
     "requestFailed": "Imeshindwa kutuma ombi.",
     "addFailed": "Imeshindwa kuongeza programu",
     "inTrash": "Programu hii iko kwenye tupio. Omba msimamizi airejeshe.",
+    "inTrashShort": "Kwenye Tupio",
     "credentials": {
       "title": "Ulizotoa kwa programu",
       "note": "Programu hazioni taarifa hizi; Leafen huzijaza programu inapokuunganisha kwa niaba yako. Ondoa moja ili programu isiitumie.",
@@ -418,5 +421,33 @@
     "two": "{{first}} na {{second}}",
     "more_one": "{{first}}, na {{count}} zaidi",
     "more_other": "{{first}}, na {{count}} zaidi"
+  },
+  "guide": {
+    "databases": "Jifunze kuhusu hifadhidata",
+    "reminders": "Jifunze kuhusu vikumbusho",
+    "automations": "Jifunze kuhusu otomatiki",
+    "teamspaces": "Jifunze kuhusu nafasi za timu",
+    "teamspaceSecurity": "Jifunze kuhusu usalama wa nafasi za timu",
+    "help": "Msaada",
+    "learnMore": "Jifunze zaidi",
+    "grouping": "Jifunze kuhusu upangaji",
+    "properties": "Jifunze kuhusu sifa",
+    "dataSources": "Jifunze kuhusu vyanzo vya data",
+    "relations": "Jifunze kuhusu mahusiano",
+    "rollups": "Jifunze kuhusu rollup",
+    "formulas": "Jifunze kuhusu fomula",
+    "charts": "Jifunze kuhusu chati",
+    "forms": "Jifunze kuhusu fomu",
+    "importing": "Jifunze kuhusu uingizaji",
+    "sites": "Jifunze kuhusu tovuti za Leafen",
+    "tasks": "Jifunze kuhusu hifadhidata za kazi",
+    "sprints": "Jifunze kuhusu sprint",
+    "webhooks": "Jifunze kuhusu vitendo vya webhook",
+    "roles": "Jifunze kuhusu kila jukumu",
+    "deleteWorkspace": "Jifunze kuhusu kufuta nafasi ya kazi",
+    "notifications": "Jifunze kuhusu arifa",
+    "managedUsers": "Jifunze kuhusu watumiaji wanaosimamiwa",
+    "singleSignOn": "Jifunze kuhusu SAML SSO",
+    "connections": "Jifunze kuhusu miunganisho ya tokeni za API."
   }
 }

@@ -49,8 +49,9 @@ var notionMigrationFormatsReaderHandIn string
 const (
 	notionMigrationFormatsPath = apiRoot + "/notion-migration-formats"
 	// One reading is taken up to this size and this many pages, databases,
-	// views and items it couldn't read; past either it is refused, saying so
-	// in the person's tab and to the agent (notion_migration_formats_refused.go).
+	// views and items it couldn't read, and this many pictures, videos and
+	// PDFs; past any it is refused, saying so in the person's tab and to the
+	// agent (notion_migration_formats_refused.go).
 	notionMigrationFormatsMaxBytes  = 16 << 20
 	notionMigrationFormatsMostItems = 200000
 )
@@ -387,8 +388,8 @@ func takeNotionMigrationFormats(
 		if err != nil {
 			return err
 		}
-		// Every item it couldn't read is kept and counted: a reading holds
-		// at most notionMigrationFormatsMostItems in all.
+		// Every item it couldn't read is kept and counted, and every picture,
+		// video and PDF: a reading past the counts was refused.
 		reader.ReadAt, reader.Unread, reader.Discussions = reader.UsedAt, read.Unread, notionMigrationDiscussionsKept(read.Discussions)
 		reader.Refused, reader.RefusedAt = "", 0
 		reader.Counts = notionMigrationFormatsCounts{
@@ -434,7 +435,7 @@ func registerMCPNotionMigrationFormatsTool(server *mcp.Server, app core.App) {
 			"takes the reader Leafen's page handed the tab and runs it with its key, only when it is Leafen's own, answering once it has handed in (if it says there is no reader or not Leafen's, nothing ran: open the tab with the button again); `reader` is the same reader whole (about 27,000 characters, with its comments), for a person to read, or to run in a Notion tab opened otherwise. " +
 			"It tells Leafen how far it is as it reads; the tab goes to Leafen and back. It reads settings and which blocks have comments, so the run asks only those — never page text — and what it reads doesn't pass through you. " +
 			"Then this tool's `read` says what Leafen got. Until a reading comes in, it gives the same `reader` and `reader_start` and doesn't stop the one reading.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPNotionMigrationScanInput) (*mcp.CallToolResult, leafenMCPNotionMigrationFormatsOutput, error) {
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPNotionMigrationOfInput) (*mcp.CallToolResult, leafenMCPNotionMigrationFormatsOutput, error) {
 		authority, workspace, err := mcpNotionMigrationAuthority(ctx, app, input.WorkspaceID, input.MigrationID)
 		if err != nil {
 			return nil, leafenMCPNotionMigrationFormatsOutput{}, err
@@ -459,27 +460,18 @@ func registerMCPNotionMigrationFormatsTool(server *mcp.Server, app core.App) {
 		output.Link, output.ReaderPage = notionMigrationLiveLink(app, authority, workspace.WorkspaceID), endpoint+"/reading?h="+notionMigrationFormatsKeyHash(given.Key)
 		language := personLanguageCode(app, authority.owner(), nil) // the person's, for the stage's line (notion_migration_person_lines.go)
 		if strings.Contains(output.Next, notionMigrationLiveWords) {
-			output.StageLine = notionMigrationStageLineOf(language, notionMigrationStageFormats, output.Link, 0)
+			output.StageLine = notionMigrationStageLineOf(language, notionMigrationStageFormats, output.Link, 0, 0)
 		}
 		output.Next = notionMigrationNamesLink(output.Next, output.Link)
 		return nil, output, nil
 	})
 }
 
-// notionMigrationFormatsScanNext is what a scanned Notion migration's agent
-// does with the settings reading the run matches: explained in the one
-// question, run after its yes, before the run (an agent opened Notion for it
-// with no word of why — notionMigrationReadingAsk).
-func notionMigrationFormatsScanNext(source string) string {
-	if source != "" {
-		return ""
-	}
-	return " With a browser to run it in, the one question also explains the settings reading — " + notionMigrationReadingAsk +
-		" — and on its yes, before the run, have Leafen read them with leafen_notion_migration_formats, so the run matches them."
-}
-
 // notionMigrationReadingAsk is what the one question says of the settings
-// reading, in plain words, before the agent opens Notion for it.
+// reading, in plain words, before the agent opens Notion for it (an agent
+// opened Notion for it with no word of why). The one question's next says
+// it, where it is asked; the scan's said it too, and agents named the same
+// paragraph read twice (2026-12-11).
 const notionMigrationReadingAsk = "that you'll open Notion in your browser to read how their pages and databases look (full width, font, picture sizes, page layouts, " +
 	"board groups, rows put in order by hand, forms) and which blocks have comments, so Leafen sets them as in Notion; that it reads no page text; " +
 	"that without it they come in as Leafen's defaults, listed in the report, and the comments take far longer, since Notion gives comments block " +

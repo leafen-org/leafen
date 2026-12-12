@@ -20,7 +20,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A new personal notification becomes a desktop push, as in Notion, when it
+// A new personal notification becomes a desktop push when it
 // is still unread ten seconds later: each of the person's subscribed browsers
 // gets it, one the push service no longer knows is forgotten, and a push that
 // cannot be sent is retried a few times.
@@ -52,6 +52,8 @@ type storedWebPushSubscription struct {
 	P256DH   string `db:"p256dh"`
 	Auth     string `db:"auth"`
 	Failures int    `db:"failures"`
+	// The desktop app's mark on the browser's computer (desktop_notice_watches.go).
+	Computer string `db:"computer"`
 }
 
 type webPushPayload struct {
@@ -285,7 +287,7 @@ func (runner *webPushRunner) deliver(ctx context.Context, delivery storedWebPush
 	readSubscriptions := func(after string) ([]storedWebPushSubscription, error) {
 		subscriptions := []storedWebPushSubscription{}
 		err := app.DB().NewQuery(`
-			SELECT [[id]], [[endpoint]], [[p256dh]], [[auth]], [[failures]] FROM {{leafen_web_push_subscriptions}}
+			SELECT [[id]], [[endpoint]], [[p256dh]], [[auth]], [[failures]], [[computer]] FROM {{leafen_web_push_subscriptions}}
 			WHERE [[user_id]] = {:userId} AND [[id]] > {:after} ORDER BY [[id]] LIMIT {:limit}
 		`).WithContext(ctx).Bind(dbx.Params{
 			"userId": delivery.UserID, "after": after, "limit": webPushSubscriptionWindow,
@@ -313,7 +315,10 @@ func (runner *webPushRunner) deliver(ctx context.Context, delivery storedWebPush
 	write := func(settle func() error) error {
 		return holdSettleAfterSend(ctx, app, "notification.web-push.send", now.Add(emailSettleHold), settle)
 	}
-	sent, retry := false, false
+	// A browser whose computer's desktop app shows the workspace's notices
+	// now is left to it: one computer shows a notice once.
+	watches := desktopNoticeWatchesOf(app)
+	sent, retry, shownByApp := false, false, false
 	for index := 0; index < len(subscriptions); index++ {
 		subscription := subscriptions[index]
 		if index == len(subscriptions)-1 && len(subscriptions)%webPushSubscriptionWindow == 0 {
@@ -322,6 +327,10 @@ func (runner *webPushRunner) deliver(ctx context.Context, delivery storedWebPush
 				return err
 			}
 			subscriptions = append(subscriptions, more...)
+		}
+		if watches.showsHere(delivery.UserID, subscription.Computer, delivery.WorkspaceID, now) {
+			shownByApp = true
+			continue
 		}
 		status, sendErr := runner.send(ctx, key, subscription, payload, now)
 		switch {
@@ -348,6 +357,8 @@ func (runner *webPushRunner) deliver(ctx context.Context, delivery storedWebPush
 	switch {
 	case sent:
 		return write(func() error { return settleWebPushDelivery(ctx, app, delivery, "sent", now) })
+	case shownByApp && !retry:
+		return write(func() error { return settleWebPushDelivery(ctx, app, delivery, "skipped", now) })
 	case retry && delivery.Attempts+1 < webPushMaxAttempts:
 		return write(func() error {
 			_, err := app.DB().NewQuery(`

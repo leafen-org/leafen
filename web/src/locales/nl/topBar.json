@@ -8,6 +8,7 @@
   "comment": "Opmerking",
   "copiedPageLink": "Paginalink naar klembord gekopieerd",
   "copyLink": "Link kopiëren",
+  "shareLink": "Link delen",
   "copyInviteLink": "Uitnodigingslink kopiëren",
   "expired": "Verlopen",
   "fullAccess": "Volledige toegang",
@@ -115,12 +116,8 @@
     "settings": "Website-instellingen"
   },
   "siteReach": {
-    "loopback": "Alleen de computer waarop Leafen draait, opent deze server, dus niemand anders kan hem nog zien.",
-    "home": "Alleen het eigen netwerk opent deze server, dus niemand buiten dat netwerk kan hem nog zien."
-  },
-  "webLinkBanner": {
-    "text": "Gedeeld op het web: iedereen met de link kan deze pagina bekijken.",
-    "editorsTip": "Namen van bewerkers kunnen zichtbaar zijn voor iedereen die deze pagina kan bekijken."
+    "loopback": "Wordt alleen op deze computer geopend; anderen kunnen het nog niet zien.",
+    "home": "Wordt alleen op dit netwerk geopend; buiten het netwerk kan niemand het nog zien."
   },
   "requestEdit": "Toegang tot bewerken aanvragen",
   "editRequested": "Bewerkingstoegang aangevraagd",
@@ -200,6 +197,7 @@
   "restoreOptions": "Opties voor herstellen van machtigingen bekijken",
   "viewDefaults": "Standaardinstellingen weergeven",
   "restoreSettings": "Instellingen herstellen",
+  "restoreShort": "Herstellen",
   "relinkTitle": "Instellingen voor delen opnieuw koppelen?",
   "relinkDetail": "Deze instellingen keren terug naar die van <page>{{title}}</page>",
   "relinkMore_one": "en nog {{count}}…",
@@ -363,7 +361,8 @@
     "allow": "Leestoegang geven",
     "ok": "OK",
     "allowed": "Iedereen die je hebt uitgenodigd kan nu de gekoppelde items lezen.",
-    "refused": "Sommige items konden niet voor hen worden geopend."
+    "refused": "Sommige items konden niet voor hen worden geopend.",
+    "unread": "Kan niet controleren of iedereen die je hebt uitgenodigd de gekoppelde items kan openen. De pagina is al gedeeld."
   },
   "shareOffline": {
     "title": "Geen verbinding met de server",

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { CheckIcon, DotsHorizontal, TeamspaceRestoreIcon } from "@/icons/leafen";
@@ -7,19 +7,16 @@ import { orderTeamspaces, teamspaceLeaveLock } from "@/components/teamspace/team
 import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import { rootTreePages } from "@/components/sidebar/pageTreeModel";
 import { useReadSidebarLayout } from "@/components/sidebar/useSidebarLayout";
-import { pageHref } from "@/lib/navigation";
-import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
-import { PageTitleText } from "@/components/page/TitleWithCustomEmoji";
 import { pathParent } from "@/lib/pagePathPieces";
 import { usePagePathsAbove } from "@/lib/usePagePathsAbove";
 import { useRouter } from "@/lib/router";
 import { useKeptTeamspaces } from "@/lib/workspaceTeamspaces";
 import type { Page, Session } from "@/types";
-import { PageIconGlyph } from "./PageIcon";
 import { CrumbMenu, useCrumbHover } from "./TopBarCrumbMenu";
 import { useArchivedTeamspaceRestore } from "./useArchivedTeamspaceRestore";
 import { TeamspaceJoinButton } from "@/components/teamspace/TeamspaceJoinButton";
 import { useTeamspaceCrumbJoin } from "./useTeamspaceCrumbJoin";
+import { TeamspaceWindow } from "./TeamspaceWindow";
 import teamspaceStyles from "./TopBarTeamspace.module.css";
 import { styles } from "./topBarStyles";
 import { pageMapOf } from "@/lib/pageIndex";
@@ -47,17 +44,16 @@ export function teamspaceIdAt(page: Page, local: (id: string) => Page | undefine
 }
 
 /**
- * A teamspace page's path starts with its teamspace, as Notion's (seen
- * 2026-10-28): its icon in a small gray square and its name, which opens a
- * window under it with the teamspace's name, "멤버 N명" (seen 2026-11-14)
- * and the reader's place in it — "✓ 참여 중", which leaves it, "참여하기"
- * or "요청" (TeamspaceJoinButton, the settings window's own; Notion's code,
- * read 2026-11-17: one button for both) —
+ * A teamspace page's path starts with its teamspace: its icon in a small gray
+ * square and its name, which opens a window under it (TeamspaceWindow) with
+ * the teamspace's name, "멤버 N명" and the reader's place in it — "✓ 참여 중",
+ * which leaves it, "참여하기" or "요청" (TeamspaceJoinButton, the settings
+ * window's own: one button for both) —
  * its settings, and its top pages. The teamspaces are those the sidebar
  * last read; a page in none of them shows no piece.
  *
  * An archived teamspace whose pages the reader still opens has its piece
- * too, as Notion's (measured 2026-11-14): its window lists no pages and its
+ * too: its window lists no pages and its
  * "…" holds only "팀스페이스 복원", dim with its reason for all but its
  * owners as the page's band; resting on the piece lists it first, above the
  * reader's teamspaces, with no pages beside it.
@@ -86,17 +82,9 @@ export function TopBarTeamspaceCrumb({ page, pages, session, onOpen }: {
   const [restoreMenu, setRestoreMenu] = useState(false);
   const [asking, setAsking] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
-  const windowRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const topPages = useMemo(() => open && teamspaceId && !archived
     ? rootTreePages(pages).filter((item) => item.teamspaceId === teamspaceId) : [], [archived, open, pages, teamspaceId]);
-  const place = usePopoverPlacement(windowRef, open ? (size, viewport) => placeAround(
-    popoverRectOf(triggerRef.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 4 },
-  ) : null, [open], undefined, {
-    kind: "menu", onEscape: () => { if (!restoreMenu && !asking) setOpen(false); },
-    onOutsidePress: () => { if (!restoreMenu && !asking) setOpen(false); },
-    inside: () => [triggerRef.current], initialFocus: "first", restoreFocus: false,
-  });
   // The pointer resting on it lists the reader's teamspaces, each opening its top pages.
   const hover = useCrumbHover();
   const layout = useReadSidebarLayout(userId, page.workspaceId);
@@ -125,63 +113,37 @@ export function TopBarTeamspaceCrumb({ page, pages, session, onOpen }: {
           ] }}
           onStay={hover.stay} onLeave={hover.leave} onClose={hover.close} />
       ) : null}
-      {open && typeof document !== "undefined" ? createPortal((
-        <div ref={windowRef} role="dialog" aria-label={teamspace.name} className={teamspaceStyles.window} data-topbar-teamspace-window
-          style={{ position: "fixed", zIndex: MENU_LAYER, ...popoverPlacementStyle(place) } as CSSProperties}>
-          <div className={teamspaceStyles.head}>
-            <span className={teamspaceStyles.headGlyph} aria-hidden="true">{teamspaceGlyph(teamspace)}</span>
-            <span className={teamspaceStyles.headText}>
-              <span className={teamspaceStyles.headName}>
-                <span className={teamspaceStyles.name} {...ownWords()}>{teamspace.name}</span>
-                {archived ? (
-                  <button ref={moreRef} type="button" className={teamspaceStyles.settings} aria-label={t("topBar:teamspaceSettingsAndMembers")}
-                    data-icon-tip={t("topBar:teamspaceSettingsAndMembers")} data-tip-on-focus aria-haspopup="menu" aria-expanded={restoreMenu} onClick={() => setRestoreMenu((current) => !current)}>
-                    <DotsHorizontal size="small" aria-hidden="true" />
-                  </button>
-                ) : (
-                  <button type="button" className={teamspaceStyles.settings} aria-label={t("topBar:teamspaceSettingsAndMembers")}
-                    data-icon-tip={t("topBar:teamspaceSettingsAndMembers")} data-tip-on-focus
-                    onClick={() => {
-                      const url = new URL(window.location.href);
-                      url.searchParams.set("teamspace-settings", teamspace.id);
-                      go(`${url.pathname}${url.search}${url.hash}`);
-                    }}>
-                    <DotsHorizontal size="small" aria-hidden="true" />
-                  </button>
-                )}
-              </span>
-              <span className={teamspaceStyles.members}>
-                {t("topBar:teamspaceMemberCount", { count: "summary" in teamspace ? teamspace.summary.memberCount : teamspace.memberCount })}
-              </span>
+      {open ? (
+        <TeamspaceWindow anchor={triggerRef} teamspace={teamspace} layer={MENU_LAYER} holdOpen={restoreMenu || asking}
+          memberCount={"summary" in teamspace ? teamspace.summary.memberCount : teamspace.memberCount}
+          pages={topPages} onClose={() => setOpen(false)} onGo={go}
+          more={archived ? (
+            <button ref={moreRef} type="button" className={teamspaceStyles.settings} aria-label={t("topBar:teamspaceSettingsAndMembers")}
+              data-icon-tip={t("topBar:teamspaceSettingsAndMembers")} data-tip-on-focus aria-haspopup="menu" aria-expanded={restoreMenu} onClick={() => setRestoreMenu((current) => !current)}>
+              <DotsHorizontal size="small" aria-hidden="true" />
+            </button>
+          ) : (
+            <button type="button" className={teamspaceStyles.settings} aria-label={t("topBar:teamspaceSettingsAndMembers")}
+              data-icon-tip={t("topBar:teamspaceSettingsAndMembers")} data-tip-on-focus
+              onClick={() => {
+                const url = new URL(window.location.href);
+                url.searchParams.set("teamspace-settings", teamspace.id);
+                go(`${url.pathname}${url.search}${url.hash}`);
+              }}>
+              <DotsHorizontal size="small" aria-hidden="true" />
+            </button>
+          )}
+          place={active ? (
+            <TeamspaceJoinButton teamspace={active} leaveLock={teamspaceLeaveLock(active, active.summary.ownerCount)} busy={joining.busy}
+              onJoin={() => void joining.join(active)} onRequest={(message) => joining.request(active, message)}
+              onLeave={() => void joining.leave(active)} onAskingChange={setAsking} />
+          ) : teamspace.joined ? (
+            <span className={teamspaceStyles.joined} aria-disabled="true">
+              <CheckIcon size="small" aria-hidden="true" />
+              {t("teamspaceDialog:head.joined")}
             </span>
-            {active ? (
-              <TeamspaceJoinButton teamspace={active} leaveLock={teamspaceLeaveLock(active, active.summary.ownerCount)} busy={joining.busy}
-                onJoin={() => void joining.join(active)} onRequest={(message) => joining.request(active, message)}
-                onLeave={() => void joining.leave(active)} onAskingChange={setAsking} />
-            ) : teamspace.joined ? (
-              <span className={teamspaceStyles.joined} aria-disabled="true">
-                <CheckIcon size="small" aria-hidden="true" />
-                {t("teamspaceDialog:head.joined")}
-              </span>
-            ) : null}
-          </div>
-          {topPages.length > 0 ? (
-            <div role="menu" aria-label={teamspace.name} className={teamspaceStyles.pages}>
-              {topPages.map((item) => (
-                <a key={item.id} role="menuitem" className={teamspaceStyles.page} href={pageHref(item.id)}
-                  onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-                    event.preventDefault();
-                    go(pageHref(item.id));
-                  }}>
-                  <span className={teamspaceStyles.pageIcon} aria-hidden="true"><PageIconGlyph emojiBox={20} page={item} size={18} /></span>
-                  <span className={teamspaceStyles.pageTitle}><PageTitleText page={item} /></span>
-                </a>
-              ))}
-            </div>
-          ) : null}
-        </div>
-      ), document.body) : null}
+          ) : null} />
+      ) : null}
       {open && restoreMenu && archived && typeof document !== "undefined" ? createPortal(
         <SidebarActionMenu button={moreRef} label={archived.name}
           close={() => setRestoreMenu(false)} contentWidth pastWindow rows={[{

@@ -37,10 +37,9 @@ import { DatabaseTaskRowsContext } from "./untitledRowName";
 type Menu = "x" | "weekStart" | "sort" | "y" | "decimals" | "stack" | "stackWeekStart" | "stackSort" | "range" | "lines" | "color" | "style"
   | "value" | "calculate" | "format" | "height";
 /**
- * How wide a row's menu is where it isn't the chart menus' own 250 (ChartPopover), as Notion's
- * (read 2026-11-18 in Chrome at 1440, two tabs): the range's two fields as wide as their row, the
- * reference lines and "스타일 옵션 더 보기" 280. A number chart's colors are as wide
- * as their ten letters (186), or 290 with their rules (read 2026-11-18).
+ * How wide a row's menu is where it isn't the chart menus' own 250 (ChartPopover): the range's
+ * two fields as wide as their row, the reference lines and "스타일 옵션 더 보기" 280. A number chart's
+ * colors are as wide as their ten letters (186), or 290 with their rules.
  */
 function chartMenuWidth(menu: Menu, type: ChartType, row: PopoverRect, dynamicColor: boolean): number | "content" | undefined {
   if (menu === "range") return row.right - row.left;
@@ -48,30 +47,29 @@ function chartMenuWidth(menu: Menu, type: ChartType, row: PopoverRect, dynamicCo
   return menu === "style" || menu === "lines" ? 280 : undefined;
 }
 
-/** The calculations a number on the Y axis offers, in Notion's order (seen 2026-11-11). */
+/** The calculations a number on the Y axis offers, in order. */
 const Y_NUMBER_AGGREGATES = ["sum", "average", "min", "max", "median", "unique"] as const;
 
 /**
- * A chart view's own settings in its view's panel, as Notion's (seen
- * 2026-10-05), between its layout and its data source: the chart type's
- * five buttons; for columns, bars and lines "X축" (what it shows, its sort
- * and groups, leaving out zeros) and "Y축" (what it shows, the property it
- * stacks by and that sort, its range, reference lines); for a donut "데이터"
- * (what it shows, what splits it, its sort); for a number its title and
- * "데이터" (the property, its calculation and format); then "스타일" (color
- * and more options, or a number's color and height). With sub-items on,
- * "하위 항목 ›" follows a bar chart's range, a donut's sort and a number's
- * format (seen 2026-10-11). Each of these is a group of its own under its
- * name, the type's first under a line (ChartSettingsPanel.module.css), and
- * each row's mark is the one Notion draws there (seen 2026-11-18): an arrow
- * turning down to the end for what the categories show and one turning up
- * for the values, the sort's two arrows on their side for the categories and
- * a donut's (seen 2026-11-18, manual and by value alike) and upright for a
- * stack's, a split box for the grouping, an arrow
- * up over one down for the range — on its side where the values run across —
- * and a number's height, a dotted line for the reference lines, a palette
- * and a brush for the style; a donut's own are the chart view's ring and a
- * pie with a piece out, a number's "Aa", "#", "123" and two sliders.
+ * A chart view's own settings in its view's panel, between its layout and
+ * its data source: the chart type's five buttons; for columns, bars and
+ * lines "X축" (what it shows, its sort and groups, leaving out zeros) and
+ * "Y축" (what it shows, the property it stacks by and that sort, its range,
+ * reference lines); for a donut "데이터" (what it shows, what splits it, its
+ * sort); for a number its title and "데이터" (the property, its calculation and
+ * format); then "스타일" (color and more options, or a number's color and
+ * height). With sub-items on, "하위 항목 ›" follows a bar chart's range, a
+ * donut's sort and a number's format. Each of these is a group of its own
+ * under its name, the type's first under a line
+ * (ChartSettingsPanel.module.css), and each row's mark is the one drawn
+ * for it: an arrow turning down to the end for what the categories show
+ * and one turning up for the values, the sort's two arrows on their side for
+ * the categories and a donut's and upright for a stack's, a split box for
+ * the grouping, an arrow up over one down for the range — on its side where
+ * the values run across — and a number's height, a dotted line for the
+ * reference lines, a palette and a brush for the style; a donut's own are
+ * the chart view's ring and a pie with a piece out, a number's "Aa", "#",
+ * "123" and two sliders.
  */
 export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, onUpdateView }: {
   view: GraphView; properties: readonly GraphProperty[]; disabled: boolean;
@@ -97,15 +95,13 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
   const aggregateBy = props.find((prop) => prop.id === config.chartAggregateBy);
   const labels = disambiguatePropertyLabels(props, t("untitledProperty"));
   const nameOf = (prop?: DbProperty) => prop ? labels[props.indexOf(prop)] : t("none");
-  // "분할 기준 · 작업 수", "정렬 기준 · 작업 수 높음 → 낮음" in a task database (Notion's, seen 2026-11-03).
+  // "분할 기준 · 작업 수", "정렬 기준 · 작업 수 높음 → 낮음" in a task database.
   const countName = t(useContext(DatabaseTaskRowsContext) ? "aggregates.countTasks" : "aggregates.count");
   const aggregateName = aggregate === "count" ? countName : t(`aggregates.${aggregate}`);
   // What the values are by their calculation's own name, the property left
-  // out: "합계", "평균", "개별", "수" — the Y axis's "표시 대상" puts it after
-  // the property, "점수 (합계)", "분류 (개별)" (Notion's, seen 2026-11-11), and the
-  // sorts by value before their way, "합계 낮음 → 높음" (Notion's, seen
-  // 2026-11-18 in Chrome at 1440: 수, 합계, 평균, 중앙값 and 개별 of a number,
-  // the X axis's sorts and a donut's alike).
+  // out: "합계", "평균", "개별", "수" — the Y axis's "표시 대상" puts it after the
+  // property, "점수 (합계)", "분류 (개별)", and the sorts by value before their
+  // way, "합계 낮음 → 높음".
   const valuesName = aggregateBy && aggregate === "unique" ? t("distinct") : aggregateName;
   const yName = aggregateBy && aggregate !== "count" ? t("propertyValue", { property: nameOf(aggregateBy), aggregate: valuesName }) : aggregateName;
   const valueProps = props.filter((prop) => CHART_AGGREGATES.some((item) => item !== "count" && notionChartAggregateSupportsProperty(item, prop.type)));
@@ -118,14 +114,14 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
       expanded={open?.menu === menu} onOpen={opener(menu)} />
   );
   const head = (name: string) => <div className={menuStyles.section}>{name}</div>;
-  // Properties by name, each with its mark at 20 as Notion's chart menus list them (seen 2026-10-05, 2026-11-18).
+  // Properties by name, each with its mark at 20.
   const propertyChoices = (list: readonly DbProperty[]): ChartChoice[] => list.map((prop) => ({
     value: prop.id, label: nameOf(prop), icon: <PropertyIcon property={prop} size="regular" />,
   })).sort((left, right) => left.label.localeCompare(right.label));
   const datedX = chartDateAxis(groupProp, props), datedStack = chartDateAxis(stackProp, props);
   // Stacked dates group by month until picked, a rollup's by how near today (chartBuckets).
   const stackDateBy = settings.stackDateBy ?? (stackProp?.type === "rollup" ? "relative" : "month");
-  // "마감일 (주별)", "상태 (옵션)" (Notion's, seen 2026-11-12).
+  // "마감일 (주별)", "상태 (옵션)".
   const unitName = (prop: DbProperty | undefined, dateBy: string, statusBy: string) => prop && chartDateAxis(prop, props)
     ? t("propertyByDate", { property: nameOf(prop), unit: t(`dateBy.${dateBy}`) })
     : prop?.type === "status" ? t("propertyByDate", { property: nameOf(prop),
@@ -137,8 +133,7 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
       : ascending ? "ascending" : "descending", { name: nameOf(prop) });
   const xSorts = chartAxisSorts(xFamily, datedX), xOwn = { manual: "manual", ascending: "x_ascending", descending: "x_descending" };
   // The sort shown and ✓ is the chart's own where the views API gave one, none where its menu lists it not; its groups
-  // drag while drawn by hand (chartShownSort; Notion's, seen 2026-11-18: an axis by hand under a chart descending lists
-  // them with handles).
+  // drag while drawn by hand (chartShownSort).
   const xSort = chartShownAxisSort<string>(settings.shownSort, settings.sortGiven, xSorts, xOwn);
   const xDrawnByHand = chartOfferedSort<string>(settings.sort, xSorts, xOwn) === "manual";
   const sortName = (sort: string) => sort === "x_ascending" || sort === "x_descending" ? ownName(xFamily, sort === "x_ascending", groupProp)
@@ -160,9 +155,8 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
     else if (prop) update({ chartAggregate: value, chartAggregateBy: prop.id });
     close();
   }
-  // "표시 대상" of the X axis, and the Y axis's "그룹화" with "없음" first, under "속성 검색" from seven choices: a property, a date
-  // one then how its days group, "상대적 날짜 · 일별 · 주별 · 월별 · 연도별", a status one then "그룹 · 옵션",
-  // in a menu beside its row (Notion's, seen 2026-11-06 and 2026-11-12, stacked too), the days' 200 wide (2026-11-18, both axes).
+  // "표시 대상" of the X axis, and the Y axis's "그룹화" with "없음" first, under "속성 검색" from seven choices: a property, a date one then
+  // how its days group, "상대적 날짜 · 일별 · 주별 · 월별 · 연도별", a status one then "그룹 · 옵션", in a menu beside its row, the days' 200 wide.
   const unitsMenu = (axis: "x" | "stack") => {
     const stacked = axis === "stack", current = stacked ? stackProp : groupProp;
     const keys = stacked ? { formula: "chartStackFormulaGroup", date: "chartStackDateBy", status: "chartStackStatusBy" }
@@ -205,8 +199,8 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
       )}
     </>;
   };
-  // "표시 대상" of the Y axis, as Notion's (seen 2026-11-11): 수; then the properties holding
-  // numbers, each with its calculation beside it — 합계 · 평균 · 최소 · 최대 · 중앙값 · 고유 값;
+  // "표시 대상" of the Y axis: 수; then the properties holding numbers, each with its
+  // calculation beside it — 합계 · 평균 · 최소 · 최대 · 중앙값 · 고유 값;
   // then the others, which count their distinct values, "분류 (개별)". The X axis's property is not listed.
   const yMenu = () => {
     const numeric = (prop: DbProperty) => prop.type === "number" || prop.type === "formula" && chartFormulaValueType(prop, props) === "number"
@@ -285,7 +279,7 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
           onChange={update} />;
       case "value":
         // The properties alone, "없음" being where a new number chart starts and not a choice; "속성 검색" over them from
-        // seven (Notion's, seen 2026-11-18 in Chrome, two tabs: no "없음" with a property shown or none, a field at seven).
+        // seven.
         return <ChartChoiceList label={t("showAs")} marker="number-value" value={aggregateBy?.id} search={t("searchProperties")}
           options={propertyChoices(valueProps)}
           onPick={(id) => {
@@ -300,8 +294,7 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
       case "format":
         return <div className={styles.format}>
           {/* The number formats as a number property's list them, "원 (KRW)" and the last currency first, under their own
-              "숫자 형식 필터링..." — "상속" kept whatever is typed — in a side menu 250 wide (Notion's, seen 2026-11-18 in
-              Chrome at 1440, two tabs). */}
+              "숫자 형식 필터링..." — "상속" kept whatever is typed — in a side menu 250 wide. */}
           <ChartChoiceRow label={t("numberFormat")} marker="number-format" disabled={disabled} value={settings.numberFormat ?? ""} width={250}
             filter={{ words: t("numberFormatFilter"), rank: (format, query) => format === "" ? -1 : numberFormatMatchRank(format as NumberFormat, query) }}
             options={[{ value: "", label: t("inherit") }, ...numberFormatsLastCurrencyFirst().map((format) => {
@@ -348,15 +341,15 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
         {row("value", <NumberChartIcon size="regular" />, t("showAs"), aggregateBy ? nameOf(aggregateBy) : t("none"))}
         {row("calculate", <NumbersIcon size="regular" />, t("calculate"), aggregate === "count" ? t("countAll") : aggregateName, !aggregateBy)}
         {/* What "형식" shows is its number format's name alone, a currency's without its code, "상속" until one is
-            picked, whatever its decimal places (Notion's, seen 2026-11-18 in Chrome at 1440 dpr 1: 상속, 숫자 and 숫자
-            with 2 places, 상속 with 2 places, 원 with 2 places). */}
+            picked, whatever its decimal places (상속, 숫자 and 숫자 with 2 places, 상속 with 2 places, 원 with 2
+            places). */}
         {row("format", <SlidersIcon size="regular" />, t("format"),
           settings.numberFormat ? t(`propertyTypeConfig:numberFormats.${settings.numberFormat}`) : t("inherit"))}
         {subitemsRow}
       </div>
       <div className={styles.group}>
         {head(t("style"))}
-        {/* A color picked shows its swatch before its name, "■ 초록색"; "기본" and "동적 색상" none (Notion's, seen 2026-11-18). */}
+        {/* A color picked shows its swatch before its name, "■ 초록색"; "기본" and "동적 색상" none. */}
         <ChartRow icon={<PaletteIcon size="regular" />} label={t("color")} marker="color" disabled={disabled} drop
           meta={settings.dynamicColor ? t("dynamicColor") : chartTextColorName(t, settings.textColor)}
           swatch={settings.dynamicColor || settings.textColor === "default" ? undefined : chartInkColor(settings.textColor)}
@@ -373,30 +366,30 @@ export function ChartSettingsPanel({ view, properties, disabled, subitemsRow, on
     </div>}
     {axes && (() => {
       // The X axis is the screen's: a horizontal bar chart's is its values',
-      // so Notion lists those first under "X축" (seen 2026-10-10).
+      // so those come first under "X축".
       const horizontal = type === "horizontal_bar";
       const rangeMark = <ArrowsUpDownStackedIcon size="regular" className={horizontal ? styles.sideways : undefined} />;
       const categoryRows = <>
-        {/* "마감일 (주별)", "상태 (옵션)" (Notion's, seen 2026-11-12). */}
+        {/* "마감일 (주별)", "상태 (옵션)". */}
         {row("x", <ArrowTurnDownRightIcon size="regular" />, t("showAs"), unitName(groupProp, settings.dateBy, settings.statusBy))}
-        {/* By week, the day a week starts on, "한 주를 시작할 요일 › 일요일" (Notion's, seen 2026-11-12). */}
+        {/* By week, the day a week starts on, "한 주를 시작할 요일 › 일요일". */}
         {datedX && settings.dateBy === "week" && row("weekStart", <FlagIcon size="regular" />, t("databaseView:groupWeekStart"), weekday(settings.weekStart))}
         {row("sort", <SortIcon size="regular" className={styles.sideways} />, t("sortBy"), xSort && sortName(xSort))}
-        {/* "0 값 생략" writes the chart's own and its X axis's, a chart or an axis that said nothing too (Notion's, seen 2026-11-18). */}
+        {/* "0 값 생략" writes the chart's own and its X axis's, a chart or an axis that said nothing too. */}
         <ChartSwitchRow icon={<EyeSlashIcon size="regular" weight="regular" />} label={t("omitZero")} marker="omitZero" disabled={disabled}
           checked={settings.hideEmptyGroups} onChange={(on) => update({ chartHideEmptyGroups: on || undefined, chartAxisHideEmptyGroups: on, chartEmptyGroupsUnsaid: undefined })} />
       </>;
       const valueRows = <>
         {row("y", <ArrowTurnLeftUpIcon size="regular" />, t("showAs"), yName, yRowsDisabled)}
-        {/* A calculation of numbers rounds to "소수점 이하 자리 › 기본 설정 · 0–5" (Notion's, seen 2026-11-12). */}
+        {/* A calculation of numbers rounds to "소수점 이하 자리 › 기본 설정 · 0–5". */}
         {notionChartAggregateFamily(aggregate) === "number" && row("decimals", <DecimalsIcon size="regular" />, t("decimals"),
           settings.decimals === undefined ? t("defaultSetting") : String(settings.decimals))}
-        {/* "When (월별)", then by week "한 주를 시작할 요일 › 일요일", "Progress (그룹)" (Notion's, seen 2026-11-12). */}
+        {/* "When (월별)", then by week "한 주를 시작할 요일 › 일요일", "Progress (그룹)". */}
         {row("stack", <SplitRectangleIcon size="regular" />, t("groupBy"), stackProp ? unitName(stackProp, stackDateBy, settings.stackStatusBy) : t("none"))}
         {datedStack && stackDateBy === "week" && row("stackWeekStart", <FlagIcon size="regular" />, t("databaseView:groupWeekStart"), weekday(settings.stackWeekStart))}
         {stackProp && row("stackSort", <SortIcon size="regular" />, t("sortBy"), stackSortName(stackSort))}
         {/* "누적": each value adds those before it, offered while the groups go the X axis's
-            ascending way and the chart counts or sums (Notion's, seen 2026-11-12). */}
+            ascending way and the chart counts or sums. */}
         {chartCumulativeOffered(settings.ownSort, aggregate) && (
           <ChartSwitchRow icon={<RisingBarsIcon size="regular" />} label={t("cumulative")} marker="cumulative" disabled={disabled}
             checked={settings.cumulative} onChange={(on) => update({ chartCumulative: on })} />

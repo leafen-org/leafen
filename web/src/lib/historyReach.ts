@@ -1,5 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { ROUTE_CHANGE_EVENT, type RouteMove } from "./router";
+// A phone page's ‹ reads the drawer's marks beside this reach (TopBarPhoneBack):
+// both follow the tab's moves from the same moment, so a step counted here
+// is one whose mark was made.
+import "./phoneDrawerSteps";
 
 /*
  * How far back and forward the tab's history reaches within the app, for a
@@ -7,9 +11,9 @@ import { ROUTE_CHANGE_EVENT, type RouteMove } from "./router";
  * makes is numbered in its history state, one past the step it left, so the
  * way back reaches as far as the first step and the way forward as far as the
  * furthest step made from here. Nothing is said until the tab has moved
- * within the app — the ← and → of Notion's iPad come only then (seen
- * 2026-11-16 in iPad Safari 834: a page opened by its address has none; a
- * link followed shows ← and a dim →, and ← back shows a dim ← and →).
+ * within the app, so the arrows say only where the app can go (a page
+ * opened by its address has none; a link followed shows ← and a dim →, and
+ * ← back shows a dim ← and →).
  */
 const INDEX = "leafenStepIndex";
 
@@ -17,6 +21,8 @@ export type HistoryReach = { moved: boolean; back: boolean; forward: boolean };
 
 let at = 0;
 let furthest = 0;
+// The step left by `backOverGoneStep`, which no way forward counts once it is left.
+let leavingGoneStep = false;
 let shown: HistoryReach = { moved: false, back: false, forward: false };
 const listeners = new Set<() => void>();
 
@@ -63,9 +69,21 @@ if (typeof window !== "undefined") {
   window.addEventListener("popstate", () => {
     address = window.location.href;
     at = stateIndex() ?? at;
-    furthest = Math.max(furthest, at);
+    furthest = leavingGoneStep ? at : Math.max(furthest, at);
+    leavingGoneStep = false;
     tell(true);
   });
+}
+
+/**
+ * Goes back a step whose page is gone (a draft left untouched): the step
+ * first takes the address gone back to, so the browser's way forward shows
+ * that page again rather than one that no longer is, and → no longer counts it.
+ */
+export function backOverGoneStep(to: string) {
+  window.history.replaceState(window.history.state, "", to);
+  leavingGoneStep = true;
+  window.history.back();
 }
 
 function subscribe(listener: () => void) {

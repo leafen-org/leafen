@@ -5,14 +5,13 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  /* Notion's modal shade over the page (seen 2026-11-01). */
+  /* The modal shade over the page. */
   background: var(--modal-shade);
 }
 
-/* A button's confirmation, as Notion's (seen 2026-11-01): a 320px card,
-   24px in and round 12px, the words centered 16px/500 10px under its top
-   and 20px over two 32px buttons 10px apart — the blue answer over "취소"
-   in gray words. */
+/* A button's confirmation: a 320px card, 24px in and round 12px, the words
+   centered 16px/500 10px under its top and 20px over two 32px buttons 10px
+   apart — the blue answer over "취소" in gray words. */
 .dialog {
   width: min(320px, calc(100vw - 32px));
   max-height: min(620px, calc(100vh - 32px));
@@ -88,7 +87,17 @@
   font-weight: 500;
 }
 
+/* Its answers ring wherever the browser gives them :focus-visible, a press
+   with them: one on the button that left the focus where the keys had put
+   it rings "계속" as it opens, so what Enter answers shows, and a press that
+   took the focus from the keys leaves it ringless. The ring is the window's
+   own, which the pointer's mark on the focused answer (styles.css
+   data-pointer-focus) does not take away. */
+.dialog {
+  --answer-ring: var(--keyboard-focus-ring);
+}
+
 .actions button:focus-visible {
   outline: none;
-  box-shadow: var(--keyboard-focus-ring);
+  box-shadow: var(--answer-ring);
 }

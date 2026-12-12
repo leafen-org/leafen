@@ -15,8 +15,7 @@ import type { Page, Session } from "@/types";
 import styles from "./RowMenu.module.css";
 
 /**
- * The page menu's "개발자" while "개발자 기능 활성화" is on, as Notion's
- * (seen 2026-10-02), at the menu's end: the page's API ID to copy, shown
+ * The page menu's "개발자" while "개발자 기능 활성화" is on, at the menu's end: the page's API ID to copy, shown
  * shortened, and the developer bar's toggle, ⌘⇧.
  */
 export function RowMenuDeveloper({ page, session, busy, onClose }: {

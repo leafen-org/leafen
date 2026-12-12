@@ -19,11 +19,10 @@ export function propertyTypeTip(type: PropertyType, dimmed: PropertyTypeDimmed =
 }
 
 /**
- * A type's words in a dark tip beside its "ⓘ", as Notion's in every type list
- * (seen 2026-11-21 at 1440, dark, in a database page's new property window,
- * a table's "+" and the view settings): 6 to the ⓘ's right and centred on it,
- * on its left where the window has no room — a table's and the panel's at the
- * window's right edge — in the text's own color. Its words are Leafen's own.
+ * A type's words in a dark tip beside its "ⓘ", in every type
+ * list: 6 to the ⓘ's right and centred on it, on its left where the window
+ * has no room — a table's and the panel's at the window's right edge — in the
+ * text's own color. Its words are Leafen's own.
  * It goes as the app's other tips go (lib/tipTiming.ts): off its "ⓘ", or with a press
  * anywhere.
  */

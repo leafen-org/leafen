@@ -24,6 +24,7 @@ import { requestWorkspaceChangeCheck } from "./workspaceChangeCheck";
 
 export const PAGE_AWARENESS_EVENT = "leafen:page-presence-awareness";
 const AWARENESS_SEND_THROTTLE_MS = 180;
+const AWAY_TOLD_AFTER_MS = 1000;
 
 export type PageAwarenessChange = {
   blockId?: string | null;
@@ -124,7 +125,7 @@ export function createPagePresenceController({
     userId: user.id,
   };
   // Whether the page is out of sight in this tab, which the room hears so
-  // that no one draws this person's face or cursor meanwhile, as Notion
+  // that no one draws this person's face or cursor meanwhile
   // (pagePresenceModel.ts). Out of sight a tab's timers wake about once a
   // minute, and the room lets go of a presence unheard for 30 seconds: drawn
   // all along, a person with the page in a hidden tab came and went in the
@@ -217,10 +218,26 @@ export function createPagePresenceController({
     emitSnapshot();
   }
 
+  // Going out of sight is told a moment later: a tab being closed goes out of
+  // sight as it unloads, and the room hears it leave instead — dimmed in the
+  // others' bars with when it was last seen, as one gone to another page —
+  // while a tab left behind another goes from their faces (PagePresence.tsx).
+  let awayTimer: number | undefined;
   function onSightChange() {
+    if (awayTimer !== undefined) window.clearTimeout(awayTimer);
+    awayTimer = undefined;
     if (!current() || outOfSight() === away) return;
-    away = !away;
-    publishLocal();
+    if (away) {
+      away = false;
+      publishLocal();
+      return;
+    }
+    awayTimer = window.setTimeout(() => {
+      awayTimer = undefined;
+      if (!current() || !outOfSight() || away) return;
+      away = true;
+      publishLocal();
+    }, AWAY_TOLD_AFTER_MS);
   }
 
   function applyAwareness(change: PageAwarenessChange) {
@@ -294,7 +311,9 @@ export function createPagePresenceController({
     if (isCurrent()) flushPendingMutations();
     disposed = true;
     if (awarenessTimer !== undefined) window.clearTimeout(awarenessTimer);
+    if (awayTimer !== undefined) window.clearTimeout(awayTimer);
     awarenessTimer = undefined;
+    awayTimer = undefined;
     pendingAwareness = undefined;
     pendingMutations.clear();
     awareness.off("change", onAwarenessChange);

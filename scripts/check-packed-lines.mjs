@@ -16,7 +16,7 @@
 //
 // The 200: in the files far from any size limit (under 200 lines), where
 // nothing pushes code together, fewer than 2 lines in 1,000 of each language
-// hold more (measured 2026-11-30: Go 52 of 238,262 lines, TypeScript 66 of
+// hold more (Go 52 of 238,262 lines, TypeScript 66 of
 // 228,787, CSS 51 of 41,822).
 //
 //   node scripts/check-packed-lines.mjs [file]...

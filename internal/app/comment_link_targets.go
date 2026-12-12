@@ -13,21 +13,16 @@ import (
 
 // A comment's address — /p/<page>#comment-<id>, as "링크 복사" and an
 // inbox, mail or push notice name it, and an agent's discussion address —
-// opens its discussion while the discussion is there. Notion's names the
-// discussion itself (?d=<discussion>), and an old link to one whose first
-// comment was deleted still opens it with the reply that is first now (seen
-// 2026-11-21 twice, two tabs, synthetic page under a Notion test page: a text
-// discussion whose first comment was deleted with "삭제하기"). Leafen's
+// opens its discussion while the discussion is there, an old link to one
+// whose first comment was deleted opening it with the reply that is first
+// now. Leafen's
 // address names a comment, so one naming a deleted comment is followed
 // through what stays of that comment (comment_tombstones.go) to its
 // discussion, which keeps its discussion ID when a reply takes it over
 // (comment_thread_handover.go): the address opens the discussion's first
 // comment now. A block's discussion with no comment left still opens at its
-// block, as Notion's old link chooses the block and opens a card that says
-// none are left (seen 2026-11-21 twice, two tabs, a text discussion and a
-// block's own discussion each deleted whole); a page's own discussion with
-// none left opens nothing, as Notion's (seen 2026-11-21, a page's and a
-// database page's).
+// block, choosing the block and opening a card that says none are left; a
+// page's own discussion with none left opens nothing, a database page's too.
 
 func registerCommentLinkRoutes(event *core.ServeEvent) {
 	event.Router.Route(commentLinkReadMethod, apiRoot+commentLinkReadPath, commentsOfRowPage(

@@ -8,9 +8,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A run's "페이지 아이콘 편집…", as Notion's (seen 2026-11-21 in a database's
-// automation and a button property; a page's button and a schedule offer
-// none): the page that set it off, or the row whose button was pressed,
+// A run's "페이지 아이콘 편집…", in a database's automation and a button
+// property (a page's button and a schedule offer none): the page that set
+// it off, or the row whose button was pressed,
 // takes the icon the step names — an emoji, a built-in icon or the
 // workspace's own emoji — in place of the one it had, as a page's icon is
 // set (database_row_page_presentation.go).
@@ -46,7 +46,7 @@ type interactiveAutomationUndoIcon struct {
 
 // normalizeInteractiveAutomationPageIcon checks a set_page_icon step: it
 // acts on the triggering page and names an icon a page takes, its picker
-// offering no picture (Notion's "아이콘 · 이모지").
+// offering no picture ("아이콘 · 이모지").
 func normalizeInteractiveAutomationPageIcon(action *interactiveAutomationAction) error {
 	if !automationTargetIsTrigger(action.Target) {
 		return errAutomationTargetNotTrigger
@@ -173,7 +173,7 @@ func noteInteractiveAutomationUndoIcons(progress *interactiveAutomationProgress,
 }
 
 // restoreInteractiveAutomationPageIcons takes back the icons of a button's
-// run, as Notion's "실행 취소" (seen 2026-11-21): each row page still showing
+// run ("실행 취소"): each row page still showing
 // the icon the run set takes its icon from before; one changed since stays.
 func restoreInteractiveAutomationPageIcons(app core.App, authorization pageAuthorization, progress *interactiveAutomationProgress) error {
 	if progress == nil || len(progress.UndoIcons) == 0 {

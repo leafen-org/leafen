@@ -3,8 +3,7 @@ import { parseInlineMarkdown, parsePastedMarkdown, type MarkdownPasteBounds, typ
 import { pastedUrl } from "./textBlockClipboardModel";
 
 /**
- * What one pasted line of text is, as Notion's paste reads one (real ⌘V,
- * seen 2026-11-11):
+ * What one pasted line of text is:
  * - "words": nothing in it is Markdown, so it goes in as it is;
  * - "spans": words with their Markdown read (markdownInlinePaste.ts) — a
  *   heading's, list's or quote's marker stays words, as one line does;
@@ -12,7 +11,7 @@ import { pastedUrl } from "./textBlockClipboardModel";
  *   which goes in as a link with its "붙여넣기 형식" menu (PastedLinkMenu);
  *   `url` is what the menu acts on: a web address, a mail address
  *   ("mailto:…"), a phone number ("tel:…") or an address in the app ("/…",
- *   "#…"), as Notion's menu offers for each (seen 2026-11-11); null for any
+ *   "#…"), as the menu offers for each; null for any
  *   other link (no menu);
  * - "divider": "---", more dashes going on the line after it;
  * - "blocks": an equation "$$…$$" or a picture "![…](…)" alone.
@@ -33,12 +32,11 @@ const MARKS = ["bold", "italic", "underline", "strikethrough", "code", "color", 
 export function readPastedLine(text: string, bounds: MarkdownPasteBounds, blocks: boolean): PastedLine {
   const line = /[\r\n]/u.test(text) ? text.trimEnd() : text, alone = line.trim();
   if (blocks) {
-    // "---" makes a divider, as typing it does; Notion's paste leaves any
-    // further dash on the line after it ("----": a divider, then "-").
+    // "---" makes a divider, as typing it does; any further dash goes on the
+    // line after it ("----": a divider, then "-").
     const divider = /^---(-*)$/u.exec(alone);
     if (divider) return { kind: "divider", rest: divider[1] };
-    // A picture alone is one, as in several lines (Notion's one line shows
-    // nothing, the paste lost — kept here as the several-line paste keeps it).
+    // A picture alone is one, as in several lines.
     if (/^\$\$.*\S.*\$\$$/u.test(alone) || alone.startsWith("![")) {
       const read = parsePastedMarkdown(alone, bounds);
       if (read.length === 1 && (read[0].type === "equation" || read[0].type === "image") && !read[0].children?.length) return { kind: "blocks", blocks: read };
@@ -47,7 +45,7 @@ export function readPastedLine(text: string, bounds: MarkdownPasteBounds, blocks
   const spans = parseInlineMarkdown(line, bounds);
   if (spans.length === 1 && spans[0].link && MARKS.every(mark => !spans[0][mark])) {
     const [{ text: words, link }] = spans;
-    // A link named by a web address links that address, as Notion's.
+    // A link named by a web address links that address.
     const address = pastedUrl(words);
     return address ? { kind: "link", text: address, href: address, url: address } : { kind: "link", text: words, href: link, url: pastedLinkMenuUrl(link) };
   }
@@ -61,9 +59,9 @@ function pastedLinkMenuUrl(link: string) {
 
 /**
  * One line pasted in a field of words — a page's title, a database's title
- * or text value, a comment — with its Markdown read, as Notion's (seen
- * 2026-11-11, a title's and a text cell's: a link alone is a link there,
- * with no menu); null for plain words or more than one line.
+ * or text value, a comment — with its Markdown read (a title's and a text
+ * cell's: a link alone is a link there, with no menu); null for plain words
+ * or more than one line.
  */
 export function pastedFieldSpans(text: string, bounds: MarkdownPasteBounds): TextSpan[] | null {
   if (text.trimEnd().includes("\n")) return null;
@@ -72,8 +70,8 @@ export function pastedFieldSpans(text: string, bounds: MarkdownPasteBounds): Tex
 }
 
 /**
- * One line pasted with blocks chosen, as the blocks it makes after them, as
- * Notion's (seen 2026-11-11): a line of its words with their Markdown read,
+ * One line pasted with blocks chosen, as the blocks it makes after them: a
+ * line of its words with their Markdown read,
  * a divider for "---", an equation or a picture alone.
  */
 export function pastedLineBlocks(text: string, bounds: MarkdownPasteBounds): PastedBlock[] {

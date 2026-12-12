@@ -74,6 +74,8 @@
   "keptChangeRefused": "El servidor no aceptó un cambio guardado en este dispositivo, así que se eliminó de aquí.",
   "dlpRefusedEdits": "La política de prevención de pérdida de datos de tu organización bloquea un término sensible en lo que escribiste, por lo que esta página no se está guardando. Quita el término y se guardará; hasta entonces, solo permanece en este dispositivo.",
   "dlpRefusedEditsInLine": "La política de prevención de pérdida de datos de tu organización bloquea un término sensible en la línea que empieza por “{{line}}”, por lo que esta página no se está guardando. Quita el término de esa línea y se guardará; hasta entonces, solo permanece en este dispositivo.",
+  "heldNotice": "Sin guardar · Esta página contiene un término que tu organización bloquea",
+  "heldShowNotice": "Mostrar aviso",
   "lockRefusedKept": "Se eliminaron los cambios hechos aquí que no se pudieron enviar. Copia lo que escribiste para conservarlo.",
   "unsavedChanges": "No se pudo conservar tu cambio en este dispositivo y todavía no está guardado. Mantén esta pestaña abierta: se enviará de nuevo cuando el servidor o este dispositivo pueda recibirlo.",
   "copyRefusedEdits": "Copiar",
@@ -98,7 +100,9 @@
     "tipPending_many": "{{count}} cambios se guardan en este dispositivo y se sincronizarán la próxima vez que estés en línea.",
     "tipPending_other": "{{count}} cambios se guardan en este dispositivo y se sincronizarán la próxima vez que estés en línea.",
     "tipReadOnly": "No estás conectado al servidor. Reconectando…",
-    "retryHint": "Presiona para intentar conectarte ahora"
+    "retryHint": "Presiona para intentar conectarte ahora",
+    "heldLabel": "Sin guardar",
+    "heldHint": "Presiona para ver el aviso de nuevo"
   },
   "offlineMark": {
     "title": "Sin conexión al servidor",

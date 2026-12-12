@@ -10,9 +10,9 @@
     "documents": "Documentos"
   },
   "viewsLabel": "Vistas de biblioteca",
-  "moreViews_one": "{{count}} más…",
-  "moreViews_many": "{{count}} más…",
-  "moreViews_other": "{{count}} más…",
+  "moreViews_one": "{{count}} más",
+  "moreViews_many": "{{count}} más",
+  "moreViews_other": "{{count}} más",
   "searchViews": "Buscar vistas...",
   "columns": {
     "name": "Nombre de la página",
@@ -168,6 +168,7 @@
     "empty": "No hay archivos de documentos en las páginas que puedes ver.",
     "noMatch": "No se encontraron documentos",
     "loadFailed": "No se pudieron cargar los documentos",
+    "loading": "Cargando documentos…",
     "open": "Abrir {{name}}",
     "newDocument": "Documento nuevo",
     "where": "En",

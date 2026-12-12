@@ -1,5 +1,5 @@
-/* An empty media, link or HTML block, as Notion's (seen 2026-10-18, light,
-   1024px): a 49px row on rgba(66,35,3,.03), rounded 10, its 25px icon at
+/* An empty media, link or HTML block: a 49px row on rgba(66,35,3,.03),
+   rounded 10, its 25px icon at
    12,12 in the icon gray and its 14px secondary words at 49px; the window centered under it,
    300px (540px for an image), white, rounded 10, the menu shadow; a 40px tab
    bar with a hairline under it, 28px tabs (8px sides, rounded 6), the chosen
@@ -7,7 +7,7 @@
    button (at most 300px) 12px under it and a 12px hint 12px under that. */
 
 /* An empty block is 65px with its row 8px down and 2px in, 704 wide in
-   the 708 column, as Notion's (measured 2026-11-01 for every kind); rows of
+   the 708 column, for every kind; rows of
    them stand 16px apart. */
 .root {
   position: relative;
@@ -55,8 +55,8 @@
   color: var(--icon-secondary);
 }
 
-/* Notion draws the block's 20px mark the whole 25px, a quarter larger, its
-   lines with it (2026-11-01, 2026-11-20); the marks are emptyRowMark's. */
+/* The block's 20px mark is drawn the whole 25px, a quarter larger, its lines
+   with it; the marks are emptyRowMark's. */
 .rowIcon > svg {
   width: 25px;
   height: 25px;
@@ -69,7 +69,7 @@
   white-space: nowrap;
 }
 
-/* A file on its way, as Notion's (measured 2026-11-05): the row 67 high with
+/* A file on its way: the row 67 high with
    its name in 14px over its size and "업로드 중" in 12px; on a picture or
    video a 30px chip 4 in from the corner, 13px on rgba(0,0,0,.6). */
 .uploadingRow {
@@ -164,8 +164,8 @@
   border: 0;
   border-radius: 6px;
   background: transparent;
-  /* A tab not chosen is in Notion's gray accent, the same in both themes
-     (its graTexAccPri #8e8b86, read 2026-11-15), not the secondary icon's. */
+  /* A tab not chosen is in a gray accent, the same in both themes
+     (#8e8b86), not the secondary icon's. */
   color: var(--text-gray-accent);
   font: inherit;
   font-size: 14px;
@@ -174,9 +174,9 @@
   transition: background 100ms ease-in-out;
 }
 
-/* Under the pointer or the keyboard's focus a tab takes the hover wash, as
-   Notion's (its :hover and :focus-visible both its bacIntTra, fading in over
-   0.1s, read 2026-11-15), the focus ring round it too. */
+/* Under the pointer or the keyboard's focus a tab takes the hover wash, on
+   :hover and :focus-visible alike, fading in over 0.1s, the focus ring round
+   it too. */
 .tab:hover,
 .tab:focus-visible {
   background: var(--bg-hover);
@@ -199,7 +199,7 @@
   display: inline-flex;
 }
 
-/* A phone's tabs, as Notion's (seen 2026-11-15 on a Galaxy A90 at 411): a
+/* A phone's tabs: a
    white row 44 high right under the head, its tabs 16px in and 8 above its
    line, the chosen one's on it; the screen's rows start 28 under it. */
 .phoneTabs {
@@ -226,8 +226,8 @@
   bottom: -8px;
 }
 
-/* Its field and button 8px in from its sides, as Notion's (seen
-   2026-10-31: 284 of 300); a link's field 12px under the window's top or
+/* Its field and button 8px in from its sides (284 of 300); a link's field
+   12px under the window's top or
    its tabs. */
 .body {
   display: grid;
@@ -240,7 +240,7 @@
   padding-top: 12px;
 }
 
-/* A plain button's: 300 by 100 (Notion's file window, seen 2026-11-04). */
+/* A plain button's: 300 by 100 (a file's window). */
 .body[data-block-empty-pane="upload"]:not([data-drop], [data-outlined]) {
   padding: 12px 8px 20px;
 }
@@ -249,7 +249,7 @@
 }
 
 /* An empty video's: 300 by 104, its button 252 wide; an audio's and a PDF's:
-   300 by 116, the button 28px under the tabs (Notion's, measured 2026-11-06;
+   300 by 116, the button 28px under the tabs (a
    a file's stays 300 by 100). */
 .body[data-block-empty-pane="upload"][data-kind="video"] {
   padding: 16px 24px 20px;
@@ -330,7 +330,7 @@
 }
 
 /* An image's "파일 업로드": outlined, the window's width less 16px each side
-   (seen 2026-10-31: 508 of 540). */
+   (508 of 540). */
 .outlined {
   width: 100%;
   height: 32px;
@@ -361,8 +361,8 @@
   justify-items: center;
   gap: 4px;
   width: 100%;
-  /* 130 high, its mark and title on a 22 row and its hint 4 under, as
-     Notion's HTML window (measured 2026-11-30 at 1440 dark). */
+  /* 130 high, its mark and title on a 22 row and its hint 4 under, in light
+     and dark alike. */
   padding: 42px 16px;
   border: 0;
   border-radius: 10px;
@@ -431,15 +431,15 @@
   overflow-y: auto;
 }
 
-/* On a phone's sheet it runs across the sheet's width and scrolls with it, as Notion's. */
+/* On a phone's sheet it runs across the sheet's width and scrolls with it. */
 .unsplash[data-sheet="true"] {
   max-height: none;
   padding: 0;
   overflow: visible;
 }
 
-/* A service's row given a link it can't draw, as Notion's (measured
-   2026-11-05, dark): 56 high with a 1px line (#383836, the border token), the
+/* A service's row given a link it can't draw, in light and dark: 56 high
+   with a 1px line (#383836, the border token), the
    service's 34px mark and its name in the text color on the empty block's
    tint, its notice held at the right. */
 .root[data-variant="unknown"] .row {
@@ -452,7 +452,7 @@
   background: var(--bg-block-empty);
   color: var(--text-default);
 }
-/* Its name in medium weight once a link is in, as Notion's (seen 2026-11-07). */
+/* Its name in medium weight once a link is in. */
 .root[data-variant="unknown"] .rowLabel {
   font-weight: 500;
 }

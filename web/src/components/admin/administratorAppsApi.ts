@@ -13,6 +13,7 @@ import {
   type AppRemovalPreview,
   type AppHookList,
   type AppJobs,
+  type AppRunLog,
   type AppRunsWindow,
   type AppApprovalHistoryWindow,
   type AppGuests,
@@ -212,6 +213,11 @@ export function removeAppHookOrg(session: Session, installId: string, hook: stri
 /** An app's work: schedules, data events, what waits or failed, recent runs. */
 export function listAppJobs(session: Session, installId: string) {
   return request<AppJobs>(fill(appPlatformOperations.listJobs.path, { installId }), { method: appPlatformOperations.listJobs.method }, session);
+}
+
+/** The lines one run of the app's worker wrote to its log (leafen_log). */
+export function readAppRunLog(session: Session, installId: string, runId: string) {
+  return request<AppRunLog>(fill(appPlatformOperations.readJobRunLog.path, { installId, runId }), { method: appPlatformOperations.readJobRunLog.method }, session);
 }
 
 /** One of an app's lists for the administrator, a window from the cursor on (the list's own nextCursor). */

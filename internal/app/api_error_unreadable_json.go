@@ -14,13 +14,13 @@ import (
 )
 
 // A body sent as JSON that doesn't read as a JSON object or list is refused
-// in one form on every API route, as Notion's API refuses it (invalid_json,
-// "Error parsing JSON body."; seen 2026-11-16 with no token, a string body
-// and trailing text alike): 400 LEAFEN_INVALID_JSON with Notion's words and
+// in one form on every API route (invalid_json, "Error parsing JSON body.",
+// with no token, a string body and trailing text alike): 400
+// LEAFEN_INVALID_JSON with those words and
 // no fields, where each route answered its own words, such as "Check the
 // sign-in details.", naming nothing (2026-11-16, an agent calling every
 // operation). A body up to apiErrorBodyBytes is read before the route, so
-// its sign-in and lookups don't answer first, as Notion's don't; a longer
+// its sign-in and lookups don't answer first; a longer
 // one the route read is told so when the route refuses it with a 400
 // (writeAPIErrorWithReference).
 
@@ -62,8 +62,18 @@ func apiBodyUnreadableJSON(event *core.RequestEvent) bool {
 	case kept.ended && len(kept.read) <= apiErrorBodyBytes:
 		return !apiJSONBodyReads(kept.read)
 	case kept.ended:
-		// Read to its end, the body starts over as it was sent.
+		// Read to its end, the body starts over as it was sent. A route that
+		// then read only part of it — up to its own limit, as an app's store
+		// does at 64 KB — left it there: read to its end and read again
+		// (a body limit's reader holds its end until it is told to), it is
+		// whole, as it was sent (2026-12-09: a store command of valid JSON
+		// just over 64 KB was told its body was broken, judged by the part
+		// the route hadn't read).
 		raw, err := io.ReadAll(request.Body)
+		if rereader, rereads := request.Body.(router.Rereader); err == nil && rereads && int64(len(raw)) != request.ContentLength {
+			rereader.Reread()
+			raw, err = io.ReadAll(request.Body)
+		}
 		return err == nil && !apiJSONBodyReads(raw)
 	}
 	if trimmed := bytes.TrimSpace(kept.read); len(trimmed) == 0 || trimmed[0] != '{' && trimmed[0] != '[' {

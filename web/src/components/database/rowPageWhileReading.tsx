@@ -9,20 +9,19 @@ import { openingTakesTitleCaret } from "./peekFocusReturn";
 import type { RowPageTopBarActions } from "./RowPageTopBarItems";
 
 /**
- * A row's peek opens on its press, as Notion's (seen 2026-11-12: its frame
- * 73–105ms after the press, its content at 118–170ms): its frame and head —
- * title and properties — drawn from the row as its view holds it, its body
- * when the row page's read arrives. Waiting for the read drew nothing for
- * 270–330ms (a 37-row database of relations and rollups, seen 2026-11-12).
+ * A row's peek opens on its press: its frame and head — title and
+ * properties — drawn from the row as its view holds it, its body when the
+ * row page's read arrives. Waiting for the read drew nothing for 270–330ms
+ * (a 37-row database of relations and rollups).
  *
  * Until the read arrives what writes by the read's revisions and roles waits:
  * its title, body, lock, favorite, comments and actions. Its properties stand
  * as the read draws them, the same parts, which the read then only fills: they
  * write through the view, as its cells do (drawn read-only first, the read made
- * a 40-property page's 760 parts anew, 54–65ms, seen 2026-11-13). A row its
- * view holds locked keeps them as read. A peek the reader hasn't moved into
- * since takes its title's caret once the read makes it editable, as a peek
- * opened on a read does at once.
+ * a 40-property page's 760 parts anew, 54–65ms). A row its view holds locked
+ * keeps them as read. A peek the reader hasn't moved into since takes its
+ * title's caret once the read makes it editable, as a peek opened on a read
+ * does at once.
  */
 const READING = ROW_PAGE_READING;
 
@@ -44,15 +43,14 @@ export function useRowPageWhileReading(
   const rowId = opened !== unanswered ? opened : undefined;
   // The read, once it comes, is drawn behind any press (useDeferredValue: in
   // pieces): its editable page is a new drawing of the whole page, 760 parts
-  // for a row of 40 properties, which held one frame 64–68 ms (2026-11-13).
+  // for a row of 40 properties, which held one frame 64–68 ms.
   // A page made here as it opens (rowPageMadeHere) is drawn as it comes: it
   // comes with the press that opens it, so what it replaces is not drawn first.
   // Drawn once for the row opened, a page stays drawn while the server doesn't
   // answer (`unanswered`), so the read that comes after takes its place at
   // once: drawn behind the row as its view holds it, the page made here, its
   // body being typed in, went for a frame and its caret with it, and what was
-  // typed after went nowhere (2026-11-18, 2 s round trip: the read refused as
-  // the connection seemed lost, read again 5–12 s on).
+  // typed after went nowhere.
   const readHere = read?.row.id === opened;
   const readShown = useDeferredValue(readHere);
   const madeHere = readHere && read?.snapshotIdentity === `made-here:${opened}`;
@@ -106,11 +104,11 @@ export function RowPageWhileReading(props: ComponentProps<typeof DatabaseRowPage
   const wasReading = useRef(false);
   const rowId = props.snapshot.row.id;
   // The title's caret its read brings, asked for as the read begins: what is
-  // typed meanwhile waits for it and is typed there (caretOnceAnswered) —
-  // 2026-11-21: a letter typed right after a row's "열기" went nowhere, the
-  // caret coming to the title once the row was read.
+  // typed meanwhile waits for it and is typed there (caretOnceAnswered): a
+  // letter typed right after a row's "열기" went nowhere, the caret coming to
+  // the title once the row was read.
   const caret = useRef<{ land: CaretLanding; from: Element | null } | null>(null);
-  // The row whose opening has had its read: a read again takes no caret — 2026-11-22: another row's right-click
+  // The row whose opening has had its read: a read again takes no caret — another row's right-click
   // menu read that row into the view's one row page, and this peek, read again, asked anew for its title's caret,
   // taking the menu's focus.
   const openedFor = useRef<string | null>(null);

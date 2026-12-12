@@ -131,11 +131,12 @@
     "prepare": "Forbered hvelvet mitt",
     "masterNote": "Hovedpassordet ditt er separat fra Leafen-passordet ditt, og hvis du glemmer det, kan ingen gjenopprette det.",
     "prepared": "Forberedt for {{email}} · til {{until}}",
-    "steps": {
-      "item1": "Velg «Selvhostet» på påloggingsskjermen i Bitwarden-appen, og skriv inn serveradressen ovenfor.",
-      "item2": "Bruk denne e-postadressen under «Opprett konto», og velg et nytt hovedpassord.",
+    "signupSteps": {
+      "item1": "Trykk på «Opprett konto i netthvelvet» nedenfor og velg et nytt hovedpassord for denne e-postadressen.",
+      "item2": "På innloggingsskjermen i Bitwarden-appen velger du «Selvhostet» og skriver inn serveradressen ovenfor.",
       "item3": "Logg inn med den e-postadressen og det hovedpassordet."
     },
+    "makeAccount": "Opprett konto i netthvelvet",
     "otherEmail": "Bruk en annen e-post",
     "made_one": "{{email}} · laget {{date}} · {{count}} element",
     "made_other": "{{email}} · laget {{date}} · {{count}} elementer",
@@ -148,7 +149,7 @@
     "resetWarning": "Alt i hvelvet slettes for godt. Bruk dette bare hvis du har glemt hovedpassordet.",
     "resetConfirm": "Slett",
     "keep": "Behold det",
-    "footnote": "Hvis Bitwardens apper ikke får tilkobling, må «Åpne uten å logge inn» være slått på i Innstillinger → Server → Apper → Hvelvets bruk. En serveradministrator kan slå det på.",
+    "footnote": "Hvis Bitwarden-appene ikke får tilkobling, må «Åpne uten å logge inn» være slått på i Serveradministrasjon → Appkatalog → Velvets bruk. En serveradministrator kan slå den på.",
     "loading": "Laster inn …",
     "noOrganization": "Hvelvet brukes i en organisasjon. Åpne det fra et av organisasjonens arbeidsområder.",
     "shared": "Delte hvelv",
@@ -306,6 +307,7 @@
       "lossKept": "Filer Leafen ikke beholder (SVG, HTML, tomme filer)",
       "lossKeptWhy": "Ikke flyttet"
     },
+    "obsidianTitle": "Obsidian (ekstern lagring)",
     "obsidianSteps": {
       "item1": "Installer Remotely Save fra Obsidians fellesskapsutvidelser og velg WebDAV som ekstern tjeneste.",
       "item2": "Skriv inn adressen nedenfor som serveradresse, app-passordets brukernavn og passord, godkjenningstype basic og dybde «støtter bare dybde 1».",
@@ -347,6 +349,7 @@
     "unsaved": "Ikke lagret ennå",
     "notSaved": "Kunne ikke lagre",
     "notSavedNotice": "Kunne ikke lagre filen. Prøv på nytt.",
+    "printFailed": "Kunne ikke skrive ut. Prøv på nytt.",
     "select": "Velg"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Koble fra",
     "connected": "Tilkoblet med e-postadressen og API-tokenet ditt.",
     "notConnected": "Koble til kontoen din med e-postadressen og et API-token.",
-    "credentialsOff": "En administrator må først tillate at folk kobler kontoer til denne appen (innstillingene for appen under Innstillinger › Server › Apper).",
+    "credentialsOff": "En administrator må først tillate at folk kobler kontoer til denne appen (appens innstillinger i Serveradministrasjon → Appkatalog).",
     "credentialsMissing": "Koble til Confluence-kontoen din først.",
     "load": "Vis områder",
     "loadingSpaces": "Leser områdene på nettstedet …",
@@ -608,11 +611,21 @@
     "printFailed": "Kunne ikke skrive ut",
     "downloadFailed": "Kunne ikke laste ned",
     "openElsewhere": "Andre filer åpnes fra sidene sine: dette vinduet redigerer filen du åpnet her.",
+    "newElsewhere": "Nye dokumenter lages i Leafens Bibliotek → Dokumenter med «Nytt dokument»: dette vinduet redigerer filen du åpnet her.",
     "exportElsewhere": "Andre formater kan ikke eksporteres herfra. Last ned filen fra siden den ligger på, eller skriv den ut for å beholde den som PDF."
   },
   "outsideAddress": {
-    "administrator": "Slå på Tailscale (gratis offentlig adresse) under Innstillinger → Server → Tilgang fra utsiden: Leafen får en https-adresse, og denne adressen endres til den.",
-    "member": "Når en serveradministrator slår på Innstillinger → Server → Tilgang fra utsiden, får Leafen en https-adresse, og denne adressen endres til den. Be vedkommende om å gjøre det.",
+    "administrator": "Slå på Tailscale (gratis offentlig adresse) under Serveradministrasjon → Tilgang utenfra: Leafen får en https-adresse, og denne endres til den.",
+    "member": "Når en serveradministrator slår på Serveradministrasjon → Tilgang utenfra, får Leafen en https-adresse, og denne endres til den. Be dem gjøre det.",
     "turnOn": "Slå på tilgang fra utsiden"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Filen er skadet eller er ikke et PDF-dokument.",
+      "docx": "Filen er skadet eller er ikke et Word-dokument.",
+      "pptx": "Filen er skadet eller er ikke en PowerPoint-presentasjon.",
+      "hangul": "Filen er skadet eller er ikke et Hangul-dokument."
+    },
+    "next": "Last den ned for å åpne den i en annen app."
   }
 }

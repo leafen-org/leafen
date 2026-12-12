@@ -31,9 +31,6 @@ import (
 // almost done.
 
 const (
-	// The check against Notion, the report and the rest, as the plan's
-	// shorter end has it (notionMigrationEstimateOf).
-	notionMigrationCheckMinutes = 1
 	// How much of a stage is done before its own pace is gone by.
 	notionMigrationStagePaced = 0.1
 	// How much earlier than the end it keeps the pace must put the end to move
@@ -46,10 +43,9 @@ const (
 	// must say, before a tenth of it is done, to move the end later: half
 	// again (notionMigrationLaggingLeft).
 	notionMigrationLaggingShare = 1.5
-	// Near the end it keeps, a pace a little later moves it later by half a
-	// look at each look, and while the pace leaves more, never into the
-	// last minute and a half, said as almost done (notionMigrationPaceNear).
-	notionMigrationPaceNearStep   = notionMigrationFollowEvery / 2
+	// Near the end it keeps, a pace a little later moves it later by half the
+	// time since the last look, and while the pace leaves more, never into
+	// the last minute and a half, said as almost done (notionMigrationPaceNear).
 	notionMigrationAlmostDoneLeft = 90 * time.Second
 )
 
@@ -98,10 +94,16 @@ func notionMigrationTimeShare(estimate notionMigrationEstimate, now time.Time) i
 }
 
 // notionMigrationAlmostDone reports whether a run's time left is said as
-// almost done: its last minute, under a minute and a half to the nearest
-// (notionMigrationAlmostDoneLeft).
-func notionMigrationAlmostDone(minutes int) bool {
-	return minutes == 1
+// almost done: its last minute (notionMigrationLastMinute, under a minute
+// and a half to the nearest, notionMigrationAlmostDoneLeft) once the bar
+// beside it is past half (share, thousandths of its time gone,
+// notionMigrationTimeShare), as the words and the bar say the same — a
+// short move is all its last minute, and "almost done" over a bar a tenth
+// full from its start said less than the bar; before that it is about a
+// minute. Both bounds are the wire's, so the import screen, the inbox
+// notices, the stage lines and the agent's answers say it alike.
+func notionMigrationAlmostDone(minutes, share int) bool {
+	return minutes > 0 && minutes <= notionMigrationLastMinute && share >= notionMigrationAlmostDoneShare
 }
 
 // keepNotionMigrationPace moves the end the run's pace puts it at, as above,
@@ -126,13 +128,21 @@ func keepNotionMigrationPace(
 	end := now.UnixMilli() + int64(left*float64(time.Minute.Milliseconds()))
 	kept, moved := estimate.PaceEndsAt, end
 	later := max(notionMigrationPaceLaterLeast.Milliseconds(), int64(float64(kept-now.UnixMilli())*notionMigrationPaceLaterShare))
+	// Half the time since the last look (estimate.FollowedAt, kept after
+	// this), half a regular look at most: a run's first minute is looked at
+	// more often (notionMigrationFollowEarly).
+	step := notionMigrationFollowEvery.Milliseconds()
+	if estimate.FollowedAt > 0 {
+		step = min(step, max(0, now.UnixMilli()-estimate.FollowedAt))
+	}
+	step /= 2
 	switch {
 	case kept > 0 && end >= kept-notionMigrationPaceEarlier.Milliseconds() && end <= kept+later:
-		moved = notionMigrationPaceNear(kept, end, now)
+		moved = notionMigrationPaceNear(kept, end, step, now)
 	case lagging && (kept == 0 || float64(end-now.UnixMilli()) < float64(kept-now.UnixMilli())*notionMigrationLaggingShare):
 		return false, nil
 	case end > max(estimate.EndsAt, kept):
-		moved = notionMigrationPaceNear(max(estimate.EndsAt, kept), end, now)
+		moved = notionMigrationPaceNear(max(estimate.EndsAt, kept), end, step, now)
 	}
 	if moved == kept {
 		return false, nil
@@ -144,20 +154,20 @@ func keepNotionMigrationPace(
 // notionMigrationPaceNear is where an end the time left counts down to goes
 // when the run's pace ends it later: near it — once what it leaves is no
 // more than how much later the pace says and the last minute and a half —
-// later by half a look at each look, so the time left goes down at half the
-// clock's pace, never up, and meets the pace's end as the last minute and a
-// half begins; and while the pace leaves more, never into that last minute
-// and a half, said as almost done. Further from it the end stands: much of
+// later by half the time since the last look (step), so the time left goes
+// down at half the clock's pace, never up, and meets the pace's end as the
+// last minute and a half begins; and while the pace leaves more, never into
+// that last minute and a half, said as almost done. Further from it the end stands: much of
 // a stage left, its pace says less of where it ends. (2026-11-21: a move's
 // comments went a little slower than the end kept, within the five minutes
 // a pace must pass it by to move it later; the time left said almost done
 // for the last two minutes and a half of the run.)
-func notionMigrationPaceNear(kept, end int64, now time.Time) int64 {
+func notionMigrationPaceNear(kept, end, step int64, now time.Time) int64 {
 	at, last := now.UnixMilli(), notionMigrationAlmostDoneLeft.Milliseconds()
 	if end <= kept || kept-at > end-kept+last {
 		return kept
 	}
-	return min(end, max(kept+notionMigrationPaceNearStep.Milliseconds(), at+last))
+	return min(end, max(kept+step, at+last))
 }
 
 // notionMigrationPacedLeft is the minutes the run's pace leaves it, and
@@ -235,9 +245,12 @@ func notionMigrationLaggingLeft(
 // at: the longer end of the plan's pace for it (notionMigrationEstimateOf) —
 // making each page, row and block at the slower making, asking each page, row
 // and block with comments at Notion's slower answering — and the check
-// against Notion with the report, a minute. At the middle of the plan's pace,
-// a stage that went near its longer end moved the end later once a tenth of
-// it was done (2026-11-21: comments asked 2.45 a second against the middle's
+// against Notion with the report as the plan's shorter end has it, by what
+// the run makes (notionMigrationRestOf): a minute for a big move, seconds for
+// a page or two, which a fixed minute kept from counting down by its pace —
+// a move of 27 seconds said about a minute left at its end. At the middle of
+// the plan's pace, a stage that went near its longer end moved the end later
+// once a tenth of it was done (2026-11-21: comments asked 2.45 a second against the middle's
 // 2.73 were reckoned to put the end about 25 minutes later at their tenth, on
 // a move of 19,001 blocks); at the longer end
 // the stage's own pace mostly brings the end earlier, as the person asked:
@@ -255,7 +268,9 @@ func notionMigrationStageAhead(estimate notionMigrationEstimate, stage string) f
 		asked := float64(estimate.Pages + estimate.Rows + estimate.CommentBlocks)
 		return asked / notionMigrationSlowRequestsPerSecond / 60
 	case notionMigrationStageVerifying:
-		return notionMigrationCheckMinutes
+		made := float64(estimate.Pages + estimate.Rows + estimate.Blocks)
+		making := [2]float64{made / notionMigrationMadePerSecond / 60, made / notionMigrationSlowMadePerSecond / 60}
+		return notionMigrationRestOf(making)[0]
 	}
 	return 0
 }

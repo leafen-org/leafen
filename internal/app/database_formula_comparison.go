@@ -7,11 +7,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Comparisons don't chain, as Notion's reading takes them: "1 > 2 > 3",
+// Comparisons don't chain: "1 > 2 > 3",
 // "1 < 2 <= 3" and "true == false == true" stop at the second ("End of input
 // expected.", and in "if(1 > 2 > 3, 1, 2)" the call's closing parenthesis
-// expected there), while "1 > 2 == true" and "(1 > 2) == true" read (seen
-// 2026-11-28 through its API and in two Chrome tabs). The web editor reads
+// expected there), while "1 > 2 == true" and "(1 > 2) == true" read. The
+// web editor reads
 // them the same (formulaAst.ts). Leafen read them chained left to right
 // before, and migration 870 writes the formulas it kept so with the
 // parentheses that keep that reading ("(1 > 2) > 3").

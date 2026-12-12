@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Nije bilo moguće stvoriti stranicu: poslužitelj nije dostupan.",
   "unreachableSave": "Nije bilo moguće spremiti promjenu: poslužitelj nije dostupan.",
   "backend": {
+    "groupNameTaken": "Druga grupa već ima to ime.",
     "workspaceAdminRequired": "Potrebna je ovlast administratora radnog prostora.",
     "workspaceOwnerRequired": "Potrebna je ovlast vlasnika radnog prostora.",
     "onlyOwnersAssignAdmin": "Samo vlasnici radnog prostora mogu dodijeliti ulogu administratora.",
     "onlyOwnersManageAdmins": "Samo vlasnici radnog prostora mogu upravljati administratorima.",
+    "serverOwnerOnly": "Samo vlasnik poslužitelja dodaje i uklanja administratore poslužitelja i prenosi vlasništvo nad poslužiteljem.",
+    "serverOwnerAccount": "Ovo je račun vlasnika poslužitelja i mijenja ga samo njegov vlasnik.",
+    "serverOwnerNeedsAdministrator": "Vlasništvo nad poslužiteljem prenosi se samo na drugog aktivnog administratora poslužitelja.",
     "onlyOwnersRemoveAdmins": "Samo vlasnici radnog prostora mogu ukloniti administratore.",
     "ownersCannotChangeRole": "Uloga vlasnika radnog prostora ne može se ovdje promijeniti. Najprije prenesite vlasništvo.",
     "ownersCannotBeRemoved": "Vlasnika radnog prostora nije moguće ukloniti. Najprije prenesite vlasništvo.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Članovi organizacije moraju koristiti provjerenu domenu organizacije.",
     "workspaceUrlInUse": "Taj URL radnog prostora već je u upotrebi.",
     "mcpConnectionsFull": "Dosegnuli ste ograničenje broja veza s agentima. U odjeljku Postavke → Značajke → Agenti odspojite vezu koju više ne koristite i pokušajte ponovno.",
-    "automationEmailOff": "Ovaj poslužitelj još ne šalje e-poštu pa se korak e-pošte ne može pokrenuti. Administrator postavlja poštu poslužitelja u Postavke → Poslužitelj → Dostava e-pošte ili uklonite korak e-pošte, a zatim uključite automatizaciju.",
+    "automationEmailOff": "Ovaj poslužitelj još ne šalje e-poštu pa se korak e-pošte ne može izvršiti. Administrator postavlja poštu poslužitelja u Administracija poslužitelja → Dostava e-pošte ili uklonite korak e-pošte, a zatim uključite automatizaciju.",
     "mcpConnectionHttpsRequired": "Adresa ovog poslužitelja nije HTTPS pa se agenti ne mogu povezati s njim. Uključite javnu adresu ili otvorite Leafen na adresi localhost i povežite se tamo.",
     "mcpConnectionCodesFull": "Previše je još neiskorištenih kodova za povezivanje. Kodovi istječu nakon 10 minuta pa pokušajte ponovno za koji trenutak.",
     "invitationsFull": "Previše je pozivnica na čekanju. Najprije otkažite neke.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Organizacija te osobe dopušta samo jedinstvenu prijavu (SSO). Recite im neka se prijave računom tvrtke.",
     "permissionDenied": "Vaš pristup ovdje ne dopušta ovu promjenu. Zamolite nekoga tko to može uređivati da vam odobri pristup.",
     "notionMigrationMovedBefore": "Ovo je već premješteno u ovaj radni prostor ili se premješta, pa bi novi uvoz stvorio dvije kopije svake stranice. Da prenesete samo ono što se promijenilo u Notionu, pritisnite „Ponovno uvezi promjene“ kod prethodnog premještanja.",
-    "deviceSignInRestricted": "Vaša organizacija traži da se prijavite e-poštom, lozinkom i dvostupanjskim kodom, a ne kodom uređaja: prijavite se tako na novom uređaju."
+    "deviceSignInRestricted": "Vaša organizacija traži da se prijavite e-poštom, lozinkom i dvostupanjskim kodom, a ne kodom uređaja: prijavite se tako na novom uređaju.",
+    "organizationDomainAdded": "Ova organizacija već ima tu domenu. Njezin status ostaje kakav jest.",
+    "organizationDomainInvalid": "Unesite naziv domene, npr. example.com."
   }
 }

@@ -29,8 +29,8 @@
 // "dev" (1.2.3-dev unless given), to try the packaging before they exist.
 //
 // macOS also gets a disk image (`dmg`) to download, holding the app and a
-// link to Applications, its window laid out as Notion's disk image is
-// (scripts/dmg-layout.mjs). The app is signed with the hardened runtime and
+// link to Applications, its window laid out with the app beside the
+// Applications folder (scripts/dmg-layout.mjs). The app is signed with the hardened runtime and
 // desktop/build/darwin/entitlements.plist, by the Developer ID Application
 // identity LEAFEN_MAC_SIGN_IDENTITY names (in the keychain), else ad hoc. With
 // LEAFEN_MAC_NOTARY_PROFILE (a keychain profile `xcrun notarytool
@@ -64,6 +64,7 @@ import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { makeDiskImage } from './dmg-layout.mjs'
 import { macInfoPlist } from './mac-info-plist.mjs'
+import { writeSystemAskStrings } from './system-ask-words.mjs'
 
 const product = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -218,6 +219,8 @@ if (goos === 'darwin') {
   chmodSync(join(app, 'Contents', 'MacOS', executable), 0o755)
   for (const [file, named] of notices) copyFileSync(file, join(app, 'Contents', 'Resources', named))
   writeFileSync(join(app, 'Contents', 'Info.plist'), macInfoPlist({ executable, appId, version, minimum: macMinimum, languages: catalogLanguages() }))
+  // Why it asks for the location, in each language that says it (the Info.plist's is English).
+  writeSystemAskStrings(join(app, 'Contents', 'Resources'), ['location'])
   macIcon(join(app, 'Contents', 'Resources'))
   kind = 'app-zip'
   if (check) {
@@ -348,7 +351,9 @@ function macCheck(app) {
   const entitlements = join(work, 'entitlements.plist')
   copyFileSync(macEntitlements(), entitlements)
   if (process.platform !== 'darwin') return
-  for (const file of [join(app, 'Contents', 'Info.plist'), entitlements]) run('plutil', ['-lint', file], { quiet: true })
+  const strings = readdirSync(join(app, 'Contents', 'Resources')).filter((each) => each.endsWith('.lproj'))
+    .map((each) => join(app, 'Contents', 'Resources', each, 'InfoPlist.strings'))
+  for (const file of [join(app, 'Contents', 'Info.plist'), entitlements, ...strings]) run('plutil', ['-lint', file], { quiet: true })
   if (!store) macDiskImage(app, join(work, `${name}.dmg`))
 }
 

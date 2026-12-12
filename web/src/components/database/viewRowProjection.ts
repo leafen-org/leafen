@@ -5,10 +5,12 @@ import { nativeBoardQueryBounds } from "./boardViewModel";
 import { galleryPresentationPage, galleryPresentationProperty } from "./galleryViewModel";
 import { applyView, viewRowQuery } from "./query";
 import { readScopedRows } from "./subitemFilterScope";
+import { rowsInViewOrder, viewKeepsOwnRowOrder } from "./viewRowOrder";
+import { useRelativeSprintsVersion } from "./databaseSprintContext";
 import { effectiveFilterGroup } from "@/shared/database/queryFilterGroups";
 import type { QueryProperty, QueryViewConfig } from "@/shared/database/queryTypes";
 import { lookupById, lookupOver } from "@/lib/keptLookup";
-import { itemsReplacedFrom, moveItems, placesById, replaceItems, workedOutBefore } from "@/lib/rowsReplaced";
+import { itemsReplacedFrom, moveItems, placesById, replaceItems, workedOutBefore, type Places } from "@/lib/rowsReplaced";
 
 const NO_PAGES: Readonly<Record<string, Page | undefined>> = Object.freeze({});
 
@@ -39,8 +41,7 @@ export function projectRows({
   related?: { pagesById: Readonly<Record<string, Page | undefined>>; propsByDb: Readonly<Record<string, readonly DbProperty[] | undefined>> };
 }): GraphRow[] {
   // A view with no filter, sort, search or order of its own shows its rows
-  // as given, the same list (2026-11-11: each edit that arrived on a table
-  // of 100,000 rows made all their pages and their order again).
+  // as given, the same list.
   if (!subitems && showsRowsAsGiven(view, properties)) return rows as GraphRow[];
   const titleProperty = properties.find((property) => property.type === "title");
   const presentationView: DbView = {
@@ -56,7 +57,7 @@ export function projectRows({
   // in place again, not every row, and the same rows again as they were
   // while what it reads of the view and its properties stays.
   const inputs = !subitems && readsRowsAlone(view, properties)
-    ? [queryKey(view), propertiesKey(properties), currentUserId, pageId, workspaceId, new Date().toDateString()] : null;
+    ? [queryKey(view), rowOrderKey(view), propertiesKey(properties), currentUserId, pageId, workspaceId, new Date().toDateString()] : null;
   const kept = inputs && placedRowsKept.get(rows);
   if (kept && kept.inputs.length === inputs.length && kept.inputs.every((input, index) => input === inputs[index])) return kept.placed as GraphRow[];
   const pageOf = (row: GraphRow, index: number) => presentedRow(row, titleProperty, workspaceId, index);
@@ -73,7 +74,7 @@ export function projectRows({
   const rowsOf = (ids: readonly string[]) => ids.flatMap((id) => { const at = places.get(id); return at === undefined ? [] : [rows[at]]; });
   if (!subitems) {
     const placed = rowsOf(idsOf(presentationView.config));
-    if (inputs) placedRowsKept.set(rows, { inputs, placed });
+    if (inputs) placedRowsKept.set(rows, { inputs, placed, order: viewOrderPlaces(pages, presentationView.config) });
     return placed;
   }
   // With sub-items, the view's filter keeps rows and its sub-item option
@@ -83,26 +84,34 @@ export function projectRows({
   return scoped.rows;
 }
 
-type Placing = { rows: readonly GraphRow[]; view: GraphView };
+type Placing<Related> = { rows: readonly GraphRow[]; view: GraphView; related?: Related; sprints?: number };
 
 /**
- * The rows and the view a view's order is worked out from: as last placed
- * while only rows' values or the view's query changed, worked out again
- * behind the press that changed them (useDeferredValue: in pieces, dropped
- * for a newer press); as they are now once rows came or went, the view is
- * another or its own order changed, so a row made, removed or dragged shows
- * in its place at once.
+ * The rows and the view a view's order is worked out from, with what else
+ * that order reads (`related`: the related databases a filter, sort or group
+ * reads through, which change with each edit of the rows too): as last
+ * placed while only rows' values, that, or the view's query changed, worked
+ * out again behind the press that changed them (useDeferredValue: in pieces,
+ * dropped for a newer press); as they are now once rows came or went, the
+ * view is another or its own order changed, so a row made, removed or
+ * dragged shows in its place at once. What is worked out from the placing
+ * reads only the placing, so a letter typed in a cell of a table of 10,000
+ * rows doesn't place every row again before it shows.
  */
-export function useDeferredPlacing(rows: readonly GraphRow[], view: GraphView): Placing {
-  const now = useMemo<Placing>(() => ({ rows, view }), [rows, view]);
+export function useDeferredPlacing<Related = undefined>(rows: readonly GraphRow[], view: GraphView, related?: Related): Placing<Related> {
+  // The sprints a filter's "현재" stands for are read after the rows: the
+  // rows are placed again at once as they come or are found on their way
+  // (useRelativeSprintsVersion), none shown by sprints not known.
+  const sprints = useRelativeSprintsVersion();
+  const now = useMemo<Placing<Related>>(() => ({ rows, view, related, sprints }), [rows, view, related, sprints]);
   const placed = useDeferredValue(now);
   return useMemo(() => {
-    if (placed === now) return now;
+    if (placed === now || placed.sprints !== sprints) return now;
     const before = placed.view, config = before.config as { rowOrder?: unknown }, order = (view.config as { rowOrder?: unknown }).rowOrder;
     if (before.id !== view.id || before.dataSourceId !== view.dataSourceId || before.type !== view.type || !sameIds(config.rowOrder, order)) return now;
     if (placed.rows === rows || sameRowIds(placed.rows, rows)) return placed;
-    return before === view ? now : { rows, view: before };
-  }, [now, placed, rows, view]);
+    return before === view ? now : { rows, view: before, related };
+  }, [now, placed, related, rows, sprints, view]);
 }
 
 function sameIds(left: unknown, right: unknown) {
@@ -112,6 +121,15 @@ function sameIds(left: unknown, right: unknown) {
 
 function sameRowIds(left: readonly GraphRow[], right: readonly GraphRow[]) {
   if (left.length !== right.length) return false;
+  // Rows changed in place since, each keeping its ID (lib/rowsReplaced.ts):
+  // those alone are read, not every row at each letter typed.
+  let list = right;
+  for (let step = 0; step < 32; step += 1) {
+    const made = itemsReplacedFrom(list);
+    if (!made || made.at.some((index) => made.from[index].id !== list[index].id)) break;
+    list = made.from;
+    if (list === left) return true;
+  }
   for (let index = 0; index < left.length; index += 1) if (left[index].id !== right[index].id) return false;
   return true;
 }
@@ -137,8 +155,7 @@ export function rowsAsNow(placed: readonly GraphRow[], from: readonly GraphRow[]
 }
 
 // What a view's query reads of it: its filters, sorts and search, not its
-// name, its columns' widths or what it shows (2026-11-11: a property renamed
-// on a sorted table of 100,000 rows sorted them all again).
+// name, its columns' widths or what it shows.
 function queryKey(view: GraphView) {
   const config = view.config as Record<string, unknown>;
   return JSON.stringify([view.id, view.dataSourceId, view.type, config.sorts, config.filterGroup, config.filters, config.filterConjunction,
@@ -167,21 +184,42 @@ function showsRowsAsGiven(view: GraphView, properties: readonly GraphProperty[])
   return !effectiveFilterGroup(config, new Map(properties.map((property) => [property.id, property as unknown as QueryProperty])));
 }
 
-// A view's rows as placed, kept for each list of rows with what placed
-// them, when its query reads each row alone: its filters, sorts and search
-// read no other row (a relation's, a rollup's, a formula's) and nothing that
-// changes beside the rows (a verification's expiry; a
-// date's "today" is part of what placed them). A list with rows changed in
-// place has those rows placed again — where they were, or moved where its
-// sorts put them, or in or out as its filters keep them (2026-11-11: each
-// edit that arrived on a table of 100,000 rows filtered and sorted them all).
-const placedRowsKept = new WeakMap<readonly GraphRow[], { inputs: readonly unknown[]; placed: readonly GraphRow[] }>();
+// A view's rows as placed, kept for each list of rows with what placed them,
+// when its query reads each row alone: its filters, sorts and search read no
+// other row (a relation's, a rollup's, a formula's) and nothing that changes
+// beside the rows (a verification's expiry; a date's "today" is part of what
+// placed them). A list with rows changed in place has those rows placed again
+// — where they were, or moved where its sorts put them, or in or out as its
+// filters keep them.
+// A view keeping its own order of rows (viewRowOrder.ts) keeps each row's
+// place in it too: the rows changed in place keep their ids and when they
+// were made, so their places stay, and placing them again reads theirs alone.
+const placedRowsKept = new WeakMap<readonly GraphRow[], { inputs: readonly unknown[]; placed: readonly GraphRow[]; order?: Places }>();
 const readByOthers = new Set(["relation", "rollup", "formula", "verification"]);
 const rowId = (row: GraphRow) => row.id;
 
+// Each row's place in the view's own order, for a view that keeps one.
+function viewOrderPlaces(pages: readonly Page[], config: ViewConfig | undefined) {
+  const own = config as Readonly<Record<string, unknown>> | undefined;
+  return viewKeepsOwnRowOrder(own) ? placesById(rowsInViewOrder(pages, own), (page) => page.id) : undefined;
+}
+
+const rowOrderKeys = new WeakMap<readonly unknown[], string>();
+
+// What a view's query reads of its own order of rows: the order itself.
+function rowOrderKey(view: GraphView) {
+  const order = (view.config as { rowOrder?: unknown }).rowOrder;
+  if (!Array.isArray(order)) return "";
+  let key = rowOrderKeys.get(order);
+  if (key === undefined) {
+    key = order.join("\n");
+    rowOrderKeys.set(order, key);
+  }
+  return key;
+}
+
 function readsRowsAlone(view: GraphView, properties: readonly GraphProperty[]) {
   const config = view.config as { search?: unknown; sorts?: readonly { propertyId?: unknown }[]; rowOrder?: unknown } & Record<string, unknown>;
-  if (Array.isArray(config.rowOrder)) return false;
   const types = new Map(properties.map((property) => [property.id, property.type]));
   if (String(config.search ?? "").trim() && properties.some((property) => readByOthers.has(property.type))) return false;
   const read: unknown[] = [...(config.sorts ?? []).map((sort) => sort.propertyId)];
@@ -207,10 +245,13 @@ function placedAgain(
   const before = workedOutBefore(rows, placedRowsKept);
   if (!before || before.value.inputs.length !== inputs.length || before.value.inputs.some((input, index) => input !== inputs[index])) return undefined;
   const query = queryOf();
+  const { order } = before.value;
   const places = placesById(rows, rowId);
+  // A row's place among the rows as the view orders them: its own order's
+  // when it keeps one, else as the rows come.
   const entryOf = (row: GraphRow) => {
     const index = places.get(row.id) ?? -1;
-    return query.entry(pageOf(row, index), index);
+    return query.entry(pageOf(row, index), order?.get(row.id) ?? index);
   };
   let placed = before.value.placed;
   const shownAt = placesById(placed, rowId);
@@ -236,7 +277,7 @@ function placedAgain(
     const coming = new Map(before.at.flatMap((index) => query.keeps(pageOf(rows[index], index)) ? [[rows[index], entryOf(rows[index])] as const] : []));
     placed = moveItems(placed, shown, [...coming.keys()], (row, other) => query.compare(coming.get(row) ?? entryOf(row), coming.get(other) ?? entryOf(other)) < 0);
   }
-  placedRowsKept.set(rows, { inputs, placed });
+  placedRowsKept.set(rows, { inputs, placed, order });
   return placed as GraphRow[];
 }
 

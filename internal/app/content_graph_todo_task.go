@@ -11,8 +11,8 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// A to-do keeps its task in its content beside "checked", as Notion's to-do
-// does (seen 2026-11-09): "assignees", the people it is assigned to in the
+// A to-do keeps its task in its content beside "checked": "assignees", the
+// people it is assigned to in the
 // order they were added, and "due", its due date with the end, time zone and
 // reminder a date mention has. Neither is in its text, and a Notion API read
 // of the block shows neither. The due date's reminder reminds the people

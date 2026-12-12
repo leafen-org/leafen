@@ -13,8 +13,8 @@ export type SyncedBlockSource = {
   copy: boolean;
   /**
    * Whether the original is a whole page's body: a copy naming one page as
-   * its original and as the original's page, as one Notion's public API
-   * makes from a page's address does (seen 2026-11-27).
+   * its original and as the original's page, as the block API makes one
+   * from a page's address.
    */
   page: boolean;
 };
@@ -22,8 +22,7 @@ export type SyncedBlockSource = {
 /**
  * The original a copy syncing from no block names: one a synced block
  * reference written through the API made from an address naming nothing,
- * which shows nothing, as Notion's (seen twice 2026-11-21: a block of no
- * height; synced_block_sourceless.go).
+ * which shows nothing (a block of no height; synced_block_sourceless.go).
  */
 export const SYNCED_SOURCELESS = "00000000-0000-0000-0000-000000000000";
 
@@ -46,9 +45,9 @@ export function syncedBlockSource(block: GraphBlock, pageId: string, pageBlocks?
 
 /**
  * What a synced block duplicated alone (⌘D, the menu's "복제", an ⌥-drag)
- * becomes: a copy of its original, as Notion's (seen 2026-11-14: an
- * original's ⌘D and "복제" made a copy, a copy's another copy of the same
- * original); duplicated with other blocks, or inside one, an original is a
+ * becomes: a copy of its original (an original's ⌘D and "복제" make a copy,
+ * a copy's another copy of the same original); duplicated with other
+ * blocks, or inside one, an original is a
  * new original with its blocks (duplicateEditorBlocks), as a copied page's.
  * Null for any other block.
  */

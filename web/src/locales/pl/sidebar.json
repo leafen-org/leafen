@@ -53,6 +53,9 @@
   "logOut": "Wyloguj się",
   "logOutNoEmailTitle": "Wylogować się na tym urządzeniu?",
   "logOutNoEmailBody": "Ta przeglądarka to jedyny sposób logowania do tego konta: aby wrócić, potrzebujesz innego zalogowanego urządzenia lub kodu od administratora. Najpierw możesz ustawić hasło lub klucz dostępu w Ustawienia → Konto.",
+  "logOutNoEmailBodyApp": "Ta aplikacja to jedyny sposób na dostęp do tego konta: powrót wymaga innego zalogowanego urządzenia lub kodu od administratora. Najpierw możesz ustawić hasło lub klucz dostępu w Ustawienia → Konto.",
+  "logOutWayBackUnreadBody": "Nie można połączyć się z serwerem, aby sprawdzić, czy to konto ma inny sposób dostępu niż ta przeglądarka. Jeśli go nie ma, powrót wymaga innego zalogowanego urządzenia lub kodu od administratora.",
+  "logOutWayBackUnreadBodyApp": "Nie można połączyć się z serwerem, aby sprawdzić, czy to konto ma inny sposób dostępu niż ta aplikacja. Jeśli go nie ma, powrót wymaga innego zalogowanego urządzenia lub kodu od administratora.",
   "remoteSignOutUnresolved": "Na tym urządzeniu wylogowano Cię, ale sesja na serwerze jest nadal otwarta. Spróbuj ponownie lub skontaktuj się z administratorem.",
   "retryRemoteSignOut": "Spróbuj ponownie",
   "pendingSignOutTitle": "Odrzucić niezsynchronizowane zmiany?",
@@ -83,6 +86,7 @@
   "quickFind": "Szybkie wyszukiwanie",
   "shared": "Udostępnione",
   "sharedPages": "Udostępnione",
+  "startCollaboration": "Rozpocznij współpracę",
   "templates": "Szablony",
   "trash": "Kosz",
   "workspaceActions": "Działania w przestrzeni roboczej",
@@ -160,7 +164,7 @@
   "searchViews": "Szukaj widoków…",
   "openDatabase": "Otwórz bazę danych",
   "profiles": {
-    "addAccount": "Dodaj konto",
+    "addAccount": "Dodaj inne konto",
     "thisDevice": "To urządzenie",
     "openOwnSpace": "Otwórz moją własną przestrzeń na tym komputerze",
     "accountOptions": "Opcje konta",
@@ -236,6 +240,8 @@
   "membershipAskMessage": "Dodaj wiadomość",
   "membershipAskReason": "Powód (opcjonalnie)",
   "membershipAskBand": "Jesteś tu gościem. Członkowie mogą korzystać z całej przestrzeni roboczej.",
+  "membershipAskBandNamed": "Jesteś gościem w {{workspace}}. Członkowie mogą korzystać z całej przestrzeni roboczej.",
+  "membershipAskBandSend": "Poproś o członkostwo",
   "membershipAskSheetTitle": "Poproś o dołączenie do {{workspace}}",
   "closeNewMenu": "Zamknij menu „Nowy”",
   "newMenuPage": "Strona",
@@ -284,5 +290,6 @@
   "manualOrderConfirm": "Czy zamiast tego użyć sortowania ręcznego?",
   "manualOrderConfirmDetail": "Ustawiona wcześniej w {{section}} kolejność ręczna zostanie usunięta.",
   "manualOrderConfirmAction": "Przełącz na ręczne",
-  "githubSupport": "Wesprzyj Leafen na GitHubie"
+  "githubSupport": "Wesprzyj Leafen na GitHubie",
+  "workspaceUnread": "Nie odczytano przestrzeni"
 }

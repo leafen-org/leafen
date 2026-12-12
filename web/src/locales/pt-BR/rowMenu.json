@@ -27,7 +27,6 @@
     "openIn": "Abrir em",
     "newTab": "Nova guia",
     "openInNewTab": "Abrir em nova guia",
-    "openInNewWindow": "Abrir em nova janela",
     "openInSidePeek": "Abrir no modo lado a lado",
     "copyLink": "Copiar link",
     "copyAllLinks": "Copiar links para todos",
@@ -123,6 +122,10 @@
     "nothingToCopy": "Não há nada nesta página para copiar",
     "alreadyDuplicatingPage": "Esta página já está sendo duplicada. A cópia aparecerá na barra lateral quando terminar.",
     "couldntConvertToTeamspace": "Não foi possível transformar a página em um espaço de equipe"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Você é a única pessoa com acesso completo a esta página. Conceda acesso completo a outra pessoa antes de sair dela, ou mova a página para a lixeira.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Receber notificação",

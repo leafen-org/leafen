@@ -79,13 +79,13 @@ type notionMCPUpdateFavoritesInput struct {
 	Position  map[string]any `json:"position,omitempty" jsonschema:"Leafen keeps the favorites' order in the person's sidebar, where they drag them: leave it out"`
 }
 
-type notionMCPPageViewInput struct {
-	PageID string `json:"page_id,omitempty" jsonschema:"A page or database ID or address to open; left out, the workspace's start"`
-}
-
-type notionMCPPageViewOutput struct {
-	URL   string `json:"url"`
-	Title string `json:"title,omitempty"`
+// notionMCPUpdateFavoritesOutput answers as Notion's (seen 2026-12-09): the
+// pages given, as given, and what they became; and each of them as the
+// favorites list names it.
+type notionMCPUpdateFavoritesOutput struct {
+	PageURLs  []string                `json:"page_urls"`
+	Favorited bool                    `json:"favorited"`
+	Results   []notionMCPPageListItem `json:"results,omitempty"`
 }
 
 func registerMCPPageListTools(server *mcp.Server, app core.App, readOnly *mcp.ToolAnnotations) {
@@ -114,16 +114,14 @@ func registerMCPPageListTools(server *mcp.Server, app core.App, readOnly *mcp.To
 		Name: "notion-update-page-favorites", Title: "Favorite Leafen pages",
 		Description: "Favorite or unfavorite 1 to 100 pages or databases for the person, as a page's ☆ does; doing it again changes nothing. Every page to add must be one the person can open: if one isn't, nothing changes and the refusal names it. It changes only the person's favorites, not who can open the pages. Their order is the person's, set by dragging in the sidebar.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPUpdateFavoritesInput) (*mcp.CallToolResult, notionMCPPageListOutput, error) {
-		return updateMCPPageFavorites(ctx, app, input)
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPUpdateFavoritesInput) (*mcp.CallToolResult, notionMCPUpdateFavoritesOutput, error) {
+		result, listed, err := updateMCPPageFavorites(ctx, app, input)
+		if err != nil {
+			return result, notionMCPUpdateFavoritesOutput{}, err
+		}
+		return result, notionMCPUpdateFavoritesOutput{PageURLs: input.PageURLs, Favorited: input.Favorited, Results: listed.Results}, nil
 	})
-	mcp.AddTool(server, &mcp.Tool{
-		Name: "notion-page-view", Title: "Open a Leafen page",
-		Description: "The address that opens a page or database in Leafen, or the workspace's start without page_id, to show the person. It changes nothing.",
-		Annotations: readOnly,
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPPageViewInput) (*mcp.CallToolResult, notionMCPPageViewOutput, error) {
-		return viewMCPPage(ctx, app, input)
-	})
+	registerMCPPageViewTool(server, app, readOnly)
 }
 
 // mcpOffsetCursor reads Notion's "offset:N" cursor and a list's limit.
@@ -451,32 +449,4 @@ func loadDatabaseFavoriteRevision(app core.App, principalID, containerID string)
 			WHERE [[container_id]] = {:container} AND [[principal_id]] = {:principal}), 0)
 	`).Bind(dbx.Params{"container": containerID, "principal": principalID}).Row(&revision)
 	return revision, err
-}
-
-func viewMCPPage(ctx context.Context, app core.App, input notionMCPPageViewInput) (*mcp.CallToolResult, notionMCPPageViewOutput, error) {
-	authority, err := mcpAuthorityFromContext(ctx)
-	if err != nil {
-		return nil, notionMCPPageViewOutput{}, err
-	}
-	if strings.TrimSpace(input.PageID) == "" {
-		address, err := mcpServerURL(authority.Resource, "/")
-		if err != nil {
-			return nil, notionMCPPageViewOutput{}, failedBecause(errMCPToolFailed, err)
-		}
-		return nil, notionMCPPageViewOutput{URL: address}, nil
-	}
-	pageID := mcpLocalID(app, input.PageID)
-	if containerID, found := resolveMCPDatabaseID(app, pageID); found {
-		if location, err := loadMCPDatabaseContainerLocation(app, containerID); err == nil { // dropped read: reads an address only; unread, the id is read as a page's
-			if _, _, readable := mcpListedPage(app, authority, location.PageID); readable {
-				return nil, notionMCPPageViewOutput{URL: mcpDatabaseAddress(authority, containerID),
-					Title: mcpListedDatabase(app, authority, location.PageID, containerID).Title}, nil
-			}
-		}
-	}
-	item, _, readable := mcpListedPage(app, authority, pageID)
-	if !readable {
-		return nil, notionMCPPageViewOutput{}, mcpNotFound("page", input.PageID)
-	}
-	return nil, notionMCPPageViewOutput{URL: item.URL, Title: item.Title}, nil
 }

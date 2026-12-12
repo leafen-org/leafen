@@ -11,8 +11,8 @@ import (
 )
 
 // readPagePreview gives a page's title, icon and the first lines of its body,
-// in the page's order, for the card a page mention shows on hover, as
-// Notion's does (seen 2026-09-30); with blocks=1, its first blocks too. It reads the page as search indexes it,
+// in the page's order, for the card a page mention shows on hover; with
+// blocks=1, its first blocks too. It reads the page as search indexes it,
 // now rather than from the index, which catches up only as people search. A
 // reader sees it for a page search would show them, database pages included,
 // and as they read it: without a sub-page closed to them, a database page's
@@ -95,7 +95,7 @@ func readPagePreview(event *core.RequestEvent) error {
 		return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
 	}
 	// A database page names its database and the page holding it: the card
-	// shows them as where it sits, as Notion's does ("Top / … / Database").
+	// shows them as where it sits ("Top / … / Database").
 	database := struct {
 		ContainerPageID string `db:"container_page_id"`
 		DataSourceID    string `db:"data_source_id"`
@@ -166,6 +166,9 @@ func readPagePreview(event *core.RequestEvent) error {
 		}
 		response.Blocks = blocks
 	}
+	// Its preview is the page read as a search result is, for the read log (read_log_requests.go).
+	shown := contentReadOfPage(page)
+	recordRequestReads(event, page.GetString("workspace"), user.Id, contentRead{Kind: shown.Kind, ID: pageID, How: contentReadList})
 	return event.JSON(http.StatusOK, response)
 }
 
@@ -192,12 +195,18 @@ func pagePreviewLines(body string) []string {
 // workspaceSearchOriginalPassage is a found page's passage
 // (workspace_search_passage.go) as the page writes it, from the first part
 // of its search text holding the query's first word the text has: the index
-// keeps the text folded to lower case, and Notion's result shows the line as
-// written (seen 2026-11-01, "probe 1031 Band" showed "Image probe below").
+// keeps the text folded to lower case, and a result shows the line as
+// written ("probe 1031 Band" shows "Image probe below").
 // An English word's part is one holding a word of its stem, which it is
 // looked for by the letters they share ("run" for "runs", in "running").
 func workspaceSearchOriginalPassage(app core.App, pageID, plainQuery string) (workspaceSearchPassage, error) {
-	for _, term := range workspaceSearchPlainWords(plainQuery) {
+	// A word of Korean is looked for by its morphemes too, after the words
+	// (workspace_search_korean_keywords.go).
+	terms := workspaceSearchPlainWords(plainQuery)
+	for _, word := range workspaceSearchPlainWords(plainQuery) {
+		terms = append(terms, searchKoreanWordMorphemes(word)...)
+	}
+	for _, term := range terms {
 		texts, err := workspaceSearchTermTexts(app, pageID, searchEnglishStemRoot(term))
 		if err != nil {
 			return nil, err
@@ -251,12 +260,11 @@ func workspaceSearchTermTexts(app core.App, pageID, term string) ([]string, erro
 
 // readDatabaseMentionPreview gives a mentioned database's name and the page
 // holding it, for a database mention to open that page and show its card,
-// as Notion's database mentions do (seen 2026-09-30), and whether it is in
+// and whether it is in
 // the trash — its page sent there or under a page there
 // (pageOutOfTrashPathSQL), or its block gone from the page holding it — which
 // its mentions say after its name, as a page's do, and which opens under the
-// trash's banner (Notion's, seen 2026-11-24 in Chrome at 1440 under
-// a Notion test page: a full-page database sent to the trash, an inline one
+// trash's banner (a full-page database sent to the trash, an inline one
 // sent there alone and one under a page sent there) — but one sent there alone
 // from a page out of it (trashedAlone), whose page opens without it. A reader
 // sees it while the page holding it opens to them, as the mention's words do

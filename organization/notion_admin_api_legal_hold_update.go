@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -20,6 +21,10 @@ type notionAdminOptionalString struct {
 	Present bool
 	Value   string
 }
+
+// NotionAdminBodyTakes is what such a field takes: a string; leaving it out
+// keeps what it is.
+func (*notionAdminOptionalString) NotionAdminBodyTakes() string { return "s" }
 
 func (field *notionAdminOptionalString) UnmarshalJSON(data []byte) error {
 	if string(data) == "null" {
@@ -86,14 +91,16 @@ func serveNotionAdminLegalHoldUpdate(
 			"The body is empty: send the fields to change.", nil,
 		)
 	}
-	request := notionAdminLegalHoldUpdateRequest{}
-	if err := event.BindBody(&request); err != nil {
-		return leafen.NotionAdminAPIError(
-			event, http.StatusBadRequest, leafen.NotionAdminErrorValidation,
-			leafen.NotionAdminValidationReason(err), err,
-		)
+	raw, err := io.ReadAll(event.Request.Body)
+	if tooLarge, answer := notionAdminLegalHoldBodyTooLarge(event, err); tooLarge {
+		return answer
 	}
-	normalized, err := normalizeNotionAdminLegalHoldUpdate(request)
+	request := notionAdminLegalHoldUpdateRequest{}
+	body, err := leafen.ReadNotionAdminBody(raw, &request, errLegalHoldInvalid, false)
+	if err != nil {
+		return notionAdminLegalHoldUpdateError(event, err)
+	}
+	normalized, err := normalizeNotionAdminLegalHoldUpdate(request, body)
 	if err != nil {
 		return notionAdminLegalHoldUpdateError(event, err)
 	}
@@ -107,24 +114,30 @@ func serveNotionAdminLegalHoldUpdate(
 	return event.JSON(http.StatusOK, response)
 }
 
+// normalizeNotionAdminLegalHoldUpdate reads an update whose body body read,
+// refusing every field that is wrong in one refusal.
 func normalizeNotionAdminLegalHoldUpdate(
 	request notionAdminLegalHoldUpdateRequest,
+	body *leafen.NotionAdminBody,
 ) (normalizedNotionAdminLegalHoldUpdate, error) {
 	if request.Name.Present {
 		request.Name.Value = strings.TrimSpace(request.Name.Value)
 		if request.Name.Value == "" ||
 			utf8.RuneCountInString(request.Name.Value) > leafen.LegalHoldMaxNameRunes {
-			return normalizedNotionAdminLegalHoldUpdate{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, fmt.Sprintf("name must be non-empty and at most %d characters.", leafen.LegalHoldMaxNameRunes))
+			body.Refuse(fmt.Sprintf("name must be non-empty and at most %d characters.", leafen.LegalHoldMaxNameRunes))
 		}
 	}
 	if request.Description.Present &&
 		utf8.RuneCountInString(request.Description.Value) >
 			leafen.NotionAdminLegalHoldMaxDescriptionRunes {
-		return normalizedNotionAdminLegalHoldUpdate{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, fmt.Sprintf("description is up to %d characters.", leafen.NotionAdminLegalHoldMaxDescriptionRunes))
+		body.Refuse(fmt.Sprintf("description is up to %d characters.", leafen.NotionAdminLegalHoldMaxDescriptionRunes))
 	}
 	if request.Icon.Present &&
 		utf8.RuneCountInString(request.Icon.Value) > leafen.NotionAdminLegalHoldMaxIconRunes {
-		return normalizedNotionAdminLegalHoldUpdate{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, fmt.Sprintf("icon is up to %d characters.", leafen.NotionAdminLegalHoldMaxIconRunes))
+		body.Refuse(fmt.Sprintf("icon is up to %d characters.", leafen.NotionAdminLegalHoldMaxIconRunes))
+	}
+	if err := body.Refusal(errLegalHoldInvalid); err != nil {
+		return normalizedNotionAdminLegalHoldUpdate{}, err
 	}
 	return normalizedNotionAdminLegalHoldUpdate{
 		Name: request.Name, Description: request.Description, Icon: request.Icon,

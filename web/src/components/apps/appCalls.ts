@@ -10,7 +10,8 @@ import { askAppApproval } from "./AppApprovalDialog";
 import { enterAppCredential } from "./AppCredentialDialog";
 import { appText } from "@/components/admin/administratorAppsApi";
 import { pushRoute, routeInfoFromPath } from "@/lib/router";
-import { legacySettingsAddress } from "@/components/settings/settingsWindowModel";
+import { legacyServerAdminAddress, legacySettingsAddress } from "@/components/settings/settingsWindowModel";
+import { noteServerAdminCameFrom } from "@/components/serverAdmin/serverAdminModel";
 import { requestSettingsWindow } from "@/components/settings/settingsWindowRequest";
 import { serverOrigin, serverPath } from "@/lib/serverOrigin";
 import type { Session } from "@/types";
@@ -22,7 +23,7 @@ import { callsOnCurrentInstall } from "./appInstallMove";
 import { saveAppFile, type AppFileSaveTarget } from "./appFileSave";
 import { askServerForApp } from "./appAskServer";
 import { pressedInFrame } from "./appFramePress";
-import { downloadAppFile, printAppPages } from "./appHandOver";
+import { downloadAppFile, focusFrameAfterPrint, printAppPages } from "./appHandOver";
 
 /** The code an app sees when the person didn't allow its action, one of the platform's own. */
 const APPROVAL_DECLINED = appPlatformErrorCodes.approvalDeclined;
@@ -328,6 +329,14 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
         // as it was, not by a trip to the setting's address and back: that
         // opened the app anew each time, and on an iPhone it sometimes stayed
         // at "앱을 여는 중…" with no window (2026-11-13, the vault's "외부 접속 켜기").
+        // A server's setting is a section of the server management page, a
+        // page of its own, which opens with its way back to the app.
+        const serverPage = legacyServerAdminAddress(url.pathname, url.search);
+        if (serverPage || routeInfoFromPath(url.pathname).kind === "server") {
+          noteServerAdminCameFrom(`${window.location.pathname}${window.location.search}`);
+          pushRoute(serverPage ?? `${url.pathname}${url.search}`);
+          return true;
+        }
         const setting = legacySettingsAddress(url.pathname, url.search);
         if (setting) {
           requestSettingsWindow(setting.state);
@@ -358,13 +367,14 @@ export function appCallAnswerer({ app: opened, session, tokenRef, t, language, n
       if (!ended) throw appBridgeRefusal("unknownCall");
       if (!(params.bytes instanceof ArrayBuffer)) throw appBridgeRefusal("invalidCall");
       if (navigator.userActivation && !navigator.userActivation.hasBeenActive) throw appBridgeRefusal("needsClick");
+      focusFrameAfterPrint(frame?.(), ended);
       await printPdfDocument(params.bytes, ended).catch(() => { throw appBridgeRefusal("invalidCall"); });
       return null;
     }
     // Pages the app drew, printed as images, and a file it made, downloaded at the person's press in its frame (appHandOver.ts).
     if (method === "printPages") {
       if (!ended) throw appBridgeRefusal("unknownCall");
-      return printAppPages(params, ended);
+      return printAppPages(params, ended, frame?.());
     }
     if (method === "downloadFile") return downloadAppFile(params, frame?.());
     if (method === "notice") {

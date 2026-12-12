@@ -8,7 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import { IconSvg, PhosphorIconSvg, type LeafenIconProps } from "./iconPrimitives";
 
-// The inbox's marks, as Notion's (seen 2026-10-07): unread is a square with a
+// The inbox's marks: unread is a square with a
 // dot at its corner, read the same square with a check there, taking a
 // notification out of the archive a U-turn arrow, updates a burst, and
 // unpinning a crossed-out pin.
@@ -23,6 +23,14 @@ export const MarkReadIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
+// An inbox with nothing in it: a bare check, as the empty list shows it,
+// drawn here in Leafen's own 1.25 line in the 20-unit box.
+export const InboxAllSeenIcon = (p: LeafenIconProps) => (
+  <IconSvg {...p} viewBox="0 0 20 20" glyph="inbox-all-seen" strokeWidth="1.25">
+    <path d="M4.54 10.36 8.94 15.2 15.46 4.54" />
+  </IconSvg>
+);
+
 export const UnarchiveIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowUUpLeft} />
 );
@@ -31,8 +39,8 @@ export const SparkleBurstIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorSpinner} />
 );
 
-// The inbox filter's "사용 권한" and "토론", as Notion's (seen 2026-11-13): an
-// open padlock with its keyhole, and a square speech bubble with two lines.
+// The inbox filter's "사용 권한" and "토론": an open padlock with its keyhole,
+// and a square speech bubble with two lines.
 export const InboxPermissionsIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorLockOpen} />
 );
@@ -41,8 +49,7 @@ export const InboxDiscussionsIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorChatText} />
 );
 
-// A phone's inbox head, as Notion's (seen 2026-11-12 at 402pt, iPhone
-// Safari, dark): its notification settings an eight-toothed gear with a small
+// A phone's inbox head: its notification settings an eight-toothed gear with a small
 // hole, 17.3pt across in its 22px box (teeth 8pt out, the gaps 6.2, the hole
 // 2.2, to the lines' middles), and its filter three shortening lines (10, 8
 // and 5pt, 2.7pt apart, the middle one 0.5pt under the centre) in a 16.6pt
@@ -63,7 +70,7 @@ export const InboxFilterCircleIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-/** A closed letter, its flap and the two lines from its lower corners, as Notion's phone invite row for a typed address (seen 2026-11-16 in iPhone Safari at 402). */
+/** A closed letter, its flap and the two lines from its lower corners, as a phone's invite row for a typed address shows it. */
 export const EnvelopeLetterIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorEnvelope} />
 );

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { confirmAction } from "@/components/ConfirmActionDialog";
 import { Plus, WarningCircleIcon } from "@/icons/leafen";
 import { WebhookIcon } from "@/icons/leafen/automationIcons";
+import { GuideInlineLink } from "@/components/GuideHelp";
 import {
   deleteInternalConnectionWebhook, listInternalConnectionWebhooks,
   type InternalConnection, type InternalConnectionWebhook, type InternalConnectionWebhooks as Webhooks,
@@ -18,14 +19,13 @@ import styles from "./DeveloperTools.module.css";
 import own from "./InternalConnectionWebhooks.module.css";
 
 /**
- * "웹훅", as Notion's tab on an "API 토큰" connection (seen 2026-10-31): with
+ * "웹훅": with
  * no subscription a card — the webhook mark, "웹훅 구독 없음", what they are
  * for and "+ 구독 생성하기" — whose dialog asks the address, the API version
  * and the events. A subscription hears nothing until the token its address
  * was sent is given back (notion_internal_connection_webhooks.go). Once one
- * is made the tab is that subscription's card and nothing to make another,
- * as Notion's (seen 2026-11-21); one made before then by Leafen shows its own
- * card under it. Its delete asks first, as Notion's: a red mark, the
+ * is made the tab is that subscription's card and nothing to make another; one made before then by Leafen shows its own
+ * card under it. Its delete asks first: a red mark, the
  * question, what it ends and a filled red button. Closing the verify window
  * reads the list again, so a resend that failed is among its failed events.
  */
@@ -78,7 +78,8 @@ export function InternalConnectionWebhooks({ session, workspaceId, connection }:
         <section className={own.empty} data-connection-card="webhooks">
           <WebhookIcon size="wide" aria-hidden="true" />
           <h2>{t("developerTools.internal.webhooks.none")}</h2>
-          <p>{t("developerTools.internal.webhooks.noneDescription")}</p>
+          <p>{t("developerTools.internal.webhooks.noneDescription")}<GuideInlineLink place="connectionWebhooks"
+            after={t("developerTools.internal.webhooks.noneDescription")} /></p>
           {create}
         </section>
       ) : data.items.map((webhook) => (

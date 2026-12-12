@@ -45,6 +45,8 @@ export function holdWhileStoreKeeps(store: {
   subscribeChanges(listener: () => void): () => void;
   subscribePending(listener: (pendingCount: number) => void): () => void;
 }): () => void {
+  // Nothing to hold elsewhere, so the store isn't read for it either.
+  if (!hasDesktopMenuBar()) return () => undefined;
   const hold = pageSendingHold();
   let stopped = false;
   let reading = false;

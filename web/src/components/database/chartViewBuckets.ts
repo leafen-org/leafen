@@ -31,8 +31,7 @@ export type ChartAxisGrouping = Partial<Pick<ChartSettings, "dateBy" | "weekStar
 
 /**
  * How a chart's stacked groups group, as its settings pick them: by their own unit, week start and status kind,
- * a date's group for no date first by every unit, "When 없음 · 2026년 10월 · …", even with no row in it (Notion's,
- * seen 2026-11-12).
+ * a date's group for no date first by every unit, "When 없음 · 2026년 10월 · …", even with no row in it.
  */
 export function chartStackGrouping(settings: Pick<ChartSettings, "stackDateBy" | "stackWeekStart" | "stackStatusBy">): ChartAxisGrouping {
   return { dateBy: settings.stackDateBy, weekStart: settings.stackWeekStart, statusBy: settings.stackStatusBy, stacked: true };
@@ -48,8 +47,8 @@ const CHART_GROUPABLE_TYPES = new Set([
 ]);
 
 /**
- * Notion's X and stack choices (seen 2026-10-09), including computed values,
- * relations and record authors; files and unique IDs are not group choices.
+ * The X and stack choices, including computed values, relations and
+ * record authors; files and unique IDs are not group choices.
  */
 export function isChartGroupableProperty(prop: Pick<DbProperty, "type">) {
   return CHART_GROUPABLE_TYPES.has(prop.type);
@@ -73,7 +72,7 @@ export interface ChartBucket {
   label: string;
   color: string;
   rows: Page[];
-  /** The rows without a value, which Notion's chart draws even when there are none. */
+  /** The rows without a value, which the chart draws even when there are none. */
   empty?: boolean;
   /** A formula's rows of empty text, a group of the same name as the rows without a value, right after it. */
   blank?: boolean;
@@ -96,7 +95,7 @@ export type ChartValueContext = {
   propertiesByDatabaseId?: Record<string, DbProperty[]>;
 };
 
-// "Priority 없음", as Notion's chart and table name it (seen 2026-10-05).
+// "Priority 없음".
 function noValueLabel(prop: DbProperty) {
   return i18next.t("tableView:dateGroup.none", { name: prop.name || tt("untitledProperty") }) as string;
 }
@@ -106,9 +105,8 @@ function appendEmptyBucket(buckets: ChartBucket[], rows: Page[], prop: DbPropert
 
 /**
  * The group for no date a date property's X axis lists in its settings where its groups leave it out (by day, week,
- * month or year, unless it stacks or sorts by value): "날짜 없음", with or without a row in it, though no bar or point
- * is drawn for it (Notion's, seen 2026-12-08 in Chrome at 1440 dpr 1: by month, day and year, with a row without a date
- * and with every row dated); a created or edited time, which every row has, lists none.
+ * month or year, unless it stacks or sorts by value): "날짜 없음", with or without a row in it, though no bar or point is
+ * drawn for it; a created or edited time, which every row has, lists none.
  */
 export function chartListedNoDateGroup(rows: readonly Page[], prop: DbProperty, grouping: ChartAxisGrouping): ChartBucket | undefined {
   if (prop.type !== "date" || grouping.axisGivenAs) return undefined;
@@ -116,7 +114,7 @@ export function chartListedNoDateGroup(rows: readonly Page[], prop: DbProperty, 
   return { key: EMPTY_BUCKET_KEY, label: noValueLabel(prop), color: "default", rows: empty, empty: true };
 }
 
-// A week's key: the day it starts on, a Sunday or a Monday as the chart says (Notion's, seen 2026-11-12).
+// A week's key: the day it starts on, a Sunday or a Monday as the chart says.
 function weekStartKey(dayKey: string, weekStart: 0 | 1) {
   const [year, month, day] = dayKey.split("-").map(Number);
   const date = new Date(year, month - 1, day);
@@ -130,7 +128,7 @@ function formatWeekLabel(key: string) {
   return weekRangeLabel(new Date(year, month - 1, day), new Date(year, month - 1, day + 6));
 }
 
-/** A day with its month's whole name, "2026년 10월 1일", "October 1, 2026" (Notion's, seen 2026-11-12). */
+/** A day with its month's whole name, "2026년 10월 1일", "October 1, 2026". */
 function formatDayLabel(time: number) {
   return new Intl.DateTimeFormat(activeDateLocale(), { year: "numeric", month: "long", day: "numeric" }).format(new Date(time));
 }
@@ -154,9 +152,7 @@ export function chartTimeTickName(tick: number, unit: "day" | "week" | "month" |
 /**
  * A chart's groups by the property. An X axis given as another type than its
  * property's draws only the groups that hold rows, its group for no value
- * too (Notion's, seen 2026-11-12: a title given as text "R1 … R5" with no
- * "이름 없음", a status given as a select only its options with rows, a
- * checkbox given as text "체크" alone; "이름 없음 1" once a row has none).
+ * too.
  */
 export function chartBuckets(
   rows: readonly Page[],
@@ -185,12 +181,12 @@ function propertyBuckets(
   // Months until another unit is picked; a rollup's dates by how near today (chartAxisKind).
   const dateBy = givenDateBy ?? (prop.type === "rollup" ? "relative" : "month");
   // A date's group for no date shows by how near today, when the chart sorts by value and stacked, at 0 with no
-  // row without one; a created or edited time's, which every row has, never (Notion's, seen 2026-11-12).
+  // row without one; a created or edited time's, which every row has, never.
   const keepsNoDate = sort === "y_ascending" || sort === "y_descending" || stacked === true;
   const emptyDateGroup = (empty: readonly Page[]) => empty.length > 0 || prop.type === "date";
   if (prop.type === "checkbox") {
     // Checked rows under the property's own name, the others "〈속성〉 없음", in the chart's
-    // own colors by their place (Notion's, seen 2026-11-11: "완료함" blue, "완료함 없음" yellow).
+    // own colors by their place.
     const name = prop.name || tt("untitledProperty");
     return [
       { key: "checked", label: name, color: chartAutomaticGroupColor(0), automatic: true, rows: rows.filter((row) => !!cellValue(row, prop)) },
@@ -228,9 +224,9 @@ function propertyBuckets(
 
   if ((prop.type === "date" || prop.type === "created_time" || prop.type === "last_edited_time") && (dateBy === "day" || dateBy === "year" || dateBy === "relative")) {
     // By day, by year, or by how near today ("오늘", "지난 7일", …), as a table
-    // groups dates; a year is named by its number alone, "2026". A row with
-    // no date is left off by day and by year, as by week and month, but by how
-    // near today it is "날짜 없음", first (Notion's chart, seen 2026-11-06).
+    // groups dates; a year is named by its number alone, "2026". A row with no
+    // date is left off by day and by year, as by week and month, but by how
+    // near today it is "날짜 없음", first.
     const grouper = tableGrouper(prop as unknown as Parameters<typeof tableGrouper>[0], { config: { dateGroupBy: dateBy } });
     const groups = new Map<string, { label: string; rank: number; rows: Page[] }>();
     const empty: Page[] = [];
@@ -249,7 +245,7 @@ function propertyBuckets(
   }
 
   if ((prop.type === "date" || prop.type === "created_time" || prop.type === "last_edited_time") && dateBy === "week") {
-    // By week a row with no date is left off, as Notion's new chart leaves it (seen 2026-11-02).
+    // By week a row with no date is left off, as a new chart leaves it.
     const byWeek = new Map<string, Page[]>();
     const empty: Page[] = [];
     for (const row of rows) {
@@ -258,7 +254,7 @@ function propertyBuckets(
       const key = weekStartKey(day, weekStart);
       byWeek.set(key, [...(byWeek.get(key) ?? []), row]);
     }
-    // A week with no row is the axis's empty stretch, by bars and by line, not a group of its own (Notion's, seen 2026-11-12).
+    // A week with no row is the axis's empty stretch, by bars and by line, not a group of its own.
     const buckets = Array.from(byWeek.keys()).sort().map((key, index) => ({
       key,
       label: formatWeekLabel(key),
@@ -270,8 +266,8 @@ function propertyBuckets(
   }
 
   if (prop.type === "date" || prop.type === "created_time" || prop.type === "last_edited_time") {
-    // By month too a row with no date is left off, by bars and by line (Notion's, seen 2026-11-06), and a
-    // month with no row is the axis's empty stretch (seen 2026-11-12).
+    // By month too a row with no date is left off, by bars and by line, and a month with no row is the
+    // axis's empty stretch.
     const byMonth = new Map<string, Page[]>();
     const empty: Page[] = [];
     for (const row of rows) {
@@ -314,21 +310,20 @@ function propertyBuckets(
   const buckets = options.map((option) => ({
     key: option.id,
     label: option.name,
-    // A status option with no color of its own ("시작 전") is drawn as Notion's
-    // default, near white, not in its group's grey (seen 2026-11-06).
+    // A status option with no color of its own ("시작 전") is drawn, near
+    // white, not in its group's grey.
     color: option.colorFromGroup ? "default" : option.color,
     rows: byOption.get(option.id) ?? [],
     option: true,
   }));
   // A select's or multi-select's rows with no value have their group even when there are none,
-  // at 0; a status's only when there are any (Notion's, seen 2026-11-12).
+  // at 0; a status's only when there are any.
   return empty.length || prop.type !== "status" ? appendEmptyBucket(buckets, empty, prop) : buckets;
 }
 
 /**
- * A status by its groups, "할 일 · 진행 중 · 완료" in their order and colors,
- * each holding its options' rows (Notion's, seen 2026-11-12); none where the
- * status keeps no groups.
+ * A status by its groups, "할 일 · 진행 중 · 완료" in their order and colors, each
+ * holding its options' rows; none where the status keeps no groups.
  */
 function statusBuckets(rows: readonly Page[], prop: DbProperty): ChartBucket[] | null {
   const groups = statusGroupColumns(prop.config);
@@ -349,13 +344,13 @@ function statusBuckets(rows: readonly Page[], prop: DbProperty): ChartBucket[] |
   return empty.length ? appendEmptyBucket(buckets, empty, prop) : buckets;
 }
 
-// Text in the reader's order with the numbers in it by their value, "_x · 9 · 10 · 나무 · apple · Banana"
-// (Notion's, seen 2026-11-12).
+// Text in the reader's order with the numbers in it by their value, "_x · 9 · 10 · 나무 · apple ·
+// Banana".
 const byText = (left: string, right: string) => left.localeCompare(right, activeDateLocale(), { numeric: true });
 
-// Numbers by their value in order, as Notion's chart places them on its
-// axis (seen 2026-10-05, rows without one left out), and text by its whole
-// text in alphabetical order (byText) with the rows without text last.
+// Numbers by their value in order, as the chart places them on its
+// axis, and text by its whole text in alphabetical order (byText) with the
+// rows without text last.
 function valueBuckets(rows: readonly Page[], prop: DbProperty): ChartBucket[] {
   const grouper = tableGrouper(prop as unknown as Parameters<typeof tableGrouper>[0], { config: {} });
   const groups = new Map<string, { label: string; rank: number; text?: string; rows: Page[] }>();
@@ -384,7 +379,7 @@ function valueBuckets(rows: readonly Page[], prop: DbProperty): ChartBucket[] {
 /**
  * A computed date's group by the axis's unit, as a date property's: its
  * month ("2026년 11월"), its week, its day, its year, or how near today it
- * is (Notion's, seen 2026-11-11 for a formula's dates).
+ * is.
  */
 function computedDateGroup(text: string, prop: DbProperty, dateBy: ChartDateBy, weekStart: 0 | 1) {
   const day = shownDateKey(text).slice(0, 10);
@@ -406,7 +401,7 @@ function computedDateGroup(text: string, prop: DbProperty, dateBy: ChartDateBy, 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/u;
 const calendarKey = (key: string) => MONTH_KEY.test(key) || DAY_KEY.test(key);
 // A relation's pages go by their titles in English order, Latin before Hangul ("_under · 123 · a · B · Ölwechsel ·
-// zeta · 가 · 셋째"); other values in the reader's (Notion's, seen 2026-11-12, on a fresh load).
+// zeta · 가 · 셋째"); other values in the reader's.
 const RELATION_TITLE_ORDER = new Intl.Collator("en").compare;
 
 /** Computed lists and relations group each distinct member once per row. */
@@ -462,11 +457,11 @@ function computedBuckets(rows: readonly Page[], prop: DbProperty, context: Chart
   const byLabel = prop.type === "relation" ? RELATION_TITLE_ORDER : byText;
   const entries = [...groups.entries()].sort(([leftKey, left], [rightKey, right]) =>
     left.rank - right.rank || (calendarKey(leftKey) && calendarKey(rightKey) ? leftKey.localeCompare(rightKey) : byLabel(left.label, right.label)));
-  // A line by months or weeks runs from one with rows to the next, those between left out (Notion's, seen 2026-11-12).
+  // A line by months or weeks runs from one with rows to the next, those between left out.
   const buckets: ChartBucket[] = entries.map(([key, group], index) => ({ key, label: group.label, color: chartAutomaticGroupColor(index), automatic: true, rows: group.rows }));
   // A formula's or relation's rows with no value have their group even when there are none, at 0; a rollup's
   // only when there are any. A formula's rows of empty text are a group of their own of that name, colored as
-  // a value (Notion's, seen 2026-11-12: "글식 없음" 0, "글식 없음" 3, "글0" …).
+  // a value.
   if (blank.length) {
     buckets.push({ key: BLANK_BUCKET_KEY, label: noValueLabel(prop), color: "default", automatic: true, rows: blank, blank: true });
   }

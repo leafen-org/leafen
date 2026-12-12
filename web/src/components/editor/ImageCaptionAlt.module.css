@@ -2,7 +2,7 @@
 .host {
   position: relative;
 }
-/* Notion's (seen 2026-11-15, 1440 dark): its box 3.5px under the line's top, at its end, on the tertiary tint (bacTerTra), round 6. */
+/* In light and dark: its box 3.5px under the line's top, at its end, on the tertiary tint, round 6. */
 .place {
   position: absolute;
   top: 3.5px;
@@ -14,7 +14,7 @@
   user-select: none;
   transition: opacity 300ms ease-in, visibility 300ms ease-in;
 }
-/* Gone once the caption has words, as Notion's (opacity 0, hidden, the same 300ms ease-in either way). */
+/* Gone once the caption has words (opacity 0, hidden, the same 300ms ease-in either way). */
 .place[data-written] {
   opacity: 0;
   visibility: hidden;

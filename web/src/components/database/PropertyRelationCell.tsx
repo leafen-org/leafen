@@ -16,18 +16,22 @@ import { useTranslation } from "react-i18next";
 import { restoreFocusUnlessChosen } from "./tableCellKeys";
 import { confirmAction } from "../ConfirmActionDialog";
 import { ArrowUpRightIcon } from "@/icons/leafen";
-import { relationPagesFound, relationPagesInOrder, useRelationPageVisits } from "./relationPageOrder";
+import { relationPagesFound, useRelationPageVisits, useRelationPagesInOrder } from "./relationPageOrder";
 import { useCellReadOnly } from "./cellReadOnly";
 import type { RelationNewPage } from "./relationSection";
 import { afterNextPaint } from "@/lib/afterPress";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import { namesReadNow } from "@/lib/closedMentions";
+import { keyCameLast } from "@/lib/lastPress";
+import { inSubitemPair, subitemPairSide } from "@/lib/subitemPairsRead";
+import { subitemPickCycle } from "./subitemCycle";
 
 // The picker's last row, which makes a page under the name searched for.
 const CREATE_CHOICE = "__create";
 
 // The picker shows what its database's rows already hold; it asks for nothing more.
 const PICKER_SCHEMA_READ_OWNER = Object.freeze({ request: () => false, retire: () => {} });
+const NONE_OFFERED: readonly Page[] = [];
 
 export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snapshot, operations, context }: {
   row: Page;
@@ -84,18 +88,23 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
   const verificationIds = targetProperties.filter((property) => property.type === "verification").map((property) => property.id);
   // The pages the reader opened on this browser, read once each time the picker opens.
   const visited = useRelationPageVisits(open);
-  // Notion's order (relationPagesInOrder), read while the picker is open
+  // The picker's order (relationPagesInOrder), read while the picker is open
   // alone, and again when what it reads changes: a closed cell drew every
-  // page the view had read each time it drew (2026-11-11, a view of 100,000
-  // rows).
+  // page the view had read each time it drew.
   const verificationKey = verificationIds.join("\n");
-  const candidates = useMemo(() => {
-    if (!open) return [];
+  // Its own row is not offered as its Parent item or one of its Sub-items —
+  // the rows above and under it stay — while
+  // another relation to its own database offers it.
+  const pairedWithSelf = open && inSubitemPair(prop.databaseId, prop.id);
+  const offered = useMemo(() => {
+    if (!open) return null;
     const verifications = verificationKey ? verificationKey.split("\n") : [];
-    return relationPagesInOrder(Object.values(snapshot.pagesById)
-      .filter((page) => page.parentType === "database" && page.parentId === targetDbId && !page.inTrash && relationPickerOffers(scope, page, verifications)),
-    visited);
-  }, [open, scope, snapshot.pagesById, targetDbId, verificationKey, visited]);
+    return (page: Page) => page.parentType === "database" && page.parentId === targetDbId && !page.inTrash && relationPickerOffers(scope, page, verifications)
+      && !(pairedWithSelf && page.id === row.id);
+  }, [open, pairedWithSelf, row.id, scope, targetDbId, verificationKey]);
+  // Many put in order in slices, none listed meanwhile (useRelationPagesInOrder).
+  const inOrder = useRelationPagesInOrder(snapshot.pagesById, offered, visited);
+  const candidates = inOrder ?? NONE_OFFERED, ordering = open && !inOrder;
   const unnamedCandidate = useMemo(() => candidates.some((page) => !page.title), [candidates]);
   const targetRowName = useRelationTargetRowName(targetDbId, prop.databaseId, selectedPages.some((page) => !page.title) || (open && unnamedCandidate));
   const titleOf = useCallback((page: Page) => !page.title && targetRowName ? targetRowName : pageNames.title(page), [targetRowName, pageNames]);
@@ -121,25 +130,41 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
 
   async function link(id: string) {
     // A page whose other side takes one page, already related elsewhere, moves
-    // here once asked, as Notion's (seen 2026-11-07: a task in another sprint).
+    // here once asked.
     const dualId = typeof prop.config?.relatedPropertyId === "string" ? prop.config.relatedPropertyId : "";
     const dual = dualId ? targetProperties.find((property) => property.id === dualId) : undefined;
     const elsewhere = dual?.config?.limit === 1
       ? valueAsIds(snapshot.pagesById[id]?.properties?.[dualId], snapshot.formulaBounds.rollup).filter((other) => other !== row.id) : [];
     if (elsewhere.length > 0) {
-      const database = snapshot.pagesById[prop.databaseId];
+      // It names the page the link leaves, else, not read here, the database it is in (`database` for the
+      // words of languages that still name it so).
+      const left = snapshot.pagesById[elsewhere[0]] ?? snapshot.pagesById[prop.databaseId];
+      const leaves = left ? pageNames.title(left) : prop.name;
       const asked = await confirmAction({
         icon: <ArrowUpRightIcon size="regular" aria-hidden="true" />,
         message: t("relationMoveHere", { name: pageNames.title(row) }),
-        detail: t("relationMoveLeaves", { database: database ? pageNames.title(database) : prop.name }),
+        detail: t("relationMoveLeaves", { name: leaves, database: leaves }),
         hint: t("relationMoveHint"), rememberKey: `relation-move:${snapshot.userId ?? ""}`,
         confirmLabel: t("relationMoveContinue"), accent: true, move: true,
       });
       if (!asked) return;
     }
+    // A row over or under this one, picked as its Parent item or a Sub-item,
+    // would put a row under itself: the window in the middle says why over
+    // "확인" and nothing changes, where the server's refusal said to reload
+    // the page. Its Parent item's picker closes at the pick, its Sub-items'
+    // stays open behind it; a Sub-item related elsewhere is asked to move
+    // first.
+    const side = subitemPairSide(prop.databaseId, prop.id);
+    const cycle = side ? subitemPickCycle(snapshot.pagesById, row.id, id, side) : null;
+    if (cycle) {
+      if (single) closeMenu(true);
+      await confirmAction({ message: t(`subitemCycle.${cycle}`), confirmLabel: t("subitemCycle.ok"), cancelLabel: null });
+      return;
+    }
     commit(single ? [id] : [...selectedIds, id]);
     // Limited to one page, the picker closes on the page picked, its cell
-    // chosen, as a select's does (Notion's, seen 2026-11-16).
+    // chosen, as a select's does.
     if (single) closeMenu(true);
   }
 
@@ -170,10 +195,10 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
     }
   }
 
-  // A page section's "새 페이지 추가하기" makes the page at the press, related
-  // here, as Notion's (seen 2026-11-14), after the frame that draws its title
-  // line; left named, it takes the name typed, and left unnamed by Enter or
-  // Escape it is taken back — by a press elsewhere it stays, untitled.
+  // A page section's "새 페이지 추가하기" makes the page at the press, related here,
+  // after the frame that draws its title line; left named, it takes the name
+  // typed, and left unnamed by Enter or Escape it is taken back — by a press
+  // elsewhere it stays, untitled.
   function startRelatedPage(): RelationNewPage {
     let left = false;
     const made = new Promise<string | null>((resolve) => {
@@ -202,35 +227,35 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
     if (!readOnly) setOpen(true);
   }
 
-  // The picker opens on an empty search each time, as Notion's.
+  // The picker opens on an empty search each time.
   function closeMenu(restoreFocus = false) {
     setOpen(false);
     setQueryText("");
     if (restoreFocus) restoreFocusUnlessChosen(triggerRef.current);
   }
 
-  // The chosen pages come first, as Notion's "N개 선택함" over "추가 선택".
-  // The chosen ones in the relation's own order, which their handles change (Notion's ⠿, seen 2026-11-07).
+  // The chosen pages come first, all of them while a search finds any page, none once it finds none. The chosen ones in the relation's own order, which
+  // their handles change.
   // Made again only when the rows or the chosen ones change, so the
-  // highlight moves over the same rows (2026-11-11, 100,000 rows).
+  // highlight moves over the same rows.
   const selectedKey = selectedIds.join("\n");
   const createLabel = canCreate && targetDb ? t("newRelation", { title: queryText.trim(), database: pageNames.database(targetDb) }) : "";
   const { chosen, others, choices } = useMemo(() => {
     const ids = selectedKey ? selectedKey.split("\n") : [], picked = new Set(ids);
-    const pickedById = new Map(filtered.filter((page) => picked.has(page.id)).map((page) => [page.id, page]));
+    const pickedById = new Map((filtered.length ? candidates : filtered).filter((page) => picked.has(page.id)).map((page) => [page.id, page]));
     const chosen = ids.flatMap((id) => pickedById.get(id) ?? []);
     const others = filtered.filter((page) => !picked.has(page.id));
-    const choices = [...chosen, ...others].map((page) => ({ id: page.id, label: titleOf(page) }));
+    // Each page's name read as its line is (PickerCollection), not 100,000 of them at once.
+    const choices: { id: string; label?: string; page?: Page }[] = [...chosen, ...others].map((page) => ({ id: page.id, page }));
     if (createLabel) choices.push({ id: CREATE_CHOICE, label: createLabel });
     return { chosen, others, choices };
-  }, [createLabel, filtered, selectedKey, titleOf]);
+  }, [candidates, createLabel, filtered, selectedKey, titleOf]);
   // A page already chosen is opened when picked again, never taken off: its
   // "−" alone does that. By a key it opens over the picker, in the middle,
   // the picker and its search left under it; pressed, it opens as the cell's
-  // pages do, the picker closed — Notion's, seen 2026-12-07 in Chrome, two
-  // tabs at two times. A new name sharing a word with a chosen page finds
-  // that page first, lit, so Enter there once took it off the relation
-  // without a word instead of making the page named.
+  // pages do, the picker closed. A new name sharing a word with a
+  // chosen page finds that page first, lit, so Enter there once took it off
+  // the relation without a word instead of making the page named.
   function openChosen(pageId: string, pressed: boolean) {
     if (!pressed) { setPeekedOver(pageId); openRelated(pageId); return; }
     closeMenu();
@@ -241,19 +266,22 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
   useEffect(() => { if (!open) setPeekedOver(null); }, [open]);
 
   const picker = useNativeAutocomplete({ items: choices, query: queryText, onQuery: setQueryText, open, inputRef, listRef, popoverRef,
-    keyOf: item => item.id, textOf: item => item.label,
+    keyOf: item => item.id, textOf: item => item.label ?? titleOf(item.page!),
     onPick: item => {
       if (item.id === CREATE_CHOICE) void createRelatedPage();
       else if (selectedSet.has(item.id)) openChosen(item.id, false);
-      else void link(item.id);
+      else {
+        void link(item.id);
+        // A page linked by a press leaves the search: what is typed next goes nowhere. The window keeps the keys,
+        // as after "입력 값 지우기" (PropertyRelationCellView).
+        if (!keyCameLast()) inputRef.current?.closest<HTMLElement>("[data-relation-panel]")?.focus({ preventScroll: true });
+      }
     },
     onClose: () => closeMenu(true), label: t("searchRelatedPages") });
 
-  // A related page is no link, as Notion's (seen 2026-11-12): in a table
-  // cell pressing it opens the picker, its typing going to the search, as
-  // Notion's cell (seen 2026-11-07: opening the page there let what was typed
-  // next rename it); on a row's page it opens the page in a peek
-  // (useRelatedPageOpener), ⌘ or Ctrl in a new tab.
+  // A related page is no link: in a table cell pressing it opens the picker,
+  // its typing going to the search; on a row's page it opens the page in a
+  // peek (useRelatedPageOpener), ⌘ or Ctrl in a new tab.
   function openPage(pageId: string, event: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLElement>) {
     event.stopPropagation();
     event.preventDefault();
@@ -282,7 +310,7 @@ export function PropertyRelationCell({ row, prop, onOpenPage, presentation, snap
       filtered={filtered}
       chosen={chosen}
       others={others}
-      ordinaryTargetRowsPending={ordinaryTargetRowsPending}
+      ordinaryTargetRowsPending={ordinaryTargetRowsPending || ordering}
       ordinaryTargetRowsFailed={ordinaryTargetRowsFailed}
       canCreate={canCreate}
       open={open && !readOnly}

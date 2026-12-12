@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { viewDisplayName, viewOwnName } from "./databaseViewShared";
 
-// The view whose "새 보기" settings are open: its tab reads "새 보기" until
-// they close, unless it has been named, as Notion's (seen 2026-10-30); closed
-// unnamed, it is called by its layout again.
+// The view whose "새 보기" settings are open: its tab reads "새 보기" until they
+// close, unless it has been named; closed unnamed, it is called by its layout
+// again.
 
 let creating: string | null = null;
 const listeners = new Set<() => void>();

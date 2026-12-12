@@ -1,18 +1,25 @@
-import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "@/lib/router";
+import { placePhoneFoot } from "@/lib/phoneToolsRoom";
 import { softKeyboardShown } from "@/lib/softKeyboard";
 import styles from "./PhoneFoot.module.css";
 
 /**
- * A phone's foot, as the Notion Android app's on its inbox and its pages
- * (measured 2026-11-21 on the A90 at 411, light): two round 48 buttons, search
- * and a new page, 16 from each side and 4 over the window's foot; the app's
- * "AI에게 질문하기" bar between them is left out; a guest's is search
- * alone, a pill across it (seen 2026-12-02). The inbox holds it over its
- * list's end (`inbox`); a page has it over the page (`page`).
+ * A phone's foot on its inbox and its pages:
+ * two round 48 buttons, search
+ * and a new page, 16 from each side and 4 over the window's foot; a guest's is search
+ * alone, a pill across it. The inbox holds it over its
+ * list's end (`inbox`); a page has it over the page (`page`). The toasts
+ * stand over it while it stands (phoneToolsRoom.ts).
  */
 export function PhoneFoot({ place, children }: { place: "inbox" | "page"; children: ReactNode }) {
+  const [foot, setFoot] = useState<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    if (!foot) return undefined;
+    placePhoneFoot(foot, true);
+    return () => placePhoneFoot(foot, false);
+  }, [foot]);
   // A page's foot marks the root while it stands, so the page's scroll keeps
   // its room (PhoneFoot.module.css).
   useLayoutEffect(() => {
@@ -21,7 +28,7 @@ export function PhoneFoot({ place, children }: { place: "inbox" | "page"; childr
     root.setAttribute("data-phone-page-foot", "");
     return () => root.removeAttribute("data-phone-page-foot");
   }, [place]);
-  return <div className={styles.foot} data-phone-foot={place} data-inbox-phone-foot={place === "inbox" ? "" : undefined}>{children}</div>;
+  return <div ref={setFoot} className={styles.foot} data-phone-foot={place} data-inbox-phone-foot={place === "inbox" ? "" : undefined}>{children}</div>;
 }
 
 /**

@@ -9,8 +9,8 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 
 /**
- * The blocks whose line offers "💬+" at its end, as Notion's (seen
- * 2026-11-12 at 1440 and 1024): a line of text of any kind, a heading, a
+ * The blocks whose line offers "💬+" at its end (at 1440 and 1024 alike): a
+ * line of text of any kind, a heading, a
  * list item, a to-do, a toggle, a quote, a callout and code, held in another
  * block too, once it holds a word (BlockCommentAdd). A simple table, a
  * divider and an equation offer none, nor does a block in a column.
@@ -23,11 +23,10 @@ const OFFERS_COMMENT_ADD = new Set([
 
 /**
  * Whether a block's line offers "💬+": a line of text's kinds above, a file's
- * row holding a file, uploaded or linked, and an uploaded audio's player, as
- * Notion's (seen 2026-12-03 in Chrome at 1440, two tabs each for whoever may
- * edit and whoever may only comment: by the row's end, level with its
- * handles). An empty file or audio block offers none, nor does a linked
- * audio, which Notion draws through its link (a reachable one too), nor a
+ * row holding a file, uploaded or linked, and an uploaded audio's player, for
+ * whoever may edit and whoever may only comment alike (by the row's end,
+ * level with its handles). An empty file or audio block offers none, nor does
+ * a linked audio, which is drawn through its link (a reachable one too), nor a
  * bookmark, a page, a link to one, contents or a breadcrumb.
  */
 export function offersCommentAdd(block: GraphBlock) {
@@ -40,16 +39,15 @@ export function offersCommentAdd(block: GraphBlock) {
 
 /**
  * How much of a block's width, from its end, is its end: the pointer there
- * puts the block's handles away and brings its "💬+", as Notion's (seen
- * 2026-11-12: the last 30% of the block's box, at 1440 and 1024, with the
- * discussions beside the page and without).
+ * puts the block's handles away and brings its "💬+": the last 30% of the
+ * block's box, at any width, with the discussions beside the page or not.
  */
 const BLOCK_END_SHARE = 0.3;
 /**
  * "💬+" stands 4px past the end of the page's column, 6px outside its
- * editor, however much narrower its blocks keep (Notion's, seen 2026-11-12:
- * 1046.5 by a column to 1042.5 and blocks to 955.5 with discussions beside
- * them; 1348 by a full-width column to 1344 and blocks to 1329).
+ * editor, however much narrower its blocks keep (1046.5 by a column to 1042.5
+ * and blocks to 955.5 with discussions beside them; 1348 by a full-width
+ * column to 1344 and blocks to 1329).
  */
 const COMMENT_ADD_GAP = 4;
 const COLUMN_PAST_EDITOR = 6;
@@ -58,13 +56,18 @@ const COLUMN_PAST_EDITOR = 6;
  * Marks a block's row with the pointer at its end (`data-pointer-end`),
  * which its CSS reads (EditorBlockHandles): only the row the pointer is
  * on, not the rows of the blocks around it, and none in a column, whose
- * blocks keep their handles there (Notion's, seen 2026-11-12). A block held
- * in another puts its "💬+" where the top block's stands.
+ * blocks keep their handles there. A block held
+ * in another puts its "💬+" where the top block's stands. A row a database
+ * stands in (data-holds-database) is marked too while the pointer is on its
+ * own part, not on a block it holds (`data-pointer-on`): its handles show by
+ * that mark, not by its pointer state (EditorBlockHandles).
  */
 export function trackBlockEnd(event: PointerEvent<HTMLElement>) {
   const row = event.currentTarget;
   const group = row.parentElement;
   const own = event.target instanceof Element && event.target.closest(`.${styles.blockRow}`) === row;
+  if (own && row.dataset.holdsDatabase) { if (row.dataset.pointerOn !== "true") row.dataset.pointerOn = "true"; }
+  else if (row.dataset.pointerOn) delete row.dataset.pointerOn;
   let atEnd = false;
   if (event.pointerType === "mouse" && own && group && !group.closest("[data-column-id]")) {
     const box = group.getBoundingClientRect();
@@ -97,14 +100,15 @@ export function placeCommentAdd(row: HTMLElement) {
 
 export function leaveBlockEnd(event: PointerEvent<HTMLElement>) {
   delete event.currentTarget.dataset.pointerEnd;
+  delete event.currentTarget.dataset.pointerOn;
 }
 
-// Kinds whose marks Notion stands by the block's box, not its words' line (seen 2026-11-22).
+// Kinds whose marks stand by the block's box, not its words' line.
 const BOXED_MARKS = new Set(["quote", "callout", "code", "equation", "table"]);
 
 /**
- * How high a block's marks stand and how far in, as Notion's with inline
- * comments minimal (seen 2026-11-22 in Chrome at 1440, fourteen kinds): 1px
+ * How high a block's marks stand and how far in, with inline comments
+ * minimal (for every kind): 1px
  * under its own words' first line — a paragraph's, a heading's, a list
  * item's, a to-do's, a toggle's — or, a quote, code, a callout, an equation, a
  * table or a block with no line of words of its own, 11px under the block's
@@ -122,10 +126,10 @@ function marksLevel(row: HTMLElement) {
 
 /**
  * Stands a block's marks ("💬 N", "☺ N") just past its top block's box,
- * whichever block within it they belong to, as Notion's (seen 2026-11-12 at
- * 1024 and 1191, a page of the usual width and a full-width one: a line's,
- * a reaction's and a nested line's marks all at its top block's end, 913 by
- * a nested line ending at 907). A block row ends at its text, 6px inside its
+ * whichever block within it they belong to, so a block's marks line up
+ * however deep its line is held (a page of the usual width and a full-width
+ * one alike: a line's, a reaction's and a nested line's marks all at its top
+ * block's end, 913 by a nested line ending at 907). A block row ends at its text, 6px inside its
  * box and 6px more for each block it is held in, so the marks go that much
  * past their row (--block-marks-past). A block in a column keeps them at its
  * line's end.
@@ -151,7 +155,7 @@ export function placeBlockMarks(marks: HTMLElement | null) {
 /**
  * A block's "💬+": a new comment on the whole block, as its menu's "댓글".
  * Drawn while its row draws its handles (drawnHandles), out of the Tab
- * order as Notion's.
+ * order, as the handles are.
  */
 export function BlockCommentAdd({ row, adapter, block, onComment }: {
   row: RefObject<HTMLElement | null>; adapter: NativeEditorGraphAdapter; block: GraphBlock; onComment: () => void;

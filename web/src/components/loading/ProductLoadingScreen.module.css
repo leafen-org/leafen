@@ -23,7 +23,7 @@
 }
 
 /* Korean wraps between words, as on the sign-in panels: these screens are
-   the app's own, drawn before it, with no Notion screen to follow, and a
+   the app's own, drawn before it, and a
    title broke inside its last word at the window's width ("…있습니 / 다").
    Only Korean: Japanese and Chinese have no spaces to wrap at. */
 .content:lang(ko) {

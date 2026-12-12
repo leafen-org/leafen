@@ -55,10 +55,9 @@ const pageBlockMention = "pageBlock"
 // ownCopyToComeCloser is how what a person reads on a page they opened
 // stands to them, as memoMentionCloser's: a page or database they may not
 // open is closed, or missing where nothing answers to it. A page of a copy
-// they are still making is missing in a mention, as Notion's "찾을 수 없음"
-// by a page's mark (seen 2026-11-15 three times, two tabs: a copy's top
-// mentioning a page two levels down read so until that page was made, then
-// its title), and opens as a sub-page block, which shows as the copy is made
+// they are still making is missing in a mention, "찾을 수 없음" by a page's
+// mark (a copy's top mentioning a page two levels down reads so until that
+// page is made, then its title), and opens as a sub-page block, which shows as the copy is made
 // (2026-11-11: the copy's sub-pages read closed stayed hidden after it was
 // done). It keeps what it learned for the one answer it serves; told the
 // targets it will be asked of, it works them out together

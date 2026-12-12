@@ -1,0 +1,220 @@
+/* The server's service chooser (ServiceChooser.tsx) — a browser's root, the
+   desktop app's window — on the sign-in window's own ground and mark
+   (AuthGate): wide enough for its two cards side by side. */
+section.panel {
+  width: min(100%, 560px);
+}
+
+/* The app's own update, across the top of the window as over the pages. */
+.band {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  z-index: 1;
+}
+
+/* The first start after the window stopped showing pages: what happened, once. */
+.handedOver {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 20px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.handedOver strong {
+  color: var(--text-default);
+  font-weight: 600;
+}
+
+/* The server's state, one line under the mark; its ways (another server,
+   this computer's own space) go on a second line where they don't fit. */
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 8px;
+  margin: 0 0 20px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-green);
+}
+
+.dot[data-away] {
+  background: var(--text-disabled);
+}
+
+/* This computer's own space that couldn't start, under the line. */
+.statusFailed {
+  flex-basis: 100%;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+/* Which of the app's servers the screen opens, where it has more than one. */
+.serverChoice {
+  max-width: 180px;
+  padding: 2px 6px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-default);
+  font: inherit;
+}
+
+/* The two cards side by side; one over the other where the window is narrow. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 520px) {
+  .cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A card is one button: its title over a line naming tools of its kind. */
+.card {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 112px;
+  padding: 18px 16px;
+  border: 1px solid var(--button-outline);
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-default);
+  text-align: start;
+  cursor: pointer;
+}
+
+.card:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.card:disabled {
+  cursor: default;
+}
+
+/* Pressed, the card stays marked while what it opens comes. */
+.card[data-desktop-landing-opening="busy"] {
+  background: var(--bg-hover);
+}
+
+/* The messenger's card, being built: drawn dashed from the start. */
+.card.building {
+  border-style: dashed;
+}
+
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cardTitle {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.kinds {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.badge {
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--bg-muted);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+/* What a press did, in the card or under the server's line. */
+.line,
+.lineFailed {
+  margin: 4px 0 0;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.line {
+  color: var(--text-secondary);
+}
+
+.lineFailed {
+  color: var(--danger);
+}
+
+/* The server management page's link, for its administrators. */
+.server {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px 14px;
+  margin-top: 20px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.serverLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.serverLink:hover:not(:disabled) {
+  color: var(--text-default);
+}
+
+/* A newer server version waits: the dot the server management page's Updates section shows. */
+.updateDot {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent-blue);
+}
+
+/* Pressed, a way that takes a moment (this computer's own space starting) says so at once. */
+.serverLink[aria-busy="true"] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* The app's own preferences over the screen. */
+.preferences {
+  padding: 24px 24px 32px;
+}

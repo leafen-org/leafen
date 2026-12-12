@@ -8,5 +8,6 @@
   },
   "openRelation": "Mở {{title}}",
   "openOrDownloadFile": "Mở hoặc tải xuống {{name}}",
-  "noAccess": "Không có quyền truy cập"
+  "noAccess": "Không có quyền truy cập",
+  "formulaError": "Lỗi"
 }

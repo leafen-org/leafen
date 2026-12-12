@@ -41,13 +41,18 @@ func recordAppDataEvent(app core.App, input eventWebhookEventInput) {
 	}
 }
 
-func queueAppDataEvent(app core.App, input eventWebhookEventInput) error {
-	workspace, err := writeLookup(app, appWorkspaceKey(input.WorkspaceID), func() (appDataWorkspace, error) {
+// appDataWorkspaceOf is which app a workspace is, and whose.
+func appDataWorkspaceOf(app core.App, workspaceID string) (appDataWorkspace, error) {
+	return writeLookup(app, appWorkspaceKey(workspaceID), func() (appDataWorkspace, error) {
 		workspace := appDataWorkspace{}
 		err := app.DB().NewQuery(`SELECT [[app_install_id]], [[workspace_owner]] FROM {{leafen_workspaces}} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"id": input.WorkspaceID}).One(&workspace)
+			Bind(dbx.Params{"id": workspaceID}).One(&workspace)
 		return workspace, err
 	})
+}
+
+func queueAppDataEvent(app core.App, input eventWebhookEventInput) error {
+	workspace, err := appDataWorkspaceOf(app, input.WorkspaceID)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil
 	}

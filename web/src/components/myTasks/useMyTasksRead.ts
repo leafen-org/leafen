@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { readMyTaskSources, readMyTasksToTheEnd } from "@/databaseToolbarConfigApi";
 import type { DatabaseMyTask, DatabaseMyTaskSource, DatabaseMyTaskSources } from "@/databaseToolbarConfigWire.generated";
 import { keptSentFor } from "@/lib/keptSentFor";
-import { afterMyTaskFilled, noteMyTaskSourceTemplates } from "@/lib/myTaskMadeHere";
 import { afterPageMade } from "@/lib/pagesNotYetMade";
 import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
 import type { Session } from "@/types";
@@ -12,8 +11,8 @@ import { tasksWithKept } from "./myTasksKept";
  * The sources "내 작업" reads its tasks from, wherever it shows — its page,
  * Home's widget, the window to pick them: those the person picked, none until
  * they pick, as the server reads their tasks (scope "sources" with nothing
- * stored) and as Notion's My tasks with no source shows none of the person's
- * tasks and its window opens with none picked (seen 2026-11-24, two tabs).
+ * stored): with no source none of the person's tasks show, and its window
+ * opens with none picked.
  */
 export const pickedMyTaskSources = (sources: DatabaseMyTaskSources | null): readonly DatabaseMyTaskSource[] => sources?.sources ?? [];
 
@@ -32,10 +31,7 @@ const lastRead = new Map<string, Read>();
  * read that began once the server had made it (2026-11-25: a board's
  * "+ 새 작업" card left empty with Escape went from view while the server kept
  * the task — the board reads the list again as it makes a task, and that read
- * came back before the server had it), and keeps the icon its template gave
- * it here though a read finds none, until a read that began once the server
- * had filled it from that template (2026-11-25: the card's icon went as the
- * read after its making caught it unfilled). With `keepOffline` (Home), a server that doesn't answer
+ * came back before the server had it). With `keepOffline` (Home), a server that doesn't answer
  * leaves the tasks last read in view, or says they aren't available offline,
  * and they are read again when it may answer.
  */
@@ -49,18 +45,13 @@ export function useMyTasksRead(session: Session | undefined, workspaceId: string
   const [attempt, setAttempt] = useState(0);
   const tasksInView = useRef(false);
   tasksInView.current = tasks !== null;
-  // Each task made here, whether the server has made it yet (afterPageMade) and filled it from its template (afterMyTaskFilled).
-  const madeHere = useRef(new Map<string, { made: boolean; filled: boolean }>());
-  // A task made in a source shows its default template from the start, as read with the sources (myTaskMadeHere.ts).
-  useEffect(() => {
-    if (session && sources) noteMyTaskSourceTemplates(session, sources.sources);
-  }, [session, sources]);
+  // Each task made here, whether the server has made it yet (afterPageMade).
+  const madeHere = useRef(new Map<string, { made: boolean }>());
   useEffect(() => {
     if (!session || !workspaceId) return undefined;
     const controller = new AbortController();
     let stopRetry: (() => void) | undefined;
-    // This read tells of the tasks the server had made as it began, and the icons of those it had filled; those made here since
-    // stay if it misses them, with their icon if it finds none.
+    // This read tells of the tasks the server had made as it began; those made here since stay if it misses them.
     const before = new Map([...madeHere.current].map(([rowId, task]) => [rowId, { ...task }]));
     setFailed(false);
     const sourcesRead = readMyTaskSources(session, workspaceId, controller.signal);
@@ -83,16 +74,12 @@ export function useMyTasksRead(session: Session | undefined, workspaceId: string
       for (const pageId of new Set(nextSources.sources.map((source) => source.pageId))) {
         void keptSentFor(session, pageId).then((waited) => { if (waited && !controller.signal.aborted) setAttempt((value) => value + 1); });
       }
-      for (const [rowId, task] of before) if (task.made && task.filled) madeHere.current.delete(rowId);
+      for (const [rowId, task] of before) if (task.made) madeHere.current.delete(rowId);
       setTasks((current) => {
         const read = new Set(all.map((task) => task.rowId));
         const here = new Map((current ?? []).filter((task) => madeHere.current.has(task.rowId)).map((task) => [task.rowId, task]));
         const missed = [...here.values()].filter((task) => !before.get(task.rowId)?.made && !read.has(task.rowId));
-        const unfilled = (task: DatabaseMyTask) => {
-          const shown = before.get(task.rowId)?.filled ? undefined : here.get(task.rowId);
-          return shown?.icon && !task.icon ? { ...task, icon: shown.icon, iconType: shown.iconType } : task;
-        };
-        const next = [...missed, ...(here.size ? all.map(unfilled) : all)];
+        const next = [...missed, ...all];
         if (keepOffline) lastRead.set(`${session.user.id}\u0000${workspaceId}`, { sources: nextSources, tasks: next });
         return next;
       });
@@ -113,10 +100,9 @@ export function useMyTasksRead(session: Session | undefined, workspaceId: string
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
   /** A task made here joins the list at once: first with `first`, else last. */
   const taskMade = useCallback((task: DatabaseMyTask, first = false) => {
-    const made = { made: false, filled: false };
+    const made = { made: false };
     madeHere.current.set(task.rowId, made);
     void afterPageMade(task.rowId).then(() => { made.made = true; });
-    void afterMyTaskFilled(task.rowId).then(() => { made.filled = true; });
     setTasks((current) => first ? [task, ...current ?? []] : [...current ?? [], task]);
   }, []);
   return { sources, setSources, tasks, failed, offline, reload, taskMade };

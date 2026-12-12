@@ -1,9 +1,9 @@
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
 
 /**
- * Whether a write edits its page as Notion's last edited time counts it, as
- * the server notes it (content_graph_page_edit.go; Notion seen 2026-11-16 two
- * ways): blocks made, moved or removed edit any page, and on a database's own
+ * Whether a write edits its page as its last edited time counts it, as
+ * the server notes it (content_graph_page_edit.go): blocks made, moved or
+ * removed edit any page, and on a database's own
  * page so does a change to what the database is — its sources, views or
  * properties (a property added or renamed, a new option from a cell, a view
  * added or its settings saved for everyone) — or a row it adds. A value
@@ -43,7 +43,8 @@ export function graphWriteEditsPage(graph: ContentGraph, operations: readonly Gr
 
 /**
  * What the editor reads once for a block and keeps on it — a bookmark's page,
- * a picture's pixel size, a streamed video's shape — by type, which keeping is
+ * a picture's pixel size, a streamed video's shape, the Maps page a short
+ * Google Maps link leads to — by type, which keeping is
  * no edit of the page, as the server keeps it (content_graph_block_fills.go):
  * opening a page Notion moved, or one an agent wrote, leaves its edit time.
  */
@@ -51,6 +52,7 @@ const BLOCK_FILL_KEYS: Partial<Record<string, readonly string[]>> = {
   bookmark: ["title", "description", "iconUrl", "imageUrl", "provider", "metadataUrl"],
   image: ["pixelWidth", "pixelHeight"],
   video: ["videoWidth", "videoHeight", "metadataUrl"],
+  embed: ["mapUrl", "metadataUrl"],
 };
 
 function onlyFillsBlock(operation: Extract<GraphOperation, { kind: "upsertBlock" }>): boolean {

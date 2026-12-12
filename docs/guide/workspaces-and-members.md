@@ -54,10 +54,17 @@ them under **Workspaces you can join**, each with **Join**.
 
 Settings › **General** holds the workspace's own settings: **Workspace
 name**, **Icon**, **Custom landing page** (the first page a new member lands
-on), **Allowed email domains** (people with an address at one of them can
-join as members), **Export**, **Move to another server**, and **Delete
-workspace** under **Danger zone**, which can be used only while you have
-another workspace.
+on), **Email** (whether members may get the workspace digest and page update
+digest emails), **Allowed email domains** (people with an address at one of them can
+join as members), **Export**, **Move to another server**, and under
+**Danger zone** **Leave workspace** and **Delete workspace**, which can be
+used only while you have another workspace. An owner leaves there as anyone
+does once another owner is there; the only owner is told to make someone
+else an owner first. **Learn more** after **Allowed email domains** opens
+[Adding members](#adding-members), and **Learn about deleting a workspace**
+under **Delete workspace** opens this section, each in a new tab. On a phone, **Danger zone** is at the end of the settings'
+long screen, with **Leave workspace** for anyone in the workspace, then an
+owner's **Delete workspace**, over **Delete my account**.
 
 ## Roles
 
@@ -75,7 +82,8 @@ each can open.
 | **Guest** | Not a member: opens only the pages shared with them. |
 
 The role menu on a member's row changes their role, and **Remove from
-workspace** removes them. Someone removed loses the workspace's pages; pages
+workspace** removes them; **Learn about each role**, at the menu's foot,
+opens this section in a new tab. Someone removed loses the workspace's pages; pages
 shared with them directly stay shared, as a guest, and their own private
 pages stay on the server, where a server administrator can still reach them.
 They leave every teamspace and group of the workspace too; a teamspace they
@@ -85,11 +93,13 @@ does the same. An open tab of theirs closes within seconds.
 To make someone an owner too, choose **Workspace owner** in their role menu:
 they become one at once, and you stay one. An owner makes another owner a
 member or a restricted member from the same menu, removes them with **Remove
-from workspace**, or steps down or leaves from their own row's menu. The
+from workspace**, or steps down or leaves from their own row's menu; stepping
+down asks first, as only another owner can make them one again. The
 workspace keeps at least one owner: the last one cannot leave or step down
 until someone else is an owner, and the menu says so. Every owner hears of
-what is asked of the owners: a page access request they can grant, and a
-teamspace's join request when no teamspace owner is there to answer it. An
+what is asked of the owners: a page access request they can grant, a member's
+request to add someone, and a teamspace's join request when no teamspace owner
+is there to answer it. An
 organization removes someone who owns a workspace once another owner is there
 to keep it. The
 organization's security, audit log, key policies and admin roles stay with the
@@ -106,8 +116,9 @@ someone too, and the addition waits for the owner's approval (see
   menu › **Invite members**): type or paste emails separated by commas, pick
   each, choose **Member** or **Restricted member** under **Select role**, add
   a **Message** if you like, and choose **Send invite**. Each address waits as
-  **Invitation pending**, with **Copy link** and **Cancel invitation**, until
-  it is used or for 7 days. Where the server sends no mail, the invitation is
+  **Invitation pending**, its role followed by **Copy link** and **Cancel
+  invitation** (a link and a × named in their tips), until it is used or for
+  7 days. Where the server sends no mail, the invitation is
   still made and **Copy link** is how it reaches the person. A name typed
   there finds the people on this server you may add by name — the
   workspace's organization's, and those in another workspace you are in
@@ -165,7 +176,10 @@ members, so that a page or a teamspace can be given to the group at once.
 ## Requests
 
 Settings › **Requests** lists what members asked for, waiting for the owner
-(**All requests**), and sets who may ask for what (**Controls**):
+(**All requests**), and sets who may ask for what (**Controls**). A request
+opens when you choose its row (**Review** shows on it under the pointer): who
+asked, what for and when it came, answered with **Decline** or **Approve**, and
+a note then says what was done.
 
 | Control | Choices | Default |
 | --- | --- | --- |
@@ -177,11 +191,20 @@ Settings › **Requests** lists what members asked for, waiting for the owner
 | Take page access requests from non-members who have the link | On or off | On |
 | Guests waiting to become members can make private pages | On or off | On |
 
+A member's request to add someone also reaches every owner in the inbox, where
+its row has **Approve**, **Decline** and **View all**, which opens Settings ›
+**Requests**. Approving a member's request to add an email no account on the
+server has invites it, as adding it yourself does: where the server sends no
+mail, the note that says so keeps **Copy link** for its link until you close it.
+
 Where a guest may ask to join, the sidebar's **New page** opens the window
-that asks, its button **Request access**. On a phone a gray band at the head
-of each page the guest opens says they are a guest and has the same
-**Request access**; it goes up with the page, and its **×** puts it away for
-that workspace on that device. On a phone both ask in a short sheet at the
+that asks, its button **Request access**. A gray band at the head of each
+page the guest opens says they are a guest of that workspace and opens the
+same window with **Request membership** (on a phone the band reads
+**Request access**); it goes up with the page, goes away once they are made a
+member, and its **×** puts it away for that workspace on that device. A
+database row opened beside or over its page has none: the page under it shows
+the band. On a phone both ask in a short sheet at the
 foot of the screen instead of the window: an optional reason, then
 **Request access** and **Cancel**.
 
@@ -202,6 +225,9 @@ To make one, choose Settings › **Teamspaces** › **New teamspace**:
    - **Private** — only its members can see that it exists.
 3. Choose **Create teamspace**. **Invite people to** follows, to add members
    now (as **Teamspace member** or owner) or **Skip**.
+
+**Learn about teamspaces**, beside **Create teamspace**, opens this section in
+a new tab.
 
 You are its first **Teamspace owner**. A teamspace's row in the sidebar has a
 menu (⋯) with **Add members**, **Teamspace settings**, **Duplicate
@@ -224,13 +250,17 @@ teamspace** and **Archive teamspace**.
   edit teamspace sidebar**, its **Invite link**, and **Page Security**:
   **Disable publishing sites, forms, and public links**, **Disable guests**
   and **Disable page exports**. In an open teamspace any member may invite.
+  **Learn about teamspace security**, at the tab's foot, opens this section.
 
 Settings › **Teamspaces** also sets **Default teamspaces** (which ones every
 member, now and later, joins) and **Limit teamspace creation to workspace
 owners**. A default teamspace cannot be left, and a private one cannot be a
 default. An archived teamspace leaves every member's sidebar; its owners
 find it in Settings › **Teamspaces** by choosing **Archived** in the filter
-that reads **Active**, and restore it there.
+that reads **Active**, and restore it there. Restoring needs a default
+teamspace that isn't archived: with none, an open teamspace comes back as the
+default, and any other waits until another is chosen in **Default teamspaces**
+(made first with **New teamspace** if there is none).
 
 ## Names, limits and defaults
 

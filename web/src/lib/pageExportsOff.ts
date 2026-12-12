@@ -13,7 +13,7 @@ const FRESH_MS = 30_000;
  * decides it (workspaceExportPolicyRefusal), read through the policy it
  * answers the export dialog with. A page's menus dim "내보내기" with the
  * reason beside it, and "페이지 내용 복사하기" with it, which copies the whole
- * page as an export would and goes with the export, as Notion's two rows go
+ * page as an export would and goes with the export, as the two rows go
  * together for a guest without full access (copiesPageContents): 2026-12-02,
  * an organization's DLP blocked exports and the copy still went, the export
  * row saying nothing until pressed. False while unread or unknown.

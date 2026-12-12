@@ -23,7 +23,7 @@ type Row = { key: "copy" | "preview"; label: string; run(): void };
 
 /**
  * The card a mention of an outside page shows while the pointer rests on
- * it, as Notion's link mention (seen 2026-11-11, dark, 1975px): 6px under
+ * it, as a link mention's (in dark, at 1975px): 6px under
  * the mention from its start (over it near the window's foot), 280px, the
  * page's picture 120px across its top, then 12px and 16px in its title
  * (14px/600, two lines), its description (12px, three lines) and the
@@ -117,7 +117,7 @@ export function LinkMentionPreview() {
   </>, document.body);
 }
 
-/** The card's "⋯" choices, 180px, beside the button (Notion's, seen 2026-11-11). */
+/** The card's "⋯" choices, 180px, beside the button. */
 function LinkMentionMenu({ at, rows, menuRef, onDone }: {
   at: PopoverRect; rows: Row[]; menuRef: React.RefObject<HTMLDivElement | null>; onDone(): void;
 }) {
@@ -136,14 +136,14 @@ function LinkMentionMenu({ at, rows, menuRef, onDone }: {
   </div>;
 }
 
-/** Copies the mention's link as plain words, saying so as Notion's does ("링크 복사 완료", seen 2026-11-11). */
+/** Copies the mention's link as plain words, saying so ("링크 복사 완료"). */
 async function copyLink(href: string, toast: ReturnType<typeof useOptionalProductToast>) {
   const copied = await copyText(href);
   toast?.notify(i18next.t(copied ? "selectionToolbar:linkEditor.copiedLink" : "blockHandle:notifications.couldNotCopyLink"),
     copied ? "success" : "error");
 }
 
-/** The page's host as the card's foot names it, without "www." (Notion's "wikipedia.org"); a mail address or phone number itself. */
+/** The page's host as the card's foot names it, without "www." ("wikipedia.org"); a mail address or phone number itself. */
 function shownHost(href: string) {
   try {
     return new URL(href).hostname.replace(/^www\./iu, "") || href.replace(/^(?:mailto|tel):/iu, "");

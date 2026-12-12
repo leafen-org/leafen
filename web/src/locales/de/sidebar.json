@@ -47,6 +47,9 @@
   "logOut": "Abmelden",
   "logOutNoEmailTitle": "Auf diesem Gerät abmelden?",
   "logOutNoEmailBody": "Dieser Browser ist der einzige Weg in dieses Konto: Um wieder hineinzukommen, brauchst du ein anderes angemeldetes Gerät oder einen Code von einem Admin. Du kannst vorher unter Einstellungen → Konto ein Passwort oder einen Passkey festlegen.",
+  "logOutNoEmailBodyApp": "Diese App ist der einzige Weg in dieses Konto: Um wieder hineinzukommen, brauchst du ein anderes angemeldetes Gerät oder einen Code von einer Administrator/-in. Du kannst vorher in Einstellungen → Konto ein Passwort oder einen Passkey festlegen.",
+  "logOutWayBackUnreadBody": "Der Server ist nicht erreichbar, um zu prüfen, ob dieses Konto außer diesem Browser noch einen anderen Weg hinein hat. Gibt es keinen, kommst du nur mit einem anderen angemeldeten Gerät oder einem Code von einer Administrator/-in wieder hinein.",
+  "logOutWayBackUnreadBodyApp": "Der Server ist nicht erreichbar, um zu prüfen, ob es für dieses Konto einen anderen Zugang gibt als diese App. Gibt es keinen, brauchst du ein anderes angemeldetes Gerät oder einen Code von einem Admin, um wieder hineinzukommen.",
   "remoteSignOutUnresolved": "Du bist auf diesem Gerät abgemeldet, aber die Serversitzung ist noch offen. Versuche es erneut oder wende dich an deinen Admin.",
   "retryRemoteSignOut": "Erneut versuchen",
   "pendingSignOutTitle": "Nicht synchronisierte Änderungen verwerfen?",
@@ -75,6 +78,7 @@
   "quickFind": "Suchen",
   "shared": "Geteilt",
   "sharedPages": "Geteilt",
+  "startCollaboration": "Zusammenarbeit starten",
   "templates": "Vorlagen",
   "trash": "Papierkorb",
   "workspaceActions": "Workspace-Aktivitäten",
@@ -146,7 +150,7 @@
   "searchViews": "Ansichten durchsuchen …",
   "openDatabase": "Datenbank öffnen",
   "profiles": {
-    "addAccount": "Konto hinzufügen",
+    "addAccount": "Weiteres Konto hinzufügen",
     "thisDevice": "Dieses Gerät",
     "openOwnSpace": "Meinen eigenen Bereich auf diesem Computer öffnen",
     "accountOptions": "Konto-Optionen",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Nachricht hinzufügen",
   "membershipAskReason": "Grund (optional)",
   "membershipAskBand": "Du bist hier als Gast. Mitglieder können den gesamten Workspace nutzen.",
+  "membershipAskBandNamed": "Du bist als Gast in {{workspace}}. Mitglieder können den gesamten Workspace nutzen.",
+  "membershipAskBandSend": "Mitgliedschaft anfordern",
   "membershipAskSheetTitle": "Beitritt zu {{workspace}} anfragen",
   "closeNewMenu": "Menü „Neu“ schließen",
   "newMenuPage": "Seite",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Stattdessen manuelle Sortierung verwenden?",
   "manualOrderConfirmDetail": "Deine zuvor in {{section}} festgelegte manuelle Reihenfolge geht verloren.",
   "manualOrderConfirmAction": "Auf manuell umstellen",
-  "githubSupport": "Leafen auf GitHub unterstützen"
+  "githubSupport": "Leafen auf GitHub unterstützen",
+  "workspaceUnread": "Workspaces nicht gelesen"
 }

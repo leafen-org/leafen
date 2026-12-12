@@ -9,16 +9,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// One write is one moment in a page's history, as Notion's: every version a
+// One write is one moment in a page's history: every version a
 // call through a connection records — an MCP tool's, a key's, a public
 // connection's — carries the time of its first, and every version one
 // transaction records the time of its first. A database an MCP client made
 // came as a page and then its database, and a row as its values and then
 // its body, versions some milliseconds apart, and get-version-changes named
 // their records first edited at the one and last at the other, where
-// Notion's names one time for all one call made (seen 2026-11-14: a
-// database's data source, block and view; two rows made together, and a
-// row's values and blocks).
+// one time stands for all one call makes (a database's data source, block
+// and view; two rows made together; a row's values and blocks).
 
 // pageHistoryCallMoment is the time a call's versions carry, set by its
 // first.

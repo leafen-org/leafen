@@ -10,8 +10,7 @@ import type { LibraryPage } from "@/workspaceMembershipWire.generated";
 import type { DatabaseSourceTitle } from "@/components/editor/databaseTitles";
 
 /**
- * How many pages the open list shows before its "N개 더 보기", as Notion's
- * (seen 2026-11-24 in two tabs): five with nothing typed, twenty for a
+ * How many pages the open list shows before its "N개 더 보기": five with nothing typed, twenty for a
  * search; each press shows twenty more, and the row names how many the next
  * press adds — twenty, or the few left.
  */
@@ -35,13 +34,10 @@ type RowWhere = InlineDatabaseName & { containerPageId: string; containerTitle?:
 export type OpenTargetChoice = { page: Page; title: string; row?: RowWhere };
 
 /**
- * The choices in the open list's order, as Notion's (seen 2026-11-24 in two
- * tabs): for a search, those whose title answers it in the order the "@"
+ * The choices in the open list's order: for a search, those whose title answers it in the order the "@"
  * menu gives them (searchAnswerOrder — all the words before some of them,
- * then the last edited first), pages, databases and rows alike, as Notion's
- * list mixes them by an order of its own the reader's visits don't decide
- * (it put the page visited last fifth of six answering as well, seen
- * 2026-11-24 in two tabs); with nothing typed, all of them, the one the
+ * then the last edited first), pages, databases and rows alike — the
+ * reader's visits don't decide it; with nothing typed, all of them, the one the
  * reader visited last first, as an empty search lists the pages visited
  * last. Then the list's own order.
  */
@@ -67,9 +63,9 @@ export function visitTimes(visits: readonly { pageId: string; visitedAt: string 
 
 /**
  * A database row a search found, as the open list offers it among the
- * pages, as Notion's (seen 2026-11-24 in two tabs). Neither People, a
- * database a row holds nor a source of a database is one: Notion's list
- * wasn't seen offering them, and offers a database of several once.
+ * pages. Neither People, a
+ * database a row holds nor a source of a database is one, and a database of
+ * several is offered once.
  */
 export function searchedRowChoice(row: RowPageMentionCandidate, workspaceId: string, title: (page: Page) => string): OpenTargetChoice | null {
   if (row.databaseId || row.peopleDatabase || row.dataSourceId) return null;
@@ -90,10 +86,9 @@ export function visitedRowChoice(detail: LibraryPage, workspaceId: string, title
 }
 
 /**
- * Where a choice sits, under its title: a page's place as Notion's lists
+ * Where a choice sits, under its title: a page's place as lists
  * show it (pagePlace); a row's as the "@" menu shows one, "Page / Database"
- * — its source's name for one of several (seen 2026-11-24, "〈test page〉
- * / ... / BothB") once the server read the path above it
+ * — its source's name for one of several once the server read the path above it
  * (databasePagePlace) — its database's page alone while that page isn't
  * among the reader's.
  */
@@ -112,8 +107,7 @@ export type FoundForm = {
 };
 
 /**
- * Where a form sits, under its name, as Notion's open list shows it (seen
- * 2026-11-24 in two tabs): the path ending at its database — a full-page
+ * Where a form sits, under its name: the path ending at its database — a full-page
  * database's own page, an inline one's name after the page holding it, one
  * of several sources by the database's own name ("Top / ... / Both", not
  * its source's) — past two titles the first and the last with "..."

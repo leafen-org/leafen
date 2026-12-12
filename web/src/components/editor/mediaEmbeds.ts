@@ -1,24 +1,61 @@
 import { isActiveServerOrigin, serverUrl } from "@/lib/serverOrigin";
 import { embedServiceFrame } from "./embedServices";
+import { googleMapsPageLink } from "./googleMapsFrame";
 import { safeUrl } from "./richtextUrlPolicy";
+import { endsAsVideoFile, endsOnlyAsVideoFile } from "@/lib/videoFiles";
 
 export type PastedAssetBlockType = "image" | "video" | "audio" | "pdf";
 
+const AUDIO_FILE_ENDING = /\.(?:aac|flac|m4a|mp3|oga|ogg|opus|wav|weba)$/i;
+
+/** An address's path, lower-cased, or the lower-cased address where it isn't one. */
+function linkPath(url: string) {
+  try {
+    return new URL(url, "https://leafen.local").pathname.toLowerCase();
+  } catch {
+    return url.trim().toLowerCase();
+  }
+}
+
+/**
+ * Whether a video block plays a link in its player: a streaming site's video,
+ * or a video file's address (endsAsVideoFile — the one list of video endings).
+ */
+export function linkPlaysAsVideo(url: string) {
+  return Boolean(streamingVideoEmbed(url)) || endsAsVideoFile(linkPath(url));
+}
+
 /** Provider URL normalization and pasted-asset classification for editor media blocks. */
 export function blockTypeForPastedAssetUrl(url: string): PastedAssetBlockType | null {
-  const lower = url.trim().toLowerCase();
-  let pathname = lower;
-  try {
-    pathname = new URL(url, "https://leafen.local").pathname.toLowerCase();
-  } catch {
-    /* keep the lower-cased input */
-  }
-
+  const pathname = linkPath(url);
   if (/\.(?:apng|avif|gif|jpe?g|png|svg|webp)$/i.test(pathname)) return "image";
-  if (streamingVideoEmbed(url) || /\.(?:m4v|mov|mp4|ogv|webm)$/i.test(pathname)) return "video";
-  if (/\.(?:aac|flac|m4a|mp3|oga|ogg|opus|wav|weba)$/i.test(pathname)) return "audio";
+  if (streamingVideoEmbed(url) || endsOnlyAsVideoFile(pathname)) return "video";
+  if (AUDIO_FILE_ENDING.test(pathname)) return "audio";
   if (/\.pdf$/i.test(pathname)) return "pdf";
   return null;
+}
+
+/**
+ * The blocks a pasted link's menu offers to make of it: its kind's
+ * (blockTypeForPastedAssetUrl), and for an ending a video's and a sound's
+ * file share (".ogg", endsAsVideoFile) a video before the sound.
+ */
+export function pastedLinkBlockTypes(url: string): PastedAssetBlockType[] {
+  const kind = blockTypeForPastedAssetUrl(url);
+  if (kind === "audio" && endsAsVideoFile(linkPath(url))) return ["video", "audio"];
+  return kind ? [kind] : [];
+}
+
+/**
+ * The block a link given in a plain embed's window makes: a video file's
+ * address, ".ogg" too, a video (endsAsVideoFile), and a picture's, a
+ * sound's or a PDF's that block (blockTypeForPastedAssetUrl); null for any
+ * other, a streaming site's page too, which stays the embed.
+ */
+export function embedWindowBlockType(url: string): PastedAssetBlockType | null {
+  if (endsAsVideoFile(linkPath(url))) return "video";
+  const kind = blockTypeForPastedAssetUrl(url);
+  return kind === "video" ? null : kind;
 }
 
 /**
@@ -37,7 +74,7 @@ export function providerEmbedUrl(raw: string): string | null {
   }
   const host = u.hostname.replace(/^www\./, "").toLowerCase();
   const youTube = youTubeEmbed(u, host, safe);
-  // Its player suggests the channel's own videos at the end, as Notion's frame asks (rel=0, seen 2026-11-05).
+  // Its player suggests the channel's own videos at the end (rel=0).
   if (youTube) {
     const embed = new URL(youTube);
     embed.searchParams.set("rel", "0");
@@ -81,9 +118,7 @@ function otherProviderEmbedUrl(u: URL, host: string, safe: string): string | nul
   }
 
   // Google Maps, drawn as its service's embed draws it.
-  if ((host === "google.com" || host === "maps.google.com") && u.pathname.startsWith("/maps")) {
-    return embedServiceFrame(safe, "google_maps");
-  }
+  if (googleMapsPageLink(u)) return embedServiceFrame(safe, "google_maps");
 
   // SoundCloud (audio) — uses its player widget.
   if (host === "soundcloud.com") {
@@ -112,10 +147,10 @@ export const PROVIDER_FRAME_ALLOW = "accelerometer; autoplay; clipboard-write; e
 /**
  * Where a frame opens a streaming provider's player. A page whose address isn't http(s),
  * the Mac and iPhone apps' wails://, sends no Referer, and YouTube answers
- * one without it with "error 153" (seen 2026-11-05); the server's own small page
+ * one without it with "error 153"; the server's own small page
  * frames the player for it. A server on this computer by its number (127.0.0.1,
  * [::1]) is named localhost there: YouTube refuses some videos to a page named by
- * a number ("이 동영상은 볼 수 없습니다", seen 2026-11-07: a music video
+ * a number ("이 동영상은 볼 수 없습니다": a music video
  * played framed from localhost and not from 127.0.0.1).
  */
 export function providerFrameSrc(player: string) {
@@ -125,11 +160,11 @@ export function providerFrameSrc(player: string) {
   return frame.toString();
 }
 
-/** A web page's frame sends the page's origin, as Notion's: many a site draws nothing without it (CodePen, seen 2026-11-05). */
+/** A web page's frame sends the page's origin: many a site draws nothing without it (CodePen). */
 export const WEB_FRAME_REFERRER = "strict-origin-when-cross-origin";
 
 /**
- * What a web page may do in its frame, as Notion's (read 2026-11-05): another
+ * What a web page may do in its frame: another
  * site keeps its own storage, without which many a site fails. A page of this
  * very server never does: with its scripts it could reach out of the frame.
  */

@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Ini alamat sementara: alamat ini berubah setiap kali Leafen dijalankan kembali (setelah pembaruan, atau saat komputer ini atau Docker dimulai ulang) dan saat tunnel dimatikan lalu dihidupkan, lalu agen, ponsel, dan tautan yang memakainya berhenti berfungsi. Untuk alamat yang tetap, gunakan domain Anda sendiri, tunnel Cloudflare Anda sendiri, atau Tailscale di Pengaturan → Server → Akses dari luar.",
+  "quickAddressChanges": "Alamat ini sementara: alamat ini berubah setiap kali Leafen dimulai lagi (setelah pembaruan, atau saat komputer ini atau Docker dimulai ulang) dan saat terowongan dimatikan lalu dinyalakan, lalu agen, ponsel, dan tautan yang memakainya berhenti berfungsi. Untuk alamat yang tetap, gunakan domain Anda sendiri, terowongan Cloudflare Anda sendiri, atau Tailscale di Admin server → Akses dari luar.",
   "serverBusy": "Server terlalu sibuk untuk melakukan ini. Coba kembali sebentar lagi.",
   "retry": "Coba lagi",
   "actions": {
@@ -122,20 +122,22 @@
     "unavailable": {
       "notInstalled": "Aplikasi ini tidak terinstal di server ini. Minta administrator untuk menginstalnya.",
       "notInstalledRequest": "Aplikasi ini tidak terinstal di server ini. Anda dapat memintanya di daftar aplikasi.",
-      "notInstalledManager": "Aplikasi ini tidak terinstal di server ini. Anda dapat menemukan dan menginstalnya di Server → Aplikasi.",
+      "notInstalledManager": "Aplikasi ini tidak terpasang di server ini. Anda dapat menemukan dan menginstalnya di Admin server → Katalog aplikasi.",
       "stopped": "Administrator menghentikan aplikasi ini.",
-      "stoppedManager": "Aplikasi ini dihentikan. Anda dapat mengaktifkannya kembali di Server → Aplikasi.",
+      "stoppedManager": "Aplikasi ini berhenti. Anda dapat menyalakannya kembali di Admin server → Katalog aplikasi.",
       "trashed": "Administrator menghapus aplikasi ini.",
-      "trashedManager": "Aplikasi ini ada di Tempat Sampah (dihapus permanen pada {{date}}). Anda dapat memulihkannya di Server → Aplikasi.",
+      "trashedManager": "Aplikasi ini ada di tempat sampah (dihapus permanen pada {{date}}). Anda dapat memulihkannya di Admin server → Katalog aplikasi.",
       "revoked": "Katalog aplikasi mencabut versi ini, sehingga aplikasi dihentikan. Minta administrator untuk memperbaruinya ke versi lain.",
-      "revokedManager": "Katalog aplikasi mencabut versi ini, sehingga aplikasi dihentikan. Perbarui ke versi lain di Server → Aplikasi untuk menggunakannya lagi.",
+      "revokedManager": "Katalog aplikasi mencabut versi ini, sehingga aplikasi berhenti. Perbarui ke versi lain di Admin server → Katalog aplikasi untuk menggunakannya lagi.",
       "notGranted": "Anda bukan termasuk orang yang dapat menggunakan aplikasi ini. Tanyakan kepada administrator.",
       "notGrantedAdd": "Anda belum menambahkan aplikasi ini. Anda dapat menambahkannya sendiri di daftar aplikasi.",
-      "notGrantedManager": "Anda belum termasuk orang yang dapat menggunakan aplikasi ini. Pilih siapa yang dapat menggunakannya di Server → Aplikasi.",
+      "notGrantedManager": "Anda belum termasuk orang yang boleh menggunakan aplikasi ini. Pemilik atau admin organisasi mengaktifkannya di Pengaturan → Organisasi → Aplikasi; untuk ruang kerja di luar organisasi, ada di Admin server → Katalog aplikasi.",
       "otherOrganization": "Aplikasi ini digunakan di organisasi Anda yang lain, bukan di ruang kerja ini.",
       "guest": "Anda adalah tamu di sini, jadi Anda tidak dapat menggunakan aplikasi: aplikasi hanya untuk anggota ruang kerja. Administrator dapat menambahkan Anda ke ruang kerja sebagai anggota terlebih dahulu.",
-      "openServerApps": "Buka Server → Aplikasi",
-      "browseApps": "Telusuri aplikasi"
+      "openServerApps": "Buka katalog aplikasi",
+      "browseApps": "Telusuri aplikasi",
+      "notGrantedOrganization": "Anda belum termasuk orang yang boleh menggunakan aplikasi ini di organisasi ini. Anda dapat mengaktifkannya di Pengaturan → Organisasi → Aplikasi.",
+      "openOrganizationApps": "Buka aplikasi organisasi"
     },
     "unreachableTitle": "Tidak dapat membuka aplikasi",
     "unreachable": "Tidak dapat menghubungi Leafen. Coba lagi.",
@@ -245,7 +247,7 @@
       "admins": "Di server ini, aplikasi diinstal oleh administrator server.",
       "request": "Minta aplikasi dan administrator akan meninjau serta menginstalnya.",
       "allowlist": "Anda dapat menambahkan aplikasi yang diizinkan oleh administrator server Anda.",
-      "manager": "Setelah Anda menginstal aplikasi, orang yang Anda pilih dapat langsung menggunakannya. Ubah siapa saja di Pengaturan → Server → Aplikasi."
+      "manager": "Setelah Anda menginstal aplikasi, semua anggota organisasi dapat langsung menggunakannya; pemilik atau admin setiap organisasi mematikannya di Pengaturan → Organisasi → Aplikasi."
     },
     "open": "Buka",
     "opensFromFiles": "Dibuka dari file",
@@ -263,6 +265,7 @@
     "requestFailed": "Tidak dapat mengirim permintaan.",
     "addFailed": "Tidak dapat menambahkan aplikasi",
     "inTrash": "Aplikasi ini ada di Tempat Sampah. Minta administrator memulihkannya.",
+    "inTrashShort": "Di Sampah",
     "credentials": {
       "title": "Yang Anda berikan ke aplikasi",
       "note": "Aplikasi tidak pernah melihatnya; Leafen mengisinya saat aplikasi terhubung untuk Anda. Hapus salah satunya agar aplikasi berhenti memakainya.",
@@ -410,5 +413,33 @@
   "listNames": {
     "two": "{{first}} dan {{second}}",
     "more_other": "{{first}}, dan {{count}} lainnya"
+  },
+  "guide": {
+    "databases": "Pelajari database",
+    "reminders": "Pelajari pengingat",
+    "automations": "Pelajari tentang automasi",
+    "teamspaces": "Pelajari ruang tim",
+    "teamspaceSecurity": "Pelajari keamanan ruang tim",
+    "help": "Bantuan",
+    "learnMore": "Pelajari selengkapnya",
+    "grouping": "Pelajari penyusunan grup",
+    "properties": "Pelajari properti",
+    "dataSources": "Pelajari sumber data",
+    "relations": "Pelajari relasi",
+    "rollups": "Pelajari rollup",
+    "formulas": "Pelajari formula",
+    "charts": "Pelajari bagan",
+    "forms": "Pelajari formulir",
+    "importing": "Pelajari tentang impor",
+    "sites": "Pelajari selengkapnya tentang situs Leafen",
+    "tasks": "Pelajari database tugas",
+    "sprints": "Pelajari sprint",
+    "webhooks": "Pelajari tindakan webhook",
+    "roles": "Pelajari selengkapnya tentang setiap peran",
+    "deleteWorkspace": "Pelajari tentang menghapus ruang kerja",
+    "notifications": "Pelajari notifikasi",
+    "managedUsers": "Pelajari pengguna terkelola",
+    "singleSignOn": "Pelajari SAML SSO",
+    "connections": "Pelajari selengkapnya tentang koneksi token API."
   }
 }

@@ -32,7 +32,7 @@ import { ownWords } from "@/lib/textDirection";
 type AnalyticsTab = "overview" | "members" | "content" | "search";
 
 /**
- * Settings → Analytics, as Notion's workspace analytics: the owner sees the
+ * Settings → Analytics: the owner sees the
  * overview, members, content and searches; everyone else sees the content
  * they can read.
  */
@@ -61,7 +61,7 @@ export function WorkspaceAnalyticsSection({ session, workspace }: { session: Ses
         .catch((cause: unknown) => {
           if (controller.signal.aborted) return;
           setError(settingsErrorMessage(cause, t("workspaceAnalytics:loadFailed")));
-          // Nothing of another range's or filter's figures stays (2026-11-20).
+          // Nothing of another range's or filter's figures stays.
           setData(null);
         })
         .finally(() => {

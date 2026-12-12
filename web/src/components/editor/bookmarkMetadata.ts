@@ -10,9 +10,9 @@ export const UNREAD_BOOKMARK: BookmarkMetadata = { title: "", description: "", i
 
 /**
  * What a bookmark's card shows of its page, read once through the server's
- * guarded reader, as Notion's card (seen 2026-10-17, 2026-11-05): its name,
+ * guarded reader: its name,
  * description, icon and picture; a page of this server its own name. A page
- * that can't be read gives nothing, and the card names its host, as Notion's.
+ * that can't be read gives nothing, and the card names its host.
  * The site's name it keeps for its mention (linkMention.ts).
  */
 export async function readBookmarkMetadata(adapter: NativeEditorGraphAdapter, url: string, signal?: AbortSignal): Promise<BookmarkMetadata | null> {

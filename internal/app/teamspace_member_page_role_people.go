@@ -19,10 +19,12 @@ type storedTeamspaceRolePerson struct {
 	Guest          bool   `db:"principal_guest"`
 	Restricted     bool   `db:"principal_restricted"`
 	PageRole       string `db:"page_role"`
-	// Total counts every member the read asks for, and TopRank ranks the
-	// highest of their roles (pageShareRoleRank), past the window read as well.
+	// Total counts every member the read asks for, and TopRank and LowRank
+	// rank the highest and lowest of their roles (pageShareRoleRank), past the
+	// window read as well.
 	Total   int `db:"total"`
 	TopRank int `db:"top_rank"`
+	LowRank int `db:"low_rank"`
 	// Where the member stands in the order read, for the next window's cursor.
 	CreatedAt int64  `db:"created_at"`
 	MemberID  string `db:"member_id"`
@@ -53,6 +55,7 @@ func loadTeamspaceRolePeople(ctx context.Context, app core.App, workspaceID, tea
 		SELECT * FROM (
 			SELECT [[permission]].[[principal_type]],[[permission]].[[principal_id]],` + publicMutationPrincipalColumnsSQL + `,
 				[[permission]].[[page_role]], COUNT(*) OVER () AS [[total]], MAX(` + teamspaceRoleRankSQL + `) OVER () AS [[top_rank]],
+				MIN(` + teamspaceRoleRankSQL + `) OVER () AS [[low_rank]],
 				[[permission]].[[created_at]], [[permission]].[[id]] AS [[member_id]]
 			FROM {{leafen_teamspace_members}} [[permission]]
 			` + publicMutationPrincipalJoinsSQL + `

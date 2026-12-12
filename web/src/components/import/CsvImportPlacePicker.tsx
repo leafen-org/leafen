@@ -41,16 +41,15 @@ export type CsvImportPlace =
 /** A teamspace the reader may add pages to. */
 export type CsvImportTeamspace = { teamspaceId: string; label: string; icon?: string };
 
-/** The most pages or databases the list shows, searched or not, as Notion's (seen 2026-11-15: 5 pages, 5 databases); a search's pages visited go before its five found (useImportPlaceSearch). */
+/** The most pages or databases the list shows, searched or not; a search's pages visited go before its five found (useImportPlaceSearch). */
 const GROUP_LIMIT = 5;
 
 /**
  * What a database is called in an import window's lists: its name, or while
- * it has none what an untitled database is called, "새 데이터베이스", as
- * Notion's "위치 가져오기" and "데이터베이스 선택" name one (seen 2026-11-19 in
- * two Chrome tabs, its table icon beside it; its sidebar and path too). A
+ * it has none what an untitled database is called, "새 데이터베이스", in
+ * "위치 가져오기" and "데이터베이스 선택". A
  * source of a database of several without a name is "새 데이터 소스", in its
- * field and its list, as Notion's names it there (seen 2026-12-07 in Chrome).
+ * field and its list.
  */
 export function importDatabaseLabel(title: string, ofSeveral = false) {
   return ofSeveral ? dataSourceDisplayTitle(title, 2) : title.trim() || untitledPageDisplayTitle("database");
@@ -75,8 +74,7 @@ function listedAmong(pagesById: Readonly<Record<string, Page>>) {
 }
 
 /**
- * A picker an import window's field opens, as Notion's "위치 가져오기" and
- * "데이터베이스 선택" (seen 2026-11-08 at 1303×873): over the window rather
+ * A picker an import window's field opens: over the window rather
  * than inside its scroll, as wide as the field, under it where it has room
  * and over it where it hasn't, `gap` from it, moved and cut to stay on the
  * screen. Its list ends its own scroll at either end, not the window's
@@ -106,8 +104,7 @@ function FieldPicker({ popoverRef: ref, field, gap, height, label, data, onClose
 }
 
 /**
- * Where a CSV column's type menu opens, as Notion's (seen 2026-11-08 at
- * 1303×873): beside the type box, its top on the box's, moved up to stay on
+ * Where a CSV column's type menu opens: beside the type box, its top on the box's, moved up to stay on
  * the screen; with room for it on neither side (a phone), under the box, or
  * over it where the screen has no room under it.
  */
@@ -126,36 +123,32 @@ function samePlace(place: CsvImportPlace, current: CsvImportPlace | undefined) {
   return true;
 }
 
-/** The mark at the end of the place chosen now, as Notion's: a 16px check, its row unlit (seen 2026-11-15). */
+/** The mark at the end of the place chosen now: a 16px check, its row unlit. */
 function ChosenMark({ place, current }: { place: CsvImportPlace; current?: CsvImportPlace }) {
   return samePlace(place, current) ? <CheckIcon size="small" aria-hidden="true" className={styles.chosen} /> : null;
 }
 
 /**
- * The place a new database or page goes, as Notion's "위치 가져오기" lists it
- * (seen 2026-11-08 and 2026-11-15): the field's width and 400px high, 6px
+ * The place a new database or page goes: the field's width and 400px high, 6px
  * from it, with "페이지 검색…" in the menus' search field, ringed blue while
  * it has the keys, "개인 페이지", under "페이지" the pages found, each with
  * where it sits, and under "팀스페이스" the teamspaces; the place chosen now
  * checked at its end. The pages and the databases list up to five each:
  * before a search the pages the reader visited last, newest first, the open
- * one too, as the sidebar's recent pages (seen 2026-11-19 in two Chrome tabs);
+ * one too, as the sidebar's recent pages;
  * searched, those of them it names, then five the workspace's search finds
  * (useImportPlaceSearch), "개인 페이지" kept over them. With `onNewTeamspace`
  * "팀스페이스" ends in "+ 새 팀스페이스", searched or not, its head kept for it
- * when no teamspace's name holds the search (seen 2026-11-19 in two Chrome
- * tabs); a teamspace's mark is the sidebar's, its icon or its name's first
+ * when no teamspace's name holds the search; a teamspace's mark is the sidebar's, its icon or its name's first
  * letter. A page's row is a page picker's,
  * one line or two with its place (`data-placed`, the CSS). A file window's list (`databases`) searches "페이지 또는
  * 데이터베이스" and has "데이터베이스" after the pages, whose rows its files
- * become, as Notion's Text & Markdown, HTML, PDF, Word and Zip windows (seen
- * 2026-11-15; its CSV window lists no databases). A search that finds no
+ * become, HTML, PDF, Word and Zip windows. A search that finds no
  * page keeps "페이지" as it was before the search, and one that finds no
- * database "데이터베이스" (useImportPlaceDatabases), as Notion's ("Qzxvw",
- * "HQ", "abc def", 2026-11-19); the teamspaces stay filtered. The window
+ * database "데이터베이스" (useImportPlaceDatabases); the teamspaces stay filtered. The window
  * keeps the words searched (`query`): closed by Esc, a press outside it or
  * "+ 새 팀스페이스", the list opens again on them, the caret at their end;
- * a place chosen clears them, as Notion's (seen 2026-11-19), and so does a
+ * a place chosen clears them, and so does a
  * teamspace made from "+ 새 팀스페이스", which becomes the place.
  */
 export function CsvLocationPicker({ pages, reader, teamspaces = [], databases: databaseSource, current, field, query, onQuery,
@@ -215,20 +208,19 @@ export function CsvLocationPicker({ pages, reader, teamspaces = [], databases: d
   const picker = useNativeAutocomplete({ items: choices, query, onQuery, inputRef, listRef, popoverRef: ref,
     keyOf: item => item.id, textOf: item => item.label, onPick: item => item.place ? choose(item.place) : onNewTeamspace?.(), onClose,
     label: search, commitTab: false,
-    // Opened, no place is lit until the arrows light one, as Notion's (seen
-    // 2026-11-14), which keeps its place in its group through a search; Enter
+    // Opened, no place is lit until the arrows light one, which keeps its place in its group through a search; Enter
     // with none lit chooses nothing.
     highlightFirst: false, onEnterNone: (event) => event.preventDefault(), rowGroup: placeGroup, rowsReading: reading });
   return (
     <FieldPicker popoverRef={ref} field={field} gap={6} height={400} label={t("importDialog:csvWindow.location")}
       data={{ "data-csv-location-picker": "true" }} onClose={onClose}>
       {/* A touch screen's picker leaves its search to a tap: focused as it
-          opened, the soft keyboard covered most of the list (2026-11-08). */}
+          opened, the soft keyboard covered most of the list. */}
       <label className={styles.search}>
         <input {...picker.inputProps} ref={inputRef} autoFocus={!touchScreen()} placeholder={search} />
       </label>
       <div {...picker.listBoxProps} ref={listRef} className={styles.popoverList}>
-        {/* "개인 페이지" stays first while searching, as Notion's (seen 2026-11-19 in two Chrome tabs). */}
+        {/* "개인 페이지" stays first while searching. */}
         {privatePlace ? <NativePickerOption state={picker.state} itemKey="private" className={styles.popoverItem}>
           {({ labelProps }) => <>
           <LockIcon size="regular" aria-hidden="true" />
@@ -254,7 +246,7 @@ export function CsvLocationPicker({ pages, reader, teamspaces = [], databases: d
         {found.length === 0 ? <div className={styles.popoverEmpty}>{t("importDialog:csvWindow.noPages")}</div> : null}
         {databases.length > 0 ? <div className={styles.popoverGroup}>{t("importDialog:csvWindow.databases")}</div> : null}
         {databases.map((source) => {
-          // Where it sits, as Notion's list names it: an inline database's
+          // Where it sits: an inline database's
           // page holding it, a full-page database's own place; with neither
           // among the reader's pages, the page holding it unless that is
           // the database itself, whose name its place would only repeat.
@@ -286,7 +278,7 @@ export function CsvLocationPicker({ pages, reader, teamspaces = [], databases: d
             </>}
           </NativePickerOption>
         ))}
-        {/* Notion's "+ 새 팀스페이스": a 16px plus, gray, centered where a row's icon stands (seen 2026-11-19). */}
+        {/* "+ 새 팀스페이스": a 16px plus, gray, centered where a row's icon stands. */}
         {onNewTeamspace ? (
           <NativePickerOption state={picker.state} itemKey={NEW_TEAMSPACE} className={styles.popoverItem} data-csv-location-new-teamspace="true">
             {({ labelProps }) => <>
@@ -301,11 +293,9 @@ export function CsvLocationPicker({ pages, reader, teamspaces = [], databases: d
 }
 
 /**
- * The database rows join, as Notion's "데이터베이스 선택" lists them (seen
- * 2026-11-08): the field's width, 4px from it, its list of databases, each
+ * The database rows join: the field's width, 4px from it, its list of databases, each
  * with where it sits, as long as its rows up to 300px. A database's own
- * sources, listed for its "CSV와 병합", mark the one chosen at its end, as
- * Notion's (seen 2026-12-07).
+ * sources, listed for its "CSV와 병합", mark the one chosen at its end.
  */
 export function CsvDatabasePicker({ sources, chosen, ofSeveral = false, query, field, onQuery, onChoose, onClose }: {
   sources: readonly WorkspaceCSVMergeTargetSummary[] | null;

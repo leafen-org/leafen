@@ -11,18 +11,11 @@
       "hide": "Sembunyikan Leafen",
       "hideOthers": "Sembunyikan Yang Lain",
       "showAll": "Tunjukkan Semua",
-      "quitWithoutSavingTabs": "Keluar Tanpa Menyimpan Tab",
-      "quit": "Keluar",
-      "exitWithoutSavingTabs": "Keluar Tanpa Menyimpan Tab",
-      "exit": "Keluar"
+      "quit": "Keluar"
     },
     "file": {
       "title": "Fail",
-      "newTab": "Tab Baharu",
-      "newWindow": "Tetingkap Baharu",
-      "reopenClosedTab": "Buka Semula Tab Terakhir yang Ditutup",
-      "closeTab": "Tutup Tab",
-      "print": "Cetak…"
+      "closeWindow": "Tutup Tetingkap"
     },
     "edit": {
       "title": "Sunting",
@@ -30,8 +23,6 @@
       "redo": "Buat Semula",
       "cut": "Potong",
       "copy": "Salin",
-      "copyPageLink": "Salin Pautan ke Halaman Semasa",
-      "copyPageName": "Salin Nama Halaman Semasa",
       "paste": "Tampal",
       "pasteAndMatchStyle": "Tampal dan Padankan Gaya",
       "selectAll": "Pilih Semua",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Paparan",
-      "reload": "Muat Semula",
-      "forceReload": "Paksa Muat Semula",
-      "developerTools": "Togol Alat Pembangun",
-      "sidebar": "Tunjuk/Sembunyi Bar Sisi",
-      "zoomIn": "Zum Masuk",
-      "zoomOut": "Zum Keluar",
-      "actualSize": "Saiz Sebenar",
-      "fullScreen": "Togol Skrin Penuh"
-    },
-    "history": {
-      "title": "Sejarah",
-      "back": "Kembali",
-      "forward": "Ke Hadapan"
+      "developerTools": "Togol Alat Pembangun"
     },
     "window": {
       "title": "Tetingkap",
       "minimize": "Minimumkan",
       "zoom": "Zum",
-      "maximize": "Maksimumkan",
-      "previousTab": "Tunjuk Tab Sebelumnya",
-      "nextTab": "Tunjuk Tab Seterusnya",
       "bringAllToFront": "Bawa Semua ke Hadapan"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Tunjuk Log dalam Explorer",
       "openConsole": "Buka Konsol",
       "documentation": "Buka Bantuan & Dokumentasi",
-      "whatsNewMac": "Buka Apa yang Baharu dalam Leafen untuk macOS",
-      "whatsNewWindows": "Buka Apa Yang Baharu dalam Leafen untuk Windows"
+      "whatsNewMac": "Buka Apa yang Baharu dalam Leafen untuk macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Menghidangkan ruang kerja ini",
+    "open": "Buka Leafen",
     "toggleCommandSearch": "Togol Carian Perintah",
     "changeCommandSearchKey": "Tukar Pintasan Carian Perintah",
     "menuBarIcon": "Tunjukkan Leafen di bar menu",
@@ -97,36 +73,10 @@
     "keepInBackground": "Kekal di Latar Belakang",
     "showImmediately": "Tunjuk Segera"
   },
-  "tabs": {
-    "newTab": "Tab Baharu",
-    "newTabTip": "Tab baharu",
-    "back": "Kembali",
-    "forward": "Marin",
-    "openSidebar": "Buka Bar Sisi",
-    "closeSidebar": "Tutup Bar Sisi",
-    "closeTab": "Tutup Tab, {{title}}",
-    "untitled": "Tab",
-    "appMenu": "Menu Aplikasi",
-    "inbox": "Peti Masuk",
-    "compose": "Baharu",
-    "newPage": "Halaman baharu",
-    "untitledGroup": "Kumpulan tanpa tajuk",
-    "groupHead_other": "{{name}}, {{count}} tab",
-    "expandGroup": "Kembangkan {{name}}",
-    "collapseGroup": "Runtuhkan {{name}}"
-  },
-  "caption": {
-    "minimize": "Minimumkan",
-    "maximize": "Maksimumkan",
-    "restore": "Pulihkan",
-    "close": "Tutup"
-  },
   "text": {
     "addToDictionary": "Tambah ke kamus",
     "disableSpellCheck": "Lumpuhkan semakan ejaan",
     "enableSpellCheck": "Dayakan semakan ejaan",
-    "openLinkInNewTab": "Buka pautan dalam tab baharu",
-    "openLinkInNewWindow": "Buka pautan dalam tetingkap baharu",
     "openLinkInBrowser": "Buka pautan dalam pelayar",
     "copyEmail": "Salin alamat e-mel",
     "copyLink": "Salin pautan",
@@ -147,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen tidak dapat membuka tetingkapnya: {{error}}",
     "webviewMissing": "Leafen memerlukan Microsoft Edge WebView2 Runtime untuk membuka tetingkapnya. Pilih OK untuk membuka halaman yang menawarkannya, pasangnya dan buka Leafen semula."
+  },
+  "systemAsk": {
+    "location": "Leafen menggunakan lokasi anda hanya apabila anda memilih Lokasi semasa untuk sesuatu tempat.",
+    "camera": "Leafen menggunakan kamera hanya apabila anda memilih untuk mengimbas kod QR pelayan.",
+    "faceId": "Leafen menggunakan Face ID hanya apabila anda mendaftar masuk semula ke Leafen telefon ini."
   }
 }

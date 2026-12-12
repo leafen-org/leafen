@@ -3,8 +3,7 @@ import styles from "./FilterMenuList.module.css";
 
 /**
  * The rows of a filter menu with a search over them — the search window's
- * filters and the trash's — as Notion's (seen 2026-11-16 at 1440×723, its
- * search window's "검색 범위:" in two tabs and "생성자"): the search stays
+ * filters and the trash's: the search stays
  * where it is and only the rows scroll, 4px in, with the gap the menu keeps
  * between them; while there are more than it shows, its last 34px fade out
  * (241.2 of a 289.2 menu under its 48px search). The menu's frame stays

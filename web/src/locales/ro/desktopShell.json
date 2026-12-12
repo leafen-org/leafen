@@ -11,18 +11,11 @@
       "hide": "Ascunde Leafen",
       "hideOthers": "Ascunde altele",
       "showAll": "Afișează tot",
-      "quitWithoutSavingTabs": "Ieși fără a salva filele",
-      "quit": "Ieși",
-      "exitWithoutSavingTabs": "Ieși fără a salva filele",
-      "exit": "Ieși"
+      "quit": "Ieși"
     },
     "file": {
       "title": "Fișier",
-      "newTab": "Filă nouă",
-      "newWindow": "Fereastră nouă",
-      "reopenClosedTab": "Redeschide ultima filă închisă",
-      "closeTab": "Închide fila",
-      "print": "Imprimă…"
+      "closeWindow": "Închide fereastra"
     },
     "edit": {
       "title": "Editare",
@@ -30,8 +23,6 @@
       "redo": "Refă",
       "cut": "Decupează",
       "copy": "Copiază",
-      "copyPageLink": "Copiază linkul către pagina curentă",
-      "copyPageName": "Copiază numele paginii curente",
       "paste": "Lipește",
       "pasteAndMatchStyle": "Lipește și potrivește stilul",
       "selectAll": "Selectează tot",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Vizualizare",
-      "reload": "Reîncarcă",
-      "forceReload": "Forțează reîncărcarea",
-      "developerTools": "Instrumente pentru dezvoltatori",
-      "sidebar": "Afișează/ascunde bara laterală",
-      "zoomIn": "Mărește",
-      "zoomOut": "Micșorează",
-      "actualSize": "Mărime reală",
-      "fullScreen": "Ecran complet"
-    },
-    "history": {
-      "title": "Istoric",
-      "back": "Înapoi",
-      "forward": "Înainte"
+      "developerTools": "Instrumente pentru dezvoltatori"
     },
     "window": {
       "title": "Fereastră",
       "minimize": "Minimizează",
       "zoom": "Mărire/micșorare",
-      "maximize": "Maximizează",
-      "previousTab": "Afișează fila anterioară",
-      "nextTab": "Afișează fila următoare",
       "bringAllToFront": "Adu tot în față"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Afișează jurnalele în Explorer",
       "openConsole": "Deschide consola",
       "documentation": "Deschide ajutorul și documentația",
-      "whatsNewMac": "Deschide noutățile din Leafen pentru macOS",
-      "whatsNewWindows": "Deschide ce este nou în Leafen pentru Windows"
+      "whatsNewMac": "Deschide noutățile din Leafen pentru macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Se servește acest spațiu de lucru",
+    "open": "Deschide Leafen",
     "toggleCommandSearch": "Comută căutarea comenzilor",
     "changeCommandSearchKey": "Modifică comanda rapidă pentru căutarea comenzilor",
     "menuBarIcon": "Afișează Leafen în bara de meniu",
@@ -97,38 +73,10 @@
     "keepInBackground": "Păstrează în fundal",
     "showImmediately": "Afișează imediat"
   },
-  "tabs": {
-    "newTab": "Tab nou",
-    "newTabTip": "Filă nouă",
-    "back": "Înapoi",
-    "forward": "Înainte",
-    "openSidebar": "Deschide bara laterală",
-    "closeSidebar": "Închide bara laterală",
-    "closeTab": "Închide tabul, {{title}}",
-    "untitled": "Tab",
-    "appMenu": "Meniu aplicație",
-    "inbox": "Casetă de intrare",
-    "compose": "Nou",
-    "newPage": "Pagină nouă",
-    "untitledGroup": "Grup fără titlu",
-    "groupHead_one": "{{name}}, {{count}} tab",
-    "groupHead_few": "{{name}}, {{count}} taburi",
-    "groupHead_other": "{{name}}, {{count}} de taburi",
-    "expandGroup": "Extinde {{name}}",
-    "collapseGroup": "Restrânge {{name}}"
-  },
-  "caption": {
-    "minimize": "Minimizare",
-    "maximize": "Maximizare",
-    "restore": "Restabilire",
-    "close": "Închidere"
-  },
   "text": {
     "addToDictionary": "Adaugă în dicționar",
     "disableSpellCheck": "Dezactivează verificarea ortografică",
     "enableSpellCheck": "Activează verificarea ortografică",
-    "openLinkInNewTab": "Deschide linkul într-o filă nouă",
-    "openLinkInNewWindow": "Deschide linkul într-o fereastră nouă",
     "openLinkInBrowser": "Deschide linkul în browser",
     "copyEmail": "Copiază adresa de e-mail",
     "copyLink": "Copiază linkul",
@@ -149,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen nu a putut deschide fereastra: {{error}}",
     "webviewMissing": "Leafen are nevoie de Microsoft Edge WebView2 Runtime pentru a-și deschide fereastra. Alege OK pentru a deschide pagina de unde îl poți obține, instalează-l și deschide din nou Leafen."
+  },
+  "systemAsk": {
+    "location": "Leafen folosește locația ta doar când alegi „Locația actuală” pentru un loc.",
+    "camera": "Leafen folosește camera doar când alegi să scanezi codul QR al unui server.",
+    "faceId": "Leafen folosește Face ID doar când te conectezi din nou la Leafen de pe acest telefon."
   }
 }

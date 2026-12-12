@@ -1,5 +1,4 @@
-/* "새 그룹 생성", the window that makes a group, as Notion's (seen 2026-11-08,
-   dark, at 768): its overlay, its fields — the icon and name, the members
+/* "새 그룹 생성", the window that makes a group: its overlay, its fields — the icon and name, the members
    with their chips and choices — and its blue "그룹 생성" over grey "취소".
    Moved out of WorkspaceGroups.module.css, which keeps the 그룹 tab. */
 
@@ -22,7 +21,7 @@
 
 .dialog {
   position: relative;
-  /* A member picked by pointer rests the focus here, ringless as Notion's. */
+  /* A member picked by pointer rests the focus here, ringless. */
   outline: none;
   display: flex;
   flex-direction: column;
@@ -193,8 +192,7 @@
 }
 
 /* Grey words across the card's foot, not the windows' outlined "취소", as
-   Notion's "새 그룹 생성" (seen 2026-11-08: 440×32, 0 12px, 14/500,
-   rgb(173,169,163) in dark, no outline). */
+   in "새 그룹 생성". */
 .cancel {
   height: 32px;
   padding: 0 12px;
@@ -210,7 +208,7 @@
   outline: none;
 }
 
-/* "새 그룹 생성", as Notion's (seen 2026-11-08, dark, at 768): 480 wide,
+/* "새 그룹 생성": 480 wide,
    20px in all round; a 32px mark, the title 17/22 8px under it, its line
    14/20 8px under that; each field name 4px over its field, the name row
    32px (mark, 8px, field) 20px over the next name, the members field 28px;

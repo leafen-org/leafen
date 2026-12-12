@@ -8,6 +8,8 @@ import { EDITOR_CLIPBOARD_BOUNDS } from "./editorClipboardPolicy";
 import type { TextSpan } from "@/lib/types";
 import { fragmentToNativeRichText, nativeRichTextToFragment } from "./nativeTiptapInline";
 import { nativeAtomShownText, shownWordsSerializer } from "./nativeTiptapSchema";
+import { escapeHtml } from "./richtextHtmlEscaping";
+import { removeTitleBodyChoice, titleBodyCopy, titleHeadingHtml } from "./titleBodyChoice";
 
 // Words of a line, as a copy gives them around suggested edits (copiedWords);
 // a line with no suggestion stays the very nodes it was.
@@ -74,8 +76,8 @@ export type CopiedLines = { markdown: string; html: string };
 /**
  * Words copied or cut in the page's text — a range of them, not all of a
  * line's ⌘A chose (wholeLineCopied) — come with no suggestion on them and
- * suggested formatting as it was before, as Notion's copy pastes them (seen
- * 2026-11-11): within a line, words suggested in or away as words; over
+ * suggested formatting as it was before: within a line, words suggested in
+ * or away as words; over
  * lines, as the lines were before their suggestions (copiedWords), which
  * are no part of one. Text dragged within the page moves with its
  * suggestions.
@@ -99,18 +101,25 @@ export const NativeTiptapCopiedWords = Extension.create<{ linesCopy(lines: reado
         .map(({ $from, $to }) => getTextBetween(state.doc, { from: $from.pos, to: $to.pos }, { textSerializers })).join("\n\n");
     };
     let copying = false;
-    // Words over lines give other apps the lines' HTML, as Notion's does, and
+    // Words over lines give other apps the lines' HTML, and
     // a page here the editor's own HTML of them (LEAFEN_WORDS_MIME), which
-    // pastes them back as they were (nativeTiptapClipboard).
+    // pastes them back as they were (nativeTiptapClipboard). Words chosen on
+    // from the page's title (titleBodyChoice) come with the title's part
+    // first, as a first heading.
     const copy = (view: EditorView, event: Event) => {
       const data = (event as ClipboardEvent).clipboardData, lines = data ? over(view.state) : null;
-      if (data && lines) {
+      const titled = data ? titleBodyCopy(this.editor) : null;
+      if (data && (lines || titled)) {
         copying = true;
         let own = "";
-        try { own = view.serializeForClipboard(view.state.selection.content()).dom.innerHTML; } finally { copying = false; }
-        if (writeTextWithMime(data, lines.markdown, LEAFEN_WORDS_MIME, own, lines.html, EDITOR_CLIPBOARD_BOUNDS)) {
+        try { own = view.serializeForClipboard(titled?.slice ?? view.state.selection.content()).dom.innerHTML; } finally { copying = false; }
+        const markdown = lines?.markdown ?? text(view.state), html = lines?.html ?? `<p>${escapeHtml(markdown)}</p>`;
+        if (writeTextWithMime(data, titled ? `# ${titled.words}\n\n${markdown}` : markdown, LEAFEN_WORDS_MIME, own,
+          titled ? titleHeadingHtml(html, titled.words) : html, EDITOR_CLIPBOARD_BOUNDS)) {
           event.preventDefault();
-          if (event.type === "cut" && view.editable) view.dispatch(view.state.tr.deleteSelection().scrollIntoView().setMeta("uiEvent", "cut"));
+          if (event.type === "cut" && view.editable && !(titled && removeTitleBodyChoice())) {
+            view.dispatch(view.state.tr.deleteSelection().scrollIntoView().setMeta("uiEvent", "cut"));
+          }
           return true;
         }
       }

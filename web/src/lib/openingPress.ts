@@ -42,10 +42,10 @@ export function whenPointersLetGo(run: () => void) {
  * Whether a press on a sheet's shade is the end of the press that opened the
  * sheet: a long press opens it under the finger (an inbox row's actions, a
  * block's menu), and as the finger lifts the browser sends its click to what
- * is under it by then, the shade, which would close the sheet at once (seen
- * 2026-11-14: the inbox row's sheet shown at 509 ms, gone at 730 ms with the
- * press's click on its shade). Notion's sheet stays as the finger lifts and a
- * press outside it afterwards closes it. Read by the shade's handlers: true
+ * is under it by then, the shade, which would close the sheet at once (otherwise
+ * the inbox row's sheet shown at 509 ms, gone at 730 ms with the
+ * press's click on its shade). The sheet should stay as the finger lifts and
+ * a press outside it afterwards close it. Read by the shade's handlers: true
  * while a pointer held as the sheet opened has not been followed by a new press.
  */
 export function useOpeningPress() {

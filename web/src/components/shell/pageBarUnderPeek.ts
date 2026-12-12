@@ -22,7 +22,7 @@ export function tellPageBarUnderPeek(next: boolean) {
  * marks on itself (TopBarPath): a mark on the shell alone, read by a rule
  * over each of the path's pieces, had the browser work out every style in
  * the app again as the peek opened, the page laid out anew in the press that
- * opened it (some 100 ms of a row's "열기" at CPU ×2, seen 2026-12-01).
+ * opened it (some 100 ms of a row's "열기" at CPU ×2).
  */
 export function usePageBarUnderPeek(): boolean {
   return useSyncExternalStore(subscribe, () => underPeek, () => false);

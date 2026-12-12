@@ -13,7 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/types"
 )
 
-// A page's editors in its analytics, as Notion's "편집자": who made it and
+// A page's editors in its analytics ("편집자"): who made it and
 // when, and who edited it lately, each once with their last edit. They come
 // from the page's history versions, the newest 500 of them, each by its maker
 // as the history names them; a page's maker as its record's "Created by"
@@ -26,10 +26,12 @@ type storedPageAnalyticsEditor struct {
 	UserID      string         `db:"user_id"`
 	DisplayName sql.NullString `db:"display_name"`
 	At          int64          `db:"at"`
+	// An app's own account, named as the app it is (readCanonicalActorProfiles).
+	App bool `db:"app"`
 }
 
 func (stored storedPageAnalyticsEditor) wire() pageAnalyticsEditor {
-	editor := pageAnalyticsEditor{UserID: stored.UserID, At: time.UnixMilli(stored.At).UTC().Format(time.RFC3339Nano)}
+	editor := pageAnalyticsEditor{UserID: stored.UserID, At: time.UnixMilli(stored.At).UTC().Format(time.RFC3339Nano), App: stored.App}
 	if stored.DisplayName.Valid && strings.TrimSpace(stored.DisplayName.String) != "" {
 		name := stored.DisplayName.String
 		editor.DisplayName = &name
@@ -107,19 +109,21 @@ func readPageAnalyticsEditors(app core.App, workspaceID, targetID string, page b
 		return nil, nil, err
 	}
 	names := make(map[string]sql.NullString, len(profiles))
+	apps := make(map[string]bool, len(profiles))
 	for _, profile := range profiles {
 		names[profile.UserID] = sql.NullString{String: profile.DisplayName, Valid: true}
+		apps[profile.UserID] = profile.App
 	}
 	editors := make([]pageAnalyticsEditor, 0, maxPageAnalyticsRecentEditors)
 	for _, editor := range recent {
 		if name, known := names[editor.UserID]; known && len(editors) < maxPageAnalyticsRecentEditors {
-			editor.DisplayName = name
+			editor.DisplayName, editor.App = name, apps[editor.UserID]
 			editors = append(editors, editor.wire())
 		}
 	}
 	if name, known := names[maker.UserID]; known {
 		if created, parsed := types.ParseDateTime(maker.Created); parsed == nil && !created.IsZero() {
-			creator := storedPageAnalyticsEditor{UserID: maker.UserID, DisplayName: name, At: created.Time().UnixMilli()}.wire()
+			creator := storedPageAnalyticsEditor{UserID: maker.UserID, DisplayName: name, At: created.Time().UnixMilli(), App: apps[maker.UserID]}.wire()
 			return &creator, editors, nil
 		}
 	}
@@ -127,6 +131,6 @@ func readPageAnalyticsEditors(app core.App, workspaceID, targetID string, page b
 	if !known {
 		return nil, editors, nil
 	}
-	creator := storedPageAnalyticsEditor{UserID: firsts[0].ActorID, DisplayName: name, At: firsts[0].CreatedAt}.wire()
+	creator := storedPageAnalyticsEditor{UserID: firsts[0].ActorID, DisplayName: name, At: firsts[0].CreatedAt, App: apps[firsts[0].ActorID]}.wire()
 	return &creator, editors, nil
 }

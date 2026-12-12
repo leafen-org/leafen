@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "No Notion",
     "items": [
-      "Abra app.notion.com/developers/connections (“Developer connections” nas ferramentas de programador do Notion) e inicie sessão no Notion se lhe for pedido.",
-      "Se a lista já tiver uma ligação que criou para o Leafen, abra-a em vez de criar uma nova (pode eliminar uma que já não use na “Zona de perigo” da respetiva página). Caso contrário, clique em “Nova ligação”, escreva um nome como Leafen em “Nome da ligação”, mantenha “Token da API” em “Método de autenticação”, escolha o espaço de trabalho a mover se lhe for pedido e clique em “Criar ligação”. Criar uma ligação significa aceitar os termos de programador do Notion.",
-      "Na página da ligação, abra “Acesso ao conteúdo”, clique em “Editar acesso”, escolha as páginas de topo a mover e clique em “Guardar”. As páginas abaixo delas são incluídas.",
-      "Volte a “Configuração” e assinale “Ler conteúdo” e “Ler comentários” em “Capacidades” (sem “Ler comentários”, os comentários não são importados). O Leafen só lê, por isso “Atualizar conteúdo”, “Inserir conteúdo” e “Inserir comentários” podem ficar desativadas. Em “Capacidades do utilizador”, escolha “Ler informações do utilizador, incluindo endereços de e-mail” (para que as pessoas do Notion correspondam aos membros do Leafen por e-mail e possam ser convidadas). Depois, copie o token (ntn_…) com o botão de copiar ao lado de “Token da API”."
+      "Abra app.notion.com/developers/connections (“Ligações de programador” nas ferramentas de programador do Notion) e inicie sessão no Notion se lhe for pedido.",
+      "Se a lista já tiver uma ligação que criou anteriormente para o Leafen, abra-a em vez de criar uma nova (uma que já não use pode ser eliminada na “Zona de perigo” da respetiva página). Caso contrário, clique em “Nova ligação”, introduza um nome como Leafen em “Nome da ligação”, mantenha “Token de API” em “Método de autenticação”, escolha o espaço de trabalho a mover se lhe for pedido e clique em “Criar ligação”. Criar uma ligação significa aceitar os termos de programador do Notion.",
+      "Na página da ligação, abra “Acesso ao conteúdo” e clique em “Editar acesso”. Na janela que abre, as páginas estão em grupos (os seus espaços de equipa, páginas partilhadas consigo, as suas páginas privadas): abra cada grupo, marque as páginas de topo a mover e clique em “Guardar”. As páginas abaixo delas são incluídas.",
+      "De volta a “Configuração”, marque “Ler conteúdo” e “Ler comentários” em “Capacidades” (sem “Ler comentários”, não virão comentários). O Leafen só lê, por isso “Atualizar conteúdo”, “Inserir conteúdo” e “Inserir comentários” podem ficar desativados. Em “Capacidades do utilizador”, escolha “Ler informações do utilizador, incluindo endereços de e-mail” (para que as pessoas do Notion correspondam aos membros do Leafen por e-mail e possam ser convidadas). Depois, copie o token (ntn_…) com o botão de copiar ao lado de “Token de API”."
     ],
     "token": "Depois, coloque o token no campo “Token de API do Notion” abaixo."
   },
@@ -96,7 +96,7 @@
     "back": "Voltar",
     "next": "Continuar",
     "needCredentialHint": "Introduza um token do Notion ou selecione uma ligação guardada para continuar.",
-    "serverRunningHint": "Pode fechar esta janela. A importação continua e aparecerá em Concluídos.",
+    "serverRunningHint": "Pode fechar esta janela. A importação continua e a sua caixa de entrada recebe uma notificação quando terminar ou parar.",
     "serverRunnerStatus": "O Leafen está a processar esta importação no servidor. Fechar ou recarregar este separador não a interrompe.",
     "chooseRoots": "Escolher o que mover"
   },
@@ -172,6 +172,10 @@
     "viewSummary_one": "{{count}} vista da base de dados do Notion não foi totalmente importada.",
     "viewSummary_many": "{{count}} vistas da base de dados do Notion não foram totalmente importadas.",
     "viewSummary_other": "{{count}} vistas da base de dados do Notion não foram totalmente importadas.",
+    "viewDatabasesSummary_one": "Não foi possível importar totalmente as visualizações de {{count}} base de dados do Notion.",
+    "viewDatabasesSummary_many": "Não foi possível importar totalmente as visualizações de {{count}} bases de dados do Notion.",
+    "viewDatabasesSummary_other": "Não foi possível importar totalmente as visualizações de {{count}} bases de dados do Notion.",
+    "viewMixedSummary": "Não foi possível importar totalmente algumas visualizações de bases de dados do Notion.",
     "hint": "Compare estas páginas com os originais do Notion antes de eliminar o que quer que seja no Notion.",
     "toolSummary_one": "{{count}} bloco não foi totalmente importado.",
     "toolSummary_many": "{{count}} blocos não foram totalmente importados.",
@@ -182,6 +186,10 @@
     "toolViewSummary_one": "{{count}} vista da base de dados não foi totalmente importada.",
     "toolViewSummary_many": "{{count}} vistas da base de dados não foram totalmente importadas.",
     "toolViewSummary_other": "{{count}} vistas da base de dados não foram totalmente importadas.",
+    "toolViewDatabasesSummary_one": "Não foi possível importar totalmente as visualizações de {{count}} base de dados.",
+    "toolViewDatabasesSummary_many": "Não foi possível importar totalmente as visualizações de {{count}} bases de dados.",
+    "toolViewDatabasesSummary_other": "Não foi possível importar totalmente as visualizações de {{count}} bases de dados.",
+    "toolViewMixedSummary": "Não foi possível importar totalmente algumas visualizações de bases de dados.",
     "toolInReport": "O relatório de importação lista as páginas. Antes de eliminar o que quer que seja em {{name}}, compare-as com o original.",
     "toolHint": "Compare estas páginas com os originais de {{name}} antes de eliminar o que quer que seja em {{name}}.",
     "untitledPage": "Página sem título",
@@ -364,6 +372,8 @@
       "templateUnnamed": "Modelo",
       "why": {
         "unsupported_block_type": "um tipo de bloco que o Leafen não tem, deixado de fora",
+        "block_not_given": "um bloco cujo conteúdo o Notion não disponibiliza às ligações, deixado de fora",
+        "block_not_given_remake": "deixado de fora, porque o Notion não disponibiliza o seu conteúdo às ligações; recrie-o com o bloco do próprio Leafen desse tipo",
         "block_content_invalid": "não pôde ser lido nem guardado, deixado de fora",
         "block_setting_omitted": "veio sem uma definição como o ícone ou a cor",
         "title_shortened": "o título era demasiado longo, por isso o fim foi cortado",
@@ -454,6 +464,9 @@
     "moveTitle": "Importar um ficheiro Leafen",
     "moveRefused": "Não foi possível ler o ficheiro Leafen. Exporte-o outra vez do Leafen e tente novamente.",
     "moveRefusedWhy": "Não foi possível ler o ficheiro Leafen — {{detail}}. Exporte-o outra vez do Leafen e tente novamente.",
+    "notLeafenFile": "Este ZIP não é um ficheiro do Leafen. Se foi exportado por outra aplicação, coloque-o em “{{box}}”, acima, em Importar.",
+    "fileDamaged": "O ficheiro do Leafen está danificado ou foi comprimido novamente por outro programa, por isso não foi possível lê-lo. Escolha o ficheiro tal como o Leafen o exportou ou exporte-o novamente a partir do Leafen.",
+    "fileStopped": "O Leafen parou enquanto importava este ficheiro. Tente novamente.",
     "moveEarlierFailed": "Não foi possível carregar o que foi importado antes de ficheiros Leafen",
     "newWorkspace": "Criar novo espaço de trabalho",
     "sourceName": "Ficheiro Leafen",
@@ -514,6 +527,9 @@
   },
   "tabs": {
     "browse": "Descobrir",
+    "running_one": "{{count}} em curso",
+    "running_many": "{{count}} em curso",
+    "running_other": "{{count}} em curso",
     "completed": "Concluído"
   },
   "browse": {
@@ -586,6 +602,7 @@
     "loading": "A carregar importações…",
     "loadFailed": "Não foi possível carregar as importações",
     "empty": "Ainda não há importações concluídas",
+    "runningTitle": "Em curso",
     "open": "Abrir",
     "report": "Relatório",
     "status": {
@@ -602,6 +619,7 @@
     "migration": "Importação do Notion",
     "rerun": "Reimportar alterações",
     "rerunTakes": "Cerca de {{time}} — lê o Notion novamente desde o início e altera apenas o que mudou; o que não mudou mantém a hora de edição e quem editou.",
+    "rerunTakesUnderMinute": "Demora menos de um minuto — lê o Notion novamente desde o início e altera apenas o que mudou; o que não mudou mantém a hora de edição e o editor.",
     "rootsMore_one": "e mais {{count}}",
     "rootsMore_many": "e mais {{count}}",
     "rootsMore_other": "e mais {{count}}",
@@ -766,7 +784,7 @@
     "phaseChangesLater": "Está aqui tudo até à última transferência concluída ({{time}}); quando a leitura terminar, só muda o que mudou no Notion.",
     "tally": "{{made}} criados · {{changed}} alterados · {{kept}} mantidos como estavam",
     "openReport": "Abrir o relatório de importação",
-    "closeAnytime": "Pode fechar esta janela. A importação continua e aparece em Concluído.",
+    "closeAnytime": "Pode fechar esta janela. A importação continua e a caixa de entrada avisa quando terminar ou parar.",
     "stopped": "A importação parou.",
     "stoppedAt": "Parou durante {{stage}}.",
     "openStopped": "Abrir onde parou",
@@ -795,6 +813,9 @@
     "draftFailed": "Não foi possível preparar a importação. Tente novamente.",
     "done": "Importação concluída",
     "moved": "Páginas movidas {{pages}} · bases de dados {{databases}} · linhas {{rows}}",
+    "movedPlanned": "O plano tinha páginas {{pages}} · bases de dados {{databases}} · linhas {{rows}}.",
+    "movedFewer": "O que é menos do que o plano é o que o Notion não deu à execução: itens eliminados ou movidos no Notion desde a análise, ou uma origem não partilhada com esta ligação.",
+    "movedMore": "O que é mais do que o plano é o que a execução encontrou além da análise: lê o corpo das linhas, onde encontrou páginas e bases de dados que a análise não viu, ou que foram criadas no Notion desde a análise.",
     "commentsUnavailable": "O Notion não forneceu os comentários, por isso não foram movidos.",
     "commentsUnreadable_one": "O Notion não forneceu os comentários de {{count}} página ou bloco, por isso não foram movidos.",
     "commentsUnreadable_many": "O Notion não forneceu os comentários de {{count}} páginas ou blocos, por isso não foram movidos.",
@@ -853,7 +874,7 @@
   "window": {
     "title": "Mover do Notion",
     "lead": "Mova as suas páginas e bases de dados do Notion para o Leafen",
-    "leadInto": "Mova as suas páginas e bases de dados do Notion para o espaço de trabalho {{workspace}}"
+    "leadInto": "Mover as suas páginas e bases de dados do Notion para {{workspace}}"
   },
   "plan": {
     "show": "Ver plano",
@@ -924,6 +945,9 @@
     "stagingName": "A mover de {{name}}",
     "bundleRefused": "Não foi possível importar o pacote. Tente criá-lo novamente na aplicação.",
     "bundleRefusedWhy": "Não foi possível importar o pacote — {{detail}}. Corrija-o na aplicação e crie-o novamente.",
+    "bundleUnreadable": "Não foi possível ler o ficheiro de pacote criado pela aplicação. Experimente criá-lo novamente na aplicação.",
+    "bundleNotFitting": "O Leafen não consegue importar algumas partes do pacote criado pela aplicação. Crie-o novamente na aplicação e, se isso não ajudar, contacte quem criou a aplicação.",
+    "bundleStopped": "O Leafen parou ao importar o pacote. Tente novamente.",
     "chooseRoot": "Selecione a página de topo a mover",
     "again": "A importar novamente a partir do novo pacote",
     "againLead": "Volta a executar o último plano: o que é novo entra, o que mudou em {{name}} é atualizado e o que alterou neste espaço de trabalho fica como está.",
@@ -994,6 +1018,9 @@
       "page_one": "{{count}} página — largura total · texto pequeno · tipo de letra",
       "page_many": "{{count}} páginas — largura total · texto pequeno · tipo de letra",
       "page_other": "{{count}} páginas — largura total · texto pequeno · tipo de letra",
+      "database_page_one": "{{count}} base de dados de página inteira — largura total · texto pequeno · tipo de letra",
+      "database_page_many": "{{count}} bases de dados de página inteira — largura total · texto pequeno · tipo de letra",
+      "database_page_other": "{{count}} bases de dados de página inteira — largura total · texto pequeno · tipo de letra",
       "rows_one": "{{count}} linha de base de dados — largura total · texto pequeno · tipo de letra",
       "rows_many": "{{count}} linhas de base de dados — largura total · texto pequeno · tipo de letra",
       "rows_other": "{{count}} linhas de base de dados — largura total · texto pequeno · tipo de letra",
@@ -1018,6 +1045,9 @@
       "calculations_one": "{{count}} vista de tabela ou linha temporal — cálculos de rodapé",
       "calculations_many": "{{count}} vistas de tabela e linha temporal — cálculos de rodapé",
       "calculations_other": "{{count}} vistas de tabela e linha temporal — cálculos de rodapé",
+      "wrap+calculations_one": "{{count}} vista de tabela — quebra de linha e cálculos de rodapé",
+      "wrap+calculations_many": "{{count}} vistas de tabela — quebra de linha e cálculos de rodapé",
+      "wrap+calculations_other": "{{count}} vistas de tabela — quebra de linha e cálculos de rodapé",
       "form_one": "{{count}} formulário — perguntas · quem pode responder",
       "form_many": "{{count}} formulários — perguntas · quem pode responder",
       "form_other": "{{count}} formulários — perguntas · quem pode responder",

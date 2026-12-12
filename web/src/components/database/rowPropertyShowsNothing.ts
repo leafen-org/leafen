@@ -1,6 +1,6 @@
 import type { DbProperty, Page } from "@/lib/types";
 import { untitledPageDisplayTitle } from "../../lib/pageTitle";
-import { evaluateFormula, evaluateRollupCheckboxes, evaluateRollupWithComputedDisplay, formulaDisplay, type FormulaBounds } from "./formula";
+import { evaluateFormulaRun, evaluateRollupCheckboxes, evaluateRollupWithComputedDisplay, formulaDisplay, type FormulaBounds } from "./formula";
 import { rolledUpPageIds, rollupMayShowCheckboxes, rollupOptionValues, unreadableRelationIds, valueAsIds } from "./rollup";
 import { rollupShownText } from "./rollupDateDisplay";
 import { rollupShownFunction } from "./rollupPolicy";
@@ -17,13 +17,12 @@ export type ComputedValueContext = {
 };
 
 /**
- * Whether a page's property shows nothing, as its "비어있을 때 숨기기" reads
- * it (Notion's, measured 2026-11-30 in two tabs): a value holding nothing; a
- * checkbox, or a formula giving one, left unticked; a formula or rollup
- * showing nothing — empty text, no pages — where its 0 is something. A
- * formula or rollup is worked out as its value is drawn (PropValue), from
- * `context`; without it, or before its related database is known, it shows
- * something.
+ * Whether a page's property shows nothing, as its "비어있을 때 숨기기" reads it: a
+ * value holding nothing; a checkbox, or a formula giving one, left unticked;
+ * a formula or rollup showing nothing — empty text, no pages — where its 0
+ * is something. A formula or rollup is worked out as its value is drawn
+ * (PropValue), from `context`; without it, or before its related database is
+ * known, it shows something.
  */
 export function rowPropertyShowsNothing(row: Page, prop: DbProperty, context?: ComputedValueContext): boolean {
   if (prop.type === "checkbox") return !valueAsRead(row, prop);
@@ -41,8 +40,10 @@ function formulaShowsNothing(row: Page, prop: DbProperty, context: ComputedValue
   const props = (context.propsByDatabaseId[prop.databaseId] ?? []) as DbProperty[];
   const pagesById = context.pagesById as Record<string, Page>;
   const propsByDb = context.propsByDatabaseId as Record<string, DbProperty[]>;
-  const display = formulaDisplay(row, prop, context.bounds, untitledPageDisplayTitle("page"),
-    () => evaluateFormula({ row, prop, props, pagesById, propsByDb, bounds: context.bounds }));
+  const ran = evaluateFormulaRun({ row, prop, props, pagesById, propsByDb, bounds: context.bounds });
+  // One reading itself shows its "오류" (FormulaErrorValue).
+  if (ran.run?.key === "cycle") return false;
+  const display = formulaDisplay(row, prop, context.bounds, untitledPageDisplayTitle("page"), () => ran.value);
   if (display.checked !== undefined) return !display.checked;
   return !display.checks?.length && !display.people?.length && !display.pages?.length && display.number === undefined && !display.text;
 }

@@ -12,7 +12,7 @@ function openLink(href: string, newTab: boolean) {
   else pushRoute(href);
 }
 
-/** A form among favorites, as Notion's sidebar lists it (seen 2026-11-05): its name, or "제목 없음", which opens its page. */
+/** A form among favorites: its name, or "제목 없음", which opens its page. */
 export function SidebarFavoriteFormRow({ favorite }: { favorite: FormFavorite }) {
   const { t } = useTranslation("formView");
   const href = formHref(favorite.token);
@@ -30,7 +30,7 @@ export function SidebarFavoriteFormRow({ favorite }: { favorite: FormFavorite })
   );
 }
 
-/** "내 작업" among favorites, as Notion's sidebar lists it (seen 2026-11-05). */
+/** "내 작업" among favorites. */
 export function SidebarFavoriteMyTasksRow() {
   const { t } = useTranslation("myTasks");
   return (

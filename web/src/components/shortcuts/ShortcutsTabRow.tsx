@@ -11,15 +11,14 @@ import styles from "./KeyboardShortcutsDialog.module.css";
 
 type Widths = Record<ShortcutsHelpSectionId, number>;
 
-// Notion's count of shown tabs, read from its shortcuts window and measured
-// 2026-11-21 (Chrome, ko, 800 to 1440 wide):
+// The count of shown tabs:
 // the row has 0.325 of the window's width, and each tab is
 // reckoned by its English name in 14px medium sans-serif plus 16, at most
 // 100 — whatever the screen's language, so ko, en and ar show as many. Tabs
 // go in while they fit, each needing 100 more while the search is open; when
 // all would fit the last still goes into "더 보기…". A window resized while
-// open reckons with 0.325 of the dialog's width instead (Notion's own
-// resize step: 1440 shows three until it is opened again).
+// open reckons with 0.325 of the dialog's width instead (1440 shows three
+// until it is opened again).
 const ROW_SHARE = 0.325, OPEN_SEARCH = 100, MOST = 100;
 
 function reckon(): Widths {
@@ -46,9 +45,7 @@ function shownOf(order: readonly ShortcutsHelpSectionId[], room: number, searchi
 // The lit tab moves into the last shown place, the tabs after it one along —
 // with no place shown it stays in the menu, whose button then carries its
 // name; the row goes back to its list's order once the lit tab shows there.
-// As Notion's, a moved order outlives a new search until then (seen
-// 2026-11-21 at 1440 and 800: "@" then its ✕ kept the row at "명령어 ⌄" over
-// the whole list until the list was scrolled).
+// A moved order outlives a new search until then.
 function settle(order: ShortcutsHelpSectionId[] | null, active: ShortcutsHelpSectionId, room: number, searching: boolean, widths: Widths,
   list: readonly ShortcutsHelpSectionId[]) {
   for (let step = 0; step < ALL.length; step++) {
@@ -64,18 +61,14 @@ function settle(order: ShortcutsHelpSectionId[] | null, active: ShortcutsHelpSec
 }
 
 /**
- * The window's tabs, Notion's: as many as its count gives before "더 보기…",
- * whose menu holds the rest; the section in view is the lit one. Notion's
- * list glides to a pressed tab's section and its row takes each section the
- * list passes in turn, so a tab chosen from the menu stands in the last
- * place and the tab there goes into the menu (seen 2026-11-21: at 1440
- * "슬래시 명령어" stood where "명령어" was; at 800 it stood where "편집 및
- * 이동" was, the menu then "명령어", "Markdown", "편집 및 이동"). This list
- * jumps, so the row walks the sections between. While the search has words
+ * The window's tabs: as many as its count gives before "더 보기…",
+ * whose menu holds the rest; the section in view is the lit one. A tab
+ * chosen from the menu stands in the last place and the tab there goes into
+ * the menu: the list jumps to its section and the row walks the sections
+ * between, taking each in turn.
+ * While the search has words
  * the row holds only the sections with found rows, in the list's order, and
- * counts them as always (seen 2026-11-21 at 1440 and 800: "bold" leaves
- * "생성 및 스타일 지정" with "Markdown" in the menu, "dark" neither tabs nor
- * "더 보기…"); a lit section left in the menu names the menu's button, with
+ * counts them as always; a lit section left in the menu names the menu's button, with
  * a chevron ("@": "명령어 ⌄" alone).
  */
 export function ShortcutsTabRow({ active, list = ALL, searching, firstTabRef, keyOpened, onFirstLeft, onPick }: {
@@ -118,9 +111,7 @@ export function ShortcutsTabRow({ active, list = ALL, searching, firstTabRef, ke
 
   // Before the paint, so a chosen tab shows in its place on the press's frame.
   // A lit section the list no longer holds (new words that left the list at
-  // its top) walks from the list's first section, as Notion's list glides
-  // from there (seen 2026-11-21 at 800: "page", then "슬래시 명령어" from the
-  // menu leaves "명령어", "생성 및 스타일 지정" in it).
+  // its top) walks from the list's first section.
   useLayoutEffect(() => {
     const from = base.indexOf(passed.current), to = base.indexOf(active);
     passed.current = active;

@@ -10,27 +10,29 @@
   background-repeat: no-repeat;
   background-size: cover;
   /* Across, the picture keeps its middle and a narrow window cuts both sides
-     alike, as Notion's cover (object-position: center <its place>%); only its
+     alike (object-position: center <its place>%); only its
      height place moves (PageCover's backgroundPositionY). */
   background-position-x: center;
 }
-/* In a peek 20vh up to 280px, side or center, as Notion's (seen 2026-11-03, 2026-11-05). */
+/* In a peek 20vh up to 280px, side or center. */
 .cover[data-compact="true"] {
   height: calc(var(--page-window-height, 100vh) * 0.2);
   min-height: 0;
   max-height: 280px;
 }
 /* A database's own page — a full-page database, an inline one opened alone,
-   a wiki — takes 20% of the window, as Notion's (seen 2026-11-11 at 1191×679:
-   135.8px over a full-page database and a wiki alike). */
+   a wiki — takes 20% of the window: of the browser's whole window, its bars
+   drawn in (lvh — the build reads vh as the window's dvh), which is the
+   window on a desktop and more than what shows on a tablet's browser. */
 .cover[data-database="true"] {
-  height: calc(var(--page-window-height, 100vh) * 0.2);
+  height: calc(var(--page-window-height, 100lvh) * 0.2);
   min-height: 0;
 }
-/* A touch screen's page cover is 200px, as Notion's phone's and iPad's
-   (seen 2026-11-10, iPhone Safari 402pt; 2026-11-13, iPad Safari at 834 and
-   1210: 44..244, its icon from 202 and "댓글 추가" at 304). */
-:global([data-touch="true"]) .cover:not([data-compact="true"]) {
+/* A touch screen's page cover is 200px. A database's own page on a touch
+   screen wider than a phone's keeps the share of the window it takes on a
+   desktop; a phone's is 200px too. */
+:global([data-touch="true"]) .cover:not([data-compact="true"]):not([data-database="true"]),
+:global([data-phone="true"]) .cover[data-database="true"] {
   height: 200px;
   min-height: 0;
 }
@@ -69,9 +71,7 @@
   opacity: 1;
   pointer-events: auto;
 }
-/* A touch screen's cover shows "변경하기" alone once tapped, as Notion's
-   iPad (seen 2026-11-13 in iPad Safari at 834: 14 in from the cover's top
-   and end, no "위치 변경" or download; the tap focuses the cover). */
+/* A touch screen's cover shows "변경하기" alone once tapped. */
 :global([data-touch="true"]) .actions > :is(.actionDivider, button:not(:first-child)) {
   display: none;
 }
@@ -133,11 +133,7 @@
   height: calc(28px + 2 * var(--tab-line-drop, 6px));
   margin-bottom: 0;
 }
-/* A source's tab, as an image's window's (BlockEmptyPopover's .tab) — Notion draws both alike (measured
-   2026-11-15 at 1440 dark, the cover picker's: its graTexAccPri, one #8e8b86 for both themes, on a tab not
-   chosen; under the pointer or the keyboard's focus the hover wash fading in over 0.1s and rounded 6, the
-   words keeping their grey, the keyboard's ring round it too; the chosen tab's words in the text color and its
-   2px line 8px in from its sides on the head's bottom line). Its words and Unsplash's mark sit in the middle
+/* A source's tab, as an image's window's (BlockEmptyPopover's .tab), both drawn alike. Its words and Unsplash's mark sit in the middle
    of its 28px, the mark 4px before the words (the words 5.6px under the tab's top, the 12px mark 8px in). */
 .coverTab {
   position: relative;
@@ -343,7 +339,7 @@
   align-items: center;
   height: 40px;
   padding: 0 8px;
-  /* Notion's line under the tabs, its borSecTra (both themes, 2026-11-15), drawn inside the 40px so the tabs
+  /* The line under the tabs, a faint border in both themes, drawn inside the 40px so the tabs
      stand 6px under its top and the chosen one's line lies on it. */
   box-shadow: inset 0 -1px 0 var(--border-subtle);
 }
@@ -352,8 +348,7 @@
 .removeButton { flex: 0 0 auto; padding: 6px 8px; color: var(--icon-secondary); font-size: 14px; }
 .removeButton:hover, .removeButton:focus-visible { background: var(--bg-hover); color: var(--text-default); outline: none; border-radius: 4px; }
 .panel { overflow-y: auto; max-height: min(445px, calc(100dvh - 100px)); padding: 12px; }
-/* The gallery lists its groups as Notion's (seen 2026-11-17 in Chrome at
-   1440 dark and in iPad Safari at 834, the touch card alike): from the
+/* The gallery lists its groups: from the
    panel's top, each group a box 4 round its name and covers, 8 under the
    last; the name 12px in the grey accent on a 20px line, 6 under the box's
    top, 16 in (its row 8 in, its words 8 more) and 9 over the covers; the
@@ -361,7 +356,7 @@
 .panel:has(> .gallery) { padding: 0 0 8px; }
 .galleryGroup { display: flex; flex-direction: column; gap: 1px; padding: 4px; }
 .galleryGroup h3 { margin: 6px 0 8px; padding-inline: 12px; font-size: 12px; line-height: 20px; font-weight: 400; color: var(--text-gray-accent); }
-/* "파일 업로드" is Notion's outlined button with no ground of its own, the menu's showing through (seen 2026-11-24). */
+/* "파일 업로드" is an outlined button with no ground of its own, the menu's showing through. */
 .uploadPane > button { width: 100%; background: transparent; border: 1px solid var(--button-outline); color: var(--text-default); }
 .uploadPane > p { text-align: center; margin-top: 12px; }
 .linkPane > button { width: min(300px, 100%); justify-self: center; background: var(--accent-blue); color: var(--accent-blue-text); }
@@ -398,7 +393,7 @@
 
 .unsplashPhoto button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--accent-blue); }
 
-/* An image's Unsplash on a phone's sheet, as Notion's (measured 2026-11-15 on a Galaxy A90 at 411, light): the
+/* An image's Unsplash on a phone's sheet: the
    search is the sheet's white row (BlockEmptyPhoneSheet's row and field: 45px, its 16px words 16px in); under it
    the photos three to a row in 12px and 14px of room, each a third with 3px round it, 64px high and rounded 4,
    its "저자:" line 14px on 20px, 2px under it and 4px over the next row; the photos' room starts on the search
@@ -414,8 +409,7 @@
 /* In a touch screen's card (TouchPickerCard) the panel takes the card's height under its tabs. */
 .menu[data-touch-card="true"] .panel { max-height: none; }
 
-/* A phone's card lists each gallery group as Notion's iPhone (seen 2026-11-17
-   in Safari at 402, dark and light): from 28 under the band before, the
+/* A phone's card lists each gallery group: from 28 under the band before, the
    group's name 12px in the grey accent on a 20px line, 20 in and 8 over its
    band; its covers on the card's white between lines of the faint border, 15
    over and under them and 17 in, four a row 6 apart (each 87.5 × 64 at 402,
@@ -434,8 +428,7 @@
   box-shadow: 0 -1px 0 var(--border-subtle), 0 1px 0 var(--border-subtle);
 }
 
-/* A phone's card's "업로드" and "링크" tabs are the phone sheets' flat rows,
-   as Notion's iPhone (seen 2026-11-29 in Safari at 402, light): from 28 under
+/* A phone's card's "업로드" and "링크" tabs are the phone sheets' flat rows: from 28 under
    the tab row, the outlined "파일 업로드" across the screen, 32 high, 6 round,
    14px/500, its hint 8 under it; the link's field a white 45px row between
    lines of the faint border, its 16px words 16 in, the blue "제출" a row the

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
-	"strconv"
 	"strings"
 	"time"
 
@@ -15,10 +14,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The Identity item's "사용자 관리", as Notion's managed users (its help, read
-// 2026-10-02): the people whose email is on one of the organization's
-// verified domains, each with the workspaces they belong to — marked when
-// outside the organization — when they were last active and whether they
+// The managed users: the people whose email is on a verified domain of an
+// SSO connection (managed_authority.go), each with the workspaces they belong
+// to — marked when outside the organization that takes their connection's
+// people — when they were last active and whether they
 // use 2-step verification, to search by name, email or ID and filter by
 // workspace and 2-step method, and to log out one by one or all at once.
 // The people come by name a window at a time: the list's answer carries the
@@ -28,10 +27,10 @@ import (
 // organization_user_suspensions.go.
 
 const (
-	organizationManagedUsersPath       = "/organizations/{organizationId}/managed-users"
-	organizationManagedUserPath        = "/organizations/{organizationId}/managed-users/{userId}"
-	organizationManagedUserLogoutPath  = "/organizations/{organizationId}/managed-users/{userId}/logout"
-	organizationManagedUsersLogoutPath = "/organizations/{organizationId}/managed-users/logout"
+	organizationManagedUsersPath       = "/admin/sso/managed-users"
+	organizationManagedUserPath        = "/admin/sso/managed-users/{userId}"
+	organizationManagedUserLogoutPath  = "/admin/sso/managed-users/{userId}/logout"
+	organizationManagedUsersLogoutPath = "/admin/sso/managed-users/logout"
 	organizationManagedUsersPerWindow  = 200
 	organizationManagedUserTwoStepTOTP = "totp"
 	organizationManagedUserTwoStepNone = "none"
@@ -40,7 +39,8 @@ const (
 type organizationManagedUserWorkspace struct {
 	ID   string `json:"id" db:"id"`
 	Name string `json:"name" db:"name"`
-	// The workspace is another organization's.
+	// The workspace is another organization's than the one that takes the
+	// person's connection's people.
 	External bool `json:"external" db:"external"`
 	// The name as the filter's choices are ordered, for their cursor.
 	SortName string `json:"-" db:"sort_name"`
@@ -54,10 +54,13 @@ type organizationManagedUser struct {
 	// Milliseconds; 0 when the person has never signed in.
 	LastActiveAt int64 `json:"lastActiveAt"`
 	TwoStep      bool  `json:"twoStep"`
-	// The organization suspended the person.
+	// A connection suspended the person — theirs, another, or one taken away.
 	Suspended bool `json:"suspended"`
 	// Milliseconds; when their scheduled deletion happens, or 0.
 	DeletionDueAt int64 `json:"deletionDueAt"`
+	// Suspended or to be deleted by no connection the reader holds: the
+	// server's administrators lift it.
+	HeldElsewhere bool `json:"heldElsewhere"`
 }
 
 // organizationManagedUsersWindow is a window of the people, by name.
@@ -115,6 +118,7 @@ type storedOrganizationManagedUser struct {
 	TwoStep      int    `db:"two_step"`
 	Suspended    int    `db:"suspended"`
 	DeletionDue  int64  `db:"deletion_due_at"`
+	Elsewhere    int    `db:"held_elsewhere"`
 }
 
 type organizationManagedUserFilter struct {
@@ -126,35 +130,24 @@ type organizationManagedUserFilter struct {
 	After managedUsersCursor
 }
 
-// organizationManagedUserSQL is true of a person on one of the organization's
-// verified domains.
-var organizationManagedUserSQL = `EXISTS (SELECT 1 FROM {{leafen_organization_domains}} [[domain]]
-		WHERE [[domain]].[[organization_id]] = {:organizationId} AND [[domain]].[[status]] = 'verified'
-			AND [[domain]].[[domain]] IN (` + leafen.ManagedAccountDomainSQL("[[user]].[[id]]") + `))`
-
-// organizationSuspendedUserSQL is true of a person the organization suspended,
-// whom it may still see and unsuspend after their email leaves its domains.
-const organizationSuspendedUserSQL = `EXISTS (SELECT 1 FROM {{leafen_organization_user_suspensions}} [[suspension]]
-		WHERE [[suspension]].[[organization_id]] = {:organizationId} AND [[suspension]].[[user_id]] = [[user]].[[id]])`
-
 const organizationTwoStepSQL = `EXISTS (SELECT 1 FROM {{leafen_auth_mfa_factors}} [[factor]]
 		WHERE [[factor]].[[owner_id]] = [[user]].[[id]] AND [[factor]].[[verified_at]] > 0)`
 
-const organizationManagedUserColumns = `[[user]].[[id]], [[user]].[[name]], [[user]].[[email]],
+var organizationManagedUserColumns = `[[user]].[[id]], [[user]].[[name]], [[user]].[[email]],
 		COALESCE((SELECT MAX([[session]].[[updated_at]]) FROM {{leafen_auth_sessions}} [[session]]
 			WHERE [[session]].[[owner_id]] = [[user]].[[id]]), 0) AS [[last_active_at]],
 		` + organizationTwoStepSQL + ` AS [[two_step]],
-		` + organizationSuspendedUserSQL + ` AS [[suspended]],
-		COALESCE((SELECT [[scheduled]].[[deletion_due_at]] FROM {{leafen_organization_user_suspensions}} [[scheduled]]
-			WHERE [[scheduled]].[[organization_id]] = {:organizationId} AND [[scheduled]].[[user_id]] = [[user]].[[id]]), 0)
-			AS [[deletion_due_at]]`
+		` + suspendedAnywhereSQL + ` AS [[suspended]],
+		` + heldElsewhereSQL + ` AS [[held_elsewhere]],
+		COALESCE((SELECT MAX([[scheduled]].[[deletion_due_at]]) FROM {{leafen_managed_user_suspensions}} [[scheduled]]
+			WHERE [[scheduled]].[[user_id]] = [[user]].[[id]]), 0) AS [[deletion_due_at]]`
 
-// organizationManagedUsersSQL selects the people on the organization's
-// verified domains whose name, email or ID holds the query.
+// organizationManagedUsersSQL selects the people on the verified domains of
+// the connections in scope whose name, email or ID holds the query.
 var organizationManagedUsersSQL = `
 	SELECT ` + organizationManagedUserColumns + `
 	FROM {{users}} [[user]]
-	WHERE ` + organizationManagedUserSQL + `
+	WHERE ` + managedPersonSQL + `
 		AND ({:query} = '' OR instr(lower([[user]].[[name]]), {:query}) > 0
 			OR EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[address]] WHERE [[address]].[[user_id]] = [[user]].[[id]] AND instr([[address]].[[email]], {:query}) > 0) OR [[user]].[[id]] = {:id})`
 
@@ -177,23 +170,6 @@ func registerOrganizationManagedUserRoutes(event *core.ServeEvent, rooms leafen.
 	event.Router.POST(leafen.APIRoot+organizationManagedUsersPath+"/password-reset", resetOrganizationManagedUserPasswords)
 }
 
-// authorizeManagedUsers holds the managed users to the organization's
-// security admins.
-func authorizeManagedUsers(event *core.RequestEvent) (leafen.OrganizationAuthorization, bool) {
-	user, ok := leafen.AuthenticatedUser(event)
-	if !ok {
-		_ = leafen.APIError(event, http.StatusUnauthorized, leafen.ErrorCodeUnauthorized, "Login required.")
-		return leafen.OrganizationAuthorization{}, false
-	}
-	organizationID := strings.TrimSpace(event.Request.PathValue("organizationId"))
-	authorization, err := leafen.AuthorizeOrganization(event.App, user.Id, organizationID, leafen.PermissionOrganizationIdentityAdmin)
-	if err != nil {
-		_ = managedUsersError(event, err, "authorize")
-		return leafen.OrganizationAuthorization{}, false
-	}
-	return authorization, true
-}
-
 func listOrganizationManagedUsers(event *core.RequestEvent) error {
 	authorization, ok := authorizeManagedUsers(event)
 	if !ok {
@@ -214,7 +190,7 @@ func listOrganizationManagedUsers(event *core.RequestEvent) error {
 		return leafen.APIError(event, http.StatusBadRequest, leafen.ErrorCodeInvalidInput, "Give the nextCursor of the last list, or none to start.")
 	}
 	filter.After = after
-	users, next, err := queryOrganizationManagedUsers(event.App, authorization.OrganizationID, filter, organizationManagedUsersPerWindow)
+	users, next, err := queryOrganizationManagedUsers(event.App, authorization.Scope, filter, organizationManagedUsersPerWindow)
 	if err != nil {
 		return managedUsersError(event, err, "list")
 	}
@@ -222,7 +198,7 @@ func listOrganizationManagedUsers(event *core.RequestEvent) error {
 	if after.ID != "" {
 		return event.JSON(http.StatusOK, window)
 	}
-	choices, err := loadOrganizationManagedUserWorkspaceChoices(event.App, authorization.OrganizationID, "", "")
+	choices, err := loadOrganizationManagedUserWorkspaceChoices(event.App, authorization.Scope, "", "")
 	if err != nil {
 		return managedUsersError(event, err, "list-workspace-choices")
 	}
@@ -231,20 +207,20 @@ func listOrganizationManagedUsers(event *core.RequestEvent) error {
 	})
 }
 
-// queryOrganizationManagedUsers is a window of the organization's managed
-// users and those it suspended, by name from the filter's cursor on, with
+// queryOrganizationManagedUsers is a window of the managed users of the
+// connections in scope and those they suspended, by name from the filter's cursor on, with
 // their workspaces, as far as the filter goes, and where the next window
 // starts ("" at the last); a filter's user is the one an action was just
 // authorized on, read as it is.
 func queryOrganizationManagedUsers(
-	app core.App, organizationID string, filter organizationManagedUserFilter, limit int,
+	app core.App, scope string, filter organizationManagedUserFilter, limit int,
 ) ([]organizationManagedUser, string, error) {
 	query := strings.ToLower(filter.Query)
 	rows := []storedOrganizationManagedUser{}
 	if err := app.DB().NewQuery(`
 		SELECT ` + organizationManagedUserColumns + `, lower([[user]].[[name]]) AS [[sort_name]]
 		FROM {{users}} [[user]]
-		WHERE (({:userId} = '' AND (` + organizationManagedUserSQL + ` OR ` + organizationSuspendedUserSQL + `))
+		WHERE (({:userId} = '' AND (` + managedPersonSQL + ` OR ` + suspendedPersonSQL + `))
 				OR [[user]].[[id]] = {:userId})
 			AND ({:query} = '' OR instr(lower([[user]].[[name]]), {:query}) > 0
 				OR EXISTS (SELECT 1 FROM {{leafen_account_emails}} [[address]] WHERE [[address]].[[user_id]] = [[user]].[[id]] AND instr([[address]].[[email]], {:query}) > 0) OR [[user]].[[id]] = {:id})
@@ -258,7 +234,7 @@ func queryOrganizationManagedUsers(
 				OR (lower([[user]].[[name]]) = {:afterName} AND [[user]].[[id]] > {:afterId}))
 		ORDER BY lower([[user]].[[name]]), [[user]].[[id]] LIMIT {:limit}
 	`).Bind(dbx.Params{
-		"organizationId": organizationID, "userId": filter.UserID, "query": query, "id": filter.Query,
+		"ssoScope": scope, "userId": filter.UserID, "query": query, "id": filter.Query,
 		"workspaceId": filter.WorkspaceID, "twoStep": filter.TwoStep,
 		"afterName": filter.After.Name, "afterId": filter.After.ID, "limit": limit + 1,
 	}).All(&rows); err != nil {
@@ -272,23 +248,29 @@ func queryOrganizationManagedUsers(
 	users := make([]organizationManagedUser, 0, len(rows))
 	for _, row := range rows {
 		// Every workspace of theirs, not the first few: the profile's
-		// removal from other organizations' workspaces counts on them.
+		// removal from external workspaces counts on them. Which are
+		// external the documents' own rules say for the person's
+		// connection (leafen.SSOExternalWorkspaceSQL).
+		connectionID, err := managedPersonConnection(app, scope, row.ID)
+		if err != nil && !errors.Is(err, errManagedUserNotFound) {
+			return nil, "", err
+		}
 		workspaces := []organizationManagedUserWorkspace{}
 		if err := app.DB().NewQuery(`
 			SELECT [[workspace]].[[id]], [[workspace]].[[name]],
-				[[workspace]].[[organization]] <> {:organizationId} AS [[external]]
+				` + leafen.SSOExternalWorkspaceSQL("[[workspace]].[[organization]]", "{:connectionId}") + ` AS [[external]]
 			FROM {{leafen_workspaces}} [[workspace]]
 			WHERE [[workspace]].[[deletion_job_id]] = '' AND ([[workspace]].[[workspace_owner]] = {:userId}
 				OR EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[membership]]
 					WHERE [[membership]].[[workspace_id]] = [[workspace]].[[id]] AND [[membership]].[[user_id]] = {:userId}))
 			ORDER BY lower([[workspace]].[[name]]), [[workspace]].[[id]]
-		`).Bind(dbx.Params{"organizationId": organizationID, "userId": row.ID}).All(&workspaces); err != nil {
+		`).Bind(dbx.Params{"connectionId": connectionID, "userId": row.ID}).All(&workspaces); err != nil {
 			return nil, "", err
 		}
 		users = append(users, organizationManagedUser{
 			ID: row.ID, Name: row.Name, Email: row.Email, Workspaces: workspaces,
 			LastActiveAt: row.LastActiveAt, TwoStep: row.TwoStep == 1, Suspended: row.Suspended == 1,
-			DeletionDueAt: row.DeletionDue,
+			DeletionDueAt: row.DeletionDue, HeldElsewhere: row.Elsewhere == 1,
 		})
 	}
 	return users, next, nil
@@ -302,14 +284,8 @@ func logOutOrganizationManagedUser(event *core.RequestEvent) error {
 	userID := strings.TrimSpace(event.Request.PathValue("userId"))
 	var revoked int64
 	change := func(txApp core.App) error {
-		var managed int
-		if err := txApp.DB().NewQuery(`SELECT COUNT(*) FROM (` + organizationManagedUsersSQL + `) WHERE [[id]] = {:userId}`).Bind(dbx.Params{
-			"organizationId": authorization.OrganizationID, "query": "", "id": "", "userId": userID,
-		}).Row(&managed); err != nil {
+		if err := authorizeManagedUserTarget(txApp, authorization, userID); err != nil {
 			return err
-		}
-		if managed != 1 {
-			return errManagedUserNotFound
 		}
 		count, err := leafen.RevokeAllBrowserSessionsCount(txApp, userID)
 		if err != nil {
@@ -334,7 +310,10 @@ func logOutOrganizationManagedUser(event *core.RequestEvent) error {
 }
 
 // logOutOrganizationManagedUsers logs out every managed user but whoever
-// asks, as Notion's "관리 대상 사용자 모두 로그아웃" leaves the admin signed in.
+// asks and those their connection keeps out of its reach: "관리 대상 사용자
+// 모두 로그아웃" leaves the admin, the server's administrators and owner,
+// the connections' administrators and the owners of their people's
+// organizations signed in.
 func logOutOrganizationManagedUsers(event *core.RequestEvent) error {
 	authorization, ok := authorizeManagedUsers(event)
 	if !ok {
@@ -344,14 +323,15 @@ func logOutOrganizationManagedUsers(event *core.RequestEvent) error {
 	change := func(txApp core.App) error {
 		ids := []string{}
 		if err := txApp.DB().NewQuery(`SELECT [[id]] FROM (` + organizationManagedUsersSQL + `)`).Bind(dbx.Params{
-			"organizationId": authorization.OrganizationID, "query": "", "id": "",
+			"ssoScope": authorization.Scope, "query": "", "id": "",
 		}).Column(&ids); err != nil {
 			return err
 		}
+		ids, err := managedTargetsOf(txApp, authorization, ids)
+		if err != nil {
+			return err
+		}
 		for _, id := range ids {
-			if id == authorization.PrincipalID {
-				continue
-			}
 			count, err := leafen.RevokeAllBrowserSessionsCount(txApp, id)
 			if err != nil {
 				return err
@@ -359,7 +339,7 @@ func logOutOrganizationManagedUsers(event *core.RequestEvent) error {
 			users++
 			revoked += count
 		}
-		return recordManagedUsersLogout(txApp, authorization, authorization.OrganizationID, revoked)
+		return recordManagedUsersLogout(txApp, authorization, "", revoked)
 	}
 	// A key's call asks its person only for a sign-out that would be made
 	// (internal/app/user_key_acting_ask.go).
@@ -377,17 +357,16 @@ func logOutOrganizationManagedUsers(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, map[string]any{"users": users, "revoked": revoked})
 }
 
-func recordManagedUsersLogout(app core.App, authorization leafen.OrganizationAuthorization, targetID string, revoked int64) error {
+// recordManagedUsersLogout keeps a line of a person, or of everyone in scope
+// (targetID ""), logged out.
+func recordManagedUsersLogout(app core.App, authorization managedAuthorization, targetID string, revoked int64) error {
 	now := time.Now().UTC().UnixMilli()
 	targetType := "user"
-	if targetID == authorization.OrganizationID {
-		targetType = "organization"
+	if targetID == "" {
+		targetType, targetID = "connection", authorization.ConnectionID
 	}
-	return leafen.RecordOrganizationAuditEvent(app, leafen.OrganizationAuditEvent{
-		ID: leafen.OrganizationAuditID(authorization.OrganizationID, "managed_user.logout",
-			targetID+"@"+strconv.FormatInt(now, 10)),
-		OrganizationID: authorization.OrganizationID, ActorID: authorization.PrincipalID,
-		Action: "managed_user.logout", TargetType: targetType, TargetID: targetID,
+	return recordManagedAudit(app, authorization, leafen.OrganizationAuditEvent{
+		ActorID: authorization.PrincipalID, Action: "managed_user.logout", TargetType: targetType, TargetID: targetID,
 		Metadata: map[string]any{"revokedSessions": revoked}, OccurredAt: now,
 	})
 }
@@ -401,16 +380,16 @@ func managedUsersError(event *core.RequestEvent, err error, stage string) error 
 	// organization as the target for a person no one managed, sending an
 	// agent to look for the organization).
 	case errors.Is(err, errManagedUserNotFound):
-		return leafen.APIError(event, http.StatusNotFound, errorCodeManagedUserNotFound, "Check userId: no managed user of this "+
-			"organization has that ID. GET /organizations/{organizationId}/managed-users lists them.")
+		return leafen.APIError(event, http.StatusNotFound, errorCodeManagedUserNotFound, "Check userId: no managed user of an "+
+			"SSO connection you administer has that ID. "+managedUsersPath+" lists them.")
 	case leafen.IsPermissionDenied(err):
 		status, code, message = leafen.OrganizationRefusal(err)
 	case errors.Is(err, errManagedUserProtected):
 		return leafen.APIError(event, http.StatusConflict, errorCodeManagedUserProtected,
-			"The organization's owner, server administrators and you can't be changed here.")
+			"Server administrators, the connection's administrators, the owner of an organization that takes its people, and you can't be changed here.")
 	case errors.Is(err, errManagedUserEmailInvalid):
 		return leafen.APIError(event, http.StatusBadRequest, errorCodeManagedUserEmailInvalid,
-			"The new email must be on one of the organization's verified domains.")
+			"The new email must be on one of the SSO connection's verified domains.")
 	case errors.Is(err, errManagedUserEmailTaken):
 		return leafen.APIError(event, http.StatusConflict, errorCodeManagedUserEmailTaken, "Another account uses this email.")
 	case errors.Is(err, errManagedUserDeletionConfirm):
@@ -420,6 +399,10 @@ func managedUsersError(event *core.RequestEvent, err error, stage string) error 
 			"This person owns an organization with other people's workspaces; a server administrator deletes the account.")
 	case errors.Is(err, errManagedUserDeletionStarted):
 		return leafen.APIError(event, http.StatusConflict, errorCodeManagedUserDeletionStarted, "The deletion has already started.")
+	case errors.Is(err, errManagedUserHeldElsewhere):
+		return leafen.APIError(event, http.StatusConflict, errorCodeManagedUserHeldElsewhere,
+			"Another SSO connection, or one since deleted, suspended this person or scheduled their deletion; the server's administrators lift it in "+
+				managedUsersPath+".")
 	case errors.Is(err, errManagedUserDeletionScheduled):
 		return leafen.APIError(event, http.StatusConflict, errorCodeManagedUserDeletionScheduled, "The person is to be deleted; restore them instead.")
 	}

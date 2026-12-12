@@ -4,7 +4,7 @@ import { requestsInFlight } from "./requestDeadline";
 // What a page fetches ahead of need — a part a press draws, a window kept
 // shut, English behind a complete translation, the offline worker and its
 // copy of every screen — waits until the page's start has settled: its first
-// screen drawn (no loading screen, as desktopTabs.ts tells the app), none of
+// screen drawn (no loading screen), none of
 // its requests out and no code a drawn part waits for still coming, for a
 // moment; a window's code that takes typing as it opens, until the first
 // screen is drawn. Fetched at the first idle moment instead, which comes
@@ -158,7 +158,7 @@ function takeTurns() {
     inTurnGoing += 1;
     whenIdle(() => {
       // One that fails ends the turns: the browser keeps a module that
-      // failed to come as failed (seen 2026-11-14, Chrome), so the rest come
+      // failed to come as failed (Chrome does), so the rest come
       // as they are opened, as before, not all kept failed while the server
       // was away or a newer build took their files.
       void load().catch(() => { inTurn.length = 0; }).finally(() => {

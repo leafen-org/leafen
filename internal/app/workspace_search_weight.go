@@ -1,11 +1,10 @@
 package app
 
-// How Notion's search weighs a found page's blocks — which one its result's
+// How search weighs a found page's blocks — which one its result's
 // line shows (workspace_search_passage.go), the order of the highlights
 // beside it (workspace_search_highlights.go) and of an agent's
 // (mcp_search_highlight_marks.go), its search's highlights in the order
-// its server ranks them — seen 2026-11-14 on twenty-one synthetic pages
-// under the test page: first by its marks, each keyword it holds a mark and
+// its server ranks them: first by its marks, each keyword it holds a mark and
 // all the query's words side by side in their order one ("vorquil first line
 // tamesh second line" before "vorquil tamesh together", "lurvane x tospik x
 // lurvane" before "lurvane tospik and lurvane tospik"; "kettravin
@@ -16,13 +15,12 @@ package app
 // holds is not weighed ("bratimor x bratimor x bratimor" before "bratimor x
 // selvanq x bratimor", "glomberth x glomberth" before "glomberth
 // yarrimol"). Between blocks weighing the same, one holding more keywords as
-// words of their own comes first (seen 2026-11-16: for "kestrum", "kestrum
-// trelbin line three" before "kestrums line one", and for "kestrums"
-// "kestrums line one" before it). In a query of several words a mark of a
+// words of their own comes first (for "kestrum", "kestrum trelbin line
+// three" before "kestrums line one", and for "kestrums" "kestrums line
+// one" before it). In a query of several words a mark of a
 // keyword's English stem alone weighs less than one holding a keyword as
-// written — two such less, three more (seen 2026-11-24 in the business
-// trial workspace, the server's ranks of a page's highlights, each pair
-// both ways round in the page: for "jump zzqq" and "jump trevo" "jump
+// written — two such less, three more (each pair both ways round in the
+// page: for "jump zzqq" and "jump trevo" "jump
 // trevo" before "jumping x jumping", for "run zzqq" "running x running x
 // running" before "run alone"; for "jump" and "run" alone the stems' lines
 // first; for "grindle line" and "walk plonk" "grindle line one" and "walk
@@ -93,14 +91,13 @@ func workspaceSearchWeigh(shown []rune, found []workspaceSearchKeywordAt, terms 
 
 // workspaceSearchWholeQueryAt is whether the query's words stand at the
 // start of `found` in their order, each after the one before with only
-// spaces or marks between them — "11 23", "11/23", "2026-11-23" — as Notion
-// marks them one (seen 2026-11-24 for "11 23", "11/23" and "2026-11-23"; an
-// agent's highlight the same, mcp_search_highlight_marks.go), or with
+// spaces or marks between them — "11 23", "11/23", "2026-11-23" — marked as
+// one (an agent's highlight the same, mcp_search_highlight_marks.go), or with
 // nothing between them, a word's parts written joined: "13차" and "제13차"
 // hold the parts of "13차" or the words of "13 차" as one mark, as "13 차"
 // does, so "차 13" and "차13", holding them out of order, weigh two and
-// show before them (seen 2026-11-30 twice, on sub-page titles and on
-// paragraphs). Words found in the same place, as a word and another's
+// show before them, on sub-page titles and on paragraphs alike. Words
+// found in the same place, as a word and another's
 // stem, are none.
 func workspaceSearchWholeQueryAt(shown []rune, found []workspaceSearchKeywordAt, words int) bool {
 	if len(found) < words {

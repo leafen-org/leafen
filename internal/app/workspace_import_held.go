@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -111,7 +112,7 @@ func workspaceImportPageRefused(event *core.RequestEvent, principalID, pageID st
 			return workspaceImportAPIError(event, workspaceImportParentHeld(busy), stage)
 		}
 	}
-	return apiError(event, http.StatusForbidden, errorCodePermissionDenied, "You don't have permission to import.")
+	return answerWorkspaceImportDenied(event, principalID, strings.TrimSpace(event.Request.PathValue("workspaceId")), pageID, "")
 }
 
 // workspaceImportHeldWaits reports whether a place refused with err is held

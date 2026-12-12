@@ -1,14 +1,17 @@
 import { useSyncExternalStore } from "react";
 import { personValue, storePersonValue } from "@/lib/browserStorage";
+import { widthHandleValues } from "@/lib/widthHandleValues";
 
 /**
- * The inbox's width, as Notion's (390px, seen 2026-10-07), which its edge
- * drags wider or narrower (arrow keys by 10px). Pinned, it docks beside the
- * page, which moves over to make room; otherwise it lies over it.
+ * The inbox's width (390px), which its edge drags wider or narrower (arrow
+ * keys by 10px). Pinned, it docks beside the page, which moves over to make
+ * room; otherwise it lies over it.
  */
 export const INBOX_WIDTH = 390;
 export const INBOX_MIN_WIDTH = 300;
 export const INBOX_MAX_WIDTH = 640;
+/** What a screen reader hears of the inbox panel's width handle (widthHandleValues). */
+export const inboxWidthValues = (width: number) => widthHandleValues(width, INBOX_MIN_WIDTH, INBOX_MAX_WIDTH);
 export const INBOX_WIDTH_STEP = 10;
 
 const INBOX_PINNED_KEY = "leafen:inbox-pinned:v1";

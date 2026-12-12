@@ -17,10 +17,9 @@ const follow = (listener: () => void) => {
 // move or copy of blocks (lib/blockMoveService.ts) — by how many; and pages
 // whose hold, heard while one ran, is that operation's own till the page
 // shows no hold. The person's own hold is not said (usePageBodyEditing), as
-// Notion says nothing while it moves a line: said, a line sent to another
-// page and taken back with ⌘Z at once, or then ⌘⇧Z, said "이 페이지의 블록을
-// 옮기는 중이라…" a second on, its move over by then (seen 2026-11-30, NAS,
-// CPU ×2, in 7 of 24 tries; the hold's next look was due 3 s on).
+// a move of a line needs no word: said, a line sent to another page and
+// taken back with ⌘Z at once, or then ⌘⇧Z, said "이 페이지의 블록을 옮기는
+// 중이라…" a second on, its move over by then (NAS, CPU ×2, in 7 of 24 tries).
 const ownOperations = new Map<string, number>();
 const ownHolds = new Set<string>();
 
@@ -28,7 +27,7 @@ const ownHolds = new Set<string>();
  * An operation of the person's from this tab holds these pages till the
  * returned call, which a page shown held here then asks after at once
  * (followPageHold): it knew its hold was over only at its next look, up to
- * three seconds on, its marks staying till then (seen 2026-11-30).
+ * three seconds on, its marks staying till then.
  */
 export function holdingHere(pageIds: Iterable<string>): () => void {
   const ids = [...new Set(pageIds)].filter(Boolean);
@@ -176,7 +175,7 @@ export function heldRead(pageId: string, error: unknown): null {
  * moved said "열지 못했습니다. 연결이 돌아오면 엽니다." beside a red "원인을
  * 확인할 수 없습니다"); a page already shown, read again so, said the same red
  * line with its reference beside the hold's own notice, logged as an error
- * (seen 2026-11-30: a line moved to another page by ⌘⇧P, then ⌘Z and ⌘⇧Z at
+ * (a line moved to another page by ⌘⇧P, then ⌘Z and ⌘⇧Z at
  * once), its hold no new one to follow to its end. Kept, the page waits the
  * hold out (useLocalFirstContentGraph): one opening as it opens, one read
  * again as it is — its text as writable as it was; its writing taken away

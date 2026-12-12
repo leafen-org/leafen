@@ -21,10 +21,10 @@
   box-shadow: 0 0 0 1px var(--accent-blue);
 }
 
-/* A card in the desktop frame, as Notion's (seen 2026-10-25 at 1280px): a
-   0.5px light blue ring, rounded 8; a 32px head of its 14px blue name on a
-   blue tint, the "⠿" 6px in and the name 4px on (10px in without it), the
-   24px "⋯" 4px from the end; the body 12px in all round. */
+/* A card in the desktop frame: a 0.5px light blue ring, rounded 8; a 32px
+   head of its 14px blue name on a blue tint, the "⠿" 6px in and the name
+   4px on (10px in without it), the 24px "⋯" 4px from the end; the body 12px
+   in all round. */
 .frame .module {
   border: 0;
   box-shadow: inset 0 0 0 0.5px color-mix(in srgb, var(--accent-blue) 34%, transparent);
@@ -55,7 +55,7 @@
   margin-inline-start: 4px;
 }
 
-/* Its "⋯" on a light blue square wherever it shows, as Notion's (seen 2026-11-12: its chosen card's too). */
+/* Its "⋯" on a light blue square wherever it shows. */
 .frame .moduleHead button,
 .frame .moduleHead button:hover {
   width: 24px;
@@ -68,10 +68,9 @@
   padding: 12px;
 }
 
-/* The title's card: "백링크 없음" 8px down, the page's name right under it,
-   their words, the icon's, the details button's and the pinned names' on
-   one line 8 in from the body's edge, as on the page itself (Notion's
-   builder, seen 2026-11-14 at 1440: the body at 76.5, the words at 84.5). */
+/* The title's card: "백링크 없음" 8px down, the page's name right under it, their
+   words, the icon's, the details button's and the pinned names' on one line
+   8 in from the body's edge, as on the page itself. */
 .frame .backlinks {
   margin-top: 8px;
 }
@@ -89,8 +88,7 @@
    11px under it — the field's tools at its end only where the comment
    field rule shows them (commentFieldToolsShown: none in a preview); the
    content's "비어 있음" 16px faint, 8px down. A phone's card is the same,
-   127px high (Notion's, seen 2026-12-05 in Android Chrome at 411); a
-   relations group's card shares the desktop's alone. */
+   127px high; a relations group's card shares the desktop's alone. */
 .frame .comments,
 .comments:not([data-layout-relations]) {
   padding-block: 3px 12px;
@@ -105,9 +103,8 @@
   line-height: 18px;
 }
 
-/* A relations group's card, as Notion's (seen 2026-11-07): "관계형" 2px left
-   of "댓글", its lines 6px under it, their marks 2px left of it, the card 15px
-   under the last. */
+/* A relations group's card: "관계형" 2px left of "댓글", its lines 6px under
+   it, their marks 2px left of it, the card 15px under the last. */
 .frame .comments[data-layout-relations] { padding-bottom: 3px; }
 .frame [data-layout-relations] > [data-relations-heading] { margin-block: 0 6px; margin-inline: -2px 0; }
 .frame [data-layout-relations] > [data-relation-line="minimized"] { margin-inline-start: -6px; }
@@ -118,24 +115,22 @@
 .frame [data-layout-relations] > [data-relation-line="section"] [data-row-relation-chip] { gap: 6px; }
 .frame .comments[data-layout-relations]:has(> [data-relation-line="section"]:last-child) { padding-bottom: 0; }
 
-/* Its words 8px after the face, as Notion's field 8px on with its words at
-   its start (seen 2026-12-05 at 1440 and 411: 32px from the face's left). */
+/* Its words 8px after the face, as a field 8px on with its words at its
+   start (at 1440 and 411: 32px from the face's left). */
 .comments > .commentLine {
   height: 27px;
   margin-top: 11px;
   gap: 8px;
 }
 
-/* The field's face stands at its 27px line's top, its words in the middle
-   (Notion's builder, seen 2026-11-25 at 1440 dpr 1: face 29px under the
-   head's words, as the first thread's). */
+/* The field's face stands at its 27px line's top, its words in the
+   middle. */
 .commentLine > :first-child { align-self: flex-start; }
 
 /* The previewed page's open threads, drawn as the page draws them
    (RowPageDiscussionsPreview), between the head and the field: the first
-   face 29px under the head's words and the field's face 16px under the
-   last words, as on the page (Notion's builder, seen 2026-11-25 at 1440 dpr
-   1, two tabs); a phone's area keeps the same room under its head. */
+   face 29px under the head's words and the field's face 16px under the last
+   words, as on the page; a phone's area keeps the same room under its head. */
 .discussions:has([data-comment-thread], [data-reaction-emoji]) { margin-top: 11px; }
 .discussions:has([data-comment-thread], [data-reaction-emoji]) + .commentLine { margin-top: 0; }
 
@@ -209,7 +204,7 @@
 .dragHandle:hover { background: var(--bg-hover); }
 .dragHandle:focus-visible { outline: none; box-shadow: var(--keyboard-focus-ring); }
 /* Its own modules and rows only: a bare attribute rule drew the line on every
-   dragged-over row of the app, the sidebar's too (2026-11-13). */
+   dragged-over row of the app, the sidebar's too. */
 .module[data-drop="before"] { box-shadow: inset 0 2px 0 var(--accent-blue); }
 .module[data-drop="after"] { box-shadow: inset 0 -2px 0 var(--accent-blue); }
 
@@ -224,8 +219,7 @@
 }
 
 /* The module takes the state its head's buttons read: a pointer state over
-   "button" restyled every button on the page at each pointer move
-   (2026-11-12: about a thousand on a page with a table). */
+   "button" restyled every button on the page at each pointer move. */
 .module:hover,
 .module[data-selected="true"] {
   --module-tools-shown: 1;
@@ -246,7 +240,7 @@
 }
 
 /* "백링크 없음": a faint 28px pill whose arrow is 8px in, its words 6px on,
-   and the page's name 8px in under it, as Notion's (seen 2026-10-25). */
+   and the page's name 8px in under it. */
 .backlinks {
   display: inline-flex;
   align-items: center;
@@ -278,17 +272,14 @@
   overflow-wrap: anywhere;
 }
 
-/* The property group's parts, as Notion's card (seen 2026-12-05 at 1440,
-   two tabs at two times, and in Android Chrome at 411): a section's head a
-   34px line, its name 13px/500 and its chevron 6px apart 6px in; one with no
-   lines "비어 있음" 14px faint, 6px in. Each part but the last ends 20px over
-   the next; the part the canvas marks data-rest begins its lines 8px down
-   (PageLayoutCanvas: a panel's section showing three lines or more, else the
-   panel's or a phone's last part with lines, or a computer's page part
-   showing every property). In the panel's column a section's lines stand 8px
-   under its head (2px in a phone's panel area) and each part ends 28px over
-   the next (Notion's builder, seen 2026-12-06 at 1440 dpr 1 in two tabs and
-   on the A90's Chrome at 411). */
+/* The property group's parts: a section's head a 34px line, its name
+   13px/500 and its chevron 6px apart 6px in; one with no lines "비어 있음" 14px
+   faint, 6px in. Each part but the last ends 20px over the next; the part
+   the canvas marks data-rest begins its lines 8px down (PageLayoutCanvas: a
+   panel's section showing three lines or more, else the panel's or a phone's
+   last part with lines, or a computer's page part showing every property).
+   In the panel's column a section's lines stand 8px under its head (2px in a
+   phone's panel area) and each part ends 28px over the next. */
 .section {
   display: flex;
   align-items: center;
@@ -313,10 +304,8 @@
 :global([data-layout-phone-area="panel"]) .section { margin-bottom: 2px; }
 
 /* In the details panel's column, a computer's and a phone's alike, each line
-   stands its name over its value, as Notion's builder (seen 2026-12-06 at
-   1054 dpr 2 and on the A90's Chrome at 411, the page's lines beside it
-   staying side by side): the name on a 24px line, 6px in, the value's 34px
-   right under it, its words 6px in too; the lines 16px apart. */
+   stands its name over its value: the name on a 24px line, 6px in, the
+   value's 34px right under it, its words 6px in too; the lines 16px apart. */
 :global(:is([data-layout-panel], [data-layout-phone-area="panel"]) [data-layout-module="properties"] [data-layout-preview-property]) {
   grid-template-columns: minmax(0, 1fr);
   gap: 0;
@@ -335,10 +324,9 @@
   margin-top: 16px;
 }
 
-/* Its "속성 N개 더 보기" 8px under the last value there, where the page's
-   column has it right under its last line (Notion's builder, seen 2026-12-06
-   at 1440 dpr 2: 428.4 under a value ending at 420.4); a section's with no
-   line over it right where its lines would start. */
+/* Its "속성 N개 더 보기" 8px under the last value there, where the page's column
+   has it right under its last line; a section's with no line over it right
+   where its lines would start. */
 :global(:is([data-layout-panel], [data-layout-phone-area="panel"]) [data-layout-module="properties"] [data-layout-preview-more]) {
   margin-top: 8px;
 }
@@ -355,8 +343,7 @@
   color: var(--text-tertiary);
 }
 
-/* The page's comment line: the viewer's 24px picture, then "댓글 추가" 5px on,
-   as Notion's builder draws it (seen 2026-10-25 at 375px and 1280px). */
+/* The page's comment line: the viewer's 24px picture, then "댓글 추가" 5px on. */
 .commentLine {
   display: flex;
   align-items: center;
@@ -369,8 +356,8 @@
   justify-content: center;
 }
 
-/* Notion's 32px blue circle round a 20px plus, on a desktop and a phone alike (seen 2026-11-12 at 1440; 2026-12-06 on
-   the A90's Chrome at 411, the page's and the panel's): its tint 0.07 on a phone's light page, 0.14 on a dark one. */
+/* A 32px blue circle round a 20px plus, on a desktop and a phone alike (the page's and the panel's): its tint
+   0.07 on a phone's light page, 0.14 on a dark one. */
 .adder button {
   display: grid;
   place-items: center;
@@ -393,9 +380,8 @@
 
 /* A builder list row's name, which opens its property's menu (PageLayoutSidebar):
    the row's words as before, the whole row between its mark and its eye or pin to
-   press; the row ringed while the keys are on it (data-keys-within), as
-   Notion's after Escape (seen 2026-12-05 at 1440). Over a phone sheet row's
-   28px buttons. */
+   press; the row ringed while the keys are on it (data-keys-within). Over a phone
+   sheet row's 28px buttons. */
 .listName[data-layout-list-property-name] {
   flex: 1;
   align-self: stretch;

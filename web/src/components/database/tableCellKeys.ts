@@ -1,13 +1,11 @@
-// A table's cells take the keys as Notion's do (2026-10-15: Escape left focus
-// on the page, whose arrow keys then scrolled it, and Enter did nothing): a
-// value's editor left with Escape or Enter keeps its cell chosen, the arrow
-// keys move from it (TableGrid), Enter on a chosen cell edits its value, and
-// typing on it starts editing with what was typed (seen 2026-10-19): a
-// title's, a text's, a number's, a link's, an email's or a phone number's
-// editor opens with it in place of the value, a choice's, a person's or a
-// relation's picker opens with it in its search, and a checkbox, a date or
-// files take no typing. Backspace and Delete clear a chosen cell's value,
-// which the page's ⌘Z brings back (seen 2026-10-21).
+// A table's cells take the keys: a value's editor left with Escape or Enter
+// keeps its cell chosen, the arrow keys move from it (TableGrid), Enter on a
+// chosen cell edits its value, and typing on it starts editing with what was
+// typed: a title's, a text's, a number's, a link's, an email's or a phone
+// number's editor opens with it in place of the value, a choice's, a person's
+// or a relation's picker opens with it in its search, and a checkbox, a date
+// or files take no typing. Backspace and Delete clear a chosen cell's value,
+// which the page's ⌘Z brings back.
 
 import { requestPageUndo, requestPageUndoBegun } from "../editor/pageUndo";
 import { editorCommandOwner } from "../editor/editorScope";
@@ -16,6 +14,7 @@ import { focusOpener } from "@/lib/overlayLayer";
 import { sheetGivesFocusBackFor } from "../shell/sheetFocusReturn";
 import { liveCellField } from "./RichTextCellShown";
 import { CELL_CONTROL, keepCellChosen } from "./tableCellKeptChosen";
+import { carryChoiceWithRow } from "./tableChoiceCarried";
 import { showFieldEnd } from "@/lib/fieldEnd";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 import { keepPhoneCellBoxInSight } from "./phoneCellBoxInSight";
@@ -30,15 +29,11 @@ import { pointersDown, whenPointersLetGo } from "@/lib/openingPress";
 /**
  * ⌘Z and ⌘⇧Z in a cell's text step the page's history, where what was typed
  * is a step and the row made before it another: the first takes the words
- * back, the next the row (Notion's, seen 2026-10-21, 2026-11-05). Whether the
- * page took the step; a table on no page's editor keeps its field's own.
+ * back, the next the row. Whether the page took the step; a table on no
+ * page's editor keeps its field's own.
  * Only the cell's own text: a window opened from it and drawn over the page
  * (the formula editor, a comment's field) hears its keys through the cell
- * but keeps its own ⌘Z while open, as Notion's formula editor does (seen
- * 2026-11-15 in Chrome, no script before the keys: "to", today() chosen, a
- * letter, then ⌘Z took back the letter, ⌘Z the suggestion, a third did
- * nothing, and ⌘⇧Z put them back; here the first had closed the editor and
- * taken the new formula property away).
+ * but keeps its own ⌘Z while open.
  */
 export function stepsPageHistory(cell: HTMLElement, event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "target" | "isComposing">) {
   const key = chordLetter(event);
@@ -46,12 +41,10 @@ export function stepsPageHistory(cell: HTMLElement, event: Pick<KeyboardEvent, "
   if (!(event.target instanceof HTMLElement) || event.target === cell || !event.target.isContentEditable || !cell.contains(event.target)) return false;
   const pageId = cell.closest<HTMLElement>("[data-page-id]")?.dataset.pageId;
   if (!pageId) return false;
-  // A field that holds the caret doesn't take a value from outside: the step
-  // closes it, and the caret goes back into the cell at the end of what it now
-  // holds, as Notion's (2026-11-15, worker Chrome, no script before the
-  // action: "bc" typed into a row's name, ⌘Z, then a letter went in at the
-  // end of the name, in both) — unless the step took back the letter that
-  // opened it on the chosen cell: the cell stays chosen (tableCellUndoneChoice.ts).
+  // A field that holds the caret doesn't take a value from outside: the step closes
+  // it, and the caret goes back into the cell at the end of what it now holds —
+  // unless the step took back the letter that opened it on the chosen cell: the
+  // cell stays chosen (tableCellUndoneChoice.ts).
   const field = event.target, redo = event.shiftKey || key === "y";
   const opened = closeFieldForStep(cell, field);
   // What it left is read two frames after the step began, its turn come (tableCellUndoneChoice.ts).
@@ -72,9 +65,8 @@ export function stepsPageHistory(cell: HTMLElement, event: Pick<KeyboardEvent, "
 /**
  * ⌘Z and ⌘⇧Z in a value's open editor, on none of its own fields, step the
  * history of the page holding the value, the editor staying open with what
- * the step left: a file dragged to another place goes back, as Notion's
- * files editor (seen 2026-11-11). A field keeps its own. Whether the page
- * took the step.
+ * the step left: a file dragged to another place goes back. A field keeps
+ * its own. Whether the page took the step.
  */
 export function editorStepsPageHistory(opener: HTMLElement | null, event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey" | "shiftKey" | "target" | "isComposing">) {
   const key = chordLetter(event);
@@ -88,20 +80,24 @@ export function editorStepsPageHistory(opener: HTMLElement | null, event: Pick<K
 
 /**
  * A press into a cell's text that doesn't hold the caret yet leaves it at the
- * end of that text, as Notion's (seen 2026-11-05); the next press puts it there.
+ * end of that text; the next press puts it there.
  * A row page's text value too, in a side peek, a centred one and the full
- * page (Notion's, seen 2026-12-07 in Chrome at 1440 and in its Windows app:
- * a press at a word's start or middle, then a letter typed, put the letter
- * after the value's last; a press in the open box, where it was pressed).
+ * page.
  * Only the cell's own text: a press on its "열기" or its room reaches no text
- * of the page around the table (2026-11-12: with no caret on the page, it put
- * the page's at its end, and a peek opened then gave the focus back there).
+ * of the page around the table.
  * A finger's quick second tap there, a double tap, leaves it so too (tableCellDoubleTap.ts).
+ * A press that handed the writing to another field — the box a wiki's "⋯"
+ * value is written in over its line (ValueEditorBox.tsx) — leaves that
+ * field its own caret: the pressed text taking the caret back took the focus
+ * from the box, which closed, and the next letters went to a line its first
+ * letter had moved to the bar.
  */
 export function caretAtEndOfPressedText(event: { button: number; target: EventTarget; currentTarget: Element }) {
   const field = event.target instanceof Element ? event.target.closest<HTMLElement>("[contenteditable=\"true\"]") : null;
   if (!field || !event.currentTarget.contains(field) || event.button !== 0 || field.contains(document.activeElement)) return;
   window.addEventListener("click", () => {
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && !field.contains(active) && takesText(active)) return;
     const selection = window.getSelection();
     selection?.selectAllChildren(field);
     selection?.collapseToEnd();
@@ -109,15 +105,14 @@ export function caretAtEndOfPressedText(event: { button: number; target: EventTa
 }
 
 /**
- * Keeps the box a value is written in over its cell inside the window, 12px
- * in from its right and its left edge (cellBoxInWindow.ts), the table and the
- * page first rolled to a cell opened near their edge (tableCellReveal.ts); on a
- * phone 12px over its foot too, over the keyboard (phoneCellBoxInSight.ts). A box held
- * open by a window of its own (a phone's link sheet or equation, a ⌘K link
- * window) keeps where it stands as the focus comes back to it, until it is
- * read again: let back over its cell meanwhile, its caret was read there,
- * past the table's visible end, and the table rolled sideways to it
- * (2026-11-25 on a Galaxy A90: 90 after a page chosen in the link sheet).
+ * Keeps the box a value is written in over its cell inside the window, 12px in from
+ * its right and its left edge (cellBoxInWindow.ts), the table and the page first
+ * rolled to a cell opened near their edge (tableCellReveal.ts); on a phone 12px over
+ * its foot too, over the keyboard (phoneCellBoxInSight.ts). A box held open by a
+ * window of its own (a phone's link sheet or equation, a ⌘K link window) keeps where
+ * it stands as the focus comes back to it, until it is read again: let back over its
+ * cell meanwhile, its caret was read there, past the table's visible end, and the
+ * table rolled sideways to it.
  */
 export function fitCellEditor(cell: HTMLElement) {
   const editor = cell.querySelector<HTMLElement>(":scope > [data-cell-editor]");
@@ -134,8 +129,8 @@ export function fitCellEditor(cell: HTMLElement) {
   if (opening && editor.style.getPropertyValue("--cell-editor-shift")) editor.style.removeProperty("--cell-editor-shift");
   // Read once the frame is laid out, as its size is first reported, not in a
   // frame callback before it: there the read laid out the page early, 9–11ms
-  // after a new row's title took the focus on a page of 14,000 elements (seen
-  // 2026-11-13). The shift, when it changes, is drawn in the same frame.
+  // after a new row's title took the focus on a page of 14,000 elements. The
+  // shift, when it changes, is drawn in the same frame.
   if (typeof ResizeObserver === "undefined") return;
   const laidOut = new ResizeObserver(() => {
     laidOut.disconnect();
@@ -160,8 +155,7 @@ export function fitCellEditor(cell: HTMLElement) {
   laidOut.observe(editor);
 }
 
-// Enter that writes a single value moves the choice down a row, as Notion's
-// (seen 2026-11-02 for a title, 11-03 for a number and a link); a list's
+// Enter that writes a single value moves the choice down a row; a list's
 // picker stays open on Enter, its Escape keeping the cell chosen.
 const ENTER_MOVES_DOWN = new Set(["title", "rich_text", "number", "url", "email", "phone", "select", "status"]);
 
@@ -180,25 +174,22 @@ export function cellFieldBlank(field?: EventTarget | null) {
 /**
  * Gives focus back to a cell's own button once its picker closes, unless the
  * table chose a cell meanwhile (`keepCellChosen`) — then the chosen cell keeps
- * it, as Notion's shows no button ringed after a pick (seen 2026-11-02). A
- * page's property value leaves it on the page, as a closed menu's opener there
- * does (focusOpener): Notion's pickers opened by a press and closed by
- * Escape leave no ring and Enter then opens nothing, the focus on the body
- * (seen 2026-11-16 in fresh Chrome tabs, no script before the action: people
- * and select in a side peek and on a full page, a typed letter landing
- * nowhere; multi-select and date on the full page). A picker drawn as a
- * touch screen's sheet leaves it to the sheet (giveSheetFocusBack): Notion's
- * phone leaves it on the body once an option is chosen, on the cell when the
- * shade closes it (seen 2026-11-18 on a Galaxy A90).
+ * it, no button ringed after a pick. A table counting its rows under them
+ * gives it to the cell's row wherever its value moved it
+ * (tableChoiceCarried.ts). A page's property value leaves it on the page, as
+ * a closed menu's opener there does (focusOpener):
+ * pickers opened by a press and closed by Escape leave no ring and
+ * Enter then opens nothing, the focus on the body. A picker drawn as a touch
+ * screen's sheet leaves it to the sheet (giveSheetFocusBack): on the body
+ * once an option is chosen, on the cell when the shade closes it.
  */
 export function restoreFocusUnlessChosen(element: HTMLElement | null) {
   if (sheetGivesFocusBackFor(element)) return;
+  const tableCell = element?.closest<HTMLElement>("[data-table-cell]");
+  if (tableCell) carryChoiceWithRow(tableCell, false, true);
   window.requestAnimationFrame(() => {
     const active = document.activeElement;
-    // In a table its cell is chosen again, not its button ringed, as Notion's
-    // (seen 2026-11-06: a select's option clicked leaves the cell chosen;
-    // measured once 2026-11-15 in Chrome 1440 with no script before the
-    // press: so, ↑ then choosing the cell above).
+    // In a table its cell is chosen again, not its button ringed.
     const cell = element?.closest<HTMLElement>("[data-table-cell]");
     if (cell && (!active || active === document.body || active === element)) {
       cell.focus({ preventScroll: true });
@@ -226,10 +217,8 @@ export const cellTextField = (cell: HTMLElement): HTMLElement | null => cellText
  * Enter on a chosen cell opens its editor or picker and does nothing more:
  * whatever else that press sends — until the key is let go — reaches nothing,
  * so a picker it opened (a relation's, a person's, a choice's or a status's)
- * picks only from the next press, its first row merely highlighted, as
- * Notion's (seen 2026-11-12 in its app; in the desktop app's WebKit window
- * that press went on to pick the relation picker's first row, linking the
- * row to itself). True when it opened one.
+ * picks only from the next press, its first row merely highlighted. True when
+ * it opened one.
  */
 export function editChosenCellByKey(cell: HTMLElement, key: string): boolean {
   if (!editChosenCell(cell)) return false;
@@ -273,10 +262,8 @@ export function editChosenCell(cell: HTMLElement): boolean {
 
 /**
  * A press on an editable cell's empty room, beside or under its value in a
- * row taller than it, does what a press on the value does (Notion's, seen
- * 2026-11-06 low in a wrapped row's select, 2026-11-08 low in a tall row's
- * title, date, link, email, phone, formula, files and checkbox): a title or
- * a text takes the caret at its end, a checkbox turns, and the others open
+ * row taller than it, does what a press on the value does: a title or a
+ * text takes the caret at its end, a checkbox turns, and the others open
  * their editor or picker. True when it did.
  */
 export function openCellFromRoom(cell: HTMLElement, target: EventTarget | null): boolean {
@@ -313,6 +300,17 @@ export function cellOpensFromRoom(type: string): boolean {
   return OPENED_FROM_ROOM.has(type);
 }
 
+// A value Leafen keeps itself and nobody writes — an ID, when and by whom the
+// row was made or last edited: a press on its cell chooses the row as the
+// row's box does, not the cell — a finger's on its tap, and not on a phone, where an
+// ID's tap copies it (TableGridRow); the arrow keys still choose the cell.
+const PRESS_CHOOSES_ROW = new Set(["unique_id", "created_time", "created_by", "last_edited_time", "last_edited_by"]);
+
+/** Whether a press on a cell of this property type chooses its row in place of the cell. */
+export function cellPressChoosesRow(type: string): boolean {
+  return PRESS_CHOOSES_ROW.has(type);
+}
+
 /** How an editable cell of this property type takes typing, for its `data-cell-typing`. */
 export function cellTyping(type: string): "text" | "editor" | undefined {
   if (TYPED_IN_PLACE.has(type)) return "text";
@@ -323,15 +321,8 @@ export function cellTyping(type: string): "text" | "editor" | undefined {
 /**
  * Whether a key put down on a focused cell is left alone, the cell not being
  * a chosen one: a phone's, a button that opens its value's sheet at a tap
- * and at Enter and takes no other plain key, as Notion's (seen 2026-11-18 on
- * a Galaxy A90 in Chrome, a hardware key sent with the focus left on the
- * cell by its sheet's shade, no script before the key and each in a fresh
- * tab: a letter on a select's cell and on a relation's, two tabs each, only
- * drew the keyboard's ring (DatabaseTablePhoneCell.module.css) and opened
- * nothing; Backspace left a select's value, two tabs; ↓ left the focus where
- * it was, Escape chose no row and Enter opened the sheet, each on a select's
- * cell and on a date's). A key held with ⌘, Ctrl or Option, Tab and the menu
- * keys go on as on a desktop.
+ * and at Enter and takes no other plain key. A key held with ⌘, Ctrl or
+ * Option, Tab and the menu keys go on as on a desktop.
  */
 export function phoneCellLeavesKey(cell: HTMLElement, event: Pick<KeyboardEvent, "key" | "ctrlKey" | "metaKey" | "altKey">): boolean {
   if (event.ctrlKey || event.metaKey || event.altKey || PHONE_CELL_KEYS.has(event.key)) return false;
@@ -377,9 +368,7 @@ export function typeTextIntoChosenCell(cell: HTMLElement, text: string, after?: 
   const control = cell.querySelector<HTMLElement>('[data-cell-editor] button');
   if (!control) {
     // Keys typed before the editor the first key opened took focus go on in
-    // it, as Notion's take a number typed fast (seen 2026-11-06; measured
-    // once 2026-11-15 in Chrome 1440 with no script before the keys: "4" and
-    // "2" sent at once on a chosen number cell both went in, "42").
+    // it, so a number typed fast is taken whole.
     const editor = text ? cell.querySelector<HTMLElement>(CELL_TEXT) : null;
     if (!editor) return false;
     editor.focus();
@@ -424,11 +413,11 @@ function takesText(target: HTMLElement) {
   return target.isContentEditable;
 }
 
-// What Backspace and Delete clear (Notion's, seen 2026-10-19): a value of
-// these kinds, a checkbox unchecking, and a status, which then reads as its
-// default (seen 2026-11-04, its menu left with Escape; valueAsRead); not a
-// value worked out (a formula, a rollup, a time or person kept by Leafen).
-const CLEARED = new Set(["title", "rich_text", "number", "url", "email", "phone", "select", "multi_select", "person", "relation", "date", "files", "checkbox", "status"]);
+// What Backspace and Delete clear: a value of these kinds (a place too), a
+// checkbox unchecking, and a status, which then reads as its default (valueAsRead);
+// not a value worked out (a formula, a rollup, a time or person kept by
+// Leafen).
+const CLEARED = new Set(["title", "rich_text", "number", "url", "email", "phone", "select", "multi_select", "person", "relation", "date", "files", "checkbox", "status", "place"]);
 
 /** Whether an editable cell of this property type clears with Backspace and Delete, for its `data-cell-clears`. */
 export function cellClears(type: string): boolean {
@@ -451,12 +440,8 @@ export function clearsChosenCell(cell: HTMLElement, event: Pick<KeyboardEvent, "
  * Tab on a chosen cell itself moves the choice, not the focus: the cell after
  * it along the table — a row's last to the next row's first, the table's last
  * staying (TableGrid's moveFocus) — and Shift+Tab keeps it, no button in the
- * cell ever ringed, as Notion's (2026-11-26, Chrome 1440, in two tabs at two
- * times, judged by the screen and one letter after the key with nothing run
- * in the page before it: a select's picker closed by Escape left its cell
- * chosen, the focus on the body; Tab chose the next row's title, the letter
- * then writing it; Tab again its next cell; Shift+Tab nothing). Whether the
- * table moves the choice on (the key is taken either way).
+ * cell ever ringed. Whether the table moves the choice on (the key is taken
+ * either way).
  */
 export function tabChoosesNextCell(event: {
   key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean;

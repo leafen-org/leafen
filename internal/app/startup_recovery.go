@@ -3,9 +3,11 @@ package app
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
@@ -29,6 +31,13 @@ const (
 	// StartupDataNewer is data a newer Leafen brought up to date, which
 	// this older one leaves as it is: the newer one opens it again.
 	StartupDataNewer = "newer"
+	// StartupDataServed is a data folder another Leafen server serves — a
+	// `leafen serve` given the app's folder — which holds its lock
+	// (server_data_lock.go): what to do is stop that one.
+	StartupDataServed = "served"
+	// StartupFolderRefused is a data folder the system refused Leafen a
+	// write in: its permissions changed, or its disk is mounted read-only.
+	StartupFolderRefused = "folder_refused"
 )
 
 // ErrBackupNeedsSecret is a sealed backup the data folder's own key doesn't
@@ -69,17 +78,21 @@ func readLastBackupNote(dataDir string) (lastBackupNote, bool) {
 const startupDiskRoom = 64 << 20
 
 // StartupFailureReason names why the data in dataDir couldn't open: another
-// program holding the database (locked by SQLite, or on Windows held open
-// unshared), the database damaged, the disk full, or the data brought up to
-// date by a newer Leafen than this one; "" for anything else.
+// Leafen server serving the folder, another program holding the database
+// (locked by SQLite, or on Windows held open unshared), the database damaged,
+// the disk full, a folder the system refused a write in, or the data brought
+// up to date by a newer Leafen than this one; "" for anything else.
 func StartupFailureReason(dataDir string, err error) string {
 	if err == nil {
 		return ""
 	}
+	if errors.Is(err, errServerDataInUse) || strings.Contains(err.Error(), errServerDataInUse.Error()) {
+		return StartupDataServed
+	}
 	// The start refuses such data before it opens it (data_folder_doctor.go),
 	// and its migrations would after: either way what to do is open the
 	// newer Leafen again, which the screen's general words didn't say
-	// (seen 2026-12-06: an older app's zip opened again on the data its
+	// (an older app's zip opened again on the data its
 	// newer version had moved on).
 	if errors.Is(err, errSchemaHistoryNewer) || strings.Contains(err.Error(), errSchemaHistoryNewer.Error()) {
 		return StartupDataNewer
@@ -97,6 +110,8 @@ func StartupFailureReason(dataDir string, err error) string {
 			return StartupDataDamaged
 		case 13: // SQLITE_FULL
 			return StartupDiskFull
+		case 8: // SQLITE_READONLY: a folder or database it may not write, or a read-only disk
+			return StartupFolderRefused
 		}
 	}
 	text := strings.ToLower(err.Error())
@@ -107,13 +122,22 @@ func StartupFailureReason(dataDir string, err error) string {
 		return StartupDataDamaged
 	case strings.Contains(text, "disk is full"), strings.Contains(text, "no space left"), strings.Contains(text, "not enough space on the disk"):
 		return StartupDiskFull
+	case strings.Contains(text, "readonly database"), strings.Contains(text, "read-only file system"):
+		return StartupFolderRefused
 	}
 	// On Windows a program holding the database without sharing it fails
 	// every step that opens it as "unable to open" (14) — the check of
-	// which product made the folder first (seen 2026-12-06: a held data.db
+	// which product made the folder first (a held data.db
 	// showed the screen's general words, not who to close).
 	if startupDataFileHeld(dataDir) {
 		return StartupDataLocked
+	}
+	// The system refused a file the start makes in the folder, the lock's
+	// first (server_data_lock.go): the window said only to try again, which
+	// fails the same way until the folder lets Leafen write (as
+	// with the app's folder made read-only).
+	if errors.Is(err, fs.ErrPermission) || errors.Is(err, syscall.EROFS) {
+		return StartupFolderRefused
 	}
 	if free, _, ok := dataDiskSpace(dataDir); ok && free < startupDiskRoom {
 		return StartupDiskFull

@@ -6,8 +6,7 @@ import type { CrumbMenuList } from "./TopBarCrumbMenu";
 /**
  * A database's page as a piece of a path — the page's own on its page, a
  * page's above one under it — lists its database's other pages as the pointer
- * rests on it, as Notion's does (seen 2026-12-07 in Chrome at 1440, dpr 1, two
- * tabs at two times, a database of 25 pages and an inline one of three):
+ * rests on it:
  * "〈database〉의 기타 페이지" over the piece's page first, then four more, then
  * "페이지 더 보기", which opens the database; its view's filter and sorts
  * don't apply, the view's own order neither. They are one search of its

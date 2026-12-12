@@ -1,7 +1,7 @@
 package app
 
-// Notion's Markdown & CSV export writes a linked database on a page as the
-// view it is (seen 2026-11-13): the page links "[제목 없음](<page>/제목 없음
+// The Markdown & CSV export writes a linked database on a page as the view
+// it is: the page links "[제목 없음](<page>/제목 없음
 // <its block's ID>.csv)", its own name or none, and that CSV holds the rows
 // and columns its view shows, with no "_all" file; its source's files stand
 // where the source does, or nowhere when the source is outside the export.

@@ -29,7 +29,7 @@ export interface PublicFormService {
   }): Promise<FormOptionsResult>;
   restoreAuthSession(): Promise<string>;
   /** The signed-in person a member's response is submitted as. */
-  respondent(): { id: string; name: string } | null;
+  respondent(): { id: string; name: string; email?: string } | null;
   submit(input: {
     token: string;
     revision: string;

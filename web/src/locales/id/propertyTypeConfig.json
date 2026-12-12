@@ -4,6 +4,8 @@
   "addRelationFirst": "Tambahkan properti relasi terlebih dahulu",
   "choose": "Pilih",
   "calculate": "Hitung",
+  "rollupTargetTypeChangedBand": "Properti target rollup ini memiliki tipe baru. Pilih properti itu lagi untuk memperbaikinya.",
+  "rollupTargetTypeChangedTip": "Properti target rollup ini memiliki tipe baru. Edit properti itu untuk memperbaikinya.",
   "cancelRelationCreation": "Batalkan pembuatan relasi",
   "defaultOptionName": "Opsi",
   "formula": "Formula",

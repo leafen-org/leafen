@@ -22,9 +22,9 @@ import (
 // answers to. The mention keeps its place and its length, so the document's
 // positions, and the reader's own edits around it, stay the room's; the room
 // keeps the title, which everyone who may open the target still reads. The
-// reader's app shows such a mention as Notion shows it (seen 2026-11-09): a
-// closed one as an eye crossed out and "사용 권한 없음", to a guest; a
-// missing one as a page and "찾을 수 없음". What else of a page reaches its
+// reader's app shows such a mention so: a closed one as an eye crossed out
+// and "사용 권한 없음", to a guest; a missing one as a page and "찾을 수
+// 없음". What else of a page reaches its
 // reader — its graph, its databases' rows — names such a mention with the
 // same marks (content_graph_reader_mentions.go).
 
@@ -109,8 +109,7 @@ func missingMentionLabel(language string) string {
 }
 
 // closedMentionsInTitle is a database page's title in words, a mention in it
-// its reader can't open as Notion's inbox and path read it: "@찾을 수 없음"
-// (seen 2026-11-09, a guest).
+// its reader can't open as the inbox and path read it: "@찾을 수 없음".
 func closedMentionsInTitle(title, language string) string {
 	return closedMentionsSaid(title, func(bool) string { return "@" + missingMentionLabel(language) })
 }

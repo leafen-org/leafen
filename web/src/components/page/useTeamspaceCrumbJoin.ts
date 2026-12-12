@@ -14,11 +14,11 @@ import type { Session } from "@/types";
 
 /**
  * "참여하기" in a page's teamspace window, for an open teamspace the reader
- * isn't in, as Notion's (its breadcrumb window's code, read 2026-11-17): the
- * reader joins where they are, told "〈팀〉 팀에 참여했습니다." at the
- * window's foot, the teamspace last in their sidebar order as the library's
- * "팀스페이스 참여" puts it, and the sidebar reads the teamspaces again.
- * Joining is the server's to decide first; the press shows at once as busy.
+ * isn't in: the reader joins where they are, told "〈팀〉 팀에 참여했습니다."
+ * at the window's foot, the teamspace last in their sidebar order as the
+ * library's "팀스페이스 참여" puts it, and the sidebar reads the teamspaces
+ * again. Joining is the server's to decide first; the press shows at once as
+ * busy.
  */
 export function useTeamspaceCrumbJoin(session: Session, workspaceId: string, kept: WorkspaceTeamspaces | null) {
   const { t } = useTranslation("teamspaceDialog");
@@ -57,7 +57,7 @@ export function useTeamspaceCrumbJoin(session: Session, workspaceId: string, kep
   }
 
   /**
-   * A closed teamspace's "요청" window sends this, as Notion's: its owners
+   * A closed teamspace's "요청" window sends this: its owners
    * get the request (their inbox and the teamspace's requests), the reader
    * "멤버십 요청 완료" at the window's foot. A request already waiting stands
    * as sent. What the window's message says goes with it.

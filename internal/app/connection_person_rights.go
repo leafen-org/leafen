@@ -22,8 +22,8 @@ import (
 //     pages to choose (connectionNarrowingOf) —, and a call that needs a
 //     workspace no target of its decides names one (mcpWorkspaceNeeded).
 //   - An MCP token, made on its page (Settings › agents' MCP address and
-//     key, the developer tools' MCP tokens, POST /mcp/connections), is as
-//     Notion's: one workspace, the tools turned on on its page and the pages
+//     key, the developer tools' MCP tokens, POST /mcp/connections), keeps to
+//     one workspace, the tools turned on on its page and the pages
 //     chosen there. What it may do follows those tools (mcpScopeForTools).
 //
 // What either may do in a workspace is what its person may there, checked
@@ -84,14 +84,14 @@ func agentConnectionWorkspaceIDs(app core.App, ownerID string) ([]string, error)
 // person's reach does.
 func mcpTokenNotAgent(doing string) string {
 	return doing + " takes an agent connection, which reaches all its person's workspaces and pages; this one is an MCP token kept " +
-		"to its workspace or to the pages chosen on its page, as Notion's tokens are. Your person connects you as an agent by a " +
+		"to its workspace or to the pages chosen on its page. Your person connects you as an agent by a " +
 		"connection code or `" + leafenCommand("connect") + "`."
 }
 
 // connectionNarrowing is what a connection's page narrows it to: the tools
 // turned off there and, its "모든 페이지" off, the pages chosen there (none
-// chosen: no page) — mcp_token_tools.go. Only an MCP token is narrowed, as
-// Notion's tokens pick their tools and pages.
+// chosen: no page) — mcp_token_tools.go. Only an MCP token is narrowed, its
+// tools and pages picked.
 type connectionNarrowing struct {
 	DisabledTools []string
 	PagesNarrowed bool
@@ -115,7 +115,7 @@ const errorCodeAgentConnectionNotNarrowed = "LEAFEN_AGENT_CONNECTION_NOT_NARROWE
 // off or choosing its pages, its page's or a key's.
 var errAgentConnectionNotNarrowed = errors.New("An agent connection works as its person, with every tool and page they may use, and " +
 	"nothing narrows it: its page has no tools to turn off and no pages to choose. A key held to chosen tools and pages is an MCP " +
-	"token, as Notion's are (POST " + apiRoot + "/mcp/connections, for one workspace).")
+	"token (POST " + apiRoot + "/mcp/connections, for one workspace).")
 
 func agentConnectionNotNarrowedRefusal(event *core.RequestEvent) error {
 	return apiError(event, http.StatusBadRequest, errorCodeAgentConnectionNotNarrowed, errAgentConnectionNotNarrowed.Error())
@@ -124,7 +124,7 @@ func agentConnectionNotNarrowedRefusal(event *core.RequestEvent) error {
 // mcpTokenOneWorkspaceRefusal refuses a new MCP token naming several
 // workspaces, the command named as it is typed on Leafen's computer.
 func mcpTokenOneWorkspaceRefusal() string {
-	return "An MCP token is for one workspace, as Notion's are: make one token for each workspace " +
+	return "An MCP token is for one workspace: make one token for each workspace " +
 		"(an agent connection, by a connection code or `" + leafenCommand("connect") + "`, reaches all of its person's workspaces)."
 }
 

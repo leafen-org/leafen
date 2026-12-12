@@ -14,19 +14,17 @@ let handing = false;
  * the cell taking an input method's text with its EditContext
  * (chosenCellComposition.ts), into the editor a value written in it before
  * keeps, which put the words after that value's end ("Row two" with "gamma"
- * pasted made "Row twogamma", seen 2026-12-03 in headless Chrome on a title
- * and a text cell chosen by a press on the page's words while written, and
- * chosen again by Enter and ↑); WebKit into the line a press on the page's
+ * pasted made "Row twogamma"); WebKit into the line a press on the page's
  * words left its selection in (words into the line, a picture a block after
- * it, the cell as it was); and with the page's selection in no words, both
- * to the page's paste, which put a picture in a block at its end (a choice's
+ * it, the cell as it was); and with the page's selection in no words, both to
+ * the page's paste, which put a picture in a block at its end (a choice's
  * picker closed by a press on the page's words, the focus given back to its
  * cell). So the paste is stopped where it starts and handed to the cell, as
  * Chrome sends it to a chosen cell whose value was not written: already
  * prevented, the editors round the cell and the page leave it, and the
- * table's paste still reads it. A cell holding the focus for its row (a
- * title cell its row's menu gave it back to) and a phone's, which opens a
- * sheet instead, are left as they are.
+ * table's paste still reads it. A cell holding the focus for its row (a title
+ * cell its row's menu gave it back to) and a phone's, which opens a sheet
+ * instead, are left as they are.
  */
 export function chosenCellTakesPaste(cell: HTMLElement) {
   if (cell.closest('[data-phone="true"]') || taking.has(cell)) return;

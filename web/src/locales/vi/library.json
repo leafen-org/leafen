@@ -160,6 +160,7 @@
     "empty": "Không có tệp tài liệu nào trên các trang bạn có thể xem.",
     "noMatch": "Không tìm thấy tài liệu nào",
     "loadFailed": "Không thể tải tài liệu",
+    "loading": "Đang tải tài liệu…",
     "open": "Mở {{name}}",
     "newDocument": "Tài liệu mới",
     "where": "Trong",

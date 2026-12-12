@@ -44,11 +44,10 @@ const READ_ALONE = new Set(["title", "rich_text", "text", "number", "date", "sel
   "phone_number", "created_time", "last_edited_time"]);
 const NONE = "__none";
 
-// A person's columns are the people its cards name, each where it is first
-// named (boardGroupOptions): its cards too move between them alone, while
-// none of those columns would come, go or stand elsewhere (2026-11-11: each
-// edit that arrived on a board of 100,000 cards by a person grouped every
-// card again). One added from "+ 신규 그룹" stands whether or not a card names them.
+// A person's columns are the people its cards name, each where it is first named
+// (boardGroupOptions): its cards too move between them alone, while none of
+// those columns would come, go or stand elsewhere. One added from "+ 신규 그룹"
+// stands whether or not a card names them.
 const keptPeople = ({ property, config }: Input) => property.type === "person" ? tableKeptGroupKeys(config) : new Set<string>();
 const othersOf = (input: Input) => {
   if (input.property.type !== "person") return undefined;
@@ -63,9 +62,7 @@ const kept = new WeakMap<readonly GraphRow[], Made>();
  * A board's columns by its group property, each with its cards: kept for
  * its cards with what made them and, when an edit that arrives changes some
  * cards or moves them under its sorts and filters, followed for those cards
- * alone — each where its columns say, the others where they were
- * (2026-11-11: each edit that arrived on a board of 100,000 cards grouped
- * every card again, and the board did so each time it drew).
+ * alone — each where its columns say, the others where they were.
  */
 export function boardColumns(input: Input): BoardColumns {
   const alone = READ_ALONE.has(input.property.type) || input.property.type === "person";
@@ -88,14 +85,12 @@ function membershipOf({ property, bounds, groupMode }: Input, valueGroups: Board
 }
 
 // The columns of them all: grouped by its cards' values, the one for no
-// value too, which hides while empty as other empty groups do
-// (arrangeBoardColumns: unless its empty groups show, as a board's made
-// through Notion's API, seen 2026-11-12: "글 없음" empty) and its settings
-// list either way — but by when or by whom a card was made or last edited,
-// which every card has, only while a card has none (BoardValueGroups
-// emptyGroup); by a property's options, always, but for a checkbox's and a
-// status's with a default, whose cards that set none sit under it
-// (valueAsRead, Notion's, seen 2026-11-08).
+// value too, which hides while empty as other empty groups do and its
+// settings list either way — but by when or by whom a card was made or
+// last edited, which every card has, only while a card has none
+// (BoardValueGroups emptyGroup); by a property's options, always, but for
+// a checkbox's and a status's with a default, whose cards that set none
+// sit under it.
 function shown(input: Input, valueGroups: BoardValueGroups | null, buckets: readonly BoardBucket<GraphRow>[]) {
   const { property } = input;
   const keepsNone = valueGroups ? valueGroups.emptyGroup : property.type !== "checkbox"
@@ -110,7 +105,7 @@ function whole(input: Input, inputs: readonly unknown[]): Made {
     currentUserId: input.currentUserId,
   }) : null;
   const options = valueGroups?.options ?? boardGroupOptions(property, input.pages, input.bounds, input.currentUserId, input.groupMode, [...keptPeople(input)]);
-  // A status's options are titled by its dotted chips (Notion's, seen 2026-10-24).
+  // A status's options are titled by its dotted chips.
   const statusOptions = property.type === "status" && input.groupMode === "option" && !valueGroups;
   const membership = membershipOf(input, valueGroups);
   const buckets = projectBoardColumns({ rows: input.rows, options: statusOptions ? options.map((option) => ({ ...option, statusOption: true })) : options,
@@ -166,8 +161,7 @@ const lanesKept = new WeakMap<readonly GraphRow[], KeptLanes<unknown>>();
  * cards with what made them (`inputs`) and followed for the cards an edit
  * that arrives changes, as its columns are, each card by `membership` of
  * what was kept; a sub-group that only its cards make (`made`) that would
- * come or go has them all grouped again (2026-11-11: a sub-grouped board of
- * 100,000 cards grouped every card into its sub-groups each time it drew).
+ * come or go has them all grouped again.
  */
 export function boardLanes<Extra>(rows: readonly GraphRow[], inputs: readonly unknown[], whole: () => {
   buckets: readonly BoardBucket<GraphRow>[]; membership: (row: GraphRow) => readonly unknown[]; extra: Extra;
@@ -286,8 +280,7 @@ function followedBuckets<Kept extends { buckets: readonly BoardBucket<GraphRow>[
 /**
  * A column's first `limit` cards and, after them in its order, those made
  * here (`made`), found by their places rather than every card read each
- * time the column draws (2026-11-11: a board of 100,000 cards went over
- * each column's cards twice whenever it drew).
+ * time the column draws.
  */
 export function columnCards<Row extends { id: string }>(rows: readonly Row[], limit: number | undefined, made: ReadonlySet<string> | undefined): Row[] {
   if (limit === undefined || rows.length <= limit) return rows as Row[];

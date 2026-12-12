@@ -36,7 +36,7 @@ import {
 import { suggestionFacts } from "./suggestionModel";
 import { hasQuotePlaces, type CommentQuotePlaces } from "./commentQuotePlaces";
 import { commentBlockElement } from "./commentBlockElement";
-import { revealTitleThread } from "./titleThreadReveal";
+import { reopenTitleThread, revealTitleThread } from "./titleThreadReveal";
 import { latestCalls, repliesByThread } from "./threadCardValues";
 import { useWindowCloseReads } from "./useWindowCloseReads";
 import { isGuestMFARequired } from "@/lib/guestMFARequired";
@@ -51,7 +51,7 @@ export type CommentsPanelControllerInput = {
   threadIds?: readonly string[];
   /** A simple table's rows, whose discussions show with the table's own (OpenCommentsDetail). */
   tableRowIds?: readonly string[];
-  /** The page's discussions as Notion's "All discussions" shows them (discussionsInScope), filtered. */
+  /** The page's discussions as "All discussions" shows them (discussionsInScope), filtered. */
   all?: boolean;
   blockId?: string | null;
   blocks?: Block[];
@@ -67,7 +67,7 @@ export type CommentsPanelControllerInput = {
   rowId?: string;
   /**
    * The row's property whose threads these are, a new one quoting its value
-   * (`initialQuote`) under its name, as Notion's property "댓글".
+   * (`initialQuote`) under its name.
    */
   property?: { id: string; name: string };
   session: Session;
@@ -105,7 +105,7 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   const draftStore = useMemo(() => keepsPageDraft ? keptCommentDraftStore(userId, { page: target }) : ownDraftStore,
     [keepsPageDraft, ownDraftStore, target, userId]);
   // The quote is the words as chosen, spaces at either end too, as the range
-  // its mark covers and Notion's text-context (seen 2026-11-22: " 마 글 ");
+  // its mark covers;
   // words of spaces alone quote nothing.
   const [pendingQuote, setPendingQuote] = useState(input.initialQuote?.trim() ? input.initialQuote : "");
   const [submitting, setSubmitting] = useState(false);
@@ -187,13 +187,11 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   // there, which the server made as no edit (comment_text_anchors.go,
   // comment_cell_anchors.go): the editor and the cells show the marks of the
   // open threads alone (CommentAnchorMarks, CellCommentMarks), so resolving,
-  // reopening or deleting one writes nothing, as Notion's lists no edit for
-  // it and keeps its last edited time (seen 2026-11-11).
+  // reopening or deleting one writes nothing and keeps the page's last
+  // edited time.
 
   // submit says whether the comment was made; with a thread, it is that thread's reply.
-  // Enter pressed again while a comment goes sends the next as its own, as
-  // Notion's (seen by the strike 2026-11-15 under the NAS condition: "c3",
-  // "4" and "c5" each went alone where Leafen kept "c3c4c5" in its field):
+  // Enter pressed again while a comment goes sends the next as its own:
   // each shows at once and they reach the server in the order written
   // (commentService create). A refused one's words come back ahead of any
   // typed since, and only the files it held leave the field.
@@ -203,8 +201,7 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   const wordsBack = (sent: TextSpan[], now: TextSpan[]) => commentDraftEmpty(now) ? sent : [...sent, { text: "\n" }, ...now];
   // The field starts a new thread wherever it stands — under a page's title,
   // in a feed post's discussion, in a block's or a value's card; a thread is
-  // answered from its own reply box (submitReply), as Notion's (seen
-  // 2026-11-25: under a title, and a feed post's discussion in two tabs).
+  // answered from its own reply box (submitReply).
   async function submit(): Promise<boolean> {
     const draft = draftStore.get();
     const rich = sentCommentSpans(draft);
@@ -288,6 +285,9 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   }
 
   function toggleResolved(comment: NativeComment) {
+    // A page's own thread reopened shows again under the title with its
+    // replies and its reply row open (titleThreadReveal).
+    if (comment.resolved && !comment.blockId && !commentPropertyId(comment.body)) reopenTitleThread(comment.id);
     void service.update(target, comment, { resolved: !comment.resolved }).catch(report);
   }
 
@@ -306,7 +306,7 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
     void service.update(target, comment, { body: ids.length > 0 ? { ...body, attachmentIds: ids } : body }).catch(report);
   }
 
-  // Deleting a file from a comment keeps the rest of the comment, as Notion's chip menu does.
+  // Deleting a file from a comment keeps the rest of the comment.
   function removeAttachment(comment: NativeComment, fileId: string) {
     const { attachmentIds = [], ...rest } = keptCommentBody(comment.body);
     const ids = attachmentIds.filter((id) => id !== fileId);
@@ -314,7 +314,7 @@ export function useCommentsPanelController(input: CommentsPanelControllerInput) 
   }
 
   // Taking back the last reaction of a thread begun by a reaction to text,
-  // with no replies, removes the thread, as Notion's does.
+  // with no replies, removes the thread.
   function react(comment: NativeComment, emoji: string, reacted: boolean) {
     void service.react(target, comment, emoji, reacted).then((next) => {
       if (reacted || !isReactionThread(next) || next.reactions.length > 0) return;

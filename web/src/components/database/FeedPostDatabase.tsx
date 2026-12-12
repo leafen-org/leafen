@@ -12,16 +12,13 @@ const noPages: ProductPages = { pages: [], mentionPages: [], setData: () => {} }
 const noStatus = () => {};
 
 /**
- * A database in a feed post as its post's page holds it, live, as Notion's
- * feed draws one (seen 2026-11-30 in Chrome, a post holding a database of
- * two sources with a tab of a third and one of one source): its name, its
+ * A database in a feed post as its post's page holds it, live: its name, its
  * tabs, its tools and "새로 만들기" as on the page, its rows to open, add and
  * edit under the page's permission, while the words around it stay as read.
- * The page's own editor draws its block alone (StructuredEditor
- * onlyBlockId) as it stands on its page, its title row and all, as a pinned
- * database on Home is drawn, and the feed's address names none of its views;
- * `fallback`, its table as last read, stands in until that comes, and where
- * it can't.
+ * The page's own editor draws its block alone (StructuredEditor onlyBlockId)
+ * as it stands on its page, its title row and all, as a pinned database on
+ * Home is drawn, and the feed's address names none of its views; `fallback`,
+ * its table as last read, stands in until that comes, and where it can't.
  */
 export function FeedPostDatabase({ session, rowId, workspaceId, blockId, readOnly, fallback }: {
   session: Session;

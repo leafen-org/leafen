@@ -56,12 +56,12 @@ func loadVerificationSourceProperties(app core.App, dataSourceID string) (verifi
 	return properties, err == nil, err
 }
 
-// prepareWikiRowValues holds pages to Notion's rules for their owners and
+// prepareWikiRowValues holds pages to the rules for their owners and
 // verification. A wiki's page new to the wiki is owned by whoever makes it
 // or moves it in unless the change names its owners, and only someone who owns a wiki's
 // page verifies it or takes the verification away. Another database's page
 // is verified by whoever can change it, and a page verified without owners
-// is owned by whoever verifies it (Notion: a verified page has an owner); an
+// is owned by whoever verifies it, as a verified page has an owner; an
 // Owner that defaults to the creator reads as the page's creator. A
 // verification names who verified it and from when. A page new in the
 // change keeps the verification it is given.
@@ -91,7 +91,7 @@ func prepareWikiRowValues(app core.App, principalID string, operations []graphOp
 		}
 		if _, named := row.Values[source.Owner]; !named && source.Owner != "" {
 			// New to the wiki: made in it, or come from another database
-			// (seen 2026-11-19: Notion's API owns a database page moved into
+			// (Notion's API owns a database page moved into
 			// a wiki's data source by whoever moved it).
 			var existing int
 			if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_database_rows}} WHERE [[id]] = {:rowId} AND [[data_source_id]] = {:source}`).

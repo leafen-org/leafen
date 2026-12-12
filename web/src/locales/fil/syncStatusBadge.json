@@ -69,6 +69,8 @@
   "keptChangeRefused": "Hindi tinanggap ng server ang isang pagbabagong itinago sa device na ito, kaya inalis ito rito.",
   "dlpRefusedEdits": "May sensitibong termino sa isinulat mo na hinaharangan ng patakaran laban sa pagkawala ng data ng organisasyon mo, kaya hindi nase-save ang page na ito. Alisin ang termino at mai-save ito; hanggang noon, sa device na ito lang ito mananatili.",
   "dlpRefusedEditsInLine": "May sensitibong termino sa linyang nagsisimula sa “{{line}}” na hinaharangan ng patakaran laban sa pagkawala ng data ng organisasyon mo, kaya hindi nase-save ang page na ito. Alisin ang termino sa linyang iyon at mai-save ito; hanggang noon, sa device na ito lang ito mananatili.",
+  "heldNotice": "Hindi na-save · May termino sa page na ito na hinaharangan ng organisasyon mo",
+  "heldShowNotice": "Ipakita ang abiso",
   "lockRefusedKept": "Inalis ang mga pagbabagong ginawa rito na hindi naipadala. Kopyahin ang isinulat mo para mapanatili ito.",
   "unsavedChanges": "Hindi naitago sa device na ito ang pagbabago mo at hindi pa ito naka-save. Panatilihing bukas ang tab na ito — ipapadala ulit ito kapag kaya nang tanggapin ng server o ng device na ito.",
   "copyRefusedEdits": "Kopyahin",
@@ -92,7 +94,9 @@
     "tipPending_one": "Magsi-sync ang {{count}} edit sa susunod na online ka. Naka-save ito sa device na ito.",
     "tipPending_other": "Magsi-sync ang {{count}} edit sa susunod na online ka. Naka-save ang mga ito sa device na ito.",
     "tipReadOnly": "Hindi ka konektado sa server. Kumokonekta muli…",
-    "retryHint": "Pindutin upang subukang kumonekta ngayon"
+    "retryHint": "Pindutin upang subukang kumonekta ngayon",
+    "heldLabel": "Hindi na-save",
+    "heldHint": "Pindutin para muling makita ang abiso"
   },
   "offlineMark": {
     "title": "Walang koneksyon sa server",

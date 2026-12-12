@@ -1,11 +1,10 @@
 /* A formula as the editor writes it: the text being typed with its tokens
-   coloured, and a result in debug mode, in Notion's 12px monospace face
-   (seen 2026-09-30). */
+   coloured, and a result in debug mode, in a 12px monospace face. */
 
 /* The formula's text is typed in an editable line whose tokens are
    coloured and whose properties are chips. */
 /* Its ground is a menu's own element ground, white in light and #202020 in
-   dark (Notion's, seen 2026-11-07). */
+   dark. */
 .editorWrap {
   position: relative;
   display: flex;
@@ -37,7 +36,7 @@
   cursor: text;
 }
 
-/* "사용자의 수식" on the caret's line, in the interface's 14px face (Notion's, seen 2026-11-10). */
+/* "사용자의 수식" on the caret's line, in the interface's 14px face. */
 .editor[data-empty="true"]::before {
   float: inline-start;
   height: 0;
@@ -52,10 +51,9 @@
   border-color: var(--focus); box-shadow: var(--name-field-ring-focus-out);
 }
 
-/* A property, as Notion's editor shows it (seen 2026-09-30, dark
-   2026-11-08): inline on its line, 2px 4px in, rounded 4, an automation
+/* A property: inline on its line, 2px 4px in, rounded 4, an automation
    chip's ground (a tint in light, the field's own #202020 in dark), its
-   type's 12px icon in icoSec 6px before its name. */
+   type's 12px icon in the secondary icon colour 6px before its name. */
 .chip {
   display: inline;
   padding: 2px 4px;
@@ -75,14 +73,25 @@
   color: var(--icon-secondary);
 }
 
-/* Its tokens take a code block's colours (codeTheme.css, by their Prism
-   names — formulaTokenTheme.ts), as Notion's (seen 2026-11-14). */
+/* An automation's variable: blue words and mark on a blue tint, as its
+   mention in a message is; the run's and pages' names stay grey. */
+.chip[data-variable] {
+  background: var(--automation-variable-chip-bg);
+  color: var(--automation-variable-chip-text);
+}
 
-/* A result in debug mode, as Notion's (seen 2026-11-12, dark): 12px on
-   18px lines in the value's colour; its note of type 8px on 12px lines, 4px
-   after the value and centred on it; a list's "[" 2px before its first item,
-   each "," right after its item and 2px before the next, "]" 2px after the
-   last and its note 4px after that; true or false a 16px checkbox. */
+.chip[data-variable] svg {
+  color: inherit;
+}
+
+/* Its tokens take a code block's colours (codeTheme.css, by their Prism
+   names — formulaTokenTheme.ts). */
+
+/* A result in debug mode (dark): 12px on 18px lines in the value's colour;
+   its note of type 8px on 12px lines, 4px after the value and centred on
+   it; a list's "[" 2px before its first item, each "," right after its item
+   and 2px before the next, "]" 2px after the last and its note 4px after
+   that; true or false a 16px checkbox. */
 .debugValue {
   display: inline-flex;
   flex-wrap: wrap;
@@ -118,11 +127,9 @@
   accent-color: var(--accent-blue);
 }
 
-/* Where a problem is, under a red wave, as Notion's (seen 2026-11-03); a
-   warning's wave is amber (debug mode's, seen 2026-11-12), red where a
-   problem is there too, whichever starts first (seen 2026-11-14: "a" -
-   abs(foo) all red, abs(foo) amber but foo). Marks over the same letters
-   are one span with both names. */
+/* Where a problem is, under a red wave; a warning's wave is amber (debug
+   mode's), red where a problem is there too, whichever starts first.
+   Marks over the same letters are one span with both names. */
 .editor [data-formula-problem],
 .editor [data-formula-warning] {
   text-decoration: underline wavy rgb(255, 0, 0);

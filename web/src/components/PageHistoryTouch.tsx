@@ -24,8 +24,7 @@ export type PageHistoryTouchVersion = {
 };
 
 /**
- * How a touch history names its versions, as Notion's iPad (seen
- * 2026-11-14): a line as its day and time ("오늘 · 오전 7:08", "11월 7일 ·
+ * How a touch history names its versions: a line as its day and time ("오늘 · 오전 7:08", "11월 7일 ·
  * 오후 5:29"), a version's head by its day word today and yesterday ("오늘
  * 오전 7:08"), else whole with its year ("2026년 11월 7일 오후 3:13").
  */
@@ -43,8 +42,7 @@ export function usePageHistoryTouchTimes() {
 }
 
 /**
- * A page's version history on a touch screen, as Notion's iPad (seen
- * 2026-11-14 in Safari 834 × 1124 and 1210 × 748, light): no list and
+ * A page's version history on a touch screen: no list and
  * preview side by side, but "기록" in a card in the middle, its versions
  * one time a line ("오늘 · 오전 7:08", "11월 7일 · 오후 5:29") with no
  * names, bookmarks or grouping, and "완료" at its right. A line opens its

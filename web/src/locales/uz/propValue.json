@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}}ni ochish",
   "openOrDownloadFile": "{{name}}ni ochish yoki yuklab olish",
-  "noAccess": "Ruxsat yo‘q"
+  "noAccess": "Ruxsat yo‘q",
+  "formulaError": "Xato"
 }

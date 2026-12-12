@@ -24,7 +24,7 @@
   "archive": "Archivovať tímový priestor",
   "restore": "Obnoviť",
   "restoreTeamspace": "Obnoviť tímový priestor",
-  "restoreNoDefault": "Na obnovenie tohto tímového priestoru treba predvolený tímový priestor, ktorý nie je archivovaný.",
+  "restoreNoDefault": "Na obnovenie tohto tímového priestoru potrebujete predvolený tímový priestor, ktorý nie je archivovaný. Najprv v časti Nastavenia → Tímové priestory nastavte ako predvolený iný tímový priestor; ak žiadny nie je, vytvorte ho.",
   "restoreNotOwner": "Archivovaný tímový priestor môžu obnoviť iba jeho vlastníci",
   "loadMore": "Načítať viac",
   "fields": {

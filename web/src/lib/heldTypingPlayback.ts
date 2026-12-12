@@ -49,8 +49,8 @@ function pressHeldKey({ keydown }: HeldKey) {
  * the line — pressed while what was typed before it is still on its way,
  * held or playing: it waits its turn behind that as a piece of what is held,
  * so what was typed before it goes where it was typed and only what follows
- * reaches what it opens, as each key goes in its turn on Notion's
- * (2026-11-18: "Block to move" typed right after a press below the page's
+ * reaches what it opens, as each key goes in its turn (2026-11-18: "Block to
+ * move" typed right after a press below the page's
  * lines, then ⌘⇧P, read "Bl" in the line and "ock to move" in the move
  * window's search). A chord the browser or the system answers — copy,
  * paste, reload — is none of these and goes on at once, as only a key a
@@ -72,8 +72,8 @@ const PLACE_KEYS = new Set(["Escape", "Tab", "ArrowUp", "ArrowDown", "ArrowLeft"
 
 /**
  * A key pressed while what is typed is held for a place still coming (a new
- * row's title, a new page's, a line), held to go there in its turn as
- * Notion's place, open at once, takes each key in its turn: the app's
+ * row's title, a new page's, a line), held to go there in its turn as if
+ * the place were open at once: the app's
  * shortcut after something held (heldShortcut), the place's own first too
  * (placeShortcut), ⌘A, ⌘Z and ⌘⇧Z always; Escape, Tab or an arrow, held
  * or not — the field holding would drop Escape, lose the focus at Tab, move
@@ -95,7 +95,7 @@ export function heldKey(key: KeyboardEvent, before: "none" | "typed" | "key"): H
 
 /**
  * ⌘A (Ctrl+A off a Mac) is the place's too, first or not: it chooses the
- * words of the place that opens, as Notion's open at once would, and what is
+ * words of the place that opens, as if it had opened at once, and what is
  * typed after takes their place (2026-11-22: ⌘A right after a comment's
  * "편집하기", its box some frames from the caret, chose the held field's
  * nothing, and the words typed went after the comment's own).
@@ -201,7 +201,7 @@ export function playHeldTyping(pieces: readonly HeldPiece[]) {
       if (index) steps.push(pressEnter);
       // Letter by letter, as typed: a Markdown shortcut takes effect where it
       // was typed (2026-11-05: "- q1" typed right after a press below the
-      // page's lines stayed text, and Notion's made a bulleted line).
+      // page's lines stayed text, where a bulleted line was meant).
       for (const one of Array.from(line)) steps.push(letter(one));
     });
   }
@@ -240,8 +240,8 @@ export function playHeldTyping(pieces: readonly HeldPiece[]) {
     input.stopImmediatePropagation();
     queue.push(letter(input.data));
   };
-  // A press made while it plays comes after every key typed before it, as on
-  // Notion's page, where those keys are in their place by then: what is left
+  // A press made while it plays comes after every key typed before it, as
+  // those keys would be in their place by then: what is left
   // goes in at once, where it was going, before the press moves the focus
   // (2026-12-03: words typed right after ⌘⇧M and a click under the page's
   // lines, the new comment's box taking the caret as the machine was busy —
@@ -260,7 +260,7 @@ export function playHeldTyping(pieces: readonly HeldPiece[]) {
   // tenth of a second where frames come slower (a busy machine, a window in
   // the background): the keys were typed together, and a pause of half a
   // second between two of them would part them into steps of ⌘Z, the page's
-  // and a title's alike, where Notion's takes back the run typed at once
+  // and a title's alike, where the run typed at once is one step
   // (2026-11-16: "body first" typed right after a press under a new page's
   // title came back as "body" and " first", one ⌘Z each).
   const next = () => {
@@ -358,7 +358,7 @@ const atControl = new Set<() => void>();
  * to write in — a window opened on its tab, as a picture's "바꾸기" on
  * "업로드": what was held for it goes there now, its keys pressed there
  * (Escape closing the window, Tab going on), its letters going nowhere, as
- * on Notion's window, there at the press. Waiting
+ * if the window had been there at the press. Waiting
  * for a caret that never comes to a control, they went nowhere at all
  * (2026-11-26: an Escape pressed as that window opened left it open, the
  * page's shield under it taking the next press).
@@ -426,6 +426,9 @@ function typingOnItsWay() {
 
 /** Whether held keys are being played, which keys typed meanwhile wait behind (playHeldTyping). */
 export function heldTypingPlaying() { return playing !== null; }
+
+/** Whether what was held waits for its place's caret to go in (playHeldTypingOnceReady). */
+export function heldTypingReadying() { return readying > 0; }
 
 /**
  * Calls then once what was typed before has reached its place: what the

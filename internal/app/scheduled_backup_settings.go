@@ -188,6 +188,7 @@ func registerScheduledBackupRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/admin/backups/schedule/run", runScheduledBackupNow)
 	event.Router.POST(apiRoot+"/admin/backups/schedule/suggestion/dismiss", dismissScheduledBackupSuggestion)
 	registerScheduledBackupRestoreRoutes(event)
+	registerThisComputerFolderRoutes(event)
 	registerBackupProtectionRoutes(event)
 	registerServerMoveRoutes(event)
 }
@@ -393,7 +394,8 @@ func projectScheduledBackup(stored storedScheduledBackup) administratorScheduled
 	}
 	next := ""
 	if stored.Enabled && stored.targetSet() {
-		next = at(max(stored.NextRunAt, 1))
+		// Its own time, or sooner the try again after a run that failed (scheduled_backup_next_time.go).
+		next = at(max(scheduledBackupDueAt(stored).UnixMilli(), 1))
 		if stored.RunRequested || stored.NextRunAt == 0 {
 			next = time.Now().UTC().Format(time.RFC3339)
 		}

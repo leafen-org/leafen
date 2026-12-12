@@ -19,16 +19,14 @@ import menuStyles from "./TopBarCrumbMenu.module.css";
 import { CrumbDatabaseFace, crumbDatabaseHref, CrumbViewsPanel, type CrumbDatabase } from "./TopBarCrumbDatabase";
 import { ownWords } from "@/lib/textDirection";
 
-// A path piece's menu opens as the pointer rests on it, as Notion's (seen
-// 2026-10-28): about 0.2s on the piece opens it, 0.12s on a row opens the
+// A path piece's menu opens as the pointer rests on it: about 0.2s on the piece opens it, 0.12s on a row opens the
 // row's own pages beside it, and 0.2s away from both closes it.
 const OPEN_DELAY = 200;
 const SUB_DELAY = 120;
 const CLOSE_DELAY = 200;
 // Above a database page open over the page, as the path's own menu.
 const MENU_LAYER = 130;
-// A menu lists five pages and a "외 N개" row that lists the rest in place,
-// as Notion's (seen 2026-11-08, beside menus too): the first five, or, where
+// A menu lists five pages and a "외 N개" row that lists the rest in place: the first five, or, where
 // the path's page comes later, it first and the first four.
 const SHOWN = 5;
 
@@ -48,8 +46,7 @@ const NO_HELD: readonly InlineDatabaseProjection[] = [];
 /**
  * A page's rows in a path menu: its sub-pages and the databases its body
  * holds, in the body's order, as the sidebar lists them under it
- * (bodyOrderedChildren) and Notion's path menu does (seen 2026-12-07: a
- * page's inline database before its full-page one, as on the page).
+ * (bodyOrderedChildren).
  */
 export function pageRows(pages: readonly Page[], pageId: string, held: readonly InlineDatabaseProjection[]): CrumbMenuRow[] {
   const children = childTreePages(pages, pageId);
@@ -72,8 +69,7 @@ function rowDatabase(row: CrumbMenuRow): CrumbDatabase | null {
 /**
  * What a menu row opens beside it: a database's views (signed in, its
  * structure read for them), the page's own rows, or the teamspace's top
- * pages; a teamspace's row opens beside it even with none, saying so, as
- * Notion's (seen 2026-11-14 for an archived teamspace's "하위 페이지 없음").
+ * pages; a teamspace's row opens beside it even with none, saying so.
  */
 function rowsUnder(row: CrumbMenuRow, pages: readonly Page[], held: readonly InlineDatabaseProjection[], session: Session | undefined): CrumbMenuList | null {
   const database = rowDatabase(row);
@@ -91,8 +87,7 @@ function rowsUnder(row: CrumbMenuRow, pages: readonly Page[], held: readonly Inl
  * under the same page, or at the top those of its place — its teamspace's
  * (no head; the teamspace's piece names it), the shared pages or the
  * private pages, headed with the sidebar's name for them and in their
- * section's order, as Notion's (seen 2026-11-09: "최종 편집 일시" lists
- * the last edited first, "수동" as placed).
+ * section's order.
  */
 export function pagesBeside(page: Page, allPages: readonly Page[], sharing: { shared: readonly string[]; workspaceWide: readonly string[] },
   heads: { shared: string; private: string }, sorts: { shared: SidebarSectionSort; private: SidebarSectionSort },
@@ -123,9 +118,7 @@ type Open = { key: string; anchor: HTMLElement };
 // pressed opens its page, a press on the cover of a window over the page
 // only puts that away, and the piece drawn or bared there under the pointer
 // opens no menu, nor as the pointer moves on it, until it leaves the piece
-// and comes back, as Notion's (seen 2026-11-16 in Chrome at 1440: one press
-// on a parent's piece only went there, the pointer moved on the piece then
-// opened nothing, and out and back on it opened the menu). Read for every
+// and comes back. Read for every
 // path, as a new page draws its own.
 let pressedAt: { x: number; y: number } | null = null;
 if (typeof window !== "undefined") {
@@ -185,7 +178,7 @@ export function CrumbMenu({ anchor, list, pages, currentId, onPath, onStay, onLe
   /** The page the path is of, its row marked as chosen. */
   currentId: string;
   /** The ids on the path above it, their rows marked as passed through in this menu only — the menus its rows open
-   *  beside it list them first all the same but leave them unmarked, as Notion's (seen 2026-11-08). */
+   * beside it list them first all the same but leave them unmarked. */
   onPath: ReadonlySet<string>;
   onStay(): void;
   onLeave(): void;

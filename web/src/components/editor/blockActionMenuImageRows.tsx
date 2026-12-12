@@ -14,7 +14,7 @@ export type BlockMenuImage = {
   onCopyImage: () => void;
   onViewOriginal: () => void;
   onOpenLink: () => void;
-  /** A linked picture copies its link ("원본 링크 복사"); an uploaded one has none, as Notion's in every menu (seen 2026-12-08). */
+  /** A linked picture copies its link ("원본 링크 복사"); an uploaded one has none, in every menu. */
   onCopySource?: () => void;
   onFullScreen: () => void;
   /** Closes the menu and opens the picture's link window by its block (ImageLinkWindow). */
@@ -49,7 +49,7 @@ export type ImageMenuRowsBlock = {
   onDelete(): void;
   onComment?: () => void;
   onSuggest?: () => void;
-  /** A touch screen's "아래에 삽입", after "전환", as its other blocks' (Notion's iPhone, seen 2026-11-15). */
+  /** A touch screen's "아래에 삽입", after "전환", as its other blocks'. */
   insertBelow?: () => void;
   /** A phone's "작업" sheet: no "이미지 복사", nor a crop or fit in "추가 옵션" (imageMoreEntries). */
   sheet?: boolean;
@@ -57,9 +57,9 @@ export type ImageMenuRowsBlock = {
 
 /**
  * Whether a linked picture shows "맞춤" in its menu itself, its link then the
- * first of "추가 옵션", as Notion's once sized narrower than its column (seen
- * 2026-11-27, twice: "캡션 · 맞춤 › · 추가 옵션 ›" holding "이미지에 링크
- * 추가하기 · 대체 텍스트 · 전체 화면 · 원본 보기"); an uploaded one keeps it in
+ * first of "추가 옵션", once sized narrower than its column ("캡션 · 맞춤 › ·
+ * 추가 옵션 ›" holding "이미지에 링크 추가하기 · 대체 텍스트 · 전체 화면 ·
+ * 원본 보기"); an uploaded one keeps it in
  * "추가 옵션". A phone's sheet has no fit.
  */
 function linkedFitInMenu(image: BlockMenuImage, sheet: boolean | undefined) {
@@ -67,12 +67,12 @@ function linkedFitInMenu(image: BlockMenuImage, sheet: boolean | undefined) {
 }
 
 /**
- * An image's own menu, as Notion's (seen 2026-10-07): replace, copy the
+ * An image's own menu: replace, copy the
  * image, download, caption, its link and "추가 옵션" ›; then the block's
  * links, copy, move and delete; then comment and suggest. Its alignment is
  * on the image's own tools, and its "맞춤" where it offers one
- * (imageAlignPlaces, linkedFitInMenu). A phone's sheet, as Notion's iPhone (seen
- * 2026-11-15 twice each, an uploaded and a linked image, Safari 402 dark):
+ * (imageAlignPlaces, linkedFitInMenu). A phone's sheet, an uploaded or a
+ * linked image's:
  * "전환 ›" (an uploaded one's), "아래에 삽입", "바꾸기", "다운로드", "캡션",
  * a linked one's link, "추가 옵션 ›" — no "이미지 복사".
  */
@@ -109,14 +109,13 @@ export function addImageMenuRows<A extends { before?: ReactNode }>(menu: FileMen
  * An image's "추가 옵션": its crop, an uploaded one's fit and link (a linked
  * one's link when its fit is in the menu), alt text (its own window at the
  * list it came from), full screen, the original and the image's link. A
- * phone's sheet has no crop or fit, as Notion's iPhone (seen 2026-11-15: an
- * uploaded one's "이미지에 링크 추가하기 · 대체 텍스트 · 전체 화면 · 원본
- * 보기", a linked one's the last three).
+ * phone's sheet has no crop or fit (an uploaded one's "이미지에 링크 추가하기
+ * · 대체 텍스트 · 전체 화면 · 원본 보기", a linked one's the last three).
  */
 export function imageMoreEntries(image: BlockMenuImage, t: (key: string) => string, list: { close(): void; rect(): DOMRect | undefined }, sheet = false) {
   return [
     ...(image.onCrop && !sheet ? [{ id: "crop", label: t("blockHandle:media.crop"), icon: <CropIcon size="regular" />, run: image.onCrop }] : []),
-    // Its mark the left alignment's, as the menu's own "맞춤" (Notion's alignLeft, seen 2026-11-27 twice).
+    // Its mark the left alignment's, as the menu's own "맞춤".
     ...(image.managed && image.align && !sheet ? [{ id: "align", label: t("blockHandle:media.fit"), icon: <ImageAlignIcon align="left" size="regular" />, run: () => {}, opens: "align" as const }] : []),
     ...(image.managed || linkedFitInMenu(image, sheet) ? [{ id: "imageLink", label: t(image.link ? "blockHandle:media.editImageLink" : "blockHandle:media.addImageLink"), icon: <LinkPlusIcon size="regular" />, run: () => { list.close(); image.onEditLink(); } }] : []),
     { id: "altText", label: t("blockHandle:media.altText"), icon: IMAGE_MORE_ICONS.altText, run: () => {

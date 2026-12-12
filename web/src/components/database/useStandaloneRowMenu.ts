@@ -12,6 +12,7 @@ import { restoreDatabaseRowPage } from "@/databaseRowPageApi";
 import { confirmAction } from "../ConfirmActionDialog";
 import { copyText } from "@/lib/copyText";
 import { isLegalHoldPermanentDeleteError } from "@/lib/nativeTrashLifecycle";
+import { useDeletionUnderWay } from "@/lib/deletionUnderWay";
 import { useProductToast } from "@/lib/productToast";
 import { createRelationDatabaseSearch } from "@/lib/relationDatabaseSearch";
 import { useOpenPageGraphStore } from "@/lib/pageGraphStore";
@@ -31,16 +32,15 @@ import { moveRefusalWords } from "@/lib/moveRefusalWords";
 
 /**
  * The inline database a page opened at its own address is in, as a piece of
- * its path, as Notion's (seen 2026-11-05). A full-page database is its page's
- * own, and its page is that piece: its rows' path names it once, as Notion's
- * (2026-11-05: "T / T / 행").
+ * its path. A full-page database is its page's own, and its page is that
+ * piece: its rows' path names it once.
  */
 export function useRowPathDatabase(session: Session, pageId: string, dataSourceId: string, fallbackTitle: string) {
   const key = `${pageId}\u0000${dataSourceId}`, principalId = session.user.id;
   const [read, setRead] = useState<{ key: string; database: RowPathDatabase | undefined }>();
   // A full-page database's page is its piece, and so is a wiki's: its database
-  // is no piece of its own, as the server's path names it and Notion's reads
-  // "… / 〈wiki〉 / 〈page〉" (page_path_route.go).
+  // is no piece of its own, as the server's path names it ("… / 〈wiki〉 /
+  // 〈page〉", page_path_route.go).
   const product = useProductPages(), listed = product?.inlineDatabases;
   const container = product?.pages.find(({ id }) => id === pageId);
   const databasePage = container?.kind === "database" || container?.isWiki === true;
@@ -84,9 +84,9 @@ export function rowPathSourceTitle(database: RowPathDatabase | undefined) {
 
 /**
  * The name of a full-page database's source while the database holds
- * several: Notion's layout builder is named by the source the page is in, as
- * its path names it under the database (seen 2026-11-07: "첫 소스"). One
- * source shares its database's name, so nothing then.
+ * several: the layout builder is named by the source the page is in, as
+ * its path names it under the database. One source shares its database's
+ * name, so nothing then.
  */
 export async function severalSourcesRowSourceTitle(session: Session, pageId: string, dataSourceId: string) {
   const read = await collectContentGraphStructure(session, pageId);
@@ -97,8 +97,8 @@ export async function severalSourcesRowSourceTitle(session: Session, pageId: str
 
 /**
  * The "⋯" menu of a database's page opened at its own address: the same as
- * when it opens over its database, as Notion's (seen 2026-11-05) — it copies,
- * moves, archives and goes to trash from here too.
+ * when it opens over its database — it copies, moves, archives and goes to
+ * trash from here too.
  */
 export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readOnly, notifications, publish, onFavorite, onLeave, docked = false }: {
   session: Session;
@@ -117,6 +117,7 @@ export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readO
   const { t } = useTranslation(["rowMenu", "pageTreeItem", "pageArchive", "trashView"]);
   const product = useProductPages();
   const { notify, dismissMessage } = useProductToast();
+  const underWay = useDeletionUnderWay();
   const [busy, setBusy] = useState(false);
   const service = useMemo(() => createDatabaseRowPageService(session, publish), [publish, session]);
   useEffect(() => () => service.dispose(), [service]);
@@ -208,10 +209,9 @@ export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readO
     },
     onPreviewMove: (_, target) => service.previewMove(rowId, { kind: target.kind ?? "database", id: target.id }),
     // The page leaves at the press, as a page sent to the trash does, said so at
-    // once as Notion's ("휴지통으로 이동됨 · 복원하기"), its write going on past
-    // it; one the server
-    // refuses opens again, the notice gone and the toast saying why. Kept for
-    // a server out of reach (rowTrashKept.ts), it stays gone.
+    // once ("휴지통으로 이동됨 · 복원하기"), its write going on past it; one the server
+    // refuses opens again, the notice gone and the toast saying why. Kept for a
+    // server out of reach (rowTrashKept.ts), it stays gone.
     onTrash: async () => {
       // Gone from the page beside it in the drawing that closes it (holdRowsShown).
       const drawn = rowsDrawn(store, [rowId]), release = holdRowsGone(store, drawn, false, true);
@@ -242,12 +242,13 @@ export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readO
   });
   return {
     ...menu,
+    /** An archived page comes back from its banner's "보관 취소", as from its menu's; none for a reader or guest. */
+    unarchive: readOnly || !archives ? undefined : () => setArchived(false),
     /** A page in trash comes back, or goes for good, from its banner. */
     restore: async () => {
       if (!snapshot?.row.sourceInTrash) return run(() => service.restore(rowId), null, t("rowMenu:toast.couldntRestorePage"));
       // A page of a data source in the trash comes back to the reader's
-      // private pages, which Notion asks first (seen 2026-11-12), and opens
-      // there as a page.
+      // private pages, after asking first, and opens there as a page.
       if (!(await confirmAction({
         message: t("trashView:confirm.restoreToPrivate"), detail: t("trashView:confirm.restoreToPrivateDetail"),
         confirmLabel: t("trashView:actions.restore"), accent: true,
@@ -264,7 +265,8 @@ export function useStandaloneRowMenu({ session, rowId, snapshot, rowTitle, readO
     deleteForever: async () => {
       setBusy(true);
       try {
-        await service.deletePermanently(rowId);
+        // One the connection lost the answer of waits for the server, saying meanwhile it is under way.
+        await underWay(() => service.deletePermanently(rowId));
         notify(t("rowMenu:toast.deletedPageForever"), "success");
         onLeave();
         return true;

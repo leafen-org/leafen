@@ -10,6 +10,8 @@
   "editProperty": "Muokkaa ominaisuutta",
   "verified": "Vahvistettu",
   "verifiedUntil": "{{date}} asti",
+  "verifiedForTip": "Vahvistettu {{start}}–{{end}} ({{time}}), vahvistaja <name>{{name}}</name>",
+  "verifiedOnTip": "Vahvistaja: <name>{{name}}</name> päivänä {{date}}",
   "verificationFilterVerified": "Vahvistettu",
   "verificationFilterExpired": "Vanhentunut",
   "verificationFilterEmpty": "Tyhjä",

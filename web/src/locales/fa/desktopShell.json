@@ -11,18 +11,11 @@
       "hide": "پنهان کردن Leafen",
       "hideOthers": "پنهان کردن دیگران",
       "showAll": "نمایش همه",
-      "quitWithoutSavingTabs": "خروج بدون ذخیرهٔ زبانه‌ها",
-      "quit": "خروج",
-      "exitWithoutSavingTabs": "خروج بدون ذخیرهٔ زبانه‌ها",
-      "exit": "خروج"
+      "quit": "خروج"
     },
     "file": {
       "title": "فایل",
-      "newTab": "زبانهٔ جدید",
-      "newWindow": "پنجرهٔ جدید",
-      "reopenClosedTab": "بازگشایی آخرین زبانهٔ بسته‌شده",
-      "closeTab": "بستن زبانه",
-      "print": "چاپ…"
+      "closeWindow": "بستن پنجره"
     },
     "edit": {
       "title": "ویرایش",
@@ -30,8 +23,6 @@
       "redo": "ازنو",
       "cut": "برش",
       "copy": "کپی",
-      "copyPageLink": "کپی پیوند صفحهٔ فعلی",
-      "copyPageName": "کپی نام صفحهٔ فعلی",
       "paste": "جای‌گذاری",
       "pasteAndMatchStyle": "جای‌گذاری و تطبیق سبک",
       "selectAll": "انتخاب همه",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "نمایش",
-      "reload": "بارگذاری مجدد",
-      "forceReload": "بارگذاری مجدد اجباری",
-      "developerTools": "نمایش/پنهان کردن ابزارهای توسعه‌دهنده",
-      "sidebar": "نمایش/پنهان کردن نوار کناری",
-      "zoomIn": "بزرگ‌نمایی",
-      "zoomOut": "کوچک‌نمایی",
-      "actualSize": "اندازه واقعی",
-      "fullScreen": "تغییر حالت تمام‌صفحه"
-    },
-    "history": {
-      "title": "تاریخچه",
-      "back": "بازگشت",
-      "forward": "جلو"
+      "developerTools": "نمایش/پنهان کردن ابزارهای توسعه‌دهنده"
     },
     "window": {
       "title": "پنجره",
       "minimize": "کوچک کردن",
       "zoom": "بزرگ‌نمایی",
-      "maximize": "بزرگ کردن",
-      "previousTab": "نمایش زبانه قبلی",
-      "nextTab": "نمایش زبانه بعدی",
       "bringAllToFront": "آوردن همه به جلو"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "نمایش گزارش‌ها در Explorer",
       "openConsole": "باز کردن کنسول",
       "documentation": "باز کردن راهنما و مستندات",
-      "whatsNewMac": "باز کردن تازه‌های Leafen برای macOS",
-      "whatsNewWindows": "باز کردن موارد جدید در Leafen برای Windows"
+      "whatsNewMac": "باز کردن تازه‌های Leafen برای macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "در حال ارائه این فضای کاری",
+    "open": "باز کردن Leafen",
     "toggleCommandSearch": "تغییر وضعیت جست‌وجوی دستور",
     "changeCommandSearchKey": "تغییر میانبر جست‌وجوی دستور",
     "menuBarIcon": "نمایش Leafen در نوار منو",
@@ -97,37 +73,10 @@
     "keepInBackground": "ماندن در پس‌زمینه",
     "showImmediately": "نمایش فوری"
   },
-  "tabs": {
-    "newTab": "برگه جدید",
-    "newTabTip": "تب جدید",
-    "back": "بازگشت",
-    "forward": "جلو",
-    "openSidebar": "باز کردن نوار کناری",
-    "closeSidebar": "بستن نوار کناری",
-    "closeTab": "بستن برگه {{title}}",
-    "untitled": "برگه",
-    "appMenu": "منوی برنامه",
-    "inbox": "صندوق ورودی",
-    "compose": "جدید",
-    "newPage": "صفحهٔ جدید",
-    "untitledGroup": "گروه بدون عنوان",
-    "groupHead_one": "{{name}}، {{count}} برگه",
-    "groupHead_other": "{{name}}، {{count}} برگه",
-    "expandGroup": "گسترش {{name}}",
-    "collapseGroup": "جمع کردن {{name}}"
-  },
-  "caption": {
-    "minimize": "کوچک کردن",
-    "maximize": "بزرگ کردن",
-    "restore": "بازگردانی",
-    "close": "بستن"
-  },
   "text": {
     "addToDictionary": "افزودن به فرهنگ لغت",
     "disableSpellCheck": "غیرفعال کردن بررسی املا",
     "enableSpellCheck": "فعال کردن بررسی املا",
-    "openLinkInNewTab": "باز کردن پیوند در برگهٔ جدید",
-    "openLinkInNewWindow": "باز کردن پیوند در پنجرهٔ جدید",
     "openLinkInBrowser": "باز کردن پیوند در مرورگر",
     "copyEmail": "کپی نشانی ایمیل",
     "copyLink": "کپی پیوند",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen نتوانست پنجرهٔ خود را باز کند: {{error}}",
     "webviewMissing": "Leafen برای باز کردن پنجرهٔ خود به Microsoft Edge WebView2 Runtime نیاز دارد. برای باز شدن صفحه‌ای که آن را ارائه می‌دهد، «تأیید» را انتخاب کنید، آن را نصب کنید و Leafen را دوباره باز کنید."
+  },
+  "systemAsk": {
+    "location": "Leafen از موقعیت مکانی شما فقط زمانی استفاده می‌کند که برای یک مکان «موقعیت فعلی» را انتخاب کنید.",
+    "camera": "Leafen از دوربین فقط زمانی استفاده می‌کند که بخواهید کد QR یک سرور را اسکن کنید.",
+    "faceId": "Leafen از Face ID فقط زمانی استفاده می‌کند که دوباره به Leafen همین تلفن وارد شوید."
   }
 }

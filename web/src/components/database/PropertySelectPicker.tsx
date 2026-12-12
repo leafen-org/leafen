@@ -22,15 +22,17 @@ import { NativePickerOption, useNativeAutocomplete } from "@/lib/nativeAutocompl
 import { useCellText } from "./cellText";
 import { optionNameTaken, optionNameWithoutCommas, optionRenameChange } from "./optionNameText";
 import { ownWords } from "@/lib/textDirection";
+import { keyCameLast } from "@/lib/lastPress";
+import { imeComposing } from "@/lib/fieldKeyBoundary";
 
 /**
  * A select's, a multi-select's or a status's open picker (PropertySelectCell):
  * its search, its options to choose, make, order, recolor and rename, and a
  * status's "속성 편집". Closing it unmounts it, so it opens on an empty search.
- * On a touch screen it is Notion's sheet named for the property (seen
- * 2026-11-14 on an iPad at 834): the chosen options in a group of their own,
- * "옵션 선택 또는 생성" over the options, each with its "⋯", and no keyboard
- * until the field is pressed; a status's has its groups alone (PropertyStatusSheet).
+ * On a touch screen it is a sheet named for the property: the chosen options
+ * in a group of their own, "옵션 선택 또는 생성" over the options, each with its "⋯", and no
+ * keyboard until the field is pressed; a status's has its groups alone
+ * (PropertyStatusSheet).
  */
 export function PropertySelectPicker({
   row,
@@ -64,7 +66,7 @@ export function PropertySelectPicker({
   const structureLocked = useDatabaseStructureLocked();
   // Renaming, recoloring and ordering options change the property itself.
   const optionsFixed = structureLocked || operations.addOptionsOnly === true;
-  // A status's picker ends in "속성 편집", which opens its settings in the view's, as Notion's (seen 2026-10-10).
+  // A status's picker ends in "속성 편집", which opens its settings in the view's.
   const openPropertySettings = useDatabasePropertySettings();
   const editProperty = prop.type === "status" && !optionsFixed && openPropertySettings
     ? () => { closeMenu(); openPropertySettings(prop.id); } : null;
@@ -77,7 +79,7 @@ export function PropertySelectPicker({
   const [colorPickerRect, setColorPickerRect] = useState<DOMRect | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const popoverRef = useRef<HTMLDivElement>(null);
-  // A status always has one value, chosen from its groups (Notion, seen 2026-10-08).
+  // A status always has one value, chosen from its groups.
   const status = prop.type === "status";
 
   function commit(ids: string[]) {
@@ -93,15 +95,14 @@ export function PropertySelectPicker({
       // A select's option chosen again stays and nothing is written, its
       // last edit kept; a status's is written again, its last edit moving (a
       // default the row only shows is set); neither adds to the page's
-      // updates, as Notion's (seen 2026-11-11).
+      // updates.
       if (status || String(row.properties?.[prop.id] ?? "") !== id) commit([id]);
       closeMenu(true);
     }
   }
   // Choosing an option in a multi-select adds it and clears what was typed,
   // so the next words search again; one already chosen stays, taken out only
-  // by its "×" or Backspace, as Notion's (seen 2026-11-07: "M1" Enter then
-  // "M2" made a new option "M1M2", and Enter on a chosen option took it out).
+  // by its "×" or Backspace.
   function choose(id: string) {
     if (!multi) {
       toggle(id);
@@ -109,11 +110,12 @@ export function PropertySelectPicker({
     }
     if (!selectedIds.includes(id)) commit([...selectedIds, id]);
     setQ("");
+    // An option picked by a press leaves the search for its list: what is typed next goes nowhere, the arrows and
+    // Enter still move and pick (PICKER_KEYS), Escape closes.
+    if (!keyCameLast()) listRef.current?.focus({ preventScroll: true });
   }
   // A chosen option taken out with its "×" (or Backspace) leaves the picker
-  // open on its field, as Notion's (2026-11-15, worker Chrome, no script
-  // before the press: the "×" of a multi-select's first option, then a letter
-  // went into the picker's field, in both).
+  // open on its field.
   function removeChosen(id: string) {
     commit(selectedIds.filter((x) => x !== id));
     inputRef.current?.focus({ preventScroll: true });
@@ -157,7 +159,7 @@ export function PropertySelectPicker({
   // Options drag within this picker only.
   const pickerId = useId();
   const optionReorder = useDragReorder(`select-option:${pickerId}`, reorderOption, { live: true });
-  // The option's menu stays open on its new color, as Notion's (seen 2026-11-06).
+  // The option's menu stays open on its new color.
   function setOptionColor(id: string, color: ColorName) {
     updateOptions(options.map((o) => (o.id === id ? recoloredOption(o, color) : o)));
   }
@@ -190,33 +192,31 @@ export function PropertySelectPicker({
       return option ? [option.id] : [];
     })
   );
-  // What's typed makes an option named without its commas, as Notion's
-  // offers it (optionNameText.ts); the field keeps what was typed.
+  // What's typed makes an option named without its commas
+  // (optionNameText.ts); the field keeps what was typed.
   const newName = optionNameWithoutCommas(q).trim();
   const exact = options.some((o) => [q.trim().toLowerCase(), newName.toLowerCase()].includes(o.name.toLowerCase()));
   // A status's options are added in its settings only, its picker making none
-  // and drawing no option "⋯", as Notion's (seen 2026-11-07).
+  // and drawing no option "⋯".
   const canCreate = !structureLocked && !status && newName.length > 0 && !exact;
   const choices = [
     ...filtered.map(option => ({ id: option.id, label: option.name, choose: () => choose(option.id) })),
     ...(canCreate ? [{ id: "__create", label: `${t("propertyCell:createOption")} ${newName}`, choose: () => createOption(newName) }] : []),
     ...(editProperty ? [{ id: "__edit_property", label: t("propertyCell:editProperty"), choose: editProperty }] : []),
   ];
-  // It opens with no row marked; what's typed marks the first, as Notion's
-  // (seen 2026-11-02, 11-03); the arrows ring the row they mark, the pointer
-  // grounding the one under it apart (seen 2026-11-14). Measured once
-  // 2026-11-15 in Chrome 1440 with no script before the press: opened by a
-  // press, no row marked; "alpha" typed marked "생성 alpha", Enter picked it,
-  // closing on the cell below chosen; a press on the field's empty end left
-  // the keys in the search.
+  // It opens with no row marked; what's typed marks the first; the arrows
+  // ring the row they mark, the pointer grounding the one under it apart.
+  // Opened by a press, no row is marked; "alpha" typed marks "생성 alpha",
+  // Enter picks it, closing on the cell below chosen; a press on the field's
+  // empty end leaves the keys in the search.
   const picker = useNativeAutocomplete({ items: choices, query: q, onQuery: setQ, keyOf: item => item.id,
     textOf: item => item.label, onPick: item => item.choose(), onClose: () => closeMenu(true), highlightFirst: q.trim().length > 0,
     inputRef, listRef, popoverRef, open: true, label: t("propertyCell:searchOptionsAria") });
 
   const field = (
         <>
-        {/* The chosen options stand in the field before what's typed, as
-            Notion's (seen 2026-10-08); a select's go with ×, a status's stays. */}
+        {/* The chosen options stand in the field before what's typed; a select's
+            go with ×, a status's stays. */}
         {/* eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions */}
         <div className={styles.selectField} onClick={() => inputRef.current?.focus()}>
           {selected.map((o) => (
@@ -244,8 +244,13 @@ export function PropertySelectPicker({
         </>
   );
   const list = (
-        <div {...picker.listBoxProps} className={styles.selectList} ref={listRef}
-          aria-multiselectable={multi ? "true" : undefined} data-status-list={status || undefined}>
+        // Holding the keys after a press's pick, it draws no ring.
+        <div {...picker.listBoxProps} className={styles.selectList} ref={listRef} tabIndex={-1} style={{ outline: "none" }}
+          aria-multiselectable={multi ? "true" : undefined} data-status-list={status || undefined} onKeyDown={(event) => {
+            if (event.target !== event.currentTarget || !PICKER_KEYS.has(event.key) || imeComposing(event)) return;
+            event.preventDefault();
+            inputRef.current?.dispatchEvent(new KeyboardEvent("keydown", { key: event.key, bubbles: true, cancelable: true }));
+          }}>
           {filtered.map((o, index) => {
             const statusGroup = statusGroupForOption(prop.config, o);
             const row = optionReorder.row(o.id, () => true, !optionsFixed);
@@ -266,7 +271,7 @@ export function PropertySelectPicker({
               {...row}
             >
               {!optionsFixed && !status && !touch && (
-              // No tip, as Notion's handle has none (seen 2026-11-18); its name is for readers.
+              // No tip; its name is for readers.
               <span
                 className={styles.selectOptionDragHandle}
                 aria-label={t("propertyCell:dragOption", { name: o.name })}
@@ -333,9 +338,7 @@ export function PropertySelectPicker({
               option={option}
               anchor={colorPickerRect}
               align="start"
-              // Closed, it gives the focus to the picker's field, as Notion's (2026-11-15, Chrome, no script
-              // before the action; judged by the screen and one typed letter: an option's "…", Escape — the
-              // letter went into the picker's field).
+              // Closed, it gives the focus to the picker's field.
               onClose={() => { inputRef.current?.focus({ preventScroll: true }); setColorPickerFor(null); }}
               onRename={(name) => renameOption(option.id, name)}
               nameTaken={(name) => optionNameTaken(prop.config, option.id, name)}
@@ -352,8 +355,7 @@ export function PropertySelectPicker({
         </>
   );
   // A database its own lock holds makes no option here: its heading asks only to choose, and says so in its place when
-  // nothing matches, as Notion's (seen 2026-11-18 in Chrome, two tabs: a locked inline database's row page read "옵션
-  // 선택", and "옵션을 찾지 못했습니다" for a name it lacks, with no "생성" row).
+  // nothing matches.
   const heading = status ? null : !structureLocked ? t("propertyCell:selectOrCreateOption")
     : q.trim() && filtered.length === 0 ? t("propertyCell:noOptionsFound") : t("propertyCell:selectOption");
   if (touch && status) {
@@ -380,7 +382,7 @@ export function PropertySelectPicker({
       ariaLabel={ariaLabel}
       className={`${styles.selectMenu} ${status ? styles.statusPicker : styles.selectPicker}`}
       backdropClassName={styles.menuBackdrop}
-      // A select's and a multi-select's 300, a status's 240, as Notion's (seen 2026-11-03).
+      // A select's and a multi-select's 300, a status's 240.
       width={status ? 240 : 300}
       scroll={false}
       cover
@@ -393,6 +395,9 @@ export function PropertySelectPicker({
     </CellMenuPortal>
   );
 }
+
+// The keys a picker's list takes from its search while it holds the focus (a press's pick).
+const PICKER_KEYS = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Enter"]);
 
 /** Tells a table's selection that a picker is open, as CellMenuPortal does. */
 export function PickerOpened(): ReactNode {

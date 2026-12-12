@@ -36,16 +36,25 @@ calculating within a row is in [Formulas](formulas.md).
      for the **Related property name**, which is the name of the property it
      adds to the other data source; left empty, it takes this data source's
      name.
-4. Press **Add relation**.
+4. Press **Add relation**. **Learn about relations**, under it, opens this
+   section in a new tab.
 
 A two-way relation keeps both sides in step: linking task A to bed B shows
 bed B's related property holding task A, and unlinking either side unlinks
 both. A relation to the same data source with **Two-way relation** on shows
 each direction in its own property ("For a relation inside this database, give
-each direction its own property").
+each direction its own property"). Deleting either of those two properties
+deletes both, and undo brings both back with their links; restored on its own
+from **Deleted properties**, one comes back two-way with a new other
+property, named after the database and itself, and the old one stays
+deleted. Deleting either property of the sub-item pair turns sub-items off;
+turning them on again brings the pair back.
 
 **Edit property** on a relation shows **Related to** (which can't change
-once made), **Limit** and **Two-way relation** (**On** or **Off**). Turning a
+once made), **Limit** and **Two-way relation** (**On** or **Off**). Its window
+opens on the **Related property name**; a name typed there while it is off
+turns the relation two-way under that name. **Learn about relations** ends
+it, under a line. Turning a
 two-way relation off, or changing the property's type, ends the sync with
 the other data source after asking "The related database stops syncing this
 relation both ways, too".
@@ -58,7 +67,9 @@ related data source's rows under **Select a page**. Press a row to link it.
 Linked rows are listed first, under "1 selected" (or how many), each with a
 **−** button that unlinks it; the others follow under **Select more**.
 Pressing a linked row opens it, and so does Enter on it (over the window,
-which stays open under it); only its **−** unlinks it.
+which stays open under it); only its **−** unlinks it. On a phone the window
+is a sheet: the search alone, a linked row ends in **✕** in place of the
+**−**, and the **?** at the sheet's top opens this chapter.
 Typing a name no row has offers **New 〈name〉 in 〈data source〉**, which makes
 that row and links it.
 
@@ -82,7 +93,11 @@ A rollup needs a relation in the same data source.
      related rows' title until you choose another);
    - **Calculate**: what to show. **Sum** is under **More options**.
 
-**Property** and **Calculate** stay dimmed until a relation is chosen.
+**Property** and **Calculate** stay dimmed until a relation is chosen. A
+rollup's **Edit property** ends with **Learn about rollups**, which opens
+this section in a new tab.
+Choosing another **Relation** or **Property** puts **Calculate** back to
+**Show original**, so choose the calculation again after it.
 
 For example, with Harvests related to Crops by a two-way relation, a rollup
 on Crops with **Relation** Harvests, **Property** Kg and **Calculate**

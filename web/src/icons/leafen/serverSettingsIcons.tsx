@@ -11,17 +11,24 @@ import {
   MapTrifold as PhosphorMapTrifold,
   SignIn as PhosphorSignIn,
   UsersThree as PhosphorUsersThree,
+  HardDrive as PhosphorHardDrive,
 } from "@phosphor-icons/react";
 import { PhosphorIconSvg, type LeafenIconProps } from "./iconPrimitives";
 
-// The server settings' section marks (Notion has no server settings; these
-// follow its settings' kind of mark).
+// The server settings' section marks, of the same kind as the workspace
+// settings' section marks.
 export const ServerUpdatesIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowCircleUp} />
 );
 
 export const ServerWorkspacesIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorBuildings} />
+);
+
+// The settings window's line to the server management page, and that page's
+// own mark: one server.
+export const ServerAdminIcon = (p: LeafenIconProps) => (
+  <PhosphorIconSvg {...p} icon={PhosphorHardDrive} />
 );
 
 // Settings › 서버 계정 (the accounts this device holds on other servers) and
@@ -50,9 +57,8 @@ export const ServerRestoreIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorClockCounterClockwise} />
 );
 
-// Notion brings an archived teamspace back with a clock turning back (its
-// settings table's "팀스페이스 복원", seen 2026-11-07), 14 wide in a 16 box
-// beside a button's words (clockArrowBack, seen 2026-11-13).
+// An archived teamspace comes back with a clock turning back (the settings
+// table's "팀스페이스 복원"), 14 wide in a 16 box beside a button's words.
 export const TeamspaceRestoreIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorClockCounterClockwise} glyphWidth={14} />
 );
@@ -69,7 +75,7 @@ export const ServerProvidersIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorSignIn} />
 );
 
-// Signing in from a published site's "⋯", as Notion's (seen 2026-11-06): an arrow into a door.
+// Signing in from a published site's "⋯": an arrow into a door.
 export const SignInIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorSignIn} />
 );

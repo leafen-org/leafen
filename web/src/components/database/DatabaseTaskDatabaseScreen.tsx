@@ -16,7 +16,7 @@ function stringValue(value: unknown, fallback: string) {
 }
 
 // A task database names its status, assignee and due date properties; tasks
-// and sprints read them from here. All three are asked for as Notion's
+// and sprints read them from here. All three are asked for as the
 // conversion window asks them — a property of the kind or "새로 만들기", never
 // none, the window saying which are not chosen yet (taskConversionChange) —
 // and made with the settings in one change (database_task_conversion.go).

@@ -22,5 +22,5 @@
   "pending": "Požiadali ste o pripojenie. Po schválení vlastníkom pracovného priestoru budete môcť vstúpiť.",
   "alreadyMember": "Už ste členom tohto pracovného priestoru.",
   "open": "Otvoriť pracovný priestor",
-  "serverAdminSeesAll": "Správcovia tohto servera môžu vidieť všetko na serveri."
+  "serverAdminSeesAll": "Administrátori tohto servera spravujú účty a spôsob, akým sa ľudia prihlasujú, a zálohujú celý server."
 }

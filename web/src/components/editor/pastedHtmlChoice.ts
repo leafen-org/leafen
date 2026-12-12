@@ -5,12 +5,12 @@ import { notionCopyTitles, type NotionCopy } from "./notionPasteShapes";
 import { holdsNotionHighlight } from "./richtextStyleColors";
 
 /*
- * Which of an outside paste's two copies is read, as Notion's paste chooses
- * (its paste code, read 2026-11-13): the HTML only when it holds something
- * its text/plain loses; otherwise the text/plain, as if it came alone — one
- * line goes in the line, more after it, Markdown read (seen there: '<p>가줄
- * </p><p>나줄</p>' with '가줄↵나줄' is one block '가줄↵나줄'; '<p>**굵게**
- * 글</p>' is '굵게 글' in bold; with '<b>' it is the HTML's two blocks).
+ * Which of an outside paste's two copies is read: the HTML only when it holds
+ * something its text/plain loses; otherwise the text/plain, as if it came
+ * alone — one line goes in the line, more after it, Markdown read
+ * ('<p>가줄</p><p>나줄</p>' with '가줄↵나줄' is one block '가줄↵나줄';
+ * '<p>**굵게** 글</p>' is '굵게 글' in bold; with '<b>' it is the HTML's two
+ * blocks).
  */
 
 // What holds words alone; section and article are read as a div.
@@ -35,7 +35,7 @@ function holdsFormatting(element: Element): boolean {
   // the HTML it stays code, as Notion's paste of its own copy keeps it.
   if (element.classList.contains("notion-inline-code-container")) return true;
   // So does its copy of colored words, each naming its color; Notion's paste
-  // of its own copy keeps the colors (seen 2026-11-14).
+  // of its own copy keeps the colors.
   if (holdsNotionHighlight(element)) return true;
   // A checkbox is read as "[ ] " and a Slack emoji picture as its name.
   if (tag === "input") return (element as HTMLInputElement).type !== "checkbox";
@@ -73,7 +73,7 @@ export function pastesTextOverHtml(data: DataTransfer) {
  * Whether the clipboard is Notion's own copy: it carries Notion's own kinds
  * beside its HTML (text/_notion-blocks-v3-production and
  * text/_notion-page-source-production for blocks, text/_notion-text-production
- * for words, seen 2026-11-16), which Notion's paste reads over the HTML —
+ * for words), which Notion's paste reads over the HTML —
  * with its blocks' words as that kind holds them (notionCopyTitles), false
  * when it isn't Notion's.
  */

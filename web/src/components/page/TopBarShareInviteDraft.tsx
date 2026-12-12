@@ -1,4 +1,4 @@
-import { useRef, useState, type MutableRefObject, type RefObject } from "react";
+import { useEffect, useRef, useState, type MutableRefObject, type RefObject } from "react";
 import type { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { LeafenApiError } from "@/apiTransport";
@@ -21,6 +21,9 @@ import { ShareLinkedClosedDialog, useShareLinkedClosedState } from "./ShareLinke
 
 type Grant = Omit<PublicMutationInput, "requestId" | "expectedRevision">;
 
+// How long a share's words follow what becomes of its invitations' mail.
+const SHARE_MAIL_FOLLOW_MS = 15_000;
+
 /**
  * The share window's invite: what is typed, the people chosen as chips, the
  * role and message they go with, and sharing with each in turn. The window
@@ -41,7 +44,7 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
   const [draft, setDraft] = useState(initialInvite);
   const [invalidInvites, setInvalidInvites] = useState<string[]>([]);
   const [message, setMessage] = useState("");
-  // "공유하기" with nothing typed opens the invite step on its suggestions, as Notion's (seen 2026-10-27).
+  // "공유하기" with nothing typed opens the invite step on its suggestions.
   const [opened, setOpened] = useState(false);
   const [chips, setChips] = useState<SelectedPrincipal[]>([]);
   const pending = useRef<SelectedPrincipal | null>(null);
@@ -52,12 +55,28 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
   const [guestRequest, setGuestRequest] = useState<{ principal: SelectedPrincipal; role: PublicMutationRole } | null>(null);
   const focusField = () => setFocusRequest(value => value + 1);
   const [linked, setLinked] = useShareLinkedClosedState();
+  // What the last share said, followed a while as the window reads the page's sharing again: the server tries
+  // an invitation's mail at once, and a try that failed after the share's answer says so in place of "보냄",
+  // as the invitee's row does (2026-12-09: the toast said it went over a row saying it hadn't).
+  const said = useRef<{ shared: SelectedPrincipal[]; message: string; detail?: string; until: number } | null>(null);
+  useEffect(() => {
+    const last = said.current;
+    if (!last || !state) return;
+    if (Date.now() > last.until) { said.current = null; return; }
+    const now = shareDoneNotice(last.shared, state, t);
+    if (now.message === last.message && now.detail === last.detail) return;
+    said.current = null;
+    if (toast) {
+      toast.dismissMessage(last.message);
+      toast.notify(now.message, "default", undefined, undefined, now.detail);
+    } else onStatus(now.detail ? `${now.message}. ${now.detail}` : now.message, "default");
+  }, [onStatus, state, t, toast]);
 
   // A share an owner must approve offers to ask them (the window's runMutation tells every refusal here).
   function noteRefusal(error: unknown, input: object) {
-    // A person's page refuses a restricted member: Notion's window says so in
+    // A person's page refuses a restricted member: the window says so in
     // a notice answered "확인", with no line of its own, the person still
-    // offered (seen 2026-11-16 in Chrome at 1440, in two tabs at two times).
+    // offered.
     if (error instanceof LeafenApiError && error.code === publicMutationErrorCodes.personPageRestricted) {
       setErrorCode("");
       refused.current = confirmAction({ message: t("topBar:inviteFailed"), confirmLabel: t("topBar:inviteFailedOk"), cancelLabel: null });
@@ -70,13 +89,12 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
     }
   }
 
-  // Everyone chosen and every address typed (comma separated, as Notion's
-  // field says) is shared with in turn; the first refusal stops the rest.
+  // Everyone chosen and every address typed (comma separated) is shared with in turn; the first refusal stops the rest.
   async function submit() {
     const parts = draft.split(",").map(part => part.trim()).filter(Boolean);
-    // Words that are no address go nowhere: the button does nothing for them, as Notion's (seen 2026-11-04).
+    // Words that are no address go nowhere: the button does nothing for them.
     if (!parts.every(isInviteAddress)) return;
-    // The person sharing, chosen on a phone, has the page already: inviting them alone just closes the screen, as Notion's (seen 2026-11-12).
+    // The person sharing, chosen on a phone, has the page already: inviting them alone just closes the screen.
     // A known person's address is that person (principalForTypedAddress).
     const offered = state?.principalOptions ?? [];
     const principals = [...chips, ...parts.map(part => principalForTypedAddress(part, offered))]
@@ -106,6 +124,7 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
       const notice = shareDoneNotice(shared, stateRef.current, t);
       if (notice.detail && toast) toast.notify(notice.message, "default", undefined, undefined, notice.detail);
       else onStatus(notice.detail ? `${notice.message}. ${notice.detail}` : notice.message, "default");
+      said.current = { shared, message: notice.message, detail: notice.detail, until: Date.now() + SHARE_MAIL_FOLLOW_MS };
       const left = principals.slice(shared.length);
       setChips(left);
       setDraft("");
@@ -116,16 +135,17 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
   }
 
   // Once shared, the pages the page links to that those people still can't open, and the sharer may share,
-  // are offered to open to them to read (ShareLinkedClosedDialog); a read that fails asks nothing.
+  // are offered to open to them to read (ShareLinkedClosedDialog); a read that fails is tried once more, and
+  // then says it couldn't check, the share itself done.
   async function askLinkedClosed(shared: readonly SelectedPrincipal[]) {
     const principals = shared.map(({ principalType, principalId }) => ({ principalType, principalId }));
-    const pages = await readShareLinkedClosed(session, pageId, principals).catch(() => []);
+    const read = () => readShareLinkedClosed(session, pageId, principals);
+    const pages = await read().catch(read).catch(() => null);
+    if (!pages) { onStatus(t("topBar:linkedClosed.unread"), "error"); return; }
     if (pages.length) setLinked({ names: shared.map(({ label, principalId }) => label || principalId).join(", "), pages, principals, busy: false });
   }
 
-  // Once they may read every page, a toast says so, as Notion's does after
-  // its "사용 권한 허용" (seen 2026-12-06 in Chrome at 1440, dark and light,
-  // the window gone and the toast up once the server answered, five seconds).
+  // Once they may read every page, a toast says so.
   async function allowLinked() {
     if (!linked || linked.busy) return;
     setLinked({ ...linked, busy: true });
@@ -185,10 +205,10 @@ export function useShareInviteDraft({ session, pageId, pageTop, initialInvite, s
 
   const inviting = state?.canManage !== false && Boolean(opened || draft.trim() || chips.length || message.trim());
   // Who the page isn't shared with yet. A computer never offers the person sharing; a phone's "사용자 선택"
-  // leads with them unless the page is shared with them on itself, as Notion's (iPhone 402): on a page under
-  // one of theirs they lead (seen 2026-11-12), on a page whose sharing is set on it — unlinked from its parent's,
-  // or after inviting themselves — they are not offered (seen 2026-11-12 and 2026-11-16). A private page's owner
-  // holds theirs on it at the top of their pages (Notion's private page carries its maker's own share) and on a
+  // leads with them unless the page is shared with them on itself: on a page under
+  // one of theirs they lead, on a page whose sharing is set on it — unlinked from its parent's,
+  // or after inviting themselves — they are not offered. A private page's owner
+  // holds theirs on it at the top of their pages (a private page carries its maker's own share) and on a
   // page unlinked from its parent's; under it they hold it from above.
   const holder = state?.accessOwner;
   const holdsHere = Boolean(holder?.privatePage && (pageTop || state?.shareUnlink));

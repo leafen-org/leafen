@@ -89,25 +89,24 @@ const NO_ROW_PAGES: ReadonlyMap<string, Page> = new Map();
 const LIBRARY_ROWS = 100;
 // The library's first frame draws the rows the window can show, at least this
 // tall each, and the rest come in the frame after: a hundred rows drawn at
-// once held the press that opened it (2026-11-14).
+// once held the press that opened it.
 const FIRST_FRAME_ROW = 32;
 const NAME_WIDTH = 420;
 const COLUMN_WIDTH = 200;
-/** The lines' run past the last column, as Notion's library table. */
+/** The lines' run past the last column. */
 const TABLE_END = 24;
 
 /**
- * The library, as Notion's (`/library/…`, seen 2026-10-01 and 10-02): its
+ * The library: its
  * title with "새 페이지", its views as tabs with "필터", "정렬", "검색" and
- * "설정" at the row's right — a phone's "검색", "필터" and "설정", as
- * Notion's phone (seen 2026-11-12) — and a table of pages — name, creator, where it lives, when
+ * "설정" at the row's right — a phone's "검색", "필터" and "설정" —
+ * and a table of pages — name, creator, where it lives, when
  * it was last edited and when the reader last visited it, and, shown from
  * "설정", when it was made and who edited it last. "필터", a column's
  * "필터" or the settings' "필터" add a filter pill under the tabs, as a
  * database's, and a column's "그룹화" groups the rows. A header dragged
  * moves its column. A row with pages of its own opens them in place. Rows
  * are chosen by their boxes in the gutter, which bring up their bar.
- * Notion's advanced filters are not here.
  */
 export function LibraryView({
   session,
@@ -143,7 +142,7 @@ export function LibraryView({
   // Each page's edit time as last known, an edit here in a peek with it (lib/pageEditedHere.ts).
   const pages = usePagesWithEditTimes(givenPages);
   const [views, moveView] = useLibraryViewOrder(session.user.id, workspace.id, libraryViews(workspace.guest === true));
-  // "/library" alone opens on the tab last seen, as Notion's, and its
+  // "/library" alone opens on the tab last seen, and its
   // address names it; a view the reader hasn't, a guest's "최근" say, opens
   // where the library opens.
   const guest = workspace.guest === true;
@@ -165,8 +164,7 @@ export function LibraryView({
   const { settings, change: changeSettings } = viewSort;
   const hiddenColumns = libraryHiddenColumns(current, settings.columns, settings.hidden);
   // A view with "보관된 페이지 포함" lists the archived pages, and those under
-  // one, only while it is on, as Notion's (its archive status "NON_ARCHIVED"
-  // at first, read 2026-11-14) and as the sidebar leaves them out.
+  // one, only while it is on.
   const settingsItems = librarySettingsItems(current);
   const withArchived = settingsItems.includes("archived") && settings.includeArchived === true;
   // Worked out only for a view that leaves the archived pages out.
@@ -177,7 +175,7 @@ export function LibraryView({
   }, [hidesArchived, pages]);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [searching, setSearching] = useState(false);
-  // A narrow desktop row keeps only "설정", as Notion's; a phone's is never narrow.
+  // A narrow desktop row keeps only "설정"; a phone's is never narrow.
   const [narrow, setNarrow] = useState(false);
   const { phone } = useShellLayout(true);
   const [query, setQuery] = useState("");
@@ -186,14 +184,14 @@ export function LibraryView({
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() => new Set());
   const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set());
   // A row's right click chooses it, unless it is chosen already, and opens the
-  // chosen pages' menu where it was pressed (Notion's library, seen 2026-11-05).
+  // chosen pages' menu where it was pressed.
   const [rowMenu, setRowMenu] = useState<{ x: number; y: number; at: number; pressed?: boolean; beside?: DOMRect } | null>(null);
   // "필터" asks which column to filter by; a column picked opens its pill.
   const [filterMenuOpen, setFilterMenuOpen] = useState(false);
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
   const [sortRequest, setSortRequest] = useState(0);
   const [menuEnd, setMenuEnd] = useState(0);
-  // A view's own sort alone (its section's, say) keeps its bar folded at first, as Notion's.
+  // A view's own sort alone (its section's, say) keeps its bar folded at first.
   const ownSortOnly = () => !settings.filters.length && (viewSort.follows || (!settings.moreSorts?.length && JSON.stringify(settings.sort) === JSON.stringify(defaultLibrarySort(current))));
   const [filterBarHidden, setFilterBarHidden] = useState(ownSortOnly);
   const [filterRequest, setFilterRequest] = useState<{ propertyId: string; at: number } | null>(null);
@@ -203,7 +201,7 @@ export function LibraryView({
   const visited = (page: Page) => visitedAt.get(page.id) || details.pages.get(page.id)?.visitedAt || "";
   // The database rows' and templates' pages visited, among favorites or
   // shared with the reader aren't in the page list: the server reads what the
-  // library shows of them, as Notion's "최근", favorites and shared pages list them too.
+  // library shows of them favorites and shared pages list them too.
   const known = pageMapOf(pages);
   // The favorites with the databases a page's body holds kept among them, in the reader's order (useLibraryFavorites).
   const favorites = useLibraryFavorites({ favoritePageIds, workspaceId: workspace.id, order: sidebar.layout.favoriteOrder, shown: current === "favorites", withArchived });
@@ -252,7 +250,7 @@ export function LibraryView({
   }, settings.filterGroup);
   // Which pages have pages of their own shows on each row; the pages under
   // them are worked out once a row is opened — on opening, the whole list's
-  // took the first frame of a 44,000-page workspace's library some 23 ms at CPU ×2 (2026-11-15).
+  // took the first frame of a 44,000-page workspace's library some 23 ms at CPU ×2.
   const parents = useMemo(() => libraryParentIds(listedPages), [listedPages]);
   const anyOpen = open.size > 0;
   const children = useMemo(() => (anyOpen ? libraryChildPages(listedPages) : NO_LIBRARY_CHILDREN), [anyOpen, listedPages]);
@@ -318,10 +316,9 @@ export function LibraryView({
     onSidebar: (entry, shown) => sidebar.change(setSidebarSectionHidden(sidebar.layout, SIDEBAR_HOME_TAB, entry, !shown)),
   };
 
-  const sourceNames = {
-    teamspace: (id: string) => joinedTeamspaces.find((teamspace) => teamspace.id === id)?.name ?? t("library:sources.teamspace"),
-    private: t("library:sources.private"),
-  };
+  const sourceTeamspace = (id: string) => joinedTeamspaces.find((teamspace) => teamspace.id === id);
+  const sourceNames = { teamspace: (id: string) => sourceTeamspace(id)?.name ?? t("library:sources.teamspace"),
+    teamspaceIcon: (id: string) => sourceTeamspace(id)?.icon ?? "", private: t("library:sources.private") };
   const label = (column: LibraryColumn) => t(`library:columns.${column}`);
   const filterProperties = useMemo(() => libraryFilterProperties((column) => t(`library:columns.${column}`)), [t]);
   const filterView = libraryFilterView(current, t(`library:views.${current}`), settings.filters, settings.filterGroup, sorts);
@@ -342,7 +339,7 @@ export function LibraryView({
     onUpdateView: (next) => changeFilterView(next),
   });
   const filterMenu = (
-    <DatabaseFilterMenu properties={databaseToolbarProperties(filterProperties)} writable advancedCount={advanced.count}
+    <DatabaseFilterMenu properties={databaseToolbarProperties(filterProperties)} writable advancedCount={advanced.items}
       advancedEditor={advanced.editor} onAddAdvanced={advanced.add} onPick={(column) => addFilter(column)} />
   );
   // A phone's filters and sorts are the database's phone lists, in "필터" and in "설정" alike.
@@ -464,11 +461,11 @@ export function LibraryView({
   );
   const sortTool = (
     <span className={panelStyles.filterWrap}>
-      {/* "최근" has no sort button, as Notion's desktop (seen 2026-11-05 and 2026-11-16); its phone's filter sheet has its "정렬". */}
+      {/* "최근" has no sort button; its phone's filter sheet has its "정렬". */}
       {current === "recents" ? null : <button type="button" className={panelStyles.tabAction} aria-label={t("library:sort")} title={t("library:sort")}
         aria-expanded={sortMenuOpen} data-active={sorts.length ? "true" : undefined} data-library-sort-open
         onClick={(event) => {
-          // With sorts, "정렬" hides their bar, or shows it with the first sort's editor open, as Notion's.
+          // With sorts, "정렬" hides their bar, or shows it with the first sort's editor open.
           if (sorts.length) { setFilterBarHidden(!filterBarHidden); if (filterBarHidden) setSortRequest((count) => count + 1); return; }
           setMenuEnd(libraryMenuEnd(event.currentTarget));
           setSortMenuOpen((value) => !value);
@@ -478,7 +475,7 @@ export function LibraryView({
       {sortMenuOpen && current !== "recents" ? (
         <LibraryToolMenu label={t("library:sort")} end={menuEnd} marker="data-library-sort-menu"
           onClose={() => setSortMenuOpen(false)}>
-          {/* The first sort picked hands over to its pill's editor, as Notion's (seen 2026-11-05). */}
+          {/* The first sort picked hands over to its pill's editor. */}
           <DatabaseSortSettings view={filterView} properties={databaseToolbarProperties(filterProperties)} onUpdateView={changeFilterView}
             onPicked={() => { setSortMenuOpen(false); setFilterBarHidden(false); setSortRequest((count) => count + 1); }} />
         </LibraryToolMenu>
@@ -495,7 +492,7 @@ export function LibraryView({
       <SlidersIcon size="small" aria-hidden="true" />
     </button>
   );
-  // A phone's are a sheet, as Notion's phone (LibrarySettingsSheet).
+  // A phone's are a sheet (LibrarySettingsSheet).
   const settingsPanel = settingsOpen ? phone ? (
     <LibrarySettingsSheet items={settingsItems} columns={settings.columns} hidden={hiddenColumns} label={label} filterProperties={filterProperties}
       filters={phoneFilters()} filterCount={phoneFilterCount(filterView, advanced.count)}
@@ -511,7 +508,7 @@ export function LibraryView({
       onChange={(columns) => changeSettings({ ...settings, ...columns })} onGroup={(groupBy) => changeSettings({ ...settings, groupBy })}
       onIncludeArchived={(includeArchived) => changeSettings({ ...settings, includeArchived })} onClose={() => setSettingsOpen(false)} />
   ) : null;
-  // A phone's row has "검색" first and no "정렬", as Notion's phone (seen 2026-11-12).
+  // A phone's row has "검색" first and no "정렬".
   const actions = (
     <div className={panelStyles.tabActions} data-library-tab-actions>
       {phone ? <>{searchTool}{filterTool}</> : narrow ? null : <>{filterTool}{sortTool}{searchTool}</>}
@@ -525,7 +522,7 @@ export function LibraryView({
       onCreatePage={() => onCreatePage()} />;
   }
 
-  // The teamspaces are a table of their own, as Notion's.
+  // The teamspaces are a table of their own.
   if (current === "teamspaces") {
     return <LibraryTeamspaces session={session} workspace={workspace} views={views} list={viewList} pages={listedPages} addFailed={addFailed}
       settingsTool={settingsTool} settingsPanel={settingsPanel} onOpenPage={openPage} onAddInside={addInside} />;
@@ -534,7 +531,7 @@ export function LibraryView({
   let firstFrameRows = firstFrame ? Math.ceil(window.innerHeight / FIRST_FRAME_ROW) : Infinity;
   return (
     <>
-      {/* The bar names nothing; the page heads itself, as Notion's library (seen 2026-10-31). */}
+      {/* The bar names nothing; the page heads itself. */}
       <TopBar title={t("library:title")} crumbs={<></>} />
       <div className={styles.wrap} data-library-view={current}>
         <header className={styles.header}>

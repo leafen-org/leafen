@@ -20,11 +20,9 @@ type ViewTabTipHandlers = {
 /**
  * A view tab's dark tip under it while the pointer rests there, or at once
  * while the keyboard holds the tab (its ring showing): the view's name and,
- * under it, what it shows — "데이터베이스" — as Notion's (seen 2026-11-07:
- * "보드 / 데이터베이스", "표 / 데이터베이스"; 2026-11-12: a tab the keys
- * reach shows it within a frame, and it goes as the focus leaves). A press
- * puts it away; the pointer's goes as the app's other tips go
- * (lib/tipTiming.ts): off its tab or with a press anywhere.
+ * under it, what it shows — "데이터베이스". A press puts it away; the pointer's
+ * goes as the app's other tips go (lib/tipTiming.ts): off its tab or with a
+ * press anywhere.
  */
 export function useViewTabTip(name: string, kind: string): { handlers: ViewTabTipHandlers; tip: ReactNode } {
   const [anchor, setAnchor] = useState<PopoverRect | null>(null);
@@ -32,8 +30,7 @@ export function useViewTabTip(name: string, kind: string): { handlers: ViewTabTi
   // The pointer resting on the tab keeps its tip as the focus leaves.
   const pointed = useRef(false);
   const [pointedTab, setPointedTab] = useState<HTMLElement | null>(null);
-  // From the tab's start, wider or narrower than the tab, as Notion's (seen 2026-11-15: its iPad's at 834 "표 /
-  // 데이터베이스" at x 104, its tab's start; at 1440 in Chrome "Default view / 데이터베이스" at 374, its tab's start).
+  // From the tab's start, wider or narrower than the tab.
   const place = usePopoverPlacement(tipRef, anchor ? () => tipRequest(anchor, "bottom-start", 6) : null, [anchor], undefined, false);
   const stop = () => {
     if (timer.current !== null) window.clearTimeout(timer.current);
@@ -45,9 +42,8 @@ export function useViewTabTip(name: string, kind: string): { handlers: ViewTabTi
   const handlers: ViewTabTipHandlers = {
     onMouseEnter(event) {
       // A tap on a touch screen sends the mouse's enter after its press: a
-      // tip shown then stayed over the tab's menu (2026-11-13, iPad Safari
-      // 834). A touch screen has no pointer to rest, and no tip, as Notion's
-      // iPad (seen 2026-11-15: a tap on a tab acts at once, with no tip).
+      // tip shown then stayed over the tab's menu. A touch screen has no
+      // pointer to rest, and no tip.
       if (!mouseBringsTips()) return;
       const target = event.currentTarget;
       pointed.current = true;

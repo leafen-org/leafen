@@ -7,8 +7,7 @@ const CONTROLS_IDLE_MS = 2000;
 
 /**
  * Whether a presentation's bar shows: as it opens and while the pointer
- * moves, gone 2s after the pointer rests unless it rests on the bar, as
- * Notion's (seen 2026-10-12 for a page, 2026-11-12 for a PowerPoint file).
+ * moves, gone 2s after the pointer rests unless it rests on the bar.
  */
 export function usePresentationBar() {
   const [shown, setShown] = useState(true);
@@ -30,8 +29,7 @@ export function usePresentationBar() {
 }
 
 /**
- * A presentation's bar at the window's foot, as Notion's (a page's and a
- * PowerPoint file's, seen 2026-11-09 and 2026-11-12): ‹, "N장 중 M번째
+ * A presentation's bar at the window's foot: ‹, "N장 중 M번째
  * 슬라이드", ›, a line, what the presentation adds (a page's slide link),
  * full screen — the whole window's, "전체 화면 종료" while it is — and ×.
  */

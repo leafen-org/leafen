@@ -255,6 +255,9 @@ func loadNotionPageBlockChildrenSnapshot(
 // hanging on a line, row, caption, title or cell (Notion lists none, seen 2026-11-18), and a wiki's
 // pages, each once (notionPageBodyWikiItemsSQL). An earlier child_page block naming a live sub-page
 // gives way to that page, and a database page an inline database block shows stays with that block.
+// A sub-page's own block is looked up by its ID, and the database pages the body's blocks show are
+// read once: asked of every block of the body for each sub-page, a page of 1,200 sub-pages read
+// 1.4 million blocks for each window of its children (2026-12-10, a vault moved in from another tool).
 func notionPageBodyCTE() string {
 	return `
 		WITH [[live_children]] AS (
@@ -285,12 +288,13 @@ func notionPageBodyCTE() string {
 			FROM [[live_children]]
 			WHERE [[live_children]].[[anchor_block_id]]='' AND NOT EXISTS (
 				SELECT 1 FROM {{leafen_blocks}} [[shown]]
+				WHERE [[shown]].[[id]]=[[live_children]].[[id]] AND [[shown]].[[owner]]={:owner}
+					AND [[shown]].[[page_id]]={:pageId} AND [[shown]].[[type]]='child_page'
+			) AND [[live_children]].[[id]] NOT IN (
+				SELECT json_extract([[shown]].[[content]], '$.childPageId') FROM {{leafen_blocks}} [[shown]]
 				WHERE [[shown]].[[owner]]={:owner} AND [[shown]].[[page_id]]={:pageId}
-					AND (
-						([[shown]].[[id]]=[[live_children]].[[id]] AND [[shown]].[[type]]='child_page')
-						OR ([[shown]].[[type]]='inline_database' AND json_valid([[shown]].[[content]])
-							AND json_extract([[shown]].[[content]], '$.childPageId')=[[live_children]].[[id]])
-					)
+					AND [[shown]].[[type]]='inline_database' AND json_valid([[shown]].[[content]])
+					AND json_extract([[shown]].[[content]], '$.childPageId') IS NOT NULL
 			)` + notionPageBodyWikiItemsSQL() + `
 		)
 	`

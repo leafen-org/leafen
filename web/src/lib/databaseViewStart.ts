@@ -18,14 +18,10 @@ function day(offset: number) {
 /**
  * The first view's own name when "/" makes a database as a board, a timeline
  * or a calendar: the menu's words for it, "보드 보기", "타임라인 보기", "캘린더
- * 보기", as Notion's (seen 2026-11-15 in Chrome, Korean: "/보드" in one tab,
- * "/타임라인" and "/캘린더" in another, each view so named; "/표" left its
- * table unnamed). A chart, whichever kind, is named by its layout's word,
- * "차트" — in its settings' name field, not as its placeholder — and keeps it
- * when it is linked to a database that was there (seen 2026-12-02 in Chrome,
- * Korean: "/세로 막대 차트" in two tabs at two times, kept when its database
- * was switched to another, and linked to one; "/도넛 차트" once, its tab
- * "차트"). Other layouts keep none of their own here (a dashboard's is named
+ * 보기" ("/표" leaves its table unnamed). A chart, whichever kind, is named by
+ * its layout's word, "차트" — in its settings' name field, not as its
+ * placeholder — and keeps it when it is linked to a database that was there
+ * or its database is switched to another. Other layouts keep none of their own here (a dashboard's is named
  * in createStartedDatabase).
  */
 export function slashViewName(type: GraphViewType) {
@@ -36,7 +32,7 @@ export function slashViewName(type: GraphViewType) {
 
 /**
  * A database made from "/" as a kind of view starts with what that view needs,
- * as Notion's (seen 2026-11-05): a board its status "상태" with "담당자" and
+ * so it shows something at once: a board its status "상태" with "담당자" and
  * grouped by it; a timeline those and "날짜" with three cards around today; a
  * calendar "태그" and "날짜"; a map "장소"; a list or gallery "태그" and "생성일";
  * a chart "상태", four rows to draw and a second view "데이터"; a form "새 폼"
@@ -49,10 +45,10 @@ export function createStartedDatabase(
 ) {
   const form = firstView?.type === "form";
   const formLabel = (key: string, count?: number) => String(i18next.t(`editor:starter.formDefaults.${key}`, { count }));
-  // A dashboard is a view block, its tab first with no name over it: Notion's
-  // starts with "데이터 소스 제목 표시" off (seen 2026-11-09; databaseViewBlock),
-  // and is named "대시보드" as its own name — its settings' name field shows it
-  // where a never-named table's is empty (seen 2026-11-09; viewOwnName).
+  // A dashboard is a view block, its tab first with no name over it: it
+  // starts with "데이터 소스 제목 표시" off (databaseViewBlock), and is named
+  // "대시보드" as its own name — its settings' name field shows it where a
+  // never-named table's is empty (viewOwnName).
   const dashboard = firstView?.type === "dashboard" ? { ...firstView, name: String(i18next.t("databaseView:viewTypes.dashboard")),
     config: { ...firstView.config, showDataSourceTitle: false } } : undefined;
   const created = createInlineDatabase(blocks, form ? formLabel("newForm") : title, pageId,
@@ -108,12 +104,12 @@ export function createStartedDatabase(
       break;
     case "chart": {
       if (firstView.config?.chartType === "line") {
-        // A line chart counts six dates of the last few days, by day, oldest first, as Notion's new one (seen 2026-11-06).
+        // A line chart counts six dates of the last few days, by day, oldest first.
         const date = add("date", label("propertyNames.date"));
         for (const offset of [-2, -2, -1, -2, -3, -4]) addRow({ [titleId]: { type: "title", value: "" }, [date.id]: { type: "date", value: day(offset) } });
         Object.assign(config, { chartGroupBy: date.id, chartDateBy: "day", chartSort: "x_ascending" });
       } else if (firstView.config?.chartType === "number") {
-        // A number chart sums four prices in dollars, as Notion's new one (seen 2026-11-06: "US$1천").
+        // A number chart sums four prices in dollars ("US$1천").
         const price = add("number", label("propertyNames.price"), { numberFormat: "dollar" });
         for (const value of [300, 100, 400, 200]) addRow({ [titleId]: { type: "title", value: "" }, [price.id]: { type: "number", value } });
         Object.assign(config, { chartAggregate: "sum", chartAggregateBy: price.id });
@@ -123,12 +119,12 @@ export function createStartedDatabase(
         for (const option of [todo, doing, doing, done]) {
           addRow({ [titleId]: { type: "title", value: "" }, [status.id]: { type: "status", value: option } });
         }
-        // Its bars go by the status's options, "상태 오름차순" (Notion's, seen 2026-11-14 and 2026-11-15: 시작 전 · 진행 중 · 완료).
+        // Its bars go by the status's options, "상태 오름차순" (시작 전 · 진행 중 · 완료).
         config.chartSort = "x_ascending";
       }
-      // Both views show their tabs, not the database's title, as Notion's new chart (seen 2026-11-06).
+      // Both views show their tabs, not the database's title.
       config.showDataSourceTitle = false;
-      // A new donut has its slices from the largest and no labels on them (Notion's, seen 2026-11-06).
+      // A new donut has its slices from the largest and no labels on them.
       if (firstView.config?.chartType === "donut") Object.assign(config, { chartSort: "y_descending", chartDonutLabels: "none" });
       extraViews.push({
         id: newId(), dataSourceId: source, type: "table", name: label("viewNames.data"),
@@ -138,8 +134,7 @@ export function createStartedDatabase(
     }
     case "form": {
       // Responses read question 1, respondent, submission time, then the
-      // second question, with questions added later after them, as Notion's
-      // "/폼" (seen 2026-11-08).
+      // second question, with questions added later after them.
       add("created_by", formLabel("respondent"));
       add("created_time", formLabel("submittedAt"));
       add("multi_select", formLabel("question", 2), { options: ["blue", "yellow", "red"].map((color, index) => ({

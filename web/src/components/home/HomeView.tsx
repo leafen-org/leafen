@@ -15,7 +15,7 @@ import { HomeWidgetHideProvider } from "./HomeWidgetMenu";
 import styles from "./HomeView.module.css";
 
 /**
- * Home as Notion's full-page home: its greeting in the middle, then sections
+ * Home: its greeting in the middle, then sections
  * under a small grey head — the pages visited as cards ending in "+ 새
  * 페이지", then Leafen's own edited pages, coming dates and tasks. The
  * workspace's icon changes in settings and the switcher.
@@ -52,7 +52,7 @@ export function HomeView({
   const workspaceIcon = workspace?.icon;
   const { hidden, toggle } = useHiddenHomeWidgets(session);
   const favicon = useStoredIconFaviconHref(workspaceIcon, workspace?.id);
-  // Named "홈" in the window and its tab, as Notion's ("홈 | Notion", seen 2026-11-13).
+  // Named "홈" in the window and its tab.
   const homeName = t("sidebar:home");
   useEffect(() => {
     setDocumentChrome({ title: homeName, iconHref: favicon });
@@ -61,7 +61,7 @@ export function HomeView({
 
   return (
     <>
-      {/* Notion's home bar names nothing (seen 2026-10-31), but on a phone, "☰ 홈 ⋯" (seen 2026-11-13). */}
+      {/* The home bar names nothing, but on a phone, "☰ 홈 ⋯". */}
       <TopBar title={title} crumbs={phone ? <TopBarTitleCrumb title={homeName} /> : <></>} screenActions={session && workspaceId && !noWorkspace
         ? <HomeMenu session={session} workspaceId={workspaceId} hidden={hidden} onToggle={toggle} /> : undefined} />
       <div className={styles.wrap} role="region" aria-label={title}>
@@ -92,11 +92,11 @@ export function HomeView({
   );
 }
 
-// Notion greets by the hour — evening from 19 to 2, morning to 12, afternoon
-// after — and names the reader only by a nickname, which Leafen has none of
-// (seen 2026-11-01, personalHomeHeader). Until they have seen it, "홈에 오신 것을
+// The greeting goes by the hour — evening from 19 to 2, morning to 12, afternoon
+// after — and names no one.
+// Until they have seen it, "홈에 오신 것을
 // 환영합니다" stands first and gives way 2.75s on, rising 12px as it fades
-// over 0.5s; Notion keeps that it was seen with the account, Leafen with the
+// over 0.5s; that it was seen is kept with the
 // browser.
 const WELCOMED = "leafen.homeWelcomed.";
 
@@ -126,7 +126,7 @@ function HomeGreeting({ userId }: { userId?: string }) {
 }
 
 /**
- * Home's lists, as Notion's home holds documents: the pages visited and
+ * Home's lists: the pages visited and
  * edited last, what is coming up,
  * and the reader's tasks.
  */
@@ -139,7 +139,7 @@ function HomeLists({ session, workspaceId, workspaceName, hidden, samples, onCre
   return <>
     <HomeRecentVisits session={session} workspaceId={workspaceId} onCreatePage={onCreatePage} canCreatePage={canCreatePage} />
     {hidden.has("recentEdits") ? null : <HomeRecentEdits session={session} workspaceId={workspaceId} />}
-    {hidden.has("upcoming") ? null : <HomeUpcoming load={tasks.load} />}
+    {hidden.has("upcoming") ? null : <HomeUpcoming load={tasks.load} workspaceId={workspaceId} />}
     {hidden.has("myTasks") ? null : <HomeMyTasks session={session} workspaceId={workspaceId} samples={samples}
       workspaceName={workspaceName} onSourcesSaved={tasks.reload} />}
     {hidden.has("database") ? null : <HomeDatabaseWidget session={session} workspaceId={workspaceId} />}

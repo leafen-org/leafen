@@ -4,7 +4,7 @@ import { isSyntheticNotionImportRootPage } from "@/lib/importedNotionUi";
 import type { Page } from "@/lib/types";
 
 // A page's outline, as a breadcrumb and a table of contents show it: they
-// follow the page's current place and headings, as Notion's do.
+// follow the page's current place and headings.
 
 /** A heading in the outline, at the level it shows: at most one deeper than the one before. */
 export type PageOutlineHeading = { block: GraphBlock; level: 1 | 2 | 3 | 4 };
@@ -29,7 +29,7 @@ function childrenByParent(blocks: readonly GraphBlock[]) {
   return children;
 }
 
-// Notion's table of contents (seen 2026-10-06) lists the page's own headings
+// The table of contents lists the page's own headings
 // and those laid out in columns, callouts and synced blocks; a toggle heading
 // is listed, but nothing inside a toggle, a toggle heading, a quote or a list
 // item is, opened or not.
@@ -39,10 +39,9 @@ const outlineContainers: ReadonlySet<string> = new Set(["column_list", "column",
  * The page's headings in reading order, as its table of contents lists them:
  * headings 1–4, empty ones too, each one step in from the nearest heading
  * before it of a higher level, and at the top with none — so headings of one
- * level stand together however deep their level is (Notion's, seen
- * 2026-10-31: a first heading 2 sits at the top, a heading 4 after a heading
- * 1 one step in; 2026-11-29: a page of headings 2 alone listed the first at
- * the top and the rest a step in).
+ * level stand together however deep their level is (a first heading 2 sits
+ * at the top, a heading 4 after a heading 1 one step in; a page of headings
+ * 2 alone lists the first at the top and the rest a step in).
  */
 export function pageOutlineHeadings(blocks: readonly GraphBlock[]): PageOutlineHeading[] {
   const children = childrenByParent(blocks);

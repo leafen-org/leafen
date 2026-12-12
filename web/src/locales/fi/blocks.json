@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Tiedosto",
+      "insertLabel": "Tiedosto",
       "description": "Lähetä tai upota linkkinä"
     },
     "child_database": {

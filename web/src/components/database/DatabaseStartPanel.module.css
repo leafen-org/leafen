@@ -1,7 +1,7 @@
-/* Notion's "새 데이터베이스" panel by a new database (seen 2026-10-30): 290px,
-   4px in, a 14px head with its ×, 44–45px items with a 20px mark, a small gray
-   "추천" heading over the suggestions' tinted marks, a rule, then the 32px
-   link to an existing data source. */
+/* The "새 데이터베이스" panel by a new database: 290px, 4px in, a 14px head with
+   its ×, 44–45px items with a 20px mark, a small gray "추천" heading over the
+   suggestions' tinted marks, a rule, then the 32px link to an existing data
+   source. */
 .panel {
   box-sizing: border-box;
   width: min(290px, calc(100vw - 2 * var(--popover-edge)));
@@ -14,10 +14,8 @@
   color: var(--text-default);
   font-size: 14px;
 }
-/* On a database's own page it hangs as its view settings do (Notion's, seen
-   2026-11-04: under the toolbar row down to the window's bottom, its column
-   ending where the page's does, a 1px line on its left, no shadow), its
-   rows where they stand when it floats (seen 2026-11-09). */
+/* On a database's own page it hangs as its view settings do, its rows where
+   they stand when it floats. */
 .panel[data-docked="true"] {
   position: fixed;
   z-index: 1001;
@@ -33,8 +31,7 @@
   box-shadow: none;
 }
 /* A 42px head, its name 16px in and its × 12px from the end, both 25px
-   down; after "←" (24px, 10px in) the name stands 42px in (Notion's, seen
-   2026-11-09 in each of its screens, floating or hung). */
+   down; after "←" (24px, 10px in) the name stands 42px in. */
 .head {
   display: flex;
   align-items: center;
@@ -85,12 +82,12 @@
 .item:focus-visible { background: var(--bg-hover); outline: none; }
 .item:focus-visible { box-shadow: var(--keyboard-focus-ring); }
 .item.small { min-height: 32px; }
-/* The start screen's rows, as Notion's (seen 2026-11-07 at 999px): a 32px
-   place for the icon 6px in and the name 8px after it, 46px in, a blank
-   source's "+" and a suggestion's picture each in a tile filling it. Rows
-   45px and 1px apart, a blank source's 44 (seen 2026-11-09 at 1054, floating
-   or hung: "비어 있는 새 데이터 소스" 44, "CSV 가져오기" 1px under it 45, the
-   suggestions 45 each 46 apart); the link to an existing source 32. */
+/* The start screen's rows (at 999px): a 32px place for the icon 6px in and
+   the name 8px after it, 46px in, a blank source's "+" and a suggestion's
+   picture each in a tile filling it. Rows 45px and 1px apart, a blank
+   source's 44 (at 1054, floating or hung: "비어 있는 새 데이터 소스" 44, "CSV
+   가져오기" 1px under it 45, the suggestions 45 each 46 apart); the link to an
+   existing source 32. */
 .start { gap: 8px; padding: 0 6px; }
 .start + .start { margin-top: 1px; }
 .item.start:not(.small) { min-height: 45px; }
@@ -121,15 +118,15 @@
 .mark[data-tone="red"] { background: color-mix(in srgb, var(--c-accent-red) 14%, transparent); }
 .mark[data-tone="orange"] { background: color-mix(in srgb, var(--c-accent-orange) 14%, transparent); }
 .mark[data-tone="yellow"] { background: color-mix(in srgb, var(--c-accent-yellow) 14%, transparent); }
-/* A rule 12px in, 4px from what is over and under it (Notion's, seen 2026-11-09). */
+/* A rule 12px in, 4px from what is over and under it. */
 .rule {
   height: 1px;
   margin: 4px 8px;
   border: 0;
   background: var(--border-default);
 }
-/* The search under the head: 266px, 12px in and 8px down (Notion's, seen
-   2026-11-09), its words 6px in. */
+/* The search under the head: 266px, 12px in and 8px down, its words 6px
+   in. */
 .search {
   box-sizing: border-box;
   width: calc(100% - 16px);
@@ -144,41 +141,35 @@
   font-size: 14px;
 }
 .search:focus { outline: none; box-shadow: var(--name-field-ring-focus); }
-/* The search a database opened alone starts with: "입력 값 지우기" over its
-   end, 2px in, its words 6px in and up to 26px from its end while it holds
-   any; focused, a 2px ring half in and half out. 12px under it the first
-   row, 18px the "기존 데이터 소스" a search found, 8px the band where it found
-   none (Notion's, seen 2026-11-17 at 1440: the search 216-244, the empty
-   source 256, the heading's words 263, the band 252). */
+/* The search a database opened alone starts with: "입력 값 지우기" over its end,
+   2px in, its words 6px in and up to 26px from its end while it holds any;
+   focused, a 2px ring half in and half out. 12px under it the first row,
+   18px the "기존 데이터 소스" a search found, 8px the band where it found none. */
 .searchBox { position: relative; display: block; margin: 8px; }
 .searchBox > .search { display: block; width: 100%; margin: 0; }
 .searchBox > .search:focus { box-shadow: var(--name-field-ring-focus); }
 .search[data-filled] { padding-inline-end: 26px; }
 .searchBox + .rows > .start:first-child { margin-top: 12px; }
 .searchBox + .rows > .listHeading:first-child { margin-top: 18px; }
-/* What that search found ends on "+ 새 '〈search〉' 데이터 소스" and "CSV
-   가져오기" in a band of the menu's ground the panel's width, 4px apart
-   from what is over it and 4px around its rows (Notion's, seen 2026-11-17:
-   #252525 under a hung panel in the dark). */
+/* What that search found ends on "+ 새 '〈search〉' 데이터 소스" and "CSV 가져오기" in
+   a band of the menu's ground the panel's width, 4px apart from what is
+   over it and 4px around its rows. */
 .foot { margin: 4px -4px 0; padding: 4px; background: var(--bg-elevated); }
-/* The sources' lists, as Notion's in each screen that lists them (seen
-   2026-11-09): a gray heading 14px under what is over it, then the sources
-   1px apart, 9px under it — 45px with their place on a second line in the
-   paler gray (Notion's --c-texTer, #7d7a75 dark and #a19e99 light, read
-   2026-11-17 in "/연결"'s list), 28 without (DataSourceListRow); "자세히 표시"
+/* The sources' lists, alike in each screen that lists them: a gray
+   heading 14px under what is over it, then the sources 1px apart, 9px
+   under it — 45px with their place on a second line in the paler gray, 28
+   without (DataSourceListRow); "자세히 표시"
    a 28px row after them. */
 .listHeading { margin: 14px 0 9px; padding: 0 8px; line-height: var(--menu-label-line-height); }
 .source { margin-top: 1px; }
 .source:focus-visible { box-shadow: var(--keyboard-focus-ring); }
 .note { margin: 0; padding: 8px; color: var(--text-secondary); font-size: 13px; }
-/* "결과 없음" under "기존 데이터 소스" (StartPanelSourceList): a menu row's
-   4px 8px, 1px further in than the heading, its words 12px in the secondary
-   gray 1.4 high and 2px down, 17px under the heading's line and 6px over what
-   follows — Notion's in every "기존 데이터 소스" list (seen 2026-12-04 in
-   Chrome at 1586 dpr 1, a dashboard widget's, "데이터 소스 관리"'s and a
-   view's "데이터베이스": its words 31.9px under the heading's). The heading's
-   9px under it already holds the 1px between Notion's rows, and its margin
-   would swallow this one's 2px, so they sit in its padding. */
+/* "결과 없음" under "기존 데이터 소스" (StartPanelSourceList): a menu row's 4px 8px, 1px
+   further in than the heading, its words 12px in the secondary gray 1.4 high
+   and 2px down, 17px under the heading's line and 6px over what follows —
+   in every "기존 데이터 소스" list. The heading's 9px under it already
+   holds the 1px between the rows, and its margin would swallow this
+   one's 2px, so they sit in its padding. */
 .none {
   margin: 0 0 6px;
   margin-inline-start: 1px;

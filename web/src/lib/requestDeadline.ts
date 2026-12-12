@@ -1,12 +1,14 @@
 // A request waits for the server only so long (2026-10-17: a stalled
 // connection left a screen or a save waiting with no end and no reason). The
-// answer must start within RESPONSE_WAIT_MS, more for a body being sent —
-// never past the server's own five minutes for a request — and its body may
-// pause at most BODY_STALL_MS between pieces. Past either, the request fails
-// as an unanswered one does, which says the change may or may not have
-// landed and to check before trying again.
+// answer must start within RESPONSE_WAIT_MS, more for a body being sent, or
+// that long after its last byte where they are heard going out
+// (bodyBytesSent.ts) — never past the server's own five minutes for a
+// request — and its body may pause at most BODY_STALL_MS between pieces.
+// Past either, the request fails as an unanswered one does, which says the
+// change may or may not have landed and to check before trying again.
 
 import { asPageStands, bodyCutAsPageGoes, readCutAsPageGoes, untilPageStays } from "./leavingRequests";
+import { bodyMayBeHeard, bodySentHeard, fetchTellingBodySent, hearBodySent } from "./bodyBytesSent";
 import { whenPageStays } from "./pageLeaving";
 import { noteAnswerTime } from "./serverAnswers";
 
@@ -14,6 +16,10 @@ const RESPONSE_WAIT_MS = 45_000;
 const BODY_STALL_MS = 30_000;
 const UPLOAD_BYTES_PER_SECOND = 64 * 1024;
 const SERVER_REQUEST_LIMIT_MS = 330_000;
+// A body carrying this many of a file's bytes or more is heard going out
+// (bodyBytesSent.ts): sent on a slow link it takes longer than its guess
+// (an import's part, a form's file), and was given up while it still went.
+const HEARD_BODY_BYTES = 64 * 1024;
 
 function sentBytes(body: BodyInit | null | undefined): number {
   if (!body) return 0;
@@ -132,7 +138,19 @@ async function fetchOnce(
   if (callerSignal?.aborted) forward();
   else callerSignal?.addEventListener("abort", forward, { once: true });
   let exceeded = false;
-  const timer = setTimeout(() => { exceeded = true; deadline.abort(waitExceeded()); }, waitMs);
+  const expire = () => { exceeded = true; deadline.abort(waitExceeded()); };
+  let timer = setTimeout(expire, waitMs);
+  // A body heard going out — one its asker hears, or one carrying a file's
+  // bytes — waits for its answer RESPONSE_WAIT_MS past its last byte where
+  // that is later, within the server's limit.
+  const askedSince = Date.now();
+  const body = init.body;
+  const stopHearing = bodyMayBeHeard(body) && (bodySentHeard(body) || sentBytes(body) >= HEARD_BODY_BYTES) ? hearBodySent(body, () => {
+    const now = Date.now();
+    const due = Math.min(askedSince + SERVER_REQUEST_LIMIT_MS, Math.max(askedSince + waitMs, now + RESPONSE_WAIT_MS));
+    clearTimeout(timer);
+    timer = setTimeout(expire, Math.max(0, due - now));
+  }) : () => undefined;
   const counted = !holdsAnswer(input);
   const method = (init.method ?? (typeof Request !== "undefined" && input instanceof Request ? input.method : "GET")).toUpperCase();
   const sendsChange = counted && method !== "GET" && method !== "HEAD";
@@ -151,6 +169,7 @@ async function fetchOnce(
   } finally {
     if (counted) inFlight -= 1;
     if (sendsChange) changesOut -= 1;
+    stopHearing();
     clearTimeout(timer);
     callerSignal?.removeEventListener("abort", forward);
   }
@@ -206,8 +225,11 @@ export function installFetchDeadline() {
   if (installed || typeof globalThis.fetch !== "function") return;
   installed = true;
   const unbounded = globalThis.fetch.bind(globalThis);
+  // A body whose bytes are heard goes so (bodyBytesSent.ts).
+  const send: typeof globalThis.fetch = (input, init) =>
+    bodySentHeard(init?.body) ? fetchTellingBodySent(unbounded, input, init) : unbounded(input, init);
   globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) =>
-    callsAppShell(input) ? unbounded(input, init) : fetchWithDeadline(unbounded, input, init);
+    callsAppShell(input) ? unbounded(input, init) : fetchWithDeadline(send, input, init);
 }
 
 /**

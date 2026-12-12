@@ -10,14 +10,13 @@ import (
 
 // A page at its teamspace's top takes its sharing from the teamspace's
 // default: its owners and members have the teamspace's roles on it. Changing
-// either group's role there unlinks the page from that default, as Notion's
-// does (seen 2026-11-16 at 1440 on a page at a teamspace's top: the change
-// asks first whether to change the access and unlink the page's sharing, then
-// the share window notes over its people that the page's sharing is no longer
-// linked to the teamspace's default, and its "설정 복원" asks to give the
-// groups the teamspace's roles again; Notion's code, read the same day, says
-// so of a database at the top too). The page holds the roles it was given
-// (page_teamspace_roles.go): while it does, it is unlinked.
+// either group's role there unlinks the page from that default, a database's
+// at the top too: the change asks first whether to change the access and
+// unlink the page's sharing, then the share window notes over its people
+// that the page's sharing is no longer linked to the teamspace's default,
+// and its "설정 복원" asks to give the groups the teamspace's roles again.
+// The page holds the roles it was given (page_teamspace_roles.go): while it
+// does, it is unlinked.
 
 // pageAtTeamspaceTop says whether a teamspace's page stands at its top, no
 // page above it — not a page unlinked from the page above it, which holds

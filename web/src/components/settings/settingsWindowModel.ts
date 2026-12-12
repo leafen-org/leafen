@@ -1,26 +1,31 @@
 import type { ImportDestination, ImportSource } from "@/components/import/ImportDialog";
-import { routeInfoFromPath } from "@/lib/router";
+import { PAGES_PATH, routeInfoFromPath } from "@/lib/router";
+import {
+  SERVER_ADMIN_LINE,
+  isServerAdminSection,
+  serverAdminHref,
+  serverAdminSectionNamed,
+  serverAdminSections,
+  type ServerAdminSection,
+} from "@/components/serverAdmin/serverAdminModel";
 
-// The settings window holds what Notion's "Settings" holds, in its groups
-// (seen 2026-10-02): the account, the workspace, its features and its
-// administration, and for the server's administrators the server itself,
-// which Notion doesn't have (an approved difference).
+// The settings window holds, in its groups:
+// the account, the workspace, its features and its
+// administration, and for the server's administrators one line leading to
+// the server management page, which holds the server's own sections apart
+// (components/serverAdmin).
 
-export const SERVER_SETTINGS_SECTIONS = [
-  "server-general", "server-users", "server-workspaces", "server-apps", "server-audit", "server-email",
-  "server-providers", "server-tunnel", "server-map", "server-updates", "server-data", "server-standby", "server-restore",
-] as const;
-export type ServerSettingsSection = typeof SERVER_SETTINGS_SECTIONS[number];
+export type ServerSettingsSection = ServerAdminSection;
 
 /**
- * The sections Notion's settings have no item for: the server's, the
+ * The sections that are Leafen's own: the server's line, the
  * account's other servers and the enterprise controls. Their names, Leafen's
  * own words in many languages, are read whole: one longer than the list goes
- * on to a second line (the baseline's Leafen-only screens, 2026-11-24);
- * Notion's own items are cut as Notion's list cuts them, with nothing on
- * hover (seen 2026-11-18).
+ * on to a second line; the other
+ * items are cut, with nothing on
+ * hover.
  */
-export const LEAFEN_OWN_SETTINGS_SECTIONS: ReadonlySet<string> = new Set([...SERVER_SETTINGS_SECTIONS, "servers", "enterprise"]);
+export const LEAFEN_OWN_SETTINGS_SECTIONS: ReadonlySet<string> = new Set([SERVER_ADMIN_LINE, "servers", "enterprise"]);
 
 const ACCOUNT_AND_WORKSPACE_SECTIONS = [
   "account", "preferences", "notifications", "servers",
@@ -30,10 +35,15 @@ const ACCOUNT_AND_WORKSPACE_SECTIONS = [
   "requests",
 ] as const;
 
-export type SettingsSection = typeof ACCOUNT_AND_WORKSPACE_SECTIONS[number] | ServerSettingsSection;
+/**
+ * A section of the window, its line leading to the server management page,
+ * or one of that page's sections, which a request for the window names and
+ * the page opens at (serverAdminAddress) — the window never shows them.
+ */
+export type SettingsSection = typeof ACCOUNT_AND_WORKSPACE_SECTIONS[number] | typeof SERVER_ADMIN_LINE | ServerSettingsSection;
 
-/** Every section, by the name an address may give it. */
-const SETTINGS_SECTIONS: ReadonlySet<string> = new Set<string>([...ACCOUNT_AND_WORKSPACE_SECTIONS, ...SERVER_SETTINGS_SECTIONS]);
+/** Every section of the window, by the name an address may give it. */
+const SETTINGS_SECTIONS: ReadonlySet<string> = new Set<string>([...ACCOUNT_AND_WORKSPACE_SECTIONS, SERVER_ADMIN_LINE]);
 
 export type SettingsGroupId = "account" | "workspace" | "features" | "admin" | "server";
 
@@ -41,9 +51,9 @@ export type SettingsWindowState = {
   section: SettingsSection;
   /** The people section opens with its invitation form, as "멤버 초대" does. */
   invite?: boolean;
-  /** Server › Apps opens this catalog app's review ("catalog/app"), as "설치" on the apps page asks. */
+  /** The app catalog opens this catalog app's review ("catalog/app"), as "설치" on the apps page asks. */
   appInstall?: string;
-  /** Server › Apps opens at this installed app's row, as "사용할 사람 정하기" on the apps page asks. */
+  /** The app catalog, or 조직's Apps, opens at this installed app's row, as "사용할 사람 정하기" on the apps page asks. */
   appRow?: string;
   /** The part of the section it opens at (its data-settings-part), as a link to it asks. */
   part?: string;
@@ -80,6 +90,8 @@ export type OrganizationParts = {
   audit: "organization" | "workspace" | null;
   /** How long its analytics are kept. */
   analytics: boolean;
+  /** Its workspaces and the apps it uses, each a tab of its own beside the rest: its owner's and every admin role's. */
+  directory: boolean;
 };
 
 /** What the signed-in person may see; null while it is still being read. */
@@ -87,15 +99,14 @@ export type SettingsAccess = {
   /** A workspace the person is in, a member or a guest (`guest`). */
   workspace: boolean;
   /**
-   * A restricted member, who has no "연결" or developer settings, as Notion's "제한된 멤버" (seen 2026-11-05),
+   * A restricted member, who has no "연결" or developer settings,
    * but has 에이전트: their agents work as they do, and are seen and disconnected there.
    */
   restricted?: boolean;
   /**
    * A guest of the workspace, whose workspace items are 일반 and 가져오기
-   * alone, as Notion's guest's (seen 2026-12-01 in Chrome, two tabs at
-   * different times): 가져오기 brings files into a database shared with them
-   * to edit, and 일반 is where they leave the workspace. Unlike Notion's, a
+   * alone: 가져오기 brings files into a database shared with them
+   * to edit, and 일반 is where they leave the workspace. A
    * guest's agent connects, working on the pages shared with them, so their
    * features are 에이전트 alone, where they connect it, see it and disconnect
    * it — the place every way an agent connects names.
@@ -105,8 +116,8 @@ export type SettingsAccess = {
   canUseImports: boolean;
   canViewEnterprise: boolean | null;
   /**
-   * The organization's security and identity items, which are the IT admin's
-   * (Notion's admin roles); whether the person owns the organization, whose
+   * The organization's security and identity items, which are the IT admin's;
+   * whether the person owns the organization, whose
    * sign-in rows 보안 shows its owner alone; and the organization's name,
    * which its items say under their title (one person may run several).
    */
@@ -117,15 +128,12 @@ export type SettingsAccess = {
   /** The person manages the organization's billing, its owner or a billing admin: 사용량 shows the organization's usage and storage limit. */
   organizationBilling?: boolean;
   administrator: boolean;
-  /** Whether the server's apps section shows: it has the app platform, or says why not (a certified build has none). */
+  /** Whether the server management page shows its apps: the server has the app platform, or says why not (a certified build has none). */
   appPlatform?: boolean;
   /**
-   * A touch screen wider than a phone, whose list is Notion's iPad's (seen
-   * 2026-11-16 in iPad Safari at 834, twice, where its computer's list has
-   * it): no 이모지 (one is added from the emoji picker), and no 요청, which is
-   * a "요청" tab of its 멤버 page there (seen 2026-11-16 at 834 and 1210;
-   * WorkspacePeopleSection), an address asking for it opening that tab. One
-   * item stays that Notion's iPad list hasn't: 가져오기, which a page's and
+   * A touch screen wider than a phone, whose list has no 이모지 (one is added from the emoji picker), and no 요청, which is
+   * a "요청" tab of its 멤버 page there (WorkspacePeopleSection), an address asking for it opening that tab. One
+   * item stays: 가져오기, which a page's and
    * "/가져오기"'s import open, the tablet's only way in.
    */
   touchList?: boolean;
@@ -133,8 +141,6 @@ export type SettingsAccess = {
   userId?: string;
   /** The person's workspaces are still being read: an address opened the window as the product started. */
   workspacePending?: boolean;
-  /** Whether the person administers the server is still being read, as above. */
-  serverPending?: boolean;
 };
 
 export type SettingsGroup = { id: SettingsGroupId; sections: SettingsSection[] };
@@ -151,9 +157,9 @@ export function settingsGroups(access: SettingsAccess): SettingsGroup[] {
     groups.push({
       id: "workspace",
       sections: [
-        // In Notion's order (seen 2026-10-11): 일반 · 사람 · 사이드바 · 애널리틱스 · 가져오기; its usage is Leafen's own.
-        // 요청 moved here from "사용 권한 및 청구", after 일반 (seen 2026-11-09). A member's is 일반 · 사람 · 가져오기,
-        // with no 요청 or 애널리틱스 (Notion's member, seen 2026-11-21 in two tabs of the business trial).
+        // In this order: 일반 · 사람 · 사이드바 · 애널리틱스 · 가져오기; its usage is Leafen's own.
+        // 요청 moved here from "사용 권한 및 청구", after 일반. A member's is 일반 · 사람 · 가져오기,
+        // with no 요청 or 애널리틱스.
         "general",
         ...(access.touchList || !access.canManage ? [] : ["requests" as const]),
         "people",
@@ -178,8 +184,10 @@ export function settingsGroups(access: SettingsAccess): SettingsGroup[] {
     ];
     if (admin.length > 0) groups.push({ id: "admin", sections: admin });
   }
-  if (access.administrator) {
-    groups.push({ id: "server", sections: SERVER_SETTINGS_SECTIONS.filter((section) => section !== "server-apps" || access.appPlatform) });
+  // The server management page's line, for one who sees a part of the page;
+  // its sections are the page's alone.
+  if (serverAdminSections({ administrator: access.administrator, appPlatform: access.appPlatform === true }).length > 0) {
+    groups.push({ id: "server", sections: [SERVER_ADMIN_LINE] });
   }
   return groups;
 }
@@ -189,17 +197,16 @@ const ACCOUNT_SECTIONS: readonly SettingsSection[] = ["account", "preferences", 
 /**
  * The section the window shows: the one asked for when the person may see
  * it, the one asked for while that is still being read — a workspace's while
- * the workspaces are, the server's while whether the person administers it
- * is, so an address opens at its section from the window's first frame, as
- * Notion's does, never the account first —, or else the
+ * the workspaces are, so an address opens at its section from the window's
+ * first frame, never the account first —, or else the
  * workspace's general settings for a workspace's section, and the account
- * for the rest.
+ * for the rest, the server's sections among them (the page's own).
  */
 export function visibleSettingsSection(section: SettingsSection, access: SettingsAccess): SettingsSection {
   if (section === "requests" && access.touchList && access.canManage) return visibleSettingsSection("people", access);
   if (settingsGroups(access).some((group) => group.sections.includes(section))) return section;
-  const workspaceSection = !ACCOUNT_SECTIONS.includes(section) && !section.startsWith("server-");
-  const pending = (access.workspacePending === true && workspaceSection) || (access.serverPending === true && section.startsWith("server-"))
+  const workspaceSection = !ACCOUNT_SECTIONS.includes(section) && !isServerAdminSection(section);
+  const pending = (access.workspacePending === true && workspaceSection)
     || (access.workspace && (
       (access.canViewEnterprise === null && (section === "sharing-security" || section === "identity" || section === "enterprise"))
       || (access.canReadOrganization === null && section === "organization")
@@ -213,7 +220,11 @@ const WORKSPACE_ADDRESS_SECTIONS: Record<string, SettingsSection> = {
   analytics: "analytics", organization: "organization", "policies-domains": "organization",
   enterprise: "enterprise", identity: "identity", "sharing-security": "sharing-security", members: "people", people: "people",
   teamspaces: "teamspaces", usage: "usage", import: "import", requests: "requests", sidebar: "sidebar",
+  // The server management page's former list of every workspace: each organization's own now, in 조직's Workspaces.
+  workspaces: "organization", "server-workspaces": "organization",
 };
+// The part of its section a former name opens at.
+const ADDRESS_PARTS: Record<string, string> = { workspaces: "workspaces", "server-workspaces": "workspaces" };
 const ACCOUNT_ADDRESS_SECTIONS: Record<string, SettingsSection> = {
   profile: "account", security: "account", account: "account", preferences: "preferences",
   notifications: "notifications", servers: "servers",
@@ -224,43 +235,50 @@ function namedIn(names: Record<string, SettingsSection>, name: string): Settings
   return Object.hasOwn(names, name) ? names[name] : undefined;
 }
 
-// A server section's item, as Settings › Server names it in English, where
-// that isn't the part of its own name after "server-": what a person reading
-// the window writes in an address (2026-12-01: "?section=backups" opened 일반).
-const SERVER_ITEM_NAMES: Record<string, ServerSettingsSection> = {
-  backups: "server-data", "email-delivery": "server-email", "sign-up-and-login": "server-providers",
-  "access-from-outside": "server-tunnel", "audit-log": "server-audit", "standby-server": "server-standby",
-  "restore-and-move": "server-restore",
-};
-
-/**
- * The server section an address's name stands for: its own name
- * (server-data), the part after "server-" as the product's notices and guides
- * write it (apps, tunnel, users, providers …), or its item's name (backups).
- */
-function serverAddressSection(name: string): ServerSettingsSection | undefined {
-  return SERVER_SETTINGS_SECTIONS.find((section) => section === name || section === `server-${name}`)
-    ?? (Object.hasOwn(SERVER_ITEM_NAMES, name) ? SERVER_ITEM_NAMES[name] : undefined);
-}
-
 /**
  * The section an address's name stands for: the window's own name for it, a
- * name the former consoles gave it, or a server section's (serverAddressSection)
+ * name the former consoles gave it, or a server section's (serverAdminSectionNamed)
  * — a workspace's or the account's first, so "general" is the workspace's.
  */
 function addressSection(name: string): SettingsSection | undefined {
   return namedIn(WORKSPACE_ADDRESS_SECTIONS, name) ?? namedIn(ACCOUNT_ADDRESS_SECTIONS, name)
-    ?? (SETTINGS_SECTIONS.has(name) ? name as SettingsSection : undefined) ?? serverAddressSection(name);
+    ?? (SETTINGS_SECTIONS.has(name) ? name as SettingsSection : undefined) ?? serverAdminSectionNamed(name);
+}
+
+/**
+ * The server management page's address an address of the settings stands
+ * for, or null: /admin/settings — the former server console, whose own
+ * address meant its mail settings — naming a server section or none, and a
+ * settings address naming one (/settings/server-tunnel, /settings/backups,
+ * ?section=apps …), the part, the app to review or the app's row kept. The
+ * links the server makes for its notices and an agent's steps, and those in
+ * guides, open the page so.
+ */
+export function legacyServerAdminAddress(pathname: string, search: string): string | null {
+  const params = new URLSearchParams(search);
+  const requested = params.get("section") ?? "";
+  let section: SettingsSection | undefined;
+  if (pathname === "/admin/settings" || pathname === "/admin/settings/") {
+    const named = serverAdminSectionNamed(requested);
+    // One that names the workspace's or the account's opens the window.
+    if (!named && addressSection(requested)) return null;
+    section = named ?? "server-email";
+  } else if (routeInfoFromPath(pathname).kind === "settings") {
+    section = addressSection(/^\/settings\/([a-z-]+)\/?$/u.exec(pathname)?.[1] ?? requested);
+    if (!section || !isServerAdminSection(section)) return null;
+  } else return null;
+  return serverAdminHref({ section, ...settingsPart(params), appInstall: params.get("install") ?? undefined, appRow: params.get("app") ?? undefined });
 }
 
 /**
  * The window an address of the former consoles opens, and the place it
- * goes back to: /settings (the workspace console), /account and
- * /admin/settings keep working as links. A section is named after
- * /settings/ or by ?section=, by any section's own name (server-tunnel,
- * notifications …) as well as the consoles' names: an address a person or an
- * agent writes from the window's names opens the window, not "page not
- * found". One the person may not see opens where visibleSettingsSection says.
+ * goes back to: /settings (the workspace console) and /admin/settings keep
+ * working as links. A section is named after
+ * /settings/ or by ?section=, by any section's own name (notifications …) as
+ * well as the consoles' names: an address a person or an agent writes from
+ * the window's names opens the window, not "page not found". One the person
+ * may not see opens where visibleSettingsSection says; one naming a server
+ * section opens the server management page (legacyServerAdminAddress).
  */
 export function legacySettingsAddress(pathname: string, search: string): {
   state: SettingsWindowState;
@@ -268,21 +286,10 @@ export function legacySettingsAddress(pathname: string, search: string): {
 } | null {
   const params = new URLSearchParams(search);
   const requested = params.get("section") ?? "";
+  if (legacyServerAdminAddress(pathname, search)) return null;
   if (pathname === "/admin/settings" || pathname === "/admin/settings/") {
-    // A notice opens the server section it names (an app's the apps, the
-    // address certificate alert remote access, a sign-in return change the
-    // sign-in providers); the console's own address, the mail settings.
-    const named = serverAddressSection(requested);
-    // One that names the workspace's or the account's opens that, not the mail settings.
-    const other = named ? undefined : addressSection(requested);
-    if (other) return { state: { section: other, ...settingsPart(params) }, returnTo: returnAddress(params.get("from")) };
-    const section: ServerSettingsSection = named ?? "server-email";
-    // An app that can't open sends its administrator here and back, and the
-    // apps page's "설치" its app's review (2026-10-16).
-    const appInstall = section === "server-apps" ? params.get("install") ?? undefined : undefined;
-    const appRow = section === "server-apps" ? params.get("app") ?? undefined : undefined;
-    const state: SettingsWindowState = appInstall ? { section, appInstall } : appRow ? { section, appRow } : { section, ...settingsPart(params) };
-    return { state, returnTo: returnAddress(params.get("from")) };
+    const other = addressSection(requested);
+    return other ? { state: { section: other, ...namedPart(requested), ...settingsPart(params) }, returnTo: returnAddress(params.get("from")) } : null;
   }
   const route = routeInfoFromPath(pathname);
   if (route.kind === "settings") {
@@ -294,13 +301,15 @@ export function legacySettingsAddress(pathname: string, search: string): {
     const via = params.get("via");
     const importArrival = via === "agent" || via === "token" || via === "direct" ? { importArrival: via } : {};
     const importSource = section === "import" && params.get("source") === "notion" ? { importSource: "notion" as const, ...importArrival } : {};
-    return { state: { section, invite: section === "people" && params.has("invite"), ...importSource, ...settingsPart(params) },
+    return { state: { section, invite: section === "people" && params.has("invite"), ...importSource, ...namedPart(named ?? requested), ...settingsPart(params) },
       returnTo: returnAddress(params.get("from")) };
   }
-  if (route.kind === "account") {
-    return { state: { section: namedIn(ACCOUNT_ADDRESS_SECTIONS, requested) ?? "account", ...settingsPart(params) }, returnTo: returnAddress(params.get("from")) };
-  }
+  // /account is the account's own page, every app's (components/account/AccountPage.tsx), not this window.
   return null;
+}
+
+function namedPart(name: string): Pick<SettingsWindowState, "part"> {
+  return Object.hasOwn(ADDRESS_PARTS, name) ? { part: ADDRESS_PARTS[name] } : {};
 }
 
 function settingsPart(params: URLSearchParams): Pick<SettingsWindowState, "part"> {
@@ -308,14 +317,18 @@ function settingsPart(params: URLSearchParams): Pick<SettingsWindowState, "part"
   return /^[a-z-]{1,32}$/u.test(part) ? { part } : {};
 }
 
+// Where a settings address leaves the window open over: the place it names
+// after "from", else the pages' start. The root is no such place: in a
+// browser it is the service chooser, which has no page under a window
+// (lib/pagesEntrance.ts).
 function returnAddress(candidate: string | null): string {
-  if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//")) return "/";
+  if (!candidate || !candidate.startsWith("/") || candidate.startsWith("//")) return PAGES_PATH;
   try {
     const url = new URL(candidate, window.location.origin);
     const kind = routeInfoFromPath(url.pathname).kind;
-    if (url.origin !== window.location.origin || kind === "account" || kind === "settings") return "/";
-    return `${url.pathname}${url.search}${url.hash}`;
+    if (url.origin !== window.location.origin || kind === "account" || kind === "settings") return PAGES_PATH;
+    return `${url.pathname === "/" ? PAGES_PATH : url.pathname}${url.search}${url.hash}`;
   } catch {
-    return "/";
+    return PAGES_PATH;
   }
 }

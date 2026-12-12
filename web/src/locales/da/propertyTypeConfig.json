@@ -4,6 +4,8 @@
   "addRelationFirst": "Tilføj først en relationsegenskab",
   "choose": "Vælg",
   "calculate": "Beregn",
+  "rollupTargetTypeChangedBand": "Egenskaben, der rulles op, har fået en ny type. Vælg den egenskab igen for at rette det.",
+  "rollupTargetTypeChangedTip": "Egenskaben, der rulles op, har fået en ny type. Rediger egenskaben for at rette det.",
   "cancelRelationCreation": "Annuller relationsoprettelse",
   "defaultOptionName": "Valgmulighed",
   "formula": "Formel",

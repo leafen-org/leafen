@@ -93,7 +93,8 @@
       "or": "或",
       "placeholder": "貼上圖片連結…",
       "next": "下一步",
-      "noImage": "在此連結中找不到圖片。"
+      "noImage": "在此連結中找不到圖片。",
+      "pasteAnother": "請用 {{mod}}+V 試試其他連結。"
     },
     "pasteHint": "或按 {{mod}}+V 貼上圖片或連結",
     "pasteLinkHint": "使用 {{mod}}+V 貼上圖片連結",

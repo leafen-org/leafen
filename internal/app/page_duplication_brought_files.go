@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"slices"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -50,6 +49,7 @@ func pageDuplicationCarriedFileReferences(
 	if err != nil {
 		return nil, err
 	}
+	isRow, isSource, isDeleted := pageDuplicationIDSet(rows), pageDuplicationIDSet(sources), pageDuplicationIDSet(deleted)
 	carried := make([]pageDuplicationFileReference, 0, len(references))
 	for _, reference := range references {
 		comes := true
@@ -59,17 +59,27 @@ func pageDuplicationCarriedFileReferences(
 			productFileReferenceOwnerSiteFavicon, productFileReferenceOwnerTemplate:
 			comes = false
 		case productFileReferenceOwnerRow:
-			comes = slices.Contains(rows, reference.OwnerID) && !slices.Contains(deleted, reference.PropertyID)
+			comes = isRow[reference.OwnerID] && !isDeleted[reference.PropertyID]
 		case productFileReferenceOwnerDatabaseRowPageIcon:
-			comes = job.crossWorkspace() && slices.Contains(rows, reference.OwnerID)
+			comes = job.crossWorkspace() && isRow[reference.OwnerID]
 		case productFileReferenceOwnerDataSourceIcon, productFileReferenceOwnerDataSourceCover:
-			comes = slices.Contains(sources, reference.OwnerID)
+			comes = isSource[reference.OwnerID]
 		}
 		if comes {
 			carried = append(carried, reference)
 		}
 	}
 	return carried, nil
+}
+
+// pageDuplicationIDSet holds ids for a window's references to be looked up
+// in once each.
+func pageDuplicationIDSet(ids []string) map[string]bool {
+	set := make(map[string]bool, len(ids))
+	for _, id := range ids {
+		set[id] = true
+	}
+	return set
 }
 
 // pageDuplicationCarriedRows are the database items among rowIDs the copy

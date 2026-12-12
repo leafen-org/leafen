@@ -9,8 +9,7 @@ import widgets from "./HomeWidgets.module.css";
 const noLock = () => {}, noFavorite = () => {};
 
 /**
- * Home's "내 작업" with sources, as Notion's Home widget (seen 2026-11-24 in
- * the test workspace, two tabs): the "내 작업" page's first view itself
+ * Home's "내 작업" with sources: the "내 작업" page's first view itself
  * (MyTasksDatabaseView) — its filters, sort, grouping and properties, so the
  * reader's open tasks under the view's "담당자: 나" and "상태" filters,
  * grouped by status where the view groups them, each group's "+ 새 작업" and
@@ -24,13 +23,13 @@ const noLock = () => {}, noFavorite = () => {};
 export default function HomeMyTasksView({ session, workspaceId, read, tools, onSourcesSaved }: {
   session: Session; workspaceId: string; read: MyTasksRead; tools: HTMLElement; onSourcesSaved(): void;
 }) {
-  const actions = useMyTaskActions({ session, workspaceId, read, openHref: (rowId) => taskHref({ rowId }), onSourcesSaved });
+  const actions = useMyTaskActions({ session, workspaceId, read, openHref: (rowId) => taskHref({ rowId }, workspaceId), onSourcesSaved });
   if (!read.tasks) return null;
   return <>
     <div className={widgets.taskView} data-home-my-tasks-view>
       <MyTasksDatabaseView session={session} workspaceId={workspaceId} tasks={read.tasks} sources={actions.picked} widgetHead={tools}
         newRowControl={actions.newTaskButton} emptyRows={actions.noMatchingTasks} sourceSettings={actions.sourceSettings} settingsFoot={actions.settingsFoot}
-        onLockControls={noLock} onFavorite={noFavorite} onOpenRow={(rowId) => pushRoute(taskHref({ rowId }))} onChanged={read.reload} onTaskMade={read.taskMade} />
+        onLockControls={noLock} onFavorite={noFavorite} onOpenRow={(rowId) => pushRoute(taskHref({ rowId }, workspaceId))} onChanged={read.reload} onTaskMade={read.taskMade} />
     </div>
     {actions.dialogs}
   </>;

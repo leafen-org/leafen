@@ -3,23 +3,21 @@ import { untilNextPress } from "./afterPress";
 import { inlineSign } from "./readingDirection";
 import { announceSideRowPeekLayout, withdrawSideRowPeeks } from "./sideRowPeekLayout";
 
-// A side peek's motion, as Notion's (seen 2026-11-12 at 1440×723 by "»",
-// Escape and a press on the page beside it alike): it slides out to the
+// A side peek's motion, by "»", Escape and a press on the page beside it
+// alike: it slides out to the
 // window's edge in some 190ms, fast then slow (CSS `ease`), at full opacity,
 // and is gone at the end, the page widening in the same frames (AppShell).
 // It slides in as before (DatabaseRowPreview.module.css), the page narrowing
 // with it. Opened whole (⤢), it goes at once and only the page widens; a
 // center peek closes with no motion in either. Turned from beside the page to
 // its center or back (its view options), it stands at its new place at once,
-// only the page behind widening or narrowing (seen 2026-11-12: the center
-// window at 233,72 in the first frame it is drawn, the side one at 720).
+// only the page behind widening or narrowing.
 export const SIDE_PEEK_OPEN_MS = 220;
 export const SIDE_PEEK_OPEN_EASING = "cubic-bezier(0.2, 0, 0, 1)";
 export const SIDE_PEEK_CLOSE_MS = 190;
 export const SIDE_PEEK_CLOSE_EASING = "ease";
 // The page takes or gives that room quicker as a peek turns between side and
-// center, in some 120ms, fast then slow, as Notion's (seen 2026-11-12: 450
-// to 1170 wide and back behind the window standing still).
+// center, in some 120ms, fast then slow, behind the window standing still.
 export const SIDE_PEEK_SWITCH_MS = 120;
 let switchedAt = Number.NEGATIVE_INFINITY;
 
@@ -96,12 +94,13 @@ export function leaveSidePeek(close: () => void) {
  * away once the press was drawn, that work held the slide's frames instead).
  * Its close keeping it on the screen — another item opened in it at that
  * press — it stands there again. One not beside the page, or with no
- * motion, closes at once.
+ * motion, closes at once. `onLeave` runs in the press that starts it sliding
+ * out, for what leaves with it at once rather than once it is gone.
  */
-export function useSidePeekMotion(panelRef: RefObject<HTMLElement | null>, side: boolean, itemId: string) {
-  const now = useRef({ side, itemId });
+export function useSidePeekMotion(panelRef: RefObject<HTMLElement | null>, side: boolean, itemId: string, onLeave?: () => void) {
+  const now = useRef({ side, itemId, onLeave });
   const placed = useRef(side);
-  now.current = { side, itemId };
+  now.current = { side, itemId, onLeave };
   useLayoutEffect(() => {
     if (placed.current === side) return;
     placed.current = side;
@@ -113,7 +112,7 @@ export function useSidePeekMotion(panelRef: RefObject<HTMLElement | null>, side:
     if (panel && now.current.side) takeOver(panel);
     else if (panel && performance.now() - centerLeftAt < CENTER_SWAP_MS) standInPlace(panel);
     return () => {
-      // One opened whole is the page now: the peek goes at once (Notion's).
+      // One opened whole is the page now: the peek goes at once.
       if (panel && now.current.side && !location.pathname.includes(now.current.itemId)) slideOut(panel);
       else if (panel?.dataset.mode === "center") centerLeftAt = performance.now();
     };
@@ -126,6 +125,7 @@ export function useSidePeekMotion(panelRef: RefObject<HTMLElement | null>, side:
     }
     // A second press before it is taken away (Escape twice) has nothing more to do.
     if (going.has(panel)) return;
+    now.current.onLeave?.();
     const slide = panel.animate(slideKeyframes(panel), { duration: SIDE_PEEK_CLOSE_MS, easing: SIDE_PEEK_CLOSE_EASING, fill: "forwards" });
     const entry: Going = { slide, placed: withdrawSideRowPeeks(), closed: false };
     going.set(panel, entry);
@@ -169,8 +169,8 @@ function slideKeyframes(panel: HTMLElement): Keyframe[] {
 }
 
 // A center peek that takes another's place at once — a person pressed in it,
-// the way back from one — stands there with its shade, as Notion's swaps
-// what its window shows (seen 2026-11-12); opened anew it rises as before.
+// the way back from one — stands there with its shade, only what its window
+// shows swapped; opened anew it rises as before.
 const CENTER_SWAP_MS = 100;
 let centerLeftAt = Number.NEGATIVE_INFINITY;
 
@@ -244,7 +244,7 @@ function slideOut(panel: HTMLElement) {
  * A side peek opened while another slides out comes in from where that one
  * is, in the time the page takes to narrow again (AppShell), and one that
  * takes another's place at once — another row opened in it — stands where it
- * stood, as Notion's swaps it (seen 2026-11-12).
+ * stood, only what it shows swapped.
  */
 function takeOver(panel: HTMLElement) {
   const was = leaving.pop();

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { SwitchMark } from "@/components/Switch";
 import { styles } from "./workspaceSettingsOverviewStyles";
 
-/** A settings row: what it does, and a switch that saves as it turns, as Notion's rows do. */
+/** A settings row: what it does, and a switch that saves as it turns. */
 export function SettingsSwitchRow({ title, description, checked, disabled, attributes, onChange, children }: {
   title: string;
   description?: ReactNode;

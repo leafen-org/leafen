@@ -17,7 +17,7 @@ import { RowMenuBesideSubmenu, RowMenuSubmenuRow } from "./RowMenuSubmenus";
 import styles from "./RowMenu.module.css";
 import valueStyles from "./RowMenuValue.module.css";
 
-// A page's "…" menu as Notion lays it out (seen 2026-10-17): a short list
+// A page's "…" menu: a short list
 // whose rows with › open more rows beside it — "테마와 레이아웃 ›", "더 보기 ›",
 // "알림 받기 ›" — under the pointer or when chosen, and a search that lists
 // every list's rows in the menu itself, under the lists' names.
@@ -103,9 +103,8 @@ export function menuSwitch(on: boolean) {
 
 /**
  * What "편집 제안" says at its end while the page is being suggested in: no
- * switch but "중지하기" in red, the row's press turning suggesting off, as
- * Notion's page menu (its code and Chrome at 1440, 2026-11-18: the row reads
- * "편집 제안" alone before, and closes the menu as it turns either way).
+ * switch but "중지하기" in red, the row's press turning suggesting off. Before,
+ * the row reads "편집 제안" alone, and the menu closes as it turns either way.
  */
 export function suggestingStop(label: string) {
   return <span className={`${styles.itemValue} ${valueStyles.stop}`}>{label}</span>;
@@ -154,11 +153,7 @@ export function menuCheck(checked: boolean) {
  * there a moment (SUBMENU_SETTLE_MS), unless the pointer came onto the row on
  * its way to the rows open beside the list (pointerHeadsFor, the one rule of
  * every list beside a row): then they stay, however long the pointer rests
- * there or moves along that row, as Notion's page "⋯" (seen 2026-11-18 at
- * 1440 in Chrome, the pointer moved in 12px steps: from "테마와 레이아웃 ›"
- * across "AI로 사용 ›" onto "편집 제안" toward its list, it stayed 5 s, both
- * rows grey, 28px back along the row too; away from it, or in one jump, it
- * closed; "더 보기 ›" and its "연결 ›" the same). Passed over quickly, a row
+ * there or moves along that row. Passed over quickly, a row
  * opens nothing and the open rows stay. `hold` says the pointer is in a list
  * beside the menu; `submenuRowMarks` marks the rows it reads.
  *
@@ -168,12 +163,11 @@ export function menuCheck(checked: boolean) {
  *
  * A menu a press opened that comes up with a › row under the still pointer
  * opens that row's list once the pointer has rested there (`onPointerOver`,
- * the browser telling the row the pointer came as the menu is drawn): Notion's
- * column menu, drawn up over its header where the window ends, opened
- * "속성 편집 ›" 135 ms after the row heard the pointer (measured 2026-11-27 in
- * Chrome at 1440 in three tabs, a select and a status column). One the keys
+ * the browser telling the row the pointer came as the menu is drawn): a
+ * column menu, drawn up over its header where the window ends, opens
+ * "속성 편집 ›" so. One the keys
  * opened, or any move or key since, opens nothing there (⌘/ under a still
- * pointer, seen 2026-11-07; useNativeSubmenu).
+ * pointer; useNativeSubmenu).
  *
  * Rows opened by the pointer resting on their row go as it leaves the row
  * straight out over the page (useBesideListLeftUnused).
@@ -262,7 +256,7 @@ function nestedEntries(entry: PageMenuSubmenu): PageMenuEntry[] {
  * the open lists beside it, and the menu passes its pointer moves on.
  */
 export function usePageMenu(query: string) {
-  // As Notion's action menus read a search: trimmed, in lower case, without a "/" before it.
+  // Trimmed, in lower case, without a "/" before it.
   const needle = query.trim().toLowerCase().replace(/^\//u, "");
   // Its rows' English names (menuEnglishNames), asked for as a search is typed: it is drawn again as they come.
   useEnglishAlsoRead(needle !== "");
@@ -298,9 +292,8 @@ export function usePageMenu(query: string) {
         </Fragment>
       ));
     }
-    // A search's matches as Notion's action menus rank them (read 2026-11-16
-    // from Notion's web app, and checked against its page "⋯" menu in Chrome
-    // on nine searches, menuSearch.ts actionMenuScore): each row is found by
+    // A search's matches as the action menus rank them (menuSearch.ts
+    // actionMenuScore): each row is found by
     // one line — its words, the words of the lists it stands in, its words
     // again, its shown name parted at the end (menuRowLine) — and a list's
     // rows stand before the rows of the group holding the list (알림 받기's
@@ -368,7 +361,7 @@ export function usePageMenu(query: string) {
     const nested = inner ? find(nestedEntries(outer), inner.kind) : null;
     // The lists keep their keys from the page under the menu, all but Escape,
     // which closes the list on top (keepLayerKeys): a list of buttons
-    // (Notion's "인라인 댓글 ›", "알림 받기 ›") has no Escape of its own.
+    // ("인라인 댓글 ›", "알림 받기 ›") has no Escape of its own.
     return (
       <>
         <span className={styles.submenuHost} onKeyDown={keepLayerKeys}

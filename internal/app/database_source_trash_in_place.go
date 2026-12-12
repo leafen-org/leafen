@@ -13,17 +13,17 @@ import (
 )
 
 // A data source goes to the trash where it stands: its database stays where
-// it is with the source in it, as Notion's (seen 2026-11-11: a database's only
-// data source sent to the trash leaves the database out of the trash, its
-// block on its page, its view listed and read and its name changeable, the
-// source and its pages in_trash, a new source addable; taking the source out
-// brings it all back, and trashing and restoring the database leaves the
-// source where it was; one of three sent there stays one of the database's
-// data_sources, its view tab and rows shown, an inline database's tab with
-// the "원본 데이터베이스가 휴지통으로 이동되어…" band, its name kept apart from
-// the database's, the trash listing it under the database and its restore
+// it is with the source in it. A database's only data source sent to the
+// trash leaves the database out of the trash, its block on its page, its
+// view listed and read and its name changeable, the source and its pages
+// in_trash, a new source addable; taking the source out brings it all back,
+// and trashing and restoring the database leaves the source where it was.
+// One of three sent there stays one of the database's data_sources, its
+// view tab and rows shown, an inline database's tab with the "원본
+// 데이터베이스가 휴지통으로 이동되어…" band, its name kept apart from the
+// database's, the trash listing it under the database and its restore
 // bringing it back in its place, while 데이터 소스 관리 and a view's
-// 데이터베이스 list leave it out). Its database block lists such own sources in
+// 데이터베이스 list leave it out. Its database block lists such own sources in
 // trashedDataSourceIds; databaseSourceNotTrashedSQL and
 // databaseSourceIsTrashed read the list, so every reader takes such a source
 // as in the trash.
@@ -31,8 +31,8 @@ import (
 const databaseTrashedSourcesField = "trashedDataSourceIds"
 
 // A source sent to the trash from the database's 데이터 소스 관리 takes its
-// views along, as Notion's says it does ("데이터 소스 및 보기 1개가 휴지통으로
-// 이동됩니다", seen 2026-11-11): its view tabs leave and the database shows a
+// views along, as it says ("데이터 소스 및 보기 1개가 휴지통으로
+// 이동됩니다"): its view tabs leave and the database shows a
 // view of a source it keeps, with no band. Its database block lists such
 // sources in trashedWithViewsDataSourceIds as well, so readers leave their
 // views out; taking the source out of the trash brings them back. A source
@@ -71,8 +71,8 @@ func databaseSourceTrashedInPlaceSQL(dataSourceExpression string) string {
 
 // databaseSourceGoneWithViewsSQL holds for a data source its database keeps
 // in the trash with its views gone (databaseTrashedWithViewsField), which the
-// database's name and the API's list of its sources leave out, as Notion's
-// (seen 2026-11-19), its block in the trash alone listing it still
+// database's name and the API's list of its sources leave out, its block
+// in the trash alone listing it still
 // (databaseBlockContentSQL). The container's expression is a bound value or
 // a qualified column.
 func databaseSourceGoneWithViewsSQL(containerExpression, dataSourceExpression string) string {
@@ -243,8 +243,7 @@ func trashNotionDataSourceInPlace(
 
 // restoreNotionDataSourceInPlace takes a source its database keeps in the
 // trash out of it, where it stands — on a page in the trash too, where it
-// reads in the trash until the page comes out, as Notion's full-page
-// database (seen 2026-11-11).
+// reads in the trash until the page comes out.
 func restoreNotionDataSourceInPlace(
 	event *core.RequestEvent,
 	ygo *pocketBaseYgoPersistence,
@@ -300,9 +299,8 @@ func databaseSourceTrashedInPlace(app core.App, dataSourceID string) (bool, erro
 }
 
 // notionTrashedDataSourceNotFound answers a request only a data source out
-// of the trash serves, about one in it, as a data source Notion's finds
-// none of (seen 2026-11-11: the views listed by it, a new view of it, its
-// query).
+// of the trash serves, about one in it, as a data source not found (the
+// views listed by it, a new view of it, its query).
 func notionTrashedDataSourceNotFound(event *core.RequestEvent, publicID string) error {
 	noteNotionAskedObject(event, "data_source", publicID)
 	return notionCompatibilityError(
@@ -312,10 +310,9 @@ func notionTrashedDataSourceNotFound(event *core.RequestEvent, publicID string) 
 
 // restoreNotionDataSourceInTrashedDatabase takes a source its database keeps
 // in the trash where it stands out of it while the database itself is in the
-// trash: the database comes back with the source out of the trash, as
-// Notion's (seen 2026-11-11: the source reads in_trash until its database is
-// taken out, and is out of the trash then). found is false when the trashed
-// database keeps no such source.
+// trash: the database comes back with the source out of the trash (the
+// source reads in_trash until its database is taken out, and is out of the
+// trash then). found is false when the trashed
 func restoreNotionDataSourceInTrashedDatabase(app core.App, state notionDataSourceTrashState) (bool, error) {
 	tombstone, found, err := loadRecoverableBlockTrash(app, state.RootBlockID.String)
 	if err != nil || !found || tombstone.PageID != state.PageID {

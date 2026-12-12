@@ -1,8 +1,7 @@
 // Which way the screen reads where an element sits. The app's language sets
 // <html dir> (i18n/index.ts: Arabic, Hebrew, Persian, Urdu ... read from the
 // right), and the whole frame follows it, a page's too: its handles, menus,
-// head buttons, icon, database tables and panels, as Notion's in Hebrew and
-// Arabic (seen 2026-11-09). Text reads by its own words and turns nothing
+// head buttons, icon, database tables and panels. Text reads by its own words and turns nothing
 // around it: a block's text, a title, a comment (dir="auto",
 // lib/textDirection.ts), a block set to a direction and code. Code that
 // places, drags or steps sideways asks here rather than assuming the left.
@@ -17,7 +16,7 @@ const OWN_WORDS = '[dir="auto"], [data-native-text-view], [data-own-words]';
 
 /** The direction of the frame an element sits in, past any text around it
  * that reads by its own words: a menu opened from an English line in a
- * Hebrew app opens as the app reads, as Notion's "/" does (seen 2026-11-09). */
+ * Hebrew app opens as the app reads. */
 export function readingDirection(element?: Element | null): ReadingDirection {
   let at = element ?? (typeof document === "undefined" ? null : document.documentElement);
   for (let text = at?.closest(OWN_WORDS); text; text = at?.closest(OWN_WORDS)) at = text.parentElement;
@@ -67,12 +66,11 @@ export function inlineStartKey(element?: Element | null): "ArrowRight" | "ArrowL
  * the line above's end, or from a page's first line to its title — and ←
  * on, into the line at its start and out of a title's end to the first
  * line; a line with no letter steps left to right however it is shown
- * (editor/nativeTiptapLineWay.ts), as Notion's (seen 2026-11-19,
- * Korean and Arabic, each twice in two tabs: Home then ← one letter into an
- * Arabic first line, → to the title's end; → at a Hebrew line's start to the
- * Arabic line's end above; an Arabic title's end ← to the first line, → a
- * letter back; an empty line shown from the right ← to the title, → to the
- * next line's start).
+ * (editor/nativeTiptapLineWay.ts), so an arrow moves the caret the way it
+ * points on screen (Home then ← one letter into an Arabic first line, → to
+ * the title's end; → at a Hebrew line's start to the Arabic line's end
+ * above; an empty line shown from the right ← to the title, → to the next
+ * line's start).
  */
 export function lineArrowStep(key: "ArrowLeft" | "ArrowRight", text: Element | null, words: string): 1 | -1 {
   const fromRight = text !== null && wordsNameDirection(words) && getComputedStyle(text).direction === "rtl";

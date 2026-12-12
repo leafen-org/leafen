@@ -5,11 +5,10 @@ import (
 	"unicode"
 )
 
-// How Notion's search weighs a keyword a line holds only as a part of a word
-// of Latin letters and digits ("qelv" and "77" in "qelv77"), which its
-// search reads as one word (seen 2026-11-30 in two tabs, on the sub-page
-// titles of synthetic pages, each pair both ways round in the page; the
-// weights are workspace_search_weight.go's):
+// How search weighs a keyword a line holds only as a part of a word of
+// Latin letters and digits ("qelv" and "77" in "qelv77"), which it reads as
+// one word (each pair both ways round in the page; the weights are
+// workspace_search_weight.go's):
 //
 //   - such a part, in a word holding letters or digits no keyword makes up,
 //     weighs nothing beside a keyword standing as a word of its own: for

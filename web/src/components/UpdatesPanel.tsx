@@ -13,7 +13,8 @@ import {
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import {
-  ArchiveIcon, DotsHorizontal, DoubleChevronLeft, FilterIcon, InboxFilterCircleIcon, MailIcon, MarkReadIcon, PinIcon, PinSlashIcon,
+  ArchiveIcon, DotsHorizontal, DoubleChevronLeft, FilterIcon, InboxAllSeenIcon, InboxFilterCircleIcon, MailIcon, MarkReadIcon, PinIcon,
+  PinSlashIcon,
 } from "@/icons/leafen";
 import { deadlineNoticeIdOf } from "@/lib/deadlines";
 import { useWeekStartDay } from "@/lib/displayPreferences";
@@ -40,6 +41,7 @@ import {
   filterInboxTypes,
   groupNotificationActivities,
   inboxSection,
+  noticeNotifyPageId,
   notificationActivities,
   readInboxFilter,
   storeInboxFilter,
@@ -67,12 +69,11 @@ export type UpdatesPanelProps = {
   onPinnedChange?: (pinned: boolean) => void;
   pages: Page[];
   /** Beside the sidebar, or in its column on a phone. */
-  /** "phone": a touch phone's whole screen, in the Notion Android app's frame (InboxPhoneFrame.tsx). */
+  /** "phone": a touch phone's whole screen, in a phone app's frame (InboxPhoneFrame.tsx). */
   placement?: "sidebar" | "sidebar-inline" | "phone";
   /**
-   * A touch screen wider than a phone's, beside the sidebar: Notion's iPad
-   * head, its ringed filter and "…" with no pin or close (seen 2026-11-16 in
-   * iPad Safari at 834); a press outside or the sidebar's inbox closes it.
+   * A touch screen wider than a phone's, beside the sidebar: a tablet's
+   * head, its ringed filter and "…" with no pin or close; a press outside or the sidebar's inbox closes it.
    */
   touch?: boolean;
   session: Session;
@@ -85,15 +86,20 @@ export type UpdatesPanelProps = {
   workspaceName?: string;
 };
 
+// An empty list's mark and words: with nothing in it, all notifications say all is seen, as the unread do,
+// under a gray check.
 const EMPTY_ICONS: Record<InboxState, typeof MailIcon> = {
-  inbox: MailIcon, unread: MarkReadIcon, archived: ArchiveIcon, workspace: MailIcon,
+  inbox: InboxAllSeenIcon, unread: MarkReadIcon, archived: ArchiveIcon, workspace: MailIcon,
+};
+const EMPTY_WORDS: Record<InboxState, string> = {
+  inbox: "unread", unread: "unread", archived: "archived", workspace: "workspace",
 };
 
 /**
- * The inbox, as Notion's (seen 2026-10-07): a 390px panel beside the
- * sidebar, its title and pin, close, filter and more buttons on top, then
- * this week's notifications and the earlier ones. Pinned, it docks beside
- * the page; otherwise it lies over it and a press outside closes it.
+ * The inbox: a 390px panel beside the sidebar, its title and pin, close,
+ * filter and more buttons on top, then this week's notifications and the
+ * earlier ones. Pinned, it docks beside the page; otherwise it lies over it
+ * and a press outside closes it.
  */
 export function UpdatesPanel({
   exiting = false,
@@ -130,7 +136,7 @@ export function UpdatesPanel({
   const [state, setStateValue] = useState<InboxState>(() => readInboxFilter(session.user.id).state);
   const [hidden, setHiddenValue] = useState<ReadonlySet<InboxType>>(() => readInboxFilter(session.user.id).hidden);
   const [menu, setMenu] = useState<{ kind: "filter" | "more"; anchor: HTMLElement } | null>(null);
-  const [pageMenu, setPageMenu] = useState<{ anchor: HTMLElement; pageId: string } | null>(null);
+  const [pageMenu, setPageMenu] = useState<{ anchor: HTMLElement; rowId: string; pageId: string } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const weekStart = useWeekStartDay();
   const controller = useUpdatesPanelController({ session, state, workspaceId });
@@ -139,6 +145,8 @@ export function UpdatesPanel({
     () => notificationActivities(controller.snapshot.items, pages, session.user.id),
     [controller.snapshot.items, pages, session.user.id],
   );
+  // The lines kept where they were after their page closed to the reader, which open nothing (keepClosedLines).
+  const closedLines = useMemo(() => new Set(controller.snapshot.withoutAccess ?? []), [controller.snapshot.withoutAccess]);
   const requestIds = useMemo(
     () => activities.map(({ notification }) => accessRequestIdOf(notification)).filter(Boolean),
     [activities],
@@ -172,8 +180,10 @@ export function UpdatesPanel({
   }, [hasMore, loadingMore, loadMore]);
   const filtered = state !== "inbox" || hidden.size > 0;
   // Every type turned off: the list says so and offers them all back, and
-  // "⋯" goes, as Notion's (seen 2026-11-13, in each of its three states).
+  // "⋯" goes.
   const noTypes = state !== "workspace" && INBOX_TYPES.every((type) => hidden.has(type));
+  // With none to show, "⋯" goes too — nothing to mark read or archive; it stays while the list is read.
+  const nothingListed = !loading && visible.length === 0;
 
   function setState(next: InboxState) {
     storeInboxFilter(session.user.id, { state: next, hidden });
@@ -201,10 +211,8 @@ export function UpdatesPanel({
   // Beside the sidebar it takes no focus: the button that opened it keeps it,
   // by a press or a key, and a focus pressed inside it goes with it, to
   // nothing chosen — so its button wears the keyboard's ring after Escape
-  // only where the focus stayed on it. Notion's, judged by the screen and a
-  // letter typed after the action with no script in the page before it
-  // (2026-11-15, Chrome 1440): 수신함 pressed, then Escape, its button ringed
-  // and the letter landing nowhere. A phone's whole-screen sheet takes it,
+  // only where the focus stayed on it: 수신함 pressed, then Escape, its button ringed
+  // and a letter landing nowhere. A phone's whole-screen sheet takes it,
   // and gives it back.
   useEffect(() => {
     if (!sheet) return;
@@ -217,19 +225,15 @@ export function UpdatesPanel({
   // over it takes the key. Docked or in the sidebar it closes from inside it.
   const layered = !inline && !docked;
   // The sidebar beside it counts as its own for Escape: with the focus back
-  // on the sidebar's switcher after its menu closed, Escape closes the inbox,
-  // as Notion's (seen 2026-11-06). Its shade over the page closes it at a
+  // on the sidebar's switcher after its menu closed, Escape closes the inbox. Its shade over the page closes it at a
   // press there, which leaves the focus on the page, nothing focused, where
-  // Escape gives it back to its button: Notion's takes the next letter
-  // nowhere, with no ring on its button (2026-12-02, Chrome at 1440, two tabs
-  // at two times, judged by the screen and a letter typed after the press
-  // with no script in the page before it). Its trash gives it back instead.
+  // Escape gives it back to its button: the next letter goes
+  // nowhere, with no ring on its button. Its trash gives it back instead.
   const { zIndex } = useOverlayLayer(layered, { kind: "panel", ref: panelRef, onEscape: onClose,
     inside: () => [document.querySelector("[data-sidebar-slot]")], modalOwned: () => [shadeRef.current], shadeLeavesPage: true,
     shouldRestoreFocus: () => !openedTarget.current });
-  // Beside the sidebar, the sidebar's own menus still open over it, as
-  // Notion's (seen 2026-11-06: the workspace menu and a page row's "…"
-  // over the inbox): while it lies over the page the sidebar stands just
+  // Beside the sidebar, the sidebar's own menus still open over it:
+  // while it lies over the page the sidebar stands just
   // above it, and layers opened later stand above both.
   useLayoutEffect(() => {
     const slot = layered && zIndex !== undefined ? document.querySelector<HTMLElement>("[data-sidebar-slot]") : null;
@@ -258,11 +262,10 @@ export function UpdatesPanel({
   }
 
   // Opening what a notice points at leaves focus to that place rather than
-  // the inbox's button, which lets go of it: as Notion's, a reply's notice
+  // the inbox's button, which lets go of it: a reply's notice
   // opens its thread beside a wide page with no field given the caret, the
   // next letter going nowhere, and under its block on a narrow one with the
-  // caret in its reply field (seen 2026-12-02 in Chrome at 1440 and 1024,
-  // two tabs each, judged by the screen and a letter typed after the press).
+  // caret in its reply field.
   function closeForTarget() {
     restoreFocusRef.current = null;
     openedTarget.current = true;
@@ -337,10 +340,10 @@ export function UpdatesPanel({
             data-filtered={filtered ? "true" : undefined} aria-haspopup="menu" aria-expanded={menu?.kind === "filter"}
             aria-label={t("updatesPanel:inbox.filter")} title={t("updatesPanel:inbox.filter")}
             onClick={(event) => setMenu(menu?.kind === "filter" ? null : { kind: "filter", anchor: event.currentTarget })}>
-            {/* A wide touch screen's filter is ringed, as Notion's iPad (InboxFilterCircleIcon); a phone's is the app's bare lines. */}
+            {/* A wide touch screen's filter is ringed (InboxFilterCircleIcon); a phone's is the app's bare lines. */}
             {wideTouch ? <InboxFilterCircleIcon size="wide" aria-hidden="true" /> : <FilterIcon size="regular" aria-hidden="true" />}
           </button>
-          {state === "archived" || state === "workspace" || noTypes ? null : (
+          {state === "archived" || state === "workspace" || noTypes || nothingListed ? null : (
             <button type="button" className={chrome.headerButton} data-inbox-more aria-haspopup="menu"
               aria-expanded={menu?.kind === "more"}
               aria-label={t("updatesPanel:inbox.more")} title={t("updatesPanel:inbox.more")}
@@ -377,7 +380,7 @@ export function UpdatesPanel({
         ) : visible.length === 0 ? (
           <div className={styles.empty} role="status">
             <EmptyIcon size="card" aria-hidden="true" />
-            <span>{t(`updatesPanel:inbox.empty.${state}`)}</span>
+            <span>{t(`updatesPanel:inbox.empty.${EMPTY_WORDS[state]}`)}</span>
           </div>
         ) : groups.map((group, index) => (
           <section key={group.section} className={styles.section} aria-label={t(`updatesPanel:inbox.${group.section}`)}>
@@ -387,8 +390,10 @@ export function UpdatesPanel({
                 <InboxRow key={activity.id} activity={activity} profiles={profiles} now={now} readerId={session.user.id}
                   readerName={session.user.name.trim() || session.user.email} workspaceIcon={workspaceIcon}
                   archived={state === "archived"} requests={requests} deadlines={deadlines}
-                  onOpen={() => openActivity(activity)}
-                  onPageSettings={(anchor) => setPageMenu({ anchor, pageId: activity.notification.pageId })}
+                  closed={closedLines.has(activity.notification.id)}
+                  onOpen={() => { if (!closedLines.has(activity.notification.id)) openActivity(activity); }}
+                  pageSettingsOpen={pageMenu?.rowId === activity.id}
+                  onPageSettings={(anchor) => setPageMenu({ anchor, rowId: activity.id, pageId: noticeNotifyPageId(activity.notification) })}
                   onMarkRead={() => void controller.markRead(activity.notification.id)}
                   onMarkUnread={() => void controller.markUnread(activity.notification.id)}
                   onArchive={() => void controller.archiveNotification(activity.notification.id)}
@@ -428,7 +433,7 @@ export function UpdatesPanel({
   return createPortal(
     <>
       {layered && !sheet ? (
-        // Over the page only, as Notion's: the sidebar stays in reach.
+        // Over the page only: the sidebar stays in reach.
         <Backdrop under="menu" ref={shadeRef} className={chrome.backdrop}
           style={{ insetInlineStart: left, ...(zIndex === undefined ? {} : { zIndex: zIndex - 1 }) }} onClick={onClose} />
       ) : null}

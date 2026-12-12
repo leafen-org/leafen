@@ -10,11 +10,10 @@ const defaults = new WeakMap<object, string | null>();
 const optionIds = new WeakMap<object, Set<string>>();
 
 /**
- * The option a status reads as while a row sets none, as Notion's (seen
- * 2026-10-06, 2026-11-08): the one its config names, else the first of its
- * first group's ("To-do"), else its first option. A config naming none ("")
- * has no default, as a status made from a select has in Notion
- * (default_option null): its rows that set none read empty. The server reads
+ * The option a status reads as while a row sets none: the one its config
+ * names, else the first of its first group's ("To-do"), else its first
+ * option. A config naming none ("") has no default, as a status made from a
+ * select has (default_option null): its rows that set none read empty. The server reads
  * the same (databaseStatusDefaultOptionID).
  */
 export function statusDefaultOptionId(config: Record<string, unknown>): string | null {
@@ -49,10 +48,10 @@ function configOptionIds(config: unknown): Set<string> | null {
 
 /**
  * A status's value as it reads: the option a row sets, else its default.
- * Notion keeps no default in a row (seen 2026-11-08): rows that set none, made
- * before the status or after it, show the default and switch with it, a filter
- * or a sort reads it, and a type change leaves them empty. A row whose option
- * the status no longer has sets none, as Notion's reads it (seen 2026-11-08).
+ * No default is kept in a row: rows that set none, made before the status or
+ * after it, show the default and switch with it, a filter or a sort reads
+ * it, and a type change leaves them empty. A row whose option the status no
+ * longer has sets none.
  * The server reads the same (databaseStatusValueOrDefault).
  */
 export function statusValueOrDefault(config: unknown, value: unknown): unknown {
@@ -63,7 +62,7 @@ export function statusValueOrDefault(config: unknown, value: unknown): unknown {
 
 /**
  * A select's or multi-select's value without the options it no longer has,
- * as Notion's rows read once the option is taken away (seen 2026-11-08). The
+ * as rows read once the option is taken away. The
  * server reads the same (databaseOptionValueKnown).
  */
 export function optionValueKnown(config: unknown, value: unknown): unknown {

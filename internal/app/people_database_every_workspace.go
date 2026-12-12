@@ -2,9 +2,8 @@ package app
 
 import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
-// Every workspace has its People database from the start, as each of
-// Notion's has its People, which its search finds in a workspace no one
-// opened People in (seen 2026-11-15). So reading people — People's list, a
+// Every workspace has its People database from the start, which search
+// finds in a workspace no one opened People in. So reading people — People's list, a
 // person's profile — is never what makes it (2026-11-16: an agent's read
 // key read a profile and a People database it had never seen came up in
 // search): a new workspace has it made as it is made (createWorkspaceRecords),

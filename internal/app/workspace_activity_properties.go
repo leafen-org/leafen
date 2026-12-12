@@ -10,15 +10,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// What a person's edit of a database page changed of its properties, as
-// Notion's entry lists them under the edit (seen 2026-10-18: "〈속성〉 A →
-// B"). A database page's history keeps its values with its state, a version
+// What a person's edit of a database page changed of its properties, as its
+// entry lists them under the edit ("〈속성〉 A → B"). A database page's
+// history keeps its values with its state, a version
 // each change (database_row_page_history.go): the person's versions of it in
 // the group's ten minutes say what changed — its values before the first and
 // after the last, spelled as the page's history spells them. Its title is one,
 // "Aa 〈its name〉" over the new title (workspace_activity_title_change.go). A
 // text value keeps its formatting.
-// They are its record's update, apart from its body's, as Notion's
+// They are its record's update, apart from its body's
 // (workspaceActivityRowPart).
 
 // workspaceActivityPropertySlack is how far around a group's times its page's
@@ -83,8 +83,8 @@ func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row
 		return nil, err
 	}
 	// Edits made while it was a page, before a database took it in, are a
-	// page's: its new title, as Notion's line for a page a wiki took in keeps
-	// "Aa 제목" (seen 2026-11-17); its making there is none of them
+	// page's: its new title, as the line for a page a wiki took in keeps "Aa
+	// 제목"; its making there is none of them
 	// (pageHistoryVersionRowMade).
 	if after.Values == nil {
 		title, found, err := workspaceActivityTitleChange(app, pageID, row)
@@ -128,8 +128,8 @@ func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row
 			Text: workspaceActivityClip(properties[id].Name), Before: workspaceActivityClip(from), After: workspaceActivityClip(to),
 			PropertyType: properties[id].Type, PropertyIcon: pageHistoryRowPropertyIcon(properties[id].Config)}
 		// The value shown — the new one, or the old one struck when it was
-		// cleared — keeps its marks, equations and mentions, as Notion's
-		// (seen 2026-11-13), while its spans spell it whole.
+		// cleared — keeps its marks, equations and mentions, while its spans
+		// spell it whole.
 		shown, values := to, after.Values
 		if to == "" {
 			shown, values = from, before.Values
@@ -138,7 +138,7 @@ func workspaceActivityPropertyChanges(app core.App, readerID, pageID string, row
 		// shows it — an option as its chip, a number in its format
 		// (PageHistoryProperties HistoryValue) — by its value and the
 		// property's formats, one it replaced before it ("완료 › 진행 중",
-		// Notion's both, seen 2026-11-14); a text by its words, an added one
+		// both alike); a text by its words, an added one
 		// marked.
 		if !workspaceActivityTextTypes[properties[id].Type] {
 			change.Value = workspaceActivityValue(values[id].Value)

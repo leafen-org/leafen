@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -36,6 +37,20 @@ func appTemporaryFile(dir string) (*os.File, error) {
 		dir = "."
 	}
 	return os.CreateTemp(dir, ".leafen-app-*")
+}
+
+// appOutputFolder says, of a file a command is to write, when the folder it
+// goes in isn't there, in the path as the person gave it: the command writes
+// it through a temporary file beside it, whose made-up name the failure
+// would otherwise show.
+func appOutputFolder(path string) error {
+	folder := filepath.Dir(path)
+	if info, err := os.Stat(folder); errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("the folder %s doesn't exist: make it first, or write somewhere else", folder)
+	} else if err == nil && !info.IsDir() {
+		return fmt.Errorf("%s isn't a folder", folder)
+	}
+	return nil
 }
 
 // packAppFolderFile packs a folder into a new file in dir.

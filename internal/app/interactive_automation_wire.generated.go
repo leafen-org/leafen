@@ -171,10 +171,11 @@ type interactiveAutomationEffectPage struct {
 	ID string `json:"id"`
 }
 type interactiveAutomationEffects struct {
-	Blocks []interactiveAutomationEffectBlock `json:"blocks"`
-	Pages  []interactiveAutomationEffectPage  `json:"pages"`
-	Edited []interactiveAutomationEffectPage  `json:"edited,omitempty"`
-	Tasks  bool                               `json:"tasks,omitempty"`
+	Blocks    []interactiveAutomationEffectBlock `json:"blocks"`
+	Pages     []interactiveAutomationEffectPage  `json:"pages"`
+	Edited    []interactiveAutomationEffectPage  `json:"edited,omitempty"`
+	Tasks     bool                               `json:"tasks,omitempty"`
+	Unchanged bool                               `json:"unchanged,omitempty"`
 }
 type interactiveAutomationOutcome struct {
 	Type        string `json:"type"`
@@ -200,4 +201,5 @@ type interactiveAutomationExecuteResponse struct {
 	ContinuationToken string                             `json:"continuationToken,omitempty"`
 	CanUndo           bool                               `json:"canUndo,omitempty"`
 	Undone            bool                               `json:"undone,omitempty"`
+	Failed            bool                               `json:"failed,omitempty"`
 }

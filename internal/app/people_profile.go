@@ -12,7 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A workspace's people profiles, as Notion's (seen 2026-10-12). A member's
+// A workspace's people profiles. A member's
 // name shows a card where it is pointed at — their picture, name, a yellow
 // "제한됨" for a restricted member, the teamspaces they are in, their local
 // time, and for someone else a button to email them — and opens their
@@ -73,8 +73,8 @@ type personCard struct {
 	Membership  string            `json:"membership"`
 	TimeZone    string            `json:"timeZone"`
 	Teamspaces  []personTeamspace `json:"teamspaces"`
-	// The person's groups here, smallest first as Notion's card lists them
-	// (its code, 2026-11-09): the first personCardGroups, and how many in all.
+	// The person's groups here, smallest first, as the card lists them: the
+	// first personCardGroups, and how many in all.
 	Groups     []personGroup `json:"groups"`
 	GroupCount int           `json:"groupCount"`
 }
@@ -136,7 +136,7 @@ func personProfileReader(event *core.RequestEvent) (workspaceAuthorization, stri
 
 // loadPersonCard reads a person of the workspace as the reader sees them:
 // the workspace's owner, one of its members, a guest with an account or
-// someone deactivated, as Notion's People lists them — not an app's
+// someone deactivated, as People lists them — not an app's
 // account (people_profile_deactivated.go). Anyone else is not found.
 func loadPersonCard(app core.App, authorization workspaceAuthorization, personID string) (personCard, error) {
 	person := workspacePerson{}
@@ -349,7 +349,7 @@ func readPersonProfile(event *core.RequestEvent) error {
 }
 
 // updatePersonProfile saves the "About" a member writes in their own profile, or the workspace's
-// owner in anyone's as Notion's (seen 2026-11-15 twice), or a profile's cover (people_profile_cover.go).
+// owner in anyone's, or a profile's cover (people_profile_cover.go).
 func updatePersonProfile(event *core.RequestEvent) error {
 	authorization, actorID, ok, err := personProfileReader(event)
 	if !ok {
@@ -447,8 +447,8 @@ type peopleDirectoryRow struct {
 	Membership  string `json:"membership" db:"membership"`
 }
 
-// readPeopleDirectoryList answers the people list, as Notion's "People"
-// (seen 2026-10-12): the workspace's owner, members, guests with an account
+// readPeopleDirectoryList answers the people list, "People": the
+// workspace's owner, members, guests with an account
 // and deactivated people — suspended, or former guests — by name, with
 // their email, "About" and membership — its views leave guests and the
 // deactivated out until their filter is changed; a restricted reader sees

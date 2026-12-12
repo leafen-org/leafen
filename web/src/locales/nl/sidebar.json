@@ -47,6 +47,9 @@
   "logOut": "Log uit",
   "logOutNoEmailTitle": "Uitloggen op dit apparaat?",
   "logOutNoEmailBody": "Deze browser is de enige manier om bij dit account te komen: om weer binnen te komen heb je een ander apparaat waarop je bent ingelogd nodig of een code van een beheerder. Je kunt eerst een wachtwoord of toegangssleutel instellen via Instellingen → Account.",
+  "logOutNoEmailBodyApp": "Deze app is de enige manier om bij dit account te komen: om er weer in te komen heb je een ander apparaat waarop je bent ingelogd nodig, of een code van een beheerder. Je kunt eerst een wachtwoord of een toegangssleutel instellen in Instellingen → Account.",
+  "logOutWayBackUnreadBody": "De server is niet bereikbaar om te controleren of dit account naast deze browser nog een andere manier heeft om erin te komen. Is die er niet, dan heb je een ander apparaat waarop je bent ingelogd nodig, of een code van een beheerder.",
+  "logOutWayBackUnreadBodyApp": "De server is niet bereikbaar om te controleren of dit account naast deze app nog een andere manier heeft om erin te komen. Is die er niet, dan heb je een ander apparaat waarop je bent ingelogd nodig, of een code van een beheerder.",
   "remoteSignOutUnresolved": "Je bent op dit apparaat uitgelogd, maar de serversessie is nog open. Probeer het opnieuw of neem contact op met je beheerder.",
   "retryRemoteSignOut": "Probeer het opnieuw",
   "pendingSignOutTitle": "Niet-gesynchroniseerde wijzigingen verwijderen?",
@@ -75,6 +78,7 @@
   "quickFind": "Quick Find",
   "shared": "Gedeeld",
   "sharedPages": "Gedeeld",
+  "startCollaboration": "Samenwerking starten",
   "templates": "Sjablonen",
   "trash": "Prullenbak",
   "workspaceActions": "Workspace-acties",
@@ -146,7 +150,7 @@
   "searchViews": "Weergaven zoeken",
   "openDatabase": "Database openen",
   "profiles": {
-    "addAccount": "Account toevoegen",
+    "addAccount": "Ander account toevoegen",
     "thisDevice": "Dit apparaat",
     "openOwnSpace": "Mijn eigen ruimte op deze computer openen",
     "accountOptions": "Accountopties",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Een bericht toevoegen",
   "membershipAskReason": "Reden (optioneel)",
   "membershipAskBand": "Je bent hier als gast. Leden kunnen de hele workspace gebruiken.",
+  "membershipAskBandNamed": "Je bent een gast in {{workspace}}. Leden kunnen de hele workspace gebruiken.",
+  "membershipAskBandSend": "Lidmaatschap aanvragen",
   "membershipAskSheetTitle": "Lid worden van {{workspace}} aanvragen",
   "closeNewMenu": "Menu Nieuwe sluiten",
   "newMenuPage": "Pagina",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Wil je in plaats daarvan handmatig sorteren?",
   "manualOrderConfirmDetail": "De handmatige volgorde die je eerder in {{section}} hebt ingesteld, komt te vervallen.",
   "manualOrderConfirmAction": "Naar handmatig sorteren",
-  "githubSupport": "Steun Leafen op GitHub"
+  "githubSupport": "Steun Leafen op GitHub",
+  "workspaceUnread": "Workspaces niet geladen"
 }

@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} 열기",
   "openOrDownloadFile": "{{name}} 열기 또는 다운로드",
-  "noAccess": "사용 권한 없음"
+  "noAccess": "사용 권한 없음",
+  "formulaError": "오류"
 }

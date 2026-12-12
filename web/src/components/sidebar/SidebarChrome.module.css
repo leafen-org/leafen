@@ -2,7 +2,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  /* Notion's sidebar (seen 2026-10-11): page names texAccPri, their icons
+  /* The sidebar: page names in the accented primary text, their icons
      the gray icon color, section names faint text. */
   --sidebar-row-text: var(--text-accent-secondary);
   --sidebar-row-icon: var(--icon-secondary);
@@ -12,8 +12,7 @@
   flex: 0 0 var(--sidebar-width);
   height: var(--app-height, 100vh);
   background: var(--bg-sidebar);
-  /* Its edge is a line drawn inside, not a border, as Notion's (seen
-     2026-11-01: inset -1px borSec at 560–1392px): the rows and the foot's
+  /* Its edge is a line drawn inside, not a border: the rows and the foot's
      buttons keep the full width. */
   box-shadow: inset calc(-1px * var(--inline-sign, 1)) 0 0 var(--border-secondary);
   font-size: 14px;
@@ -67,8 +66,8 @@
 }
 /* Clipped, not a scroll box, so focusing the handle never scrolls the rows
    sideways (2026-11-01: they stayed 3px left); the handle hangs 11px past
-   the edge and 1px in, as Notion's 12px one (seen 2026-11-01). A browser
-   without clip keeps the handle inside the hidden box. */
+   the edge and 1px in, a 12px handle. A browser without clip keeps the
+   handle inside the hidden box. */
 @supports (overflow: clip) {
   .sidebar {
     overflow-x: visible;
@@ -78,7 +77,7 @@
     inset-inline-end: -11px;
     width: 12px;
   }
-  /* Its line at the edge marks the focus; Notion's has no ring. */
+  /* Its line at the edge marks the focus, with no ring. */
   .resizeHandle:focus-visible {
     outline: none;
   }
@@ -116,8 +115,8 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* The workspace's mark, as Notion's (seen 2026-10-07): its first letter in a
-   20px box on a workspace's letter ground (seen 2026-11-16, bacTerTra). */
+/* The workspace's mark: its first letter in a
+   20px box on a workspace's letter ground. */
 .wsIcon {
   display: inline-flex;
   align-items: center;
@@ -133,8 +132,7 @@
   line-height: 1;
   overflow: hidden;
 }
-/* An icon of its own stands in a 22px box without the tint, as Notion's
-   (seen 2026-11-11): an emoji its share of it (typography.css; 15.4px), a built-in icon or a picture 21px. */
+/* An icon of its own stands in a 22px box without the tint: an emoji its share of it (typography.css; 15.4px), a built-in icon or a picture 21px. */
 .wsIcon[data-workspace-icon]:not([data-workspace-icon="letter"]) {
   width: 22px;
   height: 22px;
@@ -156,8 +154,7 @@
 .wsAccount {
   display: none;
 }
-/* No connection: Notion's struck-out cloud after the workspace's name (seen
-   2026-11-14, 1440 dark and iPhone light): a 20px icon in the secondary icon
+/* No connection: a struck-out cloud after the workspace's name: a 20px icon in the secondary icon
    color in a 24px box. */
 .wsOffline {
   display: inline-flex;
@@ -213,18 +210,14 @@
   padding: 4px 8px 12px;
   overflow-y: auto;
 }
-/* A section's heading and rows stack 1px apart, as Notion's (seen 2026-10-30:
-   30px rows every 31px), and sections 16px apart (seen 2026-11-12, every
-   section of a member's and a guest's list). */
+/* A section's heading and rows stack 1px apart, and sections 16px apart. */
 .section {
   display: flex;
   flex-direction: column;
   gap: 1px;
   margin-top: 16px;
 }
-/* The list's first heading is 6px under its top, as Notion's (seen
-   2026-11-12: a member's at 132 under a list from 126, a guest's at 88
-   under one from 82). A phone's drawer keeps its own (SidebarPhone). */
+/* The list's first heading is 6px under its top. A phone's drawer keeps its own (SidebarPhone). */
 .scroll > :where(.section:first-child) {
   margin-top: 2px;
 }
@@ -246,13 +239,12 @@
   background: var(--bg-hover);
 }
 /* Under the pointer a section's name lightens on a band rounded as a page
-   row's; its chevron keeps its gray (Notion's, seen 2026-11-07 dark: #bcbab6
-   over #7d7a75, 6px). */
+   row's; its chevron keeps its gray. */
 .sectionLabel:hover .sectionTitle,
 .sectionLabel[data-keys-within] .sectionTitle {
   color: var(--text-accent-secondary);
 }
-/* The chevron 4px after the name, as Notion's section head (seen 2026-11-14). */
+/* The chevron 4px after the name. */
 .sectionToggle {
   display: inline-flex;
   align-items: center;
@@ -270,7 +262,7 @@
   background: transparent;
   outline: none;
 }
-/* It shows and turns at once, as Notion's by a section's name (seen 2026-11-14). */
+/* It shows and turns at once. */
 .sectionChevron {
   flex: 0 0 auto;
   color: currentColor;
@@ -281,9 +273,13 @@
 .sectionToggle:focus-visible .sectionChevron {
   opacity: 1;
 }
-/* A touch screen shows none, as Notion's iPad and phone drawer have no
-   chevron by a section's name (seen 2026-11-13 in iPad Safari at 834 and
-   iPhone Safari at 402): the name still folds its section. */
+/* While its "…" menu is open the head keeps its chevron as its buttons, the
+   pointer's band gone. */
+:global(body:not([data-touch="true"])) .sectionLabel:has(.sectionActions [aria-haspopup="menu"][aria-expanded="true"]) .sectionChevron {
+  opacity: 1;
+}
+/* A touch screen shows none, as its drawer has no
+   chevron by a section's name: the name still folds its section. */
 .sectionToggle[aria-expanded="true"] .sectionChevron {
   transform: rotate(90deg);
 }
@@ -308,8 +304,7 @@
 }
 /* A teamspace stands 1px under the one before, as a row does; an open one
    with another after it keeps 14px under its last row, so each teamspace's
-   rows read as one block, as Notion's (seen 2026-11-13: 14px under an open
-   teamspace, 1px under a folded one and under the last). */
+   rows read as one block (1px under a folded one and under the last). */
 .teamspaceEntry {
   min-width: 0;
   margin-bottom: 1px;
@@ -317,7 +312,7 @@
 .teamspaceEntry[data-sidebar-teamspace-gap="true"] {
   margin-bottom: 14px;
 }
-/* The row folds from anywhere before its "+" and "…", as Notion's whole row does. */
+/* The row folds from anywhere before its "+" and "…". */
 .teamspaceToggle {
   flex: 1 1 auto;
   gap: 9px;
@@ -325,10 +320,7 @@
 }
 /* Its name runs to the row's end while its "+" and "…" are hidden, and gives
    way to them, 5 before them, once they show — pointed at, the keys' focus in
-   it, its menu open — as Notion's (seen 2026-12-08 at 1440 in dark, dpr 1,
-   two tabs: the name 45→239 in a 239 row with the pointer elsewhere, 45→192
-   with "+ …" at 197→239 under it, a private one's lock kept after the name
-   both ways). Hidden, they stand out of the row's flow at its end, where they
+   it, its menu open. Hidden, they stand out of the row's flow at its end, where they
    fade; a touch screen and a phone show them always, in the flow. */
 .sectionLabel[data-sidebar-teamspace-head] {
   gap: 5px;
@@ -381,9 +373,9 @@
   opacity: 0;
 }
 .teamspaceIcon { composes: glyph from "../teamspace/TeamspaceGlyph.module.css"; }
-/* A teamspace's row reads as a page row, as Notion's: the same size, a little heavier,
+/* A teamspace's row reads as a page row: the same size, a little heavier,
    9px after its glyph (name at 45, 2026-11-16); its pages sit one step in under it. */
-/* Its name and, for a private one, its lock 6 after it, the name cut first (Notion's, 2026-12-08). */
+/* Its name and, for a private one, its lock 6 after it, the name cut first. */
 .teamspaceNameLine {
   display: inline-flex;
   align-items: center;
@@ -412,14 +404,14 @@
 .teamspaceEntry > [role="tree"]:not(:empty) {
   margin-top: 1px;
 }
-/* "+ 새로 추가" as Notion's (seen 2026-10-31): the plus at 19px, the words at 46px, 14px/400. */
+/* "+ 새로 추가": the plus at 19px, the words at 46px, 14px/400. */
 .teamspaceEntry > .teamspaceAddRow {
   height: 30px;
   padding-inline-start: 19px;
   font-size: 14px;
   font-weight: 400;
 }
-/* "하위 페이지 없음" as Notion's (measured 2026-11-17 at 1416): 30px, 3px under the head, 14px in the third color 8+29px in. */
+/* "하위 페이지 없음": 30px, 3px under the head, 14px in the third color 8+29px in. */
 .teamspaceEmpty {
   display: flex;
   align-items: center;
@@ -431,9 +423,7 @@
 }
 /* The teamspaces' "··· 모두 보기" is every section's (.showAll, 30px and
    14px), 1px past the last teamspace's own margin: 2px under its last row
-   here and 12+1 on wide touch, as Notion's (seen 2026-11-17 with six
-   teamspaces joined, at 1440 and on the iPad at 834: the same row as the
-   recent and private ones). */
+   here and 12+1 on wide touch. */
 .teamspaceBrowseButton {
   margin-top: 1px;
 }

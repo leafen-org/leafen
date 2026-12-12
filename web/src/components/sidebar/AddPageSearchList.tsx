@@ -23,7 +23,7 @@ export type AddPageSearchListKeys = { move(step: 1 | -1): void; choose(): void }
 type Row = { key: string; act(): void; icon: ReactNode; name: string; line?: ReactNode; data?: Record<string, string> };
 
 /**
- * The sources a search finds, as Notion's list shows them: the last answer
+ * The sources a search finds: the last answer
  * kept until the next one comes, so the rows don't flash away as one types.
  */
 function useFoundSources(query: string, load?: DatabaseStarterSourceLoader) {
@@ -44,19 +44,18 @@ function useFoundSources(query: string, load?: DatabaseStarterSourceLoader) {
 
 /**
  * What the add window shows once something is typed in its field, in place of
- * its cards, as Notion's (seen 2026-12-08 in Chrome at 1440, dark, dpr 2, two
- * tabs, "작업", "트래커", "s232" and "프로젝트" typed): "↗ 상위 검색 결과" — the
+ * its cards: "↗ 상위 검색 결과" — the
  * existing sources the search finds, each its mark and name over its place —
  * then "템플릿" — the templates the words name, each its icon and name over its
  * line — then "··· 추가 옵션" — a new page or database named what was typed; a
  * group with nothing in it is left out. The first row is picked; the arrows
  * take the pick through all of them, round past the ends, and Enter makes the
- * picked one. Notion's "마켓플레이스에서 더 보기" is left out: Leafen has no
+ * picked one. There is no "마켓플레이스에서 더 보기": Leafen has no
  * template marketplace.
  *
  * That is the database window's (`starters`). The page window lists "추가
  * 옵션" alone, its first row a new page, Enter making a page named what was
- * typed as Notion's does there (seen 2026-11-12), the starter gallery staying
+ * typed, the starter gallery staying
  * under it.
  */
 export const AddPageSearchList = forwardRef<AddPageSearchListKeys, {
@@ -92,7 +91,7 @@ export const AddPageSearchList = forwardRef<AddPageSearchListKeys, {
   useImperativeHandle(ref, () => ({
     move(step) {
       // Round past the ends, the pointer taking the pick back only as it
-      // moves into another row (`pointerHover`), as Notion's (seen 2026-11-14).
+      // moves into another row (`pointerHover`).
       keysMovedHighlight(listRef.current);
       setPicked((index) => (Math.min(index, rows.length - 1) + step + rows.length) % rows.length);
     },

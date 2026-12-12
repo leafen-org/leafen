@@ -17,7 +17,7 @@ import { databaseViewLabels } from "./databaseViewLabels";
 import { filterOperatorChange } from "./DatabaseFilterEditors";
 import { QuickFilterValue } from "./DatabaseQuickFilterEditor";
 import { isDateFilterProperty } from "./DateFilterEditor";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import { statusGroupColumns, statusGroupLabelKey, statusStageOf } from "./propertyStatusPolicy";
 import { StatusGroupLabel } from "./StatusGroupLabel";
 import { PropertySettingButton, PropertySettingCaret } from "./PropertySettingRow";
@@ -26,18 +26,18 @@ import valueStyles from "./DatabaseQuickFilterBar.module.css";
 import { fieldEscape } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 
-/** Views whose pages are cards: their color is the card's background, as Notion's "카드 배경". */
+/** Views whose pages are cards: their color is the card's background. */
 const CARD_VIEWS = new Set(["board", "gallery"]);
 /** A value picked from a list opens it from a box under the head; one typed is typed there. */
 const LISTED_VALUES = new Set(["select", "multi_select", "status", "checkbox"]);
-// A card's condition and its listed value draw Notion's filled ⌄ (arrowChevronSingleDownFillSmall) in the tertiary icon
-// colour, the condition's at 12 and the value's at 16, 12 from the box's end (seen 2026-11-22 at 1440 dark, dpr 2).
+// A card's condition and its listed value draw a filled ⌄ in the tertiary icon
+// colour, the condition's at 12 and the value's at 16, 12 from the box's end.
 const OPERATOR_CARET = <SidebarChevronDown size="micro" aria-hidden="true" />;
-// Its setting rows' "›" is that filled ⌄ at 16 turned to point right, pointing down while its row is open
-// (Notion's, ink 5.84 by 10.14, seen 2026-11-22 at 1440 dark, dpr 1 and 2; .settingRow > svg).
+// Its setting rows' "›" is that filled ⌄ at 16 turned to point right, pointing down while its row is
+// open.
 const ROW_CARET = <SidebarChevronDown size="small" aria-hidden="true" />;
 
-/** A color's name, as Notion's options name theirs ("초록색"); "auto" is "일치 옵션". */
+/** A color's name ("초록색"); "auto" is "일치 옵션". */
 export function conditionalColorName(color: ConditionalColor) {
   return color === "auto" ? databaseViewLabels().conditionalColorAuto : i18next.t(`propertyTypeConfig:optionColors.${color}`);
 }
@@ -59,9 +59,7 @@ function CardPopover({ open, anchor, label, align = "end", className, valuePanel
     { gap: align === "end" ? 1 : 4, align, alignFallback: true }) : null, [open], undefined,
   { kind: "picker", restoreFocus: false, onEscape: () => onClose(true), onOutsidePress: () => onClose(), inside: () => [anchor.current] });
   // What it holds may take the keys as it opens — a checkbox's two states are a menu that lights its first row and
-  // takes them, as Notion's (seen 2026-11-22 at 1440 dark, dpr 1, in two tabs with no script in the page before the
-  // press: "선택..." pressed open lit "체크 표시되지 않음", ↓ then lit "체크 표시됨", the menu focused); only when
-  // nothing in it did is its field, or itself, given them.
+  // takes them; only when nothing in it did is its field, or itself, given them.
   useEffect(() => {
     if (!open || ref.current?.contains(document.activeElement)) return;
     (ref.current?.querySelector<HTMLInputElement>("input:not(:disabled):not([role=switch])") ?? ref.current)?.focus({ preventScroll: true });
@@ -75,10 +73,10 @@ function CardPopover({ open, anchor, label, align = "end", className, valuePanel
 }
 
 /**
- * The page background a setting gives, as Notion's (seen 2026-10-24): "일치
- * 옵션" and a switch for a property with option colors, then ten 30px
- * swatches in two rows — 기본 (none) to 빨간색 — faint while the switch is
- * on; choosing either closes it.
+ * The page background a setting gives: "일치 옵션" and a switch for a
+ * property with option colors, then ten 30px swatches in two rows — 기본
+ * (none) to 빨간색 — faint while the switch is on; choosing either closes
+ * it.
  */
 function ColorChoice({ setting, property, label, onPick }: {
   setting: ConditionalColorSetting; property: DbProperty | undefined; label: string; onPick(color: ConditionalColor): void;
@@ -87,10 +85,7 @@ function ColorChoice({ setting, property, label, onPick }: {
   const buttonRef = useRef<HTMLButtonElement>(null);
   const openedFromKeys = useRef(false);
   // Escape gives its row the keys back only when keys opened it; pressed open, it leaves them nowhere, the
-  // settings still open, as Notion's (measured in Chrome with no script in the page before the action, a
-  // letter typed after it: 2026-11-15 16:4x and 21:1x in separate tabs, the colors pressed open — no ring,
-  // the letter went nowhere, the focus on the body; once at 01:1x the toolbar's 설정 button had it, which
-  // Notion gives back when it held the keys as the colors opened). A pick still gives the row the keys.
+  // settings still open. A pick still gives the row the keys.
   const close = (restore = false) => { setOpen(false); if (restore && openedFromKeys.current) buttonRef.current?.focus({ preventScroll: true }); };
   const pick = (color: ConditionalColor) => { onPick(color); setOpen(false); buttonRef.current?.focus({ preventScroll: true }); };
   const auto = setting.color === "auto";
@@ -119,9 +114,9 @@ function ColorChoice({ setting, property, label, onPick }: {
   </>;
 }
 
-/** A value picked from a list, in a box under the head ("선택..." until one is), the list under it. Each chosen
- *  value shows in the order chosen: an option as its chip, a status's group as the list names it, its mark and
- *  name in its colour, unbolded (Notion's, seen 2026-12-02 in Chrome 1440 dpr 1: "◌ 할 일 ✓ 완료", 14px weight 400). */
+/** A value picked from a list, in a box under the head ("선택..." until one is), the list under it. Each chosen value
+ * shows in the order chosen: an option as its chip, a status's group as the list names it, its mark and name in its
+ * colour, unbolded. */
 function ListedValue({ filter, property, properties, snapshot, onChange }: {
   filter: ViewFilter; property: DbProperty; properties: DbProperty[]; snapshot: DatabaseFilterSnapshot; onChange(patch: Partial<ViewFilter>): void;
 }) {
@@ -142,7 +137,7 @@ function ListedValue({ filter, property, properties, snapshot, onChange }: {
   }) : [];
   const text = chips.length ? "" : values.length ? filterValueText(filter.value, property) : "";
   // Its list opens from the box's 240 wide place (the box 4 in, 4 over the place's foot): at the place's start,
-  // 4 under it, so 4 before the box and 8 under it, as Notion's (seen 2026-11-22 at 1440 dark, dpr 1).
+  // 4 under it, so 4 before the box and 8 under it.
   return <div className={styles.value}><div ref={anchorRef} className={styles.valuePlace}>
     <button ref={buttonRef} type="button" className={styles.valueBox} aria-haspopup="dialog" aria-expanded={open}
       aria-label={labels.filterValueFor(property.name)} data-conditional-color-value onClick={() => setOpen(!open)}>
@@ -161,14 +156,14 @@ function ListedValue({ filter, property, properties, snapshot, onChange }: {
 }
 
 /**
- * A conditional color setting as Notion's card (seen 2026-10-24 at 1280px):
- * a grey 10px card — its head the property in faint 12px, its condition as
- * a pill ("비어 있지 않음 ⌄", the operators a number's as signs) and a
- * trash; the value under it when the condition takes one; then "페이지 배경"
- * ("카드 배경" on cards) with the color, and in a table "적용 대상:" with
- * "전체 행" or "이 속성". A drag handle at its left moves it: the first
- * setting a page matches colors it. Conditions Notion's card can't show —
- * several, or on another property — show in `conditions` instead.
+ * A conditional color setting's card: a grey 10px card — its head the
+ * property in faint 12px, its condition as a pill ("비어 있지 않음 ⌄", the
+ * operators a number's as signs) and a trash; the value under it when the
+ * condition takes one; then "페이지 배경" ("카드 배경" on cards) with the
+ * color, and in a table "적용 대상:" with "전체 행" or "이 속성". A drag
+ * handle at its left moves it: the first setting a page matches colors it.
+ * Conditions the card can't show — several, or on another property — show
+ * in `conditions` instead.
  */
 export function ConditionalColorCard({ view, setting, index, dbProperties, filterSnapshot, reorder, handle, conditions, onChange, onDelete }: {
   view: GraphView;
@@ -191,10 +186,7 @@ export function ConditionalColorCard({ view, setting, index, dbProperties, filte
     ...current, filterGroup: { ...current.filterGroup, filters: current.filterGroup.filters.map((item, at) => at === 0 ? { ...item, ...patch } as ViewFilter : item) },
   }));
   const listed = property && (LISTED_VALUES.has(property.type) || isDateFilterProperty(property));
-  // A condition that takes a typed value puts the caret in its field, as
-  // Notion's (measured 2026-11-15 in Chrome at 1440 with no script in the
-  // page: "비어 있지 않음" changed to "값을 포함하는 데이터", a typed "z" went
-  // into the value field).
+  // A condition that takes a typed value puts the caret in its field.
   const valueRef = useRef<HTMLDivElement>(null);
   const setOperator = (next: FilterOperator) => {
     if (!filter || !property) return;
@@ -212,9 +204,8 @@ export function ConditionalColorCard({ view, setting, index, dbProperties, filte
         <span className={styles.property}>{source?.name ?? labels.untitled}</span>
         {property && filter && operator ? (
           <span className={styles.contents} data-conditional-color-condition={operator}>
-            {/* Its conditions as a filter's: a list 190 wide right under it, the chosen one lit and unticked (Notion's,
-                seen 2026-11-22 at 1440 dark, dpr 1). */}
-            <NotionSelect ariaLabel={labels.filterCondition} className={styles.operator} buttonClassName={styles.operatorButton}
+            {/* Its conditions as a filter's: a list 190 wide right under it, the chosen one lit and unticked. */}
+            <MenuSelect ariaLabel={labels.filterCondition} className={styles.operator} buttonClassName={styles.operatorButton}
               caret={OPERATOR_CARET} value={operator} plain menuMinWidth={190}
               options={filterOperatorsFor(property).map((candidate) => ({ value: candidate, label: filterOperatorLabel(candidate, property) }))}
               onChange={(next) => setOperator(next as FilterOperator)} />
@@ -238,7 +229,7 @@ export function ConditionalColorCard({ view, setting, index, dbProperties, filte
           onPick={(color) => onChange((current) => ({ ...current, color }))} />
         {view.type === "table" && (
           <span className={styles.contents} data-conditional-color-apply={setting.applyTo ?? "row"}>
-            <NotionSelect ariaLabel={labels.conditionalColorApplyTo} settingLabel={labels.conditionalColorApplyTo} settingPlace="below"
+            <MenuSelect ariaLabel={labels.conditionalColorApplyTo} settingLabel={labels.conditionalColorApplyTo} settingPlace="below"
               settingMenuWidth={120} buttonClassName={styles.settingRow} value={setting.applyTo ?? "row"}
               options={[{ value: "row", label: labels.conditionalColorApplyRow }, { value: "property", label: labels.conditionalColorApplyProperty }]}
               onChange={(value) => onChange((current) => value === "property" ? { ...current, applyTo: "property" } : { ...current, applyTo: undefined })} />

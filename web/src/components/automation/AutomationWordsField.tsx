@@ -32,9 +32,7 @@ export function automationWordsValue(value: string, spans?: TextSpan[]): Automat
 }
 
 /**
- * Words in a soft field with "@" and Σ at its end, as Notion's automation
- * values (seen 2026-10-25 at 1280px — a variable's, a new page's name and
- * properties): the mentions are those a message's "@" puts in
+ * Words in a soft field with "@" and Σ at its end: the mentions are those a message's "@" puts in
  * (AutomationMentionMenu), computed as the action runs; Σ makes them a
  * formula.
  */
@@ -75,9 +73,8 @@ export function AutomationFormulaButton({ onFormula }: { onFormula: AutomationFo
 }
 
 /**
- * A number in a page's line (a new page's, an edit's), as Notion's (seen
- * 2026-11-10): the soft field of words, with Σ alone at its end and nothing
- * said while empty. It takes any words, as Notion's does ("5+5+1abc"); those
+ * A number in a page's line (a new page's, an edit's): the soft field of words, with Σ alone at its end and nothing
+ * said while empty. It takes any words ("5+5+1abc"); those
  * spelling one number are kept as that number (automationNumberWords).
  */
 export function AutomationNumberField({ value, label, onFormula, onChange }: {
@@ -104,8 +101,7 @@ export function automationNumberText(value: unknown) {
 /**
  * What a number line keeps of its words: a number when they are its own
  * spelling ("12", "-0.5"), otherwise the words as written ("1,234", "007",
- * "5+5+1abc"), which the run reads as Notion's does (551 for "5+5+1", seen
- * 2026-11-10); nothing while empty.
+ * "5+5+1abc"), which the run reads; nothing while empty.
  */
 export function automationNumberWords(words: string): number | string | null {
   const trimmed = words.trim();
@@ -115,7 +111,7 @@ export function automationNumberWords(words: string): number | string | null {
 }
 
 /**
- * The formula Σ starts from in a page's line, as Notion's (seen 2026-11-10):
+ * The formula Σ starts from in a page's line:
  * the words written, a number's too as words ("12" for 12), which a number
  * then can't take; nothing while empty.
  */
@@ -127,12 +123,12 @@ export function automationLineFormulaStart(value: AutomationValueExpression | un
 }
 
 /**
- * A page line's value written as a formula, as Notion's (seen 2026-11-10):
+ * A page line's value written as a formula:
  * its code in the line's soft field, coloured as its editor colours it, its
  * properties as chips — pressing it opens the editor — and a blue Σ, "텍스트로
  * 편집", which makes it words again once asked. A formula of a type the
  * property can't take rings the field red. A variable's formula stands in
- * the same field (Notion's, seen 2026-11-21).
+ * the same field.
  */
 export function AutomationFormulaField({ expression, label, names, properties, invalid, onEdit, onText, data }: {
   expression: string; label: string; names: readonly FormulaScopeName[]; properties: readonly DbProperty[]; invalid?: boolean;
@@ -151,7 +147,7 @@ export function AutomationFormulaField({ expression, label, names, properties, i
         onClick={(event) => onEdit(event.currentTarget.closest<HTMLElement>("[data-automation-field]") ?? undefined)}>
         <code className={FORMULA_CODE}>
           {pieces.map((piece, index) => piece.chip ? (
-            <span key={index} className={codeStyles.chip}>
+            <span key={index} className={codeStyles.chip} data-variable={piece.chip.variable || undefined}>
               <PropertyTypeIcon size="tiny" type={piece.chip.type as DbProperty["type"]} />{piece.chip.name}
             </span>
           ) : <span key={index} data-token={piece.kind} className={piece.kind ? formulaTokenClass(piece.kind) : undefined}>{piece.text}</span>)}

@@ -17,9 +17,9 @@ import (
 // to a select or multi-select, which reads cells by the options it lists
 // (database_property_conversion_listed.go). Option types move by
 // option ID, and every other pair goes through the source's display text and
-// the target's reading of that text, as Notion's reads the value a cell keeps
-// (seen 2026-11-09 on the screen and through the API: a number made a
-// checkbox is unchecked, 1 and 3 too, and a checkbox made a number empty).
+// the target's reading of that text, on the screen and through the API
+// alike (a number made a checkbox is unchecked, 1 and 3 too, and a checkbox
+// made a number empty).
 // A value the target cannot read becomes empty; the conversion owner keeps
 // the original cells recoverable.
 
@@ -52,17 +52,17 @@ var databasePropertyConversionFraction = regexp.MustCompile(`^\s*([+-]?\d+(?:\.\
 // databasePropertyConversionDigitSpaces joins digits a space groups ("1 000").
 var databasePropertyConversionDigitSpaces = regexp.MustCompile(`(\d) +(\d)`)
 
-// databasePropertyConversionNumber reads a text as Notion's change to a number
-// does, and as its automations read the words a number line holds: it keeps
+// databasePropertyConversionNumber reads a text as a change to a number
+// does, and as automations read the words a number line holds: it keeps
 // only digits, points, commas, minus signs and the letter e, and reads the
 // number those start with — "12 apples" 12, "abc 12" 12, "-0.5kg" -0.5, ".5"
 // 0.5, "+4" 4, "1,234" 1234 but "12,5" 12.5, "1 000" 1000, "１２" 12, "1e3"
-// 1000, "1.2.3" 1.2, "50%" 50, "₩1000" 1000 (seen 2026-11-03), "v1.2" 1.2,
+// 1000, "1.2.3" 1.2, "50%" 50, "₩1000" 1000, "v1.2" 1.2,
 // "x:1" 1, "a@b.c 4" 0.4, while "page 1", a web address or a file name keep
 // an e or a point before their digits and read as nothing; one number over
-// another, "1/2", is their quotient (seen 2026-11-09). A plus sign goes with
-// the words around it, so "5+5+1" is 551 and "1-2+3" 1 (seen 2026-11-10, a
-// text property made a number and an automation's number line). A text
+// another, "1/2", is their quotient. A plus sign goes with the words
+// around it, so "5+5+1" is 551 and "1-2+3" 1, in a text property made a
+// number and an automation's number line alike. A text
 // without a digit is empty.
 func databasePropertyConversionNumber(text string) (float64, bool) {
 	text = strings.Map(func(r rune) rune {
@@ -116,8 +116,8 @@ func databasePropertyConversionNumber(text string) (float64, bool) {
 }
 
 // databasePropertyConversionChecked is the text a checkbox reads as checked:
-// only "Yes", as Notion's (seen 2026-11-03: "true", "1", "checked" and "x" stay
-// empty), and what a checked box writes when it turns into text.
+// only "Yes" ("true", "1", "checked" and "x" stay empty), and what a
+// checked box writes when it turns into text.
 const databasePropertyConversionChecked = "yes"
 
 // databasePropertyTypeChangeAllowed reports whether a stored property may
@@ -168,10 +168,8 @@ type databasePropertyConversion struct {
 func newDatabasePropertyConversion(
 	from, to string, sourceConfig, targetConfig map[string]any, names databasePropertyConversionNames,
 ) (*databasePropertyConversion, error) {
-	for _, excluded := range []string{graphValueTypeTitle, graphValueTypePlace} {
-		if from == excluded || to == excluded {
-			return nil, errDatabasePropertyConversionUnsupported
-		}
+	if from == graphValueTypeTitle || to == graphValueTypeTitle {
+		return nil, errDatabasePropertyConversionUnsupported
 	}
 	if _, known := graphValueTypes[from]; !known {
 		return nil, errDatabasePropertyConversionUnsupported
@@ -262,6 +260,9 @@ func (conversion *databasePropertyConversion) convertDirect(raw json.RawMessage)
 	switch {
 	case conversion.from == conversion.to || fromText && toText:
 		return raw, true, nil
+	case conversion.from == graphValueTypePlace || conversion.to == graphValueTypePlace:
+		value, err := conversion.placeValue(raw)
+		return value, true, err
 	case fromOptions && toOptions:
 		ids := []string{}
 		if conversion.from == graphValueTypeMultiSelect {
@@ -293,8 +294,7 @@ func (conversion *databasePropertyConversion) convertDirect(raw json.RawMessage)
 		value, err := json.Marshal(known[0])
 		return value, true, err
 	case conversion.from == graphValueTypeDate && conversion.to == graphValueTypeNumber:
-		// A date reads as no number, as Notion's (seen 2026-11-09 on the
-		// screen and through the API: 2026-11-03 left the number empty).
+		// A date reads as no number (2026-11-03 leaves the number empty).
 		return nil, true, nil
 	}
 	return nil, false, nil
@@ -366,19 +366,7 @@ func (conversion *databasePropertyConversion) sourceText(raw json.RawMessage) (s
 		}
 		return "No", nil
 	case graphValueTypePerson:
-		ids := []string{}
-		if json.Unmarshal(raw, &ids) != nil {
-			return "", invalid
-		}
-		names := make([]string, 0, len(ids))
-		for _, id := range ids {
-			if conversion.names.Person != nil {
-				if name := conversion.names.Person(id); name != "" {
-					names = append(names, name)
-				}
-			}
-		}
-		return strings.Join(names, ", "), nil
+		return conversion.peopleText(raw)
 	case graphValueTypeRelation:
 		return strings.Join(conversion.relatedPages(raw), ", "), nil
 	case graphValueTypeFiles:
@@ -397,23 +385,24 @@ func (conversion *databasePropertyConversion) sourceText(raw json.RawMessage) (s
 	return "", nil
 }
 
-// Spans gives what Notion's text keeps of a value (seen 2026-11-04): a date is
+// Spans gives what text keeps of a value: a date is
 // a date mention, its range in one, shown in full; a relation its pages'
-// mentions.
+// mentions; people their mentions.
 func (conversion *databasePropertyConversion) Spans(raw, value json.RawMessage) []graphTextSpan {
 	if conversion.to != graphValueTypeRichText {
 		return nil
 	}
-	if conversion.from == graphValueTypeRelation {
+	switch conversion.from {
+	case graphValueTypeRelation:
 		return conversion.relationSpans(raw)
-	}
-	if conversion.from == graphValueTypeFiles {
+	case graphValueTypeFiles:
 		return databasePropertyConversionFileSpans(raw)
+	case graphValueTypePerson:
+		return conversion.personSpans(raw)
+	case graphValueTypeDate:
+		return databasePropertyConversionDateSpans(raw, value, conversion.names.Zone)
 	}
-	if conversion.from != graphValueTypeDate {
-		return nil
-	}
-	return databasePropertyConversionDateSpans(raw, value, conversion.names.Zone)
+	return nil
 }
 
 // fromText reads display text as the target type.
@@ -431,8 +420,8 @@ func (conversion *databasePropertyConversion) fromText(text string) (json.RawMes
 		return json.Marshal(strings.ToLower(text) == databasePropertyConversionChecked)
 	case graphValueTypeSelect:
 		// A select takes the text's first comma piece and makes options of
-		// the others too, as Notion's (seen 2026-11-09: "hello, A" became
-		// hello, "a,b,c" a, with b and c among the options).
+		// the others too ("hello, A" becomes hello, "a,b,c" a, with b and c
+		// among the options).
 		first := ""
 		for index, part := range strings.Split(text, ",") {
 			if id := conversion.optionFor(strings.TrimSpace(part)); index == 0 {
@@ -481,7 +470,7 @@ func (conversion *databasePropertyConversion) fromText(text string) (json.RawMes
 }
 
 // optionFor finds the target option with this name or makes it, however
-// many the target has, in a new option's color, as Notion's conversion does.
+// many the target has, in a new option's color.
 func (conversion *databasePropertyConversion) optionFor(name string) string {
 	if name == "" || utf8.RuneCountInString(name) > maxGraphIdentifierLength {
 		return ""
@@ -489,15 +478,15 @@ func (conversion *databasePropertyConversion) optionFor(name string) string {
 	if id := conversion.optionByName[name]; id != "" {
 		return id
 	}
-	// A name in another case is the same option, the first form kept, as
-	// Notion's (seen 2026-11-09: "B" after "b" became b, "A" after "a" a).
+	// A name in another case is the same option, the first form kept ("B"
+	// after "b" becomes b, "A" after "a" a).
 	for known, id := range conversion.optionByName {
 		if strings.EqualFold(known, name) {
 			return id
 		}
 	}
-	// A status reads a value by its options' names alone, as Notion's (seen
-	// 2026-11-08: text "완료" became its 완료, "빨강" none, read as its default).
+	// A status reads a value by its options' names alone (text "완료" becomes
+	// its 완료, "빨강" none, read as its default).
 	if conversion.to == graphValueTypeStatus {
 		return ""
 	}
@@ -508,7 +497,7 @@ func (conversion *databasePropertyConversion) optionFor(name string) string {
 }
 
 // A file in a files cell, as converting the cell reads it: a file added by
-// its link is that link, as Notion's (seen 2026-11-07: a cell made text kept
+// its link is that link (a cell made text keeps
 // "https://example.com/sample-image.png" as an underlined link, not the
 // file's name); an uploaded one is its name.
 type databasePropertyConversionFile struct {

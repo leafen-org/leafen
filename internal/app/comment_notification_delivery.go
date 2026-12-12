@@ -238,9 +238,8 @@ func settleCommentNotificationDeliveryIn(
 			return err
 		}
 		if authErr == nil && current {
-			// A person's notifications are kept, read or not, as in Notion's
-			// inbox and archive (2026-10-13: past 500 the oldest read ones
-			// were deleted).
+			// A person's notifications are kept, read or not, in their inbox and
+			// archive (2026-10-13: past 500 the oldest read ones were deleted).
 			if _, err := upsertCommentNotification(ctx, txApp, delivery, personal, now); err != nil {
 				return err
 			}

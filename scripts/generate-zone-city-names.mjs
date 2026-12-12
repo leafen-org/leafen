@@ -31,7 +31,15 @@ const manifestPath = resolve(outputRoot, 'manifest.json')
 const PACKAGE = 'cldr-dates-full'
 const VERSION = '48.2.0'
 const INTEGRITY = 'sha512-zMrKvjMO414HDftLr6vKH1fNQHakFNe+F1h4S0eg+zmL4WRi9pI41fxB3UrTJDY42MEM87jCuAw/qlqCgYKcAQ=='
-// Each table carries its source's notice, as the Unicode License asks of copies.
+// The names are the Unicode CLDR's (cldr-dates-full 48.2.0,
+// https://github.com/unicode-org/cldr-json, main/<locale>/timeZoneNames.json:
+// each zone's exemplar city and UTC's names), Copyright © 2004-2026 Unicode,
+// Inc., under the Unicode License v3, which asks that its copyright and
+// permission notice come with every copy or with the documentation that
+// accompanies it. Each table names its source and license (NOTICE); the
+// license's text, as the package has it, is in
+// web/vendor-licenses/cldr-dates-full-48.2.0.LICENSE and in the third-party
+// notices (web/notices/THIRD-PARTY-NOTICES.txt), which every build carries.
 const NOTICE = `Time zone city names come from the Unicode CLDR (${PACKAGE} ${VERSION}), `
   + 'Copyright © 2004-2026 Unicode, Inc., under the Unicode License v3 (https://www.unicode.org/license.txt).'
 
@@ -103,12 +111,12 @@ function packageRoot(from, scratch) {
   return resolve(scratch, 'package')
 }
 
-// "UTC" in each language as Notion's zone lists write it there, in CLDR's
-// words (Notion's lists, read 2026-11-25): by CLDR's short name, "UTC", as
+// "UTC" in each language as a zone list writes it there, in CLDR's
+// words: by CLDR's short name, "UTC", as
 // English and most of them do; by CLDR's long name alone in the languages
 // whose list spells it out (Japanese, Chinese, Arabic); in Korean by both,
 // the long name in the language's own parentheses, CLDR's fallbackFormat
-// ("{1}({0})": "UTC(협정 세계시)"). A language Notion's lists don't speak
+// ("{1}({0})": "UTC(협정 세계시)"). A language not named here
 // takes the short name, as most of them write it.
 const UTC_SPELLED_OUT = ['ar', 'ja', 'zh-Hans', 'zh-Hant']
 const UTC_GLOSSED = ['ko']

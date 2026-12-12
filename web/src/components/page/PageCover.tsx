@@ -41,7 +41,7 @@ export function PageCover({
     basePage?: Page,
   ) => boolean | Page | void | Promise<boolean | Page | void>;
   compact?: boolean;
-  /** A database's own page's, a wiki's too: 20% of the window, as Notion's. */
+  /** A database's own page's, a wiki's too: 20% of the window. */
   database?: boolean;
   readOnly?: boolean;
   /** The change button's words where they differ from a page's (a profile's "변경하기"). */
@@ -65,8 +65,7 @@ export function PageCover({
   // saving: the save goes on and its answer still shows (a cover chosen and
   // Escape at once kept the window open till the save ended, 2026-11-09).
   // It floats over the whole window, the top bar and the sidebar too (pageHoverShield.ts): a press beside it only
-  // closes it, the focus back on "변경하기", as Notion's (2026-11-26, Chrome 1440, two tabs, judged after the press:
-  // a line's words, a to-do's box and the top bar's "공유" did nothing more, no hover look under the pointer).
+  // closes it, the focus back on "변경하기".
   usePopoverAppear(menuOpen, menuRef);
   const menuLayer = useOverlayLayer(menuOpen, { kind: "menu", ref: menuRef,
     onEscape: () => closeCoverMenu(),
@@ -259,7 +258,7 @@ export function PageCover({
         />
       )}
       {ownActions && !repositioning && (
-        <div ref={actionsRef} className={styles.actions}>
+        <div ref={actionsRef} className={styles.actions} data-cover-actions>
           <button
             ref={changeButtonRef}
             type="button"

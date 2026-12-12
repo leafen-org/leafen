@@ -11,13 +11,12 @@
 }
 
 /* A list of a database's properties — a filter's, with its "정렬" and "고급 필터", a sort's, a grouping's, a
-   colour rule's — gives each icon a 26px box 12 in and 10 before its name, the 22px icon 14 in and the name 48
-   (Notion's, measured 2026-11-14 at 402: icon x30, name x64), where a sheet's other rows keep the 24px box
+   colour rule's — gives each icon a 26px box 12 in and 10 before its name, the 22px icon 14 in and the name 48,
+   where a sheet's other rows keep the 24px box
    (icon x29, name x62, as its view settings). The box reaches a pixel past either side of the row's own. So does a
    group's row that starts where a property's name does (`indent`): an advanced rule's or a colour setting's property
    and its part, condition and value rows, a sort's property and direction, a group's "및" — words at x64, where its
-   "제거", "복제" and "삭제" keep x62 (Notion's phone, seen 2026-12-02 on a Galaxy A90 at 411: Chrome's page twice,
-   and Notion's app in pixels, those rows' words 2 further in than "제거"'s). */
+   "제거", "복제" and "삭제" keep x62. */
 .propertyRows .rowIcon,
 .group .row[data-indent="true"] .rowIcon {
   width: 26px;
@@ -25,18 +24,18 @@
 }
 
 /* White 12px-round groups, their 45px rows parted by a 1px line: a 22px icon 13px in, the 17px label 11px on, an 18px "›"
-   at the end (Notion's, seen 2026-10-23); in dark #252525 on the sheet's #202020 (seen 2026-10-27). A group keeps its
+   at the end; in dark #252525 on the sheet's #202020. A group keeps its
    rows; a sheet too short for them scrolls. */
 .group { flex: none; overflow: hidden; border-radius: 12px; background: var(--bg-elevated); }
 
 /* Its white starts 1px under its place and its last row is 44px, so a group of n rows takes n×45px and the next one starts
-   16px on, as Notion's (seen 2026-11-11 at 402pt in "속성 편집", "설정" and "필터"); its own padding counts from that white
-   (a "작업" sheet's foot, "최종 편집 일시" 12 under it in a round card: Notion's white margin 1px 0 -1px, A90 411, 2026-11-25).
+   16px on (at 402pt in "속성 편집", "설정" and "필터"); its own padding counts from that white (a "작업" sheet's foot,
+   "최종 편집 일시" 12 under it in a round card: a white margin 1px 0 -1px, at 411).
    So the pixel is a margin weighing nothing (--group-frame-above), not a padding a foot or panel sets, nor a border a 2.625
    screen draws 0.76; an own margin keeps its place. A whole screen's, a plain sheet's and a window's groups keep theirs.
    Its white is cut by a 12-round frame from that pixel over it, the feet the frame's, so its top corners are a little
-   flatter (Notion's overflow-hidden frame round a white row 1 down: "작업", "속성 편집" and "필터", A90 411, Chrome's rules
-   and the app's pixels, 2026-11-25); the fonts' card stands at its frame's top, "제거" under its heading squares its top. */
+   flatter (an overflow-hidden frame round a white row 1 down: "작업", "속성 편집" and "필터", at 411); the fonts' card
+   stands at its frame's top, "제거" under its heading squares its top. */
 :where(.sheet:not([data-phone-sheet="screen"], [data-plain="true"], [data-sheet-window]) .group) {
   --group-frame-above: var(--phone-sheet-group-top);
   margin-top: var(--group-frame-above);
@@ -60,8 +59,8 @@
   background: var(--bg-app);
 }
 
-/* Rows parted by Notion's solid line: rgb(240,239,237), in dark
-   rgb(44,44,43) (seen 2026-11-11, "작업" of a block and of a page). */
+/* Rows parted by a solid line: rgb(240,239,237), in dark
+   rgb(44,44,43). */
 .row {
   display: flex;
   align-items: center;
@@ -91,7 +90,7 @@
   font-size: 16px;
 }
 
-/* A row without an icon starts its label 16px in, as Notion's choices. */
+/* A row without an icon starts its label 16px in. */
 .row[data-bare="true"] {
   padding-inline-start: calc(16px + var(--phone-safe-start, 0px));
 }
@@ -107,8 +106,17 @@
   justify-content: center;
   width: 22px;
   height: 22px;
-  /* Dark, as Notion's sheet icons (seen 2026-10-21); "›" and an adding row's grey. */
+  /* Dark; "›" and an adding row's grey. */
   color: var(--icon-primary);
+}
+
+/* In a wider touch screen's window its picture is 20px, as the window's mark
+   (PhoneSheetWindow.module.css .rows) — a row's first mark: a row with a tick
+   draws the tick first. */
+:global([data-phone-sheet-window-rows]) :global([data-phone-sheet-group]) button:not([role="checkbox"]) > span.rowIcon svg,
+:global([data-phone-sheet-window-rows]) > button:not([role="checkbox"]) > span.rowIcon svg {
+  width: 20px;
+  height: 20px;
 }
 
 /* A database's settings and filters draw their icons in the words' colour (PhoneSheet's tone), rgb(44,44,43), dark rgb(240,239,237), as
@@ -129,7 +137,7 @@
 .rowLabel {
   flex: 1;
   min-width: 0;
-  line-height: 1.2; /* 20.4px at 17px, as Notion's ("작업", the agent choice, pickers: A90 411, 2026-11-18). */
+  line-height: 1.2; /* 20.4px at 17px. */
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -143,15 +151,13 @@
   color: var(--icon-secondary);
 }
 
-/* A removing row, red as Notion's "삭제" and "제거" (seen 2026-10-21). */
+/* A removing row, red. */
 .row[data-danger="true"],
 .row[data-danger="true"] .rowIcon {
   color: var(--menu-danger);
 }
 
-/* One that can't be used fades whole, its mark, words and end alike, at 0.4,
-   as Notion's (seen 2026-11-16 twice on the A90's Chrome at 411, light: "레이아웃
-   사용자 지정" under a locked database, a locked page's "휴지통으로 이동"); a
+/* One that can't be used fades whole, its mark, words and end alike, at 0.4; a
    removing row in the words' colour, not red. */
 .row:disabled { opacity: 0.4; }
 .row[data-danger="true"]:disabled { color: var(--text-default); }
@@ -167,10 +173,9 @@
 }
 
 /* A whole screen's groups (the screen's own 28 apart) are lined on top only, the line in the gap over them, and
-   each row keeps its own line, the last one's too, so a group takes its rows' height alone, as Notion's: "속성" and
+   each row keeps its own line, the last one's too, so a group takes its rows' height alone: "속성" and
    its search, a select's options under their field (none under the field), a filter group's screen and a checkbox's
-   values (seen 2026-12-02 on a Galaxy A90 at 411 in Chrome's page and Notion's app: the options 155 down, where
-   lines over and under each group put Leafen's at 157), and an automation condition's screens (2026-11-17). */
+   values, and an automation condition's screens. */
 .sheet[data-phone-sheet="screen"] .group {
   border-radius: 0;
   box-shadow: 0 -1px 0 var(--border-subtle);
@@ -182,9 +187,8 @@
   border-bottom: 1px solid var(--border-secondary);
 }
 
-/* A whole screen's rows keep a group's 45px pitch, their line inside it, as Notion's "속성", a select's options, a
-   filter group's screen and a checkbox's values (seen 2026-12-02 on a Galaxy A90 at 411: Chrome's page, every row
-   45 apart, and Notion's app in pixels, 118 device px); only a bottom list's are 46. */
+/* A whole screen's rows keep a group's 45px pitch, their line inside it, a select's options, a
+   filter group's screen and a checkbox's values; only a bottom list's are 46. */
 .sheet[data-phone-sheet="screen"] .row,
 .menu .row {
   gap: 14px;
@@ -193,18 +197,15 @@
   font-size: 16px;
 }
 
-/* A bottom list's rows 46px apart, as Notion's (its rules read on the A90 at 411 in two tabs, light and dark,
-   2026-12-08: a 45px row 1px under the one before, `border-bottom: 1px solid` and `box-shadow: inset 0 -1px 0` of
-   the faint border): a 1px parting of the page's ground, then the row, its foot a 1px line with a 1px shadow over
+/* A bottom list's rows 46px apart: a 1px parting of the page's ground, then the row, its foot a 1px line with a 1px shadow over
    it, the last row's too. Chrome draws a border in whole device pixels, rounded down, and a shadow as it is, so the
-   line is 2 + 2.6 device pixels on a screen of 2.625 and 3 + 3 — the 2px seen on an iPhone, 2026-11-12 — on one of
-   3. The parting is a shadow over a 1px padding, a whole pixel as Notion's margin is, in the page's ground (--bg-page:
+   line is 2 + 2.6 device pixels on a screen of 2.625 and 3 + 3 — the 2px seen on an iPhone — on one of
+   3. The parting is a shadow over a 1px padding, a whole pixel, in the page's ground (--bg-page:
    inside a sheet --bg-app is the sheet's raised white). A bottom list's other rows (a
    chart's choices, an automation schedule's) take the same parts from here. A whole sheet's list of choices under its
    grip — a chart's "정렬 기준", "색상", "높이" and "기준선", a property's "날짜 형식" (PhoneSheetChoices) — draws its rows
-   by the same rule, its line the faint border's opaque colour, #f0efed or in dark #2c2c2b, over the same shadow
-   (Notion's, its rules read on the A90 at 411, light and dark, 2026-12-08, the device pixels alike: in dark the
-   shadow's 55, the line's 43 and the ground's 25 under each row). */
+   by the same rule, its line the faint border's opaque colour, #f0efed or in dark #2c2c2b, over the same shadow.
+   */
 .sheet,
 .menu {
   --menu-row-line: 1px solid var(--border-subtle);
@@ -224,18 +225,15 @@
   box-shadow: var(--menu-row-edges);
 }
 
-/* A row without an icon starts its words 16px in there too, as a sheet's (Notion's: a bottom list's, and a whole
-   screen's, a checkbox's "체크 표시되지 않음" and "체크 표시됨" — seen 2026-12-02 on a Galaxy A90 at 411 in Chrome's page
-   and Notion's app — and an automation condition's states). */
+/* A row without an icon starts its words 16px in there too, as a sheet's. */
 .sheet[data-phone-sheet="screen"] .row[data-bare="true"],
 .menu .row[data-bare="true"] {
   padding-inline-start: calc(16px + var(--phone-safe-start, 0px));
 }
 
-/* A rule's rows in a whole screen (a filter group's) start where Notion's do there: its property's icon 24 in and
+/* A rule's rows in a whole screen (a filter group's): its property's icon 24 in and
    its name at 60, as the "속성" screen's rows, and the rows under it — its date part, condition, relative date, day,
-   value and "및" or "또는" — at 48, 16 in and 32 on, where a group's both come to 64 (Notion's, seen 2026-12-02 on a
-   Galaxy A90 at 411, Chrome's page twice; its "제거" and "복제" keep the screen's 56). */
+   value and "및" or "또는" — at 48, 16 in and 32 on, where a group's both come to 64. */
 .sheet[data-phone-sheet="screen"] .group .row[data-indent="true"] {
   padding-inline-start: calc(24px + var(--phone-safe-start, 0px));
 }

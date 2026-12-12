@@ -20,39 +20,32 @@ import rowStyles from "./SelectionToolbarLinkRows.module.css";
 export type PhoneLinkEdit = { href: string; words: string };
 
 /**
- * A phone's "링크" sheet, as the Notion Android app's (seen 2026-11-25 on a
- * Galaxy A90, from a page's chosen words and a table text cell's strip): a
- * sheet from the foot on the soft colour, "취소" at its head's end, a field
+ * A phone's "링크" sheet, from a page's chosen words and a table text cell's
+ * strip: a sheet from the foot on the soft colour, "취소" at its head's end, a field
  * to paste an address or find a page in a white round box, and the pages
  * lately visited in one under it. On a phone its field takes the caret as it
  * opens, the keyboard staying up; a choice closes it with the address and,
  * for a page, its name.
- * Over linked words (`edit`) it edits their link, as the app's own over a
- * link — its strip's "링크" and its preview's "편집" alike: "페이지 또는 URL"
+ * Over linked words (`edit`) it edits their link — its strip's "링크" and
+ * its preview's "편집" alike: "페이지 또는 URL"
  * holding the address, "링크 제목" holding the words with the caret at their
- * end, and "링크 제거"; however it closes, the words typed are kept, as the
- * app's after "취소" (seen 2026-11-25, a letter typed into the words).
+ * end, and "링크 제거"; however it closes, the words typed are kept, after
+ * "취소" too.
  * Words typed into its "페이지 또는 URL" find pages there and leave the card
  * alone on the sheet, "링크 제목" and "링크 제거" gone until the field is
  * empty again, even words that are its address again; a page or the address
  * chosen there stands in the field, the link taking it however the sheet
  * closes, the other two come back and the caret goes to the words' end, the
- * keyboard staying up; with its field empty it lists no pages lately visited
- * (seen 2026-11-25 on a Galaxy A90, the app, three openings: typing, the
- * address cut and typed again, emptied by ⓧ and by ⌫, a page chosen twice
- * and the address once, a letter typed after each choice).
+ * keyboard staying up; with its field empty it lists no pages lately visited.
  * Each field holding words shows "입력 값 지우기" at its end, which empties
- * it and leaves the caret in it, the keyboard up (seen 2026-11-25, the search
- * field and the edit's two, the one not being written too).
- * On an Android phone each field's keyboard key is "다음", as the app's and
- * its Chrome page's (seen 2026-11-25 on a Galaxy A90: the search field, empty
- * and holding words, and both of an edit's; a property's name and a sheet's
- * search keep "이동"): pressed in an edit's address it takes the caret to the
- * words' end, the keyboard staying up, as the app's; anywhere else it leaves
- * the caret where it is and chooses nothing — the app's sends it to a field
- * off the screen or to the page under the sheet, where letters typed are
- * lost, as its "입력 값 지우기" does (an approved difference). An iPhone's
- * keyboard keeps its own key (unmeasured).
+ * it and leaves the caret in it, the keyboard up (the search field and the
+ * edit's two, the one not being written too).
+ * On an Android phone each field's keyboard key is "다음" (a property's name
+ * and a sheet's search keep "이동"): pressed in an edit's address it takes
+ * the caret to the words' end, the keyboard staying up; anywhere else it
+ * leaves the caret where it is and chooses nothing, so letters typed next
+ * are never lost to a field off the screen or the page under the sheet. An
+ * iPhone's keyboard keeps its own key.
  */
 export function PhoneLinkSheet({ href, source, edit, onClose, onLink }: {
   href: string;
@@ -77,7 +70,7 @@ export function PhoneLinkSheet({ href, source, edit, onClose, onLink }: {
   const [words, setWords] = useState(edit?.words ?? "");
   const pageNames = usePageNames();
   const wordsId = useId();
-  // A wider touch screen's lets the focus go, the keyboard with it, as Notion's in iPad Safari (seen 2026-11-14).
+  // A wider touch screen's lets the focus go, the keyboard with it.
   useLayoutEffect(() => {
     if (phoneScreen()) caretToEnd(edit ? wordsRef.current : inputRef.current);
     else (document.activeElement as HTMLElement | null)?.blur?.();

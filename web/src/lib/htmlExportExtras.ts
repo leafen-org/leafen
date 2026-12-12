@@ -11,15 +11,14 @@ export function withoutRowPropertyTable(html: string) {
 }
 
 /**
- * Notion's HTML export with its comments ("댓글 내보내기", seen 2026-11-22)
+ * Notion's HTML export with its comments ("댓글 내보내기")
  * draws them after the page's article, in an inline element of their own: a
  * divider, a <details> of the page's comments and one of its inline comments,
  * each discussion a list of comments — the writer's initial, name and time,
  * then the words — an inline one after the words it was left on ("블록 텍스트:
  * <mark>…</mark>"), a divider after each; its Markdown export has none.
- * Notion's own import keeps them in the page, as no discussion (seen
- * 2026-11-22 through Notion's MCP fetch, the same export):
- * under a divider at the body's end, the two toggles, their titles bold; each
+ * Brought back, they are kept in the page, as no discussion: under a divider
+ * at the body's end, the two toggles, their titles bold; each
  * comment an item of a bulleted list, its line the initial as a letter, the
  * name bold and the time, its words a paragraph under it, formatted as
  * written; an inline discussion after its "**블록 텍스트**: words" line, the
@@ -55,7 +54,7 @@ export function withExportedCommentsAsBlocks(html: string) {
   return moved ? document.documentElement.outerHTML : html;
 }
 
-/** A comment's item as Notion's import reads it: the writer's initial, name and time, its words a paragraph under them. */
+/** A comment's item as an import reads it back: the writer's initial, name and time, its words a paragraph under them. */
 function commentItem(comment: Element) {
   const [writer, words] = Array.from(comment.children);
   const document = comment.ownerDocument;

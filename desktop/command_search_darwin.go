@@ -27,7 +27,7 @@ import (
 // window comes up on the screen under the pointer (quick_search_place.go).
 
 // hotKeyCodes are the keys' virtual key codes (Carbon's kVK_ANSI_… and the
-// rest), by the names Notion's setting writes them with.
+// rest), by the names the setting writes them with.
 var hotKeyCodes = map[string]int{
 	"a": 0x00, "s": 0x01, "d": 0x02, "f": 0x03, "h": 0x04, "g": 0x05, "z": 0x06, "x": 0x07,
 	"c": 0x08, "v": 0x09, "b": 0x0B, "q": 0x0C, "w": 0x0D, "e": 0x0E, "r": 0x0F, "y": 0x10,
@@ -81,7 +81,7 @@ func leafenCommandSearchPressed() {
 func bringAppForward() { C.leafenBringAppForward() }
 
 // pointerScreen reads the screen the pointer is on, in points: the window
-// goes in the middle of its whole, as Notion's, within what the menu bar
+// goes in the middle of its whole, within what the menu bar
 // and the Dock leave.
 func pointerScreen(window *application.WebviewWindow) (screenUnderPointer, bool) {
 	native := window.NativeWindow()

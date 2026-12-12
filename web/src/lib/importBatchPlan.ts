@@ -49,7 +49,7 @@ export async function planImportBatch(
 
   for (const key of new Set(sources.map((source) => source.archive?.key).filter((value): value is string => Boolean(value)))) {
     const inArchive = sources.filter((source) => source.archive?.key === key);
-    // A ZIP comes in under a page of its own, as Notion's (seen 2026-11-04).
+    // A ZIP comes in under a page of its own, so its pages stay together.
     const archiveName = key.slice(key.indexOf(":") + 1);
     const root = add({ parentPosition: -1, kind: workspaceImportBatchItemKinds.folder, title: archiveRootTitle(archiveName), name: archiveName });
     roots.set(key, root);

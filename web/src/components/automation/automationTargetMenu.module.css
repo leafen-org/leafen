@@ -1,5 +1,5 @@
 /* An automation's database picker ("데이터 소스 선택 ⌄") and its open target
-   picker, as Notion's database picker (seen 2026-11-15 at 1440, dark): 280
+   picker: 280
    wide; its 28px search 16px under its top and 12px in from each side (3px
    6px in, round 6, the menu's field ground), the list 4px in under it with
    1px between its rows; a group's name as a menu's label (12px/500 grey, 6px
@@ -17,10 +17,16 @@
   box-shadow: var(--shadow-menu);
 }
 
+/* The search's box: the clear button stands over its end (AutomationTargetSearch). */
+.targetSearchBox {
+  position: relative;
+  display: grid;
+  margin: 0 8px 11px;
+}
 .targetSearch {
   height: 28px;
   min-height: 0;
-  margin: 0 8px 11px;
+  margin: 0;
   border: 0;
   border-radius: 6px;
   padding: 3px 6px;
@@ -33,9 +39,14 @@
   line-height: 20px;
 }
 
+/* Ringed in the focus blue while it holds the focus. Its line at rest is none, which a shadow list can't take after the ring: the ring alone. */
+/* Its words stop short of the clear button over its end. */
+.targetSearch[data-has-words] {
+  padding-inline-end: 28px;
+}
 .targetSearch:focus {
   outline: none;
-  box-shadow: var(--menu-search-ring-now, var(--menu-search-focus-ring)), var(--menu-search-rest-ring, 0 0 #0000);
+  box-shadow: var(--menu-search-ring-now, var(--menu-search-focus-ring));
 }
 
 .targetSection {
@@ -81,7 +92,26 @@
   background: var(--bg-hover);
 }
 
-/* The mark in a 20px box, 5px under a two-line one's top, as Notion's. */
+/* A list that lights one row — the database picker's: the row lit by the pointer or ↑↓, the first as it
+   opens, and no other, the one chosen marked by its check alone. */
+.targetOption[data-lit],
+.targetMore[data-lit] {
+  background: var(--bg-hover);
+}
+
+.litRows .targetOption:not([data-lit]),
+.litRows .targetMore:not([data-lit]) {
+  background: transparent;
+}
+
+/* The chosen one's check at the row's end: a 16px check. */
+.targetOption > svg {
+  flex: none;
+  align-self: center;
+  margin-inline-start: auto;
+}
+
+/* The mark in a 20px box, 5px under a two-line one's top. */
 .targetMark {
   flex: none;
   display: inline-grid;
@@ -113,13 +143,14 @@
   white-space: nowrap;
 }
 
+/* In the third grey. */
 .targetPath {
-  color: var(--text-secondary);
+  color: var(--text-tertiary);
   font-size: 12px;
 }
 
-/* Nothing found, said as Notion's menus say it: a menu row's height and
-   type, in gray (seen 2026-10-17). */
+/* Nothing found, said: a menu row's height and
+   type, in gray. */
 .targetEmpty {
   display: flex;
   align-items: center;
@@ -131,8 +162,7 @@
   line-height: var(--menu-row-line-height);
 }
 
-/* On a phone the page holding a source is in the third grey under its name, rgb(161,158,153) on light, as Notion's
-   (seen 2026-11-16 on an A90 at 411). */
+/* On a phone the page holding a source is in the third grey under its name, rgb(161,158,153) on light. */
 .phonePath {
   color: var(--text-tertiary);
 }

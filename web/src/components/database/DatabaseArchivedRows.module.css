@@ -1,6 +1,6 @@
-/* A view showing its archived rows, as Notion's (seen 2026-10-12): a 40px
-   bar with a 1px border and round ends across the view, 8px over and 4px
-   under it, and each row's title faint with a filled archive mark after it. */
+/* A view showing its archived rows: a 40px bar with a 1px border and round
+   ends across the view, 8px over and 4px under it, and each row's title
+   faint with a filled archive mark after it. */
 .bar {
   display: flex;
   align-items: center;

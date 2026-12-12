@@ -2,17 +2,16 @@ type Side = "before" | "after";
 
 /**
  * Where a row dragged onto `target` lands among a database view's rows, past
- * its own place, as Notion's: the row right after the dragged one takes it
- * after itself, the pointer over either half of it — before it is where the
- * dragged row already is. Seen 2026-11-24 in Chrome at 1685, dpr 1, two
- * tabs, the pointer's own events, the line read while dragging: a table's,
- * a list's (also grouped, within a group), a board column's and a
- * timeline's rows, by its table's ⠿ and by a bar carried up and down. The
- * row right before it keeps its halves: after it the line shows at the
- * dragged row's own top and the drop moves nothing, as Notion's; over the
- * dragged row itself nothing lands. A gallery's cards keep their halves
- * too, as Notion's did (its next card's near half drew the line at the
- * dragged card's own edge, and the drop moved nothing), so it never asks.
+ * its own place: the row right after the dragged one takes it after itself,
+ * the pointer over either half of it — before it is where the dragged row
+ * already is — so a drop one place down moves it. So for a table's, a
+ * list's (also grouped, within a group), a board column's and a timeline's
+ * rows, by its table's ⠿ and by a bar carried up and down. The row right
+ * before it keeps its halves: after it the line shows at the dragged row's
+ * own top and the drop moves nothing; over the dragged row itself nothing
+ * lands. A gallery's cards keep their halves too (the next card's near half
+ * draws the line at the dragged card's own edge, and the drop moves
+ * nothing), so it never asks.
  * A list's own row after the dragged one is the row right after it in
  * its run (rowAfterInRun): the first row of the next group is not, since
  * before it is another group's place.

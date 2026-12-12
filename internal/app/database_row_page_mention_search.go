@@ -12,7 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The @ mention menu finds database row pages by title, as Notion's does —
+// The @ mention menu finds database row pages by title —
 // a row holding only some of the words typed too, after those holding them
 // all, by the rank pages go by (mention_name_match.go), and within it the
 // row edited last first, the order the menu gives pages and rows alike
@@ -21,16 +21,13 @@ import (
 // of a database in the trash, or under a page there, aren't, as search finds
 // none of them. The databases rows hold in their bodies are found with them
 // by their names (database_row_body_mention_search.go). A workspace's People rows are its
-// people, which the menu offers as people, not pages: Notion's "[[" and "@"
-// find People itself (database_row_page_mention_people.go) but none of its rows (seen 2026-11-21 in Chrome, a
-// member's and the owner's name in a free workspace's "[[" and a
-// Business-trial one's "[[" and "@").
+// people, which the menu offers as people, not pages: "[[" and "@" find
+// People itself (database_row_page_mention_people.go) but none of its rows.
 
 const (
 	databaseRowMentionSearchLimit = 8
 	// A list that shows more found pages than the menu asks for more rows:
-	// a button's "열기" list, which shows twenty at a time (Notion's, seen
-	// 2026-11-24 in two tabs).
+	// a button's "열기" list, which shows twenty at a time.
 	databaseRowMentionMaximumLimit   = 50
 	databaseRowMentionScanWindow     = 100
 	databaseRowMentionMaximumQuery   = 128
@@ -49,7 +46,7 @@ type databaseRowMentionCandidate struct {
 	// menu's candidates answering as well (mentionMenuItems.ts).
 	Updated int64 `json:"editedAt,omitzero" db:"updated"`
 	// InlineDatabase and DatabaseTitle name the inline database between the
-	// container and the row in its path, as Notion's @ menu shows it.
+	// container and the row in its path, as the @ menu shows it.
 	InlineDatabase bool   `json:"inlineDatabase,omitzero" db:"-"`
 	DatabaseTitle  string `json:"databaseTitle,omitempty" db:"-"`
 	// UntitledName is what the row is called while it has no title.
@@ -59,7 +56,7 @@ type databaseRowMentionCandidate struct {
 	DatabaseID string `json:"databaseId,omitempty" db:"-"`
 	RowTitle   string `json:"rowTitle,omitempty" db:"-"`
 	// Archived says the row is archived itself or with a page above it,
-	// which the menu marks as Notion's "@" marks an archived page.
+	// which the menu marks as it marks an archived page.
 	Archived bool `json:"archived,omitzero" db:"-"`
 	// PeopleDatabase marks People itself, DatabaseID its database (database_row_page_mention_people.go).
 	PeopleDatabase bool `json:"peopleDatabase,omitzero" db:"-"`
@@ -70,8 +67,7 @@ type databaseRowMentionCandidate struct {
 	SourceTitles []databaseSourceTitle `json:"sourceTitles,omitempty" db:"-"`
 	// A row's page verified, by its own verification or its database's
 	// Verification property, has its blue mark after its name in the menus
-	// (page_name_verification.go), as Notion's "@" draws it (seen 2026-11-30
-	// in two tabs).
+	// (page_name_verification.go).
 	pageNameVerification
 }
 
@@ -233,8 +229,8 @@ func readDatabaseRowMentionWindow(
 
 // markArchivedRowMentionCandidates marks the candidates whose row is
 // archived, itself or with a page above it; a database a row holds in its
-// body goes by that row. Archived rows stay found, as Notion's "@" finds an
-// archived page and the pages under it (seen 2026-11-19).
+// body goes by that row. Archived rows stay found, as an archived page and
+// the pages under it are.
 func markArchivedRowMentionCandidates(app core.App, candidates []databaseRowMentionCandidate) error {
 	rowIDs := make([]string, 0, len(candidates))
 	for _, candidate := range candidates {

@@ -3,6 +3,7 @@ import { databaseRowPageErrorCodes, type DatabaseRowPageActionInput } from "@/da
 import type { Session } from "@/types";
 import { errorField } from "@/lib/errorField";
 import { keptSentFor } from "./keptSentFor";
+import { sentUntilAnswered } from "./unansweredRequests";
 
 // How many times a row action met its row changed since it was read is read and sent again, as a row's kept trash or
 // move is (rowTrashKept.ts, rowMoveKept.ts).
@@ -43,8 +44,12 @@ export async function sentOnRowAsRead<Input extends { expectedAuthorityRevision:
   }
 }
 
-/** A person's copy of a row (⌘D, a menu's "복제", a row page's, a wiki page's), sent as sentOnRowAsRead says. */
+/**
+ * A person's copy of a row (⌘D, a menu's "복제", a row page's, a wiki page's), sent as sentOnRowAsRead says; one whose
+ * answer never came goes again as it went once the server may answer, which answers the copy it made (sentUntilAnswered).
+ */
 export function duplicateRowAsRead(session: Session, rowId: string, input: DatabaseRowPageActionInput, signal?: AbortSignal,
   readAgain: () => Promise<number | null> = () => rowRevisionAfterKeptWrites(session, rowId, signal)) {
-  return sentOnRowAsRead((sent) => duplicateDatabaseRowPage(session, rowId, sent, signal), input, readAgain, { signal });
+  return sentOnRowAsRead((sent) => sentUntilAnswered(() => duplicateDatabaseRowPage(session, rowId, sent, signal), signal), input, readAgain,
+    { signal });
 }

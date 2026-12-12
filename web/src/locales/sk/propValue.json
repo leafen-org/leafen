@@ -8,5 +8,6 @@
   },
   "openRelation": "Otvoriť {{title}}",
   "openOrDownloadFile": "Otvoriť alebo stiahnuť {{name}}",
-  "noAccess": "Bez prístupu"
+  "noAccess": "Bez prístupu",
+  "formulaError": "Chyba"
 }

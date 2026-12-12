@@ -8,6 +8,8 @@ internal/app/organization_audit.go
 internal/app/organization_admin_role_policy.go
 organization/enterprise_saml.go
 organization/enterprise_scim.go
+organization/sso_connections.go
+internal/app/sso_arrivals.go
 organization/enterprise_legal_hold.go
 organization/enterprise_dlp.go
 organization/enterprise_mcp_governance.go
@@ -40,9 +42,12 @@ Open the workspace name in the sidebar → **Settings** → **Organization**
   `rename`), and your role.
 - **Members**: everyone in the organization's workspaces, with their role.
 - **Groups**: **Add group** makes a group of people across the organization.
-  Groups an identity provider sends over SCIM show here too and are changed
-  there. Pages are shared with a workspace's own groups (Settings › **People**
-  › **Groups**), not with these.
+  The server's company groups — sent by an identity provider over SCIM or made
+  on **Server admin** — show here too, with the organization's members on
+  them, and are changed there. No two of them share a name: a name another group has, either kind,
+  is refused under the field. A name is compared as written, so **Design** and
+  **design** are two names. Pages are shared with a workspace's own groups
+  (Settings › **People** › **Groups**), not with these.
 - **Admin roles**: give a member one area of the organization's settings.
   They see only the settings their role covers; their access to pages doesn't
   change.
@@ -70,35 +75,79 @@ workspace's own lines of the audit log under Settings → **Organization**.
 
 ## Identity: domains, single sign-on and SCIM
 
-Settings → **Identity** (under **Admin**):
+Sign-in is one for the whole server, so single sign-on is the server's:
+**Server admin** → **SSO connections** (`/server/sso`) holds it, for the
+server's administrators and the people they make a connection's
+administrators. An SSO connection points at no organization: someone who
+first comes in through it gets an account on the server, and each app lets
+them in its own way.
 
-1. **Verified domains** → **Add domain**: add your company's email domain and
-   put the TXT record the screen gives in its DNS. Leafen checks it; DNS
-   changes can take minutes to hours.
-2. **User management** then applies to everyone on your verified domains:
-   **Managed users dashboard**, whether they may edit their profiles or join
-   workspaces your organization doesn't own, **Allowed secondary emails**,
-   **Session duration** (180 days by default), **Log out all managed users**
-   and **Reset passwords for all managed users**.
-3. **SAML single sign-on (SSO)** → **Enable SAML SSO**. Give your identity
-   provider the **SAML metadata URL**, or the **Assertion Consumer Service
-   (ACS) URL** and the **SAML SSO Entity ID** the page shows. The ACS URL and
-   the entity ID hold from before anything is saved, so the provider's side
-   can be set up first and its values entered under **Edit SAML SSO
-   configuration** after. You choose whether people must use SSO or may
-   use any method; organization owners can always log in with a password.
-   **Automatic account creation** makes a Leafen account for a new person who
-   logs in through SSO, in the workspaces listed under **Linked workspaces**.
+1. **SSO connections** → **Add a connection**, one for each company. A
+   connection has its SAML sign-in, its domains and its SCIM directory; a
+   domain signs in through one connection only. **Choose connection
+   administrators** lets other people keep one connection's settings,
+   company groups and managed people, and nothing else of the server.
+   Deleting a connection takes its settings, directory and policies away;
+   the suspensions it made, the people its directory turned off and the
+   deletions it scheduled stay, and the server's administrators lift them
+   in **Managed accounts**.
+2. **Verified domains**: the server keeps one list. Add your company's email
+   domain and put the TXT record the screen gives in its DNS; Leafen checks
+   it, and DNS changes can take minutes to hours. Each domain shows the
+   connection it signs in through.
+3. **SAML SSO** (**Learn about SAML SSO** opens it) → **Enable SAML SSO**.
+   Give your identity provider the **SAML metadata URL**, or the **Assertion
+   Consumer Service (ACS) URL** and the **SAML SSO Entity ID** the page shows.
+   The ACS URL and the entity ID hold from before anything is saved, so the
+   provider's side can be set up first and its values entered under **Edit
+   SAML SSO configuration** after. You choose whether people must use SSO or
+   may use any method; the server's administrators and the connection's
+   administrators can always log in with a password. **Automatic account
+   creation** makes a Leafen account for a new person who logs in through SSO.
 4. **SCIM provisioning** → **Use SCIM provisioning**: your identity provider
-   creates and deactivates the organization's users and groups at the **Base
-   URL** shown, with a token from **SCIM tokens** → **Create token**. A token
-   shows only once. Only people on verified domains are provisioned. A
-   person's name is the user's display name, else its formatted name, else
-   its given and family names, else the part of the address before the @.
+   creates and deactivates the connection's users and company groups at the
+   **Base URL** shown, with a token from **SCIM tokens** → **Create token**. A
+   token shows only once. Only people on the connection's verified domains
+   are provisioned. A person the directory turns off can't sign in to the
+   server until it turns them on again. The directory leaves alone the
+   server's administrators, the connection's administrators and the owner
+   of an organization that takes its people. A person's name is the user's display
+   name, else its formatted name, else its given and family names, else the
+   part of the address before the @.
+5. **Company groups**: the groups the directory sent and the ones made here
+   are lists of people, not permissions; each app uses them its own way.
+6. **Managed people** are the accounts on a connection's verified domains:
+   **Managed accounts** (`/server/managed`) lists them and does what is done
+   to an account itself — logging it out, suspending, deleting, its name,
+   email and password — to everyone but those same people and yourself.
+   A person any connection suspended shows as suspended there; a
+   connection's administrators lift their own connection's suspensions and
+   deletions, the server's administrators anyone's, a deleted connection's
+   too. The connection's **Managed people's policies** say
+   whether they may edit their profiles or join workspaces outside their
+   own, **Allowed secondary emails** and **Session duration** (180 days by
+   default).
+
+Settings → **Identity** (under **Admin**) keeps the places of these for an
+organization. The server's administrators and a connection's administrators
+find a line leading to each part of **Server admin**; a workspace's other
+owners and the organization's admins read what the server's sign-in is now
+(such as **SSO: on for example.com**) and that the server's administrators
+keep it. Under **SAML SSO**, **Linked workspaces** is the organization's own
+part: someone on a verified domain who first comes in through SSO, or whom
+the directory sends, becomes a member of the workspace chosen there with
+**Add new accounts here**, and so of the organization. A domain with no
+workspace leaves its newcomers to be invited. A domain's newcomers are its
+connection's people, so the organization chooses for a domain only when its
+connection was moved from that organization, or the person choosing is a
+server administrator or that connection's administrator; anyone may stop a
+domain landing in their organization.
 
 **Enterprise-managed connections** → **Approved MCP clients only** lets only
 the MCP clients you approve connect to the organization's workspaces;
-removing an approval stops its tokens at once (see [Agents](agents.md)).
+removing an approval stops its tokens at once (see [Agents](agents.md)). An
+agent held out this way hears on every call that the workspace's
+administrators haven't approved its kind of connection.
 
 The addresses a SAML provider uses follow the server's address; see
 [Outside address](outside-address.md).
@@ -112,12 +161,20 @@ Settings → **Enterprise controls** (under **Admin**):
   one term on each line, found as written whatever its letters' case;
   patterns such as regular expressions aren't read. What the policy refuses
   says which rule refused and, for a term, the line that holds it, never the
-  term. Compliance admins see the rules here without changing them.
+  term. An app's calls through Leafen's relay are checked as well; the bytes
+  an app writes on a connection it opens itself — to its mail server, say —
+  aren't read. Text held for a term stays on the page as written, and the
+  page's top bar shows **Not saved** until the term is out of that line;
+  pressing it says why again. A phone's bar has no such mark: once the notice is closed, the
+  foot of the screen says **Not saved** instead, and **Show notice** brings
+  the notice back. Compliance admins see the rules here without changing them.
 - **Audit log**: **Audit record retention** keeps records by default; **Open
   audit log** goes to the log.
 - **eDiscovery**: **Create evidence export** searches the organization's
   pages, blocks, comments and file details, the trash included, and downloads
-  the result as a file. Each page's earlier wording from its version history
+  the result as a file. A database's rows come as pages, each with the
+  property values it keeps (not a formula's or a rollup's result, which is
+  worked out when read). Each page's earlier wording from its version history
   comes along as `page_version` items, one for every minute that changed its
   words or name, with when and by whom. A search nothing matches says so and
   saves no file.
@@ -141,10 +198,10 @@ the page neither moves nor is duplicated there.
 | Record | Where | Who reads it |
 | --- | --- | --- |
 | Organization audit log | Settings → **Organization** → **Audit log** | Owners and compliance admins. A workspace's owner reads that workspace's lines there — its members, guests, teamspaces, sharing and settings, not the reads, edits and deletions for good of its pages, which each page's read log, the workspace's updates and the deleted pages under **Security** → **Data retention** show. Filter by person, kind and dates; **Export CSV**. A change made through an agent's or an integration's connection names it beside the person; a form opened or closed says to whom before and after, a data loss prevention change which switches it turned (the sensitive terms by their number only), and an agent's database query which databases it read. |
-| Server audit log | Settings → Server → **Audit log** | Server administrators: logins and their attempts, device codes, setup and administrator changes, every change an administrator makes to the server (outside access, apps, backups, continuous replication, the standby server's code, pairing and takeover), a standby taking over, and an agent connected with an administrator's rights. Workspace member and ownership changes aren't here: its first line says they are in the organization audit log, with **Open organization audit log** for one who reads it. |
-| Server administrator log | Settings → **Security** → **Server administrator log** | The workspace's owner and its organization's admins: what server administrators opened or changed in this workspace. |
-| Request log | Settings → Server → **Audit log** → **Request log** | Server administrators, to find out what went wrong. |
-| Read log | On unless a server administrator turns off **Record reads** in Settings → Server → **Audit log** | People with full access and the organization's compliance admins: who read each page, item and file, when and how, from the page's **⋯** › **More** › **Read log**. |
+| Server audit log | Server admin → **Audit log** | Server administrators: logins and their attempts, device codes, setup and administrator changes, every change an administrator makes to the server (outside access, apps, backups, continuous replication, the standby server's code, pairing and takeover), a standby taking over, and an agent connected with an administrator's rights. Workspace member and ownership changes aren't here: its first line says they are in the organization audit log, with **Open organization audit log** for one who reads it. |
+| Server administrator log | Settings → **Security** → **Server administrator log** | The workspace's owner and its organization's admins: what server administrators opened or changed in this workspace before its content was its owners' to see. What the owners open or change in **Usage** → **Pages and files** is in the organization audit log. |
+| Request log | Server admin → **Audit log** → **Request log** | Server administrators, to find out what went wrong. |
+| Read log | On unless a server administrator turns off **Record reads** in Server admin → **Audit log** | People with full access and the organization's compliance admins: who read each page, item and file, when and how, from the page's **⋯** › **More** › **Read log**. |
 | Login history | Settings → Account (the row with your name) → **Login history** | The account's own login attempts. |
 
 The request log keeps entries for 5 days by default and one in a hundred
@@ -155,16 +212,19 @@ affected. How the read log and the request log are stored is in
 [Self-hosting: Request log](../self-hosting.md#request-log) and
 [Read log](../self-hosting.md#read-log).
 
-Server administrators can see every workspace on the server, read only; each
-workspace's owner sees what they opened or changed in the **Server
-administrator log**. See
+Server administrators see the server's services and what each stores
+(**Server admin** → **Services**), not what a workspace holds. A workspace's
+owners see its pages and files in Settings → **Usage** → **Pages and files**,
+and an organization's owner and admins list its workspaces in Settings →
+**Organization** → **Workspaces** and choose its apps in Settings →
+**Organization** → **Apps**. See
 [Self-hosting: What administrators see](../self-hosting.md#what-administrators-see).
 
 ## Names, limits and defaults
 
 | Name | Limit or default | Notes |
 | --- | --- | --- |
-| Session duration for managed users | 180 days | Set in **Identity**. |
+| Session duration for managed users | 180 days | Set on **Server admin** → **SSO connections**. |
 | Updates feed retention | 1 year | **Data retention** on **Organization**. |
 | Page analytics retention | 1 year | Analytics ranges go no further. |
 | Audit record retention | Kept | Unless you set a period. |
@@ -176,7 +236,7 @@ administrator log**. See
 An agent connected as an organization's admin can read and change these
 settings through the API, as the screens do: `leafen_operations` finds the
 operations and `leafen_call` runs them. An identity provider's SCIM
-requests go under the **Base URL** on **Identity**, such as
+requests go under the **Base URL** of its SSO connection, such as
 `/api/leafen/v1/scim/v2/Users`, and Notion-compatible Admin API calls go to the
 address on **Enterprise controls**. An agent works only within its person's
 role.
@@ -184,9 +244,16 @@ role.
 ## Differences from Notion
 
 - Every enterprise feature is in every Leafen, with no plan.
-- The settings window also holds the server's settings, for the server's
-  administrators, and the enterprise controls and the organization stay among
-  the **Admin** items.
+- The server's own settings are a page of their own, **Server admin**
+  (`/server`), for the server's administrators: sign-in and an account's
+  suspension, restoring and deletion are one per server for every app, so
+  they are managed there once. The settings window keeps a **Server admin**
+  line that leads to it, and the enterprise controls and the organization stay
+  among the **Admin** items.
+- Single sign-on, verified domains, SCIM and company groups are the
+  server's, on **Server admin** → **SSO connections**, one connection for each
+  company; **Identity** keeps their places, which lead there or say what the
+  server's sign-in is, and the organization's own **Linked workspaces**.
 - Nobody outside your organization finds a member's name and photo by email.
 - An organization doesn't take over workspaces its people made outside it.
 - Custom admin roles, a Notion beta, are not in Leafen yet.

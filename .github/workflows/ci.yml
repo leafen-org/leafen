@@ -71,7 +71,8 @@ jobs:
       # The web build runs its checks first — the generated wire contracts,
       # catalogs and schema files, the screen words, the CSS rules, code not
       # packed onto few lines, the release and packaging scripts run without
-      # compiling or signing — then the type check and the bundle the server
+      # compiling or signing, Leafen's own apps' package files built again
+      # from their sources — then the type check and the bundle the server
       # embeds (web/dist).
       - name: Web build with its type and generated-file checks
         run: npm --prefix web run build
@@ -82,12 +83,6 @@ jobs:
       - name: The app manifest's schema and types are up to date
         run: go run ./cmd/leafen-app-schema --check
 
-      # Each built-in app's worker is built again with the Go release its
-      # go.mod names (Go fetches that release) and its shared screen files are
-      # copied again; the committed package files must come out the same.
-      - name: The built-in apps' package files are built from their sources
-        run: node scripts/build-builtin-apps.mjs --check
-
       - name: go vet
         run: go vet ./...
 
@@ -97,32 +92,14 @@ jobs:
       - name: go vet (the desktop app, as Windows builds it)
         run: GOOS=windows CGO_ENABLED=0 go vet ./desktop
 
-      # The phone apps build the same package with their own files, so a
-      # helper only the desktop's files hold, called from a file the phones
-      # build too, stops a phone build. Android is vetted as its Taskfile
-      # builds it, with cgo through the runner's NDK; iOS needs Xcode's SDK,
-      # which this Linux runner doesn't have.
-      - name: go vet (the desktop app, as Android builds it)
-        run: >-
-          GOOS=android GOARCH=arm64 CGO_ENABLED=1
-          CC="$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android21-clang"
-          go vet -tags android,leafen_noapps ./desktop
-
       - name: Build the server
         run: go build -trimpath -buildvcs=false -ldflags='-s -w' -o dist/leafen ./cmd/leafen
 
       - name: Build the server without the app platform (leafen_noapps)
         run: go build -trimpath -buildvcs=false -tags leafen_noapps -ldflags='-s -w' -o dist/leafen-noapps ./cmd/leafen
 
-      # The notices list the Android app's libraries as Gradle resolves
-      # them: the first resolve fills Gradle's cache, which the check then
-      # reads offline. The runner's Android SDK and JDK 21 serve both.
-      - name: Resolve the Android app's libraries
-        working-directory: desktop/build/android
-        run: JAVA_HOME="$JAVA_HOME_21_X64" ./gradlew --no-daemon -q :app:dependencies --configuration releaseRuntimeClasspath > /dev/null
-
       - name: The third-party notices are up to date
-        run: JAVA_HOME="$JAVA_HOME_21_X64" node scripts/generate-third-party-notices.mjs --check
+        run: node scripts/generate-third-party-notices.mjs --check
 
       - name: Smoke tests of the core path, published data, backups, contracts, the SQL guard, imports, permissions and first setup
         env:

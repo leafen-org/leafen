@@ -9,12 +9,10 @@ import (
 	"errors"
 	"net/http"
 	"strings"
-	"time"
 	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"github.com/google/uuid"
 	"github.com/reearth/ygo/crdt"
 )
 
@@ -191,7 +189,7 @@ func (p *pocketBaseYgoPersistence) admitDatabaseToolbarTemplateRow(
 					return err
 				}
 				// The app's template takes each synced block original as a copy of
-				// it, as Notion's app's (seen 2026-11-14).
+				// it.
 				return applyDatabaseToolbarTemplateRowBody(
 					txApp, admittedTemplate, rowID, authorization.Workspace.WorkspaceID, use, rowPageBodySyncedAsCopies,
 				)
@@ -219,7 +217,7 @@ func databaseToolbarTemplateRowIconType(icon string) string {
 			return "image"
 		}
 	}
-	// A built-in icon's "name:color", as Notion's task tracker's ✅ (seen 2026-11-06).
+	// A built-in icon's "name:color", as the task tracker's ✅.
 	if validNativeIconValue(strings.TrimSpace(icon)) {
 		return nativeIconType
 	}
@@ -227,10 +225,10 @@ func databaseToolbarTemplateRowIconType(icon string) string {
 }
 
 // applyDatabaseToolbarTemplateRowPresentation gives a page made from a
-// template, or one it is applied to, the template page's look, as Notion's
-// (seen 2026-11-13: a page made from a template, and an empty page it is
-// applied to, take its cover, font, small text, full width and table of
-// contents): the template's icon, its cover where the page has none, and its
+// template, or one it is applied to, the template page's look (a page made
+// from a template, and an empty page it is applied to, take its cover,
+// font, small text, full width and table of contents): the template's
+// icon, its cover where the page has none, and its
 // style. The icon's and cover's files are the page's too.
 func applyDatabaseToolbarTemplateRowPresentation(
 	app core.App,
@@ -379,30 +377,11 @@ func applyDatabaseToolbarTemplateRowBody(
 	if size > databaseRowPageMaxBodyBytes {
 		return databaseToolbarStateRefused("the template's body is %d bytes, over the %d a row's page keeps", size, databaseRowPageMaxBodyBytes)
 	}
-	if err := duplicateDatabaseTemplateBodyText(app, template.ID, rowID, workspaceID, use.ActorID, use.resolve, synced); err != nil {
-		return err
-	}
-	if made, err := rowPageHasBlocks(app, rowID); err != nil || made {
-		return err
-	}
-	return writeNewRowPageBody(app, rowID, use.ActorID, databaseTemplateEmptyLine(), time.Now().UTC().UnixMilli())
-}
-
-// databaseTemplateEmptyLine is the body an empty template gives a page: one
-// empty line, as Notion's does (seen 2026-11-02: a page made from a template
-// with nothing in it has one empty paragraph), so the page isn't empty and
-// asks for no template again.
-func databaseTemplateEmptyLine() []newRowPageBlock {
-	return []newRowPageBlock{{
-		ID: uuid.NewString(), Position: "p0000000000", Type: graphBlockTypeParagraph, Content: map[string]any{},
-	}}
-}
-
-func rowPageHasBlocks(app core.App, rowID string) (bool, error) {
-	var count int
-	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_blocks}} WHERE [[page_id]]={:rowId}`).
-		Bind(dbx.Params{"rowId": rowID}).Row(&count)
-	return count > 0, err
+	// A template with nothing in it leaves the page with no body: its icon the
+	// empty document's, and it asks for a template again (no blocks under such
+	// a page, made in the app or by the Public API, and the template prompt on
+	// it after a reload).
+	return duplicateDatabaseTemplateBodyText(app, template.ID, rowID, workspaceID, use.ActorID, use.resolve, synced)
 }
 
 func loadDatabaseToolbarTemplateRowResponse(

@@ -7,5 +7,8 @@
   "continueOnlineHint": "„Continuă doar online” păstrează criptate modificările offline blocate ale acestui dispozitiv — acestea rămân pe acest dispozitiv și nu se vor sincroniza până când nu le deblochezi cu fraza de acces corectă.",
   "wrongPassphrase": "Fraza de acces nu este corectă.",
   "unsupportedBrowser": "Blocarea locală nu este disponibilă în acest browser.",
-  "unsupportedBrowserApp": "Blocarea locală nu este disponibilă în această aplicație"
+  "unsupportedBrowserApp": "Blocarea locală nu este disponibilă în această aplicație",
+  "awayHint": "Serverul nu poate fi contactat acum. Doar online: nicio pagină nu se deschide până când nu îl putem contacta.",
+  "onlineOnlyAwayTitle": "Acest tab este doar online",
+  "onlineOnlyAway": "Nu se afișează nimic cât timp serverul e inaccesibil. Deblochează pentru a deschide paginile păstrate pe acest dispozitiv."
 }

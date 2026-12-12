@@ -26,16 +26,16 @@ const sideOf = (data: Record<string | symbol, unknown>): Side => {
  * dragged row would land, a see-through copy of the row going with the
  * pointer (dragReorderLine), and Alt+↑↓ on a handle moves its row by one. A
  * row may carry others along (`carry`: a view's chosen rows when it is one of
- * them), which go with it as they are drawn and land together, as Notion's
- * views' rows do (seen 2026-11-24 in Chrome at 1685, dpr 1: a table's, a
- * list's, a gallery's, a board's and a timeline's): nothing lands on a row
+ * them), which go with it as they are drawn and land together, in every
+ * view (a table's, a list's, a gallery's, a board's and a timeline's):
+ * nothing lands on a row
  * carried, the row right after any of them takes them after itself, and
  * they wear no chosen look while they go (carriedChoice.ts). A
- * `live` list (a menu's list, a page's properties, a table's column heads,
- * as Notion's) instead carries the dragged row itself with the pointer and
+ * `live` list (a menu's list, a page's properties, a table's column heads)
+ * instead carries the dragged row itself with the pointer and
  * slides the rows it passes out of its way (dragReorderLive). A mouse's or a
- * pen's drag is followed by its own pointer events (dragReorderPointer), as
- * Notion's are: the browser's own drop was lost at times in WebKit, the
+ * pen's drag is followed by its own pointer events (dragReorderPointer): the
+ * browser's own drop was lost at times in WebKit, the
  * desktop app's window. A row without a handle (a tab, a column) is dragged
  * by itself, along `axis`, and a `grip` drags its row too. Pragmatic drag
  * and drop owns a finger's drags, the browser's: their lifetime, drop
@@ -45,12 +45,12 @@ const sideOf = (data: Record<string | symbol, unknown>): Side => {
 export function useDragReorder(kind: string, move: (sourceId: string, targetId: string, side: Side, carried: readonly string[]) => void,
   { axis = "vertical", live = false, gaps = false, band = false, next, carry, onDragStart, onMove }: {
     axis?: "vertical" | "horizontal";
-    /** The rows move live under the drag, as Notion's menu lists and table heads. */
+    /** The rows move live under the drag, as a menu's lists and a table's heads do. */
     live?: boolean;
     /** Rows laid out apart in lines (a gallery's cards): a mouse's drag lands
      * beside them too, in a line of them (landingAmongCards); a finger's, over
      * the gap beside a row inside their list, keeps the side of the row the
-     * pointer left by, as Notion's gallery shows it between two cards (seen 2026-11-15). */
+     * pointer left by, between two cards. */
     gaps?: boolean;
     /** A database view's rows (a table's, a list's): a mouse's drag lands
      * beside them too, by the pointer's height alone (landingBesideRows). */
@@ -161,12 +161,12 @@ export function useDragReorder(kind: string, move: (sourceId: string, targetId: 
   // windows its rows while the page scrolls under the drag). The browser
   // doesn't reconsider what is under the pointer after a drop until it moves,
   // so the row there is marked `data-drop-hover` until then, for a list to
-  // show it hovered at once, as Notion's table heads do (seen 2026-11-07).
+  // show it hovered at once, as a table's heads do.
   //
   // The browser's own drop on one of the rows moves the dragged row where the
   // list showed it landing even when no row took it: in WebKit (the desktop
   // app's window) a drop let go on the rows at times reached none of them in
-  // the drag library, and the list went back (seen 2026-11-12 in the desktop
+  // the drag library, and the list went back (in the desktop
   // app). A drag the browser didn't drop — let go away from the rows or given
   // up with Escape — moves nothing.
   useEffect(() => {
@@ -245,7 +245,7 @@ export function useDragReorder(kind: string, move: (sourceId: string, targetId: 
 
   // Where a line list's row dragged by the pointer lands: on the side of the
   // row under it nearer the pointer, whichever part of the row was pressed,
-  // as Notion's (seen 2026-11-17); a gallery's cards and a view's rows also
+  // so a drop lands where the line shows; a gallery's cards and a view's rows also
   // beside them (`gaps`, `band` — dragReorderReach). Never on a row it
   // carries, and a view's row right after one takes them after itself (`next`).
   function lineLanding(source: string, input: { clientX: number; clientY: number }) {
@@ -286,7 +286,7 @@ export function useDragReorder(kind: string, move: (sourceId: string, targetId: 
   // rules change. Only a row whose rule changed is written: setting the
   // attribute to what it was still made the page work out those rows' styles
   // again, some 3ms for a grouped table's 281 column heads on each of the
-  // four renders a new row brings (seen 2026-11-13).
+  // four renders a new row brings.
   useLayoutEffect(() => {
     for (const [id, element] of rows.current) {
       const may = latest.current.enabled.get(id) === true;
@@ -345,7 +345,7 @@ export function useDragReorder(kind: string, move: (sourceId: string, targetId: 
         "data-native-drag-source": draggable ? "" : undefined,
       };
     },
-    /** More of a live row a mouse's press drags it by besides its handle (a page's property's name, as Notion's). */
+    /** More of a live row a mouse's press drags it by besides its handle (a page's property's name). */
     grip: (id: string) => ({ ref: gripRef(id) }),
     /** The row's handle; `neighbours` are the rows before and after it, for
      * Alt+↑↓ (Alt+←→ along a horizontal list). `outside`, the handle is not

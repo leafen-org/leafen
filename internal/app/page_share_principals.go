@@ -17,11 +17,9 @@ type pageSharePrincipals struct {
 	UserID string
 	Emails []string
 	// A share with "<workspace>의 모든 사용자" reaches its owner and its
-	// members, not a restricted member: Notion's restricted member gets
-	// "이 페이지에 대한 사용 권한 없음" on a page whose general access is
-	// "<workspace>의 모든 사용자 — 읽기 허용", which their search doesn't
-	// find either (seen 2026-11-16 in Chrome, a free workspace's restricted
-	// member, in two tabs at two times). It is decided here and in
+	// members, not a restricted member, who gets "이 페이지에 대한 사용 권한 없음"
+	// on a page whose general access is "<workspace>의 모든 사용자 — 읽기 허용",
+	// which their search doesn't find either. It is decided here and in
 	// workspaceShareMemberSQL, which every list of what a share with the
 	// workspace opens reads.
 	WorkspaceMember bool

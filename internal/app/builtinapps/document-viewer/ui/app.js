@@ -6,8 +6,9 @@
 // edited. Others read it with its forms and annotations as they are.
 import { connect } from "./leafen-app-sdk.js";
 import { pdfjsLanguage } from "./l10n/language.js";
-import { nameScreen, shapedWords } from "./screen-words.js";
+import { nameScreen, shapedWords, sharedWords } from "./screen-words.js";
 import { closeByEscape } from "./closing-key.js";
+import { showUnopened } from "./unopened.js";
 
 const base = new URL("./vendor/pdfjs-dist-6.5.438/", import.meta.url).href;
 const state = document.getElementById("state");
@@ -25,10 +26,13 @@ const container = document.getElementById("viewerContainer");
 let say = { failed: "This document couldn’t be opened." };
 // Whether the person edits the PDF shown; until then it is only read, and Escape closes the window.
 let editable = false;
+// The words said of a file that read but couldn't be opened (unopened.js).
+let unopened = {};
 
 try {
   const leafen = await connect();
   say = shapedWords(leafen.context, { functions: { page: ["at", "of"] }, lists: [], keys: {} });
+  unopened = sharedWords(leafen.context, "unopened");
   nameScreen(leafen.context);
   document.documentElement.dataset.theme = leafen.context.theme;
   leafen.onTheme((theme) => { document.documentElement.dataset.theme = theme; });
@@ -40,16 +44,54 @@ try {
     state.textContent = say.kind;
   } else {
     state.textContent = say.loading;
-    const read = await leafen.api("GET", `/files/${encodeURIComponent(file.fileId)}`);
-    if (read.status !== 200 || !(read.body instanceof ArrayBuffer)) throw new Error(`read ${read.status}`);
-    await open(leafen, file, read.body);
+    const answer = await leafen.api("GET", `/files/${encodeURIComponent(file.fileId)}`);
+    if (answer.status !== 200 || !(answer.body instanceof ArrayBuffer)) throw new Error(`read ${answer.status}`);
+    await open(leafen, file, answer.body);
   }
 } catch (error) {
   bar.hidden = true;
   container.hidden = true;
   state.hidden = false;
-  state.textContent = error?.name === "PasswordException" ? say.locked : say.failed;
+  if (error?.name === "PasswordException") state.textContent = say.locked;
+  else showUnopened(state, say.failed, unopened, error?.unreadable ? "pdf" : "");
   state.dataset.error = String(error?.message ?? error);
+}
+
+// Cmd+P (Ctrl+P) prints the document as it shows — its forms and
+// annotations with it, a text box being typed in too — through Leafen, as
+// the frame may open no print dialog: the browser's own print, which the key
+// went to, printed Leafen's page behind the document instead. Editing, a
+// tool in use is put down while the document is taken and up again after,
+// and the focus goes back where it was, so the key after the print window
+// closes lands there.
+function printOnKey(leafen, document_, viewer, eventBus, pdfjs) {
+  let printing = false;
+  addEventListener("keydown", (event) => {
+    if (!(event.metaKey || event.ctrlKey) || event.altKey || event.shiftKey || event.code !== "KeyP" || event.repeat) return;
+    event.preventDefault();
+    if (printing) return;
+    printing = true;
+    const focused = document.activeElement;
+    void (async () => {
+      const using = viewer?.annotationEditorMode ?? pdfjs.AnnotationEditorType.NONE;
+      const useTool = (mode) => new Promise((resolve) => {
+        if (!viewer || viewer.annotationEditorMode === mode) return resolve();
+        eventBus.on("annotationeditormodechanged", resolve, { once: true });
+        viewer.annotationEditorMode = { mode };
+      });
+      try {
+        if (using !== pdfjs.AnnotationEditorType.NONE) await useTool(pdfjs.AnnotationEditorType.NONE);
+        const bytes = viewer ? await document_.saveDocument() : await document_.getData();
+        await useTool(using);
+        if (focused?.isConnected && document.activeElement !== focused) focused.focus({ preventScroll: true });
+        await leafen.printDocument(bytes);
+      } catch {
+        leafen.notice(say.printFailed).catch(() => undefined);
+      } finally {
+        printing = false;
+      }
+    })();
+  }, true);
 }
 
 async function open(leafen, file, data) {
@@ -63,7 +105,11 @@ async function open(leafen, file, data) {
   const document_ = await pdfjs.getDocument({
     data: new Uint8Array(data), isEvalSupported: false, cMapUrl: `${base}cmaps/`, cMapPacked: true,
     wasmUrl: `${base}wasm/`, iccUrl: `${base}iccs/`,
-  }).promise;
+  }).promise.catch((error) => {
+    // Read whole, but not a PDF pdf.js can make out: damaged, or another kind of file.
+    if (error && typeof error === "object" && error.name !== "PasswordException") error.unreadable = true;
+    throw error;
+  });
   // A phone reads, as in the other document apps, by the screen Leafen says
   // it is on (the frame may stand beside the sidebar, narrower than the
   // window; a Leafen that doesn't say has the device's screen tell a phone,
@@ -128,6 +174,7 @@ async function open(leafen, file, data) {
     event.preventDefault();
     void leafen.openLink(link.href);
   }, true);
+  printOnKey(leafen, document_, editing ? viewer : null, eventBus, pdfjs);
   if (!editing) return;
   // From the first, "nothing unsaved": Leafen then keeps the version for a
   // save with nothing changed (2026-11-07).

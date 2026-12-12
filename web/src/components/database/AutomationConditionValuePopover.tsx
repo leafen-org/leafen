@@ -25,26 +25,21 @@ const WIDTH = 266;
 const ALL = "\u0000all";
 
 /**
- * A property condition's value on a desktop, as Notion's (seen 2026-10-25 at
- * 1280px): a 266px window where "+ 새 조건" listed the property, or under the
- * condition's card — "← Stage 다음과 동일함 ⌄ … 완료" (no "←" from the card),
- * a search holding the ticked ones as chips ("하나 이상의 옵션을 선택하세요..."
- * while none is ticked, "모든 옵션" while all are — ConditionPicksField), a
- * line, "☐ 모든 옵션" ("−" while only some are ticked), a line and each
- * option's pill ticked; people the same but picked from their faces, no box
- * (ConditionPersonRow);
+ * A property condition's value on a desktop: a 266px window where "+ 새 조건"
+ * listed the property, or under the condition's card — "← Stage 다음과 동일함 ⌄ …
+ * 완료" (no "←" from the card), a search holding the ticked ones as chips ("하나
+ * 이상의 옵션을 선택하세요..." while none is ticked, "모든 옵션" while all are —
+ * ConditionPicksField), a line, "☐ 모든 옵션" ("−" while only some are ticked),
+ * a line and each option's pill ticked; people the same but picked from
+ * their faces, no box (ConditionPersonRow);
  * a number's or words' value. The same choices as a phone's screen
  * (useTriggerConditionChoices). A status's has no operator and no search:
- * "← 상태 속성 설정 값: 완료" over its groups and their options
- * (AutomationStatusConditionList, seen 2026-11-11); a checkbox's the same
- * head over its two states, a ✓ after each ticked (AutomationCheckboxConditionList,
- * seen 2026-11-18). A relation's
- * pages, chips in the search over the database's pages (RelationConditionPicks,
- * seen 2026-11-17). ↑, ↓ and Enter light and press an option list's or
- * people's rows (useConditionListKeys); people's "모든 옵션" stays on the lit
- * ground, as Notion's (seen 2026-11-18 in two tabs). Its changes are the condition's as they are made: "완료",
- * Escape and a press outside all keep them (`onClose` does as `onDone`, the
- * caller's), "←" leaves a new condition unmade.
+ * "← 상태 속성 설정 값: 완료" over its groups and their options (AutomationStatusConditionList); a checkbox's the
+ * same head over its two states, a ✓ after each ticked (AutomationCheckboxConditionList). A relation's
+ * pages, chips in the search over the database's pages (RelationConditionPicks). ↑, ↓ and Enter light and
+ * press an option list's or people's rows (useConditionListKeys); people's "모든 옵션" stays on the lit ground.
+ * Its changes are the condition's as they are made: "완료", Escape and a press outside all keep them
+ * (`onClose` does as `onDone`, the caller's), "←" leaves a new condition unmade.
  */
 export function AutomationConditionValuePopover({ property, condition, trigger, onBack, onChange, onDone, onClose }: {
   property: DbProperty;
@@ -71,7 +66,7 @@ export function AutomationConditionValuePopover({ property, condition, trigger, 
   const layer = useOverlayLayer(true, { kind: "picker", ref, onEscape: onClose, onOutsidePress: onClose, inside: () => [trigger],
     returnFocusRef: { current: trigger } });
   // Under what opened it, kept on the screen: right under "+ 새 조건"'s row, at the foot of the 8px under a card
-  // (7.6 below it, a status's card and words' alike), as Notion's (seen 2026-11-11).
+  // (7.6 below it, a status's card and words' alike).
   const gap = onBack ? 0 : 7.6;
   const place = useMemo((): CSSProperties => {
     const rect = trigger?.getBoundingClientRect();
@@ -79,13 +74,12 @@ export function AutomationConditionValuePopover({ property, condition, trigger, 
     const left = Math.max(POPOVER_MARGIN, Math.min(rect.left, window.innerWidth - WIDTH - POPOVER_MARGIN));
     return { top: rect.bottom + gap, left, width: WIDTH, maxHeight: Math.max(160, window.innerHeight - rect.bottom - 16) };
   }, [trigger, gap]);
-  // What takes the keys as the window opens, one rule wherever it opened (judged after the press only, a letter typed then, no
-  // script in the page before it, Notion in Chrome 1440): a field asking for words at once — an option list's or a relation's
-  // search, a number's value — takes them from "+ 새 조건" and from the card alike; people's search only from their card
-  // (from "+ 새 조건" people start under "모든 옵션" and a letter lands nowhere). Words' value never takes them (2026-11-17 in
-  // three tabs). With no such field, from "+ 새 조건" the window holds the keys (a status's, a checkbox's, people's, words'),
-  // and from a card the head's first button does: the operator (words', "편집됨" with no list), else "완료" (a status's, a
-  // checkbox's). Seen 2026-11-15, 2026-11-17 and 2026-11-18 in two tabs; ↑↓ still walk a status's rows from "완료".
+  // What takes the keys as the window opens, one rule wherever it opened: a field asking for words at once — an option list's
+  // or a relation's search, a number's value — takes them from "+ 새 조건" and from the card alike; people's search only from
+  // their card (from "+ 새 조건" people start under "모든 옵션" and a letter lands nowhere). Words' value never takes them. With no
+  // such field, from "+ 새 조건" the window holds the keys (a status's, a checkbox's, people's, words'), and from a card the
+  // head's first button does: the operator (words', "편집됨" with no list), else "완료" (a status's, a checkbox's); ↑↓
+  // still walk a status's rows from "완료".
   // An operator turning a field up later gives it the keys, words' value aside.
   const fromMenu = Boolean(onBack);
   const opened = useRef(false);
@@ -102,7 +96,7 @@ export function AutomationConditionValuePopover({ property, condition, trigger, 
   const listed = choices.personList ? shown.filter((item) => all || !(chosen ?? []).includes(item.id)) : shown;
   const keys = useConditionListKeys({ keys: choices.personList ? listed.map((item) => item.id) : [ALL, ...listed.map((item) => item.id)],
     round: choices.personList, reset: query,
-    // A person picked empties the search, as Notion's Enter does (seen 2026-11-18).
+    // A person picked empties the search.
     onPress: (key) => {
       if (key === ALL) choices.toggleAll();
       else if (choices.personList) { choices.pick(key); setQuery(""); } else choices.toggle(key);
@@ -192,8 +186,9 @@ export function AutomationConditionValuePopover({ property, condition, trigger, 
         </div>
       ) : null}
       {operators ? (
+        // 180 wide, 4px under the operator, its end at the operator's end.
         <AutomationChoicePopover label={t("databaseView:automationTriggerOperatorFor", { name: property.name })} trigger={operatorRef.current}
-          width={180} onClose={() => setOperators(false)}
+          width={180} align="end" onClose={() => setOperators(false)}
           choices={triggerOperatorChoices(property).map((key) => ({ key, text: triggerOperatorLabel(t, property, key) }))}
           onPick={(key) => choices.pickOperator(key as TriggerOperatorChoice)} />
       ) : null}

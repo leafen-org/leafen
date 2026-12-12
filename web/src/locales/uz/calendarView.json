@@ -11,15 +11,6 @@
     "nextWeek": "Keyingi hafta",
     "nextMonth": "Keyingi oy"
   },
-  "weekdays": {
-    "sun": "Yak",
-    "mon": "Dush",
-    "tue": "Sesh",
-    "wed": "Chor",
-    "thu": "Pay",
-    "fri": "Jum",
-    "sat": "Shan"
-  },
   "gridAriaLabel": "{{title}} kalendari",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} ta element",

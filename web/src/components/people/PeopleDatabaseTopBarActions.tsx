@@ -22,17 +22,15 @@ import type { Session, Workspace } from "@/types";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 /**
- * People's bar is its database page's, as Notion's People page is a
- * database page (seen 2026-11-16, a free workspace's owner at 1440, in two
- * tabs at two times): when it was last edited, "공유" with the page's share
+ * People's bar is its database page's: when it was last edited, "공유" with the page's share
  * window — whose general access holds the workspace's owners and everyone in
  * it, both fixed (populatePublicMutationWorkspaceAccess) — its link, ☆ and
  * "⋯" at 1342, 1372 and 1402, as a person's page's bar
  * (PersonProfileTopBarActions). Its link is the page's own address, which
  * opens People; its "⋯" is People's page menu (PeopleDatabaseMenu). A
  * restricted member, who doesn't open People's page itself, has none of
- * them (PeopleView). In its peek beside a page the bar has no edit time, as
- * Notion's (PeoplePeek).
+ * them (PeopleView). In its peek beside a page the bar has no edit time
+ * (PeoplePeek).
  */
 export function PeopleDatabaseTopBarActions({ session, workspace, database, title, editedTime = true }: {
   session: Session; workspace: Workspace; database: PeopleDatabase; title: string; editedTime?: boolean;

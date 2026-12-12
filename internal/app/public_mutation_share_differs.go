@@ -11,18 +11,16 @@ import (
 // A linked page that gives someone a role of its own over the one a page
 // above gives that same person says at the top of its share window that its
 // sharing differs from its parent's, the parent named as a link that opens
-// it in the tab, as Notion's says (seen 2026-11-06 raising an inherited
-// person on a child page; 2026-12-03 in Chrome, two tabs at different times:
-// under the invite field, above the people, with no mark and no menu, unlike
-// an unlinked page's band; a database item's page's names its database,
-// opening it whole at a view as its path's name does
-// (databaseRowSharePlace); setting the person back to what the page above gives, or
-// removing them, takes it away). A person shared the page alone, whom no
+// it in the tab — under the invite field, above the people, with no mark
+// and no menu, unlike an unlinked page's band; a database item's page's
+// names its database, opening it whole at a view as its path's name does
+// (databaseRowSharePlace); setting the person back to what the page above
+// gives, or removing them, takes it away. A person shared the page alone, whom no
 // page above shares — nor one reached above only by everyone in the
 // workspace — gets none, as there. The one who moved a page where it gives
 // them less keeps its full access as a share of its own
 // (page_mover_full_access.go), so the page they moved it under, sharing them
-// to edit, says it differs too, as Notion's did the same day. A share of a
+// to edit, says it differs too. A share of a
 // person's account and one of an address that is theirs name the same person
 // (sameShareholderSQL), so the account share a move keeps against an address
 // share above says so too, and the person is listed once.
@@ -46,27 +44,25 @@ func sameShareholderSQL(first, second string) string {
 
 // A share of a linked page's own that gives someone no more than a page above
 // gives the same one is listed under that page, with no row of its own and no
-// line saying the page differs, as Notion's share window lists it (seen
-// 2026-12-03 in Chrome: a sub-page sharing someone to edit, moved under a
-// page sharing them to edit or in full, lists them only under the new page
-// above; under one sharing them to view, keeps their row and says it
-// differs). The share stays: lowering them on the page above brings its row
-// and the line back, as Notion's did, so a move or a share above takes no one
+// line saying the page differs (a sub-page sharing someone to edit, moved
+// under a page sharing them to edit or in full, lists them only under the
+// new page above; under one sharing them to view, keeps their row and says
+// it differs). The share stays: lowering them on the page above brings its
+// row and the line back, so a move or a share above takes no one
 // any access (ownShareCoveredSQL). Lowering or removing them from the group
 // unlinks the page as for anyone there (unlinkPageShareInheritance). The
 // full-access holder's row and a database rule's share are listed as before.
 
 // ownShareCoveredSQL is true when the page's own share bound as own gives no
-// more than a page above, of those bound as the JSON list {:pages}, gives the
-// same one — the full-access holder bound as {:ownerId} and a database rule's
+// more than a share above it (sharesAboveSQL: the pages bound as the JSON
+// list {:pages}, and a database item's database) gives the same one — the full-access holder bound as {:ownerId} and a database rule's
 // share aside. The same share, not only the same person: a person's account
 // shared here under their address above keeps its row, as taking the address
 // away from the group above would leave the account's share opening the page.
 func ownShareCoveredSQL(own string) string {
 	return `(` + own + `.[[rule_id]]='' AND NOT (` + own + `.[[principal_type]]='user' AND ` + own + `.[[principal_id]]={:ownerId})
-		AND EXISTS (SELECT 1 FROM {{leafen_page_permissions}} [[covering]]
+		AND EXISTS (SELECT 1 FROM ` + sharesAboveSQL() + ` [[covering]]
 			WHERE +[[covering]].[[workspace_id]]=` + own + `.[[workspace_id]]
-				AND [[covering]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
 				AND [[covering]].[[principal_type]]=` + own + `.[[principal_type]] AND [[covering]].[[principal_id]]=` + own + `.[[principal_id]]
 				AND ` + pageShareRankSQL("[[covering]]") + ` >= ` + pageShareRankSQL(own) + `))`
 }
@@ -90,10 +86,11 @@ func publicMutationSharesAbove(app core.App, workspaceID, pageID string) (string
 }
 
 // populatePublicMutationShareDiffers says the page's sharing differs from its
-// parent's when a share of its own names one a page above shares too, giving
-// them more than any page above does.
+// parent's when a share of its own names one a share above shares too (a
+// database item's database's among them), giving them more than any share
+// above does.
 func populatePublicMutationShareDiffers(
-	ctx context.Context, app core.App, state *publicMutationState, ancestors []string,
+	ctx context.Context, app core.App, state *publicMutationState, ancestors []string, database databaseAbove,
 ) error {
 	encoded, err := json.Marshal(ancestors)
 	if err != nil {
@@ -106,18 +103,17 @@ func populatePublicMutationShareDiffers(
 	if err := app.DB().NewQuery(`
 		SELECT EXISTS (
 			SELECT 1 FROM {{leafen_page_permissions}} [[own]]
-			JOIN {{leafen_page_permissions}} [[above]]
+			JOIN ` + sharesAboveSQL() + ` [[above]]
 				ON +[[above]].[[workspace_id]]=[[own]].[[workspace_id]]
-				AND [[above]].[[page_id]] IN (SELECT [[value]] FROM json_each({:pages}))
 				AND ` + sameShareholderSQL("[[own]]", "[[above]]") + `
 			WHERE +[[own]].[[workspace_id]]={:workspaceId} AND [[own]].[[page_id]]={:pageId}
 				AND [[own]].[[principal_type]]!='workspace'
 				AND NOT ([[own]].[[principal_type]]='user' AND [[own]].[[principal_id]]={:ownerId})
 				AND NOT ` + ownShareCoveredSQL("[[own]]") + `
 		)
-	`).WithContext(ctx).Bind(dbx.Params{
+	`).WithContext(ctx).Bind(database.bind(dbx.Params{
 		"workspaceId": state.WorkspaceID, "pageId": state.PageID, "ownerId": state.AccessOwner.PrincipalID, "pages": string(encoded),
-	}).Row(&differs); err != nil || !differs {
+	})).Row(&differs); err != nil || !differs {
 		return err
 	}
 	parentID, parentTitle, parentDatabase, err := publicMutationPageParent(ctx, app, state.WorkspaceID, state.PageID)
@@ -135,7 +131,11 @@ func populatePublicMutationShareDiffers(
 func populatePublicMutationRowShareDiffers(
 	ctx context.Context, app core.App, rowPage *core.Record, state *publicMutationState, ancestors []string, database string,
 ) error {
-	if err := populatePublicMutationShareDiffers(ctx, app, state, ancestors); err != nil || state.ShareDiffers == nil {
+	above, err := loadDatabaseAbove(app, rowPage)
+	if err != nil {
+		return err
+	}
+	if err := populatePublicMutationShareDiffers(ctx, app, state, ancestors, above); err != nil || state.ShareDiffers == nil {
 		return err
 	}
 	if wiki, err := databaseRowInWiki(app, rowPage); err != nil || wiki {

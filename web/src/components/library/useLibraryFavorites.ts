@@ -14,8 +14,7 @@ export type LibraryFavorites = {
 };
 
 /**
- * The favorites as the library's "즐겨찾기" lists them, as Notion's (seen
- * 2026-12-08 in Chrome): the favorite pages and the databases a page's body
+ * The favorites as the library's "즐겨찾기" lists them: the favorite pages and the databases a page's body
  * holds kept among favorites, each listed by its own ID under the page
  * holding it (libraryRowPage), in the reader's order — the sidebar's
  * (favoriteOrder), so a move here moves it there too. An archived database

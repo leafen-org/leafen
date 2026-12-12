@@ -1,0 +1,37 @@
+/* A wider touch screen's 기본 설정 opens with the password and the passkeys
+   under the theme's head: rows of the theme's group like the theme's own, each
+   the group's room from the one before with its line through the middle
+   (SettingsTouchWindow, WorkspaceSettingsSecurity's rows). Their block
+   (AccountPhoneSignInRows) adds no head and no box of its own.
+   These classes join the account's others (accountSettingsStyles.ts). */
+:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) {
+  display: contents;
+}
+
+:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) > .sectionTitle {
+  display: none;
+}
+
+:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) .securityPanel {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) .securityPanel + .securityPanel,
+:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) + .securityRow {
+  position: relative;
+  margin-top: var(--settings-row-gap, 24px);
+}
+
+:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) .securityPanel + .securityPanel::after,
+:global([data-settings-touch] [data-account-preferences] [data-account-sign-in]) + .securityRow::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--settings-row-gap, 24px) / -2 - 0.5px);
+  height: 1px;
+  background: var(--settings-row-line, transparent);
+  pointer-events: none;
+}

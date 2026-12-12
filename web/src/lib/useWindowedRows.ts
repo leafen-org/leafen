@@ -19,11 +19,20 @@ function linesInView(list: HTMLElement | null, count: number) {
   return lines;
 }
 
+/** Marks a page whose scrolling is held still for a while — under a panel
+ * that hangs beside it, its `overflow-y` hidden — and still scrolls what it
+ * holds. */
+export const SCROLL_HELD_ATTRIBUTE = "data-scroll-held";
+
 /** The element that scrolls `element` up and down, or null for the window.
- * A box that scrolls only sideways (a wide table's) does not count. */
+ * A box that scrolls only sideways (a wide table's) does not count; a page
+ * held still does, so a list, gallery or table drawn while it is held — a
+ * view's layout changed under its settings or in the new view's panel —
+ * follows it once it scrolls again, every row drawn. */
 function scrollingAncestor(element: HTMLElement): HTMLElement | null {
   for (let node = element.parentElement; node; node = node.parentElement) {
-    if (/(auto|scroll)/u.test(window.getComputedStyle(node).overflowY) && node.scrollHeight > node.clientHeight + 1) return node;
+    if ((/(auto|scroll)/u.test(window.getComputedStyle(node).overflowY) || node.hasAttribute(SCROLL_HELD_ATTRIBUTE))
+      && node.scrollHeight > node.clientHeight + 1) return node;
   }
   return null;
 }

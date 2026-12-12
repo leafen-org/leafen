@@ -8,14 +8,10 @@
   align-items: flex-start;
 }
 /* A touch screen's board starts 20 under its views bar, where a table's head
-   stays as on a computer (Notion's padding-top 20 there, seen 2026-11-15 at
-   411 on the A90; 2026-11-12 at 402pt read 22, two higher on both phones
-   since; 2026-11-16 in iPad Safari at 834 and 1210, inline and on its own
-   page: its columns' heads 20 under the bar, an empty inline board 179). */
+   stays as on a computer. */
 :global([data-touch="true"]) .board { padding-top: 20px; }
 /* Cards 180, 260 or 320 wide in their column's 8px sides, by the view's card
-   size, with "열 배경색" on or off — off only drops the wash (Notion's, seen
-   2026-11-04 on, 2026-11-06 off: 276px columns, 288 apart, 10px corners). */
+   size, with "열 배경색" on or off — off only drops the wash. */
 .board[data-size="small"] .boardCol {
   flex-basis: 196px;
   width: 196px;
@@ -24,9 +20,8 @@
   flex-basis: 336px;
   width: 336px;
 }
-/* A column is as tall as its head, cards and "+ 새 페이지" with 8px under
-   them, an empty one 99px (Notion's, seen 2026-11-08 at 1303px: 48px of head
-   and 51 of column, 3 over "+ 새 페이지" and 8 under). */
+/* A column is as tall as its head, cards and "+ 새 페이지" with 8px under them,
+   an empty one 99px. */
 .boardCol {
   position: relative;
   flex: 0 0 276px;
@@ -36,7 +31,7 @@
   transition: background 120ms ease;
 }
 /* A card dragged over a column leaves its ground as it is: only the line
-   where it would land shows (Notion's, seen 2026-11-15). */
+   where it would land shows. */
 .boardCol[data-column-drag-over="true"]::before {
   content: "";
   position: absolute;
@@ -48,9 +43,9 @@
   background: var(--accent-blue);
   pointer-events: none;
 }
-/* A column's head, as Notion's (seen 2026-10-24 at 1280px): 40px, its chip
-   in a 3px button 11px into the column, 3px before the count; a plain name
-   4px in and out, the count right after; the count 6px in, 14px. */
+/* A column's head: 40px, its chip in a 3px button 11px into the column, 3px
+   before the count; a plain name 4px in and out, the count right after; the
+   count 6px in, 14px. */
 .boardColHead {
   position: relative;
   display: flex;
@@ -59,10 +54,9 @@
   padding: 0;
 }
 /* Staying 8px under the page's top as the cards go under it, it is its
-   column's top, its wash and corners on the ground the board stands on —
-   the page, or a coloured block's (--table-surface) — with that ground above
-   it (useStickyViewHeads; Notion's, seen 2026-11-12, and 2026-11-16 in a
-   blue toggle: the strip over the heads the toggle's rgb(35,56,80) dark). */
+   column's top, its wash and corners on the ground the board stands on — the
+   page, or a coloured block's (--table-surface) — with that ground above it
+   (useStickyViewHeads). */
 .board:global([data-sticky-heads]) .boardColHead[data-sticky-head] {
   margin-inline: -8px;
   padding-inline: 8px;
@@ -87,10 +81,9 @@
   opacity: 0.48;
   cursor: grabbing;
 }
-/* Its count 6px after its 3px padding, 9 after the pill (Notion's, seen
-   2026-11-15 at 1440: every column of a new task tracker's "상태별"); its
-   6px corners take the keys' ring, as Notion's chip after its name window
-   was left with Escape (seen 2026-11-28). */
+/* Its count 6px after its 3px padding, 9 after the pill; its 6px corners
+   take the keys' ring, as the chip's after its name window was left with
+   Escape. */
 .boardGroupBtn {
   display: flex;
   align-items: center;
@@ -103,7 +96,7 @@
   filter: var(--board-group-chip-filter, none);
 }
 /* The button takes the state its chip reads: a pointer state over ".chip"
-   restyled every chip in every table at each pointer move (2026-11-12). */
+   restyled every chip in every table at each pointer move. */
 .boardGroupBtn:hover,
 .boardGroupBtn:focus-visible,
 .boardGroupBtn[aria-expanded="true"] {
@@ -116,9 +109,9 @@
 .boardGroupBtn:focus-visible {
   box-shadow: var(--keyboard-focus-ring);
 }
-/* A group's name stays on one line and ends in "…" where the head runs
-   out of room before its "⋯ +", as Notion's (seen 2026-11-12 at 1440px:
-   a related page's long title, a person's name, "관계 없음"). */
+/* A group's name stays on one line and ends in "…" where the head runs out
+   of room before its "⋯ +" (a related page's long title, a person's name,
+   "관계 없음"). */
 .boardNoGroup,
 .boardColName {
   min-width: 0;
@@ -126,8 +119,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* No value's name 70px short of the head's width, whatever the card size
-   (Notion's: 190px at medium, 110px at small, seen 2026-11-12). */
+/* No value's name 70px short of the head's width, whatever the card
+   size. */
 .boardNoGroup {
   max-width: calc(100% - 70px);
   padding: 0 4px;
@@ -135,11 +128,11 @@
   font-weight: 500;
   color: var(--text-default);
 }
-/* The name on a 20px line, the button 26px tall, as Notion's. */
+/* The name on a 20px line, the button 26px tall. */
 .boardColName {
   line-height: 20px;
 }
-/* A group of what cards hold — a title's text, a related page — is plain 14px text (Notion's, seen 2026-10-11). */
+/* A group of what cards hold — a title's text, a related page — is plain 14px text. */
 .boardValueGroup {
   display: inline-flex;
   align-items: center;
@@ -175,7 +168,7 @@
 .boardColHead + .boardCards {
   padding-top: 3px;
 }
-/* A column's and a sub-group's "⋯ +": 24px, 6px round (Notion's, seen 2026-11-15). */
+/* A column's and a sub-group's "⋯ +": 24px, 6px round. */
 .boardGroupMore {
   display: inline-flex;
   align-items: center;
@@ -201,7 +194,7 @@
 }
 /* A touch screen has nothing to point with: a column's and a sub-group's
    "⋯ +" stay shown, "⋯" opening its "작업" (a sheet on a phone) and "+" its
-   new page (Notion's phone, seen 2026-11-12 at 402pt). */
+   new page. */
 :global([data-touch="true"]) .boardGroupMore {
   opacity: 1;
   pointer-events: auto;
@@ -262,8 +255,7 @@
   border-radius: 999px;
   box-shadow: inset 0 0 0 1px rgba(15, 15, 15, 0.08);
 }
-/* Its rows, "삭제" too in the menu's words even under the pointer, as Notion's
-   option menu (seen 2026-11-24). */
+/* Its rows, "삭제" too in the menu's words even under the pointer. */
 .boardGroupItem {
   display: flex;
   align-items: center;
@@ -279,10 +271,9 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* After the columns: "+ 신규 그룹", then "고정된 그룹" — a 28px label in the
-   tertiary text color, its pinned groups 24px in, 32px each: the group's chip
-   and count, its filled pin in the secondary icon color — as Notion's (seen
-   2026-10-11). */
+/* After the columns: "+ 신규 그룹", then "고정된 그룹" — a 28px label in the tertiary
+   text color, its pinned groups 24px in, 32px each: the group's chip and
+   count, its filled pin in the secondary icon color. */
 .boardSide {
   display: flex;
   flex: 0 0 auto;
@@ -300,8 +291,7 @@
   font-size: 14px;
 }
 /* First after the columns, the label's words are on the columns' heads' line
-   and the groups' 38px under them (Notion's, seen 2026-11-11 on a desktop
-   and a phone). */
+   and the groups' 38px under them. */
 .boardPinnedTitle:first-child {
   margin-top: 6px;
 }
@@ -365,9 +355,8 @@
   outline: none;
 }
 /* A view with nothing to show: its two outlined actions centered in 144px,
-   at medium weight, words and marks in Notion's gray accent, the same in
-   both themes (its graTexAccPri, seen 2026-11-12 in a table, list and board,
-   rgb(142, 139, 134) in dark as in light). */
+   at medium weight, words and marks in the gray accent, the same in both
+   themes. */
 .boardNothingShown {
   /* Over a database page's table, which reaches the window's bottom over it
      (useOwnPageViewFill), so its buttons take presses. */
@@ -377,8 +366,7 @@
   justify-content: center;
   gap: 12px;
   /* 144px tall and the view's width, in a board's row or a list's column
-     alike (Notion's, seen 2026-11-06), and across a gallery's whole grid
-     (seen 2026-11-18). */
+     alike, and across a gallery's whole grid. */
   flex: none;
   grid-column: 1 / -1;
   width: 100%;
@@ -387,8 +375,8 @@
 .boardNothingAction {
   display: inline-flex;
   align-items: center;
-  /* Its mark 6px before its words, in the faint outline of Notion's
-     outlined buttons (seen 2026-11-07: rgba(255, 255, 235, 0.1) in dark). */
+  /* Its mark 6px before its words, in the faint outline of the outlined
+     buttons. */
   gap: 6px;
   height: 28px;
   padding: 0 8px;
@@ -403,8 +391,8 @@
   background: var(--bg-hover);
 }
 /* "결과 없음" and its 20px ⓘ right after the words, in the faint text of
-   what can't be done, as Notion's (seen 2026-11-18 in dark: 14px words on a
-   20px line and the mark alike in rgb(95, 94, 89), the two 76px across). */
+   what can't be done (in dark: 14px words on a 20px line and the mark alike
+   in rgb(95, 94, 89), the two 76px across). */
 .boardNothingNote {
   display: inline-flex;
   align-items: center;
@@ -412,16 +400,13 @@
   font-size: 14px;
   line-height: 20px;
 }
-/* A board's "nothing to show" box starts at its top (Notion's, seen 2026-11-06). */
+/* A board's "nothing to show" box starts at its top. */
 .board.board:has(> [data-view-no-results]) {
   padding-top: 0;
 }
-/* A gallery's box starts where its grid does and reaches 16px past its end,
-   as Notion's for one who may only read (seen 2026-11-18 as a guest, dpr 1:
-   a full-page database's grid 962/546/560 and box 978/562/576 at 1440, 1024
-   and 768; an inline one's 692/545 and 708/561 at 1440 and 768) — Notion's
-   box is its view's frame less its sticky inset, 8px wider than the grid's
-   inset on each side. */
+/* A gallery's box starts where its grid does and reaches 16px past its end
+   for one who may only read: the view's frame less its sticky inset, 8px
+   wider than the grid's inset on each side. */
 :global([data-gallery-grid]) > .boardNothingShown {
   width: calc(100% + 16px);
 }

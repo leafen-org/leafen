@@ -11,14 +11,12 @@ type ChangeAuthor = NonNullable<ReturnType<PageHistoryMarks["author"]>>;
 
 /**
  * Over a change the pointer is on in a version preview, who made it and
- * when, as Notion's preview (measured 2026-11-07): 4px over the block's
+ * when: 4px over the block's
  * first changed words at their start, else 5px over the changed row; over a
- * block a restore brought back, 4px over its tint at its start (measured
- * 2026-11-16, where it covers the line above, as Notion's); over a changed
+ * block a restore brought back, 4px over its tint at its start; over a changed
  * value 4px over its box at its start, a database page's, one in a wiki's
  * bar and one in the list its "⋯" opens alike — that one drawn over the
- * list, which stands over the preview (measured 2026-11-30 in two tabs at
- * different times); nothing elsewhere. The article's mouse events give it
+ * list, which stands over the preview; nothing elsewhere. The article's mouse events give it
  * (`onMouseOver`, `onMouseLeave`), the list's reaching it through the page.
  */
 export function usePageHistoryChangeAuthor(articleRef: RefObject<HTMLElement | null>, marks?: PageHistoryMarks) {

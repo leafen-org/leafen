@@ -9,12 +9,7 @@ export { dashboardFilterProperties, dashboardFilterSources, DashboardFilterSourc
 /**
  * A dashboard's own filters, set from "필터" in its toolbar, narrow every
  * widget showing the source of the property each filters, the widgets' own
- * filters kept apart, as Notion's (seen 2026-11-05: a pill under the toolbar,
- * "초기화 · 모두에게 저장" while it is the viewer's own, the table widget then
- * "필터 편집하기 · + 새 페이지" and the chart empty; 2026-11-17: its filters
- * name the properties of each widget source, dashboardFilterSources.ts; one
- * over several sources' properties narrows each one's widgets by its own,
- * dashboardMultiSourceFilter.ts).
+ * filters kept apart.
  * Answers the rows of the given source (the dashboard's own unless named)
  * the dashboard keeps, or null while none of its filters is on that source.
  */

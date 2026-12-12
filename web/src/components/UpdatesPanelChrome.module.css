@@ -1,4 +1,4 @@
-/* Over the page only, as Notion's (seen 2026-10-07): the sidebar beside the
+/* Over the page only: the sidebar beside the
    inbox stays in reach. */
 .backdrop {
   position: fixed;
@@ -28,7 +28,7 @@
   animation: updatesPanelIn 160ms cubic-bezier(0.16, 0.82, 0.32, 1);
 }
 
-/* Dark, Notion's own shadow (seen 2026-10-27); its edge is the handle's line. */
+/* Dark, its own shadow; its edge is the handle's line. */
 :global([data-theme="dark"]) .panel:not([data-placement="sidebar-inline"], [data-docked="true"]) {
   box-shadow:
     0 14px 28px -6px rgb(25 25 25 / 20%),
@@ -36,7 +36,7 @@
 }
 
 /* Pinned, the page has moved over for it: no shadow, the handle's line
-   alone between them (Notion's, seen 2026-11-13). */
+   alone between them. */
 .panel[data-docked="true"] {
   z-index: var(--layer-docked-panel);
   box-shadow: none;
@@ -60,8 +60,8 @@
 }
 
 /* A phone's inbox fills the screen, rising over everything, on the sidebar's
-   warm ground rgb(249, 248, 247), in the Notion Android app's frame
-   (updates/InboxPhoneFrame.tsx; measured 2026-11-21 on the A90 at 411, light):
+   warm ground rgb(249, 248, 247), in a phone app's frame
+   (updates/InboxPhoneFrame.tsx; at 411, light):
    under its top bar, 18 lower, a 48 head line — the first group's name 15px
    in the secondary grey 21 in, none while the list is empty; the filter's
    bare lines 44 wide and "⋯" 48 wide, 14 from the edge, in the text's ink;
@@ -242,7 +242,7 @@
   min-height: 0;
   padding: 0;
   border-radius: 6px;
-  /* Notion's icoSec, light and dark (seen 2026-10-27). */
+  /* The secondary icon colour, light and dark. */
   color: var(--icon-secondary);
 }
 
@@ -274,7 +274,7 @@
 }
 
 /* On a phone the filter and more menus are a short list at the screen's
-   bottom, their rows 45px and 16px as a sheet's (Notion's, 2026-10-27). */
+   bottom, their rows 45px and 16px as a sheet's. */
 .phoneMenu .menuItem {
   min-height: 45px;
   padding: 0 16px;
@@ -301,7 +301,7 @@
 
 /* Beside the page, a heading is 6px, a menu group's head, 8px; the line between
    the filter's "상태" and "유형" 8px under the last state and 5px over the
-   next heading (Notion's, seen 2026-11-13: 371.8 tall, the first type at 194.8). */
+   next heading. */
 .menu > .menuHeading {
   padding: 6px 8px 8px;
   line-height: var(--menu-label-line-height);
@@ -323,7 +323,7 @@
   text-align: start;
 }
 
-/* Menu row icons are icoPri, as Notion's filter menu (seen 2026-10-27). */
+/* Menu row icons are icoPri. */
 .menuItem > svg {
   flex: 0 0 auto;
   color: var(--icon-primary);
@@ -404,8 +404,8 @@
 }
 
 /* Its line, the inbox's last pixel, lying over the page or pinned beside it;
-   2px and darker under the pointer — Notion's --ca-borSecTra, then
-   --ca-borPriTra, a divider block's tone (seen 2026-11-13, both themes). */
+   2px and darker under the pointer — the faint secondary border, then
+   the primary one, a divider block's tone. */
 .resizeHandle::before {
   content: "";
   position: absolute;

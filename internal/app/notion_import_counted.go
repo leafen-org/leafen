@@ -30,7 +30,12 @@ import (
 //     were (notionImportKeptTemplatesSQL), not one Notion no longer gives;
 //   - a block is one of a page's, not a page's, database's or block's icon or
 //     cover nor a file in a files property, which go with what holds them,
-//     nor the line Leafen takes a callout's words out into;
+//     nor the line Leafen takes a callout's words out into, nor a sub-page or
+//     a database in a body, which counts as that page or database — the
+//     scan counts a body's blocks so too (notionImportBlockCounted), so the
+//     blocks it read and those the run moved are counted alike (2026-12-11:
+//     a page with four blocks and a database was read as 5 blocks and
+//     reported as 4 moved, with no reason said);
 //   - what the body of a template a run again left as it was holds — its
 //     blocks, and any page, database or row in it — counts as read and left
 //     as it was, as the run that last read it counted it, unless a person
@@ -86,6 +91,13 @@ func notionImportCountedKind(kind, sourceID, parentKind, text string) string {
 		return ""
 	}
 	return notionImportCountedBlock
+}
+
+// notionImportBlockCounted is whether a block Notion lists in a body counts
+// among the blocks: a sub-page or a database counts as a page or a database,
+// as the run stages it.
+func notionImportBlockCounted(notionType string) bool {
+	return notionType != "child_page" && notionType != "child_database"
 }
 
 // notionImportCountedKindSQL is notionImportCountedKind of a row of

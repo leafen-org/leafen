@@ -47,12 +47,11 @@ type databaseAutomationSnapshotValue struct {
 }
 
 // prepareDatabaseAutomationEvents is what a change's rows set off. A
-// database automation's own write sets off none — "Database automations
-// can't be triggered by other automations", Notion's help says, and a page
-// an automation added to another database ran none of that database's (seen
-// 2026-11-14) — while a person's, a button's or a form's does. So does a
-// CSV merge, unless it adds more rows than Notion's sets off automations
-// for (contentGraphMutationHooks.SetsOffNoAutomations).
+// database automation's own write sets off none — no automation sets off
+// another, and a page an automation adds to another database runs none of
+// that database's — while a person's, a button's or a form's does. So does a
+// CSV merge, unless it adds more rows than automations are set off for
+// (contentGraphMutationHooks.SetsOffNoAutomations).
 func prepareDatabaseAutomationEvents(
 	app core.App,
 	authorization pageAuthorization,
@@ -241,7 +240,7 @@ func insertDatabaseAutomationEvents(
 	}{
 		{facts.JobID, requestID, now.Add(durableJobReadyDelay)},
 		// A page added runs a moment later, with what was typed in it
-		// meanwhile, as Notion's does (databaseAutomationPageAddedDelay).
+		// meanwhile (databaseAutomationPageAddedDelay).
 		{facts.AddedJobID, requestID + ":page-added", now.Add(databaseAutomationPageAddedDelay)},
 	} {
 		if counts[job.id] == 0 {

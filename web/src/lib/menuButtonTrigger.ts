@@ -3,9 +3,9 @@ import { useButton, useMenuTrigger } from "react-aria";
 import { useMenuTriggerState, type MenuTriggerProps } from "react-stately";
 
 /**
- * A menu button, as Notion's (seen 2026-11-07 in the share window: general
- * access, a role, agent access; 2026-11-12 in settings: a member's role, a
- * teamspace member's role, a teamspace's security): a click opens the menu
+ * A menu button (the share window's general access, a role, agent access;
+ * settings' member's role, a teamspace member's role, a teamspace's
+ * security): a click opens the menu
  * with no row lit, even one that shows its current choice, the menu holding
  * the focus so the arrows start at its first row; the keys open it on its
  * first row.

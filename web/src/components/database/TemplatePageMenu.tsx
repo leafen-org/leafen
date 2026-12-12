@@ -7,15 +7,13 @@ import { DatabaseRowMenu, type DatabaseRowPageLockControl, type RowPageMenuExtra
 import { rowPageMenuFoot } from "./rowMenuFoot";
 
 /**
- * A database template's page "…", Notion's page menu (seen 2026-10-30), as
- * an open row page's is (RowContextMenuSurface): its lines as its page gives
- * them, "테마와 레이아웃 › 레이아웃 사용자 지정" among them, and its foot —
- * when and by whom it was last edited, its body's words — as Notion's
- * template page (seen 2026-11-16, Chrome 1440: "최종 편집 일시 · 나 · 오늘
- * 오전 7:59" and "레이아웃 사용자 지정" ending its "테마와 레이아웃"), its
- * "더 보기 › 내보내기" exporting it as a database page's and "가져오기"
- * importing pages under it, which its body holds as sub-pages (seen
- * 2026-11-16). Only what a template's page lacks so far is left out
+ * A database template's page "…", a page's menu, as an open row page's
+ * is (RowContextMenuSurface): its lines as its page gives them, "테마와 레이아웃 ›
+ * 레이아웃 사용자 지정" among them, and its foot — when and by whom it was last
+ * edited, its body's words, its "더 보기 › 내보내기" exporting it as a database
+ * page's and "가져오기"
+ * importing pages under it, which its body holds as sub-pages. Only
+ * what a template's page lacks so far is left out
  * (useDatabaseRowPageMenu's `template`): "연결".
  */
 export function TemplatePageMenu({ session, snapshot, title, anchor, extras, readOnly, lock, onClose, onCopyLink, onDuplicate, onTrash, onAnalytics }: {

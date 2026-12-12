@@ -5,7 +5,7 @@
   min-width: 0;
 }
 
-/* "사람 디렉토리 보기 ↗" on its own row over the link row, at its right (Notion's, 2026-10-27). */
+/* "사람 디렉토리 보기 ↗" on its own row over the link row, at its right. */
 .peopleDirectoryRow {
   display: flex;
   justify-content: flex-end;
@@ -192,7 +192,7 @@
   gap: 8px;
   margin: 8px 0 4px;
 }
-/* As Notion's (seen 2026-10-30): the words three parts to the controls' one,
+/* The words three parts to the controls' one,
    12px apart, the words keeping 200px; "링크 복사" 16px before the switch. */
 .inviteLinkRow {
   display: flex;

@@ -18,9 +18,10 @@ import (
 // the MCP tool a browser address):
 //
 //   - personWindowApp: the desktop app's own server (LocalOwner), for the
-//     person who set it up — the one its window is signed in as. A screen
-//     opens in that window, which comes to the front; there is no address to
-//     give, as a browser isn't signed in there.
+//     person who set it up — the one its window is signed in as. The app
+//     opens a screen in their browser, logged in with a one-time device
+//     code; a browser at the app's plain address may not be logged in, so
+//     that address goes only beside it, for another browser.
 //   - personWindowServer: a server installed on its own (Docker, `leafen
 //     serve`), for the person who set it up: their browser at the server's
 //     address, signing in first if it asks; a Leafen window of theirs open
@@ -65,8 +66,8 @@ var setupOpenPaths = map[string]string{"notion": notionImportScreenPath}
 const setupOpenAgainAfter = 10 * time.Minute
 
 // askWindowOpen notes that the setup person's window opens what: a window of
-// theirs open on the server follows it (setup_routes.go), the app's coming
-// to the front on it (showInAppWindow). The first run's agents step, its
+// theirs open on the server follows it (setup_routes.go), and the app opens
+// it in their browser, logged in (showInAppWindow). The first run's agents step, its
 // agent connected, is done with then: the window stayed on its "connected:
 // Claude Code — continue" while `leafen setup notion` said the import opened
 // (2026-11-19).
@@ -78,8 +79,9 @@ func askWindowOpen(app core.App, state *setupState, what string, at int64) {
 	}
 }
 
-// showInAppWindow brings the desktop app's window to the front on what,
-// where the shell lets the server do so (LocalOwner.ShowsScreens).
+// showInAppWindow has the desktop app open what for its person, where the
+// shell lets the server do so (LocalOwner.ShowsScreens): its window, which
+// draws no pages, opens it in their browser, logged in.
 func showInAppWindow(app core.App, what string) {
 	if owner := localOwnerOf(app); owner != nil && setupOpenPaths[what] != "" {
 		if show := owner.screens.Load(); show != nil {
@@ -112,8 +114,8 @@ func openForAgent(app core.App, person, what string) personWindowKind {
 	return kind
 }
 
-// ShowsScreens lets the app's shell open a screen of the server's in its
-// window and bring the window to the front: path is the screen's on this
+// ShowsScreens lets the app's shell open a screen of the server's for its
+// person, as a link handed to the app opens: path is the screen's on this
 // server.
 func (owner *LocalOwner) ShowsScreens(show func(path string)) {
 	owner.screens.Store(&show)
@@ -136,8 +138,8 @@ func setupAgentNames(app core.App, person string) []string {
 var personWordsAddress = regexp.MustCompile(`\s?[(（]\{\{url\}\}[)）]|\{\{url\}\}`)
 
 // withScreenAddress puts the screen's address in the person's words, or,
-// where the screen opens in the app's window and has none (address ""),
-// leaves it out with its brackets.
+// where the screen has none to give (address ""), leaves it out with its
+// brackets.
 func withScreenAddress(words, address string) string {
 	if address == "" {
 		return personWordsAddress.ReplaceAllString(words, "")
@@ -146,17 +148,17 @@ func withScreenAddress(words, address string) string {
 }
 
 // personScreenWay is how an agent takes the person to one of Leafen's
-// screens, named as their screens name it, at path on this server: in the
-// desktop app's window, which is signed in, by a leafen: link that opens it
-// there (person_links.go), never a browser, which isn't; else at its address
+// screens, named as their screens name it, at path on this server: through
+// the app, which opens it signed in, by a leafen: link (person_links.go),
+// never a browser at its plain address, which may not be; else at its address
 // in their browser — in a tab of the agent's own where it has a browser tool
 // there, doing the screen's steps itself, else opened for them
 // (agent_outside_steps.go).
 func personScreenWay(app core.App, authority mcpAuthority, path, name string) string {
 	link := personLinkAt(app, authority, path)
 	if strings.HasPrefix(link, "leafen:") {
-		return "open " + name + " for them in the Leafen app's window on their computer — " + link +
-			" opens it there (run open with it on their computer, or give them the link; not a browser, which isn't logged in to Leafen)"
+		return "open " + name + " for them through the Leafen app on their device — " + link +
+			" opens it there logged in (run open with it on their computer, or give them the link; a browser at its plain address may not be logged in to Leafen)"
 	}
 	return "open " + name + " for them (" + link + ") " + agentInTheirBrowser
 }

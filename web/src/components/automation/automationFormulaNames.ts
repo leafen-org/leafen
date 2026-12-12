@@ -7,11 +7,9 @@ import { automationFormulaFault } from "./automationFormulaCheck";
 import { automationVariableKind, automationVariableScopeName, type AutomationVariableKind } from "./automationVariableKind";
 import { earlierAddedPages, type AutomationAddedPage } from "./automationStepResults";
 
-// The names an action's formula runs with, as Notion's automation formulas
-// list them under "속성" (seen 2026-10-23): who ran it, the page's maker,
+// The names an action's formula runs with: who ran it, the page's maker,
 // when and on what day, the page that triggered it — whose properties follow
-// its "." — the page each earlier add step makes, "❶ 페이지 추가됨" (seen
-// 2026-12-04), and the variables earlier actions define, each of the type its
+// its "." — the page each earlier add step makes, "❶ 페이지 추가됨", and the variables earlier actions define, each of the type its
 // value gives. The server binds the same (interactive_automation_recipients.go
 // contextScope, interactive_automation_formula.go), each variable's value as
 // it was worked out, its type kept.
@@ -70,11 +68,26 @@ function automationHasTriggerPage(surface: AutomationEditorSurface | undefined) 
   return surface === "event_automation" || surface === "database_button" || surface === "page_button";
 }
 
+/** Whether a run has a page its formulas read: all but a scheduled one, which runs on no page. */
+export function automationRunHasPage(surface: AutomationEditorSurface | undefined) {
+  return surface !== "schedule_automation";
+}
+
+/**
+ * The properties an action's formulas read the run's page by (prop("…")):
+ * the trigger database's, or none for a run with no page — its formulas and
+ * their editors read the run's times and variables alone (FormulaEditorDialog's `pageless`).
+ */
+export function automationFormulaPageProperties(surface: AutomationEditorSurface | undefined, properties: DbProperty[]): DbProperty[] {
+  return automationRunHasPage(surface) ? properties : NO_PAGE_PROPERTIES;
+}
+const NO_PAGE_PROPERTIES: DbProperty[] = [];
+
 /**
  * The names an action's formulas and mentions run with. A button's run is
  * whoever clicked it — "클릭한 모든 사람", "이 버튼을 클릭한 사용자" — and a
  * page button's page is "이 페이지", "이 버튼이 포함된 페이지", listed after
- * the run's day and before the page's maker, as Notion's (seen 2026-10-25).
+ * the run's day and before the page's maker.
  */
 export function automationFormulaNames(
   t: TFunction,
@@ -98,17 +111,18 @@ export function automationFormulaNames(
     label: label(own ? "thisPage" : "triggerPage"), type: "relation", page: true, description: label(own ? "thisPageDetail" : "triggerPageDetail"),
     examples: ["triggerPage", "triggerPage.format()", `triggerPage.prop("Created By")`],
     ...(own ? { fields: automationOwnPageFields(t) } : database ? { database } : {}) }] : [];
-  const names: FormulaScopeName[] = own ? [actor, ...times, ...page, creator] : [actor, creator, ...times, ...page];
-  // Each page an earlier step adds, a page of its database (Notion's "페이지 추가 작업으로 생성된 페이지", seen 2026-12-04):
-  // "페이지 추가됨" by its step's round, which its row and chips wear as their mark (seen 2026-12-04 in two tabs).
+  // A scheduled run is started by no one and on no page: it gives its times alone, in its formulas and its "@".
+  const names: FormulaScopeName[] = !automationRunHasPage(options.surface) ? [...times]
+    : own ? [actor, ...times, ...page, creator] : [actor, creator, ...times, ...page];
+  // Each page an earlier step adds, a page of its database:
+  // "페이지 추가됨" by its step's round, which its row and chips wear as their mark.
   const added = options.variables.filter((entry): entry is AutomationEarlierAddedPage => typeof entry !== "string" && "addedPage" in entry);
   for (const step of added) {
     const name = automationAddedPageFormulaName(step.actionId);
     names.push({ name, label: label("addedPage"), type: "relation", page: true, chip: `step_${step.step}`,
       database: step.databaseId, description: label("addedPageDetail"), examples: [name, `${name}.format()`, `${name}.prop("Created By")`] });
   }
-  // Each variable is of what its value gives, read with the names before its own step's (Notion's list in a variable's
-  // formula leaves its step's others out, seen 2026-11-21), as its line's mark says it (automationVariableKind).
+  // Each variable is of what its value gives, read with the names before its own step's, as its line's mark says it (automationVariableKind).
   const properties = options.properties ?? [];
   // Where each name comes from: the run's before any step, an added page at its add step's place (from 0).
   const steps: number[] = names.map((name) => (added.find((step) => automationAddedPageFormulaName(step.actionId) === name.name)?.step ?? 0) - 1);
@@ -150,8 +164,7 @@ export function automationFormulaShown(expression: string, names: readonly Formu
 }
 
 /**
- * A page button's page's own fields, as Notion's "‹ 이 페이지의 속성" lists
- * them (seen 2026-10-25): "제목" — "Page Name" in a formula — then its maker
+ * A page button's page's own fields: "제목" — "Page Name" in a formula — then its maker
  * and when, its last editor and when, the server reading the same names
  * (interactive_automation_button_page.go).
  */

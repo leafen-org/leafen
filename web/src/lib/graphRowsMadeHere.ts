@@ -1,5 +1,5 @@
 import type { ContentGraph } from "@/contentGraph";
-import { itemsSplicedFrom, spliceItems } from "@/lib/rowsReplaced";
+import { itemsReplacedFrom, itemsSplicedFrom, spliceItems } from "@/lib/rowsReplaced";
 
 /**
  * A row made on this page enters the graph before the server's reread gives
@@ -10,6 +10,10 @@ import { itemsSplicedFrom, spliceItems } from "@/lib/rowsReplaced";
  */
 export function stampRowsMadeHere(before: ContentGraph, after: ContentGraph, userId: string, now = new Date().toISOString()): ContentGraph {
   if (after.rows === before.rows) return after;
+  // Rows changed in place keep their IDs (lib/rowsReplaced.ts): none was made, and a letter typed in a
+  // cell of a large database doesn't go over every row for it.
+  const replaced = itemsReplacedFrom(after.rows);
+  if (replaced?.from === before.rows && replaced.at.every((index) => after.rows[index].id === before.rows[index].id)) return after;
   const known = new Set(before.rows.map((row) => row.id));
   const stamped: number[] = [];
   const rows = after.rows.map((row, index) => {

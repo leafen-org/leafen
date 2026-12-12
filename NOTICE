@@ -1,7 +1,7 @@
 Leafen
 Copyright 2026 Leafen contributors
 
-Leafen — its server, web client, desktop and phone apps and built-in apps — is
+Leafen — its server, web client, desktop apps and built-in apps — is
 licensed under the GNU Affero General Public License, version 3 only
 (AGPL-3.0-only; see LICENSE).
 
@@ -15,8 +15,7 @@ Version 2.0, each with that license's text beside it:
 - the workspace bundle file format (docs/bundle.md).
 
 A company that wants other terms than the AGPL can get a commercial license
-in a contract directly with Leafen, for 10% less through an ambassador
-(https://leafen.org/ambassadors).
+in a contract directly with Leafen (https://leafen.org/commercial-license).
 
 "Leafen" and the Leafen logo are trademarks. These licenses cover the code,
 not the name and logo; TRADEMARKS.md says what you may do with them.

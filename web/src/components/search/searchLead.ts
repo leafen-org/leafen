@@ -2,29 +2,30 @@ import type { CanonicalTextRange } from "@/lib/textMatch";
 import type { SearchHit } from "./searchModel";
 
 /**
- * The search window's lead, as Notion's (seen 2026-11-24 in five tabs, its
- * request leaving them out of what the server is asked): up to three rows
+ * The search window's lead: up to three rows
  * of the pages the person opened lately whose titles answer the words typed
  * — a database of several sources by its own name and each source's row by
  * that source's name too (searchLeadHits) — stand over the results, with no line of their bodies,
  * their titles marking the words that answered, their preview the page
- * itself (SearchHighlightPanel). Notion's window finds them among the pages
- * its browser keeps; here they are among the person's visits the server
+ * itself (SearchHighlightPanel). They are among the person's visits the server
  * keeps (page_visits.go), the same on every device, a page in the trash or
  * under one never among them.
  *
- * A title answers as Notion's window reads it: its words are the runs
+ * A title answers: its words are the runs
  * between spaces, in lower case, and each run's parts of Latin letters and
  * digits longer than three ("Straße" is "straße" and "stra"); its initials
  * ("w2496 jx plumbert": "wjp") too, read from their third letter from the end
  * on, for a query of one word. A word typed answers a title's word that is
  * it, or that it starts when it is three letters long or more ("613" starts
- * "61234", "lo" starts nothing) — any length when it is the only word typed
- * ("l" starts "longer") — or one it misses by a letter in five, it of five
- * letters or more ("plumbart" answers "plumbert", "stras" "stra"). Every word
- * typed must answer; if no page answers them all, those answering most of
- * the words of three letters or more lead ("lo qa" the pages of "qa",
- * "grindle li" "grindlewick", "grindle line" none). Common English words
+ * "61234", "lo" in "qa lo" nothing) — any length when it is the only word
+ * typed ("l" starts "longer") and, in the "@" and "[[" menus (searchLeadOf),
+ * when it is the last, still being typed, as a link is picked while its name
+ * is written ("s262 bl" starts "s262 blocks") — or one it misses by a letter
+ * in five, it of five letters or more ("plumbart" answers "plumbert",
+ * "stras" "stra"). Every word typed must answer; if no page answers them
+ * all, those answering most of the words of three letters or more lead ("lo
+ * qa" and, in the search window, "qa lo" the pages of "qa"; "grindle li"
+ * "grindlewick", "grindle line" none). Common English words
  * ("the", "of") count for nothing. A query that reads like an identifier — no
  * space, five characters or more, a digit among them ("w2474") — leads only
  * a title that is it.
@@ -107,16 +108,26 @@ function answer(word: string, term: string, starts: boolean): Kind {
   return answerDistance(word, term, starts) === null ? NONE : NEAR;
 }
 
-/** A query as the lead reads it: its words, lower case, the common ones left out; whether it is one word; how many answer at least. */
-type LeadQuery = { words: string[]; single: boolean; least: number; identifier?: string };
+/**
+ * A query as the lead reads it: its words, lower case, the common ones left
+ * out; whether it is one word; how many answer at least; whether its last
+ * word is read as still being typed, answering a word it starts at any
+ * length (the "@" and "[[" menus, searchLeadOf).
+ */
+type LeadQuery = { words: string[]; single: boolean; least: number; identifier?: string; typing: boolean };
 
-function readLeadQuery(query: string): LeadQuery {
+/** Whether the query's word at `index` answers a word it starts: three letters or more, the only word, or the last when it is read as still being typed. */
+function startsAnswer(query: LeadQuery, index: number) {
+  return query.single || query.words[index].length >= 3 || (query.typing && index === query.words.length - 1);
+}
+
+function readLeadQuery(query: string, typing = false): LeadQuery {
   const trimmed = query.trim();
   const words = trimmed.split(/\s/).filter((word) => word && !SKIPPED.has(word)).map((word) => word.toLowerCase());
   const counted = trimmed.split(COUNTED_APART).filter(Boolean);
   const identifier = !/\s/.test(trimmed) && trimmed.length >= 5 && trimmed.length <= 64 && IDENTIFIER.test(trimmed)
     && /[0-9]/.test(trimmed) && !TICKET.test(trimmed.toUpperCase()) ? trimmed.normalize().toLowerCase() : undefined;
-  return { words, single: counted.length === 1, least: Math.round(0.6 * counted.filter((word) => word.length >= 3).length + 0.5), identifier };
+  return { words, single: counted.length === 1, least: Math.round(0.6 * counted.filter((word) => word.length >= 3).length + 0.5), identifier, typing };
 }
 
 /**
@@ -130,8 +141,8 @@ function leadAnswer(title: string, query: LeadQuery, typed: string, every: boole
   const terms = titleTerms(title).map(({ text }) => text);
   const initials = query.single || !every ? initialTerms(title) : [];
   let answered = 0, whole = 0;
-  for (const word of query.words) {
-    const starts = query.single || word.length >= 3;
+  for (const [index, word] of query.words.entries()) {
+    const starts = startsAnswer(query, index);
     const best = Math.max(NONE, ...[...terms, ...initials].map((term) => answer(word, term, starts)));
     if (best !== NONE) answered++;
     if (best === EXACT) whole++;
@@ -141,9 +152,7 @@ function leadAnswer(title: string, query: LeadQuery, typed: string, every: boole
 }
 
 /**
- * How closely a title answering the words typed answers them, as Notion's
- * lead weighs titles of one page against each other (seen 2026-12-08 in
- * Chrome, its window's in-browser index): more of the title's words answered,
+ * How closely a title answering the words typed answers them: more of the title's words answered,
  * then fewer words in the title, then fewer letters past or off the words
  * typed in those it answers.
  */
@@ -152,7 +161,7 @@ function titleCloseness(title: string, query: LeadQuery) {
   let words = 0;
   for (const run of title.matchAll(/\S+/g)) if (!SKIPPED.has(run[0])) words++;
   for (const term of titleTerms(title)) {
-    const distances = query.words.map((word) => answerDistance(word, term.text, query.single || word.length >= 3))
+    const distances = query.words.map((word, index) => answerDistance(word, term.text, startsAnswer(query, index)))
       .filter((distance): distance is number => distance !== null);
     if (!distances.length) continue;
     // A word's Latin parts answer for it: one answer a word, the closest.
@@ -166,18 +175,14 @@ function titleCloseness(title: string, query: LeadQuery) {
  * their visits, newest first, each by its title: those whose titles answer
  * every word typed or, with none, most of them (leadAnswer); those answering
  * more words first, then more of them whole, then a title that is the query,
- * then the newest visit — the order Notion's window gave its own pages over
- * two tabs (seen 2026-11-24: "plumb" leading the three pages opened last that
- * a word starts, "plumbert zz" the two holding "plumbert" before the newer
- * "plumbers"), where Notion also weighs how often a page was opened, which
- * Leafen doesn't keep. Three at most (SEARCH_LEAD_LIMIT). The search window's
- * lead (searchLeadHits) and the "@" and "[[" menus' (mentionLead.ts), which
- * Notion's lead by the same rule (seen 2026-11-24 in two tabs: "@plive" and
- * "@plivekt" the three pages opened last, "@plivect pa dornux" the one
- * holding two of the words, "@plivect dornux" none of those holding one).
+ * then the newest visit (how often a page was opened is not kept). Three at
+ * most (SEARCH_LEAD_LIMIT). The "@" and "[[" menus (mentionLead.ts) lead so,
+ * the last word read as still being typed (readLeadQuery); the search
+ * window's lead (searchLeadHits) by the same rule, its last word answering
+ * as the others do.
  */
 export function searchLeadOf<T>(visited: readonly T[], titleOf: (item: T) => string, query: string): T[] {
-  return searchLeadRanked(visited, titleOf, query).slice(0, SEARCH_LEAD_LIMIT);
+  return searchLeadRanked(visited, titleOf, query, true).slice(0, SEARCH_LEAD_LIMIT);
 }
 
 /**
@@ -185,9 +190,9 @@ export function searchLeadOf<T>(visited: readonly T[], titleOf: (item: T) => str
  * Items of one group — the names of one visited page (searchLeadHits) — that
  * answer alike stand by how closely their titles answer (titleCloseness).
  */
-function searchLeadRanked<T>(visited: readonly T[], titleOf: (item: T) => string, query: string,
+function searchLeadRanked<T>(visited: readonly T[], titleOf: (item: T) => string, query: string, typing: boolean,
   groupOf: (item: T, order: number) => number = (_, order) => order): T[] {
-  const read = readLeadQuery(query);
+  const read = readLeadQuery(query, typing);
   if (!read.words.length) return [];
   const pick = (every: boolean) => visited.flatMap((hit, order) => {
     const title = titleOf(hit).trim(), group = groupOf(hit, order);
@@ -235,11 +240,9 @@ export function searchLeadRowKey(hit: SearchHit) {
 /**
  * The search window's lead (searchLeadOf): results found by their titles,
  * marked as leading, three rows at most. A database of several sources —
- * full-page, or held in a page's body once opened alone (the latter seen
- * 2026-12-08 in two tabs: "qzxmsa" leading "qzxmsa 및 qzxmsb / 🗄 qzxmsa"
- * and "… / 🗄 qzxmsb") — leads as Notion's lead lists it, its in-browser index holding the
- * database by its own name and each source by the database's name and the
- * source's (seen 2026-12-08 in Chrome, two tabs at different times each):
+ * full-page, or held in a page's body once opened alone — leads by the
+ * database's own name and each source by the database's name and the
+ * source's:
  * its own row by its own name, each named source's row by its name or the
  * database's ("qzxkilp" "qzxkilo 및 qzxlima / 🗄 qzxkilo", "qzxpapb" "qzxmike
  * / 🗄 qzxpapa", "qzxponf" its own row then "qzxpond / 🗄 qzxhulk" and "… /
@@ -253,7 +256,7 @@ export function searchLeadRowKey(hit: SearchHit) {
  * database's order ("qzxfeno" its own row, "… / 🗄 qzxfen", "… / 🗄 qzxfenol").
  */
 export function searchLeadHits(visited: readonly SearchHit[], query: string): SearchHit[] {
-  const ranked = searchLeadRanked(visited.flatMap(leadNames), ({ name }) => name, query, ({ group }) => group);
+  const ranked = searchLeadRanked(visited.flatMap(leadNames), ({ name }) => name, query, false, ({ group }) => group);
   const rows = new Map<string, SearchHit>();
   for (const { hit } of ranked) if (!rows.has(searchLeadRowKey(hit))) rows.set(searchLeadRowKey(hit), hit);
   return [...rows.values()].slice(0, SEARCH_LEAD_LIMIT)
@@ -272,8 +275,8 @@ export function searchLeadRanges(text: string, query: string): CanonicalTextRang
   if (read.identifier) return text.trim().normalize().toLowerCase() === read.identifier ? [{ start: 0, end: text.length }] : [];
   const terms = titleTerms(text);
   const ranges: CanonicalTextRange[] = [];
-  for (const word of read.words) {
-    const starts = read.single || word.length >= 3;
+  for (const [index, word] of read.words.entries()) {
+    const starts = startsAnswer(read, index);
     const answers = terms.map((term) => ({ term, kind: answer(word, term.text, starts) }));
     const best = Math.max(NONE, ...answers.map(({ kind }) => kind));
     if (best === NONE) continue;

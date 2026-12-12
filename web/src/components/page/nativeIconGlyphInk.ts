@@ -1,6 +1,4 @@
-// The ink of a built-in icon's lines, drawn as Notion draws its lines (its
-// arrows, lists, code, play button, star and flash read as paths and its
-// set rastered at 400px, 2026-11-18): a line ends flat, square across it,
+// The ink of a built-in icon's lines, drawn: a line ends flat, square across it,
 // and two lines meet in a sharp corner at a right angle or wider — a
 // narrower corner is cut flat. A line's flat end is half a line past its
 // last point, where a line that ends alone or beside another has always
@@ -12,9 +10,9 @@ import { walk, type Piece, type Point } from "./nativeIconGlyphPath";
 /**
  * How far a corner's point may reach from the lines' middle, in half
  * lines, before the corner is cut flat instead (SVG's stroke-miterlimit):
- * a right angle's reaches 1.414 and stays sharp, as Notion's arrowheads,
+ * a right angle's reaches 1.414 and stays sharp,
  * squares and wider shapes are; a corner narrower than 84° is cut, as
- * Notion's play button's 63° corners and its triangle's are.
+ * a play button's 63° corners and a triangle's are.
  */
 export const MITER_LIMIT = 1.5;
 

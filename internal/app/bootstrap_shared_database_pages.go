@@ -12,7 +12,7 @@ import (
 // A database's page shared with a person on its own — a row of a database
 // they can't open, as a guest given one project of a client's projects —
 // heads their sidebar's Shared section and the library's shared pages, as
-// Notion's lists every page shared with a guest. The page list doesn't
+// every page shared with a guest does. The page list doesn't
 // carry a database's page, which opens as its row's page (web
 // lib/pageDrawnAsRow.ts): sharedPageIds names it besides the list's pages,
 // and the screen reads what its line shows as it reads a favorite database
@@ -23,13 +23,9 @@ import (
 //
 // A page a database's page-level rule gives the person — the row naming them
 // in its Reviewer property, say — and nothing else is left to search and to
-// links too: Notion's sidebar listed no such row for the member a rule named,
-// while the row opened for them with no database above it, and the database
-// itself said they had no access and offered to ask for it, as Leafen's does
-// (seen 2026-12-02 in Chrome in a Business workspace: the sidebar in the
-// member's own tabs at two times; the database opened from a link in a page
-// shared with them, and by its address, where Notion went to the owner's
-// account). A share given by hand — to them, a group of
+// links too: the sidebar lists no such row for the member a rule names,
+// while the row opens for them with no database above it, and the database
+// itself says they have no access and offers to ask for it. A share given by hand — to them, a group of
 // theirs or their email — or a web link they came in through still lists it
 // (databaseRuleShareOnlySQL).
 //

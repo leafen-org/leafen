@@ -23,18 +23,15 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { Backdrop } from "@/lib/overlayLayer";
 
 /**
- * A profile's bar is its person's page's, as Notion's person page is a
- * People row's page (seen 2026-11-16, a free workspace's owner on a member's
- * page at 1440, twice): when it was last edited, "공유" with the page's share
+ * A profile's bar is its person's page's: when it was last edited, "공유" with the page's share
  * menu, its link, ☆ and "⋯" — whose menu is "링크 복사 ⌘⌥L" alone here
- * ("Mac 앱에서 열기" is the open-in-app band's, which Leafen leaves out) —
+ * (opening in an app is the open-in-app band's, which Leafen leaves out) —
  * all of the person's People row (rowPageId): its link is that page's own
  * address, which opens as the profile, and ☆ makes it a favourite, which
  * the sidebar and the library show by the person's photo. A reader the row
  * isn't read for sees none of them. A restricted member, who opens their own
- * page alone, has no "공유" and no link there, as Notion's restricted member
- * reads "N시간 전 편집 · ☆ · ⋯" (seen 2026-11-16 in Chrome at 1440, in two tabs
- * at two times).
+ * page alone, has no "공유" and no link there: its bar reads
+ * "N시간 전 편집 · ☆ · ⋯".
  */
 export function PersonProfileTopBarActions({ session, rowPageId, title, restricted = false }: {
   session: Session; rowPageId: string; title: string; restricted?: boolean;
@@ -113,15 +110,14 @@ export function PersonProfileTopBarActions({ session, rowPageId, title, restrict
   );
 }
 
-/** The "⋯" menu under its button, its end at the button's end, as Notion's. */
+/** The "⋯" menu under its button, its end at the button's end. */
 function ProfileMenu({ anchor, title, onCopyLink, onClose }: {
   anchor: RefObject<HTMLButtonElement | null>; title: string; onCopyLink(): void; onClose(): void;
 }) {
   const { t } = useTranslation(["topBar", "rowMenu"]);
   const ref = useRef<HTMLDivElement>(null);
   const rect = popoverRectOf(anchor.current);
-  // As the page's "…" menu hangs (RowMenuPlaced): at the bar's foot, 256 wide as Notion's (seen
-  // 2026-11-16 at 1440: 1172–1428 from 44, its two rows in that width).
+  // As the page's "…" menu hangs (RowMenuPlaced): at the bar's foot, 256 wide.
   const place = usePopoverPlacement(ref, rect ? (size, viewport) => placeAround(rect, size, viewport, { gap: 8, align: "end", keepSide: true }) : null,
     [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose });
   return createPortal(

@@ -36,9 +36,9 @@ function indicator() {
 }
 
 /**
- * A copy made on the server has its place at once, as Notion's "불러오는 중..."
- * block has, chosen, until the copy takes it (seen 2026-11-05); so has each
- * database a paste brings, among the pasted lines (seen 2026-11-08). It is
+ * A copy made on the server has its place at once, a "불러오는 중..." block,
+ * chosen, until the copy takes it; so has each
+ * database a paste brings, among the pasted lines. It is
  * drawn over the page: nothing of it is the page's until the copy comes.
  */
 export const NativeTiptapCopyIndicator = Extension.create({

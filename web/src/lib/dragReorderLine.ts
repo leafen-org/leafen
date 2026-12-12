@@ -6,8 +6,8 @@ type Input = { clientX: number; clientY: number };
 export type LineLanding = { target: string; side: Side };
 
 /**
- * How much of the carried copy of a dragged row shows, as Notion's copy of a
- * dragged block (opacity .4, seen 2026-11-07).
+ * How much of the carried copy of a dragged row shows, as a dragged block's
+ * copy does.
  */
 const CARRIED_OPACITY = "0.4";
 
@@ -16,8 +16,7 @@ const CARRIED_OPACITY = "0.4";
  * a see-through copy of the row goes with the pointer, keeping where the row
  * was pressed under it, as the browser's own drag drew its picture of the
  * row — and one of each row it carries (`others`), as they are drawn, apart
- * as they stand, as Notion's views carry their chosen rows (seen
- * 2026-11-24); the rows stay put and the list shows a line where the row
+ * as they stand; the rows stay put and the list shows a line where the row
  * would land (`hit`, `show`). Letting go lands it where the line is shown,
  * or nowhere.
  */
@@ -51,8 +50,8 @@ export function startLineReorder({ row, others = [], start, hit, show }: {
 /**
  * A copy of the row drawn over it, beside it among its list's rows so its
  * list's styles still reach it, fixed to the window and taking no pointer —
- * over everything else, as Notion draws its copy of a dragged row in a layer
- * over the whole window (seen 2026-12-08 in two tabs: over the sidebar). A
+ * over everything else, the sidebar too, so the person always sees what they
+ * hold. A
  * row's list often stacks on its own under the sidebar (a block's row of the
  * page, z-index 1), which kept the copy under it whatever its own z-index, so
  * it goes up to the page's top layer as a manual popover, where nothing

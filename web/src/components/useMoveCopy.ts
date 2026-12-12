@@ -18,25 +18,26 @@ import { moveRefusalWords } from "@/lib/moveRefusalWords";
 /**
  * A page "옮기기" copies to another workspace where it can't move there
  * (useMoveToWorkspace: a database's page, or one the reader lacks full
- * access to), as Notion's help says of every page (read 2026-10-01): once
+ * access to): once
  * the reader confirms, the copy goes where they chose and the page stays
  * where it is. A database's page goes as a
- * page, its body without its values, as Notion's does (seen 2026-10-31).
- * As Notion's, it warns in a card with a mark, a title and two paragraphs;
+ * page, its body without its values.
+ * It warns in a card with a mark, a title and two paragraphs;
  * once confirmed the popover closes (`onStarted`), "페이지 복제 중" shows
  * with "무시하기" while the copy is made, and the copy opens. The confirmed
  * card's "복제하기" asks nothing again (`ask` false), and no destination puts
- * the copy at the top of its private pages. A guest makes no such copy
- * (pageMenuGuestRows' copyElsewhere).
+ * the copy at the top of its private pages. A page that could have moved
+ * there but for pages under it closed to the reader says so first (`why`).
+ * A guest makes no such copy (pageMenuGuestRows' copyElsewhere).
  */
 export function useMoveCopy(session: Session, movingPage: Page | undefined, workspace: Workspace | undefined, onStarted: () => void) {
   const { t } = useTranslation("moveToDialog");
   const productPages = useProductPages();
   const toast = useOptionalProductToast();
-  return useCallback(async (destination: MoveDestination | null, to: Workspace | undefined = workspace, ask = true) => {
+  return useCallback(async (destination: MoveDestination | null, to: Workspace | undefined = workspace, ask = true, why = "") => {
     if (!movingPage || !to) return;
     if (ask && !await confirmAction({ message: t("moveToDialog:copy.title"), icon: createElement(WarningIcon),
-      notes: [t("moveToDialog:copy.stays"), t("moveToDialog:copy.mayDiffer")],
+      notes: [...(why ? [why] : []), t("moveToDialog:copy.stays"), t("moveToDialog:copy.mayDiffer")],
       confirmLabel: t("moveToDialog:copy.confirmAction"), danger: "filled-white" })) return;
     onStarted();
     const progress = t("moveToDialog:copy.progress");

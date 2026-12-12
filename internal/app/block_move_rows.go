@@ -14,7 +14,7 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// Blocks moved into a full-page database become its rows, as Notion's do:
+// Blocks moved into a full-page database become its rows:
 // a line becomes a page where it stands, its words the title; another block
 // goes into a new untitled page made around it there; a page's block takes
 // its page; and each page then goes into the database as its row

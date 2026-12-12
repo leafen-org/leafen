@@ -1,8 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { personValue, storePersonValue } from "./browserStorage";
 
-// The tab a database's pages show under a tabbed layout, as Notion's (seen
-// 2026-11-12, its local preference by the database): one for all the
+// The tab a database's pages show under a tabbed layout: one for all the
 // database's pages, kept on this browser for the person — a tab chosen on one
 // page shows on the others and after a reload — and, as the layout builder is
 // applied, the tab it showed last, which is the tab it opens on. Nothing

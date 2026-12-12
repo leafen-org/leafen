@@ -177,7 +177,7 @@
   "placeMapSmaller": "Xəritəni kiçilt",
   "placeSearchOffer": "Yer axtarışını aç",
   "placeSearchOfferNote": "Axtarış sözləri komoot-un ictimai serveri olan Photon-a göndərilir.",
-  "placeSearchOfferFailed": "Yer axtarışını açmaq mümkün olmadı. Onu Parametrlər → Server → Xəritə bölməsindən aça bilərsiniz.",
+  "placeSearchOfferFailed": "Yer axtarışını aktivləşdirmək mümkün olmadı. Onu Server idarəetməsi → Xəritə bölməsində aktivləşdirə bilərsiniz.",
   "editProperty": "Xüsusiyyəti redaktə et",
   "deadline": {
     "label": "Qaçırılmamalı son tarix",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Yeni əlaqəli səhifə yarat",
   "newPageTitle": "Başlıq daxil edin…",
   "relationMoveHere": "Bu səhifənin əlaqəsini {{name}} üzərinə köçürmək istəyirsiniz?",
-  "relationMoveLeaves": "Onun {{database}} ilə əlaqəsi silinəcək.",
+  "relationMoveLeaves": "Onun {{name}} ilə əlaqəsi qaldırılacaq.",
   "relationMoveContinue": "Davam et",
   "relationMoveHint": "Bu verilənlər bazasındakı səhifə yalnız bir qeydlə əlaqələndirilə bilər.",
+  "subitemCycle": {
+    "self": "Element özünün üst və ya alt elementi ola bilməz.",
+    "related": "Bu iki element artıq üst və alt elementdir. Bir element eyni elementin həm üstü, həm altı ola bilməz.",
+    "loop": "Bunları birləşdirmək elementlərin bir-birini dövrəyə salmasına səbəb olar. Element öz alt elementlərinin altına düşə bilməz.",
+    "ok": "OK"
+  },
   "renamePage": "Səhifənin adını dəyiş",
   "linkAnotherPage": "Başqa səhifə əlaqələndir",
   "addPage": "Səhifə əlavə et",

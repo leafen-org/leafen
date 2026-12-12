@@ -292,6 +292,7 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveEntitiesTurn(
 	defer tx.Rollback()
 	turnItems := 0
 	turnBytes := int64(0)
+	kept := []map[string]any{}
 	for state.EntityOffset < int64(entry.UncompressedSize64) &&
 		turnItems < workspaceImportMutationTurnItems && turnBytes < workspaceImportArchiveDirectBytes {
 		place := fmt.Sprintf("%s line %d", workspaceExportEntitiesPath, state.EntitySequence+1)
@@ -313,6 +314,7 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveEntitiesTurn(
 			return workspaceImportAt(workspaceImportInvalid("its kind isn't one a bundle holds"), place)
 		}
 		place += " (" + entity.Kind + ")"
+		kept = append(kept, workspaceImportArchiveKeptPeopleOf(entity.Value)...)
 		if err := inventoryWorkspaceImportArchiveFileReferences(tx, "", entity.Value); err != nil {
 			return workspaceImportAt(err, place)
 		}
@@ -332,6 +334,10 @@ func (r *durableJobRunner) inventoryWorkspaceArchiveEntitiesTurn(
 	}
 	state.EntityHashState, err = marshalWorkspaceImportArchiveHash(hasher)
 	if err != nil {
+		return err
+	}
+	// The names its lines carry of the people kept by name, before the turn is kept.
+	if err := keepWorkspaceImportArchiveKeptPeople(r.app, job.WorkspaceID, kept); err != nil {
 		return err
 	}
 	if state.EntityOffset == int64(entry.UncompressedSize64) {

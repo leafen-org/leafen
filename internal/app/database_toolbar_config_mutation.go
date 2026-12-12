@@ -60,6 +60,10 @@ func mutateDatabaseToolbarConfigWith(event *core.RequestEvent, ygo *pocketBaseYg
 	if err := validateDatabaseToolbarMutationInput(input); err != nil {
 		return writeDatabaseToolbarConfigError(event, err)
 	}
+	// A template's buttons' Slack steps post where this server can (content_graph_button_slack_steps.go).
+	if err := refuseTemplateButtonSlackSteps(event.App, input); err != nil {
+		return writeDatabaseToolbarConfigError(event, err)
+	}
 	// Dependencies off with their pair kept and turned on by this change get
 	// a new pair; whether they were is read before the change.
 	keptDependencies, keptErr := databaseDependencyPairKept(event.App, pageID, dataSourceID)

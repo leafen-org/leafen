@@ -17,13 +17,7 @@ const NONE: PageMenuWaiting = {};
  * passed (offlinePill.ts) — and none the moment it is back: duplicating, the
  * export, turning into a wiki or back, the page's updates, its history and
  * Leafen's read log, which the server keeps as it does the history, dimmed,
- * and "연결 ›" left out, as Notion's phone "작업" sheet (seen 2026-12-03 on
- * a Galaxy A90's Chrome at 411, offline emulated, three times in one tab and
- * in its wider touch window: "복제", "번역", "내보내기", "위키로 전환",
- * "페이지 업데이트" and "버전 기록" at 0.4, "연결" gone, a dimmed row
- * pressed doing nothing; the favourite, share, link, contents copy, move,
- * trash, customizing, lock and notifications as they were, all back once
- * the connection is). Notion says no reason beside them.
+ * and "연결 ›" left out, with no reason beside them.
  */
 export function usePageMenuWaiting(): PageMenuWaiting {
   return useConnectionKnownLost() ? WAITING : NONE;

@@ -1,14 +1,18 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import type { PDFDocumentLoadingTask } from "pdfjs-dist";
+import type { PDFDocumentLoadingTask } from "pdfjs-dist/legacy/build/pdf.mjs";
 import styles from "./editorStyles.generated.module.css";
 import { touchScreen } from "@/lib/screenKind";
 
-type PdfJs = typeof import("pdfjs-dist");
+type PdfJs = typeof import("pdfjs-dist/legacy/build/pdf.mjs");
 let pdfJs: Promise<PdfJs> | null = null;
 
-// pdf.js and its worker load with the first PDF shown.
+// pdf.js and its worker load with the first PDF shown: pdf.js's legacy build,
+// which brings the newest JavaScript methods pdf.js calls to a browser
+// without them and uses the browser's own where it has them (with the
+// standard build, a browser before Safari 26.2, Chrome 147 or Firefox 144
+// drew no page, or no embedded font).
 function loadPdfJs() {
-  pdfJs ??= Promise.all([import("pdfjs-dist"), import("pdfjs-dist/build/pdf.worker.min.mjs?url")]).then(([module, worker]) => {
+  pdfJs ??= Promise.all([import("pdfjs-dist/legacy/build/pdf.mjs"), import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")]).then(([module, worker]) => {
     module.GlobalWorkerOptions.workerSrc = worker.default;
     return module;
   }).catch((error: unknown) => {
@@ -18,18 +22,16 @@ function loadPdfJs() {
   return pdfJs;
 }
 
-// Room Notion leaves beside a page's picture in its frame: 16px each side and a scrollbar's width,
-// which a touch screen's scrollbar, lying over the pages, takes none of (Notion's iPad, 2026-11-13: 294 in 326).
+// Room left beside a page's picture in its frame: 16px each side and a scrollbar's width,
+// which a touch screen's scrollbar, lying over the pages, takes none of.
 const PAGE_INSET = 32 + 15, TOUCH_PAGE_INSET = 32;
 
 // How long a frame's width rests before its pages are drawn again at it.
 const REDRAW_REST_MS = 150;
 
 /**
- * The width of the frame a PDF's pages stand in, in whole pixels down, as
- * Notion's (seen 2026-11-27 at 1440 dpr 1 in columns, two tabs: frames 129.5,
- * 193.33, 257.75, 364.33 and 577.5 drew pages 82, 146, 210, 317 and 530 —
- * the frame floored less the room beside the pages): measured before they are
+ * The width of the frame a PDF's pages stand in, in whole pixels down (the
+ * frame floored less the room beside the pages): measured before they are
  * first drawn and again once it rests after it changes — the page turned
  * full width, the window or the column narrower, the block dragged wider.
  */
@@ -55,17 +57,16 @@ function useFrameWidth(boxRef: RefObject<HTMLDivElement | null>) {
 }
 
 /**
- * A PDF's pages as Notion's block shows them (seen 2026-10-31): pdf.js draws
+ * A PDF's pages as its block shows them: pdf.js draws
  * each page white across the box less 16px each side and a scrollbar's
  * width, 8px apart, its words selectable, in a grey box that scrolls. They are
- * drawn again at the frame's width whenever it changes, as Notion's (seen
- * 2026-11-27 at 1440: a linked PDF's pages 657 → 1170 wide as its page turned
- * full width, without opening it again).
+ * drawn again at the frame's width whenever it changes (a linked PDF's pages
+ * 657 → 1170 wide as its page turns full width, without opening it again).
  */
 export function PdfPages({ url, title, onFailed, boxRef, height }: {
   url: string; title: string; onFailed: () => void;
   boxRef: RefObject<HTMLDivElement | null>;
-  /** The box's height its corners set; Notion's 320px without one (2026-11-01). */
+  /** The box's height its corners set; 320px without one. */
   height?: number;
 }) {
   const failed = useRef(onFailed);

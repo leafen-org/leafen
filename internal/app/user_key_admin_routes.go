@@ -18,9 +18,10 @@ var userKeyAdminRules = slices.Concat(
 		"POST /admin/apps/catalogs/{catalogId}/apps/{appId}/fetch", "POST /admin/apps/catalogs/{catalogId}/refresh",
 		"POST /admin/apps/packages", "POST /admin/apps/requests/{requestId}/decide",
 		"POST /admin/apps/installs", "DELETE /admin/apps/installs/{installId}", "POST /admin/apps/installs/{installId}/restore",
-		"PUT /admin/apps/installs/{installId}/endpoint-limits",
+		"PUT /admin/apps/installs/{installId}/endpoint-limits", "PUT /admin/apps/installs/{installId}/home-screen-icon",
 		"GET /admin/apps/installs/{installId}/guests/links", "GET /admin/apps/installs/{installId}/guests/reports",
 		"GET /admin/apps/installs/{installId}/jobs/approvals", "GET /admin/apps/installs/{installId}/jobs/runs",
+		"GET /admin/apps/installs/{installId}/jobs/runs/{runId}/log",
 		"POST /admin/apps/installs/{installId}/oauth/{provider}/return",
 		"PUT /admin/apps/installs/{installId}/schedules/{schedule}",
 		"PUT /admin/apps/installs/{installId}/secrets/{name}",
@@ -40,11 +41,8 @@ var userKeyAdminRules = slices.Concat(
 		"PUT /admin/network-proxy", "PUT /admin/outward-connections", "PUT /admin/request-log",
 		"DELETE /admin/server-move/in",
 		"PUT /admin/tunnel", "POST /admin/tunnel/certificate-alert/clear", "POST /admin/tunnel/tailscale/logout",
-		// A workspace's content as the server's administrator sees it.
-		"GET /admin/workspaces/{workspaceId}/files/{fileId}/download",
-		"POST /admin/workspaces/{workspaceId}/pages/{pageId}/trash",
-		// An organization's single sign-on address and views.
-		"POST /organizations/{organizationId}/saml/return", "PUT /organizations/{organizationId}/view-display-policy",
+		// An organization's views.
+		"PUT /organizations/{organizationId}/view-display-policy",
 	),
 	// What the screen warns of before it goes — an app's secret or the
 	// credentials people gave it gone, a hook's secret made again (its first
@@ -63,7 +61,6 @@ var userKeyAdminRules = slices.Concat(
 		"POST /admin/apps/installs/{installId}/guests/links/{linkId}/revoke",
 		"DELETE /admin/apps/installs/{installId}/hooks/{hook}/orgs/{organizationId}",
 		"POST /admin/apps/installs/{installId}/hooks/{hook}/secret",
-		"POST /admin/workspaces/{workspaceId}/public/{kind}/{itemId}/disable",
 	),
 	// An administrator's safeguards — over what apps, agents and keys may do,
 	// how people sign in and share, and what is kept for oversight: an agent
@@ -74,8 +71,8 @@ var userKeyAdminRules = slices.Concat(
 	// token's switch: installing apps and deciding requests (within these
 	// policies), an app's limits, settings, secrets and hooks, the server's
 	// mail, map, updates and name, address, proxy, request log and backups,
-	// and an organization's members, groups, domains, storage and SCIM
-	// tokens.
+	// and an organization's members, groups and storage, and an SSO
+	// connection's domains, groups and SCIM tokens.
 	userKeyEach(func(methods, path string) userKeyRule {
 		return userKeyRoute(methods, path, userKeyScopeAdmin, userKeyPlacePerson, "").crossing().
 			askedEveryTime().askedWhereItActs()
@@ -106,17 +103,17 @@ var userKeyAdminRules = slices.Concat(
 			askedEveryTime().askedWhereItActs()
 	},
 		// An organization's keys and the agents' programs it allows, its
-		// sharing, managed people, single sign-on and provisioning, data
-		// loss prevention, and its audit log and legal holds, asked once
-		// their handlers checked the change (user_key_acting_ask.go).
+		// sharing, data loss prevention, and its audit log and legal holds,
+		// asked once their handlers checked the change (user_key_acting_ask.go).
 		"PUT /organizations/{organizationId}/user-key-policy",
 		"PUT /organizations/{organizationId}/mcp-governance/workspaces/{workspaceId}",
 		"POST /organizations/{organizationId}/mcp-governance/workspaces/{workspaceId}/clients",
 		"DELETE /organizations/{organizationId}/mcp-governance/workspaces/{workspaceId}/clients/{clientId}",
-		"PUT /organizations/{organizationId}/sharing-security-policy", "PATCH /organizations/{organizationId}/managed-user-policies",
-		"PUT /organizations/{organizationId}/saml", "PUT /organizations/{organizationId}/scim", "PUT /organizations/{organizationId}/dlp",
+		"PUT /organizations/{organizationId}/sharing-security-policy", "PUT /organizations/{organizationId}/dlp",
 		"PUT /organizations/{organizationId}/audit-retention",
 		"POST /organizations/{organizationId}/legal-holds/{legalHoldId}/release",
+		// Who may use an app in the organization, and its apps' strict mode and oversight.
+		"PUT /organizations/{organizationId}/apps/{installId}/grant", "PUT /organizations/{organizationId}/apps/settings",
 	),
 	// What can't be taken back — the server's data replaced or sent away, an
 	// account's session ended, a workspace's page or file gone for good, a
@@ -129,8 +126,5 @@ var userKeyAdminRules = slices.Concat(
 		"POST /admin/backups/replica/restore", "PUT /admin/backups/standby/join", "POST /admin/backups/standby/takeover",
 		"POST /admin/server-move/out",
 		"POST /admin/accounts/{accountId}/sessions/{sessionId}/revoke",
-		"POST /admin/workspaces/{workspaceId}/files/{fileId}/delete",
-		"POST /admin/workspaces/{workspaceId}/pages/{pageId}/delete-permanently",
-		"POST /admin/workspaces/{workspaceId}/pages/{pageId}/take-over",
 	),
 )

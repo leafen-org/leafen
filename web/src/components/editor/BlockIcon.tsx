@@ -77,7 +77,7 @@ export function BlockIcon({ def, type, glyph, size = "regular" }: Props) {
   const blockType = type ?? def?.type;
   const fallback = glyph ?? def?.glyph ?? "¶";
 
-  // The inline items take Notion's icons: a person, a page, a clock, a face and √x.
+  // The inline items take their own icons: a person, a page, a clock, a face and √x.
   if (def?.inline === "person") return <PersonCircleIcon size={size} aria-hidden="true" />;
   if (def?.inline === "page") return <FileText artboard size={size} aria-hidden="true" />;
   if (def?.inline === "date") return <ClockIcon size={size} aria-hidden="true" />;
@@ -97,7 +97,7 @@ export function BlockIcon({ def, type, glyph, size = "regular" }: Props) {
   if (def?.action === "delete") return <Trash size={size} aria-hidden="true" />;
   if (def?.action === "present") return <PresentIcon size={size} aria-hidden="true" />;
   if (def?.action === "import") {
-    // Each format's file, as Notion's "가져오기" items.
+    // Each format's file, as the "가져오기" items show it.
     if (def.id === "import_csv") return <CsvFileIcon size={size} aria-hidden="true" />;
     if (def.id === "import_markdown") return <MarkdownTextIcon size={size} aria-hidden="true" />;
     if (def.id === "import_word") return <WordDocumentIcon size={size} aria-hidden="true" />;
@@ -161,7 +161,7 @@ export function BlockIcon({ def, type, glyph, size = "regular" }: Props) {
   if (blockType === "video") return <VideoBlockIcon size={size} aria-hidden="true" />;
   if (blockType === "audio") return <AudioBlockIcon size={size} aria-hidden="true" />;
   if (blockType === "bookmark" || blockType === "link_preview") return <BookmarkBlockIcon size={size} aria-hidden="true" />;
-  // An embed takes its service's mark, HTML the ↗ (no AI block mark), any other Notion's link in a capture frame.
+  // An embed takes its service's mark, HTML the ↗ (no AI block mark), any other the link mark in a capture frame.
   if (blockType === "embed") {
     const service = embedService(def?.content?.service);
     if (service) return <ServiceIcon service={service.id} name={service.name} size={size} aria-hidden="true" />;

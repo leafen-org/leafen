@@ -1,13 +1,16 @@
 // Draws the Word, Excel, PowerPoint or PDF file the Leafen page that frames this
 // one posts, to read: { type: "leafen:document-preview", ext, data, language, words, theme, name, present, embed }.
-// Its own words (a zoom bar's, a sheet's) are the ones the page sends, in the
-// person's language from Leafen's translations; a PDF's pdf.js words are pdf.js's own for that language.
+// Its own words (a sheet's) are the ones the page sends, in the person's
+// language from Leafen's translations; a PDF's pdf.js words are pdf.js's own for that language.
 // It answers "ready" once it listens, then "shown" or "failed"; "escape" when Escape is pressed in it.
+// A PDF's zoom is the page's to show (its window's head): the page asks for a step
+// ({ type: "leafen:document-preview:zoom", step: "in" | "out" | "reset" }) and this one
+// says where the zoom stands ({ type: "leafen:document-preview:zoom", fitting, canZoomIn, canZoomOut }).
 // A sheet posted as "sheet" (one that isn't an .xlsx file) is drawn as a plain table (table.js): this one tells
 // the page its sheets ({ type: "leafen:document-preview:sheets", names }) and the page says which to draw
 // ({ type: "leafen:document-preview:sheet", at }), as its head shows their tabs.
 // A PowerPoint file posted with present is drawn a slide at a time (showPresentation); one posted with
-// embed stands in a page's document embed, its pages or slides laid out as Notion's embed (style.css).
+// embed stands in a page's document embed, its pages or slides laid out for the embed (style.css).
 import { lightWords, showLight } from "./light.js";
 import { showTable } from "./table.js";
 
@@ -29,9 +32,9 @@ addEventListener("message", async (event) => {
   const korean = language.toLowerCase().startsWith("ko");
   const sent = Object.entries(message.words && typeof message.words === "object" ? message.words : {})
     .filter(([, word]) => typeof word === "string" && word !== "");
-  const say = { ...lightWords.en, ...pdfWords.en, ...(korean ? { ...lightWords.ko, ...pdfWords.ko } : {}), ...Object.fromEntries(sent) };
+  const say = { ...lightWords.en, ...(korean ? lightWords.ko : {}), ...Object.fromEntries(sent) };
   try {
-    if (message.ext === "pdf") await showPDF(message.data, light, say, language);
+    if (message.ext === "pdf") await showPDF(message.data, light, language);
     else if (message.ext === "sheet") {
       light.hidden = false;
       const pick = await showTable(message.data, light, (names) => parent.postMessage({ type: "leafen:document-preview:sheets", names }, "*"));
@@ -42,7 +45,7 @@ addEventListener("message", async (event) => {
     else if (message.ext === "pptx" && message.present === true) await showPresentation(message.data, light, say);
     else await showLight(message.ext, message.data, say, {
       root: light, tabs: sheets, name: typeof message.name === "string" ? message.name : "",
-      // No slide count under a PowerPoint file, as Notion's embed has none (seen 2026-11-12); the Office Editor says it in its bar.
+      // No slide count under a PowerPoint file in an embed; the Office Editor says it in its bar.
       place: () => {},
     });
     answer("shown");
@@ -51,25 +54,19 @@ addEventListener("message", async (event) => {
     answer("failed");
   }
 });
-// The PDF's zoom bar, in Notion's words (2026-11-06), with lightWords' zoomIn and zoomOut.
-const pdfWords = {
-  en: { fit: "Fit to page", reset: "Reset zoom to 100%" },
-  ko: { fit: "페이지에 맞춤", reset: "확대/축소를 100%로 초기화" },
-};
-
-// A PDF point drawn at 100% is one CSS pixel, as Notion counts it; pdf.js's
-// scale 1 draws it at 96/72.
+// A PDF point drawn at 100% is one CSS pixel; pdf.js's scale 1 draws it at
+// 96/72.
 const PDF_POINT = 72 / 96;
 const ZOOM_STEP = 25, ZOOM_MIN = 25, ZOOM_MAX = 200;
 
-// showPDF draws a PDF a whole page in view, with a bar to zoom by quarters
-// from 25% to 200% and back to fitting the page, as Notion's preview does
-// (2026-11-06), with the PDF app's pdf.js (served at ./pdfjs/), its text
+// showPDF draws a PDF a whole page in view, zoomed by quarters from 25% to
+// 200% and back to fitting the page as the page asks, with the PDF app's
+// pdf.js (served at ./pdfjs/), its text
 // selectable and nothing to edit. pdf.js's own words — a page's name to a
 // screen reader, a note's mark — are in the person's language as in the PDF
 // app, from its translations (./pdfjs-words/, which index.html names):
 // 2026-11-14, a Korean screen read "Page 1".
-async function showPDF(data, root, say, language) {
+async function showPDF(data, root, language) {
   const base = new URL("./pdfjs/", import.meta.url).href;
   document.head.append(Object.assign(document.createElement("link"), { rel: "stylesheet", href: `${base}web/pdf_viewer.css` }));
   const pdfjs = await import(`${base}pdf.min.mjs`);
@@ -102,45 +99,42 @@ async function showPDF(data, root, say, language) {
   void l10n.translate(container);
   linkService.setViewer(viewer);
 
-  const zoom = document.getElementById("zoom");
-  const fitButton = document.getElementById("zoomFit"), reset = document.getElementById("zoomReset");
-  const zoomOut = document.getElementById("zoomOut"), zoomIn = document.getElementById("zoomIn");
-  fitButton.textContent = say.fit;
-  zoomOut.setAttribute("aria-label", say.zoomOut); zoomOut.title = say.zoomOut;
-  zoomIn.setAttribute("aria-label", say.zoomIn); zoomIn.title = say.zoomIn;
-  reset.setAttribute("aria-label", say.reset); reset.title = say.reset;
-  zoom.hidden = false;
   let fitting = true;
   const percent = () => Math.round(viewer.currentScale / PDF_POINT * 100);
   // The first page whole in view with the 8px above it and its 8px of white
-  // below, as in Notion's (2026-11-06, in 781px: an A4 page at 91%, a Letter one at 97%).
+  // below (in 781px: an A4 page at 91%, a Letter one at 97%; in 667px under
+  // its head: a Letter page 509 wide).
   const fit = () => {
     const room = Math.min((container.clientWidth - 32) / first.width, (container.clientHeight - 16) / first.height);
     viewer.currentScale = Math.max(0.05, room) * PDF_POINT;
   };
-  const show = () => {
-    fitButton.setAttribute("aria-pressed", String(fitting));
-    reset.textContent = `${percent()}%`;
-  };
+  // Where the zoom stands, for the page's buttons: reset is off while the
+  // page fits, zoom out at 25% and zoom in at 200%.
+  const tell = () => parent.postMessage({ type: "leafen:document-preview:zoom", fitting,
+    canZoomOut: percent() > ZOOM_MIN, canZoomIn: percent() < ZOOM_MAX }, "*");
   const zoomTo = (value) => {
     fitting = false;
     viewer.currentScale = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, value)) / 100 * PDF_POINT;
-    show();
+    tell();
   };
-  fitButton.onclick = () => { fitting = true; fit(); show(); };
-  zoomOut.onclick = () => zoomTo(Math.round(percent() / ZOOM_STEP) * ZOOM_STEP - ZOOM_STEP);
-  zoomIn.onclick = () => zoomTo(Math.round(percent() / ZOOM_STEP) * ZOOM_STEP + ZOOM_STEP);
-  reset.onclick = () => zoomTo(100);
+  // A step from a fitted page goes to the quarter past it (83% in to 100%, out to 50%);
+  // a reset fits the page again.
+  addEventListener("message", (event) => {
+    if (event.source !== parent || event.data?.type !== "leafen:document-preview:zoom") return;
+    if (event.data.step === "reset") { fitting = true; fit(); tell(); }
+    else if (event.data.step === "in") zoomTo(Math.round(percent() / ZOOM_STEP) * ZOOM_STEP + ZOOM_STEP);
+    else if (event.data.step === "out") zoomTo(Math.round(percent() / ZOOM_STEP) * ZOOM_STEP - ZOOM_STEP);
+  });
   // Opened at its very top, the 8px above the first page in view: pdf.js
   // brings a page's own top to the view's edge as the first scale is set.
-  eventBus.on("pagesinit", () => { fit(); show(); container.scrollTop = 0; });
-  addEventListener("resize", () => { if (fitting) { fit(); show(); } });
+  eventBus.on("pagesinit", () => { fit(); tell(); container.scrollTop = 0; });
+  addEventListener("resize", () => { if (fitting) { fit(); tell(); } });
   viewer.setDocument(pdf);
   linkService.setDocument(pdf, null);
 }
 
-// showPresentation draws one slide at a time, whole in the frame on black, as
-// Notion's "프레젠테이션 모드" (seen 2026-11-12): the page that frames this one
+// showPresentation draws one slide at a time, whole in the frame on black
+// ("프레젠테이션 모드"): the page that frames this one
 // draws the bar under it and says which slide to show
 // ({ type: "leafen:document-preview:slide", at }); this one tells it how many
 // there are ({ type: "leafen:document-preview:slides", count }), the keys that
@@ -168,7 +162,7 @@ async function showPresentation(data, root, say) {
   presenting = true;
   parent.postMessage({ type: "leafen:document-preview:slides", count: viewer.slideCount }, "*");
 }
-// The keys that turn a presented slide, as Notion's: → Space PageDown on, ← PageUp back.
+// The keys that turn a presented slide: → Space PageDown on, ← PageUp back.
 const SLIDE_KEYS = new Set(["ArrowRight", "ArrowLeft", " ", "PageDown", "PageUp"]);
 let moved = 0;
 addEventListener("pointermove", () => {
@@ -178,8 +172,8 @@ addEventListener("pointermove", () => {
   parent.postMessage({ type: "leafen:document-preview:pointer" }, "*");
 });
 
-// Escape pressed in here closes the preview, as anywhere in Notion's: a press
-// in the document or its zoom bar leaves the keys with this frame (2026-11-06).
+// Escape pressed in here closes the preview, as anywhere else: a press in
+// the document leaves the keys with this frame (2026-11-06).
 addEventListener("keydown", (event) => {
   if (event.isComposing) return;
   if (event.key === "Escape") answer("escape");

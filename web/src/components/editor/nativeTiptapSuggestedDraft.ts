@@ -28,7 +28,7 @@ export function createNativeSuggestedDraft(text: Y.Text, drawn?: { length: numbe
   // Characters right after words the line no longer shows but the text still
   // holds, struck through, until the page is drawn again (a selection typed
   // over or deleted while suggesting): the caret there stands before those
-  // words, so what is typed next goes in before them, as Notion's does —
+  // words, so what is typed next goes in before them —
   // after the new words of a replacement, before words suggested away.
   const afterStruck = new WeakSet<Promise<SuggestedCharacter | null>>();
   const empty = Y.createRelativePositionFromTypeIndex(text, 0, -1);

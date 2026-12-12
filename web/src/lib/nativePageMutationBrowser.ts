@@ -76,7 +76,7 @@ const NATIVE_PAGE_MUTATION_RUNTIME_BOUNDS = {
 /** What a page's editor needs of the outbox to keep its structure changes. */
 export type NativeGraphMutationOutbox = Pick<
   NativePageMutationBrowser<unknown>,
-  "admitAndSendGraph" | "graphPagesWaiting" | "keepGraph" | "pendingGraphOperations" | "pendingGraphWrites" | "subscribeGraphLane"
+  "admitAndSendGraph" | "graphPagesWaiting" | "keepGraph" | "pendingGraphOperations" | "pendingGraphWrites" | "subscribeChanges" | "subscribeGraphLane"
 >;
 
 export interface NativePageMutationBrowser<TResult> {

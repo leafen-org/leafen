@@ -31,9 +31,7 @@ const rowEntries = new WeakMap<readonly Line[], readonly GridEntry[]>();
  * the groups and what they show stand as they were with rows changed in
  * place in them or taken out and put in — moved by the view's sorts,
  * filters or groups (lib/rowsReplaced.ts) — the lines drawn last (`last`)
- * change for those rows alone, those after them numbered again (2026-11-11:
- * each edit that arrived on a grouped table of 100,000 rows made all its
- * lines again).
+ * change for those rows alone, those after them numbered again.
  */
 export function tableGridLines(input: {
   groups: readonly TableGroup<TableProjectedRow>[];
@@ -95,7 +93,7 @@ function allLines(input: Parameters<typeof tableGridLines>[0]) {
     }
     if (shown.length < group.rows.length) entries.push({ kind: "more", key: `more:${group.key}`, group });
     if (grouped && (!readOnly ? input.addGroupRow : input.editEmptyGroupFilters && !group.rows.length)) entries.push({ kind: "add", key: `add:${group.key}`, group });
-    // As Notion's, a grouped table counts each group under its own rows, and has no foot for them all (seen 2026-12-01).
+    // A grouped table counts each group under its own rows, and has no foot for them all.
     if (grouped && input.groupSummary) entries.push({ kind: "summary", key: `summary:${group.key}`, group });
   }
   if (grouped && !readOnly && input.addGroup) entries.push({ kind: "newGroup", key: "new-group" });

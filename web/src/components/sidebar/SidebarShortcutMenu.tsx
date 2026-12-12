@@ -33,10 +33,8 @@ export function sidebarOpenModeLabel(mode: SidebarOpenMode, t: (key: string) => 
 }
 
 /**
- * A shortcut's moving and removing rows, as Notion ends every shortcut's
- * menu (seen 2026-10-30): "위로 옮기기" unless it is first, "아래로 옮기기"
- * unless it is last, "단축키 제거", then a line and "사이드바 사용자 지정".
- * Notion's "탭으로 이동" among them goes with its tabs. In a customize list
+ * A shortcut's moving and removing rows: "위로 옮기기" unless it is first, "아래로 옮기기"
+ * unless it is last, "단축키 제거", then a line and "사이드바 사용자 지정". In a customize list
  * the row's × removes it.
  */
 export function sidebarShortcutArrangeRows(t: (key: string) => string, { close, onMove, onRemove, onCustomize, customizing = false }: {
@@ -60,7 +58,7 @@ export function sidebarShortcutArrangeRows(t: (key: string) => string, { close, 
 }
 
 /**
- * A shortcut's menu, as Notion's (seen 2026-10-02 and 2026-10-30, 240px): a
+ * A shortcut's menu: a
  * new page's has "단축키 이름 변경", "다음에서 열기" with where the page opens
  * beside it (사이드 보기, 중앙에서 보기 or 전체 페이지 보기, the last at
  * first), "<page> 열기" for the page it goes in; a page's has "다음에서 열기";
@@ -114,7 +112,7 @@ export function SidebarShortcutMenu({
       icon: <OpenAsPage size="regular" aria-hidden="true" />, data: action("open-place"), run: () => { close(false); onOpenPlace(); } }] : []),
   ];
   const arrange = sidebarShortcutArrangeRows(t, { close, onMove, onRemove, onCustomize, customizing });
-  // A line sets moving and removing apart from the choices, as Notion's.
+  // A line sets moving and removing apart from the choices.
   if (choices.length && arrange.length) arrange[0] = { ...arrange[0], separatorBefore: true };
   const rows = [...choices, ...arrange];
   // With nothing to set or move, a customize row has its × alone.

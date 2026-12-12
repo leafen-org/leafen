@@ -62,6 +62,11 @@ func captureOrganizationDiscoveryExport(r *leafen.DurableJobRunner, job leafen.S
 		if err != nil || payload.Phase != leafen.OrganizationDiscoveryExportPhaseCapture {
 			return errOrganizationDiscoveryUnavailable
 		}
+		// What an earlier form captured would not match what this one
+		// captures next (organizationDiscoveryExportPayloadFormat).
+		if payload.FormatVersion != organizationDiscoveryExportPayloadFormat {
+			return errOrganizationDiscoverySourceChanged
+		}
 		if err := recheckOrganizationDiscoveryAuthority(txApp, current.Owner, payload); err != nil {
 			return err
 		}

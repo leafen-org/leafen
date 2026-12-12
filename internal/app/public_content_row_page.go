@@ -9,8 +9,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A published database page shows its properties, as Notion's public
-// database pages do: the first window of its read carries its database, the
+// A published database page shows its properties: the first window of its
+// read carries its database, the
 // database's properties and its row with its values, as the page holding the
 // database shows them.
 
@@ -45,12 +45,10 @@ func loadPublicDatabasePageItems(app core.App, owner, pageID string) ([]graphRea
 }
 
 // loadPublicDatabasePageLayout is the layout a database page is drawn in,
-// as Notion's published database pages follow their database's "레이아웃
-// 사용자 지정" (seen 2026-11-12: the pinned properties under the title,
-// "세부 정보 보기" and its panel, the property group under "속성"); nil
-// where none is applied. A tab beside "콘텐츠" shows a visitor its data
-// source's pages, as Notion's published page shows another database's tab
-// with its table (seen 2026-11-12), where the database holding them is
+// its database's "레이아웃 사용자 지정" (the pinned properties under the
+// title, "세부 정보 보기" and its panel, the property group under "속성");
+// nil where none is applied. A tab beside "콘텐츠" shows a visitor its data
+// source's pages with its table, where the database holding them is
 // published with the page; one the visitor can't open is left out. It
 // answers the pages holding the tabs' databases, whose pages the read
 // carries (loadPublicLayoutTabItems).

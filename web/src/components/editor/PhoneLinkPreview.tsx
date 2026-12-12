@@ -21,12 +21,12 @@ const CHOOSING_MS = 1000;
  * Calls `chosen` each time a finger's long press chooses words in `editor`'s
  * field while it is being written, and `left` as the words chosen change
  * after: Android Chrome hands a long press over as the menu event, its word
- * chosen on either side of it (seen 2026-11-25 on a Galaxy A90: focusin,
+ * chosen on either side of it (on a Galaxy A90: focusin,
  * contextmenu, then the selection). Words chosen any other way (a drag of
  * the handles, a sheet choosing them again as it closes) are not a long
  * press's, nor are words a long press chose with the field not being written,
- * the keyboard down: the app then shows no bar under a link's words, only the
- * words' tools on the keyboard that comes (seen twice; textLongPress.ts).
+ * the keyboard down: no bar shows under a link's words then, only the words'
+ * tools on the keyboard that comes (textLongPress.ts).
  */
 export function useLongPressChoice(editor: Editor, chosen: () => void, left: () => void) {
   const latest = useRef({ chosen, left });
@@ -72,8 +72,7 @@ export function useLongPressChoice(editor: Editor, chosen: () => void, left: () 
 
 /**
  * The bar a link's words chosen by a finger's long press show under them on
- * a touch screen, as the Notion Android app's (seen 2026-11-25 on a Galaxy
- * A90 at 411, a page's line and a table text cell's box): the desktop pill's
+ * a touch screen (a page's line and a table text cell's box): the desktop pill's
  * look (NativeTiptapLinkPill) — a globe, or a page's icon and name, the
  * address, a copy button and "편집" — 32 high, from the words' start under
  * them and kept 12 inside the window's end, its words 14px. A press on it

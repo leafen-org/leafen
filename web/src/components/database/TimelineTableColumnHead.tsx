@@ -44,7 +44,7 @@ export function TimelineTableColumnHead({
   return (
     <span className={`${styles.timelineTableCell} ${styles.timelineTableColumnHead}`} style={{ width, position: "relative" }}
       data-timeline-table-column={column.property.id}>
-      {/* Its property's icon before its name, as a table's head and the title's here (Notion's, seen 2026-11-12: "# 금액"). */}
+      {/* Its property's icon before its name, as a table's head and the title's here. */}
       <span className={styles.headGlyphIcon} aria-hidden="true"><PropertyIcon property={column.property} size="regular" /></span>
       <span className={styles.timelineTableColumnName} {...ownWords()}>{column.property.name}</span>
       {onResize && (

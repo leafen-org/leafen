@@ -9,9 +9,9 @@ import (
 
 // A database template exported on its own from its page's "…" comes out as
 // a database page exported on its own does: its title, the values it holds
-// under its database's properties, and its body. Notion's template page
-// exports its HTML, Markdown & CSV and PDF as a page's (seen 2026-11-16: a
-// template "NT1" with a body line "b" came out as "# NT1\n\nb"). A template
+// under its database's properties, and its body, in HTML, Markdown & CSV
+// and PDF as a page's (a template "NT1" with a body line "b" comes out as
+// "# NT1\n\nb"). A template
 // is no row (database_template_row_page.go), so the row stages don't meet
 // it: this stage gives the export's root template as the row and row page
 // blocks they give a root database page.

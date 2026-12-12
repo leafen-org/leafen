@@ -1,5 +1,5 @@
 {
-  "addProperty": "เพิ่มคุณสมบัติ",
+  "addProperty": "เพิ่มพร็อพเพอร์ตี้",
   "propertyNamePlaceholder": "พิมพ์ชื่อพร็อพเพอร์ตี้...",
   "chooseType": "เลือกประเภท",
   "changeType": "เปลี่ยนแปลงประเภท",
@@ -10,6 +10,8 @@
   "editProperty": "แก้ไขพร็อพเพอร์ตี้",
   "verified": "ยืนยันแล้ว",
   "verifiedUntil": "จนถึง {{date}}",
+  "verifiedForTip": "ยืนยันโดย <name>{{name}}</name> ตั้งแต่ {{start}} ถึง {{end}} ({{time}})",
+  "verifiedOnTip": "ยืนยันโดย <name>{{name}}</name> เมื่อ {{date}}",
   "verificationFilterVerified": "ยืนยันแล้ว",
   "verificationFilterExpired": "หมดอายุแล้ว",
   "verificationFilterEmpty": "ว่างเปล่า",

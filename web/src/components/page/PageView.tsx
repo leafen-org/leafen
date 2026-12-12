@@ -57,7 +57,7 @@ import type { PagePresentationChange } from "./pagePresentation";
 import { PageSiteBand, PageTopBands } from "./PageTopBands";
 import { LandingPageBanner } from "./LandingPageBanner";
 import { useAppFileEditAccess } from "@/components/apps/appFileOpening";
-import { TopBar } from "./TopBar";
+import { PageBar } from "./PageDraftBar";
 import { panelOpeningBeside, usePageSidePanel, useUpdatesBesideShown } from "./usePageSidePanel";
 import { PageUpdatesSidePanel } from "./PageUpdatesSidePanel";
 import { PageBodyLead, readPageBodyLead } from "./pageBodyLead";
@@ -80,7 +80,7 @@ export function PageView({
   faviconHref,
   unbranded = false,
   hideTopBar = false,
-  topBarActions,
+  topBarActions, topBarPath,
   session,
   pages,
   presence,
@@ -124,11 +124,11 @@ export function PageView({
   sharedToken?: string;
   publicSiteSlug?: string;
   faviconHref?: string;
-  /** A published site with Leafen's branding off (2026-10-16); a page shown to the public is named alone in the window either way, as Notion's published site (2026-10-19). */
+  /** A published site with Leafen's branding off; a page shown to the public is named alone in the window either way. */
   unbranded?: boolean;
   hideTopBar?: boolean;
-  /** A public page's own tools in its bar (a web link visitor's "댓글"). */
-  topBarActions?: ReactNode;
+  /** A public page's own tools in its bar (a web link visitor's "댓글"), and its path there (PublicTopBarPath). */
+  topBarActions?: ReactNode; topBarPath?: ReactNode;
   session?: Session;
   pages?: Page[];
   presence?: PagePresenceSnapshot;
@@ -192,7 +192,7 @@ export function PageView({
   const [commentPanel, setCommentPanel] = useState<OpenCommentsDetail | null>(null);
   // An app opened beside the page, in the discussions' place.
   const [appPanel, setAppPanel] = useState<string | null>(null);
-  // "업데이트와 애널리틱스" beside the page, as Notion's (seen 2026-11-01).
+  // "업데이트와 애널리틱스" beside the page.
   const [updatesAsked, setUpdatesPanel] = useState(false), updatesPanel = useUpdatesBesideShown(updatesAsked, !viewOnly, canComment);
   const docRef = useRef<HTMLDivElement>(null);
   usePageColumn(docRef);
@@ -210,37 +210,36 @@ export function PageView({
             kind: "member",
             workspaceId: page.workspaceId,
             pageId: page.id,
-            // An inline database opened alone is viewed as itself, not its page (Notion's, seen 2026-11-11).
+            // An inline database opened alone is viewed as itself, not its page.
             ...(inlineDatabasePage ? { containerId: inlineDatabasePage.blockId } : {}),
             inTrash: page.inTrash,
           };
   // A page in the trash, or under one, reads as it was and takes no edits
   // until the trashed page that holds it is restored.
   const trashRoot = usePageTrashRoot(publicReadOnly ? null : page, pages);
-  // While suggesting, the page's title, icon and cover stay as they are; locked, its verification is still offered and its "인증됨" still changes (verifyHeld), as Notion's "인증 추가 · 댓글 추가" (seen 2026-11-14 and 2026-11-16) and 인증 정보 제거 (seen 2026-11-30).
+  // While suggesting, the page's title, icon and cover stay as they are; locked, its verification is still offered and its "인증됨" still changes (verifyHeld).
   const inTrash = Boolean(trashRoot || inlineDatabasePage?.trashBanner), verifyHeld = publicReadOnly || inTrash || viewOnly || Boolean(suggesting?.active), readOnly = verifyHeld || Boolean(lockedForMe);
   // An inline database opened alone heads itself under its own lock, as a full page under its page's (databaseHeadLock.ts).
   const headLocked = useInlineDatabaseHeadLocked(inlineDatabasePage);
   useAppFileEditAccess(page.id, !readOnly, !verifyHeld && Boolean(lockedForMe));
   // A view block's page — a dashboard's, or a link's still waiting for its
   // source, opened alone or turned into a page — heads itself with its icon
-  // alone, its name in its window and path only (Notion's, seen 2026-11-09).
+  // alone, its name in its window and path only.
   const viewBlockPage = inlineDatabasePage ? inlineDatabasePage.viewBlock === true
     : page.kind === "database" && page.viewBlock === true && !databaseDescription?.linked;
   // A description is its database's own page's: a linked view's page, full
-  // page or opened alone, neither shows nor offers its source's, as Notion's
-  // Sprint board and a linked view opened alone (seen 2026-11-08), nor does a
-  // view block's (seen 2026-11-09: "아이콘 추가 · 커버 추가 · 인증 추가").
+  // page or opened alone, neither shows nor offers its source's, nor does a
+  // view block's.
   const description = useDatabaseDescription({
     source: databaseDescription?.linked || inlineDatabasePage?.linked || viewBlockPage ? null : databaseDescription?.source ?? null,
     readOnly: verifyHeld, locked: Boolean(lockedForMe) || headLocked, onChange: databaseDescription?.onChange,
   });
   const isAuthenticatedWikiRoot = page.isWiki && page.wikiRootId === page.id && !publicReadOnly;
   // A wiki lays its page on the whole canvas and heads it as a database's,
-  // its cover a database's too, as Notion's (seen 2026-10-31, 2026-11-11).
+  // its cover a database's too.
   const databaseCanvas = Boolean(databasePage || (isAuthenticatedWikiRoot && page.wikiDataSourceId && wikiDatabase));
 
-  // An inline database opened alone names the window after itself, as Notion's, its sources as named now.
+  // An inline database opened alone names the window after itself, its sources as named now.
   const windowTitle = useInlineDatabaseWindowTitle(inlineDatabasePage) ?? page.title;
   // Its spans say its mentions in the window's title and the bar (closedMentions.ts).
   const windowTitleSpans = (inlineDatabasePage ? inlineDatabasePage.titleSpans : page.titleSpans) as TextSpan[] | undefined;
@@ -323,8 +322,8 @@ export function PageView({
   }, [canComment, keptPageId, takeMarginCompose, page.id, page.pageCommentsDisplay, session]);
   // A comment's address ("#comment-…") opens its discussion.
   useCommentLinkOpen(session ? commentServiceFor(session, api) : null, page.id);
-  // The page's own open threads show under its title whenever it opens, as
-  // Notion's; "Add comment" in the header starts one when there are none.
+  // The page's own open threads show under its title whenever it opens;
+  // "Add comment" in the header starts one when there are none.
   const pageComments = usePageCommentSummary({ pageId: session ? page.id : undefined, session: session ?? undefined });
   const discussionPlace = usePageDiscussionPlace(page.id, pageComments.open, pageComments.reactions);
   const { composing: composingPageComment, setComposing: setComposingPageComment } = discussionPlace;
@@ -341,17 +340,17 @@ export function PageView({
         untitled={untitledPageDisplayTitle(page)} iconHref={faviconHref || pageFavicon} plain={publicReadOnly || unbranded} />
       {analyticsInput ? <PageAnalyticsObserver input={analyticsInput} /> : null}
       {!hideTopBar ? (
-        <TopBar
-          // An inline database opened alone names itself in its bar, as Notion's (seen 2026-10-04).
+        <PageBar
+          // An inline database opened alone names itself in its bar.
           title={inlineDatabasePage ? windowTitle : page.title}
           titleSpans={windowTitleSpans}
           standalone={publicReadOnly}
-          screenActions={topBarActions}
+          screenActions={topBarActions} crumbs={topBarPath}
           page={publicReadOnly ? undefined : page} named={page} madeTitle={pageGoesByMadeName(page, databaseDescription?.generatedPageTitle)}
           pages={pages}
           presence={presence}
           session={session}
-          // A database has no page discussions of its own: its bar has no comments, as Notion's.
+          // A database has no page discussions of its own: its bar has no comments.
           onOpenComments={session && !inlineDatabasePage ? () => { setAppPanel(null); setUpdatesPanel(false); setCommentPanel({ pageId: page.id, blockId: null, all: true }); } : undefined}
           onPageChange={onPageChange}
           favorite={favorite}
@@ -368,7 +367,7 @@ export function PageView({
               : { id: databaseDescription.source.id, title: databaseDescription.source.title }) : undefined}
           inlineDatabase={inlineDatabasePage?.blockId}
           trailingCrumb={inlineDatabasePage ? { id: inlineDatabasePage.blockId, label: windowTitle, icon: inlineDatabasePage.icon, href: inlineDatabasePage.href } : undefined}
-          // Its "인증됨" after its path, as Notion's: a database opened alone has its own (useDatabaseVerification).
+          // Its "인증됨" after its path: a database opened alone has its own (useDatabaseVerification).
           verifiedMark={publicReadOnly || !session ? undefined : !inlineDatabasePage ? (
             <PageVerifiedBadge page={page} session={session} organizationId={organizationId}
               readOnly={verifyHeld} inTrash={inTrash} onChange={(change) => onPageChange?.({ ...page, ...change })} />
@@ -408,14 +407,14 @@ export function PageView({
       />
       <div ref={scrollHostRef} data-page-scroll className={`${styles.scroll} nscroll`}
         data-side-panel={session && sidePanelDocked ? "true" : undefined} data-database-canvas={databaseCanvas ? "true" : undefined}>
-        {/* A phone guest's band first, then an archived page's: both go up with the page. */}
+        {/* A guest's band first, then an archived page's: both go up with the page. */}
         {!publicReadOnly && session && pages ? <>
           <PageGuestBand session={session} workspaceId={page.workspaceId} />
           <PageArchiveBanner page={page} pages={pages} session={session} onPageMetadataChange={onPageMetadataChange} />
         </> : null}
         {trashRoot && session ? <>
           <PageTrashBanner
-            page={page}
+            page={page} pages={pages}
             trashRoot={trashRoot}
             session={session}
             onPageMetadataChange={onPageMetadataChange}
@@ -434,7 +433,7 @@ export function PageView({
           className={styles.doc}
           // The page's frame reads as the app does (its handles, menus, head
           // buttons, icon and tables, lib/readingDirection); each text takes
-          // its direction from its words (lib/textDirection), as Notion's.
+          // its direction from its words (lib/textDirection).
           data-page-search-root lang={contentLanguage || undefined}
           data-has-cover={(inlineDatabasePage ? inlineDatabasePage.cover : page.cover) ? "true" : "false"}
           data-kind={inlineDatabasePage ? "database" : "page"}
@@ -481,7 +480,7 @@ export function PageView({
             onFocusBody={onFocusBody}
             readOnly={readOnly}
             staticReadOnlySemantics={Boolean(publicSiteSlug)}
-            // A full-page database takes no page comment, as Notion's (seen 2026-10-01).
+            // A full-page database takes no page comment.
             onOpenComments={page.pageCommentsDisplay !== "off" && session && canComment && !trashRoot && discussionPlace.addInHead && !databaseDescription
               ? () => setComposingPageComment(true) : undefined}
             // A phone's tools in the title start one in a sheet, a discussion under the title or not (CommentsPanel).

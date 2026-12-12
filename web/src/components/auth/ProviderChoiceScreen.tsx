@@ -12,8 +12,7 @@ import type { ProviderChoiceOffer } from "./useProviderSignIn";
  * The choice a sign-in provider's or the organization's SSO's sign-in asks
  * for when the address it proved is held, unproven, by an account here
  * (useProviderSignIn.ts): log in to that account once, or make a new account
- * with the address. Leafen's own screen — Notion proves every address it
- * keeps, so its sign-in never meets one — drawn on the sign-in card, each
+ * with the address. It is drawn on the sign-in card, each
  * way with the line that says what it does, only the ways the server gives.
  */
 export function ProviderChoiceScreen({ offer, busy, inWindow = false, error, chooseAccount, chooseNewAccount, leave }: {

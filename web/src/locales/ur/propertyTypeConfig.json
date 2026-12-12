@@ -4,6 +4,8 @@
   "addRelationFirst": "پہلے ایک ریلیشن پراپرٹی شامل کریں",
   "choose": "منتخب کریں",
   "calculate": "حساب",
+  "rollupTargetTypeChangedBand": "جس پراپرٹی کو یہ رول اپ کرتا ہے اس کی قسم بدل گئی ہے۔ اسے درست کرنے کے لیے وہ پراپرٹی دوبارہ منتخب کریں۔",
+  "rollupTargetTypeChangedTip": "جس پراپرٹی کو یہ رول اپ کرتا ہے اس کی قسم بدل گئی ہے۔ اسے درست کرنے کے لیے پراپرٹی میں ترمیم کریں۔",
   "cancelRelationCreation": "ریلیشن بنانا منسوخ کریں",
   "defaultOptionName": "آپشن",
   "formula": "فارمولا",

@@ -45,9 +45,9 @@ export function focusLayerItself(layer: { ref: RefObject<HTMLElement | null> }, 
 }
 const FIRST_CONTROL = 'input:not([type="hidden"]):not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled), a[href], [contenteditable="true"], [tabindex]';
 /**
- * On a touch screen a window opens with the keyboard down, as Notion's phone
- * settings and trash do (seen 2026-11-10) and its iPad's new token window
- * (seen 2026-11-12, 834 wide): a field it names for the focus waits for a
+ * On a touch screen a window opens with the keyboard down, so the keyboard
+ * doesn't cover what the window shows (the settings, the trash, a new token
+ * window): a field it names for the focus waits for a
  * tap (fieldFocusOnOpen, screenKind.ts), and the window itself takes the
  * focus. A window for typing says so (typesOnPhone), as search.
  */
@@ -79,4 +79,12 @@ export function nameByHeading(root: HTMLElement) {
   if (!heading.id) heading.id = `layer-heading-${++layerHeadings}`;
   if (root.getAttribute("aria-labelledby") !== heading.id) root.setAttribute("aria-labelledby", heading.id);
   root.setAttribute("data-layer-named", "");
+}
+/**
+ * An update's clock a press opened its version history from leaves the focus
+ * on the page as that closes, by × or Escape, so the next key rings nothing;
+ * opened by the keys, the history gives the clock its focus back.
+ */
+export function pressedUpdateClock(opener: HTMLElement, byKeys: boolean) {
+  return !byKeys && opener.matches("[data-page-update-version]");
 }

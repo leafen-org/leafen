@@ -12,14 +12,14 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The settings' "연결" item, as Notion's (seen 2026-10-02): the connections
+// The settings' "연결" item: the connections
 // added to a workspace — here its API token connections and the apps that
 // reached it through the Notion-compatible OAuth — each with who added it,
 // how many pages it may reach and where its organization's key policy
 // refuses its key (key_list_policy.go), disconnected by whoever added it or
 // by the workspace's owner. For
 // the owner it also counts the connections and the working personal access
-// tokens, as Notion's "관리" does; the owner lists every token through the
+// tokens, as "관리" does; the owner lists every token through the
 // personal access token routes (personal_access_tokens.go), and every agent
 // key with ?kind=agent-keys (workspace_agent_keys.go).
 

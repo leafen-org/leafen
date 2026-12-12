@@ -1,5 +1,4 @@
-/* The failed events window, as Notion's (seen 2026-11-21 at 1440, dpr 1,
-   dark): 516px wide, 12px round, 16px in above and below and 24px at the
+/* The failed events window: 516px wide, 12px round, 16px in above and below and 24px at the
    sides; the 32px mark in the page's text colour, the 16/22 600 title 8px
    under it, the 14/20 gray line 8px under that, centered; 16px under it two
    rows 20px high and 8px apart in two even columns 8px apart, a gray name
@@ -19,7 +18,7 @@
 }
 
 /* The tab's one mark (InternalConnectionWebhooks.module.css), here in the
-   words' colour as Notion's: this window only tells. */
+   words' colour: this window only tells. */
 .mark {
   composes: dialogMark from "./InternalConnectionWebhooks.module.css";
 }

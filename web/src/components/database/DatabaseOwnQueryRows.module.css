@@ -1,6 +1,5 @@
-/* The view settings' "모두에게 저장 · 초기화 · 추가 설정", as Notion's (seen
-   2026-11-03, 290px panel): under a 1px line, 28px rows, the note 12px on
-   18px lines inset 8px 14px. */
+/* The view settings' "모두에게 저장 · 초기화 · 추가 설정": under a 1px line, 28px
+   rows, the note 12px on 18px lines inset 8px 14px. */
 .own {
   display: flex;
   flex-direction: column;

@@ -8,6 +8,7 @@
   "comment": "Toa maoni",
   "copiedPageLink": "Kiungo cha ukurasa kimenakiliwa kwenye ubao wa kunakili",
   "copyLink": "Nakili kiungo",
+  "shareLink": "Shiriki kiungo",
   "copyInviteLink": "Nakili kiungo cha mwaliko",
   "expired": "Imeisha muda",
   "fullAccess": "Ufikiaji kamili",
@@ -115,12 +116,8 @@
     "settings": "Mipangilio ya tovuti"
   },
   "siteReach": {
-    "loopback": "Ni kompyuta inayoendesha Leafen pekee inayofungua seva hii, kwa hivyo hakuna mtu mwingine anayeiona bado.",
-    "home": "Ni mtandao wake pekee unaofungua seva hii, kwa hivyo hakuna mtu nje yake anayeiona bado."
-  },
-  "webLinkBanner": {
-    "text": "Imeshirikiwa kwenye wavuti: yeyote aliye na kiungo anaweza kuona ukurasa huu.",
-    "editorsTip": "Majina ya wahariri yanaweza kuonekana kwa mtu yeyote anayeweza kuona ukurasa huu."
+    "loopback": "Hufunguka kwenye kompyuta hii pekee; hakuna mtu mwingine anayeiona bado.",
+    "home": "Hufunguka kwenye mtandao huu pekee; hakuna mtu nje anayeiona bado."
   },
   "requestEdit": "Omba ufikiaji wa uhariri",
   "editRequested": "Ufikiaji wa uhariri umeombwa",
@@ -200,6 +197,7 @@
   "restoreOptions": "Tazama chaguo za kurejesha ruhusa",
   "viewDefaults": "Tazama chaguo-msingi",
   "restoreSettings": "Rejesha mipangilio",
+  "restoreShort": "Rejesha",
   "relinkTitle": "Unganisha tena mipangilio ya kushiriki?",
   "relinkDetail": "Mipangilio hii inarudi kwenye mipangilio ya <page>{{title}}</page>.",
   "relinkMore_one": "na {{count}} zaidi",
@@ -363,7 +361,8 @@
     "allow": "Toa ufikiaji wa kusoma",
     "ok": "Sawa",
     "allowed": "Kila mtu uliyemwalika sasa anaweza kusoma vipengee vilivyounganishwa.",
-    "refused": "Baadhi ya vipengee havikuweza kufunguliwa kwao."
+    "refused": "Baadhi ya vipengee havikuweza kufunguliwa kwao.",
+    "unread": "Haikuweza kukagua kama kila mtu uliyemwalika anaweza kufungua vipengele vilivyounganishwa. Ukurasa tayari umeshirikiwa."
   },
   "shareOffline": {
     "title": "Hakuna muunganisho na seva",

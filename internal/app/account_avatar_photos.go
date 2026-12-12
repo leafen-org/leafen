@@ -15,7 +15,7 @@ import (
 
 // A person's uploaded photo is kept with their account, not in a workspace,
 // as small as the app makes it (256 pixels square). Its address is public and
-// unguessable, as Notion's are, so it shows wherever the person does; a new
+// unguessable, so it shows wherever the person does; a new
 // upload makes a new address.
 
 const (

@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Nutzer/-innen",
+    "managed": "Verwaltete Konten",
     "email": "E-Mail-Versand",
     "providers": "Registrierung und Anmeldung",
     "map": "Karte",
     "updates": "Updates",
     "newVersion": "Neue Version verfügbar",
     "data": "Backups",
-    "apps": "Apps",
+    "apps": "App-Katalog",
     "tunnel": "Zugriff von außen",
     "general": "Allgemein",
     "standby": "Standby-Server",
-    "restore": "Wiederherstellen und verschieben"
+    "restore": "Wiederherstellen und verschieben",
+    "services": "Dienstleistungen"
+  },
+  "page": {
+    "title": "Server-Admin",
+    "back": "Zurück zu Leafen",
+    "readFailed": "Server-Admin konnte nicht geladen werden.",
+    "unanswered": "Der Server hat noch nicht geantwortet."
   },
   "email": {
     "title": "SMTP-E-Mail-Versand",
@@ -201,6 +209,12 @@
     "confirmResetLinkDetail": "Die Person wird aus jedem Browser und jeder App abgemeldet, ihre KI-Verbindungen enden, und ihr Passwort funktioniert nicht mehr. Du erhältst einen Link, über den sie ein neues Passwort wählen kann.",
     "passwordResetLink": "Alle Anmeldungen und KI-Verbindungen von {{name}} wurden beendet; außerdem wurde ein Link zum Wählen eines neuen Passworts erstellt.",
     "twoStepTurnedOff": "Die Zwei-Faktor-Authentisierung für {{name}} wurde deaktiviert. Wenn dieser Server E-Mails versendet, erhält die Person eine entsprechende E-Mail.",
+    "ownerBadge": "Server-Besitzer/-in",
+    "handOnOwnership": "Server-Besitz übertragen",
+    "confirmHandOnOwnership": "Möchtest du den Server-Besitz an {{name}} übertragen?",
+    "confirmHandOnOwnershipDetail": "Danach kann nur noch die neue Besitzer/-in Server-Admins hinzufügen und entfernen oder den Besitz erneut übertragen. Du bleibst Server-Admin.",
+    "handOnOwnershipAction": "Übertragen",
+    "ownershipHandedOn": "{{name}} ist jetzt Besitzer/-in des Servers",
     "deviceCodeRestricted": "Die Organisation dieser Person verlangt, dass sich ihre Mitglieder mit Passwort und Bestätigung in zwei Schritten anmelden, nicht mit einem Gerätecode. Sie melden sich mit E-Mail-Adresse, Passwort und 2-Schritt-Code an; ohne Passwort setze es zurück, um ihnen einen Link zum Festlegen zu schicken."
   },
   "backup": {
@@ -280,10 +294,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Zuletzt geprüft: {{time}}",
     "dailyCheck": "Täglich nach neuen Versionen suchen",
-    "checkHelp": "Fragt einmal täglich, ob sich die signierten Release-Informationen (neueste Version, Sicherheitskennzeichen, Sponsorenliste) geändert haben, und ruft sie dann ab. Es werden keine Workspace-, Konto- oder Nutzungsinformationen gesendet. Sponsoring finanziert die Entwicklung von Leafen.",
+    "checkHelp": "Fragt einmal am Tag ab, ob sich die signierten Release-Informationen (neueste Version, Sicherheitskennzeichen) geändert haben, und ruft sie ab, wenn das der Fall ist. Es werden keine Workspace-, Konto- oder Nutzungsinformationen gesendet.",
     "checkEnvironmentOff": "Die Prüfung ist durch die Server-Umgebungsvariable LEAFEN_UPDATE_CHECK=off deaktiviert, daher werden nur die mit dem Release mitgelieferten Informationen verwendet.",
     "sponsor": "Sponsor-Nennung",
-    "sponsorHelp": "Zeigt den Dank von Leafen auf diesem Server: die Zeile „Leafen auf GitHub unterstützen“ im Workspace-Menü, jeder Person, bis sie einmal darauf klickt, und die Sponsoren, die Leafen finanzieren, überall dort, wo die App ihnen dankt. Ist die Option aus, sieht hier niemand beides. Es wird nicht aufgezeichnet, wer was gesehen hat.",
+    "sponsorHelp": "Zeigt auf diesem Server im Workspace-Menü die Zeile „Leafen auf GitHub unterstützen“ – jeder Person, bis sie einmal darauf klickt. Aus: Niemand hier sieht sie. Es wird nicht festgehalten, wer sie gesehen hat.",
     "sponsorEnvironmentOff": "Durch die Serverumgebungsvariable LEAFEN_SPONSOR_CREDIT=off für diesen ganzen Server deaktiviert, daher bleibt es deaktiviert, egal was dieser Schalter sagt.",
     "appAutoUpdate": "Leafen-App automatisch aktualisieren",
     "appAutoUpdateHelp": "Lädt im Hintergrund eine neuere Version herunter, prüft, wer sie erstellt hat, und wechselt beim Neustart der App. Eine Kopie der Daten bleibt erhalten, und eine Version, die nicht startet, wird auf die vorherige zurückgesetzt.",
@@ -307,7 +321,10 @@
     "attributionPlaceholder": "Die vom Kachelanbieter geforderte Quellenangabe",
     "attributionUrl": "Quellenangabe-Link",
     "otherServers": "Für einen anderen Kachelserver gib eine Adresse mit den Platzhaltern {z}, {x} und {y} sowie die vom Anbieter geforderte Quellenangabe ein.",
-    "outwardOff": "Die externen Verbindungen dieses Servers sind ausgeschaltet (Zugriff von außen), daher zeichnet nur ein Tile-Server in seinem Netzwerk; andernfalls zeigen Karten den mitgelieferten Umriss."
+    "outwardOff": "Die externen Verbindungen dieses Servers sind ausgeschaltet (Zugriff von außen), daher zeichnet nur ein Tile-Server in seinem Netzwerk; andernfalls zeigen Karten den mitgelieferten Umriss.",
+    "tileUrlInvalid": "Gib eine Kacheladresse ein, die mit http:// oder https:// beginnt und {z}, {x} und {y} enthält.",
+    "attributionRequired": "Gib die Quellenangabe ein, die der Kachelanbieter verlangt.",
+    "attributionUrlInvalid": "Gib den Quellenlink als Adresse ein, die mit http:// oder https:// beginnt."
   },
   "schedule": {
     "helpNoKeptFolder": "Dieser Server läuft in einem Container, in dem kein Ordner für Backups erhalten bleibt: Ein Ordner hier verschwindet, wenn der Server – etwa durch ein Update – erneut bereitgestellt wird. Sichere stattdessen auf einem WebDAV-Server oder in einem S3-kompatiblen Speicher oder erstelle eine Backup-Datei zum Herunterladen.",
@@ -655,6 +672,7 @@
       "permissionAdded": "Neu",
       "permissionsDropped": "Was sie nicht mehr tun darf",
       "nameLooksLike": "Der Name sieht aus wie {{name}}. Prüfe vor der Installation, ob die App wirklich von der angegebenen Quelle stammt.",
+      "makerLooksLike": "Als Hersteller ist {{name}} angegeben, aber das ist nicht bestätigt. Prüfe vor der Installation, ob die App wirklich von dort stammt.",
       "leafen": "Leafen",
       "revoked": "Ein App-Katalog hat diese Version widerrufen, daher kann sie nicht installiert werden. Lade eine andere Version hoch. Grund: {{reason}}",
       "needsLeafen": "Diese App benötigt Leafen {{version}} oder höher, daher kann dieser Server sie nicht installieren.",
@@ -670,12 +688,15 @@
       "showMore_one": "{{count}} weitere anzeigen",
       "showMore_other": "{{count}} weitere anzeigen",
       "whoTitle": "Wer sie verwenden kann",
-      "whoNote": "Du kannst dies jederzeit unter Einstellungen → Server → Apps ändern.",
-      "credentialsNote": "Jede Person gibt sie in einem Leafen-Fenster ein, und die App sieht sie nie. Du kannst dies unter Einstellungen → Server → Apps ausschalten oder alle widerrufen.",
+      "whoNote": "Nach der Installation können alle Mitglieder jeder Organisation die App im Rahmen der oben genannten Berechtigungen nutzen (Gäste nicht). Besitzer/-innen oder Admins jeder Organisation können sie unter Einstellungen → Organisation → Apps deaktivieren.",
+      "credentialsNote": "Jede Person gibt sie in einem Leafen-Fenster ein, und die App sieht sie nie. Schalte das in Server-Admin → App-Katalog aus oder widerrufe alle.",
       "permissionsTitle": "Was diese App tun darf",
       "noPermissions": "Sie greift nicht auf die Daten von Personen oder externe Adressen zu",
       "unreviewedWarning": "Ich vertraue der Quelle dieser App (kein App-Katalog hat sie geprüft).",
       "acknowledgeFirst": "Um sie zu installieren, setze unten ein Häkchen bei „Ich vertraue dem Hersteller dieser App“.",
+      "acknowledgeFirstUpdate": "Hake zum Aktualisieren unten „Ich vertraue dem Hersteller dieser App“ an.",
+      "acknowledgeFirstReinstall": "Hake zum erneuten Installieren unten „Ich vertraue dem Hersteller dieser App“ an.",
+      "acknowledgeFirstDowngrade": "Hake zum Installieren der früheren Version unten „Ich vertraue dem Hersteller dieser App“ an.",
       "install": "Installieren",
       "update": "Aktualisieren",
       "permissionsAdded": "Was sie zusätzlich tun darf",
@@ -696,7 +717,7 @@
       "personAccess_read": "Die Seiten lesen, die die nutzende Person sehen kann",
       "personAccess_content": "Lesen und bearbeiten, was die nutzende Person bearbeiten kann",
       "personAccess_structure": "Seiten, Datenbanken und ihre Struktur ändern, soweit die nutzende Person dazu berechtigt ist",
-      "personAccess_admin": "Mit Admin-Rechten handeln, wenn ein Admin die App verwendet",
+      "personAccess_admin": "Seiten, Datenbanken und ihre Struktur so weit ändern, wie es die nutzende Person kann, und bei Nutzung durch die Besitzer/-in die Einstellungen und Mitglieder des Workspace verwalten",
       "directAddress": "Direkt mit {{detail}} verbinden und Daten austauschen",
       "relayAddress": "Anfragen über diesen Server an {{detail}} senden",
       "privateNetwork": "Über diesen Server {{detail}} in deinem privaten Netzwerk erreichen",
@@ -814,7 +835,7 @@
     "strict": {
       "title": "Apps verbinden sich nur über diesen Server",
       "body": "Apps verbinden sich mit anderen Websites nur über diesen Server, niemals direkt. Jede Verbindung wird aufgezeichnet.",
-      "byOrganization": "Oder nur für diese Organisationen:"
+      "byOrganization": "Oder nur für:"
     },
     "homeScreen": {
       "title": "Startbildschirm-Apps",
@@ -893,7 +914,8 @@
         "realtime": "Raumnachricht",
         "long": "Lang laufend",
         "roomLoop": "Raumschleife",
-        "automation": "Automatisierung"
+        "automation": "Automatisierung",
+        "endpoint": "Endpunkt"
       },
       "status": {
         "ok": "Erledigt",
@@ -939,7 +961,10 @@
         "default": "App-Standard ({{zone}})",
         "server": "Serverzeit ({{offset}})",
         "eachPerson": "Zeitzone jeder Person"
-      }
+      },
+      "showLog": "Protokoll anzeigen",
+      "hideLog": "Protokoll ausblenden",
+      "logCut": "Das Protokoll dieser Ausführung hat die Größe erreicht, die eine Ausführung behält; die danach geschriebenen Zeilen wurden nicht aufbewahrt."
     },
     "guests": {
       "open": "Gäste",
@@ -1039,6 +1064,7 @@
       "publicKey": "Schlüssel des/der Entwickler/-in des Katalogs",
       "add": "Hinzufügen",
       "uploadTitle": "Katalog aus Datei hinzufügen (für Server ohne Internet)",
+      "uploadReplaces": "Eine Datei, die mit dem Schlüssel eines bereits vorhandenen Katalogs signiert ist, ersetzt diesen Katalog, statt einen weiteren hinzuzufügen.",
       "bundleName": "Katalogname",
       "bundleKey": "Schlüssel des/der Entwickler/-in des Katalogs",
       "bundleFile": "Katalogdatei auswählen",
@@ -1150,6 +1176,36 @@
       "leftRows": "Die Zeilen, die die App in {{name}} eingefügt hat: bleiben unverändert",
       "behind": "{{line}} — dort, wo ein früheres Update nicht abgeschlossen wurde"
     },
+    "agentWords": {
+      "title": "Was sich an den Worten ändert, die Agenten erhalten",
+      "action": {
+        "add": "Neue Aktion für Agenten: {{name}}",
+        "remove": "Aktion, die Agenten nicht mehr erhalten: {{name}}",
+        "name": "Aktionsname",
+        "description": "{{name}}: Beschreibung",
+        "input": "{{name}}: Eingabe"
+      },
+      "summary": "Zusammenfassung der App",
+      "instructions": "Anweisungen für Agenten",
+      "resource": {
+        "add": "Neue Ressource: {{name}}",
+        "remove": "Ressource entfernt: {{name}}",
+        "name": "Ressourcenname",
+        "action": "{{name}}: die Aktion, die sie liest"
+      },
+      "prompt": {
+        "add": "Neuer Prompt: {{name}}",
+        "remove": "Prompt entfernt: {{name}}",
+        "name": "Prompt-Name",
+        "template": "{{name}}: der Inhalt"
+      },
+      "input": {
+        "added": "neue Felder {{names}}",
+        "changed": "geänderte Felder {{names}}",
+        "removed": "entfernte Felder {{names}}",
+        "form": "dieselben Felder in anderer Form"
+      }
+    },
     "people": {
       "open": "Ausgewählte Personen ({{count}})",
       "title": "Wer {{name}} verwenden darf",
@@ -1164,6 +1220,8 @@
       "save": "Speichern",
       "choose": "Personen auswählen",
       "groups": "Gruppen",
+      "groupsNone": "Diese Organisation hat noch keine Gruppen. Wer eine App nutzen darf, wird über die Gruppen der Organisation festgelegt; die Gruppen eines Workspace (Einstellungen → Personen → Gruppen) dienen zum Teilen von Seiten.",
+      "groupsMake": "Organisationsgruppe erstellen",
       "peopleHeading": "Personen",
       "groupMembers_one": "{{count}} Person",
       "groupMembers_other": "{{count}} Personen",
@@ -1188,7 +1246,7 @@
     "personDataFailure_one": "Die eigenen Daten einer Person für diese App konnten nicht fertig erstellt werden. Es wird beim nächsten Mal fortgesetzt, wenn diese Person die App verwendet. Grund: {{reason}}",
     "personDataFailure_other": "Die eigenen Daten von {{count}} Personen für diese App konnten nicht fertig erstellt werden. Es wird beim nächsten Mal fortgesetzt, wenn jede dieser Personen die App verwendet. Grund: {{reason}}",
     "policiesTitle": "App-Richtlinien",
-    "nobodyYet": "Noch kann niemand diese App verwenden. Wähle unten, wer sie verwenden darf.",
+    "nobodyYet": "Noch kann niemand diese App nutzen.",
     "statusHint": {
       "active": "Personen können die App verwenden.",
       "stopped": "Laufende Arbeit wird abgeschlossen, dann stoppt die App.",
@@ -1204,7 +1262,9 @@
     "restoredToast": "{{name}} wiederhergestellt. Schalte die App ein, um sie wieder zu verwenden.",
     "updateTo": "Auf Version {{version}} aktualisieren",
     "removeConfirmTrash_one": "Die App wird angehalten und in den Papierkorb verschoben. Du kannst sie innerhalb von {{count}} Tag wiederherstellen.",
-    "removeConfirmTrash_other": "Die App wird angehalten und in den Papierkorb verschoben. Du kannst sie innerhalb von {{count}} Tagen wiederherstellen."
+    "removeConfirmTrash_other": "Die App wird angehalten und in den Papierkorb verschoben. Du kannst sie innerhalb von {{count}} Tagen wiederherstellen.",
+    "reachOpen": "Mitglieder aller Organisationen (keine Gäste). Besitzer/-innen oder Admins jeder Organisation können es unter Einstellungen → Organisation → Apps ausschalten.",
+    "reachChosen": "Nur Organisationen, die es aktiviert haben: Die App wurde installiert, bevor neue Apps für alle Organisationen geöffnet wurden. Besitzer/-innen oder Admins einer Organisation aktivieren es unter Einstellungen → Organisation → Apps."
   },
   "placeSearch": {
     "title": "Ortssuche",
@@ -1219,12 +1279,17 @@
     "apiKey": "API-Schlüssel",
     "apiKeyId": "API-Schlüssel-ID",
     "manual": "Die Suche läuft nur, wenn jemand auf „Suchen“ drückt. Verwende einen selbst gehosteten oder vertraglich vereinbarten Nominatim-/Photon-Endpunkt; der öffentliche OSMF-Nominatim-Dienst wird nicht unterstützt. Kakao/NAVER verwenden ihren offiziellen Endpunkt, wenn die Adresse leer ist.",
-    "clear": "Gespeicherte Anbietereinstellungen entfernen"
+    "clear": "Gespeicherte Anbietereinstellungen entfernen",
+    "providerRequired": "Wähle den Provider für die Ortssuche aus.",
+    "endpointInvalid": "Gib einen Suchendpunkt ein, der mit http:// oder https:// beginnt. Kakao und NAVER akzeptieren nur https, und das öffentliche OSMF Nominatim kann nicht verwendet werden.",
+    "apiKeyRequired": "Gib den API-Schlüssel deines Anbieters ein.",
+    "apiKeyIdRequired": "Gib die API-Schlüssel-ID deines Anbieters ein."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} erreicht diesen Server nicht mehr, daher führen damit erstellte Links, Einladungen und QR-Codes ins Leere. Ändere LEAFEN_PUBLIC_URL an der Stelle, an der der Server gestartet wird (bei Railway in den Variables des Dienstes), auf die Adresse, die du jetzt öffnest, und deploye erneut.",
     "title": "Zugriff von außen",
     "meta": "Lass Personen und Agenten außerhalb deines Netzwerks (etwa ChatGPT oder Claude im Web) diesen Server ohne Domain, Portweiterleitung oder Zertifikat erreichen. Nur Admins können ihn einschalten.",
+    "metaPhone": "Das Leafen auf diesem Telefon ist nicht nach außen geöffnet. Lege fest, wie dieser Server nach außen Verbindungen aufbaut.",
     "localOnly": "Unter dieser Adresse funktioniert Leafen auf diesem Computer wie ein beliebiger Server: Geräte, die du hinzufügst, Personen, die du einlädst, und Agenten verbinden sich dorthin. Erreichbar ist er nur, solange dieser Computer eingeschaltet ist und nicht schläft.",
     "cloudflare": "Ein Quick-Tunnel oder dein eigener Cloudflare-Tunnel leitet den Traffic durch deinen kostenlosen Cloudflare-Dienst, wo er entschlüsselt wird.",
     "tailscale": "Tailscale (kostenlose öffentliche Adresse)",
@@ -1359,7 +1424,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Unbekannte Person",
-    "back": "Server-Workspaces",
     "owner": "Besitzer/-in {{name}}",
     "members_one": "{{count}} Mitglied",
     "members_other": "{{count}} Mitglieder",
@@ -1367,12 +1431,10 @@
     "pagesCount_other": "{{count}} Seiten",
     "filesCount_one": "{{count}} Datei",
     "filesCount_other": "{{count}} Dateien",
-    "notice": "Du siehst dies als Server-Admin. Was du hier öffnest oder änderst, wird aufgezeichnet, und die Besitzer/-innen dieses Workspaces sehen es.",
+    "notice": "Die Seiten und Dateien dieses Workspace, die seine Besitzer/-innen lesen, in den Papierkorb legen oder löschen. Private Seiten anderer Mitglieder und ihre Dateien werden nicht angezeigt. Was du hier tust, steht im Audit-Log.",
     "tabs": {
       "pages": "Seiten",
-      "files": "Dateien",
-      "public": "Öffentlich",
-      "log": "Protokoll"
+      "files": "Dateien"
     },
     "failed": "Aktion fehlgeschlagen.",
     "loadFailed": "Laden fehlgeschlagen.",
@@ -1402,7 +1464,8 @@
       "takeOver": "An Besitzer/-in übergeben",
       "takeOverMessage": "{{title}} an Workspace-Besitzer/-in übergeben.",
       "takeOverDetail": "Die Person, der diese Seite gehörte, hat den Workspace verlassen, sodass niemand mehr ändern kann, wer Zugriff auf sie hat. Der/Die Besitzer/-in erhält Vollzugriff und kann die Freigabe neu festlegen. Alle anderen behalten ihren Zugriff, und dies wird im Server-Admin-Protokoll unten festgehalten.",
-      "takenOver": "Besitzer/-in hat jetzt Vollzugriff auf diese Seite."
+      "takenOver": "Besitzer/-in hat jetzt Vollzugriff auf diese Seite.",
+      "closed": "Du kannst diese Seite mit deinem eigenen Zugriff nicht öffnen, deshalb wird ihr Inhalt nicht angezeigt."
     },
     "files": {
       "files": "Dateien",
@@ -1421,15 +1484,6 @@
       "historyOnlyHint": "Momentan verwendet keine Seite diese Datei; nur der Versionsverlauf von Seiten verweist auf sie. Wenn du sie löschst, wird ihr Speicherplatz freigegeben, und in diesen Versionen wird die Datei als nicht mehr vorhanden angezeigt.",
       "deleteHistoryOnlyDetail": "Nur der Versionsverlauf von Seiten hält diese Datei. Nach dem Löschen können auch diese Versionen sie nicht mehr öffnen, und das kann nicht rückgängig gemacht werden."
     },
-    "public": {
-      "sites": "Websites",
-      "forms": "Formulare",
-      "links": "Links",
-      "disable": "Deaktivieren",
-      "disableMessage": "Öffentlichen Zugriff auf {{title}} deaktivieren?",
-      "disableDetail": "Öffentliche Adresse funktioniert sofort nicht mehr.",
-      "empty": "Nichts ist öffentlich"
-    },
     "log": {
       "actions": {
         "browse_pages": "Seiten durchsucht",
@@ -1444,7 +1498,7 @@
       },
       "empty": "Keine Datensätze",
       "title": "Server-Admin-Protokoll",
-      "description": "Server-Admins können alle Workspaces auf dem Server sehen. Hier steht, was sie in diesem Workspace geöffnet oder geändert haben."
+      "description": "Was Server-Admins in diesem Workspace geöffnet oder geändert haben, solange sie seinen Inhalt noch öffnen konnten."
     }
   },
   "replication": {
@@ -1476,7 +1530,7 @@
     "addHelp": "Ein zweiter Leafen-Server folgt diesem über das Replikat und übernimmt automatisch, wenn dieser nicht mehr antwortet. Er braucht dieselbe oder eine neuere Version. Bei der Tailscale-Adresse antwortet der übernehmende Server unter derselben Adresse. Bei einer eigenen Domain musst du die Domain auf den Server umstellen, der übernommen hat; bei einem Quick-Tunnel ändert sich die Adresse nach der Übernahme.",
     "codeLabel": "Verbindungscode",
     "copy": "Kopieren",
-    "codeHelp": "Füge ihn auf dem anderen Server unter Einstellungen → Server → Standby-Server → Standby-Server werden ein. Er enthält die Schlüssel und das Passwort des Backup-Speicherorts: Gib ihn nur dem Admin dieses Servers. Ein neuer Code macht frühere Codes ungültig, die noch nicht verwendet wurden. Wenn ein Code an eine falsche Stelle gelangt ist, ändere dort auch die Schlüssel des Backup-Speicherorts und gib die neuen Schlüssel hier beim Backup-Speicherort ein.",
+    "codeHelp": "Füge ihn auf dem anderen Server unter Serververwaltung → Standby-Server → Standby-Server werden ein. Er enthält die Schlüssel und das Passwort des Backup-Speicherorts: Gib ihn nur dem Admin dieses Servers. Ein neuer Code macht frühere Codes, die noch nicht verwendet wurden, ungültig. Wenn ein Code an eine falsche Stelle gelangt ist, ändere dort auch die Schlüssel des Backup-Speicherorts und gib die neuen Schlüssel hier im Backup-Speicherort ein.",
     "primaryHelp": "Kann dieser Server 10 Sekunden lang weder den Backup-Ort noch den Standby direkt erreichen, nimmt er keine Änderungen mehr an, bis er es wieder kann, damit der Standby sicher übernehmen kann. Solange er den Standby direkt erreicht, nimmt er sie weiterhin an.",
     "paused": "Dieser Server erreicht den Backup-Speicherort nicht und nimmt deshalb derzeit keine Änderungen an; der Standby-Server kann übernehmen.",
     "beating": "Folgt",
@@ -1544,7 +1598,6 @@
     "tunnelToken": "Läuft über deinen eigenen Cloudflare-Tunnel?",
     "tunnelTokenBody": "Füge das Token ein, das Cloudflare für diesen Tunnel ausgegeben hat: Leafen startet den Tunnel auf diesem Computer und verbindet ihn bei jedem Serverstart erneut.",
     "domainRecommended": "Empfohlen für Firmen- und Heimserver",
-    "directHint": "Für einen Firmenserver oder einen Server, der bereits einen Zugang von außen hat (Portweiterleitung oder eigene Domain), empfiehlt sich <way>Eigene Domain verwenden</way>.",
     "quick": "Eine Weile ausprobieren, ohne Konto",
     "quickBody": "Ein Cloudflare-Quick-Tunnel: Die Adresse ändert sich bei jedem Start, was verbundene Agenten und geteilte Links unterbricht.",
     "later": "Später",
@@ -1674,7 +1727,7 @@
     "confirmQuestion": "Diesen Server auf den neuen Server verschieben?",
     "cancel": "Abbrechen",
     "copy": "Kopieren",
-    "outHelp": "Öffne auf dem neuen Server Einstellungen → Server → Wiederherstellen und Verschieben → Server hierher verschieben und füge den Code hier ein. Der neue Server braucht diese Version oder eine neuere.",
+    "outHelp": "Öffne auf dem neuen Server Serververwaltung → Wiederherstellen und verschieben → Server hierher verschieben und füge den Code hier ein. Der neue Server braucht diese Version oder eine neuere.",
     "warning": "Ab jetzt kann hier niemand mehr Änderungen vornehmen, und die Remote-Adresse wandert auf den neuen Server. Dieser Server bleibt schreibgeschützt und verweist dorthin; „Diesen Server separat verwenden“ stellt ihn wieder her.",
     "copying": "Alles wird an {{address}} gesendet … In der Zwischenzeit kann hier niemand Änderungen vornehmen.",
     "finishing": "{{address}} prüft und übernimmt die Daten und startet anschließend mit den Daten dieses Servers neu.",
@@ -1689,7 +1742,7 @@
     "inHelp": "Erstellt einen Code, der eine Stunde lang gilt. Alles auf diesem Server wird durch das des anderen Servers ersetzt; die aktuellen Daten werden 7 Tage lang aufbewahrt.",
     "inNotEmpty": "Andere Personen nutzen diesen Server. Ein ganzer Server lässt sich nur auf einen verschieben, den noch niemand nutzt; verschiebe stattdessen einen Workspace.",
     "inCodeLabel": "Code des Servers, der hierher zieht",
-    "inCodeHelp": "Füge ihn vor {{time}} auf dem alten Server unter Einstellungen → Server → Wiederherstellen und Verschieben → Diesen Server verschieben ein. Er erlaubt nur diesem Server, sich hier zu verbinden: Gib ihn nicht weiter.",
+    "inCodeHelp": "Füge ihn vor {{time}} auf dem alten Server unter Serververwaltung → Wiederherstellen und verschieben → Diesen Server verschieben ein. Er lässt nur diesen Server hier verbinden: Gib ihn nicht weiter.",
     "inStoppedIncomplete": "Empfang gestoppt: Die gesendeten Daten sind nicht vollständig angekommen oder stimmen nicht mit ihrer Liste überein.",
     "inStoppedBusy": "Empfang gestoppt: Auf diesem Server lief gerade ein Backup oder eine Wiederherstellung.",
     "inStoppedFailed": "Empfang gestoppt: Dieser Server konnte die angekommenen Daten nicht zusammensetzen. Prüfe das Server-Protokoll.",
@@ -1727,6 +1780,7 @@
   },
   "build": {
     "title": "Build",
+    "readFailed": "Die Details des Builds konnten nicht gelesen werden.",
     "build": "Build",
     "commit": "Commit {{commit}}, erstellt am {{time}}",
     "noCommit": "Dieser Build enthält seinen Commit nicht.",
@@ -1749,7 +1803,8 @@
   "outward": {
     "title": "Externe Verbindungen",
     "switch": "Verbindungen nach außen erlauben",
-    "help": "Der Server verbindet sich nur für die Dinge nach außen, die der Leitfaden zum Selbst-Hosting auflistet: die tägliche Prüfung auf eine neue Version und die Sponsorenliste, den App-Katalog, Kartenkacheln in Browsern, Linkvorschauen, Tunnel und die Dienste, die du verbindest. Workspace-Daten gehen von sich aus an keinen dieser Dienste. Für ein geschlossenes Netzwerk schalte dies aus: Dann erreicht der Server nichts jenseits dieses Computers und seines Netzwerks, und sein Mailserver, sein Login-Anbieter und seine Backups dort funktionieren weiter.",
+    "help": "Der Server verbindet nur für das nach außen, was die Anleitung zum Selbsthosten auflistet: die tägliche Prüfung auf eine neue Version, den App-Katalog, Kartenkacheln in Browsern, Linkvorschauen, Tunnel und die Dienste, die du verbindest. Workspace-Daten gehen von selbst an keinen davon. Für ein geschlossenes Netz schalte das aus: Dann greift der Server auf nichts jenseits dieses Computers und seines Netzwerks zu, und sein Mailserver, sein Anmeldeanbieter und seine Backups darin funktionieren weiter.",
+    "helpPhone": "Der Server verbindet nur für das nach außen, was die Anleitung zum Selbsthosten auflistet: die tägliche Prüfung auf eine neue Version, Kartenkacheln in Browsern, Linkvorschauen und die Dienste, die du verbindest. Workspace-Daten gehen von selbst an keinen davon. Für ein geschlossenes Netz schalte das aus: Dann greift der Server auf nichts jenseits dieses Telefons und seines Netzwerks zu, und sein Mailserver, sein Anmeldeanbieter und seine Backups darin funktionieren weiter.",
     "environmentOff": "Für das gesamte Deployment deaktiviert durch die Server-Umgebungsvariable LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1800,5 +1855,22 @@
     "untrusted": "Die Signatur der Datei ist nicht der Lizenzschlüssel von Leafen. Füge die Datei genau so hinzu, wie Leafen sie gesendet hat.",
     "unreachable": "Die Liste der widerrufenen Lizenzen von Leafen konnte nicht erreicht werden. Die Lizenz gilt bis dahin über ihre Signatur.",
     "unreachableOff": "Die Liste der widerrufenen Lizenzen kann hier nicht gelesen werden: Verbindungen nach außen sind ausgeschaltet, oder diese Version nennt dafür keine Adresse. Die Lizenz gilt über ihre Signatur."
+  },
+  "services": {
+    "meta": "Die Dienste, die dieser Server ausführt, jeweils in einer Zeile. Was in einem Dienst steckt, verwalten dessen eigene Admins im Dienst.",
+    "state": {
+      "running": "Wird ausgeführt",
+      "other": "Nicht aktiv"
+    },
+    "people_one": "{{count}} Person",
+    "people_other": "{{count}} Personen",
+    "storage": "{{size}} gespeichert",
+    "open": "Öffnen",
+    "openNamed": "{{name}} öffnen",
+    "readFailed": "Die Dienste konnten nicht geladen werden."
+  },
+  "moved": {
+    "workspacesTitle": "Workspaces",
+    "workspacesBody": "Die Liste der Workspaces ist in die Einstellungen jeder Organisation umgezogen (Einstellungen → Organisation → Workspaces), wo Besitzer/-innen und Admins die Workspaces ihrer Organisation sehen. Für dieses Konto gibt es hier keine Liste."
   }
 }

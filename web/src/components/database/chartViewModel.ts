@@ -61,8 +61,7 @@ export const CHART_TYPES: readonly ChartType[] = ["bar", "horizontal_bar", "line
 export const CHART_HEIGHTS: readonly ChartHeight[] = ["small", "medium", "large", "extra_large"];
 
 /**
- * The pixel height a chart draws at, as Notion's for every chart type (seen
- * 2026-11-08: 작게 300, 중간 400, 크게 600, 아주 크게 800).
+ * The pixel height a chart draws at, for every chart type.
  */
 export function chartHeightPixels(value: unknown) {
   return value === "small" ? 300 : value === "large" ? 600 : value === "extra_large" ? 800 : 400;
@@ -152,8 +151,8 @@ function numericAggregateValue(value: unknown): number | null {
 }
 
 // A date counts on the day and at the time it shows on for the viewer, as its
-// cell and Notion's calculations place a time on a clock of its own; a range
-// footer counts its minutes and hours (seen 2026-10-08).
+// cell and the calculations place a time on a clock of its own; a range
+// footer counts its minutes and hours.
 function aggregateDateValues(value: unknown): Date[] {
   return [shownMoment(shownDate(value)), shownMoment(shownEndDate(value))]
     .filter((date): date is Date => !!date)
@@ -177,7 +176,7 @@ export function aggregateChartValue(
   props: DbProperty[],
   bounds: SummaryValueBounds,
   // A rollup, or a formula reading one, works its value out from the related database's properties, as its cell
-  // does: without them a chart's or a table footer's sum of one was 0 (2026-11-29).
+  // does: without them a chart's or a table footer's sum of one was 0.
   propsByDb?: Record<string, DbProperty[]>,
 ): number | null {
   if (aggregate === "count") return rows.length;

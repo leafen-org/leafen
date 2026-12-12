@@ -1,20 +1,23 @@
-/* A full-page database in a version's preview, as Notion's (seen
-   2026-11-05): from 8px inside the preview's left edge to 8px inside its
+/* A full-page database in a version's preview: from 8px inside the preview's left edge to 8px inside its
    right, wider than the page's column the title stands in; 4px under the
    title, a 40px bar of view tabs (the open one a 28px pill) and the
    database's tools, muted, at its end, which is the database's block a
-   change outlines (measured 2026-11-15); then the table at that width. The
+   change outlines; then the table at that width. The
    preview's canvas is the size it measures against
-   (UpdatesPanelHistory.module.css). */
+   (UpdatesPanelHistory.module.css). A table wider than that runs on as
+   wide as its columns, and the preview itself scrolls sideways, its bar at
+   the preview's foot — the history's and the restore window's alike — the
+   title and the table moving under the bar of views, which stays where it
+   stood. */
 .frame {
-  width: calc(100cqi + 24px);
+  width: max-content;
+  min-width: calc(100cqi + 24px);
   margin-inline-start: calc((100% - 100cqi) / 2 - 12px);
 }
 
 /* The source a database of several shows names it under the page's title,
    24px at 600, 8px under the title and 10px over its tabs' bar (whose own
-   4px it takes in), as Notion's preview (measured 2026-11-30, 1440 wide at
-   dpr 1). */
+   4px it takes in). */
 .sourceName {
   margin-block: 8px 10px;
   margin-inline: 0;
@@ -23,11 +26,16 @@
   line-height: 1.3;
 }
 
+/* The bar sticks where it stands, 12px out of the preview's padding (.frame). */
 .bar {
+  position: sticky;
+  inset-inline-start: -12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+  box-sizing: border-box;
+  width: calc(100cqi + 24px);
   min-height: 40px;
   margin-block-start: 4px;
   border-bottom: 1px solid var(--border-default);
@@ -74,18 +82,26 @@
 }
 
 /* A row under 480px (the frame is the canvas and 24px) keeps only its
-   settings, as Notion's preview (seen 2026-11-07, an 800px window). */
+   settings, as the preview does in an 800px window. */
 @container (width < 456px) {
   .tools > :not(:last-child) {
     display: none;
   }
 }
 
-/* Its bar sits right under the page's title, as Notion's. */
+/* Its bar sits right under the page's title. */
 :global([data-history-preview-blocks]):has(> .frame:first-child) {
   margin-top: 0;
 }
 
+/* Its table is no scroller of its own: as wide as its columns or the frame,
+   it runs on in the frame, which the preview scrolls (.frame). */
 .frame :global([data-page-history-database-table]) {
+  max-width: none;
   margin-top: 0;
+  overflow: visible;
+}
+
+.frame :global([data-page-history-database-table]) > table {
+  width: max(calc(100cqi + 24px), var(--history-table-width, 0px));
 }

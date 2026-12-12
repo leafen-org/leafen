@@ -24,7 +24,7 @@
   "archive": "Jamoa maydonini arxivlash",
   "restore": "Tiklash",
   "restoreTeamspace": "Jamoa maydonini tiklash",
-  "restoreNoDefault": "Bu jamoa maydonini tiklash uchun arxivlanmagan standart jamoa maydoni kerak.",
+  "restoreNoDefault": "Bu jamoa maydonini tiklash uchun arxivlanmagan standart jamoa maydoni kerak. Avval Sozlamalar → Jamoa maydonlari bo‘limida boshqa jamoa maydonini standart qilib belgilang; agar hech biri bo‘lmasa, yangisini yarating.",
   "restoreNotOwner": "Arxivlangan jamoa maydonini faqat uning egalari tiklashi mumkin.",
   "loadMore": "Ko‘proq yuklash",
   "fields": {

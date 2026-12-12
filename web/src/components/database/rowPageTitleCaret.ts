@@ -28,11 +28,9 @@ export function caretAtRowTitleEnd(title: HTMLElement): () => void {
  * An opening peek's focus (DatabaseRowPage): its title's end where the
  * opening takes the title's caret (`title`), once the frame it opens in is
  * painted, what is typed meanwhile waiting for it there, unless a field of
- * the peek has the focus by then (2026-11-21: a letter typed right after a
- * row's "열기" went nowhere, the caret coming after it); else, a frame on,
- * the panel itself, unless a field of it has the focus or typing is held
- * for its new row (pageTitleFocus). `entered` runs on that frame. Gives what
- * calls it off.
+ * the peek has the focus by then; else, a frame on, the panel itself, unless
+ * a field of it has the focus or typing is held for its new row
+ * (pageTitleFocus). `entered` runs on that frame. Gives what calls it off.
  */
 export function takePeekFocus(panel: RefObject<HTMLElement | null>, root: RefObject<HTMLElement | null>, title: boolean, entered: () => void) {
   const caret = title && !holdingTyping() ? focusAfterPaint(() => {
@@ -47,11 +45,11 @@ export function takePeekFocus(panel: RefObject<HTMLElement | null>, root: RefObj
 }
 
 /**
- * A row just made opens with its title ready to type, as Notion's, with what
- * was typed while it was being made (held for it, pageTitleFocus.ts): the
- * caret goes there once its editor is made, after the frame the page opens
- * in, the ask kept till then so what is held waits for it. A new sprint's
- * name stays chosen, so what is typed takes its place.
+ * A row just made opens with its title ready to type, with what was typed
+ * while it was being made (held for it, pageTitleFocus.ts): the caret goes
+ * there once its editor is made, after the frame the page opens in, the ask
+ * kept till then so what is held waits for it. A new sprint's name stays
+ * chosen, so what is typed takes its place.
  */
 export function useNewRowTitleCaret(rowId: string, titleEditable: boolean, rootRef: RefObject<HTMLElement | null>) {
   const asked = useRef<{ rowId: string; focus: boolean } | null>(null);

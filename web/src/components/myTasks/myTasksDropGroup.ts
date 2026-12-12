@@ -8,9 +8,7 @@ import type { MyTasksDropGroup } from "./myTasksViewOrder";
 export type MyTasksPlacing = { ids: readonly string[]; values?: Readonly<Record<string, GraphRow["values"]>> };
 
 /**
- * The tasks a drop in a "내 작업" view writes down in its order, as Notion's
- * "내 작업" does (seen 2026-11-24 in Chrome, a list in one tab and a board in
- * another, its kept order read after each drop): every task the view shows
+ * The tasks a drop in a "내 작업" view writes down in its order: every task the view shows
  * in the group the moved or made tasks stand in once moved — the ones never
  * moved there too, none of another group's — and every task it shows when it
  * has no groups. A board's groups are its columns, another layout's its

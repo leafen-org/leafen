@@ -9,13 +9,11 @@ function clamp(value: number, minimum: number, maximum: number) {
  * and the columns of the window it is drawn over. Its edges go as far as the
  * pointer, past the window's ends too: a bar running past them keeps its own
  * dates there, the end of one longer than the window stretched an hour on its
- * own end an hour later, as Notion's (seen 2026-11-24 in Chrome at 1685 at the
- * day zoom, pressed by script at the window's edge, where a person scrolling
- * there finds the window drawn again first) — none pulled in to the window's
- * edge, nor a bar moved from past its start brought into it. A stretched end
- * stops at its start, and a start at its end: on its day where the columns are
- * days, meeting it (a moment, `moments`) where they are hours, as a bar it
- * carries does (timelineStretchAlong).
+ * own end an hour later — none pulled in to the window's edge, nor a bar moved
+ * from past its start brought into it. A stretched end stops at its start, and
+ * a start at its end: on its day where the columns are days, meeting it (a
+ * moment, `moments`) where they are hours, as a bar it carries does
+ * (timelineStretchAlong).
  */
 export function timelineInteractionPreview({
   baseEndOffset,

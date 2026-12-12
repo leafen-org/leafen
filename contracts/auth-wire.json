@@ -141,6 +141,7 @@
     ,{ "goName": "errorCodeSwitcherListsOff", "tsName": "switcherListsOff", "value": "LEAFEN_SWITCHER_LISTS_OFF" }
     ,{ "goName": "errorCodeSwitcherKeyInvalid", "tsName": "switcherKeyInvalid", "value": "LEAFEN_SWITCHER_KEY_INVALID" }
     ,{ "goName": "errorCodeSwitcherKeyUnknown", "tsName": "switcherKeyUnknown", "value": "LEAFEN_SWITCHER_KEY_UNKNOWN" }
+    ,{ "goName": "errorCodeSwitcherKeySignedOut", "tsName": "switcherKeySignedOut", "value": "LEAFEN_SWITCHER_KEY_SIGNED_OUT" }
     ,{ "goName": "errorCodeSwitcherFailed", "tsName": "switcherFailed", "value": "LEAFEN_SWITCHER_FAILED" }
     ,{ "goName": "errorCodeAuthAuditReadFailed", "tsName": "authAuditReadFailed", "value": "LEAFEN_AUTH_AUDIT_READ_FAILED" }
     ,{ "goName": "errorCodeAuthAuditCursorInvalid", "tsName": "authAuditCursorInvalid", "value": "LEAFEN_AUTH_AUDIT_CURSOR_INVALID" },
@@ -318,6 +319,7 @@
       "values": [
         { "goName": "accountDeletionBlockerNone", "tsName": "none", "value": "none" },
         { "goName": "accountDeletionBlockerLastAdministrator", "tsName": "lastAdministrator", "value": "last_administrator" },
+        { "goName": "accountDeletionBlockerServerOwner", "tsName": "serverOwner", "value": "server_owner" },
         { "goName": "accountDeletionBlockerSharedOrganization", "tsName": "sharedOrganization", "value": "shared_organization" },
         { "goName": "accountDeletionBlockerLegalHold", "tsName": "legalHold", "value": "legal_hold" },
         { "goName": "accountDeletionBlockerLegalHoldCustodian", "tsName": "legalHoldCustodian", "value": "legal_hold_custodian" }
@@ -969,7 +971,7 @@
     {"goName": "switcherKeyResponse", "tsName": "SwitcherKey", "fields": [{"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"}, {"goName": "Holder", "jsonName": "holder", "goType": "string", "tsType": "string"}, {"goName": "CreatedAt", "jsonName": "createdAt", "goType": "int64", "tsType": "number"}, {"goName": "UsedAt", "jsonName": "usedAt", "goType": "int64", "tsType": "number"}]},
     {"goName": "switcherKeyIssuedResponse", "tsName": "SwitcherKeyIssued", "fields": [{"goName": "Key", "jsonName": "key", "goType": "string", "tsType": "string"}, {"goName": "Entry", "jsonName": "entry", "goType": "switcherKeyResponse", "tsType": "SwitcherKey"}]},
     {"goName": "switcherKeyListResponse", "tsName": "SwitcherKeyList", "fields": [{"goName": "Keys", "jsonName": "keys", "goType": "[]switcherKeyResponse", "tsType": "SwitcherKey[]"}, {"goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean"}]},
-    {"goName": "switcherListAccount", "tsName": "SwitcherListAccount", "fields": [{"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"}, {"goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string"}, {"goName": "Avatar", "jsonName": "avatar", "goType": "string", "tsType": "string"}]},
+    {"goName": "switcherListAccount", "tsName": "SwitcherListAccount", "fields": [{"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string", "optional": true}, {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"}, {"goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string"}, {"goName": "Avatar", "jsonName": "avatar", "goType": "string", "tsType": "string"}]},
     {"goName": "switcherListWorkspace", "tsName": "SwitcherListWorkspace", "fields": [{"goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string"}, {"goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string"}, {"goName": "Icon", "jsonName": "icon", "goType": "string", "tsType": "string"}, {"goName": "Guest", "jsonName": "guest", "goType": "bool", "tsType": "boolean"}, {"goName": "Unread", "jsonName": "unread", "goType": "bool", "tsType": "boolean"}]},
     {"goName": "switcherListApp", "tsName": "SwitcherListApp", "fields": [{"goName": "Slug", "jsonName": "slug", "goType": "string", "tsType": "string"}, {"goName": "Name", "jsonName": "name", "goType": "map[string]string", "tsType": "Record<string, string>"}, {"goName": "TenancyKey", "jsonName": "tenancyKey", "goType": "string", "tsType": "string"}]},
     {"goName": "switcherListResponse", "tsName": "SwitcherList", "fields": [{"goName": "Origin", "jsonName": "origin", "goType": "string", "tsType": "string"}, {"goName": "ServerName", "jsonName": "serverName", "goType": "string", "tsType": "string"}, {"goName": "ServerAlias", "jsonName": "serverAlias", "goType": "string", "tsType": "string"}, {"goName": "Account", "jsonName": "account", "goType": "switcherListAccount", "tsType": "SwitcherListAccount"}, {"goName": "Workspaces", "jsonName": "workspaces", "goType": "[]switcherListWorkspace", "tsType": "SwitcherListWorkspace[]"}, {"goName": "Apps", "jsonName": "apps", "goType": "[]switcherListApp", "tsType": "SwitcherListApp[]"}]},

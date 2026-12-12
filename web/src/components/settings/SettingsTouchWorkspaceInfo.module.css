@@ -1,0 +1,46 @@
+/* The values of "SAML SSO와 SCIM 설정 정보" in a touch screen's 기본 설정
+   (SettingsTouchWorkspaceInfo.tsx): two even columns 8px apart, a row 8px
+   under the one before, the name and the value both 14px/20px in the grey
+   of a row's words, the value underlined. */
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.name {
+  min-width: 0;
+}
+
+.value {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+/* A wider touch screen keeps it in the first group's list: the line
+   between two rows runs under the group's last row, and its head stands 36px
+   under the room after it. */
+:global([data-settings-touch] [data-account-preferences] > [data-preferences-group="workspace-info"]) {
+  position: relative;
+  margin-top: calc(var(--settings-row-gap, 48px) + 36px);
+}
+
+:global([data-settings-touch] [data-account-preferences] > [data-preferences-group="workspace-info"])::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: calc(var(--settings-row-gap, 48px) / -2 - 36px - 0.5px);
+  height: 1px;
+  background: var(--settings-row-line, transparent);
+  pointer-events: none;
+}

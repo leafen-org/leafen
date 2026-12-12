@@ -7,16 +7,38 @@ import { onReloadKeepingPlace, takeKeptPlace } from "@/lib/reloadKeepingPlace";
 import { legacySettingsAddress, type SettingsSection, type SettingsWindowState } from "./settingsWindowModel";
 import { onSettingsWindowRequest } from "./settingsWindowRequest";
 import { mayLeaveSettings, settingsChangesUnsaved } from "./settingsUnsaved";
+import { openServerAdmin, serverAdminAddress } from "@/components/serverAdmin/serverAdminModel";
+
+/**
+ * Shows a state of the settings window; one asking for a section of the
+ * server management page — the window's line to it, a notice's or an app's
+ * way to a server section — closes the window and goes to the page instead,
+ * the window having asked about what it leaves unsaved where it moves.
+ */
+function showSettings(next: SettingsWindowState | null) {
+  if (next && serverAdminAddress(next)) {
+    openedByAddress = null;
+    settingsWindowStore.set(null);
+    openServerAdmin(next);
+    return;
+  }
+  settingsWindowStore.set(next);
+}
 
 // The window an address opened, whose address is gone by then, stays through
 // the product opening anew when a local lock is undone (AuthenticatedSession).
 // A reload the app made comes back with the window it had open, kept the
 // same way (the product mounts more than once as it opens).
-let openedByAddress: SettingsWindowState | null = typeof window === "undefined" ? null : takeKeptPlace<SettingsWindowState>("settingsWindow");
+// One kept from before the server's sections had a page of their own opens no window.
+let openedByAddress: SettingsWindowState | null = typeof window === "undefined" ? null : keptWindow(takeKeptPlace<SettingsWindowState>("settingsWindow"));
+
+function keptWindow(kept: SettingsWindowState | null): SettingsWindowState | null {
+  return kept && !serverAdminAddress(kept) ? kept : null;
+}
 
 /**
- * The settings window over the current screen, as Notion's, which keeps the
- * address as it is (seen 2026-10-02). An address of the former consoles
+ * The settings window over the current screen, which keeps the
+ * address as it is. An address of the former consoles
  * opens it over the place it came from, once the product has read its
  * workspaces: a change of address while it reads them drops that read.
  * Whether it is open is kept in lib/productWindows.ts, which the window
@@ -26,7 +48,7 @@ export function useSettingsWindow(pathname: string, loaded: boolean) {
   // The product opening anew comes back with the window an address opened.
   useState(() => { if (openedByAddress && !settingsWindowStore.get()) settingsWindowStore.set(openedByAddress); });
   useEffect(() => () => settingsWindowStore.set(openedByAddress), []);
-  const setState = settingsWindowStore.set;
+  const setState = showSettings;
   const returnTo = useRef<string | null>(null);
   // What had the focus when the window was asked for: the page behind is
   // shut as the window draws, its code perhaps still coming on its first
@@ -56,17 +78,16 @@ export function useSettingsWindow(pathname: string, loaded: boolean) {
     replaceRoute(address);
   }, [loaded, pathname]);
 
-  // Opened without a section it shows "기본 설정", as Notion's does whatever
-  // was seen last (seen 2026-10-28).
+  // Opened without a section it shows "기본 설정".
   // A part (the developer section's tokens, say) opens the section at it.
   const open = useCallback((section: SettingsSection = "preferences", options: { invite?: boolean; part?: string; importPlace?: ImportDestination; importSource?: ImportSource } = {}) => {
     rememberOpener();
     openedByAddress = null;
     setState({ section, invite: options.invite === true, part: options.part, importPlace: options.importPlace, importSource: options.importSource });
   }, [rememberOpener]);
-  const select = useCallback((section: SettingsSection) => {
+  const select = useCallback((section: SettingsSection, lit?: string[]) => {
     openedByAddress = null;
-    setState({ section });
+    setState(lit?.length && serverAdminAddress({ section }) ? { section, lit } : { section });
   }, []);
   const close = useCallback(() => {
     openedByAddress = null;

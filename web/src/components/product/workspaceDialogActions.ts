@@ -3,7 +3,7 @@ import { i18next } from "@/i18n";
 import type { WorkspaceCreateChoice } from "@/components/WorkspaceCreateDialog";
 import { bindHeldWorkspaceFile } from "@/lib/openWorkspace";
 import { joinWorkspaceByEmailDomain } from "@/lib/workspaceAllowedEmailDomains";
-import { pushRoute } from "@/lib/router";
+import { PAGES_PATH, pushRoute } from "@/lib/router";
 import { defaultWorkspaceName } from "@/lib/welcomePage";
 import type { Page, Session, Workspace } from "@/types";
 
@@ -35,7 +35,7 @@ export function workspaceDialogActions({ session, refresh, selectWorkspaceId, le
       openPage(result.page);
     } else {
       leavePage();
-      pushRoute("/");
+      pushRoute(PAGES_PATH);
     }
     // A Leafen file chosen where it could not go goes into the workspace made for it.
     bindHeldWorkspaceFile(choice === "leafen" ? result.id : null);
@@ -49,7 +49,7 @@ export function workspaceDialogActions({ session, refresh, selectWorkspaceId, le
     await refresh(session);
     selectWorkspaceId(workspaceId);
     leavePage();
-    pushRoute("/");
+    pushRoute(PAGES_PATH);
   }
 
   return { createWorkspaceFromDialog, joinWorkspace };

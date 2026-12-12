@@ -11,8 +11,8 @@ import (
 // What People shows a reader follows the person pages they open
 // (authorizePeopleDatabasePage): a person's profile (/people/<person>) is
 // their page, and the people list and People's database leave out the people
-// whose page the reader doesn't open, as Notion's People database, a
-// database, lists only the rows its reader may open. A restricted member
+// whose page the reader doesn't open, as a database lists only the rows
+// its reader may open. A restricted member
 // opens only their own; a person's page lowered on its share window before
 // unlinking one was refused (people_page_linked.go) is the only kind a member
 // may not open, so only those are asked about one by one.
@@ -71,7 +71,8 @@ func loadPeoplePageReach(app core.App, authorization workspaceAuthorization) (pe
 }
 
 // pageInheritedShareRoles is the widest role the pages above a page give each
-// principal, People's rule among them for a person's page: everyone in the
+// principal, a database item's database's own shares (databaseAbove) and
+// People's rule among them for a person's page: everyone in the
 // workspace reads it as by a share on People's database page, which their
 // page lowers or takes off by unlinking, as a page lowers what a page above
 // gives (page_share_inheritance.go).
@@ -79,6 +80,16 @@ func pageInheritedShareRoles(app core.App, page *core.Record, workspaceID string
 	roles, err := inheritedShareRoles(app, workspaceID, ancestorIDs)
 	if err != nil || !isDatabaseRowPageRecord(page) {
 		return roles, err
+	}
+	// Each asker links the page, or finds it linked.
+	if len(ancestorIDs) > 0 {
+		database, err := rowDatabaseOf(app, page)
+		if err == nil {
+			err = databaseAboveShareRoles(app, database, roles)
+		}
+		if err != nil {
+			return nil, err
+		}
 	}
 	if _, _, people, err := peopleDatabasePageOf(app, page); err != nil || !people {
 		return roles, err
@@ -114,9 +125,9 @@ func peoplePageOpens(app core.App, authorization workspaceAuthorization, personI
 
 // authorizeRowPageByOwnRule decides a row's page that doesn't open by its
 // database's page: a person's page, by People's rule (authorizePeopleDatabasePage)
-// — its owners hold it lowered or not, as Notion's person page keeps
-// "<workspace>의 소유자 — 전체 허용" over a lowered everyone row (seen
-// 2026-11-16) — and one whose sharing is unlinked, by its own shares. own is
+// — its owners hold it lowered or not, "<workspace>의 소유자 — 전체 허용"
+// kept over a lowered everyone row — and one whose sharing is unlinked, by
+// its own shares. own is
 // false for any other.
 func authorizeRowPageByOwnRule(app core.App, principalID string, rowPage *core.Record, minimum pageAccessRole) (pageAuthorization, bool, error) {
 	if _, personID, people, err := peopleDatabasePageOf(app, rowPage); err != nil || people {

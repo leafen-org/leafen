@@ -11,9 +11,8 @@ import (
 )
 
 // The paths of a database in a page that someone it alone is shared with
-// takes besides reading and editing it, as Notion's (seen 2026-12-06 in
-// Chrome, a guest given read, content edit and edit on three databases of a
-// page closed to them): the database heads their sidebar's Shared section,
+// takes besides reading and editing it: the database heads their sidebar's
+// Shared section,
 // its "알림 받기" and favorite are theirs, its editors paste values into many
 // of its rows at once, and its export follows the page's rule for guests —
 // dimmed unless they have its full access — while the workspace's people
@@ -80,7 +79,7 @@ func authorizeExportedPageOrDatabase(app core.App, actorID, workspaceID, pageID 
 // only — named and drawn as favorite databases are
 // (bootstrapDatabaseFavorites), each marked sharedAlone, its favorite theirs:
 // their sidebar's Shared section draws each as a database row, the
-// database's name and table glyph, as Notion's.
+// database's name and table glyph.
 func bootstrapDatabasesSharedAlone(app core.App, principalID string, pageIDs []string) ([]databaseFavoriteProjection, error) {
 	params, within := dbx.Params{"principalId": principalID}, "1"
 	if pageIDs != nil {
@@ -173,9 +172,9 @@ func databaseSharedAloneProjection(app core.App, principalID, containerID, pageI
 
 // authorizeDatabaseHistoryContents authorizes reading a database's past on
 // its page: the page's history readers (authorizePageHistoryContents), or
-// someone who comments on or edits the database by its own shares, as
-// Notion's "⋯" offers "버전 기록" to a guest given content edit or edit on a
-// database alone and not to one given read.
+// someone who comments on or edits the database by its own shares, its "⋯"
+// offering "버전 기록" to a guest given content edit or edit on a database
+// alone and not to one given read.
 func authorizeDatabaseHistoryContents(app core.App, principalID, pageID, containerID string) (pageAuthorization, error) {
 	authorization, err := authorizePageHistoryContents(app, principalID, pageID)
 	if err == nil || pageAccessHeld(err) != "" || !isPermissionDenied(err) && !errors.Is(err, errPageHistoryReadOnly) {
@@ -250,9 +249,9 @@ func databaseSharedWithPrincipals(app core.App, principals pageSharePrincipals, 
 // authorizeImportedDatabaseAlone admits an import adding to a database of a
 // page — a CSV merged into it, its rows added and a column's new property
 // made, or a file taken in as its row — for someone the page refused who
-// edits the database alone by its own shares, as Notion's "⋯" offers "CSV와
-// 병합" and "가져오기" to a guest given edit on a database alone (seen
-// 2026-12-06 in Chrome, two tabs). Someone given its content alone to edit
+// edits the database alone by its own shares, as its "⋯" offers "CSV와
+// 병합" and "가져오기" to a guest given edit on a database alone. Someone
+// given its content alone to edit
 // isn't: a merge may make properties, its structure. Any other refusal, or a
 // source that isn't one of the database's own on the page, stays as it was.
 func authorizeImportedDatabaseAlone(

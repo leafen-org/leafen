@@ -10,8 +10,7 @@ import (
 )
 
 // A data source's Verification and the Owner it names are a pair, a wiki's
-// as any database's, as Notion's are (seen 2026-11-30 in two tabs at two
-// times, in a wiki and in a database): deleting either asks once and sends
+// as any database's: deleting either asks once and sends
 // both to Deleted properties at the same moment; undoing that deletion
 // brings both back, while restoring one from Deleted properties brings that
 // one alone; and while either is out of Deleted properties the database
@@ -91,8 +90,8 @@ func verificationPartnerOf(app core.App, dataSourceID, propertyID string) (strin
 }
 
 // errVerificationPairTypeKept refuses giving either of a pair another type,
-// as Notion's lock both (seen 2026-11-30 in a wiki: "유형 🔒 인증", "유형 🔒
-// 사람", and no "유형 변경" in either column's menu; in a database too).
+// as both are locked ("유형 🔒 인증", "유형 🔒 사람", and no "유형 변경" in
+// either column's menu).
 var errVerificationPairTypeKept = graphInputError(errorCodeGraphInvalid, "A Verification and its Owner keep their type.")
 
 // refuseKeptPropertyType refuses changing the type of a property that keeps

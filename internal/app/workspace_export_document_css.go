@@ -1,21 +1,19 @@
 package app
 
-// workspaceExportDocumentCSS styles exported HTML pages as Notion's HTML
-// export draws them (rules read from the styles that took effect in its
-// export, 2026-11-07): one 900px column with a 2em top, text at 1.5 lines
+// workspaceExportDocumentCSS styles exported HTML pages: one 900px column
+// with a 2em top, text at 1.5 lines
 // keeping its own spaces and line breaks (pre-wrap, 2026-11-14),
 // the title 2.5rem bold, each list item its own list 0.6em apart, a done
 // to-do struck through and faded, links in the text's color underlined,
 // databases as content-wide tables in 0.875rem with gray headers and faint
-// lines, simple tables, contents, columns and callouts as Notion's classes
+// lines, simple tables, contents, columns and callouts as their classes
 // draw them (an emoji icon from its attribute, a page's icon in its header's
 // box over its cover's foot, the cover the column's width with no margin or
 // rounding, 2026-11-14), text and block colors in its export's colors (2026-11-14: green
 // named teal, a text's background lighter than a block's),
 // and they print cleanly: within the page's inch of margin, a
 // database fills the width with fixed columns whose words, people and times
-// wrap, where on screen a person and a time stay on one line (Notion's print
-// rules, seen again 2026-11-12).
+// wrap, where on screen a person and a time stay on one line.
 const workspaceExportDocumentCSS = `
 :root{color-scheme:light;--text:rgb(55,53,47);--ink:rgb(44,44,43);--muted:rgba(55,53,47,.6);--line:rgba(55,53,47,.09);--soft:#f7f6f3}
 *{box-sizing:border-box}

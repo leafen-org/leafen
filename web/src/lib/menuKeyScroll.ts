@@ -7,16 +7,12 @@ import { scrollIntoViewNearest } from "./scrollIntoViewNearest";
 const KEY_WALK_ROOM = 64;
 
 /**
- * Scrolls the list a menu's ↑↓ walk so the row they lit shows, as Notion's
- * menus scroll theirs: the list stays where it is while any part of the row
+ * Scrolls the list a menu's ↑↓ walk so the row they lit shows, with room to
+ * see what comes next: the list stays where it is while any part of the row
  * stands in its middle — the list less 64px at its top and its foot — and a
  * row wholly within those 64px at an end, or past it, is brought to 64px
- * from that end, so about two rows show past it. Seen 2026-11-17 at 1440 in
- * Chrome, the same in "/" (247px list, 32px rows), "@" (289px, 28px and
- * 45px rows), "[[" (289px), a block's "⋮⋮ › 전환" (506px) and "옮기기"
- * (374px): "@"'s 28px row stayed with its top 36.4px under the list's top
- * and was brought down at 35.4px; 45px rows 42.2px under it stayed; a row
- * 3.2px over the foot was brought up to 64px over it. A list too short for
+ * from that end, so about two rows show past it — the same in "/", "@",
+ * "[[", a block's "⋮⋮ › 전환" and "옮기기". A list too short for
  * that room keeps what room the row leaves it. A list that scrolls outside
  * the menu (`menu`) only keeps the row in view. Measured in the list's own
  * pixels (placeInScrollBox), so a menu still growing into place as it opens

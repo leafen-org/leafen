@@ -1,4 +1,4 @@
-/* "페이지 위치:"'s window (Notion, seen 2026-10-01): 400×420 beside the
+/* "페이지 위치:"'s window: 400×420 beside the
    turn list, a search field, "추천" in 12px gray and 28px page rows that
    open with a chevron. */
 .picker {
@@ -65,16 +65,14 @@
   cursor: pointer;
 }
 
-/* The pointer grounds the row under it apart from the one the arrows lit,
-   as Notion's "페이지 위치:" (seen 2026-11-14). */
+/* The pointer grounds the row under it apart from the one the arrows lit. */
 .row:not([aria-disabled="true"]):hover,
 .row[data-active="true"] {
   background: var(--bg-hover);
 }
 
 /* A page that can't be chosen greys its name, its mark as it was, rather
-   than fading whole as a menu's disabled item, as Notion's "페이지 위치:"
-   (seen 2026-11-29: a page the reader can't edit). */
+   than fading whole as a menu's disabled item (a page the reader can't edit). */
 .row[aria-disabled="true"] {
   cursor: default;
   color: var(--text-secondary);
@@ -108,7 +106,7 @@
 }
 
 /* A page's mark is the secondary icon colour, a row that can be chosen or
-   not alike, as Notion's (seen 2026-11-29). */
+   not alike. */
 .icon {
   display: inline-flex;
   flex: 0 0 auto;
@@ -124,7 +122,7 @@
   white-space: nowrap;
 }
 
-/* "〈이름〉 개인 페이지" (seen 2026-10-02): the owner's initial in 11px gray
+/* "〈이름〉 개인 페이지": the owner's initial in 11px gray
    where a page's icon goes, and a 16px gray lock after the name. */
 .owner {
   display: inline-flex;
@@ -141,8 +139,8 @@
   color: var(--text-tertiary);
 }
 
-/* Nothing found, said as Notion's menus say it: a menu row's height and
-   type, in gray (seen 2026-10-17). */
+/* Nothing found, said as the menus say it: a menu row's height and
+   type, in gray. */
 .empty {
   display: flex;
   align-items: center;

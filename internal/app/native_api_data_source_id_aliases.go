@@ -15,7 +15,7 @@ import (
 // that act on a data source — a database's automations and buttons
 // (/pages/{pageId}/databases/{databaseId}/…), its sprints and toolbar
 // (/pages/{pageId}/databases/{dataSourceId}/…), /data-sources/{dataSourceId}/…
-// — read the data source's own ID (seen 2026-11-26: an automation made on
+// — read the data source's own ID (before, an automation made on
 // the IDs leafen_catalog gave was answered "Automation not found." until the
 // agent dug the IDs out of the page's content graph). A data source's place
 // — those path wildcards, and a body's or a query's dataSourceId — takes
@@ -55,6 +55,18 @@ func nativeDataSourceID(app core.App, value string) string {
 		return written
 	}
 	return nativeOwnID(app, notionObjectIdentityDataSource, nativeIDWithDashes(value))
+}
+
+// nativePathDataSourceID is the data source a path's segment names, as
+// nativeDataSourceID reads it; a collection://<ID> naming none here is <ID>
+// all the same, so the path keeps the segments the key's rules read and the
+// route says it has no such data source, naming it as sent.
+func nativePathDataSourceID(app core.App, value string) string {
+	id := nativeDataSourceID(app, value)
+	if bare, address := parseMCPDataSourceURL(value); address && id == value {
+		return nativeIDWithDashes(bare)
+	}
+	return id
 }
 
 // nativeDataSourceExists says whether a data source has this ID, in the

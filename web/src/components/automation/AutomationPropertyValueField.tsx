@@ -24,11 +24,10 @@ export function AutomationPropertyValueField({
   action: EditPropertyAutomationAction;
   number: number;
   properties: DbProperty[];
-  /** Words take "@" and Σ, as Notion's (AutomationWordsField): what they mention, and Σ. */
+  /** Words take "@" and Σ (AutomationWordsField): what they mention, and Σ. */
   words?: { names: readonly FormulaScopeName[]; properties: DbProperty[]; onFormula: AutomationFormulaOpen };
   /**
-   * In a page's line (a new page's, an edit's), as Notion's (seen
-   * 2026-11-10): its words say nothing while empty (a name "제목 없음") and a
+   * In a page's line (a new page's, an edit's): its words say nothing while empty (a name "제목 없음") and a
    * number is their soft field with Σ; in "속성 편집"'s value window both say
    * "값 입력".
    */
@@ -76,7 +75,7 @@ export function AutomationPropertyValueField({
     );
   }
   // The list says "체크 표시되지 않음", "체크 표시됨" in flat rows; the sentence's chip then
-  // "선택 취소됨", "선택됨" (Notion's, seen 2026-11-09).
+  // "선택 취소됨", "선택됨".
   if (property?.type === "checkbox") return <AutomationCheckboxValues action={action} label={label} onChange={onChange} />;
   if (property?.type === "number" && line && words) {
     return <AutomationNumberField value={literal} label={label} onFormula={words.onFormula} onChange={updateLiteral} />;
@@ -86,7 +85,7 @@ export function AutomationPropertyValueField({
       value={typeof literal === "number" ? literal : ""}
       onChange={(event) => updateLiteral(event.target.value === "" ? null : Number(event.target.value))} />;
   }
-  // A date's value is Notion's list, from a field where a line holds it (AutomationDateValue).
+  // A date's value is a list, from a field where a line holds it (AutomationDateValue).
   if (property?.type === "date") {
     return <AutomationDateField action={action} label={label} onFormula={words?.onFormula} onChange={onChange} />;
   }

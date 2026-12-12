@@ -27,8 +27,7 @@ type UsageState = {
   report: FileUsageReportResponse | null;
 };
 
-// The organization's usage is the owner's and its billing admins' (Notion's
-// admin roles, 2026-10-04).
+// The organization's usage is the owner's and its billing admins'.
 function canReadOrganizationUsage(organization: Organization | null): organization is Organization {
   return organization?.capabilities?.canManageBilling === true;
 }

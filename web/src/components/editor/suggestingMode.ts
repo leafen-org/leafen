@@ -23,8 +23,8 @@ export type SuggestingMode = {
   /** Turns suggesting on or off, where the person may suggest edits to the page. */
   onChange?(active: boolean): void;
   /** A database page shown in a peek, whose selection toolbar has no suggesting
-   *  pencil — its "댓글" takes the room — as Notion's (seen 2026-11-11; the
-   *  page's "…" menu and a page opened full keep it). */
+   *  pencil — its "댓글" takes the room (the page's "…" menu and a page
+   *  opened full keep it). */
   inPeek?: boolean;
 };
 

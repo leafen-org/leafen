@@ -32,17 +32,17 @@ function onScrollbar(element: Element, x: number, y: number) {
 }
 
 /**
- * A drag from a view's empty room chooses every item its box touches, as
- * Notion's board, gallery, list and table do (seen 2026-11-12): from between
- * a board's cards or columns, under them, or the page's margin beside the
- * view, the box drawn in Notion's blue (rgba(35,131,226,.14)) chooses the
- * items it touches as it grows, and they stay chosen once it is let go —
- * their keys and menus are then those of items chosen any other way. A new
- * drag chooses afresh; one begun with Shift adds to what is chosen. It
- * chooses no page block, even where it reaches out past the database, and
- * the press it ends with is no press on what it ends over (a calendar's day
- * makes no page). A finger's drag scrolls instead. `onBox` hears of each box
- * as it starts, whatever it goes on to choose.
+ * A drag from a view's empty room chooses every item its box touches,
+ * gallery, list and table do: from between a board's cards or columns, under
+ * them, or the page's margin beside the view, the box drawn in blue
+ * (rgba(35,131,226.14)) chooses the items it touches as it grows, and they
+ * stay chosen once it is let go — their keys and menus are then those of
+ * items chosen any other way. A new drag chooses afresh; one begun with
+ * Shift adds to what is chosen. It chooses no page block, even where it
+ * reaches out past the database, and the press it ends with is no press on
+ * what it ends over (a calendar's day makes no page). A finger's drag
+ * scrolls instead. `onBox` hears of each box as it starts, whatever it goes
+ * on to choose.
  */
 export function useViewMarquee({ root, item, room, idOf, chosen, choose, onBox, enabled = true }: {
   root: RefObject<HTMLElement | null>;
@@ -73,11 +73,11 @@ export function useViewMarquee({ root, item, room, idOf, chosen, choose, onBox, 
         if ((own && view.contains(own) && !(room && own.matches(room))) || target.closest(latest.current.item)) return;
       } else if (!target.contains(view)) return;
       // The page's layout is read last, for a press that may start a box: read
-      // first, a press on a control worked the page out before its own
-      // reaction could show (a table's "+ 새 페이지", 20–70 ms at CPU ×2, 2026-11-15).
+      // first, a press on a control worked the page out before its own reaction
+      // could show (a table's "+ 새 페이지", 20–70 ms at CPU ×2).
       if (onScrollbar(target, event.clientX, event.clientY)) return;
       if (!inside) {
-        // The page's margin beside the view, as Notion's view reaches across it.
+        // The page's margin beside the view, as the view reaches across it.
         const room = viewBox(view);
         if (!room || event.clientY < room.top || event.clientY > room.bottom) return;
         // Not the page's own drag over its blocks.
@@ -106,9 +106,7 @@ export function useViewMarquee({ root, item, room, idOf, chosen, choose, onBox, 
         const left = Math.min(start.x, end.x), right = Math.max(start.x, end.x);
         const top = Math.min(start.y, end.y), bottom = Math.max(start.y, end.y);
         const { item: selector, idOf: read } = latest.current;
-        // Nearest where it began first: a choice made so stretches from there,
-        // as Notion's (seen 2026-11-12: a box drawn up over 일 5 and 일 6,
-        // Shift+↓ leaves 일 5).
+        // Nearest where it began first: a choice made so stretches from there.
         const away = (rect: DOMRect) => Math.hypot(Math.max(rect.left - start.x, 0, start.x - rect.right), Math.max(rect.top - start.y, 0, start.y - rect.bottom));
         const touched = [...view.querySelectorAll<HTMLElement>(selector)].map((element) => ({ element, rect: element.getBoundingClientRect() }))
           .filter(({ rect }) => rect.width > 0 && rect.left < right && rect.right > left && rect.top < bottom && rect.bottom > top)

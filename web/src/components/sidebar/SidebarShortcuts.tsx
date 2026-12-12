@@ -22,6 +22,7 @@ import { styles } from "./sidebarStyles";
 import { SidebarChromeMenu } from "./SidebarChromeMenu";
 import { pageMapOf } from "@/lib/pageIndex";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { routeInfoFromPath, usePathname } from "@/lib/router";
 import { ownWords } from "@/lib/textDirection";
 
 type Labels = (key: string, options?: Record<string, unknown>) => string;
@@ -56,30 +57,43 @@ function sidebarShortcutDefaultLabel(shortcut: SidebarLayoutShortcut, page: Page
   }
 }
 
-export function SidebarShortcutIcon({ shortcut, page }: { shortcut: SidebarLayoutShortcut; page: Page | undefined }) {
+/**
+ * A shortcut's mark: a page's own icon, or what it does. In the sidebar's rows (and the customize mode's) the
+ * marks are drawn 22px, filling the 22px place before the name as the sections' marks there do; a menu's
+ * rows keep their 20px.
+ */
+export function SidebarShortcutIcon({ shortcut, page, size = "regular" }: {
+  shortcut: SidebarLayoutShortcut; page: Page | undefined; size?: "regular" | "wide";
+}) {
   // A page the reader can't open (a workspace preset's) keeps a page's icon, not a new page's "+".
   if (shortcut.kind === "page") return page ? <PageIconGlyph emojiBox={20} page={page} size={18} /> : <FileText size="regular" aria-hidden="true" />;
-  if (shortcut.kind === "new_database") return <TableIcon size="regular" aria-hidden="true" />;
-  // A new page's, in a page or a database, is Notion's ✎ (seen 2026-10-30).
-  if (shortcut.kind === "new_database_page" || shortcut.kind === "new_page") return <ComposeIcon size="regular" aria-hidden="true" />;
-  if (shortcut.kind === "settings") return <Settings size="regular" aria-hidden="true" />;
-  if (shortcut.kind === "library") return <LibraryIcon size="regular" aria-hidden="true" />;
-  if (shortcut.kind === "documents") return <FileText size="regular" aria-hidden="true" />;
-  if (shortcut.kind === "my_tasks") return <CheckboxIcon size="regular" aria-hidden="true" />;
-  if (shortcut.kind === "app") return <ServerAppsIcon size="regular" aria-hidden="true" />;
-  return <Plus size="regular" aria-hidden="true" />;
+  if (shortcut.kind === "new_database") return <TableIcon size={size} aria-hidden="true" />;
+  // A new page's, in a page or a database, is a ✎.
+  if (shortcut.kind === "new_database_page" || shortcut.kind === "new_page") return <ComposeIcon size={size} aria-hidden="true" />;
+  if (shortcut.kind === "settings") return <Settings size={size} aria-hidden="true" />;
+  if (shortcut.kind === "library") return <LibraryIcon size={size} aria-hidden="true" />;
+  if (shortcut.kind === "documents") return <FileText size={size} aria-hidden="true" />;
+  if (shortcut.kind === "my_tasks") return <CheckboxIcon size={size} aria-hidden="true" />;
+  if (shortcut.kind === "app") return <ServerAppsIcon size={size} aria-hidden="true" />;
+  return <Plus size={size} aria-hidden="true" />;
 }
 
 /**
- * "단축키 이름 변경" turns the shortcut's row into its name's field, as
- * Notion's does (seen 2026-10-02): the name it has until renamed as the
+ * The shortcuts a phone's drawer lists: all but those its own places already hold — the library, a row at
+ * the list's end, and a new page at the top of the private pages, its bar's "+" — so the drawer starts
+ * with its sections, as the phone's own list.
+ */
+export function phoneDrawerShortcuts(shortcuts: readonly SidebarLayoutShortcut[]): readonly SidebarLayoutShortcut[] {
+  return shortcuts.filter((shortcut) => shortcut.kind !== "library" && !(shortcut.kind === "new_page" && !shortcut.pageId));
+}
+
+/**
+ * "단축키 이름 변경" turns the shortcut's row into its name's field: the
+ * name it has until renamed as the
  * field's placeholder and a ✓ at the end. Enter, ✓, Escape or leaving the
  * field keeps the name typed, and an empty name gives the shortcut back what
  * it does. The field opens with the whole name chosen, a letter typing over
- * it: Notion's tab "이름 변경", measured 2026-11-16 in Chrome at 1440 with no
- * script before the press, twice in two tabs ("z" and "Z" replaced the name
- * and Escape kept them), as its page rename box keeps what was typed on
- * Escape (the same day) and so every rename field here does.
+ * it, as every rename field here keeps what was typed on Escape.
  */
 function ShortcutNameField({ placeholder, name, onDone }: {
   placeholder: string;
@@ -124,11 +138,12 @@ function ShortcutNameField({ placeholder, name, onDone }: {
 export type SidebarShortcutMenuRender = (shortcut: SidebarLayoutShortcut, label: string, rename: () => void, databaseTitle?: string) => ReactNode;
 
 /**
- * A tab's shortcuts at the top of its list, as Notion's (seen 2026-10-01 and
- * 2026-10-02): 30px rows of 14px words, a new page's in gray, each doing what
- * it names, with the shortcut's "…" at the end of the row under the pointer.
+ * A tab's shortcuts at the top of its list: 30px rows of 14px words, a new page's in gray, each doing what
+ * it names, with the shortcut's "…" at the end of the row under the pointer. The library's row is lit,
+ * as an open page's row is, while the library is open; a phone's drawer leaves out what it holds itself
+ * (phoneDrawerShortcuts).
  */
-export function SidebarShortcuts({ shortcuts, pages, session, onOpen, menu, onRename, onCustomize }: {
+export function SidebarShortcuts({ shortcuts: all, pages, session, onOpen, menu, onRename, onCustomize, phone = false }: {
   shortcuts: readonly SidebarLayoutShortcut[];
   pages: readonly Page[];
   session: Session;
@@ -138,9 +153,12 @@ export function SidebarShortcuts({ shortcuts, pages, session, onOpen, menu, onRe
   onRename: (key: string, name: string) => void;
   /** Opens the customize mode, from the sidebar's own menu a right press opens here and on a section's heading (SidebarChromeMenu). */
   onCustomize?: () => void;
+  phone?: boolean;
 }) {
   const { t } = useTranslation("sidebar");
   const [renaming, setRenaming] = useState<string | null>(null);
+  const shortcuts = phone ? phoneDrawerShortcuts(all) : all;
+  const libraryOpen = routeInfoFromPath(usePathname()).kind === "library";
   const titles = useDatabaseShortcutTitles(session, shortcuts);
   const chromeMenu = <SidebarChromeMenu onCustomize={onCustomize} />;
   if (shortcuts.length === 0) return chromeMenu;
@@ -159,7 +177,7 @@ export function SidebarShortcuts({ shortcuts, pages, session, onOpen, menu, onRe
           <div key={shortcut.key} className={styles.shortcutItem} data-renaming={renaming === shortcut.key ? "true" : undefined}>
             {renaming === shortcut.key ? (
               <span className={styles.shortcutRow}>
-                <span className={styles.viewRowIcon}><SidebarShortcutIcon shortcut={shortcut} page={page} /></span>
+                <span className={styles.viewRowIcon}><SidebarShortcutIcon shortcut={shortcut} page={page} size="wide" /></span>
                 <ShortcutNameField placeholder={sidebarShortcutDefaultLabel(shortcut, page, t, titles.get(shortcut.key))} name={shortcut.name}
                   onDone={(name) => {
                     setRenaming(null);
@@ -169,8 +187,8 @@ export function SidebarShortcuts({ shortcuts, pages, session, onOpen, menu, onRe
             ) : (
               <>
                 <button type="button" className={styles.shortcutRow} data-sidebar-shortcut={shortcut.kind}
-                  onClick={() => onOpen(shortcut)}>
-                  <span className={styles.viewRowIcon}><SidebarShortcutIcon shortcut={shortcut} page={page} /></span>
+                  aria-current={shortcut.kind === "library" && libraryOpen ? "page" : undefined} onClick={() => onOpen(shortcut)}>
+                  <span className={styles.viewRowIcon}><SidebarShortcutIcon shortcut={shortcut} page={page} size="wide" /></span>
                   <span className={styles.viewRowTitle} {...ownWords("words", label)}>{label}</span>
                 </button>
                 <span className={styles.shortcutItemActions}>{menu(shortcut, label, () => setRenaming(shortcut.key), titles.get(shortcut.key))}</span>
@@ -186,15 +204,11 @@ export function SidebarShortcuts({ shortcuts, pages, session, onOpen, menu, onRe
 const ADDED_AT_ONCE: readonly SidebarShortcutKind[] = ["settings", "library", "documents", "my_tasks"];
 
 /**
- * The customize mode's shortcuts, as Notion's (seen 2026-10-01, 2026-10-02
- * and 2026-10-31): the tab's shortcuts with "단축키 메뉴 열기" and "사이드바에서
+ * The customize mode's shortcuts: the tab's shortcuts with "단축키 메뉴 열기" and "사이드바에서
  * 제거", then "단축키 추가", whose menu beside it offers "만들기" — 새 페이지 ›,
  * which asks where, and 새 데이터베이스, added at once — and
  * "이동:" — 페이지 ›, which opens which, 설정, 라이브러리, Leafen's 문서 — the
- * library's documents — and 내 작업. Notion's chats and chat threads
- *, meeting notes, skills, calendar and
- * marketplace are left out. Each shortcut drags by its ⠿ into order (Notion,
- * seen 2026-11-09), with its ⚙ menu and × under the pointer; `mark` adds what
+ * library's documents — and 내 작업. Each shortcut drags by its ⠿ into order, with its ⚙ menu and × under the pointer; `mark` adds what
  * a preset's editor says of it (its ⚠).
  */
 export function SidebarShortcutsEditor({ shortcuts, pages, session, workspaceId, canAdd, onAdd, onRemove, onMove, menu, onRename, mark }: {
@@ -236,7 +250,7 @@ export function SidebarShortcutsEditor({ shortcuts, pages, session, workspaceId,
       icon: <SidebarShortcutIcon shortcut={shortcut} page={undefined} />, group, data: { "data-sidebar-shortcut-add": kind } };
   };
   // "새 페이지 ›" and "페이지 ›" open their page list beside the row, or
-  // under it where the window has no room beside, as Notion's (placeSidebarPickerByRow).
+  // under it where the window has no room beside (placeSidebarPickerByRow).
   const pageChoice = (kind: "new_page" | "page", label: string, icon: ReactNode, group: string): AddChoice => ({
     key: kind, label, icon, group, data: { "data-sidebar-shortcut-add": kind }, submenu: { label, custom: ({ trigger, back, byKeys }) => (
       <SidebarPagePicker anchor={popoverAnchorOf(trigger.current!)} underRow highlightFirst={false} pages={pages} session={session} workspaceId={workspaceId}
@@ -264,7 +278,7 @@ export function SidebarShortcutsEditor({ shortcuts, pages, session, workspaceId,
         icon: <ServerAppsIcon size="regular" aria-hidden="true" />, run: () => { setOpen(false); onAdd("app", app.slug, name); } };
     }),
   ];
-  // The menu's search finds a shortcut by name, as Notion's does (seen 2026-10-08).
+  // The menu's search finds a shortcut by name.
   const needle = query.trim().toLocaleLowerCase();
   const addChoices = needle ? allChoices.filter((choice) => choice.label.toLocaleLowerCase().includes(needle)) : allChoices;
   const menuRef = useRef<HTMLDivElement>(null), shadeRef = useRef<HTMLDivElement>(null);
@@ -287,7 +301,7 @@ export function SidebarShortcutsEditor({ shortcuts, pages, session, workspaceId,
           <div key={shortcut.key} className={styles.customizeRow} data-sidebar-customize-shortcut={shortcut.kind}
             data-renaming={renaming === shortcut.key ? "true" : undefined} {...row} data-drop={dropSide}>
             <span className={styles.customizeHandle} aria-hidden="true"><DragHandleIcon size="small" /></span>
-            <span className={styles.viewRowIcon}><SidebarShortcutIcon shortcut={shortcut} page={page} /></span>
+            <span className={styles.viewRowIcon}><SidebarShortcutIcon shortcut={shortcut} page={page} size="wide" /></span>
             {renaming === shortcut.key ? (
               <ShortcutNameField placeholder={sidebarShortcutDefaultLabel(shortcut, page, t, titles.get(shortcut.key))} name={shortcut.name}
                 onDone={(name) => {

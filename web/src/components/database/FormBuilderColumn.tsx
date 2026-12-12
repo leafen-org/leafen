@@ -1,4 +1,5 @@
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
+import { scrollFootIntoView } from "@/lib/openerScroll";
 import { watchPageSize } from "../page/pageSizeWatch";
 import { holdStyleWrite } from "./heldStyleWrites";
 import styles from "./FormView.module.css";
@@ -10,22 +11,32 @@ const PAGE_EDGE = 96;
  * The builder's column — the form's head, its questions and "+" — at most
  * 600 wide and 40 in from each side of the room it is centred in
  * (FormView.module.css .builderColumn). In a page's text that room is its
- * database block's text column, as Notion's grid "40px [content] 40px" lies
- * (seen 2026-12-02, dpr 1, two tabs: at 768 a 561 grid from 96, cards 481
- * from 136, 211 from 406 beside the sidebar; at 1440 a 708 grid from 487.5 in
- * a 720 block, cards 600 from 541.5), not the view's box inside it, 8
- * narrower on either side, whose cards came 16 narrower below 680. On its
- * database's own page it is the page itself, 96 in
- * from each edge of what the page shows inside its scrollbar, as Notion's
- * (seen 2026-11-17 in two tabs, dark, sidebar open: question cards at 555
- * and 547.5 at 1440 without and with a scrollbar, at 406 — 482 and 467 wide —
- * at 1024; 2026-12-02 at 768, dpr 1: 496 from 136, sidebar open 226 from
- * 406), not the view's box, which there starts 104 in and ends where the
- * page's column lets it (PageView .doc).
+ * database block's text column, a "40px [content] 40px" grid (at 768 a 561
+ * grid from 96, cards 481 from 136, 211 from 406 beside the sidebar; at 1440
+ * a 708 grid from 487.5 in a 720 block, cards 600 from 541.5), not the
+ * view's box inside it, 8 narrower on either side, whose cards came 16
+ * narrower below 680. On its database's own page it is the page itself, 96
+ * in from each edge of what the page shows inside its scrollbar (dark,
+ * sidebar open: question cards at 555 and 547.5 at 1440 without and with a
+ * scrollbar, at 406 — 482 and 467 wide — at 1024; at 768, 496 from 136,
+ * sidebar open 226 from 406), not the view's box, which there starts 104 in
+ * and ends where the page's column lets it (PageView .doc).
  */
-export function FormBuilderColumn({ label, hasCover, children }: { label: string; hasCover: boolean; children: ReactNode }) {
+export function FormBuilderColumn({ label, hasCover, footTick = 0, children }: {
+  label: string;
+  hasCover: boolean;
+  /** Grows as the "+" is pressed or a question is put under the rest. */
+  footTick?: number;
+  children: ReactNode;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   useFormPageRoom(ref);
+  // Then the builder's foot — the "+", or the place it gave way to, and the
+  // room under it — comes up to the foot of what its scroller shows, so the
+  // "+" stands where it stood for the next question. Done before the frame
+  // is drawn, the menu beside it following (popoverPlacement keeps to its
+  // opener as the page scrolls).
+  useLayoutEffect(() => { if (footTick > 0) scrollFootIntoView(ref.current?.parentElement ?? null); }, [footTick]);
   return (
     <div ref={ref} className={styles.builderColumn} aria-label={label} role="region" data-has-cover={hasCover ? "true" : undefined}>
       {children}
@@ -56,7 +67,7 @@ function useFormPageRoom(ref: RefObject<HTMLElement | null>) {
       } else {
         // The block from its start, which holds the database's text in from
         // there, and as far past the view's other edge: the view's box is
-        // the same in from either side of Notion's grid, its block's text
+        // the same in from either side of the grid, its block's text
         // column (a block wider than that past its end, as at 900 and up,
         // doesn't widen it).
         const held = roomBox.getBoundingClientRect();

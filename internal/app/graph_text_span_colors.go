@@ -1,11 +1,11 @@
 package app
 
 // A text span's words and colors as a content change writes them into a
-// block's text (content_graph_compound_mutation.go): its color one of
-// Notion's, and its background one of their backgrounds, as a caption's and
-// a table cell's are (validGraphContentTextSpan) and as Notion's API takes
+// block's text (content_graph_compound_mutation.go): its color one of the
+// named colors, and its background one of their backgrounds, as a caption's
+// and a table cell's are (validGraphContentTextSpan) and as the API takes
 // them (2026-11-26: a block's text took any color written, which the screen
-// and Notion's API never do).
+// and the API never do).
 
 // graphTextSpanColorProblem names what is wrong with a span's colors, none
 // for nothing.

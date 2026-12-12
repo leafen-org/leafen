@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// formatDate() reads the format tokens Notion's formulas read (moment.js
-// style, the names and layouts of the reader's language,
+// formatDate() reads moment.js-style format tokens (the names and layouts of
+// the reader's language,
 // database_formula_locale.go); text in [brackets] or after a backslash is
 // kept. A layout token (LT, LL, ...) stands for the language's layout.
 
@@ -234,9 +234,8 @@ func databaseFormulaShortestDigits(value float64, shift int) (string, string) {
 }
 
 // databaseFormulaCurrency is a currency formatNumber() writes in: its code,
-// its sign as Notion writes it, and its usual decimals. Yen and won without
-// given decimals round halves up, as Notion rounds them (dong too, seen
-// 2026-11-08).
+// its sign and its usual decimals. Yen, won and dong without given decimals
+// round halves up.
 type databaseFormulaCurrency struct {
 	code, prefix string
 	decimals     int
@@ -289,14 +288,14 @@ func databaseFormulaGroupThousands(text string) string {
 	return whole
 }
 
-// formatNumber(number, format, decimals) writes a number as Notion does:
-// plainly ("number"), with thousands separators ("number_with_commas",
-// "commas", or no format), as a percent, or in a currency named by its
-// Notion format name or its code, in any case, or as a byte size; a format
-// it doesn't know writes nothing. Decimals are a whole number from 0, at most
-// 12 (more writes 12, as Notion's, seen 2026-11-08), else unused, and a
-// currency without them has its usual decimals. A number rounds halves away
-// from zero as its shortest decimal form writes it.
+// formatNumber(number, format, decimals) writes a number: plainly
+// ("number"), with thousands separators ("number_with_commas", "commas", or
+// no format), as a percent, or in a currency named by its Notion format name
+// or its code, in any case, or as a byte size; a format it doesn't know
+// writes nothing. Decimals are a whole number from 0, at most 12 (more
+// writes 12), else unused, and a currency without them has its usual
+// decimals. A number rounds halves away from zero as its shortest decimal
+// form writes it.
 func databaseFormulaFormatNumber(values []any) (string, error) {
 	value := databaseFormulaFiniteNumber(databaseFormulaArgument(values, 0))
 	format := "number_with_commas"
@@ -322,9 +321,8 @@ func databaseFormulaFormatNumber(values []any) (string, error) {
 	case isCurrency:
 		format = "currency"
 	case format != "number" && format != "number_with_commas" && format != "percent":
-		// A format it doesn't know fails the formula, as Notion's (seen
-		// 2026-11-14: formatNumber(1, "foo") and formatNumber(1, "") are no
-		// value), as the editor's.
+		// A format it doesn't know fails the formula (formatNumber(1, "foo") and
+		// formatNumber(1, "") are no value), as the editor's.
 		return "", errDatabaseFormulaInvalid
 	}
 	sign := ""
@@ -369,8 +367,8 @@ func databaseFormulaFormatNumber(values []any) (string, error) {
 	return sign + databaseFormulaGroupThousands(text), nil
 }
 
-// databaseFormulaByteSize writes a number of bytes as Notion's formatNumber
-// does (seen 2026-11-08): in the largest unit its size reaches, by steps of
+// databaseFormulaByteSize writes a number of bytes for formatNumber: in the
+// largest unit its size reaches, by steps of
 // 1024 (KiB … YiB) or 1000 (KB … YB), with at most two decimals or the given
 // ones and no trailing zeros or thousands separators: 1536 is "1.5 KiB" or
 // "1.54 KB", 1023 is "1023 B", -2048 is "-2 KiB".
@@ -403,8 +401,8 @@ func databaseFormulaByteSize(value float64, binary bool, digits int) string {
 }
 
 // databaseFormulaCompactNumber writes a number short, in English as the public
-// API reads it (the screen writes it in the viewer's language), as Notion's
-// (seen 2026-11-04): two significant digits below 100, whole above: 1.2B, 15K,
+// API reads it (the screen writes it in the viewer's language): two
+// significant digits below 100, whole above: 1.2B, 15K,
 // and 1000T past the last unit.
 func databaseFormulaCompactNumber(value float64) string {
 	if math.IsNaN(value) || math.IsInf(value, 0) {

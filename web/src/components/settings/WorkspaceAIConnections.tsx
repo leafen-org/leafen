@@ -248,7 +248,7 @@ export function WorkspaceAIConnections({
                 {connection.reconnect ? (
                   <span className={styles.errorText} data-connection-reconnect>{t("agents.reconnectNeeded")}</span>
                 ) : null}
-                {/* Through an earlier address that still forwards, it goes on and may move (2026-11-22). */}
+                {/* Through an earlier address that still forwards, it goes on and may move. */}
                 {connection.moves ? <span data-connection-moves>{t("agents.movesAddress")}</span> : null}
                 {blockedNames(connection) ? (
                   // An administrator turned this kind of connection off where
@@ -267,7 +267,7 @@ export function WorkspaceAIConnections({
                     </span>
                   ) : null;
                 })}
-                {/* When it was made, as Notion's connection list dates each, tells two of one name apart. */}
+                {/* When it was made tells two of one name apart. */}
                 <span>
                   <span data-connection-made>{t("agents.made", { date: displayDate(connection.createdAt) })}</span>
                   {" · "}

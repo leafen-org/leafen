@@ -12,10 +12,9 @@ type RowPlace = { position: GraphRow["position"]; values: GraphRow["values"] };
 /**
  * Rows moved in a view — a table's, list's or gallery's rows dragged, a
  * board's card moved in its group or to another — as one step of the page's
- * ⌘Z: ⌘Z puts them back in their place and group, ⌘⇧Z moves them again, as
- * Notion's (seen 2026-11-11: a card moved within its group and then to
- * another, and a table's row, each taken back and done again a step at a
- * time). It holds each moved row's place and the values the move set, and the
+ * ⌘Z: ⌘Z puts them back in their place and group, ⌘⇧Z moves them again (a
+ * card moved within its group and then to another, each taken back and done
+ * again a step at a time). It holds each moved row's place and the values the move set, and the
  * order of a view keeping its own (viewRowOrder.ts), before and after.
  */
 export type RowMoveStep = {
@@ -31,8 +30,8 @@ export type ViewOrderStep = { id: string; rowIds: readonly string[]; before: rea
  * A view kept outside the page's graph — a page layout's tab, kept by the
  * layout (PageLayoutTabView) — read and written through its keeper while it
  * shows, so the order a move or a copy writes in it joins the same ⌘Z step
- * as its rows, as a view of the graph's does (Notion's views, seen
- * 2026-11-24: one ⌘Z took a copy and the order it wrote).
+ * as its rows, as a view of the graph's does (one ⌘Z takes a copy and the
+ * order it wrote).
  */
 export type ViewKeeper = {
   read(): GraphView;
@@ -162,8 +161,8 @@ export async function saveRowMove(at: RowMoveWrites, rows: readonly GraphRow[], 
 /**
  * Takes a move back (forward false) or makes it again; one changed since
  * stays, and the view says so. Taken back, its rows are chosen in their
- * places wherever the focus is, as Notion's (seen 2026-11-24: a row moved,
- * a press on the empty room below the table, ⌘Z — the row back and
+ * places wherever the focus is, so the person sees what came back (a row
+ * moved, a press on the empty room below the table, ⌘Z — the row back and
  * chosen); made again, what was chosen at that ⌘Z comes back (stepRowChoice.ts).
  */
 export async function stepRowMove(at: RowMoveWrites, step: RowMoveStep, forward: boolean, setMessage: ProductStatusSink) {

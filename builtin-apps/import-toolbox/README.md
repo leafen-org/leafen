@@ -35,7 +35,8 @@ Its package lives in `internal/app/builtinapps/import-toolbox`:
   one top page with its page tree (`index.html`), each page's `#main-content` as
   blocks — paragraphs, headings, lists, task lists, code, quotes, rules, info
   panels as callouts, expands as toggles, tables, pictures and attachments as
-  files, links to other exported pages as page mentions — and what has no place
+  files, links to other exported pages as page mentions (one shown by words of
+  its own keeps them before the mention) — and what has no place
   (other macros by name, layout columns, user mentions and status lozenges kept
   as text, links to pages or files the export lacks) counted as losses. Page ids
   come from Confluence's page ids, files' from their paths, the source from the
@@ -68,7 +69,8 @@ Its package lives in `internal/app/builtinapps/import-toolbox`:
   has none) and journals under one page, newest first, titled in the graph's
   `:journal/page-title-format`; each outline as nested bullets, with headings,
   task markers as to-dos, code, math, quotes, tables, pictures and files from
-  `assets/`; `[[links]]`, `#tags` and aliases as page mentions, `((references))`
+  `assets/`; `[[links]]`, `#tags` and aliases as page mentions (a link shown by
+  words of its own keeps them before the mention), `((references))`
   and block embeds as the text they point at, page properties as a table, and
   queries, macros, priorities, dates, block properties, Org pages, whiteboards
   and unused assets counted. Its inline syntax goes through the shared
@@ -78,7 +80,8 @@ Its package lives in `internal/app/builtinapps/import-toolbox`:
   sub-documents (in a folder named by the parent's id), headings, paragraphs
   and their marks, lists and task lists, quotes, code, math, tables, rules,
   super blocks one under another, pictures and files from `assets/`;
-  references to documents as page mentions and to blocks as their words.
+  references to documents as page mentions (one shown by words of its own keeps
+  them before the mention) and to blocks as their words.
   Databases (attribute views), embedded queries and HTML, widget, video and
   audio blocks are counted. Block ids are SiYuan's own.
 - `ui/markdown-tools.js` tells which tool made a Markdown export (Bear's

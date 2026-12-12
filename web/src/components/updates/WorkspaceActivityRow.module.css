@@ -1,6 +1,4 @@
-/* A workspace update's line (WorkspaceActivityFeed), as Notion's (seen
-   2026-11-16 at 1440 dark, its lines one and two sentence lines long, with
-   changed lines and without): 12px over and under it; 16px either side of
+/* A workspace update's line (WorkspaceActivityFeed): 12px over and under it; 16px either side of
    its face, sentence and lock; the face 24px, 4px in and 2px down, the
    sentence 8px after it; the sentence 14px on 1.4 lines, its time and place
    12px on 1.4 lines 4px under it and 8px over what follows. A private page's
@@ -73,7 +71,7 @@
 }
 
 /* A page made or deleted, a line that never holds changed lines, keeps 12px
-   under its time where the rest keep 20 (Notion's, seen 2026-11-16). */
+   under its time where the rest keep 20. */
 .row[data-page-life] {
   padding-block-end: 8px;
 }
@@ -82,7 +80,7 @@
   margin-block-end: 4px;
 }
 
-/* Notion's glyph, 9.5 by 12.4 in its 16px box, is drawn by the 14px filled
+/* The glyph, 9.5 by 12.4 in its 16px box, is drawn by the 14px filled
    lock (10.5 by 11.8) centred in the box. */
 .lock {
   display: flex;
@@ -95,7 +93,7 @@
 }
 
 
-/* A teamspace leading a place is its name, no link: the plain pointer (Notion's, seen 2026-11-17). */
+/* A teamspace leading a place is its name, no link: the plain pointer. */
 .placeTeamspace {
   cursor: default;
 }

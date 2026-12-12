@@ -47,6 +47,9 @@
   "logOut": "Hisobdan chiqish",
   "logOutNoEmailTitle": "Bu qurilmadan hisobdan chiqasizmi?",
   "logOutNoEmailBody": "Bu brauzer bu hisobga kirishning yagona yo‘li: qayta kirish uchun tizimga kirgan boshqa qurilma yoki administrator bergan kod kerak bo‘ladi. Avval Sozlamalar → Hisob bo‘limida parol yoki passkey o‘rnatishingiz mumkin.",
+  "logOutNoEmailBodyApp": "Bu ilova bu hisobga kirishning yagona yo‘li: qayta kirish uchun boshqa tizimga kirgan qurilma yoki administrator bergan kod kerak bo‘ladi. Avval Sozlamalar → Hisob bo‘limida parol yoki passkey o‘rnatishingiz mumkin.",
+  "logOutWayBackUnreadBody": "Serverga ulanib bo‘lmayapti, shuning uchun bu hisobning bu brauzerdan boshqa kirish yo‘li bor-yo‘qligini tekshirib bo‘lmadi. Agar boshqa yo‘l bo‘lmasa, qayta kirish uchun boshqa tizimga kirgan qurilma yoki administrator bergan kod kerak bo‘ladi.",
+  "logOutWayBackUnreadBodyApp": "Serverga ulanib bo‘lmayapti, shuning uchun bu hisobning bu ilovadan boshqa kirish yo‘li bor-yo‘qligini tekshirib bo‘lmadi. Agar boshqa yo‘l bo‘lmasa, qayta kirish uchun boshqa tizimga kirgan qurilma yoki administrator bergan kod kerak bo‘ladi.",
   "remoteSignOutUnresolved": "Bu qurilmada hisobdan chiqdingiz, lekin serverdagi sessiya hali ochiq. Qayta urinib ko‘ring yoki administratoringizga murojaat qiling.",
   "retryRemoteSignOut": "Qayta urinish",
   "pendingSignOutTitle": "Sinxronlanmagan o‘zgarishlar tashlab yuborilsinmi?",
@@ -75,6 +78,7 @@
   "quickFind": "Tezkor qidiruv",
   "shared": "Bo‘lishilgan",
   "sharedPages": "Bo‘lishilgan sahifalar",
+  "startCollaboration": "Hamkorlikni boshlash",
   "templates": "Shablonlar",
   "trash": "Savat",
   "workspaceActions": "Ish maydoni amallari",
@@ -146,7 +150,7 @@
   "searchViews": "Ko‘rinishlarni qidirish…",
   "openDatabase": "Ma’lumotlar bazasini ochish",
   "profiles": {
-    "addAccount": "Hisob qo‘shish",
+    "addAccount": "Boshqa hisob qo‘shish",
     "thisDevice": "Bu qurilma",
     "openOwnSpace": "Bu kompyuterda o‘z makonimni ochish",
     "accountOptions": "Hisob parametrlari",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Xabar qo‘shish",
   "membershipAskReason": "Sabab (ixtiyoriy)",
   "membershipAskBand": "Siz bu yerda mehmon sifatidasiz. A’zolar butun ish maydonidan foydalanishi mumkin.",
+  "membershipAskBandNamed": "Siz {{workspace}}da mehmonsiz. A’zolar butun ish maydonidan foydalana oladi.",
+  "membershipAskBandSend": "A’zolikka so‘rov yuborish",
   "membershipAskSheetTitle": "{{workspace}}ga qo‘shilish so‘rovi",
   "closeNewMenu": "Yangi menyuni yopish",
   "newMenuPage": "Sahifa",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Buning o‘rniga qo‘lda saralashdan foydalanasizmi?",
   "manualOrderConfirmDetail": "{{section}} bo‘limida avval o‘rnatgan qo‘lda tartibingiz bekor qilinadi.",
   "manualOrderConfirmAction": "Qo‘lda saralashga o‘tish",
-  "githubSupport": "GitHub’da Leafen’ni qo‘llab-quvvatlang"
+  "githubSupport": "GitHub’da Leafen’ni qo‘llab-quvvatlang",
+  "workspaceUnread": "Ish maydonlari o‘qilmadi"
 }

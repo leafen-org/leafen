@@ -3,7 +3,7 @@ package app
 import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // pageNameVerification is a page's verification as a place naming the page
-// reads it, to draw the blue mark after its name as Notion's does (in the
+// reads it, to draw the blue mark after its name (in the
 // "@", "[[" and page link menus, a mention, a link to the page and a piece
 // of a path): when it was verified, and until when. The page's own record
 // holds it for any page — a database's page verified by its database's

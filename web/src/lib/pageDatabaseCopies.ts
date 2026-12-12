@@ -10,11 +10,10 @@ import type { PageActionAccess } from "@/workspaceMembershipWire.generated";
 // copies.go): a row's duplicate, a template applied to a row or made into
 // one. Until the job ends the page says "copyingDatabases": its body shows as
 // being filled (usePageBodyEditing), its title editable, and past the moment
-// one expects "페이지 복제 중 | 무시하기" says so (PageCopyNotice), as Notion's
-// does (seen 2026-11-14: a row made from a template showed its body's
-// skeleton until its database's copy came, the notice from 3.2 seconds and
-// the body at 5.4; a row's duplicate holding a database said the same while
-// slow). The tab that asked follows the page from the server's answer, which
+// one expects "페이지 복제 중 | 무시하기" says so (PageCopyNotice) (a row made
+// from a template shows its body's skeleton until its database's copy
+// comes; a row's duplicate holding a database says the same while slow).
+// The tab that asked follows the page from the server's answer, which
 // says whether the copy goes on: one look a second for all of the person's
 // tabs (followAcrossTabs) until it ends.
 

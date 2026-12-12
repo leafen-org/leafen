@@ -25,10 +25,10 @@ function addressRow(session: Session, rowId: string) {
 
 /**
  * A row in trash is out of every view, so no view holds the row the trash
- * opens; the views of its database take it, as Notion's trash opens a
- * trashed database page (seen 2026-10-30). The address's row is read once
- * for the page's views when none of a view's rows, and no row open above
- * it, is that row; each view whose database it is takes it.
+ * opens; the views of its database take it, as the trash opens a
+ * trashed database page. The address's row is read once for the page's
+ * views when none of a view's rows, and no row open above it, is that
+ * row; each view whose database it is takes it.
  */
 export function useTrashedAddressRow(
   session: Session | null,

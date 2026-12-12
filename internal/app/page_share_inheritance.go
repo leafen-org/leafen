@@ -15,8 +15,8 @@ import (
 )
 
 // Lowering or removing someone a page inherits from a page above it cuts the
-// page's sharing from its parent's, as Notion's "변경 후 연결 해제" (seen
-// 2026-10-11): the page keeps its own copy of every share it inherited, with
+// page's sharing from its parent's ("변경 후 연결 해제"): the page keeps
+// its own copy of every share it inherited, with
 // that one change, and opens by those alone from then on
 // (schema_baseline.json). Raising someone is a share of the page's own
 // and needs no unlink; changing its teamspace's owners or members unlinks it
@@ -31,9 +31,8 @@ const (
 	pageShareInheritanceTeamspace = "teamspace_role"
 	// The web link a page has from a page above, changed on the page: its
 	// sharing unlinks, keeping a copy of that link, which then takes the new
-	// role, or goes with "none" (only those invited), as Notion's (seen
-	// 2026-11-06: "역할을 변경하면 상위 페이지에서 설정된 권한을 무시하게
-	// 됩니다").
+	// role, or goes with "none" (only those invited): "역할을 변경하면 상위
+	// 페이지에서 설정된 권한을 무시하게 됩니다".
 	pageShareInheritanceWebRole = "web_role"
 )
 
@@ -82,8 +81,7 @@ func mutatePageShareInheritance(event *core.RequestEvent) error {
 		}
 		// A database item's page unlinks and links again as a page's does,
 		// its teamspace's roles too: changing one on the item unlinks it
-		// from its database's, as Notion's (seen 2026-11-11)
-		// (public_mutation_row_inherited_access.go).
+		// from its database's (public_mutation_row_inherited_access.go).
 		row := isDatabaseRowPageRecord(current.Page)
 		stored, err := loadStoredPublicMutationState(txApp, pageID)
 		if errors.Is(err, sql.ErrNoRows) {
@@ -191,7 +189,7 @@ func pageShareInheritanceInputRefusal(input publicMutationShareInheritanceInput)
 			return publicMutationRefused("role is left out (no access) or %s", publicMutationRoles)
 		}
 	case pageShareInheritanceTeamspace:
-		// A group may also have no access to the page, as Notion's "사용 권한 없음"; everyone
+		// A group may also have no access to the page ("사용 권한 없음"); everyone
 		// outside an open teamspace only that (page_teamspace_open_role.go).
 		switch {
 		case input.PrincipalType != "" || input.PrincipalID != pageTeamspaceGroupOwner && input.PrincipalID != pageTeamspaceGroupMember &&
@@ -412,8 +410,8 @@ func relinkPageShareInheritance(app core.App, authorization pageAuthorization, n
 		return err
 	}
 	// The page opens by the links above again, and its own web link goes,
-	// as Notion's relinked page takes its parent's general access (seen
-	// 2026-11-06); a published site of its own stays up.
+	// as a relinked page takes its parent's general access; a published site
+	// of its own stays up.
 	if _, err := app.DB().NewQuery(`
 		UPDATE {{leafen_public_share_links}} SET [[web_enabled]]=0,
 			[[enabled]]=EXISTS (SELECT 1 FROM {{leafen_public_sites}} [[site]]
@@ -488,11 +486,9 @@ func setInheritedWebLinkRole(
 
 // inheritedWorkspaceSearchChange is a change of whether everyone in the
 // workspace, keeping the role a page above gives them, finds the page in
-// search: it unlinks the page as a lowered role does, as Notion's inherited
+// search: it unlinks the page as a lowered role does — the inherited
 // "<workspace>의 모든 사용자" role menu offers "검색 결과에서 숨기기" over a
-// note that changing the role sets aside the access the page above gives (seen
-// 2026-11-16 at 1440 on a person's page and on a page under one
-// shared with the workspace).
+// note that changing the role sets aside the access the page above gives.
 func inheritedWorkspaceSearchChange(input publicMutationShareInheritanceInput, current pageAccessRole) bool {
 	return input.HideFromSearch != nil && input.PrincipalType == publicMutationPrincipalWorkspace &&
 		pageAccessRoleFromTeamspaceRole(input.Role) == current

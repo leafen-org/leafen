@@ -10,7 +10,7 @@ import { compareTableGroups, tableGrouper } from "./tableGrouping";
 import { chipStyle } from "./colors";
 import { PropertyIcon } from "./PropertyIcon";
 import { propertyDescription } from "./propertyDescription";
-import { InfoIcon } from "../icons";
+import { HeadInfoMark } from "./headInfoMark";
 import sheet from "./databaseSheet";
 import { statusGroupTitle } from "./StatusGroupLabel";
 import titleStyles from "./CardRowTitle.module.css";
@@ -29,19 +29,16 @@ function options(property: GraphProperty): Option[] {
 const SKETCH_SAMPLES = 3;
 /**
  * A sketch's sample people's faces, one for each sample row: three of the
- * pictures a person may take instead of a photo (AccountAvatarPicker), as
- * Notion's sketch draws three different sample faces, the first sample's the
- * first (seen 2026-12-08 in Chrome at 1440, dark, two tabs).
+ * pictures a person may take instead of a photo (AccountAvatarPicker), three
+ * different sample faces, the first sample's the first.
  */
 const SKETCH_FACES: readonly AvatarIconName[] = ["cat", "dog", "rabbit"];
 /**
- * A board sketch's cards under its columns, as Notion's (seen 2026-12-08 in
- * Chrome at 1440, dark, dpr 2, the projects card and its suggestion's tip,
- * two tabs, the same at either place): two under the first column — a bar
- * of 60%, then one of 80% in a card 30 tall — two under the second — bars
- * of 100% and 60%, then one of 60% — and one of 60% under the third, at
- * every card's place alike. A board of more columns (Leafen's own CRM, of
- * which Notion has no template) takes them again from the fourth on.
+ * A board sketch's cards under its columns: two under the first column — a
+ * bar of 60%, then one of 80% in a card 30 tall — two under the second —
+ * bars of 100% and 60%, then one of 60% — and one of 60% under the third,
+ * at every card's place alike. A board of more columns (Leafen's own CRM)
+ * takes them again from the fourth on.
  */
 const BOARD_SKETCH_CARDS: readonly (readonly { bars: readonly number[]; tall?: true }[])[] = [
   [{ bars: [60] }, { bars: [80], tall: true }],
@@ -50,11 +47,9 @@ const BOARD_SKETCH_CARDS: readonly (readonly { bars: readonly number[]; tall?: t
 ];
 /**
  * An option's pill. The customizer's preview draws the made view's own (the
- * table's chip, a status's round with its dot), as Notion's preview is its
- * view (seen 2026-11-28 in Chrome at 1440, two tabs): its table cells and its
+ * table's chip, a status's round with its dot): its table cells and its
  * board's group heads alike. A thumbnail draws it small in the chip's
- * colours, a status's with its dot, as Notion's sketch in a suggestion's tip
- * (seen the same day).
+ * colours, a status's with its dot, as a sketch in a suggestion's tip.
  */
 function OptionPill({ option, status, small, format }: { option: Option; status: boolean; small: boolean; format: (text: string) => string }) {
   if (small) return <span className={styles.tag} style={chipStyle(option.color)} data-status={status || undefined}>
@@ -92,12 +87,11 @@ function value(property: GraphProperty, format: (text: string) => string, small:
 }
 
 /**
- * A sketch's cell, which reads no row, as Notion's (seen 2026-12-08 in
- * Chrome at 1440, dark, dpr 2, the add window's cards and a suggestion's
- * tip, two tabs): its sample row's option of a select, status or
- * multi-select — the sample's place in the property's options, so a
- * source's sketch shows its options, never its rows' values (a source whose
- * rows held 보통·작게·작게 drew 작게·보통·크게) — the sample's face (SKETCH_FACES)
+ * A sketch's cell, which reads no row: its sample row's option of a select,
+ * status or multi-select — the sample's place in the property's options, so
+ * a source's sketch shows its options, never its rows' values (a source
+ * whose rows held 보통·작게·작게 drew 작게·보통·크게) — the sample's face
+ * (SKETCH_FACES)
  * before a bar for a person or who made a row, a bar for a date or a time,
  * and a bar for its title, as for any other kind. A bar's width is its sample row's
  * (DatabaseStarterGallery.module.css), a date's always its own.
@@ -118,10 +112,7 @@ export function DatabaseStarterPreview({ title, icon, mark, properties, rows, vi
   author, related, firstSample = 0 }: {
   title: string; icon?: string; properties: readonly GraphProperty[]; rows?: readonly GraphRow[]; view?: GraphView; thumbnail?: boolean; heading?: boolean;
   /**
-   * A sketch's first sample row: its card's place in its list, as Notion's
-   * (seen 2026-12-08, two tabs: the add window's sources and templates each
-   * start their three sample rows one further along than the card before,
-   * the fourth as the first; a suggestion's tip at the first).
+   * A sketch's first sample row: its card's place in its list.
    */
   firstSample?: number;
   /** The template's example rows' titles by their IDs, which its relations name. */
@@ -168,11 +159,11 @@ export function DatabaseStarterPreview({ title, icon, mark, properties, rows, vi
       </div></div>)}</div>)}</div>;
   }
   if (view?.type === "board" && !thumbnail) {
-    // The customizer's board is drawn as the made board, as Notion's preview
-    // is its board (seen 2026-11-28 in Chrome at 1440, dark, dpr 2, two tabs):
-    // its columns, heads and cards in the board's own parts, each card its
-    // title with its page's icon over the view's shown properties that hold
-    // a value, the grouping one left out as the board leaves it.
+    // The customizer's board is drawn as the made board: its
+    // columns, heads and cards in the board's own parts,
+    // each card its title with its page's icon over the view's shown
+    // properties that hold a value, the grouping one left out as the board
+    // leaves it.
     const group = properties.find(p => p.id === view.config.groupBy);
     const cardProps = shown.filter(p => p.type !== "title" && p.id !== group?.id);
     return <div className={styles.preview} data-board>
@@ -227,7 +218,7 @@ export function DatabaseStarterPreview({ title, icon, mark, properties, rows, vi
       <thead><tr>{shown.map(p => <th key={p.id}><span className={styles.sheetHead}>
         <span className={sheet.headGlyph}><span className={sheet.headGlyphIcon}><PropertyIcon property={p} size="regular" /></span></span>
         <span className={sheet.headName}>{format(p.name)}</span>
-        {propertyDescription(p) ? <span className={sheet.headInfo}><InfoIcon size="tiny" /></span> : null}</span></th>)}</tr></thead>
+        {propertyDescription(p) ? <span className={sheet.headInfo}><HeadInfoMark /></span> : null}</span></th>)}</tr></thead>
       <tbody>{entries.map((row, i) => <tr key={row?.id ?? i}>{shown.map(p => <td key={p.id} data-title={p.type === "title" || undefined}>{display(p, row, i)}</td>)}</tr>)}</tbody></table>;
   return <div className={styles.preview} data-thumbnail={thumbnail || undefined}>
     {titleNode}
@@ -253,16 +244,14 @@ export function StarterSketch({ template, firstSample }: { template: DatabaseSta
 }
 
 /**
- * A template's icon before its name, as Notion's record icon is drawn there:
+ * A template's icon before its name, as a record icon is drawn there:
  * the icon fills `box`, its record icon's box, held in the place's `size`
  * with the box centred on it — a built-in icon drawn the box's size, an
  * emoji as a page's emoji icon (EmojiGlyph) — so the name stands where it
- * does whichever the icon. Notion's boxes there are the place's size and a
- * fifth more (seen 2026-12-08 in Chrome at 1440, dark, dpr 1 and 2, two
- * tabs): its template window's heading a 28px place holding 33.6, the
+ * does whichever the icon. The boxes there are the place's size and a
+ * fifth more: the template window's heading a 28px place holding 33.6, the
  * checkmark's ring 25.2 across; a sketch's title line a 12px place holding
- * 14.4. Notion's own templates have no emoji icon; the rule is its record
- * icon's.
+ * 14.4.
  */
 export function StarterTemplateIcon({ icon, size, box = size }: { icon?: string; size: number; box?: number }) {
   if (!icon) return null;

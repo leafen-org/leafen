@@ -2,8 +2,7 @@
 .badgeWrap {
   position: relative;
 }
-/* "인증됨" after the page's path in the top bar, as Notion's (seen 2026-11-30
-   at 1440, dpr 1, dark): a 24px button 2px by 6px in, rounded 6, drawn 6px
+/* "인증됨" after the page's path in the top bar: a 24px button 2px by 6px in, rounded 6, drawn 6px
    back over the path's last piece so its 16px blue mark stands where the
    piece's own room ends, the words 6px after it in 14px in the gray of the
    bar's notes; it keeps its whole width while the path gives way. */
@@ -61,8 +60,7 @@
   font-size: 12px;
   font-weight: 600;
 }
-/* As Notion's "페이지 인증" menu (seen 2026-10-01; 2026-11-30 at 1440, dpr 1,
-   two tabs): 265px, 4px in, a 12px 500 grey head (the "인증됨" menu's own,
+/* 265Px, 4px in, a 12px 500 grey head (the "인증됨" menu's own,
    .configTitle), rows a pixel apart. The page header's button reset doesn't
    reach these rows. */
 .verifyMenu {
@@ -72,7 +70,7 @@
 }
 .verifyMenu .menuTitle,
 .configTitle {
-  /* Notion's head row is as tall as the loading mark it keeps at its end. */
+  /* The head row is as tall as the loading mark it keeps at its end. */
   min-height: 15.4px;
   margin: 6px 0 8px;
   padding: 0 8px;
@@ -81,11 +79,10 @@
   font-weight: 500;
   line-height: 14.4px;
 }
-/* Each choice spans the menu's row, its hover too, as Notion's (2026-10-16:
-   rows as wide as their words, hovers jagged). A period with its day under
+/* Each choice spans the menu's row, its hover too. A period with its day under
    it is 45px, its icon at the top a pixel down, the day 2px under the name
    in 12px on 16.8px; a choice alone 28px — the same rows in the "인증됨"
-   menu's "만료일" (seen 2026-11-30 in both, two tabs). */
+   menu's "만료일". */
 .periodList {
   display: grid;
   gap: 1px;
@@ -167,8 +164,7 @@
   gap: 6px;
   min-height: 0;
 }
-/* The "인증됨" menu, Notion's "인증 구성" (seen 2026-11-30 at 1440, dpr 1, two
-   tabs): 320 wide (its "소유자" screen 350), no padding of its own; the rows'
+/* The "인증됨" menu, "인증 구성": 320 wide (its "소유자" screen 350), no padding of its own; the rows'
    list 4px in, a 12px 500 grey head 6px down and 8px over its first row, rows
    28px a pixel apart, each an icon 20px 8px in, its name 8px after, a 12px
    grey value 8px after the name and a 16px "›" 2px after the value, 8px from
@@ -301,7 +297,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The period now chosen, checked at its row's end as Notion's (16px). */
+/* The period now chosen, checked at its row's end (16px). */
 .periodCheck {
   flex: none;
   margin-inline-start: auto;
@@ -326,14 +322,14 @@
   font-size: 14px;
   line-height: 20px;
 }
-/* The tip's person: their 18px picture 3px before the name, as Notion's. */
+/* The tip's person: their 18px picture 3px before the name. */
 .tipPerson {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   vertical-align: top;
 }
-/* One line, as Notion's (seen 2026-11-30: 281px wide with its date and time). */
+/* One line (281px wide with its date and time). */
 .tipSentence {
   display: inline-block;
   line-height: 18px;
@@ -351,8 +347,7 @@
 }
 /* "소유자": the person picker a property's people take, in place of its own
    window (PageVerificationOwners): its field across the screen under the
-   head, "원하는 만큼 선택" and the people under it, as Notion's (seen
-   2026-11-30: a 38.5px strip, chips 12px in, 28px rows 4px in). */
+   head, "원하는 만큼 선택" and the people under it. */
 .menu .ownersPicker {
   position: static;
   z-index: auto;
@@ -362,7 +357,7 @@
   box-shadow: none;
 }
 /* A phone's verification sheets (PagePhoneVerifySheet): who verified it last and on which day across the
-   sheet's foot, in grey, as Notion's Android app (seen 2026-12-03 on the A90); the blue mark of its
+   sheet's foot, in grey; the blue mark of its
    "인증됨" row. */
 .phoneFoot {
   display: grid;
@@ -375,8 +370,7 @@
 .phoneVerified {
   color: var(--accent-blue);
 }
-/* Their rows start right under the head's line, as Notion's "인증 구성" and its "만료일" (seen 2026-12-03 on the
-   A90), where a screen's pick starts 28px under it (PhoneSheet.module.css): its four classes outweigh that rule. */
+/* Their rows start right under the head's line, where a screen's pick starts 28px under it (PhoneSheet.module.css): its four classes outweigh that rule. */
 .phoneScreen.phoneScreen.phoneScreen.phoneScreen {
   padding-top: 0;
 }

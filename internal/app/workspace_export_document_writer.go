@@ -49,13 +49,14 @@ func writeWorkspaceExportDocuments(app core.App, output io.Writer, job storedJob
 			return err
 		}
 	}
-	section := ""
+	sections := workspaceExportSections{}
 	if mode != workspaceExportModePrint {
-		if section, err = workspaceExportSectionFolder(app, payload, document.Language); err != nil {
+		if sections, err = workspaceExportSectionFolders(app, job, payload, document); err != nil {
 			return err
 		}
 	}
-	document.assignPaths(extension, document.untitled(), section)
+	document.assignPaths(extension, document.untitled(), sections)
+	section := sections.Root
 	writer := &workspaceExportDocumentWriter{
 		app: app, job: job, document: document, mode: mode, section: section,
 		files: newWorkspaceExportFilePlacer(), articles: map[string]string{}, anchors: map[string][]string{},
@@ -95,8 +96,8 @@ type workspaceExportDocumentWriter struct {
 	articles map[string]string
 	// anchors names, by line, the sub-pages hanging on it (noteAnchors).
 	anchors map[string][]string
-	// section is the export's top folder (workspaceExportSectionFolder), part
-	// of every path the export places (assignPaths).
+	// section is the export's top folder (workspaceExportSections.Root),
+	// part of every path the export places (assignPaths).
 	section string
 	// katexWritten is whether the export holds its KaTeX yet (equationsHTML).
 	katexWritten bool
@@ -227,8 +228,8 @@ func (writer *workspaceExportDocumentWriter) writePages() error {
 		if source.CSVPath == "" {
 			continue
 		}
-		// Notion's HTML export keeps each database's CSV beside its pages, and
-		// its Markdown & CSV export the "_all" file too (seen 2026-11-07).
+		// The HTML export keeps each database's CSV beside its pages, and the
+		// Markdown & CSV export the "_all" file too.
 		csv, err := document.databaseCSVPlacing(dataSourceID, false, writer.files)
 		if err != nil {
 			return err

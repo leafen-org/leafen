@@ -1,5 +1,5 @@
 /**
- * A suspended person's picture, as Notion's help says (read 2026-10-02): "a
+ * A suspended person's picture: "a
  * gray crossed out silhouette". It fills the avatar it sits in.
  */
 export function SuspendedPersonGlyph() {

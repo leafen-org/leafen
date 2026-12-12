@@ -13,6 +13,7 @@ import { tableGroupSeedValue } from "./tableGrouping";
 import { lineGroup, lineRowId } from "./viewGroupLines";
 import { makeRowThatOpens, newRowSeedsShow } from "./newViewRow";
 import type { TimelineTableLane, TimelineGroupLane } from "./timelineLaneProjection";
+import type { TimelineRowLane } from "./useTimelineRowReorder";
 import type { TimelineViewOperationContext, TimelineViewOperations, TimelineViewSnapshot } from "./TimelineView";
 
 type Run = <Result>(requestKey: string, perform: (context: TimelineViewOperationContext) => Promise<Result>,
@@ -22,19 +23,13 @@ type Run = <Result>(requestKey: string, perform: (context: TimelineViewOperation
  * The rows a timeline makes: a bar where its canvas is pressed or a group's
  * head "+" (from today, four days), its table's "+ 새로 만들기" (no date), a
  * sub-item, and a table row's "+" — a row with no date right under it, over it
- * with ⌥, as Notion's (seen 2026-11-24 in Chrome at 1685, dpr 1, two tabs at
- * different times: the new row's title open, a letter typed after the press
- * going into it, judged after the press with no script in the page; under a
- * group it takes that group's value; "날짜 없음 (N)" counts it; Escape in its
- * title showing no words takes it away and chooses the row under it, a title
- * typed keeps it). That row is made as a table's row "+" makes one, by the
- * table writer's createRow beside the row (NativeTimelineViewMount): a step
- * of ⌘Z, its title typed another, Notion's two too (seen once). What every
- * new row starts with: the values the view's filters ask for and, made in a
- * group, that group's.
+ * with ⌥. That row is made as a table's row "+" makes one, by the table
+ * writer's createRow beside the row (NativeTimelineViewMount): a step of ⌘Z,
+ * its title typed another. What every new row starts with:
+ * the values the view's filters ask for and, made in a group, that group's.
  */
 export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, snapshot, properties, view, startProperty, endProperty, groupProperty,
-  anchor, columnStep, columnsPerDay, hourly, newRowMade, setNewRowId, setNewTableRowId, groups, table, choose }: {
+  anchor, columnStep, columnsPerDay, hourly, newRowMade, setNewRowId, setNewTableRowId, groups, table, lines, choose }: {
   operations: TimelineViewOperations;
   run: Run;
   readOnly: boolean;
@@ -56,6 +51,12 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
   groups: readonly TimelineGroupLane[];
   /** The table's rows, by their lanes. */
   table: readonly TimelineTableLane[];
+  /**
+   * The lines it draws, in order: its table's rows with the table open, else
+   * the rows with a bar. A view keeping its own order places a row made here
+   * after them, a row of no date it doesn't draw left behind them.
+   */
+  lines: readonly TimelineRowLane[];
   choose(rowId: string): void;
 }) {
   // The row a table row's "+" just made, and the row under it then.
@@ -69,26 +70,26 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
 
   // A row made `after` a bar — a link from its end handle released on "+ 새로 만들기" — waits on it: its Blocked by names
   // that bar and the link drawn goes with it, so the server makes both in the same change, moving it past the bar where
-  // they would overlap as a link drawn to a bar moves that bar, and ⌘Z takes it all away as one step, as Notion's (seen
-  // 2026-12-05 twice, dropped after the bar's end and before it; useTimelineSuccessorChoice).
+  // they would overlap as a link drawn to a bar moves that bar, and ⌘Z takes it all away as one step
+  // (useTimelineSuccessorChoice).
   const following = (given: ViewFilterSeedValues, after?: string): ViewFilterSeedValues => {
     const blockedBy = after ? properties.find((property) => property.id === snapshot.dependencyPropertyId && property.type === "relation") : undefined;
     return blockedBy ? { ...given, properties: { ...given.properties, [blockedBy.id]: [after] } } : given;
   };
   const createAt = (first: number | null, duration: number, groupKey?: string, after?: string) => {
-    // By a rollup, or from the table (`first` null), "+ 새로 만들기" makes a page of no date, as Notion's (seen 2026-11-06; 2026-11-15 twice).
+    // By a rollup, or from the table (`first` null), "+ 새로 만들기" makes a page of no date.
     if (readOnly || !startProperty) return;
+    const shown = [...new Set(lines.map((line) => lineRowId(line.id)))];
     const start = timelineColumnStart(anchor, first ?? 0, columnStep), end = timelineColumnStart(anchor, (first ?? 0) + duration, columnStep);
     const value = first === null ? "" : hourly ? `${dateTimeValue(start)}/${dateTimeValue(end)}` : duration ? `${dateKey(start)}/${dateKey(end)}` : dateKey(start);
     const given = following(seeds(groupKey), after), [from, to] = value.split("/");
-    // One the view would leave out — in a template's body, by a view kept to "this page" — opens at its title instead,
-    // as Notion's timeline (seen 2026-11-27 twice: a bar pressed on its canvas and its "+ 새로 만들기"; newViewRow.ts).
-    // So does every one on a touch screen, as a view's "+ 새 페이지" there (newRowOpensItsPage): Notion's phone timeline
-    // (seen 2026-12-05 twice on a Galaxy A90, a full-page and an inline database) made "+ 새로 만들기"'s row from the
-    // day pressed over five days and opened its whole page, the letter typed next going into its title.
+    // One the view would leave out — in a template's body, by a view kept to "this page" — opens at its title instead
+    // (newViewRow.ts).
+    // So does every one on a touch screen, as a view's "+ 새 페이지" there (newRowOpensItsPage), the letter typed next
+    // going into its title.
     if (newRowOpensItsPage() || !newRowSeedsShow(value ? { ...given, properties: { ...given.properties, [startProperty.id]: to ? { start: from, end: to } : { start: from } } } : given, snapshot)) {
       const made: { row: GraphRow | null; context?: TimelineViewOperationContext } = { row: null };
-      void makeRowThatOpens((opened) => run("row:create", async (context) => { made.context = context; made.row = await operations.createDatedRow(value, given, context, opened, after); }).then(() => made.row),
+      void makeRowThatOpens((opened) => run("row:create", async (context) => { made.context = context; made.row = await operations.createDatedRow(value, given, context, opened, after, shown); }).then(() => made.row),
         (rowId) => { if (made.context) operations.openRow(rowId, made.context); });
       return;
     }
@@ -96,7 +97,7 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
     void holdTypingForField(async () => {
       let done = false;
       // Its title's editor comes with the bar, drawn as it shows.
-      await run("row:create", context => operations.createDatedRow(value, given, context, (row) => { if (first !== null) newRowMade.current = row.id; else setNewTableRowId(row.id); }, after),
+      await run("row:create", context => operations.createDatedRow(value, given, context, (row) => { if (first !== null) newRowMade.current = row.id; else setNewTableRowId(row.id); }, after, shown),
         row => { if (row) { (first === null ? setNewTableRowId : setNewRowId)(row.id); done = true; } });
       return done;
     });
@@ -121,7 +122,7 @@ export function useTimelineRowsMade({ operations, run, readOnly, offersNewRows, 
 
   // A table row's "+": a row of no date under it (over it, `above`), its title open as it shows — not
   // while a sorted view asks whether its sort goes, nor once answered (sortedViewDrop.ts). Pressed on a
-  // row's line under one of its groups, the row takes that group's value, as Notion's (viewGroupLines.ts).
+  // row's line under one of its groups, the row takes that group's value (viewGroupLines.ts).
   const addBeside = !readOnly && offersNewRows && startProperty && operations.createRowBeside ? (line: string, above: boolean) => {
     const rowId = lineRowId(line), lanes = [...table].sort((a, b) => a.lane - b.lane), at = lanes.findIndex((item) => (item.line ?? item.row.id) === line);
     const given = seeds(lineGroup(line) ?? groups.find((group) => group.rowIds.includes(rowId))?.key);

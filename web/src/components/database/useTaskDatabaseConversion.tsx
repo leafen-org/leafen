@@ -11,15 +11,13 @@ import { DatabaseTaskConvertDialog } from "./DatabaseTaskConvertDialog";
 import { taskConversionChange, type TaskDatabaseChoice } from "./taskConversionChange";
 
 /**
- * Turning a database into a task database and back, as Notion's (seen
- * 2026-11-02): its window makes what is chosen as "새로 만들기", turns a select
- * chosen for the status into a status, and says so after ("작업 데이터베이스로
- * 전환됨", "내 작업으로 이동하기"); "작업 데이터베이스 되돌리기" asks "홈에서
- * 제거하시겠습니까?" and turns that status back into a select. Either way is
- * one change, as Notion's: the properties it makes or retypes go to the
- * server with the task settings in one request, so a refused one leaves none
- * of them (database_task_conversion.go; 2026-11-15: made one by one first, a
- * refused conversion left its 담당자, 마감일 and 상태).
+ * Turning a database into a task database and back: its window makes what is
+ * chosen as "새로 만들기", turns a select chosen for the status into a status,
+ * and says so after ("작업 데이터베이스로 전환됨", "내 작업으로 이동하기"); "작업 데이터베이스 되돌리기" asks
+ * "홈에서 제거하시겠습니까?" and turns that status back into a select. Either way is
+ * one change: the properties it makes or retypes go to the server with the
+ * task settings in one request, so a refused one leaves none of them
+ * (database_task_conversion.go).
  */
 export function useTaskDatabaseConversion({ dataSourceId, properties, taskConfiguration, writable, onConfigure }: {
   dataSourceId: string;

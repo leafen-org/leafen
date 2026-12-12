@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.docviewer",
   "slug": "document-viewer",
-  "version": "2.0.24",
+  "version": "2.0.27",
   "name": { "en": "PDF Documents", "ko": "PDF 문서" },
   "description": {
     "en": "Opens PDF files on pages to read them, fill their forms and add text, drawings and highlights, saving them back as PDF.",

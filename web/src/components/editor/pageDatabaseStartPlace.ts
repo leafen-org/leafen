@@ -15,11 +15,10 @@ import type { Page, Session, Workspace } from "@/types";
 /**
  * Where an empty page's database start window says its database goes: the
  * top the page itself stands at — its teamspace's, or the reader's private
- * pages' — as Notion's window shows "추가 대상" with that place for a page at
- * a top and none for a page under another (seen 2026-12-08 in Chrome, dark,
- * in three tabs at three times: a private page made by the sidebar's
- * "새 페이지" and a teamspace's page made by its "+ 새로 추가" showed it,
- * reloaded too; a page made by "/페이지" under another did not). Null for
+ * pages' — as the window shows "추가 대상" with that place for a page at
+ * a top and none for a page under another (a private page made by the
+ * sidebar's "새 페이지" and a teamspace's page made by its "+ 새로 추가"
+ * show it, reloaded too; a page made by "/페이지" under another does not). Null for
  * a page under another, a guest's, or one shared by its owner.
  */
 export function pageStartPlace(pages: ProductPages | null, pageId: string): AddPagePlace | null {
@@ -45,9 +44,8 @@ export function useStartPlaces(session: Session, workspace: Workspace) {
 }
 
 /**
- * Where the database goes at the place chosen, as Notion's did (seen
- * 2026-12-08 in Chrome, two tabs at two times, a blank one and an existing
- * source's): at the top of the private pages, last in a teamspace.
+ * Where the database goes at the place chosen, a blank one and an existing
+ * source's alike: at the top of the private pages, last in a teamspace.
  */
 function startPlacePosition(pages: readonly Page[], page: Page, place: AddPagePlace) {
   const teamspaceId = place.kind === "teamspace" ? place.teamspaceId : "";

@@ -154,7 +154,7 @@ func notionDatabaseRowPageOptionByID(
 	id string,
 ) (notionDatabaseRowPageOption, bool) {
 	for _, option := range options {
-		if option.ID == id {
+		if notionOptionIDNames(option.ID, id) {
 			return option, true
 		}
 	}
@@ -242,7 +242,7 @@ func notionDatabaseRowPageRequestOption(
 // response is an option as a page's value gives it: Notion's names no
 // description there (measured 2026-11-09), only its schema does.
 func (option notionDatabaseRowPageOption) response() map[string]any {
-	return map[string]any{"id": option.ID, "name": option.Name, "color": option.Color}
+	return map[string]any{"id": notionOptionPublicID(option.ID), "name": option.Name, "color": option.Color}
 }
 
 // notionOptionNameRefusal refuses a new option's name holding a comma, as

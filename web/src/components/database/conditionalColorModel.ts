@@ -7,15 +7,14 @@ import { effectiveFilterOperator, filterPropertyForComparison } from "./database
 import { cellValue, optionIds, matchesFilterGroup, type QueryBounds } from "./query";
 
 /**
- * A view's conditional colors, as Notion's View settings → Conditional
- * color: each setting colors the pages its conditions match, by the property
- * it colors by. "auto" takes each page's own option color from that property,
- * as Notion colors pages by a select, status or multi-select by default. In a
+ * A view's conditional colors, as View settings → Conditional color sets them:
+ * each setting colors the pages its conditions match, by the property it
+ * colors by. "auto" takes each page's own option color from that property, as
+ * pages are colored by a select, status or multi-select by default. In a
  * table a setting colors the whole row or only that property's cell. The
- * first setting a page matches colors it; "default" (Notion's "기본") is no
- * color, and a page it matches takes none from the settings after it (seen
- * 2026-10-24). A condition still waiting for its value colors no page
- * (matchingConditions).
+ * first setting a page matches colors it; "default" ("기본") is no
+ * color, and a page it matches takes none from the settings after it. A
+ * condition still waiting for its value colors no page (matchingConditions).
  */
 export type ConditionalColor = "auto" | ColorName;
 
@@ -29,7 +28,7 @@ export type ConditionalColorSetting = {
 
 export type ConditionalColorMatch = { color: ColorName; applyTo: "row" | "property"; propertyId: string };
 
-/** The view types Notion offers conditional color on. */
+/** The view types that offer conditional color. */
 export const CONDITIONAL_COLOR_VIEW_TYPES: ReadonlySet<string> = new Set(["table", "board", "gallery", "list", "calendar", "timeline", "feed", "map"]);
 
 const OPTION_TYPES = new Set(["select", "status", "multi_select"]);
@@ -69,9 +68,8 @@ export function conditionalColorSettings(config: Record<string, unknown> | undef
 }
 
 /**
- * A new setting coloring by a property: by its option colors when it has them, else green, as Notion's (seen
- * 2026-10-24); its condition "비어 있지 않음", or the property's first when it has none — a checkbox's "체크 값과
- * 동일한 데이터" with no value yet, as Notion's (seen 2026-11-22 at 1440 dark, dpr 1).
+ * A new setting coloring by a property: by its option colors when it has them, else green; its condition "비어
+ * 있지 않음", or the property's first when it has none — a checkbox's "체크 값과 동일한 데이터" with no value yet.
  */
 export function newConditionalColorSetting(property: DbProperty, id: string, properties: readonly DbProperty[] = []): ConditionalColorSetting {
   const operator = effectiveFilterOperator(filterPropertyForComparison(property, properties), "is_not_empty");
@@ -83,7 +81,7 @@ export function newConditionalColorSetting(property: DbProperty, id: string, pro
   };
 }
 
-/** Whether a setting has one condition, on the property it colors by: Notion's card and phone sheet show it in place. */
+/** Whether a setting has one condition, on the property it colors by: its card and phone sheet show it in place. */
 export function conditionalColorHasOneCondition(setting: ConditionalColorSetting) {
   const { filters, groups } = setting.filterGroup;
   return !groups?.length && filters.length === 1 && filters[0].propertyId === setting.propertyId;
@@ -95,12 +93,9 @@ export function conditionalColorHasOptionColors(property: DbProperty | undefined
 }
 
 /**
- * What a setting's conditions match by: each as its card shows it, the condition its property takes (a checkbox's
- * stored "비어 있지 않음" is "체크 값과 동일한 데이터"; a fixed day like "this_week", shown as 오늘 기준, reads as
- * itself), without those still waiting for a value by the filter's own rule (withoutAwaitingFilters). Unlike a
- * filter's, which then keeps every page, a setting left with none colors no page, as Notion's (seen 2026-11-22 at 1440 dark, dpr 1: a checkbox "값과 동일한"/"동일하지 않은 데이터", a text
- * "값을 포함하는 데이터", a number "≠", a select "값과 동일하지 않은 데이터" and a date "범위 내" with no value
- * colored no row, a later setting still coloring its own).
+ * What a setting's conditions match by: each as its card shows it, the condition its property takes (a checkbox's stored "비어 있지 않음" is "체크 값과 동일한 데이터"; a fixed day like
+ * "this_week", shown as 오늘 기준, reads as itself), without those still waiting for a value by the filter's own rule (withoutAwaitingFilters). Unlike a filter's, which then
+ * keeps every page, a setting left with none colors no page.
  */
 function matchingConditions(group: FilterGroup, properties: readonly DbProperty[], byId: Map<string, DbProperty>): FilterGroup | null {
   const shown = (current: FilterGroup): FilterGroup => ({
@@ -158,11 +153,11 @@ export function conditionalColorFor(
 }
 
 /**
- * A table row's colors cell by cell, as Notion's (seen 2026-10-24): a cell
- * takes the first setting the page matches that reaches it — one coloring
- * the whole row, or one coloring that property — so a property's setting
- * before a row's colors its cell over the row, and one after it doesn't;
- * "default" leaves the cells it reaches uncolored.
+ * A table row's colors cell by cell: a cell takes the first setting the
+ * page matches that reaches it — one coloring the whole row, or one
+ * coloring that property — so a property's setting before a row's colors
+ * its cell over the row, and one after it doesn't; "default" leaves the
+ * cells it reaches uncolored.
  */
 export function conditionalCellColorsFor(
   row: Page,

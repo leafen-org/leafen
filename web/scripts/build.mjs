@@ -3,7 +3,7 @@
 // The web build: every check and generator check at once, then the type
 // check and the bundle at once (one after another where memory is short, see
 // below). Run one after another they took 72 seconds;
-// at once 14 (measured 2026-11-11 on a busy machine: checks 16 s → 3.5 s,
+// at once 14 (on a busy machine: checks 16 s → 3.5 s,
 // the type check 38–47 s on TypeScript 5.9 → 4–6 s on 7, beside vite's 10).
 //
 // The type check runs TypeScript 7 (the `typescript7` dependency) by its
@@ -53,6 +53,7 @@ export const buildChecks = [
   // An answer's number or bool leaves its zero out by omitzero, which the answers' JSON takes.
   { command: "go", args: ["run", "./scripts/check-answer-zero-tags"], cwd: ".." },
   ["../scripts/check-screen-words.mjs"],
+  ["../scripts/check-app-screen-words.mjs"],
   ["../scripts/check-setup-link-directions.mjs"],
   ["../scripts/check-statement-values.mjs"],
   // A word the server writes into a contract's field of words is one it names.
@@ -174,6 +175,9 @@ export const buildChecks = [
   // The release and packaging scripts run as far as they go without compiling, signing or publishing.
   ["../scripts/check-release-scripts.mjs"],
   ["../scripts/generate-export-katex.mjs", "--check"],
+  // Leafen's own apps' workers are built again with the Go release each one's go.mod names
+  // (Go fetches it when the machine has another) and must come out as committed.
+  ["../scripts/build-builtin-apps.mjs", "--check"],
 ];
 
 // A check that hasn't ended by now is killed and fails the build, which says
@@ -245,8 +249,8 @@ if (failedChecks.length) {
   process.exit(1);
 }
 const checked = Date.now();
-// The type check and the bundle each hold 2.2–3 GB at their peak (measured
-// 2026-11-15), so together they don't fit in a 4 GiB Docker, the memory
+// The type check and the bundle each hold 2.2–3 GB at their peak, so
+// together they don't fit in a 4 GiB Docker, the memory
 // docs/self-hosting.md asks for: below 6 GiB they run one after another.
 const memory = Math.min(totalmem(), process.constrainedMemory?.() || Infinity);
 // What follows `npm run build --` goes to vite build, as when the build was

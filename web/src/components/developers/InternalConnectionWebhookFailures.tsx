@@ -11,14 +11,12 @@ import own from "./InternalConnectionWebhookFailures.module.css";
 const failedAt = (value: number) => new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long", timeStyle: "medium" }).format(value);
 
 /**
- * "실패한 이벤트 보기", as Notion's (seen 2026-11-21 at 1440, dpr 1, a
- * subscription made to an address that never answers): a 516px window with
+ * "실패한 이벤트 보기": a 516px window with
  * the webhook mark, its title and a gray line, then two rows of a gray name
  * and its value in two even columns — how many of the subscription's events
  * failed to reach its address and when the latest did, to the second. No
  * list and no resend; Escape or a press outside closes it. The numbers come
- * with the subscription (internalConnectionWebhookFailures), as Notion's
- * came with its page.
+ * with the subscription (internalConnectionWebhookFailures).
  */
 export function InternalConnectionWebhookFailures({ webhook, onClose }: {
   webhook: InternalConnectionWebhook; onClose(): void;

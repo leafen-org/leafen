@@ -7,8 +7,7 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { useOpenedAloneDatabaseLock } from "@/components/database/openedAloneDatabaseLock";
 
 /**
- * A locked page's "잠금" in its peek's bar, after "⤢", as Notion's side and
- * center peeks have it (seen 2026-11-30 in Chrome): the page's own top bar's
+ * A locked page's "잠금" in its peek's bar, after "⤢": the page's own top bar's
  * — "잠금 해제" for the reader alone, "모든 사용자에 대해 잠금 해제", and
  * "다시 잠금" once unlocked, the page bar's chip — on this tab's unlock of the
  * page, which the peek and the page opened whole share (usePageLockState).
@@ -40,7 +39,7 @@ export function PagePeekLock({ page, lock, canEdit, place, onUnlockForEveryone }
     }
   };
   return (
-    <TopBarLock place={place} pageId={page.id} unlockedForMe={lock.unlockedForMe} lockedBy={page.lockedBy}
+    <TopBarLock place={place} unlockedForMe={lock.unlockedForMe} lockedBy={page.lockedBy}
       onUnlockForMe={canEdit ? () => void changeForMe(true) : undefined}
       onLockAgain={() => void changeForMe(false)}
       onUnlockForEveryone={canEdit && onUnlockForEveryone ? () => void unlockForEveryone() : undefined} />
@@ -49,13 +48,10 @@ export function PagePeekLock({ page, lock, canEdit, place, onUnlockForEveryone }
 
 /**
  * A locked inline database's "잠금" in the bar of the peek showing it alone,
- * after "⤡", in place of its toolbar's, as Notion's side and center peeks have
+ * after "⤡", in place of its toolbar's, in side and center peeks alike
  * it (openedAloneDatabaseLock.ts): its toolbar's chip, menu and "다시 잠금",
  * the page bar's look. The database drawn in the peek says its lock. Unlocked
- * here, its name takes the caret at its end (`onUnlocked`), as Notion's (seen
- * 2026-12-08 in Chrome: "잠금 해제" in the peek's bar, a letter typed after
- * it landing at the name's end; unlocked on its page or opened alone, the
- * letter went nowhere).
+ * here, its name takes the caret at its end (`onUnlocked`).
  */
 export function PeekedDatabaseLock({ blockId, place, onUnlocked }: { blockId: string; place?: string; onUnlocked?: () => void }) {
   const shown = useOpenedAloneDatabaseLock();

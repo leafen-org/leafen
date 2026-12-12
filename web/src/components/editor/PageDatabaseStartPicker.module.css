@@ -1,12 +1,11 @@
-/* Notion's page-start chooser (2026-10-09): the shared add window's size,
-   palette and layer (seen 2026-11-16: 643 at a 723px window and 650 at 844,
-   as the new database window), and its head (AddPageWindow.module.css
-   .head): without a place, its first column takes no least width, as
-   Notion's (minmax(0px, 1fr), seen 2026-12-08). "빈 데이터베이스" at the
-   end of the last column, as Notion's (seen 2026-12-08 in Chrome, dark, dpr
-   1: 127.81 × 28, 8 and 10 in, its mark 15.25 × 20 and 6 from its words in
-   14/16.8 in the secondary colour, no ground till pointed at; at 606 the column is 0 wide
-   and the button stands over the field's end, as Notion's does). */
+/* The page-start chooser: the shared add window's size, palette and layer
+   (643 at a 723px window and 650 at 844, as the new database window), and
+   its head (AddPageWindow.module.css .head): without a place, its first
+   column takes no least width (minmax(0px, 1fr)). "빈 데이터베이스" at the
+   end of the last column (127.81 × 28, 8 and 10 in, its mark 15.25 × 20 and
+   6 from its words in 14/16.8 in the secondary colour, no ground till
+   pointed at; at 606 the column is 0 wide and the button stands over the
+   field's end). */
 .head[data-place="none"] { grid-template-columns: minmax(0, 1fr) minmax(0, 296px) minmax(0, 1fr); }
 .end { display: flex; min-width: 0; height: 36px; align-items: center; justify-content: flex-end; }
 .blank {
@@ -26,14 +25,14 @@
 }
 .blank:hover, .blank:focus-visible { background: var(--add-hover); }
 /* Its cards and the list typed words turn them into (AddPageSearchList) stand in the add window's 576 column, its
-   scroller keeping the scroll bar's room, as Notion's same window does (seen 2026-12-08 in Chrome at 1440, dark, dpr 1:
-   cards and rows 424.5 in a window at 220, 1000 wide). */
-.body { flex: 1; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; padding: 16px 0 32px; }
-.body > p { width: min(576px, calc(100% - 48px)); margin-inline: auto; color: var(--text-secondary); font-size: 14px; }
+   scroller keeping the scroll bar's room, as the add window's own list does. */
+.body { composes: scroller from "../VerticalScroller.module.css"; flex: 1; min-height: 0; padding: 16px 0 32px; }
+.body > p { --column-width: min(576px, calc(100% - 48px)); width: var(--column-width); margin-inline: max(0px, calc((100% - var(--column-width)) / 2));
+  color: var(--text-secondary); font-size: 14px; }
 .blank:disabled { opacity: 0.5; cursor: default; }
 .srOnly { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* A phone's window keeps its two rows — "×", the place and "빈 데이터베이스", then the field — where a desktop window as
-   narrow keeps Notion's head (screenKind.ts; Notion's phone not seen). */
+   narrow keeps its one head (screenKind.ts). */
 :global([data-phone="true"]) .head { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 36px 36px; flex-basis: 108px;
   row-gap: 8px; column-gap: 8px; padding: 12px; }
 :global([data-phone="true"]) .head > label { grid-column: 1 / -1; grid-row: 2; }

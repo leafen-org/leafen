@@ -11,7 +11,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The server's commercial license for its administrators: Settings › Server
+// The server's commercial license for its administrators: Server admin
 // › General and their agents read it, put a file in, take it out and check
 // its number against the revoked ones (commercial_license.go).
 
@@ -204,6 +204,8 @@ func putCommercialLicenseFile(event *core.RequestEvent) error {
 		administratorRequestChangedNothing(event)
 	} else if _, err := putCommercialLicense(event.App, content, terms, administrator.Id); err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeCommercialLicenseFailed, "Couldn't keep the commercial license file.", err)
+	} else {
+		keptOwnAuditLine(event)
 	}
 	return answerCommercialLicense(event)
 }
@@ -221,6 +223,8 @@ func removeCommercialLicenseFile(event *core.RequestEvent) error {
 	}
 	if removed == "" {
 		administratorRequestChangedNothing(event)
+	} else {
+		keptOwnAuditLine(event)
 	}
 	return answerCommercialLicense(event)
 }
@@ -251,6 +255,8 @@ func checkCommercialLicenseRevoked(event *core.RequestEvent) error {
 	}
 	if !changed {
 		administratorRequestChangedNothing(event)
+	} else {
+		keptOwnAuditLine(event)
 	}
 	return answerCommercialLicense(event)
 }

@@ -12,18 +12,15 @@ import (
 )
 
 // A moved row's value goes to the target property of its type whose name is
-// its property's name, or that name with a number after it, as Notion's move
-// takes it (seen 2026-11-29, twice by its API): a number "Num" moving into a
-// database whose "Num" is text went to a number "Num 1" the move added, a
-// second row's "Num" to that same "Num 1", and back home "Num 1" went to
-// "Num" again, as edited meanwhile; "Q 2" went to a "Q", and "Cost" to the
-// only number "Cost 1" there was. Where several fit, Notion takes the first in
-// an order of its own property IDs ("Fee" went to "Fee 2" over "Fee 1", and
-// "Pts 1" to "Pts" though the target had a "Pts 1"), so the numbered
-// properties a template repeats ("Phase 1", "Phase 2") could swap or meet in
-// one. Leafen takes the property named as the value's own first, then the
-// first by position, and each target property takes one source property's
-// values. A value the target has no property for brings its property along
+// its property's name, or that name with a number after it: a number "Num"
+// moving into a database whose "Num" is text goes to a number "Num 1" the
+// move adds, a second row's "Num" to that same "Num 1", and back home
+// "Num 1" goes to "Num" again, as edited meanwhile; "Q 2" goes to a "Q",
+// and "Cost" to the only number "Cost 1" there is. Where several fit, the
+// property named as the value's own comes first, then the first by
+// position, so the numbered properties a template repeats ("Phase 1",
+// "Phase 2") neither swap nor meet in one, and each target property takes
+// one source property's values. A value the target has no property for brings its property along
 // (databaseRowPageMoveAddedProperty).
 
 // databaseRowPageMoveBaseName is a property's name as a move compares it,
@@ -83,8 +80,8 @@ func databaseRowPageMoveTargets(
 
 // databaseRowPageMoveAddedName is the name the target gives a property it
 // takes on: its own, or, when the target has that name, the name with the
-// first number after it the target lacks, as Notion's ("Score" coming where
-// "Score" and "Score 1" were taken became "Score 2").
+// first number after it the target lacks ("Score" coming where "Score" and
+// "Score 1" are taken becomes "Score 2").
 func databaseRowPageMoveAddedName(name string, targets []databaseRowPageProperty) string {
 	names := make(map[string]struct{}, len(targets))
 	for _, target := range targets {

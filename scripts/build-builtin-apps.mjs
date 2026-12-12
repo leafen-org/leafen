@@ -17,8 +17,10 @@
 // but in worker-source/, so the package holds the wasm built here. A catalog
 // app with neither a worker nor a shared-ui.json has its own build (its
 // folder's README). With --check it builds them aside and fails when the
-// committed files differ, or when Git ignores a package file (a clone would
-// build the app without it).
+// committed files differ, or, in a Git checkout, when Git ignores a package
+// file (a clone would build the app without it). The web build runs --check
+// among its checks, so a change to a worker's source or to the Go helper it
+// builds on fails the build until its workers are built again.
 // Each worker is built as `leafen app build` builds one (internal/appbuild,
 // run by scripts/build-app-worker), with the Go release its go.mod names,
 // whatever Go the machine has: a wasm build is the same only from the same
@@ -27,7 +29,7 @@
 //
 //	node scripts/build-builtin-apps.mjs [--check]
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -72,6 +74,18 @@ function compare(built, committed) {
   if (!existsSync(committed) || !readFileSync(built).equals(readFileSync(committed))) {
     console.error(`${relative(product, committed)} is stale; run node scripts/build-builtin-apps.mjs`)
     stale = true
+  }
+}
+
+// Whether the product is a Git checkout of its own. A source tree without
+// its history (the container image's web stage copies none, and has no git)
+// has no clone to leave a file out of, so only the built files are compared.
+function gitCheckout() {
+  try {
+    const top = execFileSync('git', ['rev-parse', '--show-toplevel'], { cwd: product, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    return realpathSync(top) === realpathSync(product)
+  } catch {
+    return false
   }
 }
 
@@ -133,7 +147,7 @@ try {
       }
     }
   }
-  if (check) {
+  if (check && gitCheckout()) {
     // Every package file is the product's, and the list of the built-in
     // ones the executable embeds beside them: none may be left out of Git.
     const listed = readdirSync(builtinPackages, { withFileTypes: true }).filter((entry) => entry.isFile())

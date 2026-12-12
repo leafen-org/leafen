@@ -1,10 +1,8 @@
 /**
  * The host (name and port) Node's legacy `url.parse` finds in a URL, "" when
  * it finds none, or null where it fails (a sign-in it can't decode): the
- * host Notion's URL values read by (seen 2026-11-12 — its app carries that
- * parser, "slashed" protocols http, https, ftp, gopher and file wanting "//"
- * and "javascript:" holding no host, both by their lower-case names only;
- * urlDisplay.ts). Only the host is followed here.
+ * host a URL value is read by (urlDisplay.ts). Only the host is
+ * followed here.
  */
 export function legacyUrlHost(input: string): string | null {
   // Back slashes before the query or fragment read as forward ones.

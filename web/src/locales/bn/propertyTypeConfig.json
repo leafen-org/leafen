@@ -4,6 +4,8 @@
   "addRelationFirst": "প্রথমে একটি সম্পর্ক প্রপার্টি যোগ করুন",
   "choose": "নির্বাচন করুন",
   "calculate": "গণনা করুন",
+  "rollupTargetTypeChangedBand": "এই রোলআপের লক্ষ্য প্রপার্টির টাইপ বদলেছে। ঠিক করতে সেই প্রপার্টিটি আবার বেছে নিন।",
+  "rollupTargetTypeChangedTip": "এই রোলআপের লক্ষ্য প্রপার্টির টাইপ বদলেছে। ঠিক করতে প্রপার্টিটি সম্পাদনা করুন।",
   "cancelRelationCreation": "সম্পর্ক তৈরি বাতিল করুন",
   "defaultOptionName": "বিকল্প",
   "formula": "সূত্র",

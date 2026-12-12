@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.teamquiz",
   "slug": "team-quiz",
-  "version": "1.0.22",
+  "version": "1.0.24",
   "name": { "en": "Team Quiz", "ko": "팀 퀴즈" },
   "description": {
     "en": "A quiz at a table for the team and its guests, from questions the team adds.",

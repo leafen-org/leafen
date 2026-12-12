@@ -8,8 +8,7 @@ import type { usePdfPreview } from "./usePdfPreview";
  * What a PDF block's or a PDF embed's box shows: the pages drawn (PdfPages),
  * its line for one that will not draw, or why it is not read yet. A file read
  * but not drawable as a PDF keeps its box, tools and corners, its words at the
- * top left, as Notion's (seen 2026-11-06: "Failed to load PDF file." in the
- * 320px box); the words are ours (principle 5).
+ * top left of the 320px box, in Leafen's own words.
  */
 export function PdfViewer({ source, fileName, boxRef, height }: {
   source: ReturnType<typeof usePdfPreview>;
@@ -21,7 +20,7 @@ export function PdfViewer({ source, fileName, boxRef, height }: {
   const { previewURL, broken, setBroken, status, loading, externalURL } = source;
   const title = blockItemText("pdf.previewNamed", { fileName });
   // Uploaded or linked, a PDF shows as the local PDF it was checked to be, its
-  // pages drawn by pdf.js as Notion's block draws them.
+  // pages drawn by pdf.js.
   if (broken) {
     return <div ref={boxRef} className={styles.pdfPages} role="document" data-pdf-broken aria-label={title}
       style={height ? { height } : undefined}>

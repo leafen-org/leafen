@@ -8,10 +8,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A teamspace's page security, as Notion's Security tab: publishing its
+// A teamspace's page security, its Security tab: publishing its
 // pages to the web (share links, sites and web forms), sharing them with
 // people outside the workspace, and exporting them may each be turned off.
-// Notion offers these on its Enterprise plan; Leafen to everyone. They add
+// Every workspace has them. They add
 // to the organization's sharing security settings and never loosen them.
 
 type storedTeamspacePageSecurity struct {

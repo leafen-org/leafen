@@ -4,6 +4,7 @@
 catalog-apps/webdav/worker-source/main.go
 catalog-apps/webdav/worker-source/tree.go
 catalog-apps/office-editor/leafen-app.json
+catalog-apps/retired.json
 web/src/components/apps/PersonAppPasswords.tsx
 web/src/components/apps/PersonAppsPage.tsx
 web/src/locales/en/common.json
@@ -22,18 +23,23 @@ on a server is for its administrators, as the
 
 Open **Apps**: the four squares at the foot of the sidebar (tip **Library,
 Trash, more…**) → **Apps**.
-An administrator installs them with **Install**, and the people they choose
-can use them at once: everyone in the organization, or the people and groups
-chosen with **Select people** in the install window, before the app is
-installed. These come with Leafen:
+The server's administrator installs them with **Install** in Server admin →
+**App catalog**, and every organization's members — not its guests — can use
+them at once. An organization's owner or IT admin turns an app off there, or
+chooses the people and groups who may use it, in Settings → **Organization**
+→ **Apps**, where they also choose whether the organization's apps connect
+only through this server and whether a person approves every app action. An app an administrator moved to the trash stays under
+**Installed apps**, marked **In Trash**, with **Restore**: it comes back
+stopped, to turn on again in Server admin → **App catalog**. These come with Leafen:
 
 | App | What it does |
 | --- | --- |
 | **PDF Documents** | Opens PDF files on pages to read them, fill their forms and add text, drawings and highlights, saving them back as PDF. |
 | **Hangul Documents** | Opens Hangul (HWP and HWPX) documents on pages to read and edit them without Hancom Office, saving them in their own format. |
 
-These come through Leafen's app catalog rather than inside Leafen; when your
-server's catalog offers them, they are installed the same way:
+These come through Leafen's app catalog rather than inside Leafen. Office
+Editor and Drive can no longer be newly installed: a server that already
+installed them keeps them working and receives their updates.
 
 | App | What it does |
 | --- | --- |
@@ -50,7 +56,7 @@ it, and **Download file** saves it.
 
 ## Open Leafen as a drive (WebDAV)
 
-1. Install **Drive** (an administrator), then press **Open** on it.
+1. On a server that has **Drive** installed, press **Open** on it.
 2. Under **Connect**, **Server address** shows the WebDAV address, the
    server's address followed by `/app-endpoints/webdav/dav/`. Press **Copy**.
 3. Under **App password**, press **Make one**. It takes you to **App

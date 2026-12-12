@@ -11,15 +11,6 @@
     "nextWeek": "الأسبوع القادم",
     "nextMonth": "الشهر القادم"
   },
-  "weekdays": {
-    "sun": "الأحد",
-    "mon": "الإثنين",
-    "tue": "الثلاثاء",
-    "wed": "الأربعاء",
-    "thu": "الخميس",
-    "fri": "الجمعة",
-    "sat": "السبت"
-  },
   "gridAriaLabel": "تقويم {{title}}",
   "cell": {
     "ariaLabel_zero": "{{date}}، {{count}} من العناصر",

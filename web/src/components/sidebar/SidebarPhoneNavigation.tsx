@@ -19,8 +19,7 @@ export function SidebarPhoneNavigation(places: SidebarFootPlaces & { onOpenMembe
 
 /**
  * A phone drawer's bottom bar:
- * home, the inbox with its unread count, search and "+" ("새 페이지"), which opens "새로",
- * as Notion's phone app keeps home, search, the inbox and a new page under
+ * home, the inbox with its unread count, search and "+" ("새 페이지"), which opens "새로" search, the inbox and a new page under
  * the thumb. With the drawer shut (`pageFoot`), a page has the app's foot
  * of search and a new page over it (PhonePageFoot), the inbox's own.
  */
@@ -63,13 +62,11 @@ export function SidebarPhoneTabBar({ guest, inboxUnread, inboxActive, newChoices
 }
 
 /**
- * A phone's foot, the inbox's and a page's alike (PhoneFoot), in the Notion
- * Android app's frame: search and a new page, round, at its two ends (the
- * app's "AI에게 질문하기" between them is left out). The new page's
+ * A phone's foot, the inbox's and a page's alike (PhoneFoot): search and a
+ * new page, round, at its two ends. The new page's
  * button opens "새로" as the drawer's "+" does. A guest makes nothing in the
- * workspace, and the app's foot for one is search alone, a pill across the
- * foot with its word (seen 2026-12-02 on the A90, twice): so is a guest's
- * here, the drawer's "+" still asking to join as it did.
+ * workspace, and a guest's foot is search alone, a pill across the
+ * foot with its word, the drawer's "+" still asking to join as it did.
  */
 export function SidebarPhoneFoot({ guest, newChoices, onOpenSearch }: { guest?: boolean; newChoices?: SidebarNewChoices; onOpenSearch: () => void }) {
   const { t } = useTranslation("sidebar");

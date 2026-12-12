@@ -1,0 +1,46 @@
+/* The properties screens' list: in a menu or a phone's sheet its rows lie
+   among the screen's own. */
+.scroll {
+  display: contents;
+}
+
+/* In the view settings panel the search and the foot stay where they are
+   and only the list between them scrolls, so a scrollbar that is always
+   shown runs beside the list alone and leaves the search and the foot as
+   wide as the panel lets them be. The list reaches the panel's sides, its
+   rows where they were; it starts 8 under the search, the rows going under
+   that line, and its last row ends 8 over the foot's line, or over the
+   panel's bottom with no foot. It fades at each end it runs on past. */
+.scroll[data-settings-list] {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  margin: 2px -12px -8px;
+  padding: 0 12px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* The 8 above takes back the row gap and those 2 again, so the first row
+   sits where it did. */
+.scroll[data-settings-list]::before {
+  content: "";
+  flex: none;
+  margin-block-end: -8px;
+}
+
+/* The panel's body then holds still, and each box down to the list gives
+   up the height the list cannot have. */
+[data-panel-body]:has(.scroll[data-settings-list]) {
+  display: flex;
+  flex-direction: column;
+  overflow-y: hidden;
+}
+
+[data-panel-body] > :has(.scroll[data-settings-list]),
+[data-view-settings-screen]:has(.scroll[data-settings-list]),
+[data-view-settings-screen] > :has(> .scroll[data-settings-list]) {
+  min-height: 0;
+}

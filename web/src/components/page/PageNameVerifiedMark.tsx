@@ -10,8 +10,7 @@ import styles from "./PageNameVerifiedMark.module.css";
 type Verification = Pick<Page, "verifiedAt" | "verificationExpiresAt">;
 
 /**
- * Where a verified page's name is drawn with its blue mark, as Notion's
- * (seen 2026-11-30 in Chrome at 1440, dpr 1, twice in two tabs):
+ * Where a verified page's name is drawn with its blue mark:
  * - "path": a piece of the top bar's path above the page, the mark 16px
  *   6px after its name, on the piece's middle (the page's own piece has
  *   its "인증됨" instead, PageVerifiedBadge);
@@ -22,9 +21,9 @@ type Verification = Pick<Page, "verifiedAt" | "verificationExpiresAt">;
  *   the name's line, as an archived page's box is;
  * - "after": a row of the "/페이지 링크" picker, 16px, 4px after the name.
  * With no place it is 16px where its row spaces it: a search result's title
- * line, 4px after the name on the line's middle (seen 2026-12-08 in two tabs).
+ * line, 4px after the name on the line's middle.
  * The sidebar, a page's card and a database's title cells (a wiki's
- * Verification cell says it there) draw none, as Notion's don't. A
+ * Verification cell says it there) draw none. A
  * verification that has ended draws none (isPageVerified).
  */
 export type VerifiedMarkPlace = "path" | "line" | "end" | "after";
@@ -32,7 +31,7 @@ export type VerifiedMarkPlace = "path" | "line" | "end" | "after";
 const PLACE_CLASS: Record<VerifiedMarkPlace, string> = { path: styles.path, line: styles.line, end: styles.end, after: styles.after };
 
 // The seal fills 224 of its 256 units: in a line it is cropped to them, so it
-// fills its box as Notion's mark in a line fills its own.
+// fills its box.
 const LINE_VIEW = "16 16 224 224";
 
 /** The blue mark after a verified page's name in a place (VerifiedMarkPlace) or a row spacing it; none while it isn't verified. */

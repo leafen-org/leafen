@@ -4,8 +4,8 @@ import { useCallback, useSyncExternalStore } from "react";
 import { deviceValue, storeDeviceValue } from "./browserStorage";
 
 /**
- * This device's contrast, as Notion's "고대비" (seen 2026-10-02): following
- * the system's "increase contrast", standard, or high. It marks the page
+ * This device's contrast ("고대비"): following the system's "increase
+ * contrast", standard, or high. It marks the page
  * `data-contrast` ("auto", "standard" or "high"); globals.css darkens text,
  * icons and borders for "high", and for "auto" while the system asks for
  * more contrast.
@@ -64,9 +64,8 @@ export function highContrastShown(pref: ContrastPref = read()) {
 
 /**
  * ⌘⇧⌥L: standard contrast where high contrast shows, high contrast
- * elsewhere, with no message, as Notion's "고대비 모드 전환" (measured
- * 2026-11-20 in Chrome at 1440: from "시스템 설정 사용" with the system
- * asking for none, 고대비; then 표준 대비, then 고대비 again).
+ * elsewhere, with no message ("고대비 모드 전환": from "시스템 설정 사용"
+ * with the system asking for none, 고대비; then 표준 대비, then 고대비 again).
  */
 export function toggleHighContrast() {
   setContrastPref(highContrastShown() ? "standard" : "high");

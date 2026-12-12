@@ -1,9 +1,9 @@
-/* The 24px between two of the builder's blocks, as Notion's (seen
-   2026-11-12): nothing of its own until pointed at, then a 32px blue drop
-   (rgba(35,131,226,.14), .2 under the pointer, its point 6px round) turned
-   to point at the questions, its 20px "+" upright, centered 24 before the
-   questions' start and in the middle of the gap. Opened, a 36px slot — a
-   faint blue ground in the question's ring — holds the place. */
+/* The 24px between two of the builder's blocks: nothing of its own until
+   pointed at, then a 32px blue drop (rgba(35,131,226.14).2 under the
+   pointer, its point 6px round) turned to point at the questions, its 20px
+   "+" upright, centered 24 before the questions' start and in the middle
+   of the gap. Opened, a 36px slot — a faint blue ground in the question's
+   ring — holds the place. */
 .gap {
   position: relative;
   height: 0;

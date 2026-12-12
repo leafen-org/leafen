@@ -42,7 +42,40 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   saved the moment it hands it over. An export to PDF prints (the engines'
   Print hands one over too); other exports and copies download through
   Leafen (`downloadFile`, at the person's press), and a Leafen without
-  downloads for apps says where to get the file. The spreadsheet counts what is being typed into
+  downloads for apps says where to get the file. The word processor's and
+  the spreadsheet's Print (and the spreadsheet's Ctrl+P) load the PDF they
+  make in a hidden frame of the page to print it, which the app's frame
+  can't: the page takes that PDF and Leafen prints it (`ui/craft-host.js`).
+  The spreadsheet's PDF sets every letter its standard fonts lack in one
+  font it doesn't embed, of the Chinese collection (Adobe-GB1), full-width:
+  it has no Hangul and lacks the kanji and traditional characters outside
+  the simplified set, so those printed blank, and Cyrillic and Greek came
+  out an em apart, Thai and Devanagari not at all. Before Leafen prints it,
+  each such letter is set in the first of these fonts that has it: Noto
+  Sans KR (Hangul, kana, its eight thousand han characters, Cyrillic, much
+  of Greek), then Noto Sans (Latin, Greek and Cyrillic whole), Noto Sans
+  Thai and Noto Sans Devanagari — a word of Latin, Greek or Cyrillic in the
+  first that has all of it — the part of the font the text draws embedded
+  at the font's own widths, each line kept where its cell's alignment puts
+  it, its underline and strikethrough moved and shortened with its text
+  (`ui/cff-font.js`, `ui/pdf-embed.js`, `ui/pdf-lines.js`). The letters are
+  set one after another as each font draws them alone, without the
+  shaping a script whose letters join or reorder needs (Devanagari's joined
+  consonants and its vowel sign written before the consonant). A letter
+  none has is set in the Korean collection (Adobe-Korea1) if its run has
+  Hangul, else the Japanese one (Adobe-Japan1) if it has kana or is a
+  Japanese kanji outside the simplified set, else it stays in the Chinese
+  one — all in an update appended to the PDF (`ui/pdf-fonts.js`). The
+  fonts are read the first time a sheet prints. The engine
+  sets those letters in one face, a bold or italic cell's too, though it
+  sets the cell's other letters in the standard fonts' bold and oblique
+  faces: a run takes the style its cell's standard-font letters show, or,
+  for a cell with none (a word of Hangul alone), the style the engine's
+  print preview and its HTML of the active sheet (its workbook as JSON when
+  the print holds another sheet) give the cell of that text
+  (`ui/pdf-cells.js`). A bold run is set in the fonts' bold faces, read the
+  first time a print has one, its letters they lack filled and outlined;
+  an italic one leans 12°, as the oblique faces do. The spreadsheet counts what is being typed into
   a cell only once the cell is entered, and its Save does nothing until
   then, so the page holds it as not saved and enters the cell before saving
   (`ui/cell-editing.js`). Keys go to what shows: the editor once it shows,
@@ -71,18 +104,27 @@ connects where frames have no origin, as an app's frame in Leafen has none.
   new tab once the person agrees, and the engines' Open — which would put
   another file in place of the page's — closes with a word on where files
   open. The engines start in the person's language and Leafen's theme where
-  they take them (the word processor both; the spreadsheet only English and
-  Japanese; the presentations neither).
+  they take them: the word processor both from the page's address, the
+  spreadsheet the language through its own command, the presentations the
+  dark theme through theirs (they have no Korean words). The word
+  processor's Zotero tab is hidden — its commands reach the Zotero desktop
+  app, which the frame can't — and a document the engines' File › New (or
+  one of its templates) opens beside the page's file closes as it opens,
+  with a word on making new documents from Leafen's Library → Documents
+  (`ui/engine-fit.js`).
 
 ## Engines
 
-`ui/vendor` holds the engines built from their releases' tags, put there by
+`ui/vendor` holds the engines built from their releases' tags, and Noto Sans
+KR, put there by
 `node catalog-apps/office-editor/build-craft.mjs <work folder>`, which builds
 each as its release did (`trunk build --release` with the release's version,
 date and commit, and the craft-i18n and craft-fonts commits it took) but with
 serde_json 1.0.157 in place of the 1.0.154 their lockfiles pin, which has
 known vulnerabilities; the About window's credits are the tag's, as the
-release's refreshed list isn't kept:
+release's refreshed list isn't kept. The other fonts were taken from their
+release archives as they are (each archive's SHA-256 in
+`scripts/vendored-libraries.json`):
 
 | Folder | From | Kept |
 | --- | --- | --- |
@@ -90,6 +132,9 @@ release's refreshed list isn't kept:
 | `gridcraft-web-0.20.0` | GridCraft's tag `v0.20.0` (commit `fc9fd456b70041e7beced6d295085b83349c3ea3`) | the same |
 | `deckcraft-web-0.20.0` | DeckCraft's tag `v0.20.0` (commit `99f845c691382f9d6e38d224cd19b617ac49096d`) | the same |
 | `noto-sans-kr-2.004` | Noto Sans KR Regular and Bold from `notofonts/noto-cjk` at `Sans2.004` (SIL OFL 1.1) | the two OpenType files gzip-compressed, with the license, for the presentations' Hangul: their engine takes no WOFF2 (the word processor gets the Hangul app's WOFF2 copy, smaller) |
+| `noto-sans-2.015` | Noto Sans Regular and Bold from `notofonts/latin-greek-cyrillic`'s release `NotoSans-v2.015` (SIL OFL 1.1) | the two static unhinted OpenType files of the release archive gzip-compressed, with its license, for the spreadsheet's print |
+| `noto-sans-thai-2.002` | Noto Sans Thai Regular and Bold from `notofonts/thai`'s release `NotoSansThai-v2.002` (SIL OFL 1.1) | the same |
+| `noto-sans-devanagari-2.007` | Noto Sans Devanagari Regular and Bold from `notofonts/devanagari`'s release `NotoSansDevanagari-v2.007` (SIL OFL 1.1) | the same |
 
 The WebAssembly and the fonts are kept gzip-compressed — about a third of
 their size in the package and on the wire — and the app unpacks them in

@@ -69,10 +69,9 @@ type Words = {
 
 /**
  * The line of tools chosen words take on a touch screen, in the caret's
- * tools' place: a phone's strip as the Notion Android app's (tools(title,
- * true)), a wider screen's as Notion's in a browser (seen 2026-11-14 in
- * iPhone Safari at 402, a line's words, a heading's, a list item's, a code
- * block's, the title's and words across two lines): 댓글 · 리액션 · B · i ·
+ * tools' place: a phone's strip (tools(title, true)), a wider screen's
+ * this line, for a line's words, a heading's, a list item's, a code block's,
+ * the title's and words across two lines alike: 댓글 · 리액션 · B · i ·
  * U · S · 내어쓰기 · 들여쓰기 · 코드 · 링크 · √x · 색, the keyboard at the
  * end, a mark the words hold blue. Across lines the indents, the link and √x
  * are dimmed, and in the title the indents. "링크" and "색" open a sheet over
@@ -104,9 +103,8 @@ export function usePhoneChosenWords(editor: Editor, adapter: NativeEditorGraphAd
       equation: oneLine ? () => requestNativeTiptapEquation(editor, from, to) : null, nest };
   }
   // The title's words take the title's own marks, a link, a comment and a
-  // reaction on the page as its caret's tools do and Notion's (seen
-  // 2026-11-14: the reaction the page's own, under its title); their
-  // equation opens in its own window (tools).
+  // reaction on the page as its caret's tools do (the reaction the page's
+  // own, under its title); their equation opens in its own window (tools).
   function titleWords(title: PhoneTitleTools, words: PhoneTitleWords): Words | null {
     const format = words.format();
     if (!format) return null;
@@ -129,22 +127,21 @@ export function usePhoneChosenWords(editor: Editor, adapter: NativeEditorGraphAd
     };
     const nestRun = (lift: boolean) => () => { const tr = words.nest(lift); if (tr) editor.view.dispatch(tr); };
     const { text, background } = words;
-    // A title's words become an equation in its own window, as Notion's (seen
-    // 2026-11-14: the words in its field, "완료" making them one).
+    // A title's words become an equation in its own window: the words in its
+    // field, "완료" making them one.
     const equation = title ? equationIn(title.editor) ? () => open("equation") : null : words.equation;
     const comment = adapter.session ? [{ key: "comment", icon: CommentIcon, disabled: !words.comment, run: () => words.comment?.() }] : [];
     const react = reaction ? [{ key: "reaction", icon: AddReactionIcon, name: t("selectionToolbar:reaction"), disabled: !words.react,
       run: (button: HTMLElement) => words.react?.(button) }] : [];
     const tint = { ...(text !== "default" ? { color: `var(--c-${text})` } : {}),
       ...(background !== "default_background" ? { background: `var(--c-bg-${background.replace(/_background$/u, "")})` } : {}) };
-    // A phone's strip, as the Notion Android app's (2026-11-21, a word chosen
-    // by a long press): the color's "A" first, 댓글 · 리액션 · B · I · U · S ·
-    // 링크 · 코드 · √x, each its mark, a mark held on its grey tile; the app's
-    // "«" (unseen what it does) and AI left out.
+    // A phone's strip (a word chosen by a long press): the color's "A" first,
+    // 댓글 · 리액션 · B · I · U · S · 링크 · 코드 · √x, each its mark, a mark
+    // held on its grey tile.
     if (strip) return [
       { key: "color", label: <span className={styles.colorMark} style={tint} aria-hidden="true">A</span>, name: t("phoneToolbar.color"), run: () => open("color") },
       ...comment, ...react, ...stripMarks(words.marks, mark => words.toggle(mark)),
-      // A page's linked words edit their link (NativeTiptapLinkPill's PhoneLinkEdit), as the app's (seen 2026-11-25).
+      // A page's linked words edit their link (NativeTiptapLinkPill's PhoneLinkEdit).
       { key: "link", icon: LinkPlusIcon, name: t("selectionToolbar:marks.link"), disabled: !words.oneLine, pressed: Boolean(words.link),
         run: () => (!title && words.link ? requestNativeTiptapLinkEdit(editor) : open("link")) },
       { key: "code", icon: CodeIcon, name: t("selectionToolbar:marks.code"), pressed: words.marks.code, run: () => words.toggle("code") },
@@ -165,8 +162,8 @@ export function usePhoneChosenWords(editor: Editor, adapter: NativeEditorGraphAd
   }
 
   /**
-   * A phone strip's "Aa" at a caret in the page, as the Notion Android app's
-   * (2026-11-21): « · the color's "A" · B · I · U · S · 링크 · 코드 · √x, the
+   * A phone strip's "Aa" at a caret in the page: « · the color's "A" · B ·
+   * I · U · S · 링크 · 코드 · √x, the
    * keyboard staying up. A mark pressed holds for what is typed next (a
    * letter typed after B went in bold, and the line's tools came back); its
    * link goes in as words; √x opens an empty equation at the caret. The "A"
@@ -193,13 +190,11 @@ export function usePhoneChosenWords(editor: Editor, adapter: NativeEditorGraphAd
 
   // The words are chosen again, their field's focus back (a sheet takes it
   // while open), and then changed — after the press that closed the sheet,
-  // so the keyboard stays down and the tools stand alone, as Notion's (seen
-  // 2026-11-14 in iPhone Safari: after "취소", a color or a page linked);
-  // given back in the press, the focus brought the keyboard up again. On a
-  // phone a link sheet or an equation's field, which keep the keyboard up
-  // while open, give it back in the press, the keyboard staying up with the
-  // words' strip, as the Notion Android app's (seen 2026-11-25 on a Galaxy
-  // A90: after "취소" and after "완료").
+  // so the keyboard stays down and the tools stand alone (after "취소", a
+  // color or a page linked); given back in the press, the focus brought the
+  // keyboard up again. On a phone a link sheet or an equation's field, which
+  // keep the keyboard up while open, give it back in the press, the keyboard
+  // staying up with the words' strip (after "취소" and after "완료").
   function close(change?: (words: Words) => void) {
     const was = sheet;
     setSheet(null);
@@ -255,8 +250,7 @@ export function chosenWords(editor: Editor) {
 }
 
 /**
- * The chosen words' "색" or "링크", as Notion's (seen 2026-11-14 in iPhone
- * Safari at 402), "취소" at its head's end. "텍스트 색" covers the screen as
+ * The chosen words' "색" or "링크", "취소" at its head's end. "텍스트 색" covers the screen as
  * the tools' other lists do (PhoneMenu.module.css): 최근 사용, 텍스트 색상
  * and 배경 색상, the words' own two ticked and their boxes ringed.
  * "링크" is the phone's link sheet (PhoneLinkSheet). A choice closes it, the

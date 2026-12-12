@@ -20,15 +20,13 @@ import { triggerConditions } from "./automationConditionEditing";
 import styles from "./DatabaseAutomationDialog.module.css";
 
 /**
- * An automation's editor on a desktop, as Notion's dialog (seen 2026-10-24
- * at 1280px): 500×600 in the middle, its name in 17px over where it applies
- * ("〈DB|보기〉 ⌄ 의 모든 페이지에 적용", a menu of the database and its
- * views) and a line, a round "×"; then "다음 경우에 사용:" and its
- * conditions, a joining line, "작업" and its actions; "취소" and a blue
+ * An automation's editor on a desktop: 500×600 in the middle, its name in
+ * 17px over where it applies ("〈DB|보기〉 ⌄ 의 모든 페이지에 적용", a menu of the
+ * database and its views) and a line, a round "×"; then "다음 경우에 사용:" and
+ * its conditions, a joining line, "작업" and its actions; "취소" and a blue
  * "활성화" (an open one's "완료") at its foot. An open one has its "활성"
  * switch under its name, as on a phone. The panel it was opened from stays
- * under it, and takes the keys back in its search when it closes, as
- * Notion's (seen 2026-11-07).
+ * under it, and takes the keys back in its search when it closes.
  */
 export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, invalid = false, busy, error, databaseName, databaseIcon, draftActions, draftName, namePlaceholder,
   draftSurface, draftTrigger, draftScope, setDraftScope, active, onToggleActive, editorPages, properties, triggerProperties, editsItsPage, serializedDraftTrigger,
@@ -38,12 +36,12 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
   changed: boolean;
   readOnly: boolean;
   broken: boolean;
-  /** An open one as saved names what the database no longer has: its switch hides until then (Notion's, seen 2026-11-11). */
+  /** An open one as saved names what the database no longer has: its switch hides until then. */
   invalid?: boolean;
   busy: boolean;
   error?: string;
   databaseName: string;
-  /** The database's own icon, before its name where it applies; none without one (Notion's, seen 2026-11-14). */
+  /** The database's own icon, before its name where it applies; none without one. */
   databaseIcon?: ReactNode;
   draftActions: AutomationAction[];
   draftName: string;
@@ -82,8 +80,8 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
   const [scopeFrom, setScopeFrom] = useState<HTMLElement | null>(null);
   const [warned, setWarned] = useState(false);
   // A new one's name starts empty, its maker's in grey with the caret in it; left empty, it reads its maker's as its
-  // words, as Notion's (seen 2026-11-15 in two tabs) — still saved unnamed, so nothing has changed. One saved
-  // unnamed opens with its maker's as its words, white and bold (Notion's, seen 2026-11-15 twice).
+  // words — still saved unnamed, so nothing has changed. One saved unnamed opens with its maker's as its words,
+  // white and bold.
   const [nameFilled, setNameFilled] = useState(!isNew);
   const shownName = draftName || (nameFilled ? namePlaceholder ?? "" : "");
   // Presses of a dimmed "활성화": each turns what is missing red (AutomationActionEditor's revealProblems).
@@ -91,7 +89,7 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
   // Its shade, drawn before it, stays pressable while the page behind is inert.
   const layer = useOverlayLayer(true, { kind: "dialog", ref, onEscape: onClose, returnFocusRef, shouldRestoreFocus: restoresFocus,
     modalOwned: () => [ref.current?.previousElementSibling] });
-  // A condition on a deleted property says to fix it at once, beside the button it holds back (Notion's, seen 2026-11-11).
+  // A condition on a deleted property says to fix it at once, beside the button it holds back.
   const conditionGone = triggerConditions(draftTrigger).some((condition) => condition.type === "property_edited" && condition.propertyId
     && !properties.some(({ id }) => id === condition.propertyId));
   // A server whose mail isn't set up holds back an email step (AutomationEmailFields says why).
@@ -101,8 +99,7 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
   // A save the server hasn't answered in ten seconds says so beside its button.
   const waitingNote = useWaitingNote(busy);
   // Why a save didn't go is said at the end of the steps: it comes into
-  // sight there (2026-11-06: it stood below the scroll, and the button came
-  // back with nothing said).
+  // sight there.
   const errorRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (error) errorRef.current?.scrollIntoView({ block: "nearest" }); }, [error]);
   const scopeName = draftScope.type === "view"
@@ -112,8 +109,8 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
   if (typeof document === "undefined") return null;
   return createPortal(
     <>
-      {/* A press beside it closes it as "취소" does (asking first when there are changes) and does nothing more: a
-          view's chosen cell or ticked rows stay (keepsViewChoice), as Notion's (seen 2026-11-27 in Chrome at 1440). */}
+      {/* A press beside it closes it as "취소" does (asking first when there are changes) and does nothing more: a view's
+          chosen cell or ticked rows stay (keepsViewChoice). */}
       <Backdrop className={styles.backdrop} style={layer.zIndex === undefined ? undefined : { zIndex: layer.zIndex - 1 }}
         onClick={onClose} />
       <div ref={ref} className={styles.dialog} role="dialog" aria-modal="true"
@@ -127,9 +124,10 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
             aria-label={t("databaseView:automationName")} placeholder={namePlaceholder} onBlur={() => setNameFilled(!draftName)}
             onChange={(event) => { setDraftName(event.currentTarget.value); setNameFilled(false); }} />
           {/* A saved automation's switch stands on its scope's line, "활성" and a
-              line before it, as Notion's (seen 2026-11-09). */}
+              line before it. */}
           <div className={styles.scopeLine}>
-          {active !== null && !invalid ? (
+          {/* A reader, who can't change it, has no switch to see. */}
+          {active !== null && !invalid && !readOnly ? (
             <label className={styles.activeRow}>
               <SwitchInput checked={active} disabled={readOnly || busy || !onToggleActive} data-automation-active
                 onChange={() => onToggleActive?.()} />
@@ -169,32 +167,31 @@ export function DatabaseAutomationDialog({ isNew, changed, readOnly, broken, inv
           </section>
           {error ? <p ref={errorRef} className={styles.error} role="alert" {...writeUncertainMark(error)}>{error}</p> : null}
         </div>
-        <footer className={styles.foot}>
+        {/* A reader's has no foot: its "×" closes it, there being nothing to save or leave. */}
+        {readOnly ? null : <footer className={styles.foot}>
           <button type="button" className={styles.cancel} onClick={onClose}>{t("common:actions.cancel")}</button>
-          {readOnly ? null : (
-            <span className={styles.footEnd}>
-              {/* What an unfinished action warns of, beside the button it holds back, as Notion's (seen 2026-11-02);
-                  an open one that runs says so as a new one does (seen 2026-11-08). */}
-              {warned || conditionGone ? <span className={styles.footNote} data-automation-fix-errors>
-                {t(isNew || active ? "databaseView:automationFixToActivate" : "databaseView:automationFixToSave")}</span>
-                : waitingNote ? <span className={styles.footNote} role="status" data-automation-waiting>{waitingNote}</span> : null}
-              {/* "활성화" for a new one, "완료" for one already made, as Notion's (seen 2026-11-07); dimmed
-                  while it can't save, and pressed then it marks what is missing in red (seen 2026-11-08). */}
-              <button type="button" className={styles.save} disabled={busy} aria-disabled={!valid || undefined} data-automation-save
-                onClick={() => { if (valid) void onSave(); else setRevealed((count) => count + 1); }}>
-                {t(isNew ? "databaseView:automationActivate" : "common:actions.done")}
-              </button>
-            </span>
-          )}
-        </footer>
+          <span className={styles.footEnd}>
+            {/* What an unfinished action warns of, beside the button it holds back; an open one that runs says so
+                as a new one does. */}
+            {warned || conditionGone ? <span className={styles.footNote} data-automation-fix-errors>
+              {t(isNew || active ? "databaseView:automationFixToActivate" : "databaseView:automationFixToSave")}</span>
+              : waitingNote ? <span className={styles.footNote} role="status" data-automation-waiting>{waitingNote}</span> : null}
+            {/* "활성화" for a new one, "완료" for one already made; dimmed while it can't save, and pressed then
+                it marks what is missing in red. */}
+            <button type="button" className={styles.save} disabled={busy} aria-disabled={!valid || undefined} data-automation-save
+              onClick={() => { if (valid) void onSave(); else setRevealed((count) => count + 1); }}>
+              {t(isNew ? "databaseView:automationActivate" : "common:actions.done")}
+            </button>
+          </span>
+        </footer>}
         {scopeFrom ? (
-          // Right under "<source> ⌄", 230px wide (min 180, at most the window less 24), its search 12px in and the
-          // rows 12px under it, a line 4px from the rows on each side: Notion's, People's and a database's alike (seen 2026-11-15).
+          // Right under "<source> ⌄", 230px wide (min 180, at most the window less 24), its search 12px in and the rows 12px under
+          // it, a line 4px from the rows on each side: People's and a database's alike.
           <AutomationChoicePopover label={t("databaseView:automationScopeTitle")} searchPlaceholder={t("databaseView:automationScopeSearch")}
             width={230} flush tightRules trigger={scopeFrom} onClose={() => setScopeFrom(null)}
             choices={[
               { key: "database", text: databaseName, icon: databaseIcon, detail: t("databaseView:automationScopeWhole"), chosen: draftScope.type === "database" },
-              // The views under a line, as Notion's (seen 2026-11-14).
+              // The views under a line.
               ...views.map((view, index) => ({ key: `view:${view.id}`, text: viewDisplayName(view), rule: index === 0,
                 icon: <ViewIcon view={{ type: view.type, config: view.config as Record<string, unknown> | undefined }} />,
                 detail: automationViewFilterCount(view) ? t("databaseView:automationScopeFilters", { count: automationViewFilterCount(view) })

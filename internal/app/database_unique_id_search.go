@@ -17,19 +17,17 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database item is found by its unique ID, as Notion's search finds it
-// (seen 2026-12-05 twice, in two tabs a few minutes apart: "W3UQZX-4", or
-// "w3uqzx-4", listed the item holding that ID first, an ID no item held
-// none of them): the ID as its table shows it, its prefix and number ("HQ-2"),
+// A database item is found by its unique ID ("W3UQZX-4", or "w3uqzx-4",
+// lists the item holding that ID first, an ID no item holds none of them):
+// the ID as its table shows it, its prefix and number ("HQ-2"),
 // or its number alone without a prefix, is a line of the item's search text
 // (databaseRowSearchValueText). A new prefix renames every item's ID, so the
 // write of the property marks the items holding one for search
 // (writeDatabasePropertyRecordFound), as an option renamed does.
 //
-// An ID with a prefix is found only by the whole of it, as Notion's search
-// finds it (seen 2026-12-05 twice, in tabs at different times: "KQZV" and
-// "KQZV-" listed no item, "KQZV-2" and "kqzv-3" the item holding it, "KQZV 3"
-// not that item). Its line is one word of the index, marked by private-use
+// An ID with a prefix is found only by the whole of it ("KQZV" and "KQZV-"
+// list no item, "KQZV-2" and "kqzv-3" the item holding it, "KQZV 3" not
+// that item). Its line is one word of the index, marked by private-use
 // characters (searchUniqueIDMark, searchUniqueIDHyphen), which the index
 // takes as a word's own letters and no keyword holds (workspaceSearchWords):
 // no word a person types starts it, so the prefix alone, its number alone or

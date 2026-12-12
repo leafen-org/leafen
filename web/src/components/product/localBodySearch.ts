@@ -8,8 +8,8 @@ type TextPiece = { insert?: unknown; attributes?: Record<string, unknown> };
 /**
  * The open page's own words for a search, which its index may not hold yet:
  * as search keeps them, without a page or database mention's words, which
- * name a page the searcher may not read — Notion's search finds no page by
- * a mentioned page's title (seen 2026-11-09).
+ * name a page the searcher may not read: no page is found by
+ * a mentioned page's title.
  */
 export function localBodySearch(
   page: Page | null,

@@ -7,11 +7,10 @@ export const DatabaseNewRowControlContext = createContext<ReactNode>(null);
 export const DatabaseSourceSettingsContext = createContext<ReactNode>(null);
 
 /**
- * Whether a view's "데이터 소스 설정" is its "속성 편집" alone, with no "데이터
- * 소스 관리" after it, where its source is no database to change, convert,
- * automate or archive from there: People's, as Notion's owner sees it on
- * People (seen 2026-11-15, three looks in two free workspaces) and in a
- * linked view of it (seen 2026-11-19), which databaseSourceRules.tsx decides.
+ * Whether a view's "데이터 소스 설정" is its "속성 편집" alone, with no "데이터 소스 관리"
+ * after it, where its source is no database to change, convert, automate or
+ * archive from there: People's, as its owner sees it on People and in a
+ * linked view of it, which databaseSourceRules.tsx decides.
  */
 export const DatabaseSourcePropertiesOnlyContext = createContext(false);
 
@@ -29,14 +28,14 @@ export const DatabaseRowsAddableContext = createContext(true);
 /**
  * Whether a view's rows can be searched, where a page decides it: "내 작업"
  * only once it has a source. Without one its search stays, faded
- * (DatabaseToolbarControls), as Notion's (seen 2026-11-15).
+ * (DatabaseToolbarControls).
  */
 export const DatabaseSearchableContext = createContext(true);
 
 /**
  * What an empty list shows in place of its "+ 새 …" line, where a page has
- * its own: "내 작업"'s "일치하는 작업이 없습니다." with its "+ 새 작업" (Notion's,
- * seen 2026-11-08), given the list's own way to add a row when it takes one.
+ * its own: "내 작업"'s "일치하는 작업이 없습니다." with its "+ 새 작업", given the list's own
+ * way to add a row when it takes one.
  */
 export const DatabaseEmptyRowsContext = createContext<((addRow?: () => void) => ReactNode) | null>(null);
 

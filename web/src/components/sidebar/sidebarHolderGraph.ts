@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import type { ContentGraph, GraphOperation } from "@/contentGraph";
-import { overlayPendingGraphOperations } from "@/components/product/pendingGraphOverlay";
+import type { ContentGraph } from "@/contentGraph";
+import { withKeptWrites, type KeptGraphWrites } from "@/components/product/snapshotKeptWrites";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { collectAuthenticatedContentGraph, collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { contentGraphOutboxOf } from "@/lib/contentGraphSend";
@@ -23,7 +23,7 @@ export type HolderGraph = { status: "loading" } | { status: "missing" } | { stat
  * out of reach, a reread keeps what was read and shows them on it, and it is
  * read again once they are sent, or once the server may answer
  * (readUntilServerAnswers) — read first while it didn't, a section stayed
- * without its database's name and rows after the server was back (2026-11-25).
+ * without its database's name and rows after the server was back.
  * With `rows` false its databases' rows are left out, for a reader that needs
  * none of them (a list of views, a name, an icon, a menu): a page of many
  * rows is read a window of a hundred at a time.
@@ -55,30 +55,48 @@ export function useHolderGraph(session: Session, pageId: string, enabled = true,
     return () => { live = false; };
   }, [heard, settled, word]);
   useEffect(() => {
+    if (!outbox) return undefined;
     let kept = false;
-    return outbox?.subscribeGraphLane((event) => {
-      if (event.kind === "kept" && event.pageId === pageId) kept = true;
+    let live = true;
+    // A change kept for the server meanwhile — a row made offline in the page's table here, or in another tab of this
+    // device — shows at once on what was read, as the page's table shows it (2026-12-09: the section showed it only
+    // once sent). The outbox's word comes for every change kept: read a moment after the last of a burst.
+    let settling: ReturnType<typeof setTimeout> | undefined;
+    const showKept = () => {
+      clearTimeout(settling);
+      settling = setTimeout(() => void outbox.pendingGraphWrites(pageId).then((writes) => {
+        if (live) setState((shown) => shown.graph.status === "ready" && shown.read && shown.key.startsWith(`${pageId}:`)
+          ? { ...shown, graph: { ...shown.graph, graph: withKeptWrites({ graph: shown.read }, writes as KeptGraphWrites).graph } } : shown);
+      }, () => undefined), 250);
+    };
+    const stopChanges = outbox.subscribeChanges(showKept);
+    const stopLane = outbox.subscribeGraphLane((event) => {
+      if (event.kind === "kept" && event.pageId === pageId) {
+        kept = true;
+        showKept();
+      }
       if (event.kind !== "drained" || !kept) return;
       kept = false;
       setSent((value) => value + 1);
     });
+    return () => { live = false; clearTimeout(settling); stopChanges(); stopLane(); };
   }, [outbox, pageId]);
   useEffect(() => {
     if (!enabled) return undefined;
     let current = true;
-    // Change by change, each placing its blocks as the server will (pendingGraphOverlay.ts).
-    const waiting = () => outbox?.pendingGraphWrites(pageId).then((writes) => writes.map(({ operations }) => operations as GraphOperation[]), () => []) ?? [];
+    // Change by change, each placing its blocks as the server will, and a row's values kept as written (snapshotKeptWrites.ts).
+    const waiting = () => outbox?.pendingGraphWrites(pageId).then((writes) => writes as KeptGraphWrites, (): KeptGraphWrites => []) ?? [];
     const stop = readUntilServerAnswers(async () => {
       try {
         const read = await (rows ? collectAuthenticatedContentGraph(session, pageId, null, () => current) : collectContentGraphStructure(session, pageId, () => current));
         if (!current || !read) return;
         const kept = await waiting();
-        if (current) setState({ key, read: read.graph, graph: { status: "ready", graph: overlayPendingGraphOperations(read.graph, kept), canEdit: read.canEdit === true } });
+        if (current) setState({ key, read: read.graph, graph: { status: "ready", graph: withKeptWrites({ graph: read.graph }, kept).graph, canEdit: read.canEdit === true } });
       } catch (error) {
         if (!current) return;
         const kept = isServerUnreachable(error) ? await waiting() : [];
         if (current) setState((shown) => shown.graph.status === "ready" && shown.read && isServerUnreachable(error) && shown.key.startsWith(`${pageId}:`)
-          ? { key, read: shown.read, graph: { ...shown.graph, graph: overlayPendingGraphOperations(shown.read, kept) } }
+          ? { key, read: shown.read, graph: { ...shown.graph, graph: withKeptWrites({ graph: shown.read }, kept).graph } }
           : { key, graph: { status: "missing" } });
         // Unanswered, it is read again once the server may answer.
         if (isServerUnreachable(error)) throw error;

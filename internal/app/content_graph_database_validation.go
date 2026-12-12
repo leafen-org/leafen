@@ -73,8 +73,8 @@ func normalizeGraphDataSource(source *graphDataSource) error {
 		return err
 	}
 	// A name keeps its spaces, tabs and line breaks where they are, its ends
-	// too, as Notion's does typed in its app or sent through its API (seen
-	// 2026-11-13: "앱DB 끝 " and " DB 끝 " read back so); one of spaces alone
+	// too, typed in the app or sent through the API ("앱DB 끝 " and " DB 끝 "
+	// read back so); one of spaces alone
 	// is none. Words and pieces written one trimmed and the other not are
 	// both trimmed, as they read alike.
 	if strings.TrimSpace(source.Title) == "" {
@@ -199,9 +199,9 @@ func normalizeGraphView(view *graphDatabaseView) error {
 	if _, ok := graphViewTypes[view.Type]; !ok {
 		return graphRefused(errorCodeGraphInvalid, "Unsupported view type.", "type %q isn't one of %s", view.Type, graphNamesList(graphViewTypes))
 	}
-	// A view may be unnamed, as Notion leaves one made through Markdown or
-	// cleared by its reader (seen 2026-10-10), and is shown by its kind; a
-	// name is kept as given, spaces too, as Notion's (database_view_name.go).
+	// A view may be unnamed, made through Markdown or cleared by its reader,
+	// and is shown by its kind; a name is kept as given, spaces too
+	// (database_view_name.go).
 	if !viewNameValid(view.Name) {
 		return graphNameField("Check the view name.", "name", view.Name, false)
 	}

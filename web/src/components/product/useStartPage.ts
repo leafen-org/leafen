@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { api } from "@/api";
 import { pageHref } from "@/lib/navigation";
-import { libraryHref, replaceRoute } from "@/lib/router";
+import { libraryHref, pagesStartAt, replaceRoute } from "@/lib/router";
 import { libraryOpeningView } from "@/components/library/libraryViewOrder";
 import { readLastOpenedPage, readStartPage } from "@/lib/startPage";
 import { accountLastPage, takeUnrememberedLanding } from "@/lib/landingWorkspace";
@@ -15,17 +15,18 @@ type StartTarget = { page: Page } | { library: true } | null;
 
 // A reload the app made by itself on Home comes back on Home, not on the
 // start page: a tab in the background that took a new build at rest showed
-// the last page when brought forward (2026-11-06). A reload of the person's
-// own at the root still opens the start page, as Notion's does.
+// the last page when brought forward. A reload of the person's
+// own at the pages' entrance still opens the start page.
 let keptHome = typeof window === "undefined" ? false : takeKeptPlace<boolean>("home") === true;
 
 /**
- * Opens a workspace's start page (`lib/startPage.ts`) as Notion does when
- * it starts at its root and when the person switches workspace (seen
- * 2026-10-02), and, for someone new there, its landing page (2026-10-05).
+ * Opens a workspace's start page (`lib/startPage.ts`) when
+ * the pages start at their entrance (lib/pagesEntrance.ts — the service
+ * chooser's "페이지" card leads there) and when the person switches
+ * workspace, and, for someone new there, its landing page.
  * Started where this browser remembers no workspace of the person's, it
  * opens where their account last was (lib/landingWorkspace.ts).
- * A root opened later inside the product stays home, where "내 작업" lives —
+ * The entrance opened later inside the product stays home, where "내 작업" lives —
  * but for a guest, who has no Home, it opens their start page (GuestHome.tsx).
  */
 export function useStartPage({
@@ -58,14 +59,14 @@ export function useStartPage({
     return page && page.workspaceId === workspaceId && !pageTrashRoot(page, (parentId) => pagesRef.current.find((item) => item.id === parentId)) ? page : null;
   }, []);
   // The desktop app's command search window holds the search alone, no page.
-  const startedAtRoot = useRef(pathname === "/" && !isQuickSearchWindow());
-  // The root kept as Home is Home shown there — a window's address that went
+  const startedAtEntrance = useRef(pagesStartAt(pathname) && !isQuickSearchWindow());
+  // The entrance kept as Home is Home shown there — a window's address that went
   // back to it, its window over Home — not a start still choosing its page,
   // which a reload chooses again (an account's language applied late).
-  useEffect(() => onReloadKeepingPlace("home", () => (window.location.pathname === "/" && !startChoosingNow() ? true : null)), []);
-  // Started at the root, the first screen waits for the start page.
+  useEffect(() => onReloadKeepingPlace("home", () => (pagesStartAt(window.location.pathname) && !startChoosingNow() ? true : null)), []);
+  // Started at the entrance, the first screen waits for the start page.
   useLayoutEffect(() => {
-    if (startedAtRoot.current && !keptHome && !started.current) setStartChoosing(true);
+    if (startedAtEntrance.current && !keptHome && !started.current) setStartChoosing(true);
     return () => setStartChoosing(false);
   }, []);
   const started = useRef(false);
@@ -103,8 +104,8 @@ export function useStartPage({
     // A workspace the person prepared has no visit yet: it opens on the first
     // page they made there, its welcome page, rather than leaving it behind
     // Home. Someone who joined a workspace made by others, with no landing
-    // page, starts on Home, as Notion's new member does — not on whatever
-    // shared page the list holds first (seen 2026-11-07).
+    // page, starts on Home — not on whatever
+    // shared page the list holds first.
     const first = pagesRef.current.find((page) => page.workspaceId === target.id && page.createdBy === session.user.id
       && !pageTrashRoot(page, (parentId) => pagesRef.current.find((item) => item.id === parentId)));
     if (first) return { page: first };
@@ -131,7 +132,7 @@ export function useStartPage({
     const home = keptHome;
     keptHome = false;
     const unremembered = takeUnrememberedLanding(session.user.id);
-    if (!startedAtRoot.current || home) {
+    if (!startedAtEntrance.current || home) {
       setStartChoosing(false);
       return;
     }
@@ -140,7 +141,7 @@ export function useStartPage({
     void accountPlace.then((page): Promise<StartTarget> | StartTarget => (page ? { page } : startTarget(workspace))).then((target) =>
       target ? ("page" in target ? pageHref(target.page.id) : libraryHref(libraryOpeningView(session.user.id, workspace))) : null).then((href) => {
       // The person may have gone elsewhere while it was read.
-      if (href && window.location.pathname === "/") replaceRoute(href);
+      if (href && pagesStartAt(window.location.pathname)) replaceRoute(href);
     }, () => undefined).finally(() => setStartChoosing(false));
   }, [loaded, session, startTarget, usablePage, workspace]);
 

@@ -6,9 +6,9 @@ import { pageAddressId } from "@/lib/inlineDatabaseAddress";
  * it opens and is not that page itself. A full-page database's own block is
  * its page (its ID is the page's, or the address's the page goes by after
  * turning inline and back, pageAddressId), so an address at it opens the
- * page with nothing chosen, as Notion's opens a link to a full-page database,
- * and its own address with its ID after `#`, unchosen (seen 2026-11-22: link
- * block, mention, and /p/<db>#<db> pressed or loaded).
+ * page with nothing chosen, as a link to a full-page database opens it, and
+ * its own address with its ID after `#`, unchosen (a link block, a mention,
+ * and /p/<db>#<db> pressed or loaded alike).
  */
 
 const plainId = (id: string) => id.replaceAll("-", "").toLowerCase();

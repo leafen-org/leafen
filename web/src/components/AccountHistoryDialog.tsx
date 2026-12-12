@@ -32,7 +32,7 @@ function ItemLine({ item }: { item: AccountHistoryItem }) {
   let what = "";
   let detail = "";
   if (item.kind === "sign_in") {
-    what = `${authAuditSignInText(t, item.outcome ?? "", item.phase)} · ${authAuditMethodText(t, item.method ?? "")}`;
+    what = `${authAuditSignInText(t, item.outcome ?? "", item.phase, item.reason)} · ${authAuditMethodText(t, item.method ?? "")}`;
     detail = [item.reason ? t("accountHistory.reason", { reason: authAuditReasonText(t, item.method ?? "", item.reason, item.reasonStatus) }) : "", sessionDevice(item.device ?? "")?.name ?? ""].filter(Boolean).join(" · ");
   } else {
     what = organizationAuditLabel(historyAuditEvent(item), t);

@@ -56,14 +56,12 @@ function useSlackConnections(workspaceHint?: string) {
 }
 
 /**
- * A Slack card's channel in its head, "[Slack 채널 선택] 에 알리기" as Notion's
- * (seen 2026-11-09, 2026-11-15): the channel chosen, or the call to choose
+ * A Slack card's channel in its head, "[Slack 채널 선택] 에 알리기": the channel chosen, or the call to choose
  * one, red with what it lacks once asked for. Pressed, it lists the channels
- * of the server's Slack connections to choose from, as Notion's lists the
- * connected Slack's; with none it says Slack isn't connected, in Notion's
- * "Slack에 연결" box (seen 2026-11-15) — here the server operator's Slack bot
- * stands for Notion's own connecting (automation_slack_channels.go), so the
- * box tells whom to ask in place of Notion's "연결".
+ * of the server's Slack connections to choose from; with none it says Slack isn't connected, in a
+ * "Slack에 연결" box — here the server operator's Slack bot does the
+ * connecting (automation_slack_channels.go), so the
+ * box tells whom to ask in place of a "연결".
  */
 export function AutomationSlackChannelChip({ connectionId, channelId, number, warn = false, workspaceId, onChoose }: {
   connectionId: string; channelId: string; number: number;
@@ -109,7 +107,7 @@ export function AutomationSlackChannelChip({ connectionId, channelId, number, wa
 }
 
 /**
- * Notion's "Slack에 연결" box (seen 2026-11-15, 1440 dark): 266px wide, its end
+ * The "Slack에 연결" box: 266px wide, its end
  * at the chip's end, Slack's mark, a 16px title and 13px grey words centred,
  * then a full-width 32px button and "취소" under it.
  */

@@ -17,13 +17,12 @@ import { Backdrop } from "@/lib/overlayLayer";
 type Choice = { key: string; label: string; icon: ReactNode; run(): void };
 
 /**
- * ⌘N's menu, as Notion's (its create menu, its source read 2026-11-13, seen
- * in its Mac app 2026-11-12): a 300px window in the middle of the page with
- * "새 페이지" and "새 데이터베이스" — Notion's "새 채팅" and "새 회의록" are
- * its AI's — the first lit as it opens, each marked "Press 1", "Press 2"…,
- * which that number key chooses as Enter does the lit one. Escape or a press
- * outside closes it, giving the focus back to where it was. Where the person
- * can't make a page (no workspace yet, a guest's), ⌘N does what `unable` says.
+ * ⌘N's menu: a 300px window in the middle of the page with "새 페이지" and
+ * "새 데이터베이스", the first lit as it opens, each marked "Press 1", "Press
+ * 2"…, which that number key chooses as Enter does the lit one. Escape or a
+ * press outside closes it, giving the focus back to where it was. Where the
+ * person can't make a page (no workspace yet, a guest's), ⌘N does what
+ * `unable` says.
  */
 export function useNewShortcutMenu({ blocked, canChoose, unable, onPage, onDatabase }: {
   blocked: boolean; canChoose: boolean; unable(): void; onPage(): void; onDatabase(): void;
@@ -40,8 +39,8 @@ export function useNewShortcutMenu({ blocked, canChoose, unable, onPage, onDatab
         latest.current.unable();
         return;
       }
-      // Its first row lit as it opens, unringed though ⌘N is a key, as
-      // Notion's; a row the arrows then move to is ringed.
+      // Its first row lit as it opens, unringed though ⌘N is a key; a row
+      // the arrows then move to is ringed.
       setInteractionModality("pointer");
       setOpen(true);
     };
@@ -70,11 +69,10 @@ function NewShortcutMenu({ onPage, onDatabase, close }: { onPage(): void; onData
     focusOnOpen: true, highlightOnOpen: true, keyOf: (choice) => choice.key, textOf: (choice) => choice.label,
     onAction: (choice) => choice.run() });
   useMenuEscape(true, () => shut(true));
-  // A number key chooses its row, as Notion's ("Press 1"…), unless typed
-  // into a field, or typed after keys still being played: ⌘N held for a page
-  // opening in a new tab, played there, opens this menu with the Enter typed
-  // after it still to come, and a title begun with a digit chose that row
-  // ahead of the Enter (newTabTyping.ts).
+  // A number key chooses its row ("Press 1"…), unless typed
+  // into a field, or typed after keys still being played: a title begun with
+  // a digit typed while held keys still play chose that row ahead of the
+  // Enter.
   const latest = useRef(choices);
   latest.current = choices;
   useEffect(() => {

@@ -24,7 +24,7 @@
   "archive": "Argiveer spanruimte",
   "restore": "Herstel",
   "restoreTeamspace": "Herstel spanruimte",
-  "restoreNoDefault": "Om hierdie spanruimte te herstel, is 'n verstek-spanruimte nodig wat nie geargiveer is nie.",
+  "restoreNoDefault": "Om hierdie spanruimte te herstel, is ’n verstek-spanruimte nodig wat nie geargiveer is nie. Maak eers ’n ander spanruimte die verstek by Instellings → Spanruimtes, en skep een as daar geen is nie.",
   "restoreNotOwner": "’n Geargiveerde spanruimte kan net deur sy eienaars herstel word",
   "loadMore": "Laai meer",
   "fields": {

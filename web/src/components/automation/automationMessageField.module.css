@@ -1,5 +1,5 @@
 /* An action's words, written out or one formula, with "@" and Σ under them at the box's end
-   (AutomationMessageField.tsx), as Notion's message box (seen 2026-11-21 twice): the box 2px in, the words over its
+   (AutomationMessageField.tsx): the box 2px in, the words over its
    whole width 2px 4px in on 20px lines, in a part 4.5em high that scrolls past that, the buttons' row under it. */
 .message {
   display: flex;
@@ -18,7 +18,7 @@
   border-color: var(--focus); box-shadow: var(--name-field-ring-focus-out);
 }
 
-/* The words' part: 4.5em (63px) high whatever they hold, scrolling once they pass it (Notion's, 6em at most). */
+/* The words' part: 4.5em (63px) high whatever they hold, scrolling once they pass it. */
 .messageArea {
   flex-grow: 1;
   width: 100%;
@@ -52,7 +52,7 @@
   pointer-events: none;
 }
 
-/* "@" and Σ on their row under the words, 4px in from the box's end and bottom, 2px apart, as Notion's (seen 2026-11-21). */
+/* "@" and Σ on their row under the words, 4px in from the box's end and bottom, 2px apart. */
 .messageButtons {
   display: flex;
   align-self: flex-end;
@@ -61,7 +61,7 @@
   padding-inline: 0 2px;
 }
 
-/* A formula from the part's first line, 2px 4px in as the words (Notion's, seen 2026-11-21). */
+/* A formula from the part's first line, 2px 4px in as the words. */
 .messageFormula {
   display: block;
   width: 100%;
@@ -85,7 +85,7 @@
 }
 
 /* Each a 20px button round 6 (the "@" 4) with its 16px mark in icoSec, blue while the words are a
-   formula; pointed at, the hover ground with the mark as it was (Notion's, seen 2026-11-21). */
+   formula; pointed at, the hover ground with the mark as it was. */
 .messageSigma,
 .messageMention {
   display: inline-flex;
@@ -119,7 +119,7 @@
   min-width: 0;
 }
 
-/* A button's message box, as Notion's (seen 2026-11-01, 2026-11-21): grey and ringed, 91px high, a
+/* A button's message box: grey and ringed, 91px high, a
    confirmation's words 6em high and its box 112px. */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .message {
   border: 0;
@@ -130,17 +130,14 @@
 .confirmationMessage .messageArea {
   height: 6em;
 }
-/* While anything in it holds the focus — its words, its formula, "@" or Σ — the box rings blue 1px in and 1px out, as
-   Notion's (seen 2026-11-21 in a database's automation and a page button's confirmation, the ring kept on Σ after the
-   formula editor's 완료); a formula with a problem stays ringed red (below). */
+/* While anything in it holds the focus — its words, its formula, "@" or Σ — the box rings blue 1px in and 1px out;
+   a formula with a problem stays ringed red (below). */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .message:focus-within {
   box-shadow: var(--name-field-ring-focus);
 }
 
 /* A formula its editor names a problem in: its box edged 1px in the failures' red, the problem under it in 12px red; with
-   anything in it holding the focus the blue ring stands inside and outside that red edge (Notion's, seen 2026-11-21, and
-   2026-11-29 on a page button's confirmation at 1440, dark: border 1px redTexAccPri and no shadow at rest, the red border
-   between inpBluFocRin's two lines while focused). In a window the box's edge is its 1px ring outside, so that ring turns
+   anything in it holding the focus the blue ring stands inside and outside that red edge. In a window the box's edge is its 1px ring outside, so that ring turns
    red and the blue stands inside it and 1px beyond. */
 .message[data-invalid] {
   border-color: var(--danger);
@@ -169,7 +166,7 @@
   gap: 4px;
 }
 /* A confirmation's message name with a problem: the warning and its words in the failures' red at 500, as a
-   notification's message name (Notion's "⚠ 확인 메시지", seen 2026-11-29). */
+   notification's message name. */
 .problemName {
   display: flex;
   align-items: center;

@@ -9,8 +9,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A page's history keeps the databases the page holds, as Notion's version
-// history shows and restores them: for each data source, its name and live
+// A page's history keeps the databases the page holds, to show and restore
+// them: for each data source, its name and live
 // properties when the page holds it, and its views on the page, a linked
 // database's too. Rows keep their own history. A change to the page records
 // in its version the data sources it left different, and a checkpoint keeps
@@ -154,22 +154,33 @@ func pageHistoryDatabaseOwner(app core.App, pageID string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	workspace, err := app.FindRecordById(workspacesCollection, page.GetString("workspace"))
-	if err != nil {
-		return "", err
-	}
-	return workspace.GetString("owner"), nil
+	workspace, err := workspaceWriteFactsOf(app, page.GetString("workspace"))
+	return workspace.owner, err
 }
 
 // pageHistoryDatabasesNow is a page's databases as a checkpoint keeps them.
 func pageHistoryDatabasesNow(app core.App, pageID string) (string, error) {
-	owner, err := pageHistoryDatabaseOwner(app, pageID)
+	page, err := app.FindRecordById(pagesCollection, pageID)
 	if err != nil {
 		return "", err
 	}
-	states, err := loadPageHistoryDatabaseStates(app, owner, pageID)
+	return pageHistoryDatabasesOf(app, page)
+}
+
+// pageHistoryDatabasesOf is the databases of a page its caller read: none,
+// as most pages hold, asked in one statement.
+func pageHistoryDatabasesOf(app core.App, page *core.Record) (string, error) {
+	workspace, err := workspaceWriteFactsOf(app, page.GetString("workspace"))
 	if err != nil {
 		return "", err
+	}
+	states := map[string]pageHistoryDatabaseState{}
+	if present, err := pageHistoryHasDatabases(app, workspace.owner, page.Id); err != nil {
+		return "", err
+	} else if present {
+		if states, err = loadPageHistoryDatabaseStates(app, workspace.owner, page.Id); err != nil {
+			return "", err
+		}
 	}
 	encoded, err := json.Marshal(states)
 	return string(encoded), err

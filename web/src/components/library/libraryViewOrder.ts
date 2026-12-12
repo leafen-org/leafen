@@ -19,7 +19,7 @@ export function rememberLibraryView(userId: string, workspaceId: string, view: L
 
 /**
  * The tab "/library" opens on, naming none: the one last seen in the
- * workspace, as Notion's (seen 2026-11-12, a member and a guest alike);
+ * workspace;
  * before any, a guest's pages shared with them and otherwise the first tab.
  */
 export function lastLibraryView(userId: string, workspace: { id: string; guest?: boolean }): LibraryViewId {
@@ -32,9 +32,8 @@ export function lastLibraryView(userId: string, workspace: { id: string; guest?:
 }
 
 /**
- * The tab the sidebar's "라이브러리" opens on: a member's the last one seen,
- * as Notion's "더 보기 › 라이브러리"; a guest's always the pages shared with
- * them, as Notion's guest "라이브러리" button (both seen 2026-11-12).
+ * The tab the sidebar's "라이브러리" opens on: a member's the last one seen; a guest's always the pages shared with
+ * them.
  */
 export function libraryOpeningView(userId: string, workspace: { id: string; guest?: boolean }): LibraryViewId {
   return workspace.guest === true ? "shared" : lastLibraryView(userId, workspace);

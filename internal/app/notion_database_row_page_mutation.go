@@ -344,7 +344,7 @@ func serveNotionDatabaseRowPageMove(
 		return notionPageValidationError(event, "The row page already belongs to that data source.")
 	}
 	if target.Container.PageID != admission.Authority.ContainerPageID {
-		return serveNotionDatabaseRowPageMoveAcross(event, ygo, admission, target)
+		return serveNotionDatabaseRowPageMoveAcross(event, ygo, admission, target, input.addsNone())
 	}
 	plan := databaseRowPageMovePlan{}
 	mutationID := "notion-public-row-move:" + newDiagnosticReference()
@@ -382,8 +382,9 @@ func serveNotionDatabaseRowPageMove(
 					return contentGraphMutationPreparation{}, err
 				}
 				// No confirmation step: like Notion's (seen 2026-10-31), a move brings the properties
-				// the target lacks, by access alone (database_move_lock.go), dropping what can't come.
-				current.Authority.mover = databaseMover{admission.Identity.PrincipalID, pageLockIgnored}
+				// the target lacks, by access alone (database_move_lock.go), dropping what can't come —
+				// unless missing_properties omit makes none, the values without one left behind.
+				current.Authority.mover = databaseMover{principalID: admission.Identity.PrincipalID, lock: pageLockIgnored, addsNone: input.addsNone()}
 				plan, err = planDatabaseRowPageMove(
 					txApp, current.Authority, targetCurrent.Container.DataSource,
 					func(string) bool { return true },
@@ -468,61 +469,4 @@ func notionDatabaseRowPageMutationError(event *core.RequestEvent, err error) err
 		)
 	}
 	return notionRequestNotCompleted(event, err)
-}
-
-// serveNotionDatabaseRowPageMoveAcross moves a row page to a data source on
-// another page. Like Notion's, it brings the properties the target lacks and
-// drops only the values that still can't come.
-func serveNotionDatabaseRowPageMoveAcross(
-	event *core.RequestEvent,
-	ygo *pocketBaseYgoPersistence,
-	admission notionDatabaseRowPageAuthorization,
-	target notionDatabaseRowPageAuthorization,
-) error {
-	identity := admission.Identity
-	rowID := admission.Authority.RowID
-	reference := newDiagnosticReference()
-	_, err := ygo.applyDatabaseRowPageMoveAcross(event.Request.Context(), databaseRowPageMoveAcrossRequest{
-		PrincipalID: identity.PrincipalID, RowID: rowID, Lock: pageLockIgnored,
-		MutationID: "notion-public-row-move:" + reference,
-		RequestHash: databaseRowPageActionRequestHash("notion-move", rowID, databaseRowPageActionInput{
-			RequestID: reference, TargetDataSourceID: target.Container.DataSource,
-		}),
-		SourcePageID: admission.Authority.ContainerPageID, TargetPageID: target.Container.PageID,
-		TargetDataSourceID: target.Container.DataSource,
-		Accept:             func(string) bool { return true },
-	}, databaseRowPageMoveAccess{
-		row: func(txApp core.App) (databaseRowPageAuthority, error) {
-			current, err := authorizeNotionDatabaseRowPageCurrent(txApp, identity, rowID, permissionWorkspaceWrite)
-			return current.Authority, err
-		},
-		source: func(txApp core.App, pageID string) error {
-			current, err := authorizeNotionDatabaseRowPageCurrent(txApp, identity, rowID, permissionWorkspaceWrite)
-			if err == nil && current.Page.Page != nil && current.Page.Page.Id != pageID && current.Authority.ContainerPageID != pageID {
-				return errDatabaseRowPageConflict
-			}
-			return err
-		},
-		target: func(txApp core.App) (pageAuthorization, error) {
-			current, err := authorizeNotionDataSourceParentCurrent(txApp, identity, target.Container.DataSource, permissionWorkspaceWrite)
-			return current.Page, err
-		},
-	})
-	if err != nil {
-		if errors.Is(err, errDatabaseRowPageConflict) {
-			return notionCompatibilityError(
-				event, http.StatusConflict, "conflict_error", "The row page could not be moved to that data source.",
-			)
-		}
-		return notionDatabaseRowPageMutationError(event, err)
-	}
-	if err := recordConnectionStoredMark(event.App, identity, connectionAuthoredRow, rowID, false, notionBlockEditMark(admission.Authority.UpdatedAt)); err != nil {
-		return notionDatabaseRowPageMutationError(event, err)
-	}
-	response, err := loadNotionDatabaseRowPageResponse(event, identity, rowID, permissionWorkspaceRead)
-	if err != nil {
-		return notionDatabaseRowPageMutationError(event, err)
-	}
-	event.Response.Header().Set("Cache-Control", "no-store")
-	return event.JSON(http.StatusOK, response)
 }

@@ -150,7 +150,10 @@ computer it was made on, and the folder when it is kept to one.
 
 These connect to Leafen's MCP address, the server's address followed by
 `/api/leafen/mcp`, which **MCP address and keys** in Settings → Features →
-**Agents** shows.
+**Agents** shows. A client given only the server's address finds the same
+MCP server there and opens the same login. An agent that keeps its keys only
+in its own secure store connects this way too — the text from **Agents** tells
+it so — or, without a connector, by a login code you allow.
 
 1. Add a custom connector with that address: in Claude, Customize →
    Connectors → Add → Add custom connector; in ChatGPT, Plugins → + → Add
@@ -282,6 +285,25 @@ names those workspaces and what is left: connect again for a key within the
 policy (an MCP token: make its key again on its connection page), or wait
 until the organization allows keys again. **All agent keys** and the
 developer tools' **MCP tokens** say the same.
+
+## Outside services
+
+Settings → Features → **Connections** connects an outside service to Leafen
+once, by its remote MCP server's address, instead of in each agent: **Add
+connection** › **Custom MCP connection**, the **MCP server URL**, then
+**Connect**. A service with a login page opens it in its own window; log in
+there and the service appears in the list once it is connected. Leafen
+hasn't reviewed a server you add, and what an agent sends it leaves Leafen,
+so connect only servers you trust.
+
+Agents connected to Leafen then use the service's tools through Leafen
+(`leafen_services`), as you: the service's tokens and headers stay sealed on
+the server, where no agent and no screen sees them. A service that asks you
+to log in again shows **Log in again** on its row.
+
+**Learn more** after the line of Settings → **Connections** opens this
+section, and the one after the line of Settings → **Agents** opens [Connect
+an agent](#connect-an-agent), each in a new tab.
 
 ## Names, limits and defaults
 

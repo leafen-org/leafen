@@ -74,15 +74,13 @@ func mcpPersonalInstructions(app core.App) mcp.Middleware {
 // the rules and the services' notice took 2,021 of the 2,048 and no app was
 // named at all); the rules leave room for both short lines whatever the
 // server's name and address, as the server checks when it starts
-// (checkMCPInstructionsRoom). The commercial license's line for a server
-// administrator's agent (mcpCommercialLicenseLine) comes last and has its
-// room as the short lines do: a whole list takes only what it leaves. A
-// limit of 0 keeps every list whole.
+// (checkMCPInstructionsRoom). Nothing about Leafen's commercial license is
+// in them: an agent answers with leafen_commercial_license only when the
+// person asks. A limit of 0 keeps every list whole.
 func mcpPersonalizedInstructions(_ context.Context, app core.App, authority mcpAuthority, base string, limit int) string {
 	text := base
 	services, servicesShort := mcpServicesNotice(app, authority)
 	apps, appsShort := appAgentInstructions(app, authority)
-	license := mcpCommercialLicenseLine(app, authority)
 	room := func(parts ...string) int {
 		used := utf16Length(text)
 		for _, part := range parts {
@@ -100,17 +98,17 @@ func mcpPersonalizedInstructions(_ context.Context, app core.App, authority mcpA
 		head = mcpNotionMoveRule
 	}
 	reach, reachShort := mcpReachLines(authority)
-	if limit > 0 && room(head, reach, servicesShort, appsShort, license) < 0 {
+	if limit > 0 && room(head, reach, servicesShort, appsShort) < 0 {
 		reach = reachShort
 	}
 	text = head + "\n\n" + reach + "\n\n" + base
-	if limit > 0 && room(servicesShort, apps, license) < 0 {
+	if limit > 0 && room(servicesShort, apps) < 0 {
 		apps = appsShort
 	}
-	if limit > 0 && room(services, apps, license) < 0 {
+	if limit > 0 && room(services, apps) < 0 {
 		services = servicesShort
 	}
-	for _, part := range []string{services, apps, license} {
+	for _, part := range []string{services, apps} {
 		if part != "" && (limit == 0 || room(part) >= 0) {
 			text += "\n\n" + part
 		}

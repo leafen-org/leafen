@@ -47,7 +47,9 @@
     "remove": "አስወግድ",
     "clearChosen": "አጽዳ",
     "noPages": "ውጤት የለም",
-    "unchoose": "{{name}}ን አስወግድ"
+    "unchoose": "{{name}}ን አስወግድ",
+    "sheet": "ማጣሪያዎች",
+    "sortBy": "በምን ደርድር"
   },
   "date": {
     "today": "ዛሬ",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "በአዲስ ትር ክፈት",
-    "copyLink": "አገናኝ ቅዳ",
     "commandSearch": "የትዕዛዝ ፍለጋ",
     "commandSearchEdit": "አቋራጭን ለማርትዕ ጠቅ ያድርጉ",
     "commandSearchTipHeader": "ፍለጋን በማንኛውም ቦታ ይጠቀሙ",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "ውጤት አልተገኘም",
-    "inTrash": "አንዳንድ ውጤቶች በተሰረዙ ገጾች ውስጥ ሊሆኑ ይችላሉ",
+    "inTrash": "የሚፈልጉት ነገር በተሰረዙ ገጾች ውስጥ ሊኖር ይችላል።",
     "searchTrash": "የተሰረዙ ገጾችን ይፈልጉ"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "ዳታቤዝ",
     "databasePage": "ዳታቤዝ"
   },
-  "copiedResultLink": "የውጤት አገናኝ ወደ ቅንጥብ ሰሌዳ ተቀድቷል",
-  "newTab": {
-    "placeholder": "በአዲስ ትር ይክፈቱ…",
-    "newPage": "አዲስ ገጽ",
-    "card": {
-      "badge": "ቅንብሮች",
-      "breadcrumb": "Leafen / አዲስ ገጽ ይፍጠሩ",
-      "title": "አዲስ ገጽ ይፍጠሩ",
-      "description": "አዲስ የLeafen ገጽ ይፍጠሩ"
-    }
-  }
+  "moreFiles_one": "እና {{count}} ተጨማሪ",
+  "moreFiles_other": "እና {{count}} ተጨማሪ"
 }

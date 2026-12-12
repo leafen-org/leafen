@@ -215,10 +215,9 @@ export function createNativePage(
  * Where the server puts a new page among its siblings (newPageSiblingPosition
  * on the server), as this device shows it until the server has it: last under
  * a parent page, as its block goes at the end of the parent's body; at the top
- * of the private pages or a teamspace's, as Notion's private pages' "+" and
- * "새로 › 페이지" put one (seen 2026-11-30 in Chrome, two tabs at two times), unless
- * asked to go last, as its sidebar's "새 페이지" shortcut and its add window
- * put theirs (seen 2026-12-08, the add window however opened).
+ * of the private pages or a teamspace's, as the private pages' "+" and "새로
+ * › 페이지" put one, so the new page is in sight, unless asked to go last, as
+ * the sidebar's "새 페이지" shortcut and the add window (however opened) put theirs.
  */
 function newPagePositionHere(siblings: readonly Page[], workspaceId: string, parentId: string, atEnd: boolean) {
   let first: number | undefined, last: number | undefined;
@@ -231,8 +230,8 @@ function newPagePositionHere(siblings: readonly Page[], workspaceId: string, par
 }
 
 /**
- * A page made on this device first, as Notion opens a new page at once
- * without the server: in the private pages or a teamspace's, or under a
+ * A page made on this device first, so a new page opens at once without the
+ * server: in the private pages or a teamspace's, or under a
  * parent page, in its teamspace — the page as it shows until the server has
  * it, where the server puts it (newPagePositionHere), and what the server is
  * asked to make, under the same ID.

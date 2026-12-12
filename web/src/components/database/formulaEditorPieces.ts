@@ -1,17 +1,14 @@
-import { useMemo } from "react";
+import { useDeferredValue, useEffect, useMemo, useRef } from "react";
 import type { DbProperty, Page } from "@/lib/types";
-import { relationPagesInOrder, useRelationPageVisits } from "./relationPageOrder";
+import { relationFirstPage, relationPagesInOrder, useRelationPageVisits, useRelationPagesInOrder } from "./relationPageOrder";
 import { formulaPageField, resolveFormulaPropertyReference } from "./formulaReferences";
 import { formulaPieces, type FormulaPiece, type FormulaProblem, type FormulaScopeName } from "./formulaEditorModel";
 import { formulaPropertyTypes } from "./formulaPropertyTypes";
 import { formulaPropertyReading } from "./formulaTypes";
 
-// The formula editor writes a property a formula names as a chip, a page's
-// too — its database's property, of what isn't a page its own database's —,
-// as Notion's editor does (seen 2026-11-21 twice: prop("Rel2").first().prop("Text2")
-// writes Text2 as a chip and counts it one letter, "[0,15]"; .prop("Text") of a
-// page whose database hasn't Text stays text). Once a property it names isn't
-// found, none it names after it is a chip, nor named as not found
+// The formula editor writes a property a formula names as a chip, a page's too — its
+// database's property, of what isn't a page its own database's. Once a property it
+// names isn't found, none it names after it is a chip, nor named as not found
 // (prop("Nope") + prop("Text") * 2 names Nope alone, Text as text).
 
 /** The formula as its editor writes it, with its chips. */
@@ -38,10 +35,9 @@ export function formulaWarningsKept(warnings: readonly FormulaProblem[], text: s
  * Where a problem is underlined: every piece of the formula as its editor
  * writes it that the problem's place touches — a token, a chip, or a run of
  * what keeps the text's colour, its spaces and names no token colours with
- * it — as Notion's editor underlines it (seen 2026-11-28 in Chrome, two tabs
- * at different times): " # " in "1 # 2", " qqq" in "1 qqq", "qqq " in
- * "qqq + 1", "==" whole in "true == false == true" where the place named is
- * its first letter [14,15].
+ * it —: " # " in "1 # 2", " qqq" in "1 qqq", "qqq " in "qqq + 1", "==" whole
+ * in "true == false == true" where the place named is its first letter
+ * [14,15].
  */
 export function formulaUnderlined<T extends { start?: number; end?: number }>(pieces: readonly FormulaPiece[], mark: T): T {
   if (mark.start === undefined || mark.end === undefined) return mark;
@@ -60,29 +56,53 @@ export function formulaUnderlined<T extends { start?: number; end?: number }>(pi
 
 const NO_VISITS: ReadonlyMap<string, number> = new Map();
 
+// A page the editor may preview a formula on: a row of its database, or the
+// page it was opened on whether its parent is loaded or not (a row page opened
+// by its address has none), out of the trash.
+function previewable(page: Page | undefined, databaseId: string, openedOn?: string): page is Page {
+  return Boolean(page && (page.id === openedOn || page.parentType === "database" && page.parentId === databaseId) && !page.inTrash && !page.archivedAt);
+}
+
 /**
  * The pages the editor may preview a formula on: its database's rows and the
  * page it was opened on whether its parent is loaded or not (a row page opened
- * by its address has none), in the order Notion's list of them gives — one
+ * by its address has none), in the order the list of them gives — one
  * search of the database, as its relation picker's (relationPagesInOrder):
  * the pages the reader opened on this browser first, in their order there
  * (lib/pageOpensHere.ts), then the rest by when they were last edited, the
  * latest first. The page it was opened on is ticked where it falls, first
- * only as the page just visited (seen 2026-11-28 in
- * Chrome, two tabs, six rows R1-R6: R6 and R3 visited, R2 edited a minute
- * after R4, R1 and R5 before them — from the table's cell on R5 "R6, R3, R2,
- * R4, R1, R5 ✓", by R1's address "R1 ✓, R6, R3, R2, R4, R5"; an edit of the
- * last minute may not count yet).
+ * only as the page just visited.
  */
 export function formulaPreviewRows(pagesById: Readonly<Record<string, Page>>, databaseId: string, openedOn?: string,
   visited: ReadonlyMap<string, number> = NO_VISITS): Page[] {
-  return relationPagesInOrder(Object.values(pagesById).filter((page) => (page.id === openedOn || page.parentType === "database" &&
-    page.parentId === databaseId) && !page.inTrash && !page.archivedAt), visited);
+  return relationPagesInOrder(Object.values(pagesById).filter((page) => previewable(page, databaseId, openedOn)), visited);
 }
 
-/** The pages to preview on (formulaPreviewRows), the pages the reader opened here read as the editor opens. */
-export function useFormulaPreviewRows(pagesById: Readonly<Record<string, Page>>, databaseId: string, openedOn?: string): Page[] {
-  const rows = useMemo(() => formulaPreviewRows(pagesById, databaseId, openedOn), [databaseId, openedOn, pagesById]);
-  const visited = useRelationPageVisits(rows.length > 0);
-  return useMemo(() => relationPagesInOrder(rows, visited), [rows, visited]);
+/**
+ * The page a formula is previewed on and the pages it may be previewed on
+ * (formulaPreviewRows), the pages the reader opened here read as the editor
+ * opens. Opening the editor does nothing that grows with its database: the
+ * page chosen — at first the one it was opened on — is looked up alone, else
+ * the list's first is found in one pass. The list's pages are read and put in
+ * order only while the list shows (`listed`), after it is drawn — none yet
+ * (undefined) on the press that opens it —, many in slices
+ * (useRelationPagesInOrder), `readRows` asking then for the database's pages
+ * a row page opened alone hasn't read (it holds only its own).
+ */
+export function useFormulaPreviewRows(pagesById: Readonly<Record<string, Page>>, databaseId: string, { openedOn, chosen, listed, readRows }: {
+  openedOn?: string; chosen?: string; listed: boolean; readRows?: () => void;
+}): { row: Page | null; rows?: readonly Page[] } {
+  const visited = useRelationPageVisits(true);
+  const ordered = useDeferredValue(listed, false);
+  // The list's pages as formulaPreviewRows finds them.
+  const keep = useMemo(() => listed && ordered ? (page: Page) => previewable(page, databaseId, openedOn) : null, [databaseId, listed, openedOn, ordered]);
+  const rows = useRelationPagesInOrder(pagesById, keep, visited);
+  const picked = chosen === undefined ? undefined : pagesById[chosen];
+  const own = previewable(picked, databaseId, openedOn) ? picked : undefined;
+  const first = useMemo(() => own ? null : relationFirstPage(Object.values(pagesById).filter((page) => previewable(page, databaseId, openedOn)), visited),
+    [databaseId, openedOn, own, pagesById, visited]);
+  const read = useRef(readRows);
+  read.current = readRows;
+  useEffect(() => { if (listed) read.current?.(); }, [listed]);
+  return { row: own ?? first, rows };
 }

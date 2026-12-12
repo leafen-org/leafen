@@ -3,11 +3,11 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, unlinkSync,
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { eachOnce, emoticonsOf, searchText, tagsOf, rootOrder } from './emoji-search-words.mjs'
+import { CLDR_VERSION, cldrNotice, eachOnce, emoticonsOf, searchText, tagsOf, rootOrder } from './emoji-search-words.mjs'
 
 // The emoji picker names each emoji in the screen's language and finds it by
-// that language's words beside the English ones, as Notion's picker does
-// (seen 2026-11-29 in two tabs: a Chinese screen's "赞" finds 👍👏🤨👎🇿🇲 and
+// that language's words beside the English ones
+// (a Chinese screen's "赞" finds 👍👏🤨👎🇿🇲 and
 // no Korean word, a Hebrew one's "אגודל" 👍👎, both still "thumbs up").
 // Korean and English are the catalog's own (generate-emoji-catalog.mjs); this
 // writes one table for every other language Leafen's screens speak, loaded
@@ -26,8 +26,10 @@ import { eachOnce, emoticonsOf, searchText, tagsOf, rootOrder } from './emoji-se
 //     cldr-annotations-full/annotations/<locale>/annotations.json
 //     cldr-annotations-derived-full/annotationsDerived/<locale>/annotations.json
 // as <folder>/annotations/<locale>.json and <folder>/derived/<locale>.json;
-// their digests are pinned in the tables' manifest. Checking needs nothing but
-// the tables, the manifest and emojibase-data.
+// their digests are pinned in the tables' manifest (the npm packages
+// cldr-annotations-full and cldr-annotations-derived-full of the version hold
+// the same files, and their license; CLDR_VERSION is in emoji-search-words.mjs).
+// Checking needs nothing but the tables, the manifest and emojibase-data.
 //
 // Usage: node scripts/generate-emoji-names.mjs --write --cldr <folder>
 //        node scripts/generate-emoji-names.mjs --check [--cldr <folder>]
@@ -39,7 +41,6 @@ const catalogPath = resolve(productRoot, 'web/src/emojiCatalog.generated.json')
 const outputRoot = resolve(productRoot, 'web/src/emojiNames')
 const manifestPath = resolve(outputRoot, 'manifest.json')
 
-const CLDR_VERSION = '49.0.0'
 // Korean and English are the catalog's own lists.
 const CATALOG_LANGUAGES = ['en', 'ko']
 // Swahili's table isn't carried yet: its screens name emoji in English.
@@ -60,11 +61,9 @@ const OVER_EMOJIBASE = { 'pt-PT': 'pt' }
 // Turkish and Azerbaijani lowercase "I" to "ı" and "İ" to "i".
 const CASING = { tr: 'tr', az: 'az' }
 
-const CLDR_NOTICE = `Emoji names and search words come from the Unicode CLDR annotations (cldr-json ${CLDR_VERSION}), `
-  + 'Copyright © 2015-2024 Unicode, Inc., under the Unicode License v3 (https://www.unicode.org/license.txt).'
+const CLDR_NOTICE = `Emoji names and search words come from ${cldrNotice(` (cldr-json ${CLDR_VERSION})`)}`
 const emojibaseNotice = (version) => `Emoji names and search words come from emojibase-data ${version}, `
-  + 'Copyright (c) 2017-2019 Miles Johnson, under the MIT License, compiled from the Unicode CLDR annotations, '
-  + 'Copyright © 1991-2025 Unicode, Inc., under the Unicode License v3 (https://www.unicode.org/license.txt).'
+  + `Copyright (c) 2017-2019 Miles Johnson, under the MIT License, compiled from ${cldrNotice()}`
 
 const sha256 = (text) => createHash('sha256').update(text).digest('hex')
 const plain = (emoji) => emoji.replaceAll('️', '')

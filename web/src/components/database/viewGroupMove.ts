@@ -3,9 +3,7 @@ import { dateGroupDropValue } from "./tableDateGroups";
 import { isNoValueGroupKey, tableGroupSeedValue } from "./tableGrouping";
 
 // Values a person sets, which a row dropped in its view's group for no value
-// has cleared, as Notion's (seen 2026-11-24 in Chrome at 1685, dpr 1, a
-// grouped table, list, gallery and timeline: a select's, tags', people's, a
-// date's and a text's; a status reads its default and has no such group).
+// has cleared.
 const CLEARED = new Set(["select", "multi_select", "status", "person", "relation", "number", "date", "title", "rich_text", "url", "email", "phone"]);
 // Lists, whose rows stand in a group for each of their members.
 const LISTS = new Set(["multi_select", "person", "relation"]);
@@ -14,8 +12,7 @@ const memberOf = (member: unknown) => typeof member === "string" ? member : (mem
 /**
  * A list's value (tags, people, related pages) moved from the group of one
  * member (`leaving`) to that of another (`joining`): that one swapped and the
- * rest kept, as Notion's (seen 2026-11-24: x and z dragged from x to y were
- * z and y; x and y dragged from x to y, y alone).
+ * rest kept.
  */
 export function swappedMember(current: unknown, leaving: unknown, joining: unknown): unknown[] {
   const kept = (Array.isArray(current) ? current : []).filter((member) => memberOf(member) !== leaving && memberOf(member) !== joining);
@@ -48,9 +45,9 @@ export function groupDropValue(property: GraphProperty, to: string, from: string
 /**
  * The values rows moved into a view's group `to` take, by row and property:
  * what each not in it already takes there (groupDropValue), as a row dropped
- * in another group of Notion's list, gallery or timeline does, and so do
- * several chosen rows dropped there together (seen 2026-11-24). `groupOf` is
- * the group a row stands in, `rows` the rows with their values now.
+ * in another group of a list, gallery or timeline does, and so do
+ * several chosen rows dropped there together. `groupOf` is the group a row
+ * stands in, `rows` the rows with their values now.
  */
 export function groupMoveValues(property: GraphProperty | null | undefined, rowIds: readonly string[], to: string | undefined,
   groupOf: (rowId: string) => string | undefined, config: Record<string, unknown>, rows: readonly GraphRow[]) {
@@ -70,9 +67,8 @@ export interface ViewRowsWrite<Context> { commitRows?(rows: readonly GraphRow[],
  * The rows of one person's group (`from`) as its chip gives the group another
  * person (`to`, GroupPersonPicker): each row holding the one has them swapped
  * for the other, the rest of its people kept (swappedMember), so every page
- * of the group then holds the person picked, as Notion's (seen 2026-11-28 in
- * Chrome, a table's group and a board's column alike); rows not holding the
- * one are left out.
+ * of the group then holds the person picked; rows not holding the one are
+ * left out.
  */
 export function personGroupGiven(property: GraphProperty, rows: readonly { id: string; values: GraphRow["values"] }[], from: string, to: string): GraphRow[] {
   return rows.flatMap((row) => {

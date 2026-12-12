@@ -5,7 +5,7 @@ import type { ContentGraph, GraphOperation, GraphProperty } from "@/contentGraph
 // changed (content_graph_property_merge.go): a name changed elsewhere stays
 // through an option added here, and an option added elsewhere through a name
 // changed here — another person's, another tab's, an agent's, or one made
-// while this screen was offline and sent once back (seen 2026-11-29: an
+// while this screen was offline and sent once back (before, an
 // option added offline put back the name another writer had given the
 // property). The base goes only with the write: the properties shown never
 // hold it.

@@ -11,16 +11,14 @@ import (
 )
 
 // A restored version leaves which database owns each data source as it is
-// now, with the page's databases or without them, as Notion's restore does
-// (seen 2026-11-30 twice, in different tabs: a source moved since to another
-// database on the page stayed there, the restore saying that database was
-// left unchanged). A database the version holds that owned a source another
+// now, with the page's databases or without them: a source moved since to
+// another database on the page stays there, the restore saying that
+// database is left unchanged. A database the version holds that owned a source another
 // database owns now shows it as a linked tab, its views of then becoming its
 // own (page_history_linked_source_views.go), and the source's properties and
 // rows stay as they are; a database that owns a source now that it didn't
-// then keeps it, with its tabs. Notion's restore took that tab from the
-// database owning the source, which then showed it in no tab while it
-// still named the source its own; Leafen keeps it there. A source no live
+// then keeps it, with its tabs, so it never names a source its own that it
+// shows in no tab. A source no live
 // database owns now — its database in the trash, or taken away by the
 // restore itself — comes back to the version's database as before. Before,
 // a restore with the databases gave a moved source back to the database it

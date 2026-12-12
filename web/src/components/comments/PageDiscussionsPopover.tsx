@@ -7,7 +7,7 @@ import type { CommentActorProfile } from "@/commentWire.generated";
 import type { NativeComment } from "@/lib/commentService";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { Session } from "@/types";
-import { authorLabel, commentAuthorFace } from "./commentModel";
+import { authorLabel, commentAuthorFace, commentPropertyId } from "./commentModel";
 import { openComments } from "./commentPanelEvents";
 import { DiscussionFilterSheet } from "./DiscussionFilterMenu";
 import {
@@ -16,7 +16,7 @@ import {
 } from "./discussionListModel";
 import { suggestionFacts } from "./suggestionModel";
 import { SuggestionSummary } from "./SuggestionSummary";
-import { FilterIcon, MarkReadIcon } from "@/icons/leafen";
+import { FileText, FilterIcon, ImageIcon, MarkReadIcon } from "@/icons/leafen";
 import { PageNotifyBell } from "./PageNotifyBell";
 import { ownWords } from "@/lib/textDirection";
 import { usePopoverListEdges } from "./popoverListEdges";
@@ -25,7 +25,7 @@ import { PhoneSheet } from "@/components/shell/PhoneSheet";
 import styles from "./PageDiscussions.module.css";
 import sheetStyles from "./PhoneDiscussionsSheet.module.css";
 
-// Notion's top bar windows open 8px under their 28px button (seen 2026-11-06).
+// The top bar's windows open 8px under their 28px button.
 const GAP = 8;
 
 type PageDiscussionsProps = {
@@ -44,7 +44,7 @@ type PageDiscussionsProps = {
   onClose: () => void;
   onStatus?: ProductStatusSink;
   /**
-   * A web link's visitor's, as Notion's public page (seen 2026-11-06): the
+   * A web link's visitor's: the
    * same list to read, no bell or way into a thread, and "모두 보기" shows the
    * resolved ones here too instead of the discussions panel.
    */
@@ -53,7 +53,7 @@ type PageDiscussionsProps = {
 };
 
 /**
- * The top bar's "댓글", as Notion's "토론" popover (seen 2026-09-30): the
+ * The top bar's "댓글": the
  * page's open discussions — on the page, its blocks or its text, not those
  * only reacted to — newest first, the unread ones and the five newest read
  * ones (popoverDiscussions), one line each, its latest reply's where it
@@ -61,7 +61,7 @@ type PageDiscussionsProps = {
  * every discussion, resolved ones too, in the discussions panel; a phone's
  * sheet filters its own list instead. A touch screen wider than a phone's
  * opens the phone's "모든 토론" sheet too, risen from the bottom in its
- * middle, as Notion's iPad (TouchSheetLayout).
+ * middle (TouchSheetLayout).
  */
 export function PageDiscussionsPopover(props: PageDiscussionsProps) {
   return <TouchSheetLayout><PageDiscussions {...props} /></TouchSheetLayout>;
@@ -83,7 +83,6 @@ function PageDiscussions({
   const open = showResolved ? listed : popoverDiscussions(listed.filter((comment) => !comment.resolved), !visitor);
   // Unread ones come first under "신규", the rest under "이전", once both are
   // there (sectionedDiscussions); each unread one with a blue dot at its end
-  // (Notion's, seen 2026-11-11).
   const rows = sectionedDiscussions(open, !visitor);
   // Under "댓글", lined up with its right edge, or over it where only that
   // side has room.
@@ -94,19 +93,21 @@ function PageDiscussions({
   const style: CSSProperties = place ? popoverPlacementStyle(place) : { visibility: "hidden" };
 
 
+  // A database page's property thread opens beside its line where the page
+  // has room for its card there, else among all the page's discussions.
   function openThread(root: NativeComment) {
     if (visitor) return;
     onClose();
-    openComments({ pageId, blockId: root.blockId ?? null, activeCommentId: root.id });
+    if (!commentPropertyId(root.body)) openComments({ pageId, blockId: root.blockId ?? null, activeCommentId: root.id });
+    else if (!openComments({ pageId, blockId: null, activeCommentId: root.id, linkedThreadId: root.id })) openComments({ pageId, all: true, activeCommentId: root.id });
   }
 
-  // A phone's is Notion's "모든 토론" half sheet (seen 2026-10-27): white,
+  // A phone's is a "모든 토론" half sheet: white,
   // its blue filter at the head's left and a round ✕ at its right, then a
   // 45px row over a line in a 52px slot each, 20px in — the 24px face, the name
   // (16px/500) and the latest line grey after it, a blue dot while unread —
   // the open ones until the filter says otherwise, every one of them, under
-  // "신규" and "이전" as the bar's (sectionedDiscussions, seen 2026-11-25 on a
-  // Galaxy A90). It has no "모두 보기": ticking "해결" shows the rest.
+  // "신규" and "이전" as the bar's (sectionedDiscussions). It has no "모두 보기": ticking "해결" shows the rest.
   if (phone) {
     const shown = sectionedDiscussions(listed.filter((root) => discussionShown(root, replies?.get(root.id) ?? [], filter)), !visitor);
     const people = discussionFilterPeople(discussionPeople([...discussions, ...[...(replies?.values() ?? [])].flat()]), userId, actorProfiles);
@@ -144,7 +145,7 @@ function PageDiscussions({
             })}
           </div>
         ) : (
-          // Nothing the filter lets through, as Notion's (seen 2026-10-27): its
+          // Nothing the filter lets through: its
           // two lines in the middle of the list's whole height, under the half
           // sheet's fold until the sheet is pulled up.
           <div className={styles.sheetEmpty} role="status" data-discussions-empty>
@@ -196,7 +197,7 @@ function PageDiscussions({
           })}
         </div>
       ) : (
-        // Nothing open, as Notion's (seen 2026-11-06): the read mark, its two
+        // Nothing open: the read mark, its two
         // lines and a small "모두 보기" in the middle of the popover's body.
         <div className={styles.empty} role="status">
           <MarkReadIcon className={styles.emptyIcon} size="card" aria-hidden="true" />
@@ -220,18 +221,40 @@ function PageDiscussions({
 /**
  * A discussion's line in the lists: its latest reply's words — after "답글:"
  * in the line's own grey and weight on the page's own discussion, the one
- * under its title, and bare on a block's or its text's — or its first
+ * under its title, and bare on a block's, its text's or a database page's property's — or its first
  * comment's, or its suggestion's summary in one line (SuggestionSummary).
- * As Notion's (seen 2026-11-25 in Chrome at 1440 in two tabs at different
- * times and in its Android app's sheet): a page's discussion's reply line had
+ * A page's discussion's reply line had
  * the prefix read or unread, the reader's reply or another's, on their thread
- * or another's; a block's none in the same states.
+ * or another's; a block's none in the same states. A comment with files ends
+ * in its first one, a reply of files alone is that alone (LineFile).
  */
 function LatestLine({ root, latest }: { root: NativeComment; latest?: NativeComment }) {
   const { t } = useTranslation("commentsPanel");
   const words = latestReplyWords(latest);
-  const suggestion = words ? null : suggestionFacts(root);
+  const replied = Boolean(latest && (words || latest.attachments?.length));
+  const suggestion = replied ? null : suggestionFacts(root);
   if (suggestion) return <SuggestionSummary facts={suggestion} inline />;
-  if (!words) return discussionLine(root);
-  return root.blockId ? words : <><span data-reply-prefix>{t("discussions.replyPrefix")}</span> {words}</>;
+  if (!replied || !latest) {
+    const first = discussionLine(root);
+    return <>{first}<LineFile comment={root} afterWords={Boolean(first)} /></>;
+  }
+  const line = <>{words}<LineFile comment={latest} afterWords={Boolean(words)} /></>;
+  return root.blockId || commentPropertyId(root.body) ? line : <><span data-reply-prefix>{t("discussions.replyPrefix")}</span> {line}</>;
+}
+
+/**
+ * A comment's first file at the end of its line: a picture's mark or a file's,
+ * then its name in the fainter grey, the two no wider than 96px, the name cut
+ * short with "…".
+ */
+function LineFile({ comment, afterWords }: { comment: NativeComment; afterWords: boolean }) {
+  const file = comment.attachments?.[0];
+  if (!file) return null;
+  const Mark = file.contentType.startsWith("image/") ? ImageIcon : FileText;
+  return (
+    <span className={styles.lineFile} data-after-words={afterWords || undefined} data-discussion-line-file>
+      <Mark size="small" aria-hidden="true" />
+      <span className={styles.lineFileName}>{file.name}</span>
+    </span>
+  );
 }

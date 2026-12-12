@@ -11,7 +11,7 @@ import (
 )
 
 // Every database row gets a page record of the same ID whose parent is its
-// data source, as Notion's database pages are pages. In this step the page
+// data source, as database pages are pages. In this step the page
 // records follow the rows (the rows stay where they are authored), carry the
 // title, icon, archive and provenance of their row pages, and stay out of
 // what lists workspace pages: the sidebar's visibility, export counts and

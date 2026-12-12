@@ -3,12 +3,9 @@ import { pageTitleJoin } from "@/lib/inlineDatabaseRequests";
 
 /**
  * A Redo that brings back an inline database leaves the caret at the start
- * of the page's title, nothing chosen. As Notion's, measured in Chrome with
- * no script in the page before the action, the screen after it and one
- * letter typed: an inline database made by "/" Enter, ⌘Z, ⌘⇧Z, and the
- * letter went in before the title's words (2026-11-15, two of two: a page's
- * first database and a second one made through its start panel; again in
- * another tab at another time and workspace, its panel shut by Esc).
+ * of the page's title, nothing chosen: an inline database made by "/" Enter,
+ * ⌘Z, ⌘⇧Z, and a letter typed goes in before the title's words (a page's
+ * first database and a second one made through its start panel alike).
  */
 export function databaseRedoCaret(graph: () => ContentGraph, pageId: string, choose: (ids: string[]) => void) {
   let before: ReadonlySet<string> | null = null;

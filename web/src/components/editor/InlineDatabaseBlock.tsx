@@ -24,9 +24,9 @@ import { SuggestingModeContext } from "./suggestingMode";
 
 // A database's views (tables, boards, calendars, charts and their menus) come
 // apart from the editor, once the app is idle: a database made from "/" is
-// drawn on its press's own frame, as Notion's (its
-// code asked for at the press, the table showed 330 ms after the Enter on a
-// NAS — Notion's 55 — React holding back a part whose code comes late).
+// drawn on its press's own frame (its code asked for at the press, the
+// table showed 330 ms after the Enter on a NAS — React holding back a part
+// whose code comes late).
 let inlineDatabaseModule: Promise<typeof import("@/components/database/InlineDatabase")> | null = null;
 function importInlineDatabase() {
   return inlineDatabaseModule ??= withLoadDeadline(import("@/components/database/InlineDatabase")).catch((error: unknown) => {
@@ -44,7 +44,7 @@ const DatabaseLinkPendingSettings = lazyScreen(() => import("@/components/databa
   .then((module) => ({ default: module.DatabaseLinkPendingSettings })));
 // The start panel takes typing as it opens, its code fetched once the app is
 // idle: fetched on the first "/" database's Enter, it opened 336 ms after the
-// key on a NAS's 100 ms round trip (2026-11-13; Notion's 167).
+// key on a NAS's 100 ms round trip (2026-11-13).
 const DatabaseStartPanel = lazyScreen(() => import("@/components/database/DatabaseStartPanel").then((module) => ({ default: module.DatabaseStartPanel })),
   { typedOnOpen: true });
 const DatabaseStartBand = lazyScreen(() => import("@/components/database/DatabaseStartBand").then((module) => ({ default: module.DatabaseStartBand })));
@@ -100,8 +100,8 @@ function readInlineDatabaseViews(graph: ContentGraph, block: GraphBlock) {
   // Tabs follow their saved order, also right after one is moved.
   const ownedViews = graph.views.filter((candidate) => candidate.containerId === block.id && !isDashboardWidget(candidate))
     .sort(compareGraphOrder);
-  // One row of tabs whichever source each shows, as Notion's (seen
-  // 2026-11-02: a view added last stays last when it turns to another
+  // One row of tabs whichever source each shows (a view added last stays
+  // last when it turns to another
   // source); views at the same place keep their sources' order.
   const all = block.content.linkedDatabaseSource === true
     ? ownedViews
@@ -109,8 +109,8 @@ function readInlineDatabaseViews(graph: ContentGraph, block: GraphBlock) {
       .filter((candidate) => candidate.dataSourceId === memberId && !candidate.containerId && !isDashboardWidget(candidate))
       .sort(compareGraphOrder)), ...ownedViews]
       .sort((left, right) => left.position < right.position ? -1 : left.position > right.position ? 1 : 0);
-  // A source sent to the trash from 데이터 소스 관리 took its views along, as
-  // Notion's (seen 2026-11-11), unless they are all the database has to show
+  // A source sent to the trash from 데이터 소스 관리 took its views along,
+  // unless they are all the database has to show
   // (the server's database_source_trash_in_place.go).
   const gone = Array.isArray(block.content.trashedWithViewsDataSourceIds) ? block.content.trashedWithViewsDataSourceIds : [];
   const kept = all.filter((view) => view.containerId || !gone.includes(view.dataSourceId));
@@ -121,9 +121,8 @@ function readInlineDatabaseViews(graph: ContentGraph, block: GraphBlock) {
 export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props: BlockItemProps }) {
   const { adapter, staticReadOnlySemantics } = props;
   // A page being suggested leaves its databases as they are: their rows,
-  // cells and menus take edits at once, as Notion's (seen 2026-11-13: a cell
-  // typed in while suggesting changed for all, ⌘/ and "⋯" on a row opened
-  // their full menus).
+  // cells and menus take edits at once (a cell typed in while suggesting
+  // changes for all, ⌘/ and "⋯" on a row open their full menus).
   // One shared with a reader of the page on its own to edit takes their edits, the page around it read only for them.
   const sharedToEdit = adapter.database.sharedWritable === true && databaseEditableAlone(adapter.graph, { blockId: block.id });
   // Shared to edit its content alone, its structure stays as it is: a locked database's.
@@ -151,12 +150,10 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   useEffect(() => { if (!alone && !inPeek) notePeekedDatabaseIn(block.id, adapter.pageId); }, [adapter.pageId, alone, block.id, inPeek]);
   // A database page shown keeps its template's band; left, the band goes (databaseStarterBand.ts).
   useEffect(() => adapter.fixedBody ? holdStarterBand(adapter.pageId) : undefined, [adapter.fixedBody, adapter.pageId]);
-  // A database just made from "/", or a source just added, shows Notion's start panel once.
+  // A database just made from "/", or a source just added, shows its start panel once.
   // A linked view just made on a phone shows none: in a page made on this device in this
   // window it waits for its "데이터 소스 연결"; in one opened otherwise — from its address,
-  // or reloaded — its settings sheet opens at once, the keyboard down (Notion's, seen
-  // 2026-11-18 on a Galaxy A90's Chrome: a page made by hand waited, the same page opened
-  // in a new tab and reloaded in its own opened "설정", no script before the press).
+  // or reloaded — its settings sheet opens at once, the keyboard down.
   const { phone } = useSidebarLayout(true);
   const shown = (request: ReturnType<typeof databaseStartPanelRequest>) => request?.made && phone ? null : request;
   const [starting, setStarting] = useState(() => shownBlockCopy(block.id, alone) ? shown(databaseStartPanelRequest(block.id)) : null);
@@ -200,7 +197,7 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   }
   // A linked view whose source the read left out — one the reader may not
   // see — shows its tabs and says they have no access to it, asking for the
-  // source when someone signed in reads, as Notion's (LinkedSourceNoAccess).
+  // source when someone signed in reads (LinkedSourceNoAccess).
   if (!source && !copying && block.content.linkedDatabaseSource === true) {
     const sourceAddress = databaseBlockMembers(block).linked.find((member) => member.dataSourceId === dataSourceId)?.sourceContainerId ?? "";
     return <LinkedSourceNoAccess view={activeView} views={views} session={adapter.session} sourceAddress={sourceAddress}
@@ -211,15 +208,14 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
   }
   // A linked view still waiting for its source shows its tab and "데이터
   // 소스 연결" in place of the table; "비어 있는 새 데이터 소스" keeps its own
-  // empty source, as Notion's (seen 2026-11-02), "새 '〈search〉' 데이터 소스"
-  // naming it by the search (seen 2026-11-08), as it names a database just
-  // made from its start panel's search (seen 2026-11-10).
+  // empty source, "새 '〈search〉' 데이터 소스" naming it by the search, as
+  // it names a database just made from its start panel's search.
   const linkPending = activeView.config.linkPending === true, band = databaseStarterBand(block, adapter.pageId);
   // A view waiting among linked ones stands on a source the database links,
   // one it may link again (linkViewInPlaceOperations).
   const waitsOnLinked = linkPending && block.content.linkedDatabaseSource === true;
   // One among other views offers the sources alone, those the block links
-  // first, with no empty source of its own (Notion's, seen 2026-11-11).
+  // first, with no empty source of its own.
   const existing = linkPending && (views.length > 1 || waitsOnLinked) ? databaseBlockMembers(block).linked.map(({ dataSourceId }) => dataSourceId) : undefined;
   const viewAdapter = adapter.database.databaseViewAdapter;
   const keepOwnSource = (name?: string) => {
@@ -236,11 +232,11 @@ export function InlineDatabaseBlock({ block, props }: { block: GraphBlock; props
       actions={adapter.database.startPanel} docked={adapter.fixedBody} chart={activeView.type === "chart"} slash={Boolean(starting.slash)} onClose={() => setStarting(null)} /></Suspense> : null;
   if (linkPending) {
     // Opened alone (its own page, a side peek) it offers the sources each
-    // time it opens, under its tab row once that is drawn, as Notion's (seen 2026-11-09).
+    // time it opens, under its tab row once that is drawn.
     const offerOnOpen = adapter.fixedBody && !readOnly && Boolean(adapter.database.startPanel);
     // All its views are its tabs, those linked to a source among those
     // waiting: one chosen here, another added in a layout then linked alone,
-    // or deleted (Notion's, seen 2026-11-11). Once one is linked the block is
+    // or deleted. Once one is linked the block is
     // a linked database, named as one.
     const linkedName = waitsOnLinked ? linkedDatabasePresentation(block) : null;
     const settings = pendingSettings && phone && !readOnly ? <Suspense fallback={null}><DatabaseLinkPendingSettings view={activeView}

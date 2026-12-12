@@ -55,8 +55,8 @@ const SIDEBAR: ReadonlyArray<[keyof ClaudeWords, ScreenIconName]> = [
 ];
 
 /**
- * Claude's page around the connectors list (Customize › Connectors, seen in
- * Claude on the web 2026-11-08): the sidebar with Customize, the page's tabs
+ * Claude's page around the connectors list (Customize › Connectors in
+ * Claude on the web): the sidebar with Customize, the page's tabs
  * and "+ Add", and the list. `tab` is which tab shows as chosen ("switch":
  * Skills, then Connectors as the cursor presses it); rows go in the list,
  * `menu` opens under "+ Add", and `clicks` are when the cursor presses which.

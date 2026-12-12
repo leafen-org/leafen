@@ -107,12 +107,10 @@ func askToolBeforeOpening(
 	if err != nil {
 		language = accountLanguageEn
 	}
-	effect := mcpActionAskEffect
-	if authority.Agent {
-		effect = mcpActionAskEffectAgent
-	}
+	// What a move opens is sharing, which a move back sets back.
 	ask := personAsk{Question: strings.Join(append([]string{mcpActionAskDo.in(language) + what.in(language)}, opening.lines(language)...), "\n"),
-		Effect: effect.in(language), Input: tool + " " + string(encoded), ForHour: mcpActionAskForHour.in(language), Language: language}
+		Effect: mcpActionAskEffect(tool, "sharing", nil, false, authority.Agent, language), Input: tool + " " + string(encoded),
+		ForHour: mcpActionAskForHour.in(language), Language: language}
 	outcome, err := askPerson(mcpApprovalRequests{app: app, authority: authority, tool: tool, inputHash: hex.EncodeToString(digest[:]),
 		preview: ask.Input}, personAskCall{PassedOn: passedOn}, ask)
 	switch {

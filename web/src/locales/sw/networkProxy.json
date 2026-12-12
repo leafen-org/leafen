@@ -29,6 +29,7 @@
   "saved": "Proksi imehifadhiwa na inatumika",
   "loading": "Inapakia proksi ya mtandao…",
   "managedByApp": "Seva hii ni ya programu ya kompyuta yenyewe: proksi yake hupangwa katika mipangilio ya programu, Akaunti za seva → Proksi ya mtandao.",
+  "phoneServer": "Seva hii ni Leafen ya simu yenyewe: inaunganisha moja kwa moja nje, bila proksi.",
   "readFailed": "Proksi ya mtandao haikuweza kusomwa",
   "saveFailed": "Proksi ya mtandao haikuweza kuhifadhiwa"
 }

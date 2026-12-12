@@ -1,6 +1,4 @@
-/* A font's "Ag" in a search's row, in that font, where a row's icon stands,
-   as Notion's (seen 2026-11-16, Chrome 1440: a 20px box, its letters about
-   17px wide and 13px high, in the icons' colour). */
+/* A font's "Ag" in a search's row, in that font, where a row's icon stands. */
 .sample {
   display: inline-flex;
   flex: 0 0 20px;

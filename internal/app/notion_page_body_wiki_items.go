@@ -56,7 +56,8 @@ func notionPageBodyWikiLinkSQL(block string) string {
 // when a change left two, and after the body's blocks, in sidebar order, one
 // whose link isn't in the body; one whose link sits deeper in the body is
 // listed there (notionPageBlockStandIn). It leaves out the wiki's own
-// database block on the wiki's page: the wiki is that database.
+// database block on the wiki's page: the wiki is that database. The links
+// in the body are read once, not for each of the wiki's pages.
 func notionPageBodyWikiItemsSQL() string {
 	return `
 			UNION ALL
@@ -68,11 +69,11 @@ func notionPageBodyWikiItemsSQL() string {
 			UNION ALL
 			SELECT 1, '', CAST([[wiki_pages]].[[position]] AS REAL), 'page', [[wiki_pages]].[[id]]
 			FROM [[wiki_pages]]
-			WHERE NOT EXISTS (
-				SELECT 1 FROM {{leafen_blocks}} [[shown]]
+			WHERE [[wiki_pages]].[[id]] NOT IN (
+				SELECT json_extract([[shown]].[[content]], '$.childPageId') FROM {{leafen_blocks}} [[shown]]
 				WHERE [[shown]].[[owner]]={:owner} AND [[shown]].[[page_id]]={:pageId}
 					AND ` + blockStandsSQL("shown") + ` AND ` + wikiPageLinkSQL("[[shown]]") + `
-					AND json_extract([[shown]].[[content]], '$.childPageId')=[[wiki_pages]].[[id]]
+					AND json_extract([[shown]].[[content]], '$.childPageId') IS NOT NULL
 			)`
 }
 

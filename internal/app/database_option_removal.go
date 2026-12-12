@@ -15,17 +15,16 @@ import (
 
 // An option pages hold is deleted only when a change says so. Notion's API
 // and MCP remove an option a change of a
-// column's options leaves out and clear it from its pages without a word
-// (measured 2026-11-26 through the API: 200, the row's value gone), so an
+// column's options leaves out and clear it from its pages without a word, so an
 // agent adding one option to a column of 70 sent all 70 again, and any it
 // missed took its pages' values with it. Leafen refuses an agent's or the
 // API's change that leaves out options pages hold, naming each and how many
 // pages hold it, and changes nothing; an option deleted on purpose — sent
 // with "delete": true, or notion-update-data-source's DROP OPTION — goes,
-// cleared from its pages as Notion clears it, and one option is added alone
+// cleared from its pages, and one option is added alone
 // (ADD OPTION) without the others. An option no page holds may be left out,
-// as before. The screen deletes an option from its menu, asking first, as
-// Notion's does (2026-11-26, Chrome: "이 옵션을 삭제하시겠습니까?"), and is
+// as before. The screen deletes an option from its menu, asking first
+// ("이 옵션을 삭제하시겠습니까?"), and is
 // not refused. A change's new options are checked here too
 // (database_option_names.go).
 

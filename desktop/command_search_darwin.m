@@ -7,8 +7,8 @@
 
 // ---- Command search ----
 //
-// The key for the whole computer, as Notion's app's command search (its
-// QuickSearchController, 7.43.0, on by default): a hot key the system gives
+// The key for the whole computer, the app's command search (on by
+// default): a hot key the system gives
 // the app while another app is in front, with no permission to ask
 // (command_search_darwin.go).
 
@@ -103,8 +103,8 @@ static WKWebView *leafenWebViewIn(NSView *view) {
 }
 
 // leafenKeepPageRunning has the window's page go on as a shown window's does
-// while the window is hidden, as Notion's command search window
-// (backgroundThrottling off): WebKit slows a page out of sight, and the
+// while the window is hidden:
+// WebKit slows a page out of sight, and the
 // window made hidden as the app starts took from 1 to over 15 seconds to
 // open its search, its first press waiting for it (2026-12-07).
 void leafenKeepPageRunning(void *window) {

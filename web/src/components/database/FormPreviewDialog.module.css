@@ -1,12 +1,12 @@
 /* A form's preview: the respondent's page in a window over the builder,
-   with its tools in one pill at the page's corner, as Notion's. */
+   with its tools in one pill at the page's corner. */
 .previewBackdrop {
   position: fixed;
   inset: 0;
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  /* 72px on every side, the page at most 975 wide (Notion's, seen 2026-11-04 at 981 and 1280). */
+  /* 72px on every side, the page at most 975 wide. */
   padding: 72px;
   background: var(--modal-shade);
   box-sizing: border-box;
@@ -27,16 +27,19 @@
   box-sizing: border-box;
   height: 100%;
   overflow: auto;
-  /* The form's own head room under the page's top, as Notion's (its respondent line 84 down, seen 2026-11-04). */
-  padding: 0 48px 48px;
-  /* A form's cover spans the window over this margin (FormSurface.module.css .cover). */
-  --form-page-bleed: 48px;
+  /* The form's own head room under the page's top; its sides are the form's own 40 (PublicFormView.module.css
+     .page), 40 in a 462 window at 606. */
+  padding: 0 0 48px;
 }
+
+/* The form's end, or its absence, stands in the middle of the whole window:
+   the room kept under a form's last line is not kept under it. */
+.previewScroll:has(> [data-centered]) { padding-bottom: 0; }
 
 .previewActions {
   position: absolute;
   z-index: 1;
-  /* One pill 10px in from the page's corner, Notion's (seen 2026-11-05). */
+  /* One pill 10px in from the page's corner. */
   top: 10px;
   inset-inline-end: 10px;
   display: flex;

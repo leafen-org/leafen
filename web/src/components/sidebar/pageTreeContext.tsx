@@ -132,9 +132,8 @@ export function PageTreeProvider({
   useEffect(() => {
     // Opening a page leaves the tree as it is: a sub-page opened from a page's
     // body, a link, a mention, search, back and forward or a reload keeps its
-    // place closed, its row unshown, as Notion's (seen 2026-11-14 by "/page" and
-    // 2026-11-16 by a page block and a reload); a page moved into a closed one
-    // leaves it closed (seen 2026-11-03). A row's own "+" opens the row it adds to.
+    // place closed, its row unshown; a page moved into a closed one
+    // leaves it closed. A row's own "+" opens the row it adds to.
     const scopeChanged = previousScopeKey.current !== scopeKey;
     previousScopeKey.current = scopeKey;
     setExpandedPageIds((current) => {

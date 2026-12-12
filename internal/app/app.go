@@ -210,6 +210,7 @@ func NewWithDataDir(dataDir string) *pocketbase.PocketBase {
 		registerAppRegistrationRoutes(event)
 		registerWorkspaceAppRoutes(event)
 		registerAppPlatformRoutes(event)
+		registerOrganizationAppRoutes(event)
 		registerMCPServiceRoutes(event)
 		appPlatformShutdown = startAppPlatformUpkeep(event.App)
 		registerViewLinkRoutes(event)

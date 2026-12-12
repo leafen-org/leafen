@@ -11,8 +11,8 @@ import (
 )
 
 // A database template's body holds sub-pages as a page's does, and a page
-// made from the template, or the template's copy, takes a copy of each, as
-// Notion's does (seen 2026-11-16, its app and its API alike): the copied body
+// made from the template, or the template's copy, takes a copy of each, in
+// the app and the API alike: the copied body
 // first holds a link to the sub-page where its block stood
 // (readDatabaseRowPageBodyCopy), and the job that copies the body's databases
 // (database_row_page_database_copies.go) begins, before them, the sub-pages'

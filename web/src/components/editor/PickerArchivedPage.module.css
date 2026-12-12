@@ -1,7 +1,7 @@
-/* An archived page in a page picker, as Notion's (seen 2026-11-19 at dpr 2):
-   the filled archive box 16px in the disabled grey (rgb(95, 94, 89) dark),
-   centred on the title's line — at the row's end in the "@" menu, 4px after
-   the title in the "/페이지 링크" picker — and a greyed title there. */
+/* An archived page in a page picker: the filled archive box 16px in the
+   disabled grey (rgb(95, 94, 89) dark), centred on the title's line — at
+   the row's end in the "@" menu, 4px after the title in the "/페이지 링크"
+   picker — and a greyed title there. */
 .mark {
   display: inline-flex;
   flex: none;

@@ -7,6 +7,7 @@
   "closed": "表單已關閉",
   "choose": "選擇",
   "copyLink": "複製表單連結",
+  "embedForm": "嵌入此表單",
   "copyLinkFailed": "無法複製表單連結",
   "description": "說明",
   "duplicateQuestion": "複製問題",
@@ -65,7 +66,8 @@
   "questionType": "問題類型",
   "linkedProperty": "檢視連結的屬性",
   "shareForm": "共享表單",
-  "noticeWeb": "知道連結的任何人都可以填寫此表單。",
+  "noticeWeb": "此表單為公開表單，任何擁有連結的人都能提交回應。",
+  "publicFormCaution": "請勿在此表單中輸入密碼或其他需要保密的資訊。",
   "noticeWorkspace": "只有此工作空間的成員可以填寫此表單。",
   "noticeWorkspaceNamed": "此表單僅開放給 {{workspace}} 的成員填寫。",
   "noticeClosed": "此表單已關閉，不再接受新的回覆。",
@@ -112,6 +114,7 @@
   "responseCopy": "透過電子郵件傳送副本給我",
   "responseCopyPhone": "傳送副本",
   "responseCopySent": "已將副本傳送至你的電子郵件",
+  "responseCopySentTo": "已將副本傳送至 {{address}}。",
   "responseCopyFailed": "無法傳送副本。請稍後重新嘗試。",
   "buttonColorDefault": "預設值",
   "buttonColors": {
@@ -126,6 +129,7 @@
     "red": "紅色"
   },
   "optionName": "選項名稱",
+  "dragOption": "拖曳以移動 {{name}}",
   "removeOption": "刪除選項",
   "optionNameNoComma": "選項名稱不能包含逗號。",
   "addOption": "新增選項",

@@ -23,12 +23,8 @@ type HistoryValues = NonNullable<PageHistorySnapshotResponse["values"]>;
 const CELL_BOXED: ReadonlySet<string> = new Set(["checkbox", "relation"]);
 
 /**
- * A wiki page version's properties as its page shows them, as Notion's
- * version preview draws them (seen 2026-11-18 at 1416, the same places and
- * sizes as the page's): the wiki's bar — the properties its pages show by
- * the version's values (measured 2026-11-30: one empty then stays under
- * "⋯", a formula or rollup showing nothing and a box unticked as the page
- * reads them), side by side, each its icon and name over its value in the
+ * A wiki page version's properties as its page shows them: the wiki's bar — the properties its pages show by
+ * the version's values, side by side, each its icon and name over its value in the
  * version, an empty one "비어 있음" — drawn as the page's
  * (RowPageWikiProperties), its value under the pinned values' rules, and
  * "⋯" opening its other properties, each name beside its value then, without
@@ -94,14 +90,8 @@ function pageHistoryWikiBar(wiki: PageHistoryWikiBar, version: HistoryVersion,
 
 /**
  * The values under a wiki page's "⋯" the version changed, one change on the
- * title however many, as Notion's preview steps through them (measured
- * 2026-11-30 at 1440, dark, in two tabs at different times: a version that
- * changed one value or two under "⋯" reads "1 / 1" with the title outlined;
- * one that changed them with the title "1 / 1" too, the title's own change;
- * one that changed them with a bar value "1 / 2", the title first; the "⋯"
- * stays unmarked). Over the title's box, outlined as the title's change
- * while the stepper is on it; the pointer on the title names no author, as
- * Notion's (seen once).
+ * title however many. Over the title's box, outlined as the title's change
+ * while the stepper is on it; the pointer on the title names no author.
  */
 export function PageHistoryWikiOtherChanges({ wiki, properties, values, pageId = "", title = "", changed }: {
   wiki?: PageHistoryWikiBar;

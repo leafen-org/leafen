@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.mail",
   "slug": "mail",
-  "version": "1.1.15",
+  "version": "1.1.17",
   "name": { "en": "Mail", "ko": "메일" },
   "description": {
     "en": "Your mailbox on your organization's mail server or in Gmail: the inbox, each message, and mail you send after approving it — with a notice when new mail comes.",

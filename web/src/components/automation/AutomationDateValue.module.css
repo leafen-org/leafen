@@ -1,5 +1,4 @@
-/* A date's values under its head (AutomationDateValue.tsx), as Notion's list
-   (seen 2026-11-10): 28px rows 1px apart of 14px words, a 14px calendar
+/* A date's values under its head (AutomationDateValue.tsx): 28px rows 1px apart of 14px words, a 14px calendar
    before each, "날짜 선택"'s grey, the chosen one's check at the end; lines
    4px from the rows, under the head and between the run's values, the day
    and formula, and "지우기". */
@@ -59,7 +58,7 @@
 }
 
 /* In a desktop value window (AutomationEditProperty.module.css .editor),
-   Notion's menu (seen 2026-11-10): the lines 12px in, each list 4px from
+   a menu: the lines 12px in, each list 4px from
    them, its rows 4px in with a 20px box for the calendar 12px in and the
    words 40px in; the days 8px under the head and 12px in. */
 [data-automation-value-window] .list {

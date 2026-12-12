@@ -36,8 +36,8 @@ func parseURLMetadataPage(input io.Reader, finalURL string) (urlMetadata, string
 	// page's body (an inline SVG's) is no part of it.
 	insideTitle, titleDone := 0, false
 	var title strings.Builder
-	// A page without a description tag is described by its first paragraph,
-	// as Notion's bookmark describes one (seen 2026-10-17: example.com).
+	// A page without a description tag is described by its first paragraph
+	// (example.com's, say).
 	paragraph := urlMetadataParagraph{}
 	for {
 		tokenType := tokenizer.Next()
@@ -86,8 +86,8 @@ func parseURLMetadataPage(input io.Reader, finalURL string) (urlMetadata, string
 
 // urlMetadataParagraph keeps the text of a page's first paragraph with
 // words in it, outside scripts and styles, up to a description's length, as
-// a browser reads the page and as Notion's card describes it (seen
-// 2026-11-12): its words and the links, bold and other inline parts among
+// a browser reads the page: its words and the links, bold and other inline
+// parts among
 // them run on as written ("In geometry, a square", not "In geometry , a
 // square"), a line break parting them; and a paragraph ends where HTML ends
 // it, at a block that cannot stand inside it (an unclosed <p> before a
@@ -188,10 +188,9 @@ func captureURLMetadataMeta(values map[string]string, token nethtml.Token) {
 
 // urlMetadataIconCandidate is a link's icon and how much the card wants it:
 // a site's large icons first, its touch icon (0) and then its "fluid-icon"
-// (1), and only then its tab icon (2), as Notion's card and link mention
-// choose (seen 2026-11-12: github.com's fluidicon.png, which shows on a dark
-// page, over the dark favicon.png its tab uses; Wikipedia's apple-touch
-// icon).
+// (1), and only then its tab icon (2): github.com's fluidicon.png, which
+// shows on a dark page, over the dark favicon.png its tab uses; Wikipedia's
+// apple-touch icon.
 func urlMetadataIconCandidate(token nethtml.Token) (string, int) {
 	attributes := urlMetadataAttributes(token)
 	rank := -1
@@ -268,18 +267,17 @@ func buildURLMetadata(values map[string]string, icons []urlMetadataIconLink, tit
 		),
 	}
 	// A page that names its site keeps its title whole, and one that doesn't
-	// has the site's name it ends with moved out to be the site's name, as
-	// Notion reads them (seen 2026-11-11: github.com's "GitHub · … · GitHub"
-	// under the site "GitHub" stays whole; a Wikipedia article's "Notion
-	// (productivity software) - Wikipedia", with no site name, is "Notion
-	// (productivity software)" of the site "Wikipedia").
+	// has the site's name it ends with moved out to be the site's name:
+	// github.com's "GitHub · … · GitHub" under the site "GitHub" stays whole; a
+	// Wikipedia article's "Eiffel Tower - Wikipedia", with no site name, is
+	// "Eiffel Tower" of the site "Wikipedia".
 	if metadata.SiteName == "" {
 		metadata.Title, metadata.SiteName = urlMetadataTitleWithoutSite(metadata.Title, finalURL)
 	}
 	if metadata.Title == "" {
 		metadata.Title = urlMetadataHostnameTitle(finalURL)
 	}
-	// The page's own picture, as Notion's card shows it beside the words (seen 2026-11-05).
+	// The page's own picture, which the card shows beside the words.
 	if image := firstNonempty(values["og:image:secure_url"], values["og:image"], values["og:image:url"],
 		values["twitter:image"], values["twitter:image:src"]); image != "" {
 		metadata.ImageURL = resolveURLMetadataIcon(image, finalURL)
@@ -320,9 +318,8 @@ func resolveURLMetadataIcon(candidate, baseURL string) string {
 }
 
 // urlMetadataTitleWithoutSite takes the site's name off the end of a page's
-// title, as Notion's bookmark card does (seen 2026-11-07: a Wikipedia article
-// titled "Notion (productivity software) - Wikipedia" shows as "Notion
-// (productivity software)"): the words after the last " - ", " | ", " – ",
+// title (a Wikipedia article titled "Eiffel Tower - Wikipedia" shows as
+// "Eiffel Tower"): the words after the last " - ", " | ", " – ",
 // " — " or " · " go when they name the site as its address does (wikipedia
 // for en.wikipedia.org), and are given back as the site's name.
 func urlMetadataTitleWithoutSite(title, pageURL string) (string, string) {

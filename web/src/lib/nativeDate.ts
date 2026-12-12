@@ -17,8 +17,8 @@ export function readClock(value: string) {
   try { return parseTime(value); } catch { return null; }
 }
 export function civilDateFromParts(year: number, month: number, day: number): CalendarDate | null {
-  // A day of a four-digit year, 0 to 9999, as Notion shows one (seen 2026-11-15: a formula's parseDate("0050-01-01")
-  // shows "50년 1월 1일", a day past 9999 nothing); overflow is refused rather than taken as another date.
+  // A day of a four-digit year, 0 to 9999 (a formula's parseDate("0050-01-01") shows "50년 1월 1일", a day past 9999
+  // nothing); overflow is refused rather than taken as another date.
   if (![year, month, day].every(Number.isInteger) || year < 0 || year > 9999) return null;
   return readCivilDate(`${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`);
 }

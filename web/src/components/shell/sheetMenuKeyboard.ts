@@ -3,22 +3,16 @@ import { keyboardShortening } from "@/lib/softKeyboard";
 /**
  * Where a short list at the screen's bottom (PhoneSheetMenu) stands while a
  * field in it is typed in, under a soft keyboard that shortens the window
- * (Android Chrome: iosViewport.ts's resizes-content). Notion's browser keeps
- * its window whole and moves what shows instead (seen 2026-12-08 on a Galaxy
- * A90 at 411, in two tabs at different times: a schedule's "매" field, the
- * end's "실행 횟수" and a condition search): the list keeps the place and
+ * (Android Chrome: iosViewport.ts's resizes-content): the list keeps the place and
  * height it had without the keyboard, its foot behind the keyboard, and what
  * shows moves up only as far as the browser brings the field into sight —
  * not at all where the field already shows over the keyboard, else until the
- * field's middle stands at the middle of what shows (Notion's 198 under the
- * top of the 388 there), and no further than the keyboard is tall (Notion's
- * goes on 56 more over a blank band where Chrome's bottom bar stood, which a
- * window the keyboard shortens has not); a field the rows then leave out of
+ * field's middle stands at the middle of what shows, and no further than the
+ * keyboard is tall; a field the rows then leave out of
  * sight as they change (a search that finds nothing) comes up with the rest
  * of its list, the list's foot just over the keyboard — its "결과 없음" row
- * under the field. So here every list keeps
- * its height and place without the keyboard, less that one move, as Notion's
- * whole window moves; a list in a wider touch screen's window
+ * under the field. So every list keeps
+ * its height and place without the keyboard, less that one move; a list in a wider touch screen's window
  * (sheetWindow.ts) stays as it is, and so does one under a keyboard raised
  * for a field elsewhere. iPhone Safari keeps its window under the keyboard
  * (none shortens it) and brings the field into sight itself.
@@ -79,8 +73,8 @@ function place() {
     const typedOn = moved?.under === shortening && moved.field === field;
     if (box.top < 0 || box.bottom > shows) {
       // Left under the keyboard as its rows change, the field comes up with the rest of its list, the list's foot just
-      // over the keyboard while the field stays in sight: Notion's search finding nothing shows its "결과 없음" row there,
-      // under the field (seen 2026-12-08 on the A90 at 411, in two tabs).
+      // over the keyboard while the field stays in sight: a search finding nothing shows its "결과 없음" row there,
+      // under the field.
       const foot = [...open.keys()].find((menu) => menu.contains(field))?.getBoundingClientRect().bottom ?? box.bottom;
       const by = !typedOn ? box.top + box.height / 2 - shows / 2 : box.top < 0 ? box.top : Math.min(foot - shows, box.top);
       up = Math.min(shortening, Math.max(0, up + by));
@@ -92,7 +86,7 @@ function place() {
 
 const listening = { capture: true, passive: true };
 
-/** Keeps `menu` where Notion's stands over a soft keyboard while it is open; returns what stops it. */
+/** Keeps `menu` where it stood over a soft keyboard while it is open; returns what stops it. */
 export function holdSheetMenuOverKeyboard(menu: HTMLElement | null | undefined): () => void {
   if (!menu || typeof window === "undefined") return () => {};
   if (open.size === 0) {

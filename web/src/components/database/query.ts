@@ -1,12 +1,13 @@
 import { rowsInViewOrder } from "./viewRowOrder";
 import { withRowTimestampFilterProperties } from "./rowTimestampFilters";
-import { relativeSprintIds } from "./databaseSprintContext";
+import { relativeSprintIds, relativeSprintsComing } from "./databaseSprintContext";
 import type { DbProperty, DbView, FilterGroup, Page } from "@/lib/types";
 import { resolvedViewerTimeZone } from "@/lib/timeZone";
 import { weekStartDay } from "@/lib/displayPreferences";
 import { foldViewSearchText } from "@/lib/viewSearchText";
 import { effectiveFilterGroup as coreEffectiveFilterGroup, matchesFilterGroup as coreMatchesFilterGroup } from "@/shared/database/queryFilterGroups";
-import { compareKeys as coreCompareKeys, sortKey as coreSortKey, sortKeyRank } from "@/shared/database/querySortPolicy";
+import { compareKeys as coreCompareKeys, sortKey as coreSortKey, sortKeyRank, sortsAsText, textSortCollator } from "@/shared/database/querySortPolicy";
+import { languageIntlLocale } from "@/lib/i18n";
 import type {
   QueryAdapters,
   QueryFilterGroup,
@@ -14,6 +15,7 @@ import type {
   QueryProperty,
 } from "@/shared/database/queryTypes";
 import { admitQueryRequest, boundedQueryConfig, type QueryBounds } from "./queryBudget";
+import { viewShowsProperty } from "./propertyVisibilityModel";
 import {
   asText,
   cellValue,
@@ -67,29 +69,27 @@ function displayText(v: unknown, prop: DbProperty, ctx: QueryContext, row?: Page
   return asText(v, prop, ctx.bounds.personValue);
 }
 
-// A date is searched by the words its cell shows, as Notion's (seen
-// 2026-11-15 at 1440 and on a phone: "5" finds 2026년 11월 13일 → 2026년 11월
-// 15일, "13일" finds it too); its ISO start alone ("2026-11-13") found neither.
+// A date is searched by the words its cell shows; its ISO start alone
+// ("2026-11-13") found neither.
 function searchableText(row: Page, prop: DbProperty, ctx: QueryContext): string {
   const value = cellValue(row, prop);
   return prop.type === "date" ? formatDateForProperty(value, prop) : displayText(value, prop, ctx, row);
 }
 
 /** The text a row's property shows, as the database's own search reads it. */
-/** A sort's direction; a view written through Notion's words may read "descending". */
+/** A sort's direction; a view written through the API's words may read "descending". */
 export function sortIsDescending(direction: string) {
   return direction === "desc" || direction === "descending";
 }
 
-// Notion sorts a rollup only by a number it counts or works out: not by its
-// values shown as they are nor by a date (seen 2026-11-05: "원래대로 표시"
-// and "최근 날짜" rollups are missing from "정렬 기준"; 2026-11-12 on a phone,
-// from "새 정렬" and "정렬 추가" alike).
+// A rollup sorts only by a number it counts or works out: not by its
+// values shown as they are nor by a date.
 const UNSORTED_ROLLUPS = new Set(["show_original", "show_unique", "earliest_date", "latest_date", "date_range"]);
 
 /** Whether a view can sort by the property: every list a sort is picked from, a first sort's, "정렬 추가"'s and a sort's own property, on any screen. */
 export function sortableProperty(property: { type: string; config?: unknown }) {
-  if (property.type === "place" || property.type === "button") return false;
+  // A place sorts by its name and address as the server reads them, the empty last either way.
+  if (property.type === "button") return false;
   if (property.type !== "rollup") return true;
   const fn = (property.config as { rollupFunction?: string } | undefined)?.rollupFunction ?? "show_original";
   return !UNSORTED_ROLLUPS.has(fn);
@@ -146,6 +146,7 @@ function webAdapters(ctx: QueryContext): QueryAdapters {
     rollupTargetIds: (row, prop) => rollupRelationTargetIds(row as Page, prop as DbProperty, ctx),
     rollupLeaves: (row, prop) => rollupLeaves(row as Page, prop as DbProperty, ctx) as unknown as ReturnType<NonNullable<QueryAdapters["rollupLeaves"]>>,
     relativeSprintIds: (prop, which) => relativeSprintIds(prop.config?.relationDatabaseId, which),
+    relativeSprintsComing: (prop) => relativeSprintsComing(prop.config?.relationDatabaseId),
     currentPageId: ctx.currentPageId,
     currentUserId: ctx.currentUserId,
     timeZone: viewerTimeZone,
@@ -234,14 +235,21 @@ export function viewRowQuery(
   const byId = new Map(props.map((property) => [property.id, property]));
   // Its filter may name a row's page timestamps too (rowTimestampFilters.ts).
   const coreById = withRowTimestampFilterProperties(byId) as unknown as Map<string, QueryProperty>;
-  // Its search compares cells accents aside, as Notion's (foldViewSearchText).
+  // Its search compares cells accents aside (foldViewSearchText).
   const search = foldViewSearchText((options.search ?? view.config?.search ?? "").trim());
   const filterGroup = coreEffectiveFilterGroup(view.config, coreById);
+  // Text orders as the screen's language does (textSortCollator), a date by its own key.
+  const collator = textSortCollator(languageIntlLocale());
   const sortDescriptors = (view.config?.sorts ?? []).flatMap((sort) => {
     const property = byId.get(sort.propertyId);
-    return property ? [{ sort, property: property as unknown as QueryProperty }] : [];
+    return property ? [{ sort, property: property as unknown as QueryProperty, collator: sortsAsText(property as unknown as QueryProperty) ? collator : undefined }] : [];
   });
-  const keeps = (row: Page) => (!search || props.some((property) => (
+  // It reads what the view shows, its title and the properties shown — a
+  // parent whose view hides its sub-items' column isn't found by their
+  // names.
+  const shows = viewShowsProperty({ type: view.type, config: (view.config ?? {}) as Record<string, unknown> });
+  const searched = search ? props.filter((property) => property.type === "title" || shows(property)) : [];
+  const keeps = (row: Page) => (!search || searched.some((property) => (
     foldViewSearchText(searchableText(row, property, ctx)).includes(search)
   ))) && (!filterGroup || coreMatchesFilterGroup(row as unknown as QueryPage, filterGroup, adapters, coreById));
   const entry = (row: Page, index: number): ViewRowEntry => ({
@@ -249,13 +257,13 @@ export function viewRowQuery(
     index,
     keys: sortDescriptors.map(({ property }) => coreSortKey(row as unknown as QueryPage, property, adapters)),
   });
-  // Sorted rows that tie keep the view's own order (viewRowOrder.ts), as
-  // Notion's (seen 2026-11-04); without sorts it is the order they show.
+  // Sorted rows that tie keep the view's own order (viewRowOrder.ts);
+  // without sorts it is the order they show.
   const compare = (left: ViewRowEntry, right: ViewRowEntry) => {
     for (let index = 0; index < sortDescriptors.length; index += 1) {
       const leftRank = sortKeyRank(left.keys[index]), rightRank = sortKeyRank(right.keys[index]);
       if (leftRank !== rightRank) return leftRank - rightRank;
-      const comparison = leftRank ? 0 : coreCompareKeys(left.keys[index], right.keys[index]);
+      const comparison = leftRank ? 0 : coreCompareKeys(left.keys[index], right.keys[index], sortDescriptors[index].collator);
       if (comparison === 0) continue;
       return sortIsDescending(sortDescriptors[index].sort.direction) ? -comparison : comparison;
     }

@@ -1,0 +1,6 @@
+/* A backlink from an archived page: its name in the third color, its
+   underline, arrow and page icon as on any backlink, so the list tells it
+   apart until the page is taken out of the archive. */
+.title.title {
+  color: var(--text-tertiary);
+}

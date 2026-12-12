@@ -47,7 +47,9 @@
     "remove": "Eltávolítás",
     "clearChosen": "Törlés",
     "noPages": "Nincs találat",
-    "unchoose": "{{name}} eltávolítása"
+    "unchoose": "{{name}} eltávolítása",
+    "sheet": "Szűrők",
+    "sortBy": "Rendezés"
   },
   "date": {
     "today": "Ma",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Megnyitás új lapon",
-    "copyLink": "Hivatkozás másolása",
     "commandSearch": "Parancskeresés",
     "commandSearchEdit": "Kattints a gyorsbillentyű szerkesztéséhez",
     "commandSearchTipHeader": "Keress bárhol",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Nincs találat",
-    "inTrash": "Előfordulhat, hogy néhány találat törölt oldalakon van.",
+    "inTrash": "Lehet, hogy a törölt oldalak között van, amit keresel.",
     "searchTrash": "Keresés a törölt oldalak között"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "Adatbázis",
     "databasePage": "Adatbázis"
   },
-  "copiedResultLink": "Az eredmény hivatkozása a vágólapra másolva",
-  "newTab": {
-    "placeholder": "Megnyitás új lapon…",
-    "newPage": "Új oldal",
-    "card": {
-      "badge": "Beállítások",
-      "breadcrumb": "Leafen / Új oldal létrehozása",
-      "title": "Új oldal létrehozása",
-      "description": "Új Leafen-oldal létrehozása"
-    }
-  }
+  "moreFiles_one": "és még {{count}} további",
+  "moreFiles_other": "és még {{count}} további"
 }

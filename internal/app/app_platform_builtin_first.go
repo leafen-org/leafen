@@ -42,6 +42,7 @@ var appBuiltinsAtFirst sync.Mutex
 // organization.
 func startAppPlatformWorkers(app core.App, background *appPlatformBackground) {
 	startAppWorkerExecutor(app, background)
+	followAppPeople(app)
 	startAppUsageSaving(app, background)
 	startAppLongRunner(app, background)
 	offer := func() {

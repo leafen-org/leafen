@@ -8,8 +8,8 @@ import (
 
 // Migration 919 keeps the shares of a database in a page apart from its
 // page's (database_share_access.go): a person, a group of theirs or their
-// email given a role on that database alone, as Notion's inline database is
-// shared on its own. They hold for the database while it is in the page it
+// email given a role on that database alone, an inline database shared on
+// its own. They hold for the database while it is in the page it
 // was shared in: a share names that page, and the page's deletion for good,
 // or the database moving to another page, ends it (the page's own shares end
 // with a move to another workspace the same way). A database taken out of the

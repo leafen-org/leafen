@@ -20,8 +20,8 @@ import { pageMarkSource } from "@/lib/pageMark";
  * The phone offered once a server first set up on an address only this
  * computer opens has an outside one (PhoneOfferLater): a phone scanning the
  * QR, or any device typing the code, or a backup sign-in set right there;
- * "Later" lets it go. The first run itself asks for no other device
- * (2026-10-29, as Notion's sign-up). Opened from this computer's own address
+ * "Later" lets it go. The first run itself asks for no other device.
+ * Opened from this computer's own address
  * it shows no QR (2026-10-26: it opened nothing), only the backup sign-in.
  *
  * It says what scanning does (the QR and the code in one sentence, with
@@ -49,7 +49,7 @@ export function SecondDeviceOffer({ session, onDone, onBackup }: {
   // The code is made as the offer opens, no press of the person's: one the
   // server couldn't be reached for comes by itself once it answers
   // (useDeviceCode), and its place says so, as Settings' "새 기기 로그인" does —
-  // not that a change's outcome isn't known and to try again (2026-12-03).
+  // not that a change's outcome isn't known and to try again.
   const unanswered = failed !== null && (isServerUnreachable(failed) || isUncertainWrite(failed));
   const picture = useQRCode(code?.url ?? "", 176);
   const host = qrHost(code?.url);
@@ -97,7 +97,7 @@ export function SecondDeviceOffer({ session, onDone, onBackup }: {
             <div className={css.join}>
               <div className={css.scan}>
                 <div className={css.qr}>{picture ? <img src={picture} alt={t("secondDeviceQRAlt")} width={176} height={176} /> : null}</div>
-                {host ? <p className={css.host} data-second-device-host>{host}</p> : null}
+                {host ? <p className={css.host} data-second-device-host data-address>{host}</p> : null}
               </div>
               <div className={css.steps}>
                 <p className={css.lead}>{t("secondDeviceScan")}</p>

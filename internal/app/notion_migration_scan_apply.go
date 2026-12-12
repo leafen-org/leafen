@@ -59,6 +59,11 @@ func applyNotionMigrationScanChange(
 				return err
 			}
 		}
+		for _, person := range change.kept {
+			if err := tx.addKeptPerson(person); err != nil {
+				return err
+			}
+		}
 		if err := tx.pushFront(change.queue...); err != nil {
 			return err
 		}

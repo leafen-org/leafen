@@ -1,6 +1,5 @@
 {
   "trash": "Sampah",
-  "empty": "Halaman yang Anda hapus akan muncul di sini. Tidak ada apa pun di Sampah.",
   "searchTrash": "Cari halaman di Sampah",
   "deletedPages": "Halaman yang dihapus",
   "noSearchMatches": "Tidak ada yang cocok",
@@ -62,5 +61,6 @@
     "meMark": "(Anda)",
     "removeChoice": "Hapus {{name}}"
   },
-  "deleteForeverNotAllowed": "Menghapus permanen halaman ini memerlukan izin yang tidak Anda miliki."
+  "deleteForeverNotAllowed": "Menghapus permanen halaman ini memerlukan izin yang tidak Anda miliki.",
+  "restoreNotAllowed": "Memulihkan halaman ini memerlukan akses edit. Minta seseorang yang dapat mengeditnya untuk memulihkannya."
 }

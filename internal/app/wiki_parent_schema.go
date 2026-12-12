@@ -1,7 +1,7 @@
 package app
 
-// A wiki is a database whose pages are its data source's pages, as in
-// Notion, and they keep the place they have as pages: a page of a wiki sits
+// A wiki is a database whose pages are its data source's pages, and they
+// keep the place they have as pages: a page of a wiki sits
 // under the page above it in the wiki, or under the wiki's own page, for its
 // ancestry, its place in that page's body and the sidebar. A data source
 // marked as a wiki's is what makes its pages sit so; other database pages sit

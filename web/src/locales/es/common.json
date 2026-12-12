@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Esta es una dirección temporal: cambia cada vez que Leafen se vuelve a iniciar (tras una actualización o al reiniciar este equipo o Docker) y cuando se apaga y se enciende el túnel; entonces, los agentes, teléfonos y enlaces que la usan dejan de funcionar. Para una dirección que se mantenga, usa tu propio dominio, tu propio túnel de Cloudflare o Tailscale en Configuración → Servidor → Acceso desde fuera.",
+  "quickAddressChanges": "Esta es una dirección temporal: cambia cada vez que Leafen se inicia de nuevo (tras una actualización o al reiniciar esta computadora o Docker) y cuando se apaga y se enciende el túnel, y entonces los agentes, teléfonos y enlaces que la usan dejan de funcionar. Para tener una dirección que se mantenga, usa tu propio dominio, tu propio túnel de Cloudflare o Tailscale en Administración del servidor → Acceso desde fuera.",
   "serverBusy": "El servidor estaba demasiado ocupado para hacer esto. Inténtalo de nuevo en unos segundos.",
   "retry": "Reintentar",
   "actions": {
@@ -126,20 +126,22 @@
     "unavailable": {
       "notInstalled": "Esta app no está instalada en este servidor. Pide a un administrador que la instale.",
       "notInstalledRequest": "Esta app no está instalada en este servidor. Puedes solicitarla en la lista de apps.",
-      "notInstalledManager": "Esta app no está instalada en este servidor. Puedes encontrarla e instalarla en Servidor → Apps.",
+      "notInstalledManager": "Esta app no está instalada en este servidor. Puedes encontrarla e instalarla en Administración del servidor → Catálogo de apps.",
       "stopped": "Un administrador detuvo esta app.",
-      "stoppedManager": "Esta app está detenida. Puedes volver a activarla en Servidor → Apps.",
+      "stoppedManager": "Esta app está detenida. Puedes volver a activarla en Administración del servidor → Catálogo de apps.",
       "trashed": "Un administrador eliminó esta app.",
-      "trashedManager": "Esta app está en la Papelera (se eliminará definitivamente el {{date}}). Puedes restaurarla en Servidor → Apps.",
+      "trashedManager": "Esta app está en la papelera (se eliminará de forma permanente el {{date}}). Puedes restaurarla en Administración del servidor → Catálogo de apps.",
       "revoked": "Un catálogo de apps revocó esta versión, así que la app se detuvo. Pide a un administrador que la actualice a otra versión.",
-      "revokedManager": "Un catálogo de apps revocó esta versión, así que la app se detuvo. Actualízala a otra versión en Servidor → Apps para volver a usarla.",
+      "revokedManager": "Un catálogo de apps retiró esta versión, así que la app se detuvo. Actualízala a otra versión en Administración del servidor → Catálogo de apps para volver a usarla.",
       "notGranted": "No formas parte de las personas que pueden usar esta app. Consulta con un administrador.",
       "notGrantedAdd": "Aún no has agregado esta app. Puedes agregarla por tu cuenta en la lista de apps.",
-      "notGrantedManager": "Aún no formas parte de las personas que pueden usar esta app. Elige quién puede usarla en Servidor → Apps.",
+      "notGrantedManager": "Todavía no estás entre las personas que pueden usar esta app. El propietario o los administradores de una organización la activan en Configuración → Organización → Apps; para los espacios de trabajo fuera de una organización, está en Administración del servidor → Catálogo de apps.",
       "otherOrganization": "Esta app se usa en otra de tus organizaciones, no en la de este espacio de trabajo.",
       "guest": "Eres un invitado aquí, así que no puedes usar las apps: son para los miembros del espacio de trabajo. Un administrador puede agregarte primero a un espacio de trabajo como miembro.",
-      "openServerApps": "Abrir Servidor → Apps",
-      "browseApps": "Explorar apps"
+      "openServerApps": "Abrir el catálogo de apps",
+      "browseApps": "Explorar apps",
+      "notGrantedOrganization": "No estás entre las personas que pueden usar esta app en esta organización. Puedes activarla en Configuración → Organización → Apps.",
+      "openOrganizationApps": "Abrir las apps de la organización"
     },
     "unreachableTitle": "No se pudo abrir la app",
     "unreachable": "No se pudo conectar con Leafen. Inténtalo de nuevo.",
@@ -251,7 +253,7 @@
       "admins": "En este servidor, los administradores del servidor instalan las apps.",
       "request": "Pide una app y un administrador la revisa y la instala.",
       "allowlist": "Puedes agregar las apps que permitan los administradores de tu servidor.",
-      "manager": "Cuando instalas una app, las personas que elijas pueden usarla de inmediato. Cambia quién puede usarla en Configuración → Servidor → Apps."
+      "manager": "Cuando instalas una app, todos los miembros de la organización pueden usarla de inmediato; el propietario o los administradores de cada organización la desactivan en Configuración → Organización → Apps."
     },
     "open": "Abrir",
     "opensFromFiles": "Se abre desde archivos",
@@ -269,6 +271,7 @@
     "requestFailed": "No se pudo enviar la solicitud.",
     "addFailed": "No se pudo agregar la app",
     "inTrash": "Esta app está en la Papelera. Pídele a un administrador que la restaure.",
+    "inTrashShort": "En la Papelera",
     "credentials": {
       "title": "Lo que diste a las apps",
       "note": "Las apps nunca ven estos datos; Leafen los completa cuando una app se conecta por ti. Elimina uno para que la app deje de usarlo.",
@@ -426,5 +429,33 @@
     "more_one": "{{first}} y {{count}} más",
     "more_many": "{{first}} y {{count}} más",
     "more_other": "{{first}} y {{count}} más"
+  },
+  "guide": {
+    "databases": "Descubre más sobre las bases de datos",
+    "reminders": "Descubre más sobre los recordatorios",
+    "automations": "Descubre más sobre las automatizaciones",
+    "teamspaces": "Descubre más sobre los espacios de equipo",
+    "teamspaceSecurity": "Descubre más sobre la seguridad de los espacios de equipo",
+    "help": "Ayuda",
+    "learnMore": "Descubre más",
+    "grouping": "Más información sobre cómo agrupar",
+    "properties": "Más información sobre las propiedades",
+    "dataSources": "Descubre más sobre las fuentes de datos",
+    "relations": "Más información sobre las relaciones",
+    "rollups": "Más información sobre los rollups",
+    "formulas": "Más información sobre las fórmulas",
+    "charts": "Descubre más sobre los gráficos",
+    "forms": "Descubre más sobre los formularios",
+    "importing": "Descubre más sobre las importaciones",
+    "sites": "Descubre más sobre los sitios de Leafen",
+    "tasks": "Descubre más sobre las bases de datos de tareas",
+    "sprints": "Descubre más sobre los sprints",
+    "webhooks": "Descubre más sobre las acciones de webhook",
+    "roles": "Descubre más sobre cada rol",
+    "deleteWorkspace": "Descubre cómo eliminar un espacio de trabajo",
+    "notifications": "Descubre más sobre las notificaciones",
+    "managedUsers": "Descubre más sobre los usuarios administrados",
+    "singleSignOn": "Descubre más sobre el SSO de SAML",
+    "connections": "Descubre más sobre las conexiones con tokens de API."
   }
 }

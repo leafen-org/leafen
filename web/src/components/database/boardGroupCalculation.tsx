@@ -15,12 +15,11 @@ import sheet from "./databaseSheet";
 import styles from "./boardGroupCalculation.module.css";
 
 /*
- * A board's group heads' calculation, one for the view as Notion's board has
- * (seen 2026-12-07 in Chrome): a head's count pressed opens "수", "비율(%)",
- * "추가 옵션" and "날짜", each calculation in them but "모두 세기" opening
- * the properties it counts, and the one picked shows in every head in the
- * count's place ("US$350.00", an empty group's "US$0.00"), in the count's
- * color; "집계 숨기기" hides it and "집계 표시" shows the count again
+ * A board's group heads' calculation, one for the view: a head's count
+ * pressed opens "수", "비율(%)", "추가 옵션" and "날짜", each calculation in them but
+ * "모두 세기" opening the properties it counts, and the one picked shows in
+ * every head in the count's place ("US$350.00", an empty group's "US$0.00"),
+ * in the count's color; "집계 숨기기" hides it and "집계 표시" shows the count again
  * (boardConfigWithGroupCounts). Its calculations and values are the table
  * foot's (tableCalculationModel.ts).
  */
@@ -72,7 +71,7 @@ export function useBoardGroupCounts({ config, properties, columns, workspaceId, 
       propertiesByDatabaseId: counting.propertiesByDatabaseId, pagesById: counting.pagesById as Record<string, Page>, limitLargeCounts: !counting.whole };
     const calculation = counting.chosen.slice(0, at) as TableCalculation, percent = calculation.startsWith("percent_");
     for (const column of counting.columns) {
-      // A percent of no cards is none: an empty group shows nothing there, as Notion's (seen twice 2026-12-07; its sum "US$0.00").
+      // A percent of no cards is none: an empty group shows nothing there.
       if (percent && column.rows.length === 0) { byKey.set(column.key, ""); continue; }
       const pages = column.rows.map((row) => tableRowPage(row, counting.properties, workspaceId));
       byKey.set(column.key, tableCalculationResult(calculation, property, pages, environment)?.value ?? "");
@@ -82,8 +81,7 @@ export function useBoardGroupCounts({ config, properties, columns, workspaceId, 
   const [open, setOpen] = useState<{ key: string; element: HTMLElement } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null), opener = useRef<HTMLElement | null>(null);
   opener.current = open?.element ?? null;
-  // Right under the count, touching it, from its start, as Notion's (seen 2026-12-07 in two tabs: its top the
-  // count's bottom, as the table foot's menu under its button); Escape or a press beside it closes it.
+  // Right under the count, touching it, from its start; Escape or a press beside it closes it.
   const place = usePopoverPlacement(menuRef, open ? (size, viewport) => placeAround(popoverRectOf(open.element)
     ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { align: "start", gap: 0 }) : null, [open], undefined,
   { kind: "menu", onEscape: () => setOpen(null), onOutsidePress: () => setOpen(null), returnFocusRef: opener, inside: () => [opener.current] });

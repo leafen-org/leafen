@@ -11,7 +11,7 @@ import (
 )
 
 // Whom page analytics shows as having viewed a page: each person chooses,
-// as Notion's "내 조회 기록 표시"
+// by "내 조회 기록 표시"
 // (person, the default); everyone is shown, and no one hides (shown); or no
 // one is named, the views only counted (hidden). The organization's audit
 // managers choose it; the read log keeps every read whichever it is

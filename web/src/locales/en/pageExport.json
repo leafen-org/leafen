@@ -23,6 +23,7 @@
   "cancel": "Cancel",
   "export": "Export",
   "exporting": "Exporting…",
+  "toldWhenEnded": "We’ll also send the download link to your inbox.",
   "exported": "Export downloaded",
   "printing": "Print dialog opened",
   "failed": "Couldn’t export this page. Try again.",
@@ -32,6 +33,7 @@
     "busy": "The server was busy with other work, so the page wasn’t exported. Try again in a moment.",
     "permission": "You don’t have access to export this page or a page inside it.",
     "save": "The file was made, but this browser couldn’t save it. Check its free space and try again.",
+    "saveApp": "The file was made, but it couldn’t be saved on this device. Check its free space and try again.",
     "reference": "Error reference: {{reference}}"
   },
   "linkOutside": "A linked database or relation on this page points to a database outside it, so this page can’t be exported as a Leafen archive on its own. Use Export workspace archive to take it with its source.",

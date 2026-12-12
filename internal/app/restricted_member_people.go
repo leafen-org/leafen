@@ -5,17 +5,16 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A restricted member works with the people they share a place with, as
-// Notion's help ("Who's who in a workspace", read 2026-10-12) has them
-// share and @mention only the members of the same teamspaces and pages:
+// A restricted member works with the people they share a place with,
+// sharing and @mentioning only the members of the same teamspaces and pages:
 // the people of their teamspaces (themselves or through a group), whoever
 // may open a page shared with them — by its own shares and those above it,
 // by account or group, its teamspace's people, a share with
 // the whole workspace — as a guest's pages reach (pagePeopleReachSQL), and
 // the workspace's owner. Only the people on the same pages' own shares were
 // counted before: those who opened a page shared with them through its
-// teamspace, a page above it or a group were found by no "@" (seen
-// 2026-12-02: "geen resultaten" for two who had the page open).
+// teamspace, a page above it or a group were found by no "@"
+// ("geen resultaten" for two who had the page open).
 
 // restrictedVisiblePeopleSQL selects, as user_id, the people a restricted
 // member ({:readerId}) sees in the workspace ({:workspaceId}).
@@ -57,9 +56,9 @@ func restrictedReaderSees(app core.App, readerID, workspaceID, userID string) (b
 // workspace's people outside the share window — the "@" menu and person
 // pickers, the people directory, a person's card and the members list. A
 // guest or a restricted member (narrow) is shown only their own: they see
-// the names of the people they share a place with, as Notion offers a guest
-// the person who shared a page with them by name in "@" (seen 2026-11-15,
-// no address on the row), but no one else's address — the share window's
+// the names of the people they share a place with (the person who shared a
+// page with them by name in "@", no address on the row), but no one else's
+// address — the share window's
 // narrowing carried to every list of people.
 func peopleEmailShown(narrow bool, readerID, personID, email string) string {
 	if narrow && personID != readerID {

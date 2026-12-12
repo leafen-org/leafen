@@ -24,7 +24,8 @@ import (
 // published site's address gets the page's title and, as its image, the
 // page's cover — an uploaded image, an image address, or a gallery gradient
 // drawn here — so the card looks like the page without the server running a
-// browser. A site's own preview image still comes first.
+// browser, and the server's card for a page without one. A site's own
+// preview image still comes first.
 
 const (
 	publicCoverPreviewWidth  = 1200
@@ -35,7 +36,7 @@ var publicCoverGradientPattern = regexp.MustCompile(
 	`^linear-gradient\(\s*(-?\d+(?:\.\d+)?)deg\s*,\s*(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})\s*,\s*(#[0-9a-fA-F]{3}|#[0-9a-fA-F]{6})\s*\)$`)
 
 func registerPublicLinkPreviewRoutes(event *core.ServeEvent) {
-	event.Router.GET("/share/{token}", servePublicShareDocument)
+	registerAppDocumentRoute(event, "/share/{token}", servePublicShareDocument)
 	event.Router.GET(apiRoot+"/public-content/{source}/{key}/cover", servePublicCoverPreview)
 	registerLinkPreviewRoutes(event)
 }
@@ -57,10 +58,9 @@ func authorizePublicPreview(app core.App, source, key string, pageIDs []string, 
 }
 
 // publicHeadPageID is the page a public address heads its document with:
-// the page under the link or site it names (its "?page="), as Notion's
-// published sub-pages and database pages head themselves (seen 2026-11-12:
-// "첫 행 | Notion" with the row's own cover), else — none named, or one the
-// link doesn't show — its first page.
+// the page under the link or site it names (its "?page="), published
+// sub-pages and database pages heading themselves with their own title and
+// cover, else — none named, or one the link doesn't show — its first page.
 func publicHeadPageID(app core.App, source, key string, authorization publicVisibilityAuthorization, requested string, now time.Time) string {
 	requested = strings.TrimSpace(requested)
 	if requested == "" || requested == authorization.RootPageID {
@@ -170,7 +170,7 @@ func servePublicShareDocument(event *core.RequestEvent) error {
 				pageURL, coverPage = pageURL+"?page="+url.QueryEscape(pageID), pageID
 			}
 			document = publicPreviewDocumentHTML(document, title, publicHeadDescription(event.App, authorization, pageID),
-				publicHeadSiteName(origin), pageURL, publicCoverPreviewURL(cover, origin, publicContentSourceShare, token, coverPage),
+				origin, pageURL, publicCoverPreviewURL(cover, origin, publicContentSourceShare, token, coverPage),
 				publicHeadOpeningShape(event.App, authorization, pageID)...)
 		}
 	}
@@ -180,15 +180,11 @@ func servePublicShareDocument(event *core.RequestEvent) error {
 }
 
 // publicHeadTitleOrProduct is the title a public page's document head gives
-// a link preview or search engine before any script runs, in Notion's form:
-// the page's own with the product's name after it, "〈title〉 | Leafen", as
-// Notion's published and shared pages head themselves "〈title〉 | Notion"
-// (seen 2026-11-12, a page and a database's row, any language); for an
-// untitled one the product's line, publicHeadUntitledTitle, in every
-// language — as Notion's untitled page heads itself "Notion | …" whatever
-// the visitor's language (seen 2026-11-11, again 2026-11-12). Its window
-// says the title alone, or "새 페이지", once its script runs, as Notion's
-// does (PageView).
+// a link preview or search engine before any script runs: the page's own
+// with the product's name after it, "〈title〉 | Leafen", in any language;
+// for an untitled one the product's line, publicHeadUntitledTitle, in every
+// language, whatever the visitor's. Its window says the title alone, or
+// "새 페이지", once its script runs (PageView).
 func publicHeadTitleOrProduct(title string) string {
 	if title == "" {
 		return publicHeadUntitledTitle
@@ -202,12 +198,10 @@ func publicHeadTitleOrProduct(title string) string {
 // preview (publicHeadDefaultDescription), are Leafen's own words, kept in
 // contracts/public-mutation-wire.json's strings so the server's head and the
 // web's search-indexing panel say the same (publicMutationStrings), in every
-// language — as Notion heads an untitled page and a page without words with
-// lines of its own in every language (seen 2026-11-12).
+// language.
 
-// publicHeadSiteName names where a public page lives, as Notion's
-// "〈site〉 on Notion" names its site's address (seen 2026-11-12:
-// "beaded-joke-35b on Notion"): the server a Leafen page's address is on.
+// publicHeadSiteName names where a public page lives: the server a Leafen
+// page's address is on.
 func publicHeadSiteName(origin string) string {
 	host := origin
 	if parsed, err := url.Parse(origin); err == nil && parsed.Host != "" {
@@ -216,8 +210,8 @@ func publicHeadSiteName(origin string) string {
 	return host + " on Leafen"
 }
 
-// publicPageDescription is the words a public page's head describes it with,
-// as Notion's (seen 2026-11-12): the text of its first block that has any —
+// publicPageDescription is the words a public page's head describes it
+// with: the text of its first block that has any —
 // a heading or a list item as well as a paragraph, the blocks before it
 // without words passed over, all of it — and Leafen's sentence for a page
 // with none, a database's page among them. A page or database the block
@@ -240,12 +234,18 @@ func publicPageDescription(app core.App, workspaceID, pageID string) string {
 }
 
 // publicPreviewDocumentHTML puts a public page's title, description, the
-// site it is on and its preview image in the head of the web app's
-// document, as Notion's published pages head themselves (an "article").
-func publicPreviewDocumentHTML(document, title, description, siteName, pageURL, imageURL string, extra ...string) string {
+// site it is on (the server at origin) and its preview image in the head of
+// the web app's document as an "article". A page with no picture of its
+// own shows the server's card ("summary_large_image"), at every
+// public address alike — the page's, its site's and its share link's: with
+// none, a messenger made one of the touch icon, stretched and blurred.
+func publicPreviewDocumentHTML(document, title, description, origin, pageURL, imageURL string, extra ...string) string {
+	if imageURL == "" {
+		imageURL = linkPreviewCardURL(origin)
+	}
 	head := []string{
 		`<meta property="og:type" content="article" />`,
-		`<meta property="og:site_name" content="` + html.EscapeString(siteName) + `" />`,
+		`<meta property="og:site_name" content="` + html.EscapeString(publicHeadSiteName(origin)) + `" />`,
 		`<meta property="og:title" content="` + html.EscapeString(title) + `" />`,
 		`<meta property="og:url" content="` + html.EscapeString(pageURL) + `" />`,
 	}
@@ -255,14 +255,10 @@ func publicPreviewDocumentHTML(document, title, description, siteName, pageURL, 
 			`<meta property="og:description" content="`+html.EscapeString(description)+`" />`,
 		)
 	}
-	if imageURL != "" {
-		head = append(head,
-			`<meta property="og:image" content="`+html.EscapeString(imageURL)+`" />`,
-			`<meta name="twitter:card" content="summary_large_image" />`,
-		)
-	} else {
-		head = append(head, `<meta name="twitter:card" content="summary" />`)
-	}
+	head = append(head,
+		`<meta property="og:image" content="`+html.EscapeString(imageURL)+`" />`,
+		`<meta name="twitter:card" content="summary_large_image" />`,
+	)
 	head = append(head, extra...)
 	document = strings.Replace(document, "<title>Leafen</title>", "<title>"+html.EscapeString(title)+"</title>", 1)
 	return strings.Replace(document, "</head>", "    "+strings.Join(head, "\n    ")+"\n  </head>", 1)

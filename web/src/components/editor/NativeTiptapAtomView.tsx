@@ -57,15 +57,14 @@ export function NativeTiptapAtomView(props: NodeViewProps) {
   const shown = preview === null ? named : { ...span, text: preview, equation: preview, emptyPiece: preview ? undefined : "equation" as const };
   // The comment and suggested-edit marks on it are the editor's annotation
   // around this view, which draws them once over the whole mention, its icon
-  // too, as Notion's (seen 2026-12-02); drawn again inside, they lay a second
-  // tint on its words alone.
+  // too; drawn again inside, they lay a second tint on its words alone.
   const drawn = withoutThreadMarks([shown]);
   const closeDate = useCallback(() => { lease.current = null; setDate(null); }, []);
   const wrapper = useRef<HTMLSpanElement>(null);
   // Escape gives the date the focus back, ringed, and Enter there opens its
-  // window again; a letter or ⌫ then does nothing, as Notion's (seen
-  // 2026-11-14; measured 2026-11-15 in Chrome with no script in the page: a
-  // letter typed after Escape went nowhere).
+  // window again; a letter or ⌫ then does nothing — until a day, a switch or
+  // a row of the window is pressed, after which Escape just closes it
+  // (DateMentionEditor).
   const escapeDate = useCallback(() => {
     closeDate();
     const chip = wrapper.current?.querySelector<HTMLElement>('[data-mention="date"]');
@@ -73,9 +72,7 @@ export function NativeTiptapAtomView(props: NodeViewProps) {
   }, [closeDate]);
   // A press beside the window (the page's text, its title) only closes it and
   // gives the date the focus back once the closing is painted, ringless until a
-  // key comes, a letter going nowhere, as Notion's (seen 2026-11-26 in Chrome at
-  // 1440 in two tabs at different times, judged after the press by the screen and
-  // one letter typed: the date took the ring at the letter).
+  // key comes, a letter going nowhere (the date takes the ring at the letter).
   const pressedAwayFromDate = useCallback(() => {
     closeDate();
     const chip = wrapper.current?.querySelector<HTMLElement>('[data-mention="date"]');
@@ -110,9 +107,9 @@ export function NativeTiptapAtomView(props: NodeViewProps) {
     const tr = props.editor.state.tr.delete(target.position, target.position + 1);
     tr.setSelection(TextSelection.create(tr.doc, target.position));
     props.editor.view.dispatch(tr); closeDate();
-    // Writing goes on where the date stood; just closing it leaves no focus. Notion's,
-    // measured 2026-11-15 in Chrome with no script in the page: after "삭제" the next
-    // letter typed went where the date was; after Escape it went nowhere.
+    // Writing goes on where the date stood; just closing it leaves no focus:
+    // after "삭제" the next letter typed goes where the date was; after Escape
+    // it goes nowhere.
     if (!props.editor.isDestroyed) props.editor.view.focus();
   }
   function equationDone(tex: string) {
@@ -144,7 +141,9 @@ export function NativeTiptapAtomView(props: NodeViewProps) {
       const target = dateMentionTarget(chip, chip.parentElement ?? chip);
       if (target && begin()) setDate(target);
     }}>
+    {/* The equation its window edits shows so meanwhile (EditorInlineMarks). */}
     <HtmlSpanWithCustomEmoji html={spansToHtml(drawn, EDITOR_MARKDOWN_BOUNDS.richtext, links ?? undefined)}
+      data-equation-editing={equation && !adapter.readOnly ? "true" : undefined}
       onClick={event => {
         if ((span.equation !== undefined || span.emptyPiece === "equation") && !adapter.readOnly) {
           event.preventDefault(); if (begin()) setEquation(popoverAnchorOf(event.currentTarget)); return;

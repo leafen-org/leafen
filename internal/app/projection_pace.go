@@ -17,8 +17,8 @@ import (
 // A page's search entry also waits a few seconds after it was made, however
 // quickly that went: a page being typed changes every second, and a page of
 // 750 KB made again at each change was most of a busy server's work
-// (2026-10-20). Its last words are found a few seconds later, as in Notion's
-// search; reminders and mentions don't wait, as people expect them as they
+// (2026-10-20). Its last words are found a few seconds later; reminders and
+// mentions don't wait, as people expect them as they
 // type.
 
 const (

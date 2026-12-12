@@ -164,6 +164,8 @@ func mcpToolReasons(app core.App) mcp.Middleware {
 				text.Text = mcpHeldPageFailure(done.GetError(), text.Text)
 				text.Text = mcpRefusedFailure(done.GetError(), text.Text)
 			}
+			// A refusal met at a workspace its client isn't approved in says so (mcp_client_unapproved.go).
+			text.Text = mcpClientUnapprovedReason(ctx, text.Text)
 			code := strings.TrimSpace(text.Text)
 			reason, bare := mcpBareReasons[code]
 			if !bare {

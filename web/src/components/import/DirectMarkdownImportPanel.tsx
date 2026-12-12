@@ -38,12 +38,14 @@ type DirectMarkdownImportPanelProps = {
   onImported?: () => void;
   /** Leaves the import screen for what was made. */
   onNavigate?: (path: string) => void;
-  /** A CSV chosen alone opens the CSV window, as Notion's import does (seen 2026-10-01). */
+  /** A CSV chosen alone opens the CSV window. */
   onCSVFile?: (file: File) => void;
   /** A Leafen archive goes to the Leafen archive import, wherever it was dropped. */
   onLeafenArchive?: (file: File) => void;
-  /** The settings' "둘러보기": files are dropped or chosen by kind, beside these other places to import from; its CSV card opens the CSV window. The migrations running show over it. */
-  browse: { sources: ReactNode; tools?: ReactNode; going?: ReactNode; onCSV(): void };
+  /** The settings' "둘러보기": files are dropped or chosen by kind, beside these other places to import from; its CSV card opens the CSV window. */
+  browse: { sources: ReactNode; tools?: ReactNode; onCSV(): void };
+  /** A batch of files began, its job's ID: it goes on under "N개 진행 중" too. */
+  onStarted?: (jobId: string) => void;
   session: Session;
   workspaceId: string;
 };
@@ -66,12 +68,13 @@ export function DirectMarkdownImportPanel({
   onCSVFile,
   onLeafenArchive,
   browse,
+  onStarted,
   session,
   workspaceId,
 }: DirectMarkdownImportPanelProps) {
   const { t } = useTranslation(["importDialog", "common"]);
   const [batchFiles, setBatchFiles] = useState<File[] | null>(null);
-  // Files from a kind's window go where it says and start at once, as Notion's "계속하기".
+  // Files from a kind's window go where it says and start at once.
   const [batchPlace, setBatchPlace] = useState<CsvImportPlace | null>(null);
   // The batch ended and its window closed: it leaves "둘러보기" (ImportBatchProgress).
   const [batchEnded, setBatchEnded] = useState(false);
@@ -95,7 +98,7 @@ export function DirectMarkdownImportPanel({
     api.workspaceImportJob(session, workspaceId, remembered.jobId, { signal: read.signal })
       .then((next) => {
         if (!read.isCurrent()) return;
-        // One that ended while away is in "완료됨" alone, as Notion's; one
+        // One that ended while away is in "완료됨" alone; one
         // shown ending isn't shown again (2026-11-04: a finished import came
         // back as if it were the batch a reload had stopped).
         if (terminal(next.status)) clearRememberedDirectWorkspaceImport(session.user.id, workspaceId);
@@ -198,6 +201,7 @@ export function DirectMarkdownImportPanel({
       onImported={onImported}
       onNavigate={onNavigate}
       onEnded={() => setBatchEnded(true)}
+      onStarted={onStarted}
       session={session}
       workspaceId={workspaceId}
     />
@@ -208,8 +212,7 @@ export function DirectMarkdownImportPanel({
 
   return (
     <section className={styles.panel} data-import-file-panel="browse">
-      {batchFiles ? null : <ImportBatchCards session={session} workspaceId={workspaceId} onImported={onImported} onNavigate={onNavigate} />}
-      {browse.going}
+      {batchFiles ? null : <ImportBatchCards session={session} workspaceId={workspaceId} />}
       <ImportBrowse disabled={busy} onFiles={chooseFiles} sources={browse.sources} tools={browse.tools} onCSV={browse.onCSV}
         afterDrop={batchEnded ? null : batch}
         session={session} workspaceId={workspaceId} initialPlace={destination ? { pageId: destination.pageId, title: destination.title } : null} initialFormat={destination?.format}

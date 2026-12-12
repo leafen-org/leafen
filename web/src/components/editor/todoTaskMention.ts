@@ -8,15 +8,15 @@ import { pageUnreachablePeople } from "./mentionInvite";
 import { todoAssignees, todoAssigneesChange, todoDueChange, todoDueOfMention } from "./todoTask";
 
 /**
- * A row picked with ↵ in a to-do's "@" menu, as Notion's (seen 2026-11-09):
+ * A row picked with ↵ in a to-do's "@" menu:
  * a date row writes its date in the line, a grey "@오늘" — a reminder's
  * without its alarm, which goes to the due date instead — and makes it the
  * to-do's due date; a person row writes "@〈이름〉" and assigns them, after
  * anyone already assigned. Text and task are one step of the page's history.
  * Someone the page doesn't open to is mentioned but not assigned: they
  * couldn't read what they would be given; nor is someone invited by an
- * address without an account yet, as Notion's to-do takes no such assignee
- * (seen 2026-11-12). Returns whether the mention was written.
+ * address without an account yet, a to-do taking no such assignee.
+ * Returns whether the mention was written.
  */
 export function writeTodoMention({ adapter, run, block, item, write }: {
   adapter: NativeEditorGraphAdapter;

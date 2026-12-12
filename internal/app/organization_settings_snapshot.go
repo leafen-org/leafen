@@ -240,14 +240,20 @@ func organizationSettingsError(event *core.RequestEvent, err error, stage string
 			revisionMovedMessage("The organization settings changed since they were read", revisionReadOrganization)
 	case strings.Contains(err.Error(), errorCodeOrganizationSettingsGroupConflict):
 		status, code, message = http.StatusConflict, errorCodeOrganizationSettingsGroupConflict, "A group with the same name already exists."
+	case strings.Contains(err.Error(), errorCodeOrganizationSettingsDomainConflict):
+		status, code, message = http.StatusConflict, errorCodeOrganizationSettingsDomainConflict,
+			"The organization already has this domain; it stays as it is."
+	case strings.Contains(err.Error(), errorCodeOrganizationSettingsDomainInvalid):
+		status, code, message = http.StatusBadRequest, errorCodeOrganizationSettingsDomainInvalid,
+			"The domain isn't a domain name, such as example.com."
 	case strings.Contains(err.Error(), errorCodeOrganizationSettingsVerificationFailed):
 		status, code, message = http.StatusConflict, errorCodeOrganizationSettingsVerificationFailed, "Domain verification record not found."
 	}
 	return apiErrorWithCause(event, status, code, message, "organization_settings", stage, code, err)
 }
 
-// organizationAuditTargetNameSQL names what an audit event touched, as
-// Notion's audit log does, for the log and its CSV alike: a person by name —
+// organizationAuditTargetNameSQL names what an audit event touched, for
+// the log and its CSV alike: a person by name —
 // by their account, or by their membership of the organization — a group,
 // the organization, a workspace, page, row or teamspace by its name or title
 // (the organization's own only), a database's data source, view or property
@@ -299,9 +305,9 @@ var organizationAuditTargetNameSQL = `COALESCE((CASE
 					WHERE [[org_group]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]]
 						AND [[org_group]].[[organization_id]] = {{leafen_organization_audit_events}}.[[organization_id]]))
 		WHEN {{leafen_organization_audit_events}}.[[subject_type]] = 'scim_group'
-			THEN (SELECT [[scim_group]].[[display_name]] FROM {{leafen_scim_groups}} [[scim_group]]
+			THEN (SELECT [[scim_group]].[[display_name]] FROM {{leafen_company_groups}} [[scim_group]]
 				WHERE [[scim_group]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]]
-					AND [[scim_group]].[[organization_id]] = {{leafen_organization_audit_events}}.[[organization_id]]
+					AND [[scim_group]].[[connection_id]] = {{leafen_organization_audit_events}}.[[organization_id]]
 					AND [[scim_group]].[[deleted_at]] = 0)
 		WHEN {{leafen_organization_audit_events}}.[[subject_type]] = 'organization'
 			THEN (SELECT [[org]].[[name]] FROM {{leafen_organizations}} [[org]]
@@ -310,7 +316,7 @@ var organizationAuditTargetNameSQL = `COALESCE((CASE
 		WHEN {{leafen_organization_audit_events}}.[[subject_type]] = 'scim_token'
 			THEN (SELECT [[scim_token]].[[label]] FROM {{leafen_scim_tokens}} [[scim_token]]
 				WHERE [[scim_token]].[[id]] = {{leafen_organization_audit_events}}.[[subject_id]]
-					AND [[scim_token]].[[organization_id]] = {{leafen_organization_audit_events}}.[[organization_id]])
+					AND [[scim_token]].[[connection_id]] = {{leafen_organization_audit_events}}.[[organization_id]])
 		WHEN {{leafen_organization_audit_events}}.[[subject_type]] = 'personal_access_token'
 			THEN (SELECT [[key]].[[name]] FROM {{leafen_notion_personal_access_tokens}} [[key]]
 				JOIN {{leafen_workspaces}} [[space]] ON [[space]].[[id]] = [[key]].[[workspace_id]]
@@ -361,7 +367,7 @@ var organizationAuditTargetNameSQL = `COALESCE((CASE
 					WHERE [[saml]].[[id]] = (CASE WHEN instr({{leafen_organization_audit_events}}.[[subject_id]], ':') > 0
 							THEN substr({{leafen_organization_audit_events}}.[[subject_id]], 1, instr({{leafen_organization_audit_events}}.[[subject_id]], ':') - 1)
 							ELSE {{leafen_organization_audit_events}}.[[subject_id]] END)
-						AND [[saml]].[[organization_id]] = {{leafen_organization_audit_events}}.[[organization_id]]))
+						AND [[saml]].[[connection_id]] = {{leafen_organization_audit_events}}.[[organization_id]]))
 		ELSE NULL END),
 	NULLIF(json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.name'), ''))`
 

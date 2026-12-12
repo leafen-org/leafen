@@ -164,15 +164,15 @@ func leafenMCPNotionMigrationStatusOf(
 		output.ImportIssues, output.ImportIssuesMore = leafenMCPNotionImportIssues(
 			app, authority, migration, *job, detail || !notionMigrationStageGoes(output.Stage))
 	}
-	output.Next = notionMigrationNamesLink(notionMigrationFlowNext(app, ownerID, migration, job, steps), output.Link)
+	output.Next = notionMigrationNamesLink(notionMigrationFlowNext(app, ownerID, migration, job, steps, notionMigrationGuideReadBy(authority.ConnectionID, "run")), output.Link)
 	// While the run goes, a short answer's stage_line says where the move is
 	// without the time left, which the import window and the stage notices
 	// say (notionImportGoingFields); detail gives it.
-	minutes := 0
+	minutes, share := 0, 0
 	if job != nil && job.Progress != nil && (detail || !notionMigrationStageGoes(output.Stage)) {
-		minutes = job.Progress.MinutesLeft
+		minutes, share = job.Progress.MinutesLeft, job.Progress.TimeShare
 	}
-	output.StageLine = notionMigrationStageLineIn(person, migration, job, output.Link, minutes)
+	output.StageLine = notionMigrationStageLineIn(person, migration, job, output.Link, minutes, share)
 	if migration.RunState == notionMigrationRunDone {
 		text := notionImportNotWholeText(language, migration.Source)
 		output.CheckGroups = notionMigrationReportGroupsSaid(notionMigrationVerifyGroups(migration.RunReport.Verify, language, migration.Source, text))
@@ -188,10 +188,10 @@ func leafenMCPNotionMigrationStatusOf(
 			groups := notionMigrationFormatsLeftGroups(language, read)
 			left, output.FormatsLeftTotal = read, notionMigrationReportGroupsCount(groups)
 			output.FormatsLeftGroups = notionMigrationFormatsLeftGroupsSaid(groups)
-			output.Next += " formats_left_groups says, by kind and reason, what Notion's API doesn't give that the run couldn't match to the person's Notion, formats_left_total in all (reason not_read: " +
-				"Leafen has no reading of it — leafen_notion_migration_formats reads it, matching at once now the run is done and writing the report again; not_matched: read, and Leafen couldn't match it; " +
-				"not_saved: read, but Leafen couldn't save the view it is of (it changed meanwhile, or Leafen refused it), so nothing read of that view came — a form of it takes no answers either). " +
-				"They keep Leafen's defaults; the report says each group in one line by its say and count, folding which ones under it, and list formats_left names them one by one."
+			// Each group's say names its reason; the guide's part 6 says what
+			// each reason means.
+			output.Next += " formats_left_groups is what keeps Leafen's defaults, formats_left_total in all, each group by its say; " +
+				"leafen_notion_migration_formats reads those not_read now, matching them at once and writing the report again."
 		}
 		output.Next += notionMigrationFilesOmittedNext(migration)
 	}

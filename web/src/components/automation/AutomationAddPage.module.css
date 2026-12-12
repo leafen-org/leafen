@@ -1,5 +1,4 @@
-/* A new page's lines, as Notion's "페이지 추가 위치" card (seen 2026-10-25
-   at 1280px): a 164px column for each line's property — its mark, its name
+/* A new page's lines: a 164px column for each line's property — its mark, its name
    and "⌄" in a 28px secondary button — beside its value, the lines 8px
    apart, "속성 편집 ⌄" under them in the text's own color. */
 .lines {
@@ -15,8 +14,7 @@
 }
 
 /* On a phone a line's value goes under its "[mark] 이름 ⌄", 4px down and the card's whole width, in a page's
-   edit and a new page's alike (Notion's, seen 2026-11-15 on an A90 at 411: the 28px name 14px in, its 349px value
-   4px under it, the next line 8px on). */
+   edit and a new page's alike. */
 :global([data-phone-automation-editor]) .line {
   grid-template-columns: minmax(0, 1fr);
   row-gap: 4px;
@@ -64,17 +62,27 @@
   color: var(--icon-secondary);
 }
 
+/* The property's mark a fifth larger, in a 19.2px box (AutomationPropertyMark's scale). */
+.labelMark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 19.2px;
+  height: 19.2px;
+}
+
 .label[data-gone] {
   color: var(--danger);
 }
 
-/* A value its property can't take: the name red behind a warning (Notion's, seen 2026-11-10). */
+/* A value its property can't take: the name red behind a warning. */
 .label[data-warn],
 .label[data-warn] svg:first-child {
   color: var(--danger);
 }
 
-/* The value, and why it can't be set 7px under it in 12px red (Notion's, seen 2026-11-10). */
+/* The value, and why it can't be set 7px under it in 12px red. */
 .value {
   display: flex;
   flex-direction: column;
@@ -100,8 +108,7 @@
 }
 
 /* A page edit's people or multi-select: "새로운 값 ⌄" 120 wide and ringed,
-   then their field 4px after it (Notion's, seen 2026-11-11: 120 and 135 in a
-   259 column). */
+   then their field 4px after it. */
 .people {
   display: flex;
   gap: 4px;

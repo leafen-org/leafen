@@ -13,8 +13,8 @@ export type LinkPreview = {
 const webAddress = (value: string | undefined) => value && /^https?:/iu.test(value) ? value : "";
 
 /**
- * A mention of an outside page, as Notion's link mention keeps it (seen
- * 2026-11-11, its API's link_mention): named by the page's title, or its
+ * A mention of an outside page (the block API's link_mention): named by the
+ * page's title, or its
  * address where it has none, with its icon, its site's name, description
  * and picture — whatever made it (a pasted link's "멘션", a bookmark's
  * "멘션으로 전환").

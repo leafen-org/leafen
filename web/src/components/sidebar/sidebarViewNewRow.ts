@@ -54,7 +54,7 @@ function newRowPlace(view: GraphView): "first" | "last" | null {
  * New places a row (viewRowOrder.ts): a table's, list's or gallery's first, a
  * board's last; null for a view that keeps the database's one order or is
  * sorted. Left out of its order, a row a section's "+" made showed after the
- * rows the view had placed — second, behind one made in its table (2026-11-14).
+ * rows the view had placed — second, behind one made in its table.
  */
 export function viewWithRowsPlaced(target: GraphView, rows: readonly GraphRow[], madeIds: readonly string[]): GraphView | null {
   const place = newRowPlace(target);
@@ -96,12 +96,10 @@ function writeShownOrder(session: Session, pageId: string, viewId: string, rowId
 
 /**
  * The row a sidebar view section's "새 페이지" makes, first among its
- * database's rows, as Notion's shows it at the top of the section (seen
- * 2026-10-02), from the section's template when it names one still there.
+ * database's rows, from the section's template when it names one still there.
  * Returns its id, which is its page's, the values it was made with, and
  * whether it waits here for a server out of reach (kept), to be sent once
- * the server can be reached. Notion's ⌘Z doesn't take it back (seen
- * 2026-11-09), nor does Leafen's.
+ * the server can be reached. ⌘Z doesn't take it back.
  *
  * Given where it is shown (`here`), it is made on this device first, as a
  * database's own new rows are (rowMadeHere.ts): `shown` hears it at once,
@@ -161,8 +159,9 @@ export async function createSidebarViewRow(
       ...Object.fromEntries(templateValues),
     },
   };
-  // The view it is added to places it as its New would, once the server has the row. Over a graph without
-  // its rows, one that writes down the order it shows takes it first over that order, the rest following.
+  // The view it is added to places it as its New would, sent right behind the row, kept with it while the
+  // server is out of reach. Over a graph without its rows, one that writes down the order it shows takes it
+  // first over that order, the rest following, once the server has the row.
   const unread = toFirstRow && target !== undefined && newRowPlace(target) === "first";
   const placed = target ? viewWithRowsPlaced(target, unread ? [] : graph.rows, [row.id]) : null;
   // A shortcut's database as read ahead holds it too, so its next press places the next row before it.
@@ -182,7 +181,10 @@ export async function createSidebarViewRow(
     const making = templateId ? rowTemplateToMakeFrom(session, templateId) : null;
     const { saved, pageReady } = makeRowHere(row, session.user.id,
       () => sendContentGraphChange(session, view.pageId, [{ kind: "upsertRow", row }]).then(() => true), () => {}, making?.template);
-    void saved.then((made) => { if (made) void place(); });
+    // Placed at once, not once the server has the row: the section read again
+    // as it was kept found the row and not its place, and showed it last until
+    // the server was reached.
+    void place();
     const made = making ? madeFromTemplate(session, row.id, making) : null;
     const shown = rowWithTemplateIcon(row, template);
     const sourcePageId = graph.dataSources.find(({ id }) => id === view.dataSourceId)?.pageId ?? view.pageId;
@@ -190,7 +192,8 @@ export async function createSidebarViewRow(
     // The page holding the database, open, shows it too, drawn behind the
     // press's frame (startTransition): drawn in it, its table held the press
     // 190 ms (2026-11-13, NAS condition).
-    startTransition(() => tellRowMadeHere(view.pageId, shown));
+    // With the view's order that places it, so it stands there at once, as it will once sent.
+    startTransition(() => tellRowMadeHere(view.pageId, shown, placed));
     // Shown made now by its maker, so a view ordered newest first places it first, as the server will.
     here.shown({ ...shown, createdAt: new Date().toISOString(), createdBy: session.user.id }, saved);
     // Its page offers no templates while the server copies the template's body.
@@ -264,8 +267,7 @@ export function SidebarShortcutAhead({ session, shortcut }: { session: Session; 
 }
 
 /**
- * Puts the cursor in a new row's title once its page opens, as Notion's "새
- * 페이지" does (seen 2026-10-02), after the page takes the keys itself.
+ * Puts the cursor in a new row's title once its page opens, after the page takes the keys itself.
  */
 export function focusNewRowTitle(rowId: string, tries = 40) {
   const title = document.querySelector<HTMLElement>(

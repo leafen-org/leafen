@@ -1,5 +1,5 @@
 {
-  "addProperty": "Tilføj en egenskab",
+  "addProperty": "Tilføj egenskab",
   "propertyNamePlaceholder": "Indtast egenskabsnavn ...",
   "chooseType": "Vælg type",
   "changeType": "Skift type",
@@ -10,6 +10,8 @@
   "editProperty": "Rediger egenskab",
   "verified": "Bekræftet",
   "verifiedUntil": "Indtil {{date}}",
+  "verifiedForTip": "Verificeret af <name>{{name}}</name> fra {{start}} til {{end}} ({{time}})",
+  "verifiedOnTip": "Verificeret af <name>{{name}}</name> den {{date}}",
   "verificationFilterVerified": "Verificeret",
   "verificationFilterExpired": "Udløbet",
   "verificationFilterEmpty": "Tom",

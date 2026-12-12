@@ -10,9 +10,8 @@ import (
 // a data source's move or a Sprints database — takes the shape of ID the
 // screen gives its own (the web's newId) and an agent's (mcpEntityID): a
 // UUID. The MCP names a view and a data source by its ID (view://,
-// collection://), as Notion's names every one by a UUID (seen 2026-11-09:
-// a database Markdown made has view://e666b5c1-… and collection://1887c732-…),
-// so a database looks the same to an agent however it was made.
+// collection://), each a UUID, so a database looks the same to an agent
+// however it was made.
 
 // newDatabaseEntityID is a new view's or data source's ID.
 func newDatabaseEntityID() string {

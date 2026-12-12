@@ -20,14 +20,13 @@ import "./rowPageTabDatabaseBox.css";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A tabbed layout's tabs under the title, as Notion's (seen 2026-10-12):
- * "콘텐츠" holds the page's modules, each other tab a data source's pages in
- * its view, whose bar sits beside the tabs. A simple layout, or one without
- * tabs beside the content, has none (seen again 2026-11-01). On a phone the
- * tabs are one pill, the open tab's icon and name with "⌄", that opens "N개
- * 보기" with the open one ticked, for a member and a published page's
- * visitor alike (Notion's, seen 2026-11-12 at 402pt). The tab shown is the
- * one its database's pages last showed (lib/databasePageTab).
+ * A tabbed layout's tabs under the title: "콘텐츠" holds the page's modules,
+ * each other tab a data source's pages in its view, whose bar sits beside
+ * the tabs. A simple layout, or one without tabs beside the content, has
+ * none. On a phone the tabs are one pill, the open tab's icon and name with
+ * "⌄", that opens "N개 보기" with the open one ticked, for a member and a
+ * published page's visitor alike. The tab shown is the one its database's
+ * pages last showed (lib/databasePageTab).
  */
 export function RowPageLayoutTabs({ layout, row, context, onSaveTabView, underDetails = false, memory, children }: {
   layout: DatabasePageLayout;
@@ -57,7 +56,7 @@ export function RowPageLayoutTabs({ layout, row, context, onSaveTabView, underDe
     ? <ViewTypeIcon type={item.view?.type ?? "table"} size="regular" /> : <ContentTabIcon tab={layout.contentTab} size="regular" />;
   const name = (item: (typeof layout.tabs)[number] | undefined) => item ? item.name || t("untitledPage") : content;
   // Another tab open, the content's modules stay, unseen: its details panel, a column of the page's frame,
-  // stays open beside the tab, as Notion's (seen 2026-11-12).
+  // stays open beside the tab.
   const kept = <div hidden>{children}</div>;
   // The tabs in the order they stand, the content tab among them (pageLayoutTabOrder), undefined for it.
   const ordered = layoutTabKeys(layout).map((key) => layout.tabs.find(({ id }) => id === key));

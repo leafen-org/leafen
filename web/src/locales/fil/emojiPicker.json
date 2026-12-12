@@ -93,7 +93,8 @@
       "or": "o",
       "placeholder": "I-paste ang link ng larawan…",
       "next": "Susunod",
-      "noImage": "Walang nahanap na larawan sa link na ito."
+      "noImage": "Walang nahanap na larawan sa link na ito.",
+      "pasteAnother": "Subukang mag-paste ng ibang link gamit ang {{mod}}+V."
     },
     "pasteHint": "o {{mod}}+V para mag-paste ng larawan o link",
     "pasteLinkHint": "I-paste ang link ng larawan gamit ang {{mod}}+V",

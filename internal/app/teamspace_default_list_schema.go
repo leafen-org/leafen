@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-// A workspace's default teamspaces, as Notion's "기본 팀스페이스": any number
+// A workspace's default teamspaces, "기본 팀스페이스": any number
 // of them, or none, and everyone in the workspace but its restricted members
 // is in each, and stays in one that stops being a default one
 // (keepDefaultTeamspaceMembers). They are kept as a list on the workspace's teamspace settings

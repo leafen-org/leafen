@@ -93,6 +93,21 @@ export function withoutAwaitingFilters(group: QueryFilterGroup): QueryFilterGrou
   return filters.length || groups.length ? { ...group, filters, groups } : undefined;
 }
 
+/**
+ * The advanced filter's rules as they read: a checkbox rule with no value
+ * chosen yet reads as "unchecked", a checkbox having no third value, where a
+ * quick filter's pill on a checkbox still waits for its value.
+ */
+function advancedRulesAsRead(group: QueryFilterGroup, byId: Map<string, QueryProperty> | undefined): QueryFilterGroup {
+  if (!byId) return group;
+  return {
+    ...group,
+    filters: group.filters.map((filter) => filter.value == null && byId.get(filter.propertyId)?.type === "checkbox"
+      ? { ...filter, value: false } : filter),
+    groups: (group.groups ?? []).map((child) => advancedRulesAsRead(child, byId)),
+  };
+}
+
 export function effectiveFilterGroup(
   config: QueryViewConfig | undefined,
   byId?: Map<string, QueryProperty>,
@@ -100,15 +115,15 @@ export function effectiveFilterGroup(
   const groups: QueryFilterGroup[] = [];
   const terms: Array<QueryFilter | QueryFilterGroup> = [];
   const storedFilterGroup = filterGroupHasTerms(config?.filterGroup)
-    ? withoutAwaitingFilters(config.filterGroup)
+    ? withoutAwaitingFilters(advancedRulesAsRead(config.filterGroup, byId))
     : undefined;
   if (storedFilterGroup) groups.push(storedFilterGroup);
   if (!filterGroupHasTerms(config?.filterGroup) && Array.isArray(config?.filters) && config.filters.length > 0) {
-    const legacy = withoutAwaitingFilters({
+    const legacy = withoutAwaitingFilters(advancedRulesAsRead({
       conjunction: config.filterConjunction === "or" ? "or" : "and",
       filters: config.filters,
       groups: [],
-    });
+    }, byId));
     if (legacy) groups.push(legacy);
   }
   for (const term of config?.quickFilters ?? []) {

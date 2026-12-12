@@ -4,9 +4,8 @@
  * workspace_export_document_html_media.go): the frame it prints in runs no
  * script, so the app draws each with its own Mermaid in the light theme paper
  * takes, in the code's place where the page shows the diagram, alone or
- * beside its code, as Notion's PDF export prints one (seen 2026-12-02, twice
- * in two tabs: a diagram its page showed beside its code printed alone); one
- * whose page shows its code alone stays its code. A diagram Mermaid can't
+ * beside its code (a diagram its page shows beside its code prints alone);
+ * one whose page shows its code alone stays its code. A diagram Mermaid can't
  * draw keeps its code, as the page shows its error with the code
  * (2026-12-02: every printed diagram was its code).
  */

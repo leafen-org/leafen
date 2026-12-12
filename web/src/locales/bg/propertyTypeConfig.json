@@ -4,6 +4,8 @@
   "addRelationFirst": "Първо добавете свойство за релация",
   "choose": "Избор",
   "calculate": "Изчисляване",
+  "rollupTargetTypeChangedBand": "Свойството, което се обобщава, е с нов тип. Изберете това свойство отново, за да го поправите.",
+  "rollupTargetTypeChangedTip": "Свойството, което се обобщава, е с нов тип. Редактирайте свойството, за да го поправите.",
   "cancelRelationCreation": "Отказ от създаване на връзка",
   "defaultOptionName": "Опция",
   "formula": "Формула",

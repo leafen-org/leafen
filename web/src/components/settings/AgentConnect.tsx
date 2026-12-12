@@ -179,7 +179,7 @@ export function AgentConnect({
   }, []);
   // A text whose code is spent — an agent connected since it was made, or its
   // ten minutes ran out — is let go: the box no longer shows a code the server
-  // refuses, and "Copy text" makes a new one (2026-11-07).
+  // refuses, and "Copy text" makes a new one.
   const connectedSince = connectedNow.length;
   useEffect(() => { if (connectedSince) setPrompt(""); }, [connectedSince]);
   useEffect(() => {
@@ -353,7 +353,8 @@ export function AgentConnect({
         </div>
       ) : null}
       {error ? <div className={styles.errorText} role="alert">{error}</div> : null}
-      <AgentPasteGuide prompt={shownPrompt} place={firstRun ? "firstRun" : "settings"} offerStart={offerStart} />
+      {/* The other ways stand with the copy button, over the example: under it they
+          and what they open lay below a window's foot, not seen. */}
       <details className={styles.securityDetails} data-agent-other-ways>
         <summary>{t("agents.more")}</summary>
         <div className={styles.securityRow} data-agent-prompt-text>
@@ -413,6 +414,7 @@ export function AgentConnect({
           </button>
         </div>
       </details>
+      <AgentPasteGuide prompt={shownPrompt} place={firstRun ? "firstRun" : "settings"} offerStart={offerStart} />
       {chooseAddress}
     </div>
   );

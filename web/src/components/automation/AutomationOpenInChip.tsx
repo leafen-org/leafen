@@ -10,7 +10,7 @@ const MODES = [["side_peek", "side", SidePeekIcon], ["center_peek", "center", Ce
 
 /**
  * Where an opened page or form shows, the "[중앙에서 보기 ⌄] 에서" after
- * Notion's open action names it (seen 2026-11-02, a form's 2026-11-05):
+ * the open action names it:
  * beside the page, over it — the default — or in its place, each with its
  * mark and the words a view's page choice has.
  */
@@ -28,7 +28,8 @@ export function AutomationOpenInChip({ value, number, onChange }: {
       <span>{t(`peekModes.${mode}`)}</span><ChevronDown size="small" aria-hidden="true" />
     </button>
     <span className={styles.actionTitleText} data-head-word>{t("openInAfter")}</span>
-    {open ? <AutomationChoicePopover label={t("openPagesIn")} width={280} stacked trigger={trigger.current}
+    {/* 280 wide, centred under the chip, as a view's own page choice opens. */}
+    {open ? <AutomationChoicePopover label={t("openPagesIn")} width={280} align="center" stacked trigger={trigger.current}
       choices={MODES.map(([key, name, Icon]) => ({ key, text: t(`peekModes.${name}`), detail: t(`peekModeHints.${name}`), chosen: key === current, icon: <Icon size="small" /> }))}
       onPick={(key) => { onChange(key as InteractiveAutomationOpenIn); setOpen(false); }} onClose={() => setOpen(false)} /> : null}
   </>;

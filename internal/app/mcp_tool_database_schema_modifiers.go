@@ -88,8 +88,7 @@ func parseMCPDatabaseSchemaModifiers(body string, offset int, property *mcpDatab
 // mcpDatabaseSchemaModifierForms are how each type that takes more after it
 // is written, in a refusal: the type's options and other text in single
 // quotes, as Notion's create-database and update-data-source descriptions
-// write them (read 2026-11-26: names double-quoted, type options in single
-// quotes).
+// write them (names double-quoted, type options in single quotes).
 var mcpDatabaseSchemaModifierForms = map[string]string{
 	graphValueTypeSelect:      "SELECT('High':red, 'Medium':yellow, 'Low'): options in single quotes, each with a color or, without one, default",
 	graphValueTypeMultiSelect: "MULTI_SELECT('Eng':blue, 'Design'): options in single quotes, each with a color or, without one, default",
@@ -232,8 +231,9 @@ func mcpDatabaseSchemaConfig(propertyID string, property mcpDatabaseSchemaProper
 			}
 		}
 	case graphValueTypeRollup:
-		config["rollupRelationPropertyId"], config["rollupTargetPropertyId"], config["rollupFunction"] =
-			property.rollupRelationID, property.rollupTargetID, property.RollupFunction
+		// The type it rolls up now, so a later change of that type shows (database_rollup_setup.go).
+		config["rollupRelationPropertyId"], config["rollupTargetPropertyId"], config["rollupFunction"], config["rollupTargetPropertyType"] =
+			property.rollupRelationID, property.rollupTargetID, property.RollupFunction, property.rollupTargetType
 	case graphValueTypeStatus:
 		// A status column comes with Notion's three groups and, unless it
 		// names its own, Notion's three options; a new row starts on the first.

@@ -64,6 +64,8 @@
   "keptChangeRefused": "Máy chủ không chấp nhận một thay đổi được lưu trên thiết bị này nên thay đổi đó đã bị xóa khỏi đây.",
   "dlpRefusedEdits": "Chính sách phòng chống mất dữ liệu của tổ chức bạn chặn một cụm từ nhạy cảm trong nội dung bạn viết nên trang này không được lưu. Bỏ cụm từ đó đi thì trang sẽ được lưu; cho đến lúc đó, trang chỉ nằm trên thiết bị này.",
   "dlpRefusedEditsInLine": "Chính sách phòng chống mất dữ liệu của tổ chức bạn chặn một cụm từ nhạy cảm trong dòng bắt đầu bằng “{{line}}” nên trang này không được lưu. Bỏ cụm từ đó khỏi dòng ấy thì trang sẽ được lưu; cho đến lúc đó, trang chỉ nằm trên thiết bị này.",
+  "heldNotice": "Chưa lưu · Trang này có một thuật ngữ bị tổ chức của bạn chặn",
+  "heldShowNotice": "Xem thông báo",
   "lockRefusedKept": "Các thay đổi được thực hiện ở đây nhưng không thể gửi đi đã bị xóa. Hãy sao chép nội dung bạn đã viết để giữ lại.",
   "unsavedChanges": "Không thể giữ thay đổi của bạn trên thiết bị này nên nó chưa được lưu. Hãy để tab này mở — thay đổi sẽ được gửi lại khi máy chủ hoặc thiết bị này nhận được.",
   "copyRefusedEdits": "Sao chép",
@@ -86,7 +88,9 @@
     "tip": "Bạn chưa kết nối với máy chủ. Các thay đổi sẽ được đồng bộ ngay khi bạn trực tuyến trở lại.",
     "tipPending_other": "{{count}} chỉnh sửa sẽ được đồng bộ vào lần tới bạn trực tuyến. Chúng được lưu trên thiết bị này.",
     "tipReadOnly": "Bạn chưa kết nối với máy chủ. Đang kết nối lại…",
-    "retryHint": "Nhấn để thử kết nối ngay"
+    "retryHint": "Nhấn để thử kết nối ngay",
+    "heldLabel": "Chưa lưu",
+    "heldHint": "Nhấn để xem lại thông báo"
   },
   "offlineMark": {
     "title": "Không có kết nối tới máy chủ",

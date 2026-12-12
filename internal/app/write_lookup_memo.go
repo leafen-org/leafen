@@ -12,6 +12,9 @@ import (
 // is (2026-10-21: a statement each, every block, while the write held the one
 // write connection). A content change's transaction keeps those answers for
 // its length; any other transaction, which might change them, asks each time.
+// A change of many rows asks them for each row in the same way: the
+// workspace's owner and organization, its database's page rules (which the
+// change itself may take away, and forgets then).
 
 var writeLookupMemos = struct {
 	sync.Mutex
@@ -66,4 +69,20 @@ func writeLookup[V any](app core.App, key any, compute func() (V, error)) (V, er
 		writeLookupMemos.Unlock()
 	}
 	return computed, err
+}
+
+// forgetWriteLookups drops the answers a content change's transaction kept
+// whose keys match, after the change itself changed what they answer.
+func forgetWriteLookups(app core.App, matches func(key any) bool) {
+	transaction := app.TxInfo()
+	if transaction == nil {
+		return
+	}
+	writeLookupMemos.Lock()
+	defer writeLookupMemos.Unlock()
+	for key := range writeLookupMemos.byTransaction[transaction] {
+		if matches(key) {
+			delete(writeLookupMemos.byTransaction[transaction], key)
+		}
+	}
 }

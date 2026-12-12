@@ -1,8 +1,11 @@
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Trash } from "@/icons/leafen";
 import type { AutomationAction, DbProperty } from "@/lib/types";
 import { PropertyIcon } from "@/components/database/PropertyIcon";
+import { HoverTip } from "@/components/IconTipButton";
+import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
+import { GuideFieldHelp } from "@/components/GuideHelp";
 import { webhookUrlValid, type AutomationEditorSurface } from "./automationActionModel";
 import editStyles from "./AutomationEditProperty.module.css";
 import styles from "./AutomationWebhookVariables.module.css";
@@ -10,11 +13,16 @@ import styles from "./AutomationWebhookVariables.module.css";
 type WebhookAction = Extract<AutomationAction, { type: "send_webhook" }>;
 
 /**
- * A webhook's fields, as Notion's card (seen 2026-10-24 at 1280px): "URL"
- * over its field and "유효하지 않은 URL" under one left so, or left empty; each custom header
- * a "키" and a "값" field and a trash button, "사용자 지정 헤더 추가" under
- * them; and from an automation, under a line, "콘텐츠": a box of checks —
- * "기존 속성 모두 선택" over a line, then each property by its icon and name.
+ * A webhook's fields: "URL", the guide's "?" 4 after it, over its field and "유효하지 않은 URL" under one
+ * left so, or left empty; each custom header a "키" and a "값" field and a
+ * trash button, "사용자 지정 헤더 추가" under them, a header it adds taking the
+ * focus in its "키"; and from an automation or
+ * a database's button, under a line, "콘텐츠": a box of checks — "기존 속성
+ * 모두 선택 ?" over a line, its ? saying that properties added later aren't
+ * in it, then each property by its icon and name, a button property's faded
+ * and not to be checked, as it sends nothing ("버튼" disabled, left out when
+ * all are checked). The title comes first, the rest by name in the screen's
+ * language, wherever they stand in the database. A page's button has none.
  */
 export function AutomationWebhookFields({ action, number, surface, properties, propertyLabels, saved = false, onChange }: {
   action: WebhookAction;
@@ -26,9 +34,16 @@ export function AutomationWebhookFields({ action, number, surface, properties, p
   saved?: boolean;
   onChange(action: WebhookAction): void;
 }) {
-  const { t } = useTranslation("databaseView");
+  const { t, i18n } = useTranslation("databaseView");
   const [left, setLeft] = useState(false);
-  // Left empty, it is no address either (Notion, seen 2026-11-01).
+  const listed = useMemo(() => {
+    const byName = new Intl.Collator(i18n.language).compare;
+    return properties.map((property, index) => ({ property, label: propertyLabels[index] ?? property.name }))
+      .sort((a, b) => Number(b.property.type === "title") - Number(a.property.type === "title") || byName(a.label, b.label));
+  }, [i18n.language, properties, propertyLabels]);
+  // A header just added takes the focus in its "키", for its name to be typed at once.
+  const keyToFocus = useRef<number | null>(null);
+  // Left empty, it is no address either.
   const invalid = (left || saved) && !webhookUrlValid(action.url);
   const header = (headerIndex: number, change: Partial<WebhookAction["headers"][number]>) => onChange({
     ...action,
@@ -36,14 +51,15 @@ export function AutomationWebhookFields({ action, number, surface, properties, p
   });
   // A deleted property stays chosen, red, until it is let go.
   const gone = action.propertyIds.filter((id) => !properties.some((property) => property.id === id));
-  const all = properties.length > 0 && properties.every((property) => action.propertyIds.includes(property.id));
+  const sendable = properties.filter((property) => property.type !== "button");
+  const all = sendable.length > 0 && sendable.every((property) => action.propertyIds.includes(property.id));
   const choose = (id: string, chosen: boolean) => onChange({
     ...action,
     propertyIds: chosen ? [...action.propertyIds.filter((candidate) => candidate !== id), id] : action.propertyIds.filter((candidate) => candidate !== id),
   });
   return (
     <div className={styles.webhook}>
-      <p className={`${editStyles.fieldName} ${styles.urlName}`}>{t("webhookUrlLabel")}</p>
+      <p className={`${editStyles.fieldName} ${styles.urlName}`}>{t("webhookUrlLabel")}<GuideFieldHelp place="webhooks" /></p>
       <span className={styles.box} data-invalid={invalid || undefined}>
         <input className={styles.input} aria-label={t("urlForAction", { number })} data-own-refusal aria-invalid={invalid || undefined} value={action.url}
           onChange={(event) => onChange({ ...action, url: event.target.value })} onBlur={() => setLeft(true)} />
@@ -55,6 +71,7 @@ export function AutomationWebhookFields({ action, number, surface, properties, p
             <span>{t("webhookHeaderKey")}</span>
             <span className={styles.box}>
               <input className={styles.input} aria-label={t("webhookHeaderKeyForAction", { number, header: headerIndex + 1 })} value={value.name}
+                ref={(field) => { if (field && keyToFocus.current === headerIndex) { keyToFocus.current = null; field.focus(); } }}
                 onChange={(event) => header(headerIndex, { name: event.target.value })} />
             </span>
           </label>
@@ -73,26 +90,30 @@ export function AutomationWebhookFields({ action, number, surface, properties, p
         </div>
       ))}
       <button type="button" className={styles.textButton} data-webhook-header-add
-        onClick={() => onChange({ ...action, headers: [...action.headers, { name: "", value: "" }] })}>
+        onClick={() => { keyToFocus.current = action.headers.length; onChange({ ...action, headers: [...action.headers, { name: "", value: "" }] }); }}>
         {t("addWebhookHeader")}
       </button>
-      {surface === "event_automation" ? (
+      {surface === "event_automation" || surface === "database_button" ? (
         <>
           <hr className={styles.split} />
           <p className={`${editStyles.fieldName} ${styles.contentName}`}>{t("webhookContent")}</p>
           <div className={styles.content} role="group" aria-label={t("webhookPropertiesForAction", { number })}>
             <label className={styles.check} data-webhook-all>
               <input className={styles.checkbox} type="checkbox" checked={all}
-                onChange={(event) => onChange({ ...action, propertyIds: event.target.checked ? [...gone, ...properties.map((property) => property.id)] : gone })} />
+                onChange={(event) => onChange({ ...action, propertyIds: event.target.checked ? [...gone, ...sendable.map((property) => property.id)] : gone })} />
               <span className={styles.checkLabel}>{t("webhookAllProperties")}</span>
+              <HoverTip label={t("webhookAllPropertiesTip")} placement="top" className={styles.allTip}>
+                <QuestionCircleIcon size="small" aria-hidden="true" />
+              </HoverTip>
             </label>
             <hr className={styles.rule} />
-            {properties.map((property, propertyIndex) => (
-              <label key={property.id} className={styles.check} data-webhook-property={property.id}>
-                <input className={styles.checkbox} type="checkbox" checked={action.propertyIds.includes(property.id)} onChange={(event) => choose(property.id, event.target.checked)} />
+            {listed.map(({ property, label }) => (
+              <label key={property.id} className={styles.check} data-webhook-property={property.id} data-disabled={property.type === "button" || undefined}>
+                <input className={styles.checkbox} type="checkbox" checked={action.propertyIds.includes(property.id)} disabled={property.type === "button"}
+                  onChange={(event) => choose(property.id, event.target.checked)} />
                 <span className={styles.checkLabel}>
                   <span className={styles.checkIcon}><PropertyIcon property={property} size="small" /></span>
-                  <span className={styles.checkName}>{propertyLabels[propertyIndex]}</span>
+                  <span className={styles.checkName}>{label}</span>
                 </span>
               </label>
             ))}

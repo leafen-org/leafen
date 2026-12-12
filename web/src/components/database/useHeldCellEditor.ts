@@ -38,22 +38,15 @@ function release(held: { box: HTMLElement } | null) {
 /**
  * A value's editor over a table's cell stays where it opened while its row
  * moves away (a sort its new value changes) or leaves the view (a filter it
- * no longer meets), still taking what is typed, as Notion's (seen
- * 2026-11-14 in a table sorted by a number and filtered under 100: the
- * number's box stayed on line 1 as the row went on to line 6, and stayed
- * there taking keys once the row was gone; Escape and Enter then chose the
- * moved row's cell, or none). The table draws the row on while it holds the
- * editor, out of sight where the view has none (`outOfView`), and stands
- * the editor back where it opened (--cell-editor-hold-x, -y); the moved
- * row's cell shows its value meanwhile (`movedColumn`), as Notion's showed
- * the number on line 6 under the box on line 1. A row gone from the rows
- * the table is drawn from — trashed, archived, deleted, by an automation or
- * someone else — takes its editor with it, as Notion's (seen 2026-11-15
- * twice, in two tabs: a row's title being written, the row put in the trash
- * from elsewhere, the box closed and the next key went nowhere, the words
- * typed before kept on the row; the same row filtered out instead kept its
- * box taking keys, twice). A row under two groups holds it on the line it
- * opened on (viewGroupLines.ts).
+ * no longer meets), still taking what is typed. The table draws the row on
+ * while it holds the editor, out of sight where the view has none
+ * (`outOfView`), and stands the editor back where it opened
+ * (--cell-editor-hold-x, -y); the moved row's cell shows its value
+ * meanwhile (`movedColumn`): a number moved to line 6 shows there under the
+ * box still on line 1. A row gone from the rows the table is drawn from —
+ * trashed, archived, deleted, by an automation or someone else — takes its
+ * editor with it. A row under two groups holds it on the line it opened on
+ * (viewGroupLines.ts).
  */
 export function useHeldCellEditor<T>(listRef: RefObject<HTMLElement | null>) {
   const inSource = useContext(HeldRowSourceContext);

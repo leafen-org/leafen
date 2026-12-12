@@ -23,7 +23,7 @@ import { fieldFocusOnOpen } from "@/lib/screenKind";
 const PINNED_KEY = "leafen:home-database";
 const noPages: readonly Page[] = [];
 // The sample's activities, each with its small mark: the built-in icons sun,
-// wheat, book-closed, food-and-drink and run, as Notion's (seen 2026-11-16).
+// wheat, book-closed, food-and-drink and run.
 const SAMPLE_ROWS: readonly { key: string; icon: string }[] = [
   { key: "sampleRowOne", icon: "sun" }, { key: "sampleRowTwo", icon: "wheat" }, { key: "sampleRowThree", icon: "book-closed" },
   { key: "sampleRowFour", icon: "food-and-drink" }, { key: "sampleRowFive", icon: "run" },
@@ -39,7 +39,7 @@ function readPinned(stored: string | null): Pinned | null {
 }
 
 /**
- * Home's database view, as Notion's (seen 2026-11-05): until one is pinned, a
+ * Home's database view: until one is pinned, a
  * card that says what it is for beside a sample table, with "데이터베이스 선택"
  * listing the workspace's databases; then that database, written here.
  */
@@ -77,8 +77,7 @@ export function HomeDatabaseWidget({ session, workspaceId }: { session: Session;
 }
 
 /**
- * The workspace's databases to pin, as Notion's home widget lists them (seen
- * 2026-11-14 at 1440, dark): beside the button, centred on it, a search
+ * The workspace's databases to pin: beside the button, centred on it, a search
  * "검색하기…", then each database by its icon (a 20px cylinder without one),
  * its name and, under it, where it sits — the pages above a full-page one,
  * the page holding an inline one (PlaceLine, foundDatabaseSourcePlace) —
@@ -111,7 +110,7 @@ function DatabasePicker({ onPick, onClose }: { onPick(pinned: Pinned): void; onC
     ...(product?.inlineDatabases ?? []).filter((database) => pagesById[database.pageId] && !trashed.has(database.pageId)
       && !listedLinkedView(database)).map((database) => {
       // One of several sources unnamed goes by its sources' names (inlineDatabaseName);
-      // one unnamed is "새 데이터베이스", as Notion's home widget lists it (seen 2026-11-14).
+      // one unnamed is "새 데이터베이스".
       const name = database.title || (database.sourceTitles && database.sourceTitles.length > 1
         ? untitledDatabaseSourcesName(database.sourceTitles) : inlineDatabasePlaceholderTitle());
       const holder = pagesById[database.pageId];
@@ -155,8 +154,8 @@ function DatabasePicker({ onPick, onClose }: { onPick(pinned: Pinned): void; onC
 
 /**
  * The pinned database as it is anywhere, written here by who may; its rows
- * open in the middle over the home whatever its views say, as Notion's
- * widget's (RowsOpenInContext), and the home's address names none of its
+ * open in the middle over the home whatever its views say
+ * (RowsOpenInContext), and the home's address names none of its
  * views (DatabaseNamesAddressContext).
  */
 function PinnedDatabase({ session, workspaceId, pinned, onUnpin }: { session: Session; workspaceId: string; pinned: Pinned; onUnpin(): void }) {

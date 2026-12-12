@@ -7,14 +7,22 @@ import (
 )
 
 // A reminder on a date mention is the number of minutes before the date it
-// fires. A date without a time is reminded from 9:00 that day, so it only
-// takes whole days before.
+// fires, or a timed date's "on its day" (dateReminderOnItsDay). A date
+// without a time is reminded from 9:00 that day, so it only takes whole days
+// before.
 var (
 	timedReminderMinutes  = []int{0, 5, 10, 15, 30, 60, 120, 1440, 2880}
 	allDayReminderMinutes = []int{0, 1440, 2880, 10080}
 )
 
 const allDayReminderHour = 9
+
+// dateReminderOnItsDay is a timed date's reminder at 9:00 on its day, as
+// the "@" menu's "리마인더 받기" sets one ("@내일 오전 9:00 ⏰", its date
+// window's reminder "당일", not among the choices it lists, still ringing on
+// that day when the time is changed). A date
+// alone's "0" is the same ring.
+const dateReminderOnItsDay = "day"
 
 func dateMentionHasTime(date string) bool {
 	return strings.ContainsAny(strings.TrimSpace(date), "T ")
@@ -23,6 +31,9 @@ func dateMentionHasTime(date string) bool {
 func validDateMentionReminder(date, reminder string) bool {
 	if reminder == "" {
 		return true
+	}
+	if reminder == dateReminderOnItsDay {
+		return dateMentionHasTime(date)
 	}
 	minutes, err := strconv.Atoi(reminder)
 	if err != nil || strconv.Itoa(minutes) != reminder {
@@ -45,8 +56,15 @@ func validDateMentionReminder(date, reminder string) bool {
 // else its setter's — and the server's stands in where neither has one, as a
 // person's clock does (personZoneLocation).
 func dateMentionReminderDue(date, timeZone, reminder string) (time.Time, bool) {
+	if !validDateMentionReminder(date, reminder) {
+		return time.Time{}, false
+	}
+	onItsDay := reminder == dateReminderOnItsDay
 	minutes, err := strconv.Atoi(reminder)
-	if err != nil || !validDateMentionReminder(date, reminder) {
+	if onItsDay {
+		minutes, err = 0, nil
+	}
+	if err != nil {
 		return time.Time{}, false
 	}
 	location := personZoneLocation(strings.TrimSpace(timeZone))
@@ -74,10 +92,11 @@ func dateMentionReminderDue(date, timeZone, reminder string) (time.Time, bool) {
 		}
 		anchor = parsed
 	}
-	// A timed date's reminders a day or more ahead ring at 9:00 on their day,
-	// as Notion's says "(오전 9:00) 1일 전" of a 16:00 date too (seen
-	// 2026-11-05); the web keeps the same rule (dateReminders.ts).
-	if dateMentionHasTime(date) && minutes >= 1440 {
+	// A timed date's reminders a day or more ahead, and its "on its day",
+	// ring at 9:00 on their day ("(오전 9:00) 1일 전" of a 16:00 date too); the
+	// web keeps the same rule
+	// (dateReminders.ts).
+	if dateMentionHasTime(date) && (minutes >= 1440 || onItsDay) {
 		anchor = time.Date(anchor.Year(), anchor.Month(), anchor.Day(), allDayReminderHour, 0, 0, 0, anchor.Location())
 	}
 	return anchor.Add(-time.Duration(minutes) * time.Minute), true

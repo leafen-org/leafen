@@ -15,14 +15,13 @@ type workspaceMemberDirectoryMembership struct {
 	Name   string `db:"name"`
 	Icon   string `db:"icon"`
 	Total  int    `db:"total"`
-	// How many people the teamspace or group has (Notion's "N명의 멤버",
-	// "멤버 N명").
+	// How many people the teamspace or group has ("N명의 멤버", "멤버 N명").
 	Members int `db:"members"`
 }
 
 // withWorkspaceMemberDirectoryMemberships gives each listed person their
-// teamspaces and groups, as Notion's member table shows them (seen
-// 2026-10-09 and 2026-10-10): how many, and the first few by name, each
+// teamspaces and groups, as the member table shows them: how many, and the
+// first few by name, each
 // teamspace and group with how many people it has (as its list says). A
 // teamspace counts when the person is in it by name, by a group or as the
 // workspace's default one (not a restricted member), and only when the

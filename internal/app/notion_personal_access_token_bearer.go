@@ -61,11 +61,23 @@ func resolveNotionPersonalAccessTokenBearer(
 	// connection here, and one answered 500 when a long write held it ten
 	// seconds). Its last use is written after, once an interval.
 	stored, authorized, err := readNotionPersonalAccessTokenBearer(event.App, tokenID, rawToken)
+	// The workspace's token policy holding its maker out says so (personal_access_token_policy_refusal.go).
+	if held, policy := personalAccessTokenPolicyHeldOf(err); policy {
+		event.Set(notionTokenRefusalRequestKey, held.reason())
+		return notionOAuthBearerIdentity{}, false, nil
+	}
 	if err != nil || !authorized {
 		return notionOAuthBearerIdentity{}, false, err
 	}
 	// Its organization's key policy holds it as every key there.
 	if refused, err := notionTokenPolicyRefuses(event, stored.WorkspaceID, stored.CreatedAt, stored.ExpiresAt); err != nil || refused {
+		return notionOAuthBearerIdentity{}, false, err
+	}
+	// And its organization's login rule, as it holds its maker (account_sign_in_rule_keys.go).
+	if held, err := credentialHeldBySignInRule(event.App, stored.CreatorID); err != nil || held {
+		if held {
+			event.Set(notionTokenRefusalRequestKey, signInRuleKeyRefusal)
+		}
 		return notionOAuthBearerIdentity{}, false, err
 	}
 	noteNotionPersonalAccessTokenUse(event.App, stored.ID, stored.LastUsedAt)
@@ -123,12 +135,13 @@ func readNotionPersonalAccessTokenBearer(
 		}
 		return stored, false, err
 	}
-	// A member's tokens stop once the workspace limits tokens to its owners.
+	// A member's tokens stop once the workspace limits tokens to its owners
+	// (and the groups they chose), and say why.
 	if err := requireWorkspacePolicy(
 		app, stored.WorkspaceID, stored.CreatorID, authorization.Role, personalAccessTokensLimit, errPersonalAccessTokenOwners,
 	); err != nil {
 		if errors.Is(err, errPersonalAccessTokenOwners) {
-			return stored, false, nil
+			return stored, false, personalAccessTokenPolicyHeldIn(app, stored.WorkspaceID)
 		}
 		return stored, false, err
 	}

@@ -1,4 +1,4 @@
-/* The row's control side, Notion's (seen 2026-11-14): "초기화" and the
+/* The row's control side: "초기화" and the
    chooser at the row's end, and a refused page's words 8px under them. The
    settings row lays its blocks out as grids; this one is a column. */
 .end.end {
@@ -8,7 +8,7 @@
   gap: 8px;
 }
 
-/* With the words, the side is Notion's quarter of the row beside the
+/* With the words, the side is a quarter of the row beside the
    other three (flex 1 to 3, 12px apart: 197px of an 800px row), the
    chooser at its start and the words across it. */
 .end.end[data-landing-page-hidden="true"] {
@@ -24,7 +24,7 @@
   gap: 16px;
 }
 
-/* Notion's red words under a refused page's chooser: 12px on 16px. */
+/* The red words under a refused page's chooser: 12px on 16px. */
 .hiddenNote {
   color: var(--danger);
   font-size: 12px;
@@ -33,7 +33,7 @@
   text-align: start;
 }
 
-/* "초기화" before the chosen page: Notion's blue words (seen 2026-11-09). */
+/* "초기화" before the chosen page: blue words. */
 .reset {
   padding: 0;
   border: 0;
@@ -48,8 +48,7 @@
   color: var(--accent-blue-hover);
 }
 
-/* An outlined chooser, as Notion's settings rows' choosers ("페이지 선택하기 ⌄",
-   "다크 모드 ⌄", seen 2026-11-14): 28px, 8px in, the chosen page's 16px
+/* An outlined chooser: 28px, 8px in, the chosen page's 16px
    icon, its title 14px medium up to 200px, and the thin chevron, 6px apart. */
 .trigger {
   display: inline-flex;
@@ -111,8 +110,7 @@
   color: var(--icon-secondary);
 }
 
-/* The open list, placed over the window by WorkspaceLandingPage, as Notion's
-   (seen 2026-11-14): 250px rounded 10px, its filter a 24px field 12px in and
+/* The open list, placed over the window by WorkspaceLandingPage: 250px rounded 10px, its filter a 24px field 12px in and
    8px down, the pages under it 4px in, a pixel apart, and "+ 새 페이지
    생성하기" under a line kept 12px from the sides. */
 .panel {

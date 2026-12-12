@@ -9,8 +9,8 @@ import (
 )
 
 // recordAccountDeletionAudit puts an account's deletion on the audit log of
-// each organization it leaves, as Notion's "User deleted" (its help
-// "Workspace audit log", read 2026-11-13), as its memberships go: done by
+// each organization it leaves ("User deleted"), as its memberships go: done
+// by
 // whoever began the deletion, and naming the account by the email it had
 // then, the one line that keeps it. Its
 // memberships of the organizations' workspaces go with it, on no line of
@@ -26,10 +26,9 @@ func recordAccountDeletionAudit(app core.App, jobID, userID string) error {
 
 // recordManagedAccountDeletionAudit puts a managed user's deletion on the
 // audit log of the organization that deleted them as it begins: the one
-// "사용자 삭제됨" line, Notion's "User deleted" — its log has no line of its
-// own for deleting a managed user (its help "Workspace audit log", read
-// 2026-11-15; 2026-11-13: the organization got "관리 대상 사용자 삭제됨" and
-// then "사용자 삭제됨" for the one deletion). An organization manages people
+// "사용자 삭제됨" line, "User deleted", for the one deletion (2026-11-13:
+// the organization got "관리 대상 사용자 삭제됨" and then "사용자 삭제됨"). An
+// organization manages people
 // by their email's domain, members of it or not, so it gets the line even
 // when the account cleanup finds no membership there; where it does, the
 // cleanup's line is this same one (one id for the account's cleanup job).

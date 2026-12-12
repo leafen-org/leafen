@@ -10,19 +10,17 @@ type Bar = { row: { id: string }; first: number; last: number };
 
 /**
  * The days a bar pointed at, moved or chosen covers, marked on the dates over
- * the bars, as Notion's (seen 2026-11-15 at 1440, dark): under a zoom naming
- * every column (hours to month) a 22px pill rounded 11px from 4px before its
- * first column to 4px past its last, level with today's circle, its first and
- * last dates in the text colour, the rest kept grey ("13 14 15" for 13–15,
- * "9 … 12" for 9–12, the bar a new row would be under the pointer too); under
- * quarter, year and five years, whose columns go unnamed, its dates in words
- * in such a pill from 2px into its first column ("11월 17일", "11월 13일 –
- * 15일"), under today's circle. The chosen bars and the one pointed at are
- * marked together in one such pill, from the first of their days to the last.
- * Drawn on its own as the pointer moves, so the dates under it are not drawn
- * again. Over hours none is drawn (TimelineCanvas), as Notion marks nothing
- * there (seen 2026-11-24 in Chrome at 1685, two tabs: bars pointed at and the
- * bar a new row would be, at the day and hours zooms).
+ * the bars: under a zoom naming every column (hours to month) a 22px pill
+ * rounded 11px from 4px before its first column to 4px past its last, level
+ * with today's circle, its first and last dates in the text colour, the rest
+ * kept grey ("13 14 15" for 13–15, "9 … 12" for 9–12, the bar a new row would
+ * be under the pointer too); under quarter, year and five years, whose
+ * columns go unnamed, its dates in words in such a pill from 2px into its
+ * first column ("11월 17일", "11월 13일 – 15일"), under today's circle. The chosen
+ * bars and the one pointed at are marked together in one such pill, from the
+ * first of their days to the last. Drawn on its own as the pointer moves, so
+ * the dates under it are not drawn again. Over hours none is drawn
+ * (TimelineCanvas).
  */
 export function useTimelineRangePill({ items, preview, dayWidth, days, onTick }: {
   items: readonly Bar[];
@@ -35,17 +33,15 @@ export function useTimelineRangePill({ items, preview, dayWidth, days, onTick }:
   const bars = useRef(items); bars.current = items;
   const chosen = useChosenCards();
   // A chosen bar moved carries the chosen bars along the days as far (useTimelineRowReorder), their days marked where they
-  // go, as Notion's (seen 2026-11-24 in Chrome: three chosen bars moved two days marked 20 … 28, their new days together).
+  // go.
   const moved = preview?.mode === "move" ? items.find((item) => item.row.id === preview.rowId && chosen?.has(item.row.id)) : undefined;
   const along = moved ? preview!.first - moved.first : 0;
   // A bar moved or stretched shows where it would land — a chosen one among the chosen days — whatever the pointer passes over meanwhile (`dragged`).
   const pointed = !preview ? "" : moved ? "chosen" : `${preview.first}:${preview.last}`;
   useEffect(() => { const [first, last] = pointed.split(":").map(Number); channel.current?.point(pointed.includes(":") ? { first, last } : null); }, [pointed]);
   const dragged = useRef(preview); dragged.current = preview;
-  // Marked together, from the first chosen day to the last, the days between them too, as Notion's (seen 2026-11-24 in
-  // Chrome: 21–23 and 24–26 chosen marked 21 … 26, 18–20 and 23–25 marked 18 … 25 in one pill, and carried a day 19 … 26).
-  // A chosen bar being stretched counts the days it would take (Notion's, seen 2026-11-24: 24–28 stretched by its start to 22 marked 22 … 28 at once).
-  // The chosen bars it carries count the days they would take too (timelineStretchAlong).
+  // Marked together, from the first chosen day to the last, the days between them too.
+  // A chosen bar being stretched counts the days it would take. The chosen bars it carries count the days they would take too (timelineStretchAlong).
   const ranges = items.filter((item) => chosen?.has(item.row.id)).map((item) => preview && preview.mode !== "move" && preview.rowId === item.row.id ? preview : preview?.along?.get(item.row.id) ?? item);
   const chosenRanges = ranges.length ? [{ first: Math.min(...ranges.map(({ first }) => first)) + along, last: Math.max(...ranges.map(({ last }) => last)) + along }] : [];
   const chosenKey = chosenRanges.map(({ first, last }) => `${first}:${last}`).join(",");
@@ -74,8 +70,7 @@ function RangeLayer({ channel, dayWidth, days, onTick }: { channel: MutableRefOb
     point: (range) => setPointed((current) => same(current, range) ? current : range),
     choose: setChosen,
   };
-  // One pill: the bar pointed at joins the chosen days, as Notion's (seen 2026-11-24 in Chrome: 18–20 and 23–25 chosen, the
-  // pointer over 24–26 marked 18 … 26 and over a chosen one 18 … 25).
+  // One pill: the bar pointed at joins the chosen days.
   const all = pointed ? [pointed, ...chosen] : chosen;
   const shown = all.length ? [{ first: Math.min(...all.map(({ first }) => first)), last: Math.max(...all.map(({ last }) => last)) }] : [];
   const shownKey = shown.map(({ first, last }) => `${first}:${last}`).join(",");
@@ -101,7 +96,7 @@ function same(a: Range | null, b: Range | null) {
   return a === b || (!!a && !!b && a.first === b.first && a.last === b.last);
 }
 
-// "11월 17일", or "11월 13일 – 15일" (Notion's, seen 2026-11-15): the end's month and year said only where they differ.
+// "11월 17일", or "11월 13일 – 15일": the end's month and year said only where they differ.
 function rangeWords(start: Date | undefined, end: Date | undefined) {
   if (!start) return "";
   const locale = activeDateLocale(), years = !!end && end.getFullYear() !== start.getFullYear();

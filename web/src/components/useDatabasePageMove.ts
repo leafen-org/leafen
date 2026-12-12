@@ -21,8 +21,8 @@ import { useProductPages } from "./product/productPagesContext";
  * page's move doesn't find a database page (2026-11-09: a wiki's first page
  * moved out of it answered "page not found"). Under its own wiki's page or
  * another page of its wiki, it stays in the wiki, last under that page, as
- * Notion's does (seen 2026-11-11), and "실행 취소" puts it back where it was.
- * The sidebar shows it there at the press — last under that page, or gone
+ * another page of its wiki, it stays in the wiki, last under that page,
+ * and "실행 취소" puts it back where it was.
  * from the wiki until the list is read again — and back where it was when it
  * stays (a press answers on the next frame); gone
  * from the wiki, it leaves the open page's view of the wiki at the press too.
@@ -128,8 +128,7 @@ function isWikiPage(page: Page) {
 
 /**
  * Puts a page moved into a database back where it was, for its notice's
- * "실행 취소" (Notion's, seen 2026-11-11: "〈page〉의 변경된 위치는 〈database〉입니다."
- * with "이동" and "실행 취소"): out of the database as a page under the page
+ * "실행 취소": out of the database as a page under the page
  * it was under, or at the top of its place, then in its old place there.
  */
 export async function putPageBackFromDatabase(session: Session, before: Page) {
@@ -146,8 +145,7 @@ export async function putPageBackFromDatabase(session: Session, before: Page) {
  * press answers on the next frame — the sidebar and the database's views
  * changed once the server had put it back): the page, with the pages
  * `listed` under it, is back in the sidebar where it was, edited now, as the
- * server writes it and as Notion's moved page is (seen 2026-11-13: its last
- * edit was the "실행 취소") — a section listing by last edit shows it first,
+ * server writes it and — a section listing by last edit shows it first,
  * as it does once read again — and its row leaves the databases the open
  * page and the sidebar draw, until the server put it back; refused, it is a
  * row again and gone from the sidebar.

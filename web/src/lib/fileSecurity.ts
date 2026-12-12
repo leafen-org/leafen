@@ -1,6 +1,6 @@
 import { sandboxedHtmlContentType, sandboxedHtmlExtensions } from "@/fileSecurityPolicy.generated";
 
-// Any file uploads, as in Notion: what the server serves a file as from its
+// Any file uploads: what the server serves a file as from its
 // own origin it decides itself (product_file_served_type.go), so nothing here
 // refuses one.
 

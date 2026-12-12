@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Agentiniz artıq sizin giriş icazənizlə Leafen-i oxuya və yaza bilər.",
   "agentsContinue": "Davam et",
   "agentsSkipCost": "Birini sonra yan paneldəki iş sahəsinin adı → {{connectAgent}} yolu ilə qoşa bilərsiniz.",
+  "agentsSkipCostBrowser": "Birini sonra brauzerdə yan paneldəki iş sahəsinin adı → {{connectAgent}} bölməsindən qoşa bilərsiniz.",
   "managedServer": "Təşkilatınız bu kompüterin istifadə etdiyi serveri təyin edib",
   "freshBody": "Yeni istifadəçisinizsə. Leafen bu kompüterdə yerləşir və sonra onu başqa yerə köçürə bilərsiniz.",
   "phoneOnlyBody": "Yeni istifadəçisinizsə. Leafen sınamaq üçün bu telefonda yerləşir. Tətbiq bağlananda dayanır və sonra onu başqa yerə köçürə bilərsiniz.",

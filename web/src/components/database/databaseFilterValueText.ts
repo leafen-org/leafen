@@ -24,7 +24,7 @@ export function filterValueText(value: unknown, property: DbProperty, pageName?:
     ? property.config.options as Array<{ id?: string; name?: string }>
     : [];
   // A status may be filtered by a whole group, named as it is written ("Stage:
-  // Done,To-do"), not in the reader's language, as Notion's pill (seen 2026-11-11).
+  // Done,To-do"), not in the reader's language.
   const groups = property.type === "status" ? statusGroupColumns(property.config) : [];
   const one = (item: unknown) => {
     if (PEOPLE_TYPES.has(property.type) && isCurrentUserFilterValue(item)) return labels.me;
@@ -43,7 +43,7 @@ export function filterValueText(value: unknown, property: DbProperty, pageName?:
     if (typeof item === "number") return String(item);
     return "";
   };
-  // Notion joins a select's chosen options with bare commas ("Early,Late").
+  // A select's chosen options are joined with bare commas ("Early,Late").
   if (Array.isArray(value)) return value.map(one).filter(Boolean).join(",");
   return one(value);
 }

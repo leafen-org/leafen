@@ -1,11 +1,9 @@
 import { IconSvg, type LeafenIconProps } from "./iconPrimitives";
 
-// The marks of a chart's settings rows, drawn here on Notion's 20 grid with
-// its 1.25 lines so each stands where Notion inks its own (seen 2026-11-18
-// at 1440 in a chart view's panel and its style options, each mark's inked
-// box read at 20px and laid beside Notion's at 120px): what an axis shows,
-// how it groups, its range, its reference lines, its colors, what a donut
-// splits by, and the style options' axis names, curve, area, label and caption.
+// The marks of a chart's settings rows, drawn on a 20 grid with 1.25 lines,
+// as the other 20px marks: what an axis shows, how it groups, its range, its
+// reference lines, its colors, what a donut splits by, and the style
+// options' axis names, curve, area, label and caption.
 
 /** A category axis's "표시 대상": a line down from the top start, turning to an arrow toward the end. */
 export const ArrowTurnDownRightIcon = (p: LeafenIconProps) => (
@@ -110,11 +108,8 @@ export const TextShortIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// A chart's kind, as Notion's chart type buttons and "/" items draw it (seen
-// 2026-11-18 at 1440 in both, one glyph each: chartBarXAxis, chartBarYAxis,
-// chartLine, donutChart, number), drawn here on its 20 grid with 1.25 lines
-// over where Notion's ink lies, read at 400px (overlap 0.95 and more), not
-// from Notion's paths: three outlined bars with no axis, 10, 6 and 12.5
+// A chart's kind, as its type buttons and "/" items draw it, on a 20 grid
+// with 1.25 lines: three outlined bars with no axis, 10, 6 and 12.5
 // long, standing up or lying from the start; axes with a line that rises,
 // falls and rises; a ring with its upper end quarter cut away and outlined
 // apart; a "#" whose bars lean.

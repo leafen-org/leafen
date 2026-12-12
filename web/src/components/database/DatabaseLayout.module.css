@@ -14,7 +14,7 @@
   font-size: 12px;
 }
 /* The layout screen as a group of controls, off together while the database
-   is locked (Notion's, seen 2026-10-01). */
+   is locked. */
 .layoutFieldset {
   min-width: 0;
   margin: 0;
@@ -31,13 +31,13 @@
   margin-bottom: 10px;
 }
 /* A new view's layouts run between the edges of its name row, 16px over its
-   settings (Notion's, seen 2026-11-05: 891–1142 under a name row 891–1142). */
+   settings. */
 .layoutTypeGridNew {
   margin: 0 4px 10px;
   padding-bottom: 6px;
 }
 /* With no settings under them, as a chart's, a line follows the cards 7px
-   under them (Notion's, seen 2026-11-06: its database 12px higher). */
+   under them. */
 .layoutTypeGridNew:has(+ .layoutSettings:empty) {
   margin-bottom: 0;
   padding-bottom: 7px;
@@ -92,13 +92,10 @@
   grid-template-columns: 1fr;
   align-items: stretch;
 }
-/* In the view settings panel, as Notion's: three small layout cards to a
-   row, and a setting's control under its name. A card (seen 2026-10-25 at
-   1280px) is 56.5px tall (2026-11-05: 6px in, the mark at 10px, its 16.5px
-   name 4px under it and 6px over the edge, a row every 64.5px), its 20px mark
-   10px down and its name 11px in gray 4px under it; the chosen one is blue,
-   ringed 2px, its name in 500 (bluTexAccPri, seen 2026-11-24), neither faded
-   nor ticked. */
+/* In the view settings panel: three small layout cards to a row, and a
+   setting's control under its name. A card is 56.5px tall, its 20px mark 10px
+   down and its name 11px in gray 4px under it; the chosen one is blue, ringed
+   2px, its name in 500, neither faded nor ticked. */
 @container (max-width: 320px) {
   .layoutTypeGrid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -130,11 +127,11 @@
     align-items: stretch;
   }
 }
-/* The settings under the layout cards, as Notion's (seen 2026-09-30): 28px
-   rows a pixel apart, the name at the left in 14px and a 30x18 switch or the
-   grey chosen value and a chevron at the right. */
+/* The settings under the layout cards: 28px rows a pixel apart, the name at
+   the left in 14px and a 30x18 switch or the grey chosen value and a
+   chevron at the right. */
 .layoutSettings { display: flex; flex-direction: column; gap: 1px; }
-/* Its words on a 1.2 line, 16.8px, as Notion's rows (seen 2026-11-18, dpr 1: "세로선 표시" 4.59 under its row's top). */
+/* Its words on a 1.2 line, 16.8px. */
 .layoutRow.layoutSwitchRow,
 .layoutRow.layoutChoiceRow {
   display: flex;
@@ -149,12 +146,12 @@
   line-height: 1.2;
   cursor: pointer;
 }
-.layoutRow.layoutSwitchRow:hover, /* and a choice row while its choices are open, wherever the pointer is (Notion's, seen 2026-11-17) */
+.layoutRow.layoutSwitchRow:hover, /* and a choice row while its choices are open, wherever the pointer is */
 .layoutRow.layoutChoiceRow:hover, .layoutRow.layoutChoiceRow:has(.layoutChoiceButton[aria-expanded="true"]) {
   background: var(--bg-hover);
 }
-/* A switch's name keeps one line and ends in "…" (Notion's, seen once 2026-11-24: "데이터 소스 제목 표시" given the
-   Russian words, 220 wide). A choice row's name and value follow DatabaseSettingValueRow. */
+/* A switch's name keeps one line and ends in "…". A choice row's name and value follow
+   DatabaseSettingValueRow. */
 .layoutSwitchRow > span {
   flex: 1 1 auto;
   min-width: 0;
@@ -165,7 +162,7 @@
 /* Two classes, to win over the select's own look whatever the order the
    sheets load in. */
 .layoutChoiceRow .layoutChoice { width: auto; }
-/* The chosen value 6px before its 16px chevron (Notion's, seen 2026-11-06). */
+/* The chosen value 6px before its 16px chevron. */
 .layoutChoice .layoutChoiceButton {
   grid-template-columns: minmax(0, 1fr) 16px;
   gap: 6px;
@@ -192,7 +189,7 @@
   color: var(--text-secondary);
 }
 /* A choice row that opens its own screen, as grouping's "그룹화 기준 >": its
-   value 6px before a 16px chevron (Notion's, seen 2026-11-06). */
+   value 6px before a 16px chevron. */
 .layoutChoiceValue {
   display: inline-flex;
   align-items: center;
@@ -224,6 +221,20 @@
 .layoutSettings > .layoutAction {
   margin-top: 0;
 }
+/* The guide's row right under "그룹화 제거", a pixel apart as menu rows. */
+.layoutAction + [data-guide-row] {
+  margin-top: -5px;
+}
+/* A settings screen's groups end at a line 4px under the last group and
+   4px over the action under them (the screen's 6px gap and 3px more); a
+   phone's sheet sets its own (below). */
+:global([data-view-settings-screen] > :is([data-group-list], [data-sub-group-list])) + .layoutAction {
+  position: relative;
+  margin-top: 3px;
+}
+:global([data-view-settings-screen] > :is([data-group-list], [data-sub-group-list])) + .layoutAction::before {
+  position: absolute; top: -5px; inset-inline: 4px; height: 1px; background: var(--menu-divider); content: "";
+}
 .layoutAction:hover,
 .layoutAction:focus-visible {
   background: var(--bg-hover);
@@ -238,22 +249,20 @@
   height: 20px;
 }
 
-/* The line between a board's or gallery's layout rows and its card rows
-   (seen 2026-10-05), 8px in from the rows' ends, a menu's faint line, about
-   8px from the rows over and under it (Notion's, seen 2026-11-06: 895–1138
-   under rows 887–1146). */
+/* The line between a board's or gallery's layout rows and its card rows,
+   8px in from the rows' ends, a menu's faint line, about 8px from the rows
+   over and under it. */
 .layoutDivider {
   flex: none;
   height: 1px;
   margin: 7px 8px;
   background: var(--menu-divider);
 }
-/* In a phone's settings sheet, as Notion's (seen 2026-10-21 at 375px; at
-   402pt on 2026-11-11 the tiles 110×56.5): the layouts as three tiles to a
-   row in a group of the page's own ground — white, in dark rgb(25,25,25)
-   under the sheet's raised groups' rgb(37,37,37) (seen 2026-11-18 at 402pt,
-   twice) — the settings as 45px rows in another 16px under it, with iOS
-   switches and grey values. */
+/* In a phone's settings sheet (at 375px; at 402pt the tiles 110×56.5): the
+   layouts as three tiles to a row in a group of the page's own ground —
+   white, in dark rgb(25,25,25) under the sheet's raised groups'
+   rgb(37,37,37) — the settings as 45px rows in another 16px under it, with
+   iOS switches and grey values. */
 :global([data-phone-settings]) .layoutFieldset {
   display: flex;
   flex-direction: column;
@@ -331,13 +340,12 @@
   width: 18px;
   height: 18px;
 }
-/* A phone's empty conditional colors, as Notion's (seen 2026-10-21 at
-   375px): a preview, its words in 15px grey 24px under it, and a 48px blue
-   button. The preview shows nowhere else. */
+/* A phone's empty conditional colors: a preview, its words in 15px grey
+   24px under it, and a 48px blue button. The preview shows nowhere else. */
 .conditionalColorPreview {
   display: none;
 }
-/* 24px apart, with the screen's 6px gap; 4px higher than a group, as Notion's. */
+/* 24px apart, with the screen's 6px gap; 4px higher than a group. */
 :global([data-phone-settings]) .conditionalColorPreview {
   display: block;
   width: 100%;
@@ -365,8 +373,8 @@
   display: none;
 }
 /* An action such as "그룹화 제거" stands in a white group of its own, 16px
-   under what is above it, in gray, its 22px icon 13px in (Notion's, seen
-   2026-10-23), its white 1px under its place as a group's. */
+   under what is above it, in gray, its 22px icon 13px in, its white 1px
+   under its place as a group's. */
 :global([data-phone-settings]) .layoutAction {
   gap: 11px;
   height: 45px;
@@ -388,9 +396,21 @@
   width: 22px;
   height: 22px;
 }
+/* Under a grouping's groups its white starts 16px down, no line over it, and
+   "그룹화 제거" and the guide's row are one group, a line between them. */
+:global([data-phone-settings] :is([data-group-list], [data-sub-group-list])) + .layoutAction { margin-top: 9px; }
+:global([data-phone-settings] [data-view-settings-screen] > :is([data-group-list], [data-sub-group-list])) + .layoutAction::before { content: none; }
+:global([data-phone-settings]) .layoutAction:has(+ [data-guide-row]) { border-end-start-radius: 0; border-end-end-radius: 0; }
+:global([data-phone-settings]) .layoutAction + [data-guide-row] {
+  margin-top: -6px;
+  border-top-color: var(--border-subtle);
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  background-clip: border-box;
+}
 /* Any row of a group is a 45px one; one with an icon starts it 13px in,
    22px, the name 11px on; an action in a group is one of its rows, in the
-   text's color (Notion's "속성 편집", seen 2026-10-23). */
+   text's color. */
 :global([data-phone-settings]) .layoutSettings > .layoutRow {
   min-height: 45px;
   padding-block: 0; padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
@@ -427,8 +447,8 @@
   border-bottom: 0;
 }
 
-/* "컴팩트 카드 설정 ›", the last line of the card layout box when "작게" is
-   chosen (Notion's, seen 2026-11-03): its 14px name, a chevron at its end. */
+/* "컴팩트 카드 설정 ›", the last line of the card layout box when "작게" is chosen:
+   its 14px name, a chevron at its end. */
 .compactCardsRow {
   display: flex;
   align-items: center;
@@ -451,28 +471,27 @@
   outline: none;
 }
 
-/* The settings' "레이아웃" screen, as Notion's (seen 2026-11-05): its cards 12px in and 39.5px under the heading's words, its settings 12px under them (2026-11-15: a table's and a board's);
-   with none, as a dashboard's, the panel's edge 3px under the cards, 5px of its 8px padding taken back (seen 2026-11-15: cards to 562, panel to 565). */
+/* The settings' "레이아웃" screen: its cards 12px in and 39.5px under the heading's words, its settings 12px under them (a table's and a board's);
+   with none, as a dashboard's, the panel's edge 3px under the cards, 5px of its 8px padding taken back (cards to 562, panel to 565). */
 .layoutTypeGrid.layoutTypeGridScreen { margin: 12px 4px 12px; } .layoutTypeGrid.layoutTypeGridScreen:has(+ .layoutSettings:empty) { margin-bottom: -5px; }
-/* A phone's settings sheet keeps its own places, as Notion's phone (seen
-   2026-11-11 at 402pt: the cards' white group 16 in and 16 under the head,
-   the settings 16 under it): the desktop screen's margin isn't its. The
-   sheet is drawn outside the page, so it goes by its own mark. */
+/* A phone's settings sheet keeps its own places: the desktop screen's
+   margin isn't its. The sheet is drawn outside the page, so it goes by its
+   own mark. */
 :global([data-phone-settings]) .layoutTypeGrid.layoutTypeGridScreen { margin: 0; }
-/* The grouping screen's choices and switches run 4px wider each side than
-   the layout screen's, 4px under its head (Notion's, seen 2026-11-06). */
-.layoutSettings[data-group-settings] {
+/* The grouping and sub-grouping screens' choices and switches run 4px wider
+   each side than the layout screen's, 4px under its head. */
+.layoutSettings:is([data-group-settings], [data-sub-group-settings]) {
   margin: 0 -4px;
   padding-top: 4px;
 }
 /* A phone's is as wide as the sheet's other groups, its first row 45px as
-   the rest, as Notion's phone (seen 2026-11-11 at 402pt). */
-:global([data-phone-settings]) .layoutSettings[data-group-settings] {
+   the rest. */
+:global([data-phone-settings]) .layoutSettings:is([data-group-settings], [data-sub-group-settings]) {
   margin: 0;
   padding-top: 0;
 }
 /* Its chevron turns down while its choices are open, a property's staying
-   right (Notion's, seen 2026-11-06). */
+   right. */
 .layoutChoice .layoutChoiceButton[aria-expanded="true"]:not([data-property-choice]) svg {
   transform: none;
 }

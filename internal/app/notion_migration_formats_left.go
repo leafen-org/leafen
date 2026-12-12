@@ -39,9 +39,12 @@ import (
 // notionMigrationFormatSettings are the settings each kind leaves at its
 // defaults, as the names to match them by.
 var notionMigrationFormatSettings = map[string][]string{
-	"page":     {"full_width", "small_text", "font"},
-	"rows":     {"full_width", "small_text", "font"},
-	"template": {"full_width", "small_text", "font"},
+	"page": {"full_width", "small_text", "font"},
+	// A full-page database's own page, said apart from the pages as the
+	// import counts it a database, not a page (notion_import_counted.go).
+	notionMigrationDatabasePageLeft: {"full_width", "small_text", "font"},
+	"rows":                          {"full_width", "small_text", "font"},
+	"template":                      {"full_width", "small_text", "font"},
 	// A database's page layout and the title its block keeps of its own,
 	// which its rows' ancestor path names it by (database_block_title.go).
 	"database": {"page_layout", "own_title"},
@@ -59,8 +62,9 @@ var notionMigrationFormatSettings = map[string][]string{
 }
 
 type leafenMCPNotionFormatLeft struct {
-	// page, rows (a database's row pages), template (a database template),
-	// database, board, groups (another view's groups), group_calculation (a
+	// page, database_page (a full-page database's own page), rows (a
+	// database's row pages), template (a database template), database,
+	// board, groups (another view's groups), group_calculation (a
 	// board's heads'), wrap (a table's; its settings name its foot
 	// calculations too until a reading), calculations (a table's or a
 	// timeline's foot's), form, view_template (a view's own default template)
@@ -85,6 +89,10 @@ type leafenMCPNotionFormatLeft struct {
 	// the view it is of: nothing read of that view came).
 	Reason string `json:"reason"`
 }
+
+// notionMigrationDatabasePageLeft is the kind of a full-page database's own
+// page: the pages counted are Notion's pages, which the run moved.
+const notionMigrationDatabasePageLeft = "database_page"
 
 // notionMigrationViewUnsaved is the reason of what a view the run couldn't
 // save left (notionMigrationViewFormat.Unsaved).
@@ -114,12 +122,12 @@ func notionMigrationViewUnsavedLeft(format notionMigrationViewFormat) []string {
 }
 
 // notionMigrationFormatsLeftKindOrder is the order the import screen, the
-// report and the check count them in: pages, row pages, templates,
-// databases, boards, other grouped views, boards' heads' calculations,
+// report and the check count them in: pages, full-page databases' own
+// pages, row pages, templates, databases, boards, other grouped views, boards' heads' calculations,
 // tables' wraps, tables' and timelines' foot calculations, forms, views' own
 // default templates and views' row orders; what else a reading leaves
 // follows, as it came (notionMigrationFormatsLeftKindsIn).
-var notionMigrationFormatsLeftKindOrder = []string{"page", "rows", "template", "database", graphViewTypeBoard, "groups",
+var notionMigrationFormatsLeftKindOrder = []string{"page", notionMigrationDatabasePageLeft, "rows", "template", "database", graphViewTypeBoard, "groups",
 	"group_calculation", "wrap", "calculations", graphViewTypeForm, notionMigrationViewTemplateLeft, "row_order"}
 
 // notionMigrationFormatsLeftKindsIn is that order, with any other kind among
@@ -137,30 +145,34 @@ func notionMigrationFormatsLeftKindsIn(left []leafenMCPNotionFormatLeft) []strin
 }
 
 // notionMigrationFormatsLeftKinds counts them by kind, for the end of the
-// import screen's own run: how many of each kind Leafen left at its
-// defaults, which an agent can match from Notion, a line said for two kinds
-// under each (a table no reading read: its wrap, and its foot calculations
-// with the timelines'); a form's checkbox labels no reading brings.
+// import screen's own run and the check's "not compared": how many of each
+// kind Leafen left at its defaults, which an agent can match from Notion,
+// each line once under the words the report says it in, so they count as
+// the report's lines and the agent's formats_left_groups do (a table no
+// reading read, its wrap and foot calculations one line: wrap+calculations;
+// 2026-12-11, agents saw one line for them in the groups and two kinds in
+// the check, a thing more in all, and stopped to square the counts); a
+// form's checkbox labels no reading brings.
 func notionMigrationFormatsLeftKinds(app core.App, jobID string) ([]notionMigrationFormatsLeftKind, error) {
 	left, err := notionMigrationFormatsLeftAll(app, jobID)
 	if err != nil {
 		return nil, err
 	}
 	kinds := []notionMigrationFormatsLeftKind{}
-	for _, kind := range notionMigrationFormatsLeftKindsIn(left) {
+	for _, words := range notionMigrationFormatsLeftWordsIn(left) {
 		count := 0
 		for _, item := range left {
-			if !slices.Contains(notionMigrationFormatsLeftKindsOf(item), kind) {
+			if notionMigrationFormatsLeftWords(item) != words {
 				continue
 			}
-			if kind == "rows" {
+			if item.Kind == "rows" {
 				count += item.Count
 			} else {
 				count++
 			}
 		}
 		if count > 0 {
-			kinds = append(kinds, notionMigrationFormatsLeftKind{Kind: kind, Count: count})
+			kinds = append(kinds, notionMigrationFormatsLeftKind{Kind: words, Count: count})
 		}
 	}
 	return kinds, nil
@@ -248,7 +260,11 @@ func notionMigrationFormatsLeftAll(app core.App, jobID string) ([]leafenMCPNotio
 		place, layout = notionMigrationFormatsLeftPlace(row.Kind, row.Holder, row.HolderKind, row.Database), row.ViewType
 		switch row.Kind {
 		case "page":
-			add("page", row.NativeID, notionID, row.Title, 0)
+			kind := "page"
+			if strings.HasPrefix(row.SourceID, notionDatabaseRootPageSourceID("")) {
+				kind = notionMigrationDatabasePageLeft
+			}
+			add(kind, row.NativeID, notionID, row.Title, 0)
 		case "data_source":
 			add("database", row.NativeID, notionID, row.Title, 0)
 			// Its templates are no rows, a row standing for one either.
@@ -425,8 +441,12 @@ func loadNotionMigrationFormatsMatched(app core.App, jobID string) (notionMigrat
 // database's rows go with the database's reading, which reads them all.
 func (matched notionMigrationFormatsMatched) left(kind, notionID string) (string, bool) {
 	lookup := kind
-	if kind == "rows" {
+	switch kind {
+	case "rows":
 		lookup = "database"
+	case notionMigrationDatabasePageLeft:
+		// A reading reads a full-page database's own page as a page.
+		lookup = "page"
 	}
 	switch reason := matched.items[lookup+":"+canonicalNotionID(notionID)]; reason {
 	case "matched":

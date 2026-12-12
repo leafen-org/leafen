@@ -14,10 +14,9 @@ import (
 // pageHistoryMadeWithin after the page was made and nothing has written the
 // page's record since its making, the page has stood as it was made all
 // along, so the version stands at its making: the history shows the making
-// and the change apart, each in its own entry, as Notion's version history
-// shows a row made and a value of it changed over a minute later (seen
-// 2026-11-30 in two tabs: the making, its title and body on the tint, then
-// the value alone, outlined, "1 / 1");
+// and the change apart, each in its own entry — a row made and a value of
+// it changed over a minute later show the making, its title and body on
+// the tint, then the value alone, outlined, "1 / 1";
 // and the page's changes list its making (withPageHistoryMaking). A page
 // written since its making, or one whose history begins within the minute,
 // keeps the moment of the change.

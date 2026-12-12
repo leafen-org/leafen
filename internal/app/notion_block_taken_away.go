@@ -24,7 +24,8 @@ import (
 //
 // Leafen keeps no row of such a block, only its page history's: the span of
 // it that ended when it went (leafen_page_history_block_spans), found by the
-// block in its workspace, and the version that ended it, whose time and
+// block's own index (page_history_block_spans_block_index.go) in its
+// workspace, and the version that ended it, whose time and
 // person are its last edit. One still standing, or whose page the connection
 // doesn't read, isn't answered here.
 
@@ -47,8 +48,8 @@ func loadNotionTakenAwayBlockRead(
 	spans := []notionTakenAwaySpan{}
 	if err := app.DB().NewQuery(`
 		SELECT [[page_id]],[[parent_id]],[[type]],[[content]],[[created_at]],[[valid_from]],[[valid_through]]
-		FROM {{` + pageHistoryBlockSpansTable + `}}
-		WHERE [[workspace_id]]={:workspaceId} AND [[block_id]]={:id}
+		FROM {{` + pageHistoryBlockSpansTable + `}} INDEXED BY [[` + pageHistoryBlockSpansBlockIndex + `]]
+		WHERE [[block_id]]={:id} AND [[workspace_id]]={:workspaceId}
 		ORDER BY [[valid_from]] DESC LIMIT 1
 	`).Bind(dbx.Params{"workspaceId": identity.WorkspaceID, "id": blockID}).All(&spans); err != nil {
 		return notionTrashedBlockRead{}, false, err

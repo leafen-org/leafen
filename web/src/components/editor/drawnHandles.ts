@@ -4,14 +4,13 @@ import { keyCameLast, lastPressedControl } from "@/lib/lastPress";
 import { caretMenuOpen, watchCaretMenus } from "@/lib/pageHoverShield";
 import { raisesKeyboard, touchScreen } from "@/lib/screenKind";
 import { framedPast } from "./framedBlockReach";
+import { touchTypedRow, watchTouchTyping } from "./touchTypingHandles";
 
 /**
  * Which block rows draw their handles — the "+ ⋮⋮" beside the block and its
- * "💬+" past the line — as Notion's draws them for the block the pointer is
- * at and none at rest (seen two ways, 2026-11-15: its page in Chrome had no
- * "+" or "⋮⋮" until a block was pointed, then one of each; its web client
- * draws one hover menu for the pointed block, both buttons out of the Tab
- * order). Every block of a long page held them unseen, two of the page's
+ * "💬+" past the line — for the block the pointer is at and none at rest,
+ * one hover menu for the pointed block, both buttons out of the Tab order.
+ * Every block of a long page held them unseen, two of the page's
  * six positioned boxes a block, which the browser went through at each
  * pointer test (2026-11-15: 5–8 ms twice at an Enter on a 1,031-block page
  * at CPU ×2).
@@ -26,7 +25,7 @@ import { framedPast } from "./framedBlockReach";
  *
  * While a menu at the caret ("/" or "+") is open no row draws them, the
  * pointer and the focus aside, and an awake handle's row puts them away
- * (useHandlesAwayUnderCaretMenu), as Notion's (pageHoverShield.ts).
+ * (useHandlesAwayUnderCaretMenu, pageHoverShield.ts).
  */
 
 /** How far from a row's box its handles may stand: 8px over it (a divider's), 28px from its top, 96px before it (a column list's). */
@@ -49,6 +48,12 @@ let later = 0;
 let resized: ResizeObserver | null = null;
 /** The rows found as a pointer move began, drawn once every part of the page has had it. */
 let pending: Set<HTMLElement> | null = null;
+/**
+ * Rows that came in under a still pointer — a line a press at the page's end
+ * made: the pointer brings them no handles until it moves (no "+ ⋮⋮" beside
+ * the new line until the pointer moves, then there).
+ */
+let arrived = new Set<HTMLElement>();
 
 /** Whether the row draws its handles now. */
 export function useHandlesDrawn(row: RefObject<HTMLElement | null>) {
@@ -61,9 +66,11 @@ export function useHandlesDrawn(row: RefObject<HTMLElement | null>) {
     watch.setters.add(setShown);
     if (drawn.has(element)) setShown(true);
     track();
-    // A row drawn under the pointer, as a new line, is found as the frame it came in is shown.
+    arrived.add(element);
+    // The rows the pointer stands at are found again as the frame a new row came in is shown.
     redrawLater();
     return () => {
+      arrived.delete(element);
       watch.setters.delete(setShown);
       if (watch.setters.size) return;
       watched.delete(element);
@@ -102,6 +109,8 @@ const ROW = "[data-block-id] > [role='group'][data-type]";
 const LEAVES_HANDLES = "[data-leaves-handles]";
 let personFocus: HTMLElement[] = [];
 let held: HTMLElement[] = [];
+/** The row a touch last pressed: chosen by that press — a picture, a file, an embed — it shows its "+ ⋮⋮" (data-person-pressed). */
+let pressedRow: HTMLElement | null = null;
 let shownAtPress = false;
 let watchingFocus = false;
 
@@ -112,9 +121,8 @@ let watchingFocus = false;
  * a row showed its handles as the press came — the control a press landed
  * on, focused by that press. A focus code gives back as a window, a preview
  * or the block's menu closes — to a file's row, to its "⋮⋮" — is no press,
- * and the row stays bare, as Notion's iPad (seen 2026-11-19 in iPad Safari at
- * 834: after its docx and xlsx previews and its block menu closed, no "+ ⋮⋮"
- * beside the block). Each focus marks the rows it stands in, or none; a press
+ * and the row stays bare: a closed preview or block menu leaves no "+ ⋮⋮"
+ * beside the block. Each focus marks the rows it stands in, or none; a press
  * outside a marked row takes its mark away (a menu closed by a press on no
  * control leaves the focus where it was).
  *
@@ -122,16 +130,16 @@ let watchingFocus = false;
  * focused all the same: the rows showing them as it came keep them
  * (data-handle-held) until the next press or focus elsewhere, and the
  * toggle's own stay put away. A control pressed while no row showed them —
- * a to-do's box on a page just opened — brings none out. Seen in Notion's
- * iPad Safari at 834, 2026-11-19, no script before the presses, in four
- * page loads: after a press on a line's text, or on a to-do's box with the
- * handles out, a press on a toggle's arrow left the "+ ⋮⋮" beside that line
- * or to-do (its focus on the arrow, read after); on a page just opened a
- * press on a to-do's box, then on the arrow, showed none.
+ * a to-do's box on a page just opened — brings none out: after a press on a
+ * line's text, or on a to-do's box with the handles out, a press on a
+ * toggle's arrow leaves the "+ ⋮⋮" beside that line or to-do (its focus on
+ * the arrow); on a page just opened a press on a to-do's box, then on the
+ * arrow, shows none.
  */
 function watchPersonFocus() {
   if (watchingFocus || typeof document === "undefined") return;
   watchingFocus = true;
+  watchTouchTyping(touchScreen);
   const mark = (rows: HTMLElement[]) => {
     for (const row of personFocus) if (!rows.includes(row)) row.removeAttribute("data-person-focus");
     for (const row of rows) if (!personFocus.includes(row)) row.setAttribute("data-person-focus", "");
@@ -156,6 +164,14 @@ function watchPersonFocus() {
   document.addEventListener("pointerdown", (event) => {
     if (!touchScreen()) return;
     const target = event.target instanceof Element ? event.target : null;
+    // A block a tap chooses shows its "+ ⋮⋮" while it stays chosen (a tap
+    // on a picture chooses it and shows them beside it).
+    const row = target?.closest<HTMLElement>(ROW) ?? null;
+    if (row !== pressedRow) {
+      pressedRow?.removeAttribute("data-person-pressed");
+      row?.setAttribute("data-person-pressed", "");
+      pressedRow = row;
+    }
     const showing = rowsShowingHandles();
     shownAtPress = showing.length > 0;
     if (target?.closest(LEAVES_HANDLES)) {
@@ -168,6 +184,17 @@ function watchPersonFocus() {
   }, true);
 }
 
+/**
+ * A long press chose its block for the menu it opened by the finger, not as a
+ * tap chooses one: the block shows no "+ ⋮⋮" beside it while the menu is
+ * open nor after it closes, the block still chosen (useBlockLongPress). A
+ * later tap on it chooses it as a tap does.
+ */
+export function pressOpenedBlockMenu() {
+  pressedRow?.removeAttribute("data-person-pressed");
+  pressedRow = null;
+}
+
 /** The rows showing their "+ ⋮⋮" on a touch screen by the person's rules (EditorBlockHandles.module.css), read from the focus and the caret, not the page. */
 function rowsShowingHandles(): HTMLElement[] {
   const rows = new Set(held);
@@ -175,7 +202,7 @@ function rowsShowingHandles(): HTMLElement[] {
   const anchor = document.getSelection()?.anchorNode;
   const at = anchor instanceof Element ? anchor : anchor?.parentElement;
   const caretLine = at?.closest("[data-caret-block='true']")?.closest<HTMLElement>(ROW);
-  if (caretLine) rows.add(caretLine);
+  if (caretLine && !touchTypedRow(caretLine)) rows.add(caretLine);
   const kept = at?.closest<HTMLElement>(`${ROW}[data-caret-kept-in='true']`);
   if (kept) rows.add(kept);
   return [...rows];
@@ -206,17 +233,29 @@ function track() {
     // A press held (a drag, a choice being drawn) keeps the rows it began with.
     if (event.pointerType !== "mouse" || event.buttons) return;
     pointer = { x: event.clientX, y: event.clientY };
+    arrived = new Set();
     pending = measure();
     if (!fallback) fallback = window.requestAnimationFrame(() => { fallback = 0; drawPending(); });
   }, { capture: true, passive: true });
   window.addEventListener("pointermove", drawPending, { passive: true });
+  // A press let go where a held one ended — words chosen across blocks by a
+  // drag — finds the row there, showing that block's "+ ⋮⋮" at once.
+  document.addEventListener("pointerup", (event) => {
+    if (event.pointerType !== "mouse") return;
+    pointer = { x: event.clientX, y: event.clientY };
+    redrawSoon();
+  }, { capture: true, passive: true });
   document.addEventListener("pointerout", (event) => {
     if (event.relatedTarget || event.pointerType !== "mouse") return;
     pointer = null;
     draw(measure());
   }, true);
   // The page moving under a still pointer brings other rows to it.
-  document.addEventListener("scroll", () => { if (pointer) redrawSoon(); }, { capture: true, passive: true });
+  document.addEventListener("scroll", () => {
+    if (!pointer) return;
+    arrived = new Set();
+    redrawSoon();
+  }, { capture: true, passive: true });
   document.addEventListener("focusin", redrawSoon, true);
   document.addEventListener("focusout", redrawSoon, true);
   watchCaretMenus(redrawSoon);
@@ -251,6 +290,7 @@ function measure() {
   const next = new Set<HTMLElement>();
   if (caretMenuOpen()) return next;
   if (pointer) for (const root of roots.keys()) rowsAt(root, pointer.x, pointer.y, next);
+  for (const row of arrived) next.delete(row);
   // The rows the focus is in: a control the keyboard reached shows its block's handles.
   for (let row = document.activeElement?.closest<HTMLElement>(ROW); row; row = row.parentElement?.closest<HTMLElement>(ROW)) next.add(row);
   return next;

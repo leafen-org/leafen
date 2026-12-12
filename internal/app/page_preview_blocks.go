@@ -26,7 +26,7 @@ type pagePreviewStoredBlock struct {
 }
 
 // pagePreviewBlocks is a page's first blocks as the search preview draws
-// them, as Notion's (seen 2026-10-31): in reading order, list items with the
+// them: in reading order, list items with the
 // items nested in them, a toggle as its line alone, a column list's columns
 // and a synced block's blocks one after another; each with its text and what
 // its kind draws besides — a to-do's tick, a code block's language, a
@@ -36,8 +36,8 @@ type pagePreviewStoredBlock struct {
 // original's page, when the reader may read that page; otherwise nothing.
 // What names a page closed to the reader names nothing of it
 // (mcp_reader_mentions.go): a sub-page or page link to one isn't drawn, as
-// Notion's page leaves such a sub-page out; a mention of one is drawn as no
-// access, as in Notion's page (both seen 2026-11-09); a table cell reads it
+// the page leaves such a sub-page out; a mention of one is drawn as no
+// access, as in the page; a table cell reads it
 // "Untitled"; a database living in one has no name. closedLines, when
 // known, are the page's sub-pages closed to the reader
 // (workspaceSearchClosedLines): its other sub-pages open as it does.
@@ -53,11 +53,10 @@ func pageBlocksWholeLines(app core.App, pageID, workspaceID string) ([]pagePrevi
 }
 
 func readPagePreviewBlocks(app core.App, pageID, workspaceID, readerID string, closedLines map[string]bool, whole bool) ([]pagePreviewBlock, error) {
-	// A wiki whose pages are its database's draws as Notion's wiki: its
-	// home's blocks without its database and the links standing for its
-	// pages (child_page_block_moves.go) — a home of those alone draws its
-	// title alone (seen 2026-11-11: the wiki "W383 Vorquen wikitwo" draws
-	// "vorquen home line two" and "w383 home other two", not its pages).
+	// A wiki whose pages are its database's draws its home's blocks without
+	// its database and the links standing for its pages
+	// (child_page_block_moves.go) — a home of those alone draws its title
+	// alone.
 	wikiSources := []string{}
 	if err := app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_data_sources}} WHERE [[page_id]] = {:pageId} AND [[wiki]] = 1`).
 		Bind(dbx.Params{"pageId": pageID}).Column(&wikiSources); err != nil {
@@ -144,7 +143,7 @@ func (walk *pagePreviewWalk) page(pageID, parentID string, depth int) error {
 	} else if ids, ok := searchStructureChildren(doc, ""); ok && len(ids) == 0 {
 		// A database page's body keeps its blocks' order in their places, its
 		// text alone in its document (database_row_body_room.go): as the page
-		// reads, Notion's preview draws a row's body (seen 2026-11-11).
+		// reads, the preview draws a row's body.
 		walk.placed[pageID] = true
 	}
 	copies := []pagePreviewCopy{}
@@ -246,7 +245,7 @@ func (walk *pagePreviewWalk) visit(pageID string, doc, orderDoc *crdt.Doc, paren
 				preview.Icon = pagePreviewString(content, "customEmojiId")
 			}
 			// What is written in a callout stands in the paragraphs it holds;
-			// its first is the callout's line, as Notion's callout draws its
+			// its first is the callout's line, as a callout draws its
 			// words beside its icon.
 			if preview.Text == "" && len(preview.Spans) == 0 {
 				if err := walk.calloutLine(pageID, doc, orderDoc, id, &preview); err != nil {
@@ -436,8 +435,8 @@ func pagePreviewTableCells(app core.App, pageID string, ids []string, closes sea
 // pagePreviewName is the name a sub-page, page link or database block shows:
 // the page's title and the page, or the database's name and the page it
 // lives in. A sub-page that is a full-page database or a wiki whose pages
-// are its database's is a database there, as Notion's search preview draws
-// it (seen 2026-11-14: a "Database" bar where a sub-page draws nothing).
+// are its database's is a database there (a "Database" bar where a
+// sub-page draws nothing).
 type pagePreviewName struct {
 	name     string
 	pageID   string
@@ -571,10 +570,10 @@ func pagePreviewNamesWithoutNeverHad(app core.App, readerID string, titles map[s
 
 // pagePreviewSpans is a line's words in pieces when any of them draws other
 // than its words — a mention of a page, a database, a person or a date, an
-// inline equation, a mark, a color or a link — as Notion's preview draws
-// them as in the page (seen 2026-11-01; 2026-11-13: marks, colors and links
-// in search's preview and a page's card, an inline equation drawn in the
-// card and a chip in search's); nil otherwise. The app cuts the line as a
+// inline equation, a mark, a color or a link — drawn as in the page
+// (marks, colors and links in search's preview and a page's card, an inline
+// equation drawn in the card and a chip in search's); nil otherwise. The
+// app cuts the line as a
 // short line of formatted text (web/src/lib/richTextSummary.ts): what goes
 // stops at twice a line's worth, a mention or an equation whole or not at
 // all, "…" after when the line went on. A page or database the reader can't

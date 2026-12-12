@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
 // Whether a picture couldn't be loaded, for every place that draws one; each
-// place draws its own failure as Notion's same place does.
+// place draws its own failure in its own room.
 
 /**
  * The image's address, and whether that address failed to load or the

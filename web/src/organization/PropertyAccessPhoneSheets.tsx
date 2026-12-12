@@ -12,8 +12,7 @@ import { LevelPicture } from "./PropertyAccessLevelPicture";
 import css from "./PropertyAccessPhone.module.css";
 
 /**
- * A phone's level menu, as Notion's (read 2026-11-18 on a Galaxy A90's
- * Chrome at 411 in a Business database): a whole sheet under
+ * A phone's level menu: a whole sheet under
  * an empty head, its levels in one white group — each its 37×25 picture 16px
  * in and 10 before two lines, the name 17px on 22 and what it lets one do
  * 15px on 20 in grey, 10px over and under them, a ✓ 16 from the end at the
@@ -54,8 +53,8 @@ export function PhoneLevelSheet({ kind, value, onChoose, onRemove, onClose }: {
 }
 
 /**
- * A phone's "+ 사용자, 그룹 또는 사용자 속성 추가", as Notion's (read 2026-11-18
- * on a Galaxy A90's Chrome at 411): a whole sheet under an empty head,
+ * A phone's "+ 사용자, 그룹 또는 사용자 속성 추가": a whole sheet under an
+ * empty head,
  * the search in a group of its own (its words 8px in), then each section under
  * its grey heading in a group of 45px rows 12px in — a person's 28px face 10
  * before a 16px name, a property's or "페이지 생성자"'s 22px mark in a 24px box

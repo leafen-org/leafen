@@ -11,7 +11,7 @@ import (
 
 // A page's published site: reading it, publishing it and taking it down, as
 // the public mutation route asks (public_mutation.go). A site stands apart
-// from its page's web link, as Notion's does (seen 2026-11-06): it uses the
+// from its page's web link: it uses the
 // link's page graph, which publishing keeps live (enabled), but neither
 // publishing nor taking it down turns the web link (web_enabled) on or off,
 // and the link's expiry is the link's own. Publishing keeps who first made

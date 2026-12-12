@@ -1,12 +1,15 @@
 import { useTranslation } from "react-i18next";
-import { request } from "@/apiTransport";
+import { LeafenApiError, request } from "@/apiTransport";
+import { confirmAction } from "@/components/ConfirmActionDialog";
+import { useProductPagesSelect } from "@/components/product/productPagesStore";
 import { PUBLIC_CONTENT_CHANGED_EVENT } from "@/components/page/pageShareEvents";
 import { usePageMoveRow } from "@/lib/dimmedRowTips";
 import { useGuestEditsPageAbove, usePageLeavesAbove } from "@/lib/pageActionAccessContext";
-import { pageMenuGuestRows } from "@/lib/pageReaderChrome";
+import { duplicatesToPrivate, pageMenuGuestRows } from "@/lib/pageReaderChrome";
 import { useProductToast } from "@/lib/productToast";
 import type { Page, Session } from "@/types";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { publicMutationErrorCodes } from "@/publicMutationWire.generated";
 
 type GuestRowMenuInput = {
   session: Session;
@@ -24,11 +27,9 @@ type GuestRowMenuInput = {
 
 /**
  * The rows a guest's sidebar menus (RowMenuSidebarActions, and the phone's
- * sheet) show, by their access to the page and to the page above it, as
- * Notion's (seen 2026-11-16 in Chrome, two tabs at different times, a guest
- * given each access to a page topping what is shared with them and to pages
- * under one they edit): "복제" under a page above they edit, and no copy into
- * another workspace anywhere (pageMenuGuestRows; seen again 2026-11-29: the
+ * sheet) show, by their access to the page and to the page above it:
+ * "복제" under a page above they edit, and no copy into
+ * another workspace anywhere (pageMenuGuestRows: the
  * page topping what is shared with them has no "복제 대상 ›"); "휴지통으로
  * 이동" lit under a page they edit. Their "옮기기" is anyone's
  * (usePageMoveRow): lit only with full access under a page they edit; so is
@@ -43,10 +44,10 @@ export type GuestSidebarRows = {
 };
 
 /**
- * What a guest's page menus (RowMenu) do as Notion's guest's: copy and trash
+ * What a guest's page menus (RowMenu) do: copy and trash
  * follow whether they edit the page above (useGuestEditsPageAbove), no copy
  * goes into another workspace (pageMenuGuestRows), the page topping what is
- * shared with them has "나가기" (useGuestLeavePage),
+ * shared with them has "나가기" (usePageLeave, a member's too),
  * and their sidebar menus' rows follow their access (GuestSidebarRows).
  * Anyone's "옮기기" in those menus follows the one rule of every menu of the
  * page (usePageMoveRow), read with their full access (their edit until its
@@ -57,7 +58,8 @@ export function useGuestRowMenu({ session, page, pages, guest, canEdit, fullAcce
   // Anyone's page leaves the page it is in — moved or thrown away — only if they edit that page (usePageLeavesAbove).
   const leavesAbove = usePageLeavesAbove(page.id);
   const move = usePageMoveRow(page, guest, fullAccess);
-  const leave = useGuestLeavePage({ session, page, pages, guest, favoritesList, close });
+  const sharedHead = useSharedSectionHead(page, pages, guest, favoritesList);
+  const leave = usePageLeave({ session, page, sharedHead, close });
   // Turning it into a wiki, or back, is anyone's with full access alone, as the server asks (wiki_guest.go).
   const turnsWiki = pageMenuGuestRows(guest, canEdit && fullAccess).wiki;
   const rows: GuestSidebarRows | undefined = guest ? {
@@ -65,35 +67,47 @@ export function useGuestRowMenu({ session, page, pages, guest, canEdit, fullAcce
     trash: canEdit && editsAbove && leavesAbove,
     restrictedFoot: !canEdit && editsAbove,
   } : undefined;
-  return { editsAbove, leavesAbove, move, leave, rows, turnsWiki };
+  // A member's sidebar row heading their Shared section, and its phone sheet, copy it to their private pages (duplicatesToPrivate).
+  const memberHead = sharedHead && !guest;
+  const sidebar = { sharedHead: memberHead, toPrivate: duplicatesToPrivate(guest, !leavesAbove, memberHead) };
+  return { editsAbove, leavesAbove, move, leave, rows, turnsWiki, toPrivate: duplicatesToPrivate(guest, !leavesAbove), sidebar };
 }
 
 /**
- * A guest's "나가기" on a page topping what is shared with them, as Notion's
- * (seen 2026-11-16 in Chrome, two tabs at different times, a guest with full
- * access in a free workspace): beside "즐겨찾기에 추가" in its sidebar row's
- * menu. It asks nothing: the menu closes at the press, and once the server has
- * taken the guest's own share away (POST /pages/{id}/leave) the page leaves
- * their sidebar while the page they read stays. From the page itself, or a page
+ * "나가기" on a page topping what is shared with someone: beside "즐겨찾기에
+ * 추가" in its sidebar row's menu — a guest's page topping what they open, and
+ * a member's page heading their Shared section, whoever made it: one shared
+ * with them, one of their own they shared with others, and one of their own
+ * left under a page they no longer open once that page moved into someone
+ * else's private pages. It asks nothing: the menu closes at the press, and
+ * once the server has taken their own share — or, on a page of their own,
+ * their own access — away (POST /pages/{id}/leave) the page leaves their
+ * sidebar while the page they read stays. From the page itself, or a page
  * under it, they stay at its address, where it reads as any page they can't
- * open (PageNoAccess, as a page whose access was taken away while open):
- * Notion stays there too, its window empty until reloaded, then the same card
- * (seen 2026-11-16 by a guest with pages left; by one with none, empty under
- * its guest band). The row is the server's to refuse first, as a sharing change is; a
- * refusal says so. undefined where the menu has no such row: a member's, a
- * favorite's copy and a page under one the guest also opens.
+ * open (PageNoAccess, as a page whose access was taken away while open).
+ * The row is the server's to refuse first, as a sharing change is; a
+ * refusal says so — the owner of a page nobody else has full access to is
+ * told, as the share window tells them for their own row, to give someone
+ * else full access first or move the page to the trash, and keeps it.
+ * undefined where the menu has no such row: a favorite's
+ * copy, a page under one they also open, and a member's page outside their
+ * Shared section or open to everyone in the workspace, which the section
+ * leaves out.
  */
-function useGuestLeavePage({ session, page, pages, guest, favoritesList, close }: Pick<GuestRowMenuInput, "session" | "page" | "pages" | "guest" | "favoritesList" | "close">): (() => void) | undefined {
+function usePageLeave({ session, page, sharedHead, close }: Pick<GuestRowMenuInput, "session" | "page" | "close"> & { sharedHead: boolean }): (() => void) | undefined {
   const { t } = useTranslation("rowMenu");
   const { notify } = useProductToast();
-  const top = guest && !favoritesList && !pages.some((other) => other.id === page.parentId);
-  if (!top) return undefined;
+  if (!sharedHead) return undefined;
   return () => {
     close();
     void (async () => {
       try {
         await request<void>(`/pages/${encodeURIComponent(page.id)}/leave`, { method: "POST" }, session);
       } catch (error) {
+        if (error instanceof LeafenApiError && error.code === publicMutationErrorCodes.lastFullAccess) {
+          await confirmAction({ message: t("leaveKeepsFullAccess.message"), confirmLabel: t("leaveKeepsFullAccess.ok"), cancelLabel: null });
+          return;
+        }
         notify(heldRefusalReason(error) || t("toast.couldntLeavePage"), "error");
         return;
       }
@@ -101,4 +115,16 @@ function useGuestLeavePage({ session, page, pages, guest, favoritesList, close }
       window.dispatchEvent(new Event(PUBLIC_CONTENT_CHANGED_EVENT));
     })();
   };
+}
+
+/**
+ * Whether the page's row heads what is shared with its reader: a guest's
+ * page topping what they open, and a member's page heading their Shared
+ * section — not a favorite's copy, a page under one they also open, nor one
+ * open to everyone in the workspace, which the section leaves out.
+ */
+function useSharedSectionHead(page: Page, pages: readonly Page[], guest: boolean, favoritesList: boolean) {
+  const listed = useProductPagesSelect((product) => Boolean(product?.sharedPageIds?.includes(page.id))
+    && !product?.workspaceWidePageIds?.includes(page.id));
+  return (guest || listed) && !favoritesList && !pages.some((other) => other.id === page.parentId);
 }

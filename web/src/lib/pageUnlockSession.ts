@@ -1,6 +1,6 @@
-// Unlocking a locked page "for me" lasts as long as the tab that did it, as
-// Notion's does (seen 2026-10-31: kept while going to another page and back,
-// gone after a reload or in another tab). The server keeps one unlock per
+// Unlocking a locked page "for me" lasts as long as the tab that did it
+// (kept while going to another page and back, gone after a reload or in
+// another tab), so a lock comes back on its own. The server keeps one unlock per
 // person, with when it was made (page_unlock_for_me.go); the tabs that
 // unlocked a page say so here, so a tab opening a page no tab of its person
 // holds open locks it for them again, and one made elsewhere since the tab

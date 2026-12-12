@@ -14,8 +14,7 @@ import ownStyles from "./ScheduleFieldPickers.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 
 // A time and days, picked as the date editor picks them rather than with
-// the browser's own pickers (2026-10-16: a native time field and date
-// fields showing "연도. 월. 일.").
+// the browser's own pickers.
 
 /** A time typed as the date editor takes it ("9:30", "오후 3:15") and shown on the 12-hour clock. */
 function ScheduleTimeField({ label, value, onChange }: { label: string; value: string; onChange(time: string): void }) {

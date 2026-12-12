@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"encoding/json"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -12,7 +13,8 @@ import (
 
 // The migration guide Leafen gives an agent: the flow, the plan format, the
 // tools and the principles, as an MCP
-// resource and a tool for clients that don't read resources.
+// resource and a tool for clients that don't read resources — the tool by
+// parts, the resource whole (notion_migration_guide_parts.go).
 
 //go:embed notion_migration_guide.md
 var notionMigrationGuideText string
@@ -22,6 +24,10 @@ var notionMigrationGuideText string
 var notionMigrationGuide = withAgentOutsideSteps(notionMigrationGuideText)
 
 const notionMigrationGuideURI = "leafen://guides/notion-migration"
+
+type leafenMCPNotionMigrationGuideInput struct {
+	Part string `json:"part,omitempty" jsonschema:"The part to read: start (the default) for connecting, scan once a migration has started, plan once the scan is done, run as the run starts, or all for the whole guide; reading (only with a browser) and changes (only to change the structure) as the start's map says"`
+}
 
 type leafenMCPNotionMigrationGuideOutput struct {
 	Guide string `json:"guide"`
@@ -39,10 +45,27 @@ func registerMCPNotionMigrationGuide(server *mcp.Server, app core.App, readOnly 
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "leafen_notion_migration_guide", Title: "Read the Notion migration guide",
-		Description: "Read this before moving the person's Notion workspace into Leafen: the flow, the plan format, the tools and the principles. The same text is the resource " + notionMigrationGuideURI + ".",
+		Description: "Read this before moving the person's Notion workspace into Leafen: the principles, the first words, connecting, and a map of the parts that follow — " +
+			"the scan, the plan and the run, each read with part as the move reaches it (the answer that leads into it names it), and two only some moves need: " +
+			"reading how Notion looks, with a browser, and changing the structure. part all is the whole guide, the resource " + notionMigrationGuideURI + ".",
 		Annotations: readOnly,
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, leafenMCPNotionMigrationGuideOutput, error) {
-		return nil, leafenMCPNotionMigrationGuideOutput{Guide: notionMigrationGuideLead(ctx, app, server) + notionMigrationGuide}, nil
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPNotionMigrationGuideInput) (*mcp.CallToolResult, leafenMCPNotionMigrationGuideOutput, error) {
+		part, known := notionMigrationGuidePartOf(notionMigrationGuide, strings.TrimSpace(input.Part))
+		if !known {
+			return nil, leafenMCPNotionMigrationGuideOutput{}, mcpInvalid("part is start, scan, reading, plan, changes, run or all")
+		}
+		name := strings.TrimSpace(input.Part)
+		if name == "" {
+			name = notionMigrationGuideParts[0].name
+		}
+		// Calling the move's tools through leafen_call leads the start and the whole guide.
+		if name == notionMigrationGuideParts[0].name || name == notionMigrationGuidePartAll {
+			part = notionMigrationGuideLead(ctx, app, server) + part
+		}
+		if authority, err := mcpAuthorityFromContext(ctx); err == nil {
+			noteNotionMigrationGuideRead(authority.ConnectionID, name)
+		}
+		return nil, leafenMCPNotionMigrationGuideOutput{Guide: part}, nil
 	})
 }
 

@@ -11,12 +11,11 @@ import own from "./PropertyStatusSheet.module.css";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A status's picker on a touch screen, as Notion's phone sheet (seen
- * 2026-11-12 and 2026-11-15 at 402pt in iOS Safari): the property's name over
- * its groups — "할 일", "진행 중", "완료", 12px — each a group of its
- * options' pills (24 high, 16px, the dot 10), with no search field and so no
- * keyboard, and "속성 편집" in a group of its own at the end where the
- * property may be changed. Pressing an option chooses it and closes the sheet.
+ * A status's picker on a touch screen: the property's name over its groups —
+ * "할 일", "진행 중", "완료", 12px — each a group of its options' pills (24 high,
+ * 16px, the dot 10), with no search field and so no keyboard, and "속성 편집" in a
+ * group of its own at the end where the property may be changed. Pressing an
+ * option chooses it and closes the sheet.
  */
 export function PropertyStatusSheet({ prop, options, groups, label, sheetRef, onChoose, onEditProperty, onClose, after }: {
   prop: DbProperty;

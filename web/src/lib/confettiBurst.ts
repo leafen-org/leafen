@@ -19,17 +19,16 @@
 //
 // The third-party notices list it too (web/notices/THIRD-PARTY-NOTICES.txt).
 
-// A button's "효과 클릭 › 컨페티", as Notion's (seen 2026-12-06 in Chrome at
-// 1440, dark, dpr 1, in two tabs): pressed, small pieces of blue, amber,
+// A button's "효과 클릭 › 컨페티": pressed, small pieces of blue, amber,
 // yellow and red paper burst from the button up and to both sides at once,
 // slow, fall and fade, gone in under two seconds. They are drawn on one
 // canvas over the whole window that takes no press (fixed, pointer-events
-// none, z-index 100, Notion's), so the page under it keeps working, and it
+// none, z-index 100), so the page under it keeps working, and it
 // goes when the last piece has faded. A second press while pieces still fly adds its own to the
 // same canvas. Nothing is drawn where the reader asked for less motion.
 //
-// The pieces move as the well-known canvas-confetti library moves them, which
-// Notion's canvas is drawn by: each starts at a random speed in a direction
+// The pieces move as the well-known canvas-confetti library moves them: each
+// starts at a random speed in a direction
 // of the upper half, loses a tenth of its speed a frame, falls by gravity,
 // wobbles and tilts as paper does, a square or a round one, and fades as its
 // time runs out.
@@ -41,9 +40,9 @@ type Piece = {
 
 const COLORS = ["#0c7bdc", "#f2a516", "#ffc94d", "#e3442f"];
 // How many pieces a press throws, how fast they start (px a frame), how fast
-// they slow, fall and fade, and how large they are, after Notion's burst
-// (about 55 pieces, first above the button and 200px across, then falling
-// about 300px across; the canvas gone by 1.7s).
+// they slow, fall and fade, and how large they are (about 55 pieces, first
+// above the button and 200px across, then falling about 300px across; the
+// canvas gone by 1.7s).
 const PIECES = 60, SPEED = 12, DECAY = 0.9, GRAVITY = 3, TICKS = 100, SCALE = 0.45;
 
 let canvas: HTMLCanvasElement | null = null;

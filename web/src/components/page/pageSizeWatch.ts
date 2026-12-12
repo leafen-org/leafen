@@ -5,11 +5,11 @@
  * Each with its own observer, the page's column and its discussions wrote a
  * variable on the page's document before the next one measured, which then
  * worked out every style under it again: some 100ms each time for a page
- * holding a table of 30 rows by 40 properties, twice for each page opened
- * (seen 2026-11-12). Its wide tables measure here too (usePageWideTable): as
+ * holding a table of 30 rows by 40 properties, twice for each page opened.
+ * Its wide tables measure here too (usePageWideTable): as
  * a row's peek opened beside a page holding three tables, each table's
  * measure laid the page out again for the one before's variables (9, 20 and
- * then 68ms for a 120-row table's 9,700 elements, seen 2026-11-12). A hook
+ * then 68ms for a 120-row table's 9,700 elements). A hook
  * watching more than one element that changed together measures once.
  *
  * Unlike an observer of its own, watching an element already watched brings

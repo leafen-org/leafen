@@ -18,16 +18,16 @@ const CONTROLS = "button, a, input, textarea, select, label, [contenteditable='t
 export type PhoneWindowForm = "sheet" | "screen" | "viewer";
 
 // Each window's phone form, decided here for every window: a sheet unless
-// Notion's phone draws it otherwise, named by the mark the window carries.
+// the phone draws it otherwise, named by the mark the window carries.
 const PHONE_FORMS: Readonly<Record<string, PhoneWindowForm>> = {
   // A page's "⋯ › 내보내기" covers the screen on both phones, in either theme
-  // (seen 2026-11-17: Galaxy A90 Chrome 411 light and iPhone Safari 402 dark,
-  // twice): "내보내기" in its head with a blue "닫기", grouped rows, a blue
+  // (Galaxy A90 Chrome 411 light and iPhone Safari 402 dark,
+  // alike): "내보내기" in its head with a blue "닫기", grouped rows, a blue
   // "내보내기" row (PageExportPhone.tsx lays them).
   "data-page-export-dialog": "screen",
   // An embed's "전체 화면" and a Mermaid diagram's are the thing alone over
   // the windows' shade, the screen's width, in the middle with no head or
-  // edge (seen 2026-11-17: iPhone Safari 402 dark, 402 × 367.5 and 402 ×
+  // edge (iPhone Safari 402 dark, 402 × 367.5 and 402 ×
   // 497.9; Galaxy A90 Chrome 411 light, 411 × 366.3 and 411 × 509).
   "data-block-media-preview": "viewer",
   "data-mermaid-lightbox": "viewer",
@@ -54,12 +54,10 @@ function coversScreen(rect: DOMRect) {
 }
 
 /**
- * A window on a phone rises from the screen's foot as a sheet, as Notion's
- * phone does with its windows (seen 2026-11-12 at 402pt, iPhone Safari:
- * "팀스페이스 만들기" from 10pt under the screen's top to its foot, full
- * width, its top corners 12pt round, a 38pt grip 6pt down and the window's
- * own content under it, its ⓧ 27pt down; 2026-11-13: the developer portal's
- * "새 토큰" the same, dragged down it closes). Which, by its shape alone, in
+ * A window on a phone rises from the screen's foot as a sheet, within a
+ * thumb's reach ("팀스페이스 만들기", the developer portal's "새 토큰": full
+ * width, its top corners round, a grip and the window's own content under
+ * it; dragged down it closes). Which, by its shape alone, in
  * either theme: a modal dialog with a ground of its own that doesn't already
  * cover the screen, fixed to the screen or held by what covers it, and isn't
  * one of the phone's own sheets, which their own styles lay on the page, held
@@ -70,8 +68,8 @@ function coversScreen(rect: DOMRect) {
  * theirs in several (2026-11-17: told by the window token's, the add window
  * was a sheet in the dark theme alone, the new comment's sheet in the light
  * alone).
- * A short confirmation (`alertdialog`) stays a card in the middle, as
- * Notion's phone asks before deleting forever (seen 2026-11-13). The
+ * A short confirmation (`alertdialog`) stays a card in the middle, as one
+ * before deleting forever. The
  * sheet is laid on the page, as a phone's sheets are (phoneBarGround.ts), so
  * it stands only where what holds it covers the screen. Its look is
  * phoneWindowSheet.css, its type the phone's (phoneWindowType.ts); a drag
@@ -80,7 +78,7 @@ function coversScreen(rect: DOMRect) {
  * that it comes back. Returns what undoes the drag's listeners and the
  * phone's type.
  *
- * A window Notion's phone draws otherwise (PHONE_FORMS) is no sheet: one
+ * A window a phone draws otherwise (PHONE_FORMS) is no sheet: one
  * over the whole screen is laid there the same way, square on the phone
  * screens' soft ground with no grip (phoneWindowSheet.css), its content the
  * window's own phone screen in the phone's sizes; a viewer keeps its own

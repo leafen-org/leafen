@@ -11,7 +11,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A profile's cover, as Notion's profile page shows it (seen 2026-10-12):
+// A profile's cover, as the profile page shows it:
 // "변경하기", "위치 변경" and the download over it for the person and for the
 // workspace's owner, who changes anyone's. Until one is chosen the person's
 // gallery picture stands in. The same migration finds a person's comments

@@ -24,7 +24,7 @@
   "archive": "Teamruimte archiveren",
   "restore": "Herstellen",
   "restoreTeamspace": "Teamruimte herstellen",
-  "restoreNoDefault": "Om deze teamspace te herstellen is een standaardteamspace nodig die niet is gearchiveerd.",
+  "restoreNoDefault": "Om deze teamspace te herstellen, is een standaardteamspace nodig die niet is gearchiveerd. Maak eerst een andere teamspace de standaard in Instellingen → Teamspaces en maak er een aan als er nog geen is.",
   "restoreNotOwner": "Een gearchiveerde teamspace kan alleen door de eigenaren worden hersteld",
   "loadMore": "Meer laden",
   "fields": {

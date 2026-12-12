@@ -252,7 +252,7 @@ func placePageWorkspaceMoveRoot(app core.App, move storedPageWorkspaceMove) erro
 	`).Bind(dbx.Params{"parentId": move.DestinationParentID, "pageId": move.RootPageID}).Execute(); err != nil {
 		return err
 	}
-	if err := movePageTreeToPlace(app, move.TargetOwnerID, move.TargetWorkspaceID, move.RootPageID, place); err != nil {
+	if err := movePageTreeToPlace(app, "", move.TargetOwnerID, move.TargetWorkspaceID, move.RootPageID, pagePlace{}, place); err != nil {
 		return err
 	}
 	if move.DestinationParentID == "" {

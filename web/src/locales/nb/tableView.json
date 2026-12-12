@@ -1,5 +1,5 @@
 {
-  "addProperty": "Legg til en egenskap",
+  "addProperty": "Legg til egenskap",
   "propertyNamePlaceholder": "Tast inn egenskapens navn …",
   "chooseType": "Velg type",
   "changeType": "Endre type",
@@ -10,6 +10,8 @@
   "editProperty": "Rediger egenskap",
   "verified": "Bekreftet",
   "verifiedUntil": "Frem til {{date}}",
+  "verifiedForTip": "Bekreftet av <name>{{name}}</name> fra {{start}} til {{end}} ({{time}})",
+  "verifiedOnTip": "Bekreftet av <name>{{name}}</name> på {{date}}",
   "verificationFilterVerified": "Bekreftet",
   "verificationFilterExpired": "Utløpt",
   "verificationFilterEmpty": "Tom",

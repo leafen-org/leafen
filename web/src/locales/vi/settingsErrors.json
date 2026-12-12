@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Không thể tạo trang: không thể kết nối với máy chủ.",
   "unreachableSave": "Không thể lưu thay đổi: không thể kết nối với máy chủ.",
   "backend": {
+    "groupNameTaken": "Đã có nhóm khác dùng tên này.",
     "workspaceAdminRequired": "Cần có quyền quản trị viên không gian làm việc.",
     "workspaceOwnerRequired": "Cần có quyền chủ sở hữu không gian làm việc.",
     "onlyOwnersAssignAdmin": "Chỉ chủ sở hữu không gian làm việc mới có thể chỉ định vai trò quản trị viên.",
     "onlyOwnersManageAdmins": "Chỉ chủ sở hữu không gian làm việc mới có thể quản lý quản trị viên.",
+    "serverOwnerOnly": "Chỉ chủ sở hữu máy chủ mới thêm, bớt quản trị viên máy chủ và chuyển giao quyền sở hữu máy chủ.",
+    "serverOwnerAccount": "Đây là tài khoản của chủ sở hữu máy chủ, chỉ chủ sở hữu mới thay đổi được.",
+    "serverOwnerNeedsAdministrator": "Quyền sở hữu máy chủ chỉ được chuyển cho một quản trị viên máy chủ đang hoạt động khác.",
     "onlyOwnersRemoveAdmins": "Chỉ chủ sở hữu không gian làm việc mới có thể xóa quản trị viên.",
     "ownersCannotChangeRole": "Không thể thay đổi vai trò của chủ sở hữu không gian làm việc tại đây. Hãy chuyển quyền sở hữu trước.",
     "ownersCannotBeRemoved": "Không thể xóa chủ sở hữu không gian làm việc. Hãy chuyển quyền sở hữu trước.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Thành viên tổ chức phải sử dụng tên miền đã xác minh của tổ chức.",
     "workspaceUrlInUse": "URL không gian làm việc đó đã được sử dụng.",
     "mcpConnectionsFull": "Bạn đã đạt giới hạn kết nối trợ lý. Hãy ngắt kết nối một trợ lý không còn dùng trong Cài đặt → Tính năng → Trợ lý, rồi thử lại.",
-    "automationEmailOff": "Máy chủ này chưa gửi email nên không thể chạy bước email. Quản trị viên thiết lập email của máy chủ trong Cài đặt → Máy chủ → Gửi email, hoặc bỏ bước email đi; sau đó bật tự động hóa lên.",
+    "automationEmailOff": "Máy chủ này chưa gửi email nên bước email không thể chạy. Quản trị viên hãy thiết lập email cho máy chủ trong Quản trị máy chủ → Gửi email, hoặc bỏ bước email đi; sau đó bật tự động hóa.",
     "mcpConnectionHttpsRequired": "Địa chỉ của máy chủ này không phải HTTPS nên trợ lý không thể kết nối. Hãy bật địa chỉ công khai, hoặc mở Leafen tại địa chỉ localhost của nó và kết nối ở đó.",
     "mcpConnectionCodesFull": "Có quá nhiều mã kết nối chưa được sử dụng. Mã sẽ hết hạn sau 10 phút, vì vậy hãy thử lại sau ít phút.",
     "invitationsFull": "Có quá nhiều lời mời đang chờ xử lý. Hãy hủy bớt một số trước.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Tổ chức của người này chỉ cho phép đăng nhập một lần (SSO). Hãy báo họ đăng nhập bằng tài khoản công ty của họ.",
     "permissionDenied": "Quyền truy cập hiện tại của bạn không cho phép thay đổi này. Hãy yêu cầu người có quyền chỉnh sửa cấp quyền truy cập cho bạn.",
     "notionMigrationMovedBefore": "Mục này đã được chuyển vào không gian làm việc này hoặc đang được chuyển, nên nhập mới sẽ tạo ra mỗi trang hai bản. Để chỉ mang về những gì đã thay đổi trong Notion, hãy nhấn “Nhập lại các thay đổi” ở lần chuyển trước.",
-    "deviceSignInRestricted": "Tổ chức của bạn yêu cầu đăng nhập bằng email, mật khẩu và mã xác thực hai bước, không dùng mã thiết bị: hãy đăng nhập theo cách đó trên thiết bị mới."
+    "deviceSignInRestricted": "Tổ chức của bạn yêu cầu đăng nhập bằng email, mật khẩu và mã xác thực hai bước, không dùng mã thiết bị: hãy đăng nhập theo cách đó trên thiết bị mới.",
+    "organizationDomainAdded": "Tổ chức này đã có miền này. Trạng thái của miền được giữ nguyên.",
+    "organizationDomainInvalid": "Nhập tên miền, ví dụ example.com."
   }
 }

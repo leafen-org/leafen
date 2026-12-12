@@ -23,6 +23,7 @@
   "cancel": "Bekor qilish",
   "export": "Eksport qilish",
   "exporting": "Eksport qilinmoqda…",
+  "toldWhenEnded": "Yuklab olish havolasini xabarlar qutingizga ham yuboramiz.",
   "exported": "Eksport yuklab olindi",
   "printing": "Chop etish oynasi ochildi",
   "failed": "Bu sahifani eksport qilib bo‘lmadi. Qayta urinib ko‘ring.",
@@ -32,6 +33,7 @@
     "busy": "Server boshqa ishlar bilan band edi, shuning uchun sahifa eksport qilinmadi. Bir ozdan so‘ng qayta urinib ko‘ring.",
     "permission": "Bu sahifani yoki uning ichidagi sahifani eksport qilishga ruxsatingiz yo‘q.",
     "save": "Fayl yaratildi, lekin bu brauzer uni saqlay olmadi. Bo‘sh disk joyini tekshirib, qayta urinib ko‘ring.",
+    "saveApp": "Fayl yaratildi, lekin bu qurilmaga saqlab bo‘lmadi. Qurilmaning bo‘sh joyini tekshirib, qayta urinib ko‘ring.",
     "reference": "Xato ma’lumotnomasi: {{reference}}"
   },
   "linkOutside": "Bu sahifadagi bog‘langan ma’lumotlar bazasi yoki bog‘lanish undan tashqaridagi ma’lumotlar bazasiga ishora qiladi, shuning uchun bu sahifani yakka o‘zida Leafen arxivi sifatida eksport qilib bo‘lmaydi. Uni manbasi bilan birga olish uchun ish maydoni arxivi eksportidan foydalaning.",

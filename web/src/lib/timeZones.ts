@@ -1,6 +1,6 @@
 import { i18next } from "@/i18n";
 import { TIME_ZONES } from "@/lib/timeZoneList";
-import { notionSearchScore } from "@/lib/notionSearch";
+import { listSearchScore } from "@/lib/listSearch";
 
 /** The zones' places in a language, as "Asia/Seoul": "서울" (dateTimeZones.ts loadZoneCities). */
 export type ZoneCities = Readonly<Record<string, string>>;
@@ -31,8 +31,7 @@ const CLDR_ZONE_KEYS: Readonly<Record<string, string>> = {
 
 /**
  * A zone's place in the reader's language, as every zone list names it:
- * Unicode CLDR's exemplar city (
- * Notion names some places its own way, Leafen keeps CLDR's) — the
+ * Unicode CLDR's exemplar city — the
  * language's places (locales/<language>/timeZones.json: English, Korean,
  * Arabic, Hebrew, scripts/generate-zone-city-names.mjs) or its zone city
  * table (`cities`, every language), else English's, each read under the
@@ -58,9 +57,9 @@ export function timeZonePlace(zone: string, cities: ZoneCities = {}) {
 }
 
 /**
- * Zones with one zone for each place, the first of those named alike kept, as
- * Notion's lists keep them (seen 2026-11-14: Asia/Yangon, named as
- * Asia/Rangoon is, is not listed).
+ * Zones with one zone for each place, the first of those named alike kept
+ * (Asia/Yangon, named as Asia/Rangoon is, is not listed), so a list shows a
+ * place once.
  */
 export function uniqueTimeZonePlaces<T>(items: readonly T[], place: (item: T) => string): T[] {
   const named = new Set<string>();
@@ -73,8 +72,8 @@ export function uniqueTimeZonePlaces<T>(items: readonly T[], place: (item: T) =>
 }
 
 /**
- * The time zones "기본 설정 → 시간대" offers, as Notion's list: the person's
- * own first, then Notion's zones (timeZoneList.ts), one for each place,
+ * The time zones "기본 설정 → 시간대" offers: the person's own first, then
+ * the zones of timeZoneList.ts, one for each place,
  * each named by its place over its offset from GMT, closed as
  * "(GMT+9:00) 서울".
  */
@@ -121,8 +120,8 @@ export function timeZoneNamePart(zone: string, style: TimeZoneNameStyle, at?: Da
 }
 
 /**
- * A zone's offset from GMT (now, unless `at` says when), as Notion's zone
- * lists write it (seen 2026-11-14): "GMT" at none, a whole hour without its
+ * A zone's offset from GMT (now, unless `at` says when), as the zone lists
+ * write it: "GMT" at none, a whole hour without its
  * leading zero ("GMT+9:00", "GMT-4:00", "GMT+10:00") and any other with
  * it ("GMT+09:30" for Darwin, "GMT-03:30", "GMT+05:45"), so a search for
  * "gmt+9" finds Darwin only after every +9:00 zone. Every zone list reads
@@ -156,16 +155,15 @@ export type TimeZoneSearchTexts = { offset: string; place: string; zone: string 
 
 /**
  * How well a zone answers what is typed in a zone list's search, higher
- * first and 0 for no answer: Notion's list search (notionSearch.ts) over its
- * IANA name, place and offset read as one, "Asia/Seoul 서울 GMT+9:00", as
- * Notion's zone list searches (read 2026-11-14; "lon": Miquelon,
- * Longyearbyen, London… Fernando de Noronha, Isle of Man). What is typed is
+ * first and 0 for no answer: the list search (listSearch.ts) over its IANA
+ * name, place and offset read as one, "Asia/Seoul 서울 GMT+9:00" ("lon":
+ * Miquelon, Longyearbyen, London… Fernando de Noronha, Isle of Man). What is typed is
  * read as typed, spaces too ("lon " finds London's "lon" followed by a word).
  * A zone whose texts hold what is typed only with accents aside answers
  * too, in every zone list, below one that holds it as typed: "Sao Paulo"
- * finds São Paulo, "Zurich" Zürich, "Kobenhavn" København (notionSearch.ts).
+ * finds São Paulo, "Zurich" Zürich, "Kobenhavn" København (listSearch.ts).
  */
 export function timeZoneSearchRank(texts: TimeZoneSearchTexts, typed: string): number {
-  const score = notionSearchScore(typed, `${texts.zone} ${texts.place} ${texts.offset}`);
+  const score = listSearchScore(typed, `${texts.zone} ${texts.place} ${texts.offset}`);
   return score >= 1 ? score : 0;
 }

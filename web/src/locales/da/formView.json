@@ -7,6 +7,7 @@
   "closed": "Formularen er lukket",
   "choose": "Vælg",
   "copyLink": "Kopiér formularlink",
+  "embedForm": "Integrer denne formular",
   "copyLinkFailed": "Kunne ikke kopiere formularlinket",
   "description": "Beskrivelse",
   "duplicateQuestion": "Dupliker spørgsmål",
@@ -67,7 +68,8 @@
   "questionType": "Spørgsmålstype",
   "linkedProperty": "Vis tilknyttet egenskab",
   "shareForm": "Del formular",
-  "noticeWeb": "Alle med linket kan udfylde denne formular.",
+  "noticeWeb": "Denne formular er offentlig, så alle, der har linket, kan indsende et svar.",
+  "publicFormCaution": "Skriv ikke adgangskoder eller andet, du holder hemmeligt, i denne formular.",
   "noticeWorkspace": "Kun medlemmer af dette arbejdsområde kan udfylde denne formular.",
   "noticeWorkspaceNamed": "Denne formular er kun åben for medlemmer af {{workspace}}.",
   "noticeClosed": "Denne formular er lukket og modtager ikke nye svar.",
@@ -118,6 +120,7 @@
   "responseCopy": "Send mig en kopi via e-mail",
   "responseCopyPhone": "Send en kopi",
   "responseCopySent": "Der er sendt en kopi til din e-mail",
+  "responseCopySentTo": "Der blev sendt en kopi til {{address}}.",
   "responseCopyFailed": "Kunne ikke sende kopien. Prøv igen om et øjeblik.",
   "buttonColorDefault": "Standard",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Rød"
   },
   "optionName": "Navn på valgmulighed",
+  "dragOption": "Træk for at flytte {{name}}",
   "removeOption": "Slet valgmulighed",
   "optionNameNoComma": "Navnet på en valgmulighed kan ikke indeholde et komma.",
   "addOption": "Tilføj valgmulighed",

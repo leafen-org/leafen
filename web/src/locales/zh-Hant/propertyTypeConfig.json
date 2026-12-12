@@ -4,6 +4,8 @@
   "addRelationFirst": "請先新增關聯關係屬性",
   "choose": "選取",
   "calculate": "計算",
+  "rollupTargetTypeChangedBand": "匯總的目標屬性類型已變更。請重新選擇該屬性以修復。",
+  "rollupTargetTypeChangedTip": "匯總的目標屬性類型已變更。請編輯屬性以修復。",
   "cancelRelationCreation": "取消建立關聯關係",
   "defaultOptionName": "選項",
   "formula": "公式",

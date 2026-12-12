@@ -26,25 +26,23 @@ type ConnectableApp = NonNullable<PageConnections["apps"]>[number];
 export type ListedConnection = { key: string; name: string; creator?: string; app?: ConnectableApp; notion?: PublicMutationNotionConnection };
 type Listed = ListedConnection;
 
-/** What a connection may do, in the order Notion's "기능" lists it (seen 2026-11-13). */
+/** What a connection may do, in the "기능" order. */
 export const CONNECTION_CAPABILITIES = ["read_content", "insert_content", "update_content", "insert_comments", "read_comments"] as const;
 const CAPABILITIES = CONNECTION_CAPABILITIES;
 
 /**
  * A page's connections as both "연결" lists show them — the menu's box
  * beside it and a phone's sheets: those it has ("활성화된 연결") and, by
- * name as Notion's list (Latin before Hangul), those it may add that match
- * the search, "결과 없음" when none does. A change is the server's to make
- * first; true once made. Taking one off asks first, as Notion's "연결 해제"
- * (seen 2026-11-21): one the page has itself "〈이름〉 제거", one it has from
- * a page above whether to unlink the page's sharing from its parent's too,
- * which taking it off here does (page_notion_connections_unlink.go).
- * Adding one stays one press: Notion asks first in a window naming what the
- * connection may then do on the page and the pages under it (its menu's
- * code, read 2026-11-29), where this keeps the press and says the same
- * right after it — the connection named with the pages it now reaches — in
- * a notice whose undo takes it off again, so an add made by mistake costs
- * one more press rather than every add costing one.
+ * name (Latin before Hangul), those it may add that match the search,
+ * "결과 없음" when none does. A change is the server's to make first; true
+ * once made. Taking one off asks first: one the page has itself "〈이름〉
+ * 제거", one it has from a page above whether to unlink the page's sharing
+ * from its parent's too, which taking it off here does
+ * (page_notion_connections_unlink.go).
+ * Adding one stays one press: rather than asking first in a window, it says
+ * right after it what the connection may then do — the connection named with
+ * the pages it now reaches — in a notice whose undo takes it off again, so an
+ * add made by mistake costs one more press rather than every add costing one.
  */
 export function usePageConnectionLists(connections: PageConnections, query: string) {
   const { t } = useTranslation(["rowMenu", "toastStack"]);
@@ -92,15 +90,14 @@ export function usePageConnectionLists(connections: PageConnections, query: stri
 }
 
 /**
- * "연결 ›" beside the menu, as Notion's (seen 2026-11-13): "활성화된 연결",
+ * "연결 ›" beside the menu: "활성화된 연결",
  * each the page has on two lines — its name over who made it — and "›" for
  * where it comes from, what it may do and "연결 해제"; then "+ 연결 추가하기",
  * which turns the box to "← 연결 추가하기" — a search and the connections the
  * page lacks, "연결 관리" and "개발자 포털" — and "연결 관리" (the settings'
  * connections). A page with none opens on the connections it may add: the
  * search with the caret in it, "새 연결 추가하기" over them, "연결 관리" and
- * "개발자 포털", with no way back to a list it doesn't have (Notion's, seen
- * 2026-11-16 in Chrome at 1440 on People's page and on a page's "더 보기 ›").
+ * "개발자 포털", with no way back to a list it doesn't have.
  */
 export function RowMenuConnectionsSubmenu({ row, connections, guest = false, onClose, onAnswered = onClose }: {
   row: HTMLElement;
@@ -108,9 +105,7 @@ export function RowMenuConnectionsSubmenu({ row, connections, guest = false, onC
   /**
    * The reader is a guest of the page's workspace: a page with none has only
    * "연결 관리" and "개발자 포털", no search nor connections to add, given
-   * edit or full access alike, as Notion's (seen 2026-11-28 in Chrome at
-   * 1440, two tabs at different times, a page's and a row's page's "더 보기
-   * ›"; its workspace's owner had the search and the gallery above them).
+   * edit or full access alike.
    */
   guest?: boolean;
   onClose: () => void;
@@ -134,14 +129,8 @@ export function RowMenuConnectionsSubmenu({ row, connections, guest = false, onC
   const first = active[0]?.key;
   const close = useRef(onClose);
   close.current = onClose;
-  // With connections it opens with the keys left on its row, as Notion's (seen
-  // 2026-11-18 at 1440 in Chrome in two tabs, judged by the screen with no
-  // script before the action, a page with three connections: → on "연결 3 ›"
-  // opened the list, the row still ringed and the first connection grey; ↓
-  // went on to the next row, closing the list; → again opened that first
-  // connection's "›" with the keys in it, ← closed it, the row ringed again,
-  // and ← once more closed the list). Enter opens it the same way: Notion's
-  // closed "더 보기 ›" (ringed then), which left the keys nowhere near the
+  // With connections it opens with the keys left on its row. Enter opens it the same way: a
+  // closed "더 보기 ›" (ringed then) left the keys nowhere near the
   // list they asked for. With none it opens on its search with the caret in it.
   useEffect(() => {
     if (!keepsKeys) return undefined;
@@ -171,7 +160,7 @@ export function RowMenuConnectionsSubmenu({ row, connections, guest = false, onC
   }, [keepsKeys, row, first]);
 
   // Added, the box and the lists it stands in close as they do once a
-  // question is answered: Notion's add goes through a window over the page,
+  // question is answered: the add goes through a window over the page,
   // which leaves no menu behind, and the notice that says what was added
   // (usePageConnectionLists) is then the next thing to press.
   async function change(item: Listed) {
@@ -183,7 +172,7 @@ export function RowMenuConnectionsSubmenu({ row, connections, guest = false, onC
     }
   }
   // Answered, the box and the lists it stands in close, leaving the page
-  // menu, as Notion's under its question (seen 2026-11-21, yes or "취소");
+  // menu;
   // a refusal stays in the box to be read.
   async function disconnect(item: Listed) {
     const done = await lists.disconnect(item);
@@ -195,12 +184,12 @@ export function RowMenuConnectionsSubmenu({ row, connections, guest = false, onC
     pushRoute(href);
   }
   // The page a connection comes through opens in place of the page, the
-  // box and the lists it stands in closed, as Notion's (seen 2026-11-21).
+  // box and the lists it stands in closed.
   function openSource(pageId: string) {
     onAnswered();
     pushRoute(pageHref(pageId));
   }
-  // The pointer on another row closes a connection's "›", as moving off a row closes Notion's.
+  // The pointer on another row closes a connection's "›", as moving off a row closes a list.
   const leave = () => {
     window.clearTimeout(hover.current);
     setDetail(null);
@@ -233,7 +222,7 @@ export function RowMenuConnectionsSubmenu({ row, connections, guest = false, onC
     </span>
   );
 
-  // A guest's, with none: Notion's box of two rows, 180 wide.
+  // A guest's, with none: a box of two rows, 180 wide.
   if (guest && firstAdd) {
     return (
       <RowMenuBesideSubmenu row={row} width={180} label={t("actions.connections")} onClose={onClose} focusFirst>
@@ -243,8 +232,9 @@ export function RowMenuConnectionsSubmenu({ row, connections, guest = false, onC
       </RowMenuBesideSubmenu>
     );
   }
+  // The list of what may be added, first or after "+ 연결 추가하기", is 350 wide; the connections a page has, 358.
   return (
-    <RowMenuBesideSubmenu row={row} width={358} label={t("actions.connections")} onClose={onClose} focusFirst={!keepsKeys}>
+    <RowMenuBesideSubmenu row={row} width={adding || firstAdd ? 350 : 358} label={t("actions.connections")} onClose={onClose} focusFirst={!keepsKeys}>
       {adding || firstAdd ? <>
         {firstAdd ? null : (
           <div className={own.addHead}>
@@ -313,9 +303,9 @@ export function RowMenuConnectionsSubmenu({ row, connections, guest = false, onC
 }
 
 /**
- * A connection's "›", as Notion's (seen 2026-11-13): "연결 출처" and the page
- * it comes through when that is a page above (none for the page's own, seen
- * 2026-11-21), its name a button that opens that page, "기능" with what it
+ * A connection's "›": "연결 출처" and the page
+ * it comes through when that is a page above (none for the page's own),
+ * its name a button that opens that page, "기능" with what it
  * may do (✓) and may not (✕), "연결 해제" and who made it. An app has only
  * "연결 해제".
  */
@@ -350,14 +340,11 @@ function ConnectionDetail({ item, disabled, onDisconnect, onOpenSource }: {
 }
 
 /**
- * "연결 출처" and the page a connection comes through, as Notion's (seen
- * 2026-11-13): that page's own icon — its empty or lined document without
+ * "연결 출처" and the page a connection comes through: that page's own icon — its empty or lined document without
  * one, a database's table — and its name, or what one without a name is
  * called anywhere else, "새 데이터베이스" for a database, "A 및 B" for one of
  * several sources by their titles (pageTitle.ts). Given onOpen, the icon and
- * name are a button that opens that page, as Notion's beside the menu (seen
- * 2026-11-21 in Chrome at 1440 in two tabs: pressed, the menus closed and
- * the tab went to that page).
+ * name are a button that opens that page.
  */
 export function ConnectionSource({ notion, className, mark = 12, onOpen }: {
   notion: PublicMutationNotionConnection; className: string; mark?: number; onOpen?: (pageId: string) => void;

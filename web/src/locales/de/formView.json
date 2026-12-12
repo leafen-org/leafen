@@ -7,6 +7,7 @@
   "closed": "Formular geschlossen",
   "choose": "Auswählen",
   "copyLink": "Formularlink kopieren",
+  "embedForm": "Dieses Formular einbetten",
   "copyLinkFailed": "Formular-Link konnte nicht kopiert werden",
   "description": "Beschreibung",
   "duplicateQuestion": "Frage duplizieren",
@@ -67,7 +68,8 @@
   "questionType": "Art der Frage",
   "linkedProperty": "Verlinkte Eigenschaft anzeigen",
   "shareForm": "Formular teilen",
-  "noticeWeb": "Alle mit dem Link können dieses Formular ausfüllen.",
+  "noticeWeb": "Dies ist ein öffentliches Formular; alle mit dem Link können also antworten.",
+  "publicFormCaution": "Gib keine Passwörter oder andere Dinge, die du geheim hältst, in dieses Formular ein.",
   "noticeWorkspace": "Nur Mitglieder in diesem Workspace können dieses Formular ausfüllen.",
   "noticeWorkspaceNamed": "Dieses Formular ist nur für Mitglieder von {{workspace}} zugänglich.",
   "noticeClosed": "Dieses Formular ist geschlossen und nimmt keine neuen Antworten mehr an.",
@@ -118,6 +120,7 @@
   "responseCopy": "Kopie per E-Mail an mich senden",
   "responseCopyPhone": "Kopie senden",
   "responseCopySent": "Eine Kopie wurde an deine E-Mail-Adresse gesendet",
+  "responseCopySentTo": "Eine Kopie wurde an {{address}} gesendet.",
   "responseCopyFailed": "Die Kopie konnte nicht gesendet werden. Versuche es in Kürze erneut.",
   "buttonColorDefault": "Standard",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Rot"
   },
   "optionName": "Optionsname",
+  "dragOption": "Ziehen, um {{name}} zu verschieben",
   "removeOption": "Option löschen",
   "optionNameNoComma": "Der Name einer Option darf kein Komma enthalten.",
   "addOption": "Option hinzufügen",

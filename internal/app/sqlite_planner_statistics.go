@@ -13,7 +13,7 @@ import (
 // decides it (CROSS JOIN for the order, + for a column read after the row is
 // found). PocketBase writes statistics with PRAGMA optimize, which analyzes
 // each table its write connection has used since it opened: nightly, and
-// after it saves a collection, which some migrations do (measured 2026-11-18:
+// after it saves a collection, which some migrations do (as measured:
 // a start that brought data up one schema version wrote statistics for 98
 // tables, leafen_pages among them; a start with nothing to migrate wrote
 // none). Those statistics come from a sample (PRAGMA optimize limits its

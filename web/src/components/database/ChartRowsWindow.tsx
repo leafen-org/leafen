@@ -20,13 +20,11 @@ export type ChartRowsSource = {
 };
 
 /**
- * The rule that keeps a chart's group's rows, as Notion's window shows it
- * in its filter bar (seen 2026-11-11: "상태: 완료", "완료함: 체크 표시됨",
- * "… 체크 표시되지 않음"; a status's group by its name, "Progress: To-do",
- * 2026-11-12): an option or a status's group, a person, a page or a check,
- * no value for the group of none, and a date's group its days, "When: 10월
- * 4일 → 10월 10일" (2026-11-12, chartDateBucketRange). Numbers, text and
- * computed values have none; their window holds the group's rows as they are.
+ * The rule that keeps a chart's group's rows, as its window shows it in
+ * its filter bar: an option or a status's group, a person, a page or a check,
+ * no value for the group of none, and a date's group its days, "When: 10월 4일
+ * → 10월 10일". Numbers, text and computed values have none; their window holds
+ * the group's rows as they are.
  */
 export function chartGroupRule(property: Pick<DbProperty, "id" | "type">, key: string, range?: ChartDateRange): ViewFilter | null {
   if (key === "__empty") return property.type === "checkbox" ? null : { propertyId: property.id, operator: "is_empty" };
@@ -49,9 +47,9 @@ export function chartGroupRule(property: Pick<DbProperty, "id" | "type">, key: s
 }
 
 /**
- * A chart's group's rows in Notion's "표 데이터 미리보기" window (seen
- * 2026-11-11): the group's name in bold, its rule first among the view's
- * filters, and, when the chart stacks, its rows by what it stacks by.
+ * A chart's group's rows in a "표 데이터 미리보기" window: the group's
+ * name in bold, its rule first among the view's filters, and, when the
+ * chart stacks, its rows by what it stacks by.
  */
 export function ChartRowsWindow({ source, category, groupProp, stackProp, stackGrouping, personBounds, valueContext, onClose }: {
   source: ChartRowsSource;

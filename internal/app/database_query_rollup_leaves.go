@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// Which of a rollup's related values a filter on it asks about, as Notion's
-// "최소 하나의 옵션", "값 없음" and "모든 옵션" (seen 2026-11-05). A row
+// Which of a rollup's related values a filter on it asks about:
+// "최소 하나의 옵션", "값 없음" and "모든 옵션". A row
 // relating to nothing has no value: it matches "값 없음" and neither of the
 // others, whatever the condition, "비어 있음" too.
 const (
@@ -16,7 +16,7 @@ const (
 
 // databaseRollupKeepsLeaves says whether a rollup keeps its related values
 // for its filters: one showing them, or counting them per group, which
-// Notion filters as the values (seen 2026-11-11).
+// filters as the values.
 func databaseRollupKeepsLeaves(function string) bool {
 	switch function {
 	case "show_original", "show_unique", "count_per_group", "percent_per_group":
@@ -26,13 +26,13 @@ func databaseRollupKeepsLeaves(function string) bool {
 }
 
 // databaseRollupTargetValue is a related row's value of the property a
-// rollup rolls up: a page's created or edited time, to the minute as Notion
-// keeps it, or person read from the row page itself, as filters read them
+// rollup rolls up: a page's created or edited time, to the minute, or
+// person read from the row page itself, as filters read them
 // (databaseQueryRowWithTimestamps), a checkbox never set unchecked, and any
-// other the value as read. Notion's rollups show, count and filter these as
-// the values they are (seen 2026-11-12: the earliest of times made at
-// 17:06:55 and 17:07:07 is "17:06:00.000", and they are two different
-// values only when their minutes differ).
+// other the value as read. Rollups show, count and filter these as the
+// values they are (the earliest of times made at 17:06:55 and 17:07:07 is
+// "17:06:00.000", and they are two different values only when their
+// minutes differ).
 func databaseRollupTargetValue(target storedDatabaseQueryProperty, row storedDatabaseQueryRow) any {
 	switch target.Type {
 	case graphValueTypeCreatedTime, graphValueTypeLastEditedTime:
@@ -56,13 +56,13 @@ func databaseRollupTargetValue(target storedDatabaseQueryProperty, row storedDat
 	}
 	value := databaseQueryRawValue(databaseValueAsRead(target.Type, target.Config, row.Values[target.ID].Value, row.CreatedBy))
 	if value == nil && target.Type == graphValueTypeCheckbox {
-		// A checkbox never set is unchecked, never empty (seen 2026-11-12).
+		// A checkbox never set is unchecked, never empty.
 		return false
 	}
 	return value
 }
 
-// databaseRollupLeafKind is the kind of value Notion names a related value
+// databaseRollupLeafKind is the kind of value the Notion-compatible API names a related value
 // of the property rolled up by (notionViewRollupLeafKind), a formula's by
 // the value itself; "" for an empty formula value.
 func databaseRollupLeafKind(targetType string, leaf json.RawMessage) string {
@@ -142,13 +142,13 @@ func databaseQueryRollupLeavesFilter(
 	inner := filter
 	inner.RollupMatch, inner.RollupKind = "", ""
 	// A filter naming another kind than a value's matches it only by being
-	// empty or not, as Notion's (seen 2026-11-11).
+	// empty or not.
 	emptiness := filter.Operator == "is_empty" || filter.Operator == "is_not_empty"
 	matched := 0
 	for _, leaf := range leaves {
 		kind := databaseRollupLeafKind(target.Type, leaf)
 		// A checkbox is neither empty nor not to a condition of another
-		// kind, as Notion's (seen 2026-11-12); its own kind has none.
+		// kind; its own kind has none.
 		if emptiness && kind == "checkbox" || !emptiness && filter.RollupKind != "" && kind != filter.RollupKind {
 			continue
 		}

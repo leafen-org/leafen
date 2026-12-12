@@ -47,8 +47,7 @@ export function databaseRowMoveSubject(snapshot: DatabaseRowPageSnapshot, title:
  * The row's page as its view holds it, before the page is read: its move
  * reads the row again itself (databaseRowPageService), so a row's "옮기기"
  * opens the pages' move at once, read or not — on a phone the whole "옮기기"
- * sheet with "완료", as Notion's database page's "작업 › 옮기기" (seen
- * 2026-11-17 in Android Chrome on a Galaxy A90 at 411).
+ * sheet with "완료".
  */
 export function databaseViewRowMoveSubject(row: GraphRow, place: DatabaseRowPlace | undefined): DatabaseRowMoveSubject | undefined {
   if (!place) return undefined;
@@ -56,19 +55,18 @@ export function databaseViewRowMoveSubject(row: GraphRow, place: DatabaseRowPlac
   return rowMoveSubject(row, place, typeof title === "string" ? title : "");
 }
 
-/** The popover's top where the menu's was, as Notion's (seen 2026-10-31). */
+/** The popover's top where the menu's was. */
 export function databaseRowMoveAnchor(menu: Element | null): MovePopoverAnchor | null {
   const at = movePopoverAnchorOf(menu);
   return at ? { ...at, top: at.top - 4, bottom: at.top - 4 } : null;
 }
 
 /**
- * A database page's "옮기기" from its menus, as Notion's (seen 2026-10-31:
- * the row page's "…", a table row's menu, a phone's sheet): the pages' move
- * popover where the menu was, its workspace picker included. It moves the
- * row itself and says so as Notion does, with "실행 취소" back to its data
- * source. It is drawn on the page's body, as the menu is, so the block
- * holding a database rises over nothing for it.
+ * A database page's "옮기기" from its menus: the pages' move popover where the
+ * menu was, its workspace picker included. It moves the row itself and says
+ * so, with "실행 취소" back to its data source. It is drawn on the page's body,
+ * as the menu is, so the block holding a database rises over nothing for
+ * it.
  * The row and its sub-items leave the open page's databases at the press
  * (a press answers on the next frame; they stayed
  * until the server had moved them and the page was read again, 0.85–1.2 s
@@ -79,13 +77,15 @@ export function databaseRowMoveAnchor(menu: Element | null): MovePopoverAnchor |
  * as drawn at the press, and the page it became out of the sidebar, until
  * the server took it back.
  */
-export function DatabaseRowMovePopover({ subject, anchor, anchorGap, onClose, onMoved, addTo, onListChanged }: {
+export function DatabaseRowMovePopover({ subject, anchor, anchorGap, onClose, onMoved, onLeave, addTo, onListChanged }: {
   subject: DatabaseRowMoveSubject;
   anchor: MovePopoverAnchor | null;
   /** Hung right under what it opened from, as ⌘⇧P's under the "⋯" (MoveToDialog's). */
   anchorGap?: number;
   onClose: () => void;
   onMoved?: () => void;
+  /** Told as the row leaves where it is drawn, at the press, before the popover closes. */
+  onLeave?: () => void;
   /** Opened from a just-made row's "추가 대상", as MoveToDialog's. */
   addTo?: boolean;
   /** A list of the row beside the page (a sidebar view's section) reads its rows again once the row moved or came back. */
@@ -121,6 +121,7 @@ export function DatabaseRowMovePopover({ subject, anchor, anchorGap, onClose, on
         row={{
           page,
           leave: () => {
+            onLeave?.();
             drawn.current = rowsDrawn(store, [page.id]);
             held.current = holdRowsGone(store, drawn.current);
             return (refused) => held.current(refused);

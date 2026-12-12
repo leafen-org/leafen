@@ -18,8 +18,8 @@ export function nativeTiptapSelectionContext(state: EditorState) {
 
 /**
  * A selection from a text line run on into the simple table's cells below
- * is the line's text only for its toolbar, as Notion's drag there chooses
- * (seen 2026-11-07; a drag itself now ends at the line,
+ * is the line's text only for its toolbar (a drag itself now ends at the
+ * line,
  * nativeTiptapWidgetSelection): the field it starts in, its end at that
  * field's end. Null for any other selection.
  */

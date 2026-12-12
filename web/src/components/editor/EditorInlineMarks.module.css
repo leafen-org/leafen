@@ -1,7 +1,7 @@
 /* ── Inline marks ──────────────────────────────────────────── */
 /* A database cell's formatted text shows the same marks (`richMarks`). A code
    block's own text sits in a `code` the editor makes inside it, which is no mark. */
-/* Inline code as Notion's (seen 2026-10-31, light and dark): 0.85em, red, on
+/* Inline code (light and dark): 0.85em, red, on
    the hover tint, 0.2em by 0.4em in, rounded 4; bold is 600. */
 :is(.editable, .richMarks) code:not([data-node-view-content-react]):not(:global(.code-highlight)) {
   font-family: var(--font-mono);
@@ -11,8 +11,8 @@
   border-radius: 4px;
   padding: 0.2em 0.4em;
 }
-/* Given a text color, inline code takes it, as Notion's (seen 2026-11-08: gray
-   code is rgb(125,122,117) in dark; red only without one, in every block). */
+/* Given a text color, inline code takes it (gray code is rgb(125,122,117)
+   in dark; red only without one, in every block). */
 :is(.editable, .richMarks) [data-native-color] code:not([data-node-view-content-react]):not(:global(.code-highlight)) {
   color: inherit;
 }
@@ -29,8 +29,8 @@
   cursor: pointer;
 }
 /* A mention is one box in its line with its words inline in it, so the
-   browser's copy of read-only text reads it in the line ("Ask @이름"), as
-   Notion's inline mentions copy — a flex box's items would each break it. */
+   browser's copy of read-only text reads it in the line ("Ask @이름") — a
+   flex box's items would each break it. */
 :is(.editable, .richMarks) [data-mention] {
   display: inline-block;
   max-width: 100%;
@@ -48,14 +48,16 @@
 :is(.editable, .richMarks) a[data-mention]:hover {
   background: var(--bg-active);
 }
-/* A published page's mention of a page or database the visitor cannot open
-   (Notion, seen 2026-10-01): a gray crossed-out eye, then "사용 권한 없음" in
-   medium weight over the light underline, without the arrow. */
+/* A published page's mention of a page or database the visitor cannot open:
+   a gray crossed-out eye, then "사용 권한 없음" in medium weight over the
+   light underline, without the arrow — as bright as the words around it,
+   not dimmed as a plain link is (a guest's page body too). */
 :is(.editable, .richMarks) [data-mention][data-mention-unavailable] {
   display: inline;
   padding: 0;
   border-radius: 1px;
   background: none;
+  opacity: 1;
   font-weight: 500;
   line-height: inherit;
   white-space: normal;
@@ -76,7 +78,7 @@
   height: 1.25em;
   margin-inline-end: 0.5em;
   vertical-align: -0.25em;
-  /* Notion's secondary icon gray (dark rgb(173,169,163), seen 2026-11-09). */
+  /* The secondary icon gray (dark rgb(173,169,163)). */
   background: var(--icon-secondary);
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M96.68,57.87a4,4,0,0,1,2.08-6.6A130.13,130.13,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41a8,8,0,0,1,0,6.5c-.35.79-8.82,19.57-27.65,38.4q-4.28,4.26-8.79,8.07a4,4,0,0,1-5.55-.36ZM213.92,210.62a8,8,0,1,1-11.84,10.76L180,197.13A127.21,127.21,0,0,1,128,208c-34.88,0-66.57-13.26-91.66-38.34C17.51,150.83,9,132.05,8.69,131.26a8,8,0,0,1,0-6.5C9,124,17.51,105.18,36.34,86.35a135,135,0,0,1,25-19.78L42.08,45.38A8,8,0,1,1,53.92,34.62Zm-65.49-48.25-52.69-58a40,40,0,0,0,52.69,58Z'/%3E%3C/svg%3E") center / 1.1em 1.1em no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M96.68,57.87a4,4,0,0,1,2.08-6.6A130.13,130.13,0,0,1,128,48c34.88,0,66.57,13.26,91.66,38.35,18.83,18.83,27.3,37.62,27.65,38.41a8,8,0,0,1,0,6.5c-.35.79-8.82,19.57-27.65,38.4q-4.28,4.26-8.79,8.07a4,4,0,0,1-5.55-.36ZM213.92,210.62a8,8,0,1,1-11.84,10.76L180,197.13A127.21,127.21,0,0,1,128,208c-34.88,0-66.57-13.26-91.66-38.34C17.51,150.83,9,132.05,8.69,131.26a8,8,0,0,1,0-6.5C9,124,17.51,105.18,36.34,86.35a135,135,0,0,1,25-19.78L42.08,45.38A8,8,0,1,1,53.92,34.62Zm-65.49-48.25-52.69-58a40,40,0,0,0,52.69,58Z'/%3E%3C/svg%3E") center / 1.1em 1.1em no-repeat;
@@ -92,10 +94,9 @@
 :is(.editable, .richMarks) [data-mention="date"] {
   color: var(--text-secondary);
 }
-/* An automation field's mention of what its run gives, as Notion's chips
-   (seen 2026-10-23, measured 2026-10-25 at 1280px): inline on its line, 2px
-   4px in, rounded 4, palGra100 behind, its kind's 14px icon in icoSec at the
-   words' top and 4px before them. A variable an earlier action defines is
+/* An automation field's mention of what its run gives, as a chip: inline on
+   its line, 2px 4px in, rounded 4, a light gray behind, its kind's 14px icon
+   in the secondary icon color at the
    blue, its icon too. */
 :is(.editable, .richMarks) [data-mention="automation"] {
   display: inline;
@@ -124,8 +125,8 @@
 :is(.editable, .richMarks) [data-automation-variable] [data-automation-icon] {
   color: inherit;
 }
-/* A template's mention that takes its value when the template is used, as
-   Notion's (seen 2026-11-09): the text's own color at half strength, its "@"
+/* A template's mention that takes its value when the template is used: the
+   text's own color at half strength, its "@"
    at half of that, a little lighter than a date's grey; it is pointed at for
    its tip (richtext.ts). */
 :is(.editable, .richMarks) [data-mention="template"] {
@@ -142,8 +143,8 @@
 :is(.editable, .richMarks) [data-mention="date"][data-date-reminder] {
   color: var(--accent-blue);
 }
-/* Its alarm follows the words, 1.1em and 4px after them, as Notion's (seen
-   2026-11-05), its foot on their baseline. */
+/* Its alarm follows the words, 1.1em and 4px after them, its foot on their
+   baseline. */
 :is(.editable, .richMarks) [data-mention="date"][data-date-reminder]::after {
   content: "";
   display: inline-block;
@@ -160,10 +161,10 @@
 }
 /* A date or a person reads as grey text, its "@" lighter — in the color of
    a colored text or of its own colored block (whose mark or block body sets
-   --mention-ink), grey on a colored background — as Notion's do (seen
-   2026-11-30); inline in its line with the line's own white space: a long
-   one breaks with the words where its line wraps and stays whole on a line
-   that doesn't (seen 2026-11-16 in a 200px wrapped cell: "@테스트연결(한"). */
+   --mention-ink), grey on a colored background; inline in its line with
+   the line's own white space: a long one breaks with the words where its
+   line wraps and stays whole on a line that doesn't (in a 200px wrapped
+   cell: "@테스트연결(한"). */
 :is(.editable, .richMarks) :is([data-mention="date"], [data-mention="person"], [data-mention="group"], [data-mention="teamspace"]) {
   display: inline;
   padding: 0;
@@ -180,8 +181,8 @@
   opacity: 0.6;
 }
 /* A mention of someone who isn't here has a bar for a name, 75 by 8, round
-   4, 2px after its "@", standing on the line, as Notion's (seen 2026-11-11);
-   its words are under it, unseen. */
+   4, 2px after its "@", standing on the line; its words are under it,
+   unseen. */
 :is(.editable, .richMarks) [data-person-missing] {
   display: inline-block;
   overflow: hidden;
@@ -196,14 +197,24 @@
 }
 /* An inline equation is drawn in its line and steps as one piece; a click
    edits it, shown selected meanwhile, and an empty one reads "√x New
-   equation" on the gray background, unmarked, as Notion's (seen 2026-09-30,
-   2026-11-11: 24px tall, a 1.1em icon 0.2em before the words). */
+   equation" on the gray background, unmarked (24px tall, a 1.1em icon 0.2em
+   before the words). */
 .editable[contenteditable="true"] [data-equation] {
   cursor: pointer;
 }
-:is(.editable, .richMarks) [data-equation][data-equation-editing="true"] {
-  border-radius: 3px;
-  background: var(--bg-selected);
+/* While its window is open — a click on it or one just made (⌘⇧E) — the
+   equation stands on the blue background, 4px past it on each side, rounded
+   4px and as tall as its line, the line around it where it was (in dark
+   rgb(35, 56, 80), padding 0 4px, the formula unmoved); an empty one keeps
+   its gray piece. */
+:is(.editable, .richMarks) [data-equation-editing="true"] [data-equation]:not([data-equation-empty="true"]) {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: top;
+  padding: 0 4px;
+  margin-inline: -4px;
+  border-radius: 4px;
+  background: var(--c-bg-blue);
 }
 :is(.editable, .richMarks) [data-equation][data-equation-empty="true"] {
   display: inline-flex;
@@ -220,7 +231,7 @@
   height: 1.1em;
   flex: none;
 }
-/* A page or a database named in text reads as Notion's: its icon with a small
+/* A page or a database named in text: its icon with a small
    arrow, then its title in medium weight over a light underline, in the
    color of the words around it (a caption's grey, a colored line's color)
    and not dimmed as a plain link is.
@@ -254,7 +265,7 @@
   width: 1.25em;
   height: 1.25em;
   margin-inline-end: 0.5em;
-  /* At the text's top, as Notion's page icon box (seen 2026-11-01), so the
+  /* At the text's top, as a page icon's box is, so the
      line keeps its height; an emoji sits lower (pageMentionIconCss). */
   vertical-align: text-top;
   background: var(--text-secondary);
@@ -265,7 +276,7 @@
 :is(.editable, .richMarks) [data-mention="database"][data-database-id]:not([data-mention-unavailable]) {
   cursor: pointer;
 }
-/* Notion's table (seen 2026-11-22: a 14×10.5 frame, three rows and two columns, 1.25 lines filling the 20px box); named as the page rule is, or its document would win. */
+/* A table (a 14×10.5 frame, three rows and two columns, 1.25 lines filling the 20px box); named as the page rule is, or its document would win. */
 :is(.editable, .richMarks) :is(a, span)[data-mention="database"][data-database-id]:not([data-mention-unavailable])::before {
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.25'%3E%3Crect x='3' y='4.75' width='14' height='10.5' rx='1.5'/%3E%3Cpath d='M3 8.25h14M3 11.75h14M10 4.75v10.5'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.25'%3E%3Crect x='3' y='4.75' width='14' height='10.5' rx='1.5'/%3E%3Cpath d='M3 8.25h14M3 11.75h14M10 4.75v10.5'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
@@ -280,7 +291,7 @@
   background: var(--mention-arrow) center / contain no-repeat;
   pointer-events: none;
 }
-/* An outside page's mention as Notion's link mention (seen 2026-11-11):
+/* An outside page's mention as a link mention:
    its icon 1.2em, 0.3em before the words and 0.22em under their line,
    rounded 3px — or, without one, a grey link 1em in a 1.25em box at the
    text's top; the site's name grey, 0.3em before the title; the title in
@@ -330,8 +341,8 @@
   color: var(--text-secondary);
 }
 /* A workspace emoji is its picture in the line, or a deleted one's dashed
-   "?", with no chip around it, as in Notion's title (seen 2026-11-10:
-   the "?" 50px with 20px after it at 40px, nothing behind it). */
+   "?", with no chip around it, as in a title (the "?" 50px with 20px after
+   it at 40px, nothing behind it). */
 :is(.editable, .richMarks) [data-mention="custom_emoji"] {
   display: inline;
   padding: 0;
@@ -364,9 +375,9 @@
 :is(.editable, .richMarks) [data-color="pink_background"] { background: var(--c-bg-pink); border-radius: 3px; }
 :is(.editable, .richMarks) [data-color="red_background"] { background: var(--c-bg-red); border-radius: 3px; }
 /* Suggested edits: text suggested in, text suggested away, and text whose
-   formatting is suggested, as Notion's (seen 2026-11-14, light and dark;
-   their tints by theme 2026-11-15): a faint tint of blue or gray, a 2px line
-   of it under with 1px between, the words blue (palUiBlu700) or as disabled
+   formatting is suggested (light and dark, their tints by theme): a faint
+   tint of blue or gray, a 2px line
+   of it under with 1px between, the words blue or as disabled
    text and struck through by 1px; a removal a comment's edge splits keeps 2px
    after each piece but its last (nativeTiptapSuggestionSplits.ts). With its
    card open, CommentAnchorMarks marks it darker. */
@@ -387,18 +398,17 @@
 }
 .editable [data-suggestion="delete"]:has(> [data-suggestion-split]) { margin-inline-end: 2px; }
 /* Text an open thread was left on is marked by CommentAnchorMarks, square at
-   its ends as Notion's (2026-11-15, dark and light: 0); only a flash rounds it. */
+   its ends (dark and light: 0); only a flash rounds it. */
 .editable [data-comment-id][data-comment-flash="true"] {
   border-radius: 3px;
   background: rgba(255, 212, 0, 0.36);
   box-shadow: 0 0 0 2px rgba(203, 145, 47, 0.28);
 }
-/* A switch at a menu row's end, as Notion's table menu has for its header row and column (seen 2026-10-11). */
+/* A switch at a menu row's end, as the table menu has for its header row and column. */
 .menuSwitch { margin-inline-start: auto; }
 
-/* A link's own bar and window, as Notion's (seen 2026-11-04); its icon 6px
-   in from its start and its address 24px in after a globe, 27px after a
-   page's icon (seen 2026-11-11). */
+/* A link's own bar and window; its icon 6px in from its start and its
+   address 24px in after a globe, 27px after a page's icon. */
 .linkPill {
   position: fixed;
   z-index: 70;
@@ -418,7 +428,7 @@
   flex: none;
 }
 /* A page's icon, 15px, carries a page link's arrow, 12px, 6px right and 5px
-   down on it, as Notion's names a page (seen 2026-11-11). */
+   down on it, as it names a page. */
 .linkPillPageIcon {
   position: relative;
   flex: none;
@@ -475,12 +485,13 @@
   border-radius: var(--radius-menu);
   box-shadow: var(--shadow-menu);
 }
+/* Its fields and the line over 링크 제거 12px in, words 6px more. */
 .linkEditWindow .tbLinkInput {
   display: block;
-  width: calc(100% - 16px);
+  width: calc(100% - 24px);
   height: 28px;
-  margin: 4px 8px 0;
-  padding: 1px 9px;
+  margin: 4px 12px 0;
+  padding: 1px 6px;
   border: 0; box-shadow: var(--name-field-ring);
   border-radius: 6px;
   background: var(--name-field-bg);
@@ -491,10 +502,9 @@
 .linkEditWindow .tbLinkInput:focus {
   box-shadow: var(--name-field-ring-focus);
 }
-/* A page link's field while the focus is elsewhere (LinkPageChip), as
-   Notion's (seen 2026-11-12): a 28px chip 16px in from the window's sides,
-   4px higher than the field and ending 8px sooner, its page's icon in a 20px
-   box 4px before the title, 14px. */
+/* A page link's field while the focus is elsewhere (LinkPageChip): a 28px
+   chip 16px in from the window's sides, 4px higher than the field,
+   its page's icon in a 20px box 4px before the title, 14px. */
 .linkPageChip {
   display: flex;
   flex: none;
@@ -528,8 +538,8 @@
   white-space: nowrap;
 }
 /* Each label stands 28px above its field and 18px below the field before,
-   as Notion's edit window (seen 2026-11-07: labels at 10 and 84, fields at 38
-   and 112, "링크 제거" at 162 in a window 189 high). */
+   as an edit window's (labels at 10 and 84, fields at 38 and 112, "링크
+   제거" at 162 in a window 189 high). */
 .linkEditLabel {
   display: block;
   color: var(--text-tertiary);
@@ -548,7 +558,7 @@ label.linkEditLabel {
 }
 .linkEditDivider {
   height: 1px;
-  margin: 6px 0 1px;
+  margin: 6px 12px 1px;
   background: var(--border-default);
 }
 .linkEditRemove {
@@ -569,8 +579,8 @@ label.linkEditLabel {
 /* A picture's link window (ImageLinkWindow) keeps the focus itself once
    Escape leaves its field, unringed. Linked, it has no words field: its line
    8px under the address, "링크 제거" 4px under the line and 4px over the
-   foot, as Notion's (seen 2026-11-12: field at 38..66, line at 74, 링크 제거
-   79..107, 111 high); what a changed address finds shows only while the
+   foot (field at 38..66, line at 74, 링크 제거 79..107, 111 high); what a
+   changed address finds shows only while the
    field has the focus, "링크 제거" back in its place once it is left. */
 .imageLinkWindow:focus {
   outline: none;
@@ -586,9 +596,9 @@ label.linkEditLabel {
 }
 
 /* A database's name keeps its formatting but draws all its words in the
-   name's own type and color, as Notion's (seen 2026-11-09: bold, italic,
-   underline, strikethrough, code and colors in an inline and a full-page
-   database's name look as its plain words); its links stay underlined. */
+   name's own type and color (bold, italic, underline, strikethrough, code
+   and colors in an inline and a full-page database's name look as its
+   plain words); its links stay underlined. */
 .richMarks.plainMarks.plainMarks :is(strong, b, em, i, u, s, code, [data-color]) {
   padding: 0;
   border-radius: 0;

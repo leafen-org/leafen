@@ -21,6 +21,8 @@ export type NativeEditorHistoryScope = {
   keepOut(ids: readonly string[]): void;
   /** Ends the history: nothing done before can be taken back or done again. */
   forget(): void;
+  /** The line its latest step made is a page's first, made by a press: no step while nothing is written on it (unwrittenFirstLine.ts). */
+  firstLine(blockId: string): void;
   /** Whether a command is a step the history can take back still: in it, and not undone. */
   holds(key: string): boolean;
   /** Takes the history's latest step back, as ⌘Z on its page does. */
@@ -105,17 +107,15 @@ export function recordInNativeEditorScope(scope: string, key: string, step: (for
 
 /**
  * The "실행 취소" of the notice that said a command: ⌘Z of the history that
- * holds it, as Notion's (seen 2026-11-18 in two tabs, no script in the page
- * before the press, judged by the dates read after it): it takes back the
+ * holds it: it takes back the
  * history's latest step — the command, or a step made after it (a checkbox
  * ticked two seconds after the date came back alone, the date staying) — and
  * ⌘⇧Z does it again at once, ⌘Z after that taking it back again. Once the
- * history holds the command no more there is no step (Notion's, seen
- * 2026-11-18, two tabs each: the notice of dates moved with a date, pressed
- * after the row's window the date was set in had closed, or once a row's
- * window had opened over the page it was set on, took nothing back; pressed
- * in the window still open it took back the date and the dates moved with
- * it — seen once): it has ended (forget), gone with its page, or taken the
+ * history holds the command no more there is no step (the notice of dates
+ * moved with a date, pressed after the row's window the date was set in has
+ * closed, or once a row's window has opened over the page it was set on,
+ * takes nothing back; pressed in the window still open it takes back the
+ * date and the dates moved with it): it has ended (forget), gone with its page, or taken the
  * step back itself. A command no history took — a page without one — is the
  * notice's `own` to take back.
  */
@@ -130,11 +130,11 @@ export function nativeEditorCommandHeld(key: string) {
 }
 
 /**
- * A row opened in a peek over the page ends every history behind it, as
- * Notion's (seen 2026-11-18 in two tabs: once a side or center peek of a row
- * has opened, ⌘Z there or on the page after it closed takes back nothing done
- * before — a cell, the page's text, a new row — nor what was done in it; what
- * is done after it closed is taken back as before). The row's own page keeps
+ * A row opened in a peek over the page ends every history behind it: once a
+ * side or center peek of a row has opened, ⌘Z there or on the page after it
+ * closed takes back nothing done before — a cell, the page's text, a new row
+ * — nor what was done in it; what is done after it closed is taken back as
+ * before. The row's own page keeps
  * its history (`keep`).
  */
 export function forgetNativeEditorHistories(keep: (scope: string) => boolean) {

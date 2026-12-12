@@ -7,7 +7,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
@@ -16,7 +15,6 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/reearth/ygo/crdt"
 )
 
@@ -442,51 +440,6 @@ func rowSendError(event *core.RequestEvent, err error, step string) error {
 		return apiError(event, graphErr.status, graphErr.code, graphErr.message)
 	}
 	return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeRowSendFailed, "Couldn't send it.", "row-send", step, errorCodeRowSendFailed, err)
-}
-
-type leafenMCPSendInput struct {
-	Item          string `json:"item" jsonschema:"The database item to pass on: its ID or /pages/ URL"`
-	To            string `json:"to" jsonschema:"The member to send it to: their user ID, as notion-get-users lists, or a user:// link"`
-	Property      string `json:"property,omitempty" jsonschema:"The person property to name them in: its name or ID; the database's first person property when left out"`
-	Message       string `json:"message,omitempty" jsonschema:"A word for them, left as a comment on the item"`
-	ConfirmTaskIn string `json:"confirm_task_in,omitempty" jsonschema:"A database to also make them a task in, to look at the item: its data source ID"`
-}
-
-func registerMCPSendTool(server *mcp.Server, app core.App) {
-	mcp.AddTool(server, &mcp.Tool{
-		Name: "leafen_send", Title: "Pass a database item to someone",
-		Description: "Passes a database item to a member of the workspace, as its menu's \"Send\" does: names them in one of its person " +
-			"properties (the database's first unless you name one), so they hear of it as a person property tells anyone it names, " +
-			"leaves the message as a comment on it, and with confirm_task_in makes them a task in that database to look at it. Someone " +
-			"the item doesn't open to isn't sent it: share it with them first, or put it where they can open it. The role relations " +
-			"(From, To and the like) stay as they are. Nothing leaves Leafen: it makes no mail or chat.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPSendInput) (*mcp.CallToolResult, rowSendResponse, error) {
-		authority, err := mcpAuthorityFromContext(ctx)
-		if err != nil {
-			return nil, rowSendResponse{}, err
-		}
-		item := mcpLocalID(app, input.Item)
-		if _, err := authorizeDatabaseRowPage(app, authority.PrincipalID, item, permissionWorkspaceRead); err != nil {
-			return nil, rowSendResponse{}, mcpRefusedUnlessStorage(mcpDenied("this account can't open that item, or it is gone"), err)
-		}
-		// Agents know people by the IDs the Notion-compatible tools give.
-		to := leafenPersonReference(input.To)
-		response, err := sendRow(ctx, app, authority.PrincipalID, item, rowSendRequest{
-			To: to, Property: input.Property, Message: input.Message, ConfirmTaskIn: mcpReferenceID(input.ConfirmTaskIn),
-		}, false, time.Now().UTC())
-		if err != nil {
-			if errors.Is(err, errRowSendInvalid) {
-				return nil, rowSendResponse{}, fmt.Errorf("%w: confirm_task_in has to be a database of this workspace the person can open, with a person property", errRowSendInvalid)
-			}
-			for _, known := range []error{errRowSendNoProperty, errRowSendNoTarget, errRowSendUnseen, errRowSendKeyShare} {
-				if errors.Is(err, known) {
-					return nil, rowSendResponse{}, known
-				}
-			}
-			return nil, rowSendResponse{}, mcpReasoned(err)
-		}
-		return nil, response, nil
-	})
 }
 
 // rowSendRefusal is why a send that would share is refused.

@@ -29,6 +29,7 @@
   "saved": "Proxy je spremljen i u upotrebi",
   "loading": "Učitavanje mrežnog proxyja…",
   "managedByApp": "Ovaj poslužitelj pripada samoj desktop aplikaciji: njegov se proxy postavlja u postavkama aplikacije, Računi poslužitelja → Mrežni proxy.",
+  "phoneServer": "Ovaj je poslužitelj vlastiti Leafen telefona: izravno se povezuje prema van, bez proxyja.",
   "readFailed": "Mrežni proxy nije bilo moguće pročitati",
   "saveFailed": "Mrežni proxy nije bilo moguće spremiti"
 }

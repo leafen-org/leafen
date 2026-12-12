@@ -27,12 +27,11 @@ import { activeDateLocale } from "@/lib/i18n";
 const NO_TEAMSPACE = "\u0000none";
 
 /**
- * The features' "인증된 페이지" item, as Notion's (seen 2026-10-12): the
+ * The features' "인증된 페이지" item: the
  * workspace's verified pages the reader can open, filtered by owner — the
  * reader at first — by the page they sit in ("다음에 포함") and by
  * teamspace, with a search behind an icon; each row its page, owners and
- * the date its verification ends. Notion's "모든 페이지
- * 검증" row is its plan's prompt; Leafen lets anyone who can edit a page verify
+ * the date its verification ends. Anyone who can edit a page verifies
  * it.
  */
 export function VerifiedPagesSection({

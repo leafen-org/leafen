@@ -27,7 +27,7 @@ import { readsOtherRows } from "./otherRowsRead";
 import type { ListRowOpenMode } from "./ListView";
 import type { useDragReorder } from "@/lib/useDragReorder";
 
-// A sub-item's step in, and the start of a row's icon after the toggle's room (Notion's list, seen 2026-10-11).
+// A sub-item's step in, and the start of a row's icon after the toggle's room.
 export const SUBITEM_INDENT = 24, ROW_ICON_START = 35;
 
 /** What every row of a list draws alike, the same object while none of it changes. */
@@ -104,11 +104,11 @@ type ListViewRowProps = {
 /**
  * One row of a list, drawn again only when what it shows changed: a row made,
  * a title edited or the list's own state changing drew every row of it again,
- * some 2,300 parts for 30 rows, three times inside one "+ 새 페이지" press
- * (2026-11-14, NAS + CPU ×2). The values it shows are read from the list's
- * value context, made anew as any row comes or goes; a row whose values read
- * only its own row (no relation or rollup, nor a formula naming one —
- * otherRowsRead.ts) is not drawn again for it (sameListRow).
+ * some 2,300 parts for 30 rows, three times inside one "+ 새 페이지" press. The
+ * values it shows are read from the list's value context, made anew as any
+ * row comes or goes; a row whose values read only its own row (no relation or
+ * rollup, nor a formula naming one — otherRowsRead.ts) is not drawn again for
+ * it (sameListRow).
  */
 export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChildren, childCount, expanded, more, parentTitle, tint, dropSide, dragging,
   faded, editNow, editCaret, added, locked, frame, context, ways, rowRef, line }: ListViewRowProps) {
@@ -134,11 +134,11 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
   const isStructuralPlaceholder = row.__structuralPlaceholder === true;
   const title = isStructuralPlaceholder ? t("tableView:restrictedParent") : rowTitle(row);
   const statusValue = completion ? valueAsRead(row, completion.property) : null;
-  // Checked when finished, a dash while in progress, as a status shown as a checkbox (Notion's "내 작업", seen 2026-11-08).
+  // Checked when finished, a dash while in progress, as a status shown as a checkbox.
   const checkState = completion ? statusCheckboxState(completion.property.config, statusValue) : "unchecked";
   const completed = checkState === "checked";
   const subitemLabel = expanded ? t("tableView:collapseSubitems", { title }) : t("tableView:expandSubitems", { title });
-  // A row moves among those under the same parent, by the handle its pointer shows (Notion's, seen 2026-11-05).
+  // A row moves among those under the same parent, by the handle its pointer shows.
   const moves = frame.moves && !isStructuralPlaceholder;
   return (
     <div ref={rowRef} data-index={index} className={styles.listTreeRow} data-list-row-id={row.id}
@@ -150,8 +150,8 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
       data-structural-placeholder={isStructuralPlaceholder ? "true" : undefined}
       data-subitem-depth={depth > 0 ? depth : undefined}>
       {moves ? <span className={styles.listRowTools} data-list-row-tools>
-        {/* Its "+" adds a row under it, or over it with Option held, as a table row's (Notion's, seen 2026-11-08), the two marks a table row's 20px,
-            named and tipped as a block's (TableRowHandles). */}
+        {/* Its "+" adds a row under it, or over it with Option held, as a table row's, the two marks a table row's 20px, named and tipped as a
+            block's (TableRowHandles). */}
         {frame.adds ? <IconTipButton wait="handle" label={t("blockHandle:buttons.addBlockBelow", { key: optionKeyName() })} tip={<AddHereTip />} placement="bottom"
           onClick={(event) => ways.addNear(row, event.altKey, line)}>
           <Plus size="regular" aria-hidden="true" />
@@ -162,8 +162,8 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
         </IconTipButton>
       </span> : null}
       {depth > 0 && <span className={styles.subitemIndent} style={{ width: depth * SUBITEM_INDENT }} aria-hidden="true" />}
-      {/* With sub-items on, every row keeps a toggle's room, as Notion's list (seen 2026-10-11): a row with
-          sub-items shows its toggle, one without shows it under the pointer, to open it and add one. */}
+      {/* With sub-items on, every row keeps a toggle's room: a row with sub-items shows its toggle, one
+          without shows it under the pointer, to open it and add one. */}
       {frame.expandable && (hasChildren || (!readOnly && !isStructuralPlaceholder) ? (
         <button type="button" className={styles.subitemToggle} data-visible={hasChildren || expanded ? "true" : undefined}
           aria-expanded={expanded} aria-label={subitemLabel} title={subitemLabel}
@@ -250,11 +250,10 @@ export const ListViewRow = memo(function ListViewRow({ row, index, depth, hasChi
 }, sameListRow);
 
 /**
- * Where a press on a row puts the caret in its title, as Notion's list with
- * "페이지 이름 직접 편집" on (seen 2026-11-15 at 1440 in Chrome, judged by a
- * letter typed after the press with no script before it): on its words,
- * between the letters pressed, "한날 22" pressed between 한 and 날 typing
- * "한Z날 22"; past them on the row, at their end. Undefined is the end.
+ * Where a press on a row puts the caret in its title, in a list with
+ * "페이지 이름 직접 편집" on: on its words, between the letters pressed, "한날 22"
+ * pressed between 한 and 날 typing "한Z날 22"; past them on the row, at their
+ * end. Undefined is the end.
  */
 function titleCaretAt(row: Element, x: number, y: number): number | undefined {
   const words = row.querySelector("[data-row-title] [data-search-text]");
@@ -341,9 +340,8 @@ function sameListRow(previous: ListViewRowProps, next: ListViewRowProps) {
 
 /**
  * A value's share of its row, past which it ends in "…" (DatabaseListRowRoom):
- * the row over the properties shown, its title among them, rounded down, as
- * Notion's list (seen 2026-11-29: 8% for 12, 5% for 17); a files value takes
- * that share of its own slot (seen 2026-11-30). Those before the title share
+ * the row over the properties shown, its title among them, rounded down; a
+ * files value takes that share of its own slot. Those before the title share
  * the row less the title's room among them, so it counts them.
  */
 function valueShare(leading: number, others: number): CSSProperties {

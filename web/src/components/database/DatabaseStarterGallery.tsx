@@ -14,10 +14,8 @@ import { builtInIcon } from "@/components/page/nativeIcons";
 import { ArrowUpRightIcon, TemplatesIcon } from "@/icons/leafen";
 
 /**
- * An existing source's card colour, as Notion's (read 2026-12-08 in Chrome,
- * two tabs: its sources' cards take their built-in icon's colour — a green
- * checkmark's card green — and any other, an emoji's, a picture's or none's,
- * grey): its built-in icon's colour, light grey as grey.
+ * An existing source's card colour: its built-in icon's colour, light grey
+ * as grey.
  */
 export function starterSourceTone(source: DatabaseContainerSource) {
   const color = builtInIcon(source)?.color;

@@ -93,7 +93,8 @@
       "or": "nebo",
       "placeholder": "Vložte odkaz na obrázek…",
       "next": "Další",
-      "noImage": "Na tomto odkazu nebyl nalezen žádný obrázek."
+      "noImage": "Na tomto odkazu nebyl nalezen žádný obrázek.",
+      "pasteAnother": "Zkuste jiný odkaz pomocí {{mod}}+V."
     },
     "pasteHint": "nebo {{mod}}+V pro vložení obrázku nebo odkazu",
     "pasteLinkHint": "Vložte odkaz na obrázek pomocí {{mod}}+V",

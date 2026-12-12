@@ -4,8 +4,8 @@ import { pageMapOf } from "./pageIndex";
 
 // The pages of a workspace made since the newest one a screen's list holds,
 // read ahead of the whole list when another screen made one
-// (bootstrap_new_pages.go): shown at once, as Notion's sidebar shows another
-// screen's new page within a second, while the whole read follows for every
+// (bootstrap_new_pages.go): shown at once, so another screen's new page is
+// in the sidebar within a second, while the whole read follows for every
 // other change.
 
 // A moment as the server writes pages' created ("2026-11-14 13:47:18.579Z");

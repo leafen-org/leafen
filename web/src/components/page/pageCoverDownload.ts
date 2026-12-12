@@ -47,7 +47,7 @@ function downloadName(title: string, type: string) {
   return extension ? `${stem}.${extension}` : stem;
 }
 
-/** Saves the cover as an image named after its page, as Notion does
+/** Saves the cover as an image named after its page
  * ("<page title>.png"). False when it couldn't read the image, such as an
  * outside host that doesn't let other sites read it. */
 export async function downloadPageCover(cover: string, resolvedUrl: string, title: string) {

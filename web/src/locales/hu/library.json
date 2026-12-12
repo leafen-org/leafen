@@ -164,6 +164,7 @@
     "empty": "Az általad látható oldalakon nincsenek dokumentumfájlok.",
     "noMatch": "Nem található dokumentum",
     "loadFailed": "Nem sikerült betölteni a dokumentumokat",
+    "loading": "Dokumentumok betöltése…",
     "open": "{{name}} megnyitása",
     "newDocument": "Új dokumentum",
     "where": "Hely",

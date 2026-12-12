@@ -2,28 +2,22 @@ import type { Placement } from "@floating-ui/dom";
 import type { PopoverRect, PopoverRequest } from "./popoverPlacement";
 
 /**
- * Where the dark tip stands by the window's edges, as Notion's (seen
- * 2026-11-17 in Chrome at 1440×723, light and dark alike): its box stands
- * flush with what it names and the drawn tip sits its gap further off, and
- * that box keeps 4px from the window's edges, the gap not counted. Under a
- * block's "+" ending at 674.9 the 43.6-high tip stayed under it, drawn down
- * to 724.5, past the window's foot; at 675.4 it went over it. The emoji
- * groups' bar ending at 680.9 keeps its 26.8-high tip under it at
- * 686.9–713.7, and a sidebar row's "⋯" three quarters down the window its
- * tip under it too. By the window's side it slides to 4px from it (the
- * page's "⋯" tip ending at 1436.6). The top edge is taken alike; tips beside
- * what they name are not seen and keep the popovers' margin.
+ * Where the dark tip stands by the window's edges, light and dark alike: its
+ * box stands flush with what it names and the drawn tip sits its gap further
+ * off, and that box keeps 4px from the window's edges, the gap not counted,
+ * so a tip stays under its control as long as it can (a block's "+" near the
+ * window's foot keeps its tip under it, drawn past the foot by its gap). By
+ * the window's side it slides to 4px from it (the page's "⋯" tip). The top
+ * edge is taken alike; tips beside what they name keep the popovers' margin.
  */
 export const TIP_EDGE = 4;
 
 /**
- * How a dark tip lines up with what it names along its side: centred on it,
- * as Notion's tips are (the emoji picker's "랜덤" at 664–692 put its 36.8-wide
- * tip at 659.6–696.4, seen 2026-11-17 in Chrome at 1416), except under the
- * emoji picker's groups bar, where each tip starts where its button starts
- * (seen the same day in two tabs: "최근 사용한 항목" 338/338, "사람"
- * 373.2/373.2, "사용자 지정" 654.8/654.8, "이모지 추가" 690/690, each tip 6
- * under its 32px button), its end left free (EmojiCatalogPanel).
+ * How a dark tip lines up with what it names along its side: centred on it
+ * (the emoji picker's "랜덤"), except under the emoji picker's groups bar,
+ * where each tip starts where its button starts, 6 under its 32px button,
+ * its end left free, so a row of tips doesn't cover its neighbours
+ * (EmojiCatalogPanel).
  */
 export const GROUP_BAR_TIP = "bottom-start" satisfies Placement;
 

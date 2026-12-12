@@ -57,10 +57,11 @@ type mcpActionChange struct {
 var mcpActionsFinal = map[string]bool{
 	"POST /admin/accounts/{accountId}/sessions/revoke": true, "POST /admin/accounts/{accountId}/sessions/{sessionId}/revoke": true,
 	"DELETE /admin/accounts/{accountId}/two-step":             true,
+	"PUT /admin/accounts/{accountId}/owner":                   true,
 	"POST /admin/accounts/{accountId}/cleanup/{jobId}/commit": true, "POST /admin/backups/replica/restore": true,
 	"PUT /admin/backups/standby/join": true, "POST /admin/backups/standby/takeover": true, "POST /admin/server-move/out": true,
-	"POST /admin/workspaces/{workspaceId}/pages/{pageId}/take-over": true, "POST /workspaces/{workspaceId}/move-out": true,
-	"POST /organizations/{organizationId}/managed-users/logout": true, "POST /organizations/{organizationId}/managed-users/{userId}/logout": true,
+	"POST /workspaces/{workspaceId}/content/pages/{pageId}/take-over": true, "POST /workspaces/{workspaceId}/move-out": true,
+	"POST /admin/sso/managed-users/logout": true, "POST /admin/sso/managed-users/{userId}/logout": true,
 	"POST /account/deletion":                              true,
 	"DELETE /admin/apps/installs/{installId}/credentials": true, "DELETE /admin/apps/installs/{installId}/secrets/{name}": true,
 	"POST /workspaces/{workspaceId}/personal-access-tokens/{tokenId}/revoke": true, "POST /organizations/{organizationId}/notion-admin-tokens/{tokenId}/revoke": true,
@@ -69,11 +70,13 @@ var mcpActionsFinal = map[string]bool{
 	"DELETE /mcp/connections/{id}": true, "POST /mcp/connections/{id}/token": true, "DELETE /mcp-services/{serviceId}": true,
 	"POST /admin/apps/installs/{installId}/guests/links/{linkId}/revoke": true, "POST /admin/apps/installs/{installId}/hooks/{hook}/secret": true,
 	"DELETE /admin/apps/installs/{installId}/hooks/{hook}/orgs/{organizationId}": true, "DELETE /apps/{appId}": true,
-	"POST /workspaces/{workspaceId}/connections/{grantId}/disconnect": true, "DELETE /organizations/{organizationId}/scim/tokens/{tokenId}": true,
+	"POST /workspaces/{workspaceId}/connections/{grantId}/disconnect": true, "DELETE /admin/sso/connections/{connectionId}/scim/tokens/{tokenId}": true,
 	"POST /workspaces/{workspaceId}/internal-connections/{connectionId}/token": true, "DELETE /workspaces/{workspaceId}/apps/{appId}": true,
 	"DELETE /workspaces/{workspaceId}/webhooks/{webhookId}": true, "DELETE /workspaces/{workspaceId}/internal-connections/{connectionId}/webhooks/{webhookId}": true,
-	"DELETE /admin/backups/protection/{way}": true, "POST /admin/server-move/in": true, "DELETE /account/mfa/totp": true, "POST /account/mfa/recovery-codes": true,
-	"POST /organizations/{organizationId}/managed-users/password-reset": true, "POST /organizations/{organizationId}/managed-users/{userId}/password-reset": true,
+	"DELETE /workspaces/{workspaceId}/internal-connections/{connectionId}/signing-keys/{keyId}": true,
+	"DELETE /admin/backups/protection/{way}":                                                    true, "POST /admin/server-move/in": true, "DELETE /account/mfa/totp": true, "POST /account/mfa/recovery-codes": true,
+	"POST /admin/sso/managed-users/password-reset": true, "POST /admin/sso/managed-users/{userId}/password-reset": true,
+	"DELETE /admin/sso/connections/{connectionId}": true, "DELETE /admin/sso/company-groups/{groupId}": true,
 }
 
 // mcpActionFinalBodyActions are the body actions of a route that can't be
@@ -437,6 +440,10 @@ func (namer *mcpActionNamer) value(field string, value any, fields map[string]an
 		}
 		if words, found := mcpActionValueNames[field][typed]; found {
 			return words.in(language)
+		}
+		// A backup by when it was made, on the person's clock.
+		if at, named := scheduledBackupSnapshotAt(typed); field == "snapshot" && named {
+			return personClockText(at, personLocation(namer.app, namer.personID))
 		}
 		lookup := field
 		if alias, found := mcpActionIDFields[field]; found {

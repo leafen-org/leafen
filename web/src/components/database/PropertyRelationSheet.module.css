@@ -1,15 +1,11 @@
-/* A relation's picker on a touch screen (PropertyRelationCellView), as
-   Notion's phone sheet "관계형" (seen 2026-11-15 at 402pt in iOS Safari,
-   dark): the search alone in a 45px group, its white 1px down in it as a
-   sheet group's, what is typed 16px 8 in; then "페이지 선택" 15px/500 on a
-   16.5 line (no hidden mark beside it, as other sheets' headings have) 16
-   in over the pages' group, 16 under the search's place and 25 over the
-   rows (its own 8, the list's 16, the rows 1px down in their group: seen
-   twice at 411 on the A90, in two tabs; 2026-11-18 the search's white at
-   484.5 under its place at 483.5, the heading 544.5–561, the rows from
-   586), each page a 45px row of its 22px icon 13 in and
-   its 17px title 11 after it, parted by the sheet's line. "페이지 선택" has
-   no "⋯" for the pages' shown properties there, as the desktop window has. */
+/* A relation's picker on a touch screen (PropertyRelationCellView): the
+   search alone in a 45px group, its white 1px down in it as a sheet group's,
+   what is typed 16px 8 in; then "페이지 선택" 15px/500 on a 16.5 line (no hidden
+   mark beside it, as other sheets' headings have) 16 in over the pages'
+   group, 16 under the search's place and 25 over the rows, each page a 45px
+   row of its 22px icon 13 in and its 17px title 11 after it, parted by the
+   sheet's line. "페이지 선택" has no "⋯" for the pages' shown properties there, as
+   the desktop window has. */
 .sheet [data-relation-search-bar] ~ *,
 .sheet > * {
   max-height: none;
@@ -44,6 +40,24 @@
   font-size: 15px;
   line-height: 16.5px;
 }
+/* With pages chosen, each head — "1개 선택함" over them and "추가 선택" under them — is the same 15px/500 line 16 in,
+   16 under the group above it and 10.5 over its own: 43 from group to group, its group's top round (below). */
+.sheet [data-relation-list][data-chosen="true"] > [data-relation-group] {
+  margin-bottom: 10.5px;
+}
+/* A chosen page's line holds its 45px row, not a computer's 31. */
+.sheet [data-relation-list] > div:has(> [data-relation-index]) {
+  height: auto;
+}
+.sheet [data-relation-list] div[data-relation-more-line] {
+  padding-block: 16px 10.5px;
+}
+.sheet [data-relation-more-line] > * {
+  height: 16.5px;
+  padding-block: 0; padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
+  font-size: 15px;
+  line-height: 16.5px;
+}
 .sheet [data-relation-list] [data-relation-index] {
   gap: 11px;
   height: 45px;
@@ -59,8 +73,19 @@
 .sheet [data-relation-list] [data-relation-index] [title] {
   display: none;
 }
+/* A phone's chosen page ends in a grey ✕ that takes it off: no box, its
+   middle 16 in from the row's end, pressed across 32. */
+:global([data-relation-sheet="phone"]) .sheet [data-relation-list] [data-relation-index] [data-relation-row-unlink] {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  margin-inline-end: -13px;
+  box-shadow: none;
+}
 .sheet [data-relation-group] + [data-relation-index],
-.sheet [data-relation-group] + * > [data-relation-index]:first-child {
+.sheet [data-relation-group] + * > [data-relation-index]:first-child,
+.sheet [data-relation-more-line] + [data-relation-index],
+.sheet [data-relation-more-line] + * > [data-relation-index]:first-child {
   border-start-start-radius: 12px;
   border-start-end-radius: 12px;
 }
@@ -69,6 +94,12 @@
   border-end-start-radius: 12px;
   border-end-end-radius: 12px;
   box-shadow: none;
+}
+/* Chosen pages stand in one group, each line but the last parted from the next by the sheet's line. */
+.sheet [data-relation-list] div:has(+ div > [data-relation-index]) > [data-relation-index] {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  box-shadow: inset 0 -1px 0 var(--border-secondary);
 }
 .sheet [data-relation-list] [data-relation-index]:is(:focus-visible, [data-active="true"]) {
   background: var(--bg-elevated);

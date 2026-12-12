@@ -9,7 +9,7 @@ import (
 )
 
 // A page metadata change changes what it sends and leaves the rest as the
-// page has it, as Notion's PATCH /v1/pages/{id} changes only the properties,
+// page has it, as the API's PATCH /v1/pages/{id} changes only the properties,
 // icon and cover sent (2026-11-13: an agent's change of small text alone
 // emptied the page's title, took it out of its parent to the top of the
 // workspace, and brought a page in the trash back). Its title, parent and

@@ -47,7 +47,9 @@
     "remove": "Buang",
     "clearChosen": "Kosongkan",
     "noPages": "Tiada hasil",
-    "unchoose": "Buang {{name}}"
+    "unchoose": "Buang {{name}}",
+    "sheet": "Penapis",
+    "sortBy": "Isih mengikut"
   },
   "date": {
     "today": "Hari ini",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Buka dalam tab baharu",
-    "copyLink": "Salin pautan",
     "commandSearch": "Carian Perintah",
     "commandSearchEdit": "Klik untuk edit pintasan",
     "commandSearchTipHeader": "Guna carian di mana-mana",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Tiada hasil",
-    "inTrash": "Sesetengah hasil mungkin terdapat dalam halaman yang dipadam",
+    "inTrash": "Halaman yang dipadam mungkin mengandungi apa yang anda cari.",
     "searchTrash": "Cari halaman dipadam"
   },
   "visits": {
@@ -124,15 +125,5 @@
     "database": "Pangkalan data",
     "databasePage": "Pangkalan data"
   },
-  "copiedResultLink": "Pautan hasil disalin ke papan keratan",
-  "newTab": {
-    "placeholder": "Buka dalam tab baharu…",
-    "newPage": "Halaman baharu",
-    "card": {
-      "badge": "Tetapan",
-      "breadcrumb": "Leafen / Cipta halaman baharu",
-      "title": "Cipta halaman baharu",
-      "description": "Buat halaman Leafen baharu"
-    }
-  }
+  "moreFiles_other": "dan {{count}} lagi"
 }

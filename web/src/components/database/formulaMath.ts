@@ -1,13 +1,67 @@
+// The functions below are ported from V8 13.6.233.8
+// (https://chromium.googlesource.com/v8/v8, src/base/ieee754.cc: its pow
+// (legacy::pow), exp, log, log10, log2 and cbrt, the k_log1p kernel and the
+// constants they use), which V8 adapted from FDLIBM
+// (http://www.netlib.org/fdlibm) and, for log2, k_log1p and cbrt, from
+// FreeBSD's msun library (lib/msun/src/e_log2.c, k_log.h and s_cbrt.c, whose
+// files carry Sun's notice on the same terms; s_cbrt.c was optimized by
+// Bruce D. Evans). V8's file carries this notice:
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunSoft, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+//
+// The original source code covered by the above license above has been
+// modified significantly by Google Inc.
+// Copyright 2016 the V8 project authors. All rights reserved.
+//
+// V8's code is under its license:
+//
+// Copyright 2014, the V8 project authors. All rights reserved.
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are
+// met:
+//
+//     * Redistributions of source code must retain the above copyright
+//       notice, this list of conditions and the following disclaimer.
+//     * Redistributions in binary form must reproduce the above
+//       copyright notice, this list of conditions and the following
+//       disclaimer in the documentation and/or other materials provided
+//       with the distribution.
+//     * Neither the name of Google Inc. nor the names of its
+//       contributors may be used to endorse or promote products derived
+//       from this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// The license texts, as that release has them, are in web/vendor-licenses
+// (v8-13.6.233.8.LICENSE and v8-13.6.233.8.LICENSE.fdlibm) and in the
+// third-party notices (web/notices/THIRD-PARTY-NOTICES.txt).
+
 // A formula's pow (^), exp(), ln(), log10(), log2() and cbrt(), worked out
 // the same way in every browser and on the server: as V8's portable code
 // works them out (ieee754.cc: FDLIBM's pow, exp, log and log10, FreeBSD's
-// log2 and cbrt), which is what Notion's stored values and API read (seen
-// 2026-11-14: 10 ^ -5 is 0.000009999999999999999, cbrt(2.5)
-// 1.3572088082974532). A browser's own Math lands a last bit away now and
-// then (Chrome on a Mac: 10 ** -5 is 0.00001, log10(1.1)
-// 0.04139268515822508), which would leave a cell, its filter and the server
-// apart. The server works them out the same way (database_formula_math.go,
-// database_formula_math_logs.go).
+// log2 and cbrt), which is what stored values and the API read (10 ^ -5 is
+// 0.000009999999999999999, cbrt(2.5) 1.3572088082974532). A browser's own
+// Math lands a last bit away now and then (Chrome on a Mac: 10 ** -5 is
+// 0.00001, log10(1.1) 0.04139268515822508), which would leave a cell, its
+// filter and the server apart. The server works them out the same way
+// (database_formula_math.go, database_formula_math_logs.go).
 
 const scratch = new DataView(new ArrayBuffer(8));
 

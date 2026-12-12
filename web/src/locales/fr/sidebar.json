@@ -50,6 +50,9 @@
   "logOut": "Déconnexion",
   "logOutNoEmailTitle": "Se déconnecter sur cet appareil ?",
   "logOutNoEmailBody": "Ce navigateur est le seul moyen d’accéder à ce compte : pour y revenir, il faut un autre appareil connecté ou un code fourni par un·e administrateur·rice. Vous pouvez d’abord définir un mot de passe ou une clé d’accès dans Paramètres → Compte.",
+  "logOutNoEmailBodyApp": "Cette application est le seul moyen d’accéder à ce compte : pour y revenir, il faut un autre appareil connecté ou un code fourni par un administrateur. Vous pouvez d’abord définir un mot de passe ou une clé d’accès dans Paramètres → Compte.",
+  "logOutWayBackUnreadBody": "Le serveur est injoignable : impossible de vérifier si ce compte a un autre moyen d’accès que ce navigateur. S’il n’en a aucun, pour y revenir, il faut un autre appareil connecté ou un code fourni par un administrateur.",
+  "logOutWayBackUnreadBodyApp": "Impossible de joindre le serveur pour vérifier si ce compte dispose d’un autre moyen d’accès que cette application. S’il n’en a pas, il faut un autre appareil connecté ou un code fourni par un·e administrateur·rice pour se reconnecter.",
   "remoteSignOutUnresolved": "Vous êtes déconnecté·e de cet appareil, mais la session serveur est toujours ouverte. Réessayez ou contactez votre administrateur.",
   "retryRemoteSignOut": "Réessayer",
   "pendingSignOutTitle": "Abandonner les modifications non synchronisées ?",
@@ -79,6 +82,7 @@
   "quickFind": "Recherche",
   "shared": "Pages partagées",
   "sharedPages": "Pages partagées",
+  "startCollaboration": "Commencer à travailler en équipe",
   "templates": "Modèles",
   "trash": "Corbeille",
   "workspaceActions": "Actions de l’espace de travail",
@@ -153,7 +157,7 @@
   "searchViews": "Rechercher des vues…",
   "openDatabase": "Ouvrir la base de données",
   "profiles": {
-    "addAccount": "Ajouter un compte",
+    "addAccount": "Ajouter un autre compte",
     "thisDevice": "Cet appareil",
     "openOwnSpace": "Ouvrir mon propre espace sur cet ordinateur",
     "accountOptions": "Options du compte",
@@ -227,6 +231,8 @@
   "membershipAskMessage": "Ajouter un message",
   "membershipAskReason": "Motif (facultatif)",
   "membershipAskBand": "Vous êtes ici en tant qu’invité·e. Les membres peuvent utiliser tout l’espace de travail.",
+  "membershipAskBandNamed": "Vous avez le rôle d’invité·e dans {{workspace}}. Les membres peuvent utiliser l’ensemble de l’espace de travail.",
+  "membershipAskBandSend": "Demander à devenir membre",
   "membershipAskSheetTitle": "Demander à rejoindre {{workspace}}",
   "closeNewMenu": "Fermer le menu de création",
   "newMenuPage": "Page",
@@ -262,7 +268,7 @@
   "tabPresets": "Préréglages de l’espace de travail",
   "presetAdded": "Préréglage {{name}} ajouté",
   "accountsAndWorkspaces": "Comptes et espaces de travail",
-  "phoneAddAccount": "Ajouter un compte",
+  "phoneAddAccount": "Ajouter un autre compte",
   "connectAgent": "Connecter un agent d’IA",
   "appsPlace": "Applications",
   "moreMenu": "Plus",
@@ -274,5 +280,6 @@
   "manualOrderConfirm": "Passer au tri manuel ?",
   "manualOrderConfirmDetail": "L’ordre manuel défini précédemment dans {{section}} sera supprimé.",
   "manualOrderConfirmAction": "Passer en manuel",
-  "githubSupport": "Soutenir Leafen sur GitHub"
+  "githubSupport": "Soutenir Leafen sur GitHub",
+  "workspaceUnread": "Espaces non chargés"
 }

@@ -8,6 +8,7 @@ import { selectedRootsInOrder } from "./blockSelectionKeyboard";
 import { confirmBlockRemoval, removeBlocksAnnounced, removedDatabasePages } from "./databaseBlockRemoval";
 import { blockMenuSeveral } from "./blockMenuSeveral";
 import { duplicateChosenBlocks } from "./editorBlockDuplicate";
+import { caretAtLineStart } from "./phoneSheetUndoCaret";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import type { NativeTiptapReactValue } from "./nativeTiptapReactContext";
 
@@ -25,8 +26,8 @@ export function blockMenuActions({ adapter, block, selectedIds, close, notify, t
   editorContext: NativeTiptapReactValue | null;
   t: TFunction<"blockHandle">;
 }) {
-  // A link that opens this page scrolled to the block, as Notion's block links
-  // do. The menu closes and the block stays chosen, as Notion's (seen 2026-11-06).
+  // A link that opens this page scrolled to the block. The menu closes and
+  // the block stays chosen.
   async function copyBlockLink() {
     close();
     const url = new URL(absolutePageUrl(adapter.pageId));
@@ -35,8 +36,8 @@ export function blockMenuActions({ adapter, block, selectedIds, close, notify, t
     notify(ok ? t("menu.copiedBlockLink") : t("notifications.couldNotCopyLink"), ok ? "success" : "error");
   }
 
-  // Each selected block's link, a blank line between them, as Notion's
-  // "모든 링크 복사" (seen 2026-10-01), which closes the menu.
+  // Each selected block's link, a blank line between them ("모든 링크 복사"),
+  // which closes the menu.
   async function copyBlockLinks() {
     close();
     const links = selectedRootsInOrder(adapter.graph, new Set(selectedIds)).map((selected) => {
@@ -48,24 +49,27 @@ export function blockMenuActions({ adapter, block, selectedIds, close, notify, t
     notify(ok ? t("notifications.copiedLinks") : t("notifications.couldNotCopyLink"), ok ? "success" : "error");
   }
 
-  // Duplicating chooses the copies, one step of the page's history (editorBlockDuplicate.ts).
-  function duplicate(withoutContent = false) {
+  // Duplicating chooses the copies, one step of the page's history; from a phone's sheet, none, its Undo giving
+  // the caret back in the line (editorBlockDuplicate.ts).
+  function duplicate(withoutContent = false, fromSheet = false) {
     close();
-    duplicateChosenBlocks(adapter, selectedIds, editorContext?.setSelection ?? (() => {}),
-      editorContext?.controller, withoutContent ? { withoutContent: true } : undefined);
+    duplicateChosenBlocks(adapter, selectedIds, editorContext?.setSelection ?? (() => {}), editorContext?.controller,
+      fromSheet ? { withoutContent, unchosen: true, fromCaret: true,
+        givesBack: caretAtLineStart(editorContext?.controller.editor, adapter.collaborationDocument, block.id, true) }
+        : withoutContent ? { withoutContent: true } : undefined);
   }
 
-  // No notice shows, as Notion's (seen 2026-11-06): the blocks are gone and ⌘Z brings them back;
-  // a screen reader hears how many went (seen 2026-11-08). A sub-page among them, gone,
+  // No notice shows: the blocks are gone and ⌘Z brings them back;
+  // a screen reader hears how many went. A sub-page among them, gone,
   // says it went to the trash with "복원하기" (removeBlocksAnnounced); a full-page
-  // database's line asks first (Notion's, seen 2026-11-07).
+  // database's line asks first, as does a synced original with copies.
   // `first` moves the caret within the same step, before the blocks go.
   async function deleteBlocks(first?: () => void) {
     const ids = selectedIds;
     close();
     const context = adapter.moveContext;
     const databases = removedDatabasePages(adapter.graph, ids, context?.pages ?? []);
-    if (!await confirmBlockRemoval(adapter.graph, ids, { session: adapter.session, databases })) return false;
+    if (!await confirmBlockRemoval(adapter.graph, ids, { session: adapter.session, databases, pageId: adapter.pageId })) return false;
     const controller = editorContext?.controller;
     removeBlocksAnnounced(adapter, ids, (step) => { if (controller) controller.run(() => { first?.(); step(); }); else step(); }, toast);
     return true;

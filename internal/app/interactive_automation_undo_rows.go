@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"sort"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -13,7 +14,7 @@ import (
 
 // interactiveAutomationUndoRow is what a button's run did to one row, for
 // the notice's "실행 취소": it takes back the rows the run made and the values
-// it set, leaving a value changed since, as Notion's does (seen 2026-11-05).
+// it set, leaving a value changed since.
 type interactiveAutomationUndoRow struct {
 	DatabaseID string                               `json:"databaseId"`
 	PageID     string                               `json:"pageId"`
@@ -86,6 +87,49 @@ func noteInteractiveAutomationUndoRows(app core.App, authorization pageAuthoriza
 		progress.UndoRows[id] = entry
 	}
 	return nil
+}
+
+// interactiveAutomationRunChangedPages tells whether a run's pages hold
+// anything they did not before it: a row it made, one it archived or gave an
+// icon, or a value it wrote other than the one held (none held reads as
+// cleared).
+func interactiveAutomationRunChangedPages(progress *interactiveAutomationProgress) bool {
+	if len(progress.UndoArchives) > 0 || len(progress.UndoIcons) > 0 {
+		return true
+	}
+	for _, entry := range progress.UndoRows {
+		if entry.Created {
+			return true
+		}
+		for propertyID, wrote := range entry.Wrote {
+			before, held := entry.Before[propertyID]
+			if !held {
+				before = interactiveAutomationCell{Type: wrote.Type}
+			}
+			if !interactiveAutomationCellsSame(before, wrote) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// interactiveAutomationCellsSame tells whether a written value is the one
+// held: the same value and marks, or both empty (no value, "" or []).
+func interactiveAutomationCellsSame(held, wrote interactiveAutomationCell) bool {
+	empty := func(value string) bool {
+		trimmed := strings.TrimSpace(value)
+		return trimmed == "" || trimmed == "null" || trimmed == `""` || trimmed == "[]"
+	}
+	if held.Value != wrote.Value && !(empty(held.Value) && empty(wrote.Value)) {
+		return false
+	}
+	if len(held.Spans) == 0 && len(wrote.Spans) == 0 {
+		return true
+	}
+	first, _ := json.Marshal(held.Spans)
+	second, _ := json.Marshal(wrote.Spans)
+	return string(first) == string(second)
 }
 
 // interactiveAutomationUndoRowOperations are the writes taking back a run's

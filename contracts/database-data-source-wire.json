@@ -145,6 +145,13 @@
           "goType": "bool",
           "tsType": "boolean",
           "optional": true
+        },
+        {
+          "goName": "RequestID",
+          "jsonName": "requestId",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
         }
       ]
     },
@@ -174,6 +181,13 @@
         {
           "goName": "ViewID",
           "jsonName": "viewId",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "RequestID",
+          "jsonName": "requestId",
           "goType": "string",
           "tsType": "string",
           "optional": true

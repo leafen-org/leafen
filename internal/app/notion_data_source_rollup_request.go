@@ -173,6 +173,8 @@ func resolveNotionRollupRequests(
 		delete(config, notionRollupRequestField)
 		config["rollupRelationPropertyId"] = relation.ID
 		config["rollupTargetPropertyId"] = rolled.ID
+		// The type it rolls up now, so a later change of that type shows (database_rollup_setup.go).
+		config["rollupTargetPropertyType"] = normalizeNotionDatabaseRowPagePropertyType(rolled.Type)
 		config["rollupFunction"] = request.Function
 		resolved, err := json.Marshal(config)
 		if err != nil {

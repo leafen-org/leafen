@@ -22,6 +22,9 @@ const listsOf = new WeakMap<object, readonly Keyed[]>();
 // items replaced by others of the same IDs keeps them.
 const keysKept = new WeakMap<object, readonly string[]>();
 const followed = new WeakSet<object>();
+// What each lookup that follows its list reads through: its list, or the two lookups it lays one over the other.
+const parts = new WeakMap<object, { list: readonly Keyed[]; places: { get(id: string): number | undefined } } | { under: object; over: object }>();
+const sizes = new WeakMap<object, number>();
 const idOf = (item: Keyed) => item.id;
 const own = (record: object, key: PropertyKey) => Object.prototype.hasOwnProperty.call(record, key);
 
@@ -58,7 +61,7 @@ function listLookup(list: readonly Keyed[]): Lookup<Keyed> {
     if (!kept) keysKept.set(places, kept = [...new Set(list.map(idOf))]);
     return kept as string[];
   };
-  return following({
+  const lookup = following<Keyed>({
     get: (target, key, receiver) => item(key) ?? Reflect.get(target, key, receiver),
     has: (target, key) => item(key) !== undefined || Reflect.has(target, key),
     ownKeys: keys,
@@ -67,6 +70,8 @@ function listLookup(list: readonly Keyed[]): Lookup<Keyed> {
       return value === undefined ? Reflect.getOwnPropertyDescriptor(target, key) : { value, writable: true, enumerable: true, configurable: true };
     },
   });
+  parts.set(lookup, { list, places });
+  return lookup;
 }
 
 function following<T>(handler: ProxyHandler<Record<string, T>>): Lookup<T> {
@@ -88,6 +93,7 @@ export function lookupOver<Under, Over>(under: Lookup<Under>, over: Lookup<Over>
   let both = byOver.get(over) as Lookup<Under | Over> | undefined;
   if (!both) {
     both = followed.has(under) || followed.has(over) ? overLookup(under, over) : { ...under, ...over };
+    if (followed.has(both)) parts.set(both, { under, over });
     byOver.set(over, both);
   }
   return both;
@@ -116,4 +122,44 @@ function overLookup<Under, Over>(under: Lookup<Under>, over: Lookup<Over>): Look
         : Reflect.getOwnPropertyDescriptor(target, key);
     },
   });
+}
+
+/**
+ * How many items a lookup holds at most, known without going over them for
+ * one that follows its list (lookupById, lookupOver); another record's keys
+ * are counted once.
+ */
+export function lookupSize(lookup: object): number {
+  const read = parts.get(lookup);
+  if (read) return "list" in read ? read.list.length : lookupSize(read.under) + lookupSize(read.over);
+  let size = sizes.get(lookup);
+  if (size === undefined) sizes.set(lookup, size = Object.keys(lookup).length);
+  return size;
+}
+
+/**
+ * A lookup's keys and items in the order `Object.entries` gives them, one at
+ * a time, read through the lists it follows: a list of 100,000 pages is gone
+ * over in slices (afterPress.ts inSlices) without its keys made at once.
+ */
+export function* lookupEntries<T>(lookup: Lookup<T>): Generator<[string, T]> {
+  const read = parts.get(lookup);
+  if (!read) {
+    for (const key in lookup) if (own(lookup, key)) yield [key, lookup[key]];
+    return;
+  }
+  if ("list" in read) {
+    // An ID given twice stands where it first does, with its last item.
+    const twice = new Set<string>();
+    for (let index = 0; index < read.list.length; index += 1) {
+      const id = read.list[index].id, at = read.places.get(id);
+      if (at === undefined || twice.has(id)) continue;
+      if (at !== index) twice.add(id);
+      yield [id, read.list[at] as T];
+    }
+    return;
+  }
+  const under = read.under as Lookup<T>, over = read.over as Lookup<T>;
+  for (const [key, item] of lookupEntries(under)) yield [key, own(over, key) ? over[key] : item];
+  for (const [key, item] of lookupEntries(over)) if (!own(under, key)) yield [key, item];
 }

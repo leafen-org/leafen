@@ -7,22 +7,21 @@ import (
 )
 
 // A blank database or an existing source's a person starts on an empty page
-// takes the page's place, and the page as it was goes to the trash, as
-// Notion's start window's "빈 데이터베이스" and an existing source make a new
-// database where the page stood and move the page to the trash (seen
-// 2026-11-18 in Chrome, again 2026-11-29 twice: the page in_trash through
-// the API, back from the trash whole). Here the page keeps its ID and
+// takes the page's place, and the page as it was goes to the trash: the
+// start window's "빈 데이터베이스" and an existing source make a new database
+// where the page stood, the page in_trash through the API and back from
+// the trash whole. Here the page keeps its ID and
 // becomes the database (its address, links and place go on as the
 // database's), so the page as it was goes to the trash as a page of its
 // own: its title, icon, cover, look and place, its empty body none.
 // Restored, it comes back under its parent as any page does
 // (child_page_block_lifecycle.go). A template, the form and the start bar's
-// views turn the page itself into the database, as Notion's do since (seen
-// 2026-11-29: the page's ID a database through the API), and leave nothing
+// views turn the page itself into the database (the page's ID a database
+// through the API), and leave nothing
 // in the trash: their starts don't ask for it (replacesPage; the web app's
 // databaseStartTrashesPage, database_starter.go). The add window's and a
 // line's new database pages, made as databases from the start, leave
-// nothing in the trash either, as Notion's do.
+// nothing in the trash either.
 
 // databaseStartPageFields are the page's own fields its copy in the trash keeps.
 var databaseStartPageFields = []string{

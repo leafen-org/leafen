@@ -11,8 +11,8 @@ import { SelectionToolbarLinkPicker, type SelectionLinkPages } from "./Selection
 import styles from "./editorStyles.generated.module.css";
 
 /**
- * A picture's link, in the text's link window, as Notion's (seen
- * 2026-11-12): ⌘K on the chosen picture, or "이미지에 링크 추가하기" in its
+ * A picture's link, in the text's link window: ⌘K on the chosen picture, or
+ * "이미지에 링크 추가하기" in its
  * menus, opens the 330px "링크 붙여넣기 또는 페이지 검색" over "최근
  * 페이지" in the middle under the picture's block, its top on the block's
  * foot (over the block, its foot on the block's top, where only that has

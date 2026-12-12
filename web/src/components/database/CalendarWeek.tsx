@@ -26,8 +26,8 @@ import { ownWords } from "@/lib/textDirection";
 // Each formatter made once a language (dateShapes.ts).
 export const shortDateLabel = (date: Date) => dateInShape(date, "shortDay", activeDateLocale());
 export const fullDateLabel = (date: Date) => dateInShape(date, "longDate", activeDateLocale());
-// A month's first day in its cell, in the language's own digits as Notion's
-// calendar writes it (Arabic "١ نوفمبر" among Western 2…30, seen 2026-11-19).
+// A month's first day in its cell, in the language's own digits (Arabic "١
+// نوفمبر" among Western 2…30).
 const monthStartLabel = (date: Date) => dateInShape(date, "shortDay", activeOwnDigitsLocale());
 
 /** What a week's cards are drawn with: made again as the view's rows, values or settings change. */
@@ -76,9 +76,8 @@ type CalendarWeekProps = {
  * over it, its lines measured anew — and with every change to the view's rows
  * where it holds cards, whose values may show other rows' (a relation's title,
  * a rollup, a sub-item's parent). A month on its database's own page runs to
- * 27 weeks, all drawn again five times as a card was dropped on a day
- * (2026-11-18: 155–163 ms to the card in its day at CPU ×2 under the NAS
- * condition); a week with no cards reads no rows.
+ * 27 weeks, all drawn again five times as a card was dropped on a day; a week
+ * with no cards reads no rows.
  */
 export const CalendarWeek = memo(function CalendarWeek({ weekIndex, days, cards, heights, cardLine, shownMonth, todayKey, adds, dragOverKey, draggingRowId, look, act }: CalendarWeekProps) {
   const { t } = useTranslation(["calendarView", "common"]);
@@ -86,7 +85,7 @@ export const CalendarWeek = memo(function CalendarWeek({ weekIndex, days, cards,
   const { metaProps, presentation, pagesById, propertyValueContext, cardColor, pageIcons, cardTime } = look;
   const laneTop = (lane: number) => Array.from({ length: lane }, (_, index) => heights?.[index])
     .reduce<number>((sum, height) => sum + (height || cardLine) + 6, 0);
-  // A week grows with its cards, however many a day has, as Notion's (seen 2026-11-04).
+  // A week grows with its cards, however many a day has.
   const lanes = cards.reduce((count, card) => Math.max(count, card.lane + 1), 1);
   return (
     <div className={styles.calendarGridWeek} role="row">
@@ -102,8 +101,8 @@ export const CalendarWeek = memo(function CalendarWeek({ weekIndex, days, cards,
             data-weekend={day.getDay() === 0 || day.getDay() === 6 ? "true" : undefined}
             data-drag-over={dragOverKey === key ? "true" : undefined}
             onDoubleClick={(e) => { if (adds && !(e.target as HTMLElement).closest("button")) act.addOn(day); }}>
-            {/* A day's space adds a page on a double click alone, not one click nor one closing a panel (Notion's, 2026-11-15, two tabs); "+" left, the day right, a month's first with its month (2026-11-03)
-                — but today's circle holds the day's number alone, the first of a month too, as Notion's (seen 2026-12-02 in Chrome, its clock set to the 1st: "1" in the 24px circle). */}
+            {/* A day's space adds a page on a double click alone, not one click nor one closing a panel; "+" left, the day right, a month's first with its month — but today's circle holds the day's number
+                alone, the first of a month too. */}
             <div className={styles.calendarDayHead}>
               {adds && <button type="button" data-edit-control aria-label={t("calendarView:cell.newRowAriaLabel", { date: key })} onClick={() => act.addOn(day)}><Plus size="small" /></button>}
               {day.getDate() === 1 && key !== todayKey ? <span data-month-start>{`${monthStartLabel(day)} `}</span> : <span>{day.getDate()}</span>}
@@ -131,7 +130,7 @@ export const CalendarWeek = memo(function CalendarWeek({ weekIndex, days, cards,
                     <CardSubitemParent row={row} pagesById={pagesById} presentation={presentation} />
                     <span className={styles.calendarCardHead}>
                       {time ? <span className={styles.calendarCardTime}>{time}</span> : null}
-                      {/* With no values shown, its comment count rides on the name's line at its end (Notion's calendar, seen 2026-11-06 and 2026-11-15). */}
+                      {/* With no values shown, its comment count rides on the name's line at its end. */}
                       {shownProps.length === 0 ? <RowCommentCount rowId={row.id} insideButton /> : null}
                       <span className={styles.calendarCardTitle} {...ownWords()}><CardTitleIcon row={row} show={pageIcons} size={14} className={styles.cardTitleIcon} /><RowTitleText row={row} title={rowTitle} /></span>
                     </span>

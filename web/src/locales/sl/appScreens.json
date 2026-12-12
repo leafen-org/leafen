@@ -133,11 +133,12 @@
     "prepare": "Pripravi moj trezor",
     "masterNote": "Vaše glavno geslo je ločeno od gesla za Leafen in če ga pozabite, ga nihče ne more obnoviti.",
     "prepared": "Pripravljeno za {{email}} · do {{until}}",
-    "steps": {
-      "item1": "Na prijavnem zaslonu aplikacije Bitwarden izberite »Samostojno gostovanje« in vnesite zgornji naslov strežnika.",
-      "item2": "Pod »Ustvari račun« uporabite to e-pošto in izberite novo glavno geslo.",
-      "item3": "Prijavite se s to e-pošto in glavnim geslom."
+    "signupSteps": {
+      "item1": "Spodaj pritisnite »Ustvari račun v spletnem trezorju« in izberite novo glavno geslo za ta e-poštni naslov.",
+      "item2": "Na prijavnem zaslonu aplikacije Bitwarden izberite »Samostojno gostovanje« in vnesite zgornji naslov strežnika.",
+      "item3": "Prijavite se s tem e-poštnim naslovom in glavnim geslom."
     },
+    "makeAccount": "Ustvarite račun v spletnem trezorju",
     "otherEmail": "Uporabi drugo e-pošto",
     "made_one": "{{email}} · ustvarjeno {{date}} · {{count}} predmet",
     "made_two": "{{email}} · ustvarjeno {{date}} · {{count}} predmeta",
@@ -152,7 +153,7 @@
     "resetWarning": "Vse v trezorju bo za vedno izbrisano. To uporabite samo, če ste pozabili glavno geslo.",
     "resetConfirm": "Izbriši",
     "keep": "Obdrži",
-    "footnote": "Če se Bitwardenove aplikacije ne morejo povezati, mora biti v Nastavitve → Strežnik → Aplikacije → Uporaba trezorja vklopljena možnost »Odpri brez prijave«. Skrbnik strežnika jo lahko vklopi.",
+    "footnote": "Če se aplikacije Bitwarden ne morejo povezati, mora biti možnost »Odpri brez prijave« vklopljena v Skrbniku strežnika → Katalog aplikacij → Uporaba trezorja. Skrbnik strežnika jo lahko vklopi.",
     "loading": "Nalaganje…",
     "noOrganization": "Trezor se uporablja znotraj organizacije; odprite ga iz enega od njenih delovnih prostorov.",
     "shared": "Skupni trezorji",
@@ -324,6 +325,7 @@
       "lossKept": "Datoteke, ki jih Leafen ne ohrani (SVG, HTML, prazne datoteke)",
       "lossKeptWhy": "Ni premaknjeno"
     },
+    "obsidianTitle": "Obsidian (Oddaljeno shranjevanje)",
     "obsidianSteps": {
       "item1": "Namestite Remotely Save iz Obsidianovih vtičnikov skupnosti in izberite WebDAV kot oddaljeno storitev.",
       "item2": "Vnesite spodnji naslov kot naslov strežnika, uporabniško ime in geslo aplikacije, vrsto overjanja basic in globino »only supports depth 1«.",
@@ -369,6 +371,7 @@
     "unsaved": "Še ni shranjeno",
     "notSaved": "Shranjevanje ni uspelo",
     "notSavedNotice": "Datoteke ni bilo mogoče shraniti. Poskusite znova.",
+    "printFailed": "Tiskanje ni uspelo. Poskusite znova.",
     "select": "Izberi"
   },
   "hwp-viewer": {
@@ -470,7 +473,7 @@
     "disconnect": "Odklopi",
     "connected": "Povezano z vašim e-poštnim naslovom in API žetonom.",
     "notConnected": "Povežite svoj račun z e-poštnim naslovom in API žetonom.",
-    "credentialsOff": "Skrbnik mora najprej omogočiti povezovanje računov s to aplikacijo (nastavitve te aplikacije v Nastavitve › Strežnik › Aplikacije).",
+    "credentialsOff": "Skrbnik mora najprej dovoliti povezovanje računov s to aplikacijo (nastavitve aplikacije v Skrbniku strežnika → Katalog aplikacij).",
     "credentialsMissing": "Najprej povežite svoj račun Confluence.",
     "load": "Prikažite prostore",
     "loadingSpaces": "Berem prostore spletnega mesta…",
@@ -652,11 +655,21 @@
     "printFailed": "Tiskanje ni uspelo",
     "downloadFailed": "Prenos ni uspel",
     "openElsewhere": "Druge datoteke se odprejo na svojih straneh; to okno ureja datoteko, ki ste jo odprli tukaj.",
+    "newElsewhere": "Novi dokumenti nastanejo v Leafnovi knjižnici → Dokumenti z izbiro »Nov dokument«: to okno ureja datoteko, ki ste jo odprli tukaj.",
     "exportElsewhere": "Drugih formatov od tu ni mogoče izvoziti. Datoteko prenesite z njene strani ali jo natisnite, da jo ohranite kot PDF."
   },
   "outsideAddress": {
-    "administrator": "Vklopite Tailscale (brezplačen javni naslov) v Nastavitve → Strežnik → Dostop od zunaj: Leafen dobi naslov https, ta naslov pa se spremeni v tega.",
-    "member": "Ko skrbnik strežnika vklopi Nastavitve → Strežnik → Dostop od zunaj, dobi Leafen naslov https, ta naslov pa se spremeni v tega. Prosite skrbnika, naj to stori.",
+    "administrator": "V Skrbniku strežnika → Dostop od zunaj vklopite Tailscale (brezplačen javni naslov): Leafen dobi naslov https, ta naslov pa se zamenja z njim.",
+    "member": "Ko skrbnik strežnika vklopi dostop od zunaj (Skrbnik strežnika → Dostop od zunaj), ima Leafen naslov https in ta naslov se zamenja z njim. Prosite skrbnika, naj to stori.",
     "turnOn": "Vklopite dostop od zunaj"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Datoteka je poškodovana ali ni dokument PDF.",
+      "docx": "Datoteka je poškodovana ali ni dokument programa Word.",
+      "pptx": "Datoteka je poškodovana ali ni PowerPointova predstavitev.",
+      "hangul": "Datoteka je poškodovana ali ni dokument Hangul."
+    },
+    "next": "Prenesite jo in jo odprite z drugo aplikacijo."
   }
 }

@@ -93,7 +93,7 @@
   "setupTitle": "Velkommen til Leafen",
   "setupBody": "Velg navnet ditt, og du er i gang. Som den første her blir du administrator for denne Leafen.",
   "setupBodyCode": "Velg navnet ditt, skriv inn oppsettkoden, og du er i gang. Som den første her har du ansvaret for denne Leafen.",
-  "setupBackupsOff": "Planlagte sikkerhetskopier er avslått foreløpig: når du er i gang, slår du dem på i Innstillinger → Server → Sikkerhetskopier.",
+  "setupBackupsOff": "Planlagte sikkerhetskopier er avslått foreløpig: når du er inne, slår du dem på i Serveradministrasjon → Sikkerhetskopier.",
   "setupCode": "Oppsettkode",
   "setupCodeRequired": "Skriv inn oppsettkoden.",
   "setupCta": "Fortsett",
@@ -107,6 +107,13 @@
   "passwordMismatch": "Passordene er ikke like.",
   "changePasswordCta": "Endre passord og fortsett",
   "signOutInstead": "Logg ut",
+  "authorizationFailed": {
+    "title": "Kan ikke koble til appen",
+    "client": "Appen sendte ingen klient-ID, eller en som ikke er registrert hos denne serveren. Gi apputvikleren beskjed.",
+    "redirect": "Adressen appen ba om å returnere til, mangler eller er ikke registrert for appen. Gi apputvikleren beskjed.",
+    "capacity": "Denne serveren har ikke plass til en agentapp til akkurat nå. Prøv på nytt senere, eller spør serveradministratoren.",
+    "cancel": "Avbryt"
+  },
   "notionConsent": {
     "titlePending": "Koble til en app",
     "title": "Koble til {{client}}",
@@ -195,7 +202,7 @@
     "later": "Senere",
     "open": "Åpne"
   },
-  "serverAdminSeesAll": "Administratorene for denne serveren kan se alt på serveren.",
+  "serverAdminSeesAll": "Administratorene på denne serveren administrerer kontoer og hvordan folk logger inn, og sikkerhetskopierer hele serveren.",
   "deviceCodeTitle": "Logg inn med kode",
   "deviceCodeHint": "På en innlogget enhet: velg arbeidsområdenavnet i sidestolpen → Legg til en enhet for å få kode og QR.",
   "deviceCodeNoDevice": "Ingen enhet logget inn?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Serveren åpnes med det som ble gjenopprettet neste gang den starter. Lukk serveren eller appen og åpne den igjen. Når den er tilbake, kommer denne nettleseren inn som servereierens konto.",
   "setupRestoreManualApp": "Serveren åpnes med det som ble gjenopprettet, neste gang den starter. Lukk appen og åpne den igjen. Når den er tilbake, logger denne appen inn som servereierens konto.",
   "setupRestoreClosed": "Denne serveren er allerede konfigurert. Logg inn.",
+  "setupRestoreRefusedAtStart": "Sikkerhetskopien kunne ikke gjenopprettes: da serveren startet på nytt, kunne ikke denne versjonen åpne dataene sikkerhetskopien inneholdt, så ingenting ble gjenopprettet. Velg en annen sikkerhetskopi, eller konfigurer denne serveren uten.",
   "setupRestoreFolderUnreadable": "Kunne ikke lese den mappen. Sjekk den fullstendige banen.",
   "setupRestoreFolderUnreadableContainer": "Kunne ikke lese den mappen. Denne serveren kjører i en container, så den kan ikke lese en bane på denne datamaskinen. Skriv inn en bane i {{folder}}, monteringspunktet for sikkerhetskopier.",
   "setupRestoreFolderUnreadableDevice": "Kunne ikke lese den mappen. Velg den på nytt.",

@@ -4,6 +4,7 @@ import { i18next } from "@/i18n";
 import { compareGraphOrder, type ContentGraph, type GraphBlock, type GraphOperation } from "@/contentGraph";
 import { BLOCK_TEXT_ROOT_PREFIX } from "@/lib/blockTextEditing";
 import { copyText } from "@/lib/copyText";
+import { dlpHeldNoticeWords } from "@/lib/dlpHeldText";
 import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser";
 import { productLockRefusalReason } from "@/lib/productErrorPresentation";
 import { useProductToast } from "@/lib/productToast";
@@ -58,8 +59,7 @@ export function useDLPHeldEditsNotice(readGraph: () => ContentGraph): (document:
   const graphNow = useRef(readGraph);
   graphNow.current = readGraph;
   return useCallback((document: Y.Doc, line: string) => {
-    const message = line ? i18next.t("syncStatusBadge:dlpRefusedEditsInLine", { line })
-      : i18next.t("syncStatusBadge:dlpRefusedEdits");
+    const message = dlpHeldNoticeWords(line);
     notify(message, "error", copyAction(() => pageTextHere(graphNow.current(), document), notify, DLP_HELD_COPY_WORDS));
     return () => dismissMessage(message);
   }, [dismissMessage, notify]);

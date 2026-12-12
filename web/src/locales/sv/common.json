@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Det här är en tillfällig adress: den ändras varje gång Leafen startas igen (efter en uppdatering eller en omstart av datorn eller Docker) och när tunneln stängs av och sätts på igen, och då slutar agenter, telefoner och länkar som använder den att fungera. Vill du ha en adress som består använder du din egen domän, din egen Cloudflare-tunnel eller Tailscale under Inställningar → Server → Åtkomst utifrån.",
+  "quickAddressChanges": "Det här är en tillfällig adress: den ändras varje gång Leafen startar igen (efter en uppdatering, eller en omstart av den här datorn eller av Docker) och när tunneln stängs av och slås på, och då slutar agenter, telefoner och länkar som använder den att fungera. Vill du ha en adress som består använder du din egen domän, din egen Cloudflare-tunnel eller Tailscale i Serveradministration → Åtkomst utifrån.",
   "serverBusy": "Servern var för upptagen för att göra detta. Försök igen om en stund.",
   "retry": "Försök igen",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Den här appen är inte installerad på den här servern. Be en administratör installera den.",
       "notInstalledRequest": "Den här appen är inte installerad på den här servern. Du kan begära den i applistan.",
-      "notInstalledManager": "Den här appen är inte installerad på den här servern. Du kan hitta och installera den i Server → Appar.",
+      "notInstalledManager": "Den här appen är inte installerad på den här servern. Du hittar och installerar den i Serveradministration → Appkatalog.",
       "stopped": "En administratör har stoppat den här appen.",
-      "stoppedManager": "Den här appen är stoppad. Du kan slå på den igen i Server → Appar.",
+      "stoppedManager": "Den här appen är stoppad. Du kan slå på den igen i Serveradministration → Appkatalog.",
       "trashed": "En administratör har tagit bort den här appen.",
-      "trashedManager": "Den här appen ligger i papperskorgen (tas bort permanent den {{date}}). Du kan återställa den i Server → Appar.",
+      "trashedManager": "Den här appen ligger i papperskorgen (raderas permanent {{date}}). Du kan återställa den i Serveradministration → Appkatalog.",
       "revoked": "En appkatalog har dragit tillbaka den här versionen, så appen stoppades. Be en administratör uppdatera den till en annan version.",
-      "revokedManager": "En appkatalog har dragit tillbaka den här versionen, så appen stoppades. Uppdatera den till en annan version i Server → Appar för att kunna använda den igen.",
+      "revokedManager": "En appkatalog har dragit tillbaka den här versionen, så appen stoppades. Uppdatera den till en annan version i Serveradministration → Appkatalog för att kunna använda den igen.",
       "notGranted": "Du finns inte bland dem som får använda den här appen. Fråga en administratör.",
       "notGrantedAdd": "Du har inte lagt till den här appen än. Du kan lägga till den själv i applistan.",
-      "notGrantedManager": "Du finns inte bland dem som får använda den här appen än. Välj vilka som får använda den i Server → Appar.",
+      "notGrantedManager": "Du finns ännu inte bland dem som får använda den här appen. En organisations ägare eller administratörer slår på den i Inställningar → Organisation → Appar; för arbetsytor utanför en organisation finns den i Serveradministration → Appkatalog.",
       "otherOrganization": "Den här appen används i en annan av dina organisationer, inte i den här arbetsytan.",
       "guest": "Du är en gäst här, så du kan inte använda appar: de är till för medlemmar i arbetsytan. En administratör kan först lägga till dig i en arbetsyta som medlem.",
-      "openServerApps": "Öppna Server → Appar",
-      "browseApps": "Bläddra bland appar"
+      "openServerApps": "Öppna appkatalogen",
+      "browseApps": "Bläddra bland appar",
+      "notGrantedOrganization": "Du finns inte bland dem som får använda den här appen i den här organisationen. Du kan slå på den i Inställningar → Organisation → Appar.",
+      "openOrganizationApps": "Öppna organisationens appar"
     },
     "unreachableTitle": "Det gick inte att öppna appen",
     "unreachable": "Det gick inte att nå Leafen. Försök igen.",
@@ -248,7 +250,7 @@
       "admins": "På den här servern installerar serverns administratörer appar.",
       "request": "Begär en app så granskar en administratör den och installerar den.",
       "allowlist": "Du kan lägga till appar som serverns administratörer tillåter.",
-      "manager": "När du har installerat en app kan personerna du väljer använda den direkt. Ändra vilka i Inställningar → Server → Appar."
+      "manager": "När du har installerat en app kan alla organisationens medlemmar använda den direkt; varje organisations ägare eller administratörer stänger av den i Inställningar → Organisation → Appar."
     },
     "open": "Öppna",
     "opensFromFiles": "Öppnas från filer",
@@ -266,6 +268,7 @@
     "requestFailed": "Det gick inte att skicka förfrågan.",
     "addFailed": "Det gick inte att lägga till appen",
     "inTrash": "Den här appen finns i papperskorgen. Be en administratör att återställa den.",
+    "inTrashShort": "I papperskorgen",
     "credentials": {
       "title": "Det du gav apparna",
       "note": "Apparna ser aldrig de här uppgifterna. Leafen fyller i dem när en app ansluter åt dig. Ta bort en för att stoppa appen från att använda den.",
@@ -418,5 +421,33 @@
     "two": "{{first}} och {{second}}",
     "more_one": "{{first}} och {{count}} annan",
     "more_other": "{{first}} och {{count}} andra"
+  },
+  "guide": {
+    "databases": "Läs mer om databaser",
+    "reminders": "Läs mer om påminnelser",
+    "automations": "Läs mer om automatiseringar",
+    "teamspaces": "Läs om teamutrymmen",
+    "teamspaceSecurity": "Läs om säkerhet i teamutrymmen",
+    "help": "Hjälp",
+    "learnMore": "Läs mer",
+    "grouping": "Läs mer om gruppering",
+    "properties": "Läs mer om egenskaper",
+    "dataSources": "Läs mer om datakällor",
+    "relations": "Läs mer om relationer",
+    "rollups": "Läs mer om sammanslagningar",
+    "formulas": "Läs mer om formler",
+    "charts": "Läs mer om diagram",
+    "forms": "Lär dig om formulär",
+    "importing": "Läs mer om importering",
+    "sites": "Läs mer om Leafen-webbplatser",
+    "tasks": "Läs mer om uppgiftsdatabaser",
+    "sprints": "Mer information om sprintar",
+    "webhooks": "Läs mer om webhook-åtgärder",
+    "roles": "Läs mer om varje roll",
+    "deleteWorkspace": "Läs mer om att radera en arbetsyta",
+    "notifications": "Läs mer om aviseringar",
+    "managedUsers": "Läs mer om hanterade användare",
+    "singleSignOn": "Läs mer om SAML SSO",
+    "connections": "Läs mer om API-tokenanslutningar."
   }
 }

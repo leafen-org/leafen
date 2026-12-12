@@ -6,8 +6,8 @@ import type { MentionItem, RowPageMentionCandidate } from "./blockPickerModel";
 import { untitledDatabaseSourcesName } from "./databaseTitles";
 
 /**
- * A source of a database holding several as the "@" menu offers it, as
- * Notion's (seen 2026-11-24 in two tabs): its own row by its name and a data
+ * A source of a database holding several as the "@" menu offers it: its own
+ * row by its name and a data
  * source's icon, under "Top / ... / Database" — a full-page database's page,
  * an inline one's own name or, while it has none, its sources' "A 및 B" —
  * and mentioned as that source (dataSourceMentionNames.ts), which opens its

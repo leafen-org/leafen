@@ -9,19 +9,18 @@ type Bar = { row: Page; start: Date; end: Date };
 type Columns = { first: number; last: number };
 
 /*
- * A chosen bar stretched by an end carries the other chosen bars with it, as
- * Notion's (seen 2026-11-24 in Chrome at 1685, dpr 1, a synthetic database, in
- * two tabs at month, two-week and day zoom): every chosen bar's end — or start
- * — goes where the pressed one's goes, the same day under the day zooms (a
- * time it names kept: 11/24 13:00–19:00 with an end taken to 11/28 is 11/24
- * 13:00–11/28 19:00) and the same moment under the hours ones (a whole day
- * then a range of times, its start at 00:00); one landing on its other end's
- * day is a single date (11/27–11/29 with its end taken to 11/27 is 11/27), and
- * one that would pass it stops on it as a range of the two alike (taken to
- * 11/24 it is 11/27–11/27; 11/24 13:00–19:00 with its start taken to 11/25 is
- * 19:00–19:00). Rows chosen without a date keep none. All of them follow as it
- * is dragged, and are written together, one step of ⌘Z. A bar not among the
- * chosen is chosen alone as it is pressed, and goes alone.
+ * A chosen bar stretched by an end carries the other chosen bars with it:
+ * every chosen bar's end — or start — goes where the pressed one's goes, the
+ * same day under the day zooms (a time it names kept: 11/24 13:00–19:00 with
+ * an end taken to 11/28 is 11/24 13:00–11/28 19:00) and the same moment under
+ * the hours ones (a whole day then a range of times, its start at 00:00); one
+ * landing on its other end's day is a single date (11/27–11/29 with its end
+ * taken to 11/27 is 11/27), and one that would pass it stops on it as a range
+ * of the two alike (taken to 11/24 it is 11/27–11/27; 11/24 13:00–19:00 with
+ * its start taken to 11/25 is 19:00–19:00). Rows chosen without a date keep
+ * none. All of them follow as it is dragged, and are written together, one
+ * step of ⌘Z. A bar not among the chosen is chosen alone as it is pressed, and
+ * goes alone.
  */
 
 /** The other chosen bars a bar stretched from `rowId` carries: none unless it is chosen itself. */
@@ -58,7 +57,7 @@ export function timelineStretchValues(frame: TimelineDateFrame, bar: Bar, mode: 
   return values;
 }
 
-// A date's start and end as given, an end the same as its start kept, as Notion keeps a bar stopped on its other end.
+// A date's start and end as given, an end the same as its start kept, as a bar stopped on its other end keeps it.
 function withEnds(value: unknown, start: string, end: string): unknown {
   if (value && typeof value === "object" && !(value instanceof Date) && ("start" in value || "end" in value)) return { ...value, start, end };
   return `${start}/${end}`;

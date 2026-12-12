@@ -37,8 +37,7 @@ function withMissing<T extends { id: string }>(items: T[], more: readonly T[]): 
  * next frame — its page's link stayed
  * some 1.1 s while the server took the page's four steps back, read
  * "휴지통에 있음" a moment once its page was in the trash, and then the
- * database came, 1.3–1.5 s on a NAS; Notion's comes back in 0.1 s with
- * nothing between, seen 2026-11-14): the database stands in its page's
+ * database came, 1.3–1.5 s on a NAS): the database stands in its page's
  * link's place, drawn as its own page shows it last in this tab (its rows as
  * changed there) or as read while its link's menu was open
  * (databasePageAhead.ts), else as it was drawn here before it turned

@@ -1,4 +1,4 @@
-/* An entry's changes one by one, as Notion's (seen 2026-10-01). */
+/* An entry's changes one by one. */
 .changePane {
   display: flex;
   flex-direction: column;

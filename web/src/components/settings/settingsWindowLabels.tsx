@@ -2,10 +2,13 @@ import { useTranslation } from "react-i18next";
 import {
   Bell, ChartIcon, ConnectionsIcon, DeveloperIcon, EnvelopeIcon, GlobeIcon, IdentityIcon, ImportIcon, LayoutIcon, MailIcon,
   McpTokenIcon, SecurityKeyIcon, ServerAuditIcon, ServerDataIcon, ServerMapIcon, ServerRestoreIcon, ServerStandbyIcon,
-  ServerProvidersIcon, ServerUpdatesIcon, ServerUsersIcon, ServerAppsIcon, ServerWorkspacesIcon, ServerAccountsIcon,
+  ServerProvidersIcon, ServerUpdatesIcon, ServerUsersIcon, ServerAppsIcon, ServerWorkspacesIcon, ServerAccountsIcon, ServerAdminIcon,
   OrganizationIcon, Settings as Gear, GroupPeopleIcon, SlidersIcon, SmileIcon, TeamspaceIcon, Upload, UserGearIcon, VerifiedIcon,
   Search,
 } from "@/icons/leafen";
+import { useAppPlatformMissing } from "@/lib/appPlatformAvailability";
+import { GuideSubtitleLink } from "@/components/GuideHelp";
+import type { GuidePlace } from "@/lib/guideSections";
 import type { SettingsAccess, SettingsGroupId, SettingsSection } from "./settingsWindowModel";
 import styles from "./SettingsWindow.module.css";
 import organizationStyles from "./SettingsOrganizationName.module.css";
@@ -20,22 +23,23 @@ const GROUP_KEYS: Record<SettingsGroupId, string> = {
 
 /**
  * The names of the settings window, its groups and its sections. A touch
- * screen wider than a phone names 사람 "멤버", as Notion's iPad list does
- * (seen 2026-11-16 in iPad Safari at 834, twice; its computer's says 사람).
+ * screen wider than a phone names 사람 "멤버".
  */
 export function useSettingsLabels(touchList = false) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const { t: tc } = useTranslation("serverConsole");
+  // A phone's own server opens nothing to the outside: its 외부에서 접속 says so under its title.
+  const phoneServer = useAppPlatformMissing() === "phone";
   return {
     title: t("settingsWindowTitle"),
     close: t("common:actions.close"),
     searchPlaceholder: t("settingsSearchPlaceholder"),
-    /** What a search that finds nothing says, naming the words as typed (Notion's "spaceSettings.search.noResults"). */
+    /** What a search that finds nothing says, naming the words as typed. */
     noResults: (query: string) => t("settingsSearchEmpty", { query }),
     newVersion: tc("nav.newVersion"),
     group: (id: SettingsGroupId) => t(GROUP_KEYS[id]),
     /**
-     * The line under a section's title, as Notion's (seen 2026-10-11); its
+     * The line under a section's title; its
      * own sections have none. 조직's says what the person does there: the
      * organization's owner and admins manage its parts; a workspace's owner
      * whose admin roles cover none of them reads that workspace's audit lines
@@ -67,11 +71,13 @@ export function useSettingsLabels(touchList = false) {
         case "usage": return t("usageLead");
         case "servers": return t("serverAccountsDescription");
         case "server-users": return tc("users.meta");
-        case "server-workspaces": return t("serverWorkspacesSubtitle");
+        case "server-managed": return t("managedUsersDashboardDescription");
+        case "server-sso": return t("serverSSO.subtitle");
+        case "server-services": return tc("services.meta");
         case "server-email": return tc("email.meta");
         case "server-providers": return tc("providers.meta");
         case "server-general": return tc("general.meta");
-        case "server-tunnel": return tc("tunnel.meta");
+        case "server-tunnel": return tc(phoneServer ? "tunnel.metaPhone" : "tunnel.meta");
         case "server-map": return tc("map.meta");
         case "server-updates": return tc("updates.meta");
         case "server-data": return tc("schedule.meta");
@@ -82,7 +88,7 @@ export function useSettingsLabels(touchList = false) {
     },
     section(section: SettingsSection): string {
       switch (section) {
-        // The account's section is titled as Notion's, "계정"; its item
+        // The account's section is titled "계정"; its item
         // shows the person's name.
         case "account": return t("navAccountGroup");
         case "preferences": return t("preferencesTitle");
@@ -106,9 +112,12 @@ export function useSettingsLabels(touchList = false) {
         case "enterprise": return t("navEnterprise");
         case "organization": return t("navPoliciesDomains");
         case "requests": return t("navRequests");
+        case "server-admin": return t("navServerAdmin");
         case "server-general": return tc("nav.general");
         case "server-users": return tc("nav.users");
-        case "server-workspaces": return t("navServerWorkspaces");
+        case "server-managed": return tc("nav.managed");
+        case "server-sso": return t("serverSSO.connectionsTitle");
+        case "server-services": return tc("nav.services");
         case "server-apps": return tc("nav.apps");
         case "server-audit": return t("navAuditLog");
         case "server-email": return tc("nav.email");
@@ -125,10 +134,8 @@ export function useSettingsLabels(touchList = false) {
 }
 
 /**
- * "검색 설정"'s magnifier, Notion's magnifyingGlassSmall trimmed to its ink
+ * "검색 설정"'s magnifier, magnifyingGlassSmall trimmed to its ink
  * (12.45×16) and centred in a 24px box, 18 high on a wider touch screen
- * (seen 2026-11-17 at 1440 twice and in iPad Safari at 834 twice, and
- * 2026-11-21 at 1440).
  */
 export function SettingsSearchMark({ wide }: { wide: boolean }) {
   return (
@@ -155,6 +162,17 @@ export function SettingsOrganizationName({ section, access }: { section: Setting
   );
 }
 
+/** The sections whose line ends with the guide's "자세히 알아보기", and the section of the guide each opens. */
+const SUBTITLE_GUIDES: Partial<Record<SettingsSection, GuidePlace>> = {
+  people: "roles", analytics: "analytics", import: "importing", integrations: "services", connections: "agents", teamspaces: "teamspaces",
+};
+
+/** A section line's guide link, where its section has one. */
+export function SettingsSubtitleGuide({ section }: { section: SettingsSection }) {
+  const place = SUBTITLE_GUIDES[section];
+  return place ? <GuideSubtitleLink place={place} /> : null;
+}
+
 export function SettingsSectionIcon({ section, size = "regular" }: { section: SettingsSection; size?: "regular" | "wide" }) {
   const props = { size, "aria-hidden": true } as const;
   switch (section) {
@@ -176,10 +194,13 @@ export function SettingsSectionIcon({ section, size = "regular" }: { section: Se
     case "emoji": return <SmileIcon {...props} />;
     case "sharing-security":
     case "enterprise": return <SecurityKeyIcon {...props} />;
-    // Notion's 요청 takes the inbox's tray (seen 2026-11-09).
+    // 요청 takes the inbox's tray.
     case "requests": return <MailIcon {...props} />;
+    case "server-admin": return <ServerAdminIcon {...props} />;
     case "server-users": return <ServerUsersIcon {...props} />;
-    case "server-workspaces": return <ServerWorkspacesIcon {...props} />;
+    case "server-managed": return <IdentityIcon {...props} />;
+    case "server-sso": return <SecurityKeyIcon {...props} />;
+    case "server-services": return <ServerWorkspacesIcon {...props} />;
     case "server-apps": return <ServerAppsIcon {...props} />;
     case "server-audit": return <ServerAuditIcon {...props} />;
     case "server-email": return <EnvelopeIcon {...props} />;

@@ -31,8 +31,8 @@ func urlMetadataWikipediaSummaryURL(pageURL string) string {
 // readWikipediaSummary is how Wikipedia names and sums up an article: its
 // title as Wikipedia writes it, without the site's name after it, and its
 // lead's first sentences with the pronunciations and dates in brackets left
-// out — what Notion's card and link mention say of an article (seen
-// 2026-11-12: the Eiffel Tower's "The Eiffel Tower is a lattice tower on the
+// out — what a card and a link mention say of an article (the Eiffel
+// Tower's "The Eiffel Tower is a lattice tower on the
 // Champ de Mars…", Albert Einstein's "Albert Einstein was a German-born
 // theoretical physicist…" and the Korean Eiffel Tower's "에펠탑", not the
 // page's "에펠탑 - 위키백과, 우리 모두의 백과사전", word for word that

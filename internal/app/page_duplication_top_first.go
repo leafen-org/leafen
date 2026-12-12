@@ -11,10 +11,9 @@ import (
 )
 
 // A copy's top page takes its body before the rest of the tree is read, so the
-// copy that opens at once shows its text soon after, as Notion's does (seen
-// 2026-11-14: a big tree's copy open at 2.2 s, its text at 3 s). Done in turn,
+// copy that opens at once shows its text soon after. Done in turn,
 // it waited for every page of the tree to be read, its files gathered and its
-// blocks mapped (the same day: 28 s for a tree of 2,431 pages on a NAS).
+// blocks mapped (2026-11-14: 28 s for a tree of 2,431 pages on a NAS).
 //
 // The top goes first only when nothing in its body waits on the rest of the
 // tree: each page, block and database its blocks name has its copy already

@@ -1,8 +1,8 @@
 package app
 
 // A bulleted list item may carry its list's marker and a quote its size, as
-// the block menu's "목록 형식" and "인용 크기" set them (Notion's, seen
-// 2026-10-12). A bullet that was a numbered item before keeps that list's
+// the block menu's "목록 형식" and "인용 크기" set them. A bullet that was
+// a numbered item before keeps that list's
 // format dormant, as a numbered item keeps its own.
 
 var bulletedListFormats = map[string]bool{

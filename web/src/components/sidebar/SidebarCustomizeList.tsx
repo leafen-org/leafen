@@ -18,21 +18,17 @@ import { styles } from "./sidebarStyles";
 import own from "./SidebarCustomizeList.module.css";
 
 /**
- * The sidebar's customize mode, as Notion's (seen 2026-10-01 and
- * 2026-11-09): its shortcuts and "단축키 추가" over a line (seen 2026-11-18),
+ * The sidebar's customize mode: its shortcuts and "단축키 추가" over a line,
  * then the list's sections as 30px rows to drag by ⠿ into order,
  * each with its ⚙ menu and × "사이드바에서 제거" under the pointer, then
  * "섹션 추가" — the sections off it, "팀스페이스 ›" with "모든 팀스페이스"
- * while that is off it and each teamspace without a section of its own
- * (seen 2026-11-11), "데이터베이스 보기 ›", the databases beside it to choose
- * from (seen 2026-11-11), "고급"'s developer links, and the workspace's optional presets
- * under "워크스페이스 사전 설정", which Notion's "탭 추가" offers
+ * while that is off it and each teamspace without a section of its own,
+ * "데이터베이스 보기 ›", the databases beside it to choose
+ * from, "고급"'s developer links, and the workspace's optional presets
+ * under "워크스페이스 사전 설정"
  * (sidebar_presets.go) — and a blue "완료". In the sidebar the list fills
  * its body and scrolls there, "완료" under it at the body's foot, outside the
- * scroll, as Notion's (seen 2026-11-18 in Chrome at 1440, dpr 1, computed, the
- * window 423, 723 and 873 high: the button 28px high 8px in from the
- * sidebar's edges and 8px over the body's end, the list scrolling over it
- * with no line between). A preset's editor in the settings holds the same
+ * scroll. A preset's editor in the settings holds the same
  * list without the presets and "완료".
  */
 export function SidebarCustomizeList({
@@ -60,9 +56,9 @@ export function SidebarCustomizeList({
   /** The sections "섹션 추가" can put on it. */
   addable: readonly KnownSidebarSectionId[];
   name: (key: string) => string;
-  /** What a row shows for its section, where it reads more than its name (a view's "〈보기〉 · 〈데이터베이스〉"). */
+  /** What a row shows for its section, where it reads more than its name (a view's heading, sidebarViewHeading). */
   label?: (key: string) => ReactNode;
-  /** A section's icon, before its name, as Notion's rows show (seen 2026-10-08), at the size the row draws. */
+  /** A section's icon, before its name, at the size the row draws. */
   icon?: (key: string, size: LeafenIconSize) => ReactNode;
   /** What a row marks after its name, at its end (a preset's ⚠). */
   mark?: (key: string) => ReactNode;
@@ -109,7 +105,7 @@ export function SidebarCustomizeList({
     } });
   // "팀스페이스 ›": "모든 팀스페이스" while the teamspaces section is off the
   // list, then each teamspace without a section of its own, found by a search
-  // of their names (Notion's, seen 2026-11-11).
+  // of their names.
   const teamspaceChoice = (): AddChoice[] => {
     if (!teamspaces) return [sectionChoice("teamspaces")];
     const all = !sections.includes("teamspaces");
@@ -137,7 +133,7 @@ export function SidebarCustomizeList({
         custom: ({ main, trigger, back, byKeys }: SidebarBesidePlace) => viewPicker(close,
           sidebarViewPickerAnchor({ main, trigger }), back, byKeys) } }] : []),
   ];
-  // "고급" holds the developer links, after the pages, as Notion's menu (seen 2026-10-30).
+  // "고급" holds the developer links, after the pages.
   const advancedChoices: AddChoice[] = addable.filter((id) => id === "developer").map(sectionChoice);
   const presetIcon = (value?: string) => {
     const own = parseNativeIconValue(value);
@@ -149,7 +145,7 @@ export function SidebarCustomizeList({
       close();
       onAddPreset(preset.id);
     } })) : [];
-  // "섹션 검색…" finds the sections by name, as Notion's menu does (seen 2026-10-08).
+  // "섹션 검색…" finds the sections by name.
   const needle = query.trim().toLocaleLowerCase();
   const matching = (choices: AddChoice[]) => (needle ? choices.filter((choice) => choice.label.toLocaleLowerCase().includes(needle)) : choices);
   const addChoices = matching(allChoices);
@@ -161,8 +157,7 @@ export function SidebarCustomizeList({
   const addPlace = usePopoverPlacement(addMenuRef, adding === "menu"
     ? (size, viewport) => placeBeside(popoverRectOf(addRef.current)!, size, viewport, { gap: 4 }) : null, [adding], undefined, false);
   const addMenu = useNativeMenu({ items: [...addChoices, ...addAdvanced, ...addPresets], open: adding === "menu", menuRef: addMenuRef, label: t("addSection"),
-    // Its search takes the focus and its first row is lit as it opens, pressed open too, as Notion's "섹션 추가" and
-    // "단축키 추가" (seen 2026-11-18 at 1440 in Chrome in two tabs: the row grey, no ring, ↓ lighting the second row).
+    // Its search takes the focus and its first row is lit as it opens, pressed open too.
     focusOnOpen: true, highlightOnOpen: true, focusOwnerRef: searchRef,
     keyOf: (choice) => choice.key, textOf: (choice) => choice.label, onAction: (choice) => choice.run() });
   // Escape closes the open "팀스페이스 ›" before the menu, which takes the focus itself.

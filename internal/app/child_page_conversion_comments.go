@@ -6,8 +6,8 @@ import (
 )
 
 // A sub-page turned back into its block takes the page's own discussions to
-// that block, as Notion's does (seen 2026-10-14: the page comment became
-// the new line's); otherwise they would go with the page to the trash and,
+// that block (the page comment becomes the new line's); otherwise they
+// would go with the page to the trash and,
 // with it, for good. Restoring the page takes the block's back. The block
 // keeps the page's ID, so the discussions name it there.
 func moveConvertedPageComments(app core.App, pageID, parentID string, toBlock bool) error {

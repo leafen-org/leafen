@@ -6,8 +6,11 @@ below for what Markdown has no form for. Fetch a page to see its Markdown;
 write it back the same way: written back as fetch gave it, a page stays as
 it was — the backslashes before `~`, `_` or `*` and tags such as `<b>` are
 this Markdown's escapes and marks, not changes (only a web address bare in
-text becomes a link, as in Notion). Don't guess other syntax: what isn't
-below is saved as text.
+text becomes a link, as in Notion). A line written back unchanged keeps its
+block wherever it goes on the page — among the others, out of a toggle or
+into one — with the comments on it and the links to it; a line changed as
+it moves is a new block. Don't guess other syntax: what isn't below is
+saved as text.
 
 Layout: blocks are separated by a blank line; the items of one list follow
 each other without one. A list item's blocks stand under it, a marker's
@@ -48,7 +51,11 @@ The tags: `<p>`, `<h1>`…`<h4>`, `<quote>`, `<ul>`/`<ol>` around `<li>`,
   Its lines are its blocks, its first too: a heading or a to-do first stands
   as that block, and `<p />` is an empty first line.
 - Columns: `<columns>` around `<column>` (`<column ratio="30">`, its share
-  of the row in percent), each holding its blocks.
+  of the row in percent), each holding its blocks. A page may hold a column
+  out of any list, which fetch writes as `<column>` around its blocks on its
+  own (`<column></column>` when empty): write it back as fetch gave it and it
+  stays where it stands with its blocks; a new column goes in `<columns>`
+  (a write holding more lone columns than the page had is refused).
 - Tabs: `<tabs>` around `<tab>`, each holding its name and, after a blank
   line, its blocks.
 - Equation: the expression between lines holding only `$$`; a colored one
@@ -99,7 +106,11 @@ The tags: `<p>`, `<h1>`…`<h4>`, `<quote>`, `<ul>`/`<ol>` around `<li>`,
   the steps), and press the button with
   `POST /pages/{pageId}/buttons/{blockId}/execute`.
 - A block Markdown can't write reads as `<unknown url="…" alt="type" />`;
-  keep it as it is. Fetch writes a breadcrumb and a link to a comment so too
+  keep it as it is. The blocks it holds stand two spaces further in under
+  it, after a blank line, as a divider's and a file's do; written back so,
+  they stay in it. A divider, a picture, a file, code or a link to a page
+  that holds none takes none: lines set under it are the page's next
+  blocks. Fetch writes a breadcrumb and a link to a comment so too
   (`alt="alias"` for the link), as Notion's does; Markdown makes neither,
   and `<breadcrumb>` written is saved as text.
 

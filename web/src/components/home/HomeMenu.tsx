@@ -21,7 +21,7 @@ const HIDDEN_KEY = "leafen:home-hidden-widgets";
 /** The widgets this person hid on this device, as a page's start page is kept. */
 export function useHiddenHomeWidgets(session: Session | undefined) {
   const place = session ? { userId: session.user.id } : null;
-  // The database view stays off until asked for, as Notion's (seen 2026-11-05).
+  // The database view stays off until asked for.
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => {
     try { return new Set(place ? JSON.parse(personValue(HIDDEN_KEY, place) ?? '["database"]') as string[] : ["database"]); } catch { return new Set(["database"]); }
   });
@@ -37,23 +37,18 @@ export function useHiddenHomeWidgets(session: Session | undefined) {
 const START_PAGE_KEYS: Record<StartPage, string> = {
   last_visited_page: "startPageLastVisited", sidebar_top_page: "startPageSidebarTop", library: "startPageLibrary",
 };
-// Each choice's mark, as Notion's (seen 2026-11-13): a clock turning back, a
-// page and the library's books. The widgets' choices have none, as Notion's.
+// Each choice's mark: a clock turning back, a
+// page and the library's books. The widgets' choices have none.
 const START_PAGE_ICONS: Record<StartPage, typeof FileText> = {
   last_visited_page: LastVisitedIcon, sidebar_top_page: FileText, library: LibraryIcon,
 };
 
 /**
- * Home's "⋯", as Notion's (seen 2026-11-05): the page to start on and which
- * widgets show, each opening beside it. Notion's AI start page and its widgets
- * Leafen has none of are left out, and so is its third row, "홈에 대해
- * 알아보기", which opens Notion's help center (seen 2026-11-05 and
- * 2026-11-13): Leafen has no help center. Its two rows are the side-list rows
+ * Home's "⋯": the page to start on and which
+ * widgets show, each opening beside it. Its two rows are the side-list rows
  * every other menu has (RowMenuSubmenuRow): → or Enter opens the choices, ←
- * closes them. Notion's answer no key there, the list opening only to a press
- * (seen 2026-11-18 at 1440 in Chrome, judged by the screen: ↓ ringed "기본 시작
- * 페이지 변경", then →, Enter and ← each left it as it was), which would leave
- * a keyboard with no way to the start page; its page "⋯" rows open by both.
+ * closes them, so a keyboard has a way to the start page, as a page's "⋯"
+ * rows open by both.
  */
 export function HomeMenu({ session, workspaceId, hidden, onToggle }: {
   session: Session; workspaceId: string; hidden: ReadonlySet<string>; onToggle(widget: HomeWidget): void;

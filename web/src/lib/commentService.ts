@@ -313,7 +313,7 @@ export class CommentService {
     input: { blockId?: string | null; body: CommentBody; parentId?: string | null },
   ) {
     this.supersedeRead(pageId);
-    // It shows in its thread as it is sent, as Notion's does at Enter, and
+    // It shows in its thread as it is sent, at Enter, and
     // goes again if the server refuses it (2026-11-07: it came only with the
     // server's answer, seconds later under load).
     const id = newId(), now = new Date().toISOString();

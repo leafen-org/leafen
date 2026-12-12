@@ -21,16 +21,15 @@ import { SearchClearButton } from "@/components/PageActionSearch";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 
-// The types offered before "더 보기", as Notion's: files, number, text, person, select.
+// The types offered before "더 보기": files, number, text, person, select.
 const FIRST_TYPES: readonly PropertyType[] = ["files", "number", "rich_text", "person", "select"];
-// "더 보기" adds the rest after them in a page's order, as Notion's (seen
-// 2026-11-13), which leaves out ID and verification here; a relation, after
-// the formula, asks which database first (seen 2026-11-14), where the
-// builder can ask (`canRelate`).
+// "더 보기" adds the rest after them in a page's order, which leaves out ID
+// and verification here; a relation, after the formula, asks which database
+// first, where the builder can ask (`canRelate`).
 const LEFT_OUT: readonly PropertyType[] = ["unique_id", "verification"];
 const TYPES = [...FIRST_TYPES, ...ROW_PAGE_ADD_PROPERTY_TYPES.filter((type) => !FIRST_TYPES.includes(type) && !LEFT_OUT.includes(type))];
-// Notion's new property's types (seen 2026-10-25), less a relation (its own
-// dialog makes it at once).
+// The new property's types, less a relation (its own dialog makes it
+// at once).
 const NEW_TYPES: readonly PropertyType[] = [
   "rich_text", "number", "select", "multi_select", "status", "date", "person", "files", "checkbox", "url", "email", "phone",
   "formula", "rollup", "created_time", "created_by", "last_edited_time", "last_edited_by", "button", "place", "verification",
@@ -40,21 +39,17 @@ const FIRST_EXISTING = 4;
 const SLOT_ROOM = 12;
 
 /**
- * "+" between a layout's modules, as Notion's (seen 2026-10-12): "페이지에
- * 추가" with a search, "기존 속성 사용" (four, then "더 보기") and "새 속성
- * 생성" (five types, then "더 보기"), each folded again by "접기" (seen
- * 2026-11-13). Searching looks through both whole. On a
- * desktop it opens beside the blue slot the card will take (seen 2026-11-12
- * at 1440: its top 12px over the slot, 8px from it, on the side the canvas has
- * room on), its first row marked; the arrows move the mark and Enter takes it.
- * The pointer marks the row it moves onto, after the arrows only once it
- * moves into another row, the row under it keeping its ground as the arrows
- * go on (Notion's "패널에 추가", seen 2026-11-14, `pointerHover`).
+ * "+" between a layout's modules: "페이지에 추가" with a search, "기존 속성 사용" (four,
+ * then "더 보기") and "새 속성 생성" (five types, then "더 보기"), each folded again by
+ * "접기". Searching looks through both whole. On a desktop it opens beside the
+ * blue slot the card will take, its first row marked; the arrows move the mark
+ * and Enter takes it. The pointer marks the row it moves onto, after the
+ * arrows only once it moves into another row, the row under it keeping its
+ * ground as the arrows go on.
  * Made only for a new property — the title's or the group's "속성 추가" — it
- * is Notion's new property (NewPropertyMenu, seen 2026-10-25 at 1280px,
- * 2026-11-17 at 1416×838): a "속성 이름" field beside the tile that picks its
- * icon, then "유형" with its 🔍 ("유형 검색 중…") over the types in Notion's
- * order, as a database page's "속성 추가" is.
+ * is the new property (NewPropertyMenu): a "속성 이름" field beside the
+ * tile that picks its icon, then "유형" with its 🔍 ("유형 검색 중…") over the
+ * types in order, as a database page's "속성 추가" is.
  */
 export function PageLayoutAddMenu({ button, slot, label, candidates, canCreate, canRelate = false, onPick, onCreate, onClose, phone = false, createOnly = false,
   source }: {
@@ -70,7 +65,7 @@ export function PageLayoutAddMenu({ button, slot, label, candidates, canCreate, 
   /** A new property's type, and from the title's or the group's "속성 추가" its name and the icon its tile picked. */
   onCreate(type: PropertyType, name?: string, icon?: string): void;
   onClose(): void;
-  /** A phone's whole sheet of the same lists in white groups, as Notion's (seen 2026-10-24 at 375px). */
+  /** A phone's whole sheet of the same lists in white groups (at 375px). */
   phone?: boolean;
   createOnly?: boolean;
   /** The data source and the properties the draft shows, whose Verification leaves it out of a new property's types (useNewPropertyTypeRule). */
@@ -90,7 +85,7 @@ export function PageLayoutAddMenu({ button, slot, label, candidates, canCreate, 
   const place = usePopoverPlacement(menu, ownMenu ? (size, viewport) => {
     const room = slot?.();
     const at = popoverRectOf(room ?? button.current) ?? { top: 0, bottom: 0, left: 0, right: 0 };
-    // Notion's menu is up to 70% of the window high (seen 2026-11-12: 506 in a 723 window).
+    // The menu is up to 70% of the window high.
     return room ? placeBeside({ ...at, top: at.top - SLOT_ROOM, bottom: at.bottom + SLOT_ROOM }, size, viewport,
       { gap: 8, cap: Math.round(viewport.height * 0.7), prefer: roomAfterInCanvas(room, size.width) ? "right" : "left" })
       : placeAround(at, size, viewport, { gap: 4, cap: 480, minHeight: 200 });
@@ -184,7 +179,7 @@ export function PageLayoutAddMenu({ button, slot, label, candidates, canCreate, 
     <span className={styles.text}><span {...ownWords()}>{property.name}</span><small>{propertyTypeLabel(property.type as PropertyType)}</small></span>
   </>, { "data-layout-add-existing": property.id }));
   const moreExisting = !searching && existing.length > FIRST_EXISTING
-    // "더 보기" alone, as the types' (Notion's, seen 2026-11-12), and "접기" once shown (2026-11-13).
+    // "더 보기" alone, as the types', and "접기" once shown.
     ? option("more-existing", styles.more, () => setAllExisting(!allExisting), t(allExisting ? "showLess" : "moreTypes"), { "data-layout-add-more-existing": "" })
     : null;
   const typeRows = canCreate ? shownTypes.map((type) => option(type, tileRow, () => onCreate(type), <>

@@ -20,7 +20,7 @@ import { noteServerMovedTo, serverChosenForPage, serverPath } from "./lib/server
 import { askWhetherServerMoved, forwardedTo } from "./lib/serverMoveCheck";
 import { reloadWhenAtRest } from "./lib/reloadAtRest";
 import { holdOwnWrite } from "./lib/ownWritesInFlight";
-import { noteOwnServerSettingsChange } from "./lib/serverSettingsEvents";
+import { noteAdministrationRefused, noteOwnServerSettingsChange } from "./lib/serverSettingsEvents";
 import { afterDataSourceMade, afterPageMade } from "./lib/pagesNotYetMade";
 import { pagesOfRequest } from "./lib/requestPages";
 import { endSharedReads, readSharedInTask } from "./lib/sameTaskReads";
@@ -226,9 +226,8 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
       noteAddressNotLeafen();
       return throwLeafenApiError(ADDRESS_NOT_LEAFEN_CODE, status, `Something other than Leafen answered at this address (${status}).`, { stage: "response" });
     }
-    const code = typeof body?.error?.code === "string"
-      ? body.error.code
-      : REMOTE_ERROR_CODE;
+    const code = typeof body?.error?.code === "string" ? body.error.code : REMOTE_ERROR_CODE;
+    noteAdministrationRefused(code);
     return throwLeafenApiError(code, status, `Leafen request failed (${status}).`, {
       causeCode: code,
       reference: body?.error?.reference,
@@ -328,7 +327,7 @@ export function createJsonApiTransport(options: JsonApiTransportOptions = {}) {
     // out, until that one is answered (its cache lock), so a read asked
     // while the same one was out came one whole read after it (2026-11-13,
     // NAS-class server: a database page's sharing summary and sidebar, the
-    // settings' profile; Notion's top items came after two whole reads).
+    // settings' profile).
     const uncached = (method === "GET" || method === "HEAD") && init.cache === undefined ? { cache: "no-store" as const } : {};
     // A plain read goes with the others asked in this task, as one request.
     const together = batchReads && method === "GET" && Object.keys(init).every((field) => field === "method" || field === "signal");

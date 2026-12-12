@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Il s’agit d’une adresse temporaire : elle change à chaque redémarrage de Leafen (après une mise à jour, ou un redémarrage de cet ordinateur ou de Docker) et lorsque le tunnel est désactivé puis réactivé ; les agents, téléphones et liens qui l’utilisent cessent alors de fonctionner. Pour une adresse qui reste fixe, utilisez votre propre domaine, votre propre tunnel Cloudflare ou Tailscale dans Paramètres → Serveur → Accès depuis l’extérieur.",
+  "quickAddressChanges": "Il s’agit d’une adresse temporaire : elle change chaque fois que Leafen redémarre (après une mise à jour, ou un redémarrage de cet ordinateur ou de Docker) et lorsque le tunnel est désactivé puis réactivé ; les agents, téléphones et liens qui l’utilisent cessent alors de fonctionner. Pour une adresse qui reste, utilisez votre propre domaine, votre propre tunnel Cloudflare ou Tailscale dans Administration du serveur → Accès depuis l’extérieur.",
   "serverBusy": "Le serveur était trop occupé pour effectuer cette action. Réessayez dans un instant.",
   "retry": "Réessayer",
   "actions": {
@@ -126,20 +126,22 @@
     "unavailable": {
       "notInstalled": "Cette application n’est pas installée sur ce serveur. Demandez à un administrateur de l’installer.",
       "notInstalledRequest": "Cette application n’est pas installée sur ce serveur. Vous pouvez en demander l’installation dans la liste des applications.",
-      "notInstalledManager": "Cette application n’est pas installée sur ce serveur. Vous pouvez la trouver et l’installer dans Serveur → Applications.",
+      "notInstalledManager": "Cette application n’est pas installée sur ce serveur. Vous pouvez la trouver et l’installer dans Administration du serveur → Catalogue d’applications.",
       "stopped": "Un administrateur a arrêté cette application.",
-      "stoppedManager": "Cette application est arrêtée. Vous pouvez la réactiver dans Serveur → Applications.",
+      "stoppedManager": "Cette application est arrêtée. Vous pouvez la redémarrer dans Administration du serveur → Catalogue d’applications.",
       "trashed": "Un administrateur a supprimé cette application.",
-      "trashedManager": "Cette application est dans la corbeille (suppression définitive le {{date}}). Vous pouvez la restaurer dans Serveur → Applications.",
+      "trashedManager": "Cette application est dans la corbeille (suppression définitive le {{date}}). Vous pouvez la restaurer dans Administration du serveur → Catalogue d’applications.",
       "revoked": "Un catalogue d’applications a révoqué cette version, ce qui a arrêté l’application. Demandez à un administrateur de la mettre à jour vers une autre version.",
-      "revokedManager": "Un catalogue d’applications a révoqué cette version, ce qui a arrêté l’application. Mettez-la à jour vers une autre version dans Serveur → Applications pour pouvoir l’utiliser à nouveau.",
+      "revokedManager": "Un catalogue d’applications a révoqué cette version, l’application s’est donc arrêtée. Mettez-la à jour vers une autre version dans Administration du serveur → Catalogue d’applications pour l’utiliser à nouveau.",
       "notGranted": "Vous ne faites pas partie des personnes qui peuvent utiliser cette application. Demandez à un administrateur.",
       "notGrantedAdd": "Vous n’avez pas encore ajouté cette application. Vous pouvez l’ajouter vous-même dans la liste des applications.",
-      "notGrantedManager": "Vous ne faites pas encore partie des personnes qui peuvent utiliser cette application. Choisissez qui peut l’utiliser dans Serveur → Applications.",
+      "notGrantedManager": "Vous ne faites pas encore partie des personnes autorisées à utiliser cette application. Le propriétaire ou les administrateurs d’une organisation l’activent dans Paramètres → Organisation → Applications ; pour les espaces de travail hors organisation, c’est dans Administration du serveur → Catalogue d’applications.",
       "otherOrganization": "Cette application est utilisée dans une autre de vos organisations, pas dans celle de cet espace de travail.",
       "guest": "Vous avez le rôle d’invité·e ici, vous ne pouvez donc pas utiliser les applications : elles sont réservées aux membres de l’espace de travail. Un administrateur peut d’abord vous ajouter à un espace de travail comme membre.",
-      "openServerApps": "Ouvrir Serveur → Applications",
-      "browseApps": "Parcourir les applications"
+      "openServerApps": "Ouvrir le catalogue d’applications",
+      "browseApps": "Parcourir les applications",
+      "notGrantedOrganization": "Vous ne faites pas partie des personnes autorisées à utiliser cette application dans cette organisation. Vous pouvez l’activer dans Paramètres → Organisation → Applications.",
+      "openOrganizationApps": "Ouvrir les applications de l’organisation"
     },
     "unreachableTitle": "Impossible d’ouvrir l’application",
     "unreachable": "Impossible de joindre Leafen. Réessayez.",
@@ -251,7 +253,7 @@
       "admins": "Sur ce serveur, les applications sont installées par les administrateur·rices du serveur.",
       "request": "Demandez une application : un·e administrateur·rice l’examine et l’installe.",
       "allowlist": "Vous pouvez ajouter les applications autorisées par les administrateur·rices de votre serveur.",
-      "manager": "Une fois une application installée, les personnes que vous choisissez peuvent l’utiliser tout de suite. Pour changer qui y a accès, allez dans Paramètres → Serveur → Applications."
+      "manager": "Une fois que vous installez une application, tous les membres de l’organisation peuvent l’utiliser immédiatement ; le propriétaire ou les administrateurs de chaque organisation la désactivent dans Paramètres → Organisation → Applications."
     },
     "open": "Ouvrir",
     "opensFromFiles": "S’ouvre depuis les fichiers",
@@ -269,6 +271,7 @@
     "requestFailed": "Impossible d’envoyer la demande.",
     "addFailed": "Impossible d’ajouter l’application",
     "inTrash": "Cette application se trouve dans la corbeille. Demandez à un administrateur de la restaurer.",
+    "inTrashShort": "Dans la corbeille",
     "credentials": {
       "title": "Identifiants fournis aux applications",
       "note": "Les applications ne les voient jamais ; Leafen les renseigne quand une application se connecte pour vous. Supprimez-en un pour empêcher l’application de l’utiliser.",
@@ -426,5 +429,33 @@
     "more_one": "{{first}}, et {{count}} autre",
     "more_many": "{{first}}, et {{count}} autres",
     "more_other": "{{first}}, et {{count}} autres"
+  },
+  "guide": {
+    "databases": "En savoir plus sur les bases de données",
+    "reminders": "À propos des rappels",
+    "automations": "En savoir plus sur les automatisations",
+    "teamspaces": "En savoir plus sur les espaces d’équipe",
+    "teamspaceSecurity": "En savoir plus sur la sécurité des espaces d’équipe",
+    "help": "Aide",
+    "learnMore": "En savoir plus",
+    "grouping": "En savoir plus sur les groupements",
+    "properties": "En savoir plus sur les propriétés",
+    "dataSources": "En savoir plus sur les sources de données",
+    "relations": "En savoir plus sur les relations",
+    "rollups": "En savoir plus sur les agrégations",
+    "formulas": "En savoir plus sur les formules",
+    "charts": "En savoir plus sur les graphiques",
+    "forms": "En savoir plus sur les formulaires",
+    "importing": "En savoir plus sur l’importation",
+    "sites": "En savoir plus sur les sites Leafen",
+    "tasks": "En savoir plus sur les bases de données de tâches",
+    "sprints": "En savoir plus sur les sprints",
+    "webhooks": "En savoir plus sur les actions de webhook",
+    "roles": "En savoir plus sur chaque rôle",
+    "deleteWorkspace": "En savoir plus sur la suppression d’un espace de travail",
+    "notifications": "En savoir plus sur les notifications",
+    "managedUsers": "En savoir plus sur les utilisateurs gérés",
+    "singleSignOn": "En savoir plus sur le SSO SAML",
+    "connections": "En savoir plus sur les connexions par jeton d’API."
   }
 }

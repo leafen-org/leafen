@@ -12,6 +12,7 @@ import { onServerSettingsChanged } from "../../lib/serverSettingsEvents";
 import { afterStart } from "../../lib/startSettled";
 import { replicationFailureText, scheduledBackupFailureText } from "./scheduledBackupFailure";
 import styles from "./BackupFailureNotice.module.css";
+import { BandControls, BandWords } from "./BandWords";
 import { joinSentences } from "@/lib/sentenceGap";
 
 // From the second failure in a row, as the mail to administrators.
@@ -38,7 +39,7 @@ export function onScheduledBackupSaved(listener: () => void): () => void {
 
 // Which band the person last had, kept on this browser so a page opened
 // again draws it from its first paint instead of a moment later, pushing the
-// page down (2026-11-15): what it says, not the backup's settings.
+// page down: what it says, not the backup's settings.
 const BAND_KEPT = "leafen:backup-band";
 type BackupBand = { kind: "off" } | { kind: "replication"; errorCode: string; target: string }
   | { kind: "failing"; count: number; errorCode: string; target: string };
@@ -63,7 +64,7 @@ function keptBand(userId: string): BackupBand | null {
  * scheduled backups; nobody else sees it, and both bands open the backup
  * settings. While backups keep failing it says so until one succeeds. While
  * they are off on a server with data worth keeping it suggests turning them
- * on (2026-10-17), once: dismissed, it doesn't come back for any
+ * on, once: dismissed, it doesn't come back for any
  * administrator. Until the server answers, the band the person last had
  * stands in; once it is known they don't administer the server, none does.
  */
@@ -80,7 +81,7 @@ export function useBackupNotice(session: Session, administrator: boolean, openSe
   // answer, and a tab behind asks nothing (followAcrossTabs; 2026-11-13:
   // every tab, hidden ones too, asked). The first read waits for the page's
   // start to settle (startSettled.ts): asked at once, it went out beside the
-  // open page's own reads and shared the server with them (2026-11-13).
+  // open page's own reads and shared the server with them.
   useEffect(() => {
     if (!administrator) {
       setSchedule(null);
@@ -137,12 +138,14 @@ export function useBackupNotice(session: Session, administrator: boolean, openSe
     };
     return (
       <div className={styles.suggestion} role="status" data-backup-off-notice>
-        <span className={styles.text} title={text}>{text}</span>
-        <button type="button" className={styles.suggestionAction} onClick={() => openSettings("data")}>{t("schedule.offNoticeTurnOn")}</button>
-        <button type="button" className={styles.dismiss} onClick={dismiss}
-          aria-label={t("schedule.offNoticeDismiss")} title={t("schedule.offNoticeDismiss")}>
-          <X size="regular" aria-hidden="true" />
-        </button>
+        <BandWords text={text} />
+        <BandControls>
+          <button type="button" className={styles.suggestionAction} onClick={() => openSettings("data")}>{t("schedule.offNoticeTurnOn")}</button>
+          <button type="button" className={styles.dismiss} onClick={dismiss}
+            aria-label={t("schedule.offNoticeDismiss")} title={t("schedule.offNoticeDismiss")}>
+            <X size="regular" aria-hidden="true" />
+          </button>
+        </BandControls>
       </div>
     );
   }

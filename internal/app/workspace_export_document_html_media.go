@@ -6,8 +6,7 @@ import (
 )
 
 // The figures an HTML export writes a code block, a picture, a file and a
-// block at a web address in, as Notion's HTML export writes each (seen
-// 2026-11-14 on a page of every kind): a code block with a caption is a
+// block at a web address in: a code block with a caption is a
 // figure holding its <pre> and the caption; a picture links itself; a
 // bookmark is its card; a file, a PDF, a video, an audio, an embed and a
 // link preview are a "source" box linking the address, a file's link marked
@@ -17,7 +16,7 @@ import (
 // codeHTML writes a code block as a <pre> of the "code code-wrap" class, its
 // language its syntax by Prism's name (codeLanguagePrismNames; none for plain
 // text and ASCII art), and with a caption as a figure holding it and the
-// caption, which Notion's export names by the block.
+// caption, named by the block.
 func (renderer *workspaceExportRenderer) codeHTML(block *workspaceExportDocBlock, id string) string {
 	syntax, language := "", strings.TrimSpace(mapString(block.Content, "language"))
 	codeClass := ""
@@ -91,7 +90,7 @@ func (renderer *workspaceExportRenderer) mediaHTML(block *workspaceExportDocBloc
 	return figure + `<div class="source">` + link + workspaceExportEscape(words) + "</a></div>" + caption + "</figure>"
 }
 
-// bookmarkHTML writes a bookmark's card as Notion's export does: a link of
+// bookmarkHTML writes a bookmark's card: a link of
 // the "bookmark source" class holding the page's title (empty until it is
 // read), its description, its address after its icon and its picture.
 func (renderer *workspaceExportRenderer) bookmarkHTML(block *workspaceExportDocBlock, href string) string {
@@ -135,10 +134,9 @@ func (renderer *workspaceExportRenderer) mediaName(block *workspaceExportDocBloc
 
 // workspaceExportImageWidth is the width a picture's side handles left it on
 // its page, which its HTML and printable exports draw it at, the column
-// still bounding it (figure.image img's max-width): its block's px, as
-// Notion's HTML export writes a narrowed picture's (seen 2026-12-02: a
-// picture drawn 416 wide in a 432 block exported as <img style="width:432px"
-// src=…/>); a share of its column kept before, as that share. One at its own
+// still bounding it (figure.image img's max-width): its block's px (a
+// picture drawn 416 wide in a 432 block exported as <img
+// style="width:432px" src=…/>); a share of its column kept before, as that share. One at its own
 // size or at full width has none (2026-12-02: a picture narrowed to 272
 // printed across the sheet, past its end).
 func workspaceExportImageWidth(content map[string]any) string {

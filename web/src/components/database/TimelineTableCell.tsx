@@ -42,20 +42,16 @@ export type TimelineTableCellWays = {
 };
 
 /**
- * A cell of a timeline's table, written in as a table's cell is (Notion's
- * timeline table, seen 2026-11-24 in Chrome at 1685 in two tabs: its name and
- * values are the table's cells): a press on its value or its room writes in it
- * — a name's too, ⌘ held or pressed twice, where the row opens from its
- * "열기" — in a box over the cell, Enter leaving a name's or a text's box
- * choosing the cell under it and Escape choosing none; a chosen cell takes
- * Enter to write again, typing, Backspace and Delete, and Tab and the arrow
- * keys as a table's chosen cell does (chosenCellAfterKey: Notion's timeline
- * table, seen 2026-11-26 in Chrome, went as its table did). The keys are the
- * table's own (tableCellKeys.ts), its
- * box the table cell's (DatabaseTableRows.module.css). The row stands for its
- * line of the table (`role="row"`, its `aria-rowindex`). Its value's tools
- * under the pointer and the marks of its discussions are a table cell's
- * (TableCellValueTools).
+ * A cell of a timeline's table, written in as a table's cell is: a press on
+ * its value or its room writes in it — a name's too, ⌘ held or pressed twice,
+ * where the row opens from its "열기" — in a box over the cell, Enter leaving a
+ * name's or a text's box choosing the cell under it and Escape choosing none;
+ * a chosen cell takes Enter to write again, typing, Backspace and Delete, and
+ * Tab and the arrow keys as a table's chosen cell does. The keys are the
+ * table's own (tableCellKeys.ts), its box the table cell's
+ * (DatabaseTableRows.module.css). The row stands for its line of the table
+ * (`role="row"`, its `aria-rowindex`). Its value's tools under the pointer and
+ * the marks of its discussions are a table cell's (TableCellValueTools).
  */
 export function TimelineTableCell({ row, property, column, title, editable, readOnly, wrap, width, ways, className, before, children, after, ...rest }: {
   row: Page;
@@ -157,10 +153,10 @@ function chosenCellKey(event: KeyboardEvent<HTMLDivElement>, row: Page, property
 }
 
 /**
- * A timeline table row's name, as a table's title cell (Notion's timeline
- * table, seen 2026-11-24 in two tabs): pressed — ⌘ held or twice too — its
- * title is written in place; its row opens from the "열기" its row shows under
- * the pointer, which reads "닫기" while the row is open in the side peek.
+ * A timeline table row's name, as a table's title cell: pressed — ⌘ held or
+ * twice too — its title is written in place; its row opens from the "열기" its
+ * row shows under the pointer, which reads "닫기" while the row is open in the
+ * side peek.
  */
 export function TimelineTableNameCell({ row, property, column, snapshot, cellWays, readOnly, context, ways, openIn, closes, before }: {
   row: Page;
@@ -189,7 +185,7 @@ export function TimelineTableNameCell({ row, property, column, snapshot, cellWay
     <TimelineTableCell row={row} property={property} column={column} title editable={!readOnly && !row.isLocked} readOnly={readOnly} ways={ways}
       data-row-id={row.id} data-row-commented={commented ? "true" : undefined} onContextMenu={(event) => ways.contextMenu(row.id, event)} before={before}
       after={<>
-        {/* Its open discussions after its name, as a table's title (Notion's timeline table, seen 2026-11-15). */}
+        {/* Its open discussions after its name, as a table's title. */}
         <RowCommentCount rowId={row.id} />
         <TableRowOpenButton rowId={row.id} openIn={openIn} labels={labels} onClose={closes ? ways.close : undefined}
           onOpen={(event) => ways.open(row.id, rowOpenModeOfClick(event))} />

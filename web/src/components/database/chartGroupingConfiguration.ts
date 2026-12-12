@@ -18,7 +18,7 @@ export function chartFormulaValueType(property: DbProperty, properties: readonly
 /**
  * Whether a chart's axis property runs along dates, a date property's or a
  * formula's or rollup's that gives dates: one boundary for its units menu,
- * its "기존 → 신규" sort and its groups (Notion's, seen 2026-11-11).
+ * its "기존 → 신규" sort and its groups.
  */
 export function chartDateAxis(property: DbProperty | undefined, properties: readonly DbProperty[]) {
   if (!property) return false;
@@ -30,7 +30,7 @@ export function chartDateAxis(property: DbProperty | undefined, properties: read
 /**
  * Whether a chart's axis property runs along numbers, a number property's or
  * a formula's that gives numbers or a rollup's that counts or calculates:
- * names Notion writes out as text, as its dates' (ChartCartesian).
+ * names the chart writes out as text, as its dates' (ChartCartesian).
  */
 export function chartNumberAxis(property: DbProperty | undefined, properties: readonly DbProperty[]) {
   if (!property) return false;
@@ -44,9 +44,8 @@ export function chartNumberAxis(property: DbProperty | undefined, properties: re
 /**
  * What a chart's settings read its X axis as (chartSettings): "date" along
  * dates; "rollup_date" for a rollup's dates, which group by how near today
- * until a unit is picked, as Notion's chart draws them whatever unit its
- * views API was given (seen 2026-11-12: "지난 7일 · 다음 30일 · 2026년 12월"
- * by month and by week alike); else its type.
+ * until a unit is picked, as the chart draws them whatever unit the
+ * views API was given; else its type.
  */
 export function chartAxisKind(property: DbProperty | undefined, properties: readonly DbProperty[]) {
   if (!chartDateAxis(property, properties)) return property?.type;
@@ -54,22 +53,16 @@ export function chartAxisKind(property: DbProperty | undefined, properties: read
 }
 
 /**
- * The X axis a chart starts with, as Notion's new chart and a table made a
- * chart pick it (seen 2026-11-11 over ten databases; 2026-11-18 in Chrome,
- * nine databases, each start read in the views API): the first select,
- * status or multi-select, whatever comes before it; else the first date,
- * person or number, whichever comes first — a date by day, as its settings
- * name it ("Due (일별)", drawn along days with a label a week); else, with
- * none of those, the first of `properties` at all, which are those a chart
- * can run along — a checkbox, text, who or when made a row, the title alike
- * (seen 2026-12-02 in Chrome, seven databases, a new chart from "+" and a
- * table made a chart, each start read in the views API: a checkbox before
- * text and "만든 사람" by ID, text before a checkbox, the title alone). "First"
- * is in the order the API lists the properties, by their IDs, which no
- * screen shows (inPublicOrder, seen 2026-11-12: 선택2 of ID "@_mA" before
- * 선택1 and 선택3; 2026-11-18: 담당 "BnSw" before 날짜 "|DOt", 점수 "AKbc"
- * before 담당 and 날짜) — the title's, of five letters, after every other;
- * those not told it keep the order given.
+ * The X axis a chart starts with, as a new chart and a table made a
+ * chart pick it: the first select, status or multi-select, whatever comes
+ * before it; else the first date, person or number, whichever comes first —
+ * a date by day, as its settings name it ("Due (일별)", drawn along days with
+ * a label a week); else, with none of those, the first of `properties` at
+ * all, which are those a chart can run along — a checkbox, text, who or
+ * when made a row, the title alike. "First" is in the order the API lists
+ * the properties, by their IDs, which no screen shows (inPublicOrder) — the
+ * title's, of five letters, after every other; those not told it keep the
+ * order given.
  */
 export function chartFirstAxis<T extends { type: string }>(properties: readonly T[]): { property: T; dateBy?: "day" } | undefined {
   const ordered = inPublicOrder(properties);
@@ -93,19 +86,16 @@ function formulaGroup(property: DbProperty, properties: readonly DbProperty[]) {
 
 /**
  * Choosing a new X property resets its order, visibility, natural sort and a
- * status's groups, as Notion's screen does (seen 2026-11-18 in Chrome at 1440,
- * two databases, the views API read after each pick of a select, a person,
- * days by each unit and a status by its options and its groups, in column,
- * bar, line and donut charts): bars and lines sort the chart by hand along a
- * select's or a person's, "manual" even after a sort by value, and the X
- * axis's own way along dates and a status's options, x_ascending; a donut
- * keeps its own sort, its axis's ascending along dates and a status. Along a
- * select or a person the axis says whether it leaves out its empty groups —
- * as the chart's own "0 값 생략" in bars and lines, and always true in a donut
+ * status's groups: bars and lines sort the chart by hand along a select's or a
+ * person's, "manual" even after a sort by value, and the X axis's own way
+ * along dates and a status's options, x_ascending; a donut keeps its own sort,
+ * its axis's ascending along dates and a status. Along a select or a person
+ * the axis says whether it leaves out its empty groups — as the chart's own "0
+ * 값 생략" in bars and lines, and always true in a donut
  * (chartAxisHideEmptyGroups); along dates or a status it says nothing until
- * that switch is used (notion_view_chart_screen_fields.go). `chartType` is
- * the chart's (chartViewSettings.ts normalizedChartType), none for an axis
- * started apart from a pick (chartStartedAxisPatch).
+ * that switch is used (notion_view_chart_screen_fields.go). `chartType` is the
+ * chart's (chartViewSettings.ts normalizedChartType), none for an axis started
+ * apart from a pick (chartStartedAxisPatch).
  */
 export function chartGroupChangePatch(property: DbProperty, properties: readonly DbProperty[], chartType?: string) {
   const computed = property.type === "formula" ? formulaGroup(property, properties) : undefined;
@@ -125,20 +115,19 @@ export function chartGroupChangePatch(property: DbProperty, properties: readonly
 
 /**
  * How numbers picked on the screen split, a number's or a formula's of
- * numbers, as Notion's views API reads them: each value, with no ranges
- * (seen 2026-12-08 in Chrome, an X axis, a formula X axis and stacked groups
- * picked; notion_view_number_grouping.go). None for any other.
+ * numbers, as the views API reads them: each value, with no ranges
+ * (notion_view_number_grouping.go). None for any other.
  */
 function screenNumberGrouping(property: DbProperty, computed?: { type: string }) {
   return property.type === "number" || computed?.type === "number" ? { property: property.id, group_by: "unique" } : undefined;
 }
 
 /**
- * The X axis a number chart starts when it becomes a chart of another type,
- * as a new chart's (chartFirstAxis), whatever axis it had before (Notion's,
- * seen 2026-11-18): its property by hand, its order, hidden groups and units
- * reset as a pick of it resets them — the chart's own sort kept
- * (chartTypeChangePatch). `groupable` are the properties an axis can run along.
+ * The X axis a number chart starts when it becomes a chart of another type, as
+ * a new chart's (chartFirstAxis), whatever axis it had before: its property by
+ * hand, its order, hidden groups and units reset as a pick of it resets them —
+ * the chart's own sort kept (chartTypeChangePatch). `groupable` are the
+ * properties an axis can run along.
  */
 export function chartStartedAxisPatch(groupable: readonly DbProperty[], properties: readonly DbProperty[]): Record<string, unknown> {
   const first = chartFirstAxis(groupable);
@@ -151,7 +140,7 @@ export function chartStartedAxisPatch(groupable: readonly DbProperty[], properti
 
 /**
  * Choosing what a chart stacks by resets its stacked groups' order, visibility, sort and units, as its X axis's, and
- * says how the stacks are drawn where nothing did: group_style "normal" (Notion's, seen 2026-11-18 in two databases).
+ * says how the stacks are drawn where nothing did: group_style "normal".
  */
 export function chartStackChangePatch(property: DbProperty | undefined, properties: readonly DbProperty[], groupStyle?: unknown) {
   return {

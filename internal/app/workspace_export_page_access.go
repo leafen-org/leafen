@@ -7,8 +7,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A whole-workspace export takes the pages its exporter opens, as Notion's
-// does, by the page rule (workspace_export_private_opens.go). Only a
+// A whole-workspace export takes the pages its exporter opens, by the page
+// rule (workspace_export_private_opens.go). Only a
 // workspace owner makes one, who opens every page of a teamspace they are in
 // and of the others what anyone outside them opens; of the private pages it
 // takes the owner's own they open and the other people's pages shared with
@@ -50,11 +50,10 @@ func newWorkspaceExportPageFilter(job storedJob, payload workspaceExportJobPaylo
 }
 
 // workspaceExportLeavesPrivatePagesOut reports a readable workspace export
-// made with Notion's "개인 페이지 포함" off, its default (seen 2026-11-13):
-// it takes the teamspaces' pages and leaves out the private ones, the
-// exporter's own and those shared with them out of someone else's. Notion
-// keeps a page export's private and shared pages in one "개인 페이지 & 공유된
-// 페이지" folder, as one kind. A workspace archive, which moves and restores
+// made with "개인 페이지 포함" off, its default: it takes the teamspaces' pages
+// and leaves out the private ones, the exporter's own and those shared with
+// them out of someone else's, which a page export keeps in one "개인 페이지
+// & 공유된 페이지" folder, as one kind. A workspace archive, which moves and restores
 // a workspace, always takes them.
 func workspaceExportLeavesPrivatePagesOut(payload workspaceExportJobPayload) bool {
 	return payload.Scope.Kind == workspaceExportScopeWorkspace && payload.Options.LeavePrivatePagesOut &&

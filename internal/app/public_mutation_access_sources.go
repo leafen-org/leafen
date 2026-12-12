@@ -32,7 +32,7 @@ func publicMutationRoleFor(role pageAccessRole) string {
 }
 
 // populatePublicMutationAccessSources adds what the share list shows beside
-// its own shares, as Notion's does: the teamspace a page belongs to, with
+// its own shares: the teamspace a page belongs to, with
 // how many people it holds and the role it gives them, for each person
 // shared with whether they would still open the page without that share,
 // and for whoever manages the window what gives them the page besides a
@@ -97,9 +97,8 @@ func populatePublicMutationAccessSources(
 	}
 	// A page whose sharing is cut from the page above's takes nothing from it:
 	// a share there gives no other access here, so taking a person's own share
-	// away asks nothing, as Notion's does (seen 2026-12-03 in Chrome, two tabs
-	// at two times: a guest lowered on a sub-page, then removed — no question;
-	// they could no longer open it).
+	// away asks nothing (a guest lowered on a sub-page, then removed — no
+	// question; they can no longer open it).
 	if unlinked, err := unlinkedPageIDs(app, []string{authorization.Page.Id}); err != nil {
 		return err
 	} else if unlinked[authorization.Page.Id] {
@@ -159,10 +158,8 @@ type publicMutationAccessPlace struct {
 // That page says whether it is a database, which an untitled one is called
 // by ("새 데이터베이스"). What an open teamspace gives everyone in the
 // workspace is named as everyone's, also where the person's own group in it
-// gives no more, as Notion's person menus name "<workspace>의 모든 사용자"
-// over the teamspace then (seen 2026-12-02 in Chrome at 1440 on two pages at
-// a default teamspace's top, as their maker and as the workspace owner, at
-// different times; and on a closed teamspace's pages "<teamspace> 팀스페이스").
+// gives no more, the person menus naming "<workspace>의 모든 사용자" over
+// the teamspace then (on a closed teamspace's pages "<teamspace> 팀스페이스").
 func publicMutationOtherAccessFor(
 	app core.App,
 	workspaceID string,

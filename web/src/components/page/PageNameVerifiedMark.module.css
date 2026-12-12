@@ -1,5 +1,4 @@
-/* The blue mark after a verified page's name (PageNameVerifiedMark), as
-   Notion's (seen 2026-11-30 in Chrome at 1440, dpr 1, dark: rgb(39, 131, 222)). */
+/* The blue mark after a verified page's name (PageNameVerifiedMark). */
 .mark {
   display: inline-flex;
   flex: none;

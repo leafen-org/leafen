@@ -15,8 +15,7 @@ import { WorkspaceGroupAddMembers } from "@/components/settings/WorkspaceGroupAd
 import local from "./OrganizationAdminRoles.module.css";
 
 /**
- * Notion's "관리자 역할 관리" (its guide "Enterprise workspace management",
- * read 2026-10-04): each admin role with what it covers and who holds it;
+ * "관리자 역할 관리": each admin role with what it covers and who holds it;
  * the organization's owner adds members to a role and takes them off. A
  * member may hold several; a guest or the owner holds none. "멤버 추가"
  * opens the organization group window's picker (2026-11-13: a bare list of

@@ -56,8 +56,7 @@ function personIdFromMentionHref(raw: string) {
 // Spans from Tiptap Markdown's inline tokens, an inline equation and
 // underlined words among them (markdownLexer.ts). What a link points at stays
 // Leafen's: a person or date mention, a safe address — a page's here too,
-// which stays a link as Notion keeps a link to its own page pasted as
-// Markdown (seen 2026-11-11) — or the text it was written as; a bare web
+// which stays a link — or the text it was written as; a bare web
 // address in text becomes a link.
 function spansFromTokens(
   tokens: readonly MarkdownToken[],
@@ -101,7 +100,7 @@ function spansFromTokens(
         push({ ...marks, text: token.text ?? "" });
         break;
       case "codespan":
-        // Code keeps "&copy;" as written, as CommonMark and Notion's (seen 2026-11-11).
+        // Code keeps "&copy;" as written, as CommonMark does.
         push({ ...marks, code: true, text: token.text ?? "" });
         break;
       case "strong":
@@ -126,7 +125,7 @@ function spansFromTokens(
         push({ ...marks, text: "\n" });
         break;
       case "link": {
-        // Its address has its character references read ("&amp;" is "&"), as Notion's.
+        // Its address has its character references read ("&amp;" is "&").
         const raw = decodeCharacterReferences(String(token.href ?? "").trim());
         // A bare www. address is a web one, as any bare address is.
         const url = /^www\./i.test(token.raw ?? "") ? normalizeInlineAutoLink(token.raw ?? "") || raw : raw;

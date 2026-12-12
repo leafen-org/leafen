@@ -11,10 +11,7 @@ export function DateEditorChoices({ choices, selected, label, open, lightFirst =
   choices: readonly DateEditorChoice[]; selected: string; label: string; open: boolean;
   /**
    * Opens at its top with its first row lit, the pointer's ground on it, and
-   * the keys going on from there, the chosen row only ticked, as Notion's
-   * schedule time list (seen 2026-11-19 in Chrome at 1440, two tabs, no
-   * script before the press: reopened with 오후 1:00, then 오후 7:30 chosen,
-   * it stood at its top with 자정 전후 lit, and ↓ lit 오전 3:15 there).
+   * the keys going on from there, the chosen row only ticked.
    * Otherwise the keys start at the chosen row.
    */
   lightFirst?: boolean;
@@ -49,21 +46,20 @@ export function DateZoneChoices({ groups, zone, offset, query, onQuery, searchLa
   // No zone is lit as the list opens or as the search is typed; the arrow
   // keys light one, from the first, with the keyboard's ring (`keyed`),
   // until the search changes or the pointer moves into another zone and
-  // takes the highlight, as Notion's (seen 2026-11-14).
+  // takes the highlight.
   const list = useNativeAutocomplete({ items: entries, query, onQuery, keyOf: row => row.key,
     highlightFirst: false,
     textOf: row => `${row.city} ${row.offset}`, onPick: row => onChoose(row.zone), label: searchLabel,
     listRef: ref, inputRef, open, commitTab: false });
-  // Every zone's group (some 420) draws only the zones around what the list
-  // shows, the highlighted one always (usePickerWindow): drawn whole, its
-  // opening press drew and laid out every row before its paint (2026-11-14:
-  // 128–208 ms, CPU ×2). A zone's row is 45 high, 1 apart (.zoneList .choiceOption).
+  // Every zone's group (some 420) draws only the zones around what the list shows,
+  // the highlighted one always (usePickerWindow): drawn whole, its opening press
+  // drew and laid out every row before its paint. A zone's row is 45 high, 1 apart
+  // (.zoneList .choiceOption).
   const all = groups.find(group => group.key === "all")?.rows ?? [];
   const lit = list.activeKey === null ? "" : String(list.activeKey);
   const lines = usePickerWindow({ scrollRef: ref, open: true, count: all.length, keyAt: index => `all:${all[index].zone}`, sizeAt: () => 45, gap: 1,
     focused: lit.startsWith("all:") ? all.findIndex(row => `all:${row.zone}` === lit) : -1 });
-  // The chosen zone has a check at its row's end, by its city, as Notion's
-  // (seen 2026-11-14: 16px, 3px under the row's top, 8px after the text).
+  // The chosen zone has a check at its row's end, by its city.
   const drawRow = (groupKey: TimeZoneGroup["key"], row: TimeZoneRow, place?: { position: number; of: number }) => {
     const chosen = !offset && row.zone === zone;
     return <NativePickerOption key={`${groupKey}:${row.zone}`} itemKey={`${groupKey}:${row.zone}`} state={list.state}
@@ -91,8 +87,7 @@ export function DateZoneChoices({ groups, zone, offset, query, onQuery, searchLa
           </div>
           : group.rows.map(row => drawRow(group.key, row))}
       </div>)}
-      {/* A search nothing answers keeps the zones' head over its words, as
-          Notion's (seen 2026-11-14: "시간대 선택" over "결과 없음"). */}
+      {/* A search nothing answers keeps the zones' head over its words. */}
       {groups.length === 0 && <div role="group" aria-label={groupLabel("all")}>
         <div className={styles.zoneGroupLabel} aria-hidden="true">{groupLabel("all")}</div>
         <div className={styles.zoneEmpty}><span>{noneLabel}</span></div>

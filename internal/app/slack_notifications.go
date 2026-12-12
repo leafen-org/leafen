@@ -12,8 +12,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Personal notifications can also reach a person in Slack, as Notion's Slack
-// notifications do: the server operator names one of the Slack bot
+// Personal notifications can also reach a person in Slack: the server
+// operator names one of the Slack bot
 // connections database automations use (LEAFEN_NOTIFICATION_SLACK_CONNECTION
 // naming a key of LEAFEN_AUTOMATION_SLACK_CONNECTIONS), each person turns
 // Slack notifications on for themselves, and a notification still unread ten

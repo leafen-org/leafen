@@ -1,0 +1,42 @@
+{
+  "pages": "Sahifalar",
+  "pagesKinds": "Notion · Confluence · Coda kabi vositalar",
+  "messenger": "Messenjer",
+  "messengerKinds": "Slack · Microsoft Teams · Discord kabi vositalar",
+  "building": "Ishlab chiqilmoqda",
+  "messengerBuilding": "Messenjer ishlab chiqilmoqda. Tayyor bo‘lgach, shu yerda ochiladi.",
+  "opening": "Brauzeringizda ochilmoqda…",
+  "opened": "Brauzeringizda ochildi.",
+  "openFailed": "Brauzeringizda ochib bo‘lmadi. Qayta bosing.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "Yangi versiya tayyor"
+  },
+  "status": {
+    "ownHere": "Bu kompyuter server · faqat shu kompyuterda ochiladi",
+    "ownOutside": "Bu kompyuter server · boshqa qurilmalar uni {{address}} orqali ochadi",
+    "ownAway": "Bu kompyuterning serveri javob bermayapti",
+    "server": "{{server}} bilan bog‘langan",
+    "serverAway": "{{server}} javob bermayapti. U javob bergach, ochish mumkin.",
+    "thisComputer": "Bu kompyuter",
+    "choose": "Ochiladigan server",
+    "addServer": "Boshqa server qo‘shish",
+    "openOwnSpace": "Bu kompyuterda o‘z makonimni ochish",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} va yana 1 ta",
+    "moreWorkspaces_other": "{{names}} va yana {{count}} ta"
+  },
+  "preferences": "Bu kompyuter",
+  "close": "Yopish",
+  "handedOver": {
+    "title": "Endi sahifalar brauzeringizda ochiladi",
+    "opened_one": "Ochiq turgan tabingiz brauzeringizda o‘z holicha ochildi.",
+    "opened_other": "Ochiq turgan {{count}} ta tabingiz brauzeringizda o‘z holicha ochildi.",
+    "unopened_one": "Bu ilovaga endi kirilmagan hisobning tabi ochilmadi.",
+    "unopened_other": "Bu ilovaga endi kirilmagan hisoblarning {{count}} ta tabi ochilmadi.",
+    "left_one": "Server qabul qilmagan matnli sahifa faqat shu qurilmada qoladi.",
+    "left_other": "Server qabul qilmagan matnli {{count}} ta sahifa faqat shu qurilmada qoladi.",
+    "noticesMac": "Bildirishnomalar menyu panelida Leafen’dan kelishda davom etadi.",
+    "noticesWindows": "Bildirishnomalar vazifalar panelining bildirishnoma sohasida Leafen’dan kelishda davom etadi."
+  }
+}

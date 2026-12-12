@@ -74,9 +74,9 @@ func workspaceImportBatchRequestHash(workspaceID string, input workspaceImportBa
 	return hex.EncodeToString(digest[:])
 }
 
-func workspaceImportBatchRefusal(event *core.RequestEvent, err error, stage string) error {
+func workspaceImportBatchRefusal(event *core.RequestEvent, err error, stage, principalID, workspaceID, pageID, dataSourceID string) error {
 	if isPermissionDenied(err) {
-		return apiError(event, http.StatusForbidden, errorCodePermissionDenied, "You don't have permission to import.")
+		return answerWorkspaceImportDenied(event, principalID, workspaceID, pageID, dataSourceID)
 	}
 	return workspaceImportAPIError(event, err, stage)
 }
@@ -103,7 +103,7 @@ func (r *durableJobRunner) createWorkspaceImportBatch(event *core.RequestEvent) 
 	input.DataSourceID = strings.TrimSpace(input.DataSourceID)
 	totalProblem := ""
 	if input.Total < 1 {
-		totalProblem = "total is how many items the batch brings, 1 or more"
+		totalProblem = workspaceImportBatchTotalProblem
 	}
 	if problem := firstNonempty(durableRequestIDProblem(input.RequestID), totalProblem,
 		workspaceImportInputProblem(workspaceImportInput{
@@ -169,7 +169,7 @@ func (r *durableJobRunner) createWorkspaceImportBatch(event *core.RequestEvent) 
 		return apiError(event, http.StatusConflict, errorCodeWorkspaceImportRequestIDReused, "This request ID was used for a different import.")
 	}
 	if err != nil {
-		return workspaceImportBatchRefusal(event, err, "batch-create")
+		return workspaceImportBatchRefusal(event, err, "batch-create", user.Id, workspaceID, input.ParentPageID, input.DataSourceID)
 	}
 	if ended {
 		if err := removeWorkspaceImportBatchText(r.app.DataDir(), jobID); err != nil {
@@ -488,7 +488,7 @@ func (r *durableJobRunner) startWorkspaceImportBatch(event *core.RequestEvent) e
 		return err
 	})
 	if incomplete {
-		return apiError(event, http.StatusConflict, errorCodeWorkspaceImportStateInvalid, "Not all of the import's files have arrived.")
+		return answerWorkspaceImportBatchIncomplete(event, r.app, jobID)
 	}
 	if err != nil {
 		return workspaceImportBatchMissing(event, err, "batch-start")

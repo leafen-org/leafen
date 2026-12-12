@@ -3,15 +3,15 @@ import type { Block } from "./importMarkdownBlocks";
 
 /**
  * How an export lays its blocks inside one another, Notion's HTML export and
- * Leafen's alike (seen 2026-11-15): a column list is a box of columns
+ * Leafen's alike: a column list is a box of columns
  * (div.column-list > div.column), each its share of the row in its style's
  * width ("width:30%"; "width:100%" each when they share it alike); and a
  * paragraph's blocks are in a box inside it (<p>words<div class="indented">…</div></p>,
  * which a reader closes before the box, the box then right after the
  * paragraph). Brought back, the columns stay columns and a paragraph's
- * blocks stay under it, as Notion's API import keeps them (2026-11-14: the
- * columns came as their blocks one after another, a paragraph's blocks as
- * its siblings). The importer reads them from marks
+ * blocks stay under it, as the page had them (2026-11-14: the columns came
+ * as their blocks one after another, a paragraph's blocks as its siblings).
+ * The importer reads them from marks
  * (workspace_import_markdown_marks.go): an item [](leafen-columns:) is a
  * column list, its items [](leafen-column:<width>) its columns, and an item
  * [](leafen-paragraph:) a paragraph holding the blocks under it.
@@ -19,8 +19,15 @@ import type { Block } from "./importMarkdownBlocks";
 
 const PARAGRAPH_MARK = "- [](leafen-paragraph:) ";
 
+/**
+ * A column list, or a column out of any list (an export's div.column with its
+ * share of a row, standing alone where a page holds one by itself), which
+ * comes back a column of its own there; another page's div.column is its
+ * blocks.
+ */
 export function isColumnList(element: Element) {
-  return element.tagName === "DIV" && element.classList.contains("column-list");
+  return element.tagName === "DIV" && (element.classList.contains("column-list")
+    || element.classList.contains("column") && element.hasAttribute("data-notion-column-ratio"));
 }
 
 /** A column's share of its row in percent, none when its columns share it alike. */
@@ -30,8 +37,13 @@ function columnWidth(column: Element) {
   return Number.isFinite(width) && width > 0 && width < 100 ? Math.round(width * 100) / 100 : null;
 }
 
-/** A column list's columns, each its blocks under it as `read` reads them. */
+/** A column list's columns, or a lone column, each its blocks under it as `read` reads them. */
 export function columnListBlocks(list: Element, indent: number, blocks: Block[], read: (nodes: Iterable<Node>, indent: number) => void) {
+  if (!list.classList.contains("column-list")) {
+    blocks.push({ prefix: `- [](leafen-column:${columnWidth(list) ?? ""}) `, text: "", indent });
+    read(list.childNodes, indent + 1);
+    return;
+  }
   blocks.push({ prefix: "- [](leafen-columns:) ", text: "", indent });
   for (const column of Array.from(list.children).filter((part) => part.classList.contains("column"))) {
     blocks.push({ prefix: `- [](leafen-column:${columnWidth(column) ?? ""}) `, text: "", indent: indent + 1 });

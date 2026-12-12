@@ -1,0 +1,38 @@
+{
+  "pages": "Halaman",
+  "pagesKinds": "Alat seperti Notion · Confluence · Coda",
+  "messenger": "Pesan instan",
+  "messengerKinds": "Alat seperti Slack · Microsoft Teams · Discord",
+  "building": "Sedang dibangun",
+  "messengerBuilding": "Pesan instan sedang dibangun. Setelah siap, akan terbuka di sini.",
+  "opening": "Membuka di browser…",
+  "opened": "Dibuka di browser.",
+  "openFailed": "Tidak dapat membukanya di browser. Tekan lagi.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "Versi yang lebih baru sudah siap"
+  },
+  "status": {
+    "ownHere": "Komputer ini adalah server · hanya komputer ini yang membukanya",
+    "ownOutside": "Komputer ini adalah server · perangkat lain membukanya di {{address}}",
+    "ownAway": "Server komputer ini tidak merespons",
+    "server": "Terhubung ke {{server}}",
+    "serverAway": "{{server}} tidak merespons. Setelah merespons, Anda dapat membukanya.",
+    "thisComputer": "Komputer ini",
+    "choose": "Server yang dibuka",
+    "addServer": "Tambahkan server lain",
+    "openOwnSpace": "Buka ruang saya sendiri di komputer ini",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_other": "{{names}} dan {{count}} lainnya"
+  },
+  "preferences": "Komputer ini",
+  "close": "Tutup",
+  "handedOver": {
+    "title": "Halaman kini terbuka di browser Anda",
+    "opened_other": "{{count}} tab yang Anda buka kini terbuka di browser seperti semula.",
+    "unopened_other": "{{count}} tab dari akun yang tidak lagi masuk ke aplikasi ini tidak dibuka.",
+    "left_other": "{{count}} halaman dengan teks yang tidak diterima server tetap hanya ada di perangkat ini.",
+    "noticesMac": "Notifikasi tetap datang dari Leafen di bilah menu.",
+    "noticesWindows": "Notifikasi tetap datang dari Leafen di area notifikasi taskbar."
+  }
+}

@@ -9,7 +9,8 @@ import { databaseStarterLabel as label, databaseStarterMadeAtOnce, suggestedData
 import { readDatabaseStarterUsed } from "@/databaseStarterApi";
 import { placeAround, popoverPlacementStyle, popoverRectAt, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { keepLinkedViewWindowPlace } from "@/lib/linkedViewWindowPlace";
-import { noteDatabaseStartPanelShown, noteLinkedFromStartPanel, takeStartPanelPageStep } from "@/lib/databaseStartPanel";
+import { linkedInPlaceOfNewDatabase, noteDatabaseStartPanelShown, noteLinkedFromStartPanel, noteLinkedInPlaceOfNew,
+  takeStartPanelPageStep } from "@/lib/databaseStartPanel";
 import { blockPeekedAlone, shownBlockElement } from "@/lib/shownBlockCopy";
 import { Backdrop, keepLayerKeys, useOverlayLayer } from "@/lib/overlayLayer";
 import { ArrowUpRightIcon, ImportIcon, Plus, X } from "@/icons/leafen";
@@ -26,6 +27,7 @@ import { focusNextFrame } from "@/components/editor/focus";
 import dockColumn from "./dockedPanelColumn.module.css";
 import { inlineEndX, readsRightToLeft } from "@/lib/readingDirection";
 import { useSidebarLayout } from "@/components/shell/AppShell";
+import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { PhoneLinkSourceSheet } from "./DatabaseLinkPhoneSheets";
 import { StartRowLit, useStartPanelRows } from "./startPanelRows";
 import { LINK_FIRST_SHOWN, LINK_MOST_SHOWN } from "./linkableSources";
@@ -37,10 +39,10 @@ import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
 const CsvImportDialog = lazyScreen(() => import("@/components/import/CsvImportDialog").then((module) => ({ default: module.CsvImportDialog })));
 
 /**
- * The panel by a database just made from "/", as Notion's "새 데이터베이스"
- * (seen 2026-10-30): keep it empty, fill it from a CSV, start it from a
- * suggested template, or link an existing data source in its place. Escape,
- * a press elsewhere and "비어 있는 새 데이터 소스" keep the empty database.
+ * The panel by a database just made from "/"
+ * : keep it empty, fill it from a CSV, start it from a suggested template,
+ * or link an existing data source in its place. Escape, a press elsewhere
+ * and "비어 있는 새 데이터 소스" keep the empty database.
  */
 export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, blockId, dataSourceId, viewId, addedSource,
   link = false, existing, relink = false, sources = false, docked: alone = false, chart = false, slash = false, onBlank, actions,
@@ -52,90 +54,80 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   viewId?: string;
   /**
    * The database is opened alone: on its own page the panel hangs under the
-   * toolbar row at the page's right, as its view settings do (Notion's, seen
-   * 2026-11-04); in a side peek it floats at the window's top right.
+   * toolbar row at the page's right, as its view settings do; in a side peek
+   * it floats at the window's top right.
    */
   docked?: boolean;
-  /** A new chart lists the sources there are to chart in place of the suggestions, as Notion's (seen 2026-11-05). */
+  /** A new chart lists the sources there are to chart in place of the suggestions. */
   chart?: boolean;
   /** A linked view waiting for its source ("데이터 소스 보기 연결"): the sources first (LinkList). */
   link?: boolean;
   /**
-   * Such a view among others: Notion's "기존 데이터 소스 연결하기", the
-   * sources the block links already first under "추천" (these ids), with no
-   * empty source of its own (seen 2026-11-11 at 1440px and 402pt).
+   * Such a view among others: "기존 데이터 소스 연결하기", the sources the
+   * block links already first under "추천" (these ids), with no empty
+   * source of its own.
    */
   existing?: readonly string[];
-  /** A linked view back from its "새 보기": a search over the templates and no empty source or CSV, as it has no source of its own (Notion's, seen 2026-11-05). */
+  /** A linked view back from its "새 보기": a search over the templates and no empty source or CSV, as it has no source of its own. */
   relink?: boolean;
-  /** Its source picked in "기존 데이터 소스 연결하기", it opens on that list, its source first under "추천" (Notion's, seen 2026-11-09). */
+  /** Its source picked in "기존 데이터 소스 연결하기", it opens on that list, its source first under "추천". */
   sources?: boolean;
   /** "비어 있는 새 데이터 소스" for such a view: it keeps its own empty source, named by a search where one was typed. */
   onBlank?(name?: string): void;
-  /** Opened for a source just added ("새 데이터 소스", with Notion's search over the items). */
+  /** Opened for a source just added ("새 데이터 소스", with a search over the items). */
   addedSource: boolean;
   actions: EditorDatabaseStartActions; onClose(): void;
 }) {
   const { t } = useTranslation(["databaseView", "editor", "common", "formView", "sidebar"]);
   // Opened alone in a side peek rather than on its own page, it floats
-  // instead of hanging at the page's side (Notion's, seen 2026-11-09).
+  // instead of hanging at the page's side.
   const [peeked] = useState(() => alone && blockPeekedAlone(blockId));
   const docked = alone && !peeked;
-  // A phone links a waiting view's source in Notion's whole sheet (PhoneLinkSourceSheet).
+  // A phone links a waiting view's source in a whole sheet (PhoneLinkSourceSheet).
   const phoneLink = useSidebarLayout(true).phone && (link || relink);
   // A linked view waiting for its source offers every source, People too;
   // a database just made, whose place a source takes, those to build on
-  // (SOURCES_TO_BUILD_ON), as Notion's "/표 보기" and chart panels.
+  // (SOURCES_TO_BUILD_ON), as "/표 보기" and a chart panel do.
   const load = link || relink ? actions.loadDatabaseSources : actions.loadSourcesToBuildOn;
   const [screen, setScreen] = useState<"start" | "link" | "csv">(relink && sources ? "link" : "start");
-  // Put away without a source or template — Esc, "×" or a press elsewhere,
-  // on its first screen or on "기존 데이터 소스 연결하기" — the panel of a
-  // database made from "/" in a page's body leaves the caret at that page
-  // title's start; on a database's own page "비어 있는 새 데이터 소스" puts it
-  // in the empty database's title and Esc or "×" leaves none. Notion's,
-  // measured 2026-11-15 in Chrome at 1440, dark, with no script in the page
-  // at any time: the screen after the action and one letter typed — "z" went
-  // in before the page title's first letter after Esc, "×" and "비어 있는 새
-  // 데이터 소스" on an inline database's panel, after Esc and "×" on a linked
-  // view's chooser, after Esc and "×" on "기존 데이터 소스 연결하기" reached
-  // from the panel and after a press on the page's margin — in a database
-  // row's page opened whole too, the row's title taking it (seen 2026-11-18
-  // in Chrome at 1440 with Notion's AI on, a row made by hand, two tabs at
-  // different times, the title out of sight in one); on a full-page
-  // database's it named the database after "비어 있는 새 데이터 소스" and
-  // went nowhere after Esc or "×", nor after "새 '〈search〉' 데이터 소스",
-  // which names it by the search (seen 2026-11-17 in Chrome at 1440 on a
-  // guest with no AI, the one shown that search). Seen in Chrome only: the Notion app took no keys from the
-  // background. A press on the sidebar is one on the margin: its search, pressed, only put the panel away, the
-  // letter going before the title's first letter (seen 2026-11-21 in Chrome at 1440, "/표 보기"'s panel, two
-  // tabs). A press whose target still took the focus keeps it. The page stays put (focusTitleStartInPlace).
-  const putAway = (blank = false, pressed = false) => {
+  // Put away without a source or template — Esc, "×" or a press elsewhere, on its first screen or on "기존 데이터
+  // 소스 연결하기" — the panel of a database made from "/" in a page's body leaves the caret at that page title's
+  // start; on a database's own page "비어 있는 새 데이터 소스" puts it in the empty database's title and Esc or "×"
+  // leaves none. A press on the sidebar is one on the margin: its search, pressed, only puts the panel away, the
+  // letter going before the title's first letter. A press whose target still took the focus keeps it. The page
+  // stays put (focusTitleStartInPlace).
+  const putAway = (blank = false, pressed = false, titleStart = slash) => {
     onClose();
     if (docked) { if (blank) requestPageTitleFocus(pageId); }
     // A frame on, once the panel is gone; a letter typed meanwhile waits for it (focusNextFrame).
-    else if (slash) focusNextFrame(() => ({ titleStart: pageId }), () => pressed && Boolean(document.activeElement)
+    else if (titleStart) focusNextFrame(() => ({ titleStart: pageId }), () => pressed && Boolean(document.activeElement)
       && document.activeElement !== document.body && !holdingTyping());
   };
   const startBlank = () => putAway(true);
+  // A database just made that linked a source in its place, back from its "새 보기", starts again from an empty
+  // source of its own, the caret at the page title's start, or fills that one from a CSV once it is saved
+  // (blankSourceInPlaceOperations); a view waiting for its source has neither.
+  const ownAgain = relink && Boolean(actions.blankInPlace) && linkedInPlaceOfNewDatabase(blockId);
+  const [csvInto, setCsvInto] = useState<string | null>(null);
+  const blankAgain = (name?: string) => { actions.blankInPlace?.(blockId, name); putAway(true, false, true); };
+  const csvAgain = () => {
+    const made = actions.blankInPlace?.(blockId);
+    if (!made) return;
+    setBusy(true);
+    void made.saved.then((saved) => { setBusy(false); if (saved) { setCsvInto(made.dataSourceId); setScreen("csv"); } else setFailed(true); });
+  };
   const [template, setTemplate] = useState<DatabaseStarterTemplate | null>(null);
   const [busy, setBusy] = useState(false), [failed, setFailed] = useState(false);
   const [filter, setFilter] = useState(""), filterRef = useRef<HTMLInputElement>(null);
-  // A chart just made opens on its rows, unlit until ↓, which go through
-  // none past their ends, as the same window's for a waiting view (LinkList,
-  // Notion's seen 2026-11-14 at 1440). Notion's first field is its AI's,
-  // focused, wherever its AI is offered (seen 2026-11-15 to 2026-11-17 in
-  // Chrome and the Notion app, inline and on a database's own page), which
-  // Leafen leaves out with its built-in agent. A new database, inline or
-  // opened alone (on its own page or in a side peek), starts as Notion's does
-  // where its AI is not offered, with the search "데이터 소스 추가 또는
-  // 연결하기…" focused (seen 2026-11-17 on a guest with no AI, on a
-  // database's own page and inline, each in the Notion app and twice in
-  // Chrome at 1440, dark: one letter typed after it opened went into it; a
-  // floating window's search band is the window's own ground, as Notion's
-  // inline one looks), its rows lit only once ↓ or ↑ moved among them, each
-  // list a search then shows lighting its first (StartSearchFound), "입력 값
-  // 지우기" bringing back the first screen.
-  const fresh = !addedSource && !relink, searchFirst = fresh && !chart && !link;
+  // A chart just made opens on its rows, unlit until ↓, which go through none
+  // past their ends, as the same window's for a waiting view. A new database,
+  // inline or opened alone (on its own page or in a side peek), starts with
+  // the search "데이터 소스 추가 또는 연결하기…" focused, its
+  // rows lit only once ↓ or ↑ moved among them, each list a search then shows
+  // lighting its first (StartSearchFound), "입력 값 지우기" bringing back the first
+  // screen. Back from its "새 보기", a database just made that linked a source in
+  // its place shows that first screen again, the same search first.
+  const fresh = !addedSource && !relink, searchFirst = (fresh || ownAgain) && !chart && !link;
   const panelRef = useRef<HTMLDivElement>(null), firstRef = useRef<HTMLButtonElement>(null), searchRef = useRef<HTMLInputElement>(null);
   const startListRef = useRef<HTMLDivElement>(null), startRows = useStartPanelRows(startListRef, "throughNone");
   const row = (key: string) => ({ "data-key": key, "data-active": startRows.lit === key ? "true" : undefined });
@@ -149,11 +141,9 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   const work = useRef<AbortController | null>(null);
   useEffect(() => () => work.current?.abort(), []);
   const shown = (text: string) => !filter.trim() || text.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase());
-  // Notion's suggestions, inline or on a database's own page alike (seen
-  // 2026-11-05 in a tab block and 2026-11-06 on a page), those the page
-  // already shows last (suggestedDatabaseStarters); none until that is read,
-  // so the list never changes under the pointer. "템플릿 더 보기" is left out
-  // with Notion's gallery.
+  // The suggestions, inline or on a database's own page alike, those the
+  // page already shows last (suggestedDatabaseStarters); none until that is
+  // read, so the list never changes under the pointer.
   const [used, setUsed] = useState<ReadonlySet<string> | null>(null);
   useEffect(() => {
     if (chart || link) return;
@@ -167,9 +157,8 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   const only = addedSource ? dataSourceId : undefined;
   // Opened with its database low in the window, the page first brings it up
   // (bringNewDatabaseUp). Opened again by a linked view's "←", its database
-  // already stands where it is seen and the page stays put (Notion's, seen
-  // 2026-11-07). Before the panel is first placed, so it never shows where the
-  // database stood.
+  // already stands where it is seen and the page stays put. Before the panel
+  // is first placed, so it never shows where the database stood.
   useLayoutEffect(() => {
     if (docked || relink) return;
     const host = shownBlockElement(blockId);
@@ -178,14 +167,14 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const place = usePopoverPlacement(panelRef, phoneLink ? null : (size, viewport) => {
-    // Where the new database's view settings open, as Notion's (seen
-    // 2026-11-02): 3px under its "새로 만들기", from 6px past its toolbar's
-    // end, no nearer than 12px to the window's right edge — over neither its
-    // toolbar nor its table. By its top right while its toolbar isn't drawn
-    // yet, and at the window's top if the database isn't either.
+    // Where the new database's view settings open: 3px under its "새로 만들기",
+    // from 6px past its toolbar's end, no nearer than 12px to the window's
+    // right edge — over neither its toolbar nor its table. By its top right
+    // while its toolbar isn't drawn yet, and at the window's top if the
+    // database isn't either.
     // Placed again as the block draws what it waits on (its tab row, its toolbar).
-    // In a side peek it stands at the window's top right corner, 12px in,
-    // over the peek's bar (Notion's, seen 2026-11-09 for a waiting link).
+    // In a side peek it stands at the window's top right corner, 12px in, over the
+    // peek's bar.
     // All of it mirrors where the screen reads from the right: past the
     // toolbar's left, 12px from the window's left. `from` is the panel's
     // left; it starts (placeAround's "start") at its right there.
@@ -194,26 +183,21 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
       { align: "start", gap: 0, margin: 12, whole: true });
     const host = shownBlockElement(blockId), contextElement = host ?? undefined;
     // A view still waiting for its source has its tab row and no toolbar:
-    // the panel opens where its settings would, 3px under that row's
-    // buttons (28px, 6px down) from 6px past its right end less 8 (seen
-    // 2026-11-02: 470 under a block at 433), or 2px over the row where only
-    // there it shows whole; with room on neither side, on the roomier one
-    // moved into the window, never cut (seen 2026-11-08 in a 723 window:
-    // 232..575 over a row at 577, 367..710 under one at 335, 12..355 over one at 345).
-    // It keeps its side as a search shortens or lengthens its list, its foot
-    // on the row over it or its top under it (seen 2026-11-08: 224..567 to
-    // 299..567 and 429..567 over a row at 569, 207..550 to 207..567 under one at 170).
+    // the panel opens where its settings would, 3px under that row's buttons (28px,
+    // 6px down) from 6px past its right end less 8, or 2px over the row where only
+    // there it shows whole; with room on neither side, on the roomier one moved into
+    // the window, never cut. It keeps its side as a search shortens or lengthens its
+    // list, its foot on the row over it or its top under it.
     const pendingTabs = popoverRectOf(host?.querySelector("[data-database-link-pending-tabs]"));
     if (pendingTabs) {
-      // Short of room it slides in to 12px from the window's edge, as Notion's (seen 2026-11-05), not back over the table.
+      // Short of room it slides in to 12px from the window's edge, not back over the table.
       const left = rtl ? Math.max(pendingTabs.left + 8 - 6 - size.width, 12) : Math.min(pendingTabs.right - 8 + 6, viewport.width - 12 - size.width);
       return placeAround(popoverRectAt({ top: pendingTabs.top + 1, bottom: pendingTabs.top + 34, left: from(left), contextElement }), size, viewport,
         { align: "start", gap: 3, margin: 12, whole: true, roomier: true, holdSide: true });
     }
     // Never cut: 2px over its toolbar row (its buttons stand 6px down) where
-    // only there it shows whole, else moved up into the window whole over it
-    // (seen 2026-11-08 in a 696 window: 33..590 over a row at 592, 126..683
-    // over one at 547 or 315).
+    // only there it shows whole, else moved up into the window whole over
+    // it.
     const toolbar = popoverRectOf(host?.querySelector("[data-database-toolbar]"));
     const button = popoverRectOf(host?.querySelector("[data-database-new-row]"));
     if (toolbar && button) {
@@ -228,25 +212,34 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   }, [blockId, screen], undefined, {
     kind: "picker", restoreFocus: false, onEscape: () => { if (!work.current) putAway(); },
     // A press anywhere else keeps the empty database too, inline or on its own
-    // page (Notion's, seen 2026-11-06: its title, a line above), and does
-    // nothing more: while it shows, the page under it takes no pointer (the
-    // page shield, as floating menus do), its database's tab row showing no
-    // "+" and its blocks no handle under the pointer (Notion's view settings
-    // panel lays a clear cover over the window, seen 2026-11-14 at 1440: a
-    // press on "+ 새 페이지" or the page's title only closed it).
+    // page, and does nothing more: while it shows, the page under it takes no
+    // pointer (the page shield, as floating menus do), its database's tab row
+    // showing no "+" and its blocks no handle under the pointer.
     onOutsidePress: () => { if (!work.current) putAway(false, true); },
     // Its database's "⚙", pressed while it shows, puts it away itself (noteDatabaseStartPanelShown).
     inside: () => [shownBlockElement(blockId)?.querySelector("[data-database-settings-trigger]")],
     initialFocus: screen === "link" || link || searchFirst ? searchRef : fresh ? panelRef : filterRef,
   });
-  // Its database's "⚙" stands pressed while it shows, as it is that button's window (Notion's, seen 2026-11-13).
+  // Back on its first screen from "기존 데이터 소스 연결하기" by "←" — a database just made that linked a source
+  // in its place, back from its "새 보기", too — the field it opened with has the focus again, the same search
+  // first; a touch screen's waits for a tap, the panel holding the focus (fieldFocusOnOpen).
+  const shownScreen = useRef(screen);
+  useEffect(() => {
+    const was = shownScreen.current;
+    shownScreen.current = screen;
+    if (screen !== "start" || was !== "link") return;
+    const field = searchFirst ? searchRef.current : fresh ? null : filterRef.current;
+    (field && fieldFocusOnOpen() ? field : panelRef.current)?.focus({ preventScroll: true });
+    // On the screen's change only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [screen]);
+  // Its database's "⚙" stands pressed while it shows, as it is that button's window.
   const closeRef = useRef(onClose); closeRef.current = onClose;
   useLayoutEffect(() => noteDatabaseStartPanelShown(blockId, () => { if (!work.current) closeRef.current(); }), [blockId]);
   // Its linked view's "새 보기" opens where it stands (linkedViewWindowPlace).
   useEffect(() => { if ((link || relink) && !docked) keepLinkedViewWindowPlace(panelRef.current, place); }, [link, relink, docked, place]);
   // A view waiting for its source hangs it under its tab row, which runs to
-  // the page column's end, as Notion's (seen 2026-11-09: the panel 128 down
-  // under a row at 88, ending with it).
+  // the page column's end.
   const dockRef = useMemo(() => ({
     get current() { return shownBlockElement(blockId)?.querySelector<HTMLElement>("[data-database-toolbar], [data-database-link-pending-tabs]") ?? null; },
   }), [blockId]);
@@ -260,12 +253,14 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
     finally { if (work.current === controller) { work.current = null; setBusy(false); } }
   }
   // A chart just made stays that chart on the source linked in its place and goes on to its settings, asking no
-  // "새 보기" (linkSourceInPlaceOperations; Notion's, seen 2026-12-02 in Chrome: "설정 보기" open on the linked chart),
-  // once this panel is gone: while it shows, the settings' button puts it away instead.
+  // "새 보기" (linkSourceInPlaceOperations), once this panel is gone: while it shows, the settings' button puts it
+  // away instead.
   const settingsAfter = useRef(false);
   useEffect(() => () => { if (settingsAfter.current) requestInlineDatabase(`settings:${blockId}`, "view"); }, [blockId]);
   const linkSource = async (source: DatabaseContainerSource) => {
+    const ofNew = !link && !only && (!relink || linkedInPlaceOfNewDatabase(blockId));
     const linked = await actions.linkSource(blockId, source, only, viewId);
+    if (linked) noteLinkedInPlaceOfNew(blockId, ofNew);
     if (linked && chart && !only && !link && !relink) settingsAfter.current = true;
     return linked;
   };
@@ -283,7 +278,7 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
   }
   if (screen === "csv") {
     return <Suspense fallback={null}><CsvImportDialog session={session} workspaceId={workspaceId} page={{ pageId, title: pageTitle }}
-      merge mergeDataSourceId={dataSourceId} onImported={onClose} onClose={onClose} /></Suspense>;
+      merge mergeDataSourceId={csvInto ?? dataSourceId} onImported={onClose} onClose={onClose} /></Suspense>;
   }
   if (template) {
     return <StarterWindow label={t("sidebar:addWindow.customize", { title: label(template.name) })}
@@ -325,19 +320,20 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
         onKeyDown={startRows.onKeyDown} onChange={(event) => setFilter(event.target.value)} />}
       <div ref={startListRef} className={styles.rows} onPointerMove={startRows.onPointerMove}>
       <StartRowLit.Provider value={startRows}>
-      {searchFirst && named ? <StartSearchFound query={query} name={named} busy={busy} failed={failed} load={load} own={dataSourceId} lit={startRows.lit}
-        onShown={(first, read) => { if (lightFound.current === read) { lightFound.current = null; startRows.light(first ?? "named"); } }}
+      {searchFirst && named ? <StartSearchFound query={query} name={named} busy={busy} failed={failed} load={load} own={relink ? "" : dataSourceId}
+        lit={startRows.lit} onShown={(first, read) => { if (lightFound.current === read) { lightFound.current = null; startRows.light(first ?? "named"); } }}
         onChoose={(source) => { noteLinkedFromStartPanel(blockId, "start"); void apply(() => linkSource(source)); }}
-        onNamed={() => { onBlank?.(named); putAway(); }} onCsv={() => setScreen("csv")} />
+        onNamed={() => { if (ownAgain) blankAgain(named); else { onBlank?.(named); putAway(); } }} onCsv={() => ownAgain ? csvAgain() : setScreen("csv")} />
       : <>
-      {!relink && shown(t("startPanel.blank")) ?
+      {(!relink || ownAgain) && shown(t("startPanel.blank")) ?
         <button ref={firstRef} type="button" className={`${styles.item} ${styles.start} ${styles.blank}`} {...row("blank")}
-          onClick={startBlank}>
+          onClick={ownAgain ? () => blankAgain() : startBlank}>
           <span className={styles.mark} aria-hidden="true"><Plus size="regular" /></span>
           {t("startPanel.blank")}
         </button> :
         null}
-      {!relink && shown(t("startPanel.csv")) ? <button type="button" className={`${styles.item} ${styles.start}`} {...row("csv")} onClick={() => setScreen("csv")}><ImportIcon size="regular" aria-hidden="true" />{t("startPanel.csv")}</button> : null}
+      {(!relink || ownAgain) && shown(t("startPanel.csv")) ? <button type="button" className={`${styles.item} ${styles.start}`} {...row("csv")}
+        onClick={() => ownAgain ? csvAgain() : setScreen("csv")}><ImportIcon size="regular" aria-hidden="true" />{t("startPanel.csv")}</button> : null}
       {chart ? <ExistingSources query={filter} first={LINK_FIRST_SHOWN} most={LINK_MOST_SHOWN} busy={busy} failed={failed} load={load} own={dataSourceId}
         onChoose={(source) => { noteLinkedFromStartPanel(blockId, "start"); void apply(() => linkSource(source)); }} /> : null}
       {!chart && suggested.length ? <div className={`${styles.heading} ${styles.listHeading}`}>{t("startPanel.suggested")}</div> : null}
@@ -366,15 +362,11 @@ export function DatabaseStartPanel({ session, workspaceId, pageId, pageTitle, bl
 }
 
 /**
- * A waiting linked view's panel, as Notion's "새 데이터베이스" from "데이터
- * 소스 보기 연결" (seen 2026-11-02): its search "데이터 소스 추가 또는
- * 연결하기…" focused, "+ 비어 있는 새 데이터 소스", then "기존 데이터
- * 소스", each by where it sits, three before "자세히 표시", which shows five.
- * Searching, the empty source's row goes and one named by the search follows
- * the sources found, under a rule, alone where none is found (Notion's "새
- * '〈search〉' 데이터 소스", seen 2026-11-08; its Korean shows "{name}" for
- * the search, which is drawn here). It keeps the database's own empty source,
- * named by the search.
+ * A waiting linked view's panel: its search "데이터 소스 추가 또는 연결하기…" focused, "+
+ * 비어 있는 새 데이터 소스", then "기존 데이터 소스", each by where it sits, three before "자세히
+ * 표시", which shows five. Searching, the empty source's row goes and one named
+ * by the search follows the sources found, under a rule, alone where none is
+ * found. It keeps the database's own empty source, named by the search.
  */
 function LinkList({ searchRef, busy, failed, load, own, onBlank, onClose, onChoose }: {
   searchRef: React.RefObject<HTMLInputElement | null>; busy: boolean; failed: boolean; own: string;
@@ -385,10 +377,10 @@ function LinkList({ searchRef, busy, failed, load, own, onBlank, onClose, onChoo
   const name = query.trim();
   // Its rows wait unlit until ↓ (the empty source's first) and go through
   // none past their ends; a search lights the new source it names, and
-  // emptied, the first source as it comes in (Notion's, seen 2026-11-14).
+  // emptied, the first source as it comes in.
   const listRef = useRef<HTMLDivElement>(null), rows = useStartPanelRows(listRef, "throughNone");
   const lightFound = useRef<string | null>(null);
-  // The empty source's row is a start row, its "+" in a 32px tile (Notion's, seen 2026-11-09).
+  // The empty source's row is a start row, its "+" in a 32px tile.
   const blank = (label: string, named?: string) => <button type="button" className={`${styles.item} ${styles.start} ${styles.blank}`} disabled={busy} onClick={() => onBlank(named)}
     data-start-link-blank={named === undefined ? "" : "named"} data-key={named === undefined ? "blank" : "named"}
     data-active={rows.lit === (named === undefined ? "blank" : "named") ? "true" : undefined}>

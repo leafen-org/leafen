@@ -244,7 +244,7 @@ const (
 // write route by its own path (user_key_write_routes.go), then reads, which
 // may be broad.
 var userKeyRules = userKeyServerWide(slices.Concat(userKeyClosedRules, userKeyKeylessRules, userKeyPublicRules, userKeyCodeRules,
-	userKeyOwnRules, userKeyAdminRules, userKeyPersonRules, userKeyWriteRules, userKeyReadRules))
+	userKeyOwnRules, userKeyAdminRules, userKeySSORules, userKeyPersonRules, userKeyWriteRules, userKeyReadRules))
 
 // userKeyServerWide makes the server's administration and an organization's
 // settings one rule, whichever list names them: they reach past one
@@ -303,16 +303,13 @@ var userKeyPersonRules = []userKeyRule{
 	userKeyRoute(userKeyAll, "/mcp/{a}/{b}/{c}", userKeyScopeAdmin, userKeyPlacePerson, "").crossing(),
 	userKeyRoute(userKeyAll, "/mcp/oauth/requests/{request}/{action}", userKeyScopeAdmin, userKeyPlacePerson, "").crossing(),
 	userKeyRoute(userKeyAll, "/workspaces/{workspaceId}/personal-access-tokens", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
+	userKeyRoute(userKeyAll, "/workspaces/{workspaceId}/personal-access-tokens/{tokenId}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute(userKeyAll, "/workspaces/{workspaceId}/personal-access-tokens/{tokenId}/revoke", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
 	userKeyRoute(userKeyAll, "/workspaces/{workspaceId}/connections", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	// A connection or an agent's key ended, as the screen confirms it.
 	userKeyRoute(userKeyAll, "/workspaces/{workspaceId}/connections/{grantId}/disconnect", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
 	userKeyRoute(userKeyAll, "/organizations/{organizationId}/notion-admin-tokens", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").persons(),
 	userKeyRoute(userKeyAll, "/organizations/{organizationId}/notion-admin-tokens/{tokenId}/revoke", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").persons().askedWhereItActs(),
-	userKeyRoute(userKeyAll, "/organizations/{organizationId}/scim/tokens", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").persons(),
-	// Revoking one asks, as the screen confirms it.
-	userKeyRoute("DELETE", "/organizations/{organizationId}/scim/tokens/{tokenId}", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").persons().askedWhereItActs(),
-	userKeyRoute(userKeyAll, "/organizations/{organizationId}/scim/tokens/{tokenId}", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").persons(),
 	userKeyRoute(userKeyAll, "/organizations/{organizationId}/mcp-governance/{rest}", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").persons(),
 	userKeyRoute(userKeyAll, "/organizations/{organizationId}/mcp-governance/workspaces/{workspaceId}", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").persons(),
 	userKeyRoute(userKeyAll, "/organizations/{organizationId}/mcp-governance/workspaces/{workspaceId}/clients", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").persons(),

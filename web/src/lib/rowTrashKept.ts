@@ -33,7 +33,8 @@ export type RowTrashPlace = { pageId?: string | null; drawn?: readonly GraphRow[
  * rows, and those `drawn` with them, gone, or back as drawn. A row made
  * here goes once its making is saved or kept, on the page its making went
  * to, behind it, so ⌘Z right after the press that made it doesn't go ahead
- * of the row. Without an outbox it goes at once.
+ * of the row; a copy drawn at its press, once its making is kept, behind it
+ * (whenRowSaved). Without an outbox it goes at once.
  */
 export async function sendRowTrash(session: Session, rowIds: readonly string[], trash: boolean, place: RowTrashPlace = {}): Promise<"sent" | "kept"> {
   const rowTrash: NativeRowTrash = { rowIds: [...rowIds], trash, ...(place.drawn?.length ? { drawn: [...place.drawn] } : {}) };
@@ -62,8 +63,9 @@ function rowChangedMeanwhile(error: unknown) {
  * each as the server holds it now: read first, one already where it goes —
  * by a send whose answer was lost to a reload, a closed tab or the network,
  * or with the row above it — is left; one changed between the read and the
- * send is read and sent again. The first send of each goes under the kept
- * change's own ID. Refused, it throws. As the page goes there is no time to
+ * send is read and sent again; one the server doesn't have is left too, going
+ * to the trash. The first send of each goes under the kept change's own ID.
+ * Refused, it throws. As the page goes there is no time to
  * read: every row goes at once, as the server holds it (asHeld), which
  * leaves one already where it goes as the read would (2026-11-27: three rows
  * sent to the trash and the tab closed at once reached the server only once
@@ -78,7 +80,13 @@ export async function sendKeptRowTrash(session: Session, input: { mutationId: st
   }
   for (const rowId of rowIds) {
     for (let tries = 1; ; tries += 1) {
-      const { row } = await readDatabaseRowPage(session, rowId, { limit: 1, signal });
+      const read = await readDatabaseRowPage(session, rowId, { limit: 1, signal }).catch((error: unknown) => {
+        // One the server doesn't have — a copy whose making it refused, or never made — has nothing to send to the trash.
+        if (trash && errorField(error, "code") === databaseRowPageErrorCodes.notFound) return null;
+        throw error;
+      });
+      if (!read) break;
+      const { row } = read;
       if ((row.trashedAt !== "") === trash) break;
       try {
         await send(session, rowId, { requestId: tries === 1 ? mutationId : newId(), expectedAuthorityRevision: row.authorityRevision }, signal);

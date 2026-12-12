@@ -4,8 +4,8 @@ import type { Page } from "@/types";
 import type { LibraryColumn } from "./libraryModel";
 
 /**
- * The library grouped by a column, as a column menu's "그룹화" groups
- * Notion's library — a database view — (seen 2026-10-02): its groups are a
+ * The library grouped by a column, as a column menu's "그룹화" groups it
+ * as a database view: its groups are a
  * database table's, a name or a person by their text with the empty group
  * first, a time by how far it is from today ("오늘", "어제", "지난 날짜"...).
  * The source has no grouping, as its menu has none.

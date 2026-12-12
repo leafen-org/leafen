@@ -4,11 +4,11 @@ import { appToastStack } from "@/lib/productToast";
 import { isActiveServerOrigin, serverOrigin } from "@/lib/serverOrigin";
 
 // The one way the screens put a picture on the clipboard — an image block's
-// "이미지 복사", the Mac app's right-press "이미지 복사", a chart's "PNG로 복사" —
-// as Notion's web client and app do (their code, read 2026-11-15). The write
-// starts at the press with the picture still to come: WebKit (Safari, the Mac
-// app) copies only what a press starts, so the picture is fetched and made
-// into PNG, the one kind browsers take, while the clipboard waits for it.
+// "이미지 복사", the Mac app's right-press "이미지 복사", a chart's "PNG로 복사".
+// The write starts at the press with the picture still to come: WebKit
+// (Safari, the Mac app) copies only what a press starts, so the picture is
+// fetched and made into PNG, the one kind browsers take, while the clipboard
+// waits for it.
 // Leafen sets no cookies: a picture on the server is read at the address it
 // was given, as any other origin reads it. An address is the active server's
 // (lib/serverOrigin.ts), not the page's: a packaged app's page comes from the
@@ -33,11 +33,9 @@ export async function copyImage(picture: Promise<Blob>): Promise<boolean> {
 
 /**
  * The picture at an address, as PNG. A refused read is tried once more past
- * the cache, as Notion's app does: WebKit can answer from the copy an image
- * on the page loaded without asking the server's leave. A site that gives no
- * leave to read its pictures (CORS) is read through this server
- * (outside_image_route.go), as Notion's web client reads one through its own
- * (seen 2026-11-15: app.notion.com/image/<address>, then copied).
+ * the cache: WebKit can answer from the copy an image on the page loaded
+ * without asking the server's leave. A site that gives no leave to read its
+ * pictures (CORS) is read through this server (outside_image_route.go).
  */
 export async function imagePng(address: string | Promise<string>): Promise<Blob> {
   const given = await address;
@@ -84,23 +82,21 @@ function drawnAsPng(blob: Blob): Promise<Blob> {
 }
 
 /**
- * What a picture's copy says, Notion's snackbars word for word and in the
- * same plain toast either way: "클립보드에 이미지 복사 완료" (seen 2026-11-11) or
- * "이미지를 클립보드에 복사하지 못했습니다." (seen 2026-11-15 on an image block
- * whose picture is gone; its language file's action.copyImageError).
+ * What a picture's copy says, in the same plain toast either way: "클립보드에
+ * 이미지 복사 완료" or "이미지를 클립보드에 복사하지 못했습니다." (an image
+ * block whose picture is gone).
  */
 export function imageCopyNotice(copied: boolean): string {
   return i18next.t(copied ? "blockHandle:media.copiedImage" : "blockHandle:media.couldNotCopyImage");
 }
 
-// "복사 중..." stays up at least this long, as Notion's web client keeps it.
+// "복사 중..." stays up at least this long, so it is seen.
 const COPYING_SHOWN_MS = 500;
 
 /**
- * Copies a picture and says how it went, Notion's toasts for it (seen
- * 2026-11-15 at 1440): an image block's "이미지 복사" says "복사 중..." from
- * the press for at least 500ms, then "클립보드에 이미지 복사 완료" (twice, a
- * picture with the CORS leave and one without); a chart's "PNG로 복사" says
+ * Copies a picture and says how it went: an image block's "이미지 복사" says
+ * "복사 중..." from the press for at least 500ms, so a fast copy doesn't
+ * flicker, then "클립보드에 이미지 복사 완료"; a chart's "PNG로 복사" says
  * only "클립보드에 이미지 복사 완료". `progress` says "복사 중..." first;
  * `still` is false once what was pressed is gone, and then nothing is said.
  * The clipboard's write starts here: call it from the press itself.

@@ -19,8 +19,8 @@ function markDropLayers(handle: Element): Element[] {
  * A block's handle drags its selected blocks; the drop layer
  * (EditorDropLayer) and the sidebar's rows decide where they land. A mouse's
  * or a pen's drag follows the pointer's own events (pointerDrag), carrying a
- * see-through copy of the blocks (carriedBlocks), as Notion's: the browser's
- * own drop was lost at times in WebKit, the desktop app's window. A finger's
+ * see-through copy of the blocks (carriedBlocks): the browser's own drop
+ * was lost at times in WebKit, the desktop app's window. A finger's
  * is the browser's drag, its picture the same copy (showBlockDragPreview).
  */
 export function useBlockHandleDrag(handleRef: RefObject<HTMLElement | null>, payload: EditorBlockDragPayload, readOnly: boolean) {
@@ -43,7 +43,7 @@ export function useBlockHandleDrag(handleRef: RefObject<HTMLElement | null>, pay
       onDragStart: () => {
         blockOf()?.setAttribute("data-dragging", "true");
         marked = markDropLayers(handle);
-        // No caret blinks while a block is dragged, as Notion's.
+        // No caret blinks while a block is dragged.
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
       },
       onDrop: () => {

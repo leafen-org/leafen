@@ -1,6 +1,5 @@
 {
   "trash": "Skräp",
-  "empty": "Sidor som du raderar hamnar här. Papperskorgen är tom.",
   "searchTrash": "Sök efter sidor i papperskorgen",
   "deletedPages": "Raderade sidor",
   "noSearchMatches": "Inga matchningar",
@@ -66,5 +65,6 @@
     "meMark": "(du)",
     "removeChoice": "Ta bort {{name}}"
   },
-  "deleteForeverNotAllowed": "För att radera den här sidan permanent krävs en behörighet som du inte har."
+  "deleteForeverNotAllowed": "För att radera den här sidan permanent krävs en behörighet som du inte har.",
+  "restoreNotAllowed": "Det krävs redigeringsåtkomst för att återställa den här sidan. Be någon som kan redigera den att återställa den."
 }

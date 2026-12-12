@@ -14,7 +14,7 @@ const SOMEONE: ReadonlySet<PublicMutationPrincipalType> = new Set(["user", "emai
  * Shows a page whose shares this person just changed from its share window
  * as edited now, by them, wherever its edit time shows (lib/pageEditedHere.ts)
  * — its top bar's "지금 편집", its ⋯ menu's foot, a section in last-edit
- * order — as Notion's does the moment the change is made; `before` is the
+ * order; `before` is the
  * window's sharing as it stood, which names the share a role change or a
  * removal touched.
  */

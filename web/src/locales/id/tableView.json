@@ -10,6 +10,8 @@
   "editProperty": "Edit properti",
   "verified": "Terverifikasi",
   "verifiedUntil": "Hingga {{date}}",
+  "verifiedForTip": "Diverifikasi oleh <name>{{name}}</name> dari {{start}} hingga {{end}} ({{time}})",
+  "verifiedOnTip": "Diverifikasi oleh <name>{{name}}</name> pada {{date}}",
   "verificationFilterVerified": "Terverifikasi",
   "verificationFilterExpired": "Kedaluwarsa",
   "verificationFilterEmpty": "Kosong",

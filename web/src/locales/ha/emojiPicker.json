@@ -93,7 +93,8 @@
       "or": "ko",
       "placeholder": "Manna hanyar haɗin hoto…",
       "next": "Na gaba",
-      "noImage": "Ba a sami hoto a wannan hanyar haɗin ba."
+      "noImage": "Ba a sami hoto a wannan hanyar haɗin ba.",
+      "pasteAnother": "Gwada wata hanyar haɗi da {{mod}}+V."
     },
     "pasteHint": "ko {{mod}}+V don liƙa hoto ko hanyar haɗi",
     "pasteLinkHint": "Liƙa hanyar haɗin hoto da {{mod}}+V",

@@ -1,6 +1,5 @@
 /* A favorites' or private pages' top row's handle in the gutter, left of its
-   box, as Notion's library (seen 2026-11-16 at 1440: 18×24 at 62 before the
-   row's start, 6 down, under the pointer only), and where a dragged row
+   box, and where a dragged row
    lands: a blue line at that side of the row. */
 .handle {
   position: absolute;

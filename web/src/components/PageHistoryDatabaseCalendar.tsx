@@ -18,18 +18,12 @@ const CARD_LINE = 28, CARD_GAP = 6, META_LINE = 24;
 /**
  * A calendar's month as its live calendar opens on it (calendarCells: the
  * month today's week ends in, from the week holding its 1st), read only and
- * with no month row, arrows or weekdays over it, as Notion's preview (seen
- * 2026-11-30 at 1440, dpr 1, two tabs: on 11/30 the five weeks from 11/29,
- * 126px days 124 tall in their 1px lines, 11/29 faint, today's red circle,
- * "12월 1일 " on the 1st, weekends on the soft ground, no line over the
- * first week, its days 8px into the row and 884 wide as a list's); each
+ * with no month row, arrows or weekdays over it; each
  * card in its week's lines as the live calendar lays them out
  * (layoutCalendarWeek), one the version added on its author's tint 6px past
  * its sides and 3px over and under it, rounded 4px; one over two weeks
- * both its pieces so, counted once, as its first (seen 2026-11-30: "1 / 1",
- * the first piece outlined). A row dated outside these weeks isn't drawn,
- * nor counted among the changes (Notion's: "1 / 8개" where its table
- * counted 9).
+ * both its pieces so, counted once, as its first. A row dated outside these weeks isn't drawn,
+ * nor counted among the changes.
  */
 export function PageHistoryDatabaseCalendar({ database, view, rows, colorOf, workspaceId }: KindProps): ReactNode {
   const { t } = useTranslation("common");

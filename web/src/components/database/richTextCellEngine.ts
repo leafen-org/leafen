@@ -70,9 +70,9 @@ function lineSpaces(doc: ProseMirrorNode) {
 /** Words a new comment is being written on, its draft kept for, or just sent on (CellComments). */
 export type CellCommentPending = { start: number; end: number; kept: boolean; sent?: boolean };
 
-// Those words marked as Notion's (seen 2026-11-12): a thread's yellow while
-// the comment is written, fainter while its draft is put away, and once sent
-// until the value brings the thread's own mark; the colors are CellCommentMarks'.
+// Those words marked: a thread's yellow while the comment is written, fainter
+// while its draft is put away, and once sent until the value brings the thread's
+// own mark; the colors are CellCommentMarks'.
 function pendingCommentWords(doc: ProseMirrorNode, pending: CellCommentPending | null | undefined) {
   if (!pending || pending.end <= pending.start) return null;
   const field = doc.firstChild!.content;
@@ -102,14 +102,14 @@ export const fieldAtomView: NodeViewRenderer = ({ node }) => {
   const draw = () => {
     dom.innerHTML = spansToHtml([withCurrentMentionName(span)], CELL_RICHTEXT_BOUNDS);
     showCustomEmojiPictures(dom);
-    // An automation message's mention leads with its kind's icon, as Notion's chips (seen 2026-10-23).
+    // An automation message's mention leads with its kind's icon.
     const icon = span.mention === "automation" ? dom.querySelector("[data-automation-icon]") : null;
     if (icon) icon.innerHTML = renderToStaticMarkup(createElement(AutomationMentionIcon, { token: span.automation ?? "", type: span.automationType ?? "", size: "tiny" }));
   };
   draw();
   // A person, page or database mention reads with its name now, redrawn as
   // names change: a page's head follows a rename of the page its title
-  // mentions, as Notion's does within seconds (seen 2026-11-16 at 1440).
+  // mentions.
   const named = span.mention === "person" || span.mention === "page" || span.mention === "database";
   // A page's, as it is renamed or typed anywhere (lib/pageNames.ts).
   const stops = named ? [subscribePeopleDirectory(draw), ...(span.mention === "page" && span.pageId ? [followPageName(span.pageId, draw)] : [])] : [];
@@ -117,13 +117,10 @@ export const fieldAtomView: NodeViewRenderer = ({ node }) => {
 };
 
 /**
- * ⌘↑ and ⌘↓ take a database cell's caret to its start and end, with Shift
- * keeping still, and ↑ and ↓ on its first and last line do so too, Shift
- * choosing to there, as Notion's cell does (seen 2026-11-12; measured once
- * 2026-11-15 in Chrome 1440 with no script before the key: in a title cell
- * pressed into, ↑ then a letter put it at the start, ⌘↓ at the end). The browser's
- * own left the cell, its editing closing: ⌘↑ and ⌘↓ for the start or end of
- * the page around an inline database (2026-11-11), ↑ for its name.
+ * ⌘↑ and ⌘↓ take a database cell's caret to its start and end, with Shift keeping
+ * still, and ↑ and ↓ on its first and last line do so too, Shift choosing to
+ * there. The browser's own left the cell, its editing closing: ⌘↑ and ⌘↓ for the
+ * start or end of the page around an inline database, ↑ for its name.
  */
 function cellArrow(view: EditorView, event: KeyboardEvent) {
   if (event.ctrlKey || event.altKey || event.key !== "ArrowUp" && event.key !== "ArrowDown") return false;
@@ -142,8 +139,7 @@ let fieldSchema: Schema | null = null;
 // them (replace below, with the bounds the field keeps); null to put them in
 // once it is made. A field made in the page with its words already in reads
 // no selection: putting them in afterwards read the browser's, which laid
-// the page out in the middle of drawing it (2026-11-13: a page of three
-// databases opening, each database's name 20 to 90 ms).
+// the page out in the middle of drawing it.
 function openingDocument(spans: readonly TextSpan[]) {
   if (!fieldSchema || !spans.length) return null;
   const words = nativeRichTextToFragment(coalesce([...spans], CELL_RICHTEXT_BOUNDS), fieldSchema);
@@ -160,8 +156,7 @@ function openingDocument(spans: readonly TextSpan[]) {
  * The attributes a field's editor gives the element it is made in: those its
  * owner gives (`given`) and its own. A field ⇧Enter puts lines in shows them
  * while it is edited only (data-cell-breaks, DatabaseCellBasics.module.css):
- * read in a column not set to wrap, it stays on one line, as Notion's (seen
- * 2026-11-07).
+ * read in a column not set to wrap, it stays on one line.
  */
 export function fieldElementAttributes(mount: HTMLElement, given: Record<string, string>, multiline: boolean, shiftBreaks: boolean): Record<string, string> {
   return { ...given, style: multiline || mount.tagName === "H1" ? "white-space:pre-wrap;" : "", ...(shiftBreaks ? { "data-cell-breaks": "true" } : {}) };
@@ -356,8 +351,7 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
       if (owned !== undefined) return owned;
       if (options.cellArrows?.() && cellArrow(view, event)) return true;
       // ⌘K over chosen words links them; with none chosen it is the app's
-      // search, as Notion's row titles, table cells and page titles (seen
-      // 2026-11-13: a row page's title, a table's title cell being edited).
+      // search, table cells and page titles.
       if (primaryModifier(event) && !event.shiftKey && !event.altKey && chordLetter(event) === "k" && !view.state.selection.empty) {
         options.linkRequested(); return true;
       }
@@ -365,7 +359,7 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
       if (mark) {
         const at = selection();
         if (at.start < at.end) replace(toggleCellMark(read(), at.start, at.end, mark), at.start, at.end);
-        // With nothing selected it marks what is typed next, as Notion's.
+        // With nothing selected it marks what is typed next.
         else editor.commands.toggleMark(mark === "strikethrough" ? "strike" : mark);
         return true;
       }
@@ -404,12 +398,12 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
         if (at.start < at.end && link) {
           replace(linkCellRange(read(), at.start, at.end, link), at.start, at.end);
         } else if (value.length - (at.end - at.start) + length <= CELL_RICHTEXT_BOUNDS.maxTextCharacters) {
-          // Words copied with their mentions and formatting keep them, as Notion's (seen 2026-11-05),
-          // but for words the owner cut (a title's paste), which go in as it cut them.
+          // Words copied with their mentions and formatting keep them, but for words the owner cut (a
+          // title's paste), which go in as it cut them.
           const words = !marked && reads && !text.includes("\n") ? pastedWords(slice) : null;
           const rich = words && words.textBetween(0, words.size, "", "").length <= text.length ? words : null;
           const tr = view.state.tr.replaceSelection(new Slice(rich ?? nativeRichTextToFragment(marked ?? [{ text }], editor.schema), 0, 0)).setMeta("uiEvent", "paste");
-          // A plain line ends as typing it would, as Notion's (typedRuleAfter).
+          // A plain line ends as typing it would (typedRuleAfter).
           const plain = !marked && options.typedRules() && !text.includes("\n") && !html;
           dispatchAction(plain ? typedRuleAfter(tr) : tr);
         } else options.pasteRefused();
@@ -429,11 +423,9 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
       if (!anchor || !href) return false;
       if (anchor.dataset.mention === "page") { event.preventDefault(); pushRoute(href); return true; }
       // An outside page's mention, or any link pressed with ⌘ or Ctrl, opens in a new tab. A database value's link
-      // opens at a plain press too while the value is edited, the field staying open, as Notion's (seen 2026-11-18
-      // in Chrome at 1440: a table's text cell being edited, and a row page's text value with its field open — one
-      // click on the linked word, one new tab). This is a single click's: the second click of a double-click
-      // chooses the word and comes here no more; the click that follows it in a page's text opens nothing again
-      // (openPressedLink's press).
+      // opens at a plain press too while the value is edited, the field staying open. This is a single click's:
+      // the second click of a double-click chooses the word and comes here no more; the click that follows it in a
+      // page's text opens nothing again (openPressedLink's press).
       const newTab = anchor.dataset.mention === "external" || event.metaKey || event.ctrlKey;
       if (!opensLink(event) || !newTab && !options.opensLinks?.()) return false;
       event.preventDefault(); openPressedLink(href, newTab, event); return true;
@@ -449,8 +441,8 @@ export function createRichTextCellEngine(mount: HTMLElement, initial: TextSpan[]
     const changed = options.commitOn() === "blur" && publish();
     // Another tab or window in front blurs it while the page's focus stays in
     // it (editorHoldsPageFocus): what was typed is saved and it is still being
-    // written, as Notion's database names go on across a tab switch (seen
-    // 2026-11-21 by hand); it ends when the focus goes elsewhere in the page.
+  // written, as a database's name goes on across a tab switch; it ends
+    // when the focus goes elsewhere in the page.
     if (editorHoldsPageFocus(editor)) return;
     if (pending && !changed && !dirty) {
       const at = selection(); saved = cellValueFromSpans(pending); replace(pending, at.start, at.end, true);

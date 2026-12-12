@@ -4,6 +4,8 @@
   "addRelationFirst": "Thêm thuộc tính quan hệ trước",
   "choose": "Chọn",
   "calculate": "Tính toán",
+  "rollupTargetTypeChangedBand": "Thuộc tính đích của rollup đã đổi loại. Hãy chọn lại thuộc tính đó để khắc phục.",
+  "rollupTargetTypeChangedTip": "Thuộc tính đích của rollup đã đổi loại. Hãy chỉnh sửa thuộc tính để khắc phục.",
   "cancelRelationCreation": "Hủy tạo quan hệ",
   "defaultOptionName": "Tùy chọn",
   "formula": "Công thức",

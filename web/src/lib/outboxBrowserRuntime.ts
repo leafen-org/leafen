@@ -296,10 +296,9 @@ function createReadyRuntime(
       return start(() => storage.countEntries());
     },
 
+    // Counted, not read: a big change's first part is a file the page reads back on its own thread.
     hasAnyEntries() {
-      return start(async () => (
-        await storage.listEntries({ afterSeq: null, limit: 1 })
-      ).entries.length > 0);
+      return start(async () => (await storage.countEntries()) > 0);
     },
 
     listReplayStep(input) {

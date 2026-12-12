@@ -3,8 +3,8 @@ import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { clearSessionIfCurrent, loadSession, sameSessionSignIn } from "@/lib/authSessionStore";
 import { turnDesktopPushOff } from "@/lib/desktopPush";
-import { forgetDevicePageCopies, readUnsyncedDeviceChangeCount } from "@/lib/deviceSignOutData";
-import { localFirstProductCache as recordCache } from "@/lib/localFirstProductCache";
+import { countOutboxOf, forgetAccountOnDevice } from "@/lib/accountDeviceCopies";
+import { readUnsyncedDeviceChangeCount } from "@/lib/deviceSignOutData";
 import type { NativePageMutationBrowser } from "@/lib/nativePageMutationBrowser";
 import {
   createProductSignOut,
@@ -17,19 +17,36 @@ import {
 import { useProductToast } from "@/lib/productToast";
 import { isPackagedClient } from "@/lib/packagedClient";
 import { leaveServerForLocal } from "@/lib/profileSwitch";
+import { applyProfileList, LOCAL_PROFILE_ID } from "@/lib/profileRegistry";
+import { serverIdentity } from "@/lib/serverOrigin";
 import { leaveOpenPages } from "@/lib/pageLeft";
-import { markSignOutHere, SIGN_OUT_HERE_EVENT, takeRemoteSignOutRequest, takeSignOutHere } from "@/lib/remoteSignOut";
-import { forgetServerAccount, serverAccountPath } from "@/lib/serverAccounts";
+import { endListKeysGivenHere, keptRemoteSignOutBack, markSignOutHere, SIGN_OUT_HERE_EVENT, takeRemoteSignOutRequest, takeSignOutHere } from "@/lib/remoteSignOut";
+import { forgetServerAccount, openOtherAccount, serverAccountPath } from "@/lib/serverAccounts";
+import { signOutAsks } from "@/lib/signOutWayBack";
 import { forgetReauthReturnPathForSignOut } from "@/lib/reauthReturnPath";
 import { markSignedOutByHand } from "@/lib/signOutMarks";
 import { markOwnServerSignedOut } from "@/lib/ownServerSignOut";
-import { replaceRoute } from "@/lib/router";
+import { PAGES_PATH, replaceRoute } from "@/lib/router";
 import { forgetCarriedLanguage } from "@/lib/firstRunLanguage";
 import { logProductError } from "@/lib/safeErrorLog";
 import type { Session } from "@/types";
 
-// Sign-out from the workspace menu: it asks before dropping unsynced changes,
-// revokes this server session, and reports a session the server kept open.
+// How long a sign-out that goes on to another page waits for the server to
+// revoke the session first: leaving at once cut its request off, and the
+// session stayed open on the server.
+const LEAVE_AFTER_SERVER_MS = 5_000;
+
+/** Goes on once the server's part of the sign-out settled, or after a while. */
+function leaveOnceSettled(server: Promise<unknown> | undefined, go: () => void): void {
+  void Promise.race([server?.catch(() => undefined), new Promise((resolve) => { window.setTimeout(resolve, LEAVE_AFTER_SERVER_MS); })]).then(go);
+}
+
+// Sign-out from the workspace menu, and every other way an account's sign-in
+// ends here (another account's "로그아웃" or Settings' "제거", here or from
+// another server's page, "모든 계정에서 로그아웃"): it asks before dropping
+// unsynced changes or ending an account with no way back in without this
+// window, revokes this server session, and reports a session the server kept
+// open.
 export function useProductSignOut<TResult>({
   flushPending,
   mutationOutbox,
@@ -46,10 +63,16 @@ export function useProductSignOut<TResult>({
   const { t } = useTranslation("sidebar");
   const { notify, dismissMessage } = useProductToast();
   const [pending, setPending] = useState<PendingSignOut | null>(null);
-  // What follows a sign-out that ends, such as going back to this device.
-  const afterSignOut = useRef<(() => void) | null>(null);
+  // What follows a sign-out that ends, such as going back to this device,
+  // given the server's part of it.
+  const afterSignOut = useRef<((server?: Promise<unknown>) => void) | null>(null);
+  // The page whose request this sign-out answers, whose list key ends with it.
+  const listKeyHolder = useRef("");
   // Every account here is signing out, one after another.
   const signingOutAll = useRef(false);
+  // Where a sign-out asked from elsewhere goes when the person keeps the
+  // account: the account it came from, or the asking server's page.
+  const keptGoesBack = useRef<(() => void) | null>(null);
   const local = useRef({ onSession, resetBootstrap });
   local.current = { onSession, resetBootstrap };
   const currentSession = useRef(session);
@@ -60,12 +83,16 @@ export function useProductSignOut<TResult>({
     readPendingCount: async () => (
       await mutationOutbox.readPendingCount() + await readUnsyncedDeviceChangeCount(session)
     ),
+    // However the sign-in ends, an account with no way back in says so first (lib/signOutWayBack.ts).
+    readWayBack: () => signOutAsks(session, session.user.email),
     discardPending: () => mutationOutbox.discardAll(),
-    // Push delivery is forgotten with the token that registered it, and the
-    // pages open are left while it still answers (pageLeft.ts).
-    beforeRevoke: () => Promise.all([turnDesktopPushOff(session), leaveOpenPages(session)]),
+    // Push delivery is forgotten with the token that registered it, the
+    // pages open are left while it still answers (pageLeft.ts), and the list
+    // keys it gave other servers' pages in this browser end with it.
+    beforeRevoke: () => Promise.all([turnDesktopPushOff(session), leaveOpenPages(session),
+      endListKeysGivenHere(session, listKeyHolder.current)]),
     revokeServerSession: () => revokeCurrentServerSession(api, session),
-    async endLocalSession() {
+    async endLocalSession(server) {
       // Asked for, it keeps no place: the next sign-in opens the start page,
       // and the person's other tabs that held this sign-in learn it was asked for.
       forgetReauthReturnPathForSignOut();
@@ -77,30 +104,34 @@ export function useProductSignOut<TResult>({
       const nextAccount = replacement && replacement.user.id !== session.user.id ? replacement : null;
       if (!replacement || nextAccount) {
         forgetServerAccount(session.user.id);
-        void recordCache.clear(session.user.id).catch(() => undefined);
-        // A shared device keeps no copy of the signed-out account's pages.
-        void forgetDevicePageCopies(session.user.id).catch((error) => {
-          logProductError("warn", "outbox.persistence", error, { causeStage: "outbox.signOutForget" });
-        });
+        forgetAccountOnDevice(session.user.id);
+      }
+      // The app's last account here signed out: the server stays in its
+      // menu and its settings' server accounts as one to sign in to again,
+      // named by the server alone, with no account, workspaces or apps of
+      // its own — not as the account that just left.
+      if (!replacement && isPackagedClient() && serverIdentity() !== LOCAL_PROFILE_ID) {
+        applyProfileList(serverIdentity(), { account: { name: "", email: "", avatar: "" }, workspaces: [], apps: [] });
       }
       const after = afterSignOut.current;
       afterSignOut.current = null;
       if (!sameSessionSignIn(currentSession.current, session)) return;
-      // Another account signed in here goes on where it was, or signs out in its turn.
+      // Another account signed in here goes on where it was, or signs out in
+      // its turn at the pages' entrance, where the pages ask it (lib/pagesEntrance.ts).
       if (nextAccount) {
         if (signingOutAll.current) markSignOutHere("all");
-        replaceRoute(signingOutAll.current ? "/" : serverAccountPath(nextAccount.user.id));
+        replaceRoute(signingOutAll.current ? PAGES_PATH : serverAccountPath(nextAccount.user.id));
       }
       // The next person at the device meets its language, which the sign-in
       // page returns to as it opens (authGateStart.ts), not what someone
       // signed out was adding an account in.
       if (!replacement) forgetCarriedLanguage();
       local.current.onSession(replacement);
-      if (nextAccount && !signingOutAll.current) after?.();
+      if (nextAccount && !signingOutAll.current) after?.(server);
       if (replacement) return;
       local.current.resetBootstrap();
       replaceRoute("/");
-      after?.();
+      after?.(server);
     },
     onPending: setPending,
     onDiscardFailed(error) {
@@ -121,6 +152,11 @@ export function useProductSignOut<TResult>({
     },
   }), [dismissMessage, mutationOutbox, notify, session, t]);
 
+  // A sign-in the server ends reads what this outbox keeps before the app
+  // closes, and leaves the device as a sign-out does but what may still have
+  // to be sent (App.tsx, accountDeviceCopies.ts endedSignInLeaves).
+  useEffect(() => countOutboxOf(session.user.id, () => mutationOutbox.readPendingCount()), [mutationOutbox, session.user.id]);
+
   // Signing out asked from elsewhere (remoteSignOut.ts): another server's
   // page asking this one, which then goes back there, or this page's own
   // "모든 계정에서 로그아웃" once its other accounts are done. Each asks once.
@@ -131,15 +167,19 @@ export function useProductSignOut<TResult>({
         window.location.assign(request.back);
         return;
       }
-      afterSignOut.current = () => window.location.assign(request.back);
+      listKeyHolder.current = request.from;
+      afterSignOut.current = (server) => leaveOnceSettled(server, () => window.location.assign(request.back));
+      keptGoesBack.current = () => window.location.assign(keptRemoteSignOutBack(request));
       void flow.request();
     });
     const here = () => {
       const asked = takeSignOutHere();
       if (!asked) return;
-      signingOutAll.current = asked === "all";
+      signingOutAll.current = asked.which === "all";
       // The app goes back to this device once none is left here.
-      if (asked === "all" && isPackagedClient()) afterSignOut.current = leaveServerForLocal;
+      if (asked.which === "all" && isPackagedClient()) afterSignOut.current = (server) => leaveOnceSettled(server, leaveServerForLocal);
+      const from = asked.which === "one" ? asked.from : "";
+      keptGoesBack.current = from ? () => void openOtherAccount(from, "", "", false, true) : null;
       void flow.request();
     };
     here();
@@ -150,21 +190,28 @@ export function useProductSignOut<TResult>({
   const pendingSignOut: PendingSignOutPrompt | null = pending && {
     ...pending,
     onCancel() {
-      // Keeping the changes means waiting for them: nudge the sync now.
+      // Keeping the changes means waiting for them: nudge the sync now. Asked
+      // from elsewhere, the kept account then goes back where it was asked.
+      const back = keptGoesBack.current;
+      keptGoesBack.current = null;
       afterSignOut.current = null;
+      listKeyHolder.current = "";
       setPending(null);
-      void flushPending().catch(() => undefined);
+      const flushed = flushPending().catch(() => undefined);
+      if (back) leaveOnceSettled(flushed, back);
     },
     onDiscard() {
+      keptGoesBack.current = null;
       setPending(null);
       void flow.discardAndSignOut();
     },
   };
   return {
     pendingSignOut,
-    requestSignOut(after?: () => void, ask?: boolean) {
+    requestSignOut(after?: () => void) {
       afterSignOut.current = after ?? null;
-      void flow.request({ ask });
+      keptGoesBack.current = null;
+      void flow.request();
     },
   };
 }

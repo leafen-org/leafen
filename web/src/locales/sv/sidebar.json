@@ -47,6 +47,9 @@
   "logOut": "Logga ut",
   "logOutNoEmailTitle": "Vill du logga ut på den här enheten?",
   "logOutNoEmailBody": "Den här webbläsaren är det enda sättet att komma in på det här kontot: för att komma in igen krävs en annan inloggad enhet eller en kod från en administratör. Du kan först ange ett lösenord eller en inloggningsnyckel i Inställningar → Konto.",
+  "logOutNoEmailBodyApp": "Den här appen är det enda sättet in i det här kontot: för att komma in igen krävs en annan inloggad enhet eller en kod från en administratör. Du kan först ange ett lösenord eller en inloggningsnyckel i Inställningar → Konto.",
+  "logOutWayBackUnreadBody": "Det går inte att nå servern för att kontrollera om det här kontot har ett annat sätt in förutom den här webbläsaren. Om det inte har något krävs en annan inloggad enhet eller en kod från en administratör för att komma in igen.",
+  "logOutWayBackUnreadBodyApp": "Det går inte att nå servern för att kontrollera om det här kontot har ett annat sätt in förutom den här appen. Om det inte har något krävs en annan inloggad enhet eller en kod från en administratör för att komma in igen.",
   "remoteSignOutUnresolved": "Du är utloggad på den här enheten, men serversessionen är fortfarande öppen. Försök igen eller kontakta din administratör.",
   "retryRemoteSignOut": "Försök igen",
   "pendingSignOutTitle": "Släng osynkade ändringar?",
@@ -75,6 +78,7 @@
   "quickFind": "Snabbsökning",
   "shared": "Delade",
   "sharedPages": "Delade",
+  "startCollaboration": "Börja samarbeta",
   "templates": "Mallar",
   "trash": "Papperskorgen",
   "workspaceActions": "Åtgärder för arbetsytan",
@@ -146,7 +150,7 @@
   "searchViews": "Sök efter vyer ...",
   "openDatabase": "Öppna databas",
   "profiles": {
-    "addAccount": "Lägg till konto",
+    "addAccount": "Lägg till ett annat konto",
     "thisDevice": "Den här enheten",
     "openOwnSpace": "Öppna mitt eget utrymme på den här datorn",
     "accountOptions": "Kontoalternativ",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Lägg till ett meddelande",
   "membershipAskReason": "Orsak (valfritt)",
   "membershipAskBand": "Du är här som gäst. Medlemmar kan använda hela arbetsytan.",
+  "membershipAskBandNamed": "Du är en gäst i {{workspace}}. Medlemmar kan använda hela arbetsytan.",
+  "membershipAskBandSend": "Begär medlemskap",
   "membershipAskSheetTitle": "Begär medlemskap i {{workspace}}",
   "closeNewMenu": "Stäng menyn Skapa ny",
   "newMenuPage": "Sida",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Vill du använda manuell sortering i stället?",
   "manualOrderConfirmDetail": "Den manuella sortering du tidigare har ställt in i {{section}} tas bort.",
   "manualOrderConfirmAction": "Växla till manuell",
-  "githubSupport": "Stötta Leafen på GitHub"
+  "githubSupport": "Stötta Leafen på GitHub",
+  "workspaceUnread": "Arbetsytor ej lästa"
 }

@@ -7,9 +7,7 @@ export type SidebarPickerSearch = "dataSource" | "shortcutPage" | "shortcutNewPa
 const opened = new Set<SidebarPickerSearch>();
 
 /**
- * Where a sidebar picker's focus goes as it opens, as Notion's (seen
- * 2026-11-18 at 1440 in Chrome, a letter typed after each opening with no
- * script before it): opened from the keys, into its search with its blue
+ * Where a sidebar picker's focus goes as it opens: opened from the keys, into its search with its blue
  * ring; pressed open, onto the picker itself — no ring, a letter typed going
  * nowhere — the first time it opens since the app loaded, and into its search
  * every time after, however it opened before (pressed, by the keys, or by the
@@ -41,8 +39,8 @@ export function useSidebarPickerOpened(picker: SidebarPickerSearch | undefined) 
 
 /**
  * Escape on a picker holding the focus itself (pressed open) closes it alone,
- * as Escape in its search does, the menu it opened from staying open
- * (Notion's, seen 2026-11-18). Gone on through the portal to that menu, the
+ * as Escape in its search does, the menu it opened from staying open.
+ * Gone on through the portal to that menu, the
  * key was taken there and closed neither.
  */
 export function closeOnOwnEscape(onClose: () => void) {
@@ -57,7 +55,7 @@ export function closeOnOwnEscape(onClose: () => void) {
 /**
  * The layer options of a picker beside a sidebar menu's row ("단축키 추가 ›
  * 새 페이지 ›" and "페이지 ›", "섹션 추가 › 데이터베이스 보기", a view
- * section's "출처"), as Notion's (seen 2026-11-18 at 1440 in Chrome): its row
+ * section's "출처"): its row
  * is its own, so a press there keeps the picker the pointer opened coming in
  * (taken for a press outside it, it closed the picker and the press was lost);
  * a press outside both closes the menu with it, by the shade that menu lists

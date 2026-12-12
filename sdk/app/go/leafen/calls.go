@@ -24,13 +24,15 @@ type ActionCall struct {
 	} `json:"via,omitempty"`
 }
 
-// HookCall is a call of one of the app's incoming webhooks.
+// HookCall is a call of one of the app's incoming webhooks; a call to an
+// organization's own address runs for that organization, which Tenancy names.
 type HookCall struct {
 	Hook        string `json:"hook"`
 	Delivery    string `json:"delivery"`
 	ContentType string `json:"contentType"`
 	Body        []byte `json:"body"`
 	ReceivedAt  int64  `json:"receivedAt"`
+	Tenancy     string `json:"tenancy"`
 }
 
 // ScheduleCall is one turn of a schedule, for an organization and, when the
@@ -60,11 +62,17 @@ type EventCall struct {
 }
 
 // RoomCall is a message a realtime room sent the server; the function's
-// output, if any, goes to the whole room.
+// output, if any, goes to the whole room. From is who sent it as Leafen knows
+// them — a person, with their name, or a guest — never what the message says.
 type RoomCall struct {
 	Room    string `json:"room"`
 	Tenancy string `json:"tenancy"`
 	Message string `json:"message"`
+	From    struct {
+		Person string `json:"person,omitempty"`
+		Guest  string `json:"guest,omitempty"`
+		Name   string `json:"name,omitempty"`
+	} `json:"from"`
 }
 
 // Action reads an action's call and decodes its input into target.

@@ -31,7 +31,8 @@ To turn another database into one:
    chosen as the status is converted ("Converting turns this property into a
    Status property.").
 3. Press **Save changes**. "Turned into task database" confirms it, with
-   **Go to My Tasks**: its tasks now show in My tasks.
+   **Go to My Tasks**: its tasks now show in My tasks. **Learn about task
+   databases**, under the button, opens this section in a new tab.
 
 While it is a task database, those three properties keep their types
 ("Tasks need this property"). **Settings** › **Undo Task database** asks
@@ -79,11 +80,19 @@ Sprint board shows "Next sprint starts in 〈n〉 days (〈date〉)" and:
 
 A view of the tasks can also show the current sprint with
 **Manage sprint from this view** ("Show the current sprint in this view if
-the Current sprint view was deleted.").
+the Current sprint view was deleted."). It asks first; **Update view** gives
+the view the current sprint's filter and mark and keeps its layout and
+grouping. The view then shows the current sprint beside the Sprint board's,
+each with its tasks done and **Complete sprint**, its tab named after the
+sprint.
+
+The settings end with **Turn off sprints** and, under a line, **Learn about
+sprints**, which opens this section in a new tab.
 
 ## Complete a sprint
 
-1. Press **Complete sprint** on the Sprint board.
+1. Press **Complete sprint** on the Sprint board, or in a view the sprints
+   are managed from.
 2. The "〈sprint〉 summary" shows its dates and "〈done〉 / 〈total〉 total
    tasks", the **Next sprint** and its **Start and end dates** (which you can
    change, or choose **No dates**), and, when tasks are unfinished, where

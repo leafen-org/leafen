@@ -93,7 +93,8 @@
       "or": "ali",
       "placeholder": "Prilepite povezavo do slike…",
       "next": "Naprej",
-      "noImage": "Na tej povezavi ni slike."
+      "noImage": "Na tej povezavi ni slike.",
+      "pasteAnother": "Poskusite prilepiti drugo povezavo s {{mod}}+V."
     },
     "pasteHint": "ali {{mod}}+V za prilepitev slike ali povezave",
     "pasteLinkHint": "Povezavo do slike prilepite s kombinacijo {{mod}}+V",

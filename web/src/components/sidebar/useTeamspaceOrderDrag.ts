@@ -12,9 +12,7 @@ function swallowClick() {
 /**
  * A teamspace's name row pressed and pulled moves the whole teamspace, its
  * pages with it: it floats under the pointer while the others step aside,
- * and let go it takes that place in the reader's order, as Notion's sidebar
- * does (seen 2026-11-13: no line, the others slide; the order is the one the
- * library's teamspaces tab keeps). Escape puts it back. A press without a pull
+ * and let go it takes that place in the reader's order. Escape puts it back. A press without a pull
  * stays the row's own: it folds the teamspace.
  */
 export function useTeamspaceOrderDrag(list: HTMLElement | null, onMove: (order: string[]) => void) {

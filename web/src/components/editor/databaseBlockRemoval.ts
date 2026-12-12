@@ -1,5 +1,5 @@
 import { useRef } from "react";
-import { api } from "@/api";
+import { collectContentGraphStructure } from "@/lib/authenticatedContentGraph";
 import { i18next } from "@/i18n";
 import type { ContentGraph, GraphBlock } from "@/contentGraph";
 import { databaseOwnNamingSourceIds, databaseSourceInTrash } from "@/lib/nativeDataSourceManagement";
@@ -10,6 +10,8 @@ import { confirmAction, confirmActions } from "../ConfirmActionDialog";
 import type { useOptionalProductToast } from "@/lib/productToast";
 import type { EditorPageMenu, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { childPageBlockPageId } from "./useBlockPageMenu";
+import { insertBoxRemoval } from "./insertBoxRemoval";
+import { confirmSyncedOriginalsRemoval, takeSyncedCopiesAgreed } from "./syncedBlockAsks";
 import { pageMapOf } from "@/lib/pageIndex";
 import { pageChangeLanded, sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
 import { databaseTrashRead, readDatabaseTrashAhead, useDatabaseTrashAhead } from "@/lib/databaseTrashAhead";
@@ -21,11 +23,11 @@ const DATABASE_BLOCKS = new Set(["inline_database", "child_database"]);
  * as it counts them for its name, one sent to the trash from 데이터 소스 관리
  * not among them (databaseOwnNamingSourceIds) — and those still out of the
  * trash, which go to the trash with it. One that only links others' sources
- * holds none and goes without asking, as Notion's linked databases do (seen
- * 2026-10-12): nothing but the view goes with it; so does one whose own
+ * holds none and goes without asking, as a linked database does: nothing but
+ * the view goes with it; so does one whose own
  * source the page doesn't hold ("데이터베이스를 사용할 수 없습니다",
  * InlineDatabaseBlock), which takes nothing but its block, and one whose
- * every source is in the trash already, as Notion's (seen 2026-11-30).
+ * every source is in the trash already.
  */
 function ownSources(block: GraphBlock, shown: ReadonlySet<string>): DatabaseSources {
   if (!DATABASE_BLOCKS.has(block.type)) return { all: 0, live: 0 };
@@ -90,12 +92,11 @@ export function removedDatabasePages(graph: Pick<ContentGraph, "blocks">, ids: r
 /**
  * Pages whose lines were taken off the page went to the trash — sub-pages and
  * full-page databases alike: a notice says so with "복원하기", which brings
- * them back, each line last in the block it was in (the server's restore), as
- * Notion's (seen 2026-11-07 for a database; 2026-11-26 in Chrome, two tabs at
- * different times, for sub-pages: one or two from the block menu, with a line
- * before or after them whatever the row's name, the Delete key and ⌘X, each
- * "휴지통으로 이동됨 · 복원하기"; ⌘Z meanwhile brings the line back in place
- * and the notice stays). The one place a page's line going announces it;
+ * them back, each line last in the block it was in (the server's restore):
+ * one or two from the block menu, with a line before or after them whatever
+ * the row's name, the Delete key and ⌘X, each "휴지통으로 이동됨 ·
+ * 복원하기"; ⌘Z meanwhile brings the line back in place and the notice
+ * stays. The one place a page's line going announces it;
  * the sidebar, the page's "⋯" and a database's rows say their own.
  */
 export function announcePagesTrashed(
@@ -117,26 +118,35 @@ export function announcePagesTrashed(
  * Takes chosen blocks off the page in one step (`run`) and says what went:
  * how many to a screen reader, and the pages among them to the trash
  * (announcePagesTrashed) — from the block menu, the Delete key and ⌘X alike.
+ * A button's insert box keeps a block, emptied (insertBoxRemoval). A synced
+ * original whose reader just agreed that its copies go takes them along
+ * (takeSyncedCopiesAgreed).
  */
-export function removeBlocksAnnounced(adapter: Pick<NativeEditorGraphAdapter, "graph" | "remove" | "moveContext">, ids: readonly string[],
+export function removeBlocksAnnounced(adapter: Pick<NativeEditorGraphAdapter, "graph" | "remove" | "moveContext">
+  & Partial<Pick<NativeEditorGraphAdapter, "changeText" | "insertChild">>, ids: readonly string[],
   run: (step: () => void) => void, toast: ReturnType<typeof useOptionalProductToast>) {
   const pages = removedPages(adapter.graph, ids, adapter.moveContext?.pages ?? []);
-  run(() => adapter.remove(ids));
+  const { remove, emptied, refilled } = insertBoxRemoval(adapter.graph, ids);
+  const syncedCopiesGo = takeSyncedCopiesAgreed(ids);
+  run(() => {
+    adapter.remove(remove, syncedCopiesGo);
+    for (const block of emptied) adapter.changeText?.(block, "");
+    for (const rootId of refilled) adapter.insertChild?.(rootId);
+  });
   announceBlocksDeleted(toast, ids.length);
   announcePagesTrashed(toast, adapter.moveContext?.pageMenu, pages);
 }
 
-/** Blocks gone from a page are said to a screen reader only, "1개 블록 삭제됨", as Notion's (seen 2026-11-08). */
+/** Blocks gone from a page are said to a screen reader only, "1개 블록 삭제됨". */
 export function announceBlocksDeleted(toast: ReturnType<typeof useOptionalProductToast>, count: number) {
   if (!toast || count < 1) return;
   toast.announce(count === 1 ? i18next.t("blockItem:deletedBlock") : i18next.t("blockItem:deletedBlocks", { count }));
 }
 
 /**
- * Moving databases to the trash asks first, as Notion's does (seen 2026-10-08:
- * "데이터베이스를 휴지통으로 이동하시겠어요?"; 2026-11-30 in Chrome, two tabs at
- * two times, from an inline database's block menu, a full-page database's
- * line and its page's "⋯"): of a database of one source, that all its pages
+ * Moving databases to the trash asks first ("데이터베이스를 휴지통으로
+ * 이동하시겠어요?", from an inline database's block menu, a full-page
+ * database's line and its page's "⋯"): of a database of one source, that all its pages
  * go; of one of several, how many of its sources go with their pages — those
  * still out of the trash, "1" where one of two is in it already with its tabs
  * (one sent there from 데이터 소스 관리 leaves a database of one) — as several
@@ -156,24 +166,27 @@ function confirmDatabasesTrash(databases: readonly DatabaseSources[]) {
 }
 
 /**
- * Removing database blocks asks first, as Notion's inline database does and
- * its full-page database's line; a linked database and other blocks go at
+ * Removing database blocks asks first, an inline database's and a
+ * full-page database's line, and so does removing a synced block's
+ * original that has copies, on the page it is on (`pageId`;
+ * confirmSyncedOriginalsRemoval); a linked database and other blocks go at
  * once.
  */
 export async function confirmBlockRemoval(
   graph: Pick<ContentGraph, "blocks" | "dataSources">, ids: readonly string[],
-  fullPage?: { session: Session | null; databases: readonly Page[] },
+  fullPage?: { session: Session | null; databases: readonly Page[]; pageId?: string },
 ) {
   const inline = removedDatabaseSources(graph, ids);
   const session = fullPage?.session;
   const pages = await Promise.all((fullPage?.databases ?? []).map((page) => session ? databasePageOwnSources(session, page.id) : ONE_SOURCE));
-  return confirmDatabasesTrash([...inline, ...pages]);
+  if (!await confirmDatabasesTrash([...inline, ...pages])) return false;
+  return fullPage?.pageId ? confirmSyncedOriginalsRemoval(graph, ids, session ?? null, fullPage.pageId) : true;
 }
 
 /**
  * Moving a full-page database to the trash asks the same, unless its page
- * only links other databases' sources, which Notion moves at once (seen
- * 2026-10-12). A page that can't be read asks.
+ * only links other databases' sources, which goes at once. A page that
+ * can't be read asks.
  */
 export async function confirmDatabasePageTrash(session: Session, pageId: string) {
   return confirmDatabasesTrash([await databasePageOwnSources(session, pageId)]);
@@ -182,9 +195,17 @@ export async function confirmDatabasePageTrash(session: Session, pageId: string)
 /** What a database that can't be read is taken to hold, so that it asks. */
 const ONE_SOURCE: DatabaseSources = { all: 1, live: 1 };
 
+/**
+ * A full-page database's page as its question counts it, read whole without
+ * its rows: its blocks and its sources, which a few windows hold however
+ * many rows it has — read only to its first window, a database past a
+ * window of rows was taken to hold one source.
+ */
+const readDatabasePageWhole = (session: Session, pageId: string) => () => collectContentGraphStructure(session, pageId);
+
 /** A full-page database's page as its question counts it: as read ahead of the press (lib/databaseTrashAhead.ts), else read now. */
 function readDatabasePage(session: Session, pageId: string) {
-  return databaseTrashRead(session, "databasePage", pageId, () => api.contentGraph(session, pageId));
+  return databaseTrashRead(session, "databasePage", pageId, readDatabasePageWhole(session, pageId));
 }
 
 /**
@@ -193,7 +214,7 @@ function readDatabasePage(session: Session, pageId: string) {
  * question shows in the press's frame; until the returned forget.
  */
 export function readDatabasePageTrashAhead(session: Session, pageId: string) {
-  return readDatabaseTrashAhead(session, "databasePage", pageId, () => api.contentGraph(session, pageId));
+  return readDatabaseTrashAhead(session, "databasePage", pageId, readDatabasePageWhole(session, pageId));
 }
 
 /**
@@ -217,10 +238,10 @@ export function useDatabaseLinesTrashAhead(adapter: Pick<NativeEditorGraphAdapte
  * trash with it: none where it only links others' sources.
  */
 async function databasePageOwnSources(session: Session, pageId: string): Promise<DatabaseSources> {
-  const read = await readDatabasePage(session, pageId).catch(() => null);
-  const blocks = read?.items.flatMap((item) => item.kind === "block" ? [item.value] : []) ?? [];
-  if (!read || read.hasMore || !blocks.some((block) => DATABASE_BLOCKS.has(block.type))) return ONE_SOURCE;
-  const shown = new Set(read.items.flatMap((item) => item.kind === "dataSource" ? [item.value.id] : []));
+  const graph = (await readDatabasePage(session, pageId).catch(() => null))?.graph;
+  const blocks = graph?.blocks ?? [];
+  if (!graph || !blocks.some((block) => DATABASE_BLOCKS.has(block.type))) return ONE_SOURCE;
+  const shown = shownSources(graph);
   return blocks.reduce((sum, block) => {
     const { all, live } = ownSources(block, shown);
     return { all: sum.all + all, live: sum.live + live };
@@ -229,7 +250,7 @@ async function databasePageOwnSources(session: Session, pageId: string): Promise
 
 /**
  * Moving several full-page databases to the trash at once asks once, as
- * Notion's library does (seen 2026-11-16 at 1440, two ways): that N data
+ * the library does: that N data
  * sources and all their pages go to the trash, for their sources,
  * a database's own question where they hold one between them, and nothing
  * where they only link others'.
@@ -241,7 +262,7 @@ export async function confirmDatabasePagesTrash(session: Session, pageIds: reado
 /**
  * A full-page database to the trash from its row's or its page's menu:
  * asked first (confirmDatabasePageTrash), then, a task database with
- * sprints, whether they go with it, as Notion's (seen 2026-11-04): "{이름}만
+ * sprints, whether they go with it: "{이름}만
  * 삭제", "{이름} 스프린트 삭제" or 취소 — its sprints read behind the first
  * question, so its answer goes on at once. The answer is the other pages to
  * send with it; null when cancelled.
@@ -257,7 +278,7 @@ export async function confirmDatabasePageTrashWithSprints(session: Session, page
 /** The sprints of each of a full-page database's sources, one that can't be read none. */
 async function readDatabasePageSprints(session: Session, pageId: string) {
   const read = await readDatabasePage(session, pageId).catch(() => null);
-  const sources = read?.items.flatMap((item) => item.kind === "dataSource" ? [item.value] : []) ?? [];
+  const sources = read?.graph.dataSources ?? [];
   return Promise.all(sources.map((source) => readDatabaseSprints(session, pageId, source.id).catch(() => null)));
 }
 

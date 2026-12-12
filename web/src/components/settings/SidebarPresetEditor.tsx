@@ -29,8 +29,8 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 const TAB = SIDEBAR_PRESET_TAB;
 
 /**
- * The editor beside the presets, as Notion's (seen 2026-11-09): the chosen
- * preset's icon ("아이콘 바꾸기", Notion's icons alone with "제거"), its name
+ * The editor beside the presets: the chosen
+ * preset's icon ("아이콘 바꾸기", the icons alone with "제거"), its name
  * ("새 탭" until named) and "변경 사항 초기화" ↩ once it changed — Leafen's
  * own list has "복제" there and can't be edited —; then what it holds as the
  * sidebar's customize mode lists it: its shortcuts and "단축키 추가", a line,
@@ -164,7 +164,7 @@ export function SidebarPresetEditor({ session, workspaceId, preset, homeSections
   return (
     <div className={styles.panel} data-sidebar-preset-panel={preset?.id ?? "home"} data-previewing={previewing ? "true" : undefined}>
       {previewing ? (
-        // The head keeps its place as Notion's preview does (seen 2026-11-18): the preset as its tab reads, 복제 beside
+        // The head keeps its place: the preset as its tab reads, 복제 beside
         // Leafen's own list and its note under it; a preset of the workspace's shows its tab alone, no ↩.
         <>
           <div className={styles.panelHead}>
@@ -181,7 +181,7 @@ export function SidebarPresetEditor({ session, workspaceId, preset, homeSections
             <span className={styles.panelIconLine}><button type="button" className={styles.panelIcon} aria-label={t("sidebarPresetChangeIcon")}
               title={t("sidebarPresetChangeIcon")} aria-haspopup="dialog" aria-expanded={iconAnchor !== null} disabled={!preset || !editable}
               data-sidebar-preset-icon onClick={(event) => {
-                // Its middle under the icon's, as Notion's (seen 2026-11-09), kept in the window.
+                // Its middle under the icon's kept in the window.
                 const rect = event.currentTarget.getBoundingClientRect();
                 setIconAnchor({ top: rect.top, bottom: rect.bottom, left: rect.left + (rect.width - PICKER_WIDTH) / 2 });
               }}><span className={styles.panelIconBox}>{icon}</span></button></span>

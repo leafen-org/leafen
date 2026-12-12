@@ -7,6 +7,7 @@
 import { i18next } from "@/i18n";
 import { hostReach, outsideAddress } from "./addressReach";
 import { claudeConnectorBlockingPort } from "./claudeConnector";
+import { joinSentences } from "./sentenceGap";
 import { unitsLeft } from "@/lib/serverClock";
 
 export { agentEntryNames } from "./agentEntryNames";
@@ -67,6 +68,9 @@ export function agentInstructionLines(origin: string): string {
 // Where the connect scripts are, on any of the server's addresses
 // (internal/app/agent_connect_script.go).
 const CONNECT_SCRIPT_PATH = "/api/leafen/v1/mcp/connect/";
+
+// Where an agent asks for a code its person allows (internal/app/mcp_device_connections.go).
+const DEVICE_CONNECTION_PATH = "/api/leafen/v1/mcp/device-connections";
 
 /**
  * The line that runs a connect script made for the code at origin — in a
@@ -180,7 +184,13 @@ export function agentConnectionPrompt(input: {
     `  ${t("inPowerShell")}`,
     `  ${line("codex.ps1", true)}`,
     `- ${t("otherAgentSteps", { command: line("other.txt", false, false), powerShell: line("other.txt", true, false) })}`,
-    t("whatItDoes"),
+    // An agent that keeps keys only in its own store, never in a settings
+    // file, connects by its own sign-in or a code its person allows, the key
+    // going straight into that store (a phone's agent refused the lines,
+    // which leave the key in a file) — on the same line, the text kept short.
+    joinSentences([t("whatItDoes"), t("vaultAgents", {
+      address: `${input.publicOrigin || first}${NATIVE_MCP_PATH}`, deviceUrl: `${input.publicOrigin || first}${DEVICE_CONNECTION_PATH}`,
+    })]),
     ...(input.keyNeverEnds ? [t(input.guest ? "keyLineGuestNoExpiry" : "keyLineNoExpiry")]
       : input.keyEnds ? [t(input.guest ? "keyLineGuest" : "keyLine", { date: input.keyEnds })] : []),
     // A chat app connects by a connector, which Claude's doesn't at a port (lib/claudeConnector).

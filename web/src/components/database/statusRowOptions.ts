@@ -15,10 +15,8 @@ function ownOptionIds(config: unknown, rowId: string): readonly string[] | undef
 /**
  * The options a row's status is picked from: its own database's, in that
  * database's order within each group, where its status lists them apart, as
- * Notion's card and cell pick on My tasks (seen 2026-11-24 in two tabs: an
- * "AB03c" task's pick read 대기, 시작 전 | 진행 중 | Done — its database's own
- * order, while My tasks' columns read 시작 전, 대기 — and none of the other
- * source's 완료 or 보관됨); else all a view by option lists (statusOptionsByOption).
+ * a card and a cell pick on My tasks; else all a view by option lists
+ * (statusOptionsByOption).
  */
 export function statusOptionsForRow(config: unknown, rowId: string): SelectOption[] {
   const all = statusOptionsByOption(config);
@@ -38,8 +36,8 @@ export function statusOptionsForRow(config: unknown, rowId: string): SelectOptio
  * moved to a group's column) where its database has an option in that group.
  * A card dragged on My tasks' board over a column of an option its database
  * lacks shows no drop line there and stays where it was (boardCellTakesCard),
- * as Notion's (seen 2026-11-24 in two tabs), rather than standing there until
- * the server wrote that database's first option of the group.
+ * rather than standing there until the server wrote that database's first
+ * option of the group.
  */
 export function statusTakesValue(config: unknown, rowId: string, value: unknown): boolean {
   const own = ownOptionIds(config, rowId);
@@ -54,9 +52,8 @@ export function statusTakesValue(config: unknown, rowId: string, value: unknown)
 const NONE: ReadonlySet<string> = new Set();
 
 /**
- * The options a status filter's list folds as it opens, under "기타 상태
- * 옵션 N개", as Notion's My tasks (seen 2026-11-24 in two tabs): it opens
- * the options of the databases a task the view shows is in
+ * The options a status filter's list folds as it opens, under "기타 상태 옵션
+ * N개": it opens the options of the databases a task the view shows is in
  * (PropertyConfig.shownOptionIds) — a task "진행 중" of one database opened
  * all three of its options, the other database's two folded, and with no
  * task shown every option folded under the groups — and an option chosen by

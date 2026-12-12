@@ -1,6 +1,6 @@
 /**
- * The zones a time zone list offers, in Notion's order (its date window and
- * settings, seen 2026-11-14): moment-timezone's names, aliases among them
+ * The zones a time zone list offers, in the date window and settings alike:
+ * moment-timezone's names, aliases among them
  * (US/Pacific, Etc/GMT+9, ROK, Chile/Continental), less Etc/UTC. A list shows
  * one zone for each place its reader's language names (timeZones.ts
  * uniqueTimeZonePlaces). The server takes any of them (Go's zone data holds

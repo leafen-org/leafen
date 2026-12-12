@@ -7,9 +7,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database's name keeps its formatting, as Notion's does (seen
-// 2026-11-07: ⌘B in an inline database's name bolds the words chosen and ⌘K
-// opens the link box under it): the spans spell the name, each with its
+// A database's name keeps its formatting (⌘B in an inline database's name
+// bolds the words chosen and ⌘K opens the link box under it): the spans
+// spell the name, each with its
 // marks and link, as a text value's do. A name without formatting keeps
 // none. Lists, the sidebar, links and search show the name's text.
 
@@ -38,8 +38,8 @@ func trimGraphTextSpans(spans []graphTextSpan) []graphTextSpan {
 // renamedDataSource is a source given another name by the server, as a
 // full-page database's page title names it: the words it keeps keep their
 // formatting and mentions, as a page's title does renamed
-// (respelledPageTitle) and Notion's database renamed from its rename box
-// (seen 2026-11-10); the words written are plain.
+// (respelledPageTitle) and a database renamed from its rename box does;
+// the words written are plain.
 func renamedDataSource(source graphDataSource, title string) *graphDataSource {
 	source.Title, source.TitleSpans = title, respelledPageTitle(source.TitleSpans, title)
 	source.TitleOmitted = false

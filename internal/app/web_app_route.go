@@ -24,6 +24,10 @@ func registerWebAppRoute(event *core.ServeEvent) {
 		if strings.HasPrefix(request.Request.URL.Path, apiRoot+"/") {
 			return apiError(request, http.StatusNotFound, errorCodeAPIRouteNotFound, "This server has no such API.")
 		}
+		// An MCP client's event stream at the root (mcp_server_root.go).
+		if served, err := serveMCPServerRootEvents(request); served {
+			return err
+		}
 		setLeafenDocumentPolicy(request.Response.Header(), "")
 		// A build file this build doesn't have — an older build's module a
 		// tab still running it asks for — is missing, not a page of the
@@ -49,6 +53,16 @@ func registerWebAppRoute(event *core.ServeEvent) {
 		}
 		return static(request)
 	})
+}
+
+// registerAppDocumentRoute serves a document address that has a route of its
+// own — a share link's, a site's, a form's — at pattern and with a slash at
+// its end alike, one address as the app reads it (appDocumentAddress): left
+// to the app's page route, the address with the slash would be headed as the
+// server, without its page's title and cover or its form's framing.
+func registerAppDocumentRoute(event *core.ServeEvent, pattern string, serve func(*core.RequestEvent) error) {
+	event.Router.GET(pattern, serve)
+	event.Router.GET(pattern+"/{$}", serve)
 }
 
 // webBuildFilePath says whether a path names one of the web build's files

@@ -5,9 +5,7 @@
 
 /* Its icon goes with its name's first word: the mark breaks nowhere between
    them, its name where its words do, so a line that cannot hold the first
-   word takes the icon down with it, as Notion's inbox (its page mark nowrap,
-   its title breaking at its spaces — seen 2026-12-05 in Chrome at 1440, two
-   tabs at different times). */
+   word takes the icon down with it. */
 .pageMark {
   display: inline;
   font-weight: 500;

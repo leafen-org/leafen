@@ -8,8 +8,8 @@ import (
 	"unicode/utf8"
 )
 
-// A property trigger may name what the edit leaves in the property, as
-// Notion's do (seen 2026-10-24): a select or status set to some of its
+// A property trigger may name what the edit leaves in the property: a
+// select or status set to some of its
 // options (Stage set to Lead, Won or Lost), a number compared ("Amount >
 // 15"), words that are, contain, start or end with some, people or a
 // multi-select holding some of theirs, a checkbox checked or not, or a

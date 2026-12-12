@@ -30,9 +30,8 @@ const (
 		FROM {{leafen_page_analytics_daily}}
 		WHERE [[workspace_id]] = {:workspaceId} AND [[page_id]] = {:targetId} AND [[day]] >= {:startDay}`
 	// A member who turned "내 조회 기록 표시" off is left out of who viewed,
-	// earlier views too, and comes back on turning it on, as Notion's (seen
-	// 2026-10-27); an organization that shows everyone shows them anyway, and
-	// they go on seeing their own line, as in Notion (seen 2026-11-05).
+	// earlier views too, and comes back on turning it on; an organization that
+	// shows everyone shows them anyway, and they go on seeing their own line.
 	pageAnalyticsViewerShownSQL = `
 		AND ({:everyone} = 1 OR [[recent]].[[user_id]] = {:readerId} OR NOT EXISTS (
 			SELECT 1 FROM {{leafen_page_analytics_member_preferences}} [[preference]]
@@ -53,7 +52,7 @@ const (
 			0 AS [[unique_anonymous_views]]
 		FROM {{leafen_row_page_analytics_daily}}
 		WHERE [[workspace_id]] = {:workspaceId} AND [[row_id]] = {:targetId} AND [[day]] >= {:startDay}`
-	// A page's views by day, the days it had any (as Notion's getPageAnalytics).
+	// A page's views by day, the days it had any.
 	pageAnalyticsDaysSQL = `
 		SELECT [[day]], [[total_views]], [[unique_member_views]] + [[unique_anonymous_views]] AS [[unique_views]]
 		FROM {{leafen_page_analytics_daily}}

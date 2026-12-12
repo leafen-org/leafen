@@ -47,6 +47,9 @@
   "logOut": "Kirjaudu ulos",
   "logOutNoEmailTitle": "Kirjaudutaanko ulos tällä laitteella?",
   "logOutNoEmailBody": "Tämä selain on ainoa tapa päästä tähän käyttäjätiliin: takaisin pääseminen vaatii toisen kirjautuneen laitteen tai ylläpitäjän antaman koodin. Voit asettaa salasanan tai tunnusluvun ensin kohdassa Asetukset → Käyttäjätili.",
+  "logOutNoEmailBodyApp": "Tämä sovellus on ainoa tapa päästä tähän käyttäjätiliin: takaisin sisään pääseminen vaatii toisen kirjautuneen laitteen tai ylläpitäjän luoman koodin. Voit ensin asettaa salasanan tai tunnusluvun kohdassa Asetukset → Käyttäjätili.",
+  "logOutWayBackUnreadBody": "Palvelimeen ei saada yhteyttä, eikä voida tarkistaa, onko tällä käyttäjätilillä muuta tapaa päästä sisään kuin tämä selain. Jos ei ole, takaisin sisään pääseminen vaatii toisen kirjautuneen laitteen tai ylläpitäjän luoman koodin.",
+  "logOutWayBackUnreadBodyApp": "Palvelimeen ei saada yhteyttä, eikä voida tarkistaa, onko tällä käyttäjätilillä muuta tapaa päästä sisään kuin tämä sovellus. Jos ei ole, takaisin sisään pääseminen vaatii toisen kirjautuneen laitteen tai ylläpitäjän luoman koodin.",
   "remoteSignOutUnresolved": "Sinut on kirjattu ulos tältä laitteelta, mutta palvelimen istunto on yhä auki. Yritä uudelleen tai ota yhteyttä ylläpitäjään.",
   "retryRemoteSignOut": "Yritä uudelleen",
   "pendingSignOutTitle": "Hylätäänkö synkronoimattomat muutokset?",
@@ -75,6 +78,7 @@
   "quickFind": "Pikahaku",
   "shared": "Jaettu",
   "sharedPages": "Jaettu",
+  "startCollaboration": "Aloita yhteistyö",
   "templates": "Mallipohjat",
   "trash": "Roskakori",
   "workspaceActions": "Työtilan toiminnot",
@@ -146,7 +150,7 @@
   "searchViews": "Hae näkymiä…",
   "openDatabase": "Avaa tietokanta",
   "profiles": {
-    "addAccount": "Lisää käyttäjätili",
+    "addAccount": "Lisää toinen käyttäjätili",
     "thisDevice": "Tämä laite",
     "openOwnSpace": "Avaa oma tila tällä tietokoneella",
     "accountOptions": "Käyttäjätilin asetukset",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Lisää viesti",
   "membershipAskReason": "Syy (valinnainen)",
   "membershipAskBand": "Olet täällä vieraana. Jäsenet voivat käyttää koko työtilaa.",
+  "membershipAskBandNamed": "Olet vieras työtilassa {{workspace}}. Jäsenet voivat käyttää koko työtilaa.",
+  "membershipAskBandSend": "Pyydä jäsenyyttä",
   "membershipAskSheetTitle": "Pyydä liittymistä työtilaan {{workspace}}",
   "closeNewMenu": "Sulje uusi valikko",
   "newMenuPage": "Sivu",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Käytetäänkö sen sijaan manuaalista lajittelua?",
   "manualOrderConfirmDetail": "Aiemmin kohdassa {{section}} asettamasi manuaalinen järjestys poistuu.",
   "manualOrderConfirmAction": "Vaihda manuaaliseen",
-  "githubSupport": "Tue Leafeniä GitHubissa"
+  "githubSupport": "Tue Leafeniä GitHubissa",
+  "workspaceUnread": "Työtiloja ei luettu"
 }

@@ -105,7 +105,7 @@ button.choiceButton[aria-expanded="true"] {
 }
 
 /* On a phone "형식" and "정렬" are marks, the row's other buttons' 32px
-   squares, as Notion's phone row is 🔍·필터·설정 (seen 2026-11-12): blue
+   squares: blue
    while a kind or the name order is chosen, as the library's "필터" is. */
 button.choiceMark {
   justify-content: center;

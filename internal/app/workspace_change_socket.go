@@ -10,8 +10,8 @@ import (
 	"github.com/gorilla/websocket"
 )
 
-// The change check's wait goes over a socket (measured 2026-10-30, approved
-// the same day): over plain HTTP/1.1 a browser keeps six connections to a
+// The change check's wait goes over a socket:
+// over plain HTTP/1.1 a browser keeps six connections to a
 // server, so six tabs each holding a waiting check took them all and every
 // other request of those tabs waited the 25 seconds out; a socket doesn't
 // count toward them. The server says {"changed":true} when the person's page
@@ -21,9 +21,13 @@ import (
 // a workspace of the person's was renamed or given another icon
 // (workspace_look_follow.go), {"server":true} to an administrator when the
 // server's settings changed (server_settings_follow.go), whose open settings
-// then read them again, {"account":true} when the person's own preferences
+// then read them again, {"apps":true} to everyone when the server's apps or
+// who may use them changed (apps_changed_follow.go), whose open app lists and
+// app places then read them again, {"account":true} when the person's own preferences
 // changed elsewhere (account_preferences_follow.go), which their screen then
-// reads again, {"sharing":true} when a page's sharing there changed
+// reads again, {"connections":true} when their MCP connections' settings
+// changed (mcp_connections_follow.go), whose open token page then reads them
+// again, {"sharing":true} when a page's sharing there changed
 // (page_sharing_follow.go), whose open share window then reads it again, and
 // {"graphs":[…]} when a page whose content
 // its sidebar draws changed (workspace_change_graphs.go), and the screen then
@@ -130,7 +134,8 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 		// People changed: an open People list reads itself again (a guest's has none).
 		people := end.people && stillMember
 		since, member = after, stillMember
-		if changed || notified || layout != 0 || people || end.workspaces || end.server || end.account || end.sharing || len(end.graphs) > 0 {
+		if changed || notified || layout != 0 || people || end.workspaces || end.server || end.apps || end.account || end.connections || end.sharing ||
+			len(end.graphs) > 0 {
 			said := map[string]any{"changed": changed, "notified": notified}
 			if len(end.graphs) > 0 {
 				said["graphs"] = end.graphs
@@ -147,8 +152,14 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 			if end.server {
 				said["server"] = true
 			}
+			if end.apps {
+				said["apps"] = true
+			}
 			if end.account {
 				said["account"] = true
+			}
+			if end.connections {
+				said["connections"] = true
 			}
 			if end.sharing {
 				said["sharing"] = true
@@ -183,7 +194,7 @@ func serveWorkspaceChangeSocket(event *core.RequestEvent) error {
 // pages as its ten-second check followed them (its change snapshot). It ends
 // early once anyone's sharing changes on the server, so a page newly shared
 // with the guest, or taken back, reaches their open sidebar within about a
-// second, as Notion's does; it says changed only when the guest's own
+// second; it says changed only when the guest's own
 // snapshot moved from what was seen before (seen), at once when it already
 // had (2026-11-11: with the socket open the guest's screen never asked, and
 // newly shared pages showed only after a reload).

@@ -4,6 +4,8 @@
   "addRelationFirst": "先にリレーションプロパティを追加してください",
   "choose": "選択",
   "calculate": "計算",
+  "rollupTargetTypeChangedBand": "ロールアップ先のプロパティの種類が変更されました。そのプロパティをもう一度選択して修正してください。",
+  "rollupTargetTypeChangedTip": "ロールアップ先のプロパティの種類が変更されました。プロパティを編集して修正してください。",
   "cancelRelationCreation": "リレーションの作成をキャンセル",
   "defaultOptionName": "オプション",
   "formula": "数式",

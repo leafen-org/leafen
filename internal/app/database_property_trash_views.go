@@ -13,7 +13,7 @@ import (
 )
 
 // How a view treats a property it groups or dates by once the property is
-// deleted, as Notion's does (seen 2026-11-08, "W29 보기 속성 삭제 시험"):
+// deleted:
 //
 //   - deleting it changes no view: each keeps naming it, so restoring it
 //     brings its grouping or date back. Meanwhile a table, list or gallery
@@ -24,8 +24,8 @@ import (
 //     or timeline the first date left, the first of a kind in the order the
 //     API lists them (notionPublicOrderedProperties);
 //   - a board, calendar or timeline shown while the property is deleted takes
-//     that fallback for good (databaseViewShownConfig), as Notion's writes it
-//     once shown: restored, the property finds the board on the fallback, and
+//     that fallback for good once shown (databaseViewShownConfig): restored,
+//     the property finds the board on the fallback, and
 //     a board never shown on its own group again. With no fallback left the
 //     view keeps the property and asks for one;
 //   - deleting the property for good clears what views still name of it
@@ -53,17 +53,17 @@ func databaseViewShownKey(view databaseViewAuthority) string {
 	return ""
 }
 
-// databaseViewShownConfig is a view's settings once it is shown, as Notion's
-// screen writes them then (seen 2026-11-12, views made through the API: its
-// answer read null until each was shown, last edited at the showing): a
+// databaseViewShownConfig is a view's settings once it is shown, written
+// then (a view made through the API reads null until it is shown, last
+// edited at the showing): a
 // board, calendar or timeline naming no property it groups or dates by
 // takes its default, the one the web draws (a board's as a pick from its
 // grouping list, so its option groups by name with the empty ones hidden; a
 // calendar's or timeline's first date in the order the API lists them); one
 // whose property is in Deleted properties takes its fallback the same way.
-// A table, list or gallery keeps nothing (seen 2026-11-12). Notion's timeline
-// also writes its zoom and centre then; Leafen's keeps those in the viewer's
-// browser and leaves the view as it is. Nil when nothing changes,
+// A table, list or gallery keeps nothing. A timeline keeps its zoom and
+// centre in the viewer's browser and leaves the view as it is. Nil when
+// nothing changes,
 // as when no property to fall to is left.
 func databaseViewShownConfig(
 	app core.App, view databaseViewAuthority, reader *databasePropertyAccessReader,
@@ -308,7 +308,7 @@ var databaseBoardOptionGroupTypes = []string{
 
 // regroupDatabaseBoardWithoutProperty groups a board by its default as a pick
 // from its grouping list does (the web's regroupedViewConfig): the old
-// group's order, sort and hidden groups go, an option property's groups
+// group's order, sort and hidden and shown groups go, an option property's groups
 // start in their own order, and empty groups of options, people or a box are
 // hidden. False, with the board unchanged, when no property it may group by
 // is left.
@@ -318,7 +318,7 @@ func regroupDatabaseBoardWithoutProperty(config map[string]any, left []notionMCP
 		if index < 0 {
 			continue
 		}
-		for _, key := range []string{"groupSort", "groupOrder", "groupByMode", "hideEmptyGroups", "hiddenGroups"} {
+		for _, key := range []string{"groupSort", "groupOrder", "groupByMode", "hideEmptyGroups", "hiddenGroups", "shownGroups"} {
 			delete(config, key)
 		}
 		config["groupBy"] = left[index].ID

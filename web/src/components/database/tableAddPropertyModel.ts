@@ -1,12 +1,10 @@
 import { distinctPropertyName } from "@/contentGraph";
 import type { PropertyType } from "@/lib/types";
 
-// Notion's "+" at the end of a table's header adds a property (seen
-// 2026-09-30): a name field in a new header cell and, under it, the types in
-// two columns by group — the common ones, those that work from other values,
-// then the ones Notion fills in. Notion's AI and connected-app types have no
-// Leafen counterpart, and Leafen's own location and last visited time, which nothing fills in, are
-// not offered.
+// The "+" at the end of a table's header adds a property: a name field in a new header cell
+// and, under it, the types in two columns by group — the common ones, those that work from other
+// values, then the ones filled in for it. Leafen's own location and last visited time, which
+// nothing fills in, are not offered.
 export const TABLE_ADD_PROPERTY_GROUPS: readonly (readonly PropertyType[])[] = [
   ["rich_text", "number", "select", "multi_select", "status", "date", "person", "files", "checkbox", "url", "phone", "email"],
   ["relation", "rollup", "formula", "button", "unique_id", "place", "verification"],
@@ -14,8 +12,8 @@ export const TABLE_ADD_PROPERTY_GROUPS: readonly (readonly PropertyType[])[] = [
 ];
 
 // A database page's "속성 추가" lists the same types in one column, in
-// Notion's order there (seen 2026-11-06): the common ones, then formula,
-// relation and rollup, the ones Notion fills in, button, place and ID.
+// this order there: the common ones, then formula, relation and
+// rollup, the ones filled in for it, button, place and ID.
 export const ROW_PAGE_ADD_PROPERTY_TYPES: readonly PropertyType[] = [
   "rich_text", "number", "select", "multi_select", "status", "date", "person", "files", "checkbox", "url", "email", "phone",
   "formula", "relation", "rollup", "created_time", "created_by", "last_edited_time", "last_edited_by", "button", "place",
@@ -49,11 +47,10 @@ export function newPropertySourceKey(source: NewPropertySource | undefined) {
 }
 
 // newTablePropertyName is the new property's name: the one typed, else its
-// type's, told apart from a name its source has already (taken) with " 1",
-// " 2" …, as Notion names a second "Number" "Number 1" (seen 2026-11-14 from
-// a table's "+", a page's "속성 추가" and its relation: "글A 1", "글A 2",
-// "빈표 1") and as the server keeps it (distinctPropertyName), so its column
-// and settings show that name before the server answers.
+// type's, told apart from a name its source has already (taken) with " 1", "
+// 2" …, a second "Number" being "Number 1", as the server keeps
+// it (distinctPropertyName), so its column and settings show that name
+// before the server answers.
 export function newTablePropertyName(typed: string, typeLabel: string, taken: Iterable<string> = []) {
   return distinctPropertyName(typed.trim() || typeLabel, new Set([...taken].map((name) => name.trim())));
 }
@@ -74,9 +71,8 @@ export type TableAddPropertySpot = { row: number; column: number };
 // rows, counted across groups: up and down within its column, a row with one
 // type taking the left column; left and right to the type before or after it
 // as they read, from a row's left column to the right one of the row above
-// and on into the next group, as Notion's (seen 2026-11-21 in Chrome at 1440
-// in both test accounts, at different times: ← from 상태 marks 다중 선택). It
-// stays at the list's ends, which tableAddPropertyStep goes round.
+// and on into the next group. It stays at the list's ends, which
+// tableAddPropertyStep goes round.
 export function tableAddPropertyMove(
   rows: readonly (readonly unknown[])[],
   at: TableAddPropertySpot,
@@ -98,14 +94,12 @@ export function tableAddPropertyMove(
 
 const FORWARD: Readonly<Record<string, boolean | undefined>> = { ArrowDown: true, ArrowRight: true, ArrowUp: false, ArrowLeft: false };
 
-// tableAddPropertyStep is where the keys take the mark, as Notion's type menu
-// (seen 2026-11-21 at 1440 in Chrome, with and without its AI rows, in
-// several tabs at different times): within the rows as tableAddPropertyMove,
-// and every arrow around the list's ends — ↑ and ↓ from the first or last
-// row, ← and → from the first or last type — through a stop that marks no
-// type, the open search's place (`searchStop`), or with the search closed
-// straight from the last type to the first and back. From no mark, ↓ and →
-// mark the first type, ↑ and ← the last.
+// tableAddPropertyStep is where the keys take the mark: within the rows as
+// tableAddPropertyMove, and every arrow around the list's ends — ↑ and ↓ from
+// the first or last row, ← and → from the first or last type — through a stop
+// that marks no type, the open search's place (`searchStop`), or with the
+// search closed straight from the last type to the first and back. From no
+// mark, ↓ and → mark the first type, ↑ and ← the last.
 export function tableAddPropertyStep(
   rows: readonly (readonly unknown[])[],
   at: TableAddPropertySpot | null,

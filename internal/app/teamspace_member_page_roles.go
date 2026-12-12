@@ -8,10 +8,7 @@ import (
 )
 
 // A teamspace's member may have a role of their own on its pages, higher
-// than its members have, as Notion's "사용 권한 설정" on a member's row
-// (seen 2026-12-01 in its Business trial, in a default teamspace and
-// another, two tabs at different times; the member's own view of a page
-// read once):
+// than its members have, by "사용 권한 설정" on a member's row:
 //   - it reaches every page that follows the teamspace's sharing, the higher
 //     of the two winning (teamspaceMemberPageRole), and a member's role on the
 //     teamspace's pages reads it there and nowhere else;

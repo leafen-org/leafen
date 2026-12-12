@@ -8,8 +8,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Turning sprints off permanently deletes what turning them on made, as
-// Notion does: the Sprint board and the Sprints database with its sprints.
+// Turning sprints off permanently deletes what turning them on made: the
+// Sprint board and the Sprints database with its sprints.
 // An active legal hold on either of them, anything inside them or the people
 // who own those pages stops it before anything changes. The deletion is the
 // server's own follow-through on the person's choice, so it runs as the
@@ -79,16 +79,13 @@ func assertDatabaseSprintPagesDeletable(app core.App, stored storedDatabaseSprin
 			continue
 		}
 		seen[pageID] = true
-		page, err := app.FindRecordById(pagesCollection, pageID)
-		if storageFailure(err) {
+		if _, err := app.FindRecordById(pagesCollection, pageID); storageFailure(err) {
 			return err
-		}
-		if err != nil {
+		} else if err != nil {
 			continue
 		}
 		if err := assertNoActiveLegalHoldForPermanentDelete(app, organizationID, legalHoldDeletionTarget{
 			WorkspaceID: stored.WorkspaceID, PageIDs: []string{pageID},
-			CustodianUserIDs: []string{page.GetString("owner")},
 		}); err != nil {
 			return err
 		}

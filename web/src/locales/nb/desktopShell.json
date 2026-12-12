@@ -11,18 +11,11 @@
       "hide": "Skjul Leafen",
       "hideOthers": "Skjul andre",
       "showAll": "Vis alle",
-      "quitWithoutSavingTabs": "Avslutt uten å lagre faner",
-      "quit": "Avslutt",
-      "exitWithoutSavingTabs": "Avslutt uten å lagre faner",
-      "exit": "Avslutt"
+      "quit": "Avslutt"
     },
     "file": {
       "title": "Fil",
-      "newTab": "Ny fane",
-      "newWindow": "Nytt vindu",
-      "reopenClosedTab": "Åpne sist lukkede fane på nytt",
-      "closeTab": "Lukk fane",
-      "print": "Skriv ut …"
+      "closeWindow": "Lukk vindu"
     },
     "edit": {
       "title": "Rediger",
@@ -30,8 +23,6 @@
       "redo": "Gjør om",
       "cut": "Klipp ut",
       "copy": "Kopier",
-      "copyPageLink": "Kopier lenke til gjeldende side",
-      "copyPageName": "Kopier navnet på gjeldende side",
       "paste": "Lim inn",
       "pasteAndMatchStyle": "Lim inn og tilpass stil",
       "selectAll": "Velg alle",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Vis",
-      "reload": "Last inn på nytt",
-      "forceReload": "Tving ny innlasting",
-      "developerTools": "Slå av/på utviklerverktøy",
-      "sidebar": "Vis/skjul sidestolpe",
-      "zoomIn": "Zoom inn",
-      "zoomOut": "Zoom ut",
-      "actualSize": "Faktisk størrelse",
-      "fullScreen": "Slå av/på fullskjerm"
-    },
-    "history": {
-      "title": "Historikk",
-      "back": "Tilbake",
-      "forward": "Framover"
+      "developerTools": "Slå av/på utviklerverktøy"
     },
     "window": {
       "title": "Vindu",
       "minimize": "Minimer",
       "zoom": "Zoom",
-      "maximize": "Maksimer",
-      "previousTab": "Vis forrige fane",
-      "nextTab": "Vis neste fane",
       "bringAllToFront": "Flytt alle til forgrunnen"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Vis logger i Filutforsker",
       "openConsole": "Åpne konsoll",
       "documentation": "Åpne hjelp og dokumentasjon",
-      "whatsNewMac": "Åpne nyheter i Leafen for macOS",
-      "whatsNewWindows": "Åpne nyheter i Leafen for Windows"
+      "whatsNewMac": "Åpne nyheter i Leafen for macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Betjener arbeidsområdet",
+    "open": "Åpne Leafen",
     "toggleCommandSearch": "Vis/skjul kommandosøk",
     "changeCommandSearchKey": "Endre hurtigtast for kommandosøk",
     "menuBarIcon": "Vis Leafen i statusfeltet",
@@ -97,37 +73,10 @@
     "keepInBackground": "Hold i bakgrunnen",
     "showImmediately": "Vis umiddelbart"
   },
-  "tabs": {
-    "newTab": "Ny fane",
-    "newTabTip": "Ny fane",
-    "back": "Tilbake",
-    "forward": "Fremover",
-    "openSidebar": "Åpne sidestolpe",
-    "closeSidebar": "Lukk sidestolpe",
-    "closeTab": "Lukk fane, {{title}}",
-    "untitled": "Fane",
-    "appMenu": "Appmeny",
-    "inbox": "Innboks",
-    "compose": "Ny",
-    "newPage": "Ny side",
-    "untitledGroup": "Gruppe uten navn",
-    "groupHead_one": "{{name}}, {{count}} fane",
-    "groupHead_other": "{{name}}, {{count}} faner",
-    "expandGroup": "Utvid {{name}}",
-    "collapseGroup": "Skjul {{name}}"
-  },
-  "caption": {
-    "minimize": "Minimer",
-    "maximize": "Maksimer",
-    "restore": "Gjenopprett",
-    "close": "Lukk"
-  },
   "text": {
     "addToDictionary": "Legg til i ordboken",
     "disableSpellCheck": "Deaktiver stavekontroll",
     "enableSpellCheck": "Aktiver stavekontroll",
-    "openLinkInNewTab": "Åpne lenke i ny fane",
-    "openLinkInNewWindow": "Åpne lenke i nytt vindu",
     "openLinkInBrowser": "Åpne lenken i nettleseren",
     "copyEmail": "Kopier e-postadresse",
     "copyLink": "Kopier lenke",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen kunne ikke åpne vinduet: {{error}}",
     "webviewMissing": "Leafen trenger Microsoft Edge WebView2 Runtime for å åpne vinduet. Velg OK for å åpne siden som tilbyr den, installer den og åpne Leafen på nytt."
+  },
+  "systemAsk": {
+    "location": "Leafen bruker posisjonen din bare når du velger Gjeldende sted for et sted.",
+    "camera": "Leafen bruker kameraet bare når du velger å skanne QR-koden til en server.",
+    "faceId": "Leafen bruker Face ID bare når du logger på igjen i Leafen på denne telefonen."
   }
 }

@@ -11,15 +11,6 @@
     "nextWeek": "Следећа недеља",
     "nextMonth": "Следећи месец"
   },
-  "weekdays": {
-    "sun": "Нед",
-    "mon": "Пон",
-    "tue": "Уто",
-    "wed": "Сре",
-    "thu": "Чет",
-    "fri": "Пет",
-    "sat": "Суб"
-  },
   "gridAriaLabel": "Календар: {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} ставка",

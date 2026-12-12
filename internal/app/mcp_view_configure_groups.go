@@ -15,10 +15,10 @@ import (
 // mcpViewGroupingAfresh are what a view's grouping says beyond its property
 // that another property's grouping starts without, as a person's pick does
 // (regroupedViewConfig in viewLayoutDefaults.ts): its sort, its groups' order,
-// hidden and pinned, and how its numbers, dates and texts group. Its column
+// hidden, shown and pinned, and how its numbers, dates and texts group. Its column
 // colors, counts and week's first day stay.
 var mcpViewGroupingAfresh = []string{
-	"groupSort", "groupOrder", "hiddenGroups", "pinnedGroups", "numberGroupBy", "numberGroupRange", "dateGroupBy", "textGroupBy",
+	"groupSort", "groupOrder", "hiddenGroups", "shownGroups", "pinnedGroups", "numberGroupBy", "numberGroupRange", "dateGroupBy", "textGroupBy",
 }
 
 // groupKeys are the keys of the groups a view's group by options or status

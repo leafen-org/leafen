@@ -31,9 +31,9 @@ export const sameCell = (left: HeldValue, right: HeldValue) => (emptyValue(left)
 // Each field typed in is one run of typing until it lets go of the focus —
 // Enter, Escape, Tab or a press elsewhere ending it, its last save made by
 // then — so a value typed again right after, the same cell's too, is a step
-// of its own, as Notion's (seen 2026-11-27 in Chrome, a table's text cell:
-// "1" and Enter, ↑, "2" and Enter within two seconds, then ⌘Z gave "…1" and
-// a second ⌘Z the value before). One run of typing joins whatever it saves.
+// of its own (a table's text cell: "1" and Enter, ↑, "2" and Enter within
+// two seconds, then ⌘Z gives "…1" and a second ⌘Z the value before). One
+// run of typing joins whatever it saves.
 let typingRuns = 0, typingHeard = false;
 function editableField(target: EventTarget | null) {
   return target instanceof HTMLElement && (target.isContentEditable || target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement);
@@ -52,11 +52,10 @@ export function typingRun() {
 /**
  * Saves of values as steps of a page's ⌘Z, wherever a row's values are
  * saved — its table's cells, its peek, its page opened away from its
- * database — as Notion's (seen 2026-10-21, a table; 2026-11-13, a row
- * page): each save is a step as it shows, so a ⌘Z right after it takes it
+ * database alike: each save is a step as it shows, so a ⌘Z right after it takes it
  * back (2026-11-09: one recorded with the server's answer was not there
- * yet). A value saved again as it is typed in joins its step, as Notion
- * takes a typed value back at once, while that step is still the
+ * yet). A value saved again as it is typed in joins its step, so a typed
+ * value goes back at once, while that step is still the
  * history's last, the save before came within TYPED_VALUE_MS and both
  * were typed in one run (typingRun). What a save gives back takes its
  * step out again — or, typed, its part of it — for a save the server

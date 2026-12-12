@@ -1,6 +1,5 @@
 {
   "trash": "Zibil qutusu",
-  "empty": "Sildiyiniz səhifələr burada görünür. Zibil qutusunda heç nə yoxdur.",
   "searchTrash": "Zibil qutusunda səhifələri axtar",
   "deletedPages": "Silinmiş səhifələr",
   "noSearchMatches": "Uyğunluq yoxdur",
@@ -66,5 +65,6 @@
     "meMark": "(Siz)",
     "removeChoice": "{{name}} çıxar"
   },
-  "deleteForeverNotAllowed": "Bu səhifəni həmişəlik silmək üçün lazımi icazəniz yoxdur."
+  "deleteForeverNotAllowed": "Bu səhifəni həmişəlik silmək üçün lazımi icazəniz yoxdur.",
+  "restoreNotAllowed": "Bu səhifəni bərpa etmək üçün redaktə icazəsi lazımdır. Onu redaktə edə bilən birindən bərpa etməsini xahiş edin."
 }

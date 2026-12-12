@@ -15,27 +15,33 @@ import (
 	scimErrors "github.com/elimity-com/scim/errors"
 )
 
+// errSCIMAddressHeldUnproven: the address a directory sends is held by an
+// account that never proved it, which only its person may join to the
+// directory.
+var errSCIMAddressHeldUnproven = errors.New("the directory's address is held unproven")
+
 // findOrCreateSCIMUser finds the account of an address, or makes it with a
 // password no one knows — the one hashed before the transaction when given
 // (password_outside_transaction.go).
 func findOrCreateSCIMUser(app core.App, email string, name string, unknown *leafen.PreparedPassword) (*core.Record, error) {
 	user, err := leafen.FindAccountByEmail(app, email)
 	if err == nil {
-		// The organization proves the address it provisions: a sign-up that
+		// The connection proves the address it provisions: a sign-up that
 		// never confirmed it becomes its owner's under the name the directory
-		// gives (account_email_proof.go); one holding it unproven, with no
-		// one here to choose, keeps itself and only loses the address to the
-		// account made for it below.
-		err = leafen.ClaimUnprovenAddress(app, user, email, name)
-		if !errors.Is(err, leafen.ErrAddressHeldUnproven) {
-			if err != nil {
-				return nil, err
-			}
-			return user, nil
+		// gives (account_email_proof.go). One holding it unproven may be
+		// another person's or the address's owner's own, and only its person
+		// can say which: the directory waits for them rather than taking the
+		// address, which would leave them a login with no address. Their
+		// first sign-in through the connection's SSO asks them to log in to
+		// that account, which joins the proof to it, or to make a new one;
+		// the directory's next send finds the account it chose.
+		if err = leafen.ClaimUnprovenAddress(app, user, email, name); errors.Is(err, leafen.ErrAddressHeldUnproven) {
+			return nil, errSCIMAddressHeldUnproven
 		}
-		if err := leafen.ReleaseUnprovenAddress(app, user.Id, email); err != nil {
+		if err != nil {
 			return nil, err
 		}
+		return user, nil
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}

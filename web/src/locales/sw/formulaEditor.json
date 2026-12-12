@@ -6,6 +6,7 @@
   "preview": "Onyesho la awali:",
   "previewSearch": "Tafuta",
   "pickPreview": "Chagua ukurasa",
+  "previewSheetTitle": "Hakiki awali matokeo ya fomula ya ukurasa",
   "noRows": "Hakuna kurasa za kuonyesha kwa awali",
   "syntaxCheck": "Uthibitishaji wa sintaksia",
   "valid": "Sahihi",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” si kalenda ambayo {{name}}() inaijua. Leafen ina: {{calendars}}.",
     "numberFormat": "Umbizo la nambari “{{format}}” si sahihi.",
     "unsafePattern": "Misemo ya kawaida haiwezi kurudia kikundi ambacho tayari kinarudia, kama vile (a+)+.",
-    "libraryCall": "{{name}}() haikuweza kuendeshwa."
+    "libraryCall": "{{name}}() haikuweza kuendeshwa.",
+    "cycle": "Fomula hii inaishia kujisoma yenyewe, kwa hiyo haiwezi kutoa thamani."
   },
   "operators": {
     "plus": "Huongeza thamani mbili pamoja.",

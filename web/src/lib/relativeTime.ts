@@ -31,7 +31,7 @@ function isSameLocalDay(a: Date, b: Date) {
 
 /**
  * "5분 전 편집"-style label for a page or block edit stamp, in the steps of
- * Notion's recent times (recentTimeStep), as its top bar words them.
+ * recentTimeStep, as the top bar words them.
  * Missing/unparseable values yield "" so callers can chain their own fallback.
  */
 export function relativeEditedLabel(
@@ -79,8 +79,8 @@ export function menuTimestampLabel(value?: string | null): string {
 }
 
 /**
- * Today's time alone ("오전 2:50"), as Notion's feed dates a post's last
- * comment (seen 2026-10-21); another day as a menu dates it.
+ * Today's time alone ("오전 2:50"), as the feed dates a post's last comment;
+ * another day as a menu dates it.
  */
 export function timeTodayLabel(value?: string | null): string {
   const date = value ? new Date(value) : null;
@@ -89,8 +89,8 @@ export function timeTodayLabel(value?: string | null): string {
 }
 
 /**
- * "4시간 전"-style label, as Notion's library shows when a page was edited
- * or visited; past a week, the date.
+ * "4시간 전"-style label, as the library shows when a page was edited or
+ * visited; past a week, the date.
  */
 export function relativeAgoLabel(value: string | undefined | null): string {
   if (!value) return "";
@@ -101,7 +101,7 @@ export function relativeAgoLabel(value: string | undefined | null): string {
   const minute = 60 * 1000;
   const hour = 60 * minute;
   const day = 24 * hour;
-  // Under a minute Notion's home cards and library say "지금" (2026-11-07).
+  // Under a minute the home cards and library say "지금".
   if (diff < minute) return t("now");
   if (diff < hour) return t("minutesAgo", { count: Math.floor(diff / minute) });
   if (diff < day) return t("hoursAgo", { count: Math.floor(diff / hour) });
@@ -114,7 +114,7 @@ export function relativeAgoLabel(value: string | undefined | null): string {
 }
 
 /**
- * The library's times, as Notion's (seen 2026-11-07): a week on "1주 전"
+ * The library's times: a week on "1주 전"
  * (English "16h ago", "5d ago", "3w ago", short), past a month the date
  * ("10월 6일", "Oct 6"), with its year when another year's. Home's cards
  * keep relativeAgoLabel, a date from a week.
@@ -163,10 +163,9 @@ function libraryDateFormat(locale: string, withYear: boolean) {
 }
 
 /**
- * "지금", "2분", "13시간" — when a comment or a feed post was made, as
- * Notion writes it beside the writer's name (seen 2026-10-21); a day on,
- * "3일" (inferred: not seen), past a week the date, with its year when
- * another year's (not seen).
+ * "지금", "2분", "13시간" — when a comment or a feed post was made, beside
+ * the writer's name; a day on, "3일", past a week the date, with its year
+ * when another year's.
  */
 export function shortAgoLabel(value: string | undefined | null, now = Date.now()): string {
   const t = (key: string, options?: Record<string, unknown>) => String(i18next.t(`relativeTime:${key}`, options));
@@ -186,7 +185,7 @@ export function shortAgoLabel(value: string | undefined | null, now = Date.now()
   });
 }
 
-/** "생성 일시: 2026년 10월 21일 오전 2:50:28", as Notion's tip over that time reads. */
+/** "생성 일시: 2026년 10월 21일 오전 2:50:28", as the tip over that time reads. */
 export function createdAtLabel(value: string | undefined | null): string {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return "";
@@ -197,7 +196,7 @@ export function createdAtLabel(value: string | undefined | null): string {
   }));
 }
 
-/** "11월 15일", with its year when another year's: the day alone, as an archived page's band says it (Notion's, seen 2026-11-15). */
+/** "11월 15일", with its year when another year's: the day alone, as an archived page's band says it. */
 export function dayLabel(value: string | undefined | null, now = Date.now()): string {
   const date = value ? new Date(value) : null;
   if (!date || Number.isNaN(date.getTime())) return "";
@@ -216,8 +215,8 @@ const SENTENCE_END = /[.!?。！？](?:\s|$)/gu;
 /**
  * A sentence with how long ago something was said in it ("… hat diese Seite
  * vor 9 Minuten …"), the time's first letter as the place it stands asks in
- * the reader's language: small inside the sentence, as Notion's own German
- * lines write a time they put inside one, capital where the sentence starts
+ * the reader's language: small inside the sentence, as German writes a time
+ * put inside one, capital where the sentence starts
  * with it ("Только что …"). The words for
  * a time alone start as a heading does ("Vor 9 Minuten", "Il y a 9 minutes"),
  * and a translation that took those read "… hat diese Seite Vor 9 Minuten …"

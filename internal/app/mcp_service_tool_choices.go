@@ -14,8 +14,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Notion's custom MCP connections (help "MCP connections for Custom Agents",
-// read 2026-10-12 and 2026-10-13): each of a connection's tools has a toggle
+// A connected service's MCP connection: each of a connection's tools has a toggle
 // and runs "자동 실행" or "항상 묻기" — write tools ask by default — and
 // "항상 허용" lets all of a server's tools run without asking. The person who
 // connected the service changes them, on their screen or through a key of

@@ -172,7 +172,7 @@
   "placeMapSmaller": "縮小地圖",
   "placeSearchOffer": "開啟地點搜尋",
   "placeSearchOfferNote": "搜尋字詞會傳送至 Photon，也就是 komoot 的公開伺服器。",
-  "placeSearchOfferFailed": "無法開啟地點搜尋。你可以在設定 → 伺服器 → 地圖中開啟。",
+  "placeSearchOfferFailed": "無法開啟地點搜尋。你可以在「伺服器管理」→「地圖」中開啟。",
   "editProperty": "編輯屬性",
   "deadline": {
     "label": "不可錯過的期限",
@@ -223,9 +223,15 @@
   "newRelatedPage": "建立新的相關頁面",
   "newPageTitle": "輸入標題…",
   "relationMoveHere": "要將此頁面的連結移至 {{name}} 嗎？",
-  "relationMoveLeaves": "與 {{database}} 的連結將會移除。",
+  "relationMoveLeaves": "它與 {{name}} 的連結將會移除。",
   "relationMoveContinue": "繼續",
   "relationMoveHint": "此資料庫中的頁面只能連結至一筆記錄。",
+  "subitemCycle": {
+    "self": "項目不得為自身的上層或下層項目。",
+    "related": "這兩個項目已是上層與子項目的關係。一個項目不得同時為同一個項目的上層與下層項目。",
+    "loop": "這樣連結會讓項目彼此形成循環關係。項目無法置於自身的子項目之下。",
+    "ok": "好的"
+  },
   "renamePage": "重新命名頁面",
   "linkAnotherPage": "連結另一頁面",
   "addPage": "新增頁面",

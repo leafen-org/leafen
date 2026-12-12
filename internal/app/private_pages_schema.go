@@ -1,6 +1,6 @@
 package app
 
-// A page outside every teamspace is private, as in Notion: its tree belongs
+// A page outside every teamspace is private: its tree belongs
 // to one person, who sees and edits it; anyone else reaches it only through
 // a share, and workspace owners and admins do not see it by default. A page
 // records that person: the top page of a private tree takes whoever made it,

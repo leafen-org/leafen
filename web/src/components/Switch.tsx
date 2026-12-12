@@ -3,15 +3,15 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import styles from "./Switch.module.css";
 
 /**
- * The app's one switch, as Notion's (seen 2026-10-28): on a desktop 30×18, a
+ * The app's one switch: on a desktop 30×18, a
  * white 14px knob 2px in, grey off and blue on; on a touch phone its sheets'
- * 51×31 (2026-10-27). A row that is the switch itself draws this mark at its
- * end; a lone switch is `Switch`, a form's checkbox `SwitchInput`.
+ * 51×31, and so in a window a wider touch screen draws as a phone's (`touch`). A row that is the switch itself
+ * draws this mark at its end; a lone switch is `Switch`, a form's checkbox `SwitchInput`.
  */
-export function SwitchMark({ on, className }: { on: boolean | null | undefined; className?: string }) {
+export function SwitchMark({ on, className, touch = false }: { on: boolean | null | undefined; className?: string; touch?: boolean }) {
   const { phone } = useSidebarLayout(true);
   return <span className={className ? `${styles.mark} ${className}` : styles.mark} data-on={on ? "true" : undefined}
-    data-size={phone ? "phone" : undefined} data-switch-mark="" aria-hidden="true"><span /></span>;
+    data-size={phone || touch ? "phone" : undefined} data-switch-mark="" aria-hidden="true"><span /></span>;
 }
 
 /** A switch on its own, its name from a label or aria-label. */

@@ -31,7 +31,7 @@ func authorizeReferencedProductFileRead(app core.App, principalID, workspaceID, 
 // authorizeReferencedProductFileReadAt finds a page showing the file that the
 // person may read; wide, for a workspace's member (product_file_member_read.
 // go), its pages' history, trash and templates count too. A page in the trash
-// still shows its files to whoever can open it, as Notion's.
+// still shows its files to whoever can open it.
 func authorizeReferencedProductFileReadAt(app core.App, principalID, workspaceID, fileID string, wide bool) (workspaceAuthorization, error) {
 	if _, err := authorizeWorkspaceReader(app, principalID, workspaceID); err != nil {
 		return workspaceAuthorization{}, err
@@ -142,4 +142,19 @@ func referencedProductFileReadPage(reference readableProductFileReference, wide 
 		}
 	}
 	return ""
+}
+
+// productFileReferenceShownPageSQL names the page the reference aliased
+// shows its file on, as referencedProductFileReadPage reads it wide: a
+// database item's value or icon on the item, a comment on a database item on
+// the item, anything else — a block, its trash or its history, a template's
+// body, an icon or a cover — on the page the reference names.
+func productFileReferenceShownPageSQL(alias string) string {
+	return `(CASE WHEN ` + alias + `.[[owner_kind]] IN ('` + productFileReferenceOwnerRow + `','` +
+		productFileReferenceOwnerDatabaseRowPageIcon + `') THEN ` + alias + `.[[owner_id]]
+		WHEN ` + alias + `.[[owner_kind]] = '` + productFileReferenceOwnerComment + `' THEN COALESCE(
+			(SELECT [[shown_comment]].[[target_id]] FROM {{leafen_comments}} [[shown_comment]]
+				WHERE [[shown_comment]].[[id]] = ` + alias + `.[[owner_id]]
+					AND [[shown_comment]].[[target_kind]] = '` + commentTargetDatabaseRow + `'), ` + alias + `.[[page_id]])
+		ELSE ` + alias + `.[[page_id]] END)`
 }

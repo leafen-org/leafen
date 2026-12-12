@@ -1,0 +1,15 @@
+/* A database's name reads its own way — Arabic from the right, English from
+   the left (dir="auto") — and stands at the start of the frame's line
+   whichever way it reads: its "start" is the frame's around it, not its own,
+   so an Arabic name under a left-to-right screen and an English one under a
+   right-to-left screen line up with the page's other words. */
+.ownWay {
+  text-align: match-parent;
+  text-align: -webkit-match-parent;
+}
+
+/* Resting on a wide touch screen, its words are only read: a long press chooses none (useNameRestsOnWideTouch). */
+.ownWay[data-name-resting="true"] {
+  -webkit-user-select: none;
+  user-select: none;
+}

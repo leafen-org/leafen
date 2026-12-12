@@ -84,8 +84,8 @@ export async function readFormWorkspace(token: string, signal: AbortSignal): Pro
 
 /**
  * The workspace a page waits in, for the sign-in screen at that page's
- * address to name and head with its icon, as Notion's (seen 2026-11-03) — a
- * members' form's link's too (seen 2026-11-15). None anywhere else, or for a
+ * address to name and head with its icon — a
+ * members' form's link's too. None anywhere else, or for a
  * page or form the server doesn't know.
  */
 export function usePageLoginWall(enabled = true): PageWorkspace | null {
@@ -122,9 +122,7 @@ export async function pageMissingSignedOut(pageId: string, signal?: AbortSignal)
 /**
  * Whether the page at this address is one the server doesn't have — never
  * made, deleted, or on its way out (page_login_wall.go answers such a page
- * as missing) — for the screen signed out to say so, as Notion's does
- * (seen 2026-11-29 in a signed-out browser, twice at different times: "페이지
- * 찾지 못함" and its line, no sign-in), rather than ask to sign in to a page
+ * as missing) — for the screen signed out to say so rather than ask to sign in to a page
  * there is none of. A page's address that carries an invitation is left to
  * the invitation, and any other answer — the server unreachable, an address
  * that isn't a page's — keeps the sign-in.
@@ -135,7 +133,7 @@ export function useSignedOutPageGone(enabled: boolean): boolean {
     setGone(false);
     if (!enabled || /(^|[#&])invitation=/u.test(window.location.hash.slice(1))) return undefined;
     const route = routeInfoFromPath(window.location.pathname);
-    // An address that isn't a page's id at all keeps the sign-in, as Notion's sends it to its sign-in (seen 2026-11-29).
+    // An address that isn't a page's id at all keeps the sign-in.
     if (route.kind !== "page" || !PAGE_ID.test(route.pageId)) return undefined;
     const controller = new AbortController();
     void pageMissingSignedOut(route.pageId, controller.signal)

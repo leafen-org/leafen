@@ -11,15 +11,6 @@
     "nextWeek": "அடுத்த வாரம்",
     "nextMonth": "அடுத்த மாதம்"
   },
-  "weekdays": {
-    "sun": "ஞாயி",
-    "mon": "திங்",
-    "tue": "செவ்",
-    "wed": "புத",
-    "thu": "வியா",
-    "fri": "வெள்",
-    "sat": "சனி"
-  },
   "gridAriaLabel": "{{title}} நாட்காட்டி",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} உருப்படி",

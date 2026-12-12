@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "U Notionu",
     "items": [
-      "Otvorite app.notion.com/developers/connections (“Razvojničke veze” u Notionovim razvojnim alatima) i prijavite se u Notion ako to zatraži.",
-      "Ako na popisu već postoji veza koju ste prije izradili za Leafen, otvorite tu vezu umjesto da stvarate novu (vezu koju više ne koristite možete izbrisati u “Opasnoj zoni” njezine stranice). U suprotnom kliknite “Nova veza”, upišite naziv, primjerice Leafen, u polje “Naziv veze”, ostavite “API token” u odjeljku “Metoda autentifikacije”, odaberite radni prostor koji želite premjestiti ako se to zatraži i kliknite “Stvori vezu”. Stvaranje veze znači da prihvaćate Notionove razvojničke uvjete.",
-      "Na stranici veze otvorite odjeljak “Pristup sadržaju”, kliknite “Uredi pristup”, odaberite stranice najviše razine koje želite premjestiti i kliknite “Spremi”. Stranice ispod njih prenose se zajedno.",
-      "Vratite se u “Konfiguraciju”, označite “Čitanje sadržaja” i “Čitanje komentara” u odjeljku “Mogućnosti” (bez opcije “Čitanje komentara” komentari se ne prenose). Leafen samo čita, pa “Ažuriranje sadržaja”, “Umetanje sadržaja” i “Umetanje komentara” nije potrebno uključivati. U odjeljku “Korisničke mogućnosti” odaberite “Čitanje korisničkih informacija uključujući adrese e-pošte” (kako bi se Notionove osobe mogle povezati s Leafen članovima prema adresi e-pošte i pozvati). Zatim kopirajte token (ntn_…) pomoću gumba za kopiranje pokraj polja “API token”."
+      "Otvorite app.notion.com/developers/connections („Razvojne veze” u Notionovim razvojnim alatima) i prijavite se u Notion ako to zatraži.",
+      "Ako na popisu već postoji veza koju ste ranije izradili za Leafen, otvorite nju umjesto da stvarate novu (vezu koju više ne upotrebljavate možete izbrisati na njezinoj stranici, u „Opasnom području”). Inače kliknite „Nova veza”, u „Naziv veze” upišite naziv poput Leafen, ostavite „API token” pod „Način provjere autentičnosti”, odaberite radni prostor koji želite premjestiti ako se to zatraži i kliknite „Stvori vezu”. Stvaranjem veze pristajete na Notionove razvojne uvjete.",
+      "Na stranici veze otvorite „Pristup sadržaju” i kliknite „Uredi pristup”. U prozoru koji se otvori stranice su u skupinama (vaši timski prostori, stranice dijeljene s vama, vaše privatne stranice): otvorite svaku skupinu, označite stranice najviše razine koje želite premjestiti i kliknite „Spremi”. Stranice ispod njih dolaze sa sobom.",
+      "Vratite se u „Konfiguraciju” i pod „Mogućnosti” označite „Čitanje sadržaja” i „Čitanje komentara” (bez „Čitanja komentara” komentari ne dolaze). Leafen samo čita pa „Ažuriranje sadržaja”, „Umetanje sadržaja” i „Umetanje komentara” mogu ostati isključeni. Pod „Mogućnosti za korisnike” odaberite „Čitanje korisničkih podataka uključujući adrese e-pošte” (tako se Notionove osobe povezuju s Leafen članovima preko e-pošte i mogu se pozvati). Zatim gumbom za kopiranje pokraj „API tokena” kopirajte token (ntn_…)."
     ],
     "token": "Zatim stavite token u polje „Notion API token” u nastavku."
   },
@@ -96,7 +96,7 @@
     "back": "Natrag",
     "next": "Nastavi",
     "needCredentialHint": "Unesite Notion token ili odaberite spremljenu vezu da biste nastavili.",
-    "serverRunningHint": "Možete zatvoriti ovaj prozor. Uvoz se nastavlja i pojavit će se u odjeljku Dovršeno.",
+    "serverRunningHint": "Možete zatvoriti ovaj prozor. Uvoz se nastavlja, a kad završi ili se zaustavi, obavijest stiže u vaš sandučić.",
     "serverRunnerStatus": "Leafen obrađuje ovaj uvoz na poslužitelju. Zatvaranje ili ponovno učitavanje ove kartice neće ga zaustaviti.",
     "chooseRoots": "Odaberite što premjestiti"
   },
@@ -172,6 +172,10 @@
     "viewSummary_one": "{{count}} prikaz Notion baze podataka nije u potpunosti uvezen.",
     "viewSummary_few": "{{count}} prikaza Notion baze podataka nisu u potpunosti uvezena.",
     "viewSummary_other": "{{count}} prikaza Notion baze podataka nije u potpunosti uvezeno.",
+    "viewDatabasesSummary_one": "{{count}} Notion baza podataka nema sve uvezene poglede.",
+    "viewDatabasesSummary_few": "{{count}} Notion baze podataka nemaju sve uvezene poglede.",
+    "viewDatabasesSummary_other": "{{count}} Notion baza podataka nema sve uvezene poglede.",
+    "viewMixedSummary": "Neki pogledi Notion baza podataka nisu u cijelosti uvezeni.",
     "hint": "Usporedite ove stranice s izvornicima u Notionu prije nego što u Notionu bilo što izbrišete.",
     "toolSummary_one": "{{count}} blok nije u potpunosti uvezen.",
     "toolSummary_few": "{{count}} bloka nisu u potpunosti uvezena.",
@@ -182,6 +186,10 @@
     "toolViewSummary_one": "{{count}} prikaz baze podataka nije u potpunosti uvezen.",
     "toolViewSummary_few": "{{count}} prikaza baze podataka nisu u potpunosti uvezena.",
     "toolViewSummary_other": "{{count}} prikaza baze podataka nije u potpunosti uvezeno.",
+    "toolViewDatabasesSummary_one": "{{count}} baza podataka nema sve uvezene poglede.",
+    "toolViewDatabasesSummary_few": "{{count}} baze podataka nemaju sve uvezene poglede.",
+    "toolViewDatabasesSummary_other": "{{count}} baza podataka nema sve uvezene poglede.",
+    "toolViewMixedSummary": "Neki pogledi baza podataka nisu u cijelosti uvezeni.",
     "toolInReport": "Izvješće o uvozu sadrži popis stranica. Prije nego što bilo što izbrišete u {{name}}, usporedite ih s izvornikom.",
     "toolHint": "Usporedite ove stranice s izvornicima iz {{name}} prije nego što bilo što izbrišete u {{name}}.",
     "untitledPage": "Bez naslova",
@@ -364,6 +372,8 @@
       "templateUnnamed": "Predložak",
       "why": {
         "unsupported_block_type": "vrsta bloka koju Leafen nema, izostavljena",
+        "block_not_given": "blok čiji sadržaj Notion ne daje vezama, pa je izostavljen",
+        "block_not_given_remake": "Izostavljeno jer Notion ne daje vezama njegov sadržaj; izradite ga ponovno Leafenovim blokom te vrste.",
         "block_content_invalid": "nije bilo moguće pročitati ni zadržati, izostavljeno",
         "block_setting_omitted": "bez postavke poput ikone ili boje",
         "title_shortened": "naslov je bio predug pa je kraj odrezan",
@@ -454,6 +464,9 @@
     "moveTitle": "Uvezi Leafen datoteku",
     "moveRefused": "Nije moguće pročitati Leafen datoteku. Ponovno je izvezite iz Leafena i pokušajte još jednom.",
     "moveRefusedWhy": "Nije moguće pročitati Leafen datoteku — {{detail}}. Ponovno je izvezite iz Leafena i pokušajte još jednom.",
+    "notLeafenFile": "Ova ZIP datoteka nije Leafenova datoteka. Ako ju je izvezla druga aplikacija, stavite ju u „{{box}}” iznad, u uvoz.",
+    "fileDamaged": "Leafenova datoteka je oštećena ili ju je ponovno zipao drugi program pa se nije mogla pročitati. Odaberite datoteku onako kako ju je Leafen izvezao ili ju ponovno izvezite iz Leafena.",
+    "fileStopped": "Leafen se zaustavio tijekom uvoza ove datoteke. Pokušajte ponovno.",
     "moveEarlierFailed": "Nije moguće učitati ono što je prije uvezeno iz Leafen datoteka",
     "newWorkspace": "Stvori novi radni prostor",
     "sourceName": "Leafen datoteka",
@@ -514,6 +527,9 @@
   },
   "tabs": {
     "browse": "Istraži",
+    "running_one": "{{count}} u tijeku",
+    "running_few": "{{count}} u tijeku",
+    "running_other": "{{count}} u tijeku",
     "completed": "Dovršeno"
   },
   "browse": {
@@ -586,6 +602,7 @@
     "loading": "Učitavanje uvoza…",
     "loadFailed": "Nije moguće učitati uvoze",
     "empty": "Još nema dovršenih uvoza",
+    "runningTitle": "U tijeku",
     "open": "Otvori",
     "report": "Izvješće",
     "status": {
@@ -602,6 +619,7 @@
     "migration": "Uvoz iz Notiona",
     "rerun": "Ponovno uvezi promjene",
     "rerunTakes": "Otprilike {{time}} — ponovno čita Notion od početka i mijenja samo ono što se promijenilo; nepromijenjeno zadržava vrijeme uređivanja i osobu koja je uredila.",
+    "rerunTakesUnderMinute": "Manje od minute — ponovno čita Notion od početka i mijenja samo ono što se promijenilo; ono što se nije promijenilo zadržava vrijeme uređivanja i uređivača.",
     "rootsMore_one": "i još {{count}}",
     "rootsMore_few": "i još {{count}}",
     "rootsMore_other": "i još {{count}}",
@@ -766,7 +784,7 @@
     "phaseChangesLater": "Sve iz posljednjeg dovršenog prijenosa ({{time}}) je ovdje; kad čitanje završi, mijenja se samo ono što se promijenilo u Notionu.",
     "tally": "Novo: {{made}} · promijenjeno: {{changed}} · zadržano: {{kept}}",
     "openReport": "Otvori izvješće o uvozu",
-    "closeAnytime": "Možete zatvoriti ovaj prozor. Uvoz se nastavlja i pojavit će se u odjeljku Dovršeno.",
+    "closeAnytime": "Možete zatvoriti ovaj prozor. Uvoz se nastavlja, a u pristigloj pošti dobit ćete obavijest kad završi ili stane.",
     "stopped": "Uvoz je zaustavljen.",
     "stoppedAt": "Zaustavljen je na koraku: {{stage}}.",
     "openStopped": "Otvori mjesto zaustavljanja",
@@ -795,6 +813,9 @@
     "draftFailed": "Nije moguće pripremiti uvoz. Pokušajte ponovno.",
     "done": "Uvoz dovršen",
     "moved": "Premješteno: stranice {{pages}} · baze podataka {{databases}} · retci {{rows}}",
+    "movedPlanned": "Plan je uključivao stranice {{pages}} · baze podataka {{databases}} · retke {{rows}}.",
+    "movedFewer": "Manje od plana obuhvaća ono što Notion nije dao uvozu: sadržaj izbrisan ili premješten u Notionu nakon skeniranja ili izvor koji nije podijeljen s ovom vezom.",
+    "movedMore": "Više od plana obuhvaća ono što je uvoz pronašao izvan skeniranja: čita unutar tijela redaka, gdje je pronašao stranice i baze podataka koje skeniranje nije pronašlo, ili su one nastale u Notionu nakon skeniranja.",
     "commentsUnavailable": "Notion nije dostavio komentare pa oni nisu premješteni.",
     "commentsUnreadable_one": "Notion nije dostavio komentare za {{count}} stranicu ili blok pa oni nisu premješteni.",
     "commentsUnreadable_few": "Notion nije dostavio komentare za {{count}} stranice ili blokove pa oni nisu premješteni.",
@@ -853,7 +874,7 @@
   "window": {
     "title": "Premještanje iz Notiona",
     "lead": "Premjestite Notion stranice i baze podataka u Leafen",
-    "leadInto": "Premjestite svoje Notion stranice i baze podataka u radni prostor {{workspace}}"
+    "leadInto": "Premjestite svoje Notion stranice i baze podataka u {{workspace}}"
   },
   "plan": {
     "show": "Prikažite plan",
@@ -924,6 +945,9 @@
     "stagingName": "Premješta se iz {{name}}",
     "bundleRefused": "Nije bilo moguće uvesti paket. Pokušajte ga ponovno izraditi u aplikaciji.",
     "bundleRefusedWhy": "Nije bilo moguće uvesti paket — {{detail}}. Ispravite to u aplikaciji i izradite ga ponovno.",
+    "bundleUnreadable": "Nije moguće pročitati datoteku paketa koju je izradila aplikacija. Pokušajte je ponovno izraditi u aplikaciji.",
+    "bundleNotFitting": "Leafen ne može uvesti neke dijelove paketa koji je izradila aplikacija. Ponovno ga izradite u aplikaciji, a ako to ne pomogne, obratite se izrađivaču aplikacije.",
+    "bundleStopped": "Leafen je stao tijekom uvoza paketa. Pokušajte ponovno.",
     "chooseRoot": "Odaberite korijensku stranicu za premještanje",
     "again": "Ponovni uvoz iz novog paketa",
     "againLead": "Ponovno pokreće posljednji plan: novo se uvozi, ono što se promijenilo u {{name}} ažurira se, a ono što ste promijenili u ovom radnom prostoru ostaje.",
@@ -994,6 +1018,9 @@
       "page_one": "{{count}} stranica — puna širina · mali tekst · font",
       "page_few": "{{count}} stranice — puna širina · mali tekst · font",
       "page_other": "{{count}} stranica — puna širina · mali tekst · font",
+      "database_page_one": "{{count}} baza podataka preko cijele stranice — puna širina · mali tekst · font",
+      "database_page_few": "{{count}} baze podataka preko cijele stranice — puna širina · mali tekst · font",
+      "database_page_other": "{{count}} baza podataka preko cijele stranice — puna širina · mali tekst · font",
       "rows_one": "{{count}} redak baze podataka — puna širina · mali tekst · font",
       "rows_few": "{{count}} retka baze podataka — puna širina · mali tekst · font",
       "rows_other": "{{count}} redaka baze podataka — puna širina · mali tekst · font",
@@ -1018,6 +1045,9 @@
       "calculations_one": "{{count}} prikaz tablice ili vremenske crte — izračuni podnožja",
       "calculations_few": "{{count}} prikaza tablica i vremenskih crta — izračuni podnožja",
       "calculations_other": "{{count}} prikaza tablica i vremenskih crta — izračuni podnožja",
+      "wrap+calculations_one": "{{count}} prikaz tablice — prelamanje i izračuni u podnožju",
+      "wrap+calculations_few": "{{count}} prikaza tablice — prelamanje i izračuni u podnožju",
+      "wrap+calculations_other": "{{count}} prikaza tablice — prelamanje i izračuni u podnožju",
       "form_one": "{{count}} obrazac — pitanja · tko može odgovoriti",
       "form_few": "{{count}} obrasca — pitanja · tko može odgovoriti",
       "form_other": "{{count}} obrazaca — pitanja · tko može odgovoriti",

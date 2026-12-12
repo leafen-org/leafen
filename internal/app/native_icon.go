@@ -79,7 +79,7 @@ var (
 )
 
 // nativeIconFromNotionURL reads an image URL of Notion's icon set as the
-// built-in icon's stored value, as Notion sets that icon from it; notion is
+// built-in icon's stored value, the icon that URL names; notion is
 // false for any other URL, and err names an icon or color the set doesn't
 // have.
 func nativeIconFromNotionURL(url string) (value string, notion bool, err error) {

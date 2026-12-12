@@ -9,9 +9,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A deleted workspace emoji leaves its last name behind, as Notion's does
-// (seen 2026-11-07: text that used an emoji renamed and then deleted shows
-// ":〈its last name〉: (삭제됨)" after a reload and to every reader): text
+// A deleted workspace emoji leaves its last name behind: text that used an
+// emoji renamed and then deleted shows ":〈its last name〉: (삭제됨)" after a
+// reload and to every reader; text
 // keeps the name it had when the emoji went into it, so the server keeps
 // the name it last had, by its ID, for as long as its workspace stays. A
 // reader asks for it by reading the emoji with ?include=deleted.

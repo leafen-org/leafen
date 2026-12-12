@@ -23,6 +23,7 @@
   "cancel": "Prekliči",
   "export": "Izvozi",
   "exporting": "Izvažanje…",
+  "toldWhenEnded": "Povezavo za prenos bomo poslali tudi v vaš prejemni predal.",
   "exported": "Izvoz je prenesen",
   "printing": "Odprlo se je okno za tiskanje",
   "failed": "Te strani ni bilo mogoče izvoziti. Poskusite znova.",
@@ -32,6 +33,7 @@
     "busy": "Strežnik je bil zaseden z drugim delom, zato stran ni bila izvožena. Poskusite znova čez trenutek.",
     "permission": "Nimate dostopa do izvoza te strani ali strani v njej.",
     "save": "Datoteka je bila ustvarjena, vendar je ta brskalnik ni mogel shraniti. Preverite razpoložljiv prostor in poskusite znova.",
+    "saveApp": "Datoteka je bila ustvarjena, vendar je ni bilo mogoče shraniti na to napravo. Preverite prosti prostor na napravi in poskusite znova.",
     "reference": "Referenca napake: {{reference}}"
   },
   "linkOutside": "Povezana zbirka podatkov ali relacija na tej strani kaže na zbirko podatkov zunaj nje, zato te strani ni mogoče izvoziti kot samostojen arhiv Leafen. Uporabite »Izvozi arhiv delovnega prostora«, da jo izvozite skupaj z virom.",

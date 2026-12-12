@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { request } from "@/apiTransport";
 import { appRegistrationOperations, type AppRegistration, type AppRegistrationListResponse } from "@/appRegistrationWire.generated";
-import { AppSelect } from "@/components/AppSelect";
 import { TopBar } from "@/components/page/TopBar";
 import { styles as topBarStyles } from "@/components/page/topBarStyles";
 import { ConnectionsIcon, Copy, DeveloperIcon } from "@/icons/leafen";
@@ -16,15 +15,14 @@ import { InternalConnectionPage } from "./InternalConnectionPage";
 import { askDeveloperDelete } from "./DeveloperQuestions";
 import { DeveloperDangerZone } from "./DeveloperDangerZone";
 import styles from "./DeveloperTools.module.css";
+import pageTabs from "./DeveloperPageTabs.module.css";
 import { ownWords } from "@/lib/textDirection";
-import portal from "./DeveloperSelect.module.css";
 
 /**
- * A connection's own page, as Notion's /developers/connections/〈id〉 (seen
- * 2026-10-30): the path "개발자 도구 / 연결 / 〈name〉", its name as the
+ * A connection's own page: the path "개발자 도구 / 연결 / 〈name〉", its name as the
  * title, then "구성" — "정보 표시" with its tile and "연결 이름", the
  * connection's OAuth client (Leafen's connections are apps a person
- * authorizes, not Notion's internal API tokens), and "위험 구역" with
+ * authorizes, not internal API tokens), and "위험 구역" with
  * "삭제하기". A field keeps what was typed when it is left.
  */
 export function DeveloperConnectionPage({ session, connectionId }: { session: Session; connectionId: string }) {
@@ -40,7 +38,7 @@ export function DeveloperConnectionPage({ session, connectionId }: { session: Se
   }, [connectionId, session, t]);
   useEffect(() => { if (app) setDocumentChrome({ title: app.name }); }, [app]);
 
-  async function save(change: Partial<Pick<AppRegistration, "name" | "redirectUris" | "actsAs">>) {
+  async function save(change: Partial<Pick<AppRegistration, "name" | "redirectUris">>) {
     if (!app) return;
     const next = { ...app, ...change };
     setApp(next);
@@ -48,15 +46,14 @@ export function DeveloperConnectionPage({ session, connectionId }: { session: Se
     try {
       await request<AppRegistration>(appRegistrationOperations.update.path.replace("{appId}", encodeURIComponent(app.id)), {
         method: appRegistrationOperations.update.method,
-        body: JSON.stringify({ name: next.name, redirectUris: next.redirectUris, actsAs: next.actsAs }),
+        body: JSON.stringify({ name: next.name, redirectUris: next.redirectUris }),
       }, session);
     } catch (failure) {
       setApp(app);
       setError(settingsErrorMessage(failure, t("appFailed")));
     }
   }
-  // Deleting it ends every connection made with it at once: asked first,
-  // as Notion's developer tools ask before a connection goes.
+  // Deleting it ends every connection made with it at once: asked first.
   async function remove() {
     if (!app || !await askDeveloperDelete()) return;
     try {
@@ -77,7 +74,7 @@ export function DeveloperConnectionPage({ session, connectionId }: { session: Se
       <main className={styles.page} data-developer-connection={connectionId}>
         {app === null ? <p className={styles.description}>{error || t("developerTools.connection.missing")}</p> : app ? <>
           <h1 className={styles.title}>{app.name}</h1>
-          <nav className={styles.tabs} role="tablist" aria-label={app.name}>
+          <nav className={`${styles.tabs} ${pageTabs.tabs}`} role="tablist" aria-label={app.name}>
             <button type="button" role="tab" aria-selected="true" className={styles.tab}>{t("developerTools.connection.config")}</button>
           </nav>
           <section className={styles.card} data-connection-card="display">
@@ -95,7 +92,7 @@ export function DeveloperConnectionPage({ session, connectionId }: { session: Se
           </section>
           <section className={styles.card} data-connection-card="oauth">
             <h2 className={styles.cardTitle}>{t("developerTools.connection.oauth")}</h2>
-            <p className={styles.description}>{t("appsDescription")}</p>
+            <p className={styles.description} data-app-description={app.actsAs}>{t(app.actsAs === "integration" ? "appsDescriptionIntegration" : "appsDescription")}</p>
             <label className={styles.cardField}>
               <span>{t("developerTools.connection.clientId")}</span>
               <span className={styles.secretRow}>
@@ -112,15 +109,13 @@ export function DeveloperConnectionPage({ session, connectionId }: { session: Se
                   if (redirectUris.length && redirectUris.join(" ") !== app.redirectUris.join(" ")) void save({ redirectUris });
                 }} />
             </label>
-            <label className={styles.cardField}>
+            {/* How it acts is chosen when it is registered and stays, shown as a value in the 32px box
+                its client ID has: the connections people made with it act so, and the
+                server refuses another. */}
+            <div className={styles.cardField} data-connection-acts-as={app.actsAs}>
               <span>{t("appActsAs")}</span>
-              <AppSelect aria-label={t("appActsAs")} value={app.actsAs}
-                className={portal.select} settingsList menuWidth={200} menuGap={0} menuAlign="start"
-                onChange={(event) => void save({ actsAs: event.target.value as AppRegistration["actsAs"] })}>
-                <option value="person">{t("appActsAsPerson")}</option>
-                <option value="integration">{t("appActsAsIntegration")}</option>
-              </AppSelect>
-            </label>
+              <span className={styles.secretRow}>{t(app.actsAs === "integration" ? "appActsAsIntegration" : "appActsAsPerson")}</span>
+            </div>
           </section>
           <DeveloperDangerZone kind="connection" description={t("developerTools.connection.dangerDescription")} onRemove={() => void remove()} />
           {error ? <p className={styles.error} role="alert">{error}</p> : null}

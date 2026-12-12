@@ -13,7 +13,7 @@ import (
 
 // Text functions measure and cut text in UTF-16 units, change case by
 // Unicode's full case mapping ("ß" upper-cases to "SS") and read patterns
-// as regular expressions; as in Notion, a pattern that is not one fails
+// as regular expressions; a pattern that is not one fails
 // the formula. Changing case, trimming, repeating and padding keep rich
 // text's formatting and mentions; other functions read its plain text. The
 // editor's evaluator does the same.
@@ -22,7 +22,7 @@ import (
 // JavaScript's parseFloat reads it.
 var databaseFormulaLeadingNumber = regexp.MustCompile(`^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?`)
 
-// toNumber reads a value as Notion's toNumber does (seen 2026-10-10): a date
+// toNumber reads a value as toNumber() does: a date
 // as its instant's milliseconds, true and false as 1 and 0, and text as the
 // number it spells or begins with — "1e3" is 1000, "0x10" 16, "12abc" 12 and
 // "1,234" 1 — and blank text, other text and an empty list as empty.
@@ -63,8 +63,8 @@ func (environment *databaseFormulaEnvironment) textFunction(name string, values 
 	case "format":
 		return environment.formatText(databaseFormulaArgument(values, 0)), true, nil
 	case "formatNumber":
-		// It takes numbers only: an empty one fails it, as Notion's (seen
-		// 2026-11-14: empty(formatNumber(prop("n"), "number")) of an empty n
+		// It takes numbers only: an empty one fails it
+		// (empty(formatNumber(prop("n"), "number")) of an empty n
 		// is no value), as the functions of numbers (databaseFormulaNumbersOnly).
 		if slices.Contains(values, nil) {
 			return nil, true, errDatabaseFormulaInvalid
@@ -72,8 +72,8 @@ func (environment *databaseFormulaEnvironment) textFunction(name string, values 
 		result, err := databaseFormulaFormatNumber(values)
 		return result, true, err
 	case "toNumber":
-		// Of a list, an empty one too, it fails the formula, as Notion's
-		// (seen 2026-11-14: toNumber([1, 2]) and toNumber([]) are no value).
+		// Of a list, an empty one too, it fails the formula (toNumber([1, 2]) and
+		// toNumber([]) are no value).
 		if _, list := databaseFormulaArgument(values, 0).([]any); list {
 			return nil, true, errDatabaseFormulaInvalid
 		}
@@ -126,7 +126,7 @@ func (environment *databaseFormulaEnvironment) textFunction(name string, values 
 		value, err := databaseFormulaMatch(text(0), text(1))
 		return value, true, err
 	case "split":
-		// With no separator written it splits at spaces (seen 2026-11-28: split("a b") is ["a", "b"], "a-b".split() ["a-b"]).
+		// With no separator written it splits at spaces (split("a b") is ["a", "b"], "a-b".split() ["a-b"]).
 		separator := " "
 		if len(values) > 1 {
 			separator = text(1)
@@ -161,9 +161,8 @@ func (environment *databaseFormulaEnvironment) textFunction(name string, values 
 	case "unequal":
 		return !databaseFormulaSame(databaseFormulaArgument(values, 0), databaseFormulaArgument(values, 1)), true, nil
 	case "empty":
-		// With nothing to test it comes to nothing, as Notion's (seen 2026-11-04);
-		// false is empty, as 0 and "" are (seen 2026-11-15 through its API and
-		// on screen: empty(false), empty(1 == 2) and an unchecked checkbox's
+		// With nothing to test it comes to nothing; false is empty, as 0 and ""
+		// are (empty(false), empty(1 == 2) and an unchecked checkbox's
 		// empty(prop("c")) are true, empty([false]) false), as the editor's
 		// (formulaFunctions.ts).
 		if len(values) == 0 {
@@ -256,8 +255,8 @@ func databaseFormulaSplit(text, separator string) []any {
 	return result
 }
 
-// databaseFormulaRepeatCount is how many copies repeat() writes, as Notion
-// counts them (seen 2026-10-13): a fraction counts up — 2.4 copies are 3 —
+// databaseFormulaRepeatCount is how many copies repeat() writes: a fraction
+// counts up — 2.4 copies are 3 —
 // nothing below one, and at most 10,000; the text is never cut.
 func databaseFormulaRepeatCount(number float64) int {
 	if math.IsNaN(number) || number <= 0 {
@@ -269,8 +268,7 @@ func databaseFormulaRepeatCount(number float64) int {
 var databaseFormulaUUID = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 // databaseFormulaID is an id as id() gives it: a UUID's without its dashes,
-// as Notion's (seen 2026-11-28 through the API and in the editor: 32 hex
-// digits; web formulaParser.ts formulaID).
+// 32 hex digits (web formulaParser.ts formulaID).
 func databaseFormulaID(id string) string {
 	if databaseFormulaUUID.MatchString(id) {
 		return strings.ReplaceAll(id, "-", "")

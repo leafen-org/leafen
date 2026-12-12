@@ -47,7 +47,9 @@
     "remove": "ತೆಗೆದುಹಾಕಿ",
     "clearChosen": "ತೆರವುಗೊಳಿಸಿ",
     "noPages": "ಫಲಿತಾಂಶಗಳಿಲ್ಲ",
-    "unchoose": "{{name}} ತೆಗೆದುಹಾಕಿ"
+    "unchoose": "{{name}} ತೆಗೆದುಹಾಕಿ",
+    "sheet": "ಫಿಲ್ಟರ್ಗಳು",
+    "sortBy": "ವಿಂಗಡಿಸಿ"
   },
   "date": {
     "today": "ಇಂದು",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "ಹೊಸ ಟ್ಯಾಬ್ನಲ್ಲಿ ತೆರೆಯಿರಿ",
-    "copyLink": "ಲಿಂಕ್ ನಕಲಿಸಿ",
     "commandSearch": "ಕಮಾಂಡ್ ಹುಡುಕಾಟ",
     "commandSearchEdit": "ಶಾರ್ಟ್ಕಟ್ ಸಂಪಾದಿಸಲು ಕ್ಲಿಕ್ ಮಾಡಿ",
     "commandSearchTipHeader": "ಎಲ್ಲೆಡೆ ಹುಡುಕಾಟ ಬಳಸಿ",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "ಫಲಿತಾಂಶಗಳಿಲ್ಲ",
-    "inTrash": "ಕೆಲವು ಫಲಿತಾಂಶಗಳು ಅಳಿಸಿದ ಪುಟಗಳಲ್ಲಿರಬಹುದು.",
+    "inTrash": "ನೀವು ಹುಡುಕುತ್ತಿರುವುದು ಅಳಿಸಿದ ಪುಟಗಳಲ್ಲಿ ಇರಬಹುದು.",
     "searchTrash": "ಅಳಿಸಿದ ಪುಟಗಳನ್ನು ಹುಡುಕಿ"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "ಡೇಟಾಬೇಸ್",
     "databasePage": "ಡೇಟಾಬೇಸ್"
   },
-  "copiedResultLink": "ಫಲಿತಾಂಶದ ಲಿಂಕ್ ಅನ್ನು ಕ್ಲಿಪ್ಬೋರ್ಡ್ಗೆ ನಕಲಿಸಲಾಗಿದೆ",
-  "newTab": {
-    "placeholder": "ಹೊಸ ಟ್ಯಾಬ್ನಲ್ಲಿ ತೆರೆಯಿರಿ…",
-    "newPage": "ಹೊಸ ಪುಟ",
-    "card": {
-      "badge": "ಸೆಟ್ಟಿಂಗ್ಗಳು",
-      "breadcrumb": "Leafen / ಹೊಸ ಪುಟ ರಚಿಸಿ",
-      "title": "ಹೊಸ ಪುಟ ರಚಿಸಿ",
-      "description": "ಹೊಸ Leafen ಪುಟವನ್ನು ರಚಿಸಿ"
-    }
-  }
+  "moreFiles_one": "ಮತ್ತು ಇನ್ನೂ {{count}}",
+  "moreFiles_other": "ಮತ್ತು ಇನ್ನೂ {{count}}"
 }

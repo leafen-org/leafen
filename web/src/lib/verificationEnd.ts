@@ -2,10 +2,9 @@
  * When a verification chosen now ends, the one rule every place that
  * verifies follows — a page's "인증 추가" and its "인증됨" menu's "만료일", a
  * Verification cell, and an agent's days and day on the server
- * (mcpVerificationEnd): as the day chosen begins where the reader is. Notion's
- * reads so: "30일 동안" chosen on November 30 is "…2026년 12월 30일 오전 12:00까지
- * 인증", and so are 90 and 7 days and a day picked (seen 2026-11-30 in two tabs,
- * a page's and a wiki page's, its cell "12월 30일까지 인증 유효").
+ * (mcpVerificationEnd): as the day chosen begins where the reader is ("30일
+ * 동안" chosen on November 30 is "…2026년 12월 30일 오전 12:00까지 인증", and so
+ * are 90 and 7 days and a day picked; its cell "12월 30일까지 인증 유효").
  */
 export function verificationEnd(day: Date | string): Date {
   if (day instanceof Date) return new Date(day.getFullYear(), day.getMonth(), day.getDate());

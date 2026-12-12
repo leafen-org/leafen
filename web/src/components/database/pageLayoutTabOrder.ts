@@ -1,4 +1,5 @@
 import type { DatabasePageLayout, PageLayoutTab } from "@/lib/databasePageLayout";
+import { copyName } from "@/lib/copyName";
 import { pageLayoutId } from "./pageLayoutModel";
 
 /** The content tab among a layout's tabs, which no data tab's id is. */
@@ -7,10 +8,9 @@ export const CONTENT_TAB_KEY = "~content";
 /**
  * A tabbed layout's tabs in the order they stand, the content tab's key
  * among the data tabs' ids: after as many of them as its position says,
- * first when unset, as Notion's builder moves "콘텐츠" among them by its
- * handle (seen 2026-11-24 in Chrome at 1440: dragged under the first tab,
- * the row's pills read "R2 콘텐츠 R2 …"). Every row of the tabs — a page's,
- * the builder's, their lists and a phone's sheets — goes by this one order.
+ * first when unset, as the builder moves "콘텐츠" among them by its
+ * handle. Every row of the tabs — a page's, the builder's, their lists and
+ * a phone's sheets — goes by this one order.
  */
 export function layoutTabKeys(layout: Pick<DatabasePageLayout, "tabs" | "contentTab">): string[] {
   const keys = layout.tabs.map(({ id }) => id);
@@ -47,21 +47,15 @@ export function removeLayoutTabs(layout: DatabasePageLayout): DatabasePageLayout
   return { ...withTabOrder(layout, [CONTENT_TAB_KEY]), structure: "simple" };
 }
 
-// A tab's copy joins the end of the tabs named "〈name〉 (1)", a name already
-// ending in "(n)" going on to "(n+1)", whatever names the tabs have, as
-// Notion's builder (seen 2026-11-12: 대상 → 대상 (1), again → 대상 (1),
-// 대상 (1) → 대상 (2)).
+// A tab's copy joins the end of the tabs, named as a copy is (copyName).
 function duplicatedTabName(name: string | undefined) {
-  if (!name) return name;
-  const numbered = /^(.*) \((\d+)\)$/u.exec(name);
-  return numbered ? `${numbered[1]} (${Number(numbered[2]) + 1})` : `${name} (1)`;
+  return name ? copyName(name) : name;
 }
 
 /**
  * A builder's data tab's copy and removal, and the moves of its tabs, on the
  * layout being made: a copy is chosen (its ID given back); a tab removed
- * leaves the first tab chosen, as Notion's builder (seen 2026-11-24: the
- * shown tab deleted from its list, the first tab ticked).
+ * leaves the first tab chosen.
  */
 export function layoutTabActions(draft: DatabasePageLayout | null, setDraft: (change: (current: DatabasePageLayout | null) => DatabasePageLayout | null) => void,
   choose: (tabId: string | null) => void) {

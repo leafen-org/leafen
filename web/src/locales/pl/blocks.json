@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Plik",
+      "insertLabel": "Plik",
       "description": "Prześlij lub osadź za pomocą linku"
     },
     "child_database": {

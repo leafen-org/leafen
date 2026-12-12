@@ -1,5 +1,7 @@
+import type { RefObject } from "react";
 import type { OverlayLayerOptions } from "./overlayLayer";
 import { holdPageUnder } from "./pageHoverShield";
+import { holdPageUnderWindow } from "./pageScrollHold";
 import { phoneScreen } from "./screenKind";
 
 /**
@@ -17,20 +19,20 @@ import { phoneScreen } from "./screenKind";
  * - picker — a listbox popover or a small window with a field (React Aria ComboBox / Select popover, Popover +
  *   Dialog): as a menu, its field taking the keys.
  * - popover — a database bar's window (React Aria Popover isNonModal): no shield, a press beside closes it and does
- *   its own work, the focus back to its pill or button.
+ *   its own work, the focus back to its pill or button; the page under it held still.
  * - caret-menu — a list at the text's caret ("/", "@", "+", "[[", ":"; React Aria useComboBox, the editor its
  *   input): the focus stays at the caret, a press beside closes it and goes on, the wheel over the page is held and
- *   the blocks' handles stay away (":" lets them come — `handlesUnder`), as Notion's (2026-11-26, two tabs).
+ *   the blocks' handles stay away (":" lets them come — `handlesUnder`).
  * - card — a non-modal card by the text (a comment's, a discussion's; React Aria Popover isNonModal): a press beside
  *   closes it and goes on.
  * - side-peek — a panel beside the page (a side peek, a docked panel): a press beside does its work, then closes it.
  * - panel — a non-modal panel only Escape or its own controls close (the trash, the inbox over the page); the focus
- *   goes back to what opened it, ringed after Escape (Notion's trash, 2026-11-26, two tabs).
+ *   goes back to what opened it, ringed after Escape.
  * - hovercard — a card shown while the pointer rests on a mention: Escape goes on to what is under it.
  * - tooltip — a hover tip (React Aria Tooltip): takes no key or press.
  * - toolbar — the text selection's toolbar (React Aria Toolbar): follows the chosen text, Escape is the text's, the
- *   blocks' handles stay away while it shows, and Tab in the text (an indent) takes it away, as Notion's (2026-11-26,
- *   two tabs).
+ *   blocks' handles stay away while it shows — over words of more than one block they come (`handlesUnder`) —, and
+ *   Tab in the text (an indent) takes it away.
  * - inner — part of a layer that holds it (a list beside a menu's row its holder closes), with no close of its own.
  */
 export type OverlayKind = "dialog" | "alertdialog" | "menu" | "submenu" | "picker" | "popover" | "caret-menu" | "card"
@@ -57,19 +59,26 @@ const KINDS: Record<OverlayKind, KindOptions> = {
 
 /** Exceptions a site may pass to its kind's ways, each allowed it in scripts/check-overlay-kinds.mjs. */
 export type KindExceptions = {
-  /** A menu at the caret under which the blocks' handles still come to the pointer (":"'s emoji menu). */
+  /** A menu at the caret, or the selection's toolbar, under which the blocks' handles still come to the pointer
+   *  (":"'s emoji menu; the toolbar over words chosen across blocks). */
   handlesUnder?: boolean;
-  /** Closed by a press beside it, it gives the focus back ringed, as after a key (Notion's export window). */
+  /** Closed by a press beside it, it gives the focus back ringed, as after a key (the export window). */
   ringsAfterPress?: boolean;
   /** Closed by a press on its shade (its `modalOwned` part a press beside it lands on), it leaves the focus on the
-   *  page, nothing focused, where its kind gives it back (Notion's inbox lying over the page; its trash gives it back). */
+   *  page, nothing focused, where its kind gives it back (the inbox lying over the page; the trash gives it back). */
   shadeLeavesPage?: boolean;
 };
 
-/** What a layer's kind holds of the page under it while it is drawn (pageHoverShield.ts); returns the release. */
-export function holdUnderKind(layer: object, options: Pick<OverlayLayerOptions, "kind" | "handlesUnder">): (() => void) | undefined {
+/**
+ * What a layer's kind holds of the page under it while it is drawn (pageHoverShield.ts); returns the release. A database
+ * bar's window, with no shield, holds the page it opens over still, so it stays by the pill or button it hangs from
+ * (pageScrollHold.ts).
+ */
+export function holdUnderKind(layer: RefObject<HTMLElement | null>,
+  options: Pick<OverlayLayerOptions, "kind" | "handlesUnder" | "inside">): (() => void) | undefined {
   if (options.kind === "caret-menu" && !phoneScreen()) return holdPageUnder(layer, { wheel: true, handles: options.handlesUnder !== true });
-  if (options.kind === "toolbar" && !phoneScreen()) return holdPageUnder(layer, { wheel: false, handles: true });
+  if (options.kind === "toolbar" && !phoneScreen()) return holdPageUnder(layer, { wheel: false, handles: options.handlesUnder !== true });
+  if (options.kind === "popover" && !phoneScreen()) return holdPageUnderWindow(layer, [layer.current, ...(options.inside?.() ?? [])]);
   return undefined;
 }
 

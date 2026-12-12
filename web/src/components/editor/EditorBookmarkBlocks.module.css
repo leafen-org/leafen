@@ -1,19 +1,19 @@
 /* Bookmark */
-/* A bookmark as Notion's card (seen 2026-10-17): the page's width, a 1px
+/* A bookmark as a card: the page's width, a 1px
    line round 10px, 18px 24px 14px in; its page's name 17px/500 on one line,
    up to two lines of description 13px 3px under it, then its address 13px
-   gray 8px under that, the page's icon 21.312px over its name where it has one
-   (seen 2026-11-07); no picture
+   gray 8px under that, the page's icon 21.312px over its name where it has
+   one; no picture
    where the page gives none; the hover gray as a row's. */
-/* 8px over and under it in its block, as Notion's (seen 2026-10-31: 82 in 98). */
+/* 8px over and under it in its block (82 in 98). */
 .bookmarkWrap {
   position: relative;
   width: calc(100% - 4px);
   margin: 3px 2px;
 }
 /* A bookmark's "⋯" (BookmarkBlockTools): a touch screen's alone, 4px inside
-   the card's line at its top right, as Notion's iPad (seen 2026-11-13: a
-   28px group 5px in from the card's edges). */
+   the card's line at its top right (a 28px group 5px in from the card's
+   edges). */
 .imageActions[data-image-tools="bookmark"] {
   top: 5px;
   inset-inline-end: 5px;
@@ -78,21 +78,21 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A page with a picture, as Notion's (read 2026-11-15 at 1440: its card a
-   wrapping row, the picture's box 154 high and flex 1 1 100px, the words
+/* A page with a picture: its card a wrapping row, the picture's box 154
+   high and flex 1 1 100px, the words
    flex 4 1 180px and 18px 24px 14px in, its address at the foot by
    space-between; the page's icon 21.312px over its name). So the picture takes a
    fifth of what the card has past 280: 184 of a 704 card, 108 of a 321 one
-   (seen in a column of two), and below 282 the words wrap under the picture
-   across the card (seen in a column of three: 191 × 154 over the words). Cut
+   (in a column of two), and below 282 the words wrap under the picture
+   across the card (in a column of three: 191 × 154 over the words). Cut
    to fill, round 9 at its outer corners. */
 .bookmarkCard[data-picture] {
   flex-flow: row wrap;
   padding: 0;
 }
 /* Its own shape never sets the card's height: a square or a tall picture's
-   card is 156 high as a wide one's, as Notion's (seen 2026-11-12: 184×154 for
-   1280×1280, 1200×600 and 960×1230 pictures). */
+   card is 156 high as a wide one's (184×154 for 1280×1280, 1200×600 and
+   960×1230 pictures). */
 .bookmarkPicture {
   flex: 1 1 100px;
   min-width: 0;
@@ -111,13 +111,12 @@
   min-width: 0;
   padding: 18px 24px 14px;
 }
-/* A touch screen's card, a phone's or a tablet's, is Notion's mobile one
-   (read 2026-11-15 in iPhone Safari at 402; seen the same on its iPad
-   2026-11-13): the picture over the words, each in a box 100 high, the page's
+/* A touch screen's card, a phone's or a tablet's, is the mobile one: the
+   picture over the words, each in a box 100 high, the page's
    name 20/25 and the words under it 16/21, cut at their box's foot, its
    address under the cut. The card is those boxes and its line: 202 high with
    a picture and 102 without on an iPhone, 201.5 and 101.5 on a Galaxy A90,
-   whose 1px line is drawn 0.76 high (read 2026-11-15 in its Chrome at 411). */
+   whose 1px line is drawn 0.76 high. */
 :global([data-touch="true"]) .bookmarkCard[data-picture] {
   flex-direction: column;
 }
@@ -145,18 +144,23 @@
   font-size: 16px;
   line-height: 21px;
 }
-/* The page's icon is Notion's 21.312px (its own width, read 2026-11-15 at
-   1440 and on a phone). */
+/* The page's icon is 21.312px (its own width), on a phone too. */
 .bookmarkSiteIcon {
   flex: none;
   width: 21.312px;
   height: 21.312px;
-  /* 1px right of the name, as Notion's (measured 2026-11-07, with a picture and without). */
+  /* 1px right of the name, with a picture and without. */
   margin-block: 1px 4px;
   margin-inline: 1px 0;
   border-radius: 4px;
 }
-.bookmarkCard[data-picture] .bookmarkUrl {
+/* Its address sits at the foot of the words' box, 8px under them at the
+   least: on a card with a picture, and on a touch screen's card without one,
+   whose box is 100 high whatever it holds — with no description the address
+   keeps to the card's foot, 14px in, not under the name. Words that fill the
+   box push it past the cut. */
+.bookmarkCard[data-picture] .bookmarkUrl,
+:global([data-touch="true"]) [data-bookmark-card]:not([data-bookmark-unopened]) .bookmarkUrl {
   margin-top: auto;
   padding-top: 8px;
 }

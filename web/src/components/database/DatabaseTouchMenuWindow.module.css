@@ -24,9 +24,7 @@
   overscroll-behavior: contain;
 }
 
-/* Its search is a plain line under the head, as Notion's iPad's "필터 기준"
-   (seen 2026-11-14 at 834: no box round it; its first row 44 under the head
-   either way). */
+/* Its search is a plain line under the head. */
 .body :global([data-property-picker]) input:not(:focus) {
   border-color: transparent;
   background: transparent;

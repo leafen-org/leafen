@@ -133,10 +133,61 @@ function newRun(before: Node, wanted: readonly Node[], index: number) {
   return end;
 }
 
+// More blocks than this changed where they stand go in as one step
+// (patchedInPlace).
+const MOST_BLOCKS_PATCHED = 64;
+
+/**
+ * Many blocks changed where they stand — a turn into, a colour or their undo
+ * over a long page: patched one step each, every step made a new copy of
+ * the page that the change kept until it was done (30,000 lines filled the
+ * tab's memory and it died). The group's changed blocks then go in as one
+ * step, the unchanged ones between them as they are (the view keeps their
+ * drawing, being the same); a block holding the caret or a selection's end
+ * keeps its own patch, so they map through its least change.
+ */
+function patchedInPlace(tr: Transaction, parentId: string | null, parentPosition: number | undefined, wanted: readonly Node[]) {
+  if (wanted.length < MOST_BLOCKS_PATCHED) return false;
+  const group = groupOf(tr.doc, parentId, parentPosition);
+  if (!group || group.node.childCount !== wanted.length) return false;
+  const changed: number[] = [];
+  for (let index = 0; index < wanted.length; index += 1) {
+    const child = group.node.child(index);
+    if (nodeId(child) !== nodeId(wanted[index])) return false;
+    if (!child.eq(wanted[index])) changed.push(index);
+  }
+  if (changed.length < MOST_BLOCKS_PATCHED) return false;
+  const starts = [group.position + 1];
+  for (let index = 0; index < wanted.length; index += 1) starts.push(starts[index] + group.node.child(index).nodeSize);
+  const held = new Set<number>();
+  for (const at of [tr.selection.anchor, tr.selection.head]) {
+    for (let index = 0; index < wanted.length; index += 1) {
+      if (starts[index] > at) break;
+      if (at <= starts[index + 1]) held.add(index);
+    }
+  }
+  // From the group's end back, so the places of the blocks before stay put.
+  let first = -1, last = -1;
+  const flush = () => {
+    if (last >= 0) tr.replaceWith(starts[first], starts[last + 1], Fragment.fromArray(wanted.slice(first, last + 1)));
+    last = -1;
+  };
+  for (let at = changed.length - 1; at >= 0; at -= 1) {
+    const index = changed[at];
+    if (last >= 0 && [...held].some(holder => holder > index && holder < first)) flush();
+    if (held.has(index)) { flush(); patchBlock(tr, nodeId(wanted[index])!, wanted[index], starts[index]); continue; }
+    if (last < 0) last = index;
+    first = index;
+  }
+  flush();
+  return true;
+}
+
 function reconcileGroup(tr: Transaction, parentId: string | null, wanted: readonly Node[]) {
   // The parent is found once and followed through the changes made since,
   // rather than looked up through the page for each child.
   const found = parentId === null ? undefined : findBlock(tr.doc, parentId)?.position;
+  if (patchedInPlace(tr, parentId, found, wanted)) return;
   const since = tr.steps.length;
   const parentPosition = () => found === undefined ? undefined : tr.mapping.slice(since).map(found);
   for (let index = 0; index < wanted.length; index += 1) {

@@ -1,0 +1,283 @@
+//go:build !leafen_noapps
+
+package app
+
+import (
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+
+	"ganigeorgiev.com/pocketbase/dbx"
+	"ganigeorgiev.com/pocketbase/pocketbase/core"
+)
+
+// An organization's apps, in its settings' Apps: every app installed on the
+// server, whether the organization's people may use it there, and who has
+// used it, and the organization's two settings over its apps — strict mode
+// and oversight (app_platform_tenancy_settings.go). Its owner or IT admin
+// turns an app on or off for the organization, or names the people and
+// groups who may use it, and sets the two; its other admins read them.
+// The app itself is the server's — its administrator installs, updates and
+// removes it — and each organization's choice is its own
+// (app_platform_grants_store.go): turned off, what the app made in the
+// organization stays for when it is turned on again.
+
+// A build without the app platform has no such section (organization_apps_noapps.go).
+
+// organizationAppUsedByShown is how many of the people who used an app the
+// row names, by name; the count says the rest.
+const organizationAppUsedByShown = 50
+
+func registerOrganizationAppRoutes(event *core.ServeEvent) {
+	event.Router.GET(apiRoot+organizationAppListPath, listOrganizationAppsRoute)
+	event.Router.PUT(apiRoot+organizationAppGrantSetPath, setOrganizationAppGrantRoute)
+	event.Router.GET(apiRoot+organizationAppPeoplePath, listOrganizationAppPeopleRoute)
+	event.Router.GET(apiRoot+organizationAppGroupsPath, listOrganizationAppGroupsRoute)
+	event.Router.PUT(apiRoot+organizationAppSettingsSetPath, setOrganizationAppSettingsRoute)
+}
+
+// organizationAppsRequest is the person asking about an organization's apps
+// and the organization, once an admin role of theirs reads its settings;
+// false once answered.
+func organizationAppsRequest(event *core.RequestEvent) (string, organizationAuthorization, bool) {
+	user, ok := authenticatedUser(event)
+	if !ok {
+		_ = apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
+		return "", organizationAuthorization{}, false
+	}
+	organizationID := strings.TrimSpace(event.Request.PathValue("organizationId"))
+	authorization, err := authorizeOrganization(event.App, user.Id, organizationID, permissionOrganizationAdmin)
+	if err != nil {
+		_ = organizationSettingsError(event, err, "apps")
+		return "", organizationAuthorization{}, false
+	}
+	return user.Id, authorization, true
+}
+
+func listOrganizationAppsRoute(event *core.RequestEvent) error {
+	_, authorization, ok := organizationAppsRequest(event)
+	if !ok {
+		return nil
+	}
+	installs, err := loadAppInstalls(event.App, "[[removed_at]] = 0", dbx.Params{})
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
+	list := organizationAppListWire{CanManage: authorization.allows(permissionOrganizationIntegrationsAdmin), Apps: []organizationAppWire{}}
+	if list.Settings.Strict, list.Settings.Overseen, err = appTenancySettings(event.App, "org:"+authorization.OrganizationID); err != nil {
+		return appPlatformFailure(event, err)
+	}
+	for _, install := range installs {
+		row, err := organizationAppRow(event.App, authorization.OrganizationID, install)
+		if err != nil {
+			return appPlatformFailure(event, err)
+		}
+		list.Apps = append(list.Apps, row)
+	}
+	return event.JSON(http.StatusOK, list)
+}
+
+// organizationAppRow is an installed app as the organization sees it: on
+// by its own choice, or by the install's default while it never chose.
+func organizationAppRow(app core.App, organizationID string, install storedAppInstall) (organizationAppWire, error) {
+	_, manifest, err := loadAppPackage(app, install.PackageHash)
+	if err != nil {
+		return organizationAppWire{}, err
+	}
+	tenancy := "org:" + organizationID
+	row := organizationAppWire{
+		InstallID: install.ID, Slug: install.Slug, Name: manifest.Name, Description: appTextOrEmpty(manifest.Description),
+		IconURL: appIconURL(app, install, manifest), Status: install.Status, UsedBy: []appTenancyPersonWire{},
+	}
+	grants, err := loadAppGrants(app, install.ID)
+	if err != nil {
+		return organizationAppWire{}, err
+	}
+	for _, grant := range grants {
+		if grant.TenancyKey == tenancy {
+			chosen := organizationAppGrantWire{Everyone: grant.Everyone, UserIDs: grant.UserIDs, GroupIDs: grant.GroupIDs}
+			if chosen.UserIDs == nil {
+				chosen.UserIDs = []string{}
+			}
+			if chosen.GroupIDs == nil {
+				chosen.GroupIDs = []string{}
+			}
+			row.Grant = &chosen
+			row.On = chosen.Everyone || len(chosen.UserIDs) > 0 || len(chosen.GroupIDs) > 0
+		}
+	}
+	if row.Grant == nil {
+		row.On, row.ByDefault = install.OpenByDefault, install.OpenByDefault
+	}
+	if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_app_connections}} [[link]]
+		JOIN {{leafen_mcp_connections}} [[connection]] ON [[connection]].[[id]] = [[link]].[[connection_id]] AND [[connection]].[[revoked_at]] = 0
+		WHERE [[link]].[[install_id]] = {:installId} AND [[link]].[[tenancy_key]] = {:tenancy}`).
+		Bind(dbx.Params{"installId": install.ID, "tenancy": tenancy}).Row(&row.Users); err != nil {
+		return organizationAppWire{}, err
+	}
+	err = app.DB().NewQuery(`SELECT [[person]].[[id]] AS [[user_id]], COALESCE([[person]].[[name]], '') AS [[name]], COALESCE([[person]].[[email]], '') AS [[email]]
+		FROM {{leafen_app_connections}} [[link]]
+		JOIN {{leafen_mcp_connections}} [[connection]] ON [[connection]].[[id]] = [[link]].[[connection_id]] AND [[connection]].[[revoked_at]] = 0
+		JOIN {{users}} [[person]] ON [[person]].[[id]] = [[link]].[[user_id]]
+		WHERE [[link]].[[install_id]] = {:installId} AND [[link]].[[tenancy_key]] = {:tenancy}
+		ORDER BY lower([[person]].[[name]]), lower([[person]].[[email]]), [[person]].[[id]] LIMIT {:limit}`).
+		Bind(dbx.Params{"installId": install.ID, "tenancy": tenancy, "limit": organizationAppUsedByShown}).All(&row.UsedBy)
+	return row, err
+}
+
+// setOrganizationAppGrantRoute sets who may use an app in the organization:
+// everyone, the people and groups named, or no one — the app turned off
+// there, its data kept.
+func setOrganizationAppGrantRoute(event *core.RequestEvent) error {
+	actorID, authorization, ok := organizationAppsRequest(event)
+	if !ok {
+		return nil
+	}
+	if !authorization.allows(permissionOrganizationIntegrationsAdmin) {
+		return organizationSettingsError(event, permissionDenied(), "apps")
+	}
+	input := organizationAppGrantWire{}
+	if err := json.NewDecoder(event.Request.Body).Decode(&input); err != nil {
+		return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid,
+			refusalMessage("Choose who may use the app.", bodyRefusalReason("choice of who may use the app", err)))
+	}
+	install, err := loadAppInstall(event.App, strings.TrimSpace(event.Request.PathValue("installId")))
+	if err == nil && install.RemovedAt != 0 {
+		err = errAppInstallNotFound
+	}
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
+	grants := []appGrantWire{{TenancyKey: "org:" + authorization.OrganizationID, Everyone: input.Everyone,
+		UserIDs: input.UserIDs, GroupIDs: input.GroupIDs}}
+	if grants[0].UserIDs == nil {
+		grants[0].UserIDs = []string{}
+	}
+	// A key's call asks its person once what it names reads (user_key_acting_ask.go).
+	if userKeyAsksWhereItActs(event) {
+		if err := appGrantsRefusal(event.App, install.ID, grants); err != nil {
+			return appPlatformFailure(event, err)
+		}
+		if asked, err := askBeforeActing(event); asked {
+			return err
+		}
+	}
+	if err := setAppGrants(event.App, install.ID, grants, actorID); err != nil {
+		return appPlatformFailure(event, err)
+	}
+	_, manifest, err := loadAppPackage(event.App, install.PackageHash)
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
+	row, err := organizationAppRow(event.App, authorization.OrganizationID, install)
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
+	if err := insertOrganizationAuditEvent(event.App, organizationAuditEvent{
+		OrganizationID: authorization.OrganizationID, ActorID: actorID, Action: organizationAppAccessAuditAction,
+		// Its name in each language the app gives, which the log shows in the screen's language; "name" for the CSV and older lines.
+		TargetType: "app", TargetID: install.ID, Metadata: map[string]any{"name": appDisplayName(manifest), "names": manifest.Name, "on": row.On},
+	}); err != nil {
+		return appPlatformFailure(event, err)
+	}
+	return event.JSON(http.StatusOK, row)
+}
+
+// setOrganizationAppSettingsRoute sets the organization's strict mode or
+// oversight over its apps, either or both, for its owner or IT admin; each
+// change is kept in its audit log.
+func setOrganizationAppSettingsRoute(event *core.RequestEvent) error {
+	actorID, authorization, ok := organizationAppsRequest(event)
+	if !ok {
+		return nil
+	}
+	if !authorization.allows(permissionOrganizationIntegrationsAdmin) {
+		return organizationSettingsError(event, permissionDenied(), "apps")
+	}
+	input := organizationAppSettingsInput{}
+	if err := json.NewDecoder(event.Request.Body).Decode(&input); err != nil || (input.Strict == nil && input.Overseen == nil) {
+		reason := "give strict, overseen or both"
+		if err != nil {
+			reason = bodyRefusalReason("organization's app settings", err)
+		}
+		return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid, refusalMessage("Choose the organization's app settings.", reason))
+	}
+	// A key's call asks its person once the setting reads (user_key_acting_ask.go).
+	if asked, err := askBeforeActing(event); asked {
+		return err
+	}
+	tenancy := "org:" + authorization.OrganizationID
+	if input.Strict != nil {
+		if err := setAppTenancyStrict(event.App, tenancy, actorID, *input.Strict); err != nil {
+			return appPlatformFailure(event, err)
+		}
+	}
+	if input.Overseen != nil {
+		if err := setAppTenancyOversight(event.App, tenancy, actorID, *input.Overseen); err != nil {
+			return appPlatformFailure(event, err)
+		}
+	}
+	answer := organizationAppSettingsWire{}
+	var err error
+	if answer.Strict, answer.Overseen, err = appTenancySettings(event.App, tenancy); err != nil {
+		return appPlatformFailure(event, err)
+	}
+	return event.JSON(http.StatusOK, answer)
+}
+
+// organizationAppAccessAuditAction is the organization's audit line for a
+// change of who may use an app there.
+const organizationAppAccessAuditAction = "organization.app_access.update"
+
+func listOrganizationAppPeopleRoute(event *core.RequestEvent) error {
+	_, authorization, ok := organizationAppsRequest(event)
+	if !ok {
+		return nil
+	}
+	answer, err := appTenancyPeople(event.App, authorization.OrganizationID, event.Request.URL.Query().Get("q"))
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
+	return event.JSON(http.StatusOK, answer)
+}
+
+func listOrganizationAppGroupsRoute(event *core.RequestEvent) error {
+	_, authorization, ok := organizationAppsRequest(event)
+	if !ok {
+		return nil
+	}
+	groups, next, err := appGrantGroupWindow(event.App, "org:"+authorization.OrganizationID, event.Request.URL.Query().Get("cursor"))
+	if errors.Is(err, errAppGroupCursorInvalid) {
+		return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid, "Start the list again.")
+	}
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
+	return event.JSON(http.StatusOK, appGroupListWire{Groups: groups, NextCursor: next})
+}
+
+// appTenancyPeople finds the people of an organization — "" for the
+// server's own workspaces outside any — by name or email, 100 at a time:
+// the owners and members of its ordinary workspaces, never its guests, who
+// may be chosen to use an app.
+func appTenancyPeople(app core.App, organizationID, text string) (appTenancyPeopleWire, error) {
+	search := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(strings.ToLower(strings.TrimSpace(text))) + "%"
+	rows := []appTenancyPersonWire{}
+	query := strings.ReplaceAll(`SELECT u.[[id]] AS [[user_id]], u.[[name]] AS [[name]], u.[[email]] AS [[email]] FROM {{users}} u
+		WHERE EXISTS (SELECT 1 FROM {{leafen_workspaces}} w
+			LEFT JOIN {{leafen_workspace_memberships}} m ON m.[[workspace_id]] = w.[[id]] AND m.[[user_id]] = u.[[id]] AND m.[[role]] = 'member'
+			WHERE w.[[organization]] = {:organization} AND w.[[deletion_job_id]] = ''
+				AND w.[[id]] NOT IN (SELECT [[workspace_id]] FROM {{leafen_app_workspaces}})
+				AND (__OWNER__ = u.[[id]] OR m.[[user_id]] IS NOT NULL))
+			AND (LOWER(u.[[name]]) LIKE {:search} ESCAPE '\' OR LOWER(u.[[email]]) LIKE {:search} ESCAPE '\')
+		ORDER BY u.[[name]], u.[[email]] LIMIT 101`, "__OWNER__", workspacePermissionOwnerSQL(app, "w"))
+	if err := app.DB().NewQuery(query).Bind(dbx.Params{"organization": organizationID, "search": search}).All(&rows); err != nil {
+		return appTenancyPeopleWire{}, err
+	}
+	answer := appTenancyPeopleWire{People: rows, More: len(rows) > 100}
+	if answer.More {
+		answer.People = rows[:100]
+	}
+	return answer, nil
+}

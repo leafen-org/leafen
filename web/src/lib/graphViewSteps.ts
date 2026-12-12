@@ -6,8 +6,8 @@ import { graphOperationRuns } from "@/lib/nativeGraphAuthority";
  * A person's change to a database's views as one step of the page's ⌘Z:
  * each view as it was (none for a view it makes) and as the change left it,
  * and the properties made with them (a new board's "상태"), which go and
- * come back with the step, as Notion's (seen 2026-11-12: a board added went
- * with its "상태" at one ⌘Z; a column hidden came back at the next).
+ * come back with the step (a board added goes with its "상태" at one ⌘Z; a
+ * column hidden comes back at the next).
  */
 export type GraphViewStep = {
   views: { before?: GraphView; after: GraphView }[];
@@ -17,8 +17,8 @@ export type GraphViewStep = {
 /**
  * The step a write to views makes on the graph as drawn, or none when it
  * changes nothing. A linked view waiting in its "새 보기" counts as the view
- * it stays when left (leftLinkedView), as Notion's (seen 2026-11-18, two
- * tabs): left, or made the layout it waited as, it is no step, ⌘Z taking
+ * it stays when left (leftLinkedView): left, or made the layout it waited
+ * as, it is no step, ⌘Z taking
  * the source's link away (sourceLinkStep.ts); a view of the source chosen
  * there is a step of its own, ⌘Z bringing back the table it waited as.
  */
@@ -106,9 +106,8 @@ export function graphViewStepCommand(
 /**
  * The step on the views as the page now shows them, as it is taken back or
  * made again: only what the step changed goes back or comes again, so a
- * change since that is no step of its own stays, as Notion's (seen
- * 2026-11-12: a timeline's table shown, then its zoom changed, ⌘Z hid the
- * table and kept the zoom). A view the step made is taken as shown, a
+ * change since that is no step of its own stays (a timeline's table shown,
+ * then its zoom changed, ⌘Z hides the table and keeps the zoom). A view the step made is taken as shown, a
  * copy's name and settings with it, so ⌘⇧Z brings it back whole.
  */
 export function graphViewStepAsShown(step: GraphViewStep, graph: ContentGraph): GraphViewStep {
@@ -143,9 +142,8 @@ export function graphViewStepWrites(step: GraphViewStep, forward: boolean): Grap
 
 /**
  * The page as the step taken back or made again shows it, drawn at the press
- * before the server has it, as Notion's ⌘⇧Z (seen 2026-11-18: a calendar
- * added with its "날짜", taken back, came back in 39–47 ms, its request
- * answered later): its views, and made again, the properties it made
+ * before the server has it, so ⌘⇧Z answers at once: its views, and made
+ * again, the properties it made
  * (`madeBack`, as they were taken away), in their places; those named by
  * `gone` leave (a step made again that the server refused, drawn back).
  */

@@ -208,7 +208,7 @@ export function NotionAdminApiPanel({
               <td>
                 <strong>{token.label}</strong>
                 {/* The prefix and how many permissions, the list on hover: twenty-odd scope names under each
-                    token were most of the table (2026-11-05). */}
+                    token were most of the table. */}
                 <span className={local.cellNote} title={(token.scopes?.capabilities ?? []).join("\n") || undefined}>
                   {[token.tokenPrefix, token.scopes?.capabilities?.length
                     ? t("enterpriseAdminApiScopeCount", { count: token.scopes.capabilities.length }) : ""].filter(Boolean).join(" · ")}

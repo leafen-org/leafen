@@ -27,7 +27,6 @@
     "openIn": "Odpri v",
     "newTab": "Nov zavihek",
     "openInNewTab": "Odpri v novem zavihku",
-    "openInNewWindow": "Odpri v novem oknu",
     "openInSidePeek": "Odpri v stranskem predogledu",
     "copyLink": "Kopiraj povezavo",
     "copyAllLinks": "Kopiraj povezave do vseh",
@@ -124,6 +123,10 @@
     "nothingToCopy": "Na tej strani ni ničesar za kopiranje",
     "alreadyDuplicatingPage": "Ta stran se že podvaja. Ko bo končano, se bo kopija prikazala v stranski vrstici.",
     "couldntConvertToTeamspace": "Strani ni bilo mogoče spremeniti v ekipni prostor"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Samo vi imate popoln dostop do te strani. Preden jo zapustite, podelite popoln dostop še komu drugemu ali jo premaknite v smeti.",
+    "ok": "V redu"
   },
   "notify": {
     "label": "Obveščaj me",

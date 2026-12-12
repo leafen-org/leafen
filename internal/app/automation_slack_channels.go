@@ -16,10 +16,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The Slack channels an automation's "Slack 알림" step may post to, as
-// Notion's step lists the connected Slack's channels to choose from. Here the
-// server operator's Slack bot connections (LEAFEN_AUTOMATION_SLACK_CONNECTIONS)
-// stand for Notion's per-workspace Slack connection: each lists the channels
+// The Slack channels an automation's "Slack 알림" step may post to, listed
+// to choose from: the server operator's Slack bot connections
+// (LEAFEN_AUTOMATION_SLACK_CONNECTIONS), each listing the channels
 // its bot can see, through Slack's conversations.list. With none, the list is
 // empty and the step says Slack isn't connected on this server.
 

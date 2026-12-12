@@ -6,11 +6,7 @@ import { overlayPendingGraphOperations } from "./pendingGraphOverlay";
 
 /**
  * A source linked in place (the start panel's "기존 데이터 소스 연결하기") is
- * one step of the page's ⌘Z once the server has it, as Notion's (seen
- * 2026-11-18 in two tabs at two times: "/데이터 소스 보기 연결", a source
- * chosen, its "새 보기" left by a press outside, then ⌘Z took the source
- * away, the database waiting for one again, and the next ⌘Z the database
- * with it; ⌘⇧Z made each again in turn). ⌘Z writes the database as it
+ * one step of the page's ⌘Z once the server has it. ⌘Z writes the database as it
  * waited (unlinkSourceOperations), ⌘⇧Z links it again with its views as
  * shown when taken back. Its "새 보기" left is no step; a view chosen there
  * is a step after it (graphViewStepOf). Both draw at the press, the page

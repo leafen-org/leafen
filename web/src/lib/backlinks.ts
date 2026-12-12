@@ -51,8 +51,8 @@ export const BACKLINKS_PAGE_LIMIT = 50;
 
 /**
  * The count a page shows of its backlinks: the readable ones, with the
- * private sources beside them, and nothing when every one is private, as
- * Notion's (its head and its layout builder's title card alike).
+ * private sources beside them, and nothing when every one is private (the
+ * page's head and its layout builder's title card alike).
  */
 export function shownBacklinkCount(readable: number, privateSources: number) {
   return readable > 0 ? readable + privateSources : 0;
@@ -225,7 +225,7 @@ export function mergedBlocks(
   return out;
 }
 
-/** The pages above a page, its teamspace first, as Notion's paths name them. */
+/** The pages above a page, its teamspace first, as a page's path names them. */
 export function pagePath(page: Page, pagesById: Readonly<Record<string, Page>>): string[] {
   const labels: string[] = [];
   const seen = new Set<string>();
@@ -238,7 +238,7 @@ export function pagePath(page: Page, pagesById: Readonly<Record<string, Page>>):
     if (!isSyntheticImportRoot(current)) labels.unshift(pageNamesNow.title(current));
     current = current.parentId ? pagesById[current.parentId] : undefined;
   }
-  // A teamspace's pages sit under its name, as Notion's path has it (seen 2026-10-31).
+  // A teamspace's pages sit under its name in the path.
   const team = knownTeamspaceName(top.teamspaceId);
   return team ? [team, ...labels] : labels;
 }
@@ -250,12 +250,11 @@ function sourceRowDatabase(block: Block) {
   return sourceRow.databaseTitle?.trim() || untitledPageDisplayTitle("database");
 }
 
-// A page's mention of itself is one of its backlinks, as Notion's (seen
-// 2026-10-31). A database page's path ends with its inline database, as
-// Notion's does (seen 2026-11-10). A source in the trash or under a page in
-// it is none — one read here before its parent went to the trash too
-// (outOfTrashIn, the server's rule as well) — as a sub-page left Notion's
-// list when its parent went to the trash (seen 2026-11-24 in Chrome).
+// A page's mention of itself is one of its backlinks: it is a link to the
+// page like any other. A database page's path ends with its inline database.
+// A source in the trash or under a page in it is none — one read here before
+// its parent went to the trash too (outOfTrashIn, the server's rule as well)
+// — so a sub-page leaves the list when its parent goes to the trash.
 export function pageReferenceHits(
   blocks: Block[],
   pagesById: Record<string, Page>,
@@ -271,11 +270,10 @@ export function pageReferenceHits(
     for (const target of referenceTargets(block)) {
       if (opts.targetPageId && target.pageId !== opts.targetPageId) continue;
       const targetPage = pagesById[target.pageId];
-      // The page shown keeps its backlinks in the trash, as Notion's keeps
-      // "N개의 백링크" over a trashed page's title (seen 2026-11-13 on a phone's
-      // web and 2026-11-15 in Chrome at 1440, its line on hover, the icon and
-      // cover ones gone); hits for every target leave the trashed ones out,
-      // with the pages under them.
+      // The page shown keeps its backlinks in the trash ("N개의 백링크" over a
+      // trashed page's title, so the person sees what still points at it
+      // before restoring or deleting it); hits for every target leave the
+      // trashed ones out, with the pages under them.
       if (!targetPage || (!opts.targetPageId && !outOfTrash(targetPage))) continue;
       let path = pathByPage.get(page.id);
       if (path === undefined) {

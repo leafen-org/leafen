@@ -59,8 +59,8 @@ func sourceLineSpans(app core.App, delivery storedCommentNotificationDelivery) s
 		spans = parsed.Rich
 	}
 	// Kept for a date, which reads as it stands when shown, for a comment's
-	// person, whom the inbox marks when it is the reader (Notion's, seen
-	// 2026-11-06), and for a page or database, which each reader reads as
+	// person, whom the inbox marks when it is the reader, and for a page or
+	// database, which each reader reads as
 	// they may open it (notification_reader_mentions.go).
 	if !slices.ContainsFunc(spans, func(span graphTextSpan) bool {
 		return span.Mention == "date" || (delivery.SourceKind == "comment" && span.Mention == "person") ||
@@ -100,8 +100,8 @@ func dateMentionWords(span graphTextSpan, language string, location *time.Locati
 }
 
 // dateMentionOnReaderClock is one end of a date mention as the reader's clock
-// reads it, as Notion's mention shows it (seen 2026-11-29 in Seoul: New York's
-// 2026-11-20 10:00 reads "@2026년 11월 21일 오전 12:00"): a time kept on a clock
+// reads it (in Seoul, New York's 2026-11-20 10:00 reads "@2026년 11월 21일
+// 오전 12:00"): a time kept on a clock
 // of its own — its time zone, or the offset or "Z" it was written with — as
 // "2006-01-02T15:04" there; a day, and a time on no clock, as written.
 func dateMentionOnReaderClock(value, zone string, location *time.Location) string {

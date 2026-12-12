@@ -3,9 +3,9 @@ package app
 import "unicode/utf8"
 
 // The content tab's own name, icon and description, a tabbed layout's
-// "콘텐츠" as Notion's "설정 보기" keeps them, and its place among the
-// tabs: after as many data tabs as Position says, first when none, as
-// Notion's builder moves it among them (seen 2026-11-24).
+// "콘텐츠" as its "설정 보기" keeps them, and its place among the
+// tabs: after as many data tabs as Position says, first when none, as the
+// builder moves it among them.
 type databasePageLayoutContentTab struct {
 	Name        string `json:"name,omitempty"`
 	Icon        string `json:"icon,omitempty"`

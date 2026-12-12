@@ -10,10 +10,8 @@ import (
 // (passWorkspaceFromLeavingOwner).
 
 // recordWorkspaceMemberRemovalAudit puts a member taken out of a workspace on
-// its organization's audit log, as Notion's "Member removed" (its help
-// "Workspace audit log", read 2026-11-13): who took them out and whom. One
-// who leaves by themselves is there as having left, which Notion's log has
-// no line of its own for (only its teamspaces' "Member left the teamspace").
+// its organization's audit log: who took them out and whom. One who leaves
+// by themselves is there as having left, a line of its own.
 func recordWorkspaceMemberRemovalAudit(app core.App, organizationID, actorID, workspaceID, userID string) error {
 	action := "workspace_member.remove"
 	if actorID == userID {
@@ -25,19 +23,22 @@ func recordWorkspaceMemberRemovalAudit(app core.App, organizationID, actorID, wo
 	})
 }
 
-// workspaceMemberProvisionedBySCIM says whether the workspace's organization
-// has its identity provider decide that this person belongs: someone it
-// provisioned would only be put back by leaving, so they ask an administrator
-// instead. People the provider does not manage, such as the owner who set the
-// organization up, leave like anywhere else.
+// workspaceMemberProvisionedBySCIM says whether an identity provider's
+// directory decides that this person belongs to the workspace: one an
+// enabled directory sends, whose organization names this workspace for
+// their email domain's single sign-on newcomers (sso_arrivals.go), would
+// only be put back by leaving, so they ask an administrator instead. People
+// the provider does not manage, such as the owner who set the organization
+// up, leave like anywhere else.
 func workspaceMemberProvisionedBySCIM(app core.App, workspaceID, userID string) (bool, error) {
 	var managed int
-	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_scim_settings}} [[setting]]
-		JOIN {{leafen_workspaces}} [[workspace]] ON [[workspace]].[[organization]] = [[setting]].[[organization_id]]
-		JOIN {{leafen_organization_memberships}} [[membership]]
-			ON [[membership]].[[organization]] = [[setting]].[[organization_id]]
-		WHERE [[workspace]].[[id]] = {:workspaceId} AND [[setting]].[[enabled]] = 1
-			AND [[membership]].[[user]] = {:userId} AND [[membership]].[[scim_managed]] = 1`).
+	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_sso_people}} [[person]]
+		JOIN {{leafen_scim_settings}} [[setting]] ON [[setting]].[[connection_id]] = [[person]].[[connection_id]]
+			AND [[setting]].[[enabled]] = 1
+		JOIN {{users}} [[user]] ON [[user]].[[id]] = [[person]].[[user_id]]
+		JOIN {{leafen_workspace_sso_arrivals}} [[arrival]] ON [[arrival]].[[workspace_id]] = {:workspaceId}
+			AND [[arrival]].[[domain]] = lower(substr([[user]].[[email]], instr([[user]].[[email]], '@') + 1))
+		WHERE [[person]].[[user_id]] = {:userId} AND [[person]].[[active]] = 1`).
 		Bind(dbx.Params{"workspaceId": workspaceID, "userId": userID}).Row(&managed)
 	return managed > 0, err
 }

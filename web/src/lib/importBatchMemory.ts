@@ -4,7 +4,7 @@ import { serverScopedName } from "./serverOrigin";
 // A batch keeps its request and its job until all its files are in, and as
 // long as the server keeps finished imports (workspace_import.go): picked
 // again after an interruption, the same files go on where they stopped; once
-// in, picking them again imports them again, as Notion does. The import
+// in, picking them again imports them again, as the person asked. The import
 // window reads it to say what a reload or a closed tab left (2026-11-04: a ZIP
 // stopped at 381 of 600 by a reload showed nothing of it).
 const PREFIX = "leafen:import-batch:";

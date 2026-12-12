@@ -16,14 +16,14 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// Turning dependencies on gives the data source its Blocked by and Blocking,
-// as Notion does: Blocked by lists the rows a row waits on and Blocking the
+// Turning dependencies on gives the data source its Blocked by and
+// Blocking: Blocked by lists the rows a row waits on and Blocking the
 // rows waiting on it, and the source's dependency binding names the two. The
 // two are named in the language of the person turning them on. A source with
 // no date to shift gets one before them in the same change, Date (날짜),
-// which its settings name (completeDatabaseTaskFeatures), as Notion's (seen
-// 2026-11-18: a wiki's "모든 페이지" read 페이지 … 최종 편집 일시, 날짜, 선행
-// 작업, 후속 작업 after turning them on).
+// which its settings name (completeDatabaseTaskFeatures) — a wiki's "모든
+// 페이지" reads 페이지 … 최종 편집 일시, 날짜, 선행 작업, 후속 작업 after
+// turning them on.
 
 // databaseDependencyMadeDatePrefix starts the id of a date the settings name
 // before the change turning dependencies on makes it.
@@ -31,7 +31,7 @@ const databaseDependencyMadeDatePrefix = "depends-date-"
 
 //
 // Turned off keeping the two and turned on again, the source gets a new
-// pair, as Notion's does (seen 2026-10-10): the kept pair stays the
+// pair: the kept pair stays the
 // relations it is, values and all, and the binding moves to the new pair,
 // named apart from the kept one ("Blocked by 1"), whose links start empty
 // under a data key of their own.
@@ -142,8 +142,7 @@ func (p *pocketBaseYgoPersistence) ensureDatabaseDependencyPair(
 				for _, name := range taken {
 					used[name] = true
 				}
-				// A name the source has gets the first free number, as Notion's
-				// "Blocked by 1".
+				// A name the source has gets the first free number ("Blocked by 1").
 				unique := func(base string) string {
 					name := base
 					for number := 1; used[name]; number++ {

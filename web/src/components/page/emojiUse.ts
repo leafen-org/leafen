@@ -2,17 +2,16 @@ import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage
 import { RECENT_ICON_STORAGE_KEY } from "./pageIconPickerModel";
 
 /**
- * How often a person picks each emoji in a workspace, as Notion keeps it
- * (its code, read 2026-11-02): a pick first halves every count once for
- * each week since that emoji's own last pick, then adds one to the picked
- * emoji's, and the hundred most used are kept. "최근 사용한 항목" lists the
- * most used first, the latest among equals, and a filter ranks each emoji a
- * hundred a count higher — the count as kept, not halved again as the filter
- * reads it (its code, read again 2026-11-17). So an emoji picked once stands
- * first under a filter until a pick more than a week after it rounds its
- * count to 0, where it keeps its place in "최근 사용한 항목" but not under a
- * filter: Notion's 👍👎🍏, counted 0, kept their places under "o", "a" and
- * "t_" while ☺️🧡, counted 1, led (its picker, two tabs, 2026-11-17).
+ * How often a person picks each emoji in a workspace: a pick first halves
+ * every count once for each week since that emoji's own last pick, then adds
+ * one to the picked emoji's, and the hundred most used are kept. "최근 사용한
+ * 항목" lists the most used first, the latest among equals, and a filter
+ * ranks each emoji a hundred a count higher — the count as kept, not halved
+ * again as the filter reads it. So an emoji picked once stands first under a
+ * filter until a pick more than a week after it rounds its count to 0, where
+ * it keeps its place in "최근 사용한 항목" but not under a filter: 👍👎🍏,
+ * counted 0, keep their places under "o", "a" and "t_" while ☺️🧡, counted 1,
+ * lead.
  */
 export type EmojiUse = Readonly<Record<string, { count: number; at: number }>>;
 

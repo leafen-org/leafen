@@ -9,9 +9,7 @@ import { safeMediaUrl } from "./editor/mediaBlockUrl";
 import type { EditorDatabaseAdapters, NativeEditorGraphAdapter } from "./editor/editorRuntimeTypes";
 import { PageHistoryMediaMenu } from "./PageHistoryMediaMenu";
 
-// A version's image, PDF, video or audio block shows as the page shows it,
-// as Notion's preview draws them (seen 2026-10-18: a PDF as its viewer, an
-// image as its picture); a file block stays its row.
+// A version's image, PDF, video or audio block shows as the page shows it; a file block stays its row.
 const HISTORY_MEDIA_TYPES = new Set(["image", "pdf", "video", "audio"]);
 
 /** Whether a version's block is media with something to show. */
@@ -41,10 +39,7 @@ function versionReader(session: Session | null, pageId: string, workspaceId: str
 }
 
 /**
- * The page's own block, read-only, as Notion's preview draws a version's
- * media (seen 2026-12-08 in Chrome at 1440: a picture with its "⋯" alone, a
- * video with its original and "⋯", a PDF with full screen, download and "⋯",
- * no comment; a press on a picture shows it full screen) — a reader's who may
+ * The page's own block, read-only — a reader's who may
  * not comment. Its tools are heard within its own box (PageHistoryMediaMenu),
  * an editor root of its own nested in no page, so the page's editor under the
  * history never takes them for its block of the same id.

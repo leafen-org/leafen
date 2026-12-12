@@ -130,11 +130,12 @@
     "prepare": "準備我的金庫",
     "masterNote": "你的主密碼與 Leafen 密碼不同，如果忘記了，任何人都無法幫你找回。",
     "prepared": "已為 {{email}} 準備 · 有效至 {{until}}",
-    "steps": {
-      "item1": "在 Bitwarden 應用程式的登入畫面選擇「自架」，並輸入上方的伺服器地址。",
-      "item2": "在「建立帳號」下，使用這個電子郵件並設定新的主密碼。",
+    "signupSteps": {
+      "item1": "按下下方的「在網頁金庫中建立帳號」，並為這個電子郵件選擇新的主密碼。",
+      "item2": "在 Bitwarden 應用程式的登入畫面中，選擇「自行架設」，並輸入上方的伺服器地址。",
       "item3": "使用該電子郵件和主密碼登入。"
     },
+    "makeAccount": "在網頁金庫中建立帳號",
     "otherEmail": "使用其他電子郵件",
     "made_other": "{{email}} · 製作於 {{date}} · {{count}} 個項目",
     "devices": "裝置",
@@ -146,7 +147,7 @@
     "resetWarning": "金庫中的所有內容都會被永久刪除。只有在你忘記主密碼時才使用此功能。",
     "resetConfirm": "刪除",
     "keep": "保留",
-    "footnote": "如果 Bitwarden 應用程式無法連接，請在「設定 → 伺服器 → 應用程式 → 金庫用量」中開啟「不登入即可開啟」。伺服器管理員可以開啟此設定。",
+    "footnote": "如果 Bitwarden 的應用程式無法連線，須在伺服器管理 → 應用程式目錄 → 金庫的使用量中開啟「不登入即可開啟」。伺服器管理員可以將其開啟。",
     "loading": "載入中…",
     "noOrganization": "金庫是在組織內使用；請從組織的其中一個工作空間開啟。",
     "shared": "共用金庫",
@@ -297,6 +298,7 @@
       "lossKept": "Leafen 不保留的檔案（SVG、HTML、空白檔案）",
       "lossKeptWhy": "未移動"
     },
+    "obsidianTitle": "Obsidian（遠端儲存外掛）",
     "obsidianSteps": {
       "item1": "從 Obsidian 的社群外掛程式安裝 Remotely Save，並選擇 WebDAV 作為遠端服務。",
       "item2": "將下方地址填入伺服器地址，使用者名稱和密碼填入應用程式密碼，驗證類型選 basic，深度選「僅支援深度 1」。",
@@ -336,6 +338,7 @@
     "unsaved": "尚未儲存",
     "notSaved": "無法儲存",
     "notSavedNotice": "無法儲存檔案。請重新嘗試。",
+    "printFailed": "無法列印，請重新嘗試。",
     "select": "選取"
   },
   "hwp-viewer": {
@@ -431,7 +434,7 @@
     "disconnect": "解除連接",
     "connected": "已用你的電子郵件和 API 權杖連接。",
     "notConnected": "使用你的電子郵件和 API 權杖連接帳號。",
-    "credentialsOff": "必須先由管理員允許使用者為此應用程式連接帳號（此應用程式的設定位於「設定」›「伺服器」›「應用程式」）。",
+    "credentialsOff": "管理員必須先允許使用者為此應用程式連接帳號（伺服器管理 → 應用程式目錄中的應用程式設定）。",
     "credentialsMissing": "請先連接你的 Confluence 帳號。",
     "load": "顯示空間",
     "loadingSpaces": "正在讀取網站的空間…",
@@ -586,11 +589,21 @@
     "printFailed": "無法列印",
     "downloadFailed": "無法下載",
     "openElsewhere": "其他檔案請從其所在頁面開啟；此視窗只會編輯你在這裡開啟的檔案。",
+    "newElsewhere": "新文件是在 Leafen 的資源庫 → 文件中以「新文件」建立；這個視窗只會編輯你在此開啟的檔案。",
     "exportElsewhere": "無法從這裡匯出其他格式。請從檔案所在頁面下載，或列印成 PDF 留存。"
   },
   "outsideAddress": {
-    "administrator": "在「設定」→「伺服器」→「從外部存取」中開啟 Tailscale（免費公開地址），Leafen 就會取得 https 地址，這個地址也會變更為該地址。",
-    "member": "伺服器管理員開啟「設定」→「伺服器」→「從外部存取」後，Leafen 就會取得 https 地址，這個地址也會變更為該地址。請要求伺服器管理員開啟。",
+    "administrator": "在伺服器管理 → 從外部存取中開啟 Tailscale（免費公開地址）：Leafen 會取得 https 地址，這個地址也會變成該地址。",
+    "member": "伺服器管理員在伺服器管理 → 從外部存取中開啟後，Leafen 就會有 https 地址，這個地址也會變成該地址。請要求伺服器管理員開啟。",
     "turnOn": "開啟外部存取"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "檔案已損毀，或不是 PDF 文件。",
+      "docx": "檔案已損毀，或不是 Word 文件。",
+      "pptx": "檔案已損毀，或不是 PowerPoint 簡報。",
+      "hangul": "檔案已損毀，或不是 Hangul 文件。"
+    },
+    "next": "請下載後使用其他應用程式開啟。"
   }
 }

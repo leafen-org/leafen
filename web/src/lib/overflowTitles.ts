@@ -8,7 +8,7 @@
 // the new text under the pointer asked for the tooltip again, and so on
 // without end, so a press never landed (2026-11-13: a database's cut name in
 // a page could not be pressed into). Pressed, an editable one shows its whole
-// self, and Notion gives its cut names none (seen 2026-11-13).
+// self, so it needs none.
 //
 // It looks after the pointer's next frame is painted, at the latest element
 // the pointer came over: measuring in the pointer's own event made the
@@ -27,10 +27,8 @@
 // Words a tip or a card of the app's own reads whole as the pointer rests on
 // them get no title as well: that tip already shows them whole, and the
 // browser's white tip came up beside it (2026-12-07 in Edge: a view tab's cut
-// name under its dark tip), where Notion shows its own alone, with no title
-// on the tab or its name (seen 2026-12-07 in Chrome at 1440, a cut view tab
-// in a page's database and in a full-page one, and a database page's cut
-// property name, in different tabs). A title given to what holds them goes as
+// name under its dark tip; a database page's cut property name so too). A
+// title given to what holds them goes as
 // the pointer reaches them. Words a tip only speaks about — a card value
 // under its property's name, a row under what its access means — keep their
 // title: it is the one way to read them whole. Each such tip says which words

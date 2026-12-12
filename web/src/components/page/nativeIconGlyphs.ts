@@ -1,8 +1,8 @@
 // Leafen's own glyphs for built-in icons, drawn on a 20px grid inside a 16px
 // live area: solid shapes as fills, line work as lines, painted as
-// nativeIconDrawing.tsx says (outlines filled, Notion's line weight, flat
-// ends and sharp corners). What
-// Notion draws solid is a closed outline here (a flag, a bulb, a bottle), and
+// nativeIconDrawing.tsx says (outlines filled, one line weight, flat
+// ends and sharp corners). A thing
+// drawn solid is a closed outline here (a flag, a bulb, a bottle), and
 // a line that meets one — a pole, a base, a handle — starts half a line clear
 // of it, as a line inside an outline is cut out of its fill. They
 // express the same subject as the catalog name without copying or tracing
@@ -75,9 +75,7 @@ const partialCircles = Object.fromEntries(
     .map((part, index): [string, NativeIconGlyph] => [`circle-${part}`, { stroke: ring, fill: sector((index + 1) / 8) }]),
 );
 
-// A square and a disc across each other's corner, as Notion's square-circle
-// (2026-11-17, its 885 icons rastered — the pair 16.625 across, off its
-// grid's half steps): the square 10 on a side in the far corner, the disc
+// A square and a disc across each other's corner: the square 10 on a side in the far corner, the disc
 // in the near one without its quarter toward the square, cut through its
 // middle two grid steps (1.25) clear of it.
 const squareCircle = (() => {
@@ -86,7 +84,7 @@ const squareCircle = (() => {
   return `M${far - side} ${far - side}H${far}V${far}H${far - side}ZM${c + r} ${c}A${r} ${r} 0 1 0 ${c} ${c + r}L${c} ${c}Z`;
 })();
 
-/** The square filled out to the square edge, which Notion cuts a check out of. */
+/** The square filled out to the square edge, which a check is cut out of. */
 const filledSquare = polygon([[10 - SQUARE_EDGE, 10 - SQUARE_EDGE], [10 + SQUARE_EDGE, 10 - SQUARE_EDGE], [10 + SQUARE_EDGE, 10 + SQUARE_EDGE], [10 - SQUARE_EDGE, 10 + SQUARE_EDGE]]);
 // A square's parts fill by quarters clockwise from twelve o'clock, as a circle's do, to its line's middle.
 const near = SQUARE_NEAR, far = SQUARE_FAR;
@@ -101,7 +99,7 @@ const partialSquares = Object.fromEntries(
     [`square-${part}`, { stroke: square, fill: squareQuarters[index] }]),
 );
 
-// Notion's exclamation mark (its exclamation-mark and -double, read 2026-11-18): a bar 3.75 wide from the round edge's top
+// The exclamation mark (its exclamation-mark and -double): a bar 3.75 wide from the round edge's top
 // down to 8.75, narrowing to half its width at 12.5, and under it a block dot from 14.375 to the round edge's foot; `x` its left.
 const exclamation = (x: number) => `${polygon([[x, 2.5], [x + 3.75, 2.5], [x + 3.75, 8.75], [x + 2.8125, 12.5], [x + 0.9375, 12.5], [x, 8.75]])}${bar(x, 14.375, 3.75, 3.125)}`;
 const userMark = person(10, 10 - ROUND_EDGE, (2 * ROUND_EDGE - NECK) / 4);
@@ -120,7 +118,7 @@ export const NATIVE_ICON_GLYPHS: Readonly<Record<string, NativeIconGlyph>> = {
   circle: { stroke: ring },
   "circle-alternate": { fill: disc },
   "circle-dashed": { fill: dashedRing },
-  // A thick ring: the disc with a hole ten half steps round cut out of its middle, as Notion's (rastered at 400px, 2026-11-18).
+  // A thick ring: the disc with a hole ten half steps round cut out of its middle.
   "circle-dot": { fill: `${disc}${circle(10, 10, 10 * EDGE_STEP)}` },
   // A filled shape is its outline drawn solid: the same edge.
   square: { stroke: square },
@@ -174,8 +172,8 @@ export const NATIVE_ICON_GLYPHS: Readonly<Record<string, NativeIconGlyph>> = {
   "star-outline": { stroke: polygon(starPoints) },
   star: { fill: polygon(star(8.6, 3.9)) },
   "star-half": { stroke: polygon(starPoints), fill: polygon([...starPoints.slice(5), starPoints[0]]) },
-  // Notion's outlined heart (read 2026-11-18), filled: a heart 15.62 across from 3.125 to a point cut 1.25 across at the round
-  // edge's foot, its lobes Notion's round, and inside it a like heart from 5 to 15.65 cut out, its notch at 7.97.
+  // The outlined heart, filled: a heart 15.62 across from 3.125 to a point cut 1.25 across at the round
+  // edge's foot, its lobes the icons' round, and inside it a like heart from 5 to 15.65 cut out, its notch at 7.97.
   "heart-outline": {
     fill: `M10 5.38Q8.79 3.125 6.25 3.125${curve(back(roundQuarters(6.25, 7.5, 4.06, 4.375)[3]))}Q2.19 12.5 9.375 17.5H10.625Q17.81 12.5 17.81 7.5${curve(back(roundQuarters(13.75, 7.5, 4.06, 4.375)[0]))}Q11.21 3.125 10 5.38Z`
       + `M10 15.65Q4.06 11.48 4.06 7.5${curve(roundQuarters(6.25, 7.5, 2.19, 2.5)[3])}Q8.2 5 10 7.97Q11.8 5 13.75 5${curve(roundQuarters(13.75, 7.5, 2.19, 2.5)[0])}Q15.94 11.48 10 15.65Z`,
@@ -215,13 +213,12 @@ export const NATIVE_ICON_GLYPHS: Readonly<Record<string, NativeIconGlyph>> = {
     stroke: "M3.6 11.5 4.75 4.25h10.5l1.15 7.25",
     fill: "M2.75 11.25H8a2 2 0 0 0 4 0h5.25v4a1.25 1.25 0 0 1-1.25 1.25H4a1.25 1.25 0 0 1-1.25-1.25Z",
   },
-  // Notion's pencil (read 2026-11-18), filled, along the slant: 3.125 across, its point cut 0.62 across at 0.31, sharpening
+  // The pencil, filled, along the slant: 3.125 across, its point cut 0.62 across at 0.31, sharpening
   // from 3.33, its body to 15.34 and, 1.25 on, its eraser to 19.65.
   pencil: { fill: `${polygon([slant(15.34, -1.5625), slant(15.34, 1.5625), slant(3.33, 1.5625), slant(0.31, 0.31), slant(0.31, -0.31), slant(3.33, -1.5625)])}${slantPiece(16.59, 19.65, 1.5625)}` },
   delete: { stroke: "M3.5 5h13M8 5V3.5h4V5M5.25 6.95h9.5l-.75 9.55H6ZM8.5 9.5v4M11.5 9.5v4" },
   globe: { stroke: `${ring}M3.45 10h13.1M10 3.45c-2.06 1.87-2.81 4.12-2.81 6.55s.75 4.68 2.81 6.55M10 3.45c2.06 1.87 2.81 4.12 2.81 6.55s-.75 4.68-2.81 6.55` },
-  // A person drawn solid, head over shoulders, as Notion's person mark is
-  // (seen 2026-11-15: a task tracker's "내 작업" tab): Notion's person as
+  // A person drawn solid, head over shoulders: the person as
   // tall as the round edge, head and shoulders (twice the head) sharing the
   // 15 less a neck (nativeIconPerson.ts).
   user: { fill: `${userMark.head}${userMark.outline}` },
@@ -236,11 +233,11 @@ export const NATIVE_ICON_GLYPHS: Readonly<Record<string, NativeIconGlyph>> = {
   "light-bulb": { stroke: "M7.5 14.25c0-1.75-2.75-3-2.75-6.25a5.25 5.25 0 0 1 10.5 0c0 3.25-2.75 4.5-2.75 6.25ZM8.25 17h3.5M8.75 9.25 10 10.5l1.25-1.25M10 10.5v1.75" },
   bell: { stroke: bell },
   calendar: { stroke: calendarRim, fill: calendarHead },
-  // Notion's tag (read 2026-11-18), filled: a square 7.5 on a side at the top left of 3.125..18.125, its far corner cut off
+  // The tag, filled: a square 7.5 on a side at the top left of 3.125..18.125, its far corner cut off
   // at 45° to a point, and a hole 1.875 across 3.4375 in from its corner.
   tag: { fill: `${polygon([[3.125, 3.125], [10.625, 3.125], [18.125, 10.625], [10.625, 18.125], [3.125, 10.625]])}${circle(6.5625, 6.5625, 0.9375)}` },
   token: inCircle("", polygon(star(4.4, 1.9, 10, 10.25))),
-  // Notion's pizza (read 2026-11-18), filled: a slice pointing to the foot left, its point cut square, its crust round 16.3
+  // The pizza, filled: a slice pointing to the foot left, its point cut square, its crust round 16.3
   // about that corner with a round end either side, and three slices of topping 2.5 across cut out of it.
   pizza: {
     fill: "M5.93 4.72L1.88 16.88L3.13 18.13L15.28 14.07A1.6 1.6 0 0 0 18.13 12.84A16.3 16.3 0 0 0 7.16 1.88A1.6 1.6 0 0 0 5.93 4.72Z"

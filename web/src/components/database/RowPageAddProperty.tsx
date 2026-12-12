@@ -15,21 +15,20 @@ const OMIT: readonly PropertyType[] = ["relation"];
 const NONE: readonly PropertyType[] = [];
 
 /**
- * "속성 추가" under a database page's properties, as Notion's (seen
- * 2026-10-01, 2026-11-06): Notion's new property in one column over it — a
- * name, the icon tile, the types — and choosing one adds a property of that
- * type named as typed or for its type, whose settings then open at its name
- * (seen 2026-11-01); a relation first asks which database in the same
- * place, then opens its settings too. On a phone it is Notion's "새 속성"
- * sheet instead, the layout's (PhoneNewPropertySheet; seen 2026-12-06 on the
- * A90's Chrome at 411 in two tabs): the button keeps the focus behind it.
+ * "속성 추가" under a database page's properties: a new property in one
+ * column over it — a name, the icon tile, the types — and choosing one adds
+ * a property of that type named as typed or for its type, whose settings
+ * then open at its name; a relation first asks which database in the same
+ * place, then opens its settings too. On a phone it is a "새 속성"
+ * sheet instead, the layout's (PhoneNewPropertySheet): the button keeps the
+ * focus behind it.
  */
 export function RowPageAddProperty({ onAdd, onRelationMade, relation, idSource }: {
   /** The data source, whose ID property dims "ID" and Verification leaves it out. */
   idSource?: NewPropertySource;
   /** Makes the property; one that opens its settings answers true, and keeps the keys. */
   onAdd(type: PropertyType, name: string, icon?: string): boolean | void;
-  /** A relation made here, whose settings then open at its name, as Notion's (seen 2026-11-07). */
+  /** A relation made here, whose settings then open at its name. */
   onRelationMade?(propertyId: string): void;
   /** Where a relation can be made, and its database's property names, which a new one's is told apart from. */
   relation?: { databaseId: string; creation: TableRelationCreation; takenNames?: readonly string[] };

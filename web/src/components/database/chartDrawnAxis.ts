@@ -7,7 +7,7 @@ import { recoveredNotionChartConfig } from "./chartViewModel";
 /**
  * The property a chart's X axis runs along as ChartView draws it: its own
  * (chartGroupBy), else the one read from the view's configuration, else the
- * first by Notion's rule.
+ * first by the chart's own rule.
  */
 export function chartDrawnAxisId(view: GraphView, properties: readonly DbProperty[]): string | undefined {
   const groupable = properties.filter(isChartGroupableProperty);
@@ -19,8 +19,8 @@ export function chartDrawnAxisId(view: GraphView, properties: readonly DbPropert
 /**
  * What a chart's view-wide grouping (DatabaseGroupMenu) writes besides, so the
  * chart keeps drawing along the axis it drew: grouping named there leaves the
- * bars as they are, as Notion's (seen 2026-11-18), though a chart with no axis
- * of its own reads one from the view's configuration.
+ * bars as they are, though a chart with no axis of its own reads one from the
+ * view's configuration.
  */
 export function chartAxisKept(view: GraphView, properties: readonly DbProperty[]): Record<string, unknown> {
   if (view.type !== "chart" || typeof view.config.chartGroupBy === "string") return {};

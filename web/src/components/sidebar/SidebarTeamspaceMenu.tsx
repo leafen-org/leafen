@@ -10,9 +10,8 @@ import type { SidebarTeamspaceAction } from "./useSidebarTeamspaceActions";
 import { focusOpener } from "@/lib/overlayLayer";
 import type { RowPressPoint } from "./sidebarRowPress";
 
-/** A teamspace's "…" in the sidebar, as Notion's (seen 2026-10-06), its rows
- * those of teamspaceMenuRows, as wide as they are (Notion's, measured
- * 2026-11-11: 208px, 282px with "팀스페이스 복제"'s note). A right press on
+/** A teamspace's "…" in the sidebar, its rows
+ * those of teamspaceMenuRows, as wide as they are. A right press on
  * the teamspace's row opens it where pressed (`at`), its row taking the focus
  * as it closes (onRowContextMenu). */
 export function SidebarTeamspaceMenu({ teamspace, canCreate, onManage, onAct, at, onClosed }: {
@@ -43,9 +42,8 @@ export function SidebarTeamspaceMenu({ teamspace, canCreate, onManage, onAct, at
 
 /**
  * A teamspace's rows in its "…" — the sidebar's, its section's (which starts
- * with them, seen 2026-11-11) and 설정 › 팀스페이스's table — as Notion's
- * TeamOverflowMenu gives them to someone who is no workspace owner on an
- * Enterprise plan (its code, 2026-11-11), whatever their workspace role:
+ * with them) and 설정 › 팀스페이스's table — for someone who is no workspace
+ * owner, whatever their workspace role:
  * - "멤버 추가" for those the teamspace lets add members (its owners, or its
  *   members too where they may invite); hidden for the rest;
  * - "팀스페이스 참여" for someone not in an open teamspace (none for a closed
@@ -53,22 +51,20 @@ export function SidebarTeamspaceMenu({ teamspace, canCreate, onManage, onAct, at
  *   for the rest, both opening its settings;
  * - "팀스페이스 복제" for those who may make teamspaces, dim for a default one;
  * - "팀스페이스 나가기" for its members only, dim in a default one — in the
- *   menu's own text colour everywhere, as Notion's: it turns red only for an
- *   Enterprise workspace owner in the settings table or a teamspace's members
- *   tab, when "소유자 되기" or "소유자로 참여" stand beside it (its code,
- *   2026-11-11; never in the sidebar; seen not red in a free workspace's
- *   table);
+ *   menu's own text colour everywhere: it turns red only for a workspace
+ *   owner in the settings table or a teamspace's members tab, when "소유자
+ *   되기" or "소유자로 참여" stand beside it (never in the sidebar);
  * - "팀스페이스 보관" for its owners only, red, dim where it may not go.
  * Leafen's workspace has every Enterprise power, so a
  * workspace owner who doesn't own the teamspace gets, in 설정 › 팀스페이스
- * (`privileged`), Notion's Enterprise rows first (its code, 2026-11-18):
+ * (`privileged`), the rows that put themselves in it first:
  * "멤버로 참여" and "소유자로 참여" when not in it, "소유자 되기" and a red
  * "팀스페이스 나가기" when its member, a line, then its settings or members,
  * "멤버 추가" and "팀스페이스 복제" (privilegedTeamspaceMenuRows).
  */
 export function teamspaceMenuRows({ t, teamspace, canCreate, privileged = false, onManage, onAct, close }: {
   t: TFunction<["sidebar", "teamspaceDialog", "common"]>; teamspace: DialogTeamspace; canCreate: boolean;
-  /** A workspace owner's rows in 설정 › 팀스페이스, as Notion's Enterprise ones. */
+  /** A workspace owner's rows in 설정 › 팀스페이스. */
   privileged?: boolean;
   onManage(teamspaceId: string, invite: boolean): void; onAct(teamspace: DialogTeamspace, action: SidebarTeamspaceAction): void;
   close(restoreFocus?: boolean): void;
@@ -117,21 +113,21 @@ export function teamspaceMenuRows({ t, teamspace, canCreate, privileged = false,
   }
   if (member) {
     rows.push({ key: "leave", label: t("teamspaceDialog:manageSection.leave"), icon: <LeaveIcon size="regular" aria-hidden="true" />,
-      // Someone in it only through a group is told so on choosing it, as Notion's (its code, 2026-11-11).
+      // Someone in it only through a group is told so on choosing it.
       disabled: teamspace.isDefault, title: teamspace.isDefault ? t("teamspaceDialog:sidebarLeaveDefault") : undefined,
       data: { "data-sidebar-teamspace-leave": "" }, run: () => act("leave") });
   }
-  // Only its owners see it, even the workspace's owners not (Notion's code, 2026-11-11: team role owner).
+  // Only its owners see it, even the workspace's owners not: archiving a teamspace is its owners' call.
   if (teamOwner) {
     rows.push({ key: "archive", label: t("teamspaceDialog:manageSection.archive"), icon: <ArchiveIcon size="regular" aria-hidden="true" />,
-      // Red, as Notion's (seen 2026-11-07): the line that takes it from everyone's sidebar. A default
-      // one goes while another stays; the only one is dim with Notion's tip (seen 2026-11-11).
+      // Red: the line that takes it from everyone's sidebar. A default
+      // one goes while another stays; the only one is dim with a tip.
       danger: true, disabled: Boolean(teamspace.archiveLock),
       title: teamspace.archiveLock === "multipleMembers" ? t("teamspaceDialog:manageSection.archiveMultipleMembers")
         : teamspace.archiveLock === "otherTeamspaces" ? t("teamspaceDialog:manageSection.archiveOtherTeamspaces") : undefined,
       data: { "data-sidebar-teamspace-archive": "" }, run: () => act("archive") });
   }
-  // A line parts "멤버 추가" from the rest, as Notion's two sections.
+  // A line parts "멤버 추가" from the rest.
   if (first > 0 && rows.length > first) rows[first] = { ...rows[first], separatorBefore: true };
   return rows;
 }
@@ -165,11 +161,10 @@ function privilegedTeamspaceMenuRows({ t, teamspace, canCreate, canInvite, act, 
 }
 
 /**
- * A workspace owner putting themselves in a teamspace they don't own, as
- * Notion's Enterprise rows (its code, 2026-11-18): "멤버로 참여" and
- * "소유자로 참여" when not in it, "소유자 되기" when its member. An archived
- * one's "…" in 설정 › 팀스페이스 holds them over its way back too, which only
- * its owners take (WorkspaceTeamspacesSection).
+ * A workspace owner putting themselves in a teamspace they don't own:
+ * "멤버로 참여" and "소유자로 참여" when not in it, "소유자 되기" when its
+ * member. An archived one's "…" in 설정 › 팀스페이스 holds them over its way
+ * back too, which only its owners take (WorkspaceTeamspacesSection).
  */
 export function selfMembershipRows(t: TFunction<["sidebar", "teamspaceDialog", "common"]>, teamspace: DialogTeamspace,
   act: (action: SidebarTeamspaceAction) => void): SidebarMenuRow[] {

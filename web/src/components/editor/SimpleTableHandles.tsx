@@ -33,14 +33,14 @@ function moved<T>(list: readonly T[], from: number, to: number): T[] {
 }
 
 /**
- * A simple table's row and column handles, as Notion's (seen 2026-10-29 on
- * a synthetic 3×3 table): over a cell, a 6×18 grip on its row's left edge
+ * A simple table's row and column handles: over a cell, a 6×18 grip on its
+ * row's left edge
  * and an 18×6 grip on its column's top edge, each across the edge's middle.
  * A press selects the row or column and opens its menu (SimpleTableMenu);
  * dragging one moves the row or column, a blue line showing where. Each
- * change is one step to undo, and the row or column it leaves stays chosen,
- * as Notion's (seen 2026-11-09: after a menu's action or Escape, after a
- * drag, the new row after "위에 삽입").
+ * change is one step to undo, and the row or column it leaves stays chosen
+ * (after a menu's action or Escape, after a drag, the new row after "위에
+ * 삽입").
  */
 export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cellsFor }: {
   adapter: NativeEditorGraphAdapter;
@@ -72,10 +72,9 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   // The rows come into the canvas after this first draws, and the canvas
   // grows and shrinks with them: measured again whenever its box changes,
   // the "+" bars stand from the start, so a press under a table no pointer
-  // has crossed yet adds its row, as Notion's (seen 2026-11-20 in Chrome
-  // 1440 on a page just opened: 8–24px under the table a row came; here the
-  // bars came only once a cell was pointed at, and the press chose the
-  // block).
+  // has crossed yet (8–24px under it on a page just opened) adds its row;
+  // the bars once came only once a cell was pointed at, and the press chose
+  // the block.
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || typeof ResizeObserver === "undefined") return undefined;
@@ -170,7 +169,7 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
     return found < 0 ? boxes.length : found;
   }
 
-  // The moved row or column is chosen where it lands (Notion, seen 2026-11-09).
+  // The moved row or column is chosen where it lands.
   function finishDrag(line: Line, to: number) {
     // `to` counts slots before the items as they stand; the item leaves its own.
     const place = to > line.index ? to - 1 : to;
@@ -205,8 +204,8 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
 
   // A grip is a 14×22 button (22×14 on a column) across its edge's middle,
   // drawn at rest as a 6×18 bar; over it, its six dots on the raised ground;
-  // its whole row or column chosen, blue with white dots — as Notion's (seen
-  // 2026-11-07: a row chosen by Esc shows its grip so with the pointer away).
+  // its whole row or column chosen, blue with white dots (a row chosen by Esc
+  // shows its grip so with the pointer away).
   function handle(line: Line, box: Box, chosen = false): ReactNode {
     const label = blockItemText(line.kind === "row" ? "simpleTable.rowHandle" : "simpleTable.columnHandle", { number: line.index + 1 });
     return (
@@ -248,22 +247,22 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   }
 
   const lineMenu = menu && menu.kind !== "cells" ? menu : null;
-  // The caret's cell keeps its handles with the pointer away, as Notion's (seen 2026-10-31).
+  // The caret's cell keeps its handles with the pointer away.
   const rowLine = lineMenu?.kind === "row" ? lineMenu.index : hover?.row ?? cells.caret?.row;
   const columnLine = lineMenu?.kind === "column" ? lineMenu.index : hover?.column ?? cells.caret?.column;
   const rowBox = rowLine === undefined ? undefined : shape.rows[rowLine];
   const columnBox = columnLine === undefined ? undefined : shape.columns[columnLine];
   // The grips of the selection's first cell — the caret's, or a range's top
-  // left — and of the cell under the pointer, both, as Notion's (seen
-  // 2026-11-01: a range of two columns shows two column grips only where its
-  // top left and the pointer are in each).
+  // left — and of the cell under the pointer, both (a range of two columns
+  // shows two column grips only where its top left and the pointer are in
+  // each).
   const rangeSpan = cells.range ? tableRangeSpan(cells.range) : null;
   const firstCell = rangeSpan ? { row: rangeSpan.top, column: rangeSpan.left } : cells.caret;
   const gripLines = (chosen: number | undefined, pointed: number | undefined) =>
     [...new Set([chosen, pointed])].filter((index): index is number => index !== undefined);
   // A chosen row shows its grip chosen and the column grips only under the
   // pointer, a chosen column the other way round; a range that merely spans
-  // a row or column keeps the plain grips (Notion, 2026-11-07).
+  // a row or column keeps the plain grips.
   const chosenRow = cells.range?.line === "row" && rangeSpan ? rangeSpan.top : undefined;
   const chosenColumn = cells.range?.line === "column" && rangeSpan ? rangeSpan.left : undefined;
   const rowLines = lineMenu?.kind === "row" ? [lineMenu.index]
@@ -273,8 +272,8 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   const selected: Box | null = !lineMenu ? null : lineMenu.kind === "row" && rowBox
     ? { left: shape.left, top: rowBox.top, width: shape.right - shape.left, height: rowBox.height }
     : lineMenu.kind === "column" && columnBox ? { left: columnBox.left, top: shape.top, width: columnBox.width, height: shape.bottom - shape.top } : null;
-  // Where a dragged line would land, a 3px blue line along the border there
-  // (Notion, seen 2026-11-09), and the line itself following the pointer
+  // Where a dragged line would land, a 3px blue line along the border there,
+  // and the line itself following the pointer
   // along its way, its own place left with its colors and no text.
   const dropLine: Box | null = !drop ? null : drop.kind === "row"
     ? { left: shape.left, top: (drop.to < shape.rows.length ? shape.rows[drop.to].top : shape.bottom) - 1, width: shape.right - shape.left, height: 3 }
@@ -286,7 +285,7 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   const along = (box: Box): Box => (!drop ? box : drop.kind === "row" ? { ...box, top: box.top + drop.shift } : { ...box, left: box.left + drop.shift });
 
 
-  // Cells as one box, over their borders: from the line before the first to the last's own (Notion, 2026-10-31).
+  // Cells as one box, over their borders: from the line before the first to the last's own.
   const span = (top: number, bottom: number, left: number, right: number): Box | null => {
     const first = shape.rows[top], last = shape.rows[bottom], start = shape.columns[left], end = shape.columns[right];
     if (!first || !last || !start || !end) return null;
@@ -303,10 +302,10 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
   const rangeBox = rangeSpan ? span(rangeSpan.top, rangeSpan.bottom, rangeSpan.left, rangeSpan.right)
     : heldSpan ? span(heldSpan.top, heldSpan.bottom, heldSpan.left, heldSpan.right) : null;
   const cellBox = rangeBox ?? caretBox;
-  const closeMenu = (chosen: TableCellRange | null) => {
+  const closeMenu = (chosen: TableCellRange | null, caretless?: boolean) => {
     setMenu(null);
     setHover(null);
-    cells.choose(chosen);
+    cells.choose(chosen, caretless);
   };
   // The first row's and first column's switches, as the table's own menu has them.
   const headerKey = lineMenu?.index === 0 ? (lineMenu.kind === "row" ? "hasColumnHeader" : "hasRowHeader") : null;
@@ -350,9 +349,10 @@ export function SimpleTableHandles({ adapter, block, rows, width, canvasRef, cel
       merge={{ merge: !merges.some((merged) => merged.top === menu.span.top && merged.bottom === menu.span.bottom && merged.left === menu.span.left
         && merged.right === menu.span.right) && (menu.span.top !== menu.span.bottom || menu.span.left !== menu.span.right),
         unmerge: mergesWithin(menu.span, merges).length > 0 }}
-      // Merged or unmerged, its cells stay chosen (Notion, seen 2026-11-10).
-      onAction={(action) => { runCells(menu.span, action); closeMenu(menu.fromCaret && action !== "merge" && action !== "unmerge" ? null
-        : { from: { row: menu.span.top, column: menu.span.left }, to: { row: menu.span.bottom, column: menu.span.right } }); }}
+      // Merged or unmerged, its cells stay chosen; emptied, none is and no caret shows
+      // (a letter typed then goes nowhere).
+      onAction={(action) => { runCells(menu.span, action); closeMenu((menu.fromCaret && action !== "merge" && action !== "unmerge") || action === "clear" ? null
+        : { from: { row: menu.span.top, column: menu.span.left }, to: { row: menu.span.bottom, column: menu.span.right } }, action === "clear" && !menu.fromCaret); }}
       onClose={(byEscape) => closeMenu(menu.fromCaret || !byEscape ? null
         : { from: { row: menu.span.top, column: menu.span.left }, to: { row: menu.span.bottom, column: menu.span.right } })} /> : null}
   </>;

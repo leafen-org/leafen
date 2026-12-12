@@ -12,8 +12,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A workspace's groups in 설정 → 사람 → 그룹, as Notion's (seen
-// 2026-10-12): the people of the workspace read them, and its owner makes
+// A workspace's groups in 설정 → 사람 → 그룹: the people of the workspace
+// read them, and its owner makes
 // one with an icon, a name and its first members ("새 그룹 생성"). They are the same
 // permission groups pages and teamspaces are shared with, so a new one
 // changes the organization's policy generation as the admin API's does.
@@ -28,8 +28,8 @@ type workspacePermissionGroupItem struct {
 
 // A group as the list shows it: with its owners, by user ID, and how many
 // teamspaces it is in that the reader sees — the 그룹 소유자 and 연결된
-// 팀스페이스 columns, as Notion's — and the marks by its name, as Notion's
-// (seen 2026-11-15): whether the reader is in it ("그룹 멤버") and whether it
+// 팀스페이스 columns — and the marks by its name: whether the reader is in
+// it ("그룹 멤버") and whether it
 // holds a restricted member ("제한됨"), the latter not told to a restricted
 // reader, who is not shown who else is restricted.
 type workspacePermissionGroupListItem struct {
@@ -53,6 +53,10 @@ type workspacePermissionGroupCreateInput struct {
 	Icon      string   `json:"icon"`
 	MemberIDs []string `json:"memberIds"`
 }
+
+// errorCodeWorkspaceGroupNameTaken: another group of the workspace has the
+// name, which its making and renaming windows say in words.
+const errorCodeWorkspaceGroupNameTaken = "LEAFEN_WORKSPACE_GROUP_NAME_TAKEN"
 
 var (
 	errWorkspacePermissionGroupConflict = errors.New("workspace permission group name taken")
@@ -165,7 +169,7 @@ func createWorkspacePermissionGroup(event *core.RequestEvent) error {
 	group, err := insertWorkspacePermissionGroup(event.App, access, user.Id, name, icon, members)
 	switch {
 	case errors.Is(err, errWorkspacePermissionGroupConflict):
-		return apiError(event, http.StatusConflict, errorCodeWorkspaceMemberConflict, "A group already has this name.")
+		return apiError(event, http.StatusConflict, errorCodeWorkspaceGroupNameTaken, "Another group of the workspace has this name.")
 	case errors.Is(err, errWorkspacePermissionGroupMember):
 		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, workspacePermissionGroupMemberRefusal("memberIds", err))
 	case errors.Is(err, errWorkspacePermissionGroupIcon):
@@ -204,8 +208,8 @@ func insertWorkspacePermissionGroup(
 		var duplicate int
 		if err := txApp.DB().NewQuery(`
 			SELECT COUNT(*) FROM {{leafen_workspace_permission_groups}}
-			WHERE [[workspace_id]] = {:workspaceId} AND [[normalized_name]] = {:normalizedName} AND [[deleted_at]] IS NULL
-		`).Bind(dbx.Params{"workspaceId": access.WorkspaceID, "normalizedName": strings.ToLower(name)}).Row(&duplicate); err != nil {
+			WHERE [[workspace_id]] = {:workspaceId} AND [[name]] = {:name} AND [[deleted_at]] IS NULL
+		`).Bind(dbx.Params{"workspaceId": access.WorkspaceID, "name": name}).Row(&duplicate); err != nil {
 			return err
 		}
 		if duplicate != 0 {

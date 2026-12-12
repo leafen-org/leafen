@@ -23,10 +23,12 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // last pasting the token into the conversation. Only a person who'd rather
 // not paste it there puts it in this server's import screen
 // (screen_instead), where they see Leafen (person_window.go): in the desktop
-// app's window, which the agent's wait for the token brings to the front on
-// it, with no address (the address once opened in a browser not signed in,
-// while the app's window was); else at the address
-// the agent reached Leafen at, which the agent opens for them. The agent says
+// app, the agent's wait for the token has the app open it in their browser,
+// logged in — the address beside it for another browser, which logs in
+// first if it asks (the address alone once opened in a browser not signed
+// in; with none, a person working in Chrome was told no browser was logged
+// in, 2026-12-09); else at the address the agent reached Leafen at, which
+// the agent opens for them. The agent says
 // that step — its field and button — before it waits (the same round: it
 // waited two minutes in silence after "where do I put it?").
 
@@ -61,8 +63,9 @@ type notionImportHandoffFields struct {
 	// paste it into the conversation.
 	ScreenInstead string `json:"screen_instead,omitempty"`
 	ImportScreen  string `json:"import_screen,omitempty"`
-	// The import screen is in the Leafen app's window on their computer: no
-	// address; the call that waits for the token brings it to the front.
+	// Leafen is the app on their computer, which the call that waits for
+	// the token has open the import screen in their browser, logged in;
+	// import_screen is the same screen for another browser.
 	ImportInApp bool `json:"import_in_app,omitzero"`
 }
 
@@ -86,8 +89,9 @@ const notionImportScreenSignIn = "(if it shows Leafen's login: in a browser you 
 func notionImportScreenInstead(kind personWindowKind) string {
 	way := "Only if they'd rather not paste it into this conversation, a line to them carries screen_instead, which names the field and the button. "
 	if kind == personWindowApp {
-		return way + "It is in the Leafen app's own window on their computer (import_in_app: no address — a browser isn't logged in to Leafen there); " +
-			"this tool with wait_seconds 45 brings that window to the front on its import screen and answers as soon as the connection is there; " + notionImportWaitAgain
+		return way + "Leafen is the app on their computer (import_in_app): this tool with wait_seconds 45 has the app open that screen in their " +
+			"browser, logged in, and answers as soon as the connection is there; in another browser, import_screen is the same screen, which you " +
+			"open for them " + notionImportScreenSignIn + "— " + notionImportWaitAgain
 	}
 	return way + "Open import_screen for them " + notionImportScreenSignIn + "— this tool with wait_seconds 45 answers as soon as the connection is there; " + notionImportWaitAgain
 }
@@ -121,43 +125,50 @@ func notionImportMakeConnection(kind personWindowKind) string {
 		"Where your browser can't go on, it goes on with them from that step as follows. Without a browser, open notion_page " + agentOpensInTheirBrowser +
 		"; a line to them then carries that logging in to Notion is theirs if it asks, and that it must show the workspace to move, switched to there " +
 		"first if not; then for_the_person goes to them one step at a time, each waiting for their word it's done — a connection they " +
-		"made for Leafen before is opened, not made again, and at its content access they select all the top pages; its last has them paste the token " +
+		"made for Leafen before is opened, not made again, and at its content access they select all the top pages, opening each group its edit " +
+		"window keeps them in; its last has them paste the token " +
 		"here: pass it on to leafen_notion_migration_connect at once, without repeating it. " + notionImportScreenInstead(kind)
 }
 
 // notionImportHandoffNext is what the agent does with them: with no
-// connection, and with only connections whose token Notion refuses.
-func notionImportHandoffNext(kind personWindowKind, reconnect bool) string {
+// connection, and with only connections whose token Notion refuses. Read
+// lately in the guide's start (notion_migration_guide_read.go), the way is
+// named in brief.
+func notionImportHandoffNext(kind personWindowKind, reconnect, read bool) string {
+	way := notionImportMakeConnection(kind)
+	if read {
+		way = "In brief " + notionMigrationGuideReadAgain(notionMigrationGuideParts[0].name) +
+			": with a browser, one question to them, then notion_page in a tab of your own; without one, for_the_person to them one step at a time; " +
+			"either way the token goes to leafen_notion_migration_connect at once. " +
+			"Only if they'd rather not paste it into this conversation, a line to them carries screen_instead; this tool with wait_seconds 45 answers as soon as the connection is there. "
+	}
 	if reconnect {
 		return "Notion no longer accepts the token of the person's Notion connection (needs_reconnect: revoked or replaced in Notion). " +
-			"Get its token again the same way, as leafen_notion_migration_guide section 1 says. " + notionImportMakeConnection(kind) +
+			"Get its token again the same way, as leafen_notion_migration_guide section 1 says. " + way +
 			"Once there is a connection without needs_reconnect, go on yourself with it: choose the roots with them (call with connection_id), start and scan."
 	}
-	return "There is no Notion connection yet. Get one as leafen_notion_migration_guide section 1 says. " +
-		notionImportMakeConnection(kind) +
+	return "There is no Notion connection yet. Get one as leafen_notion_migration_guide section 1 says. " + way +
 		"Once there is a connection, go on yourself: choose the roots with them (call with connection_id), start and scan."
 }
 
 // notionImportHandoff is what the agent needs to make the connection with
 // the person in a workspace, in the language the person's Leafen shows, and
 // what it does next.
-func notionImportHandoff(app core.App, ownerID, resource, workspaceID string, reconnect bool) (notionImportHandoffFields, string) {
+func notionImportHandoff(app core.App, authority mcpAuthority, workspaceID string, reconnect bool) (notionImportHandoffFields, string) {
+	ownerID, resource := authority.owner(), authority.Resource
 	kind := personWindowOf(app, ownerID)
-	screen := ""
-	if kind != personWindowApp {
-		// The workspace's import screen, which the address names (person_links.go).
-		path := workspacePath(app, workspaceID, notionImportScreenPath)
-		var err error
-		if screen, err = mcpServerURL(resource, path); err != nil {
-			screen = path
-		}
+	// The workspace's import screen, which the address names (person_links.go).
+	path := workspacePath(app, workspaceID, notionImportScreenPath)
+	screen, err := mcpServerURL(resource, path)
+	if err != nil {
+		screen = path
 	}
 	words := notionImportWords(personLanguageCode(app, ownerID, nil))
 	// The token comes through the conversation: its pasting is the last step,
 	// the import screen only the way of one who'd rather not.
 	steps := append(append([]string{}, words.Steps...), words.PasteInstead)
 	return notionImportHandoffFields{NotionPage: notionConnectionsPage, ForThePerson: steps, ScreenInstead: withScreenAddress(words.Token, screen),
-		ImportScreen: screen, ImportInApp: kind == personWindowApp}, notionImportHandoffNext(kind, reconnect)
+		ImportScreen: screen, ImportInApp: kind == personWindowApp}, notionImportHandoffNext(kind, reconnect, notionMigrationGuideReadBy(authority.ConnectionID, notionMigrationGuideParts[0].name))
 }
 
 // notionImportWords are the person's steps in language, in English where the

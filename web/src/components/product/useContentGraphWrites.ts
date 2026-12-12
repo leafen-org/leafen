@@ -4,9 +4,10 @@ import { i18next } from "@/i18n";
 import { useEffect, useMemo, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { api } from "@/api";
 import type { DatabasePropertyConversion } from "@/databasePropertyConversionWire.generated";
-import { graphViewUpdates, type ContentGraph, type GraphOperation, type GraphView } from "@/contentGraph";
+import { graphViewUpdates, type ContentGraph, type GraphOperation, type GraphProperty, type GraphView } from "@/contentGraph";
 import { viewsShownAgain, viewsShownBy } from "@/lib/viewShownFallback";
 import { graphViewStepCommand, graphViewStepOf, graphViewStepPages } from "@/lib/graphViewSteps";
+import { propertiesChangedAlongside, propertiesMadeAsSteps, putPropertiesBack, type PropertiesChangedAlongside } from "@/lib/graphPropertySteps";
 import type { GraphOperationChange } from "@/lib/nativeGraphAuthority";
 import { sayGraphChangeRefusal } from "@/lib/graphChangeRefusal";
 import { changesShowOtherSources, collectAuthenticatedContentGraph as collectGraph, collectContentGraphChanges, withChangedRows } from "@/lib/authenticatedContentGraph";
@@ -99,7 +100,7 @@ export function useContentGraphWrites({
     );
     const isCurrentGeneration = (generation: number) => scopeRef.current.generation === generation;
     // The page whose ⌘Z takes a write's steps: the one it went to, while shown, or the page shown
-    // for one sent to the source of a database it shows linked, as Notion's (seen 2026-11-18).
+    // for one sent to the source of a database it shows linked.
     const stepPageOf = (pageId: string, generation: number) => {
       const shown = scopeRef.current.pageId;
       if (isCurrentPage(pageId, generation)) return pageId;
@@ -110,14 +111,15 @@ export function useContentGraphWrites({
     const remade = new Map<string, (conversions: DatabasePropertyConversion[]) => void>();
     // Properties a write makes, known before it shows; and whether a step of
     // making or deleting one is being taken, which is no new step itself.
-    const madeProperties = new Set<string>();
+    // Each keeps what its write changed beside it, which its step takes back with it.
+    const madeProperties = new Map<string, PropertiesChangedAlongside>();
     let propertyStepping = 0;
     const steppingProperties = async (step: () => Promise<boolean>) => {
       propertyStepping += 1;
       try { return await step(); } finally { propertyStepping -= 1; }
     };
     // A property deleted comes back with ⌘Z as a type change does, and one
-    // made goes with it, as Notion's (seen 2026-11-04, 2026-11-06): a deletion
+    // made goes with it: a deletion
     // as it is sent (commit), one made once the write is taken, saved at once
     // or sent on by the outbox.
     // Written on the page holding them (`holder`: a linked database's on its source's), shown on `pageId`.
@@ -133,8 +135,7 @@ export function useContentGraphWrites({
         })));
       };
       // A view that took its fallback once shown meanwhile groups or dates
-      // by the property again, as one ⌘Z gave back both in Notion (seen
-      // 2026-11-08); `shown` are the views on it before it went.
+      // by the property again, one ⌘Z giving back both; `shown` are the views on it before it went.
       const restoreProperties = async (ids: readonly string[], shown: readonly GraphView[] = [], holder = pageId) => {
         for (const id of ids) await restoreDatabaseProperty(session, holder, id, true);
         const now = isCurrentPage(pageId, generation) ? await rereadGraph(pageId) : null;
@@ -153,6 +154,7 @@ export function useContentGraphWrites({
       const deleted = operations.flatMap((operation) => (
         operation.kind === "deleteProperty" && operation.propertyDeletion ? [operation.propertyDeletion.id] : []
       )).filter((id) => !deletionsStepped.delete(id));
+      const alongside = operations.flatMap((operation) => operation.kind === "upsertProperty" ? madeProperties.get(operation.property.id) ?? [] : [])[0];
       const made = operations.flatMap((operation) => (
         operation.kind === "upsertProperty" && madeProperties.delete(operation.property.id) ? [operation.property.id] : []
       ));
@@ -166,11 +168,12 @@ export function useContentGraphWrites({
           forward ? deleteProperties(deleted, related, pageId) : restoreProperties(deleted, shown, pageId))));
       }
       if (made.length) {
+        const putBack = (properties?: readonly GraphProperty[]) => putPropertiesBack(properties, setGraph, (writes) => coordinator.commit(pageId, writes));
         onPropertyConversion?.(`property-create/${made.join(",")}/${stamp}`, (forward) => steppingProperties(async () => {
-          if (!forward) return deleteProperties(made, {}, pageId);
+          if (!forward) return await deleteProperties(made, {}, pageId) && putBack(alongside?.before);
           const restored = await restoreProperties(made, [], pageId);
           if (restored) noteRowPropertiesRedone(made);
-          return restored;
+          return restored && putBack(alongside?.after);
         }));
       }
     };
@@ -227,12 +230,10 @@ export function useContentGraphWrites({
         if (receipt.mergedBlockContent && isCurrentPage(pageId, generation)) void reread(pageId);
         // The server moved dependent tasks' dates with this one, or with a
         // link it drew: they show at once, said so with a step back that
-        // takes the link back too, as Notion's notice (seen 2026-11-02,
-        // "종속 작업 1개의 날짜를 이동했습니다. 실행 취소", its step back bare
-        // of an arrow); what it changed at a relation's or a dependency's
+        // takes the link back too; what it changed at a relation's or a dependency's
         // other end shows too. Rows this person may not change stayed, which
         // the notice adds; with none moved it says only that, with no step
-        // back, as Notion's. The step back is this page's, while it is shown
+        // back. The step back is this page's, while it is shown
         // and its history holds the step — a row it made, that making (madeRowShiftStep).
         if (receipt.dependencyShifts && isCurrentPage(pageId, generation)) {
           void reread(pageId);
@@ -272,7 +273,7 @@ export function useContentGraphWrites({
           // load, read once the writes made meanwhile are saved (rereadGraph):
           // read at once, it was the page from before the view's column for a
           // new relation, which the view then showed, and the next column
-          // added was refused as a view changed elsewhere (2026-11-12).
+          // added was refused as a view changed elsewhere.
           const reread = () => rereadGraph(stepPage);
           // The change is the page's next ⌘Z from now, before its cells are
           // read: pressed right away it would undo what came before.
@@ -299,8 +300,7 @@ export function useContentGraphWrites({
               return;
             }
             if (!restorable.length) return;
-            // ⌘Z puts the cells kept from before the change back, as Notion's
-            // (seen 2026-11-02), and ⌘⇧Z makes the change again; the notice's
+            // ⌘Z puts the cells kept from before the change back, and ⌘⇧Z makes the change again; the notice's
             // undo is the same step.
             const changes = operations.flatMap((operation) => (
               operation.kind === "upsertProperty" && conversions.includes(operation.property.id) ? [operation] : []
@@ -421,14 +421,10 @@ export function useContentGraphWrites({
     const commit = (pageId: string, operations: GraphOperation[], madeOn?: ContentGraph) => {
       noteBodyEdit(pageId, operations);
       const made = madeOn ?? graphRef.current;
-      if (!propertyStepping) for (const operation of operations) {
-        if (operation.kind === "upsertProperty" && !made.properties.some((property) => property.id === operation.property.id)) madeProperties.add(operation.property.id);
-      }
+      if (!propertyStepping) for (const id of propertiesMadeAsSteps(made, operations)) madeProperties.set(id, propertiesChangedAlongside(made, operations));
       const written = coordinator.commit(pageId, graphViewUpdates(made, operations));
       // A property deleted is a step of ⌘Z as it is sent: one pressed at
       // once waits for the deletion to be taken, then brings it back
-      // (2026-11-07: pressed before the save ended, it did nothing, or failed
-      // on "a newer state" and the step was lost; Notion's comes back at once).
       const generation = scopeRef.current.generation;
       const deleted = propertyStepping ? [] : operations.flatMap((operation) => (
         operation.kind === "deleteProperty" && operation.propertyDeletion ? [operation.propertyDeletion.id] : []

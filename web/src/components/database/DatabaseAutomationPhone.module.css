@@ -1,7 +1,7 @@
-/* A database's automations in a phone's sheet, as Notion's (seen 2026-10-24
-   at 375px). The list: a white 45px search, white 10px cards 12px from the
-   screen's sides (marks 28px, name 16px/500, a grey two-line sentence, "⋯"
-   26px at the top right) and a blue 28px "+ 새 자동화" 28px in. */
+/* A database's automations in a phone's sheet. The list: a white 45px
+   search, white 10px cards 12px from the screen's sides (marks 28px, name
+   16px/500, a grey two-line sentence, "⋯" 26px at the top right) and a blue
+   28px "+ 새 자동화" 28px in. */
 .search {
   display: flex;
   align-items: center;
@@ -39,8 +39,8 @@
   position: relative;
   margin: 0 -4px;
   border-radius: 10px;
-  background: var(--bg-element); /* white, #202020 in dark, ringed #e6e5e3 / #383836 (Notion's, 2026-11-15 A90 and iPhone) */
-  border: 1px solid var(--border-default); /* inside its box 12px from the sheet's side, as the desktop's card (A90, 2026-11-15) */
+  background: var(--bg-element); /* white, #202020 in dark, ringed #e6e5e3 / #383836 */
+  border: 1px solid var(--border-default); /* inside its box 12px from the sheet's side, as the desktop's card (A90) */
 }
 
 .listOpen {
@@ -56,8 +56,8 @@
   text-align: start;
 }
 
-/* Its marks 11px over its name, the "→" 18px (seen 2026-10-24, 2026-11-15 at 402pt: the card 110 high); the first
-   card 32px under the search's band (Notion's empty row and 12px gaps; its box 1px low in the band, so 31 under it). */
+/* Its marks 11px over its name, the "→" 18px (at 402pt: the card 110 high); the first card 32px under the search's
+   band (an empty row and 12px gaps; its box 1px low in the band, so 31 under it). */
 .marks {
   margin-bottom: 7px;
 }
@@ -71,7 +71,7 @@
   height: 18px;
 }
 
-/* The name and its pill 4px apart, as Notion's (seen 2026-11-11 at 402px). */
+/* The name and its pill 4px apart. */
 .listHead {
   display: inline-flex;
   flex-wrap: wrap;
@@ -85,7 +85,7 @@
   line-height: 20px;
 }
 
-/* "⏸ 중단됨" after the name, as Notion's (seen 2026-10-24): an 18px chip, its grey the same in both themes (2026-11-15). */
+/* "⏸ 중단됨" after the name: an 18px chip, its grey the same in both themes. */
 .listStatus {
   display: inline-flex;
   align-items: center;
@@ -106,14 +106,13 @@
   height: 14px;
 }
 
-/* "⚠ 유효하지 않음" red on red, its 14px mark 3px before the words, as Notion's
-   (seen 2026-11-11 at 402px: rgb(229, 100, 88) on rgba(223, 22, 0, 0.094)). */
+/* "⚠ 유효하지 않음" red on red, its 14px mark 3px before the words. */
 .listStatus[data-invalid] {
   background: var(--action-mark-red-bg);
   color: var(--danger);
 }
 
-/* It breaks between syllables, as Notion's ("설정되었습니 / 다.의 경우"). */
+/* It breaks between syllables ("설정되었습니 / 다.의 경우"). */
 .listSummary {
   display: -webkit-box;
   word-break: normal;
@@ -125,8 +124,8 @@
   -webkit-line-clamp: 2;
 }
 
-/* A condition card's "⋯" in the action cards' 28px ringed group 8px in from the card's end, on the page's ground
-   (Notion's, seen 2026-11-15 on an A90 at 411). */
+/* A condition card's "⋯" in the action cards' 28px ringed group 8px in from the card's end, on the page's
+   ground. */
 .dots {
   display: inline-flex;
   flex: none;
@@ -141,7 +140,7 @@
   color: var(--icon-secondary);
 }
 
-/* A list card's, 26px in a thin line inside it, 8px in from the card's line (Notion's, the same A90). */
+/* A list card's, 26px in a thin line inside it, 8px in from the card's line. */
 .listCard > .dots {
   position: absolute;
   top: 8px;
@@ -182,8 +181,8 @@
 }
 
 /* The editor on the page's ground to the sheet's bottom: its head (name band, "활성", where it applies) raised, then
-   the sections — a 14/500 grey label, 44px raised 10px cards ringed with "⋯" 28px, a ringed 46px "+ 새 조건" — in
-   both themes Notion's (white on white; seen 2026-11-15 at 402pt dark: #191919 under #202020 cards and head). */
+   the sections — a 14/500 grey label, 44px raised 10px cards ringed with "⋯" 28px, a ringed 46px "+ 새 조건" — the
+   same in both themes (white on white). */
 :global([data-phone-automation-editor]) > div:last-child {
   flex: 1 1 auto;
 }
@@ -199,7 +198,7 @@
 }
 
 /* Its name a band across the sheet, 45 tall and 9 under the head, its words 12 in and its ⓧ 8 from the end, a
-   line under it (Notion's phone, seen 2026-11-09 in the app and 2026-11-15 at 411 on the web). */
+   line under it. */
 .name {
   display: flex;
   box-sizing: border-box;
@@ -242,7 +241,7 @@
   color: var(--icon-tertiary, var(--text-tertiary));
 }
 
-/* An open one's "활성": its switch 5px under the band's top, the word grey on a 24px line beside it (Notion's, 2026-11-15 at 411). */
+/* An open one's "활성": its switch 5px under the band's top, the word grey on a 24px line beside it. */
 .activeRow {
   display: flex;
   align-items: flex-start;
@@ -267,7 +266,7 @@
 
 /* The database's name a 500 pill 1px in, its words 6px in and its ⌄ (a 9px
    place) 6px after them; it gives way, cut short with "…", while the words
-   after it stay whole (Notion's, seen 2026-11-15 at 402pt in iOS Safari). */
+   after it stay whole. */
 .scopeButton {
   display: inline-flex;
   flex: 0 1 auto;
@@ -296,15 +295,15 @@
   text-overflow: ellipsis;
 }
 
-/* "Every" 6px before the chip in English, none in Korean, as the desktop dialog's (Notion's, seen 2026-11-19). */
+/* "Every" 6px before the chip in English, none in Korean, as the desktop dialog's. */
 .scheduleTitle {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-/* A recurring trigger's "주기 ⌄" chip, as Notion's phone (seen 2026-12-08 on the A90 in two tabs): the head chips' tint,
-   20px, 14px words 6 in and 2 before a whole grey 16px "⌄", 4 short of its end; "주기" grey while it asks its frequency. */
+/* A recurring trigger's "주기 ⌄" chip: the head chips' tint, 20px, 14px words 6 in and 2 before a whole grey 16px "⌄", 4
+   short of its end; "주기" grey while it asks its frequency. */
 .scheduleChip {
   display: inline-flex;
   align-items: center;
@@ -319,8 +318,8 @@
 .scheduleChip svg { color: var(--icon-secondary); }
 .scheduleChip[data-asks] { color: var(--text-secondary); }
 
-/* Where it applies: one line across the sheet over a line, 12px in, grey
-   16/24 words (Notion's, seen 2026-11-15 at 402pt in iOS Safari: a 49px band). */
+/* Where it applies: one line across the sheet over a line, 12px in, grey 16/24
+   words. */
 .scope {
   display: flex;
   align-items: center;
@@ -353,9 +352,8 @@
   font-weight: 500;
 }
 
-/* Conditions and actions 1px in from the sheet's 16 (Notion's, seen
-   2026-11-15 at 402pt in iOS Safari: cards and "+ 새 조건" 17/368, "+ 새
-   작업" 16/370), the "+" of an adding row 14px in from its edge. */
+/* Conditions and actions 1px in from the sheet's 16, the "+" of an
+   adding row 14px in from its edge. */
 .card {
   display: flex;
   flex-direction: column;
@@ -366,10 +364,8 @@
 }
 
 /* A condition's mark in a 20px place 12px in, its words 40px in and 76px short of its end, "⋯" laid over
-   that room (AutomationConditionCard.module.css), as Notion's
-   (seen 2026-11-11 at 402px, a deleted property's red 20px ground filling the place); the mark,
-   the first line and "⋯" in a 32px band at its top, wrapped words and a relation's pages growing
-   it downwards (Notion's, seen 2026-11-17 on a Galaxy A90 at 411). */
+   that room (AutomationConditionCard.module.css); the mark, the first line and "⋯" in a 32px band at its
+   top, wrapped words and a relation's pages growing it downwards. */
 .cardHead {
   position: relative;
   display: flex;
@@ -381,7 +377,7 @@
 }
 
 
-/* A condition card's mark in Notion's secondary grey, #ada9a3 on dark (seen 2026-11-15, its "단계" select card). */
+/* A condition card's mark in the secondary grey, #ada9a3 on dark. */
 .cardIcon {
   display: inline-flex;
   flex: none;
@@ -408,15 +404,14 @@
   text-align: start;
 }
 
-/* A deleted property's words, red and 400 as the desktop's (Notion's, seen
-   2026-11-11 at 402px: 14/20 rgb(229, 100, 88)). */
+/* A deleted property's words, red and 400 as the desktop's. */
 .cardLabel[data-gone] {
   color: var(--danger);
   font-weight: 400;
 }
 
-/* A condition's mark in the list it is added from, grey as Notion's, at the sheet row's 22px; a property's
-   16px, its name 50px in, its box its own (PhoneSheetMarks.module.css; Notion's, seen 2026-11-15 at 402pt). */
+/* A condition's mark in the list it is added from, grey, at the sheet row's 22px; a property's 16px, its name
+   50px in, its box its own (PhoneSheetMarks.module.css). */
 .choiceMark {
   display: inline-flex;
   color: var(--icon-secondary);
@@ -455,7 +450,7 @@
   padding-top: 5px;
 }
 
-/* "←" grey and 22px, as Notion's editor head. */
+/* "←" grey and 22px. */
 :global([data-phone-automation-editor]) :global([data-phone-sheet-start]) {
   color: var(--icon-secondary);
 }
@@ -484,7 +479,7 @@
   margin-inline: 1px;
 }
 
-/* The action list's marks in a 20px place 20 in, their words 54 in (Notion's, seen 2026-11-15 at 402pt). */
+/* The action list's marks in a 20px place 20 in, their words 54 in. */
 :global(button[data-automation-action-type] > span:first-child) {
   width: 20px;
 }

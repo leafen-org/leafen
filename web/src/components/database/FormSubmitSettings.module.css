@@ -1,28 +1,52 @@
-/* "제출 화면" in a form's settings, as Notion's (seen 2026-11-04 at 1280):
-   small gray section names, 32px rows with a 20px mark, the text and the
-   thanks in gray fields, the thanks' buttons as switches. */
+/* "제출 화면" in a form's settings: four groups — the button, the thanks'
+   title, its body and its buttons — each a column of 28px rows 1px apart
+   under a small gray name, the last after a line. The text and the thanks
+   sit in gray fields, the thanks' buttons are switches. */
 .screen {
   display: flex;
   flex-direction: column;
-  gap: 1px;
 }
+/* A group is 4 over its name and 4 under its last row; the title's and
+   the body's leave 8 and 12 under their field, and the buttons' group starts
+   6 under the line over it and ends at its last row, the panel's own foot
+   under it. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-block: 4px;
+}
+.titleGroup { padding-bottom: 8px; }
+.bodyGroup { padding-bottom: 12px; }
+.buttonsGroup { padding-block: 6px 0; }
+.divider {
+  flex: none;
+  height: 1px;
+  margin: 5px 8px 0;
+  background: var(--menu-divider);
+}
+/* A group's name as a menu's: 6 over it, 8 under it. */
 .section {
-  margin: 10px 8px 4px;
+  margin: var(--menu-label-margin);
+  padding: var(--menu-label-padding);
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 500;
+  line-height: var(--menu-label-line-height);
 }
 .row {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 32px;
+  min-height: 28px;
   padding: 0 8px;
   border-radius: 6px;
   color: var(--text-default);
   font-size: 14px;
   text-align: start;
 }
+/* "Aa 텍스트" holds its field 6 under and over it. */
+.textRow { min-height: 40px; }
 button.row:hover:not(:disabled) { background: var(--bg-hover); }
 .rowLabel { flex: 1; }
 .rowMeta {
@@ -34,30 +58,33 @@ button.row:hover:not(:disabled) { background: var(--bg-hover); }
 .input {
   width: 160px;
   height: 28px;
-  padding: 1px 9px;
+  padding: 3px 6px;
   border: 0; box-shadow: var(--name-field-ring);
   border-radius: 6px;
   background: var(--name-field-bg);
   color: var(--text-default);
   font: inherit;
   font-size: 14px;
+  line-height: 20px;
 }
 .field {
   margin: 0 8px;
-  padding: 5px 9px;
+  padding: 3px 6px;
   border: 0; box-shadow: var(--name-field-ring);
   border-radius: 6px;
   background: var(--name-field-bg);
   color: var(--text-default);
   font: inherit;
   font-size: 14px;
+  line-height: 20px;
 }
 input.field { height: 28px; }
+textarea.field { height: 68px; }
 .toggle {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 30px;
+  min-height: 28px;
   padding: 0 8px;
   border-radius: 6px;
   color: var(--text-default);
@@ -69,7 +96,7 @@ input.field { height: 28px; }
   color: var(--text-secondary);
   font-size: 13px;
 }
-/* The swatches in a small window of five a row, 26 apart (Notion's 142×78). */
+/* The swatches in a small window of five a row, 26 apart (142×78). */
 .swatches {
   position: fixed;
   z-index: 1003;
@@ -90,24 +117,26 @@ input.field { height: 28px; }
 }
 .dot { width: 8px; height: 8px; }
 .swatch[aria-checked="true"] { box-shadow: 0 0 0 2px var(--bg-elevated), 0 0 0 4px var(--accent-blue); }
-/* The colors the submit button takes (FormSurface), as Notion's swatches. */
+/* The colors the submit button takes (FormSurface), each its own on either
+   page: the tones of a chart's reference lines, "blue" (the default) their
+   "default" and "azure" their blue. */
 .swatch[data-color="blue"],
-.dot[data-color="blue"] { background: rgb(85, 83, 78); }
+.dot[data-color="blue"] { background: var(--chart-line-default); }
 .swatch[data-color="gray"],
-.dot[data-color="gray"] { background: rgb(166, 162, 153); }
+.dot[data-color="gray"] { background: var(--chart-line-gray); }
 .swatch[data-color="brown"],
-.dot[data-color="brown"] { background: rgb(159, 107, 83); }
+.dot[data-color="brown"] { background: var(--chart-line-brown); }
 .swatch[data-color="yellow"],
-.dot[data-color="yellow"] { background: rgb(203, 145, 47); }
+.dot[data-color="yellow"] { background: var(--chart-line-yellow); }
 .swatch[data-color="orange"],
-.dot[data-color="orange"] { background: rgb(217, 115, 13); }
+.dot[data-color="orange"] { background: var(--chart-line-orange); }
 .swatch[data-color="green"],
-.dot[data-color="green"] { background: rgb(68, 131, 97); }
+.dot[data-color="green"] { background: var(--chart-line-green); }
 .swatch[data-color="azure"],
-.dot[data-color="azure"] { background: rgb(51, 126, 169); }
+.dot[data-color="azure"] { background: var(--chart-line-blue); }
 .swatch[data-color="purple"],
-.dot[data-color="purple"] { background: rgb(144, 101, 176); }
+.dot[data-color="purple"] { background: var(--chart-line-purple); }
 .swatch[data-color="pink"],
-.dot[data-color="pink"] { background: rgb(193, 76, 138); }
+.dot[data-color="pink"] { background: var(--chart-line-pink); }
 .swatch[data-color="red"],
-.dot[data-color="red"] { background: rgb(212, 76, 71); }
+.dot[data-color="red"] { background: var(--chart-line-red); }

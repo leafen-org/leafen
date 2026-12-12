@@ -11,9 +11,7 @@ import { ownWords } from "@/lib/textDirection";
 
 /*
  * The head of a thread holding only a reaction: it names and pictures those
- * who react on it now, not who began it, as Notion's (seen 2026-11-30 in
- * Chrome and the phone app: one who began it and took their reaction back is
- * gone from it; two read "you and 〈name〉", their pictures stacked).
+ * who react on it now, not who began it.
  */
 
 type Profiles = Readonly<Record<string, CommentActorProfile>>;

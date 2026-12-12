@@ -5,21 +5,18 @@ import { panelOpeningBeside, usePageSidePanel } from "../page/usePageSidePanel";
 type RowPagePanel = { open: boolean; show?: () => void; close: () => void };
 
 /**
- * What a database page opened whole docks beside it, as a page does
- * (PageView, usePageSidePanel) and as Notion's row page does (seen 2026-11-25
- * in Chrome at 1440, dpr 2, two tabs at different times: its "모든 토론" docked
- * as its aside, 1055·0·385, the page narrowed beside it, its bar's "»" closing
- * it, open again over a reload; its updates likewise): all its discussions or
- * its updates, the one opened last, the other closing as it opens. In a peek
- * nothing docks — a peek's "모두 보기" opens the page whole with them docked
- * (openWholeWith) — and on a phone they open over the page as before.
+ * What a database page opened whole docks beside it, as a page does (PageView,
+ * usePageSidePanel) and: all its discussions or its updates, the one opened
+ * last, the other closing as it opens. In a peek nothing docks — a peek's "모두
+ * 보기" opens the page whole with them docked (openWholeWith) — and on a phone
+ * they open over the page as before.
  *
  * With `keep`, the page keeps the panel open as it opens and closes there
  * (pageSidePanelKept), and opens again with the one kept or asked from a peek
  * once it is read (panelOpeningBeside) — asked once a row, when first read,
  * whatever it answers: asked again later, it took the panel the reader had
  * just docked for kept and opened it again as the reader's "»" or the bar's
- * comments closed it (2026-11-25).
+ * comments closed it.
  */
 export function useRowPageDockedPanel({ rowId, whole, read, keep, all, updates }: {
   rowId: string;

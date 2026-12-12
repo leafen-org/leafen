@@ -21,8 +21,7 @@
   box-shadow: var(--shadow-menu);
 }
 /* Short of room, the emoji list is what gives, the tabs, filter and group
-   bar staying whole, as Notion's (seen 2026-11-06: a callout's picker 356px
-   high under its handle, its grid's twelfth column still shown). */
+   bar staying whole. */
 .picker,
 .picker > :global(.react-aria-Tabs),
 .picker :global(.react-aria-TabPanel),
@@ -46,9 +45,9 @@
   position: relative;
   top: 0;
 }
-/* The tab row, as Notion's (seen 2026-10-07): text tabs on the left, the
+/* The tab row: text tabs on the left, the
    chosen one darker over a 2px line, "제거" at the right, a hairline at
-   the foot of its 40px (2026-11-01). */
+   the foot of its 40px. */
 .head {
   display: flex;
   align-items: center;
@@ -60,10 +59,7 @@
   display: flex;
 }
 /* Each tab and "제거" its words on a 16.8px line in the middle of its 28px,
-   6px round, as Notion's at a desk, on an iPad's card and on a phone's (seen
-   2026-11-17 in Chrome at 1440, iPad Safari at 834 and Android Chrome at
-   411: inline-flex, centered, 14px on 16.8, 0 8px in, the words 5.6 under
-   the tab's top), the cover picker's tabs alike (PageCover .coverTab). */
+   6px round, on an iPad's card and on a phone's, the cover picker's tabs alike (PageCover .coverTab). */
 .tab,
 .headRemove {
   position: relative;
@@ -75,7 +71,7 @@
   padding: 0 8px;
   border-radius: 6px;
   line-height: 16.8px;
-  /* Notion's "제거" keeps one gray in light and dark (seen 2026-10-27). */
+  /* "제거" keeps one gray in light and dark. */
   color: #8e8b86;
   font-size: 14px;
   font-weight: 400;
@@ -118,12 +114,11 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* "제거" stays grey under the pointer, its ground alone lit, as Notion's (seen 2026-11-24). */
+/* "제거" stays grey under the pointer, its ground alone lit. */
 .remove {
   color: var(--icon-secondary);
 }
-/* The Icons tab's one list, as Notion's (measured 2026-11-16 at 1440, a
-   408x390 picker; again 2026-11-17, the page's and a property's): from 90,
+/* The Icons tab's one list: from 90,
    14 under the 28px filter row, down to the group bar, 249px (2026-12-06:
    the bar's 51 under it, the emoji tab's), the recent icons' group and the
    icons' groups scrolling in it with their names. It runs across the whole
@@ -140,8 +135,7 @@
   outline: none;
 }
 /* A short picker's (a property's, a sub-page's from its block menu) is 356px
-   on this tab too, its list 215 over the bar (Notion's, seen 2026-11-17 and
-   2026-12-06 at 1440). */
+   on this tab too, its list 215 over the bar. */
 [data-icon-picker-short="true"] .iconList {
   height: 215px;
 }
@@ -150,7 +144,7 @@
   padding: 4px;
 }
 /* A group's name 12px/500 in a menu group's head, 8 in, 6 under the group's top
-   and 9 over its first row (Notion's "최근 항목" and "아이콘"). */
+   and 9 over its first row. */
 .sectionLabel {
   margin: 6px 0 9px;
   padding: 0 8px;
@@ -159,7 +153,7 @@
   font-weight: 500;
   line-height: var(--menu-label-line-height);
 }
-/* Twelve 32px cells a row, as the emoji tab and Notion's icon tab (seen 2026-11-06). */
+/* Twelve 32px cells a row, as the emoji tab's. */
 .grid {
   display: grid;
   grid-template-columns: repeat(12, 32px);
@@ -172,7 +166,7 @@
     grid-template-columns: repeat(auto-fill, 32px);
   }
 }
-/* A filter that matches none: "결과 없음" 12px at the list's top, 14 in (Notion's, 2026-11-16). */
+/* A filter that matches none: "결과 없음" 12px at the list's top, 14 in. */
 .iconNoMatches {
   padding: 12.6px 14px 0;
   color: var(--text-secondary);
@@ -183,7 +177,7 @@
 .gridRest {
   grid-column: 1 / -1;
 }
-/* A 32px cell, its 24px icon in the middle (Notion's, measured 2026-11-16). */
+/* A 32px cell, its 24px icon in the middle. */
 .emoji {
   display: flex;
   align-items: center;
@@ -200,17 +194,16 @@
 }
 /* The icon the arrows moved to is ringed as well; the one the pointer
    first rests on after them stays plain until the pointer moves into
-   another and takes the highlight (pointerHover), as Notion's grid (seen
-   2026-11-14). */
+   another and takes the highlight (pointerHover). */
 [data-keyed="true"] .emoji[data-active="true"] {
   box-shadow: var(--keyboard-focus-ring);
 }
 [data-keyed="true"] .emoji:not([data-active="true"]):hover {
   background: transparent;
 }
-/* The "업로드" tab, as Notion's (measured 2026-11-01): 16px in from the
-   picker's sides, 12 under the tab row; the hint centred 10 under the
-   upload plate, "워크스페이스 이모지 라이브러리에 추가" 12 under the preview. */
+/* The "업로드" tab: 16px in from the picker's sides, 12 under the tab row;
+   the hint centred 10 under the upload plate, "워크스페이스 이모지 라이브러리에
+   추가" 12 under the preview. */
 .uploadPanel {
   display: flex;
   flex-direction: column;
@@ -222,6 +215,10 @@
   font-size: 12px;
   line-height: 18px;
   text-align: center;
+}
+/* A pasted link with no picture: its two red lines in the hint's place. */
+.uploadHint[data-refused] {
+  color: var(--danger);
 }
 .libraryCheck {
   display: flex;
@@ -247,8 +244,8 @@
   margin-inline: -8px;
 }
 /* Its tab row is the card's band (TouchPickerCard's tabRow), the filter's
-   row flush under it on an iPad and its band 1px under it on a phone
-   (Notion's iPad at 834 and iPhone at 402, seen 2026-11-17). */
+   row flush under it on an iPad and its band 1px under it on a phone.
+   */
 .picker[data-touch-card="true"] .head {
   margin-top: 0;
   margin-bottom: 0;
@@ -259,12 +256,7 @@
 }
 /* On an iPad (a touch screen wider than a phone) the Icons tab's list runs
    down to the card's foot, its icons 32px in 44px cells, as many a row as
-   fit from 9 in past the group's 4, its name and rows as the desk's, as
-   Notion's iPad (seen 2026-11-17 in Safari at 834, light, two tabs: a 414
-   list from 309.1 to the card's foot at 874.9, 565.8 high; nine cells a row
-   from 223, 13 in, 44 apart, the ninth ending at 619 in the group's 620;
-   rows 44 apart from 342.8; each icon 32px in its cell's middle, the cell
-   8px round where the emoji tab's are 4). The card is 414 wide on every
+   fit from 9 in past the group's 4, its name and rows as the desk's. The card is 414 wide on every
    iPad (TouchPickerCard), so nine at either side. */
 body:not([data-phone="true"]) .picker[data-touch-card="true"] .iconList {
   flex: 1 1 auto;
@@ -283,9 +275,8 @@ body:not([data-phone="true"]) .picker[data-touch-card="true"] .emoji svg {
   height: 32px;
 }
 /* On a phone the Icons tab's list is a phone picker's (PhonePickerList.module.css)
-   from 9 under the filter's band, as Notion's Android, laid as its emoji tab
-   now (measured 2026-12-06 on the A90's Chrome at 411, the property's and
-   the page's card): each group's name 16 under the white before (the list's
+   from 9 under the filter's band laid as its emoji tab
+   now: each group's name 16 under the white before (the list's
    top for the first), its icons, 32px, on white 26 under the name's line
    top, 10 of white over and under them between hairlines, the list running
    down to the groups' bar. */

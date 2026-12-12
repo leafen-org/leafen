@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "File",
+      "insertLabel": "File",
       "description": "Mag-upload o mag-embed gamit ang isang link"
     },
     "child_database": {

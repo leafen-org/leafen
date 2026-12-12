@@ -73,15 +73,15 @@ export function newWikiDatabaseNames(): WikiDatabaseNames {
   };
 }
 
-/** The view a full-page database starts as, or "blank": Notion's "빈 데이터베이스". */
+/** The view a full-page database starts as, or "blank": "빈 데이터베이스". */
 export type FullPageDatabaseStart = GraphViewType | "blank";
 
 /**
- * Makes a page a full-page database, as a page in Notion can start as one:
+ * Makes a page a full-page database, as a page can start as one:
  * one change removes the page's empty lines, gives it its database, named
  * after the page and first shown as the chosen view, and makes the page a
  * full-page database. "빈 데이터베이스" starts as a table that doesn't wrap,
- * where one started as a view or from "/" wraps (Notion's, seen 2026-11-11).
+ * where one started as a view or from "/" wraps.
  */
 export function startFullPageDatabase(
   session: Session,
@@ -144,7 +144,7 @@ function fullPageDatabaseStart(pageId: string, title: string, start?: FullPageDa
     view ? { type: view, name: "", ...(start === "blank" ? { config: { wrap: false } } : {}) } : undefined,
   );
   // A form started on an untitled page names its page and its database "새
-  // 폼" alike, as Notion's (seen 2026-11-07 and 2026-11-08, the sidebar too).
+  // 폼" alike, the sidebar too.
   const formTitle = database ? "" : title.trim() || i18next.t("editor:starter.formDefaults.newForm");
   const form = database ? null : createPageStarterForm(pageId, formTitle);
   const created = database ?? form!;
@@ -157,8 +157,7 @@ function fullPageDatabaseStart(pageId: string, title: string, start?: FullPageDa
 
 /**
  * A full-page database a line becomes ("/데이터베이스 - 전체 페이지")
- * shown at once, as Notion opens it (a press
- * answers on the next frame — it waited for the line's change, the
+ * shown at once (a press answers on the next frame — it waited for the line's change, the
  * database's start and the page list, 870 ms on a NAS): listed under its
  * page as a database and opening from what this device keeps, the database
  * as made with its start panel. The server makes the page with the line's
@@ -205,7 +204,7 @@ export function showFullPageDatabaseHere(input: {
     if (!made) context.onStatus?.(i18next.t("syncStatusBadge:status.databaseStartFailed"), "error");
     return input.refresh();
   }).catch(() => {});
-  // Its page opens with Notion's "새 데이터베이스" panel, this once, its toolbar only settings and "새로 만들기" till it first changes.
+  // Its page opens with the "새 데이터베이스" panel, this once, its toolbar only settings and "새로 만들기" till it first changes.
   requestDatabaseStartPanel(database.block.id);
   markFreshDatabase(database.dataSource.id, database.properties.length);
   const graph: ContentGraph = { blocks: [database.block], databaseContainers: [database.container], dataSources: [database.dataSource],
@@ -241,8 +240,8 @@ export function startLinkedFullPageDatabase(
 }
 
 /**
- * Adds an empty row to a full-page database, as Notion's sidebar adds a page
- * to a database: the row comes after the database's other top rows.
+ * Adds an empty row to a full-page database, as the sidebar adds a page to a
+ * database: the row comes after the database's other top rows.
  * Returns the row's ID, which is its page's.
  */
 export function addFullPageDatabaseRow(session: Session, database: Pick<Page, "id" | "workspaceId">, signal?: AbortSignal) {
@@ -251,8 +250,7 @@ export function addFullPageDatabaseRow(session: Session, database: Pick<Page, "i
 
 /**
  * Adds an empty row, the same way, to an inline database of a page, by its
- * block: what Notion's sidebar "+" on the database's row does (seen
- * 2026-11-02).
+ * block: what the sidebar's "+" on the database's row does.
  */
 export function addInlineDatabaseRow(session: Session, pageId: string, blockId: string, workspaceId: string, signal?: AbortSignal) {
   return addDatabaseBlockRow(session, pageId, workspaceId, (block) => block.id === blockId, signal);
@@ -284,8 +282,8 @@ async function addDatabaseBlockRow(session: Session, pageId: string, workspaceId
     .sort(compareGraphOrder)
     .at(-1);
   const start = newRowStart(current.dataSources.find(({ id }) => id === dataSourceId), title.id, current.properties);
-  // It starts from the database's default template, as Notion's sidebar "+"
-  // does (seen 2026-11-05), made with its values as held here (rowTemplateHere.ts).
+  // It starts from the database's default template, as the sidebar's "+"
+  // does, made with its values as held here (rowTemplateHere.ts).
   const template = heldDefaultTemplate(session, dataSourceId);
   const templateValues = Object.entries(template ? rowTemplateValues(session, template.template, current.properties, dataSourceId) : {})
     .flatMap(([id, value]) => {
@@ -297,7 +295,7 @@ async function addDatabaseBlockRow(session: Session, pageId: string, workspaceId
     dataSourceId,
     subitemParentId: null,
     position: graphPositionBetween(last?.position, undefined),
-    // Its statuses read as their default without keeping it, as Notion's new page (seen 2026-11-08).
+    // Its statuses read as their default without keeping it, as a new page's do.
     values: { ...start ? start.values : { [title.id]: { type: "title" as const, value: "" } }, ...Object.fromEntries(templateValues) },
   };
   const sourcePageId = current.dataSources.find(({ id }) => id === dataSourceId)?.pageId ?? pageId;
@@ -391,7 +389,7 @@ export function showInlineDatabaseTurnedHere(input: {
     complete: true, key: made.pageId, principalId: session.user.id, serverKey: serverIdentity(), version: 1, value,
   })).catch(() => undefined);
   const release = holdRowsShown(input.store, turned, back);
-  // Its ID opens its page now, as Notion's one address does.
+  // Its ID opens its page now: one address for the database and its page.
   rememberFullPageDatabase(database.id, made.pageId);
   let ended: () => void = () => {};
   showPageAhead(made.pageId, { kind: "database", title }, new Promise<void>((resolve) => { ended = resolve; }));
@@ -422,12 +420,12 @@ function changeContent(session: Session, pageId: string, operations: GraphOperat
 }
 
 /**
- * Turns an inline database into a full-page database in its place, as
- * Notion's block menu does: a new page named after the database takes the
+ * Turns an inline database into a full-page database in its place, from the
+ * block menu: a new page named after the database takes the
  * place right after it, the database moves into that page, and the page
  * becomes a full-page database. A linked database's page is made with its
- * own name; without one it is called "〈source〉 보기" with no large title, as
- * Notion's (seen 2026-10-15). The page-kind change gives the page that
+ * own name; without one it is called "〈source〉 보기" with no large title. The
+ * page-kind change gives the page that
  * name's formatting and the database's icon, and keeps a made name as made
  * (database_turn_linked_name.go). A page the database couldn't move into
  * goes to the trash. Returns the new page's ID.
@@ -463,14 +461,14 @@ export async function turnInlineDatabaseIntoPage(input: {
     throw error;
   }
   await changeContent(session, page.id, [], "database");
-  // Its ID opens its page now, as Notion's one address does.
+  // Its ID opens its page now: one address for the database and its page.
   rememberFullPageDatabase(database.id, page.id);
   return page.id;
 }
 
 /**
- * Turns a full-page database inline where its page's block is, as Notion's
- * "Turn into inline" does: the page becomes a page again, its database moves
+ * Turns a full-page database inline where its page's block is ("Turn into
+ * inline"): the page becomes a page again, its database moves
  * into the parent page right after the page's block, and the page's block
  * goes, taking the emptied page to the trash. A linked database takes its
  * page's name, with its formatting, and icon as its own, as the page-kind

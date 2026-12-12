@@ -2,9 +2,7 @@ package organization
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
-	"sort"
 	"strings"
 
 	leafen "leafen.org/leafen/internal/app"
@@ -13,121 +11,72 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// contentCustodianKind is one kind of item a custodian window holds: where
-// its items are, the two indexes that keep a workspace's items by who made
-// and who last edited each, in id order, and what a window says of one.
-type contentCustodianKind struct {
-	name, table, workspace, madeIndex, editedIndex, only, columns string
+// contentCustodianPageIDChunk is how many custodians one statement reads:
+// six terms each (contentCustodianWindowPageTerms) of a compound SELECT, of
+// which SQLite takes 500.
+const contentCustodianPageIDChunk = 80
+
+// contentCustodianHold is the hold a window reads for.
+type contentCustodianHold struct{ organizationID, legalHoldID string }
+
+// legalHoldKeptPageIDs is how a window finds the pages a hold on people or
+// pages keeps in the workspace (legalHoldPageIDsAfter): the pages it keeps
+// of its custodians, as a deletion judges them and its list of pages names
+// them — for one made through the Admin API, those they made, edited or
+// viewed of the kinds it chose within its dates — and the pages it was set
+// on there. Each page's blocks are its body, whoever made them
+// (listLegalHoldHeldPagesWindow): a block of a page the hold doesn't keep
+// is not the hold's, even one a custodian made.
+func legalHoldKeptPageIDs(
+	app core.App, organizationID, legalHoldID, workspaceID string, custodianIDs, pageIDs []string,
+) (legalHoldPageIDsAfter, error) {
+	if workspaceID == "" || len(custodianIDs)+len(pageIDs) == 0 {
+		return nil, leafen.ErrLegalHoldUnavailable
+	}
+	custodians, err := normalizeLegalHoldIDs(custodianIDs)
+	if err != nil || len(custodians) != len(custodianIDs) {
+		return nil, leafen.ErrLegalHoldUnavailable
+	}
+	heldPages, err := normalizeLegalHoldIDs(pageIDs)
+	if err != nil || len(heldPages) != len(pageIDs) {
+		return nil, leafen.ErrLegalHoldUnavailable
+	}
+	hold := contentCustodianHold{organizationID: organizationID, legalHoldID: legalHoldID}
+	return func(after string, limit int) ([]string, error) {
+		ids := []string{}
+		if len(custodians) > 0 {
+			if ids, err = contentCustodianWindowPageIDs(app, hold, workspaceID, custodians, after, limit); err != nil {
+				return nil, err
+			}
+		}
+		if len(heldPages) > 0 {
+			held, err := legalHoldPageScopeWindowIDs(app, workspaceID, heldPages, after, limit)
+			if err != nil {
+				return nil, err
+			}
+			ids = append(ids, held...)
+		}
+		return firstUniqueLegalHoldIDs(ids, limit), nil
+	}, nil
 }
 
-// The kinds in the order a window reads them: by name, then each by id.
-var contentCustodianKinds = []contentCustodianKind{
-	{
-		name: "block", table: "leafen_blocks", workspace: "workspace_id",
-		madeIndex: "idx_leafen_blocks_workspace_created_by_id", editedIndex: "idx_leafen_blocks_workspace_last_edited_by_id",
-		columns: `[[item]].[[page_id]], [[item]].[[created_by]], [[item]].[[last_edited_by]],
-			json_object(
-				'id', [[item]].[[id]], 'pageId', [[item]].[[page_id]],
-				'parentId', [[item]].[[parent_id]], 'position', [[item]].[[position]],
-				'type', [[item]].[[type]], 'content', json([[item]].[[content]])
-			) AS [[payload]]`,
-	},
-	{
-		name: "page", table: "leafen_pages", workspace: "workspace",
-		madeIndex: "idx_leafen_pages_workspace_created_by_id", editedIndex: "idx_leafen_pages_workspace_last_edited_by_id",
-		only: ` AND [[data_source_id]] = ''`,
-		columns: `[[item]].[[id]] AS [[page_id]], [[item]].[[created_by]], [[item]].[[last_edited_by]],
-			json_object(
-				'id', [[item]].[[id]], 'title', [[item]].[[title]],
-				'content', [[item]].[[content]], 'inTrash', [[item]].[[in_trash]]
-			) AS [[payload]]`,
-	},
-}
-
-// contentCustodianIDChunk is how many custodians one statement reads: two
-// terms each of a compound SELECT, of which SQLite takes 500.
-const contentCustodianIDChunk = 100
-
-// listContentCustodianWindow is the next items the custodians made or last
-// edited in the workspace, after (afterKind, afterID) in the order of kind
-// and id, one more than a window holds when there are more. It reads what
-// the window holds, not what the custodians made: each custodian's items
-// are read in id order from the cursor, a window's worth at most, and only
-// the window's own items are read whole (2026-11-18: each window read the
-// workspace's every page and block).
-func listContentCustodianWindow(
-	app core.App,
-	workspaceID string,
-	custodianIDs []string,
-	afterKind, afterID string,
-) ([]leafen.ContentCustodianItem, bool, error) {
-	if workspaceID == "" || len(custodianIDs) == 0 {
-		return nil, false, leafen.ErrLegalHoldUnavailable
-	}
-	normalized, err := normalizeLegalHoldIDs(custodianIDs)
-	if err != nil || len(normalized) != len(custodianIDs) {
-		return nil, false, leafen.ErrLegalHoldUnavailable
-	}
-	limit := leafen.ContentCustodianWindowLimit + 1
-	items := []leafen.ContentCustodianItem{}
-	for _, kind := range contentCustodianKinds {
-		// The cursor is past this kind, in it, or before it.
-		after := ""
-		if afterKind > kind.name || len(items) >= limit {
-			continue
-		} else if afterKind == kind.name {
-			after = afterID
-		}
-		ids, err := contentCustodianWindowIDs(app, kind, workspaceID, normalized, after, limit-len(items))
-		if err != nil {
-			return nil, false, errors.Join(leafen.ErrLegalHoldUnavailable, err)
-		}
-		if len(ids) == 0 {
-			continue
-		}
-		encoded, err := json.Marshal(ids)
-		if err != nil {
-			return nil, false, errors.Join(leafen.ErrLegalHoldUnavailable, err)
-		}
-		found := []leafen.ContentCustodianItem{}
-		if err := app.DB().NewQuery(`
-			SELECT '` + kind.name + `' AS [[kind]], [[item]].[[id]], ` + kind.columns + `
-			FROM {{` + kind.table + `}} [[item]]
-			WHERE [[item]].[[id]] IN (SELECT [[value]] FROM json_each({:ids}))
-			ORDER BY [[item]].[[id]]
-		`).Bind(dbx.Params{"ids": string(encoded)}).All(&found); err != nil {
-			return nil, false, errors.Join(leafen.ErrLegalHoldUnavailable, err)
-		}
-		items = append(items, found...)
-	}
-	hasMore := len(items) > leafen.ContentCustodianWindowLimit
-	if hasMore {
-		items = items[:leafen.ContentCustodianWindowLimit]
-	}
-	return items, hasMore, nil
-}
-
-// contentCustodianWindowIDs is the first limit ids after the cursor, in id
-// order, of the kind's items in the workspace that one of the custodians
-// made or last edited: the first limit of each custodian's own, by each of
-// the kind's two indexes, of which the first limit are the answer.
-func contentCustodianWindowIDs(
-	app core.App, kind contentCustodianKind, workspaceID string, custodianIDs []string, after string, limit int,
+// contentCustodianWindowPageIDs is the first limit IDs after the cursor, in
+// ID order, of the pages in the workspace the hold keeps of one of the
+// custodians: the first limit of each custodian's own, of which the first
+// limit are the answer.
+func contentCustodianWindowPageIDs(
+	app core.App, hold contentCustodianHold, workspaceID string, custodianIDs []string, after string, limit int,
 ) ([]string, error) {
 	ids := []string{}
-	for start := 0; start < len(custodianIDs); start += contentCustodianIDChunk {
-		chunk := custodianIDs[start:min(start+contentCustodianIDChunk, len(custodianIDs))]
-		params := dbx.Params{"workspaceId": workspaceID, "after": after, "limit": limit}
-		terms := make([]string, 0, 2*len(chunk))
+	for start := 0; start < len(custodianIDs); start += contentCustodianPageIDChunk {
+		chunk := custodianIDs[start:min(start+contentCustodianPageIDChunk, len(custodianIDs))]
+		params := dbx.Params{"workspaceId": workspaceID, "after": after, "limit": limit,
+			"organizationId": hold.organizationID, "holdId": hold.legalHoldID}
+		terms := make([]string, 0, 6*len(chunk))
 		for index, custodianID := range chunk {
 			key := fmt.Sprintf("custodian%d", index)
 			params[key] = custodianID
-			for _, by := range [][2]string{{kind.madeIndex, "created_by"}, {kind.editedIndex, "last_edited_by"}} {
-				terms = append(terms, `SELECT [[id]] FROM (
-					SELECT [[id]] FROM {{`+kind.table+`}} INDEXED BY [[`+by[0]+`]]
-					WHERE [[`+kind.workspace+`]] = {:workspaceId} AND [[`+by[1]+`]] = {:`+key+`} AND [[id]] > {:after}`+kind.only+`
-					ORDER BY [[id]] LIMIT {:limit})`)
-			}
+			terms = append(terms, contentCustodianWindowPageTerms("{:"+key+"}")...)
 		}
 		found := []string{}
 		if err := app.DB().NewQuery(`SELECT [[id]] FROM (` + strings.Join(terms, " UNION ") + `) ORDER BY [[id]] LIMIT {:limit}`).
@@ -136,17 +85,37 @@ func contentCustodianWindowIDs(
 		}
 		ids = append(ids, found...)
 	}
-	if len(custodianIDs) <= contentCustodianIDChunk {
-		return ids, nil
+	// Custodians read by different statements share pages: the same ID
+	// once, and the first limit of them all.
+	return firstUniqueLegalHoldIDs(ids, limit), nil
+}
+
+// contentCustodianWindowPageTerms is the pages the window's hold keeps of
+// one custodian (custodian, an SQL value) after the cursor, the first
+// limit of each way it keeps them, as a deletion judges them
+// (leafen.LegalHoldCustodianPageTermsSQL): for a hold made in Leafen a page
+// they made or edited, earlier too, or one holding a block they made or
+// last edited, a database's page among them.
+func contentCustodianWindowPageTerms(custodian string) []string {
+	return leafen.LegalHoldCustodianPageTermsSQL(`FROM {{leafen_organization_legal_holds}} AS [[custodian_hold]]`,
+		`[[custodian_hold]].[[id]] = {:holdId} AND [[custodian_hold]].[[organization_id]] = {:organizationId}`,
+		"[[custodian_hold]]", custodian, "{:workspaceId}", "{:after}", "{:limit}")
+}
+
+// legalHoldPageScopeWindowIDs is the first limit IDs after the cursor, in
+// ID order, of the held pages (pageIDs, sorted) in the workspace.
+func legalHoldPageScopeWindowIDs(
+	app core.App, workspaceID string, pageIDs []string, after string, limit int,
+) ([]string, error) {
+	encoded, err := json.Marshal(pageIDs)
+	if err != nil {
+		return nil, err
 	}
-	// Custodians read by different statements share items: the same id once,
-	// and the first limit of them all.
-	sort.Strings(ids)
-	unique := ids[:0]
-	for index, id := range ids {
-		if index == 0 || id != ids[index-1] {
-			unique = append(unique, id)
-		}
-	}
-	return unique[:min(limit, len(unique))], nil
+	found := []string{}
+	err = app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_pages}}
+		WHERE [[workspace]] = {:workspaceId} AND [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
+			AND [[id]] > {:after}
+		ORDER BY [[id]] LIMIT {:limit}`).
+		Bind(dbx.Params{"workspaceId": workspaceID, "ids": string(encoded), "after": after, "limit": limit}).Column(&found)
+	return found, err
 }

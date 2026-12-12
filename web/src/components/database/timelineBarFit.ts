@@ -5,14 +5,12 @@ import { textWidth } from "@/lib/textWidth";
  * start in it and run on past its end (.timelineBar[data-narrow]), the one
  * judgement every drawing of a bar makes: the live timeline's (TimelineBar)
  * and a version's preview of it (PageHistoryDatabaseTimeline). A bar whose
- * title and values fit shows them inside, 6px in, as Notion's one-day bar
- * shows "A" (seen 2026-11-02); one too short for them starts them there and
- * runs them on past its end (seen 2026-11-12: "셋째 카드" and its chip past a
- * two-day bar's end). A bar with its sub-items' toggle starts with it and
- * runs its title on past its end by its own rule (seen 2026-11-03), so it is
- * never narrow. `title` is empty where the bar shows its values alone,
- * `values` the width its values took as last drawn, with their gaps, and
- * `width` the bar's days' width.
+ * title and values fit shows them inside, 6px in, as a one-day bar
+ * shows "A"; one too short for them starts them there and runs them on past
+ * its end. A bar with its sub-items' toggle starts with it and runs its
+ * title on past its end by its own rule, so it is never narrow. `title` is
+ * empty where the bar shows its values alone, `values` the width its values
+ * took as last drawn, with their gaps, and `width` the bar's days' width.
  */
 export function timelineBarNarrow(bar: { title: string; icon: boolean; values: number; width: number; toggle?: boolean }): boolean {
   if (bar.toggle) return false;

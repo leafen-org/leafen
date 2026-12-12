@@ -9,15 +9,14 @@ import desktop from "./PageExportDialog.module.css";
 import styles from "./PageExportPhone.module.css";
 
 /**
- * A page's export on a phone, as Notion's (seen 2026-11-17: Galaxy A90
- * Chrome 411 light, iPhone Safari 402 dark): the window covers the screen
+ * A page's export on a phone: the window covers the screen
  * (phoneWindowSheet.ts), "내보내기" in its head and a blue "닫기" at the
- * head's end; under it the rows Notion's phone keeps — the format, a PDF's
+ * head's end; under it the rows a phone keeps — the format, a PDF's
  * paper, "하위 페이지 포함" — and then a blue "내보내기" row. The format and
  * the paper are chosen in a sheet of their names, unticked. The desktop's
  * other choices keep their first values. While the server can't be reached
  * the rows give way to one line under the head saying the export waits for
- * it, as Notion's phone (OfflineInWindow); the head and its "닫기" stay, the
+ * it (OfflineInWindow); the head and its "닫기" stay, the
  * screen's foot being the connection notice's.
  */
 export function PageExportPhone({

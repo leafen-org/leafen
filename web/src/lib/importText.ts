@@ -2,9 +2,8 @@
  * A text file's characters as its writer saved them, the one way every import
  * reads a text file (Markdown, plain text, CSV and the like, HTML, OPML):
  * UTF-8 or UTF-16 with its mark, else Korean CP949 when it reads as Korean,
- * else Windows-1252, so no character turns into "�". Notion reads what isn't UTF-8 as Windows-1252,
- * which shows a Korean CP949 file as "ÇÑ±Û" (seen 2026-11-05); Leafen reads it
- * as Korean first.
+ * else Windows-1252, so no character turns into "�". Read as Windows-1252, a
+ * Korean CP949 file would show as "ÇÑ±Û", so it is read as Korean first.
  */
 function decodeImportText(bytes: Uint8Array): string {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return new TextDecoder("utf-16le").decode(bytes);
@@ -26,7 +25,7 @@ function decodeImportText(bytes: Uint8Array): string {
 /**
  * Whether text read as CP949 is Korean: most of what isn't ASCII is Hangul.
  * Accented Latin letters side by side can read as CP949 too, as Hanja
- * ("éè" as one character, seen 2026-11-06), and stay Windows-1252.
+ * ("éè" as one character), and stay Windows-1252.
  */
 function mostlyHangul(text: string) {
   let wide = 0, hangul = 0;

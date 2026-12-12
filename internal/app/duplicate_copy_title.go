@@ -6,9 +6,8 @@ import (
 	"unicode/utf8"
 )
 
-// A copy is named as Notion names one (seen 2026-10-06, a database item's
-// ⌘D and a page's "복제"; 2026-11-13 under a test page): "Name" becomes
-// "Name (1)" and a copy's copy "Name (1)" becomes "Name (2)", whatever else
+// A copy is named so — a database item's ⌘D and a page's "복제" alike:
+// "Name" becomes
 // is named so. The number counts when it closes the name after a space or
 // alone — "(5)" becomes "(6)", "Name (12345678901)" "Name (12345678902)" —
 // written as a count is, from 1 without a leading zero: "Name(1)", "Name
@@ -67,10 +66,10 @@ func duplicateCopyTitleValue(value graphRowValue) graphRowValue {
 	return value
 }
 
-// duplicateCopyName is a database copy's name and its formatting, as
-// Notion's copy keeps it (seen 2026-11-09: a full-page and an inline
-// database's copies are "Name (1)", the database's and its source's name
-// keeping the formatting of the words they keep, " (1)" plain).
+// duplicateCopyName is a database copy's name and its formatting: a
+// full-page and an inline database's copies are "Name (1)", the database's
+// and its source's name keeping the formatting of the words they keep,
+// " (1)" plain.
 func duplicateCopyName(title string, spans []graphTextSpan) (string, []graphTextSpan) {
 	named, kept := duplicateCopyTitle(title)
 	if len(spans) == 0 || named == "" {

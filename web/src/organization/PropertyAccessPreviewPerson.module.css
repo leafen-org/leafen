@@ -1,5 +1,5 @@
-/* The preview's person button and menu (PreviewPersonPicker), as Notion's (read 2026-11-18 in Chrome at 1440, dpr 1,
-   dark): the button 32px across the preview, Notion's outline, 8 round, 12 in, the face and words 8 before the ⌄. */
+/* The preview's person button and menu (PreviewPersonPicker): the button 32px across the preview, outlined,
+   8 round, 12 in, the face and words 8 before the ⌄. */
 .button {
   display: flex;
   align-items: center;

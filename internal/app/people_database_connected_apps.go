@@ -9,9 +9,8 @@ import (
 )
 
 // An app connected to People's page from its "⋯ › 연결" (page_app_connections.go)
-// reads People and its people's pages as a member does, as a connection added
-// to Notion's People page reaches it (Notion's People "⋯" offers "연결 ›" as
-// any page's, seen 2026-11-16 in Chrome at 1440). The app's account is a guest
+// reads People and its people's pages as a member does, People's "⋯"
+// offering "연결 ›" as any page's does. The app's account is a guest
 // of the workspace, which People's own rule otherwise lets read none of it
 // (authorizePeopleDatabasePage); a person's page unlinked from People's rule
 // is closed to it as to a member. A Notion-compatible connection acts as its

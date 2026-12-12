@@ -44,11 +44,10 @@ function variableNameFromArg(tokens: FormulaToken[]) {
 const EACH_ITEM_CALLS = new Set(["map", "filter", "find", "findIndex", "some", "every", "count", "sort"]);
 
 /**
- * The names a formula gives: each let() or lets() name with a value after it
+ * The names a formula gives: each let or lets name with a value after it
  * (let(x) works out x, which nothing names, while let(x, 1) and lets(a, 1)
  * name theirs), and current and index where it runs a function for each item
- * — elsewhere they name nothing (seen 2026-11-28 in Chrome, two tabs:
- * "current" and "current + 1" are names not defined).
+ * — elsewhere they name nothing.
  */
 export function formulaVariableNames(tokens: FormulaToken[]) {
   const variables = new Set<string>();
@@ -66,11 +65,10 @@ export function formulaVariableNames(tokens: FormulaToken[]) {
 }
 
 /**
- * What prop() at `index` names as a problem, as Notion's editor does (seen
- * 2026-11-28 in Chrome, two tabs): a name not written as text — prop(Price),
- * prop(1), prop(), prop("") — leaves prop itself not defined [0,4]; a
- * property the source hasn't, or one whose ")" is missing (prop("Price"), is
- * not a valid property, to its ")" or its text.
+ * What prop at `index` names as a problem: a name not written as text —
+ * prop(Price), prop(1), prop, prop("") — leaves prop itself not defined
+ * [0,4]; a property the source hasn't, or one whose ")" is missing
+ * (prop("Price"), is not a valid property, to its ")" or its text.
  */
 export function formulaPropWarning(
   tokens: FormulaToken[], index: number, properties: readonly FormulaPropertyReferenceTarget[], names: ReadonlySet<string>, ids: ReadonlySet<string>,
@@ -113,9 +111,9 @@ function formulaReferenceAliases(property: FormulaPropertyReferenceTarget) {
 }
 
 /**
- * A page's own created and edited fields: Notion's formulas name them as
+ * A page's own created and edited fields: formulas name them as
  * prop("Created Time") and the rest even where no property holds them, and
- * its editor lists them after the database's properties (seen 2026-09-30).
+ * the editor lists them after the database's properties.
  */
 export const FORMULA_PAGE_FIELDS = [
   { name: "Created By", type: "created_by" },

@@ -13,7 +13,7 @@ import (
 )
 
 // The Windows app's command search window keeps its page drawing while it
-// is hidden, as Notion's keeps its search window's page running, so that it
+// is hidden, its page kept running, so that it
 // comes up with its search drawn (its page holds the search open meanwhile,
 // web/src/lib/quickSearchWindow.ts). Wails' Hide tells the window's WebView2
 // it is hidden too: its page then stops drawing, and shown again the view
@@ -68,8 +68,7 @@ func sizeViewAnew(window *application.WebviewWindow) {
 }
 
 // keepViewShown shows the window's WebView2 unless it is: a controller's
-// call waits on its browser, what it says of itself it answers at once
-// (window_tabs_windows.go).
+// call waits on its browser, what it says of itself it answers at once.
 func keepViewShown(window *application.WebviewWindow) {
 	controller := controllerOf(window)
 	if controller == nil {
@@ -86,15 +85,15 @@ func keepViewShown(window *application.WebviewWindow) {
 //
 // Wails gives a frameless window it makes its frame with a move that
 // activates it — hidden as it is — and an activated window's web view takes
-// the keys: so made ahead while the person typed in a frame, the window
-// took the front and the keys from it, and what was typed till they pressed
-// the frame again went into its hidden search (the Windows VM, 2026-12-08:
-// at every start, the letters typed after it gone; WS_EX_NOACTIVATE did not
-// stop that move, nor did taking the activation out of the move as it was
-// heard). Given back the front at once, the keys went back to the frame's
-// page late, or to its strip. So no window is activated while it is made:
-// the frame keeps the front and the keys, the window's page loads behind,
-// and it is activated as it shows (showQuickSearchWindow).
+// the keys: so made ahead while the person typed in another window, the
+// search window took the front and the keys from it, and what was typed
+// till they pressed that window again went into its hidden search (the
+// Windows VM, 2026-12-08: at every start, the letters typed after it gone;
+// WS_EX_NOACTIVATE did not stop that move, nor did taking the activation out
+// of the move as it was heard). Given back the front at once, the keys went
+// back late. So no window is activated while it is made: the window in use
+// keeps the front and the keys, the search window's page loads behind, and
+// it is activated as it shows (showQuickSearchWindow).
 func makeQuickSearchWindow(options application.WebviewWindowOptions) *application.WebviewWindow {
 	hook, _, _ := procSetWindowsHookEx.Call(whCBT, refuseActivation, 0, uintptr(windows.GetCurrentThreadId()))
 	if hook != 0 {

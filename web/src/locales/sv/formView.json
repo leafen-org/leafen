@@ -7,6 +7,7 @@
   "closed": "Formuläret stängt",
   "choose": "Välj",
   "copyLink": "Kopiera länk till formuläret",
+  "embedForm": "Bädda in det här formuläret",
   "copyLinkFailed": "Det gick inte att kopiera formulärlänken",
   "description": "Beskrivning",
   "duplicateQuestion": "Kopiera frågan",
@@ -67,7 +68,8 @@
   "questionType": "Typ av fråga",
   "linkedProperty": "Visa länkad egenskap",
   "shareForm": "Dela formulär",
-  "noticeWeb": "Alla med länken kan fylla i det här formuläret.",
+  "noticeWeb": "Det här formuläret är offentligt, så alla som har länken kan skicka in ett svar.",
+  "publicFormCaution": "Lägg inte in lösenord eller något annat som du vill hålla hemligt i det här formuläret.",
   "noticeWorkspace": "Endast medlemmar i den här arbetsytan kan fylla i det här formuläret.",
   "noticeWorkspaceNamed": "Det här formuläret är bara öppet för medlemmar i {{workspace}}.",
   "noticeClosed": "Det här formuläret är stängt och tar inte emot några nya svar.",
@@ -118,6 +120,7 @@
   "responseCopy": "Skicka en kopia till mig via e-post",
   "responseCopyPhone": "Skicka en kopia",
   "responseCopySent": "En kopia skickades till din e-post",
+  "responseCopySentTo": "En kopia skickades till {{address}}.",
   "responseCopyFailed": "Det gick inte att skicka kopian. Försök igen om en stund.",
   "buttonColorDefault": "Standard",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Röd"
   },
   "optionName": "Alternativnamn",
+  "dragOption": "Dra för att flytta {{name}}",
   "removeOption": "Radera alternativ",
   "optionNameNoComma": "Ett alternativs namn får inte innehålla kommatecken.",
   "addOption": "Lägg till ett alternativ",

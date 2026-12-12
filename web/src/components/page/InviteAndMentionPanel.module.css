@@ -1,4 +1,4 @@
-/* Notion's "초대와 멘션" (seen 2026-11-12, 1440 dark): 450 wide, its head 40
+/* "초대와 멘션": 450 wide, its head 40
    tall over a line, the address field 16 in, the message on a darker band,
    the two choices on another, "초대" across the foot. */
 .panel {
@@ -39,7 +39,7 @@
   line-height: 20px;
 }
 
-/* Notion's rule: a 1px line top and bottom, faint (seen 2026-11-12). */
+/* A 1px line top and bottom, faint. */
 .line {
   height: 0;
   margin: 0;

@@ -17,7 +17,7 @@ import (
 )
 
 // A query's table is the one fetch describes for the data source, the page's
-// id before it as Notion's SELECT * gives (seen 2026-11-05, 2026-11-11): id,
+// id before it as SELECT * gives it: id,
 // url and createdTime, then each property's columns as fetch names them and
 // in its order, a date's and a place's parts apart; formulas and rollups
 // have none.

@@ -16,7 +16,7 @@ import (
 // mutation receipt. Only its opaque ID crosses the wire, including for someone
 // who can edit one row without seeing the other rows it schedules. It takes
 // back the dependency links the same change drew with the dates, so a step
-// back from a link that moved dates removes the link too, as Notion's.
+// back from a link that moved dates removes the link too.
 type databaseDateCommand struct {
 	ActorID string                     `json:"actorId"`
 	RowID   string                     `json:"rowId,omitempty"`
@@ -180,7 +180,7 @@ func restoreDatabaseDateCommand(
 		Type   string `db:"type"`
 	}{}
 	if err := app.DB().NewQuery(`SELECT [[id]], [[data_source_id]], [[type]] FROM {{leafen_database_properties}}
-		WHERE [[owner]]={:owner} AND [[page_id]]={:page} AND [[type]] IN ('date', 'relation')
+		WHERE +[[owner]]={:owner} AND [[page_id]]={:page} AND [[type]] IN ('date', 'relation')
 		AND [[id]] IN (` + propertiesIn + `)`).Bind(params).All(&properties); err != nil {
 		return nil, true, err
 	}

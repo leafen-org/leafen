@@ -28,12 +28,13 @@ import styles from "./PropertyAccessDialog.module.css";
 import phoneCss from "./PropertyAccessPhone.module.css";
 import { PhoneLevelSheet, PhonePrincipalSheet, PhonePropertySheet } from "./PropertyAccessPhoneSheets";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
+import { GuideFootButton } from "@/components/GuideHelp";
 
 type LevelMenuState = { anchor: PopoverRect; index: number | null };
 
-/** Whether this browser shows the window's "미리보기", kept for every rule it opens, as Notion keeps it. */
+/** Whether this browser shows the window's "미리보기", kept for every rule it opens, so one closed stays closed. */
 const PREVIEW_KEY = "leafen:property-access-preview";
-/** The narrowest window that shows the preview beside the rule, as Notion's. */
+/** The narrowest window that shows the preview beside the rule. */
 const PREVIEW_WINDOW_WIDTH = 932;
 
 function subscribeWindowWidth(onChange: () => void) {
@@ -42,32 +43,29 @@ function subscribeWindowWidth(onChange: () => void) {
 }
 
 /**
- * Notion's "속성 사용 권한" window (seen 2026-10-12): the property, its level
+ * The "속성 사용 권한" window: the property, its level
  * for everyone who opens the database ("기본 사용 권한"), the exceptions —
  * those with full access always edit, then people, groups, apps and the
  * database's person properties — and "미리보기", which shows what a person
  * gets under the rule as drafted. "초기화" clears it; "저장" keeps it.
  * Closing with changes asks first. The fixed first exception's level names
- * the rule in a dark tip over it, as Notion's (read 2026-11-19 in Chrome at
- * 1440, dpr 2, twice: "이 데이터베이스에 대해 … 항상 … 권한을 가집니다.",
- * 300 wide, centred 6 over the level's 28px box), its icon and name who has
- * full access to the database (PropertyAccessHoldersTip). Its words keep
- * Leafen's one word for full access, "전체 허용" (docs/screen-words.md),
- * where Notion's window says "모두 허용".
+ * the rule in a dark tip over it ("이 데이터베이스에 대해 … 항상 … 권한을
+ * 가집니다.", 300 wide, centred 6 over the level's 28px box), its icon and
+ * name who has full access to the database (PropertyAccessHoldersTip). Its
+ * words keep Leafen's one word for full access, "전체 허용"
+ * (docs/screen-words.md).
  *
  * It opens with the preview as this browser last left it — closed until it is
- * shown — from the column's menu and the share's "고급" alike, as Notion's
- * (read 2026-11-18 at 16:56 and 17:15 in Chrome at 1440, its code: one kept
- * switch). The preview shows only on a window 932 or wider: there the head
- * holds "미리보기", a line and ✕; narrower only the line and ✕ (read at 900).
+ * shown — from the column's menu and the share's "고급" alike: one kept
+ * switch. The preview shows only on a window 932 or wider: there the head
+ * holds "미리보기", a line and ✕; narrower only the line and ✕.
  * The window is 600 wide, 900 with the preview, 520 tall, both within 16 of
  * the window's edges. "미리보기" names itself "미리보기 표시" in the dark tip
- * under it and the preview's "»" "미리 보기 숨기기", as Notion's (read
- * 2026-11-18 in Chrome at 1440: 6 under each, in its middle; ✕ has none).
+ * under it and the preview's "»" "미리 보기 숨기기" (6 under each, in its
+ * middle; ✕ has none).
  *
- * A phone's is one white column in a whole sheet with no head under its grip,
- * as Notion's (read 2026-11-18 on a Galaxy A90's Chrome at 411 in a
- * Business database): the title and its ✕, the property, a line, then the
+ * A phone's is one white column in a whole sheet with no head under its grip:
+ * the title and its ✕, the property, a line, then the
  * default level and the exceptions each in a white card, and "초기화" and
  * "저장" at the sheet's foot; no "미리보기" (PropertyAccessPhone.module.css).
  * Its menus are sheets over it (PropertyAccessPhoneSheets.tsx).
@@ -130,8 +128,8 @@ export function PropertyAccessDialog({ session, workspaceId, dataSourceId, prope
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [attempt, draft, previewShown, previewUser, session]);
 
-  // Unsaved changes ask first in the one confirmation card, as Notion's settings windows ask
-  // before their changes go: "변경 사항 취소" filled red over the outlined "계속 편집".
+  // Unsaved changes ask first in the one confirmation card, as every settings window asks
+  // before its changes go: "변경 사항 취소" filled red over the outlined "계속 편집".
   const askFirst = (then: () => void) => {
     if (!dirty) return then();
     void confirmAction({ message: t("discardTitle"), detail: t("discardBody"), confirmLabel: t("discard"),
@@ -223,9 +221,9 @@ export function PropertyAccessDialog({ session, workspaceId, dataSourceId, prope
           <div className={c("sectionDescription")}>{t("exceptionsDescription")}</div>
           <div className={c("exceptions")}>
             <div className={c("exception")} data-access-full>
-              {/* Its icon and name name who has full access, its level the rule, in Notion's dark tips
+              {/* Its icon and name name who has full access, its level the rule, in dark tips
                   (PropertyAccessHoldersTip; the level's 300 wide and centred 6 over it); a phone's
-                  show none, as Notion's touch screens show no tips. */}
+                  show none: a touch screen has no pointer to rest on them. */}
               {phone ? <>
                 <span className={styles.principalGlyph}><SharePeopleIcon size="small" weight="fill" aria-hidden="true" /></span>
                 <span className={c("exceptionName")}>{t("fullAccessEveryone")}</span>
@@ -265,6 +263,8 @@ export function PropertyAccessDialog({ session, workspaceId, dataSourceId, prope
       ) : null}
       {error ? <div className={styles.error} role="alert">{error}</div> : null}
       <div className={c("foot")}>
+        {/* A computer's foot starts with the guide's "자세히 알아보기". */}
+        {phone ? null : <GuideFootButton place="propertyAccess" />}
         <button type="button" className={c("resetButton")} disabled={!draft || busy || (draft.defaultLevel === "inherit" && !draft.exceptions.length)}
           onClick={() => change({ defaultLevel: "inherit", exceptions: [] })}>{t("reset")}</button>
         <button type="button" className={c("saveButton")} data-access-save disabled={!dirty || busy} onClick={() => void save()}>{t("save")}</button>
@@ -333,8 +333,8 @@ export function PropertyAccessDialog({ session, workspaceId, dataSourceId, prope
 }
 
 /**
- * The rule's property, chosen as in Notion's (its code, read 2026-11-16: the
- * picker its database's filter and sort use, the current one ticked).
+ * The rule's property, chosen in the picker its database's filter and sort
+ * use, the current one ticked.
  */
 function PropertyMenu({ anchor, properties, currentId, onChoose, onClose }: {
   anchor: PopoverRect;

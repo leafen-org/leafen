@@ -26,9 +26,11 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { keysFocusHolder } from "@/lib/lastPress";
-import { usePressShowsWithin } from "@/lib/pressShowsWithin";
+import { useKeysShowWithin, usePointerStaysWithin, usePressShowsWithin } from "@/lib/pressShowsWithin";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { arrowAlongRow } from "@/lib/readingDirection";
+import { useNativeTiptapUi } from "./nativeTiptapReactContext";
+import { onOpenTabInPlace } from "./tabsOpenAfterRemoval";
 
 // A tab row the keys' focus is in shows its "+" (data-keys-within).
 keysFocusHolder(styles.tabList);
@@ -75,7 +77,7 @@ export function TabBlockContent({
   panels: ReadonlyMap<string, ReactNode>;
   renderPanel?: boolean;
   onActiveTabChange?(id: string): void;
-  /** A tab's name opened to type over; the block is no longer selected, as Notion's. */
+  /** A tab's name opened to type over; the block is no longer selected. */
   onRename?(): void;
 }) {
   const [activeTabId, setActiveTabId] = useState<string | null>(null);
@@ -84,6 +86,9 @@ export function TabBlockContent({
   const [menu, setMenu] = useState<{ itemId: string; opener: HTMLElement } | null>(null);
   const [iconFor, setIconFor] = useState<string | null>(null);
   const toast = useOptionalProductToast();
+  // A tab whose name the arrows chose among the page's blocks is washed as a
+  // chosen block, its row's "+" out (blockOccurrences drawnBlocks).
+  const chosenTabs = useNativeTiptapUi((state) => items.filter((item) => state.selection.has(item.id)).map((item) => item.id).join(" "), "");
   const [, setTextRevision] = useState(0);
   // A tab just made opens though the page draws it a moment later: till then
   // no other is opened in its place (2026-12-02: the first tab stayed open
@@ -112,6 +117,8 @@ export function TabBlockContent({
     return () => document.off("update", onUpdate);
   }, [adapter.collaborationDocument]);
 
+  // Chosen tabs taken out by Delete open the one standing in their place (tabsOpenAfterRemoval).
+  useEffect(() => onOpenTabInPlace(block.id, setActiveTabId), [block.id]);
   useEffect(() => {
     if (madeTab.current && items.some((item) => item.id === madeTab.current)) madeTab.current = null;
     if (items.length === 0) {
@@ -121,8 +128,11 @@ export function TabBlockContent({
     if (activeTab && activeTab.id !== activeTabId) setActiveTabId(activeTab.id);
   }, [activeTab, activeTabId, items]);
 
-  // On a touch screen a tap in the tabs' row shows its "+" as the pointer over it does (pressShowsWithin.ts).
+  // Its "+" shows under the pointer, kept until it goes out to something else, and from a key put
+  // down till the pointer moves; on a touch screen once the row is tapped (pressShowsWithin.ts).
   const listRef = useRef<HTMLDivElement>(null), { phone, touch } = useSidebarLayout(true);
+  usePointerStaysWithin(listRef, !phone && !touch);
+  useKeysShowWithin(listRef, !phone && !touch);
   usePressShowsWithin(listRef, phone || touch);
   // A block link to a tab, or to a block inside one — the link the tab's
   // menu copies — opens that tab and shows it. It follows the first tab's
@@ -216,7 +226,7 @@ export function TabBlockContent({
     focusTab(sourceId);
   }, { axis: "horizontal", onDragStart: setActiveTabId });
 
-  // As Notion's "+": the next "Tab N", open and empty, its name chosen to type over.
+  // The "+": the next "Tab N", open and empty, its name chosen to type over.
   function addTab() {
     if (adapter.readOnly) return;
     const label = blockItemText("tabs.newNamed", { number: items.length + 1 });
@@ -315,25 +325,23 @@ export function TabBlockContent({
                 cancelRename(item);
               }
             }} /> : <button id={tabButtonId(block.id, item.id)} type="button" className={styles.tabButton}
-              data-active={active ? "true" : undefined} role="tab" aria-label={label} aria-selected={active}
+              data-active={active ? "true" : undefined} data-chosen={chosenTabs.split(" ").includes(item.id) ? "true" : undefined}
+              role="tab" aria-label={label} aria-selected={active}
               aria-controls={active ? panelId : undefined} tabIndex={active ? 0 : -1}
               onClick={() => activateTab(index)} onDoubleClick={() => beginRename(item)}
               // The other button opens the tab it presses and its menu, the
-              // block's choice left as it was, as Notion's (seen 2026-12-08 in
-              // Chrome, two tabs: the pressed tab opened under its menu and
-              // stayed open after Escape; a block chosen before stayed chosen,
-              // none chosen by the press).
+              // block's choice left as it was: the pressed tab stays open
+              // after Escape, a block chosen before stays chosen, and the
+              // press chooses none.
               onContextMenu={(event) => {
                 event.preventDefault();
                 activateTab(index);
                 openMenu(item, event.currentTarget);
               }}
+              // Shift+F10 and the menu key are the browser's, as over a chosen
+              // block: where it makes them a context menu press, that opens the
+              // tab's menu above; on a Mac they do nothing.
               onKeyDown={(event) => {
-                if (event.key === "ContextMenu" || (event.shiftKey && event.key === "F10")) {
-                  event.preventDefault();
-                  openMenu(item, event.currentTarget);
-                  return;
-                }
                 if (fieldEnter(event) && active && !adapter.readOnly) {
                   event.preventDefault();
                   event.stopPropagation();

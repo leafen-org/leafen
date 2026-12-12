@@ -52,8 +52,7 @@ function wordsOf(pieces: readonly Piece[]): { value: string; spans?: TextSpan[] 
 }
 
 /**
- * A formula made words again, as Notion's "전환" makes them (seen 2026-11-10,
- * 2026-11-21 in a database automation's variables): texts and names "@" puts
+ * A formula made words again: texts and names "@" puts
  * in words joined with "+" are those words, each name a chip (`"12"` gives
  * "12", "ab" + 변수 2 + "c" gives "ab[변수 2]c", 페이지 실행.prop("메모") +
  * 페이지 작성자 two chips); any other formula is written out as it reads,

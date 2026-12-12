@@ -10,6 +10,8 @@
   "editProperty": "Gyara sifa",
   "verified": "An tabbatar",
   "verifiedUntil": "Har zuwa {{date}}",
+  "verifiedForTip": "<name>{{name}}</name> ya tabbatar daga {{start}} zuwa {{end}} ({{time}})",
+  "verifiedOnTip": "<name>{{name}}</name> ya tabbatar a {{date}}",
   "verificationFilterVerified": "An tabbatar",
   "verificationFilterExpired": "Ya ƙare",
   "verificationFilterEmpty": "Fanko",

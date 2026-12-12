@@ -11,7 +11,7 @@
 // sweeps under the parent of every element put in, anywhere. Each such
 // element in the page is restyled at every insertion, and the parent's whole
 // subtree walked while the set holds anything: `p + [data-notion-select]`
-// and `.notionSelectIcon:not(:empty) ~ .notionSelectLabel` restyled each code
+// and `.menuSelectIcon:not(:empty) ~ .menuSelectLabel` restyled each code
 // block's language choice twice at every Enter of a 770-block page (92 of
 // the 133 elements, 2026-11-14), `.linkField input + div` all its 14,300
 // elements (153 ms at CPU ×2). So this check refuses a sibling combinator

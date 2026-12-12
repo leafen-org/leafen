@@ -4,8 +4,8 @@ import {
   type PublicContentPageDocument,
 } from "./publicContentDocument";
 
-// A published page opens its database pages in place, as Notion's public
-// pages do: the share link or site it was opened from reads the database
+// A published page opens its database pages in place: the share link or
+// site it was opened from reads the database
 // page, window by window, for the peek to show.
 
 export type PublicPageSource = {

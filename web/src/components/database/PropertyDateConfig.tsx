@@ -1,17 +1,16 @@
 import { useTranslation } from "react-i18next";
 import { ALL_DAY_REMINDER_MINUTES } from "@/lib/dateReminders";
 import type { DbProperty, PropertyConfig } from "@/lib/types";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import { DATE_FORMATS, TIME_FORMATS, shownTimeFormat } from "./PropertyDateEditorOptions";
 import { AlarmIcon, CalendarViewIcon, ClockIcon } from "../icons";
 
 /**
- * A date property's settings, as Notion's "속성 편집" (seen 2026-10-05):
+ * A date property's settings:
  * its date format, its time format and the reminder a new date gets — none,
- * that day at 9:00, or a day, two days or a week before, its row marked by
- * an alarm clock (Notion's, seen 2026-11-11). The date format's row is marked
- * by the calendar view's dotted calendar, as Notion's (seen 2026-11-11). A
- * created or last edited time has the formats alone.
+ * that day at 9:00, or a day, two days or a week before, its row marked by an
+ * alarm clock. The date format's row is marked by the calendar view's dotted
+ * calendar. A created or last edited time has the formats alone.
  */
 export function PropertyDateConfig({ prop, reminder = true, onConfig }: {
   prop: DbProperty; reminder?: boolean; onConfig(config: PropertyConfig): void;
@@ -25,7 +24,7 @@ export function PropertyDateConfig({ prop, reminder = true, onConfig }: {
   }
   const row = (marker: string, label: string, value: string, options: { value: string; label: string }[], change: (value: string) => void) => (
     <div data-date-property-setting={marker}>
-      <NotionSelect ariaLabel={label} settingLabel={label}
+      <MenuSelect ariaLabel={label} settingLabel={label}
         settingIcon={marker === "dateFormat" ? <CalendarViewIcon size="regular" /> : marker === "timeFormat" ? <ClockIcon size="small" /> : <AlarmIcon size="small" />}
         value={value} options={options} onChange={change} />
     </div>

@@ -18,23 +18,35 @@ import styles from "./editorStyles.generated.module.css";
 // drag and shortcuts (ActiveBlockHandle), doing what woke it. Every block of
 // a long page set all of that up as the page opened (2026-10-16: a
 // 3,000-block page spent most of a second on its handles). Its buttons are
-// out of the Tab order, as Notion's: the keyboard opens a block's menu with
-// ⌘/ or the menu key (useBlockSelectionKeys).
+// out of the Tab order, so Tab walks the page's text, not every block: the
+// keyboard opens a block's menu with ⌘/ or the menu key (useBlockSelectionKeys).
 
-export function BlockHandle({ row, ...props }: {
+export function BlockHandle({ row, unseen = false, ...props }: {
   adapter: NativeEditorGraphAdapter;
   block: GraphBlock;
   selection: EditorSelection;
   /** Its block's row, which says whether it draws its buttons. */
   row: RefObject<HTMLElement | null>;
+  /** Never drawn, woken only by a command for its block: a column group's, which has no handle of its own. */
+  unseen?: boolean;
   /** Selects the block, unless it is already among the selected. */
   onSelect?: () => void;
   /** Lets go of the selected blocks. */
   onRelease?: () => void;
 }) {
   const [start, setStart] = useState<BlockHandleStart | null>(null);
+  if (unseen) {
+    return start ? <div className={styles.unseenHandle}><ActiveBlockHandle {...props} row={row} start={start} /></div>
+      : <UnseenBlockHandle blockId={props.block.id} row={row} onWake={setStart} />;
+  }
   return start ? <ActiveBlockHandle {...props} row={row} start={start} />
     : <SleepingBlockHandle blockId={props.block.id} row={row} onWake={setStart} />;
+}
+
+// A command for its block (⌘/, ⌘⇧P, a right press) finds it by the row.
+function UnseenBlockHandle({ blockId, row, onWake }: { blockId: string; row: RefObject<HTMLElement | null>; onWake: (start: BlockHandleStart) => void }) {
+  useEditorBlockCommand(blockId, (command, anchor) => onWake({ kind: "command", command, anchor }), () => row.current);
+  return null;
 }
 
 // The awake handle follows the editor's selection as it changes, for its

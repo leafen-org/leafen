@@ -93,7 +93,8 @@
       "or": "of",
       "placeholder": "Link naar een afbeelding plakken…",
       "next": "Volgende",
-      "noImage": "Geen afbeelding gevonden op deze link."
+      "noImage": "Geen afbeelding gevonden op deze link.",
+      "pasteAnother": "Probeer een andere link met {{mod}}+V."
     },
     "pasteHint": "of gebruik {{mod}}+V om een afbeelding of link te plakken",
     "pasteLinkHint": "Plak een link naar een afbeelding met {{mod}}+V",

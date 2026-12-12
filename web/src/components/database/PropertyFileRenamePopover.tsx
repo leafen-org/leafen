@@ -9,13 +9,11 @@ import { PhoneSheetMenu } from "@/components/shell/PhoneSheet";
 import styles from "./PropertyFilesGallery.module.css";
 
 /**
- * A file tile's "이름 바꾸기", as Notion's card (seen 2026-12-06 in Chrome at
- * 1440 and on the A90's Chrome at 411, a letter typed after it opened
- * replacing the whole name both times): its whole name chosen in a field of
- * its own — on a desktop hanging from the "⋯"'s foot at its start, on a
- * touch screen a white strip at the screen's foot, over the keyboard — Enter,
- * Escape or a press outside keeping what is written (Escape too, seen at
- * 1440 and on the A90). What is kept keeps the file's extension (tileFileName).
+ * A file tile's "이름 바꾸기": its whole name chosen in a field of its own — on a
+ * desktop hanging from the "⋯"'s foot at its start, on a touch screen a white
+ * strip at the screen's foot, over the keyboard — Enter, Escape or a press
+ * outside keeping what is written (Escape too, seen at 1440 and on the A90).
+ * What is kept keeps the file's extension (tileFileName).
  */
 export function PropertyFileRenamePopover({ file, anchor, draft, onDraft, onCommit }: {
   file: FileAttachment;
@@ -53,10 +51,8 @@ export function PropertyFileRenamePopover({ file, anchor, draft, onDraft, onComm
 }
 
 /**
- * The name a tile's rename keeps, as Notion's (seen 2026-12-06 at 1440 and on
- * the A90: "g" kept as "g.png", "h.txt" as "h.txt.png", "gradient.png" as it
- * was): the file's own extension goes on after what was written, unless it
- * already ends so.
+ * The name a tile's rename keeps: the file's own extension goes on after what
+ * was written, unless it already ends so.
  */
 export function tileFileName(written: string, before: string) {
   const extension = /\.[^.\s]+$/.exec(before)?.[0];

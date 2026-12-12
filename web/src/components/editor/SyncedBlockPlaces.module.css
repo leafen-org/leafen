@@ -1,10 +1,8 @@
-/* The list of the pages a synced block is in (SyncedBlockPlaces), as
-   Notion's (seen 2026-11-15 and 2026-11-16 at 1440, dark): a 400px box 8px
-   under the pages button, from its start, kept on the screen; headed
-   "동기화 대상:"; a row for each page — its icon, its name underlined, the
-   pages above it on the right, the original's and this page's marks as
-   small pills. Notion's last row, "동기화 블록에 대해 자세히 알아보기" to its
-   help center, is left out. */
+/* The list of the pages a synced block is in (SyncedBlockPlaces): a 400px
+   box 8px under the pages button, from its start, kept on the screen;
+   headed "동기화 대상:"; a row for each page — its icon, its name
+   underlined, the pages above it on the right, the original's and this
+   page's marks as small pills. There is no help link at its foot. */
 .menu {
   position: absolute;
   top: calc(100% + 8px);

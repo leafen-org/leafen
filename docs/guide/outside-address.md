@@ -49,31 +49,34 @@ asked. The window offers:
 
 - **Make an address with Tailscale** (**Recommended**): a fixed public https
   address from your own free Tailscale account. Nothing to install.
-- Under **Other ways**:
-  - **Use my own domain** (**Recommended for company & home servers**): an
-    address you already have, a Cloudflare tunnel of your own, or port
-    forwarding.
-  - **Try it for a while, no account**: a Cloudflare quick tunnel, whose
-    address changes each time it starts.
+- **Use my own domain** (**Recommended for company & home servers**), right
+  under it: an address you already have, a Cloudflare tunnel of your own, or
+  port forwarding.
+- Under **Other ways**, **Try it for a while, no account**: a Cloudflare
+  quick tunnel, whose address changes each time it starts.
 - **Later**: nothing changes, and the question comes back the next time
   something needs an address.
 
 A company's server is offered **Use a company address** first instead once
 the server can tell it is a company's: when the administrator's account has
 an email on a company's domain rather than a common free mail service, or an
-organization on the server has verified a domain. The first run asks only for
-a language and a name, so its window can't tell yet and shows Tailscale first
-to everyone: a company's administrator opens **Other ways** and chooses **Use
-my own domain** for the company's own domain or Cloudflare tunnel. When
-Tailscale can't be reached from the server, the window says why and offers
-**Ask an agent**, which copies a prompt with what the server measured about
-its network, or **Do it yourself**, which opens the guide in
+organization on the server has verified a domain. That window recommends
+**Ask an agent**, which copies a prompt for setting it up at the company's
+address with its certificate, and shows **Use my own domain** right under
+it; **Do it yourself** and Tailscale are under **Other ways**. A server that
+can't reach the internet opens on the same window, without Tailscale. The
+first run asks only for a language and a name, so its window can't tell yet
+and shows Tailscale first to everyone: a company's administrator chooses
+**Use my own domain** under it for the company's own domain or Cloudflare
+tunnel. When Tailscale can't be reached from the server, the window says why
+and offers **Ask an agent**, which copies a prompt with what the server
+measured about its network, or **Do it yourself**, which opens the guide in
 [Self-hosting: Do it yourself](../self-hosting.md#do-it-yourself).
 
 When an address works, the window says **Leafen has an internet address**,
 with a QR code: scan it with your phone to sign the phone in there.
 
-The same choice is in Settings → Server → **Access from outside** → **How it
+The same choice is in Server admin → **Access from outside** → **How it
 connects**, where you can change it or turn it **Off** at any time.
 
 ### Tailscale
@@ -215,8 +218,8 @@ The desktop app's own server is reachable only while the computer is on and
 awake. While it serves other devices, closing its window keeps it running in
 the menu bar or tray, as [Desktop and phone apps](desktop-and-phone-apps.md)
 shows. A phone's own Leafen stops when the app closes, so it opens no outside
-address; to reach it from outside, move it to a computer or server that stays
-on.
+address: its **Access from outside** says so, with no way to choose, and
+**Move to another server** moves it to a computer or server that stays on.
 
 ## Names, limits and defaults
 

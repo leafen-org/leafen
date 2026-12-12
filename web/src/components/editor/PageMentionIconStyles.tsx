@@ -54,8 +54,7 @@ type MentionedDatabase = { id: string; pageId: string; icon: string; iconType: s
 
 /**
  * The databases mentioned on screen by their names and icons now, and
- * whether each is in the trash, which their mentions read as Notion's do
- * (names seen 2026-11-03, icons 2026-11-22, the trash 2026-11-24): read at
+ * whether each is in the trash, which their mentions read: read at
  * once when another comes on screen, and again once the page list has stayed
  * still after a change. A full-page database's page in the list gives its
  * icon as it is drawn there.
@@ -86,7 +85,7 @@ function useMentionedDatabases(
           const named = holder?.kind === "database" ? holder : undefined;
           // A name naming a page closed to the reader says so, as a plain title does (closedMentions.ts);
           // one without a name is "새 데이터베이스", of several sources "A 및 B", in the reader's language
-          // whatever words its mention was written with (an API's "New database"), as Notion's (seen 2026-11-18).
+          // whatever words its mention was written with (an API's "New database").
           const title = titleWithClosedMentions((named ? named.title : preview?.title)?.trim() ?? "", named?.titleSpans)
             || (preview ? untitledPageDisplayTitle({ kind: "database", sourceTitles: preview.sourceTitles }) : "");
           const drawn = named ? titleCustomEmojiPieces(named.title ?? "", named.titleSpans) : null;
@@ -147,7 +146,7 @@ function useBothIds(first: ReadonlySet<string>, second: ReadonlySet<string>) {
 
 /**
  * The blocks mentioned on screen by their words and their page's title now,
- * which their mentions read as Notion's do (seen 2026-11-11): read at once
+ * which their mentions read: read at once
  * when another comes on screen, and again once the page list has stayed still
  * after a change.
  */
@@ -195,8 +194,8 @@ let keptTitles: KeptTitles | null = null;
 
 // An untitled page's mention goes by what it is called, "새 페이지" or
 // "새 데이터베이스" ("A 및 B" of several sources), in the reader's language
-// whatever words it was written with (an API's "New page"), as Notion's (seen
-// 2026-11-18 in two tabs). The two plain names are read once per language, as
+// whatever words it was written with (an API's "New page"). The two plain
+// names are read once per language, as
 // a large workspace's every untitled page is named so at once.
 let untitledNames: { language: string; page: string; database: string } | null = null;
 function untitledMentionTitle(page: MentionIconPage) {

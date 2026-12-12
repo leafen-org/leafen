@@ -27,7 +27,6 @@
     "openIn": "Avaa",
     "newTab": "Uusi välilehti",
     "openInNewTab": "Avaa uudessa välilehdessä",
-    "openInNewWindow": "Avaa uudessa ikkunassa",
     "openInSidePeek": "Avaa sivukurkistuksena",
     "copyLink": "Kopioi linkki",
     "copyAllLinks": "Kopioi linkit kaikkiin",
@@ -122,6 +121,10 @@
     "nothingToCopy": "Tällä sivulla ei ole mitään kopioitavaa",
     "alreadyDuplicatingPage": "Tätä sivua kopioidaan jo. Kopio ilmestyy sivuvalikkoon, kun se on valmis.",
     "couldntConvertToTeamspace": "Sivun muuttaminen tiimitilaksi epäonnistui"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Vain sinulla on täydet käyttöoikeudet tähän sivuun. Anna jollekulle muulle täydet käyttöoikeudet ennen kuin poistut sivulta, tai siirrä se roskakoriin.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Ilmoita",

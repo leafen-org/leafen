@@ -1,9 +1,9 @@
 import type { SelectOption } from "@/lib/types";
 
-// A select's "정렬", as Notion's (seen 2026-10-05): options in the order set
-// by hand, alphabetical or reverse alphabetical. The options are stored in
-// the chosen order, so every list of them reads the same; a new or renamed
-// option takes its place, and dragging one sets the order by hand again.
+// A select's "정렬": options in the order set by hand, alphabetical or
+// reverse alphabetical. The options are stored in the chosen order, so
+// every list of them reads the same; a new or renamed option takes its
+// place, and dragging one sets the order by hand again.
 export const OPTION_SORTS = ["manual", "alphabetical", "reverse_alphabetical"] as const;
 export type OptionSort = (typeof OPTION_SORTS)[number];
 

@@ -9,12 +9,11 @@ import (
 )
 
 // A copy of blocks into a page — a button's blocks, a template's body, a
-// paste that copies — is part of the person's edit of that page, as Notion's
-// updates list it (seen 2026-11-17 in two tabs, first
-// account, test workspace: a button pressed a minute after its blocks were
-// typed lists them, then the blocks it put in, under one "〈page〉 페이지를
-// 편집했습니다"; one pressed eight minutes after is a line of its own, which
-// a line typed a minute later joins — "e one, e two, e typed"). The copy
+// paste that copies — is part of the person's edit of that page: a button
+// pressed a minute after its blocks were typed lists them, then the blocks
+// it put in, under one "〈page〉 페이지를 편집했습니다"; one pressed eight
+// minutes after is a line of its own, which a line typed a minute later
+// joins. The copy
 // writes its blocks with no versions of the page's history, so the edit
 // keeps the copies it holds (CopyJobs, recordWorkspaceCopiedBlock) and lists
 // the blocks they made as the page holds them now — one since deleted is

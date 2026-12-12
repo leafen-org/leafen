@@ -440,7 +440,7 @@ func (r *durableJobRunner) mapNotionMigrationPeople(job storedJob, payload *noti
 	}
 	mappings := make(map[string]string, len(step.People))
 	for notionUserID, memberID := range step.People {
-		mappings["notion-user:"+notionUserID] = memberID
+		mappings[notionMigrationKeptID(notionUserID)] = memberID
 	}
 	requestID := "notion-migration-" + job.ID + "-people-" + step.TargetID
 	// Those the plan invites are invited first, and their values name them.

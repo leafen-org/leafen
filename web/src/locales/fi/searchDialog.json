@@ -47,7 +47,9 @@
     "remove": "Poista",
     "clearChosen": "Tyhjennä",
     "noPages": "Ei tuloksia",
-    "unchoose": "Poista {{name}}"
+    "unchoose": "Poista {{name}}",
+    "sheet": "Suodattimet",
+    "sortBy": "Lajitteluperuste"
   },
   "date": {
     "today": "Tänään",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Avaa uudessa välilehdessä",
-    "copyLink": "Kopioi linkki",
     "commandSearch": "Komentohaku",
     "commandSearchEdit": "Muokkaa pikanäppäintä napsauttamalla",
     "commandSearchTipHeader": "Käytä hakua missä tahansa",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Ei tuloksia",
-    "inTrash": "Jotkin tulokset voivat olla poistetuilla sivuilla.",
+    "inTrash": "Poistetuilta sivuilta saattaa löytyä etsimäsi.",
     "searchTrash": "Hae poistetuista sivuista"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "Tietokanta",
     "databasePage": "Tietokanta"
   },
-  "copiedResultLink": "Tuloslinkki on kopioitu leikepöydälle",
-  "newTab": {
-    "placeholder": "Avaa uudelle välilehdelle…",
-    "newPage": "Uusi sivu",
-    "card": {
-      "badge": "Asetukset",
-      "breadcrumb": "Leafen / Luo uusi sivu",
-      "title": "Luo uusi sivu",
-      "description": "Luo uusi Leafen-sivu"
-    }
-  }
+  "moreFiles_one": "ja {{count}} muu",
+  "moreFiles_other": "ja {{count}} muuta"
 }

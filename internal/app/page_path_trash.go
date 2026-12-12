@@ -7,10 +7,9 @@ import (
 
 // A page goes to the trash with the page it is under, a database's page
 // among them: a page under a database item in the trash is in the trash with
-// the item, as Notion's opens it under the trash's banner, its links to the
-// pages under it marked "휴지통에 있음", its public read in_trash, and search
-// leaves it out (seen 2026-11-30 twice: the page and the one under it, and
-// the API's read, twenty minutes apart). The app's page list holds no
+// the item: it opens under the trash's banner, its links to the pages under
+// it marked "휴지통에 있음", its public read in_trash, and search leaves it
+// out. The app's page list holds no
 // database pages, so it found nothing in the trash above such a page and
 // opened it as a page outside the trash, edits refused; the path the app
 // reads above it names each page above that is in the trash itself, by the

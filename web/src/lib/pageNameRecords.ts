@@ -9,8 +9,7 @@ import { ownTypedSourceNames, typedSourceName } from "./typedSourceNames";
  * place that names another page — a path, a sidebar row, a link, a mention, a
  * relation's chip, a filter's page, a search hit, a notice, a tab — takes the
  * name here, so a page renamed or given a new icon anywhere is named anew
- * everywhere at once, as Notion's one record of a page names it in every
- * place (a page made from a template was once
+ * everywhere at once (a page made from a template was once
  * titled, and the filter in its own body still named it "새 페이지" — the
  * body had read its row before the title was typed and held it).
  *
@@ -42,12 +41,9 @@ import { ownTypedSourceNames, typedSourceName } from "./typedSourceNames";
  * names it ("↗ 〈원본〉"), a linked database's own page going by the name it
  * was made with ("〈원본〉 보기", madeNameShown) and the sidebar rows of the
  * database it alone names (by the database's ID) — at each key, before it is
- * saved, as Notion's (seen 2026-12-07 in Chrome, two tabs at two times: a full-page
- * source renamed in its sidebar row's rename box and in its large title, the
- * linked page's sidebar row, path, window and head following in the key's
- * own frame; an inline source's name typed in its page, its linked page's
- * link there and sidebar row 20–35 ms after the key, its own sidebar row
- * 13–34 ms after it).
+ * saved (a full-page source renamed in its sidebar row's rename box or in
+ * its large title: the linked page's sidebar row, path, window and head
+ * follow in the key's own frame).
  */
 
 /** What names a page where it is shown: its title, the spans spelling it, its icon. */

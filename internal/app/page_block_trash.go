@@ -10,15 +10,14 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A page's block follows its page in a person's change, as in Notion:
+// A page's block follows its page in a person's change:
 // deleting it sends the page to the trash, putting it back restores the page
 // (child_page_blocks.go). A wiki's page's block is a link marked as the
 // wiki's in the body of the page above it in the wiki (wiki_page_links.go),
-// and it follows the page the same way: Notion's page Markdown replaced
+// and it follows the page the same way: the API's page Markdown replaced
 // without a wiki's page's <page> tag, deleting content allowed, sends that
 // page to the trash, under the page it was in, and out of the wiki's rows,
-// as it does an ordinary sub-page (seen 2026-11-20, Notion-Version
-// 2025-09-03). A wiki's page is its database's page, so it goes to the trash
+// as it does an ordinary sub-page. A wiki's page is its database's page, so it goes to the trash
 // and back as its row does, once the change is made.
 
 // setChildPageTrash sends a sub-page to the trash or brings it back, as the

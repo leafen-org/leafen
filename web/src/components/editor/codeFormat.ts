@@ -1,9 +1,8 @@
 import { withLoadDeadline } from "@/lib/lazyScreen";
 /**
- * "코드 포맷팅", as Notion's code block menu has it for JavaScript,
- * TypeScript, JSON, CSS and HTML only (seen 2026-10-13), with Prettier's
- * shape: Prettier and the parsers a language needs load when it is chosen,
- * not with the editor.
+ * "코드 포맷팅" in a code block's menu for JavaScript, TypeScript, JSON, CSS
+ * and HTML only, with Prettier's shape: Prettier and the parsers a language
+ * needs load when it is chosen, not with the editor.
  */
 const FORMATTABLE = new Set(["javascript", "typescript", "json", "css", "html"]);
 

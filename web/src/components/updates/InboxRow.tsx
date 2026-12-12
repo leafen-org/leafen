@@ -26,6 +26,7 @@ import { listedPageIcon, PageIconGlyph, WorkspaceIconGlyph, workspaceIconKind } 
 import type { useAccessRequestDecisions } from "./useAccessRequestDecisions";
 import { InboxAccessRequest } from "./InboxAccessRequest";
 import { InboxPermissionChange } from "./InboxPermissionChange";
+import { InboxPropertyChanges } from "./InboxPropertyChanges";
 import { permissionLineContext } from "./permissionLine";
 import type { useDeadlineAcknowledgements } from "./useDeadlineAcknowledgements";
 import {
@@ -65,8 +66,8 @@ function spanWords(span: TextSpan) {
 }
 
 /**
- * A span in a line: a mention the reader can't open by the crossed-out eye and "사용 권한 없음", as Notion's inbox
- * draws it in a comment's or a page's line (seen 2026-11-09, a guest); any other span by its words.
+ * A span in a line: a mention the reader can't open by the crossed-out eye and "사용 권한 없음", as the inbox
+ * draws it in a comment's or a page's line; any other span by its words.
  */
 function spanNode(span: TextSpan, index: number) {
   return closedMention(span) ? <RichTextCellText key={index} spans={[span]} linksAsText /> : spanWords(span);
@@ -84,8 +85,7 @@ function closedMentionLineNodes(notification: NotificationActivity["notification
 }
 
 /**
- * A comment's line with the reader's own mention in yellow, its "@" fainter,
- * as Notion's inbox marks it (seen 2026-11-06: --c-yelTexSec, the "@" at 60%);
+ * A comment's line with the reader's own mention in yellow, its "@" fainter;
  * other mentions read as the line does. Null when the line names no reader.
  */
 function commentLineWithReader(notification: NotificationActivity["notification"], readerId: string | undefined) {
@@ -101,7 +101,7 @@ function commentLineWithReader(notification: NotificationActivity["notification"
 }
 
 /**
- * A person property's line, as Notion's inbox draws it (seen 2026-11-09): the
+ * A person property's line: the
  * property kind's icon 6px before its name, then the people it names as they
  * stand now, each "@" fainter. Null for a line without its spans.
  */
@@ -125,15 +125,18 @@ function personPropertyLineNodes(notification: NotificationActivity["notificatio
  * screen readers; an emoji, which is words, is parted from the title by a space of no width. So the sentence reads,
  * copies and is spoken with the name alone (2026-12-02: "TTaioba Parceiros", "📋Betriebsprotokoll").
  */
-function PageMark({ activity, workspaceIcon, children }: { activity: NotificationActivity; workspaceIcon?: string; children?: ReactNode }) {
+function PageMark({ activity, workspaceIcon, closed, children }: {
+  activity: NotificationActivity; workspaceIcon?: string; closed?: boolean; children?: ReactNode;
+}) {
   const letter = workspaceIconKind(workspaceIcon) === "letter";
   // A database the notice names, which the reader's list holds no page for (one shared on its own), draws as a mention
-  // of it does: its own icon, else a database's table (notification_lines_now.go) — never a page's.
+  // of it does: its own icon, else a database's table (notification_lines_now.go) — never a page's. One closed to the
+  // reader since shows nothing of it: a plain page.
   const { itemIcon, itemIconType } = activity.notification;
-  const page = activity.page || !itemIconType ? activity.page
+  const page = closed ? undefined : activity.page || !itemIconType ? activity.page
     : listedPageIcon(undefined, { icon: itemIcon ?? "", iconType: itemIconType, pageKind: "database" });
   // An emoji icon is a record icon's, its share of the 14px box the drawn icons fill (typography.css), the box keeping
-  // its gap before the title as an icon does (Notion's, seen 2026-11-06).
+  // its gap before the title as an icon does.
   const icon = page ? <span className={markStyles.pageMarkIcon} aria-hidden="true"><PageIconGlyph page={page} size={14} emojiBox={14} /></span>
     : isWorkspaceNotice(activity.notification) ? <span className={markStyles.pageMarkIcon} aria-hidden="true"
       data-workspace-letter={letter ? nameInitial(activity.notification.title, { asWritten: true }) : undefined}>
@@ -162,7 +165,7 @@ function ageLabel(at: number, now: number, t: (key: string, options?: Record<str
 }
 
 /**
- * One notification, as Notion's inbox draws it (seen 2026-10-07): the
+ * One notification: the
  * person's picture, a sentence naming them and the page, how long ago and a
  * blue dot while unread, the comment or message below in gray. On hover a
  * small group of buttons sits at its top right, on a touch screen wider than
@@ -171,12 +174,17 @@ function ageLabel(at: number, now: number, t: (key: string, options?: Record<str
  */
 export function InboxRow({
   activity, profiles, now, archived, requests, deadlines, readerId, readerName, workspaceIcon,
-  onOpen, onPageSettings, onMarkRead, onMarkUnread, onArchive, onUnarchive,
+  pageSettingsOpen, closed, onOpen, onPageSettings, onMarkRead, onMarkUnread, onArchive, onUnarchive,
 }: {
   activity: NotificationActivity;
+  /**
+   * Its page closed to the reader while the inbox stayed open (keepClosedLines): it names no page, "사용 권한 없음"
+   * in its place, says nothing more under it, and opens nothing — until the inbox is read anew, which lists it no more.
+   */
+  closed?: boolean;
   profiles: Record<string, CommentActorProfile>;
   now: number;
-  /** Who reads the inbox: a comment's mention of them is marked, as Notion's. */
+  /** Who reads the inbox: a comment's mention of them is marked. */
   readerId?: string;
   /** Their name, which a notice of a share of theirs lowered or taken away shows. */
   readerName?: string;
@@ -186,6 +194,8 @@ export function InboxRow({
   requests: AccessRequests;
   deadlines: DeadlineAcknowledgements;
   onOpen: () => void;
+  /** Its bell's menu is open: its buttons stay up, the menu under its bell, though the pointer goes down into it. */
+  pageSettingsOpen?: boolean;
   onPageSettings: (anchor: HTMLElement) => void;
   onMarkRead: () => void;
   onMarkUnread: () => void;
@@ -219,7 +229,7 @@ export function InboxRow({
   // everywhere else; one it doesn't by the title the server read for it.
   // Its mentions as a plain title says them, by the title's spans the server
   // read for its reader: "@〈name〉", one closed to them "@찾을 수 없음" (closedMentions.ts).
-  const title = pageNames.listed(named, notification.title, notification.titleSpans,
+  const title = closed ? closedMentionLabel() : pageNames.listed(named, notification.title, notification.titleSpans,
     listedPageNameKind(notification));
   // Leafen's own notice about a page or the workspace — a Notion move's stages and end — reads its own title, and a page
   // it opens goes under it (2026-11-16: only the page's title showed, and nobody could tell what had ended; one about
@@ -230,7 +240,7 @@ export function InboxRow({
   const requestId = accessRequestIdOf(notification);
   const permission = permissionChangeOf(notification);
   const noticeId = deadlineNoticeIdOf(notification.activityKey);
-  // A request names no role unless it asks to edit, as Notion's "편집 권한을 요청했습니다." (seen 2026-11-09).
+  // A request names no role unless it asks to edit.
   const preview = sentence === "accessRequest"
     ? notification.preview === "edit" ? t("rows.requestedEditAccess") : ""
     // The server's new address: what of the person's keeps the old one.
@@ -242,20 +252,20 @@ export function InboxRow({
     : sentence === "quickAddressChanged" ? t("rows.quickAddressCut")
     : sentence === "addressCut" ? t("rows.addressCut")
     : sentence === "startAddressUnreached" ? t(notification.preview === "railway" ? "rows.startAddressUnreachedRailway" : "rows.startAddressUnreached")
-    : sentence === "wikiExpired" || sentence === "pageEdit" ? ""
+    : sentence === "wikiExpired" || sentence === "pageEdit" || sentence === "propertyEdit" ? ""
     // A stopped automation's line says why, as its list does.
     : sentence === "automationPaused" ? t(`databaseView:automationPausedReason.${notification.preview}`, { defaultValue: t("databaseView:automationPausedReason.unknown") })
     : lineAsItStands(notification) || lineWithClosedMentions(notification.preview);
-  // An automation's message names people, pages and dates as mentions, as Notion's inbox shows it (seen 2026-10-23),
-  // and a reminder's line its date as the page does now (seen 2026-11-05).
+  // An automation's message names people, pages and dates as mentions,
+  // and a reminder's line its date as the page does now.
   const previewSpans = (sentence === "automation" || sentence === "reminder") && lineAsItStands(notification)
     ? sanitizeTextSpans(notification.previewSpans) : undefined;
-  // A comment's line marks the reader's own mention; a mention in a page's text reads plain (Notion's, seen 2026-11-06).
+  // A comment's line marks the reader's own mention; a mention in a page's text reads plain.
   const readerLine = sentence === "comment" ? commentLineWithReader(notification, readerId) : null;
   // A suggested edit's line says what it suggests as its card does, settled or not.
   const suggested = sentence === "suggestion" ? suggestionFacts({ body: { suggestion: notification.suggestion }, parentId: "" }) : null;
   const propertyLine = isPersonPropertyNotice(notification) ? personPropertyLineNodes(notification) : null;
-  // A line naming a page closed to the reader draws its mention as Notion's inbox does.
+  // A line naming a page closed to the reader draws its mention.
   const closedLine = preview && preview === lineAsItStands(notification) ? closedMentionLineNodes(notification) : null;
   // Someone's words — a comment's or a message's line — read their own way
   // under a right-to-left screen, as the comment itself does (ownWords); the
@@ -264,16 +274,15 @@ export function InboxRow({
   const appLine = sentence === "accessRequest" || sentence === "addressChanged" || sentence === "quickAddressChanged"
     || sentence === "addressCut" || sentence === "startAddressUnreached" || sentence === "automationPaused";
   // It says who sent it, the automation or the button by name, and while its
-  // message names the page it ran for, "1개 보기" opens that page (Notion's, seen 2026-10-24).
-  // One left unnamed reads as its maker's, whom the server names as its actor (Notion's "〈사람〉님의 자동화 기능").
+  // message names the page it ran for, "1개 보기" opens that page.
+  // One left unnamed reads as its maker's, whom the server names as its actor.
   const sender = notification.title.trim() || (profile?.displayName ? t("inbox.automationOf", { name }) : t("inbox.automationSender"));
   const viewsRunPage = sentence === "automation" && Boolean(notification.pageId) && Boolean(previewSpans?.some((span) => span.mention === "page" && span.pageId === notification.pageId));
   // Its message names the database item it ran for on a line under it, which the row opens, unless the message
-  // names it already: unlike Notion's, which leaves many rows' notices reading the same (automationNoticeItemsNow).
+  // names it already, so many rows' notices don't read the same (automationNoticeItemsNow).
   const runItem = sentence === "automation" && notification.itemId && !viewsRunPage
     ? pageNames.listed(named, notification.itemTitle ?? "", undefined, listedPageNameKind(notification)) : "";
-  // A reminder leads with its alarm clock, though it names who set it (Notion's, seen 2026-11-06:
-  // it showed the setter's face).
+  // A reminder leads with its alarm clock, though it names who set it.
   const automation = sentence === "automation" || sentence === "automationPaused";
   const lead = automation ? <LightningIcon size="regular" aria-hidden="true" />
     : sentence === "reminder" ? <AlarmIcon size="regular" aria-hidden="true" />
@@ -287,11 +296,13 @@ export function InboxRow({
 
   return (
     <li ref={row} className={`${styles.row} ${touchStyles.row}`} data-inbox-row={notification.id} data-unread={unread ? "true" : undefined}
+      data-inbox-closed={closed ? "true" : undefined}
+      data-menu-open={pageSettingsOpen ? "true" : undefined}
       data-sentence={sentence === "automation" ? sentence : undefined} {...gestures.handlers}>
       <div className={touchStyles.slide} data-dragging={gestures.dragging ? "true" : undefined} {...gestures.slideHandlers}
         style={gestures.offset ? { transform: `translateX(${gestures.offset}px)` } : undefined}>
       <button type="button" className={`${styles.rowMain} ${touchStyles.main}`} onClick={onOpen}>
-        {/* The sender's picture shows their card on hover, as Notion's (seen 2026-10-12); the name doesn't. */}
+        {/* The sender's picture shows their card on hover; the name doesn't. */}
         <span className={styles.lead} data-person={profile ? "true" : undefined} data-person-card={profile ? notification.actorId : undefined}
           data-inbox-lead={sentence === "reminder" ? sentence : undefined} aria-hidden="true">{lead}</span>
         <span className={styles.body} data-inbox-body>
@@ -299,8 +310,10 @@ export function InboxRow({
             <span className={styles.sentence} data-inbox-words>
               {noticeTitle || (
                 <Trans t={t} i18nKey={`inbox.sentences.${sentence}`} values={{ name, subject, title: automation ? sender : title }}
+                  count={sentence === "propertyEdit" ? notification.changes?.length : undefined}
                   context={sentence === "permission" ? permissionLineContext(notification.actorId, readerId) : undefined}
-                  components={{ name: <span className={styles.name} />, page: <PageMark activity={{ ...activity, page: named }} workspaceIcon={workspaceIcon} /> }} />
+                  components={{ name: <span className={styles.name} />,
+                    page: <PageMark activity={{ ...activity, page: named }} workspaceIcon={workspaceIcon} closed={closed} /> }} />
               )}
             </span>
             <span className={styles.trail} data-inbox-trail>
@@ -308,6 +321,8 @@ export function InboxRow({
               {unread ? <span className={styles.unreadDot} role="img" aria-label={t("rows.unreadDot")} data-inbox-dot /> : null}
             </span>
           </span>
+          {/* A line closed to the reader says nothing more of its page. */}
+          {closed ? null : <>
           {/* A stopped automation's notice names the database's page under it, which it opens. */}
           {(noticeTitle || sentence === "automationPaused") && named ? (
             <span className={noticeStyles.page} data-inbox-notice-page>
@@ -315,17 +330,18 @@ export function InboxRow({
             </span>
           ) : null}
           {permission ? <InboxPermissionChange reader={readerName ?? ""} from={permission.from} to={permission.to} />
+            : sentence === "propertyEdit" && notification.changes ? <InboxPropertyChanges changes={notification.changes} />
             : suggested ? <span className={styles.preview} data-inbox-preview="" data-inbox-suggestion><SuggestionSummary facts={suggested} inline /></span>
             : previewSpans?.length ? <span className={styles.preview} data-inbox-preview="" data-inbox-preview-mentions {...theirWords}><RichTextCellText spans={previewSpans} linksAsText /></span>
             : readerLine ? <span className={styles.preview} data-inbox-preview="" {...theirWords}>{readerLine}</span>
             : propertyLine ? <span className={styles.preview} data-inbox-preview="" data-inbox-property-line>{propertyLine}</span>
             : closedLine ? <span className={styles.preview} data-inbox-preview="" {...theirWords}>{closedLine}</span>
-            // The inviter's message reads as their words, in quotes, as Notion's inbox shows it (seen once, 2026-11-21).
+            // The inviter's message reads as their words, in quotes.
             : preview && sentence === "invite"
               ? <q className={`${styles.preview} ${noticeStyles.inviteMessage}`} data-inbox-preview="" data-inbox-invite-message {...theirWords}>{preview}</q>
             : preview ? <span className={styles.preview} data-inbox-preview="" {...(appLine ? {} : theirWords)}>{preview}</span>
             // A reminder's or a mention's line emptied since — the server sends
-            // the line as it stands — reads "비어 있음", as Notion's (seen 2026-11-06).
+            // the line as it stands — reads "비어 있음".
             : (sentence === "reminder" || sentence === "mention") && Array.isArray(notification.previewSpans) && !lineAsItStands(notification)
               ? <span className={styles.preview} data-inbox-preview="" data-inbox-empty-line>{t("rows.emptyLine")}</span> : null}
           {runItem ? (
@@ -336,19 +352,20 @@ export function InboxRow({
           {/* A line standing for comments on two discussions or more says how many (notification_inbox_groups.go). */}
           {(notification.discussions ?? 0) >= 2 ? <span className={styles.discussionCount} data-inbox-discussions>
             <CommentIcon size="small" aria-hidden="true" />{t("rows.discussions", { count: notification.discussions })}</span> : null}
-          {/* A notice of a discussion resolved since says so under it, as Notion's (seen 2026-11-06). */}
+          {/* A notice of a discussion resolved since says so under it. */}
           {notification.resolved ? <span className={styles.resolved} data-inbox-resolved>
             <CheckIcon size="small" aria-hidden="true" />{t("rows.resolved")}</span> : null}
+          </>}
         </span>
       </button>
-      {viewsRunPage ? (
+      {viewsRunPage && !closed ? (
         <div className={styles.viewPagesActions} data-inbox-view-pages>
           <button type="button" className={`${styles.requestAction} ${styles.viewPages}`} onClick={onOpen}>{t("rows.viewPages", { count: 1 })}</button>
         </div>
       ) : null}
-      {requestId ? (
+      {closed ? null : requestId ? (
         <InboxAccessRequest requestId={requestId} requests={requests} readerId={readerId} unread={unread}
-          onMarkRead={onMarkRead} onArchive={archived ? undefined : onArchive} />
+          onMarkRead={onMarkRead} onArchive={archived ? undefined : onArchive} onViewAll={onOpen} />
       ) : noticeId && deadlines.acknowledged[noticeId] ? (
         <div className={styles.requestState} role="status" data-deadline-acknowledged>{t("rows.deadlineAcknowledged")}</div>
       ) : noticeId && deadlines.acknowledged[noticeId] === false ? (
@@ -370,7 +387,7 @@ export function InboxRow({
           <>
             {notification.pageId && !isPagelessNotice(notification) ? (
               <button type="button" className={styles.tool} aria-label={t("inbox.pageSettings")} title={t("inbox.pageSettings")}
-                data-inbox-page-settings onClick={(event) => onPageSettings(event.currentTarget)}>
+                aria-haspopup="menu" aria-expanded={Boolean(pageSettingsOpen)} data-inbox-page-settings onClick={(event) => onPageSettings(event.currentTarget)}>
                 <Bell size="small" aria-hidden="true" />
               </button>
             ) : null}

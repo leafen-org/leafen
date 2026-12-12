@@ -164,6 +164,7 @@
     "empty": "Walang mga file ng dokumento sa mga pahinang nakikita mo.",
     "noMatch": "Walang nakitang dokumento",
     "loadFailed": "Hindi ma-load ang mga dokumento",
+    "loading": "Nilo-load ang mga dokumento…",
     "open": "Buksan ang {{name}}",
     "newDocument": "Bagong dokumento",
     "where": "Sa",

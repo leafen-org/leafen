@@ -19,7 +19,7 @@
   left: 50%; /* physical: centred on its own box in either direction */
   display: flex;
   flex-direction: column;
-  /* 740px, 12px in from the window's edges, as Notion's (seen 2026-11-02). */
+  /* 740px, 12px in from the window's edges. */
   width: min(740px, calc(100vw - 24px));
   max-height: calc(100vh - 24px);
   overflow: hidden;
@@ -33,8 +33,7 @@
   transform: none;
 }
 
-/* Its head is a 28px line 12px in, the formula 12px under it (Notion's, seen
-   2026-11-08, where its AI field comes between them). */
+/* Its head is a 28px line 12px in, the formula 12px under it. */
 .header {
   display: flex;
   align-items: center;
@@ -44,7 +43,7 @@
   padding-inline: 18px 12px;
 }
 
-/* "수식 편집" 16px/600 on a 24px line, in a property's editor and an automation's (Notion's, seen 2026-11-10). */
+/* "수식 편집" 16px/600 on a 24px line, in a property's editor and an automation's. */
 .header h2 {
   margin: 0;
   color: var(--text-default);
@@ -69,7 +68,7 @@
   font-size: 13px;
 }
 
-/* Notion's round 20px close (seen 2026-11-02). */
+/* A round 20px close. */
 .closeButton {
   display: inline-flex;
   align-items: center;
@@ -94,9 +93,8 @@
   outline: none;
 }
 
-/* "모든 변경 사항 취소" in default words at 14/400, 28px, 6px before what
-   follows it (Notion's, seen 2026-11-10, a database's and an automation's);
-   an automation's blue "저장" or "완료" at 14/500, 12px in from the end. */
+/* "모든 변경 사항 취소" in default words at 14/400, 28px, 6px before what follows
+   it; an automation's blue "저장" or "완료" at 14/500, 12px in from the end. */
 .discardButton,
 .keepButton {
   display: inline-flex;
@@ -137,7 +135,7 @@
   color: var(--text-secondary);
 }
 
-/* The preview's two 24px lines 16px in, under a line (Notion's, seen 2026-11-08). */
+/* The preview's two 24px lines 16px in, under a line. */
 .preview {
   display: flex;
   flex-direction: column;
@@ -156,22 +154,22 @@
   white-space: nowrap;
 }
 
-/* "미리보기:" 12px/500 on a 16px line (Notion's, seen 2026-11-14). */
+/* "미리보기:" 12px/500 on a 16px line. */
 .previewLabel {
   font-weight: 500;
   line-height: 16px;
 }
 
-/* A long page name ends in "…" on its one line, as Notion's. */
+/* A long page name ends in "…" on its one line. */
 .pickerWrap {
   position: relative;
   min-width: 0;
-  /* 2 after "미리보기:", as Notion's (seen 2026-11-11). */
+  /* 2 after "미리보기:". */
   margin-inline-start: -4px;
 }
 
-/* The page to preview on, as Notion's (seen 2026-11-11): 24 high, its icon
-   in a 16 box 4 in, its name 4 after it and the ⌄ 2 after the name. */
+/* The page to preview on: 24 high, its icon in a 16 box 4 in, its name 4
+   after it and the ⌄ 2 after the name. */
 .picker {
   display: inline-flex;
   align-items: center;
@@ -211,9 +209,9 @@
   outline: none;
 }
 
-/* Its menu, as Notion's (seen 2026-11-11): 260 wide under the button, a
-   244×28 search 8 in, then its pages' lines 14 below it, 252×28 and 1 apart,
-   4 in from the menu's sides and foot. */
+/* Its menu: 260 wide under the button, a 244×28 search 8 in, then its pages'
+   lines 14 below it, 252×28 and 1 apart, 4 in from the menu's sides and
+   foot. */
 .pickerMenu {
   position: absolute;
   top: 100%;
@@ -293,8 +291,7 @@
   color: var(--text-default);
 }
 
-/* The result's row, and in debug mode a warning's lines under it 4px apart,
-   as Notion's (seen 2026-11-12). */
+/* The result's row, and in debug mode a warning's lines under it 4px apart. */
 .previewResults {
   display: flex;
   flex-direction: column;
@@ -313,9 +310,8 @@
 }
 
 /* A call given a value that may be empty, its words in amber at 14px on a
-   24px line — the room of Notion's 24px "?" after them — and its place in
-   the palette's yellow (seen 2026-11-12, dark rgb(216, 163, 47) and
-   rgb(203, 148, 52)). */
+   24px line — the room of a 24px "?" after them — and its place in the
+   palette's yellow (dark rgb(216, 163, 47) and rgb(203, 148, 52)). */
 .emptyCall {
   color: #cb912f;
   font-size: 16px;
@@ -335,16 +331,16 @@
   color: var(--c-yellow);
 }
 
-/* The preview's result reads in the secondary colour, as Notion's (seen
-   2026-11-11, debug mode's values too); its row is the default. */
+/* The preview's result reads in the secondary colour; its row is the
+   default. */
 .resultValue {
   min-width: 0;
   color: var(--text-secondary);
   overflow-wrap: anywhere;
 }
 
-/* A result shown as it reads is one line, a long one ending in "…" (Notion's,
-   seen 2026-11-08); debug mode's values keep their lines. */
+/* A result shown as it reads is one line, a long one ending in "…"; debug
+   mode's values keep their lines. */
 .resultValue[data-one-line] {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -352,7 +348,7 @@
 }
 
 /* Debug mode's values sit on their 18px lines, its row 20px with the type's
-   badge, as Notion's (seen 2026-11-12). */
+   badge. */
 .resultValue[data-debug] {
   line-height: 18px;
 }
@@ -366,16 +362,15 @@
   font-size: 12px;
 }
 
-/* An automation's formula that reads says so in green, as Notion's "유효" (seen 2026-10-23). */
+/* An automation's formula that reads says so in green. */
 .valid {
   color: var(--c-green);
 }
 
-/* Notion writes a formula's problem in its redTexAccPri, #e56458 in both
-   themes, at 14px (seen 2026-09-30; 2026-11-24 its style read). */
-/* Each problem on its own line, as Notion's (seen 2026-11-14, three
-   problems): a line as high as the editor's 16px text on 24px, the lines
-   4px apart, its words and place 14px on 20px in it. */
+/* A formula's problem is written in red, #e56458 in both themes, at
+   14px. */
+/* Each problem on its own line: a line as high as the editor's 16px text
+   on 24px, the lines 4px apart, its words and place 14px on 20px in it. */
 .error {
   display: flex;
   flex-direction: column;
@@ -389,13 +384,12 @@
   line-height: 20px;
 }
 
-/* Where it is, after its words, in a deeper red, as Notion's (seen
-   2026-11-14, dark: the words rgb(229, 100, 88), the place rgb(207, 81, 72)). */
+/* Where it is, after its words, in a deeper red. */
 .errorPlace {
   color: var(--c-red);
 }
 
-/* Debug mode's switch sits at the preview row's end, as Notion's. */
+/* Debug mode's switch sits at the preview row's end. */
 .debugSwitch {
   display: inline-flex;
   align-items: center;
@@ -418,8 +412,7 @@
 }
 
 /* The suggestions in a 228px list with a line at its end, the chosen one's
-   help beside it, as Notion's (seen 2026-11-14, 1440 dark, a property's
-   editor and an automation's alike). */
+   help beside it. */
 .helper {
   display: grid;
   grid-template-columns: 229px minmax(0, 1fr);
@@ -490,7 +483,7 @@
   white-space: nowrap;
 }
 
-/* The line Enter picks ends in a 14px ↵ in the secondary grey, as Notion's. */
+/* The line Enter picks ends in a 14px ↵ in the secondary grey. */
 .helperEnter {
   flex: none;
   color: var(--icon-secondary);
@@ -582,8 +575,7 @@
 
 /* A phone stacks the suggestions over the chosen one's help, each scrolling
    in its own share of the height; a desktop window as narrow keeps them side
-   by side with the list 228px, as Notion's (seen 2026-11-14 at 606: the
-   window 582, the help 353). */
+   by side with the list 228px. */
 :global(body[data-phone="true"]) .helper {
   grid-template-columns: 1fr;
   grid-template-rows: minmax(0, 150px) minmax(0, 150px);

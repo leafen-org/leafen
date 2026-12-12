@@ -29,6 +29,7 @@
   "saved": "A proxy elmentve, és mostantól használatban van",
   "loading": "Hálózati proxy betöltése…",
   "managedByApp": "Ez a szerver az asztali alkalmazás sajátja: a proxyja az alkalmazás beállításaiban, a Szerverfiókok → Hálózati proxy menüpontban állítható be.",
+  "phoneServer": "Ez a szerver a telefon saját Leafenje: proxy nélkül, közvetlenül csatlakozik kifelé.",
   "readFailed": "Nem sikerült beolvasni a hálózati proxyt",
   "saveFailed": "Nem sikerült menteni a hálózati proxyt"
 }

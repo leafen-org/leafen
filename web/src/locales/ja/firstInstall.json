@@ -22,6 +22,7 @@
   "agentsConnectedBody": "エージェントはあなたの権限でLeafenの読み取りと書き込みができるようになりました。",
   "agentsContinue": "続行",
   "agentsSkipCost": "後でサイドバーのワークスペース名 → {{connectAgent}}から接続できます。",
+  "agentsSkipCostBrowser": "後でブラウザで、サイドバーのワークスペース名 → {{connectAgent}}から接続できます。",
   "managedServer": "組織がこのコンピューターで使用するサーバーを設定しました。",
   "freshBody": "初めての場合はこちら。Leafenはこのコンピューター上に置かれ、後から別の場所に移動できます。",
   "phoneOnlyBody": "初めての場合はこちら。Leafenは試用のためにこのスマートフォン上に置かれます。アプリを閉じると停止し、後から別の場所に移動できます。",

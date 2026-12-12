@@ -17,8 +17,7 @@ import { AppSelect } from "@/components/AppSelect";
 import { ReadFailed } from "@/components/ReadFailed";
 
 /**
- * A connected service's "관리", as Notion's custom MCP connection (help read
- * 2026-10-12 and 2026-10-13): "항상 허용" for all its tools, then each tool
+ * A connected service's "관리": "항상 허용" for all its tools, then each tool
  * with its toggle and "자동 실행"/"항상 묻기". A tool off isn't offered to
  * agents; one the service doesn't mark read-only or harmless asks first
  * until the person says otherwise. Only the person changes these, here.

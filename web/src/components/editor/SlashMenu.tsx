@@ -24,7 +24,7 @@ import { shortcutCompactLabel } from "@/lib/keyboardShortcuts";
 import { placeRowTip, popoverBackdropStyle, type PopoverPlacement, type PopoverRect, rowTipStyle, samePopoverRect, usePopoverPlacement } from "@/lib/popoverPlacement";
 import {
   blockDefDescription,
-  blockDefLabel,
+  blockInsertLabel,
   matchBlocks,
   type BlockDef,
   type BlockSearchBounds,
@@ -50,6 +50,8 @@ import { currentStripPanel } from "./stripPanelState";
 import { PhoneStripPanel } from "./PhoneStripPanel";
 import { stripAddOrder } from "./phoneStripTools";
 import { Backdrop } from "@/lib/overlayLayer";
+import { MADE_ANYWHERE, offeredHere, type SlashMadeHere } from "./slashMadeHere";
+export { slashMadeHere } from "./slashMadeHere";
 
 // Its size and place at the "/" are slashMenuPlace.ts's.
 // The rows a menu at its tallest (448px) shows, drawn when it opens.
@@ -59,28 +61,23 @@ function groupLabel(group: BlockDef["group"]) {
   return i18next.t(`slashMenu:groups.${group}`);
 }
 
-// Untyped, Notion's list has its "가져오기" after the embeds (seen
-// 2026-10-27; on 10-12 only a query found them), then "전환", "작업" and the
-// colors, on an empty line or after words, drawn as the list is scrolled on
-// (slashMenuPages — seen 2026-11-17; on 11-01 a walk with the arrows wrapped
-// before the rows past the fifth page came in). A phone's sheet, not seen
-// that far, ends with the imports. An installed app's blocks stay with the blocks.
-// Notion's "잠깐의 휴식" between "작업" and the colors holds "커피 내리기", which
-// copies a page of Notion's template gallery (a game in an HTML block) into the
-// private pages (seen 2026-11-17 twice); it is left out with that gallery.
+// Untyped, the list has its "가져오기" after the embeds, then "전환", "작업"
+// and the colors, on an empty line or after words, drawn as the list is
+// scrolled on (slashMenuPages). A phone's sheet ends with the imports. An
+// installed app's blocks stay with the blocks.
 const GROUP_ORDER: BlockDef["group"][] = [
   "Basic", "Media", "Database", "Advanced", "Inline", "Embed", "Apps", "Import",
 ];
 const LINE_GROUP_ORDER: BlockDef["group"][] = ["TurnInto", "Actions", "TextColor", "BackgroundColor"];
 
-// Named, Notion's menu is one list without group titles; a "Turn into", a
+// Named, the menu is one list without group titles; a "Turn into", a
 // database or an embed item names its group after it ("Heading 1 · Turn
-// into", "보드 보기 · 데이터베이스", seen 2026-10-25).
+// into", "보드 보기 · 데이터베이스").
 // An app's line says "App · its name" at its end, so "Apps" takes no suffix (2026-10-16).
 const NAMED_GROUP_SUFFIX = new Set<BlockDef["group"]>(["TurnInto", "Database", "Embed", "Import"]);
 
 // A row of "추천" stands for an item of its group, which keeps its own row;
-// it names a group from the list above only ("페이지" has none, seen 2026-11-17).
+// it names a group from the list above only ("페이지" has none).
 type MenuDef = BlockDef & { suggestedOf?: BlockDef };
 
 function defKey(def: MenuDef) {
@@ -97,7 +94,7 @@ function rowShortcut(def: BlockDef) {
   if (def.action === "present") return shortcutCompactLabel("presentPage");
   // The Markdown makes the plain block, not a variant ("Code - Mermaid").
   if (def.id || def.action || def.inline) return undefined;
-  return typedBlockShortcutHint(def.type);
+  return typedBlockShortcutHint(def.type, i18next.resolvedLanguage ?? i18next.language);
 }
 
 function MenuBackdrop({ onClose, place }: { onClose: () => void; place: PopoverPlacement | null }) {
@@ -141,7 +138,7 @@ export function SlashMenu({
   lineCommands = true, suggesting = false, lineEmpty = true,
   pageIn,
   currentType,
-  syncedBlocks = true, workspaceId,
+  madeHere = MADE_ANYWHERE, workspaceId,
 }: {
   anchor?: SlashMenuAnchor;
   bounds: { search: BlockSearchBounds };
@@ -163,22 +160,19 @@ export function SlashMenu({
   /** Whether its line holds nothing but the "/", which "추천" weighs (slashSuggestions). */
   lineEmpty?: boolean;
   pageIn?: SlashPageIn;
-  /** The line's kind: its "Turn into" row is ticked, as Notion's (seen 2026-11-03). */
+  /** The line's kind: its "Turn into" row is ticked. */
   currentType?: string;
-  /**
-   * Whether it offers a synced block, made or turned into: inside a synced
-   * block it doesn't, as Notion's (seen 2026-11-08 — keptOutOfSyncedBlocks).
-   */
-  syncedBlocks?: boolean;
+  /** What it may make where its block goes: no synced block inside one, no new columns in a column (slashMadeHere). */
+  madeHere?: SlashMadeHere;
   /** The page's workspace, whose guests' "추천" has no HTML lead (slashHtmlLead). */ workspaceId?: string;
 }) {
   const { t } = useTranslation(["slashMenu", "common"]);
   const appPlatformKnown = useAppPlatformKnown(), appPlatform = appPlatformKnown ?? false;
   const htmlLead = useSlashHtmlLead(workspaceId, appPlatform);
   const { phone } = useSidebarLayout(true);
-  // A phone strip's "+" lists the blocks in the keyboard's place (PhoneStripPanel), as the Notion Android app's.
+  // A phone strip's "+" lists the blocks in the keyboard's place (PhoneStripPanel).
   const [stripped] = useState(() => phone && currentStripPanel()?.kind === "add");
-  // An installed app's blocks, which Notion has none of, and whether they are
+  // An installed app's blocks, and whether they are
   // still on their way (the server not yet saying it has apps, or their list).
   const { defs: appBlocks, reading } = useAppBlockDefs(appPlatform && !templateMode);
   const appRowsReading = !templateMode && (appPlatformKnown === null || reading);
@@ -191,27 +185,26 @@ export function SlashMenu({
   const results = useMemo(() => {
     try {
       // An import acts on the page, so the "+" menu has it too.
-      // A phone's sheet has no form, as Notion's "블록 삽입" there (seen 2026-11-11 at 402pt).
+      // A phone's sheet has no form.
       return matchBlocks(query, bounds.search, appBlocks, (def) => (lineCommands || !def.action || def.action === "import")
-        && (!def.appPlatform || appPlatform) && (!def.pageIn || Boolean(pageIn)) && (syncedBlocks || def.type !== "synced_block")
+        && (!def.appPlatform || appPlatform) && (!def.pageIn || Boolean(pageIn)) && offeredHere(def, madeHere)
         && !(phone && def.id === "inline_database_form") && (!suggesting || slashRowWhileSuggesting(def)));
     } catch (error) {
       // A query past the search's bounds finds nothing.
       if (error instanceof RangeError) return [];
       throw error;
     }
-  }, [appBlocks, appPlatform, bounds.search, englishWords, lineCommands, phone, query, suggesting, syncedBlocks]);
+  }, [appBlocks, appPlatform, bounds.search, englishWords, lineCommands, madeHere, phone, query, suggesting]);
   const trimmedQuery = query.trim();
   const sections = useMemo((): Array<{ label: string; items: MenuDef[] }> => {
-    // Typed, the matches sit under "필터링된 결과", as Notion's (seen 2026-10-07),
-    // a space alone too ("/ ", seen 2026-11-01).
+    // Typed, the matches sit under "필터링된 결과", a space alone too ("/ ").
     if (query) return results.length ? [{ label: t("slashMenu:filteredResults"), items: results }] : [];
     const groups = (phone ? GROUP_ORDER : [...GROUP_ORDER, ...LINE_GROUP_ORDER])
       .map((group) => ({ label: groupLabel(group), items: results.filter((def) => def.group === group) }))
       .filter((section) => section.items.length > 0);
-    // Notion's "추천" leads both "/" and "+": the rows picked most of late (slashSuggestions).
+    // "추천" leads both "/" and "+": the rows picked most of late (slashSuggestions).
     // Enter on the bare menu takes the first. A query finds each once, in its group.
-    // A phone's sheet starts at "기본 블록" (Notion's, seen 2026-11-11 at 402pt).
+    // A phone's sheet starts at "기본 블록".
     const suggested = phone ? [] : slashSuggestions(results, { lineEmpty, html: htmlLead });
     return suggested.length
       ? [{ label: t("slashMenu:suggested"), items: suggested.map((def) => ({ ...def, suggestedOf: def })) }, ...groups]
@@ -221,8 +214,8 @@ export function SlashMenu({
   // Opened, it draws the rows its first screen shows, and the rest of its
   // first page right after that frame is painted (a
   // press answers on the next frame — its 78 rows took the "/" key 50 ms of
-  // script and 15 ms of layout); a page more as its list is scrolled on, as
-  // Notion's (slashMenuPages). A query typed later draws its first page at once.
+  // script and 15 ms of layout); a page more as its list is scrolled on
+  // (slashMenuPages). A query typed later draws its first page at once.
   const opening = useDeferredValue(false, true);
   const shownRows = useSlashMenuPages(listRef, query, visibleItems.length, !opening);
   const listedItems = useMemo(() => visibleItems.slice(0, opening ? FIRST_ROWS : shownRows), [opening, shownRows, visibleItems]);
@@ -234,12 +227,10 @@ export function SlashMenu({
       return items.length ? [{ ...section, items }] : [];
     });
   }, [listedItems, sections, visibleItems.length]);
-  // "페이지 위치:" opens the pages beside its row, the menu staying open, as
-  // Notion's (seen 2026-10-25); the rest act on the line at once. Enter, a
-  // press or → on it, lit, opens them, their search taking the next letters
-  // (Notion's, measured 2026-11-29 in Chrome at 1440 in two tabs at different
-  // times, judged by the letters typed after the key); resting the pointer on
-  // it opened nothing there (seen once).
+  // "페이지 위치:" opens the pages beside its row, the menu staying open; the
+  // rest act on the line at once. Enter, a press or → on it, lit, opens
+  // them, their search taking the next letters; resting the pointer on it
+  // opens nothing.
   const [pageInAt, setPageInAt] = useState<{ row: DOMRect; menu: DOMRect } | null>(null);
   const pageInShown = useRef(false);
   const pick = useCallback((chosen: MenuDef) => {
@@ -252,7 +243,7 @@ export function SlashMenu({
     if (!pageIn || !row || !box) return;
     pageInShown.current = true;
     pageIn.onHold(true);
-    // Its top is the menu's, not the row's, as Notion's (seen 2026-10-25).
+    // Its top is the menu's, not the row's.
     setPageInAt({ row: new DOMRect(row.x, box.top, row.width, row.height), menu: box });
   }, [onPick, pageIn]);
   const closePageIn = useCallback((leaveList?: boolean) => {
@@ -263,20 +254,20 @@ export function SlashMenu({
     if (leaveList) onClose();
   }, [onClose, pageIn]);
   const pickerState = useCaretPicker({ items: listedItems, query, id: menuId,
-    label: t("slashMenu:blockCommands"), listRef, keyOf: defKey, textOf: blockDefLabel,
+    label: t("slashMenu:blockCommands"), listRef, keyOf: defKey, textOf: blockInsertLabel,
     onPick: pick, onClose, ownerBlockId, onOwnerMismatch: () => onClose("owner_mismatch"), closeEmptyEnter: true, tab: "close",
     wrap: "throughNone", beside: (def) => Boolean(def.pageIn) });
   // Escape or a press outside closes it, but while "페이지 위치:" has the keys.
   const slashRef = useRef<HTMLDivElement>(null);
   const { atCaret, place, fixedStyle } = useSlashMenuPlace(slashRef, stripped ? undefined : anchor, { phone, templateMode,
     dismiss: () => { if (!pageInShown.current) onClose(); }, keys: pickerState });
-  // Its rows fade at the edges they scroll on past, as Notion's "/" (seen 2026-11-13).
+  // Its rows fade at the edges they scroll on past.
   useEdgeFade(listRef, listedItems);
   const active = pickerState.active;
   const emptyId = `${menuId}-empty`;
   const statusId = `${menuId}-status`;
   const activeDef = active >= 0 ? listedItems[active] : undefined;
-  // As Notion's (seen 2026-10-01), a query that finds nothing leaves the menu
+  // A query that finds nothing leaves the menu
   // open and empty; the fourth letter typed after the last find closes it.
   // App rows still being read are not "nothing": it waits for them, then
   // closes only if the query finds none (2026-11-17, an app's row typed fast);
@@ -319,9 +310,8 @@ export function SlashMenu({
   useLayoutEffect(() => {
     placeTip();
   }, [active, fixedStyle, placeTip, listedItems]);
-  // A name Leafen's Korean font draws wider than Notion's stays whole on its
-  // row, as Notion's does (Korean's page mention item, 2026-11-01;
-  // a cut is a defect): its letters close up by what it
+  // A name the Korean font draws wider than its row stays whole on it (a
+  // cut is a defect): its letters close up by what it
   // overflows, at most 1px each, before it ends in "…".
   // All are measured first, then those over are closed up: one layout.
   useLayoutEffect(() => {
@@ -338,12 +328,12 @@ export function SlashMenu({
     const drawn = opening ? new Set(visibleItems.slice(0, FIRST_ROWS)) : null;
     return <PhoneStripPanel kind="add" label={t("editor:phoneToolbar.insert")} onClose={onClose}
       sections={sections.map((section) => ({ label: section.label, cards: stripAddOrder(section.items).filter((def) => !drawn || drawn.has(def)).map((def) => ({ key: defKey(def),
-        icon: <BlockIcon def={def} size="large" />, label: def.id === "inline_database_linked" ? t("slashMenu:phoneLinkedView") : blockDefLabel(def),
+        icon: <BlockIcon def={def} size="large" />, label: def.id === "inline_database_linked" ? t("slashMenu:phoneLinkedView") : blockInsertLabel(def),
         run: () => pick(def), data: { "data-slash-item": defKey(def), "data-phone-insert-row": "" } })) })).filter((section) => section.cards.length > 0)} />;
   }
 
   // The rows scroll above a line and a "메뉴 닫기 esc" row that stays at the
-  // menu's foot, as Notion's; the template menu has only its rows. A menu at
+  // menu's foot; the template menu has only its rows. A menu at
   // the caret leaves the page under it uncovered.
   const frame = (list: ReactNode, listProps: HTMLAttributes<HTMLDivElement>) => (
     <>
@@ -384,7 +374,7 @@ export function SlashMenu({
     </>
   );
 
-  // Empty, Notion's menu shows only its close row; the finding is said aloud
+  // Empty, the menu shows only its close row; the finding is said aloud
   // (the template menu, without that row, still shows it).
   if (visibleItems.length === 0) {
     const menu = frame(
@@ -404,7 +394,7 @@ export function SlashMenu({
       <div id={statusId} className={styles.srOnly} aria-live="polite">
         {activeDef
           ? t("slashMenu:itemStatus", {
-              label: blockDefLabel(activeDef),
+              label: blockInsertLabel(activeDef),
               position: active + 1,
               total: visibleItems.length,
             })
@@ -442,13 +432,13 @@ export function SlashMenu({
                   <span
                     className={styles.slashGlyph}
                     data-template-block-command-icon={templateMode ? "true" : undefined}
-                    aria-hidden="true"
+                    aria-hidden="true" data-phone-menu-mark=""
                   >
                     <BlockIcon def={d} size="regular" />
                   </span>
                   <span className={styles.slashText}>
                     <span className={styles.slashName} {...labelProps}>
-                      <span className={styles.slashNameText} data-slash-name>{phone && d.id === "inline_database_linked" ? t("slashMenu:phoneLinkedView") : blockDefLabel(d)}</span>
+                      <span className={styles.slashNameText} data-slash-name>{phone && d.id === "inline_database_linked" ? t("slashMenu:phoneLinkedView") : blockInsertLabel(d)}</span>
                       {(query || d.suggestedOf) && NAMED_GROUP_SUFFIX.has(d.group) ? (
                         <span className={styles.slashGroupSuffix}>· {groupLabel(d.group)}</span>
                       ) : null}

@@ -4,8 +4,8 @@ import type { PastedBlock, PastedEntry } from "./markdownPasteTypes";
 export const LIST_BLOCKS: ReadonlySet<BlockType> = new Set(["bulleted_list_item", "numbered_list_item", "to_do"]);
 
 /**
- * A list item's words over the lines after its mark, as Notion's paste reads
- * them (seen 2026-11-13, CommonMark's list rules):
+ * A list item's words over the lines after its mark, by CommonMark's list
+ * rules:
  * - an item whose mark line holds no words ("-", "1.", the "*" of "- *")
  *   takes the next line that reaches its words as its words, no line break
  *   before them ("-⏎  b" is "b"), or, four columns further in, that code's

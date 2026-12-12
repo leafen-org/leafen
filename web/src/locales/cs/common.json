@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Toto je dočasná adresa: mění se při každém dalším spuštění Leafenu (po aktualizaci nebo po restartu tohoto počítače či Dockeru) a při vypnutí a zapnutí tunelu, a agenti, telefony a odkazy, které ji používají, pak přestanou fungovat. Trvalou adresu nastavíte vlastní doménou, vlastním tunelem Cloudflare nebo Tailscale v Nastavení → Server → Přístup zvenčí.",
+  "quickAddressChanges": "Toto je dočasná adresa: mění se pokaždé, když se Leafen znovu spustí (po aktualizaci nebo po restartu tohoto počítače či Dockeru) a když se tunel vypne a zapne, a tehdy agenti, telefony a odkazy, které ji používají, přestanou fungovat. Pokud chcete adresu, která zůstane stejná, použijte vlastní doménu, vlastní tunel Cloudflare nebo Tailscale v části Správa serveru → Přístup zvenčí.",
   "serverBusy": "Server byl příliš vytížený, takže to nešlo provést. Zkuste to za chvíli znovu.",
   "retry": "Zkusit znovu",
   "actions": {
@@ -128,20 +128,22 @@
     "unavailable": {
       "notInstalled": "Tato aplikace není na tomto serveru nainstalovaná. Požádejte správce o její instalaci.",
       "notInstalledRequest": "Tato aplikace není na tomto serveru nainstalovaná. Můžete o ni požádat v seznamu aplikací.",
-      "notInstalledManager": "Tato aplikace není na tomto serveru nainstalovaná. Najdete ji a nainstalujete v části Server → Aplikace.",
+      "notInstalledManager": "Tato aplikace není na tomto serveru nainstalovaná. Najdete ji a nainstalujete v části Správa serveru → Katalog aplikací.",
       "stopped": "Správce tuto aplikaci zastavil.",
-      "stoppedManager": "Tato aplikace je zastavená. Znovu ji zapnete v části Server → Aplikace.",
+      "stoppedManager": "Tato aplikace je zastavená. Znovu ji zapnete v části Správa serveru → Katalog aplikací.",
       "trashed": "Správce tuto aplikaci odstranil.",
-      "trashedManager": "Tato aplikace je v koši ({{date}} bude trvale odstraněna). Obnovit ji můžete v části Server → Aplikace.",
+      "trashedManager": "Tato aplikace je v koši (trvale smazána {{date}}). Obnovit ji můžete v části Správa serveru → Katalog aplikací.",
       "revoked": "Katalog aplikací tuto verzi zrušil, a proto se aplikace zastavila. Požádejte správce o aktualizaci na jinou verzi.",
-      "revokedManager": "Katalog aplikací tuto verzi zrušil, a proto se aplikace zastavila. Aktualizujte ji v části Server → Aplikace na jinou verzi a můžete ji znovu používat.",
+      "revokedManager": "Katalog aplikací tuto verzi odvolal, a proto se aplikace zastavila. Pokud ji chcete znovu používat, aktualizujte ji v části Správa serveru → Katalog aplikací na jinou verzi.",
       "notGranted": "Nepatříte mezi lidi, kteří mohou tuto aplikaci používat. Zeptejte se správce.",
       "notGrantedAdd": "Tuto aplikaci jste ještě nepřidali. Můžete si ji přidat sami v seznamu aplikací.",
-      "notGrantedManager": "Zatím nepatříte mezi lidi, kteří mohou tuto aplikaci používat. V části Server → Aplikace vyberte, kdo ji může používat.",
+      "notGrantedManager": "Zatím nejste mezi lidmi, kteří mohou tuto aplikaci používat. Vlastník nebo správci organizace ji zapínají v části Nastavení → Organizace → Aplikace; u pracovních prostorů mimo organizaci ji najdete v části Správa serveru → Katalog aplikací.",
       "otherOrganization": "Tato aplikace se používá v jiné z vašich organizací, nikoli v organizaci tohoto pracovního prostoru.",
       "guest": "Jste zde host, takže nemůžete používat aplikace: ty jsou pro členy pracovního prostoru. Správce vás může nejdřív přidat do pracovního prostoru jako člena.",
-      "openServerApps": "Otevřít Server → Aplikace",
-      "browseApps": "Procházet aplikace"
+      "openServerApps": "Otevřít katalog aplikací",
+      "browseApps": "Procházet aplikace",
+      "notGrantedOrganization": "V této organizaci nejste mezi lidmi, kteří mohou tuto aplikaci používat. Zapnout ji můžete v části Nastavení → Organizace → Aplikace.",
+      "openOrganizationApps": "Otevřít aplikace organizace"
     },
     "unreachableTitle": "Aplikaci se nepodařilo otevřít",
     "unreachable": "Nepodařilo se připojit k Leafenu. Zkuste to znovu.",
@@ -254,7 +256,7 @@
       "admins": "Na tomto serveru instalují aplikace správci serveru.",
       "request": "O aplikaci požádejte a správce ji posoudí a nainstaluje.",
       "allowlist": "Můžete přidávat aplikace, které správci vašeho serveru povolí.",
-      "manager": "Když aplikaci nainstalujete, vybraní lidé ji mohou hned používat. Kdo ji může používat, změníte v Nastavení → Server → Aplikace."
+      "manager": "Když aplikaci nainstalujete, členové všech organizací ji mohou hned používat; vlastník nebo správci každé organizace ji vypínají v části Nastavení → Organizace → Aplikace."
     },
     "open": "Otevřít",
     "opensFromFiles": "Otevírá se ze souborů",
@@ -272,6 +274,7 @@
     "requestFailed": "Žádost se nepodařilo odeslat.",
     "addFailed": "Nepodařilo se přidat aplikaci",
     "inTrash": "Tato aplikace je v koši. Požádejte správce o její obnovení.",
+    "inTrashShort": "V koši",
     "credentials": {
       "title": "Co jste aplikacím dali",
       "note": "Aplikace je nikdy nevidí; Leafen je vyplní, když se aplikace připojí za vás. Odeberte je, aby je aplikace nemohla používat.",
@@ -434,5 +437,33 @@
     "more_few": "{{first}} a {{count}} další",
     "more_many": "{{first}} a {{count}} dalšího",
     "more_other": "{{first}} a {{count}} dalších"
+  },
+  "guide": {
+    "databases": "Jak na databáze",
+    "reminders": "Jak na připomínky",
+    "automations": "Jak na automatizace",
+    "teamspaces": "Jak na týmové prostory",
+    "teamspaceSecurity": "Jak na zabezpečení týmových prostorů",
+    "help": "Nápověda",
+    "learnMore": "Další informace",
+    "grouping": "Jak na seskupování",
+    "properties": "Jak na vlastnosti",
+    "dataSources": "Jak na zdroje dat",
+    "relations": "Jak na relace",
+    "rollups": "Jak na rollupy",
+    "formulas": "Jak na vzorce",
+    "charts": "Jak na grafy",
+    "forms": "Jak na formuláře",
+    "importing": "Více o importu",
+    "sites": "Více o webech Leafenu",
+    "tasks": "Více o databázích úkolů",
+    "sprints": "Více o sprintech",
+    "webhooks": "Více o akcích webhooků",
+    "roles": "Více o jednotlivých rolích",
+    "deleteWorkspace": "Více o odstranění pracovního prostoru",
+    "notifications": "Více o oznámeních",
+    "managedUsers": "Více o spravovaných uživatelích",
+    "singleSignOn": "Více o SAML SSO",
+    "connections": "Více o připojeních tokenů API."
   }
 }

@@ -1,12 +1,8 @@
 /* A database's name while it has none of its own — "새 데이터베이스", or a
    database of several sources by their names (untitledDatabaseSourcesName),
-   which can run past one line — stands in its title's line as Notion's does
-   (seen 2026-12-01 at 1440, databases of two, three, six and twenty sources
-   with long names opened alone and in their version history: the hint is
-   the title's own placeholder drawn inline, wrapping, the title as tall as
-   the hint's lines and what is under it pushed down). The hint and the
-   field's empty line share one cell: the hint wraps on as many lines as it
-   needs, and the caret stays at the start of its first line. A full-page
+   which can run past one line — stands in its title's line. The hint and
+   the field's empty line share one cell: the hint wraps on as many lines as
+   it needs, and the caret stays at the start of its first line. A full-page
    database's page title is such a name too (untitledPageDisplayTitle). The
    hint's look and words stay with each title. */
 .flows[data-empty="true"],

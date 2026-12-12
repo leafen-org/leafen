@@ -24,24 +24,22 @@ import { Backdrop } from "@/lib/overlayLayer";
 import { opensReadOnlyBox, ReadOnlyValueBoxAt } from "./ReadOnlyValueBox";
 
 /*
- * A card's or a list row's value, pressed, does there what its cell does, as
- * Notion's board, gallery and list (seen 2026-11-12): a value one picks or
- * types opens its picker or field over it, a checkbox checks or clears at
- * once, a formula opens its editor, a rollup its small form ("관계형", "속성",
- * "계산") and an ID is copied ("속성 복사 완료"); a button shows as its
- * button, which runs it. The rest — a time or person Leafen fills in — opens
- * the row as the card does, as does the room beside a card's value; a link in
- * a value opens the link. Where the values can't change, a press opens the
- * row.
+ * A card's or a list row's value, pressed, does there what its cell does,
+ * gallery and list: a value one picks or types opens its picker or field over
+ * it, a checkbox checks or clears at once, a formula opens its editor, a
+ * rollup its small form ("관계형", "속성", "계산") and an ID is copied ("속성 복사 완료");
+ * a button shows as its button, which runs it. The rest — a time or person
+ * Leafen fills in — opens the row as the card does, as does the room beside a
+ * card's value; a link in a value opens the link. Where the values can't
+ * change, a press opens the row.
  */
 
 type Box = { left: number; top: number; width: number; height: number };
 type Press = "editor" | "checkbox" | "formula" | "rollup" | "copy";
 
-// A card's value is pressed 5px around it, its line's other room opening
-// the card; a checkbox's line and a file's are pressed whole, 1px in from
-// its ends (Notion's, seen 2026-11-12: a value's button 5px around it 6px
-// into a 260 card, a checkbox's 248 wide, a file's the gallery card's width).
+// A card's value is pressed 5px around it, its line's other room opening the
+// card; a checkbox's line and a file's are pressed whole, 1px in from its
+// ends.
 const CARD_VALUE_RING = 5;
 const WHOLE_LINE = new Set(["checkbox", "files"]);
 
@@ -119,7 +117,7 @@ export function CardValuePress({ property, page, environment, shown = false, lin
   // A row whose values are locked for the reader (rowValuesLocked, its page's isLocked) only shows them, as its table cells do.
   const valuesShown = shown || Boolean(page.isLocked);
   const press = environment && !page.isLocked ? pressOf(property, !structureLocked && !environment.operations.addOptionsOnly) : null;
-  // A button shows as its ringed button on a card or a row, as Notion's (seen 2026-11-12: 24 high, 10 in, its line 32).
+  // A button shows as its ringed button on a card or a row.
   const button = property.type === "button" && environment;
 
   function onClick(event: MouseEvent<HTMLElement>) {
@@ -171,8 +169,7 @@ export function CardValuePress({ property, page, environment, shown = false, lin
         <ReadOnlyValueBoxAt at={open.box} page={page} property={property} onClose={close} />, document.body) : null}
       {open && open.press !== "read" && environment && typeof document !== "undefined" ? createPortal(
         open.press === "editor" ? (
-          // Its picker or field over the value, 1px left of it and 1px over it (Notion's, seen 2026-11-12:
-          // a select's at 963,252.9 over a value at 964,253.9; a list's text field at 508,170.4 over 509,171.4).
+          // Its picker or field over the value, 1px left of it and 1px over it.
           <SelectedRowsPropertyEditor own at={{ x: open.box.left, y: open.box.top - 1 }}
             size={{ width: open.box.width, height: open.box.height }} environment={environment} page={page}
             property={graphPropertyOf(property)} onValue={typed(page, environment)} onClose={close} />
@@ -186,15 +183,13 @@ export function CardValuePress({ property, page, environment, shown = false, lin
 
 /**
  * Whether the last key while a value's picker or box is open is the Enter or
- * Escape that closes it, not a press: Notion's list, gallery and board leave
+ * Escape that closes it, not a press: a list, gallery and board leave
  * the row or card chosen once Enter or Escape closes a text box, a number's
- * box or a choice's picker opened from its value, ↓ then choosing the next
- * (seen 2026-12-07 in Notion's Windows app and in Edge with the window in
- * front, judged by the screen after the key). A Chrome tab worked through
- * the extension, its window not the one in front, chose nothing and ↓ chose
- * that row: the same page in Edge in front chose it, so the window in front
- * decides there. Heard before the picker's or box's own keys (the window's
- * capture), a press letting it go.
+ * box or a choice's picker opened from its value, ↓ then choosing the next.
+ * A Chrome tab worked through the extension, its window not the one in
+ * front, chose nothing and ↓ chose that row: the same page in Edge in front
+ * chose it, so the window in front decides there. Heard before the picker's
+ * or box's own keys (the window's capture), a press letting it go.
  */
 function useValueBoxKeyClosing(active: boolean) {
   const closing = useRef(false);
@@ -224,13 +219,12 @@ function CardFormulaEditor({ property, page, environment, box, onClose }: {
     <FormulaEditorDialog prop={property} props={snapshot.propertiesByDataSourceId[property.databaseId] ?? []}
       pagesById={snapshot.pagesById[page.id] ? snapshot.pagesById : { ...snapshot.pagesById, [page.id]: page }}
       propsByDb={snapshot.propertiesByDataSourceId} bounds={snapshot.formulaBounds} rowId={page.id} anchor={anchor}
-      onSave={(formula) => void operations.updateProperty(property.id, { config: { ...property.config, formula } }, context)}
+      onSave={(formula, result) => void operations.updateProperty(property.id, { config: { ...property.config, formula, ...result } }, context)}
       onClose={onClose} />
   );
 }
 
-// A rollup's small form, its corner on the value's and 2px over it (Notion's,
-// seen 2026-11-12: at 1032,216.9 for a value at 1032,218.9, 180 wide).
+// A rollup's small form, its corner on the value's and 2px over it.
 function CardRollupForm({ property, environment, box, onClose }: {
   property: DbProperty; environment: PropertyCellEnvironment; box: Box; onClose(): void;
 }) {

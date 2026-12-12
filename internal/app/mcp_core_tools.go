@@ -12,7 +12,7 @@ import (
 // The native endpoint lists its core tools first (an agent given about 90
 // tools, Notion's and Leafen's mixed, lost its way). Its list holds Leafen's own tools that
 // agents actually called on Leafen — 338 calls of Claude Code on this
-// project's Leafen servers, read 2026-11-20 —, the ones its instructions send
+// project's Leafen servers, counted 2026-11-20 —, the ones its instructions send
 // an agent to and the Notion move's whole road, beside Notion's tools as
 // Notion's own MCP lists them (mcpNotionListedTools). leafen_operations finds
 // every other by words and leafen_call runs it by name and arguments, as a

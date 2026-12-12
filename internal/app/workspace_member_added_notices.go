@@ -10,9 +10,9 @@ import (
 )
 
 // Someone with an account whom a workspace's owner adds hears of it in that
-// workspace's inbox, as Notion's added member does (seen 2026-11-12: "〈사람〉
-// 다음에 추가됨 〈워크스페이스〉" with a blue dot, a new line for each addition,
-// the one from an earlier addition kept under it). It names who added them
+// workspace's inbox ("〈사람〉 다음에 추가됨 〈워크스페이스〉" with a blue dot, a
+// new line for each addition, the one from an earlier addition kept under
+// it). It names who added them
 // and the workspace, and opens the workspace: its address names it
 // (workspacePath), so the app opens it there whichever workspace it shows —
 // from a push, the desktop app's notice or the link an agent hands on from

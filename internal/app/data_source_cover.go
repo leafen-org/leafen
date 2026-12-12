@@ -5,8 +5,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database's cover, as Notion's "커버 추가" puts one over an inline
-// database opened alone (seen 2026-10-01): it shows there only, not over the
+// A database's cover, as "커버 추가" puts one over an inline database
+// opened alone: it shows there only, not over the
 // database where a page holds it. A full-page database's cover is its page's.
 const (
 	productFileReferenceOwnerDataSourceCover = "data_source_cover"

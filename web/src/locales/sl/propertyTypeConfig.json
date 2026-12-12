@@ -4,6 +4,8 @@
   "addRelationFirst": "Najprej dodajte relacijsko lastnost",
   "choose": "Izberi",
   "calculate": "Izračun",
+  "rollupTargetTypeChangedBand": "Ciljna lastnost tega povzetka ima nov tip. Znova izberite to lastnost, da to popravite.",
+  "rollupTargetTypeChangedTip": "Ciljna lastnost tega povzetka ima nov tip. Uredite lastnost, da to popravite.",
   "cancelRelationCreation": "Prekliči ustvarjanje relacije",
   "defaultOptionName": "Možnost",
   "formula": "Formula",

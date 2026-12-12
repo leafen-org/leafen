@@ -1,3 +1,4 @@
+import type { MouseEvent, Ref } from "react";
 import type { NativeComment } from "@/lib/commentService";
 import { CommentReactionChips, useReactionPicker } from "./CommentReactions";
 import styles from "./MarginDiscussions.module.css";
@@ -6,28 +7,42 @@ import type { useCommentsPanelController } from "./useCommentsPanelController";
 /**
  * A discussion begun by a reaction to words stands in a wide page's margin as
  * its reactions' chips, in the cards' order, 12px under where a card on the
- * words would stand, as Notion's (seen 2026-11-22 in Chrome at 1440: "😀 1"
- * by a paragraph's word at 224.5 by its block at 220, by a table row's cell
- * words at 434.5 by the row at 431.5; the card under it 10 under its chip,
- * a card over it ending 22 over its chip; a block's own chip before its card).
- * Hovered, it offers another reaction and resolving, as Notion's, and keeps
- * offering them while the picker its "+" opened is open (seen 2026-11-26 in
- * Chrome at 1440 in two tabs at different times); a chip pressed takes the
+ * words would stand.
+ * Hovered, it offers another reaction and resolving, and keeps
+ * offering them while the picker its "+" opened is open; a chip pressed takes the
  * person's reaction back or gives it.
+ *
+ * Its words pressed open it as a card's open: it stands level with them,
+ * 20px toward the text, offering the reaction and resolving until a press
+ * lands elsewhere. Open, the last reaction taken back leaves the words a new
+ * comment's field under them (`onLastTakenBack`).
  */
-export function MarginReactionEntry({ thread, controller, userId, canComment, top }: {
+export function MarginReactionEntry({ thread, controller, userId, canComment, top, open = false, entryRef, onLastTakenBack }: {
   thread: NativeComment;
   controller: ReturnType<typeof useCommentsPanelController>;
   userId: string;
   canComment: boolean;
   top: number | undefined;
+  open?: boolean;
+  entryRef?: Ref<HTMLDivElement>;
+  onLastTakenBack?: (thread: NativeComment) => void;
 }) {
   const picker = useReactionPicker((emoji) => controller.react(thread, emoji, true),
     { workspaceId: thread.workspaceId, pageId: thread.pageId });
-  return <div className={styles.reactionEntry} data-margin-discussion={thread.id} data-margin-reaction
-    data-picking={picker.picker ? "" : undefined} style={{ top: top ?? 0, visibility: top === undefined ? "hidden" : undefined }}>
+  const toggle = (emoji: string, reacted: boolean) => {
+    const left = thread.reactions.reduce((count, reaction) => count + reaction.userIds.length, 0);
+    controller.react(thread, emoji, reacted);
+    if (open && !reacted && left <= 1 && (controller.repliesByParent.get(thread.id)?.length ?? 0) === 0) onLastTakenBack?.(thread);
+  };
+  // Open, a chip pressed leaves the caret in the text it was opened from.
+  const keepCaret = (event: MouseEvent) => {
+    if (open && event.target instanceof Element && event.target.closest("[data-reaction-emoji]")) event.preventDefault();
+  };
+  return <div ref={entryRef} className={styles.reactionEntry} data-margin-discussion={thread.id} data-margin-reaction
+    data-open={open || undefined} data-picking={picker.picker ? "" : undefined} onMouseDown={keepCaret}
+    style={{ top: top ?? 0, visibility: top === undefined ? "hidden" : undefined }}>
     <CommentReactionChips reactions={thread.reactions} userId={userId} workspaceId={thread.workspaceId} canReact={canComment}
-      variant="page" className={styles.reactionRow} onToggle={(emoji, reacted) => controller.react(thread, emoji, reacted)}
+      variant="page" className={styles.reactionRow} onToggle={toggle}
       onOpenPicker={picker.open} onResolve={canComment ? () => controller.toggleResolved(thread) : undefined} />
     {picker.picker}
   </div>;

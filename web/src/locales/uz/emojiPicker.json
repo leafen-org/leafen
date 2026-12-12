@@ -93,7 +93,8 @@
       "or": "yoki",
       "placeholder": "Rasm havolasini joylashtiring…",
       "next": "Keyingi",
-      "noImage": "Bu havolada rasm topilmadi."
+      "noImage": "Bu havolada rasm topilmadi.",
+      "pasteAnother": "{{mod}}+V bilan boshqa havolani qo‘yib ko‘ring."
     },
     "pasteHint": "yoki rasm yoki havolani joylashtirish uchun {{mod}}+V",
     "pasteLinkHint": "Rasm havolasini {{mod}}+V bilan joylashtiring",

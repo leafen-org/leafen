@@ -27,8 +27,8 @@ func databaseSQLUnqueriedProperties(properties []notionMCPDataSourceProperty) []
 	return unqueried
 }
 
-// databaseSQLColumnHint follows SQLite's "no such column" as Notion's SQL
-// does (seen 2026-11-16): why a property's name isn't a column — a date's
+// databaseSQLColumnHint follows SQLite's "no such column" with why a
+// property's name isn't a column — a date's
 // columns are date:<name>:start and :end, a formula's or rollup's values
 // aren't in SQL but come in rows or view mode (a page's fetch gives one
 // row's) — and the columns of each source the query reads.

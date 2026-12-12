@@ -21,14 +21,14 @@ import { TableGroupAddRow } from "./TableGroupAddRow";
 import { useFocusedTableRow } from "./useFocusedTableRow";
 import { TableGroupHeadCell, type TableGroupHeadWays } from "./TableGroupHeadCell";
 import { TableLoadMoreRow } from "./TableLoadMoreRow";
-import { TablePropertyHeader } from "./TablePropertyHeader";
+import { TablePropertyHeader, rollupWarnedHeadsKey } from "./TablePropertyHeader";
 import { TableFreezeEdge } from "./TableFreezeEdge";
 import { tableRowPage } from "./tableGridRowCells";
 import { growingCutWrites, useWrappedTextCut } from "./useWrappedTextCut";
 import { usePageWideTable } from "./usePageWideTable";
 import { useStickyViewHeads } from "./useStickyViewHeads";
 import { TABLE_LOAD_MORE_ROWS } from "./queryProjection";
-import { chosenCellAfterKey, stickyPad, tablePart } from "./tableInteractionModel";
+import { chosenCellAfterKey, rowGutterZ, stickyPad, tablePart } from "./tableInteractionModel";
 import { headBoxPointer, noteColumnsUnderBoxes } from "./tableBoxBand";
 import { cellOnLine } from "./tableCellLine";
 import { cellClears, cellFills, chooseCellByKey } from "./tableCellKeys";
@@ -45,7 +45,7 @@ import { useCellToolsShown } from "./cellToolsShown";
 import { useKeysHideRowTools } from "./useKeysHideRowTools";
 import styles from "./databaseSheet";
 import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
-import { rowValuesLocked } from "./rowValuesLocked";
+import { rowValuesLocked, rowValuesReadOnly } from "./rowValuesLocked";
 import { useUntitledRowName } from "./untitledRowName";
 import { TableRowHandleLayer, TableRowHandles } from "./TableRowHandles";
 import { TableGridRow, type TableRowFrame, type TableRowLive } from "./TableGridRow";
@@ -84,7 +84,7 @@ type TableGridProps = {
   wrappedPropertyIds?: ReadonlySet<string>;
   /** URL columns showing their links in full ("전체 URL 표시"); the others read short. */
   fullUrlPropertyIds?: ReadonlySet<string>;
-  /** Status columns shown as checkboxes (Notion's "다음과 같이 표시: 체크박스"). */
+  /** Status columns shown as checkboxes ("다음과 같이 표시: 체크박스"). */
   statusCheckboxIds?: ReadonlySet<string>;
   /** Columns frozen from the left while the table scrolls sideways. */
   frozenColumns?: number;
@@ -101,22 +101,22 @@ type TableGridProps = {
   collapsedGroups: ReadonlySet<string>;
   expandedRows: ReadonlySet<string>;
   groups: readonly TableGroup<TableProjectedRow>[];
-  /** Whether the view groups its rows: each group then has its own head and "New page", as Notion's. */
+  /** Whether the view groups its rows: each group then has its own head and "New page". */
   grouped?: boolean;
   /** Makes a row in a group, starting with the group's value. */
   onAddGroupRow?(groupKey: string): void;
-  /** Makes a page first in a group and opens it, from the group head's "+", as Notion's (seen 2026-10-25). */
+  /** Makes a page first in a group and opens it, from the group head's "+". */
   onAddGroupRowFirst?(groupKey: string, beforeRowId: string | null): void;
   /** Opens a group's "⋯" beside it. */
   onGroupMenu?(group: TableGroup<TableProjectedRow>, element: HTMLElement, naming?: boolean): void;
-  /** Whether group heads show how many pages they hold (Notion's "집계 표시", off at first). */
+  /** Whether group heads show how many pages they hold ("집계 표시", off at first). */
   groupCounts?: boolean;
   /** "+ 신규 그룹" under the last group (ViewGroupAdd), given the class that places it. */
   groupAdd?(className: string): ReactNode;
   /** A group's calculations under its "+ 새 페이지", the view having any (tableGridLines). */
   groupSummary?(groupKey: string): ReactNode;
-  /** A filtered table's way to its filters, from an empty group. */
-  onEditEmptyGroupFilters?(trigger: HTMLElement): void;
+  /** An empty group's ways out of a filtered or searched table: to its filters, and clearing its search while searched. */
+  onEditEmptyGroupFilters?(trigger: HTMLElement): void; onClearEmptyGroupSearch?(): void;
   hasMore: boolean;
   loading: boolean;
   /** How many rows the table first shows, when it shows only its first ones. */
@@ -137,6 +137,8 @@ type TableGridProps = {
   staticReadOnlySemantics: boolean;
   subitemWindows: Readonly<Record<string, { hasMore: boolean } | undefined>>;
   widths: readonly number[];
+  /** How many properties the view has, shown or hidden, which decides whether it draws every column (useWrappedTextCut). */
+  propertyCount?: number;
   workspaceId: string;
   /** Adds a row after the given one, or before the one given last (Option with the row's "+"). */
   onAddRow(parentId: string | null, afterLine: string | null, beforeLine?: string): void;
@@ -146,7 +148,7 @@ type TableGridProps = {
   addPropertyOmits?: readonly PropertyType[];
   /** The source new properties go to, whose ID property dims "ID" there. */
   addPropertyIdSource?: NewPropertySource;
-  /** The source has no property but its title: "+ 속성 추가" in words, as Notion's; a hidden one leaves "+ ⋯" to bring it back. */
+  /** The source has no property but its title: "+ 속성 추가" in words; a hidden one leaves "+ ⋯" to bring it back. */
   onlyTitle?: boolean;
   /** Opens the view's properties menu beside the header's "⋯". */
   onOpenProperties?: (trigger: HTMLElement) => void;
@@ -167,12 +169,12 @@ type TableGridProps = {
   /** `lines`: the group each row left and the one it lands in, a row under several groups dragged from one (tableGridDrag). */
   onMoveRow(sourceIds: readonly string[], targetId: string, side: "before" | "after", lines?: { to?: string; groupOf(rowId: string): string | undefined }): void;
   onOpenProperty(property: GraphProperty, returnTo: HTMLElement): void;
-  /** A rollup with no relation yet opens its settings from its cell, as Notion's (seen 2026-10-17). */
+  /** A rollup with no relation yet opens its settings from its cell. */
   onConfigureProperty?(property: GraphProperty, cell: HTMLElement): void;
-  /** Closes the side peek; the row it shows has "닫기" in place of "열기", as Notion's (seen 2026-11-06). */
+  /** Closes the side peek; the row it shows has "닫기" in place of "열기". */
   onCloseRow?(): void;
   onOpenRow(rowId: string, mode?: "default" | "new_tab" | "side"): void;
-  /** Where the view opens its pages, which the row's button says, as Notion's. */
+  /** Where the view opens its pages, which the row's button says. */
   openRowIn?: "side" | "center" | "full";
   onOpenRowContextMenu(rowId: string, event: MouseEvent<HTMLElement>): void;
   onOpenRowContextMenuFromElement(rowId: string, element: HTMLElement): void;
@@ -252,9 +254,8 @@ export function TableGrid(props: TableGridProps) {
   const wrappedPropertyIds = useSameMembers(props.wrappedPropertyIds);
   const fullUrlPropertyIds = useSameMembers(props.fullUrlPropertyIds);
   const statusCheckboxIds = useSameMembers(props.statusCheckboxIds);
-  // A group's head folds or opens on the press's frame, its rows going or
-  // coming once React has drawn that (useDeferredValue: behind the press,
-  // dropped for a newer one).
+  // A group's head folds or opens on the press's frame, its rows going or coming once React
+  // has drawn that (useDeferredValue: behind the press, dropped for a newer one).
   const foldedGroups = useDeferredValue(collapsedGroups);
   const { t } = useTranslation(["tableView", "databaseView", "boardView", "pageTreeItem", "propValue"]);
   // A phone opens the row as its own page (useDatabaseViewController), so the button says only "열기".
@@ -273,19 +274,17 @@ export function TableGrid(props: TableGridProps) {
     const limit = groupRowLimit + groupRowStep * (groupMore[group.key] ?? 0);
     return [group.key, group.rows.filter((item, index) => index < limit || madeRowIds?.has(item.row.row.id))] as const;
   })), [groupMore, groupRowLimit, groupRowStep, groups, madeRowIds]);
-  // The table's lines in order — each group's header, its shown rows and its
-  // "더 불러오기" — and its rows as shown (tableGridLines.ts).
-  // A grouped table shows each group as Notion's does (seen 2026-10-06): its
-  // title, its own columns' head, its rows and its own "New page", and
-  // "+ 신규 그룹" under the last group.
+  // The table's lines in order — each group's header, its shown rows, its "더 불러오기" — and its rows as shown (tableGridLines.ts).
+  // A grouped table shows each group: its title, its own columns' head, its
+  // rows and its own "New page", and "+ 신규 그룹" under the last group.
   const grouped = props.grouped ?? (groups.length > 1 || groups.some((group) => group.key !== "__no_group__"));
-  const { onAddGroupRow, onEditEmptyGroupFilters, openLeaves } = props;
+  const { onAddGroupRow, onEditEmptyGroupFilters, onClearEmptyGroupSearch, openLeaves } = props;
   const addsGroup = Boolean(props.groupAdd);
   const subitemAdds = Boolean(props.subitems) && !readOnly;
   const linesDrawn = useRef<GridLines | null>(null);
-  const { visibleItems, entries } = useMemo(() => tableGridLines({ groups, shown: shownRows, collapsedGroups: foldedGroups, expandedRows, openLeaves, grouped, subitemAdds,
-    readOnly, addGroup: addsGroup, addGroupRow: Boolean(onAddGroupRow), editEmptyGroupFilters: Boolean(onEditEmptyGroupFilters), groupSummary: Boolean(props.groupSummary) }, linesDrawn),
-  [addsGroup, expandedRows, foldedGroups, grouped, groups, onAddGroupRow, onEditEmptyGroupFilters, openLeaves, props.groupSummary, readOnly, shownRows, subitemAdds]);
+  const { visibleItems, entries } = useMemo(() => tableGridLines({ groups, shown: shownRows, collapsedGroups: foldedGroups, expandedRows, openLeaves, grouped, subitemAdds, readOnly,
+    addGroup: addsGroup, addGroupRow: Boolean(onAddGroupRow), editEmptyGroupFilters: Boolean(onEditEmptyGroupFilters || onClearEmptyGroupSearch), groupSummary: Boolean(props.groupSummary) }, linesDrawn),
+  [addsGroup, expandedRows, foldedGroups, grouped, groups, onAddGroupRow, onEditEmptyGroupFilters, onClearEmptyGroupSearch, openLeaves, props.groupSummary, readOnly, shownRows, subitemAdds]);
   const shownRowIds = useMemo(() => mapItems(visibleItems, shownIds, (item) => item.row.row.id) as string[], [visibleItems]);
   const allSelected = shownRowIds.length > 0 && shownRowIds.every((id) => selectedRows.has(id));
   const selectAllRef = useRef<HTMLInputElement>(null), drag = useMemo(() => tableGridDrag(entries, selectedRows), [entries, selectedRows]);
@@ -304,26 +303,24 @@ export function TableGrid(props: TableGridProps) {
   useStickyViewHeads(scrollRef, { shape: grouped, rows: grouped ? listRef : undefined });
   useOwnPageViewFill(scrollRef);
   const addable = !readOnly && Boolean(props.onAddProperty);
-  // Its head's "+ ⋯" also where only its heads may change: a page layout builder's tab, as Notion's (seen 2026-11-12).
+  // Its head's "+ ⋯" also where only its heads may change: a page layout builder's tab.
   const headAddable = !headReadOnly && Boolean(props.onAddProperty);
-  // Frozen columns stick past the rows' boxes (--table-frozen-zone), each
-  // after the ones before it: as Notion's (seen 2026-11-03), the rows' boxes
-  // stay in those 36px, frozen or not, and their "+" and handle slide out of
-  // view (seen 2026-11-09). Sticking counts from the box's edge: what it
-  // keeps before the first column is the table's margin, not its padding
-  // (DatabaseTableChrome --table-scroll-pad), and where they stick each
-  // sticking cell takes from its row (stickyPad, not inherited).
-  const frozen = Math.max(0, Math.min(properties.length, Math.floor(props.frozenColumns ?? 0)));
+  // Frozen columns stick past the rows' boxes (--table-frozen-zone), each after the ones before it:, the rows' boxes
+  // stay in those 36px, frozen or not, and their "+" and handle slide out of view. Sticking counts from the box's edge:
+  // what it keeps before the first column is the table's margin, not its padding (DatabaseTableChrome
+  // --table-scroll-pad), and where they stick each sticking cell takes from its row (stickyPad, not inherited). A phone
+  // keeps none and no edge to drag, the setting kept for a wider screen.
+  const frozen = phone ? 0 : Math.max(0, Math.min(properties.length, Math.floor(props.frozenColumns ?? 0)));
   const frozenWidth = frozen > 0 ? tracksBefore(trackOf(frozen - 1) + 1) : 0;
   const stickyLeft = (index: number) => index < frozen ? `calc(var(--table-frozen-zone) + ${tracksBefore(trackOf(index))}px)` : undefined;
   // Made among frozen columns, the new column sticks with them.
   const newColumnLeft = newColumnAt !== undefined && newColumnAt < frozen ? `calc(var(--table-frozen-zone) + ${tracksBefore(newColumnAt)}px)` : undefined;
-  // Every title shows its page's icon, or the plain page glyph, as Notion's
-  // tables do; the view may hide them all.
+  // Every title shows its page's icon, or the plain page glyph; the view
+  // may hide them all.
   const titleIcon = props.pageIcons === false ? "none" : "page";
   const gutterLeft = "calc(var(--table-frozen-zone) - var(--table-gutter-width))";
-  // Frozen columns and the row controls stick at the table's start: its right read from the right.
-  const gutterStyle: CSSProperties = { ...stickyPad, position: "sticky", insetInlineStart: gutterLeft, zIndex: frozen > 0 ? 2 : undefined };
+  // Frozen columns and the row controls stick at the table's start (its right read from the right), the controls drawn over the cells (rowGutterZ).
+  const gutterStyle: CSSProperties = { ...stickyPad, position: "sticky", insetInlineStart: gutterLeft, zIndex: rowGutterZ(frozen) };
 
   // The lines of the part of the table a line stands in: a grouped table's group, its own table to a chosen cell's keys and Enter, a range and a paste (tablePart).
   const partOf = (line: number) => tablePart(grouped ? groupFirstLines(groups, shownRows, foldedGroups) : [], line, visibleItems.length);
@@ -354,9 +351,9 @@ export function TableGrid(props: TableGridProps) {
     window.requestAnimationFrame(retry);
   }
 
-  // Columns and rows drag within this table only; a chosen row carries the other chosen rows beside it, as Notion's, and a row under several groups goes by its line (tableGridDrag).
+  // Columns and rows drag within this table only; a chosen row carries the other chosen rows beside it, and a row under several groups goes by its line (tableGridDrag).
   const gridId = useId();
-  // A head dragged goes with the pointer, the heads it passes making way, as Notion's (dragReorderLive).
+  // A head dragged goes with the pointer, the heads it passes making way (dragReorderLive).
   const columnReorder = useDragReorder(`table-column:${gridId}`, onMoveProperty, { axis: "horizontal", live: true });
   const rowReorder = useDragReorder(`table-row:${gridId}`,
     (_sourceId, targetId, side,
@@ -375,15 +372,15 @@ export function TableGrid(props: TableGridProps) {
   // being dragged and the row holding focus stay drawn.
   const gridRef = useRef<HTMLDivElement>(null);
   const heldEditor = useHeldCellEditor<TableTreeRow<TableProjectedRow>>(listRef);
-  // Escape on chosen cells chooses their rows alone and lets the cells go,
-  // as Notion's (seen 2026-11-03); the table's keys then act on the rows.
+  // Escape on chosen cells chooses their rows alone and lets the cells go;
+  // the table's keys then act on the rows.
   const chooseRows = (rowIds: readonly string[]) => {
     props.onSelectAll?.(rowIds);
     const active = document.activeElement;
     if (active instanceof HTMLElement && active.matches("[data-table-cell]")) active.blur();
   };
   // A value a range clears or a pulled value fills: one its reader may change.
-  const writable = (row: GraphRow, property: GraphProperty, types: (type: string) => boolean) => !readOnly && types(property.type)
+  const writable = (row: GraphRow, property: GraphProperty, types: (type: string) => boolean) => !rowValuesReadOnly(readOnly, row, property.type) && types(property.type)
     && !rowValuesLocked(row) && !row.readOnlyValues?.includes(property.id) && !row.hiddenValues?.includes(property.id);
   const boxRows = (box: CellBox) => visibleItems.slice(box.top, box.bottom + 1).map((item) => item.row.row);
   useChosenCellOutlivesRow(gridRef, drag.shown, focusCell);
@@ -409,7 +406,7 @@ export function TableGrid(props: TableGridProps) {
   const openLabels = { open: t("openRowLabel"), close: t("closeRowLabel"),
     openAria: phone ? undefined : props.openRowIn === "center" || props.openRowIn === "full" ? t(`databaseView:peekModes.${props.openRowIn}`) : t("openInSidePeek") };
   const wrapCut = useWrappedTextCut(scrollRef, widths.slice(0, properties.length), properties.flatMap((property, index) =>
-    wrappedPropertyIds?.has(property.id) ? [index] : []), properties.map((property) => property.id));
+    wrappedPropertyIds?.has(property.id) ? [index] : []), properties.map((property) => property.id), props.propertyCount);
   // A cut value written as text shows whole (growingCutWrites).
   const cutWrites = useRef<{ grows(propertyId: string): boolean; expand(rowId: string): void }>({ grows: () => false, expand: wrapCut.expand });
   cutWrites.current = { expand: wrapCut.expand, grows: (propertyId) => {
@@ -421,8 +418,8 @@ export function TableGrid(props: TableGridProps) {
   // A column that wraps lets every row take its values' height (TableRows' .tableRow[data-wraps]).
   const wrapsAny = properties.some((property) => wrappedPropertyIds?.has(property.id));
   useTableEndKept(scrollRef, properties.length);
-  // The group the pointer is over, its head's "⋯" and "+" showing, as Notion's
-  // show while the pointer is anywhere in the group (seen 2026-11-05).
+  // The group the pointer is over, its head's "⋯" and "+" showing while the
+  // pointer is anywhere in the group.
   const [pointedGroup, setPointedGroup] = useState<string | null>(null);
   const pinned = !rowReorder.dragging && !focusedLine ? NO_PINS : entries.flatMap((entry, index) => entry.kind === "row"
     && (gridEntryLine(entry) === rowReorder.dragging || gridEntryLine(entry) === focusedLine) ? [index] : []);
@@ -493,8 +490,7 @@ export function TableGrid(props: TableGridProps) {
   // group's shown rows. A head showing what it showed is the element it was,
   // which React leaves as it is, its presses going by the table as now drawn
   // (headWays): each group's head of 40 columns was drawn again for each
-  // press in the table (seen 2026-11-13, a new row in a table of 6 groups:
-  // 240 heads each of seven drawings).
+  // press in the table.
   headWays.current = { openProperty: onOpenProperty, resize: onResizeProperty, add: props.onAddProperty, more: props.onOpenProperties,
     choose(entryKey) {
       const rowIds = headRowIds.current.get(entryKey ?? "") ?? [];
@@ -508,7 +504,7 @@ export function TableGrid(props: TableGridProps) {
   // What every head shows alike, read as the heads are drawn (stickyKey comes below).
   const headShape = () => [readOnly, headReadOnly, headAddable, columns, frozen, stickyKey, keyOf(properties), keyOf(t), Boolean(props.onSelectAll),
     Boolean(props.onAddProperty), props.addPropertyOmits?.join(",") ?? "", newPropertySourceKey(props.addPropertyIdSource),
-    Boolean(props.onOpenProperties), props.onlyTitle ?? "", columnReorder.dragging ?? ""].join("\n");
+    Boolean(props.onOpenProperties), props.onlyTitle ?? "", columnReorder.dragging ?? "", rollupWarnedHeadsKey(properties, propertyCellEnvironment?.snapshot.propertiesByDataSourceId)].join("\n");
   function headRow(rowIds: readonly string[], entry?: { key: string; index: number; stack: string }) {
     const all = rowIds.length > 0 && rowIds.every((id) => selectedRows.has(id));
     const some = selectedRows.size > 0 && rowIds.some((id) => selectedRows.has(id));
@@ -523,8 +519,8 @@ export function TableGrid(props: TableGridProps) {
         {!readOnly && <div className={styles.rowGutterHead} role="columnheader" aria-label={t("rowActions")}
           data-some-selected={(entry ? some : selectedRows.size > 0) || undefined} {...headBoxPointer}
           style={{ ...gutterStyle, zIndex: frozen > 0 ? 3 : undefined }}>
-          {/* As Notion's, the head's box selects every shown row, shows "−" while only some are and clears them when all are;
-              with no row to choose it isn't there (seen 2026-11-07, an empty filtered table). */}
+          {/* The head's box selects every shown row, shows "−" while only some are and clears them when all are;
+              with no row to choose it isn't there. */}
           {props.onSelectAll && rowIds.length > 0 && <input ref={entry ? (box) => { if (box) box.indeterminate = some && !all; } : selectAllRef}
             className={styles.rowSelect} data-table-select-all type="checkbox"
             aria-label={t("selectAllRows")} checked={all} disabled={rowIds.length === 0} onChange={() => headWays.current.choose(entry?.key)} />}
@@ -532,7 +528,7 @@ export function TableGrid(props: TableGridProps) {
         {withNewColumnCell(properties.map((property, index) => (
           <TablePropertyHeader key={property.id} property={property} width={widths[index]} readOnly={headReadOnly}
             stickyLeft={stickyLeft(index)} frozenEdge={index === frozen - 1}
-            reorder={columnReorder} onOpenMenu={liveHeadWays.openProperty} onResize={liveHeadWays.resize} />
+            reorder={columnReorder} onOpenMenu={liveHeadWays.openProperty} onResize={liveHeadWays.resize} propertiesBySource={propertyCellEnvironment?.snapshot.propertiesByDataSourceId} />
         )), newColumnAt, () => <div key="new-column" aria-hidden="true" data-table-new-column
           style={newColumnLeft ? { ...stickyPad, position: "sticky", insetInlineStart: newColumnLeft, zIndex: 3, background: "var(--table-surface, var(--bg-app))" } : undefined} />)}
         {headAddable && props.onAddProperty && <TableAddProperty onAdd={liveHeadWays.add} omit={props.addPropertyOmits} idSource={props.addPropertyIdSource}
@@ -561,7 +557,7 @@ export function TableGrid(props: TableGridProps) {
   const rollupForms = Boolean(onConfigureProperty), fills = Boolean(props.onCellsValue), closes = Boolean(props.onCloseRow);
   const frame = useMemo<TableRowFrame>(() => ({
     properties, columns, newColumnAt, newColumnLeft, readOnly, addable, frozen, stickyLefts: stickyKey.split("\n").map((left) => left || undefined),
-    gutterStyle: { ...stickyPad, position: "sticky", insetInlineStart: gutterLeft, zIndex: frozen > 0 ? 2 : undefined },
+    gutterStyle: { ...stickyPad, position: "sticky", insetInlineStart: gutterLeft, zIndex: rowGutterZ(frozen) },
     titleIcon, workspaceId, preview, wrapsAny, cuts, wrappedPropertyIds, fullUrlPropertyIds,
     statusCheckboxIds, subitems: props.subitems, staticReadOnlySemantics, openRowIn: props.openRowIn,
     openLabels: { open: openLabel, close: closeLabel, openAria }, rollupForms, fills, closes, cellTools, t, liveEnvironment,
@@ -597,10 +593,10 @@ export function TableGrid(props: TableGridProps) {
       places.set(line, { shown: displayIndex, slot: index });
       heldEditor.drawn(line, { key, item, displayIndex, index });
     }
-    // A row moves by its handle only, as Notion's (seen 2026-11-03), so a press on its cells can choose a range of them.
+    // A row moves by its handle only, so a press on its cells can choose a range of them.
     const reorder = rowReorder.row(line, (source) => drag.takes(source, row.id), readOnly ? false : undefined);
     // A row's colors fill its cells, from the title's left edge to the last
-    // property's right one, not its handle (Notion's, seen 2026-10-24).
+    // property's right one, not its handle.
     const tint = props.rowColor?.(tableRowPage(row, properties, workspaceId)) ?? null;
     return <TableGridRow key={key} frame={frame} live={live} item={item} displayIndex={displayIndex} index={index}
       line={line} rowRef={outOfView ? noRowRef : rowElement(line)} heldOut={outOfView} heldMoved={heldEditor.movedColumn(line)}
@@ -626,13 +622,13 @@ export function TableGrid(props: TableGridProps) {
   return (<>
     <div ref={scrollRef} className={styles.tableScroll} data-table-scroll data-row-gutter={readOnly ? undefined : "true"}
       onScroll={(event) => {
-        // Scrolled sideways, a table keeping to its block is cut where Notion's box is (DatabaseTableChrome).
+        // Scrolled sideways, a table keeping to its block is cut where its box is (DatabaseTableChrome).
         const box = event.currentTarget, scrolled = box.scrollLeft !== 0 ? "true" : "false";
         if (box.dataset.scrolled !== scrolled) box.dataset.scrolled = scrolled; noteColumnsUnderBoxes(box);
       }}>
       <div ref={gridRef} className={styles.table} role="grid" aria-label={t("databaseView:viewTypes.table")} aria-rowcount={visibleItems.length + 1} aria-colcount={properties.length + (readOnly ? 0 : 1)} aria-busy={loading || undefined}
         data-vertical-lines={props.verticalLines === false ? "hidden" : undefined} data-frozen-columns={frozen || undefined}
-        data-cell-range={cellRange.box ? "true" : undefined}
+        data-cell-range={cellRange.box ? "true" : undefined} data-rows-chosen={selectedRows.size > 0 || undefined}
         onPointerOver={(event) => { if (scrollRef.current?.dataset.keysPressed !== "true") cellTools.pointerOver(event.target); }}
         onPointerLeave={cellTools.pointerLeave}
         onFocus={(event) => { setFocusedLine(lineOf(event.target)); cellTools.focusIn(event.target); }}
@@ -659,7 +655,7 @@ export function TableGrid(props: TableGridProps) {
               if (key !== pointedGroup) setPointedGroup(key);
             } : undefined}
             onPointerLeave={grouped ? () => setPointedGroup(null) : undefined}>
-            {!readOnly && props.onFreezeColumns && properties.length > 0 && (
+            {!readOnly && !phone && props.onFreezeColumns && properties.length > 0 && (
               <TableFreezeEdge frozen={frozen} frozenWidth={frozenWidth} stickyLeft={frozen > 0 ? gutterLeft : undefined}
                 onFreeze={props.onFreezeColumns} />
             )}
@@ -670,7 +666,7 @@ export function TableGrid(props: TableGridProps) {
               if (entry.kind === "head") return headRow(gridGroupLines(entry.group.key, shownRows.get(entry.group.key) ?? []), { key: entry.key, index: slot.index, stack: entry.group.key });
               if (entry.kind === "more") return groupMoreRow(entry.group, slot.index, entry.key);
               if (entry.kind === "summary") return groupLine(entry.key, slot.index, props.groupSummary?.(entry.group.key), "summary");
-              // A view showing its archived rows makes no page (seen 2026-10-12).
+              // A view showing its archived rows makes no page.
               if (!offersNewRows && (entry.kind === "subitemAdd" || entry.kind === "add")) return null;
               if (entry.kind === "subitemAdd") {
                 return <TableGroupAddRow key={entry.key} ref={measureEntry(entry.key)} index={slot.index}
@@ -681,14 +677,14 @@ export function TableGrid(props: TableGridProps) {
                 const group = entry.kind === "add" ? entry.group : null;
                 return <TableGroupAddRow key={entry.key} ref={measureEntry(entry.key)} index={slot.index}
                   label={group ? newPageLabel : t("boardView:newGroup")} kind={entry.kind} groupAdd={props.groupAdd}
-                  onEditFilters={group && !group.rows.length ? props.onEditEmptyGroupFilters : undefined} filtersOnly={readOnly}
+                  empty={group && !group.rows.length ? { onEditFilters: onEditEmptyGroupFilters, onClearSearch: onClearEmptyGroupSearch } : undefined} filtersOnly={readOnly}
                   onAdd={() => { if (group) onAddGroupRow?.(group.key); }} />;
               }
               return entry.kind === "row" ? tableRow(entry.item, entry.displayIndex ?? slot.index, slot.index, entry.key) : null;
             }))}
             {windowedRows.after > 0 && <div aria-hidden="true" style={windowGapStyle(windowedRows.after)} />}
           </div>
-          {/* Notion's empty table shows only its head and "New page" (seen 2026-10-06); a screen reader still hears it is empty. */}
+          {/* An empty table shows only its head and "New page"; a screen reader still hears it is empty. */}
           {groups.every((group) => group.rows.length === 0) && (
             <div className={styles.srOnly} role="row" data-table-empty>
               <div role="gridcell" aria-colspan={properties.length + (readOnly ? 0 : 1)}>{t("emptyTable")}</div>

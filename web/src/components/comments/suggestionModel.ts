@@ -49,7 +49,7 @@ export function suggestionFacts(comment: Pick<NativeComment, "body" | "parentId"
   };
 }
 
-/** A suggestion's summary as Notion writes it: what it does, to which text. */
+/** A suggestion's summary: what it does, to which text. */
 export function suggestionSummary(facts: SuggestionFacts): string {
   return suggestionSummaryParts(facts).map(({ label, quote }) => label + quote).join(" | ");
 }
@@ -70,7 +70,7 @@ const QUOTED = "\u2063";
 const OPENING_QUOTE = /[\p{Pi}\p{Ps}"']$/u;
 
 /**
- * A suggestion's summary in its parts, as Notion's card draws them: what it
+ * A suggestion's summary in its parts: what it
  * does in one color and the quoted text with its quote marks in another
  * (MarginDiscussions, SuggestionSummary).
  */
@@ -86,13 +86,10 @@ export function suggestionSummaryParts(facts: SuggestionFacts): SuggestionSummar
 function summaryEntries(facts: SuggestionFacts): { key: string; text?: string; kind?: SuggestionKind }[] {
   const text = facts.text;
   // A replacement reads its old words as a deletion's, then its new words as
-  // an addition's, as Notion's card does (seen 2026-11-22 in Chrome, twice:
-  // "바꾸기: “echo”" in a deletion's grays over "바꾼 내용:: “omega”" in an
-  // addition's blues — Notion's "바꾼 내용:" label takes its ": " too, as
-  // "검색 범위::" does; English "Replace" and "with").
+  // an addition's.
   // One whose new words are still to come — a character typed over a table
   // cell's words they hold, kept (page_suggestion_cell_kept.go) — reads as a
-  // deletion of its old words, as Notion's card does ("삭제: “ech foxtrot”")
+  // deletion of its old words ("삭제: “ech foxtrot”")
   // until the next characters come.
   if (facts.kind === "replace" && !text) return [{ key: "commentsPanel:suggestion.delete", text: facts.replaced, kind: "delete" }];
   if (facts.kind === "replace") {
@@ -101,13 +98,11 @@ function summaryEntries(facts: SuggestionFacts): { key: string; text?: string; k
       { key: "commentsPanel:suggestion.replaceNew", text, kind: "insert" },
     ];
   }
-  // Blocks suggested away read each one's words, none for an empty line, as
-  // Notion's card does (seen 2026-11-18: "삭제: “four line”", "삭제: “tog line”"
-  // for three chosen blocks with an empty line among them; an empty line alone, no line).
+  // Blocks suggested away read each one's words, none for an empty line.
   if (facts.removes > 0) {
     return (facts.lines ?? [text]).filter(Boolean).map((line) => ({ key: "commentsPanel:suggestion.delete", text: line }));
   }
-  // New blocks read as Notion's (seen 2026-11-15, two ways each): the line
+  // New blocks read: the line
   // break they start with — none when they go on from text suggested at the
   // end of the line before ("추가: “gh”", "추가: “jk”") — each line's
   // words, then a line break for each line without words that another line
@@ -116,8 +111,7 @@ function summaryEntries(facts: SuggestionFacts): { key: string; text?: string; k
   // blocks' text was reads its words as one block's, or its blocks as empty
   // without words.
   // A block "/" picked on a suggested line is a card of its own after the
-  // break's, as Notion's (seen 2026-11-18, a page and a database page's side
-  // peek): "추가: 블록" while it is empty, then its words ("추가: “hd”").
+  // break's: "추가: 블록" while it is empty, then its words ("추가: “hd”").
   if (facts.blocks > 0) {
     const lines = facts.lines ?? (text ? [text] : Array.from({ length: facts.blocks }, () => ""));
     if (facts.picked && !lines.some(Boolean)) return [{ key: "commentsPanel:suggestion.block" }];

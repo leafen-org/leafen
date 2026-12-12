@@ -18,9 +18,10 @@ import { keepRowBodyMadeHere, whenRowMadeThere, type RowMadeFromTemplate } from 
 import { setPageFilling } from "@/lib/pageCopyProgress";
 import type { TextSpan } from "@/lib/types";
 import type { Session } from "@/types";
+export { templateRowTakesTitleFocus } from "@/lib/templateRowFocus";
 
 // A row made from a template shows the template's values, icon and body as
-// its page opens, as Notion's (2026-11-12: the body came some 1.7 seconds
+// its page opens (2026-11-12: the body came some 1.7 seconds
 // later, once the server had the row and had applied the template to it, and
 // never on a stalled network). The templates a database's toolbar offers are
 // read ahead here, their bodies with their words; a row made here from one
@@ -357,8 +358,8 @@ function ownDatabase(block: GraphBlock) {
  * A row made from a template whose body the server copies (none copied here)
  * waits for it till `filled` settles, its page offering no templates
  * meanwhile (noteRowTakingTemplate). One whose body, as read ahead, holds a
- * database of its own shows its body as being filled from the press, as
- * Notion's: the server copies those after the rest (lib/pageDatabaseCopies.ts),
+ * database of its own shows its body as being filled from the press: the
+ * server copies those after the rest (lib/pageDatabaseCopies.ts),
  * which its answer to the template's use then follows.
  */
 export function fillRowFromTemplateAhead(session: Pick<Session, "user">, rowId: string, templateId: string, filled: Promise<boolean | void>) {
@@ -377,8 +378,8 @@ export function heldRowTemplate(session: Pick<Session, "user">, templateId: stri
  * the reader may set (the server leaves the others out too,
  * withoutUneditableValues), template values taking their value for this use.
  * Made with them, the row shows them at once and keeps them through the
- * server's reads, as Notion's (seen 2026-11-14: "TPL" and its status as the
- * page opened, "TPLX" with an X typed). Words whose spans hold mentions are
+ * server's reads ("TPL" and its status as the page opens, "TPLX" with an X
+ * typed). Words whose spans hold mentions are
  * left to the server, which gives those their value.
  */
 export function rowTemplateValues(session: Session, template: DatabaseToolbarTemplateMetadataWire | undefined,

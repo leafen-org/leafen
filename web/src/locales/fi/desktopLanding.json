@@ -1,0 +1,42 @@
+{
+  "pages": "Sivut",
+  "pagesKinds": "Työkalut kuten Notion · Confluence · Coda",
+  "messenger": "Pikaviestin",
+  "messengerKinds": "Työkalut kuten Slack · Microsoft Teams · Discord",
+  "building": "Rakenteilla",
+  "messengerBuilding": "Pikaviestin on rakenteilla. Kun se on valmis, se avautuu tässä.",
+  "opening": "Avataan selaimessa…",
+  "opened": "Avattu selaimessa.",
+  "openFailed": "Ei voitu avata selaimessa. Paina uudelleen.",
+  "serverTitle": "Palvelin",
+  "server": {
+    "updateWaits": "Uudempi versio on valmis"
+  },
+  "status": {
+    "ownHere": "Tämä tietokone on palvelin · vain tämä tietokone voi avata sen",
+    "ownOutside": "Tämä tietokone on palvelin · muut laitteet avaavat sen osoitteessa {{address}}",
+    "ownAway": "Tämän tietokoneen palvelin ei vastaa",
+    "server": "Yhdistetty palvelimeen {{server}}",
+    "serverAway": "{{server}} ei vastaa. Kun se vastaa, voit avata sen.",
+    "thisComputer": "Tämä tietokone",
+    "choose": "Avattava palvelin",
+    "addServer": "Lisää toinen palvelin",
+    "openOwnSpace": "Avaa oma tilani tällä tietokoneella",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} ja 1 muu",
+    "moreWorkspaces_other": "{{names}} ja {{count}} muuta"
+  },
+  "preferences": "Tämä tietokone",
+  "close": "Sulje",
+  "handedOver": {
+    "title": "Sivut avautuvat nyt selaimessa",
+    "opened_one": "Sinulla auki ollut välilehti avattiin selaimessasi sellaisenaan.",
+    "opened_other": "{{count}} sinulla auki ollutta välilehteä avattiin selaimessasi sellaisinaan.",
+    "unopened_one": "Välilehti ei avautunut, koska sen tili ei ole enää kirjautuneena tähän sovellukseen.",
+    "unopened_other": "{{count}} välilehteä ei avautunut, koska niiden tilit eivät ole enää kirjautuneina tähän sovellukseen.",
+    "left_one": "Sivu, jonka tekstiä palvelin ei ottanut vastaan, jää vain tälle laitteelle.",
+    "left_other": "{{count}} sivua, joiden tekstiä palvelin ei ottanut vastaan, jää vain tälle laitteelle.",
+    "noticesMac": "Ilmoitukset tulevat edelleen Leafenilta valikkopalkkiin.",
+    "noticesWindows": "Ilmoitukset tulevat edelleen Leafenilta tehtäväpalkin ilmoitusalueelle."
+  }
+}

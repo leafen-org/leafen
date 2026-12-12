@@ -19,6 +19,9 @@ import (
 var (
 	errMCPConnectionRequestIDReused = errors.New(errorCodeMCPConnectionRequestIDReused)
 	errMCPOAuthInvalidGrant         = errors.New("invalid MCP OAuth authorization grant")
+	// A code exchanged for another resource than it was authorized for, by
+	// its own client with its verifier: the code is good, the resource not.
+	errMCPOAuthResourceNotAuthorized = errors.New("MCP OAuth code authorized for another resource")
 )
 
 type mcpCredentialCompletionRuntime struct {
@@ -266,6 +269,7 @@ func completeMCPOAuthAuthorizationCode(
 ) mcpOAuthTokenResult {
 	connectionID := security.RandomString(15)
 	now := time.Now()
+	authorizedResource := ""
 	for attempt := 0; attempt < 2; attempt++ {
 		response := mcpOAuthTokenResponse{}
 		err := app.RunInTransaction(func(txApp core.App) error {
@@ -283,10 +287,16 @@ func completeMCPOAuthAuthorizationCode(
 			}
 			challenge := sha256.Sum256([]byte(verifier))
 			if authorization.ClientID != client.ID || authorization.RedirectURI != redirectURI ||
-				authorization.Resource != resource || !oauthScopeFitsResource(authorization.Resource, authorization.Scope) ||
+				!oauthScopeFitsResource(authorization.Resource, authorization.Scope) ||
 				authorization.ExpiresAt <= time.Now().UnixMilli() ||
 				base64RawURL(challenge[:]) != authorization.CodeChallenge {
 				return errMCPOAuthInvalidGrant
+			}
+			// Told apart from a bad code only to the one holding its
+			// verifier, and left unused for the exchange that names it.
+			if authorization.Resource != resource {
+				authorizedResource = authorization.Resource
+				return errMCPOAuthResourceNotAuthorized
 			}
 			workspaceIDs, err := loadMCPOAuthAuthorizationWorkspaces(txApp, authorization.ID)
 			if err != nil {
@@ -355,6 +365,10 @@ func completeMCPOAuthAuthorizationCode(
 		if errors.Is(err, errMCPOAuthInvalidGrant) {
 			return mcpOAuthTokenResult{code: "invalid_grant", status: http.StatusBadRequest, err: errors.New("invalid authorization code")}
 		}
+		if errors.Is(err, errMCPOAuthResourceNotAuthorized) {
+			return mcpOAuthTokenResult{code: "invalid_target", status: http.StatusBadRequest,
+				err: errors.New("resource isn't the one this code was authorized for: send " + authorizedResource + ", as the authorization request did")}
+		}
 		if policy := (userKeyPolicyError{}); errors.As(err, &policy) {
 			return mcpOAuthTokenResult{code: errorCodeUserKeyPolicy, status: http.StatusBadRequest,
 				err: errors.New(policy.reason + " " + keyPolicyRefusalNext(policy.reason))}
@@ -416,8 +430,8 @@ func replayMCPOAuthCompletion(
 	if stored.TokenHash != mcpTokenHash(accessToken) || stored.RefreshTokenHash != mcpTokenHash(refreshToken) {
 		return mcpOAuthTokenResponse{}, errMCPOAuthInvalidGrant
 	}
-	remaining := (stored.TokenExpiresAt - now + int64(time.Second) - 1) / int64(time.Second)
-	response := newMCPOAuthTokenResponseWithExpiry(accessToken, refreshToken, remaining)
+	// The first answer again, its token's life told as what is left of it.
+	response := newMCPOAuthTokenResponseWithExpiry(accessToken, refreshToken, oauthExpiresIn(stored.TokenExpiresAt, now))
 	response.Scope = stored.OAuthScope
 	return response, nil
 }

@@ -32,9 +32,7 @@ export function usePhoneVerifyOffer(pageId: string | undefined) {
 type View = "main" | "expiry" | "date" | "owners";
 
 /**
- * A page's verification on a phone, where Notion's Android app has it (seen
- * 2026-12-03 on the Galaxy A90 as the Business workspace's owner, two pages
- * and, by an earlier worker, a full-page database and a database page):
+ * A page's verification on a phone:
  * "인증 추가 ›" among the head's rows of the page's "…" sheet, after "이동
  * 경로 보기", "인증됨" at its end once verified; pressed, the whole "인증
  * 구성" sheet over it, "완료" taking it back — "만료일 ›" ("없음" for none),

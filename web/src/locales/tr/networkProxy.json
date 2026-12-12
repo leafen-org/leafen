@@ -29,6 +29,7 @@
   "saved": "Proxy kaydedildi ve kullanılıyor",
   "loading": "Ağ proxy'si yükleniyor…",
   "managedByApp": "Bu sunucu masaüstü uygulamasının kendisine ait: proxy'si uygulama ayarlarındaki Sunucu hesapları → Ağ proxy'si bölümünde ayarlanır.",
+  "phoneServer": "Bu sunucu telefonun kendi Leafen’i: proxy olmadan doğrudan dışarı bağlanır.",
   "readFailed": "Ağ proxy'si okunamadı",
   "saveFailed": "Ağ proxy'si kaydedilemedi"
 }

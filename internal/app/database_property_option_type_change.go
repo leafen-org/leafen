@@ -10,23 +10,22 @@ import (
 	"github.com/google/uuid"
 )
 
-// recordDatabaseOptionTypeChange keeps a status made a select and back as
-// Notion keeps it (seen 2026-11-07: status to select and back took back its
-// 할 일·진행 중·완료 groups and where its options stood). The two read their
+// recordDatabaseOptionTypeChange keeps a status made a select and back:
+// status to select and back takes back its 할 일·진행 중·완료 groups and
+// where its options stood. The two read their
 // cells alike, so the cells stay as they are; the change is kept as a
 // conversion with no cells to convert, which a change back finds as any
 // type's does. A status taken back keeps the options it has now: those it had
 // go back to their groups, those added since to its first; and it has no
-// default, as Notion's (seen 2026-11-08: default_option null, so its rows
-// that set none, empty as a select, stay empty). A status asked for with the
+// default (default_option null, so its rows that set none, empty as a
+// select, stay empty). A status asked for with the
 // very groups it had is the change undone (⌘Z), which puts it back as it
-// was, its default too, as Notion's undo does (seen 2026-11-12: a row that
-// read its default "시작 전" still does after a reload); a change back from
+// was, its default too (a row that read its default "시작 전" still does
+// after a reload); a change back from
 // the type menu or the API makes new groups. Asked for asAsked (the API's
 // and MCP's writes), a status takes the settings asked for, a new status's,
-// not those it had, as Notion's API and MCP give it (seen 2026-11-14: a
-// status made a select and back has Notion's three options again and its
-// first as default).
+// not those it had (a status made a select and back has the three default
+// options again and its first as default).
 func recordDatabaseOptionTypeChange(
 	app core.App, owner, workspaceID, pageID, actorID string, stored databasePropertyAuthority, property graphProperty, asAsked bool,
 ) (json.RawMessage, error) {
@@ -64,7 +63,7 @@ func recordDatabaseOptionTypeChange(
 			return taken, err
 		}
 	}
-	// A select made a status for the first time takes Notion's groups and
+	// A select made a status for the first time takes a status's groups and
 	// options, its own among them (databaseStatusConfigMadeFrom).
 	return databaseStatusConfigMadeFrom(stored.Type, property.Config, newStatusWords(app, actorID))
 }

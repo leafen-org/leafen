@@ -201,9 +201,26 @@ func finishNotionMigrationRun(app core.App, payload notionImportJobPayload, jobI
 	// The report keeps when the run ended: a plan changed since moves the
 	// migration's updated time, not this (notionMigrationRunEndedAt); and its
 	// estimate's stage is done, which no look at the run sees after the end.
+	// What it moved, as the report counts it (notionMigrationMovedOf); the
+	// plan's counts beside it are those the report found it differs from,
+	// when the report counted the same.
+	counts, err := loadNotionMigrationRunCounts(app, jobID, payload.MigrationID)
+	if err != nil {
+		return false, err
+	}
 	now, behind := time.Now().UTC().UnixMilli(), false
 	if err := updateNotionMigrationRunReport(app, payload.MigrationID, func(report *notionMigrationRunReport) {
 		behind = report.Failure != nil || report.ChangedMeanwhile > 0
+		moved := notionMigrationMovedOf(counts, nil)
+		if said := report.Moved; said != nil {
+			if counted := *said; counted.Planned != nil {
+				counted.Planned = nil
+				if counted == moved {
+					moved.Planned = said.Planned
+				}
+			}
+		}
+		report.Moved = &moved
 		report.FilesSkipped, report.EndedAt, report.Failure = skipped, now, nil
 		if report.Estimate != nil {
 			notionMigrationStageTook(report.Estimate, report.Estimate.Stage, now-report.Estimate.StageAt)
@@ -220,7 +237,7 @@ func finishNotionMigrationRun(app core.App, payload notionImportJobPayload, jobI
 			return false, err
 		}
 	}
-	_, err := app.DB().NewQuery(`
+	_, err = app.DB().NewQuery(`
 		UPDATE {{leafen_notion_migrations}} SET [[run_state]]={:done},[[last_done_run_started_at]]=[[run_started_at]],[[updated_at]]={:now}
 		WHERE [[id]]={:id} AND [[import_job_id]]={:jobId} AND [[run_state]]={:running}
 	`).Bind(dbx.Params{

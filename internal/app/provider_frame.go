@@ -11,7 +11,7 @@ import (
 
 // The Mac and iPhone apps' own page has a wails:// address, from which
 // a frame sends no Referer, and YouTube answers one without it with "error
-// 153" (seen 2026-11-05). This page of the server frames a known provider's
+// 153". This page of the server frames a known provider's
 // player for those apps: the player sees the server's address, as it sees the
 // address of a page in a browser.
 const providerFramePath = "/provider-frame"

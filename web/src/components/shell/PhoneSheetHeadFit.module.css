@@ -1,10 +1,9 @@
 /* A sheet head whose title does not keep to its third (PhoneSheet's
    `titleFit`). */
 
-/* "spills": the title runs on past its third, uncut — where Leafen's letters
-   run wider than Notion's in a title Notion's third holds whole (the account
-   sheet's "계정과 워크스페이스" at 390px; "적용할 페이지 위치", 121.9px of
-   a 137px third on a Galaxy A90 at 411, seen 2026-11-17) — but only into the
+/* "spills": the title runs on past its third, uncut — where its letters
+   run wider than its third holds (the account
+   sheet's "계정과 워크스페이스" at 390px; "적용할 페이지 위치" at 411) — but only into the
    room its sides leave: the sides share what the title does not take and
    never get less than what they hold, so a title that fits stays in the
    middle as in thirds, a longer one moves off the "완료" it would run into,
@@ -17,10 +16,8 @@
 /* "shares": "‹", the title and "완료" each as wide as what they hold, spread
    to the head's edges, giving way together where they do not fit — "‹"
    keeps its width, "완료" narrows to its widest letter and breaks in two, and
-   the title takes the rest, cutting what it lets be cut. Notion's automation
-   condition (seen 2026-11-17 on a Galaxy A90 at 411): a short title in the
-   middle (154px from 128.5), a long one from 60 to 363 by a 48.8px "완료" in
-   two lines. */
+   the title takes the rest, cutting what it lets be cut: a short title in the
+   middle, a long one by a "완료" in two lines (an automation condition). */
 .shares[data-title-fit] {
   display: flex;
   justify-content: space-between;

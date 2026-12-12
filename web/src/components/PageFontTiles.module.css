@@ -1,0 +1,10 @@
+/* "테마와 레이아웃 ›"'s font tiles (PageFontTiles): the light is the pointer's or the keys' — the first tile's as the
+   list opens — not the chosen font's, which is its blue "Ag" alone; a tile the pointer leaves keeps none, one pressed
+   too. Over the tiles' own rules (RowMenu.module.css). */
+.lit [data-page-font][data-focused="true"] {
+  background: var(--bg-hover);
+}
+.lit [data-page-font][data-active="true"]:not(:hover, [data-focused="true"]),
+.lit [data-page-font][data-pointer-left="true"]:not(:hover, [data-focus-visible="true"]) {
+  background: transparent;
+}

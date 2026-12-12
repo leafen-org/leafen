@@ -20,9 +20,8 @@ const SAME_PRESS_MS = 50;
 
 /**
  * Whether a click on a link opens it: its first click alone. The second
- * click of a double-click chooses the word and opens nothing more, as in
- * Notion's text (seen 2026-11-18 in Chrome at 1440: a linked word
- * double-clicked in a page's text opened one tab and stood chosen). Its
+ * click of a double-click chooses the word and opens nothing more (a linked
+ * word double-clicked in a page's text opens one tab and stands chosen). Its
  * editing text cell took the same two clicks as two tabs, played by the
  * browser extension — a hand's second click lands on the tab the first
  * opened; here one gesture opens a link once in every field.
@@ -32,8 +31,8 @@ export function opensLink(event: { button: number; detail: number }) {
 }
 
 /**
- * Opens a pressed link as Notion's text and picture links open (seen
- * 2026-11-11 and 2026-11-12): an anchor (#block) stays on the page and goes
+ * Opens a pressed link, a text's or a picture's: an anchor (#block) stays
+ * on the page and goes
  * to its block; a page here, by its path or this server's address of it,
  * opens in its place; any other address, or any link pressed with ⌘ or Ctrl,
  * in a new tab. A page's leafen: address opens as its path (leafenPagePath),

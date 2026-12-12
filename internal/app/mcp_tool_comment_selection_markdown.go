@@ -178,7 +178,7 @@ func (block *mcpSelectionWrittenBlock) addSpan(span graphTextSpan, runes []int, 
 		block.first = append(block.first[:at], -1, block.first[at])
 		block.last = append(block.last[:at], -1, block.last[at])
 	}
-	body, words := notionMarkdownVersion2EscapedText(span.Text), span.Text
+	body, words := notionMarkdownSpanWords(span, notionMarkdownVersion2EscapedText, !mentions.BareWords), span.Text
 	if span.Code {
 		body = "<code>" + span.Text + "</code>"
 	}

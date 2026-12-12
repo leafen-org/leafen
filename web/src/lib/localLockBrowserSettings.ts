@@ -12,6 +12,7 @@ import { createLocalLockSettings } from "./localLockSettings";
 import type { LocalSecretBox } from "./localSecretBox";
 import { localFirstProductCache } from "./localFirstProductCache";
 import { logProductError } from "./safeErrorLog";
+import { carryYgoRecoveryUnderCustody } from "./ygoRecoveryCarry";
 
 const MAX_FLUSH_TURNS = 32;
 
@@ -36,7 +37,7 @@ export function createBrowserLocalLockSettings(options: {
       causeStage: stage,
     });
   };
-  return createLocalLockSettings<LocalSecretBox>({
+  const settings = createLocalLockSettings<LocalSecretBox>({
     changeBox: (currentPassphrase, nextPassphrase) => (
       changeLocalDataPassphrase(
         options.userId,
@@ -47,6 +48,8 @@ export function createBrowserLocalLockSettings(options: {
     ),
     clearCaches: async (userId, change) => {
       await localFirstProductCache.carryUnderCustody(userId, change);
+      // The page copies' text goes under the next key too; what can't be is kept as it is.
+      await carryYgoRecoveryUnderCustody(userId, change).catch((error: unknown) => observePassphraseFailure("carry-page-copies", error));
       await options.mutationOutbox.clearEmptyUnderCustody();
     },
     createBox: (passphrase) => createLocalDataPassphraseBox(
@@ -73,12 +76,15 @@ export function createBrowserLocalLockSettings(options: {
     },
     resetToDevice: resetGateToDevice,
     runCustodyExclusive: (work) => options.mutationOutbox.runCustodyExclusive(work),
-    setMode: setLocalEncryptionMode,
+    // The account's own lock: another account's on this device is not changed by it.
+    setMode: (mode) => setLocalEncryptionMode(options.userId, mode),
     async unlockFirst(passphrase) {
       const settled = localBoxIfSettled(options.userId);
       // Opened here already, or no lock to open.
       if (settled !== "pending" && settled !== null) return "ok";
-      const opened = await unlockLocalData(options.userId, passphrase);
+      const unlocked = await unlockLocalData(options.userId, passphrase);
+      // Its box gone meanwhile, there is no lock left to turn off or change.
+      const opened = unlocked === "no-lock" ? "unavailable" : unlocked;
       // Online only had opened the stores without their box: they open again with it.
       if (opened === "ok" && settled === null) {
         await Promise.all([options.mutationOutbox.resetCustody(), localFirstProductCache.resetRuntime()]);
@@ -87,6 +93,7 @@ export function createBrowserLocalLockSettings(options: {
     },
     userId: () => options.userId,
   });
+  return { ...settings, userId: options.userId };
 }
 
 export type BrowserLocalLockSettings = ReturnType<

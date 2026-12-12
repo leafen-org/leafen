@@ -29,26 +29,27 @@ func registerMCPPageCreateTool(server *mcp.Server, app core.App, surface mcpTool
 		Description: notionPageMarkdownSpecRule + " Create one to 100 pages with title and optional Markdown under one authorized parent: a page, or a database or data source to add them as its rows (entries), their values in properties. " +
 			"Under a page they're made together or not at all; a database's are made one by one, in order, and a call stopped part way — the server stopping — answers which were made and which weren't. " +
 			"A page's title goes in properties, not in content: content whose first line is a first-level heading (# …) — its only one, with more after it — " +
-			"has that line taken as the title line, as Notion's: it isn't kept in the body, and it titles a page under a page given no title. " +
-			"A body too long to write in the call comes from an uploaded .md file: content_file_upload_id.",
+			"has that line taken as the title line, as Notion's: it isn't kept in the body, and it titles a page under a page given no title.",
 	}
 	if surface == mcpToolSurfaceNative {
-		tool.Description += " A line <unknown url=\"…\"/> naming a page here moves that page into the new page; a database's item moves so " +
-			"only with leave_database true: it leaves its database as a page of its own, its values kept should it go back."
+		tool.InputSchema = mcpNativeCreatePagesSchema()
+		tool.Description += " A line <unknown url=\"…\"/> naming a page here moves that page into the new page, a database's item only " +
+			"with leave_database, its values kept should it go back."
 		mcp.AddTool(server, tool, func(ctx context.Context, request *mcp.CallToolRequest, input leafenMCPCreatePagesInput) (*mcp.CallToolResult, notionMCPCreatePagesOutput, error) {
 			pages := slices.Clone(input.Pages)
 			for index := range pages {
 				pages[index].rowsStay = !input.LeaveDatabase
 			}
-			result, output, err := createMCPPagesPlaced(ctx, request, app, notionMCPCreatePagesInput{
+			result, output, err := createMCPPagesLooked(ctx, request, app, notionMCPCreatePagesInput{
 				Parent: input.Parent, Pages: pages, AllowAsync: input.AllowAsync, CreationMode: input.CreationMode, Position: input.Position,
 			})
 			return result, output, mcpNamedRefusal(ctx, app, err, mcpPage(input.Parent.PageID), mcpDatabase(input.Parent.DatabaseID))
 		})
 		return
 	}
+	tool.InputSchema = mcpNotionCreatePagesSchema()
 	mcp.AddTool(server, tool, func(ctx context.Context, request *mcp.CallToolRequest, input notionMCPCreatePagesInput) (*mcp.CallToolResult, notionMCPCreatePagesOutput, error) {
-		result, output, err := createMCPPagesPlaced(ctx, request, app, input)
+		result, output, err := createMCPPagesLooked(ctx, request, app, input)
 		return result, output, mcpNamedRefusal(ctx, app, err, mcpPage(input.Parent.PageID), mcpDatabase(input.Parent.DatabaseID))
 	})
 }

@@ -16,7 +16,7 @@ import {
 
 /**
  * What the "게시" tab publishes: the page, or its database opened on its own,
- * which is published alone as Notion's is (database_share_publish.go) —
+ * which is published alone (database_share_publish.go) —
  * named by its own name, its site first addressed by its own ID, with no
  * pages under it to list as shortcuts.
  */
@@ -36,14 +36,14 @@ const EMPTY_SITE_PREVIEW: SitePreviewSettings = { previewImageFileId: "", favico
 export function useShareSiteDraft(sharePage: SharePage, untitled: string, onStatus: ProductStatusSink, t: ReturnType<typeof useTranslation>["t"]) {
   const page = publishedSharePage(sharePage);
   const [slug, setSlug] = useState(() => defaultSiteSlug(page, untitled));
-  // An empty title follows the page's name as it changes (2026-10-16).
+  // An empty title follows the page's name as it changes.
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [theme, setTheme] = useState<"system" | "light" | "dark">("system");
   const [breadcrumbs, setBreadcrumbs] = useState(true);
   const [search, setSearch] = useState(true);
   const [branding, setBranding] = useState(true);
-  // A new site has no page shortcuts, as Notion's (seen 2026-11-05).
+  // A new site has no page shortcuts.
   const [navigationPageIds, setNavigationPageIds] = useState<string[]>([]);
   const [preview, setPreview] = useState<SitePreviewSettings>(EMPTY_SITE_PREVIEW);
   // The site editor, open over everything from "사이트 스타일 사용자 지정".
@@ -67,7 +67,7 @@ export function useShareSiteDraft(sharePage: SharePage, untitled: string, onStat
       setPreview(EMPTY_SITE_PREVIEW);
       return;
     }
-    setSlug(next.site.published ? next.site.slug : defaultSiteSlug(page, untitled)); // Taken down, it is published anew at its first path, as Notion's (2026-11-13).
+    setSlug(next.site.published ? next.site.slug : defaultSiteSlug(page, untitled)); // Taken down, it is published anew at its first path.
     setTitle(next.site.title);
     setDescription(next.site.description);
     setTheme(next.site.theme);
@@ -112,10 +112,9 @@ function publishedSiteHref(state: PublicMutationState | null) {
 /**
  * The share window's "게시" tab: the page in the trash, a reader's note, or
  * the site's panel and its style editor. A page in the trash that was never
- * published says it can't be, with "복원" (Notion's, seen 2026-11-13); one
+ * published says it can't be, with "복원"; one
  * whose site is published keeps the published tab as it is, with no
- * restore there — Notion restores it only from the page's trash band (seen
- * 2026-11-24).
+ * restore there — only the page's trash band restores it.
  */
 export function TopBarSharePublishTab({ site, state, session, page: sharePage, pages, untitled, busy, controlsDisabled, copied, errorCode, setErrorCode,
   onCopy, runMutation, onRestore, inTrash, hydrate, close, closeNow, t }: {
@@ -169,7 +168,7 @@ export function TopBarSharePublishTab({ site, state, session, page: sharePage, p
       errorCode={errorCode}
       navigationCandidates={navigationCandidates}
       onCopy={() => onCopy(siteLink)}
-      // The page's path edited in the address row, as Notion's toast says (seen 2026-11-07).
+      // The page's path edited in the address row.
       onAddressChange={async (slug) => {
         fieldChanged("slug");
         return shareChangeTook(await publishSite(site.preview, t("siteBuilder:addressUpdated"), slug, undefined, true));
@@ -180,7 +179,7 @@ export function TopBarSharePublishTab({ site, state, session, page: sharePage, p
       searchErrors={site.styling ? {} : { title: site.fieldErrors.title, description: site.fieldErrors.description }}
       failure={changedAddress || site.styling || site.fieldErrors.title || site.fieldErrors.description ? "" : errorCode}
       onScreenChange={() => { setErrorCode(""); site.setFieldErrors({}); }}
-      // The tab turning to the published site's rows says it; Notion shows no toast (seen 2026-11-06).
+      // The tab turning to the published site's rows says it, with no toast.
       onPublish={() => void publishSite(site.preview, "")}
       onIndexingChange={(allowIndexing) => {
         const next = { ...site.preview, allowIndexing };
@@ -200,7 +199,7 @@ export function TopBarSharePublishTab({ site, state, session, page: sharePage, p
         pushRoute(`/settings?section=public-pages&from=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`);
       }}
       onStyle={() => { setErrorCode(""); site.setStyling(true); }}
-      // The tab turning back to "웹에 게시" says it; Notion shows no toast (seen 2026-11-06).
+      // The tab turning back to "웹에 게시" says it, with no toast.
       onUnpublish={() => { setChangedAddress(false); void runMutation({ action: "unpublish_site" }); }}
       page={page}
       publishingAllowed={state?.publishingAllowed ?? true}
@@ -212,7 +211,7 @@ export function TopBarSharePublishTab({ site, state, session, page: sharePage, p
       untitled={untitled}
     />}
     {/* "취소" leaves what was published and "변경 사항 게시" publishes;
-        either closes the editor and the share menu with it, as Notion's. */}
+        either closes the editor and the share menu with it. */}
     {site.styling && state?.site?.published ? <SiteStyleEditor
       session={session} page={page} untitled={untitled} siteLink={siteLink} busy={busy} disabled={controlsDisabled}
       publishingAllowed={state.publishingAllowed ?? true} errorCode={errorCode} navigationCandidates={navigationCandidates}

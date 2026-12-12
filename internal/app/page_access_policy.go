@@ -80,12 +80,12 @@ func effectiveTeamspacePageAccessRole(
 // archived teamspace gives no one.
 //
 // The workspace's owner has full access where they are in it, else what
-// anyone outside has (none in a private one: Notion's "won't be visible to
-// people who are not added"; its Enterprise owner joins first, Manage
+// anyone outside has (none in a private one, which people not added don't
+// see; an Enterprise owner joins first, Manage
 // teamspaces — privilegedTeamspaceSelfMembership). An archived one's pages
-// stay open to those in it by themselves or a group, as before, as Notion's
-// (measured 2026-11-13: its owner and a restricted member in it opened and
-// edited them; a restricted member outside it was refused).
+// stay open to those in it by themselves or a group, as before: its owner
+// and a restricted member in it open and edit them; a restricted member
+// outside it is refused.
 func effectiveTeamspaceRoleOnPage(
 	app core.App,
 	principalID, workspaceID, teamspaceID, pageID string,
@@ -215,7 +215,7 @@ func decidePageAccessRole(app core.App, principalID, pageID string, minimum page
 
 // decidePersonPageRole is a person's role on a page other than a row's or
 // People's, once its state lets anyone have one (pageStateAdmits): the
-// widest its teamspace or its owner and its shares give, as Notion's — a
+// widest its teamspace or its owner and its shares give — a
 // teamspace member who views the page and is shared it with full access
 // has full access (2026-11-21: they could not make it a wiki, and its share
 // window offered them no change). The minimum asked only refuses: the role

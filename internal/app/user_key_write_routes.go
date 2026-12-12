@@ -38,6 +38,7 @@ var userKeyWriteRules = []userKeyRule{
 	// Server administration.
 	userKeyRoute("POST", "/admin/accounts", userKeyScopeAdmin, userKeyPlacePerson, ""),
 	userKeyRoute("PUT", "/admin/accounts/{accountId}/administrator", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
+	userKeyRoute("PUT", "/admin/accounts/{accountId}/owner", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/accounts/{accountId}/cleanup", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("PATCH", "/admin/accounts/{accountId}/cleanup/{jobId}/assignments", userKeyScopeAdmin, userKeyPlacePerson, ""),
 	userKeyRoute("POST", "/admin/accounts/{accountId}/cleanup/{jobId}/commit", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
@@ -56,6 +57,9 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/admin/product-exports", userKeyScopeAdmin, userKeyPlacePerson, "").askedWhereItActs(),
 	userKeyRoute("POST", "/admin/reports", userKeyScopeAdmin, userKeyPlacePerson, ""),
 	userKeyRoute("POST", "/admin/settings/smtp-test", userKeyScopeAdmin, userKeyPlacePerson, ""),
+	// A newer Leafen taken, as the app's band's Restart now: not asked, as the
+	// server's updates are the token's switch's (user_key_admin_routes.go).
+	userKeyRoute("POST", "/admin/server-version/update", userKeyScopeAdmin, userKeyPlacePerson, ""),
 	// Database rows' own pages.
 	userKeyRoute("PUT", "/data-sources/{dataSourceId}/properties/{propertyId}/access", userKeyScopeAdmin, userKeyPlaceDataSourceParam, "dataSourceId").askedWhereItActs(),
 	userKeyRoute("POST", "/data-sources/{dataSourceId}/properties/{propertyId}/access/preview", userKeyScopeRead, userKeyPlaceDataSourceParam, "dataSourceId"),
@@ -113,23 +117,8 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("POST", "/organizations/{organizationId}/discovery-exports", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs().reaching("workspaceIds"),
 	userKeyRoute("POST", "/organizations/{organizationId}/file-usage-report", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId"),
 	userKeyRoute("POST", "/organizations/{organizationId}/legal-holds", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").reaching("workspaceIds", "pageIds"),
-	userKeyRoute("POST", "/organizations/{organizationId}/managed-users/logout", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("POST", "/organizations/{organizationId}/managed-users/password-reset", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("PATCH", "/organizations/{organizationId}/managed-users/{userId}", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("DELETE", "/organizations/{organizationId}/managed-users/{userId}/deletion", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("POST", "/organizations/{organizationId}/managed-users/{userId}/deletion", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("DELETE", "/organizations/{organizationId}/managed-users/{userId}/emails", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("POST", "/organizations/{organizationId}/managed-users/{userId}/emails", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("PUT", "/organizations/{organizationId}/managed-users/{userId}/emails", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("DELETE", "/organizations/{organizationId}/managed-users/{userId}/external-workspaces", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("POST", "/organizations/{organizationId}/managed-users/{userId}/logout", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("POST", "/organizations/{organizationId}/managed-users/{userId}/password-reset", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("DELETE", "/organizations/{organizationId}/managed-users/{userId}/suspension", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("PUT", "/organizations/{organizationId}/managed-users/{userId}/suspension", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
-	userKeyRoute("POST", "/organizations/{organizationId}/saml/domains", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId"),
-	userKeyRoute("POST", "/organizations/{organizationId}/saml/domains/{domain}/verify", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId"),
 	userKeyRoute("POST", "/organizations/{organizationId}/settings-mutations", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").
-		confirmedFor("group_delete", "domain_remove", "member_remove", "owner_transfer", "feed_retention", "analytics_retention").askedWhereItActs(),
+		confirmedFor("group_delete", "member_remove", "owner_transfer", "feed_retention", "analytics_retention").askedWhereItActs(),
 	userKeyRoute("PUT", "/organizations/{organizationId}/storage-policy", userKeyScopeAdmin, userKeyPlaceOrganizationParam, "organizationId").askedWhereItActs(),
 	// Page analytics name their workspace or page in the body.
 	userKeyRoute("POST", "/page-analytics", userKeyScopeRead, userKeyPlacePerson, "").reaching("workspaceId", "pageId", "rowId"),
@@ -238,6 +227,7 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("PATCH", "/workspaces/{workspaceId}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("DELETE", "/workspaces/{workspaceId}/allowed-email-domains/{domain}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("PUT", "/workspaces/{workspaceId}/allowed-email-domains/{domain}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
+	userKeyRoute("PUT", "/workspaces/{workspaceId}/server-sign-in/arrivals/{domain}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/change-probe", userKeyScopeRead, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("PATCH", "/workspaces/{workspaceId}/connection-policies", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/custom-emojis", userKeyScopeStructure, userKeyPlaceWorkspaceParam, "workspaceId"),
@@ -300,6 +290,7 @@ var userKeyWriteRules = []userKeyRule{
 	// An address the workspace already invited, as a person value names it.
 	userKeyRoute("POST", "/workspaces/{workspaceId}/people/invitees", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("PATCH", "/workspaces/{workspaceId}/people/settings", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
+	userKeyRoute("PATCH", "/workspaces/{workspaceId}/email-digests", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("PATCH", "/workspaces/{workspaceId}/people/{userId}/profile", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId"),
 	// People's views, its owner's own properties, and a person's values of them.
 	userKeyRoute("PUT", "/workspaces/{workspaceId}/people/views", userKeyScopeStructure, userKeyPlaceWorkspaceParam, "workspaceId"),
@@ -340,6 +331,12 @@ var userKeyWriteRules = []userKeyRule{
 	userKeyRoute("PUT", "/database-containers/{containerId}/favorite", userKeyScopeContent, userKeyPlaceContainerParam, "containerId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/deleted-pages/{pageId}/recover", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/deleted-pages/{pageId}/purge", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId").askedWhereItActs(),
+	// A workspace's content as its owner manages it in its usage: a page to the trash; one gone for good, a file
+	// deleted, a private page whose person left taken over, asked once its handler found it (user_key_acting_ask.go).
+	userKeyRoute("POST", "/workspaces/{workspaceId}/content/pages/{pageId}/trash", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
+	userKeyRoute("POST", "/workspaces/{workspaceId}/content/pages/{pageId}/delete-permanently", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
+	userKeyRoute("POST", "/workspaces/{workspaceId}/content/pages/{pageId}/take-over", userKeyScopeStructure, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
+	userKeyRoute("POST", "/workspaces/{workspaceId}/content/files/{fileId}/delete", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/documents", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId"),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/my-tasks", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId").reaching("dataSourceId"),
 	userKeyRoute("PUT", "/workspaces/{workspaceId}/my-tasks/sources", userKeyScopeContent, userKeyPlaceWorkspaceParam, "workspaceId").reaching("dataSourceIds"),
@@ -374,6 +371,8 @@ var userKeyWriteRules = []userKeyRule{
 	// A token made again stops the one before, as the screen confirms it.
 	userKeyRoute("POST", "/workspaces/{workspaceId}/internal-connections/{connectionId}/token", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/internal-connections/{connectionId}/token/reveal", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
+	userKeyRoute("POST", "/workspaces/{workspaceId}/internal-connections/{connectionId}/signing-keys", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
+	userKeyRoute("DELETE", "/workspaces/{workspaceId}/internal-connections/{connectionId}/signing-keys/{keyId}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),
 	userKeyRoute("POST", "/workspaces/{workspaceId}/internal-connections/{connectionId}/webhooks", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("PATCH", "/workspaces/{workspaceId}/internal-connections/{connectionId}/webhooks/{webhookId}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons(),
 	userKeyRoute("DELETE", "/workspaces/{workspaceId}/internal-connections/{connectionId}/webhooks/{webhookId}", userKeyScopeAdmin, userKeyPlaceWorkspaceParam, "workspaceId").persons().askedWhereItActs(),

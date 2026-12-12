@@ -166,9 +166,10 @@ func respondAppPackageReview(event *core.RequestEvent, hash string) error {
 	}
 	review := appPackageReviewWire{
 		PackageHash: stored.Hash, AppID: manifest.ID, Slug: manifest.Slug, Version: manifest.Version, IconURL: appPackageIcon(event.App, stored.Hash, manifest),
-		Name: manifest.Name, Description: appTextOrEmpty(manifest.Description), Developer: appDeveloper(manifest),
+		Name: manifest.Name, Description: appTextOrEmpty(manifest.Description), Developer: appDeveloper(manifest, stored.KeyFingerprint),
 		Trust: stored.Trust, Size: stored.Size, FileCount: stored.FileCount, Permissions: appPackagePermissions(event.App, stored.Hash, manifest),
 		PermissionsHash: appPermissionsHash(manifest), NeedsLeafen: appNeedsLeafen(manifest), NameLooksLike: appNameLooksLike(event.App, manifest, stored.Trust),
+		DeveloperLooksLike: appDeveloperLooksLike(event.App, manifest, stored),
 	}
 	// A version a trusted catalog revoked says so as soon as it is uploaded.
 	revocations, err := appCatalogRevocations(event.App)
@@ -178,33 +179,8 @@ func respondAppPackageReview(event *core.RequestEvent, hash string) error {
 	if revoked, found := revocations[stored.Hash]; found {
 		review.Revoked, review.RevokedReason = true, revoked.Reason
 	}
-	installed, err := loadAppInstalls(event.App, "[[app_id]] = {:appId}", dbx.Params{"appId": manifest.ID})
-	if err != nil {
+	if err := appReviewAgainstInstalled(event, &review, stored.Hash, manifest); err != nil {
 		return appPlatformFailure(event, err)
-	}
-	if len(installed) > 0 {
-		_, current, err := loadAppPackage(event.App, installed[0].PackageHash)
-		if err != nil {
-			return appPlatformFailure(event, err)
-		}
-		// The installed version's lines, so the review marks what an update adds
-		// and drops, and its fingerprint as this Leafen reckons it: one stored by
-		// an older Leafen differed for the very same manifest (2026-10-16).
-		// What installing it does says so: the very package installed changes
-		// nothing, and the same version or an earlier one is no update.
-		change := appVersionChange(current.Version, manifest.Version)
-		if installed[0].PackageHash == stored.Hash {
-			change = "unchanged"
-		}
-		review.Installed = &appInstalledRefWire{
-			InstallID: installed[0].ID, Version: current.Version, PermissionsHash: appPermissionsHash(current),
-			Permissions: appPackagePermissions(event.App, installed[0].PackageHash, current), Change: change,
-		}
-		if installed[0].PackageHash != stored.Hash {
-			if review.DataChanges, err = appDataUpdateChanges(event.App, installed[0], stored.Hash, manifest, appReviewerLanguage(event)); err != nil {
-				return appPlatformFailure(event, err)
-			}
-		}
 	}
 	return event.JSON(http.StatusOK, review)
 }
@@ -335,23 +311,9 @@ func readAppTenancyPeopleRoute(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeAppPlatformInputInvalid,
 			refusalMessage("Choose an organization.", fmt.Sprintf("tenancy is %q or org: and an organization's ID, not %q", appTenancyServer, tenancy)))
 	}
-	search := "%" + strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(strings.ToLower(strings.TrimSpace(event.Request.URL.Query().Get("q")))) + "%"
-	rows := []appTenancyPersonWire{}
-	// Members and owners of the organization's ordinary workspaces.
-	query := strings.ReplaceAll(`SELECT u.[[id]] AS [[user_id]], u.[[name]] AS [[name]], u.[[email]] AS [[email]] FROM {{users}} u
-		WHERE EXISTS (SELECT 1 FROM {{leafen_workspaces}} w
-			LEFT JOIN {{leafen_workspace_memberships}} m ON m.[[workspace_id]] = w.[[id]] AND m.[[user_id]] = u.[[id]] AND m.[[role]] = 'member'
-			WHERE w.[[organization]] = {:organization} AND w.[[deletion_job_id]] = ''
-				AND w.[[id]] NOT IN (SELECT [[workspace_id]] FROM {{leafen_app_workspaces}})
-				AND (__OWNER__ = u.[[id]] OR m.[[user_id]] IS NOT NULL))
-			AND (LOWER(u.[[name]]) LIKE {:search} ESCAPE '\' OR LOWER(u.[[email]]) LIKE {:search} ESCAPE '\')
-		ORDER BY u.[[name]], u.[[email]] LIMIT 101`, "__OWNER__", workspacePermissionOwnerSQL(event.App, "w"))
-	if err := event.App.DB().NewQuery(query).Bind(dbx.Params{"organization": organization, "search": search}).All(&rows); err != nil {
+	answer, err := appTenancyPeople(event.App, organization, event.Request.URL.Query().Get("q"))
+	if err != nil {
 		return appPlatformFailure(event, err)
-	}
-	answer := appTenancyPeopleWire{People: rows, More: len(rows) > 100}
-	if answer.More {
-		answer.People = rows[:100]
 	}
 	return event.JSON(http.StatusOK, answer)
 }
@@ -464,11 +426,11 @@ func projectAppInstall(app core.App, install storedAppInstall) (appInstallWire, 
 	}
 	wire := appInstallWire{
 		InstallID: install.ID, AppID: install.AppID, Slug: install.Slug, Version: manifest.Version, Name: manifest.Name,
-		Description: appTextOrEmpty(manifest.Description), Developer: appDeveloper(manifest), Trust: stored.Trust,
+		Description: appTextOrEmpty(manifest.Description), Developer: appDeveloper(manifest, stored.KeyFingerprint), Trust: stored.Trust,
 		Status: install.Status, Permissions: appPackagePermissions(app, install.PackageHash, manifest), PermissionsHash: install.PermissionsHash,
 		PackageHash: install.PackageHash, Grants: grants, InstalledAt: install.InstalledAt, InstalledBy: install.InstalledBy,
 		UpdatedAt: install.UpdatedAt, RemovedAt: install.RemovedAt, PurgeAt: appPurgeAt(install.RemovedAt),
-		IconURL: appIconURL(app, install, manifest),
+		IconURL: appIconURL(app, install, manifest), OpenByDefault: install.OpenByDefault,
 	}
 	if err := showAppInstallStopReason(app, install, &wire); err != nil {
 		return appInstallWire{}, err
@@ -482,10 +444,6 @@ func appPurgeAt(removedAt int64) int64 {
 		return 0
 	}
 	return time.UnixMilli(removedAt).Add(appTrashKeepDays * 24 * time.Hour).UnixMilli()
-}
-
-func appDeveloper(manifest appManifest) appDeveloperWire {
-	return appDeveloperWire{Name: manifest.Developer.Name, URL: manifest.Developer.URL, KeyFingerprint: manifest.Developer.KeyFingerprint}
 }
 
 func appTextOrEmpty(text map[string]string) map[string]string {

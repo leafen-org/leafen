@@ -14,7 +14,7 @@ import { afterTrashMoves, trashMoveOnItsWay } from "@/lib/pageTrashMoves";
  * and for a second at least, an answer to a read made while it was in the
  * trash isn't its own: one came back read-only after the restore and showed
  * its owner "편집 권한 요청" for 300 ms, another, after the read again, for a
- * frame (2026-11-12).
+ * frame.
  *
  * A page opened with its move on its way — the trash window's restore opens
  * it as the window closes — is read once the move has landed (`readSettled`

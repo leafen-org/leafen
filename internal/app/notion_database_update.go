@@ -354,7 +354,7 @@ func updateNotionDatabaseSource(
 			}
 			return planNotionDataSourceUpdate(txApp, current, request, title)
 		},
-		kept.restore, inPlace,
+		kept.restore, inPlace, "",
 	)
 }
 

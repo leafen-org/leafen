@@ -4,10 +4,8 @@ package main
 
 import (
 	"encoding/json"
-	"net/url"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync/atomic"
 	"time"
 
@@ -15,24 +13,21 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/events"
 )
 
-// The command search's own window, as Notion's app's (QuickSearchController,
-// 7.43.0): 755 wide and 700 high, frameless, over every app and every space,
+// The command search's own window: 755 wide and 700 high, frameless, over every app and every space,
 // left out of Mission Control and the window cycle — on a Mac a panel that
 // takes the keys without bringing the app forward. It holds the app's page
 // at its search alone (web/src/lib/quickSearchWindow.ts), comes up in the
 // middle of the screen under the pointer, within the room the screen leaves
 // it (quick_search_place.go), and goes away when it loses the keys, when
-// Esc closes its search or when a result opens — in a tab of the app's
-// window in front, the one already showing that page if there is one, the
-// app brought forward. As Notion's (shouldDeferInitialization, 7.44.1)
-// it is made ahead, hidden, when it came up in the last ten days — once the
-// app's first screen is drawn (quick_search_ahead_desktop.go) — so the first
+// Esc closes its search or when a result opens — in the browser, signed in,
+// as a notice pressed opens its page (browser_open_desktop.go). It is made
+// ahead, hidden, when it came up in the last ten days — a moment after the
+// app starts (quick_search_ahead_desktop.go) — so the first
 // press after a start shows it at once as every later one does
-// (Notion's app: about 0.13 s, against 1.1 s for a window made at the press,
-// measured 2026-12-07); never used, or not for ten days, it is made the
+// (a window made at the press takes about a second); never used, or not for ten days, it is made the
 // first time it is asked for. It is kept while command search is on and ends
 // when it is turned off. Until its page has opened its search and drawn it
-// it waits, at most 1.5 seconds, as Notion's.
+// it waits, at most 1.5 seconds.
 
 const (
 	quickSearchName           = "quick-search"
@@ -90,7 +85,7 @@ func (q *quickSearchWindow) make() {
 		onMain(func() { q.lostKeys(window) })
 	})
 	window.RegisterHook(events.Common.WindowClosing, func(event *application.WindowEvent) {
-		if !tabsQuitting.Load() && !closing.Load() {
+		if !appEnding() && !closing.Load() {
 			event.Cancel()
 			onMain(q.hide)
 		}
@@ -99,7 +94,7 @@ func (q *quickSearchWindow) make() {
 
 // follow makes the window ahead, hidden, when command search is on and the
 // window came up in the last ten days, and ends it when command search is
-// turned off (Notion's updateAppState); shownAt is when it last came up.
+// turned off; shownAt is when it last came up.
 func (q *quickSearchWindow) follow(on bool, shownAt time.Time) {
 	switch {
 	case on && q.window == nil && !shownAt.IsZero() && time.Since(shownAt) <= quickSearchMadeAheadFor:
@@ -122,7 +117,7 @@ func followCommandSearch(on bool) {
 }
 
 // quickSearchFile keeps when the window last came up, beside the app's
-// settings (Notion's quickSearchLastOpenedTimestamp).
+// settings.
 func quickSearchFile() (string, error) {
 	local, err := localDataDir()
 	if err != nil {
@@ -240,46 +235,6 @@ func (q *quickSearchWindow) tellHidden() {
 	application.Get().Event.Emit(quickSearchHiddenEvent, q.window.Name())
 }
 
-// openPage opens one of the app's pages a result named: in the tab of the
-// window in front already showing it, else in a new tab at the end of that
-// window, shown; the app comes forward (Notion's
-// openURLOptionallySurfacingExistingTab).
-func (q *quickSearchWindow) openPage(path string) {
-	q.hide()
-	frame, _ := desktopTabs.front()
-	if frame == nil {
-		desktopTabs.newFrame(&savedFrame{Tabs: []savedTab{{Path: path}}}, true)
-		bringAppForward()
-		return
-	}
-	if tab := tabShowing(frame, path); tab != nil {
-		desktopTabs.selectTab(frame, tab)
-	} else {
-		desktopTabs.openTab(frame, path, nil, true, true)
-	}
-	if frame.adopted {
-		frame.window.Show()
-		desktopTabs.focusFrame(frame)
-	} else {
-		frame.showOnceAdopted()
-	}
-	bringAppForward()
-}
-
-// tabShowing is the frame's tab showing the page at path, for a path that
-// names a page alone (no row, block or view in it).
-func tabShowing(frame *tabFrame, path string) *appTab {
-	if strings.ContainsAny(path, "?#") {
-		return nil
-	}
-	for _, tab := range frame.section.tabs {
-		if tab.path == path {
-			return tab
-		}
-	}
-	return nil
-}
-
 // QuickSearch is what the command search window's page asks.
 type QuickSearch struct{}
 
@@ -306,43 +261,30 @@ func (*QuickSearch) Ready(held bool) {
 // Hide takes the window away (Esc, its search closed).
 func (*QuickSearch) Hide() { onMain(quickSearch.hide) }
 
-// Open opens one of the app's pages a result names, as openPage says.
-func (*QuickSearch) Open(address string) {
-	kind, parsed := newWindowKindOf(address)
-	if kind != newWindowAppPage {
-		if strings.HasPrefix(address, "/") {
-			parsed, _ = url.Parse(address)
-		} else {
-			return
-		}
-	}
-	path := appPagePath(parsed)
-	onMain(func() { quickSearch.openPage(path) })
+// Open opens the page a result names — its address on the search's server
+// (profile) — in the browser, signed in as the search's account (user), and
+// takes the window away.
+func (*QuickSearch) Open(profile, user, address string) {
+	onMain(quickSearch.hide)
+	openNoticePage(profile, user, address)
 }
 
-// EditShortcut opens 설정 › 이 컴퓨터 at the command search's key in the
-// window in front, as the search's foot and the icon's menu ask (Notion's
-// quick-search-open-shortcut-settings, openUserSettings).
+// EditShortcut opens the app's preferences at the command search's key
+// over its window's start screen, as the search's foot and the icon's menu
+// ask.
 func (*QuickSearch) EditShortcut() { openCommandSearchSettings() }
 
 func openCommandSearchSettings() {
+	window := desktopBackground.window
 	onMain(func() {
 		quickSearch.hide()
-		frame, tab := desktopTabs.front()
-		if frame == nil {
-			desktopTabs.newFrame(&savedFrame{Tabs: []savedTab{{Path: "/"}}}, true)
-			bringAppForward()
+		if window == nil {
 			return
 		}
-		if frame.adopted {
-			frame.window.Show()
-			desktopTabs.focusFrame(frame)
-		}
+		showAppWindow(window)
 		bringAppForward()
-		if tab != nil && tab.window != nil {
-			application.Get().Event.Emit(openSettingsEvent, map[string]string{
-				"window": tab.window.Name(), "section": "servers", "part": commandSearchSettingsPart,
-			})
-		}
+		application.Get().Event.Emit(openSettingsEvent, map[string]string{
+			"window": window.Name(), "section": "servers", "part": commandSearchSettingsPart,
+		})
 	})
 }

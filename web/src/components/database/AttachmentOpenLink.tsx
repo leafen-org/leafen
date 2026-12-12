@@ -80,11 +80,9 @@ export function AttachmentOpenLink({
       void openPdfInNewTab(() => href, file.name, () => setPdfViewerReady(true));
       return;
     }
-    // Any other file opens at its address in a new tab, as Notion's files
-    // property does (seen 2026-11-15 twice: a .txt's name in a cell's list
-    // opened its file in a new tab, the text shown): the browser shows what
-    // it can (a text file, product_file_download_capability.go) and saves
-    // the rest. An app's window, which opens no tab, saves a file of
+    // Any other file opens at its address in a new tab: the browser shows
+    // what it can (a text file, product_file_download_capability.go) and
+    // saves the rest. An app's window, which opens no tab, saves a file of
     // Leafen's own on the device (lib/browserFileDownload); another site's
     // link opens there.
     if (savesOnDevice() && (!/^https?:\/\//iu.test(href) || isActiveServerOrigin(new URL(href).origin))) {

@@ -120,7 +120,7 @@ func (a *ygoRoomAuthorization) Authorize(request *http.Request) (ygowebsocket.Co
 	}
 	// Someone a lock or the trash holds off editing is still among the people
 	// on the page, though it refuses their writes; someone who may only read
-	// isn't, as in Notion (seen 2026-11-05): the others learn only that someone
+	// isn't: the others learn only that someone
 	// is here (collaboration_reader_presence.go).
 	// The document reaches them as they may read it (collaboration_reader_mentions.go).
 	// The server's warnings about the connection name the person, and the

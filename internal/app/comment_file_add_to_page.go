@@ -9,8 +9,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A comment's file preview has "페이지에 추가" too, as Notion's (seen
-// 2026-11-29): the file goes to the end of the page chosen, as a block's
+// A comment's file preview has "페이지에 추가" too: the file goes to the
+// end of the page chosen, as a block's
 // does (page_file_add_to_page.go). Whoever reads the comment may take its
 // files there, onto a page they can edit.
 

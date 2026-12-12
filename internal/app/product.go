@@ -132,8 +132,10 @@ func registerProductRoutes(
 	registerServerTunnelRoutes(event)
 	registerWorkspacePeopleDirectoryRoutes(event)
 	registerPeopleProfileRoutes(event)
+	registerWorkspaceEmailDigestRoutes(event)
 	registerPeopleDatabaseRoutes(event)
 	registerWorkspaceAllowedEmailDomainRoutes(event)
+	registerSSOArrivalRoutes(event)
 	registerProductFileUsageReportRoutes(event)
 	registerProductFileManualCleanupRoutes(event)
 	event.Router.POST(apiRoot+"/jobs", jobs.create)
@@ -182,6 +184,7 @@ func registerProductRoutes(
 	registerOrganizationRoutes(event)
 	registerOrganizationSharingSecurityRoutes(event)
 	registerOrganizationWorkspaceListRoute(event)
+	registerOrganizationWorkspaceDirectoryRoute(event)
 	registerWorkspaceSearchRoutes(event)
 	registerNotionImportRoutes(event, jobs)
 	registerImportedPeopleMappingRoutes(event, ygo)
@@ -210,6 +213,7 @@ func registerProductRoutes(
 	registerNotificationPreferenceRoutes(event)
 	registerPublicSiteDocumentRoutes(event)
 	registerPublicLinkPreviewRoutes(event)
+	registerFormDocumentRoute(event)
 	registerAccountProfileRoutes(event)
 	registerAccountAvatarRoutes(event)
 	registerAccountPhotoRoutes(event)
@@ -254,6 +258,10 @@ func readPage(event *core.RequestEvent) error {
 	}
 	// A page's title naming a page closed to its reader (content_graph_reader_mentions.go).
 	pageResponseAsRead(app, user.Id, &response)
+	// One in the trash says whether its reader may bring it back (page_trash_restore_access.go).
+	if response.RestoreClosed, err = pageInTrashRestoreClosedTo(app, user.Id, authorization.Page.Id); err != nil {
+		return apiErrorFrom(event, http.StatusInternalServerError, errorCodePageCreateFailed, "Couldn't read the page.", err)
+	}
 	return event.JSON(http.StatusOK, response)
 }
 

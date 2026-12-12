@@ -19,7 +19,7 @@ import { focusOpenedField } from "./openedFieldCaret";
 import { peopleAnsweredFor, personTextHolds } from "@/lib/peopleSearchAnswer";
 
 /**
- * A to-do's "담당자 추가" list, as Notion's (seen 2026-11-09): the people
+ * A to-do's "담당자 추가" list: the people
  * chosen stand in the field before what's typed, each with its ×, then "원하는
  * 만큼 선택" over the people not yet chosen — the reader first as "〈이름〉(나)"
  * — and a pick adds them while the list stays open. It assigns, it writes no
@@ -28,11 +28,11 @@ import { peopleAnsweredFor, personTextHolds } from "@/lib/peopleSearchAnswer";
  * to offer it reads as a property's picker does (PeoplePickerEmpty), its
  * invite sharing the to-do's page and assigning whoever has an account. An
  * address no account of the workspace's people holds is refused before
- * anything is sent, as a block that allows them no access, as Notion's
- * to-do invites no guest without an account (seen 2026-11-12, by hand); so
+ * anything is sent, as a block that allows them no access: a to-do invites
+ * no guest without an account; so
  * neither are the addresses a person picker offers, invited before, assignees.
  * Its keys and pointer light the people as a property's picker does
- * (PropertyPeopleCell, Notion's seen 2026-11-14): none lit until ↓ or what is
+ * (PropertyPeopleCell): none lit until ↓ or what is
  * typed, Enter with none lit doing nothing.
  */
 export function TodoAssigneePicker({ triggerRef, assignees, snapshot, session, pageId, onChange, onClose }: {

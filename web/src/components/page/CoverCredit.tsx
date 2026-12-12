@@ -7,7 +7,7 @@ import styles from "./CoverCredit.module.css";
 /**
  * A photo from Unsplash names its photographer and Unsplash, as Unsplash's API terms ask: "〈photographer〉 ·
  * Unsplash", small and faint in its picture's bottom end corner, each name a link that opens in a new tab.
- * Notion's covers and pictures show no credit; Leafen's shows only while the pointer is over the picture (the
+ * It shows only while the pointer is over the picture (the
  * element it stands in), while a key's focus is on one of its links, or once a touch press lands on the picture,
  * till a press lands elsewhere (a touch screen has no pointer resting over anything). `shown` sets it from outside
  * instead of the pointer (the picture view, by its controls); `place="top"` stands it in the top end corner.

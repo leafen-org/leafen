@@ -93,7 +93,7 @@
   "setupTitle": "Welcome to Leafen",
   "setupBody": "Choose your name and you’re in. As the first one here, you look after this Leafen.",
   "setupBodyCode": "Choose your name, enter the setup code, and you’re in. As the first one here, you look after this Leafen.",
-  "setupBackupsOff": "Scheduled backups are off for now: once you’re in, turn them on in Settings → Server → Backups.",
+  "setupBackupsOff": "Scheduled backups are off for now: once you’re in, turn them on in Server admin → Backups.",
   "setupCode": "Setup code",
   "setupCodeRequired": "Enter the setup code.",
   "setupCta": "Continue",
@@ -107,6 +107,13 @@
   "passwordMismatch": "The two passwords are different.",
   "changePasswordCta": "Change password and continue",
   "signOutInstead": "Log out",
+  "authorizationFailed": {
+    "title": "Can’t connect the app",
+    "client": "The app sent no client ID, or one that isn’t registered with this server. Let the app’s developer know.",
+    "redirect": "The address the app asked to return to is missing or isn’t one registered for it. Let the app’s developer know.",
+    "capacity": "This server has no room for another agent app right now. Try again later, or ask the server’s administrator.",
+    "cancel": "Cancel"
+  },
   "notionConsent": {
     "titlePending": "Connect an app",
     "title": "Connect {{client}}",
@@ -195,7 +202,7 @@
     "later": "Later",
     "open": "Open"
   },
-  "serverAdminSeesAll": "This server’s administrators can see everything on the server.",
+  "serverAdminSeesAll": "This server’s administrators manage accounts and how people log in, and back up the whole server.",
   "deviceCodeTitle": "Log in with a code",
   "deviceCodeHint": "On a logged-in device, choose the workspace name in the sidebar → Add a device to get a code and QR.",
   "deviceCodeNoDevice": "No device logged in?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "The server opens on what was restored the next time it starts. Close the server or app and open it again. Once it’s back, this browser comes in as the server owner’s account.",
   "setupRestoreManualApp": "The server opens on what was restored the next time it starts. Close the app and open it again. Once it’s back, this app comes in as the server owner’s account.",
   "setupRestoreClosed": "This server is already set up. Log in.",
+  "setupRestoreRefusedAtStart": "The backup couldn’t be restored: as the server started again, this version couldn’t open the data the backup held, so nothing was restored. Choose another backup, or set this server up without one.",
   "setupRestoreFolderUnreadable": "Couldn’t read that folder. Check its full path.",
   "setupRestoreFolderUnreadableContainer": "Couldn’t read that folder. This server runs in a container, so it can’t read a path of this computer. Enter a path in {{folder}}, the place mounted for backups.",
   "setupRestoreFolderUnreadableDevice": "Couldn’t read that folder. Choose it again.",

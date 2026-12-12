@@ -542,6 +542,13 @@
           "optional": true
         },
         {
+          "goName": "EditableForMe",
+          "jsonName": "editableForMe",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
           "goName": "CreatedAt",
           "jsonName": "createdAt",
           "goType": "string",

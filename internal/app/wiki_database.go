@@ -12,12 +12,11 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// A wiki's database is a database on the wiki's page, as a Notion wiki is a
-// database with one data source: its pages are the data source's pages, with
-// Notion's default wiki properties in Notion's order — Owner, Verification,
-// Tags and Last edited time — and its views All pages and Pages I own, named
-// in the language of the person who makes the wiki, each with its newest
-// edits first (Notion's, seen 2026-11-11). Its block sits on the wiki's page,
+// A wiki's database is a database on the wiki's page, with one data source:
+// its pages are the data source's pages, with a wiki's default properties in
+// this order — Owner, Verification, Tags and Last edited time — and its views
+// All pages and Pages I own, named in the language of the person who makes
+// the wiki, each with its newest edits first. Its block sits on the wiki's page,
 // where the wiki's Home shows the page itself instead.
 
 // wikiDatabaseIDs names the parts of a wiki's database, fixed by the job
@@ -63,9 +62,9 @@ type wikiPropertyIDs struct {
 	Title, Owner, Verification, Tags, LastEdited string
 }
 
-// wikiViewColumns is the column order and widths of a wiki's two views, as
-// Notion's (seen 2026-11-13 in both views: Page 300, Owner, Verification and
-// Tags 150, Last edited time 250), less the properties not there.
+// wikiViewColumns is the column order and widths of a wiki's two views (Page
+// 300, Owner, Verification and Tags 150, Last edited time 250), less the
+// properties not there.
 func wikiViewColumns(ids wikiPropertyIDs) ([]string, map[string]int) {
 	columns := []struct {
 		id    string
@@ -104,11 +103,9 @@ func wikiDatabaseOperations(
 		}}
 	}
 	// Last edited time shows its dates relative to today ("오늘 오전 3:52",
-	// an older one in full), as a new Notion wiki's does (its date format
-	// "상대", seen 2026-11-18 on a wiki made then and one made 2026-11-01).
-	// It hides on the wiki's pages, under "⋯", and Owner, Verification, Tags
-	// and it lead the pages' order, the properties added after them, as a
-	// new Notion wiki's (wiki_property_visibility.go).
+	// an older one in full; its date format "상대"). It hides on the wiki's
+	// pages, under "⋯", and Owner, Verification, Tags and it lead the pages'
+	// order, the properties added after them (wiki_property_visibility.go).
 	lastEdited := property(ids.LastEdited, graphValueTypeLastEditedTime, names.LastEditedTime, "a4")
 	lastEdited.Property.Config = json.RawMessage(`{"dateFormat":"relative","hideInPagePanel":true,"pagePosition":"` + wikiOwnPropertyPagePosition(3) + `"}`)
 	leading := func(operation graphOperation, place int) graphOperation {
@@ -117,7 +114,7 @@ func wikiDatabaseOperations(
 	}
 	// Both views sort by Last edited time, newest first, their bar folded until
 	// a sort or filter is opened; Pages I own keeps its owner's pages. Their
-	// columns stand in the properties' order at Notion's widths.
+	// columns stand in the properties' order at wikiViewColumns' widths.
 	newestFirst := []any{map[string]any{"propertyId": ids.LastEdited, "direction": "desc"}}
 	columnOrder, columnWidths := wikiViewColumns(wikiPropertyIDs{
 		Title: ids.Title, Owner: ids.Owner, Verification: ids.Verification, Tags: ids.Tags, LastEdited: ids.LastEdited,
@@ -165,7 +162,7 @@ func wikiDatabaseOperations(
 // createWikiDatabase puts a wiki's database on the wiki's page and marks its
 // data source as the wiki's: a page under another page in the wiki keeps its
 // place under it by its row's own parent, not by a relation pair, so the
-// wiki's Sub-pages start off, as Notion's do (seen 2026-11-11), and turning
+// wiki's Sub-pages start off, and turning
 // them on gives it a pair of its own. The job turning the page into a wiki
 // authorizes the change on the page it fences.
 func (p *pocketBaseYgoPersistence) createWikiDatabase(

@@ -6,12 +6,12 @@ import type { SendNotificationAutomationAction } from "@/lib/types";
 import { AutomationCardMenu } from "./AutomationActionMenus";
 import styles from "./AutomationEditProperty.module.css";
 
-/** Whom a notification goes to, as Notion's chip names it: people picked, or a person property of the page. */
+/** Whom a notification goes to: people picked, or a person property of the page. */
 export type AutomationRecipientKind = NonNullable<SendNotificationAutomationAction["recipientKind"]>;
 
 /**
  * The kind a notification's recipients are of: the one its chip was set to, kept with nobody chosen yet and as the
- * last one is taken away — Notion's "특정 사용자" stays, its "사람" red, when reopened (seen 2026-11-21) — else the
+ * last one is taken away — "특정 사용자" stays, its "사람" red, when reopened — else the
  * one its recipients are of; none while it has neither.
  */
 export function automationRecipientKindOf(action: SendNotificationAutomationAction): AutomationRecipientKind | null {
@@ -30,13 +30,13 @@ export function automationRecipientsOfKind(action: SendNotificationAutomationAct
 }
 
 /**
- * A notification card's chip, as Notion's (seen 2026-10-24): "받는 사람
+ * A notification card's chip: "받는 사람
  * 선택 ⌄" in grey until a kind is chosen, then "특정 사용자" or "사용자
  * 속성" — picked from a short list under it, on a phone from the screen's bottom.
  */
 export function AutomationRecipientKindChip({ kind, number, warn = false, onChoose }: {
   kind: AutomationRecipientKind | null; number: number;
-  /** Asked for with none chosen: "⚠ 받는 사람 선택" in red, as Notion's (seen 2026-11-08). */
+  /** Asked for with none chosen: "⚠ 받는 사람 선택" in red. */
   warn?: boolean;
   onChoose(kind: AutomationRecipientKind): void;
 }) {
@@ -50,7 +50,7 @@ export function AutomationRecipientKindChip({ kind, number, warn = false, onChoo
       onClick={() => setOpen((value) => !value)}>
       {warn ? <WarningFillIcon size="tiny" aria-hidden="true" /> : null}{label}<ChevronDown size="tiny" aria-hidden="true" />
     </button>
-    {/* Notion's 180px list right under the chip, lined up with its end (seen 2026-11-08). */}
+    {/* A 180px list right under the chip, lined up with its end. */}
     {open ? <AutomationCardMenu trigger={trigger} width={180} align="end" onClose={() => setOpen(false)}
       choices={(["people", "property"] as const).map((key) => ({ key, label: t(key === "people" ? "recipientKindPeople" : "recipientKindProperty"),
         run: () => onChoose(key) }))} /> : null}

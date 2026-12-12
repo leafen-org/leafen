@@ -388,7 +388,7 @@ func (scope notionViewFilterScope) applyOfficialViewConfiguration(viewType strin
 		case field == "height" && viewType == "map":
 			height, _ := value.(string)
 			err = notionViewFieldCheck(slices.Contains(notionViewHeights, height), field)
-			set("mapHeight", height, height == "medium")
+			set("mapHeight", height, false) // kept as given: none draws large on its database's own page
 		case field == "arrows_by" && viewType == "timeline":
 			arrows, _ := value.(map[string]any)
 			if arrows["property_id"] == nil {

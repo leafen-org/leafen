@@ -1,0 +1,48 @@
+/* The ⚠ after a rollup's name whose rolled-up property changed type, in
+   yellow (rgb(216, 163, 47) in both themes). */
+.mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  color: var(--c-accent-yellow);
+}
+/* In a table's head 6px after the name, where the head's button sets
+   its pieces 7px apart. */
+.mark[data-place="head"] {
+  margin-inline-start: -1px;
+}
+
+/* The band: 8px 8px 8px 12px on the notice yellow, rounded 8, 44
+   tall, 12px in from the 300px panel's sides and top (the settings' own
+   4px, then 8) and 9px above the first row, the ⚠ 16 in a 16×20 place 8px
+   before one line of 14px/20px words at 500. */
+.band {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-block: 8px 9px;
+  margin-inline: 8px;
+  padding-block: 8px;
+  padding-inline: 12px 8px;
+  border-radius: 8px;
+  background: var(--c-notice-yellow-bg);
+  color: var(--c-notice-yellow-text);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.bandIcon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 20px;
+  color: var(--c-notice-yellow-icon);
+}
+.bandWords {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

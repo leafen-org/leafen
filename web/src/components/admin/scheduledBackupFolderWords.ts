@@ -22,7 +22,7 @@ function inContainerFolder(folder: string, containerFolder: string) {
  * A path in the container's folder refused still gets the plain refusal,
  * which says the folder it goes in must be there. On a phone's own server a
  * folder is picked, not typed: its help says where to pick one, and a
- * refused one was there but took no file (2026-11-21). The example is a path
+ * refused one was there but took no file. The example is a path
  * as the server's system writes one: a Windows path on a Windows server
  * (`windowsFolders`), whatever the browser it is set from (2026-12-06: the
  * Windows app gave a Mac path as its example).

@@ -13,7 +13,7 @@ import "regexp"
 // Notion-compatible API, whose bodies and addresses take one wherever they
 // take a UUID — an agent that copied a template's database from the address
 // bar was refused it as no UUID while the MCP took it; any other shape is
-// still refused as Notion refuses an ID that is no UUID.
+// still refused, as an ID that is no UUID is.
 var leafenMadeID = regexp.MustCompile(`^[a-z][a-z0-9]*(?:-[a-z0-9]+)*-[0-9a-f]{24,64}$`)
 
 // leafenOwnObjectID is whether an ID has the shape of Leafen's own.

@@ -1,9 +1,10 @@
+/* 40 in from either side, the form at most 600 wide in the middle of what is
+   left, in a window of any width. */
 .page {
-  --form-page-inline: 22px;
+  --form-page-inline: 40px;
   box-sizing: border-box;
   min-height: 100vh;
-  padding: 54px var(--form-page-inline) 88px;
-  background: color-mix(in srgb, var(--bg-app) 94%, var(--text-default) 6%);
+  padding: 84px var(--form-page-inline) 120px;
 }
 
 .form,
@@ -78,7 +79,30 @@
   gap: 8px;
 }
 
-/* A member's form in the app, as Notion's (seen 2026-11-03 at 1280): the
+/* "다른 응답 제출하기": grey words 10 under the buttons, alone in the
+   middle, the same grey in either theme. */
+.confirmation > .confirmationAnother {
+  display: inline-flex;
+  align-items: center;
+  min-height: 0;
+  height: 32px;
+  margin-top: 10px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: rgb(142, 139, 134);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.confirmation > .confirmationAnother:hover {
+  background: var(--bg-hover);
+}
+
+/* A member's form in the app: the
    page's own white, a 600 column whose first line is 84 under the bar. */
 .page[data-place="app"] {
   min-height: 0;
@@ -86,7 +110,7 @@
   background: none;
 }
 
-.page[data-place="app"] .form {
+.page .form {
   width: min(100%, 600px);
 }
 
@@ -101,14 +125,14 @@
   padding: 0 22px;
 }
 
-/* In the builder's preview window it is in the middle of that window, as
-   Notion's (seen 2026-11-08), not of the screen. */
+/* In the builder's preview window it is in the middle of that window,
+   not of the screen. */
 [data-form-preview-dialog] .page[data-place="app"][data-centered] {
   min-height: 100%;
 }
 
-/* Its words don't take a selection, as Notion's: a second press of "제출"
-   landing on it painted the whole screen blue (2026-11-08). */
+/* Its words don't take a selection: a second press of "제출"
+   landing on it painted the whole screen blue. */
 .confirmation {
   user-select: none;
 }
@@ -152,9 +176,9 @@
   margin-top: 48px;
 }
 
-/* "내 응답 보기" is the same dark button in both themes, white words on
-   rgb(44, 44, 43) (Notion's, seen 2026-11-08 in dark); the others are plain
-   with a line around them. */
+/* "내 응답 보기" is the same dark button in both themes, light words on
+   rgb(44, 44, 43); "이메일로 사본 받기" is plain with the buttons' line
+   around it. */
 .page[data-place="app"] .confirmationAction {
   display: inline-flex;
   align-items: center;
@@ -164,29 +188,28 @@
   border: 0;
   border-radius: 6px;
   background: #2c2c2b;
-  color: #fff;
+  color: rgb(240, 239, 237);
   font-size: 14px;
   font-weight: 500;
 }
 
-.page[data-place="app"] .confirmationAction:is([data-form-response-copy], [data-form-submit-another]) {
+.page[data-place="app"] .confirmationAction[data-form-response-copy] {
   padding: 4px 12px;
   background: none;
-  box-shadow: inset 0 0 0 1px var(--border-default);
+  box-shadow: inset 0 0 0 1px var(--button-outline);
   color: var(--text-default);
   font-size: 15px;
   font-weight: 400;
 }
 
-.page[data-place="app"] .confirmationAction:is([data-form-response-copy], [data-form-submit-another]):hover {
+.page[data-place="app"] .confirmationAction[data-form-response-copy]:hover {
   background: var(--bg-hover);
 }
 
-/* A phone's form, as Notion's (seen 2026-11-08 at 375 and 2026-11-15 at 411
-   on a phone): 40 in from either side at any phone width, its head 76 under
+/* A phone's form: 40 in from either side at any phone width, its head 76 under
    the bar (28 of its head's own room and 48), and its end at the top — the
    picture 24 under the bar, the rest spaced as on a computer. A desktop
-   window as narrow keeps the computer's. */
+   window as narrow is 40 in as well (.page), keeping the computer's head. */
 :global([data-phone="true"]) .page {
   --form-page-inline: 40px;
   padding-inline: var(--form-page-inline);
@@ -208,7 +231,6 @@
 }
 
 @media (max-width: 640px) {
-  .page { --form-page-inline: 12px; padding: 20px 12px 56px; }
   .state,
   .confirmation { padding: 36px 22px; }
 }

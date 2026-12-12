@@ -28,7 +28,7 @@ var mcpMovePagesFieldNames = mcpToolFieldNames{
 	"targetDataSourceId": "new_parent.data_source_id", "dataSourceId": "new_parent.data_source_id",
 	"targetPageId": "new_parent.page_id", "parentId": "new_parent.page_id", "targetTeamspaceId": "new_parent",
 	"pageId": "page_or_database_ids", "rowId": "page_or_database_ids",
-	"acceptDroppedPropertyIds": "drop_values",
+	"acceptDroppedPropertyIds": "drop_values", "omitMissingProperties": "missing_properties",
 }
 
 // words are a refusal's words with each field it names said as the tool's

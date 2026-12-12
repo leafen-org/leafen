@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"slices"
 	"strconv"
@@ -102,6 +103,9 @@ func mcpSearchEveryWorkspace(app core.App, authority mcpAuthority) ([]workspaceA
 			return nil, err
 		}
 		every = append(every, authorization)
+	}
+	if len(every) == 0 && authority.heldEverywhereByClientApproval() {
+		return nil, errMCPClientNotApproved
 	}
 	if len(every) == 0 {
 		return nil, mcpDenied("none of the workspaces this connection was given can be searched by it: %s", mcpWorkspacesListedOn(authority))
@@ -206,4 +210,34 @@ func notionMCPSearchLeft(output mcpSearchOutput, notion notionMCPSearchInput) st
 		left += ". leafen_search searches only the workspaces you name (workspace_ids)"
 	}
 	return left + "."
+}
+
+// mcpSearchPathWorkspaces gives what notion-search writes as a result's path:
+// for a connection of one workspace the path alone, the compatible shape,
+// with no field added; for one reaching several, led by the result's
+// workspace's name, so an agent knows where each page is, as leafen_search
+// names it (2026-12-11: agents searching two workspaces guessed which one a
+// page was in).
+func mcpSearchPathWorkspaces(ctx context.Context) (func(workspaceID, path string) string, error) {
+	authority, err := mcpAuthorityFromContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if len(authority.WorkspaceIDs) < 2 {
+		return func(_, path string) string { return path }, nil
+	}
+	names := map[string]string{}
+	for _, workspace := range authority.ApprovedWorkspaces {
+		names[workspace.ID] = workspace.Name
+	}
+	return func(workspaceID, path string) string {
+		name := strings.TrimSpace(names[workspaceID])
+		switch {
+		case name == "":
+			return path
+		case path == "":
+			return name
+		}
+		return name + " / " + path
+	}, nil
 }

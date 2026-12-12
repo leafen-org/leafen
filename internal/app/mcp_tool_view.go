@@ -26,10 +26,11 @@ type notionMCPCreateViewInput struct {
 	Name                string `json:"name" jsonschema:"Non-empty view name"`
 	Type                string `json:"type" jsonschema:"View type: table, board, list, calendar, timeline, gallery, feed, form, chart, map, or dashboard"`
 	ParentPageID        string `json:"parent_page_id,omitempty" jsonschema:"A page to add an inline linked view of the data source to, at its end. Give this or database_id"`
-	Configure           string `json:"configure,omitempty" jsonschema:"The view's settings in the view language: FILTER, QUICK FILTER, SORT BY, GROUP BY, SUB GROUP BY, CARD LAYOUT, CARD SIZE, CALENDAR BY, TIMELINE BY, MAP BY, SHOW, HIDE, COVER, WRAP CELLS, WRAP PROPERTIES, FREEZE COLUMNS, WIDTH, ICON, CHART and FORM. Read notion://docs/view-dsl-spec, or pass it to notion-fetch; don't guess the syntax"`
+	Configure           string `json:"configure,omitempty" jsonschema:"The view's settings in the view language: FILTER, QUICK FILTER, SORT BY, GROUP BY, SUB GROUP BY, CARD LAYOUT, CARD SIZE, CALENDAR BY, TIMELINE BY, MAP BY, SHOW, HIDE, COVER, WRAP CELLS, WRAP PROPERTIES, FREEZE COLUMNS, WIDTH, ICON, PAGE ICONS, LOAD LIMIT, STATUS … AS, CHART and FORM"`
 	ShowDataSourceTitle *bool  `json:"show_data_source_title,omitempty" jsonschema:"Whether the database shows its data source's title above its tabs, as fetch's showDataSourceTitle reads it: one setting of the database, which every tab of it then takes; left out, the new view takes the database's"`
 	// Position is where the new tab goes among its database's tabs, as the API's view position is.
-	Position *notionMCPViewPosition `json:"position,omitempty" jsonschema:"With database_id, where the new view's tab goes among the database's tabs, whatever their data source: type start, end (when left out) or after_view with view_id"`
+	Position        *notionMCPViewPosition `json:"position,omitempty" jsonschema:"With database_id, where the new view's tab goes among the database's tabs, whatever their data source: type start, end (when left out) or after_view with view_id"`
+	DashboardViewID string                 `json:"dashboard_view_id,omitempty" jsonschema:"A dashboard to add the view to as a widget, in a new row at its end: its view:// URL as notion-fetch gives it, its ID, or a page address with ?v=ID. Not with database_id or parent_page_id; type isn't dashboard, and data_source_id is one of the dashboard's database's"`
 }
 
 // notionMCPViewPosition is where a view goes among its database's tabs.
@@ -58,17 +59,10 @@ type mcpViewLocation struct {
 	Config       string `db:"config"`
 }
 
-var mcpCreatableViewTypes = map[string]struct{}{
-	graphViewTypeTable: {}, graphViewTypeBoard: {}, graphViewTypeList: {},
-	graphViewTypeCalendar: {}, graphViewTypeTimeline: {}, graphViewTypeGallery: {},
-	graphViewTypeForm: {}, graphViewTypeChart: {}, graphViewTypeMap: {},
-	graphViewTypeDashboard: {}, graphViewTypeFeed: {},
-}
-
 func registerMCPViewTools(server *mcp.Server, app core.App) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-create-view", Title: "Create a Leafen data source view",
-		Description: "Create a view on a data source. Give database_id to add a tab to that database, or parent_page_id to add an inline linked view at the end of that page. The view starts as a person's new view of its layout does; configure sets its filters, sorts, grouping and display in the view language: read " + mcpViewDSLSpecURI + ", or pass it to notion-fetch, and don't guess the syntax.",
+		Description: "Create a view on a data source. Give database_id to add a tab to that database, parent_page_id to add an inline linked view at the end of that page, or dashboard_view_id to add it to a dashboard as a widget (a new dashboard is empty: fill it so). The view starts as a person's new view of its layout does; configure sets its filters, sorts, grouping and display in the view language: read " + mcpViewDSLSpecURI + ", or pass it to notion-fetch, and don't guess the syntax.",
 	}, func(ctx context.Context, request *mcp.CallToolRequest, input notionMCPCreateViewInput) (*mcp.CallToolResult, notionMCPViewAnswer, error) {
 		answer, output, err := createMCPView(ctx, request, app, input)
 		return mcpViewAnswered(mcpViewWithResult(ctx, app, answer, output, err, mcpViewCreatedLine))
@@ -90,6 +84,10 @@ func createMCPView(
 	input notionMCPCreateViewInput,
 ) (*mcp.CallToolResult, notionMCPViewOutput, error) {
 	authority, err := mcpAuthorityFromContext(ctx)
+	if err != nil {
+		return nil, notionMCPViewOutput{}, err
+	}
+	input, dashboard, err := mcpDashboardWidgetPlace(app, input)
 	if err != nil {
 		return nil, notionMCPViewOutput{}, err
 	}
@@ -180,7 +178,7 @@ func createMCPView(
 	mutationID := mcpViewMutationID(authority.ConnectionID, seed, "create-mutation")
 	viewID := mcpViewEntityID(authority.ConnectionID, seed, "view")
 	requestHash, err := mcpViewRequestHash(
-		"create", viewID, databaseID, dataSourceID, parentPageID, name+"\x00"+input.Configure, viewType,
+		"create", viewID, databaseID, dataSourceID, parentPageID, name+"\x00"+input.Configure+"\x00"+input.DashboardViewID, viewType,
 	)
 	if err != nil {
 		return nil, notionMCPViewOutput{}, failedBecause(errMCPToolFailed, err)
@@ -248,7 +246,7 @@ func createMCPView(
 					ID: viewID, DataSourceID: dataSourceID, ContainerID: target.ContainerID,
 					Type: viewType, Name: name, Position: position, Config: encodedConfig,
 				}
-				operations, err := placedMCPView(txApp, container, created, input.Position, input.ShowDataSourceTitle)
+				operations, err := mcpNewViewOperations(txApp, container, created, input, dashboard, target.PageID)
 				return contentGraphMutationPreparation{Operations: operations}, err
 			},
 			AfterApply: func(txApp core.App, current pageAuthorization, doc *crdt.Doc) error {

@@ -7,8 +7,8 @@ import (
 )
 
 // An owner's "멤버 추가하기" brings either role the organization module
-// gives, as Notion's role card under "역할 선택" does (its menu holds 멤버
-// and 제한된 멤버, no owner): someone with an
+// gives, as the role card under "역할 선택" does (its menu holds 멤버 and
+// 제한된 멤버, no owner): someone with an
 // account here joins restricted at once, and an invitation keeps the role
 // until its address joins (workspace_member_invitations.go). Without the
 // module nobody is restricted, so an invitation asks for the role only where

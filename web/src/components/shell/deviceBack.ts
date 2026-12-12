@@ -4,9 +4,8 @@ import { phoneSheetOpen } from "./PhoneSheet";
 
 /**
  * Android's back in the app, which asks the page before it goes back a page
- * or leaves the app (MainActivity, LeafenBack.java): what is open over the
- * page goes first, as in Notion's Android app, whose web client takes the
- * system back as a key of its own (read in that client, 2026-12-06) — a
+ * or leaves the app: what is open over the
+ * page goes first: the system back is a key of its own — a
  * window, menu, popup or sheet takes it as it takes Escape, and with none
  * of them open the phone's drawer closes on it, as a tap beside it does;
  * only with nothing open does back go on to the page before or out of the

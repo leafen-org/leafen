@@ -1,3 +1,31 @@
+// firstTextLink, the scanner and the states below are a Go port of
+// linkifyjs 4.3.3 (https://github.com/nfrasser/linkifyjs,
+// packages/linkifyjs, dist/linkify.mjs: its scanner's token kinds and its
+// parser's states, the symbols they take and the bracket pairs; they are
+// the same in 4.4.0), under its MIT License:
+//
+// Copyright (c) 2024 Nick Frasser
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy
+// of this software and associated documentation files (the "Software"), to deal
+// in the Software without restriction, including without limitation the rights
+// to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the Software is
+// furnished to do so, subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in
+// all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+// FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+// AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+// LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+// OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+// THE SOFTWARE.
+//
+// The third-party notices list it too (web/notices/THIRD-PARTY-NOTICES.txt).
+
 package app
 
 import (
@@ -12,8 +40,8 @@ import (
 )
 
 // firstTextLink finds the first web or mail link in text as linkifyjs 4 does
-// — the finder the web's propertyLinks.ts uses and Notion's URL values follow
-// (seen 2026-11-12 on 64 values) — and gives where it leads: "http://" before
+// — the finder the web's propertyLinks.ts uses — and gives where it leads:
+// "http://" before
 // one without a scheme, "mailto:" before a bare email address. It is "" when
 // the text holds none ("plain words", "tel:0101234", "127.0.0.1:3000/p").
 // The port keeps linkifyjs's states; a top-level domain is one the public

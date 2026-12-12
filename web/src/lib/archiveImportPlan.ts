@@ -18,19 +18,18 @@ import { exportedFileNames } from "./pageMarkdownImportModel";
 import type { ZipFileEntry } from "./zipArchiveReader";
 
 /**
- * A ZIP keeps its folder structure as pages, as Notion's ZIP import does:
- * each folder becomes a page holding the documents and folders inside it,
- * even one holding no document or nothing (seen 2026-11-07); a document named
- * like a folder beside it ("Page.md" beside "Page/") is a page of its own
- * after the folder's, as Notion's import makes them (seen 2026-12-01). In an
- * export brought back, which keeps its pages as they were, a document named
- * like its folder ("Page <id>.md" beside "Page/" or "Page <id>/") is that
- * folder's page, where Notion's import makes two of it too. In an export a
- * database's folder holds its rows' pages ("Tasks <id>.csv" beside "Tasks/",
- * or "Tasks <id>/" in older ones, Notion's and Leafen's alike, seen
- * 2026-11-07): brought back, they are its rows, not pages of a folder. The one
- * folder at the top that holds everything is the import's own page, not a
- * page under it (seen 2026-11-07). Pages are created before the documents
+ * A ZIP keeps its folder structure as pages, so the person finds their
+ * folders where they left them: each folder becomes a page holding the
+ * documents and folders inside it, even one holding no document or nothing;
+ * a document named like a folder beside it ("Page.md" beside "Page/") is a
+ * page of its own after the folder's. In an export brought back, which keeps
+ * its pages as they were, a document named like its folder ("Page <id>.md"
+ * beside "Page/" or "Page <id>/") is that folder's page, not two of it. In an
+ * export a database's folder holds its rows' pages ("Tasks <id>.csv" beside
+ * "Tasks/", or "Tasks <id>/" in older ones, Notion's and Leafen's alike):
+ * brought back, they are its rows, not pages of a folder. The one folder at
+ * the top that holds everything is the import's own page, not a page under
+ * it. Pages are created before the documents
  * are imported, so links between documents become page mentions and the
  * archive's other files are uploaded once when a document uses them.
  */
@@ -46,7 +45,7 @@ function directoryOf(path: string) {
   return index < 0 ? "" : path.slice(0, index);
 }
 
-/** A page's own come folders first, then files, each by name, as Notion's (seen 2026-11-05). */
+/** A page's own come folders first, then files, each by name, as a file list orders them. */
 function archiveOrder(left: string, right: string) {
   const leftParts = left.split("/"), rightParts = right.split("/");
   for (let depth = 0; ; depth += 1) {
@@ -234,7 +233,7 @@ export function archiveConversionContext({
       return path ? { pageId: pages.get(path)!, title: fileImportTitle(path, "", true) } : undefined;
     },
     // An export's CSV names a page by its path from the export's top, above
-    // the CSV's own folder (seen 2026-11-13).
+    // the CSV's own folder.
     pageAt(href) {
       for (let directory = directoryOf(documentPath); ; directory = directoryOf(directory)) {
         const path = resolveArchivePath(directory, href);

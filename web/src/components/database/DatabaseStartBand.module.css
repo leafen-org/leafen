@@ -1,6 +1,6 @@
-/* Notion's (seen 2026-11-06): × (24 round) and "시작하기" 8px apart, 12px over
-   the pills; each pill 32px, 6px 14px 6px 10px, round, 13px/500, its 20px
-   icon first, 8px between pills. */
+/* × (24 round) and "시작하기" 8px apart, 12px over the pills; each
+   pill 32px, 6px 14px 6px 10px, round, 13px/500, its 20px icon first, 8px
+   between pills. */
 .band {
   --start-band-pill: rgba(42, 28, 0, 0.07);
   /* Over the table's scroll box, which reaches the page's foot for its bar. */
@@ -10,8 +10,7 @@
   gap: 12px;
   margin-bottom: 8px;
   /* On the page's column line, 96px in, 6px before the database's blocks
-     (PageView .doc, 102px in), as Notion's (seen 2026-11-06: the band at 366
-     for columns at 374 with a 270 sidebar). */
+     (PageView .doc, 102px in). */
   margin-inline-start: -6px;
 }
 :global([data-theme="dark"]) .band {
@@ -89,10 +88,10 @@
   height: 20px;
 }
 
-/* The tour's tip (Notion's, seen 2026-11-06 in the dark theme): 250px, round
-   12, 10px 10px 11px 12px; title 12px/500 and a 20px round ×, words 12px, then
-   4px dots 6px apart (the step's light) and its text buttons. A line with a
-   dot at its head joins it to what it points at, which a ring marks. */
+/* The tour's tip: 250px, round 12, 10px 10px 11px 12px; title 12px/500 and a
+   20px round ×, words 12px, then 4px dots 6px apart (the step's light) and its
+   text buttons. A line with a dot at its head joins it to what it points at,
+   which a ring marks. */
 .tourTip {
   position: fixed;
   display: grid;

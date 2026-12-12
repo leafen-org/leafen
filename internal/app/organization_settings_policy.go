@@ -28,10 +28,7 @@ func organizationSettingsRequirement(action string) (organizationPermissionRequi
 		return permissionOrganizationPeopleAdmin, nil
 	// Workspace creation is Identity's, beside the verified domains it
 	// applies to (organization_workspace_creation.go).
-	case organizationSettingsActionWorkspaceCreationPolicy,
-		organizationSettingsActionDomainAdd,
-		organizationSettingsActionDomainVerify,
-		organizationSettingsActionDomainRemove:
+	case organizationSettingsActionWorkspaceCreationPolicy:
 		return permissionOrganizationIdentityAdmin, nil
 	// How long the updates feed is kept is the audit log's people's; page
 	// analytics', its analytics people's (activity_retention.go).

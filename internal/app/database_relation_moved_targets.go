@@ -8,17 +8,17 @@ import (
 )
 
 // A row moved to another database stays in the relations that name it, and
-// they show it again once it moves back, as Notion's do (seen 2026-11-29,
-// twice: a row of A moved to B left every relation to A — one way and two
-// ways, from A itself, from a database beside it and from another page —
-// showing the rest, and moved back to A it was in all of them again, its own
-// two-way relations too). While it is in another database every read leaves
+// they show it again once it moves back (a row of A moved to B leaves every
+// relation to A — one way and two ways, from A itself, from a database
+// beside it and from another page — showing the rest, and moved back to A
+// it is in all of them again, its own two-way relations too). While it is
+// in another database every read leaves
 // it out of a relation to the one it left: the screen's cells and rollups,
 // an agent's fetch, rows and SQL, a query's filters, the Public API's pages
 // (notionRelationRowsShown). A write of the relation keeps only what it
-// names, so a value written while the row is away no longer holds it, as
-// Notion's API write of the relation leaves it out for good (seen the same
-// day). The move itself lets go only of the relations a row's place in its
+// names, so a value written while the row is away no longer holds it, the
+// API's write of the relation too. The move itself lets go only of the
+// relations a row's place in its
 // database makes — its sub-items and parent, its dependencies — which follow
 // the row's place, not its values (database_row_page_move_plan.go).
 

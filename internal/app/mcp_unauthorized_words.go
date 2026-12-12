@@ -15,12 +15,26 @@ import (
 // works" and took its access for taken away), one that carried a credential
 // of Leafen's for another door, what it is (leafen_credential_kinds.go), one
 // whose key its organizations' key policy refuses, the policy's reason
-// (mcpKeyPolicyRefusal) — and each how to connect again. The screens it names the person, whom the
+// (mcpKeyPolicyRefusal) — and each how to connect again; one whose person
+// their organization's login rule holds, that, refused rather than unknown,
+// as it works again unchanged (account_sign_in_rule_keys.go). The screens it names the person, whom the
 // call doesn't name, are in English and in the server's language beside
 // them (mcpScreenUnnamed).
 
 // writeMCPUnauthorized refuses a call no connection's key admits.
 func writeMCPUnauthorized(app core.App, response http.ResponseWriter, request *http.Request) {
+	// A key its person's organization's login rule holds works again as it is
+	// once its person does what the rule asks: no new sign-in to start.
+	if keyHeldBySignInRule(app, bearerToken(request)) {
+		response.Header().Del("WWW-Authenticate")
+		response.Header().Set("Content-Type", "application/json")
+		response.WriteHeader(http.StatusForbidden)
+		_ = json.NewEncoder(response).Encode(map[string]any{"jsonrpc": "2.0", "id": nil, "error": map[string]any{
+			"code": -32001, "message": errorCodeAccountFirstStepsRequired + ": this key is held: " + signInRuleKeyRefusal +
+				" Left to do: a line to your person saying so.",
+		}})
+		return
+	}
 	why := "this key or login no longer works. To connect again without the person opening Leafen, POST "
 	token := bearerToken(request)
 	if token == "" {

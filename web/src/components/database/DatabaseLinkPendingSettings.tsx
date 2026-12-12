@@ -23,20 +23,16 @@ import styles from "./DatabaseViewSettingsPanel.module.css";
 const types: readonly GraphViewType[] = [...LAYOUT_VIEW_TYPES, "dashboard"];
 
 /**
- * A linked view's "설정" while it waits for its source, on a phone, as
- * Notion's (seen 2026-11-18 on a Galaxy A90's Chrome at 411, in two tabs and
- * one tab reloaded): the view's settings sheet with the keyboard down and
- * nothing focused — its unnamed name over "보기 이름", "레이아웃", "속성 표시
- * 여부", "필터", "정렬", "그룹화", "조건부 색상", "보기 링크 복사"; "데이터
- * 소스 설정" with "속성 편집", "작업 데이터베이스로 전환" and "추가 설정"
+ * A linked view's "설정" while it waits for its source, on a phone: the view's
+ * settings sheet with the keyboard down and nothing focused — its unnamed
+ * name over "보기 이름", "레이아웃", "속성 표시 여부", "필터", "정렬", "그룹화", "조건부 색상", "보기 링크
+ * 복사"; "데이터 소스 설정" with "속성 편집", "작업 데이터베이스로 전환" and "추가 설정"
  * faded and "보관된 페이지 보기"; "전체 페이지로 열기"; "데이터 소스 관리"
  * and "보기 잠금". It has no "데이터베이스" row. Its name, icon, description
  * and layout are the view's own. What it would show of a source — its
  * properties, filters, sorts, groups, colours, archived pages and sources —
- * Notion shows of a stand-in source none of the person's (링크, 설명, 언어,
- * 제목, 체크 표시됨, 출처, 캡션, 크기); here those rows choose its source, as
- * its "데이터 소스 연결" does (approved difference: a source not theirs is
- * nothing to set).
+ * those rows choose its source instead, as its "데이터 소스 연결" does: a
+ * source not the person's would be nothing to set.
  */
 export function DatabaseLinkPendingSettings({ view, pageId, blockId, locked, fullPageHref, onUpdateView, onConnect, onLock, onClose }: {
   view: GraphView;
@@ -72,10 +68,11 @@ export function DatabaseLinkPendingSettings({ view, pageId, blockId, locked, ful
       onClick={() => setScreen("layout")} />
     <Item icon={<EyeIcon size="regular" weight="regular" />} label={labels.propertyVisibility} marker="properties" onClick={connect} />
     <Item icon={<FilterIcon size="regular" />} label={labels.filter} marker="filter" onClick={connect} />
-    <Item icon={<SortIcon size="regular" />} label={labels.sort} marker="sort" onClick={connect} />
+    <Item icon={<SortIcon size="regular" />} label={i18next.t("databaseView:settingsSort")} marker="sort" onClick={connect} />
     <Item icon={<GroupIcon size="regular" />} label={labels.group} marker="group" onClick={connect} />
     <Item icon={<PaintRollerIcon size="regular" />} label={labels.conditionalColor} marker="color" onClick={connect} />
-    <Item icon={<LinkIcon size="regular" />} label={labels.copyViewLink} next={false} marker="link" onClick={() => void copyLink()} />
+    <Item icon={<LinkIcon size="regular" />} label={i18next.t("databaseView:settingsCopyViewLink")} next={false} marker="link"
+      onClick={() => void copyLink()} />
     <div className={styles.divider} />
     <div className={styles.section}>{labels.dataSourceSettings}</div>
     <Item icon={<BulletedListIcon size="regular" />} label={labels.editProperties} marker="editProperties" disabled />
@@ -92,7 +89,7 @@ export function DatabaseLinkPendingSettings({ view, pageId, blockId, locked, ful
     <Item icon={locked ? <UnlockIcon size="regular" /> : <LockIcon size="regular" />} label={locked ? labels.unlockViews : labels.lockViews}
       next={false} marker="lock" onClick={() => { onClose(); onLock(!locked); }} />
   </>;
-  // "레이아웃" turns its layout among the waiting views' (the tiles of Notion's screen; its options are a source's).
+  // "레이아웃" turns its layout among the waiting views' (the screen's tiles; its options are a source's).
   const layout = (
     <div className={styles.screen} data-view-settings-screen="layout">
       <fieldset className={sheet.layoutFieldset}>

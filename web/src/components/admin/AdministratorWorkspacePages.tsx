@@ -20,9 +20,11 @@ type Level = { items: AdministratorWorkspacePage[]; cursor: string | null };
 const LEGAL_HOLD = "LEAFEN_LEGAL_HOLD_PREVENTS_PERMANENT_DELETE";
 
 /**
- * A workspace's pages for a server administrator: its top pages by where they are, each
- * opened a level at a time, and the page chosen read beside them, to put in
- * the trash or, from the trash, delete.
+ * A workspace's pages for its owners (사용량's pages and files): its top pages
+ * by where they are, each opened a level at a time, and the page chosen read
+ * beside them, to put in the trash or, from the trash, delete. Another
+ * member's own private pages are not listed; one whose person left is, to
+ * take over.
  */
 export function AdministratorWorkspacePages({ session, workspaceId, onChanged }: {
   session: Session; workspaceId: string;
@@ -61,14 +63,25 @@ export function AdministratorWorkspacePages({ session, workspaceId, onChanged }:
     if (opening && !levels[page.id]) void load(page.id);
   }
 
-  // A page changed in the reader changes in its list too.
+  // A page changed in the reader changes in its list too. Put in the trash,
+  // the pages listed under it, its sub-pages and its database's items, are
+  // in the trash with it, as the server reads them.
   function changed(pageId: string, change: "trashed" | "deleted") {
-    setLevels((current) => Object.fromEntries(Object.entries(current).map(([parentId, level]) => [parentId, {
-      ...level,
-      items: change === "deleted"
-        ? level.items.filter((item) => item.id !== pageId)
-        : level.items.map((item) => item.id === pageId ? { ...item, inTrash: true } : item),
-    }])));
+    setLevels((current) => {
+      const trashed = new Set<string>();
+      const gather = (id: string) => {
+        if (trashed.has(id)) return;
+        trashed.add(id);
+        for (const item of current[id]?.items ?? []) gather(item.id);
+      };
+      if (change === "trashed") gather(pageId);
+      return Object.fromEntries(Object.entries(current).map(([parentId, level]) => [parentId, {
+        ...level,
+        items: change === "deleted"
+          ? level.items.filter((item) => item.id !== pageId)
+          : level.items.map((item) => trashed.has(item.id) ? { ...item, inTrash: true } : item),
+      }]));
+    });
     if (change === "deleted") setSelected("");
     onChanged?.();
   }
@@ -178,6 +191,8 @@ function AdministratorPageReader({ session, workspaceId, pageId, onChange }: {
         await administratorWorkspaceContent.takeOverPage(session, workspaceId, pageId);
         setContent((current) => current && { ...current, page: { ...current.page, takeOver: false } });
         setDone(t("workspaceContent.pages.takenOver"));
+        // Taken over, a page that was closed to the owner opens: it is read again.
+        if (content?.closed) setReadTurn((turn) => turn + 1);
       } else if (kind === "trash") {
         await administratorWorkspaceContent.trashPage(session, workspaceId, pageId);
         setContent((current) => current && { ...current, page: { ...current.page, inTrash: true } });
@@ -222,7 +237,9 @@ function AdministratorPageReader({ session, workspaceId, pageId, onChange }: {
       {content.page.isRow ? <div className={own.hint}>{t("workspaceContent.pages.rowHint")}</div> : null}
       {message ? <div className={own.error} role="alert">{message}</div> : null}
       {done ? <div className={own.hint} role="status">{done}</div> : null}
-      <ReadOnlyMarkdown className={own.body} markdown={content.markdown} />
+      {/* A page the owner doesn't open by their own access — a left person's private page not taken over yet — stays closed. */}
+      {content.closed ? <div className={own.hint} data-admin-reader-closed>{t("workspaceContent.pages.closed")}</div>
+        : <ReadOnlyMarkdown className={own.body} markdown={content.markdown} />}
       {content.truncated ? <div className={own.hint}>{t("workspaceContent.pages.truncated")}</div> : null}
     </div>
   );

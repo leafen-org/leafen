@@ -14,8 +14,8 @@ import (
 // the formatting it had before as JSON (suggestionBefore). A replacement's
 // spans are both, under one thread, the new words before the old. Readers that show
 // a page as it stands leave suggested text out and read the rest as it was,
-// as Notion's Public API does; Notion's page Markdown keeps suggested text in
-// and reads formatting as it was. Copying, moving and restoring text keep
+// as the Public API does; the page Markdown keeps suggested text in and
+// reads formatting as it was. Copying, moving and restoring text keep
 // the suggestions with it.
 
 const (

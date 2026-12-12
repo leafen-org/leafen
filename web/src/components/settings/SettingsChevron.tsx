@@ -2,8 +2,7 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { CountChevronDown, SidebarChevronDown } from "@/icons/leafen";
 
 /**
- * A settings picker's ⌄, as Notion draws it at each place (seen 2026-11-16
- * in Chrome 1440 and the Galaxy A90's Chrome at 411): its own chevron in a
+ * A settings picker's ⌄: its own chevron in a
  * box as wide as the glyph, 14px tall on a computer and 16px on a phone. A
  * filter, a sort, a row's choice, a landing page's and a guest's pages, and a
  * member's teamspaces take the thin one (arrowChevronSingleDownSmall, 8.64

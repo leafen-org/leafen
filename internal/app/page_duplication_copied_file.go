@@ -14,7 +14,7 @@ import (
 // copy brings (page_duplication_custom_emoji.go), and the uploaded icon and
 // cover of the copy's top, which was made when the copy was asked for, before
 // any file was copied. So every way a copy goes gives its top the icon and
-// cover the original shows, as Notion's copy does (2026-11-16: a top that went
+// cover the original shows (2026-11-16: a top that went
 // first while the rest of a small tree was read in the same turn stayed held
 // into the copy's own turns, which take what the top could not have then only
 // as they hold it, and the copy ended with no icon or cover).

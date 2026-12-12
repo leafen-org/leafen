@@ -1,6 +1,5 @@
-/* A form's dropdown answer (FormDropdown.tsx), as Notion's respondents see it
-   (seen 2026-10-21). The closed field is drawn as the form's typed answers are:
-   38 tall, 10 in, rung inside in borStr, round 6 (seen 2026-11-24). */
+/* A form's dropdown answer (FormDropdown.tsx). The closed field is drawn as the form's typed answers are:
+   38 tall, 10 in, rung inside in borStr, round 6. */
 .field {
   box-sizing: border-box;
   display: flex;
@@ -66,9 +65,7 @@
   padding: 0 6px;
 }
 
-/* A field's ⌃⌄ 6px from its end, over its padding, as Notion's form gives
-   its respondent (seen 2026-12-08 in two tabs: a person's, a page's, a
-   place's and a dropdown's, as its date's). */
+/* A field's ⌃⌄ 6px from its end, over its padding. */
 .fieldIcon {
   flex: none;
   margin-inline-start: auto;

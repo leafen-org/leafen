@@ -1,13 +1,14 @@
 /* A choice in the developer portal, drawn by the portal's own field rule
-   rather than the app's dialog field (AppSelect): Notion's 'API 버전' in its
-   webhook window (2026-11-21, 1440 dpr 2 dark, two tabs at different times)
+   rather than the app's dialog field (AppSelect), such as 'API 버전' in the
+   webhook window: it
    is a 32 field, a 1px border-secondary line rounded 3 with no fill, 12 in,
    its value 14/20 and a 12 chevron at the end in the words' color; hovered
    or open it is filled with its line kept, and a key's focus rings it.
-   Its list (AppSelect settingsList, menuWidth, menuGap and menuAlign where
-   it is used) is 200 wide right under it at its start, rounded 10, 28px
-   rows a pixel apart 4px in, 14px words 8px in and a 16px check at the
-   chosen one. */
+   Its list (AppSelect settingsList, menuWidth, menuGap, menuAlign and
+   menuFitsWords where it is used) is 200 wide right under it at its start,
+   wider where its longest choice's words need it so none is cut, rounded
+   10, 28px rows a pixel apart 4px in, 14px words 8px in and a 16px check at
+   the chosen one. */
 .select button {
   grid-template-columns: minmax(0, 1fr) 12px;
   height: 32px;

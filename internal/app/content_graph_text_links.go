@@ -21,13 +21,12 @@ import (
 // opens: a host after the scheme however many slashes or backslashes stand
 // between, and a port that is one. Written without its scheme, its host is
 // localhost or a name under a top-level domain, after any slashes, as
-// Notion's API takes one (seen 2026-11-10: example.com, //a.com/x,
+// Notion's API takes one (example.com, //a.com/x,
 // user:pass@example.com, localhost:3000/a and bücher.de are taken; example,
 // 127.0.0.1, host.example and example.xn--p1ai are not).
 
 // parseGraphLinkURL parses a link's address as a browser takes it, a % that
-// encodes no byte being itself, as Notion keeps such an address (seen
-// 2026-11-10); the address stays as written.
+// encodes no byte being itself; the address stays as written.
 func parseGraphLinkURL(value string) (*url.URL, error) {
 	parsed, err := url.Parse(value)
 	if err == nil || !strings.Contains(value, "%") {
@@ -115,9 +114,8 @@ func graphSchemelessWebLink(value string) bool {
 	return len(labels) > 1 && graphTopLevelDomain(labels[len(labels)-1])
 }
 
-// graphTopLevelDomain is whether a name is a top-level domain, as Notion's
-// list of them has it: in its own letters (рф, not xn--p1ai) and without
-// .onion (seen 2026-11-10).
+// graphTopLevelDomain is whether a name is a top-level domain: in its own
+// letters (рф, not xn--p1ai) and without .onion.
 func graphTopLevelDomain(label string) bool {
 	if strings.HasPrefix(label, "xn--") || label == "onion" {
 		return false
@@ -131,8 +129,8 @@ func graphTopLevelDomain(label string) bool {
 }
 
 // A page Markdown "v1" write keeps the address a link is written with as it
-// is, as Notion's does (seen 2026-11-11, read back as written and in its
-// JSON as notionAPILinkAddress reads it): "a b.com", "<a b.com>", "example",
+// is (read back as written and in its JSON as notionAPILinkAddress reads
+// it): "a b.com", "<a b.com>", "example",
 // "./x", " example.com", "  https://example.com/x.png " and "https://" link
 // so. It makes no link of an address of nothing but whitespace, one naming a
 // scheme other than http, https, mailto or tel (javascript:, data:, ftp:,
@@ -153,9 +151,8 @@ func validGraphHeldTextLink(value string) bool {
 	return validGraphTextLink(value) || graphKeptTextLink(value) || graphRequestTextLink(value)
 }
 
-// A JSON write through the public API takes a text link's address as
-// Notion's does (seen 2026-11-11, some 230 addresses), keeping it as written
-// whitespace and all, which the app opens as textLinkHref takes it. With
+// A JSON write through the public API takes a text link's address, keeping
+// it as written whitespace and all, which the app opens as textLinkHref takes it. With
 // whitespace taken off its ends, it is an address that holds, read from its
 // start:
 //   - mailto: or tel: at the start of a word (any case): taken, as
@@ -182,7 +179,7 @@ var (
 )
 
 // graphRequestTextLink is whether a JSON write takes value as a text link's
-// address, as Notion's does.
+// address.
 func graphRequestTextLink(value string) bool {
 	value = strings.TrimSpace(value)
 	if value == "" || len(value) > maxGraphExternalFileURLBytes {
@@ -352,7 +349,7 @@ func graphKeptTextLink(value string) bool {
 // graphWrittenCellTextLink is whether a "v1" table cell links a web address
 // as written whose host a space parts, which a paragraph leaves unlinked: its
 // JSON reads the host before the space and the rest as its path, as Node's
-// url.parse does (seen 2026-11-10 and 2026-11-11: "[a](https://example.com
+// url.parse does ("[a](https://example.com
 // \"t\")" in a cell links https://example.com/%20%22t%22, read back so).
 func graphWrittenCellTextLink(value string) bool {
 	address := strings.TrimSpace(value)

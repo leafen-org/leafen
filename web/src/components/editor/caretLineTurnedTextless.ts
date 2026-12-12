@@ -50,17 +50,14 @@ function textlessBlockAt(doc: ProseMirrorNode, blockId: string) {
  * line after, or on a block with no text after it, which the editor would
  * then choose (nativeTiptapWidgetSelection). `first`: the turned line was the
  * page's first block. A change that placed the caret itself is no such turn:
- * "---" leaves its caret in the empty line it makes after the divider, as
- * Notion's (measured 2026-11-15 in Chrome, no script in the page: the next
- * letter went there); left by this rule as well, the caret went nowhere and
+ * "---" leaves its caret in the empty line it makes after the divider, the
+ * next letter going there; left by this rule as well, the caret went nowhere and
  * the next letters with it (2026-11-19, under a table at the page's foot).
  *
- * Notion's, measured 2026-11-18 in Chrome at 1440 in two tabs at different
- * times, pages made by hand, no script in the page, the pointer off the
- * page, one letter typed after: the line stood as a page block, unopened,
- * nothing chosen — the page block under it not washed — and the letter went
- * nowhere; turned from the page's first line it went in before the title's
- * first letter ("/" twice, ⌘⌥9 once).
+ * After the turn the line stands as a page block, unopened, nothing chosen
+ * — the page block under it not washed — and a letter typed goes nowhere;
+ * turned from the page's first line it goes in before the title's first
+ * letter.
  */
 function caretLineTurnedTextless(before: EditorState, after: EditorState): { first: boolean } | null {
   // Typing in a line, or the caret moved with the page unchanged: no turn.

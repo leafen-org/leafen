@@ -22,13 +22,12 @@ function roomOf(peek: PeekPlace) {
  * place, or the place the page still keeps while a large page waits.
  *
  * A page gives that room as the peek slides in and takes it back as it
- * slides out or opens whole, in the same frames, as Notion's page (seen
- * 2026-11-12: 1170 wide to 450 and back), quicker as the peek turns to the
+ * slides out or opens whole, in the same frames quicker as the peek turns to the
  * center or back (sidePeekMotion.ts); a width dragged follows at once.
  *
  * A large page is laid out anew once instead. Each frame of that motion laid
  * all of it out again and its tables measured and wrote again after it,
- * 85–130 ms a frame for a page of 38,000 elements (seen 2026-11-13), so the
+ * 85–130 ms a frame for a page of 38,000 elements, so the
  * peek's slide showed two frames and the page jumped. The peek slides in over
  * it and the page makes its room once the peek is in; it takes the room back
  * as soon as the press that closed or turned the peek is drawn, the peek
@@ -44,7 +43,7 @@ export function usePeekRoom(mainRef: RefObject<HTMLElement | null>, peek: PeekPl
   const waiting = useRef<(() => void) | null>(null);
   // The motion giving that room, which one turning it back starts from: kept
   // here, as asking the page for its motions worked out its styles first,
-  // some 35 ms in the press that opened a peek (seen 2026-11-12).
+  // some 35 ms in the press that opened a peek.
   const motion = useRef<Animation | null>(null);
   useLayoutEffect(() => {
     const was = before.current;
@@ -83,10 +82,10 @@ export function usePeekRoom(mainRef: RefObject<HTMLElement | null>, peek: PeekPl
     tellPeekRoomMotion(motion.current, { from: parseFloat(from) || 0, to: parseFloat(roomOf(peek)) || 0 });
   }, [mainRef, peek, phone]);
   // The page keeps its own column (PageView.module.css) while it gives the
-  // room and until a peek closing has slid out, as Notion's: let go as the
+  // room and until a peek closing has slid out: let go as the
   // page started widening, its text was laid out again into the room still
   // taken for some frames and the blocks above the one read grew by hundreds
-  // of pixels (seen 2026-11-14: the page then stood 300px and more away).
+  // of pixels.
   // The document's root says so, as a page laid over the main column outside
   // the shell (a row page open whole) gives a docked panel's room to the peek
   // too (DatabaseRowProperties.module.css); a phone gives none.

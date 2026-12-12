@@ -8,7 +8,7 @@
   pointer-events: none;
 }
 
-/* A chosen card or list row (cardSelection.tsx): Notion's selection halo. */
+/* A chosen card or list row (cardSelection.tsx): the selection halo. */
 .chosen {
   position: absolute;
   inset: 0;
@@ -18,7 +18,7 @@
   pointer-events: none;
 }
 
-/* The box a drag from a view's empty room draws (viewMarquee.tsx): Notion's. */
+/* The box a drag from a view's empty room draws (viewMarquee.tsx). */
 .marquee {
   position: fixed;
   z-index: 30;

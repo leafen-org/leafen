@@ -7,6 +7,7 @@
   "closed": "ਫਾਰਮ ਬੰਦ ਹੈ",
   "choose": "ਚੁਣੋ",
   "copyLink": "ਫਾਰਮ ਲਿੰਕ ਕਾਪੀ ਕਰੋ",
+  "embedForm": "ਇਹ ਫ਼ਾਰਮ ਐਂਬੈੱਡ ਕਰੋ",
   "copyLinkFailed": "ਫਾਰਮ ਲਿੰਕ ਕਾਪੀ ਨਹੀਂ ਹੋ ਸਕਿਆ",
   "description": "ਵੇਰਵਾ",
   "duplicateQuestion": "ਸਵਾਲ ਡੁਪਲੀਕੇਟ ਕਰੋ",
@@ -67,7 +68,8 @@
   "questionType": "ਸਵਾਲ ਦੀ ਕਿਸਮ",
   "linkedProperty": "ਜੁੜੀ ਪ੍ਰਾਪਰਟੀ ਵੇਖੋ",
   "shareForm": "ਫਾਰਮ ਸਾਂਝਾ ਕਰੋ",
-  "noticeWeb": "ਲਿੰਕ ਵਾਲਾ ਕੋਈ ਵੀ ਵਿਅਕਤੀ ਇਹ ਫਾਰਮ ਭਰ ਸਕਦਾ ਹੈ।",
+  "noticeWeb": "ਇਹ ਫ਼ਾਰਮ ਜਨਤਕ ਹੈ, ਇਸ ਲਈ ਜਿਸ ਕੋਲ ਵੀ ਇਸਦਾ ਲਿੰਕ ਹੈ, ਉਹ ਜਵਾਬ ਦੇ ਸਕਦਾ ਹੈ।",
+  "publicFormCaution": "ਪਾਸਵਰਡ ਜਾਂ ਹੋਰ ਕੋਈ ਵੀ ਗੁਪਤ ਚੀਜ਼ ਇਸ ਫ਼ਾਰਮ ਵਿੱਚ ਨਾ ਪਾਓ।",
   "noticeWorkspace": "ਸਿਰਫ਼ ਇਸ ਵਰਕਸਪੇਸ ਦੇ ਮੈਂਬਰ ਹੀ ਇਹ ਫਾਰਮ ਭਰ ਸਕਦੇ ਹਨ।",
   "noticeWorkspaceNamed": "ਇਹ ਫਾਰਮ ਸਿਰਫ਼ {{workspace}} ਦੇ ਮੈਂਬਰਾਂ ਲਈ ਖੁੱਲ੍ਹਾ ਹੈ।",
   "noticeClosed": "ਇਹ ਫਾਰਮ ਬੰਦ ਹੈ ਅਤੇ ਹੁਣ ਨਵੇਂ ਜਵਾਬ ਨਹੀਂ ਲੈਂਦਾ।",
@@ -118,6 +120,7 @@
   "responseCopy": "ਮੈਨੂੰ ਈਮੇਲ ਰਾਹੀਂ ਕਾਪੀ ਭੇਜੋ",
   "responseCopyPhone": "ਕਾਪੀ ਭੇਜੋ",
   "responseCopySent": "ਤੁਹਾਡੀ ਈਮੇਲ 'ਤੇ ਕਾਪੀ ਭੇਜ ਦਿੱਤੀ ਗਈ ਹੈ।",
+  "responseCopySentTo": "{{address}} ਨੂੰ ਇੱਕ ਕਾਪੀ ਭੇਜ ਦਿੱਤੀ ਗਈ ਹੈ।",
   "responseCopyFailed": "ਕਾਪੀ ਨਹੀਂ ਭੇਜੀ ਜਾ ਸਕੀ। ਥੋੜ੍ਹੀ ਦੇਰ ਬਾਅਦ ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ।",
   "buttonColorDefault": "ਡਿਫਾਲਟ",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "ਲਾਲ"
   },
   "optionName": "ਵਿਕਲਪ ਦਾ ਨਾਮ",
+  "dragOption": "{{name}} ਨੂੰ ਹਿਲਾਉਣ ਲਈ ਖਿੱਚੋ",
   "removeOption": "ਵਿਕਲਪ ਮਿਟਾਓ",
   "optionNameNoComma": "ਕਿਸੇ ਵਿਕਲਪ ਦੇ ਨਾਮ ਵਿੱਚ ਕਾਮਾ ਨਹੀਂ ਹੋ ਸਕਦਾ।",
   "addOption": "ਵਿਕਲਪ ਸ਼ਾਮਲ ਕਰੋ",

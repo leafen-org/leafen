@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "在 Notion 中",
     "items": [
-      "打开 app.notion.com/developers/connections（Notion 开发者工具中的“Developer connections”），如果 Notion 要求登录，请登录。",
-      "如果列表中已有你之前为 Leafen 创建的连接，请直接打开它，不要新建（不再使用的连接可以在其页面的“危险区域”中删除）。否则请点击“新建连接”，在“连接名称”中输入一个名称（例如 Leafen），在“身份验证方法”下保留“API 令牌”，如果要求选择要迁移的工作空间就选择它，然后点击“创建连接”。创建连接即表示同意 Notion 的开发者条款。",
-      "在该连接的页面上打开“内容访问权限”，点击“编辑权限”，选择要迁移的顶层页面并点击“保存”。这些页面下的页面也会一并迁移。",
-      "返回“配置”，在“功能”下勾选“读取内容”和“读取评论”（不勾选“读取评论”就不会导入评论）。Leafen 只读取内容，因此“更新内容”“插入内容”和“插入评论”可以保持关闭。在“用户功能”下选择“读取用户信息，包括电子邮件地址”（这样 Notion 人员就能通过电子邮件与 Leafen 成员匹配并被邀请）。然后用“API 令牌”旁的复制按钮复制令牌（ntn_…）。"
+      "打开 app.notion.com/developers/connections（位于 Notion 开发者工具中的“开发者连接”），如果要求登录 Notion 就登录。",
+      "如果列表中已经有你之前为 Leafen 创建的连接，请打开它，而不是新建一个（不再使用的连接可以在其页面的“危险区域”中删除）。否则请点击“新建连接”，在“连接名称”中输入一个名称，例如 Leafen，在“身份验证方法”下保留“API 令牌”，如果询问要迁移的工作空间就选择它，然后点击“创建连接”。创建连接即表示你同意 Notion 的开发者条款。",
+      "在该连接的页面上打开“内容访问权限”并点击“编辑访问权限”。在打开的窗口中，页面按分组排列（你的团队协作区、与你共享的页面、你的私人页面）：逐个展开分组，勾选要迁移的顶层页面并点击“保存”。这些页面下的子页面会一并迁移。",
+      "回到“配置”，在“功能”下勾选“读取内容”和“读取评论”（不勾选“读取评论”就不会导入评论）。Leafen 只读取，因此“更新内容”、“插入内容”和“插入评论”可以保持关闭。在“用户功能”下选择“读取用户信息（包括电子邮件地址）”（这样 Notion 人员会按电子邮件与 Leafen 成员匹配并可被邀请）。然后用“API 令牌”旁的复制按钮复制令牌（ntn_…）。"
     ],
     "token": "然后将令牌填入下方的“Notion API 令牌”字段。"
   },
@@ -96,7 +96,7 @@
     "back": "返回",
     "next": "继续",
     "needCredentialHint": "输入 Notion 令牌或选择已保存的连接以继续。",
-    "serverRunningHint": "你可以关闭此窗口。导入会继续进行，并显示在“已完成”下。",
+    "serverRunningHint": "你可以关闭此窗口。导入会继续进行，结束时或停止时会在你的收件箱中通知你。",
     "serverRunnerStatus": "Leafen 正在服务器上处理此导入。关闭或重新加载此标签页不会使其暂停。",
     "chooseRoots": "选择要移动的内容"
   },
@@ -154,10 +154,14 @@
     "summary_other": "{{count}} 个 Notion 区块未能完整导入。",
     "propertySummary_other": "{{count}} 个 Notion 数据库属性未能完整导入。",
     "viewSummary_other": "{{count}} 个 Notion 数据库视图未能完整导入。",
+    "viewDatabasesSummary_other": "{{count}} 个 Notion 数据库的视图未能完整导入。",
+    "viewMixedSummary": "部分 Notion 数据库视图未能完整导入。",
     "hint": "在 Notion 中删除任何内容之前，请先将这些页面与 Notion 中的原始内容进行对比。",
     "toolSummary_other": "{{count}} 个区块未能完整导入。",
     "toolPropertySummary_other": "{{count}} 个数据库属性未能完整导入。",
     "toolViewSummary_other": "{{count}} 个数据库视图未能完整导入。",
+    "toolViewDatabasesSummary_other": "{{count}} 个数据库的视图未能完整导入。",
+    "toolViewMixedSummary": "部分数据库视图未能完整导入。",
     "toolInReport": "导入报告中列出了这些页面。在 {{name}} 中删除任何内容之前，请将它们与原始内容进行对比。",
     "toolHint": "在 {{name}} 中删除任何内容之前，请先将这些页面与 {{name}} 中的原始内容进行对比。",
     "untitledPage": "无标题页面",
@@ -258,6 +262,8 @@
       "templateUnnamed": "模板",
       "why": {
         "unsupported_block_type": "Leafen 没有的区块类型，已略过",
+        "block_not_given": "Notion 不向连接提供其内容的区块，已略过",
+        "block_not_given_remake": "已略过，因为 Notion 不向连接提供其内容；请用 Leafen 中同类的区块重新创建。",
         "block_content_invalid": "内容无法读取或保留，已略过",
         "block_setting_omitted": "导入时缺少图标或颜色等设置",
         "title_shortened": "标题过长，末尾已截断",
@@ -344,6 +350,9 @@
     "moveTitle": "导入 Leafen 文件",
     "moveRefused": "无法读取 Leafen 文件。请从 Leafen 重新导出，然后再试一次。",
     "moveRefusedWhy": "无法读取 Leafen 文件：{{detail}}。请从 Leafen 重新导出，然后再试一次。",
+    "notLeafenFile": "这个 ZIP 不是 Leafen 文件。如果它是其他应用导出的，请在“导入”中把它放到上方的“{{box}}”里。",
+    "fileDamaged": "这个 Leafen 文件已损坏，或被其他程序重新压缩过，因此无法读取。请选择 Leafen 导出的原始文件，或从 Leafen 重新导出。",
+    "fileStopped": "Leafen 在导入此文件时停止了。请再试一次。",
     "moveEarlierFailed": "无法加载此前从 Leafen 文件导入的内容",
     "newWorkspace": "创建新工作空间",
     "sourceName": "Leafen 文件",
@@ -396,6 +405,7 @@
   },
   "tabs": {
     "browse": "探索",
+    "running_other": "{{count}} 个进行中",
     "completed": "已完成"
   },
   "browse": {
@@ -464,6 +474,7 @@
     "loading": "正在加载导入…",
     "loadFailed": "无法加载导入记录",
     "empty": "还没有已完成的导入",
+    "runningTitle": "进行中",
     "open": "打开",
     "report": "报告",
     "status": {
@@ -480,6 +491,7 @@
     "migration": "Notion 导入",
     "rerun": "再次导入更改",
     "rerunTakes": "大约需要 {{time}} — 它会从头重新读取 Notion，只更改有变化的内容；未变化的内容会保留其编辑时间和编辑者。",
+    "rerunTakesUnderMinute": "不到一分钟 — 它会从头重新读取 Notion，只更改有变化的内容；没有变化的内容会保留其编辑时间和编辑者。",
     "rootsMore_other": "以及另外 {{count}} 项",
     "rerunning": "正在重新导入…",
     "toolMigration": "从{{name}}导入",
@@ -574,7 +586,7 @@
     "phaseChangesLater": "上次完成的移动（{{time}}）中的内容都在这里；读取结束后，只会更改 Notion 中发生变化的内容。",
     "tally": "新建 {{made}} · 已更改 {{changed}} · 保持原样 {{kept}}",
     "openReport": "打开导入报告",
-    "closeAnytime": "你可以关闭此窗口。导入会继续进行，完成后会显示在“已完成”中。",
+    "closeAnytime": "你可以关闭此窗口。导入会继续进行，结束时或停止时会在你的收件箱中通知你。",
     "stopped": "导入已停止。",
     "stoppedAt": "{{stage}}时停止了。",
     "openStopped": "打开停止的位置",
@@ -603,6 +615,9 @@
     "draftFailed": "无法准备导入。请再试一次。",
     "done": "导入完成",
     "moved": "已移动页面 {{pages}} · 数据库 {{databases}} · 行 {{rows}}",
+    "movedPlanned": "计划为页面 {{pages}} · 数据库 {{databases}} · 行 {{rows}}。",
+    "movedFewer": "比计划少的部分，是 Notion 没有交给这次运行的内容：在扫描之后于 Notion 中被删除或移动的，或未与此连接共享的来源。",
+    "movedMore": "比计划多的部分，是这次运行在扫描之外发现的：它会读取到行正文内部，在那里找到了扫描未发现的页面和数据库，或者它们是扫描之后在 Notion 中创建的。",
     "commentsUnavailable": "Notion 未提供评论，因此评论未被移动。",
     "commentsUnreadable_other": "Notion 未提供 {{count}} 个页面或区块的评论，因此这些评论未被移动。",
     "filesSkipped_other": "有 {{count}} 个文件留在了 Notion 中。",
@@ -643,7 +658,7 @@
   "window": {
     "title": "从 Notion 迁移",
     "lead": "将 Notion 页面和数据库迁移到 Leafen",
-    "leadInto": "将你的 Notion 页面和数据库移动到 {{workspace}} 工作空间"
+    "leadInto": "将你的 Notion 页面和数据库迁移到 {{workspace}}"
   },
   "plan": {
     "show": "查看计划",
@@ -700,6 +715,9 @@
     "stagingName": "正在从 {{name}} 移动",
     "bundleRefused": "无法导入数据包。请在应用中重新创建。",
     "bundleRefusedWhy": "无法导入数据包 — {{detail}}。请在应用中修正后重新创建。",
+    "bundleUnreadable": "无法读取应用创建的捆绑文件。请在应用中重新创建。",
+    "bundleNotFitting": "Leafen 无法导入应用创建的捆绑文件中的某些部分。请在应用中重新创建；如果仍无法解决，请联系应用开发者。",
+    "bundleStopped": "Leafen 在导入捆绑文件时停止了。请再试一次。",
     "chooseRoot": "选择要移动的顶层页面",
     "again": "正在从新数据包重新导入",
     "againLead": "再次运行上次的计划：新增内容会导入，{{name}} 中发生变化的内容会更新，而你在本工作空间中所做的更改会保持原样。",
@@ -764,6 +782,7 @@
     "title": "Notion 未提供，因此保留 Leafen 的默认设置",
     "kinds": {
       "page_other": "{{count}} 个页面 — 全宽 · 小字号 · 字体",
+      "database_page_other": "{{count}} 个整页数据库 — 全宽 · 小字 · 字体",
       "rows_other": "{{count}} 个数据库行 — 全宽 · 小字号 · 字体",
       "template_other": "{{count}} 个数据库模板 — 全宽 · 小字号 · 字体",
       "database_other": "{{count}} 个数据库 — 页面布局",
@@ -772,6 +791,7 @@
       "group_calculation_other": "{{count}} 个看板视图——分组标题的计算",
       "wrap_other": "{{count}} 个表格视图 — 换行",
       "calculations_other": "{{count}} 个表格与时间轴视图——底部计算",
+      "wrap+calculations_other": "{{count}} 个表格视图 — 换行和底部计算",
       "form_other": "{{count}} 个表单 — 问题 · 谁可以回答",
       "view_template_other": "{{count}} 个视图 — 仅为此视图设置的默认模板",
       "row_order_other": "{{count}} 个视图 — 行顺序"

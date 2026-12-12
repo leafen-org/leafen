@@ -11,9 +11,8 @@ type PageFavoriteService = ReturnType<typeof usePageFavorites>["pageFavoriteServ
  * its copy — as the page's menu in the sidebar does it, the same in every body
  * the app edits: the open page's, a database page's opened whole, a page or a
  * row in a side or center peek (the product pages carry it to those,
- * RowPageBodyEditor). Notion's sub-page line has its page menu in a database
- * page's body too (seen 2026-11-29: "페이지" over 아이콘 편집 · 즐겨찾기에
- * 추가 · 이름 바꾸기, the opens and "휴지통으로 이동", as on a page). Its
+ * RowPageBodyEditor) — a sub-page line has its page menu in a database
+ * page's body too. Its
  * actions are the app's of the moment, asked for as a row is pressed.
  */
 export function useEditorPageMenu(favoritePageIds: readonly string[], favorites: PageFavoriteService,

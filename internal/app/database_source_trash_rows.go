@@ -12,12 +12,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The pages of a data source in the trash are each a line of the trash, as
-// Notion's trash lists them (seen 2026-11-12, a full-page database's second
-// source, both of another's, its only one, and an inline database sent there
-// whole: "H one row 1 · 〈test page〉 / … / H one"), placed through their
+// The pages of a data source in the trash are each a line of the trash
+// ("H one row 1 · 〈test page〉 / … / H one"), placed through their
 // source. Restoring one takes it out of its database to the person's private
-// pages, as Notion's does after asking first, warning that the page goes to
+// pages, after asking first, warning that the page goes to
 // private pages and loses the access its deleted parent gave; deleting one
 // forever deletes that row. A source is in the trash where its
 // database keeps it (database_source_trash_in_place.go), with its database's
@@ -32,10 +30,10 @@ import (
 // databaseTitles.ts) and who sent it there (” where the trash kept no name);
 // a source in two of them lists twice. A page sent to
 // the trash takes the databases in it, and in the pages under it, there with
-// it, as Notion's trash then lists their pages (seen 2026-11-12: "K row 1 ·
-// … / K one" beside "K one", a full-page database sent there; "P inline row
-// 1 · … / P inline", "P full row 1 · … / P full" and "P sub inline row 1 ·
-// … / P sub inline" beside "W674 P page", the page holding them).
+// it, the trash then listing their pages ("K row 1 · … / K one" beside "K
+// one", a full-page database sent there; "P inline row 1 · … / P inline",
+// "P full row 1 · … / P full" and "P sub inline row 1 · … / P sub inline"
+// beside "W674 P page", the page holding them).
 func trashedDataSourcesCTE() string {
 	return trashedPageTreeCTE() + `, [[trashed_source]]([[data_source_id]], [[deleted_at]], [[source_count]], [[deleted_by]]) AS (
 		SELECT [[kept]].[[data_source_id]], [[kept]].[[deleted_at]], (
@@ -168,8 +166,8 @@ func readTrashedSourceRows(
 		WHERE [[row_page]].[[owner]] = {:owner} AND [[row_page]].[[workspace_id]] = {:workspaceId}
 			AND [[row_page]].[[container_page_id]] = {:pageId} AND [[row_page]].[[data_source_id]] = {:sourceId}
 			AND [[row_page]].[[row_id]] > {:afterId} AND [[row_record]].[[deletion_job_id]] = ''
-			-- One sent to the trash before its source lists with it, as
-			-- Notion's (seen 2026-11-12: "H one row 2 · … / H one").
+			-- One sent to the trash before its source lists with it
+			-- ("H one row 2 · … / H one").
 			AND NOT EXISTS (SELECT 1 FROM {{leafen_database_row_trash}} AS [[own]]
 				WHERE [[own]].[[row_id]] = [[row_page]].[[row_id]] AND [[own]].[[deleting]] = 1)
 			-- One being deleted for good is gone from the trash.

@@ -47,7 +47,9 @@
     "remove": "移除",
     "clearChosen": "清除",
     "noPages": "无结果",
-    "unchoose": "移除{{name}}"
+    "unchoose": "移除{{name}}",
+    "sheet": "筛选条件",
+    "sortBy": "排序方式"
   },
   "date": {
     "today": "今天",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "在新选项卡中打开",
-    "copyLink": "拷贝链接",
     "commandSearch": "命令搜索",
     "commandSearchEdit": "点击修改快捷键",
     "commandSearchTipHeader": "随时随地使用搜索",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "无结果",
-    "inTrash": "某些结果可能位于已删除的页面中",
+    "inTrash": "已删除的页面中可能有你要找的内容。",
     "searchTrash": "搜索已删除页面"
   },
   "visits": {
@@ -124,15 +125,5 @@
     "database": "数据库",
     "databasePage": "数据库"
   },
-  "copiedResultLink": "已将结果链接拷贝到剪贴板",
-  "newTab": {
-    "placeholder": "在新选项卡中打开…",
-    "newPage": "新页面",
-    "card": {
-      "badge": "设置",
-      "breadcrumb": "Leafen / 创建新页面",
-      "title": "创建新页面",
-      "description": "创建新的 Leafen 页面"
-    }
-  }
+  "moreFiles_other": "另外 {{count}} 个"
 }

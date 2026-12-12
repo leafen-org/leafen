@@ -11,8 +11,7 @@ import styles from "./UpdatesPanelHistory.module.css";
  * "Undo 〈connection〉 changes" beside "Start restore", for an entry holding
  * changes made through a connection — an agent's key or an app. It undoes
  * what that connection changed on the page from the entry on and keeps what
- * others changed afterwards. Notion's history has no such action; it is the
- * an approved difference.
+ * others changed afterwards.
  */
 export function PageHistoryRevertButtons({
   session, pageId, group, versions, snapshotFrontier, disabled, actorLabel, onReverted, onError,

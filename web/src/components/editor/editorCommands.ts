@@ -29,6 +29,9 @@ export type EditorBlockMenuAnchor = { x: number; y: number; pressed?: boolean; h
   box?: { top: number; bottom: number; left: number };
   /** From a touch screen's editing tools: the menu is the phone's sheet, in the middle of a wider screen (TouchSheetLayout). */
   sheet?: boolean;
+  /** From a wider touch screen's tools' "더 보기": the block's menu at its box as the keys open it, with no search,
+   * taking the focus so the keyboard goes down (BlockHandle, BlockActionMenu). */
+  bare?: boolean;
   /** From the "⋯" on a block's own tools, whose menu has its search for a reader too (ReadOnlyBlockHandle). */
   tools?: boolean };
 
@@ -50,9 +53,8 @@ export function runChosenBlockKey(editor: object | undefined, event: KeyboardEve
 
 /**
  * Where the "⋯" on a block's hover tools (picture, video, embed) opens the
- * block's menu: its top left at the pointer that pressed it, as Notion's (seen
- * 2026-11-06 on a picture's and a Miro board's tools: pressed 4px and 21px down
- * the 24px button, the menu began there). From the keyboard, under the button.
+ * block's menu: its top left at the pointer that pressed it (pressed 4px or
+ * 21px down the 24px button, the menu begins there). From the keyboard, under the button.
  */
 export function blockToolMenuAnchor(event: ReactMouseEvent<HTMLElement>, gap = 4): EditorBlockMenuAnchor {
   if (event.detail > 0) return { ...pressedPoint(event), tools: true };
@@ -62,19 +64,18 @@ export function blockToolMenuAnchor(event: ReactMouseEvent<HTMLElement>, gap = 4
 
 /**
  * A block's own "⋯" among its tools, a synced block's head and the selection
- * toolbar: the block is chosen as its menu opens at the press, as Notion's
- * (seen 2026-11-06: an image's and a code block's, chosen still once the menu
- * closes, so a delete then ⌘Z gives it back chosen; 2026-11-18: a synced
- * block's head and the selection toolbar's "⋯", still chosen after Escape).
+ * toolbar: the block is chosen as its menu opens at the press, chosen still
+ * once the menu closes, so a delete then ⌘Z gives it back chosen; a synced
+ * block's head and the selection toolbar's "⋯" keep it chosen after Escape.
  * `source` is where in the editor the block stands — the button, or for a
  * toolbar drawn outside the editor the chosen words — so the editor and the
  * occurrence (a synced copy drawing it again) are the ones pressed.
  */
 export function openBlockToolMenu(blockId: string, event: ReactMouseEvent<HTMLElement>, source: Element = event.currentTarget) {
   // A phone's opens the block's sheet and leaves it unchosen, so nothing stays
-  // chosen once the sheet closes, nor comes back chosen after a reload, as
-  // Notion's (seen 2026-11-15 on an A90 in Chrome: a video's sheet swiped
-  // away, and its "바꾸기" window closed, the video not chosen).
+  // chosen once the sheet closes, nor comes back chosen after a reload (a
+  // video's sheet swiped away, and its "바꾸기" window closed, leave the
+  // video unchosen).
   if (!phoneScreen()) requestEditorBlockSelection(blockId, false, editorRootOf(source) ? source : undefined);
   requestEditorBlockCommand(blockId, "menu", blockToolMenuAnchor(event), source);
 }

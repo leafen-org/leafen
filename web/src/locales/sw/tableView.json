@@ -10,6 +10,8 @@
   "editProperty": "Hariri sifa",
   "verified": "Imethibitishwa",
   "verifiedUntil": "Hadi {{date}}",
+  "verifiedForTip": "Imethibitishwa kutoka {{start}} hadi {{end}} ({{time}}) na <name>{{name}}</name>",
+  "verifiedOnTip": "Imethibitishwa tarehe {{date}} na <name>{{name}}</name>",
   "verificationFilterVerified": "Imethibitishwa",
   "verificationFilterExpired": "Imeisha muda",
   "verificationFilterEmpty": "Tupu",

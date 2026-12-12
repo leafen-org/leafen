@@ -1,6 +1,4 @@
-/* 설정 → 사람 → 그룹 ("새 그룹 생성" is WorkspaceGroupCreate.module.css), as Notion's (seen 2026-10-12; the
-   lead, tools and empty state measured again 2026-10-28: the lead 24px under
-   the tab row, 28px tools 17px under it, the empty state 18px under those). */
+/* 설정 → 사람 → 그룹 ("새 그룹 생성" is WorkspaceGroupCreate.module.css). */
 .groups {
   display: flex;
   flex-direction: column;
@@ -23,7 +21,7 @@
   margin-top: 17px;
 }
 
-/* With groups the line on what they are for gives way, as Notion's (2026-11-11):
+/* With groups the line on what they are for gives way:
    the tools' middle 48px under the tabs', the table 18px under the tools. */
 .groups > .tools:first-child {
   margin-top: 8px;
@@ -175,7 +173,7 @@
   min-width: 0;
 }
 
-/* Level with the tabs, as Notion's (seen 2026-10-28): the tab list's 8px top. */
+/* Level with the tabs: the tab list's 8px top. */
 .tabActions {
   display: inline-flex;
   flex: none;
@@ -185,8 +183,7 @@
   margin-top: 8px;
 }
 
-/* The groups as a table, on the member table's parts (WorkspaceMemberTable),
-   as Notion's with 21 groups (2026-11-11, 1191 wide, dark): 그룹 299 wide and
+/* The groups as a table, on the member table's parts (WorkspaceMemberTable): 그룹 299 wide and
    pinned at the start with a line after it, 그룹 유형 and 그룹 소유자 at least
    164, 멤버 and 연결된 팀스페이스 at least 124, each growing toward its share
    and the table scrolling sideways under 875; the column names 12px, the rows
@@ -263,7 +260,7 @@
   color: var(--icon-secondary);
 }
 
-/* "관리자 관리" as Notion's gray tag: 11px/500 on an 18px tint. */
+/* "관리자 관리" as a gray tag: 11px/500 on an 18px tint. */
 .typeTag {
   display: inline-flex;
   align-items: center;
@@ -278,7 +275,7 @@
   white-space: nowrap;
 }
 
-/* The owners by their faces alone, as Notion's (its code: icons only). */
+/* The owners by their faces alone. */
 .ownerFaces {
   display: inline-flex;
 }
@@ -344,7 +341,7 @@
   line-height: 1;
 }
 
-/* "그룹 유형 ⌄"'s card, as Notion's (seen 2026-11-11, dark): 320 wide, 10px
+/* "그룹 유형 ⌄"'s card: 320 wide, 10px
    corners, 8px over its head and 6px under its foot; the head 12px — "그룹
    유형" 500 in the secondary color, "모두 선택" in blue — its boxes 14px
    beside 14px words on 29px lines, then a line and "지우기" with a 28px blue

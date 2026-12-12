@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Käyttäjät",
+    "managed": "Hallitut käyttäjätilit",
     "email": "Sähköpostin toimitus",
     "providers": "Rekisteröinti ja kirjautuminen",
     "map": "Kartta",
     "updates": "Päivitykset",
     "newVersion": "Uusi versio saatavilla",
     "data": "Varmuuskopiot",
-    "apps": "Sovellukset",
+    "apps": "Sovellusluettelo",
     "tunnel": "Käyttö ulkopuolelta",
     "general": "Yleiset",
     "standby": "Varapalvelin",
-    "restore": "Palauta ja siirrä"
+    "restore": "Palauta ja siirrä",
+    "services": "Palvelut"
+  },
+  "page": {
+    "title": "Palvelimen ylläpito",
+    "back": "Takaisin Leafeniin",
+    "readFailed": "Palvelimen ylläpitoa ei voitu ladata.",
+    "unanswered": "Palvelin ei ole vielä vastannut."
   },
   "email": {
     "title": "SMTP-sähköpostin toimitus",
@@ -201,6 +209,12 @@
     "confirmResetLinkDetail": "Heidät kirjataan ulos kaikista selaimista ja sovelluksista, heidän tekoäly-yhteytensä katkeavat eikä heidän salasanansa enää toimi. Saat linkin, jolla he voivat valita uuden salasanan.",
     "passwordResetLink": "Katkaistiin kaikki käyttäjän {{name}} kirjautumiset ja tekoäly-yhteydet ja luotiin linkki uuden salasanan valitsemista varten.",
     "twoStepTurnedOff": "Poistettiin 2-vaiheinen vahvistus käytöstä käyttäjältä {{name}}. Jos tämä palvelin lähettää postia, hän saa siitä ilmoituksen.",
+    "ownerBadge": "Palvelimen omistaja",
+    "handOnOwnership": "Siirrä palvelimen omistajuus",
+    "confirmHandOnOwnership": "Siirretäänkö tämän palvelimen omistajuus käyttäjälle {{name}}?",
+    "confirmHandOnOwnershipDetail": "Sen jälkeen vain uusi omistaja voi lisätä ja poistaa palvelimen ylläpitäjiä tai siirtää omistajuuden edelleen. Sinä pysyt palvelimen ylläpitäjänä.",
+    "handOnOwnershipAction": "Siirrä",
+    "ownershipHandedOn": "{{name}} on nyt palvelimen omistaja.",
     "deviceCodeRestricted": "Hänen organisaationsa edellyttää, että sen käyttäjät kirjautuvat sisään salasanalla ja kaksivaiheisella todentamisella laitekoodin sijaan. Hän kirjautuu sisään sähköpostillaan, salasanallaan ja kaksivaiheisella koodillaan; jos salasanaa ei ole, nollaa se, jotta hän saa linkin uuden valitsemiseen."
   },
   "backup": {
@@ -280,10 +294,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Tarkistettu viimeksi: {{time}}",
     "dailyCheck": "Tarkista uudet versiot päivittäin",
-    "checkHelp": "Tarkistaa kerran päivässä, ovatko allekirjoitetut julkaisutiedot (uusin versio, tietoturvamerkintä, tukijaluettelo) muuttuneet, ja noutaa ne tarvittaessa. Työtilan, käyttäjätilin tai käytön tietoja ei lähetetä. Sponsorointi rahoittaa Leafenin kehitystä.",
+    "checkHelp": "Kysyy kerran päivässä, ovatko allekirjoitetut julkaisutiedot (uusin versio, turvallisuusmerkintä) muuttuneet, ja noutaa ne, jos ovat. Työtilan, käyttäjätilin tai käytön tietoja ei lähetetä.",
     "checkEnvironmentOff": "Tarkistus on poistettu käytöstä palvelimen ympäristömuuttujalla LEAFEN_UPDATE_CHECK=off, joten vain julkaisun mukana tulevaa tietoa käytetään.",
     "sponsor": "Sponsorimerkintä",
-    "sponsorHelp": "Näyttää Leafenin kiitokset tällä palvelimella: työtilan valikon rivin ”Tue Leafeniä GitHubissa” jokaiselle henkilölle siihen asti, kun hän painaa sitä kerran, ja Leafeniä rahoittavat sponsorit kaikkialla, missä sovellus kiittää heitä. Pois päältä kukaan täällä ei näe kumpaakaan. Tietoa siitä, kuka näki mitä, ei tallenneta.",
+    "sponsorHelp": "Näyttää työtilan valikon “Tue Leafenia GitHubissa” -rivin tällä palvelimella jokaiselle, kunnes hän painaa sitä kerran. Pois päältä ollessaan kukaan täällä ei näe sitä. Tietoa siitä, kuka sen näki, ei tallenneta.",
     "sponsorEnvironmentOff": "Koko palvelimella pois päältä palvelimen ympäristömuuttujalla LEAFEN_SPONSOR_CREDIT=off, joten se pysyy pois päältä riippumatta siitä, mitä tämä kytkin sanoo.",
     "appAutoUpdate": "Päivitä Leafen-sovellus automaattisesti",
     "appAutoUpdateHelp": "Lataa uudemman version taustalla, varmistaa, kuka sen on tehnyt, ja vaihtaa siihen, kun sovellus käynnistetään uudelleen. Tiedoista säilytetään kopio, ja käynnistymättä jäävä versio palautetaan edelliseen versioon.",
@@ -307,7 +321,10 @@
     "attributionPlaceholder": "Laattojen tarjoajan vaatima attribuutio",
     "attributionUrl": "Attribuutiolinkki",
     "otherServers": "Toista laattapalvelinta varten anna osoite, jossa on paikkamerkit {z}, {x} ja {y}, sekä sen tarjoajan vaatima attribuutio.",
-    "outwardOff": "Tämän palvelimen ulkoiset yhteydet ovat pois päältä (Pääsy ulkopuolelta), joten vain sen verkon sisäinen karttaruutupalvelin piirtää; muuten kartat näyttävät mukana tulevan ääriviivan."
+    "outwardOff": "Tämän palvelimen ulkoiset yhteydet ovat pois päältä (Pääsy ulkopuolelta), joten vain sen verkon sisäinen karttaruutupalvelin piirtää; muuten kartat näyttävät mukana tulevan ääriviivan.",
+    "tileUrlInvalid": "Syötä laattaosoite, joka alkaa http:// tai https:// ja sisältää {z}, {x} ja {y}.",
+    "attributionRequired": "Syötä laattojen tarjoajan vaatima attribuutio.",
+    "attributionUrlInvalid": "Syötä attribuution linkki osoitteena, joka alkaa http:// tai https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Tämä palvelin toimii kontissa, jossa varmuuskopioille ei säilytetä kansiota: tänne tehty kansio katoaa, kun palvelin otetaan uudelleen käyttöön esimerkiksi päivityksen yhteydessä. Tee varmuuskopiot sen sijaan WebDAV-palvelimelle tai S3-yhteensopivaan tallennustilaan tai luo ladattava varmuuskopiotiedosto.",
@@ -655,6 +672,7 @@
       "permissionAdded": "Uusi",
       "permissionsDropped": "Poistuvat toimet",
       "nameLooksLike": "Sen nimi näyttää olevan {{name}}. Tarkista ennen asentamista, että se on todella siltä, jolta se väittää olevan.",
+      "makerLooksLike": "Sen tekijäksi ilmoitetaan {{name}}, mutta mikään ei vahvista sitä. Varmista ennen asentamista, että se on todella sen tahon tekemä, jona se esiintyy.",
       "leafen": "Leafen",
       "revoked": "Sovellusluettelo on peruuttanut tämän version, joten sitä ei voi asentaa. Lähetä toinen versio. Syy: {{reason}}",
       "needsLeafen": "Tämä sovellus vaatii Leafenin {{version}} tai uudemman, joten tämä palvelin ei voi asentaa sitä.",
@@ -670,12 +688,15 @@
       "showMore_one": "Näytä {{count}} lisää",
       "showMore_other": "Näytä {{count}} lisää",
       "whoTitle": "Kuka voi käyttää sitä",
-      "whoNote": "Voit muuttaa tätä milloin tahansa kohdassa Asetukset → Palvelin → Sovellukset.",
-      "credentialsNote": "Jokainen syöttää ne Leafen-ikkunassa, eikä sovellus näe niitä. Voit poistaa tämän käytöstä tai peruuttaa ne kaikki kohdassa Asetukset → Palvelin → Sovellukset.",
+      "whoNote": "Kun se on asennettu, jokaisen organisaation jäsenet voivat käyttää sitä yllä olevien käyttöoikeuksien rajoissa (vieraat eivät voi). Jokaisen organisaation omistaja tai ylläpitäjät voivat poistaa sen käytöstä kohdassa Asetukset → Organisaatio → Sovellukset.",
+      "credentialsNote": "Jokainen syöttää ne Leafen-ikkunassa, eikä sovellus näe niitä koskaan. Poista tämä käytöstä tai peruuta ne kaikki kohdassa Palvelimen ylläpito → Sovellusluettelo.",
       "permissionsTitle": "Mitä tämä sovellus voi tehdä",
       "noPermissions": "Se ei pääse käsiksi henkilöiden tietoihin tai ulkoisiin osoitteisiin",
       "unreviewedWarning": "Luotan tämän sovelluksen tekijään (mikään sovellusluettelo ei ole tarkistanut sitä).",
       "acknowledgeFirst": "Asenna se valitsemalla alla ”Luotan tämän sovelluksen tekijään”.",
+      "acknowledgeFirstUpdate": "Voit päivittää sen valitsemalla alla kohdan “Luotan tämän sovelluksen tekijään”.",
+      "acknowledgeFirstReinstall": "Voit asentaa sen uudelleen valitsemalla alla kohdan “Luotan tämän sovelluksen tekijään”.",
+      "acknowledgeFirstDowngrade": "Voit asentaa aiemman version valitsemalla alla kohdan “Luotan tämän sovelluksen tekijään”.",
       "install": "Asenna",
       "update": "Päivitä",
       "permissionsAdded": "Uudet toimet",
@@ -696,7 +717,7 @@
       "personAccess_read": "Lue sivut, jotka sovelluksen käyttäjä voi nähdä",
       "personAccess_content": "Lue ja muokkaa sitä, mitä sovelluksen käyttäjä voi muokata",
       "personAccess_structure": "Muuta sivuja, tietokantoja ja niiden rakennetta siinä määrin kuin sovelluksen käyttäjä voi",
-      "personAccess_admin": "Toimi ylläpitäjän oikeuksilla, kun ylläpitäjä käyttää sovellusta",
+      "personAccess_admin": "Muuttaa sivuja, tietokantoja ja niiden rakennetta sen verran kuin sitä käyttävä henkilö voi, sekä työtilan asetuksia ja jäseniä, kun työtilan omistaja käyttää sovellusta",
       "directAddress": "Yhdistä suoraan kohteeseen {{detail}} ja vaihda sen kanssa tietoja",
       "relayAddress": "Lähetä pyynnöt kohteeseen {{detail}} tämän palvelimen kautta",
       "privateNetwork": "Tavoita {{detail}} yksityisverkossasi tämän palvelimen kautta",
@@ -814,7 +835,7 @@
     "strict": {
       "title": "Sovellukset yhdistyvät vain tämän palvelimen kautta",
       "body": "Sovellukset yhdistävät muihin sivustoihin tämän palvelimen kautta, eivät koskaan suoraan. Jokainen yhteys kirjataan.",
-      "byOrganization": "Tai vain näille organisaatioille:"
+      "byOrganization": "Tai vain:"
     },
     "homeScreen": {
       "title": "Kotinäytön sovellukset",
@@ -893,7 +914,8 @@
         "realtime": "Huoneviesti",
         "long": "Pitkäkestoinen",
         "roomLoop": "Huonesilmukka",
-        "automation": "Automaatio"
+        "automation": "Automaatio",
+        "endpoint": "Päätepiste"
       },
       "status": {
         "ok": "Valmis",
@@ -939,7 +961,10 @@
         "default": "Sovelluksen oletus ({{zone}})",
         "server": "Palvelimen aika ({{offset}})",
         "eachPerson": "kunkin henkilön oma aikavyöhyke"
-      }
+      },
+      "showLog": "Näytä loki",
+      "hideLog": "Piilota loki",
+      "logCut": "Tämän suorituksen loki saavutti yhden suorituksen kokorajan; sen jälkeen kirjoitettuja rivejä ei säilytetty."
     },
     "guests": {
       "open": "Vieraat",
@@ -1027,7 +1052,7 @@
         "url": "Osoite",
         "file": "Tiedosto"
       },
-      "key": "avain {{fingerprint}}",
+      "key": "Avain {{fingerprint}}",
       "apps_one": "{{count}} sovellus",
       "apps_other": "{{count}} sovellusta",
       "read": "päivitetty {{date}}",
@@ -1039,6 +1064,7 @@
       "publicKey": "Luettelon kehittäjän antama avain",
       "add": "Lisää",
       "uploadTitle": "Lisää luettelo tiedostosta (palvelin ilman internetyhteyttä)",
+      "uploadReplaces": "Tiedosto, joka on allekirjoitettu täällä jo olevan luettelon avaimella, korvaa kyseisen luettelon eikä lisää uutta.",
       "bundleName": "Luettelon nimi",
       "bundleKey": "Luettelon kehittäjän antama avain",
       "bundleFile": "Valitse luettelotiedosto",
@@ -1150,6 +1176,36 @@
       "leftRows": "Rivit, jotka sovellus lisäsi kohteeseen {{name}}: jätetty ennalleen",
       "behind": "{{line}} — kohteessa, jossa aiempi päivitys jäi kesken"
     },
+    "agentWords": {
+      "title": "Muutokset palvelijoille annettaviin sanoihin",
+      "action": {
+        "add": "Uusi toiminto palvelijoille: {{name}}",
+        "remove": "Toiminto, jota palvelijat eivät enää saa: {{name}}",
+        "name": "Toiminnon nimi",
+        "description": "{{name}}: kuvaus",
+        "input": "{{name}}: syöte"
+      },
+      "summary": "Sovelluksen yhteenveto",
+      "instructions": "Ohjeet palvelijoille",
+      "resource": {
+        "add": "Uusi resurssi: {{name}}",
+        "remove": "Resurssi poistettu: {{name}}",
+        "name": "Resurssin nimi",
+        "action": "{{name}}: toiminto, jonka se lukee"
+      },
+      "prompt": {
+        "add": "Uusi kehote: {{name}}",
+        "remove": "Kehote poistettu: {{name}}",
+        "name": "Kehotteen nimi",
+        "template": "{{name}}: mitä siinä sanotaan"
+      },
+      "input": {
+        "added": "uudet kentät {{names}}",
+        "changed": "muuttuneet kentät {{names}}",
+        "removed": "poistetut kentät {{names}}",
+        "form": "samat kentät toisessa muodossa"
+      }
+    },
     "people": {
       "open": "Valitut henkilöt ({{count}})",
       "title": "Kuka voi käyttää: {{name}}",
@@ -1164,6 +1220,8 @@
       "save": "Tallenna",
       "choose": "Valitse henkilöt",
       "groups": "Ryhmät",
+      "groupsNone": "Tällä organisaatiolla ei ole vielä ryhmiä. Organisaation ryhmät valitsevat, kuka voi käyttää sovellusta; työtilan ryhmät (Asetukset → Henkilöt → Ryhmät) ovat sivujen jakamista varten.",
+      "groupsMake": "Luo organisaatioryhmä",
       "peopleHeading": "Henkilöt",
       "groupMembers_one": "{{count}} henkilö",
       "groupMembers_other": "{{count}} henkilöä",
@@ -1188,7 +1246,7 @@
     "personDataFailure_one": "Yhden henkilön omien tietojen luontia tälle sovellukselle ei saatu valmiiksi. Työ jatkuu, kun hän seuraavan kerran käyttää sovellusta. Syy: {{reason}}",
     "personDataFailure_other": "{{count}} henkilön omien tietojen luontia tälle sovellukselle ei saatu valmiiksi. Työ jatkuu, kun kukin heistä seuraavan kerran käyttää sovellusta. Syy: {{reason}}",
     "policiesTitle": "Sovelluskäytännöt",
-    "nobodyYet": "Kukaan ei voi vielä käyttää tätä sovellusta. Valitse alla, ketkä saavat käyttää sitä.",
+    "nobodyYet": "Kukaan ei voi vielä käyttää tätä sovellusta.",
     "statusHint": {
       "active": "Henkilöt voivat käyttää sovellusta.",
       "stopped": "Käynnissä oleva työ valmistuu, sitten sovellus pysähtyy.",
@@ -1204,7 +1262,9 @@
     "restoredToast": "Palautettiin {{name}}. Ota se käyttöön, jotta voit käyttää sitä uudelleen.",
     "updateTo": "Päivitä versioon {{version}}",
     "removeConfirmTrash_one": "Sovellus pysäytetään ja siirretään roskakoriin. Voit palauttaa sen {{count}} päivän kuluessa.",
-    "removeConfirmTrash_other": "Sovellus pysäytetään ja siirretään roskakoriin. Voit palauttaa sen {{count}} päivän kuluessa."
+    "removeConfirmTrash_other": "Sovellus pysäytetään ja siirretään roskakoriin. Voit palauttaa sen {{count}} päivän kuluessa.",
+    "reachOpen": "Kaikkien organisaatioiden jäsenet (ei vieraita). Kunkin organisaation omistaja tai ylläpitäjät voivat poistaa sen käytöstä kohdassa Asetukset → Organisaatio → Sovellukset.",
+    "reachChosen": "Vain ne organisaatiot, jotka ottivat sen käyttöön: se asennettiin ennen kuin uudet sovellukset avattiin kaikille organisaatioille. Organisaation omistaja tai ylläpitäjät ottavat sen käyttöön kohdassa Asetukset → Organisaatio → Sovellukset."
   },
   "placeSearch": {
     "title": "Paikkahaku",
@@ -1219,12 +1279,17 @@
     "apiKey": "API-avain",
     "apiKeyId": "API-avaimen tunnus",
     "manual": "Haku käynnistyy vain, kun joku painaa Haku-painiketta. Käytä itse ylläpitämääsi tai sopimuksella hankittua Nominatim/Photon-päätepistettä; julkista OSMF Nominatim -palvelua ei tueta. Kakao/NAVER käyttävät virallista päätepistettään, kun osoite on tyhjä.",
-    "clear": "Poista tallennetut tarjoajan asetukset"
+    "clear": "Poista tallennetut tarjoajan asetukset",
+    "providerRequired": "Valitse paikkahakuun käytettävä tarjoaja.",
+    "endpointInvalid": "Syötä hakupäätepiste, joka alkaa merkkijonolla http:// tai https://. Kakao ja NAVER hyväksyvät vain https-osoitteet, eikä julkista OSMF Nominatimia voi käyttää.",
+    "apiKeyRequired": "Syötä tarjoajan API-avain.",
+    "apiKeyIdRequired": "Syötä tarjoajan API-avaimen tunnus."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} ei enää tavoita tätä palvelinta, joten sillä tehdyt linkit, kutsut ja QR-koodit eivät johda mihinkään. Vaihda LEAFEN_PUBLIC_URL osoitteeseen, jolla avaat palvelimen nyt siellä, missä palvelin käynnistetään (Railwayssä palvelun Variables-kohtaan), ja julkaise se uudelleen.",
     "title": "Yhteys ulkopuolelta",
     "meta": "Anna verkkosi ulkopuolisten ihmisten ja palvelijoiden (kuten verkossa toimivien ChatGPT:n tai Clauden) päästä tähän palvelimeen ilman verkkotunnusta, portinohjausta tai varmennetta. Vain ylläpitäjät voivat ottaa sen käyttöön.",
+    "metaPhone": "Puhelimen oma Leafen ei ole avoinna ulkopuolelle. Määritä, miten tämä palvelin muodostaa yhteyden ulospäin.",
     "localOnly": "Tässä osoitteessa tämän tietokoneen Leafen toimii kuin mikä tahansa palvelin: lisäämäsi laitteet, kutsumasi ihmiset ja palvelijat yhdistävät siihen. Siihen saa yhteyden vain, kun tämä tietokone on päällä eikä nuku.",
     "cloudflare": "Pikatunneli tai oma Cloudflare-tunneli kuljettaa liikenteen ilmaisen Cloudflare-palvelusi kautta, jossa salaus puretaan.",
     "tailscale": "Tailscale (ilmainen julkinen osoite)",
@@ -1359,7 +1424,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Tuntematon henkilö",
-    "back": "Palvelimen työtilat",
     "owner": "Omistaja {{name}}",
     "members_one": "{{count}} jäsen",
     "members_other": "{{count}} jäsentä",
@@ -1367,12 +1431,10 @@
     "pagesCount_other": "{{count}} sivua",
     "filesCount_one": "{{count}} tiedosto",
     "filesCount_other": "{{count}} tiedostoa",
-    "notice": "Katselet tätä palvelimen ylläpitäjänä. Se, mitä täällä avaat tai muutat, kirjataan, ja tämän työtilan omistaja näkee sen.",
+    "notice": "Tämän työtilan sivut ja tiedostot, jotka sen omistajat voivat lukea, siirtää roskakoriin tai poistaa. Toisen jäsenen omia yksityisiä sivuja ja niiden tiedostoja ei näytetä. Täällä tekemäsi asiat kirjataan valvontalokiin.",
     "tabs": {
       "pages": "Sivut",
-      "files": "Tiedostot",
-      "public": "Julkinen",
-      "log": "Loki"
+      "files": "Tiedostot"
     },
     "failed": "Toiminto epäonnistui.",
     "loadFailed": "Ei voitu ladata",
@@ -1402,7 +1464,8 @@
       "takeOver": "Anna omistajalle",
       "takeOverMessage": "Anna sivu {{title}} työtilan omistajalle.",
       "takeOverDetail": "Sivun aiempi omistaja on lähtenyt työtilasta, joten kukaan ei voi muuttaa sitä, kenellä sivu on. Omistaja saa täydet käyttöoikeudet ja voi päättää jakamisen uudelleen. Kaikki muut säilyttävät käyttöoikeutensa, ja tämä merkitään alla olevaan palvelimen ylläpitäjän tietueeseen.",
-      "takenOver": "Omistajalla on nyt täydet käyttöoikeudet tähän sivuun."
+      "takenOver": "Omistajalla on nyt täydet käyttöoikeudet tähän sivuun.",
+      "closed": "Et voi avata tätä sivua omilla käyttöoikeuksillasi, joten sen sisältöä ei näytetä."
     },
     "files": {
       "files": "Tiedostot",
@@ -1421,15 +1484,6 @@
       "historyOnlyHint": "Mikään sivu ei käytä tätä tiedostoa nyt; vain sivujen versiohistoria viittaa siihen. Poistaminen vapauttaa sen tilan, ja noissa versioissa tiedosto näkyy poistettuna.",
       "deleteHistoryOnlyDetail": "Tämän tiedoston säilyttää vain sivujen versiohistoria. Kun se poistetaan, nekään versiot eivät voi avata sitä, eikä tätä voi kumota."
     },
-    "public": {
-      "sites": "Sivustot",
-      "forms": "Lomakkeet",
-      "links": "Linkit",
-      "disable": "Poista käytöstä",
-      "disableMessage": "Poistetaanko kohteen {{title}} julkinen käyttöoikeus?",
-      "disableDetail": "Sen julkinen osoite lakkaa toimimasta heti",
-      "empty": "Ei mitään julkista"
-    },
     "log": {
       "actions": {
         "browse_pages": "Selattiin sivuja",
@@ -1444,7 +1498,7 @@
       },
       "empty": "Ei tietueita",
       "title": "Palvelimen ylläpitäjän loki",
-      "description": "Palvelimen ylläpitäjät näkevät kaikki palvelimen työtilat. Tämä on loki siitä, mitä he avasivat tai muuttivat tässä työtilassa."
+      "description": "Mitä palvelimen ylläpitäjät avasivat tai muuttivat tässä työtilassa, kun he pystyivät vielä avaamaan sen sisältöä."
     }
   },
   "replication": {
@@ -1476,7 +1530,7 @@
     "addHelp": "Toinen Leafen-palvelin seuraa tätä palvelinta replikan kautta ja siirtyy automaattisesti ensisijaiseksi, jos tämä lakkaa vastaamasta. Sen on oltava sama tai uudempi versio. Kun käytössä on Tailscale-osoite, ensisijaiseksi siirtyvä palvelin vastaa samassa osoitteessa. Kun käytössä on oma verkkotunnus, osoita verkkotunnus palvelimelle, joka siirtyi ensisijaiseksi; pikatunnelia käytettäessä osoite muuttuu siirtymisen jälkeen.",
     "codeLabel": "Yhteyskoodi",
     "copy": "Kopioi",
-    "codeHelp": "Liitä se toisella palvelimella kohtaan Asetukset → Palvelin → Varapalvelin → Ryhdy varapalvelimeksi. Se sisältää varmuuskopiosijainnin avaimet ja salasanan: anna se vain kyseisen palvelimen ylläpitäjälle. Uuden koodin luominen mitätöi aiemmat käyttämättömät koodit. Jos koodi on päätynyt jonnekin, minne se ei kuulu, vaihda varmuuskopiosijainnin avaimet myös siellä ja syötä uudet avaimet täällä olevaan varmuuskopiosijaintiin.",
+    "codeHelp": "Liitä se toisella palvelimella kohdassa Palvelimen ylläpito → Varapalvelin → Ryhdy varapalvelimeksi. Se sisältää varmuuskopiosijainnin avaimet ja salasanan: anna se vain kyseisen palvelimen ylläpitäjälle. Uuden koodin luominen estää aiempien käyttämättömien koodien käytön. Jos koodi on päätynyt jonnekin, minne sen ei pitäisi, vaihda varmuuskopiosijainnin avaimet myös siellä ja syötä uudet avaimet täällä olevaan varmuuskopiosijaintiin.",
     "primaryHelp": "Jos tämä palvelin ei 10 sekuntiin tavoita suoraan kumpaakaan, ei varmuuskopiosijaintia eikä varapalvelinta, se lakkaa hyväksymästä muutoksia siihen asti, kunnes tavoittaa ne, jotta varapalvelin voi ottaa tehtävät turvallisesti. Niin kauan kuin se tavoittaa varapalvelimen suoraan, se jatkaa niiden hyväksymistä.",
     "paused": "Tämä palvelin ei saa yhteyttä varmuuskopiosijaintiin, joten se ei ota nyt vastaan muutoksia; varapalvelin voi siirtyä ensisijaiseksi.",
     "beating": "Seurataan",
@@ -1544,7 +1598,6 @@
     "tunnelToken": "Tuleeko se oman Cloudflare-tunnelisi kautta?",
     "tunnelTokenBody": "Liitä tunnus, jonka Cloudflare antoi kyseiselle tunnelille: Leafen ajaa tunnelia tällä tietokoneella ja yhdistää sen uudelleen aina, kun palvelin käynnistyy.",
     "domainRecommended": "Suositeltu yritys- ja kotipalvelimille",
-    "directHint": "Yrityksen palvelimelle tai palvelimelle, johon on jo pääsy ulkopuolelta (portinohjaus tai oma domain), suositellaan vaihtoehtoa <way>Käytä omaa domainia</way>.",
     "quick": "Kokeile hetken aikaa ilman käyttäjätiliä",
     "quickBody": "Cloudflare-pikatunneli: osoite vaihtuu joka käynnistyksellä, mikä katkaisee yhdistetyt palvelijat ja jaetut linkit.",
     "later": "Myöhemmin",
@@ -1674,7 +1727,7 @@
     "confirmQuestion": "Siirretäänkö tämä palvelin uudelle palvelimelle?",
     "cancel": "Peruuta",
     "copy": "Kopioi",
-    "outHelp": "Avaa uudella palvelimella Asetukset → Palvelin → Palauta ja siirrä → Siirrä palvelin tähän ja liitä sen koodi tähän. Uudella palvelimella on oltava tämä versio tai uudempi.",
+    "outHelp": "Avaa uudella palvelimella Palvelimen ylläpito → Palauta ja siirrä → Siirrä palvelin tähän ja liitä sen koodi tähän. Uudella palvelimella täytyy olla tämä versio tai uudempi.",
     "warning": "Tästä lähtien kukaan ei voi tehdä täällä muutoksia, ja etäosoite siirtyy uudelle palvelimelle. Tämä palvelin jää vain luku -tilaan ja osoittaa sinne; ”Käytä palvelinta erikseen” palauttaa sen.",
     "copying": "Lähetetään kaikki kohteeseen {{address}}… Sillä välin täällä ei voi tehdä muutoksia.",
     "finishing": "{{address}} tarkistaa ja palauttaa tietoja; se käynnistyy uudelleen tämän palvelimen tiedoilla.",
@@ -1689,7 +1742,7 @@
     "inHelp": "Luo koodin, joka on voimassa tunnin. Tämän palvelimen kaikki korvataan toisen palvelimen tiedoilla; nykyiset tiedot säilytetään erillään 7 päivää.",
     "inNotEmpty": "Muut henkilöt käyttävät tätä palvelinta. Kokonainen palvelin voidaan siirtää vain sellaiseen, jota kukaan muu ei vielä käytä; siirrä sen sijaan työtila.",
     "inCodeLabel": "Tänne siirtyvän palvelimen koodi",
-    "inCodeHelp": "Liitä se vanhalla palvelimella kohtaan Asetukset → Palvelin → Palauta ja siirrä → Siirrä tämä palvelin ennen kello {{time}}. Se sallii vain kyseisen palvelimen yhteyden tänne: älä jaa sitä.",
+    "inCodeHelp": "Liitä se vanhalla palvelimella kohdassa Palvelimen ylläpito → Palauta ja siirrä → Siirrä tämä palvelin ennen {{time}}. Se sallii vain kyseisen palvelimen yhdistää tänne: älä jaa sitä.",
     "inStoppedIncomplete": "Vastaanotto pysäytettiin: kaikki lähetetty ei saapunut tai se ei täsmää luettelonsa kanssa.",
     "inStoppedBusy": "Vastaanotto pysäytettiin: tällä palvelimella oli käynnissä varmuuskopiointi tai palautus.",
     "inStoppedFailed": "Vastaanotto pysäytettiin: tämä palvelin ei saanut koottua saapuneita tietoja. Tarkista palvelimen loki.",
@@ -1727,6 +1780,7 @@
   },
   "build": {
     "title": "Koontiversio",
+    "readFailed": "Koontiversion tietoja ei voitu lukea.",
     "build": "Koontiversio",
     "commit": "Muutos {{commit}}, tehty {{time}}",
     "noCommit": "Tässä koontiversiossa ei ole muutosmerkintää.",
@@ -1749,7 +1803,8 @@
   "outward": {
     "title": "Ulkoiset yhteydet",
     "switch": "Yhdistä tämän verkon ulkopuolelle",
-    "help": "Palvelin ottaa yhteyden verkkonsa ulkopuolelle vain sitä varten, mitä itse ylläpidettävän asennuksen opas luettelee: päivittäinen uuden version ja tukijaluettelon tarkistus, sovellushakemisto, selainten karttaruudut, linkkien esikatselut, tunnelit ja yhdistämäsi palvelut. Työtilan tiedot eivät mene itsestään mihinkään niistä. Suljetussa verkossa poista tämä käytöstä: silloin palvelin ei tavoita mitään tämän tietokoneen ja sen verkon ulkopuolelta, ja sen sähköpostipalvelin, kirjautumispalveluntarjoaja ja varmuuskopiot siellä toimivat edelleen.",
+    "help": "Palvelin ottaa yhteyden verkkonsa ulkopuolelle vain siihen, mitä itseisännöintioppaassa luetellaan: päivittäinen uuden version tarkistus, sovelluskatalogi, selainten karttatiilet, linkkien esikatselut, tunnelit ja yhdistämäsi palvelut. Työtilan tiedot eivät mene itsestään mihinkään niistä. Suljetussa verkossa kytke tämä pois päältä: silloin palvelin ei ota yhteyttä mihinkään tämän tietokoneen ja sen verkon ulkopuolelle, ja sen sähköpostipalvelin, kirjautumispalvelun tarjoaja ja siellä olevat varmuuskopiot toimivat edelleen.",
+    "helpPhone": "Palvelin ottaa yhteyden verkkonsa ulkopuolelle vain siihen, mitä itseisännöintioppaassa luetellaan: päivittäinen uuden version tarkistus, selainten karttatiilet, linkkien esikatselut ja yhdistämäsi palvelut. Työtilan tiedot eivät mene itsestään mihinkään niistä. Suljetussa verkossa kytke tämä pois päältä: silloin palvelin ei ota yhteyttä mihinkään tämän puhelimen ja sen verkon ulkopuolelle, ja sen sähköpostipalvelin, kirjautumispalvelun tarjoaja ja siellä olevat varmuuskopiot toimivat edelleen.",
     "environmentOff": "Koko käyttöönotossa pois päältä palvelimen ympäristömuuttujalla LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1800,5 +1855,22 @@
     "untrusted": "Tiedoston allekirjoitus ei ole Leafenin lisenssiavain. Lisää tiedosto täsmälleen sellaisena kuin Leafen sen lähetti.",
     "unreachable": "Ei voitu tavoittaa Leafenin peruutettujen lisenssien luetteloa. Lisenssi on sillä välin voimassa allekirjoituksensa perusteella.",
     "unreachableOff": "Peruutettujen lisenssien luetteloa ei voi lukea tässä: ulkoiset yhteydet ovat pois päältä tai tämä versio ei mainitse sille osoitetta. Lisenssi on voimassa allekirjoituksensa perusteella."
+  },
+  "services": {
+    "meta": "Palvelut, joita tämä palvelin pyörittää, kukin omalla rivillään. Palvelun sisältöä hallinnoivat kyseisen palvelun omat ylläpitäjät palvelussa itsessään.",
+    "state": {
+      "running": "Käynnissä",
+      "other": "Ei käynnissä"
+    },
+    "people_one": "{{count}} henkilö",
+    "people_other": "{{count}} henkilöä",
+    "storage": "Tallennettu {{size}}",
+    "open": "Avaa",
+    "openNamed": "Avaa {{name}}",
+    "readFailed": "Palveluita ei voitu ladata."
+  },
+  "moved": {
+    "workspacesTitle": "Työtilat",
+    "workspacesBody": "Työtilojen luettelo on siirretty kunkin organisaation asetuksiin (Asetukset → Organisaatio → Työtilat), joissa organisaation omistaja ja ylläpitäjät näkevät oman organisaationsa työtilat. Tälle tilille ei ole täällä luetteloa."
   }
 }

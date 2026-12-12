@@ -93,16 +93,13 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
   })));
   const selected = new Set(ids);
   const searchKey = query.trim().toLowerCase();
-  // Its invite shares the row's page alone, from a view's cell too, as
-  // Notion's (seen 2026-11-12: a guest on the row page, none on the database).
+  // Its invite shares the row's page alone, from a view's cell too.
   const fieldPages = useContext(FieldPagesContext);
   const session = pickerSession(fieldPages?.moveContext.session, snapshot.userId);
   const invitePageId = row.id;
 
-  // The picker's search takes the keys. Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440: a
-  // person cell pressed, "z" typed went into its search (Leafen the same). A touch screen's sheet leaves it
-  // unfocused, no keyboard rising until the field is pressed, as Notion's phone (seen 2026-11-15 at 402pt in iOS
-  // Safari: the page's body focused, no keyboard on the screen).
+  // The picker's search takes the keys: a person cell pressed, what is typed goes into its search. A touch
+  // screen's sheet leaves it unfocused, no keyboard rising until the field is pressed.
   useEffect(() => {
     if (!open || touch) return;
     return focusOpenedField(() => searchRef.current);
@@ -114,6 +111,9 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
       return;
     }
     if (!open) return;
+    // The people found answer the search, whatever rows changed meanwhile:
+    // the table's ways are its latest (cellTakesLatestWays), the search not
+    // started again for a row's change.
     const request = capturePropertyCellRequest(context);
     const cancel = scheduleOrganizationPeopleTypeahead({
       organizationId: snapshot.organization.id,
@@ -122,10 +122,10 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
     }, {
       search: (input, options) => operations.searchPeople(input, options, context),
       onResult: (result) => {
-        if (request.isCurrent()) setSearchedPeople({ key: searchKey, people: result.people ?? [] });
+        if (!request.signal.aborted) setSearchedPeople({ key: searchKey, people: result.people ?? [] });
       },
       onError: () => {
-        if (request.isCurrent()) setSearchedPeople({ key: searchKey, people: [] });
+        if (!request.signal.aborted) setSearchedPeople({ key: searchKey, people: [] });
       },
     });
     return () => { request.abort(); cancel(); };
@@ -136,8 +136,7 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
     const chosen = new Set(chosenKey ? chosenKey.split("\u0000") : []);
     const answered = peopleAnsweredFor(searchedPeople, searchKey);
     const options = new Map<string, { id: string; label: string; description: string }>();
-    // The people chosen stand only as chips in the field, out of the list, as
-    // Notion's (seen 2026-11-07: "〈이름〉 ×" above, gone below).
+    // The people chosen stand only as chips in the field, out of the list.
     const addOption = (id: string | undefined | null, label: string, description: string) => {
       const normalizedId = id?.trim();
       if (!normalizedId || options.has(normalizedId) || chosen.has(normalizedId)) return;
@@ -161,8 +160,8 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
   }
 
   // The creator a property defaults to stands while the row names no one:
-  // taken off, it stays, and a notice says to add someone in its place, as
-  // Notion's "×" does (seen 2026-11-11); Backspace leaves it as it is.
+  // taken off, it stays, and a notice says to add someone in its place;
+  // Backspace leaves it as it is.
   const stored = row.properties?.[prop.id];
   const namesNoOne = Array.isArray(stored) ? stored.length === 0 : stored == null || stored === "";
   const standsByDefault = (personId: string) => prop.config?.defaultCreator === true && namesNoOne && personId === row.createdBy;
@@ -173,9 +172,9 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
     commit(selected.has(personId) ? ids.filter((id) => id !== personId) : prop.config?.limit === 1 ? [personId] : [...ids, personId]);
   }
 
-  // Whoever was invited goes in at once, as Notion's invite puts them in:
+  // Whoever was invited goes in at once:
   // someone with an account as themselves, someone without one named by the
-  // address until they join, with "〈주소〉님을 초대했습니다." (seen 2026-11-12).
+  // address until they join, with "〈주소〉님을 초대했습니다.".
   async function chooseInvited(emails: string[]) {
     operations.notify(inviteMentionDoneText(emails), "success");
     const found = await findInvitedPeople((input) => operations.searchPeople(input, {}, context), snapshot.organization?.id, emails);
@@ -190,12 +189,12 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
     commit(prop.config?.limit === 1 ? [fresh[0]] : [...ids, ...fresh]);
   }
 
-  // The keys and the pointer light the people as Notion's list (seen
-  // 2026-11-14): opened, or its search emptied, none is lit and ↓ lights the
-  // first, ↑ the last, going round; what is typed lights the first found;
-  // Enter picks the lit one, with none lit nothing; the pointer lights the
-  // one it moves onto, after the arrows only once it moves into another
-  // (`pointerHover`). A pick empties the search, as Notion's.
+  // The keys and the pointer light the people: opened, or its search
+  // emptied, none is lit and ↓ lights the first, ↑ the last, going round;
+  // what is typed lights the first found; Enter picks the lit one, with none
+  // lit nothing; the pointer lights the one it moves onto, after the arrows
+  // only once it moves into another (`pointerHover`). A pick empties the
+  // search.
   const picker = useNativeAutocomplete({ items: peopleOptions, query, onQuery: setQuery, open: open && !readOnly,
     keyOf: (person) => person.id, textOf: (person) => person.label, inputRef: searchRef, listRef,
     onPick: (person) => { setQuery(""); togglePerson(person.id); }, onClose: () => closeMenu(true),
@@ -214,15 +213,14 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
     if (restoreFocus) restoreFocusUnlessChosen(triggerRef.current);
   }
 
-  // A face and its name as the field holds it: 24 and 16px on a touch screen's sheet (Notion's phone, seen
-  // 2026-11-15 at 402pt), 20 in the window.
+  // A face and its name as the field holds it: 24 and 16px on a touch screen's sheet, 20 in the window.
   const chipFace = touch ? 24 : 20, rowFace = touch ? 28 : 20;
-  // The people chosen stand in the field before what's typed, as Notion's (seen 2026-11-03).
+  // The people chosen stand in the field before what's typed.
   const field = (
     // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
     <div className={styles.selectField} data-people-field="" onClick={() => searchRef.current?.focus()}>
       {ids.map((id) => {
-        // A chip names the person alone, the reader too, as Notion's (no "(나)").
+        // A chip names the person alone, the reader too (no "(나)").
         const name = personLabel(id, snapshot.userId ?? undefined, false);
         return (
           <span key={id} className={styles.pickedPerson} data-selected-person={id}>
@@ -255,7 +253,7 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
       />
     </div>
   );
-  // "원하는 만큼 선택" over the people, or "1개 선택" where one may be chosen, as Notion's (seen 2026-11-12).
+  // "원하는 만큼 선택" over the people, or "1개 선택" where one may be chosen.
   const pickText = t(prop.config?.limit === 1 ? "propertyCell:pickOnePerson" : "propertyCell:pickAnyPeople");
   const pickLabel = <div className={styles.propMenuLabel}>{pickText}</div>;
   const empty = peopleOptions.length === 0 ? (
@@ -277,7 +275,7 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
         >
           {({ labelProps }) => <>
           <PersonAvatar className={styles.personAvatar} userId={person.id} name={person.label} size={rowFace} />
-          {/* The reader's own row reads "〈이름〉(나)", a name alone otherwise (Notion's, seen 2026-11-03). */}
+          {/* The reader's own row reads "〈이름〉(나)", a name alone otherwise. */}
           <span className={styles.peopleOptionText}>
             <span {...labelProps}>{person.label}{person.id === currentId ? <SelfMark className={styles.peopleOptionMe} text={t("propertyCell:youMark")} /> : null}</span>
             {person.id === templateMe ? <span>{person.description}</span> : null}
@@ -317,9 +315,9 @@ export function PropertyPeopleCell({ row, prop, snapshot, operations, context }:
           <Plus size="tiny" aria-hidden="true" />
         </button>
       </div>
-      {/* A touch screen's is Notion's phone sheet "〈속성〉" (seen 2026-11-15 at 402pt in iOS Safari): half the
-          screen, the field in a group of its own (17px, not focused), then "원하는 만큼 선택" over the people,
-          each a 45px row of a 28px face and a 16px name; a pick leaves it open, the chosen one in the field. */}
+      {/* A touch screen's is a phone sheet "〈속성〉": half the screen, the field in a group of its own
+          (17px, not focused), then "원하는 만큼 선택" over the people, each a 45px row of a 28px face and a 16px name;
+          a pick leaves it open, the chosen one in the field. */}
       {open && !readOnly && touch ? (
         <TouchSheetLayout>
           <PhoneSheet size="half" title={prop.name} label={t("propertyCell:editPersonProperty")} tone="settings"

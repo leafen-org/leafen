@@ -8,23 +8,24 @@ import { useMenuButtonTrigger } from "@/lib/menuButtonTrigger";
 import { NativeActionMenu, NativeActionMenuItem } from "@/lib/nativeActionMenu";
 import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { SettingsChevron } from "./SettingsChevron";
+import { MenuGuideRow } from "@/components/GuideHelp";
 import styles from "./WorkspaceMemberRoleMenu.module.css";
 import { WorkspaceMemberRoleTouchWindow } from "./WorkspaceMemberRoleTouchWindow";
 
 export type WorkspaceMemberRole = "owner" | "member" | "restricted";
 
 /**
- * A workspace member's role, as Notion's Settings → People role menu (seen
- * 2026-10-12): a 264px menu under "역할 선택" of 워크스페이스 소유자, 멤버 and
+ * A workspace member's role: a 264px menu under "역할 선택" of 워크스페이스 소유자, 멤버 and
  * 제한된 멤버, each with a line saying what it allows, the current one
- * checked, then "워크스페이스에서 제거" (on one's own line "워크스페이스 나가기"). Leafen's members have no plan, so no
+ * checked, then "워크스페이스에서 제거" (on one's own line "워크스페이스 나가기"), and under a line from edge to
+ * edge "각 역할에 대해 자세히 알아보기", opening the guide's roles. Leafen's members have no plan, so no
  * "플러스" mark; 제한된 멤버 shows where the organization module offers it.
- * It opens from the button's start, right under it, with Notion's person
- * marks: a key for the owner, a slash for removing (seen 2026-11-12).
+ * It opens from the button's start, right under it, with person
+ * marks: a key for the owner, a slash for removing.
  */
 export function WorkspaceMemberRoleMenu({ value, label, disabled, restrictable, own = false, onChange, onRemove }: {
   value: WorkspaceMemberRole; label: string; disabled: boolean; restrictable: boolean;
-  /** The person's own line: its last row leaves the workspace, as Notion's (seen 2026-11-04). */
+  /** The person's own line: its last row leaves the workspace. */
   own?: boolean;
   onChange(role: WorkspaceMemberRole): void; onRemove(): void;
 }) {
@@ -63,6 +64,7 @@ export function WorkspaceMemberRoleMenu({ value, label, disabled, restrictable, 
           <PersonSlashIcon size="regular" aria-hidden="true" /><span>{t(own ? "memberLeaveWorkspace" : "memberRemoveFromWorkspace")}</span>
         </NativeActionMenuItem>
       </NativeActionMenu>
+      <div className={styles.footer}><MenuGuideRow place="roles" tone="footer" /></div>
     </div>, document.body) : null}
   </>;
 }
@@ -72,8 +74,7 @@ export function workspaceMemberRoleName(t: (key: string) => string, role: Worksp
 }
 
 /**
- * A phone's role choice, as Notion's phone (seen 2026-11-12 at 402pt, iPhone
- * Safari, dark): the role and its ⌄ open a whole screen "역할 선택" with a
+ * A phone's role choice: the role and its ⌄ open a whole screen "역할 선택" with a
  * blue "완료", a row for each role with its mark, name and the line saying
  * what it allows, the current one ticked at its end, then the red
  * "워크스페이스에서 제거" (on one's own line "워크스페이스 나가기"). A

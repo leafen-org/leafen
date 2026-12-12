@@ -101,6 +101,10 @@ func removeApp(app core.App, installID, mode, actorID string) error {
 				if err := tx.Save(record); err != nil {
 					return err
 				}
+				// Its owner's and members' open workspace menus read it again
+				// and show it as one of their workspaces, on every screen,
+				// without a reload.
+				noteWorkspaceLookChangedAfterCommit(tx, workspace.WorkspaceID)
 			}
 			if err := retireAppAccounts(tx, workspaces); err != nil {
 				return err
@@ -132,6 +136,7 @@ func removeApp(app core.App, installID, mode, actorID string) error {
 		}); err != nil {
 			return err
 		}
+		appsChanged()
 		for _, cleanup := range appStopCleanups {
 			cleanup(installID)
 		}
@@ -186,7 +191,7 @@ func restoreApp(app core.App, installID, actorID string) (storedAppInstall, erro
 		return recordAppAudit(tx, install, "restore", actorID, map[string]any{})
 	})
 	if err == nil {
-		mcpAppsChanged()
+		appsChanged()
 		// One that fails is let back in by the hourly pass, or at their opening.
 		if err := syncAppWorkspaceMembers(app, installID); err != nil {
 			app.Logger().Warn("leafen app restore members failed", "install", installID, "error", err.Error())

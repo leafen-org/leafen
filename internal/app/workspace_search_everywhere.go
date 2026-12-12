@@ -12,8 +12,7 @@ import (
 
 // The person's search window searches every workspace they reach unless its
 // "this workspace" chip, which their account keeps, holds it to the one open
-// (everywhere=true asks for all; a difference from Notion, whose search keeps
-// to the workspace open). It goes the way the agent's search goes
+// (everywhere=true asks for all). It goes the way the agent's search goes
 // (mcp_tool_search_scope.go): the workspaces the person reaches, each admitted
 // as the window's search of it alone admits it — a member, or a guest who
 // finds only what is shared with them (authorizeWorkspaceReader) — one they
@@ -40,14 +39,14 @@ const (
 
 // searchesEveryWorkspace is whether a search of the window asks every
 // workspace its person reaches.
+// It is one condition, not steps that return false: the operation list
+// reads a step that returns false on a query value as a refusal without it
+// (scripts/native-operation-inputs), and a search without everywhere is
+// no refusal but the open workspace's.
 func searchesEveryWorkspace(event *core.RequestEvent, filter workspaceSearchFilter) bool {
-	if event.Request.URL.Query().Get("everywhere") != "true" {
-		return false
-	}
-	if _, keyed := userKeyOf(event); keyed {
-		return false
-	}
-	return len(filter.Teamspaces) == 0 && len(filter.In) == 0 && len(filter.DataSources) == 0
+	_, keyed := userKeyOf(event)
+	return event.Request.URL.Query().Get("everywhere") == "true" && !keyed &&
+		len(filter.Teamspaces) == 0 && len(filter.In) == 0 && len(filter.DataSources) == 0
 }
 
 // personSearchWorkspaces are the workspaces a person's search window

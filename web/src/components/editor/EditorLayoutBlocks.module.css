@@ -6,28 +6,32 @@
   align-items: center;
   gap: 4px;
   max-width: 100%;
-  margin: 3px 0;
+  margin: 2px 0;
 }
 .buttonBlock[data-imported-partial="true"] {
   display: flex;
   margin: 2px 0;
 }
 /* Outlined in the button line, its words 12px in; a button with no name
-   shows "새 버튼" in grey, as Notion's (seen 2026-10-31). */
+   shows "새 버튼" in grey. 32 high and at
+   least 50 wide, its words centred on a 1.2 line, the block's line 36 with
+   2 over and under it ("B1" 50 wide). */
 .buttonAction {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   max-width: min(100%, 360px);
-  min-height: 32px;
-  padding: 4px 12px;
+  min-width: 50px;
+  height: 32px;
+  padding: 8px 12px;
   border: 1px solid var(--button-outline);
   border-radius: 6px;
   background: transparent;
   color: var(--text-default);
   font-size: 14px;
   font-weight: 500;
-  line-height: 1.35;
+  line-height: 1.2;
 }
 .buttonAction[data-unnamed="true"] {
   color: var(--text-tertiary);
@@ -37,6 +41,7 @@
 }
 .buttonBlock[data-imported-partial="true"] .buttonAction {
   max-width: 100%;
+  height: auto;
   min-height: 28px;
   padding: 3px 8px;
   border: 1px solid color-mix(in srgb, var(--button-outline) 74%, transparent);
@@ -46,7 +51,7 @@
 .buttonBlock[data-imported-partial="true"] .buttonAction:hover {
   background: color-mix(in srgb, var(--bg-app) 70%, var(--bg-hover));
 }
-/* No actions: Notion's red mark after the name. */
+/* No actions: a red mark after the name. */
 .buttonIdleMark {
   flex: none;
   color: var(--c-accent-red);
@@ -73,13 +78,12 @@
   color: var(--text-default);
 }
 /* A page button's gear shows by it while the pointer is anywhere on the
-   block's line, as Notion's does (seen 2026-11-09: over the empty line right
-   of the button too). */
+   block's line (over the empty line right of the button too). */
 @media (hover: hover) {
   .pageButton .buttonSettings {
     opacity: 0;
   }
-  /* Even while its settings are open (seen 2026-10-31). */
+  /* Even while its settings are open. */
   .pageButton:hover .buttonSettings,
   .pageButton .buttonSettings:focus-visible {
     opacity: 1;
@@ -119,11 +123,10 @@
   font-size: 12px;
   overflow-wrap: anywhere;
 }
-/* A page button's settings, as Notion's (seen 2026-10-06, measured
-   2026-10-31): a 600px card 8px under the button, a faint line round it —
+/* A page button's settings: a 600px card 8px under the button, a faint line round it —
    its icon and 17px name, "다음 경우에 사용:" over a white 44px "버튼 클릭",
    a 2×56px line down to "작업" and its actions, and a full-width "완료";
-   all but its name scroll within three quarters of the window's height (its max-height: 75vh, read 2026-11-21). */
+   all but its name scroll within three quarters of the window's height (max-height: 75vh). */
 .pageButton {
   display: flex;
   flex-direction: column;
@@ -144,8 +147,8 @@
 }
 /* Over the page, for a block too narrow for them in place (PageButtonSetupFloating):
    400 wide, drawn as a menu — 10 round, its ring and shadow — with the page's own
-   colour inside, as Notion's (measured 2026-12-05: its frame #252525 under a
-   #191919 box, 0 0 0 1px #383836 and the menu's shadow in dark). */
+   colour inside (in dark its frame #252525 under a #191919 box, 0 0 0 1px
+   #383836 and the menu's shadow). */
 .buttonConfigFloating {
   position: fixed;
   z-index: 20;
@@ -162,8 +165,8 @@
   border: 0;
   border-radius: 0;
 }
-/* Its own border is all a new button's settings show, as Notion's (seen
-   2026-11-04): the box holding the keys draws no ring. */
+/* Its own border is all a new button's settings show: the box holding the
+   keys draws no ring. */
 .buttonConfig:focus {
   outline: none;
 }
@@ -213,8 +216,11 @@
   box-shadow: 0 0 0 1px var(--border-secondary), 0 2px 4px rgba(0, 0, 0, 0.04);
   font-weight: 500;
 }
+/* "버튼 클릭"'s pointer in a 16×20 box, its 20 grid drawn 16 across and centred. */
 .buttonConfigWhen svg {
   flex: none;
+  width: 16px;
+  height: 20px;
   color: var(--text-secondary);
 }
 .buttonConfigLink {
@@ -237,7 +243,7 @@
   font-weight: 500;
 }
 
-/* Breadcrumb: Notion's (seen 2026-10-31) — each page a 24px chip on the text's
+/* Breadcrumb: each page a 24px chip on the text's
    edge, 16px/19.2 words 6px in, the current one 28px; an icon in an 18px box
    5px before its name; 6px-wide 13px "/" in the border grey between them. */
 .breadcrumbBlock {
@@ -305,7 +311,7 @@
 }
 
 /* The name row ends in a line 13 in from each side, 65 under the settings'
-   top, as Notion's (seen 2026-11-08). */
+   top. */
 .buttonConfigTitle { display: flex; flex: none; gap: 10px; align-items: center; margin: 16px 12px 0; padding-bottom: 16px; border-bottom: 1px solid var(--border-secondary); }
 .buttonConfigTitle .buttonConfigName { flex: 1; min-width: 0; }
 .pageButton .buttonAction { display: inline-flex; gap: 6px; align-items: center; }

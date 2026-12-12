@@ -15,8 +15,8 @@ import (
 // pending change removes it, each a statement a row (2026-11-12: 3,000 of
 // the 3,400 statements of an agent's read of 40 contracts naming 500
 // related rows). Within a read scope they are read for all of them at once
-// into the scope's memo (access_memo.go), where each judgment finds them;
-// what a row has more to say — a row of a wiki — it still reads on its own.
+// into the scope's memo (access_memo.go), where each judgment finds them,
+// a wiki's rows with the row each sits under there.
 
 // primeRelationRowsRemembered reads what judging rowIDs asks into the read
 // scope's memo; outside a read scope it reads nothing.
@@ -105,10 +105,21 @@ func primeRelationRowWindow(app core.App, memo map[any]accessMemoEntry, ids []st
 	for _, id := range wikis {
 		wiki[id] = true
 	}
+	// A wiki's row pages, the row each sits under there, for all at once.
+	ofWikis := []string{}
+	for id, sourceID := range recordSources {
+		if wiki[sourceID] {
+			ofWikis = append(ofWikis, id)
+		}
+	}
+	wikiParents, err := databaseRowWikiParents(app, ofWikis)
+	if err != nil {
+		return err
+	}
 	for id, sourceID := range recordSources {
 		key := rowWikiParentMemoKey{id, sourceID}
-		if _, known := memo[key]; !known && !wiki[sourceID] {
-			memo[key] = accessMemoEntry{value: ""}
+		if _, known := memo[key]; !known {
+			memo[key] = accessMemoEntry{value: wikiParents[id]}
 		}
 	}
 	// notionDatabaseRowPageDeletionPending, for each database's rows.

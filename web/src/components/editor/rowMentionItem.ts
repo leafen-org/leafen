@@ -18,13 +18,13 @@ export function rowMentionItem(
   icon: (page: Page) => string,
 ): MentionItem {
   const byId = pagesById as unknown as Record<string, WirePage>;
-  // A verified row's page has its mark after its name, as Notion's "@", "[[" and page link menus draw it (seen 2026-11-30 in two tabs).
+  // A verified row's page has its mark after its name, in the "@", "[[" and page link menus alike.
   const page = {
     id: row.rowId, workspaceId: "", parentId: row.containerPageId, parentType: "database",
     kind: "page", title: row.databaseId ? row.rowTitle ?? "" : row.title, untitledName: row.untitledName, icon: row.icon, iconType: row.iconType || "none", position: 0,
     verifiedAt: row.verifiedAt ?? "", verificationExpiresAt: row.verificationExpiresAt ?? "",
   } as unknown as Page;
-  // People itself, by its People icon (PageIcon), as Notion's "[[People" (seen 2026-11-21).
+  // People itself, by its People icon (PageIcon), as "[[People" lists it.
   if (row.peopleDatabase && row.databaseId) {
     const people = { id: row.databaseId, workspaceId: "", parentId: null, parentType: "workspace", kind: "database", title: row.title,
       icon: row.icon, iconType: row.iconType || "none", createdBy: LEAFEN_SYSTEM_USER_ID, position: 0 } as unknown as Page;
@@ -33,7 +33,7 @@ export function rowMentionItem(
   }
   // A source of a database holding several, mentioned as that source (sourceMentionItem).
   if (row.dataSourceId) return sourceMentionItem(row, pagesById, title, icon);
-  // A database a row holds in its body, a database's mention under "Top / ... / Row", as Notion's (seen 2026-11-15).
+  // A database a row holds in its body, a database's mention under "Top / ... / Row".
   if (row.databaseId) {
     const database = { id: row.databaseId, workspaceId: "", parentId: row.rowId, parentType: "page", kind: "database",
       title: row.title, icon: row.icon, iconType: row.iconType || "none", position: 0 } as unknown as Page;
@@ -42,7 +42,7 @@ export function rowMentionItem(
       description: place ? placeText(place) : title(page), icon: icon(database), pageId: row.databaseId, page: database, databaseId: row.databaseId,
       ...(row.archived ? { archived: true } : {}) };
   }
-  // "Page / Database", as Notion's @ menu shows a database page.
+  // "Page / Database", as the @ menu shows a database page.
   const place = pagesById[row.containerPageId] ? databasePagePlace(row.containerPageId, byId, row, row.rowId) : undefined;
   return {
     kind: "page", id: `row:${row.rowId}`, label: title(page),

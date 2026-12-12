@@ -4,7 +4,7 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // placePageDuplicationCopy shows a copy's top in its parent's body once it is
 // ready: right after the page it copies when that page's block is in the same
-// body, as in Notion, and at the end otherwise, where the sidebar puts it. A
+// body, and at the end otherwise, where the sidebar puts it. A
 // copy asked for by a copied block takes the place of the link that block
 // kept while the copy was made. A copy holding a database edits the page
 // above with no line (pageDuplicationQuietActivity). A copy at the top has no

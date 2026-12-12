@@ -9,7 +9,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Sub-items are a relation within one data source, as in Notion: a row's
+// Sub-items are a relation within one data source: a row's
 // Parent item names the row it sits under and its Sub-items the rows under
 // it. A data source's sub-item settings name the two properties. The row's
 // Parent item decides; the sub-item parent that views nest by and a wiki's

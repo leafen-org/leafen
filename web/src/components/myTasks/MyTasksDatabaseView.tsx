@@ -31,30 +31,32 @@ import { useTaskEditsShownAtOnce } from "./useTaskEditsShownAtOnce";
 import { useMyTasksUndo, type MyTasksStep } from "./useMyTasksUndo";
 import { fitMyTaskViews, orderAsList, orderKept, ownOrderKept, taskIdsNewestFirst, withOrder, withOwnRowOrder, type MyTaskViewOrder } from "./myTasksViewOrder";
 import { myTasksDropGroupOf, type MyTasksPlacing } from "./myTasksDropGroup";
+import { changeMyTasksCover } from "./myTasksCover";
+import type { MyTasksCover } from "./MyTasksHead";
 import { dueOf, dueValue, dueWritten, sameDue, taskWithDue } from "./myTaskDue";
 import { ASSIGNEE, DUE, GROUP_COLORS, GROUPS, groupOf, groupOfOption, MY_TASKS_PATH, MY_TASKS_TAB_ICON, nameOfOption, SOURCE, STATUS, statusChanges,
   statusOptionOf, statusWrite, taskRow, TITLE, withAssigneeAsMe, withTabIcon, type Group } from "./myTaskRows";
 import styles from "./MyTasksPage.module.css";
 
-/** A task's source, as Notion's row shows it (seen 2026-11-08): its database's icon and name, underlined as a link. */
+/** A task's source: its database's icon and name, underlined as a link. */
 function MyTaskSourceValue({ task }: { task: DatabaseMyTask }) {
   return (
     <span className={styles.source} data-my-task-source-value>
-      <MyTaskDatabaseIcon icon={task.databaseIcon} iconType={task.databaseIconType} />
+      <MyTaskDatabaseIcon icon={task.databaseIcon} iconType={task.databaseIconType} size={20} onlyReader={task.databaseOnlyReader === true} />
       <span className={styles.sourceName}>{task.databaseTitle}</span>
     </span>
   );
 }
 
 /**
- * "내 작업" as Notion's page shows it (seen 2026-11-05): a database view of its
+ * "내 작업": a database view of its
  * own over the sources — a list by default, its layout, properties, filters,
  * sorts, groups and order of tasks the view's, more views beside it, kept for the person. Its
  * status is the three groups, whatever a source calls them, and what is
  * changed here goes to the task's own database.
  */
 export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newRowControl, emptyRows = null, sourceSettings,
-  settingsFoot, widgetHead = null, onLockControls, onFavorite, onOpenRow, onChanged, onTaskMade }: {
+  settingsFoot, widgetHead = null, onLockControls, onFavorite, onCover, onOpenRow, onChanged, onTaskMade }: {
   session: Session;
   workspaceId: string;
   tasks: readonly DatabaseMyTask[];
@@ -67,12 +69,14 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
   settingsFoot: ReactNode;
   /**
    * Home's widget: its first view alone, its tools in the widget's head and
-   * "전체 페이지로 열기" to the page, as Notion's Home "내 작업" (seen 2026-11-24).
+   * "전체 페이지로 열기" to the page.
    */
   widgetHead?: HTMLElement | null;
-  /** The lock and the star, for the page's top bar to show as Notion's does (seen 2026-11-05). */
+  /** The lock and the star, for the page's top bar to show. */
   onLockControls(controls: DatabaseLockControls): void;
   onFavorite(favorite: boolean, change: (favorite: boolean) => void): void;
+  /** The page's cover, which its first view keeps as it keeps the star, for the page's head to show and change. */
+  onCover?(cover: MyTasksCover): void;
   onOpenRow(rowId: string): void;
   onChanged(): void;
   onTaskMade(task: DatabaseMyTask): void;
@@ -83,10 +87,9 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
   const sourceId = `my-tasks:${workspaceId}`;
   const source = useMemo<GraphDataSource>(() => ({ id: sourceId, title: t("title") }), [sourceId, t]);
   const me = session.user.id;
-  // Each group has its own option and its sources' statuses' options, whose names their chips show (Notion's, seen 2026-11-05);
+  // Each group has its own option and its sources' statuses' options, whose names their chips show;
   // a group's own stands for it, so a filter lists the group alone, and a view by option, a pick neither (statusOptionsByOption).
-  // The options come in Notion's order whatever order tasks are read or sources picked in (seen 2026-11-24, its board
-  // and grouping by option, two ways): the oldest database's first, each in its own order in its group, one named alike
+  // The options come in one order whatever order tasks are read or sources picked in: the oldest database's first, each in its own order in its group, one named alike
   // once; then any a task carries that its source's status no longer lists.
   const statusConfig = useMemo(() => {
     const named = new Map<string, { id: string; name: string; color: string; group: Group }>();
@@ -134,10 +137,10 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
   const firstView = useMemo<GraphView>(() => ({
     id: `${sourceId}:list`, dataSourceId: sourceId, containerId: sourceId, type: "list", name: t("viewName"), position: "a0",
     config: {
-      // Its tab's checkbox, and its filters folded until the filter button opens them (Notion's, seen 2026-11-08).
+      // Its tab's checkbox, and its filters folded until the filter button opens them.
       icon: MY_TASKS_TAB_ICON, filterBarHidden: true,
       statusCheckboxPropertyId: STATUS, tasksAcrossSources: true, visibleProperties: [DUE, STATUS, SOURCE], propertyOrder: [TITLE, DUE, STATUS, ASSIGNEE, SOURCE],
-      // Not grouped, as a new person's in a new workspace (Notion's, seen 2026-11-15 three times in two tabs: "그룹화" empty);
+      // Not grouped, as a new person's in a new workspace;
       // the status grouping seen in a shared workspace that day was that view's own, set by someone.
       sorts: [{ propertyId: DUE, direction: "asc" }],
       quickFilters: [
@@ -192,6 +195,10 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
     void saveViews(latestViews.current.map((view, index) => index ? view : { ...view, config: { ...view.config, myTasksFavorite: next || undefined } }))
       .then(formFavoritesChanged);
   }), [favorite, onFavorite, saveViews]);
+  const cover = typeof views[0]?.config.myTasksCover === "string" ? views[0].config.myTasksCover : "";
+  const coverPosition = typeof views[0]?.config.myTasksCoverPosition === "number" ? views[0].config.myTasksCoverPosition : 50;
+  useEffect(() => onCover?.({ cover, coverPosition, change: (next) => changeMyTasksCover(latestViews, saveViews, setViews, next) }),
+    [cover, coverPosition, onCover, saveViews]);
   const block = useMemo<GraphBlock>(() => ({
     id: sourceId, parentId: null, afterId: null, position: "a0", type: "inline_database",
     content: { dataSourceId: sourceId, viewId: activeView.id },
@@ -247,8 +254,8 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
   // Each change made here is a step of the page's ⌘Z (useMyTasksUndo), put back through this same way.
   const recordStep = useMyTasksUndo(sourceId);
   // A group's own set over a task — its check, a card moved to a group's column — shows at once as the option its own
-  // database gives it there, its group's first (myTaskStatus.optionIn), as Notion's: checked off, a task stood under its
-  // database's first "완료" option, not the first of all its sources' (seen 2026-11-24 in two tabs, "Done" not "완료").
+  // database gives it there, its group's first (myTaskStatus.optionIn): checked off, a task stood under its
+  // database's first "완료" option, not the first of all its sources'.
   const ownOption = useCallback((dataSourceId: string, option: string) => {
     const group = groupOfOption(option);
     const first = nameOfOption(option) ? undefined : sources.find((candidate) => candidate.dataSourceId === dataSourceId)?.statusOptions
@@ -307,10 +314,8 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
     if (!stepped && (steps.length || alongside)) {
       // What the changed cells showed before, to put back, and them again — the
       // changed cells alone, so a step leaves the task's other values as they
-      // are then; the task leaves and comes back with its status as Notion's does,
-      // a card moved to another group on a board too (a task database's board,
-      // seen 2026-11-24 in two tabs: ⌘Z put the card back, its other values as
-      // they were, and ⌘⇧Z moved it again), in its place there.
+      // are then; the task leaves and comes back with its status, a card
+      // moved to another group on a board too, in its place there.
       const before = latestRows.current.find(({ id }) => id === row.id)?.values ?? {};
       const back: GraphRow = { ...row, values: Object.fromEntries(Object.keys(shown).map((key) => [key, before[key]])) };
       const again: GraphRow = { ...row, values: { ...shown } };
@@ -334,7 +339,7 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
     return { step, saved };
   }, [saveViews]);
   const tableAdapter = useMemo(() => ({
-    // "+ 새 작업" makes it in the source added last, as Notion's (seen 2026-11-05) — the last one the reader may add to.
+    // "+ 새 작업" makes it in the source added last — the last one the reader may add to.
     createRow: async (_source: GraphDataSource, _parent: string | null, _after: string | null, isCurrent: () => boolean) => {
       const target = [...sources].reverse().find((candidate) => candidate.canEdit);
       if (!target) return null;
@@ -342,7 +347,7 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
       const task = await makeMyTask(session, workspaceId, target);
       onTaskMade(task);
       if (!isCurrent()) return null;
-      // Drawn as the task the list shows (taskRow), its database's default template's title and icon with it.
+      // Drawn as the task the list shows (taskRow), with no template (myTaskMadeHere.ts).
       return remember(taskRow(task, sourceId, "z"));
     },
     publishCreatedRow: (row: GraphRow) => row,
@@ -368,7 +373,7 @@ export function MyTasksDatabaseView({ session, workspaceId, tasks, sources, newR
       const back = () => setGone((current) => new Set([...current].filter((id) => !ids.includes(id))));
       setGone((current) => new Set([...current, ...ids]));
       await send(true).catch((error: unknown) => { back(); throw error; }).finally(onChanged);
-      // "휴지통으로 이동됨 · 복원하기", as Notion's (seen 2026-11-15, a task's menu).
+      // "휴지통으로 이동됨 · 복원하기".
       notify(tRow("toast.movedToTrash"), "success", { label: tRow("trashDatabase.restore"), onClick: () => {
         back();
         void send(false).catch(() => notify(tRow("toast.couldntRestorePage"), "error")).finally(onChanged);

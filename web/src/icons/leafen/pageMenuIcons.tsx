@@ -8,7 +8,6 @@ import {
   ArrowLineUp as PhosphorArrowLineUp,
   ArrowUUpLeft as PhosphorArrowUUpLeft,
   ArrowsCounterClockwise as PhosphorArrowsCounterClockwise,
-  ArrowsHorizontal as PhosphorArrowsHorizontal,
   ArrowsInSimple as PhosphorArrowsInSimple,
   ArrowsOutSimple as PhosphorArrowsOutSimple,
   BracketsCurly as PhosphorBracketsCurly,
@@ -30,11 +29,11 @@ import {
 } from "@phosphor-icons/react";
 import { IconSvg, iconPixels, PhosphorIconSvg, type LeafenIconProps } from "./iconPrimitives";
 
-/** A phone path sheet's row under the first: ↳ before the page's own mark, as Notion's "이동 경로" (seen 2026-11-17). */
+/** A phone path sheet's row under the first: ↳ before the page's own mark ("이동 경로"). */
 export const PathChildIcon = (p: LeafenIconProps) => <PhosphorIconSvg {...p} icon={PhosphorArrowElbowDownRight} />;
 
 /** Phone page share: an arrow rises from the sheet. */
-/** "게시" for a page in the trash: a globe struck through, as Notion's (seen 2026-11-13). */
+/** "게시" for a page in the trash: a globe struck through. */
 export const GlobeOffIcon = (p: LeafenIconProps) => <IconSvg {...p} glyph="globe-off">
   <circle cx="10" cy="10" r="6.5" />
   <path d="M3.5 10h13M10 3.5c-1.8 1.8-2.6 4-2.6 6.5s.8 4.7 2.6 6.5c1.8-1.8 2.6-4 2.6-6.5s-.8-4.7-2.6-6.5M3.6 3.6l12.8 12.8" />
@@ -44,14 +43,14 @@ export const PhoneShareIcon = (p: LeafenIconProps) => <IconSvg {...p} glyph="pho
   <path d="M7 7H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V8a1 1 0 0 0-1-1h-2M10 13V3m-3 3 3-3 3 3" />
 </IconSvg>;
 
-// A page's "…" menu, as Notion draws it (seen 2026-10-07): export rises from
+// A page's "…" menu: export rises from
 // a line and import falls to one, connections a grid of four, small text an A with a falling arrow, full width ↔, and a
 // suggestion a speech bubble with a pencil.
 export const ExportIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowLineUp} />
 );
 
-/** "실행 취소": an arrow turning back up and left, as Notion's. */
+/** "실행 취소": an arrow turning back up and left. */
 export const UndoIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowUUpLeft} />
 );
@@ -60,12 +59,12 @@ export const ImportIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowLineDown} />
 );
 
-/** A down arrow over a line: Notion's cover "download" (arrowLineDown, seen 2026-11-07). */
+/** A down arrow over a line: a cover's "download". */
 export const ArrowLineDownIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowLineDown} />
 );
 
-/** An up arrow under a line: a move to the top, as Notion's form "그룹 상단으로 옮기기" (arrowLineUp, seen 2026-12-08). */
+/** An up arrow under a line: a move to the top, as a form's "그룹 상단으로 옮기기". */
 export const ArrowLineUpIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowLineUp} />
 );
@@ -74,11 +73,18 @@ export const ConnectionsIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorSquaresFour} />
 );
 
+/**
+ * "전체 너비": two arrows pointing apart, a gap between their shafts, on the
+ * 20 box (each arrow 8.4 long, its head 3.8 back, the shafts 2 apart).
+ */
 export const FullWidthIcon = (p: LeafenIconProps) => (
-  <PhosphorIconSvg {...p} icon={PhosphorArrowsHorizontal} />
+  <IconSvg {...p} glyph="full-width">
+    <path d="M6.32 6.96 3.28 10l3.04 3.04M3.28 10h5.44" />
+    <path d="m13.68 6.96 3.04 3.04-3.04 3.04M16.72 10h-5.44" />
+  </IconSvg>
 );
 
-/** "테마와 레이아웃": an "Aa", as Notion's (seen 2026-10-17). */
+/** "테마와 레이아웃": an "Aa". */
 export const ThemeLayoutIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorTextAa} />
 );
@@ -94,9 +100,8 @@ export const SmallTextIcon = (p: LeafenIconProps) => (
 
 /**
  * "편집 내용 제안": a speech box, its tail dropping from the lower start, with
- * a solid pencil crossing its upper end corner, as Notion's block menu and
- * selection bar draw it (read 2026-11-16 at 1440 in dark on its 20 box;
- * overlap 0.92), not from Notion's path.
+ * a solid pencil crossing its upper end corner, in the block menu and the
+ * selection bar alike, on the 20 box in Leafen's own lines.
  */
 export const SuggestEditIcon = (p: LeafenIconProps) => {
   // Its lines stay 1.25px however small it is drawn (a face's 10px badge), as every hand-drawn mark's do.
@@ -109,23 +114,23 @@ export const SuggestEditIcon = (p: LeafenIconProps) => {
   );
 };
 
-/** A block's "색", as Notion's block menu draws it. */
+/** A block's "색", in the block menu. */
 export const PaintRollerIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorPaintRoller} />
 );
 
-// The settings window's sections, as Notion's (seen 2026-10-07): {} for
+// The settings window's sections: {} for
 // developers, a building for teamspaces, a key for security, a shield with a
 // check for identity.
 export const DeveloperIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorBracketsCurly} />
 );
 
-// Notion's teamspace mark (its "teamspace" glyph, the same in the trash's
-// filter pill and the search window's filter menu, seen 2026-11-16): an office
-// block with two rows of two windows over a door, a lower wing on its right
-// with two windows, 1.25 lines on a 20 grid spanning 2.5–17.5 across; drawn
-// 18 wide and 20 tall where a pill trims it to its ink, as Notion's.
+// The teamspace mark (the same in the trash's filter pill and the search
+// window's filter menu): an office block with two rows of two windows over a
+// door, a lower wing on its right with two windows, 1.25 lines on a 20 grid
+// spanning 2.5–17.5 across; drawn 18 wide and 20 tall where a pill trims it
+// to its ink.
 const TEAMSPACE_WINDOWS = [[5.48, 6.96], [8.5, 6.96], [5.48, 9.98], [8.5, 9.98], [14.53, 9.98], [14.53, 12.99]] as const;
 
 export const TeamspaceIcon = ({ trim, ...p }: LeafenIconProps) => {
@@ -137,25 +142,25 @@ export const TeamspaceIcon = ({ trim, ...p }: LeafenIconProps) => {
   </IconSvg>;
 };
 
-/** A site search engines list: a browser window, a magnifying glass at its corner, as Notion's "웹에서 검색 가능" (seen 2026-11-12). */
+/** A site search engines list: a browser window, a magnifying glass at its corner ("웹에서 검색 가능"). */
 export const SiteSearchableIcon = (p: LeafenIconProps) => <IconSvg {...p} glyph="site-searchable">
   <path d="M9.6 15.5H4.5a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v3.6M2.5 7h15M15.9 15.9l2 2" />
   <circle cx="14" cy="14" r="2.7" />
 </IconSvg>;
 
-// Notion's person (its role menus' and developer link's marks, measured
-// 2026-11-12): an oval head over a bust with a flat, rounded foot, 1.25 lines.
+// A person (the role menus' and the developer link's marks): an oval head
+// over a bust with a flat, rounded foot, 1.25 lines.
 const PERSON_HEAD = { cx: 10, cy: 6.3, rx: 2.95, ry: 3.2 } as const;
 const PERSON_BUST = "M5.4 17.1h9.2c.75 0 1.3-.7 1.1-1.42C15.1 13.85 12.8 12.5 10 12.5s-5.1 1.35-5.7 3.18c-.2.72.35 1.42 1.1 1.42z";
 
-/** A person, as Notion's role menus mark a member. */
+/** A person, as the role menus mark a member. */
 export const PersonIcon = (p: LeafenIconProps) => <IconSvg {...p} viewBox="0 0 20 20" glyph="person">
   <g strokeWidth="1.25"><ellipse {...PERSON_HEAD} /><path d={PERSON_BUST} /></g>
 </IconSvg>;
 
 /**
- * Notion's person as its settings filters set it beside their words (the
- * teamspaces' "소유자", seen 2026-11-16 at 1440, where its ink sits): its
+ * A person as the settings filters set it beside their words (the
+ * teamspaces' "소유자"): its
  * head a taller oval than the role menus' (as the "@" menu's 초대) over the
  * same bust, in a box as wide as the glyph, 12.64 of its 20 across
  * (3.68–16.32): 12.63×20 at 20px.
@@ -166,7 +171,7 @@ export const PersonFilterIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-/** A person struck through, as Notion's "워크스페이스에서 제거": a gap parts the person on the slash's upper side. */
+/** A person struck through, "워크스페이스에서 제거": a gap parts the person on the slash's upper side. */
 export const PersonSlashIcon = (p: LeafenIconProps) => {
   const cut = `person-slash-${useId().replace(/:/g, "")}`;
   return <IconSvg {...p} viewBox="0 0 20 20" glyph="person-slash">
@@ -183,7 +188,7 @@ export const PersonSlashIcon = (p: LeafenIconProps) => {
   </IconSvg>;
 };
 
-/** A person with a key: a workspace's owner in Notion's role menus, and a personal access token as its developer link (seen 2026-10-30, 2026-11-12). */
+/** A person with a key: a workspace's owner in the role menus, and a personal access token as its developer link. */
 export const PersonKeyIcon = (p: LeafenIconProps) => {
   const cut = `person-key-${useId().replace(/:/g, "")}`;
   return <IconSvg {...p} viewBox="0 0 20 20" glyph="person-key">
@@ -203,7 +208,7 @@ export const PersonKeyIcon = (p: LeafenIconProps) => {
 };
 
 /**
- * Inviting someone, as Notion's "@" menu's "초대" row (seen 2026-11-12): a
+ * Inviting someone, as the "@" menu's "초대" row: a
  * person, its head a taller oval than the role menus', whose bust gives way at
  * its lower right to a round badge with a plus cut out of it.
  */
@@ -224,7 +229,7 @@ export const PersonInviteIcon = (p: LeafenIconProps) => {
   </IconSvg>;
 };
 
-/** An MCP token: three nodes joined by dotted lines, as Notion's developer link (seen 2026-10-30). */
+/** An MCP token: three nodes joined by dotted lines, as the developer link. */
 export const McpTokenIcon = (p: LeafenIconProps) => <IconSvg {...p} glyph="mcp-token">
   <circle cx="6" cy="6" r="2.2" />
   <circle cx="14" cy="6" r="2.2" />
@@ -233,8 +238,8 @@ export const McpTokenIcon = (p: LeafenIconProps) => <IconSvg {...p} glyph="mcp-t
 </IconSvg>;
 
 /**
- * An empty page as Notion's settings filters set it beside their words (the
- * verified pages' "다음에 포함", seen 2026-11-16 at 1440): a page 11.75 wide
+ * An empty page as the settings filters set it beside their words (the
+ * verified pages' "다음에 포함"): a page 11.75 wide
  * and 15.25 tall with its top right corner folded, in a box as wide as the
  * page, 4.125–15.875 of its 20 across: 11.75×20 at 20px.
  */
@@ -245,8 +250,8 @@ export const EmptyPageFilterIcon = (p: LeafenIconProps) => (
 );
 
 /**
- * A key standing upright, as the teamspaces' "공개 수준" filter in Notion's
- * settings (seen 2026-11-16 in Chrome 1440: a 20×20 mark): a ring bow with
+ * A key standing upright, as the teamspaces' "공개 수준" filter in the
+ * settings (a 20×20 mark): a ring bow with
  * a filled hole over a shank that ends in a point, notched once on its right.
  */
 export const UprightKeyIcon = (p: LeafenIconProps) => <IconSvg {...p} viewBox="0 0 20 20" glyph="upright-key">
@@ -262,22 +267,22 @@ export const IdentityIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorShieldCheck} />
 );
 
-/** "계정 추가하기", as Notion's workspace menu: a person in a circle with a plus. */
+/** "내 다른 계정 추가", in the workspace menu: a person in a circle with a plus. */
 export const AddAccountIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorUserCirclePlus} />
 );
 
-/** A photo, as Notion's "커버 추가" (drawn filled there). */
+/** A photo, as "커버 추가" (drawn filled there). */
 export const PhotoIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorImage} />
 );
 
-/** Leaving a teamspace, as Notion's: a waving hand. */
+/** Leaving a teamspace: a waving hand. */
 export const LeaveIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorHandWaving} />
 );
 
-/** Editing a name in place, as Notion's teamspace settings: a pencil over a line. */
+/** Editing a name in place, as the teamspace settings: a pencil over a line. */
 export const RenameInPlaceIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorPencilLine} />
 );
@@ -292,7 +297,7 @@ export const ShareSiteIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorExport} />
 );
 
-/** A share window's teamspace row opens to its owners and members: ⇕, as Notion's. */
+/** A share window's teamspace row opens to its owners and members: ⇕. */
 export const ChevronUpDown = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorCaretUpDown} />
 );
@@ -302,59 +307,58 @@ export const UserGearIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorUserGear} />
 );
 
-/** A guest's "멤버로 업그레이드": an arrow up in a circle, as Notion's (seen 2026-11-09). */
+/** A guest's "멤버로 업그레이드": an arrow up in a circle. */
 export const UpgradeCircleIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowCircleUp} />
 );
 
-/** A guest's "워크스페이스에서 제거": an open hand, as Notion's (seen 2026-11-09). */
+/** A guest's "워크스페이스에서 제거": an open hand. */
 export const HandPalmIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorHandPalm} />
 );
 
-/** "프레젠테이션 모드" and "여기에서 발표": a screen with a play mark, as Notion's (seen 2026-10-12). */
+/** "프레젠테이션 모드" and "여기에서 발표": a screen with a play mark. */
 export const PresentIcon = (p: LeafenIconProps) => <IconSvg {...p} glyph="present">
   <rect x="3.5" y="4.5" width="13" height="11" rx="2" />
   <path d="M8.5 7.8v4.4l3.6-2.2z" />
 </IconSvg>;
 
-/** The presentation's "전체 화면으로 보기": arrows out to the top left and bottom right corners, as Notion's (seen 2026-11-09). */
+/** The presentation's "전체 화면으로 보기": arrows out to the top left and bottom right corners. */
 export const PresentFullscreenIcon = (p: LeafenIconProps) => (
   <PresentArrows {...p} icon={PhosphorArrowsOutSimple} glyph="arrows-out-simple" />
 );
 
-/** Its "전체 화면 종료" while the presentation fills the screen: the same arrows turned in, as Notion's (seen 2026-11-09). */
+/** Its "전체 화면 종료" while the presentation fills the screen: the same arrows turned in. */
 export const PresentFullscreenExitIcon = (p: LeafenIconProps) => (
   <PresentArrows {...p} icon={PhosphorArrowsInSimple} glyph="arrows-in-simple" />
 );
 
-// Phosphor's arrows run to the top right and bottom left; Notion's to the top left and bottom right.
+// Phosphor's arrows run to the top right and bottom left; these to the top left and bottom right.
 function PresentArrows({ style, ...p }: LeafenIconProps & { icon: PhosphorIcon; glyph: string }) {
   return <PhosphorIconSvg {...p} data-leafen-icon-mirror="horizontal"
     style={{ ...style, transform: style?.transform ? `${style.transform} scaleX(-1)` : "scaleX(-1)", transformOrigin: style?.transformOrigin ?? "center" }} />;
 }
 
-/** Over the question to unlink sharing: an arrow parting in two upward, as Notion's
- * (seen 2026-11-06, its direction 2026-11-07): Phosphor's parts downward, so it is turned over. */
+/** Over the question to unlink sharing: an arrow parting in two upward:
+ * Phosphor's parts downward, so it is turned over. */
 export const UnlinkSharingIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} style={{ ...p.style, transform: "scaleY(-1)" }} icon={PhosphorArrowsSplit} glyph="arrows-split" />
 );
 
-/** "연결 해제" in a page's "연결 ›": a bolt struck through, as Notion's (seen 2026-11-21, its lightningSlash). */
+/** "연결 해제" in a page's "연결 ›": a bolt struck through. */
 export const DisconnectConnectionIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorLightningSlash} glyph="lightning-slash" />
 );
 
-/** Over "공유 설정을 다시 연결할까요?": arrows coming together upward, as Notion's
- * (seen 2026-11-06, its direction 2026-11-07): Phosphor's meet downward, so it is turned over. */
+/** Over "공유 설정을 다시 연결할까요?": arrows coming together upward:
+ * Phosphor's meet downward, so it is turned over. */
 export const RelinkSharingIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} style={{ ...p.style, transform: "scaleY(-1)" }} icon={PhosphorArrowsMerge} glyph="arrows-merge" />
 );
 
 /**
  * "CSV와 병합": an arrow up whose shaft parts in two below, each part bending
- * out to a lower corner, as Notion's (seen 2026-11-07, its 20-unit art read on
- * this 16-unit box).
+ * out to a lower corner, on this 16-unit box.
  */
 export const MergeCsvIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="merge-csv">
@@ -364,14 +368,14 @@ export const MergeCsvIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-/** Two arrows round, as Notion's version history "복원 시작" (seen 2026-11-06). */
+/** Two arrows round: the version history's "복원 시작". */
 export const VersionRestoreIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowsCounterClockwise} glyph="version-restore" />
 );
 
 /**
  * The analytics tab with no views yet: a magnifying glass with a four-point
- * sparkle in its lens, as Notion's (seen 2026-11-11).
+ * sparkle in its lens.
  */
 export const SparkleMagnifyingGlassIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="sparkle-magnifying-glass">

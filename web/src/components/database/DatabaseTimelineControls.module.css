@@ -10,9 +10,9 @@
   background: var(--bg-hover);
 }
 
-/* A bar's page icon is Notion's record icon in a 20px box 2px in and 6px
-   before the title (seen 2026-12-08 in Chrome at 1440 on a 2x screen: 18 in
-   20), past the label's 10px gap: an emoji its share of the box (typography.css). */
+/* A bar's page icon is a record icon in a 20px box 2px in and 6px before
+   the title (18 in 20), past the label's 10px gap: an emoji its share of the
+   box (typography.css). */
 .timelineBarLabel > .cardTitleIcon {
   align-items: center;
   justify-content: center;
@@ -24,8 +24,7 @@
 
 /* Wrapper that lets a narrow bar's title run beyond the bar. A bar whose
    start lies past the shown days' start, or under the table, keeps its
-   title 27px past that edge, after the arrow there, as Notion's (seen
-   2026-11-11: "← 제목" beside the table's edge). */
+   title 27px past that edge, after the arrow there. */
 .timelineBarLabel {
   position: sticky;
   inset-inline-start: calc(var(--timeline-cover, 0px) + 27px);
@@ -38,10 +37,7 @@
 }
 /* A bar is at least 11px, a moment under the hour zooms (an end in its
    start's quarter hour, or a time with no end) an 11px stub at its start, its
-   title on past it, as Notion's (seen 2026-11-24 in Chrome at 1685, two tabs:
-   23:00–23:00, 13:02–13:07 and 13:30 alone at the day and hours zooms, a
-   quarter hour at the day zoom and a day at the quarter zoom); one too short
-   for its title keeps no room inside for it. */
+   title on past it; one too short for its title keeps no room inside for it. */
 .timelineBar {
   min-width: 11px;
 }
@@ -53,8 +49,8 @@
   justify-self: start;
   width: 11px;
 }
-/* A narrow bar's title starts in the bar, 6px in, and runs on past its end, as Notion's (seen 2026-11-04);
-   pressed there, it opens its row as the bar does (seen 2026-11-12). */
+/* A narrow bar's title starts in the bar, 6px in, and runs on past its end; pressed there, it opens its
+   row as the bar does. */
 .timelineBar[data-narrow="true"] .timelineBarLabel {
   position: absolute;
   inset-inline-start: 6px;
@@ -64,8 +60,7 @@
   white-space: nowrap;
 }
 /* A bar the shown days' start cuts, its shown part too short for its title:
-   the title runs on past the bar's end where TimelineOffRangeMarkers puts it,
-   as Notion's (seen 2026-11-11). */
+   the title runs on past the bar's end where TimelineOffRangeMarkers puts it. */
 .timelineBar[data-title-out="true"] {
   overflow: visible;
 }
@@ -77,9 +72,8 @@
 .timelineBar[data-title-out="true"] .timelineBarTitle {
   white-space: nowrap;
 }
-/* A bar with its sub-items' toggle, as Notion's (seen 2026-11-03, a one-day
-   bar 43px at any zoom): at least 43px, the 24px toggle at its start and the
-   title right after it, running on past the bar's end. */
+/* A bar with its sub-items' toggle: at least 43px, the 24px toggle at its
+   start and the title right after it, running on past the bar's end. */
 .timelineBar[data-subitem-toggle="true"] {
   min-width: 43px;
   padding-inline-start: 0;
@@ -143,11 +137,9 @@
 }
 
 /* A phone's days, their lines and bars run to the screen's edges past the
-   page's margins, the timeline standing in the middle, as Notion's (seen
-   2026-11-15 at 402pt in iOS Safari: its days' box 0–402, 10일 cut at the
-   left edge and 20일 at the right, where the page's text starts 24 in).
-   What it runs past (`--timeline-bleed`, the page's margin beside the
-   timeline) keeps "+ 새로 만들기" where the page's text is. */
+   page's margins, the timeline standing in the middle. What it runs past
+   (`--timeline-bleed`, the page's margin beside the timeline) keeps "+ 새로
+   만들기" where the page's text is. */
 :global([data-phone="true"]) .timelineBody {
   container-type: inline-size;
 }
@@ -162,9 +154,7 @@
 }
 
 /* A phone's months go by the heading's name alone: no month's name at its
-   first day, as Notion's phone (read 2026-12-05 twice on a Galaxy A90's
-   Chrome, its 1st of the month under the heading and in the middle of the
-   screen: no "12월" over it, only "2026년 11월" or "12월" in the heading).
+   first day.
    The days run on past the page's margin beside the heading, where a month's
    name read with it ("1" of "12월" before "2026년 12월"). */
 :global([data-phone="true"]) .timelineMonth {
@@ -241,13 +231,11 @@
   background: transparent;
 }
 
-/* "+ 새로 만들기" under the bars, a 36px line across the days whose words
-   stay at the shown start (DatabaseTimelineCore .timelineCreateRow): pointed
-   at, they give way to the bar a new row would be under the pointer, a 34px
-   box in the hover ground, round 6, from 2px past its first column to 1px
-   short of its last one's end, the crosshair over it, as Notion's (seen
-   2026-11-15 at 1440: rgba(255, 255, 255, 0.055) at 1001.5 by 197 for five
-   40px days from 999.5; TimelineCreateLane). */
+/* "+ 새로 만들기" under the bars, a 36px line across the days whose words stay at
+   the shown start (DatabaseTimelineCore .timelineCreateRow): pointed at,
+   they give way to the bar a new row would be under the pointer, a 34px box
+   in the hover ground, round 6, from 2px past its first column to 1px short
+   of its last one's end, the crosshair over it (TimelineCreateLane). */
 .timelineCreateLane {
   position: relative;
   min-height: 36px;
@@ -262,12 +250,11 @@
   cursor: crosshair;
 }
 /* Its block chosen, the days' grid ends with the bars' last lane, as the
-   chosen band does (EditorBlockSelection): "+ 새로 만들기" stands under it on
-   the bars' ground, the weekends' shade and today's line not running on
-   through it to the area's foot, as Notion's (seen 2026-11-14 and 2026-11-15
-   at 1440, its table shut: the shade 176 tall from the months' top, 215 when
-   not chosen). Its ground runs on over the area's last 4px, to the faint
-   line at its foot (DatabaseTimelineCore), drawn again over today's line. */
+   chosen band does (EditorBlockSelection): "+ 새로 만들기" stands under it on the
+   bars' ground, the weekends' shade and today's line not running on through
+   it to the area's foot. Its ground runs on over the area's last 4px, to the
+   faint line at its foot (DatabaseTimelineCore), drawn again over today's
+   line. */
 :global([data-block-type="inline_database"][data-selected="true"]) .timeline:not([data-show-table="true"]):not(:global([data-phone="true"]) *) .timelineCanvas > .timelineCreateLane {
   z-index: 1;
   background: var(--timeline-body);
@@ -294,10 +281,7 @@
 }
 /* On a database's own page the days run on under the page's margin
    (DatabaseTimelineCore .timelineScroll), and the month's ground runs on to
-   their start, so a month's name passing under it is hidden, as Notion's
-   (seen 2026-11-15 at 1440: its box 270–474 over the months' line, "11월"
-   at 280 under it hidden, "12월" at 880 shown; 2026-11-12 in Safari at
-   1194: "11월" over 11월 1일 under it). */
+   their start, so a month's name passing under it is hidden. */
 :global([data-database-page="true"]) .timeline:not([data-show-table="true"]):not(:global([data-phone="true"]) *) .timelineHeading {
   position: relative;
 }
@@ -309,21 +293,17 @@
   width: 96px;
   background: inherit;
 }
-/* A month running under the controls fades out over the 30px before them,
-   as Notion's (seen 2026-11-15 at 1440, a table of three or four columns
-   leaving the chart narrow: "2026년 11" fading under "월 ⌄"): a band of
-   the page's colour from 20% of it, over the controls' 24px line and the
-   2.5px around it (7px down to the row's foot), not a cut. */
+/* A month running under the controls fades out over the 30px before them:
+   a band of the page's colour from 20% of it, over the controls' 24px
+   line and the 2.5px around it (7px down to the row's foot), not a cut. */
 .timelineControls {
   position: relative;
 }
 /* The controls hold the row's end however narrow the row, over the month
    where they meet it, and controls wider than the row run on past its
-   start: Notion's two boxes, the month's from the start and the controls'
-   from the end, the later over the earlier (seen 2026-11-19 at 606 in
-   Arabic and Korean: the controls held at the days' end over "نوفمبر 2026",
-   and "2026년 11" up to them, its "월" under them). Over a sticky head's
-   own placing (DatabaseStickyHeads), which keeps sliding it down. */
+   start: two boxes, the month's from the start and the controls' from the
+   end, the later over the earlier. Over a sticky head's own
+   placing (DatabaseStickyHeads), which keeps sliding it down. */
 .timeline > .timelineToolbar > .timelineControls {
   position: absolute;
   inset-block-start: 0;
@@ -338,11 +318,9 @@
   background: linear-gradient(calc(-90deg * var(--inline-sign, 1)), var(--bg-app) 20%, transparent);
   pointer-events: none;
 }
-/* The zoom list, as Notion's (seen 2026-11-03; 2026-11-15 at 1440: 180px
-   wide, 4px in, 172×28 rows 1px apart rounded 6px, their 14px words on
-   16.8px lines 8px in across the row, no mark beside the step shown). The
-   rows are the list's own, over the select's choice grid, whose 18px icon
-   column first gave the words 18px ("시..", "2...", "5..."). */
+/* The zoom list. The rows are the list's own, over the select's choice
+   grid, whose 18px icon column first gave the words 18px ("시..", "2...",
+   "5..."). */
 .timelineZoomMenu[data-notion-select-menu] {
   --select-inset: 4px;
 }
@@ -381,7 +359,7 @@
   border-color: transparent;
   border-radius: 6px;
   background: transparent;
-  /* Its words and arrow in Notion's gray accent, both themes (seen 2026-11-14, 11-15 dark). */
+  /* Its words and arrow in the gray accent, both themes. */
   color: var(--text-gray-accent);
   font-size: 14px;
 }
@@ -390,4 +368,10 @@
 .timelineControls .timelineZoomButton[aria-expanded="true"] {
   border-color: transparent;
   background: var(--bg-hover);
+}
+
+/* No "≫" where its viewer can't change the view (a locked database, or one
+   read only): the month stands 8px before the text's edge, as a phone's. */
+.timelineHeading:not(:has(> .timelineTableToggle)) {
+  padding-inline-start: max(0px, calc(var(--timeline-offset) - 8px));
 }

@@ -166,8 +166,8 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphInvalid, "Check the content change details.")
 		}
 		// A row's icon, cover and style change on its page, not with its row
-		// (content_graph_row_presentation.go).
-		if err := refuseRowPresentationChanges(p.app, pageID, input); err != nil {
+		// (content_graph_row_presentation.go); a button's Slack steps post where this server can.
+		if err := refuseGraphChangeBeforeSaving(p.app, pageID, input); err != nil {
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphInvalid, "Check the content change details.")
 		}
 		if err := validateContentGraphCompoundInput(&input); err != nil {
@@ -184,7 +184,7 @@ func (p *pocketBaseYgoPersistence) createContentGraphMutation(event *core.Reques
 		if err != nil {
 			return writeGraphChangeError(event, placed(err), "mutation", errorCodeGraphMutationFailed, "Couldn't save the content.")
 		}
-		// The rows this change makes are followed by their maker, as Notion's (an
+		// The rows this change makes are followed by their maker (an
 		// integration's or an import's aren't: they don't come this way).
 		fresh, err := newRowIDs(p.app, input.Operations)
 		if err != nil {
@@ -326,6 +326,8 @@ func readContentGraph(event *core.RequestEvent) error {
 	var response graphReadResponse
 	words := ""
 	workspaceID := ""
+	// The page itself is read when its words come with its first window.
+	var opened *contentRead
 	var wordsMoment pageWordsMoment
 	// One moment of the page, read beside the writes (read_snapshot.go).
 	read := func(txApp core.App) error {
@@ -353,6 +355,9 @@ func readContentGraph(event *core.RequestEvent) error {
 			}
 		}
 		workspaceID = authorization.Workspace.WorkspaceID
+		if len(only) == 0 && (withWords || withText && cursor == "") {
+			opened = pageOpenedRead(authorization.Page)
+		}
 		linkedScope, err := authorizeLinkedDatabaseReadScope(
 			txApp, user.Id, authorization, pageID,
 		)
@@ -448,14 +453,8 @@ func readContentGraph(event *core.RequestEvent) error {
 	if err != nil {
 		return writeGraphError(event, err, "read", errorCodeGraphReadFailed, "Couldn't load the content.")
 	}
-	// The items the page's databases list are read for the read log (read_log.go).
-	listed := []contentRead{}
-	for _, item := range response.Items {
-		if id, _ := item.Value["id"].(string); item.Kind == "row" && id != "" {
-			listed = append(listed, contentRead{Kind: "row", ID: id, How: contentReadList})
-		}
-	}
-	recordContentReads(event.App, workspaceID, contentReader{UserID: user.Id, Via: contentReadViaApp}, listed)
+	// What it gave, for the read log (read_log_requests.go).
+	recordGraphReads(event, workspaceID, user.Id, response.Items, opened)
 	response.Words = words
 	return event.JSON(http.StatusOK, response)
 }

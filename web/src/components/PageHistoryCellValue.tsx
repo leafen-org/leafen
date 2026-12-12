@@ -18,15 +18,14 @@ import { ownWords } from "@/lib/textDirection";
 
 /**
  * A version's value as the database's own cell draws it, read only, as
- * Notion's version preview draws its table and a row page's properties the
- * way the live ones are (seen 2026-11-13 and 2026-11-15): a text with its
+ * the version preview draws its table and a row page's properties the
+ * way the live ones are: a text with its
  * formatting, a relation's pages as the cell's chips (the page's icon, its
  * name at 500 over a faint line), files as the cell's file chips, a link
  * over a faint line, a box ticked or not; in a page's properties and a
  * table's cells (`chips`) several people or options in a line of their
  * chips 8px apart and 6px under one another as they wrap, with nothing
- * between them (Notion's, seen 2026-11-30 in two tabs at two times: each
- * person a 20px face and the name); any other kind as HistoryValue reads it
+ * between them; any other kind as HistoryValue reads it
  * (option chips, dates, numbers, people, formulas). In a wiki's bar
  * (`pinned`) as the page's bar draws a value it can't change
  * (RowPagePropertyValue, PropValue): each person, and a value read as words,
@@ -85,8 +84,7 @@ function HistoryWords({ property, cell, version }: {
  * A relation's pages the reader may see, each as the cell's chip, its icon as
  * the server read it with its name: a related row is seldom in the page list,
  * and one without an icon of its own is the empty page while its body holds
- * nothing, as the table's chip and Notion's version preview draw it (seen
- * 2026-11-30 in two tabs at two times).
+ * nothing, as the table's chip draws it.
  */
 function HistoryRelation({ value, pinned }: { value: unknown; pinned: boolean }) {
   const { titles, icons } = useContext(PageHistoryRelationRows);

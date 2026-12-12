@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/base64"
 	"net/http"
 	"strings"
 
@@ -11,24 +12,47 @@ import (
 // The share window, once it has shared a page with people, asks which of the
 // pages the page links to — a mention in its body, title or cells, a link
 // to a page, the database a linked view on it shows — those people still
-// can't open, as Notion's window then says
+// can't open, as the window then says
 // "일부 링크된 콘텐츠가 표시되지 않습니다" over the list and offers to let
-// them read each (seen 2026-12-03 in Chrome at 1440, two tabs at two times:
-// a page mentioning the sharer's private page shared with a member who
-// couldn't open it; "사용 권한 허용" gave the member "읽기 허용" on it,
-// "확인" changed nothing; seen again 2026-12-06 for a linked view whose
-// database a guest couldn't open, which Notion listed by the database's
-// name, and "사용 권한 허용" let the guest read that database alone). Only
+// them read each ("사용 권한 허용" gives a member "읽기 허용" on a private
+// page of the sharer's the page mentions, "확인" changes nothing; a linked
+// view's database is listed by its name, and "사용 권한 허용" lets a guest
+// read that database alone). Only
 // pages the asker may share — their full access — are listed, since only
 // those can be opened to them from here; the page itself and the pages under
 // it, which its share reaches, are not. A linked view's database is its own
 // page for a full-page database, and for one inside a page the database
-// alone, which its own share opens.
+// alone, which its own share opens. The page's links are read a window at a
+// time, in the order the page links them, and the answer names the next
+// window's cursor while links are left, so every link is asked about however
+// many there are; the window asks for as many people at once as a request
+// names, a share to more asking in turns.
 
 const (
 	maxShareLinkedClosedPrincipals = 20
-	maxShareLinkedClosedPages      = 50
+	shareLinkedClosedLinkWindow    = 100
 )
+
+// shareLinkedClosedCursor is where the next window of a page's links starts:
+// after the link at this place, to this page, through this database.
+type shareLinkedClosedCursor struct{ At, Page, Database string }
+
+// The cursor goes out as one opaque word: its three parts, apart.
+const shareLinkedClosedCursorApart = "\x1f"
+
+func (cursor shareLinkedClosedCursor) encoded() string {
+	return base64.RawURLEncoding.EncodeToString([]byte(strings.Join([]string{cursor.At, cursor.Page, cursor.Database}, shareLinkedClosedCursorApart)))
+}
+
+// decodeShareLinkedClosedCursor reads a cursor an answer gave; false for any other word.
+func decodeShareLinkedClosedCursor(raw string) (shareLinkedClosedCursor, bool) {
+	decoded, err := base64.RawURLEncoding.DecodeString(raw)
+	parts := strings.Split(string(decoded), shareLinkedClosedCursorApart)
+	if err != nil || len(parts) != 3 || parts[1] == "" {
+		return shareLinkedClosedCursor{}, false
+	}
+	return shareLinkedClosedCursor{At: parts[0], Page: parts[1], Database: parts[2]}, true
+}
 
 // shareLinkedClosedPage is a linked page as the window lists it.
 type shareLinkedClosedPage struct {
@@ -82,26 +106,43 @@ func readPageShareLinkedClosed(event *core.RequestEvent) error {
 			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the principals: user:<id> or email:<address>.")
 		}
 	}
-	pages, err := shareLinkedClosedPages(event.App, user.Id, authorization.Workspace.WorkspaceID, pageID, people)
+	after := shareLinkedClosedCursor{}
+	if raw := strings.TrimSpace(event.Request.URL.Query().Get("cursor")); raw != "" {
+		var read bool
+		if after, read = decodeShareLinkedClosedCursor(raw); !read {
+			return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Check the cursor: the nextCursor the last answer gave, or none to start.")
+		}
+	}
+	pages, next, err := shareLinkedClosedPages(event.App, user.Id, authorization.Workspace.WorkspaceID, pageID, people, after)
 	if err != nil {
 		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeGraphReadFailed,
 			"Couldn't read the page's links.", "page_share_linked_closed", "read", errorCodeGraphReadFailed, err)
 	}
-	return event.JSON(http.StatusOK, map[string]any{"pages": pages})
+	answer := map[string]any{"pages": pages}
+	if next != nil {
+		answer["nextCursor"] = next.encoded()
+	}
+	return event.JSON(http.StatusOK, answer)
 }
 
-// shareLinkedClosedPages lists the pages page `pageID` links to that one of
-// `people` can't read ("" for an address no account has proven) and the
-// asker may share, in the order the page links them. A linked view's source
-// inside a page is listed as that database alone, as Notion's lists it and
-// lets them read it alone (database_share_access.go); its page stays as it is.
-func shareLinkedClosedPages(app core.App, askerID, workspaceID, pageID string, people []string) ([]shareLinkedClosedPage, error) {
+// shareLinkedClosedPages lists, of a window of the links of page `pageID`
+// after `after`, the pages one of `people` can't read ("" for an address no
+// account has proven) and the asker may share, in the order the page links
+// them, and where the next window starts while links are left. A linked
+// view's source inside a page is listed as that database alone, which its
+// own share opens to them (database_share_access.go); its page stays as it
+// is.
+func shareLinkedClosedPages(
+	app core.App, askerID, workspaceID, pageID string, people []string, after shareLinkedClosedCursor,
+) ([]shareLinkedClosedPage, *shareLinkedClosedCursor, error) {
 	linked := []struct {
 		shareLinkedClosedPage
 		Database string `db:"database_id"`
+		At       string `db:"at"`
 	}{}
 	err := app.DB().NewQuery(`
-		SELECT [[page]].[[id]], [[page]].[[title]], [[page]].[[icon]], [[page]].[[icon_type]], [[page]].[[kind]], [[link]].[[database_id]]
+		SELECT [[page]].[[id]], [[page]].[[title]], [[page]].[[icon]], [[page]].[[icon_type]], [[page]].[[kind]], [[link]].[[database_id]],
+			[[link]].[[at]]
 		FROM (
 			SELECT [[target_page_id]], [[database_id]], MIN([[at]]) AS [[at]] FROM (
 				SELECT [[target_page_id]], '' AS [[database_id]], [[source_position]] AS [[at]] FROM {{leafen_block_page_references}}
@@ -118,11 +159,21 @@ func shareLinkedClosedPages(app core.App, askerID, workspaceID, pageID string, p
 		) [[link]]
 		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]]=[[link]].[[target_page_id]]
 		WHERE [[page]].[[workspace]]={:workspace} AND [[page]].[[in_trash]]=0
-		ORDER BY [[link]].[[at]], [[page]].[[id]]
+			AND ({:afterPage}='' OR ([[link]].[[at]], [[page]].[[id]], [[link]].[[database_id]]) > ({:afterAt}, {:afterPage}, {:afterDatabase}))
+		ORDER BY [[link]].[[at]], [[page]].[[id]], [[link]].[[database_id]]
 		LIMIT {:limit}
-	`).Bind(dbx.Params{"page": pageID, "workspace": workspaceID, "limit": maxShareLinkedClosedPages}).All(&linked)
+	`).Bind(dbx.Params{
+		"page": pageID, "workspace": workspaceID, "limit": shareLinkedClosedLinkWindow + 1,
+		"afterAt": after.At, "afterPage": after.Page, "afterDatabase": after.Database,
+	}).All(&linked)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
+	}
+	var next *shareLinkedClosedCursor
+	if len(linked) > shareLinkedClosedLinkWindow {
+		linked = linked[:shareLinkedClosedLinkWindow]
+		last := linked[len(linked)-1]
+		next = &shareLinkedClosedCursor{At: last.At, Page: last.ID, Database: last.Database}
 	}
 	databases := []string{}
 	for _, target := range linked {
@@ -132,7 +183,7 @@ func shareLinkedClosedPages(app core.App, askerID, workspaceID, pageID string, p
 	}
 	names, err := databaseContainerNames(app, databases)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	closed, listed := []shareLinkedClosedPage{}, map[string]bool{}
 	for _, row := range linked {
@@ -147,14 +198,14 @@ func shareLinkedClosedPages(app core.App, askerID, workspaceID, pageID string, p
 		listed[target.ID] = true
 		under, err := pageAncestryIncludes(app, row.ID, pageID)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if under {
 			continue
 		}
 		shut, err := linkedPageShutToSomeone(app, target, people)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if !shut {
 			continue
@@ -167,11 +218,11 @@ func shareLinkedClosedPages(app core.App, askerID, workspaceID, pageID string, p
 		if isPermissionDenied(err) {
 			continue
 		} else if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		closed = append(closed, target)
 	}
-	return closed, nil
+	return closed, next, nil
 }
 
 // linkedPageShutToSomeone reports whether one of the people can't read the

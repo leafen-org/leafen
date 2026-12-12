@@ -15,15 +15,15 @@ import { koreanActorSubject } from "@/lib/koreanParticles";
 import styles from "./PageAnalyticsPanel.module.css";
 
 // What each change is called: a renamed row, view or property is edited, as
-// Notion's updates say of a row's new name.
+// the updates say of a row's new name.
 const verbOf: Record<string, string> = {
   create: "create", edit: "edit", rename: "edit", delete: "delete", restore: "restore", move: "move",
 };
 const entities = new Set(["page", "view", "property", "dataSource"]);
 
 /**
- * One of a database's own updates, as Notion's updates tab for an inline
- * database opened alone says it (seen 2026-11-11): a row made (with a stop),
+ * One of a database's own updates, as the updates tab for an inline
+ * database opened alone says it: a row made (with a stop),
  * a view made in the database by someone (no stop), a property made (with a
  * stop) and the database itself made, as a "컬렉션" (with a stop), after who
  * did it, as a page's updates name them; a row's edit shows its title under
@@ -73,7 +73,7 @@ export function databaseActivityHead({ item, database, databaseHref, titleLabel,
             db: <a href={databaseHref} className={styles.updatePageLink} onClick={onFollow} /> }} />
       </p>
     ),
-    // A row's edit shows its title under it, as Notion's ("Aa Name / row two").
+    // A row's edit shows its title under it ("Aa Name / row two").
     value: edited ? (
       <div className={styles.updateChanges}>
         <div className={styles.updateTitle}>

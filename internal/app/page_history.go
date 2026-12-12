@@ -185,8 +185,8 @@ func listPageHistoryVersions(event *core.RequestEvent) error {
 
 // pageHistoryCreation is a page's first version when a connection made it,
 // whatever baseline its history now starts from, so the activity a page's
-// menu foot opens can name an integration as its maker the way Notion's
-// does (seen 2026-11-05); nil for a page made in the app.
+// menu foot opens can name an integration as its maker; nil for a page
+// made in the app.
 func pageHistoryCreation(app core.App, pageID string, frontier int) (*pageHistoryVersionWire, error) {
 	rows := []storedPageHistoryVersion{}
 	if err := app.DB().NewQuery(`
@@ -295,8 +295,9 @@ func readPageHistorySnapshot(event *core.RequestEvent) error {
 	if err != nil {
 		return writePageHistoryResult(event, response, err, "snapshot")
 	}
-	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) error {
-		if _, err := authorizePageHistoryContents(txApp, user.Id, pageID); err != nil {
+	var authorization pageAuthorization
+	err = runReadSnapshot(event.Request.Context(), event.App, func(txApp core.App) (err error) {
+		if authorization, err = authorizePageHistoryContents(txApp, user.Id, pageID); err != nil {
 			return err
 		}
 		state, err := readPageHistorySnapshotPageState(txApp, pageID, version.VersionCursor)
@@ -317,7 +318,7 @@ func readPageHistorySnapshot(event *core.RequestEvent) error {
 			Revision: version.VersionCursor, Title: state.Title,
 			Icon: state.Icon, IconType: state.IconType, Cover: state.Cover,
 			CoverPosition: float64(state.CoverPosition), Values: state.Values, Blocks: blocks, HasMore: hasMore,
-			// The version's font and small text, which its preview reads in, as Notion's.
+			// The version's font and small text, which its preview reads in.
 			Font: state.Font, SmallText: state.SmallText,
 		}
 		// The version's databases come with its first blocks.
@@ -345,6 +346,10 @@ func readPageHistorySnapshot(event *core.RequestEvent) error {
 		}
 		return nil
 	})
+	// A version read from its start is the page read, for the read log (read_log_requests.go).
+	if opened := pageOpenedRead(authorization.Page); err == nil && afterSequence == 0 && opened != nil {
+		recordRequestReads(event, authorization.Workspace.WorkspaceID, user.Id, *opened)
+	}
 	return writePageHistoryResult(event, response, err, "snapshot")
 }
 
@@ -377,8 +382,8 @@ func restorePageHistoryVersionRoute(event *core.RequestEvent, ygo *pocketBaseYgo
 	}
 	// The typing the page's room took and hasn't stored yet (it gathers typing
 	// 2–10 s) is stored first, so the restore covers all that reached the
-	// server before its press, as Notion's restore covers typing from another
-	// tab a second before it (seen 2026-11-15); merged in after it, that
+	// server before its press, typing from another tab a second before it too;
+	// merged in after it, that
 	// typing stayed on the restored page. Stored typing is a newer version,
 	// which the history's restore goes ahead over (PageHistoryDialog).
 	storeRoomTypingAhead(event.Request.Context(), event.App, pageID)

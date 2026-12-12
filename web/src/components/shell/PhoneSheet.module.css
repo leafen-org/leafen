@@ -1,7 +1,7 @@
-/* A phone's bottom sheet, as Notion's (seen 2026-10-21 at 375px). Its
-   shade, the sheet and a short list are laid on the page, which doesn't
-   scroll on a phone, rather than fixed to the screen: Safari takes a box
-   fixed at the screen's edge for its bars (phoneBarGround.ts). */
+/* A phone's bottom sheet. Its shade, the sheet and a short list are laid
+   on the page, which doesn't scroll on a phone, rather than fixed to the
+   screen: Safari takes a box fixed at the screen's edge for its bars
+   (phoneBarGround.ts). */
 .shade {
   position: absolute;
   inset: 0;
@@ -11,9 +11,8 @@
   background: rgba(0, 0, 0, 0.2);
 }
 
-/* As tall as the screen but 16px at its top, as Notion's; a menu's placement writes no width or height on it. A whole
-   one rises from the screen's foot as Notion's "토론" and "작업" do (iPhone 402pt, 2026-11-16: 0.5s cubic-bezier(0.32,
-   0.72, 0, 1), its head at 87pt some 190ms in): it grows from 0 rather than sliding (riseWhole), so no part of it stands
+/* As tall as the screen but 16px at its top; a menu's placement writes no width or height on it. A whole
+   one rises from the screen's foot: it grows from 0 rather than sliding (riseWhole), so no part of it stands
    below the page for a focus inside it to scroll to (slid, the comments panel's focus scrolled the page 208px). */
 .sheet {
   position: absolute;
@@ -37,16 +36,16 @@
 .sheet:not([data-sheet-window]) { top: auto !important; width: 100% !important; padding-bottom: env(safe-area-inset-bottom); animation: rise 180ms ease-out; }
 
 /* A sheet is a raised surface: what lies on it in the page's white — the settings' groups and rows, a filter's boxes,
-   cards and notes — is the raised white, in dark rgb(37,37,37) on the sheet's rgb(32,32,32), as Notion's (seen 2026-11-11
-   at 402pt); a plain sheet is the page's own. What stays the page's own ground on one reads --bg-page (an automation's "⋯"). */
+   cards and notes — is the raised white, in dark rgb(37,37,37) on the sheet's rgb(32,32,32); a plain sheet is the page's own. What stays the page's own ground on one reads --bg-page (an automation's "⋯"). */
 :global(:root) { --bg-page: var(--bg-app); }
 .sheet:not([data-plain="true"]) { --bg-app: var(--bg-elevated); }
 
-/* Over another sheet, its top 16px under the screen's middle (Notion's at 812 and 667px high), 10px on an iPhone
-   (seen 2026-11-11 at 402pt: Notion's whole sheet moved down by half the screen). Pushed up it opens out to a whole
-   sheet (PhoneSheet.tsx), and until then the drag is the sheet's, not its rows' scroll. A keyboard that shortens the
-   window (Android Chrome, --keyboard-shortening: softKeyboard.ts) leaves it the height it had, up to a whole sheet's:
-   its search and the rows under it stay over the keyboard, as Notion's do in a window that scrolls (A90, 2026-11-17). */
+/* Over another sheet, its top 16px under the screen's middle (at 812 and 667px high), 10px on an iPhone (402pt:
+   the whole sheet moved down by half the screen). Pushed up, or opened while an Android phone's keyboard is up, it
+   is a whole sheet (PhoneSheet.tsx), and
+   until then the drag is the sheet's, not its rows' scroll. A keyboard that shortens the window (Android Chrome,
+   --keyboard-shortening: softKeyboard.ts) leaves it the height it had, up to a whole sheet's: its search and the
+   rows under it stay over the keyboard, as they do in a window that scrolls. */
 .sheet[data-phone-sheet="half"] {
   height: min(calc((var(--app-height, 100dvh) + var(--keyboard-shortening, 0px)) / 2 - 16px), calc(var(--app-height, 100dvh) - 16px));
   transition: height 200ms ease-out;
@@ -64,12 +63,18 @@
   height: calc(var(--app-height, 100dvh) - 10px);
 }
 
+/* A few rows, a search's filters, stand in a sheet as tall as its grip, head and rows, a whole sheet at most. */
+.sheet[data-phone-sheet="fit"] {
+  height: auto;
+  max-height: calc(var(--app-height, 100dvh) - 16px) !important;
+}
+
 .sheet[data-phone-sheet="half"]:not([data-expanded="true"]),
 .sheet[data-phone-sheet="half"]:not([data-expanded="true"]) * {
   touch-action: none;
 }
 
-/* Notion's own sheets differ by the phone (seen 2026-11-11, "작업" of a block and of a page): Android's Chrome
+/* The sheets differ by the phone: Android's Chrome
    keeps the 16px top, a 44px grip and no shadow, its shade 20% black and 80% in dark; on an iPhone the sheet
    stands 10px from the top with a 38px grip and the menus' shadow, its shade 12% black and 29% in dark. */
 :global([data-theme="dark"]) .shade[data-apple="false"] {
@@ -84,10 +89,8 @@
   background: rgba(0, 0, 0, 0.29);
 }
 
-/* A short list (PhoneSheetMenu) goes over Notion's darker shade, the same
-   on both phones and in dark (seen 2026-11-11, iOS Safari 402pt and Android
-   Chrome 411: rgba(15,15,15,0.6) behind a filter's "⋯", over the sheets'
-   own shades). */
+/* A short list (PhoneSheetMenu) goes over a darker shade, the same
+   on both phones and in dark. */
 .shade.menuShade {
   background: rgba(15, 15, 15, 0.6);
 }
@@ -104,14 +107,12 @@
   width: 38px;
 }
 
-/* On a touch screen 600 or wider (a tablet's, or a phone's held on its side, as Notion's iPhone at 874: its path sheet,
-   seen 2026-11-16) a sheet stands in the middle, 640pt across, its line the menus' shadow's ring
-   outside it, as Notion's iPad (seen 2026-11-15 in iPad Safari 834 wide: a 640 box from 97pt in, a 1pt ring at 96,
-   rgb(204,203,201) on the light shade and rgb(56,56,54) in dark; its content 27 down). Without that shadow (not an
+/* On a touch screen 600 or wider (a tablet's, or a phone's held on its side: its path sheet)
+   a sheet stands in the middle, 640pt across, its line the menus' shadow's ring
+   outside it. Without that shadow (not an
    Apple touch screen) the dark keeps the ring; 12pt corners, its shade, grip and heights a phone's. Its heights count
-   from the screen's foot, not the app's, which a tablet ends over the home bar's inset (AppShell.module.css): Notion's
-   "작업" stands 10 from the top whatever its rows (seen 2026-11-16 in iPad Safari 834, a page's and a trashed page's:
-   640×1068 at 10 in 1078; Leafen's stood at 30). */
+   from the screen's foot, not the app's, which a tablet ends over the home bar's inset (AppShell.module.css):
+   "작업" stands 10 from the top whatever its rows. */
 @media (min-width: 600px) {
   .sheet {
     --app-height: calc(100vh - var(--developer-bar-height, 0px));
@@ -130,9 +131,7 @@
   .sheet[data-phone-sheet="half"] { transition: none; }
 }
 
-/* The grip, 5px high 6px from either edge of a band across the sheet's whole width, all of which takes a drag as Notion's
-   does (seen 2026-11-17 on a Galaxy A90 at 411 in two tabs: a swipe from the strip under the grip, over it or beside
-   it closed the sheet, fast and slow; ours took one on the 44px grip and the head alone). */
+/* The grip, 5px high 6px from either edge of a band across the sheet's whole width, all of which takes a drag. */
 .grip { display: flex; flex: none; justify-content: center; padding-block: 6px; }
 .grip::before { content: ""; width: 44px; height: 5px; border-radius: 5px; background: var(--border-default); }
 
@@ -142,7 +141,7 @@
 }
 
 /* "‹" and the title and "완료", 44px, in three even parts: a long title is
-   cut short in its third ("데이터베이스 템..."), as Notion's. */
+   cut short in its third ("데이터베이스 템..."). */
 .head {
   display: grid;
   flex: none;
@@ -151,8 +150,7 @@
   height: 44px;
 }
 
-/* An even head keeps its title on a line at its top, as Notion's share sheets (read 2026-11-18 on a Galaxy A90 at
-   411): a whole screen's ("사용자 초대") and a half sheet's ("사용 권한 변경", PhoneSheetClose.module.css) the head's
+/* An even head keeps its title on a line at its top: a whole screen's ("사용자 초대") and a half sheet's ("사용 권한 변경", PhoneSheetClose.module.css) the head's
    top 24px line; a whole sheet's 54px, 56 with a "‹" (26px), a 22px line — at the top of the line "‹" and "완료"
    stand on, 15 from either edge ("공유 설정", "고급": padding 15 0), or alone 12 under the top and 20 over the foot
    ("일반 사용 권한": padding 12 0 20); with its "‹" starting at its third's start ("고급": its title box centres
@@ -193,8 +191,7 @@
   justify-content: flex-end;
 }
 
-/* The title keeps to the head's top line, 10px over "‹" and "완료", as
-   Notion's (seen 2026-10-21). */
+/* The title keeps to the head's top line, 10px over "‹" and "완료". */
 .title {
   align-self: start;
   line-height: 24px;
@@ -221,7 +218,7 @@
 
 .headButton:disabled { opacity: 0.4; }
 
-/* "‹" is dark and 26px, as Notion's (seen 2026-10-21). */
+/* "‹" is dark and 26px. */
 .headBack {
   padding-block: 0; padding-inline: calc(16px + var(--phone-safe-start, 0px)) 16px;
   color: var(--icon-primary);
@@ -232,12 +229,11 @@
   height: 26px;
 }
 
-/* A screen's grey 22px "←", as Notion's automation steps (seen 2026-12-06 on the A90's Chrome at 411). */
+/* A screen's grey 22px "←". */
 .headBack[data-arrow] { color: var(--icon-secondary); }
 .headBack[data-arrow] svg { width: 22px; height: 22px; }
 
-/* A round ✕ 12px in from the right, as Notion's "모든 토론" and "필터" (seen
-   2026-10-27): 24px on a faint tint, its 18px ✕ grey; pressed a little past
+/* A round ✕ 12px in from the right: 24px on a faint tint, its 18px ✕ grey; pressed a little past
    its edge. */
 .body {
   display: flex;
@@ -274,16 +270,15 @@
   flex: 0 0 28px;
 }
 
-/* A whole screen's pick, as Notion's "속성" and a filter group (seen
-   2026-10-21): the screen's height, a plain head over a line, then flat
+/* A whole screen's pick: the screen's height, a plain head over a line, then flat
    white rows of 16px words across the width, 28px apart. */
 .sheet[data-phone-sheet="screen"] {
   height: var(--app-height, 100dvh);
   border-radius: 0;
 }
 
-/* Its head is 44px over its line, the line apart: Notion's rows under it
-   start at 45 (seen 2026-11-10, its trash and filters at 402pt). */
+/* Its head is 44px over its line, the line apart: the rows under it
+   start at 45. */
 .sheet[data-phone-sheet="screen"] .head {
   box-sizing: content-box;
   border-bottom: 1px solid var(--border-subtle);
@@ -299,10 +294,7 @@
 }
 
 /* A short list at the bottom ("정렬 추가", a filter's "⋯"): white, square,
-   as tall as its rows up to 70% of the browser's large viewport, as Notion's
-   bottom lists (seen 2026-12-08 on a Galaxy A90 at 411 in two tabs: an
-   automation's conditions and actions, 460 under 9 rows and 586.1 under 14
-   with 725 showing and its toolbar-less viewport 837.3); its foot and rise as
+   as tall as its rows up to 70% of the browser's large viewport; its foot and rise as
    a sheet's. Its foot is the room
    its own class asks under what it holds (--sheet-menu-foot, as a month's
    sheet) over the phone's safe area: a padding-bottom of that class would

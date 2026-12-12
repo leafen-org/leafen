@@ -88,8 +88,7 @@ func keepImportedBlockAuthors(app core.App, workspaceID, blockID, createdSource,
 // importedBlockKeptSourceSQL is the stand-in the param names, or, for a
 // Notion migration's, none where the workspace doesn't keep that person's name.
 func importedBlockKeptSourceSQL(param string) string {
-	return `CASE WHEN NOT {:notionOnly} OR EXISTS (SELECT 1 FROM {{leafen_notion_imported_people}}
-			WHERE [[workspace_id]] = {:workspaceId} AND [[source_id]] = {:` + param + `})
+	return `CASE WHEN NOT {:notionOnly} OR ` + keptNameSQL(param) + `
 		THEN {:` + param + `} ELSE '' END`
 }
 

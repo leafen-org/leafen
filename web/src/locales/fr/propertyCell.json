@@ -182,7 +182,7 @@
   "placeMapSmaller": "Réduire la carte",
   "placeSearchOffer": "Activer la recherche de lieux",
   "placeSearchOfferNote": "Les mots recherchés sont envoyés à Photon, le serveur public de komoot.",
-  "placeSearchOfferFailed": "Impossible d’activer la recherche de lieux. Vous pouvez l’activer dans Paramètres → Serveur → Carte.",
+  "placeSearchOfferFailed": "Impossible d’activer la recherche de lieux. Vous pouvez l’activer dans Administration du serveur → Carte.",
   "editProperty": "Modifier la propriété",
   "deadline": {
     "label": "Échéance à ne pas manquer",
@@ -241,9 +241,15 @@
   "newRelatedPage": "Créer une page liée",
   "newPageTitle": "Saisir un titre…",
   "relationMoveHere": "Déplacer le lien de cette page vers {{name}} ?",
-  "relationMoveLeaves": "Son lien vers {{database}} sera supprimé.",
+  "relationMoveLeaves": "Son lien avec {{name}} sera supprimé.",
   "relationMoveContinue": "Continuer",
   "relationMoveHint": "Une page de cette base de données ne peut être liée qu’à un seul enregistrement.",
+  "subitemCycle": {
+    "self": "Un élément ne peut pas être au-dessus ou en dessous de lui-même.",
+    "related": "Ces deux éléments sont déjà parent et sous-élément. Un élément ne peut pas être à la fois au-dessus et en dessous du même élément.",
+    "loop": "Les lier créerait une relation circulaire. Un élément ne peut pas être placé sous ses propres sous-éléments.",
+    "ok": "OK"
+  },
   "renamePage": "Renommer la page",
   "linkAnotherPage": "Créer un lien vers une autre page",
   "addPage": "Ajouter une page",

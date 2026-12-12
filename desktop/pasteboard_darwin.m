@@ -9,8 +9,8 @@
 // pasteboard only after re-serializing it in a page of its own, which writes
 // the computed text look inline on the outer box — `color: rgb(255, 255,
 // 255)` under the dark theme (2026-11-16, the test app) — so a copy pasted
-// in a light mail or document read white on white. Notion's app (Chromium)
-// puts the page's HTML as the page wrote it. leafenKeepCopiedHTML puts the
+// in a light mail or document read white on white. Chromium puts the page's
+// HTML as the page wrote it, and so does this: leafenKeepCopiedHTML puts the
 // page's own HTML back in place of WebKit's, keeping every other entry
 // WebKit wrote (the plain text, and its own record of the page's data, which
 // a paste in the app reads): only while the pasteboard still holds that copy

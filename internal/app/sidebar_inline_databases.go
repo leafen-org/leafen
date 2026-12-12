@@ -11,20 +11,20 @@ import (
 
 // bootstrapInlineDatabases lists the databases the pages this bootstrap
 // batch carries hold in their bodies — not a full-page database's own, nor
-// one deleted with its block, nor a wiki's own, which the wiki is (Notion's
-// sidebar lists a wiki's pages under it, seen 2026-11-11), but a linked view
+// one deleted with its block, nor a wiki's own, which the wiki is (the
+// sidebar lists a wiki's pages under it), but a linked view
 // of another's among them (sidebar_inline_linked_views.go) — in their order
 // on the page, each named and
-// drawn by its first data source and carrying every source's title, as
-// Notion's sidebar lists them under their page (seen 2026-11-02), one of
+// drawn by its first data source and carrying every source's title, listed
+// under their page, one of
 // several sources named by its own name, none while it has none
 // (inline_database_own_name.go), a
 // dashboard and a link waiting for its source among them, each said to be a
 // view block, "제목 없음" while unnamed (database_view_block.go). Each name
 // reads as its reader reads it (page_name_mentions.go). One whose block is
-// archived is said to be: Notion's sidebar takes it from under its page and
-// from the favorites, and its recent pages and library draw it faded with the
-// archive mark (seen 2026-12-08 in Chrome, two tabs at different times).
+// archived is said to be: the sidebar takes it from under its page and
+// from the favorites, and the recent pages and library draw it faded with
+// the archive mark.
 func bootstrapInlineDatabases(app core.App, readerID string, pageIDs map[string]bool) ([]inlineDatabaseProjection, error) {
 	ids := make([]any, 0, len(pageIDs))
 	for id := range pageIDs {
@@ -182,11 +182,11 @@ type sidebarBodyPlace struct {
 // sidebarBodyPlaces names where each block a page holds stands
 // (sidebarBodyPlace), the body read top to bottom through toggles and
 // columns, so the sidebar lists a page's sub-pages, databases and links in its
-// body's order, as Notion's does (seen 2026-11-07); a sub-page hanging on the
+// body's order; a sub-page hanging on the
 // page's title comes before them all, and one hanging on a line, or with a
 // block inside one that its words mention, where the line stands
-// (childPageBodyOrder), as Notion's sidebar lists them (seen 2026-11-13: a
-// title's page, a line's, then the database). marks are the database blocks a
+// (childPageBodyOrder) — a title's page, a line's, then the database.
+// marks are the database blocks a
 // block after them names.
 func sidebarBodyPlaces(app core.App, held map[string]map[string]bool, marks map[string]bool) (map[string]sidebarBodyPlace, error) {
 	places := map[string]sidebarBodyPlace{}

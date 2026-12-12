@@ -49,7 +49,7 @@ export function automationLiteralInMode(value: unknown, mode: AutomationValueMod
 
 /**
  * A list's items with the language's words between them ("A, B 및 C"), as
- * Notion's card sentences list people and options (seen 2026-11-11): a comma
+ * card sentences list people and options: a comma
  * kept right after its item, the words' spaces their own (" 및 ").
  */
 export function ListedItems({ items }: { items: readonly ReactNode[] }) {
@@ -67,7 +67,7 @@ export function ListedItems({ items }: { items: readonly ReactNode[] }) {
     : <span key={index} className={styles.item}>{piece.node}{piece.comma ? "," : null}</span>)}</>;
 }
 
-/** A list row's 14px box in its 20px cell, blue with a white ✓ once ticked (Notion's, seen 2026-11-11). */
+/** A list row's 14px box in its 20px cell, blue with a white ✓ once ticked. */
 export function PickBox({ checked }: { checked: boolean }) {
   return <span className={styles.boxCell} aria-hidden="true">
     <span className={styles.box} data-checked={checked || undefined} />
@@ -76,9 +76,9 @@ export function PickBox({ checked }: { checked: boolean }) {
 
 /**
  * "다음으로 교체… ⌄" and its menu — "추가…", "제거…", "토글…" — 180 wide 4px
- * under it, opening with no row lit (Notion's, seen 2026-11-11); its ⌄ the
+ * under it, opening with no row lit; its ⌄ the
  * thin one as wide as its ink, 8.64 by 14, 6 after the words, 2 in at each
- * side (93.95 with "다음으로 교체…", 49.06 with "추가…", seen 2026-11-22).
+ * side (93.95 with "다음으로 교체…", 49.06 with "추가…").
  */
 export function ValueModeButton({ mode, onPick }: { mode: AutomationValueMode; onPick(mode: AutomationValueMode): void }) {
   const { t } = useTranslation("databaseView");
@@ -93,7 +93,7 @@ export function ValueModeButton({ mode, onPick }: { mode: AutomationValueMode; o
   </>;
 }
 
-/** Who runs it as Notion names them: "실행한 모든 사람" in a database's automation, "클릭한 모든 사람" on a button. */
+/** Who runs it: "실행한 모든 사람" in a database's automation, "클릭한 모든 사람" on a button. */
 function useSourceName(surface: AutomationEditorSurface | undefined) {
   const { t } = useTranslation("databaseView");
   return useCallback((source: AutomationPersonSource) => source === "execution_actor" && (surface ?? "event_automation") === "event_automation"
@@ -114,7 +114,7 @@ function useWorkspacePeople() {
 }
 
 /**
- * A person value in a card's sentence, as Notion's (seen 2026-11-11): each
+ * A person value in a card's sentence: each
  * person by a 20px face and name, then who runs it and the page's creator in
  * blue tags, in the language's list ("〈사람〉, [실행한 모든 사람] 및 [페이지
  * 작성자]"); `small` as a line's field shows them, 16px faces in 12px words.
@@ -141,7 +141,7 @@ export function PersonValueChips({ items, surface, small = false }: {
 }
 
 /**
- * A person value's card in its tip, as Notion's (seen 2026-11-11): whatever
+ * A person value's card in its tip: whatever
  * its mode, "담당자 속성을 〈사람〉, 이 자동화를 실행하는 조건을 수행한 사람 및
  * 페이지를 만든 사용자 값으로 설정" — each person by name, who runs it and
  * the page's creator by what they are.
@@ -161,7 +161,7 @@ export function usePersonCardWords(surface: AutomationEditorSurface | undefined)
 }
 
 /**
- * A person property's value, as Notion's window (seen 2026-11-11): a field
+ * A person property's value: a field
  * holding those picked — each person by face and name, who runs it and the
  * page's creator in blue tags, each with "×", "⊗" taking all back — and
  * "한 명 이상의 사람 검색"; under it "다음으로 교체… ⌄" ("추가…", "제거…",
@@ -261,7 +261,7 @@ export function AutomationPersonValues({ action, surface, line = false, onChange
     return lineAt.top === undefined ? row : <div key={lineAt.key} {...pickerWindowLine(lineAt, drawn.measure)}>{row}</div>;
   };
   const tipRef = useRef<HTMLSpanElement>(null);
-  // A press takes the row's tip, as Notion's every tip goes as the mouse goes down (lib/tipTiming.ts).
+  // A press takes the row's tip, as every tip goes as the mouse goes down (lib/tipTiming.ts).
   useTipPress(tip !== null, () => setTip(null));
   const tipAnchor = tip?.anchor ?? null;
   const tipPlace = usePopoverPlacement(tipRef, tipAnchor ? () => ({ anchor: tipAnchor, placement: "right", gap: 2, options: {} }) : null,

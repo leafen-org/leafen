@@ -10,16 +10,16 @@ import { selectionRanOutOfLine } from "./nativeTiptapWidgetSelection";
 import type { SelectionToolbarPage } from "./SelectionToolbarView";
 
 /**
- * Where the chosen text is drawn, as Notion's panel measures it (read and
- * seen 2026-11-09): the box of its lines, and its right edge where the
+ * Where the chosen text is drawn, as the panel measures it: the box of its
+ * lines, and its right edge where the
  * farthest of them ends, whichever way it was chosen — a line it runs out of
  * into the next block ends at that line's right edge. So does a selection run
  * on into a simple table's cells below, whose box is the line's, and a drag
  * let go past its line, which ends at the line (selectionRanOutOfLine) —
- * but in the first panel after the page opens, which counts only its words,
- * as Notion's (seen 2026-11-13 at 1440×723: a line dragged on into a table,
- * a code block, a divider or a page under it; the first panel by the words,
- * every later one out by the column — `countsRunOn`).
+ * but in the first panel after the page opens, which counts only its words
+ * (a line dragged on into a table, a code block, a divider or a page under
+ * it: the first panel by the words, every later one out by the column —
+ * `countsRunOn`).
  * With it, the page it is in: the column's end edge (the top-level
  * block's box), the scrolling area's end edge and top, and the text itself,
  * whose scrolling area places the panel again as it scrolls.
@@ -69,10 +69,10 @@ function pageAround(owner: HTMLElement, block: Element | null): SelectionToolbar
  * The page around a field of a block in a page's text — an inline
  * database's cell —, whose chosen words' panel keeps to the page's column as
  * the page's own words' does: out beside it when the area has room, its top
- * 2.5px over the words', as Notion's (seen 2026-11-16 in Chrome at 1440×723,
- * twice, a word double-clicked in an inline table's text cell, the cell in the
- * middle and at the table's right end: the panel at the column's edge 1215
- * plus 16, 376.5 for words from 379). None for a field elsewhere (a
+ * 2.5px over the words' (a word double-clicked in an inline table's text
+ * cell, the cell in the middle and at the table's right end: the panel at
+ * the column's edge 1215 plus 16, 376.5 for words from 379). None for a
+ * field elsewhere (a
  * full-page database's, a row page's).
  */
 export function fieldPageAround(field: HTMLElement): SelectionToolbarPage | undefined {
@@ -102,8 +102,8 @@ export function liveBox(measure: () => DOMRect | null, first: DOMRect): DOMRect 
 /**
  * The chosen text's box, read where it is as the panel's place reads it: the
  * page scrolled under the panel, it is placed again at its words by the same
- * rule, as Notion's (seen 2026-11-15 at 1440×723: wheeled 95px, the panel
- * stood again 16px under the words, or over them by the window's foot).
+ * rule (wheeled 95px, the panel stands again 16px under the words, or over
+ * them by the window's foot).
  */
 export function liveChosenTextBox(view: EditorView, first: DOMRect, countsRunOn: () => boolean): DOMRect {
   return liveBox(() => view.isDestroyed || view.state.selection.empty ? null : chosenTextPlace(view, view.state, countsRunOn()).rect, first);
@@ -111,9 +111,9 @@ export function liveChosenTextBox(view: EditorView, first: DOMRect, countsRunOn:
 
 /**
  * Whether the chosen text is wholly out of the window, the panel then put
- * out of sight until it comes back, as Notion's (seen 2026-11-15 at 1440×723:
- * gone once the words' foot passed the window's top, or their top its foot;
- * there again, at its place, as they came back in).
+ * out of sight until it comes back (gone once the words' foot passes the
+ * window's top, or their top its foot; there again, at its place, as they
+ * come back in).
  */
 export function chosenTextAway(box: DOMRect) {
   return box.bottom < 0 || box.top > window.innerHeight;
@@ -122,10 +122,9 @@ export function chosenTextAway(box: DOMRect) {
 /**
  * Where a list of the panel opens from, read once as it opens and kept while
  * it stays open: the page scrolled under it, the panel goes on following its
- * words and the list stands where it opened, as Notion's color list (seen
- * 2026-11-16 in Chrome at 1440×723, two tabs: wheeled 100px beside the page,
- * the panel 100px up with the words and the list at its place, over it) and
- * its type list until the pointer has left it (seen once the same day).
+ * words and the list stands where it opened — the color list (wheeled 100px
+ * beside the page, the panel 100px up with the words and the list at its
+ * place, over it), and the type list until the pointer has left it.
  * The first of the openers drawn counts.
  */
 export function useOpenerAtOpen(open: boolean, ...openers: RefObject<Element | null>[]): () => PopoverRect | null {

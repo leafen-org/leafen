@@ -9,10 +9,8 @@ import (
 
 // A copy into another workspace takes a linked database of a database it
 // doesn't take as a linked view not yet linked: its block and its views come
-// along, their tabs over "데이터 소스 연결", naming no database — as Notion's
-// copy leaves one (seen 2026-11-24 twice, a page with a linked view of a
-// database elsewhere in its workspace moved into two other test workspaces,
-// and its copy moved back beside that database still waiting). Each source
+// along, their tabs over "데이터 소스 연결", naming no database — and its
+// copy moved back beside that database still waits. Each source
 // it named is named by a stand-in, made from the copy and that source, that
 // names no database anywhere, so the linked view reads as one whose database
 // is gone for good (database_gone_links_live.go) wherever it is copied or

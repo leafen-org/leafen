@@ -16,7 +16,7 @@ import (
 // line's spans, in the comment the notice came from or the title of the
 // database page or full-page database it names, as they stand now — keeps marks in place of its words
 // (unnamedMentionWords), wherever those stand in the title and the line.
-// Notion's inbox says them so (seen 2026-11-09, a guest): in a comment's or
+// The inbox says them so: in a comment's or
 // a page's line the crossed-out eye and "사용 권한 없음" ("찾을 수 없음" for
 // one nothing answers to), in a database page's title "@찾을 수 없음". A notice's email, push, Slack message and desktop notice
 // say them in those words (notificationLineAsItStands,

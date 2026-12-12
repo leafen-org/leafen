@@ -4,8 +4,8 @@ import styles from "./WorkspaceMembershipRequest.module.css";
 // sidebar and a page being written (a title, lines, a ticked task), a new
 // page card slipping in on the left, a spark at the top right, and its
 // people at the foot with a dashed place for the one asking. Leafen's own
-// drawing in the place, size and role of Notion's picture over the title
-// of its guest window (Notion's 334×205, 24 in, seen 2026-11-12).
+// drawing, over the title
+// of the guest window.
 // Its lines take the text color and its marks the same fills in both themes.
 
 const BLUE = "rgb(39, 131, 222)";

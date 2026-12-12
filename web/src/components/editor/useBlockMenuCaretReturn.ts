@@ -1,18 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, type MutableRefObject } from "react";
 import type { Editor } from "@tiptap/core";
-import { focusTitleStartInPlace, getEditable } from "./focus";
+import { focusEditable, focusTitleStartInPlace, getEditable } from "./focus";
 import { useNativeTiptapUi } from "./nativeTiptapReactContext";
 
 /**
  * How long the ⌘/ menu put away leaves the caret nowhere before it comes to
- * the page's title, as Notion's: a letter typed right after Escape or a press
- * beside the menu went nowhere (three times), one typed 0.2 s after it too
- * (twice), and one typed 0.3 s after it or later went in before the title's
- * first letter (0.3 s twice, 0.4, 0.5 and 1 s) — measured 2026-11-18 in
- * Chrome at 1440 in three tabs between 20:04 and 20:24, on a page made by
- * hand, nothing run in the page before the keys.
+ * the page's title: a letter typed right after Escape or a press beside the
+ * menu, or 0.2 s after it, goes nowhere, and one typed 0.3 s after it or
+ * later goes in before the title's first letter.
  */
 const TITLE_CARET_AFTER_MS = 250;
+
+// A row that did its work and left the ⌘/ menu open (a code block's "코드 줄바꿈" chosen by the keys).
+let rowActedOpen = false;
+/** Marks the open menu as used: put away then, it gives the caret back where it was, as a row closing it does. */
+export function blockMenuRowActedOpen() {
+  rowActedOpen = true;
+}
 
 /**
  * Where the caret goes when a menu a key opened from a line (⌘/, the color
@@ -20,24 +24,25 @@ const TITLE_CARET_AFTER_MS = 250;
  * or, when the ⌘/ menu was put away — Escape on it, or a press beside it,
  * which it takes for itself — at the start of the page's title, the page
  * staying where it is (focusTitleStartInPlace), a moment later
- * (TITLE_CARET_AFTER_MS). Notion's, measured 2026-11-15 in the worker Chrome
- * six times in three tabs (Escape) and 2026-11-18 in two tabs at different
- * times on a page made by hand (Escape, a press on the page beside the menu,
- * a press on the title's row beside its words; on a long page from a line far
- * down, the page not moving until the letter), with no script in the page
- * before the keys and one letter typed after: the letter went in before the
- * title's first letter every time it was typed a moment after. Opened by the
+ * (TITLE_CARET_AFTER_MS): after Escape, a press on the page beside the menu
+ * or a press on the title's row beside its words (on a long page from a line
+ * far down too, the page not moving until the letter), a letter typed a
+ * moment after goes in before the title's first letter. Opened by the
  * handle or with its block chosen (the selection toolbar's "⋯"), the menu
  * holds no caret and gives none back: the block stays chosen and a letter
- * typed goes nowhere, as Notion's (2026-11-18). Escape on the color and turn
- * menus is not measured and keeps the line.
+ * typed goes nowhere. Escape on the color and turn menus keeps the line.
+ * A code block's ⌘/ menu put away gives the caret to the start of its code
+ * instead, the same moment later; and one whose row did its work with the
+ * menu left open (its wrap switched by the keys) gives it back where it was.
  *
  * It returns what the menu's own putting away (its Escape and outside press)
  * calls; the menu's rows close it themselves.
  */
-export function useBlockMenuCaretReturn({ editor, pageId, open, caretHeld, mainMenu, close }: {
+export function useBlockMenuCaretReturn({ editor, pageId, block, open, caretHeld, mainMenu, close }: {
   editor: Editor | undefined;
   pageId: string;
+  /** The block the menu is for: a code block's code takes the caret its Escape gives back. */
+  block?: { id: string; type: string };
   open: boolean;
   /** Set when a key opened the menu from text with the caret in it; read and cleared as it closes. */
   caretHeld: MutableRefObject<boolean>;
@@ -46,6 +51,7 @@ export function useBlockMenuCaretReturn({ editor, pageId, open, caretHeld, mainM
   /** Closes the menu. */
   close(): void;
 }) {
+  const codeBlockId = block?.type === "code" ? block.id : undefined;
   const anyChosen = useNativeTiptapUi(state => state.selection.size > 0, false);
   const chosenNow = useRef(anyChosen);
   chosenNow.current = anyChosen;
@@ -71,19 +77,23 @@ export function useBlockMenuCaretReturn({ editor, pageId, open, caretHeld, mainM
   useLayoutEffect(() => {
     const closed = wasOpen.current && !open;
     wasOpen.current = open;
-    const toTitle = dismissed.current && latest.current.mainMenu;
+    const acted = rowActedOpen;
+    if (closed || open) rowActedOpen = false;
+    const toTitle = dismissed.current && latest.current.mainMenu && !acted;
     if (closed || open) dismissed.current = false;
     if (open) toTitleLater.current?.();
     if (!closed || !caretHeld.current) return;
     caretHeld.current = false;
-    if (toTitle && !chosenNow.current && editor && !editor.isDestroyed
-      && getEditable(`title:${pageId}`)?.isConnected && focusTitleStartInPlace(pageId)) {
+    // Where the caret goes a moment after: the code's start, or the title's.
+    const away = codeBlockId ? () => getEditable(codeBlockId)?.isConnected === true && focusEditable(codeBlockId, "start")
+      : () => getEditable(`title:${pageId}`)?.isConnected === true && focusTitleStartInPlace(pageId);
+    if (toTitle && !chosenNow.current && editor && !editor.isDestroyed && away()) {
       queueMicrotask(() => {
         const held = document.activeElement;
         if (held instanceof HTMLElement && held !== document.body) held.blur();
         const timer = window.setTimeout(() => {
           giveUp();
-          if (!document.activeElement || document.activeElement === document.body) focusTitleStartInPlace(pageId);
+          if (!document.activeElement || document.activeElement === document.body) away();
         }, TITLE_CARET_AFTER_MS);
         const giveUp = () => {
           window.clearTimeout(timer);
@@ -96,11 +106,20 @@ export function useBlockMenuCaretReturn({ editor, pageId, open, caretHeld, mainM
       });
       return;
     }
+    // Closed by a row, the caret is back where it was in this same pass: the editor
+    // writes its own place to the page as it takes the focus, before the layer gives
+    // the focus back to the editor's element, which, focused as an element, put the
+    // caret at the page's first line where the row had changed the block meanwhile
+    // (2026-12-10: a code block's wrap or language chosen by the keys). The
+    // caret is back where it was, by the keys and by the pointer alike.
+    // A row that put the focus somewhere itself keeps it.
+    const active = document.activeElement;
+    if (!chosenNow.current && editor && !editor.isDestroyed && (!active || active === document.body || !active.isConnected)) editor.view.focus();
     window.requestAnimationFrame(() => {
       if (chosenNow.current || !editor || editor.isDestroyed) return;
       editor.view.focus();
     });
-  }, [open, editor, pageId, caretHeld]);
+  }, [open, editor, pageId, codeBlockId, caretHeld]);
   return () => {
     dismissed.current = true;
     latest.current.close();

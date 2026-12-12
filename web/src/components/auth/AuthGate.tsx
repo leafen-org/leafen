@@ -23,7 +23,7 @@ import { PackagedLinkOpener } from "@/components/sidebar/PackagedLinkOpener";
 import { signInReturnPath } from "@/lib/reauthReturnPath";
 import { standaloneConsentPath } from "@/lib/standaloneConsent";
 import { signupClosedStepNotice, signupRefusal } from "@/lib/signupInvitation";
-import { takeSignupInvitationSigningIn } from "./takeSignupInvitation";
+import { invitedAccountGoesOnAt, takeSignupInvitationSigningIn } from "./takeSignupInvitation";
 import type { Session } from "@/types";
 import { AuthGateScreen, type AuthGateStep } from "./AuthGateScreen";
 import { useSignupInvitation } from "./useSignupInvitation";
@@ -96,7 +96,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
   const mfaPassword = useRef("");
   const [sessionCapacityOffered, setSessionCapacityOffered] = useState(false);
   // The address's invitation, until the server says it can't be used (useSignupInvitation.ts).
-  const invitation = useSignupInvitation({ setStep, setError, setSuggestedName });
+  const invitation = useSignupInvitation({ setStep, setError, setNotice, setSuggestedName });
   const signupInvitation = invitation.token;
   const [signupPolicy, setSignupPolicy] = useState({ closed: false, contact: "", mail: false });
   useSignupAddress(step, () => switchStep("signup"), !inWindow && !addingAccount && !signedInAs);
@@ -160,14 +160,14 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
     // A provider's choice asked for this account: it takes the provider's proof first, another account's sign-in ends.
     if (!await provider.joinChosenAccount(session)) return;
     const generation = operationLane.current.current();
-    const keep = addingAccount || signedInAs ? addAccountSession : saveSession; // joins whoever is signed in here, as Notion
+    const keep = addingAccount || signedInAs ? addAccountSession : saveSession; // joins whoever is signed in here
     if (!await keep(session, () => operationLane.current.isCurrent(generation))) return;
     if (!operationLane.current.isCurrent(generation)) return;
-    const returnPath = addingAccount || signedInAs ? serverAccountPath(session.user.id) : signInReturnPath(session.user.id);
-    // An invitation's link an account signed in through is its own where it holds the address (takeSignupInvitation.ts); not one it was made by.
-    if (signupInvitation && !madeByInvitation && !addingAccount && !signedInAs && await takeSignupInvitationSigningIn(session, signupInvitation, returnPath)) return;
+    const returnPath = addingAccount || signedInAs ? serverAccountPath(session.user.id) : invitedAccountGoesOnAt(signInReturnPath(session.user.id), madeByInvitation);
+    // An invitation's link an account signed in through is taken where it is its own, else said (takeSignupInvitation.ts); not one it was made by.
+    const goOnAt = signupInvitation && !madeByInvitation && !addingAccount && !signedInAs ? await takeSignupInvitationSigningIn(session, signupInvitation, returnPath) : returnPath;
     // A consent the address asks for is answered first.
-    window.history.replaceState(null, "", standaloneConsentPath(window.location.href) ?? returnPath);
+    window.history.replaceState(null, "", standaloneConsentPath(window.location.href) ?? goOnAt);
     handedOver.current = true;
     onSession(session);
   }
@@ -198,7 +198,7 @@ export function AuthGate({ onSession, sessionEnded = false, onReturn, signedInAs
 
   // A field typed in again puts away what the last try said about it, but not
   // what doesn't hang on it (`standing`), and a closed server's sign-up line
-  // comes back (2026-10-27).
+  // comes back.
   function typedAgain(field: "name" | "email" | "password" | "confirm") {
     if (standing.current && error === standing.current && field !== "email") return;
     setError("");

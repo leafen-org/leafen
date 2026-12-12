@@ -21,11 +21,8 @@ type CellProperty = { id: string; name: string; type?: string; config?: unknown 
 // A window opened from a table stands 4px under what it opens from, its
 // middle under that one's middle, moved in from the window's edge as far as
 // it needs: a value's under its cell's own room inside the cell's end and
-// bottom borders, some words' under them, a row's under its count. Notion's
-// (seen 2026-12-03 in Chrome at 1440, dpr 1, in two tabs at different times:
-// under a 199-wide and a 129-wide room, one at the window's end, a word
-// chosen, a word marked and a row's count). A row's page opens its line's the
-// same (rowPropertyDiscussion.ts).
+// bottom borders, some words' under them, a row's under its count.
+// A row's page opens its line's the same (rowPropertyDiscussion.ts).
 const WINDOW_GAP = 4;
 
 /** A cell's own room: its box inside its borders. */
@@ -67,9 +64,8 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
   children: ReactNode;
 }) {
   const [active, setActive] = useState<Active | null>(null);
-  // A new thread's draft put away by Escape, as Notion's keeps one (seen
-  // 2026-11-12): starting another asks first whether to go back to it or
-  // delete it; deleted, nothing new opens.
+  // A new thread's draft put away by Escape: starting another asks first
+  // whether to go back to it or delete it; deleted, nothing new opens.
   // Its words stay marked, fainter, until it is taken back up or deleted.
   // It is the one draft a new comment anywhere asks about (keptDraftQuestion.tsx).
   const owner = useId();
@@ -88,11 +84,8 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
   // Whether something on the page had the focus — a chosen cell, a field —
   // as the last press went down: a value's discussion opened by its cell's
   // "💬 N" then gives its first thread's reply box the caret, and with
-  // nothing focused none, the next letter going nowhere, as Notion's (seen
-  // 2026-12-03 in Chrome at 1440, dpr 1, judged after the press by one
-  // letter typed: none in three tabs at different times with nothing
-  // focused, the reply box in two with a cell chosen). Opened by a key, the
-  // focus was on what the key pressed.
+  // nothing focused none, the next letter going nowhere. Opened by a key,
+  // the focus was on what the key pressed.
   const focusedAtPress = useRef(false);
   useEffect(() => {
     const note = () => {
@@ -134,16 +127,14 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
   const shownWordThreads = own?.wordThreads ?? wordThreads;
   // A new comment written on a value in its row's page over the view marks
   // the value's cell as its own discussion does: a text's words darker, the
-  // page's own words not; its draft kept, as a discussed value is (Notion's,
-  // seen 2026-12-03 in two tabs, rowPropertyDiscussion.ts).
+  // page's own words not; its draft kept, as a discussed value is.
   const [draftedBeside, setDraftedBeside] = useState<{ rowId: string; propertyId: string; kept: boolean } | null>(null);
   // The words a new comment is being written on, or its kept draft's.
   const writing = active?.kind === "new" ? active : null;
   const pendingAt = writing ?? keptAt ?? sentAt;
   // What the cells show, each cell reading its own (cellCommentsContext.ts):
   // a press that opens a value's discussion redraws that cell and the window,
-  // not the table (2026-12-03: every row and cell of the table drew again,
-  // some 1,400 parts in a table of 30 rows by 8 properties).
+  // not the table.
   const shown = useMemo<CellCommentsShown>(() => {
     const discussedIn = new Map<string, string>();
     for (const key of shownMarks.keys()) {
@@ -181,7 +172,7 @@ export function CellCommentsProvider({ session, containerPageId, workspaceId, ca
     // A resolved or deleted thread's words keep its mark unseen: pressed, they
     // open the open thread they share, or nothing.
     // On a wide database page the thread's card beside it is marked instead
-    // of a window opening under the words (Notion's, seen 2026-11-12).
+    // of a window opening under the words.
     open: ({ commentIds, ...at }) => {
       const commentId = commentIds.find((id) => now.current.shownWordThreads.includes(id));
       if (commentId && marginShowsThread(commentId)) openComments({ pageId: at.rowId, threadIds: [commentId], pressedOnly: true });

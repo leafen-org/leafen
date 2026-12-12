@@ -62,9 +62,11 @@ developer tools' **MCP tokens**). The person sees each
 connection and ends it. What also holds it in:
 
 - Settings → Enterprise controls → **Data loss prevention**: sensitive terms
-  checked as pages, rows, comments and files are written, and **Block public
-  web sharing**, **Block external sharing**, **Block file downloads**,
-  **Block exports**.
+  checked as pages, rows, comments and files are written and as apps call out
+  through Leafen's relay — not the bytes an app writes on a connection it
+  opens itself, such as to its mail server — and **Block public web
+  sharing**, **Block external sharing**, **Block file downloads**, **Block
+  exports**.
 - Settings → Security → Members & guests: **Allow members to invite guests
   to pages**, **Allow members to request adding other members**, **Allow
   anyone to request to become a workspace member** and **Allow guests to
@@ -111,8 +113,10 @@ tools:
   page-level rules, logins, keys and connections —
   filtered by person, period, kind and target, and exported as CSV.
   A member's **Activity history** opens from the members table
-  ("History") or their profile; each person sees their own **Login history**
-  under Settings → Account.
+  ("Activity history"), and for a teamspace's owners from another member's
+  role menu in the teamspace's members, showing only the pages they have
+  full access to; each person sees their own **Login history** and opens
+  their own **Activity history** under Settings → Account.
 - **The read log.** Every page, item and file the server gives out — in the
   app, through the API, to an agent, by a share link or in an export — is
   recorded with who, when and how. A page's ⋯ menu → **Read log** shows the
@@ -120,7 +124,7 @@ tools:
   administrator can set **Who reads this log** to "Compliance administrators
   only" for a page and all under it. Only the
   server's administrators can turn the read log off, for the whole server
-  (Settings → Server → Audit log → Read log → **Record reads**, on unless
+  (Server admin → Audit log → Read log → **Record reads**, on unless
   changed); keep it on.
 - **Who viewed, in page analytics** (Settings → Organization, under the audit
   log): "Each person chooses", by their own "Show my view history"; "Show
@@ -130,7 +134,10 @@ tools:
 - **Retention.** Settings → Enterprise controls → **Audit log** → **Audit
   record retention** keeps the audit log and the read log (unless changed),
   or deletes what is older than the days you choose, one or more. **Legal
-  holds** there keep what a hold covers from being deleted.
+  holds** there keep what a hold covers from being deleted. A hold on a
+  person keeps every page they made or edited — another's page they wrote in
+  too — whether it would go from the trash, with the trash emptied or with
+  its workspace deleted.
 
 ## A short list
 

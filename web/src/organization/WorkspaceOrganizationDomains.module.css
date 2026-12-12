@@ -1,4 +1,4 @@
-/* "새 도메인 추가", as Notion's (seen 2026-11-08, dark, at 768): 410 wide,
+/* "새 도메인 추가": 410 wide,
    24px in, centered words in the default color — the title 17/24 500 8px
    over its line 14/19 — the field 28px (4px 10px in) 22px under them, then
    only "다음", the full width and 32px tall, 14px under the field, faint
@@ -19,7 +19,7 @@
   line-height: 24px;
 }
 
-/* Notion breaks its Korean line after "사용자는" (seen 2026-11-08). */
+/* The words break their line where they say to (the Korean after "사용자는"). */
 .words {
   margin: 0;
   white-space: pre-line;
@@ -31,6 +31,14 @@
 .field {
   display: block;
   margin: 22px 0 14px;
+}
+
+/* Why the domain wasn't added, under the field it is about. */
+.error {
+  margin: -8px 0 14px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: start;
 }
 
 .field > input {

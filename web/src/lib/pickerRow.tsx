@@ -27,9 +27,8 @@ export type PickerRowParts = {
 /**
  * A row's name, the one rule every row of a menu or picker follows
  * (`PickerRow`, Aria's option in `NativePickerOption`, `NativeMenuItem`):
- * the words it shows, as Notion's rows are named by what they show (seen
- * 2026-11-18 in Chrome's tree, the move list's and the "@" menu's rows):
- * its label, then the place under it where it shows one ("Nested Beta
+ * the words it shows, so a screen reader says what the eye reads: its
+ * label, then the place under it where it shows one ("Nested Beta
  * 〈test page〉 / ... / Destination Alpha"); its description describes
  * it. A row that draws no label (an icon's cell, a swatch) is named by its
  * own `aria-label`; one that draws it keeps none, as a second name would

@@ -80,9 +80,7 @@ export function AccountAddDevice({ session, sessions, onToggle, standing = false
   // What is left on the server's clock, to the nearest minute: a ten-minute code reads 10, never 11 (lib/serverClock.ts).
   const minutes = code ? unitsLeft(code.expiresAt, 60_000, now) : 0;
   // Escape in the open panel or on its button puts the panel away first and
-  // gives its button the keys. Notion has no such panel; its nearest, a
-  // settings dropdown, closes alone under Escape, its button ringed (2026-11-15,
-  // Chrome, no script before the action; 기본 설정 › 테마).
+  // gives its button the keys.
   const toggle = useRef<HTMLButtonElement>(null);
   return (
     <div className={devices.addDevice} data-account-add-device={open ? (joined ? "joined" : "open") : "closed"}
@@ -129,7 +127,7 @@ export function AccountAddDevice({ session, sessions, onToggle, standing = false
                 <div className={devices.addDeviceQR} aria-hidden={!picture}>
                   {picture ? <img src={picture} alt={t("addDeviceQRAlt")} width={176} height={176} /> : null}
                 </div>
-                {code ? <p className={devices.addDeviceHost} data-account-device-host>{qrHost(code.url)}</p> : null}
+                {code ? <p className={devices.addDeviceHost} data-account-device-host data-address>{qrHost(code.url)}</p> : null}
               </div>
               <div className={devices.addDeviceSteps}>
                 <p className={devices.addDeviceLead}>{t("addDeviceScan")}</p>

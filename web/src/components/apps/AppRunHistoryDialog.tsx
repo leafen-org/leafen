@@ -174,7 +174,7 @@ export function AppRunHistoryDialog({ session, usable, name, onClose }: {
                       <span key={page.pageId} className={styles.page} data-app-run-page={page.pageId}>
                         <span className={styles.pageTitle} title={page.rows.length ? page.title : undefined}>{changed(page)}</span>
                         {done[key] ? <span className={styles.done} role="status">{done[key]}</span>
-                          // Taken back by this person before: said so, not offered again (2026-11-06).
+                          // Taken back by this person before: said so, not offered again.
                           : page.reverted ? <span className={styles.done} data-app-run-reverted>{t("appHost.did.reverted")}</span> : (
                           <button type="button" className={dialogStyles.secondary} disabled={Boolean(busy)} data-app-run-revert
                             onClick={() => void revert(run, page.pageId, page.versionId, page.through)}>{t("appHost.did.revert")}</button>

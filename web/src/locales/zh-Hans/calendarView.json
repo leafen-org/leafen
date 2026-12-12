@@ -11,15 +11,6 @@
     "nextWeek": "下周",
     "nextMonth": "下个月"
   },
-  "weekdays": {
-    "sun": "周日",
-    "mon": "周一",
-    "tue": "周二",
-    "wed": "周三",
-    "thu": "周四",
-    "fri": "周五",
-    "sat": "周六"
-  },
   "gridAriaLabel": "{{title}} 日历",
   "cell": {
     "ariaLabel_other": "{{date}}，{{count}} 个项目",

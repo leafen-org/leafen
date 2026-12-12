@@ -94,29 +94,34 @@ export function BlockCommentCountsProvider({ children, pageId, workspaceId, row 
   const { counts, kinds, reactionThreads, openThreads, discussed, unreadBlocks } = useMemo((): BlockDiscussions => {
     const next = new Map<string, number>();
     const nextKinds = new Map<string, BlockDiscussionKind>();
-    // A block with an open discussion unread to the reader marks it with a red dot, as Notion's (seen 2026-11-06).
+    // A block with an open discussion unread to the reader marks it with a red dot.
     const unread = new Set<string>();
     const reactions = new Map<string, BlockReactionThread[]>();
     const open: OpenCommentThread[] = [];
     const discussedThreads = new Set<string>();
-    // A block's mark counts the comments of its open discussions, replies too,
-    // as Notion's (seen 2026-11-06: one comment and its reply show 2).
+    // A block's mark counts the comments of its open discussions, replies too
+    // (one comment and its reply show 2).
     const repliesTo = new Map<string, number>();
     for (const comment of snapshot?.comments ?? []) {
       if (comment.parentId) repliesTo.set(comment.parentId, (repliesTo.get(comment.parentId) ?? 0) + 1);
     }
     for (const comment of snapshot?.comments ?? []) {
-      // One that lost what it was left on marks no block, as Notion's (seen 2026-11-27; comment_original_gone.go).
+      // One that lost what it was left on marks no block (comment_original_gone.go).
       if (!comment.blockId || comment.parentId || comment.resolved || comment.originalGone) continue;
-      open.push({ id: comment.id, blockIds: commentBlockIds(comment) });
+      const blockIds = commentBlockIds(comment);
+      open.push({ id: comment.id, blockIds });
       if (!isReactionThread(comment)) {
         discussedThreads.add(comment.id);
-        if (comment.unread) unread.add(comment.blockId);
-        next.set(comment.blockId, (next.get(comment.blockId) ?? 0) + 1 + (repliesTo.get(comment.id) ?? 0));
+        // Words chosen over several blocks count on each block they run
+        // over, as each of those lines holds the discussion.
         const kind = suggestionFacts(comment) ? "suggestion" : "comment";
-        nextKinds.set(comment.blockId, withKind(nextKinds.get(comment.blockId), kind) ?? kind);
+        for (const blockId of blockIds) {
+          if (comment.unread) unread.add(blockId);
+          next.set(blockId, (next.get(blockId) ?? 0) + 1 + (repliesTo.get(comment.id) ?? 0));
+          nextKinds.set(blockId, withKind(nextKinds.get(blockId), kind) ?? kind);
+        }
       } else if (comment.reactions.length > 0) {
-        // Pressing text reacted to opens its card too, as Notion's (seen 2026-11-09).
+        // Pressing text reacted to opens its card too.
         discussedThreads.add(comment.id);
         const count = comment.reactions.reduce((total, reaction) => total + reaction.userIds.length, 0);
         reactions.set(comment.blockId, [...(reactions.get(comment.blockId) ?? []),
@@ -157,8 +162,8 @@ export function useOpenCommentThreads() {
 
 /**
  * A block's open discussions' comments, with those of `rows` — a simple
- * table's, on their cells' words — as Notion's table mark counts them (seen
- * 2026-11-22, inline comments minimal: "💬 2" for the table's own and a row's).
+ * table's, on their cells' words — as its table mark counts them ("💬 2" for
+ * the table's own and a row's).
  */
 export function useBlockCommentCount(blockId: string, rows: readonly string[] = NO_ROWS) {
   const counts = useContext(BlockCommentCounts);
@@ -168,10 +173,9 @@ export function useBlockCommentCount(blockId: string, rows: readonly string[] = 
 /**
  * Whether the block's open discussions, with those of `rows`, are all
  * suggestions, all comments or some of each, which its mark shows by its
- * icon, as Notion's (seen 2026-11-25 at 1000 and 1440, dpr 2, two tabs: a
- * pencil on the bubble for suggestions alone, their replies counted too; the
- * bubble for comments alone; two bubbles for both). A comment being written
- * there leaves it as it was (seen once in Notion: a suggestion's mark stays).
+ * icon: a pencil on the bubble for suggestions alone, their replies counted
+ * too; the bubble for comments alone; two bubbles for both. A comment being
+ * written there leaves it as it was.
  */
 export function useBlockDiscussionKind(blockId: string, rows: readonly string[] = NO_ROWS) {
   const kinds = useContext(BlockDiscussionKinds);

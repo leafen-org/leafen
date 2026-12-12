@@ -42,7 +42,7 @@ import { usePublicRichtextLinks } from "./publicRichtext";
 import { richtextLinkHref } from "./richtextPageLinks";
 import { textLinkHref } from "./richtextUrlPolicy";
 import { recordCommittedNativeEditorCommand } from "./nativeEditorUndoOwner";
-import { nativeEditorScopeUndoable, nativeEditorStepsBegun } from "./nativeEditorUndoScopes";
+import { nativeEditorScope, nativeEditorScopeKey, nativeEditorScopeUndoable, nativeEditorStepsBegun } from "./nativeEditorUndoScopes";
 import { listenForPageChoose, listenForPageGraphChange, listenForPageHistoryStep, listenForPageUndo } from "./pageUndo";
 import { listenForBodyStartPaste, listenForBodyStartSplit } from "./pageBodyStart";
 import { withFilesBroughtTo } from "./pastedFileCopies";
@@ -55,6 +55,7 @@ import { offerDroppedBlockMove } from "./blockMoveHistory";
 import { keepPageGraphForCutRows } from "./cutPagePaste";
 import { inlineDatabaseDrawable } from "@/lib/inlineDatabaseFullPage";
 import { blocksById, keepChoicePlaces, placeChoice } from "./blockOccurrences";
+import { togglesBlockChoice } from "./blockChoiceTogglePress";
 import { useDatabaseLinesTrashAhead } from "./databaseBlockRemoval";
 
 /** The same Tiptap surface serves pages, row bodies and synced originals. */
@@ -180,7 +181,7 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       if (loadingRef.current) return false;
       const made = controller.pasteAtStart(withFilesBroughtTo(blocks, adapter.workspaceId));
       if (!made) return false;
-      // Chosen with no caret, as Notion's (seen 2026-11-04), and this editor's
+      // Chosen with no caret, and this editor's
       // keys act on them, whichever other editor shows.
       if (made.length) {
         if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
@@ -212,16 +213,16 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
     (blockId) => blockId === onlyBlockId || latest.current.fixedBody === true
       && latest.current.graph.blocks.some((block) => block.id === blockId && !block.parentId),
     (blockId) => linkedBlockShown(latest.current.graph.blocks, blockId));
-  useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine: controller ?? undefined });
+  useBlockSelectionKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine: controller ?? undefined, openTabs: () => ui.get().activeTabs });
   useDatabaseLinesTrashAhead(adapter, selection);
   // A choice kept unseen (searchDismissFocus.ts) shows again as it changes.
   useEffect(() => showChosenWash(rootRef.current), [selection]);
   useSuggestedRemovalKeys({ adapter, rootRef, nested, rootBlockId, selectionRef, setSelection, engine: controller ?? undefined, suggesting: suggesting.active });
   const chosenNow = useCallback(() => ui.get().selection, [ui]);
   usePeekSetsChoiceAside(rootRef, chosenNow, setSelection, id => blocksById(latest.current.graph.blocks).has(id));
-  // Blocks chosen while the text has no focus leave no text range behind, as
-  // Notion's: a syllable typed then went into the line the caret had left
-  // (2026-11-05). A press that chooses a block drops it once it lands (BlockFrame).
+  // Blocks chosen while the text has no focus leave no text range behind: a
+  // syllable typed then went into the line the caret had left. A press that
+  // chooses a block drops it once it lands (BlockFrame).
   // It goes once the frame after the choice is painted: reading the range
   // laid out the page the choice had just changed, again in its frame
   // (2026-11-15: some 2.5 ms of a ⌘V with a picture chosen in a 1,031-block
@@ -253,7 +254,7 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       return current;
     });
   }, [adapter.graph.blocks]);
-  // A page's chosen blocks come back when the tab reloads, and with the way back or forward, as Notion's (selectionMemory.ts).
+  // A page's chosen blocks come back when the tab reloads, and with the way back or forward (selectionMemory.ts).
   useKeptChoice(!nested && !onlyBlockId ? `blocks:${adapter.pageId}` : null, selection, setSelection,
     id => blocksById(latest.current.graph.blocks).has(id), () => !loadingRef.current && latest.current.graph.blocks.length > 0, true);
   // A block made without text is selected, as Escape selects one.
@@ -268,20 +269,21 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
     function pointed(event: PointerEvent) {
       notePointedEditor(event.target);
       const owner = editorRootOf(event.target);
-      // A press on a block's words lets go of the chosen blocks, as Notion's —
-      // a right one too, which then opens the text menu on the word, not the
-      // block menu (seen 2026-11-13); a code block's colored copy at rest is
-      // its words too (it hands the caret to the code under it). So is an
-      // empty block's hint, whose press makes its first line to write in
-      // (focusMadeLine): Notion let go of a chosen tab block at a press on its
-      // empty tab's hint, the letters typed then going in that line unchosen
-      // (seen twice in Chrome, 2026-12-02 in two tabs), and of a chosen toggle
-      // at its empty hint the same way (seen once).
+      // A press on a block's words lets go of the chosen blocks — a right one
+      // too, which then opens the text menu on the word, not the block menu; a
+      // code block's colored copy at rest is its words too (it hands the caret
+      // to the code under it). So is an empty block's hint, whose press makes
+      // its first line to write in (focusMadeLine): a chosen tab block is let
+      // go of at a press on its empty tab's hint, the letters typed then going
+      // in that line unchosen, and a chosen toggle at its empty hint the same
+      // way.
       const text = event.target instanceof Element && event.target.closest("[data-rt-editable], [data-code-highlight], [data-empty-hint]");
       // So does a plain press on the page around it (besideEditor).
       const beside = event.button === 0 && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey
         && besideEditor(event.target, rootRef.current);
-      if (owner && (owner !== rootRef.current || text) || beside) setSelection(current => current.size ? new Set() : current);
+      // ⌘⇧ and a press on its words takes that block into or out of them instead (blockChoiceTogglePress).
+      const toggling = Boolean(text) && owner === rootRef.current && togglesBlockChoice(event);
+      if (!toggling && (owner && (owner !== rootRef.current || text) || beside)) setSelection(current => current.size ? new Set() : current);
     }
     // A caret put in a field there by the keys lets go of them too.
     function focused(event: FocusEvent) {
@@ -293,7 +295,7 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       if (event.defaultPrevented || latest.current.readOnly
         || !editorOwnsKeyboard(rootRef.current, nested) || !primaryModifier(event)) return;
       // A field typed in keeps its own; a checkbox just pressed does not —
-      // its change is the page's step, as Notion's (seen 2026-11-13).
+      // its change is the page's step.
       const active = document.activeElement;
       if (active instanceof HTMLElement && (active.isContentEditable || isTextField(active)
         || active.closest('select,[role="dialog"]:not([data-page-peek],[data-row-peek-panel]),[role="menu"],[role="textbox"]:not([data-native-editor-content])'))) return;
@@ -318,8 +320,10 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
       const { readOnly, session, workspaceId, pageId } = latest.current;
       return !readOnly && Boolean(controller) && nativeEditorScopeUndoable(`${workspaceId}/${pageId}/${session?.user.id ?? ""}`);
     }) : undefined;
-    const stopPageChanges = !nested ? listenForPageGraphChange(adapter.pageId,
-      ({ before, after, operations }) => latest.current.localGraphChanged(before, after, operations)) : undefined;
+    const stopPageChanges = !nested ? listenForPageGraphChange(adapter.pageId, ({ before, after, operations, unwritten }) => {
+      latest.current.localGraphChanged(before, after, operations);
+      if (unwritten) nativeEditorScope(nativeEditorScopeKey(latest.current))?.firstLine(unwritten);
+    }) : undefined;
     // Blocks chosen from elsewhere: an editor of one block's content, as a
     // synced copy's, takes them when they are all in it.
     const stopPageChoose = listenForPageChoose(adapter.pageId, (ids) => {
@@ -352,7 +356,7 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
     <div ref={rootRef} tabIndex={-1} className={styles.surface} data-editor-root={rootId} data-editor-page={adapter.pageId}
       data-editor-generation={adapter.generation} data-editor-nested={nested ? "true" : undefined}
       onKeyDown={(event) => {
-        // ⌘⇧⌥X turns suggesting on or off, as Notion's "편집 내용 제안".
+        // ⌘⇧⌥X turns suggesting on or off ("편집 내용 제안").
         if (event.defaultPrevented || !suggesting.onChange || !matchesKeyboardShortcut("suggestEdits", event)) return;
         event.preventDefault();
         suggesting.onChange(!suggesting.active);
@@ -363,9 +367,9 @@ function EditorBody({ adapter, loading, rootBlockId = null, embedded = false, on
         {nested && empty ? <SyncedEmptyContent adapter={adapter} originalId={rootBlockId} at={rootBlockId ?? ""} /> : null}
       </EditorDropLayer>
       <NativeTiptapMenus /><NativeTiptapInlineUi /><NativeTiptapCommentMarkPress /><NativeTiptapSelectionToolbar /><NativeTiptapLinkPill /><NativeTiptapLinkMentionTurn />
-      {/* The page's own tools stand under its title's caret too, but on an empty page of its own, whose starter is Notion's
-          template bar there; a database's page and a template's have them empty too, as Notion's (NativePhoneToolbar). */}
-      <NativePhoneToolbar title={!nested && !onlyBlockId && !(showPageStarter && starter)} />
+      {/* The page's own tools stand under its title's caret too; a phone's empty page of its own keeps its title for
+          its starter, the template bar there (NativePhoneToolbar). */}
+      <NativePhoneToolbar title={!nested && !onlyBlockId} starter={Boolean(showPageStarter && starter)} />
     </div>
   </NativeTiptapReactContext.Provider></NativeTiptapAdapterContext.Provider>;
 }

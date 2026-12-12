@@ -35,6 +35,7 @@ import { useHoverTip } from "../IconTipButton";
 import { viewLimitRefusal } from "./databaseViewLimit";
 import { EXISTING_COUNTED, existingSourcesShown, useSourceListLimit } from "./linkableSources";
 import { ownWords } from "@/lib/textDirection";
+import { MenuGuideRow } from "@/components/GuideHelp";
 
 // Manage data sources lists the sources a database owns, each of which can
 // move to a page or another database or to trash, and the sources it links
@@ -48,11 +49,8 @@ type Screen =
 
 /**
  * The sources to link where no new view can ask for one, counted as every
- * source window counts them (seen 2026-11-18 in Chrome 1440 from "데이터
- * 소스 관리" › "기존 데이터 소스 연결하기": four and "95개 더 보기" by one
- * source, three by two; a search's first twenty and "51개 더 보기") — the
- * hundred read, searched or not, and the reach kept through searches
- * (useSourceListLimit, existingSourcesShown).
+ * source window counts them — the hundred read, searched or not, and the
+ * reach kept through searches (useSourceListLimit, existingSourcesShown).
  */
 function CandidateSearch({
   placeholder,
@@ -62,7 +60,7 @@ function CandidateSearch({
   ahead,
 }: {
   placeholder: string;
-  /** Sources to build on, People left out, as Notion's "기존 데이터 소스 연결하기" (SOURCES_TO_BUILD_ON). */
+  /** Sources to build on, People left out (SOURCES_TO_BUILD_ON). */
   load(query: string, signal: AbortSignal, upTo?: number, toBuildOn?: boolean): Promise<DatabaseContainerSource[]>;
   choose(candidate: DatabaseContainerSource): void;
   describe(candidates: DatabaseContainerSource[]): { key: string; title: string; detail: string; candidate: DatabaseContainerSource }[];
@@ -121,7 +119,7 @@ export function DatabaseDataSourcesPanel({
 }: {
   surface: DatabaseDataSourcesSurface;
   onBack(): void;
-  /** Closes the view settings: a source just added leaves its "새 데이터 소스" panel alone, as Notion's (seen 2026-11-02). */
+  /** Closes the view settings: a source just added leaves its "새 데이터 소스" panel alone. */
   onClose?(): void;
 }) {
   const pageNames = usePageNames();
@@ -134,7 +132,7 @@ export function DatabaseDataSourcesPanel({
   const [notice, setNotice] = useState("");
   // A copied ID is said in a toast (lib/copyNotice), not in the line under the list.
   const copyNotice = useCopyNotice();
-  // A source row's "⋯" opens its menu there, as Notion's (seen 2026-11-02).
+  // A source row's "⋯" opens its menu there.
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const menuButton = useRef<HTMLButtonElement | null>(null);
   // The source "다음으로 이동:" moves, with where its picker hangs.
@@ -159,8 +157,8 @@ export function DatabaseDataSourcesPanel({
     }
   }
 
-  // Notion asks before a source goes to the trash, its action filled red
-  // (seen 2026-11-08), then offers to take it back (seen 2026-11-02).
+  // A source going to the trash asks first, its action filled red, then
+  // offers to take it back.
   async function trash(dataSourceId: string) {
     const title = titleOf(dataSourceId);
     const views = surface.viewCounts[dataSourceId] ?? 0;
@@ -181,19 +179,18 @@ export function DatabaseDataSourcesPanel({
         setMenuFor(null);
         void copyNotice(dataSourceId, t("databaseView:dataSourceIdCopied", { name: titleOf(dataSourceId) }));
       } };
-    // A reader copies the source's ID and nothing more, as Notion's (seen 2026-10-12).
+    // A reader copies the source's ID and nothing more.
     if (surface.readOnly) return [copy];
     // Its row, with no "›" at its end, opens the page picker at the menu's
-    // start side by the row, as Notion's (seen 2026-11-11: 330×432, its end
-    // at the row's start, moved up to show whole).
+    // start side by the row.
     const move: SidebarMenuRow = { key: "move", label: t("databaseView:moveDataSourceToMenu"), icon: <MoveIcon size="regular" />,
       data: { "data-data-source-move": dataSourceId }, run: () => {
         const row = popoverRectOf(document.querySelector(`[data-data-source-move="${CSS.escape(dataSourceId)}"]`));
         setMoving({ dataSourceId, anchor: row ? { ...row, beside: true } : null });
         setMenuFor(null);
       } };
-    // A database's only source has no "휴지통으로 이동" here, as Notion's; the
-    // one left out of the trash beside others in it has (both seen 2026-11-11).
+    // A database's only source has no "휴지통으로 이동" here; the one left out of the
+    // trash beside others in it has.
     return surface.own.length < 2 ? [copy, move] : [copy, move,
       { key: "trash", label: labels.moveDataSourceToTrash, icon: <Trash size="regular" />,
         data: { "data-data-source-trash": dataSourceId }, run: () => { setMenuFor(null); void trash(dataSourceId); } },
@@ -202,9 +199,8 @@ export function DatabaseDataSourcesPanel({
 
   // A page chosen gets a new database holding the source, a full-page
   // database's page takes it into that database; a source with views asks
-  // whether they go with it, as Notion's (seen 2026-11-11: "데이터 소스 및 N개
-  // 보기 이동" or "데이터 소스만 이동" in a 380px card with a "×"). The list
-  // stays open, and a notice says where it went with "이동" there.
+  // whether they go with it. The list stays open, and a notice says where
+  // it went with "이동" there.
   async function move(dataSourceId: string, destination: Page) {
     const title = titleOf(dataSourceId);
     const views = surface.viewCounts[dataSourceId] ?? 0;
@@ -227,7 +223,7 @@ export function DatabaseDataSourcesPanel({
       if (moved?.status !== "moving") setNotice("");
       if (moved?.status !== "moved") return;
       const message = destination.kind === "database" ? t("databaseView:dataSourceMovedTo", { title })
-        // A page's new database goes by the source's name, "새 데이터베이스" while it has none (seen 2026-11-11).
+        // A page's new database goes by the source's name, "새 데이터베이스" while it has none.
         : t("databaseView:dataSourceMovedToPage", { title: dataSourceDisplayTitle(surface.own.find(({ id }) => id === dataSourceId)?.title),
           page: pageNames.title(destination) });
       const undo = offerMoveBack(dataSourceId, message, answer === "views" || !moved.databaseId ? null
@@ -241,9 +237,8 @@ export function DatabaseDataSourcesPanel({
     });
   }
 
-  // The notice's "실행 취소" and ⌘Z take a move of the source alone back, as
-  // Notion's (seen 2026-11-11, to a page and to a database); one that took
-  // the views along Notion refuses, "이 이동은 허용되지 않습니다." with "확인",
+  // The notice's "실행 취소" and ⌘Z take a move of the source alone back; one
+  // that took the views along is refused, "이 이동은 허용되지 않습니다." with "확인",
   // and so does this when the databases have changed since. Undone from the
   // notice it leaves the page's history; undone with ⌘Z its notice goes.
   function offerMoveBack(dataSourceId: string, message: string, back: Parameters<typeof surface.moveBack>[1] | null) {
@@ -290,7 +285,7 @@ export function DatabaseDataSourcesPanel({
             detail: placeText(foundDatabaseSourcePlace(candidate, pagesById)), candidate,
           }])}
           choose={(candidate) => void run(async () => {
-            // The settings close for the new view's "새 보기", as Notion's.
+            // The settings close for the new view's "새 보기".
             if (await surface.link(candidate)) { if (onClose) onClose(); else setScreen({ kind: "list" }); }
           })} />
       </div>
@@ -299,25 +294,24 @@ export function DatabaseDataSourcesPanel({
 
   const onlyMember = surface.own.length + surface.linked.length <= 1;
   // At its view limit "데이터 소스 추가" and "기존 데이터 소스 연결하기" are dim and make nothing, saying why under them
-  // as the pointer rests there, as Notion's (viewLimitRefusal).
+  // as the pointer rests there (viewLimitRefusal).
   const refused = refusal ? { "aria-disabled": true, className: styles.refused,
     onPointerEnter: (event: PointerEvent<HTMLButtonElement>) => refusalTip.enter(event.currentTarget, refusal), onPointerLeave: refusalTip.leave } : {};
   // A source in the trash leaves the list unless it is the database's only
-  // one, as Notion's (seen 2026-11-11: one of three in the trash isn't
-  // listed, nor are all three; an only source in the trash is).
+  // one.
   const listed = surface.own.filter((source) => !source.sourceInTrash || surface.own.length < 2);
   return (
     <div className={taskStyles.panel} data-database-data-sources="list" aria-busy={busy}>
       <DatabaseTaskSettingsHeader title={labels.manageDataSources} backLabel={labels.backToViewSettings} onBack={onBack} />
-      {/* The sources with "데이터 소스 추가", then "연결됨" with "기존 데이터 소스 연결하기", as Notion's (seen 2026-10-23);
-          a linked block with no source of its own still heads "데이터 소스 추가" with "출처" (seen 2026-11-08). */}
+      {/* The sources with "데이터 소스 추가", then "연결됨" with "기존 데이터 소스 연결하기";
+          a linked block with no source of its own still heads "데이터 소스 추가" with "출처". */}
       {(listed.length > 0 || !surface.readOnly) && <div className={styles.section}>{labels.dataSourcesOwn}</div>}
       <div className={styles.group}>
       {listed.map((source) => (
         <div key={source.id} className={`${styles.row} ${styles.sourceRow}`} data-data-source-row={source.id}>
           <DataSourceMark source={source} />
           <span>{dataSourceDisplayTitle(source.title, surface.naming)}</span>
-          {/* A source no view shows counts nothing, as Notion's (seen 2026-11-11). */}
+          {/* A source no view shows counts nothing. */}
           <small>{surface.viewCounts[source.id] ? labels.viewsCount(surface.viewCounts[source.id]) : null}</small>
           <button type="button" aria-label={labels.dataSourceOptions(dataSourceDisplayTitle(source.title, surface.naming))}
             aria-haspopup="menu" aria-expanded={menuFor === source.id} disabled={busy}
@@ -352,15 +346,16 @@ export function DatabaseDataSourcesPanel({
       ))}
       {!surface.readOnly && (
         <div className={panelMenuStyles.menuList}>
-          {/* "+" and no "›", as Notion's (seen 2026-11-10). Pressed, it makes a new table view whose settings
-              open at its sources, "추천" — the database's own when it has several — then "기존 데이터 소스", as
-              Notion's (seen 2026-11-15); where no tabs can make one, the sources to link show here. */}
+          {/* "+" and no "›". Pressed, it makes a new table view whose settings open at its sources, "추천" —
+              the database's own when it has several — then "기존 데이터 소스"; where no tabs can make one, the
+              sources to link show here. */}
           <button type="button" disabled={busy} data-data-source-link {...refused}
             onClick={() => { if (refusal) return; if (!requestSourceFirstView(surface.databaseId)) setScreen({ kind: "link" }); else onClose?.(); }}>
             <Plus size="regular" /><span>{labels.linkExistingDataSource}</span><small /><span />
           </button>
         </div>
       )}
+      <MenuGuideRow place="dataSources" tone="panel" />
       </div>
       {notice && <p className={styles.notice} role="status">{notice}</p>}
       {refusalTip.tip}
@@ -368,7 +363,7 @@ export function DatabaseDataSourcesPanel({
         rows={sourceMenu(menuFor)} close={() => setMenuFor(null)} /> : null}
       {moving && surface.session ? <BlockMoveToDialog blockId={surface.databaseId} sourcePageId={surface.pageId}
         workspaceId={surface.workspaceId} pages={pages ? [...pages] : []} session={surface.session} sourcePage="always" databases
-        // The database it is in is no choice, nor a full-page one's own page (Notion's suggestions leave it out, seen 2026-11-11).
+        // The database it is in is no choice, nor a full-page one's own page.
         hiddenPageIds={[surface.databaseId, ...(pages?.some(({ id, kind }) => id === surface.pageId && kind === "database") ? [surface.pageId] : [])]}
         title={t("databaseView:moveDataSourceToMenu")} placeholder={t("databaseView:moveDataSourceSearch")} anchor={moving.anchor}
         onChooseDestination={(_id, _signal, destination) => move(moving.dataSourceId, destination)}

@@ -3,17 +3,14 @@
 // under slashMenu:searchWords (a block or the type a block turns into by its
 // item key, "colors.<color>", "groups.<group>", "recentColor" and
 // "recentColorList"), so a language holds its own:
-// - English and Korean are Leafen's own words, tuned by typing a wide set of
-//   queries into Notion's "/" menu and Leafen's until the same rows came back
-//   in the same order (every row name, common words, and their 1–3 letter
-//   starts, on a Korean and an English screen); some words stand twice to
-//   keep that order (TURN words below);
+// - English and Korean are Leafen's own words, tuned over a wide set of
+//   queries (every row name, common words, and their 1–3 letter starts, on a
+//   Korean and an English screen) so the rows come back in a steady order;
+//   some words stand twice to keep that order (TURN words below);
 // - Japanese and Chinese are Leafen's own short lists: other words for a row
 //   (表 for テーブル, 标题 for a heading), kana readings (みだし for 見出し,
 //   てーぶる for テーブル), and pinyin and zhuyin without tones, so what an
-//   input method shows while a word is still being typed finds its row too
-//   (Notion's Japanese "/" finds none of 表, みだし or てーぶる, seen
-//   2026-11-29; Leafen's finds them on purpose);
+//   input method shows while a word is still being typed finds its row too;
 // - a language with no words of its own finds rows by the names they show
 //   and the English.
 // A "/" block row's Markdown hint follows its words, and an embed service's
@@ -71,8 +68,8 @@ export function searchWordsLine(words: SearchWords, language: "ko" | "en" | null
 // rows' English and Korean words repeat some of their own: a search of two
 // words typed apart scores by what lies between them in a row's line
 // (actionMenuScore), and those lengths rank Korean and English mixed
-// ("/toggle 토글", "/heading 제목", "/제목 heading", "/h1 제목") as Notion's "/"
-// and "⋮⋮" menus do (seen 2026-11-22, 55 searches, two tabs); the repeats add
+// ("/toggle 토글", "/heading 제목", "/제목 heading", "/h1 제목") in the "/"
+// and "⋮⋮" menus alike; the repeats add
 // no word of their own.
 const TURN_TYPES: ReadonlySet<string> = new Set([
   "paragraph", "heading_1", "heading_2", "heading_3", "heading_4", "child_page", "bulleted_list_item", "numbered_list_item", "to_do",
@@ -90,8 +87,8 @@ export function turnWords(key: string, placeIn = false): SearchWords | undefined
 // "background" and its name joined with "background", so what lies between
 // that "background" and its group's "color" grows with the name:
 // "background color" lists 빨간색 배경 first and 초록색 배경 last, and
-// "background b" 갈색 배경 and 파란색 배경 first (Notion's "/" and "⋮⋮" menus,
-// seen 2026-11-21); 기본 배경's first "background" is inside a word, so
+// "background b" 갈색 배경 and 파란색 배경 first, in the "/" and "⋮⋮" menus
+// alike; 기본 배경's first "background" is inside a word, so
 // "background" finds it after the others.
 const COLORS: ReadonlySet<string> = new Set(["default", "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"]);
 
@@ -104,13 +101,13 @@ export function colorWords(color: string): SearchWords | undefined {
 // "background color" stands in a row's line, so that query ranks the rows
 // (colors above) where "color background" and "color b" find them all alike,
 // before the text colors; "배경색" finds them by its letters alone, and with
-// another word ("배경색 회색", "배경색 color") nothing (Notion's, seen
-// 2026-11-21 in both menus on a Korean screen); "배경 색상", their shown head,
+// another word ("배경색 회색", "배경색 color") nothing, in both menus; "배경
+// 색상", their shown head,
 // finds none.
 const BACKGROUND_GROUP: SearchWords = { key: "groups.BackgroundColor" };
 
 // The block menu's last used color row and its list, found by words of their
-// own (seen 2026-11-21 in Notion's "⋮⋮" menu on a Korean screen): the row by
+// own: the row by
 // "하이라이트" and "highlight", under "마지막으로 사용한 색" and "color last
 // used" — "마지막", "사용한", "last" and "used" find it, its shown head "최근
 // 사용" and "recent" don't. A screen in another language finds the lists by

@@ -1,19 +1,23 @@
 import type { GraphProperty } from "@/contentGraph";
+import type { DbProperty } from "@/lib/types";
 import { WarningTriangleIcon } from "@/icons/leafen";
-import { automationActionProblem } from "@/components/automation/automationActionModel";
+import { automationActionsProblem } from "@/components/automation/automationActionsProblem";
 import { databaseButtonActions } from "@/lib/databaseButtonConfig";
 import styles from "./ButtonPropertyHeadMark.module.css";
 
 /**
- * A button property's column head ends in "⚠" while any of its actions lacks
- * what it needs, as Notion's (seen 2026-11-21 in Chrome at 1440: "버튼 ⚠" the
- * moment an unfinished action was added, its editor still open, and after a
- * reload; no tip under the pointer, and none beside its name in a row page's
- * properties). Its editor saves an added or removed action at once
- * (DatabaseButtonActionsEditor), so the mark comes as the action does.
+ * Whether a button property's column head ends in "⚠": while any of its
+ * actions lacks what it needs — a formula that can't run among them, read
+ * against its database's properties where they are given. Its editor saves an
+ * added or removed action at once (DatabaseButtonActionsEditor), so the mark
+ * comes as the action does.
  */
-export function ButtonPropertyHeadMark({ property }: { property: GraphProperty }) {
+export function buttonPropertyUnfinished(property: GraphProperty, properties?: readonly DbProperty[]) {
   const actions = property.type === "button" ? databaseButtonActions(property) : [];
-  if (!actions.some((action) => automationActionProblem(action, undefined, undefined, actions) !== null)) return null;
+  return actions.length > 0 && automationActionsProblem(actions, "database_button", properties) !== null;
+}
+
+/** That "⚠" after the column's name. */
+export function ButtonPropertyHeadMark() {
   return <span className={styles.mark} aria-hidden="true" data-button-property-unfinished><WarningTriangleIcon size="regular" /></span>;
 }

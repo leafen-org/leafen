@@ -47,24 +47,22 @@ const NO_IDS: ReadonlySet<string> = new Set();
 type LoadState<T> = { status: "idle" | "loading" | "failed" } | { status: "ready"; value: T };
 
 // A post counts as edited once its page changed 5 seconds after it was
-// made, as Notion's (seen 2026-11-03: 4.9s no, 5.5s yes).
+// made.
 const EDITED_AFTER_MS = 5_000;
 
 /**
  * One feed post: its author and time, the row's title and visible
  * properties, its page body (the first blocks, read-only) and its comments
  * with a composer. Body and comments load when the post scrolls into view.
- * Drawn as Notion's card (seen 2026-10-17 and 2026-10-20): 12px round with a
- * faint shadow and no border, 16px in; the author's 24px face in its own
- * column, then at 48px their name (14px/500), when ("10월 5일", "(편집됨)"
- * once edited), the 26px title, the values, the reactions and the page's
- * comment box with the reader's face.
- * Under the pointer its "⋯" opens the row's menu, as Notion's feed (seen
- * 2026-10-11). Over its comments are its reactions and, always, "리액션 추가"
- * (seen 2026-10-11); they are the row page's own, shown over its comments
- * there too. Once it has comments, one line stands for them — the faces of
- * who wrote, "답글 N개" and when the last came — opening its discussion over
- * the post, and the comment box is there (seen 2026-10-21).
+ * Drawn: 12px round with a faint shadow and no border, 16px in; the author's
+ * 24px face in its own column, then at 48px their name (14px/500), when
+ * ("10월 5일", "(편집됨)" once edited), the 26px title, the values, the reactions
+ * and the page's comment box with the reader's face.
+ * Under the pointer its "⋯" opens the row's menu. Over its comments are
+ * its reactions and, always, "리액션 추가"; they are the row page's own, shown
+ * over its comments there too. Once it has comments, one line stands for
+ * them — the faces of who wrote, "답글 N개" and when the last came — opening
+ * its discussion over the post, and the comment box is there.
  */
 export function FeedPost({
   background,
@@ -90,7 +88,7 @@ export function FeedPost({
   background?: { color: string; value: string };
   rowId: string;
   title: string;
-  /** A row without a name shows no title line, as Notion's post (seen 2026-11-03). */
+  /** A row without a name shows no title line. */
   untitled?: boolean;
   icon?: ReactNode;
   /** The row page's creator, as a display name. */
@@ -148,10 +146,8 @@ export function FeedPost({
     return () => observer.disconnect();
   }, [visible]);
 
-  // A post counts as viewed each time half of it comes on screen, as
-  // Notion's feed records a visit of the post's page each time it scrolls
-  // into view (seen 2026-11-12: a post shown four times read four views in
-  // its page's analytics).
+  // A post counts as viewed each time half of it comes on screen, a visit
+  // of the post's page recorded each time it scrolls into view.
   useEffect(() => {
     const element = articleRef.current;
     if (!element || !analytics) return;
@@ -209,8 +205,8 @@ export function FeedPost({
 
   // Its line is read again once its discussion closes: replies, resolving
   // and deleting happen there. The read waits for what the discussion still
-  // sends (ownWritesInFlight.ts): 2026-11-23, a reply sent just before
-  // closing landed after that read, and the line kept the count before it.
+  // sends (ownWritesInFlight.ts): a reply sent just before closing could land
+  // after that read, and the line kept the count before it.
   function closeThreads() {
     setThreadsOpen(false);
     if (!service) return;
@@ -270,8 +266,7 @@ export function FeedPost({
 
   const edited = Boolean(createdAt && updatedAt && Date.parse(updatedAt) - Date.parse(createdAt) > EDITED_AFTER_MS);
   const blocks = body.status === "ready" ? body.value.blocks : [];
-  // As Notion's feed (seen 2026-10-04), a resolved discussion and its replies
-  // leave the post.
+  // A resolved discussion and its replies leave the post.
   const resolvedRoots = comments.status === "ready"
     ? new Set(comments.value.items.filter((comment) => !comment.parentId && comment.resolved).map((comment) => comment.id))
     : NO_IDS;
@@ -291,12 +286,9 @@ export function FeedPost({
       ) : null}
       {onActions ? (
         <div className={styles.actions} data-feed-post-actions>
-          {/* "리액션" before "⋯", as Notion's (seen 2026-11-02): the same picker as "리액션 추가" under it.
-              Pressed, it leaves the focus where it was, and the bar goes while
-              the picker is open and after it closes until the pointer leaves
-              the card and comes in again (lib/hoverRest.ts), as Notion's (seen
-              2026-11-26 in Chrome at 1440 in two tabs at different times: the
-              focus on nothing after Escape, a letter typed landing nowhere). */}
+          {/* "리액션" before "⋯": the same picker as "리액션 추가" under it. Pressed, it leaves the focus
+              where it was, and the bar goes while the picker is open and after it closes until the
+              pointer leaves the card and comes in again (lib/hoverRest.ts). */}
           {canReact ? (
             <button type="button" className={styles.action} aria-haspopup="dialog" data-feed-post-react data-press-keeps-focus
               aria-label={t("react")} title={t("react")} onClick={(event) => picker.open(event.currentTarget)}>
@@ -341,8 +333,9 @@ export function FeedPost({
           canReact={canReact} className={styles.reactions} onToggle={(emoji, reacted) => void react(emoji, reacted)}
           onOpenPicker={picker.open}
           addButton={canReact ? <AddReactionButton className={styles.addReaction} onOpen={picker.open} /> : null}
-          /* A post with comments shows no viewers, as Notion's (seen 2026-11-03). */
-          trailing={views && !commentItems.length ? <FeedPostViewersButton viewers={views} /> : null} />
+          /* A post with comments shows no viewers, nor one no one has viewed yet:
+             its list would be empty. */
+          trailing={views && views.count > 0 && !commentItems.length ? <FeedPostViewersButton viewers={views} /> : null} />
         {picker.picker}
         {commentItems.length > 0 && comments.status === "ready" ? (
           <button ref={summaryRef} type="button" className={styles.threadLine} aria-haspopup="dialog" aria-expanded={threadsOpen}

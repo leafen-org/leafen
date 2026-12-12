@@ -47,7 +47,9 @@
     "remove": "Usuń",
     "clearChosen": "Wyczyść",
     "noPages": "Brak wyników",
-    "unchoose": "Usuń {{name}}"
+    "unchoose": "Usuń {{name}}",
+    "sheet": "Filtry",
+    "sortBy": "Sortuj według"
   },
   "date": {
     "today": "Dzisiaj",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Otwórz w nowej karcie",
-    "copyLink": "Kopiuj link",
     "commandSearch": "Szukaj poleceń",
     "commandSearchEdit": "Kliknij, aby edytować skrót",
     "commandSearchTipHeader": "Szukaj wszędzie",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Brak wyników",
-    "inTrash": "Niektóre wyniki mogą znajdować się na usuniętych stronach",
+    "inTrash": "Usunięte strony mogą zawierać to, czego szukasz",
     "searchTrash": "Przeszukaj usunięte strony"
   },
   "visits": {
@@ -124,15 +125,8 @@
     "database": "Baza danych",
     "databasePage": "Baza danych"
   },
-  "copiedResultLink": "Skopiowano link do wyniku do schowka",
-  "newTab": {
-    "placeholder": "Otwórz w nowej karcie…",
-    "newPage": "Nowa strona",
-    "card": {
-      "badge": "Ustawienia",
-      "breadcrumb": "Leafen / Utwórz nową stronę",
-      "title": "Utwórz nową stronę",
-      "description": "Utwórz nową stronę Leafen"
-    }
-  }
+  "moreFiles_one": "i jeszcze {{count}}",
+  "moreFiles_few": "i jeszcze {{count}}",
+  "moreFiles_many": "i jeszcze {{count}}",
+  "moreFiles_other": "i jeszcze {{count}}"
 }

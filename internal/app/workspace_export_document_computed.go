@@ -28,8 +28,8 @@ func (document *workspaceExportDocument) queryContext(dataSourceID string) (data
 		PropertiesByName: map[string]storedDatabaseQueryProperty{},
 		People:           newDatabaseFormulaPeople(nil, document.People),
 		// Formulas work on the exporter's clock and write dates in the
-		// language the export writes its dates in, as Notion's export does
-		// ("2026년 1월 2일 오전 10:30", seen 2026-11-12), and a view's filter
+		// language the export writes its dates in ("2026년 1월 2일 오전 10:30"), and
+		// a view's filter
 		// matches those words.
 		FormulaTime: databaseFormulaTime{Location: document.exportLocation(), Language: document.Language, Workdays: document.workdays},
 	}
@@ -291,9 +291,8 @@ func (document *workspaceExportDocument) loadPeople(app core.App) error {
 		document.People[person.ID] = person.Name
 	}
 	// A connection's bot a person value names reads by its connection's
-	// name, as Notion's export names an integration's bot (seen 2026-11-12:
-	// its name in the CSV and the Markdown, after its first letter in the
-	// HTML).
+	// name: its name in the CSV and the Markdown, after its first letter in
+	// the HTML.
 	bots, err := loadPeopleValueBots(app, document.WorkspaceID, ordered)
 	if err != nil {
 		return err

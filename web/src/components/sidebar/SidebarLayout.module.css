@@ -1,18 +1,14 @@
-/* The top and the foot of the sidebar, as Notion's new one (measured at
-   1280×900): close, the inbox
-   and "새로" in a 28px row 8px down, the 32px search field 8px under it, home
-   where Notion's tab row is (12px lower, the list 126px down), and at the
-   foot the switcher and "더 보기". */
+/* The top and the foot of the sidebar (at 1280×900): close, the inbox and
+   "새로" in a 28px row 8px down, the 32px search field 8px under it, home
+   12px lower (the list 126px down), and at the foot the switcher and "더
+   보기". */
 .topArea {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 8px 12px;
 }
-/* In the Mac and Windows apps the search is 6px under the strip, as Notion's search row under its 40px tab bar (7.44.1). */
-.topArea[data-in-strip="true"] { padding-top: 6px; }
-/* With no home row (a guest's), the list starts 6px under the search, as
-   Notion's guest list does (seen 2026-11-12: search to 76, list from 82). */
+/* With no home row (a guest's), the list starts 6px under the search. */
 .topArea[data-top-rows="none"] {
   padding-bottom: 6px;
 }
@@ -26,17 +22,6 @@
 
 .headerSpacer { flex: 1 1 auto; }
 
-/* In the Mac and Windows apps the strip draws this row (SidebarTopActions):
-   it takes no room and is not seen, and "새로" is moved where the strip's is. */
-.headerRow[data-in-strip="true"] {
-  position: absolute;
-  top: 0;
-  inset-inline-start: 0;
-  height: 0;
-  overflow: visible;
-  visibility: hidden;
-}
-
 /* At the top the switcher takes the row's room and its menu opens down. */
 .headerRow .workspaceSwitcher {
   margin-inline-start: -4px;
@@ -46,7 +31,7 @@
   bottom: auto;
 }
 
-/* Home: a 30px row of 14px words with a 20px icon, as Notion's page rows. */
+/* Home: a 30px row of 14px words with a 20px icon. */
 .topRows {
   display: flex;
   flex-direction: column;
@@ -126,7 +111,7 @@
   color: var(--text-default);
 }
 
-/* Notion's sidebar top (seen 2026-10-11): closing and the inbox in the gray
+/* The sidebar top: closing and the inbox in the gray
    icon color, a new page in its secondary text color. */
 .headerIcon[data-sidebar-collapse-action],
 .headerIcon[data-sidebar-icon-action] {
@@ -136,14 +121,14 @@
   color: var(--text-secondary);
 }
 /* A guest's "새로" that asks to become a member: 20px wide (the inbox 8px
-   further in), its mark at 0.4, as Notion's guest one (seen 2026-11-12). */
+   further in), its mark at 0.4. */
 .headerIcon[data-sidebar-new-page][data-asks="true"] {
   width: 20px;
 }
 .headerIcon[data-sidebar-new-page][data-asks="true"] svg {
   opacity: 0.4;
 }
-/* The footer's buttons are the gray icon color too, as Notion's (seen 2026-10-11). */
+/* The footer's buttons are the gray icon color too. */
 .footerRow .headerIcon {
   color: var(--icon-secondary);
 }
@@ -157,9 +142,8 @@
   opacity: 0.4;
 }
 
-/* The field asks nothing of AI here, unlike Notion's; it searches. Its edge
-   is Notion's outline line (seen 2026-11-17 at 1440: 1px rgba(28,19,1,.11)
-   on the light sidebar, rgba(255,255,235,.1) on the dark one). */
+/* The field asks nothing of AI here; it searches. Its edge
+   is the outline line. */
 .searchField {
   display: flex;
   align-items: center;
@@ -202,7 +186,7 @@
 }
 
 /* The switcher fills the foot's 28px row up to "더 보기", 8px in from each side and 7.5px over the window's foot
-   and under the foot's 1px line, as Notion's 44px foot (seen 2026-11-22: borSec over it, whatever the list holds). */
+   and under the foot's 1px line, a 44px foot, whatever the list holds. */
 .footerRow {
   position: relative;
   display: flex;
@@ -211,8 +195,8 @@
   padding: 7.5px 8px;
   border-top: 1px solid var(--border-secondary);
 }
-/* At the foot the switcher is Notion's: its mark 9px in, the name in 14px
-   medium gray (500, a member's and a guest's alike, seen 2026-11-12) with
+/* At the foot the switcher: its mark 9px in, the name in 14px
+   medium gray (500, a member's and a guest's alike) with
    its caret right after it, always shown. */
 .footerRow .workspaceBtn {
   height: 28px;
@@ -232,7 +216,7 @@
   opacity: 1;
 }
 /* The struck-out cloud of no connection 6px after the name, the caret right
-   after it, as Notion's (seen 2026-11-14). */
+   after it. */
 .footerRow .wsOffline {
   margin-inline-start: -3px;
 }
@@ -248,8 +232,7 @@
   min-width: 0;
 }
 
-/* 8px from the window's edge, as Notion's (measured 2026-10-27; at the foot
-   2026-10-31, 4px over the switcher). */
+/* 8px from the window's edge. */
 .workspaceSwitcher .workspaceMenu {
   top: auto;
   bottom: calc(100% + 4px);
@@ -297,7 +280,7 @@
 /* The sidebar's popover menus, from this one owner (2026-10-17: a second
    copy in SidebarChrome.module.css met it on the same element and which one
    applied depended on stylesheet order). */
-/* Notion's sidebar menus (seen 2026-10-30): 220px, rows 1px apart. */
+/* The sidebar menus: 220px, rows 1px apart. */
 .sectionMenu {
   position: fixed;
   z-index: 60;
@@ -325,8 +308,7 @@
   text-align: start;
 }
 
-/* A menu as wide as its rows, as Notion's plain menus (its teamspace "…",
-   seen 2026-11-11): each row at least 200px, its icon 8px from the words, a
+/* A menu as wide as its rows: each row at least 200px, its icon 8px from the words, a
    value at most 96px and cut short past it, at the row's end, a row's note at
    least 230px wide — 208px in all, 241px with "팀스페이스 › Leafen Test
    Team", 282px with "팀스페이스 복제"'s note. */
@@ -391,12 +373,11 @@
   font-size: 13px;
 }
 
-/* A teamspace's glyph before its name, as Notion's "팀스페이스 ›" lists them (seen 2026-11-11). */
+/* A teamspace's glyph before its name. */
 .sectionMenuTeamspaceIcon { composes: glyph from "../teamspace/TeamspaceGlyph.module.css"; }
 
 /* A note after a row's label: 12px in the secondary grey, after a faint dash
-   6px off each side, the label shortening first (Notion's "Leafen Test Team —
-   2명의 멤버", seen 2026-11-09). */
+   6px off each side, the label shortening first. */
 .sectionMenuItem:has(> .sectionMenuNote) > .sectionMenuLabel {
   flex: 0 1 auto;
   min-width: 0;
@@ -420,8 +401,7 @@
 }
 
 /* A question over a menu's rows: 12px/500 in the secondary grey, 6px under
-   the menu's top and 8px over its first row, 8px in (Notion's "내 작업" "새 작업",
-   seen 2026-11-08). */
+   the menu's top and 8px over its first row, 8px in. */
 .sectionMenuHeading {
   margin: 6px 0 8px;
   padding: 0 8px;
@@ -437,9 +417,9 @@
   color: var(--text-tertiary);
 }
 
-/* A row with a line under it saying what it does, as Notion's "팀스페이스 복제":
+/* A row with a line under it saying what it does:
    4px over its name on a 16.8px line, the note 2px under (60px with a
-   two-line note, measured 2026-11-06). */
+   two-line note). */
 .sectionMenuItem[data-described="true"] {
   align-items: flex-start;
   height: auto;
@@ -464,22 +444,21 @@
   white-space: normal;
 }
 
-/* The note in the secondary grey, as Notion's (texSec, measured 2026-11-06). */
+/* The note in the secondary grey. */
 .sectionMenuDescription {
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.4;
 }
 
-/* A row's note wraps in the menu's width and never widens it, as Notion's
-   (seen 2026-11-06: the teamspace "…" stays 282px, "복제" in two lines). */
+/* A row's note wraps in the menu's width and never widens it. */
 .sectionMenuItem .sectionMenuDescription {
   width: 0;
   min-width: 100%;
 }
 
 /* "··· 모두 보기": a 30px row, its 20px ⋯ in the light icon grey, the words
-   14px in the faint grey (Notion, seen 2026-10-31). */
+   14px in the faint grey. */
 .showAll {
   display: flex;
   align-items: center;
@@ -513,8 +492,7 @@
   font-size: 13px;
 }
 
-/* "사이드바 사용자 지정" at the end of the list (its place: SidebarListEnd), and its customize mode (Notion, seen
-   2026-10-01): "섹션 추가" and a blue "완료". */
+/* "사이드바 사용자 지정" at the end of the list (its place: SidebarListEnd), and its customize mode: "섹션 추가" and a blue "완료". */
 .customizeEntry {
   display: flex;
   align-items: center;
@@ -528,7 +506,7 @@
   text-align: start;
 }
 
-/* Notion's row keeps one line at any sidebar width: the label ellipsizes. */
+/* A row keeps one line at any sidebar width: the label ellipsizes. */
 .customizeEntry > svg {
   flex: none;
 }
@@ -554,7 +532,7 @@
   padding: 4px 0;
 }
 
-/* A row as Notion's (2026-11-18 at 1440, computed): 4px in, 8px at its end, round 8px; ⠿ and icon in 22px boxes 4px
+/* A row: 4px in, 8px at its end, round 8px; ⠿ and icon in 22px boxes 4px
    apart, the name 8px on (16, 42, 72px across a 246px row 12px in) in the page names' color, ⠿ and icon gray. */
 .customizeRow {
   display: flex;
@@ -609,9 +587,8 @@
   gap: 2px;
 }
 
-/* A row's ⚙ and × show under the pointer, with focus in the row or its menu open, as Notion's (seen 2026-11-09); a touch
-   screen keeps them shown. At rest they take no room, so a mark before them (a preset's ⚠) ends the row, as Notion's
-   does; Tab still reaches them, and they open out with focus. */
+/* A row's ⚙ and × show under the pointer, with focus in the row or its menu open; a touch
+   screen keeps them shown. At rest they take no room, so a mark before them (a preset's ⚠) ends the row; Tab still reaches them, and they open out with focus. */
 @media (hover: hover) {
   .customizeRow:not(.customizeRow:hover, .customizeRow:focus-within) .customizeActions:not(:has([aria-expanded="true"])) {
     max-inline-size: 0;
@@ -625,7 +602,7 @@
   position: relative;
 }
 
-/* "섹션 추가"'s menu opens beside the sidebar, its top on the button's, 4px past it, 240px wide, rows 1px apart (Notion, 2026-10-30). */
+/* "섹션 추가"'s menu opens beside the sidebar, its top on the button's, 4px past it, 240px wide, rows 1px apart. */
 .customizeMenu.sectionAddMenu {
   position: fixed;
   top: auto;

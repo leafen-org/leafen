@@ -18,13 +18,12 @@ export type ViewGroupMenuAt = { group: { key: string; label?: string; color?: st
 export type ViewGroupPeople = { environment?: PropertyCellEnvironment; has(personId: string): boolean; write(rows: readonly GraphRow[]): void };
 
 /**
- * A table's or a list's group "⋯": the board's group menu, as Notion's table
- * and list have it (seen 2026-10-25 at 1280px) — its counts shown or hidden
- * for every group of the view at once, and the group without a value with
- * neither colors nor "휴지통으로 이동" — or, from its name chip, the option's
- * name window (GroupRename), its options written as `onProperty` writes them,
- * or a person's group's people (GroupPersonPicker), its pages written as
- * `people` writes them.
+ * A table's or a list's group "⋯": the board's group menu — its counts shown
+ * or hidden for every group of the view at once, and the group without a
+ * value with neither colors nor "휴지통으로 이동" — or, from its name chip, the
+ * option's name window (GroupRename), its options written as `onProperty`
+ * writes them, or a person's group's people (GroupPersonPicker), its pages
+ * written as `people` writes them.
  */
 export function ViewGroupOptions({ at, property, config, structureLocked, people, onConfig, onProperty, onTrash, onOpenSettings, onClose }: {
   at: ViewGroupMenuAt; property: GraphProperty; config: Readonly<Record<string, unknown>>; structureLocked: boolean; people?: ViewGroupPeople;
@@ -35,9 +34,9 @@ export function ViewGroupOptions({ at, property, config, structureLocked, people
   onClose(): void;
 }) {
   const { group } = at;
-  // Its name chip renames an option's group in place; one of no option of its own, or a locked database's, opens nothing (Notion's, seen 2026-11-28).
+  // Its name chip renames an option's group in place; one of no option of its own, or a locked database's, opens nothing.
   const nameable = at.naming === true && !structureLocked && group.key !== "__no_group__" && optionNamed(property.config, group.key);
-  // A person's chip gives its group another person; the group of no one opens nothing (Notion's, seen 2026-11-28).
+  // A person's chip gives its group another person; the group of no one opens nothing.
   const person = at.naming === true && !structureLocked && people?.environment ? chipPerson(property, group.key) : null;
   useEffect(() => { if (at.naming && !nameable && !person) onClose(); }, [at.naming, nameable, person, onClose]);
   if (person && people?.environment) {
@@ -50,7 +49,7 @@ export function ViewGroupOptions({ at, property, config, structureLocked, people
   }
   const counts = config.showGroupCounts === true;
   const valued = group.key !== "__no_group__";
-  // A status's groups offer no colors, a select's do (Notion's, seen 2026-11-06).
+  // A status's groups offer no colors, a select's do.
   const option = valued && property.type !== "status" && tableGroupOptionIds(property.config).includes(group.key);
   const rowIds = group.rows.map((entry) => entry.row.id);
   const then = (act: () => void) => () => { onClose(); act(); };

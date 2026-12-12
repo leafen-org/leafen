@@ -269,7 +269,7 @@ func (r *durableJobRunner) advanceWorkspaceImportBatchDocuments(ctx context.Cont
 	if ended, err := r.endWorkspaceImportBatchPlaceGone(job, payload); err != nil || ended {
 		return err
 	}
-	going, err := r.settleWorkspaceImportBatchChildren(job)
+	going, err := r.settleWorkspaceImportBatchChildren(job, payload)
 	if err != nil {
 		return err
 	}
@@ -286,6 +286,9 @@ func (r *durableJobRunner) advanceWorkspaceImportBatchDocuments(ctx context.Cont
 		}
 		if len(left) > 0 {
 			return r.makeWorkspaceImportBatchPageRows(ctx, job, payload, left)
+		}
+		if err := r.endWorkspaceImportBatchReferences(ctx, job); err != nil {
+			return err
 		}
 		return r.completeWorkspaceImportBatch(job)
 	}
@@ -373,6 +376,12 @@ func (r *durableJobRunner) advanceWorkspaceImportBatchDocuments(ctx context.Cont
 			if _, err := r.app.DB().NewQuery(`
 				UPDATE {{leafen_jobs}} SET [[processed_items]] = [[processed_items]] + 1 WHERE [[id]] = {:id}
 			`).Bind(dbx.Params{"id": job.ID}).Execute(); err != nil {
+				return err
+			}
+		}
+		if state == workspaceImportBatchItemFailed {
+			// Refused, it leaves no empty page.
+			if err := r.takeBackWorkspaceImportBatchEmptyPage(job, payload, item); err != nil {
 				return err
 			}
 		}

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type MouseEvent, type PointerEvent } from "react";
-import { touchScreen } from "@/lib/screenKind";
+import { phoneScreen, touchScreen } from "@/lib/screenKind";
+import { pressOpenedBlockMenu } from "./drawnHandles";
 
 /** How long a finger rests before it is a long press. */
 const LONG_PRESS_MS = 500;
@@ -10,8 +11,9 @@ const SLOP = 10;
  * system's selection), a caption, a field, a link, a player or a frame (the
  * system's own menu or controls), and an inline database's cells and views.
  * A file's row, a button over its name, is its block's (its press opens the
- * file, its long press the block's menu), and a picture is its block's, as
- * Notion's iPhone opens an image's "작업" sheet from it (seen 2026-11-14).
+ * file, its long press the block's menu), and a picture is its block's, its
+ * long press opening the block's "작업" sheet; so are a page line and an
+ * inline database's title row on a screen wider than a phone's (blockTakes).
  */
 const NOT_THE_BLOCKS = [
   "[data-rt-editable]", "[data-native-caption]", "[data-native-table-cell]", "pre", "input", "textarea", "select",
@@ -19,10 +21,40 @@ const NOT_THE_BLOCKS = [
 ].join(", ");
 
 /**
+ * A sub-page's or a link to a page's line, the one link that is its whole
+ * block (PageBlockContent). On a touch screen wider than a phone's, a tablet's
+ * or an opened fold's, it is the block's to hold: its press opens the page,
+ * its long press the block's menu by the finger, the one way there with no
+ * pointer to bring out "⋮⋮" (and no system menu or preview over it,
+ * EditorPageLinks.module.css). A phone keeps the system's own menu for it.
+ */
+const PAGE_LINE = "a[data-page-card]";
+
+/**
+ * An inline database's title row away from its title's words and its buttons
+ * (the room between its name and its tools): on a screen wider than a
+ * phone's its block's to hold too, its long press the database's block menu.
+ * Its name, its buttons, its views and its cells keep their own.
+ */
+const DATABASE_HEAD = "[data-database-chrome][data-title-row]";
+const HEAD_PARTS = "button, input, textarea, select, a[href], [role='textbox'], [contenteditable='true'], [role='tab']";
+
+/** Whether a finger held on `target`, in `outside` (NOT_THE_BLOCKS), is on a part its block takes all the same. */
+function blockTakes(outside: Element, target: Element) {
+  if (phoneScreen()) return false;
+  if (outside.matches(PAGE_LINE)) return true;
+  const head = outside.matches("[data-inline-database-wrapper]") ? target.closest(DATABASE_HEAD) : null;
+  // A part of the head's own (the page around it is a field too).
+  const part = target.closest(HEAD_PARTS);
+  return head !== null && (part === null || !head.contains(part));
+}
+
+/**
  * A block's long press on a touch screen opens its menu where the finger is,
- * as Notion's does on a block with no text of its own (seen 2026-11-13: a
- * file's or a PDF's row on an iPhone, the "작업" sheet; on an iPad, the
- * block chosen and its menu beside the finger; 2026-11-14 a picture's). A phone's row of a file or a
+ * on a block with no text of its own (a file's or a PDF's row or a picture:
+ * on a phone the "작업" sheet; on a tablet, the block chosen and its menu
+ * beside the finger; a tablet's sub-page, link to a page and inline database
+ * too). A phone's row of a file or a
  * PDF shows no tools, so this is how its menu ("바꾸기", "다운로드") is reached.
  * The click the finger's lifting ends in is the long press's, not the row's
  * nor the menu's (swallowReleaseClick). Android Chrome's own long press
@@ -51,6 +83,8 @@ export function useBlockLongPress({ enabled, inner, open }: {
     stop();
     fired.current = true;
     swallowReleaseClick(held.id);
+    // The block it chooses is the menu's, with no "+ ⋮⋮" beside it.
+    pressOpenedBlockMenu();
     open({ x: held.x, y: held.y }, held.group);
   };
   return {
@@ -59,7 +93,9 @@ export function useBlockLongPress({ enabled, inner, open }: {
       if (!enabled || event.pointerType !== "touch" || !event.isPrimary || !touchScreen()) return;
       const target = event.target instanceof Element ? event.target : null;
       // A press in a window the block drew elsewhere (its menu) is not on it.
-      if (!target || !event.currentTarget.contains(target) || target.closest(NOT_THE_BLOCKS) || !inner(target, event.currentTarget)) return;
+      if (!target || !event.currentTarget.contains(target) || !inner(target, event.currentTarget)) return;
+      const outside = target.closest(NOT_THE_BLOCKS);
+      if (outside && !blockTakes(outside, target)) return;
       stop();
       press.current = { id: event.pointerId, x: event.clientX, y: event.clientY, group: event.currentTarget,
         timer: window.setTimeout(fire, LONG_PRESS_MS) };

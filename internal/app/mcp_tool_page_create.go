@@ -29,6 +29,8 @@ type notionMCPCreatePagesParent struct {
 	DatabaseID   string `json:"database_id,omitempty" jsonschema:"Parent database, when it has one data source; its pages take properties as SQLite values"`
 	DataSourceID string `json:"data_source_id,omitempty" jsonschema:"Parent data source (collection:// URL or ID); its pages take properties as SQLite values"`
 	TeamspaceID  string `json:"teamspace_id,omitempty" jsonschema:"A team from notion-get-teams: the pages go at its top (a workspace's top: leave parent out and give workspace_id)"`
+	// memory is the parent "memory" (mcp_memory_parent.go).
+	memory bool
 }
 
 type notionMCPCreatePagesInput struct {

@@ -11,9 +11,8 @@ import (
 // formForView) and as fetch and a switch an agent turns on before anyone
 // set the form up read it. A form an agent or the API makes opens on its
 // builder with its title's question alone, named "Title" whatever the
-// property is called, as Notion's (seen 2026-11-12 for one its API made;
-// its MCP's fetch names a new form's one question "Title", seen
-// 2026-11-05): the view keeps leafenFormStart "title" until the form is set
+// property is called (MCP's fetch names a new form's one question "Title"
+// too): the view keeps leafenFormStart "title" until the form is set
 // up. One made on the screen first asks whether each property after the
 // title that a form offers becomes a question; its first answer asks the
 // title, then each of them in the order the API lists them.
@@ -38,7 +37,7 @@ func markFormStartTitleAlone(viewType string, config map[string]any) {
 // source's properties given in the order the API lists them
 // (notionPublicOrderedProperties): the title's first, then — unless it starts
 // with the title alone — each property a form offers, which a status isn't
-// (Notion's form neither asks nor lists one, seen 2026-11-02).
+// (a form neither asks nor lists one).
 func formStartQuestions(config map[string]any, ordered []notionMCPDataSourceProperty) []formQuestion {
 	titleAlone := config[formStartConfigKey] == formStartTitleAlone
 	ordered = slices.Clone(ordered)

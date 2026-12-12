@@ -11,14 +11,12 @@ import (
 // sources — its own name, the sources sent to the trash with their views —
 // in its block. While that block alone is in the trash, its page out of it,
 // the block is off its page and the trash keeps it (loadGraphTrashedDatabase),
-// and the database goes on being named by it there, as Notion's does (seen
-// 2026-11-24 in Chrome at 1440: an inline database of two sources with a name
-// of its own, sent there alone, named by that name in a page's path, as
-// before; unnamed, by its sources' names). So does what else its block keeps
-// of its own: Notion's API reads such a database by its name, icon and lock
-// as before (seen 2026-11-25 on one of two sources with all three, under
-// a Notion test page: GET /v1/databases after in_trash true, its child_database
-// block titled the same), and every reader of its block's content reads it
+// and the database goes on being named by it there: an inline database of
+// two sources with a name of its own, sent there alone, is named by that
+// name in a page's path, as before; unnamed, by its sources' names. So does
+// what else its block keeps of its own: the API reads such a database by its
+// name, icon and lock as before (its child_database block titled the same),
+// and every reader of its block's content reads it
 // here — the API's database object and MCP's fetch with its row pages'
 // ancestors.
 

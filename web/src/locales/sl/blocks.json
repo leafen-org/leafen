@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Datoteka",
+      "insertLabel": "Datoteka",
       "description": "Naložite ali vdelajte s povezavo"
     },
     "child_database": {

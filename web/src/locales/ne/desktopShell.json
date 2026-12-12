@@ -11,18 +11,11 @@
       "hide": "Leafen लुकाउनुहोस्",
       "hideOthers": "अरूलाई लुकाउनुहोस्",
       "showAll": "सबै देखाउनुहोस्",
-      "quitWithoutSavingTabs": "ट्याबहरू नबचाई बन्द गर्नुहोस्",
-      "quit": "बन्द गर्नुहोस्",
-      "exitWithoutSavingTabs": "ट्याबहरू नबचाई बाहिर निस्कनुहोस्",
-      "exit": "बाहिर निस्कनुहोस्"
+      "quit": "बन्द गर्नुहोस्"
     },
     "file": {
       "title": "फाइल",
-      "newTab": "नयाँ ट्याब",
-      "newWindow": "नयाँ विन्डो",
-      "reopenClosedTab": "अन्तिम बन्द गरिएको ट्याब पुनः खोल्नुहोस्",
-      "closeTab": "ट्याब बन्द गर्नुहोस्",
-      "print": "प्रिन्ट गर्नुहोस्…"
+      "closeWindow": "विन्डो बन्द गर्नुहोस्"
     },
     "edit": {
       "title": "सम्पादन",
@@ -30,8 +23,6 @@
       "redo": "पुनः गर्नुहोस्",
       "cut": "काट्नुहोस्",
       "copy": "प्रतिलिपि गर्नुहोस्",
-      "copyPageLink": "हालको पृष्ठको लिङ्क प्रतिलिपि गर्नुहोस्",
-      "copyPageName": "हालको पृष्ठको नाम प्रतिलिपि गर्नुहोस्",
       "paste": "टाँस्नुहोस्",
       "pasteAndMatchStyle": "टाँस्नुहोस् र शैली मिलाउनुहोस्",
       "selectAll": "सबै चयन गर्नुहोस्",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "दृश्य",
-      "reload": "पुनः लोड गर्नुहोस्",
-      "forceReload": "जबरजस्ती पुनः लोड गर्नुहोस्",
-      "developerTools": "विकासकर्ता उपकरण टगल गर्नुहोस्",
-      "sidebar": "साइडबार देखाउनुहोस्/लुकाउनुहोस्",
-      "zoomIn": "जुम इन गर्नुहोस्",
-      "zoomOut": "जुम आउट गर्नुहोस्",
-      "actualSize": "वास्तविक आकार",
-      "fullScreen": "पूर्ण स्क्रिन टगल गर्नुहोस्"
-    },
-    "history": {
-      "title": "इतिहास",
-      "back": "पछाडि",
-      "forward": "अगाडि"
+      "developerTools": "विकासकर्ता उपकरण टगल गर्नुहोस्"
     },
     "window": {
       "title": "सञ्झ्याल",
       "minimize": "सानो बनाउनुहोस्",
       "zoom": "जुम",
-      "maximize": "ठूलो बनाउनुहोस्",
-      "previousTab": "अघिल्लो ट्याब देखाउनुहोस्",
-      "nextTab": "अर्को ट्याब देखाउनुहोस्",
       "bringAllToFront": "सबैलाई अगाडि ल्याउनुहोस्"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "एक्सप्लोररमा लगहरू देखाउनुहोस्",
       "openConsole": "कन्सोल खोल्नुहोस्",
       "documentation": "सहायता र कागजात खोल्नुहोस्",
-      "whatsNewMac": "macOS का लागि Leafen मा नयाँ के छ खोल्नुहोस्",
-      "whatsNewWindows": "Windows का लागि Leafen मा नयाँ के छ खोल्नुहोस्"
+      "whatsNewMac": "macOS का लागि Leafen मा नयाँ के छ खोल्नुहोस्"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "यो वर्कस्पेस सर्भ गर्दै",
+    "open": "Leafen खोल्नुहोस्",
     "toggleCommandSearch": "कमान्ड खोज टगल गर्नुहोस्",
     "changeCommandSearchKey": "कमान्ड खोज सर्टकट परिवर्तन गर्नुहोस्",
     "menuBarIcon": "मेनु बारमा Leafen देखाउनुहोस्",
@@ -97,37 +73,10 @@
     "keepInBackground": "पृष्ठभूमिमा राख्नुहोस्",
     "showImmediately": "तुरुन्तै देखाउनुहोस्"
   },
-  "tabs": {
-    "newTab": "नयाँ ट्याब",
-    "newTabTip": "नयाँ ट्याब",
-    "back": "पछाडि",
-    "forward": "अगाडि",
-    "openSidebar": "साइडबार खोल्नुहोस्",
-    "closeSidebar": "साइडबार बन्द गर्नुहोस्",
-    "closeTab": "{{title}} ट्याब बन्द गर्नुहोस्",
-    "untitled": "ट्याब",
-    "appMenu": "एप मेनु",
-    "inbox": "इनबक्स",
-    "compose": "नयाँ",
-    "newPage": "नयाँ पृष्ठ",
-    "untitledGroup": "नाम नभएको समूह",
-    "groupHead_one": "{{name}}, {{count}} ट्याब",
-    "groupHead_other": "{{name}}, {{count}} ट्याब",
-    "expandGroup": "{{name}} विस्तार गर्नुहोस्",
-    "collapseGroup": "{{name}} खुम्च्याउनुहोस्"
-  },
-  "caption": {
-    "minimize": "सानो बनाउनुहोस्",
-    "maximize": "ठूलो बनाउनुहोस्",
-    "restore": "पुनर्स्थापित गर्नुहोस्",
-    "close": "बन्द गर्नुहोस्"
-  },
   "text": {
     "addToDictionary": "शब्दकोशमा थप्नुहोस्",
     "disableSpellCheck": "हिज्जे जाँच अक्षम गर्नुहोस्",
     "enableSpellCheck": "हिज्जे जाँच सक्षम गर्नुहोस्",
-    "openLinkInNewTab": "नयाँ ट्याबमा लिङ्क खोल्नुहोस्",
-    "openLinkInNewWindow": "नयाँ विन्डोमा लिङ्क खोल्नुहोस्",
     "openLinkInBrowser": "ब्राउजरमा लिङ्क खोल्नुहोस्",
     "copyEmail": "इमेल ठेगाना प्रतिलिपि गर्नुहोस्",
     "copyLink": "लिङ्क प्रतिलिपि गर्नुहोस्",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen आफ्नो विन्डो खोल्न सकेन: {{error}}",
     "webviewMissing": "Leafen लाई आफ्नो विन्डो खोल्न Microsoft Edge WebView2 Runtime आवश्यक छ। यसलाई उपलब्ध गराउने पृष्ठ खोल्न ठीक छ चयन गर्नुहोस्, यसलाई स्थापना गरेर Leafen फेरि खोल्नुहोस्।"
+  },
+  "systemAsk": {
+    "location": "Leafen ले तपाईंले कुनै स्थानका लागि “हालको स्थान” छान्दा मात्र तपाईंको स्थान प्रयोग गर्छ।",
+    "camera": "Leafen ले सर्भरको QR कोड स्क्यान गर्न छान्दा मात्र क्यामेरा प्रयोग गर्छ।",
+    "faceId": "Leafen ले यो फोनको आफ्नै Leafen मा फेरि साइन इन गर्दा मात्र Face ID प्रयोग गर्छ।"
   }
 }

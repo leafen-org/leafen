@@ -4,7 +4,6 @@ import {
   PaperPlaneTilt as PhosphorPaperPlaneTilt,
   ArrowClockwise as PhosphorArrowClockwise,
   ArrowCounterClockwise as PhosphorArrowCounterClockwise,
-  ArrowElbowDownLeft as PhosphorArrowElbowDownLeft,
   ArrowUUpLeft as PhosphorArrowUUpLeft,
   Bell as PhosphorBell,
   BellSlash as PhosphorBellSlash,
@@ -25,7 +24,6 @@ import {
   CornersOut as PhosphorCornersOut,
   DownloadSimple as PhosphorDownloadSimple,
   EnvelopeSimple as PhosphorEnvelopeSimple,
-  EnvelopeSimpleOpen as PhosphorEnvelopeSimpleOpen,
   Eye as PhosphorEye,
   EyeSlash as PhosphorEyeSlash,
   Globe as PhosphorGlobe,
@@ -57,7 +55,6 @@ import {
   Info as PhosphorInfo,
   Paperclip as PhosphorPaperclip,
   XCircle as PhosphorXCircle,
-  StackPlus as PhosphorStackPlus,
   NotePencil as PhosphorNotePencil,
   CirclesFour as PhosphorCirclesFour,
   Archive as PhosphorArchive,
@@ -97,8 +94,8 @@ export const ChevronRight = (p: LeafenIconProps) => (
 );
 
 /**
- * A row's or a group's disclosure, Notion's caret (ToggleCaretIcon) drawn as
- * Notion sizes it: 0.8em of the words it stands by (seen 2026-11-14 — a
+ * A row's or a group's disclosure, a caret (ToggleCaretIcon) sized by its
+ * words: 0.8em of the words it stands by (a
  * library row's and a sub-item's 12.8 by 16px, a group's and a teamspace
  * row's 11.2 by 14px, the sub-items picture's 9.6 by 12px), so a screen sets
  * that size, not the icon's. A named size draws it in that box instead.
@@ -150,7 +147,7 @@ export const RightToLeftIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's "자동 감지" text direction: arrows both ways.
+// The "자동 감지" text direction: arrows both ways.
 export const ArrowsLeftRight = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="arrows-left-right">
     <path d="M4.4 7.2h11.2" />
@@ -160,7 +157,7 @@ export const ArrowsLeftRight = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's two-way relation: an arrow out each way from a gap in the middle (seen 2026-11-07).
+// A two-way relation: an arrow out each way from a gap in the middle.
 export const ArrowsExpandHorizontal = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="arrows-expand-horizontal">
     <path d="M8.9 10H2.8" />
@@ -170,7 +167,7 @@ export const ArrowsExpandHorizontal = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's dashboard "행으로 이동" (seen 2026-11-03): arrows up and down.
+// A dashboard's "행으로 이동": arrows up and down.
 export const ArrowsDownUpIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowsDownUp} />
 );
@@ -205,18 +202,17 @@ export const DoubleChevronRight = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorCaretDoubleRight} />
 );
 
-// A published site's "추가 작업" on a phone: three lines, as Notion's (seen 2026-10-19).
+// A published site's "추가 작업" on a phone: three lines.
 export const HamburgerIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorList} />
 );
 
 /**
- * A chosen row's ✓, drawn after Notion's one tick (checkmarkSmall, seen
- * 2026-11-15 in the share window's role menu, a block's "전환" and a phone's
- * view and choice sheets): a short arm down to the corner and a long one up,
- * filling 10 of 16 square, its line 1.25 of 16 at every size Notion draws it
- * (16px in a menu, 18 in a phone sheet). Notion's checkbox draws the same
- * tick.
+ * A chosen row's ✓, one tick for every chosen row (the share window's role
+ * menu, a block's "전환" and a phone's view and choice sheets): a short arm
+ * down to the corner and a long one up, filling 10 of 16 square, its line
+ * 1.25 of 16 at every size it is drawn (16px in a menu, 18 in a phone
+ * sheet). A checkbox draws the same tick.
  */
 export const CheckIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="check" line={1.25}>
@@ -228,8 +224,8 @@ export const CheckCircleIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorCheckCircle} />
 );
 
-// A database's "추가 설정" marks, in the shapes of Notion's (seen 2026-11-03):
-// nested rows for its sub-items, a turning arrow for its dependencies and a
+// A database's "추가 설정" marks: nested rows for its sub-items, a turning
+// arrow for its dependencies and a
 // runner for its sprints.
 export const SubitemsIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorTreeView} />
@@ -241,7 +237,7 @@ export const SprintIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorPersonSimpleRun} />
 );
 
-/** A page with a plus, as Notion's file preview marks "페이지에 추가" (seen 2026-11-06). */
+/** A page with a plus, as a file preview marks "페이지에 추가". */
 export const AddToPageIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorPlusSquare} />
 );
@@ -251,11 +247,10 @@ export const X = (p: LeafenIconProps) => (
 );
 
 /**
- * A "⋯", Notion's three dots: their middles 0.3 of the size apart, each as
- * large as Notion's at that size — its 16px mark's (ellipsisSmall, 2.55 across
- * at 16 and 12.15 in all, seen 2026-11-15 in a phone's "N개 보기" and a
- * sidebar row) below 18px, its 20px glyph's (ellipsis, 2.75 across at 20, the
- * top bar's) from there (smallMark).
+ * A "⋯", three dots: their middles 0.3 of the size apart, each as large as
+ * the mark's at that size — the 16px mark's (2.55 across at 16 and 12.15 in
+ * all, as a phone's "N개 보기" and a sidebar row draw it) below 18px, the
+ * 20px glyph's (2.75 across at 20, the top bar's) from there (smallMark).
  */
 export const DotsHorizontal = (p: LeafenIconProps) => {
   const r = smallMark(p.pixels ?? ICON_SIZES[p.size ?? "small"]) ? 1.275 : 1.1;
@@ -268,7 +263,7 @@ export const DotsHorizontal = (p: LeafenIconProps) => {
   );
 };
 
-// Filled, as a property list's eye; a menu row may ask for the outline, Notion's eye (ViewEyeIcon).
+// Filled, as a property list's eye; a menu row may ask for the outline (ViewEyeIcon).
 export const EyeIcon = (p: LeafenIconProps) => (
   p.weight === "regular" ? <ViewEyeIcon {...p} /> : <PhosphorIconSvg weight="fill" {...p} icon={PhosphorEye} />
 );
@@ -296,20 +291,16 @@ export const EnvelopeIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorEnvelopeSimple} />
 );
 
-export const EnvelopeOpenIcon = (p: LeafenIconProps) => (
-  <PhosphorIconSvg {...p} icon={PhosphorEnvelopeSimpleOpen} />
-);
-
 export const MailIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorTray} />
 );
 
-// A tray taking an arrow down, as Notion's "모두에게 저장" (seen 2026-10-24).
+// A tray taking an arrow down: "모두에게 저장".
 export const SaveForEveryoneIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorTrayArrowDown} />
 );
 
-// An archive box, as Notion's archive marks and actions (seen 2026-10-07).
+// An archive box, for the archive's marks and actions.
 export const ArchiveIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArchive} />
 );
@@ -336,9 +327,8 @@ export const LogOutIcon = (p: LeafenIconProps) => (
 );
 
 // A database page's peek modes: beside the view, over its center, and the
-// full page. Notion's side peek mark (seen 2026-11-08, its 20px drawing in a
-// table row's "열기" and the row menu's "사이드 보기"): the center peek's
-// frame with a filled box down its right side.
+// full page. The side peek mark (a table row's "열기" and the row menu's
+// "사이드 보기"): the center peek's frame with a filled box down its right side.
 export const SidePeekIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="side-peek">
     <rect x="4.4" y="5.8" width="11.2" height="8.4" rx="1.2" />
@@ -346,8 +336,8 @@ export const SidePeekIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// A database page's "세부 정보 보기" in its top bar, as Notion's (seen
-// 2026-11-11): a frame with its right side parted off, the details panel's.
+// A database page's "세부 정보 보기" in its top bar: a frame with its right
+// side parted off, the details panel's.
 export const PageDetailsIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="page-details">
     <rect x="4" y="4.8" width="12" height="10.4" rx="1.6" />
@@ -355,8 +345,7 @@ export const PageDetailsIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's center peek mark (seen 2026-11-07, its 20px drawing; the box's
-// width 2026-11-13, 5.43–14.58 of 20): a wide frame with a filled box in its middle.
+// The center peek mark: a wide frame with a filled box in its middle.
 export const CenterPeekIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="center-peek">
     <rect x="4.4" y="5.8" width="11.2" height="8.4" rx="1.2" />
@@ -364,8 +353,7 @@ export const CenterPeekIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's quick find highlight pane toggle (seen 2026-11-07, its 20px
-// drawing): a frame with a pane down its right side.
+// The quick find's highlight pane toggle: a frame with a pane down its right side.
 export const HighlightPaneIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="highlight-pane">
     <rect x="3.8" y="5.4" width="12.4" height="9.2" rx="1.2" />
@@ -373,8 +361,8 @@ export const HighlightPaneIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's full page peek mark (seen 2026-11-13, its 20px drawing in a
-// peek's "보기 옵션 변경"): the peeks' frame filled nearly whole.
+// The full page peek mark (a peek's "보기 옵션 변경"): the peeks' frame filled
+// nearly whole.
 export const FullPagePeekIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="full-page-peek">
     <rect x="4.4" y="5.8" width="11.2" height="8.4" rx="1.2" />
@@ -382,8 +370,8 @@ export const FullPagePeekIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's new tab mark (seen 2026-11-13, its 20px drawing in a peek's
-// "보기 옵션 변경" › "새로운 탭"): a window with tabs along its top, the
+// The new tab mark (a peek's "보기 옵션 변경" › "새로운 탭"): a window with
+// tabs along its top, the
 // first one open into it.
 export const NewTabIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="new-tab">
@@ -402,8 +390,8 @@ export const SmileIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-/** A picture wider than high, a filled sun over two peaks, the right one taller, as
- * Notion's (a phone's caret tools, seen 2026-11-13). */
+/** A picture wider than high, a filled sun over two peaks, the right one taller (a
+ * phone's caret tools). */
 export const ImageIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="image">
     <rect x="3.87" y="5.47" width="12.27" height="9.07" rx="1.07" />
@@ -424,12 +412,12 @@ export const SharePeopleIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorUsers} />
 );
 
-// The share button of a page everyone in its workspace opens, as Notion's (seen 2026-11-08): an office building.
+// The share button of a page everyone in its workspace opens: an office building.
 export const ShareWorkspaceIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorBuildingOffice} />
 );
 
-// The share button of a page published as a site, as Notion's (seen 2026-11-05): a browser window.
+// The share button of a page published as a site: a browser window.
 export const SharePublishedIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorBrowser} />
 );
@@ -438,17 +426,17 @@ export const Upload = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorUploadSimple} />
 );
 
-// Notion's import drop place (seen 2026-10-30): a cloud with an arrow up.
+// The import drop place: a cloud with an arrow up.
 export const CloudUploadIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorCloudArrowUp} />
 );
 
-// Notion's mark for no connection beside the workspace's name (seen 2026-11-14): a struck-out cloud.
+// No connection, beside the workspace's name: a struck-out cloud.
 export const CloudOffIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorCloudSlash} />
 );
 
-// Notion opens elsewhere with ↗ (a new tab, the library, a link; seen 2026-10-07).
+// Opening elsewhere is ↗ (a new tab, the library, a link).
 export const OpenInNew = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowUpRight} glyph="open-in-new" />
 );
@@ -476,10 +464,10 @@ export const OpenAsPage = ({
   );
 };
 
-/** Two arrows meeting inward, Notion's way out of its picture view (seen 2026-11-05). */
+/** Two arrows meeting inward: the way out of the picture view. */
 export const CollapseIcon = (p: LeafenIconProps) => <OpenAsPage {...p} direction="in" />;
 
-/** A filled triangle with "!", Notion's mark on a link its embed can't draw (seen 2026-11-05). */
+/** A filled triangle with "!": the mark on a link its embed can't draw. */
 export const WarningTriangleIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorWarning} weight="fill" />
 );
@@ -488,19 +476,13 @@ export { DragHandleIcon } from "./dragHandleIcon";
 export { Plus } from "./plusIcon";
 export { Search } from "./searchIcon";
 
-/** Bringing a page back from the trash, as Notion's trash row shows it. */
-// Notion restores with a U-turn (its trash's "페이지 복원", seen 2026-10-07);
-// a reset goes back around.
+/** Bringing a page back from the trash, as the trash row shows it. */
+// A restore is a U-turn (the trash's "페이지 복원"); a reset goes back around.
 export const RestoreIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowUUpLeft} glyph="restore" />
 );
 
-/** The Enter key, as a list shows what Enter picks (Notion's "↵"). */
-export const ReturnKeyIcon = (p: LeafenIconProps) => (
-  <PhosphorIconSvg {...p} icon={PhosphorArrowElbowDownLeft} />
-);
-
-/** One arrow round, as Notion's "다시 열기" on a resolved discussion (seen 2026-11-06). */
+/** One arrow round: "다시 열기" on a resolved discussion. */
 export const ReopenIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowClockwise} />
 );
@@ -509,7 +491,7 @@ export const ResetIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowCounterClockwise} />
 );
 
-/** Content coming back from where it moved, as Notion's restore lists it. */
+/** Content coming back from where it moved, as the restore lists it. */
 export const ArrowBendUpLeftIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowBendUpLeft} />
 );
@@ -543,7 +525,7 @@ export const InfinityIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorInfinity} />
 );
 
-/** A wide card with a plus, as Notion's "속성 그룹에 추가" (rectangleWidePlus, seen 2026-11-01). */
+/** A wide card with a plus: "속성 그룹에 추가". */
 export const RectangleWidePlusIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="rectangle-wide-plus">
     <rect x="2.8" y="5.4" width="14.4" height="9.2" rx="1.8" />
@@ -556,12 +538,7 @@ export const RepeatIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorRepeat} />
 );
 
-/** Stacked squares with a plus, as a filter's "필터 그룹 추가". */
-export const StackPlusIcon = (p: LeafenIconProps) => (
-  <PhosphorIconSvg {...p} icon={PhosphorStackPlus} />
-);
-
-/** The account's security, as the passkey suggestion's mark (Notion's shield). */
+/** The account's security, as the passkey suggestion's mark (a shield). */
 export const ShieldCheckIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorShieldCheck} />
 );
@@ -575,22 +552,22 @@ export const AudioIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorSpeakerHigh} />
 );
 
-/** A sound's wave, as Notion's empty audio block marks it (seen 2026-11-01). */
+/** A sound's wave, as an empty audio block marks it. */
 export const WaveformIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorWaveform} />
 );
 
-/** Two arrows round, as Notion's "바꾸기" under a new emoji's picture (seen 2026-11-01). */
+/** Two arrows round: "바꾸기" under a new emoji's picture. */
 export const ReplaceIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowsClockwise} />
 );
 
-/** A page with an arrow up, as Notion's empty file block marks it (seen 2026-11-01). */
+/** A page with an arrow up, as an empty file block marks it. */
 export const FileUploadIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorFileArrowUp} />
 );
 
-/** A video that will not play: a play ring, as Notion's plate marks it. */
+/** A video that will not play: a play ring on its plate. */
 export const VideoUnplayableIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorPlayCircle} />
 );
@@ -625,7 +602,7 @@ export const SyncIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-/** A filled circle with an x, as a filter's "clear" shows: Notion's xMarkCircleFill, its circle 15.25 of 20 where Phosphor's is 16.25 (seen 2026-11-17). */
+/** A filled circle with an x, as a filter's "clear" shows: its circle 15.25 of 20 where Phosphor's is 16.25. */
 export const XCircleIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorXCircle} weight="fill" crop={15.25 / 16.25} />
 );
@@ -650,7 +627,7 @@ export const InfoFillIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorInfo} weight="fill" />
 );
 
-// The sidebar's marks, as Notion draws them (seen 2026-10-07): a square with
+// The sidebar's marks: a square with
 // a pencil for a new page, ↗ to open in the library, a filled box on an
 // archived page, and four dots for its "더 보기".
 export const ComposeIcon = (p: LeafenIconProps) => (

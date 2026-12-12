@@ -10,8 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A version's inline database shows its table then, as Notion's version
-// preview does (seen 2026-10-01): the properties the version kept, and the
+// A version's inline database shows its table then: the properties the
+// version kept, and the
 // first rows it had with the values they had at the version's time; a row
 // taken away by then is not among them. Rows keep their own history; a row
 // whose history begins after the version reads the earliest values it knows.

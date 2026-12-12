@@ -11,15 +11,6 @@
     "nextWeek": "Naslednji teden",
     "nextMonth": "Naslednji mesec"
   },
-  "weekdays": {
-    "sun": "Ned",
-    "mon": "Pon",
-    "tue": "Tor",
-    "wed": "Sre",
-    "thu": "Čet",
-    "fri": "Pet",
-    "sat": "Sob"
-  },
   "gridAriaLabel": "Koledar {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} element",

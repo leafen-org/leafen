@@ -5,21 +5,27 @@ import own from "./AdministratorSettingRows.module.css";
 
 /**
  * The server's settings in 설정's own rows: a name and its line on the left,
- * the control on the right (2026-11-05: they were boxed forms with their own
- * sizes, and read as another product beside the pages drawn after Notion's).
+ * the control on the right.
  */
-export function SettingRow({ title, description, children, ...data }: {
+export function SettingRow({ title, description, error = "", children, ...data }: {
   title: string;
   description?: ReactNode;
+  /** A refusal of the row's control, said under its name as a field's is (SettingField). */
+  error?: string;
   children: ReactNode;
 } & Record<`data-${string}`, string | undefined>) {
+  const errorId = useId();
+  const control = error && isValidElement<{ "aria-invalid"?: boolean; "aria-describedby"?: string }>(children)
+    ? cloneElement(children, { "aria-invalid": true, "aria-describedby": errorId })
+    : children;
   return (
-    <div className={rows.securityRow} {...data}>
+    <div className={rows.securityRow} data-invalid={error ? "true" : undefined} {...data}>
       <div className={rows.securityInstruction}>
         <strong>{title}</strong>
         {description ? <span>{description}</span> : null}
+        {error ? <small id={errorId} className={own.error} role="alert">{error}</small> : null}
       </div>
-      {children}
+      {control}
     </div>
   );
 }
@@ -66,7 +72,7 @@ export function SettingRowGroup({ title, description, children, ...data }: {
 }
 
 /**
- * A text field as 설정 › 일반's are, as Notion's (seen 2026-10-30): the name and its
+ * A text field as 설정 › 일반's are: the name and its
  * line over a 400px box, a refusal under it; focus goes back to it after a save
  * (lib/focusThroughWaits.ts).
  */

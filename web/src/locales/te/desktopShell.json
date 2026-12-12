@@ -11,18 +11,11 @@
       "hide": "లీఫెన్‌ను దాచు",
       "hideOthers": "ఇతరులను దాచండి",
       "showAll": "అన్నీ చూపండి",
-      "quitWithoutSavingTabs": "ట్యాబ్లను సేవ్ చేయకుండా నిష్క్రమించండి",
-      "quit": "నిష్క్రమించండి",
-      "exitWithoutSavingTabs": "ట్యాబ్లను సేవ్ చేయకుండా నిష్క్రమించండి",
-      "exit": "నిష్క్రమించండి"
+      "quit": "నిష్క్రమించండి"
     },
     "file": {
       "title": "ఫైల్",
-      "newTab": "కొత్త ట్యాబ్",
-      "newWindow": "కొత్త విండో",
-      "reopenClosedTab": "చివరిగా మూసిన ట్యాబ్ను మళ్లీ తెరవండి",
-      "closeTab": "ట్యాబ్ను మూసివేయండి",
-      "print": "ప్రింట్ చేయండి…"
+      "closeWindow": "విండో మూసివేయండి"
     },
     "edit": {
       "title": "సవరించు",
@@ -30,8 +23,6 @@
       "redo": "మళ్లీ చేయండి",
       "cut": "కత్తిరించండి",
       "copy": "కాపీ చేయండి",
-      "copyPageLink": "ప్రస్తుత పేజీకి లింక్ను కాపీ చేయండి",
-      "copyPageName": "ప్రస్తుత పేజీ పేరును కాపీ చేయండి",
       "paste": "అతికించండి",
       "pasteAndMatchStyle": "అతికించి శైలిని సరిపోల్చండి",
       "selectAll": "అన్నింటినీ ఎంచుకోండి",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "వీక్షణ",
-      "reload": "మళ్లీ లోడ్ చేయండి",
-      "forceReload": "బలవంతంగా మళ్లీ లోడ్ చేయండి",
-      "developerTools": "డెవలపర్ సాధనాలను టోగుల్ చేయండి",
-      "sidebar": "సైడ్‌బార్‌ను చూపించండి/దాచండి",
-      "zoomIn": "జూమ్ ఇన్",
-      "zoomOut": "జూమ్ అవుట్",
-      "actualSize": "అసలు పరిమాణం",
-      "fullScreen": "పూర్తి స్క్రీన్‌ను టోగుల్ చేయండి"
-    },
-    "history": {
-      "title": "చరిత్ర",
-      "back": "వెనుకకు",
-      "forward": "ముందుకు"
+      "developerTools": "డెవలపర్ సాధనాలను టోగుల్ చేయండి"
     },
     "window": {
       "title": "విండో",
       "minimize": "కనిష్టీకరించండి",
       "zoom": "జూమ్",
-      "maximize": "గరిష్టీకరించండి",
-      "previousTab": "మునుపటి ట్యాబ్ చూపించండి",
-      "nextTab": "తదుపరి ట్యాబ్ చూపించండి",
       "bringAllToFront": "అన్నింటినీ ముందుకు తీసుకురండి"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Explorerలో లాగ్లను చూపించు",
       "openConsole": "కన్సోల్ తెరవండి",
       "documentation": "సహాయం మరియు డాక్యుమెంటేషన్ తెరవండి",
-      "whatsNewMac": "macOS కోసం Leafenలో కొత్తవి తెరవండి",
-      "whatsNewWindows": "Windows కోసం Leafenలో కొత్తవి తెరవండి"
+      "whatsNewMac": "macOS కోసం Leafenలో కొత్తవి తెరవండి"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "ఈ వర్క్‌స్పేస్‌ను సర్వ్ చేస్తోంది",
+    "open": "Leafen తెరవండి",
     "toggleCommandSearch": "కమాండ్ శోధన టోగుల్ చేయండి",
     "changeCommandSearchKey": "కమాండ్ శోధన షార్ట్‌కట్ మార్చండి",
     "menuBarIcon": "మెనూ బార్‌లో Leafen చూపించండి",
@@ -97,37 +73,10 @@
     "keepInBackground": "నేపథ్యంలో ఉంచండి",
     "showImmediately": "వెంటనే చూపించండి"
   },
-  "tabs": {
-    "newTab": "కొత్త ట్యాబ్",
-    "newTabTip": "కొత్త టాబ్",
-    "back": "వెనుకకు",
-    "forward": "ముందుకు",
-    "openSidebar": "సైడ్‌బార్ తెరవండి",
-    "closeSidebar": "సైడ్‌బార్ మూసివేయండి",
-    "closeTab": "{{title}} ట్యాబ్‌ను మూసివేయండి",
-    "untitled": "ట్యాబ్",
-    "appMenu": "యాప్ మెనూ",
-    "inbox": "ఇన్‌బాక్స్",
-    "compose": "కొత్తది",
-    "newPage": "కొత్త పేజీ",
-    "untitledGroup": "పేరులేని సమూహం",
-    "groupHead_one": "{{name}}, {{count}} ట్యాబ్",
-    "groupHead_other": "{{name}}, {{count}} ట్యాబ్‌లు",
-    "expandGroup": "{{name}} విస్తరించండి",
-    "collapseGroup": "{{name}}ను కుదించు"
-  },
-  "caption": {
-    "minimize": "కనిష్టీకరించు",
-    "maximize": "గరిష్టీకరించు",
-    "restore": "పునరుద్ధరించు",
-    "close": "మూసివేయి"
-  },
   "text": {
     "addToDictionary": "నిఘంటువుకు జోడించు",
     "disableSpellCheck": "అక్షరదోష తనిఖీని నిలిపివేయి",
     "enableSpellCheck": "అక్షరదోష తనిఖీని ప్రారంభించు",
-    "openLinkInNewTab": "కొత్త ట్యాబ్లో లింక్ను తెరువు",
-    "openLinkInNewWindow": "కొత్త విండోలో లింక్ను తెరువు",
     "openLinkInBrowser": "బ్రౌజర్లో లింక్ను తెరువు",
     "copyEmail": "ఇమెయిల్ చిరునామాను కాపీ చేయి",
     "copyLink": "లింక్ను కాపీ చేయి",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen తన విండోను తెరవలేకపోయింది: {{error}}",
     "webviewMissing": "Leafen తన విండోను తెరవడానికి Microsoft Edge WebView2 రన్టైమ్ అవసరం. దానిని అందించే పేజీని తెరవడానికి సరే ఎంచుకోండి, ఇన్స్టాల్ చేసి, మళ్లీ Leafen తెరవండి."
+  },
+  "systemAsk": {
+    "location": "మీరు ఒక స్థలానికి “ప్రస్తుత స్థానం” ఎంచుకున్నప్పుడు మాత్రమే Leafen మీ స్థానాన్ని ఉపయోగిస్తుంది.",
+    "camera": "మీరు సర్వర్ QR కోడ్‌ను స్కాన్ చేయాలని ఎంచుకున్నప్పుడు మాత్రమే Leafen కెమెరాను ఉపయోగిస్తుంది.",
+    "faceId": "ఈ ఫోన్‌లోని Leafenలో మళ్లీ సైన్ ఇన్ చేసినప్పుడు మాత్రమే Leafen Face IDని ఉపయోగిస్తుంది."
   }
 }

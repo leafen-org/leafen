@@ -1,6 +1,5 @@
 /**
- * Where Notion puts a page's discussions beside its blocks (seen 2026-09-30,
- * 1280–1700px windows): a 308px column 32px right of the text with 50px to
+ * Where a page's discussions go beside its blocks: a 308px column 32px right of the text with 50px to
  * the window's edge, the text moving left to make room, once at least 40px
  * stays left of the text; each card with its name line level with its
  * block's first line, or 10px below the card above it.
@@ -10,9 +9,7 @@ const MARGIN_CARD_GAP = 32;
 const MARGIN_EDGE = 50;
 const MARGIN_CARD_SPACING = 10;
 /**
- * How far above its block's top a card starts, closed or open, as Notion's
- * (seen 2026-11-12 at 1440: 212.5 by a text block at 220, both pages' blocks
- * standing alike).
+ * How far above its block's top a card starts, closed or open.
  */
 export const MARGIN_ANCHOR_RISE = 7.5;
 const MARGIN_MIN_LEFT = 40;
@@ -25,11 +22,10 @@ const MARGIN_COLUMN_INSET = 6;
 /** The width the scrollbar of the page's scroll box takes from it. */
 /**
  * The stretches of the page that wide content fills across the cards'
- * column, from `origin` down, as Notion's cards make way for them (seen
- * 2026-11-12 at 1440): an overflowing simple table's whole block, a wide
- * board's groups (its scroller less the 15px its bar takes under them) and a
- * wide table's head (its rows may lie under a card); a timeline's whole box
- * (not seen in Notion).
+ * column, from `origin` down, where the cards make way for it: an
+ * overflowing simple table's whole block, a wide board's groups (its
+ * scroller less the 15px its bar takes under them), a wide table's head (its
+ * rows may lie under a card) and a timeline's whole box.
  */
 export function marginObstacles(page: HTMLElement, origin: number, columnStart: number): MarginObstacle[] {
   const obstacles: MarginObstacle[] = [];
@@ -66,10 +62,9 @@ const DOC_COLUMN = 912;
 /**
  * Whether a page's document (`doc`, in its page's scroll box) has room for
  * its discussions beside its text at the text's own width, as its page is
- * now, and the page's scrollbar. As Notion's, the room counts the page's
- * scrollbar too (seen 2026-10-29). A full-width page has room for them from
- * the same width as a page of the usual width (Notion's, seen 2026-11-12:
- * from 1150px of page), whatever its end gives up to them. `width` is the
+ * now, and the page's scrollbar. The room counts the page's
+ * scrollbar too. A full-width page has room for them from
+ * the same width as a page of the usual width, whatever its end gives up to them. `width` is the
  * page's, when it is not as it is now.
  */
 export function docMarginRoom(doc: HTMLElement, page: HTMLElement, width = page.clientWidth) {
@@ -88,14 +83,10 @@ export type MarginObstacle = { top: number; bottom: number };
 /**
  * Each card's top: its anchor's, or just below the card before it. The open
  * card (`openId`) stands at its own anchor, those before it going up as far
- * as it needs, as Notion's (seen 2026-11-12: a kept new comment's card rose
- * above the discussion opened under it). A closed card that would come within
+ * as it needs. A closed card that would come within
  * the spacing of an obstacle stands that far under it instead, and so do the
  * cards above stacked on to it that already stand lower than their own
- * blocks (Notion's, seen 2026-11-12 at 1440: a card beside an overflowing
- * table under it, the card above it staying at its block; a card held under
- * a wide table's head and the one stacked on to it into a wide board's top
- * both under the board; the open card at its block whatever lies there).
+ * blocks.
  */
 export function stackMarginCards(cards: readonly MarginCard[], openId?: string | null, obstacles: readonly MarginObstacle[] = []) {
   const tops = new Map<string, number>();

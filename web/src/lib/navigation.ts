@@ -27,7 +27,7 @@ function normalizeSearch(search?: string | URLSearchParams | null) {
 
 /**
  * A page's address: /p/ and its ID, a full-page database's its database's,
- * as Notion's one address, which its turning inline and back keeps
+ * one address its turning inline and back keeps
  * (inlineDatabaseAddress.ts). An empty query — none, "", "?" or no
  * parameters — adds nothing: no bare "?" ends the address.
  */

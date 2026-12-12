@@ -39,7 +39,11 @@ type leafenMCPNotionMigrationConfirm struct {
 	// (notion_migration_first_words.go), and where they watch it live once
 	// it runs, Leafen's import window: the one question is the message an
 	// agent ends its turn on, and the person reads it whole (2026-11-23: five
-	// agents told of both mid-way kept them to their own thinking).
+	// agents told of both mid-way kept them to their own thinking). Where a
+	// sources answer gave this connection the first words lately, they are
+	// left out and the next names their points alone (2026-12-11: agents
+	// that had them from sources minutes before read the same paragraph
+	// again here and named it said again and again).
 	FirstWords string `json:"first_words,omitempty"`
 	Link       string `json:"link,omitempty"`
 }
@@ -188,11 +192,18 @@ func notionMigrationMembersByEmail(app core.App, workspaceID string) (map[string
 }
 
 // withNotionMigrationConfirm adds the confirmation to a plan's answer, and
-// once the plan has no problems says to ask it once and run on the yes.
-func withNotionMigrationConfirm(app core.App, ownerID, workspaceID string, output leafenMCPNotionMigrationPlanOutput) leafenMCPNotionMigrationPlanOutput {
+// once the plan has no problems says to ask it once and run on the yes — in
+// brief where the agent read the guide's "Ask once" lately (brief,
+// notion_migration_guide_read.go); without the first words where a sources
+// answer gave them to the agent lately (given,
+// notionMigrationFirstWordsGiven).
+func withNotionMigrationConfirm(app core.App, ownerID, workspaceID string, output leafenMCPNotionMigrationPlanOutput, brief, given bool) leafenMCPNotionMigrationPlanOutput {
 	confirm, err := notionMigrationConfirmOf(app, ownerID, workspaceID, output.notionMigrationPlanState)
 	if err != nil || confirm == nil {
 		return output
+	}
+	if given {
+		confirm.FirstWords = ""
 	}
 	output.Confirm = confirm
 	if output.Next == "" && (output.Check == nil || output.Check.OK) {
@@ -200,7 +211,10 @@ func withNotionMigrationConfirm(app core.App, ownerID, workspaceID string, outpu
 		// alone, three agents left it out), each of its points as it stands at
 		// the question (notionMigrationConfirmRoad).
 		language := personLanguageCode(app, ownerID, nil)
-		output.Next = strings.Replace(notionMigrationConfirmNext, notionMigrationFirstWordsMark, notionMigrationConfirmRoadOf(language), 1)
+		output.Next = notionMigrationConfirmAnswered + strings.Replace(notionMigrationConfirmNext, notionMigrationFirstWordsMark, notionMigrationConfirmRoadOf(language, given), 1)
+		if brief {
+			output.Next = notionMigrationConfirmAnswered + notionMigrationConfirmBriefOf(given)
+		}
 		output.Next += notionMigrationRunLineNext(language, output.Estimate)
 	}
 	return output
@@ -222,12 +236,22 @@ func notionMigrationRunLineNext(language string, estimate *notionMigrationEstima
 	if estimate != nil {
 		minutes = estimate.MaxMinutes
 	}
-	line := notionMigrationStageLineLeft(language, notionMigrationStageReading, minutes)
+	// Said before the run, its whole time is ahead: none of it gone.
+	line := notionMigrationStageLineLeft(language, notionMigrationStageReading, minutes, 0)
 	return " Left to do on their yes, ahead of its first call (leafen_notion_migration_formats where the settings reading comes first, else leafen_notion_migration_run), " +
 		"as the move starts: the run's first line to them, " +
 		notionMigrationLineQuoted(language, notionMigrationStageLinesLanguage(language), "", line) + " — " + notionMigrationStageLineHolds +
 		"; after it, Leafen tells them itself, in their inbox and by push, as each stage ends."
 }
+
+// notionMigrationConfirmAnswered leads the one question's next with the save
+// that puts in the person's answer to it: Leafen can't tell that save from
+// one before the question, and the next that said only to ask had agents,
+// saving the destination a yes named, read the question as theirs to ask
+// again (2026-12-09 and 12-10, isolated agents asked plainly in Korean; one
+// asked, the other ran and said it wasn't sure it might).
+const notionMigrationConfirmAnswered = "If this save puts in the person's answer to the one question, asked already, and the answer was yes: don't ask again — " +
+	"on their yes, as the end of this next says, the run's first line to them, then the settings reading where it comes first and leafen_notion_migration_run with this revision. Else: "
 
 const notionMigrationConfirmNext = "Left to do: the one question to the person, in one message, opening with the road their move takes, which their yes agrees to, " +
 	notionMigrationFirstWordsMark + " Then confirm's destination, people and scope, each with its recommendation; " +
@@ -237,9 +261,34 @@ const notionMigrationConfirmNext = "Left to do: the one question to the person, 
 	"when confirm.backups is there, that scheduled backups are off, with its recommendation to turn them on first; " +
 	"and that, as the run starts, a line from you tells them its time left and where they watch it live, Leafen's import window: " + notionMigrationLinkMark + ". " +
 	"With a browser to run it in, the same message says, before Notion opens for it, " + notionMigrationReadingAsk + ". " +
-	"Their answer goes into the plan (destinationPageId, people); on their yes, first the settings reading (leafen_notion_migration_formats), " +
-	"then leafen_notion_migration_run with its revision. " +
+	"Their answer goes into the plan (destinationPageId, people). " +
 	"The run goes to the end on its own — content, formats, templates and comments, then the check against Notion — and nothing waits on them."
+
+// notionMigrationConfirmBriefOf is the one question's next for an agent that
+// read the guide's "Ask once" lately: what it carries, named, every point of
+// the road among them — of confirm.first_words, or where a sources answer
+// gave the agent the first words lately (given), of those.
+func notionMigrationConfirmBriefOf(given bool) string {
+	words := "confirm.first_words"
+	if given {
+		words = notionMigrationFirstWordsGivenName
+	}
+	return "Left to do: the one question to the person, in one message, " +
+		"as the guide's \"Ask once\" says " + notionMigrationGuideReadAgain("plan") + ": first the road, which their yes agrees to, whatever was said of it before — every point of " + words + " " +
+		notionMigrationConfirmBriefRest
+}
+
+// notionMigrationFirstWordsGivenName names the first words a sources answer
+// gave the agent, which the one question's answer leaves out.
+const notionMigrationFirstWordsGivenName = "the first words the sources answer gave (its first_words)"
+
+// notionMigrationConfirmBriefRest is the brief one question's next after
+// what the road's points are of.
+const notionMigrationConfirmBriefRest = "as it stands at this question: the road from here, why the look comes as it does, that nothing moves before their yes, how long (estimate.say), " +
+	"and that this answer is the last time the move needs them, Leafen's inbox saying each stage as it ends; then confirm's destination, people and scope, " +
+	"each with its recommendation, confirm.gathered and confirm.merged_options where there, the agenda, confirm.backups where there, " +
+	"with a browser the settings reading, and that, as the run starts, a line from you tells them its time left and where they watch it live: " +
+	notionMigrationLinkMark + ". Their answer goes into the plan (destinationPageId, people)."
 
 // notionMigrationFirstWordsMark stands for the road in the one question's
 // next until it names its points (notionMigrationConfirmRoadOf).
@@ -254,8 +303,12 @@ const notionMigrationFirstWordsMark = "the road in confirm.first_words."
 // and left points out, the last time it needs the person in all of them, that
 // nothing moves before the yes and the inbox in half (2026-12-01, isolated
 // agent runs in Korean and Japanese, told to open with them in Leafen's
-// words).
-func notionMigrationConfirmRoadOf(language string) string {
+// words). Where a sources answer gave the agent the first words lately
+// (given), the answer leaves them out and the road is of those.
+func notionMigrationConfirmRoadOf(language string, given bool) string {
+	if given {
+		return "carrying every point of " + notionMigrationFirstWordsGivenName + " as each stands at this question: " + notionMigrationConfirmRoad
+	}
 	words := "in the person's language"
 	if !notionMigrationLineOwn(language, notionMigrationFirstWordsIn(language)) {
 		words = "in English: Leafen's import screen has none in the person's language"

@@ -16,7 +16,7 @@ export type MentionCardTarget = { kind: "person"; userId: string; text: string; 
 /**
  * The card a clicked person mention opens: their name and place with a
  * button to copy the name. Escape or a click elsewhere closes it. A page
- * mention opens its page instead, as Notion's does.
+ * mention opens its page instead.
  */
 export function MentionCard({ adapter, target, onClose }: {
   adapter: NativeEditorGraphAdapter;

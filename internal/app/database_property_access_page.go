@@ -6,7 +6,7 @@ import (
 )
 
 // DatabasePagePropertyAccess is a database page's "속성 사용 권한" in its
-// share window's "고급", as Notion's (seen 2026-10-12): the properties of its
+// share window's "고급": the properties of its
 // own data sources that take a rule, and the rules they have.
 type DatabasePagePropertyAccess struct {
 	Properties []DatabasePagePropertyAccessProperty `json:"properties"`

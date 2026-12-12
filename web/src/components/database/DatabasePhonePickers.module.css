@@ -1,9 +1,8 @@
-/* A filter's options in a phone's sheet, as Notion's (seen 2026-10-21 at
-   375px): the field with the chosen pills, 54px, then 45px rows of a 14px
-   box 18px in and the option's pill 14px after it. The field is 14px in at
-   top and bottom and 16px at its sides: the pills and the words wrap 4px
-   apart 2px under its top, its "ⓧ" (22px) right after them at the top
-   (Notion's, seen 2026-11-17 in Android Chrome at 411). */
+/* A filter's options in a phone's sheet: the field with the chosen pills,
+   54px, then 45px rows of a 14px box 18px in and the option's pill 14px
+   after it. The field is 14px in at top and bottom and 16px at its sides:
+   the pills and the words wrap 4px apart 2px under its top, its "ⓧ" (22px)
+   right after them at the top. */
 .field {
   display: flex;
   align-items: flex-start;
@@ -38,7 +37,7 @@
 
 /* A chosen one's pill in the field: its name 8px in, then its "×" — a 24px
    box 2px from either side, its 16px x in the second icon grey — taking it
-   out (Notion's, seen 2026-11-17 at 411). */
+   out. */
 .pill.fieldPill {
   display: inline-flex;
   align-items: center;
@@ -109,9 +108,8 @@
 }
 
 /* A screen of properties ("속성" from a rule's or a sort's property) starts its rows 4px further in than a screen's other
-   rows: Notion's gives each icon a 26px slot 20 in, the icon 6 into it, and the name 14 after the slot (Notion's phone,
-   seen 2026-12-02 on a Galaxy A90 at 411, Chrome's page twice: the icon drawn 24.2–45.8, every name at x60) — here
-   the 22px icon 24 in and the name the screen rows' 14 after it. */
+   rows: each icon a 26px slot 20 in, the icon 6 into it, and the name 14 after the slot (at 411: the icon drawn
+   24.2–45.8, every name at x60) — here the 22px icon 24 in and the name the screen rows' 14 after it. */
 [data-phone-sheet="screen"][data-phone-property-screen] .propertyScreen > button {
   padding-inline-start: calc(24px + var(--phone-safe-start, 0px));
 }

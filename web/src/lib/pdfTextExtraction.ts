@@ -15,7 +15,7 @@ import { loadPdfFont, type PdfFont } from "./pdfFonts";
 
 /**
  * Turns a PDF's text into the block Markdown the workspace importer reads,
- * as Notion's PDF import turns a PDF into a searchable page: text runs are
+ * so a PDF becomes a searchable page: text runs are
  * placed by their position into lines, lines into paragraphs, and larger
  * text into headings and bullet characters into list items. Tables, quotes
  * and equations become plain text; images are left out, and a PDF without
@@ -268,18 +268,18 @@ function paragraphsToMarkdown(pages: Line[][]) {
       else if (short && current.size >= body * 1.6) blocks.push(`# ${joined}`);
       else if (short && current.size >= body * 1.3) blocks.push(`## ${joined}`);
       else if (short && current.size >= body * 1.15) blocks.push(`### ${joined}`);
-      // A paragraph keeps its PDF lines, as Notion's PDF import does (seen
-      // 2026-11-05: lines full or short, each its own line in one block, read
-      // as Markdown there too: "- " a bullet, "1. " a number, *a* italic).
+      // A paragraph keeps its PDF lines (lines full or short, each its own
+      // line in one block, read as Markdown there too: "- " a bullet, "1. " a
+      // number, *a* italic).
       else blocks.push(current.lines.join("\n"));
       current = null;
     };
     for (const line of lines) {
       const gap = previous ? previous.y - line.y : 0;
       const size = Math.max(line.size, previous?.size ?? 0);
-      // Notion's starts a block only after a gap of about four lines (seen
-      // 2026-11-05: three and a half times the type size went on, four and
-      // two thirds started a block).
+      // A block starts only after a gap of about four lines (three and a half
+      // times the type size goes on, four and two thirds starts a block), so
+      // a paragraph's spaced lines stay one block.
       const breaks = !current || !previous || gap > 4 * size || gap < -0.5 * size
         || Math.abs(line.size - current.size) > 0.15 * current.size || BULLET.test(line.text);
       if (breaks) {
@@ -303,10 +303,14 @@ function paragraphsToMarkdown(pages: Line[][]) {
  */
 export async function pdfToImportMarkdown(blob: Blob): Promise<{ markdown: string; omitted: number }> {
   const document = await PdfDocument.open(new Uint8Array(await blob.arrayBuffer()));
+  const list = pageList(document);
+  // A file with no page in it is broken, not a scan: a scanned document has
+  // its pages, only no text on them.
+  if (list.length === 0) throw new PdfReadError("malformed");
   const pages: Line[][] = [];
   const budget = new ImportOutputBudget();
   let omitted = 0;
-  for (const [index, page] of pageList(document).entries()) {
+  for (const [index, page] of list.entries()) {
     const reader = new PageReader(document);
     await reader.read(await pageContent(document, page.dict), page.resources, IDENTITY, 0);
     const lines = pageLines(reader.runs);

@@ -123,6 +123,28 @@ func serveNotionAdminLegalHoldPagesList(
 	return event.JSON(http.StatusOK, response)
 }
 
+// notionAdminLegalHoldWholePagesSQL is, for a hold made in Leafen on the
+// whole organization or on the workspace, the workspace's first window of
+// pages after the cursor: every page a permanent deletion of it refuses, a
+// database's row and template pages among them (they were left out, so the
+// list named none of the rows such a hold keeps). It reads the workspace's
+// pages along their (workspace, id) index from the cursor and stops at a
+// window's worth, whatever the workspace holds; the hold is asked once, not
+// joined, so no page comes twice.
+const notionAdminLegalHoldWholePagesSQL = `
+	SELECT [[native_page]].[[id]] FROM {{leafen_pages}} AS [[native_page]]
+	WHERE [[native_page]].[[workspace]] = {:workspaceId} AND [[native_page]].[[id]] > {:afterPageId}
+		AND EXISTS (
+			SELECT 1 FROM [[authority]]
+			JOIN {{leafen_organization_legal_hold_scopes}} AS [[scope]]
+				ON [[scope]].[[hold_id]] = [[authority]].[[hold_id]]
+				AND [[scope]].[[organization_id]] = {:organizationId}
+			WHERE [[authority]].[[notion_admin_version]] = 0
+				AND ([[scope]].[[kind]] = {:allKind} OR
+					([[scope]].[[kind]] = {:workspaceKind} AND [[scope]].[[target_id]] = {:workspaceId}))
+		)
+	ORDER BY [[native_page]].[[id]] LIMIT {:limit}`
+
 func listNotionAdminLegalHoldPages(
 	ctx context.Context,
 	app core.App,
@@ -133,14 +155,19 @@ func listNotionAdminLegalHoldPages(
 	params := dbx.Params{
 		"organizationId": identity.OrganizationID,
 		"holdId":         legalHoldID, "workspaceId": workspaceID,
-		"adminVersion": leafen.NotionAdminLegalHoldMetadataVersion,
-		"allKind":      leafen.LegalHoldScopeAll, "workspaceKind": leafen.LegalHoldScopeWorkspace,
+		"allKind": leafen.LegalHoldScopeAll, "workspaceKind": leafen.LegalHoldScopeWorkspace,
 		"pageKind": leafen.LegalHoldScopePage, "custodianKind": leafen.LegalHoldScopeCustodian,
-		"createdType": leafen.PageInteractionCreated, "editedType": leafen.PageInteractionEdited,
-		"viewedType":  leafen.PageInteractionViewed,
 		"afterPageId": cursor.AfterPageID,
 		"limit":       leafen.LegalHoldMaxPageSize + 1,
 	}
+	// A hold's custodians' pages are those it keeps from deletion: the same
+	// rule, for the one hold, after the cursor.
+	custodianPages := strings.Join(leafen.LegalHoldCustodianPageTermsSQL(`FROM [[authority]]
+		JOIN {{leafen_organization_legal_hold_scopes}} AS [[custodian_scope]]
+			ON [[custodian_scope]].[[hold_id]] = [[authority]].[[hold_id]]
+			AND [[custodian_scope]].[[organization_id]] = {:organizationId}
+			AND [[custodian_scope]].[[kind]] = {:custodianKind}`, "TRUE", "[[authority]]",
+		"[[custodian_scope]].[[target_id]]", "{:workspaceId}", "{:afterPageId}", ""), " UNION ")
 	page := notionAdminLegalHoldPagesPage{}
 	err := app.RunInTransaction(func(txApp core.App) error {
 		rows := []notionAdminLegalHoldPagesRow{}
@@ -150,6 +177,7 @@ func listNotionAdminLegalHoldPages(
 					[[hold]].[[notion_admin_version]], [[hold]].[[notion_admin_start_date]],
 					[[hold]].[[notion_admin_end_date]],
 					[[hold]].[[notion_admin_interaction_mask]] AS [[interaction_mask]],
+					[[hold]].[[notion_admin_interaction_mask]],
 					[[policy]].[[version]] AS [[hold_revision]],
 					[[revision]].[[revision]] AS [[interaction_revision]]
 				FROM {{leafen_organization_legal_holds}} AS [[hold]]
@@ -164,42 +192,9 @@ func listNotionAdminLegalHoldPages(
 					AND [[hold]].[[organization_id]] = {:organizationId}
 			), [[page]] AS (
 				SELECT [[candidate]].[[page_id]] FROM (
-					SELECT [[interaction]].[[page_id]]
-					FROM [[authority]]
-					JOIN {{leafen_organization_legal_hold_scopes}} AS [[scope]]
-						ON [[scope]].[[hold_id]] = [[authority]].[[hold_id]]
-						AND [[scope]].[[organization_id]] = {:organizationId}
-						AND [[scope]].[[kind]] = {:custodianKind}
-					JOIN {{leafen_page_interactions}} AS [[interaction]]
-						INDEXED BY [[idx_leafen_page_interactions_page_window]]
-						ON [[interaction]].[[workspace_id]] = {:workspaceId}
-						AND [[interaction]].[[user_id]] = [[scope]].[[target_id]]
-					WHERE [[authority]].[[notion_admin_version]] = {:adminVersion}
-						AND [[interaction]].[[page_id]] > {:afterPageId}
-						AND [[interaction]].[[occurred_at]] >=
-							CAST([[authority]].[[notion_admin_start_date]] * 1000 AS INTEGER)
-						AND ([[authority]].[[notion_admin_end_date]] IS NULL OR
-							[[interaction]].[[occurred_at]] <=
-								CAST([[authority]].[[notion_admin_end_date]] * 1000 AS INTEGER))
-						AND (([[interaction]].[[interaction_type]] = {:createdType}
-								AND ([[authority]].[[interaction_mask]] & 1) != 0)
-							OR ([[interaction]].[[interaction_type]] = {:editedType}
-								AND ([[authority]].[[interaction_mask]] & 2) != 0)
-							OR ([[interaction]].[[interaction_type]] = {:viewedType}
-								AND ([[authority]].[[interaction_mask]] & 4) != 0))
+					SELECT [[custodian_page]].[[id]] AS [[page_id]] FROM (` + custodianPages + `) AS [[custodian_page]]
 					UNION
-					SELECT [[native_page]].[[id]]
-					FROM [[authority]]
-					JOIN {{leafen_organization_legal_hold_scopes}} AS [[scope]]
-						ON [[scope]].[[hold_id]] = [[authority]].[[hold_id]]
-						AND [[scope]].[[organization_id]] = {:organizationId}
-					JOIN {{leafen_pages}} AS [[native_page]]
-						ON [[native_page]].[[workspace]] = {:workspaceId} AND [[native_page]].[[data_source_id]] = ''
-					WHERE [[authority]].[[notion_admin_version]] = 0
-						AND ([[scope]].[[kind]] = {:allKind} OR
-							([[scope]].[[kind]] = {:workspaceKind}
-								AND [[scope]].[[target_id]] = {:workspaceId}))
-						AND [[native_page]].[[id]] > {:afterPageId}
+					SELECT [[held_page]].[[id]] FROM (` + notionAdminLegalHoldWholePagesSQL + `) AS [[held_page]]
 					UNION
 					SELECT [[native_page]].[[id]]
 					FROM [[authority]]
@@ -212,32 +207,6 @@ func listNotionAdminLegalHoldPages(
 						AND [[native_page]].[[workspace]] = {:workspaceId}
 					WHERE [[authority]].[[notion_admin_version]] = 0
 						AND [[native_page]].[[id]] > {:afterPageId}
-					UNION
-					SELECT [[native_page]].[[id]]
-					FROM [[authority]]
-					JOIN {{leafen_organization_legal_hold_scopes}} AS [[scope]]
-						ON [[scope]].[[hold_id]] = [[authority]].[[hold_id]]
-						AND [[scope]].[[organization_id]] = {:organizationId}
-						AND [[scope]].[[kind]] = {:custodianKind}
-					JOIN {{leafen_pages}} AS [[native_page]]
-						ON [[native_page]].[[workspace]] = {:workspaceId} AND [[native_page]].[[data_source_id]] = ''
-						AND ([[native_page]].[[created_by]] = [[scope]].[[target_id]] OR
-							[[native_page]].[[last_edited_by]] = [[scope]].[[target_id]])
-					WHERE [[authority]].[[notion_admin_version]] = 0
-						AND [[native_page]].[[id]] > {:afterPageId}
-					UNION
-					SELECT [[block]].[[page_id]]
-					FROM [[authority]]
-					JOIN {{leafen_organization_legal_hold_scopes}} AS [[scope]]
-						ON [[scope]].[[hold_id]] = [[authority]].[[hold_id]]
-						AND [[scope]].[[organization_id]] = {:organizationId}
-						AND [[scope]].[[kind]] = {:custodianKind}
-					JOIN {{leafen_blocks}} AS [[block]]
-						ON [[block]].[[workspace_id]] = {:workspaceId}
-						AND ([[block]].[[created_by]] = [[scope]].[[target_id]] OR
-							[[block]].[[last_edited_by]] = [[scope]].[[target_id]])
-					WHERE [[authority]].[[notion_admin_version]] = 0
-						AND [[block]].[[page_id]] > {:afterPageId}
 				) AS [[candidate]]
 				ORDER BY [[candidate]].[[page_id]] LIMIT {:limit}
 			)

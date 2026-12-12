@@ -22,5 +22,5 @@
   "pending": "Pyysit liittyä. Pääset sisään, kun työtilan omistaja on hyväksynyt pyyntösi.",
   "alreadyMember": "Olet jo tämän työtilan jäsen.",
   "open": "Avaa työtila",
-  "serverAdminSeesAll": "Tämän palvelimen ylläpitäjät voivat nähdä kaiken palvelimella."
+  "serverAdminSeesAll": "Tämän palvelimen ylläpitäjät hallinnoivat käyttäjätilejä ja sitä, miten ihmiset kirjautuvat sisään, sekä varmuuskopioivat koko palvelimen."
 }

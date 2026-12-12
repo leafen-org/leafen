@@ -17,23 +17,20 @@ import (
 // leafen_database_page_layout and notion-update-data-source page_layout.
 //
 // The trash keeps it on every road: a database in the trash — itself, or
-// with the page holding it or a page above that — changes once restored, as
-// Notion's (seen 2026-11-30 in Chrome at 1440, two tabs: a trashed
-// database's pages showed no "레이아웃 사용자 지정" and their property names
-// opened no menu, the database's "⋯" held only 업데이트와 애널리틱스 and
-// 내보내기, its view settings' 추가 설정 was faint; Notion's API answered a
-// change of it "Can't edit block that is archived"). The refusal is the trash's
+// with the page holding it or a page above that — changes once restored:
+// its pages show no "레이아웃 사용자 지정" and their property names open no
+// menu, the database's "⋯" holds only 업데이트와 애널리틱스 and 내보내기, and
+// its view settings' 추가 설정 is faint. The refusal is the trash's
 // of the page write table (page_write_refusal.go).
 //
 // The database's own lock (databaseLockedFor) keeps it for a change made in
-// the app, all but which comments its pages show, as Notion's (seen
-// 2026-11-30 in Chrome at 1440, two tabs: a locked database's page showed no
-// "레이아웃 사용자 지정" over its title, its "⋯" › 테마와 레이아웃 had it faint,
-// its property names opened no menu; seen 2026-11-16 on a phone, its page's
-// "페이지 사용자 지정" turned the comments of every page). A tab's view kept
-// in the layout isn't held: how Notion's lock meets it wasn't seen, and it
-// saves as before. An agent's change isn't held by a lock, as Notion's API
-// changed a locked database (page_write_refusal.go).
+// the app, all but which comments its pages show: a locked database's page
+// shows no "레이아웃 사용자 지정" over its title, its "⋯" › 테마와 레이아웃
+// has it faint and its property names open no menu, while its page's
+// "페이지 사용자 지정" still turns the comments of every page. A tab's view
+// kept in the layout isn't held, and saves as before. An agent's change
+// isn't held by a lock, as the API changes a locked database
+// (page_write_refusal.go).
 
 func writeDatabasePageLayout(event *core.RequestEvent, reset bool) error {
 	user, ok := authenticatedUser(event)

@@ -2,6 +2,7 @@ import type { MutableRefObject, RefObject } from "react";
 import { LeafenApiError } from "@/apiTransport";
 import { appPlatformErrorCodes } from "@/appPlatformWire.generated";
 import { screenKind } from "@/lib/screenKind";
+import { appDateContext } from "@/lib/appDateContext";
 
 // The channel between Leafen and an app's frame (docs/app-platform.md 4):
 // the frame says hello with the one-time value in its address; only then
@@ -208,8 +209,9 @@ export function bridgeAppFrame({ frame, nonce, port, answer, context, onReady, o
         });
       });
     };
-    // Every place tells the app what screen it is on, by Leafen's own rule.
-    target.contentWindow?.postMessage({ type: "leafen:ready", context: { screen: screenKind(), ...context() } }, "*", [channel.port2]);
+    // Every place tells the app what screen it is on, by Leafen's own rule, and how the person writes days.
+    target.contentWindow?.postMessage({ type: "leafen:ready", context: { screen: screenKind(), ...appDateContext(), ...context() } }, "*",
+      [channel.port2]);
     if (draws) window.setTimeout(ready, APP_FRAME_DRAW_WAIT_MS);
     else ready();
   };

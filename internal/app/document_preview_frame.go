@@ -15,8 +15,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Leafen's own preview of a Word, Excel, PowerPoint or PDF file, as Notion's file
-// preview: pressing such a file's row shows it on any server, before anyone
+// Leafen's own preview of a Word, Excel, PowerPoint or PDF file: pressing
+// such a file's row shows it on any server, before anyone
 // adds a document app for the format (2026-11-05, built-in document viewing).
 // The page reads nothing by itself: the Leafen page that frames it posts the
 // file's bytes, and it draws them with the light engines the Office Editor
@@ -33,6 +33,14 @@ func registerDocumentPreviewRoutes(event *core.ServeEvent) {
 	// The page has no origin, so its module scripts load as cross-origin
 	// requests; they are the same public files for everyone.
 	event.Router.GET(apiRoot+documentPreviewPath+"{path...}", serveDocumentPreview).Unbind(apis.DefaultCorsMiddlewareId)
+}
+
+// documentPreviewFileRequest is a read of the preview page or one of its
+// files. The page has no origin, so its scripts, pdf.js and pdf.js's words
+// come in from "null" (local_owner.go lets them by this).
+func documentPreviewFileRequest(request *http.Request) bool {
+	return (request.Method == http.MethodGet || request.Method == http.MethodHead) &&
+		strings.HasPrefix(path.Clean(request.URL.Path), apiRoot+documentPreviewPath)
 }
 
 // documentPreviewTags are the files' content tags: a browser asks again each

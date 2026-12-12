@@ -5,10 +5,8 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 // Every sidebar tree — the private pages, a teamspace's, the shared, the
 // favorites, the recent pages, a database view's — takes keys one way. Each
 // row is its own Tab stop, and so is each of its buttons (open or close,
-// "+", "⋯"), as Notion's sidebar rows and their buttons are (seen
-// 2026-11-11); Enter opens the row, ⌘/Ctrl+Enter in a new tab. The arrows,
-// which Notion's sidebar leaves to the page's block selection, walk the
-// tree here, a difference kept for keyboard use: ↑↓ row to row, Home/End
+// "+", "⋯"); Enter opens the row, ⌘/Ctrl+Enter in a new tab. The arrows
+// walk the tree here, for keyboard use: ↑↓ row to row, Home/End
 // to its ends, → opens a row or goes to the first row inside it, ← closes
 // it or goes to the row it is in.
 

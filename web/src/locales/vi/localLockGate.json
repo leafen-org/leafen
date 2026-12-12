@@ -7,5 +7,8 @@
   "continueOnlineHint": "\"Chỉ tiếp tục trực tuyến\" giữ các chỉnh sửa ngoại tuyến đã khóa trên thiết bị này ở dạng mã hóa — chúng vẫn ở trên thiết bị này và sẽ không đồng bộ cho đến khi bạn mở khóa bằng đúng cụm mật khẩu.",
   "wrongPassphrase": "Cụm mật khẩu đó không đúng",
   "unsupportedBrowser": "Trình duyệt này không hỗ trợ khóa cục bộ",
-  "unsupportedBrowserApp": "Khóa cục bộ không khả dụng trong ứng dụng này"
+  "unsupportedBrowserApp": "Khóa cục bộ không khả dụng trong ứng dụng này",
+  "awayHint": "Hiện không thể kết nối tới máy chủ. Chỉ dùng trực tuyến, không trang nào mở được cho đến khi kết nối lại.",
+  "onlineOnlyAwayTitle": "Tab này chỉ trực tuyến",
+  "onlineOnlyAway": "Không có gì hiển thị khi không thể kết nối với máy chủ. Mở khóa để mở các trang đã lưu trên thiết bị này."
 }

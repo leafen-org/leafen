@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Tidak dapat mencipta halaman: pelayan tidak dapat dihubungi.",
   "unreachableSave": "Tidak dapat menyimpan perubahan: pelayan tidak dapat dihubungi.",
   "backend": {
+    "groupNameTaken": "Kumpulan lain sudah menggunakan nama ini.",
     "workspaceAdminRequired": "Akses pentadbir ruang kerja diperlukan.",
     "workspaceOwnerRequired": "Akses pemilik ruang kerja diperlukan.",
     "onlyOwnersAssignAdmin": "Hanya pemilik ruang kerja boleh memberikan peranan pentadbir.",
     "onlyOwnersManageAdmins": "Hanya pemilik ruang kerja boleh menguruskan pentadbir.",
+    "serverOwnerOnly": "Hanya pemilik pelayan boleh menambah dan membuang pentadbir pelayan serta menyerahkan pemilikan pelayan.",
+    "serverOwnerAccount": "Ini akaun pemilik pelayan, yang hanya boleh diubah oleh pemiliknya.",
+    "serverOwnerNeedsAdministrator": "Pemilikan pelayan hanya boleh diserahkan kepada pentadbir pelayan lain yang aktif.",
     "onlyOwnersRemoveAdmins": "Hanya pemilik ruang kerja boleh mengalih keluar pentadbir.",
     "ownersCannotChangeRole": "Peranan pemilik ruang kerja tidak boleh diubah di sini. Pindahkan pemilikan terlebih dahulu.",
     "ownersCannotBeRemoved": "Pemilik ruang kerja tidak boleh dialih keluar. Pindahkan pemilikan terlebih dahulu.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Ahli organisasi mesti menggunakan domain organisasi yang disahkan.",
     "workspaceUrlInUse": "URL ruang kerja itu sudah digunakan.",
     "mcpConnectionsFull": "Anda telah mencapai had sambungan ejen. Putuskan sambungan yang tidak lagi digunakan dalam Tetapan → Ciri → Ejen, kemudian cuba lagi.",
-    "automationEmailOff": "Pelayan ini belum menghantar e-mel, jadi langkah e-mel tidak dapat dijalankan. Pentadbir boleh menyediakan e-mel pelayan di Tetapan → Pelayan → Penghantaran e-mel, atau keluarkan langkah e-mel itu; kemudian hidupkan automasi.",
+    "automationEmailOff": "Pelayan ini belum menghantar e-mel, jadi langkah e-mel tidak dapat dijalankan. Pentadbir perlu menyediakan e-mel pelayan di Pentadbir pelayan → Penghantaran e-mel, atau buang langkah e-mel; kemudian hidupkan automasi.",
     "mcpConnectionHttpsRequired": "Alamat pelayan ini bukan HTTPS, jadi ejen tidak dapat menyambung kepadanya. Hidupkan alamat awam, atau buka Leafen pada alamat localhost dan sambung di sana.",
     "mcpConnectionCodesFull": "Terlalu banyak kod sambungan yang belum digunakan. Kod akan tamat tempoh selepas 10 minit, jadi cuba lagi sebentar lagi.",
     "invitationsFull": "Terlalu banyak jemputan yang masih menunggu. Batalkan sebahagian terlebih dahulu.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Organisasi orang ini hanya membenarkan log masuk tunggal (SSO). Beritahu mereka supaya log masuk dengan akaun syarikat.",
     "permissionDenied": "Akses anda di sini tidak membenarkan perubahan ini. Minta seseorang yang boleh mengeditnya memberikan anda akses.",
     "notionMigrationMovedBefore": "Ini sudah dipindahkan ke ruang kerja ini, atau sedang dipindahkan, jadi import baharu akan menghasilkan dua salinan setiap halaman. Untuk membawa hanya apa yang berubah dalam Notion, tekan “Import perubahan sekali lagi” pada pemindahan terdahulu.",
-    "deviceSignInRestricted": "Organisasi anda meminta anda log masuk dengan e-mel, kata laluan dan kod dua langkah, bukan kod peranti: log masuk dengan cara itu pada peranti baharu."
+    "deviceSignInRestricted": "Organisasi anda meminta anda log masuk dengan e-mel, kata laluan dan kod dua langkah, bukan kod peranti: log masuk dengan cara itu pada peranti baharu.",
+    "organizationDomainAdded": "Organisasi ini sudah mempunyai domain ini. Statusnya kekal seperti sedia ada.",
+    "organizationDomainInvalid": "Masukkan nama domain, seperti example.com."
   }
 }

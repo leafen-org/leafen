@@ -13,15 +13,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A block's last edit, as the foot of Notion's block menu names it (seen
-// 2026-10-01: "〈이름〉 최종 편집" and when): the latest change to the blocks'
+// A block's last edit, as the foot of the block menu names it ("〈이름〉 최종
+// 편집" and when): the latest change to the blocks'
 // structure or text that the page's history holds — its history beginning,
 // at first or anew, is no edit — or, when later, the blocks' own last
 // change, such as a move, with who made it. Several blocks take the latest.
 // Beside it, who made the block (pageBlockFirstMade), for the activity the
 // foot shows under the pointer; each with the kind of connection it came
-// through, an integration's named alone as Notion's (seen 2026-11-26). A
-// person a move kept by name stands for the account that brought the block in.
+// through, an integration's named alone. A person a move kept by name
+// stands for the account that brought the block in.
 
 func readPageBlockLastEdit(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
@@ -118,8 +118,8 @@ func pageBlockLastEdit(app core.App, pageID string, ids []string) (pageBlockLast
 }
 
 // pageBlockEdit is one block's last edit: who made it, when (ms) and through
-// which connection, which its menu names beside them as Notion's does (seen
-// 2026-11-05) and its mentions' notices name (noticeConnection).
+// which connection, which its menu names beside them and its mentions'
+// notices name (noticeConnection).
 type pageBlockEdit struct {
 	ActorID    string
 	At         int64

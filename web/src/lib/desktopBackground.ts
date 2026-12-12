@@ -1,12 +1,12 @@
 import i18next from "i18next";
 import { isPackagedClient } from "./packagedClient";
 
-// The desktop app keeping on behind its last window once it is closed, as
-// Notion's app (desktop/background_desktop.go), and while this computer
-// serves: in the menu bar or tray, opening at login, keeping the computer
-// awake unless turned off; and the app's command search,
-// ⇧⌘K (Ctrl+Shift+K) from anywhere or the key chosen, written as Notion
-// writes it ("shift+command+k", none for the default), and on a Mac its
+// The desktop app keeping on behind its last window once it is closed
+// (desktop/background_desktop.go), so notifications and this computer's
+// serving go on: in the menu bar or tray, opening at login, keeping the
+// computer awake unless turned off; and the app's command search,
+// ⇧⌘K (Ctrl+Shift+K) from anywhere or the key chosen, written as
+// "shift+command+k" (none for the default), and on a Mac its
 // menu bar icon (desktop/command_search_desktop.go).
 
 export type DesktopBackgroundSettings = { keepRunning: boolean; openAtLogin: boolean; keepAwake: boolean; awakeOnBattery: boolean;
@@ -27,7 +27,7 @@ const KEY_NAMES: Record<string, string> = { space: "Space", return: "↵", backs
 
 /**
  * A written key as it shows: on a Mac its symbols in the Mac's order (⌃⌥⇧⌘K),
- * elsewhere its words (Ctrl+Shift+K), as Notion's setting and search foot show it.
+ * elsewhere its words (Ctrl+Shift+K), in the setting and the search's foot alike.
  */
 export function shortcutKeys(text: string, mac: boolean): string[] {
   const parts = text.toLowerCase().split("+").filter(Boolean);

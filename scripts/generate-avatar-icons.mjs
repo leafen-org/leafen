@@ -11,7 +11,7 @@ import { gofmt } from './gofmt.mjs'
 // the glyph's drawing in the weights the app shows; --from-phosphor reads the
 // drawings again from the installed package. Until 2026-11-09 each person's
 // new account was given one; since then nobody is given one and a person
-// without a photo shows their first letter, as in Notion. The server keeps
+// without a photo shows their first letter. The server keeps
 // the names to refuse others and serves each as an image for the API; the
 // web app draws them in the text color, a weight for each size. An icon
 // marked "retired" is no longer offered, yet still drawn for those who have

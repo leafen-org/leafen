@@ -22,5 +22,5 @@
   "pending": "Wysłano prośbę o dołączenie. Gdy właściciel przestrzeni roboczej ją zatwierdzi, uzyskasz dostęp.",
   "alreadyMember": "Jesteś już członkiem tej przestrzeni roboczej.",
   "open": "Otwórz przestrzeń roboczą",
-  "serverAdminSeesAll": "Administratorzy tego serwera widzą wszystko, co znajduje się na serwerze."
+  "serverAdminSeesAll": "Administratorzy tego serwera zarządzają kontami i sposobem logowania oraz tworzą kopie zapasowe całego serwera."
 }

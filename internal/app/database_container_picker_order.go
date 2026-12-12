@@ -12,41 +12,27 @@ import (
 )
 
 // The order every list of sources to link, search or relate to reads
-// (readDatabaseContainerPicker), as Notion's (seen 2026-11-11: its source
-// lists ask its search for "relevance" with the reader's recent visits to
-// boost): a search's best found first (searchTitleScore), then those the list
+// (readDatabaseContainerPicker): a search's best found first
+// (searchTitleScore), then those the list
 // asks first (a block's own, its "추천"), then those whose page the reader
 // visited, on this device or another, the latest visit first, then the rest
 // by their latest change, then by their database and their place in it.
 //
-// What this browser alone opened leads none of them, as Notion's ranking
-// doesn't read the device's own list of opens (seen 2026-12-08 in Chrome, two
-// tabs at different times, the relation window's search of four full-page
-// databases: the list of opens the page sent to boost with was in none of
-// each result's ranking signals, and those opened one to fifteen minutes
-// before led nothing). Notion's own account-wide visit signal comes in hours
-// later, through a learned re-rank that orders four equal titles differently
-// from one request to the next; a visit leads here at once instead, so a
-// person finds the database they just looked at again without searching.
+// What this browser alone opened leads none of them: a visit leads at once,
+// from whichever device the reader made it on, so a person finds the
+// database they just looked at again without searching.
 //
 // Only a page's own database leads for its page's visits: a full-page
 // database's, or a wiki's (databaseContainerPickerLedSQL). One held in a
 // page's body leads for neither its page visited nor itself opened alone in
-// a search, as Notion's lists don't lead it (seen 2026-12-08 in Chrome, two
-// tabs at different times, the relation window's search of four inline
-// databases and two full-page ones: an inline one whose page was opened, or
-// opened alone with "전체 페이지로 열기" in one minute or in two, or by its
-// address, stayed among those never opened).
+// a search.
 //
 // Unsearched, a list that asks for them (scope.held: "관계형 대상", every
 // "기존 데이터 소스 연결하기", a view's "데이터베이스") puts the databases
 // held in the bodies of the pages the reader visited first after those it
 // asks first, the latest visited page's first, then by their latest change,
-// as Notion's put those of the pages recently opened before its search's
-// (seen 2026-12-08 in Chrome, two tabs at different times: untitled ones no
-// search finds led, and none while something was searched). Notion keys
-// them on this device's opens; here, as every visit above, on the reader's
-// visits from any device. A search leaves them where they are.
+// the visits read, as every visit above, from any device (untitled ones no
+// search finds lead too). A search leaves them where they are.
 //
 // A page reads no further than it lists, not every source to sort them all:
 // those asked first and those the reader visited are few (a person keeps the
@@ -125,6 +111,8 @@ type databaseContainerPickerCandidate struct {
 	key    databaseContainerPickerKey
 	// Found by its place, not its name (database_container_picker_place.go).
 	byPlace bool
+	// The name an untitled one was searched by (database_container_picker_untitled.go).
+	listedAs string
 }
 
 func (candidate *databaseContainerPickerCandidate) place(scope databaseContainerPickerScope, score int) {
@@ -151,6 +139,9 @@ type databaseContainerPickerScope struct {
 	// Whether a list without a search leads with the databases held in the
 	// bodies of the pages the reader visited (the order above).
 	held bool
+	// The names an untitled source is listed and searched by, in the
+	// reader's language (database_container_picker_untitled.go).
+	untitled databaseContainerPickerUntitledWords
 }
 
 func newDatabaseContainerPickerScope(app core.App, owner, workspaceID, reader string, first []any, held bool) databaseContainerPickerScope {
@@ -179,11 +170,9 @@ const databaseContainerPickerViewSQL = `COALESCE((
 		ORDER BY [[view_membership]].[[position]], [[view_membership]].[[view_id]] LIMIT 1
 	), '') AS [[view_id]]`
 
-// A source in the trash is offered by no list, as Notion's lists of sources
-// to link, relate to or start a database from leave one out (seen
-// 2026-11-19: one of a database's sources sent to the trash from its 데이터
-// 소스 관리 left the relation window's and the new database window's search,
-// and came back with it): its database in the trash, or it kept in its
+// A source in the trash is offered by no list of sources to link, relate to
+// or start a database from (one sent to the trash from its database's 데이터
+// 소스 관리 comes back to them with it): its database in the trash, or it kept in its
 // database in the trash where it stands (database_source_trash_in_place.go).
 var databaseContainerPickerNotTrashedSQL = `NOT EXISTS (
 		SELECT 1 FROM {{leafen_database_container_trash}} AS [[trash]]
@@ -335,11 +324,12 @@ func (scope databaseContainerPickerScope) list(after *databaseContainerPickerKey
 	return found, nil
 }
 
-// search reads every source's title and keeps, after `after`, up to `want`
-// of those a search's keywords find, by the one rule every search judges a
-// title by (workspace_search_keywords.go): those holding every word first,
-// then those holding some, as Notion's lists of sources to link find "W411 …"
-// by "w409원천" (seen 2026-11-11), ranked as Notion's search ranks titles;
+// search reads every source's title — an untitled one's the name it is
+// listed by (database_container_picker_untitled.go) — and keeps, after
+// `after`, up to `want` of those a search's keywords find, by the one rule
+// every search judges a title by (workspace_search_keywords.go): those holding every word first,
+// then those holding some (a list of sources to link finds "W411 …" by
+// "w409원천"), ranked as every search ranks titles;
 // after them, those found by their place (database_container_picker_place.go).
 func (scope databaseContainerPickerScope) search(query string, after *databaseContainerPickerKey, want int) ([]databaseContainerPickerCandidate, error) {
 	read := []databaseContainerPickerCandidate{}
@@ -353,14 +343,23 @@ func (scope databaseContainerPickerScope) search(query string, after *databaseCo
 	if err != nil {
 		return nil, err
 	}
+	untitled, err := scope.untitledShownNames(read)
+	if err != nil {
+		return nil, err
+	}
 	folded := foldSearchText(query)
 	keywords := readWorkspaceSearchKeywords(folded)
 	kept := []databaseContainerPickerCandidate{}
 	for _, candidate := range read {
-		all, some := keywords.match(candidate.Title)
-		score := searchTitleScore(folded, foldSearchText(candidate.Title), all)
+		// An untitled one by the name it is listed by.
+		title := candidate.Title
+		if name, ok := untitled[candidate.ID]; ok && strings.TrimSpace(title) == "" {
+			title, candidate.listedAs = name, name
+		}
+		all, some := keywords.match(title)
+		score := searchTitleScore(folded, foldSearchText(title), all)
 		if !some {
-			if score, some = databaseContainerPickerPlaceMatch(keywords, candidate.Title,
+			if score, some = databaseContainerPickerPlaceMatch(keywords, title,
 				databaseContainerPickerPlaceTitles(places, candidate.PageID)); !some {
 				continue
 			}

@@ -19,8 +19,7 @@ import type { Session, Workspace } from "@/types";
 import styles from "./InternalConnectionShare.module.css";
 
 /**
- * Who manages an internal connection, as Notion's connection page keeps it
- * (seen 2026-11-21): no "소유자" tab, but "🔒 공유 ⌄" on the top bar, whose
+ * Who manages an internal connection: no "소유자" tab, but "🔒 공유 ⌄" on the top bar, whose
  * 456px window has "공유" over a line; a field to find someone by name or
  * email beside a blue "공유" that adds whoever was picked; each owner — the
  * maker marked "생성자", the person looking "(나)", their email under — with
@@ -160,7 +159,7 @@ function SharePopup({ session, workspace, connectionId, anchor, onClose }: {
   );
 }
 
-/** "모두 허용 ⌄"'s menu: "제거하기" alone, as Notion's (seen 2026-11-21). */
+/** "모두 허용 ⌄"'s menu: "제거하기" alone. */
 function RoleMenu({ anchor, onClose, onRemove }: { anchor: HTMLElement; onClose(): void; onRemove(): void }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const menuRef = useRef<HTMLDivElement>(null), firstRef = useRef<HTMLButtonElement>(null);

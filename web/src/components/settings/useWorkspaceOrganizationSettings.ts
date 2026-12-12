@@ -253,8 +253,8 @@ export function useWorkspaceOrganizationSettings({
   // A change goes by the settings as they are when it is sent, not as they
   // were when its control was drawn: a confirm window ("소유자로 변경",
   // "제거") stays open while another change read in the background replaces
-  // what's shown, and the change pressed there did nothing and said nothing
-  // (2026-12-02). A read under way is waited for, and the change is sent
+  // what's shown, and the change pressed there did nothing and said nothing.
+  // A read under way is waited for, and the change is sent
   // against what it brought; the server refuses one that no longer holds,
   // and its reason is said.
   const latest = useRef(visible);
@@ -265,7 +265,16 @@ export function useWorkspaceOrganizationSettings({
     if (reading) return;
     for (const resolve of readSettled.current.splice(0)) resolve();
   }, [reading, visible.snapshot]);
-  const mutate = useCallback(async (mutation: OrganizationSettingsMutation) => {
+  // A failure is said in a notice, or to `onRefused` where the change was
+  // asked in a window that says it under its field (OrganizationSettingsMutate).
+  const mutate = useCallback(async (
+    mutation: OrganizationSettingsMutation,
+    options?: { onRefused?: (reason: string) => void },
+  ) => {
+    const refused = (message: string | null) => {
+      if (options?.onRefused) options.onRefused(message ?? "");
+      else if (message) notify(message, "error");
+    };
     const place = contextKeyRef.current;
     const shown = latest.current;
     if (shown.loading || shown.refreshing || shown.continuing) {
@@ -276,7 +285,7 @@ export function useWorkspaceOrganizationSettings({
     const snapshot = latest.current.snapshot;
     const controller = controllerRef.current;
     if (!snapshot || !controller || !isCurrent(snapshot.snapshotIdentity)) {
-      notify(changeFallback, "error");
+      refused(changeFallback);
       return;
     }
     setState((current) => ({ ...current, error: "", mutating: true }));
@@ -291,8 +300,7 @@ export function useWorkspaceOrganizationSettings({
       if (isCurrent(snapshot.snapshotIdentity)) refresh();
     } catch (error) {
       if (!isCurrent(snapshot.snapshotIdentity)) return;
-      const message = userErrorToast(error, changeFallback);
-      if (message) notify(message, "error");
+      refused(userErrorToast(error, changeFallback));
       setState((current) => ({ ...current, mutating: false }));
     }
   }, [changeFallback, isCurrent, notify, refresh, session, workspace.organizationId]);

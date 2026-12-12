@@ -1,0 +1,42 @@
+{
+  "pages": "Pages",
+  "pagesKinds": "Tools like Notion · Confluence · Coda",
+  "messenger": "Messenger",
+  "messengerKinds": "Tools like Slack · Microsoft Teams · Discord",
+  "building": "Under construction",
+  "messengerBuilding": "The messenger is being built. Once it’s ready, it opens here.",
+  "opening": "Opening in your browser…",
+  "opened": "Opened in your browser.",
+  "openFailed": "Couldn’t open it in your browser. Press again.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "A newer version is ready"
+  },
+  "status": {
+    "ownHere": "This computer is the server · only this computer opens it",
+    "ownOutside": "This computer is the server · other devices open it at {{address}}",
+    "ownAway": "This computer’s server isn’t answering",
+    "server": "Connected to {{server}}",
+    "serverAway": "{{server}} isn’t answering. Once it does, you can open it.",
+    "thisComputer": "This computer",
+    "choose": "Server to open",
+    "addServer": "Add another server",
+    "openOwnSpace": "Open my own space on this computer",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} and 1 more",
+    "moreWorkspaces_other": "{{names}} and {{count}} more"
+  },
+  "preferences": "This computer",
+  "close": "Close",
+  "handedOver": {
+    "title": "Pages now open in your browser",
+    "opened_one": "The tab you had open opened in your browser as it was.",
+    "opened_other": "The {{count}} tabs you had open opened in your browser as they were.",
+    "unopened_one": "A tab of an account no longer logged in to this app didn’t open.",
+    "unopened_other": "{{count}} tabs of accounts no longer logged in to this app didn’t open.",
+    "left_one": "A page with text the server didn’t take stays on this device only.",
+    "left_other": "{{count}} pages with text the server didn’t take stay on this device only.",
+    "noticesMac": "Notifications keep coming from Leafen in the menu bar.",
+    "noticesWindows": "Notifications keep coming from Leafen in the taskbar’s notification area."
+  }
+}

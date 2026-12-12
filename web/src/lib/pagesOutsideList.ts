@@ -13,8 +13,8 @@ import { isPageBusyRefusal } from "./pageBusy";
 // address as any page does,
 // read from the server when the list lacks it. It stays through the list's
 // later reads, as it is shown, and stands in no section of the sidebar
-// (pageTreeModel's inPageTree), as Notion's search opens a page its sidebar
-// doesn't list (2026-11-14: its address said "이 페이지에 대한 사용 권한
+// (pageTreeModel's inPageTree), as search opens a page the sidebar doesn't
+// list (2026-11-14: its address said "이 페이지에 대한 사용 권한
 // 없음", and opened from search it stood under "개인 페이지" until the list
 // was read again). Once a list holds it, it is the list's. Open, it is read
 // again as the list is and when its page says it changed, so what became of

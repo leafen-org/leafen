@@ -72,13 +72,12 @@ it a folder that is kept.
 Renaming the service's domain on Railway lets the old name go at once: set
 `LEAFEN_PUBLIC_URL` to the new address in the service's Variables and deploy
 the change, and everyone logs in again at the new address (members without a
-password with a device code from Settings › Server › Users). Until the
+password with a device code from Server admin › Users). Until the
 variable is changed, the links Leafen makes still name the old address; its
 screens and the administrators' inbox say so.
 
-Nothing else is required. Leafen's thanks in the app (the workspace menu's GitHub line, and the sponsor list and the row at
-the bottom of Home that come in a later update) stay on by default; the server's administrator
-turns them off in Settings → Server → Updates, and a host may set `LEAFEN_SPONSOR_CREDIT=off` to keep them off.
+Nothing else is required. The workspace menu's GitHub line, Leafen's one ask in the app, stays on by default; the server's
+administrator turns it off in Server admin → Updates, and a host may set `LEAFEN_SPONSOR_CREDIT=off` to keep it off.
 
 ## The first administrator on each platform
 

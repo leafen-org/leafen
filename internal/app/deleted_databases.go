@@ -326,7 +326,7 @@ func restoreDeletedDatabase(event *core.RequestEvent) error {
 		restored := deletedDatabaseRestored{PageID: item.PageID, BlockID: item.ContainerID}
 		if item.InPlace {
 			// A source kept in its database names its first view there, which
-			// the trash opens that database at, as Notion's (seen 2026-11-13).
+			// the trash opens that database at.
 			// dropped read: where the restored database opens only; unread, it opens at its database
 			if view, err := firstViewOfSourceIn(event.App, item.ContainerID, item.DataSourceID); err == nil {
 				restored.ViewID = view

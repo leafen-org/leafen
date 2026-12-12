@@ -34,7 +34,7 @@ const roleRank = Object.fromEntries(Object.values(organizationRoles).map((role, 
 
 /**
  * The organization's people, as 사람's member table: who, their role, and
- * what else can be done with them under "⋯" (seen on Notion's member rows).
+ * what else can be done with them under "⋯", as a member's row has it.
  * Its order is that table's too — by name, A to Z at first, under
  * "사용자 ↑", or by role (2026-11-15: rows came as the server listed them,
  * the owner between the others).
@@ -107,7 +107,7 @@ export function WorkspaceOrganizationMembers({
         key: "remove", label: t("remove"), separatorBefore: true, disabled: disabled || member.requiresContentReassignment,
         description: member.requiresContentReassignment ? t("removeOwnsWorkspace") : undefined,
         run: closing(() => void confirmAction({
-          // Removing someone asks first, as Notion's does (seen 2026-10-08).
+          // Removing someone asks first.
           message: t("removeOrgMemberConfirm", { name: label }), detail: t("removeOrgMemberConfirmDetail"),
           confirmLabel: t("remove"), danger: true,
         }).then((confirmed) => {

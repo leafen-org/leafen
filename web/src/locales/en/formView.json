@@ -7,6 +7,7 @@
   "closed": "Form closed",
   "choose": "Choose",
   "copyLink": "Copy form link",
+  "embedForm": "Embed this form",
   "copyLinkFailed": "Couldn’t copy the form link",
   "description": "Description",
   "duplicateQuestion": "Duplicate question",
@@ -67,7 +68,8 @@
   "questionType": "Question type",
   "linkedProperty": "View linked property",
   "shareForm": "Share form",
-  "noticeWeb": "Anyone with the link can fill out this form.",
+  "noticeWeb": "This form is public, so anyone holding its link can respond.",
+  "publicFormCaution": "Don’t put passwords or anything else you keep secret into this form.",
   "noticeWorkspace": "Only members of this workspace can fill out this form.",
   "noticeWorkspaceNamed": "This form is open only to members of {{workspace}}.",
   "noticeClosed": "This form is closed and takes no new responses.",
@@ -118,6 +120,7 @@
   "responseCopy": "Email me a copy",
   "responseCopyPhone": "Send a copy",
   "responseCopySent": "A copy was sent to your email",
+  "responseCopySentTo": "A copy was sent to {{address}}.",
   "responseCopyFailed": "Couldn’t send the copy. Try again in a moment.",
   "buttonColorDefault": "Default",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Red"
   },
   "optionName": "Option name",
+  "dragOption": "Drag to move {{name}}",
   "removeOption": "Delete option",
   "optionNameNoComma": "An option’s name can’t have a comma.",
   "addOption": "Add option",

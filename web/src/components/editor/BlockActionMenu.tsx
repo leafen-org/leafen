@@ -1,11 +1,13 @@
 import { Fragment, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
+import { MenuGuideRow } from "@/components/GuideHelp";
 import type { GraphBlockType } from "@/contentGraph";
 import { BulletedListIcon, ChevronLeft, ChevronRight, GridIcon, TableHeaderColumnIcon, TableHeaderRowIcon } from "@/icons/leafen";
 import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import { inlineStartKey } from "@/lib/readingDirection";
-import { placeAround, placeAtPoint, placeBeside, POPOVER_MARGIN, popoverBackdropStyle, popoverPlacementStyle, popoverRectAt, usePopoverPlacement } from "@/lib/popoverPlacement";
+import { placeAround, placeAtPoint, placeBeside, POPOVER_MARGIN, popoverBackdropStyle, popoverPlacementStyle, popoverRectAt, usePopoverPlacement,
+  type PopoverSide } from "@/lib/popoverPlacement";
 import { BlockMenuSubmenu, type BlockSubmenu } from "./BlockMenuSubmenu";
 import { blockMenuShape } from "./blockMenuShape";
 import { blockTurnChoices } from "./blockTurnInto";
@@ -28,26 +30,42 @@ import { blockActionMenuItems, blockMenuKeys, blockTypeLabel, type BlockActionMe
 import { useBlockMenuShareKey } from "./blockMenuShareKey";
 import { blockMenuKeyRow, isBlockMenuKey } from "./blockMenuKeys";
 import { useEnglishAlsoRead } from "@/i18n/englishAlsoRead";
+import type { EmptyMediaMenu } from "./blockOwnMenuRows";
 
 export type { BlockMenuImage, BlockMenuImageFields } from "./blockActionMenuImageRows";
+
+/**
+ * The side of its box a menu opened from the keys stands on: under it, or
+ * over it where only that has room. Once over it, it stays over it while it
+ * fits there, and while neither side has room (moved into the window from
+ * there), turning under it only when only that has room — so a search
+ * whose rows shrink or grow doesn't move it from side to side (a code block
+ * near the window's middle: "줄바꿈" under it, "Java" over it, then
+ * "줄바꿈" and the unsearched list kept over it).
+ */
+function sideByBox(box: { top: number; bottom: number }, height: number, windowHeight: number, held: PopoverSide | undefined) {
+  const under = windowHeight - box.bottom - POPOVER_MARGIN >= height, over = box.top - POPOVER_MARGIN >= height;
+  return (held === "above" ? over || !under : over && !under) ? "above" : "below";
+}
 export type { BlockMenuPanel, BlockPageInAnchor, DatabasePageLeftovers } from "./blockActionMenuItems";
 
 /**
  * The block menu of the handle: delete, duplicate, turn into, the image's
  * own actions, copy, copy link to block, move, comment, caption and color,
- * in the preserved order. Turn into and color open beside the menu, as
- * Notion's; alignment opens as a panel of it, an image's link and alt text their own windows (ImageLinkWindow, ImageAltText).
+ * in the preserved order. Turn into and color open beside the menu;
+ * alignment opens as a panel of it, an image's link and alt text their own windows (ImageLinkWindow, ImageAltText).
  * Its rows are blockActionMenuItems'.
  */
-export function BlockActionMenu(props: BlockActionMenuProps) {
+export function BlockActionMenu(props: BlockActionMenuProps & { emptyMedia?: EmptyMediaMenu }) {
   const { activeColor, activeType, captionVisible, direction, image, emptyImage, file, database, listFormat, clickEffect, selectionCount, several, turnIntoSynced = true,
     onClose, onColor, onDuplicate, onDuplicateWithoutContent, toggleCaption, turnInto, onPageIn, onTurnDatabase, code, table, initialPanel = "main",
     anchor, footer, returnFocusRef, readOnly = false, pressed = false, onBlockKey } = props;
-  // A short menu has the search only where its handle says (ReadOnlyBlockHandle).
-  const searchable = !readOnly || props.searchable === true;
+  // A short menu has the search only where its handle says (ReadOnlyBlockHandle); one a wider
+  // touch screen's "더 보기" opened has none (EditorBlockMenuAnchor.bare).
+  const searchable = (!readOnly || props.searchable === true) && anchor?.bare !== true;
   const { t } = useTranslation(["blockHandle", "common", "editor"]);
   const { phone, touch } = useSidebarLayout(true), rehearsal = usePressRehearsal();
-  // A phone's menu is Notion's "작업" sheet; its tools' "전환" and "색" keep their own screens, in the
+  // A phone's menu is the "작업" sheet; its tools' "전환" and "색" keep their own screens, in the
   // keyboard's place where the strip opened them there (BlockStripPanel).
   const [strip] = useState(() => phone && (initialPanel === "turn" || initialPanel === "color") && currentStripPanel()?.kind === initialPanel
     ? initialPanel : null);
@@ -64,29 +82,35 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
   const request = useRef(0), live = useRef(true);
   useLayoutEffect(() => { live.current = true; return () => { live.current = false; request.current++; }; }, []);
   const many = selectionCount > 1;
-  // The common rows (blockMenuShape); an empty image has no turn or color, only a link for the picture to come (Notion's, 2026-11-03).
-  // The head names the blocks' kind, several of more than one kind by their count, as Notion's "블록 3개" (seen 2026-11-13) —
+  // The common rows (blockMenuShape); an empty image has no turn or color, only a link for the picture to come.
+  // The head names the blocks' kind, several of more than one kind by their count ("블록 3개") —
   // the blocks the handle gives (blockMenuSelection), none inside another, so lines chosen inside a chosen one count for nothing;
   // several as their first leads them (blockMenuSeveral).
-  const shape = many ? several?.shape ?? blockMenuShape(activeType === "mixed" ? [] : [activeType]) : { ...blockMenuShape(activeType), ...(emptyImage ? { turn: false, color: false } : {}) };
+  // An empty media, embed, file or bookmark block keeps its own few rows (EmptyMediaMenu).
+  const emptyMedia = many ? undefined : props.emptyMedia;
+  const shape = many ? several?.shape ?? blockMenuShape(activeType === "mixed" ? [] : [activeType]) : { ...blockMenuShape(activeType), ...(emptyImage ? { turn: false, color: false } : {}),
+    ...(emptyMedia ? { turn: false, color: emptyMedia.color, comment: emptyMedia.talk } : {}) };
   const kindHead = <div className={styles.menuLabel} data-block-menu-type>{many && several ? several.head
-    : activeType === "mixed" ? t("blockHandle:menu.blockCount", { count: selectionCount }) : blockTypeLabel(activeType)}</div>;
+    : activeType === "mixed" ? t("blockHandle:menu.blockCount", { count: selectionCount })
+      // A column group is named for its columns, whatever their number.
+      : activeType === "column_list" ? t("blockHandle:turnMenu.columns") : blockTypeLabel(activeType)}</div>;
   const turnChoices = !many && (image || file || database)
     ? image?.turnChoices ?? file?.turnChoices ?? database?.turnChoices ?? [] : blockTurnChoices(selectionCount, turnIntoSynced);
   // A file row that turns into another block keeps its original and rename
-  // under "추가 옵션", as Notion's (seen 2026-11-07: a .docx and a .pdf row);
+  // under "추가 옵션" (a .docx and a .pdf row);
   // one that doesn't, a .txt, shows them in the menu but on a touch screen (BlockMenuFile.groupMore).
   const fileMore = Boolean(file) && activeType === "file" && (turnChoices.length > 0 || file?.groupMore === true);
   // From its handle the menu stands left of it (right where there is no
   // room), 5px off, its middle on the handle's and kept 12px inside the
-  // window, as Notion's (seen 2026-10-31; again 2026-11-01: the gap on both
-  // sides, 12 above and below); a right click opens it at the pointer. From
-  // the keyboard it stands under the block's box at its left edge, or over it
-  // where only that has room, and where neither has moved up to show whole
-  // (seen 2026-11-04 and, a simple table's, 2026-11-09).
+  // window (the gap on both sides, 12 above and below); a right click opens
+  // it at the pointer. From the keyboard it stands under the block's box at
+  // its left edge, or over it where only that has room, and where neither
+  // has moved up to show whole (a simple table's too). As its search
+  // changes its rows it keeps the side it is on (sideByBox).
   const handle = anchor?.handle, box = anchor?.box;
-  // No taller than 70% of the window, its rows scrolling inside, as Notion's
-  // (seen 2026-11-07: 408 high in a 583 window, where it was all 533).
+  const sideNow = useRef<PopoverSide | undefined>(undefined);
+  // No taller than 70% of the window, its rows scrolling inside, so the whole
+  // menu stays in view (408 high in a 583 window, where it was all 533).
   const placed = usePopoverPlacement(menuRef, anchor && !own ? (measured, viewport) => {
     const cap = Math.floor(viewport.height * 0.7);
     const size = { ...measured, height: Math.min(measured.height, cap) };
@@ -94,19 +118,20 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
       ? placeBeside({ ...popoverRectAt({ top: handle.top, bottom: handle.bottom, left: handle.left }), right: handle.right }, size, viewport,
         { prefer: "left", gap: 5, offsetTop: (handle.bottom - handle.top - size.height) / 2, cap })
       : box ? placeAround(popoverRectAt({ top: box.top, bottom: box.bottom, left: box.left }), size, viewport, { gap: 0, rise: true, cap,
-        prefer: viewport.height - box.bottom - POPOVER_MARGIN < size.height && box.top - POPOVER_MARGIN >= size.height ? "above" : "below" })
+        prefer: sideByBox(box, size.height, viewport.height, sideNow.current) })
       // At a press (a right click, a tool's "…"), from the pixel under the pointer, whole (pressedPoint).
       : anchor.pressed ? placeAtPoint(anchor, size, viewport, { cap })
       // At a point worked out from a box (a key on a tool's "…"), over it where
-      // only that has room: its bottom at the point (Notion's code "…", seen 2026-11-06).
-      : viewport.height - anchor.y - POPOVER_MARGIN < size.height && anchor.y - POPOVER_MARGIN >= size.height
+      // only that has room: its bottom at the point.
+      : sideByBox({ top: anchor.y, bottom: anchor.y }, size.height, viewport.height, sideNow.current) === "above"
         ? placeAround(popoverRectAt({ top: anchor.y, bottom: anchor.y, left: anchor.x }), size, viewport, { gap: 0, rise: true, prefer: "above", cap })
         : placeAtPoint(anchor, size, viewport, { cap });
   } : null,
     [anchor], undefined, false);
+  sideNow.current = placed?.side;
   const visible = !anchor || placed !== null;
   // A menu opened by the pointer leaves no focus ring on its handle when it
-  // closes, as Notion's (seen 2026-10-31); one opened from the keys gives the
+  // closes; one opened from the keys gives the
   // focus back to where it came from.
   const keysNow = useOpenedFromKeyboard();
   const [openedFromKeys] = useState(keysNow);
@@ -121,14 +146,19 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
     if (found && (found.shares > 0 || found.comments > 0)) { setLeftovers(found); setPanel("turnInline"); }
     else command.run();
   }
-  const actions = blockActionMenuItems(props, { t, panel, setPanel, query, many, shape, turnChoices, fileMore, kindHead, sheet, touch, leftovers, turnDatabase });
+  // A touch screen's menu, a phone's sheet or a tablet's, has no "편집 내용 제안" nor "여기에서 발표" for any block, shown
+  // or found, which a computer's menus have; the page's own "⋯" keeps its suggesting switch.
+  const rows = touch ? { ...props, onSuggest: undefined, onPresent: undefined } : props;
+  const actions = blockActionMenuItems(emptyMedia ? { ...rows, onPresent: emptyMedia.talk ? rows.onPresent : undefined,
+    bookmark: emptyMedia.onCopySource ? { onCopySource: emptyMedia.onCopySource } : undefined } : rows,
+  { t, panel, setPanel, query, many, shape, turnChoices, fileMore, kindHead, sheet, touch, leftovers, turnDatabase });
   // A database's rows it can't take now, and "옮기기" without the page's full access (useBlockMoveTip), are dimmed.
   const dimmed = [...database?.rows.filter(row => row.disabled).map(row => row.id) ?? [], ...props.moveTip ? ["move"] : []];
 
   // A short menu with no search (a locked page's, a reader's) holds the focus
   // itself and, opened by the pointer, lights no row until the pointer or an
-  // arrow moves, as Notion's locked page's line and database menus (seen
-  // 2026-12-08 in Chrome at 1440 in two tabs: no row lit, ↓ lit the first).
+  // arrow moves, as a locked page's line and database menus do (no row lit,
+  // ↓ lights the first).
   const picker = useNativeMenu({ items: actions, open: visible && !own && !rehearsal, menuRef, label: t("blockHandle:menu.ariaLabel"),
     disabledKeys: dimmed,
     focusOwnerRef: panel === "main" && searchable ? searchRef : undefined,
@@ -154,7 +184,7 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
   const triggerRefs = { turn: turnRef, color: colorRef, direction: directionRef, more: moreRef, duplicate: duplicateRef,
     align: alignRef, openWith: openWithRef, listFormat: listFormatRef, language: languageRef, clickEffect: effectRef };
   // A submenu its row's press opened takes the keys at its first row, unringed till a key moves; the keys' opening
-  // rings it at once (Notion's, seen 2026-11-11: "전환" pressed, "텍스트" only greyed).
+  // rings it at once ("전환" pressed, "텍스트" only greyed).
   const [pressedOpen, setPressedOpen] = useState<BlockSubmenu | null>(null);
   useLayoutEffect(() => { if (pressedOpen && !submenus[pressedOpen].state.isOpen) setPressedOpen(null); });
   const submenuRefs = { turn: turnMenuRef, color: colorMenuRef, direction: directionMenuRef, more: moreMenuRef, duplicate: duplicateMenuRef, align: alignMenuRef, openWith: openWithMenuRef,
@@ -184,8 +214,8 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
     if ((initialPanel === "color" || initialPanel === "turn") && !initialColor.current) {
       initialColor.current = true; (initialPanel === "turn" ? turn : color).state.open("first");
     }
-    // A touch screen's search waits for a tap with the keyboard down: Measured 2026-11-16 after the press only (no script in the page before it), Notion's iPad Pro 11 Safari (two tabs 11 minutes apart), ⋮⋮ tapped, no caret in it.
-    // Elsewhere the search takes the keys: Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440, ⌘/ from a line opened it with its search ringed.
+    // A touch screen's search waits for a tap with the keyboard down, so the menu shows whole: ⋮⋮ tapped, no caret in it.
+    // Elsewhere the search takes the keys: ⌘/ from a line opens it with its search ringed.
     else if (panel === "main" && lastPanel.current !== panel && !touch)
       searchRef.current?.focus({ preventScroll: true });
     lastPanel.current = panel;
@@ -201,6 +231,7 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
     const kindName = readOnly || panel === "main" ? image && !many ? blockTypeLabel("image") : file && !many ? file.label ?? blockTypeLabel(activeType as GraphBlockType)
       : database && !many ? database.header : table && !many ? blockTypeLabel("table") : activeType !== "mixed" ? blockTypeLabel(activeType) : undefined : undefined;
     return <BlockActionPhoneSheet typeLabel={kindName} groups={panel === "main" ? rows : []} footer={panel === "main" ? footer : undefined}
+      guide={panel === "main" && !many ? database?.guide : undefined}
       source={kind => ({ activeColor, activeType, selectionCount, direction, choices: turnChoices, alignment: file?.align ?? image?.align, listFormat, clickEffect,
         language: many ? several?.language : code?.language, entries: kind === "more" ? moreEntries : kind === "duplicate" ? duplicateEntries : kind === "openWith" ? openWithEntries : undefined })}
       panel={panel === "main" ? undefined : { title: actions.find(action => action.id === "back")?.label ?? "", onBack: () => setPanel("main"), rows: rows.flat(),
@@ -283,7 +314,9 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
           {leftovers.comments > 0 ? <p className={styles.blockMenuFieldHelp}>{t("blockHandle:turnInline.comments", { count: leftovers.comments })}</p> : null}
         </> : null}
       </Fragment>)}
-      {panel === "main" && !query.trim() && footer ? <>{divider}{footer}</> : null}</BlockMenuList>
+      {panel === "main" && !query.trim() && footer ? <>{divider}{footer}</> : null}
+      {/* A database's menu, inline or full-page, ends with the guide's chapter on databases, under its foot. */}
+      {panel === "main" && !query.trim() && database?.guide && !many ? <MenuGuideRow place={database.guide} /> : null}</BlockMenuList>
     </div>
     {(["turn", "color", "direction", "more", "duplicate", "align", "openWith", "listFormat", "language", "clickEffect"] as const).map(kind => submenus[kind].state.isOpen && panel === "main" && !query.trim()
       ? <BlockMenuSubmenu key={kind} kind={kind} main={menuRef} triggerRef={triggerRefs[kind]} menuRef={submenuRefs[kind]}
@@ -292,7 +325,7 @@ export function BlockActionMenu(props: BlockActionMenuProps) {
           entries={kind === "more" ? moreEntries : kind === "duplicate" ? duplicateEntries : kind === "openWith" ? openWithEntries : undefined}
           choices={turnChoices} alignment={file?.align ?? image?.align} listFormat={listFormat} language={many ? several?.language : code?.language} clickEffect={clickEffect}
           // Opened by the pointer too, the list takes the keys at its first row, unringed until a key moves
-          // (Notion's: ↓ then goes to the second row, seen 2026-11-15; ← or Esc gives them back to the menu, 2026-11-01).
+          // (↓ then goes to the second row; ← or Esc gives them back to the menu).
           menuOptions={submenus[kind].submenuProps} focusOnOpen openedByKeys={submenus[kind].state.focusStrategy !== null && pressedOpen !== kind} /> : null)}
   </>;
   return typeof document === "undefined" ? menu : createPortal(menu, rehearsal ?? document.body);

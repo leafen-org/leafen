@@ -6,8 +6,8 @@ const LINES = "M6.93 7.87h6.67M6.93 10.4h5.07";
 
 /**
  * A square speech bubble, its tail down at the lower start, two lines inside,
- * the upper longer: Notion's comment (a phone's caret tools, seen 2026-11-13
- * at 3x). Filled (`weight="fill"`) its lines are cut out of it, as a page's
+ * the upper longer: a comment (a phone's caret tools). Filled
+ * (`weight="fill"`) its lines are cut out of it, as a page's
  * "댓글 추가" draws it.
  */
 export const CommentIcon = ({ weight, ...p }: LeafenIconProps) => {
@@ -32,12 +32,10 @@ export const CommentIcon = ({ weight, ...p }: LeafenIconProps) => {
 };
 
 /**
- * A square bubble on a 16 box, its tail down at the lower start, as Notion's
- * small comment marks: a picture's new comment (seen 2026-11-05) and, with
- * two lines of text in it, a block's or a picture's discussions
- * (commentFilledSmall, seen 2026-11-09, and 2026-11-25 at 1000 and 1440,
- * dpr 2: its ink 2.1–13.9 across and 2.6–14.3 down, the lines 4.6–11.4
- * across) — smaller in its box than the comment tools' bubble (CommentIcon).
+ * A square bubble on a 16 box, its tail down at the lower start, the small
+ * comment marks: a picture's new comment and, with two lines of text in it,
+ * a block's or a picture's discussions — smaller in its box than the comment
+ * tools' bubble (CommentIcon).
  */
 export const CommentSmallIcon = ({ lines = false, ...p }: LeafenIconProps & { lines?: boolean }) => (
   <IconSvg {...p} viewBox="0 0 16 16" glyph={lines ? "comment-small-lines" : "comment-small"} line={1.25}>
@@ -50,8 +48,7 @@ export const CommentSmallIcon = ({ lines = false, ...p }: LeafenIconProps & { li
  * Two square speech bubbles, the back one at the upper start, its tail down
  * at its lower start, and the front one over its lower end, its tail down
  * at its own lower end: a block's mark when it holds both suggestions and
- * comments, as Notion's (chatSmall, seen 2026-11-25 at 1000 and 1440, dpr 2:
- * 1.25 lines of 16, its ink 1–15 across and 2.3–14.5 down). The back
+ * comments (1.25 lines of 16). The back
  * bubble's lines stop where the front one stands.
  */
 export const ChatBubblesIcon = (p: LeafenIconProps) => (
@@ -62,9 +59,8 @@ export const ChatBubblesIcon = (p: LeafenIconProps) => (
 );
 
 /**
- * A page's comment settings' mark, as Notion's phone "페이지 사용자 지정"
- * draws its rows (commentFilled, seen 2026-11-16 on the A90): a wide
- * rounded bubble, its tail down at the lower start, drawn as a ring with two
+ * A page's comment settings' mark, as a phone's "페이지 사용자 지정" draws
+ * its rows: a wide rounded bubble, its tail down at the lower start, drawn as a ring with two
  * lines inside, the upper longer, in the words' colour.
  */
 export const CommentBubbleIcon = (p: LeafenIconProps) => (
@@ -76,9 +72,8 @@ export const CommentBubbleIcon = (p: LeafenIconProps) => (
 
 /**
  * A comment's send: a round mark with an arrow up cut out of it, filling the
- * button it is drawn in, as Notion's (arrowInCircleUpFill, seen 2026-11-15:
- * a 24px mark, its round 15.25 of its 20 units, the arrow's line 1.25 from
- * 6.5 to 12.86 with arms 2.6 each way).
+ * button it is drawn in (its round 15.25 of its 20 units, the arrow's line
+ * 1.25).
  */
 export const SendCircleIcon = (p: SVGProps<SVGSVGElement>) => {
   const mask = useId();
@@ -96,10 +91,9 @@ export const SendCircleIcon = (p: SVGProps<SVGSVGElement>) => {
 };
 
 /**
- * A suggestion's reject beside its accept's tick, Notion's thin cross
- * (xMarkSmall, seen 2026-11-22 at 1440 in a suggestion card's buttons, the
- * margin's and "모든 토론"'s alike): two 1.25 lines of 16 with round ends
- * crossing in its middle, from 3.8 to 12.2 both ways.
+ * A suggestion's reject beside its accept's tick, a thin cross (a suggestion
+ * card's buttons, the margin's and "모든 토론"'s alike): two 1.25 lines of 16
+ * with round ends crossing in its middle.
  */
 export const XMarkSmallIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 16 16" glyph="x-mark-small" line={1.25}>

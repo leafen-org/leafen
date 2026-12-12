@@ -4,10 +4,8 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // A page's share window follows a change made to the page's sharing
 // elsewhere while it is open — by an agent (its own request or leafen_call),
-// another tab or device — as Notion's does within about a second (seen
-// 2026-11-29 in Chrome: a guest's role changed in one tab showed in the other
-// tab's open share window 0.5 and 0.9 seconds later, an invite being typed
-// there kept). The change sockets of everyone in the page's workspace say
+// another tab or device — within about a second, an invite being typed
+// there kept. The change sockets of everyone in the page's workspace say
 // {"sharing":true} (workspace_change_socket.go), and an open share window
 // reads the page's sharing again (pageShareEvents.ts useShareReadAgain).
 // What says so is the one write every change of a page's sharing makes: its
@@ -15,7 +13,8 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // removed, the web link and its role, the site published or taken down,
 // its teamspace's roles on it, its access unlinked from the pages above or
 // linked again, its agents' scope — and a database page's rules, which its
-// window counts beside them.
+// window counts beside them. A database's own shares say so too
+// (database_share_follow.go).
 // (2026-11-29: a teamspace's role on a page changed through the API left the
 // owner's open share window as it was until it was opened again, as did the
 // web link turned on: the page list's mark the socket waits on moves for a

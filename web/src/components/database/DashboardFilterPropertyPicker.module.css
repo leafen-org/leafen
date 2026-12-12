@@ -1,10 +1,9 @@
-/* A dashboard filter's sources, as Notion's (seen twice on 2026-11-17 at
-   1440, dark): the menu stops at 400px and its search stays put while the
-   sources scroll under it, the list running the menu's full width 8px under
-   the search — its rows 4px in, a 12px gap above the first head and 4px under
-   the last row. Each source's head is its name and how many widgets show it,
-   12px apart on one baseline, 4px over its first row (5px with the rows' 1px
-   gap) and 15px under the last row before it (16px). */
+/* A dashboard filter's sources: the menu stops at 400px and its search stays
+   put while the sources scroll under it, the list running the menu's full
+   width 8px under the search — its rows 4px in, a 12px gap above the first
+   head and 4px under the last row. Each source's head is its name and how
+   many widgets show it, 12px apart on one baseline, 4px over its first row
+   (5px with the rows' 1px gap) and 15px under the last row before it (16px). */
 /* Its own column, not the property pickers' (whose search scrolls with
    their rows in a window that lends them its inside): its search stays. */
 .picker {
@@ -41,10 +40,10 @@
   margin-top: 15px;
 }
 
-/* The name in the secondary text grey, the count in the tertiary one, as
-   Notion's phone sheet (iPhone 17 at 402, dark, 2026-11-17: 173,169,163 and
-   125,122,117). Its desktop menu paints the light theme's pair in the dark
-   one too (#7d7a75 and #a19e99, seen twice at 1440 on 2026-11-17), below. */
+/* The name in the secondary text grey, the count in the tertiary one
+   (173,169,163 and 125,122,117 on a dark phone). Its desktop menu paints
+   the light theme's pair in the dark one too (#7d7a75 and #a19e99),
+   below. */
 .title {
   min-width: 0;
   overflow: hidden;
@@ -57,7 +56,7 @@
 }
 
 /* The count's 13px line sits in the middle of a 1px-padded box, whose
-   baseline the name's meets (Notion's). */
+   baseline the name's meets. */
 .views {
   display: flex;
   flex: none;
@@ -92,9 +91,8 @@
 }
 
 /* A phone's: the source's name in 15px grey over its group, the count 12px
-   after it, the group's white 14pt under their line (Notion's iPhone 17 at
-   402, 2026-11-17: the search ending at 194, the line at 226, the group at
-   240; seen before too) — the sheet's 16px gap less 7 under the head. */
+   after it, the group's white 14pt under their line — the sheet's 16px gap
+   less 7 under the head. */
 .sheetHead {
   display: flex;
   align-items: baseline;

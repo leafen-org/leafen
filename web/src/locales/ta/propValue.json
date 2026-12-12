@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} திற",
   "openOrDownloadFile": "{{name}} திற அல்லது பதிவிறக்கு",
-  "noAccess": "அணுகல் இல்லை"
+  "noAccess": "அணுகல் இல்லை",
+  "formulaError": "பிழை"
 }

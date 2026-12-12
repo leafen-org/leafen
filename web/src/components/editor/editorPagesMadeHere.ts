@@ -13,7 +13,7 @@ import { pageMapOf } from "@/lib/pageIndex";
 
 // The pages a change to a page's body makes on the server — a line turned
 // into a page ("/페이지", "전환 → 페이지"), a page link's new page — show at
-// once, as Notion's (a press answers on the next
+// once (a press answers on the next
 // frame; "/페이지" waited for the change to be saved and the page list read
 // again, 460 ms on a NAS): in the page list, and opening from what this
 // device keeps (openPageBeforeMade), what asks the server about them waiting

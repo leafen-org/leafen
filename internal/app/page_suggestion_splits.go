@@ -12,8 +12,8 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// A line break suggested in a text block splits the block at once, as
-// Notion's does, and only the break is suggested. In the middle of the text,
+// A line break suggested in a text block splits the block at once, and
+// only the break is suggested. In the middle of the text,
 // the text after the break moves to a new block right after it; at the start
 // of the text, a new empty block goes right before it. The block before the
 // break holds the suggestion's thread (splitSuggestionId) and the block after

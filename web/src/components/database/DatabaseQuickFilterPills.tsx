@@ -21,9 +21,9 @@ import styles from "./DatabaseQuickFilterBar.module.css";
 const NO_RECT = { top: 0, bottom: 0, left: 0, right: 0 };
 
 /**
- * The view's sorts as the bar's first pill, as Notion's (seen 2026-10-01): one
- * sort names its property after an arrow of its direction, more read "정렬
- * 2개"; pressing it opens the sorts' editor under it, placed as the toolbar's lists (toolbarListFit).
+ * The view's sorts as the bar's first pill: one sort names its property after an arrow of its
+ * direction, more read "정렬 2개"; pressing it opens the sorts' editor under it, placed as the
+ * toolbar's lists (toolbarListFit).
  */
 export function SortPill({ view, properties, writable, open, unsaved = false, zIndex, onOpenChange, onUpdateView }: {
   view: GraphView;
@@ -33,7 +33,8 @@ export function SortPill({ view, properties, writable, open, unsaved = false, zI
   properties: DbProperty[];
   writable: boolean;
   open: boolean;
-  onOpenChange(open: boolean): void;
+  /** `pressed`: opened by a press, not the keys. */
+  onOpenChange(open: boolean, pressed?: boolean): void;
   onUpdateView(view: GraphView): void;
 }) {
   const labels = databaseViewLabels();
@@ -48,14 +49,14 @@ export function SortPill({ view, properties, writable, open, unsaved = false, zI
   return (
     <span className={styles.pillWrap}>
       <button ref={pillRef} type="button" className={styles.pill} data-quick-sort aria-haspopup="dialog" aria-expanded={open}
-        disabled={!writable} aria-label={labels.editSorts} onClick={() => onOpenChange(!open)}>
+        disabled={!writable} aria-label={labels.editSorts} onClick={(event) => onOpenChange(!open, event.detail > 0)}>
         <Icon size={only ? "tiny" : "small"} trim aria-hidden="true" />
         <span {...(only ? ownWords() : undefined)}>{name}</span>
         <CountChevronDown size="tiny" trim className={styles.pillChevron} aria-hidden="true" />
         {unsaved ? <span className={styles.unsaved} aria-hidden="true" data-unsaved /> : null}
       </button>
       {open && phone ? (
-        // On a phone, the sheet the toolbar's "정렬" opens (Notion's, seen 2026-10-21).
+        // On a phone, the sheet the toolbar's "정렬" opens.
         <PhoneSheet title={labels.sorts} label={labels.editSorts} onClose={() => onOpenChange(false)} data={{ "data-quick-sort-editor": "" }}>
           <DatabaseSortSettings view={view} properties={properties} onUpdateView={onUpdateView} sheet />
         </PhoneSheet>
@@ -70,8 +71,8 @@ export function SortPill({ view, properties, writable, open, unsaved = false, zI
 }
 
 /**
- * The view's advanced filter as a pill after the sorts, as Notion's (seen
- * 2026-10-04): "규칙 N개", which opens its rules' editor under it.
+ * The view's advanced filter as a pill after the sorts: "규칙 N개", which
+ * opens its rules' editor under it.
  */
 export function AdvancedFilterPill({ view, properties, snapshot, writable, open, unsaved = false, onOpenChange, onUpdateView }: {
   view: GraphView;
@@ -93,18 +94,18 @@ export function AdvancedFilterPill({ view, properties, snapshot, writable, open,
       <button ref={pillRef} type="button" className={styles.pill} data-quick-advanced-filter aria-haspopup="dialog" aria-expanded={open}
         disabled={!writable} {...advancedPillPress(open, () => onOpenChange(!open))}>
         <FilterIcon size="small" trim aria-hidden="true" />
-        <span>{labels.advancedFilterPill(advanced.count)}</span>
+        <span>{labels.advancedFilterPill(advanced.items)}</span>
         <CountChevronDown size="tiny" trim className={styles.pillChevron} aria-hidden="true" />
         {unsaved ? <span className={styles.unsaved} aria-hidden="true" data-unsaved /> : null}
       </button>
       {open && phone ? (
-        // On a phone, the "고급 필터" sheet (Notion's, seen 2026-10-21); "필터 제거" closes it with the pill.
-        <PhoneSheet title={labels.sheetAdvancedFilter} label={labels.advancedFilterPill(advanced.count)} onClose={() => onOpenChange(false)}
+        // On a phone, the "고급 필터" sheet; "필터 제거" closes it with the pill.
+        <PhoneSheet title={labels.sheetAdvancedFilter} label={labels.advancedFilterPill(advanced.items)} onClose={() => onOpenChange(false)}
           data={{ "data-quick-advanced-filter-editor": "" }}>
           {advanced.sheetEditor(() => onOpenChange(false))}
         </PhoneSheet>
       ) : open ? (
-        <AdvancedFilterWindow anchor={pillRef} label={labels.advancedFilterPill(advanced.count)} onClose={() => onOpenChange(false)}>
+        <AdvancedFilterWindow anchor={pillRef} label={labels.advancedFilterPill(advanced.items)} onClose={() => onOpenChange(false)}>
           {advanced.editor}
         </AdvancedFilterWindow>
       ) : null}

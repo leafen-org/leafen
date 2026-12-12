@@ -7,8 +7,8 @@ import "./prismManual";
 import * as Prism from "prismjs";
 import { loadedPrismGrammar, loadPrismGrammar, prismGrammarId } from "./codeHighlightPrismGrammars";
 
-// A code block's words take their colors while they are typed, as Notion's
-// (seen 2026-11-06: "let" turns blue as "let b" is typed): each Prism piece
+// A code block's words take their colors while they are typed ("let" turns
+// blue as "let b" is typed): each Prism piece
 // of the code being edited carries its token names, which codeTheme.css colors
 // under `.code-highlight`, the same names the colored copy shown at rest uses.
 const key = new PluginKey<DecorationSet>("nativeCodeColors");
@@ -34,12 +34,19 @@ function piecesOf(code: ProseNode, grammarId: string, grammar: Prism.Grammar) {
   return pieces;
 }
 
+// More steps than this in one transaction have every code block looked at again.
+const MOST_STEPS_FOLLOWED = 64;
+
 /**
  * Where a transaction changed its document, in the new document's positions,
- * or null when a step of it changes what has no range (a node's attribute):
- * then every code block is looked at again.
+ * or null when a step of it changes what has no range (a node's attribute)
+ * or it has many steps: then every code block is looked at again. Each
+ * step's range is carried through every step after it, and 10,000 lines
+ * turned into headings at once carried 50 million, each looked for from the
+ * page's top.
  */
 function changedRanges(tr: Transaction) {
+  if (tr.steps.length > MOST_STEPS_FOLLOWED) return null;
   if (tr.steps.some(step => !(step instanceof ReplaceStep || step instanceof ReplaceAroundStep))) return null;
   const ranges: [number, number][] = [];
   tr.mapping.maps.forEach((map, index) => map.forEach((_from, _to, start, end) => {

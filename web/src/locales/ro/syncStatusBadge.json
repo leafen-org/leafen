@@ -74,6 +74,8 @@
   "keptChangeRefused": "Serverul nu a acceptat o modificare păstrată pe acest dispozitiv, așa că aceasta a fost eliminată de aici.",
   "dlpRefusedEdits": "Politica de prevenire a pierderii datelor a organizației tale blochează un termen sensibil în ceea ce ai scris, așa că această pagină nu este salvată. Elimină termenul și pagina se salvează; până atunci, rămâne doar pe acest dispozitiv.",
   "dlpRefusedEditsInLine": "Politica de prevenire a pierderii datelor a organizației tale blochează un termen sensibil în linia care începe cu „{{line}}”, așa că această pagină nu este salvată. Elimină termenul din acea linie și pagina se salvează; până atunci, rămâne doar pe acest dispozitiv.",
+  "heldNotice": "Nesalvat · Această pagină are un termen blocat de organizația ta",
+  "heldShowNotice": "Arată notificarea",
   "lockRefusedKept": "Modificările făcute aici care nu au putut fi trimise au fost eliminate. Copiază ce ai scris pentru a păstra textul.",
   "unsavedChanges": "Modificarea ta nu a putut fi păstrată pe acest dispozitiv și nu este încă salvată. Ține această filă deschisă — va fi trimisă din nou când serverul sau acest dispozitiv o vor putea primi.",
   "copyRefusedEdits": "Copiază",
@@ -98,7 +100,9 @@
     "tipPending_few": "{{count}} modificări se vor sincroniza data viitoare când ești online. Sunt păstrate pe acest dispozitiv.",
     "tipPending_other": "{{count}} de modificări se vor sincroniza data viitoare când ești online. Sunt păstrate pe acest dispozitiv.",
     "tipReadOnly": "Nu ești conectat la server. Se reconectează…",
-    "retryHint": "Apasă pentru a încerca conectarea acum"
+    "retryHint": "Apasă pentru a încerca conectarea acum",
+    "heldLabel": "Nesalvat",
+    "heldHint": "Apasă pentru a vedea din nou notificarea"
   },
   "offlineMark": {
     "title": "Nicio conexiune la server",

@@ -2,8 +2,6 @@ package app
 
 import (
 	"errors"
-	"mime"
-	"net/mail"
 	"strconv"
 	"strings"
 	"time"
@@ -128,9 +126,9 @@ func buildScheduledBackupRunAlert(settings storedAdministratorSettings, recipien
 		body.WriteString(details + run.ErrorReason + "\r\n")
 	}
 	if korean {
-		body.WriteString("설정 → 서버 → 백업에서 백업 위치를 확인해 주세요. 백업이 다시 되면 이 알림은 멈춥니다.\r\n")
+		body.WriteString("서버 관리 → 백업에서 백업 위치를 확인해 주세요. 백업이 다시 되면 이 알림은 멈춥니다.\r\n")
 	} else {
-		body.WriteString("Check the backup location in Settings → Server → Backups. These mails stop once a backup succeeds.\r\n")
+		body.WriteString("Check the backup location in Server admin → Backups. These mails stop once a backup succeeds.\r\n")
 	}
 	if origin := othersLinkOrigin(); origin != "" {
 		body.WriteString("\r\n" + origin + "\r\n")
@@ -138,20 +136,12 @@ func buildScheduledBackupRunAlert(settings storedAdministratorSettings, recipien
 	return serverAdministratorMail(settings, recipient, subject, body.String())
 }
 
-// serverAdministratorMail is a plain-text mail from the server.
+// serverAdministratorMail is a mail from the server to its administrators,
+// as plain text and as Leafen's mail page (mail_message.go).
 func serverAdministratorMail(settings storedAdministratorSettings, recipient, subject, body string) []byte {
-	from := (&mail.Address{Name: settings.SenderName, Address: settings.SenderAddress}).String()
-	headers := []string{
-		"From: " + from,
-		"To: " + (&mail.Address{Address: recipient}).String(),
-		"Subject: " + mime.QEncoding.Encode("UTF-8", subject),
-		"Date: " + time.Now().UTC().Format(time.RFC1123Z),
-		"Auto-Submitted: auto-generated",
-		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=UTF-8",
-		"Content-Transfer-Encoding: 8bit",
-	}
-	return []byte(strings.Join(headers, "\r\n") + "\r\n\r\n" + body)
+	return writeLeafenMail(settings, recipient, leafenMail{
+		Subject: subject, Language: mailLanguageOf(subject), Plain: body, Origin: othersLinkOrigin(),
+	})
 }
 
 // scheduledBackupAlertReason says why the last run failed, as the settings

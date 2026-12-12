@@ -2,10 +2,9 @@ import type { ReactNode } from "react";
 import { IconSvg } from "@/icons/leafen/iconPrimitives";
 import styles from "./DatabaseDashboardWidgets.module.css";
 
-// The five marks over an empty dashboard's "+ 조회수 보기" in Edit mode, as
-// Notion's (seen 2026-11-07 and 2026-11-12, measured off its 1440 picture):
-// a timeline, three bars with no base line, a pie with one slice cut, a
-// table and a line over an L of axes, 32 boxes 24 apart, their lines 2px.
+// The five marks over an empty dashboard's "+ 조회수 보기" in Edit mode: a
+// timeline, three bars with no base line, a pie with one slice cut, a table
+// and a line over an L of axes, 32 boxes 24 apart, their lines 2px.
 const EMPTY_MARKS: readonly { glyph: string; marks: ReactNode }[] = [
   { glyph: "dashboard-empty-timeline", marks: <>
     <rect x="4.5" y="6" width="11" height="8" rx="1.5" />
@@ -41,11 +40,8 @@ export function DashboardEmptyMarks({ className }: { className?: string }) {
 
 // Three faint widget cards fanned out under an empty dashboard's "대시보드
 // 편집": a list tipped back on the left, a gauge upright in the middle and
-// a table tipped forward on the right, fading out at their feet. Leafen's
-// own drawing in the place, size and role of Notion's picture
-// (Notion's seen 2026-11-07 at 1440: three cards 268×96 under the button,
-// the middle one 100 wide and level, the others turned 10° away from it;
-// its top 60 under the button and as faint as Notion's in both themes).
+// a table tipped forward on the right, fading out at their feet: Leafen's
+// own drawing.
 
 const CARD = { width: 100, height: 120, radius: 10 };
 const LIST_BARS = [54, 36, 24];

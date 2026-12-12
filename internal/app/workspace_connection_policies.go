@@ -14,17 +14,17 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The workspace owner's policies of Notion's "연결 → 관리 → 사용 권한
-// 관리하기" and "이모지" (seen 2026-10-02): who may make personal access
+// The workspace owner's policies of "연결 → 관리 → 사용 권한 관리하기" and
+// "이모지": who may make personal access
 // tokens — every member or the workspace's owners only, a member's tokens
 // stopping in the API once members may not — whether automations and
 // buttons may send webhooks, failing them when not, and whether only owners
-// add custom emoji; and "공개 페이지 → 설정"'s "페이지가 Notion 사이트로
-// 게시되었음을 항상 표시" (on by default), the banner over a page published as
+// add custom emoji; and "공개 페이지 → 설정"'s "리펜 사이트로 게시된 페이지에
+// 늘 표시하기" (on by default), the banner over a page published as
 // a site. Tokens may also be the owners' and chosen groups'
 // (workspace_policy_groups.go). Its "사용자 지정 MCP 서버 활성화하기" and the
 // servers its people may connect are workspace_custom_mcp_policy.go's.
-// Notion's limits on installed and internal connections aren't Leafen's.
+// Installed and internal connections have no limit here.
 
 const (
 	workspaceConnectionPoliciesPath     = "/workspaces/{workspaceId}/connection-policies"
@@ -74,7 +74,7 @@ type workspaceConnectionPoliciesInput struct {
 }
 
 // loadWorkspaceConnectionPolicies reads a workspace's policies; a workspace
-// that set none has Notion's defaults.
+// that set none has the defaults.
 func loadWorkspaceConnectionPolicies(app core.App, workspaceID string) (workspaceConnectionPolicies, error) {
 	policies := workspaceConnectionPolicies{}
 	err := app.DB().NewQuery(`

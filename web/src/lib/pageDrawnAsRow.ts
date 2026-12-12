@@ -2,8 +2,8 @@ import type { Page } from "@/types";
 
 /**
  * Whether a page is drawn as its database's page (StandaloneRowPage), whole
- * or in a peek, with its properties and the page menu: a wiki's page, as
- * Notion's wiki pages. That screen reads the page's graph and opens its room.
+ * or in a peek, with its properties and the page menu: a wiki's page. That
+ * screen reads the page's graph and opens its room.
  */
 export function pageDrawnAsRowPage(page: Pick<Page, "wikiDataSourceId" | "isWiki"> | null | undefined): boolean {
   return Boolean(page?.wikiDataSourceId) && !page?.isWiki;

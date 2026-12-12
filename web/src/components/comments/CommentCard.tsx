@@ -9,6 +9,7 @@ import { firstNewComment } from "@/lib/commentThreadUnread";
 import type { TextSpan } from "@/lib/types";
 import { usePeopleDirectoryRevision } from "@/lib/workspacePeopleDirectory";
 import styles from "../CommentsPanel.module.css";
+import wordsStyles from "./CommentWords.module.css";
 import listedStyles from "./AllDiscussions.module.css";
 import { ownWords } from "@/lib/textDirection";
 import headStyles from "./ReactedHead.module.css";
@@ -46,8 +47,9 @@ import { SuggestionCardSummary, wrapSuggestionFace } from "./SuggestionSummary";
 import ownReplyStyles from "./ThreadReplyRow.module.css";
 import { TitleThreadReplies } from "./TitleThreadReplies";
 import { ResolvedThreadCard, ResolvedThreadMark } from "./ResolvedThread";
+import { BesideThreadList, type BesideThreadListHandle } from "./BesideThreadList";
 import { focusReplyBox } from "./replyRowCaret";
-import { useTitleThreadAsks } from "./titleThreadReveal";
+import { followTitleThreadAsks, useTitleThreadAsks } from "./titleThreadReveal";
 
 export function CommentCard({
   comment,
@@ -105,30 +107,28 @@ export function CommentCard({
   /** Drawn beside its block, as the page's margin shows it, without saying where it is. */
   beside?: boolean;
   /**
-   * Drawn in a card under its block, as Notion's narrow page shows it (seen
-   * 2026-10-08): the text it is on quoted by a bar, nothing saying where it is.
+   * Drawn in a card under its block: the text it is on quoted by a bar, nothing saying where it is.
    */
   under?: boolean;
   /** Drawn in a window under a database value: its reply box is a block's card's. */
   inWindow?: boolean;
   /**
    * In such a window, the value's property's icon and name: the value it is
-   * on is quoted after them by a yellow bar, as Notion's (seen 2026-11-12).
+   * on is quoted after them by a yellow bar.
    */
   quoteLabel?: ReactNode;
   /**
    * Drawn under a page's title, in a feed post's discussion or in "모든
-   * 토론", as Notion's (seen 2026-10-08; "모든 토론" 2026-11-25 in two tabs):
+   * 토론":
    * its pictures joined by a line, its replies folded
    * behind their own row and, open, one step in (TitleThreadReplies). It is
    * answered from a box of its own that its "↩" opens at its end, the caret
    * in it, and that stays once opened; the field under the threads starts a
-   * new one (Notion's, seen 2026-11-25 on a Galaxy A90's Chrome at 411 and in
-   * Chrome at 1440, two tabs each; a feed post's in two tabs at 1440).
+   * new one.
    */
   flat?: boolean;
   /**
-   * Listed in "All discussions", as Notion's: where the thread is, quoted by
+   * Listed in "All discussions": where the thread is, quoted by
    * a yellow bar (its text or its block's text), and clicking the thread
    * shows that place in the page. Null quotes nothing.
    */
@@ -136,13 +136,13 @@ export function CommentCard({
   /** The listed thread last pressed or reopened in "모든 토론". */
   selected?: boolean;
   activeCommentId?: string;
-  /** The active comment was opened at its address (a notice, a link): no ring on it, as Notion's. */
+  /** The active comment was opened at its address (a notice, a link): no ring on it. */
   activeQuiet?: boolean;
   /** Shows where the thread is; true when the press opens its reply row too (a listed block's thread). */
   onRevealAnchor: () => boolean | void;
   /**
    * In a view of its own (DiscussionSideView): resolved, a card to reopen it
-   * stands where its reply row was, as Notion's.
+   * stands where its reply row was.
    */
   alone?: boolean;
   /** Opens the thread under a page's title in a view of its own ("▯ 열기"), from the button pressed. */
@@ -150,8 +150,11 @@ export function CommentCard({
   onStartReply: () => void;
   onReplyDraft: (value: TextSpan[]) => void;
   onSubmitReply: () => void;
-  /** Resolves or reopens the thread; true when a reopen opens its reply row too. */
-  onToggleResolved: () => boolean | void;
+  /**
+   * Resolves or reopens the thread; true when a reopen opens its reply row too, the caret in it, "row" when it opens
+   * the row and leaves the focus on the button pressed.
+   */
+  onToggleResolved: () => boolean | "row" | void;
   /** Accepts or rejects the thread's suggestion. */
   onSettleSuggestion: (decision: "accept" | "reject") => void;
   onEditComment: (comment: NativeComment, spans: readonly TextSpan[], files?: CommentEditFiles) => void;
@@ -185,10 +188,9 @@ export function CommentCard({
   const time = timeLabel(comment.createdAt);
   const isOwn = comment.authorId === userId;
   const suggestion = suggestionFacts(comment);
-  // A thread begun by a reaction to text has no comment to edit, as Notion's.
+  // A thread begun by a reaction to text has no comment to edit.
   const reactionThread = isReactionThread(comment);
-  // Without words it is headed and pictured by who reacts on it, as Notion's
-  // is: no time, no line of words under its quote (ReactionThreadHead).
+  // Without words it is headed and pictured by who reacts on it: no time, no line of words under its quote (ReactionThreadHead).
   const reactedHead = reactionThread && !text;
   const reactors = reactedHead ? reactionThreadPeople(comment) : null;
   const spokenAuthor = reactors ? reactionThreadNames(reactors, actorProfiles) : author;
@@ -211,44 +213,43 @@ export function CommentCard({
   // Its own reply box under a page's title, open since its "↩" was first
   // pressed, or while its replies are open; each press opens its replies and
   // takes the caret there again. An open suggestion listed in "모든 토론"
-  // has one too, as Notion's [↩ ✓ ✕ 😊 ⋯] (seen 2026-11-25 in Chrome at
-  // 1440 and 1000, two tabs: its "↩", or the suggestion pressed, opened its
-  // reply row and a letter typed went there).
+  // has one too.
   const ownReply = Boolean(flat && canComment && !comment.resolved && !reactionThread);
   const [replyOpen, setReplyOpen] = useState(() => !commentDraftEmpty(replyDraft.get())); // open again over words kept (commentDraftsKept.ts)
   // Its reply row opened by a press — its "↩", or the thread pressed or
   // reopened as its thread card asks, listed or in its own view — takes the
   // caret once drawn, what is typed from the press going in (replyRowCaret.ts).
   const threadRef = useRef<HTMLDivElement>(null), cardRef = useRef<HTMLElement>(null);
-  const openReply = () => {
+  const besideListRef = useRef<BesideThreadListHandle>(null);
+  const openReplyRow = (caret: boolean) => {
     if (!canComment || reactionThread || !(flat || alone)) return;
     if (flat) { setRepliesOpen(true); setReplyOpen(true); }
-    focusReplyBox(() => flat ? threadRef.current : cardRef.current);
+    if (caret) focusReplyBox(() => flat ? threadRef.current : cardRef.current);
     onStartReply();
   };
+  const openReply = () => openReplyRow(true);
   const openOwnReply = ownReply ? openReply : undefined;
   // Files dropped anywhere on the discussion — the whole thread drawn flat,
   // else its card — are its reply's, as pasted ones, while its reply box
   // shows; with none showing, a thread under a page's title with no replies
-  // and its box not opened, they go nowhere and not into the page, as Notion's
-  // (seen 2026-12-02 in two tabs; commentFileDrop).
+  // and its box not opened, they go nowhere and not into the page
+  // (commentFileDrop).
   const replyShown = flat ? ownReply && (replyOpen || replying || replies.length > 0) : canComment && !comment.resolved && !reactionThread;
   const replyTake = !canComment ? undefined : replyShown && replyAttachments?.enabled
     ? (files: File[]) => { if (!replying) onStartReply(); replyAttachments.add(files); } : () => {};
   const threadDrop = useCommentFileDrop(flat ? replyTake : undefined, threadRef);
   const cardDrop = useCommentFileDrop(flat ? undefined : replyTake, cardRef);
   const revealAnchor = () => { if (onRevealAnchor() && !comment.resolved) openReply(); };
-  const toggleResolved = () => { if (onToggleResolved()) openReply(); };
+  const toggleResolved = () => { const opens = onToggleResolved(); if (opens) openReplyRow(opens !== "row"); };
   const listed = listedQuote !== undefined;
   // Under a page's title, its thread pressed in "모든 토론" opens its replies
   // and its reply row, the caret left where it was (titleThreadReveal).
+  // Reopened elsewhere, it comes back here opened the same way.
   const revealAsks = useTitleThreadAsks(comment.id, Boolean(flat && !listed));
-  const revealSeen = useRef(revealAsks);
   useEffect(() => {
-    if (revealAsks === revealSeen.current) return;
-    revealSeen.current = revealAsks;
+    if (!followTitleThreadAsks(comment.id, revealAsks)) return;
     setRepliesOpen(true); setReplyOpen(true);
-  }, [revealAsks]);
+  }, [comment.id, revealAsks]);
 
   // A listed thread shows its place when clicked anywhere but on its controls.
   function revealFromCard(event: MouseEvent<HTMLElement>) {
@@ -271,8 +272,7 @@ export function CommentCard({
   });
 
   // The "New" line goes before the thread's first comment new to the reader,
-  // in Notion's shapes (CommentNewLine, seen 2026-11-25 in Chrome at 1440,
-  // two tabs at different times): in a card — beside its block, in a block's
+  // in these shapes (CommentNewLine): in a card — beside its block, in a block's
   // window — the card's line before that reply; drawn flat — under a page's
   // title, in "모든 토론", in a feed post's discussion — the reply's line
   // while the replies are open and none while they are folded, the thread's
@@ -282,11 +282,7 @@ export function CommentCard({
   const firstNewId = firstNewComment([comment, ...replies])?.id ?? readNewId;
   const underTitle = Boolean(flat && !listed && onOpenSide);
   const newWhole = underTitle && replies.length > 0 && (Boolean(comment.new) || readNewId === comment.id);
-  // Its folded replies opened by their row read the thread at once, as
-  // Notion's (seen 2026-11-25 in Chrome at 1440, two tabs at different times:
-  // an unread thread under a page's title kept its dot while folded and seen
-  // there, and pressing "답글 보기" took the dot off at once, the "New" line
-  // staying before the first new reply while they stayed open). One the
+  // Its folded replies opened by their row read the thread at once. One the
   // person marked unread stays so.
   const toggleReplies = () => {
     if (repliesOpen) { setReadNewId(undefined); setRepliesOpen(false); return; }
@@ -318,9 +314,12 @@ export function CommentCard({
     />
   </Fragment>);
 
+  // Beside its block the thread's comments scroll inside the card, its reply row under them (BesideThreadList).
+  const besideList = (parts: ReactNode) => beside
+    ? <BesideThreadList ref={besideListRef} hostClassName={commentHoverHost}>{parts}</BesideThreadList> : parts;
   const card = (
     <article ref={cardDrop.ref}
-      className={`${styles.comment} ${commentHoverHost} ${cardDrop.className}`}
+      className={`${styles.comment} ${beside ? "" : commentHoverHost} ${cardDrop.className}`}
       role="listitem"
       aria-label={comment.resolved
         ? t("commentsPanel:card.commentAriaResolved", { author: spokenAuthor, time })
@@ -332,7 +331,8 @@ export function CommentCard({
       data-target={isTarget ? "true" : undefined}
       data-beside={beside ? "true" : undefined}
     >
-      {/* None while it is being edited, as Notion's (seen 2026-11-06). */}
+      {besideList(<>
+      {/* None while it is being edited. */}
       {editing ? null : <CommentHoverActions canReact={canComment} onOpenReactionPicker={reactionPicker.open} reply={openOwnReply}
         open={flat && !reactionThread && !suggestion ? onOpenSide : undefined}
         resolve={canResolve ? { resolved: !!comment.resolved, onToggle: toggleResolved } : undefined}
@@ -343,8 +343,9 @@ export function CommentCard({
         <div className={styles.commentMeta}>
           {reactors ? <div className={headStyles.reacted}><ReactionThreadWords people={reactors} userId={userId} actorProfiles={actorProfiles} /></div>
             : <><span data-person-card={face.userId || undefined}>{author}</span><CreatedTime value={comment.createdAt} /></>}
-          {comment.resolved && !comment.parentId ? <ResolvedThreadMark /> : null}
-          {comment.editedAt ? <span>{t("commentsPanel:card.edited")}</span> : null}
+          {/* A resolved thread's head says so in place of its edited mark; its replies keep theirs. */}
+          {comment.resolved && !comment.parentId ? <ResolvedThreadMark />
+            : comment.editedAt ? <span>{t("commentsPanel:card.edited")}</span> : null}
           {/* Under a page's title one shown whole there has none (discussionShownWhole). */}
           {comment.unread && !(underTitle && discussionShownWhole(comment, replies)) ? (
             <span className={commentUnreadDot} role="img" aria-label={t("commentsPanel:card.unread")} data-comment-unread />
@@ -354,7 +355,7 @@ export function CommentCard({
           (listed ? listedQuote : quote) ? (
             <div className={listedStyles.quote} data-discussion-quote>
               <span className={listedStyles.quoteBar} aria-hidden="true" />
-              {/* Words chosen across blocks quote each block on its own line, as Notion's (seen 2026-11-09). */}
+              {/* Words chosen across blocks quote each block on its own line. */}
               <div className={listedStyles.quoteText} data-quote-lines={commentQuotePlacesOf(comment.body).quoteBlocks ? "" : undefined} {...ownWords()}>
                 {listed ? listedQuote : <>{windowQuote ? quoteLabel : null}<CommentQuoteWords body={comment.body} words={windowQuote} /></>}
               </div>
@@ -377,8 +378,8 @@ export function CommentCard({
             held={comment.attachments} onAttachError={onAttachError}
             onDraft={setEditDraft} onCancel={() => setEditing(false)} onSave={saveEdit} />
         ) : reactedHead ? null : (
-          // A comment's words set its direction, as a page's text does (lib/textDirection).
-          <div className={styles.commentText} dir="auto" onCopy={copyCommentText}>
+          // A comment's words read their own way, each paragraph its own, right under its head (CommentWords.module.css).
+          <div className={wordsStyles.commentText} dir="auto" onCopy={copyCommentText}>
             {text ? renderCommentRichText(spans) : comment.attachments?.length ? null : t("commentsPanel:card.emptyComment")}
           </div>
         )}
@@ -391,20 +392,21 @@ export function CommentCard({
           <CommentReactionChips reactions={comment.reactions} userId={userId} workspaceId={comment.workspaceId} canReact={canComment}
             onToggle={(emoji, reacted) => onReact(comment, emoji, reacted)} onOpenPicker={reactionPicker.open} />
         )}
-        {/* An open suggestion's accept and reject are its buttons' (CommentHoverActions), no row of their own, as Notion's (seen 2026-11-22). */}
+        {/* An open suggestion's accept and reject are its buttons' (CommentHoverActions), no row of their own. */}
         {comment.blockId && !beside && !listed && !under && (
           <div className={styles.commentActions}>
             <button type="button" onClick={revealAnchor}>{t("commentsPanel:actions.showInPage")}</button>
           </div>
         )}
       </div>
-      {/* Replies under the thread's comment, their faces in its column, as Notion's (seen 2026-10-28). */}
+      {/* Replies under the thread's comment, their faces in its column. */}
       {replies.length > 0 && !flat && (
         <div className={styles.replies} role="list" aria-label={t("commentsPanel:card.repliesAria", { count: replies.length })} data-comment-replies>
           {replies.map(replyCard)}
         </div>
       )}
-      {/* The reply row, as Notion's (seen 2026-10-28): the reader's face in the
+      </>)}
+      {/* The reply row: the reader's face in the
           faces' column, the box's words in line with the thread's. */}
       {canComment && !comment.resolved && !reactionThread && !flat && (
         <>
@@ -412,7 +414,8 @@ export function CommentCard({
             name={authorLabel({ ...comment, authorId: userId }, userId, actorProfiles)} size={24} />
           <CommentReplyComposer active={replying} activeRef={replyRef} attachments={replyAttachments} draft={replyDraft}
             inWindow={under || inWindow} toolsShown={beside} pageId={comment.pageId}
-            submitting={submittingReply} onStart={onStartReply} onDraft={onReplyDraft} onSubmit={onSubmitReply} />
+            submitting={submittingReply} onStart={onStartReply} onDraft={onReplyDraft}
+            onSubmit={beside ? () => { besideListRef.current?.followEnd(); onSubmitReply(); } : onSubmitReply} />
         </>
       )}
       {alone && canComment && comment.resolved && !reactionThread

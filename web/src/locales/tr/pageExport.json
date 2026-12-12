@@ -23,6 +23,7 @@
   "cancel": "İptal",
   "export": "Dışa aktar",
   "exporting": "Dışa aktarılıyor…",
+  "toldWhenEnded": "İndirme bağlantısını gelen kutunuza da göndereceğiz.",
   "exported": "Dışa aktarım indirildi",
   "printing": "Yazdırma penceresi açıldı",
   "failed": "Bu sayfa dışa aktarılamadı. Tekrar deneyin.",
@@ -32,6 +33,7 @@
     "busy": "Sunucu başka işlerle meşguldü, bu yüzden sayfa dışa aktarılamadı. Biraz sonra tekrar deneyin.",
     "permission": "Bu sayfayı veya içindeki bir sayfayı dışa aktarma erişiminiz yok.",
     "save": "Dosya oluşturuldu, ancak bu tarayıcı onu kaydedemedi. Boş alanı kontrol edip tekrar deneyin.",
+    "saveApp": "Dosya oluşturuldu ama bu cihaza kaydedilemedi. Boş alanı kontrol edip yeniden deneyin.",
     "reference": "Hata referansı: {{reference}}"
   },
   "linkOutside": "Bu sayfadaki bağlantılı bir veritabanı veya ilişki, sayfa dışındaki bir veritabanına işaret ediyor; bu yüzden bu sayfa tek başına Leafen arşivi olarak dışa aktarılamaz. Kaynağıyla birlikte almak için çalışma alanı arşivi dışa aktarımını kullanın.",

@@ -153,10 +153,10 @@ func remapPageDuplicationRelationValue(
 }
 
 // pageDuplicationRelationsOneWayOutside makes a copied two-way relation whose
-// other side stays outside the copy relate one way, keeping its pages, as
-// Notion's copy does (seen 2026-11-14: a page's copy, its database's own and
-// the API's duplicate each leave the copy's relation "양방향 관계형 꺼짐" and
-// the other database as it was). Naming that side, the copy claimed a side
+// other side stays outside the copy relate one way, keeping its pages: a
+// page's copy, its database's own and the API's duplicate each leave the
+// copy's relation "양방향 관계형 꺼짐" and the other database as it was.
+// Naming that side, the copy claimed a side
 // that names the original only (database_relation_half_pairs.go).
 func pageDuplicationRelationsOneWayOutside(
 	app core.App,
@@ -318,9 +318,8 @@ func pageDuplicationDatabaseReferenceKind(field string) string {
 		"pinned":
 		return "property"
 	// A view's own order of its rows (`rowOrder`, viewRowOrder.ts) names the
-	// copies, so a copied view shows them as its source showed its rows, as
-	// Notion's copy does (seen 2026-11-14); a row the copy leaves out (in
-	// the trash) or a linked view's row, not copied, keeps its ID.
+	// copies, so a copied view shows them as its source showed its rows; a
+	// row the copy leaves out (in
 	case "rowId", "rowOrder":
 		return "row"
 	default:

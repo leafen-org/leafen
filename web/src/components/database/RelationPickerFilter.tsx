@@ -12,7 +12,7 @@ import { verificationPropertyValue } from "./structuredPropertyValues";
 const RELATION_PICKER_SCOPES = ["active", "all", "verified", "archived"] as const;
 export type RelationPickerScope = typeof RELATION_PICKER_SCOPES[number];
 
-/** Whether a row is among those a relation's picker offers now, as Notion's filter (seen 2026-11-04). */
+/** Whether a row is among those a relation's picker offers now. */
 export function relationPickerOffers(scope: RelationPickerScope, page: Page, verificationIds: readonly string[]) {
   if (scope === "all") return true;
   if (scope === "archived") return Boolean(page.archivedAt);
@@ -21,9 +21,9 @@ export function relationPickerOffers(scope: RelationPickerScope, page: Page, ver
 }
 
 /**
- * The picker's filter, as Notion's "≡ ⌄" (seen 2026-11-04): all pages without
- * the archived ones at first, or with them, only verified ones or only
- * archived ones. Its list floats over the picker, which would clip it.
+ * The picker's filter: all pages without the archived ones at first, or with
+ * them, only verified ones or only archived ones. Its list floats over the
+ * picker, which would clip it.
  */
 export function RelationPickerFilter({ scope, onScope }: { scope: RelationPickerScope; onScope(scope: RelationPickerScope): void }) {
   const { t } = useTranslation("propertyCell");

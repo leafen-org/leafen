@@ -6,8 +6,8 @@ import (
 )
 
 // Moving a page, or blocks out of a page to another page, takes the page's
-// full access, a guest's or a member's alike, as Notion's move does: its
-// page "⋯" and every block's and database row's ⋮⋮ "옮기기" are dimmed
+// full access, a guest's or a member's alike: its page "⋯" and every
+// block's and database row's ⋮⋮ "옮기기" are dimmed
 // without it, with the same reason (the web's movesFromPage). Within its page
 // a block moves by any edit, and a copy anywhere takes only reading it.
 
@@ -31,19 +31,18 @@ func mayMoveFromPage(app core.App, actorID, pageID string) (bool, error) {
 }
 
 // A page leaves the page it is in — moved under another page or to another
-// place, or put in the trash — only for one who may edit that page too, as
-// Notion's does, a member's, an owner's and a guest's alike: a workspace
+// place, or put in the trash — only for one who may edit that page too, a
+// member's, an owner's and a guest's alike: a workspace
 // owner given full access to a page under another member's private page has
 // "옮기기" and "휴지통으로 이동" dimmed in its "⋯", the tip saying the page
-// above must be theirs to edit, while that member has both (seen 2026-12-03
-// in Chrome, two tabs at different times). So a page under someone's private
+// above must be theirs to edit, while that member has both. So a page under someone's private
 // page can't be taken out of it by one it was shared with, and no one's page
 // goes from under them unseen. A database item's page is its database's to
 // keep, as before. A page at the top of its place has no page above: a
 // member's leaves it by the move's own asks, while a guest's tops what is
 // shared with them, under no page they edit, so it stays, as their trash of
-// it does (page_metadata_guest.go) and as Notion's sidebar dims a guest's
-// "옮기기" there (seen 2026-11-16, two tabs). Its menus read the same rule
+// it does (page_metadata_guest.go), the sidebar dimming a guest's "옮기기"
+// there. Its menus read the same rule
 // (readPageActionAccess's aboveClosed); its order among the pages beside it
 // is an edit, as before.
 
@@ -202,12 +201,12 @@ func syncedCopyJoinsPages(app core.App, pageA, pageB string) (bool, error) {
 }
 
 // Lines turned into a page in another page ("전환 › 페이지 위치:") make a
-// page there, as Notion's do, for anyone who edits both pages — a guest given
-// edit too, though their "옮기기" is dimmed and a page they make is theirs
-// only to edit (seen 2026-11-29 in Chrome as a guest given edit: a page they
-// made with "/페이지" gave them "편집 허용" in its share window and dimmed
-// "옮기기" in both its menus, while "전환 › 페이지 위치:" took a line to
-// another page they edit as a page, leaving its link). The editor turns the
+// page there for anyone who edits both pages — a guest given edit too,
+// though their "옮기기" is dimmed and a page they make is theirs only to
+// edit (a page they make with "/페이지" gives them "편집 허용" in its share
+// window and dims "옮기기" in both its menus, while "전환 › 페이지 위치:"
+// takes a line to another page they edit as a page, leaving its link). The
+// editor turns the
 // lines into pages where they are, leaves the pages' links and moves the
 // pages (turnBlocksIntoPageIn), so such a page goes without the full access a
 // move asks, and its ⌘Z brings it back by the person's own move.

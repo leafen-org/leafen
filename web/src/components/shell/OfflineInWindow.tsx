@@ -8,12 +8,10 @@ import styles from "./OfflineInWindow.module.css";
  * lost (offlinePill.ts — as the foot notice says it, once Leafen's quiet
  * seconds have passed): its contents give way to words saying so inside the
  * window, and come back as they were, choices and words kept, the moment the
- * connection does. Notion's phone does so in the windows that need the
- * network (seen 2026-12-03 on a Galaxy A90's Chrome at 411, offline emulated,
- * twice in one tab and once in its wider touch window): "⋯ › 내보내기" gives
+ * connection does. "⋯ › 내보내기" gives
  * way to one line ("line"), the share sheet under its head to a state of a
  * mark, a title and a line ("state"; OfflineInWindow.module.css has their
- * measures). The words are Leafen's own. What had the focus inside gives it
+ * measures). What had the focus inside gives it
  * to the words, so the window's keys still reach the window, and the window
  * takes it back as they go. `onBack` hears the connection come back, for a
  * window that reads again then.

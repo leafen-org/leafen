@@ -12,7 +12,7 @@ import { TEMPLATE_PAGE_PARAM, templateAddress } from "@/components/database/useT
 import { pageMapOf, trashedPageIdsOf } from "@/lib/pageIndex";
 
 /**
- * The library's lists, as Notion's (seen 2026-10-01): the pages the reader
+ * The library's lists: the pages the reader
  * visited last first, their favorites in the favorites' order, and the
  * shared and private pages heading those sections, the last edited first.
  */
@@ -33,11 +33,10 @@ export type LibraryInput = {
 export type LibrarySettingsItem = "properties" | "filter" | "sort" | "group" | "archived";
 
 /**
- * What a view's "설정" lists, as Notion's library (its code, read
- * 2026-11-14; seen the same day at 1440): the teamspaces "보관된 페이지
- * 포함" alone, "최근" the columns shown and "필터", the favorites, shared and
- * private pages "정렬", "그룹화" and "보관된 페이지 포함" too. The documents
- * have their own tools.
+ * What a view's "설정" lists: the teamspaces "보관된 페이지 포함" alone,
+ * "최근" the columns shown and "필터", the favorites, shared and private
+ * pages "정렬", "그룹화" and "보관된 페이지 포함" too. The documents have
+ * their own tools.
  */
 const SETTINGS_ITEMS: Record<LibraryViewId, readonly LibrarySettingsItem[]> = {
   teamspaces: ["archived"],
@@ -53,7 +52,7 @@ export function librarySettingsItems(view: LibraryViewId): readonly LibrarySetti
 
 /**
  * The views a reader has. A guest's are the favorites and the pages shared
- * with them, as Notion's guest library (seen 2026-11-12) — no teamspaces,
+ * with them — no teamspaces,
  * recents or private pages. The documents follow the favorites.
  */
 export function libraryViews(guest: boolean): LibraryViewId[] {
@@ -108,15 +107,14 @@ export type LibrarySource =
 /**
  * Where a page lives, as the library's "출처" says: the page above it, or,
  * at the top, its teamspace, the reader's shared pages or their private
- * pages. A shared page's says nothing, as Notion's library leaves it empty
- * for whoever shares it and whoever it is shared with, guest or member (seen
- * 2026-11-12 and 11-13). So does a page under one the reader doesn't see
+ * pages. A shared page's says nothing, left empty
+ * for whoever shares it and whoever it is shared with, guest or member. So does a page under one the reader doesn't see
  * that names no shared page — a database's row or a wiki's page a
  * page-level rule gives them: their private pages are at the top, as a
  * path piece's menu reads them (pagesBeside).
  */
 export function librarySource(page: Page, input: Pick<LibraryInput, "pages" | "sharedPageIds">): LibrarySource {
-  // People's own database is under nothing, its "출처" empty, as Notion's (seen 2026-11-16).
+  // People's own database is under nothing, its "출처" empty.
   if (isPeopleDatabasePage(page)) return { kind: "shared" };
   // By the list's own index: a row looked through the whole list for its parent.
   const parent = page.parentId ? pageMapOf(input.pages).get(page.parentId) : undefined;
@@ -132,19 +130,18 @@ export function librarySourceTitle(source: LibrarySource, names: LibrarySourceNa
   return source.kind === "shared" ? "" : names.private;
 }
 
-/** What the "출처" column calls a teamspace and the private pages. */
-export type LibrarySourceNames = { teamspace(id: string): string; private: string };
+/** What the "출처" column calls a teamspace and the private pages, and a teamspace's icon (KeptIconGlyph's value). */
+export type LibrarySourceNames = { teamspace(id: string): string; teamspaceIcon?(id: string): string; private: string };
 
-/** The library's columns, as Notion's table names them. */
+/** The library's columns. */
 export type LibraryColumn = "name" | "creator" | "source" | "edited" | "visited" | "created" | "lastEditor";
 
-/** Every column, "최근"'s at first (Notion's, seen 2026-10-02 and 2026-11-14). */
+/** Every column, "최근"'s at first. */
 export const LIBRARY_COLUMNS: readonly LibraryColumn[] = ["name", "creator", "source", "edited", "visited", "created", "lastEditor"];
 export const DEFAULT_LIBRARY_COLUMNS: readonly LibraryColumn[] = ["name", "creator", "source", "edited", "visited"];
 
 /**
- * Each view's columns at first, as Notion's "속성 표시 여부" lists them (seen
- * 2026-10-31 and 2026-11-14 at 1440): those shown, then those hidden, in one
+ * Each view's columns at first: those shown, then those hidden, in one
  * order of the view's own. "최근" shows five and hides "생성 시간" and
  * "마지막으로 편집한 사람"; "즐겨찾기" and "공유된 페이지" show four and hide
  * those two and then "마지막 방문 시간"; "개인 페이지" shows the name and
@@ -166,13 +163,7 @@ export function defaultLibraryColumns(view: string): LibraryColumn[] {
 }
 
 /**
- * The sort a view has at first: "개인 페이지" its pages last edited first,
- * as Notion's (seen 2026-11-15 and 2026-11-16 at 1440: its "정렬" blue and,
- * opened, "마지막 수정 시간: 새로운 항목 → 오래된 항목"; its phone's filter
- * sheet "정렬 · 마지막 수정 시간"), and "최근" those visited last first (seen
- * 2026-11-16 in iPhone Safari 402: its filter sheet "정렬 · 마지막 방문 시간",
- * opening "마지막 방문 시간 · 새로운 항목 → 오래된 항목으로 정렬 · 삭제 |
- * 정렬 추가 · 정렬 제거"; its desktop row has no "정렬"). The others have none.
+ * The sort a view has at first: "개인 페이지" its pages last edited first, and "최근" those visited last first. The others have none.
  */
 export function defaultLibrarySort(view: string): LibrarySort | null {
   return view === "private" ? { column: "edited", direction: "descending" }
@@ -193,8 +184,7 @@ export function libraryHiddenColumns(view: string, shown: readonly LibraryColumn
 }
 
 /**
- * The columns with one shown or hidden, as Notion's eye does (seen
- * 2026-11-14): a column shown goes after the others shown, one hidden
+ * The columns with one shown or hidden: a column shown goes after the others shown, one hidden
  * before the others hidden. The page name always shows.
  */
 export function libraryColumnsWith({ columns, hidden }: LibraryColumns, column: LibraryColumn, visible: boolean): LibraryColumns {
@@ -310,7 +300,7 @@ export function libraryChildPages(pages: readonly Page[]): ReadonlyMap<string, r
 }
 
 /**
- * The table's rows, as Notion's "열기" opens a row (seen 2026-10-02): an
+ * The table's rows: an
  * open page's own pages follow it one step in, each openable too, then a
  * "새 페이지 추가하기" row. A page opens once on its own branch.
  */
@@ -357,7 +347,7 @@ export function libraryRowPage(detail: LibraryPage, workspaceId: string): Page |
     ...(database && row.viewBlock ? { viewBlock: true } : {}),
     // An empty one is the empty document, as the sidebar's pages are (PageIcon).
     ...(row.hasContent === undefined ? {} : { hasContent: row.hasContent }),
-    parentId: row.containerPageId, position: 0, isLocked: false, inTrash: false,
+    parentId: row.containerPageId, position: 0, isLocked: false, inTrash: false, ...(row.archivedAt ? { archivedAt: row.archivedAt } : {}),
     icon: row.icon, iconType: row.iconType || "none", cover: "", coverPosition: 50,
     kind: database ? "database" : "page", createdAt: row.createdAt, updatedAt: row.updatedAt, createdBy: row.createdBy, lastEditedBy: row.lastEditedBy,
   } as Page;
@@ -365,10 +355,9 @@ export function libraryRowPage(detail: LibraryPage, workspaceId: string): Page |
 
 /**
  * Where a database row's or template's page listed among visits, favorites
- * or shared pages opens: a row's full in its database, as Notion's library
- * opens it, or at its own address where the reader doesn't open its database; a
+ * or shared pages opens: a row's full in its database, or at its own address where the reader doesn't open its database; a
  * template's in its window there (useTemplateAddress), or whole at its own
- * address where it is opened as its page — Home's card, as Notion's (seen 2026-11-11). A People
+ * address where it is opened as its page — Home's card. A People
  * row opens as its person's profile from the first frame: through People's
  * own page, which no reader's page list holds, the app first asked whether
  * that page was a row (two "not found" answers) and showed a loading frame
@@ -388,8 +377,7 @@ export function libraryRowHref(detail: LibraryPage, templateFull = false): strin
 
 /**
  * The address a row's or template's page listed among visits or favorites is
- * copied as: a People row's its person's page (personPageHref), as Notion's
- * favourite person copies; People's own its page's, which opens People, as
+ * copied as: a People row's its person's page (personPageHref); People's own its page's, which opens People, as
  * People's bar copies it; a template's its own, as its link copies it (templateAddress); any other where it opens (libraryRowHref).
  */
 export function libraryRowLink(detail: LibraryPage): string {

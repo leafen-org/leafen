@@ -1,6 +1,5 @@
-/* A template's row in the phone sheet, as Notion's (seen 2026-10-30 at
-   375px): the row makes a page from it, "기본" in a gray chip before its
-   "⋯" at the end. */
+/* A template's row in the phone sheet: the row makes a page from it,
+   "기본" in a gray chip before its "⋯" at the end. */
 .item {
   position: relative;
   display: flex;
@@ -45,9 +44,9 @@
   font-size: 12px;
 }
 
-/* A "⋯"'s actions, as Notion's (seen 2026-10-30): a white block under the
-   grip on the sheet's gray, 70% of the screen tall, its 46px rows 6px from
-   the sides, the icon 16px in and the name at 46px, a line under each. */
+/* A "⋯"'s actions: a white block under the grip on the sheet's gray, 70%
+   of the screen tall, its 46px rows 6px from the sides, the icon 16px in
+   and the name at 46px, a line under each. */
 .actions {
   display: flex;
   flex-direction: column;

@@ -12,13 +12,13 @@ const INLINE_DATABASE = "inline_database";
 
 /*
  * A page's blocks and the rows or cards of an inline database on it are one
- * walk for ↑ and ↓, as Notion's (seen 2026-11-12, a table between two lines
- * above and two below): from the line above, ↓ chooses the database's block,
+ * walk for ↑ and ↓ (a table between two lines above and two below): from
+ * the line above, ↓ chooses the database's block,
  * then its first row, each row in turn, and from the last row the line
  * below; ↑ from that line chooses the last row, and from the first row the
  * database's block. With nothing chosen, from the page itself, ↓ chooses its
  * first block and ↑ its last, and after Escape let blocks go either chooses
- * again the block it ended on (Notion's, seen 2026-11-12). A database whose
+ * again the block it ended on. A database whose
  * view has no item is passed as one block.
  */
 
@@ -35,25 +35,22 @@ function only(graph: ContentGraph, selection: ReadonlySet<string>) {
 /**
  * What ↑ or ↓ chooses with nothing chosen, from the page itself, and ⌘↑ or
  * ⌘↓ (Ctrl off a Mac): the page's first or last block, as from chosen
- * blocks, whatever Escape let go (Notion's, seen twice 2026-11-24 in Chrome
- * on a Mac after a press above the title, fresh tabs, no script before the
- * key: the block chosen and scrolled to, a letter after it written nowhere).
+ * blocks, whatever Escape let go (the block chosen and scrolled to, a letter
+ * after it written nowhere).
  * ⌘A chooses all the page's blocks, as from chosen blocks, the title not
  * among them, and on a page with none it chooses nothing — never the
- * browser's select-all over the title and the words (Notion's, seen
- * 2026-11-24 in Chrome on a Mac in two tabs at different times, no script
- * before the key, after a press above the title, beside an inline database,
- * left of it or in the room under it: every block washed, a second ⌘A the
- * same, a letter after it written nowhere). A press beside a line puts the
- * caret in it, where ⌘A takes the line's words first (seen once that day).
+ * browser's select-all over the title and the words (after a press above
+ * the title, beside an inline database, left of it or in the room under it:
+ * every block washed, a second ⌘A the same, a letter after it written
+ * nowhere). A press beside a line puts the caret in it, where ⌘A takes the
+ * line's words first.
  * With the focus nowhere once a row page's value box closed by Escape, its
  * side peek or full page holding the keys, ↓ chooses the first block of its
  * text and brings it into sight, 66 above the foot, while ↑ chooses the last
  * and leaves the page where it is; with no block there neither moves
- * anything: the browser never scrolls the page by them (Notion's, seen
- * 2026-12-07 in Chrome at 1440 dpr 2 in two tabs at different times: a page
- * with no text stayed at its top through ↓ in a side peek and a full page,
- * the database behind the peek left alone).
+ * anything: the browser never scrolls the page by them (a page with no text
+ * stays at its top through ↓ in a side peek and a full page, the database
+ * behind the peek left alone).
  * `escaped` is the place Escape let go, a synced copy's occurrence kept.
  * Null when the key is not theirs; `edge` says which end a ⌘ key went to,
  * `shown` the block brought into sight.
@@ -88,8 +85,7 @@ export function pageViewHandoff(graph: ContentGraph, root: Element | null, curre
 
 /**
  * Whether Enter on a chosen inline database keeps it chosen: its view a
- * table, a board, a list or a gallery, whose rows or cards take the key, as
- * Notion's (seen 2026-11-14, twice each, a second between the keys); a
+ * table, a board, a list or a gallery, whose rows or cards take the key; a
  * calendar, a timeline, a feed, a map, a form, a chart or a dashboard lets
  * it go.
  */
@@ -126,8 +122,7 @@ function scrollPageEdge(element: Element | null, top: boolean) {
  * (viewTabChoice.ts): a press on a tab lets the chosen blocks go, saying where
  * they ended — the end the arrows last moved, as Escape's —, and ↑ or ↓ on a
  * tab chooses that again, shown, or the page's first or last block, the page
- * scrolled to its top or its foot, as Notion's (seen 2026-11-26 in Chrome in
- * two tabs at different times, after the key only).
+ * scrolled to its top or its foot.
  */
 export function useViewTabBlockChoice({ adapter, root, nested, rootBlockId, selectionRef, setSelection, walk }: {
   adapter: NativeEditorGraphAdapter;

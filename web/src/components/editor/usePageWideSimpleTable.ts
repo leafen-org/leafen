@@ -2,7 +2,7 @@ import { type RefObject, useLayoutEffect } from "react";
 
 /**
  * A page's top simple table whose columns don't fit the room it has scrolls
- * across the page, as Notion's (seen 2026-11-12 at 1440, a 12-column table):
+ * across the page (a 12-column table at 1440):
  * its box runs from the page's edge to as far past the text's column as that
  * edge is before it, and its scroller from 12px before the page's edge (the
  * page clips it there) to 8px short of the box's end — 258–1417 by a page at
@@ -11,7 +11,7 @@ import { type RefObject, useLayoutEffect } from "react";
  * where it was. One that fits keeps its box, and so does one on a phone or a
  * row's page. A page too short to scroll keeps the box of one that does,
  * about the text's column moved half a scrollbar over: 265.5–1424.5 by its
- * text at 495–1215 (Notion's, seen 2026-11-13).
+ * text at 495–1215.
  */
 export function usePageWideSimpleTable(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {

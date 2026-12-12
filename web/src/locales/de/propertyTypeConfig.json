@@ -4,6 +4,8 @@
   "addRelationFirst": "Füge zuerst eine Verknüpfungseigenschaft hinzu",
   "choose": "Auswählen",
   "calculate": "Berechnen",
+  "rollupTargetTypeChangedBand": "Die Eigenschaft, auf die sich dieses Rollup bezieht, hat einen neuen Typ. Wähle diese Eigenschaft erneut aus, um das zu beheben.",
+  "rollupTargetTypeChangedTip": "Die Eigenschaft, auf die sich dieses Rollup bezieht, hat einen neuen Typ. Bearbeite die Eigenschaft, um das zu beheben.",
   "cancelRelationCreation": "Verknüpfungserstellung abbrechen",
   "defaultOptionName": "Option",
   "formula": "Formel",

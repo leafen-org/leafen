@@ -4,7 +4,7 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // Hashing a password or checking one (bcrypt, about 65ms) in a write
 // transaction holds the server's only write connection, so every save waits
-// behind sign-ins and sign-ups (measured 2026-10-22: saves at 4s p50 while 64
+// behind sign-ins and sign-ups (saves at 4s p50 while 64
 // sign-ins ran at a time). Both are done before the transaction: inside, a
 // hash made before is set, and a password checked before stands while the
 // account's stored hash is still the one checked — changed since, it is

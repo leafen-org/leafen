@@ -30,7 +30,7 @@ import { projectRows, rowsAsNow, useDeferredPlacing } from "./viewRowProjection"
 import { galleryPresentationProperty } from "./galleryViewModel";
 import { idsWith, pagesOver, presentedRowPages, rowIds, rowsById } from "./presentedPages";
 import { useDatabaseOwnPage } from "./databaseFullPageLink";
-import { FEED_INITIAL_LOAD_LIMIT, firstLoadLimit, tableRowWindow, topRowCount } from "./queryProjection";
+import { FEED_INITIAL_LOAD_LIMIT, firstLoadLimit, loadMoreStep, tableRowWindow, topRowCount } from "./queryProjection";
 import type { CardsLoadMoreControl } from "./CardsLoadMore";
 import type { PropertyValueReadContext } from "./PropValue";
 import type { DatabaseViewOpenMode, DatabaseViewSnapshot } from "./DatabaseView";
@@ -130,24 +130,25 @@ export function NativeCardDatabaseViewMount({
   // A value picked shows on its card or row at once, the order worked out
   // behind the press (useDeferredPlacing: in pieces a newer press drops; a
   // row made, moved or gone is placed at once), as a table's.
-  const placing = useDeferredPlacing(sourceRows, view);
+  // The related databases its filters and sorts read through are placed with the rows (they change with each edit too).
+  const placing = useDeferredPlacing(sourceRows, view, relationValueContext);
   const { placedRows, fadedRowIds } = useMemo(() => {
     if (placing.view.type === "chart" || placing.view.type === "dashboard") return { placedRows: placing.rows, fadedRowIds: undefined };
     const scope = placing.view.type === "list" && subitemsEnabled ? { faded: new Set<string>() as ReadonlySet<string> } : undefined;
+    const related = placing.related;
     const rows = projectRows({ currentUserId, pageId: contextPageId ?? pageId, properties, rows: placing.rows, view: placing.view, workspaceId, subitems: scope,
-      related: relationValueContext && { pagesById: relationValueContext.pagesById, propsByDb: relationValueContext.propsByDatabaseId } });
-    // A map shows the top rows, with no word of it on its filter icon (Notion's, seen 2026-11-05).
+      related: related && { pagesById: related.pagesById, propsByDb: related.propsByDatabaseId } });
+    // A map shows the top rows, with no word of it on its filter icon.
     return { placedRows: placing.view.type === "map" && subitemsEnabled ? rows.filter((row) => !row.subitemParentId) : rows, fadedRowIds: scope?.faded };
-  }, [contextPageId, currentUserId, pageId, placing, properties, relationValueContext, subitemsEnabled, workspaceId]);
+  }, [contextPageId, currentUserId, pageId, placing, properties, subitemsEnabled, workspaceId]);
   // Each placed row as it is now.
   const allRows = useMemo(() => rowsAsNow(placedRows, placing.rows, sourceRows), [placedRows, placing.rows, sourceRows]);
-  // An inline list or gallery first shows 50 cards, or as many as its view
-  // says, and as many more at each "더 불러오기", as a table does (Notion's,
-  // seen 2026-10-01, 11-03); a card made here shows at once. A database's own page shows
-  // them all, as does a grouped one.
+  // An inline list or gallery first shows 50 cards, or as many as its view says, and
+  // 50 more at each "더 불러오기", or as many as chosen (loadMoreStep), as a table does; a
+  // card made here shows at once. A database's own page shows them all, as does a grouped one.
   const ownPage = useDatabaseOwnPage();
   const grouped = properties.some((property) => property.id === view.config.groupBy);
-  // A feed first shows 10 posts, or as many as its view says or was made with (firstLoadLimit), on any page (Notion's, seen 2026-10-05).
+  // A feed first shows 10 posts, or as many as its view says or was made with (firstLoadLimit), on any page.
   const loadLimit = view.type === "feed" ? firstLoadLimit(view, FEED_INITIAL_LOAD_LIMIT)
     : ownPage || grouped || (view.type !== "list" && view.type !== "gallery") ? undefined : firstLoadLimit(view);
   const windowKey = `${view.id}:${loadLimit ?? "all"}`;
@@ -171,8 +172,7 @@ export function NativeCardDatabaseViewMount({
   };
   const loadMoreCards: CardsLoadMoreControl | undefined = shown.hasMore && loadLimit !== undefined ? {
     limit: loadLimit,
-    // As many more as it first loads, as Notion's (seen 2026-11-03).
-    onLoadMore: () => setCardWindow({ ...windowRef.current, count: windowRef.current.count + loadLimit }),
+    onLoadMore: () => setCardWindow({ ...windowRef.current, count: windowRef.current.count + loadMoreStep(view) }),
     onLimit: setCardLoadLimit,
   } : undefined;
   const feedPostService = useMemo(() => session ? createFeedPostService(session) : null, [session]);
@@ -234,9 +234,9 @@ export function NativeCardDatabaseViewMount({
     let shown = false;
     const along = (row: GraphRow) => {
       shown = true;
-      // Named among the cards made here only where the cards shown would leave it out: the
-      // view isn't drawn again for it, ahead of its rows (2026-11-14: a list of 30 drew whole);
-      // a grouped list's or gallery's group shows it past its first ones (useListGroupLoads).
+      // Named among the cards made here only where the cards shown would leave it out: the view
+      // isn't drawn again for it, ahead of its rows; a grouped list's or gallery's group shows
+      // it past its first ones (useListGroupLoads).
       if (loadLimit !== undefined ? topRowCount(allRows) >= windowRef.current.count : grouped && !parentId) {
         setCardWindow({ ...windowRef.current, made: new Set([...windowRef.current.made, row.id]) });
       }
@@ -411,7 +411,7 @@ export function NativeCardDatabaseViewMount({
     queryBounds: nativeBoardQueryBounds,
   };
   if (view.type === "chart") {
-    // A chart's settings change in its view's settings panel, as Notion's.
+    // A chart's settings change in its view's settings panel.
     return <ChartView db={db} view={dbView} snapshot={{
       snapshotIdentity: snapshot.snapshotIdentity,
       properties: dbProperties,
@@ -422,8 +422,8 @@ export function NativeCardDatabaseViewMount({
       queryBounds: nativeBoardQueryBounds,
       summaryValueBounds: { formula: nativeBoardQueryBounds.formula, projection: nativeBoardQueryBounds.formula.rollup },
     }} contextPageId={contextPageId ?? pageId} rowsSource={{
-      // A group clicked opens its rows over the page, its rule first among the view's filters (Notion's, seen 2026-11-11).
-      // Its "열기" opens a row in the middle over the window (Notion's, seen 2026-11-12).
+      // A group clicked opens its rows over the page, its rule first among the view's filters. Its "열기" opens a row in the
+      // middle over the window.
       dataSource, properties: dbProperties, context: readSnapshot.propertyValueContext, onOpenRow: (rowId) => onOpenRow(rowId, "center"),
       filters: chartRows && {
         view, graphProperties: properties, snapshot: chartRows.filterSnapshot, lockedFilter: null, rows: pages,
@@ -434,7 +434,7 @@ export function NativeCardDatabaseViewMount({
   }
   const currentProps = { db, view: dbView, rows: pages, onOpenRow: openDefault, snapshot: readSnapshot };
   if (view.type === "feed") {
-    // Its "+ 새 페이지" opens the page it makes, as Notion's feed (seen 2026-10-11).
+    // Its "+ 새 페이지" opens the page it makes.
     const context = { contextIdentity: snapshot.contextIdentity, requestGeneration: snapshot.requestGeneration,
       snapshotIdentity: snapshot.snapshotIdentity, signal: lifecycle.signal, viewId: view.id };
     const addPost = snapshot.readOnly || !tableAdapter ? undefined
@@ -451,11 +451,11 @@ export function NativeCardDatabaseViewMount({
         .catch(onError);
     };
     // A pin placed in pin mode is a new page with that place, opened in the
-    // center as Notion's (seen 2026-11-02).
+    // center.
     const context = { contextIdentity: snapshot.contextIdentity, requestGeneration: snapshot.requestGeneration,
       snapshotIdentity: snapshot.snapshotIdentity, signal: lifecycle.signal, viewId: view.id };
-    // The page a pin makes takes the point's name, title and place, as Notion's
-    // (seen 2026-11-02: "Decatur, KS, 미국"), where the server can name it.
+    // The page a pin makes takes the point's name, title and place, where the
+    // server can name it.
     const addPin = snapshot.readOnly || !tableAdapter ? undefined : (propertyId: string, place: { lat: number; lon: number }) => {
       const titleProperty = dbProperties.find((property) => property.type === "title");
       const named = session ? api.reversePlace(session, dataSource.pageId ?? pageId, place).catch(() => null) : Promise.resolve(null);

@@ -59,7 +59,7 @@ func bootstrapTeamspaceAccessSQL(teamspace, principal string) string {
 
 // bootstrapSidebarKindSQL says a page (an alias of leafen_pages) is one the
 // sidebar lists: not a database's row, but a wiki's — not its templates,
-// which are its database's hidden pages, as Notion's, nor one in its
+// which are its database's hidden pages, nor one in its
 // database's trash, which leaves the sidebar as a page in the trash does.
 func bootstrapSidebarKindSQL(page string) string {
 	return `(` + page + `.[[data_source_id]] = '' OR NOT ` + page + `.[[` + databaseTemplatePageField + `]]

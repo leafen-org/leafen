@@ -12,17 +12,20 @@ import (
 
 // A full-page database of one source of its own shows its source's name, its
 // page titled so (full_page_database_name.go), but keeps a name of its own
-// apart from it: Notion's keeps the name it was made with while its one
-// source is renamed through the API or MCP, and its page takes that name
-// again once a second source joins (seen 2026-11-12: "W673 A db" made, its
-// source renamed "A one", then "A second" added — the page "W673 A db" over
-// "A one", its rows' path "… / W673 A db / A second / 〈row〉"; its source
-// renamed to no name, the same). A rename of the source alone keeps that
+// apart from it: the name it was made with stays while its one source is
+// renamed through the API or MCP, and its page takes that name again once a
+// second source joins ("W673 A db" made, its source renamed "A one", then
+// "A second" added — the page "W673 A db" over "A one", its rows' path "… /
+// W673 A db / A second / 〈row〉"; its source renamed to no name, the same).
+// A rename of the source alone keeps that
 // name on the database's block (ownTitle, its formatting as ownTitleSpans),
-// with the source's name it was kept beside (ownTitleFor). A rename of the
-// database itself since — its title typed on the page, its page renamed,
-// PATCH /v1/databases — leaves its page another name than that, and the kept
-// name goes unused: the page keeps the name it shows.
+// with the source's name it was kept beside (ownTitleFor). Any other rename
+// since — its title typed, its page renamed, PATCH /v1/databases — renames
+// its source alone too and leaves its page another name than that: the name
+// it was made with then stays on its block (blockTitle,
+// database_block_title.go), the one kept beside its source's where it kept
+// one, none for one made without a name, and its page takes that name as a
+// second source joins.
 
 const (
 	databaseOwnTitleKey      = "ownTitle"
@@ -115,13 +118,14 @@ func keepFullPageDatabaseOwnName(
 // source a change leaves naming it (databaseNamingSource) where it held two
 // or more of its own, or its only one was in the trash with its views, or it
 // showed one from another database beside its own: one of several left with
-// one by the trash goes by that one's name, as one of one source does (seen
-// 2026-11-19, Notion's own name unseen meanwhile), and so does one whose
-// linked source is taken away (seen 2026-11-25: a page "F3" over its source
-// "F4" titled "F4" once 데이터 소스 관리 took its linked source off). The name
+// one by the trash goes by that one's name, as one of one source does, and
+// so does one whose linked source is taken away (a page "F3" over its
+// source "F4" titled "F4" once 데이터 소스 관리 takes its linked source off).
+// The name
 // it went by its block keeps beside that one's (ownTitle, ownTitleFor), for
 // its page to take again once another source comes back
-// (restoreFullPageDatabaseOwnName). It reports whether it named the page.
+// (restoreFullPageDatabaseOwnName), a title typed on it since renaming that
+// one alone (keepRenamedDatabaseBlockTitle). It reports whether it named the page.
 func nameDatabaseByLeftSource(app core.App, ownerID string, page *core.Record, input graphMutationInput) (graphMutationInput, bool, error) {
 	shown := page.GetString("title")
 	if input.PageTitle != nil && *input.PageTitle != shown {
@@ -224,6 +228,16 @@ func restoreFullPageDatabaseOwnName(app core.App, ownerID string, page *core.Rec
 		}
 		_, keyed := content[databaseOwnTitleKey]
 		title, spans, kept := keptDatabaseOwnName(before, shown)
+		// Going from one source naming it to several, it takes the name it was made
+		// with, which its block keeps once its title was typed or its source renamed
+		// (database_block_title.go): a title typed renamed its source alone, and one
+		// made without a name goes by its sources' names.
+		if made, madeKept := databaseBlockTitle(before); madeKept && databaseNamingSource([]byte(stored.Content)) != "" {
+			if !kept || title != made {
+				title, spans = made, nil
+			}
+			kept = true
+		}
 		if !kept && !keyed {
 			return input, false, nil
 		}

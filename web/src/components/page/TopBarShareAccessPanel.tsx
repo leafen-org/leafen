@@ -31,6 +31,7 @@ import { ShareErrorLine } from "./ShareErrorLine";
 import { SelfMark } from "@/components/people/SelfMark";
 import { nameInitial } from "@/lib/nameInitial";
 import { ownWords } from "@/lib/textDirection";
+import { sharesThroughDevice } from "./shareThroughDevice";
 
 /** Sharing presentation has no transport or authority of its own. */
 export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, visible, focusRequest, inputRef, dialogRef, draft, onDraft, addressRows, invalidInvites,
@@ -70,7 +71,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   editRequest: ReactNode;
   /** The page's title, which its people's menus name; sharing inherited from the pages above, and a page unlinked from it. */
   pageTitle: string;
-  /** A database opened on its own, whose window this is: its own shares are had by it, which their menus name (Notion's). */
+  /** A database opened on its own, whose window this is: its own shares are had by it, which their menus name. */
   subjectTitle?: string;
   /** The title of the page at the top of the pages above it, where the reader sees one: a private page's owner has their access by it. */
   privateTop?: string;
@@ -89,7 +90,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   const { t } = useTranslation("topBar");
   const roleTip = useShareRoleTip();
   // An address no account has yet: where the server sends no mail, a manager
-  // copies its sign-up link to hand on (2026-10-18).
+  // copies its sign-up link to hand on.
   // The row's words stay while a toast says it was copied, as the share menu's "링크 복사".
   const notice = useCopyNotice();
   function copyInviteLink(permission: PublicMutationPermission) {
@@ -104,14 +105,12 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   // "고급" opened from the invite step's guest link row starts on a new link's choices.
   const [guestLinkFirst, setGuestLinkFirst] = useState(false);
   useEffect(() => { if (!advanced) setGuestLinkFirst(false); }, [advanced]);
-  // Someone without full access reads who has the page, as Notion's (seen
-  // 2026-11-04): the same window with the roles as words, nothing to invite
+  // Someone without full access reads who has the page: the same window with the roles as words, nothing to invite
   // with, and "편집 권한 요청" where they may only read or comment.
   const manages = state?.canManage !== false;
   // A page in the trash, or under a page in it, keeps its sharing as it is
-  // until it is restored: Notion's window reads it — the field and "공유하기"
-  // greyed, every role as words — while "고급" and "링크 복사" stay (seen
-  // 2026-11-13); the server refuses its changes too.
+  // until it is restored: the window reads it — the field and "공유하기"
+  // greyed, every role as words — while "고급" and "링크 복사" stay; the server refuses its changes too.
   const shares = manages && !inTrash;
   // A database opened on its own shows its page's rows as they are: a change there would be the page's, not the database's.
   // Its own people and invites have its roles, content edit among them.
@@ -120,11 +119,17 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   // line of the people, whether they read, comment or edit (the server sends
   // no other); how the page is open and "고급" stay, as words.
   const ownLineOnly = state?.ownLineOnly === true;
-  // A restricted member's window is Notion's (seen 2026-11-07): the field and
+  // A restricted member's window: the field and
   // "공유하기" greyed, "제한됨" on their own line, no band asking for edit access.
   const restrictedReader = ownLineOnly && state?.viewerGuest !== true;
-  // A guest with full access shares with people; the rest stays as words, as Notion's (seen 2026-11-05).
+  // A member who may only read or comment has the same window as one who edits, the field greyed.
+  const memberReader = state?.viewerGuest !== true
+    && (state?.viewerRole === publicMutationRoles.view || state?.viewerRole === publicMutationRoles.comment);
+  // A guest with full access shares with people; the rest stays as words.
   const guestManager = manages && state?.viewerGuest === true;
+  // The invite step's row for one with no address: "고급" opens on a new guest invite link's choices.
+  const guestLink = shares && state && !guestManager && state.guestsAllowed !== false
+    ? () => { setGuestLinkFirst(true); onBack(); onAdvanced(true); } : undefined;
   const readStrip = state && !manages && editRequest && (state.viewerRole === publicMutationRoles.view || state.viewerRole === publicMutationRoles.comment)
     ? <div className={access.readStrip} data-share-read-strip>
       <span>{t(state.viewerRole === publicMutationRoles.comment ? "readOnlyStripComment" : "readOnlyStrip")}</span>{editRequest}</div> : null;
@@ -142,19 +147,16 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
   const holderShown = Boolean(state && !ownLineOnly && owner?.principalId);
   const people = (state?.permissions ?? []).filter(item => !holderShown
     || (item.principalUserId || (item.principalType === "user" ? item.principalId : "")) !== owner?.principalId);
-  // Their own line first, as Notion's (seen 2026-11-05).
+  // Their own line first.
   const ownFirst = { mine: people.filter(item => shareIsYou(item, currentUser)), others: people.filter(item => !shareIsYou(item, currentUser)) };
   // Their own line even where only a group gives them the page — its
   // teamspace, everyone in the workspace, a page above — with the role they
-  // hold here as words, as Notion's (seen 2026-11-29 in Chrome at 1440, a
-  // member given edit by a teamspace page's groups, two tabs at different
-  // times; a guest given edit by a page above, the same day); its tip says
+  // hold here as words; its tip says
   // only that they have access (seen once). None where a line of the window
   // is already theirs: a share of their own, or the owner's row.
   const viewerRole = state && !ownFirst.mine.length && !owner?.isCurrent && state.viewerRole ? state.viewerRole : null;
   const viewerName = currentUser.name || currentUser.email || "";
-  // Where they share the page, its menu opens as Notion's does on a row a group gives (seen 2026-12-02 in
-  // Chrome at 1440 as the workspace owner and as a member on four pages, and three times earlier that day):
+  // Where they share the page, its menu opens:
   // headed by that group, the roles below theirs and "제거" greyed — there is no share of theirs to lower or
   // take away — and a line that choosing a role here sets one of their own over what they have from above.
   const viewerPicker = (person?: ReactNode) => viewerRole ? <TopBarSharePermissionPicker more={Boolean(person)} person={person}
@@ -163,37 +165,30 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
     onChange={() => undefined} onRemove={() => undefined} /> : null;
   const viewerText = <SharePhonePersonText name={viewerName} you guest={<SharePersonMark guest={state?.viewerGuest} />}
     role={viewerRole ? sharePermissionLabel(viewerRole, t) : ""} />;
-  // Every person's menu heads with where their role comes from, as Notion's
-  // (seen 2026-10-28). The full access row's is held — a private page's
+  // Every person's menu heads with where their role comes from. The full access row's is held — a private page's
   // owner's on their page, else the workspace owner's on every page — which
   // no choice here changes: their menu shows it, greyed. The workspace
-  // owner's is named as Notion names that source, its "Owners of <workspace>"
-  // row, in Notion's "via …" words (Notion draws no source line for it).
+  // owner's is named by its "Owners of <workspace>"
+  // row, in "via …" words.
   // A database opened on its own heads its own shares' menus with its name,
-  // not its page's (seen 2026-12-06 in Chrome, two tabs at different times,
-  // a guest's share on a database shared alone: "〈database〉 사용자 사용
-  // 권한 권한에 따라").
+  // not its page's.
   const pageAccess = <Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: subjectTitle || pageTitle }} components={{ b: <strong /> }} />;
   const ownerAccess = <Trans t={t} i18nKey="topBar:ownerAccessVia" values={{ name: state?.workspaceName ?? "" }} components={{ b: <strong /> }} />;
-  // A group's: everyone at the workspace, a teamspace, or a page above, in Notion's "via …" words for each.
+  // A group's: everyone at the workspace, a teamspace, or a page above, in "via …" words for each.
   const groupAccess = (other: PublicMutationOtherAccess) => other.source === "page"
     ? <Trans t={t} i18nKey="topBar:pageAccessVia" values={{ title: shareParentTitle({ title: other.label, database: other.database }) }} components={{ b: <strong /> }} />
     : <Trans t={t} i18nKey={other.source === "workspace" ? "topBar:everyoneAccessVia" : "topBar:teamspaceAccessVia"} values={{ name: other.label }}
       components={{ b: <strong /> }} />;
-  // A share's menu names the group the person has the page by where it gives as much as the share does,
-  // as Notion's (seen 2026-12-02 in Chrome at 1440: a share at full access where everyone at the workspace
-  // has full access too heads with "〈workspace〉의 모든 사용자" — on another's row, and twice earlier that
-  // day on one's own); else the page's own share. The role it heads with is what they have.
+  // A share's menu names the group the person has the page by where it gives as much as the share does; else the page's own share. The role it heads with is what they have.
   const heldBy = (permission: PublicMutationPermission) => {
     const other = permission.otherAccess;
     return other && shareRoleRank(other.role) >= shareRoleRank(permission.role)
       ? { current: groupAccess(other), currentRole: other.role } : { current: pageAccess };
   };
-  // A private page's owner has it by the private page at the top, which their menu names, as Notion's names the page above
-  // a page under a private page ("〈top〉 사용자 사용 권한", seen 2026-12-02): named for the page itself, the row of the page's
+  // A private page's owner has it by the private page at the top, which their menu names, as the page above is named
+  // for a page under a private page ("〈top〉 사용자 사용 권한"): named for the page itself, the row of the page's
   // own maker on a page under someone's private page read as a grant made here. Their role changes and comes off as
-  // anyone's from a page above, as Notion's (seen 2026-12-02 twice, two tabs, on a page under a member's private page and
-  // on that page itself), under the line that changing it sets aside what the page above gives where the page follows it.
+  // anyone's from a page above, under the line that changing it sets aside what the page above gives where the page follows it.
   // The workspace owner's full access on a teamspace's pages stays held: no choice here changes it.
   const privateOwner = owner?.privatePage === true;
   const holderTop = privateOwner && privateTop ? privateTop : pageTitle;
@@ -206,15 +201,14 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
     onChange={role => { if (privateOwner && role !== "none") onPrivateOwnerRole(role); }}
     onRemove={privateOwner ? () => onPrivateOwnerRole(null) : undefined} />;
   // A linked page that gives someone a role of its own over one from above
-  // says it differs from its parent, as Notion's (seen 2026-11-06, and
-  // 2026-12-03 twice: a database item's page names its database), the
-  // parent's name opening it; a database's in Notion's words for one.
+  // says it differs from its parent, the
+  // parent's name opening it; a database's in its own words.
   const differsNote = state?.shareDiffers && !state.shareUnlink ? <div className={inherited.banner} role="note" data-share-differs>
     <span><Trans t={t} i18nKey={database ? "topBar:differsFromDatabase" : "topBar:differsFrom"} values={{ title: shareParentTitle({ title: state.shareDiffers.parentTitle, database: state.shareDiffers.parentDatabase }) }}
       components={{ page: <a className={inherited.bannerLink} href={shareParentHref(state.shareDiffers, currentUser.id)} /> }} /></span></div> : null;
   // An unlinked page's name in its band and "기본값 보기" go where its parent's opens (shareUnlinkDefaultsHref).
   const unlinkHref = state?.shareUnlink ? shareUnlinkDefaultsHref(state.shareUnlink, currentUser.id) : "";
-  // A phone's, as Notion's "공유 설정" sheet (seen 2026-10-27): the field opens
+  // A phone's: the field opens
   // the invite screen over it; each person's role is under their name and
   // their "⋯" opens "사용 권한 변경"; a line, then the rest.
   if (phone) {
@@ -250,7 +244,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
     return <div className={styles.sharePanel} data-share-panel="share">
       {manages ? <SharePhoneSearch disabled={disabled || !shares} onOpen={onOpenInvite} /> : null}
       {inviting ? <SharePhoneInvite query={draft} onQuery={onDraft} chips={chips} onRemoveChip={onRemoveChip} candidates={candidates} onToggle={onToggle}
-        addressRows={addressRows} invalidInvites={invalidInvites}
+        addressRows={addressRows} invalidInvites={invalidInvites} alreadyShared={alreadyShared} onGuestLink={guestLink}
         role={role} onRole={onRole} disabled={disabled} busy={busy} hasMore={Boolean(state?.principalOptionsNextCursor)} onMore={onMore}
         selfId={currentUser.id} onSubmit={onInvite} onCancel={onBack} /> : null}
       {shares && (state?.guestsAllowed === false || state?.externalEmailAllowed === false) ?
@@ -286,11 +280,11 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
           <Settings size="regular" aria-hidden="true" /> {t("advanced")}
           <ShareAdvancedCount state={state} />
         </button>
-        <button type="button" className={phoneCss.copy} data-menu-item data-share-copy-link onClick={onCopy}>{t("copyLink")}</button>
-        {/* What a web link or a site lets anyone see, under "링크 복사" on a touch screen (Notion's, seen 2026-11-13). */}
+        <button type="button" className={phoneCss.copy} data-menu-item data-share-copy-link onClick={onCopy}>{t(sharesThroughDevice() ? "shareLink" : "copyLink")}</button>
+        {/* What a web link or a site lets anyone see, under "링크 복사" ("링크 공유" on a phone, shareThroughDevice.ts) on a touch screen. */}
         {state?.webSharingEnabled || state?.inheritedWebLink || state?.site?.published ? <p className={phoneCss.webNote} data-share-web-note>
           <InfoIcon size="small" aria-hidden="true" /><span>{t("webLinkNote")}</span></p> : null}
-        {/* Under "링크 복사", as Notion's phone and iPad (seen 2026-11-12 at 402pt): put away on any screen, it stays away. */}
+        {/* Under "링크 복사": put away on any screen, it stays away. */}
         {manages && !ownLineOnly ? <AgentAccessCard userId={currentUser.id} database={database} phone /> : null}
       </div>
     </div>;
@@ -301,7 +295,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
     : <TopBarSharePermissionPicker value={permission.role} disabled={disabled} readOnly={!shares} {...heldBy(permission)} roles={ownRoles}
       minimumRole={keptRole(permission)}
       onChange={next => { if (next !== "none") onPermission(permission, next); }} onRemove={() => onRemove(permission)} />;
-  // Who has it already keeps their role's menu while searching, as Notion's (seen 2026-11-05).
+  // Who has it already keeps their role's menu while searching.
   const alreadySharedRole = (row: ShareAlreadyShared) => {
     if (row.key === `owner:${owner?.principalId}`) return ownerPicker();
     const permission = state?.permissions.find(item => item.id === row.key);
@@ -317,7 +311,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
       const said = writeNote?.at === `permission:${permission.id}` ? writeNote.text : "";
       return <Fragment key={permission.id}><div className={styles.shareRow} data-share-row
         data-share-permission-row={permission.principalType}>
-        {/* An address someone joined by is that person, with their face, as Notion's (seen 2026-11-15). */}
+        {/* An address someone joined by is that person, with their face. */}
         {permission.principalType === "user" || permission.principalUserId
           ? <PersonAvatar className={styles.shareAvatar} userId={permission.principalUserId || permission.principalId} name={permission.principalLabel} size={32} />
           : <span className={styles.shareAvatar}>{nameInitial(permission.principalLabel)}</span>}
@@ -338,17 +332,17 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
       <button type="button" aria-label={t("backToSharing")} onClick={onBack}><ChevronLeft size="regular" aria-hidden="true" /></button>
       <span>{t("inviteStep")}</span>
     </div> : null}
-    {/* One who can edit but not share, and a restricted member, see the field greyed, as Notion's (seen 2026-11-05, 2026-11-07),
-        its tip saying sharing takes full access and to ask for it, the window's way to more access (lockedReason). */}
-    {manages || state?.viewerRole === publicMutationRoles.edit || restrictedReader ?
+    {/* One who can edit but not share, a member who may only read or comment (the band asking for edit
+        access under it), and a restricted member see the field greyed, its tip saying sharing takes full
+        access and to ask for it, the window's way to more access (lockedReason). */}
+    {manages || state?.viewerRole === publicMutationRoles.edit || restrictedReader || memberReader ?
       <TopBarShareInviteField inputRef={inputRef} dialogRef={dialogRef} query={draft} onQuery={onDraft} chips={chips}
         onRemoveChip={onRemoveChip}
       candidates={candidates} onToggle={onToggle} addressRows={addressRows} invalidInvites={invalidInvites} alreadyShared={alreadyShared} alreadySharedRole={alreadySharedRole} inviting={inviting}
       disabled={disabled || !shares} busy={busy} visible={visible} focusRequest={focusRequest} role={role} roles={ownRoles} onRole={onRole} onSubmit={onInvite} onOpen={onOpenInvite}
       message={message} onMessage={onMessage} lockedReason={manages ? undefined : t("inviteNeedsFullAccess")}
       hasMore={inviting && Boolean(state?.principalOptionsNextCursor)} onMore={onMore}
-      onGuestLink={shares && state && !guestManager && state.guestsAllowed !== false
-        ? () => { setGuestLinkFirst(true); onBack(); onAdvanced(true); } : undefined} /> : null}
+      onGuestLink={guestLink} /> : null}
     {shares && (state?.guestsAllowed === false || state?.externalEmailAllowed === false) ?
       <p className={`${styles.shareSecurityNote} ${policyRefused ? styles.shareSecurityNoteRefused : ""}`}
         role={policyRefused ? "alert" : undefined} data-share-invites-limited>
@@ -405,10 +399,7 @@ export function TopBarShareAccessPanel({ state, currentUser, disabled, busy, vis
  * The least role a person's menu offers on their share here: what their
  * teamspace or everyone in the workspace gives them on the page anyway
  * (otherAccess) — a share only widens what they have, so a lower one would
- * change nothing. As Notion's person menus, the maker's own row too (seen
- * 2026-12-02 in two tabs at different times: their own share at full access
- * on a teamspace page whose groups give full access greys edit, comment and
- * view; with the groups at edit, only comment and view), "제거" left as it
+ * change nothing. The maker's own row too, "제거" left as it
  * is. A share on a page above is not counted here.
  */
 function keptRole(permission: PublicMutationPermission): PublicMutationRole | undefined {
@@ -419,8 +410,7 @@ function keptRole(permission: PublicMutationPermission): PublicMutationRole | un
 const AGENT_CARD_DISMISSED = "share-agent-access-card-dismissed";
 
 /**
- * Says where agents' access is set — a database's where its page rules are too, as Notion's note does for each
- * (under "고급 기능", seen 2026-11-18 in Chrome at 1440 in a Business database); put away, it stays away for that person.
+ * Says where agents' access is set — a database's where its page rules are too; put away, it stays away for that person.
  */
 function AgentAccessCard({ userId, database, phone = false }: { userId: string; database: boolean; phone?: boolean }) {
   const { t } = useTranslation("topBar");

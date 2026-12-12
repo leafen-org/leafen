@@ -22,5 +22,5 @@
   "pending": "Csatlakozási kérelmet küldött. A munkaterület egyik tulajdonosának jóváhagyása után léphet be.",
   "alreadyMember": "Már tagja ennek a munkaterületnek.",
   "open": "Munkaterület megnyitása",
-  "serverAdminSeesAll": "A szerver rendszergazdái mindent láthatnak a szerveren."
+  "serverAdminSeesAll": "A szerver adminisztrátorai kezelik a fiókokat és a bejelentkezés módját, valamint biztonsági mentést készítenek az egész szerverről."
 }

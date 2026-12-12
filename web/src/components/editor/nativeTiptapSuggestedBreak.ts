@@ -10,10 +10,9 @@ type Selected = NonNullable<ReturnType<typeof nativeTiptapSelectionContext>>;
 export type DrawnSuggestedBreak = { tr: Transaction; length: number; cutAt: number | null };
 
 /**
- * Enter in suggesting mode draws its new line at once, as Notion's does
- * (seen 2026-11-15 in Chrome at 1440, two tabs: Enter at a line's end, then
- * two letters typed at once, made a new line holding them, in the same card
- * as the line's other suggested text; judged by the letters typed after),
+ * Enter in suggesting mode draws its new line at once (Enter at a line's
+ * end, then two letters typed at once, makes a new line holding them, in the
+ * same card as the line's other suggested text),
  * before the page holds the suggested block: what is typed next goes into
  * it, not onto the end of the line before it. The line has the block's id,
  * so the page's own drawing of the block takes its place; nothing is written

@@ -20,6 +20,7 @@ type (
 	AccountEmailMutationInput                  = accountEmailMutationInput
 	AccountEmailState                          = accountEmailState
 	AdministratorWorkspaceOwnershipTransfer    = administratorWorkspaceOwnershipTransfer
+	AppEntryRule                               = appEntryRule
 	AuditRetentionPolicyResponse               = auditRetentionPolicyResponse
 	AuditRetentionUpdateInput                  = auditRetentionUpdateInput
 	AuthAppReturn                              = authAppReturn
@@ -71,7 +72,7 @@ type (
 	SAMLDomainInput                            = samlDomainInput
 	SAMLDomainResponse                         = samlDomainResponse
 	SAMLExchangeInput                          = samlExchangeInput
-	SAMLManagementSnapshotResponse             = samlManagementSnapshotResponse
+	SSOManagementSnapshotResponse              = ssoManagementSnapshotResponse
 	SAMLProviderResponse                       = samlProviderResponse
 	SAMLWorkspaceResponse                      = samlWorkspaceResponse
 	SAMLServiceReturnInput                     = samlServiceReturnInput
@@ -292,7 +293,7 @@ const (
 	OrganizationDiscoveryMaximumItems                       = organizationDiscoveryMaximumItems
 	OrganizationDiscoveryQueryMaxRunes                      = organizationDiscoveryQueryMaxRunes
 	OrganizationDiscoveryWorkspaceMaxItems                  = organizationDiscoveryWorkspaceMaxItems
-	OrganizationDomainsTable                                = organizationDomainsTable
+	ServerDomainsTable                                      = serverDomainsTable
 	OrganizationLegalHoldMutationsTable                     = organizationLegalHoldMutationsTable
 	OrganizationLegalHoldsTable                             = organizationLegalHoldsTable
 	OrganizationMCPApprovedClientsTable                     = organizationMCPApprovedClientsTable
@@ -305,9 +306,6 @@ const (
 	OrganizationRoleMember                                  = organizationRoleMember
 	OrganizationRoleOwner                                   = organizationRoleOwner
 	OrganizationRoleSecurityAdmin                           = organizationRoleSecurityAdmin
-	OrganizationSettingsActionDomainAdd                     = organizationSettingsActionDomainAdd
-	OrganizationSettingsActionDomainRemove                  = organizationSettingsActionDomainRemove
-	OrganizationSettingsActionDomainVerify                  = organizationSettingsActionDomainVerify
 	OrganizationSettingsDomainPageSize                      = organizationSettingsDomainPageSize
 	OrganizationsCollection                                 = organizationsCollection
 	PageInteractionCreated                                  = pageInteractionCreated
@@ -337,7 +335,7 @@ const (
 	SAMLAccountCreationAutomatic                            = samlAccountCreationAutomatic
 	SAMLAccountCreationOff                                  = samlAccountCreationOff
 	SAMLEnforcementVerifiedDomains                          = samlEnforcementVerifiedDomains
-	SAMLManagementSnapshotPath                              = samlManagementSnapshotPath
+	SSOManagementSnapshotPath                               = ssoManagementSnapshotPath
 	SAMLMaxAttributeTotalBytes                              = samlMaxAttributeTotalBytes
 	SAMLMaxAttributes                                       = samlMaxAttributes
 	SAMLMaxEncodedResponseBytes                             = samlMaxEncodedResponseBytes
@@ -347,7 +345,7 @@ const (
 	SAMLRequestTTLSeconds                                   = samlRequestTTLSeconds
 	SAMLRequestsTable                                       = samlRequestsTable
 	SCIMDeprovisionDeactivate                               = scimDeprovisionDeactivate
-	SCIMGroupsTable                                         = scimGroupsTable
+	CompanyGroupsTable                                      = companyGroupsTable
 	SCIMListAccessAllFilterKey                              = scimListAccessAllFilterKey
 	SCIMListAccessResourceTypeGroup                         = scimListAccessResourceTypeGroup
 	SCIMListAccessResourceTypeUser                          = scimListAccessResourceTypeUser
@@ -384,8 +382,8 @@ var (
 	AccountEmailAPIError                              = accountEmailAPIError
 	AccountEmailSnapshot                              = accountEmailSnapshot
 	AccountEmailsChanged                              = accountEmailsChanged
-	AccountHasTwoStepVerification                     = accountHasTwoStepVerification
-	AccountSessionsCarrySecondFactor                  = accountSessionsCarrySecondFactor
+	AppEntryAllowed                                   = appEntryAllowed
+	AppsChangedWithPeople                             = appsChangedWithPeople
 	AskBeforeActing                                   = askBeforeActing
 	AuthProviderSecondFactor                          = authProviderSecondFactor
 	AcquireAuditRetentionLease                        = acquireAuditRetentionLease

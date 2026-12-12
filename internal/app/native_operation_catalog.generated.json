@@ -144,6 +144,10 @@
    "contract": "app-platform",
    "name": "listJobRuns"
   },
+  "GET /admin/apps/installs/{installId}/jobs/runs/{runId}/log": {
+   "contract": "app-platform",
+   "name": "readJobRunLog"
+  },
   "GET /admin/apps/installs/{installId}/log": {
    "contract": "app-platform",
    "name": "logExport"
@@ -175,6 +179,10 @@
   "GET /admin/apps/requests": {
    "contract": "app-platform",
    "name": "listRequests"
+  },
+  "GET /admin/sso": {
+   "contract": "enterprise-saml",
+   "name": "managementSnapshot"
   },
   "GET /app-availability": {
    "contract": "app-platform",
@@ -327,6 +335,18 @@
    "contract": "organization-audit",
    "name": "readAccountHistory"
   },
+  "GET /organizations/{organizationId}/apps": {
+   "contract": "organization",
+   "name": "listApps"
+  },
+  "GET /organizations/{organizationId}/apps/groups": {
+   "contract": "organization",
+   "name": "appGroups"
+  },
+  "GET /organizations/{organizationId}/apps/people": {
+   "contract": "organization",
+   "name": "appPeople"
+  },
   "GET /organizations/{organizationId}/audit-events": {
    "contract": "organization-audit",
    "name": "listEvents"
@@ -375,10 +395,6 @@
    "contract": "organization",
    "name": "searchPeople"
   },
-  "GET /organizations/{organizationId}/saml": {
-   "contract": "enterprise-saml",
-   "name": "managementSnapshot"
-  },
   "GET /organizations/{organizationId}/settings-snapshot": {
    "contract": "organization",
    "name": "settingsSnapshot"
@@ -394,6 +410,10 @@
   "GET /organizations/{organizationId}/view-display-policy": {
    "contract": "organization-audit",
    "name": "readViewDisplayPolicy"
+  },
+  "GET /organizations/{organizationId}/workspace-directory": {
+   "contract": "organization",
+   "name": "workspaceDirectory"
   },
   "GET /organizations/{organizationId}/workspaces": {
    "contract": "organization",
@@ -1431,6 +1451,10 @@
    "contract": "app-platform",
    "name": "setGuests"
   },
+  "PUT /admin/apps/installs/{installId}/home-screen-icon": {
+   "contract": "app-platform",
+   "name": "keepHomeScreenIcon"
+  },
   "PUT /admin/apps/installs/{installId}/schedules/{schedule}": {
    "contract": "app-platform",
    "name": "setSchedule"
@@ -1510,6 +1534,14 @@
   "PUT /organizations/{organizationId}/account-history-policy": {
    "contract": "organization-audit",
    "name": "updateAccountHistoryPolicy"
+  },
+  "PUT /organizations/{organizationId}/apps/settings": {
+   "contract": "organization",
+   "name": "setAppSettings"
+  },
+  "PUT /organizations/{organizationId}/apps/{installId}/grant": {
+   "contract": "organization",
+   "name": "setAppGrant"
   },
   "PUT /organizations/{organizationId}/audit-retention": {
    "contract": "enterprise-audit-retention",
@@ -1728,6 +1760,22 @@
      },
      {
       "name": "mine",
+      "type": "boolean"
+     },
+     {
+      "name": "invited",
+      "type": "boolean"
+     },
+     {
+      "name": "inviteEmail",
+      "type": "boolean"
+     },
+     {
+      "name": "signupToken",
+      "type": "string"
+     },
+     {
+      "name": "mailFailed",
       "type": "boolean"
      }
     ],
@@ -2041,6 +2089,10 @@
       "type": "string"
      },
      {
+      "name": "developerLooksLike",
+      "type": "string"
+     },
+     {
       "name": "revoked",
       "type": "boolean"
      },
@@ -2055,6 +2107,10 @@
      {
       "name": "dataChanges",
       "type": "AppDataChange[]"
+     },
+     {
+      "name": "agentChanges",
+      "type": "AppAgentChange[]"
      },
      {
       "name": "iconUrl",
@@ -2125,6 +2181,48 @@
      {
       "name": "behind",
       "type": "boolean"
+     }
+    ],
+    "AppAgentChange": [
+     {
+      "name": "part",
+      "type": "\"action\" | \"summary\" | \"instructions\" | \"resource\" | \"prompt\""
+     },
+     {
+      "name": "key",
+      "type": "string"
+     },
+     {
+      "name": "change",
+      "type": "\"add\" | \"remove\" | \"change\""
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "field",
+      "type": "\"name\" | \"description\" | \"input\" | \"action\" | \"template\""
+     },
+     {
+      "name": "before",
+      "type": "string"
+     },
+     {
+      "name": "after",
+      "type": "string"
+     },
+     {
+      "name": "inputAdded",
+      "type": "string[]"
+     },
+     {
+      "name": "inputRemoved",
+      "type": "string[]"
+     },
+     {
+      "name": "inputChanged",
+      "type": "string[]"
      }
     ],
     "AppGrant": [
@@ -2213,6 +2311,10 @@
      {
       "name": "grants",
       "type": "AppGrant[]"
+     },
+     {
+      "name": "openByDefault",
+      "type": "boolean"
      },
      {
       "name": "installedAt",
@@ -3125,6 +3227,10 @@
      {
       "name": "administrator",
       "type": "boolean"
+     },
+     {
+      "name": "drawHomeScreenIcon",
+      "type": "boolean"
      }
     ],
     "AppPlatformSettings": [
@@ -3805,6 +3911,14 @@
      {
       "name": "where",
       "type": "AppEventCondition[]"
+     },
+     {
+      "name": "language",
+      "type": "string"
+     },
+     {
+      "name": "names",
+      "type": "Record<string, Record<string, string>>"
      }
     ],
     "AppEventCondition": [
@@ -3865,6 +3979,20 @@
      {
       "name": "created",
       "type": "number"
+     },
+     {
+      "name": "hasLog",
+      "type": "boolean"
+     }
+    ],
+    "AppRunLog": [
+     {
+      "name": "logs",
+      "type": "string"
+     },
+     {
+      "name": "cut",
+      "type": "boolean"
      }
     ],
     "AppDataRead": [
@@ -5081,6 +5209,10 @@
      {
       "name": "previousPermissions",
       "type": "AppPermission[]"
+     },
+     {
+      "name": "agentChanges",
+      "type": "AppAgentChange[]"
      }
     ],
     "AppConsentInput": [
@@ -5928,6 +6060,46 @@
      {
       "name": "itemIconType",
       "type": "string"
+     },
+     {
+      "name": "changes",
+      "type": "NotificationPropertyChange[]"
+     }
+    ],
+    "NotificationPropertyChange": [
+     {
+      "name": "property",
+      "type": "NotificationChangedProperty"
+     },
+     {
+      "name": "before",
+      "type": "{ type: string; value: unknown; spans?: import(\"./lib/modelTypes/content\").TextSpan[] }"
+     },
+     {
+      "name": "after",
+      "type": "{ type: string; value: unknown; spans?: import(\"./lib/modelTypes/content\").TextSpan[] }"
+     }
+    ],
+    "NotificationChangedProperty": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "type",
+      "type": "string"
+     },
+     {
+      "name": "position",
+      "type": "string"
+     },
+     {
+      "name": "config",
+      "type": "Record<string, unknown>"
      }
     ],
     "NotificationActorConnection": [
@@ -5990,6 +6162,10 @@
      {
       "name": "nextCursor",
       "type": "string"
+     },
+     {
+      "name": "withoutAccess",
+      "type": "string[]"
      }
     ],
     "NotificationActivityInput": [
@@ -6708,6 +6884,10 @@
      {
       "name": "keepText",
       "type": "boolean"
+     },
+     {
+      "name": "syncedCopiesGo",
+      "type": "boolean"
      }
     ],
     "GraphDatabaseContainer": [
@@ -7103,6 +7283,10 @@
      },
      {
       "name": "readOnlyForMe",
+      "type": "boolean"
+     },
+     {
+      "name": "editableForMe",
       "type": "boolean"
      }
     ],
@@ -7619,6 +7803,10 @@
      {
       "name": "moveViews",
       "type": "boolean"
+     },
+     {
+      "name": "requestId",
+      "type": "string"
      }
     ],
     "DatabaseDataSourceMoveBackRequest": [
@@ -7636,6 +7824,10 @@
      },
      {
       "name": "viewId",
+      "type": "string"
+     },
+     {
+      "name": "requestId",
       "type": "string"
      }
     ],
@@ -8106,6 +8298,10 @@
      },
      {
       "name": "readOnlyForMe",
+      "type": "boolean"
+     },
+     {
+      "name": "editableForMe",
       "type": "boolean"
      },
      {
@@ -8581,6 +8777,10 @@
       "type": "string"
      },
      {
+      "name": "hasContent",
+      "type": "boolean"
+     },
+     {
       "name": "untitledName",
       "type": "string"
      }
@@ -8959,6 +9159,10 @@
      {
       "name": "asHeld",
       "type": "boolean"
+     },
+     {
+      "name": "omitMissingProperties",
+      "type": "boolean"
      }
     ],
     "DatabaseRowPageFromPageInput": [
@@ -8985,6 +9189,22 @@
      {
       "name": "position",
       "type": "string"
+     },
+     {
+      "name": "expectedAuthorityRevision",
+      "type": "number"
+     },
+     {
+      "name": "preview",
+      "type": "boolean"
+     },
+     {
+      "name": "acceptDroppedPropertyIds",
+      "type": "string[]"
+     },
+     {
+      "name": "omitMissingProperties",
+      "type": "boolean"
      }
     ],
     "DatabaseRowPageWikiChangeInput": [
@@ -9681,6 +9901,10 @@
       "type": "string"
      },
      {
+      "name": "managedViewIds",
+      "type": "string[]"
+     },
+     {
       "name": "planningViewId",
       "type": "string"
      },
@@ -9775,6 +9999,10 @@
      {
       "name": "databaseIconType",
       "type": "\"none\" | \"emoji\" | \"image\" | \"custom_emoji\" | \"icon\""
+     },
+     {
+      "name": "databaseOnlyReader",
+      "type": "boolean"
      },
      {
       "name": "canEdit",
@@ -9887,6 +10115,10 @@
       "type": "boolean"
      },
      {
+      "name": "onlyReader",
+      "type": "boolean"
+     },
+     {
       "name": "path",
       "type": "string[]"
      },
@@ -9921,10 +10153,6 @@
      {
       "name": "untitledName",
       "type": "string"
-     },
-     {
-      "name": "defaultTemplate",
-      "type": "DatabaseToolbarTemplateMetadataWire"
      },
      {
       "name": "properties",
@@ -10405,18 +10633,214 @@
   },
   "enterprise-saml": {
    "records": {
-    "SAMLManagementSnapshot": [
+    "SSOManagementSnapshot": [
+     {
+      "name": "administrator",
+      "type": "boolean"
+     },
+     {
+      "name": "connections",
+      "type": "SSOConnection[]"
+     },
+     {
+      "name": "domains",
+      "type": "ServerDomain[]"
+     },
+     {
+      "name": "notices",
+      "type": "SSONotice[]"
+     }
+    ],
+    "SSOConnection": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "revision",
+      "type": "number"
+     },
      {
       "name": "provider",
       "type": "SAMLProvider | null"
      },
      {
-      "name": "domains",
-      "type": "SAMLDomain[]"
+      "name": "scim",
+      "type": "import(\"./enterpriseSCIMWire.generated\").SCIMConfiguration"
      },
      {
-      "name": "workspaces",
-      "type": "SAMLWorkspace[]"
+      "name": "administrators",
+      "type": "SSOConnectionAdministrator[]"
+     },
+     {
+      "name": "managedPeople",
+      "type": "number"
+     },
+     {
+      "name": "companyGroups",
+      "type": "number"
+     }
+    ],
+    "SSOConnectionAdministrator": [
+     {
+      "name": "userId",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "email",
+      "type": "string"
+     }
+    ],
+    "ServerDomain": [
+     {
+      "name": "domain",
+      "type": "string"
+     },
+     {
+      "name": "connectionId",
+      "type": "string"
+     },
+     {
+      "name": "status",
+      "type": "SAMLDomainStatus"
+     },
+     {
+      "name": "recordName",
+      "type": "string"
+     },
+     {
+      "name": "recordValue",
+      "type": "string"
+     },
+     {
+      "name": "verificationRecord",
+      "type": "string"
+     },
+     {
+      "name": "verifiedAt",
+      "type": "number"
+     },
+     {
+      "name": "verificationCheckedAt",
+      "type": "number"
+     },
+     {
+      "name": "verificationErrorCode",
+      "type": "string"
+     },
+     {
+      "name": "verificationFound",
+      "type": "string"
+     }
+    ],
+    "SSONotice": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "connectionId",
+      "type": "string"
+     },
+     {
+      "name": "kind",
+      "type": "SSONoticeKind"
+     },
+     {
+      "name": "domain",
+      "type": "string"
+     },
+     {
+      "name": "otherName",
+      "type": "string"
+     },
+     {
+      "name": "createdAt",
+      "type": "number"
+     }
+    ],
+    "SSOConnectionInput": [
+     {
+      "name": "name",
+      "type": "string"
+     }
+    ],
+    "SSOConnectionAdministratorsInput": [
+     {
+      "name": "emails",
+      "type": "string[]"
+     }
+    ],
+    "ServerDomainInput": [
+     {
+      "name": "domain",
+      "type": "string"
+     },
+     {
+      "name": "connectionId",
+      "type": "string"
+     }
+    ],
+    "ServerDomainChangeInput": [
+     {
+      "name": "connectionId",
+      "type": "string"
+     }
+    ],
+    "CompanyGroup": [
+     {
+      "name": "id",
+      "type": "string"
+     },
+     {
+      "name": "connectionId",
+      "type": "string"
+     },
+     {
+      "name": "source",
+      "type": "CompanyGroupSource"
+     },
+     {
+      "name": "name",
+      "type": "string"
+     },
+     {
+      "name": "externalId",
+      "type": "string"
+     },
+     {
+      "name": "memberCount",
+      "type": "number"
+     },
+     {
+      "name": "members",
+      "type": "SSOConnectionAdministrator[]"
+     }
+    ],
+    "CompanyGroupList": [
+     {
+      "name": "groups",
+      "type": "CompanyGroup[]"
+     }
+    ],
+    "CompanyGroupInput": [
+     {
+      "name": "name",
+      "type": "string"
+     }
+    ],
+    "CompanyGroupMembersInput": [
+     {
+      "name": "emails",
+      "type": "string[]"
      }
     ],
     "SAMLConfigurationInput": [
@@ -10449,10 +10873,6 @@
       "type": "string"
      },
      {
-      "name": "linkedWorkspaceId",
-      "type": "string"
-     },
-     {
       "name": "accountCreation",
       "type": "SAMLAccountCreation"
      }
@@ -10463,7 +10883,7 @@
       "type": "string"
      },
      {
-      "name": "organizationId",
+      "name": "connectionId",
       "type": "string"
      },
      {
@@ -10488,10 +10908,6 @@
      },
      {
       "name": "emailAttribute",
-      "type": "string"
-     },
-     {
-      "name": "linkedWorkspaceId",
       "type": "string"
      },
      {
@@ -10553,6 +10969,58 @@
       "type": "string"
      }
     ],
+    "ServerSignInDomain": [
+     {
+      "name": "domain",
+      "type": "string"
+     },
+     {
+      "name": "sso",
+      "type": "boolean"
+     },
+     {
+      "name": "scim",
+      "type": "boolean"
+     },
+     {
+      "name": "canNameArrival",
+      "type": "boolean"
+     }
+    ],
+    "SSOArrival": [
+     {
+      "name": "domain",
+      "type": "string"
+     },
+     {
+      "name": "workspaceId",
+      "type": "string"
+     }
+    ],
+    "ServerSignInState": [
+     {
+      "name": "domains",
+      "type": "ServerSignInDomain[]"
+     },
+     {
+      "name": "canManageArrivals",
+      "type": "boolean"
+     },
+     {
+      "name": "arrivals",
+      "type": "SSOArrival[]"
+     },
+     {
+      "name": "workspaces",
+      "type": "SAMLWorkspace[]"
+     }
+    ],
+    "SSOArrivalInput": [
+     {
+      "name": "workspaceId",
+      "type": "string"
+     }
+    ],
     "SAMLDomainInput": [
      {
       "name": "domain",
@@ -10587,6 +11055,14 @@
     "SAMLDomainStatus": [
      "pending",
      "verified"
+    ],
+    "SSONoticeKind": [
+     "domain_kept",
+     "domain_dropped"
+    ],
+    "CompanyGroupSource": [
+     "scim",
+     "admin"
     ]
    }
   },
@@ -11437,6 +11913,10 @@
       "type": "string"
      },
      {
+      "name": "showDescription",
+      "type": "boolean"
+     },
+     {
       "name": "required",
       "type": "boolean"
      },
@@ -12053,6 +12533,10 @@
      {
       "name": "pages",
       "type": "number"
+     },
+     {
+      "name": "capabilities",
+      "type": "Array<\"readContent\" | \"updateContent\" | \"insertContent\" | \"readComments\" | \"insertComments\" | \"userInfo\">"
      }
     ],
     "MCPConnectionListKeyDays": [
@@ -12505,6 +12989,100 @@
   },
   "organization": {
    "records": {
+    "OrganizationAppGrant": [
+     {
+      "name": "everyone",
+      "type": "boolean"
+     },
+     {
+      "name": "userIds",
+      "type": "string[]"
+     },
+     {
+      "name": "groupIds",
+      "type": "string[]"
+     }
+    ],
+    "OrganizationApp": [
+     {
+      "name": "installId",
+      "type": "string"
+     },
+     {
+      "name": "slug",
+      "type": "string"
+     },
+     {
+      "name": "name",
+      "type": "Record<string, string>"
+     },
+     {
+      "name": "description",
+      "type": "Record<string, string>"
+     },
+     {
+      "name": "iconUrl",
+      "type": "string"
+     },
+     {
+      "name": "status",
+      "type": "\"active\" | \"stopped\" | \"emergency\" | \"revoked\""
+     },
+     {
+      "name": "on",
+      "type": "boolean"
+     },
+     {
+      "name": "byDefault",
+      "type": "boolean"
+     },
+     {
+      "name": "grant",
+      "type": "OrganizationAppGrant | null"
+     },
+     {
+      "name": "users",
+      "type": "number"
+     },
+     {
+      "name": "usedBy",
+      "type": "import(\"./appPlatformWire.generated\").AppTenancyPerson[]"
+     }
+    ],
+    "OrganizationAppList": [
+     {
+      "name": "canManage",
+      "type": "boolean"
+     },
+     {
+      "name": "apps",
+      "type": "OrganizationApp[]"
+     },
+     {
+      "name": "settings",
+      "type": "OrganizationAppSettings"
+     }
+    ],
+    "OrganizationAppSettings": [
+     {
+      "name": "strict",
+      "type": "boolean"
+     },
+     {
+      "name": "overseen",
+      "type": "boolean"
+     }
+    ],
+    "OrganizationAppSettingsInput": [
+     {
+      "name": "strict",
+      "type": "boolean"
+     },
+     {
+      "name": "overseen",
+      "type": "boolean"
+     }
+    ],
     "OrganizationWorkspaceSummary": [
      {
       "name": "id",
@@ -13183,6 +13761,10 @@
      {
       "name": "targetName",
       "type": "string | null"
+     },
+     {
+      "name": "targetApp",
+      "type": "string"
      }
     ],
     "OrganizationSettingsSnapshot": [
@@ -13269,10 +13851,6 @@
       "type": "OrganizationSettingsGroup | null"
      },
      {
-      "name": "domain",
-      "type": "OrganizationSettingsDomain | null"
-     },
-     {
       "name": "deletedId",
       "type": "string"
      },
@@ -13317,9 +13895,6 @@
      "group_delete",
      "group_member_add",
      "group_member_remove",
-     "domain_add",
-     "domain_verify",
-     "domain_remove",
      "member_deactivate",
      "member_reactivate",
      "member_remove",
@@ -13383,6 +13958,10 @@
      {
       "name": "targetName",
       "type": "string | null"
+     },
+     {
+      "name": "targetApp",
+      "type": "string"
      }
     ],
     "OrganizationAuditEventList": [
@@ -13998,6 +14577,10 @@
      {
       "name": "toPrivatePages",
       "type": "boolean"
+     },
+     {
+      "name": "expectedAuthorityRevision",
+      "type": "number"
      }
     ],
     "PageDuplicationProgress": [
@@ -14858,6 +15441,16 @@
      {
       "name": "requestId",
       "type": "string"
+     },
+     {
+      "name": "expectedAuthorityRevision",
+      "type": "number"
+     }
+    ],
+    "PageDeletedPagePurgeInput": [
+     {
+      "name": "requestId",
+      "type": "string"
      }
     ],
     "PagePermanentDeleteCounts": [
@@ -15604,6 +16197,10 @@
      {
       "name": "teamspace",
       "type": "boolean"
+     },
+     {
+      "name": "mixed",
+      "type": "boolean"
      }
     ],
     "PublicMutationInheritedWebLink": [
@@ -16239,6 +16836,10 @@
      {
       "name": "readerName",
       "type": "string"
+     },
+     {
+      "name": "readerApp",
+      "type": "boolean"
      },
      {
       "name": "via",
@@ -17819,6 +18420,14 @@
      {
       "name": "was",
       "type": "string"
+     },
+     {
+      "name": "removed",
+      "type": "string"
+     },
+     {
+      "name": "wasSpans",
+      "type": "import(\"./lib/modelTypes/content\").TextSpan[]"
      }
     ],
     "WorkspaceActivityChangesResponse": [
@@ -18195,6 +18804,20 @@
      {
       "name": "resumable",
       "type": "boolean"
+     },
+     {
+      "name": "failedReason",
+      "type": "WorkspaceImportBatchFailure"
+     }
+    ],
+    "WorkspaceImportBatchFailure": [
+     {
+      "name": "errorCode",
+      "type": "string"
+     },
+     {
+      "name": "message",
+      "type": "string"
      }
     ],
     "WorkspaceImportUnreadColumn": [
@@ -18574,6 +19197,10 @@
       "type": "string"
      },
      {
+      "name": "restoreClosed",
+      "type": "boolean"
+     },
+     {
       "name": "archivedAt",
       "type": "string"
      },
@@ -18648,6 +19275,10 @@
      {
       "name": "anchorUnmentioned",
       "type": "boolean"
+     },
+     {
+      "name": "anchorBlockId",
+      "type": "string"
      },
      {
       "name": "hasContent",
@@ -18752,6 +19383,10 @@
      {
       "name": "databasesAlone",
       "type": "string[]"
+     },
+     {
+      "name": "sitePath",
+      "type": "string"
      }
     ],
     "PageActionAccess": [
@@ -19584,6 +20219,10 @@
      {
       "name": "pageCount",
       "type": "number"
+     },
+     {
+      "name": "app",
+      "type": "boolean"
      }
     ],
     "WorkspaceGuestDirectoryResponse": [
@@ -20190,6 +20829,10 @@
      {
       "name": "viewBlock",
       "type": "boolean"
+     },
+     {
+      "name": "archivedAt",
+      "type": "string"
      }
     ],
     "LibraryPages": [

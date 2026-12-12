@@ -3,8 +3,8 @@ import { afterNextPaint } from "./afterPress";
 import { fieldEnter } from "./fieldKeyBoundary";
 
 // A key pressed while writing a page's title or text puts the page's chrome
-// away until the mouse moves, as Notion's (seen 2026-10-31): its top bar
-// fades out over 0.7s and its block handles go, and they come back as the
+// away until the mouse moves, so the words are all there is while writing:
+// its top bar fades out over 0.7s and its block handles go, and they come back as the
 // mouse moves — not as the page scrolls under a still one. Keys in a menu or
 // a dialog (a row's page opened over the page aside) leave them, and so does a touch screen, with no mouse to bring
 // them back. The document carries it as `data-typing` for the styles:
@@ -12,25 +12,23 @@ import { fieldEnter } from "./fieldKeyBoundary";
 
 // A row page's title is a page's title too (2026-11-05: its row of
 // "아이콘 추가 · 커버 추가 · 댓글 추가" stayed under a still pointer while one wrote).
-// So is a comment's box (CommentRichField), wherever it sits: Notion's bar
-// went at a key in the page's comment box under its title (seen 2026-11-15
-// and 2026-11-16 in Chrome, after the first letter and after Enter sent it),
-// in a new comment's card beside chosen text and in the reply box of the
-// discussions panel (each seen once, 2026-11-16).
+// So is a comment's box (CommentRichField), wherever it sits: the bar goes at
+// a key in the page's comment box under its title, in a new comment's card
+// beside chosen text and in the reply box of the discussions panel.
 const COMMENT_FIELD = "[data-comment-field]";
 const WRITING = `[data-native-editor-content], [data-page-header-root] h1, [data-row-page-title], ${COMMENT_FIELD}`;
 
 // With blocks chosen nothing holds the focus, and a press in the page's
-// margin leaves it on the page's area: keys there are the page's too (Notion's,
-// seen 2026-11-06: ↓ with a block chosen or after a margin press, ⌘Z after a
-// block's deletion from its menu).
+// margin leaves it on the page's area: keys there are the page's too (↓ with
+// a block chosen or after a margin press, ⌘Z after a block's deletion from
+// its menu).
 function writing(target: Element) {
   return !!target.closest(WRITING) || (target === document.body || target.matches("[data-app-main]"))
     && !!document.querySelector("[data-app-main] [data-native-editor-content]");
 }
 
-// Only where a key writes: on a locked page, or one only read, Notion keeps
-// its bar while keys are pressed in its text (seen 2026-11-06). With blocks
+// Only where a key writes: on a locked page, or one only read, the bar stays
+// while keys are pressed in its text, as they write nothing. With blocks
 // chosen, the page's own text says whether it is written.
 function writable(target: Element) {
   if (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) return !target.readOnly && !target.disabled;
@@ -56,10 +54,8 @@ function writesWithoutModifier(event: KeyboardEvent) {
 // after that, or a letter after a handle's drag. ↑ or ↓ moves the page's
 // choice as a key in its text does and puts the bar away. A block chosen by a
 // key in the text (Escape) stays the text's, its Delete putting the bar away.
-// Notion's, seen 2026-11-12 and twice on 2026-11-15 in fresh Chrome tabs with
-// no script before the key, judged by the screen after it (a picture; other
-// frames not compared). A database in the page is left out: ⌘Z after a card's
-// drag in one put Notion's bar away (seen once).
+// A database in the page is left out: ⌘Z after a card's drag in one puts the
+// bar away.
 const FRAME = "[data-native-editor-content] figure";
 const CHOICE_KEYS = new Set(["ArrowUp", "ArrowDown"]);
 const LAYERS = '[role="dialog"], [role="menu"], [role="listbox"]';
@@ -104,8 +100,8 @@ export function notePointerBeside(row: Element | null) {
 
 /**
  * Shows the page's chrome as another page opens, whatever was typed to get
- * there (Notion's "/페이지"), but not on one reached by going back or forward:
- * Notion keeps its bar away there as the keys left it (seen 2026-11-07, ⌘[).
+ * there ("/페이지"), but not on one reached by going back or forward: the bar
+ * stays away there as the keys left it (⌘[).
  */
 export function pageOpened() {
   if (traversed) {
@@ -113,27 +109,6 @@ export function pageOpened() {
     return;
   }
   delete document.documentElement.dataset.typing;
-}
-
-// What a move of the pointer on the desktop app's strip does once watching (watchTypingFade).
-let stripMoved: ((x: number, y: number) => void) | null = null;
-
-/**
- * The pointer moved on the desktop app's strip of tabs, on its tabs or
- * buttons, where the page does not see it (desktop/tab_strip_pointer.js), at
- * x, y in the page's own places (above its top): the chrome comes back as at
- * a move over the page, if the pointer is somewhere else than where the page
- * or the strip saw it last. Notion's app's top bar comes back as the pointer
- * moves on its tab bar, but not as it comes back from the bar's empty places,
- * which move the window, to the very place it last moved on, where only the
- * tab bar comes back, the top bar following at the next move (its Windows
- * app, seen 2026-12-04: the top bar alone staying four times; both coming
- * back from the page, to the place left for it too, or to another place six
- * times). The pointer is on none of the page's rows then.
- */
-export function pointerMovedOnStrip(x: number, y: number) {
-  pointedAt = null;
-  stripMoved?.(x, y);
 }
 
 /** Starts putting the page's chrome away while someone writes. */
@@ -153,22 +128,18 @@ export function watchTypingFade() {
     traversed = false;
     // Tab with nothing holding the focus and no block chosen only moves it
     // on — to the top bar's first crumb from its empty middle — and the bar
-    // stays to show where, as Notion's (seen 2026-11-16 in Chrome, no script
-    // before the key: the top bar's middle pressed, then Tab, the first crumb
-    // ringed in the bar; and 2026-11-15, Tab, ⇧Tab and Enter on the bar).
+    // stays to show where (the top bar's middle pressed, then Tab, the first
+    // crumb ringed in the bar; Tab, ⇧Tab and Enter on the bar alike).
     // Over chosen blocks Tab moves them in or out, as a key in the text does.
     // A key that writes (a letter, Space, Enter, Backspace, Delete) goes
-    // nowhere then either, and the bar stays: Notion's did at a letter on a
-    // page opened with nothing holding the focus, and on one whose reader was
-    // let edit it while open (seen 2026-11-16 and 2026-11-15 in Chrome, no
-    // script before the key, the letter written nowhere). So do the keys that
+    // nowhere then either, and the bar stays (a letter on a page opened with
+    // nothing holding the focus, and on one whose reader was let edit it
+    // while open). So do the keys that
     // only move the page as the browser does — Home, End, Page Up and Page
     // Down, with Ctrl or ⌘ or not — and a modifier held alone, whose chord's
-    // key then decides: Notion's bar stayed through End, Page Down, Ctrl+End
-    // and Ctrl, ⌘ or Shift held alone after a press above the title, and went
-    // at ⌘↓ and ⌘↑, which chose the page's last or first block (seen twice
-    // 2026-11-24 in Chrome on a Mac, fresh tabs, no script before the key, a
-    // letter after it written nowhere).
+    // key then decides: the bar stays through End, Page Down, Ctrl+End and
+    // Ctrl, ⌘ or Shift held alone after a press above the title, and goes at
+    // ⌘↓ and ⌘↑, which choose the page's last or first block.
     if ((event.key === "Tab" || writesWithoutModifier(event) || PAGE_MOVES.has(event.key) || MODIFIERS.has(event.key))
       && (event.target === document.body || event.target instanceof Element && event.target.matches("[data-app-main]"))
       && !document.querySelector(CHOSEN_BLOCK)) return;
@@ -184,37 +155,35 @@ export function watchTypingFade() {
   }, { capture: true, passive: true });
   const typed = (pressed: EventTarget | null) => {
     const target = pressed instanceof Element ? pressed : null;
-    // A table's cell is no page text, though its database sits in one: Notion
-    // keeps its bar while a cell is written in (seen 2026-11-06). A row's page
-    // open over the page, side or center, is page text though it is a dialog:
-    // Notion fades the page's bar behind it and keeps the peek's own (seen 2026-11-07).
-    // So is a page's peek, the window a page made with a row's "+" opens in:
-    // its keys put its title's "아이콘 추가 …" row away, and the Escape that
-    // closes it leaves the page's bar away until the mouse moves (Notion's,
-    // seen 2026-11-14).
+    // A table's cell is no page text, though its database sits in one: the
+    // bar stays while a cell is written in. A row's page open over the page,
+    // side or center, is page text though it is a dialog: the page's bar
+    // behind it fades and the peek's own stays. So is a page's peek, the
+    // window a page made with a row's "+" opens in: its keys put its title's
+    // "아이콘 추가 …" row away, and the Escape that closes it leaves the page's
+    // bar away until the mouse moves.
     const layer = target?.closest('[role="dialog"]');
     const rowPage = target?.closest("[data-row-page], [data-page-peek]");
     // With the focus fallen to the page while a panel or menu is open (its
     // screen changed under a press), a key is still that layer's: Escape
-    // closing a view's settings keeps the bar (Notion's, seen 2026-11-07).
+    // closing a view's settings keeps the bar.
     const loose = target === document.body || target?.matches("[data-app-main]");
     // A comment's box writes wherever it is, a window or a cell's discussion too.
     const comment = !!target?.closest(COMMENT_FIELD);
     if (touchScreen() || !target || loose && pressedOnFrame || !writing(target) || !writable(target)
       || !comment && (layer && !(rowPage && layer.contains(rowPage)) || target.closest('[role="gridcell"]'))) return;
     // Writing a full-page database's name puts away only the "아이콘 추가 ·
-    // 커버 추가 …" row over it; its top bar stays (Notion's, seen 2026-11-06).
-    // So do both bars while a row's page open over a full-page database (side,
-    // center, a template's) is written in (Notion's, seen 2026-11-08).
+    // 커버 추가 …" row over it; its top bar stays. So do both bars while a
+    // row's page open over a full-page database (side, center, a template's)
+    // is written in.
     const overDatabase = layer && !!document.querySelector('[data-app-main] [data-database-page="true"]');
     const typing = target.closest('[data-database-page="true"]') || overDatabase ? "title" : "true";
     // Open layers are looked for only when the key would change the flag: the
     // look goes through the whole document, some 3 ms of each key with blocks
     // chosen in a 1,031-block page at CPU ×2 (2026-11-15), and the ⌘ of a ⌘V
     // has set the flag by its V, a frame after it. A full-page database's own
-    // keys with nothing holding the focus keep its bar too, as its name's do:
-    // Notion's stayed through ⌘Z after a card's drag (2026-11-12) and through
-    // Delete on a chosen card and ⌘Z after it (2026-11-15), each in Chrome.
+    // keys with nothing holding the focus keep its bar too, as its name's do
+    // (⌘Z after a card's drag, Delete on a chosen card and ⌘Z after it).
     if (loose && root.dataset.typing !== typing && (document.querySelector('[data-app-main] [data-database-page="true"]')
       || [...document.querySelectorAll(LAYERS)].some((open) => open.getClientRects().length > 0))) return;
     root.dataset.typing = typing;
@@ -228,14 +197,6 @@ export function watchTypingFade() {
       modifierLook = null;
     }
     if (root.dataset.typing) delete root.dataset.typing;
-  };
-  // One last place for the page's moves and the strip's: the strip tells its
-  // own in the page's places, a whole pixel each.
-  stripMoved = (x, y) => {
-    const known = Number.isFinite(x) && Number.isFinite(y);
-    const same = known && !!last && Math.round(last.x) === x && Math.round(last.y) === y;
-    last = known ? { x, y } : null;
-    if (!same) bringBack();
   };
   const show = (event: PointerEvent) => {
     if (event.type === "pointerdown") {

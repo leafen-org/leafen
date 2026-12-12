@@ -124,7 +124,14 @@ type notionPageUpdateRequest struct {
 
 type notionPageMoveRequest struct {
 	Parent notionPageParentRequest `json:"parent"`
+	// MissingProperties says whether a database's page moved into another
+	// data source makes a property there for each value it has none for
+	// (add, or left out) or makes none, leaving those values behind (omit).
+	MissingProperties string `json:"missing_properties,omitempty"`
 }
+
+// addsNone is a move that makes no property in the data source it goes into.
+func (request notionPageMoveRequest) addsNone() bool { return request.MissingProperties == "omit" }
 
 type notionPagePresentationRequest struct {
 	Icon            *string

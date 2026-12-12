@@ -22,10 +22,8 @@ import styles from "./PageDatabaseStartPicker.module.css";
 
 /**
  * Opening, searching and customizing an empty page creates nothing. Typing
- * in its field turns its cards into the add window's list (AddPageSearchList),
- * as Notion's same window does (seen 2026-12-08 in Chrome at 1440, dark, dpr
- * 1, an empty page's "데이터베이스", "qzx", "작업" and "zebra" typed): "↗ 상위
- * 검색 결과", "템플릿" and "··· 추가 옵션" with its new “q” database, the
+ * in its field turns its cards into the add window's list (AddPageSearchList):
+ * "↗ 상위 검색 결과", "템플릿" and "··· 추가 옵션" with its new “q” database, the
  * first row picked, the arrows taking the pick round and Enter making it.
  */
 export function PageDatabaseStartPicker({ actions, pageId, onClose }: { actions: EditorPageStarterActions; pageId: string; onClose(): void }) {
@@ -47,11 +45,10 @@ type StartWindowProps = { actions: EditorPageStarterActions; pageId: string; onC
 type StartPlaces = { own: AddPagePlace; teamspaces: readonly DialogTeamspace[]; places: readonly DialogTeamspace[]; canAddPrivate: boolean };
 
 /**
- * Its head is the add window's (AddPageWindow.module.css .head), as Notion's
- * (seen 2026-12-08 in Chrome, dark, dpr 1, two tabs at two times: the same
- * three columns 24 apart and in, the field 296 in the middle at 1440, 240 at
- * 606; "×", then "추가 대상" and the place for a page at a top, whose first
- * column is then at least 190; "빈 데이터베이스" at the end). The place
+ * Its head is the add window's (AddPageWindow.module.css .head): three
+ * columns 24 apart and in, the field 296 in the middle at 1440, 240 at 606;
+ * "×", then "추가 대상" and the place for a page at a top, whose first
+ * column is then at least 190; "빈 데이터베이스" at the end. The place
  * chosen there is where the database goes (moveStartedPage).
  */
 function StartWindow({ actions, pageId, onClose, placed }: StartWindowProps & { placed?: StartPlaces }) {
@@ -73,7 +70,7 @@ function StartWindow({ actions, pageId, onClose, placed }: StartWindowProps & { 
     onEscape: () => { if (!work.current) onClose(); },
   });
   useEffect(() => () => { work.current?.abort(); }, []);
-  /** `words` (a new database's, typed in the field) go after the page's title, as Notion names it. */
+  /** `words` (a new database's, typed in the field) go after the page's title in its name. */
   async function choose(source?: DatabaseContainerSource, selection?: DatabaseStarterSelection, name?: string, words?: string) {
     if (work.current) return;
     const controller = new AbortController(); work.current = controller;

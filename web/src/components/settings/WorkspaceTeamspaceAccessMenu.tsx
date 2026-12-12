@@ -10,10 +10,10 @@ import { SettingsChevron } from "./SettingsChevron";
 import { SettingsPhoneMenuScreen } from "./SettingsPhoneMenuScreen";
 
 /**
- * A row's "공개 수준" in the settings teamspace table, as Notion's (seen
- * 2026-11-11, its rule from its code): its kind and a ⌄ that opens 기본 ·
- * 공개 · 참가 제한 · 비공개 ("기본" only for the workspace's owners, or on a
- * default one), 180px wide under the button's start, the kind it is now lit.
+ * A row's "공개 수준" in the settings teamspace table: its kind and a ⌄ that
+ * opens 기본 · 공개 · 참가 제한 · 비공개 ("기본" only for the workspace's
+ * owners, or on a default one), 180px wide under the button's start, the
+ * kind it is now lit.
  * One the reader may not change — a teamspace they don't own, even as the
  * workspace's owner, or a default one while the reader doesn't own the
  * workspace or it is the only default — is dim, does not open, and a tip
@@ -22,7 +22,7 @@ import { SettingsPhoneMenuScreen } from "./SettingsPhoneMenuScreen";
  */
 export function WorkspaceTeamspaceAccessMenu({ teamspace, canChange, workspaceAdmin, locked, busy, onChange }: {
   teamspace: DialogTeamspace;
-  /** Whether the reader owns the teamspace: only its owners change its access level, as Notion's. */
+  /** Whether the reader owns the teamspace: only its owners change its access level. */
   canChange: boolean;
   /** Only the workspace's owners make a teamspace the default. */
   workspaceAdmin: boolean;

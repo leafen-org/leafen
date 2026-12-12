@@ -104,7 +104,7 @@ export function createNativeFormService(
     },
     respondent() {
       const user = currentSession()?.user;
-      return user ? { id: user.id, name: user.name } : null;
+      return user ? { id: user.id, name: user.name, email: user.email } : null;
     },
     async submit(input, authority) {
       return submission(await api.submitForm(input, authoritySession(authority)));

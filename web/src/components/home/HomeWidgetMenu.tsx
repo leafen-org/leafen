@@ -16,11 +16,8 @@ export const HomeWidgetHideProvider = HideWidget.Provider;
 
 /**
  * A widget's head with its "⋯" at the end, shown while the pointer is on the
- * widget, as Notion's Home widgets (seen 2026-11-16 at 1440: a 24px button at
- * the head's end, 3px over its 18px line, a 16px "⋯"; pressed, a 280px menu
- * under it at its end). Its one row, "홈에서 숨기기", hides the widget as
- * page "⋯" › "위젯 표시/숨기기" does. Notion's "최근 방문" has none, nor does
- * a widget's other rows Leafen has nothing for (a calendar's settings, help).
+ * widget. Its one row, "홈에서 숨기기", hides the widget as
+ * page "⋯" › "위젯 표시/숨기기" does; "최근 방문" has none.
  */
 export function HomeWidgetHead({ widget, children }: { widget?: HomeWidget; children: ReactNode }) {
   const hide = useContext(HideWidget);

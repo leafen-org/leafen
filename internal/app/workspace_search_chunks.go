@@ -190,8 +190,9 @@ func searchChunkTail(folded string) string {
 // searchChunkGramsRule is the rule a chunk's grams are made by
 // (searchTextGrams), part of what a chunk is known by: a chunk made by an
 // earlier rule is written again when its page is indexed next, as one whose
-// text changed (a run of Hangul going on across its spaces, migration 874).
-const searchChunkGramsRule = "hangul-runs"
+// text changed (a run of Hangul going on across its spaces, migration 874;
+// the morphemes of its words of Korean, migration 935).
+const searchChunkGramsRule = "hangul-morphemes"
 
 // searchChunkGramsKept keeps the pairs of chunks made lately, by their
 // hash: a long page changed again makes those of its changed chunks alone.

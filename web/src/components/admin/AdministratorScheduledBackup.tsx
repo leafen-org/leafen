@@ -395,7 +395,7 @@ export function AdministratorScheduledBackup({ session, part = "backup", onSelec
       <div id="administrator-schedule-title" className={styles.sectionTitle}>{t("schedule.title")}</div>
       <div className={styles.settingRows}>
         {fixed ? <p className={styles.settingNote} role="note">{t("schedule.setByEnvironment")}</p> : (
-          <ScheduledBackupSyncFolders busy={Boolean(busy)} onPick={backUpToSyncFolder}
+          <ScheduledBackupSyncFolders session={session} busy={Boolean(busy)} onPick={backUpToSyncFolder}
             current={schedule.enabled && schedule.target === "folder" ? schedule.folder : ""} />
         )}
         <SettingSwitch title={t("schedule.enabled")} description={t("schedule.enabledMeta")} on={draft.enabled} disabled={off}
@@ -415,7 +415,7 @@ export function AdministratorScheduledBackup({ session, part = "backup", onSelec
               <ScheduledBackupPlaceFields target={s3 ? "s3" : "webdav"} draft={draft} schedule={schedule} disabled={off}
                 help={placeHelp} insecureNote={insecureNote} refused={refused} onChange={change} />
             ) : (
-              <ScheduledBackupFolderField folder={draft.folder} placeholder={folderWords.placeholder} help={placeHelp}
+              <ScheduledBackupFolderField session={session} folder={draft.folder} placeholder={folderWords.placeholder} help={placeHelp}
                 disabled={off} busy={Boolean(busy)} choosable={!fixed} invalid={refused(...folderWords.refusals)}
                 onChange={(folder) => change({ folder })} others={draft.folder.trim() === schedule.folder ? schedule.otherServerSnapshots : 0} />
             )}

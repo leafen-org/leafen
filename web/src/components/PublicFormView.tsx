@@ -34,15 +34,16 @@ import { retryWhenServerMayAnswer, serverAnswersLater } from "@/lib/serverReach"
 import { phoneScreen } from "@/lib/screenKind";
 import { showsWhole } from "@/lib/openerScroll";
 import { onWindowReturn } from "@/lib/windowReturn";
+import { useOptionalProductToast } from "@/lib/productToast";
 import type { FormSurfaceBounds } from "./forms/formSurfaceBudget";
 import type { FormReferenceTarget } from "./forms/FormReferencePicker";
 import { useFormRefusalWorkspace } from "./forms/useFormRefusalWorkspace";
 import { FormContentLanguage, formContentLanguageOf } from "./forms/formContentLanguage";
 import { FormFileUploadsContext, settleFormFiles, type FormFileUploads } from "./forms/FormFileField";
+import { useShownFormProblems } from "./forms/formShownProblems";
 import styles from "./PublicFormView.module.css";
 
-// "closed": a form shown here that stopped taking answers, as Notion's says
-// once it is closed or deleted (seen 2026-11-03). "refused": one someone
+// "closed": a form shown here that stopped taking answers. "refused": one someone
 // signed in may not answer, whom it never asks to log in.
 // "offline": the server didn't answer, which no one can mend here — it opens once the server may answer.
 type LoadFailure = "signin" | "unavailable" | "refused" | "closed" | "offline" | "error";
@@ -64,19 +65,18 @@ export function PublicFormView({
   bounds: FormSurfaceBounds;
   service: PublicFormService;
   token: string;
-  /** A member's form as a page of the app (MemberFormPage), as Notion's. */
+  /** A member's form as a page of the app (MemberFormPage). */
   inApp?: boolean;
   /** The form as read, for its page's bar. */
   onDefinition?: (definition: FormDefinitionResult) => void;
   /**
    * A members' form opened signed out goes to the sign-in screen at its
-   * link, which names its workspace and comes back to it, as Notion's form
-   * link (seen 2026-11-15 signed out in Chromium and WebKit: no form, no
-   * refusal, "거의 다 됐습니다!" and the sign-in).
+   * link, which names its workspace and comes back to it.
    */
   onSignIn?: () => void;
 }) {
   const { t, i18n } = useTranslation(["formView", "common"]);
+  const toast = useOptionalProductToast();
   const onDefinitionRef = useRef(onDefinition);
   onDefinitionRef.current = onDefinition;
   const onSignInRef = useRef(onSignIn);
@@ -93,12 +93,10 @@ export function PublicFormView({
   const [values, setValues] = useState<Record<string, unknown>>({});
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
-  // Required questions left unanswered at the last "보내기"; answering one clears it.
-  const [missing, setMissing] = useState<string[]>([]);
-  // After a "보내기", answers not of their kind say so until they are (Notion's, seen 2026-11-04).
-  const [checked, setChecked] = useState(false);
+  // What is wrong under the questions, after a "보내기" (formShownProblems.ts).
+  const shownProblems = useShownFormProblems();
   const [confirmation, setConfirmation] = useState<FormSubmitResult["confirmation"] | null>(null);
-  // A member's response opens as its row's page from "내 응답 보기", as Notion's.
+  // A member's response opens as its row's page from "내 응답 보기".
   const [submittedRowId, setSubmittedRowId] = useState("");
   // "이메일로 사본 받기" names the response by the request that sent it.
   const [submittedRequestId, setSubmittedRequestId] = useState("");
@@ -262,7 +260,7 @@ export function PublicFormView({
     : undefined, [inApp, load, loadFailure]);
 
   // A form closed while it is open turns to the screen of a form that is
-  // private or deleted, as Notion's (seen 2026-11-03: at once), here when the window comes back,
+  // private or deleted here when the window comes back,
   // every twenty seconds while it shows, or when an answer can't go.
   const shown = Boolean(definition) && !confirmation;
   useEffect(() => {
@@ -284,11 +282,9 @@ export function PublicFormView({
     if (!definition || submitting) return;
     const unanswered = unansweredRequiredQuestions(definition.form, definition.properties, values);
     const problems = invalidAnswers(definition.form, definition.properties, values);
-    setMissing(unanswered);
-    setChecked(true);
+    shownProblems.submitted(unanswered, problems);
     const first = definition.form.questions.find(({ propertyId }) => unanswered.includes(propertyId) || problems[propertyId]);
-    // The first such question comes into view only when it isn't in it, as
-    // Notion's (seen 2026-11-08: a shown one stays put).
+    // The first such question comes into view only when it isn't in it.
     if (first) {
       const shown = event.currentTarget.querySelector(`[data-form-question="${CSS.escape(first.propertyId)}"]`);
       if (shown && !showsWhole(shown)) shown.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -336,11 +332,15 @@ export function PublicFormView({
     }
   }
 
+  // A copy sent says to which address in a passing toast too.
   async function copyResponse() {
     if (!submittedRequestId || copyState === "sending") return;
     setCopyState("sending");
     try {
-      setCopyState(await service.copyResponse({ token, requestId: submittedRequestId }) ? "sent" : "failed");
+      const sent = await service.copyResponse({ token, requestId: submittedRequestId });
+      setCopyState(sent ? "sent" : "failed");
+      const address = service.respondent()?.email;
+      if (sent && address) toast?.notify(t("formView:responseCopySentTo", { address }));
     } catch (error) {
       publicFormFailureReference(error, "response.copy");
       setCopyState("failed");
@@ -352,8 +352,7 @@ export function PublicFormView({
   const contentLanguage = useMemo(() => definition
     ? formContentLanguageOf(definition.form, definition.properties, i18n.language) : "", [definition, i18n.language]);
 
-  // In the app a form, its end and its absence read as Notion's (seen
-  // 2026-11-03): a 600 column on the page's white, its ends in the middle
+  // In the app a form, its end and its absence read: a 600 column on the page's white, its ends in the middle
   // under a grey picture.
   const place = inApp ? "app" : undefined;
   if ((!definition && !loadFailure) || (loadFailure === "signin" && onSignIn) || (loadFailure === "refused" && refusedWorkspace === undefined)) {
@@ -387,8 +386,7 @@ export function PublicFormView({
   function submitAnother() {
     setConfirmation(null);
     setValues({});
-    setMissing([]);
-    setChecked(false);
+    shownProblems.reset();
     setSubmitError("");
     setSubmittedRowId("");
     setSubmittedRequestId("");
@@ -407,21 +405,22 @@ export function PublicFormView({
           {thanks.confirmationBody && <p lang={thanks.confirmationBody === confirmation.confirmationBody ? contentLanguage || undefined : undefined}>
             {thanks.confirmationBody}</p>}
           <div className={styles.confirmationActions}>
-          {/* Its buttons are those the form's "제출 화면" keeps on, as Notion's (seen 2026-11-04). */}
+          {/* Its buttons are those the form's "제출 화면" keeps on. */}
           {submittedRowId && confirmation.showViewResponse !== false ? <a className={styles.confirmationAction} href={pageHref(submittedRowId)} data-form-view-response>
             {t("formView:viewResponse")}</a> : null}
           {submittedRequestId && confirmation.showResponseCopy !== false ? (
             <button type="button" className={styles.confirmationAction} data-form-response-copy
               disabled={copyState === "sending" || copyState === "sent"} onClick={() => void copyResponse()}>
-              {/* A phone's says it shorter, "사본 보내기" (Notion's, seen 2026-11-08 at 375 and 2026-11-15 at 411). */}
+              {/* A phone's says it shorter, "사본 보내기". */}
               {t(copyState === "sent" ? "formView:responseCopySent" : phoneScreen() ? "formView:responseCopyPhone" : "formView:responseCopy")}
             </button>
           ) : null}
+          </div>
+          {/* "다른 응답 제출하기" under them, alone in the middle: plain grey words. */}
           {confirmation.showSubmitAnother !== false ? (
-            <button type="button" className={styles.confirmationAction} data-form-submit-another onClick={submitAnother}>
+            <button type="button" className={styles.confirmationAnother} data-form-submit-another onClick={submitAnother}>
               {t("formView:submitAnother")}</button>
           ) : null}
-          </div>
           {copyState === "failed" ? <p className={styles.error} role="alert">{t("formView:responseCopyFailed")}</p> : null}
         </section>
       </main>
@@ -453,12 +452,11 @@ export function PublicFormView({
             { token, propertyId, requestId: upload, file }, transportAuthorityRef.current) : undefined}
           searchPlaces={service.searchPlaces ? (propertyId, query, signal) => service.searchPlaces!(
             { token, propertyId, query }, transportAuthorityRef.current, signal) : undefined}
-          missing={missing}
-          invalid={checked ? invalidAnswers(definition.form, definition.properties, values) : undefined}
+          {...shownProblems.shown(definition.form, definition.properties, values)}
+          onLeave={shownProblems.leave}
           onChange={(propertyId, value) => {
             valuesNow.current = { ...valuesNow.current, [propertyId]: value };
             setValues((current) => ({ ...current, [propertyId]: value }));
-            setMissing((current) => current.includes(propertyId) ? current.filter((id) => id !== propertyId) : current);
           }}
         />
         {submitError && <p className={styles.error} role="alert">{submitError}</p>}
@@ -474,7 +472,7 @@ export function PublicFormView({
   );
 }
 
-/** A closed form's preview, which says it takes no answers, as Notion's preview of a form no one can fill (seen 2026-11-05). */
+/** A closed form's preview, which says it takes no answers. */
 export function FormUnavailableNotice() {
   const { t } = useTranslation(["formView", "common"]);
   return (

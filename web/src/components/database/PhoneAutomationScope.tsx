@@ -10,11 +10,10 @@ import styles from "./PhoneAutomationScope.module.css";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
 
 /**
- * Where an automation applies, on a phone, as Notion's "적용할 페이지 위치"
- * (seen 2026-10-24 at 375px): "완료" at the head, a search "보기를 검색하세요",
- * the database ("전체 데이터 소스") with its own icon and each view with its
- * mark ("이 보기에 있는 페이지", or how many filters it holds: "필터 1개"),
- * the chosen one ticked; picking one closes it.
+ * Where an automation applies, on a phone: "완료" at the head, a search
+ * "보기를 검색하세요", the database ("전체 데이터 소스") with its own icon and each
+ * view with its mark ("이 보기에 있는 페이지", or how many filters it holds:
+ * "필터 1개"), the chosen one ticked; picking one closes it.
  */
 export function PhoneAutomationScopeScreen({ databaseName, databaseIcon, views, scope, onPick, onClose }: {
   databaseName: string;

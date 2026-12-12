@@ -14,7 +14,7 @@ import { workspaceMembershipErrorCodes } from "@/workspaceMembershipWire.generat
 // values, lock, sharing, details, body or files (LEAFEN_DATABASE_ROW_PAGE_IN_TRASH,
 // 2026-11-30: read as a conflict, "a newer state prevented it", it never said
 // to restore the item); a page's lock; a database's, which tells whoever
-// can't unlock it who can, as Notion shows them no lock at all (the server's
+// can't unlock it who can, so they know whom to ask (the server's
 // lock_refusal.go); and a server restored since this device's copies, which
 // takes no write of this device's until its person reloads from the server
 // (lib/dataEpoch.ts) — refused here before it goes or by the server, on every

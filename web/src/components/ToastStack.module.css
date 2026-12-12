@@ -13,9 +13,10 @@
 .stack {
   position: fixed;
   left: 50%; /* physical: centred on its own box in either direction */
-  bottom: var(
-    --toast-stack-safe-bottom,
-    calc(28px + var(--developer-bar-height, 0px) + env(safe-area-inset-bottom, 0px))
+  /* Clear of the connection notice, and over a touch screen's editing tools or a soft keyboard at the foot of what shows (phoneToolsRoom.ts). */
+  bottom: max(
+    var(--toast-stack-safe-bottom, calc(28px + var(--developer-bar-height, 0px) + env(safe-area-inset-bottom, 0px))),
+    var(--phone-tools-room, 0px)
   );
   /* Ordinary feedback stays above page chrome but below the layers over the
      page (lib/overlayLayer, from 2000). Modal feedback is elevated below. */
@@ -24,9 +25,9 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  /* As wide as its words, up to the window 4px in on each side: Notion's
-     toast took 439px for one line (2026-10-31) and its sprint notice 652
-     on a 1280 window, one line (2026-11-08); its row has no other bound. */
+  /* As wide as its words, up to the window 4px in on each side: a
+     toast takes 439px for one line and a sprint notice 652
+     on a 1280 window, one line; its row has no other bound. */
   width: max-content;
   max-width: calc(100vw - 8px);
   transform: translateX(-50%);
@@ -39,7 +40,7 @@
    content; a window's buttons sit at its right end, clear of it). The
    toasts' layer says a window is open (ToastStack.tsx): a rule on the body
    asking for one restyled the whole page at each line made once a toast had
-   shown (2026-11-14). */
+   shown. */
 :global([data-toast-layer][data-over-window]) .stack {
   z-index: 9000;
 }
@@ -54,7 +55,7 @@
   transform: none;
 }
 
-/* Notion's toast (seen 2026-10-31, "…의 변경된 위치는 …입니다. 이동 · 실행 취소"):
+/* The toast:
    28px over the window's foot, as wide as its words, 11px 16px in, round
    8px, its words 14px on 21px in a light gray over dark gray; an action is
    14px/500 words 8px in, with no line under them. */
@@ -88,7 +89,7 @@
   flex: none;
   opacity: 0.8;
 }
-/* Notion's ring before "페이지 복제 중" (seen 2026-10-31). */
+/* The ring before "페이지 복제 중". */
 .progress {
   flex: none;
   box-sizing: border-box;
@@ -110,7 +111,7 @@
   }
 }
 /* An action's words; "실행 취소" leads with its arrow, which takes 13px of
-   its 16px box as Notion's (seen 2026-10-31: the words 27px in). */
+   its 16px box (the words 27px in). */
 .action {
   display: inline-flex;
   flex: 0 0 auto;
@@ -129,8 +130,8 @@
   flex: none;
   margin-inline: -1.5px;
 }
-/* A line between a toast that waits on something and its action, as
-   Notion's "페이지 복제 중 | 무시하기" (seen 2026-10-31, from its picture). */
+/* A line between a toast that waits on something and its action
+   ("페이지 복제 중 | 무시하기"). */
 .actionLine {
   flex: none;
   width: 1px;
@@ -165,8 +166,7 @@
   outline: none;
 }
 
-/* A notice that something is done is the plain dark one, as Notion's
-   "휴지통으로 이동됨" (seen 2026-10-31); only an error keeps its own ground. */
+/* A notice that something is done is the plain dark one; only an error keeps its own ground. */
 .toast[data-tone="error"] {
   background: var(--toast-error-bg);
 }
@@ -183,7 +183,7 @@
 }
 
 /* Access feedback keeps its sentence and action readable together, including
-   the 390px peek, as the top-bar link confirmation does in Notion. */
+   the 390px peek, as the top-bar link confirmation does. */
 .stack:has(.toast[data-icon="lock"]) {
   width: min(680px, calc(100vw - 8px));
 }
@@ -198,7 +198,7 @@
   font-size: 12px;
 }
 
-/* Notion's corner notice (seen 2026-11-03, "작업 데이터베이스로 전환됨"):
+/* The corner notice:
    12px past the sidebar and over the window's foot, 280px, 8px in (4 at the
    foot) on rgb(32, 32, 32) round 8; a green ring-check 16 in a 26×24 box,
    then 4px in the 12/16 title (600) and its line 4 under it (400), 28 kept
@@ -258,8 +258,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  /* Only its title keeps clear of the ✕; the words under it run the width,
-     as Notion's task-database notice (seen 2026-11-06: 280 x 94, two lines). */
+  /* Only its title keeps clear of the ✕; the words under it run the width. */
   padding: 4px 4px 8px 4px;
   font-size: 12px;
   line-height: 16px;
@@ -279,10 +278,10 @@
 .noticeAction {
   height: 28px;
   padding: 4px 8px;
-  /* A ringed button, Notion's (seen 2026-11-06): the ring is the page's own
-     words colour, texPri, while the words on it keep the notice's light ink —
+  /* A ringed button: the ring is the page's own
+     words colour, while the words on it keep the notice's light ink —
      so it stands out in the dark theme and all but goes in the light one,
-     whose notice stays dark (seen 2026-11-24, "초대", both themes). */
+     whose notice stays dark. */
   border: 1px solid var(--text-default);
   border-radius: 6px;
   color: inherit;
@@ -290,12 +289,12 @@
   font-weight: 500;
   line-height: 16px;
 }
-/* Words beside the ringed one, as Notion's "무시" (seen 2026-11-07: 12/500 in its grey). */
+/* Words beside the ringed one. */
 .noticeAction[data-plain] {
   border-color: transparent;
   color: rgb(173, 169, 163);
 }
-/* The person a notice is about: a 20px face and the name 14/400 beside it, 6 between (seen 2026-11-07). */
+/* The person a notice is about: a 20px face and the name 14/400 beside it, 6 between. */
 .noticePerson {
   display: flex;
   align-items: center;
@@ -304,7 +303,7 @@
   margin: 2px 0 4px;
 }
 /* Such a question keeps all its words clear of the ✕, its lines 221 wide in
-   Notion's 280 (seen 2026-11-07: "…받지 못합 / 니다."). */
+   its 280. */
 .notice:has(.noticePerson) .noticeText {
   padding-inline-end: 32px;
 }

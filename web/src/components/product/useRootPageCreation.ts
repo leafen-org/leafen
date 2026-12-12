@@ -11,9 +11,10 @@ import { closeAddPageWindow, openAddPageWindow } from "@/components/sidebar/addP
 import { makesPrivatePages } from "@/lib/privatePlaces";
 import { dropHeldTyping, holdTypingForNewPage, requestPageTitleFocus } from "@/lib/pageTitleFocus";
 import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
-import { holdTypingForNewTab, inDesktopTab, letGoOfTypingForNewTab, openNewPageInNewDesktopTab } from "@/lib/desktopTabs";
 import { answerWaitMs } from "@/lib/serverAnswers";
 import { useStarterDatabaseSources } from "@/lib/starterDatabaseSources";
+import { markFreshPage } from "@/components/page/freshPages";
+import { markPageDraft, newPageOpensAsDraft } from "@/components/page/pageDrafts";
 
 // How long a press for a new page waits for the server, or a few of its round
 // trips where those are longer (lib/serverAnswers.ts answerWaitMs).
@@ -40,12 +41,12 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
 
   /**
    * Makes a page on this device first, listed in the press's own frame and,
-   * unless whoever asked opens it, opened (showPageMadeHere): here at once,
-   * or in a new tab once its copy is kept for that tab to read. The server
-   * makes it in turn. Null without an outbox, and the server makes it first.
+   * unless whoever asked opens it, opened here at once (showPageMadeHere).
+   * The server makes it in turn. Null without an outbox, and the server
+   * makes it first.
    */
   function openMadeHere(activeSession: Session, workspaceId: string, teamspaceId: string | undefined, title: string, isCurrent: () => boolean,
-    open: "here" | "tab" | "asker", atEnd: boolean) {
+    open: "here" | "asker", atEnd: boolean) {
     if (!pageMutationOutbox) return null;
     const creation = pageCreationHere(activeSession, { siblings: listed.current, teamspaceId, title, workspaceId, atEnd });
     const ready = showPageMadeHere(pageMutationOutbox, activeSession, creation, {
@@ -55,33 +56,29 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       refused: () => void refreshPages().catch(() => undefined),
     });
     setData((current) => ({ ...current, pages: [...current.pages.filter(({ id }) => id !== creation.pageId), creation.page] }));
-    if (open === "tab") void ready.then((made) => { if (made && isCurrent()) openMade(creation.page, true); else letGoOfTypingForNewTab(); });
-    else if (open === "here") openMade(creation.page, false);
+    if (open === "here") openMade(creation.page);
     return { page: creation.page, ready };
   }
 
-  // A page made opens with the caret in its title: here, or in a new tab
-  // (openNewPageInNewDesktopTab), this tab staying as it was.
-  function openMade(page: Page, inNewTab: boolean) {
-    if (inNewTab) {
-      openNewPageInNewDesktopTab(page.id);
-      return;
-    }
+  // A page made opens with the caret in its title. On a touch screen wider
+  // than a phone's it opens as a draft, gone if left untouched
+  // (pageDrafts.ts).
+  function openMade(page: Page) {
     requestPageTitleFocus(page.id);
+    if (newPageOpensAsDraft()) {
+      markFreshPage(page.id);
+      markPageDraft(page.id);
+    }
     openPage(page, false);
   }
 
   async function createRootPage(teamspaceId?: string, options: {
     /** Whether it opens here; "asker" when whoever asked opens it here at
      *  once (the add window), false when they open it elsewhere once it can
-     *  be (search's new tab). */
+     *  be. */
     open?: boolean | "asker"; database?: boolean; title?: string; databaseChoice?: DatabaseStarterCreationChoice;
-    /** In the Mac and Windows apps, a page made from "새로" or ⌘N opens in a
-     *  new tab at the end, in front, the tab it was asked from staying as it
-     *  was — Notion's app's create menus (their source, read 2026-11-13). */
-    inNewTab?: boolean;
     /** Last among the private pages or the teamspace's rather than at their
-     *  top, as Notion's sidebar "새 페이지" shortcut and its add window put
+     * top, where the sidebar's "새 페이지" shortcut and its add window put
      *  what they make. */
     atEnd?: boolean;
   } = {}) {
@@ -108,11 +105,9 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
     creating.current = context;
     setCreatingPage(true);
     const asked = options.open === false || options.open === "asker";
-    const newTab = Boolean(options.inNewTab) && !asked && !options.database && inDesktopTab();
-    // What is typed meanwhile goes to the title of a page opening here, or
-    // of one opening in a new tab, which takes it from this tab (newTabTyping.ts).
-    const opening = !asked && !options.database && !newTab;
-    if (opening) holdTypingForNewPage(); else if (newTab) holdTypingForNewTab();
+    // What is typed meanwhile goes to the title of a page opening here.
+    const opening = !asked && !options.database;
+    if (opening) holdTypingForNewPage();
     let opened = false;
     // A server that doesn't answer doesn't keep the person waiting on it: they
     // pressed for a page and are typing its title (2026-11-05: nothing said
@@ -121,11 +116,10 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
     let giveUp = 0;
     try {
       // A page is made here first and shows in the press's own frame, opened
-      // here or by the add window that asked; in a new tab, or by search for
-      // one, once it can be read there (2026-11-13: the add window's asked
-      // the server first, and the window stayed up until it answered).
+      // here or by the add window that asked (2026-11-13: the add window's
+      // asked the server first, and the window stayed up until it answered).
       const madeHere = options.database ? null
-        : openMadeHere(session, selectedWorkspace.id, teamspaceId, options.title ?? "", isCurrent, opening ? "here" : newTab ? "tab" : "asker",
+        : openMadeHere(session, selectedWorkspace.id, teamspaceId, options.title ?? "", isCurrent, opening ? "here" : "asker",
           Boolean(options.atEnd));
       if (madeHere) {
         opened = true;
@@ -142,7 +136,7 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       const database = !options.database ? null : options.databaseChoice ? startChosenDatabaseHere(session, pageMutationOutbox, options.databaseChoice, place)
         : startRootDatabaseHere(session, pageMutationOutbox, place);
       if (database) {
-        if (!asked && isCurrent()) openMade(database, false);
+        if (!asked && isCurrent()) openMade(database);
         return database;
       }
       giveUp = window.setTimeout(() => silent.abort(), answerWaitMs(SILENT_SERVER_WAIT_MS));
@@ -178,20 +172,19 @@ export function useRootPageCreation({ session, selectedWorkspace, setCreatingPag
       }
       if (!isCurrent()) return null;
       if (!asked) {
-        openMade(created, newTab);
-        opened = opening || newTab;
+        openMade(created);
+        opened = opening;
       }
       return created;
     } catch (error) {
-      if (!opening && !newTab) throw error;
+      if (!opening) throw error;
       if (isCurrent()) announce(silent.signal.aborted ? i18next.t("settingsErrors:unreachableCreatePage")
         : authenticatedProductErrorMessage(error, "pageCreate"), "error");
       return null;
     } finally {
       window.clearTimeout(giveUp);
-      // A page not opened lets go of what was held for it; held for a new tab, it goes back where it was typed.
-      if (newTab && !opened) letGoOfTypingForNewTab();
-      else if (opening && !opened) dropHeldTyping();
+      // A page not opened lets go of what was held for it.
+      if (opening && !opened) dropHeldTyping();
       if (creating.current === context) creating.current = null;
       if (isCurrent()) setCreatingPage(false);
     }

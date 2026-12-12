@@ -1,0 +1,46 @@
+{
+  "pages": "דפים",
+  "pagesKinds": "כלים כמו Notion · Confluence · Coda",
+  "messenger": "מסנג'ר",
+  "messengerKinds": "כלים כמו Slack · Microsoft Teams · Discord",
+  "building": "בבנייה",
+  "messengerBuilding": "המסנג'ר בבנייה. כשהוא יהיה מוכן, הוא ייפתח כאן.",
+  "opening": "פותח בדפדפן...",
+  "opened": "נפתח בדפדפן.",
+  "openFailed": "לא ניתן היה לפתוח אותו בדפדפן. יש ללחוץ שוב.",
+  "serverTitle": "שרת",
+  "server": {
+    "updateWaits": "גרסה חדשה יותר מוכנה"
+  },
+  "status": {
+    "ownHere": "המחשב הזה הוא השרת · רק מהמחשב הזה אפשר לפתוח אותו",
+    "ownOutside": "המחשב הזה הוא השרת · מכשירים אחרים פותחים אותו בכתובת {{address}}",
+    "ownAway": "השרת של המחשב הזה אינו מגיב",
+    "server": "מחובר ל-{{server}}",
+    "serverAway": "{{server}} אינו מגיב. ברגע שהוא יגיב, אפשר יהיה לפתוח אותו.",
+    "thisComputer": "המחשב הזה",
+    "choose": "שרת לפתיחה",
+    "addServer": "הוספת שרת נוסף",
+    "openOwnSpace": "פתיחת המרחב שלי במחשב הזה",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} ועוד אחד",
+    "moreWorkspaces_two": "{{names}} ועוד {{count}}",
+    "moreWorkspaces_other": "{{names}} ועוד {{count}}"
+  },
+  "preferences": "המחשב הזה",
+  "close": "סגירה",
+  "handedOver": {
+    "title": "מעתה הדפים נפתחים בדפדפן",
+    "opened_one": "הכרטיסייה שהייתה פתוחה נפתחה בדפדפן כפי שהייתה.",
+    "opened_two": "{{count}} הכרטיסיות שהיו פתוחות נפתחו בדפדפן כפי שהיו.",
+    "opened_other": "{{count}} הכרטיסיות שהיו פתוחות נפתחו בדפדפן כפי שהיו.",
+    "unopened_one": "כרטיסייה של חשבון שכבר לא מחובר לאפליקציה הזו לא נפתחה.",
+    "unopened_two": "{{count}} כרטיסיות של חשבונות שכבר לא מחוברים לאפליקציה הזו לא נפתחו.",
+    "unopened_other": "{{count}} כרטיסיות של חשבונות שכבר לא מחוברים לאפליקציה הזו לא נפתחו.",
+    "left_one": "דף עם טקסט שהשרת לא קיבל נשאר במכשיר הזה בלבד.",
+    "left_two": "{{count}} דפים עם טקסט שהשרת לא קיבל נשארים במכשיר הזה בלבד.",
+    "left_other": "{{count}} דפים עם טקסט שהשרת לא קיבל נשארים במכשיר הזה בלבד.",
+    "noticesMac": "ההתראות ממשיכות להגיע מ-Leafen בסרגל התפריטים.",
+    "noticesWindows": "ההתראות ממשיכות להגיע מ-Leafen באזור ההתראות של שורת המשימות."
+  }
+}

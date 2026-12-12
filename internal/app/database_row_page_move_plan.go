@@ -108,7 +108,7 @@ func planDatabaseRowPageMove(
 }
 
 // enableDatabaseRowPageMoveSubitems turns on sub-items in the target when
-// sub-items move there, as Notion does.
+// sub-items move there.
 func enableDatabaseRowPageMoveSubitems(
 	app core.App, authority databaseRowPageAuthority, targetPageID, targetDataSourceID, titlePropertyID string,
 ) error {

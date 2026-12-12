@@ -3,8 +3,10 @@ import type { GraphBlock } from "@/contentGraph";
 import type { ButtonClientOutcome, ButtonConfirmationChallenge } from "@/lib/buttonExecutionContract";
 
 type Run = { current: string | null;
-  phase?: { inserted: string[]; created: number; edited: number; tasks: boolean; first: string; canUndo: boolean;
-    lastWindow: string; outcomes: ButtonClientOutcome[] } };
+  phase?: { inserted: string[]; created: number; edited: number; tasks: boolean; unchanged: boolean; first: string; canUndo: boolean;
+    lastWindow: string; outcomes: ButtonClientOutcome[];
+    /** A webhook of it didn't go through (the run's answer `failed`). */
+    failed: boolean } };
 type State = { running: boolean; challenge: ButtonConfirmationChallenge | null };
 const empty: State = { running: false, challenge: null };
 function createStore() {

@@ -1,7 +1,6 @@
-/* Notion's share window tip (seen 2026-10-13): 12px on rgb(44, 44, 43), 5px
+/* The share window tip: 12px on rgb(44, 44, 43), 5px
    by 8px, rounded 6px, up to 240px wide, with every dark tip's shadow and
-   text color (--shadow-tip, #f0efed: seen 2026-11-21 at 1440, dpr 1, dark,
-   on the share window's owner row). */
+   text color (--shadow-tip, #f0efed). */
 .tip {
   position: fixed;
   z-index: 10000;
@@ -19,7 +18,7 @@
 }
 
 /* The placement sets the tip's own max-width to the window's; the text keeps
-   Notion's 240px. */
+   240px. */
 .text {
   display: block;
   max-width: 224px;
@@ -45,8 +44,7 @@
 }
 
 /* The tip's box as a row's words column (general access's ShareTipped): a long name still ends in "…" in the
-   room the role leaves, as every share row's does (Notion's, measured 2026-11-30 at 1440, dpr 1, on a group
-   row: the name cut with "…" 16px before its role, the role whole) — not run on under the role. */
+   room the role leaves, as every share row's does — not run on under the role. */
 .words {
   display: flex;
   min-width: 0;

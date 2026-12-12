@@ -20,8 +20,7 @@ import { useBlockImageMenu } from "./editor/useBlockImageMenu";
  * — its copy, download, full screen and original, the block's link and present
  * from here — and its full screen, download and original, as a reader's
  * handle has them (ReadOnlyBlockHandle), without the handle a version's lines
- * don't draw. Its menu has its search, as Notion's preview's has for whoever
- * may open the history, who may edit the page (seen 2026-12-08 in two tabs).
+ * don't draw. Its menu has its search, who may edit the page.
  */
 export function PageHistoryMediaMenu({ adapter, block, scope }: {
   adapter: NativeEditorGraphAdapter;

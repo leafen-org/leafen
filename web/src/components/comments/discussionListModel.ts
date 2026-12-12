@@ -5,8 +5,7 @@ import { commentBlockIds } from "./commentQuotePlaces";
 import { suggestionFacts, suggestionSummary } from "./suggestionModel";
 
 /**
- * Which discussions "All discussions" shows, as Notion's filter (seen
- * 2026-09-30): comments and suggestions; open ones, unread or read, and
+ * Which discussions "All discussions" shows: comments and suggestions; open ones, unread or read, and
  * resolved ones; and the threads of the people picked, or everyone's.
  */
 export type DiscussionFilter = {
@@ -22,7 +21,7 @@ export const EVERY_DISCUSSION: DiscussionFilter = {
   comments: true, suggestions: true, unread: true, read: true, resolved: true, people: [],
 };
 
-/** What a phone's "모든 토론" starts with, as Notion's (seen 2026-10-27): the open ones. */
+/** What a phone's "모든 토론" starts with: the open ones. */
 export const OPEN_DISCUSSIONS: DiscussionFilter = { ...EVERY_DISCUSSION, resolved: false };
 
 /** Whether a filter differs from the one it started as. */
@@ -34,11 +33,7 @@ export function filterChanged(filter: DiscussionFilter, from: DiscussionFilter) 
 /**
  * Whether a discussion is a suggestion withdrawn — its words all taken back,
  * or all taken by another one accepted (page_suggestion_emptied.go) — which
- * is in no list, resolved ones included, as Notion's leaves a page's lists
- * (seen 2026-12-03 in Chrome: a paragraph's suggestion emptied by another's
- * acceptance, on two pages in two tabs at different times, and one whose own
- * words were taken back, once, were gone from the bar's "토론" and from
- * "모든 토론" with every filter on).
+ * is in no list, resolved ones included.
  */
 export function discussionWithdrawn(root: NativeComment) {
   return suggestionFacts(root)?.state === "withdrawn";
@@ -72,7 +67,7 @@ export function discussionLastAt(root: NativeComment, latestReplies?: ReadonlyMa
 
 /**
  * The discussions a page's lists show — its bar's "토론", a phone's sheet
- * and "모든 토론" — as Notion's (seen 2026-11-09): those begun by words,
+ * and "모든 토론": those begun by words,
  * not the ones its text was only reacted to, newest first by their latest
  * comment, a reply too (a reaction moves none). Given no replies, by their
  * first comments.
@@ -83,24 +78,23 @@ export function listedDiscussions(threads: readonly NativeComment[], latestRepli
 }
 
 /**
- * A discussion under a page's title shown there whole: the page's own, its
+ * A discussion under a page's title shown there whole: the page's own (not a
+ * database page's property's, which stands by its property), its
  * first comment alone with no replies to fold, not marked unread by the
- * reader. As Notion's (seen 2026-11-25 in Chrome at 1440, two tabs at
- * different times), such a one new to the reader keeps the blue dot of its
+ * reader. Such a one new to the reader keeps the blue dot of its
  * row in the bar's "토론" but puts no red dot on the bar's comments button and
  * no dot on the thread under the title; one with replies folded does both, as
  * a block's does.
  */
 export function discussionShownWhole(root: NativeComment, replies: readonly NativeComment[] | undefined) {
-  return !root.blockId && !replies?.length && !root.markedUnread;
+  return !root.blockId && !commentPropertyId(root.body) && !replies?.length && !root.markedUnread;
 }
 
 /** How many read discussions the bar's "토론" lists under its unread ones (popoverDiscussions). */
 export const POPOVER_READ_ROWS = 5;
 
 /**
- * The bar's "토론" rows out of a page's listed discussions, as Notion's (seen
- * 2026-11-25 in Chrome at 1440, two tabs at different times): every unread
+ * The bar's "토론" rows out of a page's listed discussions: every unread
  * one, newest first, then the five newest read ones — eight read gave five
  * rows; one unread and seven read, six; six unread and three read, all nine.
  * "모두 보기" shows the rest, and a phone's sheet lists them all. Given
@@ -117,10 +111,8 @@ export type DiscussionSection = "new" | "earlier";
 export const DISCUSSION_SECTION_LABELS = { new: "discussions.newSection", earlier: "discussions.earlierSection" } as const;
 
 /**
- * A list's discussion rows in Notion's two sections, the bar's "토론" and a
- * phone's "모든 토론" alike (seen 2026-11-11 in Chrome at 1440; 2026-11-25 on
- * a Galaxy A90 in Notion's app and in Chrome, two unread of eight and one of
- * eight): once both kinds are there, the unread ones under "신규", then the
+ * A list's discussion rows in two sections, the bar's "토론" and a
+ * phone's "모든 토론" alike: once both kinds are there, the unread ones under "신규", then the
  * rest under "이전", each kind in the order given (newest first); with one
  * kind only — as a phone's filter of "읽지 않음" alone leaves — no heads, the
  * order as given. A resolved one a filter shows goes by its own reading.
@@ -134,8 +126,7 @@ export function sectionedDiscussions(rows: readonly NativeComment[], sectioned =
 }
 
 /**
- * "모든 토론"'s discussions, as Notion's (seen 2026-11-25 in Chrome at 1440,
- * two tabs): those begun by words, oldest first by their first comment — a
+ * "모든 토론"'s discussions: those begun by words, oldest first by their first comment — a
  * reply moves none, and no day heads them.
  */
 function panelDiscussions(threads: readonly NativeComment[]) {
@@ -144,22 +135,25 @@ function panelDiscussions(threads: readonly NativeComment[]) {
 
 /**
  * The discussions a panel shows: all of them, as "모든 토론" (above); a property's;
- * a block's own, as Notion's block card shows only that block's (seen
- * 2026-10-10) — or, for text pressed in a block, the threads whose text lies
- * there, a thread over several blocks too (seen 2026-11-09); or the page's,
+ * a block's own — the threads whose text lies there, a thread over several
+ * blocks on each of them, for its mark or for text pressed in it (then only
+ * the pressed text's, CommentsPanel's threadIds); or the page's,
  * which are neither a block's nor a property's.
  */
 export function discussionsInScope(
   threads: readonly NativeComment[],
   scope: { all?: boolean; propertyId?: string; blockId?: string | null; pressed?: boolean;
-    /** A simple table's rows, whose discussions are the table's too, after its own (Notion's, seen 2026-11-22). */
+    /** A simple table's rows, whose discussions are the table's too, after its own. */
     rows?: readonly string[] },
 ) {
   if (scope.all) return panelDiscussions(threads);
   if (scope.propertyId !== undefined) return threads.filter((comment) => commentPropertyId(comment.body) === scope.propertyId);
   const { blockId } = scope;
-  if (blockId && scope.pressed) return threads.filter((comment) => commentBlockIds(comment).includes(blockId));
-  if (blockId) return [...threads.filter((comment) => comment.blockId === blockId),
+  // A block's own are those whose text lies in it, words chosen over several
+  // blocks on each of them, as its mark counts them (blockCommentCounts).
+  const inBlock = (comment: NativeComment) => Boolean(blockId) && commentBlockIds(comment).includes(blockId as string);
+  if (blockId && scope.pressed) return threads.filter(inBlock);
+  if (blockId) return [...threads.filter(inBlock),
     ...threads.filter((comment) => comment.blockId && scope.rows?.includes(comment.blockId))];
   return threads.filter((comment) => !comment.blockId && !commentPropertyId(comment.body));
 }
@@ -175,8 +169,7 @@ export type DiscussionPerson = { id: string; label: string; self?: boolean };
 /**
  * The people a discussions filter offers — the desktop menu and a phone's
  * sheet alike — named as their comments name them, the reader's own row
- * marked as theirs after the name (SelfMark), as Notion's (seen 2026-11-25
- * in its Android app twice: "<name>(나)", the mark grey with no gap).
+ * marked as theirs after the name (SelfMark).
  */
 export function discussionFilterPeople(
   ids: readonly string[], userId: string, profiles: Readonly<Record<string, CommentActorProfile>>,
@@ -187,9 +180,9 @@ export function discussionFilterPeople(
 }
 
 /**
- * A discussion's latest comment, as Notion's "토론" shows it: its latest
- * reply's text, or its first comment's. Its line breaks are kept, as
- * Notion's (seen 2026-11-22): a list one line high runs them together as
+ * A discussion's latest comment: its latest
+ * reply's text, or its first comment's. Its line breaks are kept:
+ * a list one line high runs them together as
  * spaces (white-space: nowrap), a closed card shows them.
  */
 export function discussionLatestLine(root: NativeComment, latest?: NativeComment) {

@@ -15,18 +15,16 @@ import expiryStyles from "./TopBarShareWebExpiry.module.css";
 
 /**
  * "링크 만료 시점" in a touch screen's "사용 권한 변경" sheet of the web
- * link, as Notion's phone and iPad (seen 2026-11-13): the words and, at the
+ * link: the words and, at the
  * row's end, when the link stops with "⌄" over a line, heading "제거"'s group
- * in a box of its own (seen 2026-11-18 on the A90); a whole date keeps
- * the row on one line, the words ending in "…" as the computer's menu row
- * (Notion's phone row with a date, seen 2026-11-18 on the A90). Its choices (none, an
+ * in a box of its own; a whole date keeps
+ * the row on one line, the words ending in "…" as the computer's menu row.
+ * Its choices (none, an
  * hour, a day or a week from now, each with when, and "날짜 선택 ›") are a
  * phone's bottom list; "날짜 선택" opens a sheet of a month with no head over
- * it, today chosen, and closing that sheet goes back to the list (Notion's
- * iPhone Safari, seen twice 2026-11-16 at 402). On a wider
+ * it, today chosen, and closing that sheet goes back to the list. On a wider
  * touch screen the list is the iPad's middle window (PhoneSheetWindow), the
- * month opening in it under "날짜 선택" (Notion's iPad Safari, seen twice
- * 2026-11-16 at 834).
+ * month opening in it under "날짜 선택".
  */
 export function TopBarShareWebExpiryPhone({ expiresAt, disabled, onExpiry }: {
   expiresAt: string; disabled: boolean; onExpiry(expiresAt: string): void;
@@ -59,8 +57,7 @@ export function TopBarShareWebExpiryPhone({ expiresAt, disabled, onExpiry }: {
 }
 
 /**
- * The month to pick the link's last day on, as Notion's touch screens draw it
- * (iPhone and iPad Safari, seen 2026-11-16): the month and "‹ ›" over the
+ * The month to pick the link's last day on: the month and "‹ ›" over the
  * weekdays, 44pt days with a 36pt blue box on the day chosen — the link's
  * expiry, else today — the days before today faint and taking no press.
  */

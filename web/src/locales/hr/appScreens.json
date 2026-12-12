@@ -132,11 +132,12 @@
     "prepare": "Pripremi moj trezor",
     "masterNote": "Vaša glavna zaporka odvojena je od vaše Leafenove zaporke i, ako je zaboravite, nitko je ne može vratiti.",
     "prepared": "Pripremljeno za {{email}} · do {{until}}",
-    "steps": {
-      "item1": "Na zaslonu za prijavu Bitwardenove aplikacije odaberite „Vlastiti poslužitelj“ i unesite gornju adresu poslužitelja.",
-      "item2": "Pod „Stvori račun“ upotrijebite ovu e-poštu i odaberite novu glavnu zaporku.",
-      "item3": "Prijavite se tim e-mailom i glavnom lozinkom."
+    "signupSteps": {
+      "item1": "Pritisnite u nastavku „Stvori račun u web-trezoru” i odaberite novu glavnu lozinku za ovu e-poštu.",
+      "item2": "Na zaslonu za prijavu Bitwardenove aplikacije odaberite „Vlastiti poslužitelj” i unesite gornju adresu poslužitelja.",
+      "item3": "Prijavite se tom e-poštom i glavnom lozinkom."
     },
+    "makeAccount": "Stvori račun u web-trezoru",
     "otherEmail": "Upotrijebite drugi e-mail",
     "made_one": "{{email}} · izrađeno {{date}} · {{count}} stavka",
     "made_few": "{{email}} · izrađeno {{date}} · {{count}} stavke",
@@ -150,7 +151,7 @@
     "resetWarning": "Sve se u trezoru briše zauvijek. Upotrijebite ovo samo ako ste zaboravili glavnu lozinku.",
     "resetConfirm": "Izbrišite",
     "keep": "Zadržite",
-    "footnote": "Ako se Bitwardenove aplikacije ne mogu povezati, u Postavke → Poslužitelj → Aplikacije → Upotreba trezora mora biti uključeno „Otvori bez prijave“. Može ga uključiti administrator poslužitelja.",
+    "footnote": "Ako se Bitwardenove aplikacije ne mogu povezati, u odjeljku Administracija poslužitelja → Katalog aplikacija → Upotreba trezora mora biti uključeno „Otvori bez prijave”. To može uključiti administrator poslužitelja.",
     "loading": "Učitavanje…",
     "noOrganization": "Trezor se upotrebljava unutar organizacije; otvorite ga iz jednog od njezinih radnih prostora.",
     "shared": "Dijeljeni trezori",
@@ -315,6 +316,7 @@
       "lossKept": "Datoteke koje Leafen ne čuva (SVG, HTML, prazne datoteke)",
       "lossKeptWhy": "Nije premješteno"
     },
+    "obsidianTitle": "Obsidian (daljinsko spremanje)",
     "obsidianSteps": {
       "item1": "Instalirajte Remotely Save iz Obsidianovih dodataka zajednice i odaberite WebDAV kao udaljenu uslugu.",
       "item2": "Unesite donju adresu kao adresu poslužitelja, aplikacijsku lozinku kao korisničko ime i lozinku, tip autentifikacije basic i dubinu „podržava samo dubinu 1“.",
@@ -358,6 +360,7 @@
     "unsaved": "Još nije spremljeno",
     "notSaved": "Spremanje nije uspjelo",
     "notSavedNotice": "Datoteku nije moguće spremiti. Pokušajte ponovno.",
+    "printFailed": "Ispis nije uspio. Pokušajte ponovno.",
     "select": "Odaberi"
   },
   "hwp-viewer": {
@@ -457,7 +460,7 @@
     "disconnect": "Prekinite vezu",
     "connected": "Povezano s vašom e-poštom i API tokenom.",
     "notConnected": "Povežite račun svojom e-poštom i API tokenom.",
-    "credentialsOff": "Administrator mora najprije dopustiti povezivanje računa s ovom aplikacijom (postavke ove aplikacije u Postavke › Poslužitelj › Aplikacije).",
+    "credentialsOff": "Administrator najprije mora omogućiti povezivanje računa s ovom aplikacijom (postavke ove aplikacije u Administracija poslužitelja → Katalog aplikacija).",
     "credentialsMissing": "Najprije poveži svoj Confluence račun.",
     "load": "Prikaži prostore",
     "loadingSpaces": "Čitam prostore web-mjesta…",
@@ -630,11 +633,21 @@
     "printFailed": "Nije moguće ispisati",
     "downloadFailed": "Nije moguće preuzeti",
     "openElsewhere": "Druge se datoteke otvaraju sa svojih stranica: ovaj prozor uređuje samo datoteku koju ste ovdje otvorili.",
+    "newElsewhere": "Novi se dokumenti stvaraju u Leafenovoj Biblioteci → Dokumenti, pomoću „Novi dokument”: ovaj prozor uređuje samo datoteku koju ste ovdje otvorili.",
     "exportElsewhere": "Druge formate nije moguće izvesti odavde. Preuzmite datoteku sa stranice ili je ispišite da biste je sačuvali kao PDF."
   },
   "outsideAddress": {
-    "administrator": "Uključite Tailscale (besplatna javna adresa) u Postavke → Poslužitelj → Pristup izvana: Leafen dobiva https adresu, a ova se mijenja u nju.",
-    "member": "Kad administrator poslužitelja uključi Postavke → Poslužitelj → Pristup izvana, Leafen dobiva https adresu, a ova se mijenja u nju. Zamolite ga da to učini.",
+    "administrator": "Uključite Tailscale (besplatna javna adresa) u Administracija poslužitelja → Pristup izvana: Leafen dobiva https adresu, a ova se mijenja u nju.",
+    "member": "Kad administrator poslužitelja uključi Administracija poslužitelja → Pristup izvana, Leafen dobiva https adresu, a ova se mijenja u nju. Zamolite ga da to učini.",
     "turnOn": "Uključite pristup izvana"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Datoteka je oštećena ili nije PDF dokument.",
+      "docx": "Datoteka je oštećena ili nije Word dokument.",
+      "pptx": "Datoteka je oštećena ili nije PowerPoint prezentacija.",
+      "hangul": "Datoteka je oštećena ili nije Hangul dokument."
+    },
+    "next": "Preuzmite datoteku da biste je otvorili u drugoj aplikaciji."
   }
 }

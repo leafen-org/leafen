@@ -7,8 +7,8 @@ import { DesktopNetworkProxy } from "./DesktopNetworkProxy";
 /**
  * The desktop app's own settings under 서버 계정 — 이 컴퓨터 and its network
  * proxy — read together and drawn together, below what the page already
- * shows: each drawn as its own read came moved the one below it down
- * (2026-11-06). A part whose read failed is left out, as before.
+ * shows: each drawn as its own read came moved the one below it down.
+ * A part whose read failed is left out, as before.
  */
 /** `held`: read now, drawn only once released (what comes above it may still come). */
 export function ThisComputerSettings({ held = false }: { held?: boolean } = {}) {

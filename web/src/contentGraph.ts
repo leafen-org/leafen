@@ -149,12 +149,10 @@ export function createParagraph(existingBlocks: GraphBlock[]) {
 export type InlineDatabaseNames = { name: string };
 
 /**
- * A new database's source, view and title property, as Notion's empty
- * database starts (seen 2026-10-04 and 2026-10-06): one view, the table or
- * the one it is made for, a "Name" column and no rows. A view not given a
- * name has none, so each reader sees its layout's name in their own language,
- * as Notion leaves a database's first view made from its menus (seen
- * 2026-11-11: an empty name field, "Untitled" through its API).
+ * A new database's source, view and title property, as an empty database
+ * starts: one view, the table or the one it is made for, a "Name" column and
+ * no rows. A view not given a name has none, so each reader sees its
+ * layout's name in their own language.
  */
 export function createInlineDatabase(
   existingBlocks: GraphBlock[],

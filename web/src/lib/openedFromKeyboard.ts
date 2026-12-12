@@ -21,9 +21,9 @@ function hear(keys: boolean) {
 
 /**
  * Whether the last input was the keyboard, so a menu opening now starts on
- * its first row. Notion's menus opened with the mouse highlight no row until
- * the pointer or an arrow key moves (seen 2026-10-17 and 2026-10-20: a
- * sidebar row's menu, the workspace menu); opened with Enter they start on
+ * its first row. Menus opened with the mouse highlight no row until the
+ * pointer or an arrow key moves (a sidebar row's menu, the workspace menu);
+ * opened with Enter they start on
  * the first. A menu showing its current choice highlights that either way.
  */
 export function useOpenedFromKeyboard() {

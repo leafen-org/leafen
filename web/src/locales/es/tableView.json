@@ -1,5 +1,5 @@
 {
-  "addProperty": "Agregar una propiedad",
+  "addProperty": "Agregar propiedad",
   "propertyNamePlaceholder": "Escribe el nombre de la propiedad…",
   "chooseType": "Selecciona el tipo",
   "changeType": "Cambiar tipo",
@@ -10,6 +10,8 @@
   "editProperty": "Editar propiedad",
   "verified": "Verificada",
   "verifiedUntil": "Hasta el {{date}}",
+  "verifiedForTip": "Verificada por <name>{{name}}</name> desde {{start}} hasta {{end}} ({{time}})",
+  "verifiedOnTip": "Verificada el {{date}} por <name>{{name}}</name>",
   "verificationFilterVerified": "Verificada",
   "verificationFilterExpired": "Verificación vencida",
   "verificationFilterEmpty": "Vacía",

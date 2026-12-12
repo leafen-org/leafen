@@ -6,24 +6,27 @@ import { displayDateTime } from "@/lib/displayDate";
 import { koreanActorSubject } from "@/lib/koreanParticles";
 import { TopBarSharePermissionPicker } from "../page/TopBarSharePermissionPicker";
 import { ReadFailed } from "../ReadFailed";
+import { useApprovedRequestToast } from "../settings/useInvitationToast";
 import type { useAccessRequestDecisions } from "./useAccessRequestDecisions";
 import styles from "../UpdatesPanelFeed.module.css";
 
 type AccessRequests = ReturnType<typeof useAccessRequestDecisions>;
 
 /**
- * An access request's part of its inbox row, as Notion's (seen 2026-11-09, a
- * guest asking for a page). While it waits: a yellow warning when the person
+ * An access request's part of its inbox row. While it waits: a yellow warning when the person
  * is outside the workspace, then a bordered role choice — where approving
  * starts (accessRequestApprovalRole) — a bordered "승인" and a plain "거부". Approving marks
- * the row read. "거부" is Notion's ignore (seen 2026-11-09): the row is read
+ * the row read. "거부" ignores it: the row is read
  * and archived, and the request still waits, approvable from 보관됨 (a
  * member's is in Settings › 요청 too). Once decided it says by whom and when
- * ("〈사람〉님이 …에 승인함", one's own "내가 …에 승인함"), in Leafen's words
- * rather than Notion's Korean ("승인됨 작성자: 본인, 작성 시간: …"), which read
- * as a form's fields.
+ * ("〈사람〉님이 …에 승인함", one's own "내가 …에 승인함"), in plain words
+ * rather than as a form's fields.
+ * A member's request to add someone has no role to choose: a bordered "승인",
+ * "거부" — which declines it —
+ * and "모두 보기", which opens Settings › 요청; approving says what adding the
+ * address directly says (useApprovedRequestToast).
  */
-export function InboxAccessRequest({ requestId, requests, readerId, unread, onMarkRead, onArchive }: {
+export function InboxAccessRequest({ requestId, requests, readerId, unread, onMarkRead, onArchive, onViewAll }: {
   requestId: string;
   requests: AccessRequests;
   readerId?: string;
@@ -31,10 +34,13 @@ export function InboxAccessRequest({ requestId, requests, readerId, unread, onMa
   onMarkRead: () => void;
   /** Archives the row: "거부", which an archived row, already put away, doesn't offer. */
   onArchive?: () => void;
+  /** Opens where all of them are decided: a member's request's "모두 보기". */
+  onViewAll?: () => void;
 }) {
   const { t } = useTranslation("updatesPanel");
   const request = requests.records[requestId];
   const [role, setRole] = useState<PublicMutationRole | null>(null);
+  const approvedToast = useApprovedRequestToast(requests.session);
   if (!request) {
     return requests.loadFailed ? (
       <div className={styles.requestState}>
@@ -60,6 +66,28 @@ export function InboxAccessRequest({ requestId, requests, readerId, unread, onMa
   if (request.mine) return null;
   const chosen = role ?? accessRequestApprovalRole(request);
   const busy = Boolean(requests.busy);
+  if (request.kind === "member") {
+    const decide = async (approve: boolean) => {
+      const decided = await requests.decide(requestId, approve);
+      if (!decided) return;
+      if (unread) onMarkRead();
+      void approvedToast(decided);
+    };
+    return (
+      <div className={styles.requestBlock} data-access-request-actions data-access-request-kind="member">
+        <div className={styles.accessActions}>
+          <button type="button" className={styles.accessAction} data-tone="outlined" disabled={busy} onClick={() => void decide(true)}>
+            {t("rows.approve")}
+          </button>
+          <button type="button" className={styles.accessAction} data-tone="outlined" disabled={busy} onClick={() => void decide(false)}>
+            {t("rows.decline")}
+          </button>
+          {onViewAll ? <button type="button" className={styles.accessAction} data-tone="outlined" onClick={onViewAll}>{t("rows.viewRequests")}</button> : null}
+          {requestId in requests.failed ? <span className={styles.requestActionNote} role="alert" data-error>{requests.failed[requestId] || t("rows.request_failed")}</span> : null}
+        </div>
+      </div>
+    );
+  }
   const approve = async () => {
     if (!await requests.decide(requestId, true, chosen as Exclude<PublicMutationRole, "content_edit">)) return;
     if (unread) onMarkRead();

@@ -1,18 +1,21 @@
-// What keeps a formula from working out that Notion's formula editor names
-// under its preview, in red, with where it is (seen 2026-11-14 under
-// a Notion test page): round() to places that are no whole number or more
-// than 12, toNumber() of a list, a duration unit dateAdd(), dateSubtract()
-// or dateBetween() don't know, a number format formatNumber() doesn't know
-// (and, Leafen's own, a calendar nextWorkday() or addWorkdays() doesn't know),
-// and a function failing in its own work — a sum of a number that is not
-// finite, a fraction's power past a million, a pattern the formula works out
-// that repeats a repetition (one written in it is a type problem,
-// formulaTypes.ts). Every one fails the formula as any failure does; the
-// others, as an operator's or an empty value given to a function that takes
-// numbers or dates, show only that it has no value, as Notion's.
+// What keeps a formula from working out that the formula editor names
+// under its preview, in red, with where it is: round to places that are no
+// whole number or more than 12, toNumber of a list, a duration unit
+// dateAdd, dateSubtract
+// or dateBetween don't know, a number format formatNumber doesn't know (and,
+// Leafen's own, a calendar nextWorkday or addWorkdays doesn't know), and a
+// function failing in its own work — a sum of a number that is not finite, a
+// fraction's power past a million, a pattern the formula works out that
+// repeats a repetition (one written in it is a type problem, formulaTypes.ts).
+// Every one fails the formula as any failure does; the others, as an
+// operator's or an empty value given to a function that takes numbers or
+// dates, show only that it has no value.
 
+// A formula that reads itself, by itself or through other formulas, works
+// out to nothing on every page: its cells say so in red and its editor
+// instead of a value.
 export type FormulaRunErrorKey = "roundNonInteger" | "roundTooManyPlaces" | "toNumberList" | "durationUnit"
-  | "numberFormat" | "libraryCall" | "workdayCalendar";
+  | "numberFormat" | "libraryCall" | "workdayCalendar" | "cycle";
 
 export class FormulaRunError extends Error {
   /** Where it is in the formula, from the call's start to its end, once a call places it. */
@@ -31,7 +34,7 @@ export class FormulaRunError extends Error {
 export class FormulaWorkError extends Error {}
 
 // A pattern that repeats a group holding a repetition — "(a+)+", "(a+)?",
-// "(ab+)*c", "([a-z]+)*" — which Notion refuses, its matching taking time
+// "(ab+)*c", "([a-z]+)*" — which is refused, its matching taking time
 // growing past any bound; an escaped sign or one in a class repeats nothing
 // ("(a\+)+", "(a|b)+" are kept). The server reads patterns the same way
 // (database_formula_patterns.go databaseFormulaUnsafePattern).

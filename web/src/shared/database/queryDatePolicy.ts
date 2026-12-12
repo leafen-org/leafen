@@ -85,7 +85,7 @@ export function dateKey(value: unknown, timeZone?: string): string {
   }
   if (value && typeof value === "object" && !Array.isArray(value)) {
     // A time kept on a clock of its own falls on the viewer's day, as its
-    // cell shows it and Notion's calendar places it.
+    // cell shows it and a calendar places it.
     const instant = timeZone ? ownClockInstant(value) : Number.NaN;
     if (Number.isFinite(instant)) return dayFromInstant(instant, timeZone);
     const start = (value as { start?: unknown }).start;
@@ -109,8 +109,8 @@ const MINUTE = 60_000;
 /**
  * A date filter's value written with a time of day ("2020-01-02T10:00:00+09:00",
  * as the API takes one) as its minute, or NaN for a day alone. Such a filter
- * compares moments to the minute, as Notion's does (seen 2026-11-11), and a
- * time written with no offset is UTC (the server's databaseQueryFilterMinute).
+ * compares moments to the minute, the finest a date's time shows, and a time
+ * written with no offset is UTC (the server's databaseQueryFilterMinute).
  */
 export function filterMinute(value: unknown): number {
   const text = typeof value === "string" ? value.trim() : "";
@@ -182,9 +182,9 @@ export function dateEndValue(value: unknown): unknown {
 // `timeZone` is given so do a time kept on no clock of its own — the moment it
 // names on the reader's clock, as its cell shows it — and a day alone, at the
 // moment that day starts on the reader's clock, the day its filters read it on
-// (the server's databaseQueryDateSortKey): Notion's screen in Seoul sorts
-// "2026-12-04" before 12-04T00:30+09:00, tying with 12-04T00:00+09:00 (seen
-// 2026-11-29). Without one both sort by their literal ISO text, so a day
+// (the server's databaseQueryDateSortKey): a screen in Seoul sorts
+// "2026-12-04" before 12-04T00:30+09:00, tying with 12-04T00:00+09:00.
+// Without one both sort by their literal ISO text, so a day
 // sorts at its UTC start.
 export function dateSortKey(value: unknown, timeZone?: string): string {
   if (value == null || value === "") return "";

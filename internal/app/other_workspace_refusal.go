@@ -11,8 +11,8 @@ import (
 
 // A change that would take something of one workspace into another is
 // refused (a workspace divides its
-// members, their roles and a partner contract's seats, and Notion relates and
-// links within one workspace too): a row into a database there, a page or a
+// members, their roles and a partner contract's seats, and relations and
+// links stay within one workspace): a row into a database there, a page or a
 // row under a page or into a database there, a relation to a data source
 // there, a linked view of one. What takes a page over is its move whole, with
 // what is under it (POST /pages/{id}/workspace-move), and its copy

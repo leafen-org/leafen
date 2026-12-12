@@ -27,7 +27,6 @@
     "openIn": "Deschide în",
     "newTab": "Filă nouă",
     "openInNewTab": "Deschide într-o filă nouă",
-    "openInNewWindow": "Deschide într-o fereastră nouă",
     "openInSidePeek": "Deschide în previzualizare laterală",
     "copyLink": "Copiază linkul",
     "copyAllLinks": "Copiază linkurile către toate",
@@ -123,6 +122,10 @@
     "nothingToCopy": "Pe această pagină nu există nimic de copiat",
     "alreadyDuplicatingPage": "Această pagină este deja în curs de duplicare. Copia va apărea în bara laterală după finalizare.",
     "couldntConvertToTeamspace": "Pagina nu a putut fi transformată în spațiu de echipă"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Ești singura persoană cu acces complet la această pagină. Dă acces complet altcuiva înainte să o părăsești sau mută-o la coș.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Anunță-mă",

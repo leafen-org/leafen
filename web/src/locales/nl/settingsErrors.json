@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Kon de pagina niet aanmaken: de server kan niet worden bereikt.",
   "unreachableSave": "Kon de wijziging niet opslaan: de server kan niet worden bereikt.",
   "backend": {
+    "groupNameTaken": "Er bestaat al een groep met deze naam.",
     "workspaceAdminRequired": "Toegang als workspace-beheerder is vereist.",
     "workspaceOwnerRequired": "Toegang als workspace-eigenaar is vereist.",
     "onlyOwnersAssignAdmin": "Alleen workspace-eigenaren kunnen de beheerdersrol toewijzen.",
     "onlyOwnersManageAdmins": "Alleen workspace-eigenaren kunnen beheerders beheren.",
+    "serverOwnerOnly": "Alleen de eigenaar van de server voegt serverbeheerders toe of verwijdert ze en draagt het eigenaarschap van de server over.",
+    "serverOwnerAccount": "Dit is het account van de eigenaar van de server; alleen de eigenaar zelf kan het wijzigen.",
+    "serverOwnerNeedsAdministrator": "Het eigenaarschap van de server gaat alleen over naar een andere actieve serverbeheerder.",
     "onlyOwnersRemoveAdmins": "Alleen workspace-eigenaren kunnen beheerders verwijderen.",
     "ownersCannotChangeRole": "De rol van de workspace-eigenaar kan hier niet worden gewijzigd. Draag eerst het eigendom over.",
     "ownersCannotBeRemoved": "De workspace-eigenaar kan niet worden verwijderd. Draag eerst het eigendom over.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Leden van de organisatie moeten een geverifieerd organisatiedomein gebruiken.",
     "workspaceUrlInUse": "Die workspace-URL is al in gebruik.",
     "mcpConnectionsFull": "Je hebt de limiet voor agentkoppelingen bereikt. Verbreek een koppeling die je niet meer gebruikt in Instellingen → Functies → Agents en probeer het opnieuw.",
-    "automationEmailOff": "Deze server verstuurt nog geen e-mail, dus de e-mailstap kan niet worden uitgevoerd. Een beheerder stelt de mail van de server in via Instellingen → Server → E-mailbezorging, of haal de e-mailstap weg; zet daarna de automatisering aan.",
+    "automationEmailOff": "Deze server verstuurt nog geen e-mail, dus de e-mailstap kan niet worden uitgevoerd. Een beheerder stelt de mail van de server in via Serverbeheer → E-mailbezorging, of haal de e-mailstap eruit; zet daarna de automatisering aan.",
     "mcpConnectionHttpsRequired": "Het adres van deze server is geen HTTPS, dus agents kunnen er geen verbinding mee maken. Schakel een openbaar adres in of open Leafen op het localhost-adres en maak daar verbinding.",
     "mcpConnectionCodesFull": "Er zijn te veel koppelingscodes die nog niet zijn gebruikt. Codes verlopen na 10 minuten, dus probeer het over een moment opnieuw.",
     "invitationsFull": "Er zijn te veel uitnodigingen in behandeling. Annuleer er eerst een paar.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "De organisatie van deze persoon staat alleen single sign-on (SSO) toe. Laat die persoon inloggen met het account van het bedrijf.",
     "permissionDenied": "Je toegang hier staat deze wijziging niet toe. Vraag iemand die het kan bewerken om je toegang te geven.",
     "notionMigrationMovedBefore": "Dit is al naar deze workspace verplaatst, of wordt verplaatst, dus een nieuwe import zou elke pagina dubbel maken. Om alleen over te nemen wat er in Notion is gewijzigd, klik je bij de eerdere verplaatsing op ‘Wijzigingen opnieuw importeren’.",
-    "deviceSignInRestricted": "Je organisatie vraagt je om in te loggen met je e-mailadres, wachtwoord en tweestapscode, niet met een apparaatcode: log op die manier in op het nieuwe apparaat."
+    "deviceSignInRestricted": "Je organisatie vraagt je om in te loggen met je e-mailadres, wachtwoord en tweestapscode, niet met een apparaatcode: log op die manier in op het nieuwe apparaat.",
+    "organizationDomainAdded": "Deze organisatie heeft dit domein al. De status blijft ongewijzigd.",
+    "organizationDomainInvalid": "Voer een domeinnaam in, zoals example.com."
   }
 }

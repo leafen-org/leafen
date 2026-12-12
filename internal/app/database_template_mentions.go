@@ -9,7 +9,7 @@ import (
 )
 
 // A template's body may hold template mentions, which take their value when
-// the template makes a page, as Notion's "when duplicated" mentions do: today
+// the template makes a page: today
 // becomes that day's date, now that moment, and me the person who used the
 // template, in the time zone the request names or else on that person's
 // clock (person_clock.go): an agent's page made from a template at 03:00 in
@@ -61,7 +61,7 @@ func newDatabaseTemplateUse(app core.App, actorID, timeZone string) (databaseTem
 }
 
 // notionTemplateZone is the time zone a Public API request's template takes:
-// the one it names, else, as Notion's API guide says, its person's for a
+// the one it names, else, as the Notion API's guide says, its person's for a
 // public connection or a personal access token ("" here) and UTC for an
 // internal connection, which is no one person's.
 func notionTemplateZone(identity notionOAuthBearerIdentity, timeZone string) string {

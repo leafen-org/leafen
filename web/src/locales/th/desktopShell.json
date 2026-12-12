@@ -11,18 +11,11 @@
       "hide": "ซ่อน Leafen",
       "hideOthers": "ซ่อนแอพอื่น",
       "showAll": "แสดงทั้งหมด",
-      "quitWithoutSavingTabs": "ออกโดยไม่บันทึกแท็บ",
-      "quit": "ออก",
-      "exitWithoutSavingTabs": "ออกโดยไม่บันทึกแท็บ",
-      "exit": "ออก"
+      "quit": "ออก"
     },
     "file": {
       "title": "ไฟล์",
-      "newTab": "แท็บใหม่",
-      "newWindow": "หน้าต่างใหม่",
-      "reopenClosedTab": "เปิดแท็บที่ปิดล่าสุดอีกครั้ง",
-      "closeTab": "ปิดแท็บ",
-      "print": "พิมพ์…"
+      "closeWindow": "ปิดหน้าต่าง"
     },
     "edit": {
       "title": "แก้ไข",
@@ -30,8 +23,6 @@
       "redo": "ทำใหม่",
       "cut": "ตัด",
       "copy": "คัดลอก",
-      "copyPageLink": "คัดลอกลิงค์ไปยังหน้าปัจจุบัน",
-      "copyPageName": "คัดลอกชื่อของหน้าปัจจุบัน",
       "paste": "วาง",
       "pasteAndMatchStyle": "วางและจับคู่สไตล์",
       "selectAll": "เลือกทั้งหมด",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "มุมมอง",
-      "reload": "โหลดใหม่",
-      "forceReload": "บังคับโหลดใหม่",
-      "developerTools": "เปิด/ปิดเครื่องมือสำหรับนักพัฒนา",
-      "sidebar": "แสดง/ซ่อนแถบด้านข้าง",
-      "zoomIn": "ซูมเข้า",
-      "zoomOut": "ซูมออก",
-      "actualSize": "ขนาดจริง",
-      "fullScreen": "เปิด/ปิดเต็มหน้าจอ"
-    },
-    "history": {
-      "title": "ประวัติ",
-      "back": "ย้อนกลับ",
-      "forward": "ไปข้างหน้า"
+      "developerTools": "เปิด/ปิดเครื่องมือสำหรับนักพัฒนา"
     },
     "window": {
       "title": "หน้าต่าง",
       "minimize": "ย่อเล็กสุด",
       "zoom": "ขยาย",
-      "maximize": "ขยายใหญ่สุด",
-      "previousTab": "แสดงแท็บก่อนหน้า",
-      "nextTab": "แสดงแท็บถัดไป",
       "bringAllToFront": "นำทั้งหมดมาไว้ข้างหน้า"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "แสดงบันทึกใน Explorer",
       "openConsole": "เปิดคอนโซล",
       "documentation": "เปิดความช่วยเหลือและเอกสาร",
-      "whatsNewMac": "เปิดมีอะไรใหม่ใน Leafen สำหรับ macOS",
-      "whatsNewWindows": "เปิดมีอะไรใหม่ใน Leafen สำหรับ Windows"
+      "whatsNewMac": "เปิดมีอะไรใหม่ใน Leafen สำหรับ macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "กำลังให้บริการพื้นที่ทำงานนี้",
+    "open": "เปิด Leafen",
     "toggleCommandSearch": "เปิด/ปิดค้นหาด้วยคำสั่ง",
     "changeCommandSearchKey": "เปลี่ยนทางลัดการค้นหาด้วยคำสั่ง",
     "menuBarIcon": "แสดง Leafen ในแถบเมนู",
@@ -97,36 +73,10 @@
     "keepInBackground": "ทำงานในเบื้องหลัง",
     "showImmediately": "แสดงทันที"
   },
-  "tabs": {
-    "newTab": "แท็บใหม่",
-    "newTabTip": "แท็บใหม่",
-    "back": "ย้อนกลับ",
-    "forward": "ไปข้างหน้า",
-    "openSidebar": "เปิดแถบด้านข้าง",
-    "closeSidebar": "ปิดแถบด้านข้าง",
-    "closeTab": "ปิดแท็บ {{title}}",
-    "untitled": "แท็บ",
-    "appMenu": "เมนูแอพ",
-    "inbox": "กล่องข้อความ",
-    "compose": "ใหม่",
-    "newPage": "หน้าใหม่",
-    "untitledGroup": "กลุ่มที่ไม่มีชื่อ",
-    "groupHead_other": "{{name}}, {{count}} แท็บ",
-    "expandGroup": "ขยาย {{name}}",
-    "collapseGroup": "ยุบ {{name}}"
-  },
-  "caption": {
-    "minimize": "ย่อ",
-    "maximize": "ขยาย",
-    "restore": "คืนค่า",
-    "close": "ปิด"
-  },
   "text": {
     "addToDictionary": "เพิ่มไปยังพจนานุกรม",
     "disableSpellCheck": "ปิดใช้งานการตรวจสอบการสะกด",
     "enableSpellCheck": "เปิดใช้งานการตรวจสอบการสะกด",
-    "openLinkInNewTab": "เปิดลิงค์ในแท็บใหม่",
-    "openLinkInNewWindow": "เปิดลิงค์ในหน้าต่างใหม่",
     "openLinkInBrowser": "เปิดลิงค์ในเบราว์เซอร์",
     "copyEmail": "คัดลอกอีเมล",
     "copyLink": "คัดลอกลิงค์",
@@ -147,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen เปิดหน้าต่างไม่ได้: {{error}}",
     "webviewMissing": "Leafen ต้องใช้ Microsoft Edge WebView2 Runtime เพื่อเปิดหน้าต่าง เลือกตกลงเพื่อเปิดหน้าเว็บที่มีให้ดาวน์โหลด ติดตั้งแล้วเปิด Leafen อีกครั้ง"
+  },
+  "systemAsk": {
+    "location": "Leafen ใช้ตำแหน่งของคุณเฉพาะเมื่อคุณเลือก “ตำแหน่งปัจจุบัน” สำหรับสถานที่",
+    "camera": "Leafen ใช้กล้องเฉพาะเมื่อคุณเลือกสแกนรหัส QR ของเซิร์ฟเวอร์",
+    "faceId": "Leafen ใช้ Face ID เฉพาะเมื่อคุณลงชื่อเข้าใช้ Leafen ของโทรศัพท์เครื่องนี้อีกครั้ง"
   }
 }

@@ -1,7 +1,6 @@
 /* The map starts where the view does, 8 under its tabs' row, and ends 8px
-   short of it, as Notion's (seen 2026-11-08 at 1440px: 684 wide under a
-   toolbar ending 692 in from the text, 954 under one ending at 1336 on a
-   database's page). */
+   short of it (at 1440px: 684 wide under a toolbar ending 692 in from the
+   text, 954 under one ending at 1336 on a database's page). */
 .mapView {
   display: flex;
   flex-direction: column;
@@ -10,7 +9,7 @@
   padding-inline: 0 8px;
 }
 /* A database block's own map ends with its picture in a page's text and 8px
-   under it on its own page, as Notion's (seen 2026-11-08 at 1303×873). */
+   under it on its own page. */
 :global([data-inline-database-wrapper] > section > [data-view-type="map"]) .mapView {
   padding-bottom: 0;
 }
@@ -30,9 +29,10 @@
   text-align: center;
 }
 
-/* As wide as the view leaves it, 400px, 6px round with no line, as Notion's map
-   (seen 2026-11-02 at 1280×900); it zooms with the wheel, a double click
-   and the keys, with no buttons of its own. */
+/* As wide as the view leaves it, as high as its height says (300, 400, 600
+   or 800 — a new map large on its database's own page, medium in a page's
+   text), 6px round with no line; it zooms with the wheel, a double click and
+   the keys, with no buttons of its own. */
 .canvas {
   position: relative;
   height: 400px;
@@ -44,22 +44,9 @@
   user-select: none;
 }
 
-/* On its database's own page the default map stands 600 high, as Notion's
-   (seen 2026-11-08 at 1303×873: 600 there, 400 in a page's text). */
-:global([data-database-page="true"] [data-inline-database-wrapper] > section > [data-view-type="map"]) .canvas[data-height="medium"] {
-  height: 600px;
-}
-
-.canvas[data-height="small"] {
-  height: min(40vh, 300px);
-  min-height: 240px;
-}
-.canvas[data-height="large"] {
-  height: min(78vh, 680px);
-}
-.canvas[data-height="extra_large"] {
-  height: min(90vh, 860px);
-}
+.canvas[data-height="small"] { height: 300px; }
+.canvas[data-height="large"] { height: 600px; }
+.canvas[data-height="extra_large"] { height: 800px; }
 .canvas:active {
   cursor: grabbing;
 }
@@ -131,9 +118,8 @@
   user-select: none;
 }
 
-/* OpenStreetMap's tiles are drawn light; in the dark theme they turn dark,
-   as Notion's map is there (seen 2026-11-06). Another tile server the
-   administrator sets keeps its own colors. */
+/* OpenStreetMap's tiles are drawn light; in the dark theme they turn dark.
+   Another tile server the administrator sets keeps its own colors. */
 :global(html[data-theme="dark"]) .tiles[data-osm-tiles="true"] img {
   filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85);
 }
@@ -221,7 +207,7 @@
 
 /* "핀 추가 모드 활성화" in a 28px white box 8px in from the map's top right,
    rounded 6 with the menus' shadow, its 24px button holding the pin; on,
-   the map's pointer is a crosshair (Notion's, seen 2026-11-02). */
+   the map's pointer is a crosshair. */
 .addPin {
   position: absolute;
   top: 8px;

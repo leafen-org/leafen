@@ -4,6 +4,8 @@
   "addRelationFirst": "Ongeza sifa ya uhusiano kwanza",
   "choose": "Chagua",
   "calculate": "Hesabu",
+  "rollupTargetTypeChangedBand": "Sifa ambayo hii inaijumlisha ina aina mpya. Chagua sifa hiyo tena ili kuirekebisha.",
+  "rollupTargetTypeChangedTip": "Sifa ambayo hii inaijumlisha ina aina mpya. Hariri sifa hiyo ili kuirekebisha.",
   "cancelRelationCreation": "Ghairi kuunda uhusiano",
   "defaultOptionName": "Chaguo",
   "formula": "Fomula",

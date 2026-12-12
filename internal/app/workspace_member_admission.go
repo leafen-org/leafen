@@ -222,8 +222,8 @@ func admitAdministratorWorkspaceOwnershipSuccessor(app core.App, organizationID,
 
 // admitOrganizationWorkspaceMember makes a person added to one of an
 // organization's workspaces a member of the organization: someone new joins
-// as a member, and a guest becomes one, as a Notion guest added to the
-// workspace does; a member or administrator stays as they are. A
+// as a member, and a guest added to the workspace becomes one; a member or
+// administrator stays as they are. A
 // deactivated membership isn't added to.
 func admitOrganizationWorkspaceMember(app core.App, organizationID, actorID, userID string) error {
 	memberships, err := app.FindCollectionByNameOrId(organizationMembershipsCollection)
@@ -277,6 +277,7 @@ func insertWorkspaceMembership(app core.App, workspaceID, userID string, now int
 	}).Execute()
 	if err == nil {
 		noteWorkspaceSetChanges(userID)
+		appsChangedWithWorkspacePeople(app, workspaceID)
 	}
 	return err
 }

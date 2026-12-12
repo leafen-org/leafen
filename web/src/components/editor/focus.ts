@@ -127,12 +127,10 @@ export function focusEditable(key: string, position: CaretPos = "end", attempts 
 /**
  * Puts the caret at the start of a page's title and leaves the page where it
  * is, far down as it may be: the title comes into view with the first key
- * typed there, not with the caret. Notion's after its new database panel's
- * Escape (DatabaseStartPanel), measured twice on 2026-11-16 in two Chrome
- * tabs at 1440, dark, with no script in the page before the key, on a long
- * page (a line, 40 empty lines, a line, then the database): after Escape the
- * database was still in view, and one letter typed went in before the
- * title's first letter, the page moving up to the title only with it.
+ * typed there, not with the caret: after a new database panel's Escape
+ * (DatabaseStartPanel) on a long page the database is still in view, and one
+ * letter typed goes in before the title's first letter, the page moving up
+ * to the title only with it.
  */
 export function focusTitleStartInPlace(pageId: string): boolean {
   inPlaceAsk = latestAsk + 1;
@@ -213,8 +211,8 @@ let countingPresses = false;
  * it where it goes then (`to`, as focusNextFrame's; `frameOn` once the next
  * frame has drawn what the answer changed), or nowhere (null). What is typed
  * from the action's start until then waits for it and is typed there
- * (holdTypingForCaret), as on Notion's, whose caret is there at the press:
- * moved only once the answer came, what was typed meanwhile went into the
+ * (holdTypingForCaret), so the caret is there at the press. Moved only once
+ * the answer came, what was typed meanwhile went into the
  * line being moved or taken away, or the window still up (2026-11-21: after
  * "/삭제", a block's "옮기기" or "페이지 위치:", and a move's ⌘Z). With
  * nowhere to go, what was held goes back where the caret was; so it does when
@@ -324,7 +322,7 @@ let countingTypings = false;
 
 /**
  * Whether the caret an action leaves nowhere once it has its answer — a ⌘Z
- * taking blocks back from another page, which leaves none, as Notion's —
+ * taking blocks back from another page, which leaves none —
  * may go then: not after a press on the page, a key or words typed, or a
  * caret asked for since (caretOnceAnswered's rule), what the person did
  * meanwhile keeping it where they did it (2026-11-23: a line sent to another

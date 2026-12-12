@@ -2,8 +2,7 @@ import { dateKey, shownDate, shownEndDate } from "./dateUtils";
 
 /**
  * A date value's moment on the viewer's clock, with whether it names a time:
- * a date on a clock of its own shows at the viewer's day and time, as Notion's
- * views place it.
+ * a date on a clock of its own shows at the viewer's day and time.
  */
 export function moment(value: unknown) {
   return momentOf(shownDate(value));

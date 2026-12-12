@@ -18,7 +18,7 @@ import (
 // page of one, becomes the wiki's page with the pages under it, owned by
 // the person who moved it, as every page put there does
 // (wiki_page_adoption.go) and as Notion's API makes a database page moved
-// there (seen 2026-11-19: moved to a wiki, to a page of one, or to its data
+// there (moved to a wiki, to a page of one, or to its data
 // source, the wiki's page with the wiki's properties, the mover its owner).
 func (p *pocketBaseYgoPersistence) settleDatabasePageLeft(
 	ctx context.Context, request databaseRowToPageRequest, authority databaseRowPageAuthority,
@@ -101,8 +101,8 @@ func ownRowsMovedIntoWiki(app core.App, dataSourceID, principalID string, operat
 // moveWikiPageWithinWiki moves a wiki's page put under its own wiki's page,
 // or under another page of its wiki, within the wiki (changeWikiPage): it
 // stays the wiki's page with its values, last under that page, as the app's
-// Move to keeps it (useDatabasePageMove.ts) and Notion's does (seen
-// 2026-11-11). within is false for any other move, which takes the database
+// Move to keeps it (useDatabasePageMove.ts). within is false for any other
+// move, which takes the database
 // page out of its database.
 func (p *pocketBaseYgoPersistence) moveWikiPageWithinWiki(
 	ctx context.Context, request databaseRowToPageRequest,

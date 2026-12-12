@@ -19,7 +19,7 @@ import (
 // in the person's first workspace in the app's organization (any of theirs
 // for a server-wide one), never in an app's own workspace.
 
-const appNoticeAdministratorTarget = "/admin/settings?section=apps"
+const appNoticeAdministratorTarget = "/server/apps"
 
 func init() {
 	appNoticeVisible = appInstallNoticeVisible
@@ -94,7 +94,7 @@ func notifyAppPeopleFrom(app core.App, actorID, subject string, names map[string
 }
 
 // notifyAppAdministrators tells every administrator of the server, who
-// manage apps in Settings → Apps.
+// manage apps in Server admin → App catalog.
 func notifyAppAdministrators(app core.App, install storedAppInstall, activityKey string, preview map[string]string) error {
 	administrators, err := serverAdministrators(app)
 	if err != nil {

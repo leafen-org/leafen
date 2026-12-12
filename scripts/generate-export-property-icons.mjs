@@ -9,13 +9,12 @@ import { gofmt } from './gofmt.mjs'
 // writes the exports, so it keeps them, drawn once here. --check fails when
 // the web app's icons changed and this was not run again.
 //
-// Each database column's kind by its icon, as Notion's export does (seen
-// 2026-11-07: a 14px gray icon before each header and each row page's
-// property name), as SVG (PropertyTypeIcon).
+// Each database column's kind by its icon (a gray icon before each header
+// and each row page's property name), as SVG (PropertyTypeIcon).
 //
 // Each built-in icon's glyph (BuiltInIconGlyph) and its colors in the light
 // theme the export is drawn in (iconPalette.css), which the export draws
-// inside the file, where Notion's loads its icon from app.notion.com:
+// inside the file, loading nothing from outside it:
 // each glyph is what its 20 by 20 box holds in currentColor, a
 // glyph cut from a disc or drawn solid naming its mask "cut" (and a solid
 // one its clip "cut-in").

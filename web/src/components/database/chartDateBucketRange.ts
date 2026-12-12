@@ -2,10 +2,10 @@ import { dateGroupDays } from "./tableDateGroups";
 
 /**
  * The days a chart's group of dates holds, first and last, which its rows
- * window keeps as its rule, as Notion's ("When: 10월 4일 → 10월 10일", seen
- * 2026-11-12): a day itself, a week's seven days, a month's and a year's
- * days, and by how near today the days each group stands for ("지난 30일"
- * 30 to 8 days ago, "2026년 10월" its days more than 30 days off).
+ * window keeps as its rule ("When: 10월 4일 → 10월 10일"): a day itself, a
+ * week's seven days, a month's and a year's days, and by how near today
+ * the days each group stands for ("지난 30일" 30 to 8 days ago, "2026년 10월"
+ * its days more than 30 days off).
  */
 export type ChartDateRange = { start: string; end: string };
 

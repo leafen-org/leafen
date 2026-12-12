@@ -1,28 +1,33 @@
 
 /* ── Block row + left gutter ───────────────────────────────── */
-/* A block sits 6px from its neighbours above and below, as Notion's
-   (seen 2026-10-29: a paragraph's 28px line in a 40px block): 5px here over
+/* A block sits 6px from its neighbours above and below (a paragraph's 28px
+   line in a 40px block): 5px here over
    the 1px each line keeps. Blocks of one run (blockRun.ts: list items of any
    kind; page blocks, links to pages, full-page databases and lines that are
    only a link; buttons) running on keep only that 1px between them, so a run
-   spaces as one block (Notion: 30px apart, the run 6px from what is around
-   it; two lines that are only a mention 35px each, seen 2026-11-11). */
+   spaces as one block (30px apart, the run 6px from what is around it; two
+   lines that are only a mention 35px each). */
 /* A block's box is its parent's text box, and its own text box is 6px inside
    it each side; a top block's box, or a column's own block's, reaches 6px past
-   the text column each side, as Notion's (measured 2026-11-04 at each depth:
-   534.5..1254.5, then 566.5..1248.5, then 598.5..1242.5). */
+   the text column each side, at each depth (534.5..1254.5, then
+   566.5..1248.5, then 598.5..1242.5). */
 .blockGroup {
   position: relative;
   margin-inline-start: -6px;
   padding-inline: 6px;
   padding-block: 5px;
 }
-.blockGroup[data-depth="0"], .column .blockGroup {
+/* A column's own block is its column's direct child, at any depth of
+   columns in columns: a block nested in it, or in a block in it, falls short
+   again (a line in a column inside a column 133.5 wide in its 145.5 column,
+   as the one in its outer column is 325 in 337). */
+.blockGroup[data-depth="0"],
+.column > * > * > :global(.node-nativeChildren) > * > * > * > :global(.node-nativeBlock) > * > .blockGroup {
   margin-inline-end: -6px;
 }
 /* A top block keeps to the page's column of blocks, which can be narrower
-   than its column of text (PageView .doc --page-block-max), as Notion's
-   (seen 2026-11-12); one that may be wide keeps the whole column, as a
+   than its column of text (PageView .doc --page-block-max); one that may be
+   wide keeps the whole column, as a
    table, a database, a picture, a video, audio, a file and a PDF do there. */
 .blockGroup[data-depth="0"]:not([data-block-type="table"], [data-block-type="inline_database"], [data-block-type="child_database"],
   [data-block-type="image"], [data-block-type="video"], [data-block-type="audio"], [data-block-type="file"], [data-block-type="pdf"]) {
@@ -31,7 +36,7 @@
 /* Nothing in a top block reads the page's column, which changes with the
    page's width: it stops there, so a side peek narrowing the page works out
    again only the boxes down to its top blocks, not every element of their
-   tables (pageColumn.module.css; seen 2026-11-12: some 100ms a time for a
+   tables (pageColumn.module.css; otherwise some 100ms a time for a
    page holding a table of 120 rows). */
 .blockGroup[data-depth="0"] > * {
   --page-block-max: initial;
@@ -44,15 +49,12 @@
   --page-full-room: initial;
   --page-full-embed-room: initial;
 }
-/* An embed and a column list keep to it in the middle of the column, as
-   Notion's (seen 2026-11-12 at 1440 beside discussions: a 400px embed at
-   482.5, the middle of a column from 322.5 to 1042.5, by blocks to 955.5;
+/* An embed and a column list keep to it in the middle of the column (beside
+   discussions: a 400px embed at 482.5, the middle of a column from 322.5 to
+   1042.5, by blocks to 955.5;
    a column-wide embed and two columns from 366 to 999). */
 .blockGroup[data-depth="0"]:is([data-block-type="embed"], [data-block-type="column_list"]) {
   margin-inline-start: calc((100% - min(100% + 12px, var(--page-block-max, 100% + 12px))) / 2);
-}
-.column .blockGroup .blockGroup {
-  margin-inline-end: 0;
 }
 /* Where a block runs on from the one above or into the one below, its view's
    box says (nativeTiptapBlockRuns.ts): no rule reads a neighbour. */
@@ -68,7 +70,7 @@
   margin-bottom: 6px;
 }
 /* A run block's own first and last children of a run carry its run on
-   (Notion: 30px apart there too; a mention's line under a list item 31 and
+   (30px apart there too; a mention's line under a list item 31 and
    29, as a list item there) — its own children, not ones under a block of
    another kind inside it. */
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
@@ -80,8 +82,7 @@
   padding-bottom: 0;
 }
 /* Under a line, children that don't carry a run on start 1px up into it and
-   end 1px further down, as Notion's: its line is 29 there and 1 under them
-   (measured 2026-11-04). */
+   end 1px further down: its line is 29 there and 1 under them. */
 .blockGroup[data-run] > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
   > * > * > :global(.react-renderer):first-child > * > .blockGroup:not([data-run]),
 .blockGroup[data-block-type="paragraph"]:not([data-run]) > .blockRow > .blockBody > [data-node-view-content] > * > :global(.react-renderer) > .children
@@ -95,7 +96,7 @@
   margin-bottom: 1px;
 }
 /* A synced block is no line: its own blocks stand at its top and foot under
-   a line too, as Notion's (measured 2026-11-08: its text 0px into it in a
+   a line too (its text 0px into it in a
    toggle as on the page); the synced block itself moves as a child does. */
 .syncedContent > [data-node-view-content] > * > :global(.react-renderer) > .children > * > * > :global(.react-renderer):first-child > * > .blockGroup {
   margin-top: 0;
@@ -125,10 +126,10 @@
   height: 100%;
   min-height: 56px;
 }
-/* A block's children sit where Notion's do (measured 2026-10-31): 30px in
-   under a paragraph, 32px under a list item, to-do, toggle or toggle heading
-   (a toggle heading 1's at 440 as a toggle's, 2026-11-07), and under a
-   quote at its text; each block sets its own, so a child keeps its parent's. */
+/* A block's children sit 30px in under a paragraph, 32px under a list item,
+   to-do, toggle or toggle heading (a toggle heading 1's at 440 as a
+   toggle's), and under a quote at its text; each block sets its own, so a
+   child keeps its parent's. */
 .blockGroup {
   --children-indent: 24px;
 }
@@ -143,8 +144,8 @@
   --children-indent: 23px;
 }
 /* A quote's line runs down its text and its children, 8px in from the
-   block's top and bottom, where its own line stood, as Notion's (measured
-   2026-11-06: 24px beside one line, 64 with a line inside, 104 with two). */
+   block's top and bottom, where its own line stood (24px beside one line,
+   64 with a line inside, 104 with two). */
 .blockGroup[data-block-type="quote"]::before {
   content: "";
   position: absolute;
@@ -158,8 +159,8 @@
 .blockGroup[data-block-type="quote"] .quote {
   border-inline-start-color: transparent;
 }
-/* The line stands where the quote's text starts, as Notion's (seen
-   2026-11-09 in Hebrew: an English quote's line on its left): on the page's
+/* The line stands where the quote's text starts (an English quote's line on
+   its left in a right-to-left app): on the page's
    far side when the text reads the other way from the app (<html dir>; its
    text's way, `data-reads`, NativeTiptapTextView). Not :dir(): the build
    rewrites it to the document's language. */
@@ -169,8 +170,8 @@
   inset-inline-end: 8px;
 }
 /* Its text keeps no room under it: those 3px go under the block, after the
-   lines inside it, which stand right under its text, as Notion's (measured
-   2026-11-06: a line inside 24px under the text's top, the block's foot 8px
+   lines inside it, which stand right under its text (a line inside 24px
+   under the text's top, the block's foot 8px
    under the last line; one line alone is 40px either way). */
 .blockGroup[data-block-type="quote"] {
   padding-bottom: 8px;
@@ -178,8 +179,8 @@
 .blockGroup[data-block-type="quote"] .quote .editable {
   padding-bottom: 0;
 }
-/* A quote with no words of its own that holds blocks only holds them, as
-   Notion's (seen 2026-11-11: a typed head in a quote's line moves its words
+/* A quote with no words of its own that holds blocks only holds them (a
+   typed head in a quote's line moves its words
    into a block in it; such a quote draws no line of its own: 56px around one
    line, 96 around two, the first line's letters 19px under its top). */
 .blockGroup[data-block-type="quote"]:has(> .blockRow > .blockBody > * > * > :global(.node-nativeText + .node-nativeChildren)):has(
@@ -191,7 +192,7 @@
   + :global(.node-nativeChildren)) {
   display: none;
 }
-/* A synced block's blocks sit where they would without it, as Notion's. */
+/* A synced block's blocks sit where they would without it. */
 .blockGroup[data-block-type="synced_block"] {
   --children-indent: -2px;
   padding-block: 0;
@@ -202,7 +203,7 @@
 }
 /* A block reading the other way from the frame, set to or by its words,
    indents its children from its own start: a right-to-left one's from the
-   right, as Notion's (seen 2026-10-02 and 2026-11-11), a left-to-right one's
+   right, a left-to-right one's
    from the left in a right-to-left frame; each child still finds its own
    direction (BlockFrame.tsx childrenDirection). */
 :root:not([dir="rtl"]) .children[data-direction="rtl"],
@@ -214,8 +215,7 @@
 }
 /* Its blocks' boxes reach their 6px (.blockGroup) past it on that side too,
    so they stand where they would in a frame reading their way: an English
-   list item's child at 143..819 under 111..825 in a right-to-left frame, as
-   Notion's in Hebrew (seen 2026-11-11). */
+   list item's child at 143..819 under 111..825 in a right-to-left frame. */
 :is(:root:not([dir="rtl"]) .children[data-direction="rtl"], :root[dir="rtl"] .children[data-direction="ltr"])
   > * > * > :global(.react-renderer) > * > .blockGroup {
   margin-inline-end: -6px;
@@ -274,9 +274,8 @@
 .blockRow:focus {
   outline: none;
 }
-/* A file's row is its own 40px block and the next block touches it, as
-   Notion's (seen 2026-11-07: rows 40px apart, the next line's text 14px under
-   the file's name; 2026-11-01 it stood in a 44px frame). */
+/* A file's row is its own 40px block and the next block touches it (rows
+   40px apart, the next line's text 14px under the file's name). */
 .blockGroup[data-block-type="divider"] {
   padding-block: 0;
 }
@@ -288,7 +287,7 @@
   width: 24px;
   height: 24px;
   border-radius: 4px;
-  /* Notion's block handles are its faint icon color (icoTer, seen 2026-10-11). */
+  /* The block handles are the faint icon color. */
   color: var(--icon-tertiary);
   cursor: pointer;
   font-size: 15px;
@@ -319,7 +318,7 @@
   display: contents;
 }
 
-/* A copy on its way, chosen, where it will stand (Notion's, seen 2026-11-05). */
+/* A copy on its way, chosen, where it will stand. */
 .copyIndicator {
   display: flex;
   align-items: center;

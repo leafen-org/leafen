@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Gebruikers",
+    "managed": "Beheerde accounts",
     "email": "E-mailbezorging",
     "providers": "Aanmelden en inloggen",
     "map": "Kaart",
     "updates": "Updates",
     "newVersion": "Nieuwe versie beschikbaar",
     "data": "Back-ups",
-    "apps": "Apps",
+    "apps": "App-catalogus",
     "tunnel": "Toegang van buitenaf",
     "general": "Algemeen",
     "standby": "Standby-server",
-    "restore": "Herstellen en verplaatsen"
+    "restore": "Herstellen en verplaatsen",
+    "services": "Diensten"
+  },
+  "page": {
+    "title": "Serverbeheer",
+    "back": "Terug naar Leafen",
+    "readFailed": "Kon Serverbeheer niet laden.",
+    "unanswered": "De server heeft nog niet geantwoord."
   },
   "email": {
     "title": "SMTP-e-mailbezorging",
@@ -201,6 +209,12 @@
     "confirmResetLinkDetail": "Ze worden uitgelogd uit elke browser en app, hun AI-verbindingen worden beëindigd en hun wachtwoord werkt niet meer. Je krijgt een link waarmee ze een nieuw wachtwoord kunnen kiezen.",
     "passwordResetLink": "Alle aanmeldingen en AI-verbindingen van {{name}} zijn beëindigd en er is een link gemaakt om een nieuw wachtwoord te kiezen.",
     "twoStepTurnedOff": "Tweestapsverificatie voor {{name}} uitgeschakeld. Als deze server e-mail verstuurt, ontvangen ze daar bericht van.",
+    "ownerBadge": "Servereigenaar",
+    "handOnOwnership": "Eigenaarschap overdragen",
+    "confirmHandOnOwnership": "Het eigenaarschap van deze server overdragen aan {{name}}?",
+    "confirmHandOnOwnershipDetail": "Daarna kunnen alleen de nieuwe eigenaar serverbeheerders toevoegen en verwijderen of het eigenaarschap opnieuw overdragen. Je blijft serverbeheerder.",
+    "handOnOwnershipAction": "Overdragen",
+    "ownershipHandedOn": "{{name}} is nu servereigenaar",
     "deviceCodeRestricted": "Hun organisatie vraagt haar mensen om in te loggen met een wachtwoord en tweestapsverificatie, niet met een apparaatcode. Ze loggen in met hun e-mailadres, wachtwoord en tweestapscode; zonder wachtwoord reset je het om hen een link te geven om er een te kiezen."
   },
   "backup": {
@@ -280,10 +294,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Laatst gecontroleerd: {{time}}",
     "dailyCheck": "Dagelijks controleren op nieuwe versies",
-    "checkHelp": "Vraagt één keer per dag of de ondertekende release-informatie (nieuwste versie, beveiligingsmarkering, sponsorlijst) is gewijzigd en haalt die op als dat zo is. Er worden geen workspace-, account- of gebruiksgegevens verstuurd. Sponsoring financiert de ontwikkeling van Leafen.",
+    "checkHelp": "Vraagt één keer per dag of de ondertekende release-informatie (nieuwste versie, beveiligingsmarkering) is gewijzigd en haalt die op als dat zo is. Er worden geen workspace-, account- of gebruiksgegevens verstuurd.",
     "checkEnvironmentOff": "Het controleren is uitgeschakeld door de serveromgevingsvariabele LEAFEN_UPDATE_CHECK=off, dus alleen de informatie die bij de release is meegeleverd, wordt gebruikt.",
     "sponsor": "Sponsorvermelding",
-    "sponsorHelp": "Toont op deze server de dank van Leafen: de regel “Steun Leafen op GitHub” in het workspacemenu, aan iedereen tot die er één keer op drukt, en de sponsors die Leafen financieren waar de app hen bedankt. Uit: niemand hier ziet een van beide. Er wordt niets vastgelegd over wie wat zag.",
+    "sponsorHelp": "Toont de regel “Steun Leafen op GitHub” uit het workspace-menu op deze server, aan iedereen tot ze er één keer op drukken. Staat dit uit, dan ziet niemand hier hem. Er wordt niets vastgelegd over wie hem heeft gezien.",
     "sponsorEnvironmentOff": "Uitgeschakeld voor de hele server door de serveromgevingsvariabele LEAFEN_SPONSOR_CREDIT=off, dus het blijft uit wat deze schakelaar ook zegt.",
     "appAutoUpdate": "De Leafen-app automatisch bijwerken",
     "appAutoUpdateHelp": "Downloadt op de achtergrond een nieuwere versie, controleert wie deze heeft gemaakt en schakelt over wanneer de app opnieuw wordt gestart. Er wordt een kopie van de gegevens bewaard en een versie die niet start, wordt teruggezet naar de vorige versie.",
@@ -307,7 +321,10 @@
     "attributionPlaceholder": "Toeschrijving die de tegelprovider vereist",
     "attributionUrl": "Toeschrijvingslink",
     "otherServers": "Voer voor een andere tegelserver een adres met de plaatsaanduidingen {z}, {x} en {y} in, samen met de toeschrijving die de provider vereist.",
-    "outwardOff": "De externe verbindingen van deze server staan uit (Toegang van buitenaf), dus tekent alleen een tileserver binnen het eigen netwerk; anders tonen kaarten de meegeleverde omtrek."
+    "outwardOff": "De externe verbindingen van deze server staan uit (Toegang van buitenaf), dus tekent alleen een tileserver binnen het eigen netwerk; anders tonen kaarten de meegeleverde omtrek.",
+    "tileUrlInvalid": "Voer een tegeladres in dat begint met http:// of https:// en dat {z}, {x} en {y} bevat.",
+    "attributionRequired": "Voer de toeschrijving in die de tegelprovider vereist.",
+    "attributionUrlInvalid": "Voer de toeschrijvingslink in als een adres dat begint met http:// of https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Deze server draait in een container waarin geen map voor back-ups wordt bewaard: een map hier verdwijnt wanneer de server opnieuw wordt uitgerold, zoals bij een update. Maak in plaats daarvan een back-up naar een WebDAV-server of S3-compatibele opslag, of maak een back-upbestand om te downloaden.",
@@ -655,6 +672,7 @@
       "permissionAdded": "Nieuw",
       "permissionsDropped": "Wat het niet meer mag doen",
       "nameLooksLike": "De naam lijkt op {{name}}. Controleer voordat je installeert of de app echt van de maker komt die hij beweert.",
+      "makerLooksLike": "Er staat {{name}} als maker bij, maar dat is niet bevestigd. Controleer of de app echt van die maker komt voordat je hem installeert.",
       "leafen": "Leafen",
       "revoked": "Een appcatalogus heeft deze versie ingetrokken, waardoor deze niet kan worden geïnstalleerd. Upload een andere versie. Reden: {{reason}}",
       "needsLeafen": "Deze app vereist Leafen {{version}} of hoger, dus kan deze server hem niet installeren.",
@@ -670,12 +688,15 @@
       "showMore_one": "Toon {{count}} meer",
       "showMore_other": "Toon {{count}} meer",
       "whoTitle": "Wie kan het gebruiken",
-      "whoNote": "Je kunt dit altijd wijzigen in Instellingen → Server → Apps.",
-      "credentialsNote": "Iedereen voert ze in een Leafen-venster in, en de app ziet ze nooit. Schakel dit uit of trek ze allemaal in via Instellingen → Server → Apps.",
+      "whoNote": "Zodra de app is geïnstalleerd, kunnen de leden van elke organisatie hem binnen de bovenstaande machtigingen gebruiken (gasten niet). De eigenaar of beheerders van elke organisatie kunnen hem uitschakelen via Instellingen → Organisatie → Apps.",
+      "credentialsNote": "Iedereen voert ze in een Leafen-venster in, en de app ziet ze nooit. Zet dit uit of trek ze allemaal in via Serverbeheer → App-catalogus.",
       "permissionsTitle": "Wat deze app mag doen",
       "noPermissions": "Het heeft geen toegang tot gegevens van personen of externe adressen.",
       "unreviewedWarning": "Ik vertrouw de maker van deze app (geen enkele appcatalogus heeft deze beoordeeld).",
       "acknowledgeFirst": "Om het te installeren, vink je hieronder “Ik vertrouw de maker van deze app” aan.",
+      "acknowledgeFirstUpdate": "Om de app bij te werken, vink hieronder “Ik vertrouw de maker van deze app” aan.",
+      "acknowledgeFirstReinstall": "Om de app opnieuw te installeren, vink hieronder “Ik vertrouw de maker van deze app” aan.",
+      "acknowledgeFirstDowngrade": "Om de eerdere versie te installeren, vink hieronder “Ik vertrouw de maker van deze app” aan.",
       "install": "Installeren",
       "update": "Bijwerken",
       "permissionsAdded": "Wat het nu ook mag doen",
@@ -696,7 +717,7 @@
       "personAccess_read": "Pagina's lezen die de gebruiker van de app kan zien",
       "personAccess_content": "Lezen en bewerken wat de gebruiker van de app kan bewerken",
       "personAccess_structure": "Pagina's, databases en hun structuur wijzigen voor zover de gebruiker van de app dat kan",
-      "personAccess_admin": "Met beheerdersrechten handelen wanneer een beheerder de app gebruikt",
+      "personAccess_admin": "Pagina's, databases en hun structuur wijzigen voor zover de gebruiker dat kan, en de instellingen en leden van een workspace beheren wanneer de eigenaar hem gebruikt",
       "directAddress": "Rechtstreeks verbinding maken met {{detail}} en er gegevens mee uitwisselen",
       "relayAddress": "Verzoeken naar {{detail}} sturen via deze server",
       "privateNetwork": "{{detail}} op je privénetwerk bereiken via deze server",
@@ -814,7 +835,7 @@
     "strict": {
       "title": "Apps verbinden alleen via deze server",
       "body": "Apps verbinden met andere sites via deze server, nooit rechtstreeks. Elke verbinding wordt vastgelegd.",
-      "byOrganization": "Of alleen voor deze organisaties:"
+      "byOrganization": "Of alleen voor:"
     },
     "homeScreen": {
       "title": "Startscherm-apps",
@@ -893,7 +914,8 @@
         "realtime": "Ruimtebericht",
         "long": "Langlopend",
         "roomLoop": "Ruimte-loop",
-        "automation": "Automatisering"
+        "automation": "Automatisering",
+        "endpoint": "Eindpunt"
       },
       "status": {
         "ok": "Gereed",
@@ -939,7 +961,10 @@
         "default": "App-standaard ({{zone}})",
         "server": "Servertijd ({{offset}})",
         "eachPerson": "eigen tijdzone per persoon"
-      }
+      },
+      "showLog": "Log tonen",
+      "hideLog": "Log verbergen",
+      "logCut": "Het logboek van deze uitvoering heeft de omvang bereikt die één uitvoering bewaart; de regels die daarna zijn geschreven, zijn niet bewaard."
     },
     "guests": {
       "open": "Gasten",
@@ -1027,7 +1052,7 @@
         "url": "Adres",
         "file": "Bestand"
       },
-      "key": "sleutel {{fingerprint}}",
+      "key": "Sleutel {{fingerprint}}",
       "apps_one": "{{count}} app",
       "apps_other": "{{count}} apps",
       "read": "bijgewerkt {{date}}",
@@ -1039,6 +1064,7 @@
       "publicKey": "Sleutel van de ontwikkelaar van de catalogus",
       "add": "Toevoegen",
       "uploadTitle": "Catalogus toevoegen uit een bestand (voor een server zonder internet)",
+      "uploadReplaces": "Een bestand dat is ondertekend met de sleutel van een catalogus die hier al staat, vervangt die catalogus in plaats van er een nieuwe aan toe te voegen.",
       "bundleName": "Catalogusnaam",
       "bundleKey": "Sleutel van de ontwikkelaar van de catalogus",
       "bundleFile": "Catalogusbestand kiezen",
@@ -1150,6 +1176,36 @@
       "leftRows": "De rijen die de app in {{name}} heeft gezet: ongewijzigd gelaten",
       "behind": "{{line}} — waar een eerdere update niet is afgerond"
     },
+    "agentWords": {
+      "title": "Wat er verandert in de tekst die agents krijgen",
+      "action": {
+        "add": "Nieuwe actie voor agents: {{name}}",
+        "remove": "Actie die agents niet meer krijgen: {{name}}",
+        "name": "Actienaam",
+        "description": "{{name}}: beschrijving",
+        "input": "{{name}}: invoer"
+      },
+      "summary": "App-samenvatting",
+      "instructions": "Instructies voor agents",
+      "resource": {
+        "add": "Nieuwe resource: {{name}}",
+        "remove": "Resource verwijderd: {{name}}",
+        "name": "Resourcenaam",
+        "action": "{{name}}: de actie die het leest"
+      },
+      "prompt": {
+        "add": "Nieuwe prompt: {{name}}",
+        "remove": "Prompt verwijderd: {{name}}",
+        "name": "Promptnaam",
+        "template": "{{name}}: wat er staat"
+      },
+      "input": {
+        "added": "nieuwe velden {{names}}",
+        "changed": "gewijzigde velden {{names}}",
+        "removed": "velden verwijderd {{names}}",
+        "form": "dezelfde velden in een andere vorm"
+      }
+    },
     "people": {
       "open": "Gekozen personen ({{count}})",
       "title": "Wie mag {{name}} gebruiken",
@@ -1164,6 +1220,8 @@
       "save": "Opslaan",
       "choose": "Personen selecteren",
       "groups": "Groepen",
+      "groupsNone": "Deze organisatie heeft nog geen groepen. Wie een app mag gebruiken, wordt bepaald door de groepen van de organisatie; de groepen van een workspace (Instellingen → Mensen → Groepen) zijn voor het delen van pagina's.",
+      "groupsMake": "Organisatiegroep maken",
       "peopleHeading": "Mensen",
       "groupMembers_one": "{{count}} persoon",
       "groupMembers_other": "{{count}} personen",
@@ -1188,7 +1246,7 @@
     "personDataFailure_one": "Kan de eigen gegevens van één persoon voor deze app niet volledig aanmaken. Het wordt hervat zodra die persoon de app opnieuw gebruikt. Reden: {{reason}}",
     "personDataFailure_other": "Kan de eigen gegevens van {{count}} personen voor deze app niet volledig aanmaken. Het wordt hervat zodra ieder van hen de app opnieuw gebruikt. Reden: {{reason}}",
     "policiesTitle": "App-beleid",
-    "nobodyYet": "Niemand kan deze app nog gebruiken. Kies hieronder wie dat kan.",
+    "nobodyYet": "Nog niemand kan deze app gebruiken.",
     "statusHint": {
       "active": "Personen kunnen de app gebruiken.",
       "stopped": "Lopend werk wordt afgerond en dan stopt de app.",
@@ -1204,7 +1262,9 @@
     "restoredToast": "{{name}} hersteld. Schakel de app in om hem weer te gebruiken.",
     "updateTo": "Bijwerken naar {{version}}",
     "removeConfirmTrash_one": "De app stopt en wordt naar de prullenbak verplaatst. Je kunt hem binnen {{count}} dag herstellen.",
-    "removeConfirmTrash_other": "De app stopt en wordt naar de prullenbak verplaatst. Je kunt hem binnen {{count}} dagen herstellen."
+    "removeConfirmTrash_other": "De app stopt en wordt naar de prullenbak verplaatst. Je kunt hem binnen {{count}} dagen herstellen.",
+    "reachOpen": "Alle leden van elke organisatie (geen gasten). De eigenaar of de beheerders van elke organisatie kunnen dit uitschakelen in Instellingen → Organisatie → Apps.",
+    "reachChosen": "Alleen de organisaties die het hebben aangezet: de app is geïnstalleerd voordat nieuwe apps voor alle organisaties opengingen. De eigenaar of beheerders van een organisatie zetten het aan via Instellingen → Organisatie → Apps."
   },
   "placeSearch": {
     "title": "Plaatsen zoeken",
@@ -1219,12 +1279,17 @@
     "apiKey": "API-sleutel",
     "apiKeyId": "API-sleutel-ID",
     "manual": "Zoeken gebeurt alleen wanneer iemand op Zoeken drukt. Gebruik een zelf gehost of gecontracteerd Nominatim-/Photon-eindpunt; de publieke OSMF Nominatim-service wordt niet ondersteund. Kakao/NAVER gebruiken hun officiële eindpunt wanneer het adres leeg is.",
-    "clear": "Opgeslagen aanbiederinstellingen verwijderen"
+    "clear": "Opgeslagen aanbiederinstellingen verwijderen",
+    "providerRequired": "Kies de aanbieder voor het zoeken naar plaatsen.",
+    "endpointInvalid": "Voer een zoek-endpoint in dat begint met http:// of https://. Kakao en NAVER accepteren alleen https, en de openbare OSMF Nominatim kan niet worden gebruikt.",
+    "apiKeyRequired": "Voer de API-sleutel van je aanbieder in.",
+    "apiKeyIdRequired": "Voer de API-sleutel-ID van je aanbieder in."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} bereikt deze server niet meer, dus links, uitnodigingen en QR-codes die ermee zijn gemaakt, leiden nergens heen. Wijzig LEAFEN_PUBLIC_URL in het adres dat je nu opent waar de server wordt gestart (op Railway: de Variables van de service) en deploy opnieuw.",
     "title": "Toegang van buitenaf",
     "meta": "Laat mensen en agents buiten je netwerk (zoals ChatGPT of Claude op het web) deze server bereiken zonder domein, port forwarding of certificaat. Alleen beheerders kunnen dit inschakelen.",
+    "metaPhone": "De Leafen op deze telefoon is niet van buiten bereikbaar. Stel in hoe deze server naar buiten verbinding maakt.",
     "localOnly": "Op dit adres werkt Leafen op deze computer als elke andere server: apparaten die je toevoegt, mensen die je uitnodigt en agents maken daar verbinding. Het is alleen bereikbaar zolang deze computer aan staat en wakker is.",
     "cloudflare": "Een snelle tunnel of je eigen Cloudflare-tunnel leidt verkeer via je gratis Cloudflare-service, waar het wordt ontsleuteld.",
     "tailscale": "Tailscale (gratis openbaar adres)",
@@ -1359,7 +1424,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Onbekende persoon",
-    "back": "Serverworkspaces",
     "owner": "Eigenaar {{name}}",
     "members_one": "{{count}} lid",
     "members_other": "{{count}} leden",
@@ -1367,12 +1431,10 @@
     "pagesCount_other": "{{count}} pagina's",
     "filesCount_one": "{{count}} bestand",
     "filesCount_other": "{{count}} bestanden",
-    "notice": "Je bekijkt dit als serverbeheerder. Wat je hier opent of wijzigt, wordt vastgelegd en de eigenaar van deze workspace ziet dat.",
+    "notice": "De pagina's en bestanden van deze workspace, die de eigenaren lezen, naar de prullenbak verplaatsen of verwijderen. De eigen privépagina's van andere leden en de bestanden daarop worden niet getoond. Wat je hier doet, wordt in het auditlogboek vastgelegd.",
     "tabs": {
       "pages": "Pagina's",
-      "files": "Bestanden",
-      "public": "Openbaar",
-      "log": "Logboek"
+      "files": "Bestanden"
     },
     "failed": "Kan dat niet doen.",
     "loadFailed": "Kan het niet laden.",
@@ -1402,7 +1464,8 @@
       "takeOver": "Aan eigenaar geven",
       "takeOverMessage": "Geef {{title}} aan de workspace-eigenaar.",
       "takeOverDetail": "De persoon aan wie deze pagina toebehoorde, heeft de workspace verlaten, dus niemand kan nog wijzigen wie hem heeft. De eigenaar krijgt volledige toegang en kan opnieuw bepalen met wie de pagina wordt gedeeld. Alle anderen behouden hun toegang, en dit wordt vastgelegd in het logboek van de serverbeheerder hieronder.",
-      "takenOver": "De eigenaar heeft nu volledige toegang tot deze pagina."
+      "takenOver": "De eigenaar heeft nu volledige toegang tot deze pagina.",
+      "closed": "Je opent deze pagina niet met je eigen toegang, dus de inhoud wordt niet getoond."
     },
     "files": {
       "files": "Bestanden",
@@ -1421,15 +1484,6 @@
       "historyOnlyHint": "Geen enkele pagina gebruikt dit bestand nu; alleen de versiegeschiedenis van pagina's verwijst er nog naar. Als je het verwijdert, komt de ruimte vrij, en in die versies wordt het bestand als verwijderd weergegeven.",
       "deleteHistoryOnlyDetail": "Alleen de versiegeschiedenis van pagina's bewaart dit bestand. Na verwijdering kunnen die versies het ook niet meer openen, en dit kan niet ongedaan worden gemaakt."
     },
-    "public": {
-      "sites": "Sites",
-      "forms": "Formulieren",
-      "links": "Links",
-      "disable": "Uitschakelen",
-      "disableMessage": "Openbare toegang tot {{title}} uitschakelen?",
-      "disableDetail": "Het openbare adres werkt meteen niet meer",
-      "empty": "Niets is openbaar"
-    },
     "log": {
       "actions": {
         "browse_pages": "Pagina's doorgebladerd",
@@ -1444,7 +1498,7 @@
       },
       "empty": "Geen records",
       "title": "Logboek serverbeheerders",
-      "description": "Serverbeheerders kunnen elke workspace op de server zien. Dit is wat zij in deze workspace hebben geopend of gewijzigd."
+      "description": "Wat serverbeheerders in deze workspace hebben geopend of gewijzigd terwijl ze de inhoud nog konden openen."
     }
   },
   "replication": {
@@ -1476,7 +1530,7 @@
     "addHelp": "Een tweede Leafen-server volgt deze via de replica en neemt automatisch over als deze niet meer reageert. De versie moet dezelfde zijn of nieuwer. Met het Tailscale-adres reageert de server die overneemt op hetzelfde adres. Met je eigen domein wijs je het domein naar de server die heeft overgenomen; met een snelle tunnel verandert het adres na een overname.",
     "codeLabel": "Verbindingscode",
     "copy": "Kopiëren",
-    "codeHelp": "Plak het op de andere server onder Instellingen → Server → Standby-server → Standby-server worden. Het bevat de sleutels en het wachtwoord van de back-uplocatie: geef het alleen aan de beheerder van die server. Als je een nieuwe code maakt, vervallen eerdere codes die nog niet zijn gebruikt. Als een code ergens terecht is gekomen waar die niet hoort, wijzig dan ook de sleutels van de back-uplocatie daar en voer de nieuwe sleutels hier bij de back-uplocatie in.",
+    "codeHelp": "Plak het op de andere server onder Serverbeheer → Standby-server → Een standby-server worden. Het bevat de sleutels en het wachtwoord van de back-uplocatie: geef het alleen aan de beheerder van die server. Als je een nieuwe code maakt, vervallen eerdere codes die nog niet zijn gebruikt. Is een code ergens terechtgekomen waar dat niet hoort, wijzig dan ook daar de sleutels van de back-uplocatie en voer de nieuwe sleutels hier in de back-uplocatie in.",
     "primaryHelp": "Als deze server 10 seconden lang noch de back-uplocatie noch de stand-byserver rechtstreeks kan bereiken, accepteert hij geen wijzigingen meer totdat dat weer lukt, zodat de stand-byserver veilig kan overnemen. Zolang hij de stand-byserver rechtstreeks bereikt, blijft hij ze accepteren.",
     "paused": "Deze server kan de back-uplocatie niet bereiken en accepteert nu geen wijzigingen; de standby-server kan overnemen.",
     "beating": "Volgt",
@@ -1544,7 +1598,6 @@
     "tunnelToken": "Komt het via je eigen Cloudflare-tunnel?",
     "tunnelTokenBody": "Plak het token dat Cloudflare voor die tunnel gaf: Leafen draait de tunnel op deze computer en koppelt hem opnieuw zodra de server start.",
     "domainRecommended": "Aanbevolen voor bedrijfs- en thuisservers",
-    "directHint": "Voor een server van een bedrijf, of een server waar je al van buiten bij kunt (port forwarding of je eigen domein), is <way>Mijn eigen domein gebruiken</way> aanbevolen.",
     "quick": "Probeer het even zonder account",
     "quickBody": "Een snelle Cloudflare-tunnel: het adres verandert elke keer dat hij start, waardoor gekoppelde agents en gedeelde links niet meer werken.",
     "later": "Later",
@@ -1674,7 +1727,7 @@
     "confirmQuestion": "Deze server naar de nieuwe server verplaatsen?",
     "cancel": "Annuleren",
     "copy": "Kopiëren",
-    "outHelp": "Open op de nieuwe server Instellingen → Server → Herstellen en verplaatsen → Een server hierheen verplaatsen en plak de code hier. De nieuwe server moet deze versie of nieuwer hebben.",
+    "outHelp": "Open op de nieuwe server Serverbeheer → Herstellen en verplaatsen → Een server hierheen verplaatsen en plak de code hier. De nieuwe server moet deze versie of nieuwer hebben.",
     "warning": "Vanaf nu kan niemand hier wijzigingen aanbrengen en verhuist het externe adres naar de nieuwe server. Deze server blijft alleen-lezen en verwijst daarheen; “Deze server apart gebruiken” herstelt hem.",
     "copying": "Alles naar {{address}} verzenden… Intussen kan niemand hier wijzigingen aanbrengen.",
     "finishing": "{{address}} controleert en herstelt de gegevens; de server start opnieuw met de gegevens van deze server.",
@@ -1689,7 +1742,7 @@
     "inHelp": "Maakt een code die een uur geldig is. Alles op deze server wordt vervangen door dat van de andere server; de huidige gegevens worden 7 dagen apart bewaard.",
     "inNotEmpty": "Andere mensen gebruiken deze server. Een hele server verhuist alleen naar een server die nog niemand gebruikt; verplaats in plaats daarvan een workspace.",
     "inCodeLabel": "Code voor de server die hierheen verhuist",
-    "inCodeHelp": "Plak de code vóór {{time}} op de oude server onder Instellingen → Server → Herstellen en verplaatsen → Deze server verplaatsen. Alleen die server kan hiermee verbinding maken: deel de code niet.",
+    "inCodeHelp": "Plak het vóór {{time}} op de oude server onder Serverbeheer → Herstellen en verplaatsen → Deze server verplaatsen. Alleen die server kan hiermee verbinding maken: deel het niet.",
     "inStoppedIncomplete": "Ontvangen gestopt: wat er is verzonden, is niet allemaal aangekomen of komt niet overeen met de lijst.",
     "inStoppedBusy": "Ontvangen gestopt: er liep een back-up of herstel op deze server.",
     "inStoppedFailed": "Ontvangen gestopt: deze server kon de aangekomen gegevens niet samenstellen. Controleer het logboek van de server.",
@@ -1727,6 +1780,7 @@
   },
   "build": {
     "title": "Build",
+    "readFailed": "Kon de details van de build niet lezen.",
     "build": "Build",
     "commit": "Commit {{commit}}, gemaakt op {{time}}",
     "noCommit": "Deze build bevat geen commit.",
@@ -1749,7 +1803,8 @@
   "outward": {
     "title": "Externe verbindingen",
     "switch": "Buiten dit netwerk verbinden",
-    "help": "De server gaat alleen buiten zijn netwerk voor wat de handleiding voor zelf hosten noemt: de dagelijkse controle op een nieuwe versie en de lijst met sponsors, de app-catalogus, kaarttiles in browsers, linkvoorbeelden, tunnels en de services die je koppelt. Workspace-gegevens gaan nooit uit zichzelf naar een daarvan. Voor een gesloten netwerk zet je dit uit: de server gaat dan nergens verder dan deze computer en het netwerk daarvan, en de mailserver, inlogprovider en back-ups die daar staan, blijven werken.",
+    "help": "De server maakt alleen voor wat de zelfhostinghandleiding noemt verbinding buiten zijn netwerk: de dagelijkse controle op een nieuwe versie, de app-catalogus, kaarttegels in browsers, linkvoorbeelden, tunnels en de diensten die je koppelt. Workspacegegevens gaan niet vanzelf naar een daarvan. Gebruik je een gesloten netwerk, zet dit dan uit: de server maakt dan nergens buiten deze computer en zijn netwerk verbinding, en de mailserver, inlogaanbieder en back-ups daar blijven werken.",
+    "helpPhone": "De server maakt alleen voor wat de zelfhostinghandleiding noemt verbinding buiten zijn netwerk: de dagelijkse controle op een nieuwe versie, kaarttegels in browsers, linkvoorbeelden en de diensten die je koppelt. Workspacegegevens gaan niet vanzelf naar een daarvan. Gebruik je een gesloten netwerk, zet dit dan uit: de server maakt dan nergens buiten deze telefoon en zijn netwerk verbinding, en de mailserver, inlogaanbieder en back-ups daar blijven werken.",
     "environmentOff": "Uitgeschakeld voor de hele deployment door de serveromgevingsvariabele LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1800,5 +1855,22 @@
     "untrusted": "De ondertekening van het bestand is niet de licentiesleutel van Leafen. Voeg het bestand precies zo toe als Leafen het heeft verzonden.",
     "unreachable": "Kon de lijst met ingetrokken licenties van Leafen niet bereiken. De licentie geldt in de tussentijd op basis van de ondertekening.",
     "unreachableOff": "De lijst met ingetrokken licenties kan hier niet worden gelezen: externe verbindingen staan uit, of deze versie noemt er geen adres voor. De licentie geldt op basis van de ondertekening."
+  },
+  "services": {
+    "meta": "De diensten die deze server draait, elk op één regel. Wat er in een dienst zit, beheren de eigen beheerders van die dienst, in de dienst zelf.",
+    "state": {
+      "running": "Actief",
+      "other": "Niet actief"
+    },
+    "people_one": "{{count}} persoon",
+    "people_other": "{{count}} personen",
+    "storage": "{{size}} opgeslagen",
+    "open": "Openen",
+    "openNamed": "{{name}} openen",
+    "readFailed": "Kon de diensten niet laden."
+  },
+  "moved": {
+    "workspacesTitle": "Workspaces",
+    "workspacesBody": "De lijst met workspaces is verplaatst naar de instellingen van elke organisatie (Instellingen → Organisatie → Workspaces), waar de eigenaar en beheerders van de organisatie de workspaces van hun organisatie zien. Voor dit account is hier geen lijst."
   }
 }

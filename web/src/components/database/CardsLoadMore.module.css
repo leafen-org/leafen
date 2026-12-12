@@ -38,12 +38,11 @@
   box-shadow: var(--keyboard-focus-ring);
   border-radius: 4px;
 }
-/* Across a list or a gallery, its own or a group's, as Notion's (seen
-   2026-11-27 in Chrome at 1440 dpr 2, grouped and not, in two tabs): the
-   line's corners 6px round and its "⋯" 4px in from its end; a list's line
-   6px in, its 16px arrow 1px further and 8 before 14px words; a gallery's
-   flush, its 15px arrow 6 before 15px words on a 22.5px line. The phone's
-   own sizes below go before these. */
+/* Across a list or a gallery, its own or a group's: the line's corners
+   6px round and its "⋯" 4px in from its end; a list's line 6px in, its
+   16px arrow 1px further and 8 before 14px words; a gallery's flush, its
+   15px arrow 6 before 15px words on a 22.5px line. The phone's own sizes
+   below go before these. */
 .line[data-cards-load-more="view"] {
   border-radius: 6px;
 }
@@ -58,8 +57,17 @@
   height: 16px;
   margin-inline-start: 1px;
 }
-:global([data-view-type="gallery"]) .line {
+:global([data-view-type="gallery"]) .line,
+:global([data-view-type="feed"]) .line {
   padding-inline: 0;
+}
+/* A feed's: flush, its 16px arrow 6 before 14px words. */
+:global([data-view-type="feed"]) .loadMore {
+  gap: 6px;
+}
+:global([data-view-type="feed"]) .loadMore svg {
+  width: 16px;
+  height: 16px;
 }
 :global([data-view-type="gallery"]) .loadMore {
   gap: 6px;
@@ -71,11 +79,10 @@
   height: 15px;
 }
 /* On a phone its arrow and words take a phone's sizes, each in the line's
-   middle, as Notion's (seen 2026-11-15 in iPhone Safari at 402, a list's and
-   a gallery's also on a Galaxy A90 at 411): a list's line 6px in, its 20px
-   arrow 6 before 16px words on a 24px line; a gallery's flush, its 17px
-   arrow 6 before 17px words on a 25.5px line, as its cards' titles; a board
-   column's 11px in, its 16px arrow 6 before 16px words on a 24px line. */
+   middle: a list's line 6px in, its 20px arrow 6 before 16px words on a 24px
+   line; a gallery's flush, its 17px arrow 6 before 17px words on a 25.5px
+   line, as its cards' titles; a board column's 11px in, its 16px arrow 6
+   before 16px words on a 24px line. */
 :global([data-phone="true"]) .loadMore {
   gap: 6px;
   height: auto;

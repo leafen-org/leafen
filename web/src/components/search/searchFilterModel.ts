@@ -2,7 +2,7 @@ import type { Page } from "../../types";
 import type { WorkspaceSearchResult } from "../../workspaceSearchWire.generated";
 import type { SearchHit } from "./searchModel";
 
-// Search narrows as Notion's search does: to titles only, to pages people
+// Search narrows: to titles only, to pages people
 // created, to teamspaces, to pages inside chosen pages and their sub-pages,
 // and to pages created, or last edited, today, in the last 7 or 30 days or
 // between chosen days; and sorts by best match or by when pages were last
@@ -13,7 +13,7 @@ export type SearchDatePreset = "any" | "today" | "week" | "month" | "custom";
 
 export type SearchPerson = { userId: string; label: string };
 
-/** Which time a date filter bounds: when a page was created or last edited, as Notion's "생성일 · 최종 편집". */
+/** Which time a date filter bounds: when a page was created or last edited. */
 export type SearchDateField = "created" | "edited";
 
 export type SearchFilters = {
@@ -43,13 +43,12 @@ function localDay(value: string) {
 }
 
 /**
- * The days a date filter covers, its first and its last, as Notion's date
- * chip names them whatever chose them: "오늘" today to today, "지난 7일" and
+ * The days a date filter covers, its first and its last: "오늘" today to today, "지난 7일" and
  * "지난 30일" seven and thirty days back to today ("날짜: 2026년 12월 1일 -
- * 2026년 12월 8일" for 지난 7일 on December 8, seen 2026-12-08 in two tabs);
+ * 2026년 12월 8일" for 지난 7일 on December 8);
  * picked days from the first to the last. None while nothing is chosen, nor
  * while one end of a range waits for the other: the chip reads "날짜" and
- * nothing is narrowed (Notion's, seen 2026-12-08 in two tabs).
+ * nothing is narrowed.
  */
 export function searchDateDays(date: SearchFilters["date"], now: Date): { from: Date; to: Date } | null {
   const today = startOfDay(now);

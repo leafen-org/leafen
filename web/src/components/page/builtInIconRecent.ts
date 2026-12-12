@@ -1,10 +1,9 @@
 import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage";
 import { NATIVE_ICONS } from "@/nativeIconCatalog.generated";
 
-// The Icons tab's "최근 항목", as Notion's (its code, read 2026-11-16, and
-// seen after a pick the same day): each icon picked goes first, once, by its
-// name alone — the tab draws it in its color of the moment — and two rows of
-// the grid are kept. The person's, on this browser.
+// The Icons tab's "최근 항목": each icon picked goes first, once, by its name
+// alone — the tab draws it in its color of the moment — and two rows of the
+// grid are kept. The person's, on this browser.
 
 const STORAGE_KEY = "leafen.recentBuiltInIcons";
 /** The rows of them the tab keeps and shows. */

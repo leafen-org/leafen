@@ -1,4 +1,4 @@
-/* A page's body in search's preview, as Notion's (seen 2026-10-31, light):
+/* A page's body in search's preview:
    13px lines 18px tall in the secondary grey, 8px apart. */
 .blocks {
   --preview-heading: #5f5e59;
@@ -9,7 +9,7 @@
   font-size: 13px;
   line-height: 18px;
 }
-/* Its bars' dark tint as Notion's (seen 2026-11-14 on a database's bar). */
+/* Its bars' dark tint. */
 :global([data-theme="dark"]) .blocks {
   --preview-heading: var(--text-default);
   --preview-quote: var(--border-default);
@@ -17,7 +17,7 @@
 }
 
 /* A mention takes its line's grey, its name underlined in the faint line
-   colour, as Notion's preview (seen 2026-11-01). */
+   colour. */
 .blocks {
   --mention-underline: var(--button-outline);
   --preview-chip: rgba(135, 131, 120, 0.15);
@@ -30,9 +30,7 @@
 }
 
 /* Coloured words take the palette's accent colours in search's preview,
-   brighter than the page's and the same in light and dark (Notion's
-   preview spans read its *TexAccPri tokens, seen 2026-11-13: red
-   rgb(229, 100, 88) where the page has rgb(207, 81, 72)); their
+   brighter than the page's and the same in light and dark; their
    backgrounds stay the page's. A page's card draws the page's own. */
 .blocks:not([data-variant="card"]) {
   --c-gray: var(--c-accent-gray);
@@ -46,16 +44,14 @@
   --c-red: var(--c-accent-red);
 }
 
-/* A link is its words underlined in its line's colour, as Notion's preview
-   (seen 2026-11-13); the line itself is what opens. */
+/* A link is its words underlined in its line's colour; the line itself is what opens. */
 .blocks [data-rich-cell-text] [href]:not([data-mention]) {
   text-decoration: underline;
 }
 
 /* In search's preview inline code takes its line's grey on a chip's tint,
    rounded 3, 0.2em by 0.3em in, and an inline equation is a chip naming it,
-   Σ and its word 4px apart, 0.9em, 0.4em in each side (Notion's, seen
-   2026-11-13 in dark). */
+   Σ and its word 4px apart, 0.9em, 0.4em in each side. */
 .blocks:not([data-variant="card"]) [data-rich-cell-text] code:not([data-node-view-content-react]) {
   color: inherit;
   background: var(--preview-chip);
@@ -228,7 +224,7 @@
 }
 
 /* A table or a database: its kind's name over an empty grid, in an
-   8px-round frame (seen 2026-10-31): six 20px rows ruled under, in 130px. */
+   8px-round frame: six 20px rows ruled under, in 130px. */
 .blocks > .grid {
   margin: 16px 0;
 }
@@ -263,8 +259,8 @@
   border-inline-end: 1px solid var(--border-secondary);
 }
 
-/* A table in a page's card: its cells as its page draws them (seen
-   2026-10-31), 14px words in 120px columns 35px tall, ruled. */
+/* A table in a page's card: its cells as its page draws them,
+   14px words in 120px columns 35px tall, ruled. */
 .table {
   display: grid;
   width: max-content;
@@ -282,7 +278,7 @@
 }
 
 /* A database in a page's card: a picture of a table the card's width, twice
-   as wide as tall, in a faint 4px-round frame (seen 2026-10-31). */
+   as wide as tall, in a faint 4px-round frame. */
 .databasePicture {
   display: block;
   box-sizing: content-box;
@@ -309,7 +305,7 @@
   fill: rgba(255, 255, 255, 0.3);
 }
 
-/* A page's card draws its blocks as Notion's card does (seen 2026-10-31):
+/* A page's card draws its blocks:
    the page small, 9px words on 13.5px lines at 0.91, each block 8px in, an
    empty line a line tall, a heading 32, 28 or 24px under what is above it,
    even at the top; in the text color. Last, so it wins over the spacing
@@ -326,6 +322,8 @@
 .blocks[data-variant="card"] > [data-preview-block] {
   min-height: 29.5px;
   padding: 8px;
+  /* A line broken inside its block breaks there on the card too. */
+  white-space: pre-wrap;
 }
 .blocks[data-variant="card"] > :not(:first-child) {
   margin-top: 0;

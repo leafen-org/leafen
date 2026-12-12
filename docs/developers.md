@@ -81,6 +81,43 @@ longer than the policy's days from when it was made. A Notion-compatible interna
 of its own — only the pages shared with it, its name in history — and
 Leafen's MCP doesn't take it.
 
+A workspace whose owners keep personal access tokens to themselves (or to
+themselves and groups they choose) holds a member's tokens while that lasts:
+`/v1` answers `401 unauthorized` saying the workspace's policy is why, and
+the same token works again once the policy lets its maker in.
+
+An API token connection's tokens live as its page's **New token expiration**
+says — 7, 30, 90 or 180 days, 1 year or **No expiration**, the first choice —
+each new one from when it is made, and the current one too from the save
+with **Apply to the current API token too**. A scheduled job can replace the
+token itself, as Notion's token exchange does: add its key pair's public key
+(ES256 on P-256, or RS256 of 2,048 bits or more, as a PEM public key or a JWK)
+under **Programmatic token rotation** → **Add a signing key**, then post
+`grant_type=urn:ietf:params:oauth:grant-type:token-exchange` to `/v1/oauth/token`
+with the current token as `subject_token`
+(`subject_token_type=urn:ietf:params:oauth:token-type:access_token`) and
+`client_assertion_type=urn:ietf:params:oauth:client-assertion-type:jwt-bearer`
+with a `client_assertion`: a JWT signed with the private key, its `iss` and
+`sub` the page's **Client ID**, `aud` this server's `/v1/oauth/token`, `exp` at
+most five minutes after `iat` and a new `jti` each time (`kid`, if given, a
+key ID from the page). The answer's `access_token` is the new token, with
+`expires_in` unless it doesn't end; the old token keeps working until the new
+one's first call, so store the new one first. Each connection makes 10
+exchanges an hour, one at a time; any problem with the assertion answers
+`401 invalid_client`, and a key revoked on the page stops at once and can't
+be added again.
+
+A token that ends is told of to the connection's owners — those on its
+owners list still in the workspace, or else the workspace's owners — 7 days
+and 1 day before, in their inbox (and by mail as their settings say), each
+only in the second half of its life. With **Rotate automatically** on — for a
+lifetime of 30 days or more, chosen in the new connection window or in **New
+token expiration** — a new token is made 7 days before the token ends and the
+owners are told; the old token works until its own end, so copy the new one
+from the connection's page into your app before then. It can't be on while
+the connection has a signing key, which rotates by token exchange; a key added
+later stops it, and the token's end is told of instead.
+
 ## Make a request
 
 Send the key or app token as `Authorization: Bearer …`:
@@ -206,6 +243,11 @@ same place).
 
 ## React to changes
 
+An API token connection's page in the developer tools opens this guide from
+its **Integration token** card's last words, its **Webhooks** tab's **Learn
+more** (this section) and the new subscription window's API version note (the
+versions above), each in a new tab.
+
 Subscribe a workspace to events — `page.created`, `page.content_updated`,
 `page.properties_updated`, `page.moved`, `page.deleted`, `page.undeleted`,
 `page.locked`, `page.unlocked`, `comment.created`, `comment.updated`,
@@ -237,8 +279,9 @@ happened, and only for pages its maker can still read.
 
 1. The developer tools' **Connections** → **New connection**: a name,
    **OAuth** as the authentication method, its redirect URIs, and whether it
-   acts as the person who allows it or as its own account (**Acts as**). Its
-   page shows its **Client ID** (`lapp_…`).
+   acts as the person who allows it or as its own account (**Acts as** — it
+   can't change once the app is registered: register another app to act the
+   other way). Its page shows its **Client ID** (`lapp_…`).
 2. Send people to `/oauth/authorize` with `client_id` (`lapp_…`),
    `redirect_uri`, `response_type=code`, `scope` (`read`, `content`,
    `structure` or `admin`), `resource=<origin>/api/leafen/v1`, a PKCE `S256`

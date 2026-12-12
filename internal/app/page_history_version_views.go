@@ -9,10 +9,9 @@ import (
 // them, in their order, each with its settings then: the views the block owns
 // and, for a database of its own, its sources' views on the page that no
 // block owns, as the block shows its tabs
-// (refreshDatabaseContainerViewsForDataSource). Notion's preview draws a
-// version's views so (seen 2026-11-30 twice: a list showing two values then
-// shows them in that version and none in the one before, and a view added
-// later is no tab of the versions before it), and a restore with the
+// (refreshDatabaseContainerViewsForDataSource): a list showing two values
+// then shows them in that version and none in the one before, and a view
+// added later is no tab of the versions before it; a restore with the
 // databases brings them back (planPageHistoryDatabaseRestore). Their IDs are
 // the views' own, so a tab chosen there is the person's view of the
 // database. A version that kept no views of the block (one from before the

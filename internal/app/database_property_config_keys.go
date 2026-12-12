@@ -17,7 +17,7 @@ import (
 // the table's cell, the server's value and the export never part.
 
 // databaseRollupFunctionAliases are the older names of a rollup's
-// calculations, as Notion's API brought them.
+// calculations, as the Notion-compatible API brought them.
 var databaseRollupFunctionAliases = map[string]string{
 	"count_all": "count", "count_not_empty": "count_values", "count_empty": "empty", "count_unique": "unique",
 }

@@ -37,14 +37,12 @@ export function isRowPageCommentsChange(change: object): change is Pick<PagePres
 }
 
 /**
- * A wiki's page comments and inline comments, as its pages' "테마와
- * 레이아웃" shows and changes them: the wiki's, every page of it showing
- * what one page's menu sets — its database's, kept as a database's page
- * layout keeps them — while its font, small text, full width and table of
- * contents stay the page's own, as Notion's (seen 2026-11-16 twice, Chrome
- * 1440: page comments off and inline comments minimal on one wiki page
- * showed on the other, its table of contents did not, each kept after a
- * reload). A change shows on every open page of the wiki at the press;
+ * A wiki's page comments and inline comments, as its pages' "테마와 레이아웃"
+ * shows and changes them: the wiki's, every page of it showing what one
+ * page's menu sets — its database's, kept as a database's page layout
+ * keeps them — while its font, small text, full width and table of
+ * contents stay the page's own. A change shows on every open page of the
+ * wiki at the press;
  * a refusal reads the wiki's layout again, which puts it back.
  */
 export function useWikiPageComments(session: Session, page: Pick<Page, "wikiRootId" | "wikiDataSourceId">) {
@@ -70,11 +68,9 @@ function withLook(snapshot: DatabaseRowPageSnapshot | null, change: PagePresenta
  * Saves a database page's icon, cover or style, from its head and its menu —
  * a wiki's page's page menu too (WikiPageView) — as one step of the page's
  * ⌘Z. It shows on the page at the press (a press answers on the next frame)
- * and is kept in the outbox behind the row's
- * other changes, its making among them (rowValuesKept.ts); the page is read
- * again once it went, which puts it back where the server refused it
- * (2026-11-25: sent straight to the server, an icon picked on a new task
- * whose making waited for the server showed nothing and went at a reload).
+ * and is kept in the outbox behind the row's other changes, its making among
+ * them (rowValuesKept.ts); the page is read again once it went, which puts
+ * it back where the server refused it.
  */
 export function rowPagePresentationSaver({ session, rowId, shown, show, load }: {
   session: Session;

@@ -9,9 +9,8 @@ const KEPT = 512;
  * the row was made, pageTitleFocus.ts), the page named "One way ta" came back
  * while the field held "One way tas"; taken as a title saved elsewhere, it
  * became the title the typing was made on, and the row's title as the server
- * still held it, empty, read as those words taken away: the title kept "sk"
- * (2026-11-27, a template's view whose row opens in the template window's
- * place). None of them is the server's until it is saved.
+ * still held it, empty, read as those words taken away: the title kept "sk".
+ * None of them is the server's until it is saved.
  */
 export function typedWordsShown() {
   const words = new Set<string>();

@@ -3,13 +3,12 @@ import { statusGroupColumns, statusOptionsInGroupOrder, statusStageOf, type Stat
 import type { TriggerOperator } from "./automationTriggerConditions";
 
 /**
- * A status trigger's value, as Notion's (seen 2026-11-11 on a synthetic
- * database, 1975px dark): no operator to pick, its groups ticked whole or by
- * their options. All of them ticked is any edit ("상태 속성 편집"), none is
- * the status cleared, else "is" some — a group
- * ticked whole kept as the group, so an option added to it later counts too
- * (the server reads it as its options as it runs,
- * database_automation_trigger_status.go), the rest as options.
+ * A status trigger's value: no operator to pick, its groups ticked whole or
+ * by their options. All of them ticked is any edit ("상태 속성 편집"), none is the
+ * status cleared, else "is" some — a group ticked whole kept as the group,
+ * so an option added to it later counts too (the server reads it as its
+ * options as it runs, database_automation_trigger_status.go), the rest as
+ * options.
  */
 export type StatusConditionValue = { operator?: TriggerOperator; value?: unknown };
 export type StatusTick = "on" | "mixed" | "off";
@@ -93,7 +92,7 @@ export function statusConditionChoices(property: DbProperty, condition: StatusCo
     all,
     group: (group: StatusConditionGroup) => tickOf(group.members, ticked),
     option: (id: string) => ticked.has(id),
-    // A half-ticked "모든 옵션" ticks all, as Notion's.
+    // A half-ticked "모든 옵션" ticks all.
     toggleAll: () => all === "on" ? statusConditionOf(groups, new Set()) : statusConditionOf(groups, new Set(universe)),
     toggleGroup: (group: StatusConditionGroup) => next((draft) => {
       const on = tickOf(group.members, ticked) === "on";
@@ -105,9 +104,8 @@ export function statusConditionChoices(property: DbProperty, condition: StatusCo
 
 /**
  * What a status condition's card and list name, in its window's order: a
- * group ticked whole by its own name and color, as Notion's ("[Complete]",
- * the name as the group has it), else its options; what no longer exists by
- * its ID.
+ * group ticked whole by its own name and color ("[Complete]", the name as
+ * the group has it), else its options; what no longer exists by its ID.
  */
 export function statusConditionItems(property: DbProperty, list: readonly unknown[]): Array<Option & { group?: boolean }> {
   const groups = statusConditionGroups(property);

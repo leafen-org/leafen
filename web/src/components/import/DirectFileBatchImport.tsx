@@ -104,6 +104,7 @@ export function DirectFileBatchImport({
   onImported,
   onNavigate,
   onEnded,
+  onStarted,
   session,
   workspaceId,
 }: {
@@ -122,6 +123,8 @@ export function DirectFileBatchImport({
   onNavigate?: (path: string) => void;
   /** The import ended, or was refused before it began, and its window closed: nothing of it shows any more. */
   onEnded?: () => void;
+  /** Its job began, by its ID. */
+  onStarted?: (jobId: string) => void;
   session: Session;
   workspaceId: string;
 }) {
@@ -368,7 +371,7 @@ export function DirectFileBatchImport({
               title: files.slice(0, 3).map((file) => file.name).join(", ") + (files.length > 3 ? ", …" : ""),
               total: sources.length,
               locale: isKoreanLocale() ? workspaceImportLocales.ko : workspaceImportLocales.en,
-              // Opened on a page, its one document fills that page while it is empty, as Notion's import does.
+              // Opened on a page, its one document fills that page while it is empty.
               ...(destination ? { parentPageId: destination, fillEmptyPage: true } : teamspaceId ? { teamspaceId } : dataSourceId ? { dataSourceId } : {}),
             }, controller.signal);
           } catch (caught) {
@@ -382,13 +385,14 @@ export function DirectFileBatchImport({
       // The server takes a batch cut short up again; one it answers as it
       // ended doesn't go on — all in before, or the pages the rest goes into
       // in the trash or deleted for good (resumable) — and chosen again, its
-      // files are imported again, as in Notion.
+      // files are imported again.
       if (workspaceImportIsTerminal(opened.status)) {
         finishImportBatch(batch);
         opened = await open();
       }
       keepImportBatchJob(batch, opened.id);
       jobRef.current = opened.id;
+      onStarted?.(opened.id);
       const sent = opened.phase === workspaceImportPhases.batchUpload ? await send(controller, opened) : opened;
       if (controller.signal.aborted) return;
       paintRows();

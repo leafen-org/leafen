@@ -1,20 +1,13 @@
 import { afterHeldTyping } from "./heldTypingPlayback";
 import { PACKAGED_ORIGINS } from "./packagedOrigins";
 
-// What the desktop app's menu bar asks of the window in front
-// (desktop/app_menu_bar_darwin.go), as Notion's app menu does: Settings
-// ("환경설정…", ⌘,), the sidebar ("사이드바 표시/숨기기", ⌘\), and the current
-// page's link ("현재 페이지 링크 복사", ⌘L) or its name as a link ("현재
-// 페이지의 이름 복사", ⌥⌘L), the current page's export window ("인쇄", as
-// Notion's app's), and the desktop app's command search (⇧⌘K from anywhere,
-// desktop/command_search_desktop.go) its search. Each names the window it is
-// for, so only that one answers when the app has more than one.
+// What the desktop app asks of its windows' pages: its preferences
+// ("환경설정…", ⌘, — desktop/app_menu_bar_darwin.go, the Windows tray) over
+// the window's start screen, and the command search's window
+// (desktop/command_search_desktop.go) its search. Each names the window it
+// is for, so only that one answers when the app has more than one.
 const DESKTOP_MENU_EVENTS = {
   openSettings: "leafen:open-settings",
-  toggleSidebar: "leafen:toggle-sidebar",
-  copyPageLink: "leafen:copy-page-link",
-  copyPageName: "leafen:copy-page-name",
-  exportPage: "leafen:export-page",
   openSearch: "leafen:open-search",
 } as const;
 
@@ -36,16 +29,6 @@ export function hasDesktopMenuBar(): boolean {
 /** Whether this window is the Windows app's, which has no menu bar. */
 export function packagedWindows(): boolean {
   return packagedComputer() && /Windows/u.test(navigator.userAgent);
-}
-
-/** Whether this window saves a PDF export straight to a file, with no print window: the Mac and Windows apps' (desktopPdfFile.ts). */
-export function savesPdfFile(): boolean {
-  return hasDesktopMenuBar() || packagedWindows();
-}
-
-/** Whether this window's pages are tabs of the app's windows: the Mac and Windows apps' are (desktop/window_tabs.go). */
-export function hasDesktopTabs(): boolean {
-  return hasDesktopMenuBar() || packagedWindows();
 }
 
 /** How long an ask for the window's name is waited on: the app answers in a moment, or a lost ask never. */

@@ -7,9 +7,9 @@ import (
 )
 
 // A formula's text is written in double quotes (readDatabaseFormulaTokens),
-// as Notion's editor reads it: a single quote is a character no token starts
-// with there. Notion's API still takes text in single quotes and keeps it in
-// double ones ('it"s' + 'y' is kept "it\"s" + "y", seen 2026-11-28), and
+// and read so: a single quote is a character no token starts with. The
+// Notion-compatible API still takes text in single quotes and keeps it in
+// double ones ('it"s' + 'y' is kept "it\"s" + "y"), and
 // Leafen read single quotes as text before, so a formula a request writes
 // (notionFormulaKept) and the formulas Leafen kept so (migration 869) are
 // written in double quotes, reading the same text.

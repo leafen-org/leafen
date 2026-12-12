@@ -11,15 +11,6 @@
     "nextWeek": "ඊළඟ සතිය",
     "nextMonth": "ඊළඟ මාසය"
   },
-  "weekdays": {
-    "sun": "ඉරි",
-    "mon": "සඳු",
-    "tue": "අඟ",
-    "wed": "බදා",
-    "thu": "බ්‍රහ",
-    "fri": "සිකු.",
-    "sat": "සෙන."
-  },
   "gridAriaLabel": "{{title}} දින දර්ශනය",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} අයිතමය",

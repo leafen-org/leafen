@@ -10,7 +10,7 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A group window's "멤버 추가", as Notion's (seen 2026-11-09): over the
+ * A group window's "멤버 추가": over the
  * window, "〈그룹〉에 멤버 추가" and a line on what to do, a search of the
  * workspace's members whose picks gather in the field, then "취소하기" and
  * "멤버 추가하기", which waits for a pick.
@@ -37,9 +37,7 @@ export function WorkspaceGroupAddMembers({ groupName, candidates, busy, lead, on
       && `${member.displayName} ${member.email}`.toLowerCase().includes(wanted)).slice(0, 8)
     : [];
   const pick = (userId: string) => { setPicked((current) => [...current, userId]); setQuery(""); };
-  // A result picked by pointer leaves the focus on no control, as Notion's
-  // group picker (seen 2026-11-15 in "새 그룹 생성": the next letter goes
-  // nowhere and no ring is drawn) — not on what stands where the list was,
+  // A result picked by pointer leaves the focus on no control — not on what stands where the list was,
   // "취소하기", which the next Enter pressed.
   const pickByPointer = (userId: string) => { dialogRef.current?.focus({ preventScroll: true }); pick(userId); };
   const byId = new Map(candidates.map((member) => [member.userId, member]));

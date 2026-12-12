@@ -5,11 +5,10 @@ import type { DeveloperToolsTab } from "@/lib/router";
 import { styles } from "./sidebarStyles";
 
 /**
- * The sidebar's "개발자" section, which Notion's "섹션 추가 › 고급" puts on it
- * (seen 2026-10-30): links to its developer tools' connections, personal
+ * The sidebar's "개발자" section, which "섹션 추가 › 고급" puts on it:
+ * links to its developer tools' connections, personal
  * access tokens and MCP tokens, each opening that tab of "개발자 도구"
- * (/developers). Notion's "Worker" link has no row: its Workers are built
- * and deployed with the Notion CLI, and Leafen's server workers
+ * (/developers). There is no "Worker" link: Leafen's server workers
  * come inside the apps a server installs.
  */
 export function SidebarDeveloperSection({ menu, onOpen }: {

@@ -7,11 +7,9 @@ import type { BlockPageInAnchor } from "./blockActionMenuItems";
  * words' "전환" alike: its row opens the pages beside the list (PageInPicker),
  * by a press or Enter, or by the arrow toward the reading direction's end
  * while it is lit, as a submenu's row opens its list and the "/" menu's row
- * opens the same pages (caretPicker `beside`). Notion's, measured 2026-11-29
- * in Chrome at 1440 in two tabs at different times, judged by the letters
- * typed after the key: → on the lit row opened the pages, their search
- * taking the letters, from "/", from ⋮⋮ › "전환" and from the chosen words'
- * "전환" alike.
+ * opens the same pages (caretPicker `beside`): → on the lit row opens the
+ * pages, their search taking the letters typed next, from "/", from ⋮⋮ ›
+ * "전환" and from the chosen words' "전환" alike.
  */
 export function useTurnPageInRow(onPageIn: ((place: BlockPageInAnchor | null) => void) | undefined,
   listRef: RefObject<HTMLElement | null>, onLeaveList: () => void) {

@@ -1,0 +1,179 @@
+/* A phone's search as the phone apps draw it (SearchPhoneApp.tsx): over the
+   rules of SearchDialog.module.css and SearchDialogPhone.module.css, which
+   leave a wider screen's window as it is. The whole screen, as high as what
+   shows of the window (--search-phone-height), on the page's ground: "검색"
+   in 28px/700 20 in, the list under it, the field at the foot. */
+.title {
+  display: none;
+}
+
+:global([data-phone="true"]) .title {
+  display: block;
+  flex: none;
+  padding: 14px 20px 16px;
+  color: var(--text-default);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 34px;
+}
+
+:global([data-phone="true"]) :global([data-search-overlay]) > :global([role="dialog"]) {
+  inset: var(--search-phone-top, 0px) 0 auto 0;
+  display: flex;
+  flex-direction: column;
+  height: var(--search-phone-height, 100dvh);
+  padding-top: env(safe-area-inset-top);
+  border-radius: 0;
+  background: var(--bg-app);
+  box-shadow: none;
+  animation: none;
+}
+
+/* The field at the foot, 16 in: a 46px round white box — the magnifier, the
+   words and, once it holds any, their ⓧ — and 14 after it a 46px round ✕ apart. */
+:global([data-phone="true"]) :global([data-search-field-row]) {
+  order: 2;
+  flex: none;
+  height: 46px;
+  gap: 14px;
+  margin: 8px 16px calc(10px + env(safe-area-inset-bottom));
+  padding: 0;
+  border: 0;
+}
+
+:global([data-phone="true"]) :global([data-search-field]) {
+  gap: 10px;
+  height: 46px;
+  padding-inline: 14px 12px;
+  border-radius: 23px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-outline-small);
+}
+
+:global([data-phone="true"]) :global([data-search-field]) > svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* The words' ⓧ: a 20px circle in the second grey, 14 in from the box's end
+   (the glyph's circle is three quarters of its box), in a 28px press. */
+:global([data-phone="true"]) .clear {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  margin-inline-end: -2px;
+  color: var(--icon-secondary);
+}
+
+:global([data-phone="true"]) .clear > svg {
+  width: calc(20px / 0.75);
+  height: calc(20px / 0.75);
+}
+
+/* The filters' mark after it, in the second grey: its three lines 5.9
+   apart, the top one 19 wide with its round ends, their middle 25.5 in from
+   the box's end and 11 after the ⓧ's circle (the glyph's 16 drawn 23.6). */
+:global([data-phone="true"]) .filter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 23.6px;
+  height: 28px;
+  margin: 0;
+  margin-inline: -4.1px 2.1px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--icon-secondary);
+}
+
+:global([data-phone="true"]) .filter > svg {
+  width: 23.6px;
+  height: 23.6px;
+}
+
+:global([data-phone="true"]) :global([data-search-field-row]) > button {
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  margin: 0;
+  padding: 0;
+  border-radius: 23px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-outline-small);
+  color: var(--icon-primary);
+}
+
+/* The rows: the page's ground, the whole width, a thin line under each; a
+   page's icon 16 in, its name over its place in brackets, then the line
+   holding the words. "결과" or a visit's day over them, 15px grey. */
+:global([data-phone="true"]) :global([data-search-overlay]) :global([role="listbox"]) {
+  padding: 0 0 10px;
+}
+
+:global([data-phone="true"]) :global([data-search-overlay]) :global([role="option"]) {
+  padding: 0;
+}
+
+:global([data-phone="true"]) :global([data-search-group]) {
+  margin: 0 0 4px;
+  padding: 0 16px;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+:global([data-phone="true"]) :global([data-search-card]) {
+  align-items: flex-start;
+  margin: 0;
+  padding-block: 12px;
+  padding-inline: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+}
+
+/* A row's name in the full color of the words, whole: the words it was found by look as the rest. */
+:global([data-phone="true"]) :global([data-search-card]) :global([data-search-title]) {
+  color: var(--text-default);
+}
+
+/* Its passage's words found are set in 600, in the passage's own gray. */
+:global([data-phone="true"]) :global([data-search-card]) :global([data-search-line]) mark {
+  color: inherit;
+  font-weight: 600;
+}
+
+:global([data-phone="true"]) :global([data-search-compact-line]) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+:global([data-phone="true"]) :global([data-search-compact-dash]) {
+  display: none;
+}
+
+:global([data-phone="true"]) :global([data-search-meta]) {
+  display: block;
+  color: var(--text-tertiary);
+  font-size: 15px;
+}
+
+:global([data-phone="true"]) :global([data-search-phone-place]) {
+  display: flex;
+  align-items: baseline;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--text-tertiary);
+  font-size: 15px;
+  line-height: 20px;
+}
+
+:global([data-phone="true"]) :global([data-search-phone-place]) > * {
+  min-width: 0;
+  overflow: hidden;
+  font-size: inherit;
+  line-height: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -5,10 +5,10 @@ import { keepPlaceAcrossWidths } from "./pageWidthPlace";
 
 /*
  * Where a page was read, kept for each step of the tab's history: going back
- * or forward to a page shows it where it was left, as Notion's (seen
- * 2026-11-13 at 1440×723: a long page left from a sub-page's link 310px down,
- * or at its foot, came back there by the way back, and again after forward
- * and back). A link opens a page as before: its step is new and has no place.
+ * or forward to a page shows it where it was left, so the person goes on
+ * reading where they were (a long page left from a sub-page's link partway
+ * down, or at its foot, comes back there). A link opens a page as before:
+ * its step is new and has no place.
  *
  * Each step is marked in its history state (historyStep.ts). A reload the
  * app asks for (a new build, one at rest) keeps the step's places and the

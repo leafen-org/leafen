@@ -3,11 +3,13 @@ import { createFocusManager } from "@react-aria/focus";
 import { useDialog } from "react-aria";
 import { useTranslation } from "react-i18next";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { DateEditorSheet } from "@/components/database/DateEditorFrame";
+import { DateEditorSheet, DateReminderGuide } from "@/components/database/DateEditorFrame";
 import { NativeDateCalendar } from "@/lib/nativeDateCalendar";
 import { readCivilDate, readClock, civilDate } from "@/lib/nativeDate";
 import type { DateMentionChange } from "@/collaboration";
-import { chosenTimeZone, clockForDay, localTimeZone, reminderChoiceKey, reminderChoices, reminderValueKey, safeDateReminderValue } from "@/lib/dateReminders";
+import {
+  chosenTimeZone, clockForDay, localTimeZone, ON_ITS_DAY_REMINDER, reminderChoiceKey, reminderChoices, reminderValueKey, safeDateReminderValue,
+} from "@/lib/dateReminders";
 import { placeAround, popoverBackdropStyle, popoverPlacementStyle, popoverRectAt, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { formatDateDraft, formatTimeDraft, parseDate, parseDateDraftIn, parseTimeDraft } from "@/components/database/dateUtils";
 import { pickInRange, rangeCalendarMarks, shownCalendarDays, type DateRangeEnd } from "@/components/database/dateRangeCalendar";
@@ -44,7 +46,7 @@ function clocked(stored: string, day: string, time: string) {
 type Draft = { startDay: string; startTime: string; withTime: boolean; withEnd: boolean; endDay: string; endTime: string };
 
 /**
- * Edits a date mention in place, as Notion's date editor (seen 2026-10-05):
+ * Edits a date mention in place, as the date editor does:
  * its day, and its end when "종료일" is on, typed or picked on a month's
  * calendar, whose head offers today, or now with a time; then its end date
  * and time switches, the format it shows its date in, the time zone of a
@@ -57,6 +59,7 @@ export function DateMentionEditor({
   onChange,
   onClose,
   onEscape = onClose,
+  onEscapeAfterPress = onClose,
   onOutsidePress = onClose,
   onRemove,
   reminders = true,
@@ -68,28 +71,37 @@ export function DateMentionEditor({
   onClose: () => void;
   /** Escape's own close, where it differs from a press outside's. */
   onEscape?: () => void;
+  /** Escape's close once a day, a switch or a row was pressed, where it differs from its plain close. */
+  onEscapeAfterPress?: () => void;
   /** A press beside it's own close, where it differs from the sheet's (its date taking the focus back). */
   onOutsidePress?: () => void;
   onRemove: () => void;
-  /** Whether it offers a reminder: a comment's date has none, as Notion's (seen 2026-11-09). */
+  /** Whether it offers a reminder: a comment's date has none. */
   reminders?: boolean;
-  /** Whether it offers how the date and time show: a to-do's due date has no "날짜 형식", as Notion's (seen 2026-11-09). */
+  /** Whether it offers how the date and time show: a to-do's due date has no "날짜 형식". */
   formats?: boolean;
-  /** Whether it offers a time's time zone: a to-do's due date has none, a time kept in the zone of whoever sets it,
-   *  as Notion's (seen 2026-12-02 twice — its window has 종료일, 시간 포함, 리마인더 and 삭제 only). */
+  /** Whether it offers a time's time zone: a to-do's due date has none, a time kept in the zone of whoever sets it
+   *  (its window has 종료일, 시간 포함, 리마인더 and 삭제 only). */
   zones?: boolean;
 }) {
   const { t } = useTranslation(["propertyCell", "blockItem"]);
   const panelRef = useRef<HTMLDivElement>(null);
   // A touch screen's is the sheet "날짜" (DateEditorSheet), its field not focused.
   const { touch } = useSidebarLayout(true);
+  // A press inside past its text fields — a day of the calendar, a switch, a
+  // row — lets Escape close it as a press beside it would not: the focus left
+  // nowhere, nothing ringed (a day pressed, or "시간 포함" turned on, then
+  // Escape — its date unringed); Escape before any such press is its own (onEscape).
+  // A field's window may close the same either way (onEscapeAfterPress).
+  const pressedInside = useRef(false);
+  const escape = () => (pressedInside.current ? onEscapeAfterPress : onEscape)();
   // Under the date's text with no gap; turned over above it when only there
-  // it fits whole, the date left in sight (seen 2026-11-07); moved up to
-  // show whole where neither side has room, as Notion's (2026-11-03, 11-06).
+  // it fits whole, the date left in sight; moved up to
+  // show whole where neither side has room.
   const place = usePopoverPlacement(panelRef, touch ? null : (size, viewport) => placeAround(
     popoverRectAt(target.anchor), size, viewport, { gap: 0, whole: true },
   ), [target.anchor], undefined, {
-    kind: "picker", restoreFocus: false, onEscape, onOutsidePress,
+    kind: "picker", restoreFocus: false, onEscape: escape, onOutsidePress,
   });
   const stored = useRef({ start: target.date, end: target.dateEnd ?? "" });
   const initialTime = clockOf(target.date) ?? clockForDay(target.date.slice(0, 10));
@@ -116,8 +128,8 @@ export function DateMentionEditor({
   const { dialogProps } = useDialog({ "aria-label": t("blockItem:dateMention.editor") }, panelRef);
 
   // The page's text lets go of the keyboard the tap on the date raised, the sheet's field taking it only when
-  // pressed, and the page stays at rest once the sheet closes, as Notion's phone (seen twice 2026-11-16 in iOS
-  // Safari at 402: the date pressed, the sheet up, no keyboard; closed, no keyboard and no tools). Before the
+  // pressed, and the page stays at rest once the sheet closes (the date pressed, the sheet up, no keyboard;
+  // closed, no keyboard and no tools). Before the
   // sheet notes what had the focus, to give it back.
   useLayoutEffect(() => { if (touch && document.activeElement instanceof HTMLElement) document.activeElement.blur(); }, [touch]);
   useEffect(() => {
@@ -133,7 +145,7 @@ export function DateMentionEditor({
       end: text(next.endDay), endTime: formatTimeDraft(next.endTime, nextTimeFormat) });
   }
 
-  // An end before the start moves to the start, as Notion's does.
+  // An end before the start moves to the start.
   function inOrder(next: Draft): Draft {
     const startAt = `${next.startDay}T${next.withTime ? next.startTime : "00:00"}`;
     const endAt = `${next.endDay}T${next.withTime ? next.endTime : "00:00"}`;
@@ -236,7 +248,7 @@ export function DateMentionEditor({
       : t(part === "day" ? "propertyCell:endDate" : "propertyCell:endTime");
     return (
       <span className={styles.field} onFocus={() => setActive(which)}>
-        {/* A touch screen's field is the system's own (iso), its pick taken at once, as Notion's phone (seen 2026-11-15 on a Galaxy A90). */}
+        {/* A touch screen's field is the system's own (iso), its pick taken at once. */}
         <DateDraftInput label={label} value={texts[key]} data={part === "day" ? which : `${which}-time`} iso={draft[`${which}${part === "day" ? "Day" : "Time"}` as const]}
           onChange={(value) => setTexts((current) => ({ ...current, [key]: value }))}
           onCommit={(_asked, picked = texts[key]) => (part === "day" ? typedDay(which, picked) : typedTime(which, picked))}
@@ -257,7 +269,7 @@ export function DateMentionEditor({
         onPick={(date) => pick(date.toString())} weekStart={weekStart} label={t("blockItem:dateMention.editor")}
         previousLabel={t("propertyCell:prevMonth")} nextLabel={t("propertyCell:nextMonth")}
         isSelected={marks.isSelected} marker={marks.marker}
-        classes={{ head: dateEditorStyles.calendarHead, nav: dateSheet.calendarNav, weekdays: sheet.dateWeekdays, grid: sheet.dateGrid }}
+        classes={{ head: `${dateEditorStyles.calendarHead} ${dateSheet.calendarHead}`, nav: dateSheet.calendarNav, weekdays: sheet.dateWeekdays, grid: sheet.dateGrid }}
         headerExtra={<button type="button" data-date-now onClick={now}>
           {draft.withTime ? t("propertyCell:now") : t("propertyCell:today")}
         </button>} />
@@ -282,18 +294,21 @@ export function DateMentionEditor({
           </>
         )}
         {reminders && <DateChoiceRow label={t("blockItem:dateMention.remind")} width={250} selected={reminder} choices={reminderOptions}
+          unlisted={reminder === ON_ITS_DAY_REMINDER ? t("blockItem:dateMention.reminder.day.0") : undefined}
           data={{ "data-date-mention-reminder": reminder }} onChoose={(next) => commit({}, { reminder: next })} />}
         <button type="button" className={dateEditorStyles.clearRow} data-date-mention-remove data-date-clear onClick={onRemove}>
           {t("propertyCell:clearDate")}
         </button>
+        {reminders ? <DateReminderGuide /> : null}
       </div>
     </>
   );
-  if (touch) return <DateEditorSheet label={t("blockItem:dateMention.editor")} onClose={onClose}>{parts}</DateEditorSheet>;
+  if (touch) return <DateEditorSheet label={t("blockItem:dateMention.editor")} help={reminders} onClose={onClose}>{parts}</DateEditorSheet>;
   return (
     <>
       <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} />
-      <div ref={panelRef} className={styles.panel} style={popoverPlacementStyle(place)} {...dialogProps} data-date-mention-editor>
+      <div ref={panelRef} className={styles.panel} style={popoverPlacementStyle(place)} {...dialogProps} data-date-mention-editor
+        onPointerDownCapture={(event) => { if (!(event.target instanceof HTMLInputElement)) pressedInside.current = true; }}>
         {parts}
       </div>
     </>

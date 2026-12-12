@@ -6,7 +6,7 @@ import (
 )
 
 // A wiki duplicated with the page holding it is a wiki again, its pages where
-// they sat in the original, as Notion's duplicate of a wiki is. The copy's
+// they sat in the original. The copy's
 // database is copied as any database is, by its data source, properties and
 // rows (page_duplication_databases.go), which carry no word of a wiki: the
 // copy's data source was an ordinary one, its page no wiki, and its pages,

@@ -3,8 +3,8 @@ import { simpleTableColumnWidth } from "./simpleTableColumns";
 import { simpleTableGridBoxes } from "./simpleTableMerges";
 import { inlineSign, readsRightToLeft } from "@/lib/readingDirection";
 
-// A column's right edge takes the pointer 4px either side, as Notion's 3px
-// grip on the cell border does (seen 2026-10-11).
+// A column's right edge takes the pointer 4px either side, wider than a 3px
+// grip on the cell border, to be easy to catch.
 const EDGE_REACH = 4;
 
 type Edge = { index: number; x: number; top: number; height: number };

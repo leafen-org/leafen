@@ -1,0 +1,42 @@
+{
+  "pages": "Mga pahina",
+  "pagesKinds": "Mga tool tulad ng Notion · Confluence · Coda",
+  "messenger": "Messenger",
+  "messengerKinds": "Mga tool tulad ng Slack · Microsoft Teams · Discord",
+  "building": "Ginagawa pa",
+  "messengerBuilding": "Ginagawa pa ang messenger. Kapag handa na, dito ito magbubukas.",
+  "opening": "Binubuksan sa browser mo…",
+  "opened": "Nabuksan sa browser mo.",
+  "openFailed": "Hindi ito mabuksan sa browser mo. Pindutin muli.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "May bagong bersyon na"
+  },
+  "status": {
+    "ownHere": "Ang computer na ito ang server · dito lang ito mabubuksan",
+    "ownOutside": "Ang computer na ito ang server · binubuksan ito ng ibang device sa {{address}}",
+    "ownAway": "Hindi sumasagot ang server ng computer na ito",
+    "server": "Konektado sa {{server}}",
+    "serverAway": "Hindi sumasagot ang {{server}}. Kapag sumagot na, mabubuksan mo na ito.",
+    "thisComputer": "Ang computer na ito",
+    "choose": "Server na bubuksan",
+    "addServer": "Magdagdag ng server",
+    "openOwnSpace": "Buksan ang sarili kong space sa computer na ito",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} at 1 pa",
+    "moreWorkspaces_other": "{{names}} at {{count}} pa"
+  },
+  "preferences": "Ang computer na ito",
+  "close": "Isara",
+  "handedOver": {
+    "title": "Bubukas na ang mga page sa browser mo",
+    "opened_one": "Ang tab na nakabukas mo ay nabuksan sa browser mo gaya ng dati.",
+    "opened_other": "Ang {{count}} tab na nakabukas mo ay nabuksan sa browser mo gaya ng dati.",
+    "unopened_one": "Hindi nabuksan ang isang tab ng account na hindi na naka-log in sa app na ito.",
+    "unopened_other": "Hindi nabuksan ang {{count}} tab ng mga account na hindi na naka-log in sa app na ito.",
+    "left_one": "Ang page na may tekstong hindi tinanggap ng server ay mananatili lang sa device na ito.",
+    "left_other": "Ang {{count}} page na may tekstong hindi tinanggap ng server ay mananatili lang sa device na ito.",
+    "noticesMac": "Patuloy na nagmumula sa Leafen ang mga notification sa menu bar.",
+    "noticesWindows": "Patuloy na nagmumula sa Leafen ang mga notification sa notification area ng taskbar."
+  }
+}

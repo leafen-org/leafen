@@ -10,15 +10,15 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 )
 
-// A person property's value an action sets, as Notion's (seen 2026-11-11):
+// A person property's value an action sets:
 // people picked by name, and among them who runs it ("실행한 모든 사람", a
 // button's "클릭한 모든 사람") or made the page ("페이지 작성자") as
 // {"source": kind}; put in place of what the property holds ("다음으로
 // 교체…"), or added to it ("추가…"), taken from it ("제거…") or toggled in it
 // ("토글…") by the value's mode. A multi-select's options are put by the
-// same modes ("태그 속성에서 빨강 및 파랑 토글", Notion's, seen 2026-11-11),
+// same modes ("태그 속성에서 빨강 및 파랑 토글"),
 // and a relation's pages, among them the page the run starts from ("관계
-// 속성을 가 및 페이지 실행 값으로 바꾸기", seen 2026-11-22).
+// 속성을 가 및 페이지 실행 값으로 바꾸기").
 // Nothing picked clears it whatever the mode, as its card says ("담당자
 // 지우기").
 const (
@@ -138,7 +138,7 @@ func (plan *interactiveAutomationPlan) people(value json.RawMessage) ([]string, 
 }
 
 // relationPages is a relation value's pages by ID, each once in the order
-// picked: the page the run starts from ({"source": "trigger_page"}, Notion's
+// picked: the page the run starts from ({"source": "trigger_page"},
 // "페이지 실행") in its place — none where the run has no page, as a
 // schedule's or a page's button.
 func (plan *interactiveAutomationPlan) relationPages(value json.RawMessage) ([]string, error) {

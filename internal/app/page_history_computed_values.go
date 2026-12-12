@@ -9,14 +9,12 @@ import (
 // fillPageHistoryComputedValues gives a database page's version, and the
 // rows of a version's databases, their formulas' and rollups' values as its
 // reader's screen works them out: from the version's own values, the related
-// pages they name read as they are now. Notion's version preview shows them
-// so (seen 2026-11-29 on a synthetic database: a rollup summing the
-// version's related rows' quantities as they were changed after it, and a
-// formula adding that sum to the version's stock; seen 2026-11-30 twice, an
-// inline database's rows in a page's version preview and in its restore
-// preview: a rollup summing over the related rows its version named, less
-// those in the trash now). A version keeps no such value, and its preview
-// showed the rollup empty and the formula worked out over an empty rollup.
+// pages they name read as they are now — a rollup summing the version's
+// related rows' quantities as they were changed after it, a formula adding
+// that sum to the version's stock, in a page's version preview and its
+// restore preview alike, less the related rows in the trash now. A version
+// keeps no such value, and its preview showed the rollup empty and the
+// formula worked out over an empty rollup.
 // Values the reader may not see are left out before, so no formula reads them.
 func fillPageHistoryComputedValues(app core.App, readerID, pageID string, response *pageHistorySnapshotResponse) error {
 	if len(response.Values) > 0 {

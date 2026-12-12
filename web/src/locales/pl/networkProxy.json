@@ -29,6 +29,7 @@
   "saved": "Serwer proxy został zapisany i jest używany",
   "loading": "Wczytywanie serwera proxy…",
   "managedByApp": "Ten serwer jest serwerem samej aplikacji desktopowej: jego serwer proxy ustawia się w ustawieniach aplikacji, w sekcji Konta serwerów → Serwer proxy.",
+  "phoneServer": "Ten serwer to Leafen należący do tego telefonu: łączy się bezpośrednio, bez proxy.",
   "readFailed": "Nie udało się odczytać serwera proxy",
   "saveFailed": "Nie udało się zapisać serwera proxy"
 }

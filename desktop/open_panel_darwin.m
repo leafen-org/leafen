@@ -9,8 +9,8 @@
 //
 // A page's <input type="file" accept="…"> names the files it takes. Wails'
 // open panel (v3.0.0-beta.27) let every file be chosen: 가져오기 › Text &
-// Markdown offered a .zip or a .csv, which Notion's app dims (2026-11-13).
-// The panel here does what Notion's app (Chromium) does: a file whose
+// Markdown offered a .zip or a .csv (2026-11-13). The panel here does what
+// Chromium's does: a file whose
 // extension the input doesn't take is dimmed, folders stay open, and
 // 옵션 보기 shows a 형식: menu — what the input takes, named as Chromium
 // names it, then 모든 파일, which lets every file be chosen. The extensions

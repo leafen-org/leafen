@@ -121,9 +121,41 @@ func matchNotionMarkdownBlocks(
 		if matched[index] >= 0 || edited[index] >= 0 || len(left[key]) != 1 || wanted[key] != 1 {
 			continue
 		}
-		matched[index], moved[index] = left[key][0], true
+		matched[index], moved[index], taken[left[key][0]] = left[key][0], true, true
 	}
+	notionMarkdownMovedAcrossLevels(oldKeys, newKeys, taken, matched, edited, moved)
 	return matched, edited, moved
+}
+
+// notionMarkdownMovedAcrossLevels matches a line the new Markdown holds
+// unchanged at another level than its block — out of a toggle, into a list's
+// item, under another block — with that block, moved, when one current line
+// left over reads the same at whatever level and no other new line does: a
+// line moved so kept a new block, and the comments on its block and the
+// links to it were left on one no longer there.
+func notionMarkdownMovedAcrossLevels(oldKeys, newKeys []string, taken []bool, matched, edited []int, moved []bool) {
+	level := func(key string) string {
+		_, rest, _ := strings.Cut(key, "\x00")
+		return rest
+	}
+	left, wanted := map[string][]int{}, map[string]int{}
+	for oldIndex, key := range oldKeys {
+		if !taken[oldIndex] {
+			left[level(key)] = append(left[level(key)], oldIndex)
+		}
+	}
+	for index, key := range newKeys {
+		if matched[index] < 0 && edited[index] < 0 {
+			wanted[level(key)]++
+		}
+	}
+	for index, key := range newKeys {
+		key = level(key)
+		if matched[index] >= 0 || edited[index] >= 0 || len(left[key]) != 1 || wanted[key] != 1 {
+			continue
+		}
+		matched[index], moved[index], taken[left[key][0]] = left[key][0], true, true
+	}
 }
 
 // notionMarkdownRereadEquations makes each equation the new Markdown holds

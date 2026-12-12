@@ -45,9 +45,9 @@ export function tableClipboardCellKept(entry: string, row: number, column: numbe
 /**
  * The date a cell copied in Leafen holds, for a paste into another date
  * column: a day and time mean the same in any date property and on any
- * server, as Notion keeps a copied date pasted into another date column (a
+ * server, so a copied date pasted into another date column keeps it (a
  * day/month/year column's 12/01/2026 became January 12 in a full-date one,
- * the copy's text being 12/01/2026 alone; seen 2026-11-29).
+ * the copy's text being 12/01/2026 alone).
  */
 export function tableClipboardCopiedDate(entry: string, row: number, column: number): GraphRowValue | undefined {
   const cell = copiedCell(entry, row, column, () => true);

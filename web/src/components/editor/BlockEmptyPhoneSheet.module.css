@@ -1,5 +1,5 @@
-/* An empty block's link on a phone's whole screen, as Notion's "북마크" (seen
-   2026-11-15 on a Galaxy A90 at 411): flat white rows across the width, 28px
+/* An empty block's link on a phone's whole screen ("북마크"): flat white
+   rows across the width, 28px
    apart (the screen's body), each 45px over its line with its 16px words 16px
    in; the field's row, then "북마크 생성" in blue with its 14px grey hint
    starting 7px under its white, 16px in (its line kept in the row's 46). */
@@ -51,7 +51,7 @@
   line-height: 19px;
 }
 
-/* An HTML file's blue row in its half sheet's group, its words 16px in (Notion's, seen 2026-11-15). */
+/* An HTML file's blue row in its half sheet's group, its words 16px in. */
 :global([data-block-empty-sheet]) .groupChoose {
   padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
   color: var(--accent-blue);

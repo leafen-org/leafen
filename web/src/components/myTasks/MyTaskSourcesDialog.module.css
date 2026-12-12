@@ -1,4 +1,4 @@
-/* "작업 소스 추가", as Notion's (dark seen 2026-11-08 at 1303×873): a centered
+/* "작업 소스 추가": a centered
    660×538 window, 24px in and 20px over its foot; its 17px title and the
    line under it centered; 20px under them the databases to pick on the left
    (286px, a 250px search 20px in and 22px down, the rows from 64px down) and
@@ -6,7 +6,7 @@
    column; the foot's "작업이 보이지 않나요?" and blue "완료" 8px in. A row is
    36px (45 with its path), its 20px icon 8px in and its name 8px after; under
    the pointer it shows a 24px "+" or "−" at its end. Light colours are the
-   page's own; Notion's light window is not yet seen. */
+   page's own. */
 .overlay {
   --sources-panel: var(--bg-sidebar);
   --sources-field: var(--filter-field-bg);

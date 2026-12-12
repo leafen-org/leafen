@@ -15,23 +15,20 @@ import styles from "./TopBarSiteIndexing.module.css";
 const HEAD_DEFAULT_DESCRIPTION: string = publicMutationStrings.defaultHeadDescription;
 
 /**
- * "검색 엔진 인덱싱 ›", as Notion's (seen 2026-11-11, measured 2026-11-12):
+ * "검색 엔진 인덱싱 ›":
  * "웹에서 검색 가능" with its icon and switch, no words under it; then the
  * site as a search engine lists it ("SEO 미리보기": its icon, host and "⋯"
  * on one line, the link title, the description on one line), the "링크 제목"
  * and "설명" fields it is drawn from, and "변경 사항 저장", which keeps them
  * for the head of the site's pages (public_site_document.go) — the title a
  * link to it shows and the words under it. The link title starts out as the
- * head says it until one is kept, "〈title〉 | Leafen", as Notion's starts
- * out "〈title〉 | Notion"; empty for an untitled page, over the line its
+ * head says it until one is kept, "〈title〉 | Leafen"; empty for an untitled page, over the line its
  * head says, Leafen's product line, which the preview shows while it is
- * empty — as Notion's shows its own product line (seen 2026-11-12).
+ * empty.
  * The description starts out as the head gives it too, the page's first
- * words, else Leafen's own line, which is the field's placeholder — as
- * Notion's starts out the page's words over a line of its own (seen
- * 2026-11-12); kept as it is, it stays the page's.
+ * words, else Leafen's own line, which is the field's placeholder; kept as it is, it stays the page's.
  * While the site isn't searchable the preview is faint and its fields and
- * "변경 사항 저장" can't be used, as Notion's.
+ * "변경 사항 저장" can't be used.
  */
 export function TopBarSiteIndexing({ session, siteLink, faviconFileId, defaultTitle, title, description, defaultDescription, allowIndexing,
   disabled, onIndexingChange, onSave, onTyped, onBack, errors, failure }: {
@@ -95,7 +92,7 @@ export function TopBarSiteIndexing({ session, siteLink, faviconFileId, defaultTi
                 {faviconFileId ? <SiteImageThumbnail session={session} fileId={faviconFileId} />
                   : <img src="/favicon-32.png" alt="" />}
               </span>
-              <span className={styles.host}>{host}</span>
+              <span className={styles.host} data-address>{host}</span>
               <DotsHorizontal size="micro" className={styles.more} aria-hidden="true" />
             </span>
             <strong className={styles.title}>{draftTitle.trim() || defaultTitle || SITE_UNTITLED_HEAD_TITLE}</strong>

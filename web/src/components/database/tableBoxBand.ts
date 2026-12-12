@@ -5,7 +5,7 @@ import type { PointerEvent } from "react";
  * strip (the strip pinned at the scroller's edge) says so on its scroller
  * (`data-scrolled-under`), and its table says whether a head's box is pointed
  * at (`data-head-box-pointed`): then every row's box shows
- * (DatabaseTableBoxBand.module.css), as Notion's.
+ * (DatabaseTableBoxBand.module.css).
  */
 export function noteColumnsUnderBoxes(scroller: HTMLElement) {
   const strip = scroller.querySelector<HTMLElement>("[data-table-head]")?.firstElementChild;

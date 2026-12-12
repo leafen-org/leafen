@@ -10,8 +10,8 @@ import (
 )
 
 // A line break suggested right after the person's own suggested text goes
-// on with that suggestion, as Notion's does (seen 2026-11-15 in Chrome, two
-// ways): the break is part of the text suggested in, so no "⏎" marks it and
+// on with that suggestion: the break is part of the text suggested in, so
+// no "⏎" marks it and
 // the suggestion's summary names no line break for it, and the new line's
 // text is suggested under the same thread — one card, "추가: “gh”" then
 // "추가: “jk”". A break after text that stands, or on an empty line, is

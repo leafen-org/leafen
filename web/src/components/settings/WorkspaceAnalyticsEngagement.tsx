@@ -4,7 +4,7 @@ import { workspaceAnalyticsChange, type WorkspaceAnalytics } from "./workspaceAn
 import analyticsStyles from "./WorkspaceAnalytics.module.css";
 
 /**
- * Notion's user engagement, on the overview and the members tab: how many
+ * User engagement, on the overview and the members tab: how many
  * members and guests viewed or edited a page in the range, each against the
  * range before it ("118% more than previous 90 days").
  */

@@ -314,9 +314,8 @@ func readPersonFormOptions(
 			if name == "" {
 				name = option.ID
 			}
-			// The respondent comes first, as Notion's (seen 2026-11-04); the
-			// walk reaches them in id order otherwise, so a later window may
-			// still do.
+			// The respondent comes first; the walk reaches them in id order
+			// otherwise, so a later window may still do.
 			entry := formReferenceOption{ID: option.ID, Name: name}
 			if option.ID == me {
 				options = append([]formReferenceOption{entry}, options...)
@@ -379,8 +378,8 @@ func readRelationFormOptions(
 	if cursor.Snapshot.Query != "" {
 		titled = ` AND lower(COALESCE(json_extract([[title]].[[value]], '$'), '')) LIKE {:search} ESCAPE '\'`
 	}
-	// The list's filter, as Notion's (seen 2026-11-05): the pages not archived,
-	// all, the verified or the archived ones.
+	// The list's filter: the pages not archived, all, the verified or the
+	// archived ones.
 	switch cursor.Snapshot.PageFilter {
 	case "all":
 		titled += databaseRowArchiveScopeSQL(databaseArchiveScopeAll, "[[page]]")

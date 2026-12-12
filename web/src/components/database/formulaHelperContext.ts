@@ -5,9 +5,7 @@ import { formulaPropertyShape, formulaValueTypeOf, type FormulaPropertyType, typ
 import { formulaScopeNameType, type FormulaScopeName } from "./formulaScopeNames";
 
 // Where the caret stands, as the formula editor's helper tells it apart to
-// choose its suggestions (formulaEditorModel.ts formulaSuggestions), as
-// Notion's does (seen 2026-10-08, and the after-a-value kinds measured
-// 2026-11-27 in Chrome, two tabs, below).
+// choose its suggestions (formulaEditorModel.ts formulaSuggestions).
 
 /**
  * Where an expression starts (nothing yet, or after "(", "," or "["), after
@@ -34,9 +32,8 @@ export type FormulaHelperContext =
 /**
  * The context of the text before the name being typed (`before`). A
  * character no token starts with is passed over as a space is ("1 + @" is
- * after an operator, as Notion's). Right after a value (no space) Notion
- * reads the deepest part of the formula ending at the caret (seen 2026-11-27
- * in Chrome at 1440, two tabs):
+ * after an operator). Right after a value (no space) the helper reads the
+ * deepest part of the formula ending at the caret:
  *  - a call, a method's too: the functions that take what it gives, and the
  *    operators that take its last value — dateBetween(…, "days") offers "+"
  *    first and the number functions, length("ab") the text operators and the
@@ -51,10 +48,9 @@ export type FormulaHelperContext =
  *    lets();
  *  - anything else (a value, a list, a call left open): by what it gives.
  * Where what comes before can't be read but for its end — a value or close
- * still to come — there is nothing ("none": "1 2", "1 2 + ", "abs(1 2",
- * "1 + * 2" are "결과 없음", seen 2026-11-27 in Chrome). After a value or a
- * space, a comparison still open there leaves its own kind out
- * (formulaOpenComparisons).
+ * still to come — there is nothing ("none": "1 2", "1 2 + ", "abs(1 2", "1
+ * + * 2" are "결과 없음"). After a value or a space, a comparison still open
+ * there leaves its own kind out (formulaOpenComparisons).
  */
 export function formulaHelperContext(
   before: string, propertyType: (name: string) => string | undefined, names: readonly FormulaScopeName[] = [],
@@ -71,7 +67,7 @@ export function formulaHelperContext(
     const found: { source?: string } = {};
     const of = formulaTrailingKinds(trimmed.slice(0, -1), propertyType, names, false, shapes, found);
     // current in a function for each item over a relation's pages is one of them (prop("Rel").map(current. lists
-    // their properties, seen 2026-11-28 in Chrome, two tabs).
+    // their properties).
     const current = found.source ? undefined : formulaCurrentPage(trimmed.slice(0, -1), propertyType, names, shapes);
     const page = found.source ?? current, kinds: FormulaValueKind[] | null = current ? ["page"] : of;
     return { kind: "value", spaced: false, dotted: true, of: kinds, operators: kinds, unchained: [], ...(page ? { page } : {}) };
@@ -93,13 +89,10 @@ export function formulaHelperContext(
     return { kind: "value", spaced: false, dotted: false, operatorsOnly: true, of: null, operators: slice(right), unchained };
   }
   // A call's operators take its last value, but one giving a list a list's
-  // and let() or lets() what they give, their last value as they read it; a
-  // property read by prop("Name") is its value (Notion's chip), one it can't
+  // and let or lets what they give, their last value as they read it; a
+  // property read by prop("Name") is its value (its chip), one it can't
   // read a call like any other; a value called with parentheses is of no
-  // type known (seen 2026-11-28 in Chrome, two tabs: slice([1, 2, 3], 1),
-  // filter([1, 2], current > 1) and concat([1], [2], 9) offer == and !=,
-  // lets(a, 1, b, 2, a + b) "*" first, prop("Nope") "+", abs(1)(2) the
-  // number operators and no function).
+  // type known.
   const last = (node.kind === "call" || node.kind === "method" || node.kind === "called") ? node.args.at(-1) : undefined;
   if (node.kind === "called") return { kind: "value", spaced: false, dotted: false, of: null, operators: last ? slice(last) : null, unchained };
   if ((node.kind === "call" || node.kind === "method") && last && !(node.name === "prop" && of)) {
@@ -109,11 +102,25 @@ export function formulaHelperContext(
   return { kind: "value", spaced: false, dotted: false, of, operators: of, unchained, ...page };
 }
 
-// Which of not, true and false stand where a value starts with no name typed,
-// as Notion's (seen 2026-11-28 in Chrome, two tabs): all three where the
-// formula or a parenthesis starts and after == or !=; true and false after a
-// sign or not, which no other sign or not may follow; none after a comma, a
-// list's "[" or any other operator ("1 + ", "true and ", "1 < ").
+/**
+ * A name left last before the caret by a space or a line, in a formula read
+ * no further than it ("none" above): what its letters but the last find is
+ * still offered — every property and function, let() and lets() too, and no
+ * operator or value. "2 l" and a line offers them all, "2 abs " what "ab"
+ * finds. Null where no such name stands last ("1 2 " offers none) and for the
+ * words that are values or operators (true, false, and, or, not).
+ */
+export function formulaStrandedName(before: string): string | null {
+  const text = formulaBlankInvalidCharacters(before);
+  const name = /(?:^|[^\p{L}\p{N}_.])([\p{L}_][\p{L}\p{N}_]*)\s+$/u.exec(text)?.[1];
+  return !name || /^(?:true|false|and|or|not)$/.test(name) ? null : name.slice(0, -1);
+}
+
+// Which of not, true and false stand where a value starts with no name typed:
+// all three where the formula or a parenthesis starts and after == or !=;
+// true and false after a sign or not, which no other sign or not may follow;
+// none after a comma, a list's "[" or any other operator ("1 + ", "true and
+// ", "1 < ").
 function formulaStartValues(trimmed: string): readonly string[] {
   if (trimmed === "" || trimmed.endsWith("(") || /(?:==|!=)$/.test(trimmed)) return ["not", "true", "false"];
   if (/(?:^|[-+*/%^=!<>&|?:(,[]\s*)(?:-|!)$/.test(trimmed) || /(?:^|[^\p{L}\p{N}_])not$/u.test(trimmed)) return ["true", "false"];
@@ -122,10 +129,9 @@ function formulaStartValues(trimmed: string): readonly string[] {
 
 /**
  * The text before the caret with its comments as spaces (formulaSyntax.ts
- * formulaCommentEnd), and whether one closed right before the caret: Notion's
+ * formulaCommentEnd), and whether one closed right before the caret: the
  * helper reads a comment as a space, but after a closed one offers no
- * operator (seen 2026-11-28 in Chrome, two tabs: "/* c *\/" lists what
- * starts a formula, "1 /* c" what follows "1 ", "1 /* c *\/" no operator).
+ * operator.
  */
 export function formulaBlankComments(text: string): { text: string; closed: boolean } {
   let out = "", closed = false;
@@ -152,14 +158,13 @@ export function formulaBlankComments(text: string): { text: string; closed: bool
   return { text: out, closed };
 }
 
-// Comparisons don't chain, as Notion's reading takes them (formulaAst.ts):
+// Comparisons don't chain (formulaAst.ts):
 // "1 > 2 > 3" and "true == false == true" stop at the second. So
 // where the formula ends in the right side of a comparison, that comparison's
 // kind is not offered after it — 1 > 2, 1 > -2, 1 > 2 + 3, 1 > (2), abs(1 > 2
 // and true ? 1 : 2 > 3 offer == and != but not > >= < <=; true == false,
 // "a" == "b" and 1 < 2 == true not == and != — while 1 + 2, true and false
-// and (1 > 2) offer them all (seen 2026-11-28 in Chrome at 1440, after the
-// value and after a space alike).
+// and (1 > 2) offer them all, after the value and after a space alike.
 const COMPARISON_KINDS: readonly (readonly string[])[] = [[">", ">=", "<", "<="], ["==", "!="]];
 
 function formulaOpenComparisons(root: FormulaNode, length: number): string[] {
@@ -175,14 +180,13 @@ function formulaOpenComparisons(root: FormulaNode, length: number): string[] {
 }
 
 // After a space, a value in parentheses an operator joins at the end is read
-// with the operation: the operators take what the operation gives, as
-// Notion's (seen 2026-11-28 in Chrome, two tabs at different times): "1 +
-// (2 > 3) ", "1 + (true) ", "(1) + (2 > 3) " and "now() + (1) " offer the text
-// operators, "1 - (2 > 3) " and "1 + (2 + 3) " the number ones, "true and
-// (2 > 3) " the true or false ones, "1 == (2 > 3) " and and or. One at the
-// start, or after "-" or "not", is still read by the last value in it
-// ("(1 > 2) ", "not (2 > 3) " offer the number operators), and right after
-// the parenthesis it is that last value ("1 + (true)" the true or false ones).
+// with the operation: the operators take what the operation gives: "1 + (2 >
+// 3) ", "1 + (true) ", "(1) + (2 > 3) " and "now + (1) " offer the text
+// operators, "1 - (2 > 3) " and "1 + (2 + 3) " the number ones, "true and (2 >
+// 3) " the true or false ones, "1 == (2 > 3) " and and or. One at the start,
+// or after "-" or "not", is still read by the last value in it ("(1 > 2) ",
+// "not (2 > 3) " offer the number operators), and right after the parenthesis
+// it is that last value ("1 + (true)" the true or false ones).
 function formulaJoinedInParentheses(root: FormulaNode, length: number): FormulaNode | null {
   for (let node: FormulaNode | undefined = root; node && node.missingAt === undefined && node.end === length;) {
     if (node.kind === "binary" && node.right.missingAt === undefined && formulaNodeEnd(node.right) !== length) return node;
@@ -200,10 +204,9 @@ function formulaReading(text: string) {
   }
 }
 
-// The deepest part of a formula (read on past what it can't read) that ends
-// at `length`, or null. A minus or "not" ends where its value does, its
-// closing parenthesis left out, as Notion places one; a value in parentheses
-// keeps its own place without them (formulaAst.ts).
+// The deepest part of a formula that ends at `length`, or null. A minus or
+// "not" ends where its value does, its closing parenthesis left out; a value
+// in parentheses keeps its own place without them (formulaAst.ts).
 function formulaNodeEndingAt(root: FormulaNode, length: number): FormulaNode | null {
   const deepest = (node: FormulaNode): FormulaNode | null => {
     for (const child of formulaNodeChildren(node)) {
@@ -236,11 +239,11 @@ const KIND_OF_TYPE: Partial<Record<FormulaValueType, FormulaValueKind>> = {
 
 // The kinds of the value the text ends with: the last operand, with the
 // calls and methods written on it. `inside` reads a last operand in
-// parentheses by the last operand in them, as Notion's operators after a
-// space or after one at the start do ((1 > 2), ((1 > 2)), ("a" + 1) and
-// (1 > 2) and a space offer the number operators, (format(1)) the text ones;
-// seen 2026-11-28 in Chrome, two tabs) where its functions after a "." take
-// the whole ((1 > 2). offers the true or false ones).
+// parentheses by the last operand in them, as the operators after a
+// space or after one at the start do ((1 > 2) ((1 > 2)) ("a" + 1) and (1 >
+// 2) and a space offer the number operators (format(1)) the text ones) where
+// its functions after a "." take the whole ((1 > 2). offers the true or
+// false ones).
 function formulaTrailingKinds(
   text: string, propertyType: (name: string) => string | undefined, names: readonly FormulaScopeName[] = [], inside = false,
   shapes: FormulaPropertyType = (name) => formulaPropertyShape(propertyType(name)), found: { source?: string; items?: string } = {},
@@ -286,9 +289,8 @@ function formulaTrailingKinds(
 }
 
 // The kinds of a value written as `operand`, read with its properties' shapes
-// (a person property's first() is a person, a related page's prop() of its
-// database's property, seen 2026-11-28 in Chrome: name(prop("People").first())
-// offers == and !=). A value of no type, as empty(), takes == and != alone.
+// (a person property's first is a person, a related page's prop of its
+// database's property). A value of no type, as empty, takes == and != alone.
 function formulaOperandKinds(
   operand: string, propertyType: (name: string) => string | undefined, names: readonly FormulaScopeName[],
   shapes: FormulaPropertyType = (name) => formulaPropertyShape(propertyType(name)), found: { source?: string; items?: string } = {},
@@ -330,9 +332,8 @@ function propertyKind(type: string | undefined): FormulaValueKind[] | null {
 
 /**
  * The function whose parentheses the caret is in, the innermost, or "": its
- * help stays beside an empty list, as Notion's (seen 2026-11-27 in Chrome:
- * lower(" shows lower()'s help, upper(lower("x lower()'s, dateBetween(1, "da
- * dateBetween()'s).
+ * help stays beside an empty list (lower(" shows lower's help,
+ * upper(lower("x lower's, dateBetween(1, "da dateBetween's).
  */
 export function formulaEnclosingCall(expression: string, cursor: number): string {
   const tokens = tokenizeFormula(expression.slice(0, cursor));
@@ -351,12 +352,11 @@ const EACH_ITEM = new Set(["map", "filter", "find", "findIndex", "some", "every"
 
 /**
  * The names a value may use where the caret is, the last given first, as
- * Notion's helper lists them under "변수" (seen 2026-11-28 in Chrome, two
- * tabs): the names of the let() and lets() it is in, each with its value
- * before the caret's place ("let(x, 1, " x, "lets(a, 1, b, 2, " b and a, in
- * a call in their last value too), and current and index right in a function
- * that runs for each item ("[1].map(" and "[1].map(current + ", but not
- * "[1].map(abs(").
+ * the helper lists them under "변수": the names of the let and lets it is
+ * in, each with its value before the caret's place ("let(x, 1, " x, "lets(a,
+ * 1, b, 2, " b and a, in a call in their last value too), and current and
+ * index right in a function that runs for each item ("[1].map(" and
+ * "[1].map(current + ", but not "[1].map(abs(").
  */
 export function formulaVariablesAt(before: string): string[] {
   let tokens: FormulaToken[];

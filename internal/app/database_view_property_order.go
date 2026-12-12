@@ -9,16 +9,16 @@ import (
 // A view keeps no order of its properties until one is set through it, and
 // lists its title first and the rest by name meanwhile; once set, the listed
 // ones keep their places and those made since elsewhere follow them by name,
-// as Notion's views of every layout do (seen 2026-11-12 and 2026-11-30). The
+// in views of every layout. The
 // view whose screen made a property lists it last, its order set then
 // (web/src/components/database/viewPropertyMade.ts); a property the API or an
 // agent makes is listed by no view and follows by name. The screen's rule is
 // web/src/components/database/viewPropertyOrder.ts.
 
-// databaseViewPropertyNamesCompare orders two property names as Notion's
-// views do: by their UTF-16 code units, case and accents as they are, so
+// databaseViewPropertyNamesCompare orders two property names as views do:
+// by their UTF-16 code units, case and accents as they are, so
 // "10" < "2a" < "9" < "Banana" < "_x" < "apple" < "Éclair" < "가" < "😀" <
-// "Ａ" (seen 2026-11-12).
+// "Ａ".
 func databaseViewPropertyNamesCompare(left, right string) int {
 	a, b := utf16.Encode([]rune(left)), utf16.Encode([]rune(right))
 	return slices.Compare(a, b)
@@ -53,9 +53,9 @@ type databaseViewPair[Property any] struct {
 // databaseViewOwnersAfterVerifications puts the Owner made with a
 // Verification — the one the Verification names (ownerPropertyId) — right
 // after it, where the order would put it by name ("Owner" before
-// "Verification", or before "인증"), as Notion's views show the Owner made with
-// it (seen 2026-11-30: a new Verification's Owner at its right in every
-// view). A wiki's own pair, made Owner first, names none and keeps its
+// "Verification", or before "인증") — a new Verification's Owner at its
+// right in every view. A wiki's own pair, made Owner first, names none and
+// keeps its
 // order. The screen's rule is web/src/components/database/viewPropertyOrder.ts.
 func databaseViewOwnersAfterVerifications[Property any](ordered []Property, pair databaseViewPair[Property]) []Property {
 	if pair.id == nil || pair.owner == nil {

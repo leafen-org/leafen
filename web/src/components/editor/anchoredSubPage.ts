@@ -12,14 +12,14 @@ export function cellAnchor(propertyId: string) { return `cell:${propertyId}`; }
 /**
  * A sub-page made from "@" in a line, a table row's cell, a caption, a
  * page's title or a database page's cell hangs on that, with no block of its
- * own, as Notion's (its parent is
+ * own (its parent is
  * the line, row or block, or the page whose title or cell it is): its
  * mention goes in at once (`write`, which says whether it could), the page
  * is made on this device, in the sidebar at once, and the server makes it
  * after, hanging on `anchor` (mention_anchored_pages.go). False when this
  * device can't make it so, for the caller to make it as before. One on a
  * table row's cell or a caption (`field`) stays out of the sidebar from the
- * first, as Notion's (pageTreeModel).
+ * first (pageTreeModel).
  */
 export function makeAnchoredSubPage({ move, outbox, parentId, workspaceId, title, anchor, field = false, write }: {
   move: EditorMoveContext;
@@ -35,6 +35,11 @@ export function makeAnchoredSubPage({ move, outbox, parentId, workspaceId, title
   const creation = pageCreationHere(move.session, { siblings: move.pages, parentId, title, workspaceId });
   creation.input.anchorBlockId = anchor;
   if (field) creation.page.fieldAnchored = true;
+  // One on a line (a block's ID, not a title or a database page's cell) is
+  // drawn there as living in it (pageMentionIconCss.ts), as the server says
+  // once it reads the page again.
+  const line = !field && anchor !== titleAnchor && /^[A-Za-z0-9_-]+$/u.test(anchor);
+  if (line) creation.page.anchorBlockId = anchor;
   // One on the title is its parent's first sub-page, as the title stands above the body (childPageBodyOrder).
   const siblings = move.pages.filter(page => page.parentId === parentId && page.workspaceId === workspaceId);
   if (anchor === titleAnchor && siblings.length) creation.page.position = Math.min(...siblings.map(page => page.position)) - 1;
@@ -45,10 +50,11 @@ export function makeAnchoredSubPage({ move, outbox, parentId, workspaceId, title
   void showPageMadeHere(outbox, move.session, creation, {
     announce: (message, tone) => move.onStatus?.(message, tone),
     // Before the server has the field's block (a table just made) it can't tell; this device can.
-    made: (page) => { move.onPageChange(field ? { ...page, fieldAnchored: true } : page); void move.onPagesChanged?.(); },
+    made: (page) => { move.onPageChange(field ? { ...page, fieldAnchored: true } : line ? { ...page, anchorBlockId: anchor } : page);
+      void move.onPagesChanged?.(); },
     refused: () => void move.onPagesChanged?.(),
   });
-  // An untitled page opens to be named, as Notion's (seen 2026-10-10).
+  // An untitled page opens to be named.
   if (!title.trim()) pushRoute(pageHref(creation.pageId));
   return true;
 }

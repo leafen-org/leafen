@@ -1,0 +1,42 @@
+{
+  "pages": "Sidor",
+  "pagesKinds": "Verktyg som Notion · Confluence · Coda",
+  "messenger": "Chatt",
+  "messengerKinds": "Verktyg som Slack · Microsoft Teams · Discord",
+  "building": "Under uppbyggnad",
+  "messengerBuilding": "Chatten byggs just nu. När den är klar öppnas den här.",
+  "opening": "Öppnar i din webbläsare …",
+  "opened": "Öppnades i din webbläsare.",
+  "openFailed": "Det gick inte att öppna den i din webbläsare. Tryck igen.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "En nyare version är klar"
+  },
+  "status": {
+    "ownHere": "Den här datorn är servern · bara den här datorn öppnar den",
+    "ownOutside": "Den här datorn är servern · andra enheter öppnar den på {{address}}",
+    "ownAway": "Den här datorns server svarar inte",
+    "server": "Ansluten till {{server}}",
+    "serverAway": "{{server}} svarar inte. När den gör det kan du öppna den.",
+    "thisComputer": "Den här datorn",
+    "choose": "Server att öppna",
+    "addServer": "Lägg till en annan server",
+    "openOwnSpace": "Öppna mitt eget utrymme på den här datorn",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} och 1 till",
+    "moreWorkspaces_other": "{{names}} och {{count}} till"
+  },
+  "preferences": "Den här datorn",
+  "close": "Stäng",
+  "handedOver": {
+    "title": "Sidor öppnas nu i din webbläsare",
+    "opened_one": "Fliken du hade öppen öppnades i din webbläsare som den var.",
+    "opened_other": "De {{count}} flikarna du hade öppna öppnades i din webbläsare som de var.",
+    "unopened_one": "En flik för ett konto som inte längre är inloggat i den här appen öppnades inte.",
+    "unopened_other": "{{count}} flikar för konton som inte längre är inloggade i den här appen öppnades inte.",
+    "left_one": "En sida med text som servern inte tog emot finns bara kvar på den här enheten.",
+    "left_other": "{{count}} sidor med text som servern inte tog emot finns bara kvar på den här enheten.",
+    "noticesMac": "Aviseringar fortsätter att komma från Leafen i menyfältet.",
+    "noticesWindows": "Aviseringar fortsätter att komma från Leafen i aktivitetsfältets meddelandefält."
+  }
+}

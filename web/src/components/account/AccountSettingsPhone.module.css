@@ -1,10 +1,9 @@
-/* A phone's own settings (SettingsPhoneScreen.tsx), as Notion's in iPhone
-   Safari (seen 2026-11-14, 402pt): a section's rows run on under its 20px
+/* A phone's own settings (SettingsPhoneScreen.tsx): a section's rows run on under its 20px
    title with no group headings, each row its name in 15px/500 over what it
    says in 13px with its control at its end, 48px from the next with a 1px
    line halfway, none over a section's first. Leafen's own blocks — the
    profile, a device, a sign-in, the user ID — stand as rows the same way;
-   개인정보 보호 keeps its heading, as a section's title, as Notion's does,
+   개인정보 보호 keeps its heading, as a section's title,
    and the sign-ins theirs, "로그인 기록".
    Desktop windows and the other sections' screens keep their own layout.
    These classes join the account's others (accountSettingsStyles.ts). */
@@ -54,15 +53,16 @@
   border-top: 0;
 }
 
-/* 개인정보 보호 under its 20px title 48px under the row before, as Notion's;
+/* 개인정보 보호 under its 20px title 48px under the row before, as the
+   workspace's setup values before it (SettingsTouchWorkspaceInfo);
    Leafen's own "로그인 기록" the same, its note under the title and each
    sign-in a row under its line, as a note and the row after it (above) —
-   left untitled, its sign-ins read as more devices (2026-11-16). */
-:global([data-phone="true"] [data-settings-phone] [data-account-console] :is([data-preferences-group="privacy"], [data-sign-in-history])).section {
+   left untitled, its sign-ins read as more devices. */
+:global([data-phone="true"] [data-settings-phone] [data-account-console] :is([data-preferences-group="privacy"], [data-preferences-group="workspace-info"], [data-sign-in-history])).section {
   margin-top: 48px;
 }
 
-:global([data-phone="true"] [data-settings-phone] :is([data-preferences-group="privacy"], [data-sign-in-history])) > .sectionTitle {
+:global([data-phone="true"] [data-settings-phone] :is([data-preferences-group="privacy"], [data-preferences-group="workspace-info"], [data-sign-in-history])) > .sectionTitle {
   display: block;
   margin: 0;
   padding: 0 0 12px;

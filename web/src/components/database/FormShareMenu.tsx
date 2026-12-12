@@ -3,12 +3,14 @@ import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { formSubmitterAccesses, type FormSubmitterAccess } from "@/formWire.generated";
 import { SwitchMark } from "@/components/Switch";
-import { AnonymousPersonIcon, CheckIcon, ChevronRight, LinkIcon, LockedDocumentIcon, PersonCircleIcon } from "@/icons/leafen";
+import { AnonymousPersonIcon, CheckIcon, ChevronRight, CodeIcon, LinkIcon, LockedDocumentIcon, PersonCircleIcon } from "@/icons/leafen";
 import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import { placeAround, popoverPlacementStyle, popoverRectOf, type PopoverRect, usePopoverPlacement } from "@/lib/popoverPlacement";
 import type { FormAudience } from "@/lib/types";
 import { loadSession } from "@/lib/authSessionStore";
 import { LocalAddressHint } from "@/components/product/LocalAddressHint";
+import { EmbedCodeScreen } from "@/components/page/TopBarSitePublished";
+import { formEmbedCode } from "@/lib/socialShare";
 import { phoneScreen } from "@/lib/screenKind";
 import { useFormPublishing } from "./useFormPublishing";
 import { FormSharePhoneSheet } from "./FormSharePhoneSheet";
@@ -53,7 +55,7 @@ export type FormShareMenuProps = {
 };
 
 /**
- * "양식 공유", as the builder's bar and its "변경" open it: on a phone Notion's
+ * "양식 공유", as the builder's bar and its "변경" open it: on a phone a
  * bottom sheet (FormSharePhoneSheet), elsewhere — a tablet's touch screen too —
  * the window under the button (FormSharePopover).
  */
@@ -79,49 +81,73 @@ function useFormShareChoices({ pageId, workspaceName, webDisabled }: Pick<FormSh
   }));
   const accesses: Choice<FormSubmitterAccess>[] = Object.values(formSubmitterAccesses)
     .map((value) => ({ value, label: t(submitterAccessLabels[value].replace("formView:", "")) }));
-  return { session, publishing, audienceLabel, audiences, accesses };
+  // The audience row names a web form "공개" and a closed one "비공개" beside its choice, as its list does.
+  const audienceTag = (value: FormAudience) => {
+    const tag = audiences.find((choice) => choice.value === value)?.tag;
+    return tag ? <span className={styles.shareTag} data-tone={tag.tone} data-form-share-tag>{tag.text}</span> : null;
+  };
+  return { session, publishing, audienceLabel, audienceTag, audiences, accesses };
 }
 
 /**
- * "양식 공유" as a window, Notion's (seen 2026-11-03): 480 wide under the
- * button, "작성 가능한 사용자 ›" and "제출물 사용 권한 ›" rows naming their
- * choice in grey, each opening its list under it, then the form's link beside
- * "폼 링크 복사하기".
+ * "양식 공유" as a window: 480 wide under the button, "작성 가능한 사용자 ›"
+ * and "제출물 사용 권한 ›" rows naming their choice in grey, each opening its list
+ * under it, then the form's link beside "폼 링크 복사하기". A form open to anyone
+ * with its link has "이 양식 임베드 ›" under its answers' switch instead, which
+ * turns the window to the code that frames it in another site, "‹" back.
  */
 function FormSharePopover({
   anchor, audience, anonymous, submitterAccess, webDisabled, canCopy, saving, link, status, error,
   onAudience, onAnonymous, onSubmitterAccess, onCopy, onClose, choices,
 }: FormShareMenuProps & { choices: FormShareChoices }) {
   const { t } = useTranslation("formView");
-  const { session, publishing, audienceLabel, audiences, accesses } = choices;
+  const { session, publishing, audienceLabel, audienceTag, audiences, accesses } = choices;
   const menu = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<{ list: "audience" | "access"; anchor: PopoverRect } | null>(null);
+  const [embedding, setEmbedding] = useState(false);
   const place = usePopoverPlacement(menu, (size, viewport) => placeAround(
     popoverRectOf(anchor.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 8 }),
   [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose, inside: () => [anchor.current] });
-  // A held row reads as the others but opens nothing, as Notion's while answers are anonymous.
-  const row = (list: "audience" | "access", icon: React.ReactNode, label: string, value: string, disabled = false, held = false) => (
+  // A held row reads as the others but opens nothing while answers are anonymous.
+  const row = (list: "audience" | "access", icon: React.ReactNode, label: string, value: string, disabled = false, held = false, tag: React.ReactNode = null) => (
     <button type="button" className={styles.shareRow} aria-haspopup="menu" aria-expanded={open?.list === list} disabled={disabled}
       aria-disabled={held || undefined} data-form-share-row={list}
       onClick={(event) => { if (!held) setOpen(open?.list === list ? null : { list, anchor: popoverRectOf(event.currentTarget)! }); }}>
-      {icon}<span>{label}</span><span className={styles.shareRowValue}>{value}</span><ChevronRight size="small" aria-hidden="true" />
+      {icon}<span>{label}</span><span className={styles.shareRowValue}>{value}</span>{tag}<ChevronRight size="small" aria-hidden="true" />
     </button>
   );
+  // A form closed or kept to its workspace again goes back from the code to the window.
+  if (embedding && audience === "web") {
+    return (
+      <div ref={menu} className={`${styles.shareMenu} ${own.embed}`} role="dialog" aria-label={t("embedForm")} style={popoverPlacementStyle(place)}
+        data-form-share-menu>
+        <EmbedCodeScreen title={t("embedForm")} panel="form-embed" code={formEmbedCode(link)} ready={canCopy && Boolean(link)}
+          onBack={() => setEmbedding(false)} />
+      </div>
+    );
+  }
   return (
     <div ref={menu} className={styles.shareMenu} role="dialog" aria-label={t("shareForm")} style={popoverPlacementStyle(place)}
       data-form-share-menu>
-      {row("audience", <PersonCircleIcon size="regular" aria-hidden="true" />, t("whoCanFill"), audienceLabel(audience))}
-      {/* A closed form shows who can fill it and its link alone (Notion's, seen 2026-11-05). */}
+      {row("audience", <PersonCircleIcon size="regular" aria-hidden="true" />, t("whoCanFill"), audienceLabel(audience), false, false, audienceTag(audience))}
+      {/* A closed form shows who can fill it and its link alone. */}
       {audience === "none" ? null : <>
-      <button type="button" role="switch" aria-checked={anonymous} className={styles.shareRow} data-form-share-row="anonymous"
-        onClick={() => onAnonymous(!anonymous)}>
-        <AnonymousPersonIcon size="regular" aria-hidden="true" /><span>{t("anonymousResponses")}</span><span className={styles.shareRowValue} /><SwitchMark on={anonymous} />
+      {/* A web form's answers come from no one known: its switch stands on and greyed, and its respondents
+          get no page, so "제출물 사용 권한" goes. */}
+      <button type="button" role="switch" aria-checked={anonymous || audience === "web"} className={styles.shareRow} data-form-share-row="anonymous"
+        disabled={audience === "web"} onClick={() => onAnonymous(!anonymous)}>
+        <AnonymousPersonIcon size="regular" aria-hidden="true" /><span>{t("anonymousResponses")}</span><span className={styles.shareRowValue} /><SwitchMark on={anonymous || audience === "web"} />
       </button>
-      {/* A web form's respondents are unknown, so its pages are shared with no one; an anonymous
-          form's read "사용 권한 없음" while it is on and keep their choice for when it is off (Notion's, seen 2026-11-05). */}
-      {row("access", <LockedDocumentIcon size="regular" aria-hidden="true" />, t("submitterAccess"),
-        t(submitterAccessLabels[anonymous ? formSubmitterAccesses.none : submitterAccess].replace("formView:", "")),
-        audience === "web", anonymous)}
+      {/* Another site may frame a form open to anyone with its link, while publishing is on. */}
+      {audience === "web" ? (
+        <button type="button" className={styles.shareRow} disabled={!publishing} data-form-share-row="embed" onClick={() => setEmbedding(true)}>
+          <CodeIcon size="regular" aria-hidden="true" /><span>{t("embedForm")}</span><span className={styles.shareRowValue} />
+          <ChevronRight size="small" aria-hidden="true" />
+        </button>
+      ) : null}
+      {/* An anonymous form's read "사용 권한 없음" while it is on and keep their choice for when it is off. */}
+      {audience === "web" ? null : row("access", <LockedDocumentIcon size="regular" aria-hidden="true" />, t("submitterAccess"),
+        t(submitterAccessLabels[anonymous ? formSubmitterAccesses.none : submitterAccess].replace("formView:", "")), false, anonymous)}
       </>}
       <div className={styles.shareLink}>
         <input readOnly value={link} aria-label={t("formLink")} onFocus={(event) => event.currentTarget.select()} data-form-link />

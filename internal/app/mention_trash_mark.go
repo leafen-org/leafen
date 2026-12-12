@@ -10,10 +10,10 @@ import (
 )
 
 // A mention of what is in the trash says, while the pointer rests on it, who
-// sent it there and when, in place of its card, as Notion's does (seen
-// 2026-11-24 in Chrome at 1440, two tabs: a page, a database and a data
-// source, each sent there itself or under a page sent there — a page's and a
-// database's "휴지통으로 이동한 사용자", a data source's "삭제한 사용자"). Its
+// sent it there and when, in place of its card — a page, a database and a
+// data source, each sent there itself or under a page sent there: a page's
+// and a database's "휴지통으로 이동한 사용자", a data source's "삭제한
+// 사용자". Its
 // mark is the trash's own record of the move: a database's block gone from
 // its page by who deleted it (leafen_deleted_databases, or the recoverable
 // trash of its block), a data source sent there alone by its own record
@@ -93,11 +93,8 @@ func pageTrashMarkOf(app core.App, pageID string) (mentionTrashMark, error) {
 // page there (loadPageTrashEffects, the rule a link to it reads), and its
 // mark. A database item goes by its database where that is what went there
 // — sent there alone from a page out of it, or a full-page database —
-// rather than by itself, as Notion's mention of the row says who sent its
-// database there and when (seen 2026-11-24 in Chrome at 1440, two tabs: a
-// row sent there itself, one of a database under a page sent there, one of
-// a full-page database sent there and one of an inline database sent there
-// alone, each "휴지통으로 이동한 사용자:").
+// rather than by itself, the row's mention saying who sent its database
+// there and when ("휴지통으로 이동한 사용자:").
 func pageMentionTrashOf(app core.App, pageID string) (bool, mentionTrashMark, error) {
 	if pageID == "" {
 		return false, mentionTrashMark{}, nil

@@ -106,8 +106,8 @@ func pageAnalyticsIdentifiedPages(
 // pageAnalyticsViewerPages splits a viewer's pages into those whose view names
 // them wherever views are named and those that keep their line in who viewed.
 // The account's "내 조회 기록 표시" off only hides that line from others: it
-// goes on moving, and others see its latest time once the setting is back on,
-// as in Notion (seen 2026-11-05). A page's own choice keeps the view out.
+// goes on moving, and others see its latest time once the setting is back
+// on. A page's own choice keeps the view out.
 func pageAnalyticsViewerPages(
 	app core.App,
 	workspaceID string,
@@ -138,9 +138,9 @@ func pageAnalyticsPreferenceTargetValid(rowID, containerID string) bool {
 }
 
 // pageAnalyticsPreferenceTarget is what a "내 조회 기록 표시" choice is kept
-// for: the page, or a database row on it, as Notion's row pages have their
-// own (seen 2026-10-30) — kept for the row's page record, of its ID — or an
-// inline database on it, which has its own too (seen 2026-11-11), kept by
+// for: the page, or a database row on it, whose row page has its own — kept
+// for the row's page record, of its ID — or an inline database on it, which
+// has its own too, kept by
 // its container (database_analytics.go). A row or database must be on the
 // page named.
 func pageAnalyticsPreferenceTarget(app core.App, workspaceID, pageID, rowID, containerID string) (string, bool, error) {

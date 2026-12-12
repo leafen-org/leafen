@@ -25,22 +25,16 @@ const OPERATOR_KEYS: Record<ChartColorRule["operator"], string> = {
 };
 
 /**
- * "스타일 옵션 더 보기", as Notion's (seen 2026-10-05): a chart's height,
- * then for columns, bars and lines their group style (when the Y axis
- * groups), grid lines and axis names, a line's curve and fading area, a
- * donut's center value, its label and negative values, value colors (one
- * color's shades, for bars and a donut), the legend (when stacking, a line's own
- * name under it whether it stacks or not — seen 2026-11-18 in Chrome, two
- * tabs: a line ungrouped has eight rows, 280 by 255, a column five — or a
- * donut's place for it), data labels and the caption. Each row's mark is the one
- * Notion draws there (seen 2026-11-18 in a bar's, a line's and a donut's
- * options). A pick or switch keeps what it set, its default too, as Notion's
- * views API then reads it (seen 2026-11-18 in Chrome: height "medium",
- * grid_lines "horizontal", axis_labels "none", show_data_labels, smooth_line,
- * hide_line_fill_area, color_by_value and a donut's legend_position each
- * given at the value picked) — but the legend switch of bars and lines, which
- * that API never reads (legend_position is a donut's choice), and a caption
- * shown with no words (notionViewGivenConfiguration).
+ * "스타일 옵션 더 보기": a chart's height, then for columns, bars and lines their group
+ * style (when the Y axis groups), grid lines and axis names, a line's curve and
+ * fading area, a donut's center value, its label and negative values, value
+ * colors (one color's shades, for bars and a donut), the legend (when stacking,
+ * a line's own name under it whether it stacks or not, or a donut's place
+ * for it), data labels and the caption. Each row's mark is
+ * its own. A pick or switch keeps what it set, its default
+ * too — but the legend switch of bars and lines, which that API never reads
+ * (legend_position is a donut's choice), and a caption shown with no words
+ * (notionViewGivenConfiguration).
  */
 export function ChartStyleOptions({ type, stacked, config, settings, disabled, onChange }: {
   type: ChartType; stacked: boolean; config: Readonly<Record<string, unknown>>; settings: ChartSettings; disabled: boolean;
@@ -85,8 +79,7 @@ export function ChartStyleOptions({ type, stacked, config, settings, disabled, o
         checked={settings.hideNegative} onChange={(on) => onChange({ chartHideNegative: on || undefined })} />
     </>}
     {/* Value colors are one color's shades, so only a one-color theme offers them — 색상 없음 too, never 자동 or 다양한 색상 —
-        for a donut as for bars, whatever its X axis runs along (Notion's, seen 2026-11-18 in Chrome, two databases: a
-        select's, a multi-select's and a date's donut). */}
+        for a donut as for bars, whatever its X axis runs along. */}
     {singleColor && type !== "line" && <ChartSwitchRow icon={<HashIcon size="regular" />} label={t("colorByValue")}
       marker="colorByValue" disabled={disabled} checked={config.chartColorByValue === true}
       onChange={(on) => onChange({ chartColorByValue: on })} />}
@@ -110,8 +103,8 @@ export function ChartStyleOptions({ type, stacked, config, settings, disabled, o
 }
 
 /**
- * A chart's "색상" menu: 자동, 다양한 색상, then each color with its five
- * shades (seen 2026-10-05), the chosen one unmarked (ChartChoiceList's `marked`).
+ * A chart's "색상" menu: 자동, 다양한 색상, then each color with its five shades, the
+ * chosen one unmarked (ChartChoiceList's `marked`).
  */
 export function ChartThemeMenu({ onPick }: { onPick(theme: string): void }) {
   const { t } = useTranslation("chartView");
@@ -125,31 +118,25 @@ export function ChartThemeMenu({ onPick }: { onPick(theme: string): void }) {
 }
 
 /**
- * A number chart's "색상", as Notion's (seen 2026-10-05): "동적 색상" off
- * shows its value's ten colors; on, rules — "값 기준 > 0" in a color — the
- * first that holds coloring the value, and "+ 규칙 추가하기". Turning the
- * rules on starts one in green; a rule added after is "기본" (Notion's, seen
- * 2026-11-18 in Chrome, second and third rules alike), its swatch an empty
- * square edged in the border where a color's is filled; taking out the last
- * rule turns the rules off, so the first is always the green one. A rule drags
- * by the ⠿ at its card's start, shown while the pointer is over the card,
- * the cards making way as a menu's list does (Notion's, seen 2026-11-18 in
- * Chrome, two tabs: dragged under another rule, the other's color colors
- * the value). The menu is as wide as the ten colors, or 290 with the rules
- * (ChartSettingsPanel's chartMenuWidth). A rule's "색상" row ends in its
- * swatch, the color's name and a 12px › that turns down while its colors
- * are open, as wide as they are, right under the row and ending with it
- * (Notion's, seen 2026-11-18 in Chrome at 1440: a 186 by 84 box, its mark
- * the sidebar's chevron in the tertiary icon color, 6 past the name). Its
- * "> ⌄" — the sign, then 4 on the sidebar's chevron at 12 in the tertiary
- * icon color, 2 by 4 in, 31.73 by 20.8 — drops its six signs right under it
- * from its start, 180 by 176, a select of its own: "> 큼", the chosen one in
- * the hover's ground, no ✓ (seen 2026-11-18 in Chrome at 1440 dpr 1, two
- * tabs: at the button's 1085.42, its top on the button's foot).
+ * A number chart's "색상": "동적 색상" off shows its value's ten colors; on, rules —
+ * "값 기준 > 0" in a color — the first that holds coloring the value, and "+ 규칙
+ * 추가하기". Turning the rules on starts one in green; a rule added after is "기본",
+ * its swatch an empty square edged in the border where a color's is filled;
+ * taking out the last rule turns the rules off, so the first is always the
+ * green one. A rule drags by the ⠿ at its card's start, shown while the
+ * pointer is over the card, the cards making way as a menu's list does. The
+ * menu is as wide as the ten colors, or 290 with the rules
+ * (ChartSettingsPanel's chartMenuWidth). A rule's "색상" row ends in its swatch,
+ * the color's name and a 12px › that turns down while its colors are open, as
+ * wide as they are, right under the row and ending with it. Its "> ⌄" — the
+ * sign, then 4 on the sidebar's chevron at 12 in the tertiary icon color, 2 by
+ * 4 in, 31.73 by 20.8 — drops its six signs right under it from its start, 180
+ * by 176, a select of its own: "> 큼", the chosen one in the hover's ground, no
+ * ✓.
  */
 export function ChartNumberColorMenu({ settings, disabled, onChange, onPicked }: {
   settings: ChartSettings; disabled: boolean; onChange(patch: Patch): void;
-  /** A letter picked without the rules closes the menu (Notion's, seen 2026-11-18); the switch and the rules keep it open. */
+  /** A letter picked without the rules closes the menu; the switch and the rules keep it open. */
   onPicked?(): void;
 }) {
   const { t } = useTranslation(["chartView", "editor"]);
@@ -167,7 +154,7 @@ export function ChartNumberColorMenu({ settings, disabled, onChange, onPicked }:
   }, { live: true });
   const colorName = (color: string) => chartTextColorName(t, color);
   // A letter is drawn in the color it gives, "기본" in the letters' own text color (ChartStyleOptions.module.css),
-  // and names it in the dark tip 6 over it, in its middle, as Notion's (read 2026-11-19 in Chrome at 1440, dpr 2).
+  // and names it in the dark tip 6 over it, in its middle.
   const swatches = (current: string, pick: (color: string) => void) => <div className={styles.letters} role="group" aria-label={t("chartView:color")}>
     {CHART_TEXT_COLORS.map((color) => (
       <button key={color} type="button" className={styles.letter} aria-pressed={current === color} aria-label={colorName(color)}
@@ -203,7 +190,7 @@ export function ChartNumberColorMenu({ settings, disabled, onChange, onPicked }:
               onClick={() => rules.length > 1 ? setRules(rules.filter((_, at) => at !== index))
                 : onChange({ chartDynamicColor: undefined, chartColorRules: undefined })}><Trash size="small" /></button>
           </div>
-          {/* Emptied, it reads Notion's grey "값" ("Value") until a number goes in (seen 2026-11-18, Chrome 1440); left empty it keeps the rule's number. */}
+          {/* Emptied, it reads a grey "값" ("Value") until a number goes in; left empty it keeps the rule's number. */}
           <input key={`rule:${rule.value}`} className={styles.input} inputMode="decimal" defaultValue={rule.value} aria-label={t("chartView:ruleValue")}
             placeholder={t("chartView:ruleValuePlaceholder")}
             disabled={disabled} data-chart-rule-value
@@ -238,11 +225,9 @@ export function ChartNumberColorMenu({ settings, disabled, onChange, onPicked }:
 }
 
 /**
- * A number chart's text color by the chart's own name for it, as Notion's: its
- * orange is "오렌지색" where the block colors and the chart themes say "주황색"
- * (read 2026-11-19 in Chrome at 1440, dpr 2: the letters' tips, the "색상"
- * row and a rule's color alike; English "Orange" in all three); the others
- * take the block colors' names, "기본" the chart's own.
+ * A number chart's text color by the chart's own name for it: its orange is
+ * "오렌지색" where the block colors and the chart themes say "주황색"
+ * ; the others take the block colors' names, "기본" the chart's own.
  */
 export function chartTextColorName(t: TFunction, color: string) {
   return color === "default" ? t("chartView:defaultColor") : t(`chartView:textColors.${color}`, { defaultValue: t(`editor:colors.${color}`) });

@@ -29,8 +29,8 @@ const LEAFEN_CURRENT_PAGE_FILTER_KIND = "leafen.current_page";
 const LEAFEN_CURRENT_USER_FILTER_KIND = "leafen.current_user";
 /**
  * A sprint relation's value that stands for its current, next or last
- * sprints, as Notion's "현재", "다음" and "마지막" (seen 2026-11-04; the
- * server's database_query_relative_sprints.go).
+ * sprints ("현재", "다음" and "마지막"; the server's
+ * database_query_relative_sprints.go).
  */
 const LEAFEN_SPRINT_FILTER_KIND = "leafen.sprint";
 export const RELATIVE_SPRINTS = ["current", "next", "last"] as const;
@@ -158,16 +158,16 @@ function isDateObject(value: unknown): boolean {
 // rollups filter by relation membership over the individual leaf ids; aggregate
 // rollups fall through to the numeric/date/text comparison paths that operate on
 // the scalar cell value, so equals/does_not_equal agree with greater_than/less_than.
-// One counting its values per group filters them as one showing them does,
-// as Notion's (its API reads it as the values, seen 2026-11-11).
+// One counting its values per group filters them as one showing them does:
+// the filter asks about the values, whatever the rollup shows of them.
 function isRelationSurfacingRollup(prop: QueryProperty): boolean {
   return rollupShowsValues(prop.config);
 }
 
 /**
- * The kind of value Notion names a related value by (the server's
+ * The kind of value the API names a related value by (the server's
  * databaseRollupLeafKind): a filter naming another kind matches it only by
- * being empty or not (seen 2026-11-11).
+ * being empty or not.
  */
 function rollupLeafKind(target: QueryProperty, value: unknown): string {
   switch (target.type) {
@@ -189,9 +189,9 @@ function rollupLeafKind(target: QueryProperty, value: unknown): string {
 }
 
 /**
- * Whether a filter still waits for its value: it doesn't filter yet, as a
- * new filter in Notion shows every row until a value is chosen (seen
- * 2026-09-30). "Empty", "not empty" and the fixed relative dates ("this
+ * Whether a filter still waits for its value: it doesn't filter yet, so a
+ * new filter shows every row until a value is chosen. "Empty", "not empty"
+ * and the fixed relative dates ("this
  * week") need no value. The server leaves such filters out the same way.
  */
 /**
@@ -231,8 +231,8 @@ function computedDate(value: unknown): unknown {
 
 /**
  * A date's filter: its start, or its end (its start when it has none) when
- * the filter reads "종료일", as Notion's (seen 2026-10-01), from today, in a
- * range, empty or before, after or on a day.
+ * the filter reads "종료일", from today, in a range, empty or before, after
+ * or on a day.
  */
 function dateFilterMatches(v: unknown, f: QueryFilter, a: QueryAdapters): boolean {
   const dv = dateKey(f.datePart === "end" ? dateEndValue(v) : v, a.timeZone);
@@ -253,8 +253,8 @@ function dateFilterMatches(v: unknown, f: QueryFilter, a: QueryAdapters): boolea
 
 /**
  * A formula that gives no result meets no "is not" or "does not contain", of
- * a number or a text, as Notion's (seen 2026-11-14 through its API:
- * prop("n") does_not_equal 5 leaves out the row with no n), while a property
+ * a number or a text (prop("n") does_not_equal 5 leaves out the row with no
+ * n: a row with nothing to compare is not counted as different), while a property
  * with no value, a rollup with none and a formula's made "" still meet them.
  * The server keeps the same rule (databaseQueryFormulaNegationWithoutResult).
  */
@@ -277,8 +277,8 @@ export function filterMatches(
   a: QueryAdapters
 ): boolean {
   // A rollup shown as its related values filters them one by one, as values
-  // of the property rolled up: at least one, none or every one of them, as
-  // Notion's. A row relating to nothing has none (seen 2026-11-05).
+  // of the property rolled up: at least one, none or every one of them. A
+  // row relating to nothing has none.
   if (prop.type === "rollup" && isRelationSurfacingRollup(prop)) {
     const read = a.rollupLeaves?.(row, prop);
     if (read) {
@@ -294,8 +294,8 @@ export function filterMatches(
   }
   const v = a.cellValue(row, prop);
   // A day named from today ("1주 전") is that day on the reader's clock, for
-  // a date and a formula's or rollup's date alike (Notion's, seen 2026-11-11;
-  // the server's databaseQueryRelativeFilterDay).
+  // a date and a formula's or rollup's date alike (the server's
+  // databaseQueryRelativeFilterDay).
   if (isRelativeFilterDay(f.value) && (isDateLike(prop) || isDateObject(computedDate(v)) || DAY_ORDER_OPERATORS.has(f.operator))) {
     f = { ...f, value: relativeFilterDay(f.value, filterReferenceDay(a)) ?? f.value };
   }
@@ -320,7 +320,7 @@ export function filterMatches(
     }
   }
 
-  // A verification as Notion's filter lists it: verified, expired or empty (seen 2026-11-05).
+  // A verification as the filter lists it: verified, expired or empty.
   if (prop.type === "verification") {
     const targets = optionIds(f.value);
     if (!targets.length) return true;
@@ -352,7 +352,7 @@ export function filterMatches(
       if (!ids) sprintsUnknown = true;
       return ids;
     });
-    if (sprintsUnknown && f.operator !== "is_empty" && f.operator !== "is_not_empty") return true;
+    if (sprintsUnknown && f.operator !== "is_empty" && f.operator !== "is_not_empty") return !a.relativeSprintsComing?.(prop);
     const targetIds = optionIds(resolvedFilterValue);
     const hasTarget = targetIds.length > 0 && ids.some((id) => targetIds.includes(id));
     const t = foldNfcText(a.displayText(row, prop));
@@ -413,7 +413,7 @@ export function filterMatches(
 
   if (isDateLike(prop)) return dateFilterMatches(v, f, a);
   // A formula's or rollup's date filters as a date does, by its start or
-  // end, from today or in a range (Notion's, seen 2026-11-11); its other
+  // end, from today or in a range; its other
   // conditions read it below.
   const computedDay = (prop.type === "formula" || prop.type === "rollup") && !isRelationSurfacingRollup(prop);
   const computed = computedDay ? computedDate(v) : v;
@@ -433,7 +433,7 @@ export function filterMatches(
       if (!ids) sprintsUnknown = true;
       return ids;
     });
-    if (sprintsUnknown && f.operator !== "is_empty" && f.operator !== "is_not_empty") return true;
+    if (sprintsUnknown && f.operator !== "is_empty" && f.operator !== "is_not_empty") return !a.relativeSprintsComing?.(prop);
     const targetIds = optionIds(resolvedFilterValue);
     const rollupTargetIds = a.rollupTargetIds(row, prop);
     // A filter may name the related page rather than hold its id (a view that

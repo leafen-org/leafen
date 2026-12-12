@@ -11,33 +11,30 @@ import (
 // Words written joined, with no space between them — "11/23", "2026-11-23",
 // "11.23", "257-97" — are words of their own to the index, each found as any
 // keyword is (workspace_search_keywords.go), but the pages holding such a run
-// as written come first: Notion's search lists for "11/23" the pages holding
-// 11 and 23 side by side in that order, a mark or a space between
+// as written come first: for "11/23" the pages holding 11 and 23 side by
+// side in that order, a mark or a space between
 // ("2026/11/23", "11-23", "11.23", "11 23", "11/23/2026"), before those
 // holding them otherwise ("23/11", "청구항 11 에서 청구항 23") and, last, those
 // holding one of them, a title holding the run before a title holding its
-// words apart (seen 2026-11-24 in a test workspace on synthetic pages, for
-// "11/23", "11-23", "11.23", "2026-11-23" and "257-97"). After the titles
+// words apart. After the titles
 // equal to or starting with the keywords, the titles holding every run, then
 // any page holding them, come before the other titles and bodies. A
 // number's words are whole (searchNumberWord), so for "11/23" no "110/230",
-// "1123" or "114-67 2383" is found, as Notion lists none. Notion orders the
-// rest by a weight it learns; Leafen keeps the index's order. A word of
+// "1123" or "114-67 2383" is found. The rest keep the index's order. A
+// word of
 // letters and digits typed alone is its parts written joined ("13차" is 13
 // and 차: workspaceSearchKeywordWords), which a word of a title or a body
 // holds as its parts too ("13차 회의", "제13차"), the index holding a word's
 // parts in order among its grams (searchLineGrams). Words typed with spaces
-// between are such a run too, Notion listing for "13 차" what it lists for
-// "13차" (seen 2026-11-30): for "Z 드라이브" its search lists the page
-// holding "Z 드라이브" above those holding Z and 드라이브 apart, a scan's
-// scattered Z or 드라이브 in another sense, and for "A 서버" the page holding
-// "A 서버" above the other bodies holding both (seen 2026-12-07 on synthetic
-// pages, in the search window and through its agent's search tool). A word
-// with something written onto it ("Z 드라이브에") is another word there, as
-// the index holds it, and Notion doesn't lift it either. Side by side is in
-// one line of a page, a block or a sub-page's title, as Notion's search holds
-// a phrase (workspace_search_line_phrases.go): the last word of a paragraph
-// and the first of the next are apart.
+// between are such a run too, "13 차" listing what "13차" lists: for "Z
+// 드라이브" the page holding "Z 드라이브" comes above those holding Z and
+// 드라이브 apart, a scan's scattered Z or 드라이브 in another sense, and for
+// "A 서버" the page holding "A 서버" above the other bodies holding both, in
+// the search window and through the agent's search tool alike. A word with
+// something written onto it ("Z 드라이브에") is another word there, as the
+// index holds it. Side by side is in one line of a page, a block or a
+// sub-page's title, as a phrase is held (workspace_search_line_phrases.go):
+// the last word of a paragraph and the first of the next are apart.
 
 // workspaceSearchJoinedRuns is the run of words a part of the keywords writes
 // side by side, when it is of two words or more: the words joined by marks
@@ -76,8 +73,7 @@ func (keywords workspaceSearchKeywords) joinedPhrases() []string {
 // workspaceSearchPlainWords are the words of a search's plain keywords
 // (workspaceSearchPlainText) a page's lines are looked through for, as the
 // keywords read them: "11/23" is 11 and 23, which a line holds as "11-23" or
-// "청구항 11 … 23" too, as Notion's result lines show (seen 2026-11-24), and
-// "13차" 13 and 차.
+// "청구항 11 … 23" too, and "13차" 13 and 차.
 func workspaceSearchPlainWords(plainQuery string) []string {
 	words, _ := workspaceSearchKeywordWords(workspaceSearchWords(plainQuery))
 	return words
@@ -90,19 +86,29 @@ const workspaceSearchJoinedPages = 2000
 type workspaceSearchJoinedRead struct {
 	read bool
 	// titles are the pages holding every joined run as written in titles the
-	// title tiers find, and bodies those, holding the runs in a title or a
-	// body, whose titles don't hold every keyword.
+	// title tiers find, and bodies those that may hold the runs, in a title
+	// or a body, whose titles don't hold every keyword: each is told whether
+	// it does as a window of results reaches it (joinedHeld).
 	titles, bodies map[string]bool
 	// rows are the pages in the index's order.
 	rows []workspaceSearchTierRow
+	// titled are, by run, the pages whose titles hold it; lines, by page and
+	// run, the rows of the index whose lines it is looked for in.
+	titled []map[string]bool
+	lines  map[string]map[int][]workspaceSearchFoundRow
+	// held is, for the pages of bodies told, whether they hold every run.
+	held map[string]bool
 }
 
-// joinedPages reads once the pages holding every joined run as written: in
-// a title, or in a line of a body (workspace_search_line_phrases.go) — of a
-// chunk (whose words stand in order, with the end of the chunk before:
+// joinedPages reads once the pages that may hold every joined run as
+// written: in a title, or in a line of a body (workspace_search_line_phrases.go)
+// — of a chunk (whose words stand in order, with the end of the chunk before:
 // workspace_search_chunks.go), or of a page's row indexed before chunks; a
-// chunked page's row holds its body's words without their order. Every run
-// is whole words, so the index reads no word's start, which a common one
+// chunked page's row holds its body's words without their order. It reads
+// the index's rows holding each run, not their text: a body's lines are read
+// for the pages a window of results reaches (joinedHeld), so a search reads
+// as much text as it shows, not that of every page holding the run. Every
+// run is whole words, so the index reads no word's start, which a common one
 // makes long (2026-10-19).
 func (tiers workspaceSearchTiers) joinedPages() (*workspaceSearchJoinedRead, error) {
 	joined := tiers.joined
@@ -110,10 +116,13 @@ func (tiers workspaceSearchTiers) joinedPages() (*workspaceSearchJoinedRead, err
 		return joined, nil
 	}
 	joined.read, joined.titles, joined.bodies = true, map[string]bool{}, map[string]bool{}
+	joined.lines, joined.held = map[string]map[int][]workspaceSearchFoundRow{}, map[string]bool{}
 	runs := tiers.match.Keywords.Joined
-	var held map[string]bool
+	var candidates map[string]bool
 	for index, phrase := range tiers.match.Joined {
 		found := map[string]bool{}
+		titled := map[string]bool{}
+		joined.titled = append(joined.titled, titled)
 		rows := []struct {
 			PageID  string `db:"page_id"`
 			Row     int64  `db:"row"`
@@ -131,13 +140,14 @@ func (tiers workspaceSearchTiers) joinedPages() (*workspaceSearchJoinedRead, err
 		}).All(&rows); err != nil {
 			return nil, err
 		}
-		// A body's lines are read for the run: a page's row indexed before
-		// chunks, and the chunks holding it, up to the bound's pages.
+		// The rows a body holds the run in, to read its lines in: a page's
+		// row indexed before chunks, and the chunks holding it, up to the
+		// bound's pages.
 		lines := []workspaceSearchFoundRow{}
 		for _, row := range rows {
 			switch {
 			case readWorkspaceSearchText(row.Title, true).holdsRun(runs[index]):
-				found[row.PageID] = true
+				found[row.PageID], titled[row.PageID] = true, true
 			case !row.Chunked:
 				lines = append(lines, workspaceSearchFoundRow{PageID: row.PageID, Row: row.Row})
 			}
@@ -147,28 +157,31 @@ func (tiers workspaceSearchTiers) joinedPages() (*workspaceSearchJoinedRead, err
 		if err != nil {
 			return nil, err
 		}
-		inLine, err := workspaceSearchRowsHoldInALine(tiers.app, lines, tiers.match.Keywords.joinedLinePhrases(index), true)
-		if err != nil {
-			return nil, err
+		for _, line := range lines {
+			if titled[line.PageID] {
+				continue
+			}
+			if joined.lines[line.PageID] == nil {
+				joined.lines[line.PageID] = map[int][]workspaceSearchFoundRow{}
+			}
+			found[line.PageID] = true
+			joined.lines[line.PageID][index] = append(joined.lines[line.PageID][index], line)
 		}
-		for id := range inLine {
-			found[id] = true
-		}
-		if held == nil {
-			held = found
+		if candidates == nil {
+			candidates = found
 			continue
 		}
-		for id := range held {
+		for id := range candidates {
 			if !found[id] {
-				delete(held, id)
+				delete(candidates, id)
 			}
 		}
 	}
-	if len(held) == 0 {
+	if len(candidates) == 0 {
 		return joined, nil
 	}
-	ids := make([]string, 0, len(held))
-	for id := range held {
+	ids := make([]string, 0, len(candidates))
+	for id := range candidates {
 		ids = append(ids, id)
 	}
 	encoded, err := json.Marshal(ids)
@@ -265,6 +278,9 @@ func (tiers workspaceSearchTiers) readJoined(tier int64, from workspaceSearchCan
 		}
 		var held map[string]bool
 		if tier == workspaceSearchTierBodyJoined {
+			if batch, err = tiers.joinedHeldRows(joined, batch); err != nil {
+				return nil, err
+			}
 			if held, err = tiers.bodyHolds(batch); err != nil {
 				return nil, err
 			}

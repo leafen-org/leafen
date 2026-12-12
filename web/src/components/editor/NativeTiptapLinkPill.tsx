@@ -33,13 +33,13 @@ type Editing = Hovered & { opener?: HTMLElement | null };
 const SHOW_AFTER_MS = 150, HIDE_AFTER_MS = 150;
 
 /**
- * A link in the text, as Notion's (seen 2026-11-04). A press opens it, an
+ * A link in the text. A press opens it, an
  * outside address in a new tab; the pointer on it brings its address (a page
  * here's icon and title, for a link to one), a copy button and "편집", 6px
- * under it from its left; "편집" opens its window in the
+ * under it from its start, inside the window's edges; "편집" opens its window in the
  * middle 8px under it: its address or a page, and its words. Asked for by the
  * selection panel's link button, the window drops from that button, 4px
- * under it from its left, and the panel stays, as Notion's (seen 2026-11-09).
+ * under it from its left, and the panel stays.
  */
 export function NativeTiptapLinkPill() {
   const pageNames = usePageNames();
@@ -57,6 +57,11 @@ export function NativeTiptapLinkPill() {
   // any layer opened over it (2026-11-11: drawn apart on the body it was
   // inert there, and "편집" pressed the page mention under it).
   const { zIndex } = useOverlayLayer(Boolean(hovered && !editing), { kind: "tooltip", ref: pillRef });
+  // 6px under the link from its start, slid in to stay 12px inside the
+  // window's edges (a link at a narrow window's line end), over the link
+  // where the window's foot leaves no room under it.
+  const pillPlace = usePopoverPlacement(pillRef, hovered && !editing ? (size, viewport) => placeAround(hovered.at, size, viewport,
+    { gap: 6, minHeight: size.height, appear: "none" }) : null, [hovered, editing], undefined, false);
   // A link's words a finger's long press chose, whose bar shows under them on a touch screen (PhoneLinkPreview).
   const [chosen, setChosen] = useState<Hovered | null>(null);
   useLongPressChoice(editor, () => {
@@ -76,7 +81,7 @@ export function NativeTiptapLinkPill() {
     // outside page's mention too, though its link wraps it, its card being
     // its own (LinkMentionPreview) — and a linked picture with its label
     // (ImageLinkLabel).
-    // Code's words keep a link but draw none, as Notion's (codeHighlightPrismHtml.ts): no pill, no press.
+    // Code's words keep a link but draw none (codeHighlightPrismHtml.ts): no pill, no press.
     const inCode = (link: HTMLAnchorElement) => {
       try { return editor.state.doc.resolve(editor.view.posAtDOM(link, 0)).parent.type.spec.code === true; } catch { return false; }
     };
@@ -96,8 +101,8 @@ export function NativeTiptapLinkPill() {
     // The text's state is read only after the click, so it may still hold
     // what came before the press: the block a page opens on when it starts
     // with one (a link to a page or a database), a block or words chosen
-    // before; a link pressed then opens, as Notion's does (seen 2026-11-22:
-    // the first press on a page starting with a page link went nowhere).
+    // before; a link pressed then opens all the same (the first press on a
+    // page starting with a page link once went nowhere).
     const choosing = () => {
       const chosen = document.getSelection();
       return Boolean(chosen && !chosen.isCollapsed && chosen.anchorNode && dom.contains(chosen.anchorNode));
@@ -113,11 +118,9 @@ export function NativeTiptapLinkPill() {
       return { href: kept ?? link.getAttribute("href") ?? "", at: { top: at.top, bottom: at.bottom, left: at.left, right: at.right }, from: range.from, to: range.to };
     };
     // A finger brings no pill: a press opens the link and words chosen from
-    // its end stay the tools', as Notion's on a phone (seen 2026-11-14 in
-    // iPhone Safari); the pointer over it does, words chosen or not — with the
-    // selection toolbar shown, the pill over it, as Notion's (seen 2026-11-14
-    // and 2026-11-15 in Chrome at 1440: the link's words chosen, the pointer
-    // out and back on the link, its card 6px under it, over the toolbar).
+    // its end stay the tools'. The pointer over it does, words chosen or not:
+    // with the selection toolbar shown, the pill's card stands 6px under the
+    // link, over the toolbar.
     // A pointer held down, choosing words across it, brings none.
     const over = (event: PointerEvent) => {
       const link = event.pointerType === "touch" || event.buttons ? null : linkOf(event.target);
@@ -131,17 +134,17 @@ export function NativeTiptapLinkPill() {
       timer.current = window.setTimeout(() => setHovered(null), HIDE_AFTER_MS);
     };
     const press = (event: MouseEvent) => {
-      // An outside page's mention opens its page in a new tab, as Notion's.
+      // An outside page's mention opens its page in a new tab.
       const link = linkOf(event.target)
         ?? (event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[data-mention="external"][href]') : null);
       // The first click alone (opensLink): a database's cell being edited in the page's text opened its link
       // here twice for a double-click, the words the second click chose being the cell's, not the page's (2026-11-18).
       if (!link || !opensLink(event) || choosing()) return;
       event.preventDefault();
-      // An anchor (#block) goes to its block, chosen, the anchor in the address, as Notion's link
-      // to a block of its page does (Notion's bare anchor does nothing, seen 2026-11-11); this
-      // server's address of a page (a copied block link) opens it here, as Notion's own does —
-      // in its place too from a side peek, where a mention of it opens in the peek (seen 2026-11-12).
+    // An anchor (#block) goes to its block, chosen, the anchor in the address,
+    // as a link to a block of its page does; this server's address of a page
+    // (a copied block link) opens it here — in its place too from a side
+    // peek, where a mention of it opens in the peek.
       openPressedLink(link.getAttribute("href") ?? "", event.metaKey || event.ctrlKey, event);
     };
     const edit = (event: Event) => {
@@ -163,11 +166,11 @@ export function NativeTiptapLinkPill() {
   }, [editor]);
 
   // A link to a page here names the page by its icon, with a page link's
-  // arrow, and title, as Notion's names one of its own (seen 2026-11-11, a
-  // block's link too); any other, an anchor alone too, shows as written.
+  // arrow, and title (a block's link too); any other, an anchor alone too,
+  // shows as written.
   const page = hovered ? linkedPage(hovered.href, adapter.moveContext?.pages) : undefined;
   const pill = hovered && !editing ? createPortal(
-    <div ref={pillRef} className={styles.linkPill} contentEditable={false} style={{ left: hovered.at.left, top: hovered.at.bottom + 6, zIndex }}
+    <div ref={pillRef} className={styles.linkPill} contentEditable={false} style={{ ...popoverPlacementStyle(pillPlace), zIndex }}
       onMouseEnter={clearTimer} onMouseLeave={() => { timer.current = window.setTimeout(() => setHovered(null), HIDE_AFTER_MS); }}
       onMouseDown={(event) => event.preventDefault()}>
       {page ? <PageIcon page={page} size={15} className={styles.linkPillPageIcon} />
@@ -179,7 +182,7 @@ export function NativeTiptapLinkPill() {
     </div>, document.body) : null;
   const bar = chosen && !editing ? <PhoneLinkPreview href={chosen.href} at={chosen.at} field="page" readOnly={adapter.readOnly}
     onEdit={() => { setEditing(chosen); setChosen(null); }} /> : null;
-  // A phone edits a link on its "링크" sheet, as the Notion Android app's (PhoneLinkSheet); other screens in the window.
+  // A phone edits a link on its "링크" sheet (PhoneLinkSheet); other screens in the window.
   const editWindow = !editing ? null : phoneScreen() ? <PhoneLinkEdit key={editing.from} link={editing} onClose={() => setEditing(null)} />
     : <LinkEditWindow key={editing.from} link={editing} onClose={() => setEditing(null)} />;
   return <>{pill}{bar}{editWindow}</>;
@@ -189,8 +192,7 @@ export function NativeTiptapLinkPill() {
  * A link's edit on a phone's "링크" sheet (PhoneLinkSheet): as it closes its
  * words typed take the link's words' place, its address the link's, the
  * words chosen with the text's focus given back in the press, the keyboard
- * staying up, as the Notion Android app's (seen 2026-11-25 on a Galaxy A90:
- * "편집", a letter typed, "취소").
+ * staying up.
  */
 function PhoneLinkEdit({ link, onClose }: { link: Editing; onClose: () => void }) {
   const { adapter: live, controller } = useContext(NativeTiptapReactContext)!;
@@ -219,8 +221,8 @@ function LinkEditWindow({ link, onClose }: { link: Editing; onClose: () => void 
   const { t } = useTranslation("selectionToolbar");
   const ref = useRef<HTMLDivElement>(null), addressRef = useRef<HTMLInputElement>(null), titleRef = useRef<HTMLInputElement>(null);
   // A page's address is left out of its field, which shows the page while
-  // the focus is elsewhere and is searched again once pressed, as Notion's
-  // (seen 2026-11-12); left empty, it keeps the page.
+  // the focus is elsewhere and is searched again once pressed; left empty,
+  // it keeps the page.
   const pageLink = pageIdFromPageHref(link.href) ? link.href : undefined;
   const shownAddress = pageLink ? "" : link.href;
   const [address, setAddress] = useState(shownAddress);
@@ -231,14 +233,14 @@ function LinkEditWindow({ link, onClose }: { link: Editing; onClose: () => void 
   // The address the link has in the text now, which a title written as it is typed keeps.
   const written = useRef(link.href);
   // An address left as it was stays as written — a scheme-less one isn't
-  // given https by opening and closing the window, as Notion's isn't (seen
-  // 2026-11-10); one typed is taken as a pasted address is.
+  // given https by opening and closing the window; one typed is taken as a
+  // pasted address is.
   const kept = () => address.trim() === shownAddress.trim() ? link.href
     : normalizePastedLink(address) || (address.trim() ? link.href : "");
   // Writes the title and address to the link, its words chosen; an emptied
   // title leaves the words as they were. A title written as it is typed
   // leaves the caret after the words, as typing there would, so the letters
-  // typed together are one ⌘Z, as Notion's ("XY" typed on, one ⌘Z).
+  // typed together are one ⌘Z ("XY" typed on, one ⌘Z).
   const write = (href: string, done = false, typed = title, typing = false) => {
     const { schema } = editor.state, type = schema.marks.link;
     const tr = editor.state.tr, { from, to } = span.current;
@@ -270,10 +272,9 @@ function LinkEditWindow({ link, onClose }: { link: Editing; onClose: () => void 
   };
   // However it closes the window keeps a typed address, words that are no
   // address leave the link as it was and an emptied address takes it off; the
-  // link's words stay chosen, the text keeping the focus. Notion's, measured
-  // 2026-11-15 in Chrome (1440, dark, no script in the page; one letter typed
-  // after the press): a press outside left the words chosen with the
-  // selection toolbar, and the letter took their place.
+  // link's words stay chosen, the text keeping the focus: after a press
+  // outside the words stay chosen with the selection toolbar, and a letter
+  // typed takes their place.
   const close = (href = kept()) => {
     if (saved.current) return;
     saved.current = true;
@@ -282,10 +283,10 @@ function LinkEditWindow({ link, onClose }: { link: Editing; onClose: () => void 
     editor.view.focus();
   };
   // Keys typed in the text while the window is open close it as it is, its
-  // title not written back over what they wrote (2026-11-15: Escape, a
-  // letter over the chosen words, then a press outside put the old title
-  // back over the letter); Notion's closed on that letter, which stayed
-  // (same measure). A change from elsewhere only moves the words.
+  // title not written back over what they wrote (Escape, a letter over the
+  // chosen words, then a press outside once put the old title back over the
+  // letter): the window closes on that letter, which stays. A change from
+  // elsewhere only moves the words.
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   useEffect(() => {
@@ -302,9 +303,8 @@ function LinkEditWindow({ link, onClose }: { link: Editing; onClose: () => void 
     return () => { editor.off("transaction", observe); };
   }, [editor]);
   // Escape first leaves a field for the link's words, chosen in the text,
-  // the window staying; the next closes it. Notion's, measured as above:
-  // after Escape in the title field the field let go, the words were chosen
-  // in the text, and the letter typed took their place.
+  // the window staying; the next closes it. After Escape in the title field
+  // the words are chosen in the text, and a letter typed takes their place.
   const escape = () => {
     const field = document.activeElement;
     if (!(field instanceof HTMLInputElement && ref.current?.contains(field))) { close(); return; }
@@ -320,12 +320,10 @@ function LinkEditWindow({ link, onClose }: { link: Editing; onClose: () => void 
   });
   // Its link's words are its target while it is open (nativeTiptapLinkTarget),
   // and are chosen in the text as it opens, so each change it writes is undone
-  // and redone with them chosen, wherever the caret was before: Notion's ⌘Z
-  // after "링크 제거", or after a title typed, brought the link back with its
-  // words chosen, and a letter typed then took their place (measured
-  // 2026-11-16 in Chrome, 1440 dark, no script in the page; the caret left at
-  // the end of the line above before "편집"). Here it went where the caret
-  // had been before the window (2026-11-16: the page's first line).
+  // and redone with them chosen, wherever the caret was before: ⌘Z after
+  // "링크 제거", or after a title typed, brings the link back with its words
+  // chosen, and a letter typed then takes their place. Without that it went
+  // where the caret had been before the window (the page's first line).
   useLayoutEffect(() => {
     markLinkWindowTarget(editor.view, { from: link.from, to: link.to });
     const words = link.to <= editor.state.doc.content.size ? TextSelection.create(editor.state.doc, link.from, link.to) : null;
@@ -335,10 +333,8 @@ function LinkEditWindow({ link, onClose }: { link: Editing; onClose: () => void 
     return () => markLinkWindowTarget(editor.view, null);
   }, [editor, link.from, link.to]);
   // The title field opens with the caret after its words, none chosen, so
-  // what is typed goes on the end: Notion's "편집", measured 2026-11-15 in
-  // Chrome (no script in the page; one letter typed after the press, landing
-  // at the field's end). It takes the focus as it is drawn, so keys on the
-  // heels of ⌘K on a link go there.
+  // what is typed goes on the end. It takes the focus as it is drawn, so
+  // keys on the heels of ⌘K on a link go there.
   useLayoutEffect(() => {
     const field = titleRef.current;
     field?.focus();
@@ -353,13 +349,11 @@ function LinkEditWindow({ link, onClose }: { link: Editing; onClose: () => void 
         onPage={(page) => close(pageHref(page.id))} onAddress={() => { if (normalizePastedLink(address)) close(); }} />
       {address.trim() && address !== shownAddress ? null : <>
       <label className={styles.linkEditLabel}>{t("linkEditor.title")}
-        {/* The words change in the text as they are typed, the window open,
-            as Notion's (seen 2026-11-15 twice in Chrome, 1280 dark: "XY"
-            typed on, then emptied and "Z" typed, drawn in the line at once;
-            emptied, the line kept its last words). */}
+        {/* The words change in the text as they are typed, the window open;
+            emptied, the line keeps its last words. */}
         <input ref={titleRef} className={styles.tbLinkInput} value={title}
           onChange={(event) => { setTitle(event.target.value); write(written.current, false, event.target.value, true); }}
-          // Enter writes the title and leaves the window open, "링크 제거" a press away (Notion's, seen 2026-11-07).
+          // Enter writes the title and leaves the window open, "링크 제거" a press away.
           onKeyDown={(event) => { if (fieldEnter(event)) { event.preventDefault(); write(kept()); } }} />
       </label>
       <div className={styles.linkEditDivider} />

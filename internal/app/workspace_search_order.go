@@ -48,6 +48,15 @@ type workspaceSearchMatch struct {
 	// them, the last number typed as the start of one of its words
 	// (workspaceSearchKeywords.TitleStart), which Loose doesn't find.
 	Every string
+	// FormExact and FormLoose are Exact and Loose with a word of Korean held
+	// by its morphemes all as well (workspace_search_korean_keywords.go),
+	// FormLooseTerms Loose's terms so, a morpheme each: none when no word
+	// holds morphemes. OrderedForms are, for each of Ordered, the morphemes
+	// a page holding them all holds it by, none for a phrase.
+	FormExact      string
+	FormLoose      string
+	FormLooseTerms []string
+	OrderedForms   [][]string
 }
 
 // workspaceSearchTitleColumns is where the index holds a page's title: its
@@ -55,8 +64,8 @@ type workspaceSearchMatch struct {
 // its title's, its body's being in its chunks: workspace_search_projection.go),
 // the pairs of a paired script among them. A title is matched there, so a word
 // of such a script inside a longer run of the title ("かな" in "漢字かな") is
-// the title's, as the keywords' own check holds it (holdsWord) and as Notion's
-// search lists it, above the pages holding it in their bodies (seen 2026-11-16).
+// the title's, as the keywords' own check holds it (holdsWord), listed above
+// the pages holding it in their bodies.
 const workspaceSearchTitleColumns = "{title grams}"
 
 // workspaceSearchTitleMatch is a match expression asked of titles alone.
@@ -65,17 +74,17 @@ func workspaceSearchTitleMatch(expression string) string {
 }
 
 // workspaceSearchMatchFor reads keywords: every word as the start of a word,
-// and a phrase in double quotes as exactly those words in that order, as
-// Notion's search does. A phrase is ordered, even of one word: it is the
+// and a phrase in double quotes as exactly those words in that order. A
+// phrase is ordered, even of one word: it is the
 // words of a title and a body, not the parts and pairs the index adds
 // (workspace_search_language.go), which a page's row holds with its body's
-// words — Notion's finds no "Tarvo4291" by "tarvo" in quotes (seen
-// 2026-11-11).
+// words — no "Tarvo4291" is found by "tarvo" in quotes.
 func workspaceSearchMatchFor(query string) workspaceSearchMatch {
 	keywords := readWorkspaceSearchKeywords(query)
 	match := workspaceSearchMatch{Keywords: keywords}
 	exact, phrases, words, ordered := []string{}, []string{}, []string{}, []string{}
 	someTitle, someLoose := []string{}, []string{}
+	formExact, formLoose, orderedForms, anyMorphemes := []string{}, []string{}, [][]string{}, []string{}
 	for _, phrase := range keywords.Phrases {
 		exact = append(exact, `"`+strings.Join(phrase, " ")+`"`)
 		each := make([]string, 0, len(phrase))
@@ -85,6 +94,7 @@ func workspaceSearchMatchFor(query string) workspaceSearchMatch {
 		phrases = append(phrases, "{title body} : ("+strings.Join(each, " AND ")+")")
 		ordered = append(ordered, `"`+strings.Join(phrase, " ")+`"`)
 		someTitle, someLoose = append(someTitle, exact[len(exact)-1]), append(someLoose, phrases[len(phrases)-1])
+		formExact, formLoose, orderedForms = append(formExact, exact[len(exact)-1]), append(formLoose, phrases[len(phrases)-1]), append(orderedForms, nil)
 	}
 	for index, word := range keywords.Words {
 		term, looseTerm := searchWordTerm(word), searchWordLooseTerm(word)
@@ -94,8 +104,9 @@ func workspaceSearchMatchFor(query string) workspaceSearchMatch {
 			looseTerm = term
 		}
 		exact, words = append(exact, term), append(words, looseTerm)
+		morphemes := keywords.morphemesOf(index)
 		if looseTerm != term {
-			ordered = append(ordered, term)
+			ordered, orderedForms = append(ordered, term), append(orderedForms, morphemes)
 		}
 		// A word of keywords written as a database item's ID is held by the
 		// ID's own word too, which the item's text alone holds
@@ -114,6 +125,20 @@ func workspaceSearchMatchFor(query string) workspaceSearchMatch {
 		} else {
 			someTitle, someLoose = append(someTitle, exact[len(exact)-1]), append(someLoose, looseTerm)
 		}
+		// A word of Korean is held by its morphemes all as well, and among
+		// the pages matching some by any of them.
+		if len(morphemes) == 0 {
+			formExact, formLoose = append(formExact, exact[len(exact)-1]), append(formLoose, words[len(words)-1])
+			continue
+		}
+		formExact = append(formExact, "("+exact[len(exact)-1]+" OR "+searchMorphemesTerm(morphemes, "AND")+")")
+		for _, morpheme := range morphemes {
+			formLoose = append(formLoose, "("+words[len(words)-1]+" OR "+searchMorphemeTerm(morpheme)+")")
+		}
+		anyOf := searchMorphemesTerm(morphemes, "OR")
+		someTitle[len(someTitle)-1] = "(" + someTitle[len(someTitle)-1] + " OR " + anyOf + ")"
+		someLoose[len(someLoose)-1] = "(" + someLoose[len(someLoose)-1] + " OR " + anyOf + ")"
+		anyMorphemes = append(anyMorphemes, anyOf)
 	}
 	loose := append(append([]string{}, phrases...), words...)
 	match.Exact, match.Loose, match.Ordered = strings.Join(exact, " AND "), strings.Join(loose, " AND "), ordered
@@ -123,7 +148,11 @@ func workspaceSearchMatchFor(query string) workspaceSearchMatch {
 	}
 	match.TitleTerms, match.Phrases = exact, len(phrases)
 	match.Joined = keywords.joinedPhrases()
-	match.Any, match.LooseTerms = strings.Join(loose, " OR "), loose
+	match.Any, match.LooseTerms = strings.Join(append(append([]string{}, loose...), anyMorphemes...), " OR "), loose
+	if keywords.hasMorphemes() {
+		match.FormExact, match.FormLooseTerms = strings.Join(formExact, " AND "), formLoose
+		match.FormLoose, match.OrderedForms = strings.Join(formLoose, " AND "), orderedForms
+	}
 	if keywords.matchesSome() {
 		match.SomeTitleTerms, match.SomeLooseTerms = someTitle, someLoose
 		match.Some = "(" + strings.Join(someLoose[len(phrases):], " OR ") + ")"
@@ -182,6 +211,16 @@ const workspaceSearchOrderTogetherRunes = 32 << 10
 func workspaceSearchKeepOrdered(
 	app core.App, workspaceID string, ordered []string, candidates []workspaceSearchCandidate, tiered bool,
 ) ([]workspaceSearchCandidate, error) {
+	return workspaceSearchKeepOrderedForms(app, workspaceID, ordered, nil, candidates, tiered)
+}
+
+// workspaceSearchKeepOrderedForms is workspaceSearchKeepOrdered with, for
+// each ordered term, the morphemes a page holding them all holds it by
+// (OrderedForms), wherever in its rows: a word of Korean held so needs no
+// order.
+func workspaceSearchKeepOrderedForms(
+	app core.App, workspaceID string, ordered []string, forms [][]string, candidates []workspaceSearchCandidate, tiered bool,
+) ([]workspaceSearchCandidate, error) {
 	if len(ordered) == 0 || len(candidates) == 0 {
 		return candidates, nil
 	}
@@ -199,7 +238,7 @@ func workspaceSearchKeepOrdered(
 		case workspaceSearchSomeTier(tier):
 			return phrases > 0
 		default:
-			return !tiered || tier == workspaceSearchTierBody || tier == workspaceSearchTierBodyJoined
+			return !tiered || tier == workspaceSearchTierBody || tier == workspaceSearchTierBodyJoined || tier == workspaceSearchTierFormBody
 		}
 	}
 	asked := []string{}
@@ -238,8 +277,17 @@ func workspaceSearchKeepOrdered(
 		}
 	}
 	holds, holdsPhrases := map[string]int{}, map[string]int{}
-	for _, term := range ordered {
+	for index, term := range ordered {
 		found := map[string]bool{}
+		if index < len(forms) && len(forms[index]) > 0 {
+			held, err := workspaceSearchPagesHoldingMorphemes(app, asked, forms[index])
+			if err != nil {
+				return nil, err
+			}
+			for id := range held {
+				found[id] = true
+			}
+		}
 		// A phrase of words is held in a line of a body
 		// (workspace_search_line_phrases.go): the rows the index finds holding
 		// it are read again, line by line.

@@ -11,18 +11,11 @@
       "hide": "隐藏 Leafen",
       "hideOthers": "隐藏其他",
       "showAll": "全部显示",
-      "quitWithoutSavingTabs": "退出且不保存选项卡",
-      "quit": "退出",
-      "exitWithoutSavingTabs": "退出且不保存选项卡",
-      "exit": "退出"
+      "quit": "退出"
     },
     "file": {
       "title": "文件",
-      "newTab": "新建选项卡",
-      "newWindow": "新建窗口",
-      "reopenClosedTab": "重新打开最后关闭的选项卡",
-      "closeTab": "关闭选项卡",
-      "print": "打印…"
+      "closeWindow": "关闭窗口"
     },
     "edit": {
       "title": "编辑",
@@ -30,8 +23,6 @@
       "redo": "重做",
       "cut": "剪切",
       "copy": "拷贝",
-      "copyPageLink": "拷贝当前页面的链接",
-      "copyPageName": "拷贝当前页面的名称",
       "paste": "粘贴",
       "pasteAndMatchStyle": "粘贴并匹配样式",
       "selectAll": "全选",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "视图",
-      "reload": "重新加载",
-      "forceReload": "强制重新加载",
-      "developerTools": "切换开发者工具",
-      "sidebar": "显示/隐藏侧边栏",
-      "zoomIn": "放大",
-      "zoomOut": "缩小",
-      "actualSize": "实际大小",
-      "fullScreen": "切换全屏"
-    },
-    "history": {
-      "title": "历史记录",
-      "back": "返回",
-      "forward": "前进"
+      "developerTools": "切换开发者工具"
     },
     "window": {
       "title": "窗口",
       "minimize": "最小化",
       "zoom": "缩放",
-      "maximize": "最大化",
-      "previousTab": "显示上一个标签页",
-      "nextTab": "显示下一个标签页",
       "bringAllToFront": "全部置于顶层"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "在资源管理器中显示日志",
       "openConsole": "打开控制台",
       "documentation": "打开帮助和文档",
-      "whatsNewMac": "打开 macOS 版 Leafen 的新功能",
-      "whatsNewWindows": "打开 Windows 版 Leafen 的新功能"
+      "whatsNewMac": "打开 macOS 版 Leafen 的新功能"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "正在服务此工作空间",
+    "open": "打开 Leafen",
     "toggleCommandSearch": "切换命令搜索",
     "changeCommandSearchKey": "更改命令搜索快捷键",
     "menuBarIcon": "在菜单栏中显示 Leafen",
@@ -97,36 +73,10 @@
     "keepInBackground": "在后台保持运行",
     "showImmediately": "立即显示"
   },
-  "tabs": {
-    "newTab": "新选项卡",
-    "newTabTip": "新选项卡",
-    "back": "返回",
-    "forward": "前进",
-    "openSidebar": "打开侧边栏",
-    "closeSidebar": "关闭侧边栏",
-    "closeTab": "关闭选项卡，{{title}}",
-    "untitled": "选项卡",
-    "appMenu": "应用菜单",
-    "inbox": "收件箱",
-    "compose": "新建",
-    "newPage": "新页面",
-    "untitledGroup": "未命名群组",
-    "groupHead_other": "{{name}}，{{count}} 个选项卡",
-    "expandGroup": "展开 {{name}}",
-    "collapseGroup": "收起 {{name}}"
-  },
-  "caption": {
-    "minimize": "最小化",
-    "maximize": "最大化",
-    "restore": "还原",
-    "close": "关闭"
-  },
   "text": {
     "addToDictionary": "添加到词典",
     "disableSpellCheck": "禁用拼写检查",
     "enableSpellCheck": "启用拼写检查",
-    "openLinkInNewTab": "在新选项卡中打开链接",
-    "openLinkInNewWindow": "在新窗口打开链接",
     "openLinkInBrowser": "在浏览器中打开链接",
     "copyEmail": "拷贝邮件地址地址",
     "copyLink": "拷贝链接",
@@ -147,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen 无法打开窗口：{{error}}",
     "webviewMissing": "Leafen 需要 Microsoft Edge WebView2 运行时才能打开窗口。选择“确定”可打开提供该运行时的页面，安装后请重新打开 Leafen。"
+  },
+  "systemAsk": {
+    "location": "Leafen 仅在你为地点选择“当前位置”时使用你的位置。",
+    "camera": "Leafen 仅在你选择扫描服务器二维码时使用摄像头。",
+    "faceId": "只有在重新登录此手机上的 Leafen 时，Leafen 才会使用面容 ID。"
   }
 }

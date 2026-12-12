@@ -101,7 +101,7 @@ func leafenMCPRemoteAccess(ctx context.Context, app core.App, input leafenMCPRem
 	output := leafenMCPRemoteAccessOutput{Mode: status.Mode, State: status.State, Stage: status.Stage, Address: status.URL, AddressCheck: status.AddressCheck,
 		ReachedFrom: status.ReachedFrom, Failure: status.Failure, FailureKind: status.FailureKind, Since: status.Since,
 		AddressCertificate: status.AddressCertificate, AddressForwardPort: status.AddressForwardPort, AddressPortHeld: status.AddressPortHeld,
-		Instructions: "Remote access is set in " + mcpScreen(mcpCallScreenLanguage(ctx, app), "settings", "server", "serverRemoteAccess") + "."}
+		Instructions: "Remote access is set in " + mcpScreen(mcpCallScreenLanguage(ctx, app), "serverAdmin", "serverRemoteAccess") + "."}
 	if down := remoteAccessDownLine(status); down != "" {
 		output.Instructions = down + " " + output.Instructions
 	}

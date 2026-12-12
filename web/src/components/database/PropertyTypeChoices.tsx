@@ -10,11 +10,11 @@ import styles from "./databaseSheet";
 
 /**
  * The types a property can turn into, with the row page's names and icons:
- * the column menu's "유형 변경" and the property settings' "유형" list them,
- * the current type marked at its line's end, as Notion's (seen 2026-11-06).
- * The column menu's lights its first type as it opens, from the pointer or
- * the keys, its first ↓ the second; the property settings' lights none when
- * pressed open, its first ↓ its first row (`litOnOpen`, seen 2026-11-14).
+ * the column menu's "유형 변경" and the property settings' "유형" list them, the
+ * current type marked at its line's end. The column menu's lights its first
+ * type as it opens, from the pointer or the keys, its first ↓ the second;
+ * the property settings' lights none when pressed open, its first ↓ its
+ * first row (`litOnOpen`).
  * A list under a heading — the property settings' "유형" and the view
  * settings' "새 속성" — stands under it and its 🔍, which opens a search over
  * the types, with the one-column type lists' keys (PropertyTypeHeadedList).

@@ -75,7 +75,7 @@ var agentSecretOperations = map[string]agentSecretFields{
 	"DELETE /account/mfa/totp":                                  {In: []string{"password", "code"}},
 	"PUT /apps/{installId}/credentials/{key}":                   {In: []string{"values.<the app's secret field>"}},
 	"POST /admin/apps/installs/{installId}/hooks/{hook}/secret": {Out: []string{"secret"}},
-	"POST /organizations/{organizationId}/scim/tokens":          {Out: []string{"token"}},
+	"POST /admin/sso/connections/{connectionId}/scim/tokens":    {Out: []string{"token"}},
 	"POST /workspaces/{workspaceId}/notion-import/connections":  {In: []string{"token"}},
 }
 

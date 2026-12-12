@@ -1,0 +1,42 @@
+{
+  "pages": "Shafuka",
+  "pagesKinds": "Kayan aiki kamar Notion · Confluence · Coda",
+  "messenger": "Messenger",
+  "messengerKinds": "Kayan aiki kamar Slack · Microsoft Teams · Discord",
+  "building": "Ana gini",
+  "messengerBuilding": "Ana gina Messenger ɗin. Da zarar ya shirya, zai buɗe a nan.",
+  "opening": "Ana buɗewa a cikin burauza…",
+  "opened": "An buɗe a cikin burauza.",
+  "openFailed": "An kasa buɗe shi a cikin burauza. Sake danna.",
+  "serverTitle": "Sabar",
+  "server": {
+    "updateWaits": "Akwai sabon siga"
+  },
+  "status": {
+    "ownHere": "Wannan kwamfutar ita ce sabar · ita kaɗai ke buɗe shi",
+    "ownOutside": "Wannan kwamfutar ita ce sabar · sauran na'urori suna buɗe shi a {{address}}",
+    "ownAway": "Sabar wannan kwamfutar ba ta amsawa",
+    "server": "An haɗa da {{server}}",
+    "serverAway": "{{server}} ba ya amsawa. Idan ya amsa, za a iya buɗe shi.",
+    "thisComputer": "Wannan kwamfuta",
+    "choose": "Sabar da za a buɗe",
+    "addServer": "Ƙara wata sabar",
+    "openOwnSpace": "Buɗe wurina a wannan kwamfuta",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} da ƙari ɗaya",
+    "moreWorkspaces_other": "{{names}} da ƙari {{count}}"
+  },
+  "preferences": "Wannan kwamfuta",
+  "close": "Rufe",
+  "handedOver": {
+    "title": "Yanzu shafuka suna buɗewa a cikin burauza",
+    "opened_one": "An buɗe tab ɗin da yake buɗe a cikin burauza kamar yadda yake.",
+    "opened_other": "An buɗe tab guda {{count}} da suke buɗe a cikin burauza kamar yadda suke.",
+    "unopened_one": "Ba a buɗe tab na asusun da ba ya shiga wannan manhaja ba.",
+    "unopened_other": "Ba a buɗe tab guda {{count}} na asusunai da ba su shiga wannan manhaja ba.",
+    "left_one": "Shafi mai rubutun da sabar ba ta karɓa ba ya kasance a wannan na'urar kawai.",
+    "left_other": "Shafuka guda {{count}} masu rubutun da sabar ba ta karɓa ba suna kasancewa a wannan na'urar kawai.",
+    "noticesMac": "Sanarwa na ci gaba da fitowa daga Leafen a cikin sandar menu.",
+    "noticesWindows": "Sanarwa na ci gaba da fitowa daga Leafen a yankin sanarwa na sandar ayyuka."
+  }
+}

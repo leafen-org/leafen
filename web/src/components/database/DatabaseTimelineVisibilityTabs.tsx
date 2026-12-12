@@ -7,8 +7,7 @@ import styles from "./DatabaseTimelineVisibilityTabs.module.css";
 
 /**
  * A timeline's "속성 표시 여부" lists what its bars show and what its table
- * shows under two tabs, the table's opening on its own switch, as Notion's
- * (seen 2026-11-04).
+ * shows under two tabs, the table's opening on its own switch.
  */
 export function DatabaseTimelineVisibilityTabs({ view, tab, onTab, writable, onUpdateView }: {
   view: GraphView;

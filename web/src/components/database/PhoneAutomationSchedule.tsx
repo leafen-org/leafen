@@ -26,7 +26,7 @@ function today() {
   return civilDate(new Date());
 }
 
-/** "매..."'s choices at the screen's bottom, as Notion's: picking one opens its sheet. */
+/** "매..."'s choices at the screen's bottom: picking one opens its sheet. */
 export function PhoneSchedulePresets({ onPick, onClose }: { onPick(preset: SchedulePreset): void; onClose(): void }) {
   const { t } = useTranslation("databaseView");
   return (
@@ -40,8 +40,8 @@ export function PhoneSchedulePresets({ onPick, onClose }: { onPick(preset: Sched
 }
 
 /**
- * A short list of choices at the bottom with the chosen one ticked, as Notion's "일 / 주 / 개월 / 년"; the chosen row
- * may show something else at its end (`chosenEnd`), or be drawn whole (`chosenRow`) where it holds a field.
+ * A short list of choices at the bottom with the chosen one ticked; the chosen row may show something else at
+ * its end (`chosenEnd`), or be drawn whole (`chosenRow`) where it holds a field.
  */
 function ChoiceMenu<Key extends string>({ label, choices, chosen, onPick, onClose, data, chosenEnd, chosenRow, children }: {
   label: string; choices: ReadonlyArray<{ key: Key; label: string; description?: string }>; chosen: Key | null; onPick(key: Key): void; onClose(): void;
@@ -65,8 +65,8 @@ function ChoiceMenu<Key extends string>({ label, choices, chosen, onPick, onClos
   );
 }
 
-/** A month to pick a day from, today in red, days before the earliest faint and taking no press, as Notion's sheet (seen 2026-10-24): Notion's
- * month on a phone, the same as a filter's (DateFilterEditor's phone month; seen 2026-12-08 on the A90 at 411 in two tabs). */
+/** A month to pick a day from, today in red, days before the earliest faint and taking no press: a phone's month, the same as a
+ * filter's (DateFilterEditor's phone month). */
 function DayCalendar({ value, min, label, onPick }: { value: string; min: string; label: string; onPick(day: string): void }) {
   const { t } = useTranslation("propertyCell");
   const weekStart = useWeekStartDay();
@@ -92,7 +92,7 @@ function DayCalendar({ value, min, label, onPick }: { value: string; min: string
   );
 }
 
-/** The time zone, found by city or offset, as Notion's half sheet "시간대". */
+/** The time zone, found by city or offset. */
 function TimeZoneSheet({ zone, onPick, onClose }: { zone: string; onPick(zone: string): void; onClose(): void }) {
   const { t, i18n } = useTranslation("propertyCell");
   const [query, setQuery] = useState("");
@@ -148,16 +148,16 @@ function TimeZoneSheet({ zone, onPick, onClose }: { zone: string; onPick(zone: s
 type Picking = "unit" | "ordinal" | "weekday" | "time" | "start" | "end" | "zone" | null;
 
 /**
- * "실행 횟수"'s field in the ending's list: what is typed stays as typed, its count kept only while it is one from 1
- * to 999 (scheduleCount), ringed red while typed in holding another; the list closed and opened again shows the kept
- * count, as Notion's (seen 2026-12-08 on the A90 and at 1440, in two tabs each).
+ * "실행 횟수"'s field in the ending's list: what is typed stays as typed, its count kept only while it is one from 1 to
+ * 999 (scheduleCount), ringed red while typed in holding another; the list closed and opened again shows the kept
+ * count.
  */
 function PhoneRunsField({ runs, label, onRuns }: { runs: string; label: string; onRuns(runs: string): void }) {
   const [text, setText] = useState(runs);
   const refused = text !== "" && scheduleCount(text, databaseAutomationBounds.scheduleMaxRuns) === null;
   return (
     <span className={`${styles.field} ${styles.runsField}`} data-field-box data-refused-typing>
-      {/* A text field of three characters, as Notion's (the same day). */}
+      {/* A text field of three characters (the same day). */}
       <input maxLength={3} value={text} data-phone-schedule-runs aria-label={label} aria-invalid={refused || undefined}
         onChange={(event) => {
           const typed = event.currentTarget.value, count = scheduleCount(typed, databaseAutomationBounds.scheduleMaxRuns);
@@ -169,10 +169,10 @@ function PhoneRunsField({ runs, label, onRuns }: { runs: string; label: string; 
 }
 
 /**
- * A recurring trigger's sheet at the screen's bottom, as Notion's (seen
- * 2026-10-24 at 375px): "매 [1] [주 ⌄]", a week's days as circles, a
- * month's "지정 날짜 [1일 ⌄] [일 ⌄]" or "[1번째 ⌄] [월요일 ⌄]", 시간, 시작
- * 시간, 종료일 and 시간대 with their values in grey, and "다음 주기: …".
+ * A recurring trigger's sheet at the screen's bottom: "매 [1] [주 ⌄]", a
+ * week's days as circles, a month's "지정 날짜 [1일 ⌄] [일 ⌄]" or "[1번째 ⌄]
+ * [월요일 ⌄]", 시간, 시작 시간, 종료일 and 시간대 with their values in grey, and "다음
+ * 주기: …".
  */
 export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onChange, onClose }: {
   draft: ScheduleTriggerDraft; readOnly?: boolean; onChange(draft: ScheduleTriggerDraft): void; onClose(): void;
@@ -199,7 +199,7 @@ export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onC
       <span>{label}</span><span className={styles.value}>{value}</span>
     </button>
   );
-  // The unit's "⌄" is Notion's thin chevron, a month's day and weekday its filled one (seen 2026-12-08 on the A90 at 411).
+  // The unit's "⌄" is the thin chevron, a month's day and weekday the filled one.
   const chip = (key: Exclude<Picking, null>, label: string) => (
     <button type="button" className={styles.chip} disabled={readOnly} onClick={() => setPicking(key)} data-phone-schedule-chip={key}>
       {label}{key === "unit" ? <CountChevronDown size="small" trim aria-hidden="true" /> : <SidebarChevronDown size="small" trim aria-hidden="true" />}
@@ -209,8 +209,8 @@ export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onC
   const ending = scheduleEnding(draft);
   const endLabel = ending === "count" ? t("databaseView:scheduleEndAfterRunsValue", { count: Number(draft.endsAfter) })
     : ending === "date" ? dayLabel(draft.endsOn) : t("databaseView:scheduleEndNone");
-  // "ab", "0" or nothing in "매" stays as typed, red while typed in (blue while empty), and is read as missing, as Notion's
-  // (seen 2026-12-08 on the A90 and at 1440, in two tabs each).
+  // "ab", "0" or nothing in "매" stays as typed, red while typed in (blue while empty), and is read as
+  // missing.
   const intervalRefused = draft.interval !== "" && scheduleIntervalCount(draft) === null;
   const todayValue = today().toString();
   return (
@@ -219,9 +219,9 @@ export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onC
       <div className={styles.row} data-phone-schedule-row="every">
         <span>{t("databaseView:scheduleEveryLabel")}</span>
         <span className={styles.controls}>
-          {/* A label, so a press on its edge types in it as well. A text field, as Notion's (seen 2026-12-08 on the A90 at
-              411, in two tabs): the keyboard's letters, nothing typed refused but past the unit's longest count — Notion's
-              two characters for every unit; a day's three, as its 365 still take; left as typed (scheduleIntervalCount). */}
+          {/* A label, so a press on its edge types in it as well. A text field: the keyboard's letters, nothing typed
+              refused but past the unit's longest count — two characters for every unit; a day's three, as its 365
+              still take; left as typed (scheduleIntervalCount). */}
           <label className={`${styles.field} ${styles.interval}`} data-field-box data-refused-typing>
             <input maxLength={String(scheduleIntervalLimit(draft.frequency)).length} value={draft.interval} readOnly={readOnly} data-phone-schedule-interval
               aria-label={t(`databaseView:scheduleEvery.${draft.frequency}`)} aria-invalid={intervalRefused || undefined}
@@ -296,7 +296,7 @@ export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onC
           choices={[{ key: "none", label: t("databaseView:scheduleEndNone") }, { key: "count", label: t("databaseView:scheduleEndAfterRuns") },
             { key: "date", label: t("databaseView:scheduleEndOnDate") }]}
           // "특정 날짜" chosen shows its day at its end in grey, no ✓; "실행 횟수" chosen its count's field before the ✓, in its
-          // own row — as Notion's phone sheet (seen 2026-12-08 on the A90 at 411).
+          // own row.
           chosenEnd={ending === "date" ? <span className={styles.endDay} data-phone-schedule-end-day>{dayLabel(draft.endsOn)}</span> : undefined}
           chosenRow={ending === "count" && draft.endsAfter ? (
             <label className={`${sheetStyles.row} ${styles.runsRow}`} data-bare="true" data-chosen="true" data-phone-schedule-end="count">
@@ -308,15 +308,15 @@ export function PhoneScheduleSheet({ draft, readOnly, label, head, children, onC
           onPick={(key) => {
             // The count stays for 실행 횟수 again, the day goes (scheduleEnding).
             if (key === "none") update({ ending: "none", endsOn: "" });
-            // "실행 횟수" counts from 1, as Notion's.
+            // "실행 횟수" counts from 1.
             else if (key === "count") update({ ending: "count", endsOn: "", endsAfter: draft.endsAfter || "1" });
-            // A day is a week from today at first, as Notion's.
+            // A day is a week from today at first.
             else if (ending !== "date") {
               const week = today().add({ days: 7 }).toString();
               update({ ending: "date", endsOn: week < draft.startsOn ? draft.startsOn : week });
             }
           }}>
-          {/* Its days before today are disabled, not those before the start, as Notion's (and the computer's window). */}
+          {/* Its days before today are disabled, not those before the start (and the computer's window). */}
           {ending === "date" ? <DayCalendar value={draft.endsOn} min={todayValue} label={t("databaseView:scheduleEndsOn")}
             onPick={(endsOn) => update({ endsOn })} /> : null}
         </ChoiceMenu>

@@ -93,7 +93,8 @@
       "or": "au",
       "placeholder": "Bandika kiungo cha picha…",
       "next": "Endelea",
-      "noImage": "Hakuna picha iliyopatikana kwenye kiungo hiki."
+      "noImage": "Hakuna picha iliyopatikana kwenye kiungo hiki.",
+      "pasteAnother": "Jaribu kiungo kingine kwa {{mod}}+V."
     },
     "pasteHint": "au {{mod}}+V ili kubandika picha au kiungo",
     "pasteLinkHint": "Bandika kiungo cha picha kwa {{mod}}+V",

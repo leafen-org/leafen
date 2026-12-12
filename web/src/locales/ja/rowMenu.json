@@ -27,7 +27,6 @@
     "openIn": "表示形式：",
     "newTab": "新規タブ",
     "openInNewTab": "新しいタブで開く",
-    "openInNewWindow": "新しいウィンドウで開く",
     "openInSidePeek": "サイドピークで開く",
     "copyLink": "リンクをコピー",
     "copyAllLinks": "すべてのリンクをコピー",
@@ -121,6 +120,10 @@
     "nothingToCopy": "このページにはコピーするものがありません",
     "alreadyDuplicatingPage": "このページはすでに複製中です。完了すると、コピーがサイドバーに表示されます。",
     "couldntConvertToTeamspace": "ページをチームスペースに変換できませんでした"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "このページのフルアクセス権限を持っているのはあなただけです。ページから離れる前に他のユーザーにフルアクセス権限を付与するか、ページをゴミ箱に移動してください。",
+    "ok": "OK"
   },
   "notify": {
     "label": "通知設定",

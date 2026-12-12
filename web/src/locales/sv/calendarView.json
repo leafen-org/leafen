@@ -11,15 +11,6 @@
     "nextWeek": "Nästa vecka",
     "nextMonth": "Nästa månad"
   },
-  "weekdays": {
-    "sun": "Sön",
-    "mon": "Mån",
-    "tue": "Tis",
-    "wed": "Ons",
-    "thu": "Tor",
-    "fri": "Fre",
-    "sat": "Lör"
-  },
   "gridAriaLabel": "Kalender för {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} objekt",

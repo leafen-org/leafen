@@ -96,7 +96,7 @@ func forgetImportedPeoplePairs(app core.App, workspaceID string, notionUserIDs [
 	sources := make([]string, 0, len(notionUserIDs))
 	for _, id := range notionUserIDs {
 		if id = canonicalNotionID(id); id != "" {
-			sources = append(sources, importedPeopleSourcePrefix+id)
+			sources = append(sources, notionMigrationKeptID(id))
 		}
 	}
 	if len(sources) == 0 {
@@ -114,7 +114,8 @@ func forgetImportedPeoplePairs(app core.App, workspaceID string, notionUserIDs [
 }
 
 // rememberedNotionPeoplePairs is what the workspace's mappings made each
-// Notion person, by their Notion ID as canonicalNotionID writes it, as a run
+// Notion person, by their Notion ID as canonicalNotionID writes it, and each
+// stand-in by theirs (notionMigrationKeptPersonID), as a run
 // that began at before (in milliseconds; 0 for now) reads it throughout:
 // those still the workspace's member or invitee, as a mapping takes them
 // (validateImportedPeopleTargets).
@@ -128,10 +129,11 @@ func rememberedNotionPeoplePairs(app core.App, workspaceID string, before int64)
 	}{}
 	if err := app.DB().NewQuery(`
 		SELECT [[source_id]],[[target_id]] FROM {{leafen_imported_people_pairs}}
-		WHERE [[workspace_id]]={:workspaceId} AND substr([[source_id]], 1, length({:prefix}))={:prefix}
-			AND [[mapped_at]]<={:before}
+		WHERE [[workspace_id]]={:workspaceId} AND [[mapped_at]]<={:before}
+			AND (substr([[source_id]], 1, length({:prefix}))={:prefix} OR substr([[source_id]], 1, length({:standIn}))={:standIn})
 		ORDER BY [[source_id]]
-	`).Bind(dbx.Params{"workspaceId": workspaceID, "prefix": importedPeopleSourcePrefix, "before": before}).All(&rows); err != nil {
+	`).Bind(dbx.Params{"workspaceId": workspaceID, "prefix": importedPeopleSourcePrefix, "standIn": workspaceImportPersonPrefix,
+		"before": before}).All(&rows); err != nil {
 		return nil, err
 	}
 	pairs := map[string]string{}
@@ -152,7 +154,9 @@ func rememberedNotionPeoplePairs(app core.App, workspaceID string, before int64)
 	}
 	for _, row := range rows {
 		if _, invited := invitees[row.TargetID]; eligible[row.TargetID] || invited {
-			pairs[canonicalNotionID(strings.TrimPrefix(row.SourceID, importedPeopleSourcePrefix))] = row.TargetID
+			if person, kept := notionMigrationKeptPersonID(row.SourceID); kept {
+				pairs[person] = row.TargetID
+			}
 		}
 	}
 	return pairs, nil

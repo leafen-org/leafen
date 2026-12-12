@@ -1,7 +1,7 @@
 import { Suspense, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { lazyScreen } from "@/lib/lazyScreen";
 import type { GraphBlock } from "@/contentGraph";
-import { NotionSelect } from "@/components/database/NotionSelect";
+import { MenuSelect } from "@/components/database/MenuSelect";
 import { BLOCK_TEXT_ROOT_PREFIX } from "@/lib/blockTextEditing";
 import { yTextToRichText } from "@/lib/collaborationCrdtCodec";
 import type { TextSpan } from "@/lib/types";
@@ -11,9 +11,10 @@ import { rememberCodeBlockLanguage } from "@/lib/blockDefaults";
 import { CodeWrapIcon, Copy, DotsHorizontal } from "@/icons/leafen";
 import { blockItemText } from "./blockItemLabels";
 import { codeLanguageOptions, codeLanguageSearchRank, PLAIN_TEXT_CODE_LANGUAGE } from "./codeLanguages";
-import { openBlockToolMenu } from "./editorCommands";
+import { openBlockToolMenu, requestEditorBlockSelection } from "./editorCommands";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
-import { focusEditable, focusEditableNextFrame } from "./focus";
+import { focusEditable, focusNextFrame } from "./focus";
+import { heldCodeCaret, heldCodeCaretField, type HeldCodeCaret } from "./codeLanguageCaret";
 import { BlockCornerHandles } from "./BlockCornerHandles";
 import { MermaidDownloadTool, MermaidExpandTool, MermaidFormatTool, MermaidLightbox, mermaidFormat } from "./MermaidBlockTools";
 import { staticProjectionSpans } from "./nativeTiptapGraph";
@@ -21,12 +22,11 @@ import { NativeTiptapReactContext } from "./nativeTiptapReactContext";
 import { followKeptDrag } from "./nativeTiptapWidgetSelection";
 import styles from "./editorStyles.generated.module.css";
 
-// Notion's language list: 240 wide, half the window high, 8px under its
-// button (seen 2026-11-20: 361.5 in a 723 window; 480 seen 2026-10-29 in a
-// taller one), whole: over its button where only that side has room, else
-// under it moved up into the window, 4.5 from its top and foot (seen
-// 2026-11-20 at 1440×723: a button at 314..338 put it at 346..707.5, at
-// 374..398 over it at 4.5..366, at 373.5..397.5 under it moved to 357.5..719).
+// The language list: 240 wide, half the window high, 8px under its button,
+// whole: over its button where only that side has room, else under it moved
+// up into the window, 4.5 from its top and foot (in a 723 window a button at
+// 314..338 puts it at 346..707.5, at 374..398 over it at 4.5..366, at
+// 373.5..397.5 under it moved to 357.5..719).
 const codeLanguageMenu = () => ({ width: 240, maxHeight: (typeof window === "undefined" ? 900 : window.innerHeight) / 2, gap: 8, whole: 4.5 });
 
 // Without its code the block's code stays plain, as it shows while that comes.
@@ -61,8 +61,8 @@ function useCodeText(adapter: NativeEditorGraphAdapter, block: GraphBlock) {
 }
 
 // A code ending in a line break shows the empty line after it, as the
-// editable under the copy does (the editor puts a break there) and as Notion's
-// code does with a zero-width space after the break (seen 2026-12-04): a pre
+// editable under the copy does (the editor puts a break there), with a
+// zero-width space after the break: a pre
 // drops the empty line after its last break. Without it a code ending in
 // empty lines rested a line short, the editable under it scrolling and its
 // last line out of sight. The space is past the code's marks, so it is written
@@ -86,22 +86,25 @@ function pressedOffset(copy: HTMLElement, x: number, y: number): number | "end" 
 }
 
 /**
- * A code block as Notion shows it (seen 2026-10-29): on hover one group of
+ * A code block: on hover one group of
  * its language, copy, word wrap and the block's menu, highlighting while the
  * block is not being edited, and a diagram preview for Mermaid. The caption
- * is the block's shared caption. Notion has no line numbers, so neither does
- * this (a stored `lineNumbers` is left alone and not drawn).
+ * is the block's shared caption. It shows no line numbers (a stored
+ * `lineNumbers` is left alone and not drawn).
  */
 export function CodeBlock({
   adapter,
   block,
   editable,
   engineFocused,
+  reads = "ltr",
 }: {
   adapter: NativeEditorGraphAdapter;
   block: GraphBlock;
   editable: ReactNode;
   engineFocused: boolean;
+  /** The way its code reads, by its first letter (NativeTiptapTextView). */
+  reads?: "ltr" | "rtl";
 }) {
   const notice = useCopyNotice();
   const stored = typeof block.content.language === "string" ? block.content.language.trim() : "";
@@ -111,7 +114,7 @@ export function CodeBlock({
   const isMermaid = language === "mermaid";
   const format = isMermaid ? mermaidFormat(block.content.previewFormat) : "code";
   const showsDiagram = isMermaid && format !== "code";
-  // A diagram its code cannot draw has no picture to open, save or size: its tools and pills go, as Notion's (seen 2026-11-06).
+  // A diagram its code cannot draw has no picture to open, save or size: its tools and pills go.
   const [broken, setBroken] = useState(false);
   const drawn = showsDiagram && !broken;
   const showHighlight = !engineFocused && Boolean(language) && codeText.length > 0;
@@ -130,35 +133,30 @@ export function CodeBlock({
   // Its bar and a diagram's side grips come with the pointer moving onto the
   // block, never with the caret in its code: a block "/코드" or "/mermaid"
   // makes under a resting pointer shows them only once the pointer moves.
-  // Notion's, measured 2026-11-16 in Chrome at 1440, dark, with no script in
-  // the page: the pointer resting where the block came up, no bar until it
-  // moved (twice, in two tabs); the caret in a code or Mermaid block with the
-  // pointer outside, no bar or grips; the pointer over it, both. As the page
-  // scrolls it from a still pointer, :hover puts them away (the CSS).
+  // The pointer resting where the block came up shows no bar until it
+  // moves; the caret in a code or Mermaid block with the pointer outside, no
+  // bar or grips; the pointer over it, both. As the page
   const [pointed, pointerHandlers] = usePointedByMove();
   const engine = useContext(NativeTiptapReactContext);
   const [expanded, setExpanded] = useState(false);
-  // A diagram's block is sized by its side pills, centered, as Notion's (seen 2026-11-05).
+  // A diagram's block is sized by its side pills, centered.
   const [draggedWidth, setDraggedWidth] = useState<number | null>(null);
   const storedWidth = typeof block.content.width === "number" ? Math.max(1, Math.min(100, block.content.width)) : undefined;
   const width = showsDiagram ? draggedWidth ?? (storedWidth && storedWidth < 100 ? storedWidth : undefined) : undefined;
 
   // A language chosen while the caret was in the code gives the caret back
-  // where it was, as Notion's (seen 2026-11-06); chosen from outside, the
-  // focus stays on the language, as Notion's.
-  const caretBeforeLanguage = useRef<number | null>(null);
+  // where it was; in the caption, only a language that turns the block into
+  // a diagram or back does, its view drawn anew — another leaves the focus on
+  // the language (Python to Mermaid and Mermaid to JavaScript, a letter typed
+  // after the pick goes in the caption; Plain Text and JavaScript to Python,
+  // the letter goes nowhere and the language keeps its ring). Chosen with the
+  // caret in another block or none, the focus stays on the language.
+  const caretBeforeLanguage = useRef<HeldCodeCaret | null>(null);
   function rememberCaret() {
-    caretBeforeLanguage.current = null;
-    const code = blockRef.current?.querySelector('[data-rt-editable="true"]');
-    const caret = window.getSelection();
-    if (!engineFocused || !code || !caret?.rangeCount || !caret.anchorNode || !code.contains(caret.anchorNode)) return;
-    const before = document.createRange();
-    before.selectNodeContents(code);
-    before.setEnd(caret.anchorNode, caret.anchorOffset);
-    caretBeforeLanguage.current = before.toString().length;
+    caretBeforeLanguage.current = heldCodeCaret(engine?.controller.editor, block.id);
   }
 
-  // The icon stays and a toast says "코드 복사 완료", as Notion's code block (seen 2026-11-07).
+  // The icon stays and a toast says "코드 복사 완료".
   function copyCode() {
     return notice(codeText, blockItemText("code.copied"));
   }
@@ -168,14 +166,18 @@ export function CodeBlock({
       ref={blockRef}
       className={styles.codeBlock}
       data-wrap={wrap ? "true" : undefined}
+      data-highlighted={language ? "true" : undefined}
       data-mermaid-format-shown={isMermaid ? format : undefined}
       data-resizing={draggedWidth !== null ? "true" : undefined}
       data-pointed={pointed ? "true" : undefined} {...pointerHandlers}
       style={width ? { width: `${width}%`, marginInline: "auto" } : undefined}
     >
-      <div className={styles.codeToolbar} contentEditable={false} role="toolbar" aria-label={blockItemText("code.toolbar")}>
+      {/* Its language, copy, wrap and "⋯" read left to right in every block,
+          at its top end: the top left of one whose code reads from the right. */}
+      <div className={styles.codeToolbar} contentEditable={false} role="toolbar" aria-label={blockItemText("code.toolbar")} dir="ltr"
+        data-code-reads={reads}>
         <span className={styles.codeLanguageHold} onPointerDownCapture={rememberCaret}>
-        <NotionSelect
+        <MenuSelect
           className={styles.codeLanguageSelect}
           buttonClassName={styles.codeLanguageButton}
           backdropClassName={styles.editorSelectBackdrop}
@@ -195,9 +197,12 @@ export function CodeBlock({
           onChange={(next) => {
             adapter.updateBlock(block, { language: next });
             rememberCodeBlockLanguage(next);
-            const at = caretBeforeLanguage.current;
+            const held = caretBeforeLanguage.current;
             caretBeforeLanguage.current = null;
-            if (at !== null) focusEditableNextFrame(block.id, at);
+            if (held && (held.field !== "caption" || (next === "mermaid") !== isMermaid)) focusNextFrame(() => {
+              const field = heldCodeCaretField(engine?.controller.editor, held);
+              return field ? { field, position: held.at } : null;
+            });
           }}
         />
         </span>
@@ -234,7 +239,7 @@ export function CodeBlock({
           </button>
         )}
       </div>
-      {/* Code isn't spell-checked, as Notion's isn't (seen 2026-10-31): its
+      {/* Code isn't spell-checked: its
           text and the colored copy over it sit in the editor's editable area. */}
       <div
         className={styles.codeBody}
@@ -255,13 +260,13 @@ export function CodeBlock({
               className={`${styles.codeHighlighted} ${styles.richMarks}`}
               aria-hidden="true"
               data-code-highlight
-              // A drag over the colored words chooses the code's, as Notion's (seen
-              // 2026-11-07): it doesn't start the page's selection of blocks.
+              // A drag over the colored words chooses the code's: it doesn't
+              // start the page's selection of blocks.
               onPointerDown={(event) => { if (event.button === 0) event.stopPropagation(); }}
               onMouseDown={(event) => {
                 // Clicking the highlighted text resumes editing the block where it was
-                // pressed, as Notion's code takes the caret (seen 2026-11-06), linked
-                // words too, which code doesn't draw as links (codeHighlightPrismHtml.ts).
+                // pressed, the caret at the press, linked words too, which code
+                // doesn't draw as links (codeHighlightPrismHtml.ts).
                 event.preventDefault();
                 // The body around would put the caret at the end after this.
                 event.stopPropagation();
@@ -277,15 +282,32 @@ export function CodeBlock({
         </div>
       </div>
       {showsDiagram ? (
-        // A press on the diagram is its large view's alone, as Notion's: it puts no caret in the code nor chooses it,
-        // so closing the view gives the focus back to nothing (seen 2026-11-29: Chrome 1440, its Escape then a letter
-        // went nowhere; iPhone Safari 402, no caret, keyboard or tool strip). Here the editor took the press first — the
-        // code chosen whole, and the letter typed after the view's Escape replaced it; on a phone the caret at its end,
-        // the keyboard and the caret's tool strip up. The editor hears it after this capture, and leaves it pressed.
+        // A press on the diagram is its large view's alone: it puts no caret in the code nor chooses it, so
+        // closing the view gives the focus back to nothing (its Escape then a letter goes nowhere; on a phone no
+        // caret, keyboard or tool strip). Here the editor took the press first — the code chosen whole, and the
+        // letter typed after the view's Escape replaced it; on a phone the caret at its end, the keyboard and the
+        // caret's tool strip up. Nor does it choose the block: one chosen before is let go (after its Escape no
+        // block chosen, with the caret in a line before or a block chosen before, and a letter typed goes
+        // nowhere); the block's own press (BlockFrame) chose it, left chosen after. So the press stops at this
+        // capture: neither the editor nor the block hears it.
+        // A node a `click` line links (its link taken out, MermaidPreview) chooses the block instead (no large
+        // view, the tab staying on the page).
         <div ref={previewRef} data-mermaid-preview data-format={format} contentEditable={false}
-          onMouseDownCapture={(event) => { if ((event.target as Element).closest?.("svg")) event.preventDefault(); }}
+          onMouseDownCapture={(event) => {
+            const pressed = event.target as Element;
+            if (!pressed.closest?.("svg")) return;
+            event.preventDefault();
+            if (pressed.closest("a")) {
+              if (event.button === 0) requestEditorBlockSelection(block.id, false, event.currentTarget);
+              return;
+            }
+            event.stopPropagation();
+            if (event.button === 0) engine?.setSelection((current) => current.size ? new Set() : current);
+          }}
           onClick={(event) => {
-            if ((event.target as Element).closest?.("svg")) setExpanded(true);
+            const pressed = event.target as Element;
+            if (pressed.closest?.("svg a")) event.preventDefault();
+            else if (pressed.closest?.("svg")) setExpanded(true);
           }}>
           <Suspense
             fallback={(

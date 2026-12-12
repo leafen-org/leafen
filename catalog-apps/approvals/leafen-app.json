@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.approvals",
   "slug": "approvals",
-  "version": "1.0.36",
+  "version": "1.0.38",
   "name": { "en": "Approvals", "ko": "결재" },
   "description": {
     "en": "Ask for approval, decide what waits for you and see where every request stands.",

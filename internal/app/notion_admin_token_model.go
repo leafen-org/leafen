@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -104,44 +105,52 @@ func normalizeNotionAdminTokenCreate(input notionAdminTokenCreateInput) (normali
 	normalized := normalizedNotionAdminTokenCreate{
 		RequestID: strings.TrimSpace(input.RequestID), Label: strings.TrimSpace(input.Label),
 	}
-	if normalized.RequestID == "" || normalized.Label == "" ||
-		utf8.RuneCountInString(normalized.RequestID) > notionAdminTokenMaxRequestIDRunes ||
-		utf8.RuneCountInString(normalized.Label) > notionAdminTokenMaxLabelRunes {
-		return normalizedNotionAdminTokenCreate{}, errNotionAdminTokenInvalid
+	if err := notionAdminTokenRequestIDRefusal(normalized.RequestID); err != nil {
+		return normalizedNotionAdminTokenCreate{}, err
+	}
+	if normalized.Label == "" || utf8.RuneCountInString(normalized.Label) > notionAdminTokenMaxLabelRunes {
+		return normalizedNotionAdminTokenCreate{}, notionAdminTokenFieldRefused("label", normalized.Label == "",
+			fmt.Sprintf("the token's name, at most %d characters", notionAdminTokenMaxLabelRunes))
 	}
 	var err error
-	if normalized.Capabilities, err = normalizeNotionAdminValues(input.Capabilities, true); err != nil {
+	if normalized.Capabilities, err = normalizeNotionAdminValues("capabilities", input.Capabilities, true); err != nil {
 		return normalizedNotionAdminTokenCreate{}, err
 	}
-	if normalized.WorkspaceIDs, err = normalizeNotionAdminValues(input.WorkspaceIDs, false); err != nil {
+	if normalized.WorkspaceIDs, err = normalizeNotionAdminValues("workspaceIds", input.WorkspaceIDs, false); err != nil {
 		return normalizedNotionAdminTokenCreate{}, err
 	}
-	if normalized.LegalHoldIDs, err = normalizeNotionAdminValues(input.LegalHoldIDs, false); err != nil {
+	if normalized.LegalHoldIDs, err = normalizeNotionAdminValues("legalHoldIds", input.LegalHoldIDs, false); err != nil {
 		return normalizedNotionAdminTokenCreate{}, err
 	}
 	if input.ExpiresAt != nil {
 		expires, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(*input.ExpiresAt))
 		if err != nil || expires.UnixMilli() <= 0 {
-			return normalizedNotionAdminTokenCreate{}, errNotionAdminTokenInvalid
+			return normalizedNotionAdminTokenCreate{}, notionAdminTokenFieldRefused("expiresAt", false, "an RFC 3339 time, or null for none")
 		}
 		normalized.ExpiresAt = expires.UTC().UnixMilli()
 	}
 	return normalized, nil
 }
 
-func normalizeNotionAdminValues(values []string, capabilities bool) ([]string, error) {
+// normalizeNotionAdminValues reads a token's capabilities, or the IDs of
+// the workspaces or legal holds it reaches ("*" alone for all of them),
+// field naming the list a refusal names.
+func normalizeNotionAdminValues(field string, values []string, capabilities bool) ([]string, error) {
 	if len(values) > notionAdminTokenMaxResourceIDs || capabilities && len(values) == 0 {
-		return nil, errNotionAdminTokenInvalid
+		if capabilities {
+			return nil, notionAdminTokenCapabilitiesRefused(len(values) == 0)
+		}
+		return nil, notionAdminTokenFieldRefused(field, false, fmt.Sprintf("at most %d IDs, or [\"*\"] for all", notionAdminTokenMaxResourceIDs))
 	}
 	seen := map[string]struct{}{}
 	result := make([]string, 0, len(values))
 	for _, raw := range values {
 		value := strings.TrimSpace(raw)
 		if value == "" || utf8.RuneCountInString(value) > notionAdminTokenMaxResourceIDRunes {
-			return nil, errNotionAdminTokenInvalid
+			return nil, notionAdminTokenFieldRefused(field, false, fmt.Sprintf("each entry an ID of at most %d characters", notionAdminTokenMaxResourceIDRunes))
 		}
 		if capabilities && !validNotionAdminCapability(value) {
-			return nil, errNotionAdminTokenInvalid
+			return nil, notionAdminTokenCapabilitiesRefused(false)
 		}
 		if _, exists := seen[value]; exists {
 			continue
@@ -151,7 +160,7 @@ func normalizeNotionAdminValues(values []string, capabilities bool) ([]string, e
 	}
 	if !capabilities && len(result) > 1 {
 		if _, wildcard := seen["*"]; wildcard {
-			return nil, errNotionAdminTokenInvalid
+			return nil, notionAdminTokenFieldRefused(field, false, "IDs, or [\"*\"] alone for all, not beside IDs")
 		}
 	}
 	sort.Strings(result)

@@ -15,37 +15,36 @@ import { PageIconPicker } from "./PageIconPicker";
 import { usePageHeadSheet } from "./PageHeadSheetPickers";
 import { PageRenamePopover } from "./PageRenamePopover";
 import { onPageRenameRequest } from "./pageRenameRequest";
-import { DatabaseTitleField, DatabaseTitleText } from "../database/DatabaseTitleField";
+import { DatabaseTitleField, DatabaseTitleText, databaseNameReading } from "../database/DatabaseTitleField";
 import { DatabaseTitleIcon } from "../database/DatabaseTitleIcon";
 import styles from "./InlineDatabasePageTitle.module.css";
 
 /**
  * An inline database opened alone as a page: its icon and name as the
- * page's title, as Notion's (seen 2026-10-01). Renaming it renames the
+ * page's title. Renaming it renames the
  * database. Over its title "아이콘 추가" gives the database an icon, which
  * the database's title shows wherever it is; the icon opens its picker.
  * The database's description sits under it, its control beside "아이콘 추가".
- * The top bar's last piece renames it from the rename popover (seen 2026-10-27).
+ * The top bar's last piece renames it from the rename popover.
  */
 export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSpans, icon, name = "shown", nameAsked = false, placeholder: givenPlaceholder, readOnly,
   onTitleChange, onTitleShown, onIconChange, uploadTarget, cover, description, verifyControl, verificationNote }: {
   title: string;
-  /** The name's formatting, which it shows and edits, as Notion's (seen 2026-11-07). */
+  /** The name's formatting, which it shows and edits. */
   titleSpans?: readonly TextSpan[];
   /**
    * Whether its large name shows: a linked database's only once it has a
-   * name of its own, as Notion's (seen 2026-10-15) — "↗ 〈source〉" under it
+   * name of its own — "↗ 〈source〉" under it
    * names it meanwhile; a view block's — a dashboard's, a link's still
    * waiting for its source — never, its icon standing alone over its views,
-   * which may show their own title row (seen 2026-11-09).
+   * which may show their own title row.
    */
   name?: "shown" | "onceNamed" | "none";
   /**
    * A peek opening on its title while it has no name (PagePeek): its name's
    * field waits, unseen, for that caret; while the caret is in it, it shows
    * empty, its placeholder the name it goes by, and it goes again once the
-   * caret leaves it unnamed — as Notion's side peek of an unnamed linked
-   * database (seen 2026-12-07 in Chrome).
+   * caret leaves it unnamed.
    */
   nameAsked?: boolean;
   /** What it shows while untitled: "새 데이터베이스", or its sources' names (untitledDatabaseSourcesName). */
@@ -56,9 +55,7 @@ export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSp
   /**
    * Its rename box's words at each key, where it heads a page named by it
    * (a linked database's own page, a view block's): shown in the window, the
-   * path and the sidebar before they are saved, as a page's title typed is —
-   * as Notion's tab follows each letter typed there (seen 2026-12-07 in
-   * Chrome, two tabs at two times). Without, the box writes its name at each
+   * path and the sidebar before they are saved, as a page's title typed is. Without, the box writes its name at each
    * key, as its large name does, and the window named by it follows.
    */
   onTitleShown?: (title: string) => void;
@@ -151,7 +148,7 @@ export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSp
               <span>{t("addCover")}</span>
             </button>
           ) : null}
-          {/* Verification before the description, as Notion's (seen 2026-10-01). */}
+          {/* Verification before the description. */}
           {verifyControl}
           {rowOptions && description?.control}
         </div>
@@ -169,9 +166,9 @@ export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSp
         ) : null}
         {!nameShown && !nameWaiting ? null : readOnly ? (
           // Locked or read only, an unnamed one keeps its faint "새 데이터베이스", as a page's title does — unlike its
-          // inline title row, which reads it in the name's color (Notion's, seen 2026-12-08 in Chrome, two tabs at two times).
+          // inline title row, which reads it in the name's color.
           title ? (
-            <h1 className={styles.name} data-inline-database-page-name>
+            <h1 className={`${styles.name} ${databaseNameReading.className}`} dir={databaseNameReading.dir} data-inline-database-page-name>
               <DatabaseTitleText title={title} spans={titleSpans} />
             </h1>
           ) : <h1 className={styles.name} data-inline-database-page-name data-empty="true" data-placeholder={placeholder} />
@@ -185,8 +182,7 @@ export function InlineDatabasePageTitle({ title: savedTitle, titleSpans: savedSp
       {description?.field}
       {renameAt && pageId ? (
         // Its own icon, as its large one shows it — not by the page's ID, which names the page holding an inline
-        // database opened alone, whose icon it would show (Notion's box shows the database's, ▦ while it has none,
-        // seen 2026-12-07 in Chrome, two tabs at two times); a picture picked goes up for the page, as its large one's.
+        // database opened alone, whose icon it would show; a picture picked goes up for the page, as its large one's.
         <PageRenamePopover page={{ workspaceId: uploadTarget?.workspaceId ?? "", icon: icon.icon, iconType: icon.iconType, kind: "database" }}
           uploadTarget={uploadTarget} iconFallback="database" title={title} titleSpans={titleSpans} untitled={placeholder} at={renameAt} onTitleChange={onTitleChange}
           onTitleShown={showTyped} asTyped={!onTitleShown}

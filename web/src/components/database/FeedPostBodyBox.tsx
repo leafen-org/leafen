@@ -4,12 +4,11 @@ import { ArrowDown } from "@/icons/leafen";
 import styles from "./FeedPostBodyBox.module.css";
 
 /**
- * A feed post's body box, as Notion's feed draws it (seen 2026-11-17 in two
- * tabs, at 1440 and at 1024: the box at most 500px high, its overflow
- * hidden): a body taller than the box ends in a 30px fade into the post's
- * ground, 28px up into the box, with "↓ 더 보기" in its middle; pressing it
- * shows the whole body in place, the fade gone. A body that fits has none.
- * `className` draws the box (FeedPost's .body, where its height is set).
+ * A feed post's body box: a body taller than the box ends in a 30px fade
+ * into the post's ground, 28px up into the box, with "↓ 더 보기" in its
+ * middle; pressing it shows the whole body in place, the fade gone. A body
+ * that fits has none. `className` draws the box (FeedPost's .body, where
+ * its height is set).
  */
 export function FeedPostBodyBox({ className, children }: { className: string; children: ReactNode }) {
   const { t } = useTranslation("feedPost");

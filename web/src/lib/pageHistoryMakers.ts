@@ -2,8 +2,7 @@ import { pageHistoryAuthorKey, pageHistoryAuthorOf } from "@/lib/pageHistoryGrou
 import type { PageHistoryChange } from "@/pageHistoryWire.generated";
 
 // Who made what in an entry more than one maker changed, for a preview that
-// marks each maker's work in their color as Notion's does (seen 2026-11-29,
-// two synthetic pages in two tabs): every added word in its writer's color,
+// marks each maker's work in their color: every added word in its writer's color,
 // every struck one in the color of who took it out, two makers' words within
 // one block too, and the chip over a change naming who changed that block
 // last.

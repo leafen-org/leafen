@@ -9,13 +9,13 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// An automation's or a button's "웹훅 보내기" posts what Notion's posts
-// (seen 2026-11-09): {"source": {"type": "automation", "automation_id",
+// An automation's or a button's "웹훅 보내기" posts, in the
+// Notion-compatible form, {"source": {"type": "automation", "automation_id",
 // "action_id", "event_id", "attempt"}, "data": the page it ran for, as the
-// Public API gives it}. An automation's database page carries the
-// properties the action chose, by name and in the API's form, empty ones
-// too; a button sends its page with all of its properties and says who
-// pressed it ("user_id").
+// Public API gives it}. An automation's database page, and a database
+// button's row, carry the properties the action chose ("콘텐츠"), by name and
+// in the API's form, empty ones too; a page's button sends its page with all
+// of its properties. A button says who pressed it ("user_id").
 
 // databaseAutomationWebhookBody is the body a webhook action sends, read
 // when the automation runs; its attempt is the delivery's own, set as it
@@ -26,7 +26,7 @@ func databaseAutomationWebhookBody(
 	action interactiveAutomationAction,
 	outcomeID string,
 ) (map[string]any, error) {
-	// Its ids are UUIDs, as Notion's, each the same for the same
+	// Its ids are UUIDs, each the same for the same
 	// automation, action and run.
 	source := map[string]any{
 		"type":          "automation",
@@ -53,10 +53,11 @@ func databaseAutomationWebhookBody(
 
 // databaseAutomationWebhookPage is the page an automation ran for as the
 // Public API reads it to whoever the automation runs as: a database page
-// with the properties the automation chose, or a button's page with all of
-// its own, as a button chooses none (Notion's help: "database button
-// properties can't be selected"; its page button sends the page's title);
-// nil for a schedule's run, which is about no page.
+// with the properties the automation or the database's button chose (a
+// database button's webhook has its "콘텐츠" checks),
+// or a page button's page with all of its own, as a page button chooses
+// none (its card has no "콘텐츠"); nil for a
+// schedule's run, which is about no page.
 func databaseAutomationWebhookPage(
 	app core.App,
 	candidate databaseAutomationEvaluationCandidate,
@@ -78,7 +79,8 @@ func databaseAutomationWebhookPage(
 		origin: origin, principalID: principalID, issuedAt: time.Now().UTC(), lifetime: notionHostedFileLifetime,
 	}
 	rowID := candidate.RowID
-	if rowID == "" && interactiveAutomationButtonDelivery(candidate.DefinitionID) {
+	pageButton := rowID == "" && interactiveAutomationButtonDelivery(candidate.DefinitionID)
+	if pageButton {
 		page, err := app.FindRecordById(pagesCollection, candidate.PageID)
 		if err != nil {
 			return nil, err
@@ -103,7 +105,7 @@ func databaseAutomationWebhookPage(
 	if err != nil {
 		return nil, err
 	}
-	if interactiveAutomationButtonDelivery(candidate.DefinitionID) {
+	if pageButton {
 		return notionDatabaseRowPageObject(app, origin, current, identities, projected, fileIssuer)
 	}
 	chosen := make(map[string]struct{}, len(propertyIDs))
@@ -123,7 +125,7 @@ func databaseAutomationWebhookPage(
 }
 
 // databaseAutomationWebhookBodyAttempt gives a webhook's body the attempt
-// it goes out on, as Notion's "source.attempt", keeping the rest as stored.
+// it goes out on ("source.attempt"), keeping the rest as stored.
 func databaseAutomationWebhookBodyAttempt(body json.RawMessage, attempt int) json.RawMessage {
 	var parts struct {
 		Source map[string]json.RawMessage `json:"source"`

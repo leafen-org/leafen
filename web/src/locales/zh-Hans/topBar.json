@@ -8,6 +8,7 @@
   "comment": "评论",
   "copiedPageLink": "已将页面链接拷贝到剪贴板",
   "copyLink": "拷贝链接",
+  "shareLink": "共享链接",
   "copyInviteLink": "拷贝邀请链接",
   "expired": "已过期",
   "fullAccess": "全部权限",
@@ -35,10 +36,10 @@
   "wikiUpdateFailed": "无法更新 Wiki",
   "copying": "正在创建副本",
   "copied": "已创建副本",
-  "editedNow": "刚刚编辑",
-  "editedMinutesAgo": "{{minutes}} 分钟前编辑",
-  "editedHoursAgo": "{{hours}} 小时前编辑",
-  "editedDaysAgo": "{{days}} 天前编辑",
+  "editedNow": "上次编辑 刚刚",
+  "editedMinutesAgo": "上次编辑 {{minutes}} 分钟前",
+  "editedHoursAgo": "上次编辑 {{hours}} 小时前",
+  "editedDaysAgo": "上次编辑 {{days}} 天前",
   "editedOnDate": "上次编辑 {{date}}",
   "invite": "分享",
   "invitePeople": "邀请人员",
@@ -111,12 +112,8 @@
     "settings": "网站设置"
   },
   "siteReach": {
-    "loopback": "只有运行 Leafen 的这台计算机能打开此服务器，因此其他人目前还看不到它。",
-    "home": "只有它所在的网络能打开此服务器，因此网络外的人目前还看不到它。"
-  },
-  "webLinkBanner": {
-    "text": "已共享到网络：任何拥有链接的人都可以查看此页面。",
-    "editorsTip": "任何可以查看此页面的人都可能看到编辑者的姓名。"
+    "loopback": "仅在此计算机上打开；其他人都还看不到。",
+    "home": "仅在此网络上打开；网络外的人都还看不到。"
   },
   "requestEdit": "请求编辑权限",
   "editRequested": "已请求编辑权限",
@@ -191,6 +188,7 @@
   "restoreOptions": "查看恢复的权限选项",
   "viewDefaults": "查看默认设置",
   "restoreSettings": "恢复设置",
+  "restoreShort": "恢复",
   "relinkTitle": "重新链接共享设置？",
   "relinkDetail": "这些设置将恢复为 <page>{{title}}</page> 的设置",
   "relinkMore_other": "和另外 {{count}} 个…",
@@ -350,7 +348,8 @@
     "allow": "授予阅读权限",
     "ok": "OK",
     "allowed": "你邀请的所有人现在都能读取已链接的项目。",
-    "refused": "无法向他们开放部分项目。"
+    "refused": "无法向他们开放部分项目。",
+    "unread": "无法检查你邀请的所有人是否都能打开所链接的条目。此页面已经共享。"
   },
   "shareOffline": {
     "title": "未连接到服务器",

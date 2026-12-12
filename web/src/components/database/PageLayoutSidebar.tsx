@@ -41,12 +41,10 @@ function visibilityOf(property: GraphProperty): Visibility {
 }
 
 /**
- * The builder's settings, as Notion's (seen 2026-10-12): in its right column
- * "페이지 설정" (구조 and 옵션), whatever is chosen (seen 2026-11-12: a tab
- * chosen opens its view's settings on the canvas, the column unchanged);
- * beside a chosen card (seen 2026-11-01) the title's pinned and unpinned
- * properties with "속성 라벨", or the property group's sections, order and
- * visibility, and "패널로 옮기기"; on a phone a tab's sheet too.
+ * The builder's settings: in its right column "페이지 설정" (구조 and 옵션), whatever
+ * is chosen; beside a chosen card the title's pinned and unpinned properties
+ * with "속성 라벨", or the property group's sections, order and visibility, and
+ * "패널로 옮기기"; on a phone a tab's sheet too.
  */
 export function PageLayoutSidebar({ layout, properties, selected, editing, onLayout, onNewProperty, onPropertyMenu, onSelect, phone = false, popover = false }: {
   layout: DatabasePageLayout;
@@ -61,8 +59,8 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
   onSelect(selection: PageLayoutSelection): void;
   /**
    * In a phone's sheet, which names it: its rows in white groups under grey
-   * names, as Notion's (seen 2026-10-24 at 375px), "섹션 추가" a row of its
-   * own and two options saying more.
+   * names (at 375px), "섹션 추가" a row of its own and two options saying
+   * more.
    */
   phone?: boolean;
   /** In the popover beside the chosen card, its search taking the keys. */
@@ -81,7 +79,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
   const listed = layoutPropertyOrder(properties);
   const matches = (property: GraphProperty) => !query.trim() || property.name.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase());
   const byId = (id: string) => listed.find((property) => property.id === id);
-  // What an option does: on a phone a line under its name, elsewhere its name's ⓘ, as Notion's (seen 2026-11-14).
+  // What an option does: on a phone a line under its name, elsewhere its name's ⓘ.
   const switchRow = (label: string, on: boolean, change: (on: boolean) => void, data: string, note?: string) => (
     <button type="button" role="switch" aria-checked={on} className={styles.optionRow} onClick={() => change(!on)} data-layout-option={data}
       aria-description={note && !phone ? note : undefined}>
@@ -129,7 +127,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
     <input ref={searchRef} className={searchClass} value={query} placeholder={t("searchProperties")}
       aria-label={t("searchProperties")} autoFocus={popover && fieldFocusOnOpen()} onChange={(event) => setQuery(event.target.value)} />
   );
-  // A phone's clears by the shared "입력 값 지우기", as Notion's sheet searches (seen 2026-11-17 in Android Chrome at 411).
+  // A phone's clears by the shared "입력 값 지우기".
   const search = phone ? <label className={`${phoneStyles.searchRow} ${phoneStyles.sideSearch}`}><Search size="page" aria-hidden="true" />{searchField}
     <SearchClearButton value={query} inputRef={searchRef} onClear={() => setQuery("")} /></label>
     : popover ? <label className={popoverStyles.search}><Search size="small" aria-hidden="true" />{searchField}</label> : searchField;
@@ -142,7 +140,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
         {phone ? null : <div className={popover ? popoverStyles.head : styles.sideHead}><span>{t("modules.heading")}</span></div>}
         {group("search", search)}
         <div className={labelClass}>{t("pinnedProperties")}</div>
-        {/* Notion's 15: told as it comes near, and why pinning stops at it. */}
+        {/* Fifteen at most: told as it comes near, and why pinning stops at it. */}
         {pinned.length >= PAGE_LAYOUT_MAX_PINNED - 3 ? (
           <p className={styles.sideNote} role="status" data-layout-pinned-limit={pinned.length >= PAGE_LAYOUT_MAX_PINNED ? "full" : "near"}>
             {pinned.length >= PAGE_LAYOUT_MAX_PINNED
@@ -205,7 +203,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
       const [up, down] = [moveSection(items, id, -1), moveSection(items, id, 1)];
       return { up: up ? () => onLayout({ ...layout, propertyGroup: up }) : undefined, down: down ? () => onLayout({ ...layout, propertyGroup: down }) : undefined };
     };
-    // Beside the card its moves are the card menu's rows, as Notion's (seen 2026-12-06 at 1440).
+    // Beside the card its moves are the card menu's rows.
     const moveClass = popover ? popoverStyles.action : styles.textButton;
     const newSection = (event: MouseEvent<HTMLElement>) => {
       const id = pageLayoutId("section");
@@ -239,7 +237,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
                 <button type="button" aria-label={t("rowProperties:propertyVisibility")} aria-haspopup="menu"
                   onClick={(event) => { visibilityButton.current = event.currentTarget; setVisibilityFor({ id: property.id, button: event.currentTarget }); }}
                   data-layout-visibility={shown}>
-                  {/* The sheet's own marks, as Notion's (seen 2026-10-25): an eye, an outlined slash, a shut eye. */}
+                  {/* The sheet's own marks: an eye, an outlined slash, a shut eye. */}
                   {shown === "always" ? <EyeIcon size="small" aria-hidden="true" /> : shown === "whenEmpty"
                     ? <EyeSlashIcon size="small" weight="regular" aria-hidden="true" /> : <EyeClosedIcon size="small" aria-hidden="true" />}
                 </button>
@@ -262,7 +260,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
           </button>
         )) : <div className={popover ? popoverStyles.divider : styles.divider} />}
         {/* Its moves among the cards, those it can make, over "패널로 옮기기"; each closes the sheet or menu, the card no longer
-            chosen, as Notion's (seen 2026-12-06 on the A90's Chrome at 411 and in Chrome at 1440, to the panel too). */}
+            chosen. */}
         {group("move", <>
           {([-1, 1] as const).map((step) => canMoveModule(layout, selected, step) ? (
             <button key={step} type="button" className={moveClass} data-layout-module-action={step < 0 ? "up" : "down"}
@@ -272,7 +270,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
           ) : null)}
           <button type="button" className={moveClass} data-layout-move-group
             onClick={() => { onLayout(moveModuleTo(layout, selected, groupModule.place === "page" ? "panel" : "page")); onSelect(null); }}>
-            {/* Toward where it goes: → to the panel, ← back to the page, as a card's menu (Notion's, seen 2026-12-06 at 1440 and on the A90's Chrome at 411). */}
+            {/* Toward where it goes: → to the panel, ← back to the page, as a card's menu. */}
             {groupModule.place === "page" ? <ArrowRight size="small" aria-hidden="true" /> : <ArrowLeft size="small" aria-hidden="true" />}
             {t(groupModule.place === "page" ? "moveToPanel" : "moveToPage")}
           </button>
@@ -288,7 +286,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
           const presented = (property: GraphProperty) => ({ ...property, databaseId: property.dataSourceId }) as unknown as DbProperty;
           const choices = (["always", "whenEmpty", "hidden"] as const)
             .filter((value) => value !== "whenEmpty" || canHideWhenEmpty(presented(visibility), properties.map(presented)));
-          // On a phone a half sheet over the group's, its head empty and no tick, as Notion's (seen 2026-10-25 at 375px).
+          // On a phone a half sheet over the group's, its head empty and no tick (at 375px).
           return phone ? (
             <PhoneSheet title="" label={t("rowProperties:propertyVisibility")} size="half" onClose={() => setVisibilityFor(null)}
               data={{ "data-layout-visibility-sheet": "" }}>
@@ -318,7 +316,7 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
         {(["simple", "tabbed"] as const).map((structure) => (
           <button key={structure} type="button" className={styles.structure} aria-pressed={layout.structure === structure}
             onClick={() => onLayout(structure === "simple" ? removeLayoutTabs(layout) : { ...layout, structure })} data-layout-structure={structure}>
-            <span aria-hidden="true"><StructureSketch tabbed={structure === "tabbed"} /></span>
+            <span aria-hidden="true" data-layout-structure-tile=""><StructureSketch tabbed={structure === "tabbed"} /></span>
             <span>{t(structure === "simple" ? "simple" : "tabbed")}</span>
           </button>
         ))}
@@ -348,9 +346,9 @@ export function PageLayoutSidebar({ layout, properties, selected, editing, onLay
 }
 
 /**
- * A structure's picture, drawn as Notion's (seen 2026-10-25): a narrow page
- * from 16px down, its title's line, the tabs' three pills (the first dark)
- * and its body below — 112×80 at the top of the tile.
+ * A structure's picture, drawn: a narrow page from 16px down, its title's
+ * line, the tabs' three pills (the first dark) and its body below — 112×80
+ * at the top of the tile.
  */
 function StructureSketch({ tabbed }: { tabbed: boolean }) {
   const left = tabbed ? 24 : 32;

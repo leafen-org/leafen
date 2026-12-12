@@ -23,7 +23,7 @@ function siteAddressParts(link: string) {
 }
 
 /**
- * The page's path in the address row, as Notion's (seen 2026-11-07): the
+ * The page's path in the address row: the
  * path is a button; pressing it turns it into a field with the whole path
  * chosen and "저장" where the copy button was, Enter saving too. The site's
  * first address still opens it afterwards (public_visibility.go). A path
@@ -31,9 +31,7 @@ function siteAddressParts(link: string) {
  * it) or never answered — keeps the field open with what was typed and why
  * under the row (ShareErrorLine), to fix and save again (shareChangeTook).
  *
- * Where the keys go then, as Notion's (seen 2026-11-16 in Chrome at 1440,
- * the window opened from "공유" and from the published page's "사이트 설정",
- * no script in the page before the key, a letter typed after it): saved,
+ * Where the keys go then: saved,
  * the window stays and the focus is on the page, no ring and the next
  * letter landing nowhere — the field is marked data-focus-leaves so the
  * window's focus keeper hands it nothing; Esc is the window's own, closing
@@ -82,7 +80,7 @@ function SiteAddressPath({ prefix, page, disabled, addressError, onSave, onEditi
 }
 
 /**
- * The "게시" tab once its page is on the web, as Notion's (seen 2026-11-05):
+ * The "게시" tab once its page is on the web:
  * the site's address (its server, "/", the page's path) with a copy button;
  * "사이트 스타일 사용자 지정" under a brush; "검색 엔진 인덱싱", off at first, ›;
  * "템플릿으로 복제"; "모든 사이트 및 링크 관리"; a line across; "이 페이지 임베드 ›"
@@ -100,7 +98,7 @@ export function TopBarSitePublished({ siteLink, copied, busy, disabled, allowInd
   busy: boolean;
   disabled: boolean;
   allowIndexing: boolean;
-  /** "템플릿으로 복제": visitors may duplicate the site's pages, on at first as Notion's. */
+  /** "템플릿으로 복제": visitors may duplicate the site's pages, on at first. */
   allowDuplicate: boolean;
   onDuplicateChange(value: boolean): void;
   onCopy(): void;
@@ -113,16 +111,15 @@ export function TopBarSitePublished({ siteLink, copied, busy, disabled, allowInd
 }) {
   const { t } = useTranslation("siteBuilder");
   const address = siteAddressParts(siteLink);
-  // The row is framed while its path is being typed, as Notion's.
+  // The row is framed while its path is being typed.
   const [editing, setEditing] = useState(false);
-  // A touch screen's tab, as Notion's phone and iPad (seen 2026-11-13 at
-  // 402pt and 834pt): search indexing, duplicating as a template and
+  // A touch screen's tab: search indexing, duplicating as a template and
   // embedding alone, as the sheet's own rows (TopBarSitePublished.module.css).
   const { phone: touch } = useSidebarLayout(true);
   return (
     <div className={styles.published} data-share-panel="publish" data-site-published="true">
       <div className={styles.address} data-site-address data-editing={editing ? "true" : undefined}>
-        <span className={styles.addressText} title={siteLink}>
+        <span className={styles.addressText} title={siteLink} data-address>
           <span>{address.host}</span><span className={styles.slash}>/</span>
           <SiteAddressPath prefix={address.prefix} page={address.page} disabled={disabled || busy} addressError={addressError}
             onSave={onAddressChange} onEditing={setEditing} />
@@ -185,8 +182,8 @@ export function TopBarSiteScreenHeader({ title, onBack }: { title: string; onBac
 }
 
 /**
- * A screen the publish tab's rows open, as Notion's "검색 엔진 인덱싱", "이
- * 페이지 임베드" and "소셜 미디어로 공유" (measured 2026-11-12): the share
+ * A screen the publish tab's rows open, "이
+ * 페이지 임베드" and "소셜 미디어로 공유": the share
  * window's whole width with no "공유 | 게시" strip over it, its head
  * (TopBarSiteScreenHeader) and what it holds under it.
  */
@@ -199,30 +196,48 @@ export function TopBarSiteScreen({ title, panel, onBack, children }: { title: st
   );
 }
 
-/** "이 페이지 임베드 ›", as Notion's (seen 2026-11-11, measured 2026-11-18):
+/** "이 페이지 임베드 ›":
  * "Aa 페이지 제목 표시" with its switch, the code that frames the page in
  * another site in its box, and "코드 복사" under it at the end, 14 apart. */
 export function TopBarSiteEmbed({ siteLink, onBack }: { siteLink: string; onBack(): void }) {
   const { t } = useTranslation("siteBuilder");
   const [showTitle, setShowTitle] = useState(true);
+  return (
+    <EmbedCodeScreen title={t("embedPage")} panel="publish-embed" code={siteEmbedCode(siteLink, showTitle)} ready={Boolean(siteLink)} onBack={onBack}>
+      <div className={`${styles.setting} ${styles.screenRow}`}>
+        <TitlePropertyIcon size="regular" className={styles.settingIcon} aria-hidden="true" />
+        <span className={styles.settingText}>{t("embedShowTitle")}</span>
+        <Switch on={showTitle} aria-label={t("embedShowTitle")} className={styles.switch}
+          onClick={() => setShowTitle((current) => !current)} data-site-embed-title={showTitle ? "on" : "off"} />
+      </div>
+    </EmbedCodeScreen>
+  );
+}
+
+/**
+ * A screen that hands out the code framing something in another site ("이 페이지 임베드",
+ * "이 양식 임베드"): what it sets first, the code in its box, and "코드 복사" under it
+ * at the end, 14 apart.
+ */
+export function EmbedCodeScreen({ title, panel, code, ready, onBack, children }: {
+  title: string; panel: string; code: string;
+  /** Whether there is an address to copy the code of yet. */
+  ready: boolean;
+  onBack(): void; children?: ReactNode;
+}) {
+  const { t } = useTranslation("siteBuilder");
   // The button keeps its words while a toast says the code was copied.
   const notice = useCopyNotice();
-  const code = siteEmbedCode(siteLink, showTitle);
   return (
-    <TopBarSiteScreen title={t("embedPage")} panel="publish-embed" onBack={onBack}>
+    <TopBarSiteScreen title={title} panel={panel} onBack={onBack}>
       <div className={styles.embed}>
-        <div className={`${styles.setting} ${styles.screenRow}`}>
-          <TitlePropertyIcon size="regular" className={styles.settingIcon} aria-hidden="true" />
-          <span className={styles.settingText}>{t("embedShowTitle")}</span>
-          <Switch on={showTitle} aria-label={t("embedShowTitle")} className={styles.switch}
-            onClick={() => setShowTitle((current) => !current)} data-site-embed-title={showTitle ? "on" : "off"} />
-        </div>
+        {children}
         <div className={styles.codeBox}>
           <textarea className={styles.code} readOnly value={code} aria-label={t("embedCode")} data-site-embed-code
             onFocus={(event) => event.currentTarget.select()} />
         </div>
         <div className={styles.footer}>
-          <button type="button" className={styles.copyCode} disabled={!siteLink}
+          <button type="button" className={styles.copyCode} disabled={!ready}
             onClick={() => void notice(code)} data-site-embed-copy>
             <CopySmallIcon aria-hidden="true" />{t("copyEmbedCode")}
           </button>
@@ -233,7 +248,7 @@ export function TopBarSiteEmbed({ siteLink, onBack }: { siteLink: string; onBack
 }
 
 /** "소셜 미디어로 공유 ›": the site's link handed to each service, a full-width
- * outlined button each with its mark, as Notion's (seen 2026-11-11). */
+ * outlined button each with its mark. */
 export function TopBarSiteSocial({ siteLink, title, onBack }: { siteLink: string; title: string; onBack(): void }) {
   const { t } = useTranslation(["siteBuilder", "publicSiteView"]);
   const labels = {

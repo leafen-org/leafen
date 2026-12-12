@@ -21,7 +21,7 @@ const recordsOf = new WeakMap<readonly Page[], RetainedPages>();
  * The list's pages by id as backlinks read them, each made as it is looked
  * up: the backlinks read a few pages, the open page's sources and the pages
  * above them, and a record of every page made again for each new list held a
- * 44,000-page workspace some 55 ms at CPU ×2 as a title was saved (2026-11-15).
+ * 44,000-page workspace some 55 ms at CPU ×2 as a title was saved.
  */
 function retainedPagesById(pages: readonly Page[]): RetainedPages {
   let record = recordsOf.get(pages);

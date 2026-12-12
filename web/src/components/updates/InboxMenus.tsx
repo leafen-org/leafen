@@ -15,7 +15,7 @@ import type { Session } from "@/types";
 import { INBOX_STATES, INBOX_TYPES, type InboxState, type InboxType } from "./updatesPanelModel";
 import styles from "../UpdatesPanelChrome.module.css";
 
-/** A menu below one of the inbox's buttons, over the window; on a phone a short list at the screen's bottom, as Notion's. */
+/** A menu below one of the inbox's buttons, over the window; on a phone a short list at the screen's bottom. */
 function InboxMenu({ anchor, label, width, onClose, children }: {
   anchor: HTMLElement;
   label: string;
@@ -26,7 +26,7 @@ function InboxMenu({ anchor, label, width, onClose, children }: {
   const ref = useRef<HTMLDivElement>(null);
   const { phone } = useSidebarLayout(true);
   const place = usePopoverPlacement(ref, (size, viewport) => (
-    // 2px under its button, as Notion's filter and "⋯" (seen 2026-11-13).
+    // 2px under its button.
     placeAround(popoverRectOf(anchor)!, size, viewport, { align: "start", gap: 2 })
   ), [anchor], undefined, { kind: "menu", inside: () => [anchor], onEscape: onClose, onOutsidePress: onClose, initialFocus: "first" });
   if (phone) return <PhoneSheetMenu label={label} onClose={onClose} className={styles.phoneMenu}>{children}</PhoneSheetMenu>;
@@ -56,9 +56,9 @@ const TYPE_ICONS: Record<InboxType, ReactNode> = {
 };
 
 /**
- * "알림 필터링", as Notion's (250px, seen 2026-10-07): under "상태" which
- * notifications the inbox lists, under "유형" the kinds it shows. Choosing
- * closes the state menu; workspace activity has no notification types.
+ * "알림 필터링" (250px): under "상태" which notifications the inbox lists,
+ * under "유형" the kinds it shows. Choosing closes the state menu; workspace
+ * activity has no notification types.
  */
 export function InboxFilterMenu({ anchor, state, hidden, onState, onToggleType, onClose }: {
   anchor: HTMLElement;
@@ -123,9 +123,10 @@ export function InboxMoreMenu({ anchor, canMarkRead, canArchive, onMarkAllRead, 
 }
 
 /**
- * "페이지 알림 설정 변경" on a notification: which comments on its page
- * notify the reader, as the page menu's "알림 받기" — a database row's page
- * its row's levels, as its discussions bell (PageNotifyBell).
+ * "페이지 알림 설정 변경" on a notification: which comments on the page it
+ * names notify the reader, as that page's menu's "알림 받기" — a database
+ * row's page its row's levels, checked at its row's level, as its discussions
+ * bell (PageNotifyBell) — under the gray head "페이지 알림 설정".
  */
 export function InboxPageNotifyMenu({ anchor, pageId, session, onClose }: {
   anchor: HTMLElement;
@@ -133,7 +134,7 @@ export function InboxPageNotifyMenu({ anchor, pageId, session, onClose }: {
   session: Session;
   onClose: () => void;
 }) {
-  const { t } = useTranslation(["updatesPanel", "rowMenu"]);
+  const { t } = useTranslation(["updatesPanel", "rowMenu", "commentsPanel"]);
   const [level, setLevel] = useState<DatabaseRowNotificationLevel | null>(null);
   const [levels, setLevels] = useState<readonly DatabaseRowNotificationLevel[]>(PAGE_NOTIFY_LEVELS);
   const [failed, setFailed] = useState(false);
@@ -157,6 +158,7 @@ export function InboxPageNotifyMenu({ anchor, pageId, session, onClose }: {
 
   return (
     <InboxMenu anchor={anchor} label={t("updatesPanel:inbox.pageSettings")} width={300} onClose={onClose}>
+      <div className={styles.menuHeading} data-inbox-page-notify-head>{t("commentsPanel:discussions.notifications")}</div>
       {levels.map((value) => (
         <button key={value} type="button" role="menuitemradio" aria-checked={level === value} className={styles.menuItem}
           disabled={level === null && !failed} data-inbox-page-notify={value} onClick={() => choose(value)}>

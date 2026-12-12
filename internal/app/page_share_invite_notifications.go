@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"strings"
 	"time"
 
@@ -11,16 +12,17 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A person a page is shared with hears of it in their inbox, as someone
-// Notion invites to a page does: the notification names who shared it and
+// A person a page is shared with hears of it in their inbox: the
+// notification names who shared it and
 // the page, and becomes an email as their other personal notifications do.
 // Sharing again with someone the page is already shared with, or with
-// oneself, tells no one. A person has one invitation to a page in their
-// inbox, as Notion's: shared with again after the share was taken away, with
-// another message, their invitation was one line, its time "지금" and its
-// message the new one (seen once, 2026-11-21 in the second account's inbox,
-// a synthetic page under the test page) — so a new share's invitation takes
-// the place of the person's earlier one to the page (replaceEarlierPageInvite).
+// oneself, tells no one. Shared with again soon after the share was taken
+// away, with another message, the person's invitation is one line, its time
+// "지금" and its message the new one: a new share's invitation takes the
+// place of a recent one to the same page, as one to a database shared on its
+// own does to the same database (replaceEarlierInvite). An older invitation
+// stays a line of its own, shown again once the page is theirs again,
+// without the words of the share that is gone (inviteMessagesNow).
 
 // pageShareStoredPrincipal is how the page's share with a principal names
 // them, or "" while the page isn't shared with them. An address matches in
@@ -94,7 +96,7 @@ func tellPageShareInvite(app core.App, workspaceID, pageID, actorID, userID, sha
 		return hex.EncodeToString(digest[:16])
 	}
 	activityKey := pageInviteActivityPrefix + shareID
-	if err := replaceEarlierPageInvite(app, workspaceID, pageID, userID, activityKey); err != nil {
+	if err := replaceEarlierInvite(app, workspaceID, pageID, target, userID, activityKey, now); err != nil {
 		return err
 	}
 	_, err = upsertProductNotifications(context.Background(), app, []productNotificationProjection{{
@@ -109,8 +111,8 @@ func tellPageShareInvite(app core.App, workspaceID, pageID, actorID, userID, sha
 
 // inviteMessageQuoted is an invitation's message as a notice shows it under
 // its sentence — the inbox, a push, the desktop app's notice, its email —
-// the inviter's own words between “ and ”, as Notion's inbox quotes them
-// (seen once, 2026-11-21); another notice's line, or none, as it is.
+// the inviter's own words between “ and ”; another notice's line, or none,
+// as it is.
 func inviteMessageQuoted(kind, line string) string {
 	if kind != "invite" || strings.TrimSpace(line) == "" {
 		return line
@@ -121,17 +123,27 @@ func inviteMessageQuoted(kind, line string) string {
 // pageInviteActivityPrefix leads an invitation's key, the share's id after it.
 const pageInviteActivityPrefix = "page-invite:"
 
-// replaceEarlierPageInvite takes away the person's invitation to the page
-// from another share than the one keyed — a share taken away and given
-// again, or given by a group or an address they proved — so the new one,
-// unread with its own message, time, email and push, is their one line of
-// it. The same share told again keeps its line.
-func replaceEarlierPageInvite(app core.App, workspaceID, pageID, userID, activityKey string) error {
+// replaceEarlierInvite takes away the person's invitation to what target
+// opens — the page, or a database in it shared on its own — from another
+// share than the one keyed, so the new one, unread with its own message,
+// time, email and push, is their one line of it: one from a share that still
+// stands (given by a group or an address they proved), or one from a share
+// taken away and given again within pagePermissionNoticeMerge, the window in
+// which a person's changes of a share are one change. An older one from a
+// share taken away stays. The same share told again keeps its line, and an
+// invitation to the page and one to a database in it stay each other's
+// lines. An invitation with no address names the page.
+func replaceEarlierInvite(app core.App, workspaceID, pageID, target, userID, activityKey string, now time.Time) error {
 	_, err := app.DB().NewQuery(`
 		DELETE FROM {{leafen_notifications}}
 		WHERE [[workspace_id]]={:workspace} AND [[user_id]]={:user} AND [[kind]]='invite' AND [[page_id]]={:page}
+			AND ([[target]]={:target} OR ([[target]]='' AND {:target} IN ('', '/p/' || {:page})))
 			AND [[activity_key]] LIKE 'page-invite:%' AND [[activity_key]]!={:key}
-	`).Bind(dbx.Params{"workspace": workspaceID, "user": userID, "page": pageID, "key": activityKey}).Execute()
+			AND ([[occurred_at]]>={:since}
+				OR substr([[activity_key]], 13) IN (SELECT [[id]] FROM {{leafen_page_permissions}} WHERE [[page_id]]={:page})
+				OR substr([[activity_key]], 13) IN (SELECT [[id]] FROM {{leafen_database_shares}} WHERE [[page_id]]={:page}))
+	`).Bind(dbx.Params{"workspace": workspaceID, "user": userID, "page": pageID, "target": target, "key": activityKey,
+		"since": now.Add(-pagePermissionNoticeMerge).UnixMilli()}).Execute()
 	return err
 }
 
@@ -168,4 +180,47 @@ func notifyEmailSharesOnAdmission(app core.App, user *core.Record) error {
 		}
 	}
 	return nil
+}
+
+// inviteMessagesNow keeps an invitation's message, the inviter's words under
+// its sentence, only while the share it came with stands: an invitation
+// whose share was taken away shows again, once the page is the person's
+// again, as a line of its own with no words — the words belong to the share
+// given now, whose own line carries them.
+func inviteMessagesNow(app core.App, notices []noticeNow) {
+	shares := []string{}
+	for _, notice := range notices {
+		if share, ok := strings.CutPrefix(notice.ActivityKey, pageInviteActivityPrefix); ok && notice.Kind == "invite" && share != "" &&
+			notice.Preview != nil && *notice.Preview != "" {
+			shares = append(shares, share)
+		}
+	}
+	if len(shares) == 0 {
+		return
+	}
+	encoded, err := json.Marshal(shares)
+	if err != nil {
+		return
+	}
+	standing := []string{}
+	// dropped read: words of a notice only; unread, the invitation keeps its words
+	if err := app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_page_permissions}} WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
+		UNION SELECT [[id]] FROM {{leafen_database_shares}} WHERE [[id]] IN (SELECT [[value]] FROM json_each({:ids}))`).
+		Bind(dbx.Params{"ids": string(encoded)}).Column(&standing); err != nil {
+		return
+	}
+	stands := map[string]bool{}
+	for _, id := range standing {
+		stands[id] = true
+	}
+	for _, notice := range notices {
+		share, ok := strings.CutPrefix(notice.ActivityKey, pageInviteActivityPrefix)
+		if !ok || notice.Kind != "invite" || stands[share] || notice.Preview == nil {
+			continue
+		}
+		*notice.Preview = ""
+		if notice.Spans != nil {
+			*notice.Spans = ""
+		}
+	}
 }

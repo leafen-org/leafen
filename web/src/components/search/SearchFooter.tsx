@@ -13,21 +13,16 @@ import { CommandSearchHint, useCommandSearch } from "./CommandSearchHint";
 // "⌘↵" on a Mac; elsewhere the keys as words, as every menu's (menuKeyHint).
 const mac = detectKeyboardShortcutPlatform() === "mac";
 const newTabKeys = mac ? ["⌘", "↵"] : menuKeyHint("⌘↵").split("+");
-const copyLinkKeys = mac ? ["⌘", "L"] : menuKeyHint("⌘L").split("+");
 
 /**
- * The search window's foot, as Notion's (seen 2026-09-30): "⌘↵ 새 탭에서
- * 열기" on the left — and in the Mac and Windows apps "⌘L 링크 복사", the
- * chosen result's link, 20px after it, and in the Mac and Windows apps
- * the command search's key, "⇧⌘K 명령어 검색", while it is on, as Notion's
- * app's (its source read 2026-11-13; CommandSearchHint) — and "검색 설정"
- * on the right, whose switch keeps the filters from one search to the next.
+ * The search window's foot: "⌘↵ 새 탭에서 열기" on the left — and in the Mac
+ * and Windows apps the command search's key, "⇧⌘K 명령어 검색", while it is
+ * on (CommandSearchHint) — and "검색 설정" on the right, whose switch keeps
+ * the filters from one search to the next.
  */
-export function SearchFooter({ keepFilters, onKeepFilters, copyLink = false, onEditShortcut }: {
+export function SearchFooter({ keepFilters, onKeepFilters, onEditShortcut }: {
   keepFilters: boolean;
   onKeepFilters: (keep: boolean) => void;
-  /** The app's ⌘L hint (SearchDialog copies the chosen result's link). */
-  copyLink?: boolean;
   /** The command search hint pressed: its key's setting opens. */
   onEditShortcut: () => void;
 }) {
@@ -47,11 +42,9 @@ export function SearchFooter({ keepFilters, onKeepFilters, copyLink = false, onE
   return (
     <div ref={rootRef} className={styles.footer} data-search-footer>
       <span className={styles.footerHints}>
-        {/* ↵ turns over with a right-to-left screen, as Notion's Enter sign (styles.css). */}
+        {/* ↵ turns over with a right-to-left screen (styles.css). */}
         <span className={styles.footerHint} aria-hidden="true">{newTabKeys.map(key => <kbd key={key}
           data-reading-turn={key === "↵" || undefined}>{key}</kbd>)} {t("searchDialog:footer.openInNewTab")}</span>
-        {copyLink ? <span className={styles.footerHint} aria-hidden="true" data-search-footer-copy-link>
-          {copyLinkKeys.map(key => <kbd key={key}>{key}</kbd>)} {t("searchDialog:footer.copyLink")}</span> : null}
         {commandSearch?.on ? <CommandSearchHint shortcut={commandSearch.shortcut} onEdit={onEditShortcut} /> : null}
       </span>
       <button ref={buttonRef} type="button" className={styles.footerButton} aria-label={t("searchDialog:settings.label")}

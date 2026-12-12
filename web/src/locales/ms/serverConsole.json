@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Pengguna",
+    "managed": "Akaun terurus",
     "email": "Penghantaran e-mel",
     "providers": "Pendaftaran dan log masuk",
     "map": "Peta",
     "updates": "Kemas kini",
     "newVersion": "Versi baharu tersedia",
     "data": "Sandaran",
-    "apps": "Aplikasi",
+    "apps": "Katalog aplikasi",
     "tunnel": "Akses dari luar",
     "general": "Umum",
     "standby": "Pelayan siap sedia",
-    "restore": "Pulihkan dan pindahkan"
+    "restore": "Pulihkan dan pindahkan",
+    "services": "Perkhidmatan"
+  },
+  "page": {
+    "title": "Pentadbir pelayan",
+    "back": "Kembali ke Leafen",
+    "readFailed": "Tidak dapat memuatkan pentadbir pelayan.",
+    "unanswered": "Pelayan belum menjawab lagi."
   },
   "email": {
     "title": "Penghantaran e-mel SMTP",
@@ -198,6 +206,12 @@
     "confirmResetLinkDetail": "Mereka dilog keluar dari setiap pelayar dan aplikasi, sambungan AI ditamatkan, dan kata laluan mereka tidak lagi berfungsi. Anda mendapat pautan untuk mereka memilih kata laluan baharu.",
     "passwordResetLink": "Semua log masuk dan sambungan AI bagi {{name}} ditamatkan, dan pautan untuk memilih kata laluan baharu telah dibuat.",
     "twoStepTurnedOff": "Pengesahan dua langkah untuk {{name}} dimatikan. Jika pelayan ini menghantar e-mel, mereka akan menerima e-mel mengenainya.",
+    "ownerBadge": "Pemilik pelayan",
+    "handOnOwnership": "Serahkan pemilikan pelayan",
+    "confirmHandOnOwnership": "Serahkan pemilikan pelayan ini kepada {{name}}?",
+    "confirmHandOnOwnershipDetail": "Selepas itu, hanya pemilik baharu boleh menambah dan membuang pentadbir pelayan atau menyerahkan pemilikan sekali lagi. Anda kekal sebagai pentadbir pelayan.",
+    "handOnOwnershipAction": "Serahkan",
+    "ownershipHandedOn": "{{name}} kini pemilik pelayan",
     "deviceCodeRestricted": "Organisasi mereka meminta ahlinya log masuk dengan kata laluan dan pengesahan dua langkah, bukan kod peranti. Mereka log masuk dengan e-mel, kata laluan dan kod dua langkah; jika tiada kata laluan, tetapkannya semula supaya mereka menerima pautan untuk memilih kata laluan."
   },
   "backup": {
@@ -277,10 +291,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Semakan terakhir: {{time}}",
     "dailyCheck": "Semak versi baharu setiap hari",
-    "checkHelp": "Sehari sekali, ia menyemak sama ada maklumat keluaran yang ditandatangani (versi terkini, penanda keselamatan, senarai penaja) berubah dan mengambilnya jika berubah. Tiada maklumat ruang kerja, akaun atau penggunaan dihantar. Penajaan membiayai pembangunan Leafen.",
+    "checkHelp": "Sehari sekali, menyemak sama ada maklumat keluaran bertandatangan (versi terkini, tanda keselamatan) telah berubah dan mengambilnya jika berubah. Tiada maklumat ruang kerja, akaun atau penggunaan dihantar.",
     "checkEnvironmentOff": "Semakan dimatikan oleh pemboleh ubah persekitaran pelayan LEAFEN_UPDATE_CHECK=off, jadi hanya maklumat yang disertakan bersama keluaran digunakan.",
     "sponsor": "Kredit penaja",
-    "sponsorHelp": "Memaparkan ucapan terima kasih Leafen pada pelayan ini: baris “Sokong Leafen di GitHub” dalam menu ruang kerja, kepada setiap orang sehingga mereka menekannya sekali, dan penaja yang membiayai Leafen di mana-mana sahaja aplikasi mengucapkan terima kasih kepada mereka. Jika dimatikan, tiada sesiapa di sini melihat kedua-duanya. Tiada apa-apa direkodkan tentang siapa yang melihat apa.",
+    "sponsorHelp": "Menunjukkan baris “Sokong Leafen di GitHub” dalam menu ruang kerja pada pelayan ini kepada setiap orang sehingga mereka menekannya sekali. Jika dimatikan, tiada sesiapa di sini melihatnya. Tiada rekod tentang siapa yang melihatnya.",
     "sponsorEnvironmentOff": "Dimatikan untuk seluruh pelayan ini oleh pemboleh ubah persekitaran pelayan LEAFEN_SPONSOR_CREDIT=off, jadi ia kekal dimatikan tidak kira apa yang dikatakan suis ini.",
     "appAutoUpdate": "Kemas kini aplikasi Leafen secara automatik",
     "appAutoUpdateHelp": "Memuat turun versi baharu di latar belakang, mengesahkan siapa yang membuatnya dan beralih apabila aplikasi dimulakan semula. Salinan data disimpan, dan versi yang gagal dimulakan akan dikembalikan kepada versi sebelumnya.",
@@ -304,7 +318,10 @@
     "attributionPlaceholder": "Atribusi yang diperlukan penyedia jubin",
     "attributionUrl": "Pautan atribusi",
     "otherServers": "Untuk pelayan jubin lain, masukkan alamat dengan pemegang tempat {z}, {x} dan {y} berserta atribusi yang diperlukan penyedianya.",
-    "outwardOff": "Sambungan luar pelayan ini tidak aktif (Akses dari luar), jadi hanya pelayan jubin dalam rangkaiannya yang melukis peta; jika tidak, peta memaparkan garis besar terbina dalam."
+    "outwardOff": "Sambungan luar pelayan ini tidak aktif (Akses dari luar), jadi hanya pelayan jubin dalam rangkaiannya yang melukis peta; jika tidak, peta memaparkan garis besar terbina dalam.",
+    "tileUrlInvalid": "Masukkan alamat jubin yang bermula dengan http:// atau https:// dan mengandungi {z}, {x} dan {y}.",
+    "attributionRequired": "Masukkan atribusi yang dikehendaki oleh pembekal jubin.",
+    "attributionUrlInvalid": "Masukkan pautan atribusi sebagai alamat yang bermula dengan http:// atau https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Pelayan ini berjalan dalam kontena yang tidak menyimpan folder untuk sandaran: folder di sini akan hilang apabila pelayan dikerahkan semula, seperti semasa kemas kini. Buat sandaran ke pelayan WebDAV atau storan serasi S3 sebagai ganti, atau buat fail sandaran untuk dimuat turun.",
@@ -637,6 +654,7 @@
       "permissionAdded": "Baharu",
       "permissionsDropped": "Apa yang tidak lagi dibenarkan",
       "nameLooksLike": "Namanya kelihatan seperti {{name}}. Pastikan ia benar-benar daripada pihak yang didakwa sebelum memasang.",
+      "makerLooksLike": "Ia menyatakan {{name}} sebagai pembuatnya, tetapi tiada apa yang mengesahkannya. Sahkan bahawa ia benar-benar daripada pihak yang didakwanya sebelum memasang.",
       "leafen": "Leafen",
       "revoked": "Katalog aplikasi telah menarik balik versi ini, jadi ia tidak boleh dipasang. Muat naik versi lain. Sebab: {{reason}}",
       "needsLeafen": "Aplikasi ini memerlukan Leafen {{version}} atau lebih baharu, jadi pelayan ini tidak boleh memasangnya.",
@@ -651,12 +669,15 @@
       },
       "showMore_other": "Tunjukkan {{count}} lagi",
       "whoTitle": "Siapa yang boleh menggunakannya",
-      "whoNote": "Anda boleh mengubahnya pada bila-bila masa dalam Tetapan → Pelayan → Aplikasi.",
-      "credentialsNote": "Setiap orang memasukkannya dalam tetingkap Leafen, dan aplikasi tidak pernah melihatnya. Matikan ini atau cabut semuanya dalam Tetapan → Pelayan → Aplikasi.",
+      "whoNote": "Setelah dipasang, ahli setiap organisasi boleh menggunakannya dalam kebenaran di atas (tetamu tidak boleh). Pemilik atau pentadbir setiap organisasi boleh mematikannya di Tetapan → Organisasi → Aplikasi.",
+      "credentialsNote": "Setiap orang memasukkannya dalam tetingkap Leafen, dan aplikasi tidak pernah melihatnya. Matikan pilihan ini atau batalkan semuanya dalam Pentadbir pelayan → Katalog aplikasi.",
       "permissionsTitle": "Apa yang boleh dilakukan aplikasi ini",
       "noPermissions": "Aplikasi ini tidak mengakses data orang atau alamat luaran",
       "unreviewedWarning": "Saya memercayai pembuat aplikasi ini (belum ada katalog aplikasi yang meninjaunya).",
       "acknowledgeFirst": "Untuk memasangnya, tandakan “Saya mempercayai pembuat aplikasi ini” di bawah.",
+      "acknowledgeFirstUpdate": "Untuk mengemas kininya, tandakan “Saya percaya pembuat aplikasi ini” di bawah.",
+      "acknowledgeFirstReinstall": "Untuk memasang semula, tandakan “Saya percaya pembuat aplikasi ini” di bawah.",
+      "acknowledgeFirstDowngrade": "Untuk memasang versi terdahulu, tandakan “Saya percaya pembuat aplikasi ini” di bawah.",
       "install": "Pasang",
       "update": "Kemas kini",
       "permissionsAdded": "Apa yang baru boleh dilakukannya",
@@ -677,7 +698,7 @@
       "personAccess_read": "Membaca halaman yang dapat dilihat orang yang memakainya",
       "personAccess_content": "Membaca dan mengedit apa yang dapat diedit orang yang memakainya",
       "personAccess_structure": "Mengubah halaman, pangkalan data dan strukturnya sejauh yang dapat dilakukan orang yang memakainya",
-      "personAccess_admin": "Bertindak dengan hak pentadbir apabila pentadbir memakainya",
+      "personAccess_admin": "Mengubah halaman, pangkalan data dan strukturnya sejauh yang boleh dilakukan oleh orang yang menggunakannya, serta tetapan dan ahli sesebuah ruang kerja apabila pemiliknya menggunakannya",
       "directAddress": "Menyambung terus ke {{detail}} dan bertukar data dengannya",
       "relayAddress": "Menghantar permintaan ke {{detail}} melalui pelayan ini",
       "privateNetwork": "Mencapai {{detail}} dalam rangkaian peribadi anda melalui pelayan ini",
@@ -787,7 +808,7 @@
     "strict": {
       "title": "Aplikasi hanya bersambung melalui pelayan ini",
       "body": "Aplikasi bersambung ke tapak lain melalui pelayan ini, tidak pernah secara terus. Setiap sambungan direkodkan.",
-      "byOrganization": "Atau hanya untuk organisasi ini:"
+      "byOrganization": "Atau hanya untuk:"
     },
     "homeScreen": {
       "title": "Aplikasi skrin utama",
@@ -865,7 +886,8 @@
         "realtime": "Mesej bilik",
         "long": "Berjalan lama",
         "roomLoop": "Gelung bilik",
-        "automation": "Automasi"
+        "automation": "Automasi",
+        "endpoint": "Titik akhir"
       },
       "status": {
         "ok": "selesai",
@@ -908,7 +930,10 @@
         "default": "Lalai apl ({{zone}})",
         "server": "Masa pelayan ({{offset}})",
         "eachPerson": "zon waktu masing-masing"
-      }
+      },
+      "showLog": "Tunjukkan log",
+      "hideLog": "Sembunyikan log",
+      "logCut": "Log larian ini mencapai saiz yang disimpan untuk satu larian; baris yang ditulis selepas itu tidak disimpan."
     },
     "guests": {
       "open": "Tetamu",
@@ -994,7 +1019,7 @@
         "url": "Alamat",
         "file": "Fail"
       },
-      "key": "kunci {{fingerprint}}",
+      "key": "Kunci {{fingerprint}}",
       "apps_other": "{{count}} aplikasi",
       "read": "dikemas kini {{date}}",
       "refresh": "Muat semula",
@@ -1005,6 +1030,7 @@
       "publicKey": "Kunci daripada pembangun katalog",
       "add": "Tambah",
       "uploadTitle": "Tambah katalog daripada fail (untuk pelayan tanpa internet)",
+      "uploadReplaces": "Fail yang ditandatangani dengan kunci katalog yang sudah ada di sini akan menggantikan katalog itu, bukannya menambah katalog lain.",
       "bundleName": "Nama katalog",
       "bundleKey": "Kunci daripada pembangun katalog",
       "bundleFile": "Pilih fail katalog",
@@ -1110,6 +1136,36 @@
       "leftRows": "Baris yang aplikasi masukkan ke dalam {{name}}: dibiarkan seperti sedia ada",
       "behind": "{{line}} — di tempat kemas kini terdahulu tidak selesai"
     },
+    "agentWords": {
+      "title": "Apa yang berubah dalam kata-kata yang diberikan kepada ejen",
+      "action": {
+        "add": "Tindakan baharu untuk ejen: {{name}}",
+        "remove": "Tindakan yang tidak lagi diterima ejen: {{name}}",
+        "name": "Nama tindakan",
+        "description": "{{name}}: penerangan",
+        "input": "{{name}}: input"
+      },
+      "summary": "Ringkasan aplikasi",
+      "instructions": "Arahan untuk ejen",
+      "resource": {
+        "add": "Sumber baharu: {{name}}",
+        "remove": "Sumber digugurkan: {{name}}",
+        "name": "Nama sumber",
+        "action": "{{name}}: tindakan yang dibacanya"
+      },
+      "prompt": {
+        "add": "Gesaan baharu: {{name}}",
+        "remove": "Gesaan digugurkan: {{name}}",
+        "name": "Nama gesaan",
+        "template": "{{name}}: kandungan gesaan"
+      },
+      "input": {
+        "added": "medan baharu {{names}}",
+        "changed": "medan yang berubah {{names}}",
+        "removed": "medan digugurkan {{names}}",
+        "form": "medan yang sama dalam bentuk lain"
+      }
+    },
     "people": {
       "open": "Pengguna dipilih ({{count}})",
       "title": "Siapa boleh menggunakan {{name}}",
@@ -1123,6 +1179,8 @@
       "save": "Simpan",
       "choose": "Pilih orang",
       "groups": "Kumpulan",
+      "groupsNone": "Organisasi ini belum mempunyai kumpulan. Siapa yang boleh menggunakan apl dipilih oleh kumpulan organisasi; kumpulan ruang kerja (Tetapan → Orang → Kumpulan) adalah untuk berkongsi halaman.",
+      "groupsMake": "Buat kumpulan organisasi",
       "peopleHeading": "Orang",
       "groupMembers_other": "{{count}} orang",
       "openGroups": "{{groupsText}} · {{peopleText}}",
@@ -1142,7 +1200,7 @@
     "dataUpdateFailure": "Tidak dapat menyelesaikan pengemaskinian data aplikasi ini ke versi baharu. Ia akan diteruskan apabila seseorang membuka aplikasi ini lain kali. Sebab: {{reason}}",
     "personDataFailure_other": "Tidak dapat menyiapkan data sendiri {{count}} orang untuk apl ini. Ia akan diteruskan apabila setiap daripada mereka menggunakan apl ini. Sebab: {{reason}}",
     "policiesTitle": "Dasar aplikasi",
-    "nobodyYet": "Belum ada sesiapa yang boleh menggunakan aplikasi ini. Pilih siapa yang boleh di bawah.",
+    "nobodyYet": "Tiada sesiapa boleh menggunakan apl ini lagi.",
     "statusHint": {
       "active": "Orang boleh guna aplikasi ini.",
       "stopped": "Kerja yang sedang berjalan akan selesai, kemudian aplikasi berhenti.",
@@ -1157,7 +1215,9 @@
     "trashedToast": "{{name}} dipindahkan ke Tong Sampah",
     "restoredToast": "{{name}} dipulihkan. Hidupkan untuk menggunakannya semula.",
     "updateTo": "Kemas kini ke {{version}}",
-    "removeConfirmTrash_other": "Aplikasi berhenti dan dipindah ke Tong Sampah. Anda boleh pulihkannya dalam {{count}} hari."
+    "removeConfirmTrash_other": "Aplikasi berhenti dan dipindah ke Tong Sampah. Anda boleh pulihkannya dalam {{count}} hari.",
+    "reachOpen": "Ahli setiap organisasi (bukan tetamu). Pemilik atau pentadbir setiap organisasi boleh mematikannya dalam Tetapan → Organisasi → Apl.",
+    "reachChosen": "Hanya organisasi yang menghidupkannya: apl ini dipasang sebelum apl baharu dibuka kepada setiap organisasi. Pemilik atau pentadbir sesebuah organisasi menghidupkannya dalam Tetapan → Organisasi → Apl."
   },
   "placeSearch": {
     "title": "Carian tempat",
@@ -1172,12 +1232,17 @@
     "apiKey": "Kunci API",
     "apiKeyId": "ID kunci API",
     "manual": "Carian hanya dijalankan apabila seseorang menekan Carian. Gunakan titik akhir Nominatim/Photon yang dihoskan sendiri atau yang dikontrak; perkhidmatan Nominatim OSMF awam tidak disokong. Kakao/NAVER menggunakan titik akhir rasmi mereka apabila alamat kosong.",
-    "clear": "Buang tetapan penyedia tersimpan"
+    "clear": "Buang tetapan penyedia tersimpan",
+    "providerRequired": "Pilih penyedia untuk carian tempat.",
+    "endpointInvalid": "Masukkan titik akhir carian yang bermula dengan http:// atau https://. Kakao dan NAVER hanya menerima https, dan OSMF Nominatim awam tidak boleh digunakan.",
+    "apiKeyRequired": "Masukkan kunci API daripada penyedia anda.",
+    "apiKeyIdRequired": "Masukkan ID kunci API daripada penyedia anda."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} tidak lagi mencapai pelayan ini, jadi pautan, jemputan dan kod QR yang dibuat dengannya tidak membawa ke mana-mana. Tukar LEAFEN_PUBLIC_URL kepada alamat yang anda buka sekarang di tempat pelayan dimulakan (di Railway, Variables perkhidmatan) dan deploy semula.",
     "title": "Akses dari luar",
     "meta": "Benarkan orang dan ejen di luar rangkaian anda (seperti ChatGPT atau Claude di web) mencapai pelayan ini tanpa domain, pemajuan port atau sijil. Hanya pentadbir boleh menghidupkannya.",
+    "metaPhone": "Leafen pada telefon ini tidak terbuka kepada dunia luar. Tetapkan cara pelayan ini membuat sambungan keluar.",
     "localOnly": "Pada alamat ini, Leafen komputer ini berfungsi seperti mana-mana pelayan: peranti yang anda tambah, orang yang anda jemput dan ejen berhubung di sana. Ia hanya boleh dicapai selagi komputer ini dihidupkan dan tidak tidur.",
     "cloudflare": "Terowong pantas atau terowong Cloudflare anda sendiri menyalurkan trafik melalui perkhidmatan Cloudflare percuma anda, tempat ia dinyahsulitkan.",
     "tailscale": "Tailscale (alamat awam percuma)",
@@ -1312,17 +1377,14 @@
   },
   "workspaceContent": {
     "unknownPerson": "Orang tidak dikenali",
-    "back": "Ruang kerja pelayan",
     "owner": "Pemilik {{name}}",
     "members_other": "{{count}} ahli",
     "pagesCount_other": "{{count}} halaman",
     "filesCount_other": "{{count}} fail",
-    "notice": "Anda melihat ini sebagai pentadbir pelayan. Apa-apa yang anda buka atau ubah di sini akan direkodkan, dan pemilik ruang kerja ini boleh melihatnya.",
+    "notice": "Halaman dan fail ruang kerja ini, yang pemiliknya boleh membaca, membuang ke dalam tong sampah atau memadam. Halaman peribadi ahli lain dan fail padanya tidak dipaparkan. Apa yang anda lakukan di sini disimpan dalam log audit.",
     "tabs": {
       "pages": "Halaman",
-      "files": "Fail",
-      "public": "Awam",
-      "log": "Log"
+      "files": "Fail"
     },
     "failed": "Tidak dapat melakukannya.",
     "loadFailed": "Tidak dapat memuatkannya",
@@ -1352,7 +1414,8 @@
       "takeOver": "Serah kepada pemilik",
       "takeOverMessage": "Berikan {{title}} kepada pemilik ruang kerja.",
       "takeOverDetail": "Orang yang memiliki halaman ini telah meninggalkan ruang kerja, jadi tiada siapa boleh menukar pemiliknya. Pemilik mendapat akses penuh dan boleh menentukan perkongsiannya semula. Semua orang lain mengekalkan akses mereka, dan perkara ini direkodkan dalam rekod pentadbir pelayan di bawah.",
-      "takenOver": "Pemilik kini mempunyai akses penuh kepada halaman ini."
+      "takenOver": "Pemilik kini mempunyai akses penuh kepada halaman ini.",
+      "closed": "Halaman ini tidak dibuka melalui akses anda sendiri, jadi kandungannya tidak dipaparkan."
     },
     "files": {
       "files": "Fail",
@@ -1370,15 +1433,6 @@
       "historyOnlyHint": "Tiada halaman yang menggunakan fail ini sekarang; hanya sejarah versi halaman merujuk kepadanya. Memadamkannya membebaskan ruang, dan versi tersebut akan menunjukkan fail itu sudah tiada.",
       "deleteHistoryOnlyDetail": "Fail ini hanya disimpan dalam sejarah versi halaman. Selepas dipadam, versi tersebut juga tidak boleh membukanya, dan tindakan ini tidak boleh dibatalkan."
     },
-    "public": {
-      "sites": "Laman",
-      "forms": "Borang",
-      "links": "Pautan",
-      "disable": "Matikan",
-      "disableMessage": "Matikan akses awam kepada {{title}}?",
-      "disableDetail": "Alamat awamnya berhenti berfungsi serta-merta",
-      "empty": "Tiada apa-apa yang awam"
-    },
     "log": {
       "actions": {
         "browse_pages": "Melayari halaman",
@@ -1393,7 +1447,7 @@
       },
       "empty": "Tiada rekod",
       "title": "Log pentadbir pelayan",
-      "description": "Pentadbir pelayan boleh melihat setiap ruang kerja pada pelayan. Ini ialah apa yang mereka buka atau ubah dalam ruang kerja ini."
+      "description": "Apa yang dibuka atau diubah oleh pentadbir pelayan dalam ruang kerja ini semasa mereka masih boleh membuka kandungannya."
     }
   },
   "replication": {
@@ -1424,7 +1478,7 @@
     "addHelp": "Pelayan Leafen kedua mengikuti pelayan ini melalui replika dan mengambil alih secara automatik jika pelayan ini berhenti bertindak balas. Ia memerlukan versi yang sama atau lebih baharu. Dengan alamat Tailscale, pelayan yang mengambil alih bertindak balas pada alamat yang sama. Dengan domain anda sendiri, halakan domain itu ke pelayan yang mengambil alih; dengan terowong pantas, alamat berubah selepas pengambilalihan.",
     "codeLabel": "Kod sambungan",
     "copy": "Salin",
-    "codeHelp": "Tampalkannya pada pelayan lain di bawah Tetapan → Pelayan → Pelayan siap sedia → Jadi pelayan siap sedia. Ia mengandungi kunci dan kata laluan lokasi sandaran: berikannya hanya kepada pentadbir pelayan itu. Membuat kod baharu menyebabkan kod terdahulu yang belum digunakan tidak lagi berfungsi. Jika kod itu pergi ke tempat yang tidak sepatutnya, tukar juga kunci lokasi sandaran di sana dan masukkan kunci baharu pada lokasi sandaran di sini.",
+    "codeHelp": "Tampalkan pada pelayan lain di bawah Pentadbir pelayan → Pelayan siap sedia → Menjadi pelayan siap sedia. Ia mengandungi kunci dan kata laluan lokasi sandaran: berikannya hanya kepada pentadbir pelayan itu. Membuat kod baharu membatalkan kod terdahulu yang belum digunakan. Jika kod itu sampai ke tempat yang tidak sepatutnya, tukar juga kunci lokasi sandaran di sana dan masukkan kunci baharu dalam lokasi sandaran di sini.",
     "primaryHelp": "Jika pelayan ini tidak dapat menghubungi lokasi sandaran mahupun pelayan siap sedia secara langsung selama 10 saat, ia berhenti menerima perubahan sehingga dapat berbuat demikian, supaya pelayan siap sedia boleh mengambil alih dengan selamat. Selagi ia dapat menghubungi pelayan siap sedia secara langsung, ia terus menerima perubahan.",
     "paused": "Pelayan ini tidak dapat menghubungi lokasi sandaran, jadi ia tidak menerima perubahan sekarang; pelayan siap sedia mungkin mengambil alih.",
     "beating": "Mengikuti",
@@ -1491,7 +1545,6 @@
     "tunnelToken": "Melalui terowong Cloudflare anda sendiri?",
     "tunnelTokenBody": "Tampalkan token yang diberikan Cloudflare untuk terowong itu: Leafen menjalankan terowong pada komputer ini dan menyambungkannya semula setiap kali pelayan dimulakan.",
     "domainRecommended": "Disyorkan untuk pelayan syarikat & rumah",
-    "directHint": "Untuk pelayan syarikat, atau pelayan yang sudah mempunyai jalan masuk dari luar (pemajuan port atau domain anda sendiri), <way>Guna domain saya</way> disyorkan.",
     "quick": "Cuba seketika, tanpa akaun",
     "quickBody": "Terowong pantas Cloudflare: alamat berubah setiap kali dimulakan, yang memutuskan sambungan ejen dan pautan yang dikongsi.",
     "later": "Kemudian",
@@ -1621,7 +1674,7 @@
     "confirmQuestion": "Pindahkan pelayan ini ke pelayan baharu?",
     "cancel": "Batal",
     "copy": "Salin",
-    "outHelp": "Pada pelayan baharu, buka Tetapan → Pelayan → Pulihkan dan pindahkan → Pindahkan pelayan ke sini, dan tampal kodnya di sini. Pelayan baharu memerlukan versi ini atau lebih baharu.",
+    "outHelp": "Pada pelayan baharu, buka Pentadbir pelayan → Pulihkan dan pindahkan → Pindahkan pelayan ke sini, dan tampalkan kodnya di sini. Pelayan baharu memerlukan versi ini atau lebih baharu.",
     "warning": "Mulai sekarang tiada siapa boleh membuat perubahan di sini, dan alamat jauh berpindah ke pelayan baharu. Pelayan ini kekal baca sahaja dan menghala ke sana; “Gunakan pelayan ini secara berasingan” memulihkannya.",
     "copying": "Menghantar semuanya ke {{address}}… Sementara itu, tiada siapa boleh membuat perubahan di sini.",
     "finishing": "{{address}} sedang mengesahkan dan memulihkan data; ia akan dimulakan semula dengan data pelayan ini.",
@@ -1636,7 +1689,7 @@
     "inHelp": "Mencipta kod yang sah selama satu jam. Semua di pelayan ini diganti dengan milik pelayan lain; data semasa disimpan berasingan selama 7 hari.",
     "inNotEmpty": "Orang lain menggunakan pelayan ini. Seluruh pelayan hanya boleh dipindahkan ke pelayan yang belum digunakan oleh sesiapa lagi; pindahkan ruang kerja sebaliknya.",
     "inCodeLabel": "Kod untuk pelayan yang berpindah ke sini",
-    "inCodeHelp": "Tampalkannya pada pelayan lama di bawah Tetapan → Pelayan → Pulihkan dan pindahkan → Pindahkan pelayan ini, sebelum {{time}}. Ia hanya membenarkan pelayan itu bersambung ke sini: jangan kongsikannya.",
+    "inCodeHelp": "Tampalkan pada pelayan lama di bawah Pentadbir pelayan → Pulihkan dan pindahkan → Pindahkan pelayan ini, sebelum {{time}}. Ia hanya membenarkan pelayan itu bersambung ke sini: jangan kongsikannya.",
     "inStoppedIncomplete": "Penerimaan dihentikan: bukan semua yang dihantar tiba, atau ia tidak sepadan dengan senarainya.",
     "inStoppedBusy": "Penerimaan dihentikan: sandaran atau pemulihan sedang berjalan pada pelayan ini.",
     "inStoppedFailed": "Penerimaan dihentikan: pelayan ini tidak dapat menggabungkan data yang tiba. Semak log pelayan.",
@@ -1674,6 +1727,7 @@
   },
   "build": {
     "title": "Binaan",
+    "readFailed": "Tidak dapat membaca butiran binaan.",
     "build": "Binaan",
     "commit": "Komit {{commit}}, dibuat {{time}}",
     "noCommit": "Binaan ini tidak membawa komitnya.",
@@ -1694,7 +1748,8 @@
   "outward": {
     "title": "Sambungan luar",
     "switch": "Sambung ke luar rangkaian ini",
-    "help": "Pelayan hanya menghubungi ke luar rangkaiannya untuk perkara yang disenaraikan dalam panduan pengehosan sendiri: pemeriksaan harian untuk versi baharu dan senarai penaja, katalog aplikasi, jubin peta dalam pelayar, pratonton pautan, terowong dan perkhidmatan yang anda sambungkan. Data ruang kerja tidak dihantar ke mana-mana daripadanya dengan sendirinya. Untuk rangkaian tertutup, matikan ini: pelayan kemudian tidak mencapai apa-apa di luar komputer ini dan rangkaiannya, dan pelayan mel, penyedia log masuk serta sandaran di dalamnya terus berfungsi.",
+    "help": "Pelayan hanya menghubungi luar rangkaiannya untuk perkara yang disenaraikan dalam panduan pengehosan sendiri: semakan harian untuk versi baharu, katalog apl, jubin peta dalam pelayar, pratonton pautan, terowong dan perkhidmatan yang anda sambungkan. Data ruang kerja tidak dihantar ke mana-mana daripadanya dengan sendirinya. Untuk rangkaian tertutup, matikan ini: pelayan kemudian tidak menghubungi apa-apa di luar komputer ini dan rangkaiannya, dan pelayan mel, penyedia log masuk serta sandarannya di sana terus berfungsi.",
+    "helpPhone": "Pelayan hanya menghubungi luar rangkaiannya untuk perkara yang disenaraikan dalam panduan pengehosan sendiri: semakan harian untuk versi baharu, jubin peta dalam pelayar, pratonton pautan dan perkhidmatan yang anda sambungkan. Data ruang kerja tidak dihantar ke mana-mana daripadanya dengan sendirinya. Untuk rangkaian tertutup, matikan ini: pelayan kemudian tidak menghubungi apa-apa di luar telefon ini dan rangkaiannya, dan pelayan mel, penyedia log masuk serta sandarannya di sana terus berfungsi.",
     "environmentOff": "Dimatikan untuk keseluruhan pelaksanaan oleh pemboleh ubah persekitaran pelayan LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1745,5 +1800,21 @@
     "untrusted": "Tandatangan fail ini bukan kunci lesen Leafen. Tambah fail ini betul-betul seperti yang dihantar oleh Leafen.",
     "unreachable": "Tidak dapat mengakses senarai lesen dibatalkan Leafen. Sementara itu, lesen ini kekal sah berdasarkan tandatangannya.",
     "unreachableOff": "Senarai lesen dibatalkan tidak dapat dibaca di sini: sambungan luar dimatikan, atau versi ini tidak menyatakan alamat untuknya. Lesen ini kekal sah berdasarkan tandatangannya."
+  },
+  "services": {
+    "meta": "Perkhidmatan yang dijalankan oleh pelayan ini, satu baris bagi setiap satu. Apa yang ada di dalam sesuatu perkhidmatan diuruskan oleh pentadbir perkhidmatan itu sendiri, di dalam perkhidmatan itu.",
+    "state": {
+      "running": "Berjalan",
+      "other": "Tidak berjalan"
+    },
+    "people_other": "{{count}} orang",
+    "storage": "{{size}} disimpan",
+    "open": "Buka",
+    "openNamed": "Buka {{name}}",
+    "readFailed": "Tidak dapat memuatkan perkhidmatan."
+  },
+  "moved": {
+    "workspacesTitle": "Ruang kerja",
+    "workspacesBody": "Senarai ruang kerja telah dipindahkan ke tetapan setiap organisasi (Tetapan → Organisasi → Ruang kerja), tempat pemilik dan pentadbir organisasi melihat ruang kerja organisasi mereka. Tiada senarai di sini untuk akaun ini."
   }
 }

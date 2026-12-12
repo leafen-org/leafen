@@ -15,7 +15,7 @@ type Shown = { element: HTMLElement; anchor: PopoverRect; text: string };
 
 /**
  * A date mention's date in the form its chip does not show while the pointer
- * rests on it (dateMentionTipText), as Notion's (seen 2026-11-13, a page's
+ * rests on it (dateMentionTipText), a page's
  * lines and a comment's field alike): after about 0.4s, "🗓 2026년 11월 14일"
  * for a relative one; leaving the mention, a press or a scroll ends it, a key
  * does not (listenHoverCardKeys).
@@ -70,8 +70,8 @@ export function DateMentionTip() {
 }
 
 /**
- * The tip's words (dateMentionTipText), or "" when they are the chip's own, as Notion brings no tip on a date far
- * off in full, "2026년 12월 25일" (seen 2026-11-29 in two tabs).
+ * The tip's words (dateMentionTipText), or "" when they are the chip's own: a date far off shown in full,
+ * "2026년 12월 25일", brings no tip.
  */
 function dateMentionTipWords(mention: HTMLElement) {
   const { date = "", dateEnd, dateFormat, dateTimeZone } = mention.dataset;

@@ -48,7 +48,7 @@ const (
 const requestLimitServerMove = 60_000
 
 // requestLimitRetryAfter is the longest wait a limit gives: its window, which
-// is also Notion's longest wait for a connection. A window over its limit
+// is also the longest wait the Notion-compatible API gives a connection. A window over its limit
 // says the wait it has left.
 const requestLimitRetryAfter = "60"
 
@@ -294,12 +294,11 @@ func mapRequestLimitResponse(event *core.RequestEvent) error {
 	)
 }
 
-// notionRateLimitError answers a Public API or MCP request over its limit as
-// Notion does: rate_limited, with the limit's reason and the wait in whole
-// seconds, as Retry-After gives it, in additional_data. The wait there is a
-// string ("37"), not a number: Notion's request-limits page calls it "a
-// string of whole seconds" and its JavaScript SDK types every additional_data
-// value as a string (read 2026-11-29).
+// notionRateLimitError answers a Public API or MCP request over its limit in
+// the Notion-compatible form: rate_limited, with the limit's reason and the
+// wait in whole seconds, as Retry-After gives it, in additional_data. The
+// wait there is a string ("37"), not a number, as clients of that API read
+// every additional_data value as a string.
 func notionRateLimitError(event *core.RequestEvent, reason, retryAfter string, cause error) error {
 	return notionCompatibilityErrorWithData(
 		event, http.StatusTooManyRequests, "rate_limited", "Too many requests for now; try again in a little while.",

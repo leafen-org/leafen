@@ -11,18 +11,11 @@
       "hide": "Leafen жасыру",
       "hideOthers": "Басқаларын жасыру",
       "showAll": "Барлығын көрсету",
-      "quitWithoutSavingTabs": "Қойындыларды сақтамай шығу",
-      "quit": "Шығу",
-      "exitWithoutSavingTabs": "Қойындыларды сақтамай шығу",
-      "exit": "Шығу"
+      "quit": "Шығу"
     },
     "file": {
       "title": "Файл",
-      "newTab": "Жаңа қойынды",
-      "newWindow": "Жаңа терезе",
-      "reopenClosedTab": "Соңғы жабылған қойындыны қайта ашу",
-      "closeTab": "Қойындыны жабу",
-      "print": "Басып шығару…"
+      "closeWindow": "Терезені жабу"
     },
     "edit": {
       "title": "Өңдеу",
@@ -30,8 +23,6 @@
       "redo": "Қайталау",
       "cut": "Қиып алу",
       "copy": "Көшіру",
-      "copyPageLink": "Ағымдағы беттің сілтемесін көшіру",
-      "copyPageName": "Ағымдағы беттің атауын көшіру",
       "paste": "Қою",
       "pasteAndMatchStyle": "Қою және стильді сәйкестендіру",
       "selectAll": "Барлығын таңдау",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Көрініс",
-      "reload": "Қайта жүктеу",
-      "forceReload": "Мәжбүрлеп қайта жүктеу",
-      "developerTools": "Әзірлеуші құралдарын қосу/өшіру",
-      "sidebar": "Бүйір тақтаны көрсету/жасыру",
-      "zoomIn": "Үлкейту",
-      "zoomOut": "Кішірейту",
-      "actualSize": "Нақты өлшем",
-      "fullScreen": "Толық экранды қосу/өшіру"
-    },
-    "history": {
-      "title": "Тарих",
-      "back": "Артқа",
-      "forward": "Алға"
+      "developerTools": "Әзірлеуші құралдарын қосу/өшіру"
     },
     "window": {
       "title": "Терезе",
       "minimize": "Кішірейту",
       "zoom": "Үлкейту",
-      "maximize": "Үлкейту",
-      "previousTab": "Алдыңғы қойындыны көрсету",
-      "nextTab": "Келесі қойындыны көрсету",
       "bringAllToFront": "Барлығын алдыға шығару"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Журналдарды Explorer-де көрсету",
       "openConsole": "Консольді ашу",
       "documentation": "Анықтама мен құжаттаманы ашу",
-      "whatsNewMac": "macOS үшін Leafen жаңалықтарын ашу",
-      "whatsNewWindows": "Windows үшін Leafen жаңалықтарын ашу"
+      "whatsNewMac": "macOS үшін Leafen жаңалықтарын ашу"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Осы жұмыс кеңістігі сервер ретінде ашылуда",
+    "open": "Leafen ашу",
     "toggleCommandSearch": "Пәрмен іздеуді қосу/өшіру",
     "changeCommandSearchKey": "Пәрмен іздеу тіркесімін өзгерту",
     "menuBarIcon": "Leafen-ді мәзір жолағында көрсету",
@@ -97,37 +73,10 @@
     "keepInBackground": "Фонда жұмысты жалғастыру",
     "showImmediately": "Бірден көрсету"
   },
-  "tabs": {
-    "newTab": "Жаңа қосымша",
-    "newTabTip": "Жаңа қойынды",
-    "back": "Артқа",
-    "forward": "Алға",
-    "openSidebar": "Бүйір тақтаны ашу",
-    "closeSidebar": "Бүйір тақтаны жабу",
-    "closeTab": "{{title}} қосымшасын жабу",
-    "untitled": "Қосымша",
-    "appMenu": "Қолданба мәзірі",
-    "inbox": "Кіріс жәшігі",
-    "compose": "Жаңа",
-    "newPage": "Жаңа бет",
-    "untitledGroup": "Атаусыз топ",
-    "groupHead_one": "{{name}}, {{count}} қосымша",
-    "groupHead_other": "{{name}}, {{count}} қосымша",
-    "expandGroup": "{{name}} жаю",
-    "collapseGroup": "{{name}} жию"
-  },
-  "caption": {
-    "minimize": "Кішірейту",
-    "maximize": "Үлкейту",
-    "restore": "Қалпына келтіру",
-    "close": "Жабу"
-  },
   "text": {
     "addToDictionary": "Сөздікке қосу",
     "disableSpellCheck": "Емле тексеруді өшіру",
     "enableSpellCheck": "Емле тексеруді қосу",
-    "openLinkInNewTab": "Сілтемені жаңа қойындыда ашу",
-    "openLinkInNewWindow": "Сілтемені жаңа терезеде ашу",
     "openLinkInBrowser": "Сілтемені браузерде ашу",
     "copyEmail": "Пошта мекенжайын көшіру",
     "copyLink": "Сілтемені көшіру",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen өз терезесін аша алмады: {{error}}",
     "webviewMissing": "Leafen терезесін ашу үшін Microsoft Edge WebView2 Runtime қажет. Оны ұсынатын бетті ашу үшін «OK» түймесін басыңыз, оны орнатып, Leafen бағдарламасын қайта ашыңыз."
+  },
+  "systemAsk": {
+    "location": "Leafen орналасуыңызды тек орын үшін «Ағымдағы орын» таңдағанда ғана пайдаланады.",
+    "camera": "Leafen камераны тек сервердің QR кодын сканерлеуді таңдағанда ғана пайдаланады.",
+    "faceId": "Leafen Face ID-ді тек осы телефондағы Leafen-ге қайта кіргенде ғана пайдаланады."
   }
 }

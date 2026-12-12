@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "V Notionu",
     "items": [
-      "Otevřete app.notion.com/developers/connections („Developer connections“ ve vývojářských nástrojích Notionu) a přihlaste se k Notionu, pokud vás o to požádá.",
-      "Pokud už v seznamu je připojení, které jste pro Leafen vytvořili dříve, otevřete ho místo vytváření nového (nepoužívané můžete smazat v „Nebezpečné zóně“ na jeho stránce). Jinak klikněte na „Nové připojení“, do „Názvu připojení“ zadejte název, například Leafen, v „Metodě ověřování“ ponechte „API token“, pokud se zeptá, zvolte pracovní prostor k přesunu a klikněte na „Vytvořit připojení“. Vytvořením připojení souhlasíte s vývojářskými podmínkami Notionu.",
-      "Na stránce připojení otevřete „Přístup k obsahu“, klikněte na „Upravit přístup“, vyberte nejvyšší stránky k přesunu a klikněte na „Uložit“. Podřízené stránky se přesunou s nimi.",
-      "Zpět v „Konfiguraci“ zaškrtněte v „Oprávněních“ položky „Číst obsah“ a „Číst komentáře“ (bez „Číst komentáře“ se komentáře nenačtou). Leafen jen čte, takže „Aktualizovat obsah“, „Vkládat obsah“ a „Vkládat komentáře“ mohou zůstat vypnuté. V „Oprávněních uživatele“ zvolte „Číst informace o uživatelích včetně e-mailových adres“ (aby se lidé z Notionu spárovali s členy Leafenu podle e-mailu a mohli být pozváni). Potom zkopírujte token (ntn_…) tlačítkem pro kopírování vedle „API token“."
+      "Otevřete app.notion.com/developers/connections („Vývojářská připojení“ ve vývojářských nástrojích Notionu) a pokud vás Notion vyzve, přihlaste se.",
+      "Pokud v seznamu už je připojení, které jste pro Leafen vytvořili dříve, otevřete ho, místo abyste vytvářeli nové (nepoužívané lze smazat v „Nebezpečné zóně“ na jeho stránce). Jinak klikněte na „Nové připojení“, do „Název připojení“ zadejte název, například Leafen, u „Způsob ověření“ ponechte „API token“, pokud se zeptá, vyberte pracovní prostor, který chcete přesunout, a klikněte na „Vytvořit připojení“. Vytvořením připojení souhlasíte s vývojářskými podmínkami Notionu.",
+      "Na stránce připojení otevřete „Přístup k obsahu“ a klikněte na „Upravit přístup“. V otevřeném okně jsou stránky ve skupinách (vaše týmové prostory, stránky sdílené s vámi, vaše soukromé stránky): otevřete každou skupinu, zaškrtněte stránky nejvyšší úrovně, které chcete přesunout, a klikněte na „Uložit“. Stránky pod nimi se přesunou také.",
+      "Zpět v „Konfiguraci“ zaškrtněte v části „Možnosti“ položky „Číst obsah“ a „Číst komentáře“ (bez „Číst komentáře“ se komentáře nepřenesou). Leafen pouze čte, takže „Aktualizovat obsah“, „Vkládat obsah“ a „Vkládat komentáře“ mohou zůstat vypnuté. V části „Možnosti uživatele“ zvolte „Číst informace o uživatelích včetně e-mailových adres“ (aby se lidé z Notionu podle e-mailu spárovali s členy Leafenu a mohli být pozváni). Potom zkopírujte token (ntn_…) tlačítkem kopírování vedle „API token“."
     ],
     "token": "Potom vložte token do pole „Notion API token“ níže."
   },
@@ -96,7 +96,7 @@
     "back": "Zpět",
     "next": "Pokračovat",
     "needCredentialHint": "Pro pokračování zadejte token Notionu nebo vyberte uložené připojení.",
-    "serverRunningHint": "Toto okno můžete zavřít. Import bude pokračovat a objeví se v části Dokončeno.",
+    "serverRunningHint": "Toto okno můžete zavřít. Import bude pokračovat a do vaší doručené pošty přijde zpráva, až skončí nebo se zastaví.",
     "serverRunnerStatus": "Leafen zpracovává tento import na serveru. Zavřením nebo obnovením této karty jej nepřerušíte.",
     "chooseRoots": "Vybrat, co přesunout"
   },
@@ -181,6 +181,11 @@
     "viewSummary_few": "{{count}} zobrazení databáze Notion nebyla plně importována.",
     "viewSummary_many": "{{count}} zobrazení databáze Notion nebylo plně importováno.",
     "viewSummary_other": "{{count}} zobrazení databáze Notion nebylo plně importováno.",
+    "viewDatabasesSummary_one": "Zobrazení {{count}} databáze Notion se nepodařilo plně importovat.",
+    "viewDatabasesSummary_few": "Zobrazení {{count}} databáze Notion se nepodařilo plně importovat.",
+    "viewDatabasesSummary_many": "Zobrazení {{count}} databáze Notion se nepodařilo plně importovat.",
+    "viewDatabasesSummary_other": "Zobrazení {{count}} databází Notion se nepodařilo plně importovat.",
+    "viewMixedSummary": "Některá zobrazení databází Notion se nepodařilo plně importovat.",
     "hint": "Než v Notionu cokoli smažete, porovnejte tyto stránky s originály v Notionu.",
     "toolSummary_one": "{{count}} blok nebyl plně importován.",
     "toolSummary_few": "{{count}} bloky nebyly plně importovány.",
@@ -194,6 +199,11 @@
     "toolViewSummary_few": "{{count}} zobrazení databáze nebyla plně importována.",
     "toolViewSummary_many": "{{count}} zobrazení databáze nebylo plně importováno.",
     "toolViewSummary_other": "{{count}} zobrazení databáze nebylo plně importováno.",
+    "toolViewDatabasesSummary_one": "Zobrazení {{count}} databáze se nepodařilo plně importovat.",
+    "toolViewDatabasesSummary_few": "Zobrazení {{count}} databáze se nepodařilo plně importovat.",
+    "toolViewDatabasesSummary_many": "Zobrazení {{count}} databáze se nepodařilo plně importovat.",
+    "toolViewDatabasesSummary_other": "Zobrazení {{count}} databází se nepodařilo plně importovat.",
+    "toolViewMixedSummary": "Některá zobrazení databází se nepodařilo plně importovat.",
     "toolInReport": "Zpráva o importu uvádí stránky. Než v aplikaci {{name}} cokoli smažete, porovnejte je s originálem.",
     "toolHint": "Než v aplikaci {{name}} cokoli smažete, porovnejte tyto stránky s originály v aplikaci {{name}}.",
     "untitledPage": "Stránka bez názvu",
@@ -417,6 +427,8 @@
       "templateUnnamed": "Šablona",
       "why": {
         "unsupported_block_type": "typ bloku, který Leafen nemá, byl vynechán",
+        "block_not_given": "blok vynechán, protože Notion připojením neposkytuje jeho obsah",
+        "block_not_given_remake": "vynechán, protože Notion připojením neposkytuje jeho obsah; vytvořte jej znovu pomocí vlastního bloku Leafenu tohoto typu",
         "block_content_invalid": "nepodařilo se načíst ani uložit, vynecháno",
         "block_setting_omitted": "přišlo bez nastavení, například ikony nebo barvy",
         "title_shortened": "název byl příliš dlouhý, konec byl zkrácen",
@@ -509,6 +521,9 @@
     "moveTitle": "Přinést soubor z aplikace Leafen",
     "moveRefused": "Soubor z aplikace Leafen se nepodařilo přečíst. Znovu ho exportujte z aplikace Leafen a zkuste to ještě jednou.",
     "moveRefusedWhy": "Soubor z aplikace Leafen se nepodařilo přečíst — {{detail}}. Znovu ho exportujte z aplikace Leafen a zkuste to ještě jednou.",
+    "notLeafenFile": "Tento ZIP není soubor Leafenu. Pokud jej exportovala jiná aplikace, vložte jej do „{{box}}“ výše v Importu.",
+    "fileDamaged": "Soubor Leafenu je poškozený nebo ho jiný program znovu zabalil do ZIPu, takže jej nešlo přečíst. Vyberte soubor tak, jak jej Leafen exportoval, nebo jej z Leafenu exportujte znovu.",
+    "fileStopped": "Leafen se při načítání tohoto souboru zastavil. Zkuste to znovu.",
     "moveEarlierFailed": "Nepodařilo se načíst dříve importovaný obsah ze souborů aplikace Leafen",
     "newWorkspace": "Vytvořit nový pracovní prostor",
     "sourceName": "Soubor Leafen",
@@ -573,6 +588,10 @@
   },
   "tabs": {
     "browse": "Objevit",
+    "running_one": "{{count}} probíhá",
+    "running_few": "{{count}} probíhají",
+    "running_many": "{{count}} probíhá",
+    "running_other": "{{count}} probíhá",
     "completed": "Dokončeno"
   },
   "browse": {
@@ -647,6 +666,7 @@
     "loading": "Načítání importů…",
     "loadFailed": "Importy se nepodařilo načíst",
     "empty": "Zatím žádné dokončené importy",
+    "runningTitle": "Probíhá",
     "open": "Otevřít",
     "report": "Zpráva",
     "status": {
@@ -663,6 +683,7 @@
     "migration": "Import z Notionu",
     "rerun": "Znovu importovat změny",
     "rerunTakes": "Asi {{time}} — Notion znovu přečte od začátku a změní jen to, co se změnilo; co se nezměnilo, si zachová čas úpravy i autora.",
+    "rerunTakesUnderMinute": "Za méně než minutu – znovu načte Notion od začátku a změní jen to, co se změnilo; co se nezměnilo, si ponechá čas úpravy a autora.",
     "rootsMore_one": "a {{count}} další",
     "rootsMore_few": "a {{count}} další",
     "rootsMore_many": "a {{count}} další",
@@ -862,7 +883,7 @@
     "phaseChangesLater": "Vše z posledního dokončeného přesunu ({{time}}) je tady; až čtení skončí, budou se měnit jen věci změněné v Notionu.",
     "tally": "{{made}} nově vytvořeno · {{changed}} změněno · {{kept}} ponecháno beze změny",
     "openReport": "Otevřít zprávu o importu",
-    "closeAnytime": "Toto okno můžete zavřít. Import bude pokračovat a objeví se v části Dokončeno.",
+    "closeAnytime": "Toto okno můžete zavřít. Import bude pokračovat a po dokončení nebo zastavení vás upozorníme ve schránce.",
     "stopped": "Import se zastavil.",
     "stoppedAt": "Zastavilo se to ve fázi: {{stage}}.",
     "openStopped": "Otevřít místo zastavení",
@@ -891,6 +912,9 @@
     "draftFailed": "Import se nepodařilo připravit. Zkuste to znovu.",
     "done": "Import dokončen",
     "moved": "Přesunuto: stránky {{pages}} · databáze {{databases}} · řádky {{rows}}",
+    "movedPlanned": "Plán: stránky {{pages}} · databáze {{databases}} · řádky {{rows}}.",
+    "movedFewer": "Méně, než bylo v plánu, znamená, že Notion při běhu něco nepředal: od skenu bylo v Notionu smazáno nebo přesunuto, případně zdroj není s tímto připojením sdílen.",
+    "movedMore": "Více, než bylo v plánu, znamená, že běh našel nad rámec skenu: čte i do těl řádků, kde našel stránky a databáze, které sken nenašel, nebo které vznikly v Notionu po skenu.",
     "commentsUnavailable": "Notion komentáře neposkytl, takže nebyly přesunuty.",
     "commentsUnreadable_one": "Komentáře u {{count}} stránky nebo bloku Notion neposkytl, takže nebyly přesunuty.",
     "commentsUnreadable_few": "Komentáře u {{count}} stránek nebo bloků Notion neposkytl, takže nebyly přesunuty.",
@@ -958,7 +982,7 @@
   "window": {
     "title": "Přesun z Notionu",
     "lead": "Přesuňte stránky a databáze z Notionu do Leafenu",
-    "leadInto": "Přesuňte stránky a databáze z Notionu do pracovního prostoru {{workspace}}"
+    "leadInto": "Přesuňte své stránky a databáze z Notionu do {{workspace}}"
   },
   "plan": {
     "show": "Zobrazit plán",
@@ -1036,6 +1060,9 @@
     "stagingName": "Přesun z {{name}}",
     "bundleRefused": "Balíček se nepodařilo importovat. Zkuste ho v aplikaci vytvořit znovu.",
     "bundleRefusedWhy": "Balíček se nepodařilo importovat – {{detail}}. Opravte to v aplikaci a vytvořte ho znovu.",
+    "bundleUnreadable": "Nepodařilo se přečíst soubor balíčku, který aplikace vytvořila. Zkuste ho v aplikaci vytvořit znovu.",
+    "bundleNotFitting": "Leafen nemůže importovat některé části balíčku, který aplikace vytvořila. Vytvořte ho v aplikaci znovu, a pokud to nepomůže, dejte vědět tvůrci aplikace.",
+    "bundleStopped": "Leafen se při importu balíčku zastavil. Zkuste to znovu.",
     "chooseRoot": "Vyberte stránku nejvyšší úrovně k přesunu",
     "again": "Znovu se importuje z nového balíčku",
     "againLead": "Znovu spustí poslední plán: nové položky se naimportují, změny v {{name}} se aktualizují a to, co jste změnili v tomto pracovním prostoru, zůstane.",
@@ -1109,6 +1136,10 @@
       "page_few": "{{count}} stránky — plná šířka · malý text · písmo",
       "page_many": "{{count}} stránky — plná šířka · malý text · písmo",
       "page_other": "{{count}} stránek — plná šířka · malý text · písmo",
+      "database_page_one": "{{count}} celostránková databáze — celá šířka · malý text · písmo",
+      "database_page_few": "{{count}} celostránkové databáze — celá šířka · malý text · písmo",
+      "database_page_many": "{{count}} celostránkové databáze — celá šířka · malý text · písmo",
+      "database_page_other": "{{count}} celostránkových databází — celá šířka · malý text · písmo",
       "rows_one": "{{count}} řádek databáze — plná šířka · malý text · písmo",
       "rows_few": "{{count}} řádky databáze — plná šířka · malý text · písmo",
       "rows_many": "{{count}} řádku databáze — plná šířka · malý text · písmo",
@@ -1141,6 +1172,10 @@
       "calculations_few": "{{count}} zobrazení tabulek a časových os — výpočty v zápatí",
       "calculations_many": "{{count}} zobrazení tabulky nebo časové osy — výpočty v zápatí",
       "calculations_other": "{{count}} zobrazení tabulek a časových os — výpočty v zápatí",
+      "wrap+calculations_one": "{{count}} tabulkové zobrazení — zalamování a výpočty v zápatí",
+      "wrap+calculations_few": "{{count}} tabulková zobrazení — zalamování a výpočty v zápatí",
+      "wrap+calculations_many": "{{count}} tabulkového zobrazení — zalamování a výpočty v zápatí",
+      "wrap+calculations_other": "{{count}} tabulkových zobrazení — zalamování a výpočty v zápatí",
       "form_one": "{{count}} formulář — otázky · kdo může odpovídat",
       "form_few": "{{count}} formuláře — otázky · kdo může odpovídat",
       "form_many": "{{count}} formuláře — otázky · kdo může odpovídat",

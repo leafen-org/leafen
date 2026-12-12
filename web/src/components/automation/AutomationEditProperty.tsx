@@ -39,18 +39,16 @@ export { VALUE_FORMULA_BOUNDS };
 // Where a sentence's parts sit, each language's word order being its own.
 const PROPERTY = "\u0001", VALUE = "\u0002";
 
-// A formula's mark in its chip, by what the property it sets takes (Notion's, seen 2026-11-10): a date its
-// calendar, a person, a checkbox and a relation their own; anything else ≡, a number too. These are Notion's
-// own chip glyphs, not the property type marks (seen 2026-11-22 at 1440 dark, dpr 1, in the chips' DOM at
-// 14px): viewCalendar, personCircleFill, an outlined checkmarkSquare, arrowDiagonalUpRight and textJustifyLeft.
+// A formula's mark in its chip, by what the property it sets takes: a date its
+// calendar, a person, a checkbox and a relation their own; anything else ≡, a number too. These are the chips'
+// own glyphs, not the property type marks.
 const FORMULA_MARKS: Partial<Record<string, typeof TextJustifyStartIcon>> = {
   date: CalendarViewIcon, person: PersonCircleFillIcon, checkbox: CheckmarkSquareIcon, relation: RelationIcon,
 };
 
 /**
  * An edit-property action's value in its sentence: its options' pills, its
- * words in a grey one, or a formula as Notion's blue "[≡] 내 값" (seen
- * 2026-11-10), whatever it says.
+ * words in a grey one, or a formula as a blue "[≡] 내 값", whatever it says.
  */
 export function ValueChips({ action, property, surface }: {
   action: EditPropertyAutomationAction; property: DbProperty;
@@ -86,7 +84,6 @@ export function ValueChips({ action, property, surface }: {
   }
   if (literal === null || literal === undefined || literal === "" || (Array.isArray(literal) && !literal.length)) return plain(t("editPropertyEmptyValue"), true);
   // A checkbox's chip carries its box, ticked or not: "☑ checked", "☐ unchecked"
-  // (Notion's squareSmall and checkmarkSquareSmall, seen 2026-11-19 in English).
   if (property.type === "checkbox") return <span className={styles.valueChip}>
     <CheckboxValueIcon checked={literal === true} size="tiny" aria-hidden="true" />{t(literal === true ? "trueValue" : "falseValue")}</span>;
   if (property.type === "verification") {
@@ -99,16 +96,16 @@ export function ValueChips({ action, property, surface }: {
     const place = literal as { lat?: unknown; lon?: unknown };
     return plain([place.lat, place.lon].filter((part) => typeof part === "number").join(", "));
   }
-  // A number or words typed are quoted in the sentence: "Amount 속성을 "99" 값으로 설정" (Notion's, seen 2026-10-24).
+  // A number or words typed are quoted in the sentence: "Amount 속성을 "99" 값으로 설정".
   if (typeof literal === "number" || (typeof literal === "string" && QUOTED_TYPES.has(property.type))) return <span>{`"${literal}"`}</span>;
   return plain(String(literal));
 }
 
 /**
- * An edit-property card's sentence, as Notion's (seen 2026-10-24 at 1280px
- * and 375px): "Stage 속성을 [Won] 값으로 설정", the property's name in
- * 500, its value's pills between the words, or "Stage 지우기" when it is
- * set to nothing; a property gone, "〈이름〉 속성 삭제됨" in red.
+ * An edit-property card's sentence: "Stage 속성을 [Won] 값으로 설정", the
+ * property's name in 500, its value's pills between the words, or "Stage
+ * 지우기" when it is set to nothing; a property gone, "〈이름〉 속성 삭제됨" in
+ * red.
  */
 export function EditPropertySentence({ action, property, properties = [], surface, fault }: {
   action: EditPropertyAutomationAction; property: DbProperty | undefined;
@@ -121,22 +118,20 @@ export function EditPropertySentence({ action, property, properties = [], surfac
   const { t } = useTranslation("databaseView");
   const cardWords = usePersonCardWords(surface);
   const goneName = useGonePropertyName(action.propertyId);
-  // A property deleted reads "〈이름〉 속성 삭제됨" in red, its mark red beside it (Notion's, seen 2026-11-11, which leaves
-  // "{propertyName}" unfilled).
+  // A property deleted reads "〈이름〉 속성 삭제됨" in red, its mark red beside it.
   if (!property) {
     return <span className={styles.gone} data-automation-warning="property">
       {goneName === null ? t("automationGoneProperty") : t("automationGonePropertyNamed", { name: goneName })}
     </span>;
   }
-  // An empty value clears it: "Stage 지우기" (Notion's, seen 2026-10-24).
+  // An empty value clears it: "Stage 지우기".
   const literal = action.value.kind === "literal" ? action.value.value : 0;
   const clears = literal === null || literal === undefined || literal === "" || (Array.isArray(literal) && !literal.length);
   // People, a relation's pages and a multi-select's options are put in its place, added, taken out or toggled: "담당자
-  // 속성에 〈사람〉 및 [실행한 모든 사람] 추가", "태그 속성에서 [빨강] 및 [파랑] 토글" (Notion's, seen 2026-11-11), "관계
-  // 속성을 [가] 및 [페이지 실행] 값으로 바꾸기" (2026-11-22). People are put so whatever gives them — a formula's too,
+  // 속성에 〈사람〉 및 [실행한 모든 사람] 추가", "태그 속성에서 [빨강] 및 [파랑] 토글", "관계
+  // 속성을 [가] 및 [페이지 실행] 값으로 바꾸기". People are put so whatever gives them — a formula's too,
   // "사람 속성을 [내 값] 값으로 바꾸기", a variable's read alike (not seen) — while a relation's, a multi-select's and any other formula
-  // is set, "… 값으로 설정" (Notion's, seen 2026-11-22 at 1440 dark: its cards' messages replaceWith and
-  // relationProperty.single, the same in English).
+  // is set, "… 값으로 설정".
   const people = property.type === "person" && action.value.kind === "literal";
   const pages = property.type === "relation" && action.value.kind === "literal" && !clears ? automationRelationItemsOf(action.value) : null;
   const options = property.type === "multi_select" && action.value.kind === "literal" && !clears
@@ -156,8 +151,8 @@ export function EditPropertySentence({ action, property, properties = [], surfac
         : <ValueChips key={index} action={action} property={property} />
         : <span key={index}>{part}</span>)}
   </span>;
-  // A formula of a type the property can't take says so in red under it (Notion's, seen 2026-11-10), one that
-  // can't be read that it can't, and one naming what it doesn't know a type error too (seen 2026-11-21).
+  // A formula of a type the property can't take says so in red under it, one that
+  // can't be read that it can't, and one naming what it doesn't know a type error too.
   if (!fault && !automationValueTypeWrong(action.value, property, properties)) return words;
   return <span className={styles.sentenceWrong}>{words}
     <span className={styles.typeWrong} data-automation-warning={fault?.parse ? "formula-parse" : "formula-type"}>
@@ -165,7 +160,7 @@ export function EditPropertySentence({ action, property, properties = [], surfac
 }
 
 /**
- * The properties "속성 편집..." sets, as Notion's (seen 2026-10-24): on a
+ * The properties "속성 편집..." sets: on a
  * desktop a page of the action list — "← 속성 편집", "속성을 검색하세요." and
  * each property with "›"; on a phone a screen of its own.
  */
@@ -210,7 +205,7 @@ export function AutomationPropertyPick({ properties, onPick, onBack, onClose }: 
 
 /**
  * An edit-property action's value written as a formula, in the formula
- * editor: Σ makes the words written so far one, as Notion's does; an empty
+ * editor: Σ makes the words written so far one; an empty
  * one sets nothing. Where it says what the property can't take
  * (automationValueTypes.ts).
  */
@@ -243,13 +238,12 @@ export function AutomationValueFormula({ action, properties, pages, names, ancho
 }
 
 /**
- * Where an edit-property action's value is set, as Notion's (seen
- * 2026-10-24): "Stage 속성 설정:" and a blue "완료" at its head ("←" back to
+ * Where an edit-property action's value is set: "Stage 속성 설정:" and a blue "완료" at its head ("←" back to
  * the properties right after choosing one), the value — a select's options,
  * any other property's own field — then "Σ 사용자 지정 수식 작성 ›", which
  * sets it to a formula. On a desktop it opens under its card; on a phone a
  * screen of its own. Its formula editor closing closes it too, its card then
- * saying "내 값" (Notion's, seen 2026-11-10); a formula's card opens that
+ * saying "내 값"; a formula's card opens that
  * editor alone (AutomationActionEditor).
  */
 export function AutomationEditPropertyEditor({ action, number, properties, pages, surface, variables = [], headless, lineHead, onBack, onChange, onDone }: {
@@ -259,9 +253,9 @@ export function AutomationEditPropertyEditor({ action, number, properties, pages
   pages: Page[];
   surface: AutomationEditorSurface;
   variables?: AutomationVariableList;
-  /** Without "… 속성 설정: 완료" over it, as a page edit's value window (Notion's, seen 2026-11-05). */
+  /** Without "… 속성 설정: 완료" over it, as a page edit's value window. */
   headless?: boolean;
-  /** "속성 설정" alone over it, as a page line's checkbox (Notion's, seen 2026-11-10). */
+  /** "속성 설정" alone over it, as a page line's checkbox. */
   lineHead?: boolean;
   /** Back to the properties, right after one was chosen. */
   onBack?(): void;
@@ -271,7 +265,7 @@ export function AutomationEditPropertyEditor({ action, number, properties, pages
   const { t } = useTranslation(["databaseView", "common"]);
   const phone = useContext(AutomationPhoneSheets);
   // Its formula's editor, open: on a desktop it hangs from the value window — under it from Σ in words, its "저장"
-  // leaving it open there, over it from the "Σ … ›" line (Notion's, seen 2026-11-10).
+  // leaving it open there, over it from the "Σ … ›" line.
   const [formula, setFormula] = useState<{ anchor: DOMRect | null; above: boolean; keep: boolean } | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const openFormula = (above: boolean, keep = false) => {
@@ -279,8 +273,7 @@ export function AutomationEditPropertyEditor({ action, number, properties, pages
     setFormula({ anchor: held?.getBoundingClientRect() ?? null, above, keep });
   };
   const property = properties.find((candidate) => candidate.id === action.propertyId);
-  // A person's, a multi-select's and a relation's head names it to edit, "← 담당자 편집 완료", "← 태그 편집 완료" (Notion's,
-  // seen 2026-11-11), "← 관계 편집 완료" (2026-11-22).
+  // A person's, a multi-select's and a relation's head names it to edit, "← 담당자 편집 완료", "← 태그 편집 완료", "← 관계 편집 완료".
   const title = t(property?.type === "person" || property?.type === "multi_select" || property?.type === "relation" ? "databaseView:editPropertyPeopleTitle"
     : "databaseView:editPropertyTitle", { property: property?.name ?? "" });
   const names = useMemo(() => automationFormulaNames(t, { surface, variables, properties }),
@@ -298,10 +291,10 @@ export function AutomationEditPropertyEditor({ action, number, properties, pages
       <AutomationPropertyValueField action={action} number={number} properties={properties} onChange={onChange}
         words={{ names, properties, onFormula: () => openFormula(false, true) }} />
     </div>;
-  // Saved or not, the formula's editor closing closes the value with it (Notion's, seen 2026-11-10).
+  // Saved or not, the formula's editor closing closes the value with it.
   const dialog = formula ? <AutomationValueFormula action={action} properties={properties} pages={pages} names={names} onChange={onChange}
     anchor={formula.anchor} above={formula.above} keepOpen={formula.keep} onClose={() => { setFormula(null); onDone(); }} /> : null;
-  // On a phone a screen of its own, as Notion's (seen 2026-10-24 at 375px): "완료" alone at its head, the value in flat rows,
+  // On a phone a screen of its own: "완료" alone at its head, the value in flat rows,
   // "Σ 사용자 지정 수식 작성 ›" at its foot.
   if (phone) {
     return <PhoneSheet size="screen" title="" label={title} onClose={onDone} action={{ label: t("common:actions.done"), onPress: onDone }}
@@ -327,10 +320,10 @@ export function AutomationEditPropertyEditor({ action, number, properties, pages
     <span className={styles.editorTitle}>{title}</span>
     <button type="button" className={styles.done} onClick={onDone}>{t("common:actions.done")}</button>
   </div>;
-  // A date's values are Notion's list, its formula's line among them and its days a page of their own (AutomationDateValue).
+  // A date's values are a list, its formula's line among them and its days a page of their own (AutomationDateValue).
   const body = property.type === "date" ? <AutomationDateValue action={action} head={head} formulaRow={formulaRow}
     onChange={onChange} onDone={onDone} />
-    // Words take Σ in their field, with no line of its own (Notion's, seen 2026-11-10 on a title and a text); a checkbox's
+    // Words take Σ in their field, with no line of its own; a checkbox's
     // list is under a line, as a menu's.
     : <>{head}{head && property.type === "checkbox" ? <span className={styles.rule} role="separator" /> : null}{value}
       {AUTOMATION_WORDS_TYPES.has(property.type) ? null : <div className={styles.foot}><span className={styles.rule} role="separator" />{formulaRow}</div>}</>;

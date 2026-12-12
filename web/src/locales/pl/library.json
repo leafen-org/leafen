@@ -172,6 +172,7 @@
     "empty": "Na widocznych stronach nie ma plików dokumentów.",
     "noMatch": "Nie znaleziono dokumentów",
     "loadFailed": "Nie udało się wczytać dokumentów",
+    "loading": "Wczytywanie dokumentów…",
     "open": "Otwórz {{name}}",
     "newDocument": "Nowy dokument",
     "where": "W",

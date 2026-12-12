@@ -69,6 +69,8 @@
   "keptChangeRefused": "Serveren accepterede ikke en ændring, der var gemt på denne enhed, så den blev fjernet herfra.",
   "dlpRefusedEdits": "Din organisations politik for forebyggelse af datatab blokerer et følsomt udtryk i det, du skrev, så denne side gemmes ikke. Fjern udtrykket, og den gemmes; indtil da findes den kun på denne enhed.",
   "dlpRefusedEditsInLine": "Din organisations politik for forebyggelse af datatab blokerer et følsomt udtryk i linjen, der begynder med “{{line}}”, så denne side gemmes ikke. Fjern udtrykket fra den linje, og den gemmes; indtil da findes den kun på denne enhed.",
+  "heldNotice": "Ikke gemt · Denne side indeholder et udtryk, som din organisation blokerer",
+  "heldShowNotice": "Vis meddelelse",
   "lockRefusedKept": "Ændringer foretaget her, som ikke kunne sendes, blev fjernet. Kopiér det, du skrev, for at beholde det.",
   "unsavedChanges": "Din ændring kunne ikke gemmes på denne enhed og er endnu ikke gemt. Hold denne fane åben — den sendes igen, når serveren eller denne enhed kan modtage den.",
   "copyRefusedEdits": "Kopiér",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} redigering synkroniseres, næste gang du er online. Den gemmes på denne enhed.",
     "tipPending_other": "{{count}} redigeringer synkroniseres, næste gang du er online. De gemmes på denne enhed.",
     "tipReadOnly": "Du er ikke forbundet til serveren. Genopretter forbindelse…",
-    "retryHint": "Tryk for at prøve at oprette forbindelse nu"
+    "retryHint": "Tryk for at prøve at oprette forbindelse nu",
+    "heldLabel": "Ikke gemt",
+    "heldHint": "Tryk for at se meddelelsen igen"
   },
   "offlineMark": {
     "title": "Ingen forbindelse til serveren",

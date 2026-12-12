@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Lêer",
+      "insertLabel": "Lêer",
       "description": "Laai op of bed in met 'n skakel"
     },
     "child_database": {

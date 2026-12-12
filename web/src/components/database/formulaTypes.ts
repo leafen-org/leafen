@@ -3,29 +3,24 @@ import { FORMULA_CATALOG, type FormulaReturnType } from "./formulaFunctionCatalo
 import { tokenizeFormula } from "./formulaSyntax";
 import { unsafeFormulaPattern } from "./formulaRunError";
 
-// The formula editor names every type problem as Notion's does (seen
-// 2026-09-30, all of them 2026-11-14): an arithmetic operator on values that
-// aren't both numbers, a comparison of two types, a minus on what isn't a
-// number, an argument of a type its function doesn't take, or a method's
-// target of such a type, each where it is written. + joins text with
-// anything, so it has none. A value whose type the formula can't know (an
-// if() whose results differ, items of more than one type; a formula's or
-// rollup's property is of what it gives, formulaPropertyTypes.ts) takes any
-// type, as do the arguments Notion turns into what its function takes
-// (length(5), upper(true)). A value with a problem still has
-// its type: (1 - "a") > "x" names both. empty() with nothing to test gives a
-// value of no type, which Notion names "undefined" (seen 2026-11-20 through
-// its API: empty() * 2 is math on undefined and number); an if() or ifs()
-// giving it or another value is of the other's type (if(false, 1, empty()) >
-// "a" compares number and text). A
-// formula giving nothing but it is of that type, "정의되지 않은 유형" in the
-// editor, and filters as text (notion_formula_undefined.go). A list knows its
-// items where they all have one type, a let's name and current are of what
-// they hold, a relation's page is "block" and a person "person" (seen
-// 2026-11-21 in its editor and API: [1, 2].first() > "a" compares number and
-// text, "a".first() is first() on a text target, first("a") a text value
-// first() can't take; notion_formula_items.go): a list function takes
-// a list, join() too; sum() and its kin a list of numbers; id()
+// The formula editor names every type problem: an arithmetic operator on
+// values that aren't both numbers, a comparison of two types, a minus on what
+// isn't a number, an argument of a type its function doesn't take, or a
+// method's target of such a type, each where it is written. + joins text with
+// anything, so it has none. A value whose type the formula can't know (an if
+// whose results differ, items of more than one type; a formula's or rollup's
+// property is of what it gives, formulaPropertyTypes.ts) takes any type, as
+// do the arguments a function turns into what it takes (length(5),
+// upper(true)). A value with a problem still has its type: (1 - "a") > "x"
+// names both. empty with nothing to test gives a value of no type, which
+// is named "undefined"; an if or ifs giving it or another value is of the
+// other's type (if(false, 1, empty) > "a" compares number and text). A
+// formula giving nothing but it is of that type, "정의되지 않은 유형" in the editor,
+// and filters as text (notion_formula_undefined.go). A list knows its items
+// where they all have one type, a let's name and current are of what they
+// hold, a relation's page is "block" and a person "person"
+// (notion_formula_items.go): a list function takes a list, join too; sum and
+// its kin a list of numbers; id
 // a page or a person, name() and email() a person; lists, pages and people
 // don't compare.
 export type FormulaValueType = "number" | "text" | "boolean" | "date" | "array" | "block" | "person" | "undefined" | "unknown";
@@ -43,7 +38,7 @@ export type FormulaPropertyType = (name: string, source?: string) => FormulaValu
 /** The type of a name the formula runs with, as an automation's (formulaScopeNames.ts), with its list's items where known. */
 export type FormulaNameType = (name: string) => FormulaValueType | FormulaShape;
 
-// Each problem's at is where Notion's check comes to it, which orders it
+// Each problem's at is where the check comes to it, which orders it
 // among the formula's other problems (formulaEditorModel.ts
 // formulaProblemsInOrder): an operation's, comparison's, minus's or
 // pattern's once what it is made of is checked, at its end; an argument's
@@ -74,13 +69,9 @@ const lists: readonly FormulaValueType[] = ["array"];
 const pagesOrPeople: readonly FormulaValueType[] = ["block", "person"];
 const people: readonly FormulaValueType[] = ["person"];
 
-// The types a function's arguments take, by position; a function in
-// VARIADIC takes its one set for every argument. A value a function reads as
-// text takes anything (seen 2026-11-28 in Chrome, two tabs, and through the
-// API: formatDate(now(), 1) and dateBetween's unit 2 are taken, while
-// add(true, 2), log10("a"), formatNumber("a"), fromTimestamp("a"),
-// join(1, "-") and join("a", "-") are not; the server's
-// notion_formula_items.go keeps the same table).
+// The types a function's arguments take, by position; a function in VARIADIC
+// takes its one set for every argument. A value a function reads as text
+// takes anything.
 const ARGUMENTS: Record<string, readonly (readonly FormulaValueType[])[]> = {
   abs: [numbers], round: [numbers, numbers], ceil: [numbers], floor: [numbers], sqrt: [numbers], cbrt: [numbers],
   exp: [numbers], ln: [numbers], log10: [numbers], log2: [numbers], sign: [numbers], pow: [numbers, numbers],
@@ -149,7 +140,7 @@ const listOf = (item: Checked | undefined): Checked => ({ type: "array", ...(ite
 const UNCOMPARABLE = new Set<FormulaValueType>(["array", "block", "person"]);
 
 class FormulaTypeChecker {
-  // The problems found, in the order Notion's check names them.
+  // The problems found, in the order the check names them.
   readonly problems: FormulaTypeProblem[] = [];
 
   // The names let() and the each-item functions give, innermost last.
@@ -215,9 +206,8 @@ class FormulaTypeChecker {
   }
 
   // A value of a known type can't be called: named after what the value is
-  // made of and before its values, over the value and its parentheses, as
-  // Notion's (seen 2026-11-15: "abs(1)(foo)" names a number value called
-  // [0,11], then foo); what it gives is not known.
+  // made of and before its values, over the value and its parentheses;
+  // what it gives is not known.
   private called(node: Extract<FormulaNode, { kind: "called" }>): Checked {
     const callee = this.check(node.callee);
     if (callee.type !== "unknown") {
@@ -245,9 +235,7 @@ class FormulaTypeChecker {
       return { type: "boolean" };
     }
     // + adds two numbers and joins anything else as text, where neither is of
-    // a type that can't be told (Notion's, seen 2026-11-21 in its automation
-    // and database formula editors: now() + 1, true + 1, [1] + 1, empty() + 1
-    // and a date property + 1 are text, if(true, 1, "a") + 1 can't be told).
+    // a type that can't be told.
     if (node.operator === "+") {
       const type = left.type === "text" || right.type === "text" ? "text"
         : left.type === "unknown" || right.type === "unknown" ? "unknown"
@@ -257,10 +245,9 @@ class FormulaTypeChecker {
     return { type: "boolean" };
   }
 
-  // A method's target is checked first, its problem after what is inside
-  // it and named over the target and the method's name, as Notion's (seen
-  // 2026-11-14: "a".abs() is abs() on a text target [0,7]); its other values
-  // are a call's.
+  // A method's target is checked first, its problem after what is inside it
+  // and named over the target and the method's name; its other values are a
+  // call's.
   private method(node: Extract<FormulaNode, { kind: "method" }>): Checked {
     const target = this.check(node.receiver);
     if (node.name === "prop") return this.pageProperty(node, target);
@@ -273,8 +260,7 @@ class FormulaTypeChecker {
   }
 
   // Each value is named when it doesn't fit before what is inside it, value
-  // by value, as Notion's (seen 2026-11-14: dateAdd(abs("a"), 1, "days")
-  // names dateAdd's value, then abs's); a pattern after them all.
+  // by value; a pattern after them all.
   private call(name: string, args: readonly FormulaNode[], end: number | undefined, target?: Checked): Checked {
     const offset = target ? 1 : 0;
     const types: Checked[] = target ? [target] : [];
@@ -301,9 +287,7 @@ class FormulaTypeChecker {
       return shape(found);
     }
     // A pattern written in the formula that repeats a repetition is named
-    // where it is written, whether or not it runs, as Notion's (seen
-    // 2026-11-14: if(false, test("aaa", "(a+)+"), false) is [22,29]; its
-    // API refuses the formula, notion_formula_type_check.go).
+    // where it is written, whether or not it runs.
     const pattern = PATTERNS.has(name) ? args[1 - offset] : undefined;
     if (pattern?.kind === "string" && unsafeFormulaPattern(pattern.value)) {
       this.problems.push({ kind: "pattern", start: pattern.start, end: pattern.end, at: end });
@@ -314,15 +298,9 @@ class FormulaTypeChecker {
     return listResult(name, types) ?? { type: returned(name) };
   }
 
-  // A page's prop() is of its database's property, as Notion's editor reads
-  // it (seen 2026-11-21: through a relation to another database,
-  // prop("Rel2").first().prop("Text2") * 2 is math on text and number,
-  // .prop("Nope") names Nope as no property, a value that isn't a page is
-  // refused as one — a list of pages too, once its name is valid — each over
-  // the whole call).
+  // A page's prop is of its database's property.
   // Once a property it names isn't found, those it names after it aren't
-  // looked up: no type, no chip, no problem (seen 2026-11-21 twice:
-  // prop("Nope") + prop("Text") * 2 names Nope alone, Text not a chip).
+  // looked up: no type, no chip, no problem.
   // What isn't a page reads its name in its own database first ("a".prop("Text2")
   // names Text2, "a".prop("Text") the non-block).
   private pageProperty(node: Extract<FormulaNode, { kind: "method" }>, target: Checked): Checked {
@@ -349,13 +327,9 @@ class FormulaTypeChecker {
     return !(VARIADIC[name] === numbersOrLists && checked.type === "array" && checked.item && checked.item.type !== "number");
   }
 
-  // What if() and ifs() give is the type all their results share, as
-  // Notion's names it (seen 2026-11-09: if(…, now(), parseDate("")) is a
-  // date); results of two types leave it open, as does an if() without its
-  // three values (2026-11-10: if(true, now()) gives "알 수 없음") or an ifs()
-  // without two; values past an if()'s three aren't its results (seen
-  // 2026-11-28 in Chrome, two tabs: if(true, 1, 2, 9) and if(true, 1, 2, "a")
-  // are numbers, false.ifs() and ifs(true) of no type known).
+  // What if and ifs give is the type all their results share; results of two
+  // types leave it open, as does an if without its three values or an ifs
+  // without two; values past an if's three aren't its results.
   private branches(name: string, types: readonly Checked[]): Checked {
     if (name === "if" && types.length < 3) return { type: "unknown", mixed: true };
     if (name === "ifs" && types.length < 2) return { type: "unknown" };
@@ -368,7 +342,7 @@ const same = (left: Checked | undefined, right: Checked | undefined): boolean =>
   left?.type === right?.type && left?.source === right?.source && (left?.type !== "array" || same(left?.item, right?.item));
 
 // The type a list's items all have, none where they differ — an undefined one
-// among numbers too ([1, empty()].first() > "a" is taken, 2026-11-21).
+// among numbers too ([1, empty].first > "a" is taken).
 function alike(items: readonly Checked[]): Checked | undefined {
   const [first] = items;
   return first && items.every((item) => same(item, first)) ? first : undefined;
@@ -381,8 +355,7 @@ function results(all: readonly Checked[]): Checked {
   if (!checked.length && all.length) return { type: "undefined" };
   const [first] = checked;
   if (first && checked.every((result) => same(result, first))) return { type: first.type, ...(first.item ? { item: first.item } : {}) };
-  // Lists of items of different types give one of no type known (Notion's
-  // if(true, [1], ["a"]) * 2 is taken, 2026-11-21).
+  // Lists of items of different types give one of no type known.
   if (first?.type === "array" && checked.every((result) => result.type === "array")) return { type: "unknown" };
   return checked.every((result) => result.type !== "unknown") ? { type: "unknown", mixed: true } : { type: "unknown" };
 }
@@ -395,10 +368,8 @@ function listResult(name: string, types: readonly Checked[]): Checked | undefine
   switch (name) {
     case "first": case "last": case "at": case "find":
       return list?.item ?? { type: "unknown" };
-    // filter() and count() know what they give only from the list they're
-    // given (seen 2026-11-28 in Chrome, two tabs: filter(), filter(1, …),
-    // filter("a", true), count() and count("a") are of no type known), where
-    // sort() and its kin give a list whatever they're given.
+    // filter and count know what they give only from the list they're given,
+    // where sort and its kin give a list whatever they're given.
     case "filter":
       return list?.type === "array" ? list : { type: "unknown" };
     case "count":
@@ -420,7 +391,7 @@ function listResult(name: string, types: readonly Checked[]): Checked | undefine
 }
 
 /**
- * A formula's type problems in the order Notion's editor names them, none
+ * A formula's type problems in the order the editor names them, none
  * when it has none or is too deep to be read, of what it reads where it
  * can't be read whole (formulaAst.ts parseFormulaTokensRecovering);
  * propertyType gives the type of a property the formula names.

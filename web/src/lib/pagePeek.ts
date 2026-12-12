@@ -4,14 +4,14 @@ import { pageHref } from "@/lib/navigation";
 import { pushRoute, replaceRoute } from "@/lib/router";
 
 /**
- * A page opened in a peek over the one open, as Notion's address names it:
+ * A page opened in a peek over the one open, as the address names it:
  * `?p=<page>&pm=s` beside it, `pm=c` over its center.
  */
 /**
  * How an address's "pm" opens what "p" names: "s" at the side, "c" in the
- * middle, and the middle too for none or one it doesn't know, as Notion's
- * opens "?p=〈item〉" (seen 2026-11-11: an inline database's item and a
- * page). "f" is Leafen's own: the trash's "열기" opens an item full within
+ * middle, and the middle too for none or one it doesn't know ("?p=〈item〉"
+ * for an inline database's item and a page alike). "f": the trash's "열기"
+ * opens an item full within
  * its database's page.
  */
 export function peekModeOf(param: string | null): "side" | "center" | "full" {
@@ -19,9 +19,9 @@ export function peekModeOf(param: string | null): "side" | "center" | "full" {
 }
 
 /**
- * An address naming a view (`v`), ahead of the peek it opens as Notion's
- * puts it (seen 2026-11-14: `?v=<view>&p=<page>&pm=s` for a full-page
- * database or a wiki peeked); a view it names already is named in its place.
+ * An address naming a view (`v`), ahead of the peek it opens
+ * (`?v=<view>&p=<page>&pm=s` for a full-page database or a wiki peeked); a
+ * view it names already is named in its place.
  */
 export function addressWithView(url: URL, viewId: string) {
   const next = new URL(url.toString());
@@ -48,12 +48,10 @@ export function peekedPageId(param: string | null) {
  * Whether the view an address names (`v`) stays as a peek opens `target`
  * over its page: the page's own does — a database's page, a wiki's — and so
  * does the peek's own as it turns another way; a database's peek's goes as
- * another peek takes its place, and so does one a closed peek left, as
- * Notion's (seen 2026-11-25 in Chrome, two tabs: a row's "다음에서 열기 ›
- * 사이드 보기" in an inline database's side peek `?v=<its view>&p=<it>&pm=s`
- * gave `?p=<row>&pm=s`, under the `?v=` its "»" left the same, a page
- * block's "사이드 보기에서 열기" there `?p=<page>&pm=s`; on a full-page
- * database's own `?v=` it gave `?v=<view>&p=<row>&pm=s`).
+ * another peek takes its place, and so does one a closed peek left (a row's
+ * "다음에서 열기 › 사이드 보기" in an inline database's side peek
+ * `?v=<its view>&p=<it>&pm=s` gives `?p=<row>&pm=s`; on a full-page
+ * database's own `?v=` it gives `?v=<view>&p=<row>&pm=s`).
  */
 export function peekKeepsView(url: URL, target: string) {
   const open = url.searchParams.get("p");
@@ -64,7 +62,7 @@ export function peekKeepsView(url: URL, target: string) {
 
 /**
  * A page opened in a peek over the one open: a full-page database by its
- * database's ID, as Notion's names it (seen 2026-11-14: `p=<the database>`),
+ * database's ID (`p=<the database>`),
  * the one address it has wherever it opens (inlineDatabaseAddress.ts). The
  * view the address names stays only where it is still the page's or the
  * peek's (peekKeepsView).
@@ -79,12 +77,12 @@ export function pagePeekHref(pageId: string, mode: "side" | "center" = "side") {
   return `${url.pathname}${url.search}${url.hash}`;
 }
 
-/** A new page's center peek that offers the place it goes, by Notion's name for it. */
+/** A new page's center peek that offers the place it goes. */
 export const ADD_TO_PEEK_PARAM = "showMoveTo";
 
 /**
- * A page the sidebar's "+" just made, as Notion opens one (seen 2026-11-01:
- * `?p=<page>&showMoveTo=true` over the page left open, "추가 대상 ⌄" in its bar).
+ * A page the sidebar's "+" just made (`?p=<page>&showMoveTo=true` over the
+ * page left open, "추가 대상 ⌄" in its bar), so the person can choose where it goes.
  */
 export function newPagePeekHref(pageId: string) {
   const url = new URL(pagePeekHref(pageId, "center"), window.location.origin);
@@ -99,10 +97,9 @@ export function newPagePeekHref(pageId: string) {
 export const INLINE_DATABASE_PEEK_PARAM = "pdb";
 
 /**
- * An inline database opened alone in a peek, as Notion's "사이드 보기에서
- * 열기" (seen 2026-10-10) names it (seen twice 2026-11-25 in Chrome, two
- * tabs: `?v=<the view it showed>&p=<its block>&pm=s`, a step in the history,
- * over the page it is in or any other): by its own ID, its one address
+ * An inline database opened alone in a peek ("사이드 보기에서 열기":
+ * `?v=<the view it showed>&p=<its block>&pm=s`, a step in the history, over
+ * the page it is in or any other): by its own ID, its one address
  * (inlineDatabaseAddress.ts), the view it showed where it was pressed named
  * ahead of it as addressWithView puts it — the peek shows the person's choice
  * all the same (chosenDatabaseView) — and the page holding it kept for the peek.
@@ -138,8 +135,8 @@ export function peekedInlineDatabase(search: URLSearchParams) {
 }
 
 /**
- * A form's answer page a button opens beside or over the page, as Notion's
- * (seen 2026-11-05: `?p=…&pm=s` beside it, over it in a center window), by
+ * A form's answer page a button opens beside or over the page (`?p=…&pm=s`
+ * beside it, over it in a center window), by
  * its link for the one who pressed — "-" when it takes no answers of theirs.
  */
 export const FORM_PEEK_PARAM = "pf";
@@ -175,7 +172,7 @@ const SIDE_PEEK = peekIn("side"), CENTER_PEEK = peekIn("center");
 /**
  * A page pressed in a side peek — its mention or a link to it as a block —
  * opens in that peek, the page behind staying, and the way back brings the
- * peek's page back, as Notion's (seen 2026-11-12); pressed in a center peek
+ * peek's page back, so the person stays in the peek's place; pressed in a center peek
  * or on a page, or a link to it in the words, it opens whole. A database's
  * page opens so too: a view on the screen showing its source opens it in its
  * peek, else the page's peek does (useRowLeftToItsView). Gives whether it
@@ -192,14 +189,11 @@ export function openInSidePeek(pageId: string, pressed: Element | null): boolean
  * ("/페이지", a line turned into a page by its shortcut): where a press on
  * its block would (openInSidePeek) — in the side peek showing the page it
  * was made in, the page behind staying and the way back bringing that
- * peek's page back, as Notion's (seen 2026-11-18 in two tabs: a row's side
- * peek, "/페이지", the address then `p=<the new page>&pm=s`, Back the row's
- * peek); made in a center peek or on a page it opens whole (seen the same
- * day, twice: the tab went to the new page, Back the row's center peek). A
- * full-page database (`database`) opens whole wherever it is made, as
- * Notion's made in a row's side peek does (seen 2026-11-18 in two tabs: the
- * tab went to the new database, its path through the row, Back the row's
- * side peek).
+ * peek's page back (a row's side peek, "/페이지": the address then `p=<the
+ * new page>&pm=s`, Back the row's peek); made in a center peek or on a page
+ * it opens whole (Back the row's center peek). A full-page database
+ * (`database`) opens whole wherever it is made, a row's side peek too (its
+ * path through the row, Back the row's side peek).
  */
 export function hrefOfPageMadeIn(parentId: string, pageId: string, database = false) {
   const search = new URLSearchParams(window.location.search);
@@ -209,8 +203,8 @@ export function hrefOfPageMadeIn(parentId: string, pageId: string, database = fa
 
 /**
  * A person pressed in a peek, beside the page or in its middle, opens in
- * that peek, as Notion's (seen 2026-11-12: a person mention in a side or a
- * center peek). Gives whether it opened there.
+ * that peek (a person mention in a side or a center peek). Gives whether it
+ * opened there.
  */
 export function openPersonInPeek(userId: string, pressed: Element | null | undefined): boolean {
   const mode = pressed?.closest(SIDE_PEEK) ? "side" : pressed?.closest(CENTER_PEEK) ? "center" : null;
@@ -221,8 +215,8 @@ export function openPersonInPeek(userId: string, pressed: Element | null | undef
 
 /**
  * Closes the peek, leaving the page that was open. The view its address
- * named stays, as Notion's (seen 2026-11-25: an inline database's peek closed
- * by "»" left `?v=`), naming the peek's view, not one for the page to take
+ * named stays (an inline database's peek closed by "»" leaves `?v=`), naming
+ * the peek's view, not one for the page to take
  * (noteViewLeftByPeek).
  */
 export function closePagePeek() {

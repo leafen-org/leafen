@@ -3,14 +3,14 @@ import { appleTouchDevice } from "./iosViewport";
 /**
  * Lays a phone's layer over the whole screen (the inbox, search, settings, a
  * window over its shade) on the page rather than fixing it to the screen, so
- * the status bar and the toolbar at the screen's foot keep the soft ground,
- * as Notion's do in every screen (seen 2026-11-10, iPhone Safari).
+ * the status bar and the toolbar at the screen's foot keep the soft ground
+ * in every screen.
  *
  * Safari colors each bar from a short box fixed at that edge of the screen,
  * then from a box fixed over the screen there, then from the body's ground
  * (a phone's is the soft ground, globals.css); it reads them again whenever
  * a fixed box comes or goes, a menu's or a toast's too, and a box can't stay
- * hidden for it: it reads only what shows (seen 2026-11-10: a strip clipped,
+ * hidden for it: it reads only what shows (a strip clipped,
  * transparent or 1px in sight is passed over). A layer that is not fixed is
  * never read, so the body's ground holds the bars under it, and a phone's
  * page never scrolls (its body doesn't), so laid there it stands as still.
@@ -23,7 +23,7 @@ import { appleTouchDevice } from "./iosViewport";
  * colour, and a layer laid on the page there made the page taller than the
  * window, which Chrome then sized as with its address bar gone, the layer's
  * head under the bar (2026-11-15, Galaxy A90: the inbox 21px up); fixed to
- * the screen it stands in the window, as Notion's there.
+ * the screen it stands in the window.
  */
 export function layScreenLayerOnPhonePage(layer: HTMLElement) {
   if (!appleTouchDevice() || !document.querySelector('[data-phone="true"]')) return;

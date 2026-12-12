@@ -8,14 +8,12 @@ type DragData = Record<string | symbol, unknown>;
 
 /**
  * Where a card dragged over a board column, not over one of its cards,
- * lands, as Notion's board (seen 2026-11-24 in Chrome at 1685, dpr 1, two
- * tabs at different times, the line read while dragging; cards 40px tall,
- * 8px apart): in the room between two cards, beside the nearer card other
- * than one dragged, on the side of it the pointer is — the card right
- * after one dragged taking them after itself (boardCardSide) — so between
- * two other cards it lands between them; over the column's head or above
- * its first card, first; under its last card, over "+ 새 페이지" and below,
- * last ("end"). Leafen put every card dropped between two others last.
+ * lands: in the room between two cards, beside the nearer card other than
+ * one dragged, on the side of it the pointer is — the card right after
+ * one dragged taking them after itself (boardCardSide) — so between two
+ * other cards it lands between them; over the column's head or above its
+ * first card, first; under its last card, over "+ 새 페이지" and below, last
+ * ("end"). Leafen put every card dropped between two others last.
  */
 export function boardColumnLanding(column: HTMLElement, y: number, dragged: DragData): BoardColumnOver {
   const boxes = [...column.querySelectorAll<HTMLElement>("[data-row-card][data-row-id]")].map((card) => ({ card, box: card.getBoundingClientRect() }));
@@ -43,17 +41,15 @@ const boardRooms = new WeakMap<HTMLElement, { columns: Set<HTMLElement>; close()
 /**
  * The column a card over a board's own room — not over a column: the room
  * under a column shorter than another, the gap between two columns, the
- * board's foot down to the window's — lands in, as Notion's board (seen
- * 2026-11-29 in Chrome at 1440, dpr 1, the line read while dragging, a
- * card let go far under a column's last card and under an empty column):
- * the column at the pointer's inline place, the gap before a column and,
- * before the first, as much again being that column's (Notion's line moved
- * to the next column 23px before it, whatever the card was held by); in a
- * board split by sub-groups, that column's cell whose sub-group the height
- * falls in — a sub-group's head and the room above it its own, under the
- * last its — where boardColumnLanding puts it by the height. Past the last
- * column's end, none. Leafen took a card only over a column, so a card let
- * go under a short column's last card stayed where it was.
+ * board's foot down to the window's — lands in: the column at the
+ * pointer's inline place, the gap before a column and, before the first,
+ * as much again being that column's (the line moves to the next column 23px
+ * before it, whatever the card was held by); in a board split
+ * by sub-groups, that column's cell whose sub-group the height falls in —
+ * a sub-group's head and the room above it its own, under the last its —
+ * where boardColumnLanding puts it by the height. Past the last column's
+ * end, none. Taken only over a column, a card let go under a short column's
+ * last card stayed where it was.
  */
 export function boardRoomColumn(board: HTMLElement, columns: Iterable<HTMLElement>, x: number, y: number): HTMLElement | undefined {
   const style = getComputedStyle(board);

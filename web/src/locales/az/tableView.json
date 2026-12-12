@@ -1,5 +1,5 @@
 {
-  "addProperty": "Xüsusiyyət əlavə et",
+  "addProperty": "Xassə əlavə et",
   "propertyNamePlaceholder": "Xüsusiyyət adını yazın…",
   "chooseType": "Növ seç",
   "changeType": "Növü dəyiş",
@@ -10,6 +10,8 @@
   "editProperty": "Xüsusiyyəti redaktə et",
   "verified": "Təsdiqlənmiş",
   "verifiedUntil": "{{date}} tarixinə qədər",
+  "verifiedForTip": "<name>{{name}}</name> tərəfindən {{start}} – {{end}} ({{time}}) aralığında təsdiqlənib",
+  "verifiedOnTip": "{{date}} tarixində <name>{{name}}</name> tərəfindən təsdiqlənib",
   "verificationFilterVerified": "Təsdiqlənmiş",
   "verificationFilterExpired": "Vaxtı keçib",
   "verificationFilterEmpty": "Boş",

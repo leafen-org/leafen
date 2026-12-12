@@ -48,8 +48,9 @@ type notionMCPFetchOutput struct {
 	// Path, Verification and PageLastEditedAt are a page's facts
 	// (mcp_page_facts.go); a top-level page has no path. A database gives
 	// its verification once it is verified.
-	// FullWidth is a page's width, as Notion's fetch gives it; SmallText and
-	// Font its text, once update_properties set them away from the default.
+	// FullWidth and SmallText are a page's width and text size, as Notion's
+	// fetch gives them; Font its font, once update_properties set it away
+	// from the default.
 	FullWidth *bool   `json:"full_width,omitempty"`
 	SmallText *bool   `json:"small_text,omitempty"`
 	Font      *string `json:"font,omitempty"`
@@ -255,7 +256,7 @@ func mcpFetchJSON(value any) (string, error) {
 	return strings.TrimSuffix(buffer.String(), "\n"), nil
 }
 
-// mcpFetchIconJSON writes an icon as Notion's iconMetadata does, its type
+// mcpFetchIconJSON writes an icon as notion-fetch gives one, its type
 // first; null without one.
 func mcpFetchIconJSON(icon *map[string]any) (string, error) {
 	if icon == nil || *icon == nil {

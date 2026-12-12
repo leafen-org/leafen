@@ -10,7 +10,7 @@ import (
 // databaseQueryRelativeSprintKind is a sprint relation filter's relative
 // value, {"kind": …, "sprint": "current" | "next" | "last"}: the Sprint
 // board's views follow the sprints with it rather than naming them, its
-// filters reading "현재", "다음" and "마지막" as Notion's (seen 2026-11-04).
+// filters reading "현재", "다음" and "마지막".
 const databaseQueryRelativeSprintKind = "leafen.sprint"
 
 // databaseRelativeSprints reads each sprint database's current, next and

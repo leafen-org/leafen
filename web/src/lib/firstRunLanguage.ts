@@ -1,11 +1,10 @@
 // The language chosen before there is any account here: on the first screen
 // (the app's first install and a
 // server's first setup ask it first, chosen ahead from the device's
-// language) or at the sign-in screen's foot (SignInLanguage.tsx, as Notion's
-// signed-out login page). The screens before an account read in it — kept in
-// this browser through a reload, the app's start and another tab, as
-// Notion's login page keeps its choice for the next one opened (seen
-// 2026-11-19) — and the first administrator's account takes it, so the
+// language) or at the sign-in screen's foot (SignInLanguage.tsx). The screens
+// before an account read in it — kept in this browser through a reload, the
+// app's start and another tab, so the next sign-in page opened keeps it —
+// and the first administrator's account takes it, so the
 // language step after the name is not asked again; so does an account
 // without a language yet that opens here next — made by an invitation's
 // name, or made by an administrator and signed in to — whose language step

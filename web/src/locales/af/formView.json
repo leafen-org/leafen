@@ -7,6 +7,7 @@
   "closed": "Vorm gesluit",
   "choose": "Kies",
   "copyLink": "Kopieer vormskakel",
+  "embedForm": "Hierdie vorm inbed",
   "copyLinkFailed": "Kon nie die vormskakel kopieer nie",
   "description": "Beskrywing",
   "duplicateQuestion": "Dupliseer vraag",
@@ -67,7 +68,8 @@
   "questionType": "Vraagtipe",
   "linkedProperty": "Wys gekoppelde eienskap",
   "shareForm": "Deel vorm",
-  "noticeWeb": "Enigiemand met die skakel kan hierdie vorm invul.",
+  "noticeWeb": "Hierdie vorm is openbaar, so enigiemand met die skakel kan reageer.",
+  "publicFormCaution": "Moenie wagwoorde of enigiets anders wat jy geheim hou in hierdie vorm invul nie.",
   "noticeWorkspace": "Slegs lede van hierdie werkruimte kan hierdie vorm invul.",
   "noticeWorkspaceNamed": "Hierdie vorm is net oop vir lede van {{workspace}}.",
   "noticeClosed": "Hierdie vorm is gesluit en aanvaar geen nuwe antwoorde nie.",
@@ -118,6 +120,7 @@
   "responseCopy": "Stuur vir my 'n afskrif per e-pos",
   "responseCopyPhone": "Stuur 'n afskrif",
   "responseCopySent": "'n Afskrif is na jou e-posadres gestuur",
+  "responseCopySentTo": "’n afskrif is aan {{address}} gestuur.",
   "responseCopyFailed": "Kon nie die afskrif stuur nie. Probeer oor 'n oomblik weer.",
   "buttonColorDefault": "Verstek",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Rooi"
   },
   "optionName": "Opsienaam",
+  "dragOption": "Sleep om {{name}} te skuif",
   "removeOption": "Verwyder opsie",
   "optionNameNoComma": "Die naam van ’n opsie kan nie ’n komma bevat nie.",
   "addOption": "Voeg opsie by",

@@ -2,7 +2,6 @@ package app
 
 import (
 	"encoding/json"
-	"slices"
 	"sort"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -134,13 +133,14 @@ func pageDuplicationStructuralAfterIDs(
 	blocks []pageDuplicationSourceBlock,
 ) (map[string]*string, error) {
 	afterIDs := map[string]*string{}
-	inWindow := map[string]bool{}
+	inWindow, parentSeen := map[string]bool{}, map[string]bool{}
 	parents := []string{}
 	lastID := ""
 	for _, block := range blocks {
 		inWindow[block.ID] = true
 		lastID = max(lastID, block.ID)
-		if !slices.Contains(parents, block.ParentID) {
+		if !parentSeen[block.ParentID] {
+			parentSeen[block.ParentID] = true
 			parents = append(parents, block.ParentID)
 		}
 	}

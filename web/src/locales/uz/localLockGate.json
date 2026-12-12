@@ -7,5 +7,8 @@
   "continueOnlineHint": "“Faqat onlayn davom etish” bu qurilmadagi qulflangan oflayn tahrirlarni shifrlangan holida saqlaydi — ular to‘g‘ri parol bilan qulfdan chiqarilmaguncha shu qurilmada qoladi va sinxronlanmaydi.",
   "wrongPassphrase": "Bu parol noto‘g‘ri",
   "unsupportedBrowser": "Bu brauzerda mahalliy qulf mavjud emas",
-  "unsupportedBrowserApp": "Bu ilovada mahalliy qulf mavjud emas"
+  "unsupportedBrowserApp": "Bu ilovada mahalliy qulf mavjud emas",
+  "awayHint": "Hozir serverga ulanib bo‘lmaydi. Faqat onlayn rejimda ishlaydi; ulanish tiklanmaguncha hech qanday sahifa ochilmaydi.",
+  "onlineOnlyAwayTitle": "Bu varaq faqat onlayn",
+  "onlineOnlyAway": "Serverga ulanib bo‘lmayotganda hech narsa ko‘rinmaydi. Bu qurilmada saqlangan sahifalarni ochish uchun qulfni oching."
 }

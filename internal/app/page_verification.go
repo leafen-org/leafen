@@ -13,7 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A page is verified by its own verification as Notion verifies one, unless
+// A page is verified by its own verification, unless
 // its database's Verification property holds it (page_verification_way.go):
 // someone who can edit it verifies it until a time or indefinitely, takes
 // the verification away, or names its owners, whom an expiring verification
@@ -157,11 +157,10 @@ func writePageVerification(event *core.RequestEvent) error {
 
 // refuseVerificationInTrash keeps the verification of a page in the trash,
 // or under a page in it, and of a database in it, as it stands till it is
-// restored, as Notion's (seen 2026-11-30 in Chrome at 1440, two tabs: a
-// verified page moved to the trash showed no "인증 추가", and its "인증됨"
-// only said who verified it, with no menu to change it). A lock doesn't
-// keep it: a locked page's "인증됨" there took 인증 정보 제거, and its "인증
-// 추가" verified it again, the page staying locked.
+// restored: a verified page moved to the trash shows no "인증 추가", and its
+// "인증됨" only says who verified it, with no menu to change it. A lock
+// doesn't keep it: a locked page's "인증됨" takes 인증 정보 제거, and its
+// "인증 추가" verifies it again, the page staying locked.
 func refuseVerificationInTrash(app core.App, event *core.RequestEvent, target verificationTarget) error {
 	trashed, err := pageInTrashPath(app, strings.TrimSpace(event.Request.PathValue("pageId")))
 	if err == nil && !trashed && target.DataSourceID != "" {
@@ -283,7 +282,7 @@ func applyVerification(
 	switch input.Operation {
 	case pageVerificationVerify:
 		// The workspace's guest edits what is shared with them but verifies
-		// nothing, as Notion offers its guests no "인증 추가"; a verifier
+		// nothing, with no "인증 추가"; a verifier
 		// becomes the page's owner, and owners are the workspace's members.
 		if member, err := pageVerificationWorkspaceMember(app, stored.WorkspaceID, principalID); err != nil {
 			return err

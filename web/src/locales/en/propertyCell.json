@@ -177,7 +177,7 @@
   "placeMapSmaller": "Make the map smaller",
   "placeSearchOffer": "Turn on place search",
   "placeSearchOfferNote": "Search words go to Photon, komoot’s public server.",
-  "placeSearchOfferFailed": "Couldn’t turn on place search. You can turn it on in Settings → Server → Map.",
+  "placeSearchOfferFailed": "Couldn’t turn on place search. You can turn it on in Server admin → Map.",
   "editProperty": "Edit property",
   "deadline": {
     "label": "Deadline not to miss",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Create a new related page",
   "newPageTitle": "Enter a title...",
   "relationMoveHere": "Move this page’s link to {{name}}?",
-  "relationMoveLeaves": "Its link to {{database}} will be removed.",
+  "relationMoveLeaves": "Its link to {{name}} will be removed.",
   "relationMoveContinue": "Continue",
   "relationMoveHint": "A page in this database can link to just one record.",
+  "subitemCycle": {
+    "self": "An item can’t be above or below itself.",
+    "related": "These two items are already parent and sub-item. One item can’t be both above and below the same item.",
+    "loop": "Linking these would make the items loop back on each other. An item can’t go under its own sub-items.",
+    "ok": "OK"
+  },
   "renamePage": "Rename page",
   "linkAnotherPage": "Link another page",
   "addPage": "Add a page",

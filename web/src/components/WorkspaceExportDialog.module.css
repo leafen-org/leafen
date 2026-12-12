@@ -56,3 +56,21 @@
 .danger:disabled {
   opacity: 0.6;
 }
+
+/* While the export is read: its heading's and its first line's places, as tall as they are. */
+.jobLoading > span {
+  display: block;
+  height: 10px;
+  margin-block: 4px;
+  border-radius: 5px;
+  background: var(--bg-active);
+}
+
+.jobLoading > span:first-child {
+  width: 40%;
+  height: 13px;
+}
+
+.jobLoading > span:last-child {
+  width: 70%;
+}

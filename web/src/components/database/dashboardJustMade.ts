@@ -1,8 +1,7 @@
 /**
- * Dashboards a view tab's "+" made in this tab and not yet shown: such a new
- * dashboard opens in Edit mode, ready for its first widget, while one opened
- * again with no widget shows its empty view, as Notion's (seen 2026-11-07).
- * One "/" makes opens with its empty view (useAuthenticatedEditorActions).
+ * Dashboards made in this tab and not yet shown, by a view tab's "+" or by
+ * "/": such a new dashboard opens in Edit mode, ready for its first widget,
+ * while one opened again with no widget shows its empty view.
  */
 const made = new Set<string>();
 

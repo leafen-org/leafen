@@ -145,7 +145,7 @@ const TABLE = /^<table\b[^>]*>$/u;
 const CELL = /^<td>(.*)<\/td>$/u;
 
 /**
- * A table's rows as Notion writes them: a <tr> line for each and a cell a
+ * A table's rows: a <tr> line for each and a cell a
  * <td> line, its words in it or, as the page's Markdown writes it now, on
  * the lines up to its </td>.
  */
@@ -193,7 +193,7 @@ function tableNode(key: number, rows: string[][], headerRow: boolean, headerColu
 }
 
 // A block written as a tag around its words and the blocks it holds, as the
-// page's Markdown writes it now (2026-10-29): its words on the line after the
+// page's Markdown writes it now: its words on the line after the
 // opening tag ("<p />" for none), then after a blank line what it holds, up
 // to its closing tag as far in.
 const HELD = /^<(toggle|p|quote|h[1-4]|todo|li|tab)\b([^>]*)>$/u;
@@ -265,9 +265,7 @@ function blocks(lines: Line[]): ReactNode[] {
       continue;
     }
     // A toggle shows its title and, a level in, what it holds; a table its
-    // rows; columns side by side; an equation its formula as written — all
-    // as Notion's page Markdown writes them (2026-10-17: each was a block
-    // this view couldn't show).
+    // rows; columns side by side; an equation its formula as written — all.
     if (text === "<p />") { index += 1; continue; }
     const held = HELD.exec(text);
     if (held) {

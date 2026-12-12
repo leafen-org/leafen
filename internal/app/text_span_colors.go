@@ -2,8 +2,8 @@ package app
 
 import "strings"
 
-// textSpanColors reads a span's text color and its background, which Notion
-// keeps apart (seen 2026-10-10). An older span kept its background in its
+// textSpanColors reads a span's text color and its background, kept apart.
+// An older span kept its background in its
 // color; it reads as that background.
 func textSpanColors(color, background string) (text, behind string) {
 	if strings.HasSuffix(color, "_background") {
@@ -15,10 +15,10 @@ func textSpanColors(color, background string) (text, behind string) {
 	return color, background
 }
 
-// notionSpanColor is the one color Notion's public API gives a span: its
-// background when it has one, else its text color (seen 2026-10-10). The
-// default background gives way to a text color, and alone reads as itself,
-// as Notion keeps it on text, equations and mentions (seen 2026-11-12).
+// notionSpanColor is the one color the Notion-compatible API gives a span:
+// its background when it has one, else its text color. The default
+// background gives way to a text color, and alone reads as itself, on
+// text, equations and mentions alike.
 func notionSpanColor(color, background string) string {
 	text, behind := textSpanColors(color, background)
 	switch {

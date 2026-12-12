@@ -8,24 +8,22 @@ import { errorField } from "@/lib/errorField";
 
 /**
  * Reads a database's toolbar settings for its toolbar (NativeDatabaseToolbarMount):
- * once the database may be written, kept while the page is locked and
- * unlocked again (2026-11-13: unlocking a page read its databases' settings
- * once more, three reads for one press), and again as a template's editor
- * sends its draft or the dependency pair leaves. A read the server didn't
- * answer goes again when it may answer, the first one too (a database opened
- * while the server was away); a change it didn't answer is said and read
- * again once it answers (useSettingsWriteUnanswered). Gives that check for
- * the changes.
+ * once the database may be written, kept while the page is locked and unlocked again,
+ * and again as a template's editor sends its draft or the dependency or sub-item pair
+ * leaves. A read the server didn't answer goes again when it may answer, the first
+ * one too (a database opened while the server was away); a change it didn't answer is
+ * said and read again once it answers (useSettingsWriteUnanswered). Gives that check
+ * for the changes.
  */
 export function useToolbarSettingsRead({
-  service, pageId, dataSourceId, readOnly, configurationReady, dependencies, properties, onReset, onError,
+  service, pageId, dataSourceId, readOnly, configurationReady, features, properties, onReset, onError,
 }: {
   service: ReturnType<typeof createDatabaseToolbarConfigService> | null;
   pageId: string;
   dataSourceId: string;
   readOnly: boolean;
   configurationReady: boolean;
-  dependencies: DatabaseToolbarTaskFeatureWire["dependencies"] | undefined;
+  features: DatabaseToolbarTaskFeatureWire | null | undefined;
   properties: readonly GraphProperty[];
   /** Leaves the settings read for another database, or while it may not be written. */
   onReset(): void;
@@ -55,8 +53,8 @@ export function useToolbarSettingsRead({
     readFor.current = key;
     let current = true;
     // Settings no longer there are a database gone from the page (a wiki
-    // turned back into a page, 2026-11-10): its view leaves with the page's
-    // next read, and nothing failed to save.
+    // turned back into a page): its view leaves with the page's next read,
+    // and nothing failed to save.
     void service.refresh(pageId, dataSourceId).catch((error) => {
       if (readFor.current === key) readFor.current = "";
       const gone = errorField(error, "status") === 404;
@@ -65,13 +63,15 @@ export function useToolbarSettingsRead({
     return () => { current = false; };
   }, [configurationReady, dataSourceId, pageId, readOnly, readTurn, readUnanswered, service]);
 
-  // Deleting a property of the dependency pair turns dependencies off on the
-  // server: once the pair is gone from the database, the settings are read again.
-  const dependencyPairGone = dependencies?.enabled === true
-    && [dependencies.predecessorPropertyId, dependencies.successorPropertyId]
-      .some((id) => typeof id === "string" && !properties.some((property) => property.id === id));
+  // Deleting a property of the dependency pair or of the sub-item pair turns
+  // them off on the server: once the pair is gone from the database, the
+  // settings are read again.
+  const pairGone = (feature: Record<string, unknown> | null | undefined, ids: readonly string[]) => feature?.enabled === true
+    && ids.some((key) => typeof feature[key] === "string" && !properties.some((property) => property.id === feature[key]));
+  const featurePairGone = pairGone(features?.dependencies, ["predecessorPropertyId", "successorPropertyId"])
+    || pairGone(features?.subitems, ["parentPropertyId", "subitemsPropertyId"]);
   useEffect(() => {
-    if (dependencyPairGone && service && !readOnly) void service.refresh(pageId, dataSourceId).catch(readUnanswered);
-  }, [dataSourceId, dependencyPairGone, pageId, readOnly, readUnanswered, service]);
+    if (featurePairGone && service && !readOnly) void service.refresh(pageId, dataSourceId).catch(readUnanswered);
+  }, [dataSourceId, featurePairGone, pageId, readOnly, readUnanswered, service]);
   return unanswered;
 }

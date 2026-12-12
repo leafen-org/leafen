@@ -7,6 +7,7 @@
   "closed": "Formulaire fermé",
   "choose": "Choisir",
   "copyLink": "Copier le lien vers le formulaire",
+  "embedForm": "Intégrer ce formulaire",
   "copyLinkFailed": "Impossible de copier le lien du formulaire",
   "description": "Description",
   "duplicateQuestion": "Dupliquer la question",
@@ -69,7 +70,8 @@
   "questionType": "Type de question",
   "linkedProperty": "Afficher la propriété liée",
   "shareForm": "Partager le formulaire",
-  "noticeWeb": "Toute personne disposant du lien peut remplir ce formulaire.",
+  "noticeWeb": "Ce formulaire est public. Toute personne ayant le lien peut y répondre.",
+  "publicFormCaution": "Ne mettez pas de mots de passe ni d’autres informations que vous gardez secrètes dans ce formulaire.",
   "noticeWorkspace": "Seuls les membres de cet espace de travail peuvent remplir ce formulaire.",
   "noticeWorkspaceNamed": "Ce formulaire est réservé aux membres de {{workspace}}.",
   "noticeClosed": "Ce formulaire est fermé et n’accepte plus de nouvelles réponses.",
@@ -124,6 +126,7 @@
   "responseCopy": "Recevoir une copie par e-mail",
   "responseCopyPhone": "Envoyer une copie",
   "responseCopySent": "Une copie a été envoyée à votre adresse e-mail",
+  "responseCopySentTo": "Une copie a été envoyée à {{address}}.",
   "responseCopyFailed": "Impossible d’envoyer la copie. Réessayez dans un instant.",
   "buttonColorDefault": "Par défaut",
   "buttonColors": {
@@ -138,6 +141,7 @@
     "red": "Rouge"
   },
   "optionName": "Nom de l’option",
+  "dragOption": "Faites glisser pour déplacer {{name}}",
   "removeOption": "Supprimer l’option",
   "optionNameNoComma": "Le nom d’une option ne peut pas contenir de virgule.",
   "addOption": "Ajouter une option",

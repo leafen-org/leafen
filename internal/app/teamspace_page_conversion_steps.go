@@ -18,10 +18,9 @@ import (
 // addPageSharesToTeamspace makes the people and groups the page's share
 // window names — its own shares and those of the pages above that its
 // sharing follows, a person shared with by address too — members of the new
-// teamspace, as Notion's moves "the
-// people with access to this page" into it (seen 2026-12-03: a member the
-// page was shared with by name joined as a member, its other teamspace's
-// members didn't). One who may be in no teamspace — a guest, an integration,
+// teamspace — "the people with access to this page" (a member the page was
+// shared with by name joins as a member, its other teamspace's members
+// don't). One who may be in no teamspace — a guest, an integration,
 // a restricted member the workspace keeps from teamspaces — keeps only their
 // share; the maker is its owner already.
 func addPageSharesToTeamspace(txApp core.App, authority teamspaceAuthority, pageID, teamspaceID string, now int64) error {

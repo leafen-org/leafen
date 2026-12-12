@@ -43,8 +43,8 @@ export function useInlineDatabaseRequests(blockId: string, onRequest: (request: 
 }
 
 /**
- * How a shown inline database's title joins a line, as Notion's does (seen
- * 2026-11-03): ⌫ at the start of the line after it puts the line at the
+ * How a shown inline database's title joins a line, as a line joins another:
+ * ⌫ at the start of the line after it puts the line at the
  * title's end, the caret there, and ⌦ at the end of the line before it takes
  * the title into the line, the database going to the trash.
  */
@@ -75,8 +75,8 @@ const rowTitleUndos = new Map<string, { undo: () => boolean; caretAtEnd: () => v
 /**
  * A row page's title takes the Undo the body has used up, as a page's does,
  * and the caret when the line its Enter made goes, in the same step as a
- * page's (seen 2026-11-05: Notion's row takes three Undos for title, Enter
- * and a line; the row page took four, its caret staying in the empty body).
+ * page's: three Undos for title, Enter and a line (the row page once took
+ * four, its caret staying in the empty body).
  */
 export function registerRowTitleUndo(rowId: string, undo: () => boolean, caretAtEnd: () => void) {
   const entry = { undo, caretAtEnd };

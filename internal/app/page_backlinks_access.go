@@ -4,7 +4,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Backlinks show only the pages the viewer can read, as Notion's do: a
+// Backlinks show only the pages the viewer can read: a
 // backlink from a page the viewer cannot read counts as a private page with
 // nothing of it shown, and a page being deleted, duplicated or moved is left
 // out until it settles. The path above a source shows only readable pages.

@@ -5,9 +5,7 @@ import { ownWords } from "@/lib/textDirection";
 
 /**
  * Where a page or a data source sits, under its title in every list that
- * names it, as Notion's (seen 2026-11-12: the search, its scope list, the @
- * menu, "옮기기", the trash, a relation's "+ 신규 그룹" and every list of
- * sources): one line of its place's titles (pagePlace, databaseSourcePlace)
+ * names it: one line of its place's titles (pagePlace, databaseSourcePlace)
  * with "/" between them; while the line is too narrow each title is cut with
  * "…" by the same share of its width, the "/"s and the "..." left whole.
  * Each title's words by drawTitle, where a list marks them. Under a

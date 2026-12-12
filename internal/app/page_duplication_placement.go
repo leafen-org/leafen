@@ -2,9 +2,9 @@ package app
 
 import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
-// pageDuplicationSurface names who asks for a copy. Notion's app keeps a
-// locked page from changing, while its API and MCP change pages regardless
-// of a lock, so only the app is refused a copy placed under a locked page.
+// pageDuplicationSurface names who asks for a copy. The app keeps a locked
+// page from changing, while the API and MCP change pages regardless of a
+// lock, so only the app is refused a copy placed under a locked page.
 type pageDuplicationSurface uint8
 
 const (
@@ -19,14 +19,14 @@ const (
 // both are told as the trash (errPageDuplicationInTrash). A copy is not put
 // inside the page it copies, or, from the app, under another page locked for
 // the one copying (pageLockedFor), which fails as its own error: one who
-// unlocked the page for themselves copies pages into it, as Notion's sidebar
+// unlocked the page for themselves copies pages into it, as the sidebar's
 // copy with ⌥ puts a copy into a page unlocked for the reader alone and not
-// into one locked for them (seen 2026-11-30 in Chrome). A locked page may be
-// copied, and a page in a locked page copied beside itself, as Notion's (seen
-// 2026-10-31); the copy keeps the lock (createPageDuplicationTarget). A sub-page a
-// copied body carries (inPlace) may go inside itself: a page's body copied
-// to a page under it, or to itself, as Notion's template copy does (seen
-// 2026-11-14) — the copy stops at its destination (pageDuplicationStopsAt).
+// into one locked for them. A locked page may be copied, and a page in a
+// locked page copied beside itself; the copy keeps the lock
+// (createPageDuplicationTarget). A sub-page a copied body carries (inPlace)
+// may go inside itself: a page's body copied to a page under it, or to
+// itself, as a template's copy does — the copy stops at its destination
+// (pageDuplicationStopsAt).
 func pageDuplicationPlacementFailure(
 	app core.App,
 	surface pageDuplicationSurface,
@@ -54,8 +54,11 @@ func pageDuplicationPlacementFailure(
 		}
 	}
 	inside, err := pageParentCreatesCycle(app, sourcePageID, destination.Id)
-	if err != nil || inside && !inPlace {
-		return pageDuplicationConflictOr(inside, err)
+	if err != nil {
+		return err
+	}
+	if inside && !inPlace {
+		return errPageDuplicationIntoItself
 	}
 	return pageDuplicationInTrashOr(pageInTrashPath(app, destination.Id))
 }
@@ -67,21 +70,11 @@ func pageDuplicationInTrashOr(trashed bool, err error) error {
 	return err
 }
 
-func pageDuplicationConflictOr(conflict bool, err error) error {
-	if err != nil {
-		return err
-	}
-	if conflict {
-		return errPageDuplicationConflict
-	}
-	return nil
-}
-
 // pageDuplicationStopsAt reports whether a copy takes a page as it stands,
 // without its body and the pages under it: the page the copy goes into,
-// which a copy carried by a copied body meets inside what it copies. Notion's
-// copy of a page made under the page it copies holds that new page empty,
-// with its name and icon (seen 2026-11-14), as the copy found it.
+// which a copy carried by a copied body meets inside what it copies: a copy
+// of a page made under the page it copies holds that new page empty, with
+// its name and icon, as the copy found it.
 func pageDuplicationStopsAt(job storedPageDuplicationJob, sourcePageID string) bool {
 	return job.DestinationParentID != "" && sourcePageID == job.DestinationParentID
 }

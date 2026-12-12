@@ -8,8 +8,7 @@ import type { ImportPlaceDatabaseSource } from "./useImportPlaceDatabases";
 const SEARCH_PAUSE_MS = 150;
 
 /**
- * The pages a search in an import window's "위치 가져오기" finds, as Notion's
- * (seen 2026-11-19 in two Chrome tabs, "Qmv" with 46 sub-pages so named):
+ * The pages a search in an import window's "위치 가져오기" finds:
  * first the pages the reader visited last whose names hold it, newest first,
  * the open one too (Qmv 04, 03, 02 visited in turn led), then `limit` the
  * workspace's search finds by their names or by what is in them — a page

@@ -10,39 +10,34 @@
   margin-top: 4px;
   overflow-x: visible;
 }
-/* With no title over it in a page's text — its "데이터 소스 제목 표시" off, a
-   chart's or a dashboard's — its tabs' 40px row is the block's top, the line
-   before ending right over it, as Notion's (seen 2026-11-13 at 1440, dark: a
-   "/세로 막대 차트" made under a line, its tab row 0 and pill 4 under that
-   line's block, the chart 8 under the row; 4 more before). */
+/* With no title over it in a page's text — its "데이터 소스 제목 표시" off, a chart's
+   or a dashboard's — its tabs' 40px row is the block's top, the line before
+   ending right over it. */
 .db[data-placement="inline"]:not(:global([data-inline-database-header]) + *):not(:global(:is([data-database-page="true"], [data-phone="true"])) *) {
   margin-top: 0;
 }
 .db[data-placement="page"] {
   overflow-x: visible;
 }
-/* Over the blocks after it while its "새로 만들기" menu is open in its
-   toolbar (DatabaseTemplateMenu; the other toolbar menus are drawn on the
-   body): looked for by the boxes down to it, as a ":has()" through the whole
-   table ran again at each row put in or taken out (2026-11-13). */
+/* Over the blocks after it while its "새로 만들기" menu is open in its toolbar
+   (DatabaseTemplateMenu; the other toolbar menus are drawn on the body):
+   looked for by the boxes down to it, as a ":has" through the whole table
+   ran again at each row put in or taken out. */
 .db[data-placement="inline"]:has(> :where([data-database-chrome]) > :where([data-database-toolbar]) > :where([data-database-new-row]) > .toolbarMenu) {
   position: relative;
   z-index: 1002;
 }
-/* An inline database's view starts right under the tabs' line, as
-   Notion's table header does (seen 2026-09-30). */
+/* An inline database's view starts right under the tabs' line. */
 .db[data-placement="inline"] .viewBody {
   padding-top: 0;
 }
-/* Notion's desktop calendar scrolls on the page canvas, with a 500px
-   inner grid even beside the sidebar (751px, seen 2026-10-09). Keep its
-   horizontal scroll boundary outside the text's right-hand padding; its
-   days start 1px into the text and end with the toolbar (seen 2026-11-04:
-   375–1161 under a toolbar ending at 1161 on a database's page). */
+/* The desktop calendar scrolls on the page canvas, with a 500px
+   inner grid even beside the sidebar (751px). Keep its horizontal scroll
+   boundary outside the text's right-hand padding; its days start 1px into
+   the text and end with the toolbar. */
 .viewBody[data-view-type="calendar"]:not(:global([data-phone="true"]) *) {
   /* 12 short of the page's edge: a narrow or full-width page's text holds
-     its database out that much, and the page must not scroll sideways
-     (Notion's doesn't, seen 2026-11-04). */
+     its database out that much, and the page must not scroll sideways. */
   width: calc(100% + var(--content-pad, 96px) * 2 - 12px);
   max-width: none;
   margin-inline: calc(-1 * var(--content-pad, 96px)) 0;
@@ -50,10 +45,9 @@
   overflow-x: auto;
 }
 /* A view ends where its database's toolbar does (--database-view-end: 8px
-   short of an inline database's frame in a page's text, EditorDatabaseBlocks),
-   as Notion's (seen 2026-11-08; a dashboard's widgets too, their frames 6
-   past, seen 2026-11-12: 496..1188 under "완료" ending at 1188); a table
-   runs on to the frame, a board's columns and a timeline's days past it. */
+   short of an inline database's frame in a page's text, EditorDatabaseBlocks);
+   a table runs on to the frame, a board's columns and a timeline's days past
+   it. */
 .viewBody:not([data-view-type="table"], [data-view-type="board"], [data-view-type="timeline"]) {
   padding-inline-end: var(--database-view-end, 0px);
 }
@@ -69,10 +63,9 @@
 }
 
 /* The filter bar's row ends with the Sprint board's tasks done and "스프린트
-   완료" where its current sprint view puts them, as Notion's (seen
-   2026-11-03): 12 below the tabs and 8 above the view alone, beside the
-   bar's pills 15 below the tabs, the 26px button 1 above their middle.
-   Without them the bar is the row. */
+   완료" where its current sprint view puts them: 12 below the tabs and 8
+   above the view alone, beside the bar's pills 15 below the tabs, the
+   26px button 1 above their middle. Without them the bar is the row. */
 .filterRow {
   display: flex;
   align-items: flex-start;
@@ -107,10 +100,10 @@
 }
 
 /* ── View tabs ─────────────────────────────────────────────── */
-/* Notion's tab line (seen 2026-10-11): pills side by side, the chosen one
-   filled, no line under them; a second press on the chosen one opens its
-   menu. Its end cuts what runs past it, "N개 더 보기" wider than the room
-   kept for it (VIEW_TAB_ROOM), and doesn't scroll (seen 2026-11-30). */
+/* The tab line: pills side by side, the chosen one filled, no line
+   under them; a second press on the chosen one opens its menu. Its end
+   cuts what runs past it, "N개 더 보기" wider than the room kept for it
+   (VIEW_TAB_ROOM), and doesn't scroll. */
 .viewTabs {
   display: flex;
   align-items: center;
@@ -131,10 +124,7 @@
   height: 34px;
 }
 /* A touch screen's row of views is 40 high, its 36px pills in the middle of
-   it, their names 15px, as Notion's phone and iPad (seen 2026-11-14 at 402
-   and 834: the views' row 193.6–233.6 under a database page's title ending
-   at 177.6, the pill or tab at 195.6, the search at 197.6 and the table's
-   head at 233.6). */
+   it, their names 15px. */
 :global([data-touch="true"]) .viewTabWrap {
   height: 40px;
 }
@@ -187,9 +177,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* One view: its tools in the title row (Notion's, seen 2026-10-10: title,
-   4px, "+" and "⋯" 24px with 16px icons while the row is pointed at, the
-   toolbar at the right, the table's head right under the 40px row). */
+/* One view: its tools in the title row. */
 .db[data-placement="inline"] .dbChrome[data-title-row="true"] {
   display: flex;
   flex-wrap: wrap;
@@ -229,10 +217,7 @@
 }
 /* Its "⋯" takes room only while they show; "+" keeps its room unseen, and
    the toolbar's first button comes right after them: a long title runs on to
-   4px before the unseen "+" and gives "⋯" its 24px as the pointer comes, as
-   Notion's (seen 2026-11-13 at 1440, a database just made and one with all
-   its tools alike: the cut title ended 4px before "보기 추가", 24px sooner
-   with "컬렉션 작업" beside it, and no room after them). */
+   4px before the unseen "+" and gives "⋯" its 24px as the pointer comes. */
 .viewTitleTools > [data-view-title-actions] {
   display: var(--view-title-actions, none);
 }
@@ -240,8 +225,7 @@
   margin-inline-end: -4px;
 }
 /* A row narrowed to its few tools keeps "+" alone beside the title, its "⋯"
-   gone (Notion's, seen 2026-11-11: under a side peek at 1054 and 1191, "보기
-   추가" alone; with room, "보기 추가" and "컬렉션 작업"). */
+   gone. */
 .dbChrome:has(> .dbToolbar[data-narrow-row="true"]) .viewTitleTool[data-view-title-actions] {
   display: none;
 }
@@ -263,7 +247,7 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* "N개 더 보기" as Notion's: a plain pill, 10px aside, regular weight. */
+/* "N개 더 보기": a plain pill, 10px aside, regular weight. */
 .viewOverflowButton {
   gap: 4px;
   padding-inline: 10px;
@@ -271,9 +255,8 @@
   font-weight: 400;
   color: var(--text-secondary);
 }
-/* While a view is made it draws "새 보기", wider than the name it was reckoned
-   by: the pill gives up its sides first, its words whole in the middle, as
-   Notion's (seen 2026-11-06: 80 → 63); else the line's end cuts it (seen 2026-11-30). A phone's picker gives way too. */
+/* While a view is made it draws "새 보기", wider than the name it was reckoned by: the pill gives up its sides first, its
+   words whole in the middle; else the line's end cuts it. A phone's picker gives way too. */
 [data-making-view] > .viewTabWrap[data-view-overflow-wrap]:not([data-active]), .viewTabWrap[data-view-overflow-wrap][data-phone="true"] {
   flex: 0 1 auto;
   min-width: 0;
@@ -283,8 +266,8 @@
   justify-content: center;
 }
 .viewOverflowButton > span, .viewOverflowButton svg { flex: 0 0 auto; }
-/* Notion's phone view picker (2026-10-17 at 390; 2026-11-15, A90 at 411): a 36px round pill on the hover
-   gray, the tab's 20px icon 10px in, the name 15px/500 6px after it, an 18px "⌄" 4px after that. */
+/* The phone view picker: a 36px round pill on the hover gray, the tab's 20px icon 10px in, the name
+   15px/500 6px after it, an 18px "⌄" 4px after that. */
 .viewOverflowButton[data-phone="true"] {
   gap: 6px;
   height: 36px;
@@ -303,11 +286,10 @@
   outline: none;
 }
 /* Folded on a desktop, the line is the current view's pill as its tab:
-   the selected tint, the 20px icon 10px in, the name 6px after it and
-   "⌄" 4px after that (Notion's, seen 2026-11-04: 90×32 for "보드"), at
-   most a tab's 220, its name cut with "…" and its "⌄" whole; a line
-   narrower than that cuts the pill at its end rather than narrowing it
-   (seen 2026-12-07 inline at 1440, 768 and 600, dpr 1: name 154 of 220). */
+   the selected tint, the 20px icon 10px in, the name 6px after it and "⌄"
+   4px after that in the faintest icon gray (a phone's too), at most a tab's
+   220, its name cut with "…" and its "⌄" whole; a line narrower than that
+   cuts the pill at its end rather than narrowing it. */
 .viewOverflowButton[data-view-picker]:not([data-phone="true"]) {
   gap: 6px;
   max-width: 220px;
@@ -317,13 +299,13 @@
   color: var(--text-default);
   font-weight: 500;
 }
-.viewOverflowButton[data-view-picker] > svg:last-child { margin-inline-start: -2px; }
+.viewOverflowButton[data-view-picker] > svg:last-child { margin-inline-start: -2px; color: var(--icon-tertiary); }
 .viewOverflowButton[data-phone="true"] > svg:last-child { width: 18px; height: 18px; }
-/* A phone's picker gives way where its row lacks room, its name cut with "…" and its pill whole with its "⌄" (Notion's, seen 2026-11-14 on iOS Safari at 402: a dashboard's "⊞ 아주 긴 대시보드 이… ⌄" before its tools), as a desktop's at its 220; a form's stops at 120 beside the builder's buttons (seen 2026-11-15 in Android Chrome at 411), set on the button, as a rule with :has() before a bare `span` restyled every span of the page's database at each focus or hover change in it (~60 ms a press at CPU ×2, 2026-11-15). */
+/* A phone's picker gives way where its row lacks room, its name cut with "…" and its pill whole with its "⌄", as a desktop's at its 220; a form's stops at 120 beside the builder's buttons, set on the button, as a rule with :has before a bare `span` restyled every span of the page's database at each focus or hover change in it (~60 ms a press at CPU ×2). */
 .viewTabs:has(~ * [data-form-preview-toggle]) .viewOverflowButton[data-phone="true"] { max-width: 120px; }
 .viewOverflowButton[data-view-picker] > span:not(.viewGlyph) { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* The tab's 20px icon in the tab's color, 6px before its name (Notion's, seen 2026-10-11),
-   a narrow desktop window's too (seen 2026-11-01 at 560px); a phone shows its view picker alone. */
+/* The tab's 20px icon in the tab's color, 6px before its name, a narrow desktop window's too; a
+   phone shows its view picker alone. */
 .viewGlyph {
   display: inline-flex;
   align-items: center;
@@ -337,7 +319,7 @@
 }
 /* A view's own icon takes a 16px place and is drawn 1.2 times over it, from
    10.4px in, its name 6px after the place, at 34px; a layout's 20px mark
-   stands from 12px, its name at 38px (Notion's tabs, seen 2026-11-14). */
+   stands from 12px, its name at 38px. */
 .viewGlyph[data-own-icon] {
   width: 16px;
   height: 16px;
@@ -346,9 +328,9 @@
 .viewGlyph[data-own-icon] > * {
   transform: scale(1.2);
 }
-/* "보기 추가": a round 28px "+" right after the tabs, its 16px icon the icons' gray, shown while the pointer is over
-   the tabs' row (Notion's, seen 2026-11-01), its menu is open or the keys' focus is in the row (data-keys-within), a
-   stop of Tab then: Notion's is none with the pointer away, which leaves the keyboard no way to add a view. */
+/* "보기 추가": a round 28px "+" after the tabs, its 16px icon the icons' gray, shown from the pointer's coming over the row
+   until it goes out to something else (data-pointer-within), its menu open or the keys' focus in the row
+   (data-keys-within), a Tab stop so keys can add a view. */
 .addViewWrap {
   position: relative;
   display: inline-flex;
@@ -356,14 +338,14 @@
   background: var(--table-surface, var(--bg-app));
   opacity: 0; visibility: hidden;
 }
-.viewTabs:hover .addViewWrap, .viewTabs[data-keys-within] .addViewWrap,
+.viewTabs[data-pointer-within] .addViewWrap, .viewTabs[data-keys-within] .addViewWrap,
 .addViewWrap:focus-within,
 .addViewWrap:has([aria-expanded="true"]) {
   opacity: 1; visibility: visible;
 }
-/* A touch screen has no pointer over the tabs: the row rests without it, as
-   Notion's iPad (seen 2026-11-12 at 834 and 1210: "표" alone), and a press
-   in the row brings it out as the pointer does (pressShowsWithin.ts). */
+/* A touch screen has no pointer over the tabs: the row rests without it,
+   and a press in the row brings it out as the pointer does
+   (pressShowsWithin.ts). */
 :global([data-touch="true"]) .viewTabs[data-pressed-within] .addViewWrap { opacity: 1; visibility: visible; }
 .addView {
   display: inline-flex;
@@ -411,14 +393,14 @@
   box-shadow: var(--shadow-menu);
   overscroll-behavior: contain;
 }
-/* A view tab's "⋯", as Notion's (seen 2026-10-11): 220px, 28px rows with
-   20px marks, a name in gray and › on the right of a row that has one. */
+/* A view tab's "⋯": 220px, 28px rows with 20px marks, a name in gray and ›
+   on the right of a row that has one. */
 .viewTabMenu[data-view-tab-menu="true"] {
   width: 220px;
   padding: 4px;
 }
-/* "N개 더 보기" lists the views in a 290px menu, its rows to its edges
-   (Notion's, seen 2026-11-02). */
+/* "N개 더 보기" lists the views in a 290px menu, its rows to its
+   edges. */
 .viewTabMenu[data-view-overflow-menu="true"] {
   width: 290px;
   padding: 0;
@@ -446,7 +428,7 @@
   color: var(--text-tertiary);
 }
 /* A row with a value keeps its name whole and the value gives way, its "›"
-   6px after it, as the view settings' rows (Notion's, seen 2026-11-15). */
+   6px after it, as the view settings' rows. */
 .viewMenuItem > span:has(+ .viewMenuMeta) {
   flex-shrink: 0;
   white-space: nowrap;
@@ -455,8 +437,8 @@
   margin-inline-start: -2px;
 }
 /* "다음과 같이 표시 ›" beside it: the three ways, then "applies to you" small. */
-/* As Notion's (seen 2026-11-06): 220px, its line 9px under the choices, 12px
-   in from the sides, the note under it in the secondary grey. */
+/* 220px, its line 9px under the choices, 12px in from the sides, the note
+   under it in the secondary grey. */
 .viewTabDisplayMenu {
   z-index: 54;
   width: 220px;
@@ -478,18 +460,17 @@
   font-size: 12px;
   line-height: 18px;
 }
-/* The icon alone: 44px, as Notion's (seen 2026-10-11). */
+/* The icon alone: 44px. */
 .viewTab[data-tab-display="icon"] {
   justify-content: center;
   width: 44px;
   padding: 0;
 }
-/* Notion's "새 보기 추가" from the tab row or beside a database's title
-   (seen 2026-10-30 at 1041px and 1400px; five to a row and no form on
-   2026-10-25): 390px with 8px inside, its heading 12px/500 at 16,15, the
-   eleven layouts four to a row as 92×62 tiles 2px apart and rows 1px apart,
-   each a 22px mark 8px down and its name 4px under it, then a line 8px on
-   each side and "새 데이터 소스" 28px tall with a 20px mark. */
+/* "새 보기 추가" from the tab row or beside a database's title: 390px
+   with 8px inside, its heading 12px/500 at 16,15, the eleven layouts four
+   to a row as 92×62 tiles 2px apart and rows 1px apart, each a 22px mark
+   8px down and its name 4px under it, then a line 8px on each side and "새
+   데이터 소스" 28px tall with a 20px mark. */
 .titleAddViewMenuPanel {
   width: min(390px, calc(100vw - 2 * var(--popover-edge)));
   padding: 8px;
@@ -519,12 +500,11 @@
   min-height: 28px;
   padding: 0 8px;
 }
-/* As a touch screen's sheet (WideAddViewSheet), as Notion's iPad (seen
-   2026-11-14 at 834, light): the panel across the sheet right under its
-   grip, 8px in; its heading 6px down and 8px further in, its 14.4px line 8px
-   over the tiles, which keep the desktop's 92px from the start; the line
-   8px round; "새 데이터 소스" its 28px row, the 22px mark 13px in and the
-   name 11px after it. */
+/* As a touch screen's sheet (WideAddViewSheet): the panel across the sheet
+   right under its grip, 8px in; its heading 6px down and 8px further in, its
+   14.4px line 8px over the tiles, which keep the desktop's 92px from the
+   start; the line 8px round; "새 데이터 소스" its 28px row, the 22px mark 13px in
+   and the name 11px after it. */
 [data-phone-add-view][data-wide="true"] .titleAddViewSheetBody {
   gap: 0;
   padding: 0;
@@ -570,8 +550,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* The tile the keys are on is lit, the first as the menu opens, never ringed, its keys or not, as Notion's grid
-   (seen 2026-10-30; 2026-11-16 pressed or opened by Enter, then → lit ringless); a touch screen's has no keys on it. */
+/* The tile the keys are on is lit, the first as the menu opens, never ringed, its keys or not; a touch screen's has no
+   keys on it. */
 .inlineAddViewType:hover,
 .inlineAddViewType:focus-visible,
 .inlineAddViewType[data-active="true"],
@@ -581,9 +561,9 @@
   --keyboard-focus-ring: 0 0 0 0 transparent;
 }
 
-/* On a phone, as Notion's (seen 2026-10-24 at 375px): one view's title,
-   cut short, then "⌄" 4px after it and the tools at the row's end 10px on;
-   with more views the title has a row of its own, "⌄" at its end. */
+/* On a phone (at 375px): one view's title, cut short, then "⌄" 4px after it
+   and the tools at the row's end 10px on; with more views the title has a
+   row of its own, "⌄" at its end. */
 :global([data-phone="true"]) .db[data-placement="inline"] .dbChrome[data-title-row="true"] {
   flex-wrap: nowrap;
   gap: 0;
@@ -595,18 +575,17 @@
   padding: 0;
 }
 
-/* A touch screen's title "⌄" (DatabaseViewTabs), a phone's and an iPad's alike (Notion's, seen 2026-11-14 at 834). */
+/* A touch screen's title "⌄" (DatabaseViewTabs), a phone's and an iPad's alike. */
 :global([data-touch="true"]) .viewTitleTools[data-phone="true"] {
   margin-block: 0;
   margin-inline: 4px 6px;
   opacity: 1;
 }
 
-/* On a touch screen wider than a phone one view's row is Notion's iPad's
-   (seen 2026-11-14 at 834 and 1194, sidebar open and closed): the title,
-   its "⌄" 4px after it, and the tools straight after the "⌄" where the
-   title is cut ("새 데이터…" at 834 with the sidebar open), the row with no
-   gap of its own. */
+/* On a touch screen wider than a phone one view's row: the title, its
+   "⌄" 4px after it, and the tools straight after
+   the "⌄" where the title is cut ("새 데이터…" at 834 with the sidebar
+   open), the row with no gap of its own. */
 :global([data-touch="true"]:not([data-phone="true"])) .db[data-placement="inline"] .dbChrome[data-title-row="true"] {
   gap: 0;
 }
@@ -615,7 +594,7 @@
   margin-inline-end: 0;
 }
 
-/* Its "⌄" is 18px, as Notion's (seen 2026-10-27 at 375px). */
+/* Its "⌄" is 18px (at 375px). */
 :global([data-touch="true"]) .viewTitleTools[data-phone="true"] .viewTitleTool svg {
   width: 18px;
   height: 18px;
@@ -633,15 +612,13 @@
   margin-inline-end: 6px;
 }
 
-/* On a database's own page they end at the margin (Notion's 351px at 375px). */
+/* On a database's own page they end at the margin (351px at 375px). */
 :global([data-phone="true"]) :global(:is([data-kind="database"], [data-database-page="true"])) .db[data-placement="inline"] .dbChrome > .dbToolbar {
   margin-inline-end: 0;
 }
 
 /* The title's "⌄" comes 4px after its words, and a title too long for the
-   row is cut where the "⌄" keeps its place at the row's end, as Notion's
-   (seen 2026-11-03 at 375px, one view or many: "T" 26–40.6 and the "⌄" at
-   44.6; a long title 26–329 and the "⌄" at 333–357). */
+   row is cut where the "⌄" keeps its place at the row's end. */
 :global([data-touch="true"]) .phoneTitleRow > [data-inline-database-header] {
   flex: 0 1 auto;
   min-width: 0;

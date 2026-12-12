@@ -8,6 +8,7 @@
   "comment": "Yi sharhi",
   "copiedPageLink": "An kwafi hanyar shafi zuwa allon kwafi",
   "copyLink": "Kwafi hanyar haɗi",
+  "shareLink": "Raba hanyar haɗi",
   "copyInviteLink": "Kwafi hanyar gayyata",
   "expired": "Ya ƙare",
   "fullAccess": "Cikakken izini",
@@ -115,12 +116,8 @@
     "settings": "Saitunan shafin yanar gizo"
   },
   "siteReach": {
-    "loopback": "Kwamfutar da Leafen ke gudana a kai ita kaɗai ke buɗe wannan uwar garke, don haka babu wanda zai iya ganinta tukuna.",
-    "home": "Cibiyar sadarwarta kaɗai ke buɗe wannan uwar garke, don haka babu wanda ke wajenta da zai iya ganinta tukuna."
-  },
-  "webLinkBanner": {
-    "text": "An raba shi a yanar gizo: duk wanda ke da hanyar haɗin zai iya ganin wannan shafi.",
-    "editorsTip": "Sunayen masu gyara na iya nunawa ga duk wanda zai iya duba wannan shafin."
+    "loopback": "Yana buɗewa a wannan kwamfutar kawai; babu wanda zai gan shi tukuna.",
+    "home": "Yana buɗewa a wannan cibiyar sadarwa kawai; babu wanda ke waje zai gan shi tukuna."
   },
   "requestEdit": "Nemi damar gyara",
   "editRequested": "An nemi damar gyara",
@@ -200,6 +197,7 @@
   "restoreOptions": "Duba zaɓuɓɓukan maido da izini",
   "viewDefaults": "Duba tsoho",
   "restoreSettings": "Maido da saituna",
+  "restoreShort": "Mayar da",
   "relinkTitle": "A sake haɗa saitunan rabawa?",
   "relinkDetail": "Waɗannan saitunan za su koma yadda <page>{{title}}</page> yake",
   "relinkMore_one": "da ƙari {{count}}",
@@ -363,7 +361,8 @@
     "allow": "Ba da damar karantawa",
     "ok": "To",
     "allowed": "Duk wanda ka gayyata yanzu zai iya karanta abubuwan da aka haɗa.",
-    "refused": "Ba a iya buɗe wasu abubuwa gare su ba."
+    "refused": "Ba a iya buɗe wasu abubuwa gare su ba.",
+    "unread": "Ba a iya duba ko duk wanda ka gayyata zai iya buɗe abubuwan da aka haɗa ba. An riga an raba shafin."
   },
   "shareOffline": {
     "title": "Babu haɗi da sabar",

@@ -22,7 +22,7 @@ export function tableGroupValueReader(
   /** The properties of the databases a rollup reads, as the view's cells hold them. */
   propsByDb?: Readonly<Record<string, readonly DbProperty[]>>,
 ): (row: GraphRow) => unknown {
-  // Who made or last edited a row groups by that person, as Notion's (seen 2026-10-11).
+  // Who made or last edited a row groups by that person.
   if (property.type === "created_by") return (row) => row.createdBy || undefined;
   if (property.type === "last_edited_by") return (row) => row.lastEditedBy || undefined;
   if (property.type !== "formula" && property.type !== "rollup") return (row) => valueAsRead(row, property, row.values[property.id]?.value);
@@ -36,7 +36,7 @@ export function tableGroupValueReader(
   const dbProps = { [property.dataSourceId]: props };
   if (property.type === "rollup") {
     // A rollup groups by the values it works out, each related value it shows
-    // as it is (tableGroupsOf), as Notion's (seen 2026-10-11, 2026-11-12).
+    // as it is (tableGroupsOf).
     const relation = props.find((candidate) => candidate.id === prop.config?.rollupRelationPropertyId);
     const targetId = relation?.config?.relationDatabaseId ?? prop.databaseId;
     const others = Object.fromEntries(Object.entries(propsByDb ?? {}).map(([id, list]) => [id, [...list]]));

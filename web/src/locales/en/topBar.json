@@ -8,6 +8,7 @@
   "comment": "Comment",
   "copiedPageLink": "Copied page link to clipboard",
   "copyLink": "Copy link",
+  "shareLink": "Share link",
   "copyInviteLink": "Copy invite link",
   "expired": "Expired",
   "fullAccess": "Full access",
@@ -115,12 +116,8 @@
     "settings": "Site settings"
   },
   "siteReach": {
-    "loopback": "Only the computer Leafen runs on opens this server, so no one else can see it yet.",
-    "home": "Only its own network opens this server, so no one outside it can see it yet."
-  },
-  "webLinkBanner": {
-    "text": "Shared on the web: whoever has the link can view this page.",
-    "editorsTip": "Editor names may show to anyone who can view this page."
+    "loopback": "Opens only on this computer; no one else sees it yet.",
+    "home": "Opens only on this network; no one outside sees it yet."
   },
   "requestEdit": "Request edit access",
   "editRequested": "Edit access requested",
@@ -200,6 +197,7 @@
   "restoreOptions": "See restore permissions options",
   "viewDefaults": "View defaults",
   "restoreSettings": "Restore settings",
+  "restoreShort": "Restore",
   "relinkTitle": "Relink share settings?",
   "relinkDetail": "These settings go back to what <page>{{title}}</page> has",
   "relinkMore_one": "and {{count}} more",
@@ -363,7 +361,8 @@
     "allow": "Give read access",
     "ok": "OK",
     "allowed": "Everyone you invited can now read the linked items.",
-    "refused": "Some items couldn’t be opened to them."
+    "refused": "Some items couldn’t be opened to them.",
+    "unread": "Couldn’t check whether everyone you invited can open the linked items. The page is already shared."
   },
   "shareOffline": {
     "title": "No connection to the server",

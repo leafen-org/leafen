@@ -137,6 +137,9 @@ func authenticateUserKey(event *core.RequestEvent) error {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn’t check the key.", err)
 	}
 	if !ok {
+		if !isInternal && !delegated && keyHeldBySignInRule(event.App, token) {
+			return apiError(event, http.StatusForbidden, errorCodeAccountFirstStepsRequired, "This key is held: "+signInRuleKeyRefusal)
+		}
 		return apiError(event, http.StatusUnauthorized, errorCodeUserKeyInvalid,
 			"This key isn’t valid: it may be revoked or expired, or its workspaces are no longer yours.")
 	}
@@ -216,7 +219,7 @@ func authenticateUserKey(event *core.RequestEvent) error {
 			"Check the form details: a form call names the page it configures (pageId) or the form it reads or answers (token).")
 	}
 	if errors.Is(err, errUserKeyOutsideWorkspaces) {
-		return refuseUserKeyPlace(event, rule, fields)
+		return refuseUserKeyPlace(event, rule, fields, err)
 	}
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeUserKeyFailed, "Couldn’t check the key.", err)
@@ -363,6 +366,10 @@ func findUserKeyBy(app core.App, column, value, resource string) (userKeyAuthori
 	if active, err := accountMayAct(app, stored.OwnerID); err != nil || !active {
 		return userKeyAuthority{}, false, err
 	}
+	// Nor while its organization's login rule holds its person (account_sign_in_rule_keys.go).
+	if held, err := credentialHeldBySignInRule(app, stored.OwnerID); err != nil || held {
+		return userKeyAuthority{}, false, err
+	}
 	// A key works as its person.
 	acting := stored.OwnerID
 	// A key another key made holds only while that one does.
@@ -507,7 +514,7 @@ func userKeyWorkspacesOf(event *core.RequestEvent, rule userKeyRule, body userKe
 		return nil, err
 	}
 	if workspaceID == "" || !slices.Contains(authority.WorkspaceIDs, workspaceID) {
-		return nil, errUserKeyOutsideWorkspaces
+		return nil, userKeyOutside(authority, workspaceID)
 	}
 	return []string{workspaceID}, nil
 }

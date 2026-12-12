@@ -1,0 +1,7 @@
+/* Words a changed line took out, where they stood: struck and faded in the
+   line's own color, in the workspace's updates and a
+   page's alike. */
+.removed {
+  text-decoration: line-through;
+  opacity: 0.4;
+}

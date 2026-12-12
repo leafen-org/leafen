@@ -1,25 +1,20 @@
 /* A new comment on a phone, the page's or a line's, is written in a sheet at
-   the foot of what shows of the screen over the page darkened, as Notion's
-   phone (seen 2026-11-10 in iPhone Safari 402 and Android Chrome 411, light
-   and dark): a shade of rgba(15,15,15,.6) in both themes; the sheet the
-   screen's width with the menus' ground and shadow and no corners; the
-   writer's 24px face 12px in and 9px down with the words beside it, their
-   words ending 5px short of the sheet's tools' end. Its tools are Notion's
-   Android app's, the phone's measure (seen 2026-12-02 on the Galaxy A90 411,
-   twice): on a line of their own under the words, 📎, "@" and a 28px send
-   16px apart, the send's round mark 26 in it, the send ending 8px short of
-   the sheet's end — Notion's code sets it 470px wide at most, and on a phone
-   it takes the screen (its phone web, Safari and Chrome, stops at 90vw and
-   has no "@"). The send stands 11px over the sheet's foot on an iPhone, 15px
-   on Android, past the screen's safe edges (Notion's code: 8 or 12 under the
-   field's 3, seen 2026-11-17 as 76 high in iPhone Safari 402 and 80 on the
-   Galaxy A90 411). Its words, pictures and tools follow Notion's one rule
-   (seen 2026-12-02 in the Android app and iPhone Safari 402): a 24px line
-   for the words, then each row 4 under the one before, the pictures with 4
-   more over them for their "×" — the tools 37 under the sheet's top
-   without pictures, the pictures 41 under it and the tools 4 under them.
-   Both are laid on the page, not fixed to the screen (phoneBarGround.ts);
-   the sheet's top is written as it is placed (phoneCommentSheet.ts). */
+   the foot of what shows of the screen over the page darkened: a shade of
+   rgba(15,15,15,.6) in both themes; the sheet the screen's width with the
+   menus' ground and shadow and no corners; the writer's 24px face 12px in
+   and 9px down with the words beside it, their words ending 5px short of the
+   sheet's tools' end. Its tools stand on a line of their own under the
+   words: 📎, "@" and a 28px send 16px apart, the send's round mark 26 in it,
+   the send ending 8px short of the sheet's end. The sheet is 470px wide at
+   most, and on a phone it takes the screen. The send stands 11px over the
+   sheet's foot on an iPhone, 15px on Android, past the screen's safe edges
+   (8 or 12 under the field's 3). Its words, pictures and tools follow one
+   rule: a 24px line for the words, then each row 4 under the one before,
+   the pictures with 4 more over them for their "×" — the tools 37 under the
+   sheet's top without pictures, the pictures 41 under it and the tools 4
+   under them. Both are laid on the page, not fixed to the screen
+   (phoneBarGround.ts); the sheet's top is written as it is placed
+   (phoneCommentSheet.ts). */
 .shade.shade {
   position: absolute;
   background: rgba(15, 15, 15, 0.6);
@@ -57,9 +52,9 @@
   margin-top: 1px;
 }
 
-/* The words' 27px field stands for Notion's 24px line: the pictures 5 under
-   it (4 between rows and 4 for the "×", less the 3 the field runs past the
-   line), the tools then 4 under the pictures. */
+/* The words' 27px field stands for a 24px line: the pictures 5 under it (4
+   between rows and 4 for the "×", less the 3 the field runs past the line),
+   the tools then 4 under the pictures. */
 .sheet.sheet [data-comment-pending-attachments] {
   margin-top: 5px;
 }

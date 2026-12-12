@@ -27,10 +27,9 @@ export function BlockMenuSearch({ inputRef, query, label, ownerProps, onQuery, o
 
 /**
  * The rows under the search: where the menu runs out of room they scroll on
- * their own, the search staying above them as wide as in a short menu, as
- * Notion's (seen 2026-11-14 and 2026-11-15 at 1440 in dark: a code block's
- * ⌘/ menu 506 high, its search 241 wide 12 under the menu's top, the scroll
- * bar only beside the rows, from 48 under the top). The row the keys light
+ * their own, the search staying above them as wide as in a short menu (a
+ * code block's ⌘/ menu: its search 12 under the menu's top, the scroll bar
+ * only beside the rows, from 48 under the top). The row the keys light
  * scrolls there as in every menu (the menu's `useKeyWalkScroll`). Without a
  * search (`head` unset) the rows stand in the menu itself.
  */

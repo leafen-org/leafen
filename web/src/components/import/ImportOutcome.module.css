@@ -1,8 +1,8 @@
 /* The CSV window's and the import windows' end and progress, over the
    window's ground (CsvImportDialog, ImportFinishedWindow). */
 
-/* Notion's end and progress windows sit their content 4px above the
-   window's middle (measured 2026-11-07). */
+/* The end and progress windows sit their content 4px above the
+   window's middle. */
 .done {
   display: flex;
   flex: 1;
@@ -53,7 +53,7 @@
 }
 
 /* The progress window's marks, smaller than the finished window's, as
-   Notion's "가져오는 중…" (measured 2026-11-07): a 36px tile, an arrow, a
+   in "가져오는 중…": a 36px tile, an arrow, a
    32px mark, 12px apart; its hint wraps at 340px. */
 .progressMarks {
   display: flex;

@@ -61,6 +61,7 @@ func (indexer *workspaceSearchIndexer) Start() {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	indexer.stop, indexer.done = cancel, make(chan struct{})
+	go warmSearchKorean(indexer.app)
 	go func(done chan struct{}) {
 		defer close(done)
 		ticker := time.NewTicker(workspaceSearchIndexInterval)

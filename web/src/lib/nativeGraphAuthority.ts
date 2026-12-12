@@ -3,7 +3,7 @@ import { compareGraphOrder, type ContentGraph, type GraphOperation, type GraphPr
 import { afterCopiesMade } from "@/lib/copiesOnTheirWay";
 import { showDependencyShifts } from "@/lib/dependencyShiftShown";
 import { replaceItems } from "@/lib/rowsReplaced";
-import { rowPlaceAsWritten } from "@/lib/rowPlaceKept";
+import { rowPlace, rowPlaceAsWritten } from "@/lib/rowPlaceKept";
 import { withPropertyBases } from "@/lib/propertyBase";
 
 function operationDataSourceId(graph: ContentGraph, operation: GraphOperation) {
@@ -68,7 +68,7 @@ export function graphOperationsAuthorityPageId(
  * naming no page goes with the run before it, or the first. A change that
  * spans a source's page and a page linking it is written page by page: a
  * linked database's new board writes its status on the source's page, then
- * the view on the page showing it, as Notion makes both (seen 2026-11-11).
+ * the view on the page showing it.
  * Null where no write has a page.
  */
 export function graphOperationRuns(
@@ -90,10 +90,10 @@ export function graphOperationRuns(
 
 /**
  * Sends each page its run of the writes in turn, stopping at the first
- * refused (graphOperationRuns); writes to copies drawn here go once the
- * server has made them (copiesOnTheirWay.ts).
+ * refused (graphOperationRuns); writes to copies drawn here go once their
+ * making is kept (copiesOnTheirWay.ts).
  *
- * A run sent only once another was answered, or once copies were made, is
+ * A run sent only once another was answered, or once copies were kept, is
  * written as made on `graph`, the graph the write was made against
  * (`madeOn`): the screen shows the write by then (saveShownAtOnce), so read
  * from it, a view the write makes would go as a change from itself and one
@@ -102,9 +102,9 @@ export function graphOperationRuns(
  * the board from the board and was refused, every time).
  *
  * Each run of a write sent over more than one page is told the whole
- * change it is part of (`change`), whose step of ⌘Z is one, as Notion's:
- * a linked database's new board went at one ⌘Z with the "상태" made on its
- * source, and came back with it at ⌘⇧Z (seen 2026-11-18).
+ * change it is part of (`change`), whose step of ⌘Z is one: a linked
+ * database's new board goes at one ⌘Z with the "상태" made on its source,
+ * and comes back with it at ⌘⇧Z.
  */
 export async function persistGraphOperationRuns(
   graph: ContentGraph,
@@ -139,8 +139,8 @@ export type GraphOperationChange = {
 };
 
 /**
- * Saves a setting's change and shows it at once, as Notion's settings do,
- * so one made right after builds on it: the writes still go out in the
+ * Saves a setting's change and shows it at once, so one made right after
+ * builds on it: the writes still go out in the
  * order made, and one the server refuses reads the graph again. What is
  * sent is always shown, by its ids, even when the screen that made it has
  * drawn again since: a board's card moved in a view keeping its own order
@@ -164,14 +164,13 @@ export async function saveShownAtOnce(
 }
 
 /**
- * Saves rows' changed values (and new places) and shows them at once, as
- * Notion shows an edited cell: an edit made before the server answers the
+ * Saves rows' changed values (and new places) and shows them at once: an
+ * edit made before the server answers the
  * last one builds on it, not on the row as it was, so two options picked in
  * a row both stay. As with a setting, the writes go out in the order made
  * and one the server refuses reads the graph again. A row whose values
- * change shows itself last edited now, by the person editing, as Notion's
- * "최종 편집 일시" and "최종 편집자" turn within two seconds (seen
- * 2026-11-09); the server keeps its own time.
+ * change shows itself last edited now, by the person editing ("최종 편집
+ * 일시" and "최종 편집자"); the server keeps its own time.
  */
 export function saveRowsShownAtOnce(
   graph: ContentGraph,
@@ -183,7 +182,7 @@ export function saveRowsShownAtOnce(
   editedBy?: string,
 ) {
   const byId = new Map(rows.map((row) => [row.id, row]));
-  const moved = rows.some((row) => graph.rows.find(({ id }) => id === row.id)?.position !== row.position);
+  const moved = rows.some((row) => graph.rows[rowPlace(graph.rows, row.id)]?.position !== row.position);
   const operations = rows.map((row): GraphOperation => ({ kind: "upsertRow", row: rowPlaceAsWritten(graph, row) }));
   return saveShownAtOnce(graph, fallbackPageId, operations, persist, isCurrent, () => {
     const now = new Date().toISOString();
@@ -191,16 +190,19 @@ export function saveRowsShownAtOnce(
     setGraph((current) => {
       const mirrored = mirroredRelationValues(current, byId);
       const shown = new Map<number, GraphRow>();
-      current.rows.forEach((item, index) => {
+      // The rows changed and those they mirror into, in their order, found by their places, not by going over every row.
+      const places = [...new Set([...byId.keys(), ...mirrored.keys()])].map((rowId) => rowPlace(current.rows, rowId))
+        .filter((index) => index >= 0).sort((left, right) => left - right);
+      for (const index of places) {
+        const item = current.rows[index];
         const change = byId.get(item.id);
         const mirror = mirrored.get(item.id);
-        if (!change && !mirror) return;
         const merged = change ? { ...item, ...change, values: { ...item.values, ...change.values } } : item;
         // A card moved within its group keeps its values, and its last edit.
         const changed = change && Object.entries(change.values).some(([id, cell]) => JSON.stringify(cell) !== JSON.stringify(item.values[id]));
         const drawn = changed ? edited(merged) : merged;
         shown.set(index, mirror ? { ...edited(drawn), values: { ...drawn.values, ...mirror } } : drawn);
-      });
+      }
       // Changed in place, the rows are this screen's own change wherever they are named (graphRowNames.ts): made as a
       // new list, a row's title typed read as a read of the row, which a name noted for it before (its template's icon
       // come in place) stood over — the table drew the old title, and the row's next cell change wrote it back.
@@ -235,25 +237,26 @@ function relationIds(value: unknown): string[] {
  * A two-way relation's other side as the server will write it (its pair
  * runner): a page linked here gains this row in the paired property, one
  * unlinked loses it, shown at once on the pages this graph holds so every
- * view of them agrees, as Notion's do (seen 2026-11-02 within two seconds).
- * A symmetric relation to its own database is its own other side (seen
- * 2026-11-12); a row related to itself is its own. A side limited to one page
+ * view of them agrees. A symmetric relation to its own database is its own
+ * other side, where a row related to itself is its own; in a two-way one a
+ * row linked to itself shows itself in the other side too, and loses it
+ * there when unlinked. A side limited to one page
  * takes this row in place of the page it held, which leaves it on its own
  * side, as the server keeps it (database_relation_limit.go).
  */
 function mirroredRelationValues(graph: ContentGraph, changes: ReadonlyMap<string, GraphRow>) {
   const mirrored = new Map<string, GraphRow["values"]>();
-  const rowsById = new Map(graph.rows.map((row) => [row.id, row]));
+  const rowById = (id: string) => graph.rows[rowPlace(graph.rows, id)];
   const propertiesById = new Map(graph.properties.map((property) => [property.id, property]));
   const idsOf = (rowId: string, propertyId: string) => relationIds((mirrored.get(rowId)?.[propertyId]
-    ?? changes.get(rowId)?.values[propertyId] ?? rowsById.get(rowId)?.values[propertyId])?.value);
+    ?? changes.get(rowId)?.values[propertyId] ?? rowById(rowId)?.values[propertyId])?.value);
   const write = (rowId: string, propertyId: string, ids: string[]) => {
     const values = mirrored.get(rowId) ?? {};
     values[propertyId] = { type: "relation", value: ids };
     mirrored.set(rowId, values);
   };
   for (const change of changes.values()) {
-    const before = rowsById.get(change.id);
+    const before = rowById(change.id);
     for (const [propertyId, cell] of Object.entries(change.values)) {
       const property = propertiesById.get(propertyId);
       const pair = property?.type === "relation" ? relationOtherSide(property, propertiesById) : undefined;
@@ -262,8 +265,8 @@ function mirroredRelationValues(graph: ContentGraph, changes: ReadonlyMap<string
       const now = new Set(relationIds(cell?.value));
       for (const targetId of new Set([...was, ...now])) {
         if (was.has(targetId) === now.has(targetId)) continue;
-        const target = rowsById.get(targetId);
-        if (!target || target.id === change.id || target.dataSourceId !== pair.dataSourceId) continue;
+        const target = rowById(targetId);
+        if (!target || (target.id === change.id && pair.id === property.id) || target.dataSourceId !== pair.dataSourceId) continue;
         const held = idsOf(targetId, pair.id);
         const ids = held.filter((id) => id !== change.id);
         if (!now.has(targetId)) {
@@ -273,7 +276,7 @@ function mirroredRelationValues(graph: ContentGraph, changes: ReadonlyMap<string
         const letGo = pair.config.limit === 1 && !held.includes(change.id) ? ids : [];
         write(targetId, pair.id, [...ids.filter((id) => !letGo.includes(id)), change.id]);
         for (const goneId of letGo) {
-          if (goneId === change.id || !rowsById.has(goneId)) continue;
+          if (goneId === change.id || !rowById(goneId)) continue;
           write(goneId, property.id, idsOf(goneId, property.id).filter((id) => id !== targetId));
         }
       }

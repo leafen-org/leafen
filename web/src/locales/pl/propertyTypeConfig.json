@@ -4,6 +4,8 @@
   "addRelationFirst": "Najpierw dodaj właściwość relacji",
   "choose": "Wybierz",
   "calculate": "Oblicz",
+  "rollupTargetTypeChangedBand": "Właściwość, której dotyczy rolowanie, ma nowy typ. Wybierz tę właściwość ponownie, aby to naprawić.",
+  "rollupTargetTypeChangedTip": "Właściwość, której dotyczy rolowanie, ma nowy typ. Edytuj tę właściwość, aby to naprawić.",
   "cancelRelationCreation": "Anuluj tworzenie relacji",
   "defaultOptionName": "Opcja",
   "formula": "Formuła",

@@ -17,10 +17,8 @@ export function gridGroupLines(group: string, items: readonly Pick<RowEntry, "it
 /**
  * How a table's rows are dragged, by their lines (viewLinesDrag): a row under
  * several groups (a tag's, a person's, a related page's) has a line in each,
- * dragged and landed on by itself, as Notion's (seen 2026-11-24 in Chrome at
- * 1685, dpr 1: tags x and y dragged from y to z were x and z; moved within y
- * they stayed x and y). `chosenRows` are the rows of the chosen lines, tinted
- * on all their lines, as Notion's.
+ * dragged and landed on by itself. `chosenRows` are the rows of the chosen
+ * lines, tinted on all their lines.
  */
 export function tableGridDrag(entries: readonly GridEntry[], chosen: ReadonlySet<string>) {
   return { ...viewLinesDrag(entries, (entry) => entry.kind === "row"

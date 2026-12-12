@@ -1,5 +1,4 @@
-/* A page title thread's own view, as Notion's (seen 2026-11-25 in Chrome at
-   1440, dpr 2, two tabs): beside a page shown whole from the window's top,
+/* A page title thread's own view: beside a page shown whole from the window's top,
    564px wide, the page giving up that room; in a peek, over the peek's frame.
    It wears the page's ground in a side peek's faint ring. */
 .view {
@@ -66,10 +65,9 @@
 }
 
 .body {
+  composes: scroller from "../VerticalScroller.module.css";
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
 }
 
 /* The thread: its first comment 8px under the head and 16px in, 12px over a
@@ -77,7 +75,7 @@
    16px in and its words 32px after, and the reply row's face 8px under the
    last, its box's words level with it. Each comment's buttons stand 2px under
    its face's top, 16px short of the view's end; no line joins the faces and
-   the box takes no ring (Notion's, seen 2026-11-25 at 1440, dpr 2). */
+   the box takes no ring. */
 .body > [data-comment-id] {
   --comment-pill-top: 10px;
   --comment-pill-right: 16px;

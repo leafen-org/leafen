@@ -27,7 +27,6 @@
     "openIn": "Buka dalam",
     "newTab": "Tab baharu",
     "openInNewTab": "Buka dalam tab baharu",
-    "openInNewWindow": "Buka dalam tetingkap baharu",
     "openInSidePeek": "Buka dalam intip sisi",
     "copyLink": "Salin pautan",
     "copyAllLinks": "Salin pautan ke semua",
@@ -121,6 +120,10 @@
     "nothingToCopy": "Tiada apa-apa untuk disalin pada halaman ini",
     "alreadyDuplicatingPage": "Halaman ini sedang diduplikasi. Salinan akan muncul di bar sisi setelah selesai.",
     "couldntConvertToTeamspace": "Tidak dapat menjadikan halaman itu sebagai ruang pasukan"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Hanya anda yang mempunyai akses penuh kepada halaman ini. Beri akses penuh kepada orang lain sebelum anda keluar, atau pindahkan halaman ini ke tong sampah.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Beritahu saya",

@@ -99,20 +99,39 @@ func parseMCPDiscussionAddress(raw string) (string, string, string, error) {
 		if !validCommentIdentifier(raw) {
 			return "", "", "", mcpInvalid("discussion_id is a discussion://… address or ID, as notion-get-comments gives it")
 		}
-		return "", "", raw, nil
+		return "", "", mcpDiscussionIDDashed(raw), nil
 	}
 	parsed, err := url.Parse(raw)
+	if err != nil || parsed.Host == "" {
+		return "", "", "", mcpInvalid("discussion_id is a discussion://… address or ID, as notion-get-comments gives it")
+	}
 	parts := strings.Split(strings.Trim(parsed.Path, "/"), "/")
-	if err != nil || parsed.Host == "" || len(parts) != 2 ||
-		!validCommentIdentifier(parts[1]) {
+	// discussion://<id> alone, as a block's fetch names a discussion on its
+	// own words (mcpBlockFetchDiscussions), is that discussion by its ID.
+	if len(parts) == 1 && parts[0] == "" && validCommentIdentifier(parsed.Host) {
+		return "", "", mcpDiscussionIDDashed(parsed.Host), nil
+	}
+	if len(parts) != 2 || !validCommentIdentifier(parts[1]) {
 		return "", "", "", mcpInvalid("discussion_id is a discussion://… address or ID, as notion-get-comments gives it")
 	}
 	// "page" named the page's own in addresses given before.
-	blockID := parts[0]
-	if blockID == "page" || blockID == parsed.Host {
+	pageID, blockID := mcpDiscussionIDDashed(parsed.Host), mcpDiscussionIDDashed(parts[0])
+	if blockID == "page" || blockID == pageID {
 		blockID = ""
 	}
-	return parsed.Host, blockID, parts[1], nil
+	return pageID, blockID, mcpDiscussionIDDashed(parts[1]), nil
+}
+
+// mcpDiscussionIDDashed is an ID of a discussion's address with its dashes:
+// one of 32 lowercase hexadecimal digits names the same page, block or
+// discussion as the dashed UUID it stands for, as every other ID an agent
+// gives does (normalizeNotionUUIDRequest), so a discussion found once by its
+// ID is found again by it written either way; any other ID stays as it is.
+func mcpDiscussionIDDashed(id string) string {
+	if dashed, ok := normalizeNotionUUIDRequest(id); ok {
+		return dashed
+	}
+	return id
 }
 
 // mcpNamesPageDiscussion says whether a discussion's address, or its bare

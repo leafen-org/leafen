@@ -4,7 +4,7 @@ import { databaseDataSourceOperations, type DatabaseUniqueIDState } from "@/data
 import { loadSession } from "@/lib/authSessionStore";
 
 /**
- * What a data source's ID property may be, as the server keeps Notion's rules
+ * What a data source's ID property may be, as the server keeps the rules
  * (database_unique_id_rules.go): whether it has an ID property besides the
  * one named, one in Deleted properties too, and whether a prefix is another
  * data source's in the workspace. Null when it can't be asked.
@@ -31,8 +31,8 @@ export async function readDatabaseUniqueIdState(
 
 /**
  * The prefix typed, once the server says another data source of the
- * workspace has it, as Notion's editor tells while it is typed (seen
- * 2026-11-11); null while it is free or not asked about yet.
+ * workspace has it, told while it is typed; null while it is free or not
+ * asked about yet.
  */
 export function useUniqueIdPrefixTaken(dataSourceId: string, propertyId: string, prefix: string, ask: boolean) {
   const [taken, setTaken] = useState<string | null>(null);
@@ -53,8 +53,8 @@ export function useUniqueIdPrefixTaken(dataSourceId: string, propertyId: string,
 }
 
 /**
- * The prefix Notion's editor offers an ID property with none, from its
- * database's title (seen 2026-11-11): the first three characters of a title
+ * The prefix the editor offers an ID property with none, from its database's
+ * title: the first three characters of a title
  * of one word, else the first letter of each of its first three words, words
  * being runs of Latin letters or of digits ("W412 H" offers "W4H", "Q3 OKRs
  * 2026" "Q3O", "my-team db" "MTD"), in capitals; "TSK" for a title with
@@ -69,8 +69,8 @@ export function idPrefixFromTitle(title: string): string {
 
 /**
  * The prefix offered from a database's title, with 1, 2, … after it while
- * another data source of the workspace has it ("TT1", then "TT2"), as
- * Notion's (seen 2026-11-11); null while it is worked out, or with no title
+ * another data source of the workspace has it ("TT1", then "TT2"); null
+ * while it is worked out, or with no title
  * to work from.
  */
 export function useSuggestedIdPrefix(dataSourceId: string, propertyId: string, title: string | undefined, ask: boolean) {
@@ -101,11 +101,10 @@ export function useSuggestedIdPrefix(dataSourceId: string, propertyId: string, t
 export type UniqueIdDimmed = "one" | "wiki" | null;
 
 /**
- * Whether a new property of a data source can't be an ID, and why, as
- * Notion's type lists dim "ID": where the database has one (seen
- * 2026-11-11), one the app shows saying so at once, one in Deleted
- * properties once the server answers; and in a wiki, which takes none (seen
- * 2026-11-30), once the server answers.
+ * Whether a new property of a data source can't be an ID, and why, as the
+ * type lists dim "ID": where the database has one, one the app shows saying
+ * so at once, one in Deleted properties once the server answers; and in a
+ * wiki, which takes none, once the server answers.
  */
 export function useUniqueIdDimmed(dataSourceId: string | undefined, shown: boolean, open: boolean): UniqueIdDimmed {
   const [asked, setAsked] = useState<{ source: string; has: boolean; wiki: boolean } | null>(null);

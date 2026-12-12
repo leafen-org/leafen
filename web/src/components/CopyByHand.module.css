@@ -1,7 +1,7 @@
-/* Text to copy by hand, as Notion's (seen 2026-11-01): a 300px card with
-   8px inside, centred across the window with its foot at half height; the
-   field 4px 10px inside a tinted box with a blue ring while focused, three
-   12px lines of 20px; a 12px grey line 6px under it. */
+/* Text to copy by hand: a 300px card with 8px inside, centred across the
+   window with its foot at half height; the field 4px 10px inside a tinted
+   box with a blue ring while focused, three 12px lines of 20px; a 12px grey
+   line 6px under it. */
 .card {
   position: fixed;
   top: 50%;

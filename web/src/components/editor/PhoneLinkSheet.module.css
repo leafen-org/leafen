@@ -1,6 +1,4 @@
-/* A link's edit on a phone's "링크" sheet, as the Notion Android app's
-   (measured 2026-11-25 on a Galaxy A90 at 411, light, the app's pixels and
-   its Android Chrome page's rules): each field under its name in the
+/* A link's edit on a phone's "링크" sheet: each field under its name in the
    secondary grey, 15px/500, 16 in, the name on the sheet's heading line
    (--phone-sheet-head-line) 16 under the box before and 8 over its field's
    frame, the field's white a pixel down in that frame (--link-frame-above:
@@ -44,9 +42,8 @@
   text-align: start;
 }
 
-/* "입력 값 지우기" (SearchClearButton) at the end of a field holding words, as
-   the app's link fields (measured 2026-11-25 on a Galaxy A90 at 411, the
-   search field and the edit's two, light): its ⓧ about 15.5 across in the icons' quietest
+/* "입력 값 지우기" (SearchClearButton) at the end of a field holding words, the
+   search field's and the edit's two alike: its ⓧ about 15.5 across in the icons' quietest
    grey, in the middle of the 44 field, its middle 24 in from the field's end
    — the 24 button 12 in; the words stop short of it. The field's white stands
    --link-frame-above down in its place (NativePhoneToolbar.module.css .linkField). */

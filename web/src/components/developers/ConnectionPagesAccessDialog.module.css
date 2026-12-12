@@ -1,0 +1,155 @@
+/* "페이지 사용 권한 관리": 700
+   wide, its page mark, title and two lines centered at its top, "페이지 선택"
+   and its ⓘ, the search field (32 tall, blue ring as it is focused), a framed
+   box of rows 40 tall with "›" at their end, and "취소하기" beside the blue
+   "저장하기" at the bottom end. The doubled class outranks the settings dialog's width. */
+.dialog.dialog {
+  width: min(700px, calc(100vw - 32px));
+  padding: 24px;
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 24px;
+  text-align: center;
+}
+.mark {
+  margin-bottom: 8px;
+  color: var(--text-default);
+}
+.title {
+  margin: 0 0 8px;
+  color: var(--text-default);
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.description {
+  max-width: 400px;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 20px;
+  text-wrap: balance;
+}
+.pickLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 16px;
+  color: var(--text-default);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+.help {
+  display: inline-flex;
+  color: var(--icon-secondary);
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  margin-bottom: 12px;
+  padding: 0 10px;
+  border-radius: 6px;
+  box-shadow: var(--name-field-ring);
+  background: var(--name-field-bg);
+  color: var(--icon-secondary);
+}
+.search:focus-within {
+  box-shadow: var(--name-field-ring-focus);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text-default);
+  font-size: 14px;
+}
+.box {
+  height: 280px;
+  padding: 4px 0;
+  overflow-y: auto;
+  border: 1px solid var(--border-secondary);
+  border-radius: 6px;
+}
+.groupRow,
+.backRow,
+.pageRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 16px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  text-align: start;
+}
+.groupRow:hover,
+.backRow:hover,
+.pageRow:hover {
+  background: var(--bg-hover);
+}
+.pageRow {
+  padding-inline-end: 8px;
+  color: var(--text-default);
+}
+.pageChoice {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  cursor: pointer;
+}
+.rowLabel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.into {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  color: var(--icon-secondary);
+}
+.into:hover {
+  background: var(--bg-hover);
+}
+.empty {
+  margin: 0;
+  padding: 12px 16px;
+  color: var(--text-tertiary);
+  font-size: 14px;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+.actions button {
+  height: 32px;
+  font-size: 14px;
+}
+.cancel {
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--text-default);
+  font-weight: 500;
+}
+.cancel:hover {
+  background: var(--bg-hover);
+}

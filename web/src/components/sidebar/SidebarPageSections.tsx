@@ -18,6 +18,7 @@ import { usePageTreeRowContext } from "./pageTreeContext";
 import { usePageSectionDrop } from "./usePageTreeRowDrag";
 import { SectionOrderProvider, useSectionHeadDrop } from "./sidebarSectionOrder";
 import { privateRootsOf, rootTreePages, sharedSectionPages } from "./pageTreeModel";
+import { SidebarStartCollaboration } from "./SidebarStartCollaboration";
 import {
   addSidebarShortcut,
   addSidebarTeamspace,
@@ -84,9 +85,8 @@ function reorderedTeamspaces(all: readonly { id: string }[], shownOrder: readonl
 }
 
 /**
- * The sidebar's sections in the reader's order, Notion's since its 2026-09
- * redesign — favorites, teamspaces,
- * private pages, shared pages and, once added, the recent pages —, each
+ * The sidebar's sections in the reader's order — at first favorites,
+ * teamspaces, shared pages, private pages and, once added, the recent pages —, each
  * sorting and counting its pages as
  * its "…" menu says, with "모두 보기" past the count, and "사이드바 사용자
  * 지정" at the end, which turns the list into the customize mode's.
@@ -130,14 +130,14 @@ export function SidebarPageSections({
   session: Session;
   /** A guest has only the Shared section: the pages shared with them. */
   guest: boolean;
-  /** A guest waiting to be a member keeps private pages meanwhile, as Notion's security setting lets them; a restricted member kept from making them has no "+" there (privateAdds false). */
+  /** A guest waiting to be a member keeps private pages meanwhile; a restricted member kept from making them has no "+" there (privateAdds false). */
   guestPrivate?: boolean; privateAdds?: boolean;
   pages: Page[];
-  /** Pages in the trash with the page above them: one keeps its favorite, as Notion's does. */
+  /** Pages in the trash with the page above them: one keeps its favorite. */
   trashedPages?: readonly Page[];
   /** The pages of the reader's Shared section and the pages under them. */
   sharedPageIds: readonly string[];
-  /** Open to the whole workspace, not shared with this person by name: no line in shared pages, as Notion's (seen 2026-11-05). */
+  /** Open to the whole workspace, not shared with this person by name: no line in shared pages. */
   workspaceWidePageIds: readonly string[];
   favoritePageIds: readonly string[];
   /** The inline databases this person keeps among favorites. */
@@ -167,10 +167,9 @@ export function SidebarPageSections({
   /** The private list's last row: the add window, on a phone the page at once. */
   onCreatePage: () => void;
   /**
-   * A private page made at once, opening at its title — the section's "+",
-   * as Notion's (seen 2026-10-29: its private pages' "+" opens no window).
+   * A private page made at once, opening at its title — the section's "+".
    */
-  onAddPrivatePage: () => void;
+  onAddPrivatePage: () => Promise<Page | null> | void;
   onCreateTeamspacePage: (teamspaceId: string) => void;
   /** A teamspace's last row, as the private list's. */
   onAddTeamspaceRowPage: (teamspaceId: string) => void;
@@ -182,12 +181,12 @@ export function SidebarPageSections({
 }) {
   const { t } = useTranslation("sidebar"), pageNames = usePageNames();
   const [collapsedSections, setCollapsedSections] = useState(readCollapsedSections);
-  // A drag held near the list's top or bottom scrolls it, it fades where it scrolls on, as Notion's, and a page lands where its drop map says.
+  // A drag held near the list's top or bottom scrolls it, it fades where it scrolls on, and a page lands where its drop map says.
   const listEdges = useCallback((element: HTMLElement | null) =>
     element ? sidebarListWithDrops(element, !phone) : undefined, [phone]);
   const shared = useMemo(() => new Set(sharedPageIds), [sharedPageIds]);
   // Worked out as the page list changes, not at each drawing: each walked every
-  // page of a 44,000-page workspace as the sidebar drew again (2026-11-14).
+  // page of a 44,000-page workspace as the sidebar drew again.
   const roots = useMemo(() => rootTreePages(pages), [pages]);
   const sharedRoots = useMemo(() => sharedSectionPages(pages, shared, workspaceWidePageIds), [pages, shared, workspaceWidePageIds]);
   const privateRoots = useMemo(() => privateRootsOf(roots, shared), [roots, shared]);
@@ -199,8 +198,7 @@ export function SidebarPageSections({
   const sharedRowPages = useRowPagesOutsideList(session, workspaceId, sharedPageIds, pages), sharedAloneHere = favoriteDatabases.filter((one) => one.sharedAlone && one.workspaceId === workspaceId);
   const { favorites: favoriteForms, myTasks: favoriteMyTasks } = useFormFavorites(session, workspaceId);
   // A page sent to the trash leaves favorites on the server; one in the trash
-  // with the page above it stays and opens on its trash banner, as Notion's
-  // does (seen 2026-11-08).
+  // with the page above it stays and opens on its trash banner.
   const favoriteRoots = useMemo(() => {
     const live = pageMapOf(pages), trashed = pageMapOf(trashedPages);
     return favoritePageIds.flatMap((id) => { const page = live.get(id) ?? trashed.get(id); return page && !page.archivedAt ? [page] : []; });
@@ -208,8 +206,8 @@ export function SidebarPageSections({
   const privateCollapsed = collapsedSections.has("private");
   const sharedCollapsed = collapsedSections.has("shared");
   const favoritesCollapsed = collapsedSections.has("favorites");
-  // A guest has the favorites and shared pages only, and no customizing: Notion's
-  // guest sidebar has no "사이드바 사용자 지정" (seen 2026-11-12). A teamspace's
+  // A guest has the favorites and shared pages only, and no customizing: no
+  // "사이드바 사용자 지정". A teamspace's
   // own section shows while the reader is in it.
   const teamspaceOf = (key: string) => {
     const id = sidebarSectionTeamspace(key);
@@ -222,22 +220,25 @@ export function SidebarPageSections({
   };
   // A phone's drawer holds the same list.
   const onSidebar = sidebarShownSections(layout, tab).filter(forReader);
-  // A teamspace with a section of its own leaves the teamspaces section, as Notion's (seen 2026-11-11).
+  // A teamspace with a section of its own leaves the teamspaces section.
   const teamspacesWithoutSection = joinedTeamspaces.filter((teamspace) => !onSidebar.includes(teamspaceSectionKey(teamspace.id)));
+  // None shared, the section stays with "+ 공동 작업 시작하기" for one who makes private pages (SidebarStartCollaboration).
+  const sharedEmpty = sharedRoots.length + sharedRowPages.length + sharedAloneHere.length === 0;
+  const startsCollaboration = sharedEmpty && !guest && privateAdds;
   const shownSections = onSidebar.filter((id) => (
     id === "favorites" ? favoriteMyTasks || favoriteRoots.length + favoriteDatabasesHere.length + favoriteRowPages.length + favoriteForms.length > 0
       // With none joined, the section still holds the row to browse the open ones.
       : id === "teamspaces" ? joinedTeamspaces.length > 0 || teamspaceBrowseCount > 0
-        : id === "shared" ? sharedRoots.length + sharedRowPages.length + sharedAloneHere.length > 0
+        : id === "shared" ? !sharedEmpty || startsCollaboration
           : id === "recents" || id === "private" ? workspaceId !== null
-            // Notion's phone sidebar leaves the developer links out (seen 2026-10-30).
+            // A phone's sidebar leaves the developer links out.
             : id === "developer" ? !phone
               : true
   ));
   const sectionName = (id: string) => (knownSidebarSection(id) ? t(id === "private" ? "privatePages" : id)
     : teamspaceOf(id)?.name ?? (sidebarSection(layout, tab, id).view?.name.trim() || t("databaseView")));
-  // In customize mode a view reads "〈보기〉 · 〈데이터베이스〉", as its heading does,
-  // and every section has its icon, as Notion's rows do (seen 2026-10-08).
+  // In customize mode a view reads as its heading does (sidebarViewHeading),
+  // and every section has its icon.
   const sectionLabel = (id: string): ReactNode => {
     const view = knownSidebarSection(id) ? undefined : sidebarSection(layout, tab, id).view;
     return view ? <SidebarViewSectionName view={view} session={session} fallback={t("databaseView")} /> : sectionName(id);
@@ -249,7 +250,7 @@ export function SidebarPageSections({
   };
 
   // A section's "…": a database view's has its own rows (SidebarViewSectionMenu).
-  // A guest's heads have none, only "라이브러리에서 열기", as Notion's (seen 2026-11-12).
+  // A guest's heads have none, only "라이브러리에서 열기".
   function sectionMenu(id: string, name: string, graph: ContentGraph | null = null) {
     if (phone || guest) return null;
     const order = customizing ? onSidebar : shownSections;
@@ -348,10 +349,9 @@ export function SidebarPageSections({
     return { pages: all ? sorted : sorted.slice(0, section.limit), more: !all };
   }
 
-  // "··· 모두 보기", a 20px ⋯ before it, as Notion's (seen 2026-10-31): the
+  // "··· 모두 보기", a 20px ⋯ before it: the
   // whole list is the section's tab of the library, the sidebar staying as it
-  // is, as Notion's (seen 2026-11-03 private pages, 2026-11-13 favorites; a
-  // teamspace's, the teamspaces tab).
+  // is.
   function showAll(key: SidebarShowAllKey): ReactNode {
     return (
       <button type="button" className={styles.showAll} data-sidebar-show-all={key}
@@ -377,8 +377,8 @@ export function SidebarPageSections({
   const shownSharedRowPages = sharedListed.more ? [] : sharedRowPages.slice(0, Math.max(0, sidebarSection(layout, tab, "shared").limit - sharedListed.pages.length));
   const privateListed = listed("private", privateRoots);
   // The favorites as one list in the reader's order: a new one first and a
-  // drag among them moving only it, as Notion's (seen 2026-11-06), whose
-  // favorites have no sort (seen 2026-11-13) — one set before is not kept.
+  // drag among them moving only it, whose
+  // favorites have no sort — one set before is not kept.
   const favoritesSection = sidebarSection(layout, tab, "favorites");
   type FavoriteEntry = { key: string; page?: Page; database?: DatabaseFavoriteProjection;
     rowPage?: (typeof favoriteRowPages)[number]; form?: (typeof favoriteForms)[number] };
@@ -508,7 +508,7 @@ export function SidebarPageSections({
             {shownFavorites.map(({ key, page, database, rowPage, form }, index) => (
               page ? <PageTreeItem key={key} pageId={page.id} depth={0} index={index} setSize={shownFavorites.length}
                 listCopy="favorite" onFavoriteDrop={dropFavorite(key)} />
-                // An inline database among favorites opens alone as a page; its row lists its views and has its menu (Notion's, seen 2026-10-11).
+                // An inline database among favorites opens alone as a page; its row lists its views and has its menu.
                 : database ? <SidebarFavoriteDatabaseRow key={key} database={database} session={session} />
                   : rowPage ? <SidebarFavoriteRowPage key={key} {...rowPage} session={session} />
                     : form ? <SidebarFavoriteFormRow key={key} favorite={form} /> : null
@@ -559,17 +559,10 @@ export function SidebarPageSections({
             aria-label={t("sharedPages")}
           >
             <SectionOrderProvider value={sharedDrop.order}>
-              {sharedListed.pages.map((page, index) => (
-                <PageTreeItem
-                  key={page.id}
-                  pageId={page.id}
-                  depth={0}
-                  index={index}
-                  setSize={sharedListed.pages.length}
-                  sharedRoot
-                />
-              ))}
+              {sharedListed.pages.map((page, index) => <PageTreeItem key={page.id} pageId={page.id} depth={0} index={index}
+                setSize={sharedListed.pages.length} sharedRoot />)}
             </SectionOrderProvider>
+            {startsCollaboration ? <SidebarStartCollaboration creating={creatingPage} onAddPrivatePage={onAddPrivatePage} /> : null}
             {shownSharedRowPages.map((rowPage) => (
               <SidebarFavoriteRowPage key={rowPage.page.id} {...rowPage} session={session} sharedFavorite={favoritePageIds.includes(rowPage.page.id)} />
             ))}{sharedAloneHere.map((database) => <SidebarFavoriteDatabaseRow key={`shared:${database.containerId}`} database={database} session={session} />)}
@@ -626,9 +619,8 @@ export function SidebarPageSections({
               </SectionOrderProvider>
               {privateListed.more && !phone ? showAll("private") : null}
             </div>
-            {/* Notion's rule (its sidebar code, read 2026-10-31): "+ 새 페이지 추가"
-                ends the list while it shows two pages or fewer, and always on a
-                phone, where "모두 보기" comes after it. */}
+            {/* "+ 새 페이지 추가" ends the list while it shows two pages or
+                fewer, and always on a phone, where "모두 보기" comes after it. */}
             {(privateListed.pages.length <= 2 || phone) && privateAdds ? <button
               type="button"
               className={styles.emptyTreeAction}
@@ -648,8 +640,8 @@ export function SidebarPageSections({
 
   return (
     <div ref={listEdges} className={`${styles.scroll} nscroll`}>
-      {/* A phone's drawer lists the shortcuts too: its list is the sidebar's, but for search and home (baseline 사이드바 8). */}
-      {guest ? null : <SidebarShortcuts shortcuts={sidebarTabShortcuts(layout, tab)} pages={pages} session={session}
+      {/* A phone's drawer lists the shortcuts too, but for those its own places hold (phoneDrawerShortcuts). */}
+      {guest ? null : <SidebarShortcuts shortcuts={sidebarTabShortcuts(layout, tab)} pages={pages} session={session} phone={phone}
         onOpen={onOpenShortcut} menu={shortcutMenu} onRename={renameShortcut} onCustomize={phone ? undefined : onCustomize} />}
       {shownSections.map((id) => {
         const known = knownSidebarSection(id), teamspace = teamspaceOf(id);

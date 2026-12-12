@@ -6,15 +6,27 @@
   max-width: 100%;
 }
 
-/* A limit reached or nearly reached, in words beside the tiles. */
+/* A limit reached or nearly reached, in words under its row's own (the
+   row's 4px apart and 6 more: 10px under them). */
 .storageLimitState {
-  margin: 10px 0 0;
+  margin: 6px 0 0;
   color: var(--text-secondary);
   font-size: 13px;
   line-height: 1.5;
 }
 .storageLimitState[data-storage-limit-state="reached"] {
   color: var(--danger);
+}
+
+/* A cleanup that failed, under the cleanup row's words: what to do next, its
+   reference on a line of its own, and the way to try again. */
+.cleanupFailed {
+  margin: 6px 0 0;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .scopeList {
@@ -37,9 +49,7 @@
   line-height: 1.35;
 }
 
-/* A note under a row stands 12px under it, as Notion's settings item holds
-   its parts 12px apart (seen 2026-11-20: 페이지 조회's row 12 over 자세히
-   알아보기); in a list spaced by a gap (--row-list-gap) the gap counts in
+/* A note under a row stands 12px under it; in a list spaced by a gap (--row-list-gap) the gap counts in
    (2026-11-20: 계정's passkey note stood 14 under its row). */
 .securityRow + .organizationMeta {
   --row-list-gap: inherit;

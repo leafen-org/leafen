@@ -13,7 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Trashing a database row, like trashing a Notion page, hides it with all of
+// Trashing a database row, like trashing a page, hides it with all of
 // its sub-items until someone restores it; rows trashed together come back
 // together. After the retention period, or when someone deletes it from the
 // trash, the database deletion lifecycle deletes each row for good.
@@ -222,10 +222,8 @@ type storedDatabaseRowTrash struct {
 	SourceInTrash bool   `db:"source_in_trash"`
 	SourceTitle   string `db:"source_title"`
 	SourceCount   int    `db:"source_count"`
-	// EditedAt is such a page's own last edit: Notion's trash places it
-	// there among the other lines, not at when its source went there (seen
-	// 2026-11-12: "N row 1 edited" above "N row 2", both below "W695 M2"
-	// sent there before their database).
+	// EditedAt is such a page's own last edit: the trash places it there among
+	// the other lines, not at when its source went there.
 	EditedAt int64 `db:"edited_at"`
 }
 
@@ -295,7 +293,7 @@ func listDatabaseRowTrashFor(ctx context.Context, app core.App, principalID, wor
 		stored = stored[:scan]
 	}
 	items := []databaseRowTrashItem{}
-	type pageState struct{ readable, trashed bool }
+	type pageState struct{ readable, trashed, writable bool }
 	pages := map[string]pageState{}
 	// Its path names an inline database, as a search's does.
 	locations := newInlineDatabaseLocations(app, principalID, workspaceID).reading(ctx)
@@ -311,12 +309,23 @@ func listDatabaseRowTrashFor(ctx context.Context, app core.App, principalID, wor
 				if state.trashed, err = pageInTrashPath(app, row.PageID); err != nil {
 					return nil, "", err
 				}
+				if closed, err := pageRestoreClosedTo(app, principalID, row.PageID); err != nil {
+					return nil, "", err
+				} else {
+					state.writable = !closed
+				}
 			}
 			pages[row.PageID] = state
 		}
 		// A row in a page in the trash, or under one, is a line as its
 		// source's, its database having gone there with the page.
 		if !state.readable || state.trashed && !row.SourceInTrash {
+			continue
+		}
+		// One its reader may not bring back isn't a line of theirs (page_trash_restore_access.go).
+		if closed, err := databaseRowRestoreClosedTo(app, principalID, row.RowID, state.writable); err != nil {
+			return nil, "", err
+		} else if closed {
 			continue
 		}
 		title := ""

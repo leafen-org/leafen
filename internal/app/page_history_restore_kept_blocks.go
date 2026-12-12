@@ -10,15 +10,14 @@ import (
 )
 
 // Bringing back a page's version changes the blocks the page holds now
-// only as far as the version differs, as Notion's does (seen 2026-12-02 in
-// Chrome, twice, in two tabs some hours apart: a block the version holds as
+// only as far as the version differs: a block the version holds as
 // it stands keeps its ID, when and by whom it was made and last changed; one
 // whose words it changes keeps its ID and its making, and takes the restore
 // as its last change, by the person restoring; one the page added since
-// goes; one deleted since comes back as a changed one,
-// page_history_restore_returning_blocks.go). Writing every block anew
+// goes; one deleted since comes back as a changed one
+// (page_history_restore_returning_blocks.go). Writing every block anew
 // made each one, unchanged ones too, made and last changed by the person
-// bringing the version back at that moment, in its menu and Leafen's Notion
+// bringing the version back at that moment, in its menu and the Notion-compatible
 // API (2026-12-02). A block that stands now — under the same parent, of the
 // same kind, with the same content and text as the version has it — keeps its
 // record, and who a move kept by name beside it; one the version changes

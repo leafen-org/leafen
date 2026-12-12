@@ -11,7 +11,7 @@ import { markedMentionReach } from "./markedMentionTitles";
 // characters, so the page's text keeps its length and the reader's edits
 // around it stay where they are (collaboration_reader_mentions.go) — one
 // mark for a page closed to the reader, another for one nothing answers to.
-// The app shows them as Notion does (seen 2026-11-09): a closed one as an
+// The app shows a closed one as an
 // eye crossed out and "사용 권한 없음", to a guest; a missing one as a page
 // and "찾을 수 없음"; in a plain title either as "@찾을 수 없음".
 
@@ -62,18 +62,15 @@ export function closedMentionLabel(text?: string) {
 
 /**
  * A title as plain text, as its reader reads it — the one way every list,
- * path, window title and name read aloud says a title — as Notion's sidebar,
- * path and window title do (seen 2026-11-10: "W202 제목 @W202 대상 와 @〈사람〉
- * 날짜 @2026년 11월 10일"): a page or database mention "@" and its target's
- * name as it is now, as its chip draws it (withCurrentMentionName) — Notion's
- * sidebar, window title, path and search result follow a rename of the page a
- * title mentions within seconds (seen 2026-11-16 at 1440, the target renamed
- * through the API while the page was open: "… @w1452 대상 셋 끝") — one the
- * reader may not open "@찾을 수 없음", a data source's of nothing nothing
- * (seen 2026-11-22: "T1 ", that and " end" is the path's "T1  end") and one
- * there "@" and its name ("T1 @W2361 원본 가 end"), a person "@" and their
- * name, a date "@" and its date as its mention shows it, a custom emoji
- * the workspace hasn't nothing (seen 2026-11-11: "emo ", that "?" and " end"
+ * path, window title and name read aloud says a title ("W202 제목 @W202 대상
+ * 와 @〈사람〉 날짜 @2026년 11월 10일"): a page or database mention "@" and its
+ * target's name as it is now, as its chip draws it (withCurrentMentionName),
+ * so the sidebar, window title, path and search result follow a rename of the
+ * page a title mentions within seconds — one the reader may not open "@찾을 수
+ * 없음", a data source's of nothing nothing ("T1 ", that and " end" is the
+ * path's "T1  end") and one there "@" and its name ("T1 @W2361 원본 가 end"),
+ * a person "@" and their name, a date "@" and its date as its mention shows
+ * it, a custom emoji the workspace hasn't nothing ("emo ", that "?" and " end"
  * is the window title "emo end"; the sidebar and path draw it,
  * TitleWithCustomEmoji). The title's spans, while they spell it, say where
  * its mentions are; without them only a closed mention's marks tell one.
@@ -119,7 +116,7 @@ export function isKeptDataSourceMention(span: { mention?: string; databaseId?: s
 function plainMentionText(span: TextSpan) {
   switch (span.mention) {
     case "page": case "database": {
-      // A data source's of nothing says nothing, one there "@" and its name, as Notion's path and window (seen 2026-11-22).
+      // A data source's of nothing says nothing, one there "@" and its name, in the path and the window title alike.
       if (dataSourceMentionNamesNothing(span, isMissingMentionText(span.text))) return "";
       const now = withCurrentMentionName(span);
       return now.unavailable || isClosedMentionText(now.text) ? closedPlainMention() : `@${now.text}`;

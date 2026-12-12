@@ -17,8 +17,7 @@
 
 /* Who may read the log, and the choice of it: the words keep their one line
    and the choice takes what is left, its value cut short with "…", as a row
-   of Notion's phone sheets does (seen 2026-11-15 at 402pt, twice: "그룹화"
-   and "그룹화 기준" whole, a long value "아주 긴 이름의 무리 …"). */
+   of a phone sheet does. */
 .readersRow {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 32px; color: var(--text-default); font-size: 14px;
 }

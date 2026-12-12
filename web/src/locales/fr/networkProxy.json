@@ -29,6 +29,7 @@
   "saved": "Le proxy est enregistré et utilisé",
   "loading": "Chargement du proxy réseau…",
   "managedByApp": "Ce serveur est celui de l’application de bureau : son proxy se définit dans les paramètres de l’application, Comptes de serveur → Proxy réseau.",
+  "phoneServer": "Ce serveur est le Leafen du téléphone : il se connecte directement, sans proxy.",
   "readFailed": "Le proxy réseau n’a pas pu être lu",
   "saveFailed": "Le proxy réseau n’a pas pu être enregistré"
 }

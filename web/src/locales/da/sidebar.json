@@ -47,6 +47,9 @@
   "logOut": "Log ud",
   "logOutNoEmailTitle": "Log ud på denne enhed?",
   "logOutNoEmailBody": "Denne browser er den eneste vej ind til denne konto: For at komme ind igen skal du bruge en anden enhed, du er logget ind på, eller en kode fra en administrator. Du kan først angive en adgangskode eller en adgangsnøgle i Indstillinger → Konto.",
+  "logOutNoEmailBodyApp": "Denne app er den eneste måde at komme ind på denne konto: at komme ind igen kræver en anden enhed, hvor du er logget ind, eller en kode fra en administrator. Du kan først angive en adgangskode eller en adgangsnøgle i Indstillinger → Konto.",
+  "logOutWayBackUnreadBody": "Serveren kan ikke nås for at kontrollere, om denne konto har en anden måde at komme ind på end denne browser. Hvis den ikke har nogen, kræver det en anden enhed, hvor du er logget ind, eller en kode fra en administrator at komme ind igen.",
+  "logOutWayBackUnreadBodyApp": "Serveren kan ikke nås for at kontrollere, om denne konto har en anden måde at komme ind på end denne app. Hvis den ikke har nogen, kræver det en anden enhed, hvor du er logget ind, eller en kode fra en administrator at komme ind igen.",
   "remoteSignOutUnresolved": "Du er logget ud på denne enhed, men serversessionen er stadig åben. Prøv igen, eller kontakt din administrator.",
   "retryRemoteSignOut": "Prøv igen",
   "pendingSignOutTitle": "Kassér usynkroniserede ændringer?",
@@ -75,6 +78,7 @@
   "quickFind": "Hurtig søgning",
   "shared": "Delt",
   "sharedPages": "Delt",
+  "startCollaboration": "Begynd at samarbejde",
   "templates": "Skabeloner",
   "trash": "Papirkurv",
   "workspaceActions": "Arbejdsområdehandlinger",
@@ -146,7 +150,7 @@
   "searchViews": "Søg i visninger ...",
   "openDatabase": "Åbn database",
   "profiles": {
-    "addAccount": "Tilføj konto",
+    "addAccount": "Tilføj en anden konto",
     "thisDevice": "Denne enhed",
     "openOwnSpace": "Åbn mit eget område på denne computer",
     "accountOptions": "Kontomuligheder",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Tilføj en besked",
   "membershipAskReason": "Årsag (valgfri)",
   "membershipAskBand": "Du er her som gæst. Medlemmer kan bruge hele arbejdsområdet.",
+  "membershipAskBandNamed": "Du er gæst i {{workspace}}. Medlemmer kan bruge hele arbejdsområdet.",
+  "membershipAskBandSend": "Anmod om medlemskab",
   "membershipAskSheetTitle": "Anmod om at tilmelde dig {{workspace}}",
   "closeNewMenu": "Luk menuen Opret ny",
   "newMenuPage": "Side",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Vil du bruge manuel sortering i stedet?",
   "manualOrderConfirmDetail": "Den manuelle rækkefølge, du tidligere har angivet i {{section}}, forsvinder.",
   "manualOrderConfirmAction": "Skift til manuel",
-  "githubSupport": "Støt Leafen på GitHub"
+  "githubSupport": "Støt Leafen på GitHub",
+  "workspaceUnread": "Arbejdsområder ikke læst"
 }

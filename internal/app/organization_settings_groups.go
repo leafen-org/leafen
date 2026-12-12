@@ -3,6 +3,7 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"strconv"
 	"strings"
 	"time"
 
@@ -33,6 +34,8 @@ type storedOrganizationSettingsGroupMember struct {
 	Email                string `db:"email"`
 	Role                 string `db:"role"`
 	Status               string `db:"status"`
+	// AddedAt is when the person went into the group, which lists them so.
+	AddedAt int64 `db:"added_at"`
 }
 
 func loadOrganizationSettingsGroups(
@@ -54,8 +57,10 @@ func loadOrganizationSettingsGroups(
 			SELECT [[id]], [[name]], 'manual' AS [[managed_by]], [[created_at]], [[updated_at]]
 			FROM {{leafen_organization_groups}} WHERE [[organization_id]]={:organizationId}
 			UNION ALL
-			SELECT [[id]], [[display_name]] AS [[name]], 'scim' AS [[managed_by]], [[created_at]], [[updated_at]]
-			FROM {{leafen_scim_groups}} WHERE [[organization_id]]={:organizationId} AND [[deleted_at]]=0
+			SELECT [[company]].[[id]], [[company]].[[display_name]] AS [[name]], 'scim' AS [[managed_by]],
+				[[company]].[[created_at]], [[company]].[[updated_at]]
+			FROM {{leafen_company_groups}} [[company]]
+			WHERE [[company]].[[deleted_at]]=0 AND ` + organizationCompanyGroupSQL("[[company]].[[id]]", "{:organizationId}") + `
 		) WHERE ` + condition + `
 		ORDER BY [[managed_by]], [[id]] LIMIT {:limit}
 	`).Bind(dbx.Params{
@@ -93,26 +98,37 @@ func loadOrganizationSettingsGroups(
 func organizationSettingsGroupPage(
 	app core.App, organizationID string, group storedOrganizationSettingsGroup, memberAfter string,
 ) (organizationSettingsGroup, string, bool, error) {
-	membershipTable, groupTable, generationJoin := "leafen_organization_group_members", "leafen_organization_groups", ""
+	// A settings group lists memberships; a company group, the accounts
+	// of the organization's members on its list (sso_connections.go).
+	from := `FROM {{leafen_organization_group_members}} [[link]]
+			JOIN {{leafen_organization_groups}} [[group]] ON [[group]].[[id]]=[[link]].[[group_id]]
+			JOIN {{leafen_organization_memberships}} [[membership]] ON [[membership]].[[id]]=[[link]].[[organization_member_id]]`
+	where := `WHERE [[group]].[[organization_id]]={:organizationId} AND [[group]].[[id]]={:groupId}`
 	if group.ManagedBy == organizationSettingsGroupAuthoritySCIM {
-		membershipTable, groupTable = "leafen_scim_group_members", "leafen_scim_groups"
-		generationJoin = " AND [[link]].[[generation]]=[[group]].[[active_generation]]"
+		from = `FROM {{leafen_company_group_members}} [[link]]
+			JOIN {{leafen_company_groups}} [[group]] ON [[group]].[[id]]=[[link]].[[group_id]]
+				AND [[link]].[[generation]]=[[group]].[[active_generation]] AND [[group]].[[deleted_at]]=0
+			JOIN {{leafen_organization_memberships}} [[membership]] ON [[membership]].[[organization]]={:organizationId}
+				AND [[membership]].[[user]]=[[link]].[[user_id]]`
+		where = `WHERE [[group]].[[id]]={:groupId}`
 	}
+	// Its members in the order they went in, as a workspace group's are
+	// (the window puts the reader first); a page goes on from the last one's
+	// time and membership (organizationSettingsMemberCursor).
+	afterAt, afterID := readOrganizationSettingsMemberCursor(memberAfter)
 	rows := []storedOrganizationSettingsGroupMember{}
 	query := `SELECT [[link]].[[group_id]], '` + group.ManagedBy + `' AS [[managed_by]],
 			[[membership]].[[id]], [[membership]].[[id]] AS [[organization_member_id]],
 			[[membership]].[[user]] AS [[user_id]], [[user]].[[name]] AS [[display_name]],
-			[[user]].[[email]], [[membership]].[[role]], [[membership]].[[status]]
-			FROM {{` + membershipTable + `}} [[link]]
-			JOIN {{` + groupTable + `}} [[group]] ON [[group]].[[id]]=[[link]].[[group_id]]` + generationJoin + `
-			JOIN {{leafen_organization_memberships}} [[membership]] ON [[membership]].[[id]]=[[link]].[[organization_member_id]]
+			[[user]].[[email]], [[membership]].[[role]], [[membership]].[[status]], [[link]].[[created_at]] AS [[added_at]]
+			` + from + `
 			JOIN {{users}} [[user]] ON [[user]].[[id]]=[[membership]].[[user]]
-			WHERE [[group]].[[organization_id]]={:organizationId} AND [[group]].[[id]]={:groupId}
-				AND [[membership]].[[id]]>{:memberAfter}
-			ORDER BY [[membership]].[[id]] LIMIT {:limit}`
+			` + where + `
+				AND ([[link]].[[created_at]]>{:afterAt} OR ([[link]].[[created_at]]={:afterAt} AND [[membership]].[[id]]>{:afterId}))
+			ORDER BY [[link]].[[created_at]], [[membership]].[[id]] LIMIT {:limit}`
 	if err := app.DB().NewQuery(query).Bind(dbx.Params{
 		"organizationId": organizationID, "groupId": group.ID,
-		"memberAfter": memberAfter, "limit": organizationSettingsMemberPageSize + 1,
+		"afterAt": afterAt, "afterId": afterID, "limit": organizationSettingsMemberPageSize + 1,
 	}).All(&rows); err != nil {
 		return organizationSettingsGroup{}, "", false, err
 	}
@@ -129,9 +145,7 @@ func organizationSettingsGroupPage(
 		})
 	}
 	var memberCount int
-	countQuery := `SELECT COUNT(*) FROM {{` + membershipTable + `}} [[link]]
-		JOIN {{` + groupTable + `}} [[group]] ON [[group]].[[id]]=[[link]].[[group_id]]` + generationJoin + `
-		WHERE [[group]].[[organization_id]]={:organizationId} AND [[group]].[[id]]={:groupId}`
+	countQuery := `SELECT COUNT(*) ` + from + ` ` + where
 	if err := app.DB().NewQuery(countQuery).Bind(dbx.Params{
 		"organizationId": organizationID, "groupId": group.ID,
 	}).Row(&memberCount); err != nil {
@@ -143,9 +157,27 @@ func organizationSettingsGroupPage(
 		CreatedAt: organizationSettingsTime(group.CreatedAt), UpdatedAt: organizationSettingsTime(group.UpdatedAt),
 	}
 	if hasMore && len(rows) > 0 {
-		return response, rows[len(rows)-1].ID, false, nil
+		last := rows[len(rows)-1]
+		return response, organizationSettingsMemberCursor(last.AddedAt, last.ID), false, nil
 	}
 	return response, "", true, nil
+}
+
+// organizationSettingsMemberCursor is where a group's next page of members
+// starts: after the one added at that time with that membership.
+func organizationSettingsMemberCursor(addedAt int64, membershipID string) string {
+	return strconv.FormatInt(addedAt, 10) + ":" + membershipID
+}
+
+// readOrganizationSettingsMemberCursor reads organizationSettingsMemberCursor;
+// none, or one it can't read, starts from the first member.
+func readOrganizationSettingsMemberCursor(cursor string) (int64, string) {
+	at, id, found := strings.Cut(cursor, ":")
+	addedAt, err := strconv.ParseInt(at, 10, 64)
+	if !found || err != nil {
+		return -1, ""
+	}
+	return addedAt, id
 }
 
 // A group this organization doesn't have, named by an agent or a stale screen,
@@ -172,6 +204,10 @@ func mutateManualOrganizationGroup(
 	case organizationSettingsActionGroupCreate:
 		if name == "" || len([]rune(name)) > organizationSettingsGroupNameRunes {
 			return nil, "", errOrganizationGroupName
+		}
+		// A name another group of the organization has, a SCIM one too, is refused (organization_group_names.go).
+		if taken, err := OrganizationGroupNameTaken(app, organizationID, name, ""); err != nil || taken {
+			return nil, "", errors.Join(errors.New(errorCodeOrganizationSettingsGroupConflict), err)
 		}
 		groupID = core.GenerateDefaultRandomId()
 		_, err := app.DB().Insert(organizationGroupsTable, dbx.Params{
@@ -200,6 +236,9 @@ func mutateManualOrganizationGroup(
 		}
 		// Its own name again is no change (organization_settings_unchanged.go).
 		if current != name {
+			if taken, err := OrganizationGroupNameTaken(app, organizationID, name, groupID); err != nil || taken {
+				return nil, "", errors.Join(errors.New(errorCodeOrganizationSettingsGroupConflict), err)
+			}
 			if _, err := app.DB().NewQuery(`UPDATE {{leafen_organization_groups}}
 				SET [[name]]={:name}, [[normalized_name]]={:normalizedName}, [[updated_at]]={:now}
 				WHERE [[id]]={:id} AND [[organization_id]]={:organizationId}`).Bind(dbx.Params{
@@ -218,6 +257,8 @@ func mutateManualOrganizationGroup(
 		if changed, _ := result.RowsAffected(); changed != 1 {
 			return nil, "", errOrganizationGroupMissing
 		}
+		// Its people leave an app given to the group with it.
+		appsChangedWithPeople(app, organizationID)
 		return nil, groupID, nil
 	case organizationSettingsActionGroupMemberAdd, organizationSettingsActionGroupMemberRemove:
 		memberID := strings.TrimSpace(input.SecondaryTargetID)
@@ -248,6 +289,8 @@ func mutateManualOrganizationGroup(
 			dbx.HashExp{"group_id": groupID, "organization_member_id": memberID}).Execute(); err != nil {
 			return nil, "", err
 		}
+		// An app given to the group follows its people.
+		appsChangedWithPeople(app, organizationID)
 	default:
 		return nil, "", organizationSettingsRefused("action %q isn't a group change", input.Action)
 	}

@@ -13,7 +13,7 @@ import (
 // A link to one of the server's pages is often its whole address, pasted
 // as it was copied: at a quick tunnel's address that changes at each start,
 // at the app's 127.0.0.1, at a name the server was opened at. Kept as
-// written, as Notion keeps an address written to it, the link names the page
+// written, the link names the page
 // as long as the server knows the address as its own: the app opens it at
 // the address it has now (web/src/lib/pageLinks.ts, with
 // linkedServerAddresses in its runtime settings), and an export links it to the page's file or at

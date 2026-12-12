@@ -64,7 +64,7 @@ func processDatabaseAutomationDeliveryPass(
 		if delivery.Channel == databaseAutomationDeliveryNotification {
 			continue
 		}
-		// A workspace that allows no webhooks fails them, as Notion's policy does.
+		// A workspace whose policy allows no webhooks fails them.
 		if delivery.Channel == databaseAutomationDeliveryWebhook {
 			allowed, known := webhooks[delivery.WorkspaceID]
 			if !known {
@@ -299,9 +299,9 @@ func sortedDatabaseAutomationDeliveryIDs(values map[string]databaseAutomationDel
 }
 
 // projectDatabaseAutomationNotification puts an automation's or a button's
-// notice in each recipient's inbox, as Notion's "send notification" does: who
-// sent it — the automation's or the button's name, its title (seen
-// 2026-10-24: "〈name〉에서 메시지를 보냈습니다.") — its message, and a link to
+// notice in each recipient's inbox: who
+// sent it — the automation's or the button's name, its title
+// ("〈name〉에서 메시지를 보냈습니다.") — its message, and a link to
 // the page it ran for, or the member one of People's ran for (personID).
 const automationNotificationActivityPrefix = "automation-notification:"
 
@@ -325,8 +325,8 @@ func projectDatabaseAutomationNotification(
 	}
 	// One admitted before it named its sender names the automation as it is
 	// now; one left unnamed names its maker as the sender, which the inbox
-	// reads as "〈사람〉님의 자동화 기능", as Notion's (seen 2026-10-24) — an
-	// unnamed button's, whoever clicked it (seen 2026-10-25).
+	// reads as "〈사람〉님의 자동화 기능" — an
+	// unnamed button's, whoever clicked it.
 	title, maker := sourceName, sourceActorID
 	if title == "" && !interactiveAutomationButtonDelivery(delivery.DefinitionID) {
 		if err := app.DB().NewQuery(`SELECT [[name]], [[created_by]] FROM {{leafen_database_automation_definitions}} WHERE [[id]] = {:id}`).

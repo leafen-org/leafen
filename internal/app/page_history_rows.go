@@ -9,8 +9,8 @@ import (
 )
 
 // A page's history names the rows of its databases each change added,
-// edited or removed, as Notion's "버전의 모든 변경 사항 보기" lists them (seen
-// 2026-10-01, a temporary page's inline database): "입력 값 추가함" for a row
+// edited or removed, as "버전의 모든 변경 사항 보기" lists them: "입력 값
+// 추가함" for a row
 // made, "입력 값 편집함" with a line for each property changed ("Stage: A →
 // B", "Flag Done: — → Yes"), and "입력 값 제거함" for a row taken away. A row
 // page's own body is its own history's, not the page's.

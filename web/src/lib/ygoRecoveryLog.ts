@@ -3,14 +3,23 @@ import {
   NATIVE_OFFLINE_YGO_UPDATE_STORE,
   withNativeOfflineLegacyDatabase,
 } from "./nativeOfflineLegacySchema";
+import {
+  isStoredYgoUpdate,
+  noteYgoRecoveryInClear,
+  openedYgoUpdate,
+  storedYgoUpdate,
+  ygoRecoveryCustody,
+  ygoUpdateInClear,
+  type StoredYgoUpdate,
+} from "./ygoRecoveryCustody";
 
-const YGO_RECOVERY_FORMAT_VERSION = 3;
+// A page copy's updates lie sealed as the account's custody says (ygoRecoveryCustody.ts); compacted in
+// ygoRecoveryCompaction.ts.
+export const YGO_RECOVERY_FORMAT_VERSION = 3;
 const LEGACY_YGO_RECOVERY_FORMAT_VERSION = 2;
-const YGO_COMPACTION_MAX_UPDATES = 128;
-const YGO_COMPACTION_MAX_DELTA_BYTES = 1 << 20;
 const YGO_COMPACTION_WRITE_THRESHOLD = 128;
 
-type YgoRecoveryMetadata = {
+export type YgoRecoveryMetadata = {
   id: string;
   formatVersion: number;
   nextSequence: number;
@@ -25,23 +34,17 @@ type YgoRecoveryMetadata = {
   serverHasThrough?: number;
 };
 
-type LegacyYgoRecovery = {
+export type LegacyYgoRecovery = {
   id: string;
   update?: Uint8Array;
 };
 
-type YgoRecoveryUpdate = {
-  documentId: string;
-  sequence: number;
-  update: Uint8Array;
-};
-
-function ygoRecoveryId(userId: string, pageId: string): string {
+export function ygoRecoveryId(userId: string, pageId: string): string {
   return JSON.stringify([userId, pageId]);
 }
 
 // Every recovery id of one account shares this prefix.
-function ygoRecoveryRange(userId: string): IDBKeyRange {
+export function ygoRecoveryRange(userId: string): IDBKeyRange {
   const prefix = `${JSON.stringify([userId]).slice(0, -1)},`;
   return IDBKeyRange.bound(prefix, `${prefix}\uffff`);
 }
@@ -50,11 +53,11 @@ function ygoRecoveryRange(userId: string): IDBKeyRange {
 // an editor that is still closing; opening a page again lifts this.
 const forgottenUsers = new Set<string>();
 
-function invalidRecoveryState(message: string): DOMException {
+export function invalidRecoveryState(message: string): DOMException {
   return new DOMException(message, "InvalidStateError");
 }
 
-function parsedMetadata(value: unknown, documentId: string): YgoRecoveryMetadata | null {
+export function parsedYgoRecoveryMetadata(value: unknown, documentId: string): YgoRecoveryMetadata | null {
   if (!value || typeof value !== "object") return null;
   const candidate = value as Partial<YgoRecoveryMetadata>;
   if (
@@ -93,6 +96,11 @@ export async function appendYgoRecoveryUpdate(
 ): Promise<boolean> {
   if (forgottenUsers.has(userId)) return false;
   const documentId = ygoRecoveryId(userId, pageId);
+  const custody = await ygoRecoveryCustody(userId);
+  // Online only under the lock: this tab keeps no copy of the page here.
+  if (!custody) return false;
+  const kept = await storedYgoUpdate(custody, documentId, update);
+  if (forgottenUsers.has(userId)) return false;
   return withNativeOfflineLegacyDatabase((database) => (
     new Promise<boolean>((resolve, reject) => {
       const transaction = database.transaction(
@@ -107,7 +115,7 @@ export async function appendYgoRecoveryUpdate(
       request.onsuccess = () => {
         try {
           const stored = request.result as LegacyYgoRecovery | YgoRecoveryMetadata | undefined;
-          let metadata = parsedMetadata(stored, documentId);
+          let metadata = parsedYgoRecoveryMetadata(stored, documentId);
           const legacy = stored as LegacyYgoRecovery | undefined;
           let nextSequence = metadata?.nextSequence ?? 0;
           let totalBytes = metadata?.totalBytes ?? 0;
@@ -117,6 +125,8 @@ export async function appendYgoRecoveryUpdate(
           }
           if (!metadata && legacy?.update) {
             const legacyUpdate = new Uint8Array(legacy.update);
+            // Carried over as it lay, in the clear, for the walk to seal.
+            noteYgoRecoveryInClear(userId);
             updateStore.put({ documentId, sequence: nextSequence, update: legacyUpdate.slice() });
             nextSequence += 1;
             totalBytes += legacyUpdate.byteLength;
@@ -125,7 +135,7 @@ export async function appendYgoRecoveryUpdate(
           if (!Number.isSafeInteger(nextSequence + 1)) {
             throw invalidRecoveryState("Ygo recovery sequence is exhausted.");
           }
-          updateStore.put({ documentId, sequence: nextSequence, update: update.slice() });
+          updateStore.put({ documentId, sequence: nextSequence, ...kept });
           updatesSinceCompaction += 1;
           const lastLocalSequence = local ? nextSequence : metadata?.lastLocalSequence;
           metadata = {
@@ -161,134 +171,65 @@ export async function appendYgoRecoveryUpdate(
   ));
 }
 
-export async function compactYgoRecoveryUpdates(
+/**
+ * Applies the page's copy here, its updates in order, and says whether
+ * compacting it now would change it (ygoRecoveryCompaction.ts): a copy kept
+ * the oldest way to carry over, one of an older format, two updates or more
+ * to merge, or one kept in the clear to seal. A copy as compact as it gets
+ * isn't read again to find that out as its page opens.
+ */
+export async function replayYgoRecoveryUpdates(
   userId: string,
   pageId: string,
-  merge: (updates: Uint8Array[]) => Uint8Array,
+  apply: (update: Uint8Array) => void,
 ): Promise<boolean> {
+  forgottenUsers.delete(userId);
   const documentId = ygoRecoveryId(userId, pageId);
-  return withNativeOfflineLegacyDatabase((database) => (
-    new Promise<boolean>((resolve, reject) => {
+  const custody = await ygoRecoveryCustody(userId);
+  if (!custody) return false;
+  let compactable = false;
+  const kept = await withNativeOfflineLegacyDatabase((database) => (
+    new Promise<StoredYgoUpdate[]>((resolve, reject) => {
       const transaction = database.transaction(
         [NATIVE_OFFLINE_YGO_STORE, NATIVE_OFFLINE_YGO_UPDATE_STORE],
-        "readwrite",
       );
-      const metadataStore = transaction.objectStore(NATIVE_OFFLINE_YGO_STORE);
-      const updateStore = transaction.objectStore(NATIVE_OFFLINE_YGO_UPDATE_STORE);
+      const records: StoredYgoUpdate[] = [];
       let operationFailure: unknown;
-      let hasMore = false;
       const fail = (error: unknown) => {
         operationFailure = error;
         transaction.abort();
       };
-      const metadataRequest = metadataStore.get(documentId);
+      const metadataRequest = transaction.objectStore(NATIVE_OFFLINE_YGO_STORE).get(documentId);
       metadataRequest.onsuccess = () => {
         try {
           const stored = metadataRequest.result as LegacyYgoRecovery | YgoRecoveryMetadata | undefined;
-          const metadata = parsedMetadata(stored, documentId);
+          const metadata = parsedYgoRecoveryMetadata(stored, documentId);
           const legacy = stored as LegacyYgoRecovery | undefined;
           if (!metadata) {
             if (stored && "formatVersion" in stored) {
               throw invalidRecoveryState("Ygo recovery format is unsupported.");
             }
-            if (legacy?.update) {
-              const legacyUpdate = new Uint8Array(legacy.update);
-              updateStore.put({ documentId, sequence: 0, update: legacyUpdate.slice() });
-              metadataStore.put({
-                id: documentId,
-                formatVersion: YGO_RECOVERY_FORMAT_VERSION,
-                nextSequence: 1,
-                totalBytes: legacyUpdate.byteLength,
-                updatesSinceCompaction: 0,
-                updatedAt: Date.now(),
-              } satisfies YgoRecoveryMetadata);
-            }
+            if (legacy?.update) records.push({ update: legacy.update });
+            compactable = records.length > 0;
             return;
           }
-
-          const updates: Uint8Array[] = [];
-          const sequences: number[] = [];
-          let capturedBytes = 0;
-          let capturedDeltaBytes = 0;
-          let finished = false;
-          const finish = (more: boolean) => {
-            if (finished) return;
-            finished = true;
-            hasMore = more;
-            if (updates.length < 2) {
-              if (
-                metadata.formatVersion !== YGO_RECOVERY_FORMAT_VERSION
-                || metadata.updatesSinceCompaction !== 0
-              ) {
-                metadataStore.put({
-                  ...metadata,
-                  formatVersion: YGO_RECOVERY_FORMAT_VERSION,
-                  updatesSinceCompaction: 0,
-                  updatedAt: Date.now(),
-                });
-              }
-              hasMore = false;
-              return;
-            }
-            const merged = merge(updates);
-            if (!(merged instanceof Uint8Array)) {
-              throw invalidRecoveryState("Ygo recovery compaction result is invalid.");
-            }
-            const totalBytes = metadata.totalBytes - capturedBytes + merged.byteLength;
-            if (!Number.isSafeInteger(totalBytes) || totalBytes < 0) {
-              throw invalidRecoveryState("Ygo recovery byte total is invalid.");
-            }
-            for (const sequence of sequences) updateStore.delete([documentId, sequence]);
-            updateStore.put({
-              documentId,
-              sequence: sequences[0],
-              update: merged.slice(),
-            } satisfies YgoRecoveryUpdate);
-            metadataStore.put({
-              ...metadata,
-              formatVersion: YGO_RECOVERY_FORMAT_VERSION,
-              totalBytes,
-              updatesSinceCompaction: more ? YGO_COMPACTION_WRITE_THRESHOLD : 0,
-              updatedAt: Date.now(),
-            });
-          };
-          const range = IDBKeyRange.bound(
-            [documentId, 0],
-            [documentId, Number.MAX_SAFE_INTEGER],
-          );
-          const cursorRequest = updateStore.openCursor(range);
+          compactable = metadata.formatVersion !== YGO_RECOVERY_FORMAT_VERSION;
+          const cursorRequest = transaction
+            .objectStore(NATIVE_OFFLINE_YGO_UPDATE_STORE)
+            .openCursor(IDBKeyRange.bound([documentId, 0], [documentId, Number.MAX_SAFE_INTEGER]));
           cursorRequest.onsuccess = () => {
             try {
               const cursor = cursorRequest.result;
               if (!cursor) {
-                finish(false);
+                compactable ||= records.length >= 2
+                  || (records.length === 1 && custody.key !== null && ygoUpdateInClear(records[0]));
                 return;
               }
-              if (updates.length >= YGO_COMPACTION_MAX_UPDATES) {
-                finish(true);
-                return;
-              }
-              const record = cursor.value as Partial<YgoRecoveryUpdate>;
-              if (
-                record.documentId !== documentId
-                || !Number.isSafeInteger(record.sequence)
-                || !(record.update instanceof Uint8Array)
-              ) {
+              const record = cursor.value as Partial<{ documentId: string; sequence: number }>;
+              if (record.documentId !== documentId || !Number.isSafeInteger(record.sequence) || !isStoredYgoUpdate(record)) {
                 throw invalidRecoveryState("Ygo recovery update is invalid.");
               }
-              const sequence = record.sequence as number;
-              const update = new Uint8Array(record.update);
-              if (
-                updates.length >= 2
-                && capturedDeltaBytes + update.byteLength > YGO_COMPACTION_MAX_DELTA_BYTES
-              ) {
-                finish(true);
-                return;
-              }
-              updates.push(update);
-              sequences.push(sequence);
-              capturedBytes += update.byteLength;
-              if (updates.length > 1) capturedDeltaBytes += update.byteLength;
+              records.push(record);
               cursor.continue();
             } catch (error) {
               fail(error);
@@ -300,91 +241,18 @@ export async function compactYgoRecoveryUpdates(
         }
       };
       metadataRequest.onerror = () => fail(metadataRequest.error);
-      transaction.oncomplete = () => resolve(hasMore);
-      transaction.onerror = () => reject(
-        operationFailure ?? transaction.error ?? invalidRecoveryState("Unable to compact Ygo recovery updates."),
-      );
-      transaction.onabort = () => reject(
-        operationFailure ?? transaction.error ?? invalidRecoveryState("Unable to compact Ygo recovery updates."),
-      );
-    })
-  ));
-}
-
-export async function replayYgoRecoveryUpdates(
-  userId: string,
-  pageId: string,
-  apply: (update: Uint8Array) => void,
-): Promise<void> {
-  forgottenUsers.delete(userId);
-  const documentId = ygoRecoveryId(userId, pageId);
-  return withNativeOfflineLegacyDatabase((database) => (
-    new Promise<void>((resolve, reject) => {
-      const transaction = database.transaction(
-        [NATIVE_OFFLINE_YGO_STORE, NATIVE_OFFLINE_YGO_UPDATE_STORE],
-      );
-      let operationFailure: unknown;
-      const metadataRequest = transaction.objectStore(NATIVE_OFFLINE_YGO_STORE).get(documentId);
-      metadataRequest.onsuccess = () => {
-        try {
-          const stored = metadataRequest.result as LegacyYgoRecovery | YgoRecoveryMetadata | undefined;
-          const metadata = parsedMetadata(stored, documentId);
-          const legacy = stored as LegacyYgoRecovery | undefined;
-          if (!metadata) {
-            if (stored && "formatVersion" in stored) {
-              throw invalidRecoveryState("Ygo recovery format is unsupported.");
-            }
-            if (legacy?.update) apply(new Uint8Array(legacy.update));
-            return;
-          }
-          const range = IDBKeyRange.bound(
-            [documentId, 0],
-            [documentId, Number.MAX_SAFE_INTEGER],
-          );
-          const cursorRequest = transaction
-            .objectStore(NATIVE_OFFLINE_YGO_UPDATE_STORE)
-            .openCursor(range);
-          cursorRequest.onsuccess = () => {
-            try {
-              const cursor = cursorRequest.result;
-              if (!cursor) return;
-              const record = cursor.value as Partial<YgoRecoveryUpdate>;
-              if (
-                record.documentId !== documentId
-                || !Number.isSafeInteger(record.sequence)
-                || !(record.update instanceof Uint8Array)
-              ) {
-                throw invalidRecoveryState("Ygo recovery update is invalid.");
-              }
-              apply(new Uint8Array(record.update));
-              cursor.continue();
-            } catch (error) {
-              operationFailure = error;
-              transaction.abort();
-            }
-          };
-          cursorRequest.onerror = () => {
-            operationFailure = cursorRequest.error;
-            transaction.abort();
-          };
-        } catch (error) {
-          operationFailure = error;
-          transaction.abort();
-        }
-      };
-      metadataRequest.onerror = () => {
-        operationFailure = metadataRequest.error;
-        transaction.abort();
-      };
-      transaction.oncomplete = () => resolve();
-      transaction.onerror = () => reject(
-        operationFailure ?? transaction.error ?? invalidRecoveryState("Unable to read Ygo recovery updates."),
-      );
-      transaction.onabort = () => reject(
+      transaction.oncomplete = () => resolve(records);
+      transaction.onerror = transaction.onabort = () => reject(
         operationFailure ?? transaction.error ?? invalidRecoveryState("Unable to read Ygo recovery updates."),
       );
     })
   ));
+  // Opened after the read, in order: an update sealed under a key this tab hasn't is left as it is.
+  for (const record of kept) {
+    const update = await openedYgoUpdate(custody, documentId, record);
+    if (update) apply(update);
+  }
+  return compactable;
 }
 
 /** A page this device edited: every update kept for it, and the copy's next sequence as read. */
@@ -397,30 +265,37 @@ const mayBeUnsent = (stored: Partial<YgoRecoveryMetadata>) => stored.serverHasTh
 /**
  * The pages an account edited on this device, with their updates; with
  * `unsent`, only those the server wasn't seen to hold since their last edit
- * here (noteYgoRecoveryServerHas).
+ * here (noteYgoRecoveryServerHas); with `pageId`, that page alone; with
+ * `sinceHeld`, only the updates kept since the server was last seen to hold
+ * the copy — compaction never merges them with those before
+ * (ygoRecoveryCompaction.ts) — which is what it may lack.
  */
-export async function listYgoRecoveryLocalEdits(userId: string, { unsent = false } = {}): Promise<YgoRecoveryLocalEdits[]> {
+export async function listYgoRecoveryLocalEdits(userId: string, { unsent = false, pageId = "", sinceHeld = false } = {}): Promise<YgoRecoveryLocalEdits[]> {
   if (unsent && forgottenUsers.has(userId)) return [];
-  return withNativeOfflineLegacyDatabase((database) => (
-    new Promise<YgoRecoveryLocalEdits[]>((resolve, reject) => {
+  const custody = await ygoRecoveryCustody(userId);
+  if (!custody) return [];
+  const read = await withNativeOfflineLegacyDatabase((database) => (
+    new Promise<Array<{ pageId: string; documentId: string; through: number; stored: StoredYgoUpdate[] }>>((resolve, reject) => {
       const transaction = database.transaction(
         [NATIVE_OFFLINE_YGO_STORE, NATIVE_OFFLINE_YGO_UPDATE_STORE],
       );
-      const edited: YgoRecoveryLocalEdits[] = [];
-      const metadataRequest = transaction.objectStore(NATIVE_OFFLINE_YGO_STORE).getAll(ygoRecoveryRange(userId));
+      const edited: Array<{ pageId: string; documentId: string; through: number; stored: StoredYgoUpdate[] }> = [];
+      const metadataRequest = transaction.objectStore(NATIVE_OFFLINE_YGO_STORE)
+        .getAll(pageId ? IDBKeyRange.only(ygoRecoveryId(userId, pageId)) : ygoRecoveryRange(userId));
       metadataRequest.onsuccess = () => {
         for (const stored of metadataRequest.result as Array<Partial<YgoRecoveryMetadata>>) {
           if (!stored.localEdits || typeof stored.id !== "string") continue;
           if (unsent && !mayBeUnsent(stored)) continue;
-          const [, pageId] = JSON.parse(stored.id) as [string, string];
-          const pageEdits: YgoRecoveryLocalEdits = { pageId, updates: [], through: stored.nextSequence ?? 0 };
+          const [, editedPage] = JSON.parse(stored.id) as [string, string];
+          const pageEdits = { pageId: editedPage, documentId: stored.id, through: stored.nextSequence ?? 0, stored: [] as StoredYgoUpdate[] };
           edited.push(pageEdits);
+          const from = sinceHeld ? stored.serverHasThrough ?? 0 : 0;
           const updatesRequest = transaction.objectStore(NATIVE_OFFLINE_YGO_UPDATE_STORE).getAll(
-            IDBKeyRange.bound([stored.id, 0], [stored.id, Number.MAX_SAFE_INTEGER]),
+            IDBKeyRange.bound([stored.id, from], [stored.id, Number.MAX_SAFE_INTEGER]),
           );
           updatesRequest.onsuccess = () => {
-            for (const record of updatesRequest.result as Array<Partial<YgoRecoveryUpdate>>) {
-              if (record.update instanceof Uint8Array) pageEdits.updates.push(new Uint8Array(record.update));
+            for (const record of updatesRequest.result as unknown[]) {
+              if (isStoredYgoUpdate(record)) pageEdits.stored.push(record);
             }
           };
         }
@@ -428,6 +303,34 @@ export async function listYgoRecoveryLocalEdits(userId: string, { unsent = false
       transaction.oncomplete = () => resolve(edited);
       transaction.onerror = () => reject(transaction.error ?? invalidRecoveryState("Unable to read Ygo recovery updates."));
       transaction.onabort = () => reject(transaction.error ?? invalidRecoveryState("Unable to read Ygo recovery updates."));
+    })
+  ));
+  const edits: YgoRecoveryLocalEdits[] = [];
+  for (const page of read) {
+    const updates: Uint8Array[] = [];
+    for (const record of page.stored) {
+      const update = await openedYgoUpdate(custody, page.documentId, record);
+      if (update) updates.push(update);
+    }
+    edits.push({ pageId: page.pageId, updates, through: page.through });
+  }
+  return edits;
+}
+
+/**
+ * The pages an account edited on this device that the server wasn't seen to
+ * hold since their last edit here, by their copies' next sequence, without
+ * opening their updates (listYgoRecoveryLocalEdits opens them).
+ */
+export async function listYgoRecoveryUnsentPages(userId: string): Promise<Array<{ pageId: string; through: number }>> {
+  if (forgottenUsers.has(userId)) return [];
+  return withNativeOfflineLegacyDatabase((database) => (
+    new Promise<Array<{ pageId: string; through: number }>>((resolve, reject) => {
+      const request = database.transaction(NATIVE_OFFLINE_YGO_STORE).objectStore(NATIVE_OFFLINE_YGO_STORE).getAll(ygoRecoveryRange(userId));
+      request.onsuccess = () => resolve((request.result as Array<Partial<YgoRecoveryMetadata>>)
+        .filter((stored) => stored.localEdits && typeof stored.id === "string" && mayBeUnsent(stored))
+        .map((stored) => ({ pageId: (JSON.parse(stored.id as string) as [string, string])[1], through: stored.nextSequence ?? 0 })));
+      request.onerror = () => reject(request.error ?? invalidRecoveryState("Unable to read Ygo recovery state."));
     })
   ));
 }

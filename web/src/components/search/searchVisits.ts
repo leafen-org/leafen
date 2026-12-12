@@ -3,7 +3,7 @@ import { inlineDatabaseOpenedAlone } from "@/lib/inlineDatabaseFullPage";
 import { pageMapOf } from "@/lib/pageIndex";
 import { useQuickSearchComing } from "@/lib/quickSearchWindow";
 import type { Page, Session } from "../../types";
-import type { DatabaseVisit } from "../../workspaceMembershipWire.generated";
+import type { DatabaseVisit, LibraryPage, PageVisit } from "../../workspaceMembershipWire.generated";
 import { libraryRowPage } from "../library/libraryModel";
 import { useLibraryPages, usePageVisitsRead } from "../library/useLibraryData";
 import { searchLeadHits } from "./searchLead";
@@ -18,8 +18,8 @@ export type SearchVisit = { hit: SearchHit; visitedAt: string; listed: boolean }
  * database row's page by what the library read of it (useLibraryPages), the
  * pages read again each time the window opens — and the databases of their
  * pages' bodies they opened alone (database_visits.go), as their search
- * results are (databaseVisitHit). None in the trash or under a page in it
- * (outOfTrash), as the server's search finds none.
+ * results are (databaseVisitHit), a row's read again with them. None in the trash or under a page in it
+ * (outOfTrash), as the server's search finds none; a page archived itself stays (visitedPageHit).
  */
 export function useSearchVisits({ session, workspaceId, open, listShown, pagesById, searchable, outOfTrash }: {
   session: Session;
@@ -35,20 +35,12 @@ export function useSearchVisits({ session, workspaceId, open, listShown, pagesBy
   const read = usePageVisitsRead(session, workspaceId, open ? `open ${coming}` : null);
   const visits = read.list;
   const unlistedVisitIds = listShown ? visits.map((visit) => visit.pageId).filter((id) => !pagesById[id]) : [];
-  const unlistedVisits = useLibraryPages(session, workspaceId, unlistedVisitIds).pages;
-  return useMemo(() => [...visits.flatMap((visit) => {
-    const detail = unlistedVisits.get(visit.pageId);
-    const listed = pagesById[visit.pageId];
-    const shown = listed && searchable(listed) ? listed : null;
-    const page = shown ?? (detail ? libraryRowPage(detail, workspaceId) : null);
-    if (!page || !outOfTrash(page)) return [];
-    // A full-page database of several sources comes with them, which the lead lists it by (searchLeadHits).
-    const hit: SearchHit = { match: "title", page, preview: "", score: 0,
-      ...(visit.database && shown ? { database: visit.database } : {}),
-      ...(detail?.row && !shown ? { row: { rowId: page.id, containerPageId: detail.row.containerPageId, dataSourceId: detail.row.dataSourceId,
-        ...(detail.row.template ? { template: true } : {}) } } : {}) };
-    return [{ hit, visitedAt: visit.visitedAt, listed: Boolean(shown) }];
-  }), ...(read.databases ?? []).flatMap((visit) => {
+  // Read again with the visits, as the window opens: a row's page edited since — its title or its body — shows
+  // when it was, not when the window first read it.
+  const unlistedVisits = useLibraryPages(session, workspaceId, unlistedVisitIds, read.readAt).pages;
+  return useMemo(() => [...visits.flatMap((visit) =>
+    visitedPageHit(visit, unlistedVisits.get(visit.pageId), workspaceId, { pagesById, searchable, outOfTrash })),
+  ...(read.databases ?? []).flatMap((visit) => {
     const holder = pagesById[visit.database.pageId];
     return holder && searchable(holder) && outOfTrash(holder) ? [{ hit: databaseVisitHit(visit, holder), visitedAt: visit.visitedAt, listed: true }] : [];
   })].sort((left, right) => Date.parse(right.visitedAt) - Date.parse(left.visitedAt)),
@@ -56,12 +48,50 @@ export function useSearchVisits({ session, workspaceId, open, listShown, pagesBy
 }
 
 /**
+ * A page the reader visited as the visits list it, or none: a listed page the
+ * search may show; a database row's page by what the library read of it
+ * (`detail`), but one archived, as the search leaves out an archived page;
+ * and a listed page archived itself, which the visits keep, its archive box
+ * after its title (SearchResults), as the sidebar's recent pages keep it — so
+ * the person finds the page they just archived before they type, while a
+ * search's words leave it out (it is no listed visit, which the lead takes).
+ * None in the trash or under a page in it.
+ */
+export function visitedPageHit(visit: PageVisit, detail: LibraryPage | undefined, workspaceId: string, { pagesById, searchable, outOfTrash }: {
+  pagesById: Readonly<Record<string, Page>>;
+  searchable: (page: Page) => boolean;
+  outOfTrash: (page: Page) => boolean;
+}): SearchVisit[] {
+  const listed = pagesById[visit.pageId];
+  const shown = listed && searchable(listed) ? listed : null;
+  const archived = !shown && listed?.archivedAt ? listed : null;
+  const page = shown ?? archived ?? (detail ? libraryRowPage(detail, workspaceId) : null);
+  if (!page || !outOfTrash(page)) return [];
+  if (!shown && !archived && rowVisitArchived(page, pagesById, searchable)) return [];
+  // A full-page database of several sources comes with them, which the lead lists it by (searchLeadHits).
+  const hit: SearchHit = { match: "title", page, preview: "", score: 0,
+    ...(visit.database && shown ? { database: visit.database } : {}),
+    ...(detail?.row && !shown && !archived ? { row: { rowId: page.id, containerPageId: detail.row.containerPageId, dataSourceId: detail.row.dataSourceId,
+      ...(detail.row.template ? { template: true } : {}) } } : {}) };
+  return [{ hit, visitedAt: visit.visitedAt, listed: Boolean(shown) }];
+}
+
+/**
+ * Whether a visited row's page reads archived, which the search leaves out
+ * as it leaves out an archived page (searchable): archived itself, or with
+ * the page holding its database.
+ */
+export function rowVisitArchived(page: Page, pagesById: Readonly<Record<string, Page>>, searchable: (page: Page) => boolean) {
+  const holder = pagesById[page.parentId ?? ""];
+  return Boolean(page.archivedAt) || Boolean(holder && !searchable(holder));
+}
+
+/**
  * A database opened alone from its page's body (database_visits.go) as its
  * search result names it: its own row by its name, its first source's icon,
  * under its page, its sources' rows where it holds several
  * (workspaceSearchDatabaseOf) — one without a name of its own called by
- * theirs before a search, as Notion's lists it ("qzxmsa 및 qzxmsb — … /
- * qzxw8 hold d", seen 2026-12-08).
+ * theirs before a search.
  */
 function databaseVisitHit(visit: DatabaseVisit, holder: Page): SearchHit {
   const sources = visit.database.named ? [] : visit.database.sources ?? [];
@@ -81,9 +111,8 @@ function databaseVisitHit(visit: DatabaseVisit, holder: Page): SearchHit {
 
 /**
  * Before a search, the pages the reader visited, newest first, under
- * 오늘·어제·지난 7일·지난 30일·이전, one line each, as Notion's (seen
- * 2026-10-07): not the page on screen — a database opened alone, not the
- * page holding it, as Notion marks it (SearchResults).
+ * 오늘·어제·지난 7일·지난 30일·이전, one line each: not the page on screen — a database opened alone, not the
+ * page holding it (SearchResults).
  */
 export function searchVisitSections(visited: readonly SearchVisit[], currentPageId: string | undefined,
   label: (key: VisitSectionKey) => string): SearchSection[] | null {
@@ -102,7 +131,7 @@ export function searchVisitSections(visited: readonly SearchVisit[], currentPage
 
 /**
  * The visited pages that lead a search (searchLead.ts), the page on screen
- * among them as in Notion's (seen 2026-11-24 in two tabs, "현재 페이지"):
+ * among them:
  * listed ones the search may show — out of the trash and from under any page
  * in it, as every visit (useSearchVisits) — and, while nothing narrows the
  * search, database rows whose databases' pages are listed.
@@ -125,15 +154,11 @@ export function useSearchLead(visited: readonly SearchVisit[], query: string, { 
 
 /**
  * The results with the lead over them, each row leading shown there alone,
- * and no other row of a page or database that leads: Notion's window keeps
- * out of its results every row its server finds of a leading row's block,
+ * and no other row of a page or database that leads: every row found of a
+ * leading row's block is left out of the results,
  * a database of several sources leading by any one row losing its other
- * sources' rows too, which its head still counts (searchResultsCount; seen
- * 2026-12-08 in Chrome, two tabs: "qzxlarn" leading by its own row and two of its
- * three sources lists no row for the third, "검색 결과(2개)"; "qzxlarn
- * qzxrolk" leading by "/ 🗄 qzxrolk" lists none of its other two, "(4개)"
- * with the page holding it). A database's rows past the lead's three are so
- * left out with it.
+ * sources' rows too, which the head still counts (searchResultsCount). A
+ * database's rows past the lead's three are so left out with it.
  */
 export function withSearchLead(lead: readonly SearchHit[], rows: readonly SearchHit[]): SearchHit[] {
   if (!lead.length) return rows as SearchHit[];
@@ -142,18 +167,12 @@ export function withSearchLead(lead: readonly SearchHit[], rows: readonly Search
 }
 
 /**
- * How many results the head counts, as Notion's head counts what its server
+ * How many results the head counts: what the server
  * finds asked without the leading rows' pages and databases, or the leading
- * rows when it finds nothing else (seen 2026-11-24, 2026-12-07 and 2026-12-08
- * in two tabs: "검색 결과(2개)" over three leading rows and two more, "(3개)"
- * over the three a near miss leads and nothing else). A database's source
+ * rows when it finds nothing else. A database's source
  * rows stay counted, leading or left out with a leading row of it
- * (withSearchLead), as its server still finds a leading database's sources;
- * its own row is not, whichever row of it leads (seen 2026-12-08 in two
- * tabs: "(2개)" over "qzxpond / 🗄 qzxhulk" alone, its server finding
- * "qzxjirp" too; "(3개)" over "qzxlarn / 🗄 qzxtave" alone). Notion's line
- * that sends "템플릿" to its template marketplace counts there too; Leafen
- * has no marketplace and no such line.
+ * (withSearchLead), as the server still finds a leading database's sources;
+ * its own row is not, whichever row of it leads.
  */
 export function searchResultsCount(lead: readonly SearchHit[], found: readonly SearchHit[]) {
   const leading = new Set(lead.map((hit) => hit.page.id));
@@ -161,9 +180,9 @@ export function searchResultsCount(lead: readonly SearchHit[], found: readonly S
 }
 
 /**
- * The head's count, once the results are all read or past 100, as Notion's
+ * The head's count, once the results are all read or past 100:
  * "검색 결과(31개)" over its first rows and "검색 결과(100개 이상)"; until
- * then it reads "검색 결과", as Notion's while it searches (seen 2026-11-14).
+ * then it reads "검색 결과".
  */
 export function searchHeadCount(lead: readonly SearchHit[], found: readonly SearchHit[], searching: boolean, nextCursor: string | null) {
   const count = searchResultsCount(lead, found);

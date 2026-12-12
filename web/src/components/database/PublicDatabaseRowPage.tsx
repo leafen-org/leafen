@@ -41,8 +41,8 @@ function publicRowPageSnapshot(
 }
 
 /**
- * A published page's database page opened in a peek, as Notion's public
- * pages open one: its properties from the database's row, laid out as its
+ * A published page's database page opened in a peek: its properties
+ * from the database's row, laid out as its
  * database lays its pages out, and its body read through the share link or
  * site the page was opened from.
  */

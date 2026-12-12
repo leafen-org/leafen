@@ -23,19 +23,15 @@ export function useCreatedTableRowFocus(root: RefObject<HTMLDivElement | null>, 
     if (!titleOf()?.isConnected || intent.scheduled) return;
     intent.scheduled = true;
     // The row is painted first and its title wakes into its editor and takes
-    // the focus in the task after that frame (at a
-    // press only the visible reaction): woken in the press, the editor held
-    // its first paint 30–40 ms (2026-11-14, NAS + CPU ×2). What is typed
-    // before then is held for it (holdTypingForField) and goes in as typed.
-    // Where the caret goes is as before and as Notion's table "+ 새 페이지"
-    // (2026-11-14, nothing run in the page before the press: the screen just
-    // after it, one letter typed, then read): the new row shows with its
-    // title open for typing, the letter goes into that title, and then
-    // document.activeElement is the title's editor holding it, getSelection()
-    // in its text at offset 1 — a letter typed at once, before the title
-    // took the focus here, lands there too. The page is worked out once for
-    // the woken title and its focus together (2026-11-13: asked twice, 22 and
-    // 33 ms of a grouped 30×40 table's click).
+    // the focus in the task after that frame (at a press only the visible
+    // reaction): woken in the press, the editor held its first paint 30–40
+    // ms. What is typed before then is held for it (holdTypingForField) and
+    // goes in as typed. Where the caret goes is as before and: the new row
+    // shows with its title open for typing, the letter goes into that title,
+    // and then document.activeElement is the title's editor holding it,
+    // getSelection in its text at offset 1 — a letter typed at once, before
+    // the title took the focus here, lands there too. The page is worked out
+    // once for the woken title and its focus together.
     afterNextPaint(() => afterHeldComposition(() => {
       intent.scheduled = false;
       const field = titleOf();

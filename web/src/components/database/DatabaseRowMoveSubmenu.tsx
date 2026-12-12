@@ -33,7 +33,7 @@ export function DatabaseRowMoveSubmenu({ busy, disabled, tip, hint, moveTargets,
   onMove: (target: DatabaseRowMoveTarget, acceptDroppedPropertyIds: string[]) => Promise<void>;
   /** Lists the values a move to the target would drop. */
   onPreviewMove?: (target: DatabaseRowMoveTarget) => Promise<DatabaseRowMoveDrop[]>;
-  /** Opens the pages' move popover instead, as Notion's menus do (DatabaseRowMovePopover). */
+  /** Opens the pages' move popover instead (DatabaseRowMovePopover). */
   onOpen?: () => void;
 }) {
   const { t } = useTranslation(["rowMenu", "databaseView"]);

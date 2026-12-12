@@ -1,6 +1,7 @@
 package app
 
 import (
+	"regexp"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -27,14 +28,29 @@ func moveSourceWords(words map[string]string, tool string) map[string]string {
 }
 
 // moveSourceSentence is one line of a move's words for its source, by the
-// same rule as moveSourceWords. A Korean "Notion이 …" (what Notion gives or
-// doesn't) becomes what the tool's export gives.
+// same rule as moveSourceWords (and as the import window says its own lines,
+// web/src/lib/moveSourceWords.ts). A Korean "Notion이 …" (what Notion gives
+// or doesn't) becomes what the tool's export gives. Elsewhere a Korean
+// particle written for "Notion" ("Notion과", "Notion을") is one for its last
+// sound, which a tool's name needn't share ("Evernote과"): after the tool's
+// name it is written in both forms, as Leafen writes a particle after a name
+// it can't hear ("와(과)", "을(를)").
 func moveSourceSentence(value, tool string) string {
 	if strings.TrimSpace(tool) == "" {
 		return value
 	}
-	return strings.ReplaceAll(strings.ReplaceAll(value, "Notion이 ", tool+" 내보내기가 "), "Notion", tool)
+	value = strings.ReplaceAll(value, "Notion이 ", tool+" 내보내기가 ")
+	return moveSourceNamed.ReplaceAllStringFunc(value, func(found string) string {
+		return tool + moveSourceParticlePairs[strings.TrimPrefix(found, "Notion")]
+	})
 }
+
+// moveSourceNamed finds "Notion" and the Korean particle that follows it, if
+// it is one that changes with the name's last sound.
+var moveSourceNamed = regexp.MustCompile(`Notion(으로|과|을|은|이)?`)
+
+// moveSourceParticlePairs writes such a particle in both forms.
+var moveSourceParticlePairs = map[string]string{"으로": "(으)로", "과": "와(과)", "을": "을(를)", "은": "은(는)", "이": "이(가)"}
 
 // moveSourceTool is the tool a migration moves a bundle from, as its source
 // is named, or "" for a move from Notion (and on a failed read, which leaves

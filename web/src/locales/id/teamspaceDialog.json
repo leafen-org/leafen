@@ -24,7 +24,7 @@
   "archive": "Arsipkan ruang tim",
   "restore": "Pulihkan",
   "restoreTeamspace": "Pulihkan ruang tim",
-  "restoreNoDefault": "Memulihkan ruang tim ini memerlukan ruang tim default yang tidak diarsipkan.",
+  "restoreNoDefault": "Memulihkan ruang tim ini memerlukan ruang tim default yang tidak diarsipkan. Jadikan dulu ruang tim lain sebagai default di Pengaturan → Ruang tim, buat satu jika belum ada.",
   "restoreNotOwner": "Ruang tim yang diarsipkan hanya dapat dipulihkan oleh pemiliknya",
   "loadMore": "Muat lebih banyak",
   "fields": {

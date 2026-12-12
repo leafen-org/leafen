@@ -11,18 +11,11 @@
       "hide": "Sakrij Leafen",
       "hideOthers": "Sakrij ostale",
       "showAll": "Prikaži sve",
-      "quitWithoutSavingTabs": "Završi bez spremanja kartica",
-      "quit": "Završi",
-      "exitWithoutSavingTabs": "Izlaz bez spremanja kartica",
-      "exit": "Izlaz"
+      "quit": "Završi"
     },
     "file": {
       "title": "Datoteka",
-      "newTab": "Nova kartica",
-      "newWindow": "Novi prozor",
-      "reopenClosedTab": "Ponovno otvori posljednju zatvorenu karticu",
-      "closeTab": "Zatvori karticu",
-      "print": "Ispis…"
+      "closeWindow": "Zatvori prozor"
     },
     "edit": {
       "title": "Uredi",
@@ -30,8 +23,6 @@
       "redo": "Ponovi",
       "cut": "Izreži",
       "copy": "Kopiraj",
-      "copyPageLink": "Kopiraj poveznicu na trenutačnu stranicu",
-      "copyPageName": "Kopiraj naziv trenutačne stranice",
       "paste": "Zalijepi",
       "pasteAndMatchStyle": "Zalijepi i uskladi stil",
       "selectAll": "Odaberi sve",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Prikaz",
-      "reload": "Ponovno učitaj",
-      "forceReload": "Prisilno ponovno učitaj",
-      "developerTools": "Uključi/isključi alate za razvojne programere",
-      "sidebar": "Prikaži/sakrij bočnu traku",
-      "zoomIn": "Povećaj",
-      "zoomOut": "Smanji",
-      "actualSize": "Stvarna veličina",
-      "fullScreen": "Uključi/isključi cijeli zaslon"
-    },
-    "history": {
-      "title": "Povijest",
-      "back": "Natrag",
-      "forward": "Naprijed"
+      "developerTools": "Uključi/isključi alate za razvojne programere"
     },
     "window": {
       "title": "Prozor",
       "minimize": "Minimiziraj",
       "zoom": "Zumiraj",
-      "maximize": "Maksimiziraj",
-      "previousTab": "Prikaži prethodnu karticu",
-      "nextTab": "Prikaži sljedeću karticu",
       "bringAllToFront": "Donesi sve u prvi plan"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Prikaži zapisnike u Exploreru",
       "openConsole": "Otvori konzolu",
       "documentation": "Otvori pomoć i dokumentaciju",
-      "whatsNewMac": "Otvori novosti u aplikaciji Leafen za macOS",
-      "whatsNewWindows": "Otvori novosti u Leafenu za Windows"
+      "whatsNewMac": "Otvori novosti u aplikaciji Leafen za macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Poslužuje ovaj radni prostor",
+    "open": "Otvori Leafen",
     "toggleCommandSearch": "Uključi/isključi pretragu naredbi",
     "changeCommandSearchKey": "Promijeni prečac za pretragu naredbi",
     "menuBarIcon": "Prikaži Leafen u traci izbornika",
@@ -97,38 +73,10 @@
     "keepInBackground": "Zadrži u pozadini",
     "showImmediately": "Prikaži odmah"
   },
-  "tabs": {
-    "newTab": "Novi tab",
-    "newTabTip": "Nova kartica",
-    "back": "Natrag",
-    "forward": "Naprijed",
-    "openSidebar": "Otvori bočnu traku",
-    "closeSidebar": "Zatvori bočnu traku",
-    "closeTab": "Zatvori tab, {{title}}",
-    "untitled": "Tab",
-    "appMenu": "Izbornik aplikacije",
-    "inbox": "Pristigla pošta",
-    "compose": "Novo",
-    "newPage": "Nova stranica",
-    "untitledGroup": "Grupa bez naslova",
-    "groupHead_one": "{{name}}, {{count}} tab",
-    "groupHead_few": "{{name}}, {{count}} taba",
-    "groupHead_other": "{{name}}, {{count}} tabova",
-    "expandGroup": "Proširi {{name}}",
-    "collapseGroup": "Sažmi {{name}}"
-  },
-  "caption": {
-    "minimize": "Minimiziraj",
-    "maximize": "Maksimiziraj",
-    "restore": "Vrati",
-    "close": "Zatvori"
-  },
   "text": {
     "addToDictionary": "Dodaj u rječnik",
     "disableSpellCheck": "Onemogući provjeru pravopisa",
     "enableSpellCheck": "Omogući provjeru pravopisa",
-    "openLinkInNewTab": "Otvori vezu u novoj kartici",
-    "openLinkInNewWindow": "Otvori vezu u novom prozoru",
     "openLinkInBrowser": "Otvori vezu u pregledniku",
     "copyEmail": "Kopiraj adresu e-pošte",
     "copyLink": "Kopiraj vezu",
@@ -149,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen nije mogao otvoriti svoj prozor: {{error}}",
     "webviewMissing": "Leafen treba Microsoft Edge WebView2 Runtime da bi otvorio svoj prozor. Odaberite U redu da biste otvorili stranicu na kojoj ga možete preuzeti, instalirajte ga i ponovno otvorite Leafen."
+  },
+  "systemAsk": {
+    "location": "Leafen upotrebljava vašu lokaciju samo kada za neko mjesto odaberete „Trenutačna lokacija”.",
+    "camera": "Leafen upotrebljava kameru samo kada odaberete skeniranje QR koda poslužitelja.",
+    "faceId": "Leafen upotrebljava Face ID samo kada se ponovno prijavljujete u Leafen na ovom telefonu."
   }
 }

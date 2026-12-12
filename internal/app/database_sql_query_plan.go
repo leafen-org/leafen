@@ -23,8 +23,8 @@ var databaseSQLForbiddenWords = map[string]struct{}{
 }
 
 // databaseSQLAllowedFunctions are SQLite's functions of values the query
-// may call, as Notion's SQLite takes them (seen 2026-11-16: GROUP_CONCAT and
-// json_each of a relation's column ran there); none reads a table or the
+// may call (GROUP_CONCAT and json_each of a relation's column among them);
+// none reads a table or the
 // server. json_each and json_tree go in FROM (databaseSQLSourceWord).
 var databaseSQLAllowedFunctions = map[string]struct{}{
 	"ABS": {}, "AVG": {}, "CAST": {}, "CHAR": {}, "COALESCE": {}, "COUNT": {},
@@ -147,8 +147,8 @@ func validateDatabaseSQLTokens(
 }
 
 // databaseSQLSourceWord is a word FROM or JOIN may read: json_each or
-// json_tree of what follows in parentheses, as Notion's SQL takes them to
-// read a relation's page URLs (seen 2026-11-16: `json_each("Client")`).
+// json_tree of what follows in parentheses, to read a relation's page URLs
+// (`json_each("Client")`).
 // A SELECT in their argument is read as any other, so they read only values
 // of what the query may read.
 func databaseSQLSourceWord(tokens []databaseSQLToken, index int) bool {

@@ -3,8 +3,7 @@ import type { WorkspaceActivityRecord } from "@/workspaceActivityWire.generated"
 /**
  * The sentence a permission line reads with (inbox.sentences): access the
  * pages above gave restored, or taken away — a share going to no access
- * (page_share_unlink_notices.go) — or else permissions changed, as Notion's
- * workspace and page updates tell them apart. Each names its person, and the
+ * (page_share_unlink_notices.go) — or else permissions changed. Each names its person, and the
  * reader's own has its own words (permissionLineContext).
  */
 export function permissionLineSentence(record: WorkspaceActivityRecord): "permission" | "permissionRestricted" | "permissionRestored" {

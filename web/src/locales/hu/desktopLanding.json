@@ -1,0 +1,42 @@
+{
+  "pages": "Oldalak",
+  "pagesKinds": "Olyan eszközök, mint a Notion · Confluence · Coda",
+  "messenger": "Üzenetküldő",
+  "messengerKinds": "Olyan eszközök, mint a Slack · Microsoft Teams · Discord",
+  "building": "Épül",
+  "messengerBuilding": "Az üzenetküldő készül. Amint elkészül, itt nyílik meg.",
+  "opening": "Megnyitás a böngésződben…",
+  "opened": "Megnyitva a böngésződben.",
+  "openFailed": "Nem sikerült megnyitni a böngésződben. Nyomd meg újra.",
+  "serverTitle": "Szerver",
+  "server": {
+    "updateWaits": "Újabb verzió érhető el"
+  },
+  "status": {
+    "ownHere": "Ez a számítógép a szerver · csak ezen a számítógépen nyitható meg",
+    "ownOutside": "Ez a számítógép a szerver · más eszközök a {{address}} címen nyitják meg",
+    "ownAway": "A számítógép szervere nem válaszol",
+    "server": "Csatlakozva: {{server}}",
+    "serverAway": "{{server}} nem válaszol. Ha ismét válaszol, megnyithatod.",
+    "thisComputer": "Ez a számítógép",
+    "choose": "Megnyitandó szerver",
+    "addServer": "Másik szerver hozzáadása",
+    "openOwnSpace": "Saját tér megnyitása ezen a számítógépen",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} és még 1",
+    "moreWorkspaces_other": "{{names}} és még {{count}}"
+  },
+  "preferences": "Ez a számítógép",
+  "close": "Bezárás",
+  "handedOver": {
+    "title": "Az oldalak mostantól a böngésződben nyílnak meg",
+    "opened_one": "A nyitva tartott lapot a böngésződben úgy nyitottuk meg, ahogy volt.",
+    "opened_other": "A {{count}} nyitva tartott lapot a böngésződben úgy nyitottuk meg, ahogy volt.",
+    "unopened_one": "Nem nyílt meg egy lap olyan fiókból, amely már nincs bejelentkezve ebbe az alkalmazásba.",
+    "unopened_other": "{{count}} lap nem nyílt meg olyan fiókokból, amelyek már nincsenek bejelentkezve ebbe az alkalmazásba.",
+    "left_one": "Az az oldal, amelynek szövegét a szerver nem vette át, csak ezen az eszközön marad.",
+    "left_other": "{{count}} oldal, amelynek szövegét a szerver nem vette át, csak ezen az eszközön marad.",
+    "noticesMac": "Az értesítéseket továbbra is a menüsorban lévő Leafen küldi.",
+    "noticesWindows": "Az értesítéseket továbbra is a tálca értesítési területén lévő Leafen küldi."
+  }
+}

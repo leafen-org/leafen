@@ -19,7 +19,7 @@ import { RowCommentCount } from "./RowCommentCount";
 import { stickyPad, type TablePart } from "./tableInteractionModel";
 import { chosenCellTakesComposition } from "./chosenCellComposition";
 import {
-  caretAtEndOfPressedText, cellClears, cellFills, cellOpensFromRoom, cellTyping, clearsChosenCell, editChosenCellByKey,
+  caretAtEndOfPressedText, cellClears, cellFills, cellOpensFromRoom, cellPressChoosesRow, cellTyping, clearsChosenCell, editChosenCellByKey,
   enterMovesDown, fitCellEditor, keepCellChosen, openCellFromRoom, phoneCellLeavesKey, stepsPageHistory,
   tabChoosesNextCell, typeIntoChosenCell
 } from "./tableCellKeys";
@@ -39,18 +39,22 @@ import { cellValue } from "./queryProjection";
 import styles from "./databaseSheet";
 import { rowOpenModeOfClick } from "./rowOpenClick";
 import { UrlDisplayContext } from "./urlDisplay";
-import { rowValuesLocked } from "./rowValuesLocked";
+import { rowValuesLocked, rowValuesReadOnly } from "./rowValuesLocked";
 import { TableRowHandles } from "./TableRowHandles";
 import { withNewColumnCell } from "./tableNewColumn";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { rowHoldsCellFocus } from "@/lib/chosenItemFocus";
 import { takeBackShiftPressClick } from "./cellShiftPress";
 import { usePageBlockHalo } from "@/lib/pageBlockHalo";
+import { phoneScreen } from "@/lib/screenKind";
+import { phoneKeptValueTap } from "./tableCellFingerTap";
 
 const SHORT_URL_DISPLAY = { full: false };
 const FULL_URL_DISPLAY = { full: true };
 const TABLE_ROW_HALO: CSSProperties = { insetBlockEnd: "1px" };
 const TABLE_ROW_HALO_PAST_GUTTER: CSSProperties = { ...TABLE_ROW_HALO, insetInlineStart: "var(--table-gutter-width)" };
+// A table with no "+" column keeps its rows' width: their line's last stretch takes no room of its own.
+const TRAILING_LEFT_ONLY: CSSProperties = { minWidth: 0 };
 
 /** What every row of a table is drawn with, the same while only rows' values change. */
 export type TableRowFrame = {
@@ -131,7 +135,7 @@ type TableGridRowProps = {
   valueContext?: PropertyValueReadContext;
   /** Its line chosen: ticked and tinted. */
   selected: boolean;
-  /** Its row chosen on another of its lines: tinted and read as selected, not ticked, as Notion's grouped table (seen 2026-11-24; viewGroupLines.ts). */
+  /** Its row chosen on another of its lines: tinted and read as selected, not ticked (viewGroupLines.ts). */
   chosenRow?: boolean;
   dragging?: string;
   dropSide?: string;
@@ -156,15 +160,20 @@ type TableGridRowProps = {
   heldMoved?: number;
 };
 
+// The cell of a value nobody writes a finger last went down on, whose tap chooses its row (onPointerDown).
+let fingerCell: EventTarget | null = null;
+
+function chooseRowAlone(table: TableRowLive, line: string) {
+  table.chooseRows([line]);
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) document.activeElement.blur();
+}
+
 // A row is drawn again for its own changes and the table's frame's; its
-// cells' ways are the table's latest whatever drew it (2026-11-12: each
-// character typed in a cell drew every row of the table again, ~28 ms on a
-// table of 30 rows and 40 columns). A row only moved up or down by a row
-// coming or going above it is not drawn again: the table writes its place
-// on it (TableGrid, rowPlaces) and its handlers read where it stands now
-// (2026-11-13: a row taken out drew every row under it again, 30 ms). Nor
-// is one whose cells read the same of the other rows, the snapshot made anew
-// as any row comes or goes (cellsReadSame).
+// cells' ways are the table's latest whatever drew it. A row only moved up
+// or down by a row coming or going above it is not drawn again: the table
+// writes its place on it (TableGrid, rowPlaces) and its handlers read where
+// it stands now. Nor is one whose cells read the same of the other rows, the
+// snapshot made anew as any row comes or goes (cellsReadSame).
 function sameRow(previous: TableGridRowProps, next: TableGridRowProps) {
   for (const key of Object.keys(next) as (keyof TableGridRowProps)[]) {
     if (previous[key] === next[key] || key === "environment" || key === "valueContext" || key === "item"
@@ -197,7 +206,7 @@ function cellsReadSame(frame: TableRowFrame, row: GraphRow, before: PropertyCell
 }
 
 function readsValueContext(frame: TableRowFrame, row: GraphRow, cellsDrawn: boolean) {
-  return (frame.readOnly && !cellsDrawn) || rowValuesLocked(row) || Boolean(row.readOnlyValues?.length);
+  return (rowValuesReadOnly(frame.readOnly, row) && !cellsDrawn) || rowValuesLocked(row) || Boolean(row.readOnlyValues?.length);
 }
 
 export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps) {
@@ -222,9 +231,9 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
     return left === undefined ? undefined : { ...stickyPad, position: "sticky", insetInlineStart: left, zIndex: raised ? 3 : 2, background: "var(--table-surface, var(--bg-app))" };
   };
   // A row's sub-item toggle and its indent stand on the title, or in the table's first column where
-  // "제목에 중첩 토글 표시" is off ("first"), as Notion's (seen 2026-11-22 with the title second).
+  // "제목에 중첩 토글 표시" is off ("first").
   const nestsAt = frame.subitems === "first" ? 0 : properties.findIndex((property) => property.type === "title");
-  const writable = (property: GraphProperty) => !readOnly && cellFills(property.type)
+  const writable = (property: GraphProperty) => !rowValuesReadOnly(readOnly, row, property.type) && cellFills(property.type)
     && !rowValuesLocked(row) && !row.readOnlyValues?.includes(property.id) && !row.hiddenValues?.includes(property.id);
   return (
     <div
@@ -247,11 +256,11 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
       data-text-expanded={props.textExpanded ? "true" : undefined}
       data-wraps={frame.wrapsAny ? "true" : undefined}
       data-row-held-out={props.heldOut ? "true" : undefined}
-      style={{ gridTemplateColumns: `${readOnly ? "" : "var(--table-gutter-width) "}${frame.columns}${frame.addable ? " auto" : ""}` }}
+      style={{ gridTemplateColumns: `${readOnly ? "" : "var(--table-gutter-width) "}${frame.columns} auto` }}
       onContextMenu={(event) => live.current.onOpenRowContextMenu(row.id, event)}
       inert={frame.preview || undefined}
     >
-      {/* Its ring stands over the row's cells and stops above its bottom line, as Notion's (seen 2026-11-13: 36px of a 37px row). */}
+      {/* Its ring stands over the row's cells and stops above its bottom line (36px of a 37px row). */}
       <PeekHalo itemId={row.id} style={readOnly ? TABLE_ROW_HALO : TABLE_ROW_HALO_PAST_GUTTER} />
       {!readOnly && (
         <div className={styles.rowGutterCell} data-table-row-gutter-cell role="gridcell" aria-label={t("rowActionsFor", { title: label })}
@@ -268,7 +277,9 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
         const isTitle = property.type === "title";
         const meta = isTitle ? props.meta?.(row) : null;
         const valueLocked = rowValuesLocked(row) || Boolean(row.readOnlyValues?.includes(property.id));
-        const editable = !readOnly && !valueLocked && !row.hiddenValues?.includes(property.id);
+        // A row shared to edit on its own takes its values' edits in a table that otherwise only shows them.
+        const cellsReadOnly = rowValuesReadOnly(readOnly, row, property.type);
+        const editable = !cellsReadOnly && !valueLocked && !row.hiddenValues?.includes(property.id);
         // Drawn by its property's cell, which may only show its value (readOnly).
         const cellDrawn = !valueLocked && Boolean(props.environment) && LOCAL_PROPERTY_CELL_TYPES.has(property.type);
         const dbProperty = {
@@ -281,7 +292,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
         const sticky = stickyStyle(columnIndex, props.focused);
         const cut = wrapped && frame.cuts[columnIndex] === "1";
         const cutOnce = wrapped && (cut || frame.cuts[columnIndex] === "2");
-        // A rollup's cell opens its small form, set up or not, as Notion's (seen 2026-11-06); a link in it still opens.
+        // A rollup's cell opens its small form, set up or not; a link in it still opens.
         const rollupForm = !readOnly && property.type === "rollup" && frame.rollupForms;
         const configure = (cell: HTMLElement) => live.current.onConfigureProperty?.(property, cell);
         return (
@@ -290,6 +301,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
             ref={secondTapStaysATap}
             className={styles.cell}
             onClick={(event) => {
+              if (fingerCell === event.currentTarget) { fingerCell = null; if (!phoneScreen()) chooseRowAlone(live.current, line); else phoneKeptValueTap(event.currentTarget, property.type); return; }
               // A text value only shown here opens its box, a title the thread on its marked words pressed (ReadOnlyValueBox).
               if (!editable && !row.hiddenValues?.includes(property.id)) {
                 if (valueBox.press(event, property)) return;
@@ -317,16 +329,27 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
             data-cell-clears={editable && cellClears(property.type) ? "true" : undefined}
             data-cell-opens={editable && cellOpensFromRoom(property.type) ? "true" : undefined}
             data-cell-range={props.range[columnIndex] === "1" ? "true" : undefined}
-            data-cell-inert={readOnly && !cellComments?.canComment ? "true" : undefined}
+            data-cell-inert={cellsReadOnly && !cellComments?.canComment ? "true" : undefined}
             data-cell-discussing={discussing?.propertyId === property.id ? discussing.kept ? "kept" : "true" : undefined}
             data-property-discussed={discussedValue(discussed, property.id) ? "true" : undefined}
             onPointerDown={(event) => {
-              // Shift and a press choose the cell's row, as Notion's (seen 2026-11-02), unless its value is being written;
-              // the value pressed opens nothing (cellShiftPress.ts).
+              // Shift and a press choose the cell's row, unless its value is being written; the value pressed opens
+              // nothing (cellShiftPress.ts).
               if (event.shiftKey && event.button === 0 && !readOnly && !event.currentTarget.contains(document.activeElement)) {
                 event.preventDefault();
                 live.current.onSelectRow(line, true, true);
                 takeBackShiftPressClick(event.currentTarget);
+                return;
+              }
+              // A value nobody writes (cellPressChoosesRow): the press chooses the row alone, the focus left nowhere so
+              // the rows' keys act on it; its value's own controls keep their press. A finger's press may still become a
+              // scroll, so its tap chooses the row instead (onClick); on a phone it chooses none, an ID's copying it (phoneKeptValueTap).
+              fingerCell = null;
+              if (event.button === 0 && !event.metaKey && !event.ctrlKey && !event.altKey && editable && cellPressChoosesRow(property.type)
+                && !(event.target as HTMLElement).closest("a, button")) {
+                if (event.pointerType === "touch") { fingerCell = event.currentTarget; return; }
+                event.preventDefault();
+                chooseRowAlone(live.current, line);
                 return;
               }
               caretAtEndOfPressedText(event);
@@ -347,8 +370,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
                 return;
               }
               // Its value's editor left with Escape or Enter keeps the cell chosen (keepCellChosen); a title's or
-              // text's left with Enter chooses the one under it in its group (Notion's, seen 2026-11-02
-              // and 2026-11-26; tablePart).
+              // text's left with Enter chooses the one under it in its group (tablePart).
               if ((event.key === "Escape" || fieldEnter(event)) && event.target !== event.currentTarget && !imeComposing(event)) {
                 keepCellChosen(event.currentTarget, fieldEnter(event) && !event.shiftKey && enterMovesDown(property.type)
                   && live.current.part(live.current.placeOf(line)));
@@ -382,7 +404,7 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
                 return;
               }
               // Backspace and Delete clear a chosen cell's value, the cell staying chosen; ⌘Z, the
-              // page's, brings it back (Notion's, seen 2026-10-21).
+              // page's, brings it back.
               if (event.target === event.currentTarget && clearsChosenCell(event.currentTarget, event)) {
                 event.preventDefault();
                 event.stopPropagation();
@@ -408,8 +430,8 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
             {columnIndex === nestsAt && item.depth > 0 && (
               <span className={styles.subitemIndent} style={{ width: item.depth * 24 }} aria-hidden="true" />
             )}
-            {/* With sub-items on, every row keeps a toggle's room there, as Notion's (seen 2026-10-10): a row
-                with sub-items shows its toggle, one without shows it under the pointer, to open and add one. */}
+            {/* With sub-items on, every row keeps a toggle's room there: a row with sub-items shows its toggle,
+                one without shows it under the pointer, to open and add one. */}
             {columnIndex === nestsAt && (frame.subitems || item.hasChildren) && (item.hasChildren || !readOnly ? (
               <button type="button" className={styles.subitemToggle} data-visible={item.hasChildren || props.open ? "true" : undefined}
                 aria-expanded={props.open} aria-label={t(props.open ? "collapseSubitems" : "expandSubitems", { title: label })}
@@ -423,26 +445,26 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
               </button>
             )}
             <UrlDisplayContext.Provider value={property.type === "url" && frame.fullUrlPropertyIds?.has(property.id) ? FULL_URL_DISPLAY : SHORT_URL_DISPLAY}>
-            {/* Its value shown in the cell under the editor that stayed where it opened, as a locked row's is (Notion's, seen 2026-11-14). */}
+            {/* Its value shown in the cell under the editor that stayed where it opened, as a locked row's is. */}
             {props.heldMoved === columnIndex && valueContext ? <div className={styles.cellEditor} data-held-cell-value aria-hidden="true">
               <span data-table-typed-value><PropValue context={valueContext} row={page} prop={dbProperty} interactive={false} titleIcon={frame.titleIcon} /></span>
             </div> : null}
             <div className={styles.cellEditor} data-cell-editor data-row-locked={rowValuesLocked(row) || undefined}
-              data-cell-read-only={readOnly && cellDrawn ? "true" : undefined}>
+              data-cell-read-only={cellsReadOnly && cellDrawn ? "true" : undefined}>
               {/* A row whose database page is locked shows its values without editing them; a value the
                   reader may not see shows "사용 권한 없음", one they may not change shows as read-only.
                   A table that may not be edited (a locked page's) draws the cells it draws when it may,
                   asleep, so locking and unlocking flips only that (cellReadOnly.ts). */}
               {row.hiddenValues?.includes(property.id) ? <PropertyNoAccessValue /> : property.type === "status" && frame.statusCheckboxIds?.has(property.id) ? (
-                <TableStatusCheckbox property={property} value={cellValue(page, dbProperty)} readOnly={readOnly || valueLocked}
+                <TableStatusCheckbox property={property} value={cellValue(page, dbProperty)} readOnly={cellsReadOnly || valueLocked}
                   label={t("propertyCell:edit", { name: property.name })} onChange={(next) => live.current.onCellValue(row, property, next)} />
-              ) : (valueLocked || (readOnly && !cellDrawn)) && valueContext ? (
+              ) : (valueLocked || (cellsReadOnly && !cellDrawn)) && valueContext ? (
                 <span data-table-typed-value>
                   <PropValue context={valueContext} row={page} prop={dbProperty}
-                    interactive={!readOnly} titleIcon={frame.titleIcon} />
+                    interactive={!cellsReadOnly} titleIcon={frame.titleIcon} />
                 </span>
               ) : cellDrawn ? (
-                <PropertyCell {...props.environment!} row={page} prop={dbProperty} titleIcon={frame.titleIcon} readOnly={readOnly}
+                <PropertyCell {...props.environment!} row={page} prop={dbProperty} titleIcon={frame.titleIcon} readOnly={cellsReadOnly}
                   onOpenPage={(id) => live.current.onOpenRow(id)} />
               ) : undrawnCellValue({ property, row, staticReadOnlySemantics: frame.staticReadOnlySemantics })}
             </div>
@@ -465,8 +487,8 @@ export const TableGridRow = memo(function TableGridRow(props: TableGridRowProps)
         );
       }), frame.newColumnAt, () => <div key="new-column" className={styles.cell} aria-hidden="true" data-table-new-column
         style={frame.newColumnLeft ? { ...stickyPad, position: "sticky", insetInlineStart: frame.newColumnLeft, zIndex: 2, background: "var(--table-surface, var(--bg-app))" } : undefined} />)}
-      {/* Under the head's "+", the row's line runs on to the table's end, as Notion's (seen 2026-11-02). */}
-      {frame.addable && <div className={styles.trailingGridCell} aria-hidden="true" data-table-row-trailing />}
+      {/* The row's line runs on to the table's end as the head's does: under the head's "+", or with none only over what is left. */}
+      <div className={styles.trailingGridCell} style={frame.addable ? undefined : TRAILING_LEFT_ONLY} aria-hidden="true" data-table-row-trailing />
       {valueBox.box(page)}
     </div>
   );

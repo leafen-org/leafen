@@ -54,7 +54,8 @@
         { "goName": "WithoutContent", "jsonName": "withoutContent", "goType": "bool", "tsType": "boolean" },
         { "goName": "DestinationWorkspaceID", "jsonName": "destinationWorkspaceId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "DestinationTeamspaceID", "jsonName": "destinationTeamspaceId", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "ToPrivatePages", "jsonName": "toPrivatePages", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "ToPrivatePages", "jsonName": "toPrivatePages", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "ExpectedAuthorityRevision", "jsonName": "expectedAuthorityRevision", "goType": "int", "tsType": "number", "optional": true }
       ]
     },
     {

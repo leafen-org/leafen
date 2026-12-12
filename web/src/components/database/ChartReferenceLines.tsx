@@ -18,13 +18,11 @@ function numberOrNone(typed: string) {
 }
 
 /**
- * A chart's "범위", as Notion's (seen 2026-10-05): "사용자 지정 범위 설정"
+ * A chart's "범위": "사용자 지정 범위 설정"
  * with "최소 - 최대" fields that set the value axis as typed, and "재설정"
  * back to the automatic range. Opened, its first control takes the keys —
  * "최소", ringed, while the range is automatic, else "재설정" — and what was
- * typed is kept when Escape or a press elsewhere closes it, as Notion's
- * (seen 2026-11-18 in Chrome at 1440, two tabs each: the menu opened by a
- * press, then one key typed).
+ * typed is kept when Escape or a press elsewhere closes it.
  */
 export function ChartRangeMenu({ min, max, onChange }: { min?: number; max?: number; onChange(min?: number, max?: number): void }) {
   const { t } = useTranslation("chartView");
@@ -65,24 +63,22 @@ export function ChartRangeMenu({ min, max, onChange }: { min?: number; max?: num
 }
 
 /**
- * A chart's "기준선", as Notion's (seen 2026-10-05): a short note and "+
- * 기준선 추가" until there is one, then a card for each — its value (a new
- * one at the middle of the value axis, seen 2026-11-12) and 🗑, label, style
- * (대시 or 실선) and color (검정색, 옅은 회색 or an option color, Notion's names)
+ * A chart's "기준선": a short note and "+ 기준선 추가" until there is one, then a
+ * card for each — its value (a new one at the middle of the value axis) and
+ * 🗑, label, style (대시 or 실선) and color (검정색, 옅은 회색 or an option color)
  * — and "+ 기준선 추가" under them, dim at ten lines with a tip saying so. Its
  * style and color open their choices flush under their row from its start, its
- * › turned ⌄ meanwhile: a 180 list, "실선" then "대시"; ten 20px chips in two
- * rows of five, each in a 30×24 button 8 apart inside 10, its color rimmed
- * 1px in itself (2px and a white ✓ for the one set), its name in a tip over
- * it. A pick closes them, as a press on the row or elsewhere or Escape does
- * (Notion's, seen 2026-11-12).
+ * › turned ⌄ meanwhile: a 180 list, "실선" then "대시"; ten 20px chips in two rows
+ * of five, each in a 30×24 button 8 apart inside 10, its color rimmed 1px in
+ * itself (2px and a white ✓ for the one set), its name in a tip over it. A
+ * pick closes them, as a press on the row or elsewhere or Escape does.
  */
 export function ChartReferenceLinesMenu({ lines, newValue, onChange }: {
   lines: readonly ChartReferenceLine[]; newValue: number; onChange(lines: ChartReferenceLine[]): void;
 }) {
   const { t } = useTranslation("chartView");
   const [open, setOpen] = useState<{ index: number; what: "dash" | "color"; anchor: PopoverRect } | null>(null);
-  // Each line keeps an id of its own, as Notion's (its API reads it back); one kept from before lines had one takes one as it changes.
+  // Each line keeps an id of its own (its API reads it back); one kept from before lines had one takes one as it changes.
   const change = (index: number, patch: Partial<ChartReferenceLine>) =>
     onChange(lines.map((line, at) => at === index ? { id: line.id ?? randomUUID(), ...line, ...patch } : line));
   const full = lines.length >= CHART_LINE_LIMIT;

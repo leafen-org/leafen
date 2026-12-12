@@ -7,17 +7,14 @@ import { useOwnPageView } from "./useOwnPageViewFill";
 import styles from "./OwnPageViewBar.module.css";
 
 /**
- * A view's sideways scrollbar on a database's own page — a table's, a
- * board's, a timeline's days' — kept at the window's foot while the view runs
- * on under it, as Notion's page bar is: its one scroller for both ways puts
- * the bar at the window's foot whatever is shown (seen 2026-11-15 in Chrome at
- * 1440: a timeline's at 716 by its thumb at today; a table of 30 rows by 9
- * properties at 716 before scrolling, and People with its view settings
- * docked at 716 under one row). The view's own bar gives way to it (its box
- * marked data-own-page-bar); it stands where the view's box does, as wide,
- * and moves with it both ways. Its room follows the view, which a short view
- * counts as its own (useOwnPageViewFill). Elsewhere — a page's text, a
- * dashboard's card, a phone — it is not drawn and the view keeps its bar.
+ * A view's sideways scrollbar on a database's own page — a table's, a board's,
+ * a timeline's days' — kept at the window's foot while the view runs on under
+ * it: its one scroller for both ways puts the bar at the window's foot
+ * whatever is shown. The view's own bar gives way to it (its box marked
+ * data-own-page-bar); it stands where the view's box does, as wide, and moves
+ * with it both ways. Its room follows the view, which a short view counts as
+ * its own (useOwnPageViewFill). Elsewhere — a page's text, a dashboard's card,
+ * a phone — it is not drawn and the view keeps its bar.
  */
 export function OwnPageViewBar({ scrollRef, onMove }: { scrollRef: RefObject<HTMLElement | null>; onMove?(): void }) {
   const ownPage = useOwnPageView();
@@ -48,7 +45,7 @@ export function OwnPageViewBar({ scrollRef, onMove }: { scrollRef: RefObject<HTM
     // The bar's own scroll that following the view caused comes a frame later: given back, its place, a
     // moment old or rounded to the bar's pixels, took the view back there — stopping a smooth scroll on its
     // first frame (a timeline's arrow bringing its bar in) and undoing a timeline drawn again around its
-    // middle, which then ran to its end and was drawn again a second time past it (2026-11-17).
+    // middle, which then ran to its end and was drawn again a second time past it.
     let followed: number | null = null;
     const fromView = () => {
       if (bar.scrollLeft === view.scrollLeft) return;
@@ -65,8 +62,8 @@ export function OwnPageViewBar({ scrollRef, onMove }: { scrollRef: RefObject<HTM
     if (view.firstElementChild) observer.observe(view.firstElementChild);
     view.addEventListener("scroll", fromView, { passive: true });
     bar.addEventListener("scroll", fromBar, { passive: true });
-    // First placed with the view's other first measures (heldStyleWrites): placed here at once, its style
-    // read worked out the whole new timeline's styles alone inside its view tab's press (~30 ms at CPU ×2, 2026-11-15).
+    // First placed with the view's other first measures (heldStyleWrites): placed here at once, its style read worked
+    // out the whole new timeline's styles alone inside its view tab's press (~30 ms at CPU ×2).
     const dropFirst = holdMeasure(barRef, place);
     return () => {
       dropFirst();

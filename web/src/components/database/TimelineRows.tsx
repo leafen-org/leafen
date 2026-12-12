@@ -190,9 +190,7 @@ export function TimelineTableRows({
   const grouped = lanes.groups.length > 0;
   const moving = reorder?.moves ? reorder : undefined, choose = useChooseCard(), chooseLines = useChooseCards();
   // A grouped table's first head and its columns' names stand beside the
-  // month and the days, held at the page's top with them as it scrolls, as
-  // Notion's (seen 2026-11-15 at 1440: "▼ 시작 전" and "«" on the month's
-  // line, "Aa 이름" on the days').
+  // month and the days, held at the page's top with them as it scrolls.
   const pinned = (lane: number) => grouped && (lane === 0 || (lane === 1 && lanes.kinds[1] === "columns"));
   const groupAt = new Map(lanes.groups.map(group => [group.lane, group]));
   const itemAt = new Map(items.map(item => [item.lane, item]));
@@ -200,7 +198,7 @@ export function TimelineTableRows({
   const heads = () => <>
     {columns.map((column) => column.title ? (
       <span key={column.property.id} className={styles.timelineTableNameHead} data-timeline-table-column={column.property.id}>
-        {/* Its icon sits as a table head's (DatabaseTableChrome.module.css), as Notion's (seen 2026-11-11). */}
+        {/* Its icon sits as a table head's (DatabaseTableChrome.module.css). */}
         <span className={styles.headGlyphIcon} aria-hidden="true"><PropertyTypeIcon type="title" size="regular" /></span>
         {nameHeader || props.t("timelineView:table.nameHeader")}</span>
     ) : (
@@ -230,7 +228,7 @@ export function TimelineTableRows({
     add: (rowId, above) => props.onAddBeside?.(rowId, above),
     subitemControls: (item) => <TimelineSubitemControls {...props} item={item} />,
     handle: (rowId) => reorder!.handle(rowId),
-    // Pressed, the handle chooses its row and opens the row's menu beside it, as Notion's (seen 2026-11-24).
+    // Pressed, the handle chooses its row and opens the row's menu beside it.
     handleMenu: (rowId, element) => { choose?.(rowId); props.openRowContextMenuFromElement(rowId, element); },
     menu: (rowId, element) => props.openRowContextMenuFromElement(rowId, element),
     clear: (row, property) => { const now = environmentNow.current; if (now) void now.operations.setValue(row.id, property, null, now.context); },
@@ -257,7 +255,7 @@ export function TimelineTableRows({
       onLaneHeightsChange(heights);
     };
     // First measured with the view's other first measures, once the task that drew it is done (heldStyleWrites):
-    // measured here at once, the page was laid out for it alone, then again for them (2026-11-15).
+    // measured here at once, the page was laid out for it alone, then again for them.
     const dropFirst = holdMeasure(rowsRef, measure);
     if (typeof ResizeObserver === "undefined") return () => { active = false; dropFirst(); };
     const observer = new ResizeObserver(measure);
@@ -293,7 +291,7 @@ export function TimelineTableRows({
         })}
         {onCreate && !grouped ? <button type="button" className={styles.timelineTableCreate} style={{ gridRow: lanes.kinds.length + 1 }}
           onClick={onCreate}><Plus size="small" aria-hidden="true" />{props.t("timelineView:toolbar.createInCanvas")}</button> : null}
-        {/* Under "+ 새로 만들기" a 36px row of its calculations, a title's "계산" at its end (Notion's, seen 2026-11-15). */}
+        {/* Under "+ 새로 만들기" a 36px row of its calculations, a title's "계산" at its end. */}
         {summary && !grouped ? <div className={styles.timelineTableSummary} style={{ gridRow: lanes.kinds.length + (onCreate ? 2 : 1) }}>
           {summary(columns.map((column) => `${column.width}px`).join(" "))}</div> : null}
       </div>
@@ -370,22 +368,22 @@ function sameCellSnapshot(before: PropertyCellSnapshot | undefined, after: Prope
 /**
  * One row of the table panel, drawn again only when what it shows changed (its
  * row's page, lane, title, the columns, or the ways its cells read): the
- * timeline drew every row of its table again for one row's value, twice
- * inside the press as its lanes were measured (2026-11-15, NAS + CPU ×2).
+ * timeline drew every row of its table again for one row's value, twice inside
+ * the press as its lanes were measured.
  */
 const TimelineTableRow = memo(function TimelineTableRow({ item, title, editingNew, columns, cellSnapshot, cellWays, cellsReadOnly,
   context, ways, adds, moves, rowRef, dragging, line, openIn, closes }: TimelineTableRowProps) {
   return (
     // The row stands for its item among the view's chosen ones (cardSelection), its bar being the item: Shift and a
-    // press on its name or a cell chooses it as on its bar, as a table's row (Notion's timeline table, seen 2026-11-24).
+    // press on its name or a cell chooses it as on its bar, as a table's row.
     <div ref={rowRef} className={styles.timelineTableTreeRow} data-timeline-table-row-id={item.row.id} data-timeline-lane={item.lane}
       role="row" aria-rowindex={line + 2} data-timeline-table-line={item.line ?? item.row.id}
       data-card-choice-for={item.line ?? item.row.id}
       data-subitem-depth={item.depth > 0 ? item.depth : undefined} data-dragging={dragging ? "true" : undefined} style={{ gridRow: item.lane + 1 }}>
-      {/* Chosen, the whole row is tinted, its shown values too, 2px in over a 32px line (Notion's, seen 2026-11-24: 676×32 over a 680px row). */}
+      {/* Chosen, the whole row is tinted, its shown values too, 2px in over a 32px line. */}
       <CardChoiceHalo itemId={item.row.id} inset="2px 2px 1px" />
-      {/* Its "+" 44px before it and its ⠿ 20px before it, named and tipped as a table row's (Notion's, seen 2026-11-24 in two tabs:
-          24×24 and 18×24, 3px down its first line); the "+" makes a row of no date under it, over it with ⌥ (useTimelineRowsMade). */}
+      {/* Its "+" 44px before it and its ⠿ 20px before it, named and tipped as a table row's; the "+" makes a row of no date under it,
+          over it with ⌥ (useTimelineRowsMade). */}
       {adds ? <IconTipButton className={styles.timelineRowAdd} data-timeline-row-add label={ways.t("blockHandle:buttons.addBlockBelow", { key: optionKeyName() })}
         tip={<AddHereTip />} placement="bottom" wait="handle" onClick={(event) => ways.add(item.line ?? item.row.id, event.altKey)}><Plus size="regular" aria-hidden="true" /></IconTipButton> : null}
       {moves ? <IconTipButton tabIndex={-1} wait="handle" className={styles.timelineRowHandle} label={ways.t("blockHandle:buttons.dragHint")} tip={<HandleTip drag />}
@@ -415,7 +413,7 @@ const TimelineTableRow = memo(function TimelineTableRow({ item, title, editingNe
           <PageIconGlyph page={{ icon: item.row.icon ?? "", iconType: item.row.iconType, workspaceId: item.row.workspaceId,
             kind: item.row.kind, notionIcon: item.row.notionIcon, hasContent: item.row.hasContent }} size={18} emojiBox={20} />
           <span><ArchivedRowTitle archived={Boolean(item.row.archivedAt)}>{title}</ArchivedRowTitle></span>
-          {/* Its open discussions after its name, as a table's title (Notion's timeline table, seen 2026-11-15). */}
+          {/* Its open discussions after its name, as a table's title. */}
           <RowCommentCount rowId={item.row.id} insideButton />
         </button>}</>}
       </Fragment> : cellSnapshot ? (

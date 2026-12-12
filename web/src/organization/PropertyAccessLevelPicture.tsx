@@ -21,7 +21,7 @@ function box(x: number, y: number, width: number, height: number) {
   return `M${x} ${y}H${x + width}V${y + height}H${x}Z`;
 }
 
-/** Lines 45° down across a column from `x` to `right`, 2.5px apart square to them; `start` is the first one's y − x, where Notion's begin. */
+/** Lines 45° down across a column from `x` to `right`, 2.5px apart square to them; `start` is the first one's y − x. */
 function hatch(x: number, top: number, right: number, start: number) {
   const lines: string[] = [];
   for (let offset = start; offset > top - right - 2; offset -= 2.5 * Math.SQRT2) {
@@ -31,9 +31,8 @@ function hatch(x: number, top: number, right: number, start: number) {
 }
 
 /**
- * A level's picture, as Notion's (its menus, preview and level box; read
- * 2026-11-18 in Chrome at 1440 in a Business database, every level, light and
- * dark): a small table whose third column is the property. The menu's and the
+ * A level's picture (in its menus, preview and level box, light and dark): a
+ * small table whose third column is the property. The menu's and the
  * preview's is 37×25 — four columns of 9 under a head row filled in the faint
  * tint, 4 round, in the strong border's lines; the level box's (`mini`) is
  * 17×14 — a 2 round frame in the third grey with a head line, its middle

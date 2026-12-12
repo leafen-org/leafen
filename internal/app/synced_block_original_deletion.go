@@ -10,10 +10,8 @@ import (
 // Deleting a synced block original in the app lets its copies go first,
 // as decided for Leafen: with at most
 // ten copies each becomes ordinary blocks holding the original's content, and
-// with more every copy is removed, which can't be undone. Notion's own
-// deletion offers to "unsync" its copies but leaves each one a notice of the
-// deleted original (seen 2026-10-15); keeping their content is Leafen's
-// choice. Notion's API keeps copies as they are, and so does Leafen's
+// with more every copy is removed, which can't be undone: no copy is left a
+// notice of an original that is gone. The API keeps copies as they are
 // (deleteNotionBlock). It runs before the change that deletes the original, for someone
 // who may make that change, and a copy on a page they can't change stays —
 // counted, so the person who deleted the original is told (2026-10-13: such
@@ -30,14 +28,22 @@ type syncedDeletedOriginalCopy struct {
 
 // letDeletedSyncedOriginalsGo lets go of the copies of each synced block
 // original the operations delete on the page, blocks deleted with the
-// original's parent included, and says how many it had to leave.
+// original's parent included, and says how many it had to leave. Removing
+// more than ten copies can't be undone, so it happens only where the person
+// was asked and agreed — the deletion of that original says syncedCopiesGo;
+// an original with more that goes unasked (taken with a block holding it,
+// or deleted while its copies couldn't be counted) leaves its copies as
+// they are, showing the original gone until it comes back.
 func (p *pocketBaseYgoPersistence) letDeletedSyncedOriginalsGo(
 	ctx context.Context, actorID, pageID string, operations []graphOperation,
 ) (int, error) {
 	deleted := []string{}
+	// The originals whose copies the person agreed should go, past ten.
+	agreed := map[string]bool{}
 	for _, operation := range operations {
 		if operation.Kind == graphOperationKindDeleteBlock && operation.Deletion != nil {
 			deleted = append(deleted, operation.Deletion.BlockID)
+			agreed[operation.Deletion.BlockID] = operation.Deletion.SyncedCopiesGo
 		}
 	}
 	if len(deleted) == 0 {
@@ -83,7 +89,7 @@ func (p *pocketBaseYgoPersistence) letDeletedSyncedOriginalsGo(
 		}
 		if err := p.app.DB().NewQuery(`
 			SELECT [[id]] FROM {{leafen_blocks}}
-			WHERE [[owner]] = {:owner} AND [[id]] IN (SELECT [[value]] FROM json_each({:gone}))
+			WHERE +[[owner]] = {:owner} AND [[id]] IN (SELECT [[value]] FROM json_each({:gone}))
 				AND [[type]] = 'synced_block' AND COALESCE(` + syncedBlockOriginalSQL + `, '') = ''
 			ORDER BY [[id]]
 		`).Bind(dbx.Params{"owner": owner, "gone": string(encodedGone)}).Column(&originals); err != nil {
@@ -92,7 +98,8 @@ func (p *pocketBaseYgoPersistence) letDeletedSyncedOriginalsGo(
 	}
 	kept := 0
 	for _, originalID := range originals {
-		// Past ten copies every one is removed; the first window tells which.
+		// Past ten copies every one is removed where the person agreed, and
+		// left as they are where not; the first window tells which.
 		remove := false
 		afterPage, afterID := "", ""
 		for first := true; ; first = false {
@@ -110,6 +117,9 @@ func (p *pocketBaseYgoPersistence) letDeletedSyncedOriginalsGo(
 			}
 			if first {
 				remove = len(copies) > syncedBlockUnsyncLimit
+				if remove && !agreed[originalID] {
+					break
+				}
 			}
 			if remove {
 				kept += p.removeSyncedCopies(ctx, actorID, copies, goneSet)
@@ -134,7 +144,7 @@ func (p *pocketBaseYgoPersistence) letDeletedSyncedOriginalsGo(
 }
 
 // syncedBlockUnsyncLimit is the most copies an original lets go by
-// unsyncing them; with more they are removed, as in Notion.
+// unsyncing them; with more they are removed.
 const syncedBlockUnsyncLimit = 10
 
 // removeSyncedCopies deletes copies on pages the actor can change, one

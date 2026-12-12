@@ -68,7 +68,7 @@ func populatePublicMutationPrincipalDirectory(
 		return err
 	}
 	// A guest who manages a page is offered no one and reaches others by their
-	// address, as Notion's (seen 2026-11-05).
+	// address.
 	_, guest, err := publicMutationReaderSeesPeople(app, authorization)
 	if err != nil || guest {
 		return err
@@ -122,9 +122,9 @@ func populatePublicMutationPrincipalDirectory(
 // member's private page, so they are offered there like anyone (2026-10-29:
 // the row named the workspace's owner, who then couldn't be shared with).
 // People's pages, private to the server's own author (people_database.go),
-// are no person's: the workspace's owner holds them, as Notion's person
-// page names "<workspace>의 소유자 — 전체 허용" (seen 2026-11-16) — named
-// the server's author, the share of a person's page read no one and was
+// are no person's: the workspace's owner holds them, a person page naming
+// "<workspace>의 소유자 — 전체 허용" — named the server's author, the share
+// of a person's page read no one and was
 // refused, so their profile's share button said "shared with people".
 // A teamspace's page names the workspace's owner only while the page's own
 // decision gives them full access — they are in the teamspace — and no one

@@ -1,7 +1,7 @@
 // On real phones the visual viewport ends above the soft keyboard. It shows
 // by what shows of the window being 120px or more shorter than it has been at
 // its width: iPhone Safari keeps the window's height and shortens only the
-// visual viewport (seen 2026-11-11 at 402: 714 and 384), Android Chrome
+// visual viewport (at 402: 714 and 384), Android Chrome
 // shortens the window with it (iosViewport.ts's resizes-content). The tallest
 // height is kept from the app's start, not from an editor's: a page opened
 // while the keyboard is up would otherwise take the keyboard's height as the
@@ -35,13 +35,12 @@ export function watchSoftKeyboard() {
  * How far a page's scroll (`[data-page-scroll]`) moved its lines up as the
  * soft keyboard came over the line being typed on: the browser brings that
  * line into what shows (Android Chrome scrolls it to the middle of the window
- * the keyboard shortened, seen 2026-11-21 on a Galaxy A90: a line at 653 to
- * 238), where Notion's browser pushes its whole window up behind the
- * keyboard (offsetTop 285 and 329.5) — its lines keep their places in its
- * window, which choose a line's list's side (popoverPlacement). Counted while
- * the keyboard comes, for a second and until a finger touches, from where the
- * scroll rested with the keyboard down; at most the keyboard's height, as far
- * as Notion's window is pushed; none once the keyboard goes.
+ * the keyboard shortened), where a browser may instead push its whole window
+ * up behind the keyboard — its lines keep their places in its window, which
+ * choose a line's list's side (popoverPlacement). Counted while the keyboard
+ * comes, for a second and until a finger touches, from where the scroll
+ * rested with the keyboard down; at most the keyboard's height; none once
+ * the keyboard goes.
  */
 export function keyboardPush(page: Element | null | undefined) {
   const push = page && noteKeyboard() ? pushes.get(page) : undefined;
@@ -73,6 +72,11 @@ export function softKeyboardShown() {
   return viewportHeight() < (tallest.get(window.innerWidth) ?? 0) - 120;
 }
 
+/** Whether a touch screen's soft keyboard is up now: a desktop window made shorter is not one. */
+export function touchKeyboardShown() {
+  return Boolean(window.matchMedia?.("(pointer: coarse)")?.matches) && softKeyboardShown();
+}
+
 /** How much of the window's tallest height a soft keyboard takes now, its suggestion strip with it; none with none up. */
 export function softKeyboardHeight() {
   return softKeyboardShown() ? (tallest.get(window.innerWidth) ?? 0) - viewportHeight() : 0;
@@ -81,7 +85,7 @@ export function softKeyboardHeight() {
 /**
  * Runs `then` once a soft keyboard is up, or after `within` ms with none (a
  * hardware keyboard): a phone lets the keyboard a tap raised go if the caret
- * is moved before it is up (seen 2026-11-09 in iOS Safari).
+ * is moved before it is up (iOS Safari does).
  */
 export function afterSoftKeyboard(then: () => void, within = 800) {
   const viewport = window.visualViewport;
@@ -102,12 +106,12 @@ export function afterSoftKeyboard(then: () => void, within = 800) {
 /**
  * The window's height with its browser's bars drawn in their smallest (CSS
  * `100lvh`): iPhone Safari's 754 at 402 wide, where the window is 714 with
- * its bars and 384 over the keyboard (seen 2026-11-13); Android Chrome's
- * 837.3 at 411, where the window is 781.3 (seen 2026-11-14 on a Galaxy A90).
+ * its bars and 384 over the keyboard; Android Chrome's
+ * 837.3 at 411, where the window is 781.3 (on a Galaxy A90).
  * A keyboard that shortens the window (Android Chrome, resizes-content)
  * shortens `100lvh` with it, by as much: that is added back, by the window's
  * tallest height since the app started (2026-11-14: the "@" list measured 508
- * there and stood 152 high where Notion's is 251.2).
+ * there and stood 152 high).
  */
 const large = new Map<number, number>();
 export function largeViewportHeight() {
@@ -126,7 +130,7 @@ export function largeViewportHeight() {
 /**
  * How much a soft keyboard shortens the window now, its suggestion strip
  * with it: Android Chrome's (resizes-content) by the window's tallest height
- * at its width less its height now (seen 2026-11-17 on a Galaxy A90 at 411:
+ * at its width less its height now (on a Galaxy A90 at 411:
  * 781.3 to 388); none where the keyboard lays over the window (iPhone Safari
  * keeps the window's 714) or none is up.
  */

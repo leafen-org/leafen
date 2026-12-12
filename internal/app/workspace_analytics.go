@@ -12,7 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Workspace analytics shows, as Notion's does, for the last 7, 30, 90 or
+// Workspace analytics shows, for the last 7, 30, 90 or
 // 365 days: to the workspace owner how many members and guests were active
 // against the window before, the members active each day, each
 // member's page views, edits and last activity (marking members who keep
@@ -85,7 +85,7 @@ type workspaceAnalyticsResponse struct {
 	SearchesHasMore bool                       `json:"searchesHasMore"`
 }
 
-// workspaceAnalyticsEngagement is Notion's user engagement: the members and
+// workspaceAnalyticsEngagement is user engagement: the members and
 // guests who viewed or edited a page in the window, and in the window of the
 // same length just before it.
 type workspaceAnalyticsEngagement struct {
@@ -172,7 +172,7 @@ func readWorkspaceAnalytics(event *core.RequestEvent) error {
 	}
 	response.RetentionDays = retention.AnalyticsDays
 	// The workspace's owner sees every tab, and so does a member the
-	// organization made an analytics admin, as Notion's Analytics viewer.
+	// organization made an analytics admin.
 	if authorization.Role == workspaceRoleOwner || authorization.Organization.allows(permissionOrganizationAnalytics) {
 		response.CanSeeMembers = true
 		if response.Engagement, err = loadWorkspaceAnalyticsEngagement(event.App, workspaceID, window); err != nil {

@@ -8,6 +8,7 @@ import { SidebarActionMenu, type SidebarMenuRow } from "@/components/sidebar/Sid
 import { ArrowDown, ArrowUp, DotsHorizontal, HandPalmIcon, UpgradeCircleIcon, UserCirclePlusIcon } from "@/icons/leafen";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
+import { workspaceGuestKey } from "@/lib/workspaceGuestKey";
 import type { Session, Workspace } from "@/types";
 import type { WorkspaceGuestDirectoryItem, WorkspaceGuestDirectoryResponse } from "@/workspaceMembershipWire.generated";
 import { useSidebarLayout } from "@/components/shell/AppShell";
@@ -21,14 +22,8 @@ function guestLabel(guest: WorkspaceGuestDirectoryItem) {
   return guest.displayName.trim() || guest.email.trim() || guest.userId;
 }
 
-/** A guest as the server names them: their account, or "email:" and the address a page was shared with. */
-function workspaceGuestKey(guest: WorkspaceGuestDirectoryItem) {
-  return guest.userId || `email:${guest.email.trim().toLowerCase()}`;
-}
-
 /**
- * 설정 → 사람's guests, as Notion's 게스트 tab (seen 2026-11-09, a Plus
- * workspace): "활성" over a table of 사용자 (sorted, Z to A first) and 사용
+ * 설정 → 사람's guests: "활성" over a table of 사용자 (sorted, Z to A first) and 사용
  * 권한 — "페이지 N개 ⌄", the pages the guest can open. The owner ticks
  * guests to act on them together at the end of the "활성" line, or opens one
  * guest's "…": 멤버로 업그레이드 (Leafen's member; no plan to upgrade to) and
@@ -134,8 +129,13 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
       </div>
     );
   }
-  const ticked = shown.filter((guest) => selected.has(workspaceGuestKey(guest)));
-  const allTicked = shown.length > 0 && ticked.length === shown.length;
+  // An app's account installed as a guest is named as the app it is and
+  // managed with the workspace's connections, not as a person: no tick, no
+  // actions of its own.
+  const labelOf = (guest: WorkspaceGuestDirectoryItem) => guest.app ? t("appAccountName", { name: guestLabel(guest) }) : guestLabel(guest);
+  const people = shown.filter((guest) => !guest.app);
+  const ticked = people.filter((guest) => selected.has(workspaceGuestKey(guest)));
+  const allTicked = people.length > 0 && ticked.length === people.length;
   const tick = (which: WorkspaceGuestDirectoryItem[], on: boolean) => setSelected((previous) => {
     const next = new Set(previous);
     for (const guest of which) {
@@ -154,7 +154,7 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
   const menuRows = menuGuest ? guestActions(menuGuest) : [];
   if (phone) {
     return <WorkspaceGuestPhoneList session={session} workspace={workspace} guests={shown} busy={busy} error={actionError}
-      keyOf={workspaceGuestKey} labelOf={guestLabel} actionsFor={canManage ? guestActions : undefined} />;
+      keyOf={workspaceGuestKey} labelOf={labelOf} actionsFor={canManage ? guestActions : undefined} />;
   }
 
   return (
@@ -180,9 +180,9 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
           <div role="row" className={`${guestStyles.row} ${guestStyles.head}`} data-manage={canManage ? "true" : "false"}>
             {canManage ? (
               <div role="columnheader" className={guestStyles.checkCell}>
-                <input type="checkbox" className={guestStyles.checkbox} checked={allTicked} aria-label={t("guestSelectAll")}
+                <input type="checkbox" className={guestStyles.checkbox} checked={allTicked} aria-label={t("guestSelectAll")} disabled={people.length === 0}
                   ref={(input) => { if (input) input.indeterminate = ticked.length > 0 && !allTicked; }}
-                  onChange={(event) => tick(shown, event.currentTarget.checked)} />
+                  onChange={(event) => tick(people, event.currentTarget.checked)} />
               </div>
             ) : null}
             <div role="columnheader" className={tableStyles.headCell} aria-sort={descending ? "descending" : "ascending"}>
@@ -196,25 +196,25 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
           </div>
           {shown.length === 0 ? <div role="row" className={tableStyles.emptyRow}><span role="cell">{t("noSearchResults")}</span></div> : null}
           {shown.map((guest) => {
-            const label = guestLabel(guest);
+            const label = labelOf(guest);
             const guestKey = workspaceGuestKey(guest);
             const isTicked = selected.has(guestKey);
-            // A ticked guest is acted on from the "활성" line; their own controls dim, as Notion's.
+            // A ticked guest is acted on from the "활성" line; their own controls dim.
             const dimmed = busy || isTicked;
             return (
               <div key={guestKey} role="row" className={guestStyles.row} data-manage={canManage ? "true" : "false"}
                 data-workspace-guest={guestKey}>
                 {canManage ? (
                   <div role="cell" className={guestStyles.checkCell}>
-                    <input type="checkbox" className={guestStyles.checkbox} checked={isTicked} aria-label={t("guestSelect", { name: label })}
-                      onChange={(event) => tick([guest], event.currentTarget.checked)} />
+                    {guest.app ? null : <input type="checkbox" className={guestStyles.checkbox} checked={isTicked} aria-label={t("guestSelect", { name: label })}
+                      onChange={(event) => tick([guest], event.currentTarget.checked)} />}
                   </div>
                 ) : null}
                 <div role="cell" className={tableStyles.userCell}>
                   <PersonAvatar className={tableStyles.avatar} userId={guest.userId || undefined} name={label} size={28} />
                   <span className={styles.memberText}>
                     <strong>{label}</strong>
-                    <span className={tableStyles.userSub}>{guest.userId ? guest.email : t("guestEmailInvite")}</span>
+                    <span className={tableStyles.userSub}>{guest.app ? t("appAccountGuest") : guest.userId ? guest.email : t("guestEmailInvite")}</span>
                   </span>
                 </div>
                 <div role="cell" className={tableStyles.cell}>
@@ -223,11 +223,11 @@ export function WorkspaceGuestList({ session, workspace, query, canManage, onCou
                 </div>
                 {canManage ? (
                   <div role="cell" className={guestStyles.endCell}>
-                    <button type="button" className={guestStyles.moreButton} aria-label={t("guestActions", { name: label })}
+                    {guest.app ? null : <button type="button" className={guestStyles.moreButton} aria-label={t("guestActions", { name: label })}
                       aria-haspopup="menu" aria-expanded={menuFor === guestKey} disabled={dimmed} data-workspace-guest-actions
                       onClick={(event) => { menuTrigger.current = event.currentTarget; setMenuFor(menuFor === guestKey ? null : guestKey); }}>
                       <DotsHorizontal size="regular" aria-hidden="true" />
-                    </button>
+                    </button>}
                   </div>
                 ) : null}
               </div>

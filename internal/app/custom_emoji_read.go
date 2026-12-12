@@ -89,8 +89,7 @@ const errorCodeCustomEmojiForbidden = "LEAFEN_CUSTOM_EMOJI_FORBIDDEN"
 var errCustomEmojiForbidden = errors.New(errorCodeCustomEmojiForbidden)
 
 // authorizeCustomEmojiChange lets whoever added a custom emoji, or the
-// workspace's owner, rename or delete it, as Notion's settings do ("Workspace
-// owners can edit or delete any emoji").
+// workspace's owner, rename or delete it.
 func authorizeCustomEmojiChange(authorization workspaceAuthorization, emoji storedCustomEmoji) error {
 	if emoji.CreatedBy == authorization.PrincipalID || authorization.Role == workspaceRoleOwner {
 		return nil

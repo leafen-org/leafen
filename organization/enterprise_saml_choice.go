@@ -54,18 +54,18 @@ func samlExchangeAskOf(event *core.RequestEvent, input leafen.SAMLExchangeInput)
 
 // samlAddressChoice is the choice the SSO offers when the address it proved
 // is held unproven by holder: logging in to that account where the
-// organization signs that account in, as authorizeSAMLIdentity asks of an
+// connection signs that account in, as authorizeSAMLIdentity asks of an
 // account it finds, and a new account where the SSO makes accounts
 // (provisionSAMLAccount). With neither, the sign-in is refused, as it was.
 func samlAddressChoice(app core.App, provider storedSAMLProvider, email string, holder *core.Record, codeHash string, expiresAt int64) (*leafen.AuthProviderChoice, error) {
-	if err := requireVerifiedOrganizationDomain(app, provider.OrganizationID, email); err != nil {
+	if err := requireConnectionDomain(app, provider.ConnectionID, email); err != nil {
 		return nil, leafen.RefusedUnlessStorage(errSAMLIdentityDenied, err)
 	}
-	authorization, err := leafen.AuthorizeOrganization(app, holder.Id, provider.OrganizationID, leafen.PermissionOrganizationActive)
-	if err != nil && !leafen.IsPermissionDenied(err) {
+	deactivated, err := directoryDeactivated(app, provider.ConnectionID, holder.Id)
+	if err != nil {
 		return nil, err
 	}
-	account := err == nil && authorization.Role != leafen.OrganizationRoleGuest
+	account := !deactivated
 	newAccount := provider.AccountCreation != leafen.SAMLAccountCreationOff
 	if !account && !newAccount {
 		return nil, errSAMLIdentityDenied

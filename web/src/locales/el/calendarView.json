@@ -11,15 +11,6 @@
     "nextWeek": "Επόμενη εβδομάδα",
     "nextMonth": "Επόμενος μήνας"
   },
-  "weekdays": {
-    "sun": "Κυρ",
-    "mon": "Δευ",
-    "tue": "Τρι",
-    "wed": "Τετ",
-    "thu": "Πεμ",
-    "fri": "Παρ",
-    "sat": "Σαβ"
-  },
   "gridAriaLabel": "Ημερολόγιο {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} στοιχείο",

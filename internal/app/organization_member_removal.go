@@ -12,8 +12,7 @@ import (
 // workspaces go as a workspace owner's removal does, and the pages shared
 // with them or an address they proved, their teamspaces,
 // permission groups, property access, admin roles, agent access and their
-// pending requests go with them — as Notion's removal of a guest takes the
-// pages shared with them. Shared with afresh, they open only that. A
+// pending requests go with them. Shared with afresh, they open only that. A
 // deactivation keeps it all for a reactivation. A teamspace they alone own
 // keeps them as its owner, as a teamspace's last owner can't be removed.
 

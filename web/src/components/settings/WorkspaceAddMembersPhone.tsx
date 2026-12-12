@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
+import { SharePersonMark } from "@/components/page/SharePersonMark";
 import { ChevronLeft, ChevronRight, EnvelopeLetterIcon } from "@/icons/leafen";
 import styles from "./WorkspaceAddMembersDialog.module.css";
 import phoneCss from "./WorkspaceAddMembersPhone.module.css";
@@ -12,24 +13,24 @@ import { Backdrop } from "@/lib/overlayLayer";
 /** One person or address the field found (WorkspaceAddMembersDialog). */
 export type AddMembersTouchSuggestion = {
   key: string; label: string; email: string; userId?: string; avatar?: string | null; here: boolean; address?: boolean;
+  /** One of the workspace's guests, with its yellow "게스트" tag. */
+  guest?: boolean;
 };
 
 /**
- * "멤버 추가" on a touch screen, as Notion's phone (seen 2026-11-15 and
- * 2026-11-16 at 402, iPhone Safari): a whole screen with "취소" and "초대" in
+ * "멤버 추가" on a touch screen: a whole screen with "취소" and "초대" in
  * its head, the search, the role an invitation brings under "사용 권한 수준",
  * then what the search found under "사용자 선택" in the screen's own rows —
+ * before anything is typed the workspace's guests, each tagged "게스트" —
  * an address typed by a ring with its first letter, a person by their face —
- * pushing what follows down, no list floating over it (seen 2026-11-16 07:29,
- * "a@b.co") — someone here already with Notion's grey "초대됨" tag, words
+ * pushing what follows down, no list floating over it — someone here already with a grey "초대됨" tag, words
  * that are no address and find no one asking for one over a "✉" row of what
- * was typed ("z", "jun", seen 2026-11-16); and Leafen's "이름으로 초대" under that, opening a screen of its
+ * was typed ("z", "jun"); and Leafen's "이름으로 초대" under that, opening a screen of its
  * own with the same head — a dark "‹" back at its start and its name in the
  * middle — and the same 16 of side room (WorkspaceNameInvitations). On a
- * touch screen wider than a phone, as Notion's iPad (seen 2026-11-16 at 834,
- * the settings open): the same, in the window in the screen's middle
+ * touch screen wider than a phone: the same, in the window in the screen's middle
  * (PhoneSheetWindow) over the settings' shade, its rows the window's 28px
- * ones (WorkspaceAddMembersPhone.module.css). Notion's carries no note with
+ * ones (WorkspaceAddMembersPhone.module.css). It carries no note with
  * the invitation.
  */
 export function WorkspaceAddMembersTouch({
@@ -49,7 +50,7 @@ export function WorkspaceAddMembersTouch({
   onView(view: "email" | "name"): void;
   /** The search with its chips. */
   field: ReactNode;
-  /** What the search found, shown while it is typed. */
+  /** What the search found, shown while it is typed; before that the workspace's guests. */
   suggestions: readonly AddMembersTouchSuggestion[];
   activeKey?: string;
   onPick(suggestion: AddMembersTouchSuggestion): void;
@@ -93,7 +94,7 @@ export function WorkspaceAddMembersTouch({
             <span className={phoneCss.label}>{t("memberPhoneLevel")}</span>
             {role}
           </div>}
-          {/* Words that find no one and are no address yet ask for one over what was typed, as Notion's phone ("z", seen 2026-11-16 at 402). */}
+          {/* Words that find no one and are no address yet ask for one over what was typed. */}
           {unfound ? <div className={phoneCss.part} id={listId} role="listbox" aria-label={t("topBar:inviteTypeEmail")}>
             <span className={phoneCss.label} aria-hidden="true">{t("topBar:inviteTypeEmail")}</span>
             <div role="option" aria-disabled="true" aria-selected={false} className={`${phoneCss.row} ${phoneCss.person}`} data-add-members-unfound>
@@ -109,7 +110,9 @@ export function WorkspaceAddMembersTouch({
                 onMouseDown={(event) => event.preventDefault()} onClick={() => onPick(suggestion)}>
                 {suggestion.address ? <span className={phoneCss.letter} aria-hidden="true">{nameInitial(suggestion.label)}</span>
                   : <PersonAvatar userId={suggestion.userId ?? suggestion.email} avatar={suggestion.avatar} name={suggestion.label} size={wide ? 20 : 28} />}
-                <span className={phoneCss.personName} {...ownWords()}>{suggestion.label}</span>
+                {suggestion.guest ? <span className={phoneCss.personNamed}>
+                  <span className={phoneCss.personName} {...ownWords()}>{suggestion.label}</span><SharePersonMark guest />
+                </span> : <span className={phoneCss.personName} {...ownWords()}>{suggestion.label}</span>}
                 {suggestion.here ? <span className={phoneCss.personHere}>{t("addMembersHere")}</span> : null}
               </div>
             ))}

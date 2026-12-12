@@ -164,6 +164,7 @@
     "empty": "Hakuna faili za hati kwenye kurasa unazoweza kuona.",
     "noMatch": "Hakuna hati zilizopatikana.",
     "loadFailed": "Imeshindwa kupakia hati.",
+    "loading": "Inapakia nyaraka…",
     "open": "Fungua {{name}}",
     "newDocument": "Hati mpya",
     "where": "Katika",

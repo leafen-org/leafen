@@ -15,7 +15,7 @@ import { useFilterThisPage } from "./filterThisPage";
 import { requestDatabaseTemplate, useDatabaseTemplates } from "@/lib/databaseTemplateRequests";
 import type { DatabaseSubitemsFeature, Page } from "@/lib/types";
 import { useViewRowPathDatabase } from "./useViewRowPathDatabase";
-import { toolbarSubitemsFeature } from "./subitemFilterScope";
+import { subitemsWhilePaired, toolbarSubitemsFeature } from "./subitemFilterScope";
 import { useDefaultTemplateRows } from "./useDefaultTemplateRows";
 import { useTemplateBodyRows } from "./templateBodyRows";
 import { usePublicPageHref } from "@/lib/publicPageLinks";
@@ -32,7 +32,7 @@ import { api } from "@/api";
 import type { GraphBlock, GraphDataSource, GraphProperty, GraphRow, GraphView } from "@/contentGraph";
 import { createDatabaseAutomationService } from "@/databaseAutomationApi";
 import { copyText } from "@/lib/copyText";
-import { splitArchivedDatabaseRows } from "@/lib/databaseRowArchive";
+import { useShownDatabaseRows } from "./shownDatabaseRows";
 import { createDatabaseRowPageService } from "@/lib/databaseRowPageService";
 import { useInlineDatabaseRequests } from "@/lib/inlineDatabaseRequests";
 import { createCardPageContent } from "@/lib/cardPageContent";
@@ -53,10 +53,11 @@ import { BoardView } from "./BoardView";
 import { useNativeBoardView } from "./useNativeBoardView";
 import { RowPageWhileReading, useRowPageWhileReading } from "./rowPageWhileReading";
 import { useRowPageReads } from "./useRowPageReads";
+import { useRowPageAsListed } from "./useRowPageAsListed";
 import { ViewSearchHighlight } from "./ViewSearchHighlight";
 import { DatabaseView, type DatabaseViewOperationContext, type DatabaseViewOpenMode, type DatabaseViewSnapshot } from "./DatabaseView";
 import { DatabaseViewRenderer, type DatabaseViewRenderers } from "./DatabaseViewRenderer";
-import { FormView } from "./FormView";
+import { VisitedFormView } from "./VisitedFormView";
 import { NativeCardDatabaseViewMount } from "./NativeCardDatabaseViewMount";
 import { NativeDatabaseToolbarMount } from "./NativeDatabaseToolbarMount";
 import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
@@ -133,9 +134,7 @@ export type NativeDatabaseViewMountProps = {
   configurationReady?: boolean;
   readOnly?: boolean;
   /**
-   * Its pages shown to read only, its view still set: a layout builder's tab,
-   * as Notion's preview (seen 2026-11-12: no page made, opened, moved or
-   * edited in any layout, its filter, sort and settings at work).
+   * Its pages shown to read only, its view still set: a layout builder's tab.
    */
   preview?: boolean;
   /** Its pages read only, still opened, while its views are written: People for its owner (PeopleDatabaseView). */
@@ -185,15 +184,15 @@ export function NativeDatabaseViewMount({
   listOnly = false, listAutomations = null,
 }: NativeDatabaseViewMountProps) {
 	const pageId = source.pageId ?? containerPageId;
-  // What its filters and new rows take as "this page": a layout tab's open page (FilterThisPageContext), else the page it sits in; in a template's body none: no row holds a template in a relation, so its views keep no row by it and one made there takes none, as Notion's shows them (seen 2026-11-20: its row there made, its relation shown empty; a refused one went, with two errors) — the template takes it on a two-way relation's other side instead (templateBodyRows.ts).
+  // What its filters and new rows take as "this page": a layout tab's open page (FilterThisPageContext), else the page it sits in; in a template's body none: no row holds a template in a relation, so its views keep no row by it and one made there takes none — the template takes it on a two-way relation's other side instead (templateBodyRows.ts).
   const thisPage = useFilterThisPage(), filterPageId = thisPage?.template ? "" : thisPage?.rowId ?? containerPageId;
   // A source in the trash where it stands, or with its page, shows to read only (DatabaseSourceTrashedBanner).
   const sourceInTrash = databaseSourceInTrash(block, source), sourcePageInTrash = source.sourcePageInTrash === true;
   // Its page locked or unlocked, each cell, card and control turns read only
   // or back behind the press's frame, in pieces a newer press passes, not in
-  // it (2026-11-13: three tables of 140 rows held "페이지 잠금" 420–620 ms).
+  // it.
   const readOnly = useDeferredValue(readOnlyHere) || sourcePageInTrash || sourceInTrash;
-  // What its pages allow: nothing in a preview or where only its views are written, its view still set as `readOnly` lets it.
+  // What its pages allow: nothing in a preview or where only its views are written, its view still set as `readOnly` lets it; rows shared to edit on their own their values (rowValuesReadOnly).
   const rowsReadOnly = readOnly || preview || rowsOnlyRead;
   const { t } = useTranslation(["rowMenu", "pageTreeItem", "databaseView", "tableView", "pageArchive"]);
   // A locked database keeps its rows editable but not its views and properties.
@@ -201,12 +200,12 @@ export function NativeDatabaseViewMount({
   // The toolbar reads the source's task features; the table keeps a toggle's room while sub-items are on, a list nests them and cards follow their view's option.
   const [loadedSubitems, setSubitems] = useState<DatabaseSubitemsFeature | null>(null);
   // A wiki's views show its pages flat, without the pair that nests them (wikiSourceShape).
-  const { rows: sourceRows, properties, subitems } = useWikiSourceShape(source.id, storedRows, storedProperties, loadedSubitems);
-  // Views show the rows that are not archived, or only the archived ones
-  // while "보관된 페이지 보기" is on for the view; archived rows stay openable.
-  const { active: activeRows, archived: archivedRows } = useMemo(() => splitArchivedDatabaseRows(sourceRows), [sourceRows]);
+  const { rows: sourceRows, properties, subitems } = useWikiSourceShape(source.id, storedRows, storedProperties, subitemsWhilePaired(loadedSubitems, storedProperties));
+  // Views show the rows that are not archived, or only the archived ones while "보관된 페이지 보기" is on for
+  // the view; archived rows stay openable, and a fresh row closed untouched leaves at once (shownDatabaseRows).
+  const { active: activeRows, archived: archivedRows } = useShownDatabaseRows(sourceRows);
   const archivedMode = useArchivedRowsMode(activeView.id);
-  const rows = archivedMode.viewing && !embedded ? archivedRows : activeRows;
+  const rows = archivedMode.viewing && !embedded ? archivedRows : activeRows, rowsWritten = !rowsReadOnly || !preview && !sourceInTrash && rows.some((row) => row.editableForMe);
   const { notify } = useProductToast();
   // A change the server didn't get waits in the page's outbox, which the
   // connection bar says once; anything else that failed is said here.
@@ -220,9 +219,9 @@ export function NativeDatabaseViewMount({
   const [taskSettings, setTaskSettings] = useState<boolean | null>(null), [taskRoles, setTaskRoles] = useState<ReadonlySet<string>>(() => new Set());
   const subitemsOn = subitems !== null, taskDatabase = taskSettings ?? source.taskDatabase === true; // settings unread (offline): the read's mark
   const cardPageContent = useMemo(() => session ? createCardPageContent(session) : null, [session]);
-  // An inline database is a piece of its pages' path, as Notion's.
+  // An inline database is a piece of its pages' path.
   const ownPage = useDatabaseOwnPage(), fullPageHref = useDatabaseFullPageLink();
-  // Its own page's title, which alone of the page list draws it again (productPagesStore.tsx): a database page's; an inline one shown alone (a peek, "전체 페이지로 열기", a home's pin) is its block's name, as Notion's builder (seen 2026-11-18).
+  // Its own page's title, which alone of the page list draws it again (productPagesStore.tsx): a database page's; an inline one shown alone (a peek, "전체 페이지로 열기", a home's pin) is its block's name.
   const ownPageTitle = useProductPagesSelect((pages) => (ownPage ? pages?.pages.find((page) => page.id === pageId && page.kind === "database") : undefined)?.title);
   // As a page made from it names it: a linked view's the database it shows, one of several with its source under it.
   const pathDatabase = useViewRowPathDatabase({ block, source, dataSources, views, pageId, displayTitle, ownPage: Boolean(ownPage), href: fullPageHref });
@@ -231,8 +230,7 @@ export function NativeDatabaseViewMount({
   const savedViews = useMemo(() => views.some((view) => view.id === activeView.id) ? views : [...views, activeView],
     [activeView, views]);
   // Only where others can open the database: on a page the reader alone opens, and on My tasks, the person's own, a change saves
-  // to the view, as Notion's (seen 2026-11-02; My tasks 2026-11-24 in two tabs: no "모두에게 저장", a filter changed stayed after a
-  // reload) — but a locked one's views take no change, so its filters and sorts stay the reader's own, kept here, there too.
+  // to the view — but a locked one's views take no change, so its filters and sorts stay the reader's own, kept here, there too.
   const onlyReader = usePageOnlyReader(session, listOnly ? undefined : containerPageId ?? pageId) || listOnly === "tasks";
   const personal = useTemplateBodyRows(thisPage, source, activeView, properties, useDatabasePersonalQueries({ // A row its views make in a template's body is the template's too (templateBodyRows.ts).
     views: savedViews, enabled: !embedded && (onlyReader !== true || structureLocked), userId: session?.user.id,
@@ -270,7 +268,7 @@ export function NativeDatabaseViewMount({
   // A database page opened from the view edits its properties as the
   // view's cells do.
   const { propertyCellEnvironment: rowPageCellEnvironment } = useNativePropertyCells({
-    adapter: rowsReadOnly ? undefined : tableAdapter, contextIdentity, currentUserId: session?.user.id, dataSource: source, dataSources,
+    adapter: rowsWritten ? tableAdapter : undefined, contextIdentity, currentUserId: session?.user.id, dataSource: source, dataSources,
     filterGraph, pageId, properties, requestGeneration: generation.current.value, rows, workspaceId,
   });
   const trashedRowIds = useTrashedAddressRow(session, source.id, sourceRows, !onOpenRow);
@@ -292,16 +290,15 @@ export function NativeDatabaseViewMount({
   const openedPages = useMemo(() => openedRowId ? [...openPages, openedRowId] : openPages, [openPages, openedRowId]);
   // A view that opens its rows itself neither opens nor reads a row page for the one in the address (useDatabaseViewController).
   const opensRowsItself = Boolean(onOpenRow);
-  const rowPageService = useMemo(
-    () => session && !opensRowsItself ? createDatabaseRowPageService(session, setRowPageSnapshot) : null,
-    [opensRowsItself, session],
-  );
+  const rowPageService = useMemo(() => session && !opensRowsItself ? createDatabaseRowPageService(session, setRowPageSnapshot) : null, [opensRowsItself, session]);
+  // A wiki's page peeked here shows its archive and lock as the page list shows them at a menu's press, and leaves the views archived.
+  useRowPageAsListed(openedRowId, rowPageSnapshot, setRowPageSnapshot, () => Promise.all([openedRowId && rowPageService?.refresh(openedRowId), databaseViewAdapter.dataSources?.reread()]));
   useEffect(() => () => rowPageService?.dispose(), [rowPageService]);
   useEffect(() => setToolbarSearch(""), [activeView.id]);
   const rowPageUnanswered = useRowPageRead(controller.rowSelection?.rowId, rowPageService, rows, () => setRowPageSnapshot(null), () => {
     controller.closeRow();
     notify(t("tableView:rowLoadErrorTitle"), "error");
-  }, (rowId, text, rowsNow) => saveHeldRowTitle(rowsReadOnly ? undefined : tableAdapter, rowsNow,
+  }, (rowId, text, rowsNow) => saveHeldRowTitle(rowsWritten ? tableAdapter : undefined, rowsNow,
     properties.find((property) => property.dataSourceId === source.id && property.type === "title")?.id, rowId, text, () => true),
   // A row made here opens at once, before the server has it (rowMadeHere.ts).
   (row) => { if (session) setRowPageSnapshot(rowPageMadeHere(session, row, properties, source.pageId ?? pageId, workspaceId, { blocks: [block], dataSources, views })); });
@@ -358,9 +355,9 @@ export function NativeDatabaseViewMount({
   const clearToolbarSearch = useCallback(() => setToolbarSearch(""), []);
   const noResults = useViewNoResultsCommands(toolbarCommands, clearToolbarSearch, embedded ? widgetHead?.slot ?? null : null, filterBarSurface);
   const openPropertySettings = useCallback((propertyId: string) => toolbarCommands.current?.openPropertySettings(propertyId), []);
-  // "새 보기로 저장": the viewer's own filters and sorts as a new view.
-  const saveViewAsNew = useSaveViewAsNew({ snapshot, operations: controller.operations, signal: controller.lifecycle.signal, effectiveView: personal.effectiveView,
-    resetOwnQuery: personal.resetOwnQuery, setOwnQuery: personal.setOwnQuery, openSettings: () => toolbarCommands.current?.openViewSettings() });
+  const saveViewAsNew = useSaveViewAsNew({ snapshot, operations: controller.operations, signal: controller.lifecycle.signal, // "새 보기로 저장": the viewer's own filters and sorts as a new view.
+    effectiveView: personal.effectiveView, resetOwnQuery: personal.resetOwnQuery, setOwnQuery: personal.setOwnQuery,
+    openSettings: () => toolbarCommands.current?.openViewSettings(), keepSheetUnder: () => toolbarCommands.current?.keepUnderSettings?.() });
   // A relation a table's header makes finds its databases by name.
   const searchRelationDatabases = useMemo(
     () => session && !readOnly ? createRelationDatabaseSearch(session, workspaceId) : undefined,
@@ -423,12 +420,12 @@ export function NativeDatabaseViewMount({
     trashRows={rowWritable ? async (rowIds) => { await changeRowTrash(rowIds, true); } : undefined}
     duplicateRows={rowWritable && tableAdapter ?
       (rowIds, place) => tableAdapter.duplicateRows(rowIds, () => true, activeView, place) : undefined}
-    propertyCellEnvironment={rowsReadOnly ? undefined : rowPageCellEnvironment}
+    propertyCellEnvironment={rowsWritten ? rowPageCellEnvironment : undefined}
     chartRows={{ filterSnapshot: propertyValueSnapshot, sourceContainerId: boardSnapshot.sourceContainerId ?? block.id }} />;
   const quickFilterAdapter = tableAdapter ?? boardAdapter ?? timelineAdapter;
   const viewWritable = !readOnly && !structureLocked && Boolean(session && quickFilterAdapter);
   // A reader, a locked database's writer and a visitor to its published page change its filters and sorts for themselves alone,
-  // as Notion's do (seen 2026-12-06, a locked one: "필터" kept as the reader's own, with "초기화"), for this visit a visitor's.
+  // for this visit a visitor's.
   const readerPills = !viewWritable && (readOnly || structureLocked) && !embedded;
   const ownQuery = personal.hasOwnQuery(activeView.id) ? { saved: activeView, onReset: () => personal.resetOwnQuery(activeView.id),
     onSaveForEveryone: viewWritable ? () => personal.saveForEveryone(activeView.id) : undefined, onSaveAsNewView: viewWritable ? () => void saveViewAsNew(activeView) : undefined } : null;
@@ -438,7 +435,7 @@ export function NativeDatabaseViewMount({
     dataSource={source} dataSources={dataSources} filterGraph={filterGraph}
     onAddProperty={onAddProperty ? (type, name, config) => onAddProperty(source, type, name, config) : undefined}
     searchRelationDatabases={searchRelationDatabases}
-    // A table head's "⋯" opens the view settings at "속성 표시 여부", docked at the side, as Notion's (seen 2026-11-06).
+    // A table head's "⋯" opens the view settings at "속성 표시 여부", docked at the side.
     onOpenProperties={() => toolbarCommands.current?.openViewSettings("properties")}
     onOpenGroupSettings={() => toolbarCommands.current?.openViewSettings("group")}
     onFilterProperty={viewWritable || readerPills ? filterBarSurface.add : undefined}
@@ -456,7 +453,7 @@ export function NativeDatabaseViewMount({
     openRowContextMenu={rowMenu.openRowContextMenu} openRowContextMenuFromElement={rowMenu.openRowContextMenuFromElement}
     pageId={pageId} contextPageId={filterPageId} properties={properties} readOnly={rowsReadOnly} rowContextMenu={rowMenu.rowContextMenu}
     rows={rows} subitems={subitems} view={toolbarView} workspaceId={workspaceId} />;
-  const formView = <FormView bounds={nativeFormSurfaceBounds} dataSource={source} formService={formService}
+  const formView = <VisitedFormView bounds={nativeFormSurfaceBounds} dataSource={source} formService={formService}
     onAddProperty={onAddProperty} onConfiguredView={onConfiguredView} pageId={pageId} properties={properties}
     onUpdateProperty={tableAdapter && !readOnly && !structureLocked ? (property) => {
       const owner = generation.current.value;
@@ -517,7 +514,7 @@ export function NativeDatabaseViewMount({
       "success");
     else notify(t("databaseView:copyViewLinkFailed"), "error");
   };
-  // A database's own page has no "»" to fold its tools (Notion's, seen 2026-11-02).
+  // A database's own page has no "»" to fold its tools.
   // A dashboard asks a widget for its settings, "보기 편집" or a widget just given its layout ("새 보기").
   const widgetSlot = embedded ? widgetHead?.slot ?? null : null;
   useEffect(() => {
@@ -549,9 +546,9 @@ export function NativeDatabaseViewMount({
     }}
     onResetOwnQuery={structureLocked && personal.hasOwnQuery(activeView.id) ? () => personal.resetOwnQuery(activeView.id) : undefined}
     onRowCreated={(rowId,
-      row) => {
+      row, titleLeft) => {
         const way = effectiveOpenPageIn(toolbarView);
-        requestPageTitleFocus(rowId);
+        if (!titleLeft) requestPageTitleFocus(rowId);
         const made = row && session ?
           rowPageMadeHere(session, row, properties, source.pageId ?? pageId, workspaceId,
             { blocks: [block], dataSources, views }) :
@@ -567,7 +564,7 @@ export function NativeDatabaseViewMount({
   const lockedRow = rowPageSnapshot?.row, rowPage = { readOnly: rowPageReadOnly, writable: rowPageWritable };
   const rowLock = lockedRow && rowPage.writable && !trashedRow ? {
     locked: lockedRow.locked, unlockedForMe: lockedRow.unlockedForMe,
-    onLock: (locked: boolean) => changeRowLock(() => rowPageService?.setLock(lockedRow.id, locked),
+    onLock: (locked: boolean) => changeRowLock(() => rowPageService?.setLock(lockedRow.id, locked, rowPageSnapshot),
       t("toast.couldntChangePageLock")),
     onLockForMe: (unlocked: boolean) => void changeRowLock(() => rowPageService?.setLockForMe(lockedRow.id, unlocked, rowPageSnapshot),
       t("toast.couldntChangeLockForMe")),
@@ -647,7 +644,7 @@ export function NativeDatabaseViewMount({
         session={session ?? undefined} workspaceId={workspaceId} bodyReadOnly={rowPage.readOnly || Boolean(trashedRow)}
         currentUserId={session?.user.id}
         onUnarchive={rowPage.writable && !trashedRow ? () => setRowArchived(shownRowPage.row.id, false) : undefined}
-        onRestore={rowWritable && trashedRow ? () => changeRowTrash(trashedRow.id, false) : undefined}
+        onRestore={trashedRow && (rowWritable || rowPageSnapshot?.accessRole === "view" || rowPageSnapshot?.accessRole === "comment") ? () => changeRowTrash(trashedRow.id, false) : undefined}
         onDeleteForever={rowWritable && trashedRow ? () => deleteRowForever(trashedRow.id) : undefined} />
       {rowMenu.rowPageActionsMenu}
       {session && rowPageSnapshot && commentsRow?.rowId === rowPageSnapshot.row.id ? (
@@ -678,8 +675,8 @@ export function NativeDatabaseViewMount({
     </OpenDatabasePagesContext.Provider>
     </OutsideDatabaseSourceRules> :
     undefined;
-  // "레이아웃 사용자 지정" lays out this database's pages on them (Notion's, seen 2026-10-12).
-  // A Sprints database's status is kept as a task database's own properties are: its type stays and it isn't deleted (Notion's, seen 2026-11-07).
+  // "레이아웃 사용자 지정" lays out this database's pages on them.
+  // A Sprints database's status is kept as a task database's own properties are: its type stays and it isn't deleted.
   const lockedRoles = useMemo(() => source.sprintStatusPropertyId ? new Set([...taskRoles, source.sprintStatusPropertyId]) : taskRoles,
     [source.sprintStatusPropertyId, taskRoles]);
   const builder = useDatabasePageLayoutBuilder(session && !readOnly && !rowsOnlyRead ? {
@@ -709,7 +706,7 @@ export function NativeDatabaseViewMount({
     <DashboardWidgetEditingContext.Provider value={widgetHead?.mode === "edit"}>
     <CellCommentsProvider {...cellComments}><DatabaseRowKindProviders {...rowKinds}>
       <div className={embeddedStyles.embedded} data-database-view-embedded={activeView.id}>
-        {/* Its tools in the widget's head, as Notion's (seen 2026-11-05). */}
+        {/* Its tools in the widget's head. */}
         {widgetHead ? createPortal(databaseToolbar, widgetHead.slot) : null}
         <DatabaseRowCommentKey onComment={rowMenu.commentOnRow}><DatabaseViewRenderer activeType={activeView.type} renderers={renderers} /></DatabaseRowCommentKey>{rowPreview}{layoutBuilder}{accessDialog}
       </div>
@@ -731,7 +728,7 @@ export function NativeDatabaseViewMount({
         onViewSettings={trigger => toolbarCommands.current?.openMenu("view", trigger)} onCopyViewLink={copyViewLink} databaseToolbar={databaseToolbar} filterBar={filterBar}
         archivedBar={archivedMode.viewing && !embedded ? <ArchivedRowsBar onExit={archivedMode.exit} /> : null}
         sourceTrashedBar={(sourceInTrash || sourcePageInTrash) && !ownPage && !embedded ? <DatabaseSourceTrashedBanner block={block} source={source} ownHref={fullPageHref} /> : null}
-        renderer={<DatabaseRowCommentKey onComment={rowMenu.commentOnRow}><ViewSearchHighlight query={toolbarSearch}><DatabaseRowsPreviewContext.Provider value={preview}>
+        renderer={<DatabaseRowCommentKey onComment={rowMenu.commentOnRow}><ViewSearchHighlight query={toolbarSearch} viewType={activeView.type}><DatabaseRowsPreviewContext.Provider value={preview}>
           {preview ? <div className={previewStyles.preview} data-rows-preview><DatabaseViewRenderer activeType={activeView.type} renderers={renderers} /></div>
             : <DatabaseViewRenderer activeType={activeView.type} renderers={renderers} />}</DatabaseRowsPreviewContext.Provider></ViewSearchHighlight></DatabaseRowCommentKey>}
         rowPreview={<DatabasePropertySettingsContext.Provider value={null}>{rowPreview}</DatabasePropertySettingsContext.Provider>} /></DatabaseViewControlsContext.Provider>

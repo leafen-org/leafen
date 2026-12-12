@@ -8,6 +8,7 @@
   "comment": "Kommentaar",
   "copiedPageLink": "Bladsyskakel na knipbord gekopieer",
   "copyLink": "Kopieer skakel",
+  "shareLink": "Deel skakel",
   "copyInviteLink": "Kopieer uitnodigingskakel",
   "expired": "Verval",
   "fullAccess": "Volle toegang",
@@ -115,12 +116,8 @@
     "settings": "Webwerfinstellings"
   },
   "siteReach": {
-    "loopback": "Net die rekenaar waarop Leafen loop, maak hierdie bediener oop, so niemand anders kan dit nog sien nie.",
-    "home": "Net sy eie netwerk maak hierdie bediener oop, so niemand buite dit kan dit nog sien nie."
-  },
-  "webLinkBanner": {
-    "text": "Op die web gedeel: enigiemand met die skakel kan hierdie bladsy bekyk.",
-    "editorsTip": "Redigeerders se name kan sigbaar wees vir almal wat hierdie bladsy kan bekyk."
+    "loopback": "Maak net op hierdie rekenaar oop; niemand anders sien dit nog nie.",
+    "home": "Maak net op hierdie netwerk oop; niemand buite sien dit nog nie."
   },
   "requestEdit": "Versoek redigeertoegang",
   "editRequested": "Wysigtoegang aangevra",
@@ -200,6 +197,7 @@
   "restoreOptions": "Sien opsies om toestemmings te herstel",
   "viewDefaults": "Bekyk verstekke",
   "restoreSettings": "Herstel instellings",
+  "restoreShort": "Herstel",
   "relinkTitle": "Herkoppel deelinstellings?",
   "relinkDetail": "Hierdie instellings val terug op dié van <page>{{title}}</page>",
   "relinkMore_one": "en nog {{count}}",
@@ -363,7 +361,8 @@
     "allow": "Gee leestoegang",
     "ok": "OK",
     "allowed": "Almal wat jy uitgenooi het, kan nou die gekoppelde items lees.",
-    "refused": "Sommige items kon nie vir hulle oopgemaak word nie."
+    "refused": "Sommige items kon nie vir hulle oopgemaak word nie.",
+    "unread": "Kon nie nagaan of almal wat jy genooi het die gekoppelde items kan oopmaak nie. Die bladsy is reeds gedeel."
   },
   "shareOffline": {
     "title": "Geen verbinding met die bediener nie",

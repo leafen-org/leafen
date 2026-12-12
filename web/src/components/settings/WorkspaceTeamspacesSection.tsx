@@ -33,7 +33,7 @@ import { ownWords } from "@/lib/textDirection";
 type TeamspaceStatus = "active" | "archived";
 type OpenDialog = { view: TeamspaceDialogView; teamspaceId?: string; invite?: boolean } | null;
 
-// The day in the language's short date, as Notion's ("26. 11. 6.", seen 2026-11-07):
+// The day in the language's short date:
 // "11/6/26" in English and, where the language writes its year whole, "2026-11-06" in Afrikaans.
 function updatedLabel(value: number) {
   const date = new Date(value);
@@ -56,8 +56,8 @@ export function WorkspaceTeamspacesSection({
     "common",
   ]);
   const titleId = useId();
-  // Every active teamspace for the workspace's owner, a private one they are not in too, as Notion's
-  // Enterprise owner's table (readTeamspaceTableSnapshotState); the sidebar, search and moves keep to the visible ones.
+  // Every active teamspace for the workspace's owner, a private one they are not in too
+  // (readTeamspaceTableSnapshotState); the sidebar, search and moves keep to the visible ones.
   const controller = useTeamspaceDialog({ session, workspace, everyTeamspace: true });
   const [status, setStatus] = useState<TeamspaceStatus>("active");
   const [query, setQuery] = useState("");
@@ -84,11 +84,11 @@ export function WorkspaceTeamspacesSection({
   const owners = useMemo(() => [...new Set(source.flatMap((teamspace) => teamspace.summary.ownerLabels))]
     .sort((left, right) => left.localeCompare(right)), [source]);
   const normalizedQuery = query.trim().toLocaleLowerCase();
-  // The latest updated first, as Notion's "마지막 업데이트 ↓" (seen 2026-11-07).
+  // The latest updated first.
   const filtered = useMemo(() => source.filter((teamspace) => {
     if (owner && !teamspace.summary.ownerLabels.includes(owner)) return false;
     if (access && teamspace.access !== access) return false;
-    // "팀스페이스 자체 설정": one that sets its own page security (Notion's 보안 filter).
+    // "팀스페이스 자체 설정": one that sets its own page security.
     if (security === "custom" && !teamspace.disablePublishing && !teamspace.disableGuests && !teamspace.disableExport) return false;
     if (!normalizedQuery) return true;
     return [teamspace.name, teamspace.description, ...teamspace.summary.ownerLabels]
@@ -119,16 +119,14 @@ export function WorkspaceTeamspacesSection({
   }, [controller, controller.view]);
 
   // A workspace owner's own way into an archived one they don't own, over its way back
-  // (selfMembershipRows, Notion's Enterprise rows): only its owners bring it back.
+  // (selfMembershipRows): only its owners bring it back.
   function archivedSelfRows(teamspace: DialogTeamspace) {
     if (!controller.workspaceAdmin || teamspace.membershipRole === "owner") return [];
     return selfMembershipRows(menuT, teamspace, (action: SidebarTeamspaceAction) => void rowActions.act(teamspace, action));
   }
 
   // An active row pressed outside its controls opens its settings, as its
-  // "…" › 팀스페이스 설정 does (Notion's, seen 2026-11-16: the name, three
-  // times in three tabs, and the row's empty part open that window on 멤버;
-  // an archived row takes no press, seen once). Its controls, and the menus
+  // "…" › 팀스페이스 설정 does. Its controls, and the menus
   // they open over it, keep their own presses.
   function openFromRow(event: MouseEvent<HTMLElement>, teamspaceId: string) {
     const target = event.target, row = event.currentTarget;
@@ -162,7 +160,7 @@ export function WorkspaceTeamspacesSection({
     { value: "archived", label: t("teamspaceDialog:tabs.archived") },
   ];
   const ownersOnly = controller.settings?.ownersOnlyCreate === true;
-  // Asked first both ways, as Notion's (teamspaceSecurityConfirm.tsx).
+  // Asked first both ways (teamspaceSecurityConfirm.tsx).
   async function changeOwnersOnly(next: boolean) {
     if (await confirmOwnersOnlyCreate(next)) await controller.updateSettings(next, t("teamspaceDialog:notice.policySaved"));
   }
@@ -175,10 +173,10 @@ export function WorkspaceTeamspacesSection({
       aria-busy={controller.busy || undefined}
       data-teamspace-workspace-board
     >
-      {/* As Notion's (seen 2026-10-12; its default teamspaces field 2026-11-11):
+      {/* In this order:
           the default teamspaces, the creation switch, then "팀스페이스" with its
           filters — status, owner, how open — a search and "새 팀스페이스". */}
-      {/* With no teamspace yet there is none to choose, as Notion's hides it. */}
+      {/* With no teamspace yet there is none to choose. */}
       {controller.workspaceAdmin && controller.teamspaces.length > 0 ? (
         <WorkspaceDefaultTeamspaceField teamspaces={controller.teamspaces} defaultIds={controller.settings?.defaultTeamspaceIds ?? []}
           busy={controller.busy} onUpdate={(ids) => controller.setDefaults(ids, t("teamspaceDialog:notice.defaultSet"))} />
@@ -262,13 +260,13 @@ export function WorkspaceTeamspacesSection({
                 <span><span className={styles.nameLine}><strong {...ownWords()}>{teamspace.name}</strong>{status === "archived" ? (
                   <span className={styles.archivedBadge} data-teamspace-archived-badge>{t("teamspaceDialog:tabs.archived")}</span>
                 ) : null}</span>{teamspace.summary.memberCount ? (
-                  // "멤버 1명 • 참여 중" for one the reader is in, as Notion's.
+                  // "멤버 1명 • 참여 중" for one the reader is in.
                   <small>{t("workspaceSettingsDialog:teamspacesMemberCount", { count: teamspace.summary.memberCount })}
                     {teamspace.joined ? ` • ${t("teamspaceDialog:head.joined")}` : ""}</small>
                 ) : null}</span>
               </span>
               <span className={styles.cell} role="cell" title={ownerText}><small className={styles.mobileLabel}>{t("wikiView:owners")}</small>
-                {/* The owner's face before the name, as Notion's (seen 2026-11-07). */}
+                {/* The owner's face before the name. */}
                 <span className={styles.ownerName}>{teamspace.summary.ownerUserIds?.[0] ? (
                   <PersonAvatar userId={teamspace.summary.ownerUserIds[0]} name={teamspace.summary.ownerLabels[0] ?? ""} size={20} />
                 ) : null}<span>{ownerText}{extraOwners > 0 ? ` +${extraOwners}` : ""}</span></span></span>
@@ -283,7 +281,7 @@ export function WorkspaceTeamspacesSection({
               <span className={styles.cell} role="cell"><small className={styles.mobileLabel}>{t("workspaceSettingsDialog:teamspacesLastUpdated")}</small><span>{updatedLabel(teamspace.updatedAt)}</span></span>
               <span className={styles.actions} role="cell">
                 {status === "active" ? (
-                  // Its "…" is the sidebar teamspace's (Notion's, seen 2026-11-11): 멤버 추가, 팀스페이스 설정, 복제, 나가기, 보관.
+                  // Its "…" is the sidebar teamspace's: 멤버 추가, 팀스페이스 설정, 복제, 나가기, 보관.
                   <button type="button" className={styles.rowMore} aria-label={menuT("sidebar:manageTeamspace", { name: teamspace.name })}
                     aria-haspopup="menu" aria-expanded={menuFor?.id === teamspace.id} data-teamspace-actions-menu
                     onClick={(event) => { menuButton.current = event.currentTarget; setMenuFor((open) => open?.id === teamspace.id ? null : teamspace); }}>
@@ -296,8 +294,8 @@ export function WorkspaceTeamspacesSection({
                     <DotsHorizontal size="small" aria-hidden="true" />
                   </button>
                 ) : (
-                  // An archived one's "…" holds its way back, as Notion's: dim, its tip at its start, where
-                  // it may not come back now (teamspaceRestoreLock, Notion's code and seen 2026-11-11).
+                  // An archived one's "…" holds its way back: dim, its tip at its start, where
+                  // it may not come back now (teamspaceRestoreLock).
                   <details className={`${styles.actionMenu} ${styles.restoreMenu}`} data-teamspace-actions-menu>
                     <summary aria-label={t("teamspaceDialog:governance")}><DotsHorizontal size="regular" aria-hidden="true" /></summary>
                     <div>
@@ -324,8 +322,7 @@ export function WorkspaceTeamspacesSection({
         : controller.error ? <p className={styles.error} role="alert">{controller.error}</p> : null}
 
       {/* On a phone a card's "…" takes the whole screen the other settings menus take there
-          (SettingsPhoneMenuScreen), under the teamspace's name: Notion's phone has no teamspaces
-          screen to compare. */}
+          (SettingsPhoneMenuScreen), under the teamspace's name. */}
       {menuFor ? (() => {
         const rows = teamspaceMenuRows({ t: menuT, canCreate: controller.canCreate, privileged: controller.workspaceAdmin,
           teamspace: { ...menuFor, archiveLock: teamspaceArchiveLock(menuFor, controller.teamspaces, workspace.memberCount) },

@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { readDatabaseSprints, runDatabaseSprintAction } from "@/databaseToolbarConfigApi";
 import type { DatabaseSprintChanges, DatabaseSprintState } from "@/databaseToolbarConfigWire.generated";
 import { newId } from "@/lib/ids";
 import { pagePermanentDeleteErrorCodes } from "@/pagePermanentDeleteWire.generated";
 import type { Session } from "@/types";
-import { keepRelativeSprints, markSprintBoardPage, nameCurrentSprintView, type DatabaseSprintOutcome, type DatabaseSprintRequest, type DatabaseSprintSurface } from "./databaseSprintContext";
+import { keepRelativeSprints, markSprintBoardPage, markSprintsComing, nameCurrentSprintView, type DatabaseSprintOutcome, type DatabaseSprintRequest, type DatabaseSprintSurface } from "./databaseSprintContext";
 import { useSettingsReadUnanswered, useSettingsWriteUnanswered } from "./useSettingsWriteUnanswered";
 import { errorField } from "@/lib/errorField";
 
@@ -22,17 +22,21 @@ function browserTimeZone() {
 // server: an action without the server's answer is said as not known and
 // read again once it answers, a refused one reads what the server keeps, and
 // a read without an answer goes again when it may answer
-// (useSettingsWriteUnanswered).
+// (useSettingsWriteUnanswered). A task database whose properties already
+// name its sprints' database reads them at once, beside its settings, and
+// its filters on them let no row through until they come.
 export function useDatabaseSprintSurface({
   session,
   pageId,
   dataSourceId,
+  properties,
   taskDatabase,
   onChanged,
 }: {
   session: Session | null;
   pageId: string;
   dataSourceId: string;
+  properties?: readonly { sprintManaged?: string; config?: Record<string, unknown> }[];
   taskDatabase: boolean;
   onChanged?(): void;
 }): DatabaseSprintSurface | null {
@@ -47,22 +51,42 @@ export function useDatabaseSprintSurface({
   const readAgain = useCallback(() => setReadTurn((turn) => turn + 1), []);
   const readUnanswered = useSettingsReadUnanswered(readAgain);
   const unanswered = useSettingsWriteUnanswered(() => { readAgain(); changedRef.current?.(); });
-  useEffect(() => setState(null), [dataSourceId, pageId, session, taskDatabase]);
+  const sprintsSource = properties?.find(({ sprintManaged }) => sprintManaged === "taskSprint")?.config?.relationDatabaseId;
+  const sprintsNamed = typeof sprintsSource === "string" ? sprintsSource : undefined;
+  const reading = taskDatabase || sprintsNamed !== undefined;
+  // The first read's sprints on their way, until they are kept or the read ends without them.
+  const coming = useRef<(() => void) | null>(null);
+  const comeOrNot = useCallback(() => { coming.current?.(); coming.current = null; }, []);
+  useEffect(() => setState(null), [dataSourceId, pageId, session, reading]);
+  // Before the rows first show, so none shows by sprints not known yet.
+  useLayoutEffect(() => {
+    if (!session || !sprintsNamed || stateRef.current) return undefined;
+    coming.current = markSprintsComing(sprintsNamed);
+    return comeOrNot;
+  }, [comeOrNot, session, sprintsNamed]);
   useEffect(() => {
-    if (!session || !taskDatabase) return;
+    if (!session || !reading) return;
     const controller = new AbortController();
     readDatabaseSprints(session, pageId, dataSourceId, controller.signal)
-      .then((next) => { if (!controller.signal.aborted) setState(next); })
-      .catch((error) => { if (!controller.signal.aborted && !readUnanswered(error)) setState(null); });
+      .then((next) => { if (controller.signal.aborted) return; setState(next); if (!next.enabled || !next.sprintsDataSourceId) comeOrNot(); })
+      .catch((error) => { if (controller.signal.aborted) return; if (!readUnanswered(error)) setState(null); comeOrNot(); });
     return () => controller.abort();
-  }, [dataSourceId, pageId, readTurn, readUnanswered, session, taskDatabase]);
+  }, [comeOrNot, dataSourceId, pageId, readTurn, readUnanswered, reading, session, sprintsNamed]);
   useEffect(() => {
     const current = state?.enabled ? state.sprints.find(({ status }) => status === "current") : undefined;
-    return state?.currentViewId && current?.title ? nameCurrentSprintView(state.currentViewId, current.title) : undefined;
+    if (!state || !current?.title) return undefined;
+    const title = current.title;
+    const named = [state.currentViewId, ...state.managedViewIds ?? []].filter(Boolean).map((viewId) => nameCurrentSprintView(viewId, title));
+    return () => named.forEach((unname) => unname());
   }, [state]);
   const boardPageId = state?.enabled ? state.boardPageId : undefined;
   useEffect(() => boardPageId ? markSprintBoardPage(boardPageId) : undefined, [boardPageId]);
-  useEffect(() => state?.enabled && state.sprintsDataSourceId ? keepRelativeSprints(state.sprintsDataSourceId, state.sprints) : undefined, [state]);
+  useEffect(() => {
+    if (!state?.enabled || !state.sprintsDataSourceId) return undefined;
+    const forget = keepRelativeSprints(state.sprintsDataSourceId, state.sprints);
+    comeOrNot();
+    return forget;
+  }, [comeOrNot, state]);
 
   const runWithChanges = useCallback(async (request: DatabaseSprintRequest): Promise<{ outcome: DatabaseSprintOutcome; changes?: DatabaseSprintChanges }> => {
     if (!session) return { outcome: "failed" };

@@ -22,5 +22,5 @@
   "pending": "Zatražili ste pridruživanje. Pristup možete dobiti nakon što vlasnik radnog prostora odobri zahtjev.",
   "alreadyMember": "Već ste član ovog radnog prostora.",
   "open": "Otvorite radni prostor",
-  "serverAdminSeesAll": "Administratori ovog poslužitelja mogu vidjeti sve na poslužitelju."
+  "serverAdminSeesAll": "Administratori ovog poslužitelja upravljaju računima i načinom prijave korisnika te izrađuju sigurnosne kopije cijelog poslužitelja."
 }

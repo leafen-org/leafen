@@ -24,9 +24,8 @@ import { usePeoplePagelessRows } from "./usePeoplePagelessRows";
 import styles from "./PeopleView.module.css";
 
 /**
- * The people list: the workspace's People database (people_database.go), as
- * Notion's People is a database whose rows are its people's pages (seen
- * 2026-11-15): "Directory View" and "Card View" at first, guests and the
+ * The people list: the workspace's People database (people_database.go), a
+ * database whose rows are its people's pages: "Directory View" and "Card View" at first, guests and the
  * deactivated left out until their filter is changed, a person opening their
  * profile. Its five own properties stay as the server keeps them — a person's
  * Name, About, Membership Type and Person, and their Email as the reader may
@@ -35,8 +34,7 @@ import styles from "./PeopleView.module.css";
  * views, the properties added after the five, of any kind a database takes,
  * and their values, and anyone's About, into their profile
  * (peopleSourceCells.ts, as every view of People writes it), and its name
- * over it (PeopleDatabaseTitle), as Notion's People lets its owner (seen
- * 2026-11-15, its name 2026-12-04); its members read it,
+ * over it (PeopleDatabaseTitle); its members read it,
  * a restricted member the rows of those they share a place with. Its "⚡" is
  * its database's automations (people_automation_source.go), its owner's to
  * change and its members' to read.
@@ -113,10 +111,9 @@ export function PeopleDatabaseView({ session, workspace, people, database, notic
   const graphForFilters = useMemo(() => ({
     properties: graph.properties, rows: [...rows, ...graph.rows.filter(({ dataSourceId }) => dataSourceId !== sourceId)],
   }), [graph.properties, graph.rows, rows, sourceId]);
-  // Its automations apply to all of People or one of its views, as Notion's
-  // offers (seen 2026-11-14: "Directory View · 필터 1개"), a view's run
+  // Its automations apply to all of People or one of its views, a view's run
   // reading that view's own filters; a condition names any of its properties
-  // but its Email, as Notion's offers Name, About, Membership Type and Person
+  // but its Email, About, Membership Type and Person
   // and its owner's own; each step writes another page, a notification or a
   // webhook, never a person's row.
   const triggerPropertyIds = useMemo(() => properties.map(({ id }) => id).filter((id) => id !== ids.email), [ids.email, properties]);
@@ -140,7 +137,7 @@ export function PeopleDatabaseView({ session, workspace, people, database, notic
     <DatabasePagelessRowsContext.Provider value={pageless}>
       {/* Its tabs and first column 2px in from the title, as a database
           page's view stands in its block (EditorDatabaseBlocks). `?p=〈person〉` is their profile, which
-          PeopleView opens, so a reload opens it again as Notion's People (seen 2026-11-15); the view, opening
+          PeopleView opens, so a reload opens it again; the view, opening
           its rows itself, opens no row page for it (useDatabaseViewController). */}
       <PeopleDatabaseTitle name={name} placeholder={t("people")}
         onRename={adapters.databaseViewAdapter ? (title) => void adapters.databaseViewAdapter?.changeTitle({ ...source, title: kept }, title) : undefined} />

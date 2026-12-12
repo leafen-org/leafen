@@ -36,8 +36,17 @@ export function rememberedServerIdentity(origin: string): string {
   return identities()[origin] ?? "";
 }
 
+/** Every identity the app remembers, by origin: a desktop's menu bar checks them too as it asks for notices. */
+export function rememberedServerIdentities(): Record<string, string> {
+  return Object.fromEntries(Object.entries(identities()).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+}
+
 function keepIdentity(origin: string, identity: string): void {
   storeDeviceValue(IDENTITIES_KEY, JSON.stringify({ ...identities(), [origin]: identity }));
+  // A desktop's menu bar asks that server from now on only where it shows this identity.
+  if (/Android|iPhone|iPad/u.test(navigator.userAgent)) return;
+  void import("@wailsio/runtime").then(({ Call }) => Call.ByName("main.DesktopNotices.KnowIdentities", { [origin]: identity }))
+    .catch(() => undefined);
 }
 
 /** The server's identity, "" when it can't be reached, null when it didn't sign the certificate shown. */

@@ -20,7 +20,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
 
 // A catalog's packages and revocations (docs/app-platform.md 16, T5): a
@@ -29,7 +28,8 @@ import (
 // version any trusted catalog revoked stops at once wherever installed.
 
 // importAppCatalogBundle trusts a closed network's catalog from a bundle of
-// its index, signature and the packages the index names.
+// its index, signature and the packages the index names, or reads one
+// already trusted again from its new bundle.
 func importAppCatalogBundle(app core.App, name, keyText, actorID string, raw []byte, now time.Time) error {
 	if err := appCatalogNameRefusal(name); err != nil {
 		return err
@@ -91,12 +91,11 @@ func importAppCatalogBundle(app core.App, name, keyText, actorID string, raw []b
 	if err != nil {
 		return err
 	}
-	catalogID := security.RandomString(15)
 	return app.RunInTransaction(func(tx core.App) error {
-		if _, err := tx.DB().Insert(appCatalogsTable, dbx.Params{
-			"id": catalogID, "name": name, "kind": "partner", "source": "file", "public_key": strings.TrimSpace(keyText),
-			"index_json": string(index), "fetched_at": now.UnixMilli(), "created_by": actorID, "created": now.UnixMilli(),
-		}).Execute(); err != nil {
+		// A file of a catalog already trusted here replaces it
+		// (app_platform_catalog_file_again.go).
+		catalogID, err := keepAppCatalogFile(tx, name, strings.TrimSpace(keyText), index, actorID, now)
+		if err != nil {
 			return err
 		}
 		digests := make([]string, 0, len(parsed.Apps))
@@ -110,6 +109,9 @@ func importAppCatalogBundle(app core.App, name, keyText, actorID string, raw []b
 					return err
 				}
 			}
+		}
+		if err := keepAppCatalogFilePackages(tx, catalogID, digests); err != nil {
+			return err
 		}
 		return applyAppCatalogRevocations(tx, now)
 	})
@@ -165,6 +167,7 @@ func applyAppPackageRevocations(app core.App, now time.Time) error {
 		}); err != nil {
 			return err
 		}
+		appsChanged()
 		// Stopped at once: what the version has running ends now, as at an
 		// emergency stop, not when it has done.
 		for _, cleanup := range appEmergencyCleanups {
@@ -213,6 +216,12 @@ func fetchAppCatalogPackage(app core.App, catalogID, appID, actorID string) (str
 		}
 	}
 	if entry == nil {
+		return "", errAppCatalogAppMissing
+	}
+	// An app its catalog no longer offers is listed only where it is installed.
+	if retired, err := appCatalogRetiredFor(app, index, appID); err != nil {
+		return "", err
+	} else if retired {
 		return "", errAppCatalogAppMissing
 	}
 	if revoked, err := appPackageRevoked(app, entry.Package.PackageHash); err != nil {

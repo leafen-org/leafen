@@ -152,11 +152,16 @@ func workspaceCSVMergeRelatedTitles(app core.App, ownerID, dataSourceID string) 
 		ID    string `db:"id"`
 		Value string `db:"value"`
 	}{}
+	// The database's rows from their source's index, each with its title
+	// cell by its key: by the cells' type alone it read every cell there is.
 	if err := app.DB().NewQuery(`
 		SELECT [[row]].[[id]] AS [[id]], [[cell]].[[value]] AS [[value]] FROM {{leafen_database_rows}} AS [[row]]
-		JOIN {{leafen_database_row_values}} AS [[cell]]
-			ON [[cell]].[[row_id]] = [[row]].[[id]] AND [[cell]].[[type]] = {:title}
-		WHERE [[row]].[[data_source_id]] = {:dataSourceId} AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]") + `
+		CROSS JOIN {{leafen_database_row_values}} AS [[cell]]
+			ON [[cell]].[[row_id]] = [[row]].[[id]] AND [[cell]].[[property_id]] = (
+				SELECT [[title]].[[id]] FROM {{leafen_database_properties}} AS [[title]]
+				WHERE [[title]].[[data_source_id]] = {:dataSourceId} AND [[title]].[[type]] = {:title} LIMIT 1
+			) AND [[cell]].[[type]] = {:title}
+		WHERE ` + databaseSourceRowsSQL("[[row]]", "{:dataSourceId}") + ` AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]") + `
 		ORDER BY [[row]].[[position]], [[row]].[[id]]
 	`).Bind(dbx.Params{"dataSourceId": dataSourceID, "title": graphValueTypeTitle}).All(&rows); err != nil {
 		return nil, err

@@ -19,7 +19,7 @@ import (
 
 type storedSCIMOperation struct {
 	ID               string `db:"id"`
-	OrganizationID   string `db:"organization_id"`
+	ConnectionID     string `db:"connection_id"`
 	Kind             string `db:"kind"`
 	ResourceID       string `db:"resource_id"`
 	PayloadHash      string `db:"payload_hash"`
@@ -54,13 +54,16 @@ type scimOperationTurn struct {
 
 func beginEnterpriseSCIMGroupOperation(
 	app core.App,
-	organizationID string,
+	connectionID string,
 	groupID string,
 	payload leafen.SCIMGroupMutationPayload,
 	create bool,
 ) (string, error) {
 	payload.MemberIDs = leafen.UniqueSortedSCIMMemberIDs(payload.MemberIDs)
-	if err := validateSCIMGroupMembers(app, organizationID, payload.MemberIDs); err != nil {
+	// The directory names members by its people; the group keeps their
+	// accounts, which every service of the server reads.
+	accounts, err := scimGroupMemberAccounts(app, connectionID, payload.MemberIDs)
+	if err != nil {
 		return "", err
 	}
 	payloadBytes, err := json.Marshal(payload)
@@ -76,7 +79,7 @@ func beginEnterpriseSCIMGroupOperation(
 	operationID := ""
 	now := time.Now().UTC().UnixMilli()
 	err = app.RunInTransaction(func(txApp core.App) error {
-		existing, findErr := findPendingSCIMGroupOperation(txApp, organizationID, groupID)
+		existing, findErr := findPendingSCIMGroupOperation(txApp, connectionID, groupID)
 		if findErr == nil {
 			if existing.PayloadHash != payloadHash {
 				return scimPendingOperationConflict{Operation: existing}
@@ -88,14 +91,14 @@ func beginEnterpriseSCIMGroupOperation(
 			return findErr
 		}
 		activeGeneration, currentPayloadHash, err := prepareSCIMGroupMutation(
-			txApp, organizationID, groupID, payload, create, now,
+			txApp, connectionID, groupID, payload, create, now,
 		)
 		if err != nil {
 			return err
 		}
 		if currentPayloadHash == payloadHash {
 			operationID, err = findCompletedSCIMGroupOperation(
-				txApp, organizationID, groupID, payloadHash,
+				txApp, connectionID, groupID, payloadHash,
 			)
 			return err
 		}
@@ -104,59 +107,59 @@ func beginEnterpriseSCIMGroupOperation(
 			return err
 		}
 		_, err = txApp.DB().Insert(leafen.SCIMOperationsTable, dbx.Params{
-			"id": operationID, "organization_id": organizationID, "kind": "group_replace",
+			"id": operationID, "connection_id": connectionID, "kind": "group_replace",
 			"resource_id": groupID, "payload_hash": payloadHash, "payload_json": string(metadataBytes),
-			"target_generation": activeGeneration + 1, "cursor": 0, "total": len(payload.MemberIDs),
+			"target_generation": activeGeneration + 1, "cursor": 0, "total": len(accounts),
 			"phase": leafen.SCIMOperationPhaseApply, "status": leafen.SCIMOperationStatusPending,
 			"terminal_at": 0, "created_at": now, "updated_at": now,
 		}).Execute()
 		if err != nil {
 			return err
 		}
-		return leafen.InsertSCIMOperationMemberRange(txApp, operationID, payload.MemberIDs, 0, now)
+		return leafen.InsertSCIMOperationMemberRange(txApp, operationID, accounts, 0, now)
 	})
 	return operationID, err
 }
 
 func findPendingSCIMGroupOperation(
 	app core.App,
-	organizationID string,
+	connectionID string,
 	groupID string,
 ) (storedSCIMOperation, error) {
 	row := storedSCIMOperation{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]], [[organization_id]], [[kind]], [[resource_id]], [[payload_hash]],
+		SELECT [[id]], [[connection_id]], [[kind]], [[resource_id]], [[payload_hash]],
 			[[payload_json]], [[target_generation]], [[cursor]], [[total]], [[phase]],
 			[[recovery_phase]], [[next_attempt_at]], [[status]],
 			[[terminal_at]], [[created_at]], [[updated_at]]
 		FROM {{leafen_scim_operations}}
-		WHERE [[organization_id]] = {:organizationId} AND [[kind]] = 'group_replace'
+		WHERE [[connection_id]] = {:connectionId} AND [[kind]] = 'group_replace'
 			AND [[resource_id]] = {:resourceId} AND [[status]] = 'pending'
 		ORDER BY [[created_at]], [[id]] LIMIT 1
-	`).Bind(dbx.Params{"organizationId": organizationID, "resourceId": groupID}).One(&row)
+	`).Bind(dbx.Params{"connectionId": connectionID, "resourceId": groupID}).One(&row)
 	return row, err
 }
 
 func prepareSCIMGroupMutation(
 	app core.App,
-	organizationID string,
+	connectionID string,
 	groupID string,
 	payload leafen.SCIMGroupMutationPayload,
 	create bool,
 	now int64,
 ) (int, string, error) {
 	if create {
-		_, err := app.DB().Insert(leafen.SCIMGroupsTable, dbx.Params{
-			"id": groupID, "organization_id": organizationID,
+		_, err := app.DB().Insert(leafen.CompanyGroupsTable, dbx.Params{
+			"id": groupID, "connection_id": connectionID, "source": leafen.CompanyGroupSourceSCIM,
 			"display_name": payload.DisplayName, "normalized_name": normalizeSCIMGroupName(payload.DisplayName),
 			"external_id": payload.ExternalID, "active_generation": 0, "current_payload_hash": "",
-			"deleted_at": 0, "created_at": now, "updated_at": now,
+			"deleted_at": 0, "created_by": "", "created_at": now, "updated_at": now,
 		}).Execute()
 		if err != nil {
 			return 0, "", err
 		}
 		err = leafen.SyncSCIMGroupListAccessInTransaction(
-			context.Background(), app, organizationID, groupID,
+			context.Background(), app, connectionID, groupID,
 			payload.ExternalID, payload.ExternalID, false,
 		)
 		return 0, "", err
@@ -164,9 +167,9 @@ func prepareSCIMGroupMutation(
 	var activeGeneration int
 	var currentPayloadHash string
 	err := app.DB().NewQuery(`
-		SELECT [[active_generation]], [[current_payload_hash]] FROM {{leafen_scim_groups}}
-		WHERE [[id]] = {:id} AND [[organization_id]] = {:organizationId} AND [[deleted_at]] = 0
-	`).Bind(dbx.Params{"id": groupID, "organizationId": organizationID}).Row(
+		SELECT [[active_generation]], [[current_payload_hash]] FROM {{leafen_company_groups}}
+		WHERE [[id]] = {:id} AND [[connection_id]] = {:connectionId} AND [[source]] = 'scim' AND [[deleted_at]] = 0
+	`).Bind(dbx.Params{"id": groupID, "connectionId": connectionID}).Row(
 		&activeGeneration, &currentPayloadHash,
 	)
 	return activeGeneration, currentPayloadHash, err
@@ -174,23 +177,23 @@ func prepareSCIMGroupMutation(
 
 func findCompletedSCIMGroupOperation(
 	app core.App,
-	organizationID string,
+	connectionID string,
 	groupID string,
 	payloadHash string,
 ) (string, error) {
 	row := storedSCIMOperation{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]], [[organization_id]], [[kind]], [[resource_id]], [[payload_hash]],
+		SELECT [[id]], [[connection_id]], [[kind]], [[resource_id]], [[payload_hash]],
 			[[payload_json]], [[target_generation]], [[cursor]], [[total]], [[phase]],
 			[[recovery_phase]], [[next_attempt_at]], [[status]],
 			[[terminal_at]], [[created_at]], [[updated_at]]
 		FROM {{leafen_scim_operations}}
-		WHERE [[organization_id]] = {:organizationId} AND [[kind]] = 'group_replace'
+		WHERE [[connection_id]] = {:connectionId} AND [[kind]] = 'group_replace'
 			AND [[resource_id]] = {:resourceId} AND [[payload_hash]] = {:payloadHash}
 			AND [[status]] = 'completed'
 		ORDER BY [[terminal_at]] DESC, [[id]] DESC LIMIT 1
 	`).Bind(dbx.Params{
-		"organizationId": organizationID, "resourceId": groupID, "payloadHash": payloadHash,
+		"connectionId": connectionID, "resourceId": groupID, "payloadHash": payloadHash,
 	}).One(&row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", nil
@@ -209,7 +212,7 @@ func loadSCIMOperationContext(
 ) (storedSCIMOperation, error) {
 	row := storedSCIMOperation{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]], [[organization_id]], [[kind]], [[resource_id]], [[payload_hash]],
+		SELECT [[id]], [[connection_id]], [[kind]], [[resource_id]], [[payload_hash]],
 			[[payload_json]], [[target_generation]], [[cursor]], [[total]], [[phase]],
 			[[recovery_phase]], [[next_attempt_at]], [[status]],
 			[[terminal_at]], [[created_at]], [[updated_at]]
@@ -218,27 +221,40 @@ func loadSCIMOperationContext(
 	return row, err
 }
 
-func validateSCIMGroupMembers(app core.App, organizationID string, memberIDs []string) error {
+// scimGroupMemberAccounts are the accounts of the directory's people a
+// group names, in the order given; each must be a person the connection's
+// directory sent.
+func scimGroupMemberAccounts(app core.App, connectionID string, memberIDs []string) ([]string, error) {
+	accounts := make([]string, 0, len(memberIDs))
 	for start := 0; start < len(memberIDs); start += leafen.SCIMOperationBatchSize {
 		end := min(start+leafen.SCIMOperationBatchSize, len(memberIDs))
-		params := dbx.Params{"organizationId": organizationID}
+		params := dbx.Params{"connectionId": connectionID}
 		placeholders := make([]string, 0, end-start)
 		for index, id := range memberIDs[start:end] {
 			key := fmt.Sprintf("member%d", index)
 			params[key] = id
 			placeholders = append(placeholders, "{:"+key+"}")
 		}
-		var count int
+		rows := []struct {
+			ID     string `db:"id"`
+			UserID string `db:"user_id"`
+		}{}
 		if err := app.DB().NewQuery(`
-			SELECT COUNT(*) FROM {{leafen_organization_memberships}}
-			WHERE [[organization]] = {:organizationId} AND [[scim_managed]] = 1
-				AND [[id]] IN (` + leafen.JoinSQL(placeholders) + `)
-		`).Bind(params).Row(&count); err != nil {
-			return err
+			SELECT [[id]], [[user_id]] FROM {{leafen_sso_people}}
+			WHERE [[connection_id]] = {:connectionId} AND [[id]] IN (` + leafen.JoinSQL(placeholders) + `)
+		`).Bind(params).All(&rows); err != nil {
+			return nil, err
 		}
-		if count != end-start {
-			return scimRefusal(scimErrors.ScimErrorInvalidValue, "Each member must be a user this connection manages.")
+		if len(rows) != end-start {
+			return nil, scimRefusal(scimErrors.ScimErrorInvalidValue, "Each member must be a user this connection manages.")
+		}
+		byPerson := make(map[string]string, len(rows))
+		for _, row := range rows {
+			byPerson[row.ID] = row.UserID
+		}
+		for _, id := range memberIDs[start:end] {
+			accounts = append(accounts, byPerson[id])
 		}
 	}
-	return nil
+	return accounts, nil
 }

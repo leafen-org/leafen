@@ -42,8 +42,7 @@ const (
 	// code; it lasts until it is cut off.
 	authSessionMethodDevice = "device"
 	// authDeviceSessionLifetime is a joined device's sign-in: until cut off,
-	// as no idle end shorter than Notion's could be measured; what limits an
-	// old token is its rotation.
+	// with no idle end: what limits an old token is its rotation.
 	authDeviceSessionLifetime = 100 * 365 * 24 * time.Hour
 
 	deviceCodeFailuresByAddress = 10
@@ -309,7 +308,7 @@ func joinWithDeviceCode(event *core.RequestEvent) error {
 
 func deviceCodeFailureCode(err error) string {
 	switch {
-	case errors.Is(err, errDeviceCodeInvalid), errors.Is(err, errAdministratorAccountDisabled):
+	case errors.Is(err, errDeviceCodeInvalid), errors.Is(err, errAdministratorAccountDisabled), errors.Is(err, errAccountBeingDeleted):
 		return errorCodeDeviceCodeInvalid
 	case errors.Is(err, errDeviceCodeLimited):
 		return errorCodeDeviceCodeLimited
@@ -327,7 +326,7 @@ func deviceCodeFailureCode(err error) string {
 // deviceCodeFailureStatus is the status deviceCodeAPIError answers a failure with.
 func deviceCodeFailureStatus(err error) int {
 	switch {
-	case errors.Is(err, errDeviceCodeInvalid):
+	case errors.Is(err, errDeviceCodeInvalid), errors.Is(err, errAccountBeingDeleted):
 		return http.StatusBadRequest
 	case errors.Is(err, errDeviceCodeLimited):
 		return http.StatusTooManyRequests
@@ -342,7 +341,7 @@ func deviceCodeFailureStatus(err error) int {
 
 func deviceCodeAPIError(event *core.RequestEvent, err error) error {
 	switch {
-	case errors.Is(err, errDeviceCodeInvalid):
+	case errors.Is(err, errDeviceCodeInvalid), errors.Is(err, errAccountBeingDeleted):
 		return apiError(event, http.StatusBadRequest, errorCodeDeviceCodeInvalid, "That code isn't one this server gave, or it was used or ran out.")
 	case errors.Is(err, errDeviceCodeLimited):
 		event.Response.Header().Set("Retry-After", "900")

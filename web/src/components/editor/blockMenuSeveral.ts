@@ -5,7 +5,7 @@ import { requestInlineDatabase } from "@/lib/inlineDatabaseRequests";
 import { blockTypeLabel } from "./blockActionMenuItems";
 import { setIconCompanions, takeIconCompanions } from "./blockIconCompanions";
 import { blockItemText } from "./blockItemLabels";
-import { blockMenuShape, type BlockMenuShape, type SeveralBlockKind } from "./blockMenuShape";
+import { blockKindsTakeColor, blockMenuShape, type BlockMenuShape, type SeveralBlockKind } from "./blockMenuShape";
 import type { BlockListFormat } from "./BlockMenuSubmenu";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
 import { requestBlockIconEdit } from "./CalloutIcon";
@@ -35,12 +35,17 @@ export type BlockMenuSeveral = {
   language?: BlockListFormat;
 };
 
-/** A chosen block's kind: a full-page database's line is apart from a sub-page's, as Notion's menus tell them apart. */
+/** A chosen block's kind: a full-page database's line is apart from a sub-page's, as the menus tell them apart. */
 function severalKind(adapter: NativeEditorGraphAdapter, block: GraphBlock): SeveralBlockKind {
   if (block.type === "child_database") return "database_page";
   if (block.type !== "child_page") return block.type;
   const pageId = childPageBlockPageId(block);
   return adapter.moveContext?.pages.find((page) => page.id === pageId)?.kind === "database" ? "database_page" : "child_page";
+}
+
+/** Whether the chosen blocks' menu has "색", so that ⌘⇧H colors them (blockKindsTakeColor). */
+export function chosenBlocksTakeColor(adapter: NativeEditorGraphAdapter, selectedIds: readonly string[]) {
+  return blockKindsTakeColor(selectedRootsInOrder(adapter.graph, new Set(selectedIds)).map((root) => severalKind(adapter, root)));
 }
 
 /** The head of one block's own menu (BlockActionMenu, useBlockPageMenu, useBlockDatabaseMenu). */
@@ -52,10 +57,9 @@ function ownHead(kind: SeveralBlockKind, view: string | undefined) {
 }
 
 /**
- * The block menu of several chosen blocks, as Notion's (seen 2026-11-26 in
- * Chrome at 1441, ⌘/ in one tab and the first block's handle in another, the
- * menu read after it opened, each kind first with a line after it, a line
- * then that kind, and two of a kind): the first in the page leads it — the
+ * The block menu of several chosen blocks, from ⌘/ or the first block's
+ * handle alike (each kind first with a line after it, a line then that
+ * kind, and two of a kind): the first in the page leads it — the
  * rows its own menu has and every other chosen block takes too. Two of a kind
  * are headed as one of them is ("페이지", "데이터베이스 · 표", "코드"),
  * mixed ones "블록 N개", "블록 2개 · 표" where an inline database leads. An
@@ -65,8 +69,8 @@ function ownHead(kind: SeveralBlockKind, view: string | undefined) {
  * icons together, code blocks their language ("언어 ›", none of it checked);
  * no other of a block's own rows (open, rename, copy code, caption) stays.
  * A sub-page first names the delete "휴지통으로 이동" with no key (a line, an
- * inline database or a full-page database's line first, "삭제 Del"; seen
- * 2026-11-26 too). Asked as the menu opens.
+ * inline database or a full-page database's line first, "삭제 Del"). Asked
+ * as the menu opens.
  */
 export function blockMenuSeveral(adapter: NativeEditorGraphAdapter, selectedIds: readonly string[], close: () => void): BlockMenuSeveral | undefined {
   if (selectedIds.length < 2) return undefined;

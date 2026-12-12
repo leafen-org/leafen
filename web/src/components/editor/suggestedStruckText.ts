@@ -5,7 +5,7 @@ import { ReplaceStep } from "@tiptap/pm/transform";
 /**
  * Text already suggested away (struck through) while suggesting: there is
  * nothing more to suggest away in it, so the keys that take text away pass
- * over it instead, as Notion's do.
+ * over it instead.
  */
 
 /** Whether an inline node is text (or an atom) a suggestion takes away. */
@@ -29,11 +29,9 @@ function highSurrogate(code: number) {
 
 /**
  * Where the caret goes when Backspace (or Delete) meets struck text right
- * before (or after) it: past one of its characters, nothing suggested, as
- * Notion's suggesting mode does (measured 2026-11-29 in Chrome at 1440, two
- * tabs at two times, judged by the struck words and the letter typed after:
- * a line ending in struck "ij", the caret after them, Backspace three times
- * fast or slow strikes only "h", the caret before it; Delete three times
+ * before (or after) it: past one of its characters, nothing suggested (a
+ * line ending in struck "ij", the caret after them: Backspace three times,
+ * fast or slow, strikes only "h", the caret before it; Delete three times
  * before struck "t " strikes only "l", the caret after it). Null when the
  * key is another or the character there stands.
  */
@@ -58,8 +56,7 @@ export function struckCrossing(state: EditorState, key: { key: string; altKey: b
 /**
  * Whether a change only takes struck text away (⌥Backspace after a struck
  * word, a selection of struck words): it changes nothing, so nothing is
- * suggested and the caret stays, as Notion's ⌥Backspace after a struck word
- * did (seen once, 2026-11-29 in Chrome).
+ * suggested and the caret stays.
  */
 export function onlyStruckRemoved(tr: Transaction) {
   return tr.steps.length > 0 && tr.steps.every((step, index) => {

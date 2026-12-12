@@ -11,8 +11,8 @@ import (
 // can't read stays in a relation value when the same property already
 // relates it from a row or template of this page: an edit keeps what its
 // cell held, and a copy or a row made from a template what its source held.
-// Notion's duplicate keeps a relation to a page the person duplicating can't
-// open, shown to them as "사용 권한 없음" (seen 2026-11-08). A row deleted for
+// A duplicate keeps a relation to a page the person duplicating can't open,
+// shown to them as "사용 권한 없음". A row deleted for
 // good that the property held is left out of what is written instead of
 // refusing it. A row the property doesn't hold yet is still refused.
 

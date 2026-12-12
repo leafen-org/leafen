@@ -32,7 +32,7 @@ func admitInteractiveAutomationButtonDeliveries(
 	if source.Kind == interactiveAutomationSourceLegacyTemplate {
 		return nil, nil
 	}
-	// A button's notifications say they come from it by its label, as Notion's (seen 2026-10-24).
+	// A button's notifications say they come from it by its label.
 	var document struct {
 		Label string `json:"label"`
 	}
@@ -167,8 +167,7 @@ func databaseAutomationDeliveryPayload(
 			}
 		}
 		// Who sends it: the automation's or the button's name, kept as it ran;
-		// an unnamed button's is whoever clicked it — "〈사람〉님의 자동화 기능",
-		// as Notion's (seen 2026-10-25).
+		// an unnamed button's is whoever clicked it — "〈사람〉님의 자동화 기능".
 		if candidate.DefinitionName != "" {
 			payload["sourceName"] = candidate.DefinitionName
 		} else if interactiveAutomationButtonDelivery(candidate.DefinitionID) && candidate.ActorID != "" {

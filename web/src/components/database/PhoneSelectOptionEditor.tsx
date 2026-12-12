@@ -14,18 +14,13 @@ import { useTypedName } from "@/lib/typedName";
 import type { ContentGraph, GraphOperation } from "@/contentGraph";
 
 /**
- * An option's editor on a phone, as Notion's (seen 2026-11-11 at 402pt in
- * iOS Safari): a whole sheet headed by the option's chip with "완료", its
- * name in a white row with "ⓘ" at its end, which opens "설명" and its field
- * "설명 추가…"; "삭제" in a group of its own, a status's "기본으로 설정" and
- * "그룹화 ›" with it; then "색", each colour a row with its 24px swatch, the
- * chosen one ticked. Its name is kept as it closes, and on the device at
- * each key (useTypedName). It opens with the caret
- * at the end of its name and the keyboard up, as Notion's (seen 2026-11-18 on
- * a Galaxy A90 in Chrome at 411, a status's, a select's and a multi-select's
- * option pressed in "속성 편집", each in a tab of its own at two times, no
- * script before the press: the keyboard rose and a letter typed after it
- * ended the name).
+ * An option's editor on a phone: a whole sheet headed by the option's chip
+ * with "완료", its name in a white row with "ⓘ" at its end, which opens "설명"
+ * and its field "설명 추가…"; "삭제" in a group of its own, a status's "기본으로 설정"
+ * and "그룹화 ›" with it; then "색", each colour a row with its 24px swatch, the
+ * chosen one ticked. Its name is kept as it closes, and on the device at each
+ * key (useTypedName). It opens with the caret at the end of its name and the
+ * keyboard up.
  */
 export function PhoneSelectOptionEditor({ option, onClose, onRename, typedChange, onColor, onDescribe, onDelete, onMakeDefault, group }: {
   option: SelectOption;

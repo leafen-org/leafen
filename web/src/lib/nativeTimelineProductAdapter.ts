@@ -153,13 +153,12 @@ export function createNativeTimelineProductAdapter({
         () => setGraph((current) => ({ ...current, rows: current.rows.filter((candidate) => candidate.id !== row.id) })));
       // A bar made here is a step of the page's ⌘Z from its press, left
       // empty with Escape or not: a title typed at once is taken back first,
-      // then the bar, and ⌘⇧Z brings it back, as Notion's timeline (seen
-      // 2026-11-14) and a table's row (recordRowMade) — one moved by its link
-      // with it, its move and all, as Notion's (seen 2026-12-05 twice).
+      // then the bar, and ⌘⇧Z brings it back, as a table's row
+      // (recordRowMade) — one moved by its link with it, its move and all.
       recordRowMade(recordRows, row, saved, link ? Object.keys(dates) : undefined);
       if (!isCurrent()) return null;
       // Put in as a splice of the rows shown (lib/rowsReplaced.ts): what the views work out of their rows is worked out for it alone;
-      // moved by its link where they would overlap in the same frame, as Notion's (dependencyShiftShown.ts).
+      // moved by its link where they would overlap in the same frame (dependencyShiftShown.ts).
       setGraph((current) => ({ ...current, rows: spliceItems(current.rows, [], [[current.rows.length, row]]) }));
       if (link) showDependencyShifts(graph, [{ kind: "upsertRow", row }, link], setGraph);
       setMessage(i18next.t("databaseView:status.saved"));
@@ -230,8 +229,7 @@ export function createNativeTimelineProductAdapter({
       if (!nexts.some((next) => next.id === rowId)) return;
       // A value other than a date — a new bar's title — that changes is a
       // step of the page's ⌘Z as it shows, as a table's: a title typed into
-      // a bar just made is taken back first, then the bar, as Notion's (seen
-      // 2026-11-14); one left as it was (Escape out of an empty title) is
+      // a bar just made is taken back first, then the bar; one left as it was (Escape out of an empty title) is
       // none. Its dates are the server's date commands' to undo.
       const steps = valueChangesOf(graph, nexts).filter(({ before, after }) => !sameCell(before, after));
       const withdraw = steps.length ? recordValues?.(steps) : undefined;

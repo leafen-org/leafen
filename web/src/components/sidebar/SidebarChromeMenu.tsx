@@ -21,11 +21,8 @@ function sidebarChromeAt(target: EventTarget | null) {
 
 /**
  * The sidebar's own menu, which a right press on a shortcut's row or a
- * section's heading opens at the pointer, as Notion's (seen 2026-11-30 in
- * Chrome at 1440, a shortcut row and a section heading in two tabs: a 240px
- * menu, its top left at the pointer itself, its first row lit): "사이드바 사용자 지정", opening the
- * sidebar's customize mode. Notion's second row, a picture of the sidebar,
- * Leafen has not. A row with a menu of its own (a teamspace's head) keeps
+ * section's heading opens at the pointer: "사이드바 사용자 지정", opening the
+ * sidebar's customize mode. A row with a menu of its own (a teamspace's head) keeps
  * its own; while customizing, the browser's.
  */
 export function SidebarChromeMenu({ onCustomize }: { onCustomize?: () => void }) {

@@ -3,30 +3,28 @@ import { focusMovedSince, giveBackAsked } from "./focusMovedByPerson";
 import { focusAsByKeys } from "./lastPress";
 
 /**
- * The focus given back as a window, menu or question closes, by the fifteen
+ * The focus given back as a window, menu or question closes, by the sixteen
  * closings that give it themselves rather than through their layer
  * (overlayLayer's restoreFocus): the inbox's phone sheet, a comment's card,
  * the move picker, a reply's "delete?" question, a database's filter pill and
  * advanced filter window, a property's type-change card, the "+" line menu,
  * a phone's drawer, the sign-out question, a files cell's add window, the
- * reaction picker, ⌘N's menu, a picture's alt text window and a table cell's
- * editor left by Tab (to the cell beside).
+ * reaction picker, ⌘N's menu, a picture's alt text window, a table cell's
+ * editor left by Tab (to the cell beside) and a template's "기본으로 설정"
+ * question answered (to its row's "⋯").
  *
- * Each site keeps where the focus goes and when it may — what Notion did
- * there, measured site by site (the comment beside each call) — and passes
+ * Each site keeps where the focus goes and when it may — judged site by site
+ * (the comment beside each call) — and passes
  * how it gives it as it always has: once the closing is painted (the next
  * frame), the page kept where it is or not, the keyboard's ring as said or
  * as the browser judges, or a caret put back by the place's own focus (an
  * editor's selection, a field's end). Only a place still in the page takes it.
  *
- * Where Notion was seen to keep the focus in a window or menu opened right as
- * the closing one went — Escape and ⌘⇧O at once, the share window keeping it
- * and a letter typed next going into its field, measured 2026-11-26 in Chrome
- * in two tabs at different times, judged after the keys with nothing run in
- * the page before them (the move picker, the reaction picker, a reply's
- * "delete?" question, a filter pill; the same day, a picture's alt text
- * window, the "+" line menu and a files cell's add window, Enter and ⌘⇧O
- * there) — the site says so (`unlessOpened`), and
+ * Where a window or menu opened right as the closing one went keeps the
+ * focus — Escape and ⌘⇧O at once, the share window keeping it and a letter
+ * typed next going into its field (the move picker, the reaction picker, a
+ * reply's "delete?" question, a filter pill, a picture's alt text window,
+ * the "+" line menu and a files cell's add window) — the site says so (`unlessOpened`), and
  * a window or menu opened before the frame comes keeps it (overlayLayer's
  * count of layers opened, as focusOpenerAfterPaint; 2026-11-25, a row's menu).
  * A focus the person moved on before the frame came, by a key or a press,

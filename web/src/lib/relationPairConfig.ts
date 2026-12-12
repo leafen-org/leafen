@@ -8,7 +8,7 @@ type RelationConfig = Record<string, unknown>;
  * and keeps both sides' values in step. reciprocalName asks it to name the
  * paired property. A relation to its own database pairs on that database,
  * and without a pair it relates both rows by itself (relationSymmetric), as
- * Notion's left when its related property is turned off (seen 2026-11-12).
+ * one left when its related property is turned off.
  */
 export function relationTwoWayConfig<T extends object>(
   config: T, sourceDataSourceId: string, enabled: boolean, reciprocalName?: string,
@@ -44,8 +44,7 @@ export function relationTargetConfig<T extends object>(config: T, sourceDataSour
 
 /**
  * A relation to its own database with no paired property relates both rows,
- * as one Notion's screen makes does (seen 2026-11-12); the server pairs it
- * with itself.
+ * as one made on the screen does; the server pairs it with itself.
  */
 function withSymmetry(config: RelationConfig, sourceDataSourceId: string): RelationConfig {
   if (config.relationDatabaseId === sourceDataSourceId && !config.relatedPropertyId) config.relationSymmetric = true;

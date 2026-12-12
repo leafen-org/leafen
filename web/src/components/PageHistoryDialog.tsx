@@ -14,7 +14,7 @@ import { pageHistoryChangeTarget } from "@/lib/pageHistoryChangeCards";
 import { pageHistoryComparison, pageHistoryEmptyVersion, type PageHistoryComparedVersion } from "@/lib/pageHistoryChanges";
 import { useOverlayLayer } from "@/lib/overlayLayer";
 import {
-  groupPageHistoryVersions,
+  groupPageHistoryVersions, pageHistoryAppActors,
   pageHistoryFullTimeLabel,
   pageHistoryGroupOf, pageHistoryGroupSources, pageHistoryUnprofiledName,
   initialPageHistoryVersionId,
@@ -65,8 +65,7 @@ function profileMap(profiles: PageHistoryActorProfile[]) {
 }
 
 /**
- * A page's version history over the whole window, as Notion's (seen
- * 2026-09-30): the versions on the left, grouped by "Group by", and the
+ * A page's version history over the whole window: the versions on the left, grouped by "Group by", and the
  * chosen version on the right under its time, with "복원 시작" opening the
  * restore over it.
  */
@@ -109,7 +108,7 @@ export function PageHistoryDialog({
   const timelineCloseRef = useRef<HTMLButtonElement>(null);
   const startRestoreRef = useRef<HTMLButtonElement>(null);
   const touchDoneRef = useRef<HTMLButtonElement>(null);
-  // A touch screen's history is Notion's iPad "기록" (PageHistoryTouch): a
+  // A touch screen's history is a "기록" list (PageHistoryTouch): a
   // list of times, each opening its version over the whole screen.
   const touch = useSidebarLayout(true).touch;
   const [touchVersionOpen, setTouchVersionOpen] = useState(false);
@@ -147,7 +146,7 @@ export function PageHistoryDialog({
     [page.id, sessionKey],
   );
   serviceRef.current = service;
-  const groups = useMemo(() => groupPageHistoryVersions(versions, grouping), [versions, grouping]);
+  const groups = useMemo(() => groupPageHistoryVersions(versions, grouping, pageHistoryAppActors(actorProfiles)), [versions, grouping, actorProfiles]);
   const bookmarks = usePageHistoryBookmarks(session, page.id, setError, error);
   // A bookmark whose save went without the server's answer and that the
   // list, read again once it answers, shows as made needs no dialog left
@@ -270,8 +269,7 @@ export function PageHistoryDialog({
     } else canvas.querySelector<HTMLElement>(`[data-history-block="${CSS.escape(changeTargetKey)}"]`)?.scrollIntoView({ block: "nearest" });
   }, [changeTargetKey, selectedChangeKey]);
 
-  // A modal layer: Escape closes it after the layers over it; focus enters at its timeline's "타임라인 닫기", as Notion's
-  // (seen 2026-11-26 in Chrome at 1440, two tabs at different times, after the action), and returns to its opener.
+  // A modal layer: Escape closes it after the layers over it; focus enters at its timeline's "타임라인 닫기", and returns to its opener.
   const { zIndex } = useOverlayLayer(true, {
     kind: "dialog", ref: panelRef, initialFocus: touch ? touchDoneRef : timelineCloseRef,
     onEscape: touch && touchVersionOpen ? () => setTouchVersionOpen(false) : onClose,
@@ -316,8 +314,8 @@ export function PageHistoryDialog({
     }
   }
 
-  // The restore goes back to the chosen entry's latest version and, as
-  // Notion's, closes the history.
+  // The restore goes back to the chosen entry's latest version and
+  // closes the history.
   async function restoreSelectedVersion() {
     if (currentVersionSelected || pageLocked || restoringVersion || snapshotFrontier === null) return;
     setRestoringVersion(true);
@@ -331,8 +329,8 @@ export function PageHistoryDialog({
       try {
         result = await restoreAt(snapshotFrontier);
       } catch (caught) {
-        // Someone changed the page while its history stood open: as Notion's
-        // (seen 2026-11-06), the restore goes ahead over the page as it is
+        // Someone changed the page while its history stood open:
+        // the restore goes ahead over the page as it is
         // now, which the history keeps as its latest version.
         if (!(caught instanceof LeafenApiError) || caught.code !== pageHistoryErrorCodes.revisionChanged) throw caught;
         const latest = await service.listPageHistoryVersions();
@@ -343,7 +341,7 @@ export function PageHistoryDialog({
       }
       if (!result) return;
       onPageChange?.(result.page);
-      // Notion's iPad shows the page restored with no band (seen 2026-11-14).
+      // The page shows restored with no band on a touch screen.
       if (!touch) announcePageRestored(page.id, result.keptDatabases);
       onClose();
     } catch (caught) {
@@ -378,7 +376,7 @@ export function PageHistoryDialog({
   const restoreBlocked = currentVersionSelected || pageLocked || !preview || snapshotFrontier === null;
   const nothingChosen = !loadingVersions && !selectedVersionId && !selectedBookmark;
   const restoreHint = currentVersionSelected ? t("updatesPanel:versions.alreadyCurrent") : undefined;
-  // A bookmark shows its version as it read, unmarked, as Notion's (seen 2026-11-07).
+  // A bookmark shows its version as it read, unmarked.
   const versionPreview = (marked: boolean) => (
     <PageHistoryRelationRows.Provider value={(!marked && keptDatabases?.relationRows) || pageHistoryRelationRows(preview)}>
       <PageHistoryPreview preview={preview} title={previewTitle} untitled={Boolean(preview) && !versionTitle} properties={properties} wiki={wiki}
@@ -409,7 +407,7 @@ export function PageHistoryDialog({
         version={touchVersionOpen && selectedGroup ? {
           title: touchTimes.title(selectedGroup.version.createdAt),
           restoring: restoringVersion, restoreDisabled: restoreBlocked, error,
-          // Asked first in Notion's card, its "복원" red (seen 2026-11-14).
+          // Asked first in a card, its "복원" red.
           onRestore: () => void confirmAction({
             message: t("updatesPanel:versions.touchRestoreQuestion"), confirmLabel: t("updatesPanel:versions.touchRestore"),
             cancelLabel: t("common:actions.cancel"), danger: "filled",
@@ -424,7 +422,7 @@ export function PageHistoryDialog({
                 onClose();
               }} />
           ),
-          // Unmarked, the version as it read, as Notion's touch preview.
+          // Unmarked, the version as it read.
           preview: versionPreview(false),
         } : null} />,
       appShell,
@@ -446,7 +444,7 @@ export function PageHistoryDialog({
     >
       {!timelineOpen ? null : changeView.view ? (
         <PageHistoryChangeList titleId={titleId} view={changeView.view} onSelect={changeView.select}
-          onBack={changeView.close} onLoadMore={changeView.loadMore} actorLabel={actorLabel}
+          onBack={changeView.close} onLoadMore={changeView.loadMore} actorLabel={actorLabel} apps={pageHistoryAppActors(actorProfiles)}
           timeLabel={timeLabel} changeTimeLabel={secondsTimeLabel} />
       ) : <PageHistoryVersionList
         timelineToggle={timelineToggle(false)}
@@ -455,7 +453,7 @@ export function PageHistoryDialog({
         groups={groups}
         grouping={grouping}
         onGrouping={(next) => {
-          // Under "북마크" nothing is chosen until a bookmark is, as Notion's (seen 2026-10-12).
+          // Under "북마크" nothing is chosen until a bookmark is.
           setGrouping(next);
           if (next === "bookmark" && !selectedBookmarkId && !bookmarks.bookmarks.some((bookmark) => bookmark.versionId === selectedVersionId)) setSelectedVersionId("");
           else if (next !== "bookmark" && !selectedVersionId) setSelectedVersionId(versions[0]?.id ?? "");
@@ -474,7 +472,7 @@ export function PageHistoryDialog({
           items: bookmarks.bookmarks,
           selectedId: selectedBookmark?.id ?? "",
           // Naming a version leaves the page alone, so a locked page's
-          // history still bookmarks, as Notion's (seen 2026-11-06).
+          // history still bookmarks.
           canEdit,
           name: (bookmark) => bookmark.name || fullTime(bookmark.versionCreatedAt),
           time: bookmarkTime,
@@ -503,8 +501,7 @@ export function PageHistoryDialog({
           ) : null}
           {error ? <span className={styles.historyPreviewError} role="alert" {...writeUncertainMark(error)}>{error}</span> : null}
           <span className={styles.historyPreviewActions}>
-            {/* A locked page's history only shows its versions, as Notion's
-                (seen 2026-11-06): nothing there brings one back. */}
+            {/* A locked page's history only shows its versions: nothing there brings one back. */}
             {nothingChosen || pageLocked ? null : <>
             <PageHistoryRevertButtons session={session} pageId={page.id} group={selectedBookmark ? undefined : selectedGroup}
               versions={versions} snapshotFrontier={snapshotFrontier} disabled={pageLocked || !canEdit} actorLabel={actorLabel}
@@ -556,7 +553,7 @@ export function PageHistoryDialog({
             const gone = bookmarkDialog.bookmark;
             await bookmarks.remove(gone);
             setBookmarkDialog(null);
-            // Said with its undo, as Notion's "북마크 삭제됨 · 실행 취소" (seen 2026-11-06).
+            // Said with its undo.
             toast?.notify(t("updatesPanel:versions.bookmarkDeleted"), "default", {
               label: t("updatesPanel:versions.undoBookmarkDelete"), icon: "undo",
               onClick: () => bookmarks.create(gone.versionId, gone.name).then(() => undefined, failed),

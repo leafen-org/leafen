@@ -1,0 +1,29 @@
+/* "삭제한 속성" beside a desktop's table: its rows from the screen's top, 8px
+   under the head (216.4 under a head ending at 208.4), then a hairline 8px
+   under the last row, 8px in from the rows' ends, and "모두 영구 삭제하기" a 28px
+   row 8px under it, its mark 8px in and its words 8px past the mark. A
+   phone's sheet keeps its own groups
+   (DatabaseSourceProperties.module.css). */
+.screen > .list {
+  margin-top: 0;
+}
+
+.screen > .deleteAll {
+  position: relative;
+  width: auto;
+  height: 28px;
+  margin: 11px -4px 0;
+  padding-top: 0;
+  border-top: 0;
+  border-radius: 6px;
+}
+
+.screen > .deleteAll::before {
+  content: "";
+  position: absolute;
+  inset-block-start: -9px;
+  inset-inline: 8px;
+  height: 1px;
+  background: var(--border-default);
+  pointer-events: none;
+}

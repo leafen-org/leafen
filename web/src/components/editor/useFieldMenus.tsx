@@ -29,6 +29,7 @@ import { i18next } from "@/i18n";
 import { useOptionalProductToast } from "@/lib/productToast";
 import type { Session } from "@/types";
 import { editorHoldsPageFocus } from "./editorHoldsPageFocus";
+import { focusEditorNow } from "./nativeTiptapFocus";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 type MenuAnchor = { left: number; top: number; bottom: number };
@@ -37,7 +38,7 @@ type MenuAnchor = { left: number; top: number; bottom: number };
  * Where a field's menu stands, as a page line's (NativeTiptapMenus): an "@"'s
  * by the caret right after its "@", a page link's by its "[[" or "+", an
  * emoji's 3px past its ":" — by its opener, not by the caret where its query
- * grows (Notion's, seen 2026-11-12).
+ * grows.
  */
 function openerAnchor(editor: Editor, trigger: FieldMenu): MenuAnchor {
   const opener = 1 + pmOffsetAt(editor.state.doc.firstChild!.content, trigger.start);
@@ -83,8 +84,8 @@ export function useFieldMenus(options: {
   /** The page a menu's new page goes under, and its date mentions' page. */
   pageId?: string;
   /**
-   * The field of that page a new sub-page made from the "@" hangs on, as
-   * Notion's (anchoredSubPage.ts): its title, or a database page's cell.
+   * The field of that page a new sub-page made from the "@" hangs on
+   * (anchoredSubPage.ts): its title, or a database page's cell.
    */
   anchor?: string;
   /** The page whose sharing the "@" menu's invite opens. */
@@ -230,8 +231,8 @@ export function useFieldMenus(options: {
       void offerMentionInvite({ session, pageId: invitePage, userId: item.userId, name: item.label, notify: toast.notify });
     }
   }
-  // Whom an "@" invited is mentioned where the "@" was, as Notion's says
-  // "〈주소〉님을 초대했습니다." and mentions them (seen 2026-11-12).
+  // Whom an "@" invited is mentioned where the "@" was, with the notice
+  // "〈주소〉님을 초대했습니다.".
   async function mentionInvited(trigger: FieldMenu, emails: string[]) {
     toast?.notify(inviteMentionDoneText(emails), "success");
     const session = latest.current.session ?? fieldPages?.moveContext.session;
@@ -267,6 +268,15 @@ export function useFieldMenus(options: {
     const atom = date && dateAtom(date.ordinal);
     if (atom) atom.editor.view.dispatch(atom.editor.state.tr.setNodeMarkup(atom.position, undefined, changedDateAtomAttrs(atom.node.attrs, change), atom.node.marks));
   }
+  // Escape gives a comment box back its caret at its end, a day, a switch or
+  // a row of the window pressed or not (a letter typed a second after Escape
+  // goes to the box's end, the caret having stood before the date or after
+  // it); another field's is left as the window leaves it.
+  function escapeDate() {
+    setDate(null);
+    const current = latest.current.place === "comment" ? latest.current.field() : null;
+    if (current && !current.editor.isDestroyed) focusEditorNow(current.editor, "end");
+  }
   // "삭제" takes the date out, the writing going on where it stood.
   function removeDate() {
     const atom = date && dateAtom(date.ordinal);
@@ -296,7 +306,8 @@ export function useFieldMenus(options: {
       snapshot={snapshot} onPick={pickMention} onClose={menus.close} comment={commentMention} docked={options.place === "page"} /> : null}
     {/* A cell's date reminds where its @ can (lineRules); a comment's never does. */}
     {date && typeof document !== "undefined" ? createPortal(<DateMentionEditor target={date} reminders={Boolean(lineRules)}
-      onChange={changeDate} onClose={() => setDate(null)} onRemove={removeDate} />, document.body) : null}
+      onChange={changeDate} onClose={() => setDate(null)} onEscape={escapeDate} onEscapeAfterPress={escapeDate} onRemove={removeDate} />,
+      document.body) : null}
     {addPage && fieldPages ? <BlockMoveToDialog blockId={pageId ?? ""} sourcePageId={pageId ?? ""} workspaceId={fieldPages.workspaceId}
       pages={fieldPages.moveContext.pages} session={fieldPages.moveContext.session} anchor={{ ...addPage.trigger.anchor, right: addPage.trigger.anchor.left }}
       title={blockItemText("mention.addPageTitle")} placeholder={blockItemText("mention.addPagePlaceholder")}

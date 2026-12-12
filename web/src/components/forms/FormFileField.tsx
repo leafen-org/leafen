@@ -7,9 +7,9 @@ import { uploadRefusalReason } from "@/lib/uploadRefusal";
 
 export type FormFileAnswer = { fileId: string; name: string; size: number };
 
-/** At most this many files in one answer, as Notion's ("파일 제한: 20."). */
+/** At most this many files in one answer ("파일 제한: 20."). */
 export const FORM_FILE_LIMIT = 20;
-/** What one file may weigh, as Notion's ("크기 제한: 100MB."); over a request's size it goes up in parts. */
+/** What one file may weigh ("크기 제한: 100MB."); over a request's size it goes up in parts. */
 const FORM_FILE_BYTES = 100 * 1024 * 1024;
 
 /**
@@ -31,13 +31,11 @@ function formFileAnswers(value: unknown): FormFileAnswer[] {
 }
 
 /**
- * A file question as Notion's form asks it (seen 2026-11-02): a grey bar,
+ * A file question: a grey bar,
  * "[📄 업로드]" and what it may take, its size limit and at most 20 files; each
  * file chosen goes up at once and is listed by name with × to take it out.
  * Files chosen past the 20 are refused together, none of them added, and it
- * says so; the button stays pressable with 20 in, as Notion's (seen
- * 2026-11-29 in Chrome in two tabs: 21 chosen at once, or 2 with 19 in, added
- * none, "이 질문에 대한 최대 파일 수에 도달했습니다."; 1 with 19 in made 20).
+ * says so; the button stays pressable with 20 in.
  * Without a way to send (the builder's preview), the button does nothing.
  * A file the server refused stays listed, marked, with why, until it is sent
  * again as the answer goes or taken out with ×: the answer waits for files
@@ -146,7 +144,7 @@ export function FormFileField({ id, label, value, disabled, upload, onChange }: 
 
 /**
  * A file question's "업로드" mark, in the builder and for its respondent: a page with an arrow up 20 tall in its own
- * 11.75 width, as Notion's (seen 2026-11-24 in two tabs).
+ * 11.75 width.
  */
 export function FileUploadMark() {
   return <FileUploadIcon size="regular" trim glyphWidth={9.4} aria-hidden="true" />;

@@ -1,12 +1,11 @@
-/* The preview beside the results, as Notion's (seen 2026-10-31, light, 1006px
-   window): a 406px side whose card, 34px down and 16px and 14px in, scrolls
-   whole. It keeps its 406px whatever it shows, the results their 600 (seen
-   2026-11-12: a long place over the title, its titles cut, where it had
-   widened the side to 558 and left the results 448). The card is 520px
-   high in any window, as Notion's (seen 2026-11-14 at 723 and 823 high): in
-   a low one the side cuts it at the foot's line, its own foot unseen (157 to
-   677 under the foot at 665), in a tall one it ends above it (8px with no
-   words, 42px with words, at 823). */
+/* The preview beside the results (a 1006px window): a 406px side whose
+   card, 34px down and 16px and 14px in, scrolls whole. It keeps its 406px
+   whatever it shows, the results their 600 (2026-11-12: a long place over
+   the title, its titles cut, where it had widened the side to 558 and left
+   the results 448). The card is 520px high in any window (723 and 823
+   high): in a low one the side cuts it at the foot's line, its own foot
+   unseen (157 to 677 under the foot at 665), in a tall one it ends above it
+   (8px with no words, 42px with words, at 823). */
 .highlightPanel {
   display: flex;
   flex: 0 0 406px;
@@ -22,8 +21,7 @@
   padding-top: 0;
 }
 
-/* The card is the page's own ground under its band, as Notion's (seen
-   2026-11-14, dark: rgb(25, 25, 25) under rgb(32, 32, 32)). */
+/* The card is the page's own ground under its band. */
 .highlightCard {
   position: relative;
   flex: none;
@@ -35,7 +33,7 @@
 }
 
 /* The copy-link and open buttons, 8px in from the card's corner, stay as it
-   scrolls, in a raised box ringed as Notion's (seen 2026-11-14). */
+   scrolls, in a raised box ringed. */
 .highlightButtons {
   position: sticky;
   z-index: 1;
@@ -113,7 +111,7 @@
 }
 
 /* "데이터베이스" above a database's place, as the result's mark (SearchDialog.module.css resultBadge); its
-   foot 14px over the place, as Notion's (seen 2026-11-11). */
+   foot 14px over the place. */
 .highlightKind {
   display: flex;
   margin-block-end: 14px;
@@ -143,8 +141,7 @@
   line-height: 24px;
   overflow-wrap: anywhere;
 }
-/* "제목 없음" for no title is drawn faint, as Notion's (seen 2026-11-18 in two tabs, dark rgb(125, 122, 117):
-   an untitled database's source row found by its words and an untitled full-page database among the recent pages). */
+/* "제목 없음" for no title is drawn faint. */
 .highlightTitle[data-untitled] {
   color: var(--text-tertiary);
 }
@@ -177,12 +174,12 @@
   overflow-wrap: anywhere;
 }
 
-/* The first highlight 6px under the title, the others 8px apart, as Notion's (seen 2026-11-14). */
+/* The first highlight 6px under the title, the others 8px apart. */
 .highlightTitle + .highlightLine {
   margin-top: 6px;
 }
 
-/* A highlight's keywords are bolder than a result's line's, as Notion's (seen 2026-11-14: 600, the line's 500). */
+/* A highlight's keywords are bolder than a result's line's. */
 .highlightLine mark {
   font-weight: 600;
 }
@@ -192,18 +189,4 @@
   .highlightPanel {
     display: none;
   }
-}
-
-/* The gray lines under the "새 페이지" card's words, where a page's would show (Notion's, seen 2026-11-12). */
-.highlightSkeleton {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 24px;
-}
-
-.highlightSkeleton > span {
-  height: 8px;
-  border-radius: 4px;
-  background: var(--bg-soft);
 }

@@ -9,11 +9,10 @@ import { i18next } from "@/i18n";
  * source keeps, which its workspace's owner may change (from its title, or
  * an agent through MCP or the API), so every place names it as search, the
  * library, a mention and an agent's fetch do; while it keeps the name the
- * server gave it, "People", the reader's own language names it.
- * Notion keeps People's name as any database's: its record gives the
- * workspace's owners edit and its members read, and its title is open to
- * type on for its owner, "People" its placeholder (seen 2026-12-04 in Chrome
- * at 1440, its Business-trial owner, at two times).
+ * server gave it, "People", the reader's own language names it. People's
+ * name is kept as any database's: the workspace's owners edit it and its
+ * members read it, and its title is open to type on for its owner, "People"
+ * its placeholder.
  */
 export const PEOPLE_SERVER_NAME = "People";
 

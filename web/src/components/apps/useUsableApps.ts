@@ -6,24 +6,43 @@ import { announceAppsChanged, onAppsChanged } from "@/lib/appsChangedEvents";
 import { answeredUnlessAway, isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
 import type { Session } from "@/types";
 
+/**
+ * Turns for reading a list of apps again as apps change: each read takes one,
+ * and what it answers is taken only while it is still the latest begun — a
+ * read begun earlier that answers later is dropped (2026-12-12: the list read
+ * as a document app was removed answered after the one read as it was
+ * installed again, and the page went on without the app). Every list read
+ * again so goes by them: the page's, the switcher's, "앱"'s.
+ */
+export function latestReads(): () => () => boolean {
+  let begun = 0;
+  return () => {
+    const mine = ++begun;
+    return () => mine === begun;
+  };
+}
+
 // A page's app blocks, its menus and the switcher share one reading of the
 // list for a few seconds.
 const FRESH_MS = 10_000;
 let cached: { token: string; at: number; reading: Promise<UsableApp[]> } | null = null;
 // The list last read for the person, which stays while the server doesn't answer
 // (a session's token may change across it): offline the switcher's apps went
-// missing until the page was opened again (2026-11-06).
+// missing until the page was opened again.
 let lastRead: { person: string; apps: UsableApp[] } | null = null;
+const readings = latestReads();
 
-function readUsableApps(session: Session): Promise<UsableApp[]> {
+/** The list, read once for every place that asks within a few seconds, and again after apps change. */
+export function readUsableApps(session: Session): Promise<UsableApp[]> {
   const now = Date.now();
   if (cached && cached.token === session.token && now - cached.at < FRESH_MS) return cached.reading;
   // A build without the app platform has none to list, and isn't asked; the
   // list read last shows at once while the server is away (answeredUnlessAway).
+  const latest = readings();
   const reading = readAppPlatformAvailable().then((available) => available
     ? answeredUnlessAway(request<UsableAppListResponse>(appPlatformOperations.usable.path, { method: appPlatformOperations.usable.method }, session))
       .then((listed) => listed.apps)
-    : []).then((apps) => { lastRead = { person: session.user.id, apps }; return apps; });
+    : []).then((apps) => { if (latest()) lastRead = { person: session.user.id, apps }; return apps; });
   cached = { token: session.token, at: now, reading };
   reading.catch(() => { if (cached?.reading === reading) cached = null; });
   return reading;
@@ -68,17 +87,21 @@ export function useUsableAppList(session: Session | null | undefined, enabled = 
     if (!session || !enabled) return;
     let live = true;
     let stopRetrying: (() => void) | null = null;
-    const read = () => readUsableApps(session).then((apps) => {
-      if (!live) return;
-      stopRetrying?.();
-      stopRetrying = null;
-      setState({ apps, loaded: true });
-    }, (failure) => {
-      if (!live) return;
-      setState({ apps: lastRead?.person === session.user.id ? lastRead.apps : [], loaded: true });
-      // Read again once the server may answer (lib/serverReach), as the rest of Leafen does offline.
-      if (isServerUnreachable(failure) && !stopRetrying) stopRetrying = retryWhenServerMayAnswer(() => { void read(); });
-    });
+    const turns = latestReads();
+    const read = () => {
+      const latest = turns();
+      return readUsableApps(session).then((apps) => {
+        if (!live || !latest()) return;
+        stopRetrying?.();
+        stopRetrying = null;
+        setState({ apps, loaded: true });
+      }, (failure) => {
+        if (!live || !latest()) return;
+        setState({ apps: lastRead?.person === session.user.id ? lastRead.apps : [], loaded: true });
+        // Read again once the server may answer (lib/serverReach), as the rest of Leafen does offline.
+        if (isServerUnreachable(failure) && !stopRetrying) stopRetrying = retryWhenServerMayAnswer(() => { void read(); });
+      });
+    };
     void read();
     // An administrator's stop, start or removal reaches the open places: at
     // once from this window, and when the person comes back to it from

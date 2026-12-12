@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Utilizatori",
+    "managed": "Conturi gestionate",
     "email": "Trimitere e-mailuri",
     "providers": "Înregistrare și conectare",
     "map": "Hartă",
     "updates": "Actualizări",
     "newVersion": "Versiune nouă disponibilă",
     "data": "Copii de rezervă",
-    "apps": "Aplicații",
+    "apps": "Catalog de aplicații",
     "tunnel": "Acces din exterior",
     "general": "General",
     "standby": "Server de rezervă",
-    "restore": "Restaurare și mutare"
+    "restore": "Restaurare și mutare",
+    "services": "Servicii"
+  },
+  "page": {
+    "title": "Administrare server",
+    "back": "Înapoi la Leafen",
+    "readFailed": "Nu s-a putut încărca administrarea serverului.",
+    "unanswered": "Serverul nu a răspuns încă."
   },
   "email": {
     "title": "Trimitere e-mailuri prin SMTP",
@@ -204,6 +212,12 @@
     "confirmResetLinkDetail": "Sunt deconectați din fiecare browser și aplicație, conexiunile lor AI se închid, iar parola nu mai funcționează. Primești un link ca să își aleagă o parolă nouă.",
     "passwordResetLink": "S-au închis toate sesiunile și conexiunile AI pentru {{name}} și s-a creat un link pentru alegerea unei noi parole.",
     "twoStepTurnedOff": "Autentificarea în doi pași a fost dezactivată pentru {{name}}. Dacă serverul trimite e-mailuri, persoana primește un e-mail care anunță asta.",
+    "ownerBadge": "Proprietar server",
+    "handOnOwnership": "Transferă proprietatea serverului",
+    "confirmHandOnOwnership": "Transferi proprietatea acestui server către {{name}}?",
+    "confirmHandOnOwnershipDetail": "După aceea, doar noul proprietar poate adăuga și elimina administratori de server sau poate transfera din nou proprietatea. Tu rămâi administrator de server.",
+    "handOnOwnershipAction": "Transferă",
+    "ownershipHandedOn": "{{name}} este acum proprietarul serverului",
     "deviceCodeRestricted": "Organizația lor le cere utilizatorilor să se autentifice cu parolă și verificare în doi pași, nu cu un cod de dispozitiv. Aceștia se autentifică cu e-mailul, parola și codul de verificare în doi pași; dacă nu au parolă, reseteaz-o pentru a le trimite un link prin care să-și aleagă una."
   },
   "backup": {
@@ -283,10 +297,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Ultima verificare: {{time}}",
     "dailyCheck": "Verifică zilnic versiunile noi",
-    "checkHelp": "O dată pe zi, verifică dacă informațiile semnate privind versiunea (cea mai recentă versiune, indicatorul de securitate, lista de sponsori) s-au modificat și, dacă da, le preia. Nu se trimit informații despre spațiul de lucru, cont sau utilizare. Sponsorizările finanțează dezvoltarea Leafen.",
+    "checkHelp": "O dată pe zi, întreabă dacă informațiile semnate despre versiune (ultima versiune, indicatorul de securitate) s-au schimbat și le preia dacă da. Nu se trimit informații despre spațiul de lucru, cont sau utilizare.",
     "checkEnvironmentOff": "Verificarea este dezactivată de variabila de mediu a serverului LEAFEN_UPDATE_CHECK=off, așa că se folosesc doar informațiile incluse în versiune.",
     "sponsor": "Mențiune sponsor",
-    "sponsorHelp": "Arată recunoștința Leafen pe acest server: linia „Susține Leafen pe GitHub” din meniul spațiului de lucru, fiecărei persoane până când o apasă o dată, și sponsorii care finanțează Leafen oriunde aplicația le mulțumește. Dezactivat, nimeni de aici nu vede niciuna dintre ele. Nu se înregistrează nimic despre cine a văzut ce.",
+    "sponsorHelp": "Afișează în meniul spațiului de lucru linia „Susține Leafen pe GitHub” pe acest server, fiecărei persoane până când o apasă o dată. Dacă este oprită, nimeni de aici nu o vede. Nu se înregistrează cine a văzut-o.",
     "sponsorEnvironmentOff": "Dezactivat pentru tot acest server de variabila de mediu LEAFEN_SPONSOR_CREDIT=off, deci rămâne dezactivat indiferent ce spune acest comutator.",
     "appAutoUpdate": "Actualizare automată a aplicației Leafen",
     "appAutoUpdateHelp": "Descarcă o versiune mai nouă în fundal, verifică cine a creat-o și comută la ea la repornirea aplicației. Se păstrează o copie a datelor, iar o versiune care nu pornește revine la versiunea anterioară.",
@@ -310,7 +324,10 @@
     "attributionPlaceholder": "Atribuirea cerută de furnizorul de tile-uri",
     "attributionUrl": "Link de atribuire",
     "otherServers": "Pentru un alt server de tile-uri, introdu o adresă care conține substituenții {z}, {x} și {y}, împreună cu atribuirea cerută de furnizorul acestuia.",
-    "outwardOff": "Conexiunile externe ale acestui server sunt oprite (Acces din exterior), așa că desenează doar un server de tile-uri din rețeaua sa; altfel hărțile afișează doar conturul inclus."
+    "outwardOff": "Conexiunile externe ale acestui server sunt oprite (Acces din exterior), așa că desenează doar un server de tile-uri din rețeaua sa; altfel hărțile afișează doar conturul inclus.",
+    "tileUrlInvalid": "Introdu o adresă de tile care începe cu http:// sau https:// și conține {z}, {x} și {y}.",
+    "attributionRequired": "Introdu textul de atribuire cerut de furnizorul de tile-uri.",
+    "attributionUrlInvalid": "Introdu linkul de atribuire ca o adresă care începe cu http:// sau https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Acest server rulează într-un container în care nu se păstrează niciun folder pentru backup-uri: un folder de aici dispare când serverul este implementat din nou, așa cum se întâmplă la o actualizare. În schimb, fă backup pe un server WebDAV sau pe un spațiu de stocare compatibil S3 ori creează un fișier de backup pe care să îl descarci.",
@@ -673,6 +690,7 @@
       "permissionAdded": "Nou",
       "permissionsDropped": "Ce nu mai poate face",
       "nameLooksLike": "Numele seamănă cu {{name}}. Înainte de a-l instala, verifică că provine într-adevăr de la cine pretinde.",
+      "makerLooksLike": "Indică {{name}} ca creator, dar nimic nu confirmă acest lucru. Verifică dacă este într-adevăr de la cine pretinde înainte să îl instalezi.",
       "leafen": "Leafen",
       "revoked": "Un catalog de aplicații a revocat această versiune, așa că nu poate fi instalată. Încarcă altă versiune. Motiv: {{reason}}",
       "needsLeafen": "Această aplicație necesită Leafen {{version}} sau o versiune ulterioară, așa că serverul nu o poate instala.",
@@ -689,12 +707,15 @@
       "showMore_few": "Arată încă {{count}}",
       "showMore_other": "Arată încă {{count}}",
       "whoTitle": "Cine o poate folosi",
-      "whoNote": "Poți modifica acest lucru oricând în Setări → Server → Aplicații.",
-      "credentialsNote": "Fiecare persoană le introduce într-o fereastră Leafen, iar aplicația nu le vede niciodată. Dezactivează această opțiune sau revocă-le pe toate în Setări → Server → Aplicații.",
+      "whoNote": "După instalare, membrii fiecărei organizații îl pot folosi în limitele permisiunilor de mai sus (invitații nu pot). Proprietarul sau administratorii fiecărei organizații îl pot dezactiva din Setări → Organizație → Aplicații.",
+      "credentialsNote": "Fiecare persoană le introduce într-o fereastră Leafen, iar aplicația nu le vede niciodată. Dezactivează asta sau revocă-le pe toate în Administrare server → Catalog de aplicații.",
       "permissionsTitle": "Ce poate face această aplicație",
       "noPermissions": "Nu accesează datele persoanelor sau adrese externe",
       "unreviewedWarning": "Am încredere în cine a creat această aplicație (niciun catalog de aplicații nu a verificat-o).",
       "acknowledgeFirst": "Pentru a-l instala, bifează mai jos „Am încredere în cine a creat această aplicație”.",
+      "acknowledgeFirstUpdate": "Pentru a o actualiza, bifează mai jos „Am încredere în cine a creat această aplicație”.",
+      "acknowledgeFirstReinstall": "Pentru a o reinstala, bifează mai jos „Am încredere în cine a creat această aplicație”.",
+      "acknowledgeFirstDowngrade": "Pentru a instala versiunea anterioară, bifează mai jos „Am încredere în cine a creat această aplicație”.",
       "install": "Instalează",
       "update": "Actualizează",
       "permissionsAdded": "Ce poate face în plus",
@@ -715,7 +736,7 @@
       "personAccess_read": "Citește paginile pe care le poate vedea persoana care o folosește",
       "personAccess_content": "Citește și editează conținutul pe care îl poate edita persoana care o folosește",
       "personAccess_structure": "Modifică paginile, bazele de date și structura lor în măsura în care o poate face persoana care o folosește",
-      "personAccess_admin": "Acționează cu drepturi de administrator când o folosește un administrator",
+      "personAccess_admin": "A modifica pagini, baze de date și structura lor în măsura în care poate persoana care îl folosește, precum și setările și membrii unui spațiu de lucru atunci când îl folosește proprietarul acestuia",
       "directAddress": "Se conectează direct la {{detail}} și face schimb de date",
       "relayAddress": "Trimite cereri către {{detail}} prin acest server",
       "privateNetwork": "Accesează {{detail}} din rețeaua ta privată prin acest server",
@@ -841,7 +862,7 @@
     "strict": {
       "title": "Aplicațiile se conectează doar prin acest server",
       "body": "Aplicațiile se conectează la alte site-uri prin acest server, niciodată direct. Fiecare conexiune este înregistrată.",
-      "byOrganization": "Sau doar pentru aceste organizații:"
+      "byOrganization": "Sau doar pentru:"
     },
     "homeScreen": {
       "title": "Aplicații pe ecranul de start",
@@ -921,7 +942,8 @@
         "realtime": "Mesaj în cameră",
         "long": "De lungă durată",
         "roomLoop": "Buclă de cameră",
-        "automation": "Automatizare"
+        "automation": "Automatizare",
+        "endpoint": "Endpoint"
       },
       "status": {
         "ok": "finalizat",
@@ -970,7 +992,10 @@
         "default": "Implicitul aplicației ({{zone}})",
         "server": "Ora serverului ({{offset}})",
         "eachPerson": "fusul orar al fiecărei persoane"
-      }
+      },
+      "showLog": "Arată logul",
+      "hideLog": "Ascunde logul",
+      "logCut": "Logul acestei rulări a atins dimensiunea pe care o păstrează o rulare; rândurile scrise după aceea nu au fost păstrate."
     },
     "guests": {
       "open": "Invitați",
@@ -1060,7 +1085,7 @@
         "url": "Adresă",
         "file": "Fișier"
       },
-      "key": "cheie {{fingerprint}}",
+      "key": "Cheie {{fingerprint}}",
       "apps_one": "{{count}} aplicație",
       "apps_few": "{{count}} aplicații",
       "apps_other": "{{count}} aplicații",
@@ -1073,6 +1098,7 @@
       "publicKey": "Cheia de la dezvoltatorul catalogului",
       "add": "Adaugă",
       "uploadTitle": "Adaugă un catalog dintr-un fișier (pentru un server fără internet)",
+      "uploadReplaces": "Un fișier semnat cu cheia unui catalog care există deja aici înlocuiește acel catalog, în loc să adauge unul nou.",
       "bundleName": "Numele catalogului",
       "bundleKey": "Cheia de la dezvoltatorul catalogului",
       "bundleFile": "Alege fișierul catalogului",
@@ -1190,6 +1216,36 @@
       "leftRows": "Rândurile pe care aplicația le-a pus în {{name}}: rămân așa",
       "behind": "{{line}} — unde o actualizare anterioară nu s-a finalizat"
     },
+    "agentWords": {
+      "title": "Ce se schimbă în cuvintele pe care le primesc agenții",
+      "action": {
+        "add": "Acțiune nouă pentru agenți: {{name}}",
+        "remove": "Acțiune pe care agenții nu o mai primesc: {{name}}",
+        "name": "Numele acțiunii",
+        "description": "{{name}}: descriere",
+        "input": "{{name}}: intrare"
+      },
+      "summary": "Rezumatul aplicației",
+      "instructions": "Instrucțiuni pentru agenți",
+      "resource": {
+        "add": "Resursă nouă: {{name}}",
+        "remove": "Resursă eliminată: {{name}}",
+        "name": "Numele resursei",
+        "action": "{{name}}: acțiunea pe care o citește"
+      },
+      "prompt": {
+        "add": "Prompt nou: {{name}}",
+        "remove": "Prompt eliminat: {{name}}",
+        "name": "Numele promptului",
+        "template": "{{name}}: conținutul"
+      },
+      "input": {
+        "added": "câmpuri noi {{names}}",
+        "changed": "câmpuri modificate {{names}}",
+        "removed": "câmpuri eliminate {{names}}",
+        "form": "aceleași câmpuri, în altă formă"
+      }
+    },
     "people": {
       "open": "Persoane selectate ({{count}})",
       "title": "Cine poate folosi {{name}}",
@@ -1205,6 +1261,8 @@
       "save": "Salvează",
       "choose": "Selectează persoane",
       "groups": "Grupuri",
+      "groupsNone": "Această organizație nu are încă grupuri. Cine poate folosi o aplicație se alege prin grupurile organizației; grupurile unui spațiu de lucru (Setări → Persoane → Grupuri) sunt pentru partajarea paginilor.",
+      "groupsMake": "Creează un grup al organizației",
       "peopleHeading": "Persoane",
       "groupMembers_one": "{{count}} persoană",
       "groupMembers_few": "{{count}} persoane",
@@ -1234,7 +1292,7 @@
     "personDataFailure_few": "Nu s-a putut finaliza generarea datelor proprii ale {{count}} persoane pentru această aplicație. Procesul continuă data viitoare când fiecare dintre ele folosește aplicația. Motiv: {{reason}}",
     "personDataFailure_other": "Nu s-a putut finaliza generarea datelor proprii ale {{count}} de persoane pentru această aplicație. Procesul continuă data viitoare când fiecare dintre ele folosește aplicația. Motiv: {{reason}}",
     "policiesTitle": "Politici aplicații",
-    "nobodyYet": "Nimeni nu poate folosi încă această aplicație. Alege mai jos cine poate.",
+    "nobodyYet": "Nimeni nu poate folosi încă această aplicație.",
     "statusHint": {
       "active": "Oamenii pot folosi aplicația.",
       "stopped": "Lucrările în curs se termină, apoi aplicația se oprește.",
@@ -1251,7 +1309,9 @@
     "updateTo": "Actualizează la {{version}}",
     "removeConfirmTrash_one": "Aplicația se oprește și este mutată în Coș. O poți restaura în {{count}} zi.",
     "removeConfirmTrash_few": "Aplicația se oprește și este mutată în Coș. O poți restaura în {{count}} zile.",
-    "removeConfirmTrash_other": "Aplicația se oprește și este mutată în Coș. O poți restaura în {{count}} de zile."
+    "removeConfirmTrash_other": "Aplicația se oprește și este mutată în Coș. O poți restaura în {{count}} de zile.",
+    "reachOpen": "Membrii fiecărei organizații (nu oaspeții). Proprietarul sau administratorii fiecărei organizații o pot dezactiva în Setări → Organizație → Aplicații.",
+    "reachChosen": "Doar organizațiile care au activat-o: a fost instalată înainte ca aplicațiile noi să fie deschise tuturor organizațiilor. Proprietarul sau administratorii unei organizații o activează în Setări → Organizație → Aplicații."
   },
   "placeSearch": {
     "title": "Căutare locuri",
@@ -1266,12 +1326,17 @@
     "apiKey": "Cheie API",
     "apiKeyId": "ID cheie API",
     "manual": "Căutarea rulează doar când o persoană apasă Căutare. Folosește un endpoint Nominatim/Photon găzduit propriu sau contractat; serviciul public OSMF Nominatim nu este acceptat. Kakao/NAVER folosesc endpointul lor oficial când adresa este goală.",
-    "clear": "Șterge setările salvate ale furnizorului"
+    "clear": "Șterge setările salvate ale furnizorului",
+    "providerRequired": "Alege furnizorul de folosit pentru căutarea locurilor.",
+    "endpointInvalid": "Introdu o adresă de căutare care începe cu http:// sau https://. Kakao și NAVER acceptă doar https, iar serviciul public OSMF Nominatim nu poate fi folosit.",
+    "apiKeyRequired": "Introdu cheia API de la furnizorul tău.",
+    "apiKeyIdRequired": "Introdu ID-ul cheii API de la furnizorul tău."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} nu mai ajunge la acest server, așa că linkurile, invitațiile și codurile QR create cu ea nu duc nicăieri. Schimbă LEAFEN_PUBLIC_URL cu adresa pe care o deschizi acum acolo unde pornește serverul (pe Railway, în Variables ale serviciului) și implementează din nou.",
     "title": "Acces din exterior",
     "meta": "Permite persoanelor și agenților din afara rețelei tale (cum ar fi ChatGPT sau Claude pe web) să ajungă la acest server fără domeniu, redirecționare de porturi sau certificat. Doar administratorii îl pot activa.",
+    "metaPhone": "Leafen de pe acest telefon nu e deschis spre exterior. Stabilește cum se conectează acest server în afară.",
     "localOnly": "La această adresă, Leafen de pe acest computer funcționează ca orice server: dispozitivele pe care le adaugi, persoanele pe care le inviți și agenții se conectează acolo. Este accesibilă doar cât timp acest computer este pornit și nu este în repaus.",
     "cloudflare": "Un tunel rapid sau propriul tău tunel Cloudflare trece traficul prin serviciul Cloudflare gratuit, unde este decriptat.",
     "tailscale": "Tailscale (adresă publică gratuită)",
@@ -1406,7 +1471,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Persoană necunoscută",
-    "back": "Spații de lucru ale serverului",
     "owner": "Proprietar {{name}}",
     "members_one": "{{count}} membru",
     "members_few": "{{count}} membri",
@@ -1417,12 +1481,10 @@
     "filesCount_one": "{{count}} fișier",
     "filesCount_few": "{{count}} fișiere",
     "filesCount_other": "{{count}} de fișiere",
-    "notice": "Vezi acest lucru ca administrator de server. Ce deschizi sau modifici aici este înregistrat, iar proprietarul acestui spațiu de lucru vede asta.",
+    "notice": "Paginile și fișierele acestui spațiu de lucru, pe care proprietarii lui le citesc, le pun în coș sau le șterg. Paginile private ale altor membri și fișierele din ele nu sunt afișate. Ce faci aici se păstrează în jurnalul de audit.",
     "tabs": {
       "pages": "Pagini",
-      "files": "Fișiere",
-      "public": "Public",
-      "log": "Jurnal"
+      "files": "Fișiere"
     },
     "failed": "Acțiunea nu a reușit.",
     "loadFailed": "Nu s-a putut încărca",
@@ -1452,7 +1514,8 @@
       "takeOver": "Oferă proprietarului",
       "takeOverMessage": "Oferă {{title}} proprietarului spațiului de lucru.",
       "takeOverDetail": "Persoana căreia îi aparținea această pagină a părăsit spațiul de lucru, așa că nimeni nu mai poate schimba cine o deține. Proprietarul primește acces complet și poate decide din nou partajarea ei. Toți ceilalți își păstrează accesul, iar acest lucru se consemnează în registrul administratorului de server de mai jos.",
-      "takenOver": "Proprietarul are acum acces complet la această pagină."
+      "takenOver": "Proprietarul are acum acces complet la această pagină.",
+      "closed": "Nu deschizi această pagină prin accesul tău, așa că nu i se afișează conținutul."
     },
     "files": {
       "files": "Fișiere",
@@ -1472,15 +1535,6 @@
       "historyOnlyHint": "Nicio pagină nu folosește acum acest fișier; doar istoricul versiunilor paginilor face referire la el. Ștergerea lui eliberează spațiul, iar acele versiuni arată fișierul ca dispărut.",
       "deleteHistoryOnlyDetail": "Doar istoricul versiunilor paginilor mai păstrează acest fișier. Odată șters, nici acele versiuni nu îl mai pot deschide, iar acest lucru nu poate fi anulat."
     },
-    "public": {
-      "sites": "Site-uri",
-      "forms": "Formulare",
-      "links": "Linkuri",
-      "disable": "Dezactivează",
-      "disableMessage": "Dezactivezi accesul public la {{title}}?",
-      "disableDetail": "Adresa sa publică nu mai funcționează imediat.",
-      "empty": "Nimic nu este public."
-    },
     "log": {
       "actions": {
         "browse_pages": "A răsfoit pagini",
@@ -1495,7 +1549,7 @@
       },
       "empty": "Nicio înregistrare",
       "title": "Jurnal administrator server",
-      "description": "Administratorii de server pot vedea toate spațiile de lucru de pe server. Aici apare ce au deschis sau modificat în acest spațiu de lucru."
+      "description": "Ce au deschis sau schimbat administratorii de server în acest spațiu de lucru cât timp puteau încă să îi deschidă conținutul."
     }
   },
   "replication": {
@@ -1528,7 +1582,7 @@
     "addHelp": "Un al doilea server Leafen urmărește acest server prin replică și preia automat controlul dacă acesta nu mai răspunde. Trebuie să aibă aceeași versiune sau una mai nouă. Cu adresa Tailscale, serverul care preia controlul răspunde la aceeași adresă. Cu propriul domeniu, îndreaptă domeniul către serverul care a preluat controlul; cu un tunel rapid, adresa se schimbă după preluare.",
     "codeLabel": "Cod de conectare",
     "copy": "Copiază",
-    "codeHelp": "Lipește-l pe celălalt server, la Setări → Server → Server de rezervă → Devino server de rezervă. Conține cheile și parola locației de backup: dă-l doar administratorului acelui server. Crearea unui cod nou invalidează codurile anterioare care nu au fost folosite. Dacă un cod a ajuns unde nu trebuia, schimbă și cheile locației de backup de acolo și introdu noile chei în locația de backup de aici.",
+    "codeHelp": "Lipește-l pe celălalt server, la Administrare server → Server de rezervă → Devino server de rezervă. Conține cheile și parola locației de backup: dă-l doar administratorului acelui server. Dacă faci un cod nou, codurile anterioare care nu au fost folosite nu mai merg. Dacă un cod a ajuns unde nu trebuia, schimbă și acolo cheile locației de backup și introdu cheile noi în locația de backup de aici.",
     "primaryHelp": "Dacă acest server nu poate ajunge timp de 10 secunde nici la locația copiilor de rezervă, nici direct la serverul standby, nu mai acceptă modificări până când reușește, astfel încât serverul standby să poată prelua în siguranță. Cât timp ajunge direct la serverul standby, continuă să le accepte.",
     "paused": "Acest server nu poate ajunge la locația de backup, așa că nu acceptă modificări în acest moment; serverul de rezervă poate prelua controlul.",
     "beating": "Urmărește",
@@ -1597,7 +1651,6 @@
     "tunnelToken": "Trece printr-un tunel Cloudflare propriu?",
     "tunnelTokenBody": "Lipește tokenul pe care Cloudflare l-a dat pentru acel tunel: Leafen rulează tunelul pe acest computer și îl reconectează de fiecare dată când pornește serverul.",
     "domainRecommended": "Recomandat pentru servere de firmă și de acasă",
-    "directHint": "Pentru un server de firmă sau unul care are deja o cale de acces din exterior (redirecționare de porturi sau domeniu propriu), se recomandă <way>Folosește domeniul meu</way>.",
     "quick": "Încearcă puțin, fără cont",
     "quickBody": "Un tunel rapid Cloudflare: adresa se schimbă la fiecare pornire, ceea ce întrerupe agenții conectați și linkurile partajate.",
     "later": "Mai târziu",
@@ -1727,7 +1780,7 @@
     "confirmQuestion": "Muți acest server pe noul server?",
     "cancel": "Anulează",
     "copy": "Copiază",
-    "outHelp": "Pe noul server, deschide Setări → Server → Restaurare și mutare → Mută un server aici și lipește codul aici. Noul server trebuie să aibă această versiune sau una mai nouă.",
+    "outHelp": "Pe serverul nou, deschide Administrare server → Restaurează și mută → Mută un server aici și lipește codul lui aici. Serverul nou trebuie să aibă această versiune sau una mai nouă.",
     "warning": "De acum nimeni nu mai poate face modificări aici, iar adresa de la distanță se mută pe noul server. Acest server rămâne doar în citire și indică spre noul server; „Folosește acest server separat” îl restaurează.",
     "copying": "Se trimite totul către {{address}}… Între timp, nimeni nu poate face modificări aici.",
     "finishing": "{{address}} verifică și restaurează datele; pornește din nou cu datele acestui server.",
@@ -1742,7 +1795,7 @@
     "inHelp": "Creează un cod valabil timp de o oră. Tot ce este pe acest server este înlocuit cu datele celuilalt server; datele actuale sunt păstrate separat 7 zile.",
     "inNotEmpty": "Și alte persoane folosesc acest server. Un server întreg se mută doar pe unul pe care nu îl folosește încă nimeni; mută în schimb un spațiu de lucru.",
     "inCodeLabel": "Codul serverului care se mută aici",
-    "inCodeHelp": "Lipește-l pe serverul vechi la Setări → Server → Restaurare și mutare → Mută acest server, înainte de {{time}}. Permite doar acelui server să se conecteze aici: nu îl da altcuiva.",
+    "inCodeHelp": "Lipește-l pe serverul vechi, la Administrare server → Restaurează și mută → Mută acest server, înainte de {{time}}. Permite doar acelui server să se conecteze aici: nu îl da altcuiva.",
     "inStoppedIncomplete": "Recepția s-a oprit: nu a ajuns tot ce s-a trimis sau datele nu corespund listei.",
     "inStoppedBusy": "Recepția s-a oprit: pe acest server rula un backup sau o restaurare.",
     "inStoppedFailed": "Recepția s-a oprit: acest server nu a putut asambla datele sosite. Verifică jurnalul serverului.",
@@ -1780,6 +1833,7 @@
   },
   "build": {
     "title": "Build",
+    "readFailed": "Nu am putut citi detaliile build-ului.",
     "build": "Build",
     "commit": "Commit {{commit}}, creat la {{time}}",
     "noCommit": "Acest build nu are commit-ul asociat.",
@@ -1804,7 +1858,8 @@
   "outward": {
     "title": "Conexiuni externe",
     "switch": "Conectare în afara acestei rețele",
-    "help": "Serverul iese din rețeaua sa doar pentru lucrurile enumerate în ghidul de self-hosting: verificarea zilnică a unei versiuni noi și lista de sponsori, catalogul de aplicații, tile-urile de hartă din browser, previzualizările de linkuri, tunelurile și serviciile pe care le conectezi. Datele spațiului de lucru nu ajung la niciunul dintre ele de la sine. Pentru o rețea închisă, dezactivează această opțiune: serverul nu mai ajunge nicăieri dincolo de acest computer și de rețeaua sa, iar serverul de e-mail, furnizorul de autentificare și copiile de rezervă din interior continuă să funcționeze.",
+    "help": "Serverul iese din rețeaua sa doar pentru ce enumeră ghidul de găzduire proprie: verificarea zilnică a unei versiuni noi, catalogul de aplicații, dalele de hartă din browsere, previzualizările linkurilor, tunelurile și serviciile pe care le conectezi. Datele spațiului de lucru nu ajung la niciunul dintre ele de la sine. Pentru o rețea închisă, oprește asta: serverul nu mai ajunge nicăieri dincolo de acest computer și de rețeaua lui, iar serverul său de mail, furnizorul de autentificare și copiile de siguranță de acolo funcționează în continuare.",
+    "helpPhone": "Serverul iese din rețeaua sa doar pentru ce enumeră ghidul de găzduire proprie: verificarea zilnică a unei versiuni noi, dalele de hartă din browsere, previzualizările linkurilor și serviciile pe care le conectezi. Datele spațiului de lucru nu ajung la niciunul dintre ele de la sine. Pentru o rețea închisă, oprește asta: serverul nu mai ajunge nicăieri dincolo de acest telefon și de rețeaua lui, iar serverul său de mail, furnizorul de autentificare și copiile de siguranță de acolo funcționează în continuare.",
     "environmentOff": "Dezactivată pentru întreaga implementare de variabila de mediu a serverului LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1855,5 +1910,23 @@
     "untrusted": "Semnătura fișierului nu este cheia de licențiere a Leafen. Adaugă fișierul exact așa cum l-a trimis Leafen.",
     "unreachable": "Nu s-a putut accesa lista de licențe revocate a Leafen. Între timp, licența este valabilă prin semnătură.",
     "unreachableOff": "Lista licențelor revocate nu poate fi citită aici: conexiunile externe sunt oprite sau această versiune nu indică nicio adresă pentru ea. Licența este valabilă prin semnătură."
+  },
+  "services": {
+    "meta": "Serviciile pe care le rulează acest server, câte unul pe linie. Ce este în interiorul unui serviciu este gestionat de administratorii acelui serviciu, în serviciu.",
+    "state": {
+      "running": "Rulează",
+      "other": "Nu rulează"
+    },
+    "people_one": "{{count}} persoană",
+    "people_few": "{{count}} persoane",
+    "people_other": "{{count}} de persoane",
+    "storage": "{{size}} ocupați",
+    "open": "Deschide",
+    "openNamed": "Deschide {{name}}",
+    "readFailed": "Nu am putut încărca serviciile."
+  },
+  "moved": {
+    "workspacesTitle": "Spații de lucru",
+    "workspacesBody": "Lista spațiilor de lucru s-a mutat în setările fiecărei organizații (Setări → Organizație → Spații de lucru), unde proprietarul și administratorii organizației îi văd spațiile de lucru. Pentru acest cont nu există nicio listă aici."
   }
 }

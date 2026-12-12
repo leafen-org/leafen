@@ -43,7 +43,7 @@ const sliders = (quarters: number): NativeIconGlyph => {
   return { stroke, fill };
 };
 
-// Notion's shuffle (read 2026-11-18): two lines from the box's side (1.875) on 5.625 and 14.375, each bending through a short
+// The shuffle: two lines from the box's side (1.875) on 5.625 and 14.375, each bending through a short
 // round into a slant rising 0.8134 a unit for every 0.5816 across, and out of it onto the other's level to a head whose point
 // reaches 18.36 and whose arms run 4.07 back; the line from the top is cut 1.25 either side of the other where they cross.
 const shuffle = (() => {
@@ -69,7 +69,7 @@ function asterisk(arms: number, length: number, halfWidth: number, cx = 10, cy =
 }
 
 const cloud = "M6.5 11a3 3 0 0 1-.3-6A4 4 0 0 1 13.8 4.3a3.3 3.3 0 0 1 .2 6.7Z";
-// Notion's thought bubble (read 2026-11-18), filled: five round lobes — 4.375 at (13.75, 11.25) and (9.6875, 12.5), 3.75 at
+// The thought bubble, filled: five round lobes — 4.375 at (13.75, 11.25) and (9.6875, 12.5), 3.75 at
 // (5.625, 10), 5 at (9.0625, 6.875) and 3.125 at (13.75, 6.25) — and a dot 2.8 across trailing to the foot left; its marks
 // cut out of it (the points where the lobes meet worked out to three places).
 const thoughtBubble = "M18.125 11.25A4.375 4.375 0 0 1 12.843 15.53A4.375 4.375 0 0 1 5.494 13.748A3.75 3.75 0 0 1 4.071 6.587"
@@ -105,14 +105,14 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
   "shopping-basket": { stroke: "M2.75 8h14.5l-1.75 8.5h-11ZM6 8l3-4.5M14 8l-3-4.5M7.5 11v3M10 11v3M12.5 11v3" },
   "shopping-cart": { stroke: `M2.5 3.5h2l2 9H16l1.5-6.5H5.25${circle(8, 15.5, 1.25)}${circle(14.5, 15.5, 1.25)}` },
   shorts: { stroke: "M4.5 4h11L17 15.5h-5L10 9.5 8 15.5H3ZM4.5 6.5h11" },
-  // Notion's shovel and pail (read 2026-11-18), filled: a pail 7.5 wide at the left with a round handle 7.5 across over it and
+  // The shovel and pail, filled: a pail 7.5 wide at the left with a round handle 7.5 across over it and
   // knobs out to 0.625 and 11.875, and a shovel upright at the right, its grip's hole cut out and its blade round-shouldered.
   "shovel-and-pail": {
     fill: `M6.25 2.5${curve(back(roundQuarters(6.25, 6.25, 3.75)[3]))}V8.125H0.625V10H2.5V16.875H10V10H11.875V8.125H10V6.25${curve(back(roundQuarters(6.25, 6.25, 3.75)[0]))}Z`
       + `M4.375 8.125V6.25${curve(roundQuarters(6.25, 6.25, 1.875)[3])}${curve(roundQuarters(6.25, 6.25, 1.875)[0])}V8.125Z`
       + "M18.125 2.5H11.875V5Q11.875 7.36 14.06 7.48V10.42Q11.875 10.9 11.875 13.44V16.875H18.125V13.44Q18.125 10.9 15.94 10.42V7.48Q18.125 7.36 18.125 5ZM16.25 4.375V5Q16.25 5.6 15.77 5.625L15 5.69L14.23 5.625Q13.75 5.6 13.75 5V4.375Z",
   },
-  // Notion's shower (read 2026-11-18), filled: a pipe from the box's right side at the top bending down into a head turned 45°,
+  // The shower, filled: a pipe from the box's right side at the top bending down into a head turned 45°,
   // and three streams 1.25 wide falling from it to the foot left.
   shower: {
     fill: "M16.875 1.875V3.125H16.04Q14.6 3.125 13.38 4.22L11.98 5.625H8.9Q8.2 5.625 7.57 6.17L6.91 6.84L6.01 5.94L4.68 7.26L12.15 14.72L13.47 13.4L12.53 12.46L13.2 11.8Q13.75 11.2 13.75 10.48V7.39L15.15 5.99Q15.44 5.625 16.03 5.625H16.875V6.875H18.75V1.875Z"
@@ -138,14 +138,14 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
     stroke: "M4 9c0-3.5 2.75-6 6.5-6 3.5 0 6 2.5 6 5.5 0 1.5-.5 2.75-1.5 3.75V16h-3v-2h-2v2H7v-3.5l-2-.5-1-2Z",
     fill: `${circle(12, 8.5, 1.5)}${polygon([[15.25, 10.5], [16.25, 12], [15, 12]])}`,
   },
-  // Its sleet three short slants 1.25 across and three drops 1.875 across between them (read 2026-11-18).
+  // Its sleet three short slants 1.25 across and three drops 1.875 across between them.
   sleet: {
     fill: `${rainCloud}${polygon([[6.09, 12.5], [7.34, 12.5], [6.09, 15], [4.84, 15]])}${polygon([[8.59, 15], [9.84, 15], [8.59, 17.5], [7.34, 17.5]])}`
       + `${polygon([[13.59, 12.5], [14.84, 12.5], [13.59, 15], [12.34, 15]])}${circle(10, 13.4375, 0.9375)}${circle(4.6875, 16.5625, 0.9375)}${circle(12.1875, 16.5625, 0.9375)}`,
   },
   // A slide in its mount: a wide window cut out of the frame.
   slide: { fill: `${rect(2.75, 3.5, 14.5, 13, 2.25)}${rect(5.25, 6.75, 9.5, 6.5, 0.5)}` },
-  // Notion's sliders (read 2026-11-18): three lines a line wide across 2.5..17.5 on 4.375, 10 and 15.625, each with a knob 5.625
+  // The sliders: three lines a line wide across 2.5..17.5 on 4.375, 10 and 15.625, each with a knob 5.625
   // across at 13.44, 6.56 and 10.94, a ring round a hole 1.875 across, the line stopping at it; turned a quarter back, upright.
   "sliders-horizontal": sliders(0),
   "sliders-vertical": sliders(3),
@@ -153,16 +153,16 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
   "slideshow-play": { stroke: slideshow, fill: polygon([[8.75, 5.5], [12, 7.75], [8.75, 10]]) },
   smoking: inCircle(cigarette),
   "smoking-no": inCircle(`${cigarette}${ringSlash}`),
-  // Notion's snake (read 2026-11-18), filled: its head at the top right with a tongue out to the right, its body winding down
+  // The snake, filled: its head at the top right with a tongue out to the right, its body winding down
   // and back as a band to its tail lying along the foot, from the box's side to the foot left.
   snake: { fill: "M18.125 15Q18.125 16.875 16.25 16.875H5.67Q4.3 16.875 3.02 15.78L1.25 14.01L2.13 13.125L3.38 14.375H5V13.92Q5 12.3 6.5625 12.2V11.42Q6.5625 9.69 8.29 9.69Q8.45 9.69 8.58 9.71L11.19 10.15L9.53 8.49Q8.43 7.4 8.43 5.84Q8.43 2.5 11.15 2.5Q12.2 2.5 13.08 3.01L14.375 3.75V5H10.93V5.84Q10.93 6.35 11.3 6.72L13.9 9.32Q14.5 9.9 14.82 10.75L15.3 10.83Q16.875 11.1 16.875 12.68V13.22Q18.125 13.6 18.125 15Z" },
   "snare-drum": { stroke: `${ellipse(10, 8.5, 6.5, 2.5)}M3.5 8.5v6c0 1.5 2.9 2.5 6.5 2.5s6.5-1 6.5-2.5v-6M5.5 3.5l3 4.5M14.5 3.5l-3 4.5M6 11v4.5M10 11.25V17M14 11v4.5` },
   snippet: { stroke: "M5.55 4.05H4.6a1.4 1.4 0 0 0-1.4 1.4v2.9a1.65 1.65 0 0 1-1.65 1.65 1.65 1.65 0 0 1 1.65 1.65v2.9a1.4 1.4 0 0 0 1.4 1.4h.95M14.45 4.05h.95a1.4 1.4 0 0 1 1.4 1.4v2.9a1.65 1.65 0 0 0 1.65 1.65 1.65 1.65 0 0 0-1.65 1.65v2.9a1.4 1.4 0 0 1-1.4 1.4h-.95", fill: `${circle(6.2, 10, 1.25)}${circle(10, 10, 1.25)}${circle(13.8, 10, 1.25)}` },
   snorkel: { stroke: "M3 9a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-1.5l-1-1.25h-2L6.5 13H5a2 2 0 0 1-2-2ZM16 3v10a3 3 0 0 1-3 3h-2" },
-  // Notion's snowflake (read 2026-11-18): six arms a line wide from the middle, upright and every 60° round, each ending in a
+  // The snowflake: six arms a line wide from the middle, upright and every 60° round, each ending in a
   // fork, two prongs at 45° back from a point 6.95 from its end's side of the box, their outsides running 3.12 back.
   snowflake: { stroke: snowArms },
-  // Notion's soap (read 2026-11-18), filled: a bar 11.25 by 12.5 from 5 with Notion's round corners 2.5, its inside cut out
+  // The soap, filled: a bar 11.25 by 12.5 from 5 with the icons' round corners 2.5, its inside cut out
   // 1.875 in, a bar 5 by 6.25 with swelling sides left in the middle, and three bubbles over its top right.
   soap: {
     fill: `${plate(1.875, 5, 13.125, 17.5, 2.5)}${plate(3.75, 6.875, 11.25, 15.625, 0.625)}M5.31 8.125H9.69Q10 9.7 10 11.25Q10 12.8 9.69 14.375H5.31Q5 12.8 5 11.25Q5 9.7 5.31 8.125Z`
@@ -172,10 +172,10 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
     stroke: `${ring}M10 7.6V3.45M12.3 9.25l3.78-1.36M11.4 12l2.34 3.38M8.6 12 6.26 15.38M7.7 9.25 3.92 7.89`,
     fill: polygon(regular(5, 2.5)),
   },
-  // Notion's socks (read 2026-11-18), filled: two alike side by side, 8.125 apart, each a cuff 4.375 by 2.5 at the round edge's
+  // The socks, filled: two alike side by side, 8.125 apart, each a cuff 4.375 by 2.5 at the round edge's
   // top over a leg 1.25 under it, down to 10.14 and bending at 45° to a round toe 4.37 across.
   sock: { fill: [0, 8.125].map((x) => `${bar(2.5 + x, 2.5, 4.375, 2.5)}M${7.24 + x} 11.02Q${6.875 + x} 10.6 ${6.875 + x} 10.14V6.25H${2.5 + x}V10.14Q${2.5 + x} 12.5 ${4.15 + x} 14.12L${6.82 + x} 16.78A2.185 2.185 0 0 0 ${9.91 + x} 13.69Z`).join("") },
-  // Notion's soda (read 2026-11-18), filled: a bottle 6.25 wide at the left, its cap 3.75 wide from 1.25, its neck swelling to
+  // The soda, filled: a bottle 6.25 wide at the left, its cap 3.75 wide from 1.25, its neck swelling to
   // its shoulders and its body waisted twice to its foot; and at the right a cup narrowing from 9.375..18.75 at the round
   // edge's top to 10.625..17.5 at its foot, a band cut across its top.
   "soda-bottle": {
@@ -185,7 +185,7 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
       + `${polygon([[18.75, 2.5], [17.5, 17.5], [10.625, 17.5], [9.375, 2.5]])}${polygon([[11.41, 4.375], [11.62, 6.875], [16.51, 6.875], [16.72, 4.375]])}`,
   },
   "soft-serve": { stroke: "M7 11h6l-3 6.5ZM6.5 11a3.5 1.25 0 0 1 7 0M7.5 8.75h5A2.5 2 0 0 0 10 6M10 6c.75-1 .5-2.25-.5-3" },
-  // Notion's soybean pod (read 2026-11-18), filled: a pod along the slant from the foot left to the top right, its stalk side
+  // The soybean pod, filled: a pod along the slant from the foot left to the top right, its stalk side
   // straight-backed and its other side three lobes round 3.44 about its beans, each bean an oval cut out.
   soy: {
     fill: "M18.125 6.875A3.44 3.44 0 0 1 14.9 10.57A3.48 3.48 0 0 1 10.56 14.91A3.42 3.42 0 0 1 6.87 18.125Q6.1 18.125 5.4 17.89L1.25 16.5V15C3.9 15 15 3.9 15 1.25H16.5L17.89 5.4Q18.125 6.1 18.125 6.875Z"
@@ -197,14 +197,14 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
     fill: `${circle(10, 11, 2.5)}${circle(10, 7.25, 1.5)}`,
   },
   sponge: { stroke: "M3 8.5 5 6h12v8.5L15 17H3ZM3 8.5h12V17M15 8.5 17 6", fill: `${circle(6, 11, 0.7)}${circle(9, 13.5, 0.7)}${circle(11.5, 11, 0.7)}` },
-  // Notion's spoon (read 2026-11-18), filled, standing: a handle a line wide from the round edge's foot up the middle to a bowl
-  // 5 across, its top half Notion's round to the round edge's top, its foot narrowing into the handle at 9.84.
+  // The spoon, filled, standing: a handle a line wide from the round edge's foot up the middle to a bowl
+  // 5 across, its top half the icons' round to the round edge's top, its foot narrowing into the handle at 9.84.
   spoon: { fill: `M10.94 9.84V17.5H9.06V9.84Q7.5 9.2 7.5 6.875${curve(roundQuarters(10, 6.875, 2.5, 4.375)[3])}${curve(roundQuarters(10, 6.875, 2.5, 4.375)[0])}Q12.5 9.2 10.94 9.84Z` },
   "spray-bottle": { stroke: "M6.5 8.5h6v8.75h-6ZM7.5 8.5 8 6h4l.5 2.5M8 6V4h5.5l1 1.5H12V6M14.5 5.5l2-1M14.5 5.5h2M14.5 5.5l2 1" },
   "squeeze-tube": { stroke: "M5.5 3h9l-1 11h-7ZM6.5 14h7v1.5h-7ZM8.5 15.5V17h3v-1.5M6 6h8" },
   stairs: { stroke: "M3 16.5h3.5V13H10V9.5h3.5V6H17v10.5Z" },
   "star-of-life": { fill: asterisk(6, 7.25, 1.6) },
-  // Notion's stars (read 2026-11-18): three four-pointed stars, their points cut 0.625 across — 4.375 out about (13.75, 6.875),
+  // The stars: three four-pointed stars, their points cut 0.625 across — 4.375 out about (13.75, 6.875),
   // 2.5 about (4.375, 8.75) and 3.125 about (9.375, 14.375), their waists a quarter of that.
   stars: { fill: `${fourPoints(13.75, 6.875, 4.375, 1.125)}${fourPoints(4.375, 8.75, 2.5, 0.75)}${fourPoints(9.375, 14.375, 3.125, 0.875)}` },
   // Its rim, and its hub and spokes as one solid piece across it.
@@ -214,7 +214,7 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
   },
   stethoscope: { stroke: `M5 3v4.5a3.5 3.5 0 0 0 7 0V3M8.5 11v1.5a4 4 0 0 0 8 0V11M4 3h2M11 3h2${circle(16.5, 9.5, 1.5)}` },
   sticker: { stroke: "M3.5 5A1.5 1.5 0 0 1 5 3.5h10A1.5 1.5 0 0 1 16.5 5v6L11 16.5H5A1.5 1.5 0 0 1 3.5 15ZM16.5 11h-4a1.5 1.5 0 0 0-1.5 1.5v4" },
-  // Notion's stomach (read 2026-11-18), filled: a pouch swelling round to the box's right side and foot, its gullet a line wide
+  // The stomach, filled: a pouch swelling round to the box's right side and foot, its gullet a line wide
   // bending up from it to the round edge's top at 5..7.5, and its gut out to the foot left.
   stomach: { fill: "M17.5 10Q17.5 17.5 10.625 17.5Q8.1 17.5 5.74 15.625H5.625Q4.375 15.625 4.375 16.875V17.5H1.875V16.875Q1.875 13.9 4.7 12.8Q7.5 11.9 7.5 10Q7.5 8.8 7.75 7.78L7.08 7.44Q5 6.4 5 4.08V2.5H7.5V4.08Q7.5 4.85 8.19 5.2L8.8 5.5Q10.1 3.75 12.5 3.75Q17.5 3.75 17.5 10Z" },
   stopwatch: { stroke: `${circle(10, 11, 6)}M10 11V7.75M8.5 2.75h3M10 2.75V5M15 5.5l1.25-1.25` },
@@ -225,7 +225,7 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
     stroke: "M10 17c-3 0-6-4-6-7.5C4 7 6 6 8 6.5h4C14 6 16 7 16 9.5 16 13 13 17 10 17ZM7 6.5 10 4l3 2.5M10 4V2.5",
     fill: `${circle(8, 10, 0.5)}${circle(12, 10, 0.5)}${circle(10, 12, 0.5)}${circle(8.75, 14, 0.5)}${circle(11.25, 14, 0.5)}`,
   },
-  // Notion's stroller (read 2026-11-18), filled: a handle across 2.5..5.84 at the round edge's top, a frame 1.875 wide down at
+  // The stroller, filled: a handle across 2.5..5.84 at the round edge's top, a frame 1.875 wide down at
   // 45° from it to the right wheel, a leg slanting from the handle to the left wheel, the axle between them on 13.125, and two
   // wheels 3.75 across.
   stroller: {
@@ -242,7 +242,7 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
   suitcase: { stroke: `${rect(3, 6, 14, 10.5, 1.5)}M7.5 6V4a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v2M7 6v10.5M13 6v10.5` },
   sunglasses: { fill: sunglassesShape() },
   sunrise: { stroke: "M2.75 15.5h14.5M5.5 14.55a4.5 4.5 0 0 1 9 0ZM10 2.5v5M8 4.5l2-2 2 2M3.5 10.5l1 .75M16.5 10.5l-1 .75" },
-  // Notion's sunscreen (read 2026-11-18), filled: a sun 5 across at the left with five rays 1.25 wide, and at the right a bottle
+  // The sunscreen, filled: a sun 5 across at the left with five rays 1.25 wide, and at the right a bottle
   // narrowing down from 9.375..18.75 at 3.125 to 4.375 across at 13.125 over its cap to 16.875.
   sunscreen: {
     fill: `${circle(6.875, 10.625, 2.5)}${bar(0.625, 10, 2.5, 1.25)}${bar(6.25, 4.375, 1.25, 2.5)}${bar(6.25, 14.375, 1.25, 2.5)}`
@@ -251,11 +251,11 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
   },
   sunset: { stroke: "M2.75 15.5h14.5M5.5 14.55a4.5 4.5 0 0 1 9 0ZM10 2.5v5M8 5.5l2 2 2-2M3.5 10.5l1 .75M16.5 10.5l-1 .75" },
   "suspension-bridge": { stroke: "M5.6 4.05v11.9M14.4 4.05v11.9M.95 11.85h18.1M5.6 4.05c.9 3.3 2.4 5.5 4.4 7.15M14.4 4.05c-.9 3.3-2.4 5.5-4.4 7.15M5.6 4.05C4.8 7 3 9.3.95 10.6M14.4 4.05c.8 2.95 2.6 5.25 4.65 6.55" },
-  // Notion's swap (read 2026-11-18): an arrow to the right on 6.25 from 3.125 and one to the left on 13.75 from 16.875, a line
+  // The swap: an arrow to the right on 6.25 from 3.125 and one to the left on 13.75 from 16.875, a line
   // wide, their heads' points 2.58 from the box's side, arms 4.06 back; turned a quarter back, the two stand upright.
   "swap-horizontally": { stroke: swap(0) },
   "swap-vertically": { stroke: swap(3) },
-  // Notion's sword (read 2026-11-18), filled: a blade slanting from its point at the box's top right down to a guard bowed
+  // The sword, filled: a blade slanting from its point at the box's top right down to a guard bowed
   // round 6.2 across its foot, a grip to the foot left, and a pommel 3.125 across.
   sword: { fill: "M16.62 5.59L9.47 12.74A4.35 4.35 0 0 0 11.25 13.125V15A6.2 6.2 0 0 1 7.55 13.78L5.6 15.72A1.5625 1.5625 0 1 1 4.28 14.4L6.22 12.45A6.2 6.2 0 0 1 5 8.75H6.875Q6.875 9.7 7.26 10.53L14.41 3.38L17.5 2.5Z" },
   symbol: { stroke: "M3 9h14v7H3ZM5 9V4h10v5M6 12h1M9.5 12h1M13 12h1M7 14.5h6" },
@@ -269,7 +269,7 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
   tablet: { stroke: `${rect(4, 2.75, 12, 14.5, 2)}M9 15h2` },
   tabs: { fill: tabs },
   "tabs-user": { fill: `${tabs}${tabPerson.head}${shouldersAbove(tabPerson.shoulders, TAB_FRONT.bottom - NECK)}` },
-  // Notion's takeout box (read 2026-11-18), filled: a box widening up from 8.9 across at its foot to its flaps, slanting out at
+  // The takeout box, filled: a box widening up from 8.9 across at its foot to its flaps, slanting out at
   // 4:1, its lid's top cut at the corners to 3.12 across at 2.5, and a leaf cut out of its front.
   "takeout-box": {
     fill: polygon([[16.29, 5], [15.35, 8.75], [13.75, 8.75], [13.75, 4.69], [11.56, 2.5], [8.44, 2.5], [6.25, 4.69], [6.25, 8.75],
@@ -279,7 +279,7 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
   tampon: { stroke: "M9.27 12.07 16.27 5.07a.95.95 0 0 0-1.34-1.34l-7 7a.95.95 0 0 0 1.34 1.34ZM7.2 12.8c-.55.3-1.05.4-1.6.4a2.85 2.85 0 0 0-2.3 4.2" },
   target: { stroke: `${ring}${circle(10, 10, 4)}`, fill: circle(10, 10, 1.5) },
   taurus: { stroke: `${circle(10, 12.5, 4)}M4 3.5c0 3 2.5 5 6 5s6-2 6-5` },
-  // Notion's taxi (read 2026-11-18), filled: a sign 5 wide on its roof from 1.875, a cab widening down to mirrors at 8.125..10,
+  // The taxi, filled: a sign 5 wide on its roof from 1.875, a cab widening down to mirrors at 8.125..10,
   // a body to 15 on four wheel stubs to 16.875, its windscreen and two lamps 1.875 across cut out.
   taxi: {
     fill: polygon([[16.41, 8.125], [15.31, 3.75], [12.5, 3.75], [12.5, 1.875], [7.5, 1.875], [7.5, 3.75], [4.69, 3.75], [3.59, 8.125], [1.875, 8.125], [1.875, 10], [3.125, 10], [3.125, 15], [4.375, 15],
@@ -291,7 +291,7 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
   telephone: { stroke: `M3 8.5C3 6 6 4.5 10 4.5c4 0 7 1.5 7 4V10h-3.5V8.5h-7V10H3ZM5.5 10l-1 6.5h11l-1-6.5${circle(10, 13, 2)}` },
   telescope: { stroke: "M3 9.5 14.5 4 16 7.25 4.5 12.75ZM9.5 10.5 6.5 17M9.5 10.5l3 6.5M9.5 10.5V17" },
   "temperature-cool": { fill: "M2.2 12.73V2.7a2.05 2.05 0 0 1 4.1 0v10.03a3.65 3.65 0 1 1-4.1 0ZM3.65 3.1a.6.6 0 0 1 1.2 0v11.4h1.2a1.8 1.8 0 0 1-3.6 0h1.2Z", stroke: snowflake, weight: 1.25 },
-  // Notion's warm (read 2026-11-18), filled: a thermometer at the left — a tube 5.625 wide with a round top, its bulb 8.75
+  // The warm, filled: a thermometer at the left — a tube 5.625 wide with a round top, its bulb 8.75
   // across at the foot, its mercury's room cut out — and at the right a rising sun round 5.63 with a dial 3.75 across under it.
   "temperature-warm": {
     fill: "M18.12 4.38L14.84 6.56V2.03A4.69 4.69 0 0 0 10.37 8.13H8.75A5.63 5.63 0 0 0 20 8.13A4.68 4.68 0 0 0 18.12 4.38Z"
@@ -299,7 +299,7 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
       + "M7.81 11.65V3.44A2.81 2.81 0 0 0 2.19 3.44V11.65A4.38 4.38 0 1 0 7.81 11.65ZM5.94 6.875H4.06V3.44A0.94 0.94 0 1 1 5.94 3.44Z",
   },
   temple: { stroke: "M4.7 4.05h10.6v7.5h1.9-1.9v4.4h-2.45v-4.4h-5.7v4.4H4.7v-4.4H2.8h1.9ZM3.7 5.4c-.8.85-1.7 1.25-2.75 1.25M16.3 5.4c.8.85 1.7 1.25 2.75 1.25" },
-  // Notion's theatre mask (read 2026-11-18), filled: a mask 12.5 wide from the round edge's top, its brow dipping to 4.375, its
+  // The theatre mask, filled: a mask 12.5 wide from the round edge's top, its brow dipping to 4.375, its
   // sides down to a chin pointed at 18.125, two eyes rounded on top and a smiling mouth cut out.
   theatre: {
     fill: "M14.375 2.5Q12.8 4.375 10 4.375Q7.2 4.375 5.625 2.5H3.75V11.91Q3.75 15 6.51 16.38L10 18.125L13.49 16.38Q16.25 15 16.25 11.91V2.5Z"
@@ -310,7 +310,7 @@ export const NATIVE_ICON_GLYPHS_ST: Readonly<Record<string, NativeIconGlyph>> = 
   thought: { fill: thoughtBubble },
   "thought-alert": { fill: `${thoughtBubble}${polygon([[8.75, 4.6875], [11.25, 4.6875], [11.25, 8.4375], [10.625, 10.9375], [9.375, 10.9375], [8.75, 8.4375]])}${bar(8.75, 12.1875, 2.5, 1.875)}` },
   "thought-dialogue": { fill: `${thoughtBubble}M6.5625 7.8125A3.44 3.44 0 0 1 13.4375 7.66Q13.4375 9.1 12.1 9.6Q10.94 10.1 10.94 10.9375H9.06Q9.06 9.3 10.3 8.6Q11.41 8.1 11.41 7.66A1.49 1.49 0 0 0 8.4375 7.8125Z${bar(8.75, 12.1875, 2.5, 1.875)}` },
-  // Notion's throat (read 2026-11-18), filled: the profile's head facing right, its throat cut from its mouth down its neck to
+  // The throat, filled: the profile's head facing right, its throat cut from its mouth down its neck to
   // the round edge's foot, the jaw and front of the neck a piece apart.
   throat: {
     fill: "M11.01 10.06L14.93 11.04L14.82 11.68Q14.7 12.5 13.93 12.5Q13.79 12.5 13.63 12.46L11.875 12.02V13.125L13.47 16.31Q13.75 16.85 13.75 17.5H10.625V10.36Q10.625 10 11.01 10.06Z"

@@ -71,7 +71,7 @@
   height: 100%;
   padding: 0;
   border: 0;
-  background: var(--modal-shade); /* Notion's window shade (seen 2026-11-05 on its export window) */
+  background: var(--modal-shade); /* the window shade */
 }
 
 .dialog {
@@ -113,7 +113,7 @@
   overflow-wrap: anywhere;
 }
 
-/* The one orange note (2026-11-05): a name that looks like Leafen's or a built-in app's. Facts that turn a control off stay grey. */
+/* The one orange note: a name that looks like Leafen's or a built-in app's. Facts that turn a control off stay grey. */
 .nameWarning { color: var(--c-orange); }
 
 .permissionsTitle {
@@ -259,6 +259,7 @@
   border-radius: var(--radius);
   font-size: 13px;
   font-weight: 500;
+  line-height: round(1.5em, 1px); /* whole pixels: 13px words' 19.5 sat them 2px high (ButtonLine.module.css) */
 }
 
 .primary {
@@ -284,14 +285,12 @@
   color: var(--danger-fill-text);
   font-size: 13px;
   font-weight: 600;
+  line-height: round(1.5em, 1px);
 }
 
-.danger:disabled {
-  opacity: 0.4;
-}
+.danger:disabled { opacity: 0.4; }
 
-/* A window's foot, as Notion's settings windows (seen 2026-11-08: "사용자
-   지정 MCP 서버"): its buttons 32px at 14/500, "취소" the windows' outlined one. */
+/* A window's foot: its buttons 32px at 14/500, "취소" the windows' outlined one. */
 .dialogActions > .primary,
 .dialogActions > .secondary,
 .dialogActions > .danger {
@@ -492,7 +491,7 @@
   font-size: 12px;
 }
 
-/* "더 보기" under a list that goes on, as Notion's lists. */
+/* "더 보기" under a list that goes on. */
 .listMore {
   align-self: flex-start;
 }

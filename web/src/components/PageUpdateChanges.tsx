@@ -11,6 +11,7 @@ import { PropertyIcon } from "./database/PropertyIcon";
 import { PropertyTypeIcon } from "./database/PropertyTypeIcon";
 import { updateLineBlank, updateLineBoxed } from "@/lib/updateLineKinds";
 import { UpdateLine } from "./updates/UpdateLine";
+import { UpdateRemovedWords } from "./updates/UpdateRemovedWords";
 import { UpdatePropertyValue } from "./updates/UpdatePropertyValue";
 import { UPDATE_CHANGES_SHOWN, UpdateChangesMore } from "./updates/UpdateChangesMore";
 
@@ -22,11 +23,11 @@ import { ownWords } from "@/lib/textDirection";
 const REVEAL_STEP = 50;
 
 /**
- * What one of a page's updates changed, as Notion's updates tab lists it:
+ * What one of a page's updates changed:
  * its lines and the title it gave in the order they were made — a database
  * page's record its properties and title (pageUpdateRecord.ts) — the first
  * five shown — the title one of them — and the rest under "N개 항목 더
- * 보기", which shows them in place (Notion, seen 2026-11-13).
+ * 보기", which shows them in place.
  */
 export function PageUpdateChanges({ diff, pageId, titleLabel, onFollow }: {
   diff: PageUpdateDiff;
@@ -49,11 +50,9 @@ export function PageUpdateChanges({ diff, pageId, titleLabel, onFollow }: {
   const folded = open ? 0 : items.length - Math.min(items.length, limit);
 
   // A changed line, linked to its block in the page, or to the page where it
-  // was deleted, each deleted one under its own "삭제됨" (Notion's, seen
-  // 2026-11-13, two lines deleted at once two labels); a sub-page its page.
+  // was deleted, each deleted one under its own "삭제됨"; a sub-page its page.
   // Each draws by its block's kind (UpdateLine), with no step in for a line
-  // inside a toggle or a list, as the workspace's updates draw it (Notion's,
-  // seen 2026-11-17 in two tabs).
+  // inside a toggle or a list, as the workspace's updates draw it.
   const lineLink = (line: PageUpdateDiff["lines"][number]) => {
     const href = line.page && line.change === "added" ? pageHref(line.blockId)
       : line.change === "deleted" ? pageHref(pageId) : pageHref(pageId) + blockAnchor(pageId, line.blockId);
@@ -66,9 +65,10 @@ export function PageUpdateChanges({ diff, pageId, titleLabel, onFollow }: {
         : <UpdateLine change={line.change} blockType={line.blockType} checked={line.checked} language={line.language} was={line.was}
           steps={line.steps} text={line.before + line.added + line.after}>
           <RichTextLine text={line.before} spans={line.spans?.before} />
-          {line.change === "changed"
-            ? <span data-added><RichTextLine text={line.added} spans={line.spans?.added} /></span>
-            : <RichTextLine text={line.added} spans={line.spans?.added} />}
+          {/* A changed line's words taken out where they stood, then those put in (lib/pageUpdateWords.ts). */}
+          {line.change === "changed" ? <UpdateRemovedWords removed={line.removed} removedSpans={line.removedSpans} /> : null}
+          {line.change !== "changed" ? <RichTextLine text={line.added} spans={line.spans?.added} />
+            : line.added ? <span data-added><RichTextLine text={line.added} spans={line.spans?.added} /></span> : null}
           <RichTextLine text={line.after} spans={line.spans?.after} />
         </UpdateLine>}
       </a>
@@ -81,7 +81,7 @@ export function PageUpdateChanges({ diff, pageId, titleLabel, onFollow }: {
   };
 
   // A property's icon and name over its value as its cell shows it, a text's
-  // added words marked, a cleared one's old value struck (Notion's, seen 2026-11-13).
+  // added words marked, a cleared one's old value struck.
   const propertyValue = ({ property, before, after, words, spans, cleared }: PageUpdateProperty) => (
     <div key={`property:${property.id}`} className={styles.updateTitle} data-page-update-property={property.id}>
       <span className={styles.updateTitleLabel}>
@@ -98,7 +98,7 @@ export function PageUpdateChanges({ diff, pageId, titleLabel, onFollow }: {
     <div className={styles.updateChanges} data-page-update-changes={items.length}>
       {items.slice(0, limit).map((item) => "line" in item ? lineLink(item.line) : "property" in item ? propertyValue(item.property) : (
         // The title property's icon and name over the new title, its added
-        // words marked, as Notion's (seen 2026-11-06).
+        // words marked.
         <div key="title" className={styles.updateTitle}>
           <span className={styles.updateTitleLabel}>
             <PropertyTypeIcon type="title" />

@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 
 	"github.com/spf13/cobra"
@@ -19,27 +20,34 @@ import (
 
 // appCatalogCommand makes a catalog's signed index from the entries
 // `leafen app publish` wrote (docs/apps.md "Distribution"): every
-// apps/<id>/app.json under the folder, its featured.json (app ids) and
-// revoked.json (id, packageHash, reason) when it has them, into catalog.json
-// and catalog.json.sig, signed by the catalog's list key. It reads the
-// result back as a server would, so a catalog it writes is one Leafen
-// accepts. The official catalog is made this way at each release.
+// apps/<id>/app.json under the folder, its featured.json and retired.json
+// (app ids) and revoked.json (id, packageHash, reason) when it has them,
+// into catalog.json and catalog.json.sig, signed by the catalog's list
+// key. It reads the result back as a server would, so a catalog it writes
+// is one Leafen accepts. The official catalog is made this way at each
+// release.
 func appCatalogCommand() *cobra.Command {
 	keyPath, name := "", ""
 	command := &cobra.Command{
-		Use: "catalog <folder>", Short: "Make a catalog's signed index from the entries the app publish command wrote", Args: cobra.ExactArgs(1),
+		Use: "catalog <folder> --key <file>", Short: "Make a catalog's signed index from the entries the app publish command wrote", Args: appArguments("catalog folder", true),
 		RunE: func(command *cobra.Command, args []string) error {
+			if err := appKeyMissing(keyPath, appTypedCommand("catalog", args[0])); err != nil {
+				return err
+			}
 			private, _, err := readAppKeyFile(keyPath)
 			if err != nil {
 				return err
 			}
 			folder := args[0]
+			if err := appOutputFolder(filepath.Join(folder, "catalog.json")); err != nil {
+				return err
+			}
 			paths, err := filepath.Glob(filepath.Join(folder, "apps", "*", "app.json"))
 			if err != nil {
 				return err
 			}
 			if len(paths) == 0 {
-				return errors.New("no apps/<id>/app.json under " + folder + " (write them with `" + leafenCommand("app publish") + "`)")
+				return errors.New("no apps/<id>/app.json under " + folder + " (write them with `" + leafenCommand("app publish <package.leafenapp> -o "+typedDirWord(folder)) + "`)")
 			}
 			sort.Strings(paths)
 			apps := make([]json.RawMessage, 0, len(paths))
@@ -54,7 +62,7 @@ func appCatalogCommand() *cobra.Command {
 				apps = append(apps, json.RawMessage(raw))
 			}
 			index := map[string]any{"schema": 1, "catalog": name, "apps": apps}
-			for _, part := range []string{"featured", "revoked"} {
+			for _, part := range []string{"featured", "retired", "revoked"} {
 				raw, err := os.ReadFile(filepath.Join(folder, part+".json"))
 				if errors.Is(err, os.ErrNotExist) {
 					continue
@@ -84,6 +92,12 @@ func appCatalogCommand() *cobra.Command {
 			if err != nil {
 				return fmt.Errorf("the catalog wouldn't read: %w", err)
 			}
+			// A retired id no entry has retires nothing: a misspelt one would leave the app offered.
+			for _, id := range parsed.Retired {
+				if !slices.ContainsFunc(parsed.Apps, func(entry appCatalogApp) bool { return entry.ID == id }) {
+					return fmt.Errorf("retired.json names %q, which no apps/<id>/app.json lists", id)
+				}
+			}
 			indexPath, sigPath := filepath.Join(folder, "catalog.json"), filepath.Join(folder, "catalog.json.sig")
 			if err := os.WriteFile(indexPath, encoded, 0o644); err != nil {
 				return err
@@ -101,6 +115,5 @@ func appCatalogCommand() *cobra.Command {
 	}
 	command.Flags().StringVar(&keyPath, "key", "", "the catalog's list key, a `file` made by the app key command")
 	command.Flags().StringVar(&name, "name", "", "the catalog's name in its index")
-	_ = command.MarkFlagRequired("key")
 	return command
 }

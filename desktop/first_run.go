@@ -27,7 +27,7 @@ import (
 // run can go on in the agent's conversation), the window
 // signs in itself and answers how it went, which the command says; past the
 // first screen, one of the app's windows adds that Leafen the same way, as
-// its account menu's "Add an account" would (TakeAgentSignIn).
+// its account menu's "Add another account" would (TakeAgentSignIn).
 type FirstRun struct {
 	mu      sync.Mutex
 	local   *localServer

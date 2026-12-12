@@ -12,9 +12,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// An inline database opened alone is viewed as itself, as Notion's (seen
-// 2026-11-11: its analytics tab counts its own views, and the page holding
-// it counts none of them): the analytics batch's observation names its
+// An inline database opened alone is viewed as itself — its analytics count
+// its own views, and the page holding it counts none of them: the analytics
+// batch's observation names its
 // container beside the page holding it. Reading it needs that page, so the
 // batch authorizes it; a database counts only its views opened alone. It is
 // named in who viewed when its page would be and the person hasn't declined
@@ -313,16 +313,16 @@ const (
 )
 
 // readDatabaseAnalyticsEditors is who made a database opened alone and when,
-// from its first update. It names no recent editors: Notion's lists only
-// "생성자" for one (seen 2026-11-11 on a synthetic inline database whose
-// rows another person added and whose title they changed, 16 minutes on),
-// where a page or a full-page database lists its maker among them too.
+// from its first update. It names no recent editors, only "생성자" — rows
+// another person added and a title they changed leave it so — where a page
+// or a full-page database lists its maker among them too.
 func readDatabaseAnalyticsEditors(app core.App, workspaceID, containerID string) (*pageAnalyticsEditor, []pageAnalyticsEditor, error) {
 	params := dbx.Params{"workspaceId": workspaceID, "targetId": containerID}
 	editors := []pageAnalyticsEditor{}
 	first := storedPageAnalyticsEditor{}
 	err := app.DB().NewQuery(`
-		SELECT [[activity]].[[actor_id]] AS [[user_id]], [[user]].[[name]] AS [[display_name]], [[activity]].[[created]] AS [[at]]
+		SELECT [[activity]].[[actor_id]] AS [[user_id]], [[user]].[[name]] AS [[display_name]], [[activity]].[[created]] AS [[at]],
+			` + integrationAccountSQL("[[activity]].[[actor_id]]") + ` AS [[app]]
 		` + databaseAnalyticsActivitySQL + `
 		ORDER BY [[activity]].[[created]] ASC, [[activity]].[[id]] ASC LIMIT 1
 	`).Bind(params).One(&first)

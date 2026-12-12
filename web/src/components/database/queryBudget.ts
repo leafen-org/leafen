@@ -3,8 +3,8 @@ import type { PersonValueBounds } from "@/lib/peopleDirectory";
 import type { FormulaBounds } from "./formula";
 
 // The options a property holds, every one read: its config is at most a
-// change's bytes (1 MiB) and an option at least 32 of them. Notion's grow past
-// 100 (to 130 as rows named new ones, seen 2026-10-13).
+// change's bytes (1 MiB) and an option at least 32 of them, so a select
+// can grow past 100 (to 130 as rows name new ones).
 export const PROPERTY_OPTION_CAPACITY = 32_768;
 const PRESERVED_MAX_OPTIONS = PROPERTY_OPTION_CAPACITY;
 
@@ -422,8 +422,7 @@ export function admitQueryRequest(
 
 // Pages admitted under bounds that set no total: a page's values are its
 // own, so one admitted stays within them and is not walked again when the
-// rows around it change (2026-11-11: each edit that arrived on a card view
-// of 100,000 rows walked every value of every row).
+// rows around it change.
 const admittedPages = new WeakMap<QueryBounds, WeakSet<Page>>();
 
 function setsNoTotal(bounds: QueryBounds) {

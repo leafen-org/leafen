@@ -22,14 +22,13 @@ const (
 	// copy, with its content, the body's copies of it showing the new one.
 	rowPageBodySyncedNew rowPageBodySynced = iota
 	// rowPageBodySyncedAsCopies takes each original as a copy of it, its own
-	// blocks left out: the app's template use, as Notion's app's.
+	// blocks left out: the app's template use.
 	rowPageBodySyncedAsCopies
 )
 
 // duplicateDatabaseRowPageBody gives a template's duplicate its source's
 // body: the same blocks under new IDs, with their text, each synced block
-// original a copy of it, as Notion's app duplicates a template (seen
-// 2026-11-14).
+// original a copy of it, as the app duplicates a template.
 func duplicateDatabaseRowPageBody(
 	app core.App,
 	sourceRowID, targetRowID, workspaceID, actorID string,

@@ -1,8 +1,16 @@
 /* The Notion window's entry, one thing to do at each step: the agent's card
-   at the start, Notion's steps and the token, the saved connection. */
+   at the start, Notion's steps and the token, the saved connection — each as
+   wide as the window, whatever its words (2026-12-09: a line that would not
+   wrap made the column 798 wide in a 411 phone's window). */
 .agentFirst {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
+}
+
+/* The start until what it holds is read (NotionImportAgentFirst). */
+.agentFirst[hidden] {
+  display: none;
 }
 
 /* "에이전트에게 맡기기": the remote address choice's large card, holding

@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "קובץ",
+      "insertLabel": "קובץ",
       "description": "העלאה או הטמעה באמצעות קישור"
     },
     "child_database": {

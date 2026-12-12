@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "Trong Notion",
     "items": [
-      "Mở app.notion.com/developers/connections (“Developer connections” trong công cụ dành cho nhà phát triển của Notion) và đăng nhập vào Notion nếu được yêu cầu.",
-      "Nếu danh sách đã có kết nối bạn từng tạo cho Leafen, hãy mở kết nối đó thay vì tạo kết nối mới (kết nối bạn không còn dùng có thể được xóa trong “Vùng nguy hiểm” trên trang của kết nối đó). Nếu không, hãy nhấp “Kết nối mới”, nhập tên chẳng hạn như Leafen vào “Tên kết nối”, giữ “API token” trong “Phương thức xác thực”, chọn không gian làm việc cần di chuyển nếu được yêu cầu, rồi nhấp “Tạo kết nối”. Tạo kết nối nghĩa là bạn đồng ý với các điều khoản dành cho nhà phát triển của Notion.",
-      "Trên trang của kết nối, mở “Quyền truy cập nội dung”, nhấp “Chỉnh sửa quyền truy cập”, chọn các trang cấp cao nhất cần di chuyển rồi nhấp “Lưu”. Các trang con bên dưới sẽ được đưa theo.",
-      "Quay lại “Cấu hình”, đánh dấu “Đọc nội dung” và “Đọc bình luận” trong mục “Khả năng” (nếu không có “Đọc bình luận” thì sẽ không có bình luận nào được nhập). Leafen chỉ đọc, nên có thể để tắt “Cập nhật nội dung”, “Chèn nội dung” và “Chèn bình luận”. Trong “Khả năng của người dùng”, chọn “Đọc thông tin người dùng bao gồm địa chỉ email” (để người dùng Notion khớp với thành viên Leafen qua email và có thể được mời). Sau đó sao chép token (ntn_…) bằng nút sao chép bên cạnh “API token”."
+      "Mở app.notion.com/developers/connections (“Kết nối nhà phát triển” trong công cụ nhà phát triển của Notion) và đăng nhập Notion nếu được yêu cầu.",
+      "Nếu danh sách đã có kết nối bạn từng tạo cho Leafen trước đây, hãy mở kết nối đó thay vì tạo kết nối mới (kết nối không còn dùng có thể xóa trong “Vùng nguy hiểm” của trang kết nối đó). Nếu không, hãy nhấp vào “Kết nối mới”, nhập tên như Leafen vào “Tên kết nối”, giữ “API token” trong “Phương thức xác thực”, chọn không gian làm việc cần di chuyển nếu được hỏi, rồi nhấp vào “Tạo kết nối”. Tạo kết nối nghĩa là bạn đồng ý với điều khoản dành cho nhà phát triển của Notion.",
+      "Trên trang của kết nối, mở “Quyền truy cập nội dung” và nhấp vào “Chỉnh sửa quyền truy cập”. Trong cửa sổ mở ra, các trang nằm trong nhóm (không gian nhóm của bạn, trang được chia sẻ với bạn, trang riêng tư của bạn): mở từng nhóm, đánh dấu các trang cấp trên cần di chuyển rồi nhấp vào “Lưu”. Các trang bên dưới sẽ đi cùng.",
+      "Quay lại “Cấu hình”, đánh dấu “Đọc nội dung” và “Đọc bình luận” trong “Khả năng” (nếu không có “Đọc bình luận” thì sẽ không có bình luận nào được nhập). Leafen chỉ đọc, nên “Cập nhật nội dung”, “Chèn nội dung” và “Chèn bình luận” có thể để tắt. Trong “Khả năng của người dùng”, chọn “Đọc thông tin người dùng bao gồm địa chỉ email” (để người trong Notion khớp với thành viên Leafen qua email và có thể được mời). Sau đó sao chép token (ntn_…) bằng nút sao chép bên cạnh “API token”."
     ],
     "token": "Sau đó nhập token vào ô “Token API Notion” bên dưới."
   },
@@ -96,7 +96,7 @@
     "back": "Quay lại",
     "next": "Tiếp tục",
     "needCredentialHint": "Nhập token Notion hoặc chọn kết nối đã lưu để tiếp tục.",
-    "serverRunningHint": "Bạn có thể đóng cửa sổ này. Quá trình nhập vẫn tiếp tục và sẽ xuất hiện trong mục Đã hoàn tất.",
+    "serverRunningHint": "Bạn có thể đóng cửa sổ này. Quá trình nhập vẫn tiếp tục và hộp thư đến sẽ báo cho bạn khi quá trình kết thúc hoặc dừng lại.",
     "serverRunnerStatus": "Leafen đang xử lý quá trình nhập này trên máy chủ. Đóng hoặc tải lại tab này sẽ không tạm dừng quá trình này.",
     "chooseRoots": "Chọn nội dung cần di chuyển"
   },
@@ -154,10 +154,14 @@
     "summary_other": "Không thể nhập đầy đủ {{count}} thành phần nội dung Notion.",
     "propertySummary_other": "Không thể nhập đầy đủ {{count}} thuộc tính cơ sở dữ liệu Notion.",
     "viewSummary_other": "Không thể nhập đầy đủ {{count}} chế độ xem cơ sở dữ liệu Notion.",
+    "viewDatabasesSummary_other": "Không nhập được đầy đủ chế độ xem của {{count}} cơ sở dữ liệu Notion.",
+    "viewMixedSummary": "Không thể nhập đầy đủ một số chế độ xem cơ sở dữ liệu Notion.",
     "hint": "Hãy so sánh các trang này với bản gốc trong Notion trước khi xóa bất cứ nội dung nào trong Notion.",
     "toolSummary_other": "Không thể nhập đầy đủ {{count}} thành phần nội dung.",
     "toolPropertySummary_other": "Không thể nhập đầy đủ {{count}} thuộc tính cơ sở dữ liệu.",
     "toolViewSummary_other": "Không thể nhập đầy đủ {{count}} chế độ xem cơ sở dữ liệu.",
+    "toolViewDatabasesSummary_other": "Không nhập được đầy đủ chế độ xem của {{count}} cơ sở dữ liệu.",
+    "toolViewMixedSummary": "Không thể nhập đầy đủ một số chế độ xem cơ sở dữ liệu.",
     "toolInReport": "Báo cáo nhập liệt kê các trang. Trước khi xóa bất cứ nội dung nào trong {{name}}, hãy so sánh các trang đó với bản gốc.",
     "toolHint": "Hãy so sánh các trang này với bản gốc trong {{name}} trước khi xóa bất cứ nội dung nào trong {{name}}.",
     "untitledPage": "Trang chưa có tiêu đề",
@@ -258,6 +262,8 @@
       "templateUnnamed": "Mẫu",
       "why": {
         "unsupported_block_type": "loại thành phần nội dung Leafen không có, đã bỏ qua",
+        "block_not_given": "thành phần nội dung mà Notion không cung cấp nội dung cho kết nối, nên đã bỏ qua",
+        "block_not_given_remake": "đã bỏ qua vì Notion không cung cấp nội dung của thành phần này cho kết nối; hãy tạo lại bằng thành phần nội dung cùng loại của Leafen",
         "block_content_invalid": "không đọc được hoặc không giữ được, đã bỏ qua",
         "block_setting_omitted": "thiếu một cài đặt như biểu tượng hoặc màu",
         "title_shortened": "tiêu đề quá dài nên phần cuối đã bị cắt",
@@ -344,6 +350,9 @@
     "moveTitle": "Đưa tệp Leafen vào",
     "moveRefused": "Không đọc được tệp Leafen. Hãy xuất lại từ Leafen và thử lại lần nữa.",
     "moveRefusedWhy": "Không đọc được tệp Leafen — {{detail}}. Hãy xuất lại từ Leafen và thử lại lần nữa.",
+    "notLeafenFile": "Tệp ZIP này không phải tệp Leafen. Nếu ứng dụng khác xuất tệp này, hãy đặt nó vào “{{box}}” ở trên trong mục Nhập.",
+    "fileDamaged": "Tệp Leafen bị hỏng hoặc đã bị chương trình khác nén lại nên không đọc được. Hãy chọn tệp đúng như Leafen đã xuất, hoặc xuất lại từ Leafen.",
+    "fileStopped": "Leafen đã dừng khi đang nhập tệp này. Hãy thử lại.",
     "moveEarlierFailed": "Không tải được nội dung đã nhập từ các tệp Leafen trước đó",
     "newWorkspace": "Tạo không gian làm việc mới",
     "sourceName": "Tệp Leafen",
@@ -396,6 +405,7 @@
   },
   "tabs": {
     "browse": "Khám phá",
+    "running_other": "{{count}} đang thực hiện",
     "completed": "Đã hoàn thành"
   },
   "browse": {
@@ -464,6 +474,7 @@
     "loading": "Đang tải lịch sử nhập…",
     "loadFailed": "Không thể tải lịch sử nhập",
     "empty": "Chưa có lượt nhập nào hoàn tất",
+    "runningTitle": "Đang thực hiện",
     "open": "Mở",
     "report": "Báo cáo",
     "status": {
@@ -480,6 +491,7 @@
     "migration": "Nhập từ Notion",
     "rerun": "Nhập lại các thay đổi",
     "rerunTakes": "Khoảng {{time}} — quá trình đọc lại Notion từ đầu và chỉ thay đổi những gì đã thay đổi; những gì không đổi vẫn giữ nguyên thời gian chỉnh sửa và người chỉnh sửa.",
+    "rerunTakesUnderMinute": "Dưới một phút — quá trình đọc lại Notion từ đầu và chỉ thay đổi những gì đã thay đổi; những gì không đổi vẫn giữ nguyên thời gian chỉnh sửa và người chỉnh sửa.",
     "rootsMore_other": "Và {{count}} lượt chạy khác...",
     "rerunning": "Đang nhập lại…",
     "toolMigration": "Nhập từ {{name}}",
@@ -574,7 +586,7 @@
     "phaseChangesLater": "Mọi thứ từ lần chuyển hoàn tất gần nhất ({{time}}) đều đã có ở đây; khi đọc xong, chỉ những gì thay đổi trong Notion mới thay đổi.",
     "tally": "{{made}} tạo mới · {{changed}} đã thay đổi · {{kept}} giữ nguyên",
     "openReport": "Mở báo cáo nhập",
-    "closeAnytime": "Bạn có thể đóng cửa sổ này. Quá trình nhập vẫn tiếp tục và sẽ xuất hiện trong mục Đã hoàn tất.",
+    "closeAnytime": "Bạn có thể đóng cửa sổ này. Quá trình nhập vẫn tiếp tục và hộp thư đến sẽ báo khi quá trình kết thúc hoặc dừng lại.",
     "stopped": "Quá trình nhập đã dừng.",
     "stoppedAt": "Đã dừng khi {{stage}}.",
     "openStopped": "Mở nơi đã dừng",
@@ -603,6 +615,9 @@
     "draftFailed": "Không thể chuẩn bị quá trình nhập. Hãy thử lại.",
     "done": "Đã nhập xong",
     "moved": "Đã chuyển trang {{pages}} · cơ sở dữ liệu {{databases}} · hàng {{rows}}",
+    "movedPlanned": "Kế hoạch có trang {{pages}} · cơ sở dữ liệu {{databases}} · hàng {{rows}}.",
+    "movedFewer": "Phần ít hơn kế hoạch là những gì Notion không cung cấp cho lượt chạy: đã bị xóa hoặc di chuyển trong Notion sau lần quét, hoặc nguồn chưa được chia sẻ với kết nối này.",
+    "movedMore": "Con số nhiều hơn kế hoạch là nhờ lượt chạy đọc vào phần thân của các hàng, nơi nó tìm thấy những trang và cơ sở dữ liệu mà bước quét không tìm ra, hoặc chúng được tạo trong Notion sau khi quét.",
     "commentsUnavailable": "Notion không cung cấp bình luận nên bình luận không được chuyển.",
     "commentsUnreadable_other": "Notion không cung cấp bình luận của {{count}} trang hoặc thành phần nội dung nên các bình luận này không được chuyển.",
     "filesSkipped_other": "Đã để lại {{count}} tệp trong Notion.",
@@ -643,7 +658,7 @@
   "window": {
     "title": "Chuyển từ Notion",
     "lead": "Chuyển trang và cơ sở dữ liệu Notion của bạn vào Leafen",
-    "leadInto": "Chuyển các trang và cơ sở dữ liệu Notion của bạn vào không gian làm việc {{workspace}}"
+    "leadInto": "Di chuyển trang và cơ sở dữ liệu Notion của bạn vào {{workspace}}"
   },
   "plan": {
     "show": "Xem kế hoạch",
@@ -700,6 +715,9 @@
     "stagingName": "Đang di chuyển từ {{name}}",
     "bundleRefused": "Không thể nhập gói. Hãy thử tạo lại gói trong ứng dụng.",
     "bundleRefusedWhy": "Không thể nhập gói — {{detail}}. Hãy sửa trong ứng dụng và tạo lại gói.",
+    "bundleUnreadable": "Không thể đọc tệp gói do ứng dụng tạo. Hãy thử tạo lại trong ứng dụng.",
+    "bundleNotFitting": "Leafen không thể nhập một số phần của tệp gói do ứng dụng tạo. Hãy tạo lại trong ứng dụng và nếu vẫn không được, hãy báo cho người tạo ứng dụng.",
+    "bundleStopped": "Leafen đã dừng khi đang nhập tệp gói. Hãy thử lại.",
     "chooseRoot": "Chọn trang trên cùng để di chuyển",
     "again": "Đang nhập lại từ gói mới",
     "againLead": "Chạy lại kế hoạch gần nhất: nội dung mới sẽ được đưa vào, những gì thay đổi trong {{name}} sẽ được cập nhật, và những gì bạn đã thay đổi trong không gian làm việc này sẽ được giữ nguyên.",
@@ -764,6 +782,7 @@
     "title": "Giữ ở mặc định của Leafen vì Notion không cung cấp",
     "kinds": {
       "page_other": "{{count}} trang — bề rộng tối đa · chữ nhỏ · phông chữ",
+      "database_page_other": "{{count}} cơ sở dữ liệu toàn trang — bề rộng tối đa · chữ nhỏ · phông chữ",
       "rows_other": "{{count}} hàng cơ sở dữ liệu — bề rộng tối đa · chữ nhỏ · phông chữ",
       "template_other": "{{count}} mẫu cơ sở dữ liệu — bề rộng tối đa · chữ nhỏ · phông chữ",
       "database_other": "{{count}} cơ sở dữ liệu — bố cục trang",
@@ -772,6 +791,7 @@
       "group_calculation_other": "{{count}} chế độ xem bảng — phép tính ở phần đầu nhóm",
       "wrap_other": "{{count}} chế độ xem bảng biểu — ngắt dòng",
       "calculations_other": "{{count}} chế độ xem bảng biểu và dòng thời gian — phép tính ở phần chân",
+      "wrap+calculations_other": "{{count}} chế độ xem bảng biểu — ngắt dòng và tính toán ở chân",
       "form_other": "{{count}} biểu mẫu — câu hỏi · ai có thể trả lời",
       "view_template_other": "{{count}} chế độ xem — bộ mẫu mặc định chỉ dành cho chế độ xem này",
       "row_order_other": "{{count}} chế độ xem — thứ tự hàng"

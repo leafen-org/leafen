@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 import {
   ArrowBendUpRightIcon, ArrowDown, ArrowsLeftRight, ArrowUpRightIcon, BracesIcon, CaptionIcon, CodeCopyIcon, CodeWrapIcon, CommentIcon, ComposeIcon, Copy, DotsHorizontal, DownloadCircleIcon,
-  FileText, GridIcon, ImageReplaceIcon, LinkIcon, MergeCsvIcon, LinkPlusIcon, LockIcon, NewWindowIcon, OpenAsPage, OpenInNew, PaintRollerIcon, PresentIcon, SmileIcon, SuggestEditIcon, SyncIcon,
+  ExpandDiagonalIcon, FileText, GridIcon, ImageReplaceIcon, LinkIcon, MergeCsvIcon, LinkPlusIcon, LockIcon, OpenInNew, PaintRollerIcon, PresentIcon, SmileIcon, SuggestEditIcon, SyncOffIcon,
   TableFitWidthIcon, Trash, TurnIntoIcon, ZoomInIcon, ArchiveIcon, SidePeekIcon, FullPagePeekIcon, Star, ImageAlignIcon, QuoteSizeIcon, ClickEffectIcon,
 } from "@/icons/leafen";
 import { LightningIcon } from "@/icons/leafen/databaseIcons";
 
-// Each row's mark, as Notion's block menu draws it (seen 2026-10-07): the loop
+// Each row's mark in the block menu: the loop
 // to turn into, a roller for color, link, duplicate, ↱ to move, the bin, a
 // speech bubble to comment; an image's: a loop to replace, duplicate to copy
 // it, an arrow in a circle to download, its caption, a chain with a plus, ….
@@ -26,8 +26,8 @@ export const ACTION_ICONS: Record<string, ReactNode> = {
   "to-table": <TurnIntoIcon size="regular" />,
   "table-database": <TurnIntoIcon size="regular" />,
   "fit-width": <TableFitWidthIcon size="regular" />,
-  synced: <SyncIcon size="regular" />,
-  "unsync-all": <SyncIcon size="regular" />,
+  synced: <SyncOffIcon size="regular" />,
+  "unsync-all": <SyncOffIcon size="regular" />,
   download: <DownloadCircleIcon size="regular" />,
   "copy-image": <Copy size="regular" />,
   caption: <CaptionIcon size="regular" />,
@@ -40,34 +40,37 @@ export const ACTION_ICONS: Record<string, ReactNode> = {
   "view-original": <ArrowUpRightIcon size="regular" />,
   "full-screen": <ZoomInIcon size="regular" />,
   // "이름 바꾸기" of a page's, a database's and a file's block: the pencil in a
-  // square Notion draws there (its "compose", seen 2026-11-29 in Chrome 1440:
-  // a sub-page's and a file's menu, a full-page database's "추가 옵션", and a
-  // database row's ⌘/ menu), the mark of the sidebar's new page and its rows'
-  // rename too; a teamspace's name edited in place keeps its pencil on a line.
+  // square (its "compose": a sub-page's and a file's menu, a full-page
+  // database's "추가 옵션", and a database row's ⌘/ menu), the mark of the
+  // sidebar's new page and its rows' rename too; a teamspace's name edited in
+  // place keeps its pencil on a line.
   rename: <ComposeIcon size="regular" />,
   "edit-icon": <SmileIcon size="regular" />,
   lock: <LockIcon size="regular" />,
-  "open-page": <OpenAsPage size="regular" />,
-  "open-tab": <OpenInNew size="regular" />, "open-window": <NewWindowIcon size="regular" />,
+  // A database block's "페이지로 열기": the two arrows out to the upper right
+  // and the lower left, its view toolbar's and its view menu's "전체 페이지로
+  // 열기" mark; a peek's "전체 페이지로 열기" keeps the other diagonal (OpenAsPage).
+  "open-page": <ExpandDiagonalIcon size="regular" />,
+  "open-tab": <OpenInNew size="regular" />,
   // A page or database block's favorite, side peek and archive rows, drawn as the sidebar menu draws them.
   favorite: <Star size="regular" />,
   "open-side": <SidePeekIcon size="regular" />, "open-full": <FullPagePeekIcon size="regular" />,
   archive: <ArchiveIcon size="regular" />,
   "turn-mention": <TurnIntoIcon size="regular" />,
-  // A code block's rows, as Notion's (seen 2026-11-06): "</>" in a square, ↵, { }, a bolt.
+  // A code block's rows: "</>" in a square, ↵, { }, a bolt.
   "copy-code": <CodeCopyIcon size="regular" />,
   "code-wrap": <CodeWrapIcon size="regular" />,
   language: <BracesIcon size="regular" />,
   "code-format": <LightningIcon size="regular" />,
-  // A file block's "맞춤": a box at the left between two lines, whatever its alignment (Notion's, seen 2026-11-06).
+  // A file block's "맞춤": a box at the left between two lines, whatever its alignment.
   align: <ImageAlignIcon align="left" size="regular" />,
   "merge-csv": <MergeCsvIcon size="regular" />,
-  // "텍스트 방향", arrows both ways as its "자동 감지" (Notion's in Arabic and Hebrew, seen 2026-11-19), in every language.
+  // "텍스트 방향", arrows both ways as its "자동 감지", in every language.
   direction: <ArrowsLeftRight size="regular" />,
-  // The phone sheet's "아래에 삽입", an arrow down (Notion's, seen 2026-11-11).
+  // The phone sheet's "아래에 삽입", an arrow down.
   "insert-below": <ArrowDown size="regular" />,
-  // A quote's "인용 크기", which takes a list's "목록 형식" place; a list draws its own (Notion's, seen 2026-11-11).
+  // A quote's "인용 크기", which takes a list's "목록 형식" place; a list draws its own.
   listFormat: <QuoteSizeIcon size="regular" />,
-  // A button's "효과 클릭", a tapping hand (Notion's, seen 2026-12-06).
+  // A button's "효과 클릭", a tapping hand.
   clickEffect: <ClickEffectIcon size="regular" />,
 };

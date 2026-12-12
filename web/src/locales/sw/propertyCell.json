@@ -177,7 +177,7 @@
   "placeMapSmaller": "Punguza ramani",
   "placeSearchOffer": "Washa utafutaji wa mahali",
   "placeSearchOfferNote": "Maneno ya utafutaji huenda kwa Photon, seva ya umma ya komoot.",
-  "placeSearchOfferFailed": "Imeshindwa kuwasha utafutaji wa mahali. Unaweza kuuwasha katika Mipangilio → Seva → Ramani.",
+  "placeSearchOfferFailed": "Imeshindwa kuwasha utafutaji wa mahali. Unaweza kuuwasha katika Msimamizi wa seva → Ramani.",
   "editProperty": "Hariri sifa",
   "deadline": {
     "label": "Tarehe ya mwisho isiyopaswa kupitwa",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Unda ukurasa mpya unaohusiana",
   "newPageTitle": "Weka kichwa...",
   "relationMoveHere": "Hamisha kiungo cha ukurasa huu kwenda kwa {{name}}?",
-  "relationMoveLeaves": "Kiungo chake kwa {{database}} kitaondolewa.",
+  "relationMoveLeaves": "Kiungo chake kwa {{name}} kitaondolewa.",
   "relationMoveContinue": "Endelea",
   "relationMoveHint": "Ukurasa katika hifadhidata hii unaweza kuungana na rekodi moja tu.",
+  "subitemCycle": {
+    "self": "Kipengee hakiwezi kuwa juu au chini ya chenyewe.",
+    "related": "Vipengee hivi viwili tayari ni mzazi na kipengee cha chini. Kipengee kimoja hakiwezi kuwa juu na chini ya kipengee kimoja.",
+    "loop": "Kuunganisha hivi kungefanya vipengee vizungukane. Kipengee hakiwezi kuwekwa chini ya vipengee vyake vya chini.",
+    "ok": "Sawa"
+  },
   "renamePage": "Badilisha jina la ukurasa",
   "linkAnotherPage": "Unganisha ukurasa mwingine",
   "addPage": "Ongeza ukurasa",

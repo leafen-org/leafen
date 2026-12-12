@@ -13,12 +13,11 @@ export function isDashboardWidget(view: GraphView) {
 
 export const DASHBOARD_WIDGETS_PER_ROW = 4;
 export const DASHBOARD_WIDGETS = 12;
-/** A row's height: 320 by default, 240–2140 dragged, as Notion's (read 2026-11-15: a fixed row 240–2140, default 320). */
+/** A row's height: 320 by default, 240–2140 dragged. */
 export const DASHBOARD_ROW_HEIGHT = { standard: 320, min: 240, max: 2140 };
 /**
- * A row "화면 높이에 맞게 조정" fitted: it follows its widgets' content, as
- * Notion's "Snap to view height" (read 2026-11-15: the row's heightConfig
- * becomes "content" and its widgets 240–2140 high), until it is dragged again.
+ * A row "화면 높이에 맞게 조정" fitted: it follows its widgets' content (its
+ * widgets 240–2140 high), until it is dragged again.
  */
 export const DASHBOARD_ROW_FITS_CONTENT = -1;
 
@@ -124,10 +123,10 @@ export function moveDashboardRow(layout: DashboardLayout, rowIndex: number, step
 }
 
 /**
- * A row is twelve columns, as Notion's: a divider between two widgets moves
- * by whole columns, and each widget keeps at least the columns 240px takes
- * of the row, two at the least (read 2026-11-15: minColumns max(2, ceil(240
- * / rowWidth × 12)) — at a 704 row five, a widget 287 wide at the least).
+ * A row is twelve columns: a divider between two widgets moves by whole
+ * columns, and each widget keeps at least the columns 240px takes of the
+ * row, two at the least (max(2, ceil(240 / rowWidth × 12)) — at a 704 row
+ * five, a widget 287 wide at the least).
  */
 const ROW_COLUMNS = 12;
 const WIDGET_MIN_PX = 240;
@@ -138,9 +137,9 @@ export function dashboardMinColumns(rowWidth: number) {
 
 /**
  * How many widgets a line of a row holds: as many 240px widgets with their
- * 12px gaps as its width takes, one at the least, as Notion's (read
- * 2026-11-15: floor((width + 12) / 252); seen 2026-11-15 at a 704 row: three
- * widgets drawn two to a line, the third alone under them, 16 apart).
+ * 12px gaps as its width takes, one at the least (floor((width + 12) / 252):
+ * at a 704 row three widgets are drawn two to a line, the third alone under
+ * them, 16 apart).
  */
 export function dashboardWidgetsPerLine(rowWidth: number) {
   return rowWidth > 0 ? Math.max(1, Math.floor((rowWidth + 12) / (WIDGET_MIN_PX + 12))) : DASHBOARD_WIDGETS_PER_ROW;
@@ -149,7 +148,7 @@ export function dashboardWidgetsPerLine(rowWidth: number) {
 /**
  * The line of its row a widget is drawn on — full lines first, the rest on
  * the last — and its columns of that line's twelve, the line's widgets
- * sharing them as a row of their own does (seen 2026-11-15: a wrapped 704
+ * sharing them as a row of their own does (a wrapped 704
  * row's two at calc(50% − 6px) each, the one under them at 100%).
  */
 export function dashboardWidgetLine(row: DashboardLayoutRow, index: number, perLine: number, minColumns: number) {
@@ -161,8 +160,8 @@ export function dashboardWidgetLine(row: DashboardLayoutRow, index: number, perL
 /**
  * A widget's box in its row, a wrapping flex row 16 between its lines and
  * 12 between widgets: its columns of its line, the gaps shared alike —
- * Notion's calc(columns / 12 − 12(n − 1) / n) of the n on its line (read
- * 2026-11-15), which fills the line, its grow then idle — and the row's
+ * calc(columns / 12 − 12(n − 1) / n) of the n on its line, which fills the
+ * line, its grow then idle — and the row's
  * height, each line's own; a row fitted to its content sets none.
  */
 export function dashboardWidgetBox(row: DashboardLayoutRow, index: number, perLine: number, minColumns: number) {
@@ -187,10 +186,10 @@ export function dashboardRowColumns(row: DashboardLayoutRow): number[] {
 }
 
 /**
- * The columns a row's widgets show where each keeps `minColumns`, as Notion
- * draws a row narrower than its widths were set at (read 2026-11-15: snapped
- * to whole columns with the minimum kept, else 12/n each): a narrow one takes
- * what it lacks from the widest.
+ * The columns a row's widgets show where each keeps `minColumns`, drawn in a
+ * row narrower than its widths were set at (snapped to whole columns with
+ * the minimum kept, else 12/n each): a narrow one takes what it lacks from
+ * the widest.
  */
 export function dashboardShownColumns(row: DashboardLayoutRow, minColumns: number): number[] {
   const columns = dashboardRowColumns(row);

@@ -4,9 +4,8 @@ import { ROUTE_CHANGE_EVENT, type RouteMove } from "@/lib/router";
 /**
  * A phone's search opens over what is there — the drawer, the inbox in it, a
  * page — and its "취소하기" or shade goes back there, the drawer and the
- * inbox open as they were, as the Notion Android app's search goes back where
- * it was opened (seen on a Galaxy Fold's outer screen; phones follow the
- * app — no longer iPhone Safari's, whose "취소하기" shut the drawer).
+ * inbox open as they were, as a search goes back where
+ * it was opened.
  *
  * What a result opens takes them along: the inbox stands in the drawer, and
  * goes as the drawer does when the app moves to another place (AppShell: a new

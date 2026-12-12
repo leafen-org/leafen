@@ -194,7 +194,10 @@ func activeLegalHoldPreventsDeletion(
 	if err != nil {
 		return err
 	}
-	if found && legalHoldAppliesToDeletion(legalHoldScopeForMatch(matchedScope), target) {
+	// A custodian found is one named or one whose pages these are, as the
+	// read judged them; the other kinds are judged again here.
+	if found && (matchedScope.Kind == leafen.LegalHoldScopeCustodian ||
+		legalHoldAppliesToDeletion(legalHoldScopeForMatch(matchedScope), target)) {
 		return leafen.ErrLegalHoldPreventsPermanentDelete
 	}
 	if target.EntireWorkspace {

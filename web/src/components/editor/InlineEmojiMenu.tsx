@@ -12,20 +12,20 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 const GAP = 4;
 // It chooses its side as though 362 high, however few its emoji: under the
 // line where that fits under it, else over it where that fits over it, else
-// under it, as Notion's (measured 2026-11-12 in a 723px window, a 104px menu:
-// under with 340 under and 364 over the line, over with 330 under and 374
-// over; 2026-11-07 in a 583px one: under with 201 under, over with 197).
+// under it (in a 723px window, a 104px menu: under with 340 under and 364
+// over the line, over with 330 under and 374 over; in a 583px one: under
+// with 201 under, over with 197).
 const SIDE_HEIGHT = 362;
 
 /**
- * A line's ":" emoji menu, as Notion's (seen 2026-09-30): under the line,
+ * A line's ":" emoji menu: under the line,
  * the emoji whose names hold what follows ":", in their groups with the
  * group bar below and the first one marked. The arrow keys move the mark,
  * Enter puts the marked emoji in the ":" text's place and Escape closes the
  * menu, leaving the text; with no match it says so. The workspace's own emoji
- * come with them, and "이모지 추가" adds one (2026-10-16: they weren't found).
- * A few matches come alone, in rows under the line, with a "+" after them
- * (Notion's, measured 2026-11-02), or over it near the window's foot (11-07).
+ * come with them, and "이모지 추가" adds one.
+ * A few matches come alone, in rows under the line, with a "+" after them,
+ * or over it near the window's foot.
  */
 export function InlineEmojiMenu({ anchor, query, custom, onPick, onClose }: {
   anchor?: SlashMenuAnchor;
@@ -45,8 +45,13 @@ export function InlineEmojiMenu({ anchor, query, custom, onPick, onClose }: {
   const [addAnchor, setAddAnchor] = useState<HTMLElement | null>(null);
   const adding = addAnchor !== null;
   // Under the line or over it by its side height; a phone's by its line (popoverPlacement).
+  // Where neither side has room it stays under the line at its full height,
+  // moved up over the line by whole pixels to end at least 8px above the
+  // window's foot, its list the only one scrolling (408×356 at 359 by a table
+  // cell's line in a 723 window, at 358.6 by a page line whose caret ran
+  // 344.6–362.6 and at 359 by one whose caret ran 351–369).
   const place = usePopoverPlacement(menuRef, anchor ? (size, viewport) => placeAround(
-    popoverRectAt(anchor), size, viewport, { gap: GAP, lineSide: SIDE_HEIGHT, ...(phone ? {} : { marginY: 0 }) },
+    popoverRectAt(anchor), size, viewport, { gap: GAP, lineSide: SIDE_HEIGHT, ...(phone ? {} : { marginY: 8, marginTop: 0, whole: true, wholeInside: true }) },
   ) : null, [anchor, phone], undefined, false);
   if (typeof document === "undefined" || !anchor) return null;
   return createPortal(

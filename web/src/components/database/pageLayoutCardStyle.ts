@@ -3,9 +3,9 @@ import type { PageLayoutCardStyle, PageLayoutFileStyle, PageLayoutNumberStyle } 
 
 /**
  * The styles a property's own card takes, as the layout builder's card
- * setting "스타일" offers them (Notion's, seen 2026-12-06): a files value's
- * tiles and a number's size. A card keeps its style across a type change, so
- * one of the other kind reads as the type's default.
+ * setting "스타일" offers them: a files value's tiles and a number's size. A
+ * card keeps its style across a type change, so one of the other kind reads
+ * as the type's default.
  */
 export const FILE_CARD_STYLES: readonly PageLayoutFileStyle[] = ["landscape", "portrait", "square"];
 export const NUMBER_CARD_STYLES: readonly PageLayoutNumberStyle[] = ["large", "small"];

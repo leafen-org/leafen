@@ -94,7 +94,7 @@
   "setupTitle": "Bine ai venit în Leafen",
   "setupBody": "Alege-ți numele și ai intrat. Fiind primul aici, tu administrezi acest Leafen.",
   "setupBodyCode": "Alege-ți numele, introdu codul de configurare și ai intrat. Ca primul venit aici, tu te ocupi de acest Leafen.",
-  "setupBackupsOff": "Copiile de siguranță programate sunt dezactivate deocamdată: după ce ai intrat, activează-le din Setări → Server → Copii de siguranță.",
+  "setupBackupsOff": "Copiile de siguranță programate sunt dezactivate deocamdată: după ce intri, activează-le în Administrare server → Copii de siguranță.",
   "setupCode": "Cod de configurare",
   "setupCodeRequired": "Introdu codul de configurare.",
   "setupCta": "Continuă",
@@ -108,6 +108,13 @@
   "passwordMismatch": "Cele două parole sunt diferite.",
   "changePasswordCta": "Schimbă parola și continuă",
   "signOutInstead": "Deconectează-te",
+  "authorizationFailed": {
+    "title": "Nu se poate conecta aplicația",
+    "client": "Aplicația nu a trimis niciun ID de client sau a trimis unul care nu este înregistrat pe acest server. Anunță dezvoltatorul aplicației.",
+    "redirect": "Adresa de returnare cerută de aplicație lipsește sau nu este una înregistrată pentru ea. Anunță dezvoltatorul aplicației.",
+    "capacity": "Acest server nu mai are loc pentru o altă aplicație agent chiar acum. Încearcă din nou mai târziu sau întreabă administratorul serverului.",
+    "cancel": "Anulează"
+  },
   "notionConsent": {
     "titlePending": "Conectează o aplicație",
     "title": "Conectează {{client}}",
@@ -198,7 +205,7 @@
     "later": "Mai târziu",
     "open": "Deschide"
   },
-  "serverAdminSeesAll": "Administratorii acestui server pot vedea tot conținutul serverului.",
+  "serverAdminSeesAll": "Administratorii acestui server gestionează conturile și autentificarea oamenilor și fac copii de siguranță pentru întregul server.",
   "deviceCodeTitle": "Conectare cu cod",
   "deviceCodeHint": "Pe un dispozitiv conectat, alege numele spațiului de lucru din bara laterală → Adaugă un dispozitiv pentru a obține un cod și un cod QR.",
   "deviceCodeNoDevice": "Niciun dispozitiv conectat?",
@@ -412,6 +419,7 @@
   "setupRestoreManual": "Serverul pornește cu ceea ce a fost restaurat la următoarea sa pornire. Închide serverul sau aplicația și deschide-o din nou. După ce revine, acest browser va fi conectat ca cont al proprietarului serverului.",
   "setupRestoreManualApp": "Serverul va porni cu datele restaurate la următoarea pornire. Închide aplicația și deschide-o din nou. După ce revine, această aplicație intră cu contul proprietarului serverului.",
   "setupRestoreClosed": "Acest server este deja configurat. Conectează-te.",
+  "setupRestoreRefusedAtStart": "Copia de siguranță nu a putut fi restaurată: când serverul a pornit din nou, această versiune nu a putut deschide datele conținute în copie, așa că nu s-a restaurat nimic. Alege altă copie de siguranță sau configurează serverul fără una.",
   "setupRestoreFolderUnreadable": "Nu s-a putut citi folderul respectiv. Verifică-i calea completă.",
   "setupRestoreFolderUnreadableContainer": "Nu s-a putut citi folderul respectiv. Acest server rulează într-un container, așa că nu poate citi o cale de pe acest computer. Introdu o cale în {{folder}}, locația montată pentru backup-uri.",
   "setupRestoreFolderUnreadableDevice": "Folderul nu a putut fi citit. Alege-l din nou.",

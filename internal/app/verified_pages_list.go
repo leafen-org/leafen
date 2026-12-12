@@ -10,7 +10,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The settings' "인증된 페이지", as Notion's (its help, read 2026-10-02):
+// The settings' "인증된 페이지":
 // the workspace's verified pages a member can open, to search and to filter
 // by owner or teamspace — pages verified in or outside a wiki, and databases
 // verified on their page — each with its owners, its teamspace, who
@@ -42,7 +42,7 @@ type verifiedPageItem struct {
 	VerifiedBy verifiedPageRef   `json:"verifiedBy"`
 	VerifiedAt string            `json:"verifiedAt"`
 	ExpiresAt  string            `json:"expiresAt"`
-	// The pages above it, nearest first, for "다음에 포함" (seen 2026-10-12).
+	// The pages above it, nearest first, for "다음에 포함".
 	AncestorIDs []string `json:"ancestorIds"`
 }
 

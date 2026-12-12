@@ -20,7 +20,7 @@ import type * as Y from "yjs";
 
 /**
  * The card a page, database or data source mention shows while the pointer
- * rests on it, as Notion's (seen 2026-09-30, a data source's 2026-11-24): a
+ * rests on it: a
  * card with the icon, the place, the title and, for a page, its first blocks
  * drawn small, for a database or data source a picture of a table; no
  * buttons. It stays while the pointer is on the mention (useMentionHover). A
@@ -31,7 +31,7 @@ import type * as Y from "yjs";
 const NO_PAGES: Readonly<Record<string, Page>> = {};
 const NO_IDS: readonly string[] = [];
 // A page open here is read again this long after writing in it pauses, for its lines made, moved or gone: the
-// server keeps them some 1.5–2 s after (measured 2026-11-26 at 127.0.0.1). Their words show at once (wordsHere).
+// server keeps them some 1.5–2 s after (at 127.0.0.1). Their words show at once (wordsHere).
 const WRITTEN_READS_MS = [300, 1_500, 3_000];
 
 type MentionPreview = PagePreviewResponse | DatabaseMentionPreviewResponse | DataSourceMentionPreviewResponse;
@@ -47,7 +47,7 @@ export function PageMentionPreview({ pages, session, workspaceId }: {
   // (a title saved) drew this again, and a 44,000-page workspace's index and
   // titles were made again for no card, some 30 ms at CPU ×2 (2026-11-15).
   const pagesById = shown ? pagesByIdOf(pages) : NO_PAGES;
-  // A page under a row reads its path from the server, as the card names it (Notion's).
+  // A page under a row reads its path from the server, as the card names it.
   const shownPage = shown?.kind === "page" ? pagesById[shown.id] : undefined;
   usePathsAboveShown(shownPage ? [shownPage] : [], pagesById);
   const emojiTitles = useCustomEmojiTitles(shown ? pages : undefined);
@@ -57,9 +57,8 @@ export function PageMentionPreview({ pages, session, workspaceId }: {
   // page's again each time its card shows, as the page may have changed since
   // (its body edited in a peek or elsewhere), what was read before standing
   // meanwhile, and again as it changes while the card shows (useShownPageChanges),
-  // as Notion's card follows the page (seen 2026-11-26 in Chrome at 1440, two
-  // tabs: letters typed into the page under its own mention's card showed in
-  // the card at once) — a page open here with the words of its lines as they
+  // so letters typed into the page under its own mention's card show in the
+  // card at once — a page open here with the words of its lines as they
   // are written (wordsHere). A listed page in the trash reads nothing: the list
   // says who sent it.
   const key = shown ? `${shown.kind}:${shown.id}` : "";
@@ -168,11 +167,13 @@ export function pageCard(
   const page = pagesById[pageId];
   if (!page && preview === null) return null;
   // A database page sits in its database, under the page holding it:
-  // "Top / … / Database", as Notion's card shows it.
+  // "Top / … / Database"; a full-page database is that page itself, named once.
+  const container = preview?.containerPageId;
   const location: Place = page
     ? pagePlace(page, pagesById)
-    : preview?.containerPageId
-      ? placeUnder(preview.containerPageId, pagesById, preview.databaseTitle?.trim() || untitledPageDisplayTitle("database"))
+    : container
+      ? pagesById[container]?.kind === "database" ? placeUnder(container, pagesById)
+        : placeUnder(container, pagesById, preview?.databaseTitle?.trim() || untitledPageDisplayTitle("database"))
       : [];
   // Its icon says whether anything is in it as the page is read now, or as
   // the list knows it until then (an empty document or a lined one).
@@ -185,7 +186,9 @@ export function pageCard(
       || untitledPageDisplayTitle(listedPageNameKind(preview)),
     named: page,
     lines: preview?.lines ?? [],
-    blocks: preview?.blocks,
+    // Read with its blocks, a page with none — a database page holding only its properties' values — shows no body: its
+    // card ends under its title, as its icon says it is empty.
+    blocks: preview ? preview.blocks ?? [] : undefined,
     // Until its blocks are read, a page the list says holds something keeps
     // its body's room, so its card doesn't grow under the pointer.
     reserve: preview === undefined && page?.hasContent === true,
@@ -196,7 +199,7 @@ export function pageCard(
 /**
  * A database's card: a full-page database as its page, with that page's
  * icon and place; a database in a page with a table icon, placed under that
- * page. Both end in a picture of a table, as Notion's does. One in the trash
+ * page. Both end in a picture of a table. One in the trash
  * shows none, as a page's mention in the trash shows none.
  */
 function databaseCard(
@@ -221,8 +224,8 @@ function databaseCard(
 }
 
 /**
- * A data source's card, as Notion's (seen 2026-11-24 in Chrome at 1440: the
- * only source of a full-page database): its database's card with the
+ * A data source's card, a full-page database's only source's too: its
+ * database's card with the
  * source's own name and icon, the cylinder where it has none.
  */
 function dataSourceCard(

@@ -29,14 +29,12 @@ import { useDatabaseFavorite } from "./aloneDatabaseFavorite";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 /**
- * The right of a page peek's top bar, as Notion's (seen 2026-10-01): "공유",
+ * The right of a page peek's top bar: "공유",
  * "링크 복사하기", "댓글" once the page has any, "즐겨찾기" and the page's
  * "…" menu, each as the page's own top bar does them; while the peek
- * suggests edits, its pill before them (seen 2026-11-13). An inline database
- * opened alone in it has the bar it has opened alone as a page (TopBar), as
- * Notion's (seen 2026-11-25 in Chrome, two tabs: "공유 · 링크 복사하기 ·
- * 즐겨찾기 · 작업", its "⋯" the same as on its own page, without the edited
- * time): the page's share, the database's link, the ☆ making the database a
+ * suggests edits, its pill before them. An inline database
+ * opened alone in it has the bar it has opened alone as a page (TopBar):
+ * the page's share, the database's link, the ☆ making the database a
  * favorite, and the "⋯" working on the database (useRowMenuDatabaseBlock),
  * each named by the name the database goes by; no comments, a database
  * having no discussion of its own.
@@ -105,7 +103,7 @@ export function PagePeekActions({
   const notifyLinkCopied = usePageLinkCopyNotice(session, page.id, () => setShareOpen(true));
 
   async function copyLink() {
-    // A full-page database's names its view, as Notion's peek does (databasePageLink.ts); a database
+    // A full-page database's names its view (databasePageLink.ts); a database
     // opened alone copies its own address, with the view the address names, else its own (TopBar).
     const done = inlineDatabase
       ? await copyPageLink(pageLinkToCopy({ id: inlineDatabase.blockId, kind: "database" }, session.user.id), inlineDatabase.blockId, inlineDatabase.title)
@@ -131,7 +129,7 @@ export function PagePeekActions({
     <div className={sheet.rowPeekActions} data-page-peek-actions>
       {suggesting?.active ? <SuggestingPill compact onStop={() => suggesting.onChange(false)} /> : null}
       <span style={{ position: "relative", display: "inline-flex" }}>
-        {/* The top bar's "공유", as Notion's peek shows it (seen 2026-10-28). */}
+        {/* The top bar's "공유". */}
         <button ref={shareRef} type="button" className={`${topBarStyles.action} ${topBarStyles.shareAction}`} data-page-peek-share aria-haspopup="dialog"
           {...shareTip(reach)} data-private={onlyReader === true ? "true" : undefined}
           aria-expanded={shareOpen} aria-controls={shareOpen ? shareId : undefined} onClick={() => setShareOpen((open) => !open)}>
@@ -142,8 +140,7 @@ export function PagePeekActions({
             onClose={() => setShareOpen(false)} />
         ) : null}
       </span>
-      {/* Each named in the tip the page's own bar gives it, as Notion's peek (seen 2026-11-13; the link
-          button "링크 복사하기" / "Copy link" in the page's and a row peek's bar alike, seen 2026-11-19). */}
+      {/* Each named in the tip the page's own bar gives it. */}
       <button type="button" className={sheet.rowPeekIconAction} data-page-peek-copy-link
         aria-label={copied ? t("topBar:copiedPageLink") : t("topBar:copyLinkTip")}
         title={copied ? t("topBar:copiedPageLink") : t("topBar:copyLinkTip")}

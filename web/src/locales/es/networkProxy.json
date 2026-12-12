@@ -29,6 +29,7 @@
   "saved": "El proxy está guardado y en uso",
   "loading": "Cargando el proxy de red…",
   "managedByApp": "Este servidor es propio de la app de escritorio: su proxy se define en la configuración de la app, Cuentas de servidor → Proxy de red.",
+  "phoneServer": "Este servidor es el Leafen del propio teléfono: se conecta directamente, sin proxy.",
   "readFailed": "No se pudo leer el proxy de red",
   "saveFailed": "No se pudo guardar el proxy de red"
 }

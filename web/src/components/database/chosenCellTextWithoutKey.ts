@@ -27,20 +27,18 @@ function selectionInEditing() {
  * as Chrome's cell takes it — never the page's words. WebKit puts such text
  * where the page's own selection stands, and a press on the page's words
  * while a cell's value was written leaves it there, the cell chosen
- * (useCellChosenAfterPressAway): the text went into the line pressed (seen
- * 2026-12-03 in headless WebKit, an emoji sent with no key and one sent as a
- * key's text: "alpha😀 line of text", the cell as it was; in Chrome both went
- * into the cell). With the selection in no words that can be written in —
- * none at all as a choice's picker closed by a press on the page's words
- * gives the focus back to its cell — the cell holds it in an unseen editing
- * place of its own, from the frame after the one that shows it chosen, so
- * the text comes to it all the same (chosenCellTextSink.ts); nothing else
- * written there stays, a press lets it go before it does its own work, and
- * the cell takes it again after the press if it keeps the focus. A cell that
- * takes no typing — a title cell holding the focus for its row — lets it go.
- * An input method's first key lets that selection go before the cell takes
- * the key (typeIntoChosenCell), so what it composes goes into the editor the
- * key opens, or nowhere, not into the line. Until the cell lets the focus go.
+ * (useCellChosenAfterPressAway): the text went into the line pressed. With
+ * the selection in no words that can be written in — none at all as a
+ * choice's picker closed by a press on the page's words gives the focus back
+ * to its cell — the cell holds it in an unseen editing place of its own, from
+ * the frame after the one that shows it chosen, so the text comes to it all
+ * the same (chosenCellTextSink.ts); nothing else written there stays, a press
+ * lets it go before it does its own work, and the cell takes it again after
+ * the press if it keeps the focus. A cell that takes no typing — a title cell
+ * holding the focus for its row — lets it go. An input method's first key
+ * lets that selection go before the cell takes the key (typeIntoChosenCell),
+ * so what it composes goes into the editor the key opens, or nowhere, not
+ * into the line. Until the cell lets the focus go.
  */
 export function chosenCellTakesTextWithoutKey(cell: HTMLElement) {
   if (cell.closest('[data-phone="true"]') || taking.has(cell)) return;

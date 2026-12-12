@@ -10,8 +10,8 @@ import (
 )
 
 // A linked database's own name, its formatting and its icon go with it as
-// it turns between a page of its own and a block of a page, as Notion's
-// (seen 2026-10-15). Inline they are its block's (linkedTitle,
+// it turns between a page of its own and a block of a page. Inline they
+// are its block's (linkedTitle,
 // linkedTitleSpans, linkedIcon); on a page of its own they are that page's
 // title, the name's formatting kept for it (pageTitleSpans,
 // database_page_name_spans.go), and icon, its block keeping none. The page

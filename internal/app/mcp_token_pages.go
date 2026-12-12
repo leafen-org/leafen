@@ -10,8 +10,7 @@ import (
 )
 
 // An MCP token's "콘텐츠 사용 권한" (PUT /mcp/connections/{id}/pages), chosen
-// on its page by its person: what an MCP token reaches, as Notion's tokens
-// are given their pages. An agent connection has none to choose.
+// on its page by its person: what an MCP token reaches. An agent connection has none to choose.
 
 // chooseMCPTokenPages turns its "모든 페이지" on, reaching every page its
 // person reads, or narrows it to pages its person reads in its workspaces
@@ -54,7 +53,7 @@ func chooseMCPTokenPages(event *core.RequestEvent, ownerID string, stored stored
 		}
 		if err == nil && !slices.Contains(workspaces, page.Workspace.WorkspaceID) {
 			return refusedFor(http.StatusBadRequest, errorCodeMCPTokenInvalid, "Page "+pageID+" is in another workspace: an MCP token reaches "+
-				"pages of its one workspace, as Notion's do. Make a token in that workspace for its pages.", field)
+				"pages of its one workspace. Make a token in that workspace for its pages.", field)
 		}
 		if err != nil {
 			return err

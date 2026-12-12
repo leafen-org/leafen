@@ -412,8 +412,7 @@ func (p *pocketBaseYgoPersistence) bringBlocksOutOfMadePages(ctx context.Context
 
 // letMoveCheckboxGo deletes for good the checkbox the move's to-dos made in
 // the database, if they made it and it is still there — not into the
-// database's deleted properties, as Notion's goes (seen 2026-11-11); one they
-// found stays.
+// database's deleted properties; one they found stays.
 func (p *pocketBaseYgoPersistence) letMoveCheckboxGo(ctx context.Context, job storedBlockMoveJob, rows blockMoveRows) error {
 	if rows.CheckedPropertyID == "" {
 		return nil

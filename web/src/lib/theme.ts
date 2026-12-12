@@ -7,7 +7,7 @@ export type ThemePref = "light" | "dark" | "system";
 
 const KEY = "leafen:theme";
 
-// How the app looks is this browser's, as Notion sets it per device.
+// How the app looks is this browser's, set per device.
 export function getThemePref(): ThemePref {
   const v = deviceValue(KEY);
   return v === "light" || v === "dark" || v === "system" ? v : "system";
@@ -87,8 +87,8 @@ function ensureGlobalListeners() {
       }
     });
   }
-  // A page goes on paper in the light theme, as Notion's print does from its
-  // dark theme (seen 2026-11-12), and back to the chosen one after; the
+  // A page goes on paper in the light theme, ink on white, and back to the
+  // chosen one after; the
   // window's frame around the page isn't told (printingLight).
   window.addEventListener("beforeprint", () => {
     printingLight = true;

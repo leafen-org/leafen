@@ -12,8 +12,7 @@ import { ownWords } from "@/lib/textDirection";
 type RuleRole = "view" | "comment" | "edit";
 
 /**
- * A phone's "새 규칙 추가" in a database's share "고급", as Notion's (read
- * 2026-11-18 on a Galaxy A90's Chrome at 411 in a Business database):
+ * A phone's "새 규칙 추가" in a database's share "고급":
  * the window a computer opens laid in a whole sheet with no head under the
  * grip, 8px in — "사용자 속성 선택" and the person properties, a ✓ at the one
  * chosen, then under a line the words, the role ("편집 허용 ⌄", which opens
@@ -26,7 +25,7 @@ export function PhoneRuleCreator({ properties, roles, onClose, onCreate }: {
 }) {
   const { t } = useTranslation("topBar");
   const [chosen, setChosen] = useState<PublicMutationRuleProperty | null>(() => soleRuleProperty(properties));
-  // Lit only once pressed: the one it starts on is ticked, not lit (Notion's, 2026-11-18 on the A90).
+  // Lit only once pressed: the one it starts on is ticked, not lit.
   const [pressed, setPressed] = useState(false);
   const [role, setRole] = useState<RuleRole>("edit");
   return <PhoneSheet title={null} head={false} label={t("addRule")} bodyClassName={css.body} onClose={onClose}

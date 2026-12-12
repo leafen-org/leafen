@@ -5,10 +5,10 @@ import styles from "./DatabaseOwnQueryRows.module.css";
 
 /**
  * The end of the view settings' filter and sort screens while the viewer's
- * own filters or sorts there differ from the view's, as Notion's (seen
- * 2026-11-03): under a line, an orange "모두에게 저장" (to an editor), "필터
- * 초기화" or "정렬 초기화", and "추가 설정", which opens to a grey note over
- * them and "새 보기로 저장" in its place. The rows look like the screen's own.
+ * own filters or sorts there differ from the view's: under a line, an
+ * orange "모두에게 저장" (to an editor), "필터 초기화" or "정렬 초기화", and "추가 설정",
+ * which opens to a grey note over them and "새 보기로 저장" in its place. The
+ * rows look like the screen's own.
  */
 export function DatabaseOwnQueryRows({ note, resetLabel, rowClassName, iconClassName, onSaveForEveryone, onReset, onSaveAsNewView, onMergeFilters }: {
   note: string;
@@ -18,7 +18,7 @@ export function DatabaseOwnQueryRows({ note, resetLabel, rowClassName, iconClass
   onSaveForEveryone?(): void;
   onReset(): void;
   onSaveAsNewView?(): void;
-  /** "고급 통합 필터", under "새 보기로 저장" on the filter screen (seen 2026-11-03). */
+  /** "고급 통합 필터", under "새 보기로 저장" on the filter screen. */
   onMergeFilters?(): void;
 }) {
   const labels = databaseViewLabels();

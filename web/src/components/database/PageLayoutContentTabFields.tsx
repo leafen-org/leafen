@@ -13,7 +13,7 @@ import phoneStyles from "./PhonePageLayoutBuilder.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 
-/** The content tab's icon: one of Notion's icons it was given, else a page. */
+/** The content tab's icon: one of the icons it was given, else a page. */
 export function ContentTabIcon({ tab, size }: { tab: PageLayoutContentTab | undefined; size: LeafenIconSize }) {
   const own = tab?.icon ? parseNativeIconValue(tab.icon) : undefined;
   return own ? <span aria-hidden="true" style={{ display: "inline-flex" }}><BuiltInIconGlyph icon={own} size={iconPixels(size)} /></span>
@@ -21,14 +21,14 @@ export function ContentTabIcon({ tab, size }: { tab: PageLayoutContentTab | unde
 }
 
 /**
- * The content tab's settings line, as Notion's "설정 보기" for it (seen
- * 2026-11-01), the same as a view's: its icon (Notion's icons, "제거" back
- * to a page), its name, kept on Enter or leaving it, and an "i" that opens
- * a line for its description under it. An emptied name is "콘텐츠" again.
+ * The content tab's settings line, the same as a view's: its icon
+ * ("제거" back to a page), its name, kept on Enter or
+ * leaving it, and an "i" that opens a line for its description under it.
+ * An emptied name is "콘텐츠" again.
  */
 export function PageLayoutContentTabFields({ tab, phone = false, onChange }: {
   tab: PageLayoutContentTab | undefined;
-  /** In the phone's sheet: its 45px row with the 30px tile, the name chosen as it opens, as Notion's (seen 2026-10-25 at 375px). */
+  /** In the phone's sheet: its 45px row with the 30px tile, the name chosen as it opens (at 375px). */
   phone?: boolean;
   onChange(next: PageLayoutContentTab): void;
 }) {

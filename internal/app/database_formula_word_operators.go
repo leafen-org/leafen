@@ -5,9 +5,9 @@ package app
 
 // keyword matches and/or/not written as words, which are operators unless a
 // call's parenthesis follows right after: "not (true)" is not before a value
-// in parentheses and "not(true)" a call, as Notion reads them ("not (true,
-// false)" is ")" expected at [9,10], "true and (false)" reads and "true
-// and(false)" doesn't; seen 2026-11-28 in Chrome). The web's parser reads
+// in parentheses and "not(true)" a call ("not (true, false)" is ")"
+// expected at [9,10], "true and (false)" reads and "true and(false)"
+// doesn't). The web's parser reads
 // them the same (formulaAst.ts).
 func (syntax *databaseFormulaSyntax) keyword(value string) bool {
 	token := syntax.peek()
@@ -30,7 +30,7 @@ func (syntax *databaseFormulaSyntax) calledRightAfter(index int) bool {
 }
 
 // notOperator matches not written as a word as an operator only when a value
-// may follow it; alone it reads as a name, as Notion reads it.
+// may follow it; alone it reads as a name.
 func (syntax *databaseFormulaSyntax) notOperator() bool {
 	if next := syntax.index + 1; next >= len(syntax.tokens) {
 		return false

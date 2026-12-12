@@ -14,9 +14,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A form's file question takes files as Notion's does (seen 2026-11-02:
-// "업로드", with a size limit of 100MB and at most 20 files): each goes up on
-// its own,
+// A form's file question takes files ("업로드", with a size limit of 100MB
+// and at most 20 files): each goes up on its own,
 // for the form's database page, sent as the form's answer goes in — by the
 // form's own grant in its workspace owner's name for a member and the web, a
 // guest with their own access (formAnswerAuthority) — and is noted against

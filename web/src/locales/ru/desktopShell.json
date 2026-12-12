@@ -11,18 +11,11 @@
       "hide": "Скрыть Leafen",
       "hideOthers": "Скрыть остальные",
       "showAll": "Показать все",
-      "quitWithoutSavingTabs": "Завершить без сохранения вкладок",
-      "quit": "Завершить",
-      "exitWithoutSavingTabs": "Выйти без сохранения вкладок",
-      "exit": "Выйти"
+      "quit": "Завершить"
     },
     "file": {
       "title": "Файл",
-      "newTab": "Новая вкладка",
-      "newWindow": "Новое окно",
-      "reopenClosedTab": "Открыть последнюю закрытую вкладку",
-      "closeTab": "Закрыть вкладку",
-      "print": "Печать…"
+      "closeWindow": "Закрыть окно"
     },
     "edit": {
       "title": "Правка",
@@ -30,8 +23,6 @@
       "redo": "Повторить",
       "cut": "Вырезать",
       "copy": "Копировать",
-      "copyPageLink": "Скопировать ссылку на текущую страницу",
-      "copyPageName": "Скопировать название текущей страницы",
       "paste": "Вставить",
       "pasteAndMatchStyle": "Вставить и согласовать стиль",
       "selectAll": "Выбрать все",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Вид",
-      "reload": "Перезагрузить",
-      "forceReload": "Принудительно перезагрузить",
-      "developerTools": "Инструменты разработчика",
-      "sidebar": "Показать/скрыть боковую панель",
-      "zoomIn": "Увеличить",
-      "zoomOut": "Уменьшить",
-      "actualSize": "Фактический размер",
-      "fullScreen": "Полноэкранный режим"
-    },
-    "history": {
-      "title": "История",
-      "back": "Назад",
-      "forward": "Вперёд"
+      "developerTools": "Инструменты разработчика"
     },
     "window": {
       "title": "Окно",
       "minimize": "Свернуть",
       "zoom": "Увеличить",
-      "maximize": "Развернуть",
-      "previousTab": "Показать предыдущую вкладку",
-      "nextTab": "Показать следующую вкладку",
       "bringAllToFront": "Все окна — на передний план"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Показать логи в Проводнике",
       "openConsole": "Открыть консоль",
       "documentation": "Открыть справку и документацию",
-      "whatsNewMac": "Открыть «Что нового в Leafen для macOS»",
-      "whatsNewWindows": "Что нового в Leafen для Windows"
+      "whatsNewMac": "Открыть «Что нового в Leafen для macOS»"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Сервер этого пространства",
+    "open": "Открыть Leafen",
     "toggleCommandSearch": "Переключить поиск команд",
     "changeCommandSearchKey": "Изменить сочетание клавиш поиска команд",
     "menuBarIcon": "Показывать Leafen в строке меню",
@@ -97,39 +73,10 @@
     "keepInBackground": "Оставаться в фоне",
     "showImmediately": "Показывать сразу"
   },
-  "tabs": {
-    "newTab": "Новая вкладка",
-    "newTabTip": "Новая вкладка",
-    "back": "Назад",
-    "forward": "Вперёд",
-    "openSidebar": "Открыть боковую панель",
-    "closeSidebar": "Закрыть боковую панель",
-    "closeTab": "Закрыть вкладку {{title}}",
-    "untitled": "Вкладка",
-    "appMenu": "Меню приложения",
-    "inbox": "Входящие",
-    "compose": "Создать",
-    "newPage": "Новая страница",
-    "untitledGroup": "Группа без названия",
-    "groupHead_one": "{{name}}, {{count}} вкладка",
-    "groupHead_few": "{{name}}, {{count}} вкладки",
-    "groupHead_many": "{{name}}, {{count}} вкладок",
-    "groupHead_other": "{{name}}, {{count}} вкладки",
-    "expandGroup": "Развернуть {{name}}",
-    "collapseGroup": "Свернуть {{name}}"
-  },
-  "caption": {
-    "minimize": "Свернуть",
-    "maximize": "Развернуть",
-    "restore": "Восстановить",
-    "close": "Закрыть"
-  },
   "text": {
     "addToDictionary": "Добавить в словарь",
     "disableSpellCheck": "Отключить проверку правописания",
     "enableSpellCheck": "Включить проверку правописания",
-    "openLinkInNewTab": "Открыть ссылку в новой вкладке",
-    "openLinkInNewWindow": "Открыть ссылку в новом окне",
     "openLinkInBrowser": "Открыть ссылку в браузере",
     "copyEmail": "Копировать адрес эл. почты",
     "copyLink": "Копировать ссылку",
@@ -150,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen не удалось открыть своё окно: {{error}}",
     "webviewMissing": "Для открытия окна Leafen требуется среда Microsoft Edge WebView2 Runtime. Нажмите «ОК», чтобы открыть страницу с предложением установить её, установите её и снова откройте Leafen."
+  },
+  "systemAsk": {
+    "location": "Leafen использует ваше местоположение, только когда вы выбираете для места вариант «Текущее местоположение».",
+    "camera": "Leafen использует камеру, только когда вы выбираете сканирование QR-кода сервера.",
+    "faceId": "Leafen использует Face ID, только когда вы снова входите в Leafen на этом телефоне."
   }
 }

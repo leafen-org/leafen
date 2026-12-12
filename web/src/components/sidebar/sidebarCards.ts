@@ -2,7 +2,7 @@ import { personValue, storePersonValue } from "@/lib/browserStorage";
 import type { Workspace } from "@/types";
 
 /**
- * The sidebar's one card place, over its foot where Notion keeps its "멤버
+ * The sidebar's one card place, over its foot where the "멤버
  * 초대" card: one card at a time, the first of the
  * lines below whose turn it is. A card handled — its × or a press on it —
  * leaves the place empty for 24 hours, then the next one comes. A card whose
@@ -57,7 +57,7 @@ export const SIDEBAR_CARDS: readonly SidebarCardRule[] = [
   { id: "connect-agent", shownTo: ({ restricted }) => !restricted,
     due: (facts) => unknownOr(facts.agentConnected, (connected) => !connected),
     gone: (facts) => facts.agentConnected === true, away: "person", pressPutsAway: false },
-  // 3. Inviting members, as Notion's (SidebarCardSlot.tsx).
+  // 3. Inviting members (SidebarCardSlot.tsx).
   { id: "invite-members", shownTo: ({ restricted }) => !restricted, due: () => true, away: "workspace", pressPutsAway: false },
 ];
 

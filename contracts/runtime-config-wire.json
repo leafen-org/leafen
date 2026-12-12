@@ -50,54 +50,6 @@
       ]
     },
     {
-      "goName": "publicRuntimeSponsorCredit",
-      "tsName": "SponsorCredit",
-      "fields": [
-        {
-          "goName": "Kind",
-          "jsonName": "kind",
-          "goType": "string",
-          "tsType": "\"house\" | \"sponsor\"",
-          "optional": false
-        },
-        {
-          "goName": "Name",
-          "jsonName": "name",
-          "goType": "string",
-          "tsType": "string",
-          "optional": false
-        },
-        {
-          "goName": "URL",
-          "jsonName": "url",
-          "goType": "string",
-          "tsType": "string",
-          "optional": false
-        },
-        {
-          "goName": "Logo",
-          "jsonName": "logo",
-          "goType": "string",
-          "tsType": "string",
-          "optional": false
-        },
-        {
-          "goName": "Weight",
-          "jsonName": "weight",
-          "goType": "float64",
-          "tsType": "number",
-          "optional": false
-        },
-        {
-          "goName": "Slogan",
-          "jsonName": "slogan",
-          "goType": "map[string]string",
-          "tsType": "Record<string, string>",
-          "optional": true
-        }
-      ]
-    },
-    {
       "goName": "publicRuntimeConfig",
       "tsName": "PublicRuntimeConfig",
       "fields": [
@@ -291,10 +243,10 @@
           "optional": false
         },
         {
-          "goName": "SponsorCredits",
-          "jsonName": "sponsorCredits",
-          "goType": "[]publicRuntimeSponsorCredit",
-          "tsType": "SponsorCredit[]",
+          "goName": "GitHubSupportLine",
+          "jsonName": "githubSupportLine",
+          "goType": "bool",
+          "tsType": "boolean",
           "optional": false
         },
         {
@@ -310,6 +262,13 @@
           "goType": "bool",
           "tsType": "boolean",
           "optional": false
+        },
+        {
+          "goName": "PagesEntrance",
+          "jsonName": "pagesEntrance",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
         }
       ]
     }

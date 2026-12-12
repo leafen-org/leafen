@@ -30,7 +30,7 @@ func registerPlaceSearchRoutes(event *core.ServeEvent) {
 			return provider.search(request.Request.Context(), config, input.Query)
 		})
 	})
-	// The name of a point, as a map's pin names the page it makes (Notion's, seen 2026-11-02).
+	// The name of a point, as a map's pin names the page it makes.
 	event.Router.POST(apiRoot+placeReversePath, func(request *core.RequestEvent) error {
 		var input placeReverseInput
 		return servePlaceLookup(request, func() error {

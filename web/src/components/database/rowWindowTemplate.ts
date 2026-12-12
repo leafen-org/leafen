@@ -4,14 +4,13 @@ import { databaseViewUrlState, databaseViewUrlWithSelection } from "./databaseVi
 
 /**
  * A template opened from a view inside a row's window — beside the page or in
- * its middle — takes the window's place, as Notion's (seen 2026-11-16, an
- * inline database in a row's page, side and middle alike): the row's window
- * goes and the template's opens alone, the address naming the template
- * (Leafen's `tp=`) with the row kept beneath it (`pp`), so back brings the
- * row's window again and forward the template's; the template closed — its
- * Escape, ✕ or a press beside it — leaves the page alone, a step of its own.
- * The row's window stays drawn hidden while the template stands in for it,
- * since the view that opened the template lives in it.
+ * its middle — takes the window's place: the row's window goes and the
+ * template's opens alone, the address naming the template (Leafen's `tp=`)
+ * with the row kept beneath it (`pp`), so back brings the row's window again
+ * and forward the template's; the template closed — its Escape, ✕ or a press
+ * beside it — leaves the page alone, a step of its own. The row's window
+ * stays drawn hidden while the template stands in for it, since the view that
+ * opened the template lives in it.
  */
 
 const hidden = new Set<string>();
@@ -41,7 +40,7 @@ function templateOverRow(url: URL, param: string, rowId: string) {
 }
 
 /**
- * The address of a template a view in a row's window opens, as Notion's
+ * The address of a template a view in a row's window opens
  * (useTemplateAddress): where the address names that row's window beside or
  * in the middle, the template in its place; elsewhere none, the template's
  * window opening over the window it came from.

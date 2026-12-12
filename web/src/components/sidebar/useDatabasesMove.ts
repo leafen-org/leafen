@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { blockMoveRefusal } from "@/components/editor/turnedLinesBack";
-import { isOpenPage, placeMovedNotice } from "@/components/movedNotice";
+import { pageOpenNow, placeMovedNotice } from "@/components/movedNotice";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { usePageNames } from "@/lib/pageNames";
 import { useOptionalProductToast } from "@/lib/productToast";
@@ -23,7 +23,7 @@ export function useDatabasesMove(session: Session) {
   const failed = (error: unknown) => productPages?.onStatus?.(blockMoveRefusal(error), "error");
   return (databases: readonly (DatabaseBlockOnPage & { title: string })[], destination: Page, onUndo?: () => void) => {
     if (databases.length === 0) return;
-    const open = databases.some((database) => isOpenPage(database.pageId));
+    const open = pageOpenNow();
     void moveDatabaseBlocks(session, databases, destination.id).then((back) => {
       void productPages?.refreshPages?.();
       const title = databases.length === 1 ? databases[0].title || pageNames.title({ title: "", kind: "database" }) : "";

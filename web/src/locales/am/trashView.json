@@ -1,6 +1,5 @@
 {
   "trash": "ቆሻሻ መጣያ",
-  "empty": "የሰረዟቸው ገጾች እዚህ ይታያሉ። በመጣያ ውስጥ ምንም የለም።",
   "searchTrash": "በቆሻሻ መጣያ ውስጥ ገጾችን ፈልግ",
   "deletedPages": "የተሰረዙ ገጾች",
   "noSearchMatches": "ተመሳሳይ የለም",
@@ -66,5 +65,6 @@
     "meMark": "(እርስዎ)",
     "removeChoice": "{{name}}ን አስወግድ"
   },
-  "deleteForeverNotAllowed": "ይህን ገጽ ለዘላለም ለመሰረዝ የሌለዎት ፈቃድ ያስፈልጋል።"
+  "deleteForeverNotAllowed": "ይህን ገጽ ለዘላለም ለመሰረዝ የሌለዎት ፈቃድ ያስፈልጋል።",
+  "restoreNotAllowed": "ይህን ገጽ መመለስ የማርትዕ ፈቃድ ይፈልጋል። ማርትዕ የሚችል ሰው እንዲመልሰው ይጠይቁ።"
 }

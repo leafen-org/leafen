@@ -24,7 +24,7 @@
   "archive": "Ekip alanını arşivle",
   "restore": "Geri yükle",
   "restoreTeamspace": "Ekip alanını geri yükle",
-  "restoreNoDefault": "Bu ekip alanını geri yüklemek için arşivlenmemiş bir varsayılan ekip alanı gerekir.",
+  "restoreNoDefault": "Bu ekip alanını geri yüklemek için arşivlenmemiş bir varsayılan ekip alanı gerekir. Önce Ayarlar → Ekip alanları bölümünde başka bir ekip alanını varsayılan yapın; hiç yoksa yeni bir tane oluşturun.",
   "restoreNotOwner": "Arşivlenmiş bir ekip alanı yalnızca sahipleri tarafından geri yüklenebilir",
   "loadMore": "Daha fazla yükle",
   "fields": {

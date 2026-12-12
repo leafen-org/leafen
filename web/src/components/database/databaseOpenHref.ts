@@ -5,11 +5,10 @@ import { useLinkedSourceHref } from "./InlineDatabaseLinkedTitle";
 
 /**
  * Where a source's database opens on its own page, as a board group
- * preview's "⋯ › 〈DB〉 열기" goes (Notion's, seen 2026-11-11): a linked
- * view's to its source's database, at the view that opens on; an inline
- * one's to it alone, at its first view whichever it shows; and one opened
- * alone already to its own page again, its view staying. None where it
- * opens nowhere.
+ * preview's "⋯ › 〈DB〉 열기" goes: a linked view's to its source's database,
+ * at the view that opens on; an inline one's to it alone, at its first
+ * view whichever it shows; and one opened alone already to its own page
+ * again, its view staying. None where it opens nowhere.
  */
 export function useDatabaseOpenHref(dataSourceId: string): string | null {
   const surface = useContext(DatabaseDataSourcesContext);

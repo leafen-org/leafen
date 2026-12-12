@@ -5,18 +5,17 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A page's new title is an edit of it in Notion's workspace updates, never a
+// A page's new title is an edit of it in the workspace's updates, never a
 // line of its own: "〈x〉 페이지를 편집했습니다" with "Aa 제목" over the new
 // title first under it, and a database's row its title property's name, "Aa
-// 이름" (seen 2026-11-17, twice: new pages at
-// the top R1–R3 and T1 titled as they were made — the made line and that edit
-// line, each by the final name — a sub-page S1 made by "/페이지" and titled,
-// its own edit line alone, a row DR named, its made line and that edit line,
-// and R3 renamed ten minutes on, an edit line). The names typed on the way
+// 이름" — a new page titled as it was made has its made line and that edit
+// line, each by the final name; a sub-page made by "/페이지" and titled its
+// own edit line alone; a page renamed ten minutes on an edit line. The
+// names typed on the way
 // show nowhere: the line has the title before the person's edit and after
 // it. A full-page database's title is its source's name, whose own line
-// says it ("〈DB〉 컬렉션을 생성했습니다", no edit line of its page, seen
-// once), so its page's new name stays as it was.
+// says it ("〈DB〉 컬렉션을 생성했습니다", no edit line of its page), so its
+// page's new name stays as it was.
 
 // workspaceActivityTitleIsEdit says whether a page's new title is an edit of
 // it: any page but a full-page database.

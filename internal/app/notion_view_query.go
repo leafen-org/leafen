@@ -77,16 +77,24 @@ func notionViewQueryPageSize(raw string, fallback int) (int, bool) {
 // derives it: the stored group or older flat filters, and the quick filters
 // whose properties still exist.
 func notionViewQueryFilterGroup(app core.App, location notionViewLocation) (*databaseQueryFilterGroup, []databaseQuerySort, *string, error) {
-	known := []string{}
+	properties := []struct {
+		ID   string `db:"id"`
+		Type string `db:"type"`
+	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[id]] FROM {{leafen_database_properties}}
+		SELECT [[id]], [[type]] FROM {{leafen_database_properties}}
 		WHERE [[data_source_id]] = {:dataSourceId} AND [[page_id]] = {:pageId}
 			AND ` + databasePropertyNotTrashedSQL("[[id]]") + `
-	`).Bind(dbx.Params{"dataSourceId": location.DataSourceID, "pageId": location.SourcePageID}).Column(&known); err != nil {
+	`).Bind(dbx.Params{"dataSourceId": location.DataSourceID, "pageId": location.SourcePageID}).All(&properties); err != nil {
 		return nil, nil, nil, err
 	}
+	known, checkboxes := make([]string, 0, len(properties)), map[string]bool{}
+	for _, property := range properties {
+		known = append(known, property.ID)
+		checkboxes[property.ID] = property.Type == "checkbox"
+	}
 	// A linked view's "현재 페이지" is the page it sits in, not its source's.
-	filterGroup, sorts, search, err := databaseViewQueryTerms(databaseViewConfigOnPage(location.Config, location.PageID), known)
+	filterGroup, sorts, search, err := databaseViewQueryTerms(databaseViewConfigOnPage(location.Config, location.PageID), known, checkboxes)
 	if err != nil {
 		return nil, nil, nil, errNotionDatabaseRowPageProjectionInvalid
 	}

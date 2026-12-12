@@ -30,7 +30,7 @@ import (
 // beside its other lists (license-revocations-v1.json: SHA-256 hashes of the
 // numbers and nothing else), which the server never fetches on its own. It
 // locks and unlocks nothing: a license that holds shows as held in
-// Settings › Server › General and opens its holder's private report path
+// Server admin › General and opens its holder's private report path
 // (leafen_bug_report). The members are set against its seats on this server
 // alone, to say so: nothing is sent anywhere or kept.
 

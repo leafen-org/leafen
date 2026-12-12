@@ -34,7 +34,7 @@
 }
 
 /* The migration draft's "가져오기" at the window's foot, as the Notion
-   window's (NotionImportPanel): under the body as it scrolls, Notion's blue. */
+   window's (NotionImportPanel): under the body as it scrolls, blue. */
 .foot {
   position: sticky;
   z-index: 1;

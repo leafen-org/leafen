@@ -14,7 +14,7 @@ import (
 
 // `leafen setup sign-in`, in the desktop app's program, signs the app in to
 // a Leafen used already: from its first screen, or past it as another
-// Leafen beside the ones it has, as its account menu's "Add an account"
+// Leafen beside the ones it has, as its account menu's "Add another account"
 // does. With a one-time code the person got from a device signed in there
 // (the workspace name in the sidebar › Add a device) or from that server's
 // administrator (`leafen account device-code`), the app's window signs in

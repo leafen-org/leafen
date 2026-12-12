@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Ez egy ideiglenes cím: minden alkalommal megváltozik, amikor a Leafen újraindul (frissítés után, vagy amikor újraindítja ezt a számítógépet vagy a Dockert), valamint amikor az alagutat kikapcsolja és újra bekapcsolja, és ilyenkor az ezt használó ügynökök, telefonok és hivatkozások leállnak. Állandó címhez használja a saját tartományát, a saját Cloudflare-alagútját vagy a Tailscale-t a Beállítások → Szerver → Külső elérés alatt.",
+  "quickAddressChanges": "Ez egy ideiglenes cím: minden alkalommal megváltozik, amikor a Leafen újraindul (frissítés után, vagy amikor újraindítod ezt a számítógépet vagy a Dockert), valamint amikor a tunnelt kikapcsolod és visszakapcsolod, és ilyenkor az ezt használó ügynökök, telefonok és hivatkozások leállnak. Állandó címhez használd a saját domainedet, a saját Cloudflare-tunneledet vagy a Tailscale-t a Szerverkezelés → Külső hozzáférés menüben.",
   "serverBusy": "A szerver túl elfoglalt volt a művelet végrehajtásához. Próbáld újra egy pillanat múlva.",
   "retry": "Újrapróbálás",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Ez az alkalmazás nincs telepítve ezen a szerveren. Kérd meg a rendszergazdát, hogy telepítse.",
       "notInstalledRequest": "Ez az alkalmazás nincs telepítve ezen a szerveren. Az alkalmazások listájában kérheti a telepítését.",
-      "notInstalledManager": "Ez az alkalmazás nincs telepítve ezen a szerveren. A Szerver → Alkalmazások menüben megkeresheti és telepítheti.",
+      "notInstalledManager": "Ez az alkalmazás nincs telepítve ezen a szerveren. A Szerverkezelés → Alkalmazáskatalógus menüben keresheted meg és telepítheted.",
       "stopped": "Egy rendszergazda leállította ezt az alkalmazást.",
-      "stoppedManager": "Ez az alkalmazás le van állítva. A Szerver → Alkalmazások menüben újra bekapcsolhatja.",
+      "stoppedManager": "Ez az alkalmazás le van állítva. A Szerverkezelés → Alkalmazáskatalógus menüben kapcsolhatod vissza.",
       "trashed": "Egy rendszergazda a kukába tette ezt az alkalmazást.",
-      "trashedManager": "Ez az alkalmazás a kukában van ({{date}} napján véglegesen törlődik). A Szerver → Alkalmazások menüben visszaállíthatja.",
+      "trashedManager": "Ez az alkalmazás a kukában van (véglegesen törlődik: {{date}}). A Szerverkezelés → Alkalmazáskatalógus menüben állíthatod vissza.",
       "revoked": "Egy alkalmazáskatalógus visszavonta ezt a verziót, ezért az alkalmazás leállt. Kérd meg a rendszergazdát, hogy frissítse egy másik verzióra.",
-      "revokedManager": "Egy alkalmazáskatalógus visszavonta ezt a verziót, ezért az alkalmazás leállt. A Szerver → Alkalmazások menüben frissítse egy másik verzióra, hogy újra használhassa.",
+      "revokedManager": "Az alkalmazáskatalógus visszavonta ezt a verziót, ezért az alkalmazás leállt. Frissítsd egy másik verzióra a Szerverkezelés → Alkalmazáskatalógus menüben, hogy újra használhasd.",
       "notGranted": "Nem tartozol azok közé, akik használhatják ezt az alkalmazást. Fordulj a rendszergazdához.",
       "notGrantedAdd": "Még nem adta hozzá ezt az alkalmazást. Az alkalmazások listájában saját maga is hozzáadhatja.",
-      "notGrantedManager": "Még nincs azok között, akik használhatják ezt az alkalmazást. A Szerver → Alkalmazások menüben válassza ki, ki használhatja.",
+      "notGrantedManager": "Még nem tartozol azok közé, akik használhatják ezt az alkalmazást. A szervezet tulajdonosa vagy adminjai kapcsolják be a Beállítások → Szervezet → Alkalmazások menüben; a szervezeten kívüli munkaterületeknél ez a Szerverkezelés → Alkalmazáskatalógus menüben van.",
       "otherOrganization": "Ez az alkalmazás egy másik szervezetében van használatban, nem ebben a munkaterületben.",
       "guest": "Itt vendég vagy, ezért nem használhatod az alkalmazásokat: azok a munkaterület tagjainak szólnak. Egy rendszergazda előbb tagként felvehet téged egy munkaterületre.",
-      "openServerApps": "Szerver → Alkalmazások megnyitása",
-      "browseApps": "Alkalmazások böngészése"
+      "openServerApps": "Alkalmazáskatalógus megnyitása",
+      "browseApps": "Alkalmazások böngészése",
+      "notGrantedOrganization": "Ebben a szervezetben még nem tartozol azok közé, akik használhatják ezt az alkalmazást. A Beállítások → Szervezet → Alkalmazások menüben kapcsolhatod be.",
+      "openOrganizationApps": "Szervezeti alkalmazások megnyitása"
     },
     "unreachableTitle": "Az alkalmazás nem nyitható meg",
     "unreachable": "Nem sikerült elérni a Leafent. Próbáld újra.",
@@ -248,7 +250,7 @@
       "admins": "Ezen a szerveren az alkalmazásokat a szerver rendszergazdái telepítik.",
       "request": "Kérjen egy alkalmazást, és a rendszergazda átnézi, majd telepíti.",
       "allowlist": "Hozzáadhatod a szerver rendszergazdái által engedélyezett alkalmazásokat.",
-      "manager": "Miután telepít egy alkalmazást, a kiválasztott személyek azonnal használhatják. Azt, hogy ki használhassa, a Beállítások → Szerver → Alkalmazások menüben módosíthatja."
+      "manager": "Amikor telepítesz egy alkalmazást, minden szervezet tagja azonnal használhatja; szervezetenként a tulajdonos vagy az adminok kapcsolják ki a Beállítások → Szervezet → Alkalmazások menüben."
     },
     "open": "Megnyitás",
     "opensFromFiles": "Fájlokból nyílik meg",
@@ -266,6 +268,7 @@
     "requestFailed": "Nem sikerült elküldeni a kérést.",
     "addFailed": "Nem sikerült hozzáadni az alkalmazást",
     "inTrash": "Ez az alkalmazás a kukában van. Kérd meg a rendszergazdát, hogy állítsa vissza.",
+    "inTrashShort": "Kukában",
     "credentials": {
       "title": "Alkalmazásoknak megadott adatok",
       "note": "Az alkalmazások soha nem látják ezeket; a Leafen kitölti őket, amikor egy alkalmazás a nevedben csatlakozik. Távolíts el egyet, hogy az alkalmazás ne használja tovább.",
@@ -418,5 +421,33 @@
     "two": "{{first}} és {{second}}",
     "more_one": "{{first}} és {{count}} további",
     "more_other": "{{first}} és {{count}} további"
+  },
+  "guide": {
+    "databases": "Az adatbázisokról",
+    "reminders": "Az emlékeztetőkről",
+    "automations": "Az automatizálásokról",
+    "teamspaces": "A csapatterekről",
+    "teamspaceSecurity": "A csapattér biztonságáról",
+    "help": "Súgó",
+    "learnMore": "További információ",
+    "grouping": "A csoportosításról",
+    "properties": "A tulajdonságokról",
+    "dataSources": "Az adatforrásokról",
+    "relations": "A kapcsolatokról",
+    "rollups": "A rollupokról",
+    "formulas": "A képletekről",
+    "charts": "A diagramokról",
+    "forms": "Az űrlapokról",
+    "importing": "Ismerd meg az importálást",
+    "sites": "Ismerd meg a Leafen oldalakat",
+    "tasks": "Ismerd meg a feladatadatbázisokat",
+    "sprints": "Ismerd meg a sprinteket",
+    "webhooks": "Ismerd meg a webhook-műveleteket",
+    "roles": "Ismerd meg az egyes szerepköröket",
+    "deleteWorkspace": "Ismerd meg a munkaterület törlését",
+    "notifications": "Ismerd meg az értesítéseket",
+    "managedUsers": "Ismerd meg a felügyelt felhasználókat",
+    "singleSignOn": "Ismerd meg a SAML SSO-t",
+    "connections": "Ismerd meg az API-token kapcsolatokat."
   }
 }

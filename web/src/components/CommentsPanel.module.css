@@ -26,6 +26,8 @@
   background: var(--bg-app);
   box-shadow: rgba(15, 15, 15, 0.08) calc(-8px * var(--inline-sign, 1)) 0 24px;
 }
+/* A focus a press on a thread's empty room gave it draws no ring at the next key. */
+.panel:focus-visible { outline: none; }
 
 .inlinePanel {
   position: relative;
@@ -120,8 +122,7 @@
   border-bottom: 1px solid var(--border-default);
 }
 
-/* A page's comment line under its title or a database page's, as Notion's
-   (seen 2026-10-25 at 1280px and 375px, under a title 2026-10-28): a 24px
+/* A page's comment line under its title or a database page's: a 24px
    picture, the 27px field 5.5px on. */
 .inlinePanel .composer {
   display: grid;
@@ -129,18 +130,13 @@
   gap: 5.5px;
   padding: 0 0 12px;
 }
-/* Under a database page's properties the line runs 8px past the words on
-   either side, as Notion's (seen 2026-11-02: 720 wide on the page at 1280,
-   488 in a side peek, 708 in a centre one; 2026-11-14 on a phone at 411:
-   18–393 by words from 26). A phone's field row ends by TitleDiscussion's rule. */
+/* Under a database page's properties the field's row runs 8px past the words on either side, as its line
+   (TitleDiscussion), 12px over it under threads too. A phone's field row ends by TitleDiscussion's rule. */
 :global([data-row-page-comments]) .inlinePanel .composer {
   margin-inline: -8px;
   padding-inline: 8px;
 }
-/* Under its threads the field keeps 16px over the line, as Notion's discussion (seen 2026-11-13 at 1440, full and at the side; 12 with none; 2026-11-14 alike on a Galaxy A90 at 411). */
-:global([data-row-page-comments]) .inlinePanel:has(.list:not(:empty)) .composer { padding-bottom: 16px; }
-/* Its tools end 4px short of the line's end, in its 8px side, as Notion's
-   (seen 2026-11-12 at 1440: the send at 1179.5–1203.5 by a line to 1207.5). */
+/* Its tools end 4px short of the line's end, in its 8px side. */
 :global([data-row-page-comments]:not([data-phone="true"] *)) .inlinePanel .composerFoot {
   margin-inline-end: -4px;
 }
@@ -150,7 +146,7 @@
   margin-top: 0;
 }
 /* On a phone no tools until the field is pressed or written in, then a line of 📎 and a 28px send 16px apart (no "@"), 1.5px
-   under the field and 3px over the box's foot, as Notion's under a database page's properties and a title (seen 2026-11-14). */
+   under the field and 3px over the box's foot. */
 :global([data-phone="true"]) .inlinePanel[data-comments-mode="page-inline"] .composerFoot {
   flex-basis: 100%;
   justify-content: flex-end;
@@ -184,8 +180,7 @@
   font-weight: 600;
 }
 /* A comment's field in the comments panel draws no edge until it is typed
-   in, then Notion's input ring, as Notion's discussions panel answer field
-   (seen 2026-11-24: none at rest, inpBluFocRin while typed in). */
+   in, then the input ring. */
 .composerBox {
   overflow: hidden;
   border: 1px solid transparent;
@@ -194,8 +189,7 @@
   transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
 }
 /* The words, then the tools at the right — under the words when the line
-   leaves the words too little room, as Notion's in a narrow page column
-   (seen 2026-11-06: 128px wide, "댓글 추가" whole and 📎 @ ↑ under it). */
+   leaves the words too little room. */
 .inlinePanel .composerBox {
   display: flex;
   flex-wrap: wrap;
@@ -214,8 +208,7 @@
   box-shadow: none;
 }
 /* A comment's text box (CommentRichField), new, reply or edit: it grows as typed in up to 70vh, then scrolls,
-   and says what to write while empty, as Notion's (seen 2026-12-02: max-height 70vh at 1440 and in iPhone
-   Safari 402, a new comment's and a reply's field) — a long comment's first lines stay in sight on a phone. */
+   and says what to write while empty — a long comment's first lines stay in sight on a phone. */
 .commentFieldBox {
   min-width: 0;
 }
@@ -244,9 +237,8 @@
 .inlinePanel .composer .commentFieldBox {
   flex: 1 1 120px;
 }
-/* Its words stop 11px short of the 📎 and start 2.5 in, 8 after the picture, their 20px line 2 under its top (Notion's, 2026-11-12
-   at 1440, 2026-11-14 at 1024 and 402); its box 2.5px round the words ends 8.5px before the tools, 328 wide in a 470 card, as
-   Notion's new comment's, page comment's and reply's (2026-12-03 at 1440, dpr 1, two tabs). */
+/* Its words stop 11px short of the 📎 and start 2.5 in, 8 after the picture, their 20px line 2 under its top; its box 2.5px round the words ends 8.5px before the tools, 328 wide in a 470 card, a
+   new comment's, a page comment's and a reply's alike. */
 .inlinePanel .composer .commentField {
   min-height: 27px;
   margin-inline-end: 8.5px;
@@ -270,8 +262,7 @@
   font-size: 12px;
 }
 /* Its tools centre on the field's first line, their top 2px over the words'
-   line, as Notion's in every field (seen 2026-11-15 at 1440: a page's, a
-   margin card's and a reply's 24px tools 0.5 under their 27px field's top). */
+   line. */
 .inlinePanel .composerFoot {
   order: 2;
   margin-inline-start: auto;
@@ -284,9 +275,9 @@
   display: none;
 }
 
-/* With files, they take the line under the words and the tools sit at the right under them, as Notion's (seen
-   2026-11-06): 5 under the 27px field that stands for Notion's 24px words line (4 between rows, 4 for the "×")
-   and at the words' start, 2.5 in (seen 2026-12-02 at 1440 in two tabs: 32 under the line, at the words). */
+/* With files, they take the line under the words and the tools sit at the right under them: 5 under the 27px
+   field that stands for a 24px words line (4 between rows, 4 for the "×") and at the words' start, 2.5 in (32
+   under the line, at the words). */
 .inlinePanel .composerBox > [data-comment-pending-attachments] { flex-basis: 100%; order: 1; margin-block-start: 5px; margin-inline-start: 2.5px; }
 
 .inlinePanel .composerBox:has(> [data-comment-pending-attachments]) .composerFoot {
@@ -350,14 +341,14 @@
   display: none;
 }
 
-/* Under a page's title its threads start at the field's edge, as Notion's,
-   the field's face 16px under the last comment's words (seen 2026-10-28). */
+/* Under a page's title its threads start at the field's edge,
+   the field's face 16px under the last comment's words. */
 .inlinePanel[data-comments-mode="page-inline"] .list {
   padding: 0 0 10px;
 }
 
-/* On a database page "댓글" stands 8px over its first comment's name, as
-   Notion's (seen 2026-11-06): that comment's own 6px top comes out of the
+/* On a database page "댓글" stands 8px over its first comment's name: that
+   comment's own 6px top comes out of the
    heading's 8, which an empty page keeps over its field. */
 :global([data-row-page-comments]) .inlinePanel[data-comments-mode="page-inline"] .list {
   margin-top: -6px;
@@ -371,7 +362,7 @@
 }
 
 /* A thread's comments, replies and reply box share one column of 24px
-   faces, their words 8px after, as Notion's (seen 2026-10-28). */
+   faces, their words 8px after. */
 .comment {
   position: relative;
   display: grid;
@@ -381,24 +372,24 @@
   border-radius: 6px;
 }
 
-/* Open beside its block, as Notion's margin card (seen 2026-10-29): 12px in,
-   no hover tint, the reply row's face 16px under the last words, its box 3px
-   above the face, 4px past the words on both sides and 9px over the card's
-   edge. */
+/* Open beside its block: 12px in (4 its own, 8 its comments' list's —
+   BesideThreadList), no hover tint, the reply row's face 16px under the last
+   words, its box 3px above the face, 4px past the words on both sides and 9px
+   over the card's edge; with no reply row it ends 9px under the words. */
 .comment[data-beside="true"] {
-  padding: 12px 12px 9px;
+  padding: 4px 12px 9px;
 }
-
+.comment[data-beside="true"]:not(:has(> .replyRowAvatar)) { padding-bottom: 1px; }
 .comment[data-beside="true"]:hover {
   background: transparent;
 }
 
 .comment[data-beside="true"] > .replyRowAvatar {
-  margin-top: 8px;
+  margin-top: 0;
 }
 
 .comment[data-beside="true"] > .replyRowAvatar + * {
-  margin-top: 5px;
+  margin-top: -3px;
   margin-inline-end: -4px;
 }
 
@@ -407,13 +398,12 @@
   padding: 0 0 14px;
 }
 
-/* A resolved thread keeps its words' colours, as Notion's "모든 토론" shows
-   one (seen 2026-11-06). */
+/* A resolved thread keeps its words' colours. */
 
-/* Under a page's title, as Notion's (seen 2026-10-08): a thread's comments in
+/* Under a page's title: a thread's comments in
    one column, their pictures (as small as the field's) at the field's edge
    and joined by a line. Each comment's buttons end at the column's end, the
-   frame's own side in, as Notion's (2026-11-14: 1207.5 at 1440, 393 at 411). */
+   frame's own side in. */
 .flatThread {
   display: grid;
 }
@@ -485,10 +475,9 @@
 }
 
 /* The name 14px/500 and the time 12px after it, on the face's 24px line;
-   the words 4px under, 20px lines (Notion's, seen 2026-10-28). */
+   the words 4px under, 20px lines. */
 /* In a narrow column each piece stays whole and the next goes under it, not
-   a letter to a line (Notion's name and "10월 12일" are one line in a 128px
-   page column, seen 2026-11-06); a name wider than the column ends in "…". */
+   a letter to a line; a name wider than the column ends in "…". */
 .commentMeta {
   display: flex;
   flex-wrap: wrap;
@@ -525,14 +514,6 @@
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 500;
-}
-
-.commentText {
-  padding-top: 4px;
-  white-space: pre-wrap;
-  color: var(--text-default);
-  font-size: 14px;
-  line-height: 20px;
 }
 
 .commentMention {
@@ -601,14 +582,13 @@
 
 /* A thread's faces joined by a 1.5px line down their column, from 6px under
    one face to 6px over the next (the first reply 16px under the thread's
-   words, replies 16px apart), the reply row's face left out, as Notion's in
-   a block's card and in "모든 토론" (seen 2026-11-06, 11-09). */
-.comment:has(> .replies) > .commentBody,
+   words, replies 16px apart), the reply row's face left out. */
+.comment:has(> .replies) > .commentBody, [data-beside-thread]:has(> .replies) > .commentBody,
 .replies > .reply:not(:last-child) > .replyBody {
   position: relative;
 }
 
-.comment:has(> .replies) > .commentBody::after,
+.comment:has(> .replies) > .commentBody::after, [data-beside-thread]:has(> .replies) > .commentBody::after,
 .replies > .reply:not(:last-child) > .replyBody::after {
   position: absolute;
   top: 30px;
@@ -656,7 +636,7 @@
   border: 0;
 }
 
-/* A phone's picture is 24 too, its words 8 after it (Notion's, seen 2026-11-14). */
+/* A phone's picture is 24 too, its words 8 after it. */
 :global([data-phone="true"]) .inlinePanel .composer { grid-template-columns: 24px minmax(0, 1fr); }
 
 :global([data-phone="true"]) .inlinePanel .tabs,

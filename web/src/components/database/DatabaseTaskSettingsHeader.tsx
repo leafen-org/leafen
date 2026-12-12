@@ -9,8 +9,7 @@ export function DatabaseTaskSettingsHeader({ title, backLabel, onBack }: {
   onBack?: () => void;
 }) {
   // In a phone's sheet the screen names the sheet's own head, its "‹" and
-  // its title where every sheet has them, as Notion's (seen 2026-11-11:
-  // "속성 편집" and "속성" with the title over "‹", the first group 16 under).
+  // its title where every sheet has them.
   const inSheet = usePhoneSheetHead({ title, onBack });
   if (inSheet) return null;
   // In the docked view settings it heads the panel (panelHead.tsx).

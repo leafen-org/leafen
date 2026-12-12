@@ -6,6 +6,7 @@
   "preview": "Esikatselu:",
   "previewSearch": "Haku",
   "pickPreview": "Valitse sivu",
+  "previewSheetTitle": "Esikatsele sivun kaavan tulosta",
   "noRows": "Ei esikatseltavia sivuja",
   "syntaxCheck": "Syntaksin vahvistus",
   "valid": "Kelvollinen",
@@ -101,7 +102,8 @@
     "workdayCalendar": "”{{calendar}}” ei ole kalenteri, jonka {{name}}() tuntee. Leafenin kalenterit: {{calendars}}.",
     "numberFormat": "Virheellinen numeromuoto: \"{{format}}\".",
     "unsafePattern": "Säännölliset lausekkeet eivät voi toistaa ryhmää, joka toistuu jo, kuten (a+)+.",
-    "libraryCall": "Funktiota {{name}}() ei voitu suorittaa."
+    "libraryCall": "Funktiota {{name}}() ei voitu suorittaa.",
+    "cycle": "Tämä kaava lukee lopulta itseään, joten se ei voi laskea arvoa."
   },
   "operators": {
     "plus": "Lisää kaksi arvoa yhteen.",

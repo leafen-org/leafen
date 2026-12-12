@@ -32,14 +32,11 @@ export function laneCell<Row extends { id: string }>(columnRows: readonly Row[],
 }
 
 /**
- * A board split by a second property, as Notion's (seen 2026-10-10,
- * 2026-10-11): the columns' heads once on top, then each sub-group as a row
- * across every column — its name, which folds it, the fold kept with the
- * view — and under it a cell per column with that column's cards of the
- * sub-group and "새 페이지"; last, "+ 신규 그룹" (`addLane`, ViewGroupAdd by
- * what the sub-groups are grouped by), at their start. Pointed at, a sub-group's head shows "⋯", its
- * menu, and "+", a page made in it (Notion's, seen 2026-11-03, 11-04), after
- * its name and the count its menu shows.
+ * A board split by a second property: the columns' heads once on top, then each sub-group as a row
+ * across every column — its name, which folds it, the fold kept with the view — and under it a cell
+ * per column with that column's cards of the sub-group and "새 페이지"; last, "+ 신규 그룹" (`addLane`,
+ * ViewGroupAdd by what the sub-groups are grouped by), at their start. Pointed at, a sub-group's
+ * head shows "⋯", its menu, and "+", a page made in it, after its name and the count its menu shows.
  */
 export function BoardLanes<Row extends { id: string }>({ columns, lanes, laneKeysOf, folded, onFold, addLane, counted, people = false, onLaneMenu, onLaneAdd, renderColumn }: {
   columns: readonly BoardBucket<Row>[];
@@ -74,7 +71,7 @@ export function BoardLanes<Row extends { id: string }>({ columns, lanes, laneKey
                 aria-label={t(open ? "pageTreeItem:collapse" : "pageTreeItem:expand", { title: lane.label })} onClick={() => onFold(lane.key, open)}>
                 <CaretRightFill aria-hidden="true" />
               </button>
-              {/* An unnamed, disabled checkbox and the property's name, as Notion's (seen 2026-11-19). */}
+              {/* An unnamed, disabled checkbox and the property's name. */}
               {lane.checked !== undefined ? (
                 <span className={styles.boardCheckboxGroup}>
                   <span className={styles.cardCheckbox} data-checked={lane.checked ? "true" : undefined}
@@ -83,10 +80,12 @@ export function BoardLanes<Row extends { id: string }>({ columns, lanes, laneKey
                   {lane.label}
                 </span>
               ) : onLaneMenu && lane.key !== "__none" && (person(lane) || !lane.statusStage && (lane.statusOption || lane.color)) ? (
-                // An option's chip is pressed to rename it in place, a person's to give the sub-group another person, as a column's (BoardColumn; Notion's, seen 2026-11-28).
+                // An option's chip is pressed to rename it in place, a person's to give the sub-group another person, as a column's (BoardColumn).
                 <button type="button" className={`${styles.boardGroupBtn} ${laneStyles.laneName}`} data-lane-name onClick={(event) => onLaneMenu(lane, event.currentTarget, true)}>
                   {laneName(lane, person(lane))}</button>
-              ) : laneName(lane, person(lane))}
+              ) : lane.key !== "__none" && !person(lane) && !lane.statusStage && (lane.statusOption || lane.color)
+                ? <span className={laneStyles.laneChip}>{laneName(lane, false)}</span>
+                : laneName(lane, person(lane))}
               {counted?.has(lane.key) ? <span className={laneStyles.count}>{cappedCount(lane.rows.length)}</span> : null}
               {onLaneMenu ? <button type="button" className={styles.boardGroupMore} data-lane-action aria-label={t("boardView:groupActions", { groupName: lane.label })}
                 onClick={(event) => onLaneMenu(lane, event.currentTarget)}><DotsHorizontal size="small" aria-hidden="true" /></button> : null}

@@ -7,5 +7,8 @@
   "continueOnlineHint": "Ang “Ituloy online lang” ay nagpapanatiling naka-encrypt ang mga naka-lock na offline na edit sa device na ito — mananatili ang mga ito sa device na ito at hindi mag-sync hanggang ma-unlock mo ang mga ito gamit ang tamang passphrase.",
   "wrongPassphrase": "Hindi tama ang passphrase na iyon",
   "unsupportedBrowser": "Hindi magagamit ang local lock sa browser na ito",
-  "unsupportedBrowserApp": "Hindi available ang local lock sa app na ito"
+  "unsupportedBrowserApp": "Hindi available ang local lock sa app na ito",
+  "awayHint": "Hindi maabot ang server sa ngayon. Online lang ito, kaya walang page na bubukas hangga’t hindi ito maabot.",
+  "onlineOnlyAwayTitle": "Online lang ang tab na ito",
+  "onlineOnlyAway": "Walang makikita habang hindi maabot ang server. I-unlock para buksan ang mga page sa device na ito."
 }

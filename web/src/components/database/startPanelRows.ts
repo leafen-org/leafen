@@ -13,18 +13,16 @@ export const sourceRowKey = (source: DatabaseContainerSource) => `${source.id}:$
 export const StartRowLit = createContext<{ lit: string | null; check(): void }>({ lit: null, check: () => {} });
 
 /**
- * The rows of a start panel's list — its sources, "+ 비어 있는 새 데이터
- * 소스", "자세히 표시" or "N개 더 보기" — lit and pressed from its search
- * as Notion's (seen 2026-11-14 at 1440, "새 데이터베이스" of a waiting view
- * and "기존 데이터 소스 연결하기"): none lit as it opens, ↓ the first and ↑
- * the last; past an end round to the other ("round") or through no row lit
- * first ("throughNone"); Enter presses the lit row and does nothing with
- * none; the pointer lights the row it moves onto, after the arrows only
- * once it moves into another row (`pointerHover`). No keyboard ring: the
- * lit row is shaded as the pointer's is. A lit row that goes ("자세히 표시"
- * showing more) leaves the light on the row in its place. A row is any
- * enabled `[data-key]` in the list, in order; the list's element takes
- * `onPointerMove`.
+ * The rows of a start panel's list — its sources, "+ 비어 있는 새 데이터 소스", "자세히
+ * 표시" or "N개 더 보기" — lit and pressed from its search: none lit as it
+ * opens, ↓ the first and ↑ the last; past an end round to the other
+ * ("round") or through no row lit first ("throughNone"); Enter presses the
+ * lit row and does nothing with none; the pointer lights the row it moves
+ * onto, after the arrows only once it moves into another row
+ * (`pointerHover`). No keyboard ring: the lit row is shaded as the
+ * pointer's is. A lit row that goes ("자세히 표시" showing more) leaves the
+ * light on the row in its place. A row is any enabled `[data-key]` in the
+ * list, in order; the list's element takes `onPointerMove`.
  */
 export function useStartPanelRows(listRef: RefObject<HTMLElement | null>, wrap: "round" | "throughNone") {
   const [lit, light] = useState<string | null>(null);

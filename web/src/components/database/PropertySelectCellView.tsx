@@ -22,9 +22,8 @@ import type { ContentGraph, GraphOperation } from "@/contentGraph";
 import { Backdrop } from "@/lib/overlayLayer";
 
 /**
- * Notion's notice in place of deleting a status's default (seen 2026-11-08):
- * that the default option can't be deleted, over a lone "확인", and the
- * option stays.
+ * The notice in place of deleting a status's default: that the default
+ * option can't be deleted, over a lone "확인", and the option stays.
  */
 export function tellDefaultOptionKept() {
   return confirmAction({
@@ -35,9 +34,8 @@ export function tellDefaultOptionKept() {
 }
 
 /**
- * Whether an option is to be deleted, asked first as Notion's (seen
- * 2026-11-06: 삭제 over 취소); a status's
- * default is told it stays (2026-11-08).
+ * Whether an option is to be deleted, asked first; a status's
+ * default is told it stays.
  */
 async function optionDeleteConfirmed(isDefault: boolean) {
   if (isDefault) {
@@ -48,10 +46,9 @@ async function optionDeleteConfirmed(isDefault: boolean) {
 }
 
 /**
- * Notion's notice for an option renamed to another option's name, whatever
- * the case of its letters (seen 2026-11-28 in Chrome: Enter, Escape and a
- * press outside alike, over a lone "확인"): the editor has closed and the
- * option keeps its name.
+ * The notice for an option renamed to another option's name, whatever
+ * the case of its letters: the editor has closed and the option keeps its
+ * name.
  */
 function tellOptionNameTaken() {
   return confirmAction({
@@ -67,10 +64,9 @@ type OptionEditorProps = Parameters<typeof OptionEditorPopover>[0] & {
 };
 
 /**
- * An option's editor, as Notion's (seen 2026-10-05): its name with an "i"
- * that opens a line for its description, "삭제", and "색" with each color
- * named and the chosen one checked; on a phone a whole sheet
- * (PhoneSelectOptionEditor).
+ * An option's editor: its name with an "i" that opens a line for its
+ * description, "삭제", and "색" with each color named and the chosen one
+ * checked; on a phone a whole sheet (PhoneSelectOptionEditor).
  */
 export function PropertySelectOptionEditor({ nameTaken, ...props }: OptionEditorProps) {
   const { phone } = useSidebarLayout(true);
@@ -117,39 +113,36 @@ function OptionEditorPopover({
   onDelete?: () => void;
   /** Its status's default, whose "삭제" tells it stays (tellDefaultOptionKept). */
   isDefault?: boolean;
-  /** A status option that isn't its default yet, as Notion's "기본으로 설정". */
+  /** A status option that isn't its default yet. */
   onMakeDefault?: () => void;
-  /** A status option's group, moved to another from "그룹화 [묶음] ›", as Notion's (seen 2026-11-02). */
+  /** A status option's group, moved to another from "그룹화 [묶음] ›". */
   group?: OptionGroupChoice;
   /** Lined up with the option's row end (its settings), or from the start of the "⋯" that opened it (a cell's picker), slid into the window. */
   align?: "start" | "end";
 }) {
   const { t } = useTranslation(["propertyCell", "propertyTypeConfig", "common"]);
-  // Right under the option, lined up with its right edge or from the start
-  // of its "⋯", or over it where only that side has room (Notion's, seen
-  // 2026-11-06: under a cell picker's "⋯" at 1197, 1048..1268 in a 1280 window;
-  // 2026-11-08: 42..461 over a "⋯" at 461). Shown whole: with room on neither
-  // side, under it moved up into the window (2026-11-08: 292..711 under a row at 419..447).
+  // Right under the option, lined up with its right edge or from the start of its "⋯", or
+  // over it where only that side has room. Shown whole: with room on neither side, under it
+  // moved up into the window.
   const editorRef = useRef<HTMLDivElement>(null);
-  // Its description shows once "ⓘ" is pressed, written or not, as Notion's (seen 2026-11-06).
+  // Its description shows once "ⓘ" is pressed, written or not.
   const [describing, setDescribing] = useState(false);
   // Closing hands focus back to what opened the editor, as a menu does; with
-  // that gone (the option deleted), to the menu row whose submenu held it, as
-  // Notion's gives it to "속성 편집" (seen 2026-11-06).
+  // that gone (the option deleted), to the menu row whose submenu held it,
+  // "속성 편집".
   const [opener] = useState(() => focusedOpener());
   const [openerRow] = useState(() => document.querySelector<HTMLElement>('[role="menuitem"][aria-expanded="true"]'));
   const deleted = useRef(false);
   // Closed by Escape, the focus goes to the side window holding its option,
-  // which holds it with no ring, so the next Escape closes that window: Notion's
-  // leaves no ring on the option (seen 2026-11-14).
+  // which holds it with no ring, so the next Escape closes that window: no
+  // ring is left on the option.
   const keyClosed = useRef(false);
   const closeByKey = () => { keyClosed.current = true; onClose(); };
   // The name takes the focus, its words chosen, once the editor's own focus
   // scope is set: taken as it is drawn, a cell picker's scope took it back.
   const nameRef = useRef<HTMLInputElement>(null);
   useEffect(() => { nameRef.current?.focus({ preventScroll: true }); }, []);
-  // Its name is kept however it closes — Enter, a press outside, Escape, the page left — as Notion's option editor
-  // keeps it (seen 2026-11-28 in Chrome, two tabs: a name typed, then Escape, stayed, from 속성 편집 and from a cell's "⋯").
+  // Its name is kept however it closes — Enter, a press outside, Escape, the page left.
   const named = useTypedName(option.id, "option", onRename, typedChange);
   useEffect(() => {
     const editor = editorRef.current;
@@ -183,8 +176,7 @@ function OptionEditorPopover({
         style={{ position: "fixed", right: "auto", zIndex: 1003, ...popoverPlacementStyle(place) }}
         // Escape is the editor's own: it closes it from the name, a color or
         // a row, one step, and does nothing in the description, never the
-        // menus it opened from (Notion's, seen 2026-11-06 and 2026-11-14: a
-        // color pressed, Escape closed the editor, then the menus one each).
+        // menus it opened from.
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
           event.stopPropagation();

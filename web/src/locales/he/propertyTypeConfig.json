@@ -4,6 +4,8 @@
   "addRelationFirst": "יש להוסיף תחילה מאפיין יחס",
   "choose": "בחירה",
   "calculate": "חישוב",
+  "rollupTargetTypeChangedBand": "סוג מאפיין היעד של הרול-אפ השתנה. יש לבחור את המאפיין שוב כדי לתקן.",
+  "rollupTargetTypeChangedTip": "סוג מאפיין היעד של הרול-אפ השתנה. יש לערוך את המאפיין כדי לתקן.",
   "cancelRelationCreation": "ביטול יצירת היחס",
   "defaultOptionName": "אפשרות",
   "formula": "נוסחה",

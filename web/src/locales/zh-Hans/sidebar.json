@@ -44,6 +44,9 @@
   "logOut": "登出",
   "logOutNoEmailTitle": "要在此设备上登出吗？",
   "logOutNoEmailBody": "此浏览器是该帐号唯一的登录方式：要重新登录，需要另一台已登录的设备或管理员提供的代码。你可以先在设置 → 帐号中设置密码或密钥。",
+  "logOutNoEmailBodyApp": "此应用是此帐号的唯一登录方式：要重新登录，需要使用另一台已登录的设备或管理员提供的代码。你可以先在设置 → 帐号中设置密码或密钥。",
+  "logOutWayBackUnreadBody": "无法连接服务器，因此无法检查此帐号除了此浏览器之外是否还有其他登录方式。如果没有，重新登录需要使用另一台已登录的设备或管理员提供的代码。",
+  "logOutWayBackUnreadBodyApp": "无法连接服务器，因此无法检查此帐号除了此应用之外是否还有其他登录方式。如果没有其他方式，则需要另一台已登录的设备或管理员提供的验证码才能重新登录。",
   "remoteSignOutUnresolved": "你已在此设备上登出，但服务器会话仍未关闭。请再试一次或联系管理员。",
   "retryRemoteSignOut": "再试一次",
   "pendingSignOutTitle": "要放弃未同步的更改吗？",
@@ -71,6 +74,7 @@
   "quickFind": "快速查找",
   "shared": "共享",
   "sharedPages": "共享",
+  "startCollaboration": "开始协作",
   "templates": "模板",
   "trash": "垃圾箱",
   "workspaceActions": "工作空间操作",
@@ -139,7 +143,7 @@
   "searchViews": "搜索视图…",
   "openDatabase": "打开数据库",
   "profiles": {
-    "addAccount": "添加帐号",
+    "addAccount": "添加其他帐号",
     "thisDevice": "此设备",
     "openOwnSpace": "在此计算机上打开我的专属空间",
     "accountOptions": "帐号选项",
@@ -209,6 +213,8 @@
   "membershipAskMessage": "添加一条消息",
   "membershipAskReason": "原因（可选）",
   "membershipAskBand": "你在这里的身份是访客。成员可以使用整个工作空间。",
+  "membershipAskBandNamed": "你是 {{workspace}} 的访客。成员可以使用整个工作空间。",
+  "membershipAskBandSend": "请求成为成员",
   "membershipAskSheetTitle": "申请加入 {{workspace}}",
   "closeNewMenu": "关闭新建菜单",
   "newMenuPage": "页面",
@@ -242,7 +248,7 @@
   "tabPresets": "工作空间预设",
   "presetAdded": "已添加 {{name}} 预设",
   "accountsAndWorkspaces": "帐号与工作空间",
-  "phoneAddAccount": "添加另一个帐号",
+  "phoneAddAccount": "添加其他帐号",
   "connectAgent": "连接 AI 代理",
   "appsPlace": "应用",
   "moreMenu": "更多",
@@ -254,5 +260,6 @@
   "manualOrderConfirm": "要改为手动排序吗？",
   "manualOrderConfirmDetail": "你之前在{{section}}中设置的手动顺序将不再保留。",
   "manualOrderConfirmAction": "切换为手动排序",
-  "githubSupport": "在 GitHub 上支持 Leafen"
+  "githubSupport": "在 GitHub 上支持 Leafen",
+  "workspaceUnread": "无法读取工作空间"
 }

@@ -6,9 +6,9 @@ import (
 	"time"
 )
 
-// A view's search finds a date by the words its cell shows its reader, as
-// Notion's (seen 2026-11-15 at 1440 and on a phone: "5" finds a row dated
-// 2026년 11월 13일 → 2026년 11월 15일, "13일" finds it too): each end in the
+// A view's search finds a date by the words its cell shows its reader ("5"
+// finds a row dated 2026년 11월 13일 → 2026년 11월 15일, "13일" finds it
+// too): each end in the
 // property's date and time formats, in the reader's language and on their
 // clock, the ends joined by " → ", an end on its start's day by its time
 // alone (dateRangeEndSaysTimeAlone), as a readable export writes a date cell

@@ -17,10 +17,10 @@ import (
 )
 
 // Turning sub-items on gives the data source its Parent item and Sub-items,
-// as Notion does, named in its sub-item settings so that rows nest by them.
+// named in its sub-item settings so that rows nest by them.
 // The two are named in the language of the person turning them on. A wiki's
-// are its Parent page and Sub-pages, as Notion's wiki names them (seen
-// 2026-11-11): a relation pair of its own, apart from the pages' places in
+// are its Parent page and Sub-pages: a relation pair of its own, apart from
+// the pages' places in
 // the wiki, which stay as they are (database_subitem_relations.go).
 
 // databaseSubitemPairIDs names a data source's Parent item and Sub-items
@@ -134,7 +134,23 @@ func (p *pocketBaseYgoPersistence) ensureDatabaseSubitemPair(
 		return err
 	}
 	if made == 2 {
-		return name(p.app)
+		// A pair in Deleted properties, as deleting either of it left it
+		// (database_property_trash_self_pairs.go), comes back with them.
+		return p.app.RunInTransaction(func(txApp core.App) error {
+			restored, err := txApp.DB().NewQuery(`DELETE FROM {{leafen_database_property_trash}}
+				WHERE [[property_id]] IN ({:parent}, {:children}) AND [[deleting]] = 0`).
+				Bind(dbx.Params{"parent": pair.Parent, "children": pair.Children}).Execute()
+			if err != nil {
+				return err
+			}
+			if count, _ := restored.RowsAffected(); count > 0 {
+				if err := recordDatabasePropertyTrashOn(txApp, databasePropertyTrashTarget{Owner: features.Owner, PageID: pageID},
+					"subitem-pair-back:"+sourceID); err != nil {
+					return err
+				}
+			}
+			return name(txApp)
+		})
 	}
 	mutationID := "subitem-pair:" + sourceID + ":" + strconv.FormatInt(features.Turn, 10)
 	digest := sha256.Sum256([]byte("leafen:subitem-pair\x00" + pageID + "\x00" + mutationID))
@@ -176,11 +192,11 @@ func (p *pocketBaseYgoPersistence) ensureDatabaseSubitemPair(
 					parentName, childrenName = names.ParentTask, names.SubTasks
 				}
 				operations, err := databaseSubitemPairProperties(sourceID, pair, first, second, parentName, childrenName)
-				if err != nil || !task {
+				if err != nil || wiki {
 					return contentGraphMutationPreparation{Operations: operations}, err
 				}
-				// A task database's pair starts hidden in its views, as Notion's
-				// does (seen 2026-11-02: "표에서 숨기기" held both).
+				// The pair starts hidden in the database's views ("표에서 숨기기" holds
+				// both, the view searching neither).
 				hidden, err := databaseViewsHidingProperties(txApp, pageID, sourceID, pair.Parent, pair.Children)
 				return contentGraphMutationPreparation{Operations: append(operations, hidden...)}, err
 			},

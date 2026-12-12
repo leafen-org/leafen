@@ -11,18 +11,11 @@
       "hide": "Masquer Leafen",
       "hideOthers": "Masquer les autres",
       "showAll": "Tout afficher",
-      "quitWithoutSavingTabs": "Quitter sans enregistrer les onglets",
-      "quit": "Quitter",
-      "exitWithoutSavingTabs": "Quitter sans enregistrer les onglets",
-      "exit": "Quitter"
+      "quit": "Quitter"
     },
     "file": {
       "title": "Fichier",
-      "newTab": "Nouvel onglet",
-      "newWindow": "Nouvelle fenêtre",
-      "reopenClosedTab": "Rouvrir le dernier onglet fermé",
-      "closeTab": "Fermer l’onglet",
-      "print": "Imprimer…"
+      "closeWindow": "Fermer la fenêtre"
     },
     "edit": {
       "title": "Modifier",
@@ -30,8 +23,6 @@
       "redo": "Rétablir",
       "cut": "Couper",
       "copy": "Copier",
-      "copyPageLink": "Copier le lien vers la page actuelle",
-      "copyPageName": "Copier le nom de la page actuelle",
       "paste": "Coller",
       "pasteAndMatchStyle": "Coller et adapter le style",
       "selectAll": "Tout sélectionner",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Affichage",
-      "reload": "Rafraîchir",
-      "forceReload": "Forcer le rafraîchissement",
-      "developerTools": "Activer/désactiver les outils de développement",
-      "sidebar": "Afficher/Masquer la barre latérale",
-      "zoomIn": "Zoom avant",
-      "zoomOut": "Zoom arrière",
-      "actualSize": "Taille réelle",
-      "fullScreen": "Activer/désactiver le mode plein écran"
-    },
-    "history": {
-      "title": "Historique",
-      "back": "Précédent",
-      "forward": "Suivant"
+      "developerTools": "Activer/désactiver les outils de développement"
     },
     "window": {
       "title": "Fenêtre",
       "minimize": "Réduire",
       "zoom": "Zoom",
-      "maximize": "Agrandir",
-      "previousTab": "Afficher l’onglet précédent",
-      "nextTab": "Afficher l’onglet suivant",
       "bringAllToFront": "Tout ramener au premier plan"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Afficher les journaux dans l’Explorateur",
       "openConsole": "Ouvrir la console",
       "documentation": "Ouvrir l’aide et la documentation",
-      "whatsNewMac": "Ouvrir les nouveautés de Leafen pour macOS",
-      "whatsNewWindows": "Ouvrir les nouveautés de Leafen pour Windows"
+      "whatsNewMac": "Ouvrir les nouveautés de Leafen pour macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Espace de travail en service",
+    "open": "Ouvrir Leafen",
     "toggleCommandSearch": "Activer la recherche rapide",
     "changeCommandSearchKey": "Modifier le raccourci de la recherche rapide",
     "menuBarIcon": "Afficher Leafen dans la barre de menu",
@@ -97,38 +73,10 @@
     "keepInBackground": "Rester en arrière-plan",
     "showImmediately": "Afficher immédiatement"
   },
-  "tabs": {
-    "newTab": "Nouvel onglet",
-    "newTabTip": "Nouvel onglet",
-    "back": "Retour",
-    "forward": "Avancer",
-    "openSidebar": "Ouvrir la barre latérale",
-    "closeSidebar": "Fermer la barre latérale",
-    "closeTab": "Fermer l’onglet {{title}}",
-    "untitled": "Onglet",
-    "appMenu": "Menu de l’application",
-    "inbox": "Boîte de réception",
-    "compose": "Nouveau",
-    "newPage": "Nouvelle page",
-    "untitledGroup": "Groupe sans titre",
-    "groupHead_one": "{{name}}, {{count}} onglet",
-    "groupHead_many": "{{name}}, {{count}} onglets",
-    "groupHead_other": "{{name}}, {{count}} onglets",
-    "expandGroup": "Agrandir {{name}}",
-    "collapseGroup": "Réduire {{name}}"
-  },
-  "caption": {
-    "minimize": "Réduire",
-    "maximize": "Agrandir",
-    "restore": "Restaurer",
-    "close": "Fermer"
-  },
   "text": {
     "addToDictionary": "Ajouter au dictionnaire",
     "disableSpellCheck": "Désactiver la vérification orthographique",
     "enableSpellCheck": "Activer la vérification orthographique",
-    "openLinkInNewTab": "Ouvrir le lien dans un nouvel onglet",
-    "openLinkInNewWindow": "Ouvrir le lien dans une nouvelle fenêtre",
     "openLinkInBrowser": "Ouvrir le lien dans le navigateur",
     "copyEmail": "Copier l’adresse e-mail",
     "copyLink": "Copier le lien",
@@ -149,5 +97,10 @@
   "fatal": {
     "windowFailed": "Impossible d’ouvrir la fenêtre de Leafen : {{error}}",
     "webviewMissing": "Leafen a besoin du runtime Microsoft Edge WebView2 pour ouvrir sa fenêtre. Choisissez OK pour ouvrir la page qui le propose, installez-le, puis rouvrez Leafen."
+  },
+  "systemAsk": {
+    "location": "Leafen n’utilise votre position que lorsque vous choisissez « Emplacement actuel » pour un lieu.",
+    "camera": "Leafen n’utilise la caméra que lorsque vous choisissez de scanner le code QR d’un serveur.",
+    "faceId": "Leafen n’utilise Face ID que lorsque vous vous reconnectez à Leafen sur ce téléphone."
   }
 }

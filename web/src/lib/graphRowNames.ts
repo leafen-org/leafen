@@ -15,7 +15,7 @@ import {
  * name known now, so its table cell, card, relation chip, filter page and
  * group read it with no place of their own following it (a page made from a
  * template, titled "테스트22", once still named "새
- * 페이지" in its own body's filter, as Notion names it at once).
+ * 페이지" in its own body's filter).
  */
 
 // Each data source's title property, by the properties drawn.

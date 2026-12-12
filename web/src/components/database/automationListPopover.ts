@@ -5,13 +5,13 @@ import { toolbarMenuColumn } from "./databaseToolbarModel";
 import { toolbarButtonsEnd } from "./useDatabaseToolbarController";
 
 /**
- * Where an inline database's automations open on a desktop, as Notion's
- * (seen 2026-11-15 at 1440, in two tabs): not at the window's right but as
- * a 290px popover where its view settings open — 3px under the toolbar's
- * buttons, from 6px past their end, no nearer than 12px to the window's
- * edge (toolbarMenuColumn) — the page staying as it is. Its own layer is
- * the list's, so this places it only. Null for a database's own page,
- * whose list hangs under its toolbar at the window's right.
+ * Where an inline database's automations open on a desktop: not at the
+ * window's right but as a 290px popover where its view settings open — 3px
+ * under the toolbar's buttons, from 6px past their end, no nearer than
+ * 12px to the window's edge (toolbarMenuColumn) — the page staying as it
+ * is. Its own layer is the list's, so this places it only. Null for a
+ * database's own page, whose list hangs under its toolbar at the window's
+ * right.
  */
 export function useAutomationListPopover(panelRef: RefObject<HTMLElement | null>, toolbarRef: RefObject<HTMLElement | null> | undefined): CSSProperties | null {
   const place = usePopoverPlacement(panelRef, toolbarRef ? (size, viewport) => {

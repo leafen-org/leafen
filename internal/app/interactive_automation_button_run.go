@@ -35,6 +35,12 @@ type interactiveAutomationButtonRun struct {
 	graphInput   graphMutationInput
 	starts       map[string]struct{}
 	copies       map[string]string
+
+	// Its deliveries, the steps it planned and the step each outcome came from: what its webhooks' first try may
+	// still change of its answer (interactiveAutomationFailedWebhook).
+	deliveryIDs    []string
+	planned        []interactiveAutomationAction
+	outcomeActions []string
 }
 
 func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthorization, doc *crdt.Doc) (graphMutationInput, error) {
@@ -172,11 +178,13 @@ func (run *interactiveAutomationButtonRun) prepare(app core.App, auth pageAuthor
 		if begin < len(normalized.Document.Actions) && normalized.Document.Actions[begin].SourceBlockID != "" {
 			return run.prepareNativeCopy(app, auth, doc, normalized.Document.Actions[begin])
 		}
-		run.plan, run.actions, err = planInteractiveAutomationActionTurn(app, auth, source, normalized.Document, run.input.ExecutionID, executionTime, *run.progress)
+		run.plan, run.actions, err = planInteractiveAutomationActionTurn(app, auth, source, normalized.Document, run.input.ExecutionID, executionTime, *run.progress, true)
 		if err != nil {
 			return empty, err
 		}
 		next := run.plan.progress
+		run.planned = normalized.Document.Actions[begin:]
+		run.outcomeActions = interactiveAutomationOutcomeActions(run.planned, len(run.plan.Outcomes))
 		run.progress = &next
 		end := next.NextAction
 		if !next.Done && normalized.Document.Actions[end].Type == interactiveAutomationActionShowConfirmation {
@@ -297,12 +305,19 @@ func (run *interactiveAutomationButtonRun) finish(app core.App, auth pageAuthori
 		if err != nil {
 			return err
 		}
-		run.delivered = len(deliveryIDs) > 0
+		run.delivered, run.deliveryIDs = len(deliveryIDs) > 0, deliveryIDs
 		run.response.CanUndo = (len(run.progress.UndoBlocks) > 0 || len(run.progress.CopyJobs) > 0 || len(run.progress.UndoRows) > 0 ||
 			len(run.progress.UndoArchives) > 0 || len(run.progress.UndoIcons) > 0) && !run.progress.Undone
 		run.response.Effects.Edited, run.response.Effects.Tasks, err = interactiveAutomationNoticeRows(app, &run.plan)
 		if err != nil {
 			return err
+		}
+		// Edits that left every page as it was say so, with nothing to open or take back, in a
+		// "ran" notice (a tag set to what three rows held already); one value changed
+		// counts every page it edited.
+		if len(run.response.Effects.Edited) > 0 && !interactiveAutomationRunChangedPages(run.progress) {
+			run.response.Effects.Edited, run.response.Effects.Unchanged = nil, true
+			run.response.CanUndo = (len(run.progress.UndoBlocks) > 0 || len(run.progress.CopyJobs) > 0) && !run.progress.Undone
 		}
 	}
 	return saveInteractiveAutomationResult(app, run.stored, run.found, run.response, run.progress)
@@ -310,8 +325,7 @@ func (run *interactiveAutomationButtonRun) finish(app core.App, auth pageAuthori
 
 // interactiveAutomationNoticeRows lists the rows a run changed but did not
 // make, and tells whether every row it made or changed is a task, for the
-// notice that says how many tasks or pages it made and changed, as Notion's
-// (seen 2026-11-02).
+// notice that says how many tasks or pages it made and changed.
 func interactiveAutomationNoticeRows(app core.App, plan *interactiveAutomationPlan) ([]interactiveAutomationEffectPage, bool, error) {
 	edited := []interactiveAutomationEffectPage{}
 	sources := map[string]bool{}
@@ -322,8 +336,7 @@ func interactiveAutomationNoticeRows(app core.App, plan *interactiveAutomationPl
 		sources[row.DatabaseID] = true
 	}
 	edited = append(edited, plan.editedAddedRows()...)
-	// A page it archived or gave an icon reads as edited too, "1개의 페이지가 편집되었습니다." (Notion's, seen
-	// 2026-11-15 and 2026-11-21).
+	// A page it archived or gave an icon reads as edited too, "1개의 페이지가 편집되었습니다.".
 	listed := map[string]bool{}
 	for _, archived := range plan.Archives {
 		if _, own := plan.Rows[archived.RowID]; !own && !listed[archived.RowID] {

@@ -12,11 +12,10 @@ function storedOrder(personId: string): string[] {
 
 /**
  * The switcher's workspaces in the order this person dragged them to, which
- * follows the account to every device, as Notion's (seen 2026-11-16: dragged
- * in Chrome, the same order in iPhone Safari): kept with the account
+ * follows the account to every device: kept with the account
  * (account_workspace_order.go) and on this device, which shows it at once
  * while the account's is read. A row pressed and pulled floats under the
- * pointer while the others step aside, as Notion's (seen 2026-11-03);
+ * pointer while the others step aside;
  * pulled, it doesn't open.
  */
 export function useWorkspaceOrderDrag<T extends { id: string }>(personId: string, items: readonly T[]) {

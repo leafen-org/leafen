@@ -19,8 +19,8 @@ import (
 	"leafen.org/leafen/internal/netproxy"
 )
 
-// The server's own connections outside its network — the update notice and
-// sponsor list, the app catalog, the tunnels, link previews and the other
+// The server's own connections outside its network — the update notice, the
+// app catalog, the tunnels, link previews and the other
 // requests a person's action or an administrator's setting starts — are
 // listed in docs/self-hosting.md ("Outside connections"); workspace data goes
 // to none of them on its own. One switch turns them all off for a closed
@@ -55,7 +55,7 @@ type outwardRefusal struct {
 func newOutwardRefusal(host string) error {
 	return &outwardRefusal{host: host, answer: refusedFor(http.StatusForbidden, errorCodeOutwardConnectionsOff,
 		"This server's outside connections are off, so it reaches nothing outside this computer and its network ("+host+
-			"). An administrator turns them on under Settings › Server › Access from outside › Outside connections.")}
+			"). An administrator turns them on under Server admin › Access from outside › Outside connections.")}
 }
 
 func (refusal *outwardRefusal) Error() string {
@@ -220,6 +220,7 @@ func saveOutwardConnections(event *core.RequestEvent) error {
 		if err != nil {
 			return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorSettingsSaveFailed, "Couldn't save the outside connections setting.", err)
 		}
+		keptOwnAuditLine(event)
 	} else {
 		administratorRequestChangedNothing(event)
 	}

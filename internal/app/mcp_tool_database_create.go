@@ -82,7 +82,7 @@ type mcpDatabaseSchemaProperty struct {
 	RollupFunction string `json:"rollupFunction,omitempty"`
 	IDPrefix       string `json:"idPrefix,omitempty"`
 	// What a relation's or rollup's names resolve to.
-	relationSource, pairID, rollupRelationID, rollupTargetID string
+	relationSource, pairID, rollupRelationID, rollupTargetID, rollupTargetType string
 	// translate puts a new status's first names in its maker's language.
 	translate func(string) string
 }

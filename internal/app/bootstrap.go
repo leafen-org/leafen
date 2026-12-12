@@ -296,6 +296,10 @@ func appendBootstrapPages(app core.App, readerID string, response *bootstrapResp
 	if err != nil {
 		return err
 	}
+	lineAnchors, err := loadLineAnchoredPageBlocks(app, pageIDs)
+	if err != nil {
+		return err
+	}
 	first := len(response.Pages)
 	for _, row := range rows {
 		page := pageResponse{
@@ -311,7 +315,8 @@ func appendBootstrapPages(app core.App, readerID string, response *bootstrapResp
 			BacklinksDisplay: row.BacklinksDisplay, PageCommentsDisplay: row.PageCommentsDisplay,
 			TableOfContentsDisplay: normalizedPageTableOfContentsDisplay(&row.TableOfContentsDisplay), InlineCommentsDisplay: normalizedPageInlineCommentsDisplay(&row.InlineCommentsDisplay),
 			Kind: readPageKind(row.Kind), MovedDatabase: row.MovedDatabase, ButtonTemplate: buttonTemplates[row.ID],
-			FieldAnchored: fieldAnchored[row.ID], AnchorUnmentioned: unmentioned[row.ID], ViewBlock: row.ViewBlock, DatabaseContainerID: row.DatabaseContainerID,
+			FieldAnchored: fieldAnchored[row.ID], AnchorUnmentioned: unmentioned[row.ID], AnchorBlockID: lineAnchors[row.ID],
+			ViewBlock: row.ViewBlock, DatabaseContainerID: row.DatabaseContainerID,
 			DatabaseBlockID: row.DatabaseBlockID,
 			HasContent:      boolPointer(row.HasContent),
 			CreatedBy:       row.CreatedBy, LastEditedBy: row.LastEditedBy,
@@ -337,7 +342,8 @@ func appendBootstrapPages(app core.App, readerID string, response *bootstrapResp
 	}
 	pageTitlesAsRead(app, readerID, titles, true)
 	pagesTitleSpansAsRead(app, readerID, listed)
-	return errors.Join(nameUntitledDatabasesBySources(app, listed), markDatabaseCopyNaming(app, listed))
+	return errors.Join(nameUntitledDatabasesBySources(app, listed), markDatabaseCopyNaming(app, listed), markPagesSitePath(app, listed),
+		markTrashedPagesRestoreClosed(app, readerID, response.Pages[first:]))
 }
 
 func loadBootstrapWorkspaces(
@@ -416,8 +422,8 @@ func loadBootstrapWorkspaces(
 // bootstrapPageColumnsSQL reads a bootstrap page and the reader's favorite
 // of it, from page and favorite_state.
 // pageHasContentSQL says whether a page's body holds any block — an empty
-// line or a sub-page counts — which its icon shows, as Notion's (seen
-// 2026-10-01): an empty document for none, a lined one otherwise.
+// line or a sub-page counts — which its icon shows: an empty document for
+// none, a lined one otherwise.
 const pageHasContentSQL = `EXISTS (
 				SELECT 1 FROM {{leafen_blocks}} [[content_block]] INDEXED BY [[idx_leafen_blocks_page_order]]
 				WHERE [[content_block]].[[owner]] = [[page]].[[owner]] AND [[content_block]].[[page_id]] = [[page]].[[id]]

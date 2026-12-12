@@ -1,5 +1,5 @@
 {
-  "addProperty": "ప్రాపర్టీని జోడించండి",
+  "addProperty": "ప్రాపర్టీ జోడించండి",
   "propertyNamePlaceholder": "ప్రాపర్టీ పేరు టైప్ చేయండి…",
   "chooseType": "రకం ఎంచుకోండి",
   "changeType": "రకం మార్చండి",
@@ -10,6 +10,8 @@
   "editProperty": "ప్రాపర్టీని సవరించండి",
   "verified": "ధృవీకరించబడింది",
   "verifiedUntil": "{{date}} వరకు",
+  "verifiedForTip": "{{start}} నుంచి {{end}} వరకు ({{time}}) <name>{{name}}</name> ధృవీకరించారు.",
+  "verifiedOnTip": "{{date}}న <name>{{name}}</name> ధృవీకరించారు.",
   "verificationFilterVerified": "ధృవీకరించబడినవి",
   "verificationFilterExpired": "గడువు ముగిసినవి",
   "verificationFilterEmpty": "ఖాళీ",

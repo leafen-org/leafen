@@ -32,8 +32,8 @@ func registerPageAppConnectionRoutes(event *core.ServeEvent) {
 // authorizePageAppConnections opens a page's connections to those who may
 // edit it; manageable says whether they may change them. A database
 // template's are opened to who may edit the template, and changed by who may
-// change its database page's, as Notion's template "연결" lists the
-// connections reaching it from above with "연결 추가하기" (seen 2026-11-16):
+// change its database page's, as the template's "연결" lists the
+// connections reaching it from above with "연결 추가하기":
 // a Notion-compatible connection may take the template into its pages, while
 // the workspace's apps, shared as people are, stay off it, as a template
 // keeps no shares of its own (its access is its database page's,

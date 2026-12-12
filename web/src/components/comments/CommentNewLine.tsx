@@ -3,8 +3,7 @@ import styles from "./CommentNewLine.module.css";
 
 /**
  * The "New" before a thread's first comment new to the reader
- * (lib/commentThreadUnread.ts), in Notion's shapes (seen 2026-11-25 in Chrome
- * at 1440 and at 900, dpr 1, two tabs at different times):
+ * (lib/commentThreadUnread.ts), in these shapes:
  * - "card": in a discussion's card — beside its block, open or closed, and in
  *   a block's window — before that reply, a thicker rule in the page's pale
  *   blue across the card with its pill in the middle, the thread's line

@@ -21,10 +21,10 @@ type Box = { top: number; left: number; width: number; height: number };
 const PICKER_WIDTH = 408;
 
 /**
- * A library row's name editor, as Notion's library (seen 2026-11-09): pressing
+ * A library row's name editor: pressing
  * the name opens a box over its cell, 1px out at its top and start, the caret
- * after its name (2026-11-11), so typing adds to it; Enter, Escape or a press outside closes it
- * keeping what was typed (Notion's Escape kept it too), Enter telling its
+ * after its name, so typing adds to it; Enter, Escape or a press outside closes it
+ * keeping what was typed, Enter telling its
  * owner (onClose's key). The name keeps its mentions, as a rename box does
  * (useRenameTitleField).
  */
@@ -56,8 +56,7 @@ function LibraryNameEditor({ page, cell, onTitleChange, onClose }: {
 }
 
 /**
- * What a library row's name cell does with its page, as Notion's library (seen
- * 2026-11-09): its name renames it and its icon opens the icon picker; the
+ * What a library row's name cell does with its page: its name renames it and its icon opens the icon picker; the
  * row's "열기" opens it. A database's row takes no change here (as the chosen
  * rows' bar), so its name opens it.
  */
@@ -66,7 +65,7 @@ export function useLibraryRowEdits({ workspaceId, actions, rowPageIds, onEnter }
   actions: LibraryPageActions;
   /** The database rows' pages listed, which take no change here. */
   rowPageIds: { has(pageId: string): boolean };
-  /** A name closed with Enter, whose next row's name cell Notion's library chooses (useLibraryCellChoice). */
+  /** A name closed with Enter, whose next row's name cell is chosen next (useLibraryCellChoice). */
   onEnter?: (page: Page) => void;
 }): {
   editName: (page: Page, cell: Box) => boolean;
@@ -94,8 +93,7 @@ export function useLibraryRowEdits({ workspaceId, actions, rowPageIds, onEnter }
           onClose={(key) => { setName(null); if (key === "Enter") onEnter?.(name.page); }} />
       ) : null}
       {icon ? (
-        // Centered under the icon, about 6px down, as Notion's library (seen
-        // 2026-11-09: a 408-wide picker at 211 under an icon at 406..424).
+        // Centered under the icon, about 6px down.
         <AnchoredIconPicker anchor={{ top: icon.at.top, bottom: icon.at.top + icon.at.height + 3,
           left: icon.at.left + icon.at.width / 2 - PICKER_WIDTH / 2 }}
           marker="library-row-icon" onClose={() => setIcon(null)}

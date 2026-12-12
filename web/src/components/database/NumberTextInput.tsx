@@ -48,9 +48,8 @@ export function NumberTextInput({
     setDraftState({ source: nextSource, draft: nextSource });
   }
 
-  // A filter's number takes the phone's plain keyboard, not a number pad, as
-  // Notion's filters' fields (iPhone Safari 402pt and Galaxy A90 Chrome 411,
-  // 2026-11-15: a quick filter's and an advanced filter's rule's).
+  // A filter's number takes the phone's plain keyboard, not a number pad (a
+  // quick filter's and an advanced filter's rule's).
   return (
     <input
       className={className}

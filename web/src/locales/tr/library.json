@@ -164,6 +164,7 @@
     "empty": "Görebildiğiniz sayfalarda belge dosyası yok.",
     "noMatch": "Belge bulunamadı",
     "loadFailed": "Belgeler yüklenemedi",
+    "loading": "Belgeler yükleniyor…",
     "open": "{{name}} aç",
     "newDocument": "Yeni belge",
     "where": "İçinde",

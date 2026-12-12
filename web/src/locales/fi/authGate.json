@@ -93,7 +93,7 @@
   "setupTitle": "Tervetuloa Leafeniin",
   "setupBody": "Valitse nimesi, niin pääset aloittamaan. Ensimmäisenä täällä sinä huolehdit tästä Leafenista.",
   "setupBodyCode": "Valitse nimesi, syötä määrityskoodi, niin pääset sisään. Ensimmäisenä täällä huolehdit tästä Leafenista.",
-  "setupBackupsOff": "Ajoitetut varmuuskopiot ovat toistaiseksi pois päältä: kun olet aloittanut, ota ne käyttöön kohdassa Asetukset → Palvelin → Varmuuskopiot.",
+  "setupBackupsOff": "Ajoitetut varmuuskopiot ovat toistaiseksi pois päältä: kun olet sisällä, ota ne käyttöön kohdassa Palvelimen hallinta → Varmuuskopiot.",
   "setupCode": "Määrityskoodi",
   "setupCodeRequired": "Syötä määrityskoodi.",
   "setupCta": "Jatka",
@@ -107,6 +107,13 @@
   "passwordMismatch": "Salasanat eivät täsmää.",
   "changePasswordCta": "Vaihda salasana ja jatka",
   "signOutInstead": "Kirjaudu ulos",
+  "authorizationFailed": {
+    "title": "Sovellusta ei voi yhdistää",
+    "client": "Sovellus ei lähettänyt asiakastunnusta tai lähetti tunnuksen, jota ei ole rekisteröity tälle palvelimelle. Ilmoita sovelluksen kehittäjälle.",
+    "redirect": "Osoite, johon sovellus pyysi palaamaan, puuttuu tai sitä ei ole rekisteröity sovellukselle. Ilmoita sovelluksen kehittäjälle.",
+    "capacity": "Tälle palvelimelle ei mahdu juuri nyt uutta palvelijasovellusta. Yritä myöhemmin uudelleen tai kysy palvelimen ylläpitäjältä.",
+    "cancel": "Peruuta"
+  },
   "notionConsent": {
     "titlePending": "Yhdistä sovellus",
     "title": "Yhdistä {{client}}",
@@ -195,7 +202,7 @@
     "later": "Myöhemmin",
     "open": "Avaa"
   },
-  "serverAdminSeesAll": "Tämän palvelimen ylläpitäjät voivat nähdä kaiken palvelimella.",
+  "serverAdminSeesAll": "Tämän palvelimen ylläpitäjät hallinnoivat käyttäjätilejä ja sitä, miten ihmiset kirjautuvat, ja varmuuskopioivat koko palvelimen.",
   "deviceCodeTitle": "Kirjaudu koodilla",
   "deviceCodeHint": "Valitse kirjautuneella laitteella sivuvalikosta työtilan nimi → Lisää laite, niin saat koodin ja QR-koodin.",
   "deviceCodeNoDevice": "Ei kirjautunutta laitetta?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Palvelin avautuu palautetulla sisällöllä, kun se seuraavan kerran käynnistyy. Sulje palvelin tai sovellus ja avaa se uudelleen. Kun se on jälleen käynnissä, tämä selain liittyy palvelimen omistajan käyttäjätilinä.",
   "setupRestoreManualApp": "Palvelin avautuu palautetulla sisällöllä seuraavan kerran käynnistyessään. Sulje sovellus ja avaa se uudelleen. Kun palvelin on taas käynnissä, tämä sovellus kirjautuu sisään palvelimen omistajan tilillä.",
   "setupRestoreClosed": "Tämä palvelin on jo määritetty. Kirjaudu sisään.",
+  "setupRestoreRefusedAtStart": "Varmuuskopiota ei voitu palauttaa: kun palvelin käynnistyi uudelleen, tämä versio ei voinut avata varmuuskopion sisältämiä tietoja, joten mitään ei palautettu. Valitse toinen varmuuskopio tai ota tämä palvelin käyttöön ilman sitä.",
   "setupRestoreFolderUnreadable": "Kansiota ei voitu lukea. Tarkista sen koko polku.",
   "setupRestoreFolderUnreadableContainer": "Kansiota ei voitu lukea. Tämä palvelin toimii kontissa, joten se ei voi lukea tämän tietokoneen polkua. Syötä polku kohtaan {{folder}}, varmuuskopioille liitetty sijainti.",
   "setupRestoreFolderUnreadableDevice": "Kansiota ei voitu lukea. Valitse se uudelleen.",

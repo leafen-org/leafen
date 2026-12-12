@@ -1,0 +1,17 @@
+/* A comment's or a reply's words, 4px under its head on 20px lines, its line
+   breaks and spaces kept. The box is as wide as its longest line and lies
+   from its column's start, right under the head, under either screen; each
+   paragraph in it reads, and lines up, its own way — an English comment
+   under an Arabic screen sits under its name at the right with its lines
+   starting at their left, an Arabic one under a Korean screen at the left. */
+.commentText {
+  width: fit-content;
+  max-width: 100%;
+  padding-top: 4px;
+  unicode-bidi: plaintext;
+  text-align: start;
+  white-space: pre-wrap;
+  color: var(--text-default);
+  font-size: 14px;
+  line-height: 20px;
+}

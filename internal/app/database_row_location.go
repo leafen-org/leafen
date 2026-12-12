@@ -10,7 +10,7 @@ import (
 )
 
 // inlineDatabaseLocation is what a database page's path shows between the
-// page holding its database and the page, as Notion's paths do ("Page /
+// page holding its database and the page ("Page /
 // Database / Row"): the inline database's title. A full-page database is
 // its own page, already in the path, so it shows none; neither does one on a
 // page the reader may not read, or one in the trash. UntitledRow is what the
@@ -88,15 +88,23 @@ func readInlineDatabaseLocation(
 	source := struct {
 		Title string `db:"title"`
 		Spans string `db:"title_spans"`
+		Wiki  bool   `db:"wiki"`
 	}{}
 	err = app.DB().NewQuery(`
-		SELECT COALESCE([[title]], '') AS [[title]], [[title_spans]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id} LIMIT 1
+		SELECT COALESCE([[title]], '') AS [[title]], [[title_spans]], [[wiki]] FROM {{leafen_data_sources}} WHERE [[id]] = {:id} LIMIT 1
 	`).Bind(dbx.Params{"id": dataSourceID}).One(&source)
 	if errors.Is(err, sql.ErrNoRows) {
 		return inlineDatabaseLocation{}, nil
 	}
 	if err != nil {
 		return inlineDatabaseLocation{}, err
+	}
+	// A wiki's database is the wiki's page itself, as a full-page database
+	// is: its pages sit under the wiki, named once ("〈위키〉" in its search
+	// row). Read as an inline database of the wiki's page, the path named the
+	// wiki twice.
+	if source.Wiki {
+		return inlineDatabaseLocation{}, nil
 	}
 	// Its name as its reader reads it (page_name_mentions.go).
 	title := databaseNameAsRead(readerCloser(app, principalID), source.Title, decodeStoredTextSpans(source.Spans))

@@ -132,11 +132,12 @@
     "prepare": "Preparar o meu cofre",
     "masterNote": "A sua palavra-passe mestra é separada da palavra-passe do Leafen e, se a esquecer, ninguém a consegue recuperar.",
     "prepared": "Preparado para {{email}} · até {{until}}",
-    "steps": {
-      "item1": "No ecrã de início de sessão da aplicação Bitwarden, escolha «Auto-hospedado» e introduza o endereço do servidor acima.",
-      "item2": "Em «Criar conta», utilize este email e escolha uma nova palavra-passe mestra.",
-      "item3": "Inicie sessão com esse e-mail e a palavra-passe mestra."
+    "signupSteps": {
+      "item1": "Prima «Criar conta no cofre web» abaixo e escolha uma nova palavra-passe mestra para este email.",
+      "item2": "No ecrã de início de sessão da aplicação Bitwarden, escolha «Auto-hospedado» e introduza o endereço do servidor acima.",
+      "item3": "Inicie sessão com esse email e essa palavra-passe mestra."
     },
+    "makeAccount": "Criar conta no cofre web",
     "otherEmail": "Usar outro e-mail",
     "made_one": "{{email}} · criado em {{date}} · {{count}} item",
     "made_many": "{{email}} · criado em {{date}} · {{count}} itens",
@@ -150,7 +151,7 @@
     "resetWarning": "Tudo no cofre é eliminado definitivamente. Utilize isto apenas se tiver esquecido a palavra-passe mestra.",
     "resetConfirm": "Eliminar",
     "keep": "Manter",
-    "footnote": "Se as aplicações do Bitwarden não conseguirem ligar-se, é necessário ativar “Abrir sem iniciar sessão” em Definições → Servidor → Aplicações → Utilização do cofre. Um administrador do servidor pode ativar essa opção.",
+    "footnote": "Se as aplicações do Bitwarden não conseguirem ligar-se, «Abrir sem iniciar sessão» tem de estar ativado em Administração do servidor → Catálogo de aplicações → Utilização do cofre. Um administrador do servidor pode ativá-lo.",
     "loading": "A carregar…",
     "noOrganization": "O cofre é utilizado dentro de uma organização; abra-o a partir de um dos respetivos espaços de trabalho.",
     "shared": "Cofres partilhados",
@@ -315,6 +316,7 @@
       "lossKept": "Ficheiros que o Leafen não guarda (SVG, HTML, ficheiros vazios)",
       "lossKeptWhy": "Não movidos"
     },
+    "obsidianTitle": "Obsidian (extensão Remotely Save)",
     "obsidianSteps": {
       "item1": "Instale o Remotely Save a partir dos plugins da comunidade do Obsidian e escolha WebDAV como serviço remoto.",
       "item2": "Introduza o endereço abaixo como endereço do servidor, o nome de utilizador e a palavra-passe da palavra-passe de aplicação, o tipo de autenticação basic e a profundidade «only supports depth 1».",
@@ -358,6 +360,7 @@
     "unsaved": "Por guardar",
     "notSaved": "Falha ao guardar",
     "notSavedNotice": "Não foi possível guardar o ficheiro. Tente novamente.",
+    "printFailed": "Não foi possível imprimir. Tente novamente.",
     "select": "Selecionar"
   },
   "hwp-viewer": {
@@ -457,7 +460,7 @@
     "disconnect": "Desconectar",
     "connected": "Conectado com o seu e-mail e token de API.",
     "notConnected": "Conecte a sua conta com o seu e-mail e um token de API.",
-    "credentialsOff": "Um administrador tem primeiro de permitir que as pessoas conectem contas a esta aplicação (nas definições desta aplicação, em Definições › Servidor › Aplicações).",
+    "credentialsOff": "Um administrador tem primeiro de permitir que as pessoas liguem contas a esta aplicação (as definições da aplicação em Administração do servidor → Catálogo de aplicações).",
     "credentialsMissing": "Ligue primeiro a sua conta do Confluence.",
     "load": "Mostrar espaços",
     "loadingSpaces": "A ler os espaços do site…",
@@ -630,11 +633,21 @@
     "printFailed": "Falha ao imprimir",
     "downloadFailed": "Falha ao transferir",
     "openElsewhere": "Os outros ficheiros abrem-se a partir das respetivas páginas: esta janela edita o ficheiro que abriu aqui.",
+    "newElsewhere": "Os novos documentos são criados na Biblioteca → Documentos do Leafen, com «Novo documento»: esta janela edita o ficheiro que abriu aqui.",
     "exportElsewhere": "Não é possível exportar outros formatos a partir daqui. Transfira o ficheiro a partir da sua página ou imprima-o para o manter como PDF."
   },
   "outsideAddress": {
-    "administrator": "Ative o Tailscale (endereço público gratuito) em Definições → Servidor → Acesso a partir do exterior: o Leafen fica com um endereço https e este muda para esse endereço.",
-    "member": "Assim que um administrador do servidor ativar Definições → Servidor → Acesso a partir do exterior, o Leafen fica com um endereço https e este muda para esse endereço. Peça-lhe que o ative.",
+    "administrator": "Ative o Tailscale (endereço público gratuito) em Administração do servidor → Acesso do exterior: o Leafen recebe um endereço https e este endereço muda para esse.",
+    "member": "Quando um administrador do servidor ativar Administração do servidor → Acesso do exterior, o Leafen passa a ter um endereço https e este endereço muda para esse. Peça-lhe que o faça.",
     "turnOn": "Ativar acesso externo"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "O ficheiro está danificado ou não é um documento PDF.",
+      "docx": "O ficheiro está danificado ou não é um documento Word.",
+      "pptx": "O ficheiro está danificado ou não é uma apresentação do PowerPoint.",
+      "hangul": "O ficheiro está danificado ou não é um documento Hangul."
+    },
+    "next": "Transfira-o para o abrir com outra aplicação."
   }
 }

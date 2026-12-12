@@ -8,9 +8,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A data source keeps the template it was made from, as Notion's keeps its
-// workflow template: the new database panel moves the templates a page
-// already holds to the end of its suggestions (seen 2026-11-11). Renaming
+// A data source keeps the template it was made from: the new database
+// panel moves the templates a page already holds to the end of its
+// suggestions. Renaming
 // the database or changing its properties keeps it; it is written once, as
 // the template's database is made.
 
@@ -21,8 +21,8 @@ func recordDatabaseStarterOrigin(app core.App, dataSourceID, templateKey string)
 }
 
 // readDatabaseStarterUsed answers which templates the page holding a new
-// database already shows, as Notion's suggestions read them (seen
-// 2026-11-11): the databases among its own blocks, inline or linked, and its
+// database already shows, as its suggestions read them: the databases
+// among its own blocks, inline or linked, and its
 // full-page database sub-pages; not those of pages further down or beside
 // it. A full-page database's own panel reads the page holding it.
 func readDatabaseStarterUsed(event *core.RequestEvent) error {

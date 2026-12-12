@@ -21,23 +21,23 @@ const sourceKey = (source: InteractiveAutomationRecipientSource) =>
 
 /**
  * Fixed people and execution-dependent people share the notification field.
- * Its people, as Notion's (seen 2026-11-08): one ringed box the card's width,
+ * Its people: one ringed box the card's width,
  * "최대 20명 선택... ⌄" until someone is picked, then each by face and name —
  * who runs it or made the page in a blue tag — and the window to pick them
  * under it at its end (over it near the window's foot), staying open while
  * more are picked, those picked in its search with "×". A person property's
- * ("사용자 속성") is one property, as Notion's (seen 2026-11-14): "속성 선택 ⌄",
+ * ("사용자 속성") is one property: "속성 선택 ⌄",
  * then its mark and name ("👥 Owner ⌄"), picked from the person properties
  * under it — "속성을 검색하세요", each by its mark, the picked one ticked,
  * "결과 없음" for a search that finds none — another picked in its place.
  */
 export function AutomationRecipientsField({ action, number, surface, properties, kind = "people", warnEmpty = false, marked = false, onChange }: {
   action: SendNotificationAutomationAction;
-  /** People picked by name and who runs it ("특정 사용자"), or a person property of the page ("사용자 속성"), as Notion's chip says. */
+  /** People picked by name and who runs it ("특정 사용자"), or a person property of the page ("사용자 속성"). */
   kind?: "people" | "property";
-  /** Whether no recipients are shown as a warning, as on a saved notification without them (Notion, seen 2026-10-10). */
+  /** Whether no recipients are shown as a warning, as on a saved notification without them. */
   warnEmpty?: boolean;
-  /** Naming nobody, its field says so in red under a red mark, as Notion's once asked for (seen 2026-11-01, 2026-11-08). */
+  /** Naming nobody, its field says so in red under a red mark. */
   marked?: boolean;
   number: number;
   surface: AutomationEditorSurface;

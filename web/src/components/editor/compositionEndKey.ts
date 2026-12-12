@@ -34,12 +34,10 @@ const macWebKit = typeof navigator !== "undefined" && /Apple Computer/u.test(nav
  * editor's keys as Chrome's does: a title's Enter goes to the body with the
  * syllable it ended, a line's starts the next line, a comment's sends, a
  * database cell's confirms, and a table block cell's goes to the cell below,
- * the last row's staying — as Notion's in Chrome (a table cell's measured
- * 2026-11-21 twice, in two tabs nine minutes apart, with macOS's Korean
- * input method and real keys, the next syllable typed after the Enter: "가"
- * stayed in its cell and "나" went into the cell below; in the last row both
- * stayed). A key the input method kept still comes as 229, the input
- * method's, and ProseMirror's guard keeps it.
+ * the last row's staying (a table cell's Enter after "가" typed with macOS's
+ * Korean input method leaves "가" in its cell, the next syllable going into
+ * the cell below; in the last row both stay). A key the input method kept
+ * still comes as 229, the input
  */
 export const CompositionEndKey = Extension.create({
   name: "compositionEndKey",

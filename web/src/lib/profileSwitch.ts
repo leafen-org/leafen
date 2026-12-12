@@ -1,8 +1,10 @@
 import type { Session } from "@/types";
 import { carryLanguageToAddedAccount } from "@/i18n";
 import { forgetSessionOf, loadSession, otherSessionsIn, sessionFromStored, storedSessionOf } from "./authSessionStore";
+import { keptWithActive, keptWithout } from "./keptSignInOrder";
 import { changeKeptSignIn } from "./keptSignIns";
 import { isPackagedClient, startPageOverAt } from "./packagedClient";
+import { accountPathOn, forgetAccountOn } from "./otherServerAccounts";
 import {
   addServerProfile,
   forgetProfile,
@@ -10,13 +12,19 @@ import {
   LOCAL_PROFILE_ID,
   profileAddress,
   rememberLastPath,
+  rememberProfile,
   requestWorkspaceCreate,
   requestWorkspaceOpen,
   setActiveProfileId,
 } from "./profileRegistry";
-import { beginAddingAccount, endSignIn } from "./serverAccounts";
+import { beginAddingAccount, endSignIn, serverAccountsOf } from "./serverAccounts";
 import { serverIdentity } from "./serverOrigin";
-import { handOffUrl } from "./switcherLists";
+import { givenKeysSettling } from "./givenListKeys";
+import { startRemoteSignOut } from "./remoteSignOut";
+import { handOffUrl, refreshServerLists } from "./switcherLists";
+
+// How long a switch to another server's page waits for this server's keys being given it (givenListKeys.ts).
+const KEYS_WAIT_MS = 800;
 
 // Moving between server profiles, one active at a time.
 
@@ -26,15 +34,16 @@ import { handOffUrl } from "./switcherLists";
  * profile before it (requests, files, realtime, documents and the outbox);
  * a page a server serves goes to the other server, which signs in there.
  * `addAccount` opens it at signing in another account there, as its own
- * "계정 추가하기" does (serverAccounts.ts): the tab keeps that across its start
- * over, and another server's page takes it with the hand-over.
+ * "내 다른 계정 추가" does (serverAccounts.ts): the tab keeps that across its start
+ * over, and another server's page takes it with the hand-over. `account`,
+ * one signed in there, is the one another server's page opens in.
  * The screens it meets before an account there has a language — its sign-in,
  * an invitation, a setup — read in the language of the account signed in
  * here, not the device's, however it is opened (2026-12-02: another server's
  * sign-in read in the app's Arabic as the account was added, and in the Mac's
  * Korean when opened again from the settings' server accounts).
  */
-export function openProfile(profileId: string, workspaceId = "", at = "", create = false, addAccount = false): void {
+export function openProfile(profileId: string, workspaceId = "", at = "", create = false, addAccount = false, account = ""): void {
   if (typeof window === "undefined") return;
   rememberLastPath(serverIdentity(), window.location.pathname);
   carryLanguageToAddedAccount(loadSession()?.user.id ?? "");
@@ -48,16 +57,27 @@ export function openProfile(profileId: string, workspaceId = "", at = "", create
     startPageOverAt(path);
     return;
   }
-  // The other server's page, where it is reached now, takes the workspace and the list keys this page knows.
-  window.location.assign(handOffUrl(profileAddress(profileId), path, workspaceId, create, addAccount));
+  // The other server's page, where it is reached now, takes the workspace and the list keys this page knows —
+  // with those being given it now, which it waits for a moment.
+  const go = () => window.location.assign(handOffUrl(profileAddress(profileId), path, workspaceId, create, addAccount, account));
+  const giving = givenKeysSettling();
+  if (!giving) go();
+  else void Promise.race([giving, new Promise((resolve) => { window.setTimeout(resolve, KEYS_WAIT_MS); })]).then(go);
 }
 
 /**
  * Signs out of a profile that isn't active and drops it from the menu. A
- * packaged client also ends the sign-in it kept there; a page a server
- * serves keeps none of another server's.
+ * packaged client ends the sign-in it kept there; a page a server serves,
+ * which keeps none of another server's, asks that server's page to sign the
+ * account its group shows out (remoteSignOut.ts), as for a server with more
+ * accounts (signOutOfAccountOnServer) — removed, so off the list even where
+ * that server isn't reached.
  */
 export async function signOutOfProfile(profileId: string): Promise<void> {
+  if (!isPackagedClient() && profileId !== LOCAL_PROFILE_ID) {
+    await startRemoteSignOut([{ server: profileId, removed: true }], false);
+    return;
+  }
   if (isPackagedClient() && profileId !== LOCAL_PROFILE_ID) {
     let kept: Session | null = null;
     await changeKeptSignIn(profileId, (now) => {
@@ -70,6 +90,70 @@ export async function signOutOfProfile(profileId: string): Promise<void> {
     forgetSessionOf(profileId);
   }
   forgetProfile(profileId);
+}
+
+/**
+ * Opens an account signed in on another of the app's servers where it was
+ * last: it becomes the one used there — the one that server's page opens in,
+ * with the others kept beside it — and the app opens that server. One no
+ * longer kept there leaves the menu, and nothing opens. A page a server
+ * serves goes to that server's page, which opens in that account where it
+ * was last there. Says whether it went.
+ */
+export async function openAccountOnServer(profileId: string, userId: string, workspaceId = "", at = "", create = false): Promise<boolean> {
+  if (!isPackagedClient()) {
+    openProfile(profileId, workspaceId, at || "/", create, false, userId);
+    return true;
+  }
+  const change = { found: false, usedLast: false };
+  await changeKeptSignIn(profileId, (now) => {
+    const made = keptWithActive(now, userId);
+    change.found = made.found;
+    change.usedLast = made.usedLast;
+    return made.value;
+  }).catch(() => undefined);
+  if (!change.found) {
+    forgetAccountOn(profileId, userId);
+    return false;
+  }
+  // The one used last there goes where its server was last; another where it was.
+  openProfile(profileId, workspaceId, at || (workspaceId || change.usedLast ? "" : accountPathOn(profileId, userId)), create);
+  return true;
+}
+
+/**
+ * Signs out of one account on another of the app's servers, as signing out
+ * of a server profile there ends its sign-ins (signOutOfProfile): the others
+ * there stay signed in, the one used before it taking its place. The last
+ * one there takes the server out of the list. A page a server serves asks
+ * that server's page to sign that account out (remoteSignOut.ts); one
+ * `removed` in Settings leaves the list even where that server isn't reached.
+ */
+export async function signOutOfAccountOnServer(profileId: string, userId: string, removed = false): Promise<void> {
+  if (!isPackagedClient()) {
+    await startRemoteSignOut([{ server: profileId, user: userId, removed }], false);
+    return;
+  }
+  const change: { ended: Session | null; next: Session | null; none: boolean } = { ended: null, next: null, none: false };
+  await changeKeptSignIn(profileId, (now) => {
+    const made = keptWithout(now, userId);
+    change.ended = made.ended;
+    change.next = made.next;
+    change.none = made.value === null;
+    return made.value;
+  }).catch(() => undefined);
+  if (change.ended) void endSignIn(profileAddress(profileId), change.ended);
+  forgetAccountOn(profileId, userId);
+  if (change.none) {
+    forgetSessionOf(profileId);
+    forgetProfile(profileId);
+    return;
+  }
+  // The server's group shows the one used there now, until its list says it again.
+  const next = change.next;
+  const shown = next ? serverAccountsOf(profileId).find((account) => account.userId === next.user.id) : undefined;
+  if (shown) rememberProfile({ id: profileId, email: shown.email, name: shown.name, workspaces: shown.workspaces });
+  void refreshServerLists(true);
 }
 
 /**

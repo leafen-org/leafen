@@ -3,7 +3,7 @@ import { usePageLayoutTabMode } from "./pageLayoutTabEnvironment";
 import { isTextGroupProperty, tableTextGrouping } from "./tableGrouping";
 
 /**
- * Whether a view here offers "+ 신규 그룹", as Notion's (seen 2026-11-12):
+ * Whether a view here offers "+ 신규 그룹":
  * on a page, at its address or in a side peek, a layout tab's board, table,
  * list and gallery have none; in the layout builder its board shows one
  * that does nothing ("inert" — pressed, it adds no group, as the preview
@@ -17,13 +17,13 @@ export function useViewAddsGroups(layout: "board" | "table" | "list" | "gallery"
 }
 
 /**
- * What a view's "+ 신규 그룹" adds, by what it groups by, as Notion's table,
- * list and board alike (seen 2026-11-12): a select's or multi-select's
- * option, named; a title's, text's, URL's, email's or phone's group by its
- * whole text, named; a person's, picked from the workspace's people; a
- * related page's, picked from the related database. A status, box, number,
- * date, formula, rollup, who made or last edited a page, or a text grouped
- * by its first letter, offers none.
+ * What a view's "+ 신규 그룹" adds, by what it groups by, list and board
+ * alike: a select's or multi-select's option, named; a title's, text's,
+ * URL's, email's or phone's group by its whole text, named; a person's,
+ * picked from the workspace's people; a related page's, picked from the
+ * related database. A status, box, number, date, formula, rollup, who made
+ * or last edited a page, or a text grouped by its first letter, offers
+ * none.
  */
 export type ViewGroupAddKind = "option" | "text" | "person" | "page";
 

@@ -7,8 +7,7 @@ import type { PastedBlock } from "./markdownPasteTypes";
 // line that is only a picture, and code fences (markdownBlockPaste.ts).
 
 // A line of nothing but a picture, "![caption](address)": a picture of its
-// own between the lines around it, as Notion's paste makes one (seen
-// 2026-11-11).
+// own between the lines around it.
 export function parseMarkdownImageLine(text: string) {
   if (!text.startsWith("![")) return null;
   const labelEnd = findUnescaped(text, "]", 2);
@@ -75,7 +74,7 @@ export function itemColumn(line: string) {
 
 /**
  * The blocks a pasted line can go in by how far in it stands, as CommonMark
- * and Notion's paste place it (seen 2026-11-13): a list item or to-do whose
+ * places it: a list item or to-do whose
  * words it reaches, else the nearest one before it that it does, else the
  * page — never a paragraph, heading, quote, code or equation, however far
  * in. A callout's "<aside>" lines hold what stands between them. A list

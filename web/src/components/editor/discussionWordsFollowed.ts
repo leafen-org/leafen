@@ -17,9 +17,8 @@ const ASKS = 2;
  * A discussion on words that lost them — taken out here or by someone else,
  * or the blocks they or a block's own discussion stood on taken out whole —
  * stands among the page's discussions with no card beside the text and its
- * words no longer quoted, as Notion's (comment_original_gone.go; its card
- * beside the text left at once as the words were taken out, seen 2026-12-02
- * in Chrome at 1440, two tabs at different times): the server
+ * words no longer quoted (comment_original_gone.go), its card beside the
+ * text leaving at once as the words are taken out: the server
  * says so as it reads the page's discussions (originalGone), and every place
  * that shows them follows what it says — the margin's cards, a block's mark,
  * a discussion opened at its address. The page as drawn tells when that

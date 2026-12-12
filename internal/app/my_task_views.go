@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"time"
+	"unicode/utf8"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/apis"
@@ -17,7 +18,7 @@ func registerMyTaskViewRoutes(event *core.ServeEvent) {
 	event.Router.PUT(apiRoot+databaseMyTaskViewsSavePath, saveMyTaskViewsRoute).Bind(apis.BodyLimit(databaseMyTaskViewsMaxBytes))
 }
 
-// "내 작업"'s views are its person's own, as Notion's page is theirs.
+// "내 작업"'s views are its person's own, as the page is theirs.
 func readMyTaskViewsRoute(event *core.RequestEvent) error {
 	user, workspace, ok, err := myTaskWorkspace(event)
 	if !ok {
@@ -49,11 +50,33 @@ func saveMyTaskViewsRoute(event *core.RequestEvent) error {
 		}
 	}
 	encoded, _ := json.Marshal(input.Views)
-	if _, err := event.App.DB().NewQuery(`INSERT INTO {{leafen_my_task_views}} ([[owner_id]], [[workspace_id]], [[views]], [[updated_at]])
-		VALUES ({:owner}, {:workspace}, {:views}, {:now})
-		ON CONFLICT ([[owner_id]], [[workspace_id]]) DO UPDATE SET [[views]] = excluded.[[views]], [[updated_at]] = excluded.[[updated_at]]`).
-		Bind(dbx.Params{"owner": user.Id, "workspace": workspace.WorkspaceID, "views": string(encoded), "now": time.Now().UnixMilli()}).Execute(); err != nil {
-		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't save the views.", err)
+	cover := myTaskViewsCover(input.Views)
+	if utf8.RuneCountInString(cover.Cover) > maxPageCoverRunes || cover.Position < 0 || cover.Position > 100 {
+		return apiError(event, http.StatusBadRequest, errorCodeDatabaseToolbarConfigInvalid, "Check the cover.")
+	}
+	err = event.App.RunInTransaction(func(txApp core.App) error {
+		shown, err := storedMyTaskCover(txApp, user.Id, workspace.WorkspaceID)
+		if err != nil {
+			return err
+		}
+		if err := checkMyTaskCoverChange(txApp, user.Id, workspace.WorkspaceID, shown, cover); err != nil {
+			return err
+		}
+		if _, err := txApp.DB().NewQuery(`INSERT INTO {{leafen_my_task_views}} ([[owner_id]], [[workspace_id]], [[views]], [[updated_at]])
+			VALUES ({:owner}, {:workspace}, {:views}, {:now})
+			ON CONFLICT ([[owner_id]], [[workspace_id]]) DO UPDATE SET [[views]] = excluded.[[views]], [[updated_at]] = excluded.[[updated_at]]`).
+			Bind(dbx.Params{"owner": user.Id, "workspace": workspace.WorkspaceID, "views": string(encoded), "now": time.Now().UnixMilli()}).Execute(); err != nil {
+			return err
+		}
+		// The file the cover shows now is kept, and the one it showed before let go.
+		if shown.Cover == cover.Cover {
+			return nil
+		}
+		return settlePersonCoverFiles(txApp, workspace.WorkspaceID, shown.Cover, cover.Cover)
+	})
+	if err != nil {
+		return apiErrorWithCause(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't save the views.",
+			"my_task_views", "save", errorCodeGraphReadFailed, err)
 	}
 	return event.NoContent(http.StatusNoContent)
 }

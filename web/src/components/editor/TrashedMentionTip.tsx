@@ -16,9 +16,8 @@ export type MentionTrashMark = { at: string; by: string };
 
 /**
  * What a mention of a page, a database or a data source in the trash shows
- * while the pointer rests on it, in place of its card, as Notion's (seen
- * 2026-11-24 in Chrome at 1440, dpr 2, dark, two tabs — one sent there
- * itself or under a page sent there, a page block's row alike): the dark tip
+ * while the pointer rests on it, in place of its card — one sent there
+ * itself or under a page sent there, a page block's row alike: the dark tip
  * at 14px, as wide as its words up to 300px, its start under the mention's
  * 6px below it — above it where the window's foot leaves no room — saying
  * "휴지통으로 이동한 사용자:" (a data source's "삭제한 사용자:") with the

@@ -11,7 +11,7 @@ import (
 // A file's name in a response. The filesystem's Serve writes it quoted as it
 // is, and a Korean name is then raw bytes in a header: WebKit — Safari, and
 // the desktop and phone apps — refuses the whole response, so every file with
-// such a name failed to open there (seen 2026-11-05: "Type error" in the
+// such a name failed to open there ("Type error" in the
 // document apps, while Word files named in English opened). Any name goes in
 // the standard form (RFC 6266).
 

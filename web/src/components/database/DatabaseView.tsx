@@ -2,7 +2,6 @@
 
 import { useContext, useState, type ReactNode } from "react";
 import { useSidebarLayout } from "@/components/shell/AppShell";
-import { holdFeedInPageScroll } from "@/components/shell/pageScrollHost";
 import type {
   GraphBlock,
   GraphDataSource,
@@ -38,7 +37,7 @@ export interface DatabaseViewSnapshot {
   dataSource: GraphDataSource;
   /**
    * The page the database's pages are laid out from: its own page, or the
-   * page an inline database sits on (its "레이아웃 편집", as Notion's).
+   * page an inline database sits on (its "레이아웃 편집").
    */
   layoutPageId?: string;
   /** The page holding the database, as a sidebar view section names it. */
@@ -115,12 +114,11 @@ export function DatabaseView({
   useViewSwitchOpensAtStart(panelId);
   const archived = useDatabaseArchived();
   // On a phone an inline database with more views keeps its title on a row
-  // of its own, "⌄" 4px after it, as Notion's (seen 2026-11-03 at 375px);
-  // so does a touch screen wider than one, as Notion's iPad (seen 2026-11-14 at 834).
+  // of its own, "⌄" 4px after it; so does a touch screen wider than one.
   const { touch } = useSidebarLayout(true);
   const [titleSlot, setTitleSlot] = useState<HTMLSpanElement | null>(null);
   const [sprintRow, setSprintRow] = useState<HTMLDivElement | null>(null);
-  // On its own page its title row stands over its tabs, one tab or more (Notion's, seen 2026-11-09).
+  // On its own page its title row stands over its tabs, one tab or more.
   const ownPage = useDatabaseOwnPage();
   // A wiki's database: its title is the wiki's, its views one picker.
   const wiki = useContext(WikiViewsContext);
@@ -133,7 +131,7 @@ export function DatabaseView({
   }
   const titleShown = Boolean(title) && !ownPage && snapshot.activeView.config.showDataSourceTitle !== false;
   const titleRow = !wiki && viewToolsInTitleRow({ placement: snapshot.placement, viewCount: snapshot.views.length, titleShown });
-  // Over several tabs the title's "⋯" stands right after it, as Notion's (seen 2026-12-02): its slot (DatabaseTitleToolsSlot).
+  // Over several tabs the title's "⋯" stands right after it: its slot (DatabaseTitleToolsSlot).
   const titleMenu = !wiki && !touch && !titleRow && titleShown && snapshot.placement === "inline";
   return (
     // The database's own pages and blocks are no wiki's.
@@ -168,7 +166,6 @@ export function DatabaseView({
       <div
         className={styles.viewBody}
         data-view-type={snapshot.activeView.type}
-        ref={snapshot.activeView.type === "feed" ? holdFeedInPageScroll : undefined}
         id={panelId}
         role={titleRow ? "region" : "tabpanel"}
         aria-labelledby={titleRow ? undefined : `database-view-tab-${snapshot.activeView.id}`}

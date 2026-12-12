@@ -1,8 +1,8 @@
 // A table just made from "/" shows only "⤢", settings and "새로 만들기"
 // until its first property or row, or until the page is read again, as
-// Notion's does (seen 2026-11-02 in three workspaces: filter, sort,
-// automations and search come with the first change or a reload; a board or
-// a list shows them at once, seen 2026-11-06).
+// there is nothing yet to filter or sort (filter, sort, automations and
+// search come with the first change or a reload; a board or a list shows
+// them at once).
 const fresh = new Map<string, number>();
 
 /** Notes a database just made, with how many properties it was made with. */
@@ -17,8 +17,8 @@ export function isFreshDatabase(dataSourceId: string, properties: number, rows: 
 }
 
 // One turned into a simple table as it was made comes back so with the
-// turn's Undo, as Notion's (seen 2026-11-13: turned, then ⌘Z, and ⌘⇧Z with
-// ⌘Z again, it showed only "⤢", settings and "새로 만들기"): its mark outlasts
+// turn's Undo (turned, then ⌘Z, and ⌘⇧Z with ⌘Z again, it shows only "⤢",
+// settings and "새로 만들기"): its mark outlasts
 // its toolbar going while it is a simple table, till it first changes or its
 // page is left.
 const turned = new Set<string>();
@@ -35,8 +35,8 @@ export function settleFreshDatabase(dataSourceId: string) {
 }
 
 // The page's Undo taking one just made away and its Redo bringing it back
-// leave it as it was made, as Notion's (seen 2026-11-12: made from "/", ⌘Z,
-// ⌘⇧Z, it showed only "⤢" and settings): a toolbar going in the frames of a
+// leave it as it was made (made from "/", ⌘Z, ⌘⇧Z, it shows only "⤢" and
+// settings): a toolbar going in the frames of a
 // history step keeps its mark as a turned one's.
 const stepping = new Set<string>();
 
@@ -54,11 +54,9 @@ export function leaveFreshDatabase(dataSourceId: string, pageLeft: boolean) {
 }
 
 // A form just made from "/" takes the caret in its title without moving the
-// page, as Notion's (seen 2026-11-05; 2026-11-16 in a 723 window, a page of a
-// title and 13 lines: the form came in at 619 with its title below the window
-// and the page stayed; the next letter went into the form's title, the page
-// scrolling only as far as that letter needed — checked after the action by
-// typing one letter, twice in two tabs).
+// page, so the person keeps their place (a form made below the window's
+// foot leaves the page where it is; the next letter goes into the form's
+// title, the page scrolling only as far as that letter needs).
 const freshForms = new Set<string>();
 export function markFreshForm(viewId: string) {
   freshForms.add(viewId);

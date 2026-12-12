@@ -13,8 +13,8 @@ import { ImportKindWindow, type ImportFileKind } from "./ImportKindWindow";
 import styles from "./ImportBrowse.module.css";
 import { sentenceGap } from "@/lib/sentenceGap";
 
-// The file kinds "파일 기반 가져오기" offers: CSV opens the CSV window, as
-// Notion's two-pane "CSV를 Notion으로 가져오기" (seen 2026-10-11), the others
+// The file kinds "파일 기반 가져오기" offers: CSV opens the two-pane CSV window,
+// the others
 // their own window choosing only their own files.
 const FILE_KINDS: Array<{ key: "csv" | ImportFileKind["key"]; label: string; icon: ReactNode; accept: string }> = [
   { key: "csv", label: "CSV", icon: <TableIcon size="regular" aria-hidden="true" />, accept: ".csv,text/csv" },
@@ -26,11 +26,10 @@ const FILE_KINDS: Array<{ key: "csv" | ImportFileKind["key"]; label: string; ico
     accept: ".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" },
 ];
 
-// Notion's general importer, "Zip 가져오기": one file, chosen from ZIPs.
+// The general importer, "Zip 가져오기": one file, chosen from ZIPs.
 const ZIP_KIND: ImportFileKind = { key: "zip", icon: <FileText size="regular" aria-hidden="true" />, accept: ".zip,application/zip" };
 
-// The window the file chosen in "콘텐츠 가져오기" opens, as Notion's (seen
-// 2026-11-19): its card's window, and a ZIP or an EPUB (no card of its own)
+// The window the file chosen in "콘텐츠 가져오기" opens: its card's window, and a ZIP or an EPUB (no card of its own)
 // the general importer's, the file chosen there.
 function importFileKindOf(found: FileImportKind | "zip"): ImportFileKind {
   const same = FILE_KINDS.find(({ key }) => key === (found === "markdown" ? "text" : found === "docx" ? "word" : found));
@@ -45,11 +44,11 @@ function importFormatKind(format: ImportFormat): ImportFileKind | null {
 }
 
 /**
- * The import screen's "둘러보기", as Notion's (seen 2026-10-08): "콘텐츠
+ * The import screen's "둘러보기": "콘텐츠
  * 가져오기" — a place to drop files or choose them, ZIP included — then
  * "파일 기반 가져오기" with a card per kind of file, the other places
- * Leafen imports from (a Notion workspace, a Leafen archive), and where
- * Notion lists third-party apps, the tools installed apps move content
+ * Leafen imports from (a Notion workspace, a Leafen archive), and the
+ * tools installed apps move content
  * from.
  */
 export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop, sources, tools, session, workspaceId, initialPlace, initialFormat }: {
@@ -69,7 +68,7 @@ export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop,
   workspaceId: string;
   /** The page a kind's window puts its files under at first. */
   initialPlace?: { pageId: string; title: string } | null;
-  /** The kind whose window opens at first, as a slash menu's kind asks (seen 2026-11-05). */
+  /** The kind whose window opens at first, as a slash menu's kind asks. */
   initialFormat?: ImportFormat;
 }) {
   const { t } = useTranslation("importDialog");
@@ -84,15 +83,12 @@ export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop,
   useEffect(() => {
     if (showsAfterDrop) afterDropRef.current?.scrollIntoView({ block: "nearest" });
   }, [showsAfterDrop]);
-  // The file chosen here opens the window of what it is, with it chosen, as
-  // Notion's "콘텐츠 가져오기" (seen 2026-11-04). A CSV or TSV has a window of its
+  // The file chosen here opens the window of what it is, with it chosen.
+  // A CSV or TSV has a window of its
   // own and a Leafen archive a place of its own, by its name or the
-  // descriptor it holds. It takes one file at a time, of a kind it takes, as
-  // Notion's: its picker chooses one; several dropped, or one of no kind it
-  // takes, are refused in a notice over "확인" with nothing opened (seen
-  // 2026-11-05 and 2026-11-19: one file at a time, and the kinds it takes
-  // named — ZIP, CSV, PDF, TXT, MD or HTML — dropped or chosen alike; its kind
-  // windows take several).
+  // descriptor it holds. It takes one file at a time, of a kind it takes:
+  // its picker chooses one; several dropped, or one of no kind it
+  // takes, are refused in a notice over "확인" with nothing opened.
   const notice = (message: string) => void confirmAction({ message, confirmLabel: t("browse.noticeOk"), cancelLabel: null });
   const choose = (list: FileList | File[]) => {
     const files = Array.from(list);
@@ -117,7 +113,7 @@ export function ImportBrowse({ disabled, onFiles, onKindFiles, onCSV, afterDrop,
       setKind(importFileKindOf(found));
     };
     // A Leafen archive has an import of its own, which the panel opens,
-    // whatever its name (a ".leafen" file is no kind Notion's box takes).
+    // whatever its name (a ".leafen" file is no kind the box takes).
     void holdsLeafenArchive(only).then((archive) => archive ? onFiles(files) : openKind(), openKind);
   };
   const dropRef = useFileDrop(choose, { canDrop: (types) => !disabled && types.includes("Files"), onOver: setOver });

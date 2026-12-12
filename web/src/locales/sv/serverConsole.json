@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Användare",
+    "managed": "Hanterade konton",
     "email": "E-postleverans",
     "providers": "Registrering och inloggning",
     "map": "Karta",
     "updates": "Uppdateringar",
     "newVersion": "Ny version tillgänglig",
     "data": "Säkerhetskopior",
-    "apps": "Appar",
+    "apps": "Appkatalog",
     "tunnel": "Åtkomst utifrån",
     "general": "Allmänt",
     "standby": "Reservserver",
-    "restore": "Återställ och flytta"
+    "restore": "Återställ och flytta",
+    "services": "Tjänster"
+  },
+  "page": {
+    "title": "Serveradministration",
+    "back": "Tillbaka till Leafen",
+    "readFailed": "Det gick inte att läsa in serveradministrationen.",
+    "unanswered": "Servern har inte svarat än."
   },
   "email": {
     "title": "SMTP-e-postleverans",
@@ -201,6 +209,12 @@
     "confirmResetLinkDetail": "De loggas ut från alla webbläsare och appar, deras AI-anslutningar avslutas och deras lösenord slutar fungera. Du får en länk som de kan använda för att välja ett nytt.",
     "passwordResetLink": "Avslutade alla inloggningar och AI-anslutningar för {{name}} och skapade en länk för att välja ett nytt lösenord.",
     "twoStepTurnedOff": "Inaktiverade tvåstegsverifiering för {{name}}. Om den här servern skickar e-post får de ett e-postmeddelande om det.",
+    "ownerBadge": "Serverägare",
+    "handOnOwnership": "Överlåt serverägarskapet",
+    "confirmHandOnOwnership": "Vill du överlåta serverägarskapet till {{name}}?",
+    "confirmHandOnOwnershipDetail": "Därefter kan bara den nya ägaren lägga till och ta bort serveradministratörer eller överlåta ägandet igen. Du är kvar som serveradministratör.",
+    "handOnOwnershipAction": "Överlåt",
+    "ownershipHandedOn": "{{name}} är nu serverägare",
     "deviceCodeRestricted": "Deras organisation kräver att medarbetarna loggar in med lösenord och tvåstegsverifiering i stället för en enhetskod. De loggar in med sin e-postadress, sitt lösenord och sin tvåstegskod. Om de saknar lösenord återställer du det för att ge dem en länk där de kan välja ett."
   },
   "backup": {
@@ -280,10 +294,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Senast kontrollerad: {{time}}",
     "dailyCheck": "Sök efter nya versioner dagligen",
-    "checkHelp": "En gång om dagen kontrollerar den om den signerade versionsinformationen (senaste version, säkerhetsflagga, sponsorlista) har ändrats och hämtar den i så fall. Ingen information om arbetsyta, konto eller användning skickas. Sponsring finansierar utvecklingen av Leafen.",
+    "checkHelp": "Frågar en gång om dagen om den signerade versionsinformationen (senaste version, säkerhetsflagga) har ändrats och hämtar den när den har det. Ingen information om arbetsyta, konto eller användning skickas.",
     "checkEnvironmentOff": "Kontrollen är avstängd via servermiljövariabeln LEAFEN_UPDATE_CHECK=off, så endast informationen som följer med versionen används.",
     "sponsor": "Sponsorkredit",
-    "sponsorHelp": "Visar Leafens tack på den här servern: raden ”Stötta Leafen på GitHub” i arbetsytans meny visas för varje person tills de trycker på den en gång, och de sponsorer som finansierar Leafen visas där appen tackar dem. Av: ingen här ser något av det. Inget registreras om vem som såg vad.",
+    "sponsorHelp": "Visar raden ”Stöd Leafen på GitHub” i arbetsytemenyn på den här servern för varje person tills de trycker på den en gång. Med den avstängd ser ingen här den. Inget registreras om vem som såg den.",
     "sponsorEnvironmentOff": "Avstängt för hela den här servern av servermiljövariabeln LEAFEN_SPONSOR_CREDIT=off, så det är avstängt oavsett vad den här växeln står på.",
     "appAutoUpdate": "Uppdatera Leafen-appen automatiskt",
     "appAutoUpdateHelp": "Laddar ner en nyare version i bakgrunden, verifierar vem som har gjort den och byter när appen startas om. En kopia av data behålls, och en version som inte startar återställs till den föregående.",
@@ -307,7 +321,10 @@
     "attributionPlaceholder": "Attribuering som kartleverantören kräver",
     "attributionUrl": "Attribueringslänk",
     "otherServers": "För en annan kartserver anger du en adress med platshållarna {z}, {x} och {y} och den attribuering som leverantören kräver.",
-    "outwardOff": "Den här serverns externa anslutningar är av (Åtkomst utifrån), så bara en tileserver i dess eget nätverk ritar; annars visar kartorna den medföljande konturen."
+    "outwardOff": "Den här serverns externa anslutningar är av (Åtkomst utifrån), så bara en tileserver i dess eget nätverk ritar; annars visar kartorna den medföljande konturen.",
+    "tileUrlInvalid": "Ange adressen till en kartplatta som börjar med http:// eller https:// och innehåller {z}, {x} och {y}.",
+    "attributionRequired": "Ange den attribuering som leverantören av kartplattor kräver.",
+    "attributionUrlInvalid": "Ange attribueringslänken som en adress som börjar med http:// eller https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Den här servern körs i en container där ingen mapp sparas för säkerhetskopior: en mapp här försvinner när servern driftsätts igen, som vid en uppdatering. Säkerhetskopiera till en WebDAV-server eller S3-kompatibel lagring i stället, eller skapa en säkerhetskopiefil att ladda ner.",
@@ -655,6 +672,7 @@
       "permissionAdded": "Ny",
       "permissionsDropped": "Det den inte längre får göra",
       "nameLooksLike": "Namnet ser ut som {{name}}. Kontrollera att det verkligen kommer från den det utger sig för innan du installerar.",
+      "makerLooksLike": "Det anger {{name}} som skapare, men inget bekräftar det. Kontrollera att det verkligen kommer från den det uppger innan du installerar.",
       "leafen": "Leafen",
       "revoked": "En appkatalog har dragit tillbaka den här versionen, så den kan inte installeras. Ladda upp en annan version. Orsak: {{reason}}",
       "needsLeafen": "Den här appen kräver Leafen {{version}} eller senare, så den här servern kan inte installera den.",
@@ -670,12 +688,15 @@
       "showMore_one": "Visa {{count}} fler",
       "showMore_other": "Visa {{count}} fler",
       "whoTitle": "Vem som kan använda den",
-      "whoNote": "Du kan när som helst ändra detta i Inställningar → Server → Appar.",
-      "credentialsNote": "Varje person anger dem i ett Leafen-fönster, och appen ser dem aldrig. Stäng av detta eller återkalla alla i Inställningar → Server → Appar.",
+      "whoNote": "När det har installerats kan medlemmarna i alla organisationer använda det inom behörigheterna ovan (gäster kan inte). Varje organisations ägare eller administratörer kan stänga av det i Inställningar → Organisation → Appar.",
+      "credentialsNote": "Varje person anger dem i ett Leafen-fönster och appen ser dem aldrig. Stäng av detta eller återkalla dem alla i Serveradministration → Appkatalog.",
       "permissionsTitle": "Det den här appen får göra",
       "noPermissions": "Den kommer inte åt personers data eller externa adresser",
       "unreviewedWarning": "Jag litar på den som gjorde den här appen (ingen appkatalog har granskat den).",
       "acknowledgeFirst": "Om du vill installera den markerar du ”Jag litar på den som har skapat den här appen” nedan.",
+      "acknowledgeFirstUpdate": "För att uppdatera den markerar du ”Jag litar på den som har gjort den här appen” nedan.",
+      "acknowledgeFirstReinstall": "För att installera om den markerar du ”Jag litar på den som har gjort den här appen” nedan.",
+      "acknowledgeFirstDowngrade": "För att installera den tidigare versionen markerar du ”Jag litar på den som har gjort den här appen” nedan.",
       "install": "Installera",
       "update": "Uppdatera",
       "permissionsAdded": "Det den nyligen får göra",
@@ -696,7 +717,7 @@
       "personAccess_read": "Läs de sidor som den som använder appen kan se",
       "personAccess_content": "Läs och redigera det som den som använder appen kan redigera",
       "personAccess_structure": "Ändra sidor, databaser och deras struktur i den mån den som använder appen kan",
-      "personAccess_admin": "Agera med administratörsrättigheter när en administratör använder appen",
+      "personAccess_admin": "Ändra sidor, databaser och deras struktur i samma utsträckning som personen som använder den kan, och hantera en arbetsytas inställningar och medlemmar när dess ägare använder den.",
       "directAddress": "Anslut direkt till {{detail}} och utbyt data med den",
       "relayAddress": "Skicka förfrågningar till {{detail}} via den här servern",
       "privateNetwork": "Nå {{detail}} i ditt privata nätverk via den här servern",
@@ -814,7 +835,7 @@
     "strict": {
       "title": "Appar ansluter endast via den här servern",
       "body": "Appar ansluter till andra webbplatser via den här servern, aldrig direkt. Varje anslutning registreras.",
-      "byOrganization": "Eller endast för dessa organisationer:"
+      "byOrganization": "Eller endast för:"
     },
     "homeScreen": {
       "title": "Startskärmsappar",
@@ -893,7 +914,8 @@
         "realtime": "Rumsmeddelande",
         "long": "Långkörande",
         "roomLoop": "Rumsloop",
-        "automation": "Automatisering"
+        "automation": "Automatisering",
+        "endpoint": "Ändpunkt"
       },
       "status": {
         "ok": "Klart",
@@ -939,7 +961,10 @@
         "default": "Appens standard ({{zone}})",
         "server": "Servertid ({{offset}})",
         "eachPerson": "varje persons egen tidszon"
-      }
+      },
+      "showLog": "Visa logg",
+      "hideLog": "Dölj logg",
+      "logCut": "Loggen för den här körningen har nått den storlek som en körning behåller; raderna som skrevs efter det behölls inte."
     },
     "guests": {
       "open": "Gäster",
@@ -1027,7 +1052,7 @@
         "url": "Adress",
         "file": "Fil"
       },
-      "key": "nyckel {{fingerprint}}",
+      "key": "Nyckel {{fingerprint}}",
       "apps_one": "{{count}} app",
       "apps_other": "{{count}} appar",
       "read": "Uppdaterad {{date}}",
@@ -1039,6 +1064,7 @@
       "publicKey": "Nyckel från katalogens utvecklare",
       "add": "Lägg till",
       "uploadTitle": "Lägg till katalog från fil (för server utan internet)",
+      "uploadReplaces": "En fil som signerats med nyckeln för en katalog som redan finns här ersätter den katalogen i stället för att lägga till ytterligare en.",
       "bundleName": "Katalognamn",
       "bundleKey": "Nyckel från katalogens utvecklare",
       "bundleFile": "Välj katalogfil",
@@ -1150,6 +1176,36 @@
       "leftRows": "Raderna som appen lade in i {{name}}: lämnas som de är",
       "behind": "{{line}} – där en tidigare uppdatering inte slutfördes"
     },
+    "agentWords": {
+      "title": "Vad som ändras i orden som agenterna får",
+      "action": {
+        "add": "Ny åtgärd för agenter: {{name}}",
+        "remove": "Åtgärd som agenter inte längre får: {{name}}",
+        "name": "Åtgärdsnamn",
+        "description": "{{name}}: beskrivning",
+        "input": "{{name}}: indata"
+      },
+      "summary": "Appens sammanfattning",
+      "instructions": "Agentinstruktioner",
+      "resource": {
+        "add": "Ny resurs: {{name}}",
+        "remove": "Resurs borttagen: {{name}}",
+        "name": "Resursnamn",
+        "action": "{{name}}: åtgärden som den läser"
+      },
+      "prompt": {
+        "add": "Ny prompt: {{name}}",
+        "remove": "Prompt borttagen: {{name}}",
+        "name": "Promptnamn",
+        "template": "{{name}}: vad den säger"
+      },
+      "input": {
+        "added": "nya fält {{names}}",
+        "changed": "ändrade fält {{names}}",
+        "removed": "borttagna fält {{names}}",
+        "form": "samma fält i ett annat format"
+      }
+    },
     "people": {
       "open": "Valda personer ({{count}})",
       "title": "Vem som får använda {{name}}",
@@ -1164,6 +1220,8 @@
       "save": "Spara",
       "choose": "Välj personer",
       "groups": "Grupper",
+      "groupsNone": "Den här organisationen har inga grupper ännu. Vilka som får använda en app avgörs av organisationens grupper; en arbetsytas grupper (Inställningar → Personer → Grupper) är till för att dela sidor.",
+      "groupsMake": "Skapa en organisationsgrupp",
       "peopleHeading": "Personer",
       "groupMembers_one": "{{count}} person",
       "groupMembers_other": "{{count}} personer",
@@ -1188,7 +1246,7 @@
     "personDataFailure_one": "Det gick inte att slutföra skapandet av en persons egna data för den här appen. Det fortsätter nästa gång personen använder appen. Orsak: {{reason}}",
     "personDataFailure_other": "Det gick inte att skapa egna data för {{count}} personer i den här appen. Det fortsätter nästa gång var och en av dem använder appen. Orsak: {{reason}}",
     "policiesTitle": "Apppolicyer",
-    "nobodyYet": "Ingen kan använda appen än. Välj vem som kan nedan.",
+    "nobodyYet": "Ingen kan använda den här appen ännu.",
     "statusHint": {
       "active": "Personer kan använda appen.",
       "stopped": "Pågående arbete slutförs och sedan stoppas appen.",
@@ -1204,7 +1262,9 @@
     "restoredToast": "{{name}} återställdes. Slå på den för att använda den igen.",
     "updateTo": "Uppdatera till {{version}}",
     "removeConfirmTrash_one": "Appen stoppas och flyttas till papperskorgen. Du kan återställa den inom {{count}} dag.",
-    "removeConfirmTrash_other": "Appen stoppas och flyttas till papperskorgen. Du kan återställa den inom {{count}} dagar."
+    "removeConfirmTrash_other": "Appen stoppas och flyttas till papperskorgen. Du kan återställa den inom {{count}} dagar.",
+    "reachOpen": "Alla organisationers medlemmar (inte gäster). Varje organisations ägare eller administratörer kan stänga av det i Inställningar → Organisation → Appar.",
+    "reachChosen": "Bara de organisationer som har aktiverat det: appen installerades innan nya appar öppnades för alla organisationer. Organisationens ägare eller administratörer aktiverar det i Inställningar → Organisation → Appar."
   },
   "placeSearch": {
     "title": "Platssökning",
@@ -1219,12 +1279,17 @@
     "apiKey": "API-nyckel",
     "apiKeyId": "API-nyckel-ID",
     "manual": "Sökningen körs bara när någon trycker på Sök. Använd en egenhostad eller avtalad Nominatim-/Photon-slutpunkt. Den offentliga OSMF-Nominatim-tjänsten stöds inte. Kakao/NAVER använder sin officiella slutpunkt när adressen är tom.",
-    "clear": "Ta bort sparade leverantörsinställningar"
+    "clear": "Ta bort sparade leverantörsinställningar",
+    "providerRequired": "Välj vilken leverantör som ska användas för platsökning.",
+    "endpointInvalid": "Ange en sökendpoint som börjar med http:// eller https://. Kakao och NAVER tar bara https, och den offentliga OSMF Nominatim kan inte användas.",
+    "apiKeyRequired": "Ange API-nyckeln från din leverantör.",
+    "apiKeyIdRequired": "Ange API-nyckel-ID:t från din leverantör."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} når inte längre den här servern, så länkar, inbjudningar och QR-koder som skapats med den leder ingenstans. Ändra LEAFEN_PUBLIC_URL till den adress du öppnar nu där servern startas (i Railway: tjänstens Variables) och distribuera den igen.",
     "title": "Åtkomst utifrån",
     "meta": "Låt personer och agenter utanför ditt nätverk (till exempel ChatGPT eller Claude på webben) nå den här servern utan domän, portvidarebefordran eller certifikat. Endast administratörer kan slå på det.",
+    "metaPhone": "Telefonens egen Leafen är inte öppen mot omvärlden. Ange hur den här servern ansluter utåt.",
     "localOnly": "På den här adressen fungerar Leafen på den här datorn som vilken server som helst: enheter du lägger till, personer du bjuder in och agenter ansluter dit. Den går bara att nå medan datorn är påslagen och inte sover.",
     "cloudflare": "En snabbtunnel eller din egen Cloudflare-tunnel skickar trafiken genom din kostnadsfria Cloudflare-tjänst, där den dekrypteras.",
     "tailscale": "Tailscale (kostnadsfri offentlig adress)",
@@ -1359,7 +1424,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Okänd person",
-    "back": "Serverns arbetsytor",
     "owner": "Ägare {{name}}",
     "members_one": "{{count}} medlem",
     "members_other": "{{count}} medlemmar",
@@ -1367,12 +1431,10 @@
     "pagesCount_other": "{{count}} sidor",
     "filesCount_one": "{{count}} fil",
     "filesCount_other": "{{count}} filer",
-    "notice": "Du visar det här som serveradministratör. Det du öppnar eller ändrar här loggas, och ägaren till den här arbetsytan ser det.",
+    "notice": "Den här arbetsytans sidor och filer, som dess ägare läser, flyttar till papperskorgen eller raderar. Andra medlemmars egna privata sidor och filerna på dem visas inte. Det du gör här sparas i granskningsloggen.",
     "tabs": {
       "pages": "Sidor",
-      "files": "Filer",
-      "public": "Offentlig",
-      "log": "Logg"
+      "files": "Filer"
     },
     "failed": "Det gick inte att göra det.",
     "loadFailed": "Det gick inte att läsa in det.",
@@ -1402,7 +1464,8 @@
       "takeOver": "Ge till ägare",
       "takeOverMessage": "Ge {{title}} till arbetsytans ägare.",
       "takeOverDetail": "Personen som sidan tillhörde har lämnat arbetsytan, så ingen kan ändra vem som har den. Ägaren får full åtkomst och kan bestämma delningen igen. Alla andra behåller sin åtkomst, och det här registreras i loggen för serveradministratören nedan.",
-      "takenOver": "Ägaren har nu full åtkomst till sidan."
+      "takenOver": "Ägaren har nu full åtkomst till sidan.",
+      "closed": "Sidan öppnas inte med din egen åtkomst, så innehållet visas inte."
     },
     "files": {
       "files": "Filer",
@@ -1421,15 +1484,6 @@
       "historyOnlyHint": "Ingen sida använder den här filen nu; bara sidornas versionshistorik pekar på den. Om du raderar den frigörs utrymmet, och i de versionerna visas filen som borta.",
       "deleteHistoryOnlyDetail": "Bara sidornas versionshistorik behåller den här filen. När den har raderats kan inte heller de versionerna öppna den, och det går inte att ångra."
     },
-    "public": {
-      "sites": "Webbplatser",
-      "forms": "Formulär",
-      "links": "Länkar",
-      "disable": "Inaktivera",
-      "disableMessage": "Inaktivera offentlig åtkomst till {{title}}?",
-      "disableDetail": "Dess offentliga adress slutar fungera direkt",
-      "empty": "Inget är offentligt"
-    },
     "log": {
       "actions": {
         "browse_pages": "Bläddrade sidor",
@@ -1444,7 +1498,7 @@
       },
       "empty": "Inga poster",
       "title": "Serveradministratörslogg",
-      "description": "Serveradministratörer kan se alla arbetsytor på servern. Det här är vad de har öppnat eller ändrat i den här arbetsytan."
+      "description": "Vad serveradministratörer öppnade eller ändrade i den här arbetsytan medan de fortfarande kunde öppna dess innehåll."
     }
   },
   "replication": {
@@ -1476,7 +1530,7 @@
     "addHelp": "En andra Leafen-server följer den här via replikan och tar över automatiskt om den här slutar svara. Den måste ha samma version eller nyare. Med Tailscale-adressen svarar servern som tar över på samma adress. Med din egen domän pekar du domänen till servern som tog över; med en snabb tunnel ändras adressen efter ett övertagande.",
     "codeLabel": "Anslutningskod",
     "copy": "Kopiera",
-    "codeHelp": "Klistra in den på den andra servern under Inställningar → Server → Reservserver → Bli reservserver. Den innehåller säkerhetskopieringsplatsens nycklar och lösenord: ge den bara till den serverns administratör. Om du skapar en ny kod slutar tidigare koder som inte har använts att fungera. Om en kod har hamnat någonstans där den inte borde vara, ändra även säkerhetskopieringsplatsens nycklar där och ange de nya nycklarna i säkerhetskopieringsplatsen här.",
+    "codeHelp": "Klistra in den på den andra servern under Serveradmin → Reservserver → Bli en reservserver. Den innehåller säkerhetskopieringsplatsens nycklar och lösenord: ge den bara till den serverns administratör. Om du skapar en ny kod slutar tidigare koder som inte har använts att fungera. Om en kod hamnade där den inte borde, byt även säkerhetskopieringsplatsens nycklar där och ange de nya nycklarna i säkerhetskopieringsplatsen här.",
     "primaryHelp": "Om den här servern varken når säkerhetskopieringsplatsen eller standby-servern direkt på 10 sekunder slutar den ta emot ändringar tills den kan det, så att standby-servern säkert kan ta över. Så länge den når standby-servern direkt fortsätter den att ta emot dem.",
     "paused": "Den här servern når inte säkerhetskopieringsplatsen och tar därför inte emot några ändringar just nu; reservservern kan ta över.",
     "beating": "Följer",
@@ -1544,7 +1598,6 @@
     "tunnelToken": "Går den via en egen Cloudflare-tunnel?",
     "tunnelTokenBody": "Klistra in den token som Cloudflare gav för den tunneln: Leafen kör tunneln på den här datorn och ansluter den igen varje gång servern startar.",
     "domainRecommended": "Rekommenderas för företags- och hemservrar",
-    "directHint": "För en företagsserver, eller en server som redan har en väg in utifrån (portvidarebefordran eller din egen domän), rekommenderas <way>Använd min egen domän</way>.",
     "quick": "Prova på ett tag, utan konto",
     "quickBody": "En snabb tunnel från Cloudflare: adressen ändras varje gång den startas, vilket gör att anslutna agenter och delade länkar slutar fungera.",
     "later": "Senare",
@@ -1674,7 +1727,7 @@
     "confirmQuestion": "Vill du flytta den här servern till den nya servern?",
     "cancel": "Avbryt",
     "copy": "Kopiera",
-    "outHelp": "På den nya servern: öppna Inställningar → Server → Återställ och flytta → Flytta en server hit och klistra in koden där. Den nya servern måste ha den här versionen eller en nyare.",
+    "outHelp": "Öppna Serveradmin → Återställ och flytta → Flytta en server hit på den nya servern och klistra in dess kod här. Den nya servern behöver den här versionen eller nyare.",
     "warning": "Från och med nu kan ingen göra ändringar här, och fjärradressen flyttas till den nya servern. Den här servern förblir skrivskyddad och pekar dit; ”Använd servern separat” återställer den.",
     "copying": "Skickar allt till {{address}} … Under tiden kan ingen göra ändringar här.",
     "finishing": "{{address}} verifierar och återställer datan; den startar om med den här serverns data.",
@@ -1689,7 +1742,7 @@
     "inHelp": "Skapar en kod som gäller i en timme. Allt på den här servern ersätts med den andra serverns; aktuella data sparas undan i 7 dagar.",
     "inNotEmpty": "Andra personer använder den här servern. En hel server flyttas bara till en som ingen annan använder ännu; flytta en arbetsyta i stället.",
     "inCodeLabel": "Kod för servern som flyttas hit",
-    "inCodeHelp": "Klistra in den på den gamla servern under Inställningar → Server → Återställ och flytta → Flytta den här servern, före {{time}}. Den låter bara den servern ansluta hit: dela den inte.",
+    "inCodeHelp": "Klistra in den på den gamla servern under Serveradmin → Återställ och flytta → Flytta den här servern, före {{time}}. Den låter bara den servern ansluta hit: dela den inte.",
     "inStoppedIncomplete": "Mottagningen stoppades: allt som skickades kom inte fram, eller stämmer inte med listan.",
     "inStoppedBusy": "Mottagningen stoppades: en säkerhetskopiering eller återställning kördes på den här servern.",
     "inStoppedFailed": "Mottagningen stoppades: den här servern kunde inte sammanställa data som kom fram. Kontrollera serverns logg.",
@@ -1727,6 +1780,7 @@
   },
   "build": {
     "title": "Bygge",
+    "readFailed": "Det gick inte att läsa in byggets uppgifter.",
     "build": "Bygge",
     "commit": "Commit {{commit}}, skapad {{time}}",
     "noCommit": "Det här bygget saknar sin commit.",
@@ -1749,7 +1803,8 @@
   "outward": {
     "title": "Externa anslutningar",
     "switch": "Anslut utanför det här nätverket",
-    "help": "Servern når utanför sitt nätverk bara för det som guiden för självhosting räknar upp: den dagliga kontrollen efter en ny version och sponsorlistan, appkatalogen, kartrutor i webbläsare, länkförhandsvisningar, tunnlar och de tjänster du ansluter. Inga arbetsytedata skickas till någon av dem av sig själva. I ett slutet nätverk stänger du av det här: då når servern inget bortom den här datorn och dess nätverk, och dess e-postserver, inloggningsleverantör och säkerhetskopior där fortsätter att fungera.",
+    "help": "Servern når utanför sitt nätverk bara för det som guiden för egen drift räknar upp: den dagliga kontrollen efter en ny version, appkatalogen, kartrutor i webbläsare, länkförhandsgranskningar, tunnlar och tjänsterna du ansluter. Arbetsytans data skickas inte till någon av dem av sig själv. Stäng av det här för ett slutet nätverk: servern når då inget utanför den här datorn och dess nätverk, och dess e-postserver, inloggningsleverantör och säkerhetskopior där fortsätter att fungera.",
+    "helpPhone": "Servern når utanför sitt nätverk bara för det som guiden för egen drift räknar upp: den dagliga kontrollen efter en ny version, kartrutor i webbläsare, länkförhandsgranskningar och tjänsterna du ansluter. Arbetsytans data skickas inte till någon av dem av sig själv. Stäng av det här för ett slutet nätverk: servern når då inget utanför den här telefonen och dess nätverk, och dess e-postserver, inloggningsleverantör och säkerhetskopior där fortsätter att fungera.",
     "environmentOff": "Avstängt för hela driftsättningen av serverns miljövariabel LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1800,5 +1855,22 @@
     "untrusted": "Filens signatur är inte Leafens licensnyckel. Lägg till filen precis som Leafen skickade den.",
     "unreachable": "Det gick inte att nå Leafens lista över återkallade licenser. Licensen gäller via sin signatur under tiden.",
     "unreachableOff": "Listan över återkallade licenser kan inte läsas här: externa anslutningar är avstängda, eller så anger den här versionen ingen adress för den. Licensen gäller via sin signatur."
+  },
+  "services": {
+    "meta": "Tjänsterna som den här servern kör, en rad var. Det som finns inuti en tjänst hanteras av tjänstens egna administratörer, i tjänsten.",
+    "state": {
+      "running": "Kör",
+      "other": "Kör inte"
+    },
+    "people_one": "{{count}} person",
+    "people_other": "{{count}} personer",
+    "storage": "{{size}} lagrat",
+    "open": "Öppna",
+    "openNamed": "Öppna {{name}}",
+    "readFailed": "Det gick inte att läsa in tjänsterna."
+  },
+  "moved": {
+    "workspacesTitle": "Arbetsytor",
+    "workspacesBody": "Listan över arbetsytor flyttades till varje organisations inställningar (Inställningar → Organisation → Arbetsytor), där organisationens ägare och administratörer ser organisationens arbetsytor. Det finns ingen lista här för det här kontot."
   }
 }

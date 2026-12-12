@@ -10,7 +10,7 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// A sub-page is a block in its parent page's body, as in Notion: a
+// A sub-page is a block in its parent page's body: a
 // child_page block whose ID is the page's ID. The page keeps its parent
 // page for its ancestry, shares and sidebar; the block holds its place in
 // the parent's body, so the page shows there and moves with the body.
@@ -204,6 +204,7 @@ func prepareChildPageBlocks(
 	pageID := authorization.Page.Id
 	// A page not read is no plan: the failure goes up once the loop is done.
 	var readFailure error
+	lineWords := &childPageLineWords{app: app, pageID: pageID}
 	pageOf := func(id string) *core.Record {
 		return workspacePageOrNone(app, authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID, id, &readFailure)
 	}
@@ -265,7 +266,7 @@ func prepareChildPageBlocks(
 				return plan, errChildPageBlockInvalid
 			default:
 				if err := createChildPageForBlock(
-					app, actorID, authorization, mutationID, block, exists, existing,
+					app, actorID, authorization, mutationID, block, exists, existing, lineWords,
 				); err != nil {
 					return plan, err
 				}
@@ -321,8 +322,8 @@ func prepareChildPageBlocks(
 // createChildPageForBlock makes the page a block becomes: the block's ID
 // and text, under the page holding it, with a callout's icon
 // (child_page_block_icon.go). A block of no words, as a divider, makes an
-// untitled page, whatever text it keeps unshown (Notion's, seen 2026-11-10:
-// a divider moved into a database is an untitled row).
+// untitled page, whatever text it keeps unshown (a divider moved into a
+// database is an untitled row).
 func createChildPageForBlock(
 	app core.App,
 	actorID string,
@@ -331,13 +332,14 @@ func createChildPageForBlock(
 	block *graphBlock,
 	exists bool,
 	previous structuralBlockMetadata,
+	lineWords *childPageLineWords,
 ) error {
 	pageID := authorization.Page.Id
 	previousType := previous.Type
 	title := ""
 	// The block's words become the title with their formatting, links and
-	// mentions, as a block Notion makes a page keeps them (seen 2026-11-10:
-	// one moved into a database is a row titled so); the spans go where
+	// mentions (one moved into a database is a row titled so); the spans go
+	// where
 	// they don't spell the title, as a title trimmed or cut short.
 	var spans []graphTextSpan
 	var blockText *crdt.YText
@@ -345,14 +347,11 @@ func createChildPageForBlock(
 	_ = json.Unmarshal(block.Content, &content)
 	_, words := graphTextBlockTypes[previousType]
 	if exists && words {
-		text, found, err := loadYgoDoc(app, pageID)
-		if err != nil {
+		var err error
+		if blockText, err = lineWords.of(block.ID); err != nil {
 			return err
-		}
-		if found {
-			blockText = text.GetText(ygoBlockTextRootPrefix + block.ID)
-			title = blockText.ToString()
-			spans = graphTextSpansFromYText(blockText)
+		} else if blockText != nil {
+			title, spans = blockText.ToString(), graphTextSpansFromYText(blockText)
 		}
 	}
 	if chosen, supplied := content["childPageTitle"]; supplied && (words || !exists) {
@@ -418,7 +417,7 @@ func (plan childPageBlockPlan) finish(
 	ownerID, workspaceID := authorization.Workspace.OwnerID, authorization.Workspace.WorkspaceID
 	for _, copied := range plan.copies {
 		admitted, err := admitChildPageBlockCopy(app, actorID, authorization.Page.Id, copied.placeholderID, copied.pageID,
-			"page-block-copy:"+childPageBlockDigest(mutationID, copied.placeholderID), "")
+			"page-block-copy:"+childPageBlockDigest(mutationID, copied.placeholderID), "", false)
 		if err != nil {
 			return jobs, err
 		}

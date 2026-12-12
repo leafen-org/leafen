@@ -5,11 +5,11 @@ import { timelineTableCover } from "./timelineShownEdge";
 /** The edge a bar lies past, along the reading direction: the days' start or their end. */
 export type BringSide = "start" | "end";
 
-/** How far in from an edge a bar an arrow brings in comes: Notion's 200px at every zoom and width (seen 2026-11-11). */
+/** How far in from an edge a bar an arrow brings in comes: 200px at every zoom and width. */
 export const BROUGHT_IN = 200;
 /**
  * How long a bar being brought in is followed after the days were last drawn
- * again under it: Chrome's smooth scroll took 0.85 s over 3,500px (2026-11-17).
+ * again under it: Chrome's smooth scroll took 0.85 s over 3,500px.
  */
 const FOLLOWED_FOR = 1500;
 /** Frames the scroll may stand still before it is started again (a smooth scroll moves every frame once begun). */
@@ -24,9 +24,7 @@ export function inlineSpan(view: DOMRect, viewWidth: number, rect: DOMRect, rtl:
  * The scroll that brings a bar in: past the end the end of its days comes
  * 200px before that edge, past the start their start 200px past the table,
  * however long it is — its days, not the bar drawn inside them
- * (.timelineBar's inline margins), as Notion's (seen 2026-11-17 at 1440: the
- * days 1040..1240 and the bar 1042..1239 by the end edge at 1440; 470..670
- * and 472..669 past the start at 270).
+ * (.timelineBar's inline margins).
  */
 function bringingScroll(scroller: HTMLElement, bar: HTMLElement, side: BringSide) {
   const span = inlineSpan(scroller.getBoundingClientRect(), scroller.clientWidth, bar.getBoundingClientRect(), readsRightToLeft(scroller));
@@ -55,14 +53,13 @@ function letGo(going: MutableRefObject<Going | null>) {
  * Brings a drawn bar in by a smooth scroll, its days' end 200px before the end
  * edge or their start 200px past the table, and follows it there.
  *
- * A bar near the end of the timeline's window is reached only as the window
- * is drawn again around its middle (TimelineCanvas's onNearEnd) and the days
- * are placed again under it, each placing cutting the smooth scroll short.
- * Followed each frame, the scroll heads on to where the bar stands now: started
- * again when the bar moved along the days or the scroll stood still short of it,
- * so the bar still ends 200px in, as Notion's (seen 2026-11-17 at 1440: a bar
- * three and a half months on, brought in by its arrow after "오늘"). The
- * viewer's own press, key, wheel or touch lets it go.
+ * A bar near the end of the timeline's window is reached only as the window is
+ * drawn again around its middle (TimelineCanvas's onNearEnd) and the days are
+ * placed again under it, each placing cutting the smooth scroll short. Followed
+ * each frame, the scroll heads on to where the bar stands now: started again
+ * when the bar moved along the days or the scroll stood still short of it, so
+ * the bar still ends 200px in. The viewer's own press, key, wheel or touch lets
+ * it go.
  */
 export function useTimelineBringing(barElements: MutableRefObject<Map<string, HTMLElement>>) {
   const going = useRef<Going | null>(null);

@@ -1,16 +1,16 @@
-/* A phone's list, as Notion's (seen 2026-10-25 at 375px, inline and full
-   page, grouped or not): each row 4px 4px 4px 5px in, its 30px title line
-   (the 22px icon, the 16px/500 title 32px in) over its properties' line,
-   30px in, 30px high and 6px more (6px with none to show) — 44px, 74px with
-   a property, 2px apart; an option's pill 18px, 8px in, 13px; no pencil.
+/* A phone's list (at 375px, inline and full page, grouped or not): each row
+   4px 4px 4px 5px in, its 30px title line (the 22px icon, the 16px/500 title
+   32px in) over its properties' line, 30px in, 30px high and 6px more (6px
+   with none to show) — 44px, 74px with a property, 2px apart; an option's
+   pill 18px, 8px in, 13px; no pencil.
    "+ 새 페이지" is 44px, its 20px plus 6px in and its 16px words where the
    titles are; "+ 신규 그룹" 30px with the 20px plus and 16px words. Its first
    row starts 5px under the view's tools, 7px under its view pill, by every
-   list's 4px and the row's 1px (Notion's list 4px 0 and each row's box 1px
-   0, read 2026-11-15 on a Galaxy A90 at 411), a grouped list's first head
-   2px, groups follow one another with no space, and a group with no value
-   names itself in 15px. An inline list ends 38px short of the screen's edge,
-   and grouped, lines each row from 30px in to its end. */
+   list's 4px and the row's 1px (the list 4px 0 and each row's box 1px 0, at
+   411), a grouped list's first head 2px, groups follow one another with no
+   space, and a group with no value names itself in 15px. An inline list
+   ends 38px short of the screen's edge, and grouped, lines each row from
+   30px in to its end. */
 :global([data-phone="true"]) .list[data-grouped="true"] {
   padding-top: 3px;
 }
@@ -33,12 +33,11 @@
 }
 /* The values line under the title holds each value in its wide screen's
    cell, 14px words 8px in on 30px, the cells 2px apart and the first 17px
-   in, so its words start 30px into the row (Notion's, read 2026-11-15 on a
-   Galaxy A90 at 411: words, a number, an option and a date after the
-   title); a status takes its 20px pill. */
+   in, so its words start 30px into the row; a status keeps the wider
+   screen's list pill (18px, 9px before its dot, 11px after its name, 13px). */
 :global([data-phone="true"]) .listMeta {
   flex: 0 0 100%;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0 2px;
   max-width: none;
   min-height: 36px;
@@ -46,20 +45,58 @@
   padding-block: 0 6px;
   padding-inline: 17px 0;
 }
-:global([data-phone="true"]) .listMeta .listField .chip[data-status-chip] {
-  --chip-height: 20px;
-  padding-inline: 7px 9px;
-  border-radius: 10px;
-  font-size: 14px;
+/* It stays one line however long its values, the row cutting it at its end:
+   each value at its own width up to its room, as a wider screen's list
+   (DatabaseListRowRoom) — 150px, a select's or tags' 200, a text's 300, a
+   person's 350, or its share of the line where that is more; a status, a
+   formula and a checkbox whole; a date at least 100 — its words ending in
+   "…" past it. */
+:global([data-phone="true"]) .listMeta {
+  min-width: 0;
+  overflow: visible;
 }
-/* A row's checkbox stays by its title, on the first line (2026-11-08). */
+:global([data-phone="true"]) .listMeta .listField {
+  min-width: 20px;
+  max-width: max(150px, var(--list-value-part, 8%));
+  overflow: hidden;
+}
+:global([data-phone="true"]) .listMeta .listField:is([data-value-type="date"], [data-value-type="created_time"], [data-value-type="last_edited_time"]) {
+  min-width: 100px;
+}
+:global([data-phone="true"]) .listMeta .listField:is([data-value-type="select"], [data-value-type="multi_select"]) {
+  max-width: max(200px, var(--list-value-part, 8%));
+}
+:global([data-phone="true"]) .listMeta .listField[data-value-type="multi_select"] > .chip {
+  flex: none;
+}
+:global([data-phone="true"]) .listMeta .listField[data-value-type="rich_text"] {
+  max-width: max(300px, var(--list-value-part, 8%));
+}
+:global([data-phone="true"]) .listMeta .listField:is([data-value-type="person"], [data-value-type="created_by"], [data-value-type="last_edited_by"]) {
+  max-width: max(350px, var(--list-value-part, 8%));
+}
+:global([data-phone="true"]) .listMeta .listField:is([data-value-type="status"], [data-value-type="formula"], [data-value-type="checkbox"]) {
+  max-width: none;
+}
+:global([data-phone="true"]) .listMeta .listField .cardField:not([data-checkbox-field], [data-rollup-checks], [data-formula-checks],
+  :has(> :is(.cardCheckbox, .personChip, [data-number-display]))) {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A row's checkbox stays by its title, on the first line, and its icon and
+   title stand the checkbox's 30px further in than a row without one, past
+   it, as on a wider screen. */
 :global([data-phone="true"]) .listCompletion {
   align-self: flex-start;
   height: 38px;
 }
+:global([data-phone="true"]) .listCompletion + .listRow {
+  padding-inline-start: calc(30px + 5px);
+}
 /* A row whose shown values are all empty keeps its title's line and the 6px
-   under it, its values' line left out (Notion's, seen 2026-11-15 at 402pt: a
-   row 44 high, 74 with a date shown, 2 apart). */
+   under it, its values' line left out. */
 :global([data-phone="true"]) .listLead:not(:has(.listField:not(:empty), .listAddDate)) {
   display: none;
 }
@@ -71,9 +108,7 @@
 }
 /* What the view lists before the title stays on the title's line before its
    icon, each value 14px in its 8px-in cell as on a wider screen, and a row
-   with nothing listed after the title has no values line: 38px (Notion's,
-   read 2026-11-15 on a Galaxy A90 at 411 — a date before the title, the
-   rows 40 apart; with words after the title too, 44 and 74). */
+   with nothing listed after the title has no values line: 38px. */
 :global([data-phone="true"]) .listMeta:empty {
   display: none;
 }
@@ -85,9 +120,7 @@
 :global([data-phone="true"]) [data-database-placement="inline"] .list {
   margin-inline-end: 14px;
 }
-/* A database's own page ends its list 32px short of the edge, as its gallery
-   (DatabasePhoneCards; Notion's, read 2026-11-15 on a Galaxy A90 at 411: rows
-   347 wide from 32px in). */
+/* A database's own page ends its list 32px short of the edge, as its gallery. */
 :global([data-phone="true"] :is([data-kind="database"], [data-database-page="true"])) [data-database-placement="inline"] .list {
   margin-inline-end: 8px;
 }

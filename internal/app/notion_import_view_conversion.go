@@ -3,7 +3,6 @@ package app
 import (
 	"encoding/json"
 	"net/url"
-	"sort"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -70,7 +69,7 @@ func newNotionImportViewConverter(
 	// in the rows' values; "me" is whoever looks at the view.
 	converter.scope.userToNative = func(id string) (string, bool) {
 		id = strings.TrimSpace(id)
-		return importedPeopleSourcePrefix + id, id != ""
+		return notionMigrationKeptID(id), id != ""
 	}
 	converter.scope.rowToNative = rowToNative
 	return converter, nil
@@ -96,19 +95,6 @@ func (converter *notionImportViewConverter) property(reference any) (notionViewP
 	}
 	property, found := converter.scope.byName[text]
 	return property, found
-}
-
-type notionImportViewReasons map[string]struct{}
-
-func (reasons notionImportViewReasons) add(reason string) { reasons[reason] = struct{}{} }
-
-func (reasons notionImportViewReasons) sorted() []string {
-	result := make([]string, 0, len(reasons))
-	for reason := range reasons {
-		result = append(result, reason)
-	}
-	sort.Strings(result)
-	return result
 }
 
 // importViewPlacedRowsMax is how many rows a view an import makes places at

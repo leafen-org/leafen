@@ -5,12 +5,12 @@ import (
 	"strings"
 )
 
-// A block's words are written as Notion's export writes them, a line break a
-// plain line end (workspace_export_document_markdown.go), and Notion's export
-// writes every line of them as it is. A line after a break that Markdown
+// A block's words are written with a line break a plain line end
+// (workspace_export_document_markdown.go), every line of them as it is. A
+// line after a break that Markdown
 // reads as another block's start then leaves the block when the file is
-// imported again, in Leafen and in Notion alike (seen 2026-12-01 importing
-// synthetic files into Notion: under a paragraph's or a quote's words "- b",
+// imported again, in Leafen and in Notion alike (under a paragraph's or a
+// quote's words "- b",
 // "* b", "+ b", "1. b", "2. b", "1) b" and "- [ ] b" start a list, and
 // "---", "===" or "-" makes the words above a heading), and a quote's line
 // that starts with ">" loses it to the quote's markers. So such a line has
@@ -21,14 +21,14 @@ import (
 // import and Leafen's keep those lines in the words, but CommonMark tools —
 // Obsidian, the Import Toolbox's Markdown tools — read a heading, a quote
 // and math there; escaped ("\#", "\>", "\$\$") every one of them reads the
-// line as it was (seen 2026-12-01 in two Notion imports, a "\$\$" with words
-// after it in one), where "\$$" would leave "$x$" of "$$x$$" an equation. A
-// line of "|" stays as Notion's export writes it, which every one of them
+// line as it was, a "\$\$" with words after it too, where "\$$" would
+// leave "$x$" of "$$x$$" an equation. A
+// line of "|" stays as it is, which every one of them
 // keeps, and so does a block's first line, save one whose number a list
 // would take: a first number other than 1, or a number right after the first
 // marker ("2026. 12. 1. 회의", "3. 결론", "1. 2. b"), read again as lists
 // counted from 1 (Leafen's, Notion's and the note tools' imports alike, and
-// Notion's export writes a list's own start as 1), would lose "2026", "12",
+// the export writes a list's own start as 1), would lose "2026", "12",
 // "3" or "2". Its first marker is escaped ("2026\. 12. 1. 회의").
 
 var (

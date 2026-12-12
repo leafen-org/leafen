@@ -1,4 +1,5 @@
 import { triggerBrowserFileDownload } from "@/lib/browserFileDownload";
+import { giveFocusBack } from "@/lib/focusGiveBack";
 import { printSvgPages, svgPrintPages } from "@/lib/printSvgPages";
 import { appBridgeRefusal } from "./appFrameBridge";
 import { pressedInFrame } from "./appFramePress";
@@ -16,12 +17,44 @@ const APP_DOWNLOAD_MAX_BYTES = 96 * 1024 * 1024;
  * asked is open, once the person has used the page, as a PDF it made prints
  * (printDocument).
  */
-export async function printAppPages(params: Record<string, unknown>, ended: AbortSignal) {
+export async function printAppPages(params: Record<string, unknown>, ended: AbortSignal, frame?: HTMLIFrameElement | null) {
   const pages = svgPrintPages(params.pages);
   if (!pages) throw appBridgeRefusal("invalidCall");
   if (navigator.userActivation && !navigator.userActivation.hasBeenActive) throw appBridgeRefusal("needsClick");
+  focusFrameAfterPrint(frame, ended);
   await printSvgPages(pages, plainName(params.title), ended);
   return null;
+}
+
+let focusBackStop: (() => void) | null = null;
+
+/**
+ * Gives the app's frame the focus again once the print window closes, when
+ * Chrome hands it back to Leafen's page instead: the page's window takes the
+ * focus with the frame as its active element, but the frame's document
+ * doesn't have it, and the next key goes nowhere (Chrome 159, 2026-12-10: one
+ * PDF print in two, cancelled or printed). Within the frame the app puts it
+ * where it was, as when the frame gets the focus back after any window over
+ * it. Waits for that until the frame closes or asks to print again.
+ */
+export function focusFrameAfterPrint(frame: HTMLIFrameElement | null | undefined, until: AbortSignal) {
+  focusBackStop?.();
+  const view = frame?.ownerDocument.defaultView;
+  if (!frame || !view) return;
+  const stop = () => {
+    view.removeEventListener("focus", back, true);
+    until.removeEventListener("abort", stop);
+    if (focusBackStop === stop) focusBackStop = null;
+  };
+  const back = (event: FocusEvent) => {
+    if (event.target !== view || frame.ownerDocument.activeElement !== frame) return;
+    stop();
+    // The frame element already is the page's active element, so focusing it does nothing: its window takes the focus.
+    giveFocusBack({ when: () => frame.isConnected && frame.ownerDocument.activeElement === frame, give: () => frame.contentWindow?.focus() });
+  };
+  focusBackStop = stop;
+  view.addEventListener("focus", back, true);
+  until.addEventListener("abort", stop, { once: true });
 }
 
 /**

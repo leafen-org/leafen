@@ -1,6 +1,6 @@
-/* Notion's "표 데이터 미리보기" (seen 2026-10-11): 800×496 in the window's
-   middle, 12px corners; a 48px head 24px in with the group's chip and its
-   28px tools; a table 24px in of 200px columns (the title 276px) with 36px rows. */
+/* "표 데이터 미리보기": 800×496 in the window's middle, 12px corners; a 48px head
+   24px in with the group's chip and its 28px tools; a table 24px in of 200px
+   columns (the title 276px) under a 36px head row, its rows 37px apart. */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -105,7 +105,7 @@
 
 /* The table starts 24px in, its heads 36px with their property's icon 8px
    in and the name 8px after it in grey, the title's column 276px with its
-   page's icon before its name in 14px/500 (Notion's, seen 2026-11-12). */
+   page's icon before its name in 14px/500. */
 .table {
   margin-inline-start: 24px;
   border-collapse: collapse;
@@ -152,10 +152,21 @@
 }
 
 .table td {
+  height: 37px;
   overflow: hidden;
   color: var(--text-default);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* A cell's value in the table's 14px words, as in the database's own table
+   and not a card's smaller ones; several options' chips 8px apart. */
+.table td:not([data-title]) * {
+  font-size: 14px;
+}
+
+.table td:not([data-title]) > :not(:first-child) {
+  margin-inline-start: 8px;
 }
 
 .title {
@@ -182,7 +193,7 @@
 
 /* "열기" as a table's title cell has it under the pointer: 6px down and 4px
    in from the cell's end, with its middle-peek mark, in the rows' shared
-   look (RowOpenButton.module.css; Notion's, seen 2026-11-12). */
+   look (RowOpenButton.module.css). */
 .openRow {
   composes: button from "../RowOpenButton.module.css";
   position: absolute;
@@ -203,7 +214,7 @@
   pointer-events: auto;
 }
 
-/* As wide as its rows, 180 to 250px, as Notion's (seen 2026-11-11). */
+/* As wide as its rows, 180 to 250px. */
 .menu {
   z-index: 1;
   display: flex;
@@ -248,7 +259,7 @@
 }
 
 /* "⛁ 〈DB〉 열기" in the language's order, its name cut short before the
-   words: the words' space falls away in the row, as Notion's. */
+   words: the words' space falls away in the row. */
 .menuOpen {
   display: flex;
   align-items: center;
@@ -262,8 +273,8 @@
   min-width: 0;
 }
 
-/* The database's 16px icon, 4px in and 2px before its name: the cylinder
-   grey, an emoji its share of its box (typography.css; 11.2px), as Notion's. */
+/* The database's 16px icon, 4px in and 2px before its name: the cylinder grey,
+   an emoji its share of its box (typography.css; 11.2px). */
 .menuItem .menuDatabaseIcon {
   display: flex;
   flex: none;
@@ -288,7 +299,11 @@
   text-overflow: ellipsis;
 }
 
-/* Its 44px filter bar under the head, 24px in, as Notion's. */
+/* Its 44px filter bar 4px under the head, 24px in, with no line over it. */
+.filters > [data-quick-filter-bar] {
+  border-top: 0;
+}
+
 .filters {
   display: flex;
   flex: 0 0 44px;
@@ -297,7 +312,7 @@
   padding: 0 24px;
 }
 
-/* With no row left, "필터 편집하기" under the head row, as Notion's. */
+/* With no row left, "필터 편집하기" under the head row. */
 .empty {
   display: flex;
   justify-content: center;
@@ -322,11 +337,10 @@
   background: var(--bg-hover);
 }
 
-/* A chart's group: its name 17px bold, the head 53 high with it 30 under
-   the top (Notion's, seen 2026-11-11). */
+/* A chart's group: its name 17px bold in the middle of the head's 36px under
+   its 12px top. */
 .head[data-plain-title] {
-  flex-basis: 53px;
-  padding-top: 8px;
+  padding-top: 12px;
 }
 
 .headTitle {
@@ -340,7 +354,7 @@
 }
 
 /* Its rows by what the chart stacks by: each part's "▼" and chip over its
-   own table (Notion's, seen 2026-11-11). */
+   own table. */
 .section + .section {
   margin-top: 12px;
 }

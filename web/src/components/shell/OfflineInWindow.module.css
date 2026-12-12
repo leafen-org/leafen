@@ -1,6 +1,5 @@
 /* What a window says in place of its contents while the server can't be
-   reached (OfflineInWindow.tsx), as Notion's phone (measured 2026-12-03 on
-   a Galaxy A90's Chrome at 411, light, dpr 2.625). Its contents stay laid
+   reached (OfflineInWindow.tsx). Its contents stay laid
    out as before, only out of sight while it shows. */
 .kept {
   display: contents;

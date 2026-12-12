@@ -6,22 +6,16 @@ const releaseBuild = true
 
 // What a release trusts and reads by itself, written here once the
 // maintainers made the production keys (their private halves stay encrypted,
-// off this repository): the keys that sign the release notice and desktop
-// update list and the sponsor list without a person (each key signs only its
-// own lists: the sponsor key can't sign an update), the address those lists are published under, and the
-// official app catalog. Until the keys are here a release build trusts none
+// off this repository): the key that signs the release notice and desktop
+// update list, the address those lists are published under, and the
+// official app catalog. Until the key is here a release build trusts none
 // and won't start (release_keys.go).
-var (
-	releaseNoticeKeys = map[string]string{
-		"leafen-release-2026-11": "dPibCp2RRJHo-bXBgFwDgUMHsLlGzVJH_pjMJtmr62Q",
-	}
-	sponsorListKeys = map[string]string{
-		"leafen-sponsors-2026-11": "aeT2ds5I6M3QRVFETMRZc_pmh93Vf7iIq73wYelzuTY",
-	}
-)
+var releaseNoticeKeys = map[string]string{
+	"leafen-release-2026-11": "dPibCp2RRJHo-bXBgFwDgUMHsLlGzVJH_pjMJtmr62Q",
+}
 
 // officialReleaseListURL is the address the release's lists are under
-// (release-v1.json, sponsors-v1.json, desktop-v2.json; docs/release-lists.md);
+// (release-v1.json, desktop-v2.json; docs/release-lists.md);
 // LEAFEN_RELEASE_LIST_URL names another.
 const officialReleaseListURL = "https://leafen.org/lists"
 

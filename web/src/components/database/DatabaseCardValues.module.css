@@ -2,11 +2,9 @@
    (the card's box, edge, sizes and title stay there): the values under a
    card's title, links, loading columns, "+ 신규 그룹" and a phone's board.
    Merged after it in databaseSheet.ts, which keeps the cascade's order. */
-/* Each value on its own 28px line, 11px in, in the page's words, as Notion's
-   (seen 2026-11-04: 40 for the title alone, then 37 + 28 a line + 7.5). A
-   line keeps 5px over and under what it holds, its chips 6px apart and 4px
-   between their lines when they wrap (seen 2026-11-11: seven tags over two
-   lines from 5px in, 22px apart, the line 50 high). */
+/* Each value on its own 28px line, 11px in, in the page's words. A line
+   keeps 5px over and under what it holds, its chips 6px apart and 4px
+   between their lines when they wrap. */
 .cardMeta {
   display: flex;
   flex-direction: column;
@@ -25,7 +23,7 @@
 .cardLine:empty {
   display: none;
 }
-/* A button's line holds its ringed 24px button 10px in, 32 high (Notion's, seen 2026-11-12). */
+/* A button's line holds its ringed 24px button 10px in, 32 high. */
 .cardLine[data-card-button] {
   padding: 4px 5px;
 }
@@ -33,15 +31,13 @@
   margin: 0;
 }
 /* Unwrapped, a value's chips stay on one line, each narrowing with the others
-   and ending its name in "…" (Notion's board and gallery, seen 2026-11-12:
-   "가…", "알파 베타 감마 …" and "Long option name …" across a 288 line). */
+   and ending its name in "…". */
 :is(.card, .galleryCard):not([data-wrap="true"]) .cardLine {
   flex-wrap: nowrap;
   min-width: 0;
 }
-/* A rollup's options keep their whole widths there and the card cuts the
-   line, as its pages do (Notion's board and gallery, seen 2026-11-12: a
-   rollup's "In progress" cut at the card's edge over a multi-select's "가…"). */
+/* A rollup's options keep their whole widths there and the card cuts the line,
+   as its pages do. */
 :is(.card, .galleryCard):not([data-wrap="true"]) .cardLine .chip[data-rollup-option] {
   flex: none;
   max-width: none;
@@ -51,7 +47,7 @@
   font-size: 12px;
 }
 /* Wrapped, a value shows its line breaks as lines; unwrapped, one line with a
-   space for each, as Notion's card (seen 2026-11-11). */
+   space for each. */
 .card[data-wrap="true"] .cardField {
   white-space: pre-wrap;
 }
@@ -85,7 +81,7 @@
   color: #fff;
 }
 /* A link's line keeps its text inline so its faint line sits under the
-   text, as Notion's card (seen 2026-11-03). */
+   text. */
 .cardField.cardLinkField {
   display: block;
 }
@@ -140,8 +136,7 @@
 }
 /* A column's "+ 새 페이지" is a card of its own: 40px, its "+" 10px in and its
    15px words at 32, 10px round, ringed as the column's cards, in the tertiary
-   text without washes (Notion's, seen 2026-11-15: 260x40, rgb(125,122,117)
-   ringed rgba(255,255,243,.082) in dark, as its cards). */
+   text without washes. */
 .boardAdd {
   display: flex;
   align-items: center;
@@ -158,10 +153,10 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* "+ 신규 그룹": as wide as its words, 30px, its 16px "+" 6px in and 8px
-   before them, in the tertiary text and icon colors, its top 10px under
-   the columns' — 4px into a 38px band 6px under them — on a board and in
-   the layout builder's alike (Notion's, seen 2026-10-11 and 2026-11-12). */
+/* "+ 신규 그룹": as wide as its words, 30px, its 16px "+" 6px in and 8px before
+   them, in the tertiary text and icon colors, its top 10px under the
+   columns' — 4px into a 38px band 6px under them — on a board and in the
+   layout builder's alike. */
 .boardAddGroup {
   display: flex;
   align-items: center;
@@ -190,7 +185,7 @@
   color: var(--text-secondary);
   outline: none;
 }
-/* The layout builder's, which does nothing: no hover tint, the plain arrow cursor (Notion's, seen 2026-11-12). */
+/* The layout builder's, which does nothing: no hover tint, the plain arrow cursor. */
 .boardAddGroup[aria-disabled="true"] {
   cursor: default;
 }
@@ -199,7 +194,7 @@
   color: var(--text-tertiary);
 }
 
-/* A page's own icon before a card's title, while "페이지 아이콘 표시" is on (seen 2026-10-05). */
+/* A page's own icon before a card's title, while "페이지 아이콘 표시" is on. */
 .cardTitleIcon {
   display: inline-flex;
   margin-inline-end: 6px;
@@ -208,8 +203,7 @@
 .card > .cardTitle .cardTitleIcon {
   margin-inline-end: 2px;
 }
-/* A card's own name being typed sits 1px lower, its values 2px (Notion's,
-   seen 2026-11-06: the field at 8.8, its icon at 11, values from 45 against 43.5). */
+/* A card's own name being typed sits 1px lower, its values 2px. */
 .card > .cardTitle:has([data-row-title-editor]) {
   padding-top: 9px;
   padding-bottom: 7px;
@@ -218,25 +212,21 @@
 .card > .cardTitle:has([data-row-title-editor]) .cardEditingIcon {
   margin: 0 1px;
 }
-/* The empty page's icon by a name being typed, in the icons' grey (Notion's, seen 2026-11-06). */
+/* The empty page's icon by a name being typed, in the icons' grey. */
 .cardEditingIcon {
   color: var(--icon-secondary);
 }
 
 /* "열 배경색": each column, its head and cards, on a faint wash of its
-   option's color, as Notion's board (seen 2026-10-05: 276px columns with
-   8px sides, 10px corners; its washes and accents measured 2026-11-02 —
-   default, gray and no value on one wash). */
+   option's color (276px columns with 8px sides, 10px corners; default, gray
+   and no value on one wash). */
 .board[data-column-colors="true"] .boardCol {
   --board-col-wash: var(--board-col-bg);
   background: var(--board-col-wash);
 }
-/* With its washes switched off a board's columns sit 4px higher (Notion's,
-   seen 2026-11-06); a board whose groups have no colors, by people or by
-   what cards hold, sits where a washed one does (seen 2026-11-12: heads at
-   186, as a board by options with its washes), and so does one split by
-   sub-groups (seen 2026-11-15: heads at 174.4 with or without washes, 170.4
-   without sub-groups). */
+/* With its washes switched off a board's columns sit 4px higher; a board
+   whose groups have no colors, by people or by what cards hold, sits where
+   a washed one does, and so does one split by sub-groups. */
 .board[data-column-colors="false"]:not(:has(> [data-board-lanes])) {
   padding-top: 4px;
 }
@@ -260,22 +250,20 @@
 .board[data-column-colors="true"] .boardCol[data-group-color="pink"] { --card-bg: var(--c-card-bg-pink); --card-hover: var(--c-card-hover-pink); --card-ring: var(--c-card-ring-pink); }
 .board[data-column-colors="true"] .boardCol[data-group-color="red"] { --card-bg: var(--c-card-bg-red); --card-hover: var(--c-card-hover-red); --card-ring: var(--c-card-ring-red); }
 /* A coloured column counts its cards, and offers "+ 새 페이지", in its
-   option's accent; a default one or one without an option in dark grey
-   (Notion's, seen 2026-10-24 and 2026-11-02). */
+   option's accent; a default one or one without an option in dark
+   grey. */
 .board[data-column-colors="true"] .boardCol .boardColHead .boardCount { color: var(--group-accent, var(--text-accent-secondary)); }
-/* Its head's "⋯ +" take the accent its "+ 새 페이지" has, pointed at too (Notion's,
-   seen 2026-11-15: rgb(39,131,222) on a blue column, rgb(188,186,182) on a default one). */
+/* Its head's "⋯ +" take the accent its "+ 새 페이지" has, pointed at too. */
 .board[data-column-colors="true"] .boardCol .boardColHead .boardGroupMore { color: var(--group-add, var(--text-accent-secondary)); }
 /* A coloured column's "+ 새 페이지" in the option's accent — the same in both
-   themes, as a number's bar — or dark grey without one (Notion's, seen
-   2026-11-05 in dark, 8 under the last card). */
+   themes, as a number's bar — or dark grey without one. */
 .board[data-column-colors="true"] .boardCol .boardAdd {
   color: var(--group-add, var(--text-accent-secondary));
 }
-/* A relation tab's "↗ 기존 항목 연결" under it in the same accent (Notion's, seen 2026-11-12). */
+/* A relation tab's "↗ 기존 항목 연결" under it in the same accent. */
 .board[data-column-colors="true"] .boardCol .boardAddLink > button { color: var(--group-add, var(--text-accent-secondary)); }
-/* A default option's column rings its cards and "+ 새 페이지" as a grey one does
-   (Notion's, seen 2026-11-05: rgba(255,255,243,.082) in dark). */
+/* A default option's column rings its cards and "+ 새 페이지" as a grey one
+   does. */
 .board[data-column-colors="true"] .boardCol[data-group-color="default"] { --card-ring: var(--c-card-ring-gray); }
 .board[data-column-colors="true"] .boardCol[data-group-color="gray"] { --group-add: rgb(142, 139, 134); }
 .board[data-column-colors="true"] .boardCol[data-group-color="brown"] { --group-add: rgb(182, 137, 101); }
@@ -287,10 +275,8 @@
 .board[data-column-colors="true"] .boardCol[data-group-color="pink"] { --group-add: rgb(219, 105, 153); }
 .board[data-column-colors="true"] .boardCol[data-group-color="red"] { --group-add: rgb(229, 100, 88); }
 
-/* Compact cards, as Notion's card layout offers: the values side by side,
-   each in its own 28px box 5px in on both sides, wrapping to the next row
-   (seen 2026-11-05: title 36.5, values from 6 in, their text 11 in, four of
-   글·날짜·상태·선택 on the first row of a 260px card, 8 under the last row). */
+/* Compact cards: the values side by side, each in its own 28px box 5px in
+   on both sides, wrapping to the next row. */
 :global([data-card-layout="compact"]) .card .cardMeta {
   flex-direction: row;
   flex-wrap: wrap;
@@ -300,11 +286,11 @@
   padding: 0 5px;
 }
 
-/* A card's related pages, as Notion's board and gallery cards (seen
-   2026-11-11): side by side on the value's line, 6px apart and 4px between
-   lines, each its 16px icon and 3px after it its name, 12px/500 on an 18px
-   line; within the card's width, a long name wrapping when the card wraps
-   its values ("Tone Ttwo" on one line, a long one over two). */
+/* A card's related pages, on board and gallery cards alike: side by
+   side on the value's line, 6px apart and 4px between lines, each its 16px
+   icon and 3px after it its name, 12px/500 on an 18px line; within the
+   card's width, a long name wrapping when the card wraps its values ("Tone
+   Ttwo" on one line, a long one over two). */
 .cardLine > .relationChips {
   flex: 1 1 100%;
   min-width: 0;
@@ -334,8 +320,7 @@
   overflow-wrap: anywhere;
   white-space: normal;
 }
-/* Unwrapped, they stay on one line, cut at the card's edge (Notion's
-   gallery, seen 2026-11-11: a long name, then nothing more of the line). */
+/* Unwrapped, they stay on one line, cut at the card's edge. */
 :is(.card, .galleryCard):not([data-wrap="true"]) .cardLine > .relationChips {
   flex-wrap: nowrap;
   overflow: hidden;
@@ -346,7 +331,7 @@
 }
 
 /* A compact card's relation shows its first page and "+N" for the rest, 6px
-   after it in the secondary grey (Notion's, seen 2026-11-05: "다 +1"). */
+   after it in the secondary grey. */
 .relationMore {
   display: none;
 }
@@ -360,10 +345,9 @@
   color: var(--text-secondary);
 }
 
-/* Wider than the page's text, an inline board runs across the page, its
-   first column where the text starts, the page's margin after its last one's
-   12px (the reach less 8, as a table's), its box where its table's is (usePageWideTable;
-   Notion's, seen 2026-11-02, 2026-11-12 and 2026-11-15 at 1440: 264–1419, scrolled 164). */
+/* Wider than the page's text, an inline board runs across the page, its first column where
+   the text starts, the page's margin after its last one's 12px (the reach less 8, as a
+   table's), its box where its table's is (usePageWideTable). */
 .board[data-page-wide="true"] {
   width: var(--page-wide-width);
   max-width: none;
@@ -371,14 +355,13 @@
   padding-inline-start: var(--page-wide-reach, var(--page-wide-offset));
   padding-inline-end: calc(var(--page-wide-reach, var(--page-wide-offset)) - 8px);
 }
-/* A phone's stands 6px left of the screen (usePageWideTable's edge) and ends 6px short of it, its last group's gap
-   its end (Notion's, measured 2026-11-16 at 402pt in iPhone Safari's Web Inspector: −6..396, first column 26..302). */
+/* A phone's stands 6px left of the screen (usePageWideTable's edge) and ends 6px short of it, its last group's gap its
+   end. */
 :global([data-phone="true"]) .board[data-page-wide="true"] { padding-inline-end: 0; }
 
-/* "전체 줄 표시": a compact card's property on a line of its own, as
-   Notion's (seen 2026-11-03), the others still packed around it — a 28px
-   line with its value 5px in, as a packed value's box (seen 2026-11-12: the
-   line 248 wide 6 in a 260 card, its text 11 in). */
+/* "전체 줄 표시": a compact card's property on a line of its own, the others
+   still packed around it — a 28px line with its value 5px in, as a packed
+   value's box. */
 .cardFullLine {
   display: flex;
   flex: 0 0 100%;
@@ -392,8 +375,8 @@
 }
 /* A card being made's property slot (BoardColumn's draft card): its value,
    or an empty one's 14px icon and "이름 추가" in grey 6px past it, a box and
-   its name for a checkbox; pointed at, lit (Notion's, seen 2026-11-06). */
-/* Its lit box 6px in from the card's edge, the words still 11px (Notion's, seen 2026-11-06: 248 wide at 6 in a 260 card). */
+   its name for a checkbox; pointed at, lit. */
+/* Its lit box 6px in from the card's edge, the words still 11px. */
 .draftSlot {
   margin: 0 1px;
   padding: 0 5px;
@@ -406,9 +389,7 @@
   background: var(--bg-hover);
 }
 /* Its lines 2px higher than a card's values, its values where a card's are;
-   an empty one's icon 1.4px out of them and its words 5.4px past it
-   (Notion's draft card, seen 2026-11-06: lines from 255.4, the icon at 967.6,
-   the words at 989, a box at 969 in a card at 958). */
+   an empty one's icon 1.4px out of them and its words 5.4px past it. */
 .card[data-board-draft-card] > [data-board-draft-slots] {
   margin-top: -2px;
 }
@@ -432,17 +413,17 @@
   border-radius: 3px;
   vertical-align: -2px;
 }
-/* A checkbox's name 5px past its box (Notion's draft card, seen 2026-11-06). */
+/* A checkbox's name 5px past its box. */
 .draftSlot[data-draft-checkbox] .cardCheckboxName {
   margin-inline-start: 1px;
 }
 
-/* A phone's board, as Notion's mobile web (seen 2026-11-12 at 402pt): a
-   card's title 17px on its 25.5px line, 12 under the card's top, and 12 over
-   its bottom alone (49.5 high) or 6 over its values; the values 14px, a chip
-   20 high, so a line of words is 31 and one of chips 30. Cards and "+ 새
-   페이지" stand 10 apart, and "+ 새 페이지" is a 52px card of its own with its
-   17px words 5 after a 22px "+" 8 in, with column colors or without. */
+/* A phone's board: a card's title 17px on its 25.5px line, 12 under the
+   card's top, and 12 over its bottom alone (49.5 high) or 6 over its values;
+   the values 14px, a chip 20 high, so a line of words is 31 and one of chips
+   30. Cards and "+ 새 페이지" stand 10 apart, and "+ 새 페이지" is a 52px card of
+   its own with its 17px words 5 after a 22px "+" 8 in, with column colors or
+   without. */
 :global([data-phone="true"]) .boardCards,
 :global([data-phone="true"]) .boardCardSlot {
   gap: 10px;
@@ -478,8 +459,7 @@
   width: 22px;
   height: 22px;
 }
-/* Without the washes a phone's columns sit 4 higher too (Notion's, seen
-   2026-11-15 at 411 on the A90: padding-top 16 against 20 with them). */
+/* Without the washes a phone's columns sit 4 higher too. */
 :global([data-phone="true"]) .board:not([data-column-colors="true"]):not(:has(> [data-view-no-results], > [data-board-lanes])) {
   padding-top: 16px;
 }

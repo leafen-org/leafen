@@ -50,18 +50,15 @@ type Read = {
  * kept (an API's "New page") (2026-11-23); and for those the list lacks,
  * the icon it gives — or, without one, whether anything is in it — and
  * whether it is in the trash, itself, with its database or under a page
- * there, as Notion's mentions say (seen 2026-11-24 in Chrome at 1440, two
- * tabs), and its verification, a verified row's mention marked after its
- * name as Notion's is (seen 2026-11-30, two tabs), one that came in marks taking its icon with its name as it opens
+ * there, and its verification, a verified row's mention marked after its
+ * name, one that came in marks taking its icon with its name as it opens
  * (given only to those already drawn with their IDs, a row read while closed
  * and opened again was named and kept the plain page's icon, 2026-11-27).
  * Read at once as one comes on screen; again once the page list has stayed
  * still after a change (a share may open one that came closed); and again
  * at once when the page holding its database changed on another screen,
- * through the API or by an agent (useGraphChangesHeard), as Notion's
- * mention takes a row's new name within a second (2026-11-25, Chrome at
- * 1440: 0.6 s after an API rename, 1.2 s after
- * one typed in another tab). Read apart, the title kept what it first read
+ * through the API or by an agent (useGraphChangesHeard), so a mention takes
+ * a row's new name within a second. Read apart, the title kept what it first read
  * while the icon and the trash followed, and a row renamed elsewhere kept
  * its old name on an open page until it opened again (2026-11-25). Those
  * nearest the view are read (useMentionWindow), the others as they come

@@ -4,9 +4,9 @@ import { activeDateLocale, isKoreanLocale } from "@/lib/i18n";
 import { addDays, dateKey, shiftDateValueBy, shownDate } from "./dateUtils";
 import type { TableDateGrouping, TableGroupDescriptor } from "./tableGrouping";
 
-// Notion's relative groups (seen 2026-10-24): 지난 30일 · 지난 7일 · 어제 ·
-// 오늘 · 내일 · 다음 7일 · 다음 30일, the seventh and thirtieth days in, each
-// its days from today and its place; further off, each month by its name.
+// The relative groups: 지난 30일 · 지난 7일 · 어제 · 오늘 · 내일 · 다음 7일 · 다음
+// 30일, the seventh and thirtieth days in, each its days from today and
+// its place; further off, each month by its name.
 const RELATIVE = [["past30", -30, -8, 100], ["past7", -7, -2, 150], ["yesterday", -1, -1, 200], ["today", 0, 0, 300],
   ["tomorrow", 1, 1, 400], ["next7", 2, 7, 500], ["next30", 8, 30, 550]] as const;
 
@@ -18,11 +18,9 @@ function formatDay(date: Date, options: Intl.DateTimeFormatOptions) {
  * A week by its first and last days, its month and year written once where
  * the two share them and with no commas: "2026년 11월 22일 ~ 28일",
  * "2026년 11월 29일 ~ 12월 5일", "2026년 12월 27일 ~ 2027년 1월 2일";
- * "Nov 22 – 28 2026", "Nov 29 – Dec 5 2026", "Dec 27 2026 – Jan 2 2027"
- * (Notion's group names and chart axis, seen 2026-11-12 and twice
- * 2026-11-30 in Chrome). Korean puts one space each side of "~" whether the
- * browser's range puts them there or not (Chrome writes "29일~12월 5일"
- * across two months).
+ * "Nov 22 – 28 2026", "Nov 29 – Dec 5 2026", "Dec 27 2026 – Jan 2 2027".
+ * Korean puts one space each side of "~" whether the browser's range puts
+ * them there or not (Chrome writes "29일~12월 5일" across two months).
  */
 export function weekRangeLabel(first: Date, last: Date) {
   const range = new Intl.DateTimeFormat(activeDateLocale(), { year: "numeric", month: "short", day: "numeric" })
@@ -30,7 +28,7 @@ export function weekRangeLabel(first: Date, last: Date) {
   return isKoreanLocale() ? range.replace(/\s*~\s*/u, " ~ ") : range;
 }
 
-/** A month by its short name and year, "2026년 11월", "Nov 2026" (Notion's group names, as its chart axis). */
+/** A month by its short name and year, "2026년 11월", "Nov 2026" (the group names, as the chart axis's). */
 function monthLabel(start: Date) {
   return formatDay(start, { year: "numeric", month: "short" });
 }
@@ -62,8 +60,7 @@ export function dateGroup(date: Date, grouping: TableDateGrouping, startDayOfWee
     const start = new Date(date.getFullYear(), date.getMonth(), 1);
     return { key: `month:${start.getFullYear()}-${start.getMonth()}`, label: monthLabel(start), rank: start.getTime() };
   }
-  // A year by its number alone, "2026", in every language (Notion's, seen
-  // twice 2026-11-30 in Chrome on a Korean screen, as its chart axis).
+  // A year by its number alone, "2026", in every language.
   const start = new Date(date.getFullYear(), 0, 1);
   return { key: `year:${start.getFullYear()}`, label: String(start.getFullYear()), rank: start.getTime() };
 }
@@ -93,16 +90,15 @@ export function dateGroupDays(key: string, today: Date): { first: Date; last: Da
 const LAST_MINUTE = 23 * 60 + 59;
 
 /**
- * The date a row dropped in a view's date group (`key`) takes, as Notion's
- * (seen 2026-11-24 in Chrome at 1685, dpr 1, two tabs, by relative days and
- * weeks): its start brought into the group's days — to their first, at
- * 00:00 with a time, from before them; to their last, at 23:59, from after —
- * its end moved with it, so it keeps its length, its time zone and how it is
- * written (11-20~23 into 오늘 11-24~27; 11-25 10:00~12:30 into 오늘
- * 11-24 23:59~11-25 02:29; 11-24 into the week of 11-15~21 11-21; 11-22 into
- * 다음 30일 12-02; 11-22 into a month past the thirtieth day the last day
- * it holds). A row with no date takes the group's first day. Undefined for a
- * key that is no date group, or a date already in it.
+ * The date a row dropped in a view's date group (`key`) takes: its start
+ * brought into the group's days — to their first, at 00:00 with a time, from
+ * before them; to their last, at 23:59, from after — its end moved with it,
+ * so it keeps its length, its time zone and how it is written (11-20~23 into
+ * 오늘 11-24~27; 11-25 10:00~12:30 into 오늘 11-24 23:59~11-25 02:29; 11-24 into
+ * the week of 11-15~21 11-21; 11-22 into 다음 30일 12-02; 11-22 into a month
+ * past the thirtieth day the last day it holds). A row with no date takes
+ * the group's first day. Undefined for a key that is no date group, or a
+ * date already in it.
  */
 export function dateGroupDropValue(key: string, current: unknown, today = new Date()): unknown {
   const days = dateGroupDays(key, today);

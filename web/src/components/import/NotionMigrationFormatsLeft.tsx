@@ -32,7 +32,7 @@ export function NotionMigrationFormatsLeft({ migration, session, workspaceId }: 
         {kinds.map(({ kind, count }) => <li key={kind} data-notion-format-left={kind}>{said(kind, count)}</li>)}
       </ul>
       <NotionAgentHandoff session={session} workspaceId={workspaceId} step="finish" body={t("finish.body")}
-        move={(origin) => t("handoff.finish", { origin, id: workspaceId, migration: migration.id, interpolation: { escapeValue: false } })}
+        move={(origin) => t("handoff.finish", { origin, id: workspaceId, migration: migration.id, copied: true, interpolation: { escapeValue: false } })}
         copiedMove={t("finish.copied")} />
     </div>
   );

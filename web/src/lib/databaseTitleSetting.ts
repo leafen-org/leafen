@@ -2,15 +2,14 @@ import type { GraphView } from "@/contentGraph";
 
 /*
  * Whether a database shows its data source's title over its tabs is one
- * setting of the database, not of each of its views, as Notion's (seen
- * 2026-12-01 in Chrome, in two tabs at different times, nothing run in the
- * page before a press): a tab's "데이터 소스 제목 숨기기"/"… 표시", the
+ * setting of the database, not of each of its views: a tab's "데이터 소스
+ * 제목 숨기기"/"… 표시", the
  * title's "제목 숨기기" and the "데이터 소스 제목 표시" switch in any view's
  * settings, a dashboard's too, change every tab of that database and no
  * other — not a linked database of the same source, which has its own; a
  * view added afterwards takes it (a board, then a list, added to a database
- * whose title was hidden showed its tabs alone, its switch off; a dashboard
- * added to one showing it kept it shown, its switch on).
+ * whose title is hidden shows its tabs alone, its switch off; a dashboard
+ * added to one showing it keeps it shown, its switch on).
  *
  * Leafen keeps it on each view (showDataSourceTitle false where hidden), as
  * the server, the API and an agent read it on whichever view they name. A

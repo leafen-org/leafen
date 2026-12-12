@@ -10,21 +10,22 @@ const TIP_GAP = 6;
 
 /**
  * A described property's name and description in a dark tip while the
- * pointer is over where it is named, as Notion shows it (seen 2026-09-30):
- * above a table column's head, left of a database page's property. A
- * database page's names every property so, its name alone where it has no
- * description, half a second after the pointer comes (Notion's, seen
- * 2026-11-14: "식" in a 26×27 tip 6px left of its line, about 540ms on).
+ * pointer is over where it is named: above a table column's head, left of
+ * a database page's property. A database page's names every property so,
+ * its name alone where it has no description, half a second after the
+ * pointer comes.
  * It goes, and its wait with it, as the app's other tips go
- * (lib/tipTiming.ts): off its name or with a press anywhere.
+ * (lib/tipTiming.ts): off its name or with a press anywhere. A rollup whose
+ * rolled-up property changed type names, under its name, what to do about it
+ * (`warning`).
  */
 export function usePropertyDescriptionTip(
   property: { name: string; config?: unknown },
   placement: "above" | "left",
-  { nameAlone = false, delay = 0 }: { nameAlone?: boolean; delay?: number } = {},
+  { nameAlone = false, delay = 0, warning = "" }: { nameAlone?: boolean; delay?: number; warning?: string } = {},
 ) {
   const description = propertyDescription(property);
-  const tipped = Boolean(description) || nameAlone;
+  const tipped = Boolean(description) || Boolean(warning) || nameAlone;
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   const [pointed, setPointed] = useState(false);
   const timer = useRef(0), control = useRef<HTMLElement | null>(null);
@@ -51,8 +52,9 @@ export function usePropertyDescriptionTip(
   : null, [anchor, placement], undefined, { kind: "tooltip" });
   const tip = tipped && anchor && typeof document !== "undefined" ? createPortal(
     <div ref={tipRef} className={styles.tip} data-placement={placement} style={popoverPlacementStyle(place)} role="tooltip"
-      data-property-description-tip={description ? "" : undefined} data-property-name-tip={description ? undefined : ""}>
+      data-property-description-tip={description ? "" : undefined} data-property-name-tip={description || warning ? undefined : ""}>
       <strong {...ownWords()}>{property.name}</strong>
+      {warning ? <span data-property-warning-tip="">{warning}</span> : null}
       {description ? <span>{description}</span> : null}
     </div>,
     document.body,

@@ -299,7 +299,16 @@
         { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "Warning", "jsonName": "warning", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "UnreadCells", "jsonName": "unreadCells", "goType": "[]workspaceImportUnreadColumn", "tsType": "WorkspaceImportUnreadColumn[]", "optional": true },
-        { "goName": "Resumable", "jsonName": "resumable", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "Resumable", "jsonName": "resumable", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "FailedReason", "jsonName": "failedReason", "goType": "*workspaceImportBatchFailure", "tsType": "WorkspaceImportBatchFailure", "optional": true }
+      ]
+    },
+    {
+      "goName": "workspaceImportBatchFailure",
+      "tsName": "WorkspaceImportBatchFailure",
+      "fields": [
+        { "goName": "ErrorCode", "jsonName": "errorCode", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true }
       ]
     },
     {

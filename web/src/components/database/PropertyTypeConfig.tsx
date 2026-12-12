@@ -12,21 +12,24 @@ import type {
 import { FormulaEditorDialog } from "./FormulaEditorDialog";
 import { IdPrefixConfig } from "./IdPrefixConfig";
 import { formulaNumberSettings } from "./formulaEditorModel";
-import { Bell, FormulaIcon, NumbersIcon, PathRoundEndsIcon, Pencil, PersonCircleIcon, RelationIcon } from "../icons";
+import { Bell, DotToRingPathIcon, FormulaIcon, NumbersIcon, Pencil, PersonCircleIcon, RelationIcon } from "../icons";
 import { PropertySettingButton } from "./PropertySettingRow";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect, type MenuSelectOption } from "./MenuSelect";
+import { usePhonePropertySettings } from "./PhonePropertySettings";
+import { RULE_PROPERTY_SEARCH_FROM } from "./databaseFilterPolicy";
+import { databaseViewLabels } from "./databaseViewLabels";
 import { NumberPropertyConfig } from "./NumberPropertyConfig";
 import { PERCENT_ROLLUPS, rollupNumberSettings } from "./rollupNumberDisplay";
 import { PropertyDateConfig } from "./PropertyDateConfig";
 import { PropertyRelationConfig } from "./PropertyRelationConfig";
 import { RollupCalculationSelect } from "./RollupCalculationSelect";
+import { RollupTargetTypeBand } from "./RollupTargetWarning";
+import { rollupTargetTypeChanged } from "./rollupTargetType";
 import { statusGroupColumns, statusGroupLabelKey } from "./propertyStatusPolicy";
 import { PropertySelectOptionsConfig } from "./PropertySelectOptionsConfig";
 import { PropertyIcon } from "./PropertyIcon";
 import { disambiguateOptionLabels, disambiguatePropertyLabels } from "./propertyOptionLabels";
 import {
-  canonicalRollupFunction,
-  rollupFunctionsForPropertyType,
   rollupGroupCountOf,
   rollupShownFunction,
   rollupStatusGroupOf,
@@ -40,8 +43,8 @@ import styles from "./databaseSheet";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 
 const ROLLUP_UNLISTED_TYPES = new Set(["rollup", "button", "verification"]);
-// A files property has none: Notion's column menu has no "속성 편집" for it
-// and its settings no "제한" (seen 2026-11-07).
+// A files property has none: the column menu has no "속성 편집" for it
+// and its settings no "제한".
 const CONFIGURED_TYPES = new Set(["select", "multi_select", "status", "relation", "number", "person", "rollup", "unique_id", "formula", "date",
   "created_time", "last_edited_time"]);
 
@@ -74,6 +77,7 @@ export function PropertyTypeConfig({
 }) {
   const pageNames = usePageNames();
   const { t } = useTranslation(["propertyTypeConfig", "propertyCell", "common"]);
+  const phone = usePhonePropertySettings();
   // The "수식 편집" row the formula editor hangs from while it is open.
   const [formulaRow, setFormulaRow] = useState<PopoverRect | null>(null);
   const formulaRowRef = useRef<HTMLButtonElement>(null);
@@ -83,13 +87,13 @@ export function PropertyTypeConfig({
     [context.contextIdentity, snapshot.snapshotIdentity],
   );
   const sourceProps = [...(snapshot.propertiesByDatabase[prop.databaseId] ?? [])];
-  // A relation's settings name the database it reaches, one in the trash too, as Notion's "관계형 대상" (seen
-  // 2026-11-24 twice, the database's page in the trash); its mark locks the relation's pair (PropertyRelationConfig).
+  // A relation's settings name the database it reaches, one in the trash too; its mark locks the relation's pair
+  // (PropertyRelationConfig).
   const databases = snapshot.databases
     .filter((page) => page.kind === "database")
     .sort((a, b) => a.title.localeCompare(b.title) || a.position - b.position);
 
-  // By name, as Notion's rollup lists them (seen 2026-11-02).
+  // By name.
   const relationProps = sourceProps.filter((item) => item.type === "relation")
     .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
   const configuredRollupRelationId = prop.config?.rollupRelationPropertyId;
@@ -100,8 +104,8 @@ export function PropertyTypeConfig({
     configuredRollupRelationId && !configuredRollupRelation,
   );
   // Until a relation is chosen the rollup has none: its settings say
-  // "선택", as Notion's (seen 2026-10-17), rather than showing the first
-  // relation as chosen and saving it on opening.
+  // "선택", rather than showing the first relation as chosen and saving
+  // it on opening.
   const rollupRelation = configuredRollupRelationId ? configuredRollupRelation : undefined;
   const rollupDatabaseId =
     rollupRelation?.config?.relationDatabaseId ?? rollupRelation?.databaseId;
@@ -132,13 +136,11 @@ export function PropertyTypeConfig({
       icon: <PropertyIcon property={relationProp} size="small" />,
     })),
   ];
-  // The target's title is the first choice, under its own name, and once
-  // (2026-10-06: it showed as "이름 (1)" and again as "이름 (2)"). It is kept
-  // as its property like any other: no property is a rollup not set up yet,
-  // "선택", empty on every row as the server reads it. A rollup, button or
-  // verification isn't listed, as Notion's (its rollup settings, seen
-  // 2026-11-02); one already chosen stays, and is rolled up as before. The
-  // rest follow by name (seen 2026-11-03).
+  // The target's title is the first choice, under its own name, and once.
+  // It is kept as its property like any other: no property is a rollup not
+  // set up yet, "선택", empty on every row as the server reads it. A rollup,
+  // button or verification isn't listed; one already chosen stays, and is
+  // rolled up as before. The rest follow by name.
   const rollupTargetTitle = rollupTargetProps.find((targetProp) => targetProp.type === "title");
   const rollupTargetPropertyBaseOptions = [
     {
@@ -167,11 +169,8 @@ export function PropertyTypeConfig({
   const selectedRollupTarget = rollupTargetProps.find(
     (targetProp) => targetProp.id === prop.config?.rollupTargetPropertyId,
   );
-  const compatibleRollupFunctions = rollupFunctionsForPropertyType(
-    selectedRollupTarget?.type ?? "title",
-  );
   // One counting per group without a status group shows, and reads, as
-  // "원본 표시", as Notion's (seen 2026-11-12).
+  // "원본 표시".
   const selectedRollupFunction = rollupShownFunction(prop.config) ?? "show_original";
   const rollupStatusGroup = rollupStatusGroupOf(prop.config);
   // A status target's groups, which a count or share per group takes.
@@ -182,13 +181,21 @@ export function PropertyTypeConfig({
   const rollupCalculationConfig = (fn: string, group?: string) => ({
     ...prop.config, rollupRelationPropertyId: rollupRelation?.id, rollupFunction: fn as RollupFunction, rollupStatusGroup: group,
   });
-  const selectedRollupFunctionUnsupported = !rollupGroup && !compatibleRollupFunctions.includes(
-    selectedRollupFunction,
-  );
+  // A rollup's relation and target lists name properties, each by its icon, as a view setting's property list does:
+  // none ticked and none lit as they open, ↓ lighting the first, the setting rows' 280 wide, searched from seven
+  // on. A phone's sheet keeps its tick.
+  const propertyList = (options: readonly MenuSelectOption[]) => {
+    const labels = databaseViewLabels();
+    return { propertyChoice: true, unmarked: !phone, settingMenuWidth: 280,
+      search: options.length >= RULE_PROPERTY_SEARCH_FROM
+        ? { ariaLabel: labels.searchProperties, placeholder: labels.searchProperties, noResultsLabel: labels.noSearchResults } : undefined };
+  };
+  // Its rolled-up property's type changed since it was chosen: a band says so at the top of its settings.
+  const rollupTargetTypeWarned = Boolean(rollupRelation) && rollupTargetTypeChanged(prop.config, selectedRollupTarget);
   const rollupNumbers = rollupRelation
     ? rollupNumberSettings(selectedRollupFunction, selectedRollupTarget, prop.config) : null;
-  // A rollup a feature keeps, as a Sprints database's two: its three rows are
-  // dimmed and fixed and only how its numbers show changes, as Notion's (seen 2026-11-04).
+  // A rollup a feature keeps, as a Sprints database's two: its three rows are dimmed and
+  // fixed and only how its numbers show changes.
   const rollupLocked = prop.config?.rollupLocked === true;
 
   useEffect(() => {
@@ -206,37 +213,35 @@ export function PropertyTypeConfig({
     void ops.updateProperty(operationContext, id, patch);
   }
 
-  // Its target is the related database's title at once, as Notion's (seen
-  // 2026-11-02 from both the column's settings and an empty cell's).
+  // Its target is the related database's title at once, and a new relation
+  // or target puts its calculation back to "원본 표시", a status group's with
+  // it, whatever it was.
   function onRollupRelationChange(value: string) {
     const relation = relationProps.find((item) => item.id === value);
     const relatedId = relation?.config?.relationDatabaseId ?? relation?.databaseId;
     const title = relatedId ? snapshot.propertiesByDatabase[relatedId]?.find((item) => item.type === "title") : undefined;
-    const currentFunction = canonicalRollupFunction(prop.config?.rollupFunction) ?? "show_original";
     updateProperty(prop.id, {
       config: {
         ...prop.config,
         rollupRelationPropertyId: value,
         rollupTargetPropertyId: title?.id,
-        rollupFunction: !title || rollupFunctionsForPropertyType("title").includes(currentFunction)
-          ? prop.config?.rollupFunction ?? "show_original" : "show_original",
+        rollupTargetPropertyType: title?.type,
+        rollupFunction: "show_original",
+        rollupStatusGroup: undefined,
       },
     });
   }
 
   function onRollupTargetChange(value: string) {
     const nextTarget = rollupTargetProps.find((targetProp) => targetProp.id === value);
-    const currentFunction =
-      canonicalRollupFunction(prop.config?.rollupFunction) ?? "show_original";
-    const nextFunctions = rollupFunctionsForPropertyType(nextTarget?.type ?? "title");
     updateProperty(prop.id, {
       config: {
         ...prop.config,
         rollupRelationPropertyId: rollupRelation?.id,
         rollupTargetPropertyId: value || undefined,
-        rollupFunction: nextFunctions.includes(currentFunction)
-          ? currentFunction
-          : "show_original",
+        rollupTargetPropertyType: nextTarget?.type,
+        rollupFunction: "show_original",
+        rollupStatusGroup: undefined,
       },
     });
   }
@@ -283,7 +288,7 @@ export function PropertyTypeConfig({
       value,
       label: t(`propertyTypeConfig:notifyOptions.${value}`),
     }));
-    // As Notion's (seen 2026-10-10): 제한, 기본값 and 알림, a row each.
+    // 제한, 기본값 and 알림, a row each.
     const setPersonConfig = (patch: Pick<PropertyConfig, "limit" | "defaultCreator">) => {
       const next: PropertyConfig = { ...prop.config, ...patch };
       if (next.limit !== 1) delete next.limit;
@@ -292,7 +297,7 @@ export function PropertyTypeConfig({
     };
     return (
       <div className={styles.propertyHeaderFieldset}>
-        <NotionSelect
+        <MenuSelect
           ariaLabel={t("propertyTypeConfig:relationLimit")} settingLabel={t("propertyTypeConfig:relationLimit")} settingIcon={<NumbersIcon size="regular" />}
           value={prop.config?.limit === 1 ? "one" : "none"}
           options={[
@@ -301,7 +306,7 @@ export function PropertyTypeConfig({
           ]}
           onChange={(value) => setPersonConfig({ limit: value === "one" ? 1 : undefined })}
         />
-        <NotionSelect
+        <MenuSelect
           ariaLabel={t("propertyTypeConfig:personDefault")} settingLabel={t("propertyTypeConfig:personDefault")} settingIcon={<PersonCircleIcon size="small" />}
           value={prop.config?.defaultCreator ? "creator" : "none"}
           options={[
@@ -310,7 +315,7 @@ export function PropertyTypeConfig({
           ]}
           onChange={(value) => setPersonConfig({ defaultCreator: value === "creator" || undefined })}
         />
-        <NotionSelect
+        <MenuSelect
           ariaLabel={t("propertyTypeConfig:notify")} settingLabel={t("propertyTypeConfig:notify")} settingIcon={<Bell size="small" />}
           value={prop.config?.notify ?? "users"}
           options={notifyOptions}
@@ -324,29 +329,30 @@ export function PropertyTypeConfig({
     );
   }
 
-  // A rollup's rows, as Notion's (seen 2026-10-10): ↗ relation, a path from a dot to a ring the target
-  // property ("대상 속성", seen 2026-11-19), Σ the calculation, each named by its own words (seen 2026-11-19).
-  // An empty cell's rollup form, as Notion's (seen 2026-11-03): "관계형",
-  // "속성" and "계산" over their choices, the two after it faint until a
-  // relation is chosen.
-  // A rollup a feature keeps shows its three without their "⌄" (Notion's Sprints, seen 2026-11-06).
+  // A rollup's rows: ↗ relation, a path from a dot to a ring the target property ("대상 속성"), Σ the
+  // calculation, each named by its own words. An empty cell's rollup form: "관계형", "속성" and "계산" over their
+  // choices, the two after it faint until a relation is chosen.
+  // A rollup a feature keeps shows its three without their "⌄".
   if (prop.type === "rollup" && cellForm && relationProps.length > 0) {
     const calculation = { value: selectedRollupFunction, targetType: selectedRollupTarget?.type ?? "title",
       statusGroups: rollupStatusGroups, group: rollupGroup,
-      unavailable: selectedRollupFunctionUnsupported, disabled: !rollupRelation || rollupLocked };
+      disabled: !rollupRelation || rollupLocked };
+    // Its relation's and property's lists, 280px, right under their choice from its start and slid in at the
+    // window's end (propertyChoice keeps them under it).
+    const formList = { width: 280, gap: 0, maxHeight: Math.round(window.innerHeight * 0.7) };
     return (
       <div className={styles.rollupForm} data-rollup-form data-locked={rollupLocked || undefined}>
         <section>
           <span>{t("propertyTypeConfig:relation")}</span>
-          <NotionSelect ariaLabel={t("propertyTypeConfig:relation")} value={rollupRelationMissing ? "" : rollupRelation?.id ?? ""}
-            options={relationPropertyOptions} placeholder={t("propertyTypeConfig:rollupFormRelation")} disabled={rollupLocked}
-            className={styles.rollupFormSelect} buttonClassName={styles.rollupFormChoice} onChange={onRollupRelationChange} />
+          <MenuSelect ariaLabel={t("propertyTypeConfig:relation")} value={rollupRelationMissing ? "" : rollupRelation?.id ?? ""}
+            options={relationPropertyOptions} {...propertyList(relationPropertyOptions)} placeholder={t("propertyTypeConfig:rollupFormRelation")} disabled={rollupLocked}
+            menuSize={formList} className={styles.rollupFormSelect} buttonClassName={styles.rollupFormChoice} onChange={onRollupRelationChange} />
         </section>
         <section data-faint={!rollupRelation || undefined} data-rollup-form-target>
           <span>{t("propertyTypeConfig:rollupFormProperty")}</span>
-          <NotionSelect ariaLabel={t("propertyTypeConfig:rollupFormProperty")} value={prop.config?.rollupTargetPropertyId ?? ""}
-            options={rollupTargetPropertyOptions} placeholder={t("propertyTypeConfig:rollupFormChooseProperty")} disabled={!rollupRelation || rollupLocked}
-            className={styles.rollupFormSelect} buttonClassName={styles.rollupFormChoice} onChange={onRollupTargetChange} />
+          <MenuSelect ariaLabel={t("propertyTypeConfig:rollupFormProperty")} value={prop.config?.rollupTargetPropertyId ?? ""}
+            options={rollupTargetPropertyOptions} {...propertyList(rollupTargetPropertyOptions)} placeholder={t("propertyTypeConfig:rollupFormChooseProperty")} disabled={!rollupRelation || rollupLocked}
+            menuSize={formList} className={styles.rollupFormSelect} buttonClassName={styles.rollupFormChoice} onChange={onRollupTargetChange} />
         </section>
         <section data-faint={!rollupRelation || undefined}>
           <span>{t("propertyTypeConfig:calculate")}</span>
@@ -361,6 +367,7 @@ export function PropertyTypeConfig({
   if (prop.type === "rollup") {
     return (
       <div className={styles.propertyHeaderFieldset}>
+        {rollupTargetTypeWarned ? <RollupTargetTypeBand /> : null}
         {rollupRelationMissing && (
           <div
             role="alert"
@@ -376,20 +383,20 @@ export function PropertyTypeConfig({
         ) : (
           <>
             <div>
-              <NotionSelect
+              <MenuSelect
                 ariaLabel={t("propertyTypeConfig:relation")} settingLabel={t("propertyTypeConfig:relation")} settingIcon={<RelationIcon size="small" />}
                 value={rollupRelationMissing ? "" : rollupRelation?.id ?? ""}
-                options={relationPropertyOptions} placeholder={t("propertyTypeConfig:choose")}
+                options={relationPropertyOptions} {...propertyList(relationPropertyOptions)} placeholder={t("propertyTypeConfig:choose")}
                 disabled={rollupLocked}
                 onChange={onRollupRelationChange}
               />
             </div>
             {/* Its two rows after the relation, dim until one is chosen, have their names in grey (PropertySettingRow.module.css). */}
             <div data-setting-name-faint={!rollupRelation || undefined}>
-              <NotionSelect
-                ariaLabel={t("propertyTypeConfig:property")} settingLabel={t("propertyTypeConfig:property")} settingIcon={<PathRoundEndsIcon size="small" />}
+              <MenuSelect
+                ariaLabel={t("propertyTypeConfig:property")} settingLabel={t("propertyTypeConfig:property")} settingIcon={<DotToRingPathIcon size="small" />}
                 value={rollupRelationMissing ? "" : prop.config?.rollupTargetPropertyId ?? ""}
-                options={rollupTargetPropertyOptions} placeholder={t("propertyTypeConfig:choose")}
+                options={rollupTargetPropertyOptions} {...propertyList(rollupTargetPropertyOptions)} placeholder={t("propertyTypeConfig:choose")}
                 disabled={!rollupRelation || rollupLocked}
                 onChange={onRollupTargetChange}
               />
@@ -400,7 +407,7 @@ export function PropertyTypeConfig({
                 icon={<FormulaIcon size="small" />}
                 value={selectedRollupFunction} targetType={selectedRollupTarget?.type ?? "title"}
                 statusGroups={rollupStatusGroups} group={rollupGroup}
-                unavailable={selectedRollupFunctionUnsupported} disabled={!rollupRelation || rollupLocked} unset={!rollupRelation}
+                disabled={!rollupRelation || rollupLocked} unset={!rollupRelation}
                 onChange={(fn, group) => updateProperty(prop.id, { config: rollupCalculationConfig(fn, group) })}
               />
             </div>
@@ -421,13 +428,13 @@ export function PropertyTypeConfig({
   }
 
   if (prop.type === "formula") {
-    // "수식 편집" opens the formula editor its cells open too, hung under
-    // its row with a ∨ while open (FormulaEditorDialog `fromRow`); a number it
-    // works out takes a format, decimal places and a number, bar or ring, as
-    // Notion's formula settings (seen 2026-10-05), a list of numbers the same
-    // without decimal places, and any other result nothing more (2026-11-07).
+    // "수식 편집" opens the formula editor its cells open too, hung under its row
+    // with a ∨ while open (FormulaEditorDialog `fromRow`); a number it works
+    // out takes a format, decimal places and a number, bar or ring, a list of
+    // numbers the same without decimal places, and any other result nothing
+    // more.
     const formulaConfig = (prop.config ?? {}) as Record<string, unknown>;
-    const numberSettings = formulaNumberSettings(String(formulaConfig.formula ?? formulaConfig.expression ?? ""), sourceProps, snapshot.propertiesByDatabase);
+    const numberSettings = formulaNumberSettings(String(formulaConfig.formula ?? formulaConfig.expression ?? ""), sourceProps, snapshot.propertiesByDatabase, prop);
     return (
       <>
       <div>
@@ -443,7 +450,7 @@ export function PropertyTypeConfig({
             pagesById={snapshot.pagesById ?? {}}
             propsByDb={snapshot.propertiesByDatabase as Record<string, DbProperty[]>}
             bounds={snapshot.formulaBounds}
-            onSave={(formula) => updateProperty(prop.id, { config: { ...prop.config, formula } })}
+            onSave={(formula, result) => updateProperty(prop.id, { config: { ...prop.config, formula, ...result } })}
             onClose={() => setFormulaRow(null)}
           />
         ) : null}

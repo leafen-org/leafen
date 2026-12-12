@@ -7,5 +7,8 @@
   "continueOnlineHint": "«Continuar apenas online» mantém as edições offline bloqueadas neste dispositivo encriptadas — ficam neste dispositivo e não são sincronizadas até as desbloquear com a frase-passe correta.",
   "wrongPassphrase": "Essa frase-passe não está correta",
   "unsupportedBrowser": "O bloqueio local não está disponível neste navegador",
-  "unsupportedBrowserApp": "O bloqueio local não está disponível nesta aplicação"
+  "unsupportedBrowserApp": "O bloqueio local não está disponível nesta aplicação",
+  "awayHint": "Não é possível contactar o servidor neste momento. Como está só online, nenhuma página abre até o servidor responder.",
+  "onlineOnlyAwayTitle": "Este separador é apenas online",
+  "onlineOnlyAway": "Não aparece nada enquanto não for possível contactar o servidor. Desbloqueie para abrir as páginas guardadas neste dispositivo."
 }

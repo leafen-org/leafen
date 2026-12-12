@@ -11,18 +11,11 @@
       "hide": "Leafen چھپائیں",
       "hideOthers": "دیگر چھپائیں",
       "showAll": "سب دکھائیں",
-      "quitWithoutSavingTabs": "ٹیبز محفوظ کیے بغیر بند کریں",
-      "quit": "بند کریں",
-      "exitWithoutSavingTabs": "ٹیبز محفوظ کیے بغیر باہر نکلیں",
-      "exit": "باہر نکلیں"
+      "quit": "بند کریں"
     },
     "file": {
       "title": "فائل",
-      "newTab": "نیا ٹیب",
-      "newWindow": "نئی ونڈو",
-      "reopenClosedTab": "آخری بند شدہ ٹیب دوبارہ کھولیں",
-      "closeTab": "ٹیب بند کریں",
-      "print": "پرنٹ کریں…"
+      "closeWindow": "ونڈو بند کریں"
     },
     "edit": {
       "title": "ترمیم",
@@ -30,8 +23,6 @@
       "redo": "دہرائیں",
       "cut": "کاٹیں",
       "copy": "کاپی کریں",
-      "copyPageLink": "موجودہ صفحے کا لنک کاپی کریں",
-      "copyPageName": "موجودہ صفحے کا نام کاپی کریں",
       "paste": "چسپاں کریں",
       "pasteAndMatchStyle": "چسپاں کریں اور اسٹائل ملائیں",
       "selectAll": "سبھی منتخب کریں",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "منظر",
-      "reload": "دوبارہ لوڈ کریں",
-      "forceReload": "زبردستی دوبارہ لوڈ کریں",
-      "developerTools": "ڈویلپر ٹولز ٹوگل کریں",
-      "sidebar": "سائیڈبار دکھائیں/چھپائیں",
-      "zoomIn": "زوم اِن",
-      "zoomOut": "زوم آؤٹ",
-      "actualSize": "اصل سائز",
-      "fullScreen": "فل اسکرین ٹوگل کریں"
-    },
-    "history": {
-      "title": "تاریخ",
-      "back": "پیچھے",
-      "forward": "آگے"
+      "developerTools": "ڈویلپر ٹولز ٹوگل کریں"
     },
     "window": {
       "title": "ونڈو",
       "minimize": "چھوٹا کریں",
       "zoom": "زوم",
-      "maximize": "بڑا کریں",
-      "previousTab": "پچھلا ٹیب دکھائیں",
-      "nextTab": "اگلا ٹیب دکھائیں",
       "bringAllToFront": "سب کو سامنے لائیں"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Explorer میں لاگز دکھائیں",
       "openConsole": "کنسول کھولیں",
       "documentation": "مدد اور دستاویزات کھولیں",
-      "whatsNewMac": "macOS کے لیے Leafen میں نیا کیا ہے کھولیں",
-      "whatsNewWindows": "Windows کے لیے Leafen میں نیا کیا ہے کھولیں"
+      "whatsNewMac": "macOS کے لیے Leafen میں نیا کیا ہے کھولیں"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "یہ ورک اسپیس سرو ہو رہا ہے",
+    "open": "Leafen کھولیں",
     "toggleCommandSearch": "کمانڈ تلاش ٹوگل کریں",
     "changeCommandSearchKey": "کمانڈ تلاش کا شارٹ کٹ تبدیل کریں",
     "menuBarIcon": "مینو بار میں Leafen دکھائیں",
@@ -97,37 +73,10 @@
     "keepInBackground": "پس منظر میں رکھیں",
     "showImmediately": "فوراً دکھائیں"
   },
-  "tabs": {
-    "newTab": "نیا ٹیب",
-    "newTabTip": "نیا ٹیب",
-    "back": "پیچھے",
-    "forward": "آگے",
-    "openSidebar": "سائیڈبار کھولیں",
-    "closeSidebar": "سائیڈبار بند کریں",
-    "closeTab": "{{title}} ٹیب بند کریں",
-    "untitled": "ٹیب",
-    "appMenu": "ایپ مینو",
-    "inbox": "ان باکس",
-    "compose": "نیا",
-    "newPage": "نیا صفحہ",
-    "untitledGroup": "بلا عنوان گروپ",
-    "groupHead_one": "{{name}}، {{count}} ٹیب",
-    "groupHead_other": "{{name}}، {{count}} ٹیبز",
-    "expandGroup": "{{name}} پھیلائیں",
-    "collapseGroup": "{{name}} سمیٹیں"
-  },
-  "caption": {
-    "minimize": "چھوٹا کریں",
-    "maximize": "بڑا کریں",
-    "restore": "بحال کریں",
-    "close": "بند کریں"
-  },
   "text": {
     "addToDictionary": "لغت میں شامل کریں",
     "disableSpellCheck": "ہجے کی جانچ بند کریں",
     "enableSpellCheck": "ہجے کی جانچ فعال کریں",
-    "openLinkInNewTab": "لنک نئی ٹیب میں کھولیں",
-    "openLinkInNewWindow": "لنک نئی ونڈو میں کھولیں",
     "openLinkInBrowser": "لنک براؤزر میں کھولیں",
     "copyEmail": "ای میل پتہ نقل کریں",
     "copyLink": "لنک نقل کریں",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen اپنی ونڈو نہیں کھول سکا: {{error}}",
     "webviewMissing": "Leafen کو اپنی ونڈو کھولنے کے لیے Microsoft Edge WebView2 Runtime درکار ہے۔ ٹھیک ہے پر کلک کریں تو وہ صفحہ کھل جائے گا جہاں سے یہ دستیاب ہے؛ اسے انسٹال کریں اور پھر Leafen دوبارہ کھولیں۔"
+  },
+  "systemAsk": {
+    "location": "Leafen آپ کا مقام صرف اُس وقت استعمال کرتا ہے جب آپ کسی جگہ کے لیے ”موجودہ مقام“ منتخب کرتے ہیں۔",
+    "camera": "Leafen کیمرہ صرف اُس وقت استعمال کرتا ہے جب آپ سرور کا QR کوڈ اسکین کرنے کا انتخاب کرتے ہیں۔",
+    "faceId": "Leafen Face ID صرف اُس وقت استعمال کرتا ہے جب آپ اس فون کے اپنے Leafen میں دوبارہ سائن اِن کرتے ہیں۔"
   }
 }

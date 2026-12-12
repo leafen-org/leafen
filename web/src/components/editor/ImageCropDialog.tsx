@@ -80,7 +80,7 @@ export function ImageCropDialog({ src, initial, onClose, onSave, busy = false, e
       <header className={styles.header}>
         <div className={styles.ratios}><button type="button" aria-label={t("blockHandle:crop.ratio")} aria-haspopup="menu"
           aria-expanded={ratioOpen} onClick={() => setRatioOpen(open => !open)}><AspectRatioIcon size="regular" aria-hidden="true" /><ChevronDown size="small" aria-hidden="true" /></button>
-          {/* Notion's (seen 2026-11-15): 28px rows, the chosen one ticked, a rule after "자유형", and "Circle" and "Square" untranslated. */}
+          {/* 28px rows, the chosen one ticked, a rule after "자유형", and "Circle" and "Square" untranslated. */}
           {ratioOpen ? <div role="menu" className={styles.ratioMenu}>{RATIOS.map(value => <Fragment key={value}><button type="button"
             role="menuitemradio" aria-checked={ratio === value} onClick={() => choose(value)}>
             <span>{value.includes(":") ? value : t(`blockHandle:crop.${value}`)}</span>{ratio === value ? <CheckIcon size="small" aria-hidden="true" /> : null}

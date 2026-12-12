@@ -51,12 +51,14 @@ type leafenMCPNotionFormatsLeftGroup struct {
 
 // notionMigrationFormatsLeftGroupsSaid are the groups as the status gives
 // them, each with its kind and reason (notionMigrationFormatsLeftGroups keys
-// them so).
+// them so): a line said for two kinds goes by the words it is said in, the
+// kind the check's unchecked counts it under (wrap+calculations,
+// notionMigrationFormatsLeftKinds).
 func notionMigrationFormatsLeftGroupsSaid(groups []notionMigrationReportGroup) []leafenMCPNotionFormatsLeftGroup {
 	said := make([]leafenMCPNotionFormatsLeftGroup, 0, len(groups))
 	for _, group := range groups {
-		kind, reason, _ := notionMigrationFormatsLeftGroupKey(group.Key)
-		said = append(said, leafenMCPNotionFormatsLeftGroup{Kind: kind, Reason: reason, Say: cmpOr(group.One, group.Say), Count: group.Count})
+		_, reason, words := notionMigrationFormatsLeftGroupKey(group.Key)
+		said = append(said, leafenMCPNotionFormatsLeftGroup{Kind: words, Reason: reason, Say: cmpOr(group.One, group.Say), Count: group.Count})
 	}
 	return said
 }

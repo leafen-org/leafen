@@ -1,10 +1,8 @@
 import { tableCalculation, tableCalculationCounts } from "./tableCalculationModel";
 
 // A table's foot, and a timeline's table's, shows a column's counts over 99
-// as "99+" once that column's "큰 수를 99+로 표시" switch is on. Notion keeps
-// the switch on the column's calculation (its view's aggregation for the
-// property, with enforceMaxAggregationLimit — seen 2026-12-07 in Chrome, two
-// tabs at different times): one column's switch leaves the other columns' as
+// as "99+" once that column's "큰 수를 99+로 표시" switch is on. The switch is
+// kept on the column's calculation: one column's switch leaves the other columns' as
 // they are; it goes with a count — turned on under a column counting nothing
 // it picks the count of all, and under a column showing another calculation
 // (a sum, a percent, a date) it is off and can't be turned on; and any

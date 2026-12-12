@@ -36,10 +36,10 @@ pages and files are only on that server.
 
 ## Who sees these settings
 
-The **Server** part of Settings (the workspace name in the sidebar →
-**Settings**) shows only to the server's administrators. The person who set
-the server up is its first administrator. Three of its pages are about
-backups:
+The server admin page (`/server`: the start screen's **Server** line, or
+**Server admin** at the foot of Settings) shows only to the server's
+administrators. The person who set the server up is its first administrator.
+Three of its sections are about backups:
 
 - **Backups**: scheduled backups, their protection, and a one-off backup file.
 - **Standby server**: continuous replication and a second server that takes
@@ -50,14 +50,15 @@ backups:
 
 ![The Backups page of the server settings, with Back up on a schedule turned off and Make a backup file below](img/backups-settings.png)
 
-1. Open Settings → Server → **Backups**.
+1. Open Server admin → **Backups**.
 2. Turn on **Back up on a schedule**.
 3. Under **Back up to**, choose where:
    - **A folder**: type the folder's full path in **Backup folder**. The folder
      must already exist, must be outside the server's data folder, and the
      server must be able to write to it. A cloud drive's synced folder, a NAS
-     share or an external disk keeps a copy away from this computer. In the
-     desktop app, **Choose folder…** opens the system's folder picker. A
+     share or an external disk keeps a copy away from this computer. On the
+     desktop app's own server, in the browser the app opened on its
+     computer, **Choose folder…** opens that computer's folder picker. A
      server in a container can't write to a path of the computer it runs
      on: give `/backups`, the place mounted for backups, or a folder in it
      ([Self-hosting: Backup](../self-hosting.md#backup)). Where no volume is
@@ -100,9 +101,10 @@ did not change are stored once and shared between snapshots.
 
 ### Cloud folders in the desktop app
 
-In the desktop app, **Backups** first lists **Cloud folders on this
-computer**: the folders of Google Drive, iCloud Drive, Dropbox and OneDrive
-that it finds, each named by where its drive keeps the backups, such as
+On the desktop app's own server, in the browser the app opened on its
+computer, **Backups** first lists **Cloud folders on this computer**: the
+folders of Google Drive, iCloud Drive, Dropbox and OneDrive that the app
+finds there, each named by where its drive keeps the backups, such as
 `My Drive › Leafen backups`, so a shared screen doesn't show the computer
 account's name in a folder path; the path shows when you point at the row.
 The backup folder's field names a folder in a cloud drive the same way,
@@ -116,7 +118,7 @@ own data folder out of a synced folder; only the backups go there.
 
 ### When backups are off or failing
 
-- Settings → Server → **General** says so at the top, with **Turn on
+- Server admin → **General** says so at the top, with **Turn on
   backups**, and Settings → Workspace → **Import** says so before a Notion
   import. Only administrators see these lines.
 - A week after the first workspace was made, once it holds a page of your own,
@@ -125,7 +127,7 @@ own data folder out of a synced folder; only the backups go there.
 - A backup that fails is tried again within the hour, and the settings show
   why. From the second failure in a row administrators see a band, and get a
   mail at most once a day if the server sends mail. Both stop after the next
-  backup that works.
+  backup that works, and the next backup is back at its usual time.
 
 ## Protect the backups
 
@@ -160,7 +162,7 @@ restored only with the `leafen restore` command, into an empty data folder
 
 ## Go back to a backup on the same server
 
-1. Open Settings → Server → **Restore and move** (or **Open** beside
+1. Open Server admin → **Restore and move** (or **Open** beside
    **Restore from a backup** on **Backups**). **Restore from a backup** lists
    the backups at the backup place, newest first, each with its time and
    size.
@@ -168,9 +170,13 @@ restored only with the `leafen restore` command, into an empty data folder
 
 Everything on the server goes back to that time. On Linux and macOS the
 server starts itself again and the page reloads. The desktop app's own server
-and a server on Windows restore the next time they start: press **Restart
-now** in the desktop app, or close it and open it again. **Don't restore**
-cancels a restore that is still waiting for that start.
+and a server on Windows restore the next time they start: on the desktop
+app's own server **Restart now**, beside the waiting restore, starts it again
+at once and the page reloads, or quit the desktop app (**Quit Leafen** in its
+menu bar or tray menu) and open it again. An agent that asked for the restore
+there gets that step in its answer (`restoreNext`) and passes it on to you
+rather than restarting the app itself. **Don't restore** cancels a
+restore that is still waiting for that start.
 
 What the server held just before is kept. Until the next scheduled backup
 succeeds, or for 7 days, **Undo the restore (until …)** then **Undo restore**
@@ -259,7 +265,7 @@ takes the SHA-256 the page showed with `--sha256`
 
 ## Continuous replication and a standby server
 
-With scheduled backups on, Settings → Server → **Standby server** →
+With scheduled backups on, Server admin → **Standby server** →
 **Continuous replication** (**Send every change to the backup location within
 seconds**) sends each change to the backup place within seconds. A server
 restored from that replica is a few seconds behind the lost one instead of a

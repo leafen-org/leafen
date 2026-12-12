@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} کھولیں",
   "openOrDownloadFile": "{{name}} کھولیں یا ڈاؤن لوڈ کریں",
-  "noAccess": "رسائی نہیں"
+  "noAccess": "رسائی نہیں",
+  "formulaError": "خرابی"
 }

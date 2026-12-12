@@ -1,0 +1,14 @@
+/* An app's line in a page's or a row's menu: its name keeps its width and
+   the "앱 · 〈앱〉" mark after it gives way first, cut with "…" — as a "/"
+   row's name stays whole while the words after it give way —
+   but never below "앱 …" (2.1em), so no app's line passes for Leafen's
+   own; a name wider than the rest of the row is cut at its end. The mark's
+   shrink weighs a thousand times the name's, so it takes the whole
+   shortfall until it is at its floor. */
+[data-app-menu-line] > span.mark[data-app-menu-mark] {
+  flex: 0 1000 auto;
+  min-width: 2.1em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

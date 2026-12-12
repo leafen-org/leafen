@@ -400,7 +400,15 @@ class PageConverter {
         const href = node.getAttribute("href") ?? "";
         const target = this.pages.get(decodeURIComponent(href.split("#")[0]));
         if (target) {
-          add((node.textContent ?? "").trim() || target.title, { mention: "page", pageId: target.id });
+          const words = (node.textContent ?? "").trim();
+          // A link shown by words of its own keeps them, the page's mention
+          // after them, as a mention shows the page's title.
+          if (words && target.title && words.toLowerCase() !== target.title.trim().toLowerCase()) {
+            add(words, marks);
+            add(" (", marks);
+            add(target.title, { mention: "page", pageId: target.id });
+            add(")", marks);
+          } else add(words || target.title, { mention: "page", pageId: target.id });
           return;
         }
         if (/(^|\s)createlink(\s|$)/u.test(classes)) this.lose(this.labels.lossMissingPage, this.labels.lossMissingPageWhy);

@@ -1,5 +1,4 @@
-/* A comment's files, as Notion's (seen 2026-09-30; laid out as seen
-   2026-11-29): 8px under the words, its pictures and then its files' chips
+/* A comment's files: 8px under the words, its pictures and then its files' chips
    4 apart (CommentAttachmentList). */
 .list {
   display: flex;
@@ -10,7 +9,7 @@
   margin-top: 8px;
 }
 /* Up to three pictures, under each other, each whole within 240 square; a
-   line's own 5 under each, as Notion's (the picture sits on a line there). */
+   line's own 5 under each (the picture sits on a line there). */
 .pictures {
   display: flex;
   flex-direction: column;
@@ -51,8 +50,7 @@
   display: block;
   max-width: min(100%, 240px);
 }
-/* Its tools under the pointer, as Notion's (seen 2026-12-02 in Chrome at
-   1440, dpr 2): 4 inside the picture's top right corner, a group of 24
+/* Its tools under the pointer: 4 inside the picture's top right corner, a group of 24
    buttons 2 inside its 6 round edge in the page's picture tools' dark and
    ring (a "⋯" alone 28 square, with full screen and download 76 wide). */
 .pictureTools {
@@ -102,7 +100,7 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* The fourth of five or more under "+N", as Notion's: white 14px bold on a
+/* The fourth of five or more under "+N": white 14px bold on a
    40% black veil over the whole square, its corners. */
 .morePictures {
   position: absolute;
@@ -118,9 +116,8 @@
   line-height: 21px;
   cursor: pointer;
 }
-/* Never smaller than 48 a side: a small picture is drawn up to it whole, as
-   Notion's sent and resting pictures (seen 2026-12-02 in Chrome at 1440 dpr 1,
-   two tabs: 60×40 drawn 71×48, 30×70 48×109). */
+/* Never smaller than 48 a side: a small picture is drawn up to it whole,
+   sent or resting. */
 .image {
   display: block;
   min-width: 48px;
@@ -187,7 +184,7 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* The file's mark in a 32px rounded square, as Notion's (bacTerTra). */
+/* The file's mark in a 32px rounded square. */
 .chipIconBox {
   display: inline-flex;
   flex: 0 0 32px;
@@ -240,7 +237,7 @@
 .more:hover {
   background: var(--bg-active);
 }
-/* A file's "…" menu, where it was pressed, 265px wide as Notion's (seen 2026-11-06). */
+/* A file's "…" menu, where it was pressed, 265px wide. */
 .menuBackdrop {
   position: fixed;
   inset: 0;
@@ -286,14 +283,14 @@
   flex: none;
   color: var(--icon-primary);
 }
-/* Its key, at the row's end in the tertiary grey (Notion's "Del"). */
+/* Its key, at the row's end in the tertiary grey. */
 .menuHint {
   margin-inline-start: auto;
   color: var(--text-tertiary);
   font-size: 12px;
 }
 /* A comment being written or edited: what it will hold, 4 under its words,
-   its pictures over its files' cards, 4 apart (Notion's, seen 2026-11-29). */
+   its pictures over its files' cards, 4 apart. */
 .pending {
   display: flex;
   flex-direction: column;
@@ -314,9 +311,7 @@
   flex: none;
 }
 /* Pressed, it opens in the picture view (CommentDraftPictureView). Never
-   smaller than 48 a side, drawn up to it whole, as Notion's draft pictures
-   (seen 2026-12-02 in Chrome at 1440 dpr 1, two tabs: 60×40 drawn 71×48,
-   30×70 48×109, 20×20 48×48). */
+   smaller than 48 a side, drawn up to it whole. */
 .pendingPictureOpen {
   display: block;
   padding: 0;
@@ -340,9 +335,8 @@
   object-fit: contain;
 }
 /* From four: 48 squares cut to fill, on their own sliding line. On a phone
-   every one is such a square, one or two as well, side by side 4 apart, as
-   Notion's (seen 2026-12-02 in iPhone Safari 402: two pictures 48 × 48,
-   object-fit cover, 8 round), so the send stays a line under them. */
+   every one is such a square, one or two as well, side by side 4 apart,
+   so the send stays a line under them. */
 .pendingPicture[data-small] .pendingPictureOpen > img,
 :global([data-phone="true"]) .pendingPictureOpen > img {
   width: 48px;
@@ -352,7 +346,7 @@
 .pendingPicture[data-uploading="true"] .pendingPictureOpen > img {
   opacity: 0.5;
 }
-/* A card on the field's ground, as Notion's (seen 2026-11-06, 2026-11-29). */
+/* A card on the field's ground. */
 .pendingCard {
   position: relative;
   display: flex;
@@ -373,7 +367,7 @@
   opacity: 0.5;
 }
 /* Its round 18 "×" sits over a card's or a picture's corner, 4 over and 3
-   past it, while the pointer is on it (Notion's, seen 2026-11-29). */
+   past it, while the pointer is on it. */
 .pendingRemove {
   position: absolute;
   top: -4px;
@@ -396,9 +390,7 @@
 .pendingRemove:focus-visible {
   display: inline-flex;
 }
-/* A touch screen has no pointer resting on it: the "×" always shows, as
-   Notion's phone (seen 2026-12-02 in iPhone Safari 402: 18 round, 4 over and
-   3 past each picture's corner, with no touch on it). */
+/* A touch screen has no pointer resting on it: the "×" always shows. */
 :global([data-touch="true"]) .pendingRemove {
   display: inline-flex;
 }
@@ -430,7 +422,7 @@
   overflow-y: hidden;
 }
 /* Where more go on, the end's last 30 fade into the menus' ground under the
-   arrow, as Notion's. */
+   arrow. */
 .sliderEdge {
   position: absolute;
   top: 0;

@@ -10,6 +10,8 @@
   "editProperty": "பண்பைத் திருத்து",
   "verified": "சரிபார்க்கப்பட்டது",
   "verifiedUntil": "{{date}} வரை",
+  "verifiedForTip": "<name>{{name}}</name> {{start}} முதல் {{end}} வரை ({{time}}) சரிபார்த்தார்",
+  "verifiedOnTip": "<name>{{name}}</name> {{date}} அன்று சரிபார்த்தார்",
   "verificationFilterVerified": "சரிபார்க்கப்பட்டது",
   "verificationFilterExpired": "காலாவதியானது",
   "verificationFilterEmpty": "காலி",

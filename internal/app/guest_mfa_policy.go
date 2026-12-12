@@ -8,8 +8,8 @@ import (
 )
 
 // An organization may require the guests of some of its workspaces to use
-// 2-step verification, as Notion's MFA enforcement does for Enterprise
-// guests. The organization module decides that (GuestMFA); without it no
+// 2-step verification. The organization module decides that (GuestMFA);
+// without it no
 // guest is asked. A guest refused for it is refused as anyone without access
 // is, so every path answers it as before; opening a page answers it apart so
 // the guest sees why.

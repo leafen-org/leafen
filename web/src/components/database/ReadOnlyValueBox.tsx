@@ -17,11 +17,10 @@ type BoxProperty = { id: string; name: string; type?: string; config?: unknown }
  * its box at a press, as one being written does, its words in it and no key
  * writing in it; a press on the words a thread was left on there opens that
  * thread, the box staying, and Escape closes the thread first, then the box.
- * Notion's table cell, list, board and gallery value and row page value do so
- * for a reader (seen 2026-12-07 in Chrome at 1440, dpr 1, in two tabs: a
- * 240×38 box over the cell or 1px over the card's value, the page's value
- * box over its line; no reply box under the thread) and on a locked row
- * page. A press on a link in the words is the link's.
+ * thread, the box staying, and Escape closes the thread first, then the box.
+ * A table cell, a list, board and gallery value and a row page value do so
+ * for a reader and on a locked row page. A press on a link in the words is
+ * the link's.
  */
 export function opensReadOnlyBox(property: { type?: string }, event: MouseEvent<HTMLElement>) {
   return property.type === "rich_text" && event.button === 0 && !event.shiftKey && !event.metaKey && !event.ctrlKey && !event.altKey
@@ -42,7 +41,7 @@ export function ReadOnlyValueBox({ triggerRef, page, property, onClose }: {
   const comments = useContext(CellCommentsContext);
   const value = page.properties?.[property.id];
   return (
-    // Closed by Escape, the value it opened over keeps the focus: a table's cell stays chosen, as Notion's.
+    // Closed by Escape, the value it opened over keeps the focus: a table's cell stays chosen.
     <CellMenuPortal triggerRef={triggerRef} cover focusFirst={false} containFocus={false} onClose={onClose}
       ariaLabel={property.name} className={styles.slotTypedMenu} width={240}>
       <div data-read-only-value-box={property.id}

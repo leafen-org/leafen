@@ -131,7 +131,7 @@ func decideAccessRequestRoute(event *core.RequestEvent, approve bool) error {
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
-	// Approving may give another role than the one asked for, as Notion's inbox row offers.
+	// Approving may give another role than the one asked for, as the inbox row offers.
 	input := accessRequestDecisionInput{}
 	if approve {
 		if err := event.BindBody(&input); err != nil {

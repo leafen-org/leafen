@@ -5,7 +5,7 @@ import { SendIcon } from "@/components/icons";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { loadSession } from "@/lib/authSessionStore";
 import { resetDocumentChrome } from "@/lib/documentChrome";
-import { pushRoute, replaceRoute } from "@/lib/router";
+import { PAGES_PATH, pushRoute, replaceRoute } from "@/lib/router";
 import { onWindowReturn } from "@/lib/windowReturn";
 import { usePageFloat } from "@/lib/pageFloats";
 import styles from "./PageNoAccess.module.css";
@@ -14,7 +14,7 @@ import { nameInitial } from "@/lib/nameInitial";
 
 /**
  * A screen that takes the whole window: what is behind it takes no focus and
- * isn't read out, as Notion's has nothing behind it. What opens later over it,
+ * isn't read out. What opens later over it,
  * such as adding an account, stays reachable, and so does a window already
  * open over it (2026-11-06: a restore took the open page, and the "서버의
  * 데이터가 바뀌었습니다" window over its "not found" took no press) — and
@@ -46,7 +46,7 @@ function WholeWindowScreen({ children, ...data }: { children: ReactNode; [key: `
 // How often a card whose access was asked for looks whether it came.
 const ACCESS_CHECK_MS = 10_000;
 
-// The outline of a page behind the card, as Notion draws it (seen 2026-11-09):
+// The outline of a page behind the card:
 // a title, then three headings each over its lines, each bar's top, width
 // and height in a 708px column, fading out down its lower half.
 const OUTLINE: ReadonlyArray<readonly [top: number, width: number, height: number]> = [
@@ -72,15 +72,14 @@ function PageOutline() {
 function Brand() {
   const { t } = useTranslation("routeState");
   return (
-    <button type="button" className={styles.brand} onClick={() => replaceRoute("/")}>
+    <button type="button" className={styles.brand} onClick={() => replaceRoute(PAGES_PATH)}>
       <img src={pageMarkSource()} alt="" aria-hidden="true" />{t("noAccessBrand")}
     </button>
   );
 }
 
 /**
- * A page someone can't open takes the whole window, as Notion's (seen
- * 2026-11-05, for a guest and a member alike 2026-11-09, with no sidebar): a
+ * A page someone can't open takes the whole window: a
  * card to ask for it over a faded page outline, and who they are signed in as. A page of an app's own workspace is asked of nobody: its
  * people are those who may use the app, so the card says who chooses them
  * and opens the app, which lets in one who may (2026-11-08: it offered a
@@ -118,16 +117,16 @@ export function PageNoAccess({ pageId, workspaceName, appSlug, account, onAddAcc
       <PageOutline />
       <Brand />
       {requested ? (
-        // Once asked, the card says it was sent and offers the way back, as Notion's (seen 2026-11-09).
+        // Once asked, the card says it was sent and offers the way back.
         <div className={styles.card} role="status" data-route-access-request-outcome="requested">
           <span className={styles.sent} aria-hidden="true"><SendIcon size="card" /></span>
           <h1>{t("accessRequestSentTitle")}</h1>
           <p>{t("accessRequestSentBody")}</p>
-          <button type="button" className={`${styles.request} ${styles.back}`} onClick={() => replaceRoute("/")}>{t("noAccessBackToContent")}</button>
+          <button type="button" className={`${styles.request} ${styles.back}`} onClick={() => replaceRoute(PAGES_PATH)}>{t("noAccessBackToContent")}</button>
         </div>
       ) : <div className={styles.card} role="status">
         <span className={styles.mark} aria-hidden="true">{nameInitial(workspaceName, { asWritten: true })}</span>
-        {/* The workspace's name alone is bold, as Notion's title (seen 2026-11-13: 600 over 400). */}
+        {/* The workspace's name alone is bold. */}
         <h1 className={styles.noAccessTitle}><Trans t={t} i18nKey="noAccessTitle" values={{ workspace: workspaceName }}
           components={{ name: <span className={styles.workspaceName} /> }} /></h1>
         {appSlug ? <>
@@ -165,7 +164,7 @@ export function PageProblemPending() {
 function SignedInAs({ account, onAddAccount }: { account: string; onAddAccount?: () => void }) {
   const { t } = useTranslation("routeState");
   // The signed-in person's face as everywhere else, their photo or their
-  // name's first letter, beside their address, as Notion's (seen 2026-11-15).
+  // name's first letter, beside their address.
   const user = account ? loadSession()?.user : undefined;
   return (
     <p className={styles.account}>
@@ -180,7 +179,7 @@ function SignedInAs({ account, onAddAccount }: { account: string; onAddAccount?:
 
 /**
  * A page that isn't there, or isn't there for this person, takes the whole
- * window too, as Notion's (seen 2026-11-05): nothing moves them elsewhere, and
+ * window too: nothing moves them elsewhere, and
  * the way back opens what they can still reach, or the offer to make a
  * workspace when they have none. An open tab shows it as soon as its workspace
  * is deleted.
@@ -194,7 +193,7 @@ export function PageNotFound({ account, onAddAccount }: { account: string; onAdd
       <div className={styles.notFound} role="status">
         <h1>{t("pageNotFoundTitle")}</h1>
         <p>{t("pageNotFoundBody")}</p>
-        <button type="button" onClick={() => replaceRoute("/")}>{t("pageNotFoundBack")}</button>
+        <button type="button" onClick={() => replaceRoute(PAGES_PATH)}>{t("pageNotFoundBack")}</button>
       </div>
       <SignedInAs account={account} onAddAccount={onAddAccount} />
     </WholeWindowScreen>

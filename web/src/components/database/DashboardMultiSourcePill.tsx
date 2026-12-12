@@ -22,12 +22,12 @@ export function FilterBarPill({ Pill, ...props }: PillProps & { Pill: ComponentT
 }
 
 /**
- * A dashboard filter's pill, as Notion's (seen twice on 2026-11-17 at 1440):
- * named and marked as the filter is — its given name once it names two or
- * more properties, how many in a tag on its mark, "필터" with none — and,
- * from its condition's "⋯" › "⚙ 다중 출처 필터링" or as a property picked from
- * the card's list comes in, its window (MultiSourceWindow) in the condition's
- * place under it, "완료하기" bringing the condition back.
+ * A dashboard filter's pill: named and marked as the filter is — its given
+ * name once it names two or more properties, how many in a tag on its mark,
+ * "필터" with none — and, from its condition's "⋯" › "⚙ 다중 출처 필터링" or as a
+ * property picked from the card's list comes in, its window
+ * (MultiSourceWindow) in the condition's place under it, "완료하기" bringing the
+ * condition back.
  */
 function MultiSourcePill({ Pill, sources, filter, properties, open, onOpenChange, onChange, onRemove, ...rest }: PillProps & {
   Pill: ComponentType<PillProps>;
@@ -44,7 +44,7 @@ function MultiSourcePill({ Pill, sources, filter, properties, open, onOpenChange
   }, []);
   const named = isMultiSourceFilter(shownFilter) ? multiSourceProperties(shownFilter, properties) : [];
   const empty = isMultiSourceFilter(shownFilter) && !named.length;
-  // With none of its properties left its pill says "필터" alone, no condition (Notion's).
+  // With none of its properties left its pill says "필터" alone, no condition.
   const pillFilter = empty ? { ...shownFilter, value: undefined } : shownFilter;
   const shown = useMemo(() => isMultiSourceFilter(shownFilter) ? properties.map((property) => property.id !== shownFilter.propertyId ? property
     : multiSourceShownProperty(shownFilter, property, properties, i18next.t("databaseView:multiSourceEmptyPill"))) : properties, [properties, shownFilter]);

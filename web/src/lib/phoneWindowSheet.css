@@ -1,4 +1,4 @@
-/* A window on a phone as Notion's sheet (phoneWindowSheet.ts): laid on the
+/* A window on a phone as a sheet (phoneWindowSheet.ts): laid on the
    page from its foot to 16px under the screen's top (10px on an iPhone), full
    width, its top corners 12px round, keeping the window's own surface, line
    and shade. Its top 17px is a band holding the grip, 44px wide (38px on an
@@ -47,11 +47,10 @@
   height: calc(var(--app-height, 100dvh) - 10px) !important;
 }
 
-/* A window Notion's phone draws over the whole screen (phoneWindowSheet.ts),
-   as its page export (seen 2026-11-17: 0,0 411 × 781 on the Galaxy A90,
-   402 × 714 on an iPhone, square): laid on the page as a sheet is, the
-   screen's height, on the phone screens' soft ground (dark rgb(32,32,32)),
-   with no grip; what is in it is the window's own phone screen. */
+/* A window a phone draws over the whole screen (phoneWindowSheet.ts), as the
+   page export, square: laid on the page as a sheet is, the screen's height,
+   on the phone screens' soft ground, with no grip; what is in it is the
+   window's own phone screen. */
 [data-phone-window="screen"] {
   position: absolute !important;
   inset: auto 0 0 0 !important;
@@ -85,8 +84,8 @@
   [data-phone-window="sheet"], [data-phone-window="screen"] { animation: none !important; }
 }
 
-/* A choice in a sheet, as Notion's phone's "1년 ⌄" in its new token sheet:
-   36px high, rounded 8px (seen 2026-11-15 at 402pt). Its words keep the
+/* A choice in a sheet, as "1년 ⌄" in the new token sheet: 36px high, rounded
+   8px, for a finger's room. Its words keep the
    window's own type, as a button's do, unless the window is typed
    throughout (phoneWindowType.ts). */
 [data-phone-window="sheet"] button[data-notion-select-button] {

@@ -31,9 +31,8 @@ export function openPageShare(detail: OpenPageShareDetail) {
 
 /**
  * The control a share request for this page came from, taken once by the
- * window it opens: Notion's window opened from its published page's "사이트
- * 설정" gives the ringed focus back to that button at Escape (seen 2026-11-16
- * in Chrome at 1440, no script before the key), as one opened from "공유"
+ * window it opens: a window opened from its published page's "사이트
+ * 설정" gives the ringed focus back to that button at Escape, as one opened from "공유"
  * gives it to "공유".
  */
 export function takePageShareOpener(pageId: string): HTMLElement | null {
@@ -61,8 +60,7 @@ export const PUBLIC_CONTENT_CHANGED_EVENT = "leafen:public-content-changed";
  * page's bar does, without being closed and opened again, and when a page's
  * sharing changed elsewhere — another tab, device or agent inviting someone,
  * changing a role or the teamspace's, turning the web link on or publishing
- * (lib/pageSharingEvents.ts) — as Notion's open window follows within a
- * second. While the window's own change is on its way (held) it stays: a
+ * (lib/pageSharingEvents.ts). While the window's own change is on its way (held) it stays: a
  * read then would drop that change's answer, which says the sharing as it is
  * after it; once the change ends it reads, if anything came meanwhile. What
  * the person is choosing in the window stays as the read lands: an invite

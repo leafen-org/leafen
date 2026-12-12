@@ -63,7 +63,9 @@ workspace you make.
 Reminders from **@** dates (**Remind me**) arrive at their time in your time
 zone. A date with a time can remind you **At time of event** or 5, 10, 15 or
 30 minutes, 1 or 2 hours, or 1 or 2 days before; a date without one, at 9:00
-AM **On day of event**, or 1 day, 2 days or 1 week before.
+AM **On day of event**, or 1 day, 2 days or 1 week before. **Remind me**'s
+date has a time and still reminds at 9:00 AM **On day of event**, a choice its
+list doesn't offer again once you pick another.
 
 ## Text direction
 

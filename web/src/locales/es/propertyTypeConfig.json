@@ -4,6 +4,8 @@
   "addRelationFirst": "Agrega primero una propiedad de relación",
   "choose": "Seleccionar",
   "calculate": "Calcular",
+  "rollupTargetTypeChangedBand": "La propiedad de destino del rollup tiene un tipo nuevo. Elige esa propiedad de nuevo para corregirlo.",
+  "rollupTargetTypeChangedTip": "La propiedad de destino del rollup tiene un tipo nuevo. Edita la propiedad para corregirlo.",
   "cancelRelationCreation": "Cancelar creación de relación",
   "defaultOptionName": "Opción",
   "formula": "Fórmula",

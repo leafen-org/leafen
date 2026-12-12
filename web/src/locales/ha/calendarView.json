@@ -11,15 +11,6 @@
     "nextWeek": "Makon mai zuwa",
     "nextMonth": "Watan mai zuwa"
   },
-  "weekdays": {
-    "sun": "Lah",
-    "mon": "Lit",
-    "tue": "Tal",
-    "wed": "Lar",
-    "thu": "Alh",
-    "fri": "Jum",
-    "sat": "Asa"
-  },
   "gridAriaLabel": "Kalandar {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, abu {{count}}",

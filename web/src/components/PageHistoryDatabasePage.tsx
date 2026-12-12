@@ -8,19 +8,17 @@ import type { PageHistoryMarks } from "./usePageHistoryMarks";
 import styles from "./PageHistoryDatabasePage.module.css";
 
 /**
- * A full-page database's own body in a version's preview, as Notion's (seen
- * 2026-11-05): the page's title already names it, so its name isn't said
+ * A full-page database's own body in a version's preview: the page's title already names it, so its name isn't said
  * again; its view tabs, the first one open, and its tools stand over the
  * table across the preview's width. Nothing in it can be pressed. One of
  * several sources is named under the title by the chosen tab's source, and
- * its tabs choose which source's table then shows, as Notion's (seen
- * 2026-11-30).
+ * its tabs choose which source's table then shows.
  */
 export function PageHistoryDatabasePage({ database, rowChanges, renamedProperties, changed, colorOf, workspaceId }: {
   database: PageHistoryDatabase;
   rowChanges?: ReadonlyMap<string, readonly PageHistoryRowMark[]>;
   renamedProperties?: ReadonlyMap<string, ReadonlySet<string>>;
-  /** The version changed the database itself, whose block is its bar of views: outlined and counted, as Notion's (seen 2026-11-15). */
+  /** The version changed the database itself, whose block is its bar of views: outlined and counted. */
   changed?: boolean;
   colorOf?: PageHistoryMarks["color"];
   workspaceId?: string;

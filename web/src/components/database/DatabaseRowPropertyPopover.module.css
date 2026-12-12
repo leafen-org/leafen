@@ -1,5 +1,5 @@
-/* A row's value of one property, by its row or card: 300px, as Notion's
-   value editor from a card's "속성 편집 ›" (seen 2026-10-11). */
+/* A row's value of one property, by its row or card: 300px, as the
+   value editor from a card's "속성 편집 ›". */
 .popover {
   position: fixed;
   z-index: 60;

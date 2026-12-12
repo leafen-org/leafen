@@ -6,6 +6,7 @@
   "preview": "Náhled:",
   "previewSearch": "Hledat",
   "pickPreview": "Vybrat stránku",
+  "previewSheetTitle": "Náhled výsledku vzorce stránky",
   "noRows": "Žádné stránky k náhledu",
   "syntaxCheck": "Kontrola syntaxe",
   "valid": "Platné",
@@ -101,7 +102,8 @@
     "workdayCalendar": "„{{calendar}}“ není kalendář, který funkce {{name}}() zná. Leafen má: {{calendars}}.",
     "numberFormat": "Neplatný formát čísla „{{format}}“.",
     "unsafePattern": "Regulární výrazy nemohou opakovat skupinu, která se už opakuje, například (a+)+.",
-    "libraryCall": "Funkci {{name}}() se nepodařilo spustit."
+    "libraryCall": "Funkci {{name}}() se nepodařilo spustit.",
+    "cycle": "Tento vzorec nakonec čte sám sebe, a proto nemůže vypočítat hodnotu."
   },
   "operators": {
     "plus": "Sečte dvě hodnoty.",

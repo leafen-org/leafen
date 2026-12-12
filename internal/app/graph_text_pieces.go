@@ -10,10 +10,9 @@ import (
 // graphTextPieceKey is the formatting that keeps two neighbouring pieces of
 // a block's collaborative text apart when they read alike: two mentions of
 // the same page with the same marks, or two equal equations, each a piece of
-// its own, as Notion keeps them (seen 2026-11-11: two mentions of one page
-// side by side read back as two), and the pieces of a text page Markdown
-// rewrites with its words and marks as they are, as Notion leaves them
-// (notionMarkdownKeptPieces). The collaborative text joins neighbouring
+// its own (two mentions of one page side by side read back as two), and
+// the pieces of a text page Markdown rewrites with its words and marks as
+// they are (notionMarkdownKeptPieces). The collaborative text joins neighbouring
 // runs whose formatting is the same, so every other piece of such a row
 // carries it; readers leave it out, and a writer gives it again from where
 // the pieces stand, so the mark of each is the same from every writer.

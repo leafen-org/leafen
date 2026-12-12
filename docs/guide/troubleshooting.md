@@ -20,7 +20,7 @@ steps are for administrators. To report a problem that isn't here, see
 - **The error reference.** An error screen says **Something went wrong.** with
   **Error reference: LF-…**, and failed requests carry the same `LF-…` code.
   Keep it: an administrator finds the request with it in the server's request
-  log (Settings → Server → **Audit log** → **Request log**), and a bug report
+  log (Server admin → **Audit log** → **Request log**), and a bug report
   asks for it. **Report issue** on that screen opens the bug form with the
   version filled in.
 - **Is the server up?** `curl --fail http://127.0.0.1:8090/api/leafen/v1/health`
@@ -34,7 +34,7 @@ steps are for administrators. To report a problem that isn't here, see
 
 | What you see | What to do |
 | --- | --- |
-| You have no device that is logged in. | On the code screen, **No device logged in?**: ask an administrator for a one-time code, made with **Device code** on your row in Settings → Server → **Users**. On the server's own computer, `leafen account device-code --name "<your name>"` makes one. |
+| You have no device that is logged in. | On the code screen, **No device logged in?**: ask an administrator for a one-time code, made with **Device code** on your row in Server admin → **Users**. On the server's own computer, `leafen account device-code --name "<your name>"` makes one. |
 | **Too many wrong passwords. Try again in N minutes, or log in with a code from a logged-in device.** | Wait the minutes it says (1, then 2, 4, 8, up to 15), or log in with a code or a passkey, which never wait. |
 | **This server doesn't send mail, so it can't send you a reset link.** | Ask an administrator to reset your password: they give you a link to choose a new one. On the server's computer, `leafen account reset-password` works too. |
 | **Passkeys work only on an https address.** | Open the server at its https address; see [Outside address](outside-address.md). |
@@ -46,7 +46,7 @@ steps are for administrators. To report a problem that isn't here, see
 
 | What you see | What to do |
 | --- | --- |
-| **This address opens only on this computer: other people and other devices can’t open it.** under a QR code or link. | The server has no outside address yet. An administrator turns one on in Settings → Server → **Access from outside** ([Outside address](outside-address.md)). |
+| **This address opens only on this computer: other people and other devices can’t open it.** under a QR code or link. | The server has no outside address yet. An administrator turns one on in Server admin → **Access from outside** ([Outside address](outside-address.md)). |
 | A phone can't open the address in the QR code. | The phone must reach that address: on the same network for a local one, or through the outside address. |
 | **Couldn't start it** or **The tunnel hasn't opened yet, and it keeps trying.** | The network may block Tailscale or Cloudflare. Go back and choose another way, such as your own domain. |
 | Agents and links stopped working after the address changed. | The old address forwards to the new one for 90 days. Agents connected through a quick tunnel, or showing **Reconnect**, need a new connection text from Settings → Features → **Agents**. |
@@ -97,8 +97,11 @@ steps are for administrators. To report a problem that isn't here, see
 
 ## The desktop app
 
-If the app's own server can't start, the window says why: another program
-holds its database, the database is damaged, the disk is full, or a newer
+If the app's own server can't start, the window says why: another Leafen
+server serves its data folder (such as a `leafen serve` started on it in a
+terminal; stop that one), another program
+holds its database, the database is damaged, the disk is full, Leafen can't
+write to its data folder (its permissions changed, or a read-only disk), or a newer
 Leafen updated the data, which this older one leaves as it is (open that newer
 Leafen again, or update this one). It offers to
 try again, copy the details, save the log and open the data folder, and,

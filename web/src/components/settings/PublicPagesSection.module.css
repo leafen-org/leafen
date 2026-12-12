@@ -1,4 +1,4 @@
-/* A published page's row, as Notion's: its icon and its title underlined as a link (seen 2026-11-15), its address as a chip, who published it, and a "…" menu. */
+/* A published page's row: its icon and its title underlined as a link, its address as a chip, who published it, and a "…" menu. */
 .page { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
 .icon { display: inline-flex; flex: none; width: 20px; height: 20px; align-items: center; justify-content: center; color: var(--icon-secondary); font-size: 16px; line-height: 1; }
 .title { min-width: 0; overflow: hidden; color: var(--text-default); font-weight: 500; text-overflow: ellipsis; white-space: nowrap;
@@ -16,16 +16,13 @@
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 /* A moved workspace's note over its public pages: the settings' quiet words, one line or two. */
 .moved { margin: 0 0 12px; color: var(--text-secondary); font-size: 14px; line-height: 20px; }
-/* The tiles over the lists, as Notion's (seen 2026-11-14): each at least
+/* The tiles over the lists: each at least
    200px, growing to fill its row 14px from the next, so three share a wide
    window and fewer a narrow one; 16px in on its quiet line with an 8px
    corner, its kind (12px), count (20px) and the last one made public in a
    28px line on the left, a faint "›" in the middle at the right. Its kind
    and the line under its count each stay on one line and run on past the
-   "›"'s column to the tile's edge, where the tile cuts them (read
-   2026-11-18 from its own rule, the tile's words unwrapped and cut at its
-   box, and seen on its French screen at 1440: "Toute personne disposant du
-   lien" on one line, 188 wide over a 151 column). */
+   "›"'s column to the tile's edge, where the tile cuts them. */
 .tiles { display: flex; flex-wrap: wrap; gap: 14px; }
 .tile { display: flex; flex: 1 1 200px; min-width: 0; align-items: center; justify-content: space-between; gap: 20px; padding: 16px;
   border: 1px solid var(--border-secondary); border-radius: 8px; color: var(--text-default); text-align: start; font-size: 14px; line-height: 16.8px;
@@ -41,50 +38,61 @@
   font-size: 12px; line-height: 14.4px; }
 .tileChipIcon { display: inline-flex; flex: none; width: 17px; height: 17px; align-items: center; justify-content: center; }
 .tileChip > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Notion's "›" is its small chevron (about 7×13 with a 1.75px line) in a 20px box. */
+/* The "›" is a small chevron (about 7×13 with a 1.75px line) in a 20px box. */
 .tileMore { display: flex; flex: none; width: 20px; height: 20px; align-items: center; justify-content: center; color: var(--icon-primary); opacity: 0.5; }
-/* A list's head, as Notion's (seen 2026-11-15 at 1440 dark): "‹" and the
-   list's name on one 16px line, the way back, its middle 68px under the
-   page's line; the table's top line 29px under that. */
-.back { display: inline-flex; align-items: center; gap: 2px; height: 24px; margin: 0; padding: 0; border: 0; background: none;
-  color: var(--text-default); font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+/* A list — its head, its table and the line saying it is empty — keeps the room a scroll bar that cannot scroll takes,
+   at its end and under it, as a box made to scroll sideways does: on a screen whose scroll bars stand (15px in Chrome
+   on Windows, or a Mac with a mouse) the table ends that much short of the settings' edge and the list that much over
+   their foot; where scroll bars lie over the page it takes none. The room is an empty box that scrolls both ways,
+   its size its own two bars', beside the list and under it; the list itself scrolls no box, so a row's menu drops
+   out past its end. */
+.list { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+.listBody { min-width: 0; }
+.barRoom { grid-row: 2; grid-column: 2; overflow: scroll; }
+/* A list's head:
+   the 16px "‹" starting 4px before the section's edge and the list's name 6px after it — 18px in — on one 16px/500
+   line, the way back, its middle 68px under the page's line; the table's top line 29px under that. */
+.back { display: inline-flex; align-items: center; gap: 6px; height: 24px; margin: 0; margin-inline-start: -4px; padding: 0; border: 0; background: none;
+  color: var(--text-default); font: inherit; font-size: 16px; font-weight: 500; cursor: pointer; }
 .back > svg { color: var(--icon-secondary); }
 .back:focus-visible { border-radius: 4px; outline: 2px solid var(--accent-blue); }
-/* The table, as Notion's: a line over its 37px head and under each 45px
-   row, each column's words at its start, the page's column widest — its
-   gap above named on its element, over the developer tokens' table it also
-   wears (DeveloperSettings.module.css .tokens). */
-table.table { margin-top: 14px; border-top: 1px solid var(--border-default); table-layout: fixed; }
+/* The table: a faint line over its head and under it, 38px apart from the top of one to the bottom of the other
+   — the head 8px over and under its 20px names — then a 45px row under each line, each column's words at its start,
+   the page's column widest — its gap above named on its element, over the developer tokens' table it also wears
+   (DeveloperSettings.module.css .tokens). Its lines are shared with the cells beside them, half inside each, so a
+   cell's height counts the line under it. */
+table.table { margin-top: 14px; border-top: 1px solid var(--border-subtle); table-layout: fixed; }
 .table th, .table td { padding-block: 0; padding-inline: 0 8px; }
-.table th { height: 36px; font-size: 12px; }
-.table td { height: 44px; }
+/* The head's names 12/400 in the secondary words, the sorted one too, its "↑" a 7×12 arrow. */
+.table th { padding-block: 8px; border-bottom-color: var(--border-subtle); font-size: 12px; font-weight: 400; }
+.table td { height: 45px; }
+/* Five columns at every width, each a share of the table — the page 30%, its address 28%, who published it 20%, the
+   date 18% and the "⋯" 4% — so a narrow settings box (a phone, a window 1024 wide) keeps all five, narrower. */
 .table th:nth-child(1) { width: 30%; }
 .table th:nth-child(2) { width: 28%; }
 .table th:nth-child(3) { width: 20%; }
-.table th:nth-child(5) { width: 40px; }
+.table th:nth-child(4) { width: 18%; }
+.table th:nth-child(5) { width: 4%; }
 .sort { display: inline-flex; max-width: 100%; align-items: center; gap: 4px; }
 .sortLabel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Each cell keeps to its column: words longer than it end in "…" at the
    column's end, as the page's title does, and never run over the next
-   column's (the "⋯" cell holds its menu, which drops out past it). The
-   row's "⋯" stays at every width — the developer tokens' table, whose look
-   this one wears, hides its own fifth column on a narrow screen. A narrow
-   settings box keeps the page, its date and its "⋯": below about 740px
-   (a phone, a window 1024 wide) the date's column — the table's last 22%
-   less the "⋯" — no longer holds a long date, and the address (which the
-   "⋯" copies and opens) and who published it give way, as the tokens'
-   table lets its lesser columns go. */
+   column's (the "⋯" cell holds its menu, which drops out past it). Every
+   column stays at every width — the developer tokens' table, whose look
+   this one wears, hides its own third and fifth columns on a narrow screen. */
 .table th, .table td:not(.actions) { overflow: hidden; text-overflow: ellipsis; }
-table.table th:nth-child(5), table.table td:nth-child(5) { display: table-cell; }
-@container settings (max-width: 740px) {
-  table.table th:nth-child(2), table.table td:nth-child(2), table.table th:nth-child(3), table.table td:nth-child(3) { display: none; }
-  .table th:nth-child(1) { width: 50%; }
-}
+table.table th:nth-child(3), table.table td:nth-child(3), table.table th:nth-child(5), table.table td:nth-child(5) { display: table-cell; }
+/* The "⋯" ends 8px inside the table's end at every width: where its column is narrower than it, it reaches back over
+   the date's end rather than past the table. */
+.table .more { margin-inline-start: min(0px, calc(100% - 24px)); }
 /* The head's names at their column's start; the page's icon 8px in and its title 36px in. */
-.table .sort { padding-inline: 0; }
+.table .sort { height: 20px; padding-inline: 0; font-size: inherit; font-weight: inherit; }
+.sortArrow { flex: none; width: 7px; height: 12px; }
 .table .page { padding-inline: 8px; }
-/* No public page of the kind: one line in the middle under the head. */
-.table td.empty { padding: 28px 0; color: var(--text-secondary); text-align: center; }
+/* No public page of the kind: under the table, not a row of it, one quiet 14/20 line in the middle, 28px under the
+   head's line and over the line below it, in the faint words a note that nothing is there takes. */
+.empty { padding: 28px 0; border-bottom: 1px solid var(--border-default); color: var(--text-tertiary); font-size: 14px; line-height: 20px;
+  text-align: center; }
 /* The row's menu, 140px wide from the "⋯"'s end 2px under it, its "설정" under a line. */
 .menu.menu { top: calc(50% + 14px); inset-inline-end: 8px; min-width: 140px; }
 .menuLine { height: 1px; margin: 4px 8px; background: var(--menu-divider); }

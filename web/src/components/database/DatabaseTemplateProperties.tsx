@@ -10,16 +10,19 @@ import type { PropertyCellEnvironment } from "./propertyCellTypes";
 // The properties a database page made from a template takes a value for; the
 // others are its title, which the template names, or computed for the page.
 // A formula and a rollup are computed from the template's own values, its
-// title among them, as Notion's template shows them (seen 2026-10-30: "Dep
-// points 0"; 2026-11-08: "Tmpl W71 fx" from the title "Tmpl W71").
+// title among them.
 const unsetTypes = new Set<string>([
   "title", "created_time", "last_edited_time", "created_by", "last_edited_by",
   "unique_id", "button", "location", "last_visited_time",
 ]);
 
-/** A database's properties as its template's page shows them: its title and those it takes a value for. */
+/**
+ * A database's properties as its template's page shows them: every one its
+ * pages show, those computed for a page and its buttons too, so the template
+ * reads as the pages made from it will.
+ */
 export function templatePageProperties(properties: readonly GraphProperty[]) {
-  return properties.filter((property) => property.type === "title" || !unsetTypes.has(property.type));
+  return properties;
 }
 
 /** The cells a database template's property values edit with, and the values they read. */
@@ -45,7 +48,7 @@ export function useDatabaseTemplateCells({ templateId, workspaceId, title, prope
   readOnly: boolean;
   onChange(propertyId: string, value: unknown, spans?: TextSpan[]): void;
 }) {
-  // In the order the pages made from it list them, as Notion's (seen 2026-11-05).
+  // In the order the pages made from it list them.
   const shown = useMemo(() => rowPagePropertyOrder(properties.filter((property) => !unsetTypes.has(property.type)).map((property) => ({ property })))
     .map(({ property }) => property), [properties]);
   const latestValues = useRef(values);

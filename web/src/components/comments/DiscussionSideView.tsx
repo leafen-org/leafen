@@ -11,15 +11,13 @@ import styles from "./DiscussionSideView.module.css";
 const PEEK_FRAME = "[data-row-peek-panel]:not([data-mode=\"full\"]), [data-page-peek]";
 
 /**
- * A page title thread opened by its "▯ 열기", as Notion's (seen 2026-11-25
- * in Chrome at 1440, a page's and a database page's discussion, two tabs,
- * and a database page in a side peek): a view of its own headed "토론" — its
+ * A page title thread opened by its "▯ 열기": a view of its own headed "토론" — its
  * first comment over a line, every reply under it in its column and the
  * thread's reply row, the caret in it. Opened from a page shown whole it
  * stands beside the page from the window's top, 564px wide, the page giving
  * up that room, closed by "»"; opened in a peek it takes the peek's place,
- * closed by "✕". Escape closes it too, from its empty reply box at once
- * (Notion's, seen 2026-11-25): it is a layer the box's Escape goes on to.
+ * closed by "✕". Escape closes it too, from its empty reply box at once:
+ * it is a layer the box's Escape goes on to.
  */
 export function DiscussionSideView({ anchor, onClose, children }: {
   /** The page's title discussion it was opened from. */

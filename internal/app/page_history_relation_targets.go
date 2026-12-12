@@ -11,8 +11,8 @@ import (
 // left out of what a version's preview reads, as the page's and the table's
 // reads leave it out (database_row_trash_relations.go), whether it was in
 // the trash at the version's time or went there after, and a row back from
-// the trash since shows again — Notion's version preview hides a trashed
-// page from a relation so. The version itself keeps them: a restore takes
+// the trash since shows again. The version itself keeps them: a restore
+// takes
 // the value back whole, and a row in the trash shows again once it is back
 // (page_history_revert_relations.go). Its rollups are worked out after,
 // from the rows left.

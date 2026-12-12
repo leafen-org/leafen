@@ -2,9 +2,8 @@ package app
 
 import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
-// "page.permissions_updated" is a page's sharing or access settings changing,
-// as Notion's webhooks name it (developers.notion.com "Event types &
-// delivery", read 2026-11-29): the page whose settings changed — never the
+// "page.permissions_updated" is a page's sharing or access settings
+// changing: the page whose settings changed — never the
 // pages under it that only inherit them — with its parent and who changed it,
 // and nothing of what changed, which a receiver reads from the page. Changes
 // close together arrive as one. A new subscription leaves it unchosen, so
@@ -25,7 +24,7 @@ func recordPagePermissionsWebhookEvent(app core.App, pageID, actorID string) {
 		app.Logger().Warn("leafen webhook event not recorded", "type", eventWebhookPagePermissionsUpdated, "error", err)
 		return
 	}
-	// A full-page database is a database to Notion, not a page.
+	// A full-page database is a database to the API, not a page.
 	if isFullPageDatabase(page) {
 		return
 	}

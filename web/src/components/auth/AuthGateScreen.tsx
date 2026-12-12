@@ -150,7 +150,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
   // the page); the first one is left as the page opens it.
   const panelRef = useRef<HTMLElement>(null);
   const [restoring, setRestoring] = useState(false);
-  // From outside, without the setup link, where to open it instead of a code field (2026-11-19) — but on a server given a code at its start (2026-11-27), or once "설정 코드 넣기" was pressed there, the code field.
+  // From outside, without the setup link, where to open it instead of a code field — but on a server given a code at its start, or once "설정 코드 넣기" was pressed there, the code field.
   const [codeChosen, setCodeChosen] = useState(false), codeTyped = (useSetupStart().codeGiven || codeChosen) && props.setupCodeNeeded;
   const outsideGuide = props.setupCodeNeeded && !props.setupCode && !codeTyped;
   // A server's first setup asks its language first, unless one was chosen ahead: on the app's first screen, or carried to an account being added (lib/firstRunLanguage.ts).
@@ -166,8 +166,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
   // The first run's first step names the window and its tab after its title
   // (its backup restore and its guide from outside after theirs), as its other
   // steps do (coverDocumentChrome); the sign-in and sign-up screens after
-  // themselves, as Notion's app names its own ("로그인", "회원가입"; "Log in",
-  // "Sign up": its login and signup pages' titles, read 2026-11-14). One inside a window over the app leaves it.
+  // themselves. One inside a window over the app leaves it.
   const screenName = props.inWindow || step === "invitation" ? "" : step === "setup" ? (!languageChosen ? "" : t(restoring ? "authGate:setupRestoreTitle"
     : outsideGuide ? "authGate:setupOutsideTitle" : "authGate:setupTitle"))
       : t(step === "signup" ? "authGate:windowTitle.signup" : "authGate:windowTitle.signin");
@@ -232,7 +231,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
             <button className={styles.primary} type="submit" disabled={busy}>
               {busy ? t("authGate:setupWorking") : t("authGate:setupCta")}
             </button>
-            {/* A lost server comes back here from its backups, without a name made first only to go (2026-11-06):
+            {/* A lost server comes back here from its backups, without a name made first only to go:
                 one dim line under the button, not a choice of the same size. */}
             <p className={restoreStyles.restoreLink}>{t("authGate:setupRestoreAsk")}{sentenceGap(t("authGate:setupRestoreAsk"))}
               <button type="button" disabled={busy} onClick={() => setRestoring(true)} data-setup-restore-open>
@@ -450,7 +449,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
           <SignInWays {...props} />
         ) : step === "signup" && props.signupFormClosed ? (
           // Typing a name, an address and a password that can only be refused
-          // is lost work (2026-11-05): the reason and the way back only.
+          // is lost work: the reason and the way back only.
           <div className={styles.form}>
             <div className={styles.notice} role="status" aria-live="polite"><p>{notice}</p></div>
             <button className={styles.primary} type="button" onClick={() => props.switchStep("signin")} disabled={busy} autoFocus>
@@ -460,7 +459,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
         ) : (
           <>
             <form className={styles.form} noValidate onSubmit={props.submitPassword}>
-              {/* Sign-up says here why it is closed, and whom to ask (2026-10-18). */}
+              {/* Sign-up says here why it is closed, and whom to ask. */}
               {(step === "email" || step === "signup") && notice ? (
                 <div className={styles.notice} role="status" aria-live="polite"><p>{notice}</p></div>
               ) : null}
@@ -532,7 +531,7 @@ export function AuthGateScreen(props: AuthGateScreenProps) {
                 {step === "signup" ? t("authGate:signInInstead") : t("authGate:back")}
               </button>
             </form>
-            {/* Leafen's own: a server's administrators see all on it. */}
+            {/* Leafen's own: what a server's administrators do — its accounts, sign-in and backups. */}
             {step === "signup" ? <p className={styles.serverNotice} data-server-admin-sees>{t("authGate:serverAdminSeesAll")}</p> : null}
           </>
         )}

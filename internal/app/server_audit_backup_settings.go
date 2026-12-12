@@ -49,6 +49,8 @@ func recordScheduledBackupSettingsAudit(event *core.RequestEvent, before, after 
 			"from_value": change.from, "to_value": change.to, "created_at": at,
 		}).Execute(); err != nil {
 			event.App.Logger().Warn("backup schedule change not kept in the audit log", "field", change.field, "error", err)
+		} else {
+			keptOwnAuditLine(event)
 		}
 	}
 }

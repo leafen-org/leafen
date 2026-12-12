@@ -14,13 +14,13 @@ import { inlineEndKey } from "./readingDirection";
 /** Native commands retain their caret/lease and commit policy. Aria owns the
  * transient collection, virtual focus, navigation, option interaction and
  * scrolling. Text keys stay with the editor and update its native query.
- * As in Notion's slash and mention menus, Home and End move the caret and
- * PageUp and PageDown leave the highlight where it is. `tab` is what Tab
+ * In the slash and mention menus, Home and End move the caret and PageUp
+ * and PageDown leave the highlight where it is. `tab` is what Tab
  * does: picks the highlight (the mention menu), closes the picker and goes on
  * to the editor (the slash menu, whose Tab then indents), or is left alone. */
 export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, textOf, onPick, onClose,
   ownerBlockId, ownerRef, onOwnerMismatch, closeEmptyEnter = false, open = true,
-  layout = "stack", tab = "pick", keep, pointerTakesAtOnce = false, wrap = "round", lightFirst = true, opening, beside }: {
+  layout = "stack", tab = "pick", keep, pointerTakesAtOnce = false, wrap = "round", lightFirst = true, beside }: {
   items: T[]; query: string; id: string; label: string; listRef: RefObject<HTMLElement | null>;
   keyOf(item: T): string; textOf(item: T): string; onPick(item: T): void; onClose(): void;
   ownerBlockId?: string; onOwnerMismatch?: () => void; closeEmptyEnter?: boolean;
@@ -30,33 +30,24 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
   keep?: KeptChoice<T>;
   /**
    * Whether the pointer's first move after the keys takes the highlight at
-   * once, as Notion's formula helper (seen 2026-11-14); elsewhere it waits
+   * once, as the formula helper's does; elsewhere it waits
    * until the pointer moves into another row (`pointerHover`).
    */
   pointerTakesAtOnce?: boolean;
   /**
-   * How the arrows go on past an end, as the picker's Notion list does:
-   * round to the other end ("round", the "@" menu), or through no row lit
-   * first ("throughNone", the "/" menu: ↑ on its first row lights none, the
-   * next ↑ its last; ↓ on its last none, the next its first — seen
-   * 2026-11-14); with none lit, Enter closes it as an empty one's does.
+   * How the arrows go on past an end: round to the other end ("round", the
+   * "@" menu), or through no row lit first ("throughNone", the "/" menu: ↑ on
+   * its first row lights none, the next ↑ its last; ↓ on its last none, the
+   * next its first); with none lit, Enter closes it as an empty one's does.
    */
   wrap?: "round" | "throughNone";
   /**
    * Whether it opens, and goes on for each query, with its first row lit;
-   * unset, none is lit until the arrows move, Enter then closing it, as
-   * Notion's "날짜 또는 리마인더" list (seen 2026-11-15 by "+" and by "/":
-   * "@", "@내일" lit none, ↓ lit and ringed the first row).
+   * unset, none is lit until the arrows move, Enter then closing it, as the
+   * "날짜 또는 리마인더" list ("@", "@내일" light none, ↓ lights and rings the
+   * first row).
    */
   lightFirst?: boolean;
-  /**
-   * The row it opens with lit, instead of its first, while what is typed is
-   * what it opened with (`key`, none for the first) — once a letter changes
-   * that, its first row again for each query, even back to what it opened
-   * with — and how that row is shown once drawn lit (`show`), as the "@"
-   * menu opens past its dates (mentionOpenChoice.ts).
-   */
-  opening?: { key(items: readonly T[]): string | undefined; show?(row: HTMLElement): void };
   /**
    * Whether a row opens a window beside the list (the "/" menu's "페이지 위치:"):
    * the arrow toward the reading direction's end on it, lit, picks it as Enter
@@ -74,10 +65,9 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
       collator: new Intl.Collator(undefined, { usage: "search", sensitivity: "base" }) })
     : nativeMenuKeyboardDelegate(state.collection, state.disabledKeys, listRef),
     [layout, direction, state.collection, state.disabledKeys, listRef]);
-  // A list's rows scroll as Notion's menus scroll theirs (`useKeyWalkScroll`); a grid's, Aria's way.
-  // A list that opens on another row than its first lights it itself (below).
+  // A list's rows scroll as the menus scroll theirs (`useKeyWalkScroll`); a grid's, Aria's way.
   const { listBoxProps } = useListBox({ ...(layout === "grid" ? {} : ariaScrollsNothing), id, "aria-label": label,
-    autoFocus: open && lightFirst && !opening ? "first" : false,
+    autoFocus: open && lightFirst ? "first" : false,
     shouldUseVirtualFocus: true, shouldFocusWrap: true, shouldFocusOnHover: false,
     escapeKeyBehavior: "none", keyboardDelegate: delegate,
     onAction: key => { const item = state.collection.getItem(key)?.value; if (item) onPick(item); },
@@ -101,33 +91,25 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
     };
   }, [open, ownerRef]);
   // What last moved the highlight: nothing yet (the first row, as opened or
-  // filtered), the arrow keys, or the pointer. Notion's slash menu rings a
-  // row the keys chose and shows a row's tip only once something moved it
-  // (seen 2026-11-01).
+  // filtered), the arrow keys, or the pointer. The slash menu rings a row the
+  // keys chose and shows a row's tip only once something moved it.
   const [moved, setMoved] = useState<"keys" | "pointer" | null>(null);
   const previousQuery = useRef<string | undefined>(undefined);
   const previousItems = useRef<T[]>(items);
   // The first row is highlighted for each query, and stays so as later
   // results come in above it (people found on the server after the invite
-  // row, as Notion picks the person) until the person moves the highlight;
+  // row, so the person is picked) until the person moves the highlight;
   // a row the keys chose is kept where the picker keeps it (`keep`).
   const chosenKey = useRef<unknown>(null);
   // The arrows that went past an end leave no row lit until they move again
   // or the query changes ("throughNone").
   const restsAtNone = useRef(false);
-  // What was typed as it opened, while nothing typed has changed it since
-  // (`opening`); the row it opened on past its first, until shown.
-  const openedWith = useRef<{ query: string } | null | undefined>(undefined);
-  const openRow = useRef<unknown>(null);
   useLayoutEffect(() => {
-    if (!open) { openedWith.current = undefined; return; }
+    if (!open) return;
     if (restsAtNone.current && query === previousQuery.current) return;
     restsAtNone.current = false;
     const manager = state.selectionManager;
-    if (openedWith.current === undefined) openedWith.current = { query };
-    else if (openedWith.current && query !== openedWith.current.query) openedWith.current = null;
-    const opened = openedWith.current && opening?.key(items);
-    const first = opened && state.collection.getItem(opened) ? opened : delegate.getFirstKey();
+    const first = delegate.getFirstKey();
     const focused = manager.focusedKey;
     if (!lightFirst) {
       if (query !== previousQuery.current || !state.collection.getItem(focused!)) { manager.setFocused(true); manager.setFocusedKey(null); }
@@ -141,21 +123,12 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
     } else if (query !== previousQuery.current || !state.collection.getItem(focused!) || untouched && focused !== first) {
       manager.setFocused(true); manager.setFocusedKey(first);
       chosenKey.current = first;
-      openRow.current = first === opened && first !== delegate.getFirstKey() ? first : null;
     }
     previousQuery.current = query;
     previousItems.current = items;
   }, [open, query, state.collection, state.selectionManager, delegate, moved, lightFirst]);
   const focusedKey = state.selectionManager.focusedKey;
   useKeyWalkScroll(listRef, layout === "grid" ? undefined : focusedKey);
-  // The row it opened on past its first is shown once drawn lit (`opening`).
-  useLayoutEffect(() => {
-    const key = openRow.current;
-    if (key === null || focusedKey !== key) return;
-    openRow.current = null;
-    const row = listRef.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(String(key))}"]`);
-    if (row) opening?.show?.(row);
-  });
   const active = focusedKey === null ? -1 : Array.from(state.collection.getKeys()).indexOf(focusedKey);
   const [activeId, setActiveId] = useState<string>();
   useLayoutEffect(() => {
@@ -217,8 +190,8 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
   // only once it moves into another row, taking the ring and the tip with it
   // (`pointerHover`).
   // A grid the pointer took the highlight in draws no ring or tip for the
-  // keys' moves until the pointer leaves it, as Notion's emoji grid (seen
-  // 2026-11-14: → after the pointer took a cell lit the next one plainly).
+  // keys' moves until the pointer leaves it (in the emoji grid, → after the
+  // pointer took a cell lights the next one plainly).
   const [pointerLed, setPointerLed] = useState(false);
   const plainKeys = layout === "grid" && pointerLed;
   const onPointerMove = movedPointerHover(state, () => { setMoved("pointer"); setPointerLed(true); });
@@ -258,8 +231,8 @@ export function useCaretPicker<T>({ items, query, id, label, listRef, keyOf, tex
 
 /**
  * How a picker keeps a row the keys chose as what is typed changes the rows,
- * as Notion's "@" and "[[" menus do (seen 2026-11-13; its "/" menu chooses
- * its first row again): the row itself wherever it moves, or else the row
+ * as the "@" and "[[" menus do (the "/" menu chooses its first row again):
+ * the row itself wherever it moves, or else the row
  * at its place in its group ("@": a person typed away gives the people's
  * invite, a page the page now in its place, the group's first past its
  * end); or the place alone ("[[": the third row stays chosen as pages come

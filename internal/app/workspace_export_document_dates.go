@@ -6,16 +6,15 @@ import (
 )
 
 // A readable export writes its dates on the clock of the person exporting,
-// in their account's time zone, as Notion's export does (seen 2026-11-12,
-// a Seoul exporter's Markdown & CSV and HTML exports of the same database):
+// in their account's time zone, in Markdown & CSV and HTML alike:
 //
 //   - a date property's CSV and Markdown give each timed end on that clock
 //     and name it: "2026년 1월 2일 오전 10:30 (GMT+9)", a time set in UTC
 //     "2026년 5월 6일 오후 5:00 (GMT+9)", a range "… (GMT+9) → … (GMT+9)",
 //     a day alone with no name;
 //   - a timed range ending on its start's day (on the clock written) says its
-//     end's time alone, with no name after it, in every format (dateRangeWords;
-//     seen 2026-11-29 in Korean and English): "2026년 3월 5일 오후 2:00 (GMT+9)
+//     end's time alone, with no name after it, in every format
+//     (dateRangeWords): "2026년 3월 5일 오후 2:00 (GMT+9)
 //     → 오후 4:30", in HTML "2026년 3월 5일 오후 2:00 → 오후 4:30";
 //   - its HTML gives each end on the clock the date keeps, naming that clock
 //     only when its offset is not the exporter's: "2026년 1월 2일 오전 10:30",
@@ -24,7 +23,7 @@ import (
 //     property shows it relative to today (workspaceExportTimeHTML);
 //   - a row's created and edited times are on the exporter's clock without a
 //     name, "2026년 11월 12일 오후 6:15", in HTML in <time datetime>, never
-//     marked relative (seen 2026-11-29 with a relative created time);
+//     marked relative, a relative created time too;
 //   - formulas work on the exporter's clock, as the app's cells do for their
 //     viewer (workspaceExportDocument.queryContext).
 //
@@ -80,7 +79,7 @@ func (document *workspaceExportDocument) dateCellPart(property *workspaceExportD
 
 // dateRangeWords writes a date's ends (dateEndWords) joined by "→"; an end
 // on its start's day says its time alone (dateRangeEndSaysTimeAlone), as
-// Notion's export and the app's cell write it.
+// the app's cell writes it.
 func (document *workspaceExportDocument) dateRangeWords(ends []databaseFormulaDateEnd, format, timeFormat string, exporterClock bool) string {
 	clock := func(end databaseFormulaDateEnd) time.Time {
 		if end.timed && exporterClock {
@@ -163,9 +162,9 @@ func workspaceExportClock(end databaseFormulaDateEnd) string {
 // workspaceExportTimeHTML writes a date's words in HTML's <time datetime>,
 // its start on its own clock. A date the app shows relative to today — a
 // date mention in the relative format or in none, a date property set to
-// relative — carries data-notion-date-format="relative", as Notion's HTML
-// export marks it and its HTML import reads it back as a relative date (seen
-// 2026-11-29); Notion marks no other format, nor any time format.
+// relative — carries data-notion-date-format="relative", which Notion's HTML
+// import reads back as a relative date; no other format is marked, nor any
+// time format.
 func workspaceExportTimeHTML(datetime string, relative bool, words string) string {
 	format := ""
 	if relative {

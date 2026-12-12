@@ -7,22 +7,29 @@ import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { databaseToolbarConfigBounds, type DatabaseMyTaskSource } from "@/databaseToolbarConfigWire.generated";
 import styles from "./MyTaskSourcesDialog.module.css";
+import { MyTaskSourceLock } from "./MyTaskSourceLock";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 /**
  * A task database's icon wherever "내 작업" names one — its sources window,
  * "새 작업" menu and rows: an emoji, a built-in icon (a task tracker's green
  * check) or a picture drawn as everywhere else, its table when it has none;
- * 20px in each, as Notion's (seen 2026-11-08).
+ * in a 20px box in each, drawn 20px across in a row's source (`size`).
+ * There, a database on a page only the reader opens wears a small filled
+ * lock at the icon's foot (`onlyReader`, MyTaskSourceLock).
  */
-export function MyTaskDatabaseIcon({ icon, iconType }: Pick<DatabaseMyTaskSource, "icon" | "iconType">) {
-  return <span aria-hidden="true" style={{ display: "inline-flex", flex: "none", alignItems: "center", justifyContent: "center", width: 20, height: 20 }}>
-    <PageIconGlyph emojiBox={20} page={{ icon, iconType: iconType || "none" }} size={18} box={20} fallback="database" />
+export function MyTaskDatabaseIcon({ icon, iconType, size = 18, onlyReader = false }: Pick<DatabaseMyTaskSource, "icon" | "iconType"> & {
+  size?: number;
+  onlyReader?: boolean;
+}) {
+  return <span aria-hidden="true" style={{ position: "relative", display: "inline-flex", flex: "none", alignItems: "center", justifyContent: "center", width: 20, height: 20 }}>
+    <PageIconGlyph emojiBox={20} page={{ icon, iconType: iconType || "none" }} size={size} box={20} fallback="database" />
+    {onlyReader ? <MyTaskSourceLock /> : null}
   </span>;
 }
 
 /**
- * "작업 소스 추가", as Notion's (seen 2026-11-03, 2026-11-08): up to ten task
+ * "작업 소스 추가": up to ten task
  * databases, those to pick on the left under a search, the picked ones on the
  * right under their count, each with its icon and the path to it, "+" or "−"
  * at its end under the pointer; "완료" keeps them. Only task databases can be
@@ -90,7 +97,7 @@ export function MyTaskSourcesDialog({ candidates, picked: initial, onSave, onClo
                   </button>
                 </li>
               ))}
-              {/* With every one picked or none matching the search, the column stays empty, as Notion's (seen 2026-11-08). */}
+              {/* With every one picked or none matching the search, the column stays empty. */}
               {candidates.length === 0 ? <li className={styles.none}>{t("noTaskDatabases")}</li> : null}
             </ul>
           </div>

@@ -25,7 +25,10 @@ func notionMigrationFormatsRefusal(tooBig bool, read notionMigrationFormatsRead)
 	if tooBig {
 		return notionMigrationFormatsRefusedSize
 	}
-	if len(read.Pages)+len(read.Databases)+len(read.Views)+len(read.Unread) > notionMigrationFormatsMostItems {
+	// Pictures, videos and PDFs are counted apart: each is one size, and a
+	// workspace holding many of them still has its pages' settings taken.
+	if len(read.Pages)+len(read.Databases)+len(read.Views)+len(read.Unread) > notionMigrationFormatsMostItems ||
+		len(read.Media) > notionMigrationFormatsMostItems {
 		return notionMigrationFormatsRefusedCount
 	}
 	return ""
@@ -33,8 +36,8 @@ func notionMigrationFormatsRefusal(tooBig bool, read notionMigrationFormatsRead)
 
 func notionMigrationFormatsRefusedWords(refused string, notTaken []notionMigrationFormatsPart) string {
 	if refused == notionMigrationFormatsRefusedCount {
-		return fmt.Sprintf("it held more than %d pages, databases, views and items it couldn't read, more than Leafen takes in one reading.",
-			notionMigrationFormatsMostItems)
+		return fmt.Sprintf("it held more than %d pages, databases, views and items it couldn't read, or more than %d images, videos and PDFs, "+
+			"more than Leafen takes in one reading.", notionMigrationFormatsMostItems, notionMigrationFormatsMostItems)
 	}
 	return fmt.Sprintf("it was over %d MiB, more than Leafen takes in one reading", notionMigrationFormatsMaxBytes>>20) +
 		notionMigrationFormatsPartsWords(notTaken, 0) + "."
@@ -71,7 +74,7 @@ func notionMigrationFormatsRefusedPage(refused string, notTaken []notionMigratio
 	why := notionMigrationFormatsWords{notionMigrationFormatsRefusedWords(refused, notTaken),
 		fmt.Sprintf("한 번에 받는 크기(%d MiB)를 넘었습니다%s.", notionMigrationFormatsMaxBytes>>20, notionMigrationFormatsPartsWords(notTaken, 1))}
 	if refused == notionMigrationFormatsRefusedCount {
-		why[1] = fmt.Sprintf("페이지·데이터베이스·보기와 읽지 못한 항목이 한 번에 받는 개수(%d개)를 넘었습니다.", notionMigrationFormatsMostItems)
+		why[1] = fmt.Sprintf("페이지·데이터베이스·보기와 읽지 못한 항목, 또는 이미지·동영상·PDF가 한 번에 받는 개수(각 %d개)를 넘었습니다.", notionMigrationFormatsMostItems)
 	}
 	words := notionMigrationFormatsWords{
 		"Leafen didn’t take what was read: " + why[0] + " The move goes on without it and lists what it couldn’t match.",

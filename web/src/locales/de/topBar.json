@@ -8,6 +8,7 @@
   "comment": "Kommentieren",
   "copiedPageLink": "Link zur Seite wurde in die Zwischenablage kopiert",
   "copyLink": "Link kopieren",
+  "shareLink": "Link teilen",
   "copyInviteLink": "Einladungslink kopieren",
   "expired": "Abgelaufen",
   "fullAccess": "Vollzugriff",
@@ -115,12 +116,8 @@
     "settings": "Website-Einstellungen"
   },
   "siteReach": {
-    "loopback": "Nur der Computer, auf dem Leafen läuft, öffnet diesen Server, daher kann ihn noch niemand sonst sehen.",
-    "home": "Nur das eigene Netzwerk öffnet diesen Server, daher kann ihn noch niemand außerhalb davon sehen."
-  },
-  "webLinkBanner": {
-    "text": "Im Web geteilt: Wer den Link hat, kann diese Seite anzeigen.",
-    "editorsTip": "Die Namen von Bearbeiter/-innen können allen angezeigt werden, die diese Seite sehen können."
+    "loopback": "Öffnet sich nur auf diesem Computer; sonst kann sie noch niemand sehen.",
+    "home": "Öffnet sich nur in diesem Netzwerk; von außen kann sie noch niemand sehen."
   },
   "requestEdit": "Bearbeitungszugriff anfordern",
   "editRequested": "Bearbeitungszugriff angefordert",
@@ -200,6 +197,7 @@
   "restoreOptions": "Optionen zur Wiederherstellung von Berechtigungen anzeigen",
   "viewDefaults": "Standardeinstellungen anzeigen",
   "restoreSettings": "Einstellungen wiederherstellen",
+  "restoreShort": "Wiederherstellen",
   "relinkTitle": "Freigabeeinstellungen erneut verknüpfen?",
   "relinkDetail": "Diese Einstellungen werden auf die von <page>{{title}}</page> zurückgesetzt",
   "relinkMore_one": "und {{count}} weitere",
@@ -363,7 +361,8 @@
     "allow": "Lesezugriff gewähren",
     "ok": "OK",
     "allowed": "Alle, die du eingeladen hast, können die verknüpften Elemente jetzt lesen.",
-    "refused": "Einige Elemente konnten ihnen nicht geöffnet werden."
+    "refused": "Einige Elemente konnten ihnen nicht geöffnet werden.",
+    "unread": "Konnte nicht prüfen, ob alle von dir eingeladenen Personen die verknüpften Elemente öffnen können. Die Seite ist bereits geteilt."
   },
   "shareOffline": {
     "title": "Keine Verbindung zum Server",

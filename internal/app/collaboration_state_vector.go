@@ -1,7 +1,6 @@
 package app
 
 import (
-	"bytes"
 	"encoding/base64"
 	"errors"
 	"io"
@@ -137,12 +136,10 @@ func readCollaborationStateVector(request *core.RequestEvent) error {
 	}
 	stateVector := []byte{0}
 	if err == nil {
-		var stored storedYgoDocument
-		var found bool
-		stored, found, err = loadMaterializedYgoDocument(request.App, room)
-		if err == nil && found && len(stored.State) > 0 {
-			stateVector, err = crdt.EncodeStateVectorFromUpdate(stored.State)
-		}
+		err = withStoredTextSummary(request.App, room, func(stored *crdt.Snapshot) error {
+			stateVector = encodeYgoStateVector(stored.StateVector)
+			return nil
+		})
 	}
 	if err != nil {
 		return apiErrorWithCause(
@@ -158,7 +155,8 @@ func readCollaborationStateVector(request *core.RequestEvent) error {
 
 // readCollaborationStateLacks answers whether the stored document would
 // change if the posted update were applied to it: new text, or deletions it
-// does not have.
+// does not have — read from what the stored text holds
+// (collaboration_stored_text_summary.go), the update itself not applied.
 func readCollaborationStateLacks(request *core.RequestEvent) error {
 	room, written, err := collaborationStateRoom(request)
 	if written {
@@ -173,19 +171,16 @@ func readCollaborationStateLacks(request *core.RequestEvent) error {
 			return apiError(request, http.StatusRequestEntityTooLarge, errorCodeInvalidInput, "The update is too large.")
 		}
 	}
-	var document *crdt.Doc
+	lacks, invalid := false, false
 	if err == nil {
-		document, _, err = loadYgoDoc(request.App, room)
+		err = withStoredTextSummary(request.App, room, func(stored *crdt.Snapshot) error {
+			holds, containsErr := crdt.SnapshotContainsUpdateV1(stored, update)
+			lacks, invalid = !holds, containsErr != nil
+			return nil
+		})
 	}
-	lacks := false
-	if err == nil {
-		stateBefore := crdt.EncodeStateVectorV1(document)
-		deletedBefore := crdt.EncodeIDSet(crdt.DeleteSetFromDoc(document))
-		if applyErr := crdt.ApplyUpdateV1(document, update, nil); applyErr != nil {
-			return apiError(request, http.StatusBadRequest, errorCodeInvalidInput, "The update is invalid.")
-		}
-		lacks = !bytes.Equal(stateBefore, crdt.EncodeStateVectorV1(document)) ||
-			!bytes.Equal(deletedBefore, crdt.EncodeIDSet(crdt.DeleteSetFromDoc(document)))
+	if err == nil && invalid {
+		return apiError(request, http.StatusBadRequest, errorCodeInvalidInput, "The update is invalid.")
 	}
 	if err != nil {
 		return apiErrorWithCause(

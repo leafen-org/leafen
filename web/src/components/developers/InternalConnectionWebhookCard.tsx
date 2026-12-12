@@ -6,9 +6,7 @@ import type { InternalConnectionWebhook } from "@/lib/internalConnections";
 import styles from "./InternalConnectionWebhookCard.module.css";
 
 /**
- * A subscription as Notion's "웹훅" tab shows its one subscription (seen
- * 2026-11-21, made to an address that never answers and deleted at once,
- * measured live at 1440): a card of the page's width — "웹훅 URL" and "API
+ * A subscription: a card of the page's width — "웹훅 URL" and "API
  * 버전" each a bold name, a gray line and the value in a dimmed field;
  * "구독한 이벤트", a 40px row per kind of event with "chosen/all" and ›,
  * which opens the kind's chosen events here; while it waits for its token, a
@@ -16,8 +14,7 @@ import styles from "./InternalConnectionWebhookCard.module.css";
  * line, "⚠ 인증" (its ⚠ yellow too) at the start and "삭제하기" in red and the
  * blue "구독 편집" at the end. Under the address,
  * at its end, the small blue "실패한 이벤트 보기" opens what failed to reach
- * it (InternalConnectionWebhookFailures). Notion's "웹훅에 대해 자세히
- * 알아보기" line isn't here: it points at Notion's own documentation.
+ * it (InternalConnectionWebhookFailures).
  */
 export function InternalConnectionWebhookCard({ webhook, eventTypes, onFailures, onVerify, onEdit, onDelete }: {
   webhook: InternalConnectionWebhook; eventTypes: readonly string[];

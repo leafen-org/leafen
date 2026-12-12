@@ -10,7 +10,7 @@ import styles from "./editorStyles.generated.module.css";
 /**
  * A page row's words in the "@", "[[" and "+" menus (MentionMenu): its
  * title on its line — cut at its end, or in its middle once words are
- * searched (Notion's, seen 2026-11-12) — with a verified page's mark at the
+ * searched — with a verified page's mark at the
  * line's end (PageNameVerifiedMark) and an archived page's there too, 4px
  * after the verified one's where it has both, and where it sits on a second
  * line, in its name (rowNameProps).

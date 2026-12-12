@@ -13,9 +13,9 @@ import (
 )
 
 // What a public connection makes or edits reads in the public API as made
-// or edited by the connection's bot, as Notion's does (seen 2026-09-29: a
-// page an integration creates, and its blocks, read created_by and
-// last_edited_by as the integration's bot). The person who connected it
+// or edited by the connection's bot (a page an integration creates, and its
+// blocks, read created_by and last_edited_by as the integration's bot). The
+// person who connected it
 // stays the author everywhere else: the app, notifications and "만든 사람"
 // read the person, as decided for Leafen.
 //

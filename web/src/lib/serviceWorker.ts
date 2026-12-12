@@ -10,7 +10,7 @@ import { i18next } from "@/i18n";
 import { onAppInteractiveForOfflineWarm } from "@/lib/appInteractive";
 import { reloadWhenAtRest } from "@/lib/reloadAtRest";
 import { logProductError } from "@/lib/safeErrorLog";
-import { onServerAnswersAgain } from "@/lib/serverAnswers";
+import { onServerAnswersAgain, serverAway } from "@/lib/serverAnswers";
 import { entryPath } from "@/lib/keptBuild";
 import { afterStart, whenStartSettled } from "@/lib/startSettled";
 import { updateNoticeWordsReady } from "@/lib/updateReadyNotice";
@@ -43,7 +43,13 @@ export type ServiceWorkerUpdateReadyNotifier = (input: {
   reload: () => void;
 }) => void;
 
+// Told once: the worker's install and the build's file list (lookForNewBuild)
+// may both find the same new build.
+let toldOfNewBuild = false;
+
 function notifyUpdateReady(notify: ServiceWorkerUpdateReadyNotifier) {
+  if (toldOfNewBuild) return;
+  toldOfNewBuild = true;
   // Its words come once i18next holds them (updateNoticeWordsReady).
   void updateNoticeWordsReady().then(() => notify({
     message: i18next.t("serviceWorker:updateReady"),
@@ -93,23 +99,25 @@ function watchBuildWithoutWorker(notify: ServiceWorkerUpdateReadyNotifier) {
 // Pages come from the server first, so a tab opened after the server moved
 // to a new build already runs it while the worker it met is the old one: the
 // new worker's install is no news to that tab (2026-11-05, a first visit was
-// told of a new version). The build's file list names the tab's own entry.
-async function tabRunsServedBuild(): Promise<boolean> {
+// told of a new version). The build's file list names the tab's own entry;
+// null when the list can't be read or the tab doesn't know its entry.
+async function tabRunsServedBuild(): Promise<boolean | null> {
   const path = entryPath();
-  if (!path) return false;
+  if (!path) return null;
   try {
     const response = await fetch("/sw-precache.json", { cache: "no-store" });
-    if (!response.ok) return false;
+    if (!response.ok) return null;
     const list = await response.json() as { assets?: unknown };
-    return Array.isArray(list.assets) && list.assets.includes(path);
+    return Array.isArray(list.assets) ? list.assets.includes(path) : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
 // A worker that stops before it has installed, as when the server went away
 // while it kept the build's files, is said in the diagnostic log; the page
-// registers again when it shows or the server answers (registerWorker).
+// registers again after a pause, and when it shows or the server answers
+// (registerWorker, registerAgainAfterFailedInstall).
 function watchForUpdates(
   registration: ServiceWorkerRegistration,
   notify: ServiceWorkerUpdateReadyNotifier,
@@ -123,14 +131,16 @@ function watchForUpdates(
     worker.addEventListener("statechange", () => {
       if (worker.state === "redundant" && !installed) {
         logProductError("warn", "service-worker.install", new Error("The offline worker stopped before it installed."), { errorCode: "install_failed" });
+        registerAgainAfterFailedInstall(notify);
       }
       if (worker.state !== "installed") return;
       installed = true;
+      installTries = 0;
       // "installed" with an existing controller = an UPDATE finished installing
       // (first-ever install has no controller and needs no prompt).
       if (navigator.serviceWorker.controller) {
         hurryWaitingWorker(registration);
-        void tabRunsServedBuild().then((current) => { if (!current) notifyUpdateReady(notify); });
+        void tabRunsServedBuild().then((current) => { if (current !== true) notifyUpdateReady(notify); });
       }
     });
   };
@@ -140,7 +150,7 @@ function watchForUpdates(
   // the server was slow to answer): it learns of the new build as one that
   // saw it install does.
   if (registration.waiting && navigator.serviceWorker.controller) {
-    void tabRunsServedBuild().then((current) => { if (!current) notifyUpdateReady(notify); });
+    void tabRunsServedBuild().then((current) => { if (current !== true) notifyUpdateReady(notify); });
   }
   track(registration.installing);
   registration.addEventListener("updatefound", () => track(registration.installing));
@@ -191,6 +201,19 @@ function requestOfflineWarm() {
 // later one waiting behind it, the page's reloads too (2026-11-12, the server
 // gone part way: three minutes and more, then a worker 19 seconds after the
 // app was reopened).
+//
+// The first registration waits for a page a person stays on — the signed-in
+// app or a public page (appInteractive.ts) — and isn't made from a sign-in
+// screen. A page left for another address before WebKit has answered its
+// registration (a sign-in link typed into the tab, a sign-in provider's page)
+// goes into the back-forward cache holding that answer, and WebKit starts
+// the install only once that page shows again or is gone: every later
+// registration and look for a new build waits behind it, and the tab or the
+// home screen web app has no offline copy until it is closed (2026-12-10,
+// iPhone 17 simulator: the answer waited for the worker's own process, which
+// took from 20 seconds to 4 minutes to start). A page that reloads or
+// replaces itself isn't kept so. A worker already registered is asked again
+// as the page settles, as before.
 const REGISTRATION_SILENT_MS = 60_000;
 let registering = false;
 
@@ -247,6 +270,31 @@ function registrationFailed(error: unknown, notify: ServiceWorkerUpdateReadyNoti
   });
 }
 
+// An install that failed — a file of the build's that didn't come once, as a
+// request dropped, one that went silent and the worker gave up (public/sw.js
+// keeping), or the server gone a moment — leaves no worker, and
+// nothing asked again while the page stayed in sight with the server
+// answering: a home screen web app on iOS went 133 seconds and more without
+// one (2026-12-09), and one whose first install met a file missing for a
+// moment, the file back, a minute and more (2026-12-10, iPhone 17
+// simulator). The page registers again after a pause, longer for each
+// install that failed in a row, while it shows and the server answers;
+// hidden, it registers as it shows again, and with the server away, as the
+// server answers again.
+const INSTALL_AGAIN_MS = [5_000, 15_000, 60_000, 300_000];
+let installTries = 0;
+let installAgain = 0;
+
+function registerAgainAfterFailedInstall(notify: ServiceWorkerUpdateReadyNotifier) {
+  if (installAgain) return;
+  const wait = INSTALL_AGAIN_MS[Math.min(installTries, INSTALL_AGAIN_MS.length - 1)];
+  installTries += 1;
+  installAgain = window.setTimeout(() => {
+    installAgain = 0;
+    if (document.visibilityState === "visible" && !serverAway()) registerWorker(notify);
+  }, wait);
+}
+
 function registerWorker(notify: ServiceWorkerUpdateReadyNotifier) {
   const current = registeredWorker;
   if (refused || registering || current?.active || current?.installing || current?.waiting) return;
@@ -256,11 +304,15 @@ function registerWorker(notify: ServiceWorkerUpdateReadyNotifier) {
   }, REGISTRATION_SILENT_MS);
   navigator.serviceWorker
     .register("/sw.js")
-    .then((registration) => {
+    .then((registration: ServiceWorkerRegistration | undefined) => {
+      // A browser that keeps workers out may answer none (an automated one does): nothing to watch.
+      if (!registration) return;
       if (registration !== registeredWorker) {
         registeredWorker = registration;
         watchForUpdates(registration, notify);
       }
+      // An install that failed before this answer leaves nothing to watch.
+      if (!registration.installing && !registration.waiting && !registration.active) registerAgainAfterFailedInstall(notify);
       scheduleOfflineWarm();
     }, (error: unknown) => registrationFailed(error, notify))
     .finally(() => {
@@ -296,8 +348,21 @@ export function registerServiceWorker(notify: ServiceWorkerUpdateReadyNotifier) 
     watchBuildWithoutWorker(notify);
     return;
   }
-  const register = () => registerWorker(notify);
-  onAppInteractiveForOfflineWarm(requestOfflineWarm);
+  // Until a page a person stays on shows, or a worker is already registered,
+  // nothing registers (the first registration's paragraph above).
+  let mayRegister = false;
+  const register = () => {
+    if (mayRegister) registerWorker(notify);
+  };
+  const letRegister = () => {
+    if (mayRegister) return;
+    mayRegister = true;
+    afterStart(register);
+  };
+  onAppInteractiveForOfflineWarm((staysHere) => {
+    requestOfflineWarm();
+    if (staysHere) letRegister();
+  });
   onServerAnswersAgain(() => {
     register();
     scheduleOfflineWarm();
@@ -308,6 +373,30 @@ export function registerServiceWorker(notify: ServiceWorkerUpdateReadyNotifier) 
     scheduleOfflineWarm();
   });
   navigator.serviceWorker.addEventListener("controllerchange", scheduleOfflineWarm);
-  afterStart(register);
-  whenBuildMayHaveChanged(() => void registeredWorker?.update().catch(() => {}));
+  void navigator.serviceWorker.getRegistration().then((existing) => {
+    if (existing) letRegister();
+  }, letRegister);
+  whenBuildMayHaveChanged(() => lookForNewBuild(notify));
+}
+
+// The worker's look at the server for a new build can wait behind a job that
+// never ends: a browser runs a registration's jobs one at a time, and in
+// iPhone Safari an install whose files stopped coming held every later look,
+// and the registration of the page reloaded after it, so an open page never
+// asked again and never heard of the build the server had gone to
+// (2026-12-09: eleven minutes without a look, its server restarted on another
+// build behind a proxy). A look that hasn't answered by the next one, an
+// install still going then, or no registration yet asks the build's file list
+// instead whether it still names the tab's own entry.
+let looking = false;
+
+function lookForNewBuild(notify: ServiceWorkerUpdateReadyNotifier) {
+  const registration = registeredWorker;
+  if (toldOfNewBuild) return;
+  if (!registration || looking || registration.installing) {
+    void tabRunsServedBuild().then((current) => { if (current === false) notifyUpdateReady(notify); });
+    return;
+  }
+  looking = true;
+  void registration.update().catch(() => {}).finally(() => { looking = false; });
 }

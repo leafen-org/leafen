@@ -11,11 +11,11 @@ import (
 )
 
 // A linked database's own page with no name of its own goes by its
-// source's name as that source is named now, "〈원본〉 보기", as Notion's
-// does (seen 2026-12-07 in Chrome, at two times: the source renamed through
-// the API and on its page, the linked page's path, window, sidebar row and
-// link followed at once; its name erased from the top bar's rename box or
-// its large title, it went by that name again). Its page keeps the name it
+// source's name as that source is named now, "〈원본〉 보기": the source
+// renamed through the API and on its page, the linked page's path, window,
+// sidebar row and link follow at once; its name erased from the top bar's
+// rename box or its large title, it goes by that name again. Its page keeps
+// the name it
 // was made with (generatedPageTitle, its title the same) or none, a name
 // erased; every read names it by its source now — the made name's words
 // ("%s 보기", "%s view") around the source's name, an erased one's in the
@@ -230,15 +230,12 @@ func markSearchLinkedPagesDirty(app core.App, operations []graphOperation) error
 // without one of its own (madeName): the title they read while it has
 // none, with the source it is named after (madeNameSource), else its
 // source's name now in their language — what its rename boxes show while
-// empty (pageRename.ts), as Notion's do. The screen names it after that
+// empty (pageRename.ts). The screen names it after that
 // source as it is named there now — a full-page database's page's name
 // (namingSource) or an inline database's name typed, at each key before it
-// is saved (pageNameRecords.ts) — as Notion's follows each letter (seen
-// 2026-12-07 in Chrome, two tabs at two times: a full-page source renamed
-// from its sidebar row's rename box and in its large title, its linked
-// page's sidebar row, path, window and head in the key's own frame; an
-// inline source's name typed in its page, its linked page's link there and
-// sidebar row 20–35 ms after the key).
+// is saved (pageNameRecords.ts) — following each letter: its linked page's
+// sidebar row, path, window and head in the key's own frame, its link
+// there within a frame or two after the key.
 func linkedPagesMadeNames(app core.App, readerID string, closer func() searchMentionCloser, pages []*pageResponse) {
 	ids := make([]string, 0, len(pages))
 	for _, page := range pages {

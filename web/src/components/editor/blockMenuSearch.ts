@@ -1,26 +1,27 @@
-// What the block menu's "작업을 검색하세요" finds, as Notion's (seen
-// 2026-10-01): the types a block turns into, under "전환"; the text and
+// What the block menu's "작업을 검색하세요" finds: the types a block turns
+// into, under "전환"; the text and
 // background colors, under their groups ("빨강" finds "빨간색 텍스트" and
-// "빨간색 배경"); the menu's own actions ("복제"); and the apps that open a
+// "빨간색 배경"); the menu's own actions ("복제"), a code block's copy and
+// wrap among them, and its languages under "언어" (blockActionMenuCodeRows);
+// and the apps that open a
 // file, under "이 앱으로 열기", each by its name and its app's as a menu's
 // app lines are found (appLineScore), all by that row's name. A term matches a name
 // in the reader's language or English, or a block type's search words
 // ("체크" 할 일 목록, "세로" the columns), and words typed apart find it
-// together or each in a word ("제목 3" finds "제목3" and "토글 제목3", seen
-// 2026-11-03), letter by letter: the consonant an input method shows while a
+// together or each in a word ("제목 3" finds "제목3" and "토글 제목3"),
+// letter by letter: the consonant an input method shows while a
 // syllable is begun finds what its syllables find ("ㅈ" 제목1 and 주황색
-// 텍스트; seen 2026-11-12). Seen 2026-11-13: a term finds a name with it
+// 텍스트). A term finds a name with it
 // inside a word, after a letter ("제" 복제 and 삭제, "red" Numbered list,
 // "lic" Duplicate — not "목1" in 제목1 nor "개의" in 2개의 열), and a group's
 // name finds all its things ("전" or "urn" every "전환" item, "상" the text
 // colors, "배경색" the background colors), after those found by their own.
-// In Korean and English, as Notion's search (seen 2026-11-13), a type a block
+// In Korean and English, a type a block
 // turns into and a color are found by their search words — Korean then
 // English (blockSearchWords, the same words the "/" menu reads) — and an
 // action by its name then its English one, each one
-// line followed by its group's name: that line is scored as Notion's action
-// menus score theirs, the "/" and page "⋯" menus' too (actionMenuScore; its block
-// menu checked 2026-11-16 on "제", "red", "co", "t" and "제목 3") — "h" finds
+// line followed by its group's name: that line is scored as every action
+// menu scores its own, the "/" and page "⋯" menus' too (actionMenuScore) — "h" finds
 // 할 일 목록 by "Checkbox", 수학 공식 블록 by "Math", 3개의 열 by "three",
 // 기본 텍스트 and 기본 배경 by "White"; "c" the text colors by their group's
 // "color" before 기본 텍스트 by "Black"; "t" 제목1 by its group's "Turn
@@ -44,7 +45,7 @@ const GROUP_FOUND = ACTION_INSIDE / 2;
 
 /**
  * A thing's names — the shown one first — and its search words; `phrase`,
- * the words Notion's search finds it by, in place of the names, with
+ * the words its search finds it by, in place of the names, with
  * `shown`, the name it shows (actionMenuScore over blockMenuLine); `appLine`,
  * an app's line — its name and its app's — found as a menu's app lines are
  * (appLineScore), in place of both.
@@ -65,7 +66,7 @@ function holds(word: string, term: string, inside: boolean) {
 /**
  * How well a query finds a thing, on actionMenuScore's scale: an app's line
  * as a menu's app lines are found (appLineScore); one with a
- * `phrase` as Notion's action menus find it in that line, its group's words
+ * `phrase` as the action menus find it in that line, its group's words
  * and the line again, its shown name at the end (actionMenuScore over
  * blockMenuLine); else by its names — a name starts
  * with it (ACTION_START), words of the names start with its words
@@ -140,7 +141,7 @@ export function blockMenuColorSearchNames(color: string, names: readonly string[
 
 /**
  * An action's name and English one; in Korean and English, one line of them,
- * as Notion's search reads its actions. `shown`, what the row shows where
+ * as its search reads its actions. `shown`, what the row shows where
  * that isn't its name ("최근 사용"'s color, found by "하이라이트"), at the
  * line's end (blockMenuLine).
  */

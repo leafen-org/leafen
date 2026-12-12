@@ -4,13 +4,12 @@ import type { DashboardFilterSource } from "./dashboardFilterSources";
 
 /**
  * A dashboard's filter over one property of each of several widget sources,
- * Notion's "다중 출처 필터링" (seen twice on 2026-11-17 at 1440 in the
- * Business trial's synthetic dashboard): one pill and one condition that each
- * source reads through its own property — a text and a name property are one
- * kind ("텍스트"), a source gives at most one, and the filter is named after
- * its first property until it names two or more, when it takes a name of
- * its own. Kept on the filter itself (ViewFilter.multiSource), `propertyId`
- * its first property, so its pill and condition are any filter's.
+ * "다중 출처 필터링": one pill and one condition that each source reads
+ * through its own property — a text and a name property are one kind ("텍스트"),
+ * a source gives at most one, and the filter is named after its first
+ * property until it names two or more, when it takes a name of its own. Kept
+ * on the filter itself (ViewFilter.multiSource), `propertyId` its first
+ * property, so its pill and condition are any filter's.
  */
 export type MultiSourceFilter = ViewFilter & { multiSource: NonNullable<ViewFilter["multiSource"]> };
 
@@ -22,7 +21,7 @@ export function isMultiSourceFilter(filter: unknown): filter is MultiSourceFilte
 /**
  * The ids of the properties it names, its first property first; none once
  * its last was taken away, when it filters nothing until one is picked again
- * or it goes as its window closes (Notion's: "필터 ⌄" over the card again).
+ * or it goes as its window closes ("필터 ⌄" over the card again).
  */
 export function multiSourcePropertyIds(filter: ViewFilter): string[] {
   const ids = filter.multiSource?.propertyIds;
@@ -35,12 +34,12 @@ export function multiSourceProperties<P extends { id: string }>(filter: ViewFilt
   return multiSourcePropertyIds(filter).flatMap((id) => properties.filter((property) => property.id === id));
 }
 
-/** The kind of property one filter names across sources: a name property is a text one ("텍스트"), as Notion's lists them together. */
+/** The kind of property one filter names across sources: a name property is a text one ("텍스트"). */
 export function multiSourceKind(type: string): string {
   return type === "title" ? "rich_text" : type;
 }
 
-/** What its pill and condition call it: the name it was given once it names two or more properties, else its first property's (Notion's). */
+/** What its pill and condition call it: the name it was given once it names two or more properties, else its first property's. */
 export function multiSourceName(filter: ViewFilter, properties: readonly { id: string; name: string }[]): string {
   const named = multiSourceProperties(filter, properties);
   const given = filter.multiSource?.name?.trim();
@@ -61,10 +60,8 @@ export function multiSourceShownProperty<P extends { id: string; name: string; c
 
 /**
  * The widget sources it may name a property of next, each with its
- * properties of the filter's kind: those it names none of yet (Notion's "더
- * 추가하기": a text filter on one source's "Q3" offered another source's "설명"
- * and "작업 이름", not the first source's "Q4"; a status filter, with no other
- * source holding a status, had no "더 추가하기"). With no property left, any.
+ * properties of the filter's kind: those it names none of yet. With no
+ * property left, any.
  */
 export function multiSourceMoreSources(filter: ViewFilter, sources: readonly DashboardFilterSource[]): DashboardFilterSource[] {
   const ids = new Set(multiSourcePropertyIds(filter));

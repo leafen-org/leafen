@@ -20,10 +20,10 @@ const (
 	graphExternalFileSource = "external"
 	// maxGraphExternalFileURLBytes bounds a stored web address — a file's,
 	// a PDF's, a picture's, a text link's — by what one request may carry
-	// and no less: Notion's page Markdown keeps addresses of 2,001, 9,000,
-	// 50,000 and 200,000 characters (seen 2026-11-11, file, PDF, image,
-	// video, audio, embed and text link alike), while its JSON caps each at
-	// 2000 (notionBlockAddressShape and the rich text shape, as Notion's).
+	// and no less: the page Markdown keeps addresses of 2,001, 9,000, 50,000
+	// and 200,000 characters, file, PDF, image, video, audio, embed and text
+	// link alike, while the JSON caps each at 2000 (notionBlockAddressShape and
+	// the rich text shape).
 	maxGraphExternalFileURLBytes  = notionPublicAPIMaxReadBytes
 	maxGraphExternalFileNameRunes = 255
 )
@@ -87,9 +87,8 @@ func parseGraphExternalFileBlockContent(raw json.RawMessage) (graphExternalFileB
 }
 
 // validGraphStoredFileAddress is whether a file's, a PDF's or a files
-// property's external address may be kept: any text, as given, as Notion's
-// API keeps one ("a b.com", "mailto:…", "   ", seen 2026-11-10 and
-// 2026-11-11); what the web opens of it is its own (safeMediaUrl,
+// property's external address may be kept: any text, as given ("a b.com",
+// "mailto:…", "   "); what the web opens of it is its own (safeMediaUrl,
 // mediaBlockUrl.ts; fileAttachmentAddress, files.ts), and the editor gives a
 // web address (givenWebLink).
 func validGraphStoredFileAddress(value string) bool {
@@ -163,7 +162,7 @@ func parseGraphFileBlockContentOf(raw json.RawMessage, fromFile bool) (graphFile
 
 // validGraphImagePresentation admits how an uploaded image is shown, as the
 // editor sets it for a linked image too: the width its side handles keep, the
-// block's in px as Notion keeps it (sizedWidth, frameKeptWidth.ts) or full
+// block's in px (sizedWidth, frameKeptWidth.ts) or full
 // width (fullWidth) where a drag took it to its widest, or, as kept
 // before, a share of the column from the least the editor keeps to the most a
 // picture past its column goes (MediaBlockContent.tsx), its alignment, its alt
@@ -239,7 +238,7 @@ func parseGraphFileValueItemsOf(raw json.RawMessage, fromFile bool) (graphFilesV
 		item.SHA256 = strings.TrimSpace(item.SHA256)
 		if item.Source == graphExternalFileSource {
 			// A linked file keeps its address and name as given, spaces too,
-			// as Notion's API keeps them ("a b.com", "   ", seen 2026-11-11);
+			// as Notion's API keeps them ("a b.com", "   ");
 			// what opens of it is the web's (fileAttachmentAddress, files.ts).
 			if item.FileID != "" || item.Name == "" ||
 				len([]rune(item.Name)) > maxGraphExternalFileNameRunes ||

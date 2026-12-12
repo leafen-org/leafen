@@ -2,6 +2,7 @@ package app
 
 import (
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"strings"
@@ -11,7 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database row page is followed, as in Notion (seen 2026-10-10), for all
+// A database row page is followed for all
 // updates (new comments and property changes), all comments, or replies and
 // @mentions, which is everyone's default and keeps no row; a task database's
 // rows offer important updates in place of all comments
@@ -36,8 +37,8 @@ type databaseRowNotificationPreferenceResponse struct {
 }
 
 // followCreatedRowComments has the person who made a database's row or
-// template follow every comment on it, as a page's maker does (seen
-// 2026-10-30: a row made in its table shows "알림 받기 › 댓글"; one made by
+// template follow every comment on it, as a page's maker does (a
+// row made in its table shows "알림 받기 › 댓글"; one made by
 // an integration, or only edited by the person, "멘션"); a task's maker
 // follows it for important updates (databaseRowCreatorLevel).
 func followCreatedRowComments(app core.App, workspaceID, rowID, creatorID string, now time.Time) error {
@@ -68,23 +69,29 @@ func followNewRowsComments(app core.App, userID string, rowIDs []string) error {
 	return nil
 }
 
-// newRowIDs lists the rows a change upserts that don't exist yet.
+// newRowIDs lists the rows a change upserts that don't exist yet, in its
+// order, asked of all its rows at once.
 func newRowIDs(app core.App, operations []graphOperation) ([]string, error) {
-	fresh := []string{}
+	upserted := []string{}
 	for _, operation := range operations {
-		if operation.Kind != graphOperationKindUpsertRow || operation.Row == nil {
-			continue
-		}
-		existing := 0
-		if err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_database_rows}} WHERE [[id]] = {:id}`).
-			Bind(dbx.Params{"id": operation.Row.ID}).Row(&existing); err != nil {
-			return nil, err
-		}
-		if existing == 0 {
-			fresh = append(fresh, operation.Row.ID)
+		if operation.Kind == graphOperationKindUpsertRow && operation.Row != nil {
+			upserted = append(upserted, operation.Row.ID)
 		}
 	}
-	return fresh, nil
+	fresh := []string{}
+	if len(upserted) == 0 {
+		return fresh, nil
+	}
+	encoded, err := json.Marshal(upserted)
+	if err != nil {
+		return nil, err
+	}
+	err = app.DB().NewQuery(`
+		SELECT [[asked]].[[value]] FROM json_each({:ids}) AS [[asked]]
+		WHERE NOT EXISTS (SELECT 1 FROM {{leafen_database_rows}} WHERE [[id]] = [[asked]].[[value]])
+		ORDER BY [[asked]].[[key]]
+	`).Bind(dbx.Params{"ids": string(encoded)}).Column(&fresh)
+	return fresh, err
 }
 
 func registerDatabaseRowNotificationRoutes(event *core.ServeEvent) {
@@ -187,8 +194,7 @@ func saveDatabaseRowNotificationPreference(event *core.RequestEvent) error {
 	case databaseRowNotificationAllUpdates, databaseRowNotificationImportantUpdates, pageNotificationAllComments,
 		databaseRowNotificationRepliesAndMentions:
 	default:
-		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid,
-			"Check the notification settings: level is all_updates, important_updates, all_comments or replies_and_mentions.")
+		return refusePageNotificationLevel(event, true)
 	}
 	// A task's row takes important updates where another takes all comments:
 	// either is kept as the row's kind reads it, one the row offers.

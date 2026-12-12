@@ -7,5 +7,8 @@
   "continueOnlineHint": "“Endelea mtandaoni pekee” huweka mabadiliko yaliyofungwa ya nje ya mtandao kwenye kifaa hiki yamesimbwa — yanabaki kwenye kifaa hiki na hayatasawazishwa hadi uyafungue kwa neno la siri sahihi.",
   "wrongPassphrase": "Neno la siri hilo si sahihi.",
   "unsupportedBrowser": "Kufuli la ndani halipatikani katika kivinjari hiki",
-  "unsupportedBrowserApp": "Kufuli la ndani halipatikani katika programu hii"
+  "unsupportedBrowserApp": "Kufuli la ndani halipatikani katika programu hii",
+  "awayHint": "Seva haipatikani kwa sasa. Mtandaoni pekee; hakuna ukurasa unaofunguka hadi ipatikane.",
+  "onlineOnlyAwayTitle": "Kichupo hiki ni mtandaoni pekee",
+  "onlineOnlyAway": "Hakuna kinachoonekana wakati seva haipatikani. Fungua kufuli ili kufungua kurasa zilizohifadhiwa kwenye kifaa hiki."
 }

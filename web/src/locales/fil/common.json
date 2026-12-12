@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Ito ay pansamantalang address: nagbabago ito tuwing muling magsisimula ang Leafen (pagkatapos ng update, o kapag ni-restart ang computer na ito o ang Docker) at kapag pinatay at binuksan ang tunnel, at pagkatapos ay hindi na gagana ang mga agent, telepono, at link na gumagamit nito. Para sa address na mananatili, gamitin ang sarili mong domain, sarili mong Cloudflare tunnel o Tailscale sa Mga Setting → Server → Access mula sa labas.",
+  "quickAddressChanges": "Pansamantalang address ito: nagbabago ito sa tuwing magsisimula muli ang Leafen (pagkatapos ng update, o kapag ni-restart ang computer na ito o ang Docker) at kapag i-off at i-on ang tunnel, at pagkatapos ay hindi na gagana ang mga agent, telepono, at link na gumagamit nito. Para sa address na hindi nagbabago, gamitin ang sarili mong domain, sarili mong Cloudflare tunnel o Tailscale sa Pangangasiwa ng server → Pag-access mula sa labas.",
   "serverBusy": "Masyadong abala ang server para gawin ito. Subukan muli pagkalipas ng ilang sandali.",
   "retry": "Subukan muli",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Hindi naka-install ang app na ito sa server na ito. Hilingin sa isang administrator na i-install ito.",
       "notInstalledRequest": "Hindi naka-install ang app na ito sa server na ito. Maaari mong hilingin ito sa listahan ng mga app.",
-      "notInstalledManager": "Hindi naka-install ang app na ito sa server na ito. Maaari mong hanapin at i-install ito sa Server → Apps.",
+      "notInstalledManager": "Hindi naka-install ang app na ito sa server na ito. Mahahanap at ma-i-install mo ito sa Pangangasiwa ng server → Katalogo ng app.",
       "stopped": "Hininto ng isang administrator ang app na ito.",
-      "stoppedManager": "Naka-stop ang app na ito. Maaari mo itong i-on muli sa Server → Apps.",
+      "stoppedManager": "Nakahinto ang app na ito. Maaari mo itong i-on muli sa Pangangasiwa ng server → Katalogo ng app.",
       "trashed": "Tinanggal ng isang administrator ang app na ito.",
-      "trashedManager": "Nasa basurahan ang app na ito (ganap na mabubura sa {{date}}). Maaari mo itong i-restore sa Server → Apps.",
+      "trashedManager": "Nasa basurahan ang app na ito (tuluyang matatanggal sa {{date}}). Maaari mo itong ibalik sa Pangangasiwa ng server → Katalogo ng app.",
       "revoked": "Binawi ng isang catalog ng app ang bersyong ito, kaya huminto ang app. Hilingin sa isang administrator na i-update ito sa ibang bersyon.",
-      "revokedManager": "Binawi ng isang catalog ng app ang bersyong ito, kaya huminto ang app. I-update ito sa ibang bersyon sa Server → Apps para magamit muli.",
+      "revokedManager": "Binawi ng isang katalogo ng app ang bersyong ito, kaya huminto ang app. I-update ito sa ibang bersyon sa Pangangasiwa ng server → Katalogo ng app para magamit muli.",
       "notGranted": "Hindi ka kabilang sa mga taong maaaring gumamit ng app na ito. Magtanong sa isang administrator.",
       "notGrantedAdd": "Hindi mo pa naidagdag ang app na ito. Maaari mong idagdag ito mismo sa listahan ng mga app.",
-      "notGrantedManager": "Hindi ka pa kabilang sa mga taong maaaring gumamit ng app na ito. Piliin kung sino ang maaaring gumamit nito sa Server → Apps.",
+      "notGrantedManager": "Wala ka pa sa mga taong pinapayagang gumamit ng app na ito. Ini-on ito ng may-ari o mga admin ng isang organisasyon sa Mga Setting → Organisasyon → Apps; para sa mga workspace na nasa labas ng isang organisasyon, nasa Pangangasiwa ng server → Katalogo ng app ito.",
       "otherOrganization": "Ginagamit ang app na ito sa isa pang organisasyon mo, hindi sa organisasyon ng workspace na ito.",
       "guest": "Guest ka rito, kaya hindi ka makakagamit ng mga app: para sa mga miyembro ng workspace ang mga ito. Maaaring idagdag ka muna ng administrator sa isang workspace bilang miyembro.",
-      "openServerApps": "Buksan ang Server → Apps",
-      "browseApps": "Mag-browse ng mga app"
+      "openServerApps": "Buksan ang katalogo ng app",
+      "browseApps": "Mag-browse ng mga app",
+      "notGrantedOrganization": "Wala ka pa sa mga taong pinapayagang gumamit ng app na ito sa organisasyong ito. Maaari mong i-on ito sa Mga Setting → Organisasyon → Apps.",
+      "openOrganizationApps": "Buksan ang mga app ng organisasyon"
     },
     "unreachableTitle": "Hindi mabuksan ang app",
     "unreachable": "Hindi maabot ang Leafen. Subukan muli.",
@@ -248,7 +250,7 @@
       "admins": "Sa server na ito, ang mga administrator ng server ang nag-i-install ng mga app.",
       "request": "Humiling ng app, at susuriin at ii-install ito ng administrator.",
       "allowlist": "Maaari kang magdagdag ng mga app na pinapayagan ng mga administrator ng server mo.",
-      "manager": "Kapag nag-install ka ng app, magagamit agad ito ng mga taong pipiliin mo. Baguhin kung sino ang puwedeng gumamit sa Mga setting → Server → Mga app."
+      "manager": "Kapag nag-install ka ng app, magagamit agad ito ng mga miyembro ng bawat organisasyon; ini-off ito ng may-ari o mga admin ng bawat organisasyon sa Mga Setting → Organisasyon → Apps."
     },
     "open": "Buksan",
     "opensFromFiles": "Nagbubukas mula sa mga file",
@@ -266,6 +268,7 @@
     "requestFailed": "Hindi maipadala ang kahilingan.",
     "addFailed": "Hindi maidagdag ang app",
     "inTrash": "Nasa Basurahan ang app na ito. Hilingin sa isang administrator na ibalik ito.",
+    "inTrashShort": "Sa basurahan",
     "credentials": {
       "title": "Ibinigay mo sa mga app",
       "note": "Hindi nakikita ng mga app ang mga ito; pinupuno ito ng Leafen kapag kumokonekta ang isang app para sa iyo. Alisin ang isa para hindi na ito magamit ng app.",
@@ -418,5 +421,33 @@
     "two": "{{first}} at {{second}}",
     "more_one": "{{first}}, at {{count}} iba pa",
     "more_other": "{{first}}, at {{count}} iba pa"
+  },
+  "guide": {
+    "databases": "Tungkol sa mga database",
+    "reminders": "Tungkol sa mga paalala",
+    "automations": "Tungkol sa mga automation",
+    "teamspaces": "Tungkol sa mga teamspace",
+    "teamspaceSecurity": "Tungkol sa seguridad ng teamspace",
+    "help": "Tulong",
+    "learnMore": "Matuto pa",
+    "grouping": "Tungkol sa pagpapangkat",
+    "properties": "Tungkol sa mga property",
+    "dataSources": "Tungkol sa mga data source",
+    "relations": "Tungkol sa mga relation",
+    "rollups": "Tungkol sa mga rollup",
+    "formulas": "Tungkol sa mga formula",
+    "charts": "Tungkol sa mga chart",
+    "forms": "Tungkol sa mga form",
+    "importing": "Alamin ang pag-import",
+    "sites": "Alamin ang mga site ng Leafen",
+    "tasks": "Alamin ang mga database ng gawain",
+    "sprints": "Alamin ang mga sprint",
+    "webhooks": "Alamin ang mga aksyon ng webhook",
+    "roles": "Alamin ang bawat tungkulin",
+    "deleteWorkspace": "Alamin ang pagtanggal ng workspace",
+    "notifications": "Alamin ang mga abiso",
+    "managedUsers": "Alamin ang mga user na pinamamahalaan",
+    "singleSignOn": "Alamin ang SAML SSO",
+    "connections": "Alamin ang mga koneksyon ng API token."
   }
 }

@@ -9,11 +9,11 @@ import styles from "./AutomationStatusConditionList.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 
 /**
- * A status trigger's ticks in its desktop window, as Notion's (seen
- * 2026-11-11, 1975px dark): "모든 옵션" 4px in, a line 12px in, then each
- * group — its box 12px in, its mark and 14/500 name in its colour — and its
- * options 8px further in as dotted pills, 28px rows 1px apart. A press ticks
- * or unticks one, a group all its options, a half-ticked "모든 옵션" all;
+ * A status trigger's ticks in its desktop window: "모든 옵션" 4px in, a line
+ * 12px in, then each group — its box 12px in, its mark and 14/500 name in
+ * its colour — and its options 8px further in as dotted pills, 28px rows 1px
+ * apart. A press ticks or unticks one, a group all its options, a
+ * half-ticked "모든 옵션" all;
  * ↑↓ light a row and Enter or Space presses it, "모든 옵션" lit first — keys
  * its window passes on (`keyDown`), wherever in it the focus is
  * (AutomationConditionValuePopover).

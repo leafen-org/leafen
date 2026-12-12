@@ -12,12 +12,12 @@ import (
 // reads at a time, oldest first; nextCursor reads on to the newest.
 const maxPublicDiscussionComments = 200
 
-// readPublicContentDiscussions answers a visitor's "토론", as Notion's public
-// page shows its discussions to anyone the link reaches (seen 2026-11-06):
+// readPublicContentDiscussions answers a visitor's "토론", a public page
+// showing its discussions to anyone the link reaches:
 // the page's comments with their authors' names and pictures, read only —
 // no attachments, reactions or anything kept for one reader.
 func readPublicContentDiscussions(app core.App, input publicContentDiscussionsRequest, viewSecret string) (publicContentDiscussionsResponse, error) {
-	// Only a web link's page shows them: Notion's site header has no "토론".
+	// Only a web link's page shows them: a site's header has no "토론".
 	if action := strings.TrimSpace(input.Action); action != publicContentActionDiscussions {
 		return publicContentDiscussionsResponse{}, refuse(errPublicContentInvalid, "action is %s, not %q", publicContentActionDiscussions, action)
 	}

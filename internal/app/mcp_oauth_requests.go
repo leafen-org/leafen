@@ -67,32 +67,31 @@ func beginMCPOAuthAuthorization(event *core.RequestEvent) error {
 		// A client named by its metadata document's address (Claude's
 		// published identity): read and kept here first.
 		if _, err := resolveMCPOAuthMetadataClient(event.Request.Context(), event.App, clientID); errors.Is(err, errMCPOAuthClientCapacity) {
-			return oauthProtocolErrorWithProductCode(event, http.StatusServiceUnavailable, "temporarily_unavailable",
-				errorCodeMCPOAuthClientCapacity, "This Leafen server has no room for another agent app right now. Try again later, or ask the server's administrator.")
+			return showAuthorizeFailure(event, authorizeFailedCapacity)
 		} else if err != nil {
-			return oauthProtocolError(event, http.StatusBadRequest, "invalid_client", err.Error())
+			return showAuthorizeFailure(event, authorizeFailedClient)
 		}
 	}
+	// What can't go back is shown, the rest goes back (oauth_authorize_failure.go).
 	client, err := findMCPOAuthClient(event.App, clientID)
 	if err != nil {
-		return refusalUnlessStorage(err, func() error {
-			return oauthProtocolError(event, http.StatusBadRequest, "invalid_request", "unknown client")
-		})
+		return refusalUnlessStorage(err, func() error { return showAuthorizeFailure(event, authorizeFailedClient) })
+	}
+	redirectURI, state := strings.TrimSpace(query.Get("redirect_uri")), strings.TrimSpace(query.Get("state"))
+	if !clientAllowsRedirect(client, redirectURI) {
+		return showAuthorizeFailure(event, authorizeFailedRedirect)
 	}
 	// The MCP endpoint is granted the "mcp" scope; the native API a key's scope.
-	resource := query.Get("resource")
+	resource := mcpRequestedResource(event.Request, query.Get("resource"))
 	scope, scopeGranted := grantedOAuthScope(resource, query.Get("scope"))
-	redirectURI := strings.TrimSpace(query.Get("redirect_uri"))
-	state := strings.TrimSpace(query.Get("state"))
 	challenge := strings.TrimSpace(query.Get("code_challenge"))
-	if query.Get("response_type") != "code" || !clientAllowsRedirect(client, redirectURI) ||
-		!mcpOAuthResourceKnown(event.Request, resource) || !scopeGranted ||
+	if query.Get("response_type") != "code" || !mcpOAuthResourceKnown(event.Request, resource) || !scopeGranted ||
 		query.Get("code_challenge_method") != "S256" || !mcpPKCEChallengePattern.MatchString(challenge) ||
 		state == "" || len(state) > 1024 {
-		return oauthProtocolError(event, http.StatusBadRequest, "invalid_request", "invalid authorization request")
+		return sendAuthorizeErrorBack(event, redirectURI, mcpOAuthAuthorizeRefusal(event.Request, scopeGranted), state)
 	}
 	if err := touchMCPOAuthClient(event.App, client.ID, time.Now().UnixMilli()); err != nil {
-		return oauthProtocolError(event, http.StatusBadRequest, "invalid_request", "unknown client")
+		return refusalUnlessStorage(err, func() error { return showAuthorizeFailure(event, authorizeFailedClient) })
 	}
 	request := mcpOAuthAuthorizationRequest{
 		ID: security.RandomString(24), ClientID: client.ID, RedirectURI: redirectURI,

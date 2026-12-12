@@ -1,7 +1,5 @@
 /**
- * The picture view's zoom and its shift, as Notion's (read 2026-11-29 in
- * Chrome at 1440×723, dpr 1, in two tabs, a 3:2 picture and a small square
- * one): the zoom in percent from 50 to 200, and the shift a translation in
+ * The picture view's zoom and its shift: the zoom in percent from 50 to 200, and the shift a translation in
  * the window's pixels laid before the zoom (translate, then scale about the
  * picture's middle, which stands at the window's middle).
  */
@@ -23,7 +21,7 @@ export function pressedZoom(zoom: number) {
 
 /**
  * The zoom buttons and keys go to the next half step at least a quarter
- * step away, as Notion's (160% out to 100%, 180% in to 200%).
+ * step away (160% out to 100%, 180% in to 200%).
  */
 export function zoomedIn(zoom: number) {
   let to = Math.floor((zoom + zoomStep) / zoomStep) * zoomStep;
@@ -38,7 +36,7 @@ export function zoomedOut(zoom: number) {
 
 /**
  * The shift is held within a quarter of the window each way at every zoom,
- * as Notion's (360 and 180.75 at 1440×723, at 150% and 200%, for a picture
+ * (360 and 180.75 at 1440×723, at 150% and 200%, for a picture
  * filling the view and a 400px one alike).
  */
 export function heldShift(shift: PictureShift): PictureShift {
@@ -48,7 +46,7 @@ export function heldShift(shift: PictureShift): PictureShift {
 
 /**
  * A press zooms toward where it lands: the shift is (the window's middle −
- * the press) × (z − 1) / z, as Notion's (a press at (1100, 600) to 150%
+ * the press) × (z − 1) / z (a press at (1100, 600) to 150%
  * shifts it −126.67, −79.5; one at (300, 200) 140, 53.83), and none at 100%
  * or under.
  */
@@ -59,7 +57,7 @@ export function pressedShift(zoom: number, x: number, y: number): PictureShift {
 }
 
 /**
- * A wheel over the view, as Notion's: with Control (a trackpad's pinch) it
+ * A wheel over the view: with Control (a trackpad's pinch) it
  * zooms 0.4% a pixel, with Command 0.2%, the shift kept; else it moves a
  * zoomed picture the wheel's way, and nothing at 100% or under.
  */

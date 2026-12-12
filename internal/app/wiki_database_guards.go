@@ -7,8 +7,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A wiki's database belongs to its wiki, as in Notion, where a wiki is undone
-// rather than its database deleted: the database's block stays on the wiki's
+// A wiki's database belongs to its wiki, which is undone rather than its
+// database deleted: the database's block stays on the wiki's
 // page as it is and its data source stays in it. Undoing the wiki is what
 // removes them. Its Owner and Verification stay in it, keep their type as
 // any database's pair does, and are deleted and restored as any pair is

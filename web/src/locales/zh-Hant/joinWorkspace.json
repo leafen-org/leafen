@@ -22,5 +22,5 @@
   "pending": "你已要求加入。工作空間擁有者核准後即可進入。",
   "alreadyMember": "你已是此工作空間的成員。",
   "open": "打開工作空間",
-  "serverAdminSeesAll": "此伺服器的管理員可以查看伺服器上的所有內容。"
+  "serverAdminSeesAll": "此伺服器的管理員會管理帳號和人員的登入方式，並備份整個伺服器。"
 }

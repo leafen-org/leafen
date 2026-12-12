@@ -11,15 +11,15 @@ import (
 // A copy of a page, of a page's body or of blocks takes a synced block
 // original as a new original, with its content, and a synced copy of an
 // original it copied shows the new one; a copy of an original it did not
-// copy keeps showing that original. Notion's page duplicate and its API's
-// template copy do so alike (seen 2026-11-14), and Leafen follows them. A
+// copy keeps showing that original, a page's duplicate and the API's
+// template copy alike. A
 // database page's copy does the same, whether a
 // duplicate of it, of its page or database, or a template the Public API or
-// MCP applies; so does Notion (seen 2026-11-14), the originals on the
-// database pages, templates and pages one copy took all pointed at anew.
+// MCP applies, the originals on the database pages, templates and pages
+// one copy took all pointed at anew.
 // Only the app's own template use, applying a template or duplicating it,
 // takes each original as a copy of it, the original's own blocks left out
-// (rowPageBodySyncedAsCopies), as Notion's app does (seen 2026-11-14).
+// (rowPageBodySyncedAsCopies).
 
 // syncedBlockIsOriginal reports whether a block is a synced block original,
 // one no copy names a source for.

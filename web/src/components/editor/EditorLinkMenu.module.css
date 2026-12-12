@@ -1,7 +1,6 @@
-/* Notion's link picker (seen 2026-10-08): 330px, a field over "최근 페이지"
+/* The link picker: 330px, a field over "최근 페이지"
    or what the field finds — icon, title, and where it sits in gray. Laid out
-   as Notion's ⌘K window (measured 2026-11-14 and 2026-11-15 in Chrome at
-   1440, dark): its field 306×28 at 12px in and 14px down — the field's row
+   as the ⌘K window (in dark): its field 306×28 at 12px in and 14px down — the field's row
    4px into a 4px-padded head, 6px under its top — and the words in it 6px
    in; the list 4px into a section from 50px down, its heading 6px under that
    and 8px over the rows, with the list's 1px between, and 4px under them. */
@@ -43,7 +42,7 @@
   margin-top: 8px;
   padding-top: 4px;
 }
-/* Notion's texSec, light #7d7a75 and dark #ada9a3 (read 2026-11-15). */
+/* The secondary text, light #7d7a75 and dark #ada9a3. */
 .tbLinkHeading {
   padding: 6px 8px 4px;
   color: var(--text-secondary);
@@ -99,9 +98,8 @@
 
 /* A page's emoji in a link pill (EditorInlineMarks .linkPillPageIcon) or on
    a picture's link (EditorImageBlocks .imageLinkPageIcon) is a mention's: 0.8
-   of its box, an eighth of itself in from the box's start, as Notion's pill
-   (seen 2026-12-08 in Chrome at 1440 on a 2x screen: 12 at 1.5 in the 15px
-   box, on an 18px line from its top), whatever the screen. */
+   of its box, an eighth of itself in from the box's start, as a pill's (12
+   at 1.5 in the 15px box, on an 18px line from its top), whatever the screen. */
 :is(.linkPillPageIcon, .imageLinkPageIcon):has(> [data-emoji-glyph]) {
   align-items: flex-start;
   justify-content: flex-start;

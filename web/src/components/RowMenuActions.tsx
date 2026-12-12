@@ -18,7 +18,7 @@ import { menuKeyHint } from "@/lib/menuKeyHint";
 import { useGuestEditsPageAbove, usePageLeavesAbove } from "@/lib/pageActionAccessContext";
 import { pageMenuRows } from "./lockedPageMenu";
 import { pageHoldsUndo } from "./editor/pageUndo";
-import { pageMenuGuestRows, pageMenuOffers, type PageMenuRowKey } from "@/lib/pageReaderChrome";
+import { duplicatesToPrivate, pageMenuGuestRows, pageMenuOffers, type PageMenuRowKey } from "@/lib/pageReaderChrome";
 import { usePageMenuDimmedTips, usePageMoveRow } from "@/lib/dimmedRowTips";
 import { usePageExportsOff } from "@/lib/pageExportsOff";
 
@@ -29,14 +29,13 @@ const NOTIFY_LEVELS = ["all_comments", "replies_and_mentions"] as const;
 const INLINE_COMMENTS = ["default", "minimal"] as const;
 
 /**
- * A page's "…" menu below its search field, as Notion lays it out (seen
- * 2026-10-17): link, contents, duplicate, move, history, updates | 테마와
+ * A page's "…" menu below its search field: link, contents, duplicate, move, history, updates | 테마와
  * 레이아웃 › | suggest edits, notifications › | lock, archive, trash | 더 보기 ›
  * (presentation mode, undo, import, export, Leafen's read log, wiki |
  * connections › | offline).
- * Notion's "AI로 사용 ›" isn't here: Leafen keeps no skills and runs no
+ * There is no "AI로 사용 ›": Leafen keeps no skills and runs no
  * agent of its own; nor "번역"
- * (no AI in the editor). A wiki's own menu, as Notion's, leaves out copying contents,
+ * (no AI in the editor). A wiki's own menu leaves out copying contents,
  * presenting, full width and undo, lists "CSV와 병합" by duplicate and move,
  * and offers the page settings it keeps (small text, inline comments) in its
  * theme; a database's page has "복제 ›" with or without its rows and
@@ -60,7 +59,7 @@ export function useRowMenuGroups({
   /** The reader is a guest here: no contents to copy or export without full access (canMove), whatever they can edit. */
   guest?: boolean;
   canEdit?: boolean;
-  /** This person has the page's full access, which moving it asks; without it "옮기기" shows dimmed, as Notion's. */
+  /** This person has the page's full access, which moving it asks; without it "옮기기" shows dimmed. */
   canMove?: boolean;
   /** The page is in the trash, or under a page that is. */
   trashed?: boolean;
@@ -82,7 +81,7 @@ export function useRowMenuGroups({
   onReadLog?: () => void;
   /** Opens the import screen, which imports into the page. */
   onImport?: () => void;
-  /** A full-page database's or a wiki's "CSV와 병합", by duplicate and move (seen 2026-10-17). */
+  /** A full-page database's or a wiki's "CSV와 병합", by duplicate and move. */
   onMergeCSV?: () => void;
   /** A database page's "레이아웃 사용자 지정", opening its page layout builder. */
   onCustomizeLayout?: () => void;
@@ -91,7 +90,7 @@ export function useRowMenuGroups({
   onLock(): void;
   /**
    * What the lock is called: a full-page database's "데이터베이스 잠금" and a
-   * linked database's page's "보기 잠금", as Notion's (seen 2026-10-12).
+   * linked database's page's "보기 잠금".
    */
   lockKind?: "page" | "database" | "views";
   /** Whether what the lock row locks is locked: the page, or an inline database opened alone. */
@@ -143,7 +142,7 @@ export function useRowMenuGroups({
   const exportData = { "data-page-export-action": "", ...(!guestRows.contents ? dimmedTips.export : exportsOff ? dimmedTips.exportsOff : {}) };
   const contentsData = { "data-page-copy-contents": "", ...(!guestRows.contents ? dimmedTips.contents : exportsOff ? dimmedTips.contentsOff : {}) };
   // A locked database's menu keeps no lock, move, merge or history row, its
-  // lock mark unlocking it, as Notion's (seen 2026-11-11).
+  // lock mark unlocking it.
   const databaseLocked = databasePage && lockKind !== "page" && locked && lockedForMe;
 
   // "인라인 댓글 ›" (240px): every comment shown, or a mark in the margin.
@@ -213,17 +212,17 @@ export function useRowMenuGroups({
     sections: (show) => [
       {
         rows: [
-          // "프레젠테이션 모드 [베타]" leads, as Notion's (seen 2026-10-17).
+          // "프레젠테이션 모드 [베타]" leads.
           plainPage ? item(show, "present", t("rowMenu:actions.presentationMode"), <PresentIcon size="regular" aria-hidden="true" />, onPresent,
             { hint: shortcutCompactLabel("presentPage"), badge: t("rowMenu:actions.beta"), data: { "data-page-present-action": "" } }) : null,
-          // "실행 취소" while the page holds a step to take back (pageHoldsUndo); a wiki row only with full access, as Notion's (seen 2026-11-28; wiki_guest.go).
+          // "실행 취소" while the page holds a step to take back (pageHoldsUndo); a wiki row only with full access (wiki_guest.go).
           offers("undo") && !wikiRoot && lockRows.undo && pageHoldsUndo(page.id) ? item(show, "undo", t("rowMenu:actions.undo"), <UndoIcon size="regular" aria-hidden="true" />, onUndo,
             { hint: menuKeyHint("⌘Z"), data: { "data-page-undo-action": "" } }) : null,
           offers("import") && lockRows.import ? item(show, "import", t("rowMenu:actions.import"), <ImportIcon size="regular" aria-hidden="true" />, onImport,
             { data: { "data-page-import-action": "" } }) : null,
           item(show, "export", t("rowMenu:actions.export"), <ExportIcon size="regular" aria-hidden="true" />, onExport,
             { disabled: !contentsLeave, data: exportData }),
-          // Leafen's read log follows the export, so a page's menu is no taller than Notion's and needs no scrolling in a
+          // Leafen's read log follows the export, so a page's menu needs no scrolling in a
           // 723px window. It takes full access (read_log_routes.go), which a guest has only where given it; a member may
           // also be a compliance administrator.
           offers("read-log") && guestRows.readLog ? item(show, "read-log", t("rowMenu:actions.readLog"), <EyeLineIcon size="regular" aria-hidden="true" />, onReadLog,
@@ -243,13 +242,14 @@ export function useRowMenuGroups({
   // anyone throws it away only from a page above they edit (usePageLeavesAbove), and moves it by the rule of every menu of the page (usePageMoveRow).
   const editsAbove = useGuestEditsPageAbove(page.parentId, guest), leavesAbove = usePageLeavesAbove(page.id);
   const move = usePageMoveRow(page, guest, Boolean(canMove)), trashes = editsAbove && leavesAbove && !trashDimmed;
-  const duplicate = offers("duplicate") && editsAbove && lockRows.duplicate ? (onDuplicateWithoutContent ? {
-    // A database's "복제 ›": with its rows or without them (seen 2026-10-17).
+  // Under a page closed to a member it is "개인 페이지로 복제" in its place (duplicatesToPrivate).
+  const duplicate = offers("duplicate") && editsAbove && !duplicatesToPrivate(guest, !leavesAbove) && lockRows.duplicate ? (onDuplicateWithoutContent ? {
+    // A database's "복제 ›": with its rows or without them.
     submenu: "duplicate", label: t("rowMenu:actions.duplicate"), icon: <Copy size="regular" aria-hidden="true" />, width: 275,
     data: { "data-page-duplicate-menu": "" },
     sections: (show: PageMenuShow) => [{
       rows: [
-        // Its two rows have no icon, each with its key, as Notion's (seen 2026-11-07).
+        // Its two rows have no icon, each with its key.
         item(show, "duplicate", t("rowMenu:actions.duplicateWithContent"), null, onDuplicate, { hint: menuKeyHint("⌘D") }),
         item(show, "duplicate-empty", t("rowMenu:actions.duplicateWithoutContent"), null,
           onDuplicateWithoutContent, { hint: menuKeyHint("⌘⇧D"), data: { "data-duplicate-without-content": "" } }),
@@ -257,10 +257,7 @@ export function useRowMenuGroups({
     }],
   } satisfies PageMenuSubmenu : item(visible, "duplicate", t("rowMenu:actions.duplicate"), <Copy size="regular" aria-hidden="true" />, onDuplicate, { hint: menuKeyHint("⌘D") })) : null;
 
-  // A page in the trash keeps only its updates and its export, as Notion's
-  // (seen 2026-11-15, a trashed page's and a trashed database's "…" under its
-  // search: "업데이트와 애널리틱스", "내보내기", then the edited foot; a
-  // database's "데이터베이스 사용법" opens Notion's help center and is left out).
+  // A page in the trash keeps only its updates and its export.
   if (trashed) return [[
     item(visible, "analytics", t("topBar:updatesAndAnalytics"), <UpdatesClockIcon size="regular" aria-hidden="true" />, onAnalytics,
       { data: { "data-page-analytics-action": "" }, search: pageMenuSearchWords("updatesAndAnalytics") }),
@@ -276,7 +273,7 @@ export function useRowMenuGroups({
       duplicate,
       offers("duplicate-private") && lockRows.duplicate ? item(visible, "duplicate-private", t("rowMenu:actions.duplicateToPrivate"), <Copy size="regular" aria-hidden="true" />,
         onDuplicateToPrivate, { data: { "data-duplicate-to-private": "" } }) : null,
-      // A locked page can't move, nor go back to an earlier version, as Notion's (lockedPageMenu.ts).
+      // A locked page can't move, nor go back to an earlier version (lockedPageMenu.ts).
       offers("move") && lockRows.move && onMove ? item(visible, "move", t("rowMenu:actions.moveTo"), <ArrowBendUpRightIcon size="regular" aria-hidden="true" />, onMove,
         { hint: menuKeyHint("⌘⇧P"), disabled: !move.moves, data: move.tip }) : null,
       offers("merge-csv") && !databaseLocked ? item(visible, "merge-csv", t("rowMenu:actions.mergeCSV"), <MergeCsvIcon size="regular" aria-hidden="true" />, onMergeCSV,
@@ -304,9 +301,9 @@ export function useRowMenuGroups({
         : lockKind === "database" ? "rowMenu:actions.databaseLock" : "rowMenu:actions.pageLock"),
         locked ? <LockIcon size="regular" aria-hidden="true" /> : <UnlockIcon size="regular" aria-hidden="true" />,
         onLock, { role: "menuitemcheckbox", checked: locked, trailing: menuSwitch(locked) }),
-      // Locked, the page can't be archived or thrown away from here (Notion: 휴지통으로 이동 dimmed).
-      // A locked page offers no 보관, as Notion's (seen 2026-11-05); an archived one can still come back.
-      // A guest archives nothing (archivesPages), as Notion's guest has no 보관.
+      // Locked, the page can't be archived or thrown away from here.
+      // A locked page offers no 보관; an archived one can still come back.
+      // A guest archives nothing (archivesPages).
       guestRows.archive && archiveState !== "inherited" && !(locked && lockedForMe && archiveState === "active") ? item(visible, "archive", t(archiveState === "archived" ? "rowMenu:actions.unarchive" : "rowMenu:actions.archive"),
         <ArchiveIcon size="regular" aria-hidden="true" />, onArchive, { disabled: lockedForMe, data: { "data-page-archive-action": archiveState } }) : null,
       // Dimmed under a page above they don't edit, it says why beside it (usePageMenuDimmedTips).

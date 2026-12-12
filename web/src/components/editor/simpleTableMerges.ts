@@ -2,14 +2,14 @@ import type { EditorView } from "@tiptap/pm/view";
 import type { GraphBlock } from "@/contentGraph";
 
 /**
- * A simple table's merged cells, as Notion's "셀 병합" (seen 2026-11-10 on a
- * synthetic 3×3 table): a range of cells merged shows its first cell's
+ * A simple table's merged cells ("셀 병합"): a range of cells merged shows
+ * its first cell's
  * content over them all, the others emptied; a range holding merged cells
  * unmerges them, the cells keeping what they hold. A row keeps the merged
  * cells that start in it (its `cellSpans`): from its column, so many rows
  * down and columns across. A row or column put between a merged cell's own
  * joins it, one taken away leaves it; the public API and page Markdown give
- * the cells one by one, as Notion's do.
+ * the cells one by one.
  */
 export type SimpleTableCellSpan = { column: number; rows: number; columns: number };
 /** Where a merged cell stands, by the table's rows and columns, first to last. */
@@ -57,7 +57,7 @@ export function mergeSpanAt(spans: readonly SimpleTableMergeSpan[], row: number,
   return spans.find((span) => row >= span.top && row <= span.bottom && column >= span.left && column <= span.right);
 }
 
-/** Cells grown until each merged cell they touch is wholly in them, as Notion's ranges do. */
+/** Cells grown until each merged cell they touch is wholly in them. */
 export function spanWithMerges(span: SimpleTableMergeSpan, spans: readonly SimpleTableMergeSpan[]): SimpleTableMergeSpan {
   let next = span;
   for (let grown = true; grown;) {
@@ -84,8 +84,8 @@ export function mergesWithin(span: SimpleTableMergeSpan, spans: readonly SimpleT
  * Where a merged cell's lines are after the lines change: `next` names, for
  * each line now, the line it was (null for a new one, and for a second copy
  * of one). It keeps its lines still there; one put between two of them
- * joins it (Notion, seen 2026-11-10: a row inserted inside a merged cell
- * made it a row taller), one beside it doesn't; a moved line leaves it,
+ * joins it (a row inserted inside a merged cell makes it a row taller), one
+ * beside it doesn't; a moved line leaves it,
  * unless it lands beside or among its lines again.
  */
 export function mergedLinesAfter(from: number, to: number, next: readonly (number | null)[], moved?: number): { from: number; to: number } | null {

@@ -24,7 +24,7 @@
   "archive": "Archiver l’espace d’équipe",
   "restore": "Restaurer",
   "restoreTeamspace": "Restaurer l’espace d’équipe",
-  "restoreNoDefault": "Pour restaurer cet espace d’équipe, il faut un espace d’équipe par défaut qui ne soit pas archivé.",
+  "restoreNoDefault": "Pour restaurer cet espace d’équipe, il faut un espace d’équipe par défaut qui ne soit pas archivé. Définissez d’abord un autre espace d’équipe comme espace par défaut dans Paramètres → Espaces d’équipe, et créez-en un s’il n’en existe aucun.",
   "restoreNotOwner": "Seuls les propriétaires peuvent restaurer un espace d’équipe archivé.",
   "loadMore": "Charger plus",
   "fields": {

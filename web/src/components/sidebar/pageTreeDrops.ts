@@ -7,6 +7,7 @@ import type { PageNameReader } from "@/lib/pageNames";
 import type { useProductToast } from "@/lib/productToast";
 import type { Page } from "@/types";
 import { confirmMoveUnder, confirmPlaceMove, readMoveReachAhead } from "../movePrivateConfirm";
+import { goToAction, movedMessage, movedNotice } from "../movedNotice";
 import type { PageTreeRowContextValue } from "./pageTreeContext";
 import { pageDropPlan, type PageTreeDropIntent } from "./pageTreeModel";
 import type { SectionOrder } from "./sidebarSectionOrder";
@@ -27,7 +28,6 @@ export type PageTreeRowDrops = {
   t: TFunction;
   /** Calls off the row's operation under way and starts the next. */
   startOperation(): AbortController;
-  setExpanded(expanded: boolean): void;
 };
 
 const aborted = (error: unknown) => error instanceof DOMException && error.name === "AbortError";
@@ -85,8 +85,7 @@ export function pageTreeRowDrops(row: PageTreeRowDrops) {
       return;
     }
     // Put by hand among the top rows of the private or shared pages, sorted by
-    // last edit, it first asks to sort them by hand, as Notion's (seen
-    // 2026-11-14), and goes where it was put among them as they showed.
+    // last edit, it first asks to sort them by hand, and goes where it was put among them as they showed.
     const kept = row.sectionOrder && row.depth === 0 && intent !== "inside" ? await row.sectionOrder.toManual() : undefined;
     if (kept === null) return;
     const placed = kept?.size
@@ -102,7 +101,13 @@ export function pageTreeRowDrops(row: PageTreeRowDrops) {
       const result = await context.onPageMetadataChange(subject, placed, controller.signal);
       if (controller.signal.aborted || result === false) return;
       context.onPageChange(typeof result === "object" ? result : { ...subject, ...placed });
-      if (intent === "inside") row.setExpanded(true);
+      // Moved into the row's page it says where it went, with "이동" to that page, the row left folded as it
+      // was; a page put between rows says nothing.
+      if (intent === "inside" && !copy) {
+        const place = { label: row.pageNames.title(page), pageId };
+        notify(page.title.trim() ? movedNotice(t, { title }, place.label, 1) : movedMessage(t, { title, label: "", open: false }), "default",
+          goToAction(t, place, pageId));
+      }
     } catch (error) {
       if (aborted(error)) return;
       notify(copy && pageDuplicationDestinationLocked(error)
@@ -117,8 +122,7 @@ export function pageTreeRowDrops(row: PageTreeRowDrops) {
       return;
     }
     // Moved from the page an editor shows, they leave it at the drop and the
-    // move is one step of its ⌘Z, with no notice, as Notion's (seen
-    // 2026-11-13); refused, they are back and it says why (moveBlocksToPage).
+    // move is one step of its ⌘Z, with no notice; refused, they are back and it says why (moveBlocksToPage).
     const move = !copy && page.kind !== "database" ? droppedBlockMove(sourcePageId) : undefined;
     if (move) {
       void move(blockIds, pageId).catch((error: unknown) => notify(moveRefusalWords(error, t("pageTreeItem:couldntMoveBlocks")), "error"));

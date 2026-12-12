@@ -16,8 +16,8 @@ import type { PlaceAroundOptions, PlaceBesideOptions, PopoverOptions, PopoverPla
   PopoverViewport } from "./popoverRequest";
 export type { PlaceAroundOptions, PlaceBesideOptions, PopoverPlacement, PopoverRect, PopoverRequest, PopoverSide, PopoverSize, PopoverViewport };
 
-// How far a popover keeps from the window's edges, as Notion's (seen
-// 2026-11-01; CSS widths use the same --popover-edge).
+// How far a popover keeps from the window's edges (CSS widths use the same
+// --popover-edge).
 export const POPOVER_MARGIN = 12;
 
 /** The top of what shows of the page (the visual viewport) where boxes are
@@ -74,14 +74,12 @@ export function placeBeside(anchor: PopoverRect, _size: PopoverSize, _viewport: 
   return { anchor, placement: `${options.prefer ?? "right"}-start`, gap: options.gap ?? 0, offsetTop: options.offsetTop, options };
 }
 /**
- * A setting row's list as Notion's sub-lists open (2026-10-16: the date
- * window's "리마인더", a rollup's "대상 속성" and "계산"): beside the window
+ * A setting row's list as sub-lists open (2026-10-16: the date window's
+ * "리마인더", a rollup's "대상 속성" and "계산"): beside the window
  * holding the row, its top on the row's, not over the rows under it; under
  * the row where it sits in no window. `onRow`: beside the row's own end
  * instead, over its window's 4px edge, as a date window's and a schedule's
- * lists (seen 2026-12-08 in Chrome at 1440, dpr 1, two tabs: "날짜 형식" and
- * "리마인더" at 897 by a window ending 901; the time, start, end and zone at
- * 783 by one ending 787).
+ * lists ("날짜 형식" and "리마인더"; the time, start, end and zone).
  */
 export function placeBesideRow(row: HTMLElement | null, size: PopoverSize, viewport: PopoverViewport, onRow = false): PopoverRequest {
   const at = popoverRectOf(row) ?? { top: 0, bottom: 0, left: 0, right: 0 };
@@ -92,7 +90,7 @@ export function placeBesideRow(row: HTMLElement | null, size: PopoverSize, viewp
 }
 export function placeRowTip(row: PopoverRect, measured: PopoverSize, viewport: PopoverViewport, gap = 4): PopoverRequest {
   // Beside the actual option when either side fits; otherwise below its
-  // centre, as the narrow Notion menu. Floating UI can flip upward at the foot.
+  // centre, as a narrow menu. Floating UI can flip upward at the foot.
   if (Math.max(row.left - POPOVER_MARGIN, viewport.width - POPOVER_MARGIN - row.right) < measured.width + gap) {
     return { anchor: row, placement: "bottom", gap: 6, options: {} };
   }
@@ -100,7 +98,7 @@ export function placeRowTip(row: PopoverRect, measured: PopoverSize, viewport: P
 }
 /** Its top start at the point: its top left, or its top right where the screen reads from the right, so a menu at a press opens away
  * from the pointer the way the screen reads, and one at its opener's start edge (`inlineStartX`) mirrors with it; a press's, whole
- * (pressedPoint), only fading in as it opens, as Notion's menu at a table row's right click (popoverAppear.ts). */
+ * (pressedPoint), only fading in as it opens, as a menu at a table row's right click does (popoverAppear.ts). */
 export function placeAtPoint(point: { x: number; y: number; contextElement?: Element; pressed?: boolean }, size: PopoverSize, viewport: PopoverViewport, options: PopoverOptions = {}): PopoverRequest {
   return point.pressed ? placeAround(pressedBox(point), size, viewport, { appear: "fade", ...options, gap: 0, whole: true })
     : { anchor: { left: point.x, right: point.x, top: point.y, bottom: point.y, contextElement: point.contextElement }, placement: "bottom-start", point: true, gap: 0, options };
@@ -172,7 +170,7 @@ function referenceBox(rect: PopoverRect) {
  * take over a keyboard (`floor`) — the page's top bar and any band over it stay in sight
  * (2026-11-10: turned over its line it covered the top bar and the "앱에서
  * 열기" band, 13..242 over a bar at 44..88) — but a line's list over a
- * keyboard that shortens the window, whose top it may reach as Notion's
+ * keyboard that shortens the window, whose top it may reach
  * (resolvePlacement) —, and the tools give way to it
  * rather than show at its sides (2026-11-09: 8px of them showed beside a list
  * over them). Null for any other popover.
@@ -182,8 +180,7 @@ function phoneLineEdges(anchor: PopoverRect, opener: Element | undefined, paddin
   if (!tools || anchor.bottom > tools.top) return null;
   const page = (anchor.contextElement ?? opener)?.closest("[data-page-scroll]");
   const head = page ? Math.max(padding, page.getBoundingClientRect().top - shownTop() + padding) : padding;
-  // It takes the tools' place, as Notion's list takes its tool bar's
-  // (measured 2026-11-10): the tools give way while it is open
+  // It takes the tools' place: the tools give way while it is open
   // (NativePhoneToolbar.module.css). Over a keyboard it goes down as far as
   // they stand at the lowest, by the foot of what shows.
   if (!tools.onKeyboard) return { head, foot: padding, floor: window.innerHeight - padding, shortened: false };
@@ -212,9 +209,8 @@ async function resolvePlacement(request: PopoverRequest, positionElement: HTMLEl
   // A line's menu by a touch screen's line (`lineSide`) goes down as far as the window does.
   const lineSide = request.options.lineSide;
   // Over a keyboard that shortens the window (Android Chrome) it may
-  // stand up to the window's top, over the fixed top bar: Notion's window
-  // goes on under the keyboard there and its top bar slides away, its list
-  // over the line reaching the top of what shows (the lineSide side below).
+  // stand up to the window's top, over the fixed top bar, its list over the
+  // line reaching the top of what shows (the lineSide side below).
   const shortened = phoneLine?.shortened === true && lineSide !== undefined;
   const head = shortened ? 0 : phoneLine?.head ?? request.options.marginTop ?? padding;
   const foot = phoneLine ? lineSide !== undefined ? windowFootPadding() : phoneLine.foot : padding;
@@ -224,8 +220,13 @@ async function resolvePlacement(request: PopoverRequest, positionElement: HTMLEl
   const ownCap = ownMaxWidth(element);
   const spacing = offset({ mainAxis: request.gap, crossAxis: request.offsetTop ?? 0 });
   const rise = request.options.rise === true, whole = request.options.whole === true;
+  // One beside its opener goes to the other side only where it fits whole
+  // there; with room on neither it stays on its own side, slid into the
+  // window over its opener (a block menu's "전환" at 390 wide: 12 in from the
+  // window's right edge, over the menu, not pushed to its left edge).
+  const beside = /^(left|right)/u.test(request.placement);
   const turn = () => flip({ ...overflow, crossAxis: request.alignFallback ? "alignment" : false,
-    flipAlignment: Boolean(request.alignFallback), fallbackStrategy: whole && !request.options.roomier ? "initialPlacement" : "bestFit" });
+    flipAlignment: Boolean(request.alignFallback), fallbackStrategy: whole && !request.options.roomier || beside ? "initialPlacement" : "bestFit" });
   const from = request.anchor;
   const reference: VirtualElement = { getBoundingClientRect: () => referenceBox(from), contextElement: from.contextElement };
   const strategy = getComputedStyle(positionElement).position === "fixed" ? "fixed" : "absolute";
@@ -233,7 +234,7 @@ async function resolvePlacement(request: PopoverRequest, positionElement: HTMLEl
   // the frame it opens from, past any text there that reads by its own words
   // (lib/readingDirection): a menu under a button in a right-to-left app ends
   // at the button's right edge, and so does one opened from an English line
-  // there, as Notion's "/" (seen 2026-11-09); one at a point has its top
+  // there, as "/" does; one at a point has its top
   // right there. One placed by its top left (`corner`) stays so.
   const rtl = !request.corner && readsRightToLeft(request.anchor.contextElement ?? opener ?? positionElement);
   // The popover is its natural size to Floating UI, not the height an
@@ -255,8 +256,7 @@ async function resolvePlacement(request: PopoverRequest, positionElement: HTMLEl
   let placement = mirrored(request.placement, rtl), turns = !request.point && !request.keepSide && !rise;
   // By a phone's line it stands under its line, cut to the room above the
   // tools; it goes over its line only when that room holds less than its
-  // least height, where Notion's sits behind the keyboard showing its head
-  // alone.
+  // least height.
   if (turns && phoneLine && lineSide === undefined) {
     const room = phoneLine.floor - from.bottom - request.gap;
     placement = placement.replace(/^(top|bottom)/u, room >= (request.minHeight ?? 120) ? "bottom" : "top") as Placement;
@@ -264,21 +264,14 @@ async function resolvePlacement(request: PopoverRequest, positionElement: HTMLEl
   }
   if (turns && lineSide !== undefined) {
     const needs = lineSide + request.gap;
-    // By a touch screen's line the room under it is the window's: Notion's
-    // phone "@" and "[[" choose their side by it, keyboard or none, and draw
-    // under the keyboard where the browser keeps the page there (seen
-    // 2026-11-14 in Android Chrome at 411, 781 high, 251.2-high list, 12
-    // gap: under a caret ending at 516.8, over one at 518.1 — by the window
-    // with the keyboard up as down, under one at 291.8 with 452 showing;
-    // iPhone Safari at 402 likewise, 2026-11-13). Else over it where the
-    // room there, under the page's top bar, holds it, else under it. Its line
-    // is where it stood before a keyboard came, as in Notion's window, which
-    // goes on under the keyboard and is pushed up behind it by a line it
-    // covered — Leafen's is shortened and its page scrolled
-    // (keyboardPush): under a line typed on with the keyboard up, cut at it,
-    // over one it came over low (seen 2026-11-21 on a Galaxy A90 in two tabs:
-    // under carets ending at 140.2, 215.8 and 291.8 of 452 showing, over ones
-    // at 520.2 and 671.8 in a window pushed 285 and 329.5). Where under it less than
+    // By a touch screen's line the room under it is the window's: a phone's
+    // "@" and "[[" choose their side by it, keyboard or none, and draw under
+    // the keyboard where the browser keeps the page there, so the list
+    // doesn't jump as the keyboard comes. Else over it where the room there,
+    // under the page's top bar, holds it, else under it. Its line is where it
+    // stood before a keyboard came — the window shortened and its page
+    // scrolled (keyboardPush): under a line typed on with the keyboard up,
+    // cut at it, over one it came over low. Where under it less than
     // its least height would show over the tools or keyboard, it is over its line.
     const push = keyboardPush((from.contextElement ?? opener)?.closest("[data-page-scroll]"));
     const over = from.top + push - (window.visualViewport?.offsetTop ?? 0) - head;
@@ -314,13 +307,13 @@ async function resolvePlacement(request: PopoverRequest, positionElement: HTMLEl
     height = Math.min(height, request.options.cap ?? Infinity);
     const row = request.options.heightStep;
     if (row && height > row.offset + row.step) height = row.offset + Math.floor((height - row.offset) / row.step) * row.step;
-    maxHeight = height === request.options.cap ? height : Math.floor(height); maxWidth = Math.max(0, Math.floor(availableWidth)); // a cap's fraction kept, as Notion's half-window 361.5
+    maxHeight = height === request.options.cap ? height : Math.floor(height); maxWidth = Math.max(0, Math.floor(availableWidth)); // a cap's fraction kept (a half-window 361.5)
     if (current()) {
       element.style.maxHeight = `${maxHeight}px`;
       // A menu's own cap in px (a sidebar menu's width and its slack) stays
       // where the window has room for it; written over, a long row's words
       // stretched the menu across the window (2026-11-06: a teamspace's "…"
-      // drew 412px where Notion's is 282, its "복제" note on one line).
+      // drew 412px, its "복제" note on one line).
       // Nor is its CSS's own cap widened to the window's room: written over,
       // a description tip measured at its 300px grew to one long line over
       // what it was placed beside (2026-11-10).
@@ -334,23 +327,24 @@ async function resolvePlacement(request: PopoverRequest, positionElement: HTMLEl
   const result = await computePosition(reference, positionElement, { placement, strategy, middleware, platform: sized(drawn) });
   const side: PopoverSide = request.point ? "point" : result.placement.startsWith("top") ? "above"
     : result.placement.startsWith("bottom") ? "below" : result.placement.startsWith("left") ? "left" : "right";
-  // Its place keeps its fraction, as Notion's does (seen 2026-11-12: a
-  // picker at 608.5, 656.5 and 238.4 under values at such places), slid to fit too (wholeShift).
-  return { left: result.x, top: wholeShift(result.middlewareData.unshifted?.y, result.y), side, origin: popoverOrigin(side, result.placement.split("-")[1], rtl),
+  // Its place keeps its fraction (a picker under a value at 608.5 stands at
+  // a .5 too), slid to fit too (wholeShift), so it stays flush with its opener.
+  return { left: result.x, top: wholeShift(result.middlewareData.unshifted?.y, result.y, request.options.wholeInside), side, origin: popoverOrigin(side, result.placement.split("-")[1], rtl),
     ...(maxHeight !== undefined && (maxHeight < measured.height || request.options.cap !== undefined) ? { maxHeight } : {}),
     ...(maxWidth !== undefined && maxWidth < measured.width ? { maxWidth } : {}) };
 }
 
 /**
  * Slid up or down to fit the window, a popover moves by whole pixels and
- * keeps the fraction of the place its opener gave it, as Notion's (seen
- * 2026-11-14 at 1440×779: the date window's 시간대 row at 632.398 put its
- * 595-high list at 172.398, its foot 11.6 from the window's, and the date
- * window over a cell at .398 at 209.398; a settings 시간대 button at 375.5 put
- * Notion's list at 116.5, where sliding it to the margin itself stood it at 116).
+ * keeps the fraction of the place its opener gave it (the date window's
+ * 시간대 row at 632.398 puts its list at 172.398; a settings 시간대 button at
+ * 375.5 its list at 116.5, where sliding it to the margin itself stood it at 116).
+ * `inside`: by as many whole pixels as stand it wholly within its margin (wholeInside).
  */
-export function wholeShift(before: number | undefined, after: number) {
-  return before === undefined || before === after ? after : before - Math.trunc(before - after);
+export function wholeShift(before: number | undefined, after: number, inside = false) {
+  if (before === undefined || before === after) return after;
+  const moved = before - after;
+  return before - (inside ? Math.sign(moved) * Math.ceil(Math.abs(moved)) : Math.trunc(moved));
 }
 
 // Every open popover's placing (usePopoverPlacement): one placed beside another as that one still grew into
@@ -452,7 +446,7 @@ export function usePopoverPlacement(ref: RefObject<HTMLElement | null>,
 /** CSS chooses the unanchored menu's desired location. Floating UI owns its
  * clipping and (for fixed menus) movement into the viewport. */
 export function useFitPopoverInWindow(ref: RefObject<HTMLElement | null>, open: boolean) {
-  // It fades in as Notion's icon picker does (popoverAppear.ts).
+  // It fades in, as the icon picker does (popoverAppear.ts).
   usePopoverAppear(open, ref, undefined, "fade");
   useLayoutEffect(() => {
     const element = ref.current;

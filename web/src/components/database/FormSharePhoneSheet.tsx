@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formSubmitterAccesses } from "@/formWire.generated";
-import { AnonymousPersonIcon, LinkIcon, LockedDocumentIcon, PersonCircleIcon } from "@/icons/leafen";
+import { AnonymousPersonIcon, CodeIcon, LinkIcon, LockedDocumentIcon, PersonCircleIcon } from "@/icons/leafen";
 import { LocalAddressHint } from "@/components/product/LocalAddressHint";
+import { EmbedCodeScreen } from "@/components/page/TopBarSitePublished";
+import { formEmbedCode } from "@/lib/socialShare";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetMenu, PhoneSheetRow, PhoneSheetSwitch } from "../shell/PhoneSheet";
 import { PhoneSheetTick } from "./TablePropertyPhoneSheet";
 import type { Choice, FormShareChoices, FormShareMenuProps } from "./FormShareMenu";
@@ -11,23 +13,24 @@ import menuStyles from "./FormShareMenu.module.css";
 import own from "./FormSharePhoneSheet.module.css";
 
 /**
- * "양식 공유" on a phone, as Notion's (seen 2026-12-05 on a Galaxy A90 at 411,
- * in Chrome's page as the form's owner and in Notion's app): a sheet from the
- * screen's middle under its title, "작성 가능한 사용자 ›", "익명의 응답" with
- * its switch and "제출물 사용 권한 ›" in one group, each naming its choice in
- * grey, the form's link beside "폼 링크 복사하기" under them; a row's list is a
- * short list at the screen's bottom over it, the current one ticked and the
- * web one tagged (PhoneSheetMenu). A phone edits no form, but shares it:
- * before, the window this stands for was drawn inside the builder a touch
- * screen hides, and "공유" opened nothing to see.
+ * "양식 공유" on a phone: a sheet from the screen's middle under its title, "작성
+ * 가능한 사용자 ›", "익명의 응답" with its switch and "제출물 사용 권한 ›" in one group, each
+ * naming its choice in grey, the form's link beside "폼 링크 복사하기" under them; a
+ * row's list is a short list at the screen's bottom over it, the current one
+ * ticked and the web one tagged (PhoneSheetMenu). A form open to anyone with its
+ * link has "이 양식 임베드 ›" there instead of "제출물 사용 권한 ›", which turns the
+ * sheet to the code that frames it in another site. A phone edits no form, but
+ * shares it: before, the window this stands for was drawn inside the builder
+ * a touch screen hides, and "공유" opened nothing to see.
  */
 export function FormSharePhoneSheet({
   audience, anonymous, submitterAccess, webDisabled, canCopy, saving, link, status, error,
   onAudience, onAnonymous, onSubmitterAccess, onCopy, onClose, choices,
 }: FormShareMenuProps & { choices: FormShareChoices }) {
   const { t } = useTranslation("formView");
-  const { session, publishing, audienceLabel, audiences, accesses } = choices;
+  const { session, publishing, audienceLabel, audienceTag, audiences, accesses } = choices;
   const [open, setOpen] = useState<"audience" | "access" | null>(null);
+  const [embedding, setEmbedding] = useState(false);
   const shownAccess = anonymous ? formSubmitterAccesses.none : submitterAccess;
   // A row's list: picking one closes it.
   const list = <T extends string>(label: string, choices: Choice<T>[], current: T, onPick: (value: T) => void) => (
@@ -41,24 +44,34 @@ export function FormSharePhoneSheet({
       ))}
     </PhoneSheetMenu>
   );
+  if (embedding && audience === "web") {
+    return (
+      <PhoneSheet title={t("embedForm")} size="half" onClose={onClose}
+        data={{ "data-form-share-menu": "", "data-form-share-sheet": "", "data-share-phone-sheet": "" }}>
+        <EmbedCodeScreen title={t("embedForm")} panel="form-embed" code={formEmbedCode(link)} ready={canCopy && Boolean(link)}
+          onBack={() => setEmbedding(false)} />
+      </PhoneSheet>
+    );
+  }
   return (
     <>
       <PhoneSheet title={t("shareForm")} size="half" onClose={onClose} data={{ "data-form-share-menu": "", "data-form-share-sheet": "" }}>
         <PhoneSheetGroup>
           <PhoneSheetRow icon={<PersonCircleIcon size="regular" />} label={t("whoCanFill")}
-            value={<span className={own.value}>{audienceLabel(audience)}</span>}
+            value={<><span className={own.value}>{audienceLabel(audience)}</span>{audienceTag(audience)}</>}
             onPress={() => setOpen("audience")} data={{ "data-form-share-row": "audience" }} />
-          {/* A closed form shows who can fill it and its link alone (Notion's, seen 2026-11-05). */}
+          {/* A closed form shows who can fill it and its link alone. */}
           {audience === "none" ? null : <>
-            <PhoneSheetRow icon={<AnonymousPersonIcon size="regular" />} label={t("anonymousResponses")} more={false}
-              value={<PhoneSheetSwitch on={anonymous} />} onPress={() => onAnonymous(!anonymous)}
-              data={{ "data-form-share-row": "anonymous", "data-on": anonymous ? "true" : undefined }} />
-            {/* A web form's respondents are unknown, so its pages are shared with no one; an anonymous form's
+            {/* A web form's switch stands on and greyed, its "제출물 사용 권한" gone; an anonymous form's
                 reads "사용 권한 없음" while it is on (FormSharePopover's rows). */}
-            <PhoneSheetRow icon={<LockedDocumentIcon size="regular" />} label={t("submitterAccess")}
+            <PhoneSheetRow icon={<AnonymousPersonIcon size="regular" />} label={t("anonymousResponses")} more={false}
+              value={<PhoneSheetSwitch on={anonymous || audience === "web"} />} disabled={audience === "web"} onPress={() => onAnonymous(!anonymous)}
+              data={{ "data-form-share-row": "anonymous", "data-on": anonymous || audience === "web" ? "true" : undefined }} />
+            {audience === "web" ? <PhoneSheetRow icon={<CodeIcon size="regular" />} label={t("embedForm")} disabled={!publishing}
+              onPress={() => setEmbedding(true)} data={{ "data-form-share-row": "embed" }} /> : null}
+            {audience === "web" ? null : <PhoneSheetRow icon={<LockedDocumentIcon size="regular" />} label={t("submitterAccess")}
               value={<span className={own.value}>{accesses.find((choice) => choice.value === shownAccess)?.label}</span>}
-              disabled={audience === "web"} onPress={() => { if (!anonymous) setOpen("access"); }}
-              data={{ "data-form-share-row": "access" }} />
+              onPress={() => { if (!anonymous) setOpen("access"); }} data={{ "data-form-share-row": "access" }} />}
           </>}
         </PhoneSheetGroup>
         <div className={`${styles.shareLink} ${own.link}`}>

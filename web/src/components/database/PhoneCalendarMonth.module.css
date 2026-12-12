@@ -1,9 +1,9 @@
-/* A phone's calendar, as Notion's (seen 2026-11-04 at 375px): a 42px row
-   with the month 8px in (16px/600) and 24px "‹", "오늘", "›" at its end; 8px
-   under it 24px weekdays (12px gray); weeks 60px high, a line over each, of
-   44px days — the number in a 28px box, an 8px dot 2px under it. Its days
-   start 1px into the view and end 8px short of the toolbar's end (seen
-   2026-11-12 at 402pt: lines 33–369.7 beside tools ending at 378). */
+/* A phone's calendar (at 375px): a 42px row with the month 8px in
+   (16px/600) and 24px "‹", "오늘", "›" at its end; 8px under it 24px
+   weekdays (12px gray); weeks 60px high, a line over each, of 44px days —
+   the number in a 28px box, an 8px dot 2px under it. Its days start 1px
+   into the view and end 8px short of the toolbar's end (at 402pt: lines
+   33–369.7 beside tools ending at 378). */
 .calendar {
   padding-block: 0;
   padding-inline: 1px 8px;
@@ -89,7 +89,7 @@
 .day[data-outside="true"] .number {
   color: var(--text-tertiary);
 }
-/* Today in Notion's phone red, not the desktop's (seen 2026-11-03). */
+/* Today in the phone's red, not the desktop's. */
 .day[data-today="true"] .number {
   width: 28px;
   border-radius: 100%;
@@ -104,11 +104,10 @@
   background: var(--icon-secondary);
 }
 
-/* A day over the whole screen (Notion's): a 44px head with "‹ day ›" in its
-   middle (16px/600) and a blue "완료", a line under it (seen 2026-11-12 at
-   402pt); its items as 65px white rows with their title 16px in (16px/600),
-   28px under the line; 28px further "+ 새 항목" in a 45px row, the "+" 20px
-   in and the words at 56. */
+/* A day over the whole screen: a 44px head with "‹ day ›" in its
+   middle (16px/600) and a blue "완료", a line under it; its items as 65px
+   white rows with their title 16px in (16px/600), 28px under the line; 28px
+   further "+ 새 항목" in a 45px row, the "+" 20px in and the words at 56. */
 .daySheet {
   position: fixed;
   inset: 0;
@@ -146,8 +145,8 @@
   font-size: 16px;
   font-weight: 500;
 }
-/* A group's top line lies on the sheet's ground, as the head's does; its
-   rows' lines on their own (Notion's, seen 2026-11-12 in dark: 50 over 32). */
+/* A group's top line lies on the sheet's ground, as the head's does; its rows'
+   lines on their own. */
 .dayGroup {
   display: flex;
   flex-direction: column;

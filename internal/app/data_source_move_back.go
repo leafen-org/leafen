@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -14,14 +15,13 @@ import (
 )
 
 // Undoing a move of a data source alone takes it back to the database it
-// left, as the move notice's "실행 취소" and ⌘Z do in Notion (seen
-// 2026-11-11, to a page and to a database): the source returns to its place
+// left, as the move notice's "실행 취소" and ⌘Z do, to a page and to a
+// database alike: the source returns to its place
 // among that database's own sources, the views it kept there as linked views
 // are its own again, the table view the move made goes, and so does a
 // database the move made for it. Its other databases' links follow it back.
-// A move that took the views along is not undone, as Notion's answers "이
-// 이동은 허용되지 않습니다." to it; the original database no longer links the
-// source then, which refuses it here too.
+// A move that took the views along is not undone ("이 이동은 허용되지
+// 않습니다."): the original database no longer links the source then.
 
 // dataSourceMoveBack is what an undone move restores: the source's place
 // among its original database's own sources and the view the move made.
@@ -112,9 +112,10 @@ func dataSourceMoveBackHolderOperations(
 // dataSourceMoveBackOriginOperations takes the source back into the database
 // it left, at its place among the own sources, and makes the linked views it
 // kept of the source its own views again. The database must still link the
-// source where it went.
+// source where it went, or, the move having kept none of its views beside the
+// table view it made there (back.ViewID), link it nowhere.
 func dataSourceMoveBackOriginOperations(
-	app core.App, doc *crdt.Doc, pageID, ownerID, originID, holderID, sourceID string, index int,
+	app core.App, doc *crdt.Doc, pageID, ownerID, originID, holderID, sourceID string, back dataSourceMoveBack,
 ) ([]graphOperation, error) {
 	metadata, err := structuralMetadata(doc)
 	if err != nil {
@@ -127,17 +128,23 @@ func dataSourceMoveBackOriginOperations(
 	linked := origin.linkedMemberList()
 	at := slices.Index(linked, databaseContainerLinkedMember{DataSourceID: sourceID, SourceContainerID: holderID})
 	own := origin.ownDataSourceIDs()
-	if at < 0 || slices.Contains(own, sourceID) {
-		return nil, errDatabaseRowPageConflict
-	}
-	linked = slices.Delete(linked, at, at+1)
-	own = slices.Insert(own, min(max(index, 0), len(own)), sourceID)
-	block, err := notionDataSourceMoveBlock(app, entry, originID, pageID, ownerID,
-		withDatabaseContainerMembers(entry.Content, own, linked))
+	pageViews, err := loadDatabaseViewRecords(app, pageID)
 	if err != nil {
 		return nil, err
 	}
-	pageViews, err := loadDatabaseViewRecords(app, pageID)
+	kept := slices.ContainsFunc(linked, func(member databaseContainerLinkedMember) bool { return member.DataSourceID == sourceID })
+	for _, stored := range pageViews {
+		kept = kept || stored.DataSourceID == sourceID && stored.ContainerID == originID
+	}
+	if at < 0 && (kept || back.ViewID == "") || slices.Contains(own, sourceID) {
+		return nil, errDatabaseRowPageConflict
+	}
+	if at >= 0 {
+		linked = slices.Delete(linked, at, at+1)
+	}
+	own = slices.Insert(own, min(max(back.OriginIndex, 0), len(own)), sourceID)
+	block, err := notionDataSourceMoveBlock(app, entry, originID, pageID, ownerID,
+		withDatabaseContainerMembers(entry.Content, own, linked))
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +187,7 @@ func planDataSourceMoveBack(
 		return nil, false, err
 	}
 	taken, err := dataSourceMoveBackOriginOperations(
-		app, doc, pageID, origin.OwnerID, origin.ContainerID, holderID, sourceID, back.OriginIndex,
+		app, doc, pageID, origin.OwnerID, origin.ContainerID, holderID, sourceID, back,
 	)
 	if err != nil {
 		return nil, false, err
@@ -235,7 +242,7 @@ func applyDataSourceMoveBackTurn(
 	}
 	originOperations, err := dataSourceMoveBackOriginOperations(
 		app, origin.doc, job.DestinationPageID, job.OwnerID, job.TargetRootBlockID, job.RootBlockID,
-		payload.DataSourceID, payload.Back.OriginIndex,
+		payload.DataSourceID, *payload.Back,
 	)
 	if errors.Is(err, errDatabaseRowPageConflict) {
 		return false, beginBlockMoveRollback(app, job, errorCodeBlockMoveConflict)
@@ -275,6 +282,13 @@ func moveDatabaseDataSourceBack(event *core.RequestEvent, ygo *pocketBaseYgoPers
 	if event.BindBody(&input) != nil || strings.TrimSpace(input.DatabaseID) == "" || strings.TrimSpace(input.FromDatabaseID) == "" {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseDataSourceInvalid, "Choose where to move it back.")
 	}
+	// Sent again under its request ID, it is the undoing taken (data_source_move_taken_before.go).
+	ask := dataSourceMoveAsked("data-source-move-back", user.Id, pageID, dataSourceID, input.RequestID,
+		strings.TrimSpace(input.DatabaseID), strings.TrimSpace(input.FromDatabaseID), strconv.Itoa(input.Index), strings.TrimSpace(input.ViewID))
+	if answered, err := answerDataSourceMoveTakenBefore(event, user.Id, input.RequestID, ask, "",
+		"The database changed, so the data source couldn't be moved back."); answered {
+		return err
+	}
 	identity := notionOAuthBearerIdentity{PrincipalID: user.Id, WorkspaceID: page.Workspace.WorkspaceID}
 	current, err := authorizeNotionDataSourceParentCurrent(event.App, identity, dataSourceID, permissionWorkspaceWrite)
 	if err != nil {
@@ -294,8 +308,12 @@ func moveDatabaseDataSourceBack(event *core.RequestEvent, ygo *pocketBaseYgoPers
 	response := databaseDataSourceResponse{DataSourceID: dataSourceID, Status: "moved", DatabaseID: origin.ContainerID}
 	if origin.PageID == current.Container.PageID {
 		removed := false
-		err := applyNotionDataSourceMutation(
-			event.Request.Context(), ygo, current, "database-data-source-move-back:"+newDiagnosticReference(),
+		mutationID := "database-data-source-move-back:" + newDiagnosticReference()
+		if ask.MutationID != "" {
+			mutationID = ask.MutationID
+		}
+		err := applyNotionDataSourceMutationReach(
+			event.Request.Context(), ygo, current, mutationID,
 			func(txApp core.App, now notionDatabaseRowPageAuthorization, doc *crdt.Doc) ([]graphOperation, error) {
 				if again, err := authorizeDataSourceMoveContainer(txApp, now.Identity, origin.ContainerID); err != nil || again != origin {
 					return nil, refusedUnlessStorage(errDatabaseRowPageConflict, err)
@@ -312,6 +330,7 @@ func moveDatabaseDataSourceBack(event *core.RequestEvent, ygo *pocketBaseYgoPers
 				}
 				return false, forgetDataSourceMoveDatabase(txApp, current.Container.ContainerID)
 			},
+			false, ask.Hash,
 		)
 		if err != nil {
 			return databaseDataSourceError(event, err, "move")
@@ -320,6 +339,11 @@ func moveDatabaseDataSourceBack(event *core.RequestEvent, ygo *pocketBaseYgoPers
 	}
 	jobID := ""
 	err = event.App.RunInTransaction(func(txApp core.App) error {
+		// The same request taken meanwhile is that undoing.
+		if taken, found, err := dataSourceMoveJobTaken(txApp, user.Id, ask); err != nil || found {
+			jobID = taken
+			return err
+		}
 		now, err := authorizeNotionDataSourceParentCurrent(txApp, identity, dataSourceID, permissionWorkspaceWrite)
 		if err != nil || now.Container.ContainerID != current.Container.ContainerID {
 			return refusedUnlessStorage(errDatabaseRowPageConflict, err)
@@ -327,7 +351,7 @@ func moveDatabaseDataSourceBack(event *core.RequestEvent, ygo *pocketBaseYgoPers
 		if again, err := authorizeDataSourceMoveContainer(txApp, identity, origin.ContainerID); err != nil || again != origin {
 			return refusedUnlessStorage(errDatabaseRowPageConflict, err)
 		}
-		jobID, err = admitDataSourceMove(txApp, user.Id, now, origin, dataSourceMoveSpec{TargetID: origin.ContainerID, Back: &back})
+		jobID, err = admitDataSourceMove(txApp, user.Id, now, origin, dataSourceMoveSpec{TargetID: origin.ContainerID, Back: &back}, ask)
 		return err
 	})
 	if err != nil {

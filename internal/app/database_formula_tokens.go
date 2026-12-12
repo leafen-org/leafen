@@ -11,9 +11,8 @@ func readDatabaseFormulaTokens(runes []rune) []databaseFormulaToken {
 }
 
 // scanDatabaseFormulaTokens reads a formula into tokens and names the first
-// character no token starts with, which keeps the formula from being read as
-// Notion's reading refuses it ("Invalid character “#”.", seen 2026-11-12
-// through its API and 2026-11-27 in its editor) — the web editor names each
+// character no token starts with, which keeps the formula from being read
+// ("Invalid character “#”.") — the web editor names each
 // the same (formulaSyntax.ts formulaInvalidCharacters).
 func scanDatabaseFormulaTokens(runes []rune) ([]databaseFormulaToken, rune, bool) {
 	tokens := []databaseFormulaToken{}
@@ -36,8 +35,8 @@ func scanDatabaseFormulaTokens(runes []rune) ([]databaseFormulaToken, rune, bool
 		case databaseFormulaCommentEnd(runes, index) >= 0:
 			index = databaseFormulaCommentEnd(runes, index)
 			gap = true
-		// Only a double quote starts text, as Notion's editor reads a formula:
-		// a single one is a character no token starts with (formulaSyntax.ts).
+		// Only a double quote starts text: a single one is a character no token
+		// starts with (formulaSyntax.ts).
 		case current == '"':
 			quote := current
 			value := []rune{}
@@ -113,9 +112,8 @@ func tokenizeDatabaseFormulaChecked(input string) ([]databaseFormulaToken, error
 }
 
 // databaseFormulaNameStart is whether a name may start with value: any
-// letter or "_", digits 0-9 following, as Notion's parser reads a name (seen
-// 2026-11-12 through its API, and 2026-11-27 in its editor: a Korean name
-// typed bare is a name not defined). The web editor's tokenizer reads names
+// letter or "_", digits 0-9 following (a Korean name typed bare is a name
+// not defined). The web editor's tokenizer reads names
 // the same (FORMULA_NAME_START).
 func databaseFormulaNameStart(value rune) bool { return value == '_' || unicode.IsLetter(value) }
 

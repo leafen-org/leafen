@@ -15,7 +15,7 @@ import (
 
 // An app registered to act as itself gets, in each workspace whose owner
 // installs it, an account of its own: a workspace member, or a guest that
-// sees only the pages shared with it, as a Notion integration does. The
+// sees only the pages shared with it, as an integration does. The
 // account isn't a person: it can't sign in, gets no notifications, emails
 // or pushes, isn't found in people search or mentions, isn't counted among
 // people, and reads as "〈app〉 (app)". It keeps working when the person who
@@ -175,6 +175,25 @@ func findAppRegistration(app core.App, clientID string) (storedAppRegistration, 
 		return row, false, nil
 	}
 	return row, err == nil, err
+}
+
+// integrationGuestWorkspaces are the workspaces of an app's account that
+// holds them by being installed rather than by membership: a guest account
+// holds the one it was installed in, whether or not a page is shared with it
+// yet, and a removed account holds none. held is false for a member account
+// and for a person, whose workspaces are their own and member ones.
+func integrationGuestWorkspaces(app core.App, userID string) (workspaceIDs []string, held bool, err error) {
+	account, found, err := integrationAccountOf(app, userID)
+	if err != nil || !found || (account.RemovedAt == 0 && account.Role != integrationRoleGuest) {
+		return nil, false, err
+	}
+	if account.RemovedAt != 0 {
+		return []string{}, true, nil
+	}
+	ids := []string{}
+	err = app.DB().NewQuery(`SELECT [[id]] FROM {{leafen_workspaces}} WHERE [[id]] = {:workspace} AND [[deletion_job_id]] = ''`).
+		Bind(dbx.Params{"workspace": account.WorkspaceID}).Column(&ids)
+	return ids, true, err
 }
 
 // authorizeConnectionWorkspaces checks that a connection's person may still

@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { HoverTip } from "@/components/IconTipButton";
-import { GlobeIcon, InfoIcon, Settings } from "@/icons/leafen";
+import { GlobeIcon, Settings } from "@/icons/leafen";
 import { WarningIcon } from "@/icons/leafen/automationIcons";
 import { addressReach } from "@/lib/addressReach";
-import { linkOrigin, serverUrl } from "@/lib/serverOrigin";
-import { usePageReach } from "@/lib/usePageOnlyReader";
+import { serverUrl } from "@/lib/serverOrigin";
 import { onWindowReturn } from "@/lib/windowReturn";
 import { CONNECTION_POLICIES_CHANGED_EVENT, readWorkspaceConnectionPolicies } from "@/lib/workspaceConnectionPolicies";
 import { listWorkspacePublicContent } from "@/lib/workspacePublicContent";
 import type { Session } from "@/types";
+import { useProductPagesSelect } from "../product/productPagesStore";
 import styles from "./PublishedSiteBanner.module.css";
 import { openPageShare, PUBLIC_CONTENT_CHANGED_EVENT } from "./pageShareEvents";
+import { keepPageBand, keptPageBand, pageBandOf, pageBandWords } from "./pageBandMemory";
 
 // What the bar reads is kept for a minute for the workspace (its policies)
 // and the page (its site), so a page opened again — or another page — reads
@@ -35,34 +35,42 @@ function forgetWorkspace(userId: string, workspaceId: string) {
 }
 
 /**
- * The bar over a page published as a site, as Notion's (seen 2026-10-02):
+ * The bar over a page published as a site:
  * a line naming the address it is published at, with "사이트 보기" and
  * "사이트 설정", while the workspace's "공개 페이지 → 설정" keeps it on (its default).
  * It has no close button.
  *
- * A page open to anyone with its web link and not published has the same bar
- * saying anyone with the link sees it, with an ⓘ telling that whoever sees
- * the page sees its editors' names, as Notion's
- * (seen 2026-11-13); no setting turns that one off. A workspace's guest, who
- * reads none of its settings, has only that one.
+ * A page open to anyone with its web link and not published has no bar; the share window says what the
+ * web link opens and, on a server no one outside reaches, that no one else
+ * can open it yet (LocalAddressHint). A workspace's guest, who reads none of
+ * its settings or sites, has none.
  *
- * Either bar, on a server only its computer or its network opens, says no one
- * else sees the page yet, as the share window's publish tab warns
- * (LocalAddressHint): Notion's are always on the web, and a notice published
+ * The bar is drawn once its reads say which it is, or at once as the page
+ * list, the page's first read, named its site (sitePath; page_site_path.go
+ * on the server), or as the page last had it here (pageBandMemory.ts), so
+ * the bar comes with the page and the page under it doesn't move.
+ *
+ * On a server only its computer or its network opens, the bar says in one
+ * short line that no one else sees the page yet, as the share window's
+ * publish tab warns: a notice published
  * on such a server reached no one outside for three days while the bar said
- * only that it was live (2026-12-02).
+ * only that it was live.
  */
 export function PublishedSiteBanner({ session, workspaceId, pageId, guest = false }: {
   session: Session; workspaceId: string; pageId: string; guest?: boolean;
 }) {
   const { t } = useTranslation("topBar");
-  const [sitePath, setSitePath] = useState("");
-  const reach = usePageReach(session, pageId);
+  const bandKey = `${session.user.id}\u0000${pageId}`;
+  // The site's address its read named for this page, "" for none.
+  const [answered, setAnswered] = useState<{ key: string; path: string } | null>(null);
+  // The site the page list named as the page came, "" for none; a guest reads no sites.
+  const listed = useProductPagesSelect((pages) => guest ? undefined : pages?.pages.find((page) => page.id === pageId)?.sitePath);
 
   useEffect(() => {
     if (guest) return undefined;
     let controller = new AbortController();
     const prefix = `${session.user.id}\u0000${workspaceId}\u0000`;
+    const key = `${session.user.id}\u0000${pageId}`;
     const read = () => {
       controller.abort();
       controller = new AbortController();
@@ -74,8 +82,11 @@ export function PublishedSiteBanner({ session, workspaceId, pageId, guest = fals
       ]).then(([policies, content]) => {
         if (signal.aborted) return;
         const site = content.sites.find((item) => item.pageId === pageId);
-        setSitePath(policies.siteBanner && site?.path ? site.path : "");
-      }).catch(() => undefined);
+        setAnswered({ key, path: policies.siteBanner && site?.path ? site.path : "" });
+      }).catch(() => {
+        // Unread, the bar goes by the page's reach alone.
+        if (!signal.aborted) setAnswered((current) => current?.key === key ? current : { key, path: "" });
+      });
     };
     const readAnew = () => {
       forgetWorkspace(session.user.id, workspaceId);
@@ -93,25 +104,25 @@ export function PublishedSiteBanner({ session, workspaceId, pageId, guest = fals
     };
   }, [guest, pageId, session, workspaceId]);
 
-  if (!sitePath) {
-    if (reach !== "web") return null;
-    return (
-      <div className={styles.banner} role="status" data-web-link-banner>
-        <span className={styles.message}>{t("webLinkBanner.text")}</span>
-        <HoverTip label={t("webLinkBanner.editorsTip")} wide className={styles.info}>
-          <InfoIcon size="tiny" aria-label={t("webLinkBanner.editorsTip")} />
-        </HoverTip>
-        <NotOutside origin={linkOrigin()} />
-      </div>
-    );
-  }
-  const href = serverUrl(sitePath);
+  // The bar the reads say: the site's where its read named one, none once the
+  // site is known to have none, and none for a guest, who reads no sites.
+  // Until then, the page list's or the bar kept here.
+  const sitePath = answered?.key === bandKey ? answered.path : undefined;
+  const read = sitePath ? pageBandWords({ kind: "site", path: sitePath }) : guest || sitePath === "" ? "none" : "";
+  useEffect(() => {
+    const band = pageBandOf(read);
+    if (band) keepPageBand(session.user.id, pageId, band);
+  }, [read, pageId, session.user.id]);
+  const lastBand = keptPageBand(session.user.id, pageId);
+  const band = pageBandOf(read) ?? (listed ? { kind: "site" as const, path: listed } : listed === "" ? undefined : lastBand);
+  if (band?.kind !== "site") return null;
+  const href = serverUrl(band.path);
   const address = (() => {
     try {
       const url = new URL(href);
       return `${url.host}${url.pathname}`;
     } catch {
-      return sitePath;
+      return band.path;
     }
   })();
   return (

@@ -11,10 +11,10 @@ import { useRowLeftToItsView, useViewsOfPageShown } from "./databaseRowOpeners";
  * A database's page opened whole over its database's page (`?p=<it>&pm=f`,
  * as search, the trash, backlinks and the library open one) that no view
  * there opens — a page of its database's other source, the view shown being
- * of another — opens at its own address instead, as Notion's search opens a
- * database's page (seen 2026-11-11), the page read here handed over so it
- * draws at once (rowPageHandoff.ts). It waits for the page's views to come,
- * which open their own source's pages themselves.
+ * of another — opens at its own address instead, as search opens a
+ * database's page, the page read here handed over so it draws at once
+ * (rowPageHandoff.ts). It waits for the page's views to come, which open
+ * their own source's pages themselves.
  */
 export function FullRowAtItsAddress({ session, rowId, openPageId }: { session: Session; rowId: string; openPageId: string }) {
   const viewsShown = useViewsOfPageShown(openPageId);

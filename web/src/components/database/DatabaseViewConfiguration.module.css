@@ -10,7 +10,7 @@
   text-align: start;
   color: var(--text-default);
 }
-/* Rows 1px apart, as Notion's menus (seen 2026-10-27). */
+/* Rows 1px apart. */
 .viewMenuItem + .viewMenuItem {
   margin-top: var(--menu-row-space);
 }
@@ -37,7 +37,7 @@
   background: transparent;
 }
 /* "보기 삭제" reads as the other rows and turns red as it lights, in the
-   menus' one delete red (Notion's, seen 2026-11-05/06). */
+   menus' one delete red. */
 .viewMenuDanger:hover:not(:disabled),
 .viewMenuDanger[data-focused="true"] {
   color: var(--menu-danger);

@@ -8,8 +8,8 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 )
 
-// A later step uses what an earlier step of the same run gave, as Notion's
-// (seen 2026-12-03 and 2026-12-04): its "페이지, 양식 또는 URL 열기" and
+// A later step uses what an earlier step of the same run gave: its
+// "페이지, 양식 또는 URL 열기" and
 // "페이지 편집 위치" offer, under "이 자동화에서 검색", the page each earlier
 // "페이지 추가 위치" step adds — "❶ 페이지 추가됨", its step's place — in a
 // page's button, a database's button and a database's automation alike, and
@@ -19,10 +19,9 @@ import (
 // page (interactiveAutomationProgress.AddedPages), so a step after a
 // confirmation or a filter's turns reads it too. A step naming one that is no
 // earlier add of the same automation stops the run before it does anything,
-// as a run that can't go on, not as steps to fix: Notion's press of a button
-// whose open names an add step moved after it fails so ("버튼 실행에
-// 실패했습니다.", seen 2026-12-04 in two tabs) with no way to its settings,
-// and a database's automation naming one isn't saved.
+// as a run that can't go on, not as steps to fix: a button whose open names
+// an add step moved after it fails so ("버튼 실행에 실패했습니다.") with no way
+// to its settings, and a database's automation naming one isn't saved.
 
 const interactiveAutomationTargetAddedPage = "added_page"
 
@@ -40,8 +39,8 @@ type interactiveAutomationStepResults struct {
 	// progress's own map, so what one phase adds the next reads.
 	addedPages map[string]string
 	// editedAdded are the pages the run added that a later step of it edited,
-	// which its notice counts as edited too, as Notion's ("1개의 페이지가
-	// 생성되었습니다. 및 1개의 페이지가 편집되었습니다.", seen 2026-12-04).
+	// which its notice counts as edited too ("1개의 페이지가 생성되었습니다. 및
+	// 1개의 페이지가 편집되었습니다.").
 	editedAdded map[string]bool
 }
 

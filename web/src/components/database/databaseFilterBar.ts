@@ -3,10 +3,9 @@ import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage
 import type { DatabaseToolbarCommands } from "./databaseToolbarModel";
 
 /**
- * A view's filter bar as its toolbar's "필터" reaches it, as Notion's (seen
- * 2026-09-30): while the view has filters the button shows or hides the bar,
- * and a property picked from the button's list adds its pill to the bar with
- * the editor open.
+ * A view's filter bar as its toolbar's "필터" reaches it: while the view has
+ * filters the button shows or hides the bar, and a property picked from the
+ * button's list adds its pill to the bar with the editor open.
  */
 export type DatabaseFilterBarSurface = {
   shown: boolean;
@@ -19,6 +18,8 @@ export type DatabaseFilterBarSurface = {
   editSorts(from?: HTMLElement | null): void;
   /** Opens the advanced filter's rules at its pill, as "고급 필터 추가" from the toolbar does. */
   editAdvanced(from?: HTMLElement | null): void;
+  /** Shows the bar for this visit to the view, as a filter or sort added from the toolbar does, with no pill's editor open. */
+  reveal(): void;
 };
 
 /** A property's pill asked to open, and the toolbar button it came from (DatabaseFilterBarSurface.add). */
@@ -36,9 +37,8 @@ const HIDDEN_BARS_KEY = "leafen:v2:hidden-filter-bars";
 /**
  * Whether its views' bars start open, where a page decides it: People's
  * show their sort and filter pills before any change ("↑ Name ·
- * Membership Type: 선택 값…"), as Notion's People does (seen 2026-11-15 in
- * two free workspaces' People, never opened there before), a viewer's
- * filter button closing one for them across visits.
+ * Membership Type: 선택 값…"), a viewer's filter button closing one for
+ * them across visits.
  */
 export const DatabaseFilterBarsOpenContext = createContext(false);
 
@@ -50,12 +50,10 @@ function storedBars(key: string): string[] {
 /**
  * Whether the viewer opened a view's filter bar with the toolbar's filter
  * button. Every bar starts closed, whether its filters came from the app or
- * the API (Notion's, seen 2026-11-11: closed again after a reload even for a
- * filter the viewer added), and stays open across visits for this viewer
- * alone once the button opens it, as Notion keeps it in the browser per
- * person and view — but where its views' bars start open (People's) one
- * stays closed once the button closes it (Notion's, seen 2026-11-15 after a
- * reload).
+ * the API, and stays open across visits for this viewer alone once the
+ * button opens it, kept in the browser per person and view —
+ * but where its views' bars start open (People's) one stays closed once the
+ * button closes it.
  */
 function useFilterBarOpened(viewId: string, openAtFirst: boolean) {
   const key = openAtFirst ? HIDDEN_BARS_KEY : SHOWN_BARS_KEY;
@@ -74,8 +72,7 @@ function useFilterBarOpened(viewId: string, openAtFirst: boolean) {
 /**
  * Whether a view's bar, once it held filters or sorts, stays open with "+ 필터"
  * after they are cleared — reset or removed — until the viewer closes it from
- * the toolbar, goes to another view or opens the page again (Notion's, seen
- * 2026-11-06: gone after a reload and after another view). A bar the filter
+ * the toolbar, goes to another view or opens the page again. A bar the filter
  * button opened stays so across visits instead (useDatabaseFilterBarState).
  */
 function useFilterBarKept(viewId: string) {
@@ -98,21 +95,20 @@ export function useDatabaseFilterBarState(view: { id: string },
   const [advancedRequest, setAdvancedRequest] = useState<{ at: number; from?: HTMLElement | null } | 0>(0);
   const openAtFirst = useContext(DatabaseFilterBarsOpenContext);
   const [opened, setOpened] = useFilterBarOpened(view.id, openAtFirst);
-  // A filter or sort the viewer adds opens the bar for this visit only: it
-  // is closed again after a reload (Notion's, seen 2026-11-11).
+  // A filter or sort the viewer adds opens the bar for this visit to the view only: it is closed again after a
+  // reload or after another view, the filter button's dot telling of what it holds.
   const [openedHere, setOpenedHere] = useState<string | null>(null);
+  useEffect(() => setOpenedHere((current) => current === view.id ? current : null), [view.id]);
   // A view opened with the viewer's own unsaved filters starts with its bar
   // folded, the filter button's dot telling of them, until the button or a
-  // filter opens it (Notion's, seen 2026-11-07 after a reload).
+  // filter opens it.
   const [folded, setFolded] = useState<string | null>(() => unsavedAtOpen ? view.id : null);
   const hidden = !(opened || openedHere === view.id) || folded === view.id;
   const [keptHere, setKept] = useFilterBarKept(view.id);
   // A bar the filter button opened stays open with "+ 필터" alone once its
   // filters are gone, after a reload or another view too, until the button
-  // closes it: Notion keeps only that open state per view and viewer
-  // (collectionViewFilterBarOpenState), whatever the bar holds (seen
-  // 2026-11-17 in two tabs each on a table view and on a dashboard). People's
-  // bars, open at first, keep the visit-only rule: not seen there.
+  // closes it: only that open state is kept per view and viewer, whatever
+  // the bar holds. People's bars, open at first, keep the visit-only rule.
   const kept = keptHere || (opened && !openAtFirst);
   const surface = useMemo<DatabaseFilterBarSurface>(() => ({
     shown: !hidden,
@@ -138,6 +134,10 @@ export function useDatabaseFilterBarState(view: { id: string },
       setFolded(null);
       setOpenedHere(view.id);
       setAdvancedRequest({ at: Date.now(), from });
+    },
+    reveal: () => {
+      setFolded(null);
+      setOpenedHere(view.id);
     },
   }), [commands, hidden, kept, setKept, setOpened, view.id]);
   const keep = useCallback(() => setKept(true), [setKept]);

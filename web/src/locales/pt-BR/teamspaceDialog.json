@@ -24,7 +24,7 @@
   "archive": "Arquivar espaço de equipe",
   "restore": "Restaurar",
   "restoreTeamspace": "Restaurar espaço de equipe",
-  "restoreNoDefault": "Restaurar este espaço de equipe requer um espaço de equipe padrão que não esteja arquivado.",
+  "restoreNoDefault": "Para restaurar este espaço de equipe, é preciso um espaço de equipe padrão que não esteja arquivado. Primeiro, defina outro espaço de equipe como padrão em Configurações → Espaços de equipe, criando um se não houver nenhum.",
   "restoreNotOwner": "Um espaço de equipe arquivado só pode ser restaurado pelos proprietários",
   "loadMore": "Carregar mais",
   "fields": {

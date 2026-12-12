@@ -1,15 +1,12 @@
 package app
 
-// People keeps someone who stops being a workspace's guest, as Notion's
-// People does (seen 2026-11-15 twice, a free test workspace: a guest
-// removed from the workspace stays a row, its Membership Type
-// "Deactivated", left out by the views' filter and shown when it is
-// lifted; shared a page again, the same row is a guest again). Their kept
+// People keeps someone who stops being a workspace's guest: a guest removed
+// from the workspace stays a row, its Membership Type "Deactivated", left
+// out by the views' filter and shown when it is lifted; shared a page
+// again, the same row is a guest again. Their kept
 // row (leafen_people_guests) turns 'deactivated' instead of going
 // (readPeopleGuestsAgain), and People lists them (peopleFormerPeopleSQL).
-// A member who leaves still goes unless they stay as a guest: Notion's
-// help says People holds former members too, but leaving a member was not
-// seen there.
+// A member who leaves still goes unless they stay as a guest.
 
 // peopleMembershipKeptDeactivated is a kept row of someone no longer the
 // workspace's guest.

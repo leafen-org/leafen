@@ -1,8 +1,8 @@
 /* The band's own light blue with its outlined button (BackupFailureNotice's
-   suggestion), as a rounded line in a screen rather than across the app. */
+   suggestion), as a rounded line in a screen rather than across the app
+   (inScreen: on a phone its words stay whole). */
 .line {
-  composes: suggestion from "./BackupFailureNotice.module.css";
-  border-radius: 6px;
+  composes: suggestion inScreen from "./BackupFailureNotice.module.css";
   padding-inline: 12px 8px;
   margin-block: 0 12px;
 }

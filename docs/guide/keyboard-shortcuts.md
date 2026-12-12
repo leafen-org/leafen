@@ -73,7 +73,8 @@ Linux; "Option" is Alt on Windows and Linux.
 | **Apply last used color** | Cmd+Shift+H | Ctrl+Shift+H |
 
 Cmd+K adds a link while words are chosen; with nothing chosen it opens
-search.
+search. In an image's caption it links the image itself, as on the chosen
+image.
 
 ### Turn a block into another kind
 
@@ -105,7 +106,7 @@ These act on the chosen blocks (Esc chooses the block the caret is in).
 | **Caption** (an image or file) | Cmd+Option+M | Ctrl+Alt+M |
 | **Image link** | Cmd+K | Ctrl+K |
 | **Full screen** (an image) | Space | Space |
-| **Unsync all** (a synced block) | Cmd+Shift+G | Ctrl+Shift+G |
+| **Unsync all** (a synced block's original), **Unsync** (a copy) | Cmd+Shift+G | Ctrl+Shift+G |
 
 ## Names, limits and defaults
 

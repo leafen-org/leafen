@@ -614,6 +614,12 @@
           "tsType": "string"
         },
         {
+          "goName": "HasContent",
+          "jsonName": "hasContent",
+          "goType": "bool",
+          "tsType": "boolean"
+        },
+        {
           "goName": "UntitledName",
           "jsonName": "untitledName",
           "goType": "string",
@@ -1277,6 +1283,13 @@
           "goType": "bool",
           "tsType": "boolean",
           "optional": true
+        },
+        {
+          "goName": "OmitMissingProperties",
+          "jsonName": "omitMissingProperties",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
         }
       ]
     },
@@ -1322,6 +1335,34 @@
           "jsonName": "position",
           "goType": "string",
           "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "ExpectedAuthorityRevision",
+          "jsonName": "expectedAuthorityRevision",
+          "goType": "int",
+          "tsType": "number",
+          "optional": true
+        },
+        {
+          "goName": "Preview",
+          "jsonName": "preview",
+          "goType": "bool",
+          "tsType": "boolean",
+          "optional": true
+        },
+        {
+          "goName": "AcceptDroppedPropertyIDs",
+          "jsonName": "acceptDroppedPropertyIds",
+          "goType": "[]string",
+          "tsType": "string[]",
+          "optional": true
+        },
+        {
+          "goName": "OmitMissingProperties",
+          "jsonName": "omitMissingProperties",
+          "goType": "bool",
+          "tsType": "boolean",
           "optional": true
         }
       ]

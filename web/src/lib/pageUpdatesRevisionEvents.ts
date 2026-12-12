@@ -6,11 +6,9 @@ import { onRoomReturn } from "./commentRefreshEvents";
 // the API, an agent through MCP — the server tells the page's room the
 // updates' revision (page_updates_room_word.go), and a panel open on the
 // page reads its updates again, as the page itself takes the change: the new
-// ones come in (pageUpdatesReadAgain.ts). Notion's open updates panel showed
-// an API edit of a page whose panel said it had no updates yet, another
-// tab's edit and a lock made in another tab as new updates within seconds
-// (seen 2026-11-30 in Chrome); the panel here kept what it read until it was
-// opened again.
+// ones come in (pageUpdatesReadAgain.ts) within seconds — an API edit, another
+// tab's edit, a lock (the panel once kept what it read until it was opened
+// again).
 
 const PAGE_UPDATES_REVISION_EVENT = "leafen:page-updates-revision";
 

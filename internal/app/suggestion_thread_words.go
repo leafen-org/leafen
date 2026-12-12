@@ -13,11 +13,10 @@ import (
 // comment, by one rule: what it suggests as its card says it ("Add: “…”",
 // "Delete: “…”", a replacement's old words then its new ones —
 // SuggestionSummary.tsx), and once settled, how ("Accepted", "Rejected",
-// "Withdrawn"). Notion keeps a suggestion's words on its thread once it is
-// settled: the page's 토론 list showed "추가: “ added”" and "삭제: “.”" marked
-// "해결됨" after one was accepted and the other rejected, and the page's
-// updates said "〈page〉에서 제안했습니다." over "추가: “ added”" (seen
-// 2026-11-29, Chrome, a synthetic page). Leafen's inbox row, a notice's email
+// "Withdrawn"). A suggestion keeps its words on its thread once it is
+// settled: the page's 토론 list shows "추가: “ added”" and "삭제: “.”" marked
+// "해결됨" after one is accepted and the other rejected, and the page's
+// updates say "〈page〉에서 제안했습니다." over "추가: “ added”". Leafen's inbox row, a notice's email
 // and an agent's leafen_inbox said such a notice "commented", and
 // get-comments and an inbox thread gave a settled one as an empty comment
 // (2026-11-29).

@@ -1,7 +1,6 @@
 /**
  * Several chosen blocks' "아이콘 편집" opens the first one's own picker, and
- * the icon picked there each of them takes, as Notion's (seen 2026-11-26 in
- * Chrome, two tabs at different times: two sub-pages, two callouts; two
+ * the icon picked there each of them takes (two sub-pages, two callouts; two
  * full-page databases' lines offer it too). The picker asks once, as it opens,
  * which other blocks go with it (blockMenuSeveral).
  */

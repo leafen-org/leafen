@@ -1,10 +1,8 @@
 import { IconSvg, type LeafenIconProps } from "./iconPrimitives";
 
 // A page's "…" menu marks for copying its contents, moving it, its versions
-// and its updates, drawn after where Notion's own put their ink (read
-// 2026-11-16 at 1440 in dark, each on its 20 box at twice its size), not from
-// Notion's paths: lines 1.25 with round ends, the version stack's two top
-// lines 1.1.
+// and its updates, in Leafen's own lines on the 20 box: lines 1.25 with round
+// ends, the version stack's two top lines 1.1.
 
 /** "페이지 내용 복사하기": an empty clipboard, its clip a pill over the board's top edge. */
 export const ClipboardIcon = (p: LeafenIconProps) => (

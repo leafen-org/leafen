@@ -12,13 +12,13 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// An organization's SAML sign-in after the server's address changes: the
+// An SSO connection's SAML sign-in after the server's address changes: the
 // identity provider holds the server's entity ID and ACS at the old address,
 // so while that forwards here the service provider keeps them — a sign-in
 // starts under the old entity ID, and the answer, posted to the old ACS and
-// carried on by the forward, is checked against it. The organization's
-// identity administrators are shown the new values to add and say once they
-// are; the first sign-in answered at the new ACS ends the note. The kept
+// carried on by the forward, is checked against it. The server's and the
+// connection's administrators are shown the new values to add and say once
+// they are; the first sign-in answered at the new ACS ends the note. The kept
 // values are the core's (leafen.KeptReturnFor), as for its own sign-in
 // providers.
 
@@ -41,15 +41,17 @@ func keepSAMLServiceOrigin(app core.App, config samlProviderConfig, acs string) 
 }
 
 // followSAMLAddressChange keeps, for each enabled SAML sign-in with nothing
-// kept, the ACS at the address just left, and tells the organization's
-// owners when its identity provider needs the new one.
+// kept, the ACS at the address just left, and tells the server's and the
+// connection's administrators when its identity provider needs the new one.
 func followSAMLAddressChange(app core.App, previous, address string) {
 	providers := []struct {
-		ID             string `db:"id"`
-		OrganizationID string `db:"organization_id"`
-		Issuer         string `db:"issuer"`
+		ID           string `db:"id"`
+		ConnectionID string `db:"connection_id"`
+		Issuer       string `db:"issuer"`
 	}{}
-	if err := app.DB().NewQuery(`SELECT [[id]], [[organization_id]], [[issuer]] FROM {{leafen_saml_providers}} WHERE [[enabled]] = 1`).
+	if err := app.DB().NewQuery(`SELECT [[provider]].[[id]], [[provider]].[[connection_id]], [[provider]].[[issuer]]
+		FROM {{leafen_saml_providers}} [[provider]]
+		WHERE [[provider]].[[enabled]] = 1`).
 		All(&providers); err != nil {
 		app.Logger().Warn("leafen SAML return addresses not kept", "error", err)
 		return
@@ -59,14 +61,14 @@ func followSAMLAddressChange(app core.App, previous, address string) {
 			previous+leafen.APIRoot+samlACSPath, address+leafen.APIRoot+samlACSPath) {
 			continue
 		}
-		owners := []string{}
-		if err := app.DB().NewQuery(`SELECT [[user]] FROM {{leafen_organization_memberships}}
-			WHERE [[organization]] = {:organization} AND [[role]] = 'owner' AND [[status]] = 'active'`).
-			Bind(dbx.Params{"organization": provider.OrganizationID}).Column(&owners); err != nil {
+		administrators := []string{}
+		if err := app.DB().NewQuery(`SELECT [[user_id]] FROM {{leafen_administrators}}
+			UNION SELECT [[user_id]] FROM {{leafen_sso_connection_administrators}} WHERE [[connection_id]] = {:connection}`).
+			Bind(dbx.Params{"connection": provider.ConnectionID}).Column(&administrators); err != nil {
 			app.Logger().Warn("leafen SAML return notice failed", "error", err)
 			continue
 		}
-		leafen.NotifyReturnChange(app, owners, provider.OrganizationID, address, "SAML", "/settings?section=identity")
+		leafen.NotifyReturnChange(app, administrators, "", address, "SAML", "/server/sso")
 	}
 }
 
@@ -92,7 +94,7 @@ func fillSAMLServiceOrigins(app core.App, request *http.Request, provider *leafe
 // setSAMLServiceReturn is an identity administrator saying the identity
 // provider has the new values, or taking it back when it refused them.
 func setSAMLServiceReturn(event *core.RequestEvent) error {
-	organization, ok := authorizeSAMLManagement(event)
+	access, ok := authorizeSSOConnection(event)
 	if !ok {
 		return nil
 	}
@@ -100,7 +102,7 @@ func setSAMLServiceReturn(event *core.RequestEvent) error {
 	if err := event.BindBody(&input); err != nil {
 		return samlAPIError(event, leafen.ErrSAMLConfigurationInvalid, "return-bind")
 	}
-	provider, err := loadStoredSAMLProviderByOrganization(event.App, organization.OrganizationID)
+	provider, err := loadStoredSAMLProviderByConnection(event.App, access.ConnectionID)
 	if err != nil {
 		return samlAPIError(event, err, "return-provider")
 	}
@@ -113,8 +115,8 @@ func setSAMLServiceReturn(event *core.RequestEvent) error {
 		if err != nil || !changed {
 			return err
 		}
-		return leafen.RecordOrganizationAudit(txApp, organization.OrganizationID, organization.PrincipalID,
-			"organization.saml.return_address", "saml_provider", provider.ID)
+		return recordConnectionAudit(txApp, access.ConnectionID, access.PrincipalID,
+			"organization.saml.return_address", "saml_provider", provider.ID, nil)
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return samlAPIError(event, errSAMLProviderNotFound, "return-kept")
@@ -122,5 +124,5 @@ func setSAMLServiceReturn(event *core.RequestEvent) error {
 	if err != nil {
 		return samlAPIError(event, err, "return-write")
 	}
-	return getSAMLManagementSnapshot(event)
+	return getSSOManagementSnapshot(event)
 }

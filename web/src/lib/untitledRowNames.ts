@@ -26,8 +26,8 @@ const rowNames = new Map<string, string>();
 
 /**
  * The names databases keep for their pages without a title, by data source
- * (a task tracker's "신규 작업"): they go before its templates, as Notion's
- * item name does whichever template is default (seen 2026-11-11).
+ * (a task tracker's "신규 작업"): they go before its templates, whichever
+ * template is default.
  */
 const ownNames = new Map<string, string>();
 
@@ -35,11 +35,11 @@ const ownNames = new Map<string, string>();
  * A database's kind's word for its rows without a title, in the reader's
  * language, or "" — in the server's order (databaseUntitledRowKind): "새
  * 스프린트" in a Sprints database, "새 프로젝트" in one made as projects,
- * "신규 회의" in one made as meeting notes (Notion's page title, window and
- * path, seen 2026-11-11, its table cell blank), "새 문서" in one from the docs
- * hub, "새 목표" in one from the goal tracker, "새 작업" in a task database — Notion's turned into one by hand calls
- * an untitled row so in its title's place, window, path, a sub-page's path
- * below it, the sidebar and its template menu (seen 2026-11-26).
+ * "신규 회의" in one made as meeting notes (its page title, window and path;
+ * its table cell blank), "새 문서" in one from the docs hub, "새 목표" in one
+ * from the goal tracker, "새 작업" in a task database — one turned into a
+ * task database by hand calls an untitled row so in its title's place,
+ * window, path, a sub-page's path below it, the sidebar and its template menu.
  */
 export function databaseKindRowName(source: UntitledRowKinds) {
   if (source.sprintStatusPropertyId) return String(i18next.t("databaseView:newSprint"));

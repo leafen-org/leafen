@@ -31,13 +31,13 @@ import { pagesByIdOf } from "@/lib/pageIndex";
 
 /** As many pages as each of Home's lists shows. */
 const HOME_LIST_LENGTH = 8;
-// Notion's row of pages visited runs on to about 19 cards (seen 2026-11-03).
+// The row of pages visited runs on to about 19 cards.
 const HOME_VISITS_LENGTH = 20;
 
 /**
- * A Home section's head: its mark and name, small and grey, as Notion's
+ * A Home section's head: its mark and name, small and grey
  * (HomeView.module.css); what the section is for in a tip above it from its
- * start while the pointer is on it, where Notion's says (seen 2026-11-11).
+ * start while the pointer is on it.
  */
 export function HomeSectionHead({ id, icon, tip, widget, children }: { id: string; icon: ReactNode; tip?: string;
   /** A widget Home may hide, with its "⋯" (HomeWidgetMenu). */
@@ -55,7 +55,7 @@ export function HomeSectionHead({ id, icon, tip, widget, children }: { id: strin
 /**
  * Home's "최근 방문": the pages the reader opened last in the workspace,
  * newest first (Home holds the documents visited and edited last), as
- * Notion's cards with who edited each last and when, then "+ 새 페이지".
+ * cards with who edited each last and when, then "+ 새 페이지".
  */
 export function HomeRecentVisits({ session, workspaceId, onCreatePage, canCreatePage = true }: {
   session: Session; workspaceId: string; onCreatePage?: () => void; canCreatePage?: boolean;
@@ -69,8 +69,8 @@ export function HomeRecentVisits({ session, workspaceId, onCreatePage, canCreate
   const visits = visitsRead.list;
   const pagesById = pagesByIdOf(pages ?? []);
   // A database row's or template's page visited isn't in the page list: the
-  // server reads what its card shows, as Notion's Home lists them too, a
-  // template under its name and opened full as its page (seen 2026-11-11).
+  // server reads what its card shows, a
+  // template under its name and opened full as its page.
   const unlistedIds = pages ? visits.map((visit) => visit.pageId).filter((id) => !pagesById[id]) : [];
   const unlisted = useLibraryPages(session, workspaceId, unlistedIds).pages;
   // That none were visited is said once the server said so and each visit's
@@ -95,7 +95,7 @@ export function HomeRecentVisits({ session, workspaceId, onCreatePage, canCreate
           {shown.map(({ page, href }) => {
             const editor = page.lastEditedBy || page.createdBy || null;
             // Its words are all a card says: a pointer on it shows no tip, no
-            // place (Notion's Home, seen 2026-11-18 at 1440 on two cards).
+            // place.
             return (
               <a key={page.id} className={styles.card} href={href} data-home-page={page.id}>
                 <span className={styles.cardBand} aria-hidden="true" />
@@ -122,7 +122,7 @@ export function HomeRecentVisits({ session, workspaceId, onCreatePage, canCreate
 }
 
 // A row of cards too long for the column fades out where it goes on, with an
-// arrow there while the pointer is on it, as Notion's (seen 2026-11-05).
+// arrow there while the pointer is on it.
 const CARD_ROW_STEP = 416;
 function HomeCardRow({ children }: { children: ReactNode }) {
   const { t } = useTranslation("homeView");

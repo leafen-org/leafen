@@ -25,7 +25,7 @@ type TaskProps = {
 
 /**
  * A to-do's text with its task ahead of it, which stands at the end of the
- * text's first line, as Notion's (measured 2026-11-16 at 1440 and 1024): the
+ * text's first line: the
  * lines under it run the text's whole width, and a text narrower than 300px
  * shows no task at all — in a column or nested alike (TodoTaskChips.module.css).
  */
@@ -34,7 +34,7 @@ export function TodoTaskLine({ children, ...task }: TaskProps & { children: Reac
 }
 
 /**
- * A to-do's task at its line's end, as Notion's (seen 2026-11-09): the faces
+ * A to-do's task at its line's end: the faces
  * of the people it is assigned to, overlapping, then its due date in small
  * grey letters — blue with an alarm clock when it reminds — each a button
  * that opens its own list or date window. With either missing, a person and

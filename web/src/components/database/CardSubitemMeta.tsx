@@ -15,7 +15,7 @@ export function rowCardProperties<P extends { id: string }>(row: Page, shown: P[
     ? shown.filter((item) => item.id !== presentation.childrenPropertyId) : shown;
 }
 
-/** A flattened list's parent card: how many sub-items it holds, after ↳ (Notion's, seen 2026-10-11). */
+/** A flattened list's parent card: how many sub-items it holds, after ↳. */
 export function CardSubitemMeta({ row, presentation }: { row: Page; presentation: CardSubitemPresentation }) {
   const { t } = useTranslation("tableView");
   const count = presentation.mode === "flattened" && presentation.scope === "parents" ? presentation.childCountByParent.get(row.id) ?? 0 : 0;
@@ -28,7 +28,7 @@ export function CardSubitemMeta({ row, presentation }: { row: Page; presentation
   );
 }
 
-/** A flattened list's sub-item card: its parent above its title, after ↰ (Notion's, seen 2026-10-11). */
+/** A flattened list's sub-item card: its parent above its title, after ↰. */
 export function CardSubitemParent({ row, pagesById, presentation }: {
   row: Page;
   pagesById: Record<string, Page>;

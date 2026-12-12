@@ -14,7 +14,7 @@ const SWITCHES = [
 ] as const;
 
 /**
- * "사람" under 일반, as Notion's (seen 2026-10-12): the owner's switches for
+ * "사람" under 일반: the owner's switches for
  * the people list and profile pages, the recent activity a profile shows and
  * the card a name shows, each on at first. A switch turns as it is pressed
  * and is put back with why if the server refuses (lib/shownChanges.ts).

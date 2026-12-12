@@ -1,5 +1,5 @@
 {
-  "addProperty": "Добавяне на свойство",
+  "addProperty": "Добавете свойство",
   "propertyNamePlaceholder": "Въведи име на свойство…",
   "chooseType": "Избор на тип",
   "changeType": "Промени типа",
@@ -10,6 +10,8 @@
   "editProperty": "Редактиране на свойство",
   "verified": "Потвърдено",
   "verifiedUntil": "До {{date}}",
+  "verifiedForTip": "Потвърдено в периода {{start}} – {{end}} ({{time}}) от <name>{{name}}</name>",
+  "verifiedOnTip": "Потвърдено на {{date}} от <name>{{name}}</name>",
   "verificationFilterVerified": "Потвърдено",
   "verificationFilterExpired": "Изтекло",
   "verificationFilterEmpty": "Празно",

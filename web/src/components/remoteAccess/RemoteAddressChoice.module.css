@@ -86,7 +86,7 @@
 }
 
 .choices[data-checking] > .primaryChoice,
-.choices[data-checking] > .directHint,
+.choices[data-checking] > .smallChoice,
 .choices[data-checking] > .otherWays {
   visibility: hidden;
 }
@@ -184,31 +184,6 @@ div.smallChoice:hover {
   color: var(--accent-blue);
   font-size: 11px;
   font-weight: 600;
-}
-
-/* The line under the large choice that points a company's or home server at
-   its own domain: words to read, its way's name the one to press. */
-.directHint {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.45;
-  text-align: start;
-  cursor: pointer;
-}
-
-.directHint strong {
-  color: var(--text-default);
-  font-weight: 600;
-  text-decoration: var(--direct-hint-line, none);
-}
-
-.directHint:hover,
-.directHint:focus-visible {
-  --direct-hint-line: underline;
 }
 
 .smallChoices {
@@ -404,9 +379,21 @@ div.smallChoice:hover {
   text-align: start;
 }
 
+/* A first run's step has one big button, as its language and name steps do: the
+   field's width (AuthGate's primary), what goes with it stacked under it. */
 .screenBody .openButton {
+  justify-content: center;
+  width: min(100%, 360px);
+  height: 40px;
   background: var(--text-default);
   color: var(--bg-app);
+  font-size: 14px;
+  font-weight: 550;
+}
+
+.screenBody .handoff {
+  flex-direction: column;
+  align-items: center;
 }
 
 .screenBody .openButton:hover,
@@ -434,20 +421,8 @@ div.smallChoice:hover {
   margin-block-end: auto;
 }
 
-.laterLink {
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--text-secondary);
-  font: inherit;
-  font-size: 14px;
-  cursor: pointer;
-}
-
-.laterLink:hover {
-  color: var(--text-default);
-  text-decoration: underline;
-}
+/* The small text button the first run's other steps have, in the dialog too. */
+.laterLink { composes: laterLink from "../firstSetup/FirstSetup.module.css"; }
 
 @media (max-width: 600px) {
   .dialog {

@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Pagina nu a putut fi creată: serverul nu poate fi contactat.",
   "unreachableSave": "Modificarea nu a putut fi salvată: serverul nu poate fi accesat.",
   "backend": {
+    "groupNameTaken": "Un alt grup are deja acest nume.",
     "workspaceAdminRequired": "Este necesar accesul de administrator al spațiului de lucru.",
     "workspaceOwnerRequired": "Este necesar accesul de proprietar al spațiului de lucru.",
     "onlyOwnersAssignAdmin": "Doar proprietarii spațiului de lucru pot atribui rolul de administrator.",
     "onlyOwnersManageAdmins": "Doar proprietarii spațiului de lucru pot gestiona administratorii.",
+    "serverOwnerOnly": "Doar proprietarul serverului adaugă și elimină administratori ai serverului și transferă proprietatea serverului.",
+    "serverOwnerAccount": "Acesta este contul proprietarului serverului, pe care doar proprietarul îl modifică.",
+    "serverOwnerNeedsAdministrator": "Proprietatea serverului se transferă doar către un alt administrator activ al serverului.",
     "onlyOwnersRemoveAdmins": "Doar proprietarii spațiului de lucru pot elimina administratori.",
     "ownersCannotChangeRole": "Rolul proprietarului spațiului de lucru nu poate fi modificat aici. Transferă mai întâi proprietatea.",
     "ownersCannotBeRemoved": "Proprietarul spațiului de lucru nu poate fi eliminat. Transferă mai întâi proprietatea.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Membrii organizației trebuie să folosească un domeniu verificat al organizației.",
     "workspaceUrlInUse": "Acest URL al spațiului de lucru este deja utilizat.",
     "mcpConnectionsFull": "Ai atins limita de conexiuni ale agenților. Deconectează una pe care nu o mai utilizezi din Setări → Funcții → Agenți, apoi încearcă din nou.",
-    "automationEmailOff": "Acest server încă nu trimite e-mailuri, așa că pasul de e-mail nu poate rula. Un administrator poate configura poșta serverului în Setări → Server → Livrare e-mail sau poți elimina pasul de e-mail; apoi activează automatizarea.",
+    "automationEmailOff": "Acest server nu trimite încă e-mailuri, așa că pasul de e-mail nu poate rula. Un administrator configurează mailul serverului în Administrare server → Livrare e-mail, sau scoate pasul de e-mail; apoi pornește automatizarea.",
     "mcpConnectionHttpsRequired": "Adresa acestui server nu este HTTPS, așa că agenții nu se pot conecta la el. Activează o adresă publică sau deschide Leafen la adresa sa localhost și conectează-te de acolo.",
     "mcpConnectionCodesFull": "Prea multe coduri de conectare nu au fost încă utilizate. Codurile expiră după 10 minute, așa că încearcă din nou în scurt timp.",
     "invitationsFull": "Prea multe invitații sunt în așteptare. Anulează mai întâi câteva.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Organizația acestei persoane permite doar autentificarea unică (SSO). Spune-i să se autentifice cu contul de companie.",
     "permissionDenied": "Accesul tău aici nu permite această modificare. Roagă o persoană care o poate edita să îți acorde acces.",
     "notionMigrationMovedBefore": "Acest conținut a fost deja mutat în acest spațiu de lucru sau este în curs de mutare, așa că o importare nouă ar dubla fiecare pagină. Pentru a aduce doar ce s-a schimbat în Notion, apasă „Importă din nou modificările” la mutarea anterioară.",
-    "deviceSignInRestricted": "Organizația ta îți cere să te autentifici cu e-mailul, parola și codul de verificare în doi pași, nu cu un cod de dispozitiv: autentifică-te astfel pe noul dispozitiv."
+    "deviceSignInRestricted": "Organizația ta îți cere să te autentifici cu e-mailul, parola și codul de verificare în doi pași, nu cu un cod de dispozitiv: autentifică-te astfel pe noul dispozitiv.",
+    "organizationDomainAdded": "Această organizație are deja acest domeniu. Starea lui rămâne neschimbată.",
+    "organizationDomainInvalid": "Introdu un nume de domeniu, cum ar fi example.com."
   }
 }

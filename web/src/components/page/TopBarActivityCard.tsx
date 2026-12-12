@@ -18,8 +18,7 @@ export type TopBarActivitySource = {
 };
 
 /**
- * The bar's edited time's "활동" card, as Notion's (seen 2026-11-28 in Chrome
- * at 1440, dpr 1, two tabs at different times): the card a page menu's foot
+ * The bar's edited time's "활동" card: the card a page menu's foot
  * shows beside it (FootActivityPanel) — "활동", then "편집자: 〈name〉" and
  * "생성자 〈name〉" with faces and how long ago — under the time instead,
  * 6px below it from its start; a quarter of a second after the pointer comes

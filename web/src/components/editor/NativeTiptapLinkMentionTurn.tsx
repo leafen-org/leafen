@@ -6,8 +6,8 @@ import { projectedBlocks } from "./nativeTiptapBinding";
 import { NativeTiptapReactContext, useNativeTiptapAdapter } from "./nativeTiptapReactContext";
 
 /**
- * A link mention's "미리보기로 전환" in this editor's text, as Notion's (seen
- * 2026-11-11): the mention leaves its line — the words on either side close
+ * A link mention's "미리보기로 전환" in this editor's text: the mention
+ * leaves its line — the words on either side close
  * up, a line it held alone stays empty — with the caret where it was, and a
  * bookmark of its link comes in right after the line showing the page's
  * preview the mention keeps (one kept before mentions kept it has its page

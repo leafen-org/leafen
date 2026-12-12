@@ -57,8 +57,8 @@ export function queryPlaced<T extends Element = HTMLElement>(root: Element, sele
 
 /**
  * Draws a popover on the page's body, over the sidebar, a side peek and
- * every card, block or scroller of the page, as Notion draws its menus in one
- * overlay over the page: drawn in its place, it was held in the layer of what
+ * every card, block or scroller of the page, in one overlay over the page:
+ * drawn in its place, it was held in the layer of what
  * held it (a block's row is one, under the sidebar's; 2026-11-08: a form's
  * question options went under the sidebar in the desktop app, half unread).
  * It still belongs where it was opened: React's events pass up from it as

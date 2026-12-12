@@ -18,20 +18,18 @@ export type PageLayoutTabNames = { name: string; relatedName?: string };
 /**
  * A source the tab menu lists, by its name or, untitled, "새 데이터베이스" as
  * its database's only one and "새 데이터 소스" as one of several
- * (dataSourceDisplayTitle), as Notion's (seen 2026-11-18).
+ * (dataSourceDisplayTitle).
  */
 export function tabSourceName(source: RelationDatabaseOption) {
   return dataSourceDisplayTitle(plainTitleOf(source), source.sourceTitles?.length ?? 1);
 }
 
 /**
- * The tab menu's "보기 옵션" for a chosen data source, as Notion's (seen
- * 2026-11-12 at 1440): the view's name in a field, the source's name in it
- * and the keys there — an untitled source's empty under "보기 이름", and
- * "보기 추가" held while the name is empty, as for a name emptied (seen
- * 2026-11-18); "보기 옵션 ⊞ 〈source〉 ›" ("View of" in English) back
- * to the sources — "이 데이터베이스 ›" for the database's own, as Notion's
- * (seen 2026-11-12);
+ * The tab menu's "보기 옵션" for a chosen data source: the view's name in a
+ * field, the source's name in it and the keys there — an untitled source's
+ * empty under "보기 이름", and "보기 추가" held while the name is empty, as for a
+ * name emptied; "보기 옵션 ⊞ 〈source〉 ›" ("View of" in English) back to the
+ * sources — "이 데이터베이스 ›" for the database's own;
  * "새 관계형 추가" with its switch, which on opens under a line the
  * two-way relation, on and fixed, and "관계형 속성 이름" — the related
  * property's name, this database's by default — the blue button then
@@ -55,7 +53,7 @@ export function PageLayoutTabOptions({ source, databaseTitle, own = false, canRe
   const [relatedName, setRelatedName] = useState("");
   const [busy, setBusy] = useState(false);
   const relatedDefault = databaseTitle || untitledPageDisplayTitle("database");
-  // "보기 이름", or "보기 및 관계형 이름" with a relation made for it (Notion's, seen 2026-11-12).
+  // "보기 이름", or "보기 및 관계형 이름" with a relation made for it.
   const nameLabel = relate ? t("viewAndRelationName") : t("databaseView:viewName");
   const named = Boolean(name.trim());
   async function add() {

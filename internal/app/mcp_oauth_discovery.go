@@ -119,7 +119,8 @@ func mcpEndpointResource(request *http.Request) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if request.URL.Path == nativeMCPPath || request.URL.Path == mcpProtectedResourceMetadataPath+nativeMCPPath {
+	if request.URL.Path == nativeMCPPath || request.URL.Path == mcpProtectedResourceMetadataPath+nativeMCPPath ||
+		mcpServerRootPath(request.URL.Path) {
 		return origin + nativeMCPPath, nil
 	}
 	return origin + "/mcp", nil
@@ -131,6 +132,10 @@ func mcpProtectedResourceMetadataURL(request *http.Request) (string, error) {
 	origin, err := answeredAtOrigin(request)
 	if err != nil {
 		return "", err
+	}
+	// The root's own, which names the root (mcp_server_root.go).
+	if mcpServerRootPath(request.URL.Path) {
+		return origin + mcpProtectedResourceMetadataPath, nil
 	}
 	resource, err := mcpEndpointResource(request)
 	if err != nil {
@@ -144,6 +149,11 @@ func serveMCPProtectedResourceMetadata(event *core.RequestEvent) error {
 	resource, resourceErr := mcpEndpointResource(event.Request)
 	if err != nil || resourceErr != nil {
 		return oauthProtocolError(event, http.StatusBadRequest, "invalid_request", "invalid public server URL")
+	}
+	// The root's names the root, the address a client given only the
+	// server's was given (mcp_server_root.go).
+	if event.Request.URL.Path == mcpProtectedResourceMetadataPath {
+		resource = origin
 	}
 	event.Response.Header().Set("Access-Control-Allow-Origin", "*")
 	event.Response.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")

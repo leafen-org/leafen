@@ -28,7 +28,7 @@ function regionCurrencyFormat(language: string): NumberFormat | undefined {
  * A template of Leafen's own's properties as the server makes them in the
  * screen's language: each number in a currency in the region's currency
  * (the CRM's estimated value in won on a Korean screen, in dollars on an
- * English one); a template matching Notion's keeps its own.
+ * English one); a template matching a starter keeps its own.
  */
 export function inRegionCurrency(properties: GraphProperty[], own: boolean | undefined, language = i18next.resolvedLanguage ?? "en"): GraphProperty[] {
   const format = own ? regionCurrencyFormat(language) : undefined;

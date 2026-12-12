@@ -7,6 +7,7 @@
   "closed": "Fomu imefungwa",
   "choose": "Chagua",
   "copyLink": "Nakili kiungo cha fomu",
+  "embedForm": "Pachika fomu hii",
   "copyLinkFailed": "Imeshindwa kunakili kiungo cha fomu",
   "description": "Maelezo",
   "duplicateQuestion": "Nakili swali",
@@ -67,7 +68,8 @@
   "questionType": "Aina ya swali",
   "linkedProperty": "Tazama sifa iliyounganishwa",
   "shareForm": "Shiriki fomu",
-  "noticeWeb": "Mtu yeyote aliye na kiungo anaweza kujaza fomu hii.",
+  "noticeWeb": "Fomu hii ni ya umma, kwa hiyo mtu yeyote mwenye kiungo chake anaweza kujibu.",
+  "publicFormCaution": "Usiweke nenosiri au kitu kingine chochote cha siri kwenye fomu hii.",
   "noticeWorkspace": "Wanachama wa nafasi hii ya kazi pekee wanaweza kujaza fomu hii.",
   "noticeWorkspaceNamed": "Fomu hii imefunguliwa kwa wanachama wa {{workspace}} pekee.",
   "noticeClosed": "Fomu hii imefungwa na haipokei majibu mapya.",
@@ -118,6 +120,7 @@
   "responseCopy": "Nitumie nakala kwa barua pepe",
   "responseCopyPhone": "Tuma nakala",
   "responseCopySent": "Nakala imetumwa kwenye barua pepe yako",
+  "responseCopySentTo": "Nakala imetumwa kwa {{address}}.",
   "responseCopyFailed": "Imeshindwa kutuma nakala. Jaribu tena baada ya muda mfupi.",
   "buttonColorDefault": "Kawaida",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Nyekundu"
   },
   "optionName": "Jina la chaguo",
+  "dragOption": "Buruta kusogeza {{name}}",
   "removeOption": "Futa chaguo",
   "optionNameNoComma": "Jina la chaguo haliwezi kuwa na koma.",
   "addOption": "Ongeza chaguo",

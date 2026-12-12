@@ -10,11 +10,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Who made a block, as the activity beside Notion's block menu names it
-// under its last editor (seen 2026-11-26 in Chrome at 1440, two tabs: "생성자
-// 〈name〉" and how long ago, a line an integration made naming the
-// integration alone). Of several blocks, the one made first: Notion's menu
-// for several blocks has no foot to show it (seen 2026-11-26).
+// Who made a block, as the activity beside the block menu names it under
+// its last editor ("생성자 〈name〉" and how long ago, a line an integration
+// made naming the integration alone). Of several blocks, the one made
+// first: the menu for several blocks has no foot to show it.
 
 // pageBlockMaker is the block made first among some blocks: who made it,
 // when (ms) and through which connection.

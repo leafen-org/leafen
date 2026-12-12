@@ -6,10 +6,10 @@ import (
 )
 
 // The @ menu offers each source of a database holding several as a row of
-// its own, as Notion's does (seen 2026-11-24 in two tabs: an inline one's
-// sources each under "Top / ... / Database" — its own name, or its sources'
-// names "A 및 B" while it has none — a full-page one's under "Top / ... /
-// Page", by a data source's icon), and a source chosen is mentioned as that
+// its own (an inline one's sources each under "Top / ... / Database" — its
+// own name, or its sources' names "A 및 B" while it has none — a full-page
+// one's under "Top / ... / Page", by a data source's icon), and a source
+// chosen is mentioned as that
 // source (data_source_mentions.go), which opens its database at that
 // source's view. A database of one source is its source, offered as the
 // database alone. The workspace's page list carries no sources, so the

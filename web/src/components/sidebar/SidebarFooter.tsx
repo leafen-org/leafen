@@ -17,9 +17,7 @@ export type SidebarFootPlaces = {
 };
 
 /**
- * The places a phone's list ends with, in Notion's phone drawer's order (seen
- * 2026-11-13 in iPhone Safari: 이전 홈, 라이브러리, 멤버, 알림과 설정, 요금제,
- * 청구, 휴지통, 도움말 및 지원): the library, Leafen's apps after it, the
+ * The places a phone's list ends with, in this order: the library, Leafen's apps after it, the
  * members, "알림과 설정" and the trash. Home is the bar's under it; plans,
  * billing and help Leafen has none of.
  */
@@ -34,19 +32,15 @@ export function sidebarFootItems(t: (key: string) => string, places: SidebarFoot
 }
 
 /**
- * The foot of the sidebar, as Notion's new one: the workspace switcher, whose
+ * The foot of the sidebar: the workspace switcher, whose
  * menu holds the
  * settings, and on the right "더 보기", whose menu opens above it with the
  * library, the apps (Leafen's own), my tasks and the trash, its first row
- * lit as it opens however it was opened (seen 2026-11-11 and 2026-11-13: Enter
- * opens the library, ↓ goes to the next). Notion's also
- * holds its AI notes, skills and marketplace; its help button sits
- * between them, and Leafen has none. A guest's right is the library's own
- * button instead, as Notion's guest foot (seen 2026-11-12). A member's foot
- * has the sidebar's card place over it (SidebarCardSlot: Notion's "멤버
+ * lit as it opens however it was opened. A guest's right is the library's own
+ * button instead. A member's foot
+ * has the sidebar's card place over it (SidebarCardSlot: the "멤버
  * 초대" card, and Leafen's own cards before it), and the foot's
- * line is Notion's: 1px of its secondary border over a 44px row (seen
- * 2026-11-22, the switcher where it stood).
+ * line is 1px of the secondary border over a 44px row.
  */
 export function SidebarFooter({ switcher, places, guest = false, workspace = null, session, onInviteMembers, onOpenSettings }: {
   switcher: ReactNode;
@@ -60,17 +54,13 @@ export function SidebarFooter({ switcher, places, guest = false, workspace = nul
   const { t } = useTranslation("sidebar");
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
-  // Put away without a choice, the button takes the focus back, as Notion's
-  // (2026-11-15, Chrome, no script before the action; judged by the screen
-  // and one typed letter: pressed, then Escape — the button ringed, its tip
-  // shown, the letter landing nowhere).
+  // Put away without a choice, the button takes the focus back.
   function close(restoreFocus = true) {
     setOpen(false);
     if (restoreFocus) window.requestAnimationFrame(() => button.current?.focus({ preventScroll: true }));
   }
   // The trash stands over the button, and gives the focus back to it as it closes — ringed with its tip after
-  // Escape, ringless after a press on the page until a key comes — as Notion's (seen 2026-11-26 in Chrome at 1440,
-  // two tabs at different times, judged after the action): the button takes it back first, ringless, as its menu
+  // Escape, ringless after a press on the page until a key comes: the button takes it back first, ringless, as its menu
   // closes, so the trash opens from it.
   const row = (key: string, label: string, Icon: typeof Trash, run?: () => void, over = false): SidebarMenuRow[] => (run ? [{
     key, label, icon: <Icon size="regular" aria-hidden="true" />, data: { "data-sidebar-more-item": key }, run: () => {

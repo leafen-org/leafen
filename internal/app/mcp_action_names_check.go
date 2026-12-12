@@ -57,7 +57,7 @@ func checkAskedActionNames(app core.App, routes []nativeRoute) error {
 	}
 	unused := []string{}
 	for _, kind := range mcpAskedKinds {
-		if !kindsAsked[kind.kind] {
+		if !kindsAsked[kind.kind] && mcpAskedKindHere(kind.kind) {
 			unused = append(unused, kind.kind)
 		}
 	}

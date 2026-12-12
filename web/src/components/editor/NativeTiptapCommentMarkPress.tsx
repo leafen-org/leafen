@@ -5,9 +5,8 @@ import { useOpenCommentThreads } from "./blockCommentCounts";
 import { NativeTiptapReactContext, useNativeTiptapAdapter } from "./nativeTiptapReactContext";
 
 /**
- * Pressing text a discussion was left on opens that discussion's card, as
- * Notion's (seen 2026-11-04): only the threads on that text, and the caret
- * stays in the text.
+ * Pressing text a discussion was left on opens that discussion's card: only
+ * the threads on that text, and the caret stays in the text.
  */
 export function NativeTiptapCommentMarkPress() {
   const { adapter: live, controller } = useContext(NativeTiptapReactContext)!;

@@ -10,7 +10,7 @@ import (
 )
 
 // A "페이지 추가" action naming a template adds its row, then fills it from
-// the template (Notion's, seen 2026-11-04): at once for a button, which says
+// the template: at once for a button, which says
 // what it made; as a job for a database automation, retried as other jobs are.
 const interactiveAutomationTemplateRowJobKind = "automation-template-row"
 

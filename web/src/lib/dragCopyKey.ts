@@ -2,9 +2,8 @@ import { detectKeyboardShortcutPlatform } from "./keyboardShortcuts";
 
 /**
  * Whether a drag copies what it carries rather than moving it: Option (Alt)
- * held as it is let go, pressed or let go of on the way too, as Notion's
- * (seen 2026-11-16 in its app: Option pressed during a block's drag left a
- * copy where it was let go, the block where it was).
+ * held as it is let go, pressed or let go of on the way too (Option pressed
+ * during a block's drag leaves a copy where it is let go, the block where it was).
  *
  * On a Mac the system makes a drag a copy while Option is held, and tells
  * the page so at each of the drag's moves and at its drop: the effects the

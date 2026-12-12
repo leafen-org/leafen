@@ -4,6 +4,8 @@
   "addRelationFirst": "Lisää ensin relaatio-ominaisuus",
   "choose": "Valitse",
   "calculate": "Laske",
+  "rollupTargetTypeChangedBand": "Kohdeominaisuuden tyyppi on muuttunut. Valitse kyseinen ominaisuus uudelleen, niin se korjaantuu.",
+  "rollupTargetTypeChangedTip": "Kohdeominaisuuden tyyppi on muuttunut. Korjaa se muokkaamalla ominaisuutta.",
   "cancelRelationCreation": "Peruuta relaation luonti",
   "defaultOptionName": "Vaihtoehto",
   "formula": "Kaava",

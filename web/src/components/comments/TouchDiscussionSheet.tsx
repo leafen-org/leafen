@@ -5,8 +5,7 @@ import { PhoneSheet } from "@/components/shell/PhoneSheet";
 import styles from "./TouchDiscussionSheet.module.css";
 
 /**
- * A block's discussion on a touch screen, as Notion's (seen 2026-11-12 in
- * iPhone Safari 402 and iPad Safari 834): pressing a line's "💬 N" or its
+ * A block's discussion on a touch screen: pressing a line's "💬 N" or its
  * commented text raises a sheet over a shade — a whole one on a phone, a
  * half one on an iPad — its grip, "토론" in the middle of its head and a
  * round ✕ at its right, holding the block's threads as its card does (the

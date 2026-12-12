@@ -40,6 +40,8 @@ func readAdministratorSetupStatus(event *core.RequestEvent) error {
 	if !configured {
 		// A restore from a folder at setup names the container's (scheduled_backup_targets.go).
 		status.ContainerFolder = scheduledBackupContainerFolder()
+		// One its start refused says so to the screen waiting on it (restore_start_refused.go).
+		status.RestoreFailed = setupRestoreRefused(event.App.DataDir())
 	}
 	if status.CodeRequired {
 		// Opened from outside: what the screen says follows how the server was started (setup_hosting_platform.go) —
@@ -149,8 +151,9 @@ func claimFirstPage(app core.App, administrator *core.Record, language string) s
 	return page
 }
 
-// claimSetupAdministrator makes the server's first administrator, once: by
-// the setup page, or by a packaged client's own server for its local owner.
+// claimSetupAdministrator makes the server's first administrator, its owner,
+// once: by the setup page, or by a packaged client's own server for its
+// local owner.
 func claimSetupAdministrator(ctx context.Context, app core.App, input administratorSetupInput, passwordKnown bool) (*core.Record, error) {
 	var administrator *core.Record
 	// Hashed before the transaction (password_outside_transaction.go).
@@ -207,9 +210,10 @@ func claimSetupAdministrator(ctx context.Context, app core.App, input administra
 			return refusedUnlessStorage(errSetupAlreadyClaimed, err)
 		}
 		now := time.Now().UnixMilli()
-		_, err = txApp.DB().Insert(administratorsTable, dbx.Params{
-			"user_id": administrator.Id, "created_at": now,
-		}).WithContext(ctx).Execute()
+		// The first administrator is the server's owner (administrator_account_role.go).
+		_, err = txApp.DB().NewQuery(`INSERT INTO {{leafen_administrators}} ([[user_id]], [[created_at]], [[server_owner]])
+			VALUES ({:userId}, {:now}, NOT EXISTS (SELECT 1 FROM {{leafen_administrators}} WHERE [[server_owner]] = 1))`).
+			Bind(dbx.Params{"userId": administrator.Id, "now": now}).WithContext(ctx).Execute()
 		if err != nil {
 			return err
 		}
@@ -256,7 +260,7 @@ func readAdministratorSettings(event *core.RequestEvent) error {
 	if err != nil {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeAdministratorReadFailed, "Couldn't read the administrator settings.", err)
 	}
-	return event.JSON(http.StatusOK, projectAdministratorSettings(event.App, settings, authProviderReturnOrigin(event)))
+	return event.JSON(http.StatusOK, projectAdministratorSettingsFor(event, settings))
 }
 
 func authorizeAdministratorRequest(event *core.RequestEvent) bool {

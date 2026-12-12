@@ -1,5 +1,4 @@
-/* A person property's value (AutomationPersonValue.tsx), as Notion's window
-   (seen 2026-11-11, 1975 dark, 266 wide): the field right under the head 8px
+/* A person property's value (AutomationPersonValue.tsx): the field right under the head 8px
    in (250 wide, 28 high and growing, soft and ringed, 4px 6px in); the mode
    19px under it, 8px in (12/18, 2px in, round 6); the list right under the
    mode, 28px rows 1px apart 4px in, a source's 20px mark 8px in and its words
@@ -124,8 +123,7 @@
 }
 
 /* Its thin chevron's box is the drawing's own width, 8.64 × 14, 6 after the
-   words, the button 2 in at each side, as Notion's (seen 2026-11-11, measured
-   again 2026-11-22: "다음으로 교체… ⌄" 93.95, "추가… ⌄" 49.06). */
+   words, the button 2 in at each side. */
 .mode {
   display: inline-flex;
   align-items: center;
@@ -159,7 +157,7 @@
   padding: 4px 0;
 }
 
-/* A line's list 15px under its field, as Notion's (seen 2026-11-11). */
+/* A line's list 15px under its field. */
 .people[data-automation-people="line"] .list {
   padding-top: 15px;
 }
@@ -225,10 +223,9 @@
   box-shadow: none;
 }
 
-/* In a card's sentence, as Notion's (seen 2026-11-11): a person's 20px face
-   6px before their name, who runs it and the page's creator in a blue tag 20
-   high, 4px in, round 6, its 14px mark 4px before its words; a list's comma
-   right after its item. */
+/* In a card's sentence: a person's 20px face 6px before their name, who
+   runs it and the page's creator in a blue tag 20 high, 4px in, round 6,
+   its 14px mark 4px before its words; a list's comma right after its item. */
 .item {
   display: inline-flex;
   align-items: center;

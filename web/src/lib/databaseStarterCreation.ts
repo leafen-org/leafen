@@ -26,10 +26,9 @@ export type PageDatabaseChoice = DatabaseStarterCreationChoice | { kind: "view";
 
 /**
  * Whether a database started on a page of the person's puts the page as it was in the trash
- * (`replacesPage`, database_start_page_trash.go): Notion's start window's "빈 데이터베이스" and an existing
- * source make their database where the page stood and move the page to the trash, while a template, the form
- * and the start bar's views turn the page itself into the database, nothing going to the trash (seen
- * 2026-11-29 in Chrome, each twice: the page's ID a database through the API, or in the trash).
+ * (`replacesPage`, database_start_page_trash.go): the start window's "빈 데이터베이스" and an existing source
+ * make their database where the page stood and move the page to the trash, while a template, the form and the
+ * start bar's views turn the page itself into the database, nothing going to the trash.
  */
 export function databaseStartTrashesPage(choice: PageDatabaseChoice) {
   return choice.kind === "source" || (choice.kind === "view" && choice.view === "blank");

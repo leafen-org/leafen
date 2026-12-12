@@ -4,6 +4,8 @@
   "addRelationFirst": "请先添加关联关系属性",
   "choose": "选择",
   "calculate": "计算",
+  "rollupTargetTypeChangedBand": "目标属性类型已更改。请重新选择该属性以修复。",
+  "rollupTargetTypeChangedTip": "目标属性类型已更改。请编辑该属性以修复。",
   "cancelRelationCreation": "取消创建关联关系",
   "defaultOptionName": "选项",
   "formula": "函数",

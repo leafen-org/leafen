@@ -1,5 +1,5 @@
-/* A card with more than one role to give is a button whose ⌄ ends it, as
-   Notion's (seen 2026-11-16): lit under the pointer, its menu as wide as it
+/* A card with more than one role to give is a button whose ⌄ ends it:
+   lit under the pointer, its menu as wide as it
    (WorkspaceAddMembersRole). */
 .roleChoice {
   width: 100%;
@@ -15,8 +15,7 @@
   background: var(--bg-hover);
 }
 
-/* A 12 ⌄ 12 from the card's end, in its middle (Notion's, seen 2026-11-16 at
-   1440; the card is 9 in) — over the card's 20px marks (.role > svg). */
+/* A 12 ⌄ 12 from the card's end, in its middle — over the card's 20px marks (.role > svg). */
 .roleChoice > svg.roleChevron {
   width: 12px;
   height: 12px;
@@ -32,7 +31,7 @@
   max-width: none;
 }
 
-/* Its rows as Notion's (seen 2026-11-16 at 1440): "역할 선택" 10 under the
+/* Its rows: "역할 선택" 10 under the
    menu's top and the first row 34 under it; 45 rows, the mark 5 and the
    name about 5 under a row's top, its 14 and the 12 line under it both
    16.8 high, 3 apart. */

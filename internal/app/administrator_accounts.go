@@ -23,7 +23,7 @@ func registerAdministratorAccountRoutes(event *core.ServeEvent) {
 	event.Router.PUT(apiRoot+"/admin/accounts/{accountId}/password", resetAdministratorManagedAccountPassword)
 	registerAdministratorAccountDirectoryRoutes(event)
 	registerServerAuditRoutes(event)
-	registerAdministratorWorkspaceRoutes(event)
+	registerAdministratorServiceRoutes(event)
 	registerAdministratorAccountStateRoutes(event)
 	registerAdministratorAccountDeviceRoutes(event)
 	registerAdministratorAccountCleanupRoutes(event)
@@ -89,6 +89,7 @@ func createAdministratorManagedAccount(event *core.RequestEvent) error {
 		); err != nil {
 			return err
 		}
+		keptOwnAuditLine(event)
 		return recordAdministratorAccountAudit(txApp, administrator.Id, account.Id, "create", "",
 			administratorAccountStatusActive, 1, "create", time.Now().UTC().UnixMilli())
 	})
@@ -180,6 +181,10 @@ func resetAdministratorManagedAccountPassword(event *core.RequestEvent) error {
 			replayed = true
 			return nil
 		}
+		// The owner's account is its owner's alone (administrator_account_role.go).
+		if err := refuseServerOwnerAccount(txApp, administrator.Id, targetID); err != nil {
+			return err
+		}
 		if refused := administratorAccountRevisionRefusal(state, input.ExpectedRevision); refused != nil {
 			return refused
 		}
@@ -220,6 +225,9 @@ func resetAdministratorManagedAccountPassword(event *core.RequestEvent) error {
 			"action": "password-reset", "from_status": state.Status, "to_status": state.Status,
 			"revision": input.ExpectedRevision + 1, "request_id": input.RequestID, "created_at": now,
 		}).Execute()
+		if stateErr == nil {
+			keptOwnAuditLine(event)
+		}
 		return stateErr
 	}
 	// It ends the account's every sign-in, as the screen's confirmation says:
@@ -236,7 +244,8 @@ func resetAdministratorManagedAccountPassword(event *core.RequestEvent) error {
 	if errors.Is(err, errAdministratorAccountNotFound) {
 		return apiError(event, http.StatusNotFound, errorCodeAdministratorAccountNotFound, "Account not found.")
 	}
-	if errors.Is(err, errAdministratorAccountIdentityReused) || errors.Is(err, errAdministratorAccountRevision) {
+	if errors.Is(err, errAdministratorAccountIdentityReused) || errors.Is(err, errAdministratorAccountRevision) ||
+		errors.Is(err, errAdministratorAccountServerOwner) {
 		return administratorAccountMutationError(event, err, "password-reset")
 	}
 	if err != nil {

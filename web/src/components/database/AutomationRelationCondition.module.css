@@ -1,6 +1,5 @@
 /* A page a relation condition names on its card: its 18px icon in a 20px
-   box 4px from its name in 500 (Notion's, seen 2026-11-17 in Chrome at 1440
-   and on a Galaxy A90 at 411). */
+   box 4px from its name in 500. */
 .page {
   display: inline-flex;
   align-items: center;
@@ -26,7 +25,7 @@
   white-space: nowrap;
 }
 
-/* Two pages or more: the sentence, then the pages one to a line 10px apart (Notion's). */
+/* Two pages or more: the sentence, then the pages one to a line 10px apart. */
 .pagesSentence {
   display: inline-flex;
   flex-direction: column;
@@ -197,10 +196,9 @@
   box-shadow: rgba(255, 255, 255, 0.094) 0 0 0 1px;
 }
 
-/* The level Notion's phone screen holds a relation condition's field in: its line, then the screen's 28px
-   gap to the field's own line (seen 2026-11-17 on a Galaxy A90 at 411: the field 56px under the head, a
-   line at 28 and its own at 56 — a select's 28px under it). It takes no room itself, its line drawn over
-   its place as the screen's groups draw theirs (PhoneAutomationCondition.module.css). */
+/* The level a phone screen holds a relation condition's field in: its line, then the screen's 28px
+   gap to the field's own line. It takes no room itself, its line drawn over its place as the screen's
+   groups draw theirs (PhoneAutomationCondition.module.css). */
 .phoneLevel {
   flex: none;
   height: 1px;

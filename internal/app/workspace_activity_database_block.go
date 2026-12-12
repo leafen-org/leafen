@@ -9,12 +9,10 @@ import (
 )
 
 // workspaceActivityDatabaseOwnBlock says whether a block is a full-page
-// database's own, the one its page holds the database in: no edit of its page
-// in Notion's updates, where a full-page database is its page — one made
+// database's own, the one its page holds the database in: no edit of its
+// page in the updates, where a full-page database is its page — one made
 // lists its database's lines alone ("〈DB〉 컬렉션을 생성했습니다", its view's
-// and its first property's, and at the top its page's made line; seen
-// 2026-11-17 05:0x in the free test workspace's '모든 워크스페이스 업데이트',
-// first account, at the top and under a page, in two tabs). The block holds
+// and its first property's, and at the top its page's made line). The block holds
 // nothing of its page's own: what changes in it is its database's, whose
 // lines say it.
 func workspaceActivityDatabaseOwnBlock(page *core.Record, kind string) bool {
@@ -25,7 +23,7 @@ func workspaceActivityDatabaseOwnBlock(page *core.Record, kind string) bool {
 // page that has just become a full-page database: a page becomes one in two
 // changes, the first giving it its database while it is still a page — its
 // edit then, the database's block and the empty lines it took — and the
-// second its kind (fullPageDatabase.ts). Notion lists that start as its
+// second its kind (fullPageDatabase.ts). That start lists as its
 // database's lines alone. The edit, of this window or the one before, goes
 // from the feed; the organization's audit log keeps it.
 func retractWorkspaceActivityDatabaseStart(app core.App, page *core.Record, actorID string, at int64) error {
@@ -42,14 +40,14 @@ func retractWorkspaceActivityDatabaseStart(app core.App, page *core.Record, acto
 }
 
 // workspaceActivityDatabaseBlock is the block an inline database's own line,
-// a view's and a property's link to, as Notion's workspace updates do (seen
-// 2026-11-16: the database's name opens /p/〈its block〉, a view's /p/〈its
-// block〉?v=〈view〉, never the page holding it): the container on the page
+// a view's and a property's link to (the database's name opens /p/〈its
+// block〉, a view's /p/〈its block〉?v=〈view〉, never the page holding it):
+// the container on the page
 // the line is read from that holds the view, or the source, its own
 // database before one that shows it from there: a linked database, or the
 // tab of another database of its own sources that shows it as a linked
-// member (one with its source's container named), as Notion's line about a
-// source names the database it is a source of. A full-page database is its
+// member (one with its source's container named): a line about a source
+// names the database it is a source of. A full-page database is its
 // page, so none.
 func workspaceActivityDatabaseBlock(app core.App, entityType, entityID, sourceID string, holder *core.Record) (string, error) {
 	if holder == nil || holder.GetString("kind") == pageKindDatabase {

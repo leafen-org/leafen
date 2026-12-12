@@ -14,8 +14,8 @@ import (
 // (databaseValueAsRead), as a JSON list of people: the owners its "인증됨"
 // menu, the verified pages list and its expiry's reminders name, as its
 // Owner cell, filters and notion-fetch show them. An Owner that defaults to
-// the creator — the one added beside a Verification property comes so, as
-// Notion's "기본값: 생성자" — is the page's creator while it names no one.
+// the creator — the one added beside a Verification property comes so,
+// "기본값: 생성자" — is the page's creator while it names no one.
 // It is sql.ErrNoRows where the page is no row of a data source its
 // Verification property verifies.
 func verificationOwnersAsRead(ctx context.Context, app core.App, pageID string) (string, error) {

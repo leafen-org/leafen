@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Agent Anda kini dapat membaca dan menulis Leafen dengan akses Anda.",
   "agentsContinue": "Lanjutkan",
   "agentsSkipCost": "Anda dapat menghubungkannya nanti dari nama ruang kerja di bilah sisi → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Anda dapat menghubungkannya nanti di browser, dari nama ruang kerja di bilah sisi → {{connectAgent}}.",
   "managedServer": "Organisasi Anda menetapkan server yang digunakan komputer ini",
   "freshBody": "Jika Anda baru. Leafen tersimpan di komputer ini, dan nanti Anda dapat memindahkannya ke tempat lain.",
   "phoneOnlyBody": "Jika Anda baru. Leafen tersimpan di ponsel ini untuk dicoba. Leafen berhenti saat aplikasi ditutup, dan nanti Anda dapat memindahkannya ke tempat lain.",

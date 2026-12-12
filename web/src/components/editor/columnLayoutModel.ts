@@ -10,12 +10,11 @@ import {
   updateEditorBlock,
 } from "./editorGraphModel";
 
-// A column stores its weight in the row as `width`, Notion's width_ratio ×
-// 100: above 0 and up to 100, a column without one weighing 100 (Notion's
-// ratio 1), and each column takes its weight's part of the row, as Notion's
-// (seen 2026-11-24 through its API and screen: ratios 1 and 0.3125 stood at
-// 76.19% and 23.81%, an unset ratio as 1). Every change here is one graph
-// change, so it saves and undoes as one step.
+// A column stores its weight in the row as `width`, the block API's
+// width_ratio × 100: above 0 and up to 100, a column without one weighing
+// 100 (a ratio of 1), and each column takes its weight's part of the row
+// (ratios 1 and 0.3125 stand at 76.19% and 23.81%, an unset ratio as 1).
+// Every change here is one graph change, so it saves and undoes as one step.
 
 export type EditorGraphChange = { graph: ContentGraph; operations: GraphOperation[] };
 type Step = (graph: ContentGraph) => EditorGraphChange | null;
@@ -31,7 +30,7 @@ function storedWidth(column: GraphBlock) {
   return Number.isFinite(width) && width > 0 && width <= 100 ? width : null;
 }
 
-/** A column's ratio as Notion keeps it (width_ratio): its stored weight over 100; none where it weighs as the others. */
+/** A column's ratio as the block API keeps it (width_ratio): its stored weight over 100; none where it weighs as the others. */
 export function columnRatio(column: GraphBlock): number | undefined {
   const width = storedWidth(column);
   return width === null ? undefined : width / 100;
@@ -55,9 +54,8 @@ export function sharesOf(weights: readonly number[]) {
 
 /**
  * The weights while the gap before column `index` is dragged `moved` pixels
- * along the reading direction in a row whose columns are `room` wide in all,
- * as Notion's (seen 2026-11-24 in Chrome at 1685, dpr 1, in two tabs, two,
- * three and four columns, its API read after each): the gap follows the
+ * along the reading direction in a row whose columns are `room` wide in all:
+ * the gap follows the
  * pointer, the pair trading weight in steps of 100 ÷ (8 × columns) — 6.25
  * for two, 4.17 for three, 3.125 for four — rounded to the nearest, their
  * sum kept and neither below one step; a weight may pass 100 until the
@@ -71,7 +69,7 @@ export function draggedWeights(weights: readonly number[], index: number, moved:
   return weights.map((weight, at) => at === index - 1 ? before : at === index ? pair - before : weight);
 }
 
-/** Let go, no weight stays above 100, as Notion's (its ratio 1.3125 kept as 1, the row's shares moving with it). */
+/** Let go, no weight stays above 100 (a ratio of 1.3125 kept as 1, the row's shares moving with it). */
 export function settledWeights(weights: readonly number[]) {
   return weights.map((weight) => Math.min(100, weight));
 }
@@ -183,7 +181,7 @@ export function resizeColumnPair(graph: ContentGraph, columnId: string, share: n
 /**
  * After blocks leave a column, an empty column goes and its share with it,
  * and a column list left with one column gives its blocks back to the page
- * in its place, as Notion does.
+ * in its place.
  */
 export function tidyColumns(graph: ContentGraph, columnIds: Iterable<string>): EditorGraphChange {
   let current = graph;
@@ -213,8 +211,8 @@ export function tidyColumns(graph: ContentGraph, columnIds: Iterable<string>): E
   return { graph: current, operations };
 }
 
-// New columns weigh alike with no width stored, as Notion's: its "/2개의 열"
-// columns and its API's read with no width_ratio, each taken as 1.
+// New columns weigh alike with no width stored: "/2개의 열" columns and the
+// block API's read with no width_ratio, each taken as 1.
 function newColumns(graph: ContentGraph, listId: string, count: number): EditorGraphChange & { columnIds: string[] } | null {
   const columnIds: string[] = [];
   const change = run(graph, Array.from({ length: count }, () => (current: ContentGraph) => {
@@ -304,7 +302,7 @@ export function insertColumnsAfter(graph: ContentGraph, afterId: string | null, 
 }
 
 /**
- * Drops blocks beside another, as Notion does: beside a block in a column
+ * Drops blocks beside another: beside a block in a column
  * they get a new column next to it, and beside any other block the two sides
  * become a new two-column list. The columns the blocks left are tidied.
  */

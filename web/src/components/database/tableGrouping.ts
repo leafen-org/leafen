@@ -19,14 +19,13 @@ export type TableDateGrouping = "relative" | "day" | "week" | "month" | "year";
 export const TABLE_DATE_GROUPINGS: readonly TableDateGrouping[] = ["relative", "day", "week", "month", "year"];
 
 const DATE_TYPES = new Set(["date", "created_time", "last_edited_time"]);
-// A table groups by a title or text as Notion's does (seen 2026-09-30).
+// A table groups by a title or text.
 const TEXT_TYPES = new Set(["title", "rich_text", "url", "email", "phone"]);
-// And by a relation, a group for each related page (seen 2026-10-11).
-// And by who made or last edited a row, and by a rollup (seen 2026-10-11).
+// And by a relation, a group for each related page.
+// And by who made or last edited a row, and by a rollup.
 const GROUP_TYPES = new Set(["select", "multi_select", "status", "person", "checkbox", "number", "formula", "relation",
   "created_by", "last_edited_by", "rollup", ...DATE_TYPES, ...TEXT_TYPES]);
-// A people cell is read whole, however many people it names (2026-10-13:
-// past 1,000 the grouping threw and the table failed).
+// A people cell is read whole, however many people it names.
 const PERSON_BOUNDS = { maxNodes: Number.MAX_SAFE_INTEGER, maxDepth: 8, maxEntries: Number.MAX_SAFE_INTEGER };
 export const NO_TABLE_GROUP = "__no_group__";
 /** A board's column and a board's sub-group for no value. */
@@ -64,11 +63,10 @@ export function tableTextGrouping(config: Record<string, unknown>): TableTextGro
 const OTHER_LETTER_GROUP = "letter:other";
 
 /**
- * The group a text falls in by its first letter, as Notion's (seen
- * 2026-11-12): a Latin letter's in its capital's, a digit's in its own, in
- * order up or down, and any other first character — Korean, Japanese, an
- * accented letter, a symbol, an emoji — in one "기타" group after them all,
- * whichever way they go.
+ * The group a text falls in by its first letter: a Latin letter's in its
+ * capital's, a digit's in its own, in order up or down, and any other
+ * first character — Korean, Japanese, an accented letter, a symbol, an
+ * emoji — in one "기타" group after them all, whichever way they go.
  */
 function firstLetterGroup(text: string, descending: boolean): TableGroupDescriptor {
   const first = Array.from(text)[0] ?? "";
@@ -85,20 +83,19 @@ export function tableGroupsDescending(config: Record<string, unknown>) {
 }
 
 const OPTION_GROUP_TYPES = new Set(["select", "multi_select", "status"]);
-// Groups by what these hold sort by it, up at first (Notion's "정렬", seen 2026-11-08).
+// Groups by what these hold sort by it, up at first.
 const VALUE_SORTED_TYPES = new Set(["number", "formula", "rollup", "relation", ...TEXT_TYPES]);
 
 /** How a view's "정렬" orders its groups: as moved by hand, or by their values either way. */
 export type TableGroupSort = "manual" | "ascending" | "descending";
 
 /**
- * The "정렬" of a view's groups, as Notion's: an option's by hand at first,
- * else by name either way; a status's in its own order at first, reversed
- * or by hand; a date's oldest or newest first, never by hand (seen
- * 2026-10-24); text, numbers, relations and what formulas and rollups work
- * out up at first, down or by hand; people's and boxes' by hand alone, as
- * Notion's offers no other (seen 2026-11-08). Groups moved by hand before
- * the view kept how they sort stay so.
+ * The "정렬" of a view's groups: an option's by hand at first, else by name
+ * either way; a status's in its own order at first, reversed or by hand; a
+ * date's oldest or newest first, never by hand; text, numbers, relations
+ * and what formulas and rollups work out up at first, down or by hand;
+ * people's and boxes' by hand alone. Groups moved by hand before the view
+ * kept how they sort stay so.
  */
 export function tableGroupSort(config: Record<string, unknown>, propertyType: string): TableGroupSort {
   const sort = config.groupSort;
@@ -114,15 +111,13 @@ export function tableGroupsFollowHandOrder(config: Record<string, unknown>, prop
 }
 
 /**
- * Whether a view's group for no value comes first, as Notion's tables,
- * boards and sub-groups by every kind (seen 2026-11-08): while its groups
- * sort by value, either way — text, numbers, dates, relations, formulas,
- * rollups, options by name, a status in its order or the reverse. By hand it
- * stands where the order kept by hand puts it, else — a view Notion's API or
- * an MCP tool made by hand, with no order yet — first for a text's groups
- * and last for the rest, as a person's always does (seen 2026-11-12 on
- * boards, tables and sub-groups: "글 없음, 가, 다" but "가나, 다라, 관계
- * 없음", and a URL's, an email's, a phone's, a formula's text's last);
+ * Whether a view's group for no value comes first, boards and sub-groups by
+ * every kind: while its groups sort by value, either way — text, numbers,
+ * dates, relations, formulas, rollups, options by name, a status in its
+ * order or the reverse. By hand it stands where the order kept by hand puts
+ * it, else — a view the API or an MCP tool made by hand, with no order
+ * yet — first for a text's groups and last for the rest, as a person's
+ * always does;
  * an option's stands among the options where their first order puts it,
  * kept or not yet (boardOptionGroupOrder, orderTableGroups).
  */
@@ -136,9 +131,9 @@ export function noValueLeadsUnordered(config: Readonly<Record<string, unknown>>,
 }
 
 /**
- * How a number groups, as Notion's "숫자별" (seen 2026-10-11): by each value
- * ("고유"), or in ranges from "그룹 범위"'s start to its end, end included, one
- * "그룹화 단위" wide (0 to 1000 by 100 at first).
+ * How a number groups: by each value ("고유"), or in ranges from "그룹 범위"'s
+ * start to its end, end included, one "그룹화 단위" wide (0 to 1000 by 100 at
+ * first).
  */
 export type TableNumberGrouping = { range: boolean; start: number; end: number; step: number };
 export function tableNumberGrouping(config: Record<string, unknown>): TableNumberGrouping {
@@ -151,10 +146,7 @@ export function tableNumberGrouping(config: Record<string, unknown>): TableNumbe
 /**
  * A number group's name, its value or a range's two ends written in its
  * property's number format as a cell writes them, the account's "숫자 형식"
- * included and its decimal places not, as Notion's (seen 2026-11-30 in
- * Chrome: "1500" and "12345.5" by a plain number, "1,500" and "1,000부터
- * 2,000까지" with commas, "₩1,500부터 ₩1,600까지" in won; with 1.000.000,00
- * "12345,5", "12.345,5" and "₩1.500부터 ₩1.600까지"; 0 places kept "12345.5").
+ * included and its decimal places not.
  */
 export function numberGroupName(value: number, format: NumberFormat, step?: number) {
   return step === undefined ? formatNumberValue(value, format)
@@ -257,8 +249,8 @@ function firstValue(value: unknown) {
  * status group unless the view groups by option, people by name, checkboxes
  * as checked or not, numbers in order, dates by the view's date grouping and
  * other values by their text, text's groups in alphabetical order — by the
- * whole text or its first letter — as Notion's (seen 2026-09-30). Rows
- * without a value make a group first or last as noValueGroupLeads says.
+ * whole text or its first letter. Rows without a value make a group first or
+ * last as noValueGroupLeads says.
  */
 export function tableGrouper(property: GraphProperty, context: {
   config: Record<string, unknown>;
@@ -281,7 +273,7 @@ export function tableGrouper(property: GraphProperty, context: {
     const now = context.today ?? new Date();
     const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     // A date groups by the day it shows on for the viewer, as its cell shows
-    // it; its groups go oldest or newest first (Notion's, seen 2026-10-24).
+    // it; its groups go oldest or newest first.
     const newest = tableGroupSort(context.config, "date") === "descending";
     return (value: unknown) => {
       const date = shownDate(value)?.date;
@@ -291,7 +283,7 @@ export function tableGrouper(property: GraphProperty, context: {
     };
   };
   // A checkbox group is titled by its property with its box, checked or not,
-  // the checked one first (Notion's table and board, seen 2026-10-01).
+  // the checked one first.
   const byCheckbox = (value: unknown): TableGroupDescriptor => value === true
     ? { key: "checked", label: property.name, checkbox: true, rank: 0 }
     : { key: "unchecked", label: property.name, checkbox: false, rank: 1 };
@@ -325,9 +317,9 @@ export function tableGrouper(property: GraphProperty, context: {
     };
   };
   if (property.type === "formula") {
-    // A formula groups by what it works out, as Notion's (seen 2026-10-01): a
-    // number by its value in order, a checkbox as checked or not, a date as
-    // the view groups dates and text by its whole text in alphabetical order.
+    // A formula groups by what it works out: a number by its value in order,
+    // a checkbox as checked or not, a date as the view groups dates and text
+    // by its whole text in alphabetical order.
     const date = byDate();
     const text = byText();
     return (value) => {
@@ -343,9 +335,8 @@ export function tableGrouper(property: GraphProperty, context: {
     // tableGroupsOf), in order as a formula's: a number by its value, a date
     // as the view groups dates — by how near today until a unit is picked —
     // a range by its start, anything else by its text alphabetically, up or
-    // down as the view says (Notion's, seen 2026-11-08: numbers ascending;
-    // 2026-11-12: "가 · 나 · 다" each, dates "지난 7일 · 다음 30일"), its
-    // numbers in ranges once "범위" is picked, as a number's (2026-12-08).
+    // down as the view says, its numbers in ranges once "범위" is picked, as a
+    // number's.
     const text = byText();
     const date = byDate();
     return (value) => {
@@ -361,11 +352,10 @@ export function tableGrouper(property: GraphProperty, context: {
   }
   if (isDateGroupProperty(property)) return byDate();
   if (property.type === "relation") {
-    // Related pages' groups go by their titles in alphabetical order (Notion's,
-    // seen 2026-10-11); one value's first page. A sprint relation's go
-    // current, next and last sprint first, each head saying which, and its
-    // rows without one are the backlog, last (Notion's sprint planning, seen
-    // 2026-11-04).
+    // Related pages' groups go by their titles in alphabetical order; one
+    // value's first page. A sprint relation's go current, next and last sprint
+    // first, each head saying which, and its rows without one are the backlog,
+    // last.
     const descending = tableGroupsDescending(context.config);
     const sprints = record(property.config)?.relationDatabaseId;
     const sprintRelation = relativeSprintIds(sprints, "current") !== undefined;
@@ -389,7 +379,7 @@ export function tableGrouper(property: GraphProperty, context: {
       const id = normalizePersonIds(value, PERSON_BOUNDS)[0];
       if (!id) return none;
       if (!seen.has(id)) seen.set(id, seen.size);
-      // Named alone, one's own too, after their avatar, as Notion's group heads (seen 2026-11-12).
+      // Named alone, one's own too, after their avatar.
       return { key: `person:${id}`, label: personLabel(id, context.currentUserId, false), rank: seen.get(id)!, person: id };
     };
   }
@@ -408,10 +398,10 @@ export function tableGrouper(property: GraphProperty, context: {
   }
   const all = options(property, true);
   // A status's groups go in its order or the reverse; an option's in the
-  // property's order or by name either way (Notion's, seen 2026-10-24).
+  // property's order or by name either way.
   const sort = tableGroupSort(context.config, property.type);
   const direction = sort === "descending" ? -1 : 1;
-  // A status shows its options until shown by its groups, as Notion's (seen 2026-10-24).
+  // A status shows its options until shown by its groups.
   const status = property.type === "status" && context.config.groupByMode === "group" ? statusGroups(property, options(property)) : null;
   if (status && status.groups.length > 0) {
     const groups = status.groups;
@@ -442,9 +432,8 @@ export function tableGrouper(property: GraphProperty, context: {
 
 /**
  * Every group a value falls in: one for each of its tags, people or related
- * pages, as Notion's tables, lists, galleries, boards and timelines put a row
- * under each (seen 2026-10-11; tags and people 2026-11-24), one for each value
- * a rollup shows (seen 2026-11-12), else its one group.
+ * pages, lists, galleries, boards and timelines put a row under each, one for
+ * each value a rollup shows, else its one group.
  */
 export function tableGroupsOf(property: GraphProperty, grouper: (value: unknown) => TableGroupDescriptor) {
   const members = property.type === "rollup" ? rollupMembers
@@ -463,11 +452,9 @@ export function tableGroupsOf(property: GraphProperty, grouper: (value: unknown)
 
 /**
  * The value a row made in a group starts with, so that it lands in the group,
- * as a row made under a Notion table's group does — a date group's first day,
- * as Notion's "+ 새 페이지" and a group head's "+" give it (seen 2026-11-24 in
- * two tabs: 지난 7일 11-17, 내일 11-25, 다음 30일 12-02, 2026년 10월 10-01, the
- * week of 11-15~21 11-15, a day with no time); undefined when the group stands
- * for no one value (no value, a date worked out, a first letter).
+ * as a row made under a table's group does — a date group's first day,
+ * as "+ 새 페이지" and a group head's "+" give it; undefined when the
+ * group stands for no one value (no value, a date worked out, a first letter).
  */
 export function tableGroupSeedValue(property: GraphProperty, key: string, config: Record<string, unknown>, today = new Date()): unknown {
   if (key === NO_TABLE_GROUP || key.startsWith("unknown:")) return undefined;

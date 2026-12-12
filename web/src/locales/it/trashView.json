@@ -1,6 +1,5 @@
 {
   "trash": "Cestino",
-  "empty": "Le pagine che elimini finiscono qui. Il cestino è vuoto.",
   "searchTrash": "Cerca pagine nel Cestino",
   "deletedPages": "Pagine eliminate",
   "noSearchMatches": "Nessuna corrispondenza",
@@ -70,5 +69,6 @@
     "meMark": "(Tu)",
     "removeChoice": "Rimuovi {{name}}"
   },
-  "deleteForeverNotAllowed": "Per eliminare definitivamente questa pagina serve un'autorizzazione che non hai."
+  "deleteForeverNotAllowed": "Per eliminare definitivamente questa pagina serve un'autorizzazione che non hai.",
+  "restoreNotAllowed": "Per ripristinare questa pagina serve il permesso di modifica. Chiedi a chi può modificarla di ripristinarla."
 }

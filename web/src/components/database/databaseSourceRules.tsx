@@ -18,10 +18,8 @@ const OuterSourceRulesContext = createContext<SourceRules | null>(null);
  * its "속성 편집" alone, and its own five properties (`fixedPropertyIds`)
  * keep their name, kind and settings, their values as its read gives them and
  * written as peopleSourceCells.ts says, wherever a cell, a row's page or a
- * step of ⌘Z writes them. Notion's linked view of People shows
- * no add button and "속성 편집" alone under its data source settings (seen
- * 2026-11-19 in Chrome at 1440, its Business-trial owner), as its People page
- * does (seen 2026-11-15).
+ * step of ⌘Z writes them. A linked view of People shows no add button
+ * and "속성 편집" alone under its data source settings, as its People page does.
  */
 export function DatabaseSourceRules({ source, children }: {
   source: Pick<GraphDataSource, "peopleDatabase" | "fixedPropertyIds">;

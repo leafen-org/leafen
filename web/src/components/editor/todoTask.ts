@@ -7,11 +7,11 @@ import { validZone } from "@/components/database/formulaDates";
 import type { MentionItem } from "./blockPickerModel";
 
 /**
- * A to-do's own task data, as Notion's to-do keeps it (seen 2026-11-09): the
+ * A to-do's own task data: the
  * people it is assigned to, in the order they were added, and its due date
  * with the end, time zone and reminder a date mention has. Both are the
  * block's data, kept in its content apart from its text — taking the "@"
- * mention the menu wrote out of the line leaves them, and a Notion API read
+ * mention the menu wrote out of the line leaves them, and the block API's read
  * shows neither — and a copy or duplicate of the block carries them; Enter
  * at a to-do's end starts the next one without them.
  */
@@ -84,9 +84,8 @@ function dayOf(value: string, zone: string, now: Date) {
 
 /**
  * A due date as its window edits it: on the reader's clock, as its button
- * shows it (dayOf). The window offers no time zone, as Notion's to-do due
- * window keeps the zone of whoever sets it (seen 2026-12-02 twice: 종료일, 시간
- * 포함, 리마인더 and 삭제 only), so a time kept on another clock — a time zone
+ * shows it (dayOf). The window offers no time zone (only 종료일, 시간 포함,
+ * 리마인더 and 삭제), so a time kept on another clock — a time zone
  * not the reader's, or a written offset — comes to it as the moment it names
  * here, in the reader's zone, which an edit then keeps: a time typed is the
  * reader's. A due on the reader's zone, a day, and a time on no clock of its
@@ -106,7 +105,7 @@ export function todoDueOnReaderClock(due: TodoDue): TodoDue {
 /**
  * The due date as the button at the line's end shows it: "11월 9일", its
  * year only when it isn't this year's, its time after it ("11월 10일 오전
- * 9:00"), and its end after an arrow (Notion's, seen 2026-11-09), on the
+ * 9:00"), and its end after an arrow, on the
  * reader's clock (dayOf). A date gone by reads the same, not in red.
  */
 export function todoDueLabel(due: TodoDue, now = new Date()) {
@@ -117,7 +116,7 @@ export function todoDueLabel(due: TodoDue, now = new Date()) {
 
 /**
  * What the open "@" menu of a to-do would set, shown faded at the line's end
- * while a row is highlighted, as Notion's (seen 2026-11-09): the date a date
+ * while a row is highlighted: the date a date
  * row sets, or the face of the person a person row assigns.
  */
 export type TodoMenuPreview = { blockId: string; due?: TodoDue; userId?: string; name?: string };

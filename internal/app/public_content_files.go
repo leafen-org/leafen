@@ -10,7 +10,7 @@ import (
 )
 
 // Published pages show their images, covers, icons and files to visitors,
-// as Notion's public pages do. A file is served without a session only
+// and a file is served without a session only
 // while what the share link, site or view link shows displays it
 // (public_content_shown_files.go), only while the link is on and unexpired,
 // and only while the workspace's organization allows public sharing and file

@@ -7,5 +7,8 @@
   "continueOnlineHint": "“仅在线继续”会使此设备上已锁定的离线编辑内容保持加密——它们会留在此设备上，在你用正确的密码解锁之前不会同步。",
   "wrongPassphrase": "密码短语不正确",
   "unsupportedBrowser": "此浏览器中无法使用本地锁定",
-  "unsupportedBrowserApp": "本地锁定在此应用中不可用"
+  "unsupportedBrowserApp": "本地锁定在此应用中不可用",
+  "awayHint": "目前无法连接服务器。仅限在线使用，在连接恢复前无法打开任何页面。",
+  "onlineOnlyAwayTitle": "此选项卡仅限在线使用",
+  "onlineOnlyAway": "无法连接服务器时不会显示任何内容。解锁后可打开保存在此设备上的页面。"
 }

@@ -47,7 +47,9 @@
     "remove": "ඉවත් කරන්න",
     "clearChosen": "හිස් කරන්න",
     "noPages": "ප්‍රතිඵල නැත",
-    "unchoose": "{{name}} ඉවත් කරන්න"
+    "unchoose": "{{name}} ඉවත් කරන්න",
+    "sheet": "පෙරහන්",
+    "sortBy": "පෙළගස්වන්න"
   },
   "date": {
     "today": "අද",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "නව ටැබයක විවෘත කරන්න",
-    "copyLink": "සබැඳිය පිටපත් කරන්න",
     "commandSearch": "විධාන සෙවුම",
     "commandSearchEdit": "කෙටිමඟ සංස්කරණය කිරීමට ක්ලික් කරන්න",
     "commandSearchTipHeader": "ඕනෑම තැනක සොයන්න",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "ප්‍රතිඵල නැත",
-    "inTrash": "සමහර ප්‍රතිඵල මකා දැමූ පිටුවල තිබිය හැක",
+    "inTrash": "ඔබ සොයන දේ මකා දැමූ පිටුවල තිබිය හැක.",
     "searchTrash": "මකා දැමූ පිටු සොයන්න"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "දත්ත සමුදාය",
     "databasePage": "දත්ත සමුදාය"
   },
-  "copiedResultLink": "ප්‍රතිඵල සබැඳිය පසුරු පුවරුවට පිටපත් කර ඇත",
-  "newTab": {
-    "placeholder": "නව ටැබයක විවෘත කරන්න…",
-    "newPage": "නව පිටුව",
-    "card": {
-      "badge": "සැකසීම්",
-      "breadcrumb": "Leafen / නව පිටුවක් සාදන්න",
-      "title": "නව පිටුවක් සාදන්න",
-      "description": "නව Leafen පිටුවක් සාදන්න"
-    }
-  }
+  "moreFiles_one": "සහ තවත් {{count}}ක්",
+  "moreFiles_other": "සහ තවත් {{count}}ක්"
 }

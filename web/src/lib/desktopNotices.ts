@@ -1,29 +1,29 @@
 import { useEffect } from "react";
 import { request } from "@/apiTransport";
 import { isPackagedClient } from "./packagedClient";
-import { pushRoute } from "./router";
 import { onDocumentUnread } from "./documentChrome";
 import { followAcrossTabs, tellTabs } from "./followAcrossTabs";
 import { serverOrigin } from "./serverOrigin";
 import type { Session } from "@/types";
 import { personValue, storePersonValue } from "./browserStorage";
 import { activeProfileId, LOCAL_PROFILE_ID } from "./profileRegistry";
-import { rememberedServerIdentity } from "./serverKeyPin";
+import { rememberedServerIdentities, rememberedServerIdentity } from "./serverKeyPin";
 
 /**
- * The packaged desktop app's notifications. Its window has no push service,
- * so while it is open it asks its server what came since it last asked
- * (comments and mentions still unread ten seconds later, as a browser's push
- * brings them), shows each through the app, and keeps the person's unread
- * count on the app's icon, as Notion's desktop app does while open. On by
- * default on a desktop, turned off per device in Settings → Notifications.
+ * The packaged desktop app's notifications. The app's menu bar asks each
+ * server it keeps a sign-in for what came since it last asked (comments and
+ * mentions still unread ten seconds later, as a browser's push brings them),
+ * whether a window is open or not, shows each and keeps the unread count on
+ * the app's icon (the shell's notices_watch_desktop.go). The window only
+ * hands it the person's choice — on by default, turned off per device in
+ * Settings → Notifications — and the server identities it remembers.
  *
  * A phone's app gets no push (Leafen runs no push relay): while it is open
  * the window keeps the unread count on the
  * icon and hands what it watched to the app, which asks the server what came
  * since when the system wakes it in the background and shows that (the iOS
- * shell's notices_ios.go; Android's LeafenNotices.java, as
- * window.leafenNotices). Real-time notifications on a phone come to Leafen
+ * app's notices service; Android's, as window.leafenNotices). Real-time
+ * notifications on a phone come to Leafen
  * added to the home screen, by web push.
  */
 
@@ -40,7 +40,6 @@ type DesktopNoticesAnswer = {
 const ASK_EVERY_MS = 20_000;
 // How soon the icon follows a change of the window's own count.
 const FOLLOW_COUNT_MS = 500;
-const OPEN_NOTICE_EVENT = "leafen:open-notice";
 const SHOWN_LIMIT = 200;
 // Where the person's tabs got to, for a tab that starts while another asks:
 // it goes on from there, not from its own start, so nothing between is
@@ -62,7 +61,7 @@ function keepPlace(userId: string, workspaces: string, through: number) {
   storePersonValue(PLACE_KEY, JSON.stringify({ workspaces, through, at: Date.now() }), { userId });
 }
 
-/** Whether this window is the packaged app's on a desktop, which shows notifications itself. */
+/** Whether this window is the packaged app's on a desktop, whose menu bar shows notifications. */
 export function desktopNoticesHere(): boolean {
   return isPackagedClient() && !/Android|iPhone|iPad/u.test(navigator.userAgent);
 }
@@ -78,9 +77,12 @@ type NoticeWatch = { profile: string; workspaces: readonly string[]; through: nu
 type NoticeShell = {
   allowed(): Promise<boolean>;
   allow(): Promise<boolean>;
-  show(id: string, title: string, body: string, url: string): Promise<void>;
   unread(count: number): Promise<void>;
   watch(watch: NoticeWatch): Promise<void>;
+  /** A desktop's: the person's notices on this server turned off here, or on again. */
+  quiet(profile: string, userId: string, quiet: boolean): Promise<void>;
+  /** A desktop's: the server identities the window remembers (serverKeyPin.ts). */
+  identities(identities: Record<string, string>): Promise<void>;
 };
 
 type AndroidNotices = {
@@ -114,13 +116,14 @@ function androidShell(bridge: AndroidNotices): NoticeShell {
     allowed: async () => (await ask({ op: "allowed" })).allowed === true,
     // The system's question waits for the person.
     allow: async () => (await ask({ op: "allow" }, 300_000)).allowed === true,
-    show: async () => undefined,
     // Android's launcher shows the count on the app's notifications.
     unread: async () => undefined,
     watch: async (watch) => {
       await ask({ op: "watch", profile: watch?.profile ?? "", workspaces: watch?.workspaces ?? [], through: watch?.through ?? 0,
         identity: watch?.identity ?? "" });
     },
+    quiet: async () => undefined,
+    identities: async () => undefined,
   };
 }
 
@@ -128,14 +131,17 @@ function wailsShell(): NoticeShell {
   return {
     allowed: async () => (await shell("Allowed")) === true,
     allow: async () => (await shell("Allow")) === true,
-    show: async (id, title, body, url) => {
-      await shell("Show", id, title, body, url, [], null);
-    },
     unread: async (count) => { await shell("SetUnread", count); },
     watch: async (watch) => {
-      // A desktop's app shows notifications only while open.
+      // A desktop's app asks for itself.
       if (!phoneNoticesHere()) return;
       await shell("Watch", watch?.profile ?? "", watch?.workspaces ?? [], watch?.through ?? 0, watch?.identity ?? "");
+    },
+    quiet: async (profile, userId, quiet) => {
+      if (desktopNoticesHere()) await shell("Quiet", profile, userId, quiet);
+    },
+    identities: async (identities) => {
+      if (desktopNoticesHere()) await shell("KnowIdentities", identities);
     },
   };
 }
@@ -185,7 +191,7 @@ async function askSystem(userId: string) {
 /**
  * Asks the system once to let the app show notifications, when the person
  * hasn't turned them off here, so macOS shows its permission prompt on its
- * own instead of only after the setting is turned on (seen 2026-10-04).
+ * own instead of only after the setting is turned on.
  */
 export async function askDesktopNoticesOnce(userId: string) {
   if (turnedOff(userId) || asked(userId)) return;
@@ -207,12 +213,15 @@ export async function readDesktopNoticeState(session: Session): Promise<DesktopN
 export async function turnDesktopNoticesOn(session: Session): Promise<DesktopNoticeState> {
   if (!(await askSystem(session.user.id))) return "denied";
   keepSetting(session.user.id, "on");
+  await noticeShell().quiet(activeProfileId(), session.user.id, false).catch(() => undefined);
   return "on";
 }
 
 export async function turnDesktopNoticesOff(session: Session): Promise<DesktopNoticeState> {
   keepSetting(session.user.id, "off");
-  await noticeShell().unread(0).catch(() => undefined);
+  // A desktop's menu bar leaves this account's notices and count out.
+  if (desktopNoticesHere()) await noticeShell().quiet(activeProfileId(), session.user.id, true).catch(() => undefined);
+  else await noticeShell().unread(0).catch(() => undefined);
   await noticeShell().watch(null).catch(() => undefined);
   return "off";
 }
@@ -236,17 +245,22 @@ async function askNotices(session: Session, workspaceIds: readonly string[], aft
 }
 
 /**
- * While the window is open on a desktop, shows the person's new comments and
- * mentions in the workspaces named and their unread count, and opens the page
- * of a notification clicked. On a phone the app's own inbox shows them while
- * it is open: the window keeps the count and what it saw, for the background
- * refresh.
+ * A desktop's window hands the app's menu bar the person's choice here and
+ * the server identities it remembers, and asks the system once to let the
+ * app show notifications; the menu bar asks and shows. On a phone the app's
+ * own inbox shows them while it is open: the window keeps the count and what
+ * it saw, for the background refresh.
  */
 export function useDesktopNotices(session: Session, workspaceIds: readonly string[]) {
   const key = workspaceIds.join(",");
   useEffect(() => {
-    const phone = phoneNoticesHere();
-    if ((!desktopNoticesHere() && !phone) || !key) return;
+    if (!desktopNoticesHere()) return;
+    void noticeShell().identities(rememberedServerIdentities()).catch(() => undefined);
+    void noticeShell().quiet(activeProfileId(), session.user.id, turnedOff(session.user.id)).catch(() => undefined);
+    void askDesktopNoticesOnce(session.user.id);
+  }, [session]);
+  useEffect(() => {
+    if (!phoneNoticesHere() || !key) return;
     const workspaces = key.split(",");
     const controller = new AbortController();
     const topic = `desktop-notices:${serverOrigin()}:${session.user.id}:${key}`;
@@ -267,13 +281,12 @@ export function useDesktopNotices(session: Session, workspaceIds: readonly strin
         if (shown.size > SHOWN_LIMIT) shown.delete(shown.values().next().value!);
       }
       if (!here) return;
-      if (!phone) for (const notice of fresh) await noticeShell().show(notice.id, notice.title, notice.body, notice.url).catch(() => undefined);
       await noticeShell().unread(answer.unreadCount).catch(() => undefined);
       // What the person saw moves on only while the window is in front: a
       // window left behind keeps the count, and what comes meanwhile waits
       // for the background refresh to show (2026-10-26: Android's hidden
       // window kept asking and marked a mention seen, so none came).
-      if (phone && document.visibilityState === "visible") {
+      if (document.visibilityState === "visible") {
         await noticeShell().watch(phoneWatch(workspaces, answer.through)).catch(() => undefined);
       }
     };
@@ -300,10 +313,9 @@ export function useDesktopNotices(session: Session, workspaceIds: readonly strin
         }
       }
     };
-    // One of the person's tabs asks for all of them, in sight or not, as the
-    // app's notifications come while it is behind; the others hear its
-    // answer (followAcrossTabs; 2026-11-13: every tab asked every 20 seconds
-    // after its own place, and each showed what came).
+    // One of the person's tabs asks for all of them, in sight or not; the
+    // others hear its answer (followAcrossTabs; 2026-11-13: every tab asked
+    // every 20 seconds after its own place, and each showed what came).
     const stopFollowing = followAcrossTabs(topic, ASK_EVERY_MS, ask, (value, here) => {
       if (value && typeof value === "object") void take(value as DesktopNoticesAnswer, here);
     }, { behind: true });
@@ -321,28 +333,15 @@ export function useDesktopNotices(session: Session, workspaceIds: readonly strin
       following = window.setTimeout(() => void ask(), FOLLOW_COUNT_MS);
     });
     const goingBehind = () => {
-      if (phone && document.visibilityState === "hidden") void ask();
+      if (document.visibilityState === "hidden") void ask();
     };
     document.addEventListener("visibilitychange", goingBehind);
-    let stopOpening: (() => void) | undefined;
-    void import("@wailsio/runtime").then(({ Events, Window }) => {
-      if (controller.signal.aborted) return;
-      stopOpening = Events.On(OPEN_NOTICE_EVENT, async (event: { data: unknown }) => {
-        const url = Array.isArray(event.data) ? event.data[0] : event.data;
-        // The app names the page in front to open it (its shown tab on a Mac);
-        // the app's other pages leave it.
-        const target = Array.isArray(event.data) ? event.data[1] : "";
-        if (typeof target === "string" && target && target !== await Window.Name().catch(() => "")) return;
-        if (typeof url === "string" && url.startsWith("/") && !url.startsWith("//")) pushRoute(url);
-      });
-    }, () => undefined);
     return () => {
       controller.abort();
       stopFollowing();
       window.clearTimeout(following);
       stopUnread();
       document.removeEventListener("visibilitychange", goingBehind);
-      stopOpening?.();
     };
   }, [key, session]);
 }

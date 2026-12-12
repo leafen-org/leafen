@@ -6,11 +6,8 @@ import { lessMotion } from "./sidePeekMotion";
  * row (useSubmenuSettledClose, PageMenu useSubmenuHover), or closed by Escape
  * or ←: it fades out over BESIDE_LEAVE_MS, fast then slow (CSS `ease`),
  * taking no presses, and is gone at the end. Gone with its menu — a press
- * outside, a row chosen, Escape on the menu — it goes at once with it. As
- * Notion's (seen 2026-11-25 in Chrome, two tabs: a block menu's "전환 ›" and
- * "색 ›" and a page "⋯"'s "알림 받기 ›" — an opacity transition of 200 ms
- * `ease` with pointer-events none, out of the page 210–222 ms after it began;
- * a press outside or a row chosen took the list and the menu at once).
+ * outside, a row chosen, Escape on the menu — it goes at once with it (a
+ * block menu's "전환 ›" and "색 ›" and a page "⋯"'s "알림 받기 ›" alike).
  */
 export const BESIDE_LEAVE_MS = 200;
 
@@ -100,12 +97,10 @@ const heldLight = new WeakMap<Element, Element>();
  * own light has gone out of it to its menu — the pointer come onto another
  * row there, an Escape or ← giving its row the focus back —, while the list
  * waits to close and as it fades, till the light comes back into the list.
- * Notion's keeps it so (seen 2026-11-25 in Chrome at 1440, dpr 2: a block
- * menu's "전환 ›" with "텍스트" lit and a page "⋯"'s "알림 받기 ›" with "답글과
- * @멘션" lit, the pointer moved onto "블록 링크 복사" and "휴지통으로 이동": the
- * row stayed lit through the 125 ms wait and the fade till the list went,
- * the menu lighting the pointer's row at once and the list's row till the
- * list began to fade).
+ * So the person sees which list is leaving (a block menu's "전환 ›" with
+ * "텍스트" lit, the pointer moved onto "블록 링크 복사": the row stays lit
+ * through the wait and the fade till the list goes, the menu lighting the
+ * pointer's row at once).
  */
 export function besideLightHeld(row: Element | null | undefined) {
   for (let at = row?.parentElement; at; at = at.parentElement) if (besideLists.has(at)) return heldLight.get(at) === row;

@@ -3,9 +3,7 @@ import { onLayersChanged } from "@/lib/overlayLayer";
 
 /**
  * The share ⌘⇧O opens over a question ("이 속성을 삭제할까요?",
- * ConfirmActionDialog), as Notion's (2026-11-26, Chrome 1440, judged by the
- * screen and one letter after each step with nothing run in the page before
- * them, in two tabs at two times): drawn under the question's shade, it takes
+ * ConfirmActionDialog): drawn under the question's shade, it takes
  * the focus and the letters, and Escape closes it first; a press lands on the
  * question — on its shade, the question goes as cancelled and the share stays,
  * the focus back on what held it in the share.

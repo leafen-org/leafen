@@ -7,8 +7,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A row deleted for good leaves every relation value that names it, as a page
-// deleted for good leaves Notion's relations. Its own page's values lose it
+// A row deleted for good leaves every relation value that names it. Its own
+// page's values lose it
 // with the row (the database deletion lifecycle's incoming turns, a row a
 // graph change takes out, a page's records deleted with it). Other pages'
 // values lose it through the relation pair runner, which takes it out of each

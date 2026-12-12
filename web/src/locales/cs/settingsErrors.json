@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Stránku se nepodařilo vytvořit: nelze se připojit k serveru.",
   "unreachableSave": "Změnu se nepodařilo uložit: nelze se připojit k serveru.",
   "backend": {
+    "groupNameTaken": "Tento název už používá jiná skupina.",
     "workspaceAdminRequired": "Je vyžadováno oprávnění správce pracovního prostoru.",
     "workspaceOwnerRequired": "Je vyžadováno oprávnění vlastníka pracovního prostoru.",
     "onlyOwnersAssignAdmin": "Role správce mohou přiřazovat pouze vlastníci pracovního prostoru.",
     "onlyOwnersManageAdmins": "Správce mohou spravovat pouze vlastníci pracovního prostoru.",
+    "serverOwnerOnly": "Jen vlastník serveru přidává a odebírá správce serveru a předává vlastnictví serveru.",
+    "serverOwnerAccount": "Toto je účet vlastníka serveru a měnit ho může jen on sám.",
+    "serverOwnerNeedsAdministrator": "Vlastnictví serveru lze předat jen jinému aktivnímu správci serveru.",
     "onlyOwnersRemoveAdmins": "Správce mohou odebírat pouze vlastníci pracovního prostoru.",
     "ownersCannotChangeRole": "Roli vlastníka pracovního prostoru zde nelze změnit. Nejprve převeďte vlastnictví.",
     "ownersCannotBeRemoved": "Vlastníka pracovního prostoru nelze odebrat. Nejprve převeďte vlastnictví.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Členové organizace musí používat ověřenou doménu organizace.",
     "workspaceUrlInUse": "Tato adresa URL pracovního prostoru se už používá.",
     "mcpConnectionsFull": "Dosáhli jste limitu připojení agentů. Odpojte v Nastavení → Funkce → Agenti připojení, které už nepoužíváte, a zkuste to znovu.",
-    "automationEmailOff": "Tento server zatím neposílá e-maily, takže krok s e-mailem nelze spustit. Administrátor nastaví poštu serveru v Nastavení → Server → Doručování e-mailů, nebo krok s e-mailem odeberte; potom automatizaci zapněte.",
+    "automationEmailOff": "Tento server zatím neodesílá e-maily, takže krok s e-mailem nemůže proběhnout. Správce nastaví poštu serveru v části Správa serveru → Doručování e-mailů, nebo krok s e-mailem odeberte; potom automatizaci zapněte.",
     "mcpConnectionHttpsRequired": "Adresa tohoto serveru není HTTPS, takže se k němu agenti nemohou připojit. Zapněte veřejnou adresu, nebo Leafen otevřete na adrese localhost a připojte se tam.",
     "mcpConnectionCodesFull": "Je tu příliš mnoho dosud nepoužitých připojovacích kódů. Kódy vyprší po 10 minutách, zkuste to tedy za chvíli znovu.",
     "invitationsFull": "Čeká příliš mnoho pozvánek. Nejprve některé zrušte.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Organizace této osoby povoluje pouze jednotné přihlášení (SSO). Řekněte jí, aby se přihlásila svým firemním účtem.",
     "permissionDenied": "Vaše oprávnění zde tuto změnu neumožňují. Požádejte někoho, kdo ji může upravovat, aby vám udělil přístup.",
     "notionMigrationMovedBefore": "Toto už bylo do tohoto pracovního prostoru přesunuto nebo se právě přesouvá, takže nový import by každou stránku zdvojil. Chcete-li přenést jen to, co se v Notionu změnilo, stiskněte u dřívějšího přesunu „Znovu importovat změny“.",
-    "deviceSignInRestricted": "Vaše organizace vyžaduje přihlášení e-mailem, heslem a kódem dvoufázového ověření, nikoli kódem zařízení: přihlaste se tak na novém zařízení."
+    "deviceSignInRestricted": "Vaše organizace vyžaduje přihlášení e-mailem, heslem a kódem dvoufázového ověření, nikoli kódem zařízení: přihlaste se tak na novém zařízení.",
+    "organizationDomainAdded": "Tato organizace už tuto doménu má. Stav domény zůstává beze změny.",
+    "organizationDomainInvalid": "Zadejte název domény, například example.com."
   }
 }

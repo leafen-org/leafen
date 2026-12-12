@@ -8,6 +8,7 @@ import { Search } from "@/icons/leafen";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import { outOfTrashIn } from "@/lib/pageIndex";
 import { usePageNames } from "@/lib/pageNames";
+import { useRowsShownAsReached } from "@/lib/rowsShownAsReached";
 import { PageTitleText } from "@/components/page/TitleWithCustomEmoji";
 import { publicMutationService } from "@/lib/publicMutationService";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
@@ -15,19 +16,17 @@ import type { Session } from "@/types";
 import styles from "@/components/settings/DeveloperSettings.module.css";
 import own from "./InternalConnection.module.css";
 
-const SHOWN_MOST = 50;
-
 /**
- * "편집 권한": the workspace's pages, found by name, each one the connection
- * reaches or not — choosing one adds it, and the pages under it, as its
- * page menu's "연결" does (page_notion_connections.go). An MCP token's page
- * chooses its own way (toggle).
+ * The workspace's pages, found by name, each one chosen or not at once — a
+ * connection's grant (page_notion_connections.go) or another choice
+ * (toggle): a guest invite link's pages (TopBarShareGuestLinks). A
+ * connection's "편집 권한" chooses in ConnectionPagesAccessDialog.
  */
 export function InternalConnectionPagesPicker({ session, grantId, toggle: change, chosen, onChanged, onClose, title, workspaceId, failedText }: {
   session: Session; grantId?: string; toggle?(pageId: string, connect: boolean): Promise<void>;
   /** Its heading where it chooses pages for something else (a guest invite link, TopBarShareGuestLinks). */
   title?: string;
-  /** The one workspace its pages come from (an MCP token's); none, every one listed. */
+  /** The one workspace its pages come from (an MCP token's, a guest invite link's); none, every one listed. */
   workspaceId?: string;
   /** What a change it can't make says when the server gives no reason. */
   failedText?: string;
@@ -43,14 +42,14 @@ export function InternalConnectionPagesPicker({ session, grantId, toggle: change
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const { zIndex } = useOverlayLayer(true, { kind: "dialog", ref: dialogRef, onEscape: onClose, initialFocus: searchRef });
-  const candidates = useMemo(() => {
-    const needle = query.trim().toLocaleLowerCase();
+  const needle = query.trim().toLocaleLowerCase();
+  const found = useMemo(() => {
     const listed = pages?.pages ?? [], outOfTrash = outOfTrashIn(listed);
-    return listed
-      .filter((page) => outOfTrash(page) && (!workspaceId || page.workspaceId === workspaceId) &&
-        (!needle || pageNames.title(page).toLocaleLowerCase().includes(needle)))
-      .slice(0, SHOWN_MOST);
-  }, [pages?.pages, query, pageNames, workspaceId]);
+    return listed.filter((page) => outOfTrash(page) && (!workspaceId || page.workspaceId === workspaceId) &&
+      (!needle || pageNames.title(page).toLocaleLowerCase().includes(needle)));
+  }, [pages?.pages, needle, pageNames, workspaceId]);
+  // Every page found, drawn as the list scrolls to them.
+  const { rows: candidates, end } = useRowsShownAsReached(found, needle);
   async function toggle(pageId: string) {
     if (busy) return;
     setBusy(pageId);
@@ -89,6 +88,7 @@ export function InternalConnectionPagesPicker({ session, grantId, toggle: change
                 <span><PageTitleText page={page} /></span>
               </label>
             ))}
+            {end ? <div ref={end} aria-hidden="true" /> : null}
           </div>
           {error ? <p className={styles.error} role="alert">{error}</p> : null}
           <div className={styles.dialogActions}>

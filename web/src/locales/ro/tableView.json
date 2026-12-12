@@ -1,5 +1,5 @@
 {
-  "addProperty": "Adaugă o proprietate",
+  "addProperty": "Adaugă proprietate",
   "propertyNamePlaceholder": "Introdu numele proprietății…",
   "chooseType": "Selectează tipul",
   "changeType": "Schimbă tipul",
@@ -10,6 +10,8 @@
   "editProperty": "Editează proprietatea",
   "verified": "Verificat",
   "verifiedUntil": "Până la {{date}}",
+  "verifiedForTip": "Verificat de <name>{{name}}</name> în perioada {{start}} – {{end}} ({{time}})",
+  "verifiedOnTip": "Verificat pe {{date}} de <name>{{name}}</name>",
   "verificationFilterVerified": "Verificat",
   "verificationFilterExpired": "Expirat",
   "verificationFilterEmpty": "Gol",

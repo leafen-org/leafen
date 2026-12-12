@@ -85,17 +85,18 @@ var mcpNotionAnswerFields = map[string]mcpNotionAnswer{
 	"notion-search": {Fields: []string{"results", "type", "has_more", "next_cursor"}, Leafen: map[string]string{
 		"notice": "that Leafen's index is still being built and the search goes on", "backlog": "how much of the index is still to build",
 	}},
-	"notion-fetch": {Fields: []string{"metadata", "title", "url", "text", "references"}, Leafen: map[string]string{
-		"workspace_id": "the workspace, on a connection reaching several", "path": "where the page is",
-		"page_last_edited_at": "when the page was last edited, for a later notion-update-page to name",
-		"verification":        "a wiki page's verification", "icon": "the page's icon", "cover": "the page's cover",
-		"font": "the page's font", "full_width": "the page's full width", "small_text": "the page's small text",
-		"truncated": "that the text stops where its blocks go on", "blocks": "the page's blocks, when include_blocks asks",
+	// Notion's fetch gives a page's cover, icon, width, text size, path,
+	// verification and last edit too (seen 2026-12-09).
+	"notion-fetch": {Fields: []string{"metadata", "title", "url", "text", "references", "cover", "icon", "full_width", "small_text",
+		"path", "verification", "page_last_edited_at"}, Leafen: map[string]string{
+		"workspace_id": "the workspace, on a connection reaching several",
+		"font":         "the page's font",
+		"truncated":    "that the text stops where its blocks go on", "blocks": "the page's blocks, when include_blocks asks",
 		"blocks_next_cursor": "where the page's blocks go on",
 		"file_versions":      "each stored file's base_version, which leafen_replace_file takes, so replacing one needs no leafen_get_file first (2026-11-26)",
 	}},
 	"notion-create-pages":                {Fields: []string{"pages"}, Leafen: mcpLeafenWarnings},
-	"notion-update-page":                 {Fields: []string{"page_id"}, Leafen: mcpLeafenWarnings},
+	"notion-update-page":                 {Fields: []string{"page_id", "url"}, Leafen: mcpLeafenWarnings},
 	"notion-duplicate-page":              {Fields: []string{"page_id", "page_url"}},
 	"notion-move-pages":                  {Fields: []string{"result"}, Leafen: mcpLeafenWarnings},
 	"notion-delete-pages":                {Fields: []string{"results", "note"}},
@@ -136,20 +137,30 @@ var mcpNotionAnswerFields = map[string]mcpNotionAnswer{
 		"next_cursor", "truncated"}},
 	"notion-restore-version":     {Fields: []string{"status", "started_at", "message"}},
 	"notion-list-page-backlinks": {Fields: []string{"backlinks", "next_cursor"}},
-	"notion-page-view":           {Fields: []string{"url", "title"}},
+	// What to show, for the client (seen 2026-12-09).
+	"notion-page-view": {Fields: []string{"kind", "page_id", "handoff"}, Leafen: map[string]string{
+		"url":   "the address that opens it in Leafen, for an agent or client that has no view of its own to hand it to",
+		"title": "the page's or database's title, to name it to the person",
+	}},
 	"notion-get-users": {Fields: []string{"object", "type", "results", "has_more", "next_cursor", "user"}, Leafen: map[string]string{
 		"guests": "where the workspace's guests are listed — given page_id — when the list holds its members alone and it has guests, as four agents looking for a guest to mention found none and no word of where (2026-12-05)",
 	}},
-	"notion-get-self":               {Fields: []string{"user", "workspace", "workspaces"}},
-	"notion-get-teams":              {Fields: []string{"results", "joined", "available", "has_more", "workspaces"}},
-	"notion-get-groups":             {Fields: []string{"results", "hasMore"}},
-	"notion-get-tool-access":        {Fields: []string{"current_tool_access"}},
-	"notion-get-setup-guide":        {Fields: []string{"guide"}},
-	"notion-list-private-pages":     mcpNotionPageList,
-	"notion-list-shared-pages":      mcpNotionPageList,
-	"notion-list-recent-pages":      mcpNotionPageList,
-	"notion-list-favorite-pages":    mcpNotionPageList,
-	"notion-update-page-favorites":  mcpNotionPageList,
+	"notion-get-self":        {Fields: []string{"user", "workspace", "workspaces"}},
+	"notion-get-teams":       {Fields: []string{"results", "joined", "available", "has_more", "workspaces"}},
+	"notion-get-groups":      {Fields: []string{"results", "hasMore"}},
+	"notion-get-tool-access": {Fields: []string{"current_tool_access"}},
+	"notion-get-setup-guide": {Fields: []string{"guide"}},
+	// Not asked of Notion (it records a person's setup on their account):
+	// what was done, and that nothing changed.
+	"notion-complete-mcp-setup":  {Fields: []string{"completed_setup", "message"}},
+	"notion-list-private-pages":  mcpNotionPageList,
+	"notion-list-shared-pages":   mcpNotionPageList,
+	"notion-list-recent-pages":   mcpNotionPageList,
+	"notion-list-favorite-pages": mcpNotionPageList,
+	// The pages given and what they became (seen 2026-12-09); Leafen's list of them too.
+	"notion-update-page-favorites": {Fields: []string{"page_urls", "favorited"}, Leafen: map[string]string{
+		"results": "each page given, its kind, address and title, as the favorites list names it",
+	}},
 	"notion-get-sidebar-tabs":       mcpNotionSidebarTabs,
 	"notion-update-sidebar-tabs":    mcpNotionSidebarTabs,
 	"notion-memory-search":          {Fields: []string{"results", "type", "has_more", "next_cursor", "notice", "backlog"}},

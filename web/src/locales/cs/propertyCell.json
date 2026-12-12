@@ -187,7 +187,7 @@
   "placeMapSmaller": "Zmenšit mapu",
   "placeSearchOffer": "Zapnout hledání míst",
   "placeSearchOfferNote": "Hledané výrazy se odesílají na Photon, veřejný server komoot.",
-  "placeSearchOfferFailed": "Hledání míst se nepodařilo zapnout. Zapnout ho můžete v Nastavení → Server → Mapa.",
+  "placeSearchOfferFailed": "Nepodařilo se zapnout vyhledávání míst. Zapnout ho můžete v části Správa serveru → Mapa.",
   "editProperty": "Upravit vlastnost",
   "deadline": {
     "label": "Termín, který nesmíte zmeškat",
@@ -250,9 +250,15 @@
   "newRelatedPage": "Vytvořit novou související stránku",
   "newPageTitle": "Zadejte název…",
   "relationMoveHere": "Přesunout vazbu této stránky na {{name}}?",
-  "relationMoveLeaves": "Vazba na {{database}} bude odebrána.",
+  "relationMoveLeaves": "Propojení s {{name}} bude odstraněno.",
   "relationMoveContinue": "Pokračovat",
   "relationMoveHint": "Stránka v této databázi může být propojena jen s jedním záznamem.",
+  "subitemCycle": {
+    "self": "Položka nemůže být nad ani pod sebou.",
+    "related": "Tyto dvě položky už jsou ve vztahu nadřazené a podřízené položky. Položka nemůže být současně nad i pod stejnou položkou.",
+    "loop": "Jejich propojení by položky vzájemně zacyklilo. Položka nemůže být pod vlastními podřízenými položkami.",
+    "ok": "OK"
+  },
   "renamePage": "Přejmenovat stránku",
   "linkAnotherPage": "Propojit další stránku",
   "addPage": "Přidat stránku",

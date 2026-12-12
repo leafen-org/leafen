@@ -24,15 +24,15 @@ type LandedStep<Shown> = (forward: boolean, shown?: Shown) => Promise<boolean>;
  * The step of a server-owned command that takes a while (a database turned
  * into a page, blocks moved to another page), for the history as it starts:
  * a ⌘Z pressed before the server has done it waits for it and takes it
- * back, as Notion's does, rather than the action before it, whose write the
+ * back, rather than the action before it, whose write the
  * page then refused while the command held it (2026-11-11: another block's
  * indent came undone, and the screen kept it apart from what was saved).
  * Landed, the step is the command's own; `fail` gives the step a command
  * that didn't happen takes. With `ahead`, a key pressed before it has landed
- * shows at once what its step will do, as Notion's answers at the key (a
- * press answers on the next frame — blocks moved to another page, taken back
- * by ⌘Z at once, came back only once the move had landed, 0.35–0.9 s after
- * the key on a NAS-class server, CPU ×2).
+ * shows at once what its step will do (a press answers on the next frame —
+ * blocks moved to another page, taken back by ⌘Z at once, came back only
+ * once the move had landed, 0.35–0.9 s after the key on a NAS-class server,
+ * CPU ×2).
  */
 export function landingNativeEditorCommand<Shown = never>(fail: () => Promise<boolean> = () => Promise.resolve(false), ahead?: CommandAhead<Shown>) {
   let settle: (step: LandedStep<Shown>) => void = () => {};
@@ -89,7 +89,7 @@ export function recordShownNativeEditorCommand(scope: string, key: string, step:
  * one ⌘Z, the first such that `takes`: a joined choice's items moved to the
  * trash, their step coming with the server's answer, and its blocks removed
  * at the press or once a question about them is answered (pageViewJoin.ts),
- * as Notion's one ⌘Z brings both back (seen 2026-11-27). Its half goes as the
+ * one ⌘Z bringing both back. Its half goes as the
  * action's own is taken, shown as it is taken, not waited for: one taken
  * before the command came goes once it comes. `stepped` hears each step
  * taken, forward or back. False where the page keeps no history to join.
@@ -137,7 +137,7 @@ export function refuseJoinedNativeEditorCommand(scope: string, step: (forward: b
 /**
  * Blocks a server-owned command made here, once the page has them, are its
  * step's own: one ⌘Z takes them away with it, a ⌘Z pressed while they were
- * on their way too (a database's ⌘D, as Notion's). False where the command
+ * on their way too (a database's ⌘D). False where the command
  * is no longer the history's latest, or made no step.
  */
 export function adoptNativeEditorCommandBlocks(scope: string, key: string, ids: readonly string[]) {

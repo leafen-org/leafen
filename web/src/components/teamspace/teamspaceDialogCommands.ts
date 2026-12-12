@@ -10,6 +10,7 @@ import type {
 import { duplicateTeamspaceName, teamspaceKindChanges, teamspaceSecurity, type DialogTeamspace, type TeamspaceSecurity } from "./teamspaceDialogModel";
 import { confirmTeamspaceSecurity } from "./teamspaceSecurityConfirm";
 import type { MakeOnce } from "@/lib/uncertainWrites";
+import { showTeamspaceChange } from "@/lib/teamspaceShownAtPress";
 
 export type TeamspaceFields = Pick<TeamspaceMutationInput, "name" | "icon" | "description" | "access" | "memberPageRole"
   | "openPageRole" | "membersCanInvite" | "membersCanEditSidebar" | "disablePublishing" | "disableGuests" | "disableExport">;
@@ -38,10 +39,11 @@ export function teamspaceDialogCommands({ execute, selected, settings, teamspace
 
   // A teamspace's settings with some changed, saved after the writes before
   // it, the rest as their answers left them, so a change pressed while
-  // another is out keeps that one's too.
+  // another is out keeps that one's too. A new name or icon shows at once
+  // where the teamspace is drawn (lib/teamspaceShownAtPress.ts).
   function saveWith(teamspace: DialogTeamspace | undefined, changes: Partial<TeamspaceFields>, success: string, expectedRevision = teamspace?.revision) {
     if (!teamspace || expectedRevision === undefined) return Promise.resolve(false as const);
-    return execute((latest) => {
+    const saved = execute((latest) => {
       const current = latest(teamspace);
       return {
         action: "update", teamspaceId: current.id, expectedRevision, name: current.name, icon: current.icon,
@@ -50,13 +52,14 @@ export function teamspaceDialogCommands({ execute, selected, settings, teamspace
         membersCanEditSidebar: current.membersCanEditSidebar, ...changes,
       };
     }, success);
+    showTeamspaceChange(teamspace.id, changes, saved);
+    return saved;
   }
   function saveSelectedWith(changes: Partial<TeamspaceFields>, success: string, expectedRevision = selected?.revision) {
     return saveWith(selected, changes, success, expectedRevision);
   }
   // A teamspace not open to everybody is opened before it becomes a default
-  // one, as Notion's "기본" makes it open (its code, 2026-11-11), since
-  // everybody is in each default teamspace; its revision then.
+  // one, since everybody is in each default teamspace; its revision then.
   async function opened(teamspace: DialogTeamspace, success: string) {
     if (teamspace.access === "open") return teamspace.revision;
     const result = await saveWith(teamspace, teamspaceKindChanges(teamspace, "open"), success);
@@ -111,7 +114,7 @@ export function teamspaceDialogCommands({ execute, selected, settings, teamspace
     leaveSelected(success: string) { return selected ? execute({
       action: "leave", teamspaceId: selected.id, expectedRevision: selected.revision,
     }, success) : Promise.resolve(false as const); },
-    // A copy keeps the settings, not the pages or the members, as Notion's.
+    // A copy keeps the settings, not the pages or the members.
     duplicate(teamspace: DialogTeamspace, success: string) { return execute({
       action: "create", expectedRevision: 0, name: duplicateTeamspaceName(teamspace.name, teamspaces.map((item) => item.name)),
       icon: teamspace.icon, description: teamspace.description, access: teamspace.access,
@@ -133,7 +136,7 @@ export function teamspaceDialogCommands({ execute, selected, settings, teamspace
         principalId: member.principalId, memberRole: role, ...(pageRole ? { pageRole } : {}) }, success) : Promise.resolve(false);
     },
     // A workspace owner making themselves its owner from their own row, after
-    // Notion's privileged question (teamspacePrivilegedQuestion): the one
+    // the privileged question (teamspacePrivilegedQuestion): the one
     // add the server lets them make where they don't manage it
     // (privilegedTeamspaceSelfMembership).
     becomeOwner(currentUserId: string, success: string) {
@@ -154,8 +157,8 @@ export function teamspaceDialogCommands({ execute, selected, settings, teamspace
       }
       return added;
     },
-    // A group made a member of the teamspace just made from it, as Notion's
-    // "그룹 정보로 팀스페이스 생성" (its code, 2026-11-11).
+    // A group made a member of the teamspace just made from it ("그룹 정보로
+    // 팀스페이스 생성").
     addGroupToCreated(created: { id: string; revision: number }, groupId: string, role: TeamspaceMemberRole, success: string) {
       return execute({ action: "add_member", teamspaceId: created.id, expectedRevision: created.revision,
         principalType: "group", principalId: groupId, memberRole: role }, success);
@@ -177,8 +180,8 @@ export function teamspaceDialogCommands({ execute, selected, settings, teamspace
       action: "set_default", teamspaceId: teamspace.id, defaultTeamspaceId: teamspace.id,
       expectedRevision: teamspace.revision,
     }, success); },
-    // Archiving and restoring say so in a toast naming the teamspace, as
-    // Notion's (seen 2026-11-07); the caller tells, no line stays here.
+    // Archiving and restoring say so in a toast naming the teamspace; the
+    // caller tells, no line stays here.
     archiveSelected() { return selected ? execute({
       action: "archive", teamspaceId: selected.id, expectedRevision: selected.revision,
     }, "") : Promise.resolve(false as const); },

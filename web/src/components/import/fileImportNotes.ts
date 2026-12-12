@@ -43,9 +43,12 @@ function namesWithin(names: readonly string[]) {
 /** Why a file couldn't be converted or imported, in the reader's words. */
 export function fileImportFailure(caught: unknown, t: TFunction) {
   if (caught instanceof FileImportTooLargeError || caught instanceof ZipEntryTooLargeError) return t("importDialog:batch.tooLarge");
+  // A PDF that can't be opened is said as any file that can't be read; one
+  // that opens with no text on its pages, as a scan.
   if (caught instanceof PdfReadError) {
     return t(caught.reason === "encrypted" ? "importDialog:batch.pdfEncrypted"
-      : caught.reason === "no_text" ? "importDialog:batch.pdfNoText" : "importDialog:batch.pdfUnreadable");
+      : caught.reason === "no_text" ? "importDialog:batch.pdfNoText"
+      : caught.reason === "malformed" ? "importDialog:batch.unreadable" : "importDialog:batch.pdfUnreadable");
   }
   if (caught instanceof SpreadsheetReadError || caught instanceof BookReadError || caught instanceof XlsReadError || caught instanceof ZipReadError
     || (caught instanceof Error && /Word document/.test(caught.message))) return t("importDialog:batch.unreadable");

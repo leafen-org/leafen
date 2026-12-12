@@ -11,8 +11,7 @@ import (
 // looks for: every word, a phrase's too, as the keywords split them
 // (workspace_search_keywords.go), a word of letters and digits as its parts,
 // marked side by side as one where they stand so (workspaceSearchPassageOf):
-// "13차" marks "[13차] 회의록", "[13 차]" and "[13]일에", as Notion's search
-// marks them (seen 2026-11-30).
+// "13차" marks "[13차] 회의록", "[13 차]" and "[13]일에".
 func workspaceSearchHighlightWords(plainQuery string) []string {
 	words := []string{}
 	for _, field := range strings.Fields(plainQuery) {
@@ -31,17 +30,12 @@ func workspaceSearchHighlightWords(plainQuery string) []string {
 // the words it is (workspace_search_weight.go): a whole word, a word's stem,
 // or a part of a word of letters and digits ("Morvenal" of "Morvenal4291");
 // a word of a script written without spaces anywhere in a word, and a word
-// of an English keyword's stem, the whole word (seen 2026-11-16 in two tabs,
-// on pages 5 to 18 minutes old: for "grindle" "grindles line three", for
-// "grindles" "grindle line one"). A word only starting with a keyword
-// ("morvenalx") or holding it inside ("premorvenal") is none, as Notion's
-// highlights leave such lines out (seen 2026-11-11: for "morvenal" it showed
-// "w398 d morvenal-tail", "w398 e Morvenal4291" and "w398 g morvenal end",
-// not "w398 b morvenalx" nor "w398 c premorvenal"). Notion's stemmer reads
-// by a dictionary, so for made-up words it leaves out some lines the app's
-// Porter2 stem takes ("w398 f morvenals" for "morvenal"; 2026-11-16, two
-// tabs: "yelbrins beta" for "yelbrin", the other word's lines for "yelbrins",
-// "pobbler" and "pobblers").
+// of an English keyword's stem, the whole word (for "grindle" "grindles
+// line three", for "grindles" "grindle line one"). A word only starting with
+// a keyword ("morvenalx") or holding it inside ("premorvenal") is none (for
+// "morvenal", "w398 d morvenal-tail", "w398 e Morvenal4291" and "w398 g
+// morvenal end", not "w398 b morvenalx" nor "w398 c premorvenal"); the
+// Porter2 stem takes "w398 f morvenals" for "morvenal" too.
 func workspaceSearchKeywordsFound(shown []rune, words []string) []workspaceSearchKeywordAt {
 	folded, of := workspaceSearchFoldedRunes(shown)
 	found := []workspaceSearchKeywordAt{}
@@ -101,6 +95,9 @@ func workspaceSearchKeywordsFound(shown []rune, words []string) []workspaceSearc
 			}
 		}
 	}
+	// A word of Korean by its morphemes, where it isn't found as written
+	// (workspace_search_korean_keywords.go).
+	found = searchKoreanKeywordsFound(folded, of, len(shown), words, found)
 	slices.SortStableFunc(found, func(a, b workspaceSearchKeywordAt) int { return a.place[0] - b.place[0] })
 	return found
 }

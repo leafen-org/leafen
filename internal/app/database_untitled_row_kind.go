@@ -9,14 +9,14 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database of one of Notion's kinds calls its rows without a title by its
+// A database of one of the known kinds calls its rows without a title by its
 // kind's word while it has neither a name of its own for them nor an
 // untitled default template to name them by (databaseUntitledRowName): a
-// task database "새 작업" ("New task") however it became one — Notion's
-// database turned into a task database by hand names an untitled row so in
-// its title's place, its window, its path, a sub-page's path below it, the
-// sidebar and its template menu alike (seen 2026-11-26, where a plain
-// database's reads "새 페이지" and a task tracker's "신규 작업") — a Sprints
+// task database "새 작업" ("New task") however it became one — a database
+// turned into a task database by hand names an untitled row so in its
+// title's place, its window, its path, a sub-page's path below it, the
+// sidebar and its template menu alike, where a plain database's reads "새
+// 페이지" and a task tracker's "신규 작업" — a Sprints
 // database "새 스프린트", one made as projects "새 프로젝트", as meeting notes
 // "신규 회의", from the docs hub "새 문서", from the goal tracker "새 목표". The web names them by the same
 // kinds in the same order, in its reader's language (web/src/lib/

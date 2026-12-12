@@ -32,8 +32,8 @@ function keepStatus(key: string, status: WorkspaceMembershipRequestStatus) {
 
 /**
  * Whether a guest may ask to become a member of the workspace, and the
- * window that asks, as Notion's guest "새로" opens it where the workspace
- * takes such requests (seen 2026-11-12, a Plus workspace's guest); where it
+ * window that asks, as a guest's "새로" opens it where the workspace
+ * takes such requests; where it
  * takes none "새로" stays the new workspace's menu. On a phone it asks in a
  * short sheet instead (WorkspaceMembershipRequestSheet), the same request
  * and state. Only the person's own request state is read, again wherever it
@@ -80,7 +80,7 @@ function WorkspaceMembershipRequestDialog({ session, workspaceId, status, onStat
   onClose(): void;
 }) {
   const { t } = useTranslation(["sidebar", "workspaceSettingsDialog", "common"]);
-  // Why the person asks, as Notion's "메시지 추가 — 이유(선택 사항)"; it goes with the request.
+  // Why the person asks ("메시지 추가 — 이유(선택 사항)"); it goes with the request.
   const { busy, error, message, setMessage, send } = useMembershipRequestSend(session, workspaceId, status, onStatus);
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();

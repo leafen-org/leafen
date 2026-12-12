@@ -69,6 +69,8 @@
   "keptChangeRefused": "Serveren godtok ikke en endring som ble beholdt på denne enheten, så den er fjernet herfra.",
   "dlpRefusedEdits": "Organisasjonens retningslinjer for datatapsforebygging blokkerer et sensitivt begrep i det du skrev, så denne siden blir ikke lagret. Fjerner du begrepet, lagres den; inntil da finnes den bare på denne enheten.",
   "dlpRefusedEditsInLine": "Organisasjonens retningslinjer for datatapsforebygging blokkerer et sensitivt begrep i linjen som begynner med «{{line}}», så denne siden blir ikke lagret. Fjerner du begrepet fra den linjen, lagres den; inntil da finnes den bare på denne enheten.",
+  "heldNotice": "Ikke lagret · Denne siden inneholder et begrep som organisasjonen din blokkerer",
+  "heldShowNotice": "Vis varsel",
   "lockRefusedKept": "Endringer som ble gjort her og ikke kunne sendes, er fjernet. Kopier det du skrev, for å beholde det.",
   "unsavedChanges": "Endringen din kunne ikke beholdes på denne enheten og er ikke lagret ennå. Hold denne fanen åpen – den sendes på nytt når serveren eller denne enheten kan ta imot den.",
   "copyRefusedEdits": "Kopier",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} redigering vil bli synkronisert neste gang du er tilkoblet. Den lagres på denne enheten.",
     "tipPending_other": "{{count}} redigeringer vil bli synkronisert neste gang du er tilkoblet. De lagres på denne enheten.",
     "tipReadOnly": "Du er ikke koblet til serveren. Kobler til på nytt …",
-    "retryHint": "Trykk for å prøve å koble til nå"
+    "retryHint": "Trykk for å prøve å koble til nå",
+    "heldLabel": "Ikke lagret",
+    "heldHint": "Trykk for å se varselet igjen"
   },
   "offlineMark": {
     "title": "Ingen forbindelse til serveren",

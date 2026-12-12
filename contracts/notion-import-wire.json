@@ -18,7 +18,9 @@
     { "goName": "notionImportFileOutcomeItems", "tsName": "fileOutcomeItems", "value": 100 },
     { "goName": "notionImportBlockIssueItems", "tsName": "blockIssueItems", "value": 100 },
     { "goName": "notionImportedPeopleItems", "tsName": "personMappingItems", "value": 32 },
-    { "goName": "notionImportedPeopleMembers", "tsName": "personMappingMembers", "value": 32 }
+    { "goName": "notionImportedPeopleMembers", "tsName": "personMappingMembers", "value": 32 },
+    { "goName": "notionMigrationLastMinute", "tsName": "migrationLastMinute", "value": 1 },
+    { "goName": "notionMigrationAlmostDoneShare", "tsName": "migrationAlmostDoneShare", "value": 500 }
   ],
   "errors": [
     { "goName": "errorCodeNotionImportConnectionFailed", "tsName": "connectionFailed", "value": "LEAFEN_NOTION_IMPORT_CONNECTION_FAILED" },
@@ -101,6 +103,8 @@
       "tsValuesName": "nativeNotionImportBlockIssueReasons",
       "values": [
         { "goName": "notionImportIssueUnsupportedBlock", "tsName": "unsupportedBlock", "value": "unsupported_block_type" },
+        { "goName": "notionImportIssueBlockNotGiven", "tsName": "blockNotGiven", "value": "block_not_given" },
+        { "goName": "notionImportIssueBlockNotGivenRemake", "tsName": "blockNotGivenRemake", "value": "block_not_given_remake" },
         { "goName": "notionImportIssueInvalidBlock", "tsName": "invalidBlock", "value": "block_content_invalid" },
         { "goName": "notionImportIssueSettingOmitted", "tsName": "settingOmitted", "value": "block_setting_omitted" },
         { "goName": "notionImportIssueTextLinkOmitted", "tsName": "textLinkOmitted", "value": "text_link_omitted" },
@@ -161,6 +165,7 @@
         { "goName": "notionMigrationVerifySettingSorts", "tsName": "sorts", "value": "sorts" },
         { "goName": "notionMigrationVerifySettingFilter", "tsName": "filter", "value": "filter" },
         { "goName": "notionMigrationVerifySettingGroup", "tsName": "group", "value": "group" },
+        { "goName": "notionMigrationVerifySettingOther", "tsName": "other", "value": "other" },
         { "goName": "notionMigrationVerifyEmptyInNotion", "tsName": "emptyInNotion", "value": "empty_in_notion" },
         { "goName": "notionMigrationVerifyOneWay", "tsName": "oneWay", "value": "one_way" },
         { "goName": "notionMigrationVerifyComputed", "tsName": "computed", "value": "computed" }
@@ -728,7 +733,19 @@
         { "goName": "Failure", "jsonName": "failure", "goType": "*notionMigrationRunFailure", "tsType": "NativeNotionMigrationRunFailure | null", "optional": true },
         { "goName": "Verify", "jsonName": "verify", "goType": "*notionMigrationVerify", "tsType": "NativeNotionMigrationVerify | null", "optional": true },
         { "goName": "Estimate", "jsonName": "estimate", "goType": "*notionMigrationEstimate", "tsType": "NativeNotionMigrationEstimate | null", "optional": true },
-        { "goName": "Tally", "jsonName": "tally", "goType": "*notionMigrationRunTally", "tsType": "NativeNotionMigrationRunTally | null", "optional": true }
+        { "goName": "Tally", "jsonName": "tally", "goType": "*notionMigrationRunTally", "tsType": "NativeNotionMigrationRunTally | null", "optional": true },
+        { "goName": "Moved", "jsonName": "moved", "goType": "*notionMigrationMovedCounts", "tsType": "NativeNotionMigrationMovedCounts | null", "optional": true }
+      ]
+    },
+    {
+      "goName": "notionMigrationMovedCounts",
+      "tsName": "NativeNotionMigrationMovedCounts",
+      "fields": [
+        { "goName": "Pages", "jsonName": "pages", "goType": "int", "tsType": "number" },
+        { "goName": "Databases", "jsonName": "databases", "goType": "int", "tsType": "number" },
+        { "goName": "Rows", "jsonName": "rows", "goType": "int", "tsType": "number" },
+        { "goName": "Blocks", "jsonName": "blocks", "goType": "int", "tsType": "number" },
+        { "goName": "Planned", "jsonName": "planned", "goType": "*notionMigrationPlanCounts", "tsType": "NativeNotionMigrationPlanCounts | null", "optional": true }
       ]
     },
     {
@@ -787,7 +804,19 @@
         { "goName": "Notion", "jsonName": "notion", "goType": "string", "tsType": "string" },
         { "goName": "Leafen", "jsonName": "leafen", "goType": "string", "tsType": "string" },
         { "goName": "Reason", "jsonName": "reason", "goType": "string", "tsType": "string" },
-        { "goName": "Fix", "jsonName": "fix", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "Fix", "jsonName": "fix", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Dropped", "jsonName": "dropped", "goType": "[]notionMigrationVerifyDropped", "tsType": "NativeNotionMigrationVerifyDropped[]", "optional": true, "omitWhenZero": true }
+      ]
+    },
+    {
+      "goName": "notionMigrationVerifyDropped",
+      "tsName": "NativeNotionMigrationVerifyDropped",
+      "fields": [
+        { "goName": "Setting", "jsonName": "setting", "goType": "string", "tsType": "string" },
+        { "goName": "Notion", "jsonName": "notion", "goType": "string", "tsType": "string" },
+        { "goName": "Say", "jsonName": "say", "goType": "string", "tsType": "string", "optional": true, "omitWhenZero": true },
+        { "goName": "Why", "jsonName": "why", "goType": "string", "tsType": "string" },
+        { "goName": "Cut", "jsonName": "cut", "goType": "bool", "tsType": "boolean", "optional": true, "omitWhenZero": true }
       ]
     },
     {

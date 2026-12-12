@@ -69,6 +69,8 @@
   "keptChangeRefused": "De server heeft een op dit apparaat bewaarde wijziging niet geaccepteerd, dus deze is hier verwijderd.",
   "dlpRefusedEdits": "Het beleid voor gegevensverliespreventie van je organisatie blokkeert een gevoelige term in wat je hebt geschreven, dus deze pagina wordt niet opgeslagen. Haal de term weg en de pagina wordt opgeslagen; tot die tijd staat hij alleen op dit apparaat.",
   "dlpRefusedEditsInLine": "Het beleid voor gegevensverliespreventie van je organisatie blokkeert een gevoelige term in de regel die begint met “{{line}}”, dus deze pagina wordt niet opgeslagen. Haal de term uit die regel en de pagina wordt opgeslagen; tot die tijd staat hij alleen op dit apparaat.",
+  "heldNotice": "Niet opgeslagen · Deze pagina bevat een term die je organisatie blokkeert",
+  "heldShowNotice": "Melding tonen",
   "lockRefusedKept": "Wijzigingen die hier zijn aangebracht en niet konden worden verzonden, zijn verwijderd. Kopieer wat je hebt geschreven om het te bewaren.",
   "unsavedChanges": "Kon je wijziging niet op dit apparaat bewaren; hij is nog niet opgeslagen. Houd dit tabblad open — hij wordt opnieuw verzonden zodra de server of dit apparaat hem kan aannemen.",
   "copyRefusedEdits": "Kopiëren",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} bewerking wordt de volgende keer dat je online komt gesynchroniseerd. Deze blijft op dit apparaat bewaard.",
     "tipPending_other": "{{count}} bewerkingen worden de volgende keer dat je online komt gesynchroniseerd. Deze blijven op dit apparaat bewaard.",
     "tipReadOnly": "Je bent niet verbonden met de server. Opnieuw verbinden…",
-    "retryHint": "Druk om nu verbinding te maken"
+    "retryHint": "Druk om nu verbinding te maken",
+    "heldLabel": "Niet opgeslagen",
+    "heldHint": "Klik om de melding opnieuw te bekijken"
   },
   "offlineMark": {
     "title": "Geen verbinding met de server",

@@ -26,7 +26,7 @@ export function useNativeList<T>({ items, open = true, listRef, label, keyOf, te
       collator: new Intl.Collator(undefined, { usage: "search", sensitivity: "base" }) })
     : nativeMenuKeyboardDelegate(state.collection, state.disabledKeys, listRef),
   [layout, direction, state.collection, state.disabledKeys, listRef]);
-  // A list's rows scroll as Notion's menus scroll theirs (`useKeyWalkScroll`); a grid's, Aria's way.
+  // A list's rows scroll as the menus scroll theirs (`useKeyWalkScroll`); a grid's, Aria's way.
   const { listBoxProps } = useListBox({ ...(layout === "grid" ? {} : ariaScrollsNothing), "aria-label": label, autoFocus: open && autoFocus && firstKey === undefined ? "first" : false,
     keyboardDelegate: delegate, shouldFocusWrap: true, shouldFocusOnHover: false, escapeKeyBehavior: "none",
     onAction: key => { const entry = state.collection.getItem(key)?.value; if (entry) onAction(entry.item); },

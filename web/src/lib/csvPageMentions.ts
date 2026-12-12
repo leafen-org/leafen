@@ -3,7 +3,7 @@ import { exportedFileTitle, titleFromFileName } from "./pageMarkdownImportModel"
 
 /**
  * An export's CSV writes a page a cell mentions as its name and its file's
- * path in parentheses (Notion's, seen 2026-11-13: "행 둘 행제목쪽 (…/행제목쪽
+ * path in parentheses, as Notion's export does ("행 둘 행제목쪽 (…/행제목쪽
  * <id>.html) "), the path from the export's top, and names the page of a row
  * whose title mentions one with "@" and the name ("행 둘 @행제목쪽 <id>.html").
  * Brought back, a mention of a page the import brings is that page's

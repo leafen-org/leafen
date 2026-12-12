@@ -1,5 +1,5 @@
 /* The 24px "⋯" on a "더 불러오기" line and its "처음 불러오기에서 보기"
-   menu, as Notion's (seen 2026-10-01). */
+   menu. */
 .limitButton {
   display: inline-flex;
   flex: none;
@@ -53,7 +53,7 @@
   text-align: start;
   cursor: pointer;
 }
-/* Rows 1px apart, as Notion's menus (seen 2026-10-27). */
+/* Rows 1px apart. */
 .item + .item {
   margin-top: var(--menu-row-space);
 }

@@ -1,8 +1,8 @@
 import { type RefObject, useLayoutEffect } from "react";
 
 // A media block's caption sits under the picture, player or embed frame at
-// its width, as Notion's (2026-10-16: it ran across the whole block from its
-// left edge; 2026-11-11: an embed in its 400 box, its caption in the box):
+// its width (it once ran across the whole block from its left edge; an
+// embed in its 400 box has its caption in the box):
 // where the shown media sits in the block goes to the caption as two CSS
 // values (EditorImageBlocks.module.css .caption).
 export function useCaptionUnder(shownRef: RefObject<HTMLElement | null>, key: unknown, across = false) {
@@ -24,8 +24,8 @@ export function useCaptionUnder(shownRef: RefObject<HTMLElement | null>, key: un
       const place = () => {
         const around = lane.getBoundingClientRect();
         // Across, it takes the column's own frame, 2px in from the block either
-        // side as a caption is (Notion's, seen 2026-11-16: 495.5..1199.5 under a
-        // 200px linked picture, its text 2px in and its "ALT" at 1165..1200).
+        // side as a caption is (under a 200px linked picture, its text 2px in
+        // and its "ALT" at the frame's end).
         const box = across ? { left: around.left + 2, width: around.width - 4 } : shown.getBoundingClientRect();
         host.style.setProperty("--media-caption-left", `${Math.round(box.left - around.left)}px`);
         host.style.setProperty("--media-caption-width", `${Math.round(box.width)}px`);

@@ -153,7 +153,7 @@ func openAppGuestSession(app core.App, token, address string, now time.Time) (ap
 	if manifest.Surfaces.FullPage != nil {
 		entry = manifest.Surfaces.FullPage.Entry
 	}
-	return appGuestSessionWire{Name: manifest.Name, Slug: install.Slug, Version: manifest.Version, Developer: appDeveloper(manifest),
+	return appGuestSessionWire{Name: manifest.Name, Slug: install.Slug, Version: manifest.Version, Developer: appDeveloper(manifest, ""),
 		Builtin:  appInstallBuiltin(app, install),
 		FrameURL: appFramePrefix + ticket + "/" + entry, GuestToken: guestToken, Room: link.Room, ExpiresAt: expires.UnixMilli()}, nil
 }

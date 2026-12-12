@@ -40,7 +40,9 @@ func admitWorkspaceImportBatchIntoDatabase(
 	if bindErr != nil || dataSourceID == "" {
 		return false, apiError(event, http.StatusForbidden, errorCodePermissionDenied, "You don't have permission to import.")
 	}
-	if _, err := authorizeWorkspaceImportWriter(event.App, userID, workspaceID, dataSourceID); err != nil {
+	if _, err := authorizeWorkspaceImportWriter(event.App, userID, workspaceID, dataSourceID); isPermissionDenied(err) {
+		return false, answerWorkspaceImportDenied(event, userID, workspaceID, "", dataSourceID)
+	} else if err != nil {
 		return false, workspaceImportBatchPersonRefused(event, err, "batch-authorize")
 	}
 	return true, nil

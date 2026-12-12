@@ -72,10 +72,11 @@ func appCatalogUnavailable(app core.App, userID string, manager bool) (func(appI
 }
 
 // showAppInstallNotes adds to an install's answer what its data couldn't
-// finish and, while no one may use it, how to choose who.
+// finish and, while no one may use it, how to choose who. An app open by
+// default is open to every organization's people until one turns it off.
 func showAppInstallNotes(app core.App, install storedAppInstall, wire *appInstallWire) {
 	showAppDataFailures(app, install, wire)
-	if install.RemovedAt != 0 {
+	if install.RemovedAt != 0 || install.OpenByDefault {
 		return
 	}
 	for _, grant := range wire.Grants {
@@ -97,9 +98,9 @@ func appInstallNobodyNext(installID string, tenancies []appTenancyWire) string {
 		keys = appTenancyKeysSaid(tenancies)
 	}
 	return strings.Join([]string{
-		"No one can use this app yet.",
-		fmt.Sprintf(`PUT /admin/apps/installs/%s/grants with {"grants": [{"tenancyKey": "<key>", "everyone": true, "userIds": []}]} gives it to everyone in an organization, <key> being %s;`, installID, keys),
-		"to name people instead, set everyone false and put their IDs from GET /admin/apps/people?tenancy=<key> in userIds.",
+		"No one can use this app yet: it was installed before a new install opened to every organization at first.",
+		fmt.Sprintf(`An organization's owner or IT admin turns it on with PUT /organizations/{organizationId}/apps/%s/grant and {"everyone": true};`, installID),
+		fmt.Sprintf(`the server's administrator may PUT /admin/apps/installs/%s/grants with {"grants": [{"tenancyKey": "<key>", "everyone": true, "userIds": []}]}, <key> being %s.`, installID, keys),
 		"An organization's apps are for the owners and members of its workspaces: its guests use none.",
 	}, " ")
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { collaborationLost } from "@/lib/collaborationStatus";
+import { useDLPHeldPage } from "@/lib/dlpHeldText";
 import { inlineDatabaseOpenedAlone } from "@/lib/inlineDatabaseFullPage";
 import { useOpenPageBody, type OpenPageBody } from "@/lib/openPageBody";
 import { usePageBusy } from "@/lib/pageBusy";
@@ -25,11 +26,7 @@ export type { DrawnPage };
  * reads this: the page link keys and the Mac app's "현재 페이지 링크 복사"
  * (useAuthenticatedProductShortcuts.ts), the parent key (drawnPageParent),
  * search's "현재 페이지", the sync badge (useDrawnPageSync) and
- * the top bar's "오프라인". On a row's page they read nothing, where Notion's
- * row page is a page to them all (seen 2026-11-18 on a row opened at its
- * address and one opened whole from its peek: ⌘⌥L copies its link, ⌘K marks
- * it "현재 페이지" and leaves it out of the pages visited, ⌘⇧U goes up to its
- * database, its bar says "오프라인").
+ * the top bar's "오프라인". On a row's page they read nothing.
  */
 export function useDrawnPage(selectedPage: Page | null, routePageId: string | null) {
   const pageNames = usePageNames();
@@ -46,8 +43,7 @@ export function useDrawnPage(selectedPage: Page | null, routePageId: string | nu
   const parentId = (page ? page.parentId : row?.parentId) || null;
   const drawnPage = useMemo<DrawnPage | null>(() => (id ? { id, title, inTrash, parentId } : null), [id, title, inTrash, parentId]);
   // The page view's page under a database's page opened full over it is not
-  // visited: that page keeps its own visit (DatabaseRowPage), as Notion's
-  // opens at its own address, its database's page unvisited.
+  // visited: that page keeps its own visit (DatabaseRowPage), its database's page unvisited.
   return { visitedPage, drawnPage, showRow, visitedPageCovered: Boolean(fullAt) };
 }
 
@@ -58,14 +54,18 @@ export function useDrawnPage(selectedPage: Page | null, routePageId: string | nu
  * `viewPageId`), or the one a database's page drawn whole tells
  * (lib/openPageBody.ts), over its database's page too. One in the trash or
  * held by an operation has no live editing to lose: that is no lost
- * connection (2026-11-05: a page being deleted said so).
+ * connection (2026-11-05: a page being deleted said so). Nor is one whose
+ * text waits here for a term the organization blocks, its room closed on
+ * purpose (lib/dlpHeldText.ts): `held` says that, for the bar to say why.
  */
 export function useDrawnPageSync(drawn: DrawnPage | null, viewBody: OpenPageBody, viewPageId: string | null) {
   const body = useOpenPageBody(drawn && drawn.id === viewPageId ? viewBody : null, drawn?.id ?? null);
-  const takesNoLiveEdits = Boolean(usePageBusy(drawn?.id ?? null)) || drawn?.inTrash === true;
+  const held = useDLPHeldPage(drawn?.id ?? null);
+  const takesNoLiveEdits = Boolean(usePageBusy(drawn?.id ?? null)) || drawn?.inTrash === true || held !== null;
   return {
     realtimeLost: Boolean(drawn) && !takesNoLiveEdits && collaborationLost(body.state),
     readOnly: Boolean(drawn) && !body.canEdit && !body.canSuggest,
+    held,
   };
 }
 
@@ -73,18 +73,12 @@ export function useDrawnPageSync(drawn: DrawnPage | null, viewBody: OpenPageBody
  * Where the parent key (⌘⇧U) goes from the page drawn, as its path's piece
  * just above it opens (pagePathPieces.ts pathParent): a page's parent page; a
  * database's page its database — a full-page one's page, an inline one opened
- * alone at the view its reader (`userId`) last chose there, as Notion's goes
- * up from a row's page (seen 2026-11-18, at its address and opened whole;
- * 2026-12-03, at the view last opened there); and from a database opened
+ * alone at the view its reader (`userId`) last chose there; and from a database opened
  * alone the page holding it. Under a database of several sources it passes
  * the source's piece by for the database's own: the database opens at the
  * view last chosen there whichever source that view shows, and at its own
  * first view where none was chosen — not the source's first, which the
- * source's piece opens — as Notion's (seen twice 2026-12-03 in Chrome, two
- * tabs at different times, inline and full-page databases of two sources:
- * from a row of the second source with none chosen its first view, of the
- * first source; with a view of the row's source chosen, or of the other
- * source, that view). One of the reader's pages opens as a page (`page`),
+ * source's piece opens. One of the reader's pages opens as a page (`page`),
  * another piece at its address; none at the top, or above it in the trash.
  */
 export function drawnPageParent(drawn: DrawnPage | null, pages: readonly Page[], userId?: string): { page?: Page; href: string } | null {

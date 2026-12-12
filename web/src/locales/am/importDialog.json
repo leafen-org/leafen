@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "በNotion ውስጥ",
     "items": [
-      "app.notion.com/developers/connections ይክፈቱ (በNotion የገንቢ መሣሪያዎች ውስጥ “Developer connections”)፣ Notion ከጠየቀም ወደ Notion ይግቡ።",
-      "በዝርዝሩ ውስጥ ቀደም ሲል ለLeafen የፈጠሩት ግንኙነት ካለ፣ አዲስ ከመፍጠር ይልቅ ያንን ይክፈቱ (ከእንግዲህ የማይጠቀሙበት በገጹ “አደጋ ዞን” ውስጥ ሊሰረዝ ይችላል)። አለበለዚያ “አዲስ ግንኙነት” ይጫኑ፣ በ“የግንኙነት ስም” ውስጥ እንደ Leafen ያለ ስም ይጻፉ፣ “የማረጋገጫ ዘዴ”ን በ“API ቶከን” ላይ ያቆዩ፣ ከጠየቀ የሚያስተላልፉትን የሥራ ቦታ ይምረጡ፣ ከዚያ “ግንኙነት ይፍጠሩ” ይጫኑ። ግንኙነት መፍጠር የNotion የገንቢ ውሎችን መቀበል ማለት ነው።",
-      "በግንኙነቱ ገጽ ላይ “የይዘት መዳረሻ” ይክፈቱ፣ “መዳረሻን ያስተካክሉ” ይጫኑ፣ ለማስተላለፍ የሚፈልጉትን የላይኛውን ገጾች ይምረጡ እና “ያስቀምጡ” ይጫኑ። በእነሱ ሥር ያሉ ገጾችም አብረው ይመጣሉ።",
-      "ወደ “ውቅር” ተመልሰው በ“ችሎታዎች” ሥር “ይዘት ያንብቡ” እና “አስተያየቶችን ያንብቡ” ላይ ምልክት ያድርጉ (ያለ “አስተያየቶችን ያንብቡ” አስተያየቶች አይመጡም)። Leafen የሚያነብ ብቻ ስለሆነ “ይዘት ያዘምኑ”፣ “ይዘት ያስገቡ” እና “አስተያየቶችን ያስገቡ” ሳይመረጡ ሊቆዩ ይችላሉ። በ“የተጠቃሚ ችሎታዎች” ሥር “የተጠቃሚ መረጃ ኢሜይል አድራሻዎችን ጨምሮ ያንብቡ” ይምረጡ (ይህም የNotion ሰዎች በኢሜይል ከLeafen አባላት ጋር እንዲጣጣሙ እና እንዲጋበዙ ያደርጋል)። ከዚያ ቶከኑን (ntn_…) ከ“API ቶከን” አጠገብ ባለው የመቅዳት ቁልፍ ይቅዱ።"
+      "app.notion.com/developers/connections ይክፈቱ (በNotion የገንቢ መሣሪያዎች ውስጥ “Developer connections”) እና Notion እንዲገቡ ከጠየቀ ወደ Notion ይግቡ።",
+      "ዝርዝሩ ቀደም ሲል ለLeafen የሠሩት ግንኙነት ካለው፣ አዲስ ከመፍጠር ይልቅ ያንን ይክፈቱ (ከእንግዲህ የማይጠቀሙበትን ግንኙነት በገጹ “Danger zone” ውስጥ መሰረዝ ይችላሉ)። አለበለዚያ “New connection” ይጫኑ፣ በ“Connection name” ውስጥ Leafen የመሰለ ስም ያስገቡ፣ በ“Authentication method” ስር “API token” ይቆይ፣ ከጠየቀ የሚያንቀሳቅሱትን የስራ ቦታ ይምረጡ፣ እና “Create connection” ይጫኑ። ግንኙነት መፍጠር የNotion የገንቢ ውልን መቀበል ማለት ነው።",
+      "በግንኙነቱ ገጽ ላይ “Content access” ይክፈቱ እና “Edit access” ይጫኑ። በሚከፈተው መስኮት ውስጥ ገጾች በቡድን ይቀመጣሉ (የቡድን ቦታዎችዎ፣ ከእርስዎ ጋር የተጋሩ ገጾች፣ የግል ገጾችዎ)፦ እያንዳንዱን ቡድን ይክፈቱ፣ ለማንቀሳቀስ የላይኛዎቹን ገጾች ምልክት ያድርጉ እና “Save” ይጫኑ። ከእነሱ በታች ያሉ ገጾች አብረው ይመጣሉ።",
+      "ወደ “Configuration” ተመልሰው በ“Capabilities” ስር “Read content” እና “Read comments” ምልክት ያድርጉ (ያለ “Read comments” አስተያየቶች አይመጡም)። Leafen የሚያነብ ብቻ ስለሆነ “Update content”፣ “Insert content” እና “Insert comments” ዝግ ሆነው መቆየት ይችላሉ። በ“User capabilities” ስር “Read user information including email addresses” ይምረጡ (ይህም የNotion ሰዎች በኢሜይል ከLeafen አባላት ጋር እንዲገናኙ እና እንዲጋበዙ ያደርጋል)። ከዚያ በ“API token” አጠገብ ባለው የመቅዳት ቁልፍ ቶከኑን (ntn_…) ይቅዱ።"
     ],
     "token": "ከዚያ ቶከኑን ከታች ባለው “የNotion API ቶከን” መስክ ውስጥ ያስገቡ።"
   },
@@ -96,7 +96,7 @@
     "back": "ተመለስ",
     "next": "ቀጥል",
     "needCredentialHint": "ለመቀጠል የNotion ቶከን ያስገቡ ወይም የተቀመጠ ግንኙነት ይምረጡ።",
-    "serverRunningHint": "ይህን መስኮት መዝጋት ይችላሉ። ማስገባቱ ይቀጥላል እና በተጠናቀቀ ስር ይታያል።",
+    "serverRunningHint": "ይህን መስኮት መዝጋት ይችላሉ። ማስገባቱ ይቀጥላል፣ ሲያልቅ ወይም ሲቆም የመልእክት ሳጥንዎ ያሳውቀዋል።",
     "serverRunnerStatus": "Leafen ይህን ማስገባት በአገልጋይ ላይ በማቀነባበር ላይ ነው። ይህን ትር መዝጋት ወይም እንደገና መጫን አያቆመውም።",
     "chooseRoots": "የሚዛወረውን ይምረጡ"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "{{count}} የNotion ዳታቤዝ ንብረቶች ሙሉ በሙሉ አልገቡም።",
     "viewSummary_one": "{{count}} የNotion ዳታቤዝ እይታ ሙሉ በሙሉ አልገባም።",
     "viewSummary_other": "{{count}} የNotion ዳታቤዝ እይታዎች ሙሉ በሙሉ አልገቡም።",
+    "viewDatabasesSummary_one": "የ{{count}} Notion ዳታቤዝ እይታዎች ሙሉ በሙሉ አልተመጡም።",
+    "viewDatabasesSummary_other": "የ{{count}} Notion ዳታቤዞች እይታዎች ሙሉ በሙሉ አልተመጡም።",
+    "viewMixedSummary": "አንዳንድ የNotion ዳታቤዝ እይታዎች ሙሉ በሙሉ አልተመጡም።",
     "hint": "በNotion ውስጥ ማንኛውንም ነገር ከመሰረዝዎ በፊት እነዚህን ገጾች ከNotion ዋና ቅጂዎች ጋር ያወዳድሩ።",
     "toolSummary_one": "{{count}} ብሎክ ሙሉ በሙሉ አልገባም።",
     "toolSummary_other": "{{count}} ብሎኮች ሙሉ በሙሉ አልገቡም።",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "{{count}} የዳታቤዝ ንብረቶች ሙሉ በሙሉ አልተገቡም።",
     "toolViewSummary_one": "{{count}} የዳታቤዝ እይታ ሙሉ በሙሉ አልተገባም።",
     "toolViewSummary_other": "{{count}} የዳታቤዝ እይታዎች ሙሉ በሙሉ አልተገቡም።",
+    "toolViewDatabasesSummary_one": "የ{{count}} ዳታቤዝ እይታዎች ሙሉ በሙሉ አልተመጡም።",
+    "toolViewDatabasesSummary_other": "የ{{count}} ዳታቤዞች እይታዎች ሙሉ በሙሉ አልተመጡም።",
+    "toolViewMixedSummary": "አንዳንድ የዳታቤዝ እይታዎች ሙሉ በሙሉ አልተመጡም።",
     "toolInReport": "የማስገቢያ ሪፖርቱ ገጾቹን ይዘረዝራል። በ{{name}} ውስጥ ማንኛውንም ነገር ከመሰረዝዎ በፊት ከዋናው ጋር ያወዳድሯቸው።",
     "toolHint": "በ{{name}} ውስጥ ማንኛውንም ነገር ከመሰረዝዎ በፊት እነዚህን ገጾች ከ{{name}} ዋና ቅጂዎች ጋር ያወዳድሩ።",
     "untitledPage": "ያለርዕስ ገጽ",
@@ -311,6 +317,8 @@
       "templateUnnamed": "አብነት",
       "why": {
         "unsupported_block_type": "Leafen የሌለው የብሎክ ዓይነት፣ ተትቷል",
+        "block_not_given": "Notion ይዘቱን ለግንኙነቶች የማይሰጠው ብሎክ ስለሆነ አልተካተተም",
+        "block_not_given_remake": "Notion ይዘቱን ለግንኙነቶች ስለማይሰጥ አልተካተተም፤ በLeafen የራሱ የዚያ ዓይነት ብሎክ እንደገና ይስሩት።",
         "block_content_invalid": "ሊነበብ ወይም ሊቀመጥ ስላልቻለ ተትቷል",
         "block_setting_omitted": "እንደ አዶው ወይም ቀለሙ ያሉ ቅንብሮች ሳይኖሩ መጣ",
         "title_shortened": "ርዕሱ በጣም ረጅም ስለነበር መጨረሻው ተቆርጧል",
@@ -399,6 +407,9 @@
     "moveTitle": "የLeafen ፋይል ማስገባት",
     "moveRefused": "የLeafen ፋይልን ማንበብ አልተቻለም። ከLeafen እንደገና ወደ ውጭ ያውጡት እና እንደገና ይሞክሩ።",
     "moveRefusedWhy": "የLeafen ፋይልን ማንበብ አልተቻለም — {{detail}}። ከLeafen እንደገና ወደ ውጭ ያውጡት እና እንደገና ይሞክሩ።",
+    "notLeafenFile": "ይህ ZIP የLeafen ፋይል አይደለም። ሌላ መተግበሪያ ካወጣው፣ ከላይ በማስገቢያ ክፍል ውስጥ ባለው “{{box}}” ውስጥ ያስገቡት።",
+    "fileDamaged": "የLeafen ፋይሉ ተጎድቷል ወይም በሌላ ፕሮግራም እንደገና ተጨመቀ፣ ስለዚህ ማንበብ አልተቻለም። ፋይሉን Leafen እንዳወጣው ይምረጡ፣ ወይም ከLeafen እንደገና ያውጡት።",
+    "fileStopped": "Leafen ይህን ፋይል ሲያስገባ ቆመ። እንደገና ይሞክሩ።",
     "moveEarlierFailed": "ቀደም ሲል ከLeafen ፋይሎች የገባውን መጫን አልተቻለም",
     "newWorkspace": "አዲስ የሥራ ቦታ ይፍጠሩ",
     "sourceName": "Leafen ፋይል",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "ዳስሱ",
+    "running_one": "{{count}} በሂደት ላይ",
+    "running_other": "{{count}} በሂደት ላይ",
     "completed": "የተጠናቀቁ"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "ማስገቢያዎችን በመጫን ላይ…",
     "loadFailed": "ማስገቢያዎቹን መጫን አልተቻለም",
     "empty": "እስካሁን የተጠናቀቀ ማስገባት የለም",
+    "runningTitle": "በሂደት ላይ",
     "open": "ክፈት",
     "report": "ሪፖርት",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "የNotion ማስገባት",
     "rerun": "ለውጦችን እንደገና ያስገቡ",
     "rerunTakes": "በግምት {{time}} — Notionን ከመጀመሪያው እንደገና ያነባል፣ የተለወጠውን ብቻ ይለውጣል፤ ያልተለወጠው የተስተካከለበት ጊዜና አርታኢው እንዳሉ ይቆያሉ።",
+    "rerunTakesUnderMinute": "ከአንድ ደቂቃ በታች — Notionን ከመጀመሪያው እንደገና ያነባል እና የተቀየረውን ብቻ ይቀይራል፤ ያልተቀየረው የአርትዖት ጊዜውን እና አርታዒውን ይይዛል።",
     "rootsMore_one": "እና {{count}} ተጨማሪ",
     "rootsMore_other": "እና {{count}} ተጨማሪ",
     "rerunning": "እንደገና በማስገባት ላይ…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "እስከ መጨረሻው የተጠናቀቀ ሽግግር ({{time}}) ድረስ ያለው ሁሉ እዚህ አለ፤ ንባቡ ሲያልቅ በNotion የተለወጠው ብቻ ይቀየራል።",
     "tally": "{{made}} አዲስ ተፈጥረዋል · {{changed}} ተቀይረዋል · {{kept}} እንደነበሩ ቀርተዋል",
     "openReport": "የማስገቢያ ሪፖርቱን ይክፈቱ",
-    "closeAnytime": "ይህን መስኮት መዝጋት ይችላሉ። ማስገባቱ ይቀጥላል እና በተጠናቀቀው ስር ይታያል።",
+    "closeAnytime": "ይህን መስኮት መዝጋት ይችላሉ። ማስገቢያው ይቀጥላል፤ ሲያልቅ ወይም ሲቆም መልእክት ሳጥንዎ ያሳውቀዎታል።",
     "stopped": "ማስገባቱ ቆመ።",
     "stoppedAt": "{{stage}} ሲካሄድ ቆመ።",
     "openStopped": "የቆመበትን ቦታ ይክፈቱ",
@@ -699,6 +714,9 @@
     "draftFailed": "ማስገባቱን ማዘጋጀት አልተቻለም። እንደገና ይሞክሩ።",
     "done": "ማስገባት ተጠናቅቋል",
     "moved": "የተዛወሩ ገጾች {{pages}} · ዳታቤዞች {{databases}} · ረድፎች {{rows}}",
+    "movedPlanned": "እቅዱ ገጾች {{pages}} · ዳታቤዞች {{databases}} · ረድፎች {{rows}} ነበረው።",
+    "movedFewer": "ከእቅዱ ያነሰው Notion ለሂደቱ ያልሰጠው ነው፦ ከስካኑ በኋላ በNotion የተሰረዘ ወይም የተዛወረ፣ ወይም ከዚህ ግንኙነት ጋር ያልተጋራ ምንጭ።",
+    "movedMore": "ከእቅዱ የበለጠው ሂደቱ ከስካኑ በላይ ያገኘው ነው፦ ወደ ረድፎች ይዘት ውስጥ ስለሚያነብ፣ ስካኑ ያላገኛቸውን ገጾችና ዳታቤዞች እዚያ አግኝቷል፣ ወይም ከስካኑ በኋላ በNotion ተሰርተዋል።",
     "commentsUnavailable": "Notion አስተያየቶቹን አልሰጠም፣ ስለዚህ አልተዛወሩም።",
     "commentsUnreadable_one": "የ{{count}} ገጽ ወይም ብሎክ አስተያየቶችን Notion አልሰጠም፣ ስለዚህ አልተዛወሩም።",
     "commentsUnreadable_other": "የ{{count}} ገጾች ወይም ብሎኮች አስተያየቶችን Notion አልሰጠም፣ ስለዚህ አልተዛወሩም።",
@@ -748,7 +766,7 @@
   "window": {
     "title": "ከNotion ማዛወር",
     "lead": "የNotion ገጾችዎን እና ዳታቤዞችዎን ወደ Leafen ያዛውሩ",
-    "leadInto": "የNotion ገጾችዎንና ዳታቤዞችዎን ወደ {{workspace}} የሥራ ቦታ ያዛውሩ"
+    "leadInto": "የNotion ገጾችዎንና ዳታቤዞችዎን ወደ {{workspace}} ያዛውሩ"
   },
   "plan": {
     "show": "እቅዱን ይመልከቱ",
@@ -812,6 +830,9 @@
     "stagingName": "ከ{{name}} በመዛወር ላይ",
     "bundleRefused": "ጥቅሉን ማስገባት አልተቻለም። በመተግበሪያው ውስጥ እንደገና ለመፍጠር ይሞክሩ።",
     "bundleRefusedWhy": "ጥቅሉን ማስገባት አልተቻለም — {{detail}}። በመተግበሪያው ውስጥ ያስተካክሉት እና እንደገና ይፍጠሩት።",
+    "bundleUnreadable": "አፑ የፈጠረውን የጥቅል ፋይል ማንበብ አልተቻለም። በአፑ ውስጥ እንደገና ለመፍጠር ይሞክሩ።",
+    "bundleNotFitting": "Leafen አፑ ከፈጠረው ጥቅል የተወሰኑ ክፍሎችን ማስገባት አይችልም። በአፑ ውስጥ እንደገና ይፍጠሩት፤ ይህ ካልረዳ ለአፑ ፈጣሪ ያሳውቁ።",
+    "bundleStopped": "Leafen ጥቅሉን እያስገባ ሳለ ቆመ። እንደገና ይሞክሩ።",
     "chooseRoot": "የሚዛወረውን የላይኛውን ገጽ ይምረጡ",
     "again": "ከአዲሱ ጥቅል እንደገና በማስገባት ላይ",
     "againLead": "የመጨረሻውን እቅድ እንደገና ያሂዳል፦ አዲሱ ይገባል፣ በ{{name}} የተቀየረው ይዘመናል፣ በዚህ የስራ ቦታ የቀየሩት እንዳለ ይቆያል።",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} ገጽ — ሙሉ ስፋት · ትንሽ ጽሑፍ · ፊደል",
       "page_other": "{{count}} ገጽ — ሙሉ ስፋት · ትንሽ ጽሑፍ · ፊደል",
+      "database_page_one": "{{count}} ሙሉ ገጽ ዳታቤዝ — ሙሉ ስፋት · ትንሽ ጽሑፍ · ፎንት",
+      "database_page_other": "{{count}} ሙሉ ገጽ ዳታቤዞች — ሙሉ ስፋት · ትንሽ ጽሑፍ · ፎንት",
       "rows_one": "{{count}} የዳታቤዝ ረድፍ — ሙሉ ስፋት · ትንሽ ጽሑፍ · ፊደል",
       "rows_other": "{{count}} የዳታቤዝ ረድፍ — ሙሉ ስፋት · ትንሽ ጽሑፍ · ፊደል",
       "template_one": "{{count}} የዳታቤዝ አብነት — ሙሉ ስፋት · ትንሽ ጽሑፍ · ፊደል",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} የሠንጠረዥ እይታዎች — መጠቅለል",
       "calculations_one": "{{count}} የሰንጠረዥ ወይም የጊዜ መስመር እይታ — የግርጌ ስሌቶች",
       "calculations_other": "{{count}} የሰንጠረዥ እና የጊዜ መስመር እይታዎች — የግርጌ ስሌቶች",
+      "wrap+calculations_one": "{{count}} የሠንጠረዥ እይታ — መጠቅለልና የግርጌ ስሌት",
+      "wrap+calculations_other": "{{count}} ሠንጠረዥ እይታዎች — መጠቅለልና የግርጌ ስሌት",
       "form_one": "{{count}} ቅጽ — ጥያቄዎች · ማን ሊመልስ እንደሚችል",
       "form_other": "{{count}} ቅጾች — ጥያቄዎች · ማን ሊመልስ እንደሚችል",
       "view_template_one": "{{count}} እይታ — ለዚህ እይታ ብቻ የተቀመጠ ነባሪ አብነት",

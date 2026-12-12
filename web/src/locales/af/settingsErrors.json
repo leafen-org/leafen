@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Kon nie die bladsy skep nie: die bediener kan nie bereik word nie.",
   "unreachableSave": "Kon nie die verandering stoor nie: die bediener kan nie bereik word nie.",
   "backend": {
+    "groupNameTaken": "’n Ander groep het reeds hierdie naam.",
     "workspaceAdminRequired": "Toegang as werkruimte-administrateur is nodig.",
     "workspaceOwnerRequired": "Toegang as werkruimte-eienaar is nodig.",
     "onlyOwnersAssignAdmin": "Slegs werkruimte-eienaars kan die administrateurrol toeken.",
     "onlyOwnersManageAdmins": "Slegs werkruimte-eienaars kan administrateurs bestuur.",
+    "serverOwnerOnly": "Net die bediener se eienaar voeg bedieneradministrateurs by en verwyder hulle, en hy gee die bediener se eienaarskap oor.",
+    "serverOwnerAccount": "Dit is die rekening van die bediener se eienaar, wat net die eienaar self verander.",
+    "serverOwnerNeedsAdministrator": "Die bediener se eienaarskap gaan net na ’n ander aktiewe bedieneradministrateur.",
     "onlyOwnersRemoveAdmins": "Slegs werkruimte-eienaars kan administrateurs verwyder.",
     "ownersCannotChangeRole": "Die werkruimte-eienaar se rol kan nie hier verander word nie. Dra eers eienaarskap oor.",
     "ownersCannotBeRemoved": "Die werkruimte-eienaar kan nie verwyder word nie. Dra eers eienaarskap oor.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Organisasielede moet 'n geverifieerde organisasiedomein gebruik.",
     "workspaceUrlInUse": "Daardie werkruimte-URL word reeds gebruik.",
     "mcpConnectionsFull": "Jy het die limiet vir agentverbindings bereik. Ontkoppel een wat jy nie meer gebruik nie in Instellings → Funksies → Agente en probeer dan weer.",
-    "automationEmailOff": "Hierdie server stuur nog nie e-pos nie, so die e-posstap kan nie loop nie. ’n Administrateur stel die server se e-pos by Instellings → Server → E-posaflewering in, of haal die e-posstap uit; skakel dan die outomatisering aan.",
+    "automationEmailOff": "Hierdie bediener stuur nog nie e-pos nie, so die e-posstap kan nie loop nie. ’n Administrateur stel die bediener se e-pos in by Bedieneradministrasie → E-posaflewering, of haal die e-posstap uit; skakel dan die outomatisering aan.",
     "mcpConnectionHttpsRequired": "Hierdie bediener se adres is nie HTTPS nie, so agente kan nie daaraan koppel nie. Skakel 'n publieke adres aan, of maak Leafen oop by sy localhost-adres en koppel daar.",
     "mcpConnectionCodesFull": "Te veel verbindingskodes is nog nie gebruik nie. Kodes verval ná 10 minute, so probeer oor 'n rukkie weer.",
     "invitationsFull": "Te veel uitnodigings hang nog. Kanselleer eers 'n paar.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Hierdie persoon se organisasie laat slegs enkelmeld (SSO) toe. Sê vir hulle om met hul maatskappyrekening aan te meld.",
     "permissionDenied": "Jou toegang hier laat nie hierdie verandering toe nie. Vra iemand wat dit kan wysig om vir jou toegang te gee.",
     "notionMigrationMovedBefore": "Dit is reeds na hierdie werkruimte geskuif, of word tans geskuif, so 'n nuwe invoer sal elke bladsy twee keer laat verskyn. Om net die veranderinge in Notion in te bring, druk “Voer veranderinge weer in” by die vroeëre skuif.",
-    "deviceSignInRestricted": "Jou organisasie vra jou om met jou e-pos, wagwoord en tweestapkode aan te meld, nie met ’n toestelkode nie: meld so op die nuwe toestel aan."
+    "deviceSignInRestricted": "Jou organisasie vra jou om met jou e-pos, wagwoord en tweestapkode aan te meld, nie met ’n toestelkode nie: meld so op die nuwe toestel aan.",
+    "organizationDomainAdded": "Hierdie organisasie het reeds hierdie domein. Die status bly soos dit is.",
+    "organizationDomainInvalid": "Voer ’n domeinnaam in, soos example.com."
   }
 }

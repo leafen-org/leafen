@@ -26,8 +26,8 @@ export function useSettingsScreenHeads(): [SettingsScreenHead | null, RegisterSe
 
 /**
  * A screen inside the view settings panel names its heading while it shows,
- * as Notion's grouping screen becomes "← 그룹화 기준" while its properties are
- * listed (seen 2026-10-24); null leaves the panel's own.
+ * as the grouping screen becomes "← 그룹화 기준" while its properties are
+ * listed; null leaves the panel's own.
  */
 export function useSettingsScreenHead(head: SettingsScreenHead | null) {
   const register = useContext(SettingsScreenHeadContext);

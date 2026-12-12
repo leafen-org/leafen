@@ -2,19 +2,16 @@ import { dateInShape, dateInShapeParts } from "./dateShapes";
 
 export type TimelineZoom = "hours" | "day" | "week" | "bi_week" | "month" | "quarter" | "year" | "5_years";
 
-/** Zoom levels from nearest to farthest, as Notion's timeline offers them. */
+/** Zoom levels from nearest to farthest. */
 export const TIMELINE_ZOOMS: TimelineZoom[] = ["hours", "day", "week", "bi_week", "month", "quarter", "year", "5_years"];
 
 /**
  * The width of a timeline's window, its middle the date shown: the browser
  * window's width and 4000px past it on either side, at every zoom and in
- * whatever box it is shown, as Notion's (seen 2026-11-24 in Chrome, dpr 2, two
- * tabs: 9100 at 1100, 9440 at 1440, 9685 at 1685 and 9900 at 1900, a
- * database's own page 1100 or 1440 wide and one in a page's text 1085, 1425
- * or 708 wide alike, month and hours). It is read as the window is drawn
- * around a time (opened, a new zoom, drawn again near an end), not as the
- * browser is resized: 9100 stayed from 1100 to 1900 until drawn again near an
- * end, then 9900. A zoom's columns cover it, the last cut at its end.
+ * whatever box it is shown. It is read as the window is drawn around a time
+ * (opened, a new zoom, drawn again near an end), not as the browser is
+ * resized: 9100 stayed from 1100 to 1900 until drawn again near an end, then
+ * 9900. A zoom's columns cover it, the last cut at its end.
  */
 export function timelineWindowWidth() {
   return (typeof window === "undefined" ? 1440 : window.innerWidth) + 2 * 4000;
@@ -47,20 +44,12 @@ export type TimelineAwayItem<Row> = {
   side: "start" | "end";
 };
 
-// How wide a day is at each zoom, as Notion's (seen 2026-11-24 in Chrome, dpr
-// 2, a tab at 1440 and another at 1300: 7000 under 시간, 1250 under 일, 180,
-// 80, 40, 12, 5 and 1 from 주 to 5년 — its quarter hours 72.9167px and its
-// hours 52.0833px apart to the window's end, within 0.005px, and its bars on
-// them: the day's width divided as it is, with no rounding);
+// How wide a day is at each zoom;
 // near zooms' columns are clock intervals of it, the others whole days. The
 // columns fill the window (timelineWindowWidth), not a limit on the rows the
 // view reads. The day zoom's hours are four quarter-hour columns each, named
-// by the hour (`labelMinutes`): Notion places, moves and stretches its bars
-// and makes new ones there by quarter hours (seen 2026-11-24 in Chrome at
-// 1685, dpr 1, two tabs: 13:30–15:45 drawn from half into one hour to three
-// quarters into another, its end stretched half an hour on 17:15, a bar moved
-// half an hour 30 minutes later, a new bar pressed at 15:52 made 15:45–18:45);
-// its window whole hours, as before.
+// by the hour (`labelMinutes`): bars are placed, moved, stretched and made
+// there by quarter hours; the window whole hours, as before.
 const ZOOM_SETTINGS: Record<TimelineZoom, { perDay: number; stepMinutes?: number; labelMinutes?: number }> = {
   hours: { perDay: 7000, stepMinutes: 15 },
   day: { perDay: 1250, stepMinutes: 15, labelMinutes: 60 },
@@ -91,10 +80,8 @@ export function timelineZoomOf(config: { readonly timelineZoom?: unknown } | nul
 }
 
 /**
- * How many columns past its first a bar made from "+ 새로 만들기" under the
- * bars runs, by zoom, as Notion's (seen 2026-11-15 at 768 and 1440: an hour
- * of 15-minute columns, three hours of them, one day written as a lone date,
- * three days, five, two weeks, four weeks, 140 days).
+ * How many columns past its first a bar made from "+ 새로 만들기" under the bars
+ * runs, by zoom.
  */
 const NEW_BAR_COLUMNS: Record<TimelineZoom, number> = { hours: 4, day: 12, week: 0, bi_week: 2, month: 4, quarter: 13, year: 27, "5_years": 139 };
 export function timelineNewBarColumns(zoom: TimelineZoom) {
@@ -105,7 +92,7 @@ export function timelineNewBarColumns(zoom: TimelineZoom) {
 export function timelineDayLabel(day: Date, zoom: TimelineZoom, locale?: string) {
   if (zoom === "week" || zoom === "bi_week") return `${timelineDateText(day, "weekday", locale)} ${day.getDate()}`;
   if (zoom === "month") return String(day.getDate());
-  // Quarter and year name Mondays, as Notion's (seen 2026-11-09: 2, 9, 16).
+  // Quarter and year name Mondays.
   if (zoom === "quarter" || zoom === "year") return day.getDay() === 1 ? String(day.getDate()) : "";
   if (zoom === "5_years") return day.getDate() === 1 ? String(day.getMonth() + 1) : "";
   return "";
@@ -115,11 +102,8 @@ export function timelineDayLabel(day: Date, zoom: TimelineZoom, locale?: string)
 /**
  * Whether a zoom's day labels stand on the day's start, the tick, rather than
  * in its column: columns too narrow for a number (quarter, year, five years)
- * center it on that day's 00:00, on one line, as Notion's (seen 2026-11-09);
- * the hour zooms' times on their own start, over their quarter hours (Notion's
- * "오후 1" centred on 13:00 under 일, seen 2026-11-24 in Chrome at 1685; at
- * 1440, dpr 2, in two tabs, "오전 9:00" under 시간 and "오전 4" under 일
- * centred on their lines, 505.42 and 410.18 by lines at 505.42 and 410.17).
+ * center it on that day's 00:00, on one line; the hour zooms' times on their
+ * own start, over their quarter hours.
  */
 export function timelineDayLabelsOnTick(zoom: TimelineZoom) {
   return zoom === "quarter" || zoom === "year" || zoom === "5_years" || zoom === "day" || zoom === "hours";
@@ -128,8 +112,7 @@ export function timelineDayLabelsOnTick(zoom: TimelineZoom) {
 /**
  * How many of a zoom's columns apart its lines down the days stand, each at a
  * column's start, or none: each quarter hour under 시간, each hour under 일,
- * each day under 주, none from 2주 on, as Notion's (seen 2026-11-24 in Chrome
- * at 1440, dpr 2, in two tabs; TimelineTickLines).
+ * each day under 주, none from 2주 on (TimelineTickLines).
  */
 export function timelineLineColumns(zoom: TimelineZoom) {
   const { stepMinutes, labelMinutes } = ZOOM_SETTINGS[zoom];
@@ -181,7 +164,7 @@ export function timelineRange(anchor: Date, zoom: TimelineZoom, windowWidth = ti
  * whole 1/64px steps in turn, each ending on the step its own sum reaches —
  * where a bar, a time or now's line placed at that sum stands — rather than
  * one rounded width added up (130 quarter hours of 72.90625px had ended 1.35px
- * short of Notion's 9406.25, 182 hours of 52.078125px 0.95px short).
+ * short of 9406.25, 182 hours of 52.078125px 0.95px short).
  */
 export function timelineGridTemplate({ rangeDays, dayWidth }: { rangeDays: number; dayWidth: number }) {
   const steps = dayWidth * 64;
@@ -215,10 +198,10 @@ export function timelineTimeAt(anchor: Date, columns: number, step: boolean | nu
  * Where a zoom's columns start for a date shown: half its window before that
  * day's midnight (that hour's start under the hours and day zooms, whose
  * window is a day or a week of hours), the date in the window's middle and
- * its scrollbar's thumb there, as Notion's (seen 2026-11-13 at 1440: 4366px
- * of its 9440 before the 708px shown, at every zoom; 2026-11-24: 4196 of 9100
- * before 708 at 1100, 4000 of 9440 before 1440); drawn again around the part
- * shown as that nears an end (TimelineCanvas), it scrolls on without one.
+ * its scrollbar's thumb there (at 1440: 4366px of its 9440 before the 708px
+ * shown, at every zoom; 4196 of 9100 before 708 at 1100, 4000 of 9440
+ * before 1440); drawn again around the part shown as that nears an end
+ * (TimelineCanvas), it scrolls on without one.
  */
 export function timelineAnchorFor(date: Date, zoom: TimelineZoom, windowWidth = timelineWindowWidth()) {
   const { stepMinutes } = ZOOM_SETTINGS[zoom], rangeDays = windowColumns(zoom, windowWidth);
@@ -229,22 +212,12 @@ export function timelineAnchorFor(date: Date, zoom: TimelineZoom, windowWidth = 
   return addTimelineDays(new Date(date.getFullYear(), date.getMonth(), date.getDate()), -Math.floor(rangeDays / 2));
 }
 
-/** The anchor one range before or after, as the arrows move. */
-export function timelineShiftedAnchor(anchor: Date, zoom: TimelineZoom, direction: 1 | -1) {
-  if (zoom === "hours") return addTimelineHours(anchor, direction);
-  if (zoom === "day" || zoom === "week" || zoom === "bi_week") return addTimelineDays(anchor, direction * (zoom === "day" ? 1 : zoom === "week" ? 7 : 14));
-  const next = new Date(anchor);
-  const months = zoom === "month" ? 1 : zoom === "quarter" ? 3 : zoom === "year" ? 12 : 60;
-  next.setDate(1); next.setMonth(next.getMonth() + direction * months);
-  return next;
-}
-
 /**
- * What the heading names for the day at the canvas's visible start edge, as
- * Notion's (seen 2026-11-09): under 5년 its year, under 시간 and 일 its date,
- * else its month — under 분기 and 년 the month of the Monday the edge has
- * passed, as their week labels stand on Mondays ("2026년 10월" while the edge
- * is on 11월 1일, a Sunday; "11월" once 11월 2일 reaches it).
+ * What the heading names for the day at the canvas's visible start edge:
+ * under 5년 its year, under 시간 and 일 its date, else its month — under 분기 and
+ * 년 the month of the Monday the edge has passed, as their week labels stand
+ * on Mondays ("2026년 10월" while the edge is on 11월 1일, a Sunday; "11월" once
+ * 11월 2일 reaches it).
  */
 export function timelineHeadingLabel(day: Date, zoom: TimelineZoom, locale?: string) {
   if (zoom === "5_years") return timelineDateText(day, "year", locale);
@@ -255,7 +228,7 @@ export function timelineHeadingLabel(day: Date, zoom: TimelineZoom, locale?: str
 /**
  * The day the heading goes by as `next` reaches the visible start edge: the
  * one it has while it names the same — a new day there drew the whole
- * timeline again for the same words, in the frame it opened in (2026-11-15).
+ * timeline again for the same words, in the frame it opened in.
  */
 export function timelineHeadingDay(current: Date, next: Date, zoom: TimelineZoom, locale?: string) {
   return current.getTime() === next.getTime() || timelineHeadingLabel(current, zoom, locale) === timelineHeadingLabel(next, zoom, locale) ? current : next;
@@ -268,10 +241,8 @@ export type TimelineDayLabel = string | { period: string; time: string };
  * A column's label under the hour zooms: its time, where its columns are
  * named `stepMinutes` apart (none between). A time of day written before the
  * hour (Korean's 오전, 오후) stands apart, drawn dimmer with 3px after it
- * (TimelineDayHeads), the hour after it without "시", as Notion's (seen
- * 2026-11-24 in Chrome at 1440, dpr 2, dark and light: "오전" then "9:00" or
- * "4", no space between their words). One written after the hour (English's
- * AM, PM) stays in its words.
+ * (TimelineDayHeads), the hour after it without "시". One written after the
+ * hour (English's AM, PM) stays in its words.
  */
 export function timelineHourHead(hour: Date, locale?: string, stepMinutes = 60): TimelineDayLabel {
   if ((hour.getHours() * 60 + hour.getMinutes()) % stepMinutes) return "";
@@ -292,8 +263,8 @@ export type TimelineNowLabel = { text: string; apart: number };
 
 /**
  * Now's time over its line under the hour zooms: its hour and minute, with a
- * time of day in the same words as Notion's ("오후 8:56", one run of words with
- * its space, seen 2026-11-24 in Chrome at 1440, dpr 2, two tabs).
+ * time of day in the same words as elsewhere ("오후 8:56", one run of words with
+ * its space).
  */
 export function timelineNowLabel(now: Date, locale?: string) {
   return dateInShape(now, "hourMinute", locale);
@@ -307,15 +278,14 @@ export function timelineHourLabel(hour: Date, locale?: string, stepMinutes = 60)
 
 /**
  * The columns a dated item covers under the hour zooms, as the starts of its
- * first and last, as Notion's places a bar there (seen 2026-11-24 in Chrome at
- * 1685, dpr 1, two tabs, at the hours and day zooms): its start and end each at
- * the column they fall in — 13:05–13:25 over 13:00–13:15, 13:10–14:10 over
- * 13:00–14:00, 13:00–13:40 over 13:00–13:30 — its end the column's edge, so
- * the last column the one before it; a time with no end, or an end in its
- * start's column, a moment there: no column at all, its last the one before
- * its first (an 11px stub, TimelineBar). A date without a time runs from its
- * day's start to its end date's start (11/24–11/26 two days, 11/24–11/24 a
- * moment at its midnight), or with no end to the next day's start.
+ * first and last, as a bar is placed there: its start and end each at the
+ * column they fall in — 13:05–13:25 over 13:00–13:15, 13:10–14:10 over
+ * 13:00–14:00, 13:00–13:40 over 13:00–13:30 — its end the column's edge, so the
+ * last column the one before it; a time with no end, or an end in its start's
+ * column, a moment there: no column at all, its last the one before its first
+ * (an 11px stub, TimelineBar). A date without a time runs from its day's start
+ * to its end date's start (11/24–11/26 two days, 11/24–11/24 a moment at its
+ * midnight), or with no end to the next day's start.
  */
 export function timelineHourSpan(
   start: { date: Date; timed: boolean },
@@ -332,12 +302,9 @@ export function timelineHourSpan(
 
 /**
  * The top row of a timeline's head: each day under the hour zooms ("11월 25일"),
- * each year under 5년 ("2026년"), else each month ("1월"), never with a year
- * of its own, this year's or another's, across a year's end too — the heading
- * names the year (timelineHeadingLabel) — as Notion's (seen 2026-11-24 in
- * Chrome at 1440, dpr 2, two tabs: "12월 31일", "1월 1일", "1월 2일" under 일
- * and 시간 across 2027's start, "12월", "1월" under 주, 2주, 월, 분기 and 년,
- * "2025년" to "2039년" under 5년).
+ * each year under 5년 ("2026년"), else each month ("1월"), never with a year of
+ * its own, this year's or another's, across a year's end too — the heading
+ * names the year (timelineHeadingLabel).
  */
 export function timelineTopSpans(days: Date[], zoom: TimelineZoom, locale?: string) {
   if (zoom === "hours" || zoom === "day") return timelineMonthSpans(days, (date) => timelineDateText(date, "shortDay", locale), "day");
@@ -363,11 +330,9 @@ export function timelineMonthSpans(
 }
 
 /**
- * Each dated page on a line of its own in the view's order, as Notion's
- * timeline (seen 2026-11-01: three pages three lines, whether or not their
- * dates overlap); the pages without a date apart. A page dated wholly past
- * the canvas's window keeps its line too (`away`), an arrow at that edge of
- * it, as Notion's (seen 2026-11-13: a year off, every line its arrow).
+ * Each dated page on a line of its own in the view's order; the pages
+ * without a date apart. A page dated wholly past the canvas's window keeps
+ * its line too (`away`), an arrow at that edge of it.
  */
 export function projectTimelineRows<Row>({
   anchor,

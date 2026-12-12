@@ -13,9 +13,8 @@ import (
 // values they roll up or name read (a rollup of a formula there that reads a
 // rollup, a formula naming a related page's formula). A query's turn reads
 // such rows as durable dependencies, turn by turn (database_query.go); a row
-// on its own reads them in one go, as Notion gives the values (seen
-// 2026-11-12: a rollup of a related formula, of a relation, beside an
-// earliest date, all with their values).
+// on its own reads them in one go, so a rollup of a related formula, of a
+// relation, beside an earliest date, all come with their values.
 
 // databaseRowDependencyClosureRows is how many related rows a row on its
 // own reads at once for its computed values, ten turns' worth of a query's
@@ -60,8 +59,8 @@ func loadDatabaseRowsDependencyClosure(
 			case graphValueTypeRelation:
 				// The row's formulas may read any of its related pages. With
 				// none, its rollups reach what they read (dependencySteps), or
-				// read nothing once reduced (seed): a query of 97 rows each
-				// related to 100 read them all for each row (seen 2026-11-12).
+				// read nothing once reduced (seed) — otherwise a query of 97 rows each
+				// related to 100 read them all for each row.
 				if formulas {
 					closure.reach(databaseQueryStringSlice(row.Values[property.ID].Value))
 				}

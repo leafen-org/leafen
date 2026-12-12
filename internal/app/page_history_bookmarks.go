@@ -13,8 +13,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A page's bookmarked versions, as Notion's version history keeps them (seen
-// 2026-10-01): a named mark on one version, listed in the history above that
+// A page's bookmarked versions: a named mark on one version, listed in the
+// history above that
 // version and alone under "Group by 북마크". Renaming or deleting a bookmark
 // leaves the version in the history; a bookmark goes with its version.
 

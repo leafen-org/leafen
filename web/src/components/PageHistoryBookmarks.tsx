@@ -21,15 +21,14 @@ import { NativeMenuItem, useNativeMenu } from "@/lib/nativeMenu";
 import styles from "./PageHistoryBookmarks.module.css";
 
 // A list entry's action, named in its tip above it, clear of the time under
-// it, as Notion's history list does (measured 2026-11-08).
+// it.
 const rowAction = { className: styles.rowAction, "data-tip-side": "top" } as const;
 
 const newestFirst = (items: PageHistoryBookmark[]) =>
   [...items].sort((left, right) => right.versionCreatedAt - left.versionCreatedAt || right.createdAt - left.createdAt);
 
 /**
- * The page's bookmarked versions, as Notion's version history keeps them
- * (seen 2026-10-01): each a named mark on one version, newest version first.
+ * The page's bookmarked versions: each a named mark on one version, newest version first.
  * A change that fails throws for the history to say so; what the history
  * says (`shown`) of one sent without the answer goes as the list is read again.
  */
@@ -74,9 +73,9 @@ export function usePageHistoryBookmarks(session: Session, pageId: string, onErro
 }
 
 /**
- * Naming a version as it is bookmarked, or renaming its bookmark, as
- * Notion's 480px dialog: the version's whole time is the field's
- * placeholder and names a bookmark left unnamed.
+ * Naming a version as it is bookmarked, or renaming its bookmark, in a 480px
+ * dialog: the version's whole time is the field's placeholder and names a
+ * bookmark left unnamed.
  */
 export function PageHistoryBookmarkNameDialog({
   mode, time, initialName = "", onSubmit, onClose,
@@ -104,9 +103,7 @@ export function PageHistoryBookmarkNameDialog({
   const layer = useOverlayLayer(true, { kind: "dialog", ref: dialogRef, onEscape: onClose,
     onOutsidePress: onClose, modalOwned: () => [dialogRef.current?.parentElement] });
   useEffect(() => {
-    // The caret after the name, as Notion's rename leaves it (seen 2026-11-06;
-    // measured 2026-11-16 in Chrome at 1440 with no script before the press:
-    // "북마크 이름 바꾸기" on "abc", "z" typed made "abcz").
+    // The caret after the name.
     const input = inputRef.current;
     input?.focus();
     input?.setSelectionRange(input.value.length, input.value.length);
@@ -155,7 +152,7 @@ export function PageHistoryBookmarkNameDialog({
   );
 }
 
-/** Asks before taking a bookmark away, as Notion's 252px dialog: its version stays. */
+/** Asks before taking a bookmark away, in a 252px dialog: its version stays. */
 export function PageHistoryBookmarkDeleteDialog({ onDelete, onClose }: {
   onDelete: () => Promise<void>;
   onClose: () => void;
@@ -168,9 +165,8 @@ export function PageHistoryBookmarkDeleteDialog({ onDelete, onClose }: {
     onOutsidePress: onClose, modalOwned: () => [dialogRef.current?.parentElement] });
   const [busy, setBusy] = useState(false);
   // "취소" takes the focus, unringed until a key, so Enter keeps the
-  // bookmark: Notion's, measured 2026-11-16 twice in two Chrome tabs at 1440
-  // with no script before the press — "북마크 삭제" pressed, no ring, "z"
-  // typed rang "취소", the focus there.
+  // bookmark: "북마크 삭제" pressed, no ring, a letter
+  // typed rings "취소", the focus there.
   useEffect(() => cancelRef.current?.focus(), []);
   return (
     <div className={styles.scrim} style={{ zIndex: layer.zIndex }}>
@@ -192,7 +188,7 @@ export function PageHistoryBookmarkDeleteDialog({ onDelete, onClose }: {
 }
 
 /**
- * A bookmark in the history's list, as Notion's: a red bookmark and its name
+ * A bookmark in the history's list: a red bookmark and its name
  * over the version's time to the second, and its options (rename, delete).
  */
 export function PageHistoryBookmarkRow({
@@ -213,8 +209,8 @@ export function PageHistoryBookmarkRow({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const layer = useOverlayLayer(menuOpen, { kind: "menu", ref: menuRef, inside: () => [buttonRef.current],
     onEscape: () => setMenuOpen(false), onOutsidePress: () => setMenuOpen(false) });
-  // Rename's mark is Notion's 16px small pencil and delete's its 20px trash,
-  // each in a 20px place (measured 2026-11-15).
+  // Rename's mark is the 16px small pencil and delete's the 20px trash,
+  // each in a 20px place.
   const actions = [{ id: "rename", label: t("versions.renameBookmark"), icon: <PencilSmallIcon size="small" aria-hidden="true" />, choose: onRename },
     { id: "delete", label: t("versions.deleteBookmark"), icon: <Trash size="regular" aria-hidden="true" />, choose: onDelete }];
   const picker = useNativeMenu({ items: actions, open: menuOpen, menuRef, label: t("versions.bookmarkOptions"),
@@ -222,7 +218,7 @@ export function PageHistoryBookmarkRow({
 
   return (
     // A bookmark is an entry of the list as a version is, 1px apart over its
-    // line, as Notion's (seen 2026-11-13 and 2026-11-15).
+    // line.
     <div className={styles.bookmarkItem} role="presentation" data-page-history-bookmark={bookmark.id} data-version-entry="">
       <button type="button" role="option" aria-selected={selected} className={styles.bookmarkRow}
         data-selected={selected ? "true" : undefined} onClick={onSelect}>
@@ -266,7 +262,7 @@ export function PageHistoryBookmarkVersionButton({ onBookmark, beside = false }:
   );
 }
 
-/** A bookmarked version's mark where its bookmark button was: filled, as Notion's (seen 2026-11-06). */
+/** A bookmarked version's mark where its bookmark button was: filled. */
 export function PageHistoryBookmarkedMark() {
   const { t } = useTranslation("updatesPanel");
   return (

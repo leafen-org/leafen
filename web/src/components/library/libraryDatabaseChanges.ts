@@ -26,23 +26,44 @@ export function databaseAloneOf(detail: LibraryPage | undefined): DatabaseAlone 
 }
 
 /** A page holding a database, without its databases' rows. */
-const readHolder = (session: Session, pageId: string) => () => collectContentGraphStructure(session, pageId);
+type HolderRead = Awaited<ReturnType<typeof collectContentGraphStructure>>;
+const readHolder = (session: Session, pageId: string) => (): Promise<HolderRead> => collectContentGraphStructure(session, pageId);
 
 /**
  * The pages holding these databases, each read once, without their
- * databases' rows — for the trash, as read ahead of its press while they
- * stay chosen (useLibraryTrashAhead) — one that can't be read left out.
+ * databases' rows: as read ahead of the press while they stay chosen
+ * (useLibraryTrashAhead) for the trash; read at the press for the archive,
+ * as read ahead when the server can't be reached then, so the change waits
+ * on the device to be sent. One that can't be read is left out.
  */
 async function readHolders(session: Session, databases: readonly DatabaseAlone[], { ahead = false } = {}) {
   const graphs = new Map<string, ContentGraph>();
   const pageIds = [...new Set(databases.map((database) => database.pageId))];
   const reads = await Promise.all(pageIds.map((pageId) => (ahead
-    ? databaseTrashRead(session, "holder", pageId, readHolder(session, pageId)) : readHolder(session, pageId)()).catch(() => null)));
+    ? databaseTrashRead(session, "holder", pageId, readHolder(session, pageId))
+    : readHolder(session, pageId)().catch(() => databaseTrashRead<HolderRead>(session, "holder", pageId, async () => null))).catch(() => null)));
   pageIds.forEach((pageId, index) => {
     const read = reads[index];
     if (read) graphs.set(pageId, read.graph);
   });
   return graphs;
+}
+
+/** A database's block on the page holding it, as read. */
+function databaseBlockIn(graphs: ReadonlyMap<string, ContentGraph>, { containerId, pageId }: DatabaseAlone) {
+  return graphs.get(pageId)?.blocks.find((candidate) => candidate.id === containerId && candidate.type === "inline_database");
+}
+
+/**
+ * A database a change chosen in the library couldn't reach: its page
+ * couldn't be read, or no longer holds it. The change is not made for it,
+ * and says it failed, rather than leaving it out unsaid.
+ */
+export class DatabaseHolderUnread extends Error {
+  constructor() {
+    super("A page holding a chosen database couldn't be read, or no longer holds it.");
+    this.name = "DatabaseHolderUnread";
+  }
 }
 
 /**
@@ -68,19 +89,27 @@ export function useLibraryTrashAhead(session: Session, databases: readonly Datab
  */
 export async function archiveDatabasesAlone(session: Session, databases: readonly DatabaseAlone[], archived: boolean,
   listed: readonly InlineDatabaseProjection[] | undefined) {
-  const shown = databases.flatMap(({ containerId }) => {
+  const shown = databases.map(({ containerId }) => {
     const item = listed?.find((database) => database.containerId === containerId);
-    return item ? [showDatabaseHead(containerId, { archived }, databaseHeadOf(item))] : [];
+    return item ? showDatabaseHead(containerId, { archived }, databaseHeadOf(item)) : null;
   });
-  const saving = (async () => {
-    const graphs = await readHolders(session, databases);
-    for (const { containerId, pageId } of databases) {
-      const block = graphs.get(pageId)?.blocks.find((candidate) => candidate.id === containerId && candidate.type === "inline_database");
-      if (block) await sendContentGraphChange(session, pageId, databaseArchiveOperations(block, archived));
-    }
-  })();
-  for (const settle of shown) settle(saving);
-  await saving;
+  const reading = readHolders(session, databases);
+  // Each sent after the one before, each its own: one whose page couldn't
+  // be read or no longer holds it goes back where its rows draw it, and the
+  // whole says it failed (DatabaseHolderUnread).
+  let before: Promise<unknown> = reading;
+  const saving = databases.map((database) => {
+    const step = before.then(async () => {
+      const block = databaseBlockIn(await reading, database);
+      if (!block) throw new DatabaseHolderUnread();
+      await sendContentGraphChange(session, database.pageId, databaseArchiveOperations(block, archived));
+    });
+    before = step.catch(() => undefined);
+    return step;
+  });
+  shown.forEach((settle, index) => settle?.(saving[index]!));
+  const failed = (await Promise.allSettled(saving)).find((result) => result.status === "rejected");
+  if (failed) throw failed.reason;
 }
 
 /**
@@ -93,16 +122,17 @@ export async function archiveDatabasesAlone(session: Session, databases: readonl
  */
 export async function trashDatabasesAlone(session: Session, databases: readonly DatabaseAlone[], fullPage: readonly Page[]) {
   const graphs = await readHolders(session, databases, { ahead: true });
+  // One whose page couldn't be read, or that left it, would go unasked and
+  // stay: nothing goes, and the press says it failed.
+  if (databases.some((database) => !databaseBlockIn(graphs, database))) throw new DatabaseHolderUnread();
   const held = [...graphs.values()];
   const all = { blocks: held.flatMap((graph) => graph.blocks), dataSources: held.flatMap((graph) => graph.dataSources) };
   if (!await confirmBlockRemoval(all, databases.map((database) => database.containerId), { session, databases: fullPage })) return false;
   for (const [pageId, graph] of graphs) {
-    // One no longer on its page (gone already) is left out.
-    const ids = databases.flatMap((database) => (database.pageId === pageId && graph.blocks.some((block) => block.id === database.containerId)
-      ? [database.containerId] : []));
+    const ids = databases.flatMap((database) => (database.pageId === pageId ? [database.containerId] : []));
     if (ids.length > 0) await sendContentGraphChange(session, pageId, removeEditorBlocks(graph, ids).operations);
   }
-  // Gone, they leave the recent pages, as Notion's (seen 2026-12-08).
+  // Gone, they leave the recent pages.
   announcePageVisitsChanged();
   return true;
 }

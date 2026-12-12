@@ -7,6 +7,7 @@
   "closed": "Modulo chiuso",
   "choose": "Scegli",
   "copyLink": "Copia link del modulo",
+  "embedForm": "Incorpora questo modulo",
   "copyLinkFailed": "Impossibile copiare il link del modulo",
   "description": "Descrizione",
   "duplicateQuestion": "Duplica domanda",
@@ -69,7 +70,8 @@
   "questionType": "Tipo di domanda",
   "linkedProperty": "Visualizza proprietà collegata",
   "shareForm": "Condividi modulo",
-  "noticeWeb": "Chiunque abbia il link può compilare questo modulo.",
+  "noticeWeb": "Questo modulo è pubblico, quindi chiunque sia in possesso del link può rispondere.",
+  "publicFormCaution": "Non inserire password o altre informazioni che tieni segrete in questo modulo.",
   "noticeWorkspace": "Solo i membri di questo spazio di lavoro possono compilare questo modulo.",
   "noticeWorkspaceNamed": "Questo modulo è aperto solo ai membri di {{workspace}}.",
   "noticeClosed": "Questo modulo è chiuso e non accetta nuove risposte.",
@@ -124,6 +126,7 @@
   "responseCopy": "Inviami una copia via email",
   "responseCopyPhone": "Invia una copia",
   "responseCopySent": "Una copia è stata inviata al tuo indirizzo email",
+  "responseCopySentTo": "Una copia è stata inviata a {{address}}.",
   "responseCopyFailed": "Impossibile inviare la copia. Riprova tra qualche istante.",
   "buttonColorDefault": "Predefinito",
   "buttonColors": {
@@ -138,6 +141,7 @@
     "red": "Rosso"
   },
   "optionName": "Nome dell'opzione",
+  "dragOption": "Trascina per spostare {{name}}",
   "removeOption": "Elimina l'opzione",
   "optionNameNoComma": "Il nome di un'opzione non può contenere una virgola.",
   "addOption": "Aggiungi un'opzione",

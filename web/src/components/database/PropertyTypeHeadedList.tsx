@@ -7,7 +7,7 @@ import { useOpenedFromKeyboard } from "@/lib/nativeMenu";
 import { pointerMoved } from "@/lib/pointerHover";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import type { PropertyType } from "@/lib/types";
-import { editablePropertyTypes, propertyTypeFound, type PropertyTypeChoiceRow } from "./propertyTypes";
+import { editablePropertyTypes, propertyTypeFound, propertyTypeNamed, type PropertyTypeChoiceRow } from "./propertyTypes";
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import { PropertyTypeInfo, usePropertyTypeTip } from "./PropertyTypeInfo";
 import { PropertyTypeSearchToggle } from "./PropertyTypeSearchToggle";
@@ -17,16 +17,15 @@ import styles from "./databaseSheet";
 import own from "./PropertyTypeHeadedList.module.css";
 
 /** The arrows of a name over the list, which keep the keys, and the type they mark. */
-export type TypeListNameKeys = { onNameKeyDown(event: KeyboardEvent<HTMLInputElement>): boolean; marked(): PropertyType | null };
+export type TypeListNameKeys = { onNameKeyDown(event: KeyboardEvent<HTMLInputElement>): boolean; marked(): PropertyType | null; markName(name: string): void };
 
 /**
  * A property's types under "유형" and its 🔍 — the view settings' "새 속성"
- * and a property's own "유형" screen — as Notion's (seen 2026-11-06,
- * 2026-11-11): the current type marked at its line's end, each row's "?"
- * telling what the type holds as the pointer moves onto it, none marked as
- * it opens from the pointer (seen 2026-11-14), the first from the keys. Its
- * keys are the one-column type lists' (typeListKeys, seen 2026-11-21): the
- * list holds them, its search handing them back to it, and a name over it
+ * and a property's own "유형" screen —: the current type marked at its line's
+ * end, each row's "?" telling what the type holds as the pointer moves onto
+ * it, none marked as it opens from the pointer, the first from the keys.
+ * Its keys are the one-column type lists' (typeListKeys): the list holds
+ * them, its search handing them back to it, and a name over it
  * (`nameKeysRef`) moves the mark keeping them.
  */
 export function PropertyTypeHeadedList({ property, choices, label, onChoose, heading, className, focusOnOpen = true, litOnOpen = true,
@@ -53,7 +52,9 @@ export function PropertyTypeHeadedList({ property, choices, label, onChoose, hea
   const keys = useTypeListKeys({ keys: rows.map((row) => row.type), first, searchOpen: search !== null,
     searchWords: Boolean(search?.trim()), listRef, menuRef: listRef, onChoose: choose });
   const markedType = () => keys.at === null ? null : rows[keys.at].type;
-  if (nameKeysRef) nameKeysRef.current = { onNameKeyDown: keys.onNameKeyDown, marked: markedType };
+  // A name typed over it marks the type it names (propertyTypeNamed), else the mark it opened with.
+  const markName = (name: string) => keys.markName(propertyTypeNamed(name, rows.filter((row) => !row.disabled).map((row) => row.type)));
+  if (nameKeysRef) nameKeysRef.current = { onNameKeyDown: keys.onNameKeyDown, marked: markedType, markName };
   useLayoutEffect(() => { if (focusOnOpen) listRef.current?.focus({ preventScroll: true }); }, [focusOnOpen]);
 
   function openSearch() {

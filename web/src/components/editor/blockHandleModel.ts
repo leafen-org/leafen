@@ -3,9 +3,13 @@ import { graphTextBlockTypes, type ContentGraph, type GraphBlock } from "@/conte
 import { BLOCK_TEXT_ROOT_PREFIX } from "@/lib/blockTextEditing";
 import { countedSpans, countedText } from "@/lib/countedText";
 import { countCharacters, countWords } from "@/lib/rowMenuDocumentStats";
-import { editorBlockChildren } from "./editorBlockIndex";
+import { editorBlockById, editorBlockChildren, editorBlockChildrenNow } from "./editorBlockIndex";
+import { rememberCalloutChange } from "./calloutGraphModel";
+import { replaceEditorBlocks } from "./editorGraphModel";
 import { staticProjectionSpans } from "./nativeTiptapGraph";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
+import { syncedBlockSource } from "./syncedBlockModel";
+import { syncedOriginalShown } from "./syncedCopyPlaces";
 
 export const BLOCK_HANDLE_COLORS = [
   "default", "gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red",
@@ -36,7 +40,7 @@ export function tableCellColorStyle(color: string): CSSProperties | undefined {
   return undefined;
 }
 
-/** The address fragment that points at a block, as Notion's block links do. */
+/** The address fragment that points at a block, as block links have it. */
 export function blockAnchorId(blockId: string) {
   return `block-${blockId}`;
 }
@@ -48,11 +52,10 @@ const chosenRoots = new WeakMap<ReadonlySet<string>, { blocks: readonly GraphBlo
  * fit and its actions change: the pressed block alone, or, where it is chosen
  * with others, each chosen block not inside another chosen one, in the order
  * chosen. A range walked past a line's own lines takes them too, but a chosen
- * block holds what is in it, as Notion's (seen 2026-11-26 in Chrome at 1440,
- * two tabs, the screen after the press: two text lines, a to-do inside the
- * first, chosen with Shift+↑ from the second, head "텍스트"; a heading and such
+ * block holds what is in it (two text lines, a to-do inside the
+ * first, chosen with Shift+↑ from the second: head "텍스트"; a heading and such
  * a line "블록 2개"; "전환 › 글머리 기호 목록" or "번호 매기기 목록" and
- * "회색 배경" changed the two lines, not the to-do; once, ⌘A over twelve
+ * "회색 배경" change the two lines, not the to-do; ⌘A over twelve
  * blocks, two holding one each, "블록 12개"). A press on a block inside a
  * chosen one, drawn chosen with it, is for those chosen where they are
  * several; where they are one, whose own rows that handle cannot give, for the
@@ -93,31 +96,51 @@ export function blockTextCounts(texts: readonly string[]) {
 /**
  * A block's own texts as the block menu's foot counts them: a text block's
  * words, mentions and equations as drawn (countedText.ts), a sub-page's
- * title, a simple table's cells (seen 2026-11-07) — but not a full-page
- * database's line's title, nor an inline database's, as Notion's (seen
- * 2026-11-26 in Chrome, two tabs at different times, from the handle: a
- * database and a line count the line alone, two inline databases nothing). Any
- * other block has none of its own and counts what it holds: one synced block
- * chosen counts its lines, as Notion's (seen 2026-11-18 in Chrome at 1440:
- * "6개의 단어, 15자", its two lines' words and characters); a divider, a
- * picture or a file, holding no text, shows no count at all (2026-11-13).
+ * title, a simple table's cells — but not a full-page
+ * database's line's title, nor an inline database's, nor a link to a page's,
+ * whose foot has no count (though the page's "⋯" counts its title,
+ * pageBodyStats.ts): a database and a line count the line alone, two inline
+ * databases nothing. Any other block has none of its own and counts what it
+ * holds: one synced block chosen counts its lines ("6개의 단어, 15자", its
+ * two lines' words and characters); a divider, a picture or a file, holding
+ * no text, shows no count at all.
  * Each is read only when asked: which blocks have texts is known at once, and
  * their words are counted after (BlockMenuFooter, blockTextCountsLater.ts).
  */
-export function blockMenuOwnTextReads(adapter: NativeEditorGraphAdapter, block: GraphBlock,
+export function blockMenuOwnTextReads(adapter: TextsSide, block: GraphBlock,
   pageOf: (block: GraphBlock) => { title?: string; kind?: string } | undefined): (() => string)[] {
   if (block.type === "child_page") { const page = pageOf(block); return page?.kind === "database" ? [] : [() => page?.title ?? ""]; }
+  if (block.type === "synced_block") return syncedCopyTextReads(adapter, block, pageOf);
   if (block.type === "table") {
-    return adapter.graph.blocks.filter((row) => row.parentId === block.id && row.type === "table_row")
+    return editorBlockChildrenNow(adapter.graph, block.id).filter((row) => row.type === "table_row")
       .flatMap((row) => (Array.isArray(row.content.cells) ? row.content.cells : []).map((cell: unknown) => () => countedSpans(cell)));
   }
   if (!(graphTextBlockTypes as readonly string[]).includes(block.type)) return [];
   return [() => countedText(adapter.collaborationDocument?.getText(BLOCK_TEXT_ROOT_PREFIX + block.id))];
 }
 
+/** Where a block's texts are read: the page it is on, or the page a synced copy shows its original from. */
+type TextsSide = Pick<NativeEditorGraphAdapter, "pageId" | "graph" | "collaborationDocument">;
+
 /**
- * What the block menu's foot counts for the chosen blocks, as Notion's from
- * the handle (seen 2026-11-13): each block's own text and everything inside
+ * A synced copy's texts are its original's ("7개의 단어, 15자" for a copy of
+ * two lines; an empty one's "0개의 단어, 0자"), read where the
+ * original is — this page, or the page the copy shows it from — a copy
+ * inside them counting nothing again. An original counts its lines through
+ * the graph (blockMenuCountedTexts).
+ */
+function syncedCopyTextReads(adapter: TextsSide, block: GraphBlock,
+  pageOf: (block: GraphBlock) => { title?: string; kind?: string } | undefined): (() => string)[] {
+  const source = syncedBlockSource(block, adapter.pageId, adapter.graph.blocks);
+  if (!source.copy || source.page) return [];
+  const side: TextsSide | undefined = source.pageId === adapter.pageId ? adapter : syncedOriginalShown(adapter.pageId, block.id);
+  if (!side?.graph.blocks.some((candidate) => candidate.id === source.blockId)) return [];
+  return blockMenuCountedTexts(side.graph, [source.blockId], (item) => item.type === "synced_block" ? [] : blockMenuOwnTextReads(side, item, pageOf));
+}
+
+/**
+ * What the block menu's foot counts for the chosen blocks, from the handle:
+ * each block's own text and everything inside
  * it — a callout's lines, a toggle's down to its grandchildren, a list item's
  * nested items — once, however many of them are chosen. `own` gives a block's
  * own texts; a simple table's are its cells and a sub-page's its title, what
@@ -149,9 +172,9 @@ export function blockMenuCountedTexts<T = string>(graph: ContentGraph, ids: read
  * The blocks a color chosen for these goes to. A callout's first line, in a
  * callout with no text of its own, stands for the callout's text — its icon
  * is beside it and the callout's handle shows there (EditorRichBlocks) — so
- * the color goes to the callout, as Notion's ⌘/ colors the callout from it
- * (seen 2026-11-15 and 2026-11-16: "파란색 배경" and "초록색 텍스트" from
- * its first line colored the callout; from its second line, that line).
+ * the color goes to the callout, as ⌘/ colors the callout from it ("파란색
+ * 배경" and "초록색 텍스트" from its first line color the callout; from its
+ * second line, that line).
  */
 export function blockColorTargets(graph: ContentGraph, ids: readonly string[]): string[] {
   const byId = new Map(graph.blocks.map((block) => [block.id, block]));
@@ -169,11 +192,11 @@ export function blockColorTargets(graph: ContentGraph, ids: readonly string[]): 
  * What a color chosen for these blocks changes: each target (blockColorTargets)
  * takes it, and a text color — "기본 텍스트" too — takes every color out of
  * what a target holds, its lines and theirs then showing its color, while a
- * background color leaves them theirs, as Notion's ⌘/ (seen 2026-11-16: from
- * a callout's and a toggle's own line "초록색 텍스트" set the lines under it
- * to default — a blue background, a red text and a grandchild's red
- * background among them — and "빨간색 배경" kept a blue background and a
- * green text under it; "/초록색" from a toggle's line the same). A block
+ * background color leaves them theirs ("초록색 텍스트" from a callout's and a
+ * toggle's own line sets the lines under it to default — a blue background,
+ * a red text and a grandchild's red background among them — and "빨간색 배경"
+ * keeps a blue background and a green text under it; "/초록색" from a
+ * toggle's line the same). A block
  * chosen itself keeps the color it is given.
  */
 export function blockColorChanges(graph: ContentGraph, ids: readonly string[], color: string) {
@@ -196,10 +219,22 @@ export function blockColorChanges(graph: ContentGraph, ids: readonly string[], c
   return [...changes].map(([id, next]) => ({ id, color: next }));
 }
 
-/** Gives these blocks a color as blockColorChanges says, each as the adapter holds it then: the block menu's, ⌘⇧H's and the "/" menu's. */
-export function applyBlockColor(adapter: Pick<NativeEditorGraphAdapter, "graph" | "updateBlock">, ids: readonly string[], color: string) {
-  for (const change of blockColorChanges(adapter.graph, ids, color)) {
-    const block = adapter.graph.blocks.find((item) => item.id === change.id);
-    if (block) adapter.updateBlock(block, { color: change.color === "default" ? undefined : change.color });
-  }
+/**
+ * Gives these blocks a color as blockColorChanges says, as the adapter holds
+ * them, in one change of the page: the block menu's, ⌘⇧H's and the "/"
+ * menu's. Block by block, every block colored drew the page again and looked
+ * itself up through it.
+ */
+export function applyBlockColor(adapter: Pick<NativeEditorGraphAdapter, "graph" | "changeLayout">, ids: readonly string[], color: string) {
+  const changes = blockColorChanges(adapter.graph, ids, color);
+  const colored: GraphBlock[] = [];
+  if (!changes.length || !adapter.changeLayout((graph) => {
+    for (const change of changes) {
+      const block = editorBlockById(graph, change.id);
+      if (block) colored.push({ ...block, content: { ...block.content, color: change.color === "default" ? undefined : change.color } });
+    }
+    return colored.length ? replaceEditorBlocks(graph, colored) : null;
+  })) return;
+  // A callout colored is the look the next one takes.
+  for (const block of colored) rememberCalloutChange(block, { color: block.content.color });
 }

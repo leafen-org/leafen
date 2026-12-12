@@ -8,7 +8,7 @@ import (
 
 // validateLinkedDatabaseName holds a linked database's own name and icon to
 // a database's: a linked database has them on its block, apart from its
-// source's, as Notion's linked databases do (seen 2026-10-15); another
+// source's; another
 // database has none. The name keeps its formatting beside it, spelling it,
 // as a data source's name does (data_source_title_spans.go).
 func validateLinkedDatabaseName(raw map[string]json.RawMessage, content databaseContainerBlockContent) error {

@@ -9,8 +9,7 @@ import { TopBarShare } from "../page/TopBarShare";
  * Row pages use the common sharing flow and native page grants. It opens at
  * once with what was last heard of the row page's sharing, and its own read
  * says whether this person changes it or reads it as words, and fails as any
- * page's share window does (2026-11-16: a read of the row page's permissions
- * first held the window empty for a round trip before it could open).
+ * page's share window does.
  */
 export function RowPageShareMenu({ session, page, containerPageId, anchorRef, invite = "", onClose }: {
   session: Session; page: SharePage; containerPageId: string; onClose(): void;

@@ -82,9 +82,11 @@ export function createNativeTiptapSuggestions(options: {
   // (fieldKeyBoundary.ts): macOS Chrome's Korean starts the next syllable in
   // the same key press, and proposing a frame later let go of that one, its
   // words left out of the suggestion. `ended` is the state the composition began on.
+  // One the editor let go of itself, its end not to come, is proposed as the
+  // next one starts or the focus leaves (fieldKeyBoundary.ts `settle`).
   let ended: EditorState | null = null;
   const compositionEnd = compositionEnds(() => disposed || !editor || editor.isDestroyed ? null : editor.view, () => {
-    const before = ended;
+    const before = ended ?? composition;
     if (!before) return;
     ended = null; composition = null;
     if (!active()) return;
@@ -122,9 +124,9 @@ export function createNativeTiptapSuggestions(options: {
         }
       },
       // The suggested block reaches the editor with a later graph than the
-      // reread's: the caret goes into it once it is there, as Notion's does
-      // (2026-10-16: it stayed at the line's end and what was typed next
-      // joined the line above). A line drawn for it already holds the caret
+      // reread's: the caret goes into it once it is there (it once stayed at
+      // the line's end and what was typed next joined the line above). A
+      // line drawn for it already holds the caret
       // and what was typed since: the page is drawn again once nothing waits.
       blockSuggested: (caretBlockId, newBlockId) => {
         const adapter = options.adapter();
@@ -197,10 +199,9 @@ export function createNativeTiptapSuggestions(options: {
     && LIST_KINDS.has(selected.block.container.attrs.kind) && (drawn.has(selected.block.nativeId)
       || !!options.adapter().graph.blocks.find(block => block.id === selected.block.nativeId)?.content.suggestionId);
   /**
-   * Enter on an empty suggested list item ends the list, as Notion's
-   * (measured 2026-11-18 in Chrome at 1440, two tabs: a numbered, a bulleted
-   * and a to-do item Enter suggested, and a numbered item picked from "/";
-   * judged by the letter typed after): the item turns to text where it
+   * Enter on an empty suggested list item ends the list (a numbered, a
+   * bulleted and a to-do item Enter suggested, and a numbered item picked
+   * from "/"): the item turns to text where it
    * stands, within the suggestion it is in, its card as it was, and the caret
    * stays in it. The line turns at once (a projection's transaction); someone
    * else's suggested item, refused, goes on as a list (`refused`).
@@ -215,9 +216,9 @@ export function createNativeTiptapSuggestions(options: {
     });
   }
   /**
-   * The "+" beside a block's handle while suggesting, as Notion's (measured
-   * 2026-11-18 in Chrome at 1440, the owner and a guest with comment access,
-   * two tabs each): a text block of its own is suggested right after the
+   * The "+" beside a block's handle while suggesting (the owner and a guest
+   * with comment access alike): a text block of its own is suggested right
+   * after the
    * block ("추가: 블록", no "⏎" on the block), its line drawn at once with the
    * caret in it, and the "/" menu opens on it, its words the menu's filter.
    */
@@ -237,14 +238,14 @@ export function createNativeTiptapSuggestions(options: {
     return true;
   }
   /**
-   * A row picked from "/" while suggesting, as Notion's (seen 2026-11-18 in
-   * Chrome at 1440, a page and a database page's side peek): the typed "/…"
+   * A row picked from "/" while suggesting (a page and a database page's side
+   * peek alike): the typed "/…"
    * goes, and a block's kind picked turns the line into it where that leaves
    * the line empty and it is the person's own suggested block (the line
    * Enter suggested: "/" "제목1" there is a suggested heading in its place,
    * a suggestion of its own after the break's), and otherwise suggests a block of the kind after the line, the caret in
    * it ("beta line /글머리": a suggested list item under the line), a block a
-   * menu picked: no break before it, its card "추가: 블록" (seen 2026-11-18).
+   * menu picked: no break before it, its card "추가: 블록".
    */
   function slash(from: number, to: number, blockType?: string) {
     if (!active()) return false;
@@ -267,7 +268,7 @@ export function createNativeTiptapSuggestions(options: {
       const suggested = drawn.has(blockId) || !!graphed?.suggestionId;
       moved = false;
       // Someone else's suggested line is refused the turn and gets the block after it. A
-      // block a menu picked turns within its suggestion, its card staying "추가: 블록" (seen 2026-11-18).
+      // block a menu picked turns within its suggestion, its card staying "추가: 블록".
       if (line.text === "" && suggested) void queue(blockId).turn(blockType, pickedLines.has(blockId) || graphed?.suggestionAlone === true, line.block.container.attrs.kind)
         .then(came => { if (!came) after(); });
       else after();
@@ -275,8 +276,8 @@ export function createNativeTiptapSuggestions(options: {
     return true;
   }
   /**
-   * Suggests blocks away, one suggestion for them all, as Notion's "/"
-   * "삭제", a block's "삭제" and Backspace over chosen blocks do while
+   * Suggests blocks away, one suggestion for them all, as the "/" "삭제", a
+   * block's "삭제" and Backspace over chosen blocks do while
    * suggesting (page_suggestion_removals.go); after what was asked before in
    * the first one's text, the "/…" a "/" row took away among it.
    */
@@ -323,12 +324,9 @@ export function createNativeTiptapSuggestions(options: {
    * Suggests a mention "@" picked in place of the text it was picked with
    * ("@que…", the person's own suggested letters), and the space a picked
    * mention has after it, in the same suggestion, the caret after the space
-   * (2026-10-19: "@" stayed a letter). Notion writes the mention and its
-   * space into the page at once (seen 2026-11-18 in Chrome, a page and a
-   * database row's side peek: a date, a reminder, a page and a person each
-   * in the public API with " " after, the card only "추가: “ ”" for the
-   * space typed before "@", the mention left on rejecting it); here it is
-   * suggested, as all a person does while suggesting is. Offsets are the block's text.
+   * (2026-10-19: "@" stayed a letter). The mention and its space are
+   * suggested, as all a person does while suggesting is, rather than written
+   * into the page at once. Offsets are the block's text.
    */
   function mention(blockId: string, start: number, end: number, insertion: { text: string; attributes: Record<string, string>; spaced?: true },
     field: NativeTextField = "text") {
@@ -434,9 +432,8 @@ export function createNativeTiptapSuggestions(options: {
             }
             if (selected && text) {
               // Lines pasted at the end of a line that has words go into a text block after it, its lines kept in the
-              // one block, where Notion's puts them (seen 2026-11-18, a page and a database page: "p1⏎p2⏎p3" one
-              // paragraph under the line). Notion writes that block at once, suggesting mode or not; here it is
-              // suggested, as all a person does while suggesting is (a page is never written from suggesting mode).
+              // one block ("p1⏎p2⏎p3" one paragraph under the line), suggested, as all a person does while suggesting
+              // is (a page is never written from suggesting mode).
               if (text.includes("\n") && selected.start === selected.end && selected.start === selected.text.length && selected.text.length > 0
                 && selected.block.id === selected.block.nativeId && suggestedNextBlock(selected.block.container.attrs.kind, true)) {
                 suggestBreak(view, selected, { type: "paragraph", firstChild: false }, null);
@@ -450,7 +447,8 @@ export function createNativeTiptapSuggestions(options: {
           handleDrop: () => active(),
           handleDOMEvents: {
             pointerdown: () => { moved = true; return false; },
-            compositionstart: () => { if (active()) composition = editor.state; return false; },
+            compositionstart: () => { compositionEnd.settle(); if (active()) composition = editor.state; return false; },
+            blur: () => { compositionEnd.settle(); return false; },
             compositionend: () => {
               if (composition) { ended = composition; compositionEnd.ended(); }
               return false;

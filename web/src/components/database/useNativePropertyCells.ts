@@ -23,6 +23,7 @@ import { graphFilePropertyValue, normalizeFileAttachments } from "./files";
 import type { PropertyValueReadContext } from "./PropValue";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { valueAsRead } from "./valueAsRead";
+import { rowValuesReadOnly } from "./rowValuesLocked";
 
 const propertyCellSchemaReadOwner = Object.freeze({ request: () => false, retire: () => {} });
 const NO_ORGANIZATION_PROFILES: PropertyCellEnvironment["snapshot"]["organizationProfiles"] = [];
@@ -37,7 +38,7 @@ const cellPages = new WeakMap<object, CellPages>();
  * reading through the rows' pages when they follow their list
  * (lib/keptLookup.ts): a page of 100,000 rows listed, filtered and paired
  * them anew, some 115 ms each time its graph was read, and twice for each
- * edit that arrived (2026-11-11).
+ * edit that arrived.
  */
 function cellPagesById(pages: Readonly<Record<string, Page | undefined>>, dataSources: readonly GraphDataSource[], workspaceId: string) {
   const kept = cellPages.get(pages);
@@ -53,7 +54,7 @@ function cellPagesById(pages: Readonly<Record<string, Page | undefined>>, dataSo
 // The data sources' pages, kept for the data sources as read: made again
 // with the rows' pages, a relation's and a rollup's cells read their
 // databases as changed and each was drawn again for a row made, copied or
-// sent to the trash (2026-11-14: 60 cells of a table of 30 rows).
+// sent to the trash.
 const sourcePages = new WeakMap<readonly GraphDataSource[], { workspaceId: string; value: Readonly<Record<string, Page>> }>();
 
 function sourcePagesById(dataSources: readonly GraphDataSource[], workspaceId: string) {
@@ -153,10 +154,10 @@ export function useNativePropertyCells({
       const current = latest.current;
       const row = current.rows.find((candidate) => candidate.id === rowId);
       const property = current.properties.find((candidate) => candidate.id === propertyId);
-      if (!row || !property || current.readOnly || valueScope.signal.aborted || current.requestGeneration !== generationValue) return;
+      if (!row || !property || rowValuesReadOnly(current.readOnly, row, property.type) || valueScope.signal.aborted || current.requestGeneration !== generationValue) return;
       const canonicalValue = property.type === "files" ? graphFilePropertyValue(value) : value;
       // A page verified without owners is its verifier's, as the server keeps
-      // it (Notion: a verified page has an owner); the Verification property
+      // it (a verified page has an owner); the Verification property
       // names its Owner, whose owners read as the page's creator while it
       // defaults to the creator and names no one (valueAsRead).
       const ownerId = property.type === "verification" ? String((property.config as { ownerPropertyId?: unknown } | undefined)?.ownerPropertyId ?? "") : "";
@@ -258,7 +259,7 @@ export function useNativePropertyCells({
           const made: Page = { id: row.id, workspaceId, parentType: "database", parentId: source.id, kind: "page", title: "", iconType: "none", position: 0 };
           return made;
         },
-        // A row it just made, or one it shows, as a page section's "페이지 이름 바꾸기" renames (Notion's, seen 2026-11-07).
+        // A row it just made, or one it shows, as a page section's "페이지 이름 바꾸기" renames.
         renameRelatedRow: async (rowId, title, context) => {
           const row = relatedRows.current.get(rowId) ?? latest.current.graphRows.find(({ id }) => id === rowId);
           relatedRows.current.delete(rowId);

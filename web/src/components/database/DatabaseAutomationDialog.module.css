@@ -1,12 +1,11 @@
-/* An automation's desktop dialog, as Notion's (seen 2026-10-24 at 1280px):
-   500 wide in the middle, rounded 12px; its head 16px in (name 17px/500 over
-   a 14px grey "〈DB ⌄〉 의 모든 페이지에 적용", a #f0efed line under), a round
-   24px "×"; the conditions and actions in a body that scrolls; "취소" and a
-   blue "활성화" 20px in at its foot. Its top stays 88px down and its height
-   is its content's, at least 600 and at most the window's height less 88
-   above and below — a short window's both 100vh − 176 (Notion's, seen
-   2026-11-18 in Chrome at 1440: 547 in a 723 tall window, fit-content
-   between 600 and 697 in an 873 one), so it grows before its body scrolls. */
+/* An automation's desktop dialog: 500 wide in the middle, rounded 12px; its
+   head 16px in (name 17px/500 over a 14px grey "〈DB ⌄〉 의 모든 페이지에
+   적용", a #f0efed line under), a round 24px "×"; the conditions and actions
+   in a body that scrolls; "취소" and a blue "활성화" 20px in at its foot. Its
+   top stays 88px down and its height is its content's, at least 600 and at
+   most the window's height less 88 above and below — a short window's both
+   100vh − 176 (547 in a 723 tall window, fit-content between 600 and 697 in
+   an 873 one), so it grows before its body scrolls. */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -19,7 +18,8 @@
   left: 50%; /* physical: centred on its own box in either direction */
   display: flex;
   flex-direction: column;
-  width: min(500px, calc(100vw - 32px));
+  /* 40px in from either side of a narrow window. */
+  width: min(500px, calc(100vw - 80px));
   height: fit-content;
   min-height: min(600px, calc(100vh - 176px));
   max-height: calc(100vh - 176px);
@@ -45,8 +45,7 @@
 
 /* Its rows 4px in from the line under them; the name stops 4px before the
    "×" (38px from the dialog's end, 18 into the head's 20) and where it
-   applies runs on under it to the end (Notion's, seen 2026-11-15 at 1440:
-   the name 442 and the line 460 wide). */
+   applies runs on under it to the end. */
 .head {
   margin: 12px 16px 0;
   padding-block: 2px 8px;
@@ -69,18 +68,21 @@
 }
 
 /* The scope's line, a saved automation's switch first: the switch, 6, "활성"
-   in grey, a short line, then the scope, as Notion's (seen 2026-11-09: 30×18
-   at 21 in, "활성" 6 after it, the scope 17 after "활성"). */
+   in grey, a short line, then the scope. */
 .scopeLine {
   display: flex;
   align-items: center;
   min-width: 0;
 }
 
+/* Where the line is too narrow for all of it, "활성", the database's name
+   and the words after it give way together: the name is cut short with
+   "…", the words break onto a second line. */
 .activeRow {
   display: flex;
-  flex: none;
-  align-items: center;
+  flex: 0 1 auto;
+  align-items: flex-start;
+  min-width: 0;
   gap: 6px;
   margin-top: 3px;
   margin-inline-end: 8px;
@@ -91,21 +93,24 @@
   cursor: pointer;
 }
 
-/* "<database> ⌄ 의 모든 페이지에 적용" under the name, as Notion's (seen
-   2026-11-06): grey 14px, the database's name a 24px pill 1 in from the
-   name's line, its words 6 in and its ⌄ 6 after them, shaded under the
-   pointer. One line: the words around the pill stay whole and a long name
-   gives way, cut short with "…" (Notion's, seen 2026-11-15 at 1440 in two
-   dialogs: its "auto auto" grid, the secondary grey #ada9a3 on dark). */
+/* The switch level with the first line of "활성", one line or two. */
+.activeRow > input[role="switch"] {
+  margin-top: 2px;
+}
+
+/* "<database> ⌄ 의 모든 페이지에 적용" under the name: grey 14px, the database's
+   name a 24px pill 1 in from the name's line, its words 6 in and its ⌄ 6
+   after them, shaded under the pointer. Too narrow for one line, the pill
+   and the words around it shrink together: the name is cut short with "…"
+   and the words wrap. */
 .scope {
   display: flex;
   align-items: center;
   min-width: 0;
-  height: 24px;
+  min-height: 24px;
   margin: 3px 0 0;
   color: var(--text-secondary);
   font-size: 14px;
-  white-space: nowrap;
 }
 
 .scopeButton {
@@ -130,6 +135,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .scopeButton:not(:disabled):hover,
@@ -138,19 +144,22 @@
   outline: none;
 }
 
-/* Its ⌄ in a 9-wide box, as Notion's, the mark itself as drawn. */
+/* Its ⌄ in a 9-wide box, the mark itself as drawn. */
 .scopeButton svg {
   margin-inline: -2.5px;
   color: var(--icon-secondary);
 }
 
 /* 16px kept under its last row, counted in the dialog's height as it grows
-   and left at the foot of the scroll (Notion's, seen 2026-11-18). */
+   and left at the foot of the scroll. Its rows lie 16 in from the dialog's
+   sides, 6 of them inside the scroll, so a scrollbar, once the window is too
+   short for it all, runs 6 off the rows' ends and a focused row's ring shows
+   whole. */
 .body {
   flex: 1 1 auto;
   min-height: 0;
-  margin: 17px 16px 0;
-  padding-bottom: 16px;
+  margin: 17px 10px 0;
+  padding: 0 6px 16px;
   overflow-y: auto;
 }
 
@@ -174,6 +183,12 @@
   margin-bottom: -4px;
 }
 
+/* Each condition holds 8px under it: with "+ 조건 추가" under it the section's 8 apart says it; the last with none — a
+   schedule's "매…" alone, a reader's — keeps its 8, the line to "작업" 24 under it. */
+.section[data-conditions] > .card:last-child {
+  margin-bottom: 8px;
+}
+
 .sectionLabel {
   display: flex;
   align-items: center;
@@ -188,10 +203,10 @@
   background: var(--bg-hover);
 }
 
-/* A condition: a card on the dialog's own ground (white, rgb(32,32,32) dark,
-   Notion's seen 2026-11-10), its line 12px under its top and over its foot —
-   44px, 46.4 with value chips (seen 2026-11-11) — its mark 14px in and words
-   40px in, 76px short of its end (AutomationConditionCard.module.css). */
+/* A condition: a card on the dialog's own ground (white, rgb(32,32,32)
+   dark), its line 12px under its top and over its foot — 44px, 46.4 with
+   value chips — its mark 14px in and words 40px in, 76px short of its end
+   (AutomationConditionCard.module.css). */
 .card {
   position: relative;
   display: flex;
@@ -205,7 +220,7 @@
   box-shadow: 0 0 0 1px var(--border-secondary), 0 2px 4px var(--automation-card-drop);
 }
 
-/* A condition card's mark in Notion's secondary grey, #ada9a3 on dark (seen 2026-11-15, its "단계" select card). */
+/* A condition card's mark in the secondary grey, #ada9a3 on dark. */
 .cardIcon {
   display: inline-flex;
   flex: none;
@@ -215,8 +230,7 @@
 }
 
 /* A property's 16px mark a fifth larger in its card, 19.2 round the same
-   middle, as Notion's (seen 2026-11-22 at 1440 dark: its relation and title
-   cards' marks 19.2 wide in a 20px box, the list card's 16 in its square). */
+   middle. */
 .propertyMark {
   display: inline-flex;
 }
@@ -227,7 +241,7 @@
 
 /* An event's words in 500 ("페이지 추가"); a property's sentence keeps its own
    weights and lines (PhoneAutomationCondition.module.css .sentence), a
-   deleted property's words 400 (Notion's, seen 2026-11-11). */
+   deleted property's words 400. */
 .cardLabel {
   composes: room from "./AutomationConditionCard.module.css";
   display: inline-flex;
@@ -257,9 +271,9 @@
 }
 
 /* A card's "⋯" shows while the pointer is on the card or the keyboard is in
-   it, as Notion's (seen 2026-11-10, dark): a 24px button rounded 4px on the
-   page's ground, its 16px dots grey, in a ringed 28px group rounded 6px on
-   the card's, 8px from the card's end and top, over its words' room. */
+   it: a 24px button rounded 4px on the page's ground, its 16px dots grey,
+   in a ringed 28px group rounded 6px on the card's, 8px from the card's end
+   and top, over its words' room. */
 .cardTools {
   composes: dots from "./AutomationConditionCard.module.css";
   display: inline-flex;
@@ -274,7 +288,7 @@
 }
 
 :is(.card:hover, .card:focus-within) .cardTools,
-/* A touch screen shows it on every card, no pointer bringing it (Notion's iPad, seen 2026-11-13). */
+/* A touch screen shows it on every card, no pointer bringing it. */
 :global([data-touch="true"]) .cardTools {
   opacity: 1;
 }
@@ -304,8 +318,7 @@
   height: 16px;
 }
 
-/* "Every" 6px before the chip in English, its words 14px medium; the chip alone in Korean (Notion's
-   title, seen 2026-11-19 in Chrome 1440: "Every" 40.6 wide at 527, the chip from 573.6). */
+/* "Every" 6px before the chip in English, its words 14px medium; the chip alone in Korean. */
 .scheduleTitle {
   display: inline-flex;
   align-items: center;
@@ -319,9 +332,7 @@
   font-weight: 500;
 }
 
-/* The chip: its words 6 in and 2 before a whole 16px "⌄", 4 short of its end, as Notion's (seen 2026-12-08 in Chrome at
-   1440, dpr 1, two tabs: "일 ⌄" 42.13 across and "주기 ⌄" 54.2 — 4 in, the words in 2 on each side, the "⌄" right after —
-   and its phone's the same). */
+/* The chip: its words 6 in and 2 before a whole 16px "⌄", 4 short of its end. */
 .scheduleChip {
   display: inline-flex;
   align-items: center;
@@ -337,15 +348,14 @@
   font-size: 14px;
 }
 
-/* Its "⌄" in the icons' grey, as Notion's (seen the same day: rgb(173, 169, 163) in the dark theme). */
+/* Its "⌄" in the icons' grey. */
 .scheduleChip svg {
   color: var(--icon-secondary);
 }
 
 /* "+ 새 조건": a ringed 46px row 1px in from the cards' sides, its "+" in a
    20px slot 12px in and the words 8px after it — the rule "+ 새 작업" and a
-   button's rows follow too (Notion's, seen 2026-11-15: 15 and 41 from the
-   row's edge). */
+   button's rows follow too. */
 .add {
   display: flex;
   align-items: center;
@@ -369,12 +379,13 @@
   margin-inline: 2px;
 }
 
-/* The 2×56px line joining the conditions to "작업". */
+/* The 2×56px line joining the conditions to "작업", centred by
+   half the room beside it, not automatic margins (VerticalScroller.module.css). */
 .line {
   display: block;
   width: 2px;
   height: 56px;
-  margin: 16px auto 9px;
+  margin: 16px calc(50% - 1px) 9px;
   background: var(--border-default);
 }
 
@@ -404,7 +415,7 @@
   min-width: 0;
 }
 
-/* Small and grey before the button, as Notion's "활성화하려면 오류를 수정하세요." (its tertiary grey, seen 2026-11-08). */
+/* Small and grey before the button. */
 .footNote {
   overflow: hidden;
   color: var(--text-tertiary);
@@ -424,7 +435,7 @@
 
 .cancel { composes: cancel from "../DialogButtons.module.css"; }
 
-/* Its words 8px in from each side (Notion's "활성화" and "완료", seen 2026-11-15). */
+/* Its words 8px in from each side. */
 .save {
   padding: 0 8px;
   border: 0;
@@ -432,29 +443,28 @@
   color: var(--accent-blue-text);
 }
 
-/* Dimmed while something is missing, yet pressed it shows what (Notion's, seen 2026-11-08). */
+/* Dimmed while something is missing, yet pressed it shows what. */
 .save:disabled,
 .save[aria-disabled="true"] {
   opacity: 0.4;
   cursor: default;
 }
 
-/* A button's: its name at 17px/400, and one blue "저장" across the foot
-   (Notion's, seen 2026-11-02: 460×32 at 20px in). */
+/* A button's: its name at 17px/400, and one blue "저장" across the
+   foot. */
 .buttonName {
   width: 100%;
   font-weight: 400;
 }
-/* A database button's window, as Notion's (seen 2026-11-06 at 1280px): its
-   name 34px in over a rule 148px from the top, "다음 경우에 사용:" 4px over
-   its card, the line 24px under that and 29px over "작업". */
+/* A database button's window: its name 34px in over a rule 148px from the
+   top, "다음 경우에 사용:" 4px over its card, the line 24px under that and
+   29px over "작업". */
 .buttonHead {
   padding-block: 2px 14px;
   padding-inline: 18px 34px;
 }
-/* Its body keeps nothing under its last row: Notion's button window shares
-   the automation dialog's height rule but not its body's 16px (seen
-   2026-11-18 in Chrome at 1440). */
+/* Its body keeps nothing under its last row: the button window shares the
+   automation dialog's height rule but not its body's 16px. */
 .buttonBody {
   margin-top: 11px;
   padding-bottom: 0;
@@ -463,9 +473,9 @@
   gap: 4px;
 }
 .buttonLine {
-  margin: 24px auto 29px;
+  margin-block: 24px 29px;
 }
-/* Its ✕ is 20px, the automation window's 24 (both Notion's, 2026-11-06). */
+/* Its ✕ is 20px, the automation window's 24. */
 .buttonClose {
   width: 20px;
   height: 20px;

@@ -1,12 +1,7 @@
 import { i18next } from "@/i18n";
 
 // The words a page's "…" menu and a database row page's find a few rows by
-// beyond their names: Leafen's own, Korean and English. They were written
-// from what typing showed in Notion's page "…" and row page "…" menus
-// (2026-11-21, a synthetic page and row under a Notion test page: 277 queries
-// on the first account's Korean screen and 168 on the second account's English
-// one — every row name and its words, 1–3 letter starts in Korean and Latin,
-// and the words Notion was seen to find a row by). The fonts and the small
+// beyond their names: Leafen's own, Korean and English. The fonts and the small
 // text are found by "글꼴" and "font"; "f" finds the three fonts alike, ahead
 // of rows whose "f" stands inside a word, and "t" finds 목차 ahead of the
 // small text, so "font" leads their English words. The version history is

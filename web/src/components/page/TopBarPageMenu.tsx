@@ -1,7 +1,6 @@
-import { Activity, memo, useEffect, useRef, useState, type ComponentProps } from "react";
+import { Activity, memo, useEffect, useState, type ComponentProps } from "react";
 import { useAheadMenuKey } from "@/lib/aheadMenuKey";
 import { RowMenu } from "@/components/RowMenu";
-import { onDesktopMenuCommand } from "@/lib/desktopMenuCommands";
 import { afterStart } from "@/lib/startSettled";
 
 type RowMenuProps = ComponentProps<typeof RowMenu>;
@@ -27,7 +26,7 @@ const HeldRowMenu = memo(function HeldRowMenu({ shown, ...props }: RowMenuProps 
  * ahead after the last one closed or the screen's language changed. Opened at the page's updates, or as a
  * phone's sheet (which takes its layer as it is made, PhoneSheet), it is
  * made as it opens. A touch screen wider than a phone's draws it as the
- * phone's "작업" sheet in the screen's middle, as Notion's iPad (RowMenu).
+ * phone's "작업" sheet in the screen's middle (RowMenu).
  */
 export function TopBarPageMenu({ open, warm, ...props }: Omit<RowMenuProps, "initialPanel" | "ahead"> & {
   open: false | "menu" | "updates" | "export";
@@ -42,17 +41,6 @@ export function TopBarPageMenu({ open, warm, ...props }: Omit<RowMenuProps, "ini
         initialPanel={panel} {...props} />
     </Activity>
   );
-}
-
-/**
- * The computer app's 파일 › 인쇄 opens the shown page's export window, as
- * Notion's app's does (its print asks the page "notion:export-active-page",
- * 7.43 source; seen 2026-11-16): the page's own bar answers while `answers`.
- */
-export function usePrintOpensExport(answers: boolean, open: () => void): void {
-  const latest = useRef(open);
-  latest.current = open;
-  useEffect(() => (answers ? onDesktopMenuCommand("exportPage", () => latest.current()) : undefined), [answers]);
 }
 
 // The menus of a page's "…" not drawn ahead yet, by page: its button, drawn

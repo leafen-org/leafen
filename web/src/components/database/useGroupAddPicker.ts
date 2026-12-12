@@ -7,26 +7,22 @@ import { shortcutModifierHeld } from "@/lib/keyboardShortcuts";
 
 type Row = { id: string; label: string };
 
-// Keys the list takes and does nothing with, as Notion's (seen 2026-11-12).
+// Keys the list takes and does nothing with.
 const LIST_INERT_KEYS = new Set(["Home", "End", "PageUp", "PageDown", " "]);
 
 /**
- * The keys of a view's "+ 신규 그룹" window for a person or a related page, as
- * Notion's (seen 2026-11-12 at 1440, dark): opened, no line is marked; ↓
- * marks the first and ↑ the last, each going round past the end; once the
- * search is typed in — emptied again too — its first line is marked; the
- * pointer marks the line it moves into, after the keys only once it moves
- * into another line (seen 2026-11-14, a person's and a related page's window
- * alike, `pointerHover`); Enter picks the marked line. Escape
- * closes it, where Notion's takes no Escape (seen 2026-11-12): a window the
- * keys cannot leave is no difference Leafen keeps.
+ * The keys of a view's "+ 신규 그룹" window for a person or a related page:
+ * opened, no line is marked; ↓ marks the first and ↑ the last, each going
+ * round past the end; once the search is typed in — emptied again too — its
+ * first line is marked; the pointer marks the line it moves into, after the
+ * keys only once it moves into another line; Enter picks the marked line.
+ * Escape closes it, so the keys can always leave the window.
  *
- * Tab and ⇧Tab go between the search and the list, the window's two stops
- * (seen 2026-11-12 on a board and a table): the list taken, its marked line
- * stays or, with none, its first is marked, and drawn with the keyboard's
- * ring; there the arrows move the mark, going round, Enter picks it, and
- * letters, Space, Home and End do nothing; back in the search the mark
- * stays. The lines themselves take no Tab.
+ * Tab and ⇧Tab go between the search and the list, the window's two stops:
+ * the list taken, its marked line stays or, with none, its first is marked,
+ * and drawn with the keyboard's ring; there the arrows move the mark, going
+ * round, Enter picks it, and letters, Space, Home and End do nothing; back
+ * in the search the mark stays. The lines themselves take no Tab.
  */
 export function useGroupAddPicker<T extends Row>({ open, rows, query, onQuery, onPick, onClose, inputRef, listRef, label }: {
   open: boolean;
@@ -73,7 +69,7 @@ export function useGroupAddPicker<T extends Row>({ open, rows, query, onQuery, o
       // Back in the search the line stays marked.
       if (event.relatedTarget === inputRef.current && manager.focusedKey != null) manager.setFocused(true);
     },
-    // Letters seek no line here (Aria's type-ahead), as Notion's.
+    // Letters seek no line here (Aria's type-ahead).
     onKeyDownCapture: (event: KeyboardEvent<HTMLElement>) => {
       if (event.key.length !== 1 || shortcutModifierHeld(event)) base.onKeyDownCapture?.(event);
     },

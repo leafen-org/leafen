@@ -8,10 +8,7 @@ import { commentDraftEmpty } from "./commentModel";
  * Words left in a page's comment field or a thread's reply box outlive the
  * field: the page left, reloaded or opened in another tab, they are there
  * again when the field comes back — a page's under "댓글 추가", a reply's in
- * its box, open — until they are sent or taken out, as Notion's (seen
- * 2026-12-05 in Chrome, two tabs at different times: a page's comment words
- * after another page and a reload, a reply's after another page and in a
- * new tab). Before, the words went with the field, without a word, and a
+ * its box, open — until they are sent or taken out. Before, the words went with the field, without a word, and a
  * phone's Enter, which starts a new line there, left a person thinking
  * words sent that were lost with the page.
  *

@@ -63,7 +63,7 @@ export function awaitCommentReconnect(pageId: string): () => void {
 /**
  * The person's "알림 받기" of a page, a row page or a database changed: which
  * discussions they follow, and so which are unread to them, goes by it as it
- * is now (comment_thread_following.go, Notion's, seen 2026-11-25), so every
+ * is now (comment_thread_following.go), so every
  * open page's comments are read again.
  */
 export function announceCommentFollowingChange() {

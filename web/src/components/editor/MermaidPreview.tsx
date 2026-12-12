@@ -6,16 +6,16 @@ import { HtmlDiv } from "@/lib/innerHtml";
 
 let mermaidModule: typeof import("mermaid").default | null = null;
 let mermaidInitTheme: "dark" | "neutral" | null = null;
-// Notion's diagrams use Mermaid's grey "neutral" theme in its own type, a
-// node's words in a 120px box and 40px between ranks (seen 2026-10-31;
-// EditorNotationBlocks.module.css), laid out by dagre in the classic look:
+// Diagrams use Mermaid's grey "neutral" theme in the system's sans-serif type
+// (MERMAID_FONT), a node's words in a 120px box and 40px between ranks
+// (EditorNotationBlocks.module.css), laid out by dagre in the classic look:
 // Mermaid 12 lays out unconfigured diagrams by ELK in its "neo" look, so
 // both are named here (a diagram's own front matter still chooses its own).
 const MERMAID_FONT = "ui-sans-serif, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Helvetica, Arial, sans-serif";
 const MERMAID_SOURCE_MAX_TEXT_CHARS = 20_000_000;
-// The code is drawn after a line of settings, as Notion's: what it can't draw
-// counts the code's lines from 2 and quotes it from a new line (seen
-// 2026-11-15: "Parse error on line 4" for a 3-line code, "for text: ⏎x").
+// The code is drawn after a line of settings, so what it can't draw counts
+// the code's lines from 2 and quotes it from a new line ("Parse error on
+// line 4" for a 3-line code, "for text: ⏎x").
 const MERMAID_LEAD = "%%{init: {}}%%\n";
 
 function assertMermaidSourceBound(source: string) {
@@ -36,6 +36,23 @@ async function ensureMermaid(theme: "dark" | "neutral") {
   return mermaidModule;
 }
 
+/**
+ * A diagram's SVG with no link left in it: a node's `click` link, https or
+ * javascript:, keeps its node but goes nowhere (Mermaid kept an https one,
+ * and a press on the node took the whole tab to it). Parsed as the page
+ * parses markup, in a template, whose content runs and fetches nothing.
+ */
+function withoutLinks(svg: string) {
+  if (!/<a[\s>]/u.test(svg)) return svg;
+  const holder = document.createElement("template");
+  holder.innerHTML = svg;
+  for (const link of holder.content.querySelectorAll("a")) {
+    link.removeAttribute("href");
+    link.removeAttributeNS("http://www.w3.org/1999/xlink", "href");
+  }
+  return holder.innerHTML;
+}
+
 function currentMermaidTheme(): "dark" | "neutral" {
   if (typeof document === "undefined") return "neutral";
   return document.documentElement.dataset.theme === "dark" ? "dark" : "neutral";
@@ -49,7 +66,7 @@ export async function mermaidSvgForPaper(source: string, id: string): Promise<st
   assertMermaidSourceBound(source);
   const mermaid = await ensureMermaid("neutral");
   try {
-    return (await mermaid.render(id, `${MERMAID_LEAD}${source.trim()}`)).svg;
+    return withoutLinks((await mermaid.render(id, `${MERMAID_LEAD}${source.trim()}`)).svg);
   } finally {
     document.getElementById(id)?.remove();
     document.querySelector(`#d${id}`)?.remove();
@@ -90,7 +107,7 @@ export function MermaidPreview({ source, blockId, onBroken }: { source: string; 
         .then((mermaid) => mermaid.render(uid, `${MERMAID_LEAD}${trimmed}`))
         .then(({ svg: out }) => {
           if (cancelled) return;
-          setSvg(out);
+          setSvg(withoutLinks(out));
           setError(null);
         })
         .catch((err: unknown) => {
@@ -120,7 +137,7 @@ export function MermaidPreview({ source, blockId, onBroken }: { source: string; 
           aria-live="assertive"
           aria-atomic="true"
         >
-          {/* All of it in red under a rule below the code, as Notion's (seen 2026-11-05, 11-06). */}
+          {/* All of it in red under a rule below the code. */}
           <pre className={styles.mermaidErrorRaw}><span className={styles.mermaidErrorTitle}>{t("mermaidPreview:syntaxError")}</span>{error}</pre>
         </div>
       ) : svg ? (

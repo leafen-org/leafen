@@ -6,7 +6,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Migration 910 lets a workspace have several owners, as Notion's does
+// Migration 910 lets a workspace have several owners
 // (workspace_owner_members.go): a member marked here is an owner beside the
 // one the workspace names, and the mark goes with their membership.
 

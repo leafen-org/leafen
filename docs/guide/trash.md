@@ -36,30 +36,37 @@ tasks** and **Trash**. **Trash** opens the trash beside the sidebar:
 - **Search pages in Trash** finds a page by its title.
 - The filters **Last edited by**, **In** and **Teamspace** narrow it. **Last
   edited by** starts with you, so the trash first shows the pages you edited
-  last; remove yourself to see every page you can open.
+  last; remove yourself to see every page you can bring back. A page you may
+  only read or comment on isn't listed: restoring it takes edit access.
 - Each row names the page and, for a page that was inside another, the
   pages above it. ↶ (**Restore**) brings it back, and the bin (**Delete
   forever**) deletes it for good.
 - Its foot says: "Pages are deleted automatically after 30 days in
-  Trash".
+  Trash", and the question mark at its end opens this chapter in a new tab
+  (on a phone, the question mark at the start of the trash's head).
 
 Choosing a row opens the trashed page, read only, under a banner such as
 "Alex Example put this page in Trash just now. It’s deleted permanently
-after 30 more days.", with **Restore page** and **Permanently delete**.
+after 30 more days.", with **Restore page** and **Permanently delete**. For
+someone who may only read or comment on it, **Restore page** is unavailable
+and says why.
 
 ## Restore a page
 
 **Restore**, **Restore page** or the notice's **Restore** puts the page back
 where it was, with its sub-pages. If the page
-it was in is gone too, Leafen asks **Restore this page?** and adds it to your
-private pages instead; its old permissions are lost.
+it was in is gone too, or went to the trash after it, Leafen asks **Restore
+this page?** and adds it to your private pages instead; its old permissions
+are lost.
 
 ## Delete forever
 
 Only the workspace's owner can delete a page forever: others see **Delete
 forever** and **Permanently delete** unavailable and can restore. Leafen asks
 "Delete this page forever?" first. A page also
-leaves the trash by itself after 30 days.
+leaves the trash by itself after 30 days. If the connection drops before the
+server answers, Leafen says the page is being deleted for good and asks the
+server again once it can be reached, rather than saying it couldn't delete it.
 
 Even then, a page deleted for good is kept, hidden from everyone, for another
 30 days. In that time the workspace's owner finds it in Settings ›

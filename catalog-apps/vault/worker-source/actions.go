@@ -12,8 +12,9 @@ import (
 )
 
 // What a person does in Leafen's Vault app, as themselves: prepare their
-// vault (which lets one Bitwarden app make the account for them), see it,
-// sign every device out, or start over when the master password is lost.
+// vault (which gives them the web vault's address that makes its account),
+// see it, sign every device out, or start over when the master password is
+// lost.
 // And the daily tidy, which closes the vaults of people the organization no
 // longer lets use the app.
 
@@ -41,6 +42,11 @@ func statusOf(s *store, acct account, found bool) map[string]any {
 		}
 	case acct.waiting(nowMs()):
 		answer["state"], answer["expires"] = "pending", acct.Expires
+		// What the web vault's last step of account making brings back: only
+		// the person who prepared the vault sees it, here.
+		if key, err := s.secret(); err == nil {
+			answer["token"] = emailToken(key, acct)
+		}
 	}
 	return answer
 }
@@ -80,7 +86,8 @@ func status() int32 {
 }
 
 // prepare readies a vault for the email the person will give their
-// Bitwarden app, for a day.
+// Bitwarden app, for a day; its account is made from the address its
+// answer gives.
 //
 //go:wasmexport prepare
 func prepare() int32 {

@@ -1,5 +1,5 @@
 /* The top bar's discussions popover, its page notification menu and the
-   all-discussions list's filter and day headings (Notion, seen 2026-09-30). */
+   all-discussions list's filter and day headings. */
 .popover {
   position: fixed;
   z-index: 60;
@@ -12,8 +12,8 @@
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
 }
-/* Notion's head (2026-11-06): 48px from the popover's top, "토론" 14/500 in
-   the default color 16px in. */
+/* The head: 48px from the popover's top, "토론" 14/500 in the default color
+   16px in. */
 .popoverHeader {
   display: flex;
   align-items: center;
@@ -26,8 +26,7 @@
   font-size: 14px;
   font-weight: 500;
 }
-/* Its rows scroll past 384px, as Notion's list does (its max-height, seen
-   2026-11-25 in Chrome at 1440×723, dpr 2, with six unread and three read). */
+/* Its rows scroll past 384px. */
 .popoverList {
   display: flex;
   flex-direction: column;
@@ -38,10 +37,7 @@
 /* While its rows scroll (popoverListEdges), "모두 보기" stands 16px under them
    and the popover ends 12px under it — 492 in all with its 48px head and the
    384px list — and while rows are still under the fold a faint line runs the
-   popover's width under the list, gone once it is scrolled to its end, as
-   Notion's foot (seen 2026-11-25 in Chrome at 1440×779, dpr 2, two tabs at
-   different times: four unread and five read; its foot 16px in all round, the
-   popover 492 high cutting its last 4px). */
+   popover's width under the list, gone once it is scrolled to its end. */
 .popoverList[data-overflowing] + .viewAll {
   margin-block: 16px 4px;
 }
@@ -90,13 +86,34 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A comment's first file ends its line, 4px after its words: the 16px mark
+   and its name 4px apart in the fainter grey, both no wider than 96px, the
+   name cut short with "…". */
+.lineFile {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 96px;
+  vertical-align: top;
+  color: var(--text-tertiary);
+}
+.lineFile[data-after-words] {
+  margin-inline-start: 4px;
+}
+.lineFile > svg {
+  flex: none;
+}
+.lineFileName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 /* With unread discussions and read ones both open, "신규" heads the unread
    and "이전" the rest: 12px/500 secondary text 16px in from the popover's
    edge, 2px over and 4px under it, 8px over "이전"; an unread row ends in an
-   8px blue dot 18px in from the popover's edge (Notion's, seen 2026-11-11).
-   Its head is as high as a menu group's name (--menu-label-line-height),
-   as Notion's: 14.9 on a 2x screen (seen 2026-11-25 in Chrome at 1440, dpr
-   2, two tabs: "신규" 94–108.9, its first row from 112.9). */
+   8px blue dot 18px in from the popover's edge.
+   Its head is as high as a menu group's name (--menu-label-line-height): 14.9 on a 2x screen. */
 .sectionLabel {
   margin-block: 2px 4px;
   padding-inline: 12px;
@@ -116,7 +133,7 @@
   border-radius: 50%;
   background: var(--accent-blue);
 }
-/* Notion's empty popover (2026-11-06, 456×316): a 32px read mark, 6px, two
+/* The empty popover: a 32px read mark, 6px, two
    20px lines in the secondary color (the first 500), 10px, then a 32px
    outlined "모두 보기", the whole in the middle of the body under the head. */
 .empty {
@@ -156,8 +173,8 @@
 .emptyViewAll:hover {
   background: var(--bg-hover);
 }
-/* Notion's (2026-11-06): 16px in from both sides and 16px over the popover's
-   foot, filled with its translucent gray (the value of its subtle line). */
+/* 16px in from both sides and 16px over the popover's foot, filled with a
+   translucent gray (the value of the subtle line). */
 .viewAll {
   height: 32px;
   margin: 8px 16px 8px;
@@ -242,9 +259,7 @@
   margin-inline-start: auto;
   color: var(--text-default);
 }
-/* A database row's page offers its row's levels in a wider menu, as Notion's
-   bell there (290, seen 2026-12-05 at 1440 dpr 2: a 45px row with what it
-   hears under it — "모든 업데이트", a task's "중요한 업데이트" — and 28px rows). */
+/* A database row's page offers its row's levels in a wider menu. */
 .menu[data-row-levels] {
   width: 290px;
 }
@@ -264,8 +279,7 @@
   align-items: center;
   gap: 4px;
 }
-/* A phone sheet's filter at the head's left, as Notion's "모든 토론" (seen
-   2026-10-27): a blue 14px three-line mark 16px in. */
+/* A phone sheet's filter at the head's left: a blue 14px three-line mark 16px in. */
 .sheetFilter {
   display: inline-flex;
   align-items: center;
@@ -286,7 +300,7 @@
 }
 
 /* The phone sheet's rows (PageDiscussionsPopover): across the white sheet
-   20px in, 45px over a line, as Notion's "모든 토론" (seen 2026-10-27), each
+   20px in, 45px over a line, each
    in its 52px slot (PhoneDiscussionsSheet.module.css). */
 .sheetRow {
   display: flex;

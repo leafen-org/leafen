@@ -13,7 +13,7 @@ import (
 // nothing pairs are joined each row with each, their rows multiplied. A side
 // names its source by its alias, or by its name where it has none
 // (a."No" = b."No"); a bare column could be either source's, so it pairs
-// nothing. Measured 2026-11-26 with the server's SQLite on synthetic
+// nothing. Measured with the server's SQLite on synthetic
 // snapshots of 2,000 and 1,000 rows: the equality join and a three-way one
 // took 9–11 ms written as databaseSQLSourceTable writes a joined query's
 // sources, and 2.0 s as a single source's is written (json_extract in a

@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.vault",
   "slug": "vault",
-  "version": "1.2.24",
+  "version": "1.2.27",
   "name": { "en": "Vault", "ko": "금고" },
   "description": {
     "en": "A password vault Bitwarden's apps use as their server: encrypted on your devices, so not even Leafen can read it. Shared vaults (beta) follow your organization's groups.",

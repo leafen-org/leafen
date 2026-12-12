@@ -47,7 +47,9 @@
     "remove": "Fjern",
     "clearChosen": "Tøm",
     "noPages": "Ingen resultater",
-    "unchoose": "Fjern {{name}}"
+    "unchoose": "Fjern {{name}}",
+    "sheet": "Filtre",
+    "sortBy": "Sorter etter"
   },
   "date": {
     "today": "I dag",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Åpne i en ny fane",
-    "copyLink": "Kopier lenke",
     "commandSearch": "Kommandosøk",
     "commandSearchEdit": "Klikk for å redigere hurtigtasten",
     "commandSearchTipHeader": "Bruk søk hvor som helst",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Ingen resultater",
-    "inTrash": "Noen resultater kan ligge i slettede sider",
+    "inTrash": "Slettede sider kan ha det du leter etter",
     "searchTrash": "Søk i slettede sider"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "Database",
     "databasePage": "Database"
   },
-  "copiedResultLink": "Kopierte resultatlenken til utklippstavlen",
-  "newTab": {
-    "placeholder": "Åpne i en ny fane …",
-    "newPage": "Ny side",
-    "card": {
-      "badge": "Innstillinger",
-      "breadcrumb": "Leafen / Opprett ny side",
-      "title": "Opprett en ny side",
-      "description": "Opprett en ny Leafen-side"
-    }
-  }
+  "moreFiles_one": "og {{count}} til",
+  "moreFiles_other": "og {{count}} til"
 }

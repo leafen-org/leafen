@@ -7,7 +7,7 @@
 // length in the one window unit, --window-vh (postcss.config.mjs, and
 // shipped-bundle-rules.mjs checks what ships); a style a script writes takes
 // it from windowHeight() (lib/windowHeight.ts), which this check asks of every
-// string in the app's scripts. A comment naming Notion's "80vh" is no style.
+// string in the app's scripts. A comment naming "80vh" is no style.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'

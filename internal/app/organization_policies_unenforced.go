@@ -22,23 +22,17 @@ var unenforcedOrganizationPolicyQueries = []struct{ key, table, where string }{
 	{"dlp", "leafen_organization_dlp_policies", "[[enabled]] = 1"},
 	{"sharingBlocks", "leafen_organization_sharing_security_policies",
 		"[[public_web_sharing]] = 0 OR [[external_email_sharing]] = 0 OR [[guest_access]] = 0 OR [[exports]] = 0"},
-	{"suspendedPeople", "leafen_organization_user_suspensions", "1 = 1"},
+	{"suspendedPeople", "leafen_managed_user_suspensions", "1 = 1"},
 	{"guestTwoStep", "leafen_organization_guest_mfa_workspaces", "1 = 1"},
 	{"passwordTwoStep", "leafen_organization_sign_in_policies", "1 = 1"},
 	{"singleSignOn", "leafen_saml_providers", "[[enabled]] = 1 AND [[enforcement]] != 'optional'"},
-	{"managedAccounts", "leafen_organization_managed_user_policies",
+	{"managedAccounts", "leafen_managed_user_policies",
 		"([[profile_changes]] = 0 OR [[external_workspaces]] = 0 OR [[session_duration_hours]] < 4320) AND " +
-			verifiedDomainOf("leafen_organization_managed_user_policies")},
+			"EXISTS (" + ssoConnectionDomainsSQL("{{leafen_managed_user_policies}}.[[connection_id]]") + ")"},
 	{"mcpClients", "leafen_organization_mcp_workspace_policies", "[[enabled]] = 1"},
 	{"workspaceCreation", "leafen_organization_policy_state",
-		"[[workspace_creation_policy]] = 'owners_admins' AND " + verifiedDomainOf("leafen_organization_policy_state")},
-}
-
-// verifiedDomainOf is whether the organization of a policy row verified a
-// domain: the rules for its company accounts reach no one before.
-func verifiedDomainOf(table string) string {
-	return "EXISTS (SELECT 1 FROM {{leafen_organization_domains}} [[domain]] WHERE [[domain]].[[organization_id]] = {{" +
-		table + "}}.[[organization_id]] AND [[domain]].[[status]] = 'verified')"
+		"[[workspace_creation_policy]] = 'owners_admins' AND " +
+			"EXISTS (" + serverVerifiedDomainsSQL() + ")"},
 }
 
 // unenforcedOrganizationPolicies are the policies the data keeps in force

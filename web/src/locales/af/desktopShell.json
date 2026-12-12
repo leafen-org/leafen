@@ -11,18 +11,11 @@
       "hide": "Verberg Leafen",
       "hideOthers": "Verberg ander",
       "showAll": "Wys alles",
-      "quitWithoutSavingTabs": "Sluit sonder om oortjies te stoor",
-      "quit": "Sluit",
-      "exitWithoutSavingTabs": "Afsluit sonder om oortjies te stoor",
-      "exit": "Afsluit"
+      "quit": "Sluit"
     },
     "file": {
       "title": "Lêer",
-      "newTab": "Nuwe oortjie",
-      "newWindow": "Nuwe venster",
-      "reopenClosedTab": "Heropen laas geslote oortjie",
-      "closeTab": "Sluit oortjie",
-      "print": "Druk…"
+      "closeWindow": "Sluit venster"
     },
     "edit": {
       "title": "Wysig",
@@ -30,8 +23,6 @@
       "redo": "Herhaal",
       "cut": "Knip",
       "copy": "Kopieer",
-      "copyPageLink": "Kopieer skakel na huidige bladsy",
-      "copyPageName": "Kopieer naam van huidige bladsy",
       "paste": "Plak",
       "pasteAndMatchStyle": "Plak en pas styl aan",
       "selectAll": "Alles kies",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Beeld",
-      "reload": "Herlaai",
-      "forceReload": "Herlaai geforseerd",
-      "developerTools": "Skakel ontwikkelaarnutsgoed",
-      "sidebar": "Wys/verberg sybalk",
-      "zoomIn": "Zoom in",
-      "zoomOut": "Zoom uit",
-      "actualSize": "Werklike grootte",
-      "fullScreen": "Skakel volskerm"
-    },
-    "history": {
-      "title": "Geskiedenis",
-      "back": "Terug",
-      "forward": "Vorentoe"
+      "developerTools": "Skakel ontwikkelaarnutsgoed"
     },
     "window": {
       "title": "Venster",
       "minimize": "Minimeer",
       "zoom": "Zoom",
-      "maximize": "Maksimeer",
-      "previousTab": "Wys vorige oortjie",
-      "nextTab": "Wys volgende oortjie",
       "bringAllToFront": "Bring alles na vore"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Wys logs in Explorer",
       "openConsole": "Open konsole",
       "documentation": "Open hulp en dokumentasie",
-      "whatsNewMac": "Open wat nuut is in Leafen vir macOS",
-      "whatsNewWindows": "Maak Wat is nuut in Leafen vir Windows oop"
+      "whatsNewMac": "Open wat nuut is in Leafen vir macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Die werkruimte word bedien",
+    "open": "Maak Leafen oop",
     "toggleCommandSearch": "Wissel Opdragsoektog",
     "changeCommandSearchKey": "Verander Opdragsoektog-sneltoets",
     "menuBarIcon": "Wys Leafen in die menubalk",
@@ -97,37 +73,10 @@
     "keepInBackground": "Hou in agtergrond",
     "showImmediately": "Wys dadelik"
   },
-  "tabs": {
-    "newTab": "Nuwe oortjie",
-    "newTabTip": "Nuwe oortjie",
-    "back": "Terug",
-    "forward": "Vorentoe",
-    "openSidebar": "Open sybalk",
-    "closeSidebar": "Sluit sybalk",
-    "closeTab": "Sluit oortjie, {{title}}",
-    "untitled": "Oortjie",
-    "appMenu": "App-kieslys",
-    "inbox": "Inkassie",
-    "compose": "Nuut",
-    "newPage": "Nuwe bladsy",
-    "untitledGroup": "Naamlose groep",
-    "groupHead_one": "{{name}}, {{count}} oortjie",
-    "groupHead_other": "{{name}}, {{count}} oortjies",
-    "expandGroup": "Vou {{name}} uit",
-    "collapseGroup": "Vou {{name}} toe"
-  },
-  "caption": {
-    "minimize": "Minimeer",
-    "maximize": "Maksimeer",
-    "restore": "Herstel",
-    "close": "Sluit"
-  },
   "text": {
     "addToDictionary": "Voeg by woordeboek",
     "disableSpellCheck": "Deaktiveer spellingkontrole",
     "enableSpellCheck": "Aktiveer spellingkontrole",
-    "openLinkInNewTab": "Open skakel in nuwe oortjie",
-    "openLinkInNewWindow": "Open skakel in nuwe venster",
     "openLinkInBrowser": "Open skakel in blaaier",
     "copyEmail": "Kopieer e-posadres",
     "copyLink": "Kopieer skakel",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen kon nie sy venster oopmaak nie: {{error}}",
     "webviewMissing": "Leafen het die Microsoft Edge WebView2 Runtime nodig om sy venster oop te maak. Kies OK om die bladsy oop te maak waar dit aangebied word, installeer dit en maak Leafen weer oop."
+  },
+  "systemAsk": {
+    "location": "Leafen gebruik jou ligging net wanneer jy Huidige ligging vir ’n plek kies.",
+    "camera": "Leafen gebruik die kamera net wanneer jy kies om ’n bediener se QR-kode te skandeer.",
+    "faceId": "Leafen gebruik Face ID net wanneer jy weer by hierdie selfoon se eie Leafen aanmeld."
   }
 }

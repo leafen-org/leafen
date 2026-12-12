@@ -10,12 +10,10 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 type Range = Pick<TableNumberGrouping, "start" | "end" | "step">;
 
 /**
- * Numbers grouped in ranges, as Notion's "숫자별 › 범위" opens its own
- * "← 숫자별" screen (seen 2026-10-11, 2026-11-21 at 1440 — choosing "범위"
- * again opens it again): under "그룹 범위" its from and to with a dash
- * between, under "그룹화 단위" the size of a group, the first two groups
- * named under it; the fields typed numbers without arrows. A field keeps what
- * was typed when left or on Enter.
+ * Numbers grouped in ranges, as "숫자별 › 범위" opens its own "← 숫자별"
+ * screen: under "그룹 범위" its from and to with a dash between, under "그룹화 단위"
+ * the size of a group, the first two groups named under it; the fields typed
+ * numbers without arrows. A field keeps what was typed when left or on Enter.
  */
 export function GroupNumberRangeScreen({ grouping, format, sheet, disabled, onBack, onChange }: {
   grouping: Range; format: NumberFormat; sheet?: boolean; disabled?: boolean; onBack(): void; onChange(range: Range): void;

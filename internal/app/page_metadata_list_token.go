@@ -8,7 +8,7 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // list after it, so the change check the write itself sets off
 // (useWorkspaceChangeFollow) finds nothing new and the tab doesn't read again
 // the list, teamspaces and page it already shows (2026-11-13: one page lock
-// sent 12 to 19 requests; Notion's sends one). Read in the change's own
+// sent 12 to 19 requests, where one is enough). Read in the change's own
 // transaction, the token holds nobody else's change. A change that moves the
 // page — its parent, teamspace, owner or the trash — changes more of the list
 // than the page's own record, and answers without one.

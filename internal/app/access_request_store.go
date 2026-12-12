@@ -117,7 +117,7 @@ func listAccessRequests(app core.App, principalID, workspaceID, cursor string) (
 
 // accessRequestListedSQL keeps, of the requests bound as [[request]], those
 // Settings › 요청 lists: a guest's request for a page reaches those who
-// decide it in their inbox alone, as Notion's (seen 2026-11-09), so the list
+// decide it in their inbox alone, so the list
 // holds members' requests.
 const accessRequestListedSQL = `([[request]].[[kind]]!='page'
 	OR EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} [[requester_member]]
@@ -196,6 +196,13 @@ func readAccessRequests(app core.App, principalID, workspaceID string, rawIDs []
 		if err != nil {
 			return response, err
 		}
+		// An approved request to add an address says to the owner, who sees the
+		// workspace's invitations, what became of the one it left waiting.
+		if role == workspaceRoleOwner && row.Kind == accessRequestKindMember && row.Status == accessRequestApproved {
+			if err := withApprovedMemberInvitation(app, row, &item); err != nil {
+				return response, err
+			}
+		}
 		response.Requests = append(response.Requests, item)
 	}
 	return response, nil
@@ -220,7 +227,7 @@ func decideAccessRequest(ctx context.Context, app core.App, deciderID, requestID
 
 // decideAccessRequestAs decides as decideAccessRequest does; a page's or a
 // guest's request may be approved with another role than the one asked for
-// (role), as Notion's inbox row offers, and "" keeps the one asked for.
+// (role), as the inbox row offers, and "" keeps the one asked for.
 func decideAccessRequestAs(ctx context.Context, app core.App, deciderID, requestID string, approve bool, role string) (accessRequestResponse, error) {
 	if deciderID == "" || requestID == "" || len(requestID) != 15 {
 		return accessRequestResponse{}, errAccessRequestNotFound
@@ -338,7 +345,11 @@ func decideStoredAccessRequest(ctx context.Context, app core.App, deciderID, req
 		return accessRequestResponse{}, err
 	}
 	request.Status, request.DecidedBy, request.DecidedAt, request.UpdatedAt = status, deciderID, now, now
-	return accessRequestResponseFor(app, request, deciderID)
+	response, err := accessRequestResponseFor(app, request, deciderID)
+	if err != nil || !approve || request.Kind != accessRequestKindMember {
+		return response, err
+	}
+	return response, withApprovedMemberInvitation(app, request, &response)
 }
 
 func accessRequestResponseFor(app core.App, request storedAccessRequest, viewerID string) (accessRequestResponse, error) {
@@ -440,8 +451,8 @@ func accessRequestPageNamedTo(app core.App, request storedAccessRequest, viewerI
 
 // accessRequestExternal reports whether the person a page's or a guest's
 // request would let in is outside the workspace — not one of its members —
-// whom Notion's inbox row warns about, asking the reader to be sure they
-// trust that outsider before sharing (seen 2026-11-09 for a guest's request).
+// whom the inbox row warns about, asking the reader to be sure they trust
+// that outsider before sharing.
 func accessRequestExternal(app core.App, request storedAccessRequest) (bool, error) {
 	switch request.Kind {
 	case accessRequestKindPage:

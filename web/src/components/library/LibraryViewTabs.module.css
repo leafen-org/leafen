@@ -1,5 +1,5 @@
-/* The view tabs, as Notion's (seen 2026-10-07): 32px pills on a 40px row,
-   each its 20px mark and its name at 14px, the open one gray. */
+/* The view tabs: 32px pills on a 40px row, each its 20px mark and its name
+   at 14px, the open one gray. */
 .tabRow {
   position: relative;
   display: flex;
@@ -10,10 +10,9 @@
 }
 
 /* Narrow, the row runs on past the page's side to 16px from its edge, its
-   settings 24px in, as Notion's (LibraryViewTabs.tsx, NARROW_ROW); a touch
+   settings 24px in (LibraryViewTabs.tsx, NARROW_ROW); a touch
    screen's keeps to the page's side, its views one pill when two tabs no
-   longer fit, as Notion's iPad (seen 2026-11-14 in Safari at 834 beside
-   the sidebar: "▦ 즐겨찾기 ⌄" at 404, 설정 698–730 in a page ending at 834). */
+   longer fit. */
 .tabRow[data-narrow="true"] {
   margin-inline-end: calc(24px - var(--library-side, 96px));
 }
@@ -23,9 +22,8 @@
 }
 
 /* A phone's row starts its pill 8px in from the page's side and ends its
-   tools at the side, where the head's "새 페이지" ends, as Notion's phone
-   (seen 2026-11-12 in iPhone Safari at 402: the pill at 32, the tools ending
-   at 378 with the button; the side 24, LibraryView.module.css). */
+   tools at the side, where the head's "새 페이지" ends (the side 24,
+   LibraryView.module.css). */
 :global([data-phone="true"]) .tabRow {
   margin-inline: 8px 0;
 }
@@ -120,7 +118,7 @@
   box-shadow: var(--shadow-menu);
 }
 
-/* Notion's field has no magnifier, and a blue ring while typed in. */
+/* The field has no magnifier, and a blue ring while typed in. */
 .viewSearch {
   display: flex;
   align-items: center;

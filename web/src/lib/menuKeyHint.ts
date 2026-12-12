@@ -29,7 +29,7 @@ export function guideKeyCap(mac: string, platform: KeyboardShortcutPlatform = de
   return menuKeyHint(mac, platform).replace(/Enter$/u, "Enter ⏎");
 }
 
-/** A shortcut of the table as a menu row shows it, a Mac's in Notion's order, ⇧ before ⌥ ("⌘⇧⌥X", seen 2026-10-04). */
+/** A shortcut of the table as a menu row shows it, a Mac's ⇧ before ⌥ ("⌘⇧⌥X"). */
 export function shortcutMenuHint(id: KeyboardShortcutId) {
   const platform = detectKeyboardShortcutPlatform();
   return platform === "mac" ? shortcutCompactLabel(id, platform) : shortcutDisplayKeys(id, platform)[0]?.join("+");

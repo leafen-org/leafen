@@ -1,8 +1,7 @@
-/* A place's picker over its cell, as Notion's 240-wide place window (seen
-   2026-11-12, 1440, both themes): fields across its top, each a 37px band
-   in the soft gray with a line in the secondary border under it, its
-   words 14px in a 28px field 4px in; the map 4px in (below); "현재
-   위치" a 28px menu row 4px in.
+/* A place's picker over its cell, a 240-wide place window:
+   fields across its top, each a 37px band in the soft gray with a line in
+   the secondary border under it, its words 14px in a 28px field 4px in;
+   the map 4px in (below); "현재 위치" a 28px menu row 4px in.
    It takes the menu's whole width, past the menu's 8px padding. */
 .picker {
   display: flex;
@@ -39,8 +38,8 @@
   outline: none;
 }
 
-/* The "×" that clears the place: a 16px cross in a 20px button, as on
-   Notion's chosen place. */
+/* The "×" that clears the place: a 16px cross in a 20px button, as on a
+   chosen place. */
 .clear {
   display: inline-flex;
   flex: none;
@@ -84,9 +83,8 @@
   padding: 4px;
 }
 
-/* The map takes the window's width less 8 and is 168 high, as Notion's:
-   232 in a table cell's 240 window, 543 in a row page's 551 (seen
-   2026-11-12 and 2026-11-25 at 1440 dark, two tabs). */
+/* The map takes the window's width less 8 and is 168 high: 232 in a
+   table cell's 240 window, 543 in a row page's 551. */
 .map {
   position: relative;
   height: 168px;
@@ -126,13 +124,11 @@
 }
 
 /* The map's corner, 8 in from its top and end — the map's foot is its
-   attribution's. Notion's place map has only its corner button "Google
-   Maps에서 열기" there: 24 square, 6 round on the page's ground, raised
-   (shaOutMd), its glyph 16, a pointer over it lighting it as a menu row
-   (seen 2026-11-25 at 1440 dark). Leafen's in its place makes the map
-   larger, beside the zoom in the corner itself — Leafen's own, as the
-   point is picked on the map (a touch screen has no other way to zoom it):
-   two buttons of that kind in one box, one over the other. */
+   attribution's. It holds a button that makes the map larger, beside the
+   zoom in the corner itself, as the point is picked on the map (a touch
+   screen has no other way to zoom it): two buttons in one box, one over the
+   other, each 24 square, 6 round on the page's ground, raised, its glyph 16,
+   a pointer over it lighting it as a menu row. */
 .corner {
   position: absolute;
   inset-block-start: 8px;
@@ -182,8 +178,8 @@
   line-height: 16px;
 }
 
-/* The window's last line where a provider searches, as Notion's note under
-   its places: 12px in the secondary text, the provider's credit linked. */
+/* The window's last line where a provider searches, a note under the
+   places: 12px in the secondary text, the provider's credit linked. */
 .note {
   margin: 0;
   padding: 6px 10px 8px;
@@ -198,8 +194,10 @@
   text-decoration: underline;
 }
 
+/* A list of the window's rows, 1px apart as a menu's items are. */
 .rows {
   display: grid;
+  gap: 1px;
   max-height: 200px;
   overflow: auto;
   padding: 4px;
@@ -240,15 +238,17 @@
   height: 20px;
 }
 
-/* A found place, as Notion's (seen 2026-12-04): a 45px row, its name 14px
-   in bold over its address 12px in the secondary text, each one line cut
-   with an ellipsis. */
+/* A found place: a 45px row, its name 14px in bold over its address 12px in
+   the secondary text 2px below, each one line cut with an ellipsis. Both
+   lines are 16.8px (the name's 14px at 1.2), so the pair is 35.6px and the
+   row 45px however the line height around it runs. */
 .result {
   display: grid;
   align-content: center;
-  gap: 1px;
+  gap: 2px;
   min-height: 45px;
   padding-block: 4px;
+  line-height: 16.8px;
 }
 
 .result strong,

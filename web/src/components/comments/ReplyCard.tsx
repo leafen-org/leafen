@@ -7,6 +7,7 @@ import type { NativeComment } from "@/lib/commentService";
 import { useCommentPowers } from "./commentPermissions";
 import type { TextSpan } from "@/lib/types";
 import styles from "../CommentsPanel.module.css";
+import wordsStyles from "./CommentWords.module.css";
 import { CommentAttachmentList } from "./CommentAttachmentList";
 import { copyCommentText } from "./commentCopy";
 import { CommentEditComposer, type CommentEditFiles } from "./CommentEditComposer";
@@ -122,7 +123,7 @@ export function ReplyCard({
             onSave={saveEdit}
           />
         ) : (
-          <div className={styles.commentText} dir="auto" onCopy={copyCommentText}>
+          <div className={wordsStyles.commentText} dir="auto" onCopy={copyCommentText}>
             {text ? renderCommentRichText(spans) : comment.attachments?.length ? null : t("commentsPanel:card.emptyReply")}
           </div>
         )}

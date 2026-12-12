@@ -12,14 +12,13 @@ import (
 
 // A page that follows its teamspace's sharing lists in its share window the
 // members who have a role of their own on the teamspace's pages
-// (teamspace_member_page_roles.go) as Notion's does (seen 2026-12-01 in its
-// Business trial, two tabs at different times): over the teamspace's row,
+// (teamspace_member_page_roles.go): over the teamspace's row,
 // "〈팀스페이스〉에 초대된 사용자 · 사용자 N명 · 〈role〉", which opens to each
 // of them with their role, whose menu heads with "〈팀스페이스〉 사용자 사용
 // 권한 권한에 따라". It is a group of the people the page inherits
 // (populatePublicMutationInheritedAccess), marked as the teamspace's.
 // Lowering or taking away one of them there unlinks the page from the
-// teamspace's sharing first, as Notion's asks to (setPageTeamspacePersonRole).
+// teamspace's sharing first, asking first (setPageTeamspacePersonRole).
 
 const pageShareInheritanceTeamspacePerson = "teamspace_person"
 
@@ -44,7 +43,8 @@ func populatePublicMutationTeamspaceInvited(
 	// rest read on from it as the group opens (readInheritedSharePeople).
 	group := publicMutationInheritedGroup{
 		PageID: teamspace.ID, PageTitle: teamspace.Name, Count: people[0].Total, Teamspace: true,
-		Role: publicMutationRoleFor(pageAccessRole(people[0].TopRank)), People: teamspaceRolePeopleShown(people),
+		Role: publicMutationRoleFor(pageAccessRole(people[0].TopRank)), Mixed: people[0].LowRank != people[0].TopRank,
+		People: teamspaceRolePeopleShown(people),
 	}
 	state.InheritedGroups = append(state.InheritedGroups, group)
 	return nil

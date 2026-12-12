@@ -53,6 +53,9 @@
   "logOut": "Odhlásit se",
   "logOutNoEmailTitle": "Odhlásit se z tohoto zařízení?",
   "logOutNoEmailBody": "Tento prohlížeč je jediný způsob přihlášení k tomuto účtu: k opětovnému přihlášení potřebujete jiné přihlášené zařízení nebo kód od správce. V Nastavení → Účet si nejdřív můžete nastavit heslo nebo přístupový klíč.",
+  "logOutNoEmailBodyApp": "Tato aplikace je jediná cesta do tohoto účtu: abyste se vrátili, potřebujete jiné přihlášené zařízení nebo kód od správce. Nejdřív si můžete nastavit heslo nebo přístupový klíč v Nastavení → Účet.",
+  "logOutWayBackUnreadBody": "Server je nedostupný, takže nejde ověřit, jestli má tento účet jinou cestu dovnitř než tento prohlížeč. Pokud žádnou nemá, vrátíte se jen přes jiné přihlášené zařízení nebo s kódem od správce.",
+  "logOutWayBackUnreadBodyApp": "Server je nedostupný, takže nejde ověřit, jestli má tento účet jinou cestu dovnitř než tato aplikace. Pokud žádnou nemá, vrátíte se jen přes jiné přihlášené zařízení nebo s kódem od správce.",
   "remoteSignOutUnresolved": "Na tomto zařízení jste odhlášeni, ale relace na serveru je stále otevřená. Zkuste to znovu nebo kontaktujte správce.",
   "retryRemoteSignOut": "Zkusit znovu",
   "pendingSignOutTitle": "Zahodit nesynchronizované změny?",
@@ -83,6 +86,7 @@
   "quickFind": "Rychlé hledání",
   "shared": "Sdílené",
   "sharedPages": "Sdílené",
+  "startCollaboration": "Začít spolupracovat",
   "templates": "Šablony",
   "trash": "Koš",
   "workspaceActions": "Akce pracovního prostoru",
@@ -160,7 +164,7 @@
   "searchViews": "Hledat zobrazení…",
   "openDatabase": "Otevřít databázi",
   "profiles": {
-    "addAccount": "Přidat účet",
+    "addAccount": "Přidat další účet",
     "thisDevice": "Toto zařízení",
     "openOwnSpace": "Otevřít můj vlastní prostor na tomto počítači",
     "accountOptions": "Možnosti účtu",
@@ -236,6 +240,8 @@
   "membershipAskMessage": "Přidat zprávu",
   "membershipAskReason": "Důvod (volitelné)",
   "membershipAskBand": "Jste zde jako host. Členové mohou používat celý pracovní prostor.",
+  "membershipAskBandNamed": "V pracovním prostoru {{workspace}} jste hostem. Členové mohou používat celý pracovní prostor.",
+  "membershipAskBandSend": "Požádat o členství",
   "membershipAskSheetTitle": "Požádat o členství v {{workspace}}",
   "closeNewMenu": "Zavřít nabídku Nový",
   "newMenuPage": "Stránka",
@@ -284,5 +290,6 @@
   "manualOrderConfirm": "Použít místo toho ruční řazení?",
   "manualOrderConfirmDetail": "Ruční pořadí, které jste dříve v {{section}} nastavili, zmizí.",
   "manualOrderConfirmAction": "Přepnout na ruční",
-  "githubSupport": "Podpořte Leafen na GitHubu"
+  "githubSupport": "Podpořte Leafen na GitHubu",
+  "workspaceUnread": "Pracovní prostory nenačteny"
 }

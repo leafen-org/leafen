@@ -19,12 +19,11 @@ import altStyles from "./ImageCaptionAlt.module.css";
 export function NativeTiptapCaptionView(props: NodeViewProps) {
   const { block, adapter } = useNativeTiptapNode(props);
   const suggesting = useSuggestingMode();
-  // An empty caption closes once the caret has left it, as Notion's (seen
-  // 2026-11-06: an image's opened and left, a board's written and cleared).
+  // An empty caption closes once the caret has left it (an image's opened
+  // and left, a board's written and cleared).
   const inside = useCaretInsideNode(props, !suggesting.active);
   const wasInside = useRef(false);
-  // Its "ALT" window, while open, holds an empty caption open; closed, the caption closes if still empty —
-  // Notion's empty caption is gone too once its "ALT" is pressed (seen 2026-11-15).
+  // Its "ALT" window, while open, holds an empty caption open; closed, the caption closes if still empty.
   const altOpen = useRef(false);
   const closeIfEmpty = () => {
     if (!block || adapter.readOnly) return;
@@ -40,13 +39,13 @@ export function NativeTiptapCaptionView(props: NodeViewProps) {
     closeIfEmpty();
   }, [inside, block, adapter]); // eslint-disable-line react-hooks/exhaustive-deps
   // An empty caption asks "캡션 작성" under a code block, image, file or
-  // embed alike, as Notion's (seen 2026-11-13; English "Write a caption…"),
-  // apart from the "캡션 추가하기" button over an image. A picture with no alt text offers "ALT" at its end while it is empty.
+  // embed alike, apart from the "캡션 추가하기" button over an image. A
+  // picture with no alt text offers "ALT" at its end while it is empty.
   const offersAlt = captionOffersAlt(block, adapter, suggesting.active);
   return <NodeViewWrapper as="figcaption" className={offersAlt ? `${styles.caption} ${altStyles.host}` : styles.caption} data-native-caption="true" data-block-caption="true" data-block-control="block-caption"
     data-caret={inside ? "true" : undefined} contentEditable={suggesting.active ? false : undefined}>
-    {/* Its words read their own way in any screen, as a text block's and Notion's caption
-        (seen 2026-11-29: a Hebrew caption from the right under a Korean screen). */}
+    {/* Its words read their own way in any screen, as a text block's: a
+        Hebrew caption from the right under a Korean screen. */}
     <NodeViewContent className={styles.richMarks} data-rt-editable="true" dir="auto" data-empty={props.node.content.size === 0 ? "true" : "false"}
       data-placeholder={blockItemText("common.captionPlaceholder")} aria-label={blockItemText(captionLabelKey(block?.type))} />
     {offersAlt && block ? <ImageCaptionAlt block={block} adapter={adapter} empty={props.node.content.size === 0} onOpenChange={(open) => {
@@ -68,7 +67,7 @@ const tableMerges = new WeakMap<object, Map<string, SimpleTableMergeSpan[] | nul
  * Where a cell of a table with merged cells stands on the table's grid: at
  * its row and column, a merged one across its rows and columns and as wide
  * as their narrowest together; a cell one stands over is not shown and
- * names the merged cell (Notion, seen 2026-11-10). Nothing for a table
+ * names the merged cell. Nothing for a table
  * without merged cells, whose rows lay out their own cells.
  */
 function mergedCellPlace(spans: readonly SimpleTableMergeSpan[] | null, rowIds: readonly string[], row: number, column: number) {
@@ -131,11 +130,17 @@ export function NativeTiptapChildrenView(props: NodeViewProps) {
   // Its line's side as the line's own view shows it, which turns with the
   // letters typed there and with a line with none (nativeTiptapLineWay.ts).
   const shown = useShownLineWay(props.editor, occurrenceId);
-  // A tab block's tabs and a tab's blocks fill the tab box, not indented, as
-  // Notion's, and a column's its column; a callout's children stand in its
-  // box under its text.
+  // A tab block's tabs and a tab's blocks fill the tab box, not indented,
+  // and a column's its column; a callout's children stand in its
+  // box under its text. A column list's columns stand in the page's order
+  // from the left whichever way the screen reads: its list and
+  // columns find their way from their own words (dir="auto"), none of which
+  // they hold outside their blocks, so they read from the left under an
+  // Arabic screen too. Each column's blocks read the
+  // frame's way again (NativeTiptapColumnView).
   const inTabs = block?.type === "tab" || (block?.parentId ? graphIndex.byId.get(block.parentId)?.type === "tab" : false);
   return <NodeViewWrapper className={block?.type === "column_list" ? engineStyles.columns
     : block?.type === "table" || block?.type === "column" || inTabs ? undefined : block?.type === "callout" ? styles.calloutChildren : styles.children}
+    dir={block?.type === "column_list" ? "ltr" : undefined}
     data-native-children="true" data-direction={block ? blockChildrenDirection(block, ownLineWords(props), shown) : undefined}><NodeViewContent /></NodeViewWrapper>;
 }

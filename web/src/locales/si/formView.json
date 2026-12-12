@@ -7,6 +7,7 @@
   "closed": "පෝරමය වසා ඇත",
   "choose": "තෝරන්න",
   "copyLink": "පෝරම සබැඳිය පිටපත් කරන්න",
+  "embedForm": "මෙම පෝරමය කාවැද්දන්න",
   "copyLinkFailed": "පෝරම සබැඳිය පිටපත් කළ නොහැකි විය",
   "description": "විස්තරය",
   "duplicateQuestion": "ප්‍රශ්නය අනුපිටපත් කරන්න",
@@ -67,7 +68,8 @@
   "questionType": "ප්‍රශ්න වර්ගය",
   "linkedProperty": "සම්බන්ධිත ගුණාංගය බලන්න",
   "shareForm": "පෝරමය බෙදාගන්න",
-  "noticeWeb": "සබැඳිය ඇති ඕනෑම අයෙකුට මෙම පෝරමය පිරවිය හැක.",
+  "noticeWeb": "මෙම පෝරමය පොදු බැවින්, එහි සබැඳිය ඇති ඕනෑම කෙනෙකුට පිළිතුරු දිය හැක.",
+  "publicFormCaution": "මුරපද හෝ ඔබ රහසිගතව තබාගන්නා වෙනත් දේ මෙම පෝරමයට ඇතුළත් නොකරන්න.",
   "noticeWorkspace": "මෙම වැඩ අවකාශයේ සාමාජිකයින්ට පමණක් මෙම පෝරමය පිරවිය හැක.",
   "noticeWorkspaceNamed": "මෙම පෝරමය {{workspace}} හි සාමාජිකයින්ට පමණක් විවෘතය.",
   "noticeClosed": "මෙම පෝරමය වසා ඇති අතර නව ප්‍රතිචාර භාර නොගනී.",
@@ -118,6 +120,7 @@
   "responseCopy": "මට පිටපතක් ඊමේල් කරන්න",
   "responseCopyPhone": "පිටපතක් යවන්න",
   "responseCopySent": "ඔබේ ඊමේල් ලිපිනයට පිටපතක් යවා ඇත",
+  "responseCopySentTo": "{{address}} වෙත පිටපතක් යවා ඇත.",
   "responseCopyFailed": "පිටපත යැවීමට නොහැකි විය. මොහොතකින් නැවත උත්සාහ කරන්න.",
   "buttonColorDefault": "පෙරනිමි",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "රතු"
   },
   "optionName": "විකල්පයේ නම",
+  "dragOption": "{{name}} ගෙන යාමට අදින්න",
   "removeOption": "විකල්පය මකන්න",
   "optionNameNoComma": "විකල්පයක නමකට කොමාවක් තිබිය නොහැක.",
   "addOption": "විකල්පය එක් කරන්න",

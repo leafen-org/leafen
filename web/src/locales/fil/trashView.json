@@ -1,6 +1,5 @@
 {
   "trash": "Basurahan",
-  "empty": "Dito napupunta ang mga page na tinanggal mo. Walang laman ang Basurahan.",
   "searchTrash": "Maghanap ng mga page sa Basurahan",
   "deletedPages": "Mga na-delete na page",
   "noSearchMatches": "Walang tugma",
@@ -66,5 +65,6 @@
     "meMark": "(Ikaw)",
     "removeChoice": "Alisin ang {{name}}"
   },
-  "deleteForeverNotAllowed": "Kailangan mo ng pahintulot na wala sa iyo para permanenteng mabura ang page na ito."
+  "deleteForeverNotAllowed": "Kailangan mo ng pahintulot na wala sa iyo para permanenteng mabura ang page na ito.",
+  "restoreNotAllowed": "Para maibalik ang page na ito, kailangan ng access sa pag-edit. Hilingin sa makakapag-edit nito na ibalik ito."
 }

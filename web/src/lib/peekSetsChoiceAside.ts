@@ -13,18 +13,15 @@ const NONE: ReadonlySet<string> = new Set();
 /**
  * What a page or a view has chosen — a page's blocks, a table's ticked rows,
  * a board's, list's or gallery's chosen cards — is set aside while a peek
- * opened beside or over it is open, and chosen again as the peek closes, as
- * Notion's are. Seen in Chrome at 1440×723, dark, in two tabs at different
- * times (2026-11-27, judged after each action by the screen):
- * a row ticked, then opened from ⌘/ › "사이드 보기에서 열기" or its own
- * "열기" in the side peek or the middle, keeps no tick and no "N개 선택됨"
- * while the peek is open, and is ticked again once "»" or a press beside the
- * peek closes it, or Escape closes the middle one; a sub-page block chosen
- * and opened from its menu's "사이드 보기에서 열기", and a board's card chosen
- * with Shift and opened with Enter (once), likewise. Escape closing a side
- * peek lets them go instead, as an Escape on the page beside it does (rows
- * four times, the block twice; ticks the tab brought back with the browser's
- * back came back after it twice, seen once and not followed). Items chosen,
+ * opened beside or over it is open, and chosen again as the peek closes, so
+ * the person comes back to what they had chosen: a row ticked, then opened
+ * from ⌘/ › "사이드 보기에서 열기" or its own "열기" in the side peek or the
+ * middle, keeps no tick and no "N개 선택됨" while the peek is open, and is
+ * ticked again once "»" or a press beside the peek closes it, or Escape
+ * closes the middle one; a sub-page block chosen and opened from its menu's
+ * "사이드 보기에서 열기", and a board's card chosen with Shift and opened
+ * with Enter, likewise. Escape closing a side peek lets them go instead, as
+ * an Escape on the page beside it does. Items chosen,
  * or a caret put in the page, meanwhile stand instead, and what went away
  * meanwhile (`stands` false) is not chosen again. A peek's own page keeps its
  * choice for one opened over that peek.

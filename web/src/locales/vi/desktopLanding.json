@@ -1,0 +1,38 @@
+{
+  "pages": "Trang",
+  "pagesKinds": "Các công cụ như Notion · Confluence · Coda",
+  "messenger": "Nhắn tin",
+  "messengerKinds": "Các công cụ như Slack · Microsoft Teams · Discord",
+  "building": "Đang xây dựng",
+  "messengerBuilding": "Tính năng nhắn tin đang được xây dựng. Khi sẵn sàng, nó sẽ mở ở đây.",
+  "opening": "Đang mở trong trình duyệt…",
+  "opened": "Đã mở trong trình duyệt.",
+  "openFailed": "Không thể mở trong trình duyệt. Vui lòng nhấn lại.",
+  "serverTitle": "Máy chủ",
+  "server": {
+    "updateWaits": "Đã có phiên bản mới hơn"
+  },
+  "status": {
+    "ownHere": "Máy tính này là máy chủ · chỉ máy tính này mở được",
+    "ownOutside": "Máy tính này là máy chủ · các thiết bị khác mở tại {{address}}",
+    "ownAway": "Máy chủ của máy tính này không phản hồi",
+    "server": "Đã kết nối với {{server}}",
+    "serverAway": "{{server}} không phản hồi. Khi có phản hồi, bạn có thể mở.",
+    "thisComputer": "Máy tính này",
+    "choose": "Máy chủ để mở",
+    "addServer": "Thêm máy chủ khác",
+    "openOwnSpace": "Mở không gian riêng của tôi trên máy tính này",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_other": "{{names}} và {{count}} nữa"
+  },
+  "preferences": "Máy tính này",
+  "close": "Đóng",
+  "handedOver": {
+    "title": "Các trang giờ mở trong trình duyệt của bạn",
+    "opened_other": "{{count}} thẻ bạn đang mở đã được mở lại trong trình duyệt như cũ.",
+    "unopened_other": "Không mở được {{count}} thẻ của các tài khoản không còn đăng nhập vào ứng dụng này.",
+    "left_other": "{{count}} trang có văn bản mà máy chủ không nhận vẫn chỉ nằm trên thiết bị này.",
+    "noticesMac": "Thông báo vẫn tiếp tục đến từ Leafen trên thanh menu.",
+    "noticesWindows": "Thông báo vẫn tiếp tục đến từ Leafen trong khu vực thông báo của thanh tác vụ."
+  }
+}

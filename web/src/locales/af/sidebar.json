@@ -47,6 +47,9 @@
   "logOut": "Teken uit",
   "logOutNoEmailTitle": "Teken op hierdie toestel uit?",
   "logOutNoEmailBody": "Hierdie blaaier is die enigste manier om by hierdie rekening in te kom: om weer in te kom, het jy 'n ander aangemelde toestel of 'n kode van 'n administrateur nodig. Jy kan eers in Instellings → Rekening 'n wagwoord of 'n toegangssleutel stel.",
+  "logOutNoEmailBodyApp": "Hierdie app is die enigste manier in vir hierdie rekening: om weer in te kom, het jy ’n ander toestel waarop jy aangemeld is of ’n kode van ’n administrateur nodig. Jy kan eers ’n wagwoord of ’n passkey instel by Instellings → Rekening.",
+  "logOutWayBackUnreadBody": "Die bediener kan nie bereik word om te kyk of hierdie rekening nog ’n ander manier in het buiten hierdie blaaier nie. As daar geen is nie, het jy ’n ander toestel waarop jy aangemeld is of ’n kode van ’n administrateur nodig om weer in te kom.",
+  "logOutWayBackUnreadBodyApp": "Die bediener kan nie bereik word om te kyk of hierdie rekening nog ’n ander manier in het buiten hierdie app nie. As daar geen is nie, het jy ’n ander toestel waarop jy aangemeld is of ’n kode van ’n administrateur nodig om weer in te kom.",
   "remoteSignOutUnresolved": "Jy is op hierdie toestel afgemeld, maar die bediener se sessie is steeds oop. Probeer weer of kontak jou administrateur.",
   "retryRemoteSignOut": "Probeer weer",
   "pendingSignOutTitle": "Verwerp ongesinkroniseerde wysigings?",
@@ -75,6 +78,7 @@
   "quickFind": "Vinnige soek",
   "shared": "Gedeel",
   "sharedPages": "Gedeelde bladsye",
+  "startCollaboration": "Begin saamwerk",
   "templates": "Sjablone",
   "trash": "Asblik",
   "workspaceActions": "Werkruimte-aksies",
@@ -146,7 +150,7 @@
   "searchViews": "Soek aansigte…",
   "openDatabase": "Open databasis",
   "profiles": {
-    "addAccount": "Voeg rekening by",
+    "addAccount": "Voeg nog 'n rekening by",
     "thisDevice": "Hierdie toestel",
     "openOwnSpace": "Open my eie ruimte op hierdie rekenaar",
     "accountOptions": "Rekeningopsies",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Voeg 'n boodskap by",
   "membershipAskReason": "Rede (opsioneel)",
   "membershipAskBand": "Jy is hier as ’n gas. Lede kan die hele werkruimte gebruik.",
+  "membershipAskBandNamed": "Jy is ’n gas in {{workspace}}. Lede kan die hele werkruimte gebruik.",
+  "membershipAskBandSend": "Vra lidmaatskap",
   "membershipAskSheetTitle": "Vra om by {{workspace}} aan te sluit",
   "closeNewMenu": "Sluit die nuwe kieslys",
   "newMenuPage": "Bladsy",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Wil jy eerder handmatige sortering gebruik?",
   "manualOrderConfirmDetail": "Die handmatige volgorde wat jy voorheen in {{section}} gestel het, gaan verlore.",
   "manualOrderConfirmAction": "Skakel oor na handmatig",
-  "githubSupport": "Ondersteun Leafen op GitHub"
+  "githubSupport": "Ondersteun Leafen op GitHub",
+  "workspaceUnread": "Werkruimtes ongelees"
 }

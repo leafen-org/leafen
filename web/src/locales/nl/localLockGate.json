@@ -7,5 +7,8 @@
   "continueOnlineHint": "Met “Alleen online doorgaan” blijven de vergrendelde offline bewerkingen op dit apparaat versleuteld: ze blijven op dit apparaat staan en worden pas gesynchroniseerd als je ze met de juiste wachtwoordzin ontgrendelt.",
   "wrongPassphrase": "Deze wachtwoordzin is onjuist",
   "unsupportedBrowser": "Lokale vergrendeling is niet beschikbaar in deze browser",
-  "unsupportedBrowserApp": "Lokale vergrendeling is niet beschikbaar in deze app"
+  "unsupportedBrowserApp": "Lokale vergrendeling is niet beschikbaar in deze app",
+  "awayHint": "De server is momenteel niet bereikbaar. Alleen online: er opent geen enkele pagina tot de server weer bereikbaar is.",
+  "onlineOnlyAwayTitle": "Dit tabblad is alleen online",
+  "onlineOnlyAway": "Er is niets te zien zolang de server niet bereikbaar is. Ontgrendel om de pagina's te openen die op dit apparaat zijn bewaard."
 }

@@ -4,7 +4,6 @@ import { takeFreshAccount } from "@/lib/freshAccount";
 import { firstRunLanguage, forgetFirstRunLanguage, languageChosenAhead } from "@/lib/firstRunLanguage";
 import { firstRunSetupState, hearFirstRun, readFirstRunStepsAhead, type FirstRunState } from "@/lib/firstRunSteps";
 import { followAcrossTabs, hearTabs, tellTabs } from "@/lib/followAcrossTabs";
-import { wakeTabsBehind } from "@/lib/desktopTabs";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import { authBounds, type AccountLanguagePreference, type AccountLanguageState } from "@/authWire.generated";
@@ -177,7 +176,7 @@ export function AuthenticatedAccountGates({
         // An account without one — invited, or signed in to a server — is asked
         // its language here, in the app as in a browser, unless it was chosen
         // ahead (chosenAhead); the first administrator chose it on the
-        // setup's first screen (2026-11-19).
+        // setup's first screen.
         const language = freshAccount && hiddenChoice ? "required" : await applyLanguageState(session.user.id, state);
         if (controller.signal.aborted || generation !== operationGeneration.current) return;
         if (language === "required" && chosenAhead && !state.mustChangePassword && !twoStepAhead) {
@@ -351,8 +350,6 @@ export function AuthenticatedAccountGates({
       await createAccountLanguageService(signedIn).save(selectedLanguage);
       if (generation !== operationGeneration.current) return;
       const settled = { page: initial.page?.id ?? null, restricted: initial.restricted, joinable: initial.joinable };
-      // The tabs behind go where this one went, awake (wakeTabsBehind).
-      wakeTabsBehind();
       tellTabs(languageTopic(session.user.id),
         { languagePreference: selectedLanguage, languageOnboardingCompleted: true, settled } satisfies LanguageWord);
       goOn(selectedLanguage, settled);
@@ -384,9 +381,9 @@ export function AuthenticatedAccountGates({
     operationGeneration.current += 1;
     // The account has its language now: the first screen's choice is spent.
     forgetFirstRunLanguage();
-    // An invite link's page stays to be answered (components/join): its
-    // person came to join that workspace (2026-10-20: a name-only join
-    // landed in a new workspace of their own instead).
+    // An address the person came by — an invite link's page to answer
+    // (components/join), a page, an app — stays as it asked (2026-10-20: a
+    // name-only join landed in a new workspace of their own instead).
     openSettled(settled);
     // The step stays up, still busy, until the product is ready
     // (AuthenticatedSession), which comes in the language chosen: while a

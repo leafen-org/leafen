@@ -27,7 +27,7 @@ import { blockAnchorId } from "@/components/editor/blockHandleModel";
 import { noteBlockAnchorShown } from "@/components/editor/useBlockAnchorScroll";
 import { requestEditorBlockSelection } from "@/components/editor/editorCommands";
 
-/** A slide is laid out 800px wide and scaled to the window, as Notion's. */
+/** A slide is laid out 800px wide and scaled to the window. */
 const SLIDE_WIDTH = 800;
 const SLIDE_MARGIN = 72;
 
@@ -36,13 +36,12 @@ const ignoreText = (_block: GraphBlock, _text: string) => {};
 const chooseView = (block: GraphBlock, view: GraphView) => writeDatabaseViewChoice(undefined, block.id, view.id);
 
 /**
- * Presents the open page, as Notion's presentation mode (seen 2026-10-12):
+ * Presents the open page:
  * the page menu's "프레젠테이션 모드" (⌘⌥P) starts at its title, a block
  * menu's "여기에서 발표" and ⌘⌥P in the page start at the slide holding that
  * block. The slide in the address (`?present=N`) shows over the window until
  * Escape or ✕, which leave the page at that slide's first block. A
- * database page opened over its database (`?p=`) presents itself instead,
- * as Notion's row page does, and so does a template open over it (`?tp=`)
+ * database page opened over its database (`?p=`) presents itself instead, and so does a template open over it (`?tp=`)
  * and either opened whole at its own address.
  */
 const NO_SLIDES: readonly PageSlide[] = [];
@@ -81,13 +80,12 @@ export function PagePresentationHost({ page, graph, collaborationDocument, sessi
       const detail = (event as CustomEvent<PresentRequest>).detail;
       if (detail?.pageId === page.id) present(detail.blockId);
     };
-    // ⌘⌥P starts at the slide holding the caret, or the title.
+    // ⌘⌥P presents the whole page, from its title slide, wherever the caret
+    // is; a block's "Present here" starts at that block's slide.
     const onKey = (event: KeyboardEvent) => {
       if (presentedSlide(new URLSearchParams(window.location.search)) !== null || !matchesKeyboardShortcut("presentPage", event)) return;
       event.preventDefault();
-      const anchor = window.getSelection()?.anchorNode;
-      const element = anchor instanceof Element ? anchor : anchor?.parentElement;
-      present(element?.closest<HTMLElement>("[data-block-id]")?.dataset.blockId);
+      present();
     };
     window.addEventListener(PRESENT_EVENT, onRequest);
     window.addEventListener("keydown", onKey);
@@ -105,11 +103,11 @@ export function PagePresentationHost({ page, graph, collaborationDocument, sessi
       onIndex={(next) => replaceRoute(opened ? presentationRoute(next) : `${pageHref(page.id)}?${PRESENT_PARAM}=${next}`)}
       opened={opened}
       onExit={(blockId) => {
-        // Leaving keeps the slide's block in the address, as Notion's (`#block-<id>`, the page's own block link).
+        // Leaving keeps the slide's block in the address (`#block-<id>`, the page's own block link).
         if (blockId && !opened) noteBlockAnchorShown(page.id, blockId);
         replaceRoute(opened ? presentationRoute(null) : `${pageHref(page.id)}${blockId ? `#${blockAnchorId(blockId)}` : ""}`);
         if (blockId) window.requestAnimationFrame(() => {
-          // A block already in view stays where it is, as Notion's (seen 2026-10-30).
+          // A block already in view stays where it is.
           document.getElementById(`block-${blockId}`)?.scrollIntoView({ block: "nearest" });
           requestEditorBlockSelection(blockId);
         });
@@ -152,7 +150,7 @@ function PagePresentation({ page, graph, slides, index, collaborationDocument, s
     current.current.onExit(current.current.slide?.rootIds[0] ?? null);
   }, []);
 
-  // → Space PageDown go on, ← PageUp back, Escape ends, as Notion's.
+  // → Space PageDown go on, ← PageUp back, Escape ends.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const { index: now } = current.current;
@@ -177,8 +175,7 @@ function PagePresentation({ page, graph, slides, index, collaborationDocument, s
 
   useEffect(() => { stageRef.current?.focus(); }, []);
 
-  // The presentation fills the screen as it starts, as Notion's does (seen
-  // 2026-11-09; one opened by its address alone, with nothing pressed, can't).
+  // The presentation fills the screen as it starts.
   useEffect(() => {
     if (!document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => undefined);
   }, []);
@@ -190,7 +187,7 @@ function PagePresentation({ page, graph, slides, index, collaborationDocument, s
     notify(ok ? t("linkCopied") : t("linkCopyFailed"), ok ? "success" : "error");
   }
 
-  // Links and mentions don't open while presenting, as Notion's.
+  // Links and mentions don't open while presenting.
   function holdLinks(event: MouseEvent) {
     if ((event.target as Element).closest("a, [data-mention]")) event.preventDefault();
   }

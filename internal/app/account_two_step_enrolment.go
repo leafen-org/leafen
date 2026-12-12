@@ -42,30 +42,49 @@ func signInRuleMethod(method string) bool {
 // session `sessionID` — still owes the login rule of an organization the
 // account is an active member of; none where no organization asks.
 func organizationSignInRuleSteps(app core.App, method, sessionID, userID string) (signInRuleSteps, error) {
-	asked := organizationPolicy.PasswordTwoStep
-	if asked == nil || sessionID == "" || !signInRuleMethod(method) {
+	if sessionID == "" || !signInRuleMethod(method) {
 		return signInRuleSteps{}, nil
 	}
-	if on, err := asked(app, userID); err != nil || !on {
+	steps, asked, err := organizationAccountRuleSteps(app, userID)
+	if err != nil || !asked || steps.TwoStep {
+		return steps, err
+	}
+	// Asked, with 2-step verification on: this sign-in shows its code.
+	factor, err := browserSessionSecondFactor(app, sessionID, userID)
+	if err != nil {
 		return signInRuleSteps{}, err
+	}
+	steps.Code = factor == ""
+	return steps, nil
+}
+
+// organizationSignInRuleAsks says whether an organization the account is an
+// active member of — not its owner or a guest — asks for a password and
+// 2-step verification.
+func organizationSignInRuleAsks(app core.App, userID string) (bool, error) {
+	asked := organizationPolicy.PasswordTwoStep
+	if asked == nil {
+		return false, nil
+	}
+	return asked(app, userID)
+}
+
+// organizationAccountRuleSteps is what the account itself owes the login
+// rule — a password its person knows, 2-step verification on — whatever
+// sign-in asks, and whether an organization asks at all.
+func organizationAccountRuleSteps(app core.App, userID string) (signInRuleSteps, bool, error) {
+	if asked, err := organizationSignInRuleAsks(app, userID); err != nil || !asked {
+		return signInRuleSteps{}, false, err
 	}
 	known, err := accountPasswordKnown(app, userID)
 	if err != nil {
-		return signInRuleSteps{}, err
+		return signInRuleSteps{}, true, err
 	}
 	twoStep, err := accountHasTwoStepVerification(app, userID)
 	if err != nil {
-		return signInRuleSteps{}, err
+		return signInRuleSteps{}, true, err
 	}
-	steps := signInRuleSteps{Password: !known, TwoStep: !twoStep}
-	if twoStep {
-		factor, err := browserSessionSecondFactor(app, sessionID, userID)
-		if err != nil {
-			return signInRuleSteps{}, err
-		}
-		steps.Code = factor == ""
-	}
-	return steps, nil
+	return signInRuleSteps{Password: !known, TwoStep: !twoStep}, true, nil
 }
 
 // currentSignInRuleSteps is what the asking browser sign-in still owes its

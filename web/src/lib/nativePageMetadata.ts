@@ -10,6 +10,7 @@ import { type TitleValue } from "@/lib/titleMerge";
 import { sendTitleOverBase } from "@/lib/typedTitleSend";
 import { sendKeepingList } from "@/lib/workspaceListToken";
 import { leaveWiki, wikiPageLeaving } from "@/lib/wikiPageLeave";
+import { asksWikiPageRowState, sendWikiPageRowState } from "@/lib/wikiPageRowState";
 import type { Page, Session } from "@/types";
 import { errorField } from "@/lib/errorField";
 
@@ -297,15 +298,20 @@ async function titleAsDatabasePage(session: Session, pageId: string, baseline: P
  * change's ID: sent again as the page goes and once more from the outbox
  * after a reload, the server takes it once (2026-11-27: sent straight from
  * the window, a wiki's page renamed in the sidebar and reloaded or closed at
- * once lost its name 2 times in 3). Answers as the page's route would; one
+ * once lost its name 2 times in 3). Its archive and lock go by its row's own
+ * routes (wikiPageRowState.ts). Answers as the page's route would; one
  * no longer a wiki's page, moved out elsewhere, answers the page as it now
  * is, which the change then goes on as.
  */
 async function keptAsWikiPage(session: Session, pageId: string, baseline: PageMetadataBaseline, change: NativePageMetadataChange,
   mutationId: string, signal?: AbortSignal): Promise<Awaited<ReturnType<typeof api.updatePageMetadata>> | PageMetadataBaseline> {
   let duplicate = false;
+  const { isArchived, isLocked, ...asWikiPage } = change;
   try {
-    duplicate = (await commitWikiPageMetadata(session, { ...baseline, id: pageId }, change, signal, baseline, mutationId)).duplicate;
+    if (Object.keys(asWikiPage).length || !asksWikiPageRowState(change)) {
+      duplicate = (await commitWikiPageMetadata(session, { ...baseline, id: pageId }, asWikiPage, signal, baseline, mutationId)).duplicate;
+    }
+    await sendWikiPageRowState(session, pageId, { isArchived, isLocked }, signal);
   } catch (error) {
     if (errorField(error, "status") !== 404) throw error;
     const now = await api.readPage(session, pageId, signal).catch(() => null);

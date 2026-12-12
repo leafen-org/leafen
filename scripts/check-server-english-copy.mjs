@@ -1,6 +1,6 @@
 // The English the server writes for people — a report's reasons, inbox
 // notices, mail, the words an agent is given to tell its person, settings and
-// refusals said in the person's language — writes Notion's typographic marks
+// refusals said in the person's language — writes typographic marks
 // as the web's English does (web/scripts/check-english-copy.mjs): an
 // apostrophe ’, a quoted word or value “ ” or ‘ ’ (2026-11-19: the web's
 // English moved to ’ while the server's same words kept the typewriter ' and
@@ -42,8 +42,8 @@ const hangul = /[가-힣]/u
 
 // Files whose English beside Korean isn't the server's words for people: the
 // API's field shapes for agents, with their JSON (a Korean name of a screen
-// is the only Korean there), and the names Notion gives views in each
-// language, matched as Notion writes them.
+// is the only Korean there), and the Notion-compatible names of views in
+// each language, matched as written there.
 const NOT_FOR_PEOPLE = new Set([
   'internal/app/native_operation_field_shapes.go',
   'internal/app/native_operation_field_shapes_more.go',

@@ -6,16 +6,12 @@ import { parseStored, personValue, storePersonValue } from "./browserStorage";
  * a relation filter's values, a relation group's "+ 신규 그룹"
  * (relationPageOrder.ts). The lists of sources to link, relate to or build
  * on don't read them: the reader's visits lead those, on any device
- * (databaseContainersApi.ts). Notion's lists of pages do so from what the
- * device itself opened, a whole page and a peek alike: the page opened in
- * the most minutes first, opens within one minute counting once, and among
- * as many the latest opened first (seen 2026-12-08 in Chrome at 1440, in two tabs at different
- * times, eleven lists alike: a page opened four times within a minute stood
- * below one opened in two minutes earlier, and below one opened once a
- * minute later; a page opened at a minute's end and again at the next's
- * start, in two; pages opened five times within a minute or in two minutes
- * 17 minutes before stood over ones opened once since). The device keeps a
- * page's latest ten opens, as Notion's does.
+ * (databaseContainersApi.ts). These lists go by what the device itself
+ * opened, a whole page and a peek alike: the page opened in the most
+ * minutes first, opens within one minute counting once, and among as many
+ * the latest opened first, so a page worked on over time leads one clicked
+ * through once (a page opened four times within a minute stands below one
+ * opened in two minutes earlier). The device keeps a page's latest ten opens.
  */
 const NAME = "leafen:page-opens";
 /** As many pages as a person's visits list keeps on the server (pageVisitsKept). */

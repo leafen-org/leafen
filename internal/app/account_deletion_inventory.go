@@ -101,7 +101,9 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_auth_sessions", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_comment_reactions", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_comment_thread_states", Key: "user_id", Disposition: accountDeletionWithParent},
+	{Table: "leafen_company_group_members", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_database_visits", Key: "owner_id", Disposition: accountDeletionCleared},
+	{Table: "leafen_form_visits", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_graph_changes", Key: "owner", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_graph_mutations", Key: "owner", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_instance_administration_reports", Key: "owner", Disposition: accountDeletionKeptRecord},
@@ -126,7 +128,7 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_organization_discovery_exports", Key: "owner_id", Disposition: accountDeletionKeptRecord},
 	{Table: "leafen_organization_list_projection", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_organization_memberships", Key: "user", Disposition: accountDeletionCleared},
-	{Table: "leafen_organization_user_suspensions", Key: "user_id", Disposition: accountDeletionCleared},
+	{Table: "leafen_managed_user_suspensions", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_organizations", Key: "owner", Disposition: accountDeletionTransferred},
 	{Table: "leafen_page_person_mentions", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_passkey_registrations", Key: "user_id", Disposition: accountDeletionCleared},
@@ -136,8 +138,11 @@ var accountDeletionInventory = []accountDeletionPersonTable{
 	{Table: "leafen_person_screen_languages", Key: "owner_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_saml_assertions", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_saml_completions", Key: "user_id", Disposition: accountDeletionCleared},
+	{Table: "leafen_scim_operation_members", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_search_cell_person_mentions", Key: "user_id", Disposition: accountDeletionWithParent},
 	{Table: "leafen_slack_notification_settings", Key: "user_id", Disposition: accountDeletionCleared},
+	{Table: "leafen_sso_connection_administrators", Key: "user_id", Disposition: accountDeletionCleared},
+	{Table: "leafen_sso_people", Key: "user_id", Disposition: accountDeletionCleared},
 	{Table: "leafen_switcher_keys", Key: "user_id", Disposition: accountDeletionLastStep},
 	{Table: "leafen_unproven_account_emails", Key: "user_id", Disposition: accountDeletionCleared},
 	// The page metadata cursor of the workspaces it owned counts on.
@@ -183,7 +188,7 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	{Table: "leafen_auth_messages", Key: "user_id"},
 	{Table: "leafen_saml_assertions", Key: "user_id"},
 	{Table: "leafen_saml_completions", Key: "user_id"},
-	{Table: "leafen_organization_user_suspensions", Key: "user_id"},
+	{Table: "leafen_managed_user_suspensions", Key: "user_id"},
 	{Table: "leafen_managed_user_notices", Key: "user_id"},
 	{Table: "leafen_mcp_connection_codes", Key: "owner_id"},
 	// A deleted person keeps no page grant or favorite: share windows would
@@ -257,6 +262,15 @@ var administratorAccountCleanupTables = []administratorAccountCleanupTable{
 	{Table: "leafen_person_screen_languages", Key: "owner_id"},
 	// The databases they opened alone from a page's body (database_visits.go).
 	{Table: "leafen_database_visits", Key: "owner_id"},
+	// The forms they opened (form_visits.go).
+	{Table: "leafen_form_visits", Key: "owner_id"},
+	// Their places in the server's sign-in: the connections they
+	// administered, what a directory sent of them and its groups' lists
+	// (sso_connections_schema.go).
+	{Table: "leafen_sso_connection_administrators", Key: "user_id"},
+	{Table: "leafen_sso_people", Key: "user_id"},
+	{Table: "leafen_company_group_members", Key: "user_id"},
+	{Table: "leafen_scim_operation_members", Key: "user_id"},
 }
 
 // administratorAccountLastStepTables are the rows the cleanup's last step

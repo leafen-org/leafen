@@ -57,8 +57,8 @@ func (environment *databaseFormulaEnvironment) listFunction(name string, values 
 	}
 	switch name {
 	// An item that isn't there is an empty value, which a list then leaves
-	// out, and at() counts a negative index from the end, as Notion's (seen
-	// 2026-11-12 through its API: first([]) null, at([1, 2], -1) 2).
+	// out, and at() counts a negative index from the end (first([]) null,
+	// at([1, 2], -1) 2).
 	case "at":
 		index := math.Trunc(databaseFormulaFiniteNumber(databaseFormulaArgument(values, 1)))
 		if index < 0 {
@@ -87,8 +87,8 @@ func (environment *databaseFormulaEnvironment) listFunction(name string, values 
 		}
 		return append([]any{}, list[start:end]...), true, nil
 	case "splice":
-		// As Notion's (seen 2026-10-08): nothing is removed unless a count is
-		// given, and a start past the end adds at the end.
+		// Nothing is removed unless a count is given, and a start past the end
+		// adds at the end.
 		start := databaseFormulaRelativeIndex(databaseFormulaArgument(values, 1), len(list))
 		removed := 0
 		if len(values) > 2 {
@@ -178,7 +178,7 @@ func databaseFormulaNumbers(values []any) ([]float64, error) {
 			continue
 		}
 		// A list's numbers may be infinite or no number ([1e308 * 10,
-		// 2].max() is Infinity, as Notion's) and its empty items are left
+		// 2].max() is Infinity) and its empty items are left
 		// out ([1 / 0, 2].sum() is 2); its other items fail it.
 		for _, item := range list {
 			if item == nil {
@@ -195,10 +195,10 @@ func databaseFormulaNumbers(values []any) ([]float64, error) {
 }
 
 // databaseFormulaNumbersOnly are the functions that take numbers only: an
-// empty property given to one fails the formula, as Notion's (its code read
-// 2026-11-14; seen: empty(abs(empty)), format(round(empty)), pow(2, empty)
-// and round(2, empty) are no value, where empty(empty) is true), as the
-// editor's (formulaFunctions.ts NUMBERS_ONLY).
+// empty property given to one fails the formula (empty(abs(empty)),
+// format(round(empty)), pow(2, empty) and round(2, empty) are no value,
+// where empty(empty) is true), as the editor's (formulaFunctions.ts
+// NUMBERS_ONLY).
 var databaseFormulaNumbersOnly = map[string]bool{
 	"pow": true, "mod": true, "sqrt": true, "cbrt": true, "exp": true, "ln": true, "log10": true, "log2": true,
 	"sign": true, "abs": true, "floor": true, "ceil": true, "round": true,
@@ -221,7 +221,7 @@ func databaseFormulaNumberFunction(name string, values []any) (any, bool, error)
 		}
 		result, err := databaseFormulaAggregate(name, numbers)
 		return result, true, err
-	// Arithmetic as Notion's (database_formula_decimal.go).
+	// Arithmetic on decimal digits (database_formula_decimal.go).
 	case "add":
 		total := float64(0)
 		for index := range values {
@@ -300,7 +300,7 @@ func databaseFormulaAggregate(name string, numbers []float64) (float64, error) {
 	switch name {
 	case "min", "max":
 		// As JavaScript's Math.min and Math.max: no number among them is no
-		// number (min(sqrt(-1), 1), as Notion's).
+		// number (min(sqrt(-1), 1)).
 		result := numbers[0]
 		for _, number := range numbers {
 			if math.IsNaN(number) {
@@ -320,7 +320,7 @@ func databaseFormulaAggregate(name string, numbers []float64) (float64, error) {
 		}
 		return databaseFormulaMiddle(sorted[middle-1], sorted[middle])
 	}
-	// A sum and a mean are worked out on the numbers' digits, as Notion's
+	// A sum and a mean are worked out on the numbers' digits
 	// (database_formula_decimal.go).
 	if name == "mean" {
 		return databaseFormulaMean(numbers)
@@ -345,13 +345,13 @@ func databaseFormulaRound(value float64) float64 {
 }
 
 // databaseFormulaMaxRoundPlaces is the most decimal places round() takes
-// either way, as Notion's.
+// either way.
 const databaseFormulaMaxRoundPlaces = 12
 
 // databaseFormulaRoundTo is round(): to whole numbers without places or with
 // 0, else to a whole number of places up to 12 either way by 10 to that
 // power; other places — a fraction, more than 12 — fail the formula, as
-// Notion's (seen 2026-11-14), as the editor's roundValue (formulaValues.ts).
+// the editor's roundValue does (formulaValues.ts).
 func databaseFormulaRoundTo(value float64, arguments []any) (any, error) {
 	if len(arguments) < 2 {
 		return databaseFormulaRound(value), nil
@@ -369,8 +369,7 @@ func databaseFormulaRoundTo(value float64, arguments []any) (any, error) {
 		return nil, errDatabaseFormulaInvalid
 	}
 	// 10 to that power is the number nearest it (1e-11, not pow's last bit
-	// off), as Notion's (seen 2026-11-14: round(6.02e23, -11) is
-	// 6.0200000000000006e+23).
+	// off): round(6.02e23, -11) is 6.0200000000000006e+23.
 	factor := math.Pow10(int(precision))
 	// The product is rounded on its own before it is rounded to a whole
 	// number, as JavaScript's; fused into the rounding's subtraction it

@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -25,6 +24,7 @@ var notionMigrationFormatsReportText = map[string]map[string]string{
 		"head":              "Notion이 연결에 주지 않는 꾸밈 중 맞추지 못한 것 %d개:",
 		"tables":            "간단한 표 블록의 색·열 너비: Notion이 연결에 주지 않아 기본값으로 두었습니다.",
 		"page":              "페이지",
+		"database_page":     "전체 페이지 데이터베이스",
 		"rows":              "데이터베이스 행 %d개",
 		"template":          "데이터베이스 템플릿",
 		"database":          "데이터베이스 페이지 레이아웃",
@@ -46,6 +46,7 @@ var notionMigrationFormatsReportText = map[string]map[string]string{
 		"head":              "%d things Notion doesn’t give a connection that the run couldn’t match:",
 		"tables":            "A simple table block’s colors and column widths: Notion doesn’t give them to a connection, so they are at their defaults.",
 		"page":              "Page",
+		"database_page":     "Full-page database",
 		"rows":              "%d database rows",
 		"template":          "Database template",
 		"database":          "Database page layout",
@@ -71,6 +72,7 @@ var notionMigrationFormatsReportText = map[string]map[string]string{
 var notionMigrationFormatsLeftGroupText = map[string]map[string]string{
 	accountLanguageKo: {
 		"page":                          "너비·글꼴을 %s 페이지 %d개",
+		notionMigrationDatabasePageLeft: "너비·글꼴을 %s 전체 페이지 데이터베이스 %d개",
 		"rows":                          "너비·글꼴을 %s 행 페이지 %d개",
 		"template":                      "너비·글꼴을 %s 데이터베이스 템플릿 %d개",
 		"database":                      "행 페이지 레이아웃을 %s 데이터베이스 %d개",
@@ -92,6 +94,7 @@ var notionMigrationFormatsLeftGroupText = map[string]map[string]string{
 	},
 	accountLanguageEn: {
 		"page":                          "%[2]d pages with width and font %[1]s",
+		notionMigrationDatabasePageLeft: "%[2]d full-page databases with width and font %[1]s",
 		"rows":                          "%[2]d row pages with width and font %[1]s",
 		"template":                      "%[2]d database templates with width and font %[1]s",
 		"database":                      "%[2]d databases with row page layout %[1]s",
@@ -129,7 +132,7 @@ func notionMigrationFormatsLeftGroups(language string, left []leafenMCPNotionFor
 	// An untitled page or template is Notion's "New page", a database its
 	// "New database", a view its layout's name.
 	untitled := cmpOr(notionMigrationReportText[language]["untitled"], notionMigrationReportText[accountLanguageEn]["untitled"])
-	grouping, lines, joined := newNotionMigrationReportGrouping(), map[string]string{}, map[string][]string{}
+	grouping, lines := newNotionMigrationReportGrouping(), map[string]string{}
 	for _, item := range left {
 		fallback := untitled
 		if item.Kind == "page" || item.Kind == "template" {
@@ -147,16 +150,14 @@ func notionMigrationFormatsLeftGroups(language string, left []leafenMCPNotionFor
 		key := item.Kind + "\x00" + item.Reason + "\x00" + words
 		grouping.add(key, named, weight)
 		lines[key] = fmt.Sprintf("%s: %s (%s)", kind, title, text[item.Reason])
-		if words != item.Kind && !slices.Contains(joined[item.Kind], words) {
-			joined[item.Kind] = append(joined[item.Kind], words)
-		}
 	}
+	// The lines in the order the check and the import screen count them
+	// (notionMigrationFormatsLeftKinds), each kind's by reason.
 	keys := []string{}
-	for _, kind := range notionMigrationFormatsLeftKindsIn(left) {
+	for _, words := range notionMigrationFormatsLeftWordsIn(left) {
+		kind, _, _ := strings.Cut(words, "+")
 		for _, reason := range notionMigrationFormatsLeftReasonOrder {
-			for _, words := range append([]string{kind}, joined[kind]...) {
-				keys = append(keys, kind+"\x00"+reason+"\x00"+words)
-			}
+			keys = append(keys, kind+"\x00"+reason+"\x00"+words)
 		}
 	}
 	return grouping.list(keys, func(group *notionMigrationReportGroup) {

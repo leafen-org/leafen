@@ -1,17 +1,15 @@
-/* An automation list card's marks, as Notion's (seen 2026-10-24 on a phone,
-   2026-10-25 at 1280px): 28px squares 6px apart, rounded 6, their 16px
-   marks tinted, a grey 16px "→" between. */
+/* An automation list card's marks: 28px squares 6px apart, rounded 6, their
+   16px marks tinted, a grey 16px "→" between. */
 .marks {
   display: flex;
   align-items: center;
   gap: 6px;
 }
 
-/* Each tone is Notion's own pair (its token sheet, read 2026-11-18): the
-   ground its colour's see-through option wash (caXxxBacTerTra, the option
-   pill's — optionColors.css), the mark its colour's second icon ink
-   (cXxxIcoSec), which dark lightens but for grey and purple. Grey is the
-   rest, a default option's too. */
+/* Each tone is a pair: the ground its colour's see-through option wash
+   (the option pill's — optionColors.css), the mark its colour's second icon
+   ink, which dark lightens but for grey and purple. Grey is the rest, a
+   default option's too. */
 .mark {
   --mark-ink: rgb(125, 122, 117);
   display: inline-flex;
@@ -52,8 +50,8 @@
   color: inherit;
 }
 
-/* One person's condition: their 26 round face, ringed, in the mark's 28
-   (Notion's, seen 2026-11-18 at 1440). */
+/* One person's condition: their 26 round face, ringed, in the mark's
+   28. */
 .face {
   display: inline-flex;
   flex: none;
@@ -70,9 +68,8 @@
 }
 
 /* Slack's and the mail's mark: their own 16 in a 1px bordered box rounded
-   6, 6 in, with no ground (Notion's app mark, its list card read
-   2026-11-18). Leafen's marks are one colour, so they take the
-   secondary icon ink. */
+   6, 6 in, with no ground. Leafen's marks are one colour, so they take
+   the secondary icon ink. */
 .app {
   display: inline-flex;
   flex: none;
@@ -95,8 +92,7 @@
 }
 
 /* The marks a side holds past its slots: "+n" 12/500 in the secondary
-   text on the grey mark's ground, 28 square rounded 6 (Notion's, seen
-   2026-11-18 in Chrome at 1440 dpr 1: "+2" 15.14 wide, centred). */
+   text on the grey mark's ground, 28 square rounded 6. */
 .more {
   display: inline-flex;
   flex: none;

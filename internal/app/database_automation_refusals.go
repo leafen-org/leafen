@@ -33,7 +33,7 @@ var (
 )
 
 // databaseAutomationNameAndScopeRefusal is why a trimmed name and scope
-// can't be an automation's, or nil. It may be left unnamed, as Notion's, and
+// can't be an automation's, or nil. It may be left unnamed, and
 // then reads as its maker's.
 func databaseAutomationNameAndScopeRefusal(name string, scope databaseAutomationScope) error {
 	if !utf8.ValidString(name) || utf8.RuneCountInString(name) > databaseAutomationMaxNameRunes {
@@ -82,7 +82,7 @@ func databaseAutomationConditionRefusal(index int, condition databaseAutomationT
 		switch {
 		case condition.PropertyID != "" && !boundedAutomationString(condition.PropertyID, databaseAutomationMaxIdentifierRunes):
 			return databaseAutomationRefused("%spropertyId is at most %d characters", at, databaseAutomationMaxIdentifierRunes)
-		// Any property's edit names no value; one property's may (Notion's, seen 2026-10-24).
+		// Any property's edit names no value; one property's may.
 		case condition.PropertyID == "" && (condition.Operator != "" || len(condition.Value) > 0):
 			return databaseAutomationRefused("%soperator and value go with a propertyId: any property's edit names no value", at)
 		case !databaseAutomationConditionValueValid(condition.Operator, condition.Value):
@@ -95,73 +95,78 @@ func databaseAutomationConditionRefusal(index int, condition databaseAutomationT
 	return nil
 }
 
-// validateDatabaseAutomationScheduleTrigger admits Notion's recurring
+// validateDatabaseAutomationScheduleTrigger admits the recurring
 // frequencies: every N days; every N weeks on chosen weekdays; every N
 // months on a day of the month (a short month uses its last day) or on the
 // first to fourth or last weekday; every N years on the start date. A
-// refusal names the field as the schedule names it (interval, weekdays …).
+// refusal names every field at fault as the schedule names it (interval,
+// weekdays …), each with why.
 func validateDatabaseAutomationScheduleTrigger(trigger databaseAutomationTrigger) error {
-	limit := databaseAutomationScheduleIntervalLimit(trigger.Frequency)
-	switch {
-	case trigger.Type != databaseAutomationTriggerSchedule:
+	if trigger.Type != databaseAutomationTriggerSchedule {
 		return databaseAutomationRefused("type is %s", databaseAutomationTriggerSchedule)
-	case limit == 0:
-		return databaseAutomationRefused("frequency is daily, weekly, monthly or yearly, not %q", trigger.Frequency)
-	case trigger.Interval < 1 || trigger.Interval > limit:
-		return databaseAutomationRefused("interval is 1 to %d for %s, not %d", limit, trigger.Frequency, trigger.Interval)
+	}
+	problems := []apiErrorField{}
+	problem := func(name, format string, args ...any) {
+		problems = append(problems, apiErrorField{Name: name, Problem: fmt.Sprintf(format, args...)})
+	}
+	limit := databaseAutomationScheduleIntervalLimit(trigger.Frequency)
+	if limit == 0 {
+		problem("frequency", "frequency is daily, weekly, monthly or yearly, not %q", trigger.Frequency)
+	} else if trigger.Interval < 1 || trigger.Interval > limit {
+		problem("interval", "interval is 1 to %d for %s, not %d", limit, trigger.Frequency, trigger.Interval)
 	}
 	switch trigger.Frequency {
 	case databaseAutomationScheduleFrequencyWeekly:
 		if !validDatabaseAutomationScheduleWeekdays(trigger.Weekdays, 1, 7) {
-			return databaseAutomationRefused("weekdays names 1 to 7 days, each once from 0 (Sunday) to 6 (Saturday), in order")
+			problem("weekdays", "weekdays names 1 to 7 days, each once from 0 (Sunday) to 6 (Saturday), in order")
 		}
 		if trigger.MonthDay != 0 || trigger.MonthWeek != 0 {
-			return databaseAutomationRefused("monthDay and monthWeek go only with frequency monthly")
+			problem("monthDay", "monthDay and monthWeek go only with frequency monthly")
 		}
 	case databaseAutomationScheduleFrequencyMonthly:
 		byDay := trigger.MonthDay >= 1 && trigger.MonthDay <= 31 && trigger.MonthWeek == 0 && len(trigger.Weekdays) == 0
 		byWeekday := trigger.MonthDay == 0 && trigger.MonthWeek >= 1 && trigger.MonthWeek <= 5 &&
 			validDatabaseAutomationScheduleWeekdays(trigger.Weekdays, 1, 1)
 		if !byDay && !byWeekday {
-			return databaseAutomationRefused("a monthly schedule names monthDay (1 to 31) alone, or monthWeek (1 to 4, 5 for the last) and one weekday")
+			problem("monthDay", "a monthly schedule names monthDay (1 to 31) alone, or monthWeek (1 to 4, 5 for the last) and one weekday")
 		}
 	default:
 		if len(trigger.Weekdays) != 0 || trigger.MonthDay != 0 || trigger.MonthWeek != 0 {
-			return databaseAutomationRefused("weekdays, monthDay and monthWeek go only with frequency weekly or monthly")
+			problem("weekdays", "weekdays, monthDay and monthWeek go only with frequency weekly or monthly: a daily schedule runs every day, a yearly one on its start date's day")
 		}
 	}
 	if _, _, ok := parseDatabaseAutomationScheduleTime(trigger.Time); !ok {
-		return databaseAutomationRefused("time is a time of day as HH:MM, not %q", trigger.Time)
+		problem("time", `time is "midnight" (once between midnight and 3am, the screen's "Around midnight") or a time of day as HH:MM, not %q`, trigger.Time)
 	}
 	if !boundedAutomationString(trigger.TimeZone, databaseAutomationMaxIdentifierRunes) {
-		return databaseAutomationRefused("timeZone is an IANA time zone such as Asia/Seoul")
+		problem("timeZone", "timeZone is an IANA time zone such as Asia/Seoul")
+	} else if _, err := time.LoadLocation(trigger.TimeZone); err != nil {
+		problem("timeZone", "timeZone is an IANA time zone such as Asia/Seoul, not %q", trigger.TimeZone)
 	}
-	if _, err := time.LoadLocation(trigger.TimeZone); err != nil {
-		return databaseAutomationRefused("timeZone is an IANA time zone such as Asia/Seoul, not %q", trigger.TimeZone)
-	}
-	start, ok := parseDatabaseAutomationScheduleDate(trigger.StartsOn)
-	if !ok {
-		return databaseAutomationRefused("startsOn is a date as YYYY-MM-DD, not %q", trigger.StartsOn)
+	start, started := parseDatabaseAutomationScheduleDate(trigger.StartsOn)
+	if !started {
+		problem("startsOn", "startsOn is a date as YYYY-MM-DD, not %q", trigger.StartsOn)
 	}
 	if trigger.EndsOn != "" {
-		end, valid := parseDatabaseAutomationScheduleDate(trigger.EndsOn)
-		if !valid {
-			return databaseAutomationRefused("endsOn is left out, or a date as YYYY-MM-DD, not %q", trigger.EndsOn)
-		}
-		if end.Ordinal < start.Ordinal {
-			return databaseAutomationRefused("endsOn is on or after startsOn")
+		if end, valid := parseDatabaseAutomationScheduleDate(trigger.EndsOn); !valid {
+			problem("endsOn", "endsOn is left out, or a date as YYYY-MM-DD, not %q", trigger.EndsOn)
+		} else if started && end.Ordinal < start.Ordinal {
+			problem("endsOn", "endsOn is on or after startsOn")
 		}
 	}
-	// It ends on a date or after so many runs, as Notion's "종료일", not both.
-	switch {
-	case trigger.EndsAfter < 0 || trigger.EndsAfter > databaseAutomationScheduleMaxRuns:
-		return databaseAutomationRefused("endsAfter is left out, or 1 to %d runs", databaseAutomationScheduleMaxRuns)
-	case trigger.EndsAfter > 0 && trigger.EndsOn != "":
-		return databaseAutomationRefused("endsOn and endsAfter aren't both named: a schedule ends on a date or after so many runs")
-	case trigger.Mode != "" || len(trigger.Conditions) != 0:
-		return databaseAutomationRefused("mode and conditions go only with type events")
+	// It ends on a date or after so many runs ("종료일"), not both.
+	if trigger.EndsAfter < 0 || trigger.EndsAfter > databaseAutomationScheduleMaxRuns {
+		problem("endsAfter", "endsAfter is left out, or 1 to %d runs", databaseAutomationScheduleMaxRuns)
+	} else if trigger.EndsAfter > 0 && trigger.EndsOn != "" {
+		problem("endsAfter", "endsOn and endsAfter aren't both named: a schedule ends on a date or after so many runs")
 	}
-	return nil
+	if trigger.Mode != "" || len(trigger.Conditions) != 0 {
+		problem("mode", "mode and conditions go only with type events")
+	}
+	if len(problems) == 0 {
+		return nil
+	}
+	return refuseFields(errDatabaseAutomationInvalid, problems...)
 }
 
 // databaseAutomationActionRefusal is why an automation's steps can't run

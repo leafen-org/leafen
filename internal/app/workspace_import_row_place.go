@@ -104,22 +104,8 @@ func (r *durableJobRunner) removeWorkspaceImportUnfilledPages(workspaceID, pageI
 			return err
 		}
 		for _, id := range append(under, pageID) {
-			// The lanes before 4 are jobs naming the page: none but the
-			// batch's own, which goes on.
-			for lane := 4; lane < pagePermanentDeleteCleanupLaneCount; {
-				more, err := cleanPagePermanentDeleteResidueLane(txApp, id, lane)
-				if err != nil {
-					return err
-				}
-				if !more {
-					lane++
-				}
-			}
-			page, err := txApp.FindRecordById(pagesCollection, id)
-			if err != nil {
-				return err
-			}
-			if err := txApp.Delete(page); err != nil {
+			// No job but the batch's own names them, which goes on.
+			if err := removeWorkspaceImportPageRecord(txApp, id); err != nil {
 				return err
 			}
 		}

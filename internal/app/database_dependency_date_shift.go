@@ -15,10 +15,8 @@ import (
 // (read to the minute, database_dependency_date_overlap.go), by the same
 // amount to keep their spacing, or not at all, optionally never starting or
 // ending on a weekend and keeping their working-day duration. A moved task
-// moves by days and keeps each value's time, offset, time zone and reminder
-// (an approved difference): Notion's gives it the time its predecessor ends
-// at, keeps its working time to whole days only and drops its time zones and
-// reminder (seen 2026-11-21). The moves join the same content-graph mutation
+// moves by days and keeps each value's time, offset, time zone and reminder,
+// so nothing set on it is lost. The moves join the same content-graph mutation
 // on every writing surface.
 
 type databaseDependencyShiftSettings struct {
@@ -344,10 +342,12 @@ func databaseDependencyShiftOperation(
 // from those a link it adds moves (database_dependency_link_shift.go). Rows
 // the mutation edits itself keep the values it gives them. A row the writer
 // may not change (writable: the refusals their own edit of it meets) stays
-// where it is and moves no row past it, as Notion's (seen 2026-11-08); the
+// where it is and moves no row past it; the
 // moves it would have made come back as denied, which the writer's notice
 // tells. A row the change makes that a link moves takes its dates as its
-// own, its move told apart (made).
+// own, its move told apart (made). The moves go on the way they move tasks,
+// and none is made when they come back around a cycle of links
+// (database_dependency_shift_path.go).
 func expandDatabaseDependencyDateShifts(
 	app core.App,
 	pageID, owner string,
@@ -413,11 +413,15 @@ func expandDatabaseDependencyDateShifts(
 			})
 		}
 		queue := []databaseDependencyDateChange{}
+		path := newDatabaseDependencyShiftPath()
 		for _, row := range rows {
 			before, hadDates := databaseTaskSpanFromValues(settings, func(propertyID string) (any, bool) {
 				return stored[row.ID].value(settings, propertyID)
 			})
 			after, hasDates := spanOf(row)
+			if hasDates {
+				path.place(row.ID, "", after)
+			}
 			if hadDates && hasDates && (before.startDiffers(after) || before.endDiffers(after)) {
 				queue = append(queue, change(row.ID, before, after))
 			}
@@ -430,62 +434,23 @@ func expandDatabaseDependencyDateShifts(
 		for _, move := range moves {
 			visited[move.row.ID] = true
 		}
-		writes, madeMoves, changes, err := databaseDependencyLinkMovesWritten(settings, dataSourceID, moves, rows, admit, change)
+		derivedBefore, deniedBefore, madeBefore := len(derived), len(denied), len(made)
+		writes, madeMoves, changes, restore, err := databaseDependencyLinkMovesWritten(settings, dataSourceID, moves, rows, admit, change, path)
 		if err != nil {
 			return nil, nil, nil, err
 		}
 		derived, made, queue = append(derived, writes...), append(made, madeMoves...), append(queue, changes...)
-		for len(queue) > 0 {
-			count := min(len(queue), databaseDependencyDateReadWindow)
-			frontier := queue[:count]
-			queue = queue[count:]
-			cursor := databaseDependencyDateRow{Sequence: -1}
-			for {
-				neighbors, err := loadDatabaseDependencyDateNeighbors(app, owner, pageID, dataSourceID, binding.DataKey, settings, frontier, cursor)
-				if err != nil {
-					return nil, nil, nil, err
-				}
-				for _, neighbor := range neighbors {
-					if edited[neighbor.ID] || visited[neighbor.ID] || neighbor.Position == "" {
-						continue
-					}
-					current := frontier[neighbor.Sequence]
-					value := func(propertyID string) (any, bool) { return neighbor.value(settings, propertyID) }
-					relatedDates, dated := databaseTaskSpanFromValues(settings, value)
-					if !dated {
-						continue
-					}
-					var moved databaseTaskSpan
-					var shifted bool
-					if neighbor.Predecessor {
-						moved, shifted = shiftDatabasePredecessorSpan(settings, current.before, current.after, relatedDates)
-					} else {
-						moved, shifted = shiftDatabaseTaskSpan(settings, current.before, current.after, relatedDates)
-					}
-					if !shifted {
-						continue
-					}
-					visited[neighbor.ID] = true
-					operation, err := databaseDependencyShiftOperation(settings, dataSourceID, neighbor, moved)
-					if err != nil {
-						return nil, nil, nil, err
-					}
-					if allowed, err := admit(operation); err != nil {
-						return nil, nil, nil, err
-					} else if !allowed {
-						continue
-					}
-					derived = append(derived, operation)
-					queue = append(queue, change(neighbor.ID, relatedDates, moved))
-				}
-				if len(neighbors) < databaseDependencyDateReadWindow {
-					break
-				}
-				cursor = neighbors[len(neighbors)-1]
-			}
-			clear(frontier)
+		followed, cycle, err := followDatabaseDependencyShifts(app, owner, pageID, dataSourceID, binding.DataKey, settings,
+			queue, edited, visited, path, admit, change)
+		if err != nil {
+			return nil, nil, nil, err
 		}
-
+		if cycle {
+			restore()
+			derived, denied, made = derived[:derivedBefore], denied[:deniedBefore], made[:madeBefore]
+			continue
+		}
+		derived = append(derived, followed...)
 	}
 	if len(derived) == 0 {
 		return operations, denied, made, nil

@@ -33,11 +33,11 @@ const oneLine = (text: string) => text.replace(/\s*\n+\s*/gu, " ");
 
 /**
  * A page's title field, one line of words with the page's mentions, inline
- * equations and links, as Notion's title holds them (seen 2026-11-10): its
+ * equations and links: its
  * "@" opens the body's mention menu (useFieldMenus), a mention draws as in
  * the body, and formatting written to the title (its API) draws in the
- * title's own look (plainMarks) — ⌘B, ⌘I, ⌘U, ⌘⇧S and ⌘E do nothing, as
- * Notion's. The native owner saves its title (usePageTitleSave); Tiptap owns
+ * title's own look (plainMarks) — ⌘B, ⌘I, ⌘U, ⌘⇧S and ⌘E do nothing.
+ * The native owner saves its title (usePageTitleSave); Tiptap owns
  * input. Its words read as plain text where a title is named (`read`), its
  * mentions with them in `value`.
  */
@@ -49,9 +49,8 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
   changed(): void;
   /**
    * The words changed while an input method composes them: shown where the
-   * page is named at once, its last letters too, as Notion's path, tab and
-   * table row show a syllable still composing (seen twice 2026-11-21 in
-   * macOS Chrome with the 2-set Korean input method); saving waits for the
+   * page is named at once, its last letters too tab and
+   * table row show a syllable still composing; saving waits for the
    * composition to end (`changed`).
    */
   composed?(): void;
@@ -88,9 +87,7 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
   };
   const editor: Editor = new Editor({ element: { mount: element }, injectCSS: false, enableInputRules: ["nativeFieldTypedRules"], enablePasteRules: false,
     editable: options.editable(),
-    // Its words take the body's typed shortcuts, as Notion's title (seen
-    // 2026-11-11: "a--" "a—", "**b**" bold, "$$x$$" an equation, an address a
-    // link; "[l](…)" stays words, as it does typed anywhere).
+    // Its words take the body's typed shortcuts.
     extensions: [...nativeInlineFieldExtensions(fieldAtomView), AndroidEnter, AppleTouchPlainText, CompositionEndKey, TiptapReadOnlyMark,
       NativeFieldInputRules.configure({ enabled: () => options.editable() }),
       Extension.create({ name: "pageTitleBounds", addProseMirrorPlugins: () => [new Plugin({
@@ -111,13 +108,12 @@ export function createPageTitleEngine(element: HTMLElement, initial: TitleValue,
         if (meaning === "ime") return false;
         // A key on the heels of a click or a caret key (End, Home, an arrow)
         // acts where the caret is now, as the page's keys do: Enter just
-        // after End split the title where it was clicked (2026-11-13).
+        // after End split the title where it was clicked.
         takeDomSelection(view);
         options.keyDown?.(event);
         if (event.defaultPrevented) return true;
         // Tab moves nothing from a page's title, the caret staying where it was, whether the page is open whole or
-        // in a side, centre or mention peek, as Notion's (Chrome 1440, no script before the key, a letter typed
-        // after it landing in the title: each peek's in two tabs 2026-11-26, a page's own in two tabs 2026-11-26).
+        // in a side, centre or mention peek.
         if (event.key === "Tab" && !(event.shiftKey || event.altKey || event.ctrlKey || event.metaKey)) {
           event.preventDefault();
           return true;

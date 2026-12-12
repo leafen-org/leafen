@@ -222,7 +222,7 @@ export function usePagePathsAbove(
 /**
  * Reads from the server the paths above the shown pages that leave the
  * reader's page list — a database's page, a page under a row — so a location
- * line names the database and the row, as Notion's does.
+ * line names the database and the row.
  */
 type PlacedPage = { id: string; parentId?: string | null; workspaceId: string };
 export function usePathsAboveShown(shown: readonly PlacedPage[], pagesById: Readonly<Record<string, PlacedPage | undefined>>) {

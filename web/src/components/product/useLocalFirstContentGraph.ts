@@ -7,6 +7,7 @@ import { showWordsWithBlocks } from "@/lib/pageWordsWithBlocks";
 import { authenticatedProductErrorMessage } from "@/lib/authenticatedProductErrors";
 import { createLocalFirstSnapshotLifecycle } from "@/lib/localFirstSnapshotLifecycle";
 import { localFirstProductCache as recordCache, type CachedContentGraph } from "@/lib/localFirstProductCache";
+import { graphReadAfterFirstScreen, keepFirstScreenGraph } from "@/lib/firstScreenGraphRead";
 import { offlinePagePinService } from "@/lib/offlinePagePins";
 import { followPinnedPages } from "@/lib/offlinePagePinFreshen";
 import { cacheBehind, clearCacheBehind, markCacheBehind, pageGraphCache } from "@/lib/cacheStaleness";
@@ -38,7 +39,7 @@ let preparedGraph: { pageId: string; principalId: string; canEdit?: boolean; can
 // The cached list is drawn with the open page's cached graph when one is
 // kept, from whichever list it was read with — the server's answer replaces
 // both. A list isn't held back for an older page graph: starting again then
-// drew an empty workspace first (2026-10-16). A long page's body is drawn
+// drew an empty workspace first. A long page's body is drawn
 // after the workspace instead, as a page being opened is: drawing 3,000
 // paragraphs held the first screen for 3 seconds.
 const FIRST_SCREEN_BODY_BLOCKS = 400;
@@ -54,11 +55,8 @@ export async function prepareCachedProductRoute(input: {
   const requestedPageId = new URL(window.location.href).searchParams.get("page")
     ?? (route.kind === "page" ? route.pageId : null);
   if (!requestedPageId) return true;
-  const cached = await recordCache.graph.readCache({
-    key: requestedPageId,
-    principalId: input.principalId,
-    serverKey: input.serverKey,
-  });
+  const identity = { key: requestedPageId, principalId: input.principalId, serverKey: input.serverKey };
+  const cached = await recordCache.graph.readCache(identity);
   if (!input.isCurrent()) return false;
   if (!cached?.complete
     || (cacheBehind(input.principalId, pageGraphCache(requestedPageId)) && navigator.onLine)
@@ -67,6 +65,7 @@ export async function prepareCachedProductRoute(input: {
     || cached.serverKey !== input.serverKey
     || cached.value.graph.blocks.length > FIRST_SCREEN_BODY_BLOCKS) return true;
   input.onGraph(cached.value.graph);
+  keepFirstScreenGraph(identity, cached);
   preparedGraph = { pageId: requestedPageId, principalId: input.principalId, canEdit: cached.value.canEdit, canSuggest: cached.value.canSuggest };
   return true;
 }
@@ -122,6 +121,7 @@ export function useLocalFirstContentGraph(input: {
   const accessRevision = useAccessRevision();
   const lifecycle = useMemo(() => createLocalFirstSnapshotLifecycle<CachedContentGraph>({
     ...recordCache.graph,
+    readCache: (identity) => graphReadAfterFirstScreen(identity, () => recordCache.graph.readCache(identity)),
     isDefinitiveDenial: isDefinitiveReadDenial,
   }), []);
   // The page the graph shows once a read of it was shown, and where from.

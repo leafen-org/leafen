@@ -24,8 +24,7 @@ function startingAt(start: number, rtl: boolean) {
 }
 
 /**
- * Where the popover opens from a sidebar row's "…", as Notion's (seen
- * 2026-10-17 and 2026-10-20): its top left at the button's middle, 6px
+ * Where the popover opens from a sidebar row's "…": its top left at the button's middle, 6px
  * under it, kept inside the window (its top right, read from the right).
  */
 export function renamePopoverAt(trigger: Element | null | undefined): { top: number; left: number } | undefined {
@@ -36,9 +35,7 @@ export function renamePopoverAt(trigger: Element | null | undefined): { top: num
 }
 
 /**
- * Where it opens from the menu a right click opened, as Notion's (seen
- * 2026-11-30 in Chrome at 1440, a pinned sidebar and a folded one: under a
- * 1px mark at the pointer, 4px below it): its top left at the pointer, 5px
+ * Where it opens from the menu a right click opened: its top left at the pointer, 5px
  * under it, kept inside the window (its top right there, read from the right).
  */
 export function renamePopoverAtPoint(point: { x: number; y: number }): { top: number; left: number } {
@@ -47,8 +44,7 @@ export function renamePopoverAtPoint(point: { x: number; y: number }): { top: nu
 }
 
 /**
- * Where it opens from the top bar's piece of the page, as Notion's (seen
- * 2026-10-27): its top left 4px under the piece's, kept inside the window
+ * Where it opens from the top bar's piece of the page: its top left 4px under the piece's, kept inside the window
  * (its top right under the piece's, read from the right). A row's or card's
  * from ⌘/'s menu opens so under the part of it the menu stood under (`rect`).
  */
@@ -58,12 +54,9 @@ export function renamePopoverUnder(piece: Element, rect: { left: number; right: 
 }
 
 /**
- * A page's rename popover, as Notion's ⌘⇧R opens it from a page's title
- * (seen 2026-10-02): a 380×36 box at the window's top left with the page's
+ * A page's rename popover: a 380×36 box at the window's top left with the page's
  * icon, which changes it, and its title, selected, with its mentions
- * (useRenameTitleField), a line more for a title that needs one (seen
- * 2026-11-10). The title changes as it is typed, as Notion's does (seen
- * 2026-10-20: its row and the page's title follow each key); Enter, Escape
+ * (useRenameTitleField), a line more for a title that needs one. The title changes as it is typed; Enter, Escape
  * or a click outside closes it, keeping what was typed.
  */
 export function PageRenamePopover({ page, uploadTarget, iconFallback, title, titleSpans, untitled, at, kept, asTyped, onTitleChange, onTitleShown, onPresentationChange, onClose }: {

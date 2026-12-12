@@ -1,5 +1,4 @@
-/* Settings › 사람's "멤버 추가하기" and its dialog, as Notion's (seen
-   2026-10-27 at 1280px): a 92×28 blue button, then a 460px dialog 20px in —
+/* Settings › 사람's "멤버 추가하기" and its dialog: a 92×28 blue button, then a 460px dialog 20px in —
    a 32px grey icon, the 17px/600 title, a grey line, the search field, "역할
    선택" over a 55px card, "메시지" over its box, a full-width blue "초대
    보내기" and a grey "취소". */
@@ -26,7 +25,7 @@
   opacity: 0.4;
 }
 
-/* A phone's, across the screen: 32px, Notion's phone "멤버 추가" (seen 2026-11-12 at 402pt, 14px in from each side). */
+/* A phone's, across the screen: 32px, "멤버 추가". */
 .trigger[data-phone-wide="true"] {
   width: 100%;
   height: 32px;
@@ -61,9 +60,7 @@
   box-shadow: var(--shadow-modal);
 }
 
-/* On a phone, a whole screen, as Notion's phone "멤버 추가" (seen 2026-11-12
-   at 402pt, iPhone Safari: the screen's width and height, its search field
-   holding the keyboard). */
+/* On a phone, a whole screen. */
 :global([data-phone="true"]) .overlay {
   padding: 0;
 }
@@ -107,8 +104,7 @@
 
 /* The field: 32px, its words 6px down and 8px in, its chips before them 4px
    apart either way, the words wrapping below 60px left; the fields' resting
-   ground and ring, blue while it has the focus (Notion's, twice 2026-11-22 at
-   1440: 416×32, padding 6/8, gap 4, the words' box flex 1 1 60px). */
+   ground and ring, blue while it has the focus. */
 .field {
   display: flex;
   flex-wrap: wrap;
@@ -140,10 +136,10 @@
   line-height: 20px;
 }
 
-/* A chosen address or person, Notion's token (seen 2026-11-16): 20px, 6px in
-   before its words, round 4px, the default chip's grey; its words the text's
-   colour, a 70% white in dark; its × a 16px xMark in a 20px square 2px from
-   either side, round 6px, on the hover grey even at rest. */
+/* A chosen address or person, a token: 20px, 6px in before its words,
+   round 4px, the default chip's grey; its words the text's colour, a 70%
+   white in dark; its × a 16px ✕ in a 20px square 2px from either side,
+   round 6px, on the hover grey even at rest. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -170,16 +166,15 @@
 
 /* The suggestions: a menu 14px under the field and 4px in from its sides,
    over "역할 선택" and what follows, so the dialog keeps its size and place
-   as it opens and closes; 28px rows across it, 4px above and below (Notion's,
-   2026-11-12: 407×36 at 516,296 under a 416×32 field at 512,250). */
+   as it opens and closes; 28px rows across it, 4px above and below. */
 .fieldWrap {
   position: relative;
 }
 
 /* "멤버 추가하기"'s field stands 2px in at either side, 416 in the others' 420:
-   Notion pads its group 2px for the focus ring's outer pixel (twice 2026-11-22,
-   1440 dark: 416×32 at 512, the card and message box 420 at 510). A member's
-   request (WorkspaceMemberRequest) keeps the window's width. */
+   its group is padded 2px for the focus ring's outer pixel (416×32 at 512,
+   the card and message box 420 at 510). A member's request
+   (WorkspaceMemberRequest) keeps the window's width. */
 .fieldInset {
   padding-inline: 2px;
 }
@@ -222,7 +217,7 @@
 }
 
 /* "초대됨" on someone already here, the row not faded and the name in the text's
-   colour: Notion's grey tag, as its phone's (twice 2026-11-22, 1440 dark). */
+   colour: a grey tag, as on a phone. */
 .badge {
   composes: personHere from "./WorkspaceAddMembersPhone.module.css";
 }
@@ -237,8 +232,8 @@
   line-height: 16px;
 }
 
-/* The one role: icon 9 in at the top, name and what it allows 16.8 lines 2 apart, mid (Notion's, twice 2026-11-22: 9.7 and 28.5
-   down a 55 card), its edge Notion's 1px borPriTra border inside (a shadow, which a choosable card's button keeps). */
+/* The one role: icon 9 in at the top, name and what it allows 16.8 lines 2 apart, mid (9.7 and 28.5 down a 55
+   card), its edge a 1px border inside (a shadow, which a choosable card's button keeps). */
 .role {
   display: flex;
   align-items: center;
@@ -273,15 +268,13 @@
   font-size: 12px;
 }
 
-/* "역할 선택" sits 22px under the field, the other labels 20px under theirs (Notion's, 2026-11-08). */
+/* "역할 선택" sits 22px under the field, the other labels 20px under theirs. */
 .roleLabel {
   margin-top: 22px;
 }
 
-/* 6px under its label and 68px tall, as Notion's (2026-11-08; the role card
-   is 8px under its own): a box holding three lines, 4px above and below them
-   and 10px at their sides, the lines scrolling inside it past three (seen
-   2026-11-15: a 68px box holding a 60px field). */
+/* 6px under its label and 68px tall: a box holding three lines, 4px above and below them
+   and 10px at their sides, the lines scrolling inside it past three. */
 .messageBox {
   display: block;
   box-sizing: border-box;

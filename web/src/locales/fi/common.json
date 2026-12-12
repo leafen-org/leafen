@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Tämä on väliaikainen osoite: se vaihtuu joka kerta, kun Leafen käynnistyy uudelleen (päivityksen jälkeen tai kun tämä tietokone tai Docker käynnistetään uudelleen) sekä kun tunneli suljetaan ja avataan, ja silloin sitä käyttävät palvelijat, puhelimet ja linkit lakkaavat toimimasta. Jos haluat pysyvän osoitteen, käytä omaa verkkotunnusta, omaa Cloudflare-tunnelia tai Tailscalea kohdassa Asetukset → Palvelin → Yhteys ulkopuolelta.",
+  "quickAddressChanges": "Tämä on tilapäinen osoite: se vaihtuu aina, kun Leafen käynnistyy uudelleen (päivityksen jälkeen tai kun tämä tietokone tai Docker käynnistetään uudelleen) ja kun tunneli suljetaan ja avataan, ja silloin sitä käyttävät palvelijat, puhelimet ja linkit lakkaavat toimimasta. Pysyvän osoitteen saat käyttämällä omaa verkkotunnusta, omaa Cloudflare-tunnelia tai Tailscalea kohdassa Palvelimen hallinta → Yhteys ulkopuolelta.",
   "serverBusy": "Palvelin oli liian varattu tekemään tätä. Yritä uudelleen hetken kuluttua.",
   "retry": "Yritä uudelleen",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Tätä sovellusta ei ole asennettu tälle palvelimelle. Pyydä ylläpitäjää asentamaan se.",
       "notInstalledRequest": "Tätä sovellusta ei ole asennettu tälle palvelimelle. Voit pyytää sitä sovellusluettelosta.",
-      "notInstalledManager": "Tätä sovellusta ei ole asennettu tälle palvelimelle. Voit etsiä ja asentaa sen kohdassa Palvelin → Sovellukset.",
+      "notInstalledManager": "Tätä sovellusta ei ole asennettu tälle palvelimelle. Voit etsiä ja asentaa sen kohdassa Palvelimen hallinta → Sovellusluettelo.",
       "stopped": "Ylläpitäjä pysäytti tämän sovelluksen.",
-      "stoppedManager": "Tämä sovellus on pysäytetty. Voit ottaa sen uudelleen käyttöön kohdassa Palvelin → Sovellukset.",
+      "stoppedManager": "Tämä sovellus on pysäytetty. Voit ottaa sen uudelleen käyttöön kohdassa Palvelimen hallinta → Sovellusluettelo.",
       "trashed": "Ylläpitäjä poisti tämän sovelluksen.",
-      "trashedManager": "Tämä sovellus on roskakorissa (poistetaan lopullisesti {{date}}). Voit palauttaa sen kohdassa Palvelin → Sovellukset.",
+      "trashedManager": "Tämä sovellus on roskakorissa (poistetaan lopullisesti {{date}}). Voit palauttaa sen kohdassa Palvelimen hallinta → Sovellusluettelo.",
       "revoked": "Sovellusluettelo peruutti tämän version, joten sovellus pysähtyi. Pyydä ylläpitäjää päivittämään se toiseen versioon.",
-      "revokedManager": "Sovellusluettelo peruutti tämän version, joten sovellus pysähtyi. Päivitä se toiseen versioon kohdassa Palvelin → Sovellukset, jotta voit käyttää sitä taas.",
+      "revokedManager": "Sovellusluettelo peruutti tämän version, joten sovellus pysähtyi. Päivitä se toiseen versioon kohdassa Palvelimen hallinta → Sovellusluettelo, jotta voit käyttää sitä taas.",
       "notGranted": "Et kuulu niihin, jotka voivat käyttää tätä sovellusta. Kysy ylläpitäjältä.",
       "notGrantedAdd": "Et ole vielä lisännyt tätä sovellusta. Voit lisätä sen itse sovellusluettelossa.",
-      "notGrantedManager": "Et vielä kuulu niihin, jotka voivat käyttää tätä sovellusta. Valitse kohdassa Palvelin → Sovellukset, ketkä voivat käyttää sitä.",
+      "notGrantedManager": "Et vielä kuulu niihin, jotka voivat käyttää tätä sovellusta. Organisaation omistaja tai ylläpitäjät ottavat sen käyttöön kohdassa Asetukset → Organisaatio → Sovellukset; organisaation ulkopuolisissa työtiloissa se on kohdassa Palvelimen hallinta → Sovellusluettelo.",
       "otherOrganization": "Tätä sovellusta käytetään toisessa organisaatiossasi, ei tässä työtilassa.",
       "guest": "Olet täällä vieras, joten et voi käyttää sovelluksia: ne ovat työtilan jäsenille. Ylläpitäjä voi lisätä sinut ensin työtilaan jäsenenä.",
-      "openServerApps": "Avaa Palvelin → Sovellukset",
-      "browseApps": "Selaa sovelluksia"
+      "openServerApps": "Avaa sovellusluettelo",
+      "browseApps": "Selaa sovelluksia",
+      "notGrantedOrganization": "Et kuulu niihin, jotka voivat käyttää tätä sovellusta tässä organisaatiossa. Voit ottaa sen käyttöön kohdassa Asetukset → Organisaatio → Sovellukset.",
+      "openOrganizationApps": "Avaa organisaation sovellukset"
     },
     "unreachableTitle": "Sovellusta ei voitu avata",
     "unreachable": "Leafen ei ollut tavoitettavissa. Yritä uudelleen.",
@@ -248,7 +250,7 @@
       "admins": "Tällä palvelimella palvelimen ylläpitäjät asentavat sovellukset.",
       "request": "Pyydä sovellusta, niin ylläpitäjä tarkistaa ja asentaa sen.",
       "allowlist": "Voit lisätä sovelluksia, jotka palvelimesi ylläpitäjät sallivat.",
-      "manager": "Kun asennat sovelluksen, valitsemasi henkilöt voivat käyttää sitä heti. Voit vaihtaa käyttäjät kohdassa Asetukset → Palvelin → Sovellukset."
+      "manager": "Kun asennat sovelluksen, jokaisen organisaation jäsenet voivat käyttää sitä heti; jokaisen organisaation omistaja tai ylläpitäjät poistavat sen käytöstä kohdassa Asetukset → Organisaatio → Sovellukset."
     },
     "open": "Avaa",
     "opensFromFiles": "Avautuu tiedostoista",
@@ -266,6 +268,7 @@
     "requestFailed": "Pyynnön lähetys epäonnistui.",
     "addFailed": "Sovelluksen lisääminen epäonnistui",
     "inTrash": "Tämä sovellus on roskakorissa. Pyydä ylläpitäjää palauttamaan se.",
+    "inTrashShort": "Roskakorissa",
     "credentials": {
       "title": "Sovelluksille antamasi tiedot",
       "note": "Sovellukset eivät näe näitä; Leafen täyttää ne, kun sovellus yhdistää puolestasi. Poista tieto, niin sovellus ei voi enää käyttää sitä.",
@@ -418,5 +421,33 @@
     "two": "{{first}} ja {{second}}",
     "more_one": "{{first}} ja {{count}} muu",
     "more_other": "{{first}} ja {{count}} muuta"
+  },
+  "guide": {
+    "databases": "Lisätietoja tietokannoista",
+    "reminders": "Lisätietoja muistutuksista",
+    "automations": "Lisätietoja automaatioista",
+    "teamspaces": "Tutustu tiimitiloihin",
+    "teamspaceSecurity": "Lisätietoja tiimitilan suojauksesta",
+    "help": "Tuki",
+    "learnMore": "Lue lisää",
+    "grouping": "Lisätietoja ryhmittämisestä",
+    "properties": "Lisätietoja ominaisuuksista",
+    "dataSources": "Lisätietoja tietolähteistä",
+    "relations": "Lisätietoja relaatioista",
+    "rollups": "Lisätietoja rollupeista",
+    "formulas": "Lisätietoja kaavoista",
+    "charts": "Lue lisää kaavioista",
+    "forms": "Lisätietoja lomakkeista",
+    "importing": "Lisätietoja tuonnista",
+    "sites": "Lisätietoja Leafenin sivustoista",
+    "tasks": "Lisätietoja tehtävätietokannoista",
+    "sprints": "Lisätietoja sprinteistä",
+    "webhooks": "Lue lisää webhook-toiminnoista",
+    "roles": "Lisätietoja kustakin roolista",
+    "deleteWorkspace": "Lisätietoja työtilan poistamisesta",
+    "notifications": "Lisätietoja ilmoituksista",
+    "managedUsers": "Lue lisää hallituista käyttäjistä",
+    "singleSignOn": "Lisätietoja SAML-kertakirjautumisesta",
+    "connections": "Lisätietoja API-tunnusten yhteyksistä."
   }
 }

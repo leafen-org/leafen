@@ -14,7 +14,7 @@ import { KeyRefusalTableRow } from "./KeyRefusalNotice";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * "모든 에이전트 연결 키" under the connections' "관리", beside Notion's "모든
+ * "모든 에이전트 연결 키" under the connections' "관리", beside "모든
  * 개인 액세스 토큰": every agent key that
  * reaches the workspace — whose, what it may do, made, last used, when it
  * ends, that it has no expiry or that it renews itself — each ended at

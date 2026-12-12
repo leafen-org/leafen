@@ -8,6 +8,7 @@
   "comment": "Magkomento",
   "copiedPageLink": "Nakopya ang link ng page sa clipboard",
   "copyLink": "Kopyahin ang link",
+  "shareLink": "Ibahagi ang link",
   "copyInviteLink": "Kopyahin ang link ng imbitasyon",
   "expired": "Nag-expire",
   "fullAccess": "Buong access",
@@ -115,12 +116,8 @@
     "settings": "Mga setting ng site"
   },
   "siteReach": {
-    "loopback": "Ang computer lang kung saan tumatakbo ang Leafen ang nakakapagbukas ng server na ito, kaya wala pang ibang makakita nito.",
-    "home": "Ang network nito mismo lang ang nakakapagbukas ng server na ito, kaya wala pang tao sa labas nito ang makakita nito."
-  },
-  "webLinkBanner": {
-    "text": "Ibinahagi sa web: sinumang may link ay makikita ang page na ito.",
-    "editorsTip": "Maaaring lumitaw ang mga pangalan ng editor sa sinumang makakakita ng page na ito."
+    "loopback": "Sa computer na ito lang bumubukas; wala pang ibang nakakakita nito.",
+    "home": "Sa network na ito lang bumubukas; wala pang nakakakita nito sa labas."
   },
   "requestEdit": "Humiling ng access sa pag-edit",
   "editRequested": "Hiniling ang access sa pag-edit",
@@ -200,6 +197,7 @@
   "restoreOptions": "Tingnan ang mga opsyon sa pag-restore ng mga pahintulot",
   "viewDefaults": "Tingnan ang default",
   "restoreSettings": "I-restore ang mga setting",
+  "restoreShort": "Ibalik",
   "relinkTitle": "I-relink ba ang share settings?",
   "relinkDetail": "Babalik ang mga setting na ito sa mga setting ng <page>{{title}}</page>",
   "relinkMore_one": "at {{count}} pa",
@@ -363,7 +361,8 @@
     "allow": "Bigyan ng read access",
     "ok": "OK",
     "allowed": "Mababasa na ngayon ng lahat ng inimbita mo ang mga naka-link na item.",
-    "refused": "Hindi mabuksan ang ilang item para sa kanila."
+    "refused": "Hindi mabuksan ang ilang item para sa kanila.",
+    "unread": "Hindi natingnan kung mabubuksan ng lahat ng iniimbita mo ang mga naka-link na item. Naibahagi na ang page."
   },
   "shareOffline": {
     "title": "Walang koneksyon sa server",

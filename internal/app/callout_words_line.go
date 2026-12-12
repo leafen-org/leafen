@@ -4,16 +4,14 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // A callout holds its words as its first line, as the screen's does
 // (notion_block_callout_line.go), and a page made from their "@" hangs on that
-// line. Notion keeps a callout's words as the callout's own: such a page has
-// the callout as its parent, and once restored from its trash comes back as
-// the last block inside the callout, after its other lines (seen 2026-11-18
-// under a Notion test page: four pages made in callouts' words, three restored
-// through the API and one through the page's banner). Where Leafen names or
-// fills the line such a page belongs to as Notion does, the callout stands
-// for that first line.
+// line. A callout's words are the callout's own: such a page has the
+// callout as its parent, and once restored from its trash comes back as
+// the last block inside the callout, after its other lines, through the API
+// and the page's banner alike. Where Leafen names or fills the line such a
+// page belongs to, the callout stands for that first line.
 
 // calloutOfWordsLine is the callout a line of a page holds the words of — its
-// first line, as Notion reads a callout (notionCalloutFirstLine) — or "" for
+// first line, as the API reads a callout (notionCalloutFirstLine) — or "" for
 // any other line.
 func calloutOfWordsLine(app core.App, pageID, lineID string) (string, error) {
 	line, found, err := loadStoredNotionBlock(app, lineID)

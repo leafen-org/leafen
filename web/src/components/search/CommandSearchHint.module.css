@@ -1,5 +1,5 @@
-/* The search foot's command search hint, as Notion's app's (its source, read
-   2026-11-13): pointed at, its keys on the hover ground 2px 4px, rounded 4. */
+/* The search foot's command search hint: pointed at, its keys on the hover
+   ground 2px 4px, rounded 4. */
 .hint {
   cursor: pointer;
 }
@@ -17,7 +17,7 @@
   background: var(--bg-hover);
 }
 
-/* The tip: 260 wide, rounded 8; its words on Notion's dark tip ground
+/* The tip: 260 wide, rounded 8; its words on the dark tip ground
    (app/olderInk.css), 15 inside, the header over the description in the secondary; the picture
    under them. */
 .tip {
@@ -46,14 +46,15 @@
   color: rgba(255, 255, 255, 0.62);
 }
 
-/* The menu bar's icon in the words, 15 wide and tinted as them. */
+/* The menu bar's icon in the words, 15 wide and tinted as them: the
+   desktop app's own menu bar picture (desktop/build/tray/menu-bar.png). */
 .menuBarIcon {
   display: inline-block;
   width: 15px;
   height: 15px;
   vertical-align: -3px;
   background: currentColor;
-  mask: url("/desktop-tabs/mark.png") center / contain no-repeat;
+  mask: url("/menu-bar-icon.png") center / contain no-repeat;
 }
 
 .picture {
@@ -85,7 +86,7 @@
   width: 14px;
   height: 12px;
   background: var(--text-primary);
-  mask: url("/desktop-tabs/mark.png") center / contain no-repeat;
+  mask: url("/menu-bar-icon.png") center / contain no-repeat;
 }
 
 .pictureWindow {

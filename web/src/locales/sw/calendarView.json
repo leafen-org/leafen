@@ -11,15 +11,6 @@
     "nextWeek": "Wiki ijayo",
     "nextMonth": "Mwezi ujao"
   },
-  "weekdays": {
-    "sun": "Jpi",
-    "mon": "Jtt",
-    "tue": "Jnn",
-    "wed": "Jtn",
-    "thu": "Alh",
-    "fri": "Iju",
-    "sat": "Jmos"
-  },
   "gridAriaLabel": "Kalenda ya {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, kipengee {{count}}",

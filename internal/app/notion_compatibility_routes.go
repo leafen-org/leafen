@@ -162,7 +162,9 @@ func serveNotionCompatibility(event *core.RequestEvent, ygo *pocketBaseYgoPersis
 // own for another door, which Notion never sees, what it is and what this
 // API takes instead (leafen_credential_kinds.go): this API takes only an
 // integration's token, as Notion's does. One its organization's key policy
-// refuses hears why (organization_key_policy_tokens.go).
+// refuses hears why (organization_key_policy_tokens.go), as does a personal
+// access token its workspace's token policy holds
+// (personal_access_token_policy_refusal.go).
 func notionUnauthorized(event *core.RequestEvent) error {
 	token := bearerToken(event.Request)
 	if token == "" {

@@ -13,8 +13,8 @@ const relationDatabaseQueryCharacters = 128;
 // not one page (the "N개 더 보기" of RelationPropertyCreationDialog,
 // PageLayoutTabMenu and AutomationTargetDatabasePicker, searched or not).
 // With `addsRows` only those a person may add rows to — a move's places, an
-// action's that adds or edits pages — which leave People out, as Notion's
-// do while its linked views and relations offer it (database_added_rows.go).
+// action's that adds or edits pages — which leave People out, as its rows
+// are its members, while linked views and relations offer it (database_added_rows.go).
 // A relation's targets, unsearched, lead with those held in the pages the
 // reader visited (databaseContainersApi); a move's and an action's places don't.
 export function createRelationDatabaseSearch(session: Session, workspaceId: string, { addsRows = false } = {}) {
@@ -28,7 +28,7 @@ export function createRelationDatabaseSearch(session: Session, workspaceId: stri
       seen.add(item.dataSourceId);
       // The page holding it, until a list with the reader's pages says where it sits (databaseSourcePlace).
       const where = item.pageTitle !== item.title ? item.pageTitle : "";
-      // An untitled one is "새 데이터베이스", or "새 데이터 소스" among others, as Notion's (seen 2026-11-02).
+      // An untitled one is "새 데이터베이스", or "새 데이터 소스" among others.
       return [{ id: item.dataSourceId, title: dataSourceDisplayTitle(item.title, item.sourceTitles?.length ?? 1),
         position: relationDatabaseSearchLimit + index, pageId: item.pageId, containerId: item.id, where, sourceTitles: item.sourceTitles,
         ...(item.title.trim() ? {} : { untitled: true }),

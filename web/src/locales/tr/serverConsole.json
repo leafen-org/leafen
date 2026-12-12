@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Kullanıcılar",
+    "managed": "Yönetilen hesaplar",
     "email": "E-posta gönderimi",
     "providers": "Kayıt ve giriş",
     "map": "Harita",
     "updates": "Güncellemeler",
     "newVersion": "Yeni sürüm var",
     "data": "Yedekler",
-    "apps": "Uygulamalar",
+    "apps": "Uygulama kataloğu",
     "tunnel": "Dışarıdan erişim",
     "general": "Genel",
     "standby": "Bekleme sunucusu",
-    "restore": "Geri yükle ve taşı"
+    "restore": "Geri yükle ve taşı",
+    "services": "Hizmetler"
+  },
+  "page": {
+    "title": "Sunucu yönetimi",
+    "back": "Leafen'e dön",
+    "readFailed": "Sunucu yönetimi yüklenemedi.",
+    "unanswered": "Sunucu henüz yanıt vermedi."
   },
   "email": {
     "title": "SMTP e-posta gönderimi",
@@ -201,6 +209,12 @@
     "confirmResetLinkDetail": "Tüm tarayıcı ve uygulamalardan oturumları kapatılır, AI bağlantıları sonlanır ve parolaları artık işe yaramaz. Yeni bir parola seçmeleri için bir bağlantı alırsınız.",
     "passwordResetLink": "{{name}} kullanıcısının tüm oturumları ve AI bağlantıları sonlandırıldı; yeni parola seçmesi için bir bağlantı oluşturuldu.",
     "twoStepTurnedOff": "{{name}} için 2 adımlı doğrulama kapatıldı. Bu sunucu e-posta gönderiyorsa, kendilerine bunu bildiren bir e-posta gider.",
+    "ownerBadge": "Sunucu sahibi",
+    "handOnOwnership": "Sunucu sahipliğini devret",
+    "confirmHandOnOwnership": "Bu sunucunun sahipliğini {{name}} adlı kişiye devretmek istiyor musunuz?",
+    "confirmHandOnOwnershipDetail": "Devirdikten sonra sunucu yöneticilerini yalnızca yeni sahip ekleyip çıkarabilir veya sahipliği yeniden devredebilir. Siz sunucu yöneticisi olarak kalırsınız.",
+    "handOnOwnershipAction": "Devret",
+    "ownershipHandedOn": "{{name}} artık sunucunun sahibi.",
     "deviceCodeRestricted": "Bu kişinin kuruluşu, cihaz kodu yerine parola ve 2 adımlı doğrulama ile oturum açılmasını istiyor. E-postası, parolası ve 2 adımlı doğrulama koduyla oturum açsın; parolası yoksa, kendisine parola belirleme bağlantısı göndermek için parolayı sıfırlayın."
   },
   "backup": {
@@ -280,10 +294,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Son kontrol: {{time}}",
     "dailyCheck": "Her gün yeni sürüm kontrolü",
-    "checkHelp": "Günde bir kez imzalı sürüm bilgilerinin (en son sürüm, güvenlik işareti, sponsor listesi) değişip değişmediğini kontrol eder ve değiştiyse bunları indirir. Çalışma alanı, hesap veya kullanım bilgisi gönderilmez. Sponsorluklar Leafen geliştirmesini finanse eder.",
+    "checkHelp": "Günde bir kez imzalı sürüm bilgilerinin (en son sürüm, güvenlik işareti) değişip değişmediğini sorgular ve değiştiyse bunları getirir. Çalışma alanı, hesap veya kullanım bilgisi gönderilmez.",
     "checkEnvironmentOff": "Sunucu ortam değişkeni LEAFEN_UPDATE_CHECK=off ile kontrol kapatıldığından yalnızca sürümle birlikte gelen bilgiler kullanılır.",
     "sponsor": "Sponsor gösterimi",
-    "sponsorHelp": "Bu sunucuda Leafen’in teşekkürlerini gösterir: çalışma alanı menüsündeki “GitHub’da Leafen’e destek olun” satırı, her kişiye bir kez basana kadar; ve Leafen’i finanse eden sponsorlar, uygulamanın teşekkür ettiği her yerde. Kapalıyken buradaki kimse ikisini de görmez. Kimin ne gördüğü kaydedilmez.",
+    "sponsorHelp": "Bu sunucuda çalışma alanı menüsündeki “GitHub'da Leafen'i destekleyin” satırını, her kişi bir kez tıklayana kadar gösterir. Kapalı olduğunda buradaki hiç kimse görmez. Kimin gördüğüne dair hiçbir şey kaydedilmez.",
     "sponsorEnvironmentOff": "Sunucu ortam değişkeni LEAFEN_SPONSOR_CREDIT=off tarafından bu sunucunun tamamı için kapatıldı; bu nedenle bu anahtar ne derse desin kapalı kalır.",
     "appAutoUpdate": "Leafen uygulamasını otomatik güncelle",
     "appAutoUpdateHelp": "Yeni bir sürümü arka planda indirir, kim tarafından yapıldığını doğrular ve uygulama yeniden başlatıldığında yeni sürüme geçer. Verilerin bir kopyası saklanır ve başlatılamayan bir sürüm önceki sürüme geri alınır.",
@@ -307,7 +321,10 @@
     "attributionPlaceholder": "Döşeme sağlayıcısının gerektirdiği atıf",
     "attributionUrl": "Atıf bağlantısı",
     "otherServers": "Başka bir döşeme sunucusu için {z}, {x} ve {y} yer tutucularını içeren bir adresi, sağlayıcısının gerektirdiği atıfla birlikte girin.",
-    "outwardOff": "Bu sunucunun dış bağlantıları kapalı (Dışarıdan erişim), bu yüzden yalnızca kendi ağındaki bir döşeme sunucusu çizer; aksi halde haritalar paketle birlikte gelen ana hattı gösterir."
+    "outwardOff": "Bu sunucunun dış bağlantıları kapalı (Dışarıdan erişim), bu yüzden yalnızca kendi ağındaki bir döşeme sunucusu çizer; aksi halde haritalar paketle birlikte gelen ana hattı gösterir.",
+    "tileUrlInvalid": "http:// veya https:// ile başlayan ve içinde {z}, {x} ve {y} bulunan bir döşeme adresi girin.",
+    "attributionRequired": "Döşeme sağlayıcısının istediği atıf bilgisini girin.",
+    "attributionUrlInvalid": "Atıf bağlantısını http:// veya https:// ile başlayan bir adres olarak girin."
   },
   "schedule": {
     "helpNoKeptFolder": "Bu sunucu, yedekler için hiçbir klasörün saklanmadığı bir kapsayıcıda çalışıyor: buradaki bir klasör, sunucu bir güncellemede olduğu gibi yeniden dağıtıldığında kaybolur. Bunun yerine bir WebDAV sunucusuna veya S3 uyumlu depolamaya yedekleyin ya da indirilecek bir yedek dosyası oluşturun.",
@@ -655,6 +672,7 @@
       "permissionAdded": "Yeni",
       "permissionsDropped": "Artık yapamayacakları",
       "nameLooksLike": "Adı {{name}} gibi görünüyor. Yüklemeden önce gerçekten iddia ettiği kişiden mi geldiğini kontrol edin.",
+      "makerLooksLike": "Yapımcısı olarak {{name}} adını gösteriyor, ancak bunu doğrulayan bir şey yok. Kurmadan önce gerçekten iddia ettiği yerden mi geldiğini kontrol edin.",
       "leafen": "Leafen",
       "revoked": "Bir uygulama kataloğu bu sürümü iptal etti, bu nedenle yüklenemiyor. Başka bir sürüm yükleyin. Neden: {{reason}}",
       "needsLeafen": "Bu uygulama Leafen {{version}} veya üstünü gerektiriyor, bu nedenle bu sunucu onu yükleyemez.",
@@ -670,12 +688,15 @@
       "showMore_one": "{{count}} tane daha göster",
       "showMore_other": "{{count}} tane daha göster",
       "whoTitle": "Kimler kullanabilir",
-      "whoNote": "Bunu istediğiniz zaman Ayarlar → Sunucu → Uygulamalar bölümünden değiştirebilirsiniz.",
-      "credentialsNote": "Herkes bunları bir Leafen penceresine girer ve uygulama bunları hiçbir zaman görmez. Ayarlar → Sunucu → Uygulamalar bölümünden bunu kapatabilir veya tümünü iptal edebilirsiniz.",
+      "whoNote": "Kurulduktan sonra her organizasyonun üyeleri, yukarıdaki izinler dahilinde uygulamayı kullanabilir (konuklar kullanamaz). Her organizasyonun sahibi veya yöneticileri, Ayarlar → Organizasyon → Uygulamalar bölümünden uygulamayı kapatabilir.",
+      "credentialsNote": "Herkes bunları bir Leafen penceresinde girer ve uygulama bunları asla görmez. Bunu kapatın veya hepsini Sunucu yönetimi → Uygulama kataloğu bölümünde iptal edin.",
       "permissionsTitle": "Bu uygulamanın yapabilecekleri",
       "noPermissions": "Kişilerin verilerine veya harici adreslere erişmez",
       "unreviewedWarning": "Bu uygulamayı yapan kişiye güveniyorum (hiçbir uygulama kataloğu tarafından incelenmedi).",
       "acknowledgeFirst": "Yüklemek için aşağıdaki “Bu uygulamayı yapan kişiye güveniyorum” kutusunu işaretleyin.",
+      "acknowledgeFirstUpdate": "Güncellemek için aşağıdaki “Bu uygulamayı yapan kişiye güveniyorum” seçeneğini işaretleyin.",
+      "acknowledgeFirstReinstall": "Yeniden yüklemek için aşağıdaki “Bu uygulamayı yapan kişiye güveniyorum” seçeneğini işaretleyin.",
+      "acknowledgeFirstDowngrade": "Önceki sürümü yüklemek için aşağıdaki “Bu uygulamayı yapan kişiye güveniyorum” seçeneğini işaretleyin.",
       "install": "Yükle",
       "update": "Güncelle",
       "permissionsAdded": "Yeni yapabilecekleri",
@@ -696,7 +717,7 @@
       "personAccess_read": "Onu kullanan kişinin görebildiği sayfaları okuma",
       "personAccess_content": "Onu kullanan kişinin düzenleyebildiklerini okuma ve düzenleme",
       "personAccess_structure": "Onu kullanan kişinin yapabildiği ölçüde sayfaları, veritabanlarını ve yapılarını değiştirme",
-      "personAccess_admin": "Bir yönetici onu kullandığında yönetici haklarıyla işlem yapma",
+      "personAccess_admin": "Kullanan kişinin yapabildiği ölçüde sayfaları, veritabanlarını ve yapılarını değiştirir; çalışma alanının sahibi kullandığında o çalışma alanının ayarlarını ve üyelerini yönetir.",
       "directAddress": "{{detail}} adresine doğrudan bağlanma ve onunla veri alışverişinde bulunma",
       "relayAddress": "Bu sunucu üzerinden {{detail}} adresine istek gönderme",
       "privateNetwork": "Bu sunucu üzerinden özel ağınızdaki {{detail}} adresine erişme",
@@ -814,7 +835,7 @@
     "strict": {
       "title": "Uygulamalar yalnızca bu sunucu üzerinden bağlanır",
       "body": "Uygulamalar diğer sitelere asla doğrudan değil, bu sunucu üzerinden bağlanır. Her bağlantı kaydedilir.",
-      "byOrganization": "Veya yalnızca şu kuruluşlar için:"
+      "byOrganization": "Ya da yalnızca:"
     },
     "homeScreen": {
       "title": "Ana ekran uygulamaları",
@@ -893,7 +914,8 @@
         "realtime": "Oda mesajı",
         "long": "Uzun süreli",
         "roomLoop": "Oda döngüsü",
-        "automation": "Otomasyon"
+        "automation": "Otomasyon",
+        "endpoint": "Uç nokta"
       },
       "status": {
         "ok": "tamamlandı",
@@ -939,7 +961,10 @@
         "default": "Uygulama varsayılanı ({{zone}})",
         "server": "Sunucu saati ({{offset}})",
         "eachPerson": "her kişinin kendi saat dilimi"
-      }
+      },
+      "showLog": "Günlüğü göster",
+      "hideLog": "Günlüğü gizle",
+      "logCut": "Bu çalıştırmanın günlüğü tek bir çalıştırma için tutulan boyuta ulaştı; sonrasında yazılan satırlar saklanmadı."
     },
     "guests": {
       "open": "Misafirler",
@@ -1027,7 +1052,7 @@
         "url": "Adres",
         "file": "Dosya"
       },
-      "key": "anahtar {{fingerprint}}",
+      "key": "Anahtar {{fingerprint}}",
       "apps_one": "{{count}} uygulama",
       "apps_other": "{{count}} uygulama",
       "read": "{{date}} güncellendi",
@@ -1039,6 +1064,7 @@
       "publicKey": "Katalog geliştiricisinin anahtarı",
       "add": "Ekle",
       "uploadTitle": "Dosyadan katalog ekle (internetsiz sunucu için)",
+      "uploadReplaces": "Burada zaten bulunan bir kataloğun anahtarıyla imzalanmış bir dosya, yeni bir katalog eklemek yerine o kataloğun yerini alır.",
       "bundleName": "Katalog adı",
       "bundleKey": "Katalog geliştiricisinin anahtarı",
       "bundleFile": "Katalog dosyasını seç",
@@ -1150,6 +1176,36 @@
       "leftRows": "Uygulamanın {{name}} içine koyduğu satırlar: olduğu gibi bırakıldı",
       "behind": "{{line}} — önceki bir güncellemenin tamamlanamadığı yer"
     },
+    "agentWords": {
+      "title": "Ajanlara verilen metinlerde değişenler",
+      "action": {
+        "add": "Ajanlar için yeni eylem: {{name}}",
+        "remove": "Ajanların artık alamadığı eylem: {{name}}",
+        "name": "Eylem adı",
+        "description": "{{name}}: açıklama",
+        "input": "{{name}}: girdi"
+      },
+      "summary": "Uygulamanın özeti",
+      "instructions": "Ajanlar için yönergeler",
+      "resource": {
+        "add": "Yeni kaynak: {{name}}",
+        "remove": "Kaldırılan kaynak: {{name}}",
+        "name": "Kaynak adı",
+        "action": "{{name}}: okuduğu eylem"
+      },
+      "prompt": {
+        "add": "Yeni istem: {{name}}",
+        "remove": "Kaldırılan istem: {{name}}",
+        "name": "İstem adı",
+        "template": "{{name}}: metni"
+      },
+      "input": {
+        "added": "yeni alanlar {{names}}",
+        "changed": "değişen alanlar {{names}}",
+        "removed": "kaldırılan alanlar {{names}}",
+        "form": "alanlar aynı, biçim değişti"
+      }
+    },
     "people": {
       "open": "Seçilen kişiler ({{count}})",
       "title": "{{name}} uygulamasını kimler kullanabilir",
@@ -1164,6 +1220,8 @@
       "save": "Kaydet",
       "choose": "Kişi seç",
       "groups": "Gruplar",
+      "groupsNone": "Bu kuruluşun henüz grubu yok. Bir uygulamayı kimlerin kullanabileceği kuruluşun gruplarıyla seçilir; çalışma alanının grupları (Ayarlar → Kişiler → Gruplar) sayfa paylaşmak içindir.",
+      "groupsMake": "Kuruluş grubu oluştur",
       "peopleHeading": "Kişiler",
       "groupMembers_one": "{{count}} kişi",
       "groupMembers_other": "{{count}} kişi",
@@ -1188,7 +1246,7 @@
     "personDataFailure_one": "Bu uygulama için bir kişinin kendi verileri tamamlanamadı. Kişi uygulamayı bir sonraki kullanışında kaldığı yerden devam eder. Neden: {{reason}}",
     "personDataFailure_other": "Bu uygulama için {{count}} kişinin kendi verileri tamamlanamadı. Her biri uygulamayı bir sonraki kullanışında kaldığı yerden devam eder. Neden: {{reason}}",
     "policiesTitle": "Uygulama ilkeleri",
-    "nobodyYet": "Bu uygulamayı henüz kimse kullanamıyor. Aşağıdan kimin kullanabileceğini seçin.",
+    "nobodyYet": "Bu uygulamayı henüz kimse kullanamıyor.",
     "statusHint": {
       "active": "Kişiler uygulamayı kullanabilir.",
       "stopped": "Çalışan işler biter, sonra uygulama durur.",
@@ -1204,7 +1262,9 @@
     "restoredToast": "{{name}} geri yüklendi. Yeniden kullanmak için açın.",
     "updateTo": "{{version}} sürümüne güncelle",
     "removeConfirmTrash_one": "Uygulama durur ve Çöp Kutusu'na taşınır. {{count}} gün içinde geri yükleyebilirsiniz.",
-    "removeConfirmTrash_other": "Uygulama durur ve Çöp Kutusu'na taşınır. {{count}} gün içinde geri yükleyebilirsiniz."
+    "removeConfirmTrash_other": "Uygulama durur ve Çöp Kutusu'na taşınır. {{count}} gün içinde geri yükleyebilirsiniz.",
+    "reachOpen": "Tüm kuruluşların üyeleri (konuklar hariç). Her kuruluşun sahibi veya yöneticileri bunu Ayarlar → Kuruluş → Uygulamalar bölümünden kapatabilir.",
+    "reachChosen": "Yalnızca etkinleştiren kuruluşlar: yeni uygulamalar her kuruluşa açılmadan önce yüklenmiş. Bir kuruluşun sahibi veya yöneticileri bunu Ayarlar → Kuruluş → Uygulamalar bölümünden etkinleştirir."
   },
   "placeSearch": {
     "title": "Yer arama",
@@ -1219,12 +1279,17 @@
     "apiKey": "API anahtarı",
     "apiKeyId": "API anahtarı ID",
     "manual": "Arama yalnızca bir kişi Ara'ya bastığında çalışır. Kendi barındırdığınız veya sözleşmeli bir Nominatim/Photon uç noktası kullanın; genel OSMF Nominatim hizmeti desteklenmez. Kakao/NAVER, adres boşsa resmî uç noktalarını kullanır.",
-    "clear": "Kaydedilmiş sağlayıcı ayarlarını kaldır"
+    "clear": "Kaydedilmiş sağlayıcı ayarlarını kaldır",
+    "providerRequired": "Yer araması için kullanılacak sağlayıcıyı seçin.",
+    "endpointInvalid": "http:// veya https:// ile başlayan bir arama uç noktası girin. Kakao ve NAVER yalnızca https kabul eder; herkese açık OSMF Nominatim kullanılamaz.",
+    "apiKeyRequired": "Sağlayıcınızdan aldığınız API anahtarını girin.",
+    "apiKeyIdRequired": "Sağlayıcınızdan aldığınız API anahtarı kimliğini girin."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} artık bu sunucuya ulaşmıyor; bu adresle oluşturulan bağlantılar, davetler ve QR kodları hiçbir yere gitmiyor. Sunucunun başlatıldığı yerde (Railway'de hizmetin Variables bölümü) LEAFEN_PUBLIC_URL değerini şu anda açtığınız adresle değiştirin ve yeniden dağıtın.",
     "title": "Dışarıdan erişim",
     "meta": "Ağınızın dışındaki kişilerin ve aracıların (web'deki ChatGPT veya Claude gibi) alan adı, port yönlendirme veya sertifika olmadan bu sunucuya erişmesini sağlayın. Yalnızca yöneticiler açabilir.",
+    "metaPhone": "Telefonun kendi Leafen'i dışarıya açık değil. Bu sunucunun dışarıya nasıl bağlanacağını ayarlayın.",
     "localOnly": "Bu adreste, bu bilgisayardaki Leafen herhangi bir sunucu gibi çalışır: eklediğiniz cihazlar, davet ettiğiniz kişiler ve aracılar oraya bağlanır. Bu bilgisayar açık ve uyanık olduğu sürece erişilebilir.",
     "cloudflare": "Hızlı tünel veya kendi Cloudflare tüneliniz trafiği ücretsiz Cloudflare hizmetiniz üzerinden geçirir; şifre çözme orada yapılır.",
     "tailscale": "Tailscale (ücretsiz genel adres)",
@@ -1359,7 +1424,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Bilinmeyen kişi",
-    "back": "Sunucu çalışma alanları",
     "owner": "Sahip: {{name}}",
     "members_one": "{{count}} üye",
     "members_other": "{{count}} üye",
@@ -1367,12 +1431,10 @@
     "pagesCount_other": "{{count}} sayfa",
     "filesCount_one": "{{count}} dosya",
     "filesCount_other": "{{count}} dosya",
-    "notice": "Bunu bir sunucu yöneticisi olarak görüntülüyorsunuz. Burada açtığınız veya değiştirdiğiniz her şey kaydedilir ve bu çalışma alanının sahibi bunları görür.",
+    "notice": "Bu çalışma alanının sayfaları ve dosyaları; sahipleri bunları okuyabilir, çöp kutusuna taşıyabilir veya silebilir. Başka bir üyenin kendi özel sayfaları ve bu sayfalardaki dosyalar gösterilmez. Burada yaptıklarınız denetim günlüğüne kaydedilir.",
     "tabs": {
       "pages": "Sayfalar",
-      "files": "Dosyalar",
-      "public": "Herkese açık",
-      "log": "Günlük"
+      "files": "Dosyalar"
     },
     "failed": "Bu işlem yapılamadı.",
     "loadFailed": "Yüklenemedi",
@@ -1402,7 +1464,8 @@
       "takeOver": "Sahibine ver",
       "takeOverMessage": "{{title}} sayfasını çalışma alanı sahibine ver.",
       "takeOverDetail": "Bu sayfanın ait olduğu kişi çalışma alanından ayrıldığı için sayfanın kime ait olduğunu kimse değiştiremiyor. Sahip tam erişim elde eder ve paylaşımı yeniden belirleyebilir. Diğer herkesin erişimi aynı kalır ve bu işlem aşağıdaki sunucu yöneticisi kaydına yazılır.",
-      "takenOver": "Sahip artık bu sayfaya tam erişime sahip."
+      "takenOver": "Sahip artık bu sayfaya tam erişime sahip.",
+      "closed": "Bu sayfa kendi erişiminizle açılmadığı için içeriği gösterilmiyor."
     },
     "files": {
       "files": "Dosyalar",
@@ -1421,15 +1484,6 @@
       "historyOnlyHint": "Bu dosyayı artık hiçbir sayfa kullanmıyor; yalnızca sayfaların sürüm geçmişi ona işaret ediyor. Silindiğinde alanı boşalır ve o sürümlerde dosya yok olarak görünür.",
       "deleteHistoryOnlyDetail": "Bu dosyayı yalnızca sayfaların sürüm geçmişi tutuyor. Silindiğinde o sürümler de dosyayı açamaz ve bu işlem geri alınamaz."
     },
-    "public": {
-      "sites": "Siteler",
-      "forms": "Formlar",
-      "links": "Bağlantılar",
-      "disable": "Kapat",
-      "disableMessage": "{{title}} için herkese açık erişim kapatılsın mı?",
-      "disableDetail": "Herkese açık adresi hemen kullanımdan kalkar",
-      "empty": "Herkese açık bir şey yok"
-    },
     "log": {
       "actions": {
         "browse_pages": "Sayfalara göz attı",
@@ -1444,7 +1498,7 @@
       },
       "empty": "Kayıt yok",
       "title": "Sunucu yöneticisi günlüğü",
-      "description": "Sunucu yöneticileri sunucudaki tüm çalışma alanlarını görebilir. Bu, bu çalışma alanında açtıkları veya değiştirdikleri şeylerin kaydıdır."
+      "description": "Bu çalışma alanında sunucu yöneticilerinin, içeriğini hâlâ açabildikleri sırada açtığı veya değiştirdiği şeyler."
     }
   },
   "replication": {
@@ -1476,7 +1530,7 @@
     "addHelp": "İkinci bir Leafen sunucusu replika üzerinden bu sunucuyu izler ve bu sunucu yanıt vermeyi durdurursa otomatik olarak devralır. Aynı sürümde ya da daha yeni olmalıdır. Tailscale adresiyle, devralan sunucu aynı adreste yanıt verir. Kendi alan adınızla, alan adını devralan sunucuya yönlendirin; hızlı tünelde devralmadan sonra adres değişir.",
     "codeLabel": "Bağlantı kodu",
     "copy": "Kopyala",
-    "codeHelp": "Diğer sunucuda Ayarlar → Sunucu → Bekleme sunucusu → Bekleme sunucusu ol bölümüne yapıştırın. Yedekleme konumunun anahtarlarını ve parolasını içerir: yalnızca o sunucunun yöneticisine verin. Yeni bir kod oluşturmak, henüz kullanılmamış önceki kodları geçersiz kılar. Kod olmaması gereken bir yere gittiyse, yedekleme konumunun anahtarlarını da orada değiştirin ve yeni anahtarları buradaki yedekleme konumuna girin.",
+    "codeHelp": "Bunu diğer sunucuda Sunucu yönetimi → Yedek sunucu → Yedek sunucu ol altında yapıştırın. Yedek konumunun anahtarlarını ve parolasını içerir: yalnızca o sunucunun yöneticisine verin. Yeni bir kod oluşturmak, henüz kullanılmamış önceki kodları geçersiz kılar. Kod olmaması gereken bir yere gittiyse, yedek konumunun anahtarlarını orada da değiştirin ve yeni anahtarları buradaki yedek konumuna girin.",
     "primaryHelp": "Bu sunucu 10 saniye boyunca yedek konumuna da yedek sunucuya da doğrudan ulaşamazsa, yedek sunucunun güvenle devralabilmesi için ulaşana kadar değişiklik kabul etmeyi durdurur. Yedek sunucuya doğrudan ulaştığı sürece değişiklik kabul etmeye devam eder.",
     "paused": "Bu sunucu yedekleme konumuna ulaşamıyor, bu yüzden şu anda değişiklik kabul etmiyor; bekleme sunucusu devralabilir.",
     "beating": "Takip ediyor",
@@ -1544,7 +1598,6 @@
     "tunnelToken": "Kendi Cloudflare tüneliniz üzerinden mi geliyor?",
     "tunnelTokenBody": "Cloudflare'in o tünel için verdiği token'ı yapıştırın: Leafen tüneli bu bilgisayarda çalıştırır ve sunucu her başladığında yeniden bağlar.",
     "domainRecommended": "Şirket ve ev sunucuları için önerilir",
-    "directHint": "Şirket sunucusu ya da dışarıdan erişimi zaten olan (port yönlendirme veya kendi alan adınız) bir sunucu için <way>Kendi alan adımı kullan</way> önerilir.",
     "quick": "Hesapsız bir süre dene",
     "quickBody": "Cloudflare hızlı tüneli: adres her başlatıldığında değişir; bu da bağlı ajanları ve paylaşılan bağlantıları bozar.",
     "later": "Daha sonra",
@@ -1674,7 +1727,7 @@
     "confirmQuestion": "Bu sunucu yeni sunucuya taşınsın mı?",
     "cancel": "İptal",
     "copy": "Kopyala",
-    "outHelp": "Yeni sunucuda Ayarlar → Sunucu → Geri yükle ve taşı → Bir sunucuyu buraya taşı bölümünü açın ve kodunu buraya yapıştırın. Yeni sunucuda bu sürüm ya da daha yeni bir sürüm olmalıdır.",
+    "outHelp": "Yeni sunucuda Sunucu yönetimi → Geri yükle ve taşı → Bir sunucuyu buraya taşı bölümünü açın ve kodunu buraya yapıştırın. Yeni sunucuda bu sürüm veya daha yenisi gerekir.",
     "warning": "Bundan sonra burada kimse değişiklik yapamaz ve uzak adres yeni sunucuya taşınır. Bu sunucu salt okunur kalır ve yeni sunucuyu gösterir; “Bu sunucuyu tek başına kullan” ile eski hâline döner.",
     "copying": "Her şey {{address}} adresine gönderiliyor… Bu sırada burada kimse değişiklik yapamaz.",
     "finishing": "{{address}} verileri doğruluyor ve geri yüklüyor; bu sunucunun verileriyle yeniden başlayacak.",
@@ -1689,7 +1742,7 @@
     "inHelp": "Bir saat geçerli bir kod oluşturur. Bu sunucudaki her şey diğer sunucununkiyle değiştirilir; mevcut veriler 7 gün boyunca ayrıca saklanır.",
     "inNotEmpty": "Bu sunucuyu başka kişiler kullanıyor. Bir sunucunun tamamı yalnızca henüz kimsenin kullanmadığı bir sunucuya taşınabilir; bunun yerine bir çalışma alanı taşıyın.",
     "inCodeLabel": "Buraya taşınacak sunucunun kodu",
-    "inCodeHelp": "{{time}} tarihinden önce eski sunucuda Ayarlar → Sunucu → Geri yükle ve taşı → Bu sunucuyu taşı bölümüne yapıştırın. Bu kod yalnızca o sunucunun buraya bağlanmasını sağlar: kimseyle paylaşmayın.",
+    "inCodeHelp": "Bunu {{time}} öncesinde eski sunucuda Sunucu yönetimi → Geri yükle ve taşı → Bu sunucuyu taşı altında yapıştırın. Yalnızca o sunucunun buraya bağlanmasına izin verir: kimseyle paylaşmayın.",
     "inStoppedIncomplete": "Alma durdu: gönderilenlerin tamamı ulaşmadı ya da listesiyle eşleşmiyor.",
     "inStoppedBusy": "Alma durdu: bu sunucuda bir yedekleme ya da geri yükleme çalışıyordu.",
     "inStoppedFailed": "Alma durdu: bu sunucu gelen verileri bir araya getiremedi. Sunucu günlüğüne bakın.",
@@ -1727,6 +1780,7 @@
   },
   "build": {
     "title": "Derleme",
+    "readFailed": "Derlemenin ayrıntıları okunamadı.",
     "build": "Derleme",
     "commit": "{{time}} tarihli commit: {{commit}}",
     "noCommit": "Bu derlemede commit bilgisi yok.",
@@ -1749,7 +1803,8 @@
   "outward": {
     "title": "Dış bağlantılar",
     "switch": "Bu ağın dışına bağlan",
-    "help": "Sunucu, ağının dışına yalnızca kendi sunucunuzda barındırma kılavuzunda listelenenler için erişir: yeni sürüm için günlük kontrol ve sponsor listesi, uygulama kataloğu, tarayıcılardaki harita döşemeleri, bağlantı önizlemeleri, tüneller ve bağladığınız hizmetler. Çalışma alanı verileri bunların hiçbirine kendiliğinden gitmez. Kapalı bir ağ için bunu kapatın: sunucu bu bilgisayarın ve ağının ötesinde hiçbir yere erişmez; sunucunun posta sunucusu, oturum açma sağlayıcısı ve yedekleri orada çalışmaya devam eder.",
+    "help": "Sunucu, ağının dışına yalnızca self-hosting kılavuzunda listelenenler için erişir: günlük yeni sürüm denetimi, uygulama kataloğu, tarayıcılardaki harita döşemeleri, bağlantı önizlemeleri, tüneller ve bağladığınız hizmetler. Çalışma alanı verileri kendiliğinden bunların hiçbirine gitmez. Kapalı bir ağ için bunu kapatın: sunucu o zaman bu bilgisayarın ve ağının ötesine hiçbir yere erişmez; oradaki posta sunucusu, oturum açma sağlayıcısı ve yedekler çalışmaya devam eder.",
+    "helpPhone": "Sunucu, ağının dışına yalnızca self-hosting kılavuzunda listelenenler için erişir: günlük yeni sürüm denetimi, tarayıcılardaki harita döşemeleri, bağlantı önizlemeleri ve bağladığınız hizmetler. Çalışma alanı verileri kendiliğinden bunların hiçbirine gitmez. Kapalı bir ağ için bunu kapatın: sunucu o zaman bu telefonun ve ağının ötesine hiçbir yere erişmez; oradaki posta sunucusu, oturum açma sağlayıcısı ve yedekler çalışmaya devam eder.",
     "environmentOff": "Sunucu ortam değişkeni LEAFEN_OUTWARD_CONNECTIONS=off nedeniyle tüm dağıtımda kapatıldı."
   },
   "license": {
@@ -1800,5 +1855,22 @@
     "untrusted": "Dosyanın imzası Leafen’in lisans anahtarı değil. Dosyayı Leafen’in gönderdiği hâliyle ekleyin.",
     "unreachable": "Leafen’in iptal edilen lisanslar listesine ulaşılamadı. Bu arada lisans imzasıyla geçerlidir.",
     "unreachableOff": "İptal edilen lisanslar listesi burada okunamıyor: dış bağlantılar kapalı ya da bu sürümde liste için bir adres yok. Lisans imzasıyla geçerlidir."
+  },
+  "services": {
+    "meta": "Bu sunucunun çalıştırdığı hizmetler, her biri bir satırda. Bir hizmetin içindekiler, o hizmetin kendi yöneticileri tarafından hizmetin içinde yönetilir.",
+    "state": {
+      "running": "Çalışıyor",
+      "other": "Çalışmıyor"
+    },
+    "people_one": "{{count}} kişi",
+    "people_other": "{{count}} kişi",
+    "storage": "{{size}} depolanmış",
+    "open": "Aç",
+    "openNamed": "{{name}} öğesini aç",
+    "readFailed": "Hizmetler yüklenemedi."
+  },
+  "moved": {
+    "workspacesTitle": "Çalışma alanları",
+    "workspacesBody": "Çalışma alanlarının listesi her kuruluşun ayarlarına (Ayarlar → Kuruluş → Çalışma alanları) taşındı; kuruluşun sahibi ve yöneticileri kendi kuruluşlarının çalışma alanlarını orada görür. Bu hesap için burada liste yok."
   }
 }

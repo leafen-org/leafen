@@ -40,7 +40,7 @@ const (
 // notionMigrationLinkMark for the answer to name (notionMigrationNamesLink);
 // "" for a stage without one.
 func notionMigrationStageLine(language, stage string) string {
-	return notionMigrationStageLineLeft(language, stage, 0)
+	return notionMigrationStageLineLeft(language, stage, 0, 0)
 }
 
 // notionMigrationStageLinesLanguage is the language a person's stage lines
@@ -50,17 +50,25 @@ func notionMigrationStageLinesLanguage(language string) string {
 }
 
 // notionMigrationStageLineLeft is a running stage's line with its time left
-// (minutes; 0 for none): a running move is said as where it is and how long
-// it still takes, so the address goes in that line (2026-11-23: agents sent
-// the time left at each look, without the address).
-func notionMigrationStageLineLeft(language, stage string, minutes int) string {
+// (minutes; 0 for none), said by the share of its time gone (thousandths) as
+// the import window and the notices say it (notionMigrationLeftWords): a
+// running move is said as where it is and how long it still takes, so the
+// address goes in that line (2026-11-23: agents sent the time left at each
+// look, without the address).
+func notionMigrationStageLineLeft(language, stage string, minutes, share int) string {
+	return notionMigrationStageLineWith(language, stage, notionMigrationLeftWords(notionMigrationStageLinesLanguage(language), minutes, share))
+}
+
+// notionMigrationStageLineWith is a stage's line with its time left said
+// as when says it ("" for none).
+func notionMigrationStageLineWith(language, stage, when string) string {
 	words, ok := notionMigrationStageLineWords[stage]
 	if !ok {
 		return ""
 	}
 	language = notionMigrationStageLinesLanguage(language)
 	left := ""
-	if when := notionMigrationLeftWords(language, minutes); when != "" {
+	if when != "" {
 		left = " · " + when
 	}
 	if language == accountLanguageKo {
@@ -89,21 +97,23 @@ const notionMigrationStageLineHolds = "each line to them on the move carries the
 // notionMigrationStageLineIn is the stage_line of an answer about a
 // migration: the line of the stage it is in now, as its status reads it
 // (notionMigrationStatusStage), its address named, with the time left where
-// the stage has one (minutes; 0 for none) — "" before any stage of it starts,
+// the stage has one (minutes, 0 for none, of a run share thousandths gone) —
+// "" before any stage of it starts,
 // while its plan waits on the person, and once it is done or stopped. Every
 // answer about a migration takes its line here and the settings reading its
 // own as it starts it (notion_migration_formats_read.go), so no answer says a
 // stage the move is not in (2026-11-24: the sources' answer, before any
 // migration was started, already said Leafen was reading the structure).
-func notionMigrationStageLineIn(language string, migration notionMigration, job *notionImportJob, link string, minutes int) string {
-	return notionMigrationStageLineOf(language, notionMigrationStatusStage(migration, job), link, minutes)
+func notionMigrationStageLineIn(language string, migration notionMigration, job *notionImportJob, link string, minutes, share int) string {
+	return notionMigrationStageLineOf(language, notionMigrationStatusStage(migration, job), link, minutes, share)
 }
 
 // notionMigrationStageLineOf is an answer's stage_line, its address named,
-// with the time left where the stage has one (minutes; 0 for none).
-func notionMigrationStageLineOf(language, stage, link string, minutes int) string {
+// with the time left where the stage has one (minutes, 0 for none, of a run
+// share thousandths gone).
+func notionMigrationStageLineOf(language, stage, link string, minutes, share int) string {
 	if link == "" {
 		return ""
 	}
-	return notionMigrationNamesLink(notionMigrationStageLineLeft(language, stage, minutes), link)
+	return notionMigrationNamesLink(notionMigrationStageLineLeft(language, stage, minutes, share), link)
 }

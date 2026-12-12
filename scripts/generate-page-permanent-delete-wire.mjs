@@ -3,6 +3,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gofmt } from './gofmt.mjs'
+import { wireOptionalTag } from './wire-field-tag.mjs'
 
 const scriptsRoot = dirname(fileURLToPath(import.meta.url))
 const productRoot = resolve(scriptsRoot, '..')
@@ -72,7 +73,7 @@ function renderGo(contract, digest) {
   for (const record of contract.records) {
     lines.push(`type ${record.goName} struct {`)
     for (const field of record.fields) {
-      lines.push(`\t${field.goName} ${field.goType} \`json:"${field.jsonName}"\``)
+      lines.push(`\t${field.goName} ${field.goType} \`json:"${field.jsonName}${wireOptionalTag(field)}"\``)
     }
     lines.push('}', '')
   }
@@ -102,7 +103,7 @@ function renderTypeScript(contract, digest) {
   }
   for (const record of contract.records) {
     lines.push(`export type ${record.tsName} = {`)
-    for (const field of record.fields) lines.push(`  ${field.jsonName}: ${field.tsType};`)
+    for (const field of record.fields) lines.push(`  ${field.jsonName}${field.optional ? '?' : ''}: ${field.tsType};`)
     lines.push('};', '')
   }
   while (lines.at(-1) === '') lines.pop()

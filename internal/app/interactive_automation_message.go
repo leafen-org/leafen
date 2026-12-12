@@ -8,16 +8,16 @@ import (
 )
 
 // An action's words — a notification's, a mail's, Slack's or a bot's
-// message — are written out, or one formula, as Notion's message box takes
-// one with Σ (seen 2026-10-22): computed when the action runs from the page
+// message — are written out, or one formula, as the message box takes one
+// with Σ: computed when the action runs from the page
 // that triggered it, the run's names (executionActor, pageCreator,
 // executionTime, executionDate, triggerPage) and its variables, and sent as
-// text as format() writes it. Written words may hold mentions, as Notion's
-// "@" puts them in (seen 2026-10-23): a person, a page or a date, and what
+// text as format() writes it. Written words may hold mentions, as "@" puts
+// them in: a person, a page or a date, and what
 // the run gives — the trigger page, one of its properties, who ran it, when,
 // a variable — as the formula that reads it. Words keep their marks — bold,
-// italic, underline, strikethrough, code and a link — as Notion's message
-// box keeps those typed or pasted (seen 2026-11-11). A notification and a
+// italic, underline, strikethrough, code and a link — as the message box
+// keeps those typed or pasted. A notification and a
 // button's confirmation show the mentions and marks; a mail, Slack and a bot
 // read their text. A formula keeps the words it was made from, which come
 // back when it is made words again.
@@ -104,8 +104,8 @@ func normalizeAutomationMessageSpans(spans []interactiveAutomationMessageSpan) (
 }
 
 // normalizeAutomationTextValue checks words with mentions written as a
-// value — a text variable's, as Notion's "@" puts them in (seen
-// 2026-10-25) — and keeps their text as the value; words without a mention
+// value — a text variable's, as "@" puts them in — and keeps their text as
+// the value; words without a mention
 // are their text alone.
 func normalizeAutomationTextValue(value *interactiveAutomationValueExpression) error {
 	var written string
@@ -129,7 +129,7 @@ func normalizeAutomationTextValue(value *interactiveAutomationValueExpression) e
 // resolveTextValue computes words with mentions as the run gives them, as
 // rich text: a person, a page or a date as its mention, and what the run
 // gives as a message reads it. Its mentions stay mentions where the value is
-// set or said, as a Notion variable's do (seen 2026-10-25).
+// set or said, as a variable's do.
 func (formulas *interactiveAutomationFormulas) resolveTextValue(
 	spans []interactiveAutomationMessageSpan, variables map[string]json.RawMessage,
 ) (json.RawMessage, error) {
@@ -158,7 +158,7 @@ func (formulas *interactiveAutomationFormulas) resolveMessage(
 		return formulas.resolveMessageSpans(action, variables)
 	}
 	// A page, person or date the formula gives, alone or joined to words,
-	// stays its mention, as Notion's inbox shows one (seen 2026-10-24).
+	// stays its mention, as the inbox shows one.
 	if raw, err := formulas.evaluateValue(action.MessageFormula, variables); err == nil {
 		switch raw.(type) {
 		case databaseFormulaRichText, databaseFormulaReference, databaseFormulaDate, []any:
@@ -246,7 +246,7 @@ func automationMessageSpansOf(value any, dateText func(any) string) []interactiv
 	case databaseFormulaDate:
 		start, end, _ := strings.Cut(typed.Text, "/")
 		if automationMessageDatePattern.MatchString(start) && (end == "" || automationMessageDatePattern.MatchString(end)) {
-			// The day written out, as Notion's inbox shows the run's date (seen 2026-10-23).
+			// The day written out, as the inbox shows the run's date.
 			return []interactiveAutomationMessageSpan{{Text: "@" + dateText(typed), Mention: "date",
 				Date: start, DateEnd: end, DateTimeZone: typed.Zone, DateFormat: "full"}}
 		}

@@ -17,10 +17,10 @@ export function viewShownAround(element: Element): string | null {
 /**
  * Runs `letGo` once the box the element of `ref` stands in shows another
  * view than when it was last drawn — a view's tab pressed, one chosen in
- * "N개 더 보기" — before the new view is painted: what a table chose there,
- * its chosen cell (useChosenCellOutlivesRow) and its range of cells, a
+ * "N개 더 보기" — before the new view is painted: what a table chose there, its
+ * chosen cell (useChosenCellOutlivesRow) and its range of cells, a
  * timeline's table's too (useTableCellRange), stays behind with the view it
- * was chosen in, the new view choosing nothing, as Notion's.
+ * was chosen in, the new view choosing nothing.
  */
 export function useViewSwitchLetsGo(ref: RefObject<HTMLElement | null>, letGo: () => void) {
   const view = useRef<string | null | undefined>(undefined);

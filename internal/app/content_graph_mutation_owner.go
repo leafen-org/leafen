@@ -251,7 +251,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			}
 			// The rows it moved besides those asked for, a row it makes that a link drawn to it moved
 			// among them, and those it left because this person may not change them, which the writer's
-			// screen tells, offering to undo the moves, as Notion's notice does, by what they are.
+			// screen tells, offering to undo the moves, by what they are.
 			dependencyShifts, dependencyShiftsDenied = len(input.Operations)-asked+len(madeMoved), len(denied)
 			reached := append(append(append([]graphOperation{}, input.Operations[asked:]...), madeMoved...), denied...)
 			if dependencyShiftTasks, err = databaseDependencyShiftsAreTasks(txApp, reached); err != nil {
@@ -353,7 +353,7 @@ func (p *pocketBaseYgoPersistence) applyContentGraphMutationContext(
 			}
 			relatedChanges += numbered
 		}
-		// A database's new Verification property comes with its Owner, as Notion's.
+		// A database's new Verification property comes with its Owner.
 		var linkVerification func(core.App) error
 		if (hooks.PersonChange || hooks.LinkVerificationProperties) && principalID != "" && !hooks.WorkspaceImportReplaceRollback {
 			asked := len(input.Operations)

@@ -23,10 +23,5 @@ leafen.exe
 leafen-runner.exe
 # The benchmark tool's runs (bench/).
 bench-run
-# The desktop app's own builds and its phone projects.
-desktop/.task
-desktop/bin
-desktop/build/android
-desktop/build/ios
 # The app SDK's Rust build.
 sdk/app/rust/leafen/target

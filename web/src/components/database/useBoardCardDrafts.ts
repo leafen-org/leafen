@@ -36,7 +36,7 @@ export function useBoardCardDrafts({ addRow, laneRows, draftTitle, titleProperty
   // Where the cards being made go: the head's "+" puts them at the group's
   // top, before the card first there as it was pressed; "+ 새 페이지" at its
   // end. Each after the first (Enter's) is made only once named, the card
-  // before it chosen if it is left empty (Notion's, seen 2026-11-06).
+  // before it chosen if it is left empty.
   const draftPlace = useRef<{ before?: string; chained: boolean }>({ chained: false });
   const previousDraft = useRef<Promise<GraphRow | null> | null>(null);
   // Cards made one after another with Enter are written in turn, none dropped.
@@ -51,10 +51,9 @@ export function useBoardCardDrafts({ addRow, laneRows, draftTitle, titleProperty
     draftWrites.current = made.catch(() => null);
     return made;
   }
-  // "+ 새 페이지" makes its row at once, counted and seen by others while its
-  // name is typed, which is written apart; left empty, the row stays (Notion's,
-  // seen 2026-11-04: the row there before a key, still there after Escape or
-  // a press elsewhere). The card being made stands in for it meanwhile.
+  // "+ 새 페이지" makes its row at once, counted and seen by others while its name
+  // is typed, which is written apart; left empty, the row stays. The card being
+  // made stands in for it meanwhile.
   function startDraftRow(groupKey: string, laneKey?: string) {
     const made = makeDraftRow(groupKey, draftTitle(groupKey) ?? "", laneKey);
     draftRow.current = made;
@@ -63,7 +62,7 @@ export function useBoardCardDrafts({ addRow, laneRows, draftTitle, titleProperty
     void made.then((row) => {
       if (draftRow.current !== made) return;
       setDraftRowId(row?.id ?? null);
-      // Its template's title shows in it, as Notion's card (seen 2026-11-05).
+      // Its template's title shows in it.
       const name = titlePropertyId && row?.values[titlePropertyId]?.value;
       setDraftMadeTitle(typeof name === "string" ? name : "");
     });

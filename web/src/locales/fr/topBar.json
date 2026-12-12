@@ -8,6 +8,7 @@
   "comment": "Commenter",
   "copiedPageLink": "Lien de la page copié dans le presse-papiers",
   "copyLink": "Copier le lien",
+  "shareLink": "Partager le lien",
   "copyInviteLink": "Copier le lien d’invitation",
   "expired": "Expiré",
   "fullAccess": "Accès complet",
@@ -119,12 +120,8 @@
     "settings": "Paramètres du site"
   },
   "siteReach": {
-    "loopback": "Seul l’ordinateur sur lequel Leafen s’exécute peut ouvrir ce serveur : personne d’autre ne peut encore le voir.",
-    "home": "Seul son propre réseau peut ouvrir ce serveur : personne à l’extérieur ne peut encore le voir."
-  },
-  "webLinkBanner": {
-    "text": "Partagée sur le web : toute personne disposant du lien peut consulter cette page.",
-    "editorsTip": "Le nom des éditeurs peut être visible par toute personne pouvant consulter cette page."
+    "loopback": "Ne s’ouvre que sur cet ordinateur ; personne d’autre ne le voit encore.",
+    "home": "Ne s’ouvre que sur ce réseau ; personne à l’extérieur ne le voit encore."
   },
   "requestEdit": "Demander l’accès en écriture",
   "editRequested": "Accès en écriture demandé",
@@ -209,6 +206,7 @@
   "restoreOptions": "Voir les options de restauration des autorisations",
   "viewDefaults": "Voir les valeurs par défaut",
   "restoreSettings": "Restaurer les paramètres",
+  "restoreShort": "Restaurer",
   "relinkTitle": "Relier les paramètres de partage ?",
   "relinkDetail": "Ces paramètres reprennent ceux de <page>{{title}}</page>",
   "relinkMore_one": "et {{count}} de plus",
@@ -376,7 +374,8 @@
     "allow": "Accorder l’accès en lecture",
     "ok": "OK",
     "allowed": "Toutes les personnes que vous avez invitées peuvent désormais lire les éléments liés.",
-    "refused": "Impossible d’accorder l’accès en lecture à certains éléments."
+    "refused": "Impossible d’accorder l’accès en lecture à certains éléments.",
+    "unread": "Impossible de vérifier si toutes les personnes que vous avez invitées peuvent ouvrir les éléments liés. La page est déjà partagée."
   },
   "shareOffline": {
     "title": "Aucune connexion au serveur",

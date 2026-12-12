@@ -1,6 +1,5 @@
 {
   "trash": "Lixo",
-  "empty": "As páginas que eliminar aparecem aqui. O Lixo está vazio.",
   "searchTrash": "Pesquisar páginas no Lixo",
   "deletedPages": "Páginas eliminadas",
   "noSearchMatches": "Sem resultados",
@@ -70,5 +69,6 @@
     "meMark": "(Você)",
     "removeChoice": "Remover {{name}}"
   },
-  "deleteForeverNotAllowed": "Eliminar esta página permanentemente exige uma permissão que não tem."
+  "deleteForeverNotAllowed": "Eliminar esta página permanentemente exige uma permissão que não tem.",
+  "restoreNotAllowed": "Para restaurar esta página é preciso acesso de edição. Peça a alguém que possa editá-la para a restaurar."
 }

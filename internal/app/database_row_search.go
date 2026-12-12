@@ -15,7 +15,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database item is found by search as a page is, as in Notion: its title,
+// A database item is found by search as a page is: its title,
 // the text of its property values and its body are indexed under the row's
 // ID beside pages, and the search reads it through its database's page. The
 // index is one for everyone who may open the page, so the values of a
@@ -170,7 +170,7 @@ func buildSearchRowProjection(app core.App, dirty storedSearchDirty, closed sear
 // a held database's name (searchPageChildLines), and a document's words where
 // its file block stands, in the line order a page's search text keeps
 // (searchBlocksInLineOrder), by its blocks' places, as a page's body is
-// (seen 2026-11-22 twice: Notion's MCP search finds a row by its sub-page
+// (Notion's MCP search finds a row by its sub-page
 // "plinzokr 하위 둘" alone, and by a database "quordelv 행 안 디비" in its
 // body, with those lines, and shows "**trembixq** 본문 앞 --- **trembixq** 하위
 // 셋 --- **trembixq** 본문 뒤" for a sub-page between two paragraphs). Its

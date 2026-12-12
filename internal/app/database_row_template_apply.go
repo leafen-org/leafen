@@ -10,12 +10,12 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database page's empty body lists its database's templates, as Notion's
-// (seen 2026-10-12: "…또는 템플릿을 선택하세요"), and the one chosen applies to
+// A database page's empty body lists its database's templates ("…또는
+// 템플릿을 선택하세요"), and the one chosen applies to
 // the page as the Public API and MCP apply one (notion_database_row_page_template.go):
 // its values fill the properties the page leaves empty, its icon a page
 // without one, and its body follows the page's own, each synced block
-// original in it a copy of it, as Notion's app applies one (seen 2026-11-14).
+// original in it a copy of it.
 // withoutBody asks for the rest alone: a row made on a device from a template
 // is filled as the change that makes it is taken, its body copied on the
 // device coming along (content_graph_row_templates.go).

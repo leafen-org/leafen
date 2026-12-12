@@ -43,7 +43,7 @@ function valueText(property: GraphProperty, value: unknown): string {
 /**
  * A cell as a change between types stored alike leaves it, as the server's
  * (database_property_alike_type_change.go): a URL, email or phone made text is
- * its value linked to the first link it holds, as Notion's (propertyTextLink);
+ * its value linked to the first link it holds, so it still opens (propertyTextLink);
  * any other keeps the type it was written as, text under a URL read as its
  * plain value and an option as its option.
  */
@@ -51,6 +51,15 @@ function keptCell(cell: GraphRowValue, type: GraphProperty["type"]): GraphRowVal
   if (type !== "rich_text" || !LINKED_TYPES.has(cell.type) || typeof cell.value !== "string") return cell;
   const href = propertyTextLink(cell.value);
   return { type: "rich_text", value: cell.value, ...(href ? { spans: [{ text: cell.value, link: href }] } : {}) };
+}
+
+/** The people a text cell mentions, each once in the order first mentioned, as the server reads text made people. */
+function mentionedPeople(cell: GraphRowValue): GraphRowValue {
+  const ids: string[] = [];
+  for (const span of cell.spans ?? []) {
+    if (span.mention === "person" && span.userId && !ids.includes(span.userId)) ids.push(span.userId);
+  }
+  return { type: "person", value: ids.length ? ids : null };
 }
 
 function cellOfType(type: GraphProperty["type"], text: string): GraphRowValue {
@@ -63,7 +72,7 @@ function cellOfType(type: GraphProperty["type"], text: string): GraphRowValue {
  * The rows while the server changes a property's type: its cells read as the
  * new type, never as the old type's raw value (an option's ID, an object),
  * until the converted cells are read; a change between types stored alike
- * keeps them (keptCell). Notion's show the new value at once.
+ * keeps them (keptCell), and text made people shows the people it mentions.
  */
 export function rowsWhileTypeChanges<Row extends { values: Record<string, GraphRowValue> }>(
   rows: Row[],
@@ -80,7 +89,8 @@ export function rowsWhileTypeChanges<Row extends { values: Record<string, GraphR
     for (const { was, next } of changed) {
       const cell = row.values[was.id];
       if (!cell || cell.type === next.type) continue;
-      const shown = typesKeepTheirCells(was.type, next.type) ? keptCell(cell, next.type) : cellOfType(next.type, valueText(was, cell.value));
+      const shown = typesKeepTheirCells(was.type, next.type) ? keptCell(cell, next.type)
+        : next.type === "person" ? mentionedPeople(cell) : cellOfType(next.type, valueText(was, cell.value));
       if (shown !== cell) values = { ...values, [was.id]: shown };
     }
     return values === row.values ? row : { ...row, values };

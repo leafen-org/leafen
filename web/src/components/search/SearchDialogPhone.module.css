@@ -1,15 +1,13 @@
-/* A phone's search, as Notion's in iPhone Safari (seen 2026-11-14, 402pt,
-   light): a sheet over what was there — opened from the drawer, the drawer
+/* A phone's search: a sheet over what was there — opened from the drawer, the drawer
    stays behind it under the sheets' shade — its top 10px under the screen's
    top, the whole width, 12px round at the top on the sheets' soft ground
    with the menus' shadow. Its first line is the field, 17px down: a 26px
    magnifier 16px in, the words 12px after it to 12px before "취소하기" at
    its end (14px in the second grey, 8px inside its 28px box, 10px from the
    edge); the list under it. It opens with the field focused and the
-   keyboard down (overlayLayer's typesOnPhone); the field pressed brings the
-   keyboard up over the sheet's foot, the sheet keeping its height. The
+   keyboard up over the sheet's foot (searchOpen.ts), the sheet keeping its height. The
    shade and "취소하기" close it. On Android it stands 16px down without the
-   shadow, over the darker shade, as Notion's other sheets there
+   shadow, over the darker shade, as the other sheets there
    (PhoneSheet.module.css). These classes sit beside
    SearchDialog.module.css's and leave the desktop's window as it is. */
 .close {

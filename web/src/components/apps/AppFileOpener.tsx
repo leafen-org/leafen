@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { UsableApp, UsableAppFileOpener } from "@/appPlatformWire.generated";
 import { request } from "@/apiTransport";
 import { appText } from "@/components/admin/administratorAppsApi";
-import { Download, X } from "@/icons/leafen";
+import { X } from "@/icons/leafen";
 import { api } from "@/api";
 import { triggerBrowserFileDownload, triggerBrowserURLDownload } from "@/lib/browserFileDownload";
 import { createFileDownloadCapabilityResolver } from "@/lib/fileDownloadCapability";
@@ -18,12 +18,14 @@ import { AppPlaceFrame } from "./AppPlaceFrame";
 import { announceAppFileSaved } from "./appFileOpening";
 import { confirmAction } from "../ConfirmActionDialog";
 import styles from "./AppFileOpener.module.css";
+import { PreviewDownloadMark } from "./previewHeadMarks";
 import { appBridgeRefusal } from "./appFrameBridge";
 import { useNoteUnderHead } from "./useNoteUnderHead";
+import { askBeforeScreenGoes } from "@/lib/screenLeaveAsks";
 
 // A file opened with an app — a block's file, or one of a database page's
-// files property (fileOpenRule.ts): the app's screen over the page, as
-// Notion's media full screen, closed by its button or Escape. The app learns
+// files property (fileOpenRule.ts): the app's screen over the page, as a
+// medium's full screen is, closed by its button or Escape. The app learns
 // the file — its block or property, page, id, name, type and size — and
 // whether the person may change the page; it reads the file through the
 // native API as the person. Nobody holds the file: Leafen shows who else has
@@ -118,6 +120,17 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
     confirmLabel: t("appPlace.closeWithoutSaving"), danger: true, opener: appFrame(),
   });
   const requestClose = async () => { if (await mayClose()) onClose(); };
+  // Another of the server's screens taking the pages' place in the tab — the
+  // service chooser at the root, the server's page — takes the window with
+  // them: changes not saved yet ask first, as closing does, and the window
+  // closes once the person lets them go (lib/screenLeaveAsks.ts).
+  const closing = useRef({ mayClose, onClose });
+  closing.current = { mayClose, onClose };
+  useEffect(() => askBeforeScreenGoes({ holds: () => unsaved.current, ask: async () => {
+    const go = await closing.current.mayClose();
+    if (go) closing.current.onClose();
+    return go;
+  } }), []);
   // Out of sight while the file goes to a page (AddFileToPageButton), the page behind it free.
   const [leaving, setLeaving] = useState(false);
   // Leaving the page asks too, while there are unsaved changes.
@@ -233,8 +246,7 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
     const frame = choice !== "latest" ? appFrame() : root.current;
     frame?.focus({ preventScroll: true });
   };
-  // The page area's edge, so the sidebar stays in sight as Notion's preview
-  // leaves it; a phone's page area starts at the window's edge.
+  // The page area's edge, so the sidebar stays in sight; a phone's page area starts at the window's edge.
   const [left, setLeft] = useState(pageAreaLeft);
   useEffect(() => {
     const follow = () => setLeft(pageAreaLeft());
@@ -244,15 +256,14 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
   // A touch screen's soft keyboard covers the window's foot without making
   // it shorter (iPad Safari), and an app's editor in the frame can't see it:
   // the caret went on under the keyboard, or the window slid up and took the
-  // head and the app's own Save out of sight (seen 2026-11-14 at 1210×834).
+  // head and the app's own Save out of sight.
   // The screen keeps to what shows above the keyboard, the frame shortened to
   // it, as a phone's sheets do.
   const [touch] = useState(touchScreen);
   useEffect(() => (touch ? followVisualViewport(backdrop.current) : undefined), [touch]);
   const { zIndex } = useOverlayLayer(!leaving, { kind: "dialog", ref: root, modalOwned: () => [root.current], restoreFocus: true,
     initialFocus: root, onEscape: () => (conflict ? settle("cancel") : void requestClose()) });
-  // The window takes the focus as it opens, as Notion's file preview does
-  // (2026-11-30: no button has it, Enter and Space do nothing), and an app
+  // The window takes the focus as it opens, and an app
   // that edits the file takes it on as it shows, unless the person has moved
   // it, so what is typed goes into the document.
   const giveFrameFocus = (frame: HTMLIFrameElement) => {
@@ -273,13 +284,13 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
     <div ref={backdrop} className={styles.backdrop} style={{ zIndex, left, visibility: leaving ? "hidden" : undefined }} data-visual-viewport={touch ? "" : undefined}>
       <div ref={root} className={styles.dialog} role="dialog" aria-modal="true" aria-label={`${shown.name} — ${name}`} tabIndex={-1} data-app-file-opener={opener.key}>
         <header ref={head} className={styles.header}>
-          {/* As Notion's file preview, the head names nothing (2026-11-06); the window's label does. */}
+          {/* The head names nothing; the window's label does. */}
           <span className={styles.spacer} />
           {othersText && !othersUnder ? <span ref={othersLine} className={styles.others} data-app-file-others>{othersText}</span> : null}
           <span className={styles.mark}>{name} · {t("appPlace.mark")}</span>
-          {/* Notion's file preview head: "다운로드하기" and "페이지에 추가" before close (2026-11-06). */}
+          {/* The file preview's head: "다운로드하기" and "페이지에 추가" before close. */}
           <button type="button" className={styles.download} onClick={() => void downloadShown()} data-app-file-download>
-            <Download aria-hidden="true" />{t("blockItem:file.previewDownload")}</button>
+            <PreviewDownloadMark />{t("blockItem:file.previewDownload")}</button>
           {/* A files property's file stays where it is: "페이지에 추가" adds a block's. */}
           {shown.blockId ? <AddFileToPageButton pageId={shown.pageId} blockId={shown.blockId} workspaceId={shown.workspaceId}
             onLeave={async () => { if (!await mayClose()) return false; setLeaving(true); return true; }}
@@ -291,12 +302,12 @@ export function AppFileOpener({ session, app, opener, file, canEditNow = true, l
         {lockKeeps || lockRefused ? <p className={`${styles.editingEnded} ${styles.appGone}`} role="status" data-app-file-page-locked>
           <span>{t(lockRefused && notSaved ? "appPlace.pageLockedKept" : "appPlace.pageLocked")}</span>
           {lockRefused && notSaved ? <button type="button" className={styles.download} onClick={downloadNotSaved} data-app-file-download-edits>
-            <Download aria-hidden="true" />{t("appPlace.downloadEdits")}</button> : null}
+            <PreviewDownloadMark />{t("appPlace.downloadEdits")}</button> : null}
         </p> : null}
         {appGone && edits ? <p className={`${styles.editingEnded} ${styles.appGone}`} role="status" data-app-file-app-gone>
           <span>{t(notSaved ? "appPlace.appGoneKept" : "appPlace.appGone")}</span>
           {notSaved ? <button type="button" className={styles.download} onClick={downloadNotSaved} data-app-file-download-edits>
-            <Download aria-hidden="true" />{t("appPlace.downloadEdits")}</button> : null}
+            <PreviewDownloadMark />{t("appPlace.downloadEdits")}</button> : null}
         </p> : null}
         <AppPlaceFrame key={generation} session={session} usable={app} place="fileOpener"
           opens={shown.propertyId ? { surface: "fileOpener", opener: opener.key, pageId: shown.pageId, fileProperty: shown.propertyId, fileId: shown.fileId }

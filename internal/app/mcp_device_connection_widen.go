@@ -6,7 +6,7 @@ import "fmt"
 // connect (2026-11-23); since 2026-11-26 there is nothing more to ask for
 // with a key (connection_person_rights.go): an agent connection has its
 // person's rights in all their workspaces, every tool and page among them,
-// and an MCP token, as Notion's, keeps its one workspace and the tools its
+// and an MCP token keeps its one workspace and the tools its
 // page leaves on, which an agent connection reaches past — the request sent
 // without the key asks for one. A request sent with a key hears so, in its kind's words
 // (connection_kind_ways.go), and no code is made.
@@ -18,7 +18,7 @@ func mcpDeviceAskedWithKey(kind connectionKind) string {
 		return "This connection already works as your person: an agent connection does everything they may in all their workspaces, " +
 			"with every tool and page, so there is nothing more to ask for."
 	case connectionKindToken:
-		return "This key is an MCP token: as Notion's, it keeps its one workspace and the tools its page leaves on, so there is nothing " +
+		return "This key is an MCP token: it keeps its one workspace and the tools its page leaves on, so there is nothing " +
 			"more to ask for with it. An agent connection reaches all your person's workspaces and turns this token's tools on: this same " +
 			"request sent without the key asks for one, its code your person's to allow, or " + mcpTokenAgentWay() + "."
 	}
@@ -28,7 +28,7 @@ func mcpDeviceAskedWithKey(kind connectionKind) string {
 // mcpDeviceAskedWithAppKey is what an app's key asking to connect hears, as it
 // always has.
 const mcpDeviceAskedWithAppKey = "This connection already works as your person: an agent connection does everything they may in all " +
-	"their workspaces, so there is nothing more to ask for. An MCP token, as Notion's, keeps its one workspace and the tools its page " +
+	"their workspaces, so there is nothing more to ask for. An MCP token keeps its one workspace and the tools its page " +
 	"leaves on: to turn a tool on, leafen_call PATCH " + apiRoot + "/mcp/connections/{its id}/settings with its disabledTools " +
 	"(Leafen asks your person in the conversation); for another workspace, your person makes a token there or connects you by a " +
 	"connection code."

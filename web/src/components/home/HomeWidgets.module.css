@@ -1,17 +1,15 @@
 /* Home's widgets before they hold anything — "내 작업" with no task and the
-   database view with none pinned — as Notion's (seen 2026-11-11, 1440 dark):
+   database view with none pinned:
    a card in two halves 1px apart, its fill faint, rounded 12px; each half in
-   the middle of the card's height. On the left what it is for, as Notion's
-   (seen 2026-11-16, 1440 dark): the half 36px in from top and bottom, 24px
+   the middle of the card's height. On the left what it is for: the half 36px in from top and bottom, 24px
    from the sides, its column 8px more at the foot; a 48px mark 8px in, its
    words 10px under that at 14/20 in the tertiary grey, 8px in, and the way to
    start 16px under them, a 28px blue button, its words 8px in, tinted under
    the pointer. So the mark, the words and the button's words share one line
-   8px in, and the card of "내 작업" is 238px tall (Notion 238). On the right
+   8px in, and the card of "내 작업" is 238px tall. On the right
    a sample, 24px in. A card under 600px wide — a phone's, a narrow window's
    — draws only what it is for, its words and button in the middle, and no
-   sample, as Notion's client does for a widget under 600 (its home widget
-   preview read 2026-11-29; the screen not compared). */
+   sample. */
 .frame {
   container-type: inline-size;
 }
@@ -43,8 +41,7 @@
   padding-inline: 8px;
 }
 
-/* Its 48px picture in the faintest icon grey (Notion's 95,94,89 dark, seen
-   2026-11-16). */
+/* Its 48px picture in the faintest icon grey. */
 .mark {
   display: flex;
   align-items: center;
@@ -80,8 +77,7 @@
 }
 
 /* A sample stands from the top of its half, 32px in, the half at least
-   236px tall, as Notion's (seen 2026-11-16, 1440 dark: both samples' first
-   line 32px under the card's top, the half 236 tall). */
+   236px tall. */
 .databaseSample,
 .taskSample {
   display: flex;
@@ -97,8 +93,7 @@
 }
 
 /* In the light theme a sample is drawn in the faintest grey, the disabled
-   text's, and in the dark one in the tertiary, as Notion's preview half
-   (its client read 2026-11-29: light the disabled text, else the tertiary),
+   text's, and in the dark one in the tertiary,
    so sample tasks don't read as the workspace's own. */
 :global([data-theme="light"]) .databaseSample,
 :global([data-theme="light"]) .taskSample {
@@ -126,15 +121,14 @@
   white-space: nowrap;
 }
 
-/* A sample's marks in the faintest icon grey, as Notion's (95,94,89 dark,
-   seen 2026-11-16). */
+/* A sample's marks in the faintest icon grey. */
 .sampleIcon {
   display: flex;
   flex: none;
   color: var(--text-disabled);
 }
 
-/* A sample's names are medium, as Notion's (seen 2026-11-16: 500 in both). */
+/* A sample's names are medium. */
 .sampleName {
   min-width: 0;
   font-weight: 500;
@@ -146,8 +140,7 @@
 /* "내 작업"'s sample: five tasks 31px apart, each a 21px line 10px over the
    next — a 20px box, the name 12px after it, its date and its kind 12px
    after the date at the end — and "+ 새 작업" under them, a 20px plus with
-   its words 14px after it (Notion's, seen 2026-11-16 at 1440 dark: boxes at
-   872, names at 904, kinds 12 after the dates, "새 작업" at 906). */
+   its words 14px after it. */
 .taskSampleRow {
   display: flex;
   align-items: center;
@@ -162,7 +155,7 @@
   padding-bottom: 0;
 }
 
-/* A 20px place holding a 14px square, as the box Notion draws there. */
+/* A 20px place holding a 14px square. */
 .taskBox {
   flex: none;
   box-sizing: border-box;
@@ -183,8 +176,7 @@
   white-space: nowrap;
 }
 
-/* The database list "데이터베이스 선택" opens, as Notion's (seen 2026-11-14 at
-   1440, dark): 290 wide, its start at the end of the button's 8px-padded
+/* The database list "데이터베이스 선택" opens: 290 wide, its start at the end of the button's 8px-padded
    box, its middle on the button's, growing both ways; 6px over the search
    and 4px round the rest. The search 266x28 12px in, words 6px in; then the
    databases 4px in, a pixel apart — 28px, or 45px with where it sits under
@@ -282,7 +274,7 @@
 }
 .databasePickerList p { margin: 4px 8px; color: var(--text-secondary); font-size: 14px; }
 
-/* A dark theme's card is fainter than a light one's, as Notion's. */
+/* A dark theme's card is fainter than a light one's. */
 :global([data-theme="dark"]) .card {
   background: rgba(255, 255, 255, 0.02);
 }
@@ -313,8 +305,7 @@
 }
 
 /* "내 작업" with sources: the page's first view in a card at most 222px
-   tall that scrolls (Notion's, seen 2026-11-24 at 1299 dpr 1: 822 wide, max
-   222), its tools at the end of its head, 24px each side by side and the
+   tall that scrolls, its tools at the end of its head, 24px each side by side and the
    blue "새 작업" 28px tall 6px after them, centred on the head's line and
    shown while the pointer is on the widget, a tool has the focus or its menu
    is open. */
@@ -373,7 +364,7 @@
   background: var(--bg-block-empty);
 }
 /* None to show: the view's own "일치하는 작업이 없습니다." in the card,
-   36px under its top (Notion's, seen 2026-11-24). */
+   36px under its top. */
 .taskView [data-my-tasks-empty="matches"] {
   padding: 36px 16px 30px;
 }

@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Masu amfani",
+    "managed": "Asusun sarrafawa",
     "email": "Isar da imel",
     "providers": "Rajista da shiga",
     "map": "Taswira",
     "updates": "Sabuntawa",
     "newVersion": "Akwai sabon siga",
     "data": "Ajiyar bayanai",
-    "apps": "Manhajoji",
+    "apps": "Katalojin aikace-aikace",
     "tunnel": "Shiga daga waje",
     "general": "Gaba ɗaya",
     "standby": "Sabar mai jira",
-    "restore": "Mayarwa da motsawa"
+    "restore": "Mayarwa da motsawa",
+    "services": "Ayyuka"
+  },
+  "page": {
+    "title": "Gudanar da uwar garke",
+    "back": "Koma zuwa Leafen",
+    "readFailed": "Ba a iya loda Gudanar da uwar garke ba.",
+    "unanswered": "Uwar garken ba ta amsa ba tukuna."
   },
   "email": {
     "title": "Aika imel ta SMTP",
@@ -201,6 +209,12 @@
     "confirmResetLinkDetail": "An fitar da su daga kowane burauza da manhaja, haɗin AI ɗinsu ya ƙare, kuma kalmarsu ta sirri ta daina aiki. Za ku sami hanyar haɗi don su zaɓi sabuwa.",
     "passwordResetLink": "An ƙare duk shiga da haɗin AI na {{name}} kuma an ƙirƙira hanyar haɗi don zaɓar sabuwar kalmar sirri.",
     "twoStepTurnedOff": "An kashe tabbatarwa ta mataki biyu ga {{name}}. Inda wannan uwar garke ke aika wasiƙa, za su sami imel da ke faɗin haka.",
+    "ownerBadge": "Mai uwar garke",
+    "handOnOwnership": "Mika mallakar uwar garke",
+    "confirmHandOnOwnership": "A mika mallakar wannan uwar garken ga {{name}}?",
+    "confirmHandOnOwnershipDetail": "Bayan haka, sabon mai shi ne kaɗai zai iya ƙara da cire masu gudanar da uwar garke, ko kuma ya sake mika mallaka. Za ku ci gaba da zama mai gudanar da uwar garke.",
+    "handOnOwnershipAction": "Mika",
+    "ownershipHandedOn": "Yanzu {{name}} ne mai uwar garken.",
     "deviceCodeRestricted": "Ƙungiyarsu tana buƙatar mutanenta su shiga da kalmar sirri da tabbaci na matakai biyu, ba da lambar na'ura ba. Su shiga da imel ɗinsu, kalmar sirri da lambar mataki na biyu; idan ba su da kalmar sirri, a sake saita ta domin a ba su hanyar haɗi su zaɓi ɗaya."
   },
   "backup": {
@@ -280,10 +294,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Duba ta ƙarshe: {{time}}",
     "dailyCheck": "Duba sabuwar siga kowace rana",
-    "checkHelp": "Sau ɗaya kowace rana, yana tambaya ko bayanan sakin da aka sa hannu (sabuwar siga, alamar tsaro, jerin masu tallafawa) sun canza, kuma idan sun canza yana ɗauko su. Ba a aika bayanan wurin aiki, asusu, ko amfani. Tallafin kuɗi yana tallafa wa ci gaban Leafen.",
+    "checkHelp": "Sau ɗaya a rana, yana tambayar ko bayanan fitowar da aka sa hannu (sigar ƙarshe, alamar tsaro) sun canza kuma yana ɗauko su idan sun canza. Ba a aika bayanan sararin aiki, asusu, ko amfani.",
     "checkEnvironmentOff": "An kashe dubawa ta hanyar mabambancin muhallin uwar garke LEAFEN_UPDATE_CHECK=off, don haka ana amfani da bayanan da ke cikin sakin kawai.",
     "sponsor": "Yabon mai tallafawa",
-    "sponsorHelp": "Yana nuna godiyar Leafen a wannan sabar: layin “Tallafa wa Leafen a GitHub” a menu na wurin aiki, ga kowane mutum har ya danna sau ɗaya, da masu tallafa wa Leafen a duk inda app ɗin ke godiya. Idan an kashe, babu wanda zai ga ko ɗaya a nan. Ba a rubuta wanda ya ga me ba.",
+    "sponsorHelp": "Yana nuna layin “Tallafa wa Leafen a GitHub” na menu na sararin aiki a wannan uwar garke, ga kowane mutum har sai ya danna shi sau ɗaya. Idan an kashe, babu wanda zai gan shi a nan. Ba a yin rikodin wanda ya gan shi.",
     "sponsorEnvironmentOff": "An kashe shi ga dukan wannan sabar ta hanyar variable ɗin muhalli na sabar LEAFEN_SPONSOR_CREDIT=off, don haka yana kashe ko me wannan switch ɗin ya ce.",
     "appAutoUpdate": "Sabunta manhajar Leafen kai tsaye",
     "appAutoUpdateHelp": "Yana zazzage sabuwar siga a bayan fage, yana tabbatar da wanda ya yi ta, sannan yana musanya idan an sake kunna manhajar. Ana ajiye kwafin bayanan, kuma sigar da ta kasa tashi tana komawa ga wadda ta gabata.",
@@ -307,7 +321,10 @@
     "attributionPlaceholder": "Ambaton da mai samar da tayil ke buƙata",
     "attributionUrl": "Hanyar haɗin ambato",
     "otherServers": "Don wani uwar garken tayil, shigar da adireshi mai wuraren maye gurbi {z}, {x} da {y} tare da ambaton da mai samar da shi ke buƙata.",
-    "outwardOff": "Haɗin waje na wannan uwar garke a kashe (Shiga daga waje), don haka uwar garken tile da ke cikin cibiyar sadarwarta kaɗai ke zana; in ba haka ba, taswirori suna nuna zanen da ke tare."
+    "outwardOff": "Haɗin waje na wannan uwar garke a kashe (Shiga daga waje), don haka uwar garken tile da ke cikin cibiyar sadarwarta kaɗai ke zana; in ba haka ba, taswirori suna nuna zanen da ke tare.",
+    "tileUrlInvalid": "Ku shigar da adireshin tile wanda ke farawa da http:// ko https:// kuma yana ɗauke da {z}, {x} da {y} a ciki.",
+    "attributionRequired": "Ku shigar da ambaton da mai samar da tile ke buƙata.",
+    "attributionUrlInvalid": "Ku shigar da hanyar haɗin ambaton a matsayin adireshi wanda ke farawa da http:// ko https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Wannan sabar tana gudana cikin kwandon da ba a ajiye kowane babban fayil don ajiyar baya ba: babban fayil a nan yana ɓacewa idan an sake tura sabar, kamar yadda sabuntawa ke yi. A maimakon haka, yi ajiyar baya zuwa sabar WebDAV ko ajiya mai jituwa da S3, ko ƙirƙira fayil ɗin ajiyar baya don saukewa.",
@@ -655,6 +672,7 @@
       "permissionAdded": "Sabo",
       "permissionsDropped": "Abin da ta daina iya yi",
       "nameLooksLike": "Sunanta ya yi kama da {{name}}. Tabbatar cewa da gaske daga wanda ya yi iƙirarin shi ne kafin shigarwa.",
+      "makerLooksLike": "Yana ambaton {{name}} a matsayin mai yin sa, amma babu abin da ya tabbatar da haka. Ku tabbatar da cewa ya fito daga wanda ya yi iƙirarin shi ne kafin ku shigar da shi.",
       "leafen": "Leafen",
       "revoked": "Wani kundin manhajoji ya soke wannan sigar, don haka ba za a iya shigar da ita ba. Loda wata sigar. Dalili: {{reason}}",
       "needsLeafen": "Wannan manhaja tana buƙatar Leafen {{version}} ko sabuwar siga, don haka wannan uwar garken ba za ta iya shigar da ita ba.",
@@ -670,12 +688,15 @@
       "showMore_one": "Nuna ƙarin {{count}}",
       "showMore_other": "Nuna ƙarin {{count}}",
       "whoTitle": "Wanene zai iya amfani da ita",
-      "whoNote": "Kuna iya canza wannan a kowane lokaci a Saituna → Sabar → Manhajoji.",
-      "credentialsNote": "Kowane mutum yana shigar da su a cikin tagar Leafen, kuma manhajar ba ta taɓa ganin su. Kashe wannan ko soke su duka a Saituna → Sabar → Manhajoji.",
+      "whoNote": "Da zarar an shigar, membobin kowace ƙungiya za su iya amfani da shi cikin izinin da ke sama (baƙi ba za su iya ba). Mai kowace ƙungiya ko masu gudanarwa na iya kashe shi a Saiti → Ƙungiya → Aikace-aikace.",
+      "credentialsNote": "Kowane mutum yana shigar da su a cikin taga Leafen, kuma manhajar ba ta ganin su. Kashe wannan ko soke su duka a Gudanar da sabar → Katalogen manhaja.",
       "permissionsTitle": "Abin da wannan manhaja za ta iya yi",
       "noPermissions": "Ba ta samun damar yin amfani da bayanan mutane ko adiresoshin waje ba",
       "unreviewedWarning": "Na amince da wanda ya yi wannan manhaja (babu wani kundin manhajoji da ya duba ta).",
       "acknowledgeFirst": "Don girka shi, yi alama a “Na amince da wanda ya yi wannan manhaja” da ke ƙasa.",
+      "acknowledgeFirstUpdate": "Don sabunta shi, yi alamar “Na amince da wanda ya yi wannan manhaja” a ƙasa.",
+      "acknowledgeFirstReinstall": "Don sake girka shi, yi alamar “Na amince da wanda ya yi wannan manhaja” a ƙasa.",
+      "acknowledgeFirstDowngrade": "Don girka sigar da ta gabata, yi alamar “Na amince da wanda ya yi wannan manhaja” a ƙasa.",
       "install": "Shigar da",
       "update": "Sabunta",
       "permissionsAdded": "Abin da ta ƙara iya yi",
@@ -696,7 +717,7 @@
       "personAccess_read": "Karanta shafukan da mutumin da ke amfani da ita zai iya gani",
       "personAccess_content": "Karanta da gyara abin da mutumin da ke amfani da ita zai iya gyarawa",
       "personAccess_structure": "Canza shafuka, rumbunan bayanai da tsarinsu gwargwadon yadda mutumin da ke amfani da ita zai iya",
-      "personAccess_admin": "Yi aiki da haƙƙin mai gudanarwa lokacin da mai gudanarwa ke amfani da ita",
+      "personAccess_admin": "Canja shafuka, rumbun bayanai da tsarinsu gwargwadon abin da mai amfani da shi zai iya, da saitin wurin aiki da mambobinsa idan mai shi ya yi amfani da shi",
       "directAddress": "Haɗa kai tsaye da {{detail}} da musayar bayanai da shi",
       "relayAddress": "Aika buƙatu zuwa {{detail}} ta wannan sabar",
       "privateNetwork": "Isa ga {{detail}} a cikin cibiyar sadarwarku ta sirri ta wannan sabar",
@@ -814,7 +835,7 @@
     "strict": {
       "title": "Manhajoji suna haɗawa ta wannan sabar kawai",
       "body": "Manhajoji suna haɗawa da wasu shafukan yanar gizo ta wannan sabar, ba kai tsaye ba. Ana yin rikodin kowace haɗi.",
-      "byOrganization": "Ko kuma ga waɗannan ƙungiyoyi kawai:"
+      "byOrganization": "Ko don waɗannan kawai:"
     },
     "homeScreen": {
       "title": "Manhajoji na allon gida",
@@ -893,7 +914,8 @@
         "realtime": "Saƙon ɗaki",
         "long": "Mai dogon gudana",
         "roomLoop": "Madaukin ɗaki",
-        "automation": "Atomatik"
+        "automation": "Atomatik",
+        "endpoint": "Maƙamar haɗi"
       },
       "status": {
         "ok": "An gama",
@@ -939,7 +961,10 @@
         "default": "Asalin manhaja ({{zone}})",
         "server": "Lokacin sabar ({{offset}})",
         "eachPerson": "Yankin lokacin kowane mutum"
-      }
+      },
+      "showLog": "Nuna log",
+      "hideLog": "Ɓoye log",
+      "logCut": "Log ɗin wannan gudanar ya kai girman da gudanar ɗaya ke ajiyawa; layukan da aka rubuta bayan haka ba a ajiye su ba."
     },
     "guests": {
       "open": "Baƙi",
@@ -1027,7 +1052,7 @@
         "url": "Adireshi",
         "file": "Fayil"
       },
-      "key": "maɓalli {{fingerprint}}",
+      "key": "Maɓalli {{fingerprint}}",
       "apps_one": "manhaja {{count}}",
       "apps_other": "manhajoji {{count}}",
       "read": "an sabunta {{date}}",
@@ -1039,6 +1064,7 @@
       "publicKey": "Maɓalli daga mai haɓaka kundin",
       "add": "Ƙara",
       "uploadTitle": "Ƙara kundi daga fayil (don uwar garke marar intanet)",
+      "uploadReplaces": "Fayil da aka sa hannu da shi da maɓallin katalogen da ke nan yana maye gurbin wannan katalogen maimakon ƙara wani.",
       "bundleName": "Sunan kundi",
       "bundleKey": "Maɓalli daga mai haɓaka kundin",
       "bundleFile": "Zaɓi fayil ɗin kundi",
@@ -1150,6 +1176,36 @@
       "leftRows": "Layukan da manhaja ta saka a {{name}}: an bar su yadda suke",
       "behind": "{{line}} — inda wani sabuntawa na baya bai kammala ba"
     },
+    "agentWords": {
+      "title": "Abin da ke canzawa a cikin kalmomin da ake ba wakilai",
+      "action": {
+        "add": "Sabon aiki ga wakilai: {{name}}",
+        "remove": "Aikin da wakilai ba su ƙara samu ba: {{name}}",
+        "name": "Sunan aiki",
+        "description": "{{name}}: bayani",
+        "input": "{{name}}: shigarwa"
+      },
+      "summary": "Taƙaitawar manhaja",
+      "instructions": "Umarni ga wakilai",
+      "resource": {
+        "add": "Sabuwar albarkata: {{name}}",
+        "remove": "An cire albarkata: {{name}}",
+        "name": "Sunan albarkata",
+        "action": "{{name}}: aikin da take amfani da shi"
+      },
+      "prompt": {
+        "add": "Sabon jagora: {{name}}",
+        "remove": "An cire jagora: {{name}}",
+        "name": "Sunan jagora",
+        "template": "{{name}}: abin da take faɗa"
+      },
+      "input": {
+        "added": "sabbin filaye {{names}}",
+        "changed": "filayen da suka canza {{names}}",
+        "removed": "an cire filayen {{names}}",
+        "form": "filayen nan ɗaya a wani tsari"
+      }
+    },
     "people": {
       "open": "Zaɓaɓɓun mutane ({{count}})",
       "title": "Waɗanda za su iya amfani da {{name}}",
@@ -1164,6 +1220,8 @@
       "save": "Ajiye",
       "choose": "Zaɓi mutane",
       "groups": "Ƙungiyoyi",
+      "groupsNone": "Wannan ƙungiyar ba ta da rukunai tukuna. Rukunonin ƙungiyar ne ake zaɓar wanda zai iya amfani da app; ana amfani da rukunonin filin aiki (Saiti → Mutane → Rukunai) wajen raba shafuka.",
+      "groupsMake": "Ƙirƙiri rukunin ƙungiya",
       "peopleHeading": "Mutane",
       "groupMembers_one": "mutum {{count}}",
       "groupMembers_other": "mutane {{count}}",
@@ -1188,7 +1246,7 @@
     "personDataFailure_one": "Ba a iya kammala ƙirƙirar bayanan mutum ɗaya na wannan manhaja ba. Za a ci gaba da yin hakan lokacin da ya yi amfani da manhajar. Dalili: {{reason}}",
     "personDataFailure_other": "Ba a iya kammala ƙirƙirar bayanan mutane {{count}} na wannan manhaja ba. Za a ci gaba da yin hakan lokacin da kowannensu ya yi amfani da manhajar. Dalili: {{reason}}",
     "policiesTitle": "Manufofin manhaja",
-    "nobodyYet": "Ba wanda zai iya amfani da wannan manhaja tukuna. Zaɓi wanda zai iya a ƙasa.",
+    "nobodyYet": "Babu wanda zai iya amfani da wannan app tukuna.",
     "statusHint": {
       "active": "Mutane za su iya amfani da manhajar.",
       "stopped": "Aikin da ke gudana yana ƙarewa, sannan manhajar ta tsaya.",
@@ -1204,7 +1262,9 @@
     "restoredToast": "An dawo da {{name}}. Kunna ta don sake amfani da ita.",
     "updateTo": "Sabunta zuwa {{version}}",
     "removeConfirmTrash_one": "Aikace-aikacen yana tsayawa kuma yana komawa Wurin Shara. Za a iya dawo da shi cikin kwana {{count}}.",
-    "removeConfirmTrash_other": "Aikace-aikacen yana tsayawa kuma yana komawa Wurin Shara. Za a iya dawo da shi cikin kwanaki {{count}}."
+    "removeConfirmTrash_other": "Aikace-aikacen yana tsayawa kuma yana komawa Wurin Shara. Za a iya dawo da shi cikin kwanaki {{count}}.",
+    "reachOpen": "Membobin kowace ƙungiya (ba baƙi ba). Mai ƙungiyar ko masu gudanarwa na kowace ƙungiya na iya kashe shi a Saiti → Ƙungiya → Apps.",
+    "reachChosen": "Ƙungiyoyin da suka kunna shi ne kawai: an shigar da shi kafin sababbin apps su buɗe ga kowace ƙungiya. Mai ƙungiyar ko masu gudanarwa na ƙungiyar na kunna shi a Saiti → Ƙungiya → Apps."
   },
   "placeSearch": {
     "title": "Binciken wuri",
@@ -1219,12 +1279,17 @@
     "apiKey": "Maɓallin API",
     "apiKeyId": "ID na maɓallin API",
     "manual": "Bincike yana gudana ne kawai lokacin da mutum ya danna Bincike. Ku yi amfani da adireshin Nominatim/Photon da kuke tafiyar da shi da kanku ko kuka yi kwangila da shi; ba a tallafa wa sabis ɗin Nominatim na jama'a na OSMF ba. Kakao/NAVER suna amfani da adireshinsu na hukuma idan adireshin ya fanko.",
-    "clear": "Cire saitunan mai bayarwa da aka adana"
+    "clear": "Cire saitunan mai bayarwa da aka adana",
+    "providerRequired": "Zaɓi mai bayarwa da za a yi amfani da shi don binciken wuri.",
+    "endpointInvalid": "Shigar da adireshin bincike da zai fara da http:// ko https://. Kakao da NAVER suna ɗaukar https kawai, kuma ba za a iya amfani da OSMF Nominatim na jama'a ba.",
+    "apiKeyRequired": "Shigar da maɓallin API daga mai bayarwa.",
+    "apiKeyIdRequired": "Shigar da ID ɗin maɓallin API daga mai bayarwa."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} ba ya ƙara isa wannan sabar, don haka hanyoyin haɗi, gayyata da lambobin QR da aka yi da shi ba sa kaiwa wani wuri. Ku canza LEAFEN_PUBLIC_URL zuwa adireshin da kuke buɗewa yanzu a inda ake fara sabar (a Railway, Variables na sabis ɗin) sannan ku sake tura shi.",
     "title": "Shiga daga waje",
     "meta": "Bari mutane da wakilai a wajen cibiyar sadarwarku (kamar ChatGPT ko Claude a yanar gizo) su isa wannan uwar garke ba tare da domain, tura port ko takardar shaida ba. Masu gudanarwa ne kaɗai za su iya kunnawa.",
+    "metaPhone": "Leafen da ke cikin wayar ba ya buɗewa ga waje. Saita yadda wannan sabar ke fita waje.",
     "localOnly": "A wannan adireshin, Leafen na wannan kwamfutar yana aiki kamar kowace uwar garke: na'urorin da kuka ƙara, mutanen da kuka gayyata da wakilai suna haɗuwa a can. Ana iya isa gare shi ne kawai yayin da wannan kwamfutar ke kunne kuma ba ta barci.",
     "cloudflare": "Tunnel mai sauri ko tunnel ɗin Cloudflare naku yana wuce da zirga-zirga ta sabis ɗin Cloudflare naku na kyauta, inda ake warware ɓoyewar.",
     "tailscale": "Tailscale (adireshin jama'a kyauta)",
@@ -1359,7 +1424,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Mutumin da ba a sani ba",
-    "back": "Wuraren aiki na sabar",
     "owner": "Mai shi {{name}}",
     "members_one": "{{count}} mamba",
     "members_other": "{{count}} mambobi",
@@ -1367,12 +1431,10 @@
     "pagesCount_other": "{{count}} shafuka",
     "filesCount_one": "{{count}} fayil",
     "filesCount_other": "{{count}} fayiloli",
-    "notice": "Kana kallon wannan a matsayin mai gudanar da sabar. Ana yin rikodin duk abin da ka buɗe ko ka canza a nan, kuma mai wannan wurin aikin yana ganinsa.",
+    "notice": "Shafuka da fayilolin wannan filin aiki, waɗanda masu shi ke iya karantawa, saka a kwandon shara ko sharewa. Ba a nuna shafukan sirri na wani memba da kansu, da fayilolin da ke kansu ba. Ana adana abin da ka yi a nan a log ɗin audit.",
     "tabs": {
       "pages": "Shafuka",
-      "files": "Fayiloli",
-      "public": "Jama'a",
-      "log": "Rikodi"
+      "files": "Fayiloli"
     },
     "failed": "Ba a iya yin hakan ba.",
     "loadFailed": "Ba a iya loda shi ba",
@@ -1402,7 +1464,8 @@
       "takeOver": "Mika wa mai shi",
       "takeOverMessage": "Mika shafin {{title}} ga mai wurin aiki.",
       "takeOverDetail": "Mutumin da wannan shafi ya kasance nasa ya bar wurin aiki, don haka babu wanda zai iya canza wanda ya mallake shi. Mai shi zai sami cikakken izini kuma zai iya sake yanke shawarar yadda ake raba shi. Kowa zai ci gaba da samun izininsa, kuma wannan za a rubuta a rikodin mai kula da uwar garken da ke ƙasa.",
-      "takenOver": "Mai shi yanzu yana da cikakken izini ga wannan shafi."
+      "takenOver": "Mai shi yanzu yana da cikakken izini ga wannan shafi.",
+      "closed": "Ba ka buɗe wannan shafi da damarka ba, don haka ba a nuna abin da ke ciki ba."
     },
     "files": {
       "files": "Fayiloli",
@@ -1421,15 +1484,6 @@
       "historyOnlyHint": "Babu wani shafi da ke amfani da wannan fayil a yanzu; tarihin sigogin shafuka ne kaɗai ke nuni zuwa gare shi. Share shi yana saki sararinsa, kuma waɗannan sigogin za su nuna fayil ɗin ya ɓace.",
       "deleteHistoryOnlyDetail": "Tarihin sigogin shafuka ne kaɗai ke riƙe da wannan fayil. Da zarar an share shi, waɗannan sigogin ma ba za su iya buɗe shi ba, kuma ba za a iya dawo da wannan ba."
     },
-    "public": {
-      "sites": "Shafukan yanar gizo",
-      "forms": "Fom",
-      "links": "Hanyoyin haɗi",
-      "disable": "Kashe",
-      "disableMessage": "A kashe damar jama'a ga {{title}}?",
-      "disableDetail": "Adireshin jama'a zai daina aiki nan take",
-      "empty": "Babu wani abu na jama'a"
-    },
     "log": {
       "actions": {
         "browse_pages": "An duba shafuka",
@@ -1444,7 +1498,7 @@
       },
       "empty": "Babu tarihi",
       "title": "Tarihin mai kula da uwar garken",
-      "description": "Masu kula da uwar garken suna iya ganin kowane wurin aiki a uwar garken. Wannan shi ne abin da suka buɗe ko suka canza a cikin wannan wurin aiki."
+      "description": "Abin da masu gudanar da sabar suka buɗe ko suka canza a wannan filin aiki lokacin da har yanzu suke iya buɗe abin da ke ciki."
     }
   },
   "replication": {
@@ -1476,7 +1530,7 @@
     "addHelp": "Uwar garke ta biyu ta Leafen tana bin wannan ta hanyar kwafin, kuma tana karɓe aiki kai tsaye idan wannan ta daina amsawa. Tana buƙatar siga ɗaya ko sabuwa. Da adireshin Tailscale, uwar garken da ta karɓi aiki tana amsawa a wannan adireshin. Da naka domain, ka nuna domain ɗin ga uwar garken da ta karɓi aiki; da ramin sauri, adireshin yana canzawa bayan karɓe aiki.",
     "codeLabel": "Lambar haɗi",
     "copy": "Kwafi",
-    "codeHelp": "Liƙa shi a wata uwar garke a ƙarƙashin Saituna → Uwar garke → Uwar garke mai jira → Zama uwar garke mai jira. Yana ɗauke da maɓallan wurin ajiye da kalmar sirri: ba da shi ga mai gudanar da wannan uwar garke kawai. Yin sabuwar lamba yana hana tsofaffin lambobin da ba a yi amfani da su ba. Idan lamba ta je inda bai kamata ba, canza maɓallan wurin ajiye a can kuma shigar da sabbin maɓallan a wurin ajiye a nan.",
+    "codeHelp": "Manna shi a ɗaya sabar a ƙarƙashin Gudanar da sabar → Sabar jira → Zama sabar jira. Yana ɗauke da maɓallan wurin ajiyar bayanai da kalmar sirri: ba da shi kawai ga mai gudanar da wannan sabar. Yin sabon code yana kashe tsofaffin code ɗin da ba a yi amfani da su ba. Idan code ya tafi wurin da bai kamata ba, canza maɓallan wurin ajiyar bayanai a can kuma shigar da sabbin maɓallan a wurin ajiyar bayanai a nan.",
     "primaryHelp": "Idan wannan uwar garken ba ta iya isa wurin ajiyar baya ko uwar garken jiran aiki kai tsaye ba har na daƙiƙa 10, za ta daina karɓar canje-canje har sai ta iya, domin uwar garken jiran aiki ta iya karɓa cikin aminci. Yayin da take isa uwar garken jiran aiki kai tsaye, za ta ci gaba da karɓar su.",
     "paused": "Wannan uwar garke ba ta iya isa wurin ajiye, don haka ba ta karɓar canje-canje a yanzu; uwar garke mai jira na iya karɓe aiki.",
     "beating": "Tana bi",
@@ -1544,7 +1598,6 @@
     "tunnelToken": "Yana zuwa ta Cloudflare tunnel ɗinka?",
     "tunnelTokenBody": "Manna token ɗin da Cloudflare ya ba wa wannan tunnel: Leafen yana tafiyar da tunnel ɗin a wannan kwamfuta kuma yana sake haɗa shi duk lokacin da sabar ta sake tashi.",
     "domainRecommended": "An ba da shawara don sabar kamfani da sabar gida",
-    "directHint": "Don sabar kamfani, ko ɗaya da ke da hanyar shiga daga waje (port forwarding ko domain naku), ana ba da shawarar <way>Yi amfani da domain na</way>.",
     "quick": "Gwada shi na ɗan lokaci, ba tare da asusu ba",
     "quickBody": "Tunnel ɗin Cloudflare mai sauri: adireshin yana canzawa duk lokacin da aka kunna shi, wanda ke karya haɗin wakilai da hanyoyin haɗi da aka raba.",
     "later": "Daga baya",
@@ -1674,7 +1727,7 @@
     "confirmQuestion": "A matsar da wannan sabar zuwa sabuwar sabar?",
     "cancel": "Soke",
     "copy": "Kwafi",
-    "outHelp": "A sabuwar sabar, buɗe Saiti → Sabar → Mayarwa da matsarwa → Matsar da sabar zuwa nan, sannan liƙa lambar ta a nan. Sabuwar sabar na buƙatar wannan sigar ko sabuwa.",
+    "outHelp": "A sabuwar sabar, buɗe Gudanar da sabar → Maido da bayanai da motsi → Matsar da sabar zuwa nan, sannan manna code ɗinta a nan. Sabuwar sabar tana buƙatar wannan sigar ko sabuwar siga.",
     "warning": "Daga yanzu babu wanda zai iya yin canje-canje a nan, kuma adireshin nesa zai koma sabuwar sabar. Wannan sabar za ta kasance mai karantawa kawai kuma za ta nuna zuwa can; “Yi amfani da wannan sabar ita kaɗai” zai mayar da ita.",
     "copying": "Ana aika komai zuwa {{address}}… A wannan lokacin babu wanda zai iya yin canje-canje a nan.",
     "finishing": "{{address}} yana tabbatar da bayanan kuma yana mayar da su; zai sake farawa da bayanan wannan sabar.",
@@ -1689,7 +1742,7 @@
     "inHelp": "Yana ƙirƙirar lambar da za ta yi aiki na awa ɗaya. An maye gurbin komai a wannan sabar da na ɗayar sabar; ana ajiye bayanan yanzu a gefe na kwanaki 7.",
     "inNotEmpty": "Wasu mutane suna amfani da wannan sabar. Ana matsar da cikakkiyar sabar ne kawai zuwa sabar da babu wanda ke amfani da ita tukuna; a maimakon haka, matsar da wurin aiki.",
     "inCodeLabel": "Lambar sabar da ke zuwa nan",
-    "inCodeHelp": "Liƙa ta a tsohuwar sabar a ƙarƙashin Saiti → Sabar → Mayarwa da matsarwa → Matsar da wannan sabar, kafin {{time}}. Tana ba da damar waccan sabar kaɗai ta haɗa a nan: kar a raba ta.",
+    "inCodeHelp": "Manna shi a tsohuwar sabar a ƙarƙashin Gudanar da sabar → Maido da bayanai da motsi → Matsar da wannan sabar, kafin {{time}}. Yana barin wannan sabar kaɗai ta haɗa a nan: kada ka raba shi.",
     "inStoppedIncomplete": "An daina karɓa: abin da aka aiko bai zo duka ba, ko kuma bai dace da jerinsa ba.",
     "inStoppedBusy": "An daina karɓa: ana yin ajiya ko mayar da ajiya a wannan uwar garken.",
     "inStoppedFailed": "An daina karɓa: wannan uwar garken ba ta iya haɗa bayanan da suka zo ba. A duba tarihin uwar garken.",
@@ -1727,6 +1780,7 @@
   },
   "build": {
     "title": "Gini",
+    "readFailed": "Ba a iya karanta bayanan build ɗin ba.",
     "build": "Gini",
     "commit": "Kwamiti {{commit}}, an yi shi {{time}}",
     "noCommit": "Wannan ginin ba ya ɗauke da kwamitinsa.",
@@ -1749,7 +1803,8 @@
   "outward": {
     "title": "Haɗin waje",
     "switch": "Haɗa zuwa wajen wannan cibiyar sadarwa",
-    "help": "Uwar garken tana isa wajen cibiyar sadarwarta ne kawai don abin da jagorar sarrafa kai ta lissafa: dubawar yau da kullum don sabon siga da jerin masu tallafawa, kundin manhajoji, tile ɗin taswira a cikin burauza, samfotin hanyar haɗi, tunnels da sabis ɗin da aka haɗa. Bayanan wurin aiki ba sa zuwa ga ɗaya daga cikinsu da kansu. Don rufaffiyar cibiyar sadarwa, kashe wannan: sa'an nan uwar garken ba za ta isa wani abu bayan wannan kwamfuta da cibiyar sadarwarta ba, kuma uwar garken wasiƙa, mai samar da hanyar shiga, da kwafin ajiyar da ke can suna ci gaba da aiki.",
+    "help": "Sabar na fita daga cibiyar sadarwarsa ne kawai don abin da jagorar self-hosting ta lissafa: duba sabuwar siga kowace rana, kundin apps, fale-falen taswira a cikin burauza, duban farko na mahada, tunnels, da ayyukan da ka haɗa. Bayanan filin aiki ba sa zuwa ko ɗaya daga cikinsu da kansu. Don rufaffiyar cibiyar sadarwa, kashe wannan: sabar ba za ta fita wuce wannan kwamfuta da cibiyar sadarwarsa ba, kuma sabar imel, mai bayar da shiga, da ajiyar bayanai a can za su ci gaba da aiki.",
+    "helpPhone": "Sabar na fita daga cibiyar sadarwarsa ne kawai don abin da jagorar self-hosting ta lissafa: duba sabuwar siga kowace rana, fale-falen taswira a cikin burauza, duban farko na mahada, da ayyukan da ka haɗa. Bayanan filin aiki ba sa zuwa ko ɗaya daga cikinsu da kansu. Don rufaffiyar cibiyar sadarwa, kashe wannan: sabar ba za ta fita wuce wannan waya da cibiyar sadarwarsa ba, kuma sabar imel, mai bayar da shiga, da ajiyar bayanai a can za su ci gaba da aiki.",
     "environmentOff": "An kashe shi ga duk deployment ɗin ta hanyar maɓallin yanayi na uwar garke LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1800,5 +1855,22 @@
     "untrusted": "Sa hannun fayil ɗin ba maɓallin lasisin Leafen ba ne. Saka fayil ɗin daidai yadda Leafen ya aiko shi.",
     "unreachable": "Ba a iya isa ga jerin lasisin da aka soke na Leafen ba. A halin yanzu, lasisin yana aiki bisa sa hannunsa.",
     "unreachableOff": "Ba a iya karanta jerin lasisin da aka soke a nan ba: an kashe sadarwar waje, ko kuma wannan sigar ba ta bayyana adireshi gare shi ba. Lasisin yana aiki bisa sa hannunsa."
+  },
+  "services": {
+    "meta": "Ayyukan da wannan sabar ke tafiyar da su, kowanne a layinsa. Abin da ke cikin aiki, masu gudanar da wannan aikin ne ke sarrafa shi a cikin aikin.",
+    "state": {
+      "running": "Yana aiki",
+      "other": "Ba ya aiki"
+    },
+    "people_one": "mutum {{count}}",
+    "people_other": "mutane {{count}}",
+    "storage": "An ajiye {{size}}",
+    "open": "Buɗe",
+    "openNamed": "Buɗe {{name}}",
+    "readFailed": "Ba a iya loda ayyukan ba."
+  },
+  "moved": {
+    "workspacesTitle": "Wuraren aiki",
+    "workspacesBody": "An ƙaura da jerin wuraren aiki zuwa saitunan kowace ƙungiya (Saiti → Ƙungiya → Wuraren aiki), inda mai ƙungiyar da masu kula suke ganin wuraren aikin ƙungiyarsu. Babu jerin a nan don wannan asusu."
   }
 }

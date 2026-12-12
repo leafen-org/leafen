@@ -76,14 +76,18 @@ func validateSchemaBaseline(app core.App) error {
 	return validateInstanceProductExportSourceRevisionSchema(app, instanceProductExportTrackedTableNames(app), true)
 }
 
+// schemaBaselineRetirement is the migration that took a baseline object out.
+type schemaBaselineRetirement struct {
+	version int
+	name    string
+}
+
 // schemaBaselineRetired names what of the baseline a later migration took
 // out or reshaped on purpose — a table, index, trigger or view, or a
 // table's column as "table.column" — each with that migration's version and
-// name; what 835 took of areas is retiredAreaBaselineObjects.
-var schemaBaselineRetired = map[string]struct {
-	version int
-	name    string
-}{
+// name; what 835 took of areas is retiredAreaBaselineObjects, and what
+// 946–949 took of sign-in ssoConnectionsBaselineRetired.
+var schemaBaselineRetired = map[string]schemaBaselineRetirement{
 	// 832: the list an earlier wiki made of its pages (wiki_earlier_listing.go),
 	// with its indexes and triggers.
 	"leafen_wiki_pages":                                                earlierWikiListingRetired,
@@ -118,15 +122,19 @@ var schemaBaselineRetired = map[string]struct {
 	"leafen_signup_invitations.token":         {nativeInvitationCodesAtRestVersion, nativeInvitationCodesAtRestName},
 	"leafen_workspace_invite_links.token":     {nativeInvitationCodesAtRestVersion, nativeInvitationCodesAtRestName},
 	"leafen_teamspace_invite_links.token":     {nativeInvitationCodesAtRestVersion, nativeInvitationCodesAtRestName},
+	// 950: groups' names told apart by case, keyed by the name as written
+	// (group_names_case_schema.go).
+	"idx_leafen_permission_groups_active_name": {nativeGroupNamesCaseVersion, nativeGroupNamesCaseName},
+	"idx_leafen_organization_groups_name":      {nativeGroupNamesCaseVersion, nativeGroupNamesCaseName},
 }
 
-var earlierWikiListingRetired = struct {
-	version int
-	name    string
-}{832, "native_retire_earlier_wiki_listing"}
+var earlierWikiListingRetired = schemaBaselineRetirement{832, "native_retire_earlier_wiki_listing"}
 
 func schemaBaselineObjectRetired(app core.App, object string) (bool, error) {
 	retiredBy, listed := schemaBaselineRetired[object]
+	if !listed {
+		retiredBy, listed = ssoConnectionsBaselineRetired[object]
+	}
 	if !listed && retiredAreaBaselineObjects[object] {
 		retiredBy.version, retiredBy.name, listed = nativeRetireAreasVersion, nativeRetireAreasName, true
 	}

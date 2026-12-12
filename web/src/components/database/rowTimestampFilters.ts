@@ -3,11 +3,11 @@ import { filterGroupTerms, type FilterTerm } from "./filterGroupTerms";
 
 /**
  * When a row's page was created or last edited, which a view's filter may
- * name without a property, as Notion's API sets one ({"timestamp":
- * "created_time", ...}) and the server keeps it under the query's own
- * timestamp properties (database_query_row_timestamps.go). Notion's view
- * keeps its rows by such a rule and counts it in its "규칙 N개", but shows no
- * row for it in its filter (seen 2026-11-11); so does this one.
+ * name without a property ({"timestamp": "created_time"...}) and the
+ * server keeps it under the query's own timestamp properties
+ * (database_query_row_timestamps.go). The view keeps its rows by such a
+ * rule and counts it in its "규칙 N개", but shows no row for it in its
+ * filter.
  */
 const ROW_TIMESTAMP_FILTER_PROPERTIES: readonly DbProperty[] = [
   { id: "leafen:row-created-time", type: "created_time" },

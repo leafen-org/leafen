@@ -19,6 +19,20 @@ export function blockDefLabel(def: BlockDef): string {
   return i18next.t(blockLabelKey(def));
 }
 
+/**
+ * A block's name in the "/" menu, where a language names the block it adds
+ * apart from the block itself (Japanese's file block, "ファイル＆メディア"
+ * there and "ファイル" as a block): that language's own name, else
+ * blockDefLabel.
+ */
+export function blockInsertLabel(def: BlockDef): string {
+  if (!def.app && !def.action && !def.id) {
+    const own = i18next.getResource(i18next.resolvedLanguage ?? i18next.language, "blocks", `defs.${blockDefKey(def)}.insertLabel`);
+    if (typeof own === "string" && own) return own;
+  }
+  return blockDefLabel(def);
+}
+
 /** Display description for a block def in the active UI language. */
 export function blockDefDescription(def: BlockDef): string {
   if (def.appAction && def.app) return i18next.t("slashMenu:appActionDescription", { app: def.app.name });

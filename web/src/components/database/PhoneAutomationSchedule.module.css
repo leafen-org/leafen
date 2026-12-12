@@ -1,9 +1,7 @@
-/* A recurring trigger's sheet at the screen's bottom, as Notion's (seen
-   2026-10-24 at 375px): white 46px rows, the label 16px dark 16px in, the
-   value 16px grey at the end; no grip. Its rows, the week's days and "다음
-   주기" are a bottom list's, each a 1px parting, the row and its line
-   (PhoneSheetRows.module.css .menu .row; Notion's, seen 2026-12-08 on the
-   A90 at 411, light and dark). */
+/* A recurring trigger's sheet at the screen's bottom: white 46px rows,
+   the label 16px dark 16px in, the value 16px grey at the end; no grip.
+   Its rows, the week's days and "다음 주기" are a bottom list's, each a 1px
+   parting, the row and its line (PhoneSheetRows.module.css .menu .row). */
 .sheet {
   max-height: none;
 }
@@ -41,11 +39,10 @@ button.row:active {
   gap: 6px;
 }
 
-/* The sheet's number fields, as Notion's (seen 2026-12-08 on the A90 at 411,
-   light and dark, in two tabs): a text field 28 high, rounded 6, a text
-   field's faint ground and 1px ring, blue inside and out while it is typed
-   in, its 14px/20 number at its start — "매 [1]"'s 34 across, 4 and 8 in
-   (its number 18 across), and the end's "실행 횟수" 60 across, 4 and 10 in. */
+/* The sheet's number fields: a text field 28 high, rounded 6, a text field's
+   faint ground and 1px ring, blue inside and out while it is typed in, its
+   14px/20 number at its start — "매 [1]"'s 34 across, 4 and 8 in (its number
+   18 across), and the end's "실행 횟수" 60 across, 4 and 10 in. */
 .field {
   display: flex;
   flex: none;
@@ -80,10 +77,9 @@ button.row:active {
   padding: 4px 8px;
 }
 
-/* "주 ⌄", "1번째 ⌄": a choice beside it in a chip of the same height, as
-   Notion's (seen the same day): 1px of the buttons' outline round no ground
-   of its own, 4 and 8 in, its 14px words 500 and 8 before a 16px high "⌄"
-   in the icons' grey. */
+/* "주 ⌄", "1번째 ⌄": a choice beside it in a chip of the same height: 1px of
+   the buttons' outline round no ground of its own, 4 and 8 in, its 14px
+   words 500 and 8 before a 16px high "⌄" in the icons' grey. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -106,10 +102,10 @@ button.row:active {
 }
 
 /* A week's days: 44px circles spread over the sheet's width 16 in from
-   either side, the first and last at its edges, the chosen blue — Notion's
-   row is a flex row of space-between (seen 2026-12-08 on the A90 at 411:
-   centres 38 to 373, 55.9 apart), 8 under its parting and 8 over its line;
-   their colours the schedule's day tokens (dateDays.css), in both themes. */
+   either side, the first and last at its edges, the chosen blue — a flex
+   row of space-between, 8 under its parting and 8 over its
+   line; their colours the schedule's day tokens (dateDays.css), in both
+   themes. */
 .days {
   display: flex;
   justify-content: space-between;
@@ -152,7 +148,7 @@ button.row:active {
   font-size: 14px;
 }
 
-/* "필수 필드 누락" in its place, in the failure red, as Notion's (seen 2026-12-08 on the A90: 14px, #e56458). */
+/* "필수 필드 누락" in its place, in the failure red (14px, #e56458). */
 .missing {
   color: var(--danger);
 }
@@ -173,8 +169,7 @@ button.row:active {
   color: var(--text-default);
 }
 
-/* The start's month alone in a sheet, as Notion's (seen 2026-12-08 on the
-   A90 at 411, light and dark, in two tabs): the month's box 22 in from the
+/* The start's month alone in a sheet: the month's box 22 in from the
    sheet's top, sides and foot — the sheet's 18, 14 and 14 round a box of 4,
    8 and 8 — so its last week's days stand 26 over the foot. */
 .calendarMenu {
@@ -184,7 +179,7 @@ button.row:active {
 }
 
 /* The end's month under its choices: 12 under "특정 날짜" and 16 over the
-   sheet's foot, Notion's 8 round a box of 4 and 8 (seen the same day). */
+   sheet's foot, 8 round a box of 4 and 8. */
 .calendar {
   padding: 12px 0 16px;
 }
@@ -193,11 +188,10 @@ button.row:active {
   padding: 0;
 }
 
-/* Days before the earliest are Notion's disabled days: faint
+/* Days before the earliest are disabled days: faint
    (--date-disabled-text) over the months either side's grey, and a press
-   passes them by, no ring and no pick (seen 2026-12-08 on the A90 at 411,
-   an automation's start and end, light and dark, in two tabs); the month
-   still moves back past them. */
+   passes them by, no ring and no pick; the month still moves back past
+   them. */
 .day[data-past="true"][data-date] {
   color: var(--date-disabled-text);
   pointer-events: none;
@@ -211,9 +205,9 @@ button.row:active {
   font-size: 14px;
 }
 
-/* The end's chosen rows, as Notion's (seen 2026-12-08 on the A90 at 411):
-   "특정 날짜" with its day at the end in the values' grey, 16px/22 and no ✓;
-   "실행 횟수" with its count in a 60×28 field (.field) 4 before the ✓. */
+/* The end's chosen rows: "특정 날짜" with its day at the end in the values'
+   grey, 16px/22 and no ✓; "실행 횟수" with its count in a 60×28 field
+   (.field) 4 before the ✓. */
 .endDay {
   color: var(--text-secondary);
   line-height: 22px;

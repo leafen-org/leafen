@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { CommentAddIcon, FolderIcon, InfoIcon, PhotoIcon, SmileyIcon, VerifiedIcon } from "@/icons/leafen";
 import { PhoneSheetRow } from "../shell/PhoneSheet";
 import { usePhoneVerifyOffer } from "./PagePhoneVerifySheet";
+import { PhoneBacklinksRow } from "./PageBacklinksPhone";
 
 /** What a head's option row would offer, which a phone's "…" sheet offers in its place. */
 export type PageHeadSheetOffer = {
@@ -45,16 +46,11 @@ export function usePageHeadSheetOffer(pageId: string | undefined) {
 }
 
 /**
- * The head's options as rows of a page's "…" sheet, where Notion's Android
- * app puts them (seen 2026-12-02 on the Galaxy A90, an editing guest's page,
- * full-page database and database page, a comment-only guest's page;
- * 2026-12-03, a member's page and full-page database):
+ * The head's options as rows of a page's "…" sheet on a phone:
  * "아이콘 추가", "커버 추가" ("커버 변경하기" once it has one), a database's
- * "설명 추가", "댓글 추가", "이동 경로 보기", in the group after "휴지통으로
+ * "설명 추가", "댓글 추가", "↙ N개의 백링크" while it has any, "이동 경로 보기", in the group after "휴지통으로
  * 이동", before its customizing rows. Each closes the sheet and starts on the
- * page; "이동 경로 보기" opens the path's sheet, as the app's does (seen
- * 2026-12-02 on the A90 three times: an editing guest's page and database
- * page, a read-only guest's page, whose sheet has that row alone). After it,
+ * page; "이동 경로 보기" opens the path's sheet. After it,
  * for the workspace's people, "인증 추가 ›" ("인증됨" at its end once
  * verified), whose sheet opens over this one (usePhoneVerifySheet).
  */
@@ -75,6 +71,7 @@ export function PageHeadSheetRows({ pageId, offer, onClose }: { pageId?: string;
         data={{ "data-page-head-sheet": "description" }} /> : null}
       {offer.comment ? <PhoneSheetRow more={false} icon={<CommentAddIcon size="regular" />} label={t("addComment")} onPress={press("comment")}
         data={{ "data-page-head-sheet": "comment" }} /> : null}
+      <PhoneBacklinksRow pageId={pageId} onClose={onClose} />
       {offer.path ? <PhoneSheetRow more={false} icon={<FolderIcon size="regular" />} label={t("showPath")} onPress={press("path")}
         data={{ "data-page-head-sheet": "path" }} /> : null}
       {verify ? <PhoneSheetRow icon={<VerifiedIcon size="regular" />} label={t("addVerification")} value={verify.verified ? t("verify.verified") : undefined}

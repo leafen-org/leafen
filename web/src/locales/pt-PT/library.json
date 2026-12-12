@@ -168,6 +168,7 @@
     "empty": "Não há ficheiros de documentos nas páginas que pode ver.",
     "noMatch": "Nenhum documento encontrado",
     "loadFailed": "Não foi possível carregar os documentos",
+    "loading": "A carregar documentos…",
     "open": "Abrir {{name}}",
     "newDocument": "Novo documento",
     "where": "Em",

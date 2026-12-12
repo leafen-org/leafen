@@ -5,19 +5,16 @@ import (
 	"strings"
 )
 
-// A copy's links name its copies as its mentions do, as Notion's duplicate
-// does (seen 2026-11-23 twice, in two tabs, a page under the test page with
-// a sub-page, an inline database and its row: a link to the sub-page — at
-// notion.so, at app.notion.com, with a block's anchor — to the row and to
-// the database became /p/ and the copy's ID, the anchor the copied block's,
-// in the body and in the database's text cell alike; a link to a page
-// outside the copied page kept its address). The copy's link is a link in
-// the app, whatever the original's form: Notion's public API reads every
-// copied link relative — the page alone and at a block alike, written in
-// its JSON (/ID) or its Markdown (its app's address, relative or full, or
-// notion.so's with the title) — where the original's Markdown link reads
-// its app's full address, and its query is gone (seen 2026-12-08 twice, in
-// two tabs). Here a link naming, by an address of this server's — the
+// A copy's links name its copies as its mentions do: a link to a copied
+// sub-page, row or database — with a block's anchor too — becomes /p/ and
+// the copy's ID, the anchor the copied block's, in the body and in a
+// database's text cell alike; a link to a page outside the copied page
+// keeps its address. The copy's link is a link in the app, whatever the
+// original's form, so the public API reads every copied link relative —
+// the page alone and at a block alike, written in its JSON (/ID) or its
+// Markdown — where the original's Markdown link reads its app's full
+// address, and its query is gone. Here a link naming, by an address of
+// this server's — the
 // app's /p/ID or the title before the ID, the API's /pages/ID,
 // leafen://page/ID, whatever host before them — a page, a row page or a
 // database the copy carries becomes the app's own link to the copy, /p/ and

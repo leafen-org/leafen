@@ -22,9 +22,7 @@ export type BoardBucket<Row> = {
   /**
    * A status option drawn in its group's color, none chosen: its chip takes
    * the group's color and its column a default one's — wash, cards, "⋯ +"
-   * and "+ 새 페이지" — as Notion's board draws a status's "Not started"
-   * (seen 2026-11-15: chip gray, "⋯ +" rgb(188,186,182) and cards
-   * rgb(32,32,32) as a "default" option's, against a "gray" one's 142 and 44).
+   * and "+ 새 페이지" — as a board draws a status's "Not started".
    */
   colorFromGroup?: boolean;
   page?: GroupPage;
@@ -61,11 +59,9 @@ export const nativeBoardQueryBounds = Object.freeze({
   maxRows: UNBOUNDED,
   maxProperties: UNBOUNDED,
   maxPages: UNBOUNDED,
-  // As many sorts, conditions and groups as a view holds (Notion states
-  // none); a group in a group in the advanced filter and no deeper, the
-  // advanced filter's own counted 0, as Notion's (seen 2026-11-03 and
-  // 2026-11-19: three levels; the server's maxDatabaseQueryFilterDepth
-  // counts the same three from 1).
+  // As many sorts, conditions and groups as a view holds (no limit is
+  // stated); a group in a group in the advanced filter and no deeper, the
+  // advanced filter's own counted 0.
   maxSorts: UNBOUNDED,
   maxFilters: UNBOUNDED,
   maxFilterGroups: UNBOUNDED,

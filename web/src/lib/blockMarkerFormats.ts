@@ -1,13 +1,13 @@
 import { compareGraphOrder, type GraphBlock } from "@/contentGraph";
 
-// A bulleted list's "목록 형식" and a quote's "인용 크기", as Notion's (seen
-// 2026-10-12): 기본 · 속이 찬 원 · 속이 빈 원 · 정사각형 for a list, and
+// A bulleted list's "목록 형식" and a quote's "인용 크기":
+// 기본 · 속이 찬 원 · 속이 빈 원 · 정사각형 for a list, and
 // 기본 · 크게 for a quote, its text 1.2 times as large. 기본 stores nothing.
 // A bullet keeps the format chosen on it alone, as a numbered item does
 // (numberedList.ts); one without takes the bullet before it's, and the first
-// of a run its depth's (seen 2026-11-11: a bullet added after the list's
-// items took its ◦, one added before them stayed •, and with the first item
-// gone the rest went back to •).
+// of a run its depth's (a bullet added after the list's items takes its ◦,
+// one added before them stays •, and with the first item gone the rest go
+// back to •).
 
 export type BulletedListFormat = "disc" | "circle" | "square";
 
@@ -20,8 +20,8 @@ export function bulletedListFormat(block: GraphBlock): BulletedListFormat | null
   return value === "disc" || value === "circle" || value === "square" ? value : null;
 }
 
-// "기본" takes its glyph from how deep the bullet sits in bullets, as
-// Notion's does: • ◦ ▪, then again (seen 2026-10-31).
+// "기본" takes its glyph from how deep the bullet sits in bullets: • ◦ ▪,
+// then again, so each depth reads apart.
 const DEPTH_FORMATS: readonly BulletedListFormat[] = ["disc", "circle", "square"];
 
 const bulletIndexes = new WeakMap<readonly GraphBlock[], {

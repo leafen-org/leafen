@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Dit is ’n tydelike adres: dit verander elke keer wanneer Leafen weer begin (ná ’n opdatering, of ’n herbegin van hierdie rekenaar of van Docker) en wanneer die tonnel af- en aangeskakel word, en dan hou agente, telefone en skakels wat dit gebruik op om te werk. Vir ’n adres wat bly, gebruik jou eie domein, jou eie Cloudflare-tonnel of Tailscale in Instellings → Bediener → Toegang van buite.",
+  "quickAddressChanges": "Dit is 'n tydelike adres: dit verander elke keer wanneer Leafen weer begin (na 'n opdatering, of wanneer hierdie rekenaar of Docker herbegin word) en wanneer die tonnel af- en aangeskakel word, en dan hou agente, fone en skakels wat dit gebruik op om te werk. Vir 'n adres wat bly, gebruik jou eie domein, jou eie Cloudflare-tonnel of Tailscale in Bedieneradministrasie → Toegang van buite.",
   "serverBusy": "Die bediener was te besig om dit te doen. Probeer oor ’n oomblik weer.",
   "retry": "Probeer weer",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "Hierdie app is nie op hierdie bediener geïnstalleer nie. Vra ’n administrateur om dit te installeer.",
       "notInstalledRequest": "Hierdie app is nie op hierdie bediener geïnstalleer nie. Jy kan dit in die lys van apps aanvra.",
-      "notInstalledManager": "Hierdie app is nie op hierdie bediener geïnstalleer nie. Jy kan dit in Bediener → Apps vind en installeer.",
+      "notInstalledManager": "Hierdie app is nie op hierdie bediener geïnstalleer nie. Jy kan dit in Bedieneradministrasie → App-katalogus vind en installeer.",
       "stopped": "’n Administrateur het hierdie app gestop.",
-      "stoppedManager": "Hierdie app is gestop. Jy kan dit in Bediener → Apps weer aanskakel.",
+      "stoppedManager": "Hierdie app is gestop. Jy kan dit weer in Bedieneradministrasie → App-katalogus aanskakel.",
       "trashed": "’n Administrateur het hierdie app verwyder.",
-      "trashedManager": "Hierdie app is in die asblik (permanent verwyder op {{date}}). Jy kan dit in Bediener → Apps herstel.",
+      "trashedManager": "Hierdie app is in die asblik (permanent verwyder op {{date}}). Jy kan dit in Bedieneradministrasie → App-katalogus herstel.",
       "revoked": "’n Appkatalogus het hierdie weergawe teruggetrek, daarom het die app gestop. Vra ’n administrateur om dit na ’n ander weergawe op te dateer.",
-      "revokedManager": "’n Appkatalogus het hierdie weergawe teruggetrek, daarom het die app gestop. Dateer dit in Bediener → Apps op na ’n ander weergawe om dit weer te gebruik.",
+      "revokedManager": "'n App-katalogus het hierdie weergawe herroep, so die app het gestop. Dateer dit op na 'n ander weergawe in Bedieneradministrasie → App-katalogus om dit weer te gebruik.",
       "notGranted": "Jy is nie een van die mense wat hierdie app mag gebruik nie. Vra ’n administrateur.",
       "notGrantedAdd": "Jy het hierdie app nog nie bygevoeg nie. Jy kan dit self in die lys van apps byvoeg.",
-      "notGrantedManager": "Jy is nog nie een van die mense wat hierdie app mag gebruik nie. Kies in Bediener → Apps wie dit mag gebruik.",
+      "notGrantedManager": "Jy is nog nie een van die mense wat hierdie app mag gebruik nie. Die eienaar of administrateurs van 'n organisasie skakel dit aan in Instellings → Organisasie → Apps; vir werkruimtes buite 'n organisasie is dit in Bedieneradministrasie → App-katalogus.",
       "otherOrganization": "Hierdie app word in ’n ander een van jou organisasies gebruik, nie in dié van hierdie werkruimte nie.",
       "guest": "Jy is hier ’n gas, daarom kan jy nie programme gebruik nie: dié is vir werkspasielede. ’n Administrateur kan jou eers as lid by ’n werkspasie voeg.",
-      "openServerApps": "Open Bediener → Apps",
-      "browseApps": "Blaai deur apps"
+      "openServerApps": "Maak die app-katalogus oop",
+      "browseApps": "Blaai deur apps",
+      "notGrantedOrganization": "Jy is nie een van die mense wat hierdie app in hierdie organisasie mag gebruik nie. Jy kan dit in Instellings → Organisasie → Apps aanskakel.",
+      "openOrganizationApps": "Maak die organisasie se apps oop"
     },
     "unreachableTitle": "Kon nie die app open nie",
     "unreachable": "Kon nie Leafen bereik nie. Probeer weer.",
@@ -248,7 +250,7 @@
       "admins": "Op hierdie bediener installeer die administrateurs van die bediener apps.",
       "request": "Vra vir 'n app en 'n administrateur beoordeel en installeer dit.",
       "allowlist": "Jy kan apps byvoeg wat jou bediener se administrateurs toelaat.",
-      "manager": "Sodra jy 'n app installeer, kan die mense wat jy kies dit dadelik gebruik. Verander wie in Instellings → Bediener → Apps."
+      "manager": "Sodra jy 'n app installeer, kan lede van elke organisasie dit dadelik gebruik; die eienaar of administrateurs van elke organisasie skakel dit in Instellings → Organisasie → Apps af."
     },
     "open": "Open",
     "opensFromFiles": "Open vanaf lêers",
@@ -266,6 +268,7 @@
     "requestFailed": "Kon nie die versoek stuur nie.",
     "addFailed": "Kon nie die app byvoeg nie",
     "inTrash": "Hierdie app is in die asblik. Vra ’n administrateur om dit te herstel.",
+    "inTrashShort": "In asblik",
     "credentials": {
       "title": "Wat jy aan apps gegee het",
       "note": "Apps sien dit nooit nie; Leafen vul dit in wanneer ’n app namens jou koppel. Verwyder een sodat die app dit nie meer gebruik nie.",
@@ -418,5 +421,33 @@
     "two": "{{first}} en {{second}}",
     "more_one": "{{first}} en {{count}} ander",
     "more_other": "{{first}} en {{count}} ander"
+  },
+  "guide": {
+    "databases": "Meer oor databasisse",
+    "reminders": "Meer oor herinneringe",
+    "automations": "Meer oor outomatiserings",
+    "teamspaces": "Meer oor spanruimtes",
+    "teamspaceSecurity": "Meer oor spanruimtesekuriteit",
+    "help": "Hulp",
+    "learnMore": "Leer meer",
+    "grouping": "Meer oor groepering",
+    "properties": "Meer oor eienskappe",
+    "dataSources": "Meer oor databronne",
+    "relations": "Meer oor relasies",
+    "rollups": "Meer oor rollups",
+    "formulas": "Meer oor formules",
+    "charts": "Meer oor grafieke",
+    "forms": "Meer oor vorms",
+    "importing": "Leer meer oor invoer",
+    "sites": "Leer meer oor Leafen-webwerwe",
+    "tasks": "Leer meer oor taakdatabasisse",
+    "sprints": "Leer meer oor sprints",
+    "webhooks": "Leer meer oor webhook-aksies",
+    "roles": "Leer meer oor elke rol",
+    "deleteWorkspace": "Leer meer oor die verwydering van 'n werkspasie",
+    "notifications": "Leer meer oor kennisgewings",
+    "managedUsers": "Leer meer oor bestuurde gebruikers",
+    "singleSignOn": "Leer meer oor SAML SSO",
+    "connections": "Leer meer oor API-tokenverbindings."
   }
 }

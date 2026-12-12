@@ -1,7 +1,33 @@
-/* global AbortController, addEventListener, Boolean, clearTimeout, Date, document, encodeURIComponent, fetch, Intl, JSON, localStorage, location, Math, matchMedia, navigator, Number, performance, sessionStorage, setTimeout, String */
+/* global AbortController, addEventListener, Boolean, clearTimeout, Date, document, encodeURIComponent, fetch, Intl, JSON, localStorage, location, Math, matchMedia, navigator, Number, Object, performance, sessionStorage, setTimeout, String, URL */
 
 // Every page of the app runs this first, an older build's page too, before
 // any of the app's code: what it does can't wait for that code to come.
+
+// A provider sign-in's return (Google, OIDC, a company's SAML) puts back the
+// tab's storage its sign-in left with, before anything reads it: Chrome may
+// open the page coming back from the provider's site with the tab's session
+// storage as another of the tab's pages last saw it, and what the sign-in
+// screen kept for after the sign-in was gone. The page kept it as it left,
+// under the trip's state its place carries there and back
+// (lib/providerTabStorage.ts), in lib/tripRecord.ts's record: taken once,
+// read only within its hour.
+(() => {
+  try {
+    const entry = performance.getEntriesByType("navigation")[0];
+    const loaded = new URL(entry && entry.name ? entry.name : location.href);
+    if (loaded.pathname !== "/auth/callback" && loaded.pathname !== "/auth/saml/callback") return;
+    const trip = /[?&]trip=([0-9a-f]{36})$/u.exec((loaded.searchParams.get("place") || "").split("#")[0]);
+    if (!trip) return;
+    const name = `leafen:v2:trip:provider-sign-in:${trip[1]}`;
+    const kept = JSON.parse(localStorage.getItem(name) || "null");
+    localStorage.removeItem(name);
+    if (!kept || typeof kept.at !== "number" || Date.now() - kept.at > 60 * 60 * 1000 || !kept.value || typeof kept.value !== "object") return;
+    sessionStorage.clear();
+    for (const [key, value] of Object.entries(kept.value)) if (typeof value === "string") sessionStorage.setItem(key, value);
+  } catch {
+    // The tab's storage reads as it came.
+  }
+})();
 
 // The person's light or dark look, before anything is drawn. What the head
 // names by the look follows it, here and as it changes (lib/theme.ts): each
@@ -10,8 +36,7 @@
 // — Android's Chrome keeps the colors it was installed with, one of each;
 // and, opened as an installed app, the color of the status and navigation
 // bars, Leafen's soft ground of the look (index.html's bar strips), at once
-// as the look changes. A browser tab names none, keeping its own toolbar, as
-// Notion's page names none.
+// as the look changes. A browser tab names none, keeping its own toolbar.
 (() => {
   let theme = "light";
   try {
@@ -29,8 +54,8 @@
   // edges itself (screenEdgeColours.ts), so its page keeps its own ground
   // under the loading screen — not the soft ground and edge strips a phone's
   // browser colours its bars from (globals.css, index.html) — and the bars
-  // go from the launch screen to the first screen at once, as Notion's app's
-  // (seen 2026-12-06 on a Galaxy A90: Leafen's went white, then #f9f8f7 for
+  // go from the launch screen to the first screen at once, with no flash
+  // between (on a Galaxy A90 they had gone white, then #f9f8f7 for
   // about 0.2 s, then white).
   try {
     if (/Android/i.test(navigator.userAgent) && /^https?:\/\/wails\.localhost$/.test(location.origin)) {
@@ -58,8 +83,7 @@
 // The page's own loading screen (index.html's boot-screen) says so when the
 // app doesn't come: a request for its code or styles that failed or stalled
 // left the screen with the mark alone and no word (2026-11-25, a NAS page in
-// an app's browser; Notion's page keeps its spinner with no word, failed or
-// stalled, seen 2026-11-25 for 90 s). Past NOTICE_AFTER_MS with nothing
+// an app's browser). Past NOTICE_AFTER_MS with nothing
 // drawn, or at once when one of the app's files fails, it says "연결 중…",
 // or "연결할 수 없음" where the server said it is away, with "다시 시도" — in
 // the language the app would start in, as far as the page knows it before
@@ -138,10 +162,10 @@
 
   // The language the app would start in (i18n/index.ts initI18n): the
   // signed-in account's, kept in this browser by the app — a share's page
-  // follows the browser — else the one chosen here before any account, or
-  // carried by someone adding one in this tab, else the browser's, else
-  // English. The Mac and Windows app keep a tab's account in its own
-  // storage (lib/tabSignIn.ts), not the session's.
+  // follows the browser; in the app's window, whose sign-in the app keeps,
+  // the account it showed last (lib/appWindowAccount.ts) — else the one
+  // chosen here before any account, or carried by someone adding one in this
+  // tab, else the browser's, else English.
   const bootLanguage = () => {
     const asked = [];
     try {
@@ -149,10 +173,10 @@
       try {
         const session = JSON.parse(localStorage.getItem("leafen:v2:session") || "null");
         if (typeof session?.token === "string" && typeof session.user?.id === "string") user = session.user.id;
-        else user = JSON.parse(sessionStorage.getItem("leafen:v2:tab-sign-in") || "null")?.user || "";
       } catch {
         user = "";
       }
+      if (!user) user = localStorage.getItem("leafen:app-window-account") || "";
       if (user && !/^\/share\/[^/?#]+\/?$/u.test(location.pathname)) {
         asked.push(localStorage.getItem(`leafen:language:${encodeURIComponent(String(user).trim())}`));
       }

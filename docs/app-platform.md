@@ -23,17 +23,28 @@ See [What an app is](apps.md#what-an-app-is) and [The manifest](apps.md#the-mani
 
 ## 3. Installs, organizations and permissions
 
-An app is installed once per server. Each organization that uses it gets its
-own app workspace and data, and the administrator chooses who there may use it
-and approves exactly what it may reach. An install gives the app to no one
-until then: every answer that shows it (`POST /admin/apps/installs`, its
-`grants`, `GET /admin/apps`) carries `next`, how to choose who, while no one
-may. An organization's apps are for the owners and members of its workspaces;
-its guests use none, and the apps list (`GET /app-catalog`, each app's
-`unavailable`) and an app's page (`GET /app-availability`, state `guest`) tell
-a guest so, as they tell anyone else that an installed app isn't given to them
-(`notGranted`). See [What an app is](apps.md#what-an-app-is)
-and [The manifest](apps.md#the-manifest).
+An app is installed once per server, by its administrator, who approves
+exactly what it may reach; the server page's App catalog installs, updates,
+signs and removes it. Each organization that uses it gets its own app
+workspace and data. A new install is open to every organization's people at
+once — the owners and members of its workspaces, never its guests — and the
+install's review says so before it is approved (`openByDefault` on its
+answers). Each organization's owner or IT admin turns an app off there, or
+names the people and groups who may use it, in the organization's settings ›
+Apps (`GET /organizations/{organizationId}/apps`, `PUT …/apps/{installId}/grant`),
+where they also set its strict mode and its oversight of every app action
+(`PUT …/apps/settings`);
+turned off, its data in the organization stays for when it is turned on again.
+An app installed before new installs opened by default keeps each
+organization's choice as it was, closed where none was made: its answers
+(`POST /admin/apps/installs`, `grants`, `GET /admin/apps`) carry `next`, how to
+turn it on, while no one may use it. The apps list (`GET /app-catalog`, each
+app's `unavailable`) and an app's page (`GET /app-availability`, state `guest`)
+tell a guest they use none, as they tell anyone else that an installed app
+isn't given to them (`notGranted`). Today an app is an app of the pages; the
+parts other services give it later are added without breaking an app already
+made. See [What an app is](apps.md#what-an-app-is) and
+[The manifest](apps.md#the-manifest).
 
 ## 4. The screen: a sealed frame and its channel
 

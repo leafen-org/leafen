@@ -237,7 +237,7 @@ func beginMFAChallengeForSignInInTransaction(
 	method string,
 	providerSecondFactor string,
 ) (sessionResponse, authMFAChallengeResponse, bool, error) {
-	if err := authorizeEnterpriseSSOSignIn(app, user.Id, method, ""); err != nil {
+	if err := authorizeSignInBeforeChallenge(app, user.Id, method); err != nil {
 		return sessionResponse{}, authMFAChallengeResponse{}, false, err
 	}
 	if _, enabled, err := verifiedTOTPMFAFactor(app, user.Id); err != nil || !enabled {

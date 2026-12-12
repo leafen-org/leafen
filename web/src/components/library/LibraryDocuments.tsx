@@ -5,7 +5,7 @@ import { fileOpenersFor } from "@/components/apps/AppFileOpener";
 import { openAppFile } from "@/components/apps/appFileOpening";
 import { fileOpening } from "@/components/apps/fileOpenRule";
 import { useUsableAppList, withAppInstalledAgain } from "@/components/apps/useUsableApps";
-import { NotionSelect } from "@/components/database/NotionSelect";
+import { MenuSelect } from "@/components/database/MenuSelect";
 import { TopBar } from "@/components/page/TopBar";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
@@ -24,6 +24,7 @@ import { LeafenApiError } from "@/apiTransport";
 import type { Page, Session, Workspace } from "@/types";
 import type { WorkspaceDocument, WorkspaceDocumentKind } from "@/workspaceMembershipWire.generated";
 import { LIBRARY_DOCUMENT_KINDS, useLibraryDocumentsChoice, useWorkspaceDocuments, type LibraryDocumentKindChoice } from "./libraryDocumentsData";
+import { LibraryDocumentsLoading } from "./LibraryDocumentsLoading";
 import { LibraryDocumentsPhoneChoice } from "./LibraryDocumentsPhoneChoice";
 import { LibraryNewDocumentMenu, libraryNewDocumentChoices, type LibraryNewDocumentChoice } from "./LibraryNewDocumentMenu";
 import { LibrarySearch } from "./LibrarySearch";
@@ -35,7 +36,7 @@ import { ownWords } from "@/lib/textDirection";
 
 const NAME_WIDTH = 420;
 const COLUMN_WIDTH = 200;
-/** The lines' run past the last column, as Notion's library table. */
+/** The lines' run past the last column. */
 const TABLE_END = 24;
 const COLUMNS = ["page", "creator", "edited"] as const;
 /** How long typing rests before the search reads. */
@@ -54,7 +55,7 @@ function DocumentKindIcon({ kind }: { kind: WorkspaceDocumentKind }) {
  * name over the start of its words, its page, who put it there and when it
  * last changed — latest change or name first, one kind at a time, found by
  * name or words from "검색" — on a phone "검색", then "형식" and "정렬" as
- * the row's marks, as Notion's phone row is icons, their choices on a sheet. A file opens straight in the app that opens its
+ * the row's marks, their choices on a sheet. A file opens straight in the app that opens its
  * kind, editing as the reader may edit its page; without one, its page
  * opens. Reads to the end with "더 보기". "새 문서" starts one of the kinds
  * the reader's apps start in their own "문서" page or one they choose, and
@@ -160,14 +161,14 @@ export function LibraryDocuments({ session, workspace, pages, views, list, canCr
     <LibraryDocumentsPhoneChoice label={t("library:documentList.kind")} icon={<FilterIcon size="small" aria-hidden="true" />}
       chosen={choice.kind !== ""} value={choice.kind} options={kindOptions} onChange={chooseKind} />
   ) : (
-    <NotionSelect ariaLabel={t("library:documentList.kind")} className={documentStyles.choice} buttonClassName={documentStyles.choiceButton}
+    <MenuSelect ariaLabel={t("library:documentList.kind")} className={documentStyles.choice} buttonClassName={documentStyles.choiceButton}
       value={choice.kind} options={kindOptions} onChange={chooseKind} />
   );
   const sortChoice = phone ? (
     <LibraryDocumentsPhoneChoice label={t("library:documentList.sort")} icon={<SortIcon size="small" aria-hidden="true" />}
       chosen={choice.sort === "name"} value={choice.sort} options={sortOptions} onChange={chooseSort} />
   ) : (
-    <NotionSelect ariaLabel={t("library:documentList.sort")} className={documentStyles.choice} buttonClassName={documentStyles.choiceButton}
+    <MenuSelect ariaLabel={t("library:documentList.sort")} className={documentStyles.choice} buttonClassName={documentStyles.choiceButton}
       value={choice.sort} options={sortOptions} onChange={chooseSort} />
   );
   const actions = (
@@ -182,7 +183,7 @@ export function LibraryDocuments({ session, workspace, pages, views, list, canCr
   const filtered = query !== "" || choice.kind !== "";
   return (
     <>
-      {/* The bar names nothing; the page heads itself, as Notion's library (seen 2026-10-31). */}
+      {/* The bar names nothing; the page heads itself. */}
       <TopBar title={t("library:title")} crumbs={<></>} />
       <div className={styles.wrap} data-library-view="documents">
         <header className={styles.header}>
@@ -234,7 +235,7 @@ export function LibraryDocuments({ session, workspace, pages, views, list, canCr
                     </span>
                     <span className={styles.column} role="cell" data-library-cell="page">
                       <button type="button" className={styles.sourceButton} onClick={() => openPage(document)}>
-                        <PageIconGlyph page={{ icon: document.pageIcon, iconType: document.pageIconType as Page["iconType"] }} size={16} emojiBox={18} />
+                        <PageIconGlyph page={{ icon: document.pageIcon, iconType: document.pageIconType as Page["iconType"] }} size={16} emojiBox={18} emojiRoom={16} />
                         <span className={styles.cellText}>{pageNames.title({ title: document.pageTitle })}</span>
                       </button>
                     </span>
@@ -250,6 +251,10 @@ export function LibraryDocuments({ session, workspace, pages, views, list, canCr
                   </div>
                 );
               })}
+              {/* While the list reads, gray rows stand where its rows come: five before the first, a few after the last while "더 보기" reads. */}
+              {listed.loading ? (
+                <LibraryDocumentsLoading rows={listed.documents.length === 0 ? 5 : 3} label={t("library:documentList.loading")} />
+              ) : null}
             </div>
             {!listed.loading && !listed.failed && listed.documents.length === 0 ? (
               <p className={styles.empty} data-library-documents-empty>{t(filtered ? "library:documentList.noMatch" : "library:documentList.empty")}</p>

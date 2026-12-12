@@ -1,6 +1,5 @@
 import { request } from "@/apiTransport";
 import type { Session } from "@/types";
-import { wakeTabsBehind } from "./desktopTabs";
 import { desktopFirstRun } from "./desktopFirstRun";
 import { errorField } from "./errorField";
 import { WAITING_BEHIND_MS, followAcrossTabs, hearTabs, tellTabs } from "./followAcrossTabs";
@@ -12,9 +11,8 @@ import { isUncertainWrite } from "./uncertainWrites";
 // The first run's steps after the name and the language, one flow in the app
 // and in a browser: the outside address, then how outside agents connect
 // (Leafen runs none of its own); the workspace then opens on its welcome
-// page, as
-// Notion's, which asks for no other device at sign-up either (2026-10-29:
-// another device and a backup sign-in are set in Settings). They are the
+// page, with no other device asked for at sign-up (2026-10-29: another
+// device and a backup sign-in are set in Settings). They are the
 // server's, for whoever set it up (internal/app/first_run_state.go), so an
 // agent's `leafen setup` and the screens go
 // through the same ones: which are left, which were left for later and which
@@ -87,10 +85,9 @@ function keep(session: Session, answer: FirstRunState): FirstRunState {
 }
 
 // A written answer is newer than any read still out: what asks next reads
-// anew. The tabs behind follow it awake (wakeTabsBehind).
+// anew.
 function wrote(session: Session, answer: FirstRunState) {
   writes += 1;
-  wakeTabsBehind();
   reading = null;
   return keep(session, answer);
 }

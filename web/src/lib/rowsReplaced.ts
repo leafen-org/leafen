@@ -69,6 +69,11 @@ export function placesById<T>(list: readonly T[], idOf: (item: T) => string): Pl
   return places;
 }
 
+/** Keeps the places of a list's items made elsewhere (in slices) as placesById would make them. */
+export function keepPlaces(list: readonly unknown[], places: ReadonlyMap<string, number>) {
+  if (!placesKept.has(list)) placesKept.set(list, places);
+}
+
 // The places in a list spliced from another, read through the other's: an
 // item put in stands where it was put, one taken out nowhere, any other
 // where it stood less the items taken out before it and with those put in

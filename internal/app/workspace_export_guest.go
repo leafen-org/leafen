@@ -7,10 +7,9 @@ import (
 )
 
 // A guest exports a page of the workspace — a database or blocks on it too —
-// only where they have the page's full access, as Notion's "⋯" offers them
-// "내보내기" and "페이지 내용 복사하기" (seen 2026-11-28 in Chrome, two tabs
-// at different times: dimmed for a guest given edit, comment or read, on
-// for one given full access; the menus read the same rule,
+// only where they have the page's full access: "⋯"'s "내보내기" and "페이지
+// 내용 복사하기" are dimmed for a guest given edit, comment or read, on for
+// one given full access (the menus read the same rule,
 // pageReaderChrome.ts's copiesPageContents). They follow, download, retry
 // and cancel their own exports as the workspace's people do theirs.
 

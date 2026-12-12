@@ -3,7 +3,7 @@ import { requestSettingsWindow } from "@/components/settings/settingsWindowReque
 import { useTranslation } from "react-i18next";
 import { setDocumentChrome } from "@/lib/documentChrome";
 import type { AppConsent, AppPersonCatalog, AppPersonCatalogEntry } from "@/appPlatformWire.generated";
-import { appDeveloperName, appText } from "@/components/admin/administratorAppsApi";
+import { appDeveloperName, appText, listInstalledApps, restoreInstalledApp } from "@/components/admin/administratorAppsApi";
 import { appCatalogFacts } from "@/components/admin/appPermissionWords";
 import { AppInstallFlow } from "@/components/admin/AppInstallFlow";
 import { AppRowIcon } from "@/components/admin/AppRowIcon";
@@ -19,11 +19,13 @@ import { PersonAppCredentials } from "./PersonAppCredentials";
 import { PersonAppPasswords } from "./PersonAppPasswords";
 import { PersonAppSchedules } from "./PersonAppSchedules";
 import { readPersonCatalog, requestApp, selfInstallApp } from "./personAppsApi";
+import { latestReads } from "./useUsableApps";
 import adminStyles from "@/components/admin/AdministratorApps.module.css";
 import rowButtonStyles from "@/components/admin/AdministratorSettingsPage.module.css";
 import browseStyles from "@/components/admin/AppBrowseDialog.module.css";
 import styles from "./PersonAppsPage.module.css";
 import { focusedOpener } from "@/lib/lastPress";
+import { useOrganizationAdministered } from "@/lib/organizationAdministration";
 
 // The list last read in this tab, by the person: shown at once when "앱"
 // opens again, the server's answer replacing it (2026-11-15: offline, the
@@ -31,7 +33,7 @@ import { focusedOpener } from "@/lib/lastPress";
 let lastCatalog: { userId: string; catalog: AppPersonCatalog } | null = null;
 
 /**
- * "앱" (/apps — Notion has no apps): the apps a person may open,
+ * "앱" (/apps): the apps a person may open,
  * and the apps the server's trusted catalogs and Leafen offer. What else
  * they may do follows the install policy (docs/app-platform.md 3): ask the
  * administrators for one, add one the administrators allowed after agreeing
@@ -39,7 +41,7 @@ let lastCatalog: { userId: string; catalog: AppPersonCatalog } | null = null;
  */
 export default function PersonAppsPage() {
   const { t, i18n } = useTranslation(["common", "serverConsole"]);
-  // The tab says the apps, not the page opened before (2026-10-16).
+  // The tab says the apps, not the page opened before.
   useEffect(() => { setDocumentChrome({ title: t("appShell:route.apps") }); }, [t]);
   const pages = useProductPages();
   const session = pages?.session;
@@ -56,6 +58,14 @@ export default function PersonAppsPage() {
     if (open) open.focus();
     if (open || catalog.apps.some((app) => app.id === appId && app.usable)) focusOpen.current = null;
   }, [catalog]);
+  // An app restored here hands the keys to the button its row then shows.
+  const focusRestored = useRef<string | null>(null);
+  useEffect(() => {
+    const appId = focusRestored.current;
+    if (!appId || !catalog || catalog.apps.some((app) => app.id === appId && app.inTrash && !app.installed)) return;
+    focusRestored.current = null;
+    document.querySelector<HTMLElement>(`[data-person-app="${CSS.escape(appId)}"] [data-person-app-action] button`)?.focus();
+  }, [catalog]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // The list couldn't be read because the server didn't answer: it is read again once the server may answer.
@@ -68,15 +78,20 @@ export default function PersonAppsPage() {
   const [installing, setInstalling] = useState<AppPersonCatalogEntry | null>(null);
   const toast = useOptionalProductToast();
 
+  // Read again as apps change, the list read last begun is the one shown (latestReads).
+  const [readTurn] = useState(latestReads);
   async function load() {
     if (!session) return;
+    const latest = readTurn();
     try {
       const read = await readPersonCatalog(session);
+      if (!latest()) return;
       lastCatalog = { userId: session.user.id, catalog: read };
       setCatalog(read);
       setError("");
       setUnreachable(false);
     } catch (failure) {
+      if (!latest()) return;
       setUnreachable(isServerUnreachable(failure));
       setError(settingsErrorMessage(failure, t("appPeople.readFailed")));
     }
@@ -88,7 +103,7 @@ export default function PersonAppsPage() {
     return onAppsChanged(() => { void load(); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);
-  // Back online, the page reads the list again instead of staying on "can't reach the server" (2026-11-06).
+  // Back online, the page reads the list again instead of staying on "can't reach the server".
   useEffect(() => {
     if (!unreachable) return undefined;
     return retryWhenServerMayAnswer(() => { void load(); });
@@ -139,6 +154,22 @@ export default function PersonAppsPage() {
     }, "appPeople.addFailed");
   }
 
+  // An app in the trash comes back from its row, as on Server › Apps:
+  // stopped, its toast saying to turn it on.
+  function restore(app: AppPersonCatalogEntry) {
+    if (!session) return;
+    void act(async () => {
+      const trashed = (await listInstalledApps(session)).installs.find((install) => install.appId === app.id && install.removedAt);
+      if (trashed) {
+        await restoreInstalledApp(session, trashed.installId);
+        focusRestored.current = app.id;
+        announceAppsChanged();
+        toast?.notify(t("serverConsole:apps.restoredToast", { name: name(app) }), "success");
+      }
+      await load();
+    }, "serverConsole:apps.changeFailed");
+  }
+
   async function agree() {
     if (!session || !consent) return;
     setBusy(true);
@@ -160,13 +191,15 @@ export default function PersonAppsPage() {
 
   const policy = catalog?.policy ?? "admins";
   const manager = Boolean(catalog?.canManage);
+  // Who uses an app is the organization's: its owner and admins choose in its settings › Apps.
+  const organizationAdmin = useOrganizationAdministered(session, pages?.organizationId) === true;
   // Only a guest here opens no app, and the page's line says why once in
   // place of how apps are added (2026-11-29: a guest saw every app under
   // "다른 앱" with nothing to press and no reason).
   const guest = Boolean(catalog?.apps.some((app) => app.unavailable === "guest"));
   const action = (app: AppPersonCatalogEntry) => {
     // An app that only opens files says where it opens instead of a button
-    // to a page it doesn't have (2026-11-05).
+    // to a page it doesn't have.
     if (app.usable && !app.fullPage) return <span className={styles.appMeta} data-person-app-files>{t("appPeople.opensFromFiles")}</span>;
     if (app.usable) {
       return <button type="button" className={rowButtonStyles.secondaryButton} data-person-app-open onClick={() => pushRoute(`/apps/${app.slug}`)}>
@@ -178,15 +211,23 @@ export default function PersonAppsPage() {
     if (!manager && app.stopped) return null;
     // A guest can't ask for or add an app either: the page's line says why.
     if (app.unavailable === "guest") return null;
-    // An administrator installs from here and chooses in its review who may
-    // use it (2026-10-16: the first administrator found no install here, and
-    // nobody could use what they installed); a later change of mind is in Server › Apps.
+    // A server administrator installs from here; the review says it opens to
+    // every organization's members (2026-10-16: the first administrator found
+    // no install here, and nobody could use what they installed). Who uses it
+    // is each organization's, in its settings › Apps, for its owner and admins.
     if (manager) {
+      // One in the trash is restored, not installed: installing it again
+      // would change nothing.
+      if (!app.installed && app.inTrash) {
+        return <button type="button" className={rowButtonStyles.secondaryButton} disabled={busy} data-person-app-restore
+          onClick={() => restore(app)}>{t("serverConsole:apps.restore")}</button>;
+      }
       // A stopped app is turned on again on its row, as its own page says.
       return app.installed
         ? <button type="button" className={rowButtonStyles.secondaryButton} data-person-app-choose-users={app.stopped ? undefined : true}
           data-person-app-stopped={app.stopped || undefined} data-focus-return={`app-settings:${app.id}`}
-          onClick={() => requestSettingsWindow({ section: "server-apps", appRow: app.id })}>
+          onClick={() => requestSettingsWindow(organizationAdmin && !app.stopped
+            ? { section: "organization", part: "apps", appRow: app.slug } : { section: "server-apps", appRow: app.id })}>
           {t(app.stopped ? "appHost.unavailable.openServerApps" : "appPeople.chooseUsers")}</button>
         : <button type="button" className={rowButtonStyles.secondaryButton} disabled={busy} data-person-app-install
           onClick={() => { setError(""); setInstalling(app); }}>{t("appPeople.install")}</button>;
@@ -232,8 +273,9 @@ export default function PersonAppsPage() {
               // among those to install (2026-11-06: mail, installed for nobody,
               // stood under "설치할 수 있는 앱" with "사용할 사람 정하기").
               ...(manager ? [
-                { key: "installed", title: t("appPeople.sections.installed"), apps: shown.filter((app) => !app.usable && app.installed) },
-                { key: "others", title: t("appPeople.sections.install"), apps: shown.filter((app) => !app.usable && !app.installed) },
+                // An app in the trash is still theirs, not one to install.
+                { key: "installed", title: t("appPeople.sections.installed"), apps: shown.filter((app) => !app.usable && (app.installed || app.inTrash)) },
+                { key: "others", title: t("appPeople.sections.install"), apps: shown.filter((app) => !app.usable && !app.installed && !app.inTrash) },
               // A member's own app that is stopped stays among theirs.
               ] : [{ key: "others", title: t("appPeople.sections.others"), apps: shown.filter((app) => !app.usable && !app.stopped) }]),
             ].filter((section) => section.apps.length).map((section) => (
@@ -253,6 +295,7 @@ export default function PersonAppsPage() {
                               ...(app.catalogId === "official" ? [t("serverConsole:apps.catalogs.kind.official")] : app.catalogName ? [app.catalogName] : [])]),
                           ...appCatalogFacts({ ...app, risk: undefined }, (key, values) => t(`serverConsole:${key}`, values)),
                           ...(app.stopped ? [t(`serverConsole:apps.status.${app.stopped}`)] : []),
+                          ...(manager && !app.installed && app.inTrash ? [t("appPeople.inTrashShort")] : []),
                         ].join(" · ")}</span>
                         {/* Installed here but not given to them, with nothing to press: who decides, as the app's page says. */}
                         {app.unavailable === "notGranted" && policy !== "request" && !(policy === "allowlist" && app.allowed) ? (
@@ -270,7 +313,7 @@ export default function PersonAppsPage() {
                           </form>
                         ) : null}
                       </div>
-                      {asking?.app.id === app.id && asking.app.catalogId === app.catalogId ? null : <div className={styles.appAction}>{action(app)}</div>}
+                      {asking?.app.id === app.id && asking.app.catalogId === app.catalogId ? null : <div className={styles.appAction} data-person-app-action>{action(app)}</div>}
                     </li>
                   ))}
                 </ul>
@@ -285,7 +328,6 @@ export default function PersonAppsPage() {
       {session && catalog ? <PersonAppSchedules session={session} /> : null}
       {installing && session ? (
         <AppInstallFlow session={session} catalogId={installing.catalogId} appId={installing.id} name={installing.name}
-          currentTenancy={tenancyKey || undefined}
           onInstalled={(installedName) => {
             focusOpen.current = installing.id;
             setInstalling(null);

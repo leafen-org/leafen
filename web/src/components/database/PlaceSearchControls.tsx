@@ -10,18 +10,18 @@ import { currentPosition, type PositionFailure } from "./placeCurrentPosition";
 
 /** Text leaves the instance only after an explicit search. A closed picker
  * or changed page/session cannot accept a late search or location result.
- * Where a provider searches, the window is laid out as Notion's (seen
- * 2026-12-04, 240 wide): its field runs across the top, "현재 위치" is the
- * first row under it while there is no place, the places found follow as
- * rows in place of the picker's own fields and map until one is chosen, and
- * the line about where the words go closes the window as Notion's note on
- * its results does. With no search, the picker's own fields come first and
- * "현재 위치" after them, then the offer to turn search on (`offer`). */
+ * Where a provider searches, the window is laid out: its field runs across
+ * the top, "현재 위치" is the first row under it while there is no place, the
+ * places found follow as rows in place of the picker's own fields and map
+ * until one is chosen, and the line about where the words go closes the
+ * window. With no search, the picker's
+ * own fields come first and "현재 위치" after them, then the offer to turn
+ * search on (`offer`). */
 export function PlaceSearchControls({ search, enabled, isCurrent, located, onPick, offer, children }: {
  enabled: boolean;
  search?: (query: string, signal: AbortSignal) => Promise<PlaceSearchResponse>;
  isCurrent: () => boolean;
- /** Whether the value has a place; Notion offers "현재 위치" only before it does. */
+ /** Whether the value has a place; "현재 위치" is offered only before it does. */
  located: boolean;
  onPick: (value: PlacePropertyValue) => void;
  offer?: ReactNode;

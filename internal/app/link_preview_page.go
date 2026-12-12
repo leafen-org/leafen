@@ -1,10 +1,10 @@
 package app
 
 import (
-	"errors"
 	"io/fs"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"strings"
 	"time"
@@ -20,9 +20,7 @@ import (
 // (authorizePublicVisibilityPages: the organization lets its people publish,
 // the page isn't in the trash or a teamspace that can't publish); any other
 // page's address previews as the server (link_preview_card.go), its title and
-// words never read for a reader signed in to nothing. Notion's previews a
-// page published to the web by its own title and cover, and a private one as
-// Notion (seen 2026-11-12 and 2026-11-23).
+// words never read for a reader signed in to nothing.
 
 const linkPreviewPageCoverPath = "/link-preview/p/{pageId}/cover"
 
@@ -37,16 +35,29 @@ func registerLinkPreviewRoutes(event *core.ServeEvent) {
 	registerHomeScreenNameRoutes(event)
 }
 
-// appDocumentPath says whether a request for path is for the app's own
-// document, which the app's files fall back to: the root, or any path no
-// file of the build answers.
-func appDocumentPath(path string) bool {
-	name := strings.TrimPrefix(path, "/")
+// appDocumentPath says whether a request for requestPath is for the app's
+// own document, which the app's files fall back to: the root, or any address
+// no file of the build answers, read as appDocumentAddress reads it.
+func appDocumentPath(requestPath string) bool {
+	name := strings.TrimPrefix(appDocumentAddress(requestPath), "/")
 	if name == "" || name == "index.html" {
 		return true
 	}
 	_, err := fs.Stat(web.Dist(), name)
-	return errors.Is(err, fs.ErrNotExist)
+	return err != nil
+}
+
+// appDocumentAddress is the address a request for the app's document is
+// read as: with a slash at its end, the same address without it, as the app
+// reads its own (web/src/lib/router.ts). An app's home screen icon starts at
+// /apps/<slug>/, the scope its manifest keeps it in, so that address is
+// served as itself rather than sent on to one outside the scope; and a link
+// may be written so. Read as a file's name, such an address answered "not a
+// valid name" rather than "no such file", and went out as the build's
+// document unheaded (2026-12-12): an app's page naming Leafen's manifest,
+// no home screen name and no link preview.
+func appDocumentAddress(requestPath string) string {
+	return path.Clean("/" + requestPath)
 }
 
 // serveAppDocument serves the app's document headed with its link preview:
@@ -58,8 +69,12 @@ func serveAppDocument(event *core.RequestEvent) error {
 // serveAppDocumentAs serves the app's document with status: 404 for an
 // address no file is at, which the app then says it hasn't (web_build_files.go).
 func serveAppDocumentAs(event *core.RequestEvent, status int) error {
-	// A page named after its title goes to its own address first (page_address_title_form.go).
-	if redirected, err := redirectPageAddressTitleForm(event); redirected || err != nil {
+	// A page named after its title goes to its own address first, a
+	// browser by a redirect, another reader with that address's head
+	// (page_address_title_form.go).
+	address := appDocumentAddress(event.Request.URL.Path)
+	redirected, previewPath, err := redirectPageAddressTitleForm(event, address)
+	if redirected || err != nil {
 		return err
 	}
 	index, err := fs.ReadFile(web.Dist(), "index.html")
@@ -69,14 +84,14 @@ func serveAppDocumentAs(event *core.RequestEvent, status int) error {
 	document := string(index)
 	naming := loadLinkPreviewNaming(event.App, event.Request)
 	if origin, err := publicServerOrigin(event.Request); err == nil {
-		if head, ok := publishedPageDocument(event, document, origin); ok {
+		if head, ok := publishedPageDocument(event, document, origin, previewPath); ok {
 			document = head
 		} else {
 			document = appDocumentWithServerCard(document, origin, naming)
 		}
 	}
 	// A home screen icon made from any of its pages goes by the server's name (home_screen_name.go).
-	document = appDocumentWithHomeScreenName(document, naming)
+	document = appDocumentWithHomeScreenName(document, naming, address)
 	event.Response.Header().Set("Cache-Control", "no-cache")
 	return event.HTML(status, document)
 }
@@ -159,10 +174,10 @@ func publishedPageAuthorization(app core.App, pageID string, now time.Time) (pub
 	return publicVisibilityAuthorization{}, errPublicVisibilityNotFound
 }
 
-// publishedPageDocument heads the app's document with the page its address
-// names, when that page is published to the web.
-func publishedPageDocument(event *core.RequestEvent, document, origin string) (string, bool) {
-	match := appDocumentPagePath.FindStringSubmatch(event.Request.URL.Path)
+// publishedPageDocument heads the app's document with the page the address
+// at path names, when that page is published to the web.
+func publishedPageDocument(event *core.RequestEvent, document, origin, path string) (string, bool) {
+	match := appDocumentPagePath.FindStringSubmatch(path)
 	if match == nil {
 		return "", false
 	}
@@ -174,14 +189,9 @@ func publishedPageDocument(event *core.RequestEvent, document, origin string) (s
 	}
 	title, cover := publicPageHeadTitleAndCover(event.App, authorization, pageID)
 	title = publicHeadTitleOrProduct(closedMentionsInTitle(title, requestTextLanguageIn(event.App, event.Request)))
-	picture := linkPreviewPageCoverURL(cover, origin, pageID)
-	if picture == "" {
-		// With no cover, the server's card rather than none: a messenger had
-		// made one of the touch icon, stretched and blurred.
-		picture = linkPreviewCardURL(origin)
-	}
+	// With no cover, the server's card (publicPreviewDocumentHTML).
 	return publicPreviewDocumentHTML(document, title, publicHeadDescription(event.App, authorization, pageID),
-		publicHeadSiteName(origin), origin+"/p/"+url.PathEscape(address), picture), true
+		origin, origin+"/p/"+url.PathEscape(address), linkPreviewPageCoverURL(cover, origin, pageID)), true
 }
 
 // linkPreviewPageCoverURL is where a published page's preview finds its

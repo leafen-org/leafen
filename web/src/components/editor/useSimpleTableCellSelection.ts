@@ -15,10 +15,12 @@ export type TableCell = { row: number; column: number };
 /**
  * Cells chosen from one to another; "row" or "column" when the whole line is
  * chosen — Escape climbing from a row's cells, a grip's menu or a dragged
- * line — which Notion shows with its grip blue.
+ * line — which shows its grip blue.
  */
-export type TableCellRange = { from: TableCell; to: TableCell; line?: "row" | "column" };
-/** What a chosen line's keys do: Backspace or Delete deletes it, ⌘D duplicates it (Notion, seen 2026-11-09). */
+export type TableCellRange = { from: TableCell; to: TableCell; line?: "row" | "column";
+  /** Chosen by Shift and a press on its "to" cell, before whose words a typed letter goes. */
+  pressed?: true };
+/** What a chosen line's keys do: Backspace or Delete deletes it, ⌘D duplicates it. */
 export type TableLineKey = "delete" | "duplicate";
 export type TableRangeCorner = "tl" | "tr" | "bl" | "br";
 
@@ -52,12 +54,12 @@ export function tableRangeSpan({ from, to }: TableCellRange) {
 
 /**
  * A range grown over each merged cell it touches, its first and last cells
- * the corners on their sides, as Notion's (seen 2026-11-10: dragged from a
- * cell into a merged one, the range takes it whole); the same range when it
+ * the corners on their sides (dragged from a cell into a merged one, the
+ * range takes it whole); the same range when it
  * touches none.
  */
 export function rangeWithMerges(range: TableCellRange, spans: readonly SimpleTableMergeSpan[]): TableCellRange {
-  // A whole row or column is chosen as it is, through a merged cell (Notion, seen 2026-11-10).
+  // A whole row or column is chosen as it is, through a merged cell.
   if (!spans.length || range.line) return range;
   const span = tableRangeSpan(range), grown = spanWithMerges(span, spans);
   if (grown.top === span.top && grown.bottom === span.bottom && grown.left === span.left && grown.right === span.right) return range;
@@ -67,7 +69,7 @@ export function rangeWithMerges(range: TableCellRange, spans: readonly SimpleTab
 }
 
 /**
- * A simple table's cells as Notion selects them (seen 2026-10-31): the cell
+ * A simple table's cells as they are chosen: the cell
  * holding the caret, or a range, is outlined with a grip on its right edge;
  * dragging from one cell into another, or dragging the grip, selects the
  * cells between as one range instead of their text, and a press on the grip
@@ -75,11 +77,11 @@ export function rangeWithMerges(range: TableCellRange, spans: readonly SimpleTab
  * the corner across. Backspace or Delete empties the range's cells as one
  * change, ⌘D and ⌘R fill it down and right, Shift and an arrow grow it,
  * ⌘C and ⌘X copy its cells (⌘X empties them), a typed letter goes to the
- * end of its last cell, and another key or a press elsewhere lets the
- * range go; cells copied from a table and pasted on a cell spread over the
- * cells from there (seen 2026-11-09). A press on the grip opens the cells'
- * menu. Escape climbs as Notion's does (seen
- * 2026-11-07): in a cell's text the first takes the caret to its start, the
+ * end of its last cell (one chosen by Shift and a press, before the pressed
+ * cell's words), and another key or a press elsewhere lets the range go; cells copied from a table and pasted on a cell spread over the
+ * cells from there. A press on the grip opens the cells'
+ * menu. Escape climbs: in a cell's text the first takes the caret to its
+ * start, the
  * next chooses the cell, the next its whole row, the next the table, and
  * the last lets the table go.
  */
@@ -130,8 +132,8 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
 
   // The browser stretches the text selection after each move; it is put back
   // before the editor reads it on the release. A press on the grip that
-  // didn't move opens the menu of what it holds, at the pointer (Notion,
-  // seen 2026-11-09: "색 ›" and "콘텐츠 삭제").
+  // didn't move opens the menu of what it holds, at the pointer ("색 ›" and
+  // "콘텐츠 삭제").
   function finish(event: PointerEvent) {
     const held = drag.current;
     drag.current = null;
@@ -175,14 +177,16 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
       const target = event.target as Element | null;
       if (target?.closest?.("[data-table-handle], [data-table-add], [data-table-range-grip], [data-table-range-corner]")) return;
       // Shift and a press on another cell chooses the cells from the caret's
-      // (or the range's first) to it, as Notion's (seen 2026-11-07), not text across them.
+      // (or the range's first) to it, not text across them,
+      // and no caret shows meanwhile.
       if (event.shiftKey) {
         const anchor = chosen.current.range?.from ?? chosen.current.caret;
         const to = tableCellAt(canvas, current.current.rows, target);
         if (anchor && to && !sameCell(anchor, to)) {
           event.preventDefault();
           drag.current = null;
-          setRange({ from: anchor, to });
+          if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+          setRange({ from: anchor, to, pressed: true });
           return;
         }
       }
@@ -237,16 +241,15 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
         requestEditorBlockSelection(current.current.block.id);
         return;
       }
-      // ⌘B ⌘I ⌘U ⌘⇧S ⌘E change no chosen cell's words and keep them chosen,
-      // as Notion's (seen 2026-11-12).
+      // ⌘B ⌘I ⌘U ⌘⇧S ⌘E change no chosen cell's words and keep them chosen.
       if (shortcutTextMark(event)) {
         event.preventDefault();
         event.stopPropagation();
         return;
       }
-      // ⌘⇧M comments on the table, the range let go, as Notion's (seen
-      // 2026-11-22 in Chrome at 1440: two cells dragged over, the field by the
-      // table's top, the thread the table's, no cell's words marked).
+      // ⌘⇧M comments on the table, the range let go (two cells dragged over:
+      // the field by the table's top, the thread the table's, no cell's words
+      // marked).
       if (matchesKeyboardShortcut("addComment", event)) {
         event.preventDefault();
         event.stopPropagation();
@@ -256,7 +259,7 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
       }
       const command = primaryModifier(event) && !event.shiftKey && !event.altKey ? chordLetter(event) : "";
       // A chosen row or column: Backspace or Delete deletes it and chooses
-      // the next, ⌘D duplicates it (Notion, seen 2026-11-09).
+      // the next, ⌘D duplicates it.
       if (range.line && (event.key === "Backspace" || event.key === "Delete" || command === "d")) {
         event.preventDefault();
         event.stopPropagation();
@@ -271,7 +274,7 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
         return;
       }
       // ⌘D fills each column from the range's top row, ⌘R each row from its left
-      // column, as one change (Notion's ⌘D, seen 2026-11-05; ⌘R is the browser's to the tool that looked).
+      // column, as one change.
       if (command === "d" || command === "r") {
         event.preventDefault();
         event.stopPropagation();
@@ -288,28 +291,29 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
         return;
       }
       // ⌘C, ⌘X and ⌘V keep the range for their clipboard events below; ⌘Z
-      // and ⌘⇧Z keep it for the page's undo, as Notion's keeps the chosen
-      // cell (seen 2026-11-15 and 2026-11-16: a cell emptied, → to the next,
-      // ⌘Z brought the words back with the next cell still chosen).
+      // and ⌘⇧Z keep it for the page's undo, the chosen cell kept (a cell
+      // emptied, → to the next, ⌘Z brings the words back with the next cell
+      // still chosen).
       if (command === "c" || command === "x" || command === "v") return;
       if (primaryModifier(event) && !event.altKey && ["z", "y"].includes(chordLetter(event))) return;
       if (moveRange(event, range)) return;
       // A typed letter goes to the end of the range's last cell, the range or
-      // line let go, as Notion's (seen 2026-11-09: "q" on its second row made
-      // "c2q", "k" over a1:b2 "b2k").
+      // line let go ("q" on its second row makes "c2q", "k" over a1:b2
+      // "b2k"); over cells chosen by Shift and a press, before the pressed
+      // cell's words ("Z표E2").
       if (event.key.length === 1 && !shortcutModifierHeld(event) && !imeContinuing(event)) {
-        const { bottom, right } = tableRangeSpan(range);
+        const { bottom, right } = tableRangeSpan(range), at = range.pressed ? range.to : { row: bottom, column: right };
         // A merged cell there takes it in its first cell.
-        const merged = mergeSpanAt(current.current.spans, bottom, right);
-        const row = current.current.rows[merged?.top ?? bottom];
-        if (row) placeCaretInCell(canvasRef.current, row.id, merged?.left ?? right, "end");
+        const merged = mergeSpanAt(current.current.spans, at.row, at.column);
+        const row = current.current.rows[merged?.top ?? at.row];
+        if (row) placeCaretInCell(canvasRef.current, row.id, merged?.left ?? at.column, range.pressed ? "start" : "end");
       }
       setRange(null);
     };
     const press = (event: PointerEvent) => {
       if (!canvasRef.current?.contains(event.target as Node)) setRange(null);
     };
-    // ⌘C writes the cells; ⌘X writes and empties them, the range kept (Notion, seen 2026-11-09).
+    // ⌘C writes the cells; ⌘X writes and empties them, the range kept.
     const copy = (event: ClipboardEvent) => {
       if (!event.clipboardData || isTextField(event.target)) return;
       event.preventDefault();
@@ -338,7 +342,7 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
 
   // Cells a table copied, pasted on a chosen cell or range or on the caret's
   // cell, spread over the cells from its first on, the table growing to
-  // hold them, and those cells are chosen (Notion, seen 2026-11-09). Other
+  // hold them, and those cells are chosen. Other
   // clipboards paste as text in the cell.
   useEffect(() => {
     if (adapter.readOnly) return undefined;
@@ -369,7 +373,7 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
 
   // Shift and an arrow grow or shrink chosen cells from their first cell, and
   // ↑ or ↓ move a chosen row to the next (Shift: grow the rows), ← or → a
-  // chosen column, as Notion's (seen 2026-11-08); an arrow alone chooses one
+  // chosen column; an arrow alone chooses one
   // cell (plainArrowCell). Other arrows let the choice go. ← and → go the way
   // the screen shows the columns: from the right, ← goes to the next column.
   function moveRange(event: KeyboardEvent, range: TableCellRange) {
@@ -395,7 +399,7 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
         : lineRange("column", clamp((step.column < 0 ? left : right) + step.column, lastColumn), lastRow));
       return true;
     }
-    setRange({ ...range, to: { row: line === "column" ? lastRow : clamp(range.to.row + step.row, lastRow),
+    setRange({ from: range.from, line, to: { row: line === "column" ? lastRow : clamp(range.to.row + step.row, lastRow),
       column: line === "row" ? lastColumn : clamp(range.to.column + step.column, lastColumn) } });
     return true;
   }
@@ -412,7 +416,7 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
     },
     onPointerMove: (event: ReactPointerEvent<HTMLElement>) => extend(event.clientX, event.clientY, event.buttons),
   });
-  // The caret's cell has the corners too (Notion, seen 2026-11-09).
+  // The caret's cell has the corners too.
   const span = range ? tableRangeSpan(range) : caret ? tableRangeSpan({ from: caret, to: caret }) : null;
   const gripProps = range ? dragFrom(range.from, true) : caret ? dragFrom(caret, true) : null;
   const cornerProps = (corner: TableRangeCorner) => span ? dragFrom({
@@ -422,15 +426,15 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
   // end or a moved line chooses them again (blurring the caret's cell). A
   // closing menu gives its opener the focus back after this, so the caret's
   // cell is blurred again a frame later: chosen cells show no caret, and the
-  // focus is the page's, as Notion's (seen 2026-11-09); an opener outside the
-  // page (its "⋯") keeps it, as there.
-  const choose = (next: TableCellRange | null) => {
+  // focus is the page's; an opener outside the
+  // page (its "⋯") keeps it, as there. Let go caretless, none is chosen and no caret shows.
+  const choose = (next: TableCellRange | null, caretless = next !== null) => {
     const blurCaret = () => {
       if (document.activeElement instanceof HTMLElement && canvasRef.current?.closest('[contenteditable="true"]')?.contains(document.activeElement)) {
         document.activeElement.blur();
       }
     };
-    if (next) { blurCaret(); requestAnimationFrame(blurCaret); }
+    if (caretless) { blurCaret(); requestAnimationFrame(blurCaret); }
     setRange(next);
   };
 
@@ -438,9 +442,8 @@ export function useSimpleTableCellSelection({ adapter, block, rows, spans, canva
 }
 
 /**
- * The cell an arrow alone chooses from chosen cells, as Notion's (seen
- * 2026-11-14, 2026-11-15 and 2026-11-16 in another tab, a second between
- * the keys, 3×3 and 4×4 tables). From one cell, the next that way: ← and →
+ * The cell an arrow alone chooses from chosen cells (3×3 and 4×4 tables
+ * alike). From one cell, the next that way: ← and →
  * run on through the rows — from a row's first cell to the last of the row
  * before, from its last to the first of the next — and stay at the table's
  * first and last cells; ↑ and ↓ stay at its top and foot. From cells across,

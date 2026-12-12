@@ -4,13 +4,12 @@ import { FormulaDate, FormulaRichText, isFormulaReference, type FormulaValue } f
 import { richLength } from "./formulaRichText";
 import styles from "./FormulaCode.module.css";
 
-// Notion's formula editor in debug mode shows a result as the formula made
-// it (seen 2026-09-30): each value in a monospace face followed by a small
-// grey note of its type — "num", "text(3)" with its length, "date" — a
-// list's items between "[" and "]" separated by commas and followed by
-// "list(4)", and true or false as a checkbox without a note; its sizes and
-// spaces are in FormulaCode.module.css (seen 2026-11-12). A page's or
-// person's note wasn't seen; it names its kind.
+// The formula editor in debug mode shows a result as the formula made
+// it: each value in a monospace face followed by a small grey note of its
+// type — "num", "text(3)" with its length, "date" — a list's items between
+// "[" and "]" separated by commas and followed by "list(4)", and true or
+// false as a checkbox without a note; its sizes and spaces are in
+// FormulaCode.module.css. A page's or person's note names its kind.
 
 export function FormulaDebugValue({ value, text, checkboxLabel }: {
   value: FormulaValue;
@@ -19,7 +18,7 @@ export function FormulaDebugValue({ value, text, checkboxLabel }: {
 }) {
   if (value === null) return null;
   if (typeof value === "boolean") {
-    // Shown in its colour, as Notion's, and left as it is when clicked.
+    // Shown in its colour, and left as it is when clicked.
     return (
       <input className={styles.debugCheck} type="checkbox" checked={value} readOnly tabIndex={-1} aria-label={checkboxLabel}
         onClick={(event) => event.preventDefault()} />
@@ -40,10 +39,9 @@ export function FormulaDebugValue({ value, text, checkboxLabel }: {
       </span>
     );
   }
-  // A page mention in text is its title, as Notion's chip reads ("Row1", where its plain text is "@Row1").
+  // A page mention in text is its title ("Row1", where its plain text is "@Row1").
   const written = value instanceof FormulaRichText ? value.spans.map((span) => span.text).join("") : text(value);
-  // A page has no note and a mention in text counts one character, as Notion's (seen 2026-11-28 in Chrome, two tabs:
-  // "[Row]", "@… 1 text(2)").
+  // A page has no note and a mention in text counts one character.
   const note = typeof value === "number" ? "num"
     : value instanceof FormulaDate ? "date"
       : isFormulaReference(value) ? (value.kind === "person" ? "person" : "")

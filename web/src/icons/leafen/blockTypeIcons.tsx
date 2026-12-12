@@ -1,10 +1,8 @@
 import { IconSvg, type LeafenIconProps } from "./iconPrimitives";
 
 // The block types' marks in the "/" and "+" menus and "전환" — headings,
-// toggle headings, the lists, to-do, quote and synced block — drawn after
-// where Notion's own put their ink (read 2026-11-15 at 1440 in dark, each on
-// its 20 box, at 4 and 10 times its size), not from Notion's paths: lines
-// 1.25 with round ends, dots and marks filled.
+// toggle headings, the lists, to-do, quote and synced block — in Leafen's own
+// lines on the 20 box: lines 1.25 with round ends, dots and marks filled.
 
 type Digit = 1 | 2 | 3 | 4;
 

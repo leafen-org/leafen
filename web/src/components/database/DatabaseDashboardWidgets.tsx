@@ -35,23 +35,25 @@ import { DashboardWidgetMenu, useDashboardSourceLinks } from "./DashboardWidgetM
 import { DashboardWidgetPanel } from "./DashboardWidgetPanel";
 import { DashboardSourcePicker } from "./DashboardSourcePicker";
 import { DASHBOARD_WIDGET_SETTINGS_EVENT, DashboardWidgetHeightContext } from "./dashboardWidgetHeight";
+import { focusPickedViewName } from "./pickedViewName";
 import { ViewIcon } from "./databaseViewShared";
 import { takeDashboardMade } from "./dashboardJustMade";
 import { databaseViewLabels } from "./databaseViewLabels";
+import { untitledViewName } from "@/lib/untitledViewName";
 import styles from "./DatabaseDashboardWidgets.module.css";
 import { arrowAlongRow, readsRightToLeft } from "@/lib/readingDirection";
 
 // A dashboard lays out its widget views in rows, at most four to a row and
-// twelve in all, and draws each widget as its own view under its name, as
-// Notion's (seen 2026-11-03). Viewers use the widgets; an editor turns on
-// Edit mode with "편집하기" in the toolbar to add widgets, drag them within
-// or between rows, resize their widths and row heights, move rows, and
-// duplicate, move or delete them from a widget's options under its name.
+// twelve in all, and draws each widget as its own view under its name.
+// Viewers use the widgets; an editor turns on Edit mode with "편집하기" in the
+// toolbar to add widgets, drag them within or between rows, resize their
+// widths and row heights, move rows, and duplicate, move or delete them
+// from a widget's options under its name.
 
 /** A widget's name line and foot around its card. */
 const CARD_INSET = 44 + 6;
 const HEIGHT_STEP = 40;
-/** The empty widget a new one's source is asked beside, as Notion's "새로운 보기" (seen 2026-11-12). */
+/** The empty widget a new one's source is asked beside. */
 const PENDING_WIDGET = "dashboard-widget-pending";
 
 export type DashboardWidgetEditing = {
@@ -99,7 +101,8 @@ export function DatabaseDashboardWidgets({
   const labels = databaseViewLabels();
   const live = new Map(widgets.filter((widget) => widget.config.dashboardViewId === dashboard.id).map((widget) => [widget.id, widget]));
   const stored = dashboardLayoutOf(dashboard, (id) => live.has(id));
-  // A new dashboard opens in Edit mode, ready for its first widget.
+  // A dashboard just made opens in Edit mode, ready for its first widget; one opened again shows its view, "편집하기"
+  // turning on Edit mode.
   const [editMode, setEditMode] = useState(() => Boolean(editing) && stored.length === 0 && takeDashboardMade(dashboard.id));
   // The widget whose "새 보기" is open, and whether its source was asked first (its "←").
   const [adding, setAdding] = useState<{ id: string; asked: boolean } | null>(null);
@@ -125,10 +128,14 @@ export function DatabaseDashboardWidgets({
     measure();
     return () => observer.disconnect();
   }, []);
-  function openWidgetSettings(widgetId: string, menu: "view" | "newView") {
+  // A widget that took after one of the database's views (`picked`) ends at its settings with the keys in its name.
+  function openWidgetSettings(widgetId: string, menu: "view" | "newView", picked = false) {
     // Found when sent: a widget given a new layout draws its view again first.
-    window.setTimeout(() => sectionRef.current?.querySelector(`[data-dashboard-widget-tools="${CSS.escape(widgetId)}"]`)
-      ?.dispatchEvent(new CustomEvent(DASHBOARD_WIDGET_SETTINGS_EVENT, { detail: menu })), 120);
+    window.setTimeout(() => {
+      sectionRef.current?.querySelector(`[data-dashboard-widget-tools="${CSS.escape(widgetId)}"]`)
+        ?.dispatchEvent(new CustomEvent(DASHBOARD_WIDGET_SETTINGS_EVENT, { detail: menu }));
+      if (picked) focusPickedViewName(() => document.querySelector<HTMLElement>("[data-database-view-settings]"));
+    }, 120);
   }
   // Each widget's head slot, where its view's tools go.
   const [heads, setHeads] = useState<Record<string, HTMLElement>>({});
@@ -151,7 +158,7 @@ export function DatabaseDashboardWidgets({
   }
   // "+" makes a chart at once, brought into sight, and offers what it can
   // become beside it; where the dashboard asks a widget's source first, an
-  // empty widget takes its place while it is asked (Notion's, seen 2026-11-12).
+  // empty widget takes its place while it is asked.
   async function add(placement: DashboardPlacement) {
     if (!editable) return;
     if (editable.asksSource) {
@@ -236,8 +243,8 @@ export function DatabaseDashboardWidgets({
       ?.querySelector(`[data-dashboard-row="${rowIndex}"] > :last-child`)?.getBoundingClientRect().height ?? 0 : DASHBOARD_ROW_HEIGHT.standard;
     arrange(resizeDashboardRow(layout, rowIndex, Math.round(shown) + step));
   }
-  // A row's handle drags the whole row to a gap between rows, as Notion's
-  // "드래그" beside a row in Edit mode (seen 2026-11-05).
+  // A row's handle drags the whole row to a gap between rows, as "드래그"
+  // beside a row in Edit mode.
   function startRowDrag(event: PointerEvent<HTMLButtonElement>, from: number) {
     if (!editable) return;
     event.preventDefault();
@@ -315,7 +322,7 @@ export function DatabaseDashboardWidgets({
     if (!widgetId) return target;
     widgetElements.current.add(element);
     const registered = combine(target, () => widgetElements.current.delete(element), draggableByPointer({
-      // Taken by its name's line, as Notion's: a press in its body uses the view.
+      // Taken by its name's line: a press in its body uses the view.
       element, dragHandle: element.querySelector<HTMLElement>(":scope > header") ?? undefined,
       canDrag: () => Boolean(latest.current.editable),
       getInitialData: () => ({ kind: dragKind, id: widgetId }),
@@ -331,8 +338,8 @@ export function DatabaseDashboardWidgets({
       data-drop-target={drop?.newRow && drop.rowIndex === rowIndex ? "" : undefined} />
   ) : null;
   const widgetWidth = (row: DashboardLayout[number], index: number) => dashboardWidgetBox(row, index, perLine, minColumns);
-  const nameOf = (widget: GraphView) => widget.name || labels.viewTypes[widget.type as keyof typeof labels.viewTypes];
-  // "제목에 아이콘 표시" puts each widget's view icon before its name (Notion's, seen 2026-11-07).
+  const nameOf = (widget: GraphView) => widget.name || untitledViewName(widget.type);
+  // "제목에 아이콘 표시" puts each widget's view icon before its name.
   const titleOf = (widget: GraphView) => <>{dashboard.config.dashboardTitleIcons === true && <ViewIcon view={widget} size="small" />}{nameOf(widget)}</>;
   const addedWidget = adding && !picking ? live.get(adding.id) : undefined;
   const toggle = editing && (
@@ -347,7 +354,7 @@ export function DatabaseDashboardWidgets({
       data-dashboard-mode={editable ? "edit" : "view"}>
       {toggle && (barSlot ? createPortal(toggle, barSlot) : <div className={styles.modeBar}>{toggle}</div>)}
       {drawn.length === 0 && !editable && (
-        // Out of Edit mode an empty dashboard says what it holds and how to start it, as Notion's (seen 2026-11-07).
+        // Out of Edit mode an empty dashboard says what it holds and how to start it.
         <div className={styles.emptyView} data-dashboard-empty="view">
           <p>{labels.dashboardEmptyHint}</p>
           {editing && <button type="button" className={styles.modeButton} onClick={() => setEditMode(true)}>{labels.editEmptyDashboard}</button>}
@@ -355,8 +362,8 @@ export function DatabaseDashboardWidgets({
         </div>
       )}
       {drawn.length === 0 && editable && (
-        // Notion's empty dashboard: the first widget's place is one "조회수 보기"
-        // button, its whole frame, marks and pill alike (seen 2026-11-12: 704×320).
+        // An empty dashboard: the first widget's place is one "조회수 보기"
+        // button, its whole frame, marks and pill alike.
         <button type="button" className={styles.emptyFrame} data-dashboard-empty data-dashboard-widget-add
           aria-label={labels.addFirstDashboardWidget} onClick={() => void add({ rowIndex: 0, newRow: true })}>
           <span className={styles.emptyCard}>
@@ -368,7 +375,7 @@ export function DatabaseDashboardWidgets({
       {drawn.map((row, rowIndex) => (
         <Fragment key={row.widgets[0].id}>
           {rowGap(rowIndex)}
-          {/* Between two rows, a new widget in a row of its own (Notion's, seen 2026-11-05). */}
+          {/* Between two rows, a new widget in a row of its own. */}
           {editable && rowIndex > 0 && !dragged && rowDrag === null && total < DASHBOARD_WIDGETS ? (
             <button type="button" className={styles.rowInsert} aria-label={labels.addDashboardWidget} data-dashboard-row-insert={rowIndex}
               onClick={() => void add({ rowIndex, newRow: true })}>
@@ -419,8 +426,8 @@ export function DatabaseDashboardWidgets({
                         ) : <span className={styles.title}>{titleOf(widget)}</span>}
                         <span ref={headRef(cell.id)} className={styles.headTools} data-dashboard-widget-tools={cell.id} />
                       </header>
-                      {/* Its view stays in use in Edit mode, as Notion's (its widgets' views are never disabled there, read
-                          2026-11-12): "필터 편집하기" opens the widget's filters; its rows' "+ ⋮⋮" stay hidden (CSS). */}
+                      {/* Its view stays in use in Edit mode: "필터 편집하기" opens the widget's filters; its rows' "+ ⋮⋮" stay
+                          hidden (CSS). */}
                       <div className={styles.card} data-dashboard-widget-body>
                         {/* A chart fills its card; in a row fitted to its content, the default card. */}
                         <DashboardWidgetHeightContext.Provider value={(row.height > 0 ? row.height : DASHBOARD_ROW_HEIGHT.standard) - CARD_INSET}>
@@ -456,7 +463,7 @@ export function DatabaseDashboardWidgets({
           </button>
         </div>
       )}
-      {/* Notion's twelve: told when it comes near, and why adding stops at it. */}
+      {/* Twelve at most: told when it comes near, and why adding stops at it. */}
       {editable && total >= DASHBOARD_WIDGETS - 2 && (
         <p className={styles.empty} role="status" data-dashboard-widgets-capacity={total >= DASHBOARD_WIDGETS ? "full" : "near"}>
           {total >= DASHBOARD_WIDGETS ? labels.dashboardWidgetsFull(DASHBOARD_WIDGETS) : labels.dashboardWidgetsNear(total, DASHBOARD_WIDGETS)}
@@ -472,11 +479,11 @@ export function DatabaseDashboardWidgets({
           moves={dashboardWidgetMoves(layout, menu.widget.id)} onMove={(move) => arrange(moveDashboardWidgetBy(layout, menu.widget.id, move))}
           onDuplicate={() => editable.duplicate(menu.widget)} onRemove={() => void editable.remove(menu.widget.id)} />
       )}
-      {/* A layout chosen for it, the widget's "새 보기" settings take the panel's place, as Notion's (seen 2026-11-03). */}
+      {/* A layout chosen for it, the widget's "새 보기" settings take the panel's place. */}
       {addedWidget && editable && <DashboardWidgetPanel key={addedWidget.id} editing={editable} widget={addedWidget}
         onBack={adding?.asked ? () => setPicking({ widgetId: addedWidget.id }) : undefined} onDone={() => setAdding(null)}
-        onRetyped={(widgetId, settings) => openWidgetSettings(widgetId, settings)} />}
-      {/* The source asked first: "기존 데이터 소스 연결하기" beside the widget, as Notion's (seen 2026-11-12). */}
+        onRetyped={(widgetId, settings) => openWidgetSettings(widgetId, settings, settings === "view")} />}
+      {/* The source asked first: "기존 데이터 소스 연결하기" beside the widget. */}
       {picking && editable && <DashboardSourcePicker key={"placement" in picking ? PENDING_WIDGET : picking.widgetId}
         widgetId={"placement" in picking ? PENDING_WIDGET : picking.widgetId}
         current={"widgetId" in picking ? live.get(picking.widgetId)?.dataSourceId : undefined}

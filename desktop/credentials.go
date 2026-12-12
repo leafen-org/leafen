@@ -13,7 +13,9 @@ import (
 // The window calls it through Wails' bindings; Android's window has the
 // app's own Keystore store instead (LeafenCredentials.java). The app's own
 // server's sign-in is kept too, under the "local" profile. Each call has the
-// store to itself, as an item's update and its first add are two steps.
+// store to itself, as an item's update and its first add are two steps. A
+// desktop's menu bar hears what is kept, read and dropped, and asks those
+// servers for the person's notices (notices_sign_ins_desktop.go).
 type CredentialBroker struct {
 	store secretStore
 	mu    sync.Mutex
@@ -96,9 +98,13 @@ func (broker *CredentialBroker) Load(profile string) (string, error) {
 	broker.mu.Lock()
 	defer broker.mu.Unlock()
 	secret, found, err := broker.store.load(account)
-	if err != nil || !found {
+	if err != nil {
 		return "", err
 	}
+	if !found {
+		secret = ""
+	}
+	noticeSignInKept(profile, secret)
 	return secret, nil
 }
 
@@ -117,9 +123,14 @@ func (broker *CredentialBroker) Save(profile, secret string) error {
 	broker.mu.Lock()
 	defer broker.mu.Unlock()
 	if secret == "" {
-		return broker.store.forget(account)
+		err = broker.store.forget(account)
+	} else {
+		err = broker.store.save(account, secret)
 	}
-	return broker.store.save(account, secret)
+	if err == nil {
+		noticeSignInKept(profile, secret)
+	}
+	return err
 }
 
 // Asking tells whether macOS shows its own permission prompt now. On a Mac,
@@ -154,5 +165,9 @@ func (broker *CredentialBroker) Forget(profile string) error {
 	}
 	broker.mu.Lock()
 	defer broker.mu.Unlock()
-	return broker.store.forget(account)
+	if err := broker.store.forget(account); err != nil {
+		return err
+	}
+	noticeSignInKept(profile, "")
+	return nil
 }

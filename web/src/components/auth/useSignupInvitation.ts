@@ -22,13 +22,18 @@ export type SignupInvitationState = ReturnType<typeof useSignupInvitation>;
  * withdrawn, turned off, past its end) leaves the page, as the page opens or
  * as its name is sent: sign-in opens with why, and from then on making an
  * account is the server's own sign-up, as with no invitation (2026-11-23:
- * '계정 만들기' opened the ended invitation's name step again). The name it
- * suggested goes with it; one the person typed stays. Any other failure
- * (the server not answering) keeps the invitation, to try again.
+ * '계정 만들기' opened the ended invitation's name step again). Why stands
+ * where sign-in says how it stands, under its head, centred, in place of any
+ * other word there (the session that ended with the server's data): the
+ * person came by the link, and under the five ways to sign in it was read
+ * last, alone left-aligned. The name it suggested goes with it; one the
+ * person typed stays. Any other failure (the server not answering) keeps
+ * the invitation, to try again.
  */
-export function useSignupInvitation({ setStep, setError, setSuggestedName }: {
+export function useSignupInvitation({ setStep, setError, setNotice, setSuggestedName }: {
   setStep: Dispatch<SetStateAction<AuthGateControllerStep>>;
   setError: Dispatch<SetStateAction<AuthText>>;
+  setNotice: Dispatch<SetStateAction<AuthText>>;
   setSuggestedName: Dispatch<SetStateAction<string>>;
 }) {
   const [token, setToken] = useState(readSignupInvitation);
@@ -54,7 +59,8 @@ export function useSignupInvitation({ setStep, setError, setSuggestedName }: {
       setDetails(NO_DETAILS);
       setSuggestedName("");
       setStep("signin");
-      setError(authErrorLine(caught, "auth.signUp"));
+      setError("");
+      setNotice(authErrorLine(caught, "auth.signUp"));
       return true;
     },
   };

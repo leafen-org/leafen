@@ -4,8 +4,7 @@ import chipStyles from "./SettingsFilterChip.module.css";
 import { fieldEscape } from "@/lib/fieldKeyBoundary";
 
 /**
- * A settings table's search, as Notion's (seen 2026-10-27 on 사람, its 그룹
- * and 팀스페이스): a 28px magnifier that opens a borderless 120×20 field
+ * A settings table's search: a 28px magnifier that opens a borderless 120×20 field
  * after it. Escape empties and closes the field before the window; a click
  * elsewhere closes it only while it is empty.
  */

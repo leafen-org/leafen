@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Uporabniki",
+    "managed": "Upravljani računi",
     "email": "Dostava e-pošte",
     "providers": "Registracija in prijava",
     "map": "Zemljevid",
     "updates": "Posodobitve",
     "newVersion": "Na voljo je nova različica",
     "data": "Varnostne kopije",
-    "apps": "Aplikacije",
+    "apps": "Katalog aplikacij",
     "tunnel": "Dostop od zunaj",
     "general": "Splošno",
     "standby": "Rezervni strežnik",
-    "restore": "Obnovitev in premik"
+    "restore": "Obnovitev in premik",
+    "services": "Storitve"
+  },
+  "page": {
+    "title": "Upravljanje strežnika",
+    "back": "Nazaj v Leafen",
+    "readFailed": "Ni bilo mogoče naložiti upravljanja strežnika.",
+    "unanswered": "Strežnik se še ni odzval."
   },
   "email": {
     "title": "Pošiljanje e-pošte SMTP",
@@ -207,6 +215,12 @@
     "confirmResetLinkDetail": "Odjavljeni so iz vseh brskalnikov in aplikacij, povezave AI se prekinejo, njihovo geslo pa preneha delovati. Prejmete povezavo, s katero si izberejo novo geslo.",
     "passwordResetLink": "Prekinili ste vse prijave in povezave AI za {{name}} ter ustvarili povezavo za izbiro novega gesla.",
     "twoStepTurnedOff": "Izklopili ste dvostopenjsko overitev za {{name}}. Kjer ta strežnik pošilja pošto, bodo prejeli e-poštno sporočilo o tem.",
+    "ownerBadge": "Lastnik strežnika",
+    "handOnOwnership": "Prenesite lastništvo strežnika",
+    "confirmHandOnOwnership": "Želite prenesti lastništvo tega strežnika na {{name}}?",
+    "confirmHandOnOwnershipDetail": "Po tem lahko samo novi lastnik dodaja in odstranjuje skrbnike strežnika ali znova prenese lastništvo. Ostajate skrbnik strežnika.",
+    "handOnOwnershipAction": "Prenesite",
+    "ownershipHandedOn": "{{name}} je zdaj lastnik strežnika.",
     "deviceCodeRestricted": "Njihova organizacija zahteva, da se ljudje prijavijo z geslom in dvostopenjskim preverjanjem, ne s kodo naprave. Prijavijo se z e-pošto, geslom in dvostopenjsko kodo; če gesla nimajo, ga ponastavite in jim pošljite povezavo za izbiro gesla."
   },
   "backup": {
@@ -286,10 +300,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Zadnje preverjanje: {{time}}",
     "dailyCheck": "Dnevno preverjanje novih različic",
-    "checkHelp": "Enkrat na dan preveri, ali so se podpisane informacije o izdaji (najnovejša različica, varnostna oznaka, seznam sponzorjev) spremenile, in jih ob spremembi pridobi. Nobeni podatki o delovnem prostoru, računu ali uporabi se ne pošiljajo. Sponzorstva financirajo razvoj aplikacije Leafen.",
+    "checkHelp": "Enkrat na dan preveri, ali so se podatki o podpisani izdaji (najnovejša različica, varnostna oznaka) spremenili, in jih ob spremembi pridobi. Ne pošilja nobenih podatkov o delovnem prostoru, računu ali uporabi.",
     "checkEnvironmentOff": "Preverjanje je izklopljeno s strežniško okoljsko spremenljivko LEAFEN_UPDATE_CHECK=off, zato se uporabljajo samo informacije, vključene v izdajo.",
     "sponsor": "Zahvala sponzorju",
-    "sponsorHelp": "Prikaže Leafenovo zahvalo na tem strežniku: vrstico »Podprite Leafen na GitHubu« v meniju delovnega prostora vsaki osebi, dokler je enkrat ne pritisne, in sponzorje, ki financirajo Leafen, kjer koli se jim aplikacija zahvali. Ko je izklopljeno, tu nihče ne vidi ne enega ne drugega. Nič se ne beleži o tem, kdo je kaj videl.",
+    "sponsorHelp": "V meniju delovnega prostora na tem strežniku prikaže vrstico »Podprite Leafen na GitHubu« vsakomur, dokler je ne pritisne enkrat. Ko je izklopljeno, je nihče tukaj ne vidi. Ne beleži se, kdo jo je videl.",
     "sponsorEnvironmentOff": "Za celoten strežnik je izklopljeno s strežniško okoljsko spremenljivko LEAFEN_SPONSOR_CREDIT=off, zato ostane izklopljeno ne glede na to, kaj pravi to stikalo.",
     "appAutoUpdate": "Samodejno posodabljanje aplikacije Leafen",
     "appAutoUpdateHelp": "V ozadju prenese novejšo različico, preveri, kdo jo je izdelal, in jo zamenja ob ponovnem zagonu aplikacije. Ohrani se kopija podatkov, različica, ki se ne zažene, pa se povrne na prejšnjo.",
@@ -313,7 +327,10 @@
     "attributionPlaceholder": "Pripis, ki ga zahteva ponudnik ploščic",
     "attributionUrl": "Povezava pripisa",
     "otherServers": "Za drug strežnik ploščic vnesite naslov z oznakami {z}, {x} in {y} in pripisom, ki ga zahteva njegov ponudnik.",
-    "outwardOff": "Zunanje povezave tega strežnika so izklopljene (Dostop od zunaj), zato riše le strežnik ploščic znotraj njegovega omrežja; sicer zemljevidi prikažejo priloženi obris."
+    "outwardOff": "Zunanje povezave tega strežnika so izklopljene (Dostop od zunaj), zato riše le strežnik ploščic znotraj njegovega omrežja; sicer zemljevidi prikažejo priloženi obris.",
+    "tileUrlInvalid": "Vnesite naslov ploščice zemljevida, ki se začne s http:// ali https:// in vsebuje {z}, {x} in {y}.",
+    "attributionRequired": "Vnesite navedbo vira, ki jo zahteva ponudnik ploščic.",
+    "attributionUrlInvalid": "Vnesite povezavo do navedbe vira kot naslov, ki se začne s http:// ali https://."
   },
   "schedule": {
     "helpNoKeptFolder": "Ta strežnik teče v vsebniku, kjer se za varnostne kopije ne ohrani nobena mapa: mapa tukaj izgine, ko se strežnik znova namesti, kot pri posodobitvi. Namesto tega varnostno kopirajte na strežnik WebDAV ali v shrambo, združljivo s S3, ali ustvarite varnostno kopijo za prenos.",
@@ -691,6 +708,7 @@
       "permissionAdded": "Novo",
       "permissionsDropped": "Česa ne more več početi",
       "nameLooksLike": "Njeno ime je podobno {{name}}. Pred namestitvijo preverite, ali res prihaja od tistega, za kar se izdaja.",
+      "makerLooksLike": "Kot svojega izdelovalca navaja {{name}}, a tega nič ne potrjuje. Preden jo namestite, preverite, ali res prihaja od navedenega izdelovalca.",
       "leafen": "Leafen",
       "revoked": "Katalog aplikacij je to različico preklical, zato je ni mogoče namestiti. Naložite drugo različico. Razlog: {{reason}}",
       "needsLeafen": "Ta aplikacija potrebuje Leafen {{version}} ali novejši, zato je ta strežnik ne more namestiti.",
@@ -708,12 +726,15 @@
       "showMore_few": "Prikaži še {{count}}",
       "showMore_other": "Prikaži še {{count}}",
       "whoTitle": "Kdo jo lahko uporablja",
-      "whoNote": "To lahko kadar koli spremenite v razdelku Nastavitve → Strežnik → Aplikacije.",
-      "credentialsNote": "Vsak jih vnese v oknu programa Leafen, aplikacija pa jih nikoli ne vidi. To lahko izklopite ali vse prekličete v razdelku Nastavitve → Strežnik → Aplikacije.",
+      "whoNote": "Ko je nameščena, jo lahko vsi člani vsake organizacije uporabljajo v okviru zgornjih dovoljenj (gostje ne morejo). Lastnik ali skrbniki vsake organizacije jo lahko izklopijo v Nastavitve → Organizacija → Aplikacije.",
+      "credentialsNote": "Vsak uporabnik jih vnese v oknu Leafen, aplikacija pa jih nikoli ne vidi. To izklopite ali vse prekličite v Skrbnik strežnika → Katalog aplikacij.",
       "permissionsTitle": "Kaj lahko ta aplikacija počne",
       "noPermissions": "Ne dostopa do podatkov oseb ali zunanjih naslovov",
       "unreviewedWarning": "Zaupam avtorju te aplikacije (noben katalog aplikacij jo še ni pregledal).",
       "acknowledgeFirst": "Za namestitev spodaj označite „Zaupam izdelovalcu te aplikacije“.",
+      "acknowledgeFirstUpdate": "Za posodobitev spodaj obkljukajte »Zaupam ustvarjalcu te aplikacije«.",
+      "acknowledgeFirstReinstall": "Za ponovno namestitev spodaj obkljukajte »Zaupam ustvarjalcu te aplikacije«.",
+      "acknowledgeFirstDowngrade": "Za namestitev prejšnje različice spodaj obkljukajte »Zaupam ustvarjalcu te aplikacije«.",
       "install": "Namesti",
       "update": "Posodobi",
       "permissionsAdded": "Kaj lahko dodatno počne",
@@ -734,7 +755,7 @@
       "personAccess_read": "Branje strani, ki jih lahko vidi oseba, ki aplikacijo uporablja",
       "personAccess_content": "Branje in urejanje tega, kar lahko ureja oseba, ki aplikacijo uporablja",
       "personAccess_structure": "Spreminjanje strani, zbirk podatkov in njihove strukture v obsegu, ki ga zmore oseba, ki aplikacijo uporablja",
-      "personAccess_admin": "Delovanje s pravicami skrbnika, ko aplikacijo uporablja skrbnik",
+      "personAccess_admin": "Spreminjanje strani, podatkovnih zbirk in njihove strukture v obsegu, ki ga zmore uporabnik, ter nastavitev in članov delovnega prostora, kadar ga uporablja njegov lastnik",
       "directAddress": "Neposredno povezovanje z {{detail}} in izmenjava podatkov z njim",
       "relayAddress": "Pošiljanje zahtevkov na {{detail}} prek tega strežnika",
       "privateNetwork": "Dostop do {{detail}} v vašem zasebnem omrežju prek tega strežnika",
@@ -868,7 +889,7 @@
     "strict": {
       "title": "Aplikacije se povezujejo samo prek tega strežnika",
       "body": "Aplikacije se z drugimi spletnimi mesti povezujejo prek tega strežnika, nikoli neposredno. Vsaka povezava se zabeleži.",
-      "byOrganization": "Ali samo za te organizacije:"
+      "byOrganization": "Ali samo za:"
     },
     "homeScreen": {
       "title": "Aplikacije na domačem zaslonu",
@@ -949,7 +970,8 @@
         "realtime": "Sporočilo sobe",
         "long": "Dolgotrajno",
         "roomLoop": "Zanka sobe",
-        "automation": "Avtomatizacija"
+        "automation": "Avtomatizacija",
+        "endpoint": "Končna točka"
       },
       "status": {
         "ok": "opravljeno",
@@ -1001,7 +1023,10 @@
         "default": "Privzeto v aplikaciji ({{zone}})",
         "server": "Čas strežnika ({{offset}})",
         "eachPerson": "lastni časovni pas vsake osebe"
-      }
+      },
+      "showLog": "Prikaži dnevnik",
+      "hideLog": "Skrij dnevnik",
+      "logCut": "Dnevnik te izvedbe je dosegel velikost, ki jo hrani ena izvedba; vrstice, zapisane po tem, niso bile shranjene."
     },
     "guests": {
       "open": "Gostje",
@@ -1093,7 +1118,7 @@
         "url": "Naslov",
         "file": "Datoteka"
       },
-      "key": "ključ {{fingerprint}}",
+      "key": "Ključ {{fingerprint}}",
       "apps_one": "{{count}} aplikacija",
       "apps_two": "{{count}} aplikaciji",
       "apps_few": "{{count}} aplikacije",
@@ -1107,6 +1132,7 @@
       "publicKey": "Ključ razvijalca kataloga",
       "add": "Dodaj",
       "uploadTitle": "Dodaj katalog iz datoteke (za strežnik brez interneta)",
+      "uploadReplaces": "Datoteka, podpisana s ključem že obstoječega kataloga, ta katalog zamenja, namesto da bi dodala novega.",
       "bundleName": "Ime kataloga",
       "bundleKey": "Ključ razvijalca kataloga",
       "bundleFile": "Izberi datoteko kataloga",
@@ -1230,6 +1256,36 @@
       "leftRows": "Vrstice, ki jih je aplikacija vstavila v {{name}}: ostanejo kot so",
       "behind": "{{line}} — kjer se prejšnja posodobitev ni dokončala"
     },
+    "agentWords": {
+      "title": "Kaj se spremeni v besedah, ki jih dobijo agenti",
+      "action": {
+        "add": "Novo dejanje za agente: {{name}}",
+        "remove": "Dejanje, ki ga agenti ne dobijo več: {{name}}",
+        "name": "Ime dejanja",
+        "description": "{{name}}: opis",
+        "input": "{{name}}: vnos"
+      },
+      "summary": "Povzetek aplikacije",
+      "instructions": "Navodila za agente",
+      "resource": {
+        "add": "Nov vir: {{name}}",
+        "remove": "Odstranjen vir: {{name}}",
+        "name": "Ime vira",
+        "action": "{{name}}: dejanje, ki ga bere"
+      },
+      "prompt": {
+        "add": "Nov poziv: {{name}}",
+        "remove": "Odstranjen poziv: {{name}}",
+        "name": "Ime poziva",
+        "template": "{{name}}: besedilo poziva"
+      },
+      "input": {
+        "added": "nova polja {{names}}",
+        "changed": "spremenjena polja {{names}}",
+        "removed": "odstranjena polja {{names}}",
+        "form": "ista polja v drugi obliki"
+      }
+    },
     "people": {
       "open": "Izbrane osebe ({{count}})",
       "title": "Kdo lahko uporablja {{name}}",
@@ -1246,6 +1302,8 @@
       "save": "Shrani",
       "choose": "Izberi osebe",
       "groups": "Skupine",
+      "groupsNone": "Ta organizacija še nima skupin. Kdo sme uporabljati aplikacijo, določajo skupine organizacije; skupine delovnega prostora (Nastavitve → Ljudje → Skupine) so namenjene deljenju strani.",
+      "groupsMake": "Ustvari skupino organizacije",
       "peopleHeading": "Osebe",
       "groupMembers_one": "{{count}} oseba",
       "groupMembers_two": "{{count}} osebi",
@@ -1280,7 +1338,7 @@
     "personDataFailure_few": "Ni bilo mogoče dokončati priprave podatkov za {{count}} osebe v tej aplikaciji. Postopek se nadaljuje, ko naslednjič uporabijo aplikacijo. Razlog: {{reason}}",
     "personDataFailure_other": "Ni bilo mogoče dokončati priprave podatkov za {{count}} oseb v tej aplikaciji. Postopek se nadaljuje, ko naslednjič uporabijo aplikacijo. Razlog: {{reason}}",
     "policiesTitle": "Pravila aplikacij",
-    "nobodyYet": "Te aplikacije še nihče ne more uporabljati. Spodaj izberite, kdo jo lahko.",
+    "nobodyYet": "Te aplikacije še nihče ne more uporabljati.",
     "statusHint": {
       "active": "Osebe lahko uporabljajo aplikacijo.",
       "stopped": "Tekoče delo se dokonča, nato se aplikacija ustavi.",
@@ -1298,7 +1356,9 @@
     "removeConfirmTrash_one": "Aplikacija se ustavi in premakne v Smeti. Obnovite jo lahko v {{count}} dnevu.",
     "removeConfirmTrash_two": "Aplikacija se ustavi in premakne v Smeti. Obnovite jo lahko v {{count}} dneh.",
     "removeConfirmTrash_few": "Aplikacija se ustavi in premakne v Smeti. Obnovite jo lahko v {{count}} dneh.",
-    "removeConfirmTrash_other": "Aplikacija se ustavi in premakne v Smeti. Obnovite jo lahko v {{count}} dneh."
+    "removeConfirmTrash_other": "Aplikacija se ustavi in premakne v Smeti. Obnovite jo lahko v {{count}} dneh.",
+    "reachOpen": "Člani vseh organizacij (ne gostje). Lastnik ali skrbniki vsake organizacije to lahko izklopijo v Nastavitvah → Organizacija → Aplikacije.",
+    "reachChosen": "Samo organizacije, ki so jo vklopile: nameščena je bila, preden so se nove aplikacije odprle vsem organizacijam. Lastnik ali skrbniki organizacije jo vklopijo v Nastavitvah → Organizacija → Aplikacije."
   },
   "placeSearch": {
     "title": "Iskanje krajev",
@@ -1313,12 +1373,17 @@
     "apiKey": "Ključ API",
     "apiKeyId": "ID ključa API",
     "manual": "Iskanje se izvede le, ko oseba pritisne Iskanje. Uporabite končno točko Nominatim/Photon, ki jo gostite sami ali imate po pogodbi; javna storitev OSMF Nominatim ni podprta. Kakao/NAVER uporabita uradno končno točko, kadar je naslov prazen.",
-    "clear": "Odstrani shranjene nastavitve ponudnika"
+    "clear": "Odstrani shranjene nastavitve ponudnika",
+    "providerRequired": "Izberite ponudnika za iskanje krajev.",
+    "endpointInvalid": "Vnesite končno točko iskanja, ki se začne s http:// ali https://. Kakao in NAVER sprejmeta samo https, javnega OSMF Nominatim pa ni mogoče uporabiti.",
+    "apiKeyRequired": "Vnesite API ključ svojega ponudnika.",
+    "apiKeyIdRequired": "Vnesite ID API ključa svojega ponudnika."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} ne doseže več tega strežnika, zato povezave, povabila in kode QR, ustvarjene s tem naslovom, ne vodijo nikamor. Spremenite LEAFEN_PUBLIC_URL v naslov, ki ga zdaj odpirate, tam, kjer se strežnik zažene (na Railwayu v Variables storitve), in ga znova objavite.",
     "title": "Dostop od zunaj",
     "meta": "Omogočite ljudem in agentom zunaj vašega omrežja (na primer ChatGPT ali Claude v spletu) dostop do tega strežnika brez domene, posredovanja vrat ali potrdila. Vklopijo ga lahko le skrbniki.",
+    "metaPhone": "Leafen na tem telefonu ni odprt navzven. Nastavite, kako se ta strežnik povezuje navzven.",
     "localOnly": "Na tem naslovu Leafen na tem računalniku deluje kot vsak strežnik: naprave, ki jih dodate, osebe, ki jih povabite, in agenti se povežejo tja. Dosegljiv je le, dokler je ta računalnik vklopljen in buden.",
     "cloudflare": "Hitri tunel ali vaš lastni tunel Cloudflare usmerja promet skozi vašo brezplačno storitev Cloudflare, kjer se dešifrira.",
     "tailscale": "Tailscale (brezplačen javni naslov)",
@@ -1453,7 +1518,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Neznana oseba",
-    "back": "Delovni prostori strežnika",
     "owner": "Lastnik {{name}}",
     "members_one": "{{count}} član",
     "members_two": "{{count}} člana",
@@ -1467,12 +1531,10 @@
     "filesCount_two": "{{count}} datoteki",
     "filesCount_few": "{{count}} datoteke",
     "filesCount_other": "{{count}} datotek",
-    "notice": "To si ogledujete kot skrbnik strežnika. Vse, kar tukaj odprete ali spremenite, se zabeleži, lastnik tega delovnega prostora pa to vidi.",
+    "notice": "Strani in datoteke tega delovnega prostora, ki jih lastniki berejo, dajo v smetnjak ali izbrišejo. Zasebne strani drugih članov in datoteke na njih niso prikazane. Kaj tukaj storite, se zabeleži v revizijskem dnevniku.",
     "tabs": {
       "pages": "Strani",
-      "files": "Datoteke",
-      "public": "Javno",
-      "log": "Dnevnik"
+      "files": "Datoteke"
     },
     "failed": "To ni uspelo.",
     "loadFailed": "Nalaganje ni uspelo.",
@@ -1502,7 +1564,8 @@
       "takeOver": "Dodeli lastniku",
       "takeOverMessage": "Dodeli stran {{title}} lastniku delovnega prostora.",
       "takeOverDetail": "Oseba, ki ji je ta stran pripadala, je zapustila delovni prostor, zato nihče ne more spremeniti, kdo jo ima. Lastnik dobi popoln dostop in lahko znova odloča o njenem deljenju. Vsi drugi obdržijo svoj dostop, to pa se zabeleži v spodnjem zapisu skrbnika strežnika.",
-      "takenOver": "Lastnik ima zdaj popoln dostop do te strani."
+      "takenOver": "Lastnik ima zdaj popoln dostop do te strani.",
+      "closed": "Do te strani s svojimi pravicami ne dostopate, zato njena vsebina ni prikazana."
     },
     "files": {
       "files": "Datoteke",
@@ -1523,15 +1586,6 @@
       "historyOnlyHint": "Datoteke zdaj ne uporablja nobena stran; nanjo kaže le zgodovina različic strani. Če jo izbrišete, se sprosti njen prostor, te različice pa datoteko prikažejo kot izginulo.",
       "deleteHistoryOnlyDetail": "Datoteko hrani le zgodovina različic strani. Ko jo izbrišete, je tudi te različice ne morejo več odpreti, in tega ni mogoče razveljaviti."
     },
-    "public": {
-      "sites": "Spletna mesta",
-      "forms": "Obrazci",
-      "links": "Povezave",
-      "disable": "Izklopi",
-      "disableMessage": "Ali izklopim javni dostop do {{title}}?",
-      "disableDetail": "Njegov javni naslov takoj preneha delovati",
-      "empty": "Nič ni javno"
-    },
     "log": {
       "actions": {
         "browse_pages": "Ogled strani",
@@ -1546,7 +1600,7 @@
       },
       "empty": "Ni zapisov",
       "title": "Dnevnik skrbnika strežnika",
-      "description": "Skrbniki strežnika vidijo vse delovne prostore na strežniku. Tu je prikazano, kaj so odprli ali spremenili v tem delovnem prostoru."
+      "description": "Kaj so strežniški skrbniki odprli ali spremenili v tem delovnem prostoru, ko so še lahko odpirali njegovo vsebino."
     }
   },
   "replication": {
@@ -1580,7 +1634,7 @@
     "addHelp": "Drugi strežnik Leafen sledi temu strežniku prek replike in samodejno prevzame, če se ta neha odzivati. Potrebuje isto ali novejšo različico. Če uporabljate naslov Tailscale, strežnik, ki prevzame, odgovarja na istem naslovu. Če uporabljate lastno domeno, jo usmerite na strežnik, ki je prevzel; pri hitrem tunelu se naslov po prevzemu spremeni.",
     "codeLabel": "Koda za povezavo",
     "copy": "Kopiraj",
-    "codeHelp": "Na drugem strežniku jo prilepite v Nastavitve → Strežnik → Rezervni strežnik → Postani rezervni strežnik. Vsebuje ključe in geslo mesta varnostne kopije: dajte jo samo skrbniku tega strežnika. Ustvarjanje nove kode onemogoči prejšnje kode, ki še niso bile uporabljene. Če je koda prišla nekam, kamor ne bi smela, tam spremenite tudi ključe mesta varnostne kopije in nove ključe tukaj vnesite v mesto varnostne kopije.",
+    "codeHelp": "Prilepite jo na drugem strežniku pod Skrbnik strežnika → Rezervni strežnik → Postani rezervni strežnik. Vsebuje ključe in geslo mesta varnostne kopije: dajte jo samo skrbniku tega strežnika. Če ustvarite novo kodo, prejšnje neuporabljene kode prenehajo veljati. Če je koda prišla nekam, kamor ne bi smela, tam spremenite tudi ključe mesta varnostne kopije in nove ključe vnesite v mesto varnostne kopije tukaj.",
     "primaryHelp": "Če ta strežnik 10 sekund ne more doseči niti mesta varnostnih kopij niti rezervnega strežnika neposredno, preneha sprejemati spremembe, dokler ju ne doseže, da lahko rezervni strežnik varno prevzame. Dokler rezervni strežnik doseže neposredno, jih sprejema naprej.",
     "paused": "Ta strežnik ne more doseči mesta varnostne kopije, zato zdaj ne sprejema sprememb; rezervni strežnik lahko prevzame.",
     "beating": "Sledi",
@@ -1650,7 +1704,6 @@
     "tunnelToken": "Ali prihaja skozi vaš lastni tunel Cloudflare?",
     "tunnelTokenBody": "Prilepite žeton, ki ga je Cloudflare dal za ta tunel: Leafen zažene tunel na tem računalniku in ga znova poveže vsakič, ko se strežnik zažene.",
     "domainRecommended": "Priporočeno za podjetniške in domače strežnike",
-    "directHint": "Za strežnik podjetja ali strežnik, ki že ima dostop od zunaj (preusmerjanje vrat ali lastno domeno), priporočamo, da <way>uporabite lastno domeno</way>.",
     "quick": "Preizkusite ga za nekaj časa, brez računa",
     "quickBody": "Hitri tunel Cloudflare: naslov se ob vsakem zagonu spremeni, kar prekine povezane agente in deljene povezave.",
     "later": "Pozneje",
@@ -1780,7 +1833,7 @@
     "confirmQuestion": "Ali želite premakniti ta strežnik na nov strežnik?",
     "cancel": "Prekliči",
     "copy": "Kopiraj",
-    "outHelp": "Na novem strežniku odprite Nastavitve → Strežnik → Obnovitev in premikanje → Premakni strežnik sem ter tukaj prilepite kodo. Novi strežnik mora imeti to različico ali novejšo.",
+    "outHelp": "Na novem strežniku odprite Skrbnik strežnika → Obnovitev in premikanje → Premakni strežnik sem in sem prilepite njegovo kodo. Novi strežnik potrebuje to različico ali novejšo.",
     "warning": "Od zdaj naprej tukaj nihče ne more delati sprememb, oddaljeni naslov pa se premakne na nov strežnik. Ta strežnik ostane samo za branje in kaže tja; »Uporabi ta strežnik samostojno« ga obnovi.",
     "copying": "Vse se pošilja na {{address}}… Medtem tukaj nihče ne more delati sprememb.",
     "finishing": "{{address}} preverja in obnavlja podatke; znova se zažene s podatki tega strežnika.",
@@ -1795,7 +1848,7 @@
     "inHelp": "Ustvari kodo, ki velja eno uro. Vse na tem strežniku se zamenja z vsebino drugega strežnika; trenutni podatki se za 7 dni shranijo ločeno.",
     "inNotEmpty": "Ta strežnik uporabljajo tudi drugi. Celoten strežnik se premakne le na strežnik, ki ga še nihče drug ne uporablja; premaknite delovni prostor.",
     "inCodeLabel": "Koda za strežnik, ki se premakne sem",
-    "inCodeHelp": "Prilepite jo na starem strežniku pod Nastavitve → Strežnik → Obnovitev in premikanje → Premakni ta strežnik. To storite pred {{time}}. Omogoči, da se sem poveže samo ta strežnik: ne delite je.",
+    "inCodeHelp": "Prilepite jo na starem strežniku pod Skrbnik strežnika → Obnovitev in premikanje → Premakni ta strežnik, pred {{time}}. Sem se lahko poveže samo ta strežnik: kode ne delite.",
     "inStoppedIncomplete": "Prejemanje se je ustavilo: ni prispelo vse, kar je bilo poslano, ali pa se ne ujema z njegovim seznamom.",
     "inStoppedBusy": "Prejemanje se je ustavilo: na tem strežniku je potekala varnostna kopija ali obnovitev.",
     "inStoppedFailed": "Prejemanje se je ustavilo: ta strežnik ni mogel sestaviti prispelih podatkov. Preverite dnevnik strežnika.",
@@ -1833,6 +1886,7 @@
   },
   "build": {
     "title": "Gradnja",
+    "readFailed": "Podrobnosti gradnje ni bilo mogoče prebrati.",
     "build": "Gradnja",
     "commit": "Commit {{commit}}, ustvarjen {{time}}",
     "noCommit": "Ta gradnja ne navaja svojega commita.",
@@ -1859,7 +1913,8 @@
   "outward": {
     "title": "Zunanje povezave",
     "switch": "Povezovanje zunaj tega omrežja",
-    "help": "Strežnik sega zunaj svojega omrežja le po tisto, kar je našteto v priročniku za samostojno gostovanje: dnevno preverjanje nove različice in seznam sponzorjev, katalog aplikacij, zemljevidne ploščice v brskalnikih, predoglede povezav, tunele in storitve, ki jih povežete. Podatki delovnega prostora sami od sebe ne gredo v nobenega od njih. Za zaprto omrežje to izklopite: strežnik potem ne sega nikamor prek tega računalnika in njegovega omrežja, njegov poštni strežnik, ponudnik prijave in varnostne kopije v njem pa delujejo naprej.",
+    "help": "Strežnik gre izven svojega omrežja samo zaradi tistega, kar navaja vodnik za samostojno gostovanje: dnevno preverjanje nove različice, katalog aplikacij, ploščice zemljevidov v brskalnikih, predogledi povezav, tuneli in storitve, ki jih povežete. Podatki delovnega prostora sami ne gredo v nobeno od njih. Za zaprto omrežje to izklopite: strežnik potem ne seže dlje od tega računalnika in njegovega omrežja, njegov poštni strežnik, ponudnik prijave in varnostne kopije tam pa delujejo naprej.",
+    "helpPhone": "Strežnik gre izven svojega omrežja samo zaradi tistega, kar navaja vodnik za samostojno gostovanje: dnevno preverjanje nove različice, ploščice zemljevidov v brskalnikih, predogledi povezav in storitve, ki jih povežete. Podatki delovnega prostora sami ne gredo v nobeno od njih. Za zaprto omrežje to izklopite: strežnik potem ne seže dlje od tega telefona in njegovega omrežja, njegov poštni strežnik, ponudnik prijave in varnostne kopije tam pa delujejo naprej.",
     "environmentOff": "Izklopljeno za celotno namestitev s strežniško okoljsko spremenljivko LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1910,5 +1965,24 @@
     "untrusted": "Podpis datoteke ni licenčni ključ Leafen. Datoteko dodajte točno tako, kot jo je poslal Leafen.",
     "unreachable": "Ni bilo mogoče doseči seznama preklicanih licenc Leafen. Licenca medtem velja na podlagi podpisa.",
     "unreachableOff": "Tu ni mogoče prebrati seznama preklicanih licenc: zunanje povezave so izklopljene ali pa ta različica ne navaja naslova zanj. Licenca velja na podlagi podpisa."
+  },
+  "services": {
+    "meta": "Storitve, ki jih poganja ta strežnik, vsaka v svoji vrstici. Vsebino storitve upravljajo njeni skrbniki znotraj storitve.",
+    "state": {
+      "running": "Deluje",
+      "other": "Ne deluje"
+    },
+    "people_one": "{{count}} oseba",
+    "people_two": "{{count}} osebi",
+    "people_few": "{{count}} osebe",
+    "people_other": "{{count}} oseb",
+    "storage": "Shranjeno: {{size}}",
+    "open": "Odpri",
+    "openNamed": "Odpri {{name}}",
+    "readFailed": "Storitev ni bilo mogoče naložiti."
+  },
+  "moved": {
+    "workspacesTitle": "Delovni prostori",
+    "workspacesBody": "Seznam delovnih prostorov je bil premaknjen v nastavitve vsake organizacije (Nastavitve → Organizacija → Delovni prostori), kjer lastnik in skrbniki organizacije vidijo delovne prostore svoje organizacije. Za ta račun tukaj ni seznama."
   }
 }

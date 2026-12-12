@@ -29,7 +29,7 @@ type T = ReturnType<typeof useTranslation>["t"];
 const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 const timeOf = (at: Date) => at.toLocaleTimeString(activeDateLocale(), shortTimeFields());
 
-/** When the link stops, in the role menu's row, as Notion's (seen 2026-11-05):
+/** When the link stops, in the role menu's row:
  * "오늘 오후 4:00" today, else the whole date, "2026년 11월 20일 오전 12:00". */
 export function expiryValue(expiresAt: string, t: T) {
   const at = expiresAt ? new Date(expiresAt) : null;
@@ -51,11 +51,11 @@ export function choiceWhen(choice: ExpiryChoice) {
 }
 
 /**
- * The role on "링크가 있는 웹의 모든 사용자", as Notion's (seen 2026-11-05):
+ * The role on "링크가 있는 웹의 모든 사용자":
  * the roles with what each allows, then "링크 만료 시점" with when the link
  * stops and a list under it (none, an hour, a day or a week from now, or a
  * day picked on a calendar, from its start), then "제거", which takes the
- * web's row alone off, the workspace's left as set (seen 2026-11-08).
+ * web's row alone off, the workspace's left as set.
  * Picking an expiry keeps the menu open. Anyone reads through the
  * link; editing or commenting is for the organization's people who open it
  * signed in, who then work in the page in the app.
@@ -71,7 +71,7 @@ export function TopBarShareWebRole({ role, expiresAt, disabled, onRole, onExpiry
   // The role picked shows at once, dimmed with the locked button and ticked
   // in the menu that stays open, while the server decides
   // (lib/pendingChoice.ts), as a person's role does beside it: both kept the
-  // role before for some 150ms (seen 2026-11-13).
+  // role before for some 150ms.
   const pending = usePendingChoice(role, disabled);
   return <span className={styles.sharePermissionWrap} data-share-web-role>
     <button ref={trigger} type="button" className={styles.sharePermissionButton} disabled={disabled} aria-haspopup="menu"
@@ -105,8 +105,8 @@ function WebRoleMenu({ anchor, trigger, role, expiresAt, onRole, onExpiry, onRem
     parentMenuRef: menuRef, submenuRef: expiryMenuRef, triggerRef: expiryRef });
   const place = usePopoverPlacement(menuRef, (size, viewport) => placeAround(anchor, size, viewport, { align: "end", gap: 4 }),
     [anchor], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose, inside: () => [trigger.current] });
-  // Notion's list opens over the menu from its row's right end, its top on
-  // the row's bottom, no gap (seen 2026-11-15: row 467–495, list from 495).
+  // The list opens over the menu from its row's right end, its top on
+  // the row's bottom, no gap.
   const expiryPlace = usePopoverPlacement(expiryMenuRef, submenu.state.isOpen ? (size, viewport) =>
     placeAround(popoverRectOf(expiryRef.current) ?? anchor, size, viewport, { align: "end", gap: 0 }) : null,
   [submenu.state.isOpen, place?.left, place?.top], undefined,
@@ -141,7 +141,7 @@ function WebRoleMenu({ anchor, trigger, role, expiresAt, onRole, onExpiry, onRem
 type ExpiryItem = ExpiryChoice | "date";
 
 // The list of expiries, "날짜 선택" set off below a line as the menu's "제거"
-// is, as Notion's (seen 2026-11-13).
+// is.
 
 function ExpiryMenu({ menuRef, menuOptions, expiresAt, focusOnOpen, style, onPick }: {
   menuRef: React.RefObject<HTMLDivElement | null>;
@@ -158,8 +158,7 @@ function ExpiryMenu({ menuRef, menuOptions, expiresAt, focusOnOpen, style, onPic
   // The calendar, closed, gives the focus back to its own row in the list,
   // not to the menu under the list: that took the list away under a pointer
   // gone on to "없음", whose press then fell on that menu's "제거" and took
-  // the web link off (2026-11-13). It touches the list's side, as Notion's
-  // (seen 2026-11-15: calendar 784–1052, list from 1052).
+  // the web link off. It touches the list's side.
   const calendarPlace = usePopoverPlacement(calendarRef, picking ? (size, viewport) => {
     const menu = menuRef.current?.getBoundingClientRect(), row = dateRef.current?.getBoundingClientRect();
     return placeBeside({ top: row?.top ?? 0, bottom: row?.bottom ?? 0, left: menu?.left ?? 0, right: menu?.right ?? 0 },
@@ -168,7 +167,7 @@ function ExpiryMenu({ menuRef, menuOptions, expiresAt, focusOnOpen, style, onPic
   const weekStart = useWeekStartDay();
   const now = today(getLocalTimeZone());
   // The link's expiry stands chosen on the calendar, which opens at its
-  // month, as Notion's (seen 2026-11-07); none, and today is only marked.
+  // month; none, and today is only marked.
   const expiry = expiresAt ? new Date(expiresAt) : null;
   const current = expiry && !Number.isNaN(expiry.getTime())
     ? new CalendarDate(expiry.getFullYear(), expiry.getMonth() + 1, expiry.getDate()) : null;

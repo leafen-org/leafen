@@ -1,5 +1,5 @@
 {
-  "addProperty": "Voeg 'n eienskap by",
+  "addProperty": "Voeg eienskap by",
   "propertyNamePlaceholder": "Tik eienskapnaam…",
   "chooseType": "Kies tipe",
   "changeType": "Verander tipe",
@@ -10,6 +10,8 @@
   "editProperty": "Wysig eienskap",
   "verified": "Geverifieer",
   "verifiedUntil": "Tot {{date}}",
+  "verifiedForTip": "Geverifieer van {{start}} tot {{end}} ({{time}}) deur <name>{{name}}</name>",
+  "verifiedOnTip": "Geverifieer op {{date}} deur <name>{{name}}</name>",
   "verificationFilterVerified": "Geverifieer",
   "verificationFilterExpired": "Verval",
   "verificationFilterEmpty": "Leeg",

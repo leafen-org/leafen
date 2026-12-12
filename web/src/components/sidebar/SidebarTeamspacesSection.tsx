@@ -16,7 +16,7 @@ import { styles } from "./sidebarStyles";
  * pulled by its name to another place in the reader's order, then
  * "··· 모두 보기" to the library's teamspaces — there for more joined ones
  * than the section shows, and for any the reader may join, where they are
- * joined, as Notion's (seen 2026-11-12, one joined teamspace and three to join).
+ * joined.
  */
 export function SidebarTeamspacesSection({
   teamspaces,
@@ -81,7 +81,7 @@ export function SidebarTeamspacesSection({
 
   return (
     <section className={styles.section} data-sidebar-teamspaces-section="true" data-section-folded={sectionCollapsed || undefined}>
-      {/* As Notion's: "팀스페이스 ⌄" folds the section; "↗" opens the library's teamspaces, "…" the section's menu with "새 팀스페이스". */}
+      {/* "팀스페이스 ⌄" folds the section; "↗" opens the library's teamspaces, "…" the section's menu with "새 팀스페이스". */}
       <div className={styles.sectionLabel}>
         <button type="button" className={`${styles.sectionToggle} ${styles.privateSectionToggle}`}
           aria-expanded={!sectionCollapsed} aria-controls="sidebar-teamspaces-section" onClick={onToggle}>
@@ -130,9 +130,8 @@ export function SidebarTeamspacesSection({
                   {teamspaceRoots.more ? showAll(teamspaceSectionKey(teamspace.id)) : null}
                 </div>
               ) : null}
-              {/* Notion's rule (its sidebar code, read 2026-10-31): a teamspace of two
-                  pages or fewer ends with "+ 새로 추가"; one with none that the reader
-                  may not add to says "하위 페이지 없음". */}
+              {/* A teamspace of two pages or fewer ends with "+ 새로 추가"; one
+                  with none that the reader may not add to says "하위 페이지 없음". */}
               {!collapsed && canAdd && teamspacePages.length <= 2 ? (
                 <button type="button" className={`${styles.emptyTreeAction} ${styles.teamspaceAddRow}`}
                   data-sidebar-teamspace-add-row={teamspace.id} disabled={creatingPage}

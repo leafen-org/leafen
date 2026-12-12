@@ -4,7 +4,7 @@
 // a database bar's window, a list at the text's caret, a card by the text, a side peek, a panel, a hover card, a tip,
 // the selection's toolbar or a part of its holder — and takes what Escape, a press beside it, the pointer and the
 // wheel under it, the keys inside it and the focus after it do from that kind, set once in src/lib/overlayKinds.ts
-// as Notion was measured to do for windows of that kind. A layer that set those itself, place by place, drifted
+// as windows of that kind behave. A layer that set those itself, place by place, drifted
 // from the rest of its kind each time one place was fixed (2026-11-26: 338 layers set their own of 23 options).
 //
 // So this check refuses:
@@ -13,9 +13,9 @@
 //     file (a variable, either side of a condition, a spread of one);
 //   - a kind no row of overlayKinds.ts holds;
 //   - an option a layer sets against what its kind gives (a menu that gives no focus back, a dialog that is not
-//     modal) — but where a line below names the file, the option and why: a window Notion was measured to do
-//     otherwise, one that gives the focus back itself, or one kept as it was before the kinds where Notion was not
-//     measured for it; an entry that no longer matches a layer fails the check too.
+//     modal) — but where a line below names the file, the option and why: a window that behaves
+//     otherwise, one that gives the focus back itself, or one kept as it was before the kinds; an entry that
+//     no longer matches a layer fails the check too.
 // Usage: node scripts/check-overlay-kinds.mjs [source root]
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -32,8 +32,8 @@ const BOUNDARY = new Set(['lib/overlayLayer.ts', 'lib/overlayKinds.ts', 'lib/pop
 // rules, in the option named.
 const ALLOWED = [
   // pressGoesOn: where the press beside it goes on to the page, or is taken, by where it stands.
-  ['components/CommentsPanel.tsx', 'pressGoesOn', "a new comment's card floats and takes the press beside it; one reading a block's threads lets it go on (Notion two tabs, 2026-11-26)"],
-  ['components/database/DatabaseQuickFilterBar.tsx', 'pressGoesOn', "a phone's sheet takes the press beside it; on a desktop it goes on, as Notion's bar windows (2026-11-12)"],
+  ['components/CommentsPanel.tsx', 'pressGoesOn', "a new comment's card floats and takes the press beside it; one reading a block's threads lets it go on"],
+  ['components/database/DatabaseQuickFilterBar.tsx', 'pressGoesOn', "a phone's sheet takes the press beside it; on a desktop it goes on, as the bar's other windows do"],
   ['components/editor/slashMenuPlace.ts', 'pressGoesOn', "a phone's menu or the template menu stands in its own place, not at the caret, and takes the press beside it"],
   // floats: false — it draws a shade of its own, which takes the press beside it and the pointer under it.
   ['components/RowMenuPlaced.tsx', 'floats', "the page's and a sidebar row's ⋯ menu draws a shade of its own over the page"],
@@ -48,26 +48,26 @@ const ALLOWED = [
   ['components/editor/LinkMentionPreview.tsx', 'closesHost', "a link card's ⋯ list, which goes with the card"],
   ['components/sidebar/SidebarActionMenu.tsx', 'closesHost', "a list beside a row of a sidebar menu, whose own shade closes it"],
   // restoreFocus: false — it gives the focus back itself as it closes, or gives none back.
-  ['components/SharedPageMore.tsx', 'restoreFocus', "gives none back: a public page's ⋯, kept as before the kinds (Notion not measured)"],
+  ['components/SharedPageMore.tsx', 'restoreFocus', "gives none back: a public page's ⋯, kept as before the kinds"],
   ['components/comments/DiscussionSideView.tsx', 'restoreFocus', "gives none back: the thread's view takes the focus into its reply row as it opens, kept as before the kinds"],
   ['components/database/CardPreviewChoice.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
   ['components/database/CardValuePress.tsx', 'restoreFocus', "gives none back: it takes the keys itself as a card's value opens it, kept as before the kinds"],
   ['components/database/ConditionalColorCard.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
   ['components/database/ConditionalColorMenu.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
-  ['components/database/DashboardMultiSourceWindow.tsx', 'restoreFocus', "gives none back, kept as before the kinds (Notion not measured)"],
+  ['components/database/DashboardMultiSourceWindow.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
   ['components/database/DashboardWidgetMenu.tsx', 'restoreFocus', "gives none back: a list beside a row, its widget's menu holding the focus"],
   ['components/database/DatabaseAutomationList.tsx', 'restoreFocus', "gives none back: its search takes the focus as it opens, kept as before the kinds"],
-  ['components/database/DatabaseAutomationReaderPopover.tsx', 'restoreFocus', "gives none back, kept as before the kinds (Notion not measured)"],
+  ['components/database/DatabaseAutomationReaderPopover.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
   ['components/database/DatabaseLinkedStarter.tsx', 'restoreFocus', "gives none back: leaving it leaves the new linked view unchosen, kept as before the kinds"],
   ['components/database/DatabaseOptionFilterChoices.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
   ['components/database/DatabaseQuickFilterBar.tsx', 'restoreFocus', "gives it back itself to the pill it opened from, ringed after keys, unless a press opened something (giveFocusBack)"],
-  ['components/database/DatabaseStartPanel.tsx', 'restoreFocus', "gives it itself: put away, the caret goes to the page title's start, as Notion's (2026-11-17, 11-21)"],
-  ['components/database/DatabaseTemplateMenu.tsx', 'restoreFocus', "gives none back, kept as before the kinds (Notion not measured)"],
-  ['components/database/DatabaseTemplateRepeatChooser.tsx', 'restoreFocus', "gives none back, kept as before the kinds (Notion not measured)"],
+  ['components/database/DatabaseStartPanel.tsx', 'restoreFocus', "gives it itself: put away, the caret goes to the page title's start"],
+  ['components/database/DatabaseTemplateMenu.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
+  ['components/database/DatabaseTemplateRepeatChooser.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
   ['components/database/FormQuestionCard.tsx', 'restoreFocus', "gives none back: lists beside the card menu's rows, the menu giving it back to its button"],
   ['components/database/FormShareMenu.tsx', 'restoreFocus', "gives none back: a row's list in the form's share menu, kept as before the kinds"],
-  ['components/database/FormSubmitSettings.tsx', 'restoreFocus', "gives none back, kept as before the kinds (Notion not measured)"],
-  ['components/database/NotionSelect.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
+  ['components/database/FormSubmitSettings.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
+  ['components/database/MenuSelect.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
   ['components/database/PageLayoutCardAdvanced.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its row, quiet when the pointer opened it"],
   ['components/database/PageLayoutCardPopover.tsx', 'restoreFocus', "gives none back: it takes the focus on its module as it opens, kept as before the kinds"],
   ['components/database/PropertySettingRow.tsx', 'restoreFocus', "gives it back itself: Escape gives it to its button, a press beside it leaves it where pressed"],
@@ -77,31 +77,31 @@ const ALLOWED = [
   ['components/database/TablePropertyMenu.tsx', 'restoreFocus', "gives it back itself as it and its side menu close"],
   ['components/database/UndatedRowsMenu.tsx', 'restoreFocus', "gives it back itself to its button, only where a key opened it"],
   ['components/database/useDatabaseToolbarController.ts', 'restoreFocus', "gives it back itself to the bar's button, once the menu is gone (focusOpener)"],
-  ['components/desktop/DesktopTextMenu.tsx', 'restoreFocus', "gives it back itself: Escape puts back the text chosen at the press"],
-  ['components/editor/BlockActionMenu.tsx', 'restoreFocus', "gives it back only where keys opened it; from the pointer no ring on its handle, as Notion's (2026-10-31)"],
-  ['components/editor/DateMentionEditor.tsx', 'restoreFocus', "gives it back itself through its holder: the date takes it, ringed after Escape, unringed after a press beside it, as Notion's (2026-11-15, 11-26)"],
+  ['components/editor/BlockActionMenu.tsx', 'restoreFocus', "gives it back only where keys opened it; from the pointer no ring on its handle"],
+  ['components/editor/DateMentionEditor.tsx', 'restoreFocus', "gives it back itself through its holder: the date takes it, ringed after Escape, unringed after a press beside it"],
   ['components/editor/LinkMentionPreview.tsx', 'restoreFocus', "gives none back: a link card's ⋯ list, which goes with the card"],
   ['components/editor/MentionCard.tsx', 'restoreFocus', "gives none back: it takes no focus from the text, its keys coming through the caret's"],
-  ['components/editor/MermaidBlockTools.tsx', 'restoreFocus', "gives none back: the format picker as before the kinds (Notion not measured), the diagram's large view as Notion's (the focus on the body once it closes)"],
+  ['components/editor/MermaidBlockTools.tsx', 'restoreFocus', "gives none back: the format picker as before the kinds, the diagram's large view leaving the focus on the body once it closes"],
   ['components/editor/NativeTiptapLinkPill.tsx', 'restoreFocus', "gives it back itself to the text, its words chosen"],
-  ['components/editor/PageLinkPicker.tsx', 'restoreFocus', "gives none back, kept as before the kinds (Notion not measured)"],
+  ['components/editor/PageLinkPicker.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
   ['components/forms/FormDropdown.tsx', 'restoreFocus', "gives it back itself to its field"],
   ['components/forms/FormReferencePicker.tsx', 'restoreFocus', "gives it back itself to its field"],
+  ['components/page/CustomEmojiAddDialog.tsx', 'restoreFocus', "gives it back only where its opener asks: settings' add window gives none back (the body has it once it closes, saved or not)"],
   ['components/page/PageIconPicker.tsx', 'restoreFocus', "gives it back only where its opener asks: not where it leaves the focus, from keys only where asked so"],
-  ['components/page/TopBarTeamspaceCrumb.tsx', 'restoreFocus', "gives none back, kept as before the kinds (Notion not measured)"],
+  ['components/page/TeamspaceWindow.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
   ['components/settings/PublicPagesSection.tsx', 'restoreFocus', "gives none back: a row's menu in the settings window, kept as before the kinds"],
   ['components/settings/SidebarPresetsSection.tsx', 'restoreFocus', "gives none back: a small menu in the settings window, kept as before the kinds"],
   ['components/settings/WorkspaceConnectionsSection.tsx', 'restoreFocus', "gives none back: a menu in the settings window, kept as before the kinds"],
   ['components/settings/WorkspaceLandingPage.tsx', 'restoreFocus', "gives it back itself to its button as Escape closes it"],
-  ['components/shortcuts/ShortcutsTabRow.tsx', 'restoreFocus', "gives none back, kept as before the kinds (Notion not measured)"],
+  ['components/shortcuts/ShortcutsTabRow.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
   ['components/sidebar/SidebarActionMenu.tsx', 'restoreFocus', "gives it back itself: to its button in a window, on the page as its caller's close says"],
-  ['components/updates/InboxRowCard.tsx', 'restoreFocus', "gives none back, kept as before the kinds (Notion not measured)"],
+  ['components/updates/InboxRowCard.tsx', 'restoreFocus', "gives none back, kept as before the kinds"],
   // followsText: false — the selection toolbar's color and turn-into menus, opened from its buttons.
   ['components/editor/SelectionToolbarView.tsx', 'followsText', "the toolbar's color and turn-into menus, opened from its buttons, not drawn for the selection itself"],
   // closesAfterClick: false — docked beside the page as a view's settings, a press beside it closes it at once.
-  ['components/database/WikiHomeSettingsPanel.tsx', 'closesAfterClick', "docked as a view's settings: a press beside it closes it and goes on, as Notion's docked settings"],
+  ['components/database/WikiHomeSettingsPanel.tsx', 'closesAfterClick', "docked as a view's settings: a press beside it closes it and goes on"],
   // modal: false — a question or window that holds no page still where it opens.
-  ['components/PageHistoryRestorePanel.tsx', 'modal', "the version restore question over the history window: the focus on its 복원 시작 behind it, Tab going on there, as Notion's (2026-11-26, two tabs)"],
+  ['components/PageHistoryRestorePanel.tsx', 'modal', "the version restore question over the history window: the focus on its 복원 시작 behind it, Tab going on there"],
   ['components/database/RelationPropertyCreationDialog.tsx', 'modal', "a window only where it opens as one (a phone, no toolbar); docked beside its database it holds no page still"],
 ]
 
@@ -198,7 +198,7 @@ for (const path of sourceFiles(sourceRoot)) {
           if (kinds.length > 1 && !/^(true|false)$/u.test(set[option])) continue
           const allowed = ALLOWED.find(([where, name]) => where === file && name === option)
           if (allowed) { used.add(allowed); continue }
-          failures.push(`${file}:${lineOf(node)}: ${what} of kind "${kind}" sets ${option}: ${set[option]} where its kind gives ${value} — list it below with Notion's reason, or take its kind's`)
+          failures.push(`${file}:${lineOf(node)}: ${what} of kind "${kind}" sets ${option}: ${set[option]} where its kind gives ${value} — list it below with its reason, or take its kind's`)
         }
       }
     }

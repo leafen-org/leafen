@@ -1,18 +1,18 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckIcon } from "@/icons/leafen";
-import type { NotionSelectOption, NotionSelectSearch } from "@/components/database/NotionSelect";
+import type { MenuSelectOption, MenuSelectSearch } from "@/components/database/MenuSelect";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow, phoneSheetStyles as sheetStyles } from "@/components/shell/PhoneSheet";
 import { pickerWindowBox, pickerWindowLine, usePickerWindow } from "@/lib/usePickerWindow";
-import selectStyles from "@/components/database/NotionSelect.module.css";
+import selectStyles from "@/components/database/MenuSelect.module.css";
 import { SettingsChevron } from "./SettingsChevron";
 import styles from "./SettingsTouchChoice.module.css";
 import { PhoneSheetSearch } from "@/components/shell/PhoneSheetSearch";
 
-type Group = { key: string; label?: string; options: NotionSelectOption[] };
+type Group = { key: string; label?: string; options: MenuSelectOption[] };
 
 /** The options in the runs of their headings, as the list shows them. */
-function groupsOf(options: NotionSelectOption[]): Group[] {
+function groupsOf(options: MenuSelectOption[]): Group[] {
   const groups: Group[] = [];
   for (const option of options) {
     const last = groups.at(-1);
@@ -23,9 +23,7 @@ function groupsOf(options: NotionSelectOption[]): Group[] {
 }
 
 /**
- * A settings row's choice on a touch screen, as Notion's on a phone and an
- * iPad (seen 2026-11-12 in iPhone Safari 402 and 2026-11-13 in iPad Safari
- * 834 and 1210): its button as on a desktop, and its choices on a sheet
+ * A settings row's choice on a touch screen: its button as on a desktop, and its choices on a sheet
  * rising from the screen's foot — on a wider screen in its middle, 642 wide
  * (PhoneSheet) — headed by the row's name with a blue "완료", the choices
  * in a white group, the chosen one ticked ("테마": 시스템 설정 사용 ✓ ·
@@ -36,10 +34,10 @@ function groupsOf(options: NotionSelectOption[]): Group[] {
 export function SettingsTouchChoice({ ariaLabel, value, options, disabled, placeholder, search, buttonClassName, describedBy, onChange }: {
   ariaLabel: string;
   value: string;
-  options: NotionSelectOption[];
+  options: MenuSelectOption[];
   disabled?: boolean;
   placeholder?: string;
-  search?: NotionSelectSearch;
+  search?: MenuSelectSearch;
   buttonClassName?: string;
   describedBy?: string;
   onChange(value: string): void;
@@ -50,12 +48,12 @@ export function SettingsTouchChoice({ ariaLabel, value, options, disabled, place
   const placeheld = !shown && placeholder !== undefined;
   const none = disabled || options.length === 0;
   return (
-    <span className={selectStyles.notionSelect} data-notion-select="">
-      <button type="button" className={`${selectStyles.notionSelectButton} ${buttonClassName ?? ""}`} data-notion-select-button=""
+    <span className={selectStyles.menuSelect} data-notion-select="">
+      <button type="button" className={`${selectStyles.menuSelectButton} ${buttonClassName ?? ""}`} data-notion-select-button=""
         aria-label={ariaLabel} aria-describedby={describedBy} aria-haspopup="dialog" aria-expanded={open} disabled={none}
         onClick={() => setOpen(true)}>
-        {selected?.icon ? <span className={selectStyles.notionSelectIcon} aria-hidden="true">{selected.icon}</span> : null}
-        <span className={selectStyles.notionSelectLabel} data-placeholder={placeheld ? "true" : undefined}>{placeheld ? placeholder : shown}</span>
+        {selected?.icon ? <span className={selectStyles.menuSelectIcon} aria-hidden="true">{selected.icon}</span> : null}
+        <span className={selectStyles.menuSelectLabel} data-placeholder={placeheld ? "true" : undefined}>{placeheld ? placeholder : shown}</span>
         <SettingsChevron />
       </button>
       {open ? <SettingsChoiceSheet title={ariaLabel} value={value} options={options} search={search}
@@ -66,7 +64,7 @@ export function SettingsTouchChoice({ ariaLabel, value, options, disabled, place
 
 /** The sheet a settings choice rises on (above): a settings filter's too (SettingsFilterChip). */
 export function SettingsChoiceSheet({ title, value, options, search, onPick, onClose }: {
-  title: string; value: string; options: NotionSelectOption[]; search?: NotionSelectSearch;
+  title: string; value: string; options: MenuSelectOption[]; search?: MenuSelectSearch;
   onPick(value: string): void; onClose(): void;
 }) {
   const { t } = useTranslation("common");
@@ -104,7 +102,7 @@ export function SettingsChoiceSheet({ title, value, options, search, onPick, onC
   const chosenAt = long.findIndex((option) => option.value === value);
   const lines = usePickerWindow({ scrollRef, open: true, count: long.length, keyAt: (index) => long[index].value,
     sizeAt: (index) => (long[index].description ? 66 : 45) - (index === long.length - 1 ? 1 : 0), focused: chosenAt });
-  const row = (option: NotionSelectOption) => (
+  const row = (option: MenuSelectOption) => (
     <PhoneSheetRow key={option.value} label={option.label} description={option.description || undefined} icon={option.icon} more={false}
       disabled={option.disabled} value={option.value === value ? <CheckIcon size="regular" aria-hidden="true" /> : undefined}
       data={{ "data-settings-choice": option.value, "data-chosen": option.value === value ? "true" : undefined }}

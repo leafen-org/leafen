@@ -10,8 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Where an update's thing is, under its line as Notion's workspace updates
-// say it (seen 2026-11-13): what stands above it from the top down — the
+// Where an update's thing is, under its line: what stands above it from the
+// top down — the
 // pages, a database page's database and, while that holds several sources,
 // its source — read as the path above a page is (page_path_route.go), so it
 // stops at the first piece its reader can't read and says nothing of those
@@ -21,9 +21,8 @@ import (
 // one. A database's own line and a property's say none. A page in a
 // teamspace has its teamspace first, by name and no link: "· 〈teamspace〉"
 // for a line of the teamspace's top page, "· 〈teamspace〉 / 〈page〉" one
-// down (seen 2026-11-16 once and 2026-11-17 in another tab, page, block and
-// permission lines of three teamspaces; the name in the secondary color with
-// the plain pointer, the pages links). The app draws the first piece and the
+// down, the name in the secondary color with the plain pointer, the pages
+// links. The app draws the first piece and the
 // last with "..." between (WorkspaceActivityFeed.tsx).
 
 // workspaceActivityPlaces keeps the places one turn of the feed has read, by

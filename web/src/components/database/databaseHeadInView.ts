@@ -4,12 +4,10 @@ import { flushHeldStyleWrites, holdMeasure, holdStyleWrite } from "./heldStyleWr
 /**
  * Lays a database's head — its title, views and tools — in the part of its
  * row still in view. A page with a side peek open keeps its column and
- * scrolls sideways (PageView), so a database there may run on under the
- * peek: its head is then cut back to what shows, the title ending short and
- * the tools at that part's end, which the tools also go by (DatabaseToolbar's
- * narrow and cramped rows), as Notion's do (seen 2026-11-11 at 1054 and 1191,
- * an inline database and one on its own page alike: settings alone, then the
- * full page, settings and "새로 만들기", the title cut with "…").
+ * scrolls sideways (PageView), so a database there may run on under the peek:
+ * its head is then cut back to what shows, the title ending short and the
+ * tools at that part's end, which the tools also go by (DatabaseToolbar's
+ * narrow and cramped rows).
  * Returns what stops following it.
  */
 export function keepDatabaseHeadInView(head: HTMLElement, tools: HTMLElement): () => void {
@@ -18,13 +16,12 @@ export function keepDatabaseHeadInView(head: HTMLElement, tools: HTMLElement): (
   if (!database || !pane || typeof ResizeObserver === "undefined") return () => {};
   // What it last wrote: as the page's width changes with a side peek open,
   // the same width again is not written again, which laid the page out a
-  // second time in that frame and drew the toolbar again (seen 2026-11-13).
+  // second time in that frame and drew the toolbar again.
   let written: number | null = null;
   // Measured with the view's other measures, written after them (heldStyleWrites).
   const place = () => {
-    // The tools end 24px in from the pane's edge, scrollbar or none, as
-    // Notion's (seen 2026-11-11: 327 in a pane to 351, 447 to 471, 696 to
-    // 720, inline or on its own page), less what they keep from the head's end.
+    // The tools end 24px in from the pane's edge, scrollbar or none, less what
+    // they keep from the head's end.
     const room = PANE_TOOLS_ROOM - (Number.parseFloat(window.getComputedStyle(tools).marginInlineEnd) || 0);
     const shown = shownInlineSize(database, pane, room);
     if (shown === written) return;
@@ -43,7 +40,7 @@ export function keepDatabaseHeadInView(head: HTMLElement, tools: HTMLElement): (
   // As they resize, measured with the page's other measures before any of
   // them writes (pageSizeWatch): with an observer of its own it measured
   // after their writes, laying the whole page out again as a row's peek
-  // opened (38–55ms for a page of three tables, seen 2026-11-13).
+  // opened (38–55ms for a page of three tables).
   const stopDatabase = watchPageSize(database, place), stopPane = watchPageSize(pane, place);
   pane.addEventListener("scroll", place, { passive: true });
   return () => {

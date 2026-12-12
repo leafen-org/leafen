@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -102,10 +103,12 @@ func applyDatabaseSprintViewConfigs(
 	return nil
 }
 
-// manageDatabaseSprintsInView makes a view of the task database the
-// current-sprint view, as Notion's "Manage sprints in this view" does after
-// the original one was deleted: the view shows the current sprint's tasks
-// grouped by status and follows each new sprint from then on.
+// manageDatabaseSprintsInView makes a view of the task database a
+// current-sprint view (for when the original one was deleted): the view
+// shows the current sprint's
+// tasks under the current sprint's mark and follows each new sprint from
+// then on, beside the Sprint board's current sprint view, which keeps its
+// name and its "스프린트 완료".
 func manageDatabaseSprintsInView(
 	ctx context.Context,
 	app core.App,
@@ -146,10 +149,11 @@ func manageDatabaseSprintsInView(
 	if err != nil {
 		return err
 	}
-	// The view shows the current sprint's tasks by status, as the Sprint
-	// board's current sprint does.
+	// The view takes the current sprint's filter and the Sprint board's
+	// current sprint mark, and keeps its own layout and grouping: "보기
+	// 업데이트" leaves an ungrouped table ungrouped.
 	configs := map[string]json.RawMessage{"current": databaseSprintJSON(map[string]any{
-		"groupBy": roles.StatusPropertyID, "quickFilters": databaseSprintViewFilters(stored, roles, nil)["current"]["quickFilters"],
+		"icon": databaseSprintCurrentViewIcon, "quickFilters": databaseSprintViewFilters(stored, roles, nil)["current"]["quickFilters"],
 	})}
 	err = applyDatabaseSprintViewConfigs(ctx, app, ygo, actorID, stored, map[string]string{"current": viewID}, configs,
 		func(pageID string) string {
@@ -159,7 +163,9 @@ func manageDatabaseSprintsInView(
 		return err
 	}
 	views := stored.views()
-	views.Current = viewID
+	if viewID != views.Current && !slices.Contains(views.Managed, viewID) {
+		views.Managed = append(views.Managed, viewID)
+	}
 	result, err := app.DB().NewQuery(`
 		UPDATE {{leafen_database_sprints}} SET [[views_json]] = {:views}, [[revision]] = [[revision]] + 1,
 			[[last_request_id]] = {:requestId}, [[updated_at]] = {:now}

@@ -1,0 +1,38 @@
+{
+  "pages": "페이지",
+  "pagesKinds": "Notion · Confluence · Coda 같은 도구",
+  "messenger": "메신저",
+  "messengerKinds": "Slack · Microsoft Teams · Discord 같은 도구",
+  "building": "공사 중",
+  "messengerBuilding": "메신저를 만들고 있습니다. 준비되면 여기서 열립니다.",
+  "opening": "브라우저에서 여는 중…",
+  "opened": "브라우저에서 열었습니다.",
+  "openFailed": "브라우저에서 열지 못했습니다. 다시 눌러 보세요.",
+  "serverTitle": "서버 관리",
+  "server": {
+    "updateWaits": "새 버전이 있습니다"
+  },
+  "status": {
+    "ownHere": "이 컴퓨터가 서버입니다 · 이 컴퓨터에서만 열립니다",
+    "ownOutside": "이 컴퓨터가 서버입니다 · 다른 기기에서는 {{address}}",
+    "ownAway": "이 컴퓨터의 서버가 답하지 않습니다",
+    "server": "{{server}}에 연결되어 있습니다",
+    "serverAway": "{{server}}에 닿지 않습니다. 다시 닿으면 열 수 있습니다.",
+    "thisComputer": "이 컴퓨터",
+    "choose": "열 서버",
+    "addServer": "다른 서버 추가",
+    "openOwnSpace": "이 컴퓨터에 내 공간 열기",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_other": "{{names}} 외 {{count}}개"
+  },
+  "preferences": "이 컴퓨터",
+  "close": "닫기",
+  "handedOver": {
+    "title": "이제 페이지는 브라우저에서 열립니다",
+    "opened_other": "열려 있던 탭 {{count}}개를 브라우저에서 그대로 열었습니다.",
+    "unopened_other": "이 앱에 로그인되어 있지 않은 계정의 탭 {{count}}개는 열지 못했습니다.",
+    "left_other": "서버가 받지 않은 글이 있는 페이지 {{count}}개는 이 기기에만 남아 있습니다.",
+    "noticesMac": "알림은 메뉴 막대의 리펜이 계속 보냅니다.",
+    "noticesWindows": "알림은 작업 표시줄 알림 영역의 리펜이 계속 보냅니다."
+  }
+}

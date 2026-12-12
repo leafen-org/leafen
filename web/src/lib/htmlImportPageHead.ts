@@ -3,7 +3,7 @@ import type { ImportReferenceMap } from "./importReferences";
 
 /**
  * An exported page's icon and cover, which Notion's HTML export and Leafen's
- * write at the head of the page's header (seen 2026-11-14): the cover a
+ * write at the head of the page's header: the cover a
  * picture of the "page-cover-image" class moved by its object-position, the
  * icon in a "page-header-icon" box — an emoji drawn from its attribute, a
  * built-in icon a picture marked a static icon that the article names by its

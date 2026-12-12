@@ -7,8 +7,7 @@ import styles from "./SettingsWindow.module.css";
  */
 export type FoundSettingsRow = { section: string; titles: string[]; picked: number };
 
-// A row is lit for as long as Notion's (seen 2026-11-07: it fades in for a
-// quarter second, holds about four and a half, and fades out).
+// A row is lit for a moment.
 const LIT_MS = 5000;
 
 /**
@@ -55,9 +54,8 @@ function settingsRowNamed(content: Element, title: string): HTMLElement | null {
 }
 
 /**
- * A row picked from the settings search opens in sight and lit for a moment,
- * as Notion's does: a row out of sight comes into it with room above or
- * below, one already in sight stays where it is (seen 2026-11-07). It waits
+ * A row picked from the settings search opens in sight and lit for a moment: a row out of sight comes into it with room above or
+ * below, one already in sight stays where it is. It waits
  * for the section's reads to draw the row, and once lit stays in sight while
  * the reads above it draw (2026-12-03: 에이전트's "MCP 서버 URL" went 330px
  * down, out of sight), until the person scrolls or acts. `beforeReveal` puts

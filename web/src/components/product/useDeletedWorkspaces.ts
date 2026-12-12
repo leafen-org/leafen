@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { replaceRoute } from "@/lib/router";
+import { PAGES_PATH, replaceRoute } from "@/lib/router";
 import { notePageWorkspace, workspaceOfPage } from "@/lib/workspaceLeaving";
 import type { Page, Workspace } from "@/types";
 
 /**
- * Leaving a workspace this tab deleted, as Notion does: the remaining
+ * Leaving a workspace this tab deleted: the remaining
  * workspace's home takes the address, and an address of the deleted one (the
  * back button's) says the workspace was deleted rather than offering to ask
  * for a page nobody has (2026-10-16: the deleted page's address stayed, with
@@ -31,12 +31,12 @@ export function useDeletedWorkspaces({ pages, workspaces, leave }: {
   const leaveDeleted = useCallback(async (workspaceId: string) => {
     setDeleted((current) => new Map(current).set(workspaceId, workspaceNames.current.get(workspaceId) ?? ""));
     await leave();
-    replaceRoute("/");
+    replaceRoute(PAGES_PATH);
   }, [leave]);
 
-  /** The deleted workspace's name for a page that was in it, or undefined. */
+  /** The deleted workspace's name for a page that was in it, or for its Home's own address (/p/ and its ID), or undefined. */
   const deletedWorkspaceName = useCallback((pageId: string | null) => {
-    const workspaceId = pageId ? workspaceOfPage(pageId) : undefined;
+    const workspaceId = pageId ? workspaceOfPage(pageId) ?? (deleted.has(pageId) ? pageId : undefined) : undefined;
     return workspaceId === undefined ? undefined : deleted.get(workspaceId);
   }, [deleted]);
 

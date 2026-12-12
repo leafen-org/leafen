@@ -7,6 +7,8 @@ import type { DatabaseContainerSource } from "@/lib/databaseContainerPicker";
 import { readSourcePages } from "@/lib/databaseSourceReading";
 import type { DatabaseDataSourceMoveBackRequest, DatabaseDataSourceMoveRequest } from "@/databaseDataSourceWire.generated";
 import { LeafenApiError } from "@/apiTransport";
+import { newId } from "@/lib/ids";
+import { sentUntilAnswered } from "@/lib/unansweredRequests";
 import { searchWorkspacePages } from "@/lib/workspacePageSearch";
 import { readDatabaseStarterSourceViews } from "@/databaseStarterApi";
 import { SOURCES_TO_BUILD_ON } from "@/lib/starterDatabaseSources";
@@ -76,9 +78,14 @@ export function createNativeDataSourceManager({
     link: (block, candidate, starter) => write(linkDataSourceOperations(block, graph, candidate, starter)),
     switchView: (block, viewId, candidate, defaults) => write(switchViewDataSourceOperations(block, graph, viewId, candidate, defaults)),
     unlink: (block, dataSourceId) => write(unlinkDataSourceOperations(block, graph, dataSourceId)),
+    // A move or its undoing whose answer never came may have been made: it goes again under its request ID once the
+    // server may answer, which answers the move it took (sentUntilAnswered) — never told it couldn't be checked while
+    // the server moved the source, nor made twice (2026-12-11, NAS-class server: a move's answer held past the 30 s a
+    // write is waited for said so and offered no undo, the source moved).
     async move(dataSourceId, target) {
       try {
-        const { status, databaseId, viewId } = await api.moveDatabaseDataSource(session, pageId, dataSourceId, target);
+        const asked = { ...target, requestId: newId() };
+        const { status, databaseId, viewId } = await sentUntilAnswered(() => api.moveDatabaseDataSource(session, pageId, dataSourceId, asked));
         await rereadGraph(pageId);
         return { status: status === "moving" ? "moving" : "moved", databaseId, viewId };
       } catch (error) {
@@ -88,7 +95,8 @@ export function createNativeDataSourceManager({
     },
     async moveBack(dataSourceId, back) {
       try {
-        const { status } = await api.moveDatabaseDataSourceBack(session, pageId, dataSourceId, back);
+        const asked = { ...back, requestId: newId() };
+        const { status } = await sentUntilAnswered(() => api.moveDatabaseDataSourceBack(session, pageId, dataSourceId, asked));
         await rereadGraph(pageId);
         return status === "moving" ? "moving" : "moved";
       } catch (error) {

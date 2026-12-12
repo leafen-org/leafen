@@ -35,9 +35,14 @@ import (
 // theirs stay as the words around them.
 
 // notionImportMarkdownMentions are the lines of a page's Markdown, for
-// placing the data source mentions they hold.
+// placing the data source mentions they hold, with the lines of each words
+// and of each sub-page's tag in their order: a listing's lines and a
+// sub-page's title look up theirs, rather than read every line of the page
+// for each.
 type notionImportMarkdownMentions struct {
-	Lines []notionImportMarkdownLine
+	Lines  []notionImportMarkdownLine
+	ByKey  map[string][]int
+	ByPage map[string][]int
 }
 
 // notionImportMarkdownLine is one line of text, or a sub-page's <page> tag:
@@ -82,7 +87,7 @@ func readNotionImportMarkdownMentions(markdown string) *notionImportMarkdownMent
 	if err != nil {
 		return nil
 	}
-	index, mentions, named := map[string]int{}, &notionImportMarkdownMentions{}, false
+	index, mentions, named := map[string]int{}, &notionImportMarkdownMentions{ByKey: map[string][]int{}, ByPage: map[string][]int{}}, false
 	for position, item := range items {
 		index[item.ID] = position
 		line := notionImportMarkdownLine{Parent: -1, Text: notionImportTextLineTypes[item.Type]}
@@ -103,6 +108,10 @@ func readNotionImportMarkdownMentions(markdown string) *notionImportMarkdownMent
 		}
 		line.Key, line.Sources = notionImportMarkdownLineSources(spans)
 		named = named || len(line.Sources) > 0
+		mentions.ByKey[line.Key] = append(mentions.ByKey[line.Key], len(mentions.Lines))
+		if line.Page != "" {
+			mentions.ByPage[line.Page] = append(mentions.ByPage[line.Page], len(mentions.Lines))
+		}
 		mentions.Lines = append(mentions.Lines, line)
 	}
 	if !named {
@@ -221,8 +230,8 @@ func notionImportDataSourceMentionReads(
 			return err
 		}
 		parents = map[int]bool{}
-		for index, line := range reading.Mentions.Lines {
-			if line.Key == parentKey && line.Page == "" {
+		for _, index := range reading.Mentions.ByKey[parentKey] {
+			if reading.Mentions.Lines[index].Page == "" {
 				parents[index] = true
 			}
 		}
@@ -268,8 +277,9 @@ func (mentions *notionImportMarkdownMentions) placements(
 	key string, parents map[int]bool, count int,
 ) [][]notionImportSourcePlacement {
 	every, under := [][]notionImportSourcePlacement{}, [][]notionImportSourcePlacement{}
-	for _, line := range mentions.Lines {
-		if !line.Text || line.Key != key {
+	for _, index := range mentions.ByKey[key] {
+		line := mentions.Lines[index]
+		if !line.Text {
 			continue
 		}
 		every = append(every, line.Sources)

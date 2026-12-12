@@ -6,8 +6,7 @@ import { useEdgeFadeAsSized } from "@/lib/edgeFade";
 
 /**
  * The docked view settings panel's 42px head, over a body that scrolls on
- * its own with its scrollbar under the head, as Notion's every screen (seen
- * 2026-11-06, 11-07: head 166–208, the body from 208).
+ * its own with its scrollbar under the head.
  */
 export const PanelHeadContext = createContext<HTMLElement | null>(null);
 /** The popover panel's foot under its body, which stays while the body scrolls (PanelFoot). */
@@ -17,14 +16,13 @@ const PanelFootContext = createContext<HTMLElement | null>(null);
  * The docked panel's head and what goes under it (its body), the head kept
  * here: given as it is first drawn, it draws again the headings shown in it,
  * not the panel holding them — held by the panel, it drew the view settings'
- * 126 parts once more as they opened (2026-11-14, NAS condition, CPU ×2).
+ * 126 parts once more as they opened.
  */
 export function PanelHeadBox({ children }: { children: ReactNode }) {
   const [head, setHead] = useState<HTMLDivElement | null>(null), [foot, setFoot] = useState<HTMLDivElement | null>(null);
   // The body under it (`[data-edge-fade]`) fades at each end it scrolls on
   // past, 1.7px a pixel still to scroll there, 34px at most, sharp where
-  // nothing is past it, as Notion's every screen (seen 2026-11-17 at 1440,
-  // its mask read at each place).
+  // nothing is past it.
   const body = useMemo(() => ({ current: head?.parentElement?.querySelector<HTMLElement>(":scope > [data-panel-body]") ?? null }), [head]);
   useEdgeFadeAsSized(body, 1.7);
   return (
@@ -49,7 +47,7 @@ type Place = { top: number; left: number; width: number };
  * and again as the heading's box changes, and drawn before that frame
  * paints. Read as each draw ended, it made the browser work out the newly
  * drawn panel's styles early, 184 elements at the view settings press, and
- * again at every draw of the panel (2026-11-14, NAS condition, CPU ×2).
+ * again at every draw of the panel.
  */
 export function PanelHeading({ children }: { children: ReactNode }) {
   const head = useContext(PanelHeadContext);
@@ -85,9 +83,8 @@ export function usePanelFootShown() {
 }
 
 /**
- * What a screen keeps under its body: in a popover, in its foot, which stays while the body scrolls over it, as
- * Notion's sprints' "스프린트 켜기" (seen 2026-11-22 at 1440 dark, dpr 1: in a 480 window at 431..463 of a panel at
- * 83..467, its body scrolling above it); docked or on a phone, in place.
+ * What a screen keeps under its body: in a popover, in its foot, which stays while the body scrolls over it;
+ * docked or on a phone, in place.
  */
 export function PanelFoot({ children }: { children: ReactNode }) {
   const foot = useContext(PanelFootContext);

@@ -6,6 +6,7 @@
   "preview": "ดูตัวอย่าง:",
   "previewSearch": "ค้นหา",
   "pickPreview": "เลือกหน้า",
+  "previewSheetTitle": "ดูตัวอย่างผลลัพธ์ของสูตรในหน้า",
   "noRows": "ไม่มีหน้าที่จะดูตัวอย่าง",
   "syntaxCheck": "การตรวจสอบไวยากรณ์",
   "valid": "ถูกต้อง",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” ไม่ใช่ปฏิทินที่ {{name}}() รู้จัก Leafen มีปฏิทินเหล่านี้: {{calendars}}",
     "numberFormat": "รูปแบบตัวเลข “{{format}}” ไม่ถูกต้อง",
     "unsafePattern": "นิพจน์ทั่วไป (regular expression) ทำซ้ำกลุ่มที่ซ้ำอยู่แล้วไม่ได้ เช่น (a+)+",
-    "libraryCall": "เรียกใช้ {{name}}() ไม่ได้"
+    "libraryCall": "เรียกใช้ {{name}}() ไม่ได้",
+    "cycle": "สูตรนี้เรียกอ่านตัวเองซ้ำ จึงคำนวณหาค่าไม่ได้"
   },
   "operators": {
     "plus": "บวก 2 ค่า",

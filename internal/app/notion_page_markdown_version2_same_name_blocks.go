@@ -57,8 +57,9 @@ type notionMarkdownVersion2SameNameBlock struct {
 // notionMarkdownVersion2SameNameBlockAt is the block whose opening tag
 // starts lines[open], if an opening of its name refused at its own level
 // stands in it; a tag of its name standing elsewhere on a line leaves it to
-// the reading as it is.
-func notionMarkdownVersion2SameNameBlockAt(lines []string, open int) (notionMarkdownVersion2SameNameBlock, bool) {
+// the reading as it is. lists tells whether the lines before open a list
+// (notionMarkdownVersion2OpenScan of "ul" and "ol" over lines).
+func notionMarkdownVersion2SameNameBlockAt(lines []string, open int, lists *notionMarkdownVersion2OpenScan) (notionMarkdownVersion2SameNameBlock, bool) {
 	trimmed := strings.TrimSpace(lines[open])
 	match := notionMarkdownVersion2SameNameOpening.FindStringSubmatch(trimmed)
 	if match == nil || strings.HasSuffix(match[0], "/>") || notionMarkdownVersion2RefusedOpening(trimmed) {
@@ -70,7 +71,7 @@ func notionMarkdownVersion2SameNameBlockAt(lines []string, open int) (notionMark
 		return notionMarkdownVersion2SameNameBlock{}, false
 	}
 	// An item no list holds finds its closing tag otherwise.
-	if name == "li" && !notionMarkdownVersion2OpensBefore(lines[:open], "ul", "ol") {
+	if name == "li" && !lists.before(open) {
 		return notionMarkdownVersion2BareItemBlockAt(lines, open, match[0], head)
 	}
 	block := notionMarkdownVersion2SameNameBlock{opening: match[0], name: name, close: len(lines)}

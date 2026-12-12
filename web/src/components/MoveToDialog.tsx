@@ -54,7 +54,7 @@ import { plainTitleOf } from "@/lib/closedMentions";
 import { ownPresses } from "@/lib/ownPresses";
 import { focusedOpener } from "@/lib/lastPress";
 import { giveFocusBack } from "@/lib/focusGiveBack";
-import { goToAction, movedFromOpenPage, movedMessage, movedNotice, placeMovedNotice, type MovedPlace } from "./movedNotice";
+import { goToAction, pageOpenNow, movedMessage, movedNotice, placeMovedNotice, type MovedPlace } from "./movedNotice";
 import { useMoveRest, type MovedAlong } from "./useMoveRest";
 
 /** A database's page the popover moves, by its row's own preview and move. */
@@ -69,13 +69,12 @@ export type MoveToDialogRow = {
 };
 
 /**
- * "옮기기" for a page, as Notion's (seen 2026-09-30): a popover under what
+ * "옮기기" for a page: a popover under what
  * opened it, with no title, a search for where the page goes, and the
  * places it can go under "추천", or under "페이지" once searched. Its foot
- * chooses the workspace; to another one the page moves, beyond Notion's
+ * chooses the workspace; to another one the page moves as a
  * copy, under a note of what that cuts (useMoveToWorkspace).
- * A database's page moves through the same popover, as Notion's favorites
- * do (seen 2026-10-31), by its row's own move, which first says what values
+ * A database's page moves through the same popover, by its row's own move, which first says what values
  * the place can't keep; to another workspace it is copied as a page.
  */
 
@@ -110,7 +109,7 @@ export function MoveToDialog({
   onMoved?: (pageId?: string) => void;
   onPageChange: (page: Page) => void;
   onStatus?: ProductStatusSink;
-  /** A page just made, offered a place from its peek's "추가 대상": Notion's "추가할 페이지 검색" (seen 2026-11-01). */
+  /** A page just made, offered a place from its peek's "추가 대상": "추가할 페이지 검색". */
   addTo?: boolean;
   /** A database's page to move instead of one of the sidebar's pages. */
   row?: MoveToDialogRow;
@@ -151,8 +150,8 @@ export function MoveToDialog({
     [copying, localPagesById, productPages?.pages],
   );
   // A page can also move into a database, as the database's page; a
-  // database into none, which its search shows dimmed among the pages, as
-  // Notion's (seen 2026-11-11; pageMoveDialogModel's databaseRefused).
+  // database into none, which its search shows dimmed among the pages
+  // (pageMoveDialogModel's databaseRefused).
   const { remotePagesById, titleSearchComplete, databases, shown, loadMore } = useMoveSearches({
     session, query, enabled: Boolean(movingPage), workspaceId: listWorkspaceId,
     databaseWorkspaceId: copying || movingPage?.kind === "database" ? "" : workspaceId,
@@ -168,8 +167,7 @@ export function MoveToDialog({
   // (pagePathPieces.ts), as in search; the list asks for its pages' below.
   const pathsRead = usePagePathsAbove([]);
 
-  // A database the search found as a database is offered once, as Notion's
-  // list does: not again as the page the title search names it by (2026-11-10:
+  // A database the search found as a database is offered once: not again as the page the title search names it by (2026-11-10:
   // "order DB" stood twice, as a page and as a database).
   const databasesFound = useMemo(() => new Set(databases.flatMap(({ containerId, pageId }) => [containerId, pageId])), [databases]);
   const sharedPageIds = productPages?.sharedPageIds;
@@ -190,8 +188,8 @@ export function MoveToDialog({
     : [], [alsoPageIds, databasesFound, listWorkspaceId, movedToPageIds, movingPage, places, query, recentPageIds, searchablePagesById, sharedPageIds, t, pathsRead]);
   // A search shows its answers twenty at a time (moveSearchWindow.tsx).
   const searched = useMemo(() => moveSearchShown(destinations, Boolean(query.trim()), shown), [destinations, query, shown]);
-  // Without a search, the suggestions open into the pages under them, as
-  // Notion's (seen 2026-10-01); the private pages as the sidebar's private section lists them.
+  // Without a search, the suggestions open into the pages under them;
+  // the private pages as the sidebar's private section lists them.
   const rows = useMemo<MoveListRow[]>(() => {
     if (!movingPage) return [];
     const treeInput = {
@@ -220,7 +218,7 @@ export function MoveToDialog({
   )), [listPagesById, options, searchablePagesById]));
   const databaseLocation = (database: Parameters<typeof moveDatabaseLocation>[0]) => moveDatabaseLocation(database, searchablePagesById);
   const itemCount = options.length + databases.length;
-  // A just-made page's "추가 대상" list hangs right under its button, as Notion's (seen 2026-11-13: at its foot, 108).
+  // A just-made page's "추가 대상" list hangs right under its button.
   const popoverStyle = useMovePopoverStyle(anchor, dialogRef, `${itemCount}:${query}`, anchorGap ?? (addTo ? 0 : undefined));
   const listEdges = useMoveListEdges(resultsRef, `${itemCount}:${rows.length}`);
 
@@ -229,28 +227,25 @@ export function MoveToDialog({
     operationRef.current = null;
     onClose();
     // Back where the focus was, or — gone with the menu it was chosen from — to
-    // the button that menu hung from, as Notion's (judged by the screen and a
-    // letter typed after Escape, no script in the page before it, 2026-11-15
-    // in Chrome: the top bar's "…" › 옮기기, Escape — the "…" ringed, its tip
-    // shown, the letter landing nowhere).
+    // the button that menu hung from.
     if (restoreFocus) giveFocusBack({ to: () => {
       const was = restoreFocusRef.current, back = was?.isConnected && was !== document.body ? was : anchor?.contextElement;
       restoreFocusRef.current = null;
       return back instanceof HTMLElement ? back : null;
     }, unlessOpened: true });
   }, [anchor, onClose]);
-  // A question asked at a press hides the popover meanwhile and closes it on a no (useMoveQuestion).
-  const { asking, ask } = useMoveQuestion(session, movingPage, close);
+  // A question asked at a press answers nothing meanwhile, under it or gone by where it goes, and closes on a no (useMoveQuestion).
+  const { asking, gone: goneForQuestion, ask } = useMoveQuestion(session, movingPage, close);
 
   const toast = useOptionalProductToast();
   // A phone's "옮기기" is a whole sheet (MoveToPhoneSheet).
   const { phone } = useSidebarLayout(true);
   // A move's notice counts the pages chosen and the databases that follow them onto a page (MovedAlong).
   const movedCount = useCallback((toPage: boolean) => 1 + alsoPageIds.length + (along && toPage ? along.count : 0), [alsoPageIds.length, along]);
-  // As Notion's (seen 2026-10-31): "〈page〉의 변경된 위치는 〈place〉입니다." with
+  // "〈page〉의 변경된 위치는 〈place〉입니다." with
   // "이동" to the place and "실행 취소", which puts back the pages moved and
   // the databases with them (placeMovedNotice says where it has none). Put
-  // last in the place it was already in, it says nothing (seen 2026-11-10).
+  // last in the place it was already in, it says nothing.
   const finishMove = useCallback((operation: AbortController, movedPage: Page, place: MovedPlace,
     answered: Promise<Page> = Promise.resolve(movedPage), rest?: ReturnType<ReturnType<typeof useMoveRest>>) => {
     if (operationRef.current !== operation || operation.signal.aborted) return;
@@ -278,7 +273,7 @@ export function MoveToDialog({
     // Named by where it went while it is the page open, else by its moving alone (placeMovedNotice).
     if (placeChanged && toast && before) {
       const failed = (error: unknown) => onStatus?.(moveFailure(error, t("moveToDialog:toast.moveFailed")), "error");
-      const notice = placeMovedNotice(t, { title: movedPage.title, count: movedCount(!place.top), place, moved: movedPage.id, open: movedFromOpenPage(before),
+      const notice = placeMovedNotice(t, { title: movedPage.title, count: movedCount(!place.top), place, moved: movedPage.id, open: pageOpenNow(),
         from: [before, ...(rest?.pages ?? [])], undo: () => {
           onUndo?.();
           return Promise.all([moveTo(before), rest?.undo(), blocks?.then((back) => back())]).then(() => undefined, failed);
@@ -370,10 +365,10 @@ export function MoveToDialog({
   // Pages moved into a database leave the sidebar at the press and stand as
   // its rows where the open page draws it, the popover closed and the move
   // said, as a page's move says (finishMove): one page also with "실행 취소",
-  // once the server moved it (Notion's, seen 2026-11-11). The server moves
-  // them behind the press (movePagesIntoDatabaseShown); `source` is the data
-  // source, read behind it for a full-page database's page. Refused, the
-  // notice goes and the reason is said.
+  // once the server moved it. The server moves them behind the press
+  // (movePagesIntoDatabaseShown); `source` is the data source, read behind
+  // it for a full-page database's page. Refused, the notice goes and the
+  // reason is said.
   const chooseDatabase = useCallback((database: { id: string; title: string; pageId?: string },
     source: string | Promise<string | undefined> = database.id) => {
     if (!movingPage || operationRef.current) return;
@@ -431,18 +426,17 @@ export function MoveToDialog({
           databasePageSource(destination).then((source) => source ? { kind: "database" as const, id: source.id } : Promise.reject(new Error("The database's source was not found."))));
       } else if (destination.type === "place") {
         // At a place's top it goes to the place chosen: a teamspace, or the
-        // private pages, asked first from a teamspace as a page is (Notion's, seen 2026-11-13).
+        // private pages, asked first from a teamspace as a page is.
         if (!await ask(confirmPlaceMove(session, movingPage, plainTitleOf(movingPage) || untitledPageDisplayTitle(movingPage),
-          destination.place.teamspaceId ?? "", destination.label))) return;
+          destination.place.teamspaceId ?? "", destination.label), destination)) return;
         moveRow({ kind: "page", id: "", teamspaceId: destination.place.teamspaceId }, { label: destination.label, pageId: "", top: true });
-      } else if (await ask(confirmMoveUnder(session, movingPage, plainTitleOf(movingPage) || untitledPageDisplayTitle(movingPage), destination.page))) {
+      } else if (await ask(confirmMoveUnder(session, movingPage, plainTitleOf(movingPage) || untitledPageDisplayTitle(movingPage), destination.page), destination)) {
         moveRow({ kind: "page", id: destination.id }, { label: destination.label, pageId: destination.id });
       }
       return;
     }
     if (destination.type === "page" && destination.inside) return;
-    // A full-page database takes a page into its data source too, as Notion's (seen 2026-11-06: a row moved
-    // out and back came back with its values); a page can't sit under it as a page. Its source is the open
+    // A full-page database takes a page into its data source too; a page can't sit under it as a page. Its source is the open
     // page's, or read behind the press.
     if (destination.type === "page" && destination.page.kind === "database") {
       chooseDatabase({ id: "", title: destination.label, pageId: destination.id },
@@ -460,7 +454,7 @@ export function MoveToDialog({
     // A page moved to the top of private pages, or under a private page, is shared with no one; one that reaches others, to a teamspace's top, takes its sharing.
     const asked = (title: string) => destination.type === "place" ? confirmPlaceMove(session, movingPage, title, destination.place.teamspaceId ?? "", destination.label)
       : confirmMoveUnder(session, movingPage, title, destination.page);
-    if (!await ask(asked(plainTitleOf(movingPage) || untitledPageDisplayTitle(movingPage)))) return;
+    if (!await ask(asked(plainTitleOf(movingPage) || untitledPageDisplayTitle(movingPage)), destination)) return;
     const parentId = destination.type === "place" ? "" : destination.id;
     if (destination.type === "page" && !localPagesById[destination.id]) {
       onPageChange(destination.page);
@@ -486,7 +480,7 @@ export function MoveToDialog({
     } catch (error) {
       onPageChange(movingPage);
       rest.back();
-      toast?.dismissMessage(movedMessage(t, { title: shown.title, count: movedCount(destination.type === "page"), label: destination.label, open: movedFromOpenPage(movingPage) }));
+      toast?.dismissMessage(movedMessage(t, { title: shown.title, count: movedCount(destination.type === "page"), label: destination.label, open: pageOpenNow(), top: destination.type === "place" }));
       onStatus?.(moveFailure(error, t("moveToDialog:toast.moveFailed")), "error");
       return;
     }
@@ -504,11 +498,11 @@ export function MoveToDialog({
 
   // A modal layer: Escape closes it once nothing opened over it (the workspace menu) takes the key.
   const closeRef = useRef<() => void>(() => undefined); closeRef.current = () => close();
-  const { zIndex } = useOverlayLayer(Boolean(movingPage) && !asking, {
+  const { zIndex } = useOverlayLayer(Boolean(movingPage), {
     kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: false, onEscape: () => closeRef.current(),
   });
 
-  // The search takes the keys as soon as the dialog shows, so none typed right after choosing "Move to" are lost — on a touch screen it waits for a tap, the keyboard down, as Notion's iPad move window opens with no focus in its search (seen 2026-12-05, twice) (fieldFocusOnOpen).
+  // The search takes the keys as soon as the dialog shows, so none typed right after choosing "Move to" are lost — on a touch screen it waits for a tap, the keyboard down (fieldFocusOnOpen).
   useLayoutEffect(() => {
     if (fieldFocusOnOpen()) inputRef.current?.focus();
     return () => {
@@ -529,7 +523,7 @@ export function MoveToDialog({
     disabledKeys: choices.filter(choice => choice.disabled).map(choice => choice.key), commitTab: false, ...MOVE_LIST_KEYS,
     // Opened, no suggestion is chosen until an arrow key comes to one; a
     // search's first result is, dimmed or not (MOVE_LIST_KEYS), and the first
-    // suggestion once the search is cleared, as Notion's (seen 2026-11-29).
+    // suggestion once the search is cleared.
     highlightFirst: "searched",
     keyOf: choice => choice.key, textOf: choice => choice.label, onPick: choice => {
       if (choice.destination) void choose(choice.destination);
@@ -537,8 +531,8 @@ export function MoveToDialog({
       else if (choice.key === MOVE_LOAD_MORE_KEY) loadMore();
     } });
 
-  if (!movingPage || asking) return null;
-  // A just-made page's "추가 대상" has no other workspace to go to at its foot, as Notion's (seen 2026-11-13).
+  if (!movingPage || goneForQuestion || asking && phone) return null;
+  // A just-made page's "추가 대상" has no other workspace to go to at its foot.
   const workspacePicker = workspaces.length > 1 && alsoPageIds.length === 0 && !addTo ? (
     <MoveWorkspacePicker
       workspaces={workspaces}
@@ -551,7 +545,7 @@ export function MoveToDialog({
     />
   ) : null;
   const copyNotice = copying ? <p className={styles.copyNotice}><WarningFillIcon size="small" aria-hidden="true" />{t(row ? "moveToDialog:copy.notice" : "moveToDialog:move.notice")}</p> : null;
-  // A search that finds nothing says so and offers nothing else, once it has answered (Notion's, seen 2026-11-13).
+  // A search that finds nothing says so and offers nothing else, once it has answered.
   const nothingFound = options.length === 0 && databases.length === 0 && (!query.trim() || titleSearchComplete);
   if (phone) {
     return <MoveToPhoneSheet query={query} onQuery={setQuery} notice={copyNotice} foot={workspacePicker} onClose={() => close()} nothingFound={nothingFound}
@@ -562,9 +556,9 @@ export function MoveToDialog({
   }
   // At the document's root, as the bar's other popovers: the bar (and a full
   // row peek's top) fades while someone writes, and ⌘⇧P pressed in the text
-  // opens this over it — Notion's stays in view while its bar is away (seen 2026-11-07).
+  // opens this over it, in view while the bar is away.
   return createPortal(
-    <div className={styles.overlay} style={{ zIndex }} {...ownPresses}>
+    <div className={styles.overlay} style={{ zIndex }} {...ownPresses} inert={asking} data-asking={asking ? "true" : undefined}>
       <Backdrop className={styles.backdrop} onClick={() => close()} />
       <div ref={dialogRef} className={styles.dialog} style={popoverStyle} role="dialog" aria-modal="true"
         aria-label={t("moveToDialog:title")} data-move-popover={anchor ? "anchored" : undefined} data-searching={query.trim() ? "true" : undefined} data-copying={copying ? "true" : undefined}
@@ -576,7 +570,7 @@ export function MoveToDialog({
         </div>
         {copyNotice}
         <div {...picker.listBoxProps} {...listEdges} className={styles.results} ref={resultsRef}
-          onPointerLeave={() => { if (!query.trim()) picker.state.selectionManager.setFocusedKey(null); }}>
+          onPointerLeave={() => { if (!query.trim() && !asking) picker.state.selectionManager.setFocusedKey(null); }}>
           {/* The databases found stand under "페이지" among the pages, each saying where it is as a page does. */}
           <MoveListRows rows={listed} state={picker.state} owner={{ id: session.user.id, name: session.user.name.trim() || session.user.email }}
             heading={(group) => t(`moveToDialog:results.${group}`)}

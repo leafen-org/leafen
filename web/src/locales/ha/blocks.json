@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Fayil",
+      "insertLabel": "Fayil",
       "description": "Loda ko saka ta hanyar haɗi"
     },
     "child_database": {

@@ -5,8 +5,8 @@ import type { DatabaseSprintSettings, DatabaseSprintSummary } from "@/databaseTo
 import { ReplaceIcon, X } from "@/icons/leafen";
 import { countText } from "@/lib/i18n";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
-import { DatabaseSprintDates, sprintDay } from "./DatabaseSprintDates";
-import { NotionSelect } from "./NotionSelect";
+import { DatabaseSprintDates, sprintRange } from "./DatabaseSprintDates";
+import { MenuSelect } from "./MenuSelect";
 import styles from "./DatabaseSprintComplete.module.css";
 
 type IncompleteTasks = DatabaseSprintSettings["incompleteTasks"];
@@ -14,11 +14,10 @@ type IncompleteTasks = DatabaseSprintSettings["incompleteTasks"];
 export type DatabaseSprintCompletionChoice = { start: string; end: string; incompleteTasks: IncompleteTasks };
 
 /**
- * "스프린트 완료"'s window, as Notion's (seen 2026-11-03): 400 wide in the
- * middle, "스프린트 3 요약" over its dates and tasks done, a blue note about
- * automatic sprints unless they are on, the next sprint, its dates and —
- * with unfinished tasks — where they go, then "스프린트 3 완료하기" and
- * "취소" the window's width.
+ * "스프린트 완료"'s window: 400 wide in the middle, "스프린트 3 요약" over its dates
+ * and tasks done, a blue note about automatic sprints unless they are
+ * on, the next sprint, its dates and — with unfinished tasks — where
+ * they go, then "스프린트 3 완료하기" and "취소" the window's width.
  */
 export function DatabaseSprintCompleteDialog({ current, next, done, total, automatic, initial, busy, failed, onSettings, onCancel, onComplete }: {
   current: DatabaseSprintSummary; next?: DatabaseSprintSummary; done: number; total: number; automatic: boolean;
@@ -29,8 +28,12 @@ export function DatabaseSprintCompleteDialog({ current, next, done, total, autom
   const [choice, setChoice] = useState(initial);
   const [hint, setHint] = useState(!automatic);
   // A modal layer: Escape cancels it, and only it, unless it is completing.
+  // It opens with the focus on the blue note's "×", not on "설정" in its
+  // words.
   const dialogRef = useRef<HTMLDivElement>(null);
-  const { zIndex } = useOverlayLayer(true, { kind: "alertdialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], onEscape: () => { if (!busy) onCancel(); } });
+  const hintCloseRef = useRef<HTMLButtonElement>(null);
+  const { zIndex } = useOverlayLayer(true, { kind: "alertdialog", ref: dialogRef, initialFocus: hintCloseRef,
+    modalOwned: () => [dialogRef.current?.parentElement], onEscape: () => { if (!busy) onCancel(); } });
   const unfinished = total - done;
   const name = current.title || t("untitledSprint");
   return createPortal(
@@ -39,7 +42,7 @@ export function DatabaseSprintCompleteDialog({ current, next, done, total, autom
       <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-label={t("sprintSummary", { name })}>
         <strong className={styles.summaryTitle}>{t("sprintSummary", { name })}</strong>
         <div className={styles.summaryLine}>
-          {current.start ? <span>{sprintDay(current.start)} → {sprintDay(current.end || current.start)}</span> : null}
+          {current.start ? <span>{sprintRange(current.start, current.end)}</span> : null}
           {current.start ? <span className={styles.summaryDot} aria-hidden="true" /> : null}
           <span>{t("sprintSummaryTasks", { count: total, done: countText(done), total: countText(total) })}</span>
         </div>
@@ -47,7 +50,7 @@ export function DatabaseSprintCompleteDialog({ current, next, done, total, autom
           <div className={styles.hint} data-sprint-auto-hint>
             <ReplaceIcon size="small" />
             <p>{t("autoSprintHintBefore")}<button type="button" className={styles.hintLink} onClick={onSettings}>{t("autoSprintHintLink")}</button>{t("autoSprintHintAfter")}</p>
-            <button type="button" className={styles.hintClose} aria-label={t("common:actions.close")} onClick={() => setHint(false)}>
+            <button ref={hintCloseRef} type="button" className={styles.hintClose} aria-label={t("common:actions.close")} onClick={() => setHint(false)}>
               <X size="tiny" />
             </button>
           </div>
@@ -66,7 +69,7 @@ export function DatabaseSprintCompleteDialog({ current, next, done, total, autom
         {unfinished > 0 ? (
           <div className={styles.row}>
             <span>{t("unfinishedTasks", { count: unfinished })}</span>
-            <NotionSelect ariaLabel={t("unfinishedTasks", { count: unfinished })} value={choice.incompleteTasks} disabled={busy}
+            <MenuSelect ariaLabel={t("unfinishedTasks", { count: unfinished })} value={choice.incompleteTasks} disabled={busy}
               className={styles.rowSelect} buttonClassName={styles.rowValue} menuSize={{ width: 230, maxHeight: 300, gap: 0 }} showCheck={false}
               options={(["next", "backlog", "keep"] as const).map((value) => ({ value, label: t(`carryTasks.${value}`) }))}
               onChange={(value) => setChoice((now) => ({ ...now, incompleteTasks: value as IncompleteTasks }))} />

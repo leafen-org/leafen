@@ -90,9 +90,12 @@ func admitWorkspaceDeletion(
 		if authorization.Workspace.GetString("name") != confirmationName {
 			return errWorkspaceDeleteConfirmationMismatch
 		}
+		// A hold on a page there or on a person whose pages are there keeps
+		// the workspace too: it is refused here, as its record's own deletion
+		// at the end would be, not after its pages started to go.
 		if err := assertNoActiveLegalHoldForPermanentDelete(
 			txApp, authorization.Organization.OrganizationID,
-			legalHoldDeletionTarget{WorkspaceID: workspaceID},
+			legalHoldDeletionTarget{WorkspaceID: workspaceID, EntireWorkspace: true},
 		); err != nil {
 			return err
 		}

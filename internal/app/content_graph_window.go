@@ -184,7 +184,7 @@ func readContentGraphWindow(
 		pagePlaceholders[index] = "{:" + key + "}"
 	}
 	// A database whose page went to the trash alone leaves the views linked to
-	// it its rows but nowhere to add one, as Notion's sprint board (seen 2026-11-05).
+	// it its rows but nowhere to add one, as on a sprint board.
 	trashedSourcePageIDs := []string{}
 	for index, sourcePageID := range orderedPageIDs {
 		inTrash, err := pageInTrashPath(app, sourcePageID)

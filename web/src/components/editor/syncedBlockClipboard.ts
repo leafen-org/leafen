@@ -5,8 +5,8 @@ import { absolutePageUrl } from "@/lib/navigation";
 import { blockAnchorId } from "./blockHandleModel";
 import type { SyncedBlockSource } from "./syncedBlockModel";
 
-// "Copy and sync" puts a synced block's original on the clipboard, as
-// Notion's does: pasting it into a page makes a copy there. Elsewhere — on
+// "Copy and sync" puts a synced block's original on the clipboard: pasting
+// it into a page makes a copy there. Elsewhere — on
 // another Leafen server too, which has no such block — it pastes as a link
 // to the block.
 

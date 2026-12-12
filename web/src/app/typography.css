@@ -4,16 +4,13 @@
 
 /* The serif and code faces are bundled as the UI's are, so a serif page and
    a code block look the same on every device:
-   Source Serif 4 stands for Notion's Lyon Text, which is not open, with
-   Noto Serif for each CJK script; code is in Notion's iA Writer Mono. A
-   formula's code (its editor, an automation's message) is in it too, where
-   Notion's takes the device's SFMono, Menlo or Consolas — the same face on
-   every device, as that decision chose. What the bundled UI faces lack goes
-   to the device's own face in Notion's order (read 2026-11-18), arrows and
-   mathematical operators among it (≥ ≤ ≠ →: SF on a Mac, Segoe UI on
-   Windows), which the CJK sans faces leave to it
-   (scripts/vendor-typography-fonts.mjs): they drew them a full em wide, 14
-   at 14px where Notion's ≥ is 8.67. Each bundled UI face is followed by its
+   Source Serif 4 is the serif, with Noto Serif for each CJK script; code is
+   in iA Writer Mono. A formula's code (its editor, an automation's message)
+   is in it too — the same face on every device. What the bundled UI faces
+   lack goes to the device's own face, arrows and mathematical operators
+   among it (≥ ≤ ≠ →: SF on a Mac, Segoe UI on Windows), which the CJK sans
+   faces leave to it (scripts/vendor-typography-fonts.mjs): they drew them a
+   full em wide, 14 at 14px, far wider than the text around them. Each bundled UI face is followed by its
    stand-in (below), which draws only while that face is on its way. */
 :root {
   --font-ui-latin: "Leafen Inter";
@@ -110,7 +107,7 @@
 }
 
 /* Inter's contextual alternates draw a typed "->" or "-->" as one arrow: what
-   was typed shows as typed, as Notion's system face shows it (2026-11-07). */
+   was typed shows as typed. */
 html {
   font-variant-ligatures: no-contextual;
 }
@@ -142,22 +139,21 @@ html:lang(zh-MO) {
 
 /* A page's emoji icons — its head's, its links', its mentions' — are drawn
    from the emoji fonts in a serif or mono page, where and as large as in a
-   page in the default font, as Notion's (seen 2026-11-13: ☕ at 503,130.5,
-   78 by 102.5 in either, its emoji fonts "Apple Color Emoji", "Segoe UI
-   Emoji", "Segoe UI Symbol"): the mono face's own ☕, a small white outline,
-   was drawn in its place. The UI face first keeps the line the default one
+   page in the default font, from the emoji fonts ("Apple Color Emoji",
+   "Segoe UI Emoji", "Segoe UI Symbol"): the mono face's own ☕, a small white
+   outline, was drawn in its place. The UI face first keeps the line the default one
    makes (a mention's: pageMentionIconCss). */
-/* An emoji icon in a box under 28px is this share of it, as Notion's record
-   icon draws it: 0.7, or 0.9 on a dense screen in a Chromium browser — not in
-   Leafen's own app on a computer, as not in Notion's (lib/emojiFit.ts) — each
+/* An emoji icon in a box under 28px is this share of it, so it sits inside its
+   box with room around it: 0.7, or 0.9 on a dense screen in a Chromium
+   browser — not in Leafen's own app on a computer (lib/emojiFit.ts) — each
    place's rule multiplies its box. */
 :root {
   --emoji-share: 0.7;
 }
-/* An emoji icon fills its box as Notion's picture does, where the system's
+/* An emoji icon fills its box as a picture would, where the system's
    emoji font draws wider than its size (lib/emojiFit.ts: an Android phone's),
    and takes its picture's room alone where the font steps wider than it draws
-   (Windows'). Its line is Notion's record icon's (seen 2026-12-08 at a page's head, a
+   (Windows'). Its line is one for every place it shows (a page's head, a
    page block, a breadcrumb, a callout, the sidebar, the "@" and "[[" menus,
    a tab and the cards' and a table's titles, in any page font): a box the
    emoji's size high and wide — the font's step where it steps wider than it
@@ -165,12 +161,11 @@ html:lang(zh-MO) {
    emoji fonts (PageIcon's EmojiGlyph), which stands a pixel lower than on a
    line of Leafen's own face and its line, taller than the box, runs past its
    end instead of moving it. So a box that centres the glyph centres its em
-   square as Notion's does, and a wider step runs past the square's end
+   square, and a wider step runs past the square's end
    rather than moving it or the name after it: Apple's emoji at a small size
    on a 1x screen steps and draws wider than its size (a 14px one 18, an
-   11.2px one 14, seen 2026-12-08 in Chrome at device scale 1), and Notion's
-   picture then starts at its em square's start (a tab's, its 14 square 13
-   in, the picture to 31). A place whose glyph stands alone in a
+   11.2px one 14, in Chrome at device scale 1), and the picture then starts
+   at its em square's start. A place whose glyph stands alone in a
    box of its own gives that box's size as --emoji-room: the glyph, its step
    wide, then takes the room left around its em square as margins, which go
    below zero where the step is wider than the box (Windows' at 150%: an 18
@@ -185,10 +180,10 @@ html:lang(zh-MO) {
   margin-inline-start: calc((var(--emoji-room, 1em) - 1em) / 2 - var(--emoji-lead, 0) * 1em);
   margin-inline-end: calc((var(--emoji-room, 1em) - 1em) / 2 - var(--emoji-tail, 0) * 1em);
 }
-/* A row's emoji whose place names the box Notion's record icon draws it in
-   (PageIconGlyph emojiBox — a menu's or a list's 20px, seen 2026-12-08: the
-   "@" and "[[" menus' 14 in 20): its share of that box, its em square in
-   the box's middle as Notion's, the font's wider step running past its end;
+/* A row's emoji whose place names the box it is drawn in (PageIconGlyph
+   emojiBox — a menu's or a list's 20px: the "@" and "[[" menus' 14 in 20):
+   its share of that box, its em square in the box's middle, the font's
+   wider step running past its end;
    a place's own rule still decides. */
 [data-emoji-glyph]:where([data-emoji-box]) {
   font-size: calc(var(--emoji-fit, 1) * var(--emoji-box) * var(--emoji-share));

@@ -10,10 +10,9 @@ import type { SuggestedEdit, SuggestedReceipt } from "./suggestingMode";
 import type { SuggestingOp } from "./suggestingHistory";
 
 /**
- * Suggesting in a simple table's cell, as Notion's (seen 2026-12-02 in
- * Chrome, in two tabs at different times: letters typed in a cell stood blue
- * in it with a card "추가: “zz”" beside it, letters Backspace took stood
- * struck with "삭제: “ho”"). A cell's words are its row's, not a
+ * Suggesting in a simple table's cell (letters typed in a cell stand blue in
+ * it with a card "추가: “zz”" beside it, letters Backspace took stand struck
+ * with "삭제: “ho”"). A cell's words are its row's, not a
  * collaborative text, so each edit goes to the page's suggestion route
  * naming the cell (`field`), with the cell's words as they are as its
  * expected text (page_suggestion_cells.go). The cell shows each edit at once
@@ -23,7 +22,7 @@ import type { SuggestingOp } from "./suggestingHistory";
  * struck kept — so the next edit counts the words the server will hold;
  * edits go in order, and the page is drawn again from what it holds once
  * none waits. Typed over a selection, the new letters stand after the struck
- * ones with the caret after them, as Notion's cell (a block's text puts them
+ * ones with the caret after them in a cell (a block's text puts them
  * before, nativeTiptapSuggestedDraft.ts); one letter typed over words that
  * hold it keeps the first of them standing among the struck ones, the caret
  * just after the last struck one (keptCharacter).
@@ -98,7 +97,7 @@ function changeOf(before: string, after: string, selected: { start: number; end:
 /**
  * Where one character typed over a cell's words is the first standing one of
  * them that is the same, as an offset range of the words taken: the cell
- * keeps it, as Notion's does (page_suggestion_cell_kept.go — "o" over "echo
+ * keeps it (page_suggestion_cell_kept.go — "o" over "echo
  * foxtrot" strikes "ech" and " foxtrot" round it). Null for none, and for
  * more than one character at once; pasted words keep none (CELL_PASTE).
  */

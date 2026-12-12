@@ -5,7 +5,7 @@ import sheet from "./PhoneSheet.module.css";
 import styles from "./TouchPickerCard.module.css";
 
 /**
- * Whether a page's cover or icon picker opens as Notion's touch card: on any
+ * Whether a page's cover or icon picker opens: on any
  * touch screen, a card in the middle of a tablet's and the whole of a
  * phone's (TouchPickerCard.module.css).
  */
@@ -16,8 +16,7 @@ export function useTouchPickerCard() {
 /**
  * Whether that card is a phone's, the whole screen: there a page icon's
  * emoji are a phone's reaction sheet's list (PhoneEmojiSheet), the
- * workspace's own offered with no adding one, as Notion's (seen 2026-11-17
- * in Android Chrome at 411: its bar ends with "사용자 지정", no "추가").
+ * workspace's own offered with no adding one.
  */
 export function usePhonePickerCard() {
   const layout = useSidebarLayout(true);
@@ -28,8 +27,7 @@ export function usePhonePickerCard() {
 export const touchPickerCard = { card: styles.card, shade: styles.shade, tabRow: styles.tabRow };
 
 /**
- * The card's head, as Notion's iPad and iPhone (seen 2026-11-13 in Safari 834
- * and 402 wide: "제거 · 페이지 커버 · 닫기" and "제거 · 페이지 아이콘 · 닫기"): a blue
+ * The card's head: a blue
  * "제거" at its left where there is something to remove, the title in the
  * middle on the head's top line and a blue "닫기" at its right, the phone
  * sheets' head (PhoneSheet.module.css) across the card.

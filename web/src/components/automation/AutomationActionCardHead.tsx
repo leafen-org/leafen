@@ -44,7 +44,7 @@ export type AutomationCardHeadContext = {
 };
 
 /**
- * A card's head as Notion's reads (AutomationActionCard's prefix, suffix and
+ * A card's head as it reads (AutomationActionCard's prefix, suffix and
  * heading): its chips before and after its words, the words around them.
  * pickedOnly: a page's button's notification, to people picked from the start;
  * kind: a notification's chip's.
@@ -55,12 +55,12 @@ export function automationCardHead(context: AutomationCardHeadContext, action: A
     problemOf, shownProblem, goneTip, editThisPage, replace } = context;
   const number = index + 1;
   // An edit naming an add step that isn't before it reads as one with no data source chosen, its scope too:
-  // "페이지 전체 ⌄ 편집 데이터 소스 선택 ⌄ 에서" (Notion's, seen 2026-12-04 in two tabs), its changes under it.
+  // "페이지 전체 ⌄ 편집 데이터 소스 선택 ⌄ 에서", its changes under it.
   const unsetEdit = action.type === "edit_pages" && addedPageStepDropped(actions, index)
     ? { ...action, target: { type: "database" as const, databaseId: "", filter: {} } } : undefined;
   const prefix = action.type === "insert_blocks" ? <AutomationInsertionPosition action={action} number={number} onChange={next => replace(action.id, next)} />
-    // A chosen database's edit reads "[작업 전체 ⌄] 편집 [T ⌄] 에서", as Notion's (seen 2026-11-03).
-    // An archive's reads "보관 [페이지 전체 ⌄] [T ⌄] 에서" (seen 2026-11-15).
+    // A chosen database's edit reads "[작업 전체 ⌄] 편집 [T ⌄] 에서".
+    // An archive's reads "보관 [페이지 전체 ⌄] [T ⌄] 에서".
     : unsetEdit ? <AutomationEditPagesScope action={unsetEdit} number={number} properties={properties} pages={pages} onChange={() => undefined} />
     : (action.type === "edit_pages" || action.type === "archive_pages") && action.target.type === "database" && action.target.databaseId
       ? <AutomationEditPagesScope action={action} number={number} properties={properties}

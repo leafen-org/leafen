@@ -20,8 +20,8 @@ function whenIdle(run: () => void): () => void {
  * it shows, the rest as many again each time the page is idle, behind any
  * press. A row's side peek holding a relation of 100 pages drew the 76 after
  * the first in one go, some 1,140 parts, which a frame of the peek opening
- * laid out with the page beside it (seen 2026-11-13); drawn when the page is
- * idle, they come once the peek has opened, a few at a time.
+ * laid out with the page beside it; drawn when the page is idle, they come
+ * once the peek has opened, a few at a time.
  */
 export function useRelationChipsDrawn(count: number): number {
   const [drawn, setDrawn] = useState(FIRST_RELATION_CHIPS);

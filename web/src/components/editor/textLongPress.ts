@@ -8,21 +8,19 @@ import { ringPressedLink } from "./pressedLinkRing";
 const OWN_LINK = "a[href]:not([data-mention], [data-page-card] a, [data-image-link], [data-image-link-label])";
 
 /**
- * A finger's long press on a page's text that is not being written, as the
- * Notion Android app's (seen 2026-11-25 on a Galaxy A90, the keyboard down,
- * after the action only, a letter typed then):
- * - On a page not yet written in since it opened (three times: a fresh page,
+ * A finger's long press on a page's text that is not being written (the
+ * keyboard down):
+ * - On a page not yet written in since it opened (a fresh page,
  *   after a table cell's box was closed, and after the app started anew), the
  *   press chooses no words and starts no writing, the keyboard staying down,
- *   and a letter typed then goes nowhere; plain words show nothing (twice).
- *   The app also shows its "붙여넣기 · 모두 선택" menu then, for a field of its
- *   own outside the page (at the window's top, pasting nothing into the
- *   page); Leafen shows none (an approved difference).
+ *   and a letter typed then goes nowhere; plain words show nothing, and no
+ *   paste menu comes up for a field of its own outside the page, which would
+ *   paste nothing into the page.
  * - Once the page's text has been written in (a tap put the caret in, then
- *   the keyboard was put down; twice), the press chooses the word under it
+ *   the keyboard was put down), the press chooses the word under it
  *   and writing starts there, the keyboard coming with the words' tools and
  *   the system's menu over the words.
- * Either way, and while the text is being written too (twice), a link
+ * Either way, and while the text is being written too, a link
  * pressed is ringed as the keys' focus rings it (pressedLinkRing.ts). Android Chrome gives the text the focus as it chooses
  * the word, ahead of its menu event (focus, then contextmenu); the engine's
  * focus would put its own, older caret back over that word (Tiptap's focus

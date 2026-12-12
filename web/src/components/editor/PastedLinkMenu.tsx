@@ -12,8 +12,9 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { editorBlockChildren } from "./editorBlockIndex";
 import { api } from "@/api";
 import { blockIsPageItself, blockLinkTarget } from "@/lib/blockAddress";
-import { blockTypeForPastedAssetUrl } from "./mediaEmbeds";
-import { embedLinkMakesBookmark, embedServiceForLink } from "./embedServices";
+import { pastedLinkBlockTypes } from "./mediaEmbeds";
+import { embedServiceForLink } from "./embedServices";
+import { embedBecomesBookmark } from "./embedMadeBookmark";
 import { linkMentionSpan } from "./linkMention";
 import type { TextSpan } from "@/lib/types";
 import { selectBlockWithoutCaret } from "./slashBlockPlacement";
@@ -40,16 +41,15 @@ export type PastedLinkPlace = {
 
 /**
  * What a link pasted with the caret in a line of text or a table's cell,
- * at its start, its end or between its words, can be instead, as Notion's
- * "붙여넣기 형식" (seen 2026-10-29; every such place 2026-11-11 — none in a
- * caption or code): a link to one of the server's pages, a database item's
+ * at its start, its end or between its words, can be instead ("붙여넣기
+ * 형식", none in a caption or code): a link to one of the server's pages, a
+ * database item's
  * among them, is mentioned or kept as its URL, and one to a block on such a
  * page of this workspace can also be its synced copy; a web link is mentioned, kept,
  * bookmarked or embedded, and a link to an image is embedded as one in place
  * of the embed; a mail address is too, and a phone number is mentioned or
- * kept, as Notion's (seen 2026-11-11). An
- * address in the app ("/…", "#…" on this page) is the server's, as Notion's
- * is its own. A heading offers only the mention and the URL. Keeping it as a
+ * kept. An address in the app ("/…", "#…" on this page) is the server's. A
+ * heading offers only the mention and the URL. Keeping it as a
  * URL leaves the link as pasted.
  */
 export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, anchor, run = change => change() }: {
@@ -65,8 +65,7 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   const pageNames = usePageNames();
   const menuRef = useRef<HTMLDivElement>(null);
   const placement = usePopoverPlacement(menuRef, anchor ? (size, viewport) => placeAround(popoverRectAt(anchor), size, viewport) : null, [anchor], undefined, false);
-  // A menu at the caret: a press beside it goes on to the page whole (pressGoesOn), as beside the ":" menu (Notion's
-  // own paste menu not brought up in Chrome, 2026-11-26).
+  // A menu at the caret: a press beside it goes on to the page whole (pressGoesOn), as beside the ":" menu.
   const layer = useOverlayLayer(true, { kind: "caret-menu", ref: menuRef, onEscape: () => onClose(true), onOutsidePress: () => onClose(false) });
   const url = pasted.startsWith("#") ? `${serverOrigin()}/p/${encodeURIComponent(adapter.pageId)}${pasted}`
     : pasted.startsWith("/") ? serverAddress(pasted) : pasted;
@@ -78,8 +77,9 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   const pastedBlock = ownPageId ? pastedBlockId(url) : null;
   const linkedBlockId = ownPageId && pastedBlock && !blockIsPageItself(ownPageId, pastedBlock) ? pastedBlock : null;
   const toast = useOptionalProductToast();
-  const asset = blockTypeForPastedAssetUrl(url);
-  // A heading makes no block of what is pasted in it (Notion's, seen 2026-11-11: "멘션 · URL" for any
+  // The blocks it can make by its address's ending: ".ogg" a video's or a sound's (pastedLinkBlockTypes).
+  const assets = pastedLinkBlockTypes(url), asset = assets.length > 0;
+  // A heading makes no block of what is pasted in it ("멘션 · URL" for any
   // address); a toggle heading does.
   const makesBlocks = !/^heading_\d$/u.test(block.type);
   function current() {
@@ -92,11 +92,11 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   async function mentionPage() {
     if (!ownPageId) return;
     onClose(false);
-    // A link to a block mentions the block, named by its words, as Notion's (seen 2026-11-11).
+    // A link to a block mentions the block, named by its words.
     if (linkedBlockId && adapter.session) {
       const read = await api.readBlockMentionPreview(adapter.session, ownPageId, linkedBlockId).catch(() => null);
       if (read) {
-        // A block without words is written as Notion's API reads one.
+        // A block without words is written as the block API reads one.
         mention([{ text: read.words || "Untitled", mention: "page", pageId: ownPageId, blockId: linkedBlockId }, { text: " " }]);
         return;
       }
@@ -107,15 +107,14 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
       if (row) title = rowTitle(row.row.values) || untitledPageDisplayTitle("page");
     }
     if (title === null) return void mentionWebPage();
-    // A space follows it, the caret after that, between words too, as Notion's (seen 2026-11-11).
+    // A space follows it, the caret after that, between words too.
     mention([{ text: title, mention: "page", pageId: ownPageId }, { text: " " }]);
   }
 
   // A web page is mentioned by its title and icon, read from the page,
   // keeping its site's name and preview (linkMention.ts), the caret right
-  // after it, as Notion's (seen 2026-11-11).
-  // A mail address is mentioned by its domain's site, linking the address,
-  // as Notion's (seen 2026-11-11).
+  // after it.
+  // A mail address is mentioned by its domain's site, linking the address.
   async function mentionWebPage() {
     onClose(false);
     // A phone number is mentioned by itself.
@@ -131,8 +130,8 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   // A link alone on a line of text, with nothing under it, gives way to the
   // block it becomes; anywhere else the link leaves its line, which stays,
   // and the block goes right after the line and what it holds, or after the
-  // table of the cell, as Notion's (seen 2026-11-11, an empty list item's,
-  // to-do's, toggle's and quote's line too).
+  // table of the cell (an empty list item's, to-do's, toggle's and quote's
+  // line too).
   function inPlace() {
     return place.find()?.wholeLine === true && block.type === "paragraph" && editorBlockChildren(adapter.graph, block.id).length === 0;
   }
@@ -140,8 +139,8 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   const after = block.type === "table_row" && block.parentId ? block.parentId : block.id;
 
   // A link to a block of a page here can bring a synced copy of the block,
-  // the block there becoming its original, as Notion's "동기화된 블록" (seen
-  // 2026-11-11, on another page or the same one) — a page of this workspace
+  // the block there becoming its original ("동기화된 블록", on another page
+  // or the same one) — a page of this workspace
   // alone (syncsHere), the page list naming the page's workspace.
   async function syncLinkedBlock() {
     onClose(false);
@@ -154,13 +153,13 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
       .catch((error: unknown) => { held = heldRefusalReason(error); return "failed" as const; });
     if (made === "failed") toast?.notify(held || blockItemText("pastedBlocks.syncFailed"), "error");
     if (made === "unreachable") toast?.notify(blockItemText("pastedBlocks.syncUnreachable"), "error");
-    // The copy is chosen, as a block made from the menu is (seen 2026-11-11).
+    // The copy is chosen, as a block made from the menu is.
     const copy = made === "made" ? editorBlockChildren(adapter.graph, parentId)
       .find(candidate => !there.has(candidate.id) && candidate.type === "synced_block" && candidate.content.syncedBlockId) : undefined;
     if (copy) selectBlockWithoutCaret(copy.id);
   }
 
-  // The block made is chosen, no caret anywhere (Notion's, seen 2026-11-11).
+  // The block made is chosen, no caret anywhere.
   function becomeBlock(type: GraphBlockType, content: Record<string, unknown>) {
     if (!current()) return;
     onClose(false);
@@ -180,14 +179,13 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   if (ownPageId) option("page-mention", blockItemText("mention.label"), () => void mentionPage());
   else if (mail || phone || isExternalPastedWebUrl(url)) option("external-mention", blockItemText("mention.label"), () => void mentionWebPage());
   if (makesBlocks && ownPageId && linkedBlockId && syncsHere(adapter, page?.workspaceId)) option("synced-block", blockItemText("synced.block"), () => void syncLinkedBlock());
-  // The rest as Notion's (seen 2026-11-05): a link to a picture, video, sound or PDF, or a
-  // streaming site's, embeds as that block; any other, a zip's too, only as a frame, a named
+  // The rest: a link to a picture, video, sound or PDF, or a
+  // streaming site's, embeds as that block, an ".ogg" as a video or a sound; any other, a zip's too, only as a frame, a named
   // service's under its name. YouTube's, Figma's and Miro's keep URL for last. Escape and "URL" leave the link as it was pasted;
-  // after Escape or "URL" chosen with ↓ and Enter the caret is after it (NativeTiptapMenus refocuses the page), as Notion's
-  // (2026-11-15, worker Chrome, no script before the key: a letter typed next went in right after the link, in both).
+  // after Escape or "URL" chosen with ↓ and Enter the caret is after it (NativeTiptapMenus refocuses the page), a letter
+  // typed next going in right after the link.
   // "URL" pressed with the mouse lets go of the focus instead, the page's body holding it and a letter typed next
-  // going nowhere, as Notion's (measured twice on 2026-11-15 in Chrome 1440 in different tabs, no script before the
-  // press, the screen and one typed letter after it).
+  // going nowhere.
   const keepUrl = () => option("url", blockItemText("pastedLink.url"), () => onClose(keyCameLast()));
   // A named service's link embeds under its name, before "북마크" (embedServices.ts paste);
   // Loom's, a streaming site's, is the video block it makes.
@@ -198,13 +196,13 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   const keepsUrlLast = makesBlocks && !ownPageId && (/(?:^|\.)(?:youtube\.com|youtu\.be)$/iu.test(linkHost(url)) || service?.paste?.urlLast === true);
   if (!keepsUrlLast) keepUrl();
   if (makesBlocks && !ownPageId && !phone) {
-    if (asset === "image") option("image", blockItemText("pastedLink.createImage"), () => becomeBlock("image", { url }));
-    if (asset === "video") option("video", namedEmbed ?? blockItemText("blockEmpty.video.submit"), () => becomeBlock("video", { url }));
-    if (asset === "audio") option("audio", blockItemText("blockEmpty.audio.submit"), () => becomeBlock("audio", { url }));
-    if (asset === "pdf") option("pdf", blockItemText("blockEmpty.pdf.submit"), () => becomeBlock("pdf", { url }));
-    // A link its site won't let be framed is a bookmark however it is embedded (embedLinkMakesBookmark).
+    if (assets.includes("image")) option("image", blockItemText("pastedLink.createImage"), () => becomeBlock("image", { url }));
+    if (assets.includes("video")) option("video", namedEmbed ?? blockItemText("blockEmpty.video.submit"), () => becomeBlock("video", { url }));
+    if (assets.includes("audio")) option("audio", blockItemText("blockEmpty.audio.submit"), () => becomeBlock("audio", { url }));
+    if (assets.includes("pdf")) option("pdf", blockItemText("blockEmpty.pdf.submit"), () => becomeBlock("pdf", { url }));
+    // A link its site won't let be framed is a bookmark however it is embedded, and says so (embedBecomesBookmark).
     const embed = () => option("embed", namedEmbed ?? blockItemText("common.embed"),
-      () => becomeBlock(embedLinkMakesBookmark(url) ? "bookmark" : "embed", { url }));
+      () => becomeBlock(embedBecomesBookmark(url) ? "bookmark" : "embed", { url }));
     if (!asset && namedEmbed) embed();
     option("bookmark", blockItemText("bookmark.label"), () => becomeBlock("bookmark", { url }));
     if (!asset && !namedEmbed) embed();
@@ -212,13 +210,13 @@ export function PastedLinkMenu({ adapter, block, url: pasted, place, onClose, an
   if (keepsUrlLast) keepUrl();
   const picker = useNativeMenu({ items: actions, open: true, menuRef, label: blockItemText("pastedLink.options"),
     keyOf: item => item.id, textOf: item => item.label, onAction: item => item.choose(),
-    // Its first choice is ready for Enter, as Notion's (seen 2026-11-11: "멘션" shown chosen).
+    // Its first choice is ready for Enter ("멘션" shown chosen).
     menuOptions: { autoFocus: "first" } });
   // The page keeps the focus while it is open, so its lit row is shaded and
   // never ringed, however the paste or the arrows in it came (`data-ringless`,
-  // NativeMenuItem), as Notion's (seen 2026-11-16 at 1440 in Chrome: pasted by
-  // ⌘V after letters typed, after a press in the line, or after ↑ and End,
-  // the lit row grey with no ring, and ↓ moved the grey on, unringed).
+  // NativeMenuItem): pasted by ⌘V after letters typed, after a press in the
+  // line, or after ↑ and End, the lit row is grey with no ring, and ↓ moves
+  // the grey on, unringed.
   return (
     <div {...picker.menuProps} ref={menuRef} className={styles.pastedUrlMenu} data-ringless="true"
       style={{ ...popoverPlacementStyle(placement), zIndex: layer.zIndex }} contentEditable={false}

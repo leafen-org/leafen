@@ -8,16 +8,13 @@ import { BUILT_IN_ICON_SHARE, builtInIcon } from "../page/nativeIcons";
 import styles from "./DatabaseTitleIcon.module.css";
 
 /**
- * An inline database's own title icon over its views, as Notion's (seen
- * 2026-11-20 in Chrome at 1440, dpr 2, a built-in checkmark and an emoji):
+ * An inline database's own title icon over its views:
  * a 24px box at the title's start, the name 4px after it; in it the icon's
- * 22px button 1px before its start and 1px down, the one pressed (the
- * 22px button the picker opens under, seen 2026-11-18), a built-in icon 0.96
- * of it (BUILT_IN_ICON_SHARE: 21.12), an emoji 0.9 (19.8), centred; a
- * linked view's title draws its source's in the same slot
- * (InlineDatabaseLinkedTitle, Notion's the same, seen 2026-11-20). A
- * database's title over a page or a side
- * peek is its own 36px box, the icon filling it (Notion's 36 there).
+ * 22px button 1px before its start and 1px down, the one pressed (the 22px
+ * button the picker opens under), a built-in icon 0.96 of it
+ * (BUILT_IN_ICON_SHARE: 21.12), an emoji 0.9 (19.8), centred; a linked
+ * view's title draws its source's in the same slot. A database's title over
+ * a page or a side peek is its own 36px box, the icon filling it.
  */
 export const INLINE_TITLE_ICON = {
   className: styles.inlineTitle,
@@ -28,12 +25,8 @@ export const INLINE_TITLE_ICON = {
  * A database's icon by its name — over its views on a page, as its own
  * page's title, as a side peek's title — which, pressed, opens its icon
  * picker as a page's icon does: the picker's middle under the icon's, 4px
- * down, over the column (usePageIconPickerAnchor). Notion's are all so (seen
- * 2026-11-18 in Chrome at 1440, two tabs: an inline database's 22px icon,
- * its own page's 36px and its side peek's 36px each opened the 408px picker
- * centred under it, 4px down; a pick closed it and changed the icon there
- * and on the page; its random kept it open). Read only, or with nothing to
- * change it, the icon is drawn alone.
+ * down, over the column (usePageIconPickerAnchor). Read
+ * only, or with nothing to change it, the icon is drawn alone.
  */
 export function DatabaseTitleIcon({ icon, size, box, className, buttonRef, open: givenOpen, onOpenChange, onIconChange, uploadTarget, dataAttributes }: {
   icon: PageIconSource;

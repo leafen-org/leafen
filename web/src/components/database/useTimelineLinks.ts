@@ -43,13 +43,11 @@ const sameLink = (edge: Edge, successor: string, predecessor: string) => edge.su
  * and the snapshot change, and the links are read again for them, page by
  * page; the links shown stay drawn meanwhile and the whole read takes their
  * place, so a line the change doesn't touch stays put and one another device
- * drew or took away comes or goes (2026-12-05: every line went for the read's
- * round trip, 66 ms to 94 ms here, on each change; Notion's stay through a
- * bar dragged or a date changed elsewhere, seen twice). A link drawn or taken
- * away here shows at once and stays so over any read begun before the server
- * took it. Only another database, another binding revision or another person
- * starts them anew. A read is for the bars and the snapshot it was asked with
- * (`scope`, which TimelineView's operations read), and goes as either changes.
+ * drew or took away comes or goes. A link drawn or taken away here shows at
+ * once and stays so over any read begun before the server took it. Only
+ * another database, another binding revision or another person starts them
+ * anew. A read is for the bars and the snapshot it was asked with (`scope`,
+ * which TimelineView's operations read), and goes as either changes.
  */
 export function useTimelineLinks({ snapshot, operations, run, scope, properties, view, items, positionedIds, readOnly }: {
   snapshot: Pick<TimelineViewSnapshot, "contextIdentity" | "dataSource" | "dependencySnapshotIdentity" | "dependencyEdges" | "dependencyHasMore"
@@ -67,12 +65,12 @@ export function useTimelineLinks({ snapshot, operations, run, scope, properties,
   // later work; one to another database's pages can't.
   const relationProperties = properties.filter((property) => property.type === "relation" && property.config?.relationDatabaseId === snapshot.dataSource.id);
   const dependencyProperty = relationProperties.find((property) => property.id === (snapshot.dependencyPropertyId ?? view.config?.dependencyProperty));
-  // A view may hide its dependencies, as Notion's "보기에서 종속성 숨기기" (seen 2026-10-11).
+  // A view may hide its dependencies.
   const shown = view.config?.timelineHideDependencies !== true;
   const serverLinks = !!dependencyProperty && snapshot.dependencyRevision > 0;
   const of = `${snapshot.contextIdentity}:${snapshot.dataSource.id}:${snapshot.dependencyRevision}:${dependencyProperty?.id ?? ""}`;
   const visibleIdentity = `${snapshot.dependencySnapshotIdentity}:${positionedIds.join("\u0000")}`;
-  // Its own edits, and how many reads have begun (each read's first page).
+  // Its own edits, and how many reads have begun.
   const edits = useRef(new Map<object, LocalEdit>());
   const reads = useRef(0), began = useRef(0);
   // A read begun at `at` with this device's edits over it: one the server took before that read began is in it already.
@@ -94,7 +92,7 @@ export function useTimelineLinks({ snapshot, operations, run, scope, properties,
   scope.current = { identity: visibleIdentity, signal: controller.signal };
   // Read again as the bars or the snapshot change, set as it is drawn: set
   // after, it drew the whole timeline a second time — twice inside a new
-  // row's press (2026-11-15: ~20 ms each at CPU ×2).
+  // row's press.
   if (linksWindow.of !== of) {
     edits.current.clear();
     setLinksWindow(reading([]));

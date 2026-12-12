@@ -268,6 +268,36 @@ func databaseRowPageTitle(app core.App, rowID string) string {
 	return databaseRowTitleText(raw)
 }
 
+// databaseRowPageTitles are database items' pages' titles, as
+// databaseRowPageTitle reads each, for many at once: a paste naming someone
+// in a thousand rows titles each notice.
+func databaseRowPageTitles(app core.App, rowIDs []string) map[string]string {
+	titles := make(map[string]string, len(rowIDs))
+	stored := []struct {
+		RowID string `db:"row_id"`
+		Value string `db:"value"`
+	}{}
+	if encoded, err := json.Marshal(rowIDs); err == nil && len(rowIDs) > 0 {
+		// dropped read: words only; a row unread is read on its own below.
+		_ = app.DB().NewQuery(`
+			SELECT [[row_id]], [[value]] FROM {{leafen_database_row_values}}
+			WHERE [[row_id]] IN (SELECT [[value]] FROM json_each({:ids})) AND [[type]] = 'title'
+			ORDER BY [[row_id]], [[property_id]]
+		`).Bind(dbx.Params{"ids": string(encoded)}).All(&stored)
+	}
+	for _, value := range stored {
+		if _, known := titles[value.RowID]; !known {
+			titles[value.RowID] = databaseRowTitleText(value.Value)
+		}
+	}
+	for _, rowID := range rowIDs {
+		if _, known := titles[rowID]; !known {
+			titles[rowID] = databaseRowPageTitle(app, rowID)
+		}
+	}
+	return titles
+}
+
 // databaseRowTitleText is the plain text of a stored title value: text, or
 // its spans' text.
 func databaseRowTitleText(raw string) string {

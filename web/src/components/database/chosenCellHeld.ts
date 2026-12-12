@@ -1,39 +1,26 @@
-import { useEffect, type RefObject } from "react";
+import { useEffect, useRef, type RefObject } from "react";
 import { raiseHeldEditor } from "./heldEditorOverWindow";
 import { cellTextField, fitCellEditor } from "./tableCellKeys";
-import { keepsViewChoice, VIEW_ADD_PRESS, VIEW_CHOICE_KEEPING_PRESS } from "./viewChoiceSteps";
+import { keepsViewChoice, VIEW_ADD_PRESS, VIEW_CHOICE_KEEPING_PRESS, VIEW_CHOICE_ROOT } from "./viewChoiceSteps";
 import { escapeForWindowOver } from "./viewWindowEscape";
 import { fieldEnter, fieldEscape, imeComposing, imeStarting } from "@/lib/fieldKeyBoundary";
 import { shortcutModifierHeld } from "@/lib/keyboardShortcuts";
 import { layerOpenOver } from "@/lib/overlayLayer";
 
 /**
- * A table's chosen cell held apart from the focus: drawn chosen while the
- * focus is on one of its view's controls that keep a choice
- * (VIEW_CHOICE_KEEPING_PRESS: a toolbar control that opens a window, a filter
+ * A table's chosen cell held apart from the focus: drawn chosen while the focus is on one of its view's
+ * controls that keep a choice (VIEW_CHOICE_KEEPING_PRESS: a toolbar control that opens a window, a filter
  * pill, "N개 더 보기", the chosen view tab) or in the window that control opened, the keys that control doesn't
- * take going on to the cell. As Notion's (seen 2026-11-17 at 1440 in two
- * tabs at different times, after the action only): a row ticked and a filter
- * pill ringed after Escape closed its window, Enter opened the pill's window
- * with the row's title cell drawn chosen under it, and Escape closed the
- * window, the ring back on the pill and the title cell still chosen; then ↓
- * chose the cell under it, the ring staying, a letter went into the held
- * title, and Escape chose the cell's row, the ring gone. Seen once each: the
- * toolbar's "정렬" ringed, Enter hid the filter bar with the title cell
- * chosen and the ring kept on "정렬"; a cell chosen and a filter pill or
- * "필터" pressed, the cell stayed chosen, under the pill's window and after
- * its Escape too, while the bar's sort pill and "+ 필터" let it go. Enter on
- * the ringed pill with a title or text cell held opens the pill's window and
- * draws the held cell's editor open as well, the focus in the window: a
- * letter typed goes into the window's field, the first Escape closes the
- * editor, the window staying, and the second the window, the ring back on
- * the pill and the cell still held (Notion's, seen 2026-11-17 at 1440 in two
- * tabs at different times, after the action only, the letter typed after it).
+ * take going on to the cell. A row ticked and a filter pill ringed after Escape closed its window, Enter opens
+ * the pill's window with the row's title cell drawn chosen under it, and Escape closes the window, the ring back
+ * on the pill and the title cell still chosen; then ↓ chooses the cell under it, the ring staying, a letter goes
+ * into the held title, and Escape chooses the cell's row, the ring gone. Enter on the ringed pill
+ * with a title or text cell held opens the pill's window and draws the held cell's editor open as well, the
+ * focus in the window: a letter typed goes into the window's field, the first Escape closes the editor, the
+ * window staying, and the second the window, the ring back on the pill and the cell still held.
  * A window that leaves the focus on the page as it closes (⚡'s, by Escape)
  * leaves the cell chosen there too, taking the page's keys: ↓ chooses the
- * cell under it and a letter goes into it, as Notion's (seen 2026-11-26 and
- * 2026-11-27 in Chrome at 1440 in two tabs at different times, judged after
- * the key, the focus on the page with no ring).
+ * cell under it and a letter goes into it.
  */
 export function holdChosenCell(cell: HTMLElement) {
   for (const other of cell.closest('[role="grid"]')?.querySelectorAll<HTMLElement>("[data-cell-held]") ?? []) {
@@ -66,7 +53,7 @@ function goesToCell(event: KeyboardEvent) {
 // The held cell's editor drawn open without the focus, as its link window
 // draws it (data-field-held, RichTextCellToolbar), over the control's window
 // (heldEditorOverWindow.ts); how to close it, or null for a value edited
-// otherwise (a choice's picker, a number's box — not seen).
+// otherwise (a choice's picker, a number's box).
 function drawEditorOpen(cell: HTMLElement) {
   const field = cell.dataset.cellTyping === "text" ? cellTextField(cell) : null;
   if (!field) return null;
@@ -112,23 +99,27 @@ export function useChosenCellHeld(gridRef: RefObject<HTMLElement | null>) {
       const cell = held();
       if (cell) delete cell.dataset.cellHeld;
     };
-    let pressed: Element | null = null;
+    // The press now, and whether it keeps the view's choice, as read before it acts: a view tab's
+    // press shows another view, its tab then the chosen one, which a choice is kept for.
+    let pressed: Element | null = null, pressKeeps = false;
     const press = (event: PointerEvent) => {
       pressed = event.target instanceof Element ? event.target : null;
+      pressKeeps = Boolean(pressed && keepsViewChoice(pressed));
       window.requestAnimationFrame(() => { pressed = null; });
       shutEditor();
-      // A row's "열기" into the side peek lets the cell go, as before it kept ticked rows for the peek (not seen in Notion).
-      if (held() && !(pressed && keepsViewChoice(pressed) && !pressed.closest('[data-table-row-open="side"]'))) letGo();
+      // A row's "열기" into the side peek lets the cell go, as before it kept ticked rows for the peek.
+      if (held() && !(pressed && pressKeeps && !pressed.closest('[data-table-row-open="side"]'))) letGo();
       const cell = document.activeElement;
       if (!(cell instanceof HTMLElement && cell.matches("[data-table-cell]") && grid.contains(cell))) return;
       // One that leaves the focus where it was ("N개 더 보기", the view bar's "+", data-press-keeps-focus) holds
       // the cell at once: its window takes the focus from the cell itself, and gives it back as it closes.
       if (pressed?.closest("[data-press-keeps-focus]") && keepingControl(pressed, grid, true)) holdChosenCell(cell);
     };
-    // A press on such a control takes the focus to it, or in WebKit to nowhere.
+    // A press on such a control takes the focus to it, or in WebKit to nowhere; one that kept no
+    // choice as it went down (another view's tab) holds nothing.
     const left = (event: FocusEvent) => {
       const cell = event.target instanceof HTMLElement && event.target.matches("[data-table-cell]") ? event.target : null;
-      if (cell && keepingControl(event.relatedTarget ?? pressed, grid)) holdChosenCell(cell);
+      if (cell && (!pressed || pressKeeps) && keepingControl(event.relatedTarget ?? pressed, grid)) holdChosenCell(cell);
     };
     // The cell takes the key as its own, chosen again; from a control, moved on
     // by an arrow, the choice goes on held, the ring staying on the control.
@@ -180,4 +171,19 @@ export function useChosenCellHeld(gridRef: RefObject<HTMLElement | null>) {
       window.removeEventListener("keydown", keyDown);
     };
   }, [gridRef]);
+  // A chosen cell is its view's: another view shown in the table's place, by
+  // its tab, its "N개 더 보기" list or a key, lets it go, the cell neither drawn
+  // chosen nor taking the keys.
+  const shownView = useRef<string | null>(null);
+  useEffect(() => {
+    const grid = gridRef.current;
+    const view = grid?.closest(`[${VIEW_CHOICE_ROOT}]`)?.getAttribute(VIEW_CHOICE_ROOT) ?? null;
+    const was = shownView.current;
+    shownView.current = view;
+    if (!grid || was === null || view === was) return;
+    const cell = grid.querySelector<HTMLElement>("[data-cell-held]");
+    if (cell) delete cell.dataset.cellHeld;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && active.matches("[data-table-cell]") && grid.contains(active)) active.blur();
+  });
 }

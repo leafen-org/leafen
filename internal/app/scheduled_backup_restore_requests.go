@@ -16,8 +16,8 @@ import (
 
 const (
 	// A server starts itself again to finish a restore (server_restart.go);
-	// an app's own server restores as its window starts it again, a step the
-	// person takes there.
+	// an app's own server restores as it starts again, a step the person
+	// takes (scheduled_backup_restore_restart.go).
 	restoreRestartAutomatic = "automatic"
 	restoreRestartManual    = "manual"
 	restoreRestartDelay     = time.Second
@@ -32,10 +32,12 @@ func registerScheduledBackupRestoreRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/admin/backups/schedule/restore", requestScheduledBackupRestore)
 	event.Router.DELETE(apiRoot+"/admin/backups/schedule/restore", cancelScheduledBackupRestore)
 	event.Router.POST(apiRoot+"/admin/backups/schedule/restore/undo", requestScheduledBackupRestoreUndo)
+	event.Router.POST(scheduledBackupRestoreRestartPath, restartForWaitingRestore)
 }
 
 // restoreRestartMode says whether the server starts itself again to finish
-// a restore, or the app's window does.
+// a restore, or its person starts the app's own server again
+// (scheduled_backup_restore_restart.go).
 func restoreRestartMode(app core.App) string {
 	if app.Store().Has(localOwnerStoreKey) {
 		return restoreRestartManual
@@ -349,10 +351,13 @@ func cancelScheduledBackupRestore(event *core.RequestEvent) error {
 }
 
 // answerRestoreRequest answers with the schedule as it now stands and, where
-// the server starts itself again, does so once the answer has gone.
+// the server starts itself again, does so once the answer has gone; where it
+// doesn't, the answer says the step that finishes it
+// (scheduled_backup_restore_next.go).
 func answerRestoreRequest(event *core.RequestEvent, schedule storedScheduledBackup) error {
 	projected := projectScheduledBackupWithRestore(event.App, schedule)
-	if err := event.JSON(http.StatusAccepted, administratorScheduledBackupResult{Schedule: projected}); err != nil {
+	if err := event.JSON(http.StatusAccepted, administratorScheduledBackupResult{Schedule: projected,
+		RestoreNext: scheduledBackupRestoreNext(event, projected.RestoreRestart)}); err != nil {
 		return err
 	}
 	if projected.RestoreRestart == restoreRestartAutomatic {

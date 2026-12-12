@@ -23,7 +23,7 @@ import { joinSentences } from "@/lib/sentenceGap";
  * its connection text says (after /reload-plugins in Claude Code's terminal,
  * by calling Leafen's MCP over HTTP elsewhere — 2026-11-19).
  */
-export function NotionAgentHandoff({ session, workspaceId, step, body, move, copiedMove, onHanded }: {
+export function NotionAgentHandoff({ session, workspaceId, step, body, move, copiedMove, onHanded, onAgentsRead }: {
   session: Session;
   workspaceId: string;
   /** Which hand-off it is, for the page's own marks. */
@@ -35,6 +35,8 @@ export function NotionAgentHandoff({ session, workspaceId, step, body, move, cop
   copiedMove: string;
   /** The move's words were copied: the agent has it from here. */
   onHanded?(): void;
+  /** The connected agents were first read: the card is drawn as it stays. */
+  onAgentsRead?(): void;
 }) {
   const { t } = useTranslation(["importDialog", "agentPrompt", "workspaceSettingsDialog"]);
   const [copied, setCopied] = useState<"" | "connect" | "move">("");
@@ -43,7 +45,10 @@ export function NotionAgentHandoff({ session, workspaceId, step, body, move, cop
   const [staged, setStaged] = useState<boolean | null>(null);
   // The agents there were when a connection text was copied: one since is new.
   const [before, setBefore] = useState<Set<string> | null>(null);
-  const agents = useConnectedAgents(session, workspaceId, (first) => setStaged(first.length === 0));
+  const agents = useConnectedAgents(session, workspaceId, (first) => {
+    setStaged(first.length === 0);
+    onAgentsRead?.();
+  });
   const connected = (agents?.length ?? 0) > 0;
   const joined = before ? (agents ?? []).filter((agent) => !before.has(agent.id)).map((agent) => agent.name) : [];
 

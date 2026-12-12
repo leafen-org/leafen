@@ -43,17 +43,13 @@ import { confirmAction } from "../ConfirmActionDialog";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { noteDatabaseAutomationCount, useDatabaseAutomationCount } from "./databaseAutomationCount";
 import { useAutomationListReadAgain } from "./useAutomationListReadAgain";
-
-// The automations newest first, as Notion's list (seen 2026-11-02).
-const newestFirst = (left: DatabaseAutomationDefinition, right: DatabaseAutomationDefinition) =>
-  (Date.parse(right.createdAt ?? "") || 0) - (Date.parse(left.createdAt ?? "") || 0) || left.id.localeCompare(right.id);
+import { keepingShownOrder, lastEditedFirst } from "./automationListOrder";
 
 // Why an automation stopped, which its row says with what to fix. One whose
-// actions, view or schedule no longer hold reads "Invalid", as Notion's list
-// marks an automation that edits a deleted property (seen 2026-10-14) — and
-// so does one naming a property or view its database no longer has, before
-// it runs (seen 2026-10-15); a reason the server doesn't name, as before it
-// named them, is "unknown".
+// actions, view or schedule no longer hold reads "Invalid", as an automation
+// that edits a deleted property is marked — and so does one naming
+// a property or view its database no longer has, before it runs; a reason
+// the server doesn't name, as before it named them, is "unknown".
 const INVALID_REASONS: ReadonlySet<string> = new Set(["action", "view", "schedule"]);
 function pausedReason(reason: string | null | undefined) {
   return (databaseAutomationPausedReasons as readonly string[]).includes(reason ?? "") ? reason! : "unknown";
@@ -81,9 +77,9 @@ export function DatabaseAutomationPanel({
   editsItsPage = true,
   wideSheet = false,
 }: {
-  /** A reader's, as Notion's (seen 2026-10-12): the list with its search, each opened unchangeable. */
+  /** A reader's: the list with its search, each opened unchangeable. */
   readOnly?: boolean;
-  /** On a phone: the list and the editor as Notion's sheets (DatabaseAutomationPhone). */
+  /** On a phone: the list and the editor (DatabaseAutomationPhone). */
   phone?: boolean;
   /** The database's name, which a phone's editor says it applies to. */
   databaseName?: string;
@@ -98,9 +94,9 @@ export function DatabaseAutomationPanel({
   service: DatabaseAutomationService;
   views: DbView[];
   onClose: (restoreFocus?: boolean) => void;
-  /** "←" from the list back to the view settings it opened from, as Notion's; a phone's "‹" closes without it. */
+  /** "←" from the list back to the view settings it opened from; a phone's "‹" closes without it. */
   onBack?: () => void;
-  /** The view's settings, which a desktop's list gives way to once its last automation is gone (Notion's, seen 2026-11-02). */
+  /** The view's settings, which a desktop's list gives way to once its last automation is gone. */
   onSettings?: () => void;
   /** Its database's toolbar, which a desktop's list hangs under on the database's page and opens under elsewhere. */
   dockRef?: RefObject<HTMLElement | null>;
@@ -112,7 +108,7 @@ export function DatabaseAutomationPanel({
   triggerPropertyIds?: readonly string[];
   /** Whether a step may edit the page it ran for: People's may not. */
   editsItsPage?: boolean;
-  /** A touch screen wider than a phone's sheet, whose list has no "‹" but back to settings (Notion's iPad, seen 2026-11-15). */
+  /** A touch screen wider than a phone's sheet, whose list has no "‹" but back to settings. */
   wideSheet?: boolean;
 }) {
   const { t } = useTranslation(["databaseView", "common"]);
@@ -131,9 +127,9 @@ export function DatabaseAutomationPanel({
   const [draftName, setDraftName] = useState("");
   const [draftTrigger, setDraftTrigger] = useState<AutomationTriggerDraft>(defaultEventTriggerDraft);
   const [draftActions, setDraftActions] = useState<AutomationAction[]>([]);
-  // Where it applies: the database, or one of its views (a phone picks it, as Notion's "적용할 페이지 위치").
+  // Where it applies: the database, or one of its views (a phone picks it).
   const [draftScope, setDraftScope] = useState<DatabaseAutomationScope>({ type: "database" });
-  // The draft as it began: a phone's "←" asks before leaving changes behind, as Notion's.
+  // The draft as it began: a phone's "←" asks before leaving changes behind.
   const [began, setBegan] = useState<string | null>(null);
   const editableProperties = useMemo(
     () => properties.filter(isDatabaseAutomationEditableProperty),
@@ -143,7 +139,7 @@ export function DatabaseAutomationPanel({
     [properties, triggerPropertyIds]);
   const triggerPropertyLabels = useMemo(() => disambiguatePropertyLabels(properties, t("databaseView:untitled")), [properties, t]);
   const draftSurface = draftTrigger.type === "schedule" ? "schedule_automation" : "event_automation";
-  // A schedule with no run ahead can't be turned on, as Notion's (scheduleAsksFrequency).
+  // A schedule with no run ahead can't be turned on (scheduleAsksFrequency).
   const serializedDraftTrigger = draftTrigger.type === "schedule" && scheduleAsksFrequency(draftTrigger) ? null : storedTrigger(draftTrigger, properties);
   const references = useMemo<DatabaseAutomationReferences>(
     () => ({ databaseId, properties, views }),
@@ -186,14 +182,14 @@ export function DatabaseAutomationPanel({
     setBusyId(null);
     setLoading(true);
     setError("");
-    // With none yet, it opens on a new one, as Notion's does — for an editor:
-    // at once where the page's read said none (a press answers on the next
-    // frame), else once the list says so, a draft begun meanwhile kept.
+    // With none yet, it opens on a new one — for an editor: at once where the
+    // page's read said none (a press answers on the next frame), else once
+    // the list says so, a draft begun meanwhile kept.
     if (automationCountRef.current === 0 && !readOnlyRef.current) beginCreateRef.current();
     void service.list(operation.signal)
       .then((result) => {
         if (!operation.isCurrent()) return;
-        setAutomations([...result].sort(newestFirst));
+        setAutomations([...result].sort(lastEditedFirst));
         if (!result.length && !readOnlyRef.current && editingRef.current === null) beginCreateRef.current();
       })
       .catch((reason: unknown) => {
@@ -238,7 +234,7 @@ export function DatabaseAutomationPanel({
   // server's answer may have been taken after all, or the page's room tells
   // of a change made elsewhere.
   useAutomationListReadAgain(service, mutationBusyRef, (result) => {
-    setAutomations([...result].sort(newestFirst));
+    setAutomations(keepingShownOrder(listRef.current, result));
     setError("");
   });
   // A new one whose save went without the answer and that the list, read
@@ -254,10 +250,9 @@ export function DatabaseAutomationPanel({
       madeNew(made, listRef.current.length <= 1);
     },
   });
-  // A new one turned on closes its window and says so, as Notion's (seen
-  // 2026-11-02); the first, alone in its window, takes the panel with it, and
-  // one made from the list leaves the list open with it in, the keys on the
-  // page (Notion's, seen 2026-11-15 in two tabs).
+  // A new one turned on closes its window and says so; the first, alone in
+  // its window, takes the panel with it, and one made from the list leaves
+  // the list open with it in, the keys on the page.
   const madeLeavesFocus = useRef(false);
   const madeNew = (made: DatabaseAutomationDefinition, alone: boolean) => {
     madeLeavesFocus.current = !alone;
@@ -266,7 +261,7 @@ export function DatabaseAutomationPanel({
     if (alone) onClose();
   };
 
-  // An automation left unnamed reads as its maker's, as Notion's "〈사람〉님의 자동화 기능" (seen 2026-10-24) — at once from the names the app knows, not first "자동화" until the workspace's people come back (a phone, 2026-11-15).
+  // An automation left unnamed reads as its maker's — at once from the names the app knows, not first "자동화" until the workspace's people come back (a phone).
   const nameBy = (userId?: string) => {
     const person = userId ? directoryPersonName(userId) || people.find((candidate) => candidate.id === userId)?.name || "" : "";
     return person ? t("databaseView:automationDefaultName", { name: person }) : t("databaseView:automationUnnamed");
@@ -279,9 +274,9 @@ export function DatabaseAutomationPanel({
 
   function beginCreate() {
     madeLeavesFocus.current = false;
-    // A new one has no name, as Notion's, and shows its maker's in grey.
+    // A new one has no name, and shows its maker's in grey.
     const name = "";
-    // A new automation starts with no condition and no action, as Notion's dialog and sheet; two or more conditions start as "모든".
+    // A new automation starts with no condition and no action; two or more conditions start as "모든".
     const trigger: AutomationTriggerDraft = { type: "events", mode: "all", conditions: [] };
     const actions: AutomationAction[] = [];
     setEditing("new");
@@ -340,7 +335,7 @@ export function DatabaseAutomationPanel({
     const name = draftName.trim();
     if (!editing || !serializedDraftTrigger) return;
     const current = editing;
-    // A recurring one applies to the database, as Notion's "〈DB〉에 적용".
+    // A recurring one applies to the database.
     const scope: DatabaseAutomationScope = serializedDraftTrigger.type === "schedule" ? { type: "database" } : draftScope;
     await runMutation(current === "new" ? "new" : current.id, async (operation) => {
       const draft = current === "new"
@@ -353,9 +348,10 @@ export function DatabaseAutomationPanel({
       const alone = !listRef.current.length;
       changeList((items) => (
         [...items.filter((automation) => automation.id !== result.id), result]
-          .sort(newestFirst)
+          .sort(lastEditedFirst)
       ));
-      if (current === "new") madeNew(result, alone); else setEditing(null);
+      if (current === "new") madeNew(result, alone);
+      else { setEditing(null); toast?.notify(t("databaseView:automationUpdated", { name: nameOf(result) }), "success"); }
     }, "databaseView:automationSaveFailed");
   }
 
@@ -376,7 +372,7 @@ export function DatabaseAutomationPanel({
         : await service.setEnabled(latest, on, operation.signal);
       if (!operation.isCurrent()) return;
       changeList((items) => items.map((item) => item.id === automation.id ? result : item));
-      // A phone's open editor turns it on or off at once, as Notion's "활성".
+      // A phone's open editor turns it on or off at once.
       setEditing((open) => open !== "new" && open?.id === automation.id ? result : open);
     }, automation.id);
     turning.current.set(automation.id, sent);
@@ -387,18 +383,18 @@ export function DatabaseAutomationPanel({
     });
   }
 
-  // "복제", as Notion's: the same automation under the same name, running.
+  // "복제": the same automation under the same name, running.
   async function duplicateAutomation(automation: DatabaseAutomationDefinition) {
     const actions = automationDocumentActions(automation.actionDocument, databaseAutomationEditorBounds);
     await runMutation(automation.id, async (operation) => {
       const result = await service.create(storedDefinitionDraft(automation, automation.name,
         automation.trigger as unknown as DatabaseAutomationTrigger, actions), operation.signal);
       if (!operation.isCurrent()) return;
-      changeList((items) => [...items.filter((item) => item.id !== result.id), result].sort(newestFirst));
+      changeList((items) => [...items.filter((item) => item.id !== result.id), result].sort(lastEditedFirst));
     }, "databaseView:automationSaveFailed");
   }
 
-  // Its "삭제" filled red, as Notion's (seen 2026-11-08).
+  // Its "삭제" filled red.
   async function deleteAutomation(automation: DatabaseAutomationDefinition) {
     if (!await confirmAction({ message: t("databaseView:confirmDeleteAutomation", { name: nameOf(automation) }),
       confirmLabel: t("common:actions.delete"), danger: "filled" })) return;
@@ -407,16 +403,15 @@ export function DatabaseAutomationPanel({
       if (!operation.isCurrent()) return;
       changeList((items) => items.filter((item) => item.id !== automation.id));
       if (editing !== "new" && editing?.id === automation.id) setEditing(null);
-      // The last one gone leaves no list, as Notion's: a phone goes back to
-      // where it was opened from, a desktop to the view's settings.
+      // The last one gone leaves no list: a phone goes back to where it was
+      // opened from, a desktop to the view's settings.
       if (automations.length === 1 && automations[0]?.id === automation.id) (phone ? back : onSettings ?? back)();
     }, "databaseView:automationDeleteFailed");
   }
 
   const cancelEditing = () => editing === "new" && !automations.length ? (phone || onBack ? back() : onClose(false)) : setEditing(null);
   const changed = JSON.stringify([draftName, draftTrigger, draftActions, draftScope]) !== began;
-  // Leaving with changes asks first, as Notion's dialog and sheet do, its
-  // "나가기" filled red (seen 2026-11-08).
+  // Leaving with changes asks first, its "나가기" filled red.
   const leaveEditor = () => void (async () => {
     if (!readOnly && changed && !await confirmAction({ discard: true,
       message: t("databaseView:automationLeaveUnsaved"), confirmLabel: t("databaseView:automationLeave") })) return;
@@ -439,7 +434,7 @@ export function DatabaseAutomationPanel({
         <PhoneAutomationEditor isNew={editing === "new"} changed={changed} readOnly={readOnly} broken={draftBroken} busy={busyId !== null}
           databaseName={databaseName} databaseIcon={databaseIcon} draftActions={draftActions} draftName={draftName} namePlaceholder={draftPlaceholder} draftSurface={draftSurface} draftTrigger={draftTrigger}
           draftScope={draftScope} setDraftScope={setDraftScope}
-          // A saved one that is broken has no "활성" to turn, as the desktop's and Notion's phone (seen 2026-11-11).
+          // A saved one that is broken has no "활성" to turn, on a phone as on the desktop.
           active={editing !== "new" && !databaseAutomationBroken(editing, references) ? shownAutomation(editing).status === "active" : null}
           onToggleActive={editing !== "new" ? () => void toggleAutomation(editing) : undefined}
           editorPages={editorPages} properties={properties} triggerProperties={triggerProperties} editsItsPage={editsItsPage}
@@ -457,14 +452,14 @@ export function DatabaseAutomationPanel({
     );
   }
 
-  // On a desktop an automation opens in Notion's dialog in the middle
-  // (DatabaseAutomationDialog), the list staying under it as Notion's does
-  // (seen 2026-11-07): the page beside it doesn't widen and narrow again.
+  // On a desktop an automation opens in a dialog in the middle
+  // (DatabaseAutomationDialog), the list staying under it: the page beside
+  // it doesn't widen and narrow again.
   // The first, with none yet, opens in the dialog alone, no list under it nor
-  // left as it closes, as Notion's "⚡" (seen 2026-11-15 in two tabs) — nor
-  // drawn for the moment before it opens, to take the keys from its opener:
-  // from the view settings, Escape gives them back to its "자동화", ringed, as
-  // Notion's (seen in two tabs, 2026-11-15); from "⚡", to the page (seen twice).
+  // left as it closes — nor drawn for the moment before it opens, to take the
+  // keys from its opener:
+  // from the view settings, Escape gives them back to its "자동화", ringed; from
+  // "⚡", to the page.
   const first = !automations.length && (editing === "new" || editing === null && loading && !readOnly && automationCountRef.current === 0);
   const list = first ? null : (
     <DesktopAutomationList automations={shownAutomations} loading={loading} readOnly={readOnly} automationCount={automationCount} busy={busyId !== null} error={error} nameOf={nameOf}

@@ -177,7 +177,7 @@
   "placeMapSmaller": "Karte verkleinern",
   "placeSearchOffer": "Ortssuche aktivieren",
   "placeSearchOfferNote": "Suchbegriffe gehen an Photon, den öffentlichen Server von komoot.",
-  "placeSearchOfferFailed": "Die Ortssuche konnte nicht aktiviert werden. Du kannst sie in Einstellungen → Server → Karte aktivieren.",
+  "placeSearchOfferFailed": "Ortssuche konnte nicht aktiviert werden. Du kannst sie in der Serververwaltung → Karte aktivieren.",
   "editProperty": "Eigenschaft bearbeiten",
   "deadline": {
     "label": "Nicht zu verpassende Frist",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Eine neue verknüpfte Seite erstellen",
   "newPageTitle": "Titel eingeben…",
   "relationMoveHere": "Die Verknüpfung dieser Seite nach {{name}} verschieben?",
-  "relationMoveLeaves": "Die Verknüpfung zu {{database}} wird entfernt.",
+  "relationMoveLeaves": "Die Verknüpfung zu {{name}} wird entfernt.",
   "relationMoveContinue": "Weiter",
   "relationMoveHint": "Eine Seite in dieser Datenbank kann nur mit einem einzigen Eintrag verknüpft werden.",
+  "subitemCycle": {
+    "self": "Ein Element kann nicht sein eigenes übergeordnetes oder untergeordnetes Element sein.",
+    "related": "Diese beiden Elemente sind bereits übergeordnetes Element und Unterelement. Ein Element kann nicht gleichzeitig übergeordnet und untergeordnet sein.",
+    "loop": "Dies würde eine zirkuläre Beziehung schaffen. Ein Element kann nicht unter seinen eigenen Unterelementen verschachtelt werden.",
+    "ok": "OK"
+  },
   "renamePage": "Seite umbenennen",
   "linkAnotherPage": "Weitere Seite verlinken",
   "addPage": "Seite hinzufügen",

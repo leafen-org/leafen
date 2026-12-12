@@ -35,7 +35,7 @@ export function WorkspaceManualKeys({ session, connections, workspaceId, capacit
   const [name, setName] = useState("");
   // Closing the key's choices hands focus back to the button that opened them.
   const openRef = useRef<HTMLButtonElement>(null);
-  // How long the key lives: a year unless chosen, as Notion's personal access tokens, or with no
+  // How long the key lives: a year unless chosen, or with no
   // expiry, within the days this workspace's organization holds keys to (lib/heldKeyDays).
   const [chosenLifetime, setLifetime] = useState<AgentKeyLifetime>("1y");
   const heldDays = useHeldKeyDays(session, workspaceId);

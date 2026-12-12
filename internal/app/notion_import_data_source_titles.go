@@ -70,9 +70,9 @@ func notionImportTitleSources(
 	if err != nil || reading.Mentions == nil {
 		return err
 	}
-	tag := notionMarkdownKey(sourceID)
-	for _, line := range reading.Mentions.Lines {
-		if line.Page != tag || len(line.Sources) == 0 {
+	for _, index := range reading.Mentions.ByPage[notionMarkdownKey(sourceID)] {
+		line := reading.Mentions.Lines[index]
+		if len(line.Sources) == 0 {
 			continue
 		}
 		spans := presentation.TitleSpans

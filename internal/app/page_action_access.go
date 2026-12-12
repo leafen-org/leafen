@@ -42,7 +42,7 @@ func readPageActionAccess(event *core.RequestEvent, principalID, pageID string) 
 		if response.AboveClosed, err = pageAboveClosedTo(txApp, principalID, authorization.Page); err != nil {
 			return err
 		}
-		// Full access to the body, which Notion asks before a database on the
+		// Full access to the body, asked before a database on the
 		// page is turned into a simple table.
 		if _, err := authorizePageBody(txApp, principalID, pageID, permissionWorkspaceOwner); err == nil {
 			response.CanManage = true

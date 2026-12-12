@@ -18,15 +18,12 @@ import { useOpenedAloneDatabaseLock } from "./openedAloneDatabaseLock";
 import { useFullRowWindowTitle } from "./useFullRowWindowTitle";
 
 /**
- * One of a database page's own databases opened alone — by its "전체 페이지로
- * 열기", by its restore from the trash, by a link to it — as Notion opens it
- * (seen 2026-11-15, Chrome, the database in a row's body: its address
- * /p/<database>?v=, its path "… / 행 하나 / w1146 안쪽 DB", its name as the
- * page's title over its views): the page shows the database alone, as a
- * page's inline database opened alone does (inlineDatabaseFullPage), its path
- * running through the page, whose piece opens it, and its bar's right as
- * Notion's (RowPageDatabaseAloneActions). Drawn as the page before, the
- * database's address stayed on the page whole.
+ * One of a database page's own databases opened alone — by its "전체 페이지로 열기",
+ * by its restore from the trash, by a link to it —: the page shows the
+ * database alone, as a page's inline database opened alone does
+ * (inlineDatabaseFullPage), its path running through the page, whose piece
+ * opens it, and its bar's right (RowPageDatabaseAloneActions). Drawn as the
+ * page before, the database's address stayed on the page whole.
  */
 export function RowPageDatabaseAlone({ blockId, children, onReturn, pathDatabase, readOnly, rowTitle, session, snapshot, template }: {
   /** The database's block in the page's body. */
@@ -43,10 +40,8 @@ export function RowPageDatabaseAlone({ blockId, children, onReturn, pathDatabase
   /**
    * The page is a template, of the database named: one of its own databases
    * opened alone (its "↗", its restore from the trash) shows alone under the
-   * band of the template being edited, as Notion's (seen 2026-11-15, Chrome:
-   * /p/<database>?v=, "… / tpl / 새 데이터베이스", "다음에서 템플릿을 편집
-   * 중입니다. 〈database〉 ⓘ 복제 주기 ⌄"), not in the template's window over
-   * its database, which the template's address opens.
+   * band of the template being edited, not in the template's window over its
+   * database, which the template's address opens.
    */
   template?: Pick<ComponentProps<typeof TemplateEditingBanner>, "databaseTitle" | "databaseIcon" | "viewing">;
 }) {
@@ -70,7 +65,7 @@ export function RowPageDatabaseAlone({ blockId, children, onReturn, pathDatabase
   return (
     <>
       <header className={topBarStyles.topbar} data-row-database-alone={blockId} data-topbar-bar>
-        <TopBarSidebarToggle />
+        <TopBarSidebarToggle phoneBack />
         <RowPagePath row={snapshot.row} title={pageTitle} workspaceId={snapshot.workspaceId} database={pathDatabase}
           onReturn={onReturn} alone={alone} fallback={null} trailing={lock ? <TopBarLock unlockedForMe={lock.unlockedForMe}
             onLockAgain={lock.relock} onUnlockForMe={lock.unlockForMe} onUnlockForEveryone={lock.unlockForEveryone} /> : null} />

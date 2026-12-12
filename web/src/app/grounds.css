@@ -1,0 +1,11 @@
+/* The tertiary ground, a step deeper than the secondary (--bg-soft): a
+   moved block's "moved from" line in a version preview, under the pointer
+   (components/PageHistoryMovedFrom.module.css). */
+:root,
+[data-theme="light"] {
+  --bg-tertiary: #f0efed;
+}
+
+[data-theme="dark"] {
+  --bg-tertiary: #383836;
+}

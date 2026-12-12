@@ -111,12 +111,7 @@ func advanceDatabaseQueryTurnAs(
 	if !errors.Is(err, errDatabaseQueryNeedsJob) {
 		return turn, err
 	}
-	err = app.RunInTransaction(func(txApp core.App) error {
-		var err error
-		turn, err = advanceDatabaseQueryJobTurns(txApp, principalID, pageID, canonical, rawCursor, queryHash, mentions)
-		return err
-	})
-	return turn, err
+	return advanceDatabaseQueryJobRequest(ctx, app, principalID, pageID, canonical, rawCursor, queryHash, mentions)
 }
 
 // advanceDatabaseQueryJobTurns advances a pending query's job in the

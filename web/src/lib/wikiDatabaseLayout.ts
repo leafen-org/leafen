@@ -24,8 +24,8 @@ export type WikiDatabaseLayout = {
   home: WikiHome;
   /**
    * Whether the wiki opens on its Home: the view this person last chose
-   * here, else the first of its views with Home among them, as Notion's
-   * (seen 2026-11-11: chosen in this browser, for that person).
+   * here (chosen in this browser, for that person), else the first of its
+   * views with Home among them.
    */
   homeChosen: boolean;
   /** The wiki's database block alone, as its views show it. */

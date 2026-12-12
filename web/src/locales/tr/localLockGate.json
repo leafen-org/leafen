@@ -7,5 +7,8 @@
   "continueOnlineHint": "“Yalnızca çevrimiçi devam et” seçeneği, bu cihazdaki kilitli çevrimdışı düzenlemeleri şifrelenmiş olarak tutar; doğru parolayla kilitlerini açana kadar bu cihazda kalır ve eşitlenmezler.",
   "wrongPassphrase": "Bu parola doğru değil",
   "unsupportedBrowser": "Yerel kilit bu tarayıcıda kullanılamıyor",
-  "unsupportedBrowserApp": "Yerel kilit bu uygulamada kullanılamıyor."
+  "unsupportedBrowserApp": "Yerel kilit bu uygulamada kullanılamıyor.",
+  "awayHint": "Sunucuya şu anda ulaşılamıyor. Yalnızca çevrimiçi; ulaşılana kadar hiçbir sayfa açılmaz.",
+  "onlineOnlyAwayTitle": "Bu sekme yalnızca çevrimiçi",
+  "onlineOnlyAway": "Sunucuya ulaşılamadığında hiçbir şey gösterilmez. Bu cihazda tutulan sayfaları açmak için kilidi açın."
 }

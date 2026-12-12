@@ -38,7 +38,7 @@ func databaseCopyNaming(raw []byte) string {
 // more of them, all out of the trash and none shown from another database
 // beside them, leave its page naming it; none otherwise. A database with a
 // source in the trash or one shown from another database keeps the naming
-// its copy had before (unseen in Notion).
+// its copy had before.
 func databaseSeveralOwnSources(raw []byte) []string {
 	content, err := parseDatabaseContainerBlockContent(json.RawMessage(raw))
 	if err != nil {

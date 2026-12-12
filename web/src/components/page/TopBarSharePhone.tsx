@@ -3,8 +3,12 @@ import { useTranslation } from "react-i18next";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetHeadButton, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { OfflineInWindow } from "@/components/shell/OfflineInWindow";
-import { CheckIcon, ChevronRight, EnvelopeLetterIcon, Search, XMarkIcon } from "@/icons/leafen";
-import { InvalidInviteNote } from "./TopBarShareInviteField";
+import { CheckIcon, ChevronRight, EnvelopeLetterIcon, LinkIcon, Search, XMarkIcon } from "@/icons/leafen";
+import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
+import { SheetWindowContext } from "@/components/shell/sheetWindow";
+import { phoneScreen } from "@/lib/screenKind";
+import { InvalidInviteNote, type ShareAlreadyShared } from "./TopBarShareInviteField";
+import { INVITE_GUIDE } from "./TopBarShareHead";
 import { askDiscardInvite } from "./shareDiscardQuestion";
 import { publicMutationRoles, type PublicMutationPrincipalOption, type PublicMutationRole } from "@/publicMutationWire.generated";
 import { sharePermissionDescription, sharePermissionLabel } from "./TopBarSharePermissionPicker";
@@ -17,9 +21,9 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { nameInitial } from "@/lib/nameInitial";
 import { ownWords } from "@/lib/textDirection";
 
-// A phone's share sheet, as Notion's "공유 설정" (seen 2026-10-27 at 375px):
-// a field that opens the invite screen, the people with their role under
-// their name and "⋯", and the rest under a line (TopBarShareAccessPanel).
+// A phone's share sheet, "공유 설정": a field that opens the invite screen,
+// the people with their role under their name and "⋯", and the rest under a
+// line (TopBarShareAccessPanel).
 
 export const sharePhoneStyles = css;
 
@@ -28,7 +32,7 @@ const keyOf = (item: { principalType: string; principalId: string }) => `${item.
 /**
  * The share sheet's body, its tabs and all, while the server can be reached;
  * while it can't, a state under the head saying sharing and publishing wait
- * for it, as Notion's phone "공유 설정" (OfflineInWindow), the tabs back as
+ * for it (OfflineInWindow), the tabs back as
  * they were once it answers, when `onBack` reads the sharing again.
  */
 export function SharePhoneOffline({ onBack, children }: { onBack(): void; children: ReactNode }) {
@@ -59,31 +63,39 @@ export function SharePhonePerson({ face, children, data }: { face: ReactNode; ch
 }
 
 /**
- * The invite screen, as Notion's "사용자 초대" (seen 2026-10-27): "취소" and
+ * The invite screen: "취소" and
  * "초대" at its head; the field, the people chosen as chips in it; "사용 권한
  * 수준" with the role, its choices in a sheet over it; then "사용자 선택",
  * who it isn't shared with yet — the person inviting first as "〈이름〉(나)"
  * where theirs comes from above (useShareInviteDraft) — each chosen one
- * leaving the list for the field (seen 2026-11-12 at 402pt).
+ * leaving the list for the field.
  * A workspace owner's, a guest's or a restricted member's tag ends their row.
+ * Its lists are the computer's field's (useShareInviteDraft): those it is
+ * shared with already whose names match, under "이미 공유한 대상" with their
+ * role; the people found, or words that match no one asking for an address
+ * over them as a row of their own; and, for a name with no address, Leafen's own row making a guest
+ * invite link, as on the computer. "ⓘ" help ends it, a row after a gap,
+ * opening the guide's chapter on
+ * inviting. On a touch screen wider than a phone it is the window in the
+ * middle (PhoneSheetWindow) over the share sheet, its rows the window's.
  * Leaving with someone chosen or typed asks first.
  */
-export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidates, onToggle, addressRows, invalidInvites, role, onRole, disabled, busy, hasMore, onMore,
-  selfId, onSubmit, onCancel }: {
+export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidates, onToggle, addressRows, invalidInvites, alreadyShared, onGuestLink,
+  role, onRole, disabled, busy, hasMore, onMore, selfId, onSubmit, onCancel }: {
   query: string; onQuery(next: string): void; chips: SelectedPrincipal[]; onRemoveChip(chip: SelectedPrincipal): void;
   candidates: PublicMutationPrincipalOption[]; onToggle(option: PublicMutationPrincipalOption): void;
-  addressRows: boolean; invalidInvites: string[];
+  addressRows: boolean; invalidInvites: string[]; alreadyShared: ShareAlreadyShared[];
+  /** Makes a guest invite link for one with no address, where the page may have guests (TopBarShareAccessPanel). */
+  onGuestLink?: () => void;
   role: PublicMutationRole; onRole(next: PublicMutationRole): void; disabled: boolean; busy: boolean; hasMore: boolean; onMore(): void;
   selfId: string; onSubmit(): void; onCancel(): void;
 }) {
   const { t } = useTranslation(["topBar", "common", "siteBuilder"]);
   const input = useRef<HTMLInputElement>(null);
   const [roles, setRoles] = useState(false);
-  // The field takes the keys as the screen opens, a frame after the tap, as Notion's. Measured 2026-11-16 after the
-  // press only (no script in the page before it): on a Galaxy A90's Chrome (two tabs 20 minutes apart, and again half an
-  // hour later) the grey field tapped, the keyboard up at once and "z" typed went into the field; in iPhone Safari at
-  // 402 (three openings, 03:38–03:39) the keyboard stayed down until the field was tapped — focused outside the tap,
-  // iOS leaves it down. One earlier look (03:0x) saw the iPhone's up at once; what decides that is not found.
+  // The field takes the keys as the screen opens, a frame after the tap: on Android's Chrome the keyboard
+  // comes up at once and a letter typed goes into the field; iPhone Safari keeps the keyboard down until the
+  // field is tapped, as iOS does for a focus outside a tap.
   // A touch screen's focus comes a frame on as before, nothing held (focusOpenedField, loaded apart: the
   // top bar is on the first screen's path, the caret's rules with the editor).
   useEffect(() => {
@@ -94,27 +106,30 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
     return () => { gone = true; stop?.(); };
   }, []);
   const chosen = new Set(chips.map(keyOf));
-  // Only people chosen ask before leaving; words typed alone go, as Notion's (seen 2026-10-28).
+  // Only people chosen ask before leaving; words typed alone go.
   const cancel = () => {
     if (!chips.length) { onCancel(); return; }
     void askDiscardInvite(t).then(discard => { if (discard) onCancel(); else input.current?.focus(); });
   };
   const listed = candidates.filter(option => !chosen.has(keyOf(option)));
   // Words that aren't an address yet ask for one over what was typed; a whole address is offered under
-  // "사용자 선택", as Notion's phone ("z" and "guest@op.st", seen 2026-11-16 in iPhone Safari at 402).
+  // "사용자 선택".
   const askAddress = addressRows && !isInviteAddress(query.trim());
-  return <PhoneSheet size="screen" headEven title={t("topBar:invitePeople")} onClose={cancel}
+  // A name with no "@" that matched no one yet, or only an address, is offered a guest invite link, as on the computer.
+  const guestLink = onGuestLink && query.trim() && !query.includes("@") && (addressRows || !candidates.length);
+  const wide = !phoneScreen();
+  return <SheetWindowContext.Provider value={wide}><PhoneSheet size="screen" headEven title={t("topBar:invitePeople")} onClose={cancel}
     start={<PhoneSheetHeadButton label={t("common:actions.cancel")} onPress={cancel} />}
     action={{ label: t("topBar:inviteSend"), onPress: onSubmit, disabled: disabled || busy || (!query.trim() && !chips.length) }}
     data={{ "data-share-invite-step": "", "data-share-phone-invite": "" }}>
-    <div className={inviteCss.screen}>
+    <div className={inviteCss.screen} data-window={wide ? "true" : undefined}>
       <div className={inviteCss.inviteField} data-chips={chips.length ? "true" : undefined}>
         {chips.map(chip => <span key={keyOf(chip)} className={inviteCss.chip} data-share-invite-chip>
           <span {...ownWords()}>{chip.label}</span>
           <button type="button" aria-label={t("topBar:removeInviteChip", { name: chip.label })} disabled={disabled}
             onClick={() => { onRemoveChip(chip); input.current?.focus(); }}><XMarkIcon size="tiny" aria-hidden="true" /></button>
         </span>)}
-        {/* An email field, as Notion's (type email, autocomplete off, seen 2026-11-16 on a Galaxy A90's Chrome): the
+        {/* An email field: the
             email keyboard, small letters with "@", "." and ".com" (iPhone Safari's with "@" and "."). */}
         <input ref={input} type="email" value={query} placeholder={chips.length ? "" : t("topBar:phoneInvitePlaceholder")} disabled={disabled}
           autoComplete="off"
@@ -130,11 +145,22 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
         <span className={inviteCss.screenLabelText}>{sharePermissionLabel(role, t)}</span>
         <ChevronRight className={inviteCss.screenMore} size="small" aria-hidden="true" />
       </button>
+      {alreadyShared.length ? <>
+        <p className={inviteCss.screenLabel}>{t("topBar:alreadyShared")}</p>
+        {alreadyShared.map(row => <div key={row.key} className={inviteCss.screenRow} data-person="" data-share-already-shared>
+          {row.userId ? <PersonAvatar className={inviteCss.screenAvatar} userId={row.userId} name={row.label} size={28} />
+            : <span className={inviteCss.screenAvatar} aria-hidden="true">{nameInitial(row.label)}</span>}
+          <span className={inviteCss.screenLabelText} {...ownWords()}>{row.label}
+            {row.isYou ? <SelfMark className={inviteCss.screenYou} text={t("topBar:youMark")} /> : null}</span>
+          <SharePersonMark guest={row.guest} restricted={row.restricted} />
+          <span className={inviteCss.screenRole}>{row.roleLabel}</span>
+        </div>)}
+      </> : null}
       {listed.length ? <>
         <p className={inviteCss.screenLabel}>{t(askAddress ? "topBar:inviteTypeEmail" : "topBar:invitePick")}</p>
         {listed.map(option => <button key={keyOf(option)} type="button" className={inviteCss.screenRow} data-person="" disabled={disabled}
           data-share-principal-option={option.principalType} onClick={() => onToggle(option)}>
-          {/* What was typed, after a letter, as Notion's phone (seen 2026-11-16: "✉ z"). */}
+          {/* What was typed, after a letter. */}
           {addressRows ? <EnvelopeLetterIcon size="regular" aria-hidden="true" /> : option.principalType === "user"
             ? <PersonAvatar className={inviteCss.screenAvatar} userId={option.principalId} name={option.label} size={28} />
             : <span className={inviteCss.screenAvatar} aria-hidden="true">{nameInitial(option.label)}</span>}
@@ -146,8 +172,18 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
           <span className={inviteCss.screenLabelText}>{t("siteBuilder:navigationLoadMore")}</span>
         </button> : null}
       </> : null}
+      {guestLink ? <>
+        <p className={inviteCss.screenLabel}>{t("topBar:inviteNoAddress")}</p>
+        <button type="button" className={inviteCss.screenRow} data-person="" data-share-guest-link-offer disabled={disabled} onClick={onGuestLink}>
+          <LinkIcon size="regular" aria-hidden="true" /><span className={inviteCss.screenLabelText}>{t("topBar:guestLinkNew")}</span>
+        </button>
+      </> : null}
+      <a className={`${inviteCss.screenRow} ${inviteCss.screenHelp}`} data-person="" href={INVITE_GUIDE} target="_blank" rel="noopener noreferrer"
+        data-share-invite-help="">
+        <QuestionCircleIcon size="regular" aria-hidden="true" /><span className={inviteCss.screenLabelText}>{t("topBar:shareHelp")}</span>
+      </a>
     </div>
-    {/* Its row names the level, its sheet changes it: "사용 권한 변경" as the people's and the web link's sheets (Notion's phone, seen 2026-11-18). */}
+    {/* Its row names the level, its sheet changes it: "사용 권한 변경" as the people's and the web link's sheets. */}
     {roles ? <PhoneSheet size="half" headEven closeButton title={t("topBar:changeAccess")} onClose={() => setRoles(false)}
       data={{ "data-share-invite-roles": "" }}>
       <PhoneSheetGroup>
@@ -158,5 +194,5 @@ export function SharePhoneInvite({ query, onQuery, chips, onRemoveChip, candidat
             onPress={() => { setRoles(false); onRole(choice); }} />)}
       </PhoneSheetGroup>
     </PhoneSheet> : null}
-  </PhoneSheet>;
+  </PhoneSheet></SheetWindowContext.Provider>;
 }

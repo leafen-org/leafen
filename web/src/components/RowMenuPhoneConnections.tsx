@@ -10,7 +10,7 @@ import { SearchClearButton } from "./PageActionSearch";
 import { nameInitial } from "@/lib/nameInitial";
 
 /**
- * "연결 ›" on a phone, as Notion's (seen 2026-11-13 at 402pt): a whole sheet
+ * "연결 ›" on a phone: a whole sheet
  * over the menu with "완료" at its head and no title — "활성화된 연결", each
  * the page has on two lines, its name over who made it, and "›" to a sheet
  * over it with where it comes from, what it may do and "연결 해제", then who
@@ -18,9 +18,7 @@ import { nameInitial } from "@/lib/nameInitial";
  * 추가하기", a search, the connections the page lacks and "개발자 포털".
  * The same lists as the desktop menu's (RowMenuConnections). A workspace
  * guest's, with none, holds "개발자 포털" alone — no "+ 연결 추가하기" — as
- * Notion's Android app shows a guest given full access (seen 2026-12-02 on
- * the Galaxy A90, a page's sheet in three app starts: "완료" at its head
- * and that one row), the phone's form of the desk's guest box, which has
+ * a guest given full access is shown, the phone's form of the desk's guest box, which has
  * "연결 관리" too (RowMenuConnectionsSubmenu).
  */
 export function RowMenuPhoneConnections({ connections, guest = false, onLeave, onBack }: {

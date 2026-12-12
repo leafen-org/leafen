@@ -1,11 +1,11 @@
 import { confirmAction, confirmChoice } from "@/components/ConfirmActionDialog";
 import { i18next } from "@/i18n";
 import { Trash } from "@/icons/leafen";
-import { RefreshInCircleIcon } from "@/icons/leafen/notionMarkIcons";
+import { RefreshInCircleIcon } from "@/icons/leafen/drawnMarkIcons";
 import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 import token from "./McpToken.module.css";
 
-/** A date with its time and zone, as Notion's names the day an old token stops. */
+/** A date with its time and zone. */
 export const dateAndTime = (value: number) => new Intl.DateTimeFormat(activeDateLocale(), {
   year: "numeric", month: "long", day: "numeric", ...shortTimeFields(), timeZoneName: "short",
 }).format(value);
@@ -13,9 +13,7 @@ export const dateAndTime = (value: number) => new Intl.DateTimeFormat(activeDate
 const REVOKE_LATER_MS = 7 * 24 * 3600 * 1000;
 
 /**
- * The developer tools' question before a token is made again, as Notion's
- * (seen 2026-11-21, an API token's "토큰 새로고침"; its MCP tokens' the same
- * card, 2026-11-09): its grey mark, a clockwise arrow in a ring; when the
+ * The developer tools' question before a token is made again: its grey mark, a clockwise arrow in a ring; when the
  * token it replaces stops — in seven days, the first chosen, with the day it
  * stops, or at once — over the filled red action; the "×" focused as it
  * opens (seen in two tabs). Resolves "later", "now", or null when cancelled.
@@ -41,8 +39,8 @@ export async function askTokenRefresh(kind: "mcpToken" | "internal", revokeLater
 }
 
 /**
- * The developer tools' question before a connection or an MCP token goes, as
- * Notion's "위험 구역 › 삭제하기" (seen 2026-11-21 on an internal connection):
+ * The developer tools' question before a connection or an MCP token goes
+ * ("위험 구역 › 삭제하기"):
  * a red bin, the question, its line and the filled red action. A connection's
  * words are its own; an MCP token passes its.
  */

@@ -4,11 +4,11 @@
 // (editor/unlistedMentionedPages.ts): a listed page's mention reads its title
 // from the list (peopleDirectory.ts), and one of a row or template reads it
 // from here, so it names the page as it is called now, untitled in the reader's
-// language, whatever words its writer kept (an API's "New page"), as
-// Notion's does. One that reached the reader in marks, closed or missing when
+// language, whatever words its writer kept (an API's "New page"). One that
+// reached the reader in marks, closed or missing when
 // the server sent it (closedMentions.ts) — a Notion import resolving a
 // mention to the row it made, by its format alone, after its words reached
-// an open page — names the row from here without a reload, as Notion's does.
+// an open page — names the row from here without a reload.
 //
 // Beside them, the mentions on screen whose target closed to the reader or
 // went since their words came (useMentionReach.ts): a share, a group, a

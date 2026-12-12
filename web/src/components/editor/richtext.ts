@@ -82,8 +82,8 @@ export function spanToHtml(span: TextSpan, links?: RichtextPageLinks) {
 }
 
 // A comment thread's mark lies around the whole of what a span draws — a
-// mention's icon and arrow with its words — as Notion marks the mention
-// itself (seen 2026-12-02 on page, date and person mentions); a suggested
+// mention's icon and arrow with its words — the mention marked whole (page,
+// date and person mentions alike); a suggested
 // edit's lies around that.
 function commentWrapped(span: TextSpan, html: string) {
   const commentId = safeCommentIdValue(span.commentId);
@@ -96,8 +96,7 @@ function spanContentHtml(span: TextSpan, links?: RichtextPageLinks) {
   const dateMentionValue = span.mention === "date" ? safeDateMentionValueValue(span.date) : undefined;
   // A date whose start was never given, or Markdown kept as written that
   // reads as no date ("hello"), shows "@" alone, and an arrow for its end and
-  // the end's day when that reads as one ("@ → 2026년 1월 2일"), as Notion's
-  // (seen 2026-11-11).
+  // the end's day when that reads as one ("@ → 2026년 1월 2일").
   const unreadDate = span.mention === "date" && !dateMentionValue;
   const dateMentionEnd = span.mention === "date" ? safeDateMentionValueValue(span.dateEnd) : undefined;
   const unreadDateEnd = unreadDate && dateMentionEnd
@@ -128,12 +127,12 @@ function spanContentHtml(span: TextSpan, links?: RichtextPageLinks) {
     : (span.text ?? "");
   const equation = safeInlineEquationValue(span.equation);
   // A date, a person or a template's mention reads "@" first, drawn lighter
-  // than its name, as Notion's always do (seen 2026-10-31, 2026-11-09) —
+  // than its name, always —
   // whatever text the writer (an API, an import) stored with it.
   const leadingAt = Boolean(text) && Boolean(dateMentionValue || unreadDate || (span.mention === "person" && safeMentionIdValue(span.userId))
     || (span.mention === "template" && templateMentionValue(span.template)));
   // One kept by an ID no person here has — the API's "@Anonymous" — shows
-  // "@" and a grey bar for the name, as Notion's (seen 2026-11-11); its words
+  // "@" and a grey bar for the name; its words
   // stay under the bar so the text reads back the same.
   const missingPerson = leadingAt && span.mention === "person" && personMentionMissing(span.userId, text);
   const kept = keptAddressMention(span);
@@ -188,13 +187,13 @@ function spanContentHtml(span: TextSpan, links?: RichtextPageLinks) {
   }
   const templateMention = span.mention === "template" ? templateMentionValue(span.template) : undefined;
   if (templateMention) {
-    // Pointing at it says what it becomes in a quiet tip under its start, as Notion's (seen 2026-11-09; "@나" says nothing).
+    // Pointing at it says what it becomes in a quiet tip under its start ("@나" says nothing).
     const description = templateMentionDescription(templateMention);
     const tip = description ? ` data-icon-tip="${escapeHtml(description)}" data-tip-side="start" data-tip-quiet=""` : "";
     return `<span data-mention="template" data-template="${templateMention}"${tip} contenteditable="false">${html}</span>`;
   }
   // An automation message's mention: a chip, its icon drawn where it is edited (richTextCellEngine.ts);
-  // a variable's is blue, as Notion's.
+  // a variable's is blue.
   if (span.mention === "automation" && span.automation) {
     const variable = automationMentionIsVariable(span.automation) ? " data-automation-variable=\"\"" : "";
     return `<span data-mention="automation" data-automation="${escapeHtml(span.automation)}" data-automation-type="${escapeHtml(span.automationType ?? "")}"`
@@ -215,8 +214,8 @@ function spanContentHtml(span: TextSpan, links?: RichtextPageLinks) {
 
 /**
  * A page's or database's mention whose title holds a custom emoji draws it
- * in its words, as Notion's (seen 2026-11-11: one the workspace hasn't as the
- * dashed "?" in the mention); its picture is shown where the markup is put
+ * in its words (one the workspace hasn't as the dashed "?" in the mention);
+ * its picture is shown where the markup is put
  * (showCustomEmojiPictures). Null for any other mention.
  */
 function mentionTitleHtml(span: TextSpan, unavailable: boolean, text: string) {

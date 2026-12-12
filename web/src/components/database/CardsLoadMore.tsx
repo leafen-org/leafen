@@ -15,7 +15,7 @@ export type CardsLoadMoreControl = {
 /**
  * "더 불러오기" under a list's or gallery's first cards, across it, or at
  * the foot of a board's column, as wide as its cards, with the "⋯" that
- * chooses how many it first shows (Notion's, seen 2026-10-01).
+ * chooses how many it first shows.
  */
 export function CardsLoadMore({ limit, onLoadMore, onLimit, placement }: CardsLoadMoreControl & { placement: "view" | "column" }) {
   const { t } = useTranslation("databaseView");

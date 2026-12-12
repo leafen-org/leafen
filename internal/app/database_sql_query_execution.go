@@ -81,7 +81,7 @@ func executeDatabaseSQLQuery(
 		if err := rows.Scan(destinations...); err != nil {
 			return job, err
 		}
-		// Its columns in the query's order, as Notion's SQL gives them.
+		// Its columns in the query's order.
 		result := mcpResultRow{}
 		for index, name := range outputNames {
 			result.set(name, normalizeDatabaseSQLResultValue(values[index]))

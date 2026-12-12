@@ -11,18 +11,11 @@
       "hide": "Leafen සඟවන්න",
       "hideOthers": "අනෙක්වා සඟවන්න",
       "showAll": "සියල්ල පෙන්වන්න",
-      "quitWithoutSavingTabs": "ටැබ් සුරකින්නේ නැතිව ඉවත් වන්න",
-      "quit": "ඉවත් වන්න",
-      "exitWithoutSavingTabs": "ටැබ් සුරකින්නේ නැතිව පිටවන්න",
-      "exit": "පිටවන්න"
+      "quit": "ඉවත් වන්න"
     },
     "file": {
       "title": "ගොනුව",
-      "newTab": "නව ටැබය",
-      "newWindow": "නව කවුළුව",
-      "reopenClosedTab": "අවසන් වරට වැසූ ටැබය නැවත විවෘත කරන්න",
-      "closeTab": "ටැබය වසන්න",
-      "print": "මුද්‍රණය…"
+      "closeWindow": "කවුළුව වසන්න"
     },
     "edit": {
       "title": "සංස්කරණය",
@@ -30,8 +23,6 @@
       "redo": "නැවත කරන්න",
       "cut": "කපන්න",
       "copy": "පිටපත් කරන්න",
-      "copyPageLink": "වත්මන් පිටුවට සබැඳිය පිටපත් කරන්න",
-      "copyPageName": "වත්මන් පිටුවේ නම පිටපත් කරන්න",
       "paste": "අලවන්න",
       "pasteAndMatchStyle": "අලවා ශෛලිය ගලපන්න",
       "selectAll": "සියල්ල තෝරන්න",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "දසුන",
-      "reload": "නැවත පූරණය කරන්න",
-      "forceReload": "බලෙන් නැවත පූරණය කරන්න",
-      "developerTools": "සංවර්ධක මෙවලම් මාරු කරන්න",
-      "sidebar": "පැති තීරුව පෙන්වන්න/සඟවන්න",
-      "zoomIn": "විශාල කරන්න",
-      "zoomOut": "කුඩා කරන්න",
-      "actualSize": "සැබෑ ප්‍රමාණය",
-      "fullScreen": "සම්පූර්ණ තිරය මාරු කරන්න"
-    },
-    "history": {
-      "title": "ඉතිහාසය",
-      "back": "ආපසු",
-      "forward": "ඉදිරියට"
+      "developerTools": "සංවර්ධක මෙවලම් මාරු කරන්න"
     },
     "window": {
       "title": "කවුළුව",
       "minimize": "අවම කරන්න",
       "zoom": "විශාල/කුඩා කරන්න",
-      "maximize": "උපරිම කරන්න",
-      "previousTab": "පෙර ටැබය පෙන්වන්න",
-      "nextTab": "ඊළඟ ටැබය පෙන්වන්න",
       "bringAllToFront": "සියල්ල ඉදිරියට ගෙනෙන්න"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Explorer හි ලොග් පෙන්වන්න",
       "openConsole": "කොන්සෝලය විවෘත කරන්න",
       "documentation": "උදව් සහ ප්‍රලේඛන විවෘත කරන්න",
-      "whatsNewMac": "macOS සඳහා Leafen හි අලුත් දේ විවෘත කරන්න",
-      "whatsNewWindows": "Windows සඳහා Leafen හි අලුත් දේවල් විවෘත කරන්න"
+      "whatsNewMac": "macOS සඳහා Leafen හි අලුත් දේ විවෘත කරන්න"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "මෙම වැඩබිම සේවා කරමින්",
+    "open": "Leafen විවෘත කරන්න",
     "toggleCommandSearch": "විධාන සෙවුම මාරු කරන්න",
     "changeCommandSearchKey": "විධාන සෙවුම් කෙටිමග වෙනස් කරන්න",
     "menuBarIcon": "මෙනු තීරුවේ Leafen පෙන්වන්න",
@@ -97,37 +73,10 @@
     "keepInBackground": "පසුබිමේ තබා ගන්න",
     "showImmediately": "වහාම පෙන්වන්න"
   },
-  "tabs": {
-    "newTab": "නව ටැබය",
-    "newTabTip": "නව ටැබය",
-    "back": "ආපසු",
-    "forward": "ඉදිරියට",
-    "openSidebar": "පැති තීරුව විවෘත කරන්න",
-    "closeSidebar": "පැති තීරුව වසන්න",
-    "closeTab": "{{title}} ටැබය වසන්න",
-    "untitled": "ටැබය",
-    "appMenu": "යෙදුම් මෙනුව",
-    "inbox": "එන ලිපි",
-    "compose": "නව",
-    "newPage": "නව පිටුව",
-    "untitledGroup": "නම නැති කණ්ඩායම",
-    "groupHead_one": "{{name}}, ටැබ {{count}}ක්",
-    "groupHead_other": "{{name}}, ටැබ {{count}}ක්",
-    "expandGroup": "{{name}} දිගහරින්න",
-    "collapseGroup": "{{name}} හකුළන්න"
-  },
-  "caption": {
-    "minimize": "කුඩා කරන්න",
-    "maximize": "විශාල කරන්න",
-    "restore": "ප්‍රතිසාධනය කරන්න",
-    "close": "වසන්න"
-  },
   "text": {
     "addToDictionary": "ශබ්දකෝෂයට එක් කරන්න",
     "disableSpellCheck": "අක්ෂර වින්‍යාස පරීක්ෂාව අක්‍රීය කරන්න",
     "enableSpellCheck": "අක්ෂර වින්‍යාස පරීක්ෂාව සක්‍රීය කරන්න",
-    "openLinkInNewTab": "සබැඳිය නව ටැබයක විවෘත කරන්න",
-    "openLinkInNewWindow": "සබැඳිය නව කවුළුවක විවෘත කරන්න",
     "openLinkInBrowser": "සබැඳිය බ්‍රව්සරයේ විවෘත කරන්න",
     "copyEmail": "විද්‍යුත් තැපැල් ලිපිනය පිටපත් කරන්න",
     "copyLink": "සබැඳිය පිටපත් කරන්න",
@@ -148,5 +97,10 @@
   "fatal": {
     "windowFailed": "Leafen හට එහි කවුළුව විවෘත කළ නොහැකි විය: {{error}}",
     "webviewMissing": "Leafen ට තම කවුළුව විවෘත කිරීමට Microsoft Edge WebView2 Runtime අවශ්‍යයි. එය ලබා දෙන පිටුව විවෘත කිරීමට OK තෝරන්න, එය ස්ථාපනය කර නැවත Leafen විවෘත කරන්න."
+  },
+  "systemAsk": {
+    "location": "Leafen ඔබගේ ස්ථානය භාවිතා කරන්නේ ස්ථානයක් සඳහා “වත්මන් ස්ථානය” තෝරාගන්නා විට පමණි.",
+    "camera": "Leafen කැමරාව භාවිතා කරන්නේ සේවාදායකයක QR කේතය ස්කෑන් කිරීම තෝරාගන්නා විට පමණි.",
+    "faceId": "Leafen Face ID භාවිතා කරන්නේ මෙම දුරකථනයේ Leafen වෙත නැවත පිවිසෙන විට පමණි."
   }
 }

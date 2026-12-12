@@ -1,8 +1,8 @@
-// A data source's mention is the source's own, as Notion's: the server keeps
+// A data source's mention is the source's own: the server keeps
 // it as a database mention named by the
 // source's address, collection://<its ID> (data_source_mentions.go), one
 // nothing here answers to by the ID written. Its name follows the source's
-// renames as Notion's does, read as it comes on screen
+// renames, read as it comes on screen
 // (DataSourceMentionStyles.tsx); a mention reads it from here
 // (peopleDirectory.ts withCurrentMentionName), by its address.
 const DATA_SOURCE_ADDRESS = "collection://";

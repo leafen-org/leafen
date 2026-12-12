@@ -94,10 +94,14 @@ func notionOAuthTokenHash(token string) string {
 	return hex.EncodeToString(digest[:])
 }
 
+// bindNotionOAuthJSON is an OAuth request's body, none when it has none,
+// and the failure to answer once its client is known when it can't be read:
+// the client is authenticated first, whatever the body says
+// (notion_oauth_error_answer.go).
 func bindNotionOAuthJSON(event *core.RequestEvent) (map[string]any, error) {
 	body := map[string]any{}
-	if err := event.BindBody(&body); err != nil || len(body) == 0 {
-		return nil, notionOAuthFailure(http.StatusBadRequest, "invalid_request", "A JSON request body is required.")
+	if err := event.BindBody(&body); err != nil {
+		return map[string]any{}, notionOAuthFailure(http.StatusBadRequest, "invalid_request", "A JSON request body is required.")
 	}
 	return body, nil
 }
@@ -108,15 +112,22 @@ func notionOAuthString(body map[string]any, key string) string {
 }
 
 func exchangeNotionOAuthToken(event *core.RequestEvent) error {
-	body, err := bindNotionOAuthJSON(event)
-	if err != nil {
-		return writeNotionOAuthError(event, err)
+	body, bodyErr := bindNotionOAuthJSON(event)
+	// An API token connection's token exchange proves its client by a signed
+	// assertion, not a secret (notion_internal_connection_token_exchange.go).
+	if bodyErr == nil && notionOAuthString(body, "grant_type") == tokenExchangeGrantType {
+		return exchangeInternalConnectionToken(event, body)
 	}
 	client, err := authenticateNotionOAuthClient(event.Request, body)
 	if err != nil {
 		return writeNotionOAuthError(event, err)
 	}
+	if bodyErr != nil {
+		return writeNotionOAuthError(event, bodyErr)
+	}
 	switch notionOAuthString(body, "grant_type") {
+	case "":
+		return writeNotionOAuthError(event, notionOAuthFailure(http.StatusBadRequest, "invalid_request", "grant_type is required."))
 	case "authorization_code":
 		return exchangeNotionOAuthAuthorizationCode(event, client, body)
 	case "refresh_token":
@@ -124,7 +135,7 @@ func exchangeNotionOAuthToken(event *core.RequestEvent) error {
 	default:
 		return writeNotionOAuthError(event, notionOAuthFailure(
 			http.StatusBadRequest, "unsupported_grant_type",
-			"Only authorization_code and refresh_token are supported.",
+			"Only authorization_code, refresh_token and "+tokenExchangeGrantType+" are supported.",
 		))
 	}
 }
@@ -415,20 +426,6 @@ func issueNotionOAuthAccessToken(event *core.RequestEvent, grant storedNotionOAu
 		},
 	}
 	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString([]byte(secret))
-}
-
-func writeNotionOAuthError(event *core.RequestEvent, err error) error {
-	failure := &notionOAuthProtocolError{}
-	if !errors.As(err, &failure) {
-		failure = &notionOAuthProtocolError{status: http.StatusInternalServerError, code: "internal_server_error", message: "OAuth request could not be completed."}
-	}
-	if failure.code == "invalid_client" {
-		event.Response.Header().Set("WWW-Authenticate", notionOAuthInvalidClientRealm)
-	}
-	event.Response.Header().Set("Pragma", "no-cache")
-	// What failed goes with it, so a database that stayed busy is answered as
-	// the Notion-compatible API answers one (notionCompatibilityErrorWithData).
-	return notionCompatibilityErrorWithData(event, failure.status, failure.code, failure.message, nil, err)
 }
 
 // errNotionOAuthNotCompleted is an OAuth request that failed on the server's

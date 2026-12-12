@@ -270,10 +270,8 @@ func notionDataSourceRequestOptions(
 	result := make([]map[string]any, 0, len(items))
 	seen := map[string]struct{}{}
 	seenNames := map[string]struct{}{}
-	byID := make(map[string]requestOption, len(existing))
 	byName := make(map[string]requestOption, len(existing))
 	for _, option := range existing {
-		byID[option.ID] = option
 		byName[option.Name] = option
 	}
 	for _, item := range items {
@@ -288,7 +286,11 @@ func notionDataSourceRequestOptions(
 		item.Color = strings.TrimSpace(item.Color)
 		matched := requestOption{}
 		if item.ID != "" {
-			matched = byID[item.ID]
+			for _, option := range existing {
+				if notionOptionIDNames(option.ID, item.ID) {
+					matched = option
+				}
+			}
 			if matched.ID == "" {
 				return nil, notionSchemaOptionMissing(item.ID)
 			}

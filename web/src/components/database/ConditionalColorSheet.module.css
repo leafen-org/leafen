@@ -1,17 +1,15 @@
 /* Conditional colors in a phone's settings sheet (ConditionalColorSheet): the
-   settings' groups 24px apart, then "+ 더 추가하기" in a white 12px-round
-   button 48px high 24px under them, its 17px words in the middle (Notion's,
-   seen 2026-10-23; the gaps measured with two settings 2026-10-24). */
+   settings' groups 24px apart, then "+ 더 추가하기" in a white 12px-round button
+   48px high 24px under them, its 17px words in the middle. */
 .stack {
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-/* "적용 대상:"'s "전체 행" or "이 속성", darker grey, whole, 6px before its "›" (Notion's, seen 2026-10-24; 2026-12-02 on a
-   Galaxy A90 at 411, Chrome's page twice: the value and "›" 6px apart in a row of their own). The row's value box cuts
-   what overflows it, so the pull towards "›" is on that box (5px, where the sheets' values stand 5 before theirs),
-   not on the words inside it — a pull inside narrowed the box under the words and cut "전체 행" to "전체 ㅎ". */
+/* "적용 대상:"'s "전체 행" or "이 속성", darker grey, whole, 6px before its "›". The row's value box cuts what overflows it, so
+   the pull towards "›" is on that box (5px, where the sheets' values stand 5 before theirs), not on the words inside
+   it — a pull inside narrowed the box under the words and cut "전체 행" to "전체 ㅎ". */
 .applyValue {
   color: var(--text-secondary);
   white-space: nowrap;

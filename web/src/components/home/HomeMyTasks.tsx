@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { readMyTasksToTheEnd, saveMyTaskSources } from "@/databaseToolbarConfigApi";
 import type { DatabaseMyTask } from "@/databaseToolbarConfigWire.generated";
 import { displayDate } from "@/lib/displayDate";
-import { dateKey, shownDate, shownEndDate } from "@/components/database/dateUtils";
+import { dateKey, rangeArrow, shownDate, shownEndDate } from "@/components/database/dateUtils";
 import { dueOf } from "@/components/myTasks/myTaskDue";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { isServerUnreachable, retryWhenServerMayAnswer } from "@/lib/serverReach";
@@ -31,7 +31,7 @@ const lastRead = new Map<string, Ready>();
  * its date cell in "내 작업" beside it shows it (shownDate) — read as the
  * first letters of what was stored, a task due in New York on the evening of
  * December 1 read "December 1" here and "December 2, 10:00" there for a
- * reader in Seoul (2026-11-29). A day is the day written.
+ * reader in Seoul. A day is the day written.
  */
 function dueKey(task: DatabaseMyTask) {
   const shown = shownDate(dueOf(task));
@@ -41,20 +41,19 @@ function dueKey(task: DatabaseMyTask) {
 /**
  * A task's due day as the screen writes a day (displayDate), "December 1,
  * 2026" as "내 작업" beside it writes it, a range "… → …": written as stored
- * ("2026-12-01") it read a third way on one screen (2026-11-29). The days are
+ * ("2026-12-01") it read a third way on one screen. The days are
  * the reader's (dueKey).
  */
 function dueText(task: DatabaseMyTask) {
   const due = dueOf(task), start = shownDate(due)?.date, end = shownEndDate(due)?.date;
   if (!start) return "";
-  return end && dateKey(end) !== dateKey(start) ? `${displayDate(start)} → ${displayDate(end)}` : displayDate(start);
+  return end && dateKey(end) !== dateKey(start) ? `${displayDate(start)} ${rangeArrow()} ${displayDate(end)}` : displayDate(start);
 }
 
 /**
  * The tasks assigned to the reader in the task databases "내 작업" takes
  * them from (pickedMyTaskSources), for Home's "예정된 이벤트" — only the
- * reader's, never someone else's or one assigned to no one, as Notion's home
- * widget lists them (seen 2026-11-24, two tabs). All of them, read a window at a
+ * reader's, never someone else's or one assigned to no one. All of them, read a window at a
  * time (readMyTasksToTheEnd): the first shows at once, then the whole list;
  * read again, the list in view stays until the whole list replaces it.
  */
@@ -105,10 +104,9 @@ function localDay(date: Date) {
 
 /**
  * Home's "예정된 이벤트": the reader's open tasks due today or later, soonest
- * first — Notion's home shows upcoming calendar events, which Leafen takes
- * from its own dated tasks (no calendar connection).
+ * first — taken from the dated tasks (no calendar connection).
  */
-export function HomeUpcoming({ load }: { load: Load }) {
+export function HomeUpcoming({ load, workspaceId }: { load: Load; workspaceId: string }) {
   const { t } = useTranslation("homeView");
   const today = new Date();
   const todayKey = localDay(today);
@@ -130,7 +128,7 @@ export function HomeUpcoming({ load }: { load: Load }) {
         <ul className={styles.myTasksList}>
           {upcoming.map(({ task, key }) => (
             <li key={task.rowId}>
-              <a className={styles.homeRow} href={taskHref(task)} data-my-task={task.rowId}>
+              <a className={styles.homeRow} href={taskHref(task, workspaceId)} data-my-task={task.rowId}>
                 <span className={styles.myTaskIcon} aria-hidden="true"><PageIconGlyph page={{ icon: task.icon, iconType: task.icon ? task.iconType : "none" }} size={16} emojiBox={18} /></span>
                 <span className={styles.myTaskTitle}>{task.title || task.untitledName || untitledPageDisplayTitle("page")}</span>
                 <span className={styles.homeRowNote}>{day({ task, key })}</span>
@@ -147,8 +145,7 @@ export function HomeUpcoming({ load }: { load: Load }) {
 const HomeMyTasksView = lazyScreen(() => import("./HomeMyTasksView"), { entry: true });
 
 /**
- * Home's "내 작업", as Notion's Home widget (seen 2026-11-24 in the test
- * workspace, two tabs): with no source, the card that says what it is for
+ * Home's "내 작업": with no source, the card that says what it is for
  * beside sample tasks (HomeMyTasksStart); with sources, the "내 작업" page's
  * first view itself (HomeMyTasksView). A task opens over the home (taskHref).
  */
@@ -196,7 +193,7 @@ export function HomeMyTasks({ session, workspaceId, workspaceName, samples = tru
   );
 }
 
-// Notion's sample tasks (seen 2026-11-11): each with its day from today and whether it is work or personal.
+// The sample tasks: each with its day from today and whether it is work or personal.
 const SAMPLE_TASKS = [
   { key: "sampleTaskOne", days: 0, kind: "sampleWork" }, { key: "sampleTaskTwo", days: 1, kind: "sampleWork" },
   { key: "sampleTaskThree", days: 7, kind: "sampleWork" }, { key: "sampleTaskFour", days: 0, kind: "samplePersonal" },
@@ -204,18 +201,14 @@ const SAMPLE_TASKS = [
 ] as const;
 
 /**
- * "내 작업" with no source, as Notion's widget (seen 2026-11-11): what it is
+ * "내 작업" with no source: what it is
  * for and "작업 출처 추가하기", which opens the same sources window as the
  * "내 작업" page, beside sample tasks — on the home of the workspace's
- * owner, who made it, alone. A guest's home has none: Notion gives a
- * workspace's guests no home, so no widget with its samples (seen 2026-11-05
- * and 2026-12-05: a guest's sidebar holds no "홈"), and samples beside a
+ * owner, who made it, alone. A guest's home has none: samples beside a
  * guest's own tasks read as the workspace's. Nor has a member's who joined
- * a workspace someone else made: Notion shows such a member no sample task —
- * their "내 작업" says only that their tasks will show there (seen
- * 2026-12-05 in Chrome, two tabs, a member invited to a Business workspace,
- * whose sidebar holds no full-page home) — and tasks they never made, dated
- * from today, read to them as tasks someone gave them.
+ * a workspace someone else made — their "내 작업" says only that their tasks
+ * will show there — as tasks they never made, dated from today, read to them
+ * as tasks someone gave them.
  */
 function HomeMyTasksStart({ workspaceName, samples, onAddSources }: { workspaceName: string; samples: boolean; onAddSources(): void }) {
   const { t } = useTranslation("homeView");

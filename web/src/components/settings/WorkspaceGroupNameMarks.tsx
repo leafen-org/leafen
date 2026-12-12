@@ -6,8 +6,7 @@ import styles from "./WorkspaceGroupNameMarks.module.css";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * The marks after a group's name in the list, as Notion's (seen 2026-11-15
- * twice, in two tabs, in its free workspace's 설정 › 사람 › 그룹, 1440 dark):
+ * The marks after a group's name in the list:
  * "그룹 멤버" in blue where the reader is in the group, then "제한됨" in
  * yellow where it holds a restricted member, with its tip above it; a group
  * with neither has none. The server says which (its list's readerMember and

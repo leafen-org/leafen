@@ -3,8 +3,7 @@
   position: relative;
 }
 /* While a file is dragged over it, a chosen block's blue lies over all of it,
-   over what it holds and taking no pointer, as Notion's (seen 2026-12-02:
-   rgba(35, 131, 226, 0.14) over the whole box or discussion). */
+   over what it holds and taking no pointer. */
 .veil {
   position: absolute;
   inset: 0;

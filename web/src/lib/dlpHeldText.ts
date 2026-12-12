@@ -1,5 +1,7 @@
+import { useSyncExternalStore } from "react";
 import type { WebsocketProvider } from "y-websocket";
 import type * as Y from "yjs";
+import { i18next } from "@/i18n";
 import { serverHoldsText } from "./serverTextLacks";
 import type { Session } from "@/types";
 
@@ -12,13 +14,44 @@ export function dlpRefusedLine(reason: string | undefined) {
   return reason?.startsWith("dlp:") ? reason.slice(4) : "";
 }
 
+/**
+ * The words of a held page's notice, naming the line that holds the term by
+ * its start ("" for none): what stands in for the notice while it is closed
+ * asks whether it shows by them (SyncStatusBadge).
+ */
+export function dlpHeldNoticeWords(line: string) {
+  return line ? i18next.t("syncStatusBadge:dlpRefusedEditsInLine", { line }) : i18next.t("syncStatusBadge:dlpRefusedEdits");
+}
+
 // How long after the person's last edit a held page offers its text again.
 const OFFER_AGAIN_AFTER_EDIT_MS = 1_000;
 
-type Hold = { cleared: (() => void) | null; stop: () => void };
+type Hold = { cleared: (() => void) | null; stop: () => void; page: DLPHeldPage | null };
 
 // The held rooms, by their connection.
 const holds = new WeakMap<WebsocketProvider, Hold>();
+
+/** A page held here: the start of the line that holds the term, and how to say why again. */
+export type DLPHeldPage = { line: string; sayAgain: () => void };
+
+// The pages held here, by their id, for the bar to say why their text waits
+// (SyncStatusBadge): their connection holds, so no "offline" stands for it.
+const heldPages = new Map<string, DLPHeldPage>();
+const heldListeners = new Set<() => void>();
+
+function heldChanged() {
+  for (const listener of heldListeners) listener();
+}
+
+function subscribeHeld(listener: () => void) {
+  heldListeners.add(listener);
+  return () => { heldListeners.delete(listener); };
+}
+
+/** The page's hold for a term the organization blocks, while its text waits here; null otherwise. */
+export function useDLPHeldPage(pageId: string | null) {
+  return useSyncExternalStore(subscribeHeld, () => (pageId ? heldPages.get(pageId) ?? null : null), () => null);
+}
 
 /**
  * Keeps text written here that the organization's DLP policy refused — its
@@ -44,19 +77,40 @@ export function holdDLPRefusedText(
   line = "",
 ) {
   provider.disconnect();
+  // The page says why in one notice: the one before goes first, as the line
+  // it named may have grown since (each new start of the line once stacked
+  // another notice, and the first stayed after the page was taken).
+  const say = (hold: Hold) => {
+    hold.cleared?.();
+    hold.cleared = said?.(document, hold.page?.line ?? line) ?? null;
+  };
+  // Its bar says so too while it waits, naming the line as the notice does;
+  // pressed, it says the notice again.
+  const mark = (hold: Hold, at: string) => {
+    hold.page = { line: at, sayAgain: () => { if (holds.get(provider) === hold) say(hold); } };
+    heldPages.set(pageId, hold.page);
+    heldChanged();
+  };
   // Refused again after an edit, it says so again: a notice closed meanwhile
-  // left only the page's offline mark.
+  // left only the bar's mark.
   const held = holds.get(provider);
   if (held) {
-    held.cleared = said?.(document, line) ?? held.cleared;
+    mark(held, line);
+    say(held);
     return;
   }
   let offer = 0;
-  const hold: Hold = { cleared: said?.(document, line) ?? null, stop: () => undefined };
+  const hold: Hold = { cleared: null, stop: () => undefined, page: null };
+  mark(hold, line);
+  say(hold);
   const release = () => {
     hold.stop();
     holds.delete(provider);
     hold.cleared?.();
+    if (hold.page && heldPages.get(pageId) === hold.page) {
+      heldPages.delete(pageId);
+      heldChanged();
+    }
   };
   // Whether the server took the page as it is here; asked once its room is
   // in step again, and after an edit while it is.

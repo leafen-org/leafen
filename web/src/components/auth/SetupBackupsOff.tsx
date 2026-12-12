@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useSeenSetupStatus } from "@/lib/useSeenSetupStatus";
 
 /**
- * The first run's word that scheduled backups are off (2026-11-16), under
+ * The first run's word that scheduled backups are off, under
  * the setup screen's lead: the server answers before anyone administers it,
  * and once it has an administrator says nothing of it. Where they are turned
  * on — Settings → Server → Backups — is named here; the first administrator

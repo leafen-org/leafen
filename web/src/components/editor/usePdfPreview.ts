@@ -17,7 +17,6 @@ export type PdfStatus =
   | "pdf.notFound"
   | "pdf.publicUnavailable"
   | "pdf.previewFailed"
-  | "pdf.invalidLink"
   | "pdf.linkPreviewFailed";
 
 /** A PDF's name: its kept one, else a link's address's last part, as a linked file's row (MediaBlockContent). */
@@ -35,8 +34,8 @@ export function usePdfPreview(adapter: NativeEditorGraphAdapter, block: GraphBlo
   const managed = isManagedFileBlock(block);
   const fileId = String(block.content.fileId ?? "");
   // A link opens as a media block's (safeMediaUrl); one kept that opens nothing,
-  // as Notion's API keeps "mailto:…", can't be shown, as a link that fails to
-  // draw, as Notion's (seen 2026-11-10: "Failed to load PDF file.").
+  // as the block API keeps "mailto:…", can't be shown, as a link that fails to
+  // draw.
   const externalURL = managed ? "" : safeMediaUrl(block.content.url);
   const unopened = !managed && !externalURL && typeof block.content.url === "string" && block.content.url.trim() !== "";
   const [previewURL, setPreviewURL] = useState("");

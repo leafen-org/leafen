@@ -2,7 +2,7 @@ import type { TFunction } from "i18next";
 import { focusAfterPaint } from "@/components/editor/focus";
 import { holdingTyping } from "@/lib/pageTitleFocus";
 import { useTranslation } from "react-i18next";
-import { Bell, BellSlashIcon, EnvelopeIcon, EnvelopeOpenIcon, LinkIcon, Pencil, Trash } from "@/icons/leafen";
+import { Bell, BellSlashIcon, LinkIcon, MarkReadIcon, MarkUnreadIcon, Pencil, Trash } from "@/icons/leafen";
 import type { NativeComment } from "@/lib/commentService";
 import { copyText } from "@/lib/copyText";
 import type { ProductStatusSink } from "@/lib/productStatus";
@@ -15,12 +15,13 @@ import type { useCommentsPanelController } from "./useCommentsPanelController";
 type CommentsController = ReturnType<typeof useCommentsPanelController>;
 
 /**
- * A thread's first comment's "…", as Notion's: marking the thread unread or
- * read, the person's own edit and the thread's link, then below a line
+ * A thread's first comment's "…": marking the thread unread or
+ * read — the inbox's marks, a square with a dot at its corner and the same
+ * square with a check there — the person's own edit and the thread's link, then below a line
  * turning its replies' notifications off or on and its delete — the person's
  * own, or anyone's for the workspace's owner (useCommentPowers).
  * The same wherever the comment shows — an open card, a resting one, the
- * panel (seen 2026-11-16 in a resting margin card).
+ * panel.
  */
 export function threadMenuItems(t: TFunction, { comment, canEdit, canDelete, onEdit, onCopyLink, onThreadState, onDelete }: {
   comment: NativeComment;
@@ -33,9 +34,9 @@ export function threadMenuItems(t: TFunction, { comment, canEdit, canDelete, onE
 }): CommentMenuItem[] {
   return [
     comment.unread
-      ? { key: "unread", label: t("commentsPanel:menu.markRead"), icon: <EnvelopeOpenIcon size="regular" aria-hidden="true" />,
+      ? { key: "unread", label: t("commentsPanel:menu.markRead"), icon: <MarkReadIcon size="regular" aria-hidden="true" />,
         onSelect: () => onThreadState({ unread: false }) }
-      : { key: "unread", label: t("commentsPanel:menu.markUnread"), icon: <EnvelopeIcon size="regular" aria-hidden="true" />,
+      : { key: "unread", label: t("commentsPanel:menu.markUnread"), icon: <MarkUnreadIcon size="regular" aria-hidden="true" />,
         onSelect: () => onThreadState({ unread: true }) },
     ...(canEdit ? [editItem(t, onEdit)] : []),
     { key: "copyLink", label: t("commentsPanel:menu.copyLink"), icon: <LinkIcon size="regular" aria-hidden="true" />, onSelect: onCopyLink },
@@ -45,9 +46,10 @@ export function threadMenuItems(t: TFunction, { comment, canEdit, canDelete, onE
 }
 
 /**
- * A reply's "…": the person's own edit, the thread's link and, below a line,
+ * A reply's "…": the person's own edit, the thread's link — named as on the
+ * thread's first comment, the same link — and, below a line,
  * turning the thread's replies off or on and its delete — the person's own, or
- * anyone's for the workspace's owner (useCommentPowers) — as Notion's.
+ * anyone's for the workspace's owner (useCommentPowers).
  */
 export function replyMenuItems(t: TFunction, { canManage, canDelete, repliesMuted, onEdit, onCopyThreadLink, onMuteReplies, onDelete }: {
   canManage: boolean;
@@ -60,7 +62,7 @@ export function replyMenuItems(t: TFunction, { canManage, canDelete, repliesMute
 }): CommentMenuItem[] {
   return [
     ...(canManage ? [editItem(t, onEdit)] : []),
-    { key: "copyLink", label: t("commentsPanel:menu.copyThreadLink"), icon: <LinkIcon size="regular" aria-hidden="true" />, onSelect: onCopyThreadLink },
+    { key: "copyLink", label: t("commentsPanel:menu.copyLink"), icon: <LinkIcon size="regular" aria-hidden="true" />, onSelect: onCopyThreadLink },
     muteItem(t, repliesMuted, onMuteReplies),
     ...(canDelete ? [deleteItem(t, onDelete)] : []),
   ];
@@ -74,10 +76,8 @@ const EDIT_FIELD = "[data-comment-edit-composer] [contenteditable='true']";
  * it opens in is painted, what is typed from the press until then held for it
  * and typed there (focusAfterPaint) — the first edit right after a comment
  * was sent opened some frames late, and ⌘A pressed at once went to the box
- * that sent, the words then typed going after the comment's own (2026-11-22).
- * Notion's box takes the caret 0.2 s on and leaves what is typed before to
- * the page — its ⌘A chooses the page's blocks and the letters go nowhere
- * (seen 2026-11-22, two pages in two tabs); none of it is lost here.
+ * that sent, the words then typed going after the comment's own. None of
+ * what is typed before the box takes the caret is lost here.
  */
 function editItem(t: TFunction, onEdit: () => void): CommentMenuItem {
   return { key: "edit", label: t("commentsPanel:menu.edit"), icon: <Pencil size="regular" aria-hidden="true" />, onSelect: () => {

@@ -1,9 +1,8 @@
-/* A page layout's new property sheet on a phone, as Notion's (seen
-   2026-12-05 on the A90's Chrome at 411 in two tabs at different times):
-   the name's row starts with a 30px boxed button, 16 in and 6 before the
-   name, that picks the icon, its mark 16.8 in its middle; the types' rows
-   have no tile, their 24px mark 12 in and the name 10 after it, the mark
-   Notion's 16px box drawn 1.2 times. */
+/* A page layout's new property sheet on a phone (at 411): the name's row
+   starts with a 30px boxed button, 16 in and 6 before the name, that picks
+   the icon, its mark 16.8 in its middle; the types' rows have no tile, their
+   24px mark 12 in and the name 10 after it, the mark a 16px box drawn 1.2
+   times. */
 div.nameRow {
   padding-inline-start: calc(16px + var(--phone-safe-start, 0px));
 }

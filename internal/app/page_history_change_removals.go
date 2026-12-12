@@ -11,8 +11,7 @@ import (
 // of its own beside the removal's: the content graph empties it
 // (applyContentGraphTextUpdates), and the page's editor in its collaborative
 // text. That is no edit of the block's words, and the version's changes list
-// the removal alone, as Notion's list a block deleted through its API (seen
-// 2026-11-30, synthetic pages).
+// the removal alone, as for a block deleted through the API.
 
 // removedByWrite reports whether version, which changed the words of the block
 // whose state there is span, is part of a write that removed the block.

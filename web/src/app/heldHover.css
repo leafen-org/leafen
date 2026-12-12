@@ -1,0 +1,12 @@
+/* What a pointer brings out while the page changed under it and the pointer
+   has not moved since (pointerHover.ts holdHoverUntilPointerMoves) stays away,
+   above every rule that shows it but for a menu of its own still open: a
+   page's head buttons (아이콘 추가, 커버 추가, …) after a close, until the
+   pointer leaves the head and comes back, though the focus given back is on
+   them; a cover's own tools after a close or as the cover comes in under a
+   still pointer, until it moves. Only their look waits: a press there still
+   reaches them, and takes the wait away. */
+[data-hover-held] [data-page-header-controls]:not(:has([aria-expanded="true"], [data-backlinks-open="true"])),
+:root:is([data-pointer-still="closed"], [data-pointer-still="came"]) [data-native-page-cover]:not([data-menu-open="true"], [data-repositioning="true"]) [data-cover-actions] {
+  opacity: 0 !important;
+}

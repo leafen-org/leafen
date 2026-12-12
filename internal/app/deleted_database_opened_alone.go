@@ -15,8 +15,8 @@ import (
 // blocks reads, so that it opens alone under the trash's banner wherever it
 // is opened: from the trash's list, a mention of it, a linked view's
 // "데이터베이스 보기" when it is that view's source, and its address read
-// again (loadDatabaseAddress), as Notion opens a source database whose block
-// is in the trash (seen 2026-11-30 in Chrome, two tabs at two times). Before,
+// again (loadDatabaseAddress), as a source database whose block is in the
+// trash opens. Before,
 // none was found: each of those opened its page without it, and once it
 // opened, its header said its verification couldn't be read. Its mentions
 // stand by the page it left, by the same record (mcpDatabaseHolderPageIDRead),

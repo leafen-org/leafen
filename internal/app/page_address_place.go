@@ -3,8 +3,8 @@ package app
 import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // The screen of a page someone can't open says which workspace holds it and
-// lets them ask for it, as Notion's does for a page, a database and a
-// database's page alike — it names no other screen for one of them. What an
+// lets them ask for it, for a page, a database and a database's page
+// alike — no other screen for one of them. What an
 // address names is read here, whoever reads: the page link route reads it
 // the same way for someone who may open it (readPageLink). A database's
 // address names it by its own ID (databaseAddress.link), which no page has,

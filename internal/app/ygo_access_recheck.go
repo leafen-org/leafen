@@ -37,8 +37,8 @@ type ygoRoomAccess struct {
 	SessionID   string
 	WorkspaceID string
 	ReadOnly    bool
-	// ViewOnly is someone who may only view or comment: as in Notion (seen
-	// 2026-11-05), they aren't among the people on the page. Someone a lock or
+	// ViewOnly is someone who may only view or comment: they aren't among the
+	// people on the page. Someone a lock or
 	// the trash holds off editing still is.
 	ViewOnly bool
 	// RowPage is a database item's body rather than a page.

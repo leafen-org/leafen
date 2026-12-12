@@ -11,7 +11,7 @@ import (
 )
 
 // A database held in a page's body and a database template are found by
-// search as Notion's finds them (seen 2026-11-10): the database by its name,
+// search: the database by its name,
 // "데이터베이스" after it, the path of the page holding it, and opened alone
 // as its own page; the template by its name and its body, "템플릿" after it,
 // "… / its database" for its path, and opened as its page; both also by the
@@ -107,8 +107,8 @@ func searchDatabaseEntryLiveSQL(projection string) string {
 }
 
 // wikiDatabaseContainerSQL is true for a wiki's own database, aliased: the
-// wiki is found as its page, its database not again beside it, as Notion's
-// search lists a wiki once (seen 2026-11-11).
+// wiki is found as its page, its database not again beside it, so search
+// lists a wiki once.
 func wikiDatabaseContainerSQL(container string) string {
 	return `EXISTS (SELECT 1 FROM {{leafen_database_container_sources}} [[wiki_place]]
 		JOIN {{leafen_data_sources}} [[wiki_source]] ON [[wiki_source]].[[id]] = [[wiki_place]].[[data_source_id]]
@@ -298,15 +298,14 @@ func inlineDatabaseNameSpans(app core.App, containerID, title string) []graphTex
 // searchInlineDatabaseLines is the line each database held in a page's body
 // is of that page's search text: its name as the one rule names it
 // (databaseNameFrom), without its mentions' words, as a sub-page's title is
-// a line (searchPageChildLines) and as Notion's search finds the page by it
-// (seen 2026-11-10: "Zorvex" finds the page holding "Zorvex inline" with
-// that line) — one of several sources without a name of its own by its
+// a line (searchPageChildLines) ("Zorvex" finds the page holding "Zorvex
+// inline" with that line) — one of several sources without a name of its own by its
 // first source's name alone (searchDatabaseNameWords). Named blocks narrow
 // it to them; a view block, which shows
 // another's database, is none. Nor is the page's own database — a
 // full-page database's, a wiki's — whose name is the page's title, not a
-// line of its body: Notion's search row for a wiki or a database shows no
-// body line by it (seen 2026-11-11).
+// line of its body: a search row for a wiki or a database shows no body
+// line by it.
 func searchInlineDatabaseLines(app core.App, pageID string, named []string) (map[string]string, error) {
 	only := ""
 	params := dbx.Params{"pageId": pageID, "type": graphBlockTypeInlineDatabase}
@@ -352,12 +351,11 @@ func searchInlineDatabaseLines(app core.App, pageID string, named []string) (map
 // searchDatabaseNameWords is a database's line in the body of the page
 // holding it, without its mentions' words: its own name, or for one of
 // several sources without a name of its own its first source's name alone,
-// which its block heads its rows by — as Notion's search finds the page by
-// it (seen 2026-12-08 in Chrome, pages copied fresh into the index: an
-// untitled database of "qzxunsa" and "qzxunsb" finds its page by "qzxunsa"
-// with that line and not by "qzxunsb"; one named "qzxnamt" of "qzxnsa" and
-// "qzxnsb" by "qzxnamt" alone; one of one source by its name), not by its
-// other sources' names, which find its source rows alone.
+// which its block heads its rows by (an untitled database of "qzxunsa" and
+// "qzxunsb" finds its page by "qzxunsa" with that line and not by
+// "qzxunsb"; one named "qzxnamt" of "qzxnsa" and "qzxnsb" by "qzxnamt"
+// alone; one of one source by its name), not by its other sources' names,
+// which find its source rows alone.
 func searchDatabaseNameWords(name databaseContainerName) string {
 	if len(name.Sources) == 0 {
 		return searchWordsOf(spellingSpans(name.Spans, name.Title), name.Title)

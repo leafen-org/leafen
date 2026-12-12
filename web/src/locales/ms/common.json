@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Ini alamat sementara: ia berubah setiap kali Leafen dimulakan semula (selepas kemas kini, atau selepas komputer ini atau Docker dimulakan semula) dan apabila terowong dimatikan dan dihidupkan; selepas itu, ejen, telefon dan pautan yang menggunakannya berhenti berfungsi. Untuk alamat yang kekal, gunakan domain anda sendiri, terowong Cloudflare anda sendiri atau Tailscale dalam Tetapan → Pelayan → Akses dari luar.",
+  "quickAddressChanges": "Ini alamat sementara: ia berubah setiap kali Leafen dimulakan semula (selepas kemas kini, atau apabila komputer ini atau Docker dimulakan semula) dan apabila terowong dimatikan dan dihidupkan, kemudian ejen, telefon dan pautan yang menggunakannya berhenti berfungsi. Untuk alamat yang kekal, gunakan domain anda sendiri, terowong Cloudflare anda sendiri atau Tailscale di Pentadbir Pelayan → Akses dari luar.",
   "serverBusy": "Pelayan terlalu sibuk untuk melakukan ini. Cuba lagi sebentar lagi.",
   "retry": "Cuba lagi",
   "actions": {
@@ -122,20 +122,22 @@
     "unavailable": {
       "notInstalled": "Aplikasi ini tidak dipasang pada pelayan ini. Minta pentadbir memasangnya.",
       "notInstalledRequest": "Aplikasi ini tidak dipasang pada pelayan ini. Anda boleh memintanya dalam senarai aplikasi.",
-      "notInstalledManager": "Aplikasi ini tidak dipasang pada pelayan ini. Anda boleh mencarinya dan memasangnya dalam Pelayan → Aplikasi.",
+      "notInstalledManager": "Aplikasi ini tidak dipasang pada pelayan ini. Anda boleh mencarinya dan memasangnya di Pentadbir Pelayan → Katalog aplikasi.",
       "stopped": "Pentadbir telah menghentikan aplikasi ini.",
-      "stoppedManager": "Aplikasi ini dihentikan. Anda boleh menghidupkannya semula dalam Pelayan → Aplikasi.",
+      "stoppedManager": "Aplikasi ini telah dihentikan. Anda boleh menghidupkannya semula di Pentadbir Pelayan → Katalog aplikasi.",
       "trashed": "Pentadbir telah mengalih keluar aplikasi ini.",
-      "trashedManager": "Aplikasi ini berada dalam tong sampah (dipadamkan sepenuhnya pada {{date}}). Anda boleh memulihkannya dalam Pelayan → Aplikasi.",
+      "trashedManager": "Aplikasi ini berada dalam tong sampah (dipadam selamanya pada {{date}}). Anda boleh memulihkannya di Pentadbir Pelayan → Katalog aplikasi.",
       "revoked": "Katalog aplikasi telah menarik balik versi ini, jadi aplikasi ini berhenti. Minta pentadbir mengemas kini aplikasi ini kepada versi lain.",
-      "revokedManager": "Katalog aplikasi telah menarik balik versi ini, jadi aplikasi ini berhenti. Kemas kini aplikasi ini kepada versi lain dalam Pelayan → Aplikasi untuk menggunakannya semula.",
+      "revokedManager": "Katalog aplikasi telah menarik balik versi ini, jadi aplikasi berhenti. Kemas kini aplikasi kepada versi lain di Pentadbir Pelayan → Katalog aplikasi untuk menggunakannya semula.",
       "notGranted": "Anda tidak termasuk dalam kalangan orang yang boleh menggunakan aplikasi ini. Tanya pentadbir.",
       "notGrantedAdd": "Anda belum menambah aplikasi ini. Anda boleh menambahnya sendiri dalam senarai aplikasi.",
-      "notGrantedManager": "Anda belum termasuk dalam kalangan orang yang boleh menggunakan aplikasi ini. Pilih siapa yang boleh menggunakannya dalam Pelayan → Aplikasi.",
+      "notGrantedManager": "Anda belum termasuk dalam kalangan orang yang dibenarkan menggunakan aplikasi ini. Pemilik atau pentadbir organisasi menghidupkannya di Tetapan → Organisasi → Aplikasi; bagi ruang kerja di luar organisasi, ia terdapat di Pentadbir Pelayan → Katalog aplikasi.",
       "otherOrganization": "Aplikasi ini digunakan dalam organisasi anda yang lain, bukan dalam ruang kerja ini.",
       "guest": "Anda ialah tetamu di sini, jadi anda tidak boleh menggunakan aplikasi: aplikasi adalah untuk ahli ruang kerja. Pentadbir boleh menambah anda ke ruang kerja sebagai ahli terlebih dahulu.",
-      "openServerApps": "Buka Pelayan → Aplikasi",
-      "browseApps": "Layari aplikasi"
+      "openServerApps": "Buka katalog aplikasi",
+      "browseApps": "Layari aplikasi",
+      "notGrantedOrganization": "Anda belum termasuk dalam kalangan orang yang dibenarkan menggunakan aplikasi ini dalam organisasi ini. Anda boleh menghidupkannya di Tetapan → Organisasi → Aplikasi.",
+      "openOrganizationApps": "Buka aplikasi organisasi"
     },
     "unreachableTitle": "Apl tidak dapat dibuka",
     "unreachable": "Tidak dapat menghubungi Leafen. Cuba lagi.",
@@ -245,7 +247,7 @@
       "admins": "Pada pelayan ini, pentadbir pelayan memasang apl.",
       "request": "Minta apl dan pentadbir akan menyemak serta memasangnya.",
       "allowlist": "Anda boleh menambah apl yang dibenarkan oleh pentadbir pelayan anda.",
-      "manager": "Sebaik sahaja anda memasang apl, orang yang anda pilih boleh terus menggunakannya. Ubah siapa yang boleh menggunakannya dalam Tetapan → Pelayan → Apl."
+      "manager": "Sebaik sahaja anda memasang aplikasi, semua ahli setiap organisasi boleh menggunakannya serta-merta; pemilik atau pentadbir setiap organisasi mematikannya di Tetapan → Organisasi → Aplikasi."
     },
     "open": "Buka",
     "opensFromFiles": "Dibuka daripada fail",
@@ -263,6 +265,7 @@
     "requestFailed": "Tidak dapat menghantar permintaan.",
     "addFailed": "Tidak dapat menambah apl",
     "inTrash": "Apl ini dalam Tong Sampah. Minta pentadbir memulihkannya.",
+    "inTrashShort": "Dalam Tong Sampah",
     "credentials": {
       "title": "Apa yang anda berikan kepada aplikasi",
       "note": "Apl tidak pernah melihatnya; Leafen mengisinya apabila apl menyambung bagi pihak anda. Buang satu untuk menghentikan apl menggunakannya.",
@@ -410,5 +413,33 @@
   "listNames": {
     "two": "{{first}} dan {{second}}",
     "more_other": "{{first}}, dan {{count}} yang lain"
+  },
+  "guide": {
+    "databases": "Pelajari pangkalan data",
+    "reminders": "Pelajari peringatan",
+    "automations": "Pelajari automasi",
+    "teamspaces": "Pelajari ruang pasukan",
+    "teamspaceSecurity": "Pelajari keselamatan ruang pasukan",
+    "help": "Bantuan",
+    "learnMore": "Ketahui lebih lanjut",
+    "grouping": "Pelajari pengelompokan",
+    "properties": "Pelajari properti",
+    "dataSources": "Pelajari sumber data",
+    "relations": "Pelajari hubungan",
+    "rollups": "Pelajari rollup",
+    "formulas": "Pelajari formula",
+    "charts": "Pelajari carta",
+    "forms": "Pelajari borang",
+    "importing": "Ketahui tentang import",
+    "sites": "Ketahui tentang tapak Leafen",
+    "tasks": "Ketahui tentang pangkalan data tugasan",
+    "sprints": "Ketahui tentang sprint",
+    "webhooks": "Ketahui tentang tindakan webhook",
+    "roles": "Ketahui tentang setiap peranan",
+    "deleteWorkspace": "Ketahui tentang pemadaman ruang kerja",
+    "notifications": "Ketahui tentang pemberitahuan",
+    "managedUsers": "Ketahui tentang pengguna terurus",
+    "singleSignOn": "Ketahui tentang SAML SSO",
+    "connections": "Ketahui tentang sambungan token API."
   }
 }

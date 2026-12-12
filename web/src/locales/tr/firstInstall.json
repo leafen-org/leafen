@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Ajanınız artık sizin erişim haklarınızla Leafen'i okuyup yazabilir.",
   "agentsContinue": "Devam et",
   "agentsSkipCost": "Daha sonra kenar çubuğundaki çalışma alanı adı → {{connectAgent}} üzerinden bir ajan bağlayabilirsiniz.",
+  "agentsSkipCostBrowser": "Daha sonra tarayıcınızda, kenar çubuğundaki çalışma alanı adı → {{connectAgent}} yolundan bir ajan bağlayabilirsiniz.",
   "managedServer": "Kuruluşunuz bu bilgisayarın kullanacağı sunucuyu belirledi",
   "freshBody": "Yeni başlıyorsanız. Leafen bu bilgisayarda bulunur ve daha sonra başka bir yere taşıyabilirsiniz.",
   "phoneOnlyBody": "Yeni başlıyorsanız. Leafen'i denemek için bu telefonda çalıştırabilirsiniz. Uygulama kapanınca durur ve daha sonra başka bir yere taşıyabilirsiniz.",

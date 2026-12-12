@@ -7,8 +7,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A member's "내 조회 기록 표시" for a workspace, as Notion's settings hold it
-// (seen 2026-10-02): whether the workspace's pages keep the member's views by
+// A member's "내 조회 기록 표시" for a workspace, held in their settings:
+// whether the workspace's pages keep the member's views by
 // name, for those who may see who viewed them. A page's own opt-out stays
 // with the page's analytics. Where the organization shows everyone or no
 // one (view_display_policy.go), the member's choice waits unchanged.

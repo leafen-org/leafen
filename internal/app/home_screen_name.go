@@ -5,6 +5,7 @@ import (
 	"html"
 	"io/fs"
 	"net/http"
+	"regexp"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -60,9 +61,23 @@ func serveHomeScreenManifest(event *core.RequestEvent) error {
 }
 
 // appDocumentWithHomeScreenName tells Safari the name a home screen icon of
-// this server takes.
-func appDocumentWithHomeScreenName(document string, naming linkPreviewNaming) string {
+// this server takes. An app's own page (/apps/<slug>, as the web app's router
+// reads it) names no manifest of Leafen's: Safari keeps the first manifest a
+// document names, and the app's page names its own once its screen knows the
+// app and the person, or Leafen's where they have none of it
+// (useAppHomeScreenManifest.ts) — added to an iPhone's home screen, an app's
+// page that began with Leafen's put the server there (2026-12-09).
+func appDocumentWithHomeScreenName(document string, naming linkPreviewNaming, path string) string {
 	short, _ := homeScreenNames(naming)
 	meta := `<meta name="apple-mobile-web-app-title" content="` + html.EscapeString(short) + `" />`
-	return strings.Replace(document, "</head>", "    "+meta+"\n  </head>", 1)
+	document = strings.Replace(document, "</head>", "    "+meta+"\n  </head>", 1)
+	if appPageDocumentPath.MatchString(path) {
+		document = homeScreenManifestLink.ReplaceAllString(document, "")
+	}
+	return document
 }
+
+var (
+	appPageDocumentPath    = regexp.MustCompile(`^/apps/[a-z0-9][a-z0-9-]{1,39}(?:/.*)?$`)
+	homeScreenManifestLink = regexp.MustCompile(`\n?[ \t]*<link rel="manifest"[^>]*>`)
+)

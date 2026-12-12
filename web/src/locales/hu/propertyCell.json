@@ -177,7 +177,7 @@
   "placeMapSmaller": "Térkép kisebbítése",
   "placeSearchOffer": "Helykeresés bekapcsolása",
   "placeSearchOfferNote": "A keresőszavak a Photonhoz, a komoot nyilvános szerveréhez kerülnek.",
-  "placeSearchOfferFailed": "Nem sikerült bekapcsolni a helykeresést. A Beállítások → Szerver → Térkép alatt kapcsolhatod be.",
+  "placeSearchOfferFailed": "Nem sikerült bekapcsolni a helykeresést. A Szerveradmin → Térkép menüben kapcsolhatod be.",
   "editProperty": "Tulajdonság szerkesztése",
   "deadline": {
     "label": "Nem elmulasztható határidő",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Új kapcsolódó oldal létrehozása",
   "newPageTitle": "Cím megadása…",
   "relationMoveHere": "Áthelyezi az oldal kapcsolatát {{name}} elemre?",
-  "relationMoveLeaves": "A {{database}} felé mutató kapcsolata megszűnik.",
+  "relationMoveLeaves": "A {{name}} felé mutató kapcsolata törlődik.",
   "relationMoveContinue": "Folytatás",
   "relationMoveHint": "Ebben az adatbázisban egy oldal csak egy rekordhoz kapcsolódhat.",
+  "subitemCycle": {
+    "self": "Egy elem nem lehet önmaga felett vagy alatt.",
+    "related": "Ez a két elem már szülő–alelem viszonyban van. Egy elem nem lehet ugyanannak az elemnek egyszerre fölötte és alatta.",
+    "loop": "Ezek összekapcsolása körkörös hivatkozást hozna létre az elemek között. Egy elem nem kerülhet a saját alelemei alá.",
+    "ok": "OK"
+  },
   "renamePage": "Oldal átnevezése",
   "linkAnotherPage": "Másik oldal kapcsolása",
   "addPage": "Oldal hozzáadása",

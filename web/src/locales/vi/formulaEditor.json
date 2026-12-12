@@ -6,6 +6,7 @@
   "preview": "Xem trước:",
   "previewSearch": "Tìm kiếm",
   "pickPreview": "Chọn trang",
+  "previewSheetTitle": "Xem trước kết quả công thức của trang",
   "noRows": "Không có trang nào để xem trước",
   "syntaxCheck": "Xác thực cú pháp",
   "valid": "Hợp lệ",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” không phải là lịch mà {{name}}() biết. Leafen có: {{calendars}}.",
     "numberFormat": "Định dạng số “{{format}}” không hợp lệ.",
     "unsafePattern": "Biểu thức chính quy không thể lặp lại một nhóm đã lặp, ví dụ (a+)+.",
-    "libraryCall": "Không thể chạy hàm {{name}}()."
+    "libraryCall": "Không thể chạy hàm {{name}}().",
+    "cycle": "Công thức này đọc lại chính nó, nên không thể tính ra giá trị."
   },
   "operators": {
     "plus": "Cộng hai giá trị lại với nhau.",

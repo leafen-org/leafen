@@ -21,11 +21,12 @@ const ERROR_KEYS: Record<string, string> = {
   LEAFEN_MANAGED_USER_DELETION_BLOCKED: "managedUserDeleteBlocked",
   LEAFEN_MANAGED_USER_DELETION_STARTED: "managedUserDeletionStarted",
   LEAFEN_MANAGED_USER_PROTECTED: "managedUserProtected",
+  LEAFEN_MANAGED_USER_HELD_ELSEWHERE: "managedUserHeldElsewhere",
 };
 
 /**
- * A managed user's deletion on their profile, as Notion's (its help, read
- * 2026-10-02): permanent after a 30-day grace period in which it may be
+ * A managed user's deletion on their profile: permanent after a 30-day grace
+ * period in which it may be
  * cancelled and the person restored. Before scheduling it the admin sees
  * which of the person's workspaces pass to the organization's owner and
  * which go with them, and types their email.
@@ -64,15 +65,19 @@ export function ManagedUserDeletion({ session, organizationId, user, onChange, o
         <div className={settingsStyles.securityRow} data-managed-user-deletion="scheduled">
           <div className={settingsStyles.securityInstruction}>
             <strong>{t("managedUserDeletionScheduled")}</strong>
-            <span>{t("managedUserDeletionScheduledDescription", { date })}</span>
+            <span>{user.heldElsewhere
+              ? joinSentences([t("managedUserDeletionScheduledDescription", { date }), t("managedUserHeldElsewhere")])
+              : t("managedUserDeletionScheduledDescription", { date })}</span>
           </div>
-          <button type="button" className={settingsStyles.secondaryButton} disabled={busy} data-managed-user-restore
-            onClick={() => void run(async () => {
-              onChange(await restoreManagedUser(session, organizationId, user.id));
-              onNotice(t("managedUserRestored", { name }));
-            })}>
-            {t("managedUserRestore")}
-          </button>
+          {user.heldElsewhere ? null : (
+            <button type="button" className={settingsStyles.secondaryButton} disabled={busy} data-managed-user-restore
+              onClick={() => void run(async () => {
+                onChange(await restoreManagedUser(session, organizationId, user.id));
+                onNotice(t("managedUserRestored", { name }));
+              })}>
+              {t("managedUserRestore")}
+            </button>
+          )}
         </div>
         {error ? <div className={settingsStyles.errorText} role="alert">{error}</div> : null}
       </>

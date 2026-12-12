@@ -1,5 +1,4 @@
-/* A phone's "새 규칙 추가", as Notion's (read 2026-11-18 on a Galaxy A90's
-   Chrome at 411, a Business database): no head under the grip, the
+/* A phone's "새 규칙 추가": no head under the grip, the
    window 8px in, 10px round; its parts as a computer's window holds them in
    two blocks a pixel apart inside, in a phone's sizes. */
 .body {
@@ -21,8 +20,8 @@
   padding: 4px 4px 8px;
 }
 
-/* 15px/500 grey 16px in, 8 over and under, on the line Notion's help mark
-   beside it gives (18.17px; Leafen leaves the mark out, as a computer's). */
+/* 15px/500 grey 16px in, 8 over and under, on the line a help mark
+   beside it would give (18.17px; the mark left out, as a computer's). */
 .heading {
   margin: 8px 0;
   padding-block: 0; padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
@@ -104,8 +103,8 @@
   content: "";
 }
 
-/* Its words 15px/500 grey, wrapping where Notion's do beside the help mark's
-   15px Leafen leaves out. */
+/* Its words 15px/500 grey, wrapping as if a 15px help mark stood beside
+   them. */
 .text {
   margin: 8px 0;
   padding-inline-end: 15px;

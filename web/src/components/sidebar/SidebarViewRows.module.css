@@ -1,7 +1,6 @@
 /* A view under an open database's row: a small "•" where a page's icon goes,
    just past the middle of the box, and its name a weight heavier than a
-   page's, as Notion's (measured 2026-11-30 in two Chrome tabs: 12px/500,
-   5px after the start of the 22px box's content). */
+   page's. */
 .bullet {
   margin-inline-start: 5px;
   font-size: 12px;
@@ -13,8 +12,7 @@
 }
 
 /* A phone's drawer: 40px rows, the "•" in a 28px box and the name 8px after
-   it, in the page rows' 16px/400, to the row's end (no buttons there), as
-   Notion's (measured 2026-11-30 in Android Chrome, 411 wide). */
+   it, in the page rows' 16px/400, to the row's end (no buttons there). */
 :global(aside[data-app-sidebar][data-phone="true"]) .row {
   height: 40px;
   min-height: 40px;

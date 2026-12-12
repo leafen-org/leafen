@@ -5,7 +5,7 @@ import { escapeHtml } from "./richtextHtmlEscaping";
 /**
  * A teamspace's or a group's mention, which the server keeps by its address
  * as a database mention nothing answers to (notion_markdown_kept_data_sources.go),
- * is shown as Notion shows one of nothing (seen 2026-11-22): a teamspace's
+ * is shown as a mention of nothing: a teamspace's
  * as a grey bar for a name, as a person's of no one is but without its "@";
  * a group's as "@익명의 그룹", all in the mention's grey.
  */

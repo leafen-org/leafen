@@ -43,13 +43,12 @@ function heldAfter(held: Held, change: GeneralAccessChange): Held {
 }
 
 /**
- * A row's menu, as Notion's (seen 2026-11-08): with one row, the three
+ * A row's menu: with one row, the three
  * choices and a ✓ on the row's own; with the workspace's row and the web's
  * both on, each row's menu holds only "초대받은 사용자만" and its own choice,
  * the web's with a ✓ and the workspace's without. Pressing the checked choice
  * does nothing and leaves the menu open — a phone's sheet open with that row
- * lit — as Notion's (2026-11-18: a Galaxy A90's Chrome in two tabs at 14:4x
- * and 15:12; Chrome 1440 in two tabs at 15:13 and 15:35).
+ * lit.
  */
 function choicesOf(row: GeneralRow, held: Held): { choice: GeneralRow; checked: boolean }[] {
   if (held === "both") return [{ choice: "invited", checked: false }, { choice: row, checked: row === "web" }];
@@ -57,18 +56,18 @@ function choicesOf(row: GeneralRow, held: Held): { choice: GeneralRow; checked: 
 }
 
 /**
- * "일반 사용 권한", as Notion's (seen 2026-10-06, 2026-11-08): who besides
+ * "일반 사용 권한": who besides
  * the people named may open the page — only those invited, everyone in the
  * workspace (on the page, from a page above or through an open teamspace),
  * anyone on the web with the link, or the workspace and the web together on
  * two rows. Choosing the workspace or the web adds its row and leaves the
  * other's as set; "초대받은 사용자만" in either row's menu takes both off;
  * a row's role menu "제거" takes that row alone off. The web link's expiry
- * is in its role's menu (seen 2026-10-11).
+ * is in its role's menu.
  */
 export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerReadOnly, onAccess, note, onRole, onHideFromSearch, onWebRole, expiresAt, onExpiry }: {
   state: PublicMutationState | null; disabled: boolean; note?: string;
-  /** Someone who can't change sharing reads it as words, as Notion's (seen 2026-11-04). */
+  /** Someone who can't change sharing reads it as words. */
   readOnly: boolean;
   onAccess(change: GeneralAccessChange): Promise<boolean>; onRole(role: PublicMutationRole): void; onHideFromSearch(hide: boolean): void;
   onWebRole(role: WebLinkRole): void; expiresAt: string; onExpiry(expiresAt: string): void;
@@ -78,16 +77,16 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
   const [choosing, setChoosing] = useState<GeneralRow | null>(null);
   // The checked choice pressed in a phone's sheet stays lit, the sheet open (choicesOf).
   const [lit, setLit] = useState<GeneralRow | null>(null);
-  // Choosing the workspace opens its roles at once, as Notion's: on a touch screen its role sheet, as its phone and
-  // iPad (seen 2026-11-16); on a computer its role menu, full access checked, as its Chrome (seen 2026-10-09, and
-  // 2026-12-02 at 1440 in two tabs) — the role is chosen as the page opens to everyone, not found later.
+  // Choosing the workspace on a touch screen opens its role sheet at once: there the role sits behind the row's
+  // "⋯", out of sight. On a computer the role button stands beside the row, so the choice only closes its menu —
+  // the row takes full access and the keys stay on its choice (GeneralAccessRow) — and nothing opens by itself.
   const [workspaceSheet, setWorkspaceSheet] = useState(false);
   // People's database page names its own rows' general access, and no one
-  // changes them there, as Notion's (seen 2026-11-16).
+  // changes them there.
   const readOnly = viewerReadOnly || state?.generalAccessFixed === true;
   const ownWeb = state?.webSharingEnabled ?? false;
   // A page under a page whose web link is on opens by it too, and shows it
-  // as general access, as Notion's (seen 2026-11-06). Changing it here
+  // as general access. Changing it here
   // unlinks the page's sharing from its parent's (TopBarShare).
   const inheritedWeb = !ownWeb ? state?.inheritedWebLink ?? null : null;
   const web = ownWeb || Boolean(inheritedWeb);
@@ -144,11 +143,9 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
     : readOnly ? <TopBarSharePermissionPicker readOnly value={openRole} disabled onChange={onRole} />
     : <TopBarSharePermissionPicker value={openRole} disabled={disabled || !state?.workspaceSharingAllowed}
       onChange={onRole} onRemove={!keptRole || takesOff ? () => change("noWorkspace") : undefined}
-      toggle={searchToggle} sheetOpen={workspaceSheet} onSheetOpen={setWorkspaceSheet}
-      minimumRole={keptRole} note={lowers ? t("teamspaceRoleNote") : undefined} />;
+      toggle={searchToggle} minimumRole={keptRole} note={lowers ? t("teamspaceRoleNote") : undefined} />;
   const pickerOf = (row: GeneralRow) => row === "web" ? webPicker : row === "workspace" ? workspacePicker : null;
-  // A touch screen's rows, as a person's (Notion's phone and iPad, seen
-  // 2026-11-13): the role under the choice and "⋯" opening "사용 권한 변경",
+  // A touch screen's rows, as a person's: the role under the choice and "⋯" opening "사용 권한 변경",
   // the web link's with its expiry and "제거".
   const webLink = inheritedWeb ? { role: inheritedWeb.role as WebLinkRole, expiresAt: inheritedWeb.expiresAt }
     : { role: (state?.shareLink?.role ?? "view") as WebLinkRole, expiresAt };
@@ -167,26 +164,25 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
       toggle={searchToggle} target={<><span className={phoneCss.generalTile}>{workspaceInitial}</span><span>{workspaceLabel}</span></>} removeMark
       sheetOpen={workspaceSheet} onSheetOpen={setWorkspaceSheet}
       minimumRole={keptRole} note={lowers ? t("teamspaceRoleNote") : undefined} /> : null;
-  // The web link's choice goes back to the share window, as Notion's; the workspace's opens its roles over it.
+  // A choice goes back to the share window; a touch screen's choice of the workspace opens its role sheet over it.
   const pick = (row: GeneralRow, choice: GeneralRow) => {
     if (choice !== row || choice === "invited") change(choice);
-    if (choice === "workspace" && !hasWorkspace(shown) && state?.workspaceSharingAllowed) setWorkspaceSheet(true);
+    if (phone && choice === "workspace" && !hasWorkspace(shown) && state?.workspaceSharingAllowed) setWorkspaceSheet(true);
   };
   // The workspace's owners hold People's pages: their row comes first, with
-  // full access as words, as Notion's person page and People database name
-  // "<workspace>의 소유자 — 전체 허용" (seen 2026-11-16).
+  // full access as words, as a person page and the People database name
+  // "<workspace>의 소유자 — 전체 허용".
   const owners = state?.workspaceOwnersHold ? t("ownersOfWorkspace", { name: state.workspaceName }) : "";
   const peopleName = usePeopleDatabaseName();
   const fullAccess = sharePermissionLabel(publicMutationRoles.fullAccess, t);
-  // A person's page's everyone row is People's rule, and says so over it, as Notion's (seen 2026-11-16 at
-  // 1440 in two tabs: that the access comes from People, and that changing it narrows who reaches the page).
+  // A person's page's everyone row is People's rule, and says so over it.
   const peopleTip = owners && lowers ? <Trans t={t} i18nKey="topBar:rowTipInherited" values={{ title: peopleName }}
     components={{ page: <ShareRowTipPage icon={<PersonCircleIcon size="small" />} /> }} /> : undefined;
   // A teamspace page's everyone row says its access comes from the teamspace while the page follows it (useTeamspaceRowTips).
   const teamspaceTips = useTeamspaceRowTips(state?.teamspace ?? { name: "", icon: "" }, !state?.shareUnlink);
   const workspaceTip = peopleTip ?? (state?.teamspace ? teamspaceTips.workspace : undefined);
-  // A phone's, as Notion's (seen 2026-10-27): a 40px tile and the choice
-  // with "›", which opens the choices as a sheet of their own.
+  // A phone's: a 40px tile and the choice with "›", which opens the choices
+  // as a sheet of their own.
   if (phone) {
     const tileOf = (row: GeneralRow) => <span className={phoneCss.generalTile}>{row === "web" ? <GlobeIcon size="regular" />
       : row === "workspace" ? workspaceInitial : <LockIcon size="page" weight="fill" />}</span>;
@@ -232,19 +228,20 @@ export function TopBarShareGeneralAccess({ state, disabled, readOnly: viewerRead
       <span className={access.generalPlain}>{owners}</span>
       <TopBarSharePermissionPicker readOnly value={publicMutationRoles.fullAccess} disabled onChange={onRole} />
     </div> : null}
-    {rows.map(row => <GeneralAccessRow key={row} row={row} label={labelOf(row)} readOnly={readOnly} disabled={disabled} waitingNote={pending.note}
+    {/* Rows are kept by place, so the first row's choice button stays the one the keys are on as its choice
+        changes the row ("초대받은 사용자만" to everyone in the workspace) — its menu gives the focus back to it. */}
+    {rows.map((row, place) => <GeneralAccessRow key={place} row={row} label={labelOf(row)} readOnly={readOnly} disabled={disabled} waitingNote={pending.note}
       tip={row === "workspace" ? workspaceTip : undefined}
       mark={row === "web" ? <GlobeIcon size="regular" /> : row === "workspace" ? workspaceInitial : <LockIcon size="page" weight="fill" />}
       choices={choicesOf(row, held).map(({ choice, checked }) => ({ choice, checked, label: labelOf(choice), off: offOf(choice), tip: offTip(choice),
-        // With the workspace's mark, as Notion's (seen 2026-10-17).
+        // With the workspace's mark.
         mark: choice === "web" ? <GlobeIcon size="regular" className={access.generalItemGlobe} aria-hidden="true" />
           : choice === "workspace" ? <span className={access.generalItemMark} aria-hidden="true">{workspaceInitial}</span>
           : <LockIcon size="regular" weight="fill" aria-hidden="true" /> }))}
       onPick={choice => pick(row, choice)} picker={pickerOf(row)} />)}
     {/* A change of it not saved, or not known to be, is told under its rows. */}
     <ShareErrorLine text={note ?? ""} className={styles.shareError} data-share-general-note />
-    {/* What a web link or a published site lets anyone see, under the rows,
-        as Notion's (seen 2026-11-05; with a site alone, 2026-11-06). */}
+    {/* What a web link or a published site lets anyone see, under the rows. */}
     {web || state?.site?.published ? <p className={access.webNote} data-share-web-note><InfoIcon size="small" aria-hidden="true" /><span>{t("webLinkNote")}</span></p> : null}
   </>;
 }
@@ -282,7 +279,7 @@ function GeneralAccessRow({ row, label, mark, readOnly, disabled, waitingNote, c
   </div>;
 }
 
-/** A row's words with the tip its hover shows, where it has one: the tip's box is the words' column (tipCss.words). */
+/** A row's words with the tip their hover shows, where it has one: the tip's box is the words' column (tipCss.words). */
 function ShareTipped({ tip, children }: { tip?: ReactNode; children: ReactNode }) {
-  return tip ? <ShareRowTip className={tipCss.words} text={tip}>{children}</ShareRowTip> : <>{children}</>;
+  return tip ? <ShareRowTip className={tipCss.words} text={tip} wordsOnly>{children}</ShareRowTip> : <>{children}</>;
 }

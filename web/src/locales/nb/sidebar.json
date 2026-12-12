@@ -47,6 +47,9 @@
   "logOut": "Logg ut",
   "logOutNoEmailTitle": "Vil du logge ut på denne enheten?",
   "logOutNoEmailBody": "Denne nettleseren er den eneste veien inn til denne kontoen: for å komme inn igjen trenger du en annen innlogget enhet eller en kode fra en administrator. Du kan angi et passord eller en tilgangsnøkkel først i Innstillinger → Konto.",
+  "logOutNoEmailBodyApp": "Denne appen er den eneste måten å komme inn på denne kontoen: for å komme inn igjen trenger du en annen innlogget enhet eller en kode fra en administrator. Du kan angi et passord eller en tilgangsnøkkel først i Innstillinger → Konto.",
+  "logOutWayBackUnreadBody": "Serveren kan ikke nås for å sjekke om denne kontoen har en annen måte å komme inn på enn denne nettleseren. Hvis den ikke har det, trenger du en annen innlogget enhet eller en kode fra en administrator for å komme inn igjen.",
+  "logOutWayBackUnreadBodyApp": "Serveren kan ikke nås for å sjekke om denne kontoen har en annen måte å komme inn på enn denne appen. Hvis den ikke har det, trenger du en annen innlogget enhet eller en kode fra en administrator for å komme inn igjen.",
   "remoteSignOutUnresolved": "Du er logget ut på denne enheten, men økten på serveren er fortsatt åpen. Prøv på nytt, eller kontakt administratoren din.",
   "retryRemoteSignOut": "Prøv på nytt",
   "pendingSignOutTitle": "Vil du forkaste usynkroniserte endringer?",
@@ -75,6 +78,7 @@
   "quickFind": "Hurtigsøk",
   "shared": "Delt",
   "sharedPages": "Delt",
+  "startCollaboration": "Begynn å samarbeide",
   "templates": "Maler",
   "trash": "Papirkurv",
   "workspaceActions": "Handlinger for arbeidsområde",
@@ -146,7 +150,7 @@
   "searchViews": "Søk i visninger …",
   "openDatabase": "Åpne database",
   "profiles": {
-    "addAccount": "Legg til konto",
+    "addAccount": "Legg til en annen konto",
     "thisDevice": "Denne enheten",
     "openOwnSpace": "Åpne mitt eget område på denne datamaskinen",
     "accountOptions": "Kontoalternativer",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Legg til en melding",
   "membershipAskReason": "Årsak (valgfritt)",
   "membershipAskBand": "Du er her som gjest. Medlemmer kan bruke hele arbeidsområdet.",
+  "membershipAskBandNamed": "Du er gjest i {{workspace}}. Medlemmer kan bruke hele arbeidsområdet.",
+  "membershipAskBandSend": "Be om medlemskap",
   "membershipAskSheetTitle": "Be om å bli med i {{workspace}}",
   "closeNewMenu": "Lukk ny-menyen",
   "newMenuPage": "Side",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "Vil du bruke manuell sortering i stedet?",
   "manualOrderConfirmDetail": "Den manuelle rekkefølgen du satte tidligere i {{section}}, forsvinner.",
   "manualOrderConfirmAction": "Bytt til manuell",
-  "githubSupport": "Støtt Leafen på GitHub"
+  "githubSupport": "Støtt Leafen på GitHub",
+  "workspaceUnread": "Arbeidsområder ikke lest"
 }

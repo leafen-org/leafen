@@ -7,8 +7,7 @@ type HeldPlace = Pick<Page, "parentId" | "inTrash">;
 
 /**
  * The pages a person's change of a page's place edits, as the server notes
- * them (page_place_parent_edits.go) and Notion's shows them (seen
- * 2026-11-27, two tabs at two times, a section sorted by last edit): the
+ * them (page_place_parent_edits.go), as a section sorted by last edit shows: the
  * page it leaves and the page it goes into, dragged or moved with the move
  * window; its parent as it goes to the trash, or as it takes another place
  * among its siblings, unless only to keep an order shown. A page coming back

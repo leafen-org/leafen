@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"encoding/json"
+	"slices"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -23,7 +24,7 @@ const mcpCommentDeletionTurns = 64
 
 type notionMCPUpdateCommentInput struct {
 	CommentID string `json:"comment_id" jsonschema:"The comment's id, as notion-get-comments or notion-create-comment gives it"`
-	Markdown  string `json:"markdown" jsonschema:"The comment's whole new text, inline Markdown as notion-create-comment reads it: it replaces the text, so keep what should stay"`
+	Markdown  string `json:"markdown" jsonschema:"The comment's whole new text, inline Markdown as notion-create-comment reads it: it replaces the text, so keep what should stay. Its files stay; a file's tag on a line of its own adds one"`
 }
 
 type notionMCPDeleteCommentInput struct {
@@ -65,7 +66,7 @@ func registerMCPCommentEditTools(server *mcp.Server, app core.App) {
 	idempotent := &mcp.ToolAnnotations{IdempotentHint: true}
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "notion-update-comment", Title: "Edit a Leafen comment",
-		Description: "Replace the text of a comment you wrote with the whole corrected text, as inline Markdown (marks, links, mentions and dates as notion-create-comment reads them; no headings or lists). To fix a comment, edit it rather than deleting it and writing a new one. Only your own comments can be edited.",
+		Description: "Replace the text of a comment you wrote with the whole corrected text, as inline Markdown (marks, links, mentions and dates as notion-create-comment reads them; no headings or lists). To take off one of its files (they stay, notion-get-comments listing them in attachment-urls), as its menu's Delete does, send the comment's body without that file's ID in attachmentIds with leafen_call PATCH /pages/{pageId}/comments/{commentId}. To fix a comment, edit it rather than deleting it and writing a new one. Only your own comments can be edited.",
 		Annotations: idempotent,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, input notionMCPUpdateCommentInput) (*mcp.CallToolResult, notionMCPUpdateCommentOutput, error) {
 		return updateMCPNotionComment(ctx, app, input)
@@ -93,6 +94,32 @@ func registerMCPCommentEditTools(server *mcp.Server, app core.App) {
 	})
 }
 
+// mcpCommentKeptFiles are an edited comment's files: the ones it held, then
+// those its new Markdown attaches that it didn't, at most three in all as a
+// comment holds. Taking one off is the file menu's Delete, which sends the
+// comment's body with the rest (PATCH /pages/{pageId}/comments/{commentId}).
+func mcpCommentKeptFiles(stored, written json.RawMessage) ([]string, error) {
+	held, err := commentAttachmentIDs(stored)
+	if err != nil {
+		return nil, failedBecause(errMCPToolFailed, err)
+	}
+	added, err := commentAttachmentIDs(written)
+	if err != nil {
+		return nil, failedBecause(errMCPToolFailed, err)
+	}
+	files := append([]string(nil), held...)
+	for _, id := range added {
+		if !slices.Contains(files, id) {
+			files = append(files, id)
+		}
+	}
+	if len(files) > notionCommentMaximumFiles {
+		return nil, mcpInvalid("Comments support at most %d file attachments: this one has %d, and its files stay when its text is edited.",
+			notionCommentMaximumFiles, len(held))
+	}
+	return files, nil
+}
+
 // mcpCommentToChange is a comment found by its ID alone, with what it is on
 // authorized for change by the connection's person.
 func mcpCommentToChange(app core.App, authority mcpAuthority, raw, kind string) (storedComment, mcpCommentTargetAuthorization, error) {
@@ -103,7 +130,7 @@ func mcpCommentToChange(app core.App, authority mcpAuthority, raw, kind string) 
 			id = rootID
 		}
 	}
-	target, err := authorizeMCPReplyTarget(app, authority, id, kind)
+	target, err := authorizeMCPReplyTarget(app, authority, id, strings.TrimSpace(raw), kind)
 	if err != nil {
 		return storedComment{}, mcpCommentTargetAuthorization{}, err
 	}
@@ -156,18 +183,29 @@ func updateMCPNotionComment(ctx context.Context, app core.App, input notionMCPUp
 		return nil, notionMCPUpdateCommentOutput{}, mcpReasoned(err)
 	}
 	// The new words take the old ones' place; what the comment is on — the
-	// words it quotes, the property it is on — stays.
+	// words it quotes, the property it is on — and its files stay, as a
+	// person's edit and the public API's keep them: notion-get-comments gives
+	// the files apart from the text, so text written back as read names none.
 	body := map[string]any{}
 	replacement := map[string]any{}
 	if json.Unmarshal([]byte(row.BodyJSON), &body) != nil || json.Unmarshal(written, &replacement) != nil {
 		return nil, notionMCPUpdateCommentOutput{}, errMCPToolFailed
 	}
-	for _, field := range []string{"type", "rich", "attachmentIds"} {
+	for _, field := range []string{"type", "rich"} {
 		if value, ok := replacement[field]; ok {
 			body[field] = value
 		} else {
 			delete(body, field)
 		}
+	}
+	files, err := mcpCommentKeptFiles(json.RawMessage(row.BodyJSON), written)
+	if err != nil {
+		return nil, notionMCPUpdateCommentOutput{}, err
+	}
+	if len(files) > 0 {
+		body["attachmentIds"] = files
+	} else {
+		delete(body, "attachmentIds")
 	}
 	merged, err := json.Marshal(body)
 	if err != nil {

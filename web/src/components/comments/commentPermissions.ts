@@ -12,11 +12,9 @@ export type CommentPowers = {
 
 /**
  * Who may change what of a comment, as the server answers it
- * (comment_policy.go) and as Notion's (seen 2026-12-02 in Chrome, a Business
- * workspace's owner, a member with full access who made the page, a member
- * who may edit and a guest, two tabs): its words and files are its writer's
- * alone — Notion's menu offers the workspace's owner a file's delete from
- * another's comment, which its own server refuses, so none is offered here —
+ * (comment_policy.go) and: its words and files are its writer's
+ * alone — the workspace's owner is offered no file's delete from
+ * another's comment —
  * and deleting it is its writer's or the workspace owner's, at any role that
  * may comment there; a member with full access, the page's maker too, can't
  * delete another's. An open suggestion's thread goes when it is settled.

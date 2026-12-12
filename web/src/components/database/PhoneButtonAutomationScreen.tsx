@@ -14,11 +14,10 @@ import "./automationPhoneSheet.css";
 const styles = mergeStyleModules(editorStyles, own);
 
 /**
- * A button property's "자동화 편집" on a phone, as Notion's Android (seen
- * 2026-12-06 on the A90's Chrome at 411 in two tabs): a step of its sheet, not
- * a window — its head a grey "←", "자동화 편집" and a blue "완료", either one
- * back to where it opened; the button's name across the white sheet with its
- * ⓧ, "다음 경우에 사용:" over the one "버튼 클릭" card, the line, and "작업"
+ * A button property's "자동화 편집" on a phone: a step of its sheet, not a window —
+ * its head a grey "←", "자동화 편집" and a blue "완료", either one back to where it
+ * opened; the button's name across the white sheet with its ⓧ, "다음 경우에 사용:"
+ * over the one "버튼 클릭" card, the line, and "작업"
  * over its actions and "새 작업". Inside a sheet (a database page's "속성
  * 편집") it takes that sheet's place at its height; from a column's sheet it
  * is a whole sheet of its own over it. Its name is the one the button shows,

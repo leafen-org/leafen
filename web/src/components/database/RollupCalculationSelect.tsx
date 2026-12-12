@@ -20,14 +20,13 @@ const rollupFunction = (key: string) => (key === "count_all" ? "count" : key) as
 const GROUP_SEPARATOR = "\u001f";
 
 /**
- * A rollup's "계산" setting, as Notion's (seen 2026-10-10): the row names the
- * calculation, and below it opens Notion's menu — "원본 표시", "고유한 값
- * 표시" (not for a checkbox), then "수", "비율(%)" and, by the target's type,
- * "추가 옵션" or "날짜", each opening its calculations beside the menu. A
- * status's "그룹별 개수" and "그룹별 퍼센트" open its groups in turn (seen
- * 2026-11-12).
+ * A rollup's "계산" setting: the row names the calculation, and below it
+ * opens a menu — "원본 표시", "고유한 값 표시" (not for a checkbox), then "수",
+ * "비율(%)" and, by the target's type, "추가 옵션" or "날짜", each opening its
+ * calculations beside the menu. A status's "그룹별 개수" and "그룹별 퍼센트" open its
+ * groups in turn.
  */
-export function RollupCalculationSelect({ label, ariaLabel, icon, value, targetType, statusGroups, group, unavailable, disabled = false, unset = false, plainClassName, onChange }: {
+export function RollupCalculationSelect({ label, ariaLabel, icon, value, targetType, statusGroups, group, disabled = false, unset = false, plainClassName, onChange }: {
   label: string;
   /** Drawn as a plain choice of this class, its value and "⌄", as a cell's rollup form has it. */
   plainClassName?: string;
@@ -39,37 +38,35 @@ export function RollupCalculationSelect({ label, ariaLabel, icon, value, targetT
   statusGroups?: readonly { id: string; label: string }[];
   /** The status group the calculation counts. */
   group?: string;
-  /** The calculation is not one the target's type offers. */
-  unavailable: boolean;
-  /** Until the rollup's relation is chosen, as Notion's dims it. */
+  /** Until the rollup's relation is chosen. */
   disabled?: boolean;
-  /** No relation is chosen yet: a setting row shows no calculation, as Notion's "계산" row (seen 2026-11-19). */
+  /** No relation is chosen yet: a setting row shows no calculation. */
   unset?: boolean;
   onChange(fn: NotionRollupFunction, group?: string): void;
 }) {
-  const { t } = useTranslation(["propertyTypeConfig", "tableView", "propertyCell"]);
+  const { t } = useTranslation(["propertyTypeConfig", "tableView"]);
   const [open, setOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null), menuRef = useRef<HTMLDivElement>(null), id = useId();
   const calculations = rollupCalculationChoices(targetType);
   const nameOf = (fn: NotionRollupFunction) => fn === "show_original" || fn === "show_unique"
     ? t(`propertyTypeConfig:rollupFunctions.${fn}`) : t(`tableView:calculations.${menuKey(fn)}`);
-  // Escape or a pick gives the keys back to its row, ringed, as Notion's
-  // (2026-11-15, Chrome, no script before the action; judged by the screen
-  // and one typed letter: 속성 편집 › 계산 pressed, Escape — the 계산 row
-  // ringed, the letter landing nowhere).
+  // Escape or a pick gives the keys back to its row, ringed.
   const close = (restore = false) => {
     if (restore) buttonRef.current?.focus({ preventScroll: true });
     setOpen(false);
   };
   // Under the row at its end, kept under and moved up at the window's foot,
-  // as Notion's rollup "계산" list opens (seen 2026-11-02).
+  // as the rollup "계산" list opens; under a cell form's plain choice from its
+  // start instead, slid in at the window's end, as that form's other lists.
   const place = usePopoverPlacement(menuRef, open ? (size, viewport) => placeAround(popoverRectOf(buttonRef.current)!, size, viewport,
-    { gap: 0, align: "end", keepSide: true }) : null, [open], undefined,
+    { gap: 0, align: plainClassName ? "start" : "end", keepSide: true }) : null, [open], undefined,
     { kind: "menu", restoreFocus: false, onEscape: () => close(true), onOutsidePress: () => close(), inside: () => [buttonRef.current] });
   const groups: TableCalculationGroup[] = calculations.groups.map((group) => ({
     key: group.key, items: group.items.map((fn) => menuKey(fn) as TableCalculation),
   }));
-  const shown = unavailable ? t("propertyCell:unavailable") : nameOf(value);
+  // Its calculation by its name, one the target's type no longer offers too (its rolled-up
+  // property's type changed): the row reads "합계" beside its band.
+  const shown = nameOf(value);
   const perGroup = targetType === "status" && statusGroups?.length ? ["count_per_group", "percent_per_group"] : [];
   const choices = Object.fromEntries(perGroup.map((fn) => [fn, (statusGroups ?? []).map((item) => ({
     key: `${fn}${GROUP_SEPARATOR}${item.id}`, label: item.label,
@@ -86,7 +83,7 @@ export function RollupCalculationSelect({ label, ariaLabel, icon, value, targetT
         if (fieldEscape(event)) { event.preventDefault(); event.stopPropagation(); close(true); }
       }}>
       <CalculationMenu label={ariaLabel} focusOnOpen leading={calculations.leading.map((fn) => ({ key: fn, label: nameOf(fn) }))}
-        groups={groups} picked={unavailable ? "" : menuKey(value)} choices={choices}
+        groups={groups} picked={menuKey(value)} choices={choices}
         pickedChoice={group ? `${value}${GROUP_SEPARATOR}${group}` : undefined}
         onPick={(key) => {
           const [fn, picked] = key.split(GROUP_SEPARATOR);

@@ -12,9 +12,7 @@ const INLINE_COMMENTS = ["default", "minimal"] as const;
 export type RowMenuPhoneLockForMe = { unlockedForMe: boolean; change(unlocked: boolean): unknown };
 
 /**
- * The phone "작업" sheet's "페이지 사용자 지정", as Notion's (seen 2026-11-16
- * on the A90's Chrome at 411, a page's and a locked database's page, each
- * locked and not): in the "작업" sheet's place, a half sheet of two rows,
+ * The phone "작업" sheet's "페이지 사용자 지정": in the "작업" sheet's place, a half sheet of two rows,
  * their comment marks in the words' colour (the settings tone) — page
  * comments' switch, inline comments' "기본 ⌄" opening an untitled half sheet
  * of "기본 ✓ · 최소화". The page locked, a 12px line across the sheet under

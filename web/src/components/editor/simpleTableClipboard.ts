@@ -13,13 +13,13 @@ const escapeHtml = (value: string) => value.replaceAll("&", "&amp;").replaceAll(
 const plain = (spans: readonly GraphTextSpan[]) => spans.map((span) => span.text).join("");
 
 /**
- * Writes chosen cells as Notion's ⌘C on a cell range does (seen 2026-11-09):
+ * Writes chosen cells as ⌘C on a cell range does:
  * the text a tab between cells and a line between rows, the cells as a
  * simple table in HTML, each cell with the color it shows — and the cells
  * themselves for a paste back into a table, which spreads them over cells.
  * A merged cell among them is one cell across its rows and columns in the
  * HTML, the cells under it left out, and comes back merged where they are
- * pasted (Notion, seen 2026-11-10); its text holds the cells one by one.
+ * pasted; its text holds the cells one by one.
  * The cells name the server they were copied on, whose pages they mention.
  */
 export function writeTableCells(data: DataTransfer, grid: CellGrid, colorOf: (row: number, column: number) => string,

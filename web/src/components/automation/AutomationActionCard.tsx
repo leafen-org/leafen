@@ -27,42 +27,39 @@ export function automationCardWords(label: Element | null | undefined) {
 }
 
 /** Handles and menus edit action order; an editor identity fences sibling editors.
- * A heading reads as a sentence around its chip, as Notion's card heads do
+ * A heading reads as a sentence around its chip
  * ("[데이터 소스] 에 페이지 추가"); without one the chip leads the title. A
  * card that is its sentence alone ("Stage 속성을 [Won] 값으로 설정") opens
  * where it is set when pressed; one with fields folds them with its fold mark,
- * arrows into a bar while open and out of a box while folded, as Notion's
- * (seen 2026-10-24; its marks 2026-11-15). */
+ * arrows into a bar while open and out of a box while folded. */
 export function AutomationActionCard({ id, owner, index, count, title, icon, prefix, suffix, heading, sentence, tip: ownTip, problemTip, onOpen, onEdit, types, menu, children,
   fixed = false, onMove, onRemove, onCopy, onAdd }: {
   id: string; owner: string; index: number; count: number; title: string; prefix?: ReactNode; children: ReactNode;
-  /** Its fields always open, its head words alone with no fold mark: "페이지 아이콘 설정"'s (Notion's, seen 2026-11-21). */
+  /** Its fields always open, its head words alone with no fold mark: "페이지 아이콘 설정"'s. */
   fixed?: boolean;
   /** What follows the heading's words ("열기 [중앙에서 보기 ⌄] 에서"). */
   suffix?: ReactNode;
-  /** The action's mark, first after the handle as Notion's. */
+  /** The action's mark, first after the handle. */
   icon?: ReactNode;
   heading?: { before: string; after: string };
   /** The card's whole sentence, pressed to set it. */
   sentence?: ReactNode;
-  /** What its tip says in place of its words: a deleted property's what to do (Notion's, seen 2026-11-11). */
+  /** What its tip says in place of its words: a deleted property's what to do. */
   tip?: string;
   /**
    * What a red card lacks, tipped under its head's row wherever the pointer is
    * on the head but its "⋯" — its mark, its words, its chips — centred on the
-   * card, 300 wide (Notion's, seen 2026-11-21 in a database button's editor
-   * and a database automation's: "아이콘 선택", the destination's and the
-   * general sentence alike, a chip's too). A sentence card's mark tips it
+   * card, 300 wide. A sentence card's mark tips it
    * itself, the card's words tipping under the whole card.
    */
   problemTip?: string;
   onOpen?(): void;
-  /** What its "⋯"'s "편집" does where pressing the card does otherwise: nothing for a deleted property's (Notion's, seen 2026-11-11). */
+  /** What its "⋯"'s "편집" does where pressing the card does otherwise: nothing for a deleted property's. */
   onEdit?(): void;
   types: { type: AutomationActionType; label: string }[];
   /** The action list's own page for a type that asks more first ("속성 편집..."'s properties). */
   menu?: (type: AutomationActionType, after: boolean, controls: { close(): void; back(): void }) => ReactNode | undefined;
-  /** Without one the menu has no "복제": a notification, one to an automation or a button (Notion's, seen 2026-11-08). */
+  /** Without one the menu has no "복제": a notification, one to an automation or a button. */
   onMove(sourceId: string, targetId: string, after: boolean): void; onRemove(): void; onCopy?(): void;
   onAdd(type: AutomationActionType, after: boolean): void;
 }) {
@@ -71,7 +68,7 @@ export function AutomationActionCard({ id, owner, index, count, title, icon, pre
   const [collapsed, setCollapsed] = useState(false), [dropAfter, setDropAfter] = useState<boolean | null>(null);
   const card = useRef<HTMLElement>(null), handle = useRef<HTMLButtonElement>(null), more = useRef<HTMLButtonElement>(null);
   const fieldsId = useId();
-  // A sentence card's words in a tip under it while a mouse is on it, but not on its "⋯" (Notion's, seen 2026-11-11);
+  // A sentence card's words in a tip under it while a mouse is on it, but not on its "⋯";
   // a card with a head and fields has none.
   const tip = useHoverTip();
   const showTip = () => {
@@ -82,7 +79,7 @@ export function AutomationActionCard({ id, owner, index, count, title, icon, pre
   const movable = count > 1;
   useEffect(() => {
     if (!card.current || !handle.current) return;
-    // A card being moved folds, as Notion's does (seen 2026-11-03); a mouse moves it by the pointer's events (pointerDrag).
+    // A card being moved folds; a mouse moves it by the pointer's events (pointerDrag).
     return combine(draggableByPointer({ element: handle.current, getInitialData: () => ({ kind: "automation-action", owner, id }),
       onDragStart: () => setCollapsed(true) }),
       dropTargetByPointer({ element: card.current,
@@ -93,7 +90,7 @@ export function AutomationActionCard({ id, owner, index, count, title, icon, pre
         onDrop: ({ source, self }) => { setDropAfter(null); latest.current(String(source.data.id), id, self.data.after === true); },
       }));
   }, [id, owner, movable]);
-  // Notion's (seen 2026-11-08 in its dialog, 2026-10-24 at 375px): ✎ 편집 for a sentence card, ↑ 위로 옮기기 ·
+  // ✎ 편집 for a sentence card, ↑ 위로 옮기기 ·
   // ↓ 아래로 이동; a line, ↱ 위에 · ↳ 아래에 작업 추가; a line, ⧉ 복제 and 삭제 (red on a phone).
   const choices: AutomationMenuChoice[] = [
     ...(sentence && onOpen ? [{ key: "edit", label: t("edit"), icon: <Pencil size="regular" />, run: onEdit ?? onOpen }] : []),
@@ -119,8 +116,8 @@ export function AutomationActionCard({ id, owner, index, count, title, icon, pre
       event.preventDefault(); onMove(id, event.key === "ArrowUp" ? "previous" : "next", event.key === "ArrowDown");
     }
   };
-  // With two or more actions the grip takes the mark's place as the pointer is on the card, "끌어서 N단계 이동" under it
-  // (Notion's, seen 2026-11-11); one alone has nowhere to go.
+  // With two or more actions the grip takes the mark's place as the pointer is on the card, "끌어서 N단계 이동" under it;
+  // one alone has nowhere to go.
   const grip = movable
     ? <IconTipButton ref={handle} className={styles.actionHandle} label={t("moveAction", { number: index + 1 })} placement="bottom"
       tip={<>{t("moveActionTip.drag")} <span className={tipStyles.tipNote}>{t("moveActionTip.step", { number: index + 1 })}</span></>}
@@ -145,15 +142,15 @@ export function AutomationActionCard({ id, owner, index, count, title, icon, pre
           {collapsed ? <UnfoldCardIcon size="small" aria-hidden="true" /> : <FoldCardIcon size="small" aria-hidden="true" />}
         </button>}
       </>}
-      {/* Its "⋯" tips nothing: the head's tip goes as the pointer comes onto it (Notion's, seen 2026-11-21). */}
+      {/* Its "⋯" tips nothing: the head's tip goes as the pointer comes onto it. */}
       <button ref={more} type="button" aria-label={t("actionMenuFor", { number: index + 1 })} aria-haspopup="menu" aria-expanded={menuOpen}
-        data-icon-tip={headTip ? "" : undefined}
+        data-icon-tip={headTip ? "" : undefined} data-automation-action-more=""
         onPointerEnter={tip.leave} onPointerLeave={event => { if (event.pointerType === "mouse") showTip(); }}
         onClick={() => setMenuOpen(value => !value)}><DotsHorizontal size="regular" /></button>
     </header>
     {tip.tip}
     {menuOpen ? <AutomationCardMenu choices={choices} trigger={more} width={180} align="center" onClose={() => setMenuOpen(false)} /> : null}
-    {adding !== null ? <AutomationActionTypeMenu types={types} trigger={more} onClose={() => setAdding(null)}
+    {adding !== null ? <AutomationActionTypeMenu types={types} trigger={more} fromMenu onClose={() => setAdding(null)}
       page={menu ? (type, controls) => menu(type, adding, controls) : undefined} onAdd={type => onAdd(type, adding)} /> : null}
     {sentence || bodyless ? children : <div id={fieldsId} className={styles.actionFields} hidden={collapsed && !fixed}>{children}</div>}
   </section>;

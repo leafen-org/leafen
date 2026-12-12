@@ -11,10 +11,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A workspace's members and guests as a CSV file, as Notion's 설정 → 일반 →
-// 내보내기 offers to its owner ("Export members as CSV": email, name, role,
-// permission groups and user ID; Notion's help, read 2026-10-12). Leafen
-// keeps one name, so the file has one name column. Its owner, then its
+// A workspace's members and guests as a CSV file, as 설정 → 일반 → 내보내기
+// offers to its owner: email, name, role, permission groups and user ID.
+// Leafen keeps one name, so the file has one name column. Its owner, then its
 // members, then its guests — the people outside it whom its pages are
 // shared with, an address no account has verified having no name or ID.
 // A value a spreadsheet would read as a formula is written as text.

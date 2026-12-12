@@ -17,10 +17,7 @@ export function pageHistoryGraphProperties(database: PageHistoryDatabase): Graph
 /**
  * A version's rows as its view shows them: those its filters keep, in the
  * order its sorts give, as the view then kept them (the history's view
- * settings), as Notion's preview draws a version's view (seen 2026-11-30 in
- * two tabs: a list sorted by a number ascending in that version and in its
- * own order in the one before, and one filtered to numbers over 5 leaving
- * out the row of 1). A view with neither, or one the query can't read,
+ * settings). A view with neither, or one the query can't read,
  * shows them in their order.
  */
 export function pageHistoryViewRows(database: PageHistoryDatabase, view: PageHistoryDatabaseView | undefined,

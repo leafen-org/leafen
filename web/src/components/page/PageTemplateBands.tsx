@@ -14,8 +14,7 @@ import { ButtonTemplateBanner, inButtonTemplate } from "./ButtonTemplateBanner";
  * The band over a page that is, or sits under, a draft rather than a page of
  * its own: a button's (ButtonTemplateBanner), or a database template's — a
  * page under a template, opened whole, draws the template's own band,
- * "다음에서 템플릿을 편집 중입니다. 〈DB〉 ⓘ 복제 주기 ⌄", as Notion's sub-page
- * of a template and its sub-page do (seen 2026-11-16, Chrome 1440). The
+ * "다음에서 템플릿을 편집 중입니다. 〈DB〉 ⓘ 복제 주기 ⌄". The
  * template is known from the path the server reads above the page
  * (page_path_route.go), which the page's bar reads too.
  */

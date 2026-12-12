@@ -1,11 +1,10 @@
-/* The add window, as Notion's (seen 2026-10-07 at 751 and 1280px): at most
-   1000 × 650 in the window's middle, and 40px short of the window's top and
-   bottom when that is less (seen 2026-11-16: 643 at a 723px window, 343 at
-   423, 650 at 844, the new database window and a page's database chooser
-   alike), 12px corners; "×" 24px in, "추가 대상"
+/* The add window: at most 1000 × 650 in the window's middle, and 40px short
+   of the window's top and bottom when that is less (643 at a 723px window,
+   343 at 423, 650 at 844, the new database window and a page's database
+   chooser alike), 12px corners; "×" 24px in, "추가 대상"
    and the place beside it, a 296px field in the middle 16px down; below,
-   a 576px column 84px down. Its colours are Notion's in each theme: opaque,
-   over a shade of the page behind (dark seen 2026-10-07). */
+   a 576px column 84px down. Its colours in each theme are opaque, over a
+   shade of the page behind. */
 
 .overlay {
   --add-shade: var(--modal-shade);
@@ -60,10 +59,9 @@
   box-shadow: var(--add-shadow);
 }
 
-/* The head as Notion's, three columns 24 apart and 24 in: "×", "추가 대상"
+/* The head: three columns 24 apart and 24 in: "×", "추가 대상"
    and the place in at least 190px, the field up to 296 in the middle, the
-   rest shared evenly (minmax(190px, 1fr) minmax(0, 296px) minmax(0, 1fr),
-   read 2026-11-17 in Chrome at 606: 190, 240 and 0, the place cut short).
+   rest shared evenly (minmax(190px, 1fr) minmax(0, 296px) minmax(0, 1fr)).
    A narrow window or a phone's sheet shrinks the field and the place rather
    than running the head past its edge (2026-11-17, Galaxy A90 at 411: a
    296 field at 274.5 ran 147 past the sheet). */
@@ -118,11 +116,7 @@
   white-space: nowrap;
 }
 
-/* "추가 대상" and the place 2 apart in at most 240px, as Notion's (seen
-   2026-12-08 in Chrome, dark, dpr 1, its add window and an empty page's
-   database start window alike: a teamspace's 17-letter name 177.58 at
-   1440; "개인 페이지" 109.11 at 1440 and 101.88 at 800 and 606, where its
-   190px column cuts it). */
+/* "추가 대상" and the place 2 apart in at most 240px. */
 .placeGroup {
   display: flex;
   flex: 0 1 auto;
@@ -159,8 +153,7 @@
   color: var(--icon-tertiary);
 }
 
-/* The place's mark, on its button and its chooser's rows, in a 20px box, as Notion's (seen 2026-12-08 in Chrome,
-   dark, dpr 1, both windows, two tabs): the lock 20, a teamspace's letter
+/* The place's mark, on its button and its chooser's rows, in a 20px box: the lock 20, a teamspace's letter
    13.75 in a 20 tile rounded 3.5; its ⌄ the filled small chevron 8.88 × 14
    in the tertiary icon colour. */
 .place > .placeGlyph,
@@ -220,24 +213,26 @@
   outline: none;
 }
 
-/* Its scroller keeps the scroll bar's room when nothing scrolls, as Notion's (scrollbar-gutter: stable, seen 2026-12-08),
+/* Its scroller keeps the scroll bar's room when nothing scrolls,
    so a short list stands where the cards do. */
 .body {
+  composes: scroller from "../VerticalScroller.module.css";
   flex: 1;
   min-height: 0;
-  overflow-y: auto;
-  scrollbar-gutter: stable;
   padding: 16px 0 24px;
 }
 
+/* Its 576 column, centred by half the room beside it, not automatic margins (VerticalScroller.module.css). */
 .cards,
-.options {
-  width: min(576px, calc(100% - 48px));
-  margin: 0 auto;
+.options,
+.failed {
+  --column-width: min(576px, calc(100% - 48px));
+  width: var(--column-width);
+  margin: 0 max(0px, calc((100% - var(--column-width)) / 2));
 }
 
-/* "빈 페이지" and "빈 데이터베이스": 81px cards, two to a row, the mark above the name, Notion's 20-unit
-   mark drawn 19 high and 8 over the name (seen 2026-12-08 in Chrome, dark, dpr 1). */
+/* "빈 페이지" and "빈 데이터베이스": 81px cards, two to a row, the mark above the name, its 20-unit
+   mark drawn 19 high and 8 over the name. */
 .cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -276,10 +271,9 @@
   outline: none;
 }
 
-/* The list typed words turn the window into (AddPageSearchList), as Notion's (seen 2026-12-08 in Chrome at 1440, dark,
-   dpr 2, two tabs): its groups one under another, each a head over rows 8 apart and 8 over the next group's head, which
+/* The list typed words turn the window into (AddPageSearchList): its groups one under another, each a head over rows 8 apart and 8 over the next group's head, which
    stands 16 down; a head a 16px mark 6 before its 14/20 words in 500 in the secondary colour, 4 over its first row; a row
-   12 round in a half-pixel edge (Notion's borStr), 12 in at top and foot and 22 in from its start, its mark 12 before
+   12 round in a half-pixel edge, 12 in at top and foot and 22 in from its start, its mark 12 before
    its 14/20 name in 500 and a second line 12/16 in the secondary colour 4 under it (a template's line, a source's
    place); the picked one on the window's ground with a blue ring and ↵, 30 from its end. */
 .options {
@@ -371,8 +365,8 @@
 }
 
 /* The row under the pointer, not picked: its hover ground alone, the pick
-   staying where the arrows left it until the pointer moves into another row
-   (Notion's, seen 2026-11-14). */
+   staying where the arrows left it until the pointer moves into another row.
+   */
 .option:hover:not([data-picked="true"]) {
   background: var(--add-hover);
 }
@@ -393,8 +387,7 @@
 }
 
 .failed {
-  width: min(576px, calc(100% - 48px));
-  margin: 12px auto 0;
+  margin-top: 12px;
   color: var(--danger);
   font-size: 14px;
 }
@@ -436,8 +429,7 @@
   outline: none;
 }
 
-/* A place's row, as Notion's in both windows (seen 2026-12-08 in Chrome,
-   dark, dpr 1): 8 in, its mark and name 10 further in and 12 short of the
+/* A place's row: 8 in, its mark and name 10 further in and 12 short of the
    row's ✓, which stands 8 after them at the row's end; the mark 20, the name
    10 after it (mark at 18, name at 48 of a 244 row). */
 .chooserItem {

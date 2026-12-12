@@ -2,10 +2,10 @@ import { useSyncExternalStore } from "react";
 
 /**
  * The workspace this page went into from the switcher's menu, until the page
- * loads again. Notion's switcher says "게스트" after a guest workspace's name
+ * loads again. The switcher says "게스트" after a guest workspace's name
  * only then: chosen from its menu the tag shows, and every load after that,
- * or a guest workspace a link or the address opens, shows the name alone
- * (seen 2026-11-12, at 1440 and 1024 wide). A switch to another account
+ * or a guest workspace a link or the address opens, shows the name alone.
+ * A switch to another account
  * starts the page over; that start takes its workspace from the switch's
  * request and says so here (useAuthenticatedBootstrap.ts).
  */

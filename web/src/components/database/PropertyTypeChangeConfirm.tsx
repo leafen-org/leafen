@@ -33,10 +33,10 @@ type PendingTypeChange = {
   nextType: PropertyType;
 };
 
-// The server converts existing cells for every type change except title and
-// place, which keep their own lifecycles. Changes to relation go to the
-// relation conversion dialog.
-const SERVER_UNCONVERTIBLE_TYPES = new Set<PropertyType>(["title", "place"]);
+// The server converts existing cells for every type change except title,
+// which keeps its own lifecycle. Changes to relation go to the relation
+// conversion dialog.
+const SERVER_UNCONVERTIBLE_TYPES = new Set<PropertyType>(["title"]);
 
 function typeChangeIsServerConvertible(
   currentType: PropertyType,
@@ -50,10 +50,9 @@ function typeChangeIsServerConvertible(
 /**
  * Guard for property type changes: blocks transitions the server does not
  * convert, asks before ending a two-way relation, and applies every other
- * change at once, values or not, as Notion's (seen 2026-10-14 and
- * 2026-11-11: text "abc" made a number is empty, unasked). The change's
- * "Property type changed." notice offers Undo, which puts the original cells
- * back, and ⌘Z / ⌘⇧Z take it back and make it again.
+ * change at once, values or not. The change's "Property type changed."
+ * notice offers Undo, which puts the original cells back, and ⌘Z / ⌘⇧Z take
+ * it back and make it again.
  *
  * Shared by every type-change path (table column header, row property panel,
  * view-settings property detail).
@@ -74,10 +73,9 @@ export function usePropertyTypeChangeConfirm() {
       setPending({ kind: "unsupported", propName: prop.name, nextType });
       return;
     }
-    // Ending a two-way relation is asked first, values or not, as Notion's (seen 2026-11-04). From a table's
-    // column menu the menu closes as the card shows, and "취소" leaves nothing open, the page's body focused and
-    // a typed letter landing nowhere, as Notion's (유형 변경 › 텍스트 pressed, measured twice on 2026-11-15 in
-    // Chrome 1440 in different tabs, no script before the action, the screen and one typed letter after it).
+    // Ending a two-way relation is asked first, values or not. From a table's column menu the menu closes as
+    // the card shows, and "취소" leaves nothing open, the page's body focused and a typed letter landing nowhere
+    // (유형 변경 › 텍스트 pressed).
     if (prop.type === "relation" && prop.config?.relatedPropertyId && nextType !== "relation") {
       if (closeAsker) {
         closeAsker();
@@ -95,7 +93,7 @@ export function usePropertyTypeChangeConfirm() {
 
   // Cancelled, the card gives the keys back to what asked, the menu or panel
   // that asked still open under it (a row page's or the view settings'
-  // property; Notion's not measured there).
+  // property).
   function closeDialog(restoreFocus: boolean) {
     setPending(null);
     if (restoreFocus) giveFocusBack({ to: restoreFocusRef.current });
@@ -110,8 +108,7 @@ export function usePropertyTypeChangeConfirm() {
   }
 
   // The app's one confirmation card, over the menu that asked; cancel, the
-  // safe answer, takes focus (2026-10-17: it was drawn apart, its buttons
-  // side by side).
+  // safe answer, takes focus.
   const typeChangeConfirmDialog = pending
     ? createPortal(
         <ConfirmCard

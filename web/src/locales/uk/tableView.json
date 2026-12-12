@@ -10,6 +10,8 @@
   "editProperty": "Редагувати властивість",
   "verified": "Підтверджено",
   "verifiedUntil": "До {{date}}",
+  "verifiedForTip": "Підтверджено <name>{{name}}</name> з {{start}} до {{end}} ({{time}})",
+  "verifiedOnTip": "Підтверджено <name>{{name}}</name> {{date}}",
   "verificationFilterVerified": "Підтверджено",
   "verificationFilterExpired": "Прострочено",
   "verificationFilterEmpty": "Порожньо",

@@ -1,7 +1,7 @@
-/* A source row of a desktop list (DataSourceListRow), as Notion's (seen
-   2026-11-19 and 2026-11-20 in Chrome at 1440): 28px for the name alone, its
-   mark 20 and name centred 8px in; 45 with where it sits under the name, the
-   two lines 2px apart centred in it and the mark 1px lower than alone. */
+/* A source row of a desktop list (DataSourceListRow): 28px for the name
+   alone, its mark 20 and name centred 8px in; 45 with where it sits under
+   the name, the two lines 2px apart centred in it and the mark 1px lower
+   than alone. */
 .row {
   display: flex;
   flex: none;

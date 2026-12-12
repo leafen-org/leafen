@@ -1,6 +1,5 @@
-/* The "New" line before a thread's first comment the reader hasn't read, as
-   Notion's (seen 2026-11-25 in Chrome at 1440 and 900, dpr 1, two tabs at
-   different times): a 1.5px rounded rule in the page's pale blue across the
+/* The "New" line before a thread's first comment the reader hasn't read:
+   a 1.5px rounded rule in the page's pale blue across the
    column, its pill in the middle 12px from either side — 11/500 blue on
    light blue, round 4, 2px 4px in. */
 .line {
@@ -27,7 +26,7 @@
   white-space: nowrap;
 }
 
-/* In a card, before a reply (Notion's beside a block, open or closed, and in
+/* In a card, before a reply (beside a block, open or closed, and in
    a block's window): in the card's 16px gaps between comments it stands 8px
    under the comment before and 12px over the reply's face. The thread's line
    down the faces' column, 11.25px in, runs on through it to 6px over that
@@ -48,13 +47,12 @@
 }
 
 /* A closed card's "답글 N개 더 보기" hiding the first new reply: the pill
-   alone, 6px after the words (Notion's, seen 2026-11-25 at 1440, two tabs). */
+   alone, 6px after the words. */
 .pill[data-shape="more"] {
   margin-inline: 6px;
 }
 
-/* Under a page's title, before a thread new as a whole (Notion's, seen
-   2026-11-25 at 1440, two tabs): 4px under the thread before and 12px over
+/* Under a page's title, before a thread new as a whole: 4px under the thread before and 12px over
    the thread's frame, its face 20px under the line's row. */
 .line[data-shape="thread"] {
   margin: 0 0 12px;
@@ -63,8 +61,7 @@
 /* Before the first new reply of an opened thread drawn flat: a 1px rule laid
    over the room above the reply, 8px over its face, from its words to the
    column's end, "New" bare at its end 12px after it — taking no room of its
-   own (Notion's under a page's title, in "모든 토론" and in a feed post's
-   discussion, seen 2026-11-25 at 1440, two tabs each). */
+   own. */
 .line[data-shape="reply"] {
   position: absolute;
   inset-block-start: var(--new-line-top, 0);
@@ -86,11 +83,8 @@
 }
 /* A touch screen shows a comment's buttons always (CommentHoverActions), and
    the reply's stand at its head's top right, just under the "New": the word
-   stays over them, whole, as Notion's on a touch screen reads above its
-   reply's buttons (seen 2026-12-05 on a Galaxy A90 at 411 in Chrome, two tabs
-   at different times: the buttons' top 3px into the word's 14.3px line, its
-   letters clear). A mouse's buttons, up only under the pointer, keep theirs
-   over it, as Notion's. */
+   stays over them, whole. A mouse's buttons, up only under the pointer, keep theirs
+   over it. */
 :global([data-touch="true"]) .line[data-shape="reply"] {
   z-index: 3;
 }

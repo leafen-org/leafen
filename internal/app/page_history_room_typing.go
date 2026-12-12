@@ -8,8 +8,8 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // storeRoomTypingBeforeLock stores the typing a page's open room holds
 // before a change to its lock, as a restore stores it (page_history.go): the
-// lock's version comes after what was typed before it, as Notion's version of
-// a lock shows the lines typed a moment before. Held in the room past the
+// lock's version comes after what was typed before it, showing the lines
+// typed a moment before. Held in the room past the
 // lock, the typing reached no version until the next typing after it, and
 // the lock's version showed those lines empty (2026-11-16).
 func storeRoomTypingBeforeLock(event *core.RequestEvent, pageID string, lockChange bool) {

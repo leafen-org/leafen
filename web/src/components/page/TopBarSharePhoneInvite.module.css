@@ -1,7 +1,7 @@
 /* The phone share sheet's invite screen (SharePhoneInvite in TopBarSharePhone.tsx), apart from the sheet's
    other screens; its grey fields take the sheet's tint. */
 
-/* The invite screen, as Notion's "사용자 초대" (seen 2026-10-27): the field
+/* The invite screen: the field
    on white under the head, then grey headings over flat white rows. */
 .screen {
   --share-tint: rgba(42, 28, 0, 0.07);
@@ -14,7 +14,7 @@
   --share-tint: rgba(255, 255, 243, 0.082);
 }
 
-/* As Notion's phone invite field (seen 2026-11-12, 402pt): 42 tall with a line under it; the people chosen
+/* 42 Tall with a line under it; the people chosen
    are grey chips on their own rows, 6 apart, and the field's words go on a row under them, 67 in all with one row. */
 .inviteField {
   display: flex;
@@ -28,8 +28,8 @@
   background: var(--bg-elevated);
 }
 
-/* The line under the head lies on the field's white, not the head's grey, as
-   Notion's (seen 2026-11-12 at 402pt: rgb(240, 239, 237) in the light): the
+/* The line under the head lies on the field's white, not the head's grey:
+   the
    field draws it in the head's place. */
 :global([data-phone-sheet][data-share-phone-invite][data-share-invite-step] > [data-even="true"]) {
   border-bottom: 0;
@@ -52,7 +52,7 @@
   font-size: 17px;
 }
 
-/* One grey chip for an address, a member, a guest or a group alike, as Notion's phone (unlike its desktop's
+/* One grey chip for an address, a member, a guest or a group alike, as on a phone (unlike the desktop's
    guest colour): 24 tall, 16px words 8 in, a thin 9px cross in 14 six after them and seven from the end. */
 .chip {
   display: inline-flex;
@@ -87,7 +87,7 @@
   color: var(--icon-secondary);
 }
 
-/* A heading over a group of rows, as Notion's (seen 2026-11-12 at 402pt): its 16.5 line 28.625 under
+/* A heading over a group of rows: its 16.5 line 28.625 under
    what is above and 8.625 over the rows, 53.75 in all; under a row it starts on that row's bottom line,
    so "사용자 선택" stands 52.75 between the role row and the first person. */
 .screenLabel {
@@ -121,8 +121,7 @@
 }
 
 /* A group of rows has its top line on the screen's grey and the rest on the
-   rows' white, as Notion's (seen 2026-11-12 at 402pt: rgb(234, 232, 230) over
-   "전체 허용" and the first person, rgb(240, 239, 237) under each). */
+   rows' white. */
 .screenLabel + .screenRow {
   box-shadow: 0 -1px 0 var(--border-subtle);
 }
@@ -152,7 +151,74 @@
   height: 28px;
 }
 
-/* "(나)" after the inviting person's name, in the secondary grey (Notion's, seen 2026-11-12). */
+/* "(나)" after the inviting person's name, in the secondary grey. */
 .screenYou {
   color: var(--text-secondary);
+}
+
+/* The role of one it is shared with already, at their row's end in the secondary grey (as the computer's
+   "이미 공유한 대상" rows say it). */
+.screenRole {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: 15px;
+}
+
+/* "ⓘ" help after the lists, a row of its own after a 27 gap with the group's lines, its words in the secondary
+   grey. */
+.screenHelp {
+  margin-block-start: 27px;
+  box-shadow: 0 -1px 0 var(--border-subtle);
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+/* On a touch screen wider than a phone the step is the window in the middle (PhoneSheetWindow). */
+/* The window's body keeps its rows 4 in (PhoneSheetWindow.module.css .rows): the step runs edge to edge as the phone's. */
+.screen[data-window="true"] {
+  margin: -4px;
+}
+
+.screen[data-window="true"] .screenLabel {
+  padding-block: 12px 8px;
+  padding-inline: 12px;
+  font-size: 12px;
+}
+
+.screen[data-window="true"] .inviteField + .screenLabel {
+  padding-block-start: 9px;
+}
+
+.screen[data-window="true"] .screenRow {
+  gap: 8px;
+  min-height: 29px;
+  padding-inline: 12px;
+  border-bottom: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 14px;
+}
+
+.screen[data-window="true"] .screenRow[data-person] {
+  padding-inline-start: 12px;
+  font-size: 16px;
+}
+
+.screen[data-window="true"] .screenRole {
+  font-size: 14px;
+}
+
+.screen[data-window="true"] .screenHelp {
+  width: auto;
+  gap: 10px;
+  margin-block-start: 3px;
+  margin-inline: 12px;
+  padding-inline: 0;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 14px;
+}
+
+.screen[data-window="true"] .screenHelp[data-person] {
+  padding-inline-start: 0;
+  font-size: 14px;
 }

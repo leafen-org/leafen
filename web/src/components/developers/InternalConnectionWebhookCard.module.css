@@ -1,5 +1,4 @@
-/* A subscription's card, as Notion's (measured live 2026-11-21 at 1440, dpr
-   2, dark): 20px under the tabs, the page's width with a faint line, 10px
+/* A subscription's card: 20px under the tabs, the page's width with a faint line, 10px
    round, 24px in; each part a bold 14/20 name, a 14/20 gray line 4px under
    it and, 12px under that, its value in a dimmed text field (the shared
    .textField, 4px above and below a 26px line: 34 high, 15px faint words);
@@ -63,7 +62,7 @@ input.value:disabled {
   text-overflow: ellipsis;
 }
 
-/* "실패한 이벤트 보기" under the address at its end, as Notion's: 8px under
+/* "실패한 이벤트 보기" under the address at its end: 8px under
    the field, 20px high, 6px in, 12px blue words; the next part starts 24px
    under it. */
 .failures {
@@ -154,8 +153,8 @@ input.value:disabled {
   font-weight: 600;
 }
 
-/* Notion's line ends 640px from the card's inside with its 25px indent,
-   0.2em over the card's foot. */
+/* The line ends 640px from the card's inside with its 25px indent, 0.2em
+   over the card's foot. */
 .warning span {
   grid-column: 1 / -1;
   max-width: 640px;
@@ -165,7 +164,7 @@ input.value:disabled {
   line-height: 21px;
 }
 
-/* The red words and the blue button together at the end, as Notion's; on a
+/* The red words and the blue button together at the end; on a
    card too narrow for all three they go under "⚠ 인증" rather than past the
    card's edge. */
 .footer {

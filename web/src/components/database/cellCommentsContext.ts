@@ -11,7 +11,7 @@ type CellDiscussing = { rowId: string; propertyId: string; kept?: boolean };
 /**
  * The words a new comment is being written on, or its draft was put away
  * for, which show marked until its draft is deleted, and once it is sent
- * until the value brings its thread's mark (Notion's, seen 2026-11-12).
+ * until the value brings its thread's mark.
  */
 export type CellCommentPending = { rowId: string; propertyId: string; start: number; end: number; kept: boolean; sent?: boolean };
 
@@ -37,7 +37,7 @@ export type CellCommentsShown = {
   marks: ReadonlyMap<string, { count: number; commentId: string }>;
   /**
    * The values with an open discussion, by row, their properties' ids one a
-   * line, as Notion's cell keeps its mark while any is open (seen 2026-11-03).
+   * line, as a cell keeps its mark while any is open.
    */
   discussedIn: ReadonlyMap<string, string>;
   /** How many comments, replies too, a row's open discussions as a page hold, not those on one of its values. */
@@ -65,28 +65,27 @@ export function cellCommentsShownStore(first: CellCommentsShown): CellCommentsSh
 }
 
 /**
- * A database cell's comments, as Notion's (seen 2026-10-31): "댓글" in a
- * text cell's selection bar opens a field under the chosen words that
- * starts a thread on the property quoting them; the server marks the words
- * with the thread in the cell's value (comment_cell_anchors.go), which show
- * marked while the thread is open (CellCommentMarks), and pressing them opens
- * that thread under them. The row page's property discussions mark them the
- * same way. It stays the same while discussions open and close; what the
- * cells show of them is in `shown`.
+ * A database cell's comments: "댓글" in a text cell's selection bar opens a
+ * field under the chosen words that starts a thread on the property quoting
+ * them; the server marks the words with the thread in the cell's value
+ * (comment_cell_anchors.go), which show marked while the thread is open
+ * (CellCommentMarks), and pressing them opens that thread under them. The row
+ * page's property discussions mark them the same way. It stays the same while
+ * discussions open and close; what the cells show of them is in `shown`.
  */
 export type CellComments = {
   start(at: { rowId: string; property: CellProperty; quote: string; start: number; end: number; rect: DOMRect }): void;
-  /** A cell's "댓글" under the pointer: a discussion on the whole value, as Notion's (seen 2026-11-03), under the cell pressed. */
+  /** A cell's "댓글" under the pointer: a discussion on the whole value, under the cell pressed. */
   property(at: { rowId: string; property: CellProperty; quote: string; cell: HTMLElement }): void;
   /** A new comment is being written on a value in its row's page over the view, or its draft kept there, or neither now. */
   drafting(at: CellDiscussing & { kept: boolean } | null): void;
   /**
    * Words pressed that threads were left on: the first of them still open,
-   * as Notion's opens the open one where a resolved one overlaps it (seen
-   * 2026-11-11); with none open, nothing.
+   * as the open one opens where a resolved one overlaps it; with
+   * none open, nothing.
    */
   open(at: { rowId: string; property: CellProperty; commentIds: readonly string[]; rect: DOMRect }): void;
-  /** A row's comment count pressed: its discussions, under the count (Notion's, seen 2026-11-05). */
+  /** A row's comment count pressed: its discussions, under the count. */
   openRow(at: { rowId: string; rect: DOMRect }): void;
   /** Whether this reader may start a discussion here. */
   canComment: boolean;
@@ -146,8 +145,8 @@ export function useCellCommentPending(rowId: string, propertyId: string): CellCo
 
 /**
  * Whether the reader may comment on the database's page, read only or not:
- * a reader who may only read gets no "댓글" on its cells, as Notion's cells
- * don't answer a read-only guest's press (seen 2026-11-07). Without a page
- * that says, a read-only database takes no comments.
+ * a reader who may only read gets no "댓글" on its cells, as cells don't
+ * answer a read-only guest's press. Without a page that says, a
+ * read-only database takes no comments.
  */
 export const DatabaseCommentAccessContext = createContext(false);

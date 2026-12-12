@@ -26,13 +26,10 @@ export type TableCellValueReading = {
 
 /**
  * A table cell's value tools under the pointer or holding the focus
- * (PropertyValueTools): "댓글" — with its comments' number on a value
- * under discussion — and "클립보드에 복사", a rollup's "롤업
- * 구성" first, on a value that shows something and its reader may see —
- * the same for a table's cells and a timeline's table's, as Notion's
- * (seen 2026-11-24 at 1685, dark: in both, a number's tray 4px in from its
- * cell's start and 6px down, a date's at its end, a choice's "댓글" alone,
- * none on a checkbox or the name).
+ * (PropertyValueTools): "댓글" — with its comments' number on a value under
+ * discussion — and "클립보드에 복사", a rollup's "롤업 구성" first, on a value that
+ * shows something and its reader may see — the same for a table's cells
+ * and a timeline's table's.
  */
 export function TableCellValueTools({ shown, cell, page, property, hidden, read, configure }: {
   shown: CellToolsShown;

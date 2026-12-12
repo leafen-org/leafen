@@ -117,7 +117,7 @@
 }
 
 /* Notion's pill tabs: the shown one on a faint fill, the others dimmer. A
- * row wider than the frame runs on past its edge, as Notion's scrolls. */
+ * row wider than the frame runs on past its edge. */
 .pillTabs {
   display: flex;
   gap: 1px;

@@ -52,18 +52,16 @@ function chooseFromTab(tab: HTMLElement, down: boolean) {
 }
 
 /**
- * ↑ or ↓ on a database's view tab, with the focus there, as Notion's (seen
- * 2026-11-26 in Chrome at 1440 in two tabs at different times, a database
- * of a table, a board and a list between two lines and fifteen, judged after
- * the key only): with nothing chosen before, ↓ chose the page's first block
- * and scrolled to the page's top, ↑ its last block and scrolled to its foot
- * (a table's tab, a list's) or, with a board shown, nothing; a block chosen
- * and let go by a press on a tab came back with ↓ or ↑ — of two stretched
- * by Shift+↓, the one the stretch ended on (seen once) —, a letter after it
- * going nowhere and a second ↓ walking on to the next block; a card chosen
- * on the board and let go by the table's or the list's tab came back as its
- * row there, its tab keeping the ring. Heard last, after the keys of what is
- * chosen: an arrow nothing took, the browser's scroll held back.
+ * ↑ or ↓ on a database's view tab, with the focus there: with nothing chosen
+ * before, ↓ chose the page's first block and scrolled to the page's top, ↑
+ * its last block and scrolled to its foot (a table's tab, a list's) or, with
+ * a board shown, nothing; a block chosen and let go by a press on a tab came
+ * back with ↓ or ↑ — of two stretched by Shift+↓, the one the stretch ended
+ * on, a letter after it going nowhere and a second ↓ walking on to the next
+ * block; a card chosen on the board and let go by the table's or the list's
+ * tab came back as its row there, its tab keeping the ring. Heard last,
+ * after the keys of what is chosen: an arrow nothing took, the browser's
+ * scroll held back.
  */
 export function viewTabArrowKey(event: KeyboardEvent, tab: HTMLElement) {
   if ((event.key !== "ArrowDown" && event.key !== "ArrowUp") || event.shiftKey || event.altKey || event.metaKey || event.ctrlKey

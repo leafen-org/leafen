@@ -29,6 +29,7 @@
   "saved": "O proxy está guardado e a ser utilizado",
   "loading": "A carregar o proxy de rede…",
   "managedByApp": "Este servidor é o da própria aplicação de ambiente de trabalho: o proxy define-se nas definições da aplicação, em Contas de servidor → Proxy de rede.",
+  "phoneServer": "Este servidor é o Leafen do próprio telemóvel: liga-se diretamente ao exterior, sem proxy.",
   "readFailed": "Não foi possível ler o proxy de rede",
   "saveFailed": "Não foi possível guardar o proxy de rede"
 }

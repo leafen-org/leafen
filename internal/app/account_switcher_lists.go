@@ -18,8 +18,9 @@ import (
 
 // Lists of another server's workspaces in the switcher. A page another
 // Leafen server
-// serves holds a list key for this server: it reads the person's workspaces
-// and apps — names, icons, whether they are a guest, whether something is
+// serves holds a list key for this server, one for each account signed in
+// here: it reads that account's ID, name and email, and its workspaces and
+// apps — names, icons, whether they are a guest, whether something is
 // unread — and nothing else; no other route knows these keys. A person's full
 // sign-in never leaves this server's own pages. People see and take back the
 // pages that hold their keys; the administrator can turn the lists off.
@@ -161,9 +162,10 @@ func revokeSwitcherKeyRoute(event *core.RequestEvent) error {
 	if !ok {
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
-	result, err := event.App.DB().NewQuery(`UPDATE {{leafen_switcher_keys}} SET [[revoked_at]] = {:now}
+	result, err := event.App.DB().NewQuery(`UPDATE {{leafen_switcher_keys}} SET [[revoked_at]] = {:now}, [[revoked_reason]] = {:reason}
 		WHERE [[id]] = {:id} AND [[user_id]] = {:user} AND [[revoked_at]] = 0`).
-		Bind(dbx.Params{"now": time.Now().UTC().UnixMilli(), "id": event.Request.PathValue("keyId"), "user": user.Id}).Execute()
+		Bind(dbx.Params{"now": time.Now().UTC().UnixMilli(), "id": event.Request.PathValue("keyId"), "user": user.Id,
+			"reason": switcherKeyRevokeReason(event)}).Execute()
 	if err != nil {
 		return switcherFailure(event, err)
 	}
@@ -192,6 +194,11 @@ func switcherListUser(event *core.RequestEvent) (*core.Record, error) {
 	err := event.App.DB().NewQuery(`SELECT [[id]], [[user_id]], [[used_at]] FROM {{leafen_switcher_keys}}
 		WHERE [[key_hash]] = {:hash} AND [[revoked_at]] = 0`).Bind(dbx.Params{"hash": switcherKeyHash(key)}).One(&stored)
 	if errors.Is(err, sql.ErrNoRows) {
+		if signedOut, err := switcherKeyEndedBySignOut(event.App, key); err != nil {
+			return nil, err
+		} else if signedOut {
+			return nil, errSwitcherKeySignedOut
+		}
 		return nil, errSwitcherKeyUnknown
 	}
 	if err != nil {
@@ -223,6 +230,9 @@ func readSwitcherListRoute(event *core.RequestEvent) error {
 		return switcherFailure(event, err)
 	}
 	user, err := switcherListUser(event)
+	if errors.Is(err, errSwitcherKeySignedOut) {
+		return apiError(event, http.StatusUnauthorized, errorCodeSwitcherKeySignedOut, "The list key's account logged out of the page that gave it.")
+	}
 	if errors.Is(err, errSwitcherKeyUnknown) {
 		return apiError(event, http.StatusUnauthorized, errorCodeSwitcherKeyUnknown, "The list key is unknown or was revoked.")
 	}
@@ -244,7 +254,8 @@ func readSwitcherListRoute(event *core.RequestEvent) error {
 	response := switcherListResponse{
 		Origin:     requestOrigin(event.Request),
 		ServerName: settings.ServerName, ServerAlias: settings.ServerAlias,
-		Account:    switcherListAccount{Name: user.GetString("name"), Email: user.Email(), Avatar: user.GetString("profile_avatar")},
+		// The account's ID tells a page holding several of this server's keys which account each reads.
+		Account:    switcherListAccount{ID: user.Id, Name: user.GetString("name"), Email: user.Email(), Avatar: user.GetString("profile_avatar")},
 		Workspaces: []switcherListWorkspace{}, Apps: []switcherListApp{},
 	}
 	rows, guests, err := loadSwitcherWorkspaces(event.App, user.Id)

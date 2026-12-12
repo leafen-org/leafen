@@ -2,10 +2,9 @@ import { i18next } from "@/i18n";
 import { withShownName } from "./menuSearch";
 
 // A page menu row's English name, for a search typed in English on a screen
-// in another language: Notion's page "…" finds its rows by their English
-// names too (seen 2026-11-15 and 2026-11-16 in Korean: "ab" 목차 — "Table of
-// contents" — and on a database 데이터베이스 잠금, "move" 옮기기 and 휴지통으로
-// 이동, "his" 버전 기록, "dup" 복제; "del" nothing, so no other words). A row's
+// in another language: the page "…" finds its rows by their English names
+// too ("ab" 목차 — "Table of contents" — and on a database 데이터베이스 잠금,
+// "move" 옮기기 and 휴지통으로 이동, "his" 버전 기록, "dup" 복제). A row's
 // name is looked up among the menu's catalogs, each line shown → its English.
 
 const MENU_NAMESPACES = ["rowMenu", "topBar"] as const;
@@ -60,12 +59,11 @@ export function menuEnglishNames(label: string): readonly string[] {
 }
 
 /**
- * The words a menu row (or a list's name) shown as `label` is found by, as
- * Notion's action menus name it for their search (read 2026-11-16 from
- * Notion's web app): its name as shown, then its English name on a screen in
- * another language where that differs ("링크 복사 Copy link"; seen
- * 2026-11-21 in its page "…" on a Korean screen: "link" finds 링크 복사,
- * "appearance" every row under 테마와 레이아웃, "discussions" 페이지 댓글).
+ * The words a menu row (or a list's name) shown as `label` is found by: its
+ * name as shown, then its English name on a screen in another language
+ * where that differs ("링크 복사 Copy link"), so a person who knows the
+ * English word finds the row ("link" finds 링크 복사, "appearance" every row
+ * under 테마와 레이아웃, "discussions" 페이지 댓글).
  */
 export function menuSearchName(label: string): string {
   return [label, ...menuEnglishNames(label).filter((name) => name !== label)].join(" ");
@@ -82,12 +80,10 @@ export function menuRowSearchWords(label: string, search?: string): string {
 /**
  * The line a menu row is found by (actionMenuScore): its words
  * (menuRowSearchWords), the words of the lists it stands in (`lists`) and its
- * words again, as Notion's action menus read theirs, with its shown name at
- * the end, parted from them, where its words don't hold it (withShownName):
- * Notion finds its 연결 only by "Connections", and here "연" and "연결" find
- * it as well; but a search's letters don't run on from its words
- * into that name — "comments 모든" finds 모든 댓글 in neither (seen
- * 2026-11-22 in Notion's page "…" on a Korean screen).
+ * words again, with its shown name at the end, parted from them, where its
+ * words don't hold it (withShownName): "연" and "연결" find 연결 as well as
+ * "Connections"; but a search's letters don't run on from its words into
+ * that name — "comments 모든" finds 모든 댓글 in neither.
  */
 export function menuRowLine(label: string, search: string | undefined, lists: string): string {
   const words = menuRowSearchWords(label, search);

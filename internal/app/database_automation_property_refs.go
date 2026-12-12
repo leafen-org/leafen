@@ -20,7 +20,7 @@ import (
 // adds or edits by its properties, a person property a notification goes to,
 // the properties a webhook sends, and a value read from the triggering
 // page's property. One whose property is deleted later stays, marked invalid
-// on the screen, as Notion's; an archive's come back as they were.
+// on the screen; an archive's come back as they were.
 
 // databaseAutomationPropertyRefusal is why an automation of the database
 // names a property the database doesn't have, or nil.

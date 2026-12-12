@@ -4,8 +4,7 @@ import { lessMotion } from "./sidePeekMotion";
 
 /**
  * How a popover comes on as it opens, the first time usePopoverPlacement
- * places it, as Notion's popovers do (seen 2026-11-25 in Chrome at 1440, dpr
- * 2, two tabs, by their transitions and computed styles):
+ * places it, so it reads as coming from what opened it:
  * - "grow": one opened from something on the page — a button, a line typed
  *   in, a block's or a row's handle, a row of a window pressed — fades in
  *   and grows from 96% of its size, both over 200 ms, CSS `ease`, from where

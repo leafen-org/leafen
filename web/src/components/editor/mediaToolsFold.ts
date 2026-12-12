@@ -7,17 +7,16 @@ import { BLOCK_INSET, FIGURE_INSET, keptBlockWidth, keptSized } from "./frameKep
 
 /**
  * A media block's tools fold to its menu alone ("⋯", in the group's own 28px
- * tile at the same corner) where the block is narrow, as Notion's: where its
+ * tile at the same corner) where the block is narrow: where its
  * width is 230 or less, or the column it stands in keeps a ratio of a third
- * or less (its media tools' own rule, read 2026-11-28; seen the same way in
- * two tabs on 2026-11-27 and 2026-11-28 at 1440, dpr 2 and 1). A picture's
+ * or less. A picture's
  * width is the room its block gives it, measured: pictures across columns
  * 230 wide or less folded, 230.14 and wider kept the whole group; a picture
  * at its own size keeps the whole group in a wide column, cut at its own
  * edges, and folds in a narrow one however small it is (a 100px one folded
  * in a 172.7 room, kept seven tools in a 287.3 one); one pasted or uploaded
  * in the page is sized at the width it is drawn (192 drawn 160: "⋯").
- * Another media block's width is the one its block keeps (Notion's
+ * Another media block's width is the one its block keeps (the block API's
  * block_width, its frame and 8px each side), none until sized: a video
  * sized to 192 folded, and a video or PDF across a column folded at a ratio
  * of 0.25 or 0.333 and kept its tools at 0.35 (235.9 wide) and in columns

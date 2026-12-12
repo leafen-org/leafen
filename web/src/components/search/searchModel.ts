@@ -6,13 +6,13 @@ import { foldSearchText, hangulRunRanges, SEARCH_HANGUL, SEARCH_PAIRED } from "@
 import { englishStemEqual } from "@/lib/englishStem";
 
 export const SEARCH_RESULT_LIMIT = 12;
-// The results a search's head counts, as Notion's: past them it reads
-// "검색 결과(100개 이상)" (seen 2026-10-31, 2026-11-14); a later page of
+// The results a search's head counts: past them it reads
+// "검색 결과(100개 이상)"; a later page of
 // results reads this many at once, the most the server gives.
 export const SEARCH_COUNT_LIMIT = 100;
 export const SEARCH_MORE_LIMIT = 50;
-// The server is asked from the first letter, as Notion's search asks: "행"
-// finds a database's row titled "행 @…" (seen 2026-11-16), which only the
+// The server is asked from the first letter: "행"
+// finds a database's row titled "행 @…", which only the
 // server reads, a row being outside the page list the titles here are
 // found in.
 export const REMOTE_SEARCH_MIN_LENGTH = 1;
@@ -28,9 +28,7 @@ export type SearchHit = WorkspaceSearchResult & {
 
 /**
  * A database of several sources found, full-page or in a page's body, is
- * listed once for each source of its own, as Notion's search lists it (seen
- * 2026-11-11 and 2026-12-08: "A 및 B / 🗄 A", "A 및 B / 🗄 B"; one it shows
- * from another database by none, its reader able to open that one or not),
+ * listed once for each source of its own,
  * then by its own name once it has one ("X 데이터베이스" after "X / 🗄 A" and
  * "X / 🗄 B"); any other result is one row. A search by keywords lists only
  * the names they find (searchResultRows).
@@ -46,13 +44,13 @@ export type SearchSection = {
   label: string;
   detail?: string;
   hits: SearchHit[];
-  /** One line a row — the title, then "— its place" — as the visited pages Notion lists before a search. */
+  /** One line a row — the title, then "— its place" — as the visited pages listed before a search. */
   compact?: boolean;
 };
 
 export type VisitSectionKey = "today" | "yesterday" | "week" | "month" | "older";
 
-/** Which of Notion's empty-search groups a visit falls in, by calendar day. */
+/** Which of the empty search's groups a visit falls in, by calendar day. */
 export function visitSectionKey(visitedAt: string, now: Date): VisitSectionKey {
   const at = new Date(visitedAt);
   const startOf = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
@@ -80,7 +78,7 @@ export function searchTextQuery(value: string) {
 /**
  * Keywords as the server reads them (workspace_search_keywords.go): quoted
  * phrases and the other words, a word of letters and digits as its parts
- * ("13차" is 13 and 차, as Notion's search reads it); typed the other words
+ * ("13차" is 13 and 차); typed the other words
  * as typed, which a line marks (searchMarks.ts marks a word's parts itself);
  * partBefore whether a word is such a part before its word's last, held
  * whole; titleStart the
@@ -143,8 +141,8 @@ export function readSearchKeywords(query: string): SearchKeywords {
 /**
  * Whether a keyword is digits alone, a number's word, which search finds
  * whole ("11/23" no "110/230", "8123" no "81234"), the last typed in a title
- * as the start of a word too ("5123" the title "w nm 51234 mid"), as Notion's
- * search finds them (seen 2026-11-24, two tabs; the server's searchNumberWord).
+ * as the start of a word too ("5123" the title "w nm 51234 mid"), as the
+ * server finds them (searchNumberWord).
  */
 export function searchNumberWord(word: string) {
   return /^\p{Nd}+$/u.test(word);
@@ -198,10 +196,9 @@ export function searchKeywordWord(keywords: SearchKeywords, index: number): Sear
 
 function scorePage(page: Page, above: () => string[], query: string, keywords: SearchKeywords, favorite: boolean) {
   if (!query) return favorite ? 0 : 10;
-  // A page's own title, not the "새 페이지" an untitled one shows: Notion
-  // doesn't find untitled pages by that word (seen 2026-11-07). Its words
-  // as the server judges them: "lowix" finds no "Brendlowix", as Notion's
-  // search doesn't (seen 2026-11-11). A page under one whose title holds
+  // A page's own title, not the "새 페이지" an untitled one shows: untitled
+  // pages aren't found by that word. Its words
+  // as the server judges them: "lowix" finds no "Brendlowix". A page under one whose title holds
   // them is found by its path.
   const title = foldSearchText(page.title.trim());
   if (searchKeywordsHeld(keywords, title)) return titleAnswerScore(title, query);
@@ -224,10 +221,12 @@ function timeValue(page: Page) {
  * trash and from under any page in it (outOfTrashIn) — the first SEARCH_RESULT_LIMIT of them:
  * kept as they come rather than all sorted, a page's path read only when its
  * title doesn't hold the words. Sorting a 44,000-page workspace, its times
- * read at each comparison, took much of the frame search's rows came in
- * (2026-11-14). The other workspaces the search searches (searchScope.ts)
+ * read at each comparison, took much of the frame search's rows came in.
+ * The other workspaces the search searches (searchScope.ts)
  * have their pages found too, after the open one's among pages alike, as the
- * server merges them (workspaceSearchTakeAcross).
+ * server merges them (workspaceSearchTakeAcross). With "제목만" on, a page
+ * whose title doesn't hold the words is not found by its path either, as the
+ * server's title-only search finds none (workspaceSearchTitleOnlyTier).
  */
 export function localTitleHits(
   pages: Page[],
@@ -236,6 +235,7 @@ export function localTitleHits(
   recentOrder: ReadonlyMap<string, number> = new Map(),
   favoriteIds: ReadonlySet<string> = new Set(),
   others: ReadonlySet<string> = new Set(),
+  titleOnly = false,
 ) {
   const folded = foldSearchText(searchTextQuery(query));
   const keywords = readSearchKeywords(query);
@@ -257,7 +257,7 @@ export function localTitleHits(
   for (const page of pages) {
     if (page.inTrash || page.workspaceId !== workspaceId && !others.has(page.workspaceId)) continue;
     const favorite = favoriteIds.has(page.id);
-    const score = scorePage(page, folded ? above(page) : () => [], folded, keywords, favorite);
+    const score = scorePage(page, folded && !titleOnly ? above(page) : () => [], folded, keywords, favorite);
     if (score === Number.POSITIVE_INFINITY) continue;
     const found: Found = { hit: { match: "title", page, preview: "", score }, recent: recentOrder.get(page.id) ?? Number.POSITIVE_INFINITY,
       favorite: Number(favorite), time: 0, elsewhere: Number(page.workspaceId !== workspaceId) };
@@ -274,11 +274,10 @@ export function localTitleHits(
 }
 
 /**
- * The results: a page shows once, as in Notion's, found by its title if it
+ * The results: a page shows once, found by its title if it
  * was, with the line of its body holding the keywords. What the server found
  * stands where it put it, all it gave, those read after with them: one list
- * in one order, as Notion's quick find and its MCP search give it (seen
- * 2026-11-04), every page matching all the keywords before those matching
+ * in one order, every page matching all the keywords before those matching
  * some, a page matching some by its title too
  * (2026-11-11: "W398 Qorlith only" stood before "W398 plain bodyfull",
  * holding both in its body). A page found here alone — before the server

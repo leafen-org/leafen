@@ -63,13 +63,22 @@ func fillWorkspaceImportArchivePeople(db *sql.DB, people []workspaceImportPerson
 // workspaceImportArchivePerson is who a person the bundle names is here: the
 // account paired, or the stand-in's ID with the name and email it carries —
 // one the workspace kept by name keeps the ID it was kept by
-// (workspaceImportStandInID); false for one the move didn't name.
+// (workspaceImportStandInID); false for one the move didn't name. One the
+// workspace kept by name whom the move didn't name, or whom a bundle
+// restored without a move names, is themselves here too, kept by name by
+// that ID, their name kept from the bundle's lines
+// (workspace_import_archive_kept_names.go): who made, changed and wrote what
+// stays theirs (2026-12-11: a Leafen file restored named whoever restored it
+// as their pages' maker, and them nowhere).
 func workspaceImportArchivePerson(db workspaceImportArchiveQueryer, sourceID string) (string, map[string]any, bool, error) {
 	if sourceID == "" {
 		return "", nil, false, nil
 	}
 	var target, name, email string
 	err := db.QueryRow(`SELECT target_id, name, email FROM people WHERE source_id = ?`, sourceID).Scan(&target, &name, &email)
+	if errors.Is(err, sql.ErrNoRows) && workspaceImportKeptPerson(sourceID) {
+		return sourceID, map[string]any{"displayName": nil, "email": nil}, true, nil
+	}
 	if errors.Is(err, sql.ErrNoRows) {
 		return sourceID, nil, false, nil
 	}

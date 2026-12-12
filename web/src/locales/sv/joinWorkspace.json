@@ -22,5 +22,5 @@
   "pending": "Du har begärt att gå med. Du kan komma in när en ägare till arbetsytan godkänner.",
   "alreadyMember": "Du är redan medlem i den här arbetsytan.",
   "open": "Öppna arbetsyta",
-  "serverAdminSeesAll": "Administratörerna för den här servern kan se allt på servern."
+  "serverAdminSeesAll": "Den här serverns administratörer hanterar konton och hur folk loggar in, och säkerhetskopierar hela servern."
 }

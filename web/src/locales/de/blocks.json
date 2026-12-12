@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Datei",
+      "insertLabel": "Datei",
       "description": "Hochladen oder mit einem Link einbetten"
     },
     "child_database": {

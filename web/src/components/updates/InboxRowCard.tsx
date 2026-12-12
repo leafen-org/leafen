@@ -6,8 +6,7 @@ import { placeAround, popoverPlacementStyle, popoverRectOf, usePopoverPlacement 
 import styles from "./InboxRowTouch.module.css";
 
 /**
- * A notification's actions on a long press, as Notion's Android app shows
- * them (seen 2026-11-21 on a Galaxy A90, twice): a small card under the row,
+ * A notification's actions on a long press: a small card under the row,
  * 20 in from the screen's start, as wide as its words — "읽음으로 표시" or
  * "읽지 않음으로 표시" and "보관" (an archived one's "보관 취소", the app's
  * not seen) — each a 42 high row of a 20px mark and 16px words, on 4px

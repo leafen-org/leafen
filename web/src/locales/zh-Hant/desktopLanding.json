@@ -1,0 +1,38 @@
+{
+  "pages": "頁面",
+  "pagesKinds": "Notion · Confluence · Coda 等工具",
+  "messenger": "通訊軟體",
+  "messengerKinds": "Slack · Microsoft Teams · Discord 等工具",
+  "building": "建置中",
+  "messengerBuilding": "通訊軟體正在建置中。準備好後會在此處開啟。",
+  "opening": "正在瀏覽器中開啟…",
+  "opened": "已在瀏覽器中開啟。",
+  "openFailed": "無法在瀏覽器中開啟，請再按一次。",
+  "serverTitle": "伺服器",
+  "server": {
+    "updateWaits": "新版本已就緒"
+  },
+  "status": {
+    "ownHere": "這台電腦是伺服器 · 只有這台電腦可以開啟",
+    "ownOutside": "這台電腦是伺服器 · 其他裝置可透過 {{address}} 開啟",
+    "ownAway": "這台電腦的伺服器沒有回應",
+    "server": "已連接至 {{server}}",
+    "serverAway": "{{server}} 沒有回應。等它恢復回應後即可開啟。",
+    "thisComputer": "這台電腦",
+    "choose": "要開啟的伺服器",
+    "addServer": "新增其他伺服器",
+    "openOwnSpace": "在這台電腦上開啟自己的空間",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_other": "{{names}} 及其他 {{count}} 個"
+  },
+  "preferences": "這台電腦",
+  "close": "關閉",
+  "handedOver": {
+    "title": "頁面現在會在瀏覽器中開啟",
+    "opened_other": "你原本開啟的 {{count}} 個分頁已照原樣在瀏覽器中開啟。",
+    "unopened_other": "{{count}} 個分頁的帳號已登出此應用程式，因此沒有開啟。",
+    "left_other": "有 {{count}} 個頁面含有伺服器未接收的文字，只會留在本裝置上。",
+    "noticesMac": "通知仍會繼續由選單列中的 Leafen 傳送。",
+    "noticesWindows": "通知仍會繼續由工作列通知區域中的 Leafen 傳送。"
+  }
+}

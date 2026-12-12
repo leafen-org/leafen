@@ -15,10 +15,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A teamspace's invite link, as Notion's teamspace settings › 보안 "초대
-// 링크", which only those who may invite members see (on for a new
-// teamspace, seen 2026-10-12), and its help: "멤버 추가" › "초대 링크
-// 복사". A member of the workspace who opens it joins the teamspace, even an
+// A teamspace's invite link, its settings › 보안 "초대 링크", which only
+// those who may invite members see (on for a new teamspace), and "멤버
+// 추가" › "초대 링크 복사". A member of the workspace who opens it joins the
+// teamspace, even an
 // invite-only one; anyone else asks an owner to let them into the workspace
 // first. Turning it off ends the link and turning it on again makes a
 // new one. The key rides after "#" with a prefix that tells it from a
@@ -67,7 +67,7 @@ func serveTeamspaceInviteLink(
 			return refusedUnlessStorage(errAccessRequestNotFound, err)
 		}
 		// Those who manage it and, where it lets them invite, its members — a
-		// workspace owner as either, as Notion's security tab (seen 2026-11-18).
+		// workspace owner as either.
 		owner, err := managesTeamspace(txApp, authority, teamspace.ID, decision)
 		if err != nil {
 			return err
@@ -111,7 +111,7 @@ func loadTeamspaceInviteLink(app core.App, teamspaceID string) (storedTeamspaceI
 }
 
 // readTeamspaceInviteLink is the link as those who may invite see it. A
-// teamspace starts with its link on, as Notion's, so the first read makes it.
+// teamspace starts with its link on, so the first read makes it.
 func readTeamspaceInviteLink(app core.App, teamspace storedTeamspace, actorID string) (workspaceInviteLink, error) {
 	stored, found, err := loadTeamspaceInviteLink(app, teamspace.ID)
 	if err != nil {
@@ -256,8 +256,8 @@ func teamspaceInvite(ctx context.Context, app core.App, requesterID, token strin
 }
 
 // teamspaceInviteMembershipRequest has someone outside the workspace ask an
-// owner to let them in, as Notion's teamspace link shows them "이 워크스페이스의
-// 멤버가 아닙니다 · 사용 권한 요청" (seen 2026-11-09). Unlike the workspace's own
+// owner to let them in, the link showing them "이 워크스페이스의 멤버가
+// 아닙니다 · 사용 권한 요청". Unlike the workspace's own
 // link, a teamspace's never makes them a member by itself, whether or not
 // the workspace's link is on.
 func teamspaceInviteMembershipRequest(app core.App, requesterID, workspaceID string, join bool, response workspaceInviteResponse) (workspaceInviteResponse, error) {

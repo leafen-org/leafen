@@ -12,18 +12,17 @@ import (
 
 // A guest — someone who writes no page of the workspace but those shared
 // with them — sends a page they edit to the trash only from under a page
-// they also edit, and archives none, as Notion's menu offers them (seen
-// 2026-11-16 by a guest editing a page: "휴지통으로 이동" dimmed where they
+// they also edit, and archives none: "휴지통으로 이동" is dimmed where they
 // only read the page above or the page tops what is shared with them, and
-// no "보관"; Notion's "보관" is its Business plan's, for the workspace's
-// people, as Leafen's is). The page's menu reads the same rule
+// there is no "보관", which is for the workspace's people. The page's menu
+// reads the same rule
 // (pageActionAccessContext's useGuestEditsPageAbove). Anyone's trash of a
 // page under another needs that page editable too (pageAboveClosedTo); a
 // database item's page is its database's, judged by the page alone. Its
 // archive is refused a guest too, on its own route
 // (database_row_page_archive.go), as every menu
-// leaves "보관" out for them (pageReaderChrome.ts's archivesPages; seen
-// 2026-11-28: a guest's row page "⋯", given edit or full access, has none).
+// leaves "보관" out for them (pageReaderChrome.ts's archivesPages: a
+// guest's row page "⋯", given edit or full access, has none).
 func pageMetadataGuestRefusal(
 	app core.App, actorID string, authorization pageAuthorization, input pageMetadataInput,
 ) (*pageParentRefusal, error) {

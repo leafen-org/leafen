@@ -5,7 +5,7 @@ import { markdownBlockTokens } from "./markdownLexer";
 import type { MarkdownPasteContext } from "./markdownPasteBudget";
 
 /**
- * A quote's lines as Notion's Markdown paste reads them (seen 2026-11-14):
+ * A quote's lines as a Markdown paste reads them:
  * what its ">" lines hold, with the lines that go on its words without one
  * (CommonMark's lazy lines), is Markdown of its own. The first block of it
  * is the quote's words, the blocks after it go in the quote ("> p⏎> - a" is

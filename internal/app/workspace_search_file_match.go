@@ -3,6 +3,8 @@ package app
 import (
 	"database/sql"
 	"errors"
+	"fmt"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -77,4 +79,56 @@ func ignoreNoRows(err error) error {
 		return nil
 	}
 	return err
+}
+
+// A page's other files can hold the search's words too: its result named
+// only the file its line came from, and its preview put the other files'
+// lines under that one file's name (2026-12-09: five files' lines showed
+// under "찾기워드.docx"). The result says how many more of the page's files
+// hold a keyword, and each highlight says the file it came from.
+
+// workspaceSearchOtherFiles counts a page's file blocks, other than the one
+// a result's line came from, whose words hold a keyword of the search.
+func workspaceSearchOtherFiles(app core.App, pageID, blockID, plainQuery string) (int, error) {
+	words := strings.Fields(plainQuery)
+	if blockID == "" || len(words) == 0 {
+		return 0, nil
+	}
+	params := dbx.Params{"pageId": pageID, "blockId": blockID}
+	holds := make([]string, 0, len(words))
+	for index, word := range words {
+		key := fmt.Sprintf("word%d", index)
+		params[key] = word
+		holds = append(holds, "instr(lower([[text]].[[text]]), lower({:"+key+"})) > 0")
+	}
+	count := 0
+	err := app.DB().NewQuery(`
+		SELECT COUNT(DISTINCT [[block]].[[id]]) FROM {{leafen_blocks}} [[block]]
+		JOIN {{leafen_file_text_extracts}} [[text]] ON [[text]].[[file_id]] = json_extract([[block]].[[content]], '$.fileId')
+			AND ([[text]].[[status]] = 'done' OR [[text]].[[partial]] != '')
+		WHERE [[block]].[[page_id]] = {:pageId} AND [[block]].[[type]] IN ('file', 'pdf') AND [[block]].[[id]] != {:blockId}
+			AND (` + strings.Join(holds, " OR ") + `)
+	`).Bind(params).Row(&count)
+	return count, err
+}
+
+// workspaceSearchHighlightFiles names the file each of a page's highlights
+// came from, nil for the page's own lines; none at all when every line is
+// the page's own.
+func workspaceSearchHighlightFiles(app core.App, pageID string, highlights []string) ([]*workspaceSearchFile, error) {
+	files := make([]*workspaceSearchFile, len(highlights))
+	named := false
+	for index, highlight := range highlights {
+		line := strings.TrimSpace(highlight)
+		line = strings.TrimSpace(strings.TrimSuffix(strings.TrimPrefix(line, workspaceSearchHighlightCut), workspaceSearchHighlightCut))
+		file, err := workspaceSearchFileOf(app, pageID, "", line)
+		if err != nil {
+			return nil, err
+		}
+		files[index], named = file, named || file != nil
+	}
+	if !named {
+		return nil, nil
+	}
+	return files, nil
 }

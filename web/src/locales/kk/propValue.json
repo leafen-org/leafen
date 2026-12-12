@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} ашу",
   "openOrDownloadFile": "{{name}} ашу немесе жүктеу",
-  "noAccess": "Рұқсат жоқ"
+  "noAccess": "Рұқсат жоқ",
+  "formulaError": "Қате"
 }

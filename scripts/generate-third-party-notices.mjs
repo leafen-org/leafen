@@ -2,24 +2,22 @@
 // Builds the license notices of the software Leafen is distributed with —
 // the packages bundled into its screens and the code adapted into them from
 // other projects, the Go modules linked into its
-// executable and into its desktop and phone apps, the libraries in the
-// screens the executable carries (the built-in apps', the file preview's) and
-// those its Android app carries — one
+// executable and into its desktop apps and the code adapted into
+// its Go source, and the libraries in the
+// screens the executable carries (the built-in apps', the file preview's) — one
 // file per edition, each naming only what that edition holds:
 // web/notices/THIRD-PARTY-NOTICES.txt for Leafen with the app platform and
 // web/notices/THIRD-PARTY-NOTICES-noapps.txt for a build tagged
-// leafen_noapps (the phone apps, the Mac App Store's). The executable serves
+// leafen_noapps (the Mac App Store's). The executable serves
 // its edition's file at /THIRD-PARTY-NOTICES.txt (web/embed.go). With
 // --check it fails when a committed file differs. A license the script can't
 // name stops it, to be reviewed before anything ships with it.
 //
-// Needs web/node_modules, the Go module cache and, for Gradle, a JDK
-// (JAVA_HOME, else Homebrew's openjdk@21).
+// Needs web/node_modules and the Go module cache.
 //
 //	node scripts/generate-third-party-notices.mjs [--check]
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -133,6 +131,16 @@ function npmPackages(root) {
     // DOMPurify keeps its copyright line in its build.
     if (pkg.name === 'dompurify') text = `${readFileSync(join(directory, 'dist/purify.es.mjs'), 'utf8').split('\n')[0]}\n\n${text}`
     entries.push({ name: `${pkg.name} ${pkg.version}`, text })
+    // The PDF pages load pdfjs-dist's legacy build, which carries core-js's
+    // newer JavaScript methods inside it for browsers without them, at the
+    // release its store names; that release's license is kept in
+    // web/vendor-licenses (3.51.0's: core-js 3.50.0's text, the same terms).
+    if (pkg.name === 'pdfjs-dist') {
+      const coreJs = readFileSync(join(directory, 'legacy/build/pdf.mjs'), 'utf8').match(/__core-js_shared__[\s\S]{0,300}?version: '([\d.]+)'/u)?.[1]
+      const license = join(web, `vendor-licenses/core-js-${coreJs}.LICENSE`)
+      if (!coreJs || !existsSync(license)) problems.push(`pdfjs-dist ${pkg.version}: keep the license of the core-js its legacy build carries in web/vendor-licenses`)
+      else entries.push({ name: `core-js ${coreJs} (inside pdfjs-dist ${pkg.version}'s legacy build)`, text: readFileSync(license, 'utf8').trim() })
+    }
   }
   return entries
 }
@@ -183,85 +191,6 @@ function carriedLicenses(root, packageDirectories, label, own) {
     const text = readLicenses(folder, `${label} ${relative(root, folder)}`)
     return text && text !== own ? [`${relative(root, folder)}:\n\n${text}`] : []
   })
-}
-
-// The libraries the Android app carries, by their Maven licenses.
-function androidLibraries() {
-  const javaHome = process.env.JAVA_HOME || '/opt/homebrew/opt/openjdk@21'
-  const tree = execFileSync('./gradlew', ['-q', '--offline', ':app:dependencies', '--configuration', 'releaseRuntimeClasspath'], {
-    cwd: join(product, 'desktop/build/android'), encoding: 'utf8', maxBuffer: 16 << 20,
-    env: { ...process.env, JAVA_HOME: javaHome, PATH: `${javaHome}/bin:${process.env.PATH}` },
-  })
-  const coordinates = new Set()
-  for (const match of tree.matchAll(/[+\\]--- ([\w.-]+):([\w.-]+):([\w.-]+)(?: -> ([\w.-]+))?/g)) {
-    coordinates.add(`${match[1]}:${match[2]}:${match[4] ?? match[3]}`)
-  }
-  if (!coordinates.size) throw new Error('Gradle listed no Android libraries')
-  const cache = join(homedir(), '.gradle/caches/modules-2/files-2.1')
-  const pom = (group, artifact, version) => {
-    const folder = join(cache, group, artifact, version)
-    if (!existsSync(folder)) return ''
-    for (const hash of readdirSync(folder)) {
-      const file = join(folder, hash, `${artifact}-${version}.pom`)
-      if (existsSync(file)) return readFileSync(file, 'utf8')
-    }
-    return ''
-  }
-  // Gradle's own cache cleanup drops the POMs of libraries it keeps the
-  // binaries of (2026-11-08: 63 of them; 2026-11-22: all 73, those below
-  // included), so an offline run can't read them. The licenses their POMs
-  // name (or their parents' do), reviewed, by version: a new version is read
-  // from its POM again.
-  const reviewed = {
-    'org.jetbrains:annotations:13.0': ['The Apache Software License, Version 2.0 (JetBrains java-annotations)'],
-    'androidx.camera:camera-core:1.3.4': ['The Apache Software License, Version 2.0 http://www.apache.org/licenses/LICENSE-2.0.txt',
-      'BSD License https://chromium.googlesource.com/libyuv/libyuv/+/refs/heads/main/README.chromium'],
-    'com.google.auto.value:auto-value-annotations:1.6.3': ['Apache 2.0 http://www.apache.org/licenses/LICENSE-2.0.txt'],
-    'com.google.zxing:core:3.5.3': ['The Apache Software License, Version 2.0 https://www.apache.org/licenses/LICENSE-2.0.txt'],
-  }
-  // The rest are from projects that publish every library under Apache-2.0
-  // — reviewed: AndroidX, Material Components, Kotlin and kotlinx, Gson,
-  // Tink, Error Prone and Guava. One that carries another's code (`carried`
-  // below) needs its POM or a reviewed entry above.
-  const apacheGroups = /^(androidx\.[\w.]+|com\.google\.android\.material|com\.google\.code\.gson|com\.google\.crypto\.tink|com\.google\.errorprone|com\.google\.guava|org\.jetbrains\.kotlinx?)$/u
-  const licensesOf = (group, artifact, version, depth = 0) => {
-    const text = pom(group, artifact, version)
-    if (!text && reviewed[`${group}:${artifact}:${version}`]) return reviewed[`${group}:${artifact}:${version}`]
-    if (!text && apacheGroups.test(group) && !carried[`${group}:${artifact}:${version}`]) {
-      return [`The Apache Software License, Version 2.0 (${group}, reviewed by its project)`]
-    }
-    if (!text) throw new Error(`no POM in the Gradle cache: ${group}:${artifact}:${version}`)
-    const block = text.match(/<licenses>([\s\S]*?)<\/licenses>/)?.[1]
-    if (block) return [...block.matchAll(/<license>([\s\S]*?)<\/license>/g)].map(([, license]) => `${license.match(/<name>([^<]*)<\/name>/)?.[1] ?? ''} ${license.match(/<url>([^<]*)<\/url>/)?.[1] ?? ''}`)
-    const parent = text.match(/<parent>([\s\S]*?)<\/parent>/)?.[1]
-    if (!parent || depth > 5) return []
-    const field = (name) => parent.match(new RegExp(`<${name}>([^<]*)</${name}>`))?.[1]
-    return licensesOf(field('groupId'), field('artifactId'), field('version'), depth + 1)
-  }
-  // A library under Apache-2.0 that carries another's code under its own
-  // license names it beside, reviewed: its text, from that project, is in
-  // desktop/build/android/vendor-licenses.
-  const carried = {
-    'androidx.camera:camera-core:1.3.4': [{ license: /^BSD License https:\/\/chromium\.googlesource\.com\/libyuv\//u,
-      name: 'libyuv (in androidx.camera:camera-core:1.3.4)', file: 'libyuv.LICENSE' }],
-  }
-  const apache = []
-  const others = []
-  for (const coordinate of [...coordinates].sort()) {
-    const [group, artifact, version] = coordinate.split(':')
-    const isApache = (license) => /apache/i.test(license) && /2\.0/.test(license)
-    const licenses = licensesOf(group, artifact, version)
-    const besides = licenses.filter((license) => !isApache(license))
-    const known = besides.map((license) => (carried[coordinate] ?? []).find((each) => each.license.test(license)))
-    if (licenses.length === besides.length || known.some((each) => !each)) {
-      throw new Error(`review the license of ${coordinate}: ${licenses.join('; ') || 'none named'}`)
-    }
-    apache.push(coordinate)
-    for (const each of known) {
-      others.push({ name: each.name, text: readFileSync(join(product, 'desktop/build/android/vendor-licenses', each.file), 'utf8').trim() })
-    }
-  }
-  return [{ name: apache.join('\n'), text: 'Licensed under the Apache License, Version 2.0 (its text is in the appendix).' }, ...others]
 }
 
 // The files internal/app embeds in a build with these tags, as paths under
@@ -338,15 +267,37 @@ function filePreviewLibraries(embedded) {
 }
 
 // The data the screens carry beside software: the emoji picker's names and
-// search words (generate-emoji-catalog.mjs, generate-emoji-names.mjs).
-function emojiData() {
+// search words (generate-emoji-catalog.mjs, generate-emoji-names.mjs) and the
+// time zone lists' city names (generate-zone-city-names.mjs). The emoji
+// packages are installed at the versions the catalog was written from; CLDR's
+// are read only to write their tables, their licenses kept in vendor-licenses.
+function bundledData() {
   const text = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n').trim()
-  const emojibase = join(web, 'node_modules/emojibase-data')
-  const version = JSON.parse(readFileSync(join(emojibase, 'package.json'), 'utf8')).version
+  const installed = (name) => {
+    const root = join(web, 'node_modules', name)
+    return { version: JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version, license: text(join(root, 'LICENSE')) }
+  }
+  const emojibase = installed('emojibase-data')
+  const iamcal = installed('emoji-datasource')
+  const emojilib = installed('emojilib')
+  const cities = JSON.parse(readFileSync(join(web, 'src/components/database/zoneCities/manifest.json'), 'utf8')).source.split('@')[1]
+  const names = JSON.parse(readFileSync(join(web, 'src/emojiNames/manifest.json'), 'utf8')).cldr.split(' ')[1]
   return [
-    { name: 'Unicode CLDR annotations 49.0.0 (cldr-json: emoji names and search words)', text: text(join(web, 'vendor-licenses/cldr-json-49.0.0.LICENSE')) },
-    { name: `emojibase-data ${version} (emoji names and search words)`, text: text(join(emojibase, 'LICENSE')) },
+    { name: `Unicode CLDR cldr-annotations-full and cldr-annotations-derived-full ${names} (https://github.com/unicode-org/cldr-json: emoji names and search words, in web/src/emojiNames)`, text: text(join(web, `vendor-licenses/cldr-annotations-full-${names}.LICENSE`)) },
+    { name: `emojibase-data ${emojibase.version} (emoji names and search words)`, text: emojibase.license },
+    { name: `emoji-datasource ${iamcal.version} (https://github.com/iamcal/emoji-data: the emoji picker's English names and short names, in web/src/emojiCatalog.generated.json)`, text: iamcal.license },
+    { name: `emojilib ${emojilib.version} (https://github.com/muan/emojilib: the emoji picker's English search words, in web/src/emojiCatalog.generated.json)`, text: emojilib.license },
+    { name: `Unicode CLDR cldr-dates-full ${cities} (https://github.com/unicode-org/cldr-json: the time zone lists' city names, in web/src/components/database/zoneCities and the English, Korean, Arabic and Hebrew web/src/locales/<language>/timeZones.json)`,
+      text: text(join(web, `vendor-licenses/cldr-dates-full-${cities}.LICENSE`)) },
   ]
+}
+
+// V8's math functions (src/base/ieee754.cc), which the formulas follow on the
+// screen and in the program: FDLIBM's notice as V8 keeps it, then V8's own
+// license.
+function v8Math() {
+  const text = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n').trim()
+  return `${text(join(web, 'vendor-licenses/v8-13.6.233.8.LICENSE.fdlibm'))}\n\n${text(join(web, 'vendor-licenses/v8-13.6.233.8.LICENSE'))}`
 }
 
 // Code adapted from another project into the screens' own source rather than
@@ -355,9 +306,46 @@ function emojiData() {
 // web/vendor-licenses as that project's release has it.
 function adaptedCode() {
   const text = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n').trim()
+  const v8 = v8Math()
   return [
     { name: 'canvas-confetti 1.9.4 (https://github.com/catdad/canvas-confetti: the button confetti\'s piece motion, adapted in web/src/lib/confettiBurst.ts)',
       text: text(join(web, 'vendor-licenses/canvas-confetti-1.9.4.LICENSE')) },
+    { name: 'fuzzy 0.1.3 (https://github.com/mattyork/fuzzy: the list search\'s match score, adapted in web/src/lib/listSearch.ts)',
+      text: text(join(web, 'vendor-licenses/fuzzy-0.1.3.LICENSE')) },
+    { name: 'email-validator 2.0.4 (https://github.com/manishsaraan/email-validator: the list search\'s email address check, taken into web/src/lib/listSearch.ts)',
+      text: text(join(web, 'vendor-licenses/email-validator-2.0.4.LICENSE')) },
+    { name: 'moment 2.30.1 (https://github.com/moment/moment: the formulas\' date words and layouts, taken from its locale files into web/src/components/database/formulaLocales.generated.ts and, for English and Korean, web/src/components/database/formulaLocales.ts)',
+      text: text(join(web, 'vendor-licenses/moment-2.30.1.LICENSE')) },
+    // Its files' notice gives their copyright lines; the license is Apache-2.0's text.
+    { name: 'react-aria 3.52.1 (https://github.com/adobe/react-spectrum: the page hold under a layer on an iPhone or iPad, adapted in web/src/lib/preventPageScroll.ts)',
+      text: `Copyright 2020 Adobe. All rights reserved.\nCopyright 2024 Adobe. All rights reserved.\n\n${text(join(web, 'vendor-licenses/react-aria-3.52.1.LICENSE'))}` },
+    { name: 'lodash-es 4.18.1 (https://github.com/lodash/lodash: the character pattern formulas count text by, taken into web/src/components/database/formulaCharacters.ts)',
+      text: text(join(web, 'vendor-licenses/lodash-es-4.18.1.LICENSE')) },
+    { name: 'prismjs 1.30.0 (https://github.com/PrismJS/prism: the code block colors of its default and dark themes, taken into web/src/components/editor/codeTheme.css)',
+      text: text(join(web, 'vendor-licenses/prismjs-1.30.0.LICENSE')) },
+    // Its file's notice gives the copyright line; the license is Apache-2.0's text.
+    { name: 'pdfjs-dist 6.3.289 (https://github.com/mozilla/pdf.js: the text layer rules of web/text_layer_builder.css, published in pdfjs-dist\'s web/pdf_viewer.css, taken into web/src/components/editor/EditorPdfTextLayer.module.css)',
+      text: `Copyright 2014 Mozilla Foundation\n\n${text(join(web, 'vendor-licenses/pdfjs-dist-6.3.289.LICENSE'))}` },
+    { name: 'V8 13.6.233.8 (https://chromium.googlesource.com/v8/v8: the FDLIBM and FreeBSD msun math of src/base/ieee754.cc — pow, exp, log, log10, log2 and cbrt — ported for the formulas into web/src/components/database/formulaMath.ts)',
+      text: v8 },
+  ]
+}
+
+// Code adapted from another project into the program's own Go source, as
+// adaptedCode() lists the screens'; its license text is kept in
+// web/vendor-licenses too, and the file it is in carries it at its head.
+function adaptedProgramCode() {
+  const text = (path) => readFileSync(path, 'utf8').replace(/\r\n/g, '\n').trim()
+  const v8 = v8Math()
+  return [
+    { name: 'linkifyjs 4.3.3 (https://github.com/nfrasser/linkifyjs: its scanner and parser states, ported to Go in internal/app/database_property_link_find.go to find a link in a URL value)',
+      text: text(join(web, 'vendor-licenses/linkifyjs-4.3.3.LICENSE')) },
+    { name: 'lodash-es 4.18.1 (https://github.com/lodash/lodash: the character pattern formulas count text by, followed in internal/app/database_formula_characters.go)',
+      text: text(join(web, 'vendor-licenses/lodash-es-4.18.1.LICENSE')) },
+    { name: 'moment 2.30.1 (https://github.com/moment/moment: the formulas\' English and Korean date words and layouts, taken into internal/app/database_formula_locale.go)',
+      text: text(join(web, 'vendor-licenses/moment-2.30.1.LICENSE')) },
+    { name: 'V8 13.6.233.8 (https://chromium.googlesource.com/v8/v8: the FDLIBM and FreeBSD msun math of src/base/ieee754.cc — pow, exp, log, log10, log2 and cbrt — ported for the formulas to Go in internal/app/database_formula_math.go and internal/app/database_formula_math_logs.go)',
+      text: v8 },
   ]
 }
 
@@ -380,9 +368,9 @@ for (const output of Object.values(outputs)) {
   writeFileSync(output, '')
 }
 
-// The desktop module builds the desktop and phone apps; Linux, which has no
+// The desktop module builds the desktop apps; Linux, which has no
 // desktop app, gets the server alone (cmd/leafen), as the Docker image does.
-const desktopPlatforms = [['darwin', 'arm64'], ['darwin', 'amd64'], ['windows', 'amd64'], ['windows', 'arm64'], ['ios', 'arm64'], ['android', 'arm64']]
+const desktopPlatforms = [['darwin', 'arm64'], ['darwin', 'amd64'], ['windows', 'amd64'], ['windows', 'arm64']]
 const serverPlatforms = [['linux', 'amd64'], ['linux', 'arm64']]
 const programModules = (tags, extra = []) => {
   return goModules([
@@ -392,9 +380,9 @@ const programModules = (tags, extra = []) => {
 }
 const embedded = { full: embeddedFiles(''), noapps: embeddedFiles('leafen_noapps') }
 const screens = section('Leafen\'s screens (JavaScript packages bundled into the web client)', npmPackages(web))
-const screenData = section('Leafen\'s screens (data bundled into the web client)', emojiData())
+const screenData = section('Leafen\'s screens (data bundled into the web client)', bundledData())
 const screenCode = section('Leafen\'s screens (code adapted from other projects into the web client)', adaptedCode())
-const android = section('Leafen\'s Android app (Android libraries)', androidLibraries())
+const programCode = section('The Leafen program (code adapted from other projects into its Go source)', adaptedProgramCode())
 const appendix = section('Appendix: the Apache License, Version 2.0, which the entries above that name it refer to',
   [{ name: 'Apache License, Version 2.0', text: readFileSync(join(product, 'sdk/app/LICENSE'), 'utf8').trim() }])
 const about = [
@@ -409,7 +397,7 @@ const about = [
   'by DB-IP.',
 ]
 const notices = {
-  // Leafen is one program: its desktop and phone apps (the desktop module's main) and its Docker image (cmd/leafen).
+  // Leafen is one program: its desktop apps (the desktop module's main) and its Docker image (cmd/leafen).
   full: [
     'Third-party software notices for Leafen',
     '',
@@ -421,19 +409,19 @@ const notices = {
     '',
     screenCode,
     '',
-    section('The Leafen program — its desktop and phone apps and its Docker image (Go modules)',
+    section('The Leafen program — its desktop apps and its Docker image (Go modules)',
       programModules('')),
+    '',
+    programCode,
     '',
     section('Leafen\'s built-in apps (libraries in their screens, inside the program)', builtinAppLibraries(embedded.full)),
     '',
     section('Leafen\'s file preview (libraries in its screen, inside the program)', filePreviewLibraries(embedded.full)),
     '',
-    android,
-    '',
     appendix,
   ].join('\n') + '\n',
-  // The program without the app platform: the phone apps, the Mac App
-  // Store's edition and any build tagged leafen_noapps. It carries no app
+  // The program without the app platform: the Mac App Store's edition and
+  // any build tagged leafen_noapps. It carries no app
   // runtime and, of the built-in apps, only the PDF reader its file preview
   // draws with.
   noapps: [
@@ -447,14 +435,14 @@ const notices = {
     '',
     screenCode,
     '',
-    section('The Leafen program without the app platform — its phone apps, its Mac App Store edition and any build tagged leafen_noapps (Go modules)',
+    section('The Leafen program without the app platform — its Mac App Store edition and any build tagged leafen_noapps (Go modules)',
       programModules('leafen_noapps', [['darwin', 'arm64', 'appstore,leafen_noapps'], ['darwin', 'amd64', 'appstore,leafen_noapps']])),
+    '',
+    programCode,
     '',
     section('Leafen\'s built-in apps (the libraries of their screens this edition carries, inside the program)', builtinAppLibraries(embedded.noapps)),
     '',
     section('Leafen\'s file preview (libraries in its screen, inside the program)', filePreviewLibraries(embedded.noapps)),
-    '',
-    android,
     '',
     appendix,
   ].join('\n') + '\n',

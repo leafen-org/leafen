@@ -21,9 +21,7 @@ func registerEnterpriseLegalHoldHooks(app core.App) {
 			}
 			if err := leafen.AssertNoActiveLegalHoldForPermanentDelete(
 				event.App, organizationID, leafen.LegalHoldDeletionTarget{
-					WorkspaceID:      workspaceID,
-					PageIDs:          []string{event.Record.Id},
-					CustodianUserIDs: []string{event.Record.GetString("owner")},
+					WorkspaceID: workspaceID, PageIDs: []string{event.Record.Id},
 				},
 			); err != nil {
 				return err

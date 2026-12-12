@@ -18,7 +18,7 @@ function sameMarks(a: TextSpan, b: TextSpan) {
   return MARK_KEYS.every((key) => a[key] === b[key]);
 }
 
-/** A mention or an equation is a piece of its own: two that read alike stay two, as Notion keeps them. */
+/** A mention or an equation is a piece of its own: two that read alike stay two. */
 function joins(a: TextSpan, b: TextSpan) {
   return !a.mention && !a.equation && !a.template && !a.emptyPiece && !b.mention && !b.equation && !b.template && !b.emptyPiece
     && sameMarks(a, b);

@@ -93,7 +93,8 @@
       "or": "veya",
       "placeholder": "Görsel bağlantısını yapıştırın…",
       "next": "İleri",
-      "noImage": "Bu bağlantıda görsel bulunamadı."
+      "noImage": "Bu bağlantıda görsel bulunamadı.",
+      "pasteAnother": "{{mod}}+V ile başka bir bağlantı yapıştırmayı deneyin."
     },
     "pasteHint": "veya görsel ya da bağlantı yapıştırmak için {{mod}}+V",
     "pasteLinkHint": "Görsel bağlantısını {{mod}}+V ile yapıştırın.",

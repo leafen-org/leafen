@@ -59,7 +59,7 @@ func (r *durableJobRunner) applyWorkspaceImportChunk(ctx context.Context, job st
 	case workspaceImportPhasePublishCleanup:
 		return r.cleanupPublishedWorkspaceImportIntoRow(ctx, job, payload)
 	case workspaceImportPhaseCleanup:
-		return r.cleanupWorkspaceImportOrWait(job, payload)
+		return r.cleanupWorkspaceImportOrWait(ctx, job, payload)
 	default:
 		return workspaceImportStateError()
 	}
@@ -354,12 +354,12 @@ func (r *durableJobRunner) beginWorkspaceImportCleanup(job storedJob, payload wo
 	})
 }
 
-func (r *durableJobRunner) cleanupWorkspaceImport(job storedJob, payload workspaceImportJobPayload) error {
+func (r *durableJobRunner) cleanupWorkspaceImport(ctx context.Context, job storedJob, payload workspaceImportJobPayload) error {
 	if payload.Format == workspaceImportFormatNativeArchiveV2 {
 		return r.cleanupWorkspaceArchiveImport(job, payload)
 	}
 	if payload.Format == workspaceImportFormatFileBatch {
-		return r.cleanupWorkspaceImportBatch(job, payload)
+		return r.cleanupWorkspaceImportBatch(ctx, job, payload)
 	}
 	if payload.AppendToExistingPage {
 		return r.cleanupWorkspaceMarkdownAppend(job, payload)

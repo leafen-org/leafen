@@ -24,12 +24,11 @@ export function usePhoneEmbedForm(name: string, contentType: string) {
 }
 
 /**
- * An uploaded document's or HTML file's embed on a phone, as Notion's card
- * (measured 2026-11-30 on an Android phone at 411): 44px high, round 6px
- * inside a line, 8px in, the embed's mark, its name and its kind at the end.
- * Pressed, it opens the file in Leafen's preview, whose head downloads it —
- * Notion's saves the file instead, which would leave the person to find it
- * and an app to read it with — and a file the preview draws nothing of, as a
+ * An uploaded document's or HTML file's embed on a phone, as a card: 44px
+ * high, round 6px inside a line, 8px in, the embed's mark, its name and its
+ * kind at the end. Pressed, it opens the file in Leafen's preview, whose head
+ * downloads it — rather than saving the file, which would leave the person
+ * to find it and an app to read it with — and a file the preview draws nothing of, as a
  * .doc, opens as its file row does. A long press opens the block's menu
  * (useBlockLongPress).
  */

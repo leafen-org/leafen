@@ -65,7 +65,7 @@ func noticeDatabaseAutomationPaused(app core.App, candidate databaseAutomationEv
 }
 
 // automationSenderName names the automation a notice is about: by its name,
-// one left unnamed by its maker's, as Notion's inbox does ("〈사람〉님의 자동화 기능").
+// one left unnamed by its maker's ("〈사람〉님의 자동화 기능").
 func automationSenderName(language, name, maker string) string {
 	switch {
 	case name != "":
@@ -96,8 +96,8 @@ func databaseAutomationPausedReasonWords(language, reason string) string {
 			"알림·메일·웹훅을 여러 번 보내지 못해 멈췄습니다. 받는 곳을 확인한 뒤 다시 켜세요."},
 		databaseAutomationPausedReasonWebhooksOff: {"Webhooks from automations are turned off in this workspace’s settings. Turn them on, then turn this back on.",
 			"워크스페이스 설정에서 자동화 웹훅이 꺼져 있어 멈췄습니다. 설정에서 켠 뒤 다시 켜세요."},
-		databaseAutomationPausedReasonEmailOff: {"This server doesn’t send email yet. An administrator sets up its mail in Settings → Server → Email delivery, or take out the email step; then turn this back on.",
-			"이 서버가 아직 메일을 보내지 않아 멈췄습니다. 관리자가 설정 → 서버 → 이메일 전송에서 메일을 설정하거나 메일 단계를 뺀 뒤 다시 켜세요."},
+		databaseAutomationPausedReasonEmailOff: {"This server doesn’t send email yet. An administrator sets up its mail in Server admin → Email delivery, or take out the email step; then turn this back on.",
+			"이 서버가 아직 메일을 보내지 않아 멈췄습니다. 관리자가 서버 관리 → 이메일 전송에서 메일을 설정하거나 메일 단계를 뺀 뒤 다시 켜세요."},
 	}[reason]
 	if words[0] == "" {
 		words = [2]string{"It stopped after an error. Open it to check, then turn it back on.", "오류로 멈췄습니다. 자동화를 열어 확인한 뒤 다시 켜세요."}

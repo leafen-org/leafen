@@ -23,6 +23,7 @@ import { carriedLanguage, carryLanguage, firstRunLanguage } from "@/lib/firstRun
 import { loadPageAgainBeforeDrawn } from "@/lib/appFileAgain";
 import { reloadKeepingPlace } from "@/lib/reloadKeepingPlace";
 import { countFormatter } from "@/lib/i18n";
+import { isolateSizes } from "./sizeRuns";
 
 type LanguageCatalogs = Record<string, Record<string, unknown>>;
 type LanguageCatalogModule = { catalogs: LanguageCatalogs };
@@ -289,6 +290,7 @@ async function startI18n(language: string): Promise<unknown> {
   const started = await i18next
     .use(resourceBackend)
     .use(isolateFallback)
+    .use(isolateSizes)
     .use(countFormatter)
     .use(initReactI18next)
     .init({
@@ -310,7 +312,7 @@ async function startI18n(language: string): Promise<unknown> {
         ...(language === "en" ? {} : { [language]: activeCatalogs }),
       },
       interpolation: { escapeValue: false, alwaysFormat: true },
-      postProcess: ["isolateFallback"],
+      postProcess: ["isolateSizes", "isolateFallback"],
       postProcessPassResolved: true,
       returnNull: false,
       // An empty line is a translation: words a language says nothing for

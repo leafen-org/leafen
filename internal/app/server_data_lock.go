@@ -17,12 +17,14 @@ import (
 // One server serves a data folder at a time (2026-11-06: two `serve`
 // processes on one folder each kept their own live copy of a page, so a line
 // typed through one landed under another heading once both wrote, and both
-// ran the backup schedule and the replica). `serve` holds a lock file in the
+// ran the backup schedule and the replica). A server — `serve`, or the
+// desktop or phone app's own (local_owner.go) — holds a lock file in the
 // folder for as long as it runs, taken before anything in the folder is
-// opened or moved; a second `serve` stops there and says so. Commands that
-// read or copy the data beside a running server (backup, doctor, mcp) take
-// no lock, and the desktop app, one window to a computer, starts its server
-// without this command.
+// opened or moved; a second one stops there and says so (2026-12-09: a
+// `serve` on the app's folder ran beside the app's own server, which took no
+// lock, both writing one data.db; the app's window now says another server
+// serves its data, startup_recovery.go). Commands that read or copy the data
+// beside a running server (backup, doctor, mcp) take no lock.
 const serverDataLockName = ".leafen-serve.lock"
 
 var errServerDataInUse = errors.New("another Leafen server is serving it; stop that one first, or give this one its own folder with --dir")
@@ -44,7 +46,8 @@ func registerServerDataLock(pb *pocketbase.PocketBase) {
 		Priority: -998,
 		Func: func(event *core.BootstrapEvent) error {
 			makeContainerTempDir()
-			if serveCommandLine {
+			// The app's own server is marked before it starts (EnableLocalOwner).
+			if processServes(event.App) {
 				if err := holdServerDataLock(event.App.DataDir()); err != nil {
 					return fmt.Errorf("the data folder %s: %w%s", event.App.DataDir(), err, folderRefusalSaid(err))
 				}

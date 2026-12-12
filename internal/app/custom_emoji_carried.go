@@ -13,7 +13,7 @@ import (
 // A page brought to another workspace — its archive imported there, or the
 // page moved there on this server — brings the workspace emoji it uses:
 // their mentions, its icons and its reactions keep showing their pictures
-// there, as Notion's copy of a page in another workspace does, and that
+// there, as a copy of a page in another workspace does, and that
 // workspace's emoji stay as they were (2026-11-11). Each such emoji comes
 // as a carried one: it keeps its name and picture for what names it, by its
 // ID, and is no emoji of the workspace's own — its list, the picker, a

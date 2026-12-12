@@ -17,8 +17,8 @@ type pageParentRefusal struct {
 	busy   bool
 	denied bool
 	// answer is a refusal a route answers as itself: a new parent in another
-	// workspace (other_workspace_refusal.go), or one the mover only views
-	// (destination_read_only_refusal.go).
+	// workspace (other_workspace_refusal.go), one the mover only views, or one
+	// they can't open at all (destination_read_only_refusal.go).
 	answer error
 }
 
@@ -65,7 +65,10 @@ func pageMetadataPlaceRefusal(
 			return pagePlace{}, pageParentCrossing(app, page.Id, authorization.Workspace.WorkspaceID, input.ParentID, parent.Workspace.WorkspaceID), nil
 		}
 		if isPermissionDenied(err) {
-			return pagePlace{}, refusedPlace(true, "the new parent isn't a page you can read in this workspace", false, false), nil
+			// One the mover can't open at all is answered as not found, naming it, as a copy's place is (destinationPageUnseen).
+			refusal := refusedPlace(true, "the new parent isn't a page you can read in this workspace", false, false)
+			refusal.answer = destinationPageUnseen(app, actorID, input.ParentID, "parentId")
+			return pagePlace{}, refusal, nil
 		}
 		if err != nil {
 			return pagePlace{}, nil, err
@@ -99,9 +102,8 @@ func pageMetadataPlaceRefusal(
 		return pagePlace{}, refusal, err
 	}
 	// A page given another parent takes on that parent's sharing, so moving it
-	// asks its full access and leave to add pages to the new parent, as
-	// Notion's move does; only its order among
-	// the same parent's pages is an edit.
+	// asks its full access and leave to add pages to the new parent; only its
+	// order among the same parent's pages is an edit.
 	if moving {
 		allowed, err := authorizePagePlaceMove(app, actorID, authorization, input.ParentID, destination)
 		if err == nil && !allowed && input.ParentID != "" {

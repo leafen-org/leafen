@@ -20,6 +20,10 @@ const METHOD_SCREEN: Record<AuthAuditMethod, ProductErrorContext> = {
   setup: "auth.serverSetup",
 };
 
+// A login page's ask that made an away administrator's one-time code (administrator_sign_in_code.go):
+// recorded as a step that didn't sign in, with no 2-step verification in it.
+const administratorCodeAsked = "administrator_code_asked";
+
 function knownMethod(method: string): method is AuthAuditMethod {
   return Object.hasOwn(METHOD_SCREEN, method);
 }
@@ -39,18 +43,21 @@ export function authAuditReasonText(t: TFunction, method: string, code: string, 
   if (code === authErrorCodes.signupRestricted) return t("authGate:signupRestricted");
   if (code === authErrorCodes.passwordWait) return t("authGate:passwordWaitReason");
   // A login page on the server's network asked for an away administrator's code (administrator_sign_in_code.go).
-  if (code === "administrator_code_asked") return t("workspaceSettingsDialog:accountHistory.administratorCodeAsked");
+  if (code === administratorCodeAsked) return t("workspaceSettingsDialog:accountHistory.administratorCodeAsked");
   return productErrorCause(code, knownMethod(method) ? METHOD_SCREEN[method] : "auth.signIn", status || null);
 }
 
 /**
- * What a sign-in record says happened: signed in, didn't, or — a right first
- * step that 2-step verification still asked its code for — went on to it
- * (2026-10-27: a right password that stopped at the code read "로그인했습니다").
+ * What a sign-in record says happened: signed in, didn't, a one-time code
+ * made at a login page's ask, or — a right first step that 2-step
+ * verification still asked its code for — went on to it (2026-10-27: a right
+ * password that stopped at the code read "로그인했습니다"). The code's line
+ * read as gone on to 2-step verification on an account that never had it.
  */
-export function authAuditSignInText(t: TFunction, outcome: string, phase?: string): string {
+export function authAuditSignInText(t: TFunction, outcome: string, phase?: string, reason?: string | null): string {
   if (outcome !== "success") return t("accountHistory.signInFailed");
-  return t(phase === "request" ? "accountHistory.signInContinued" : "accountHistory.signInSucceeded");
+  if (phase !== "request") return t("accountHistory.signInSucceeded");
+  return t(reason === administratorCodeAsked ? "accountHistory.codeMade" : "accountHistory.signInContinued");
 }
 
 /** A sign-in record's step and result, in words. */

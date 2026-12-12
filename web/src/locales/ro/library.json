@@ -168,6 +168,7 @@
     "empty": "Nu există fișiere de documente pe paginile pe care le poți vedea.",
     "noMatch": "Nu s-au găsit documente",
     "loadFailed": "Nu s-au putut încărca documentele.",
+    "loading": "Se încarcă documentele…",
     "open": "Deschide {{name}}",
     "newDocument": "Document nou",
     "where": "În",

@@ -6,6 +6,7 @@
   "preview": "Podgląd:",
   "previewSearch": "Szukaj",
   "pickPreview": "Wybierz stronę",
+  "previewSheetTitle": "Podgląd wyniku formuły strony",
   "noRows": "Brak stron do podglądu",
   "syntaxCheck": "Walidacja składni",
   "valid": "Prawidłowo",
@@ -101,7 +102,8 @@
     "workdayCalendar": "Funkcja {{name}}() nie zna kalendarza „{{calendar}}”. Leafen ma: {{calendars}}.",
     "numberFormat": "Nieprawidłowy format liczby „{{format}}”.",
     "unsafePattern": "Wyrażenia regularne nie mogą powtarzać grupy, która już się powtarza, np. (a+)+.",
-    "libraryCall": "Nie udało się uruchomić funkcji {{name}}()."
+    "libraryCall": "Nie udało się uruchomić funkcji {{name}}().",
+    "cycle": "Ta formuła odczytuje samą siebie, więc nie może obliczyć wartości."
   },
   "operators": {
     "plus": "Dodaje dwie wartości.",

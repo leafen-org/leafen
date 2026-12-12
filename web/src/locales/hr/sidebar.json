@@ -50,6 +50,9 @@
   "logOut": "Odjavi se",
   "logOutNoEmailTitle": "Odjaviti se na ovom uređaju?",
   "logOutNoEmailBody": "Ovaj je preglednik jedini način pristupa ovom računu: za povratak su potrebni drugi prijavljeni uređaj ili kod administratora. Lozinku ili pristupni ključ možete najprije postaviti u Postavke → Račun.",
+  "logOutNoEmailBodyApp": "Ova je aplikacija jedini način pristupa ovom računu: za povratak je potreban drugi prijavljeni uređaj ili kod administratora. Prvo možete postaviti zaporku ili pristupni ključ u Postavkama → Račun.",
+  "logOutWayBackUnreadBody": "Poslužitelj nije dostupan pa se ne može provjeriti ima li ovaj račun drugi način pristupa osim ovog preglednika. Ako ga nema, za povratak je potreban drugi prijavljeni uređaj ili kod administratora.",
+  "logOutWayBackUnreadBodyApp": "Poslužitelj nije dostupan pa se ne može provjeriti ima li ovaj račun drugi način pristupa osim ove aplikacije. Ako ga nema, za povratak je potreban drugi prijavljeni uređaj ili kod administratora.",
   "remoteSignOutUnresolved": "Na ovom ste uređaju odjavljeni, ali sesija na poslužitelju još je otvorena. Pokušajte ponovno ili se obratite administratoru.",
   "retryRemoteSignOut": "Pokušajte ponovno",
   "pendingSignOutTitle": "Odbaciti nesinkronizirane promjene?",
@@ -79,6 +82,7 @@
   "quickFind": "Brza pretraga",
   "shared": "Podijeljeno",
   "sharedPages": "Podijeljene stranice",
+  "startCollaboration": "Započni suradnju",
   "templates": "Predlošci",
   "trash": "Smeće",
   "workspaceActions": "Radnje radnog prostora",
@@ -153,7 +157,7 @@
   "searchViews": "Pretraži prikaze…",
   "openDatabase": "Otvori bazu podataka",
   "profiles": {
-    "addAccount": "Dodaj račun",
+    "addAccount": "Dodaj drugi račun",
     "thisDevice": "Ovaj uređaj",
     "openOwnSpace": "Otvorite vlastiti prostor na ovom računalu",
     "accountOptions": "Mogućnosti računa",
@@ -227,6 +231,8 @@
   "membershipAskMessage": "Dodaj poruku",
   "membershipAskReason": "Razlog (neobavezno)",
   "membershipAskBand": "Ovdje ste kao gost. Članovi mogu koristiti cijeli radni prostor.",
+  "membershipAskBandNamed": "Gost ste u {{workspace}}. Članovi mogu koristiti cijeli radni prostor.",
+  "membershipAskBandSend": "Zatraži članstvo",
   "membershipAskSheetTitle": "Zatraži pridruživanje u {{workspace}}",
   "closeNewMenu": "Zatvori izbornik Novo",
   "newMenuPage": "Stranica",
@@ -274,5 +280,6 @@
   "manualOrderConfirm": "Želite li umjesto toga koristiti ručno sortiranje?",
   "manualOrderConfirmDetail": "Ručni redoslijed koji ste prethodno postavili u {{section}} izgubit će se.",
   "manualOrderConfirmAction": "Prebaci na ručno",
-  "githubSupport": "Podržite Leafen na GitHubu"
+  "githubSupport": "Podržite Leafen na GitHubu",
+  "workspaceUnread": "Radni prostori neučitani"
 }

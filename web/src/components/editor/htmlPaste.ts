@@ -55,8 +55,8 @@ function elementHasBlockChildren(element: Element) {
 
 /**
  * A span, or Google Docs' '<b style="font-weight:normal">', around blocks is
- * read as the blocks it holds, as Notion's paste reads it (seen 2026-11-13:
- * '<span><p>가</p><p>나</p></span>' is two paragraphs, so is Google Docs'
+ * read as the blocks it holds ('<span><p>가</p><p>나</p></span>' is two
+ * paragraphs, so is Google Docs'
  * copy of two); a bold '<b>' around them is one paragraph of their lines.
  */
 function wrapsBlocks(node: Node): node is HTMLElement {
@@ -121,10 +121,9 @@ function allBig(root: Node) {
 }
 
 /**
- * A block of words: a heading 1 where they are all in big type, as Notion's
- * paste makes one of them (seen 2026-11-13: '<p style="font-size:24px">큰
- * 글</p>', a 30px span alone in a paragraph, Google Docs' 26pt title), else a
- * paragraph, its big words bold.
+ * A block of words: a heading 1 where they are all in big type ('<p
+ * style="font-size:24px">큰 글</p>', a 30px span alone in a paragraph, Google
+ * Docs' 26pt title), else a paragraph, its big words bold.
  */
 function wordsBlock(words: Node, context: HtmlPasteContext, depth: number, type: BlockType = "paragraph") {
   const big = allBig(words);
@@ -183,20 +182,19 @@ function block(
 
 /**
  * The paragraphs a run of words makes, a paragraph's own or words with no
- * block around them (`holder` null), as Notion's paste reads another app's
- * HTML (seen 2026-11-13): a line break of the run's own ('<p><b>가</b><br>나
+ * block around them (`holder` null), as a paste reads another app's HTML: a
+ * line break of the run's own ('<p><b>가</b><br>나
  * </p>', '<b>가</b><br>나', Google Docs' '<p>…<br>…</p>', Notion's own copy
  * of a ⇧Enter line) starts the next paragraph, two in a row no empty one
  * between them. One deeper in the words ('<p><b>가<br>나</b></p>'), or in a
- * heading, list item, quote or a div of words alone, stays a line break
- * where Notion's drops it ('가나') — a difference kept, as that runs the
- * words together. Leafen's own copy keeps its line breaks, as its own paste
- * of blocks does; so does Notion's own copy of blocks, its ⇧Enter line
- * '<p>가 <code>코드</code><br>\n나</p>' one block of two lines as Notion's
- * paste of it (seen 2026-11-16) — its HTML alone is two paragraphs there.
+ * heading, list item, quote or a div of words alone, stays a line break, so
+ * the words never run together ('가나'). Leafen's own copy keeps its line
+ * breaks, as its own paste of blocks does; so does Notion's own copy of
+ * blocks, its ⇧Enter line '<p>가 <code>코드</code><br>\n나</p>' one block of
+ * two lines, though its HTML alone is two paragraphs.
  * Read as blocks (`apart`), an element of the run all in big type is a block
  * of its own (a heading, wordsBlock), and the run's every element and word
- * then one too (seen 2026-11-13: '<p><span style="font-size:30px">큰</span>
+ * then one too ('<p><span style="font-size:30px">큰</span>
  * 글 <b>둘</b></p>' is a heading '큰', '글' and '둘'; '<p>앞 <span …>큰
  * </span></p>' '앞' and a heading '큰'). Read beside one line of text, the
  * run stays one, its big words bold ('앞 큰' bold).
@@ -323,8 +321,8 @@ function parseList(
     .filter((child): child is HTMLLIElement => child.tagName.toLowerCase() === "li")
     .map((item) => {
       const checkbox = item.querySelector<HTMLInputElement>('input[type="checkbox"]');
-      // An item of paragraphs is its first one, the rest inside it, as Notion
-      // reads one (seen 2026-11-05: its toggle copied as "<li><p>tog</p><p>in</p>").
+      // An item of paragraphs is its first one, the rest inside it (a toggle's
+      // copy "<li><p>tog</p><p>in</p>").
       const lead = firstContentNode(item);
       const leadParagraph = lead instanceof HTMLElement && lead.tagName.toLowerCase() === "p" ? lead : null;
       let richText = leadParagraph

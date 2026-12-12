@@ -93,7 +93,7 @@
   "setupTitle": "Maligayang pagdating sa Leafen",
   "setupBody": "Pumili ng pangalan mo at makakapasok ka na. Bilang unang tao rito, ikaw ang mag-aalaga sa Leafen na ito.",
   "setupBodyCode": "Piliin ang pangalan mo, ilagay ang setup code, at pasok na. Bilang unang tao rito, ikaw ang mamamahala ng Leafen na ito.",
-  "setupBackupsOff": "Naka-off muna ang mga naka-iskedyul na backup: kapag nakapasok ka na, i-on ang mga ito sa Mga Setting → Server → Mga Backup.",
+  "setupBackupsOff": "Naka-off muna ang mga naka-iskedyul na backup: kapag nakapasok ka na, i-on ang mga ito sa Server admin → Backups.",
   "setupCode": "Code ng setup",
   "setupCodeRequired": "Ilagay ang setup code.",
   "setupCta": "Magpatuloy",
@@ -107,6 +107,13 @@
   "passwordMismatch": "Magkaiba ang dalawang password.",
   "changePasswordCta": "Palitan ang password at magpatuloy",
   "signOutInstead": "Mag-log out",
+  "authorizationFailed": {
+    "title": "Hindi makonekta ang app",
+    "client": "Walang ipinadalang client ID ang app, o may ipinadala itong hindi rehistrado sa server na ito. Sabihan ang developer ng app.",
+    "redirect": "Nawawala ang address na hiniling ng app na balikan, o hindi ito isang rehistradong address para rito. Sabihan ang developer ng app.",
+    "capacity": "Wala nang espasyo ang server na ito para sa isa pang agent app ngayon. Subukan ulit mamaya, o tanungin ang administrator ng server.",
+    "cancel": "Kanselahin"
+  },
   "notionConsent": {
     "titlePending": "Ikonekta ang app",
     "title": "Ikonekta ang {{client}}",
@@ -195,7 +202,7 @@
     "later": "Mamaya",
     "open": "Buksan"
   },
-  "serverAdminSeesAll": "Makikita ng mga administrator ng server na ito ang lahat ng nasa server.",
+  "serverAdminSeesAll": "Pinamamahalaan ng mga administrator ng server na ito ang mga account at kung paano nag-log in ang mga tao, at nire-backup nila ang buong server.",
   "deviceCodeTitle": "Mag-log in gamit ang code",
   "deviceCodeHint": "Sa device na naka-log in, piliin ang pangalan ng workspace sa sidebar → Magdagdag ng device para makakuha ng code at QR.",
   "deviceCodeNoDevice": "Walang naka-log in na device?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Magbubukas ang server gamit ang na-restore sa susunod na pag-start nito. Isara ang server o app at buksan itong muli. Kapag bumalik na ito, papasok ang browser na ito bilang account ng may-ari ng server.",
   "setupRestoreManualApp": "Bubukas ang server sa na-restore na nilalaman sa susunod na pagsisimula nito. Isara ang app at buksan itong muli. Kapag bumalik na ito, papasok ang app na ito bilang account ng may-ari ng server.",
   "setupRestoreClosed": "Naka-set up na ang server na ito. Mag-log in.",
+  "setupRestoreRefusedAtStart": "Hindi naibalik ang backup: nang magsimulang muli ang server, hindi mabuksan ng bersyong ito ang datos na laman ng backup, kaya walang naibalik. Pumili ng ibang backup, o i-set up ang server na ito nang wala nito.",
   "setupRestoreFolderUnreadable": "Hindi mabasa ang folder na iyon. Tingnan ang buong path nito.",
   "setupRestoreFolderUnreadableContainer": "Hindi mabasa ang folder na iyon. Tumatakbo ang server na ito sa isang container, kaya hindi nito mabasa ang path sa computer na ito. Maglagay ng path sa {{folder}}, ang lugar na naka-mount para sa backups.",
   "setupRestoreFolderUnreadableDevice": "Hindi nabasa ang folder na iyon. Piliin itong muli.",

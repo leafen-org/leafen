@@ -33,11 +33,11 @@ export type PagesCarriedAhead = {
 
 /**
  * Lists the pages a block move carries (`pageIds`) under the page they go
- * to from the press, last there, as Notion's does: a line put in another
- * page with "페이지 위치:" left a link whose card named the chosen page at
- * once (seen 2026-11-29 in Chrome at 1440), where Leafen's named the page it
- * was turned in until the list was read again after the move, a second and
- * more, and the sidebar showed that page holding it meanwhile. Held so
+ * to from the press, last there: a line put in another page with "페이지
+ * 위치:" leaves a link whose card names the chosen page at once, where it
+ * once named the page it was turned in until the list was read again after
+ * the move, a second and more, and the sidebar showed that page holding it
+ * meanwhile. Held so
  * through every list read till the one after the move (pagesShownAhead.ts),
  * which the server answers as it holds them, moved or refused. Null when
  * they carry none or the list can't be shown here.

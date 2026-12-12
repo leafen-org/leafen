@@ -33,7 +33,7 @@ func moveMCPPagesIntoDataSource(
 	authority mcpAuthority,
 	rawDataSource string,
 	rawPageIDs, written []string,
-	dropValues bool,
+	values mcpRowMoveValues,
 	askOpening func(ctx context.Context, workspaceID, parentID string, pageIDs []string) (context.Context, error),
 ) (*mcp.CallToolResult, notionMCPMovePagesOutput, error) {
 	dataSourceID, ok := mcpLocalDataSourceID(app, rawDataSource)
@@ -88,8 +88,8 @@ func moveMCPPagesIntoDataSource(
 			}
 			titles[index] = record.GetString("title")
 			rows[index] = &mcpRowMove{index: index, rowID: pageID, title: titles[index],
-				requestID: mcpPageMoveMutationID(authority.ConnectionID, seed, index)}
-			if err := admitMCPRowMove(ctx, app, authority, rows[index], dataSourceID, dropValues); err != nil {
+				requestID: mcpPageMoveMutationID(authority.ConnectionID, seed, index), addNone: values.addNone}
+			if err := admitMCPRowMove(ctx, app, authority, rows[index], dataSourceID, values.drop); err != nil {
 				return nil, notionMCPMovePagesOutput{}, err
 			}
 			continue

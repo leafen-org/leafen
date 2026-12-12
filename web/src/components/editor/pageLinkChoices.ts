@@ -6,7 +6,7 @@ import { mentionSearchRank, type MentionInlineDatabase, type RowPageMentionCandi
 import { inlineDatabasePagesOf } from "./inlineDatabasePages";
 import { rowMentionItem } from "./rowMentionItem";
 
-/** The most a search lists, as Notion's (seen 2026-11-19: 20 of 26 pages named alike; 2026-11-24: 20). */
+/** The most a search lists. */
 const PAGE_LINK_SEARCH_LIMIT = 20;
 
 /**
@@ -30,18 +30,16 @@ function searchText(value: string) {
 /**
  * What a page link block's picker lists for what is typed. With nothing,
  * every page at the workspace's top, the open one too, oldest first, and no
- * page under another, as Notion's (seen 2026-11-19 in two Chrome tabs: 23
- * pages in the order they were made, one changed since still in its place).
- * With words, as Notion's picker finds them (seen 2026-11-24 in two Chrome
- * tabs): the workspace's pages, the databases they hold in their bodies,
+ * page under another (23 pages in the order they were made, one changed
+ * since still in its place). With words: the workspace's pages, the
+ * databases they hold in their bodies,
  * and the database rows the server's row search found (`rows`, as the "@"
  * menu's), mixed, those holding the words whole first, then all the words
  * apart, then some of them, and among those answering as well the one edited
- * last — the "@" menu's order (searchAnswerOrder; Notion's own order inside
- * a tier is a learned ranking, as its "@" menu's) — twenty at most, none in
+ * last — the "@" menu's order (searchAnswerOrder) — twenty at most, none in
  * the trash or under a page in it (`outOfTrash`). Nothing leads: the pages
- * the reader opened lately go in their place, where Notion's "@" puts them
- * first, and a word a letter off finds nothing. One source of several
+ * the reader opened lately go in their place, and a word a letter off finds
+ * nothing. One source of several
  * isn't offered, nor People, which no link names.
  */
 export function pageLinkChoices({ pages, workspaceId, query, title, archived, outOfTrash, inlineDatabases, rows }: {

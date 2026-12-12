@@ -1,9 +1,6 @@
-//go:build ios || android
-
 package main
 
 import (
-	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,18 +9,18 @@ import (
 	"net/url"
 	"sort"
 	"strconv"
-	"strings"
 	"time"
 )
 
-// A phone gets no push from Leafen (Leafen runs no push relay): while the
-// app is open its window keeps the unread count, and
-// when the system wakes the app for a background refresh the app asks the
-// server its window last watched what came since, as the desktop app does
-// while open, shows each as a notification and sets the count. The window
-// hands over what it watched; the sign-in comes from the app's own secret
-// storage. A server whose identity the window remembers (a Tailscale address)
-// must show that identity on the connection the sign-in goes over.
+// The apps get no push from Leafen (Leafen runs no push relay); they ask the
+// server what came since they last asked, show each as a notification and
+// set the unread count. A desktop's menu bar asks every server it keeps a
+// sign-in for while the app runs (notices_watch_desktop.go). A phone's app,
+// while open, has its window keep the count, and when the system wakes it
+// for a background refresh asks the server its window last watched: the
+// window hands over what it watched, the sign-in comes from the app's own
+// secret storage. A server whose identity the window remembers (a Tailscale
+// address) must show that identity on the connection the sign-in goes over.
 
 // noticeWatch is what the window last watched on a phone.
 type noticeWatch struct {
@@ -32,6 +29,10 @@ type noticeWatch struct {
 	Through    int64    `json:"through"`
 	// The server identity the window remembers there, "" for none.
 	Identity string `json:"identity,omitempty"`
+	// A desktop's mark for this computer on that server, so its browsers
+	// leave what the menu bar shows to it (notices_computer_desktop.go); a
+	// phone's has none.
+	Computer string `json:"-"`
 }
 
 type phoneNotice struct {
@@ -42,12 +43,18 @@ type phoneNotice struct {
 	OccurredAt int64  `json:"occurredAt"`
 	// The leafen: link a tap opens: the page on that server.
 	Link string `json:"link"`
-	// A question card's or an approval's buttons (notices_buttons.go), and
-	// the server they answer on with the identity the window remembers there.
-	Actions  []noticeAction `json:"actions,omitempty"`
-	Answer   *noticeAnswer  `json:"answer,omitempty"`
-	Profile  string         `json:"profile,omitempty"`
-	Identity string         `json:"identity,omitempty"`
+	// The workspace it is in, the page it is about and, for a comment's,
+	// where a reply goes: what the notification's buttons act by
+	// (notices_act.go).
+	WorkspaceID string       `json:"workspaceId,omitempty"`
+	Place       string       `json:"place,omitempty"`
+	Reply       *noticeReply `json:"reply,omitempty"`
+}
+
+// noticeReply is where a reply written on a comment's notification goes.
+type noticeReply struct {
+	Path     string `json:"path"`
+	ParentID string `json:"parentId"`
 }
 
 type phoneNotices struct {
@@ -74,6 +81,9 @@ func fetchNotices(ctx context.Context, watch noticeWatch, token string) (phoneNo
 		if watch.Through > 0 {
 			query.Set("after", strconv.FormatInt(watch.Through, 10))
 		}
+		if watch.Computer != "" {
+			query.Set("computer", watch.Computer)
+		}
 		part := phoneNotices{}
 		if err := askNotices(ctx, profile, watch.Identity, token, "/api/leafen/v1/account/desktop-notices?"+query.Encode(), &part); err != nil {
 			return phoneNotices{}, err
@@ -88,75 +98,8 @@ func fetchNotices(ctx context.Context, watch noticeWatch, token string) (phoneNo
 	for index := range answer.Notices {
 		notice := &answer.Notices[index]
 		notice.Link = "leafen://open?url=" + url.QueryEscape(profile+notice.URL)
-		if noticeHasButtons(notice.Actions, notice.Answer) && strings.HasPrefix(notice.Answer.URL, "/api/") {
-			notice.Profile, notice.Identity = watch.Profile, watch.Identity
-		} else {
-			notice.Actions, notice.Answer = nil, nil
-		}
 	}
 	return answer, nil
-}
-
-// The ends of a notice's button pressed.
-const (
-	noticeAnswered = iota
-	// The card is no longer waited on.
-	noticeGone
-	// The answer couldn't go.
-	noticeUnsent
-)
-
-// answerNotice sends what a notice's button or reply says to the server the
-// notice came from, over a connection showing the identity the window
-// remembers there.
-func answerNotice(ctx context.Context, notice phoneNotice, action, text string) int {
-	answer := notice.Answer
-	if !noticeTakes(notice.Actions, answer, action, text) || !strings.HasPrefix(answer.URL, "/api/") {
-		return noticeUnsent
-	}
-	profile, err := profileOrigin(notice.Profile)
-	if err != nil {
-		return noticeUnsent
-	}
-	body, err := json.Marshal(map[string]string{
-		"user": answer.User, "kind": answer.Kind, "session": answer.Session, "target": answer.Target,
-		"token": answer.Token, "action": action, "text": strings.TrimSpace(text),
-	})
-	if err != nil {
-		return noticeUnsent
-	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, profile+answer.URL, bytes.NewReader(body))
-	if err != nil {
-		return noticeUnsent
-	}
-	request.Header.Set("Content-Type", "application/json")
-	response, err := askServer(profile, notice.Identity, request)
-	if err != nil {
-		return noticeUnsent
-	}
-	defer response.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(response.Body, 1<<16))
-	switch response.StatusCode {
-	case http.StatusOK:
-		return noticeAnswered
-	case http.StatusConflict:
-		return noticeGone
-	}
-	return noticeUnsent
-}
-
-// noticeAfterAnswer is what a notice shows once its button was pressed: the
-// card no longer waited on says so, an answer that couldn't go leaves the
-// notice, without its buttons, to open the chat; nil once answered.
-func noticeAfterAnswer(ctx context.Context, notice phoneNotice, action, text string) *phoneNotice {
-	after := phoneNotice{ID: notice.ID, Title: notice.Title, Body: notice.Body, URL: notice.URL, Link: notice.Link}
-	switch answerNotice(ctx, notice, action, text) {
-	case noticeAnswered:
-		return nil
-	case noticeGone:
-		after.Body = notice.Answer.Gone
-	}
-	return &after
 }
 
 func askNotices(ctx context.Context, profile, identity, token, path string, into *phoneNotices) error {

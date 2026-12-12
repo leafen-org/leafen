@@ -1,11 +1,9 @@
 /* A table cell's value runs on to the cell's line and is cut there, without
    "…", whatever its kind: a text's, a date's with its clock (DateValueLine), a
-   formula's or rollup's, an email's, a phone number's, as Notion's (seen
-   2026-11-29 in two tabs at 120, 150 and 200px: one clip at the cell's edge,
-   the words 8px in); a title still ends in "…", chips, people and pages keep
-   their own. The box a value stands in reaches over the cell's 2px room to
-   its lines, its words where they were; a timeline's table cell is cut the
-   same way. */
+   formula's or rollup's, an email's, a phone number's; a title still ends in
+   "…", chips, people and pages keep their own. The box a value stands in
+   reaches over the cell's 2px room to its lines, its words where they were; a
+   timeline's table cell is cut the same way. */
 .cell > .cellEditor,
 .timelineTableCell[data-table-cell] > .cellEditor {
   width: calc(100% + 4px);
@@ -18,11 +16,23 @@
 :is(.cell, .timelineTableCell) > .cellEditor:has(.cellInput:is(:focus, [data-field-held])) {
   margin-inline: 0;
 }
+/* A value the page works out — when it was made or changed, an ID — stays on
+   its one line too while the column doesn't wrap. */
+:is(.cell, .timelineTableCell[data-table-cell]):not([data-wrap="true"]) > .cellEditor .cellReadonly {
+  white-space: nowrap;
+}
 .cell > .cellEditor :is(.numberDisplay, .linkValue, .rollupValue, .richCellInput:not([data-table-title-input])),
 .timelineTableCell[data-table-cell] > .cellEditor :is(.numberDisplay, .linkValue, .rollupValue, .richCellInput:not([data-table-title-input])) {
   min-width: 0;
   overflow: visible;
   text-overflow: clip;
+}
+/* A verification's words end in "…" short of the cell's line instead, its
+   seal before them. */
+.cell > .cellEditor .verificationCell > .numberDisplay,
+.timelineTableCell[data-table-cell] > .cellEditor .verificationCell > .numberDisplay {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 /* A value shown without editing — a locked page's row, a reader's table —
    is cut at the cell's line the same way, its title still in "…". */
@@ -30,4 +40,16 @@
   min-width: 0;
   overflow: visible;
   text-overflow: clip;
+}
+/* A place's name is cut at its cell's line the same way; its column wrapping,
+   it runs on lines 21px apart 7.5px in from the cell's top and bottom, its
+   row growing to them. */
+:is(.cell, .timelineTableCell[data-table-cell]) > .cellEditor .placeCellButton {
+  text-overflow: clip;
+}
+:is(.cell, .timelineTableCell[data-table-cell])[data-wrap="true"] > .cellEditor .placeCellButton {
+  padding-block: 7.5px;
+  line-height: 21px;
+  white-space: pre-wrap;
+  word-break: break-word;
 }

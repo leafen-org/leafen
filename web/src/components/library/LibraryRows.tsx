@@ -16,29 +16,28 @@ import { librarySource, librarySourceTitle, type LibraryColumn, type LibrarySour
 import panelStyles from "./LibraryPanel.module.css";
 import selectionStyles from "./LibrarySelection.module.css";
 import styles from "./LibraryView.module.css";
+import sourceStyles from "./LibrarySource.module.css";
 import { LibraryAddRow } from "./LibraryAddRow";
+import { teamspaceGlyph } from "@/components/teamspace/KeptIconGlyph";
 import orderStyles from "./LibraryRowOrder.module.css";
 import cellStyles from "./LibraryCellChoice.module.css";
 import type { LibraryCell } from "./useLibraryCellChoice";
 import type { LibraryRowOrder } from "./useLibraryRowOrder";
 import { pressedPoint } from "@/lib/pressedPoint";
 
-/** Each level of an open row's pages sits one step in (Notion, seen 2026-10-02). */
+/** Each level of an open row's pages sits one step in. */
 const INDENT = 24;
 /** The gutter left of the names that holds a row's "열기". */
 const GUTTER = 24;
 /**
  * The ring of a row open in the side peek stands 1px below the row's top and
- * stops at its bottom line, across the whole row, as Notion's library (seen
- * 2026-11-14 at 1440: 35px of a 37px row, 1244 wide from x 374).
+ * stops at its bottom line, across the whole row.
  */
 const LIBRARY_ROW_HALO: CSSProperties = { insetBlockStart: "1px" };
 
 /**
  * A page with no icon, no title and nothing in it shows no mark in the
- * library, its "새 페이지" where the mark would be, as Notion's library (seen
- * 2026-11-14 in its private pages and recents: a page made and emptied with
- * ⌘Z; one with words in it or a title keeps its document mark); the sidebar
+ * library, its "새 페이지" where the mark would be; the sidebar
  * still draws an empty document for it.
  */
 function bareRow(page: Page) {
@@ -47,9 +46,8 @@ function bareRow(page: Page) {
 
 /**
  * The library's rows: a page's name with "열기" in the gutter — always when
- * it has pages of its own or is open, under the pointer otherwise, as
- * Notion's library (seen 2026-11-13: a page without pages, a database and a
- * database's row too) — then the shown columns; an open page's pages follow
+ * it has pages of its own or is open, under the pointer otherwise
+ * — then the shown columns; an open page's pages follow
  * one step in and end with "새 페이지 추가하기". The row whose page the side
  * peek shows wears its ring, and its "열기" reads "닫기" (LibraryRowOpen).
  */
@@ -90,18 +88,18 @@ export function LibraryRows({
   parents: ReadonlySet<string>;
   onToggle: (pageId: string) => void;
   onOpenPage: (page: Page, newTab: boolean) => void;
-  /** The row's "열기", which opens its page in the side peek over the library, as Notion's. */
+  /** The row's "열기", which opens its page in the side peek over the library. */
   onPeekPage?: (page: Page) => void;
   onAddInside: (parentId: string) => void;
   /** The rows chosen, whose boxes are checked; without it the rows have no boxes. */
   selected?: ReadonlySet<string>;
   onSelect?: (pageId: string, chosen: boolean, range: boolean) => void;
-  /** A row's right click, which opens the chosen pages' menu at the pointer as Notion's library. */
+  /** A row's right click, which opens the chosen pages' menu at the pointer. */
   onRowMenu?: (pageId: string, at: { x: number; y: number; beside?: DOMRect }) => void;
   /** How far in the top level sits, as a teamspace's pages under its row. */
   indentFrom?: number;
   /**
-   * The name cell's own edits, as Notion's library (seen 2026-11-09): its name
+   * The name cell's own edits: its name
    * or the cell's empty part renames the page over the cell and its icon opens
    * the icon picker, false where the page takes no change here; the row's
    * "열기" opens it. Without them the name opens the page.
@@ -139,7 +137,7 @@ export function LibraryRows({
     if (source.kind === "page") {
       return (
         <button type="button" className={styles.sourceButton} onClick={openPage(source.page)}>
-          <PageIconGlyph page={source.page} size={16} emojiBox={18} />
+          <span className={sourceStyles.icon}><PageIconGlyph page={source.page} size={18} emojiBox={20} emojiRoom={18} /></span>
           <span className={styles.cellText}>{librarySourceTitle(source, sourceNames)}</span>
         </button>
       );
@@ -148,7 +146,9 @@ export function LibraryRows({
     if (!title) return null;
     return (
       <span className={styles.source}>
-        {source.kind === "private" ? <LockIcon size="regular" aria-hidden="true" /> : null}
+        {source.kind === "private" ? <span className={sourceStyles.icon}><LockIcon size="regular" aria-hidden="true" /></span>
+          : source.kind === "teamspace" ? <span className={sourceStyles.teamspace} aria-hidden="true">
+            {teamspaceGlyph({ icon: sourceNames.teamspaceIcon?.(source.teamspaceId) ?? "", name: title })}</span> : null}
         <span className={styles.cellText}>{title}</span>
       </span>
     );
@@ -197,7 +197,7 @@ export function LibraryRows({
               {bareRow(page) ? null : (
                 <button type="button" className={styles.nameIcon} aria-label={changeIconLabel}
                   onClick={(event) => { if (!onEditIcon?.(page, event.currentTarget.getBoundingClientRect())) openPage(page)(event); }}>
-                  <LibraryRowIcon page={page} size={18} emojiBox={20} />
+                  <LibraryRowIcon page={page} size={18} emojiBox={20} emojiRoom={18} />
                 </button>
               )}
               <button type="button" className={styles.nameTitle} data-library-name
@@ -212,7 +212,7 @@ export function LibraryRows({
             </span>
           ) : (
             <button type="button" className={styles.pageButton} onClick={openPage(page)}>
-              {bareRow(page) ? null : <LibraryRowIcon page={page} size={18} emojiBox={20} />}
+              {bareRow(page) ? null : <LibraryRowIcon page={page} size={18} emojiBox={20} emojiRoom={18} />}
               <LibraryRowTitle page={page} />
             </button>
           )}
@@ -229,8 +229,7 @@ export function LibraryRows({
 
 /**
  * A row's "열기", which reads "닫기" and closes the side peek while the peek
- * shows its page, as Notion's library (seen 2026-11-14: under the pointer
- * only, as "열기"; another row's "열기" moves the ring to that row), kept in
+ * shows its page kept in
  * sight at the table's visible end beside the peek (.openRowDock). It follows
  * the peek itself, so a peek opening or closing draws again only the rows it
  * changes.
@@ -253,8 +252,7 @@ function LibraryRowOpen({ pageId, label, closeLabel, onOpen }: {
 }
 
 /**
- * A row's box in the gutter left of the table, as Notion's library (seen
- * 2026-10-07): under the pointer or while chosen; the head's selects every
+ * A row's box in the gutter left of the table: under the pointer or while chosen; the head's selects every
  * row shown, shows "−" while only some are and clears them when all are.
  */
 export function LibrarySelectBox({ checked, indeterminate = false, shown = false, label, onChange }: {
@@ -263,7 +261,7 @@ export function LibrarySelectBox({ checked, indeterminate = false, shown = false
   /** Shown without the pointer, as the head's is while any row is chosen. */
   shown?: boolean;
   label: string;
-  /** With Shift held, the rows from the last box clicked to this one take its state, as Notion's library. */
+  /** With Shift held, the rows from the last box clicked to this one take its state. */
   onChange: (checked: boolean, range: boolean) => void;
 }) {
   return (
@@ -276,8 +274,8 @@ export function LibrarySelectBox({ checked, indeterminate = false, shown = false
 }
 
 /**
- * A group's head row when the view is grouped, as a database table's (seen
- * 2026-09-30): "열기" in the gutter, which folds the group's rows, the
+ * A group's head row when the view is grouped, as a database table's:
+ * "열기" in the gutter, which folds the group's rows, the
  * group's name and how many pages it holds.
  */
 export function LibraryGroupRow({ groupKey, label, count, collapsed, onToggle }: {

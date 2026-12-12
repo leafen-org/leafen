@@ -1,0 +1,46 @@
+{
+  "pages": "Pages",
+  "pagesKinds": "Des outils comme Notion · Confluence · Coda",
+  "messenger": "Messagerie",
+  "messengerKinds": "Des outils comme Slack · Microsoft Teams · Discord",
+  "building": "En construction",
+  "messengerBuilding": "La messagerie est en cours de construction. Une fois prête, elle s’ouvrira ici.",
+  "opening": "Ouverture dans votre navigateur en cours…",
+  "opened": "Ouvert dans votre navigateur.",
+  "openFailed": "Impossible de l’ouvrir dans votre navigateur. Appuyez à nouveau.",
+  "serverTitle": "Serveur",
+  "server": {
+    "updateWaits": "Une version plus récente est prête"
+  },
+  "status": {
+    "ownHere": "Cet ordinateur est le serveur · seul cet ordinateur peut l’ouvrir",
+    "ownOutside": "Cet ordinateur est le serveur · les autres appareils l’ouvrent à l’adresse {{address}}",
+    "ownAway": "Le serveur de cet ordinateur ne répond pas",
+    "server": "Connecté à {{server}}",
+    "serverAway": "{{server}} ne répond pas. Une fois qu’il répond, vous pourrez l’ouvrir.",
+    "thisComputer": "Cet ordinateur",
+    "choose": "Serveur à ouvrir",
+    "addServer": "Ajouter un autre serveur",
+    "openOwnSpace": "Ouvrir mon propre espace sur cet ordinateur",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} et 1 de plus",
+    "moreWorkspaces_many": "{{names}} et {{count}} de plus",
+    "moreWorkspaces_other": "{{names}} et {{count}} de plus"
+  },
+  "preferences": "Cet ordinateur",
+  "close": "Fermer",
+  "handedOver": {
+    "title": "Les pages s’ouvrent désormais dans votre navigateur",
+    "opened_one": "L’onglet que vous aviez ouvert a été ouvert dans votre navigateur tel quel.",
+    "opened_many": "Les {{count}} onglets que vous aviez ouverts ont été ouverts dans votre navigateur tels quels.",
+    "opened_other": "Les {{count}} onglets que vous aviez ouverts ont été ouverts dans votre navigateur tels quels.",
+    "unopened_one": "L’onglet d’un compte qui n’est plus connecté à cette application ne s’est pas ouvert.",
+    "unopened_many": "Les {{count}} onglets de comptes qui ne sont plus connectés à cette application ne se sont pas ouverts.",
+    "unopened_other": "Les {{count}} onglets de comptes qui ne sont plus connectés à cette application ne se sont pas ouverts.",
+    "left_one": "Une page contenant du texte que le serveur n’a pas accepté reste uniquement sur cet appareil.",
+    "left_many": "Les {{count}} pages contenant du texte que le serveur n’a pas accepté restent uniquement sur cet appareil.",
+    "left_other": "Les {{count}} pages contenant du texte que le serveur n’a pas accepté restent uniquement sur cet appareil.",
+    "noticesMac": "Leafen continue d’envoyer les notifications dans la barre des menus.",
+    "noticesWindows": "Leafen continue d’envoyer les notifications dans la zone de notification de la barre des tâches."
+  }
+}

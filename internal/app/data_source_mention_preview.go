@@ -15,14 +15,14 @@ import (
 // sources its database has (one without a name is named by them,
 // databaseTitles.ts), its icon — the source's own, else, for the only source
 // of a full-page database, its page's, which its page's head shows and gives
-// that source as Notion's does (seen 2026-11-22: a source's own icon set
-// apart from its database's is the mention's); a database's of several is not
+// that source (a source's own icon set apart from its database's is the
+// mention's); a database's of several is not
 // the mention's (database_own_icon.go) — whether it is in the trash, and its database with the
 // page holding it and the database's first view of the source, which a press
-// opens, as Notion's does (seen 2026-11-22: a full-page database's at its
-// view, an inline one's as a page at its source's view tab, one in the trash
-// in the trash; one sent to the trash alone its database as it opens, with
-// a note that it is in the trash). A reader reads it while the page holding its database opens
+// opens (a full-page database's at its view, an inline one's as a page at
+// its source's view tab, one in the trash in the trash; one sent to the
+// trash alone its database as it opens, with a note that it is in the
+// trash). A reader reads it while the page holding its database opens
 // to them, as the mention's words do (mcpDatabaseHolderPageID).
 
 const dataSourceMentionPreviewPath = "/data-sources/{dataSourceId}/mention-preview"
@@ -118,7 +118,7 @@ func dataSourceMentionPreviewOf(app core.App, readerID, dataSourceID, containerI
 		TrashedAlone: row.Alone && !row.Held && !row.PageInTrash && !row.Deleted,
 	}
 	// One sent to the trash alone opens its database as it opens, saying so
-	// (textBlockMentionClicks.ts), as Notion's does (seen 2026-11-22, twice).
+	// (textBlockMentionClicks.ts).
 	if preview.TrashedAlone {
 		preview.ViewID = ""
 	}

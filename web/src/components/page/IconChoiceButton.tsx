@@ -10,9 +10,8 @@ import styles from "./IconChoiceButton.module.css";
 export type ChosenIcon = { icon: string; iconType: IconType };
 
 /**
- * Notion's "아이콘 추가" button, one for a page button's head and a "페이지 아이콘 설정" step (seen 2026-11-21 in
- * Chrome at 1440, dark, in both, two tabs at different times): 28 square with 6 corners, a 1px border-coloured ring
- * over a 2px-down shadow; Notion's filled face in the tertiary grey until an icon is chosen, then the icon in a 24
+ * The "아이콘 추가" button, one for a page button's head and a "페이지 아이콘 설정" step: 28 square with 6 corners, a 1px border-coloured ring
+ * over a 2px-down shadow; a filled face in the secondary icon grey until an icon is chosen, then the icon in a 24
  * place at its middle — a built-in icon 23.04 across (0.96 of it), an emoji 16.8 (0.7 of it). Its picker, 356 high,
  * opens centred under it, 4 below, over it where the window ends, on "아이콘" then "이모지" with no upload, and offers
  * "제거" once an icon is chosen.

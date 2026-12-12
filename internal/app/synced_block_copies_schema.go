@@ -1,7 +1,7 @@
 package app
 
-// A synced block's copies are found from its original, as Notion lists the
-// pages a synced block is in: the blocks index the copies of a workspace by
+// A synced block's copies are found from its original, as the pages a
+// synced block is in are listed: the blocks index the copies of a workspace by
 // the original they show.
 
 const (

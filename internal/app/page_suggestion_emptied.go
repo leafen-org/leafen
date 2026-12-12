@@ -12,12 +12,11 @@ import (
 // it suggested away, shared by a replacement typed over them
 // (page_suggestion_shared.go), gone as that replacement is accepted — is
 // withdrawn, as one whose own words are all taken back is
-// (saveSuggestionThreads), and as Notion's leaves (seen 2026-12-03 in Chrome,
-// two pages in two tabs at different times, the two people swapped: a first
-// person's "삭제: “quebec”" in a paragraph and "삭제: “bravo”" in a table's
-// cell left their margin cards and the bar's open discussions once the
-// second person's replacement over the struck words was accepted, the
-// paragraph's the discussions side view too, with no resolved mark).
+// (saveSuggestionThreads): a first person's "삭제: “quebec”" in a paragraph
+// and "삭제: “bravo”" in a table's cell leave their margin cards and the
+// bar's open discussions once the second person's replacement over the
+// struck words is accepted, the paragraph's the discussions side view too,
+// with no resolved mark.
 // Before, it stayed open with a card for words no longer there. A
 // suggestion of new blocks or a break stays for them, as one with no text
 // left does.

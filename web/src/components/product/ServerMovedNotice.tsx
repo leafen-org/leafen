@@ -69,7 +69,7 @@ export function useServerPair(): Pair | null {
     // Read anew at the start too, unless another tab or this start's own read
     // asked within the wait (2026-11-13: read again 300 ms after the start
     // had): the settings read before signing in can be from before a
-    // takeover, and show a band that isn't so any more (2026-11-04).
+    // takeover, and show a band that isn't so any more.
     const stop = followAcrossTabs(topic, PAUSE_CHECK_MS, read, heard, { now: true });
     return () => { live = false; stop(); };
   }, []);

@@ -38,10 +38,9 @@ type TeamspaceDialogProps = {
 /**
  * The window that makes a teamspace or holds one's settings. Browsing the
  * teamspaces to join is the library's "팀스페이스 더 보기" and the archived
- * ones are 설정 › 팀스페이스's "보관됨", as Notion's (its code and seen
- * 2026-11-17: its section's "↗" opens the library, and nothing else lists
- * archived teamspaces), so the window has no list of its own; once its
- * teamspace is archived or left it closes.
+ * ones are 설정 › 팀스페이스's "보관됨" (its section's "↗" opens the library,
+ * and nothing else lists archived teamspaces), so the window has no list of
+ * its own; once its teamspace is archived or left it closes.
  */
 export function TeamspaceDialog({
   session,
@@ -66,8 +65,7 @@ export function TeamspaceDialog({
   const { actionBusy } = controller;
   // A teamspace made from a group starts with the group's name and mark,
   // once for each group: a caller drawing again, with a new value for the
-  // same group, leaves what the person changed since. It starts 참가 제한,
-  // as Notion's (seen 2026-11-11): the group is who is in it.
+  // same group, leaves what the person changed since. It starts 참가 제한: the group is who is in it.
   const { setName, setIcon, setAccess, setOpenPageRole } = controller;
   const fromGroupId = fromGroup?.id;
   useEffect(() => {
@@ -78,16 +76,15 @@ export function TeamspaceDialog({
     setOpenPageRole("none");
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only another group starts again
   }, [fromGroupId, setName, setIcon, setAccess, setOpenPageRole]);
-  // As in Notion, a teamspace just made asks whom to invite before it closes.
+  // A teamspace just made asks whom to invite before it closes.
   const [invitingCreated, setInvitingCreated] = useState(false);
   // One made from a group has its members, so it asks no one: its own
-  // window opens in place at "설정", as Notion's (seen 2026-11-16 in its free
-  // workspace, 1440 dark: "✓ 참여 중", closing it leaves the groups list).
+  // window opens in place at "설정".
   // A create answered goes to its teamspace by itself (the view as last
   // drawn), one found without an answer still needs taking there.
   const viewNow = useRef(controller.view);
   useEffect(() => { viewNow.current = controller.view; }, [controller.view]);
-  // The sidebar's "멤버 추가" opens the invite window alone, as Notion's (seen 2026-10-10).
+  // The sidebar's "멤버 추가" opens the invite window alone.
   // A teamspace archived or left takes the settings away as the window closes.
   const layout = invitingCreated || initialInvite ? "invite"
     : controller.view === "manage" ? "settings" : controller.view === "create" ? "create" : null;
@@ -98,7 +95,7 @@ export function TeamspaceDialog({
   useClosedForLink(() => { if (!actionBusy) onClose?.(); });
   const { zIndex } = useOverlayLayer(layout === "settings" || layout === "create", {
     kind: "dialog", ref: dialogRef, modalOwned: () => [overlayRef.current], onEscape: () => { if (!actionBusy) onClose?.(); },
-    // It opens on its icon with nothing lit, as Notion's (seen 2026-11-05): the name is the next Tab.
+    // It opens on its icon with nothing lit: the name is the next Tab.
     initialFocus: layout === "create" ? createIconRef : closeRef,
   });
 

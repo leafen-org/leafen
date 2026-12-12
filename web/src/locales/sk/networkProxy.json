@@ -29,6 +29,7 @@
   "saved": "Proxy je uložená a používa sa",
   "loading": "Načítava sa sieťová proxy…",
   "managedByApp": "Tento server patrí samotnej desktopovej aplikácii: jeho proxy sa nastavuje v nastaveniach aplikácie v časti Serverové účty → Sieťová proxy.",
+  "phoneServer": "Tento server je Leafen priamo v telefóne: pripája sa priamo, bez proxy.",
   "readFailed": "Sieťovú proxy sa nepodarilo načítať",
   "saveFailed": "Sieťovú proxy sa nepodarilo uložiť"
 }

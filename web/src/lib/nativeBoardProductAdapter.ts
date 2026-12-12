@@ -161,7 +161,7 @@ export function createNativeBoardProductAdapter({
       () => setGraph((current) => ({ ...current, rows: current.rows.filter((candidate) => candidate.id !== row.id) })));
     // A card made in its group is a step of the page's ⌘Z from its press,
     // left empty with Escape or not: ⌘Z takes it away, ⌘⇧Z brings it back
-    // (Notion's board, list and gallery, seen 2026-11-14; recordRowMade).
+    // (a board, list and gallery alike; recordRowMade).
     recordRowMade(recordRows, row, saved);
     await pageReady;
     if (!isCurrent()) return null;

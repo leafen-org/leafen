@@ -1,13 +1,19 @@
-/* A phone's gallery card in a phone's sizes, as a board's card there
-   (DatabaseBoardCards) and Notion's (seen 2026-11-15 at 402pt, a card 140.5
-   high with a date, a status and a checkbox): its title 17px on a 25.5px line
-   12px under the card's top and 6px over its values; each value 14px on its
-   own line, 5px over and under it — 31 for words, 30 for a 20px pill, 28 for
-   a 16px checkbox with its 16px-high name — and 8px under the last. */
-:global([data-phone="true"]) .galleryBody {
+/* A touch screen's gallery card, a phone's or a tablet's, takes the larger
+   title a finger reads, as a phone's board card (DatabaseBoardCards): 17px on
+   a 25.5px line 12px under the card's top and 6px over its values. A phone's
+   values follow in its sizes, each 14px on its own line, 5px over and under
+   it — 31 for words, 30 for a 20px pill, 28 for a 16px checkbox with its
+   16px-high name — and 8px under the last; a tablet's keep the wider
+   screen's. */
+:global([data-touch="true"]) .galleryBody {
   padding-top: 12px;
 }
-:global([data-phone="true"]) .galleryTitle {
+/* Its title alone, with no values and no comment count under it, stands 12px
+   over the card's end too (a band 49.5 high), as a phone's board card. */
+:global([data-touch="true"]) .galleryBody:not(:has(> .galleryMeta :is(.cardLine, .cardFullLine):not(:empty), > .galleryMeta [data-subitem-count], .galleryComments)) {
+  padding-bottom: 12px;
+}
+:global([data-touch="true"]) .galleryTitle {
   font-size: 17px;
   line-height: 25.5px;
 }
@@ -28,17 +34,12 @@
   line-height: 16px;
 }
 /* A database's own page holds its gallery 32px in from each edge of a
-   phone, 8px inside where its tools end (Notion's phone, 2026-11-15: its
-   view 32px in on each side — cards 347 wide on a Galaxy A90 at 411 and 338
-   on an iPhone at 402 — its "+" ending 24px from the edge). */
+   phone, 8px inside where its tools end. */
 :global([data-phone="true"] :is([data-kind="database"], [data-database-page="true"]) [data-inline-database-wrapper] > section > [data-view-type="gallery"]) {
   margin-inline-end: 8px;
 }
 /* A wider touch screen's board takes the phone's cards (DatabaseBoardCards),
-   but for their values, as Notion's iPad (seen 2026-11-15 at 834: a card's
-   title 17px on its 25.5px line 12 under its top, 12 over its foot alone —
-   49.5 high — or 6 over its values, which stay the computer's 12px on 28px
-   lines; cards 10 apart; "+ 새 페이지" a 52px card of its own). */
+   but for their values. */
 :global([data-touch="true"]:not([data-phone="true"])) .boardCards,
 :global([data-touch="true"]:not([data-phone="true"])) .boardCardSlot {
   gap: 10px;

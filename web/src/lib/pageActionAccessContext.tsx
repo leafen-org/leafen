@@ -57,9 +57,8 @@ export function usePageCommentAccess(pageId: string, active: boolean): boolean |
 }
 
 /**
- * Whether a guest's page menu offers what changes the page above, as
- * Notion's (seen 2026-11-16, a guest editing the page): one who edits the
- * page above has "복제", which copies the page beside it, and
+ * Whether a guest's page menu offers what changes the page above: one who
+ * edits the page above has "복제", which copies the page beside it, and
  * "휴지통으로 이동"; where they only read the page above, or the page tops
  * what is shared with them, "복제" is gone and "휴지통으로 이동" dimmed (the
  * server's page_metadata_guest.go and page_duplication_guest.go refuse the
@@ -74,8 +73,8 @@ export function useGuestEditsPageAbove(parentId: string | null | undefined, gues
 /**
  * Whether the page may leave the page it is in — move elsewhere or go to the
  * trash — as its own access read says: not when the page above isn't the
- * person's to edit, as Notion's "옮기기" and "휴지통으로 이동" are dimmed
- * then, for anyone (the server's page_move_access.go refuses the same). Until
+ * person's to edit: "옮기기" and "휴지통으로 이동" are dimmed then, for anyone
+ * (the server's page_move_access.go refuses the same). Until
  * that read is answered nothing is dimmed; outside the product, nothing is.
  */
 export function usePageLeavesAbove(pageId: string): boolean {
@@ -177,12 +176,10 @@ export const ACCESS_HOLD_MS = 120;
 /**
  * Whether a menu whose rows follow the person's access, opened before that
  * access is read, waits unseen for it, so it is first drawn with the rows it
- * keeps, whole and in its place, as Notion's menus open (seen 2026-11-21: a
- * sidebar row right-pressed the moment the pointer came to it — when Leafen
- * starts reading the row's access — drew favorite, copy link and the two
- * opens over the point, then grew to its ten rows a frame or two later, its
- * top jumping from 443 to 182; a view section's row "⋯" drew its four rows
- * for the frame its row's page took to be read, then its eight). `opening`
+ * keeps, whole and in its place, rather than growing under the pointer (a
+ * sidebar row right-pressed the moment the pointer came to it once drew
+ * four rows over the point, then grew to its ten a frame or two later, its
+ * top jumping from 443 to 182). `opening`
  * names the opening, null while closed; it waits while `waiting`, until
  * what it waits for comes, `read` settles, or ACCESS_HOLD_MS pass from the
  * opening's first drawing. What it shows then grows as the rest comes,

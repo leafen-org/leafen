@@ -6,10 +6,9 @@ import type { QueryBounds } from "./query";
 import { cardSubitemFilter } from "./subitemFilterScope";
 
 /**
- * The rule that keeps a board group's rows, as Notion's group preview shows
- * it in "규칙 1개" (seen 2026-10-11: "Team 값과 동일한 데이터 Alpha"): the
- * group's option, person, page or check, or no value for the group of none.
- * A group of dates, numbers or text ranges has none.
+ * The rule that keeps a board group's rows, as the group preview shows
+ * it in "규칙 1개": the group's option, person, page or check, or no value for
+ * the group of none. A group of dates, numbers or text ranges has none.
  */
 function boardGroupRule(property: { id: string; type: string }, key: string, ranged: boolean): ViewFilter | null {
   if (ranged) return null;
@@ -37,11 +36,11 @@ function hasTerms(group: unknown): group is FilterGroup {
 }
 
 /**
- * The table a group's preview starts as, as Notion's: the board's own
- * filters and sorts with the group's rule first among its rules, and the
- * board's sub-item option. Only what decides the rows comes along. A
- * chart's group has its rule as a filter of its own instead, "상태: 완료"
- * first in the bar (Notion's, seen 2026-11-11).
+ * The table a group's preview starts as: the board's own filters and
+ * sorts with the group's rule first among its rules, and the board's
+ * sub-item option. Only what decides the rows comes along. A chart's
+ * group has its rule as a filter of its own instead, "상태: 완료" first in
+ * the bar.
  */
 export function boardGroupPreviewView(board: GraphView, rule: ViewFilter | null, ruleAsPill = false): GraphView {
   const config = board.config;

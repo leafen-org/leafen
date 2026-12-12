@@ -16,7 +16,7 @@ func runDatabaseSQLQueryStep(app core.App, step func(core.App) error) error {
 }
 
 // A SQL query's table holds no column for a formula or a rollup
-// (databaseSQLLogicalColumns, as Notion's SQL gives none), so its snapshot
+// (databaseSQLLogicalColumns), so its snapshot
 // reads each row's own values and works out none of them: a source with a
 // rollup over a relation was taken a few dozen rows a step, each step
 // working out the related rows' values the query then threw away

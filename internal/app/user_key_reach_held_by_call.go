@@ -19,6 +19,12 @@ const userKeyHeldByCallMessage = "This call names one workspace by workspace_id,
 	"and this is your person's own, across all their workspaces: call it again without workspace_id. " +
 	"This connection reaches all of them, so there is nothing to connect again."
 
+// integrationAccountCrossingMessage is what an app's own account hears on
+// an operation across a person's workspaces: it works only where it is
+// installed.
+const integrationAccountCrossingMessage = "This app works as its own account in the one workspace it is installed in, so it can't do this: " +
+	"making or joining workspaces, logging in, keys and connections are a person's own."
+
 // userKeyWholeOf is the key of the connection a call is made through, as a
 // whole: without the workspace its call's workspace_id held it to.
 func userKeyWholeOf(authority userKeyAuthority) userKeyAuthority {
@@ -36,6 +42,10 @@ func userKeyWholeOf(authority userKeyAuthority) userKeyAuthority {
 // all their workspaces on a connection screen none has now.
 func userKeyReachesSomeRefusal(app core.App, authority userKeyAuthority) string {
 	whole := userKeyWholeOf(authority)
+	// dropped read: words of a refusal only; unread, the general one is told
+	if _, integration, err := integrationAccountOf(app, whole.OwnerID); err == nil && integration {
+		return integrationAccountCrossingMessage
+	}
 	if whole.MCP != authority.MCP {
 		// dropped read: words of a refusal only; unread, the general one is told
 		if reachesAll, err := userKeyReachesAllWorkspaces(app, whole); err == nil && reachesAll {

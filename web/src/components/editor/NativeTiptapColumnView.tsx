@@ -5,9 +5,10 @@ import { ColumnSlot } from "./ColumnListContent";
 import { addColumnAfter, columnShares, columnWeights, draggedWeights, moveColumn, removeColumn, setColumnWeights, settledWeights, sharesOf } from "./columnLayoutModel";
 import { draggedListWidth, setColumnListWidth, storedListWidth, widestListIn } from "./columnListWidth";
 import { focusEditable } from "./focus";
-import { chooseListFromGap } from "./columnGapPress";
+import { chooseListFromGap, letGoFromGap } from "./columnGapPress";
 import { useNativeTiptapNode, useNativeTiptapUi } from "./nativeTiptapReactContext";
 import { inlineEndKey, inlineSign } from "@/lib/readingDirection";
+import { appReadsFromRight } from "@/lib/textDirection";
 
 /** Layout controls keep their native policies; PM retains every child view. */
 export function NativeTiptapColumnView(props: NodeViewProps) {
@@ -23,9 +24,16 @@ export function NativeTiptapColumnView(props: NodeViewProps) {
   const index = columns.findIndex(candidate => candidate.id === block.id);
   const shares = columnShares(columns);
   const share = columnPreview.get(block.id) ?? shares[index] ?? 50;
-  // The gap follows the pointer, the pair trading weight in Notion's steps;
+  // The gap follows the pointer, the pair trading weight in the drag's steps;
   // let go, no weight stays above 100 (columnLayoutModel draggedWeights).
   function resize(event: PointerEvent<HTMLButtonElement>) {
+    // Only the main button drags the gap or chooses the list; another lets
+    // go of what is chosen and opens nothing (columnGapPress).
+    if (event.button !== 0) {
+      event.preventDefault(); event.stopPropagation();
+      letGoFromGap(event.currentTarget, { x: event.clientX, y: event.clientY }, event.button, setSelection);
+      return;
+    }
     if (index < 1 || adapter.readOnly) return;
     cancelResize.current?.();
     event.preventDefault(); event.stopPropagation();
@@ -65,7 +73,7 @@ export function NativeTiptapColumnView(props: NodeViewProps) {
   const list = graphIndex.byId.get(block.parentId ?? "");
   const edges = list && !list.parentId ? { start: index === 0, end: index === columns.length - 1 } : undefined;
   function resizeList(event: PointerEvent<HTMLButtonElement>, edge: "start" | "end") {
-    if (!list || adapter.readOnly) return;
+    if (event.button !== 0 || !list || adapter.readOnly) return;
     cancelResize.current?.();
     event.preventDefault(); event.stopPropagation();
     const box = event.currentTarget.closest<HTMLElement>("[data-native-column-list]");
@@ -90,7 +98,7 @@ export function NativeTiptapColumnView(props: NodeViewProps) {
     window.addEventListener("pointermove", follow); window.addEventListener("pointerup", finish);
     window.addEventListener("pointercancel", cancel); adapter.signal.addEventListener("abort", cancel, { once: true });
   }
-  // ← and → trade one of the drag's steps (Notion's handle takes no keys).
+  // ← and → trade one of the drag's steps, so the gap moves from the keys too.
   function resizeKey(event: KeyboardEvent<HTMLButtonElement>) {
     if (index < 1 || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
     event.preventDefault();
@@ -109,7 +117,9 @@ export function NativeTiptapColumnView(props: NodeViewProps) {
         if (focus) focusEditable(focus, "start");
       }} onMove={direction => adapter.changeLayout(graph => moveColumn(graph, block.id, direction))}
       onRemove={() => adapter.changeLayout(graph => removeColumn(graph, block.id))}>
-      <NodeViewContent />
+      {/* Its blocks read the frame's way, their handles, tables and marks
+          on its side, the columns themselves laid from the left (NativeTiptapChildrenView). */}
+      <NodeViewContent dir={appReadsFromRight() ? "rtl" : undefined} />
     </ColumnSlot>
   </NodeViewWrapper>;
 }

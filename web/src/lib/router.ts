@@ -1,19 +1,23 @@
 import { fullPageDatabaseAtAddress, inlineDatabaseHolderPath, pageAtAddress } from "./inlineDatabaseAddress";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { isActiveServerOrigin } from "./serverOrigin";
-import { desktopTabPinned, openInNewDesktopTab } from "./desktopTabPage";
 import { openPastPaint, openPressedPastPaint } from "./openPastPaint";
 import { forwardFromQuickSearch } from "./quickSearchWindow";
 import { holdLeavingPage } from "./pageLeftAfterPaint";
 import { closeWindowsForLink, opensSettingsOver } from "./productWindows";
+import { historyMoveHeld, moveWaitsFor } from "./screenLeaveAsks";
 import { appAddressForm } from "./pageAddressForms";
+import { HOME_PATH, PAGES_PATH, pagesAddressAtRoot, pagesStartAt } from "./pagesEntrance";
+import { homeAddressAt, homeWorkspaceAt } from "./workspaceHomeAddress";
 import "./tabFirstDocument"; // read as the document starts: whether it is its tab's first
 
 export const ROUTE_CHANGE_EVENT = "leafen:routechange";
+export { HOME_PATH, PAGES_PATH, pagesStartAt } from "./pagesEntrance";
+export { homeAddressAt } from "./workspaceHomeAddress";
 
 export type RouteKind = "page" | "workspace" | "share" | "form" | "site" | "database";
 
-/** The library's views, as Notion's: its teamspaces first, then its pages
+/** The library's views: its teamspaces first, then its pages
  * (AI notes and skills left out), and Leafen's documents. */
 export const LIBRARY_VIEWS = ["teamspaces", "recents", "favorites", "documents", "shared", "private"] as const;
 export type LibraryViewId = typeof LIBRARY_VIEWS[number];
@@ -22,7 +26,7 @@ export function libraryHref(view: LibraryViewId) {
   return `/library/${view}`;
 }
 
-/** Notion's developer tools tabs and their addresses, Worker apart. */
+/** The developer tools tabs and their addresses, Worker apart. */
 export const DEVELOPER_TOOLS_TABS = [
   { id: "start", path: "" },
   { id: "connections", path: "connections" },
@@ -36,18 +40,19 @@ export function developerToolsHref(tab: DeveloperToolsTab) {
   return path ? `/developers/${path}` : "/developers";
 }
 
-/** A connection's own page, as Notion's /developers/connections/〈id〉. */
+/** A connection's own page, /developers/connections/〈id〉. */
 export function developerConnectionHref(connectionId: string) {
   return `/developers/connections/${encodeURIComponent(connectionId)}`;
 }
 
-/** An MCP token's own page, as Notion's /developers/mcp-tokens/〈id〉. */
+/** An MCP token's own page, /developers/mcp-tokens/〈id〉. */
 export function developerMcpTokenHref(connectionId: string) {
   return `/developers/mcp-tokens/${encodeURIComponent(connectionId)}`;
 }
 
 export type RouteInfo =
-  | { kind: "home" }
+  /** Home: a workspace's own address names its workspace (lib/workspaceHomeAddress.ts). */
+  | { kind: "home"; workspaceId?: string }
   // "/library" alone names no view: the library opens on the last one seen.
   | { kind: "library"; view?: LibraryViewId }
   | { kind: "trash" }
@@ -57,6 +62,8 @@ export type RouteInfo =
   | { kind: "people"; userId?: string }
   | { kind: "settings" }
   | { kind: "account" }
+  /** The server management page, /server and a section's /server/〈name〉 (components/serverAdmin). */
+  | { kind: "server" }
   | { kind: "page"; pageId: string }
   | { kind: "workspace"; workspaceSlug: string }
   | { kind: "share"; shareId: string }
@@ -68,7 +75,7 @@ export type RouteInfo =
   | { kind: "app"; slug: string; subpath: string }
   /** The apps a person may open, ask for or add (docs/app-platform.md 3). */
   | { kind: "apps" }
-  /** "개발자 도구" and its tab, as Notion's /developers. */
+  /** "개발자 도구" and its tab, /developers. */
   | { kind: "developers"; tab: DeveloperToolsTab; connectionId?: string }
   /** A guest's view of an app through a guest link; its token rides after "#" (docs/app-platform.md 9). */
   | { kind: "appGuest" }
@@ -77,21 +84,14 @@ export type RouteInfo =
   | { kind: "invalid"; routeKind: RouteKind }
   | { kind: "unknown" };
 
-/**
- * Home's own address, as Notion's home has one (seen 2026-11-13: a reload
- * there or the address opened anew is home again). The root is where the
- * app starts: it opens the start page, and home takes this address once the
- * start page is chosen or none is (AuthenticatedProductRoute).
- */
-export const HOME_PATH = "/home";
-
-export function homeRouteRedirectForPath(pathname: string): "/" | null {
-  // A device's join link on a device already signed in (AuthGate takes it otherwise).
+export function homeRouteRedirectForPath(pathname: string): string | null {
+  // A device's join link on a device already signed in (AuthGate takes it
+  // otherwise) and the sign-in address once signed in (a phone's code sign-in
+  // at /login landed on "페이지 찾지 못함", 2026-11-09) open where a sign-in
+  // lands: the root, the server's service chooser in a browser.
   if (/^\/device\/[^/?#]+\/?$/u.test(pathname)) return "/";
-  // The sign-in address, once signed in (a phone's code sign-in at /login
-  // landed on "페이지 찾지 못함", 2026-11-09), as Notion's /login opens the workspace.
   if (/^\/login\/?$/u.test(pathname)) return "/";
-  return pathname === "/p" || pathname === "/p/" ? "/" : null;
+  return pathname === "/p" || pathname === "/p/" ? PAGES_PATH : null;
 }
 
 /** An old page address, or one naming its IDs as Notion's does, opens as the app's own (appAddressForm), the rest of it kept. */
@@ -135,9 +135,11 @@ function appScreenPath(pathname: string) {
 }
 
 export function routeInfoFromPath(pathname: string): RouteInfo {
-  if (pathname === "/" || pathname === "" || pathname === HOME_PATH || pathname === `${HOME_PATH}/` || homeRouteRedirectForPath(pathname)) {
+  if (pathname === "/" || pathname === "" || pathname === HOME_PATH || pathname === `${HOME_PATH}/` || pagesStartAt(pathname) || homeRouteRedirectForPath(pathname)) {
     return { kind: "home" };
   }
+  const home = homeWorkspaceAt(pathname);
+  if (home) return { kind: "home", workspaceId: home };
   if (pathname === "/trash" || pathname === "/trash/") return { kind: "trash" };
   if (pathname === "/my-tasks" || pathname === "/my-tasks/") return { kind: "myTasks" };
   if (pathname === "/people" || pathname === "/people/") return { kind: "people" };
@@ -160,6 +162,7 @@ export function routeInfoFromPath(pathname: string): RouteInfo {
   if (/^\/settings\/[a-z][a-z-]{0,39}\/?$/u.test(pathname)) return { kind: "settings" };
   if (pathname === "/admin/settings" || pathname === "/admin/settings/") return { kind: "settings" };
   if (pathname === "/account" || pathname === "/account/") return { kind: "account" };
+  if (/^\/server(?:\/[a-z][a-z-]{0,39})?\/?$/u.test(pathname)) return { kind: "server" };
   if (pathname === "/apps" || pathname === "/apps/") return { kind: "apps" };
   const developers = pathname.match(/^\/developers(?:\/([a-z-]+))?(?:\/([A-Za-z0-9_-]+))?\/?$/);
   if (developers) {
@@ -243,6 +246,8 @@ let historyMovesWaiting = 0;
 let routedPath = typeof window === "undefined" ? "/" : window.location.pathname;
 
 function followHistoryMove() {
+  // A step to another of the server's screens waits while what it would take down asks first (lib/screenLeaveAsks.ts).
+  if (historyMoveHeld()) return;
   const from = routedPath, to = window.location.pathname;
   routedPath = to;
   historyMovesWaiting += 1;
@@ -357,6 +362,8 @@ function navigate(href: string, replace = false, inPress = false) {
   }
 
   appAddressForm(nextUrl, appScreenPath);
+  // A root naming a place of the pages goes to their entrance, the rest kept (pagesEntrance.ts).
+  if (pagesAddressAtRoot(nextUrl)) nextUrl.pathname = PAGES_PATH;
   const nextPath = `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`;
   const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`;
 
@@ -364,13 +371,12 @@ function navigate(href: string, replace = false, inPress = false) {
   // the app's window in front (quickSearchWindow.ts).
   if (forwardFromQuickSearch(nextPath, routeInfoFromPath(nextUrl.pathname).kind)) return;
 
-  // A pinned tab of the Mac app keeps its page: another one it would go to opens in a new
-  // tab after it, shown, as Notion's pinned tabs do; a settings address opens over its page.
-  if (!replace && desktopTabPinned() && leavesPinnedPage(new URL(currentUrl), nextUrl) && !opensSettingsOver(nextPath)) {
-    openInNewDesktopTab(nextPath, true);
+  // A move to another of the server's screens waits while what it would take down asks first (lib/screenLeaveAsks.ts).
+  const waits = !replace && opensSettingsOver(nextPath) ? null : moveWaitsFor(currentPath, nextPath);
+  if (waits) {
+    void waits.then((go) => { if (go) navigate(href, replace, inPress); });
     return;
   }
-
   // A link going here takes the windows over the page away; one to a settings address opens the settings over it instead (productWindows.ts).
   if (!replace && closeWindowsForLink(nextPath)) return;
   const go = () => {
@@ -406,19 +412,6 @@ export function pushRouteClosingWindow(href: string) {
   navigate(href, false, true);
 }
 
-/**
- * Whether going there leaves a pinned tab's page, by Notion's rule (its web
- * client's pinned-tab check, read 2026-11-10): another kind of screen, or
- * another page — but not opening a peek, nor its own page again.
- */
-function leavesPinnedPage(current: URL, next: URL): boolean {
-  const from = routeInfoFromPath(current.pathname), to = routeInfoFromPath(next.pathname);
-  if (from.kind !== to.kind) return true;
-  const id = (route: RouteInfo) => route.kind === "page" ? route.pageId : route.kind === "database" ? route.databaseId : null;
-  if (id(from) === null) return false;
-  return id(from) !== id(to) && !next.searchParams.has("p");
-}
-
 export function pushRoute(href: string) {
   // A bare "#" stays put: a view link names the pages its page links to
   // without opening them (ViewLinkView), and going there would drop the
@@ -429,8 +422,8 @@ export function pushRoute(href: string) {
 }
 
 /**
- * A page or database link inside the signed-in app goes there in the app, as
- * Notion's: a plain left click on a same-address `<a href="/p/…">` (or home's) that
+ * A page or database link inside the signed-in app goes there in the app: a
+ * plain left click on a same-address `<a href="/p/…">` (or home's) that
  * nothing else handled moves the route instead of loading the whole app again
  * (a home card or an import's "첫 페이지 열기" did, 2026-11-05). A modified or
  * middle click, a new tab target or a download keeps the browser's own way.
@@ -444,8 +437,8 @@ export function useInAppLinks() {
       const url = new URL(link.href, window.location.href);
       if (url.origin !== window.location.origin) return;
       const kind = routeInfoFromPath(url.pathname).kind;
-      // Home's own address too, which a home task opens over (HomeMyTasks).
-      if (kind !== "page" && kind !== "database" && url.pathname !== HOME_PATH) return;
+      // Home's addresses too, which a home task opens over (HomeMyTasks).
+      if (kind !== "page" && kind !== "database" && !homeAddressAt(url.pathname)) return;
       event.preventDefault();
       navigate(url.pathname + url.search + url.hash);
     };

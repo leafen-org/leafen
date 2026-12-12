@@ -9,8 +9,8 @@ import { fieldFocusOnOpen, raisesKeyboard } from "./screenKind";
  * for a tap there too, as when a window opens (phoneFieldWaits): focused with
  * no tap, it raised the keyboard over the screen that took a tapped row's
  * place (2026-11-16, a Galaxy phone: settings › 서버 › 워크스페이스 opened with
- * its search field focused and the keyboard over the list), as Notion's phone
- * settings open with the keyboard down (seen 2026-11-10).
+ * its search field focused and the keyboard over the list); a phone's
+ * settings open with the keyboard down.
  */
 export function rehomeModalFocus(root: HTMLElement, stand: HTMLElement | null, groups: readonly Element[]) {
   const typingWaits = !fieldFocusOnOpen();

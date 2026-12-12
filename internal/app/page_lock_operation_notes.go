@@ -24,7 +24,8 @@ func init() {
 		"POST /database-rows/{rowId}/page/delete-permanently": "The same by the page's id: POST /pages/{pageId}/permanent-delete " +
 			"with requestId alone.",
 		"POST /pages/{pageId}/permanent-delete": "A database row's page in the Trash, a template's too, goes for good as its row's own " +
-			"route deletes it, with the row's revision as it stands (or expectedAuthorityRevision sent); rowId names it.",
+			"route deletes it, with the row's revision as it stands (or expectedAuthorityRevision sent); rowId names it. " +
+			"Any other page's deletion checks no revision and refuses expectedAuthorityRevision.",
 		"POST /pages/{pageId}/database-row": "A database row's page moves into the database named, as POST /database-rows/{rowId}/page/move " +
 			"moves it, at its end (preview and acceptDroppedPropertyIds as the move takes them); named its own, it stays as it is.",
 		"PATCH /pages/{id}": "Not for a database row's page, whose body changes with POST /pages/{id}/content-graph/mutations, " +

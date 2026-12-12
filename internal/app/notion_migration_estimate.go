@@ -11,7 +11,7 @@ import (
 )
 
 // How long a migration's run takes, reckoned by Leafen from its scan and said
-// as a range, once, generously, with why (2026-11-16: a real move was told
+// as a range — within a minute for a page or two — once, generously, with why (2026-11-16: a real move was told
 // three times by three yardsticks — tens of minutes, a second a row, the
 // scan's requests again — and took about two hours: the scan reads no row's
 // body, and asking each block for its comments wasn't counted at all). The
@@ -59,7 +59,30 @@ const (
 	// A row whose body the scan didn't sample: one request, a few blocks.
 	notionMigrationUnsampledRowBlocks = 5.0
 	notionMigrationUnsampledRowNested = 1.0
+	// How long a time stays said by the minute: a move of a page or two ends
+	// in seconds, and "about 5 minutes" for it read as something gone wrong.
+	notionMigrationShortMinutes = 5
 )
+
+// notionMigrationRestLeast and notionMigrationRestMost bound the rest of a
+// run — the check against what was read, the report and the stages between
+// making and the end — at its shorter and longer ends, in minutes. It goes
+// over what the run made, about as long as making it: a few seconds for a
+// page or two (2026-12-11: a move of a page and two rows ran whole in 9.6 s,
+// about what its reading alone was reckoned at), up to the few minutes a big
+// move's takes.
+var (
+	notionMigrationRestLeast = [2]float64{0.05, 0.25}
+	notionMigrationRestMost  = [2]float64{1, 3}
+)
+
+// notionMigrationRestOf is a run's rest by its making's range.
+func notionMigrationRestOf(making [2]float64) [2]float64 {
+	return [2]float64{
+		min(max(making[0], notionMigrationRestLeast[0]), notionMigrationRestMost[0]),
+		min(max(making[1], notionMigrationRestLeast[1]), notionMigrationRestMost[1]),
+	}
+}
 
 // notionMigrationEstimateParts is what an estimate is reckoned from.
 type notionMigrationEstimateParts struct {
@@ -135,14 +158,16 @@ func notionMigrationEstimateOf(parts notionMigrationEstimateParts, language stri
 		estimate.CommentBlocks = int(math.Round(askFew))
 		commentMin, commentMax = minutes(pagesAndRows-askedPages+askFew, fast), minutes(pagesAndRows-askedPages+askMany, slow)
 	}
-	// The check against Notion, the report and the rest take a few minutes;
-	// a run again goes by what the run before took (notion_migration_estimate_took.go).
-	reading, making, asking, rest := [2]float64{readMin, readMax}, [2]float64{makeMin, makeMax}, [2]float64{commentMin, commentMax}, [2]float64{1, 3}
+	// The check against what was read, the report and the rest go over what
+	// the run made; a run again goes by what the run before took
+	// (notion_migration_estimate_took.go).
+	reading, making, asking := [2]float64{readMin, readMax}, [2]float64{makeMin, makeMax}, [2]float64{commentMin, commentMax}
+	rest := notionMigrationRestOf(making)
 	// A bundle's check and report read Leafen alone (bundle_source_estimate.go).
-	roundDown, roundUp := notionMigrationRoundDown, notionMigrationRoundUp
 	if parts.bundle {
-		rest, roundDown, roundUp = bundleMoveRest, bundleMoveRoundDown, bundleMoveRoundUp
+		rest = bundleMoveRest
 	}
+	roundDown, roundUp := notionMigrationRoundDown, notionMigrationRoundUp
 	took := 0
 	if parts.took != nil {
 		parts.took.weigh(estimate, parts.comments, &reading, &making, &asking, &rest)
@@ -177,9 +202,13 @@ func notionMigrationReadSeconds(counts notionMigrationCounts) float64 {
 	return max(notionMigrationReadSecondsPerRequest, float64(counts.ScanMs)/float64(counts.Requests)/1000)
 }
 
-// notionMigrationRoundUp rounds a time up the way a person says it: to five
-// minutes within the hour, a quarter within three hours, a half beyond.
+// notionMigrationRoundUp rounds a time up the way a person says it: to the
+// minute while it is short, to five minutes within the hour, a quarter within
+// three hours, a half beyond.
 func notionMigrationRoundUp(minutes float64) int {
+	if minutes <= notionMigrationShortMinutes {
+		return max(1, int(math.Ceil(minutes)))
+	}
 	step := notionMigrationRoundStep(minutes)
 	return max(step, int(math.Ceil(minutes/float64(step)))*step)
 }
@@ -193,6 +222,9 @@ func notionMigrationRoundNear(minutes float64) int {
 }
 
 func notionMigrationRoundDown(minutes float64) int {
+	if minutes <= notionMigrationShortMinutes {
+		return max(1, int(math.Floor(minutes)))
+	}
 	step := notionMigrationRoundStep(minutes)
 	return max(1, int(math.Floor(minutes/float64(step)))*step)
 }
@@ -235,8 +267,16 @@ func notionMigrationDuration(language string, minutes int) string {
 }
 
 // notionMigrationDurationRange says a range of minutes, or one time when
-// both ends round alike.
+// both ends round alike: within a minute when the longer end is the last
+// minute (notionMigrationLastMinute, a bound the import screen's run again
+// line says it by too), as a minute rounds up a time shorter than that.
 func notionMigrationDurationRange(language string, low, high int) string {
+	if high <= notionMigrationLastMinute {
+		if language == accountLanguageKo {
+			return "1분 이내"
+		}
+		return "under a minute"
+	}
 	if low >= high {
 		return notionMigrationDuration(language, high)
 	}
@@ -246,6 +286,38 @@ func notionMigrationDurationRange(language string, low, high int) string {
 	return notionMigrationDuration(language, low) + " to " + notionMigrationDuration(language, high)
 }
 
+// notionMigrationAbout is the word before a whole time said: none before
+// "within a minute", which rounds nothing.
+func notionMigrationAbout(language string, high int) string {
+	switch {
+	case high <= notionMigrationLastMinute:
+		return ""
+	case language == accountLanguageKo:
+		return "약 "
+	}
+	return "about "
+}
+
+// notionMigrationBodiesSaid names the pages and rows a run reads.
+func notionMigrationBodiesSaid(language string, pages, rows int) string {
+	if language == accountLanguageKo {
+		if rows == 0 {
+			return fmt.Sprintf("페이지 %d개", pages)
+		}
+		return fmt.Sprintf("페이지 %d개와 행 %d개", pages, rows)
+	}
+	counted := func(count int, one string) string {
+		if count == 1 {
+			return "1 " + one
+		}
+		return fmt.Sprintf("%d %ss", count, one)
+	}
+	if rows == 0 {
+		return counted(pages, "page")
+	}
+	return counted(pages, "page") + " and " + counted(rows, "row")
+}
+
 // notionMigrationEstimateSay is the sentence the agent and the import screen
 // say: the range first, then why, what shows meanwhile and that nothing waits
 // on the person.
@@ -253,12 +325,9 @@ func notionMigrationEstimateSay(language string, estimate notionMigrationEstimat
 	whole := notionMigrationDurationRange(language, estimate.MinMinutes, estimate.MaxMinutes)
 	readRange := notionMigrationDurationRange(language, read[0], read[1])
 	commentRange := notionMigrationDurationRange(language, comments[0], comments[1])
+	about, bodies := notionMigrationAbout(language, estimate.MaxMinutes), notionMigrationBodiesSaid(language, estimate.Pages, estimate.Rows)
 	if language == accountLanguageKo {
-		parts := []string{fmt.Sprintf("옮기는 데 약 %s 걸립니다.", whole)}
-		bodies := fmt.Sprintf("페이지 %d개와 행 %d개", estimate.Pages, estimate.Rows)
-		if estimate.Rows == 0 {
-			bodies = fmt.Sprintf("페이지 %d개", estimate.Pages)
-		}
+		parts := []string{fmt.Sprintf("옮기는 데 %s%s 걸립니다.", about, whole)}
 		if bundle {
 			parts = append(parts, bodies+"를 블록까지 하나씩 읽고 만들기 때문입니다.")
 		} else {
@@ -268,14 +337,10 @@ func notionMigrationEstimateSay(language string, estimate notionMigrationEstimat
 			}
 			parts = append(parts, why+" 걸립니다.")
 		}
-		parts = append(parts, "다 읽기 전에는 리펜에 아무것도 생기지 않고, 다 읽은 뒤 한꺼번에 만들어집니다. 그동안 다른 일을 하셔도 되고, 단계가 끝날 때마다 받은편지함으로 알려 드립니다.")
+		parts = append(parts, "다 읽기 전에는 리펜에 아무것도 생기지 않고, 다 읽은 뒤 한꺼번에 만들어집니다. 그동안 다른 일을 하셔도 되고, 단계가 끝날 때마다 수신함으로 알려 드립니다.")
 		return strings.Join(parts, " ")
 	}
-	parts := []string{fmt.Sprintf("The move takes about %s.", whole)}
-	bodies := fmt.Sprintf("%d pages and %d rows", estimate.Pages, estimate.Rows)
-	if estimate.Rows == 0 {
-		bodies = fmt.Sprintf("%d pages", estimate.Pages)
-	}
+	parts := []string{fmt.Sprintf("The move takes %s%s.", about, whole)}
 	if bundle {
 		parts = append(parts, "Leafen reads and makes "+bodies+" block by block.")
 	} else {
@@ -301,7 +366,7 @@ func notionMigrationPlanEstimate(ctx context.Context, app core.App, stored store
 	}
 	parts := notionMigrationEstimateParts{
 		counts: summary.Counts, pages: summary.Counts.Pages, databases: len(summary.Databases),
-		comments: plan.Comments == "import", bundle: stored.SourceLabel != "",
+		comments: plan.Comments == "import" && moveSourceHoldsOf(app, stored.ID).holdsComments(), bundle: stored.SourceLabel != "",
 	}
 	for _, database := range summary.Databases {
 		parts.rows += database.Rows

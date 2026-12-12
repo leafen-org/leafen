@@ -14,17 +14,13 @@ import { CommentRichField, type CommentFieldHandle } from "./CommentRichField";
 import { keepCommentBoxOnPress, leaveCommentBoxOnPhone } from "./phoneCommentSend";
 
 /**
- * An open thread's reply box, as Notion's (seen 2026-09-30): always under
+ * An open thread's reply box: always under
  * the thread, "회신…" until typed in, a blue ring while focused — "댓글
- * 추가" and no ring in a window under a block or a database value (seen
- * 2026-10-28, 2026-11-12) — with mention and send while it has focus or
+ * 추가" and no ring in a window under a block or a database value — with mention and send while it has focus or
  * words, or while its thread is the one chosen: the thread whose box was
  * last typed in, which holds the panel's reply draft, or an open margin
- * card's (Notion's, seen 2026-11-12: "모든 토론" shows them on the thread last
- * chosen alone, a window's stay once its box was focused, a margin card's
- * show as it opens).
- * Escape in a box holding a reply asks whether to delete it, as Notion's
- * (seen 2026-11-12): "삭제" empties the box, "취소" leaves it, the caret
+ * card's.
+ * Escape in a box holding a reply asks whether to delete it: "삭제" empties the box, "취소" leaves it, the caret
  * back in it either way. A press that opens the box gives it the caret
  * (replyRowCaret.ts).
  */
@@ -50,7 +46,7 @@ export function CommentReplyComposer({
   attachments?: CommentAttachmentDraft;
   /** The words typed in the box: a letter redraws the box alone, not its thread or list. */
   draft: CommentDraftSource;
-  /** In a window under a block or a database value, where Notion's box reads "댓글 추가" and takes no ring. */
+  /** In a window under a block or a database value, where the box reads "댓글 추가" and takes no ring. */
   inWindow?: boolean;
   /** Its buttons show though it is empty and left: an open margin card's. */
   toolsShown?: boolean;
@@ -76,13 +72,13 @@ export function CommentReplyComposer({
   }, [active, activeRef]);
   const empty = commentDraftEmpty(draft);
   const blank = empty && !(active && attachments?.fileIds.length);
-  // With files, its tools sit under them, as Notion's (seen 2026-11-06).
+  // With files, its tools sit under them.
   const withFiles = Boolean(active && attachments?.items.length);
   const tools = (
     <>
       {attachments ? (
         // Picking a file takes the reply draft to this thread first.
-        <span className={box.attach} onPointerDownCapture={() => { if (!active) onStart(); }}><CommentAttachButton draft={attachments} /></span>
+        <span className={box.attach} onPointerDownCapture={() => { if (!active) onStart(); }}><CommentAttachButton draft={attachments} onChosen={() => fieldRef.current?.focusEnd()} /></span>
       ) : null}
       {/* "@" in a box not yet typed in takes the draft there first. */}
       <button type="button" className={toolStyles.tool} aria-label={t("mention.trigger")} title={t("mention.trigger")} data-reply-mention
@@ -121,7 +117,7 @@ export function CommentReplyComposer({
           // Escape, the @ list closed: a box holding a reply asks whether to
           // delete it and takes the key; an empty one leaves the box and
           // passes it on to close what it sits in, a popover — a margin card
-          // stays, as Notion's (MarginDiscussions).
+          // stays (MarginDiscussions).
           onEscape={() => {
             if (empty && !(active && attachments?.fileIds.length)) {
               (document.activeElement as HTMLElement | null)?.blur();
@@ -130,7 +126,7 @@ export function CommentReplyComposer({
             void confirmAction({
               message: t("reply.discardConfirm"),
               confirmLabel: t("reply.discard"),
-              // A filled red "삭제" over an outlined "취소", as Notion's.
+              // A filled red "삭제" over an outlined "취소".
               danger: "filled",
             }).then((discard) => {
               if (discard) {

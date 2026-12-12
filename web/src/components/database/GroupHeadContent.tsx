@@ -11,19 +11,17 @@ import { ownWords } from "@/lib/textDirection";
 export type GroupHeadGroup = {
   key: string; label?: string; color?: string; checkbox?: boolean; page?: GroupPage; sprintPlace?: string;
   statusStage?: Parameters<typeof statusGroupTitle>[0]["statusStage"]; statusOption?: boolean;
-  /** A person's group: their avatar before their name, as Notion's (seen 2026-11-12). */
+  /** A person's group: their avatar before their name. */
   person?: string;
 };
 
 /**
- * A group's head, a table's and a list's alike, as Notion's (seen 2026-10-11
- * and 2026-10-25): its filled triangle, turned down while open; its name — an
- * option's chip, a status's mark, a checkbox's box, a related page's glyph —
- * then its count where the view shows counts (over 99 "99+", cappedCount), its "⋯" and "+", shown on a
- * desktop while the head is pointed at. Its chip, where the view has a menu
- * for it, is pressed to rename its option in place (`onMenu` with `naming`,
- * ViewGroupOptions' GroupRename), as Notion's table, list and gallery do
- * (seen 2026-11-28): the chip in a press area 3px around it, where it stood;
+ * A group's head, a table's and a list's alike: its filled triangle, turned down while open; its name
+ * — an option's chip, a status's mark, a checkbox's box, a related page's glyph — then its count where
+ * the view shows counts (over 99 "99+", cappedCount), its "⋯" and "+", shown on a desktop while the
+ * head is pointed at. Its chip, where the view has a menu for it, is pressed to rename its option in
+ * place (`onMenu` with `naming`, ViewGroupOptions' GroupRename), list and gallery do: the chip in a
+ * press area 3px around it, where it stood;
  * a person's, their avatar and name, gives the group another person
  * (GroupPersonPicker).
  */
@@ -45,18 +43,18 @@ export function GroupHeadContent({ group, collapsed, count, onToggle, onMenu, on
     <>
       <button type="button" className={styles.tableGroupToggle} aria-expanded={!collapsed}
         aria-label={t(collapsed ? "pageTreeItem:expand" : "pageTreeItem:collapse", { title: groupLabel })} onClick={onToggle}>
-        {/* Notion's caret by the group's 14px name: 11.2px, turned down while open (seen 2026-11-14). */}
+        {/* A caret by the group's 14px name: 11.2px, turned down while open. */}
         <CaretRightFill aria-hidden="true" />
       </button>
       {/* A checkbox group's box is an unnamed, disabled checkbox holding the group's state, the property's
-          name beside it, as Notion's table and board group heads (seen 2026-11-19). */}
+          name beside it, in table and board group heads alike. */}
       {group.checkbox !== undefined ? (
         <span className={styles.cardCheckbox} data-checked={group.checkbox ? "true" : undefined} data-table-group-checkbox
           role="checkbox" aria-checked={group.checkbox} aria-disabled="true">
         </span>
       ) : null}
       {group.sprintPlace ? (
-        // "현재:" before the current sprint, as Notion's sprint planning (seen 2026-11-04).
+        // "현재:" before the current sprint.
         <span className={styles.tableGroupPlace} data-table-group-sprint={group.sprintPlace}>
           {t("databaseView:sprintGroupPlace", { place: t(`databaseView:relativeSprints.${group.sprintPlace}`) })}
         </span>

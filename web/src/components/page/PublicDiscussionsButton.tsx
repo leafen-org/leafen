@@ -11,8 +11,7 @@ import { styles } from "./topBarStyles";
 type Discussions = ReturnType<typeof pageDiscussions> & { profiles: Record<string, CommentActorProfile> };
 
 /**
- * A web link's visitor's "댓글" in the page's bar, as Notion's public page
- * (seen 2026-11-06): always there, it opens the page's "토론" to read —
+ * A web link's visitor's "댓글" in the page's bar: always there, it opens the page's "토론" to read —
  * the open discussions, or every one after "모두 보기". Its comments are read
  * when it opens, a window at a time to the newest, so a visitor sees them
  * all as they are then.

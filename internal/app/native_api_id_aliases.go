@@ -1,6 +1,8 @@
 package app
 
 import (
+	"cmp"
+	"net/url"
 	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -10,9 +12,9 @@ import (
 )
 
 // The native API takes an object by the IDs the MCP tools and the
-// Notion-compatible API give it, as one object has one ID there (Notion's
-// database, its page and its block share one; seen 2026-11-16: the ID
-// notion-fetch gave a full-page database reached no native route):
+// Notion-compatible API give it, as one object has one ID there (a
+// database, its page and its block share one; the ID notion-fetch gave a
+// full-page database reached no native route before):
 //
 //   - a UUID without its dashes, as every address names one (/p/<32 hex>,
 //     notionMentionID), is the UUID with them;
@@ -20,7 +22,7 @@ import (
 //     API it answered with before, names the page it is on in a /pages/{id}
 //     route: a full-page database's page for every route, as that page is
 //     the database, and so a wiki's page for its wiki's database — the ID
-//     search gives the wiki by, as a Notion wiki is a database — and the page
+//     search gives the wiki by, a wiki being a database — and the page
 //     holding a database in a page for its /pages/{id}/databases/… routes —
 //     the rest of that page's routes act on the whole page, which the
 //     database's ID doesn't name;
@@ -55,6 +57,10 @@ func registerNativeIDAliases(event *core.ServeEvent) {
 	event.Router.Bind(&hook.Handler[*core.RequestEvent]{
 		Id: "leafenNativeIDAliases", Priority: apis.DefaultLoadAuthTokenMiddlewarePriority, Func: resolveNativeIDAliases,
 	})
+	// An agent's field its operation doesn't read, once its key is known (api_agent_unknown_fields.go).
+	registerAgentUnknownFieldRefusal(event)
+	// Its answers name what it gave by the IDs it gave (native_api_id_answers.go).
+	registerNativeIDAnswers(event)
 }
 
 func resolveNativeIDAliases(event *core.RequestEvent) error {
@@ -70,9 +76,18 @@ func resolveNativeIDAliases(event *core.RequestEvent) error {
 	resolveNativeQueryIDAliases(event)
 	resolveNativeBodyIDAliases(event)
 	patternSegments := strings.Split(strings.Trim(pattern, "/"), "/")
-	pathSegments := strings.Split(strings.Trim(request.URL.Path, "/"), "/")
-	if len(patternSegments) != len(pathSegments) {
+	// The path's segments as the router matched them: an address the tools
+	// give (collection://…, view://…) is one segment, its slashes escaped.
+	escapedSegments := strings.Split(strings.Trim(request.URL.EscapedPath(), "/"), "/")
+	if len(patternSegments) != len(escapedSegments) {
 		return event.Next()
+	}
+	pathSegments := make([]string, len(escapedSegments))
+	for index, segment := range escapedSegments {
+		pathSegments[index] = segment
+		if unescaped, err := url.PathUnescape(segment); err == nil {
+			pathSegments[index] = unescaped
+		}
 	}
 	// apiRoot's own segments come first: api, leafen, v1.
 	rootSegments := len(strings.Split(strings.Trim(apiRoot, "/"), "/"))
@@ -93,21 +108,30 @@ func resolveNativeIDAliases(event *core.RequestEvent) error {
 			underDatabases := index+1 < len(patternSegments) && patternSegments[index+1] == "databases"
 			value = nativeDatabasePage(event.App, value, underDatabases)
 		case nativeDataSourceIDWildcards[name]:
-			value = nativeDataSourceID(event.App, pathSegments[index])
+			value = nativePathDataSourceID(event.App, pathSegments[index])
+		case name == "viewId":
+			value = nativeOwnID(event.App, kind, nativeIDWithDashes(nativeViewID(pathSegments[index])))
 		case name == "blockId" && index > 0 && patternSegments[index-1] == "deleted-databases":
 			value = nativeOwnID(event.App, notionObjectIdentityDataSource, value)
 		case kind != "":
 			value = nativeOwnID(event.App, kind, value)
 		}
 		if value != pathSegments[index] {
+			// A refusal and the answer name it as sent (api_error_target.go,
+			// native_api_id_answers.go); a person's ID is the Leafen ID either way.
+			apiKeepSentPathValue(event, name)
+			if !person {
+				keepNativeIDSent(event, value, pathSegments[index])
+			}
 			request.SetPathValue(name, value)
-			pathSegments[index] = value
+			pathSegments[index], escapedSegments[index] = value, url.PathEscape(value)
 			changed = true
 		}
 	}
 	if changed {
+		// The segments left as sent keep their escapes.
 		request.URL.Path = "/" + strings.Join(pathSegments, "/")
-		request.URL.RawPath = ""
+		request.URL.RawPath = "/" + strings.Join(escapedSegments, "/")
 	}
 	return event.Next()
 }
@@ -129,6 +153,11 @@ func nativeIDWithDashes(value string) string {
 // page itself, or the page a database its ID names is on (see above).
 func nativeDatabasePage(app core.App, id string, underDatabases bool) string {
 	if _, uuid := normalizeNotionUUIDRequest(id); !uuid && !isWikiDatabaseBlockID(id) {
+		// A data source's collection://… names the page it is on for the
+		// page's database routes, as its bare ID does (below).
+		if _, address := parseMCPDataSourceURL(id); address && underDatabases {
+			return cmp.Or(nativeDataSourcePage(app, id), nativePathDataSourceID(app, id))
+		}
 		return id
 	}
 	containerID := nativeOwnID(app, notionObjectIdentityDatabase, id)

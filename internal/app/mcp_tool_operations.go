@@ -103,8 +103,9 @@ type leafenMCPOperationsOutput struct {
 
 type leafenMCPCallInput struct {
 	// Operation is an operation's id as leafen_operations gives it, which an
-	// agent sent as it was given (2026-12-02): its method and path.
-	Operation  string `json:"operation,omitempty" jsonschema:"Instead of method and path: the operation's id as leafen_operations gives it, its path's values filled in, such as GET /pages/abc123."`
+	// agent sent as it was given (2026-12-02): its method and path; or its
+	// name as a group or a search lists it beside the id.
+	Operation  string `json:"operation,omitempty" jsonschema:"Instead of method and path: the operation's id as leafen_operations gives it, its path's values filled in, such as GET /pages/abc123; or its name, for one whose path takes no values."`
 	Method     string `json:"method,omitempty" jsonschema:"The operation's HTTP method."`
 	Path       string `json:"path,omitempty" jsonschema:"The operation's path below /api/leafen/v1 with its values filled in, such as /pages/abc123."`
 	Query      string `json:"query,omitempty" jsonschema:"A query string, without the leading ?."`
@@ -209,7 +210,7 @@ func registerMCPOperationTools(server *mcp.Server, app core.App, readOnly *mcp.T
 		if err != nil {
 			return nil, nativeOperationResult{}, err
 		}
-		if err := leafenCallOperationID(&input); err != nil {
+		if err := leafenCallOperationID(ctx, &input); err != nil {
 			return nil, nativeOperationResult{}, err
 		}
 		path := strings.TrimSpace(input.Path)
@@ -268,16 +269,18 @@ func registerMCPOperationTools(server *mcp.Server, app core.App, readOnly *mcp.T
 // leafenCallOperationID reads a call's operation id as its method and path:
 // one with no values filled in where its path names them ({pageId}) says
 // which to fill in, and one beside a method or path of its own is refused.
-func leafenCallOperationID(input *leafenMCPCallInput) error {
+// An operation's name is read as its id (mcp_call_operation_name.go).
+func leafenCallOperationID(ctx context.Context, input *leafenMCPCallInput) error {
 	id := strings.TrimSpace(input.Operation)
 	if id == "" {
 		return nil
 	}
+	if mcpCallOperationIsName(id) {
+		return leafenCallOperationName(ctx, input, id)
+	}
 	method, path, spaced := strings.Cut(id, " ")
 	path = strings.TrimSpace(path)
 	switch {
-	case !spaced && !strings.Contains(id, "/"):
-		return mcpInvalid("%s is a tool's name: give it as tool, with its input as arguments", id)
 	case !spaced || !strings.HasPrefix(path, "/"):
 		return mcpInvalid("operation is an id as leafen_operations gives it, a method and a path, such as GET /pages/abc123")
 	case strings.TrimSpace(input.Method) != "" || strings.TrimSpace(input.Path) != "":

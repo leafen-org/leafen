@@ -4,8 +4,8 @@ import (
 	"strings"
 )
 
-// A group's icon, as Notion's "아이콘 및 이름" in "새 그룹 생성" and the
-// group's window (seen 2026-11-11): an emoji, a built-in icon or a picture's
+// A group's icon, as "아이콘 및 이름" in "새 그룹 생성" and the group's
+// window offer it: an emoji, a built-in icon or a picture's
 // link or an uploaded picture (held_icon_files.go) picked from its picker's
 // three tabs, kept with the group and shown
 // where the group is named — its row in the list, its window's head, a

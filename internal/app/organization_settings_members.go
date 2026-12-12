@@ -164,7 +164,7 @@ func mutateOrganizationMember(
 }
 
 // demoteOrganizationMemberToGuest takes a person turned guest out of the
-// organization's workspaces, as a Notion guest is in none: each membership
+// organization's workspaces, as a guest is in none: each membership
 // goes as a workspace owner's removal of it does, the workspace's rooms
 // invalidated by the jobs it returns, while the pages shared with them stay
 // shared. A workspace they own alone keeps them a member until it passes

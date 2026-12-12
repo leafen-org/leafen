@@ -4,8 +4,8 @@ import { publicMutationRoles, type PublicMutationRole } from "@/publicMutationWi
 /**
  * The role approving a page's request starts at, wherever it is decided — its
  * inbox row and Settings › Requests alike, so one request never gives two
- * roles by where it was approved: "Can edit", as Notion's inbox row starts a
- * request for access (seen 2026-11-09), unless full access was asked for.
+ * roles by where it was approved: "Can edit", the role most requests are
+ * for, unless full access was asked for.
  * The one deciding may choose another before approving.
  */
 export function accessRequestApprovalRole(request: Pick<AccessRequest, "role">): PublicMutationRole {

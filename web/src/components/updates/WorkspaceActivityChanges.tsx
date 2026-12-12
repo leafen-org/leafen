@@ -17,13 +17,14 @@ import { ActivityChangePage } from "./ActivityChangePage";
 import { untitledActivityName } from "./activityNames";
 import { updateLineBlank, updateLineBoxed } from "@/lib/updateLineKinds";
 import { UpdateLine } from "./UpdateLine";
+import { UpdateRemovedWords } from "./UpdateRemovedWords";
 import { UpdatePropertyValue } from "./UpdatePropertyValue";
 import { UPDATE_CHANGES_SHOWN, UpdateChangesMore } from "./UpdateChangesMore";
 import styles from "../UpdatesPanelFeed.module.css";
 
-// What an "edited the page" update changed, under it as Notion's workspace
-// updates list it (seen 2026-10-19): an added line blue on a pale blue band,
-// a changed line with what was added so, a sub-page or an inline database
+// What an "edited the page" update changed, under it: an added line blue on a pale blue band,
+// a changed line with what was taken out struck and faded where it stood and
+// what was added so, a sub-page or an inline database
 // made in it by its glyph and name on that band, deleted lines and sub-pages struck
 // through, each under its own "삭제됨", a database page's property under its name and type
 // with its new value — a text's added words marked, an option its chip, a
@@ -31,7 +32,7 @@ import styles from "../UpdatesPanelFeed.module.css";
 // shows the rest in place, as the page's updates tab folds them
 // (UpdateChangesMore). They're read once the update comes into view. A
 // line, and a property's text value, draws its equations, mentions and marks
-// as the page does, as Notion's (seen 2026-11-13), the way the page's
+// as the page does, the way the page's
 // updates tab draws its lines (lib/richTextSummary.ts), each by its block's
 // kind (UpdateLine).
 
@@ -46,9 +47,12 @@ function ChangedLine({ change }: { change: WorkspaceActivityChange }) {
     return <RichTextLine text={text} spans={spans?.added} />;
   }
   const spans = change.spans && richTextParts(change.spans, change.spans.map((span) => span.text).join(""), change);
+  // The words it took out, where they stood, cut from the line's old spans (lib/pageUpdateWords.ts).
+  const removed = change.removed && change.wasSpans ? richTextParts(change.wasSpans, change.wasSpans.map((span) => span.text).join(""),
+    { before: change.before, added: change.removed, after: change.after }) : undefined;
   return (
-    <><RichTextLine text={change.before} spans={spans?.before} /><span data-added><RichTextLine text={change.added} spans={spans?.added} /></span>
-      <RichTextLine text={change.after} spans={spans?.after} /></>
+    <><RichTextLine text={change.before} spans={spans?.before} /><UpdateRemovedWords removed={change.removed} removedSpans={removed?.added} />
+      {change.added ? <span data-added><RichTextLine text={change.added} spans={spans?.added} /></span> : null}<RichTextLine text={change.after} spans={spans?.after} /></>
   );
 }
 
@@ -102,7 +106,7 @@ export function WorkspaceActivityChanges({ item, read, onOpen, pageOf, untitledP
   const shown = open ? changes : changes.slice(0, UPDATE_CHANGES_SHOWN);
   // "N개 항목 더 보기" folds the changes read and counts those past them; with
   // none of the read ones folded, those past them are said at once — a button
-  // that showed nothing more was all a long edit's update had (2026-11-13).
+  // that showed nothing more was all a long edit's update had.
   const hidden = changes.length - shown.length;
   const folded = hidden > 0 ? hidden + (result?.more ?? 0) : 0;
   const rest = open || hidden === 0 ? result?.more ?? 0 : 0;
@@ -117,14 +121,14 @@ export function WorkspaceActivityChanges({ item, read, onOpen, pageOf, untitledP
       {shown.map((change) => {
         const deleted = deletedKinds.has(change.kind);
         const page = change.kind === "page" || change.kind === "deletedPage";
-        // An inline database made in the edit opens alone, by its block (Notion's, seen 2026-11-16).
+        // An inline database made in the edit opens alone, by its block.
         const database = change.kind === "database";
         if (database) rememberInlineDatabaseAddress(change.blockId, item.pageId);
         const href = change.kind === "page" || database ? pageHref(change.blockId)
           : deleted || change.kind === "property" ? pageHref(item.pageId) : pageHref(item.pageId) + blockAnchor(item.pageId, change.blockId);
         if (change.kind === "property") return (
-          // Notion's: the property's icon and name, then its new value, or
-          // the old one struck when it was cleared (seen 2026-10-19), drawn
+          // The property's icon and name, then its new value, or
+          // the old one struck when it was cleared, drawn
           // as the page's updates tab draws it (UpdatePropertyValue).
           <a key={change.blockId} className={styles.activityChange} data-change={change.after ? "property" : "clearedProperty"} href={href}
             onClick={follow(href)}>
@@ -138,7 +142,7 @@ export function WorkspaceActivityChanges({ item, read, onOpen, pageOf, untitledP
         );
         return (
           <Fragment key={change.blockId}>
-            {/* Each deleted line under its own "삭제됨", even lines deleted at once (Notion's, seen 2026-11-13). */}
+            {/* Each deleted line under its own "삭제됨", even lines deleted at once. */}
             {deleted
               ? <span className={styles.activityChangeLabel}>{t("updatesPanel:inbox.activity.deleted")}</span> : null}
             <a className={styles.activityChange} data-change={change.kind} data-block-type={change.blockType} href={href} onClick={follow(href)}

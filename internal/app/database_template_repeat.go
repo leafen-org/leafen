@@ -14,7 +14,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database template may repeat, as Notion's do: every N days, every N weeks
+// A database template may repeat: every N days, every N weeks
 // on chosen weekdays, every N months or every N years, at a time in a time
 // zone from a start date to an optional end date or count of pages, it makes a page from itself at
 // the end of its database. The repeat is the person's who set it: the pages
@@ -97,9 +97,8 @@ func setDatabaseToolbarTemplateRepeat(
 	if err != nil {
 		return err
 	}
-	// A template in the trash takes a repeat too, as Notion's (seen
-	// 2026-10-30); it runs once the template is restored (the runner skips
-	// deleted templates).
+	// A template in the trash takes a repeat too; it runs once the template
+	// is restored (the runner skips deleted templates).
 	if template.AuthorityRevision != *operation.ExpectedRevision {
 		return errDatabaseToolbarConfigConflict
 	}
@@ -117,8 +116,8 @@ func setDatabaseToolbarTemplateRepeat(
 	}
 	// A repeat started anew — on a template with none, after "반복 취소" or
 	// after its last page, when it reads "사용 안 함" again — counts its pages
-	// from none, as Notion's (seen 2026-11-03: a repeat ending after one page
-	// made it though an earlier one had made a page).
+	// from none (a repeat ending after one page makes it though an earlier one
+	// had made a page).
 	runs := stored.Runs
 	if stored.RepeatJSON == "" || operation.Repeat == nil ||
 		databaseTemplateRepeatNextRunAt(stored.RepeatJSON, stored.Runs, time.Now().UTC()) == 0 {
@@ -409,8 +408,8 @@ func (r *durableJobRunner) applyDatabaseTemplateRepeatJob(ctx context.Context, j
 }
 
 // leafenSystemAuthorID is who a page Leafen makes on its own reads as made
-// and last edited by — a repeating template's, a scheduled automation's — as
-// Notion writes those as its system user "Notion" (seen 2026-11-02). The
+// and last edited by — a repeating template's, a scheduled automation's —
+// Leafen's own author. The
 // person whose repeat or automation it is still runs it.
 const leafenSystemAuthorID = "leafen-system"
 
@@ -439,7 +438,7 @@ func markLeafenSystemAuthored(app core.App, pageIDs ...string) error {
 }
 
 // leafenAnonymousAuthorID is who an anonymous form response reads as made by:
-// "익명", as Notion's (seen 2026-11-05). No one signs in as it.
+// "익명". No one signs in as it.
 const leafenAnonymousAuthorID = "leafen-anonymous"
 
 func markPagesAuthoredBy(app core.App, author string, pageIDs ...string) error {

@@ -8,7 +8,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database template opens in the row page window, as Notion's opens as a
+// A database template opens in the row page window, as a
 // page: its page record, look and body are a page's,
 // while its values stay the template's own (database_toolbar_config.go) and
 // it stays out of the rows, so nothing that reads rows or their values
@@ -83,8 +83,8 @@ func authorizeDatabaseRowOrTemplatePage(
 
 // databaseTemplatePageTitle is a template's name as the lists of pages
 // visited name it — Home's, the library's and search's — which is its
-// database's menus' name (databaseTemplateNameSQL): Notion's Home lists a
-// template opened lately under its name (seen 2026-11-11).
+// database's menus' name (databaseTemplateNameSQL): Home lists a template
+// opened lately under its name.
 func databaseTemplatePageTitle(app core.App, templateID string) string {
 	title := ""
 	// dropped read: a title only; unread, the template goes untitled

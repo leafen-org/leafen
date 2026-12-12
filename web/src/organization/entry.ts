@@ -2,6 +2,8 @@
 // starts; the release build loads this entry ahead of the app's.
 import { attachOrganizationModule } from "@/lib/organizationModule";
 import { IdentityManagedUsers } from "./IdentityManagedUsers";
+import { reachesServerSignIn } from "./IdentityServerSignIn";
+import { ServerSSOSection } from "./ServerSSOSection";
 import { OrganizationAdminRoles } from "./OrganizationAdminRoles";
 import { OrganizationGuestMFA } from "./OrganizationGuestMFA";
 import { OrganizationSignInPolicy } from "./OrganizationSignInPolicy";
@@ -19,6 +21,8 @@ attachOrganizationModule({
   AdminRoles: OrganizationAdminRoles,
   IdentityDomains: OrganizationIdentityDomains,
   ManagedUsers: IdentityManagedUsers,
+  ServerSSO: ServerSSOSection,
+  serverSignInReach: reachesServerSignIn,
   GuestMFA: OrganizationGuestMFA,
   SignInPolicy: OrganizationSignInPolicy,
   sharingBlocks: true,

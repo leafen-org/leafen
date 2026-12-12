@@ -4,18 +4,17 @@ import { type BlockBoxSize, FULL_SHARE, type ResizedBlockKind } from "./BlockCor
 
 /** How much wider a kind's figure is drawn than its frame: a picture's and a PDF's 2px each side, the others none. */
 export const FIGURE_INSET: Record<ResizedBlockKind, number> = { image: 4, video: 0, audio: 0, pdf: 4, embed: 0 };
-/** A Notion block stands 8px out from its frame either side. */
+/** A block stands 8px out from its frame either side. */
 export const BLOCK_INSET = 16;
 
 /**
- * The width a framed block's side handles left it, as Notion keeps it: its
- * block's in px, the frame and 8px either side ("sizedWidth", Notion's
- * block_width). A page turned full width, a narrower window or the column it
- * stands in keep it as it was dragged, as Notion's (seen 2026-11-27 at 1440
- * and 768, dpr 1: a picture dragged to 368 in a 708 column stayed 368 at full
- * width and in a 561 column; one dragged to 272 in a 337 column stayed 272 in
- * a 594 one and drew 241.5 in a 258 one; a video dragged to 464 and an embed's
- * 400 box the same).
+ * The width a framed block's side handles left it: its block's in px, the
+ * frame and 8px either side ("sizedWidth", the block API's block_width). A
+ * page turned full width, a narrower window or the column it stands in keep
+ * it as it was dragged (a picture dragged to 368 in a 708 column stays 368
+ * at full width and in a 561 column; one dragged to 272 in a 337 column
+ * stays 272 in a 594 one and draws 241.5 in a 258 one; a video dragged to
+ * 464 and an embed's 400 box the same).
  */
 export function keptBlockWidth(content: GraphBlock["content"]): number | undefined {
   const px = content.sizedWidth;
@@ -25,7 +24,7 @@ export function keptBlockWidth(content: GraphBlock["content"]): number | undefin
 /**
  * Whether a drag took the block to its widest past the column: it is drawn
  * as wide as the page lets its kind go, wider on a wider page, and offers no
- * alignment, as Notion's full width (block_full_width; seen 2026-11-30).
+ * alignment (the block API's block_full_width).
  */
 export function keptFullWidth(content: GraphBlock["content"]) {
   return content.fullWidth === true;
@@ -81,9 +80,9 @@ export function useKeptFrameShare(figureRef: RefObject<HTMLElement | null>, cont
  * What a drag's end keeps on its block: its block's px; full width where it
  * stepped to the widest past the column; or no width at all where it stepped
  * to the column's own block — a picture back at its size as it came, a box
- * back to its own, as Notion's (seen 2026-11-27 at 1440, two tabs: a picture
- * dragged to 368 then out to the column drew its own 600 at the column's
- * start again, in a full width page too) — the box an embed's block API or
+ * back to its own (a picture dragged to 368 then out to the column draws its
+ * own 600 at the column's start again, in a full width page too) — the box
+ * an embed's block API or
  * link gave it with it (blockWidth). Null when nothing changes, and for a
  * drag of the height alone.
  */

@@ -7,6 +7,7 @@
   "closed": "فارم بند ہے",
   "choose": "منتخب کریں",
   "copyLink": "فارم کا لنک کاپی کریں",
+  "embedForm": "یہ فارم ایمبیڈ کریں",
   "copyLinkFailed": "فارم کا لنک کاپی نہیں ہو سکا",
   "description": "تفصیل",
   "duplicateQuestion": "سوال کی نقل کریں",
@@ -67,7 +68,8 @@
   "questionType": "سوال کی قسم",
   "linkedProperty": "منسلک پراپرٹی دیکھیں",
   "shareForm": "فارم شیئر کریں",
-  "noticeWeb": "لنک رکھنے والا کوئی بھی شخص یہ فارم بھر سکتا ہے۔",
+  "noticeWeb": "یہ فارم عوامی ہے، اس لیے جس کے پاس بھی اس کا لنک ہو وہ جواب دے سکتا ہے۔",
+  "publicFormCaution": "اس فارم میں پاس ورڈ یا اپنی کوئی بھی خفیہ چیز نہ لکھیں۔",
   "noticeWorkspace": "صرف اس ورک اسپیس کے اراکین ہی یہ فارم بھر سکتے ہیں۔",
   "noticeWorkspaceNamed": "یہ فارم صرف {{workspace}} کے اراکین کے لیے کھلا ہے۔",
   "noticeClosed": "یہ فارم بند ہے اور نئے جوابات قبول نہیں کرتا۔",
@@ -118,6 +120,7 @@
   "responseCopy": "مجھے ای میل پر ایک کاپی بھیجیں",
   "responseCopyPhone": "کاپی بھیجیں",
   "responseCopySent": "آپ کے ای میل پر ایک کاپی بھیج دی گئی ہے",
+  "responseCopySentTo": "ایک کاپی {{address}} کو بھیج دی گئی ہے۔",
   "responseCopyFailed": "کاپی نہیں بھیجی جا سکی۔ تھوڑی دیر میں دوبارہ کوشش کریں۔",
   "buttonColorDefault": "ڈیفالٹ",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "سرخ"
   },
   "optionName": "آپشن کا نام",
+  "dragOption": "{{name}} کو منتقل کرنے کے لیے گھسیٹیں",
   "removeOption": "آپشن حذف کریں",
   "optionNameNoComma": "کسی آپشن کے نام میں کوما نہیں ہو سکتا۔",
   "addOption": "آپشن شامل کریں",

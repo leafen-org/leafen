@@ -14,11 +14,10 @@
   height: 100%;
   padding: 0;
   border: 0;
-  background: var(--modal-shade); /* Notion's window shade (seen 2026-11-05 on its export window) */
+  background: var(--modal-shade); /* the window shade */
 }
 
-/* Notion's export window (seen 2026-10-08, the same for a page, a database and
-   a workspace 2026-11-04): a 320px card, rounded 12px, 24px inside, with no
+/* The export window: a 320px card, rounded 12px, 24px inside, with no
    heading or close button — its rows, 16px, then Cancel and Export. */
 .dialog {
   position: relative;
@@ -33,7 +32,7 @@
   box-shadow: var(--shadow-modal);
 }
 
-/* Notion's export while it runs (seen 2026-11-07): the window becomes a
+/* The export while it runs: the window becomes a
    180x60 card with "내보내기 진행 중" and a spinner after it, then closes. */
 .dialogBusy {
   width: 180px;
@@ -51,6 +50,59 @@
   color: var(--text-secondary);
   font-size: 14px;
   white-space: nowrap;
+}
+
+/* The export of a page with its subpages while it runs: a 324px card, 20px inside; a 14px
+   spinner 24px down, then "내보내기 진행 중…" and that the link comes by mail
+   too, in 14px semibold secondary words centred, 14px apart; under them a
+   full-width outlined "닫기", 32px high. */
+.dialogTold {
+  width: min(324px, calc(100vw - 32px));
+}
+
+.progressCard {
+  padding: 20px;
+}
+
+.progressWords {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 24px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 21px;
+  text-align: center;
+}
+
+.progressWords .spinner {
+  margin-bottom: 24px;
+}
+
+.progressWords p {
+  margin: 0;
+}
+
+.progressWords .progressNote {
+  margin-top: 14px;
+}
+
+.progressClose {
+  width: 100%;
+  height: 32px;
+  margin-top: 22px;
+  padding: 0 12px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.progressClose:hover,
+.progressClose:focus-visible {
+  background: var(--bg-hover);
 }
 
 .spinner {
@@ -89,9 +141,7 @@
   border: 0;
 }
 
-/* A row's name reads a step fainter than its value, in the third text colour,
- * as Notion's export window's (seen 2026-11-16: color var(--c-texTer), light
- * #a19e99 and dark #7d7a75, the page's, a database's and the workspace's). */
+/* A row's name reads a step fainter than its value, in the third text colour. */
 .row {
   display: flex;
   align-items: center;
@@ -113,7 +163,7 @@
   font-size: 14px;
 }
 
-/* A choice reads as its value and a chevron, as Notion's (AppSelect "value"). */
+/* A choice reads as its value and a chevron (AppSelect "value"). */
 .row [data-app-select] {
   max-width: 60%;
 }
@@ -163,9 +213,7 @@
   font-weight: 500;
 }
 
-/* "취소" in small grey words, not the windows' outlined one, as Notion's
-   export window (seen 2026-11-08: 28px, 0 8px, 14/400, its gray accent
-   rgb(142,139,134) in both themes, not the secondary text). */
+/* "취소" in small grey words, not the windows' outlined one. */
 .secondary {
   color: var(--text-gray-accent);
   font-weight: 400;

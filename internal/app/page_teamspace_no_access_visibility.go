@@ -9,8 +9,8 @@ import (
 
 // A page a teamspace's owners or members, or everyone else an open
 // teamspace lets in (page_teamspace_open_role.go), have no access to
-// (schema_baseline.json) leaves their sidebar, as it leaves
-// Notion's (seen 2026-10-13: its parent showed "하위 페이지 없음"). The
+// (schema_baseline.json) leaves their sidebar (its parent shows "하위
+// 페이지 없음"). The
 // sidebar's visibility index lists a teamspace's pages to everyone in it;
 // where any page of the teamspace takes a group's access away, the pages a
 // person can't open are taken out as each window is read.

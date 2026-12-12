@@ -1,4 +1,4 @@
-/* 요청's tabs, as Notion's (seen 2026-11-09): the kinds' tabs 24px under
+/* 요청's tabs: the kinds' tabs 24px under
    "모든 요청 · 제어" and 16px over the list, with how many wait at their
    right (12px/500, secondary),
    an empty kind's words centered 32px in (14/20px, secondary), and 제어's
@@ -36,7 +36,7 @@
   text-align: center;
 }
 
-/* 제어's heading and its switches, as Notion's (seen 2026-11-21 at 1440, dpr 1): the
+/* 제어's heading and its switches: the
    heading 24 under the tabs and 16 over the first row, the rows a column 32 apart. */
 .heading {
   margin-block: 12px 16px;
@@ -57,8 +57,7 @@
   quotes: "\201C" "\201D";
 }
 
-/* The 멤버 page's "요청" tab of a wider touch screen, as Notion's iPad's (seen
-   2026-11-16 in iPad Safari at 834 and 1210): 44 under the tabs (their 12 and 32) a grey note
+/* The 멤버 page's "요청" tab of a wider touch screen: 44 under the tabs (their 12 and 32) a grey note
    44 high, 8 round, 12 in, its 20px envelope 8 before 17px/500 grey words cut
    short on one line, "보안" bold, and a 28px ringed button at its end; "요청"
    in 17px/500 23 under it; an empty list a 1px ringed box, 4 round, 40 in,
@@ -78,7 +77,7 @@
   padding-block: 8px;
   padding-inline: 12px 8px;
   border-radius: 8px;
-  /* Notion's rgb(240,239,237), the tone of --border-secondary. */
+  /* rgb(240,239,237), the tone of --border-secondary. */
   background: var(--border-secondary);
 }
 
@@ -151,4 +150,180 @@
 
 .panel[data-requests-controls] {
   --settings-row-gap: 32px;
+}
+
+/* A request's row, a button opening its review (WorkspaceRequestReviewDialog):
+   8 past the list's edges, 12 tall each way, 20 in at the end, 8 round, the
+   hover ground under the pointer; its 36px face 12 before the words. Its
+   "검토" shows only under the pointer — a 24px lined button, 6 in, 14/500 —
+   the row itself being what Enter and a press open. */
+.row {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  gap: 12px;
+  margin-inline: -8px;
+  padding-block: 12px;
+  padding-inline: 8px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-default);
+  font: inherit;
+  text-align: start;
+}
+
+button.row {
+  cursor: pointer;
+}
+
+/* What was asked on a 20px line, when it came on a 16px one 2 under it. */
+.rowText {
+  line-height: 20px;
+}
+
+.rowText > span:last-child {
+  line-height: 16px;
+}
+
+/* The sentence 14px in grey, the one who asks in the default ink at 500. */
+.rowText > .sentence {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+.requester {
+  color: var(--text-default);
+  font-weight: 500;
+}
+
+.reviewChip {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 24px;
+  padding-inline: 6px;
+  border: 1px solid var(--button-outline);
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+@media (hover: hover) {
+  button.row:hover {
+    background: var(--bg-hover);
+  }
+
+  button.row:hover .reviewChip {
+    display: inline-flex;
+  }
+}
+
+/* The review: 480 wide, 20 in; who asked 22/26 bold, what they asked 2 under
+   it 13/18 grey, when it came 16 under that — its name grey in a 112 column, 12
+   before the time — and 16 under it, at the end, "거부" in plain grey words 8
+   before the grey-filled "승인", both 32 tall and 12 in. */
+section.review {
+  width: min(480px, calc(100vw - 32px));
+  padding: 20px;
+}
+
+.reviewTitle {
+  margin: 0;
+  color: var(--text-default);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 26px;
+  overflow-wrap: anywhere;
+}
+
+.reviewText {
+  margin: 2px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+}
+
+.reviewMessage {
+  display: block;
+  margin-block-start: 6px;
+}
+
+.reviewFacts {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  column-gap: 12px;
+  margin: 16px 0 0;
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.reviewFacts dt {
+  color: var(--text-secondary);
+}
+
+.reviewFacts dd {
+  margin: 0;
+  color: var(--text-default);
+}
+
+.reviewError {
+  margin: 12px 0 0;
+  color: var(--danger);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.reviewActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-block-start: 16px;
+}
+
+.reviewRole {
+  margin-inline-end: auto;
+}
+
+.reviewDecline,
+.reviewApprove {
+  height: 32px;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 6px;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.reviewDecline {
+  background: transparent;
+  color: var(--text-gray-accent);
+  font-weight: 400;
+}
+
+.reviewApprove {
+  background: var(--border-secondary);
+  color: var(--text-default);
+  font-weight: 500;
+}
+
+@media (hover: hover) {
+  .reviewDecline:hover:not(:disabled) {
+    background: var(--bg-hover);
+  }
+
+  .reviewApprove:hover:not(:disabled) {
+    background: var(--bg-active);
+  }
+}
+
+.reviewDecline:disabled,
+.reviewApprove:disabled {
+  opacity: 0.4;
+  cursor: default;
 }

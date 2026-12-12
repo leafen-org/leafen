@@ -1,8 +1,7 @@
 /* A property trigger's card words (PhoneAutomationCondition.tsx), the same on
-   a desktop's dialog and a phone's sheet, as Notion's (seen 2026-11-18 in
-   Chrome at 1440 in two tabs and on a Galaxy A90 at 411): 14px in 400, the
-   property's name alone in 500 (cut with "…" where it runs short), options
-   as 20px pills 4px round (a status's 10, dotted), a number's or words'
+   a desktop's dialog and a phone's sheet: 14px in 400, the property's name
+   alone in 500 (cut with "…" where it runs short), options as 20px pills 4px
+   round (a status's 10, dotted), a number's or words'
    value in a round token (`.valueChip`). Its pieces wrap one by one with nothing between them
    but the words' own spaces, kept as typed: a wrapped line starts with its
    piece's space (" 값으로 설정되었습니다.") and the lines touch — 20px lines,
@@ -34,9 +33,7 @@
 }
 
 /* Two or more people take a line of their own between the line's words,
-   4px apart ("사람 속성에" / the people / " 값 중 하나가 포함됩니다.",
-   Notion's, seen 2026-11-18 in Chrome at 1440 and on a Galaxy A90 at 411:
-   three 20px lines). */
+   4px apart. */
 .sentence[data-people-line] > .values {
   display: flex;
   flex: 0 1 100%;
@@ -59,11 +56,9 @@
   white-space: nowrap;
 }
 
-/* A number's or words' value ("숫자 > [5]", "… 설정됨 [abc]") is Notion's
-   token: rounded 10, 7px in before its words and 9px after them, on the
-   default chip's grey (its bacTerTra), its words the text's colour, a 70%
-   white in dark (seen 2026-11-18 in Chrome at 1440 dark in two tabs and on a
-   Galaxy A90 at 411 light: "5" 24.5 and 23.9 wide). */
+/* A number's or words' value ("숫자 > [5]", "… 설정됨 [abc]") is a token:
+   rounded 10, 7px in before its words and 9px after them, on the default
+   chip's grey, its words the text's colour, a 70% white in dark. */
 .valueChip {
   padding-inline: 7px 9px;
   border-radius: 10px;
@@ -73,15 +68,11 @@
 
 :global([data-theme="dark"]) .valueChip { color: rgba(255, 255, 255, 0.7); }
 
-/* A checkbox's state (Done set to a ticked "선택됨") is Notion's pill of
-   its own: 20 high, rounded 12, 8px in on both sides, its 14px box and ✓
+/* A checkbox's state (Done set to a ticked "선택됨") is a pill of its
+   own: 20 high, rounded 12, 8px in on both sides, its 14px box and ✓
    (CheckboxValueIcon) 4px before its words, on the default chip's grey with
-   the text's colour (seen 2026-11-18 in Chrome at 1440 dark: 70.34 wide for
-   "선택됨", the box at 8 and the words at 26; on a Galaxy A90 at 411 light
-   the box 16). Its sentence is one line that never wraps, 20 high (a card
-   44), running on past its words' room where the card is narrow (Notion's
-   sentence for Done set to the ticked state, 285 wide in its 261 room at
-   411). */
+   the text's colour. Its sentence is one line that never wraps, 20 high (a
+   card 44), running on past its words' room where the card is narrow. */
 .checkboxChip {
   display: inline-flex;
   flex: none;
@@ -110,8 +101,8 @@
   height: 16px;
 }
 
-/* A status's pill rounded with its 8px dot 7px in, its name 5px after it
-   (Notion's card and condition window, seen 2026-11-11). */
+/* A status's pill rounded with its 8px dot 7px in, its name 5px after
+   it. */
 .pill[data-status-pill] {
   gap: 5px;
   padding-inline: 7px 9px;
@@ -130,9 +121,7 @@
 /* The screen's head: the property's name and, 2px after it, its operator's
    chip, the name cut with "…" where the head runs short and the chip kept
    whole — its words 400 in the text's colour, its "⌄" grey 6px after them,
-   the chip 20px high and 2px in at either end (Notion's, seen 2026-11-17 on
-   a Galaxy A90 at 411 twice, a long and a short name, light: "‹", this and
-   "완료" share the head, PhoneSheetHeadFit.module.css). */
+   the chip 20px high and 2px in at either end. */
 .title {
   display: flex;
   align-items: center;
@@ -168,9 +157,8 @@
 }
 
 /* A ticked row: its 14px box 20px in, then 14px on the option's pill, the
-   box its full blue under "모든 옵션" too (Notion's, seen 2026-11-17 on a
-   Galaxy A90 at 411: box x20, words x48, rgb(39, 131, 222)). People have no
-   box (ConditionPersonRow). */
+   box its full blue under "모든 옵션" too. People have no box
+   (ConditionPersonRow). */
 .check {
   cursor: pointer;
 }
@@ -191,8 +179,7 @@
 }
 
 /* "←" grey and 22px, as the automation sheet's, in a 28px box 16px in, so
-   its part of the head is 60 wide (Notion's, seen 2026-11-17 on a Galaxy A90
-   at 411 twice). */
+   its part of the head is 60 wide. */
 :global([data-phone-trigger-condition]) :global([data-phone-sheet-start]) {
   color: var(--icon-secondary);
 }
@@ -210,9 +197,7 @@
 
 /* The screen's groups lined on top only and its rows with a line under each, the last one's too, as every whole
    screen's (PhoneSheetRows.module.css); its own rows 45px with that line; a search 52px high, its words 17px on a
-   24px line (ConditionPicksField), nothing under it but, over people's "모든 옵션", a pixel of the ground (Notion's,
-   seen 2026-11-17 on a Galaxy A90 at 411 by CDP and in screenshot pixels: a select's, people's and a relation's
-   screens). */
+   24px line (ConditionPicksField), nothing under it but, over people's "모든 옵션", a pixel of the ground. */
 :global([data-phone-sheet="screen"][data-phone-trigger-condition]) .screen :global([data-phone-sheet-group]) .check,
 :global([data-phone-sheet="screen"][data-phone-trigger-condition]) .screen :global([data-phone-sheet-group] [data-phone-trigger-state]),
 :global([data-phone-sheet="screen"][data-phone-trigger-condition]) .screen :global([data-phone-sheet-group] [data-filter-choice]) {
@@ -224,16 +209,14 @@
   border-bottom: 1px solid var(--bg-soft);
 }
 
-/* A number's "값 입력": 12px words in its 45px row (Notion's, seen
-   2026-11-17 on a Galaxy A90 at 411 twice). */
+/* A number's "값 입력": 12px words in its 45px row. */
 input.value {
   font-size: 12px;
 }
 
-/* Words' "값 입력": a 28px box 10px in on the faint tint, rounded 6, its
-   14px words 6px in, a level further in than a number's row — the screen's
-   line, 28px, then its group's (Notion's, seen 2026-11-17 on a Galaxy A90 at
-   411: the box 391×28 at 10,110, the lines at 72, 100 and 148). */
+/* Words' "값 입력": a 28px box 10px in on the faint tint, rounded 6, its 14px
+   words 6px in, a level further in than a number's row — the screen's line,
+   28px, then its group's. */
 .wordsRow {
   padding: 10px;
   border-bottom: 1px solid var(--border-secondary);

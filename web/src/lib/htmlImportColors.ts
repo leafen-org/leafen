@@ -1,19 +1,19 @@
 /**
  * Colors in an imported HTML document, as Notion's and Leafen's exports write
- * them (seen 2026-11-13): a block's in its "block-color-<name>" class — on a
+ * them: a block's in its "block-color-<name>" class — on a
  * paragraph, a heading, a quote, a toggle, a callout, on a Notion list
  * block's list (<ul class="block-color-red to-do-list">) and on a Leafen list
  * item — and a run of words' in a <mark> of the "highlight-<name>" class, a
- * background named "<name>_background", Notion's "teal" being green. Notion's
- * API import keeps them all; Notion's HTML import of any other document
- * keeps a heading's alone (seen 2026-11-13: a paragraph's, a list's, a
- * quote's and a mark's were left out). A run of words' underline goes with
+ * background named "<name>_background", Notion's "teal" being green. An
+ * export's are all kept; any other document keeps a heading's alone (a
+ * paragraph's, a list's, a quote's and a mark's are left out), as its
+ * classes are no export's. A run of words' underline goes with
  * its colors (htmlUnderline).
  */
 
 const COLORS = new Set(["gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"]);
 
-/** A color as Notion names it, as a block keeps it: "" for the default or one Leafen hasn't. */
+/** A color as an export names it, as a block keeps it: "" for the default or one Leafen hasn't. */
 export function notionColorName(name: string) {
   const color = name.trim().replace(/^teal(?=_background$|$)/, "green");
   return COLORS.has(color.replace(/_background$/, "")) ? color : "";
@@ -43,11 +43,9 @@ export function htmlMarkColors(mark: Element, around: TextStyle): TextStyle {
 
 /**
  * Whether an element underlines its words: a <u> or an <ins>, or a span of
- * the "underline" class (Leafen's export), in any document, as Notion's HTML
- * import reads them; and in an export the span of a solid bottom border that
- * Notion's export underlines words with, which Notion's API import keeps
- * (seen 2026-11-13: Notion's HTML import of any other document leaves that
- * border and a text-decoration style out).
+ * the "underline" class (Leafen's export), in any document; and in an export
+ * the span of a solid bottom border that Notion's export underlines words
+ * with (any other document's border and text-decoration style are left out).
  */
 export function htmlUnderline(element: Element, exported: boolean) {
   if (element.tagName === "U" || element.tagName === "INS") return true;

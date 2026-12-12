@@ -13,8 +13,7 @@ export const editableOrganizationRoles = [
   organizationRoles.guest,
 ] as const;
 
-// Notion's predefined admin roles, in its order (its guide "Enterprise
-// workspace management", read 2026-10-04).
+// The predefined admin roles, in their order.
 export const organizationAdminRoleOrder: readonly OrganizationAdminRole[] = [
   organizationAdminRoles.compliance,
   organizationAdminRoles.people,

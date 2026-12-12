@@ -1,7 +1,7 @@
 /* Chart view (database "chart" layout) UI.
    Owned by ChartView only; database.module.css is owned elsewhere.
-   Text and lines follow the global color tokens; the bars take Notion's
-   chart tones (chartViewPalette.ts), and the pale fill of a group without
+   Text and lines follow the global color tokens; the bars take the chart
+   tones (chartViewPalette.ts), and the pale fill of a group without
    a value is redefined for the dark theme at the end. */
 
 .wrap {
@@ -14,16 +14,13 @@
   padding: 4px 0 12px;
   transition: width 200ms ease;
 }
-/* A database's own chart draws in the width its view settings leave it
-   while they hang at the page's end, 290 less than its view's, easing there
-   in 200ms and back as they close, and is drawn again at each width on the
-   way (useChartWidth), as Notion's (seen 2026-12-08 in Chrome at 1440,
-   devicePixelRatio 1, in two tabs: "calc(100% - 290px)", 962 then 374–1031
-   beside the panel at 1039, its width eased over about 200ms). Its table and
-   board stay under the panel (DatabaseViewSettingsPanel.module.css); an
-   inline database's settings float over the page and leave its chart as it
-   is (seen the same day). A dashboard's widget keeps its card's width, as it
-   did before: Notion's beside a dashboard's settings is not yet compared. */
+/* A database's own chart draws in the width its view settings leave it while
+   they hang at the page's end, 290 less than its view's, easing there in
+   200ms and back as they close, and is drawn again at each width on the way
+   (useChartWidth). Its table and board stay under the panel
+   (DatabaseViewSettingsPanel.module.css); an inline database's settings
+   float over the page and leave its chart as it is. A dashboard's widget
+   keeps its card's width, as it did before. */
 :global(html[data-database-view-settings-open] [data-database-page="true"] [data-view-type="chart"]) .wrap:not([data-chart-widget]) {
   width: calc(100% - 290px);
 }
@@ -34,15 +31,15 @@
   overflow-x: auto;
 }
 /* A database block's own chart ends with its picture, the next line or the
-   page's end right under it, as Notion's (seen 2026-11-08 at 1303px, in a
-   page's text and on a database's page). */
+   page's end right under it (at 1303px, in a page's text and on a
+   database's page). */
 :global([data-inline-database-wrapper] > section > [data-view-type="chart"]) .wrap {
   padding-bottom: 0;
 }
 /* A chart view's picture is as wide as the view, where its toolbar ends, and
-   starts 8 under its tabs' row, a horizontal bar chart's right under it, as
-   Notion's (seen 2026-11-08 at 1440px: 692 in a page's text, 962 on a
-   database's page; 12 under the tab buttons, the horizontal bar chart's 4). */
+   starts 8 under its tabs' row, a horizontal bar chart's right under it (at
+   1440px: 692 in a page's text, 962 on a database's page; 12 under the tab
+   buttons, the horizontal bar chart's 4). */
 :global([data-view-type="chart"]) > * > :is(.canvasWrap, .numberChart),
 :global([data-view-type="chart"]) .wrap > :is(.canvasWrap, .numberChart) {
   margin-top: 4px;
@@ -57,8 +54,7 @@
   max-width: 100%;
 }
 
-/* Dotted, as Notion's (seen 2026-10-10: 1px dashes 3px apart); the zero
-   line stays solid. */
+/* Dotted (1px dashes 3px apart); the zero line stays solid. */
 .gridline {
   stroke: var(--border-default);
   stroke-width: 1;
@@ -82,9 +78,7 @@
 }
 
 /* A person's face under the X axis: a 20 circle on the element background
-   in a 1 border, its letter 10 in the secondary letters' color (Notion's,
-   seen 2026-11-12: rgb(32, 32, 32), rgb(56, 56, 54), rgb(173, 169, 163)
-   on the dark page). */
+   in a 1 border, its letter 10 in the secondary letters' color. */
 .face {
   fill: var(--bg-element);
   stroke: var(--border-default);
@@ -96,14 +90,12 @@
   font-size: 10px;
 }
 
-/* The hovered group's slot, a pale band from the plot's top to its foot,
-   as Notion's (seen 2026-11-11: rgba(255,255,255,0.055) on the dark page,
-   its hover color). */
+/* The hovered group's slot, a pale band from the plot's top to its foot. */
 .band {
   fill: var(--bg-hover);
 }
 
-/* Along time the hovered group is marked by a line 1 wide through its middle, in the same color (Notion's, seen 2026-11-12). */
+/* Along time the hovered group is marked by a line 1 wide through its middle, in the same color. */
 .crosshair {
   stroke: var(--bg-hover);
   stroke-width: 1;
@@ -118,13 +110,13 @@
   cursor: pointer;
 }
 
-/* A line's hovered point, 6px with a 1px rim in the page's color (Notion's, seen 2026-11-11). */
+/* A line's hovered point, 6px with a 1px rim in the page's color. */
 .hoverPoint {
   stroke: var(--bg-app);
   stroke-width: 1;
 }
 
-/* A chart's tip (ChartTip.tsx), as Notion's (seen 2026-11-11): bacEle raised in shaOutSm (2026-11-24 twice). */
+/* A chart's tip (ChartTip.tsx): on the raised ground, with a small outline shadow. */
 .tip {
   position: absolute;
   z-index: 1;
@@ -190,7 +182,7 @@
   line-height: 16px;
 }
 
-/* A line 1.25 wide, as Notion's (seen 2026-11-08); a legend's line mark draws the same. */
+/* A line 1.25 wide; a legend's line mark draws the same. */
 .line {
   fill: none;
   stroke-width: 1.25;
@@ -198,22 +190,20 @@
   stroke-linecap: round;
 }
 
-/* A line's points are kept for their names on hover but not drawn, as
-   Notion's line shows none (seen 2026-11-06). */
+/* A line's points are kept for their names on hover but not drawn. */
 .point {
   fill-opacity: 0;
   stroke: none;
 }
 
-/* A line's only point, 6px with a rim in the page's color (Notion's, seen 2026-11-06). */
+/* A line's only point, 6px with a rim in the page's color. */
 .isolatedPoint {
   stroke: var(--bg-app);
   stroke-width: 1.25;
 }
 
-/* "데이터 없음" or "축 범위로 인해 데이터 없음" over a chart with nothing to
-   draw, 14px in the secondary text color on the page's (Notion's, seen
-   2026-10-11 and 2026-11-12). */
+/* "데이터 없음" or "축 범위로 인해 데이터 없음" over a chart with nothing to draw,
+   14px in the secondary text color on the page's. */
 .noData {
   fill: var(--text-secondary);
   font-size: 14px;
@@ -224,7 +214,7 @@
 }
 
 /* A donut's total and its label, sized by the chart's height
-   (ChartViewRenderers), as Notion's (seen 2026-11-08). */
+   (ChartViewRenderers). */
 .donutTotal {
   fill: var(--text-default);
   font-weight: 600;
@@ -239,8 +229,8 @@
   font-size: 12px;
 }
 /* A number chart's title 4 over its value, each on one line, cut with "…"
-   32 in from the box's sides, both 600 (Notion's, seen 2026-11-08); their
-   sizes follow the chart's height (ChartViewRenderers). */
+   32 in from the box's sides, both 600; their sizes follow the chart's
+   height (ChartViewRenderers). */
 .numberChart {
   display: flex;
   flex-direction: column;
@@ -271,8 +261,7 @@
 }
 
 /* A line's fading area, a stacked group's legend, the axes' names, a
-   reference line's label, a donut's labels and the caption, as Notion's
-   chart draws them (seen 2026-10-05). */
+   reference line's label, a donut's labels and the caption. */
 .lineArea {
   stroke: none;
 }
@@ -282,13 +271,14 @@
   font-size: 12px;
 }
 
+/* A slice's name: 10px in the faintest words' grey, on a hairline in the border's grey. */
 .donutLabel {
-  fill: var(--text-secondary);
-  font-size: 11.5px;
+  fill: var(--text-tertiary);
+  font-size: 10px;
 }
 
 .donutLeader {
-  stroke: var(--border-strong);
+  stroke: var(--border-default);
   stroke-width: 1;
 }
 
@@ -313,7 +303,7 @@
   --chart-default-fill: rgb(227, 226, 224);
 }
 
-/* The page's color between a donut's slices, a line 1 wide across the ring, as Notion's (seen 2026-11-08). */
+/* The page's color between a donut's slices, a line 1 wide across the ring. */
 .donutGap {
   stroke: var(--bg-app);
   stroke-width: 1;

@@ -153,11 +153,10 @@ export function GalleryView({
   const newItemText = t("galleryView:newInline");
   const [collapsedGroups, setCollapsedGroups] = useCollapsedGroups(snapshot.view.id), groupLoads = useListGroupLoads(snapshot.view, operations.madeRowIds, operations.setCardLoadLimit);
   const [groupMenu, setGroupMenu] = useState<ViewGroupMenuAt | null>(null);
-  // A "+ 새 페이지" pressed while its page is still being made makes no
-  // other (the coordinator's own), its button not shut meanwhile: shut and
-  // opened again as its own state, it drew every card of the gallery twice
-  // for the press (2026-11-15: 2,565 components each, CPU ×2), as a table's
-  // new row no longer shuts its button (TableView).
+  // A "+ 새 페이지" pressed while its page is still being made makes no other
+  // (the coordinator's own), its button not shut meanwhile: shut and opened
+  // again as its own state, it drew every card of the gallery twice for the
+  // press, as a table's new row no longer shuts its button (TableView).
   const createCoordinator = useMemo(
     () => createGalleryRowCoordinator<GalleryViewOperationContext, GraphRow>(),
     [],
@@ -206,8 +205,8 @@ export function GalleryView({
   }), [snapshot.view]);
   const database = useMemo(() => dataSourcePage(snapshot.dataSource, snapshot.workspaceId, 0, { databaseFeatures: snapshot.databaseFeatures }),
     [snapshot.dataSource, snapshot.databaseFeatures, snapshot.workspaceId]);
-  // A card its conditional colors match takes the color whole, as Notion's
-  // gallery does (2026-10-24): its preview and title alike.
+  // A card its conditional colors match takes the color whole: its preview
+  // and title alike.
   const cardColor = useMemo(() => conditionalColorResolver(view.config as Record<string, unknown>, props, {
     pagesById, currentPageId: snapshot.contextPageId, currentUserId: snapshot.currentUserId,
   }, snapshot.queryBounds), [pagesById, props, snapshot.contextPageId, snapshot.currentUserId, snapshot.queryBounds, view.config]);
@@ -235,8 +234,7 @@ export function GalleryView({
   useLayoutEffect(() => drawArrivalsWhole(cover.ref.current, cover.ref.current?.querySelectorAll<HTMLElement>("[data-row-card]") ?? []));
   const coverProperty = view.config?.coverProperty;
   const showPreview = hasCardPreview(coverProperty);
-  // A card without a preview shows its title even when the title is hidden,
-  // as Notion's gallery does (seen 2026-11-12, made through its API).
+  // A card without a preview shows its title even when the title is hidden.
   const showTitle = !titleProperty || !showPreview
     || !(view.config?.hiddenProperties ?? []).includes(titleProperty.id);
   const wrap = !!view.config?.wrap;
@@ -244,12 +242,12 @@ export function GalleryView({
   const fullLine = useMemo(() => compactFullLineIds(view.config), [view.config]);
   const fitImage = !!view.config?.fitImage;
   const newPageLabel = t("galleryView:newPageIn", { dbTitle: snapshot.dataSource.title });
-  // What sits under "+ 새 페이지", a relation tab's "↗ 기존 항목 연결", centred under its tile (Notion's, seen 2026-11-12).
+  // What sits under "+ 새 페이지", a relation tab's "↗ 기존 항목 연결", centred under its tile.
   const newPageExtra = useNewPageExtra(snapshot.view.config);
   const withExtra = (button: ReactNode) => newPageExtra ? <div className={styles.galleryNewCell}>{button}{newPageExtra}</div> : button;
   const viewingArchived = useViewingArchivedRows(), offersNewRows = useViewOffersNewRows();
   // Grouped by any property, each group under a table's head with its own
-  // "+ 새 페이지" card, as Notion's gallery (seen 2026-10-25).
+  // "+ 새 페이지" card.
   const groupBy = snapshot.view.config?.groupBy;
   const groupProperty = typeof groupBy === "string" ? snapshot.properties.find((property) => property.id === groupBy) : undefined;
   const viewConfig = snapshot.view.config as Record<string, unknown>;
@@ -257,9 +255,9 @@ export function GalleryView({
     config: viewConfig, currentUserId: snapshot.currentUserId, rows: cardRows, graphRows: snapshot.pagesById,
     pagesById: snapshot.propertyValueContext.pagesById, propsByDatabaseId: snapshot.propertyValueContext.propsByDatabaseId }) : null,
   [cardRows, groupProperty, snapshot.currentUserId, snapshot.pagesById, snapshot.properties, snapshot.propertyValueContext, viewConfig]);
-  // A card moves by dragging it; into another group it takes that group's value (Notion's, seen 2026-11-05).
+  // A card moves by dragging it; into another group it takes that group's value.
   const moves = !readOnly && !viewingArchived && Boolean(operations.moveRows);
-  // The cards dropped are chosen, as Notion's (seen 2026-11-12), a chosen one carrying the other chosen ones (2026-11-24); into another group they take its value in the move's one step of ⌘Z (moveShownRows, groupMoveValues), a card under several groups by its line there (viewLinesDrag).
+  // The cards dropped are chosen, a chosen one carrying the other chosen ones; into another group they take its value in the move's one step of ⌘Z (moveShownRows, groupMoveValues), a card under several groups by its line there (viewLinesDrag).
   const cardReorder = useDragReorder(`gallery-card:${view.id}`, (_sourceId, targetId, side, carried) => { const moved = drag.moved(carried, targetId); selection.chooseMany(moved.landed);
     void operations.moveRows?.(moved.rowIds, moved.targetId, side, context,
       groupMoveValues(groupProperty, moved.rowIds, moved.to, moved.groupOf, viewConfig, snapshot.rows)).catch((error) =>
@@ -340,9 +338,8 @@ export function GalleryView({
     if (readOnly) return;
     const seed = groupKey !== undefined && groupProperty ? tableGroupSeedValue(groupProperty, groupKey, viewConfig) : undefined;
     const seeds = seed === undefined ? undefined : { [groupProperty!.id]: seed };
-    // Its page opens as the card shows, drawn with it: opened once the
-    // making settled, the card drawn first, it waited for the card's drawing
-    // (2026-11-15: the page opened 160–190 ms after the press, NAS + CPU ×2).
+    // Its page opens as the card shows, drawn with it: opened once the making
+    // settled, the card drawn first, it waited for the card's drawing.
     let opened: string | null = null;
     const open = (row: GraphRow, context: GalleryViewOperationContext) => {
       opened = row.id;
@@ -399,7 +396,7 @@ export function GalleryView({
 
   const contentPreview = cardPreviewContentRead(coverProperty) !== null;
   if (galleryGroups && groupProperty) {
-    // No group to show — each hidden, or the empty ones while its filters leave none — and the gallery says so in their place with a board's actions, as Notion's (seen 2026-11-27 twice), its "+ 새 페이지" opening the card's page as a gallery's does.
+    // No group to show — each hidden, or the empty ones while its filters leave none — and the gallery says so in their place with a board's actions, its "+ 새 페이지" opening the card's page as a gallery's does.
     const { searching, queried } = viewQuery(view, props, snapshot.queryBounds);
     if (!galleryGroups.length) return <div className={styles.galleryGroups} data-gallery-groups>
       <DatabaseNoResults searching={searching} onEditFilters={operations.openFilterSettings}
@@ -486,7 +483,7 @@ export function GalleryView({
     );
   }
 
-  // With no card, from no page or a search or filter, only its "+ 새 페이지" tile shows, as Notion's (seen 2026-10-11); with none to one who may not add, "결과 없음" (viewNothingToAdd).
+  // With no card, from no page or a search or filter, only its "+ 새 페이지" tile shows; with none to one who may not add, "결과 없음" (viewNothingToAdd).
   const tile = readOnly || !offersNewRows ? viewNothingToAdd(cardRows.length, viewQuery(view, props, snapshot.queryBounds).queried, readOnly) : withExtra(
     <button type="button" className={styles.galleryNew} title={newPageLabel} aria-label={newPageLabel} data-edit-control
       onClick={() => void createRow()}>

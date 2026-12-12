@@ -209,6 +209,7 @@ func (group notionMarkdownVersion2RefusedGroup) said(lines []string) []string {
 func notionMarkdownVersion2RefusedGroups(lines []string) []notionMarkdownVersion2RefusedGroup {
 	groups := []notionMarkdownVersion2RefusedGroup{}
 	fence := ""
+	lists := &notionMarkdownVersion2OpenScan{lines: lines, names: []string{"ul", "ol"}}
 	for at := 0; at < len(lines); at++ {
 		trimmed := strings.TrimSpace(lines[at])
 		if notionMarkdownVersion2GroupSkipped(&fence, trimmed) {
@@ -223,7 +224,7 @@ func notionMarkdownVersion2RefusedGroups(lines []string) []notionMarkdownVersion
 			}
 		}
 		// A block whose lines are read on their own (notionMarkdownVersion2SameNameBlock).
-		if block, ok := notionMarkdownVersion2SameNameBlockAt(lines, at); ok {
+		if block, ok := notionMarkdownVersion2SameNameBlockAt(lines, at, lists); ok {
 			groups = append(groups, notionMarkdownVersion2RefusedGroup{open: at, close: block.close, block: &block})
 			// What one nothing closes holds is read with the rest.
 			if block.close < len(lines) {

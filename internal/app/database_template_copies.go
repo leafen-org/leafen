@@ -135,9 +135,9 @@ func copyDatabaseTemplates(
 				return err
 			}
 		}
-		// Its synced copies of originals the copy took show their copies, as
-		// Notion's (seen 2026-11-14), and what else it names that the copy
-		// took names the copy, as a row's body does (pageDuplicationBodyRewrite).
+		// Its synced copies of originals the copy took show their copies, and what
+		// else it names that the copy took names the copy, as a row's body does
+		// (pageDuplicationBodyRewrite).
 		if err := duplicateDatabaseRowPageBodyFrom(
 			app, template.ID, sourceWorkspaceID, copyID, actorID, shown, pageDuplicationBodyCustomEmoji(app, jobID),
 			pointRowPageBodySyncedCopies(func(contents []map[string]any) (map[string]copiedSyncedBlock, error) {

@@ -1,8 +1,7 @@
 import { textChanges } from "@/lib/titleMerge";
 import type { TextSpan } from "@/lib/types";
 
-// A version's changed words as Notion's version history marks them (seen
-// 2026-11-29 in Chrome, two pages in two tabs): character by character, in
+// A version's changed words as the version history marks them: character by character, in
 // every script and in a page's title — "数値は速報値のため" to "数値は11月28日時点の
 // 速報値のため" marks "11月28日時点の" alone added, "preliminary" to "final"
 // strikes "prelim" and "ry" and tints "f" and "l", "color" to "colour" tints
@@ -153,9 +152,8 @@ function merged(steps: Step[]) {
 }
 
 /**
- * A lone change between two kept runs slid to keep a run whole, as the
- * comparison Notion's marks read as (seen 2026-11-29: "preliminary" to
- * "final" keeps "ina" whole, not "i" and "na"): a change ending with the
+ * A lone change between two kept runs slid to keep a run whole
+ * ("preliminary" to "final" keeps "ina" whole, not "i" and "na"): a change ending with the
  * run before it moves left, one starting with the run after it moves right.
  */
 function slid(steps: Step[], fromKeys: readonly string[], toKeys: readonly string[]) {
@@ -192,8 +190,8 @@ function slid(steps: Step[], fromKeys: readonly string[], toKeys: readonly strin
 
 /**
  * A kept piece between changes folded into them when it is no longer than
- * what was taken out or put in on each side of it, as Notion's marks fold one
- * (the comparison's semantic cleanup).
+ * what was taken out or put in on each side of it (the comparison's semantic
+ * cleanup), so a change reads as words rather than scattered letters.
  */
 function folded(steps: Step[]) {
   let current = steps;

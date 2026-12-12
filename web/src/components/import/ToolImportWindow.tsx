@@ -16,7 +16,7 @@ import styles from "./ToolImportWindow.module.css";
 import { appBridgeRefusal } from "@/components/apps/appFrameBridge";
 import { ReadFailed } from "@/components/ReadFailed";
 
-// "〈도구〉에서 옮기기": as Notion's Confluence window, a centred window over the import
+// "〈도구〉에서 옮기기": a centred window over the import
 // screen — the tool's name and line, Leafen's "앱 · 〈앱〉" mark so no app
 // passes as another, then the app's own screen for the tool (an account to
 // connect, an export to choose). When the app hands Leafen its bundle,

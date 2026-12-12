@@ -17,11 +17,11 @@ import analyticsStyles from "./WorkspaceAnalytics.module.css";
 import tabStyles from "./WorkspaceSharingSecurity.module.css";
 import { AppSelect } from "@/components/AppSelect";
 
-// Notion's 보안 tabs (seen 2026-10-12): 일반 — public sharing, copies to other
+// 보안's tabs: 일반 — public sharing, copies to other
 // workspaces and exports, each a "비활성화" switch (Leafen's view links and
 // user HTML follow); 멤버 및 게스트 — who invites whom; 데이터 보존 — how long
-// the trash keeps pages. Notion's "워크스페이스 섹션 편집 제한" is left out and
-// its support access has no Leafen counterpart.
+// the trash keeps pages. There is no "워크스페이스 섹션 편집 제한" and no
+// support access.
 type SecurityTab = "general" | "members" | "retention";
 const SECURITY_TABS: readonly SecurityTab[] = ["general", "members", "retention"];
 const SECURITY_TAB_LABELS: Record<SecurityTab, string> = {
@@ -38,7 +38,7 @@ type SharingPolicyKey = keyof Pick<OrganizationSharingSecurityPolicy,
   | "crossWorkspaceCopies"
 >;
 
-// Who invites whom, as Notion's "멤버 및 게스트" (seen 2026-10-06): who may
+// Who invites whom: who may
 // invite guests to pages, who may add members — the workspace's owners, or
 // any member with an owner's approval — and whether people outside the
 // workspace may ask for its pages. A member's request waits in "요청".
@@ -89,7 +89,7 @@ export function WorkspaceSharingSecurity({
   deletedPages?: ReactNode;
   /**
    * Only who invites whom, without the tabs, as 요청's "제어" shows it: the
-   * same settings as switches (Notion's, seen 2026-11-09 and 2026-11-21).
+   * same settings as switches.
    */
   membersOnly?: boolean;
 }) {
@@ -168,10 +168,10 @@ export function WorkspaceSharingSecurity({
   };
 
   const disabled = !canManageSecurity || Boolean(busy);
-  // A row with a switch, as Notion's security rows (seen 2026-10-12): its
+  // A row with a switch: its
   // name and what it does on the left, the switch on the right.
   const rowError = (marker: string) => error && failedRow === marker ? <div className={styles.notice} role="alert" {...writeUncertainMark(error)}>{error}</div> : null;
-  // A row Notion marks "베타" carries the mark after its name (seen 2026-11-21).
+  // A row marked "베타" carries the mark after its name.
   const switchRow = (marker: string, title: string, description: ReactNode, on: boolean, toggle: () => void, off = false, badge = "") => (<>
     <div className={styles.securityRow} data-security-row={marker}>
       <div className={styles.securityInstruction}>
@@ -192,8 +192,7 @@ export function WorkspaceSharingSecurity({
     others && guests ? "all" : others ? "non_guests" : guests ? "guests" : "none";
   const othersAsk = current.membershipRequests === "all" || current.membershipRequests === "non_guests";
   const guestsAsk = current.membershipRequests === "all" || current.membershipRequests === "guests";
-  // Who invites whom, as Notion's 요청 › "제어" and 보안 › "멤버 및 게스트" (seen 2026-11-21 in the business
-  // trial's owner, both places the same column): switches in its order and words, the guests' and restricted
+  // Who invites whom: switches in its order and words, the guests' and restricted
   // members' private pages where the organization module offers those people. Its "업그레이드" rows have no
   // Leafen plan (WorkspaceRequestsSection).
   const requestControls = <div data-members-guests data-request-controls>
@@ -272,7 +271,7 @@ export function WorkspaceSharingSecurity({
           ) : null}
         </> : tab === "members" ? (<>
           {requestControls}
-          {/* The restricted member rows after it, as Notion's (seen 2026-11-21), where the organization module offers the role. */}
+          {/* The restricted member rows after it, where the organization module offers the role. */}
           {membersOnly ? null : <div data-members-guests data-security-members>
             {restrictable ? <>
               <div className={styles.securityRow}>

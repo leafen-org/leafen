@@ -64,6 +64,8 @@
   "keptChangeRefused": "Server tidak menerima perubahan yang disimpan di perangkat ini, sehingga perubahan itu dihapus dari sini.",
   "dlpRefusedEdits": "Kebijakan pencegahan kehilangan data organisasi Anda memblokir istilah sensitif dalam tulisan Anda, sehingga halaman ini tidak disimpan. Keluarkan istilah itu dan halaman akan tersimpan; sampai saat itu, halaman hanya tersimpan di perangkat ini.",
   "dlpRefusedEditsInLine": "Kebijakan pencegahan kehilangan data organisasi Anda memblokir istilah sensitif pada baris yang dimulai dengan “{{line}}”, sehingga halaman ini tidak disimpan. Keluarkan istilah itu dari baris tersebut dan halaman akan tersimpan; sampai saat itu, halaman hanya tersimpan di perangkat ini.",
+  "heldNotice": "Tidak tersimpan · Halaman ini memuat istilah yang diblokir organisasi Anda",
+  "heldShowNotice": "Tampilkan pemberitahuan",
   "lockRefusedKept": "Perubahan yang dibuat di sini dan tidak dapat dikirim telah dihapus. Salin apa yang Anda tulis untuk menyimpannya.",
   "unsavedChanges": "Perubahan Anda tidak dapat disimpan di perangkat ini dan belum tersimpan. Biarkan tab ini tetap terbuka — perubahan akan dikirim lagi setelah server atau perangkat ini dapat menerimanya.",
   "copyRefusedEdits": "Salin",
@@ -86,7 +88,9 @@
     "tip": "Anda tidak terhubung ke server. Perubahan akan disinkronkan begitu Anda kembali online.",
     "tipPending_other": "{{count}} hasil editan akan disinkronkan saat Anda online kembali. Perubahan tersebut disimpan di perangkat ini.",
     "tipReadOnly": "Anda tidak terhubung ke server. Menghubungkan kembali…",
-    "retryHint": "Tekan untuk mencoba menghubungkan sekarang"
+    "retryHint": "Tekan untuk mencoba menghubungkan sekarang",
+    "heldLabel": "Tidak tersimpan",
+    "heldHint": "Tekan untuk melihat pemberitahuan lagi"
   },
   "offlineMark": {
     "title": "Tidak ada koneksi ke server",

@@ -4,8 +4,8 @@ import type { TextSpan } from "@/lib/types";
 import { spanToHtml } from "./richtext";
 import { escapeHtml } from "./richtextHtmlEscaping";
 
-// Notion draws each piece of a block as a Prism token with its own names and
-// those of the tokens around it (seen 2026-11-01: "token punctuation
+// Each piece of a block is drawn as a Prism token with its own names and
+// those of the tokens around it ("token punctuation
 // namespace import"), and Prism's themes color them by those names
 // (codeTheme.css), the later rule winning where several match.
 function html(stream: Prism.TokenStream, names: readonly string[], write: (text: string) => string): string {
@@ -20,9 +20,8 @@ function html(stream: Prism.TokenStream, names: readonly string[], write: (text:
 /**
  * Writes the code's pieces, given in order, each with the marks its characters
  * carry, inside the piece's token so a word's own color wins over the token's.
- * A link the code's words keep is not drawn, as Notion's code draws none
- * (seen 2026-11-14: "const" linked by ⌘K kept its address, read through the
- * API, and showed as code, with no underline or card).
+ * A link the code's words keep is not drawn: the words keep their address and
+ * show as code, with no underline or card.
  */
 export function markedCodeWriter(spans: readonly TextSpan[]) {
   let index = 0, used = 0;
@@ -42,7 +41,7 @@ export function markedCodeWriter(spans: readonly TextSpan[]) {
   };
 }
 
-/** A code block's source colored as Notion's is, by a Prism grammar. */
+/** A code block's source colored by a Prism grammar. */
 export function prismHighlightHtml(code: string, grammar: Prism.Grammar, spans: readonly TextSpan[]) {
   return html(Prism.tokenize(code, grammar), [], markedCodeWriter(spans));
 }

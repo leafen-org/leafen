@@ -1,6 +1,5 @@
-/* A row's select box, as Notion's library (seen 2026-10-07): a 16px box in a
-   36px cell left of the table, shown under the pointer and while chosen; the
-   head's while any row is. */
+/* A row's select box: a 16px box in a 36px cell left of the table, shown
+   under the pointer and while chosen; the head's while any row is. */
 .selectCell {
   position: absolute;
   top: 0;
@@ -41,7 +40,7 @@
   border-color: var(--accent-blue);
   background: var(--accent-blue);
 }
-/* Checked, Notion's tick 1px in from the box's edge (styles.css --checkbox-tick). */
+/* Checked, the tick 1px in from the box's edge (styles.css --checkbox-tick). */
 .selectBox:checked:not(:indeterminate) {
   background: var(--accent-blue) var(--checkbox-tick) center / calc(100% - 2px) no-repeat border-box;
 }
@@ -62,14 +61,13 @@
   box-shadow: var(--keyboard-focus-ring);
 }
 
-/* A chosen row is blue, as Notion's. */
+/* A chosen row is blue. */
 [data-library-row][data-selected="true"],
 [data-library-teamspace][data-selected="true"] {
   background: var(--bg-block-selected);
 }
 
-/* The bar over the tabs while rows are chosen, as Notion's (seen
-   2026-10-07): 32px, 10px left of the table and 8px above it, the count in
+/* The bar over the tabs while rows are chosen: 32px, 10px left of the table and 8px above it, the count in
    blue (which clears the choice), then the actions, split by thin lines. */
 .selectionAnchor {
   position: sticky;
@@ -126,7 +124,7 @@
 }
 
 /* The teamspaces' bar lies just under the tabs, over the table's head, at
-   its left edge, as Notion's (seen 2026-10-07). */
+   its left edge. */
 .teamspaceAnchor .selectionBar {
   top: 1px;
   bottom: auto;

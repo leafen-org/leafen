@@ -1,0 +1,7 @@
+/* The title's part of words chosen across a page's title and its body
+   (components/editor/titleBodyChoice.ts), drawn as the page's selection is
+   (::selection, globals.css): the selection the browser draws stays in the
+   body, which holds the focus. Here from the start, as pageFind.css is. */
+::highlight(leafen-title-chosen) {
+  background: var(--text-selection);
+}

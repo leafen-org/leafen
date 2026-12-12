@@ -74,6 +74,8 @@
   "keptChangeRefused": "Il server non ha accettato una modifica conservata su questo dispositivo, quindi è stata rimossa da qui.",
   "dlpRefusedEdits": "La politica di prevenzione della perdita di dati della tua organizzazione blocca un termine sensibile in ciò che hai scritto, quindi questa pagina non viene salvata. Rimuovi il termine e verrà salvata; fino ad allora resta solo su questo dispositivo.",
   "dlpRefusedEditsInLine": "La politica di prevenzione della perdita di dati della tua organizzazione blocca un termine sensibile nella riga che inizia con “{{line}}”, quindi questa pagina non viene salvata. Rimuovi il termine da quella riga e verrà salvata; fino ad allora resta solo su questo dispositivo.",
+  "heldNotice": "Non salvato · Questa pagina contiene un termine bloccato dalla tua organizzazione.",
+  "heldShowNotice": "Mostra avviso",
   "lockRefusedKept": "Le modifiche apportate qui che non è stato possibile inviare sono state rimosse. Copia quello che hai scritto per conservarlo.",
   "unsavedChanges": "Impossibile salvare la tua modifica su questo dispositivo: non è ancora salvata. Tieni aperta questa scheda — verrà inviata di nuovo appena il server o questo dispositivo potrà riceverla.",
   "copyRefusedEdits": "Copia",
@@ -98,7 +100,9 @@
     "tipPending_many": "{{count}} modifiche verranno sincronizzate la prossima volta che sarai online. Sono conservate su questo dispositivo.",
     "tipPending_other": "{{count}} modifiche verranno sincronizzate la prossima volta che sarai online. Sono conservate su questo dispositivo.",
     "tipReadOnly": "Non sei connesso al server. Riconnessione in corso…",
-    "retryHint": "Premi per provare a connetterti ora"
+    "retryHint": "Premi per provare a connetterti ora",
+    "heldLabel": "Non salvato",
+    "heldHint": "Premi per rivedere l'avviso"
   },
   "offlineMark": {
     "title": "Nessuna connessione al server",

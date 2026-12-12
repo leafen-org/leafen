@@ -6,7 +6,7 @@ import styles from "./PageActionSearch.module.css";
 /**
  * A page menu's "작업 검색...": a 16px magnifier, the words, and
  * "입력 값 지우기" at the end while it holds any (SearchClearButton), as
- * Notion's page and open database page menus (seen 2026-11-01, 2026-11-12).
+ * the page and open database page menus.
  * `marker` names the field's own data attribute.
  */
 export function PageActionSearch({ className, label, value, inputRef, marker, onChange, onKeyDown }: {
@@ -31,27 +31,19 @@ export function PageActionSearch({ className, label, value, inputRef, marker, on
 
 /**
  * "입력 값 지우기" at the end of a search or value field while it holds words,
- * Notion's one button wherever a field clears (seen 2026-11-12 and 2026-11-17
- * at 1440, dark: page menu "작업 검색...", settings "검색 설정", the trash,
- * the emoji and icon "필터", a database's search, a files link, a date
- * filter's day): a 24px round box 2px in from the field's end, its ⓧ 20px
+ * one button wherever a field clears: a 24px round box 2px in from the field's end, its ⓧ 20px
  * (a 15.25 circle) in the quietest icon color, shaded under the pointer with no
  * tip; the keyboard's focus (Tab from the field) tips its name, the tip taking
- * the next Escape alone (seen 2026-11-26 in two tabs; iconTips.ts). A field
- * of chosen chips draws it `small`: 16px, its circle 16, at the end of the words (Notion's trash filters, seen 2026-11-17), and on a
- * phone's sheet (`small` and `phone`) 22px, the circle 22 (Notion's phone
- * filter value fields, seen 2026-11-17 in Android Chrome at 411: an option's,
- * a person's and a page's field).
+ * the next Escape alone (iconTips.ts). A field
+ * of chosen chips draws it `small`: 16px, its circle 16, at the end of the words, and on a
+ * phone's sheet (`small` and `phone`) 22px, the circle 22.
  *
  * Where it sits is the field's: at the end of a field laid out in a row
  * (6px in, the button 4px over it), `over` the end of a field that draws
  * its own box, or by the field's own `className`. Pressed, the words go and,
- * given `inputRef`, the search keeps the focus, as the page menu's (measured
- * once 2026-11-15 in Chrome 1440 with no script before the press: a letter
- * typed then went into the search); without it the focus goes with the
- * button and the keys stay on the page, as the settings search's (Chrome
- * 1440, two tabs 2026-11-17, nothing run in the page before the press: a
- * letter typed then went nowhere).
+ * given `inputRef`, the search keeps the focus, as the page menu's; without it the focus goes with the
+ * button and the keys stay on the page, as the settings search's (a
+ * letter typed then goes nowhere).
  */
 export function SearchClearButton({ value, inputRef, onClear, className, over = false, small = false, phone = false, label, tabIndex }: {
   /** Shown while this holds anything. */

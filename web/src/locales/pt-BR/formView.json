@@ -7,6 +7,7 @@
   "closed": "Formulário fechado",
   "choose": "Escolher",
   "copyLink": "Copiar link do formulário",
+  "embedForm": "Integrar este formulário",
   "copyLinkFailed": "Não foi possível copiar o link do formulário",
   "description": "Descrição",
   "duplicateQuestion": "Duplicar pergunta",
@@ -69,7 +70,8 @@
   "questionType": "Tipo de pergunta",
   "linkedProperty": "Ver propriedade vinculada",
   "shareForm": "Compartilhar formulário",
-  "noticeWeb": "Qualquer pessoa com o link pode preencher este formulário.",
+  "noticeWeb": "Este formulário é público, então qualquer pessoa com o link pode responder.",
+  "publicFormCaution": "Não coloque senhas nem nada que você mantém em segredo neste formulário.",
   "noticeWorkspace": "Somente membros deste espaço de trabalho podem preencher este formulário.",
   "noticeWorkspaceNamed": "Este formulário está aberto apenas para membros de {{workspace}}.",
   "noticeClosed": "Este formulário está fechado e não aceita novas respostas.",
@@ -124,6 +126,7 @@
   "responseCopy": "Receber uma cópia por e-mail",
   "responseCopyPhone": "Enviar uma cópia",
   "responseCopySent": "Uma cópia foi enviada para seu e-mail",
+  "responseCopySentTo": "Uma cópia foi enviada para {{address}}.",
   "responseCopyFailed": "Não foi possível enviar a cópia. Tente novamente em instantes.",
   "buttonColorDefault": "Padrão",
   "buttonColors": {
@@ -138,6 +141,7 @@
     "red": "Vermelho"
   },
   "optionName": "Nome da opção",
+  "dragOption": "Arraste para mover {{name}}",
   "removeOption": "Excluir opção",
   "optionNameNoComma": "O nome de uma opção não pode ter vírgula.",
   "addOption": "Adicionar opção",

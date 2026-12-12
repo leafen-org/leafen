@@ -1,8 +1,8 @@
 import { createContext, useEffect, useMemo, useSyncExternalStore } from "react";
 
 /**
- * One database view opens the database page a URL names, as Notion opens one
- * page preview: the view the URL names, else the first view on the page that
+ * One database view opens the database page a URL names, one page preview
+ * at a time: the view the URL names, else the first view on the page that
  * holds the page. A view inside a database page's own preview doesn't open
  * that page again.
  */
@@ -12,10 +12,9 @@ export const OpenDatabasePagesContext = createContext<readonly string[]>([]);
 
 /**
  * Where a view's rows open whatever its own choice, while the place showing
- * it decides: Notion's home database widget opens every row, a table's or a
- * list's, ⌥-pressed too, in the middle over the home (seen 2026-11-14; its
- * view settings have no "페이지 열기 방식"). None elsewhere, nor inside a
- * row opened from there.
+ * it decides: the home database widget opens every row, a table's or a
+ * list's, ⌥-pressed too, in the middle over the home. None elsewhere, nor
+ * inside a row opened from there.
  */
 export const RowsOpenInContext = createContext<"center" | undefined>(undefined);
 
@@ -58,11 +57,9 @@ function offerRowOpener(key: symbol, offer: RowOpenerOffer | null) {
 /**
  * A view's place among the views that open a page, while the view is on the
  * screen; call it before the effects that offer. A view that has gone offers
- * nothing: its going tells the views that listen, itself among them until
- * its own effects are gone, and an offer it made then would stay with no view
- * to open the page, holding it from every view after it (2026-11-11: a
- * reader's page drew its body again once its access was read, and the item
- * its address named opened nowhere).
+ * nothing: its going tells the views that listen, itself among them until its
+ * own effects are gone, and an offer it made then would stay with no view to
+ * open the page, holding it from every view after it.
  */
 export function useRowOpener() {
   const opener = useMemo(() => {
@@ -136,9 +133,7 @@ export function useRowHasOpener(rowId: string | null) {
  * view of its database there: one of the open page's own databases, whose
  * view opens its pages — unless the views of its database on the screen show
  * only its other sources. A page of a source no view there shows opens in the
- * peek over that view, as Notion's (seen 2026-12-07 in Chrome, twice: in a
- * database with two sources, a row of the second pressed as a relation in a
- * row's side peek over the first's view took that peek, the view staying).
+ * peek over that view.
  */
 export function useRowLeftToItsView(openPageId: string | undefined, row: { containerPageId: string; dataSourceId: string } | undefined) {
   useSyncExternalStore(subscribeRowOpeners, () => version, () => 0);

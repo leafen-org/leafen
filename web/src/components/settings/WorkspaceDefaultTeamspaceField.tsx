@@ -9,14 +9,13 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * "기본 팀스페이스" at the head of the settings teamspaces, as Notion's (seen
- * 2026-11-11): what it is for, a field holding each default teamspace as a
- * chip with its ×, whose words list the open teamspaces the reader owns not
- * in it yet under a "팀스페이스" heading, and "업데이트", dim until the field holds other
- * teamspaces than the saved ones. A workspace may have several default
- * teamspaces and keeps at least one, as Notion's (its code, 2026-11-11): the
- * last chip's × is dim, and "업데이트" stays dim with none, each with a tip
- * above it saying why.
+ * "기본 팀스페이스" at the head of the settings teamspaces: what it is for, a
+ * field holding each default teamspace as a chip with its ×, whose words list
+ * the open teamspaces the reader owns not in it yet under a "팀스페이스"
+ * heading, and "업데이트", dim until the field holds other teamspaces than the
+ * saved ones. A workspace may have several default teamspaces and keeps at
+ * least one: the last chip's × is dim, and "업데이트" stays dim with none,
+ * each with a tip above it saying why.
  */
 export function WorkspaceDefaultTeamspaceField({ teamspaces, defaultIds, busy, onUpdate }: {
   teamspaces: readonly DialogTeamspace[];
@@ -36,8 +35,7 @@ export function WorkspaceDefaultTeamspaceField({ teamspaces, defaultIds, busy, o
   const byId = new Map(teamspaces.map((teamspace) => [teamspace.id, teamspace]));
   const chosen = picked.flatMap((id) => byId.get(id) ?? []);
   const wanted = query.trim().toLocaleLowerCase();
-  // Only open teamspaces the reader owns, as Notion's (its code, 2026-11-11:
-  // "open" and the reader's teamspace role owner): a default one is open to
+  // Only open teamspaces the reader owns: a default one is open to
   // everybody, and only its owners change that.
   const choices = wanted ? teamspaces.filter((teamspace) => !picked.includes(teamspace.id) && !teamspace.archivedAt
     && teamspace.access === "open" && teamspace.membershipRole === "owner"

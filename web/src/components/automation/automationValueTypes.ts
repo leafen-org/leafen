@@ -5,8 +5,7 @@ import type { AutomationValueExpression, DbProperty } from "@/lib/types";
 import { formulaStaticResult, type FormulaProblem, type FormulaScopeName } from "@/components/database/formulaEditorModel";
 
 /**
- * The types a formula may give a property an automation sets, as Notion's
- * editor allows them (seen 2026-11-10): a date a date, a number a number, a
+ * The types a formula may give a property an automation sets: a date a date, a number a number, a
  * status a text or a list of texts — each beside "정의되지 않은 유형". Words
  * (a title, a text) take any; the types not seen take any here.
  */
@@ -20,7 +19,7 @@ function resultKind(result: ReturnType<typeof formulaStaticResult>) {
 /**
  * A formula's result a property can't take: what it gives and what the
  * property allows, or null. An if() whose results differ gives "알 수 없음",
- * which none allows, as Notion's; one giving nothing but empty() gives
+ * which none allows; one giving nothing but empty() gives
  * "정의되지 않은 유형", which each allows; a type this editor can't read lets it by.
  */
 export function automationFormulaResultProblem(
@@ -42,7 +41,7 @@ export function automationValueTypeWrong(value: AutomationValueExpression, prope
 /**
  * That problem as the formula editor says it, over the whole formula:
  * "수식에는 숫자 반환 유형을 포함할 수 없습니다. 허용된 반환 유형은 날짜 및
- * 정의되지 않은 유형입니다. [0,14]" (Notion's, seen 2026-11-10).
+ * 정의되지 않은 유형입니다. [0,14]".
  */
 export function automationFormulaResultWords(
   t: TFunction, problem: { kind: string; allowed: readonly string[] }, length: number,
@@ -54,7 +53,7 @@ export function automationFormulaResultWords(
 /**
  * What a value's editor says of a formula its property can't take, every
  * editor an automation sets a value in (FormulaEditorDialog `resultProblem`):
- * "속성 편집"'s and a page line's alike (Notion's, seen 2026-11-10).
+ * "속성 편집"'s and a page line's alike.
  */
 export function useAutomationResultProblem(property: DbProperty | undefined, properties: readonly DbProperty[], names: readonly FormulaScopeName[]) {
   const { t } = useTranslation(["databaseView", "formulaEditor"]);
@@ -65,8 +64,7 @@ export function useAutomationResultProblem(property: DbProperty | undefined, pro
 }
 
 /**
- * A page line's value its property can't take, as Notion says it under the
- * line (seen 2026-11-10): the editor's words without where.
+ * A page line's value its property can't take: the editor's words without where.
  */
 export function automationValueTypeWords(
   t: TFunction, value: AutomationValueExpression | undefined, property: DbProperty | undefined, properties: readonly DbProperty[],

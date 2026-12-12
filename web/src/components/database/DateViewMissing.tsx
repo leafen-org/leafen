@@ -2,10 +2,10 @@ import { Trans, useTranslation } from "react-i18next";
 import styles from "./DateViewMissing.module.css";
 
 /**
- * A calendar or timeline with no date property to place its pages by, as
- * Notion's (seen 2026-11-08): "날짜 속성 없음" over one centred sentence whose
- * "날짜 속성을 추가" adds one; without the right to change the database, the
- * sentence only says the view needs one.
+ * A calendar or timeline with no date property to place its pages by:
+ * "날짜 속성 없음" over one centred sentence whose "날짜 속성을 추가" adds one;
+ * without the right to change the database, the sentence only says the
+ * view needs one.
  */
 export function DateViewMissing({ view, onAdd }: {
   view: "calendarView" | "timelineView";

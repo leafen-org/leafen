@@ -12,8 +12,7 @@ type Glide = { motion: Animation; from: number; to: number; base: number; shiftF
  * Where a page's text stands as a side peek's room moves beside it — the
  * peek opening, closing or turning between the centre and the side
  * (usePeekRoom), on a page with discussions beside its text or kept for
- * want of room — as Notion's (seen 2026-12-01 in Chrome at 1440, 1600 and
- * 1800, two tries each, every frame): at the press the text stands where it
+ * want of room: at the press the text stands where it
  * settles without its discussions, moved by as much as the discussions move
  * it now, and with the page's width that move goes, in step, to the one the
  * settled room gives them. At 1440, opening from 59: −63 at once, then 81,

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"strings"
-	"time"
 
 	leafen "leafen.org/leafen/internal/app"
 
@@ -79,7 +78,7 @@ func (handler *enterpriseSCIMUserHandler) applyEmails(app core.App, user *core.R
 	wanted := map[string]bool{}
 	primary := leafen.NormalizePageShareEmail(user.Email())
 	for _, address := range plan.Addresses {
-		if err := requireVerifiedOrganizationDomain(app, handler.organizationID, address.Email); errors.Is(err, errOrganizationDomainNotVerified) {
+		if err := requireConnectionDomain(app, handler.connectionID, address.Email); errors.Is(err, errConnectionDomainNotVerified) {
 			return scimRefusal(scimErrors.ScimErrorInvalidValue, scimUnverifiedDomainDetail(address.Email))
 		} else if err != nil {
 			return err
@@ -91,14 +90,14 @@ func (handler *enterpriseSCIMUserHandler) applyEmails(app core.App, user *core.R
 	}
 	// dropped read: unread, the address is taken as not the organization's own and left as it is, the safe side
 	if !wanted[leafen.NormalizePageShareEmail(user.Email())] && primary == leafen.NormalizePageShareEmail(user.Email()) &&
-		requireVerifiedOrganizationDomain(app, handler.organizationID, primary) == nil {
+		requireConnectionDomain(app, handler.connectionID, primary) == nil {
 		return scimRefusal(scimErrors.ScimErrorMutability, "The user's primary email is in a verified domain and can't be removed; give another primary first.")
 	}
 	// Only this organization's verified addresses are mutable by its SCIM
 	// credential. Another organization's and personal addresses stay intact.
 	for _, email := range addresses {
 		// dropped read: unread, the address is taken as not the organization's own and left as it is, the safe side
-		if email == leafen.NormalizePageShareEmail(user.Email()) || wanted[email] || requireVerifiedOrganizationDomain(app, handler.organizationID, email) != nil {
+		if email == leafen.NormalizePageShareEmail(user.Email()) || wanted[email] || requireConnectionDomain(app, handler.connectionID, email) != nil {
 			continue
 		}
 		if _, err := app.DB().NewQuery(`DELETE FROM {{leafen_account_emails}} WHERE [[user_id]] = {:userId} AND [[email]] = {:email}`).
@@ -111,7 +110,7 @@ func (handler *enterpriseSCIMUserHandler) applyEmails(app core.App, user *core.R
 	}
 	if primary != leafen.NormalizePageShareEmail(user.Email()) {
 		old := leafen.NormalizePageShareEmail(user.Email())
-		retained, err := retainedManagedPrimary(app, user, handler.organizationID, wanted[old])
+		retained, err := retainedManagedPrimary(app, user, handler.connectionID, wanted[old])
 		if err != nil {
 			return scimRefusal(scimErrors.ScimErrorMutability, "The user's current primary email can't be given up here.")
 		}
@@ -148,8 +147,7 @@ func (handler *enterpriseSCIMUserHandler) applyEmails(app core.App, user *core.R
 	if err := leafen.AccountEmailsChanged(app, user); err != nil {
 		return err
 	}
-	return leafen.RecordOrganizationAuditEvent(app, leafen.OrganizationAuditEvent{OrganizationID: handler.organizationID, ActorID: "scim",
-		Action: "account_email.scim", TargetType: "user", TargetID: user.Id, OccurredAt: time.Now().UTC().UnixMilli()})
+	return recordConnectionAudit(app, handler.connectionID, "scim", "account_email.scim", "user", user.Id, nil)
 }
 
 // Whole-field add/replace and filtered removal/primary changes are parsed
@@ -162,7 +160,7 @@ func (handler *enterpriseSCIMUserHandler) splitEmailPatch(user *core.Record, ope
 	remaining := []scim.PatchOperation{}
 	addresses := []leafen.AccountEmailAddress{}
 	for _, address := range state.Emails {
-		if requireVerifiedOrganizationDomain(handler.app, handler.organizationID, address.Email) == nil {
+		if requireConnectionDomain(handler.app, handler.connectionID, address.Email) == nil {
 			addresses = append(addresses, address)
 		}
 	}

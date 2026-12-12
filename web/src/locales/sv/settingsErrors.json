@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Det gick inte att skapa sidan: det går inte att nå servern.",
   "unreachableSave": "Det gick inte att spara ändringen: det går inte att nå servern.",
   "backend": {
+    "groupNameTaken": "Det finns redan en grupp med det här namnet.",
     "workspaceAdminRequired": "Behörighet som administratör i arbetsytan krävs.",
     "workspaceOwnerRequired": "Behörighet som ägare till arbetsytan krävs.",
     "onlyOwnersAssignAdmin": "Endast arbetsytans ägare kan tilldela administratörsrollen.",
     "onlyOwnersManageAdmins": "Endast arbetsytans ägare kan hantera administratörer.",
+    "serverOwnerOnly": "Det är bara serverns ägare som lägger till och tar bort serveradministratörer och lämnar över serverns ägarskap.",
+    "serverOwnerAccount": "Det här är serverns ägares konto, som bara ägaren själv ändrar.",
+    "serverOwnerNeedsAdministrator": "Serverns ägarskap kan bara lämnas över till en annan aktiv serveradministratör.",
     "onlyOwnersRemoveAdmins": "Endast arbetsytans ägare kan ta bort administratörer.",
     "ownersCannotChangeRole": "Arbetsytans ägares roll kan inte ändras här. Överför ägarskapet först.",
     "ownersCannotBeRemoved": "Arbetsytans ägare kan inte tas bort. Överför ägarskapet först.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Organisationens medlemmar måste använda en verifierad domän från organisationen.",
     "workspaceUrlInUse": "Den webbadressen till arbetsytan används redan.",
     "mcpConnectionsFull": "Du har nått gränsen för agentanslutningar. Koppla från en som du inte längre använder i Inställningar → Funktioner → Agenter och försök sedan igen.",
-    "automationEmailOff": "Den här servern skickar inga e-postmeddelanden ännu, så e-poststeget kan inte köras. En administratör ställer in serverns e-post under Inställningar → Server → E-postleverans, eller så tar du bort e-poststeget; aktivera sedan automatiseringen.",
+    "automationEmailOff": "Den här servern skickar inga e-postmeddelanden än, så e-poststeget kan inte köras. En administratör ställer in serverns e-post under Serveradmin → E-postleverans, eller så tar du bort e-poststeget; slå sedan på automatiseringen.",
     "mcpConnectionHttpsRequired": "Adressen till den här servern är inte HTTPS, så agenter kan inte ansluta till den. Aktivera en offentlig adress eller öppna Leafen på dess localhost-adress och anslut där.",
     "mcpConnectionCodesFull": "För många anslutningskoder har inte använts ännu. Koderna upphör att gälla efter 10 minuter, så försök igen om en stund.",
     "invitationsFull": "För många inbjudningar väntar. Avbryt några först.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Den här personens organisation tillåter endast single sign-on (SSO). Be personen att logga in med sitt företagskonto.",
     "permissionDenied": "Din åtkomst här tillåter inte den här ändringen. Be någon som kan redigera den att ge dig åtkomst.",
     "notionMigrationMovedBefore": "Det här har redan flyttats till den här arbetsytan, eller håller på att flyttas, så en ny import skulle skapa varje sida två gånger. Om du bara vill hämta det som ändrats i Notion trycker du på ”Importera ändringar igen” i den tidigare flytten.",
-    "deviceSignInRestricted": "Din organisation vill att du loggar in med e-post, lösenord och tvåstegskod i stället för en enhetskod: logga in på det sättet på den nya enheten."
+    "deviceSignInRestricted": "Din organisation vill att du loggar in med e-post, lösenord och tvåstegskod i stället för en enhetskod: logga in på det sättet på den nya enheten.",
+    "organizationDomainAdded": "Den här organisationen har redan den här domänen. Statusen förblir som den är.",
+    "organizationDomainInvalid": "Ange ett domännamn, till exempel example.com."
   }
 }

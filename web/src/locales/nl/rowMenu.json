@@ -27,7 +27,6 @@
     "openIn": "Openen in",
     "newTab": "Nieuw tabblad",
     "openInNewTab": "Open in een nieuw tabblad",
-    "openInNewWindow": "Openen in nieuw venster",
     "openInSidePeek": "In zijsprong openen",
     "copyLink": "Link kopiëren",
     "copyAllLinks": "Links kopiëren naar alle",
@@ -122,6 +121,10 @@
     "nothingToCopy": "Er is niets op deze pagina om te kopiëren.",
     "alreadyDuplicatingPage": "Deze pagina wordt al gedupliceerd. De kopie verschijnt in de zijbalk zodra dit klaar is.",
     "couldntConvertToTeamspace": "Kon de pagina niet omzetten naar een teamruimte"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Je bent de enige met volledige toegang tot deze pagina. Geef iemand anders volledige toegang voordat je deze pagina verlaat, of verplaats hem naar de prullenbak.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Houd me op de hoogte",

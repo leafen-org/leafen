@@ -2,22 +2,22 @@ import {
   CODE_LANGUAGE_LABELS, CODE_LANGUAGE_PRISM_NAMES, CODE_LANGUAGE_SHORT_NAMES, PLAIN_TEXT_CODE_LANGUAGE, UNREAD_CODE_LANGUAGE_NAMES,
 } from "@/codeLanguages.generated";
 
-// The code block languages, as Notion's code block and public API name them
-// (its 88, seen 2026-11-01), and the short names a fence or code element may
-// give them, from contracts/code-languages.json, which the server reads too.
+// The code block languages, the names the Notion-compatible API takes for
+// them, and the short names a fence or code element may give them, from
+// contracts/code-languages.json, which the server reads too.
 // The server accepts these values, and "abc" from Notion's API
 // (UNLISTED_CODE_LANGUAGE_LABELS); an empty language reads as plain text.
 export { PLAIN_TEXT_CODE_LANGUAGE };
 
-// The names Notion translates (seen 2026-11-01: "Notion 수식", "스몰토크";
-// "Plain Text" stays as it is).
+// The names shown translated ("Notion 수식", "스몰토크"; "Plain Text" stays
+// as it is).
 const TRANSLATED_CODE_LANGUAGES: Readonly<Record<string, string>> = {
   [PLAIN_TEXT_CODE_LANGUAGE]: "code.plainText", "notion formula": "code.notionFormula", smalltalk: "code.smalltalk",
 };
 
 /**
- * The language a pasted code fence or code element names, as Notion reads
- * it (seen 2026-11-01, Markdown and HTML alike): the leading run of
+ * The language a pasted code fence or code element names (Markdown and HTML
+ * alike): the leading run of
  * letters, digits and "_" — "c++" is C, "sh-session" Bash — by a
  * language's own one-word name or a short name, case as written; anything
  * else, "webassembly" and "assembly" too, is plain text (undefined).
@@ -39,7 +39,7 @@ const PRISM_LANGUAGES = new Map(Object.entries(CODE_LANGUAGE_PRISM_NAMES)
 /**
  * The fence an import writes for the language an HTML export marks a code
  * block with, by Prism's name as Notion's export and Leafen's mark it
- * (language-cpp, language-vbnet, seen 2026-11-14): the language's own name,
+ * (language-cpp, language-vbnet): the language's own name,
  * or for one an import reads as plain text by its own name ("vb.net",
  * "webassembly") a short name it reads as that language ("vb", "wasm");
  * any other name as it is.
@@ -50,13 +50,13 @@ export function exportedCodeLanguageFence(name: string) {
   return Object.entries(CODE_LANGUAGE_SHORT_NAMES).find(([, value]) => value === language)?.[0] ?? language;
 }
 
-// A language Notion's API takes that its menu doesn't list, by the name its
-// code block shows (seen 2026-11-10: "abc" as "ABC").
+// A language the Notion-compatible API takes that the menu doesn't list, by
+// the name its code block shows ("abc" as "ABC").
 const UNLISTED_CODE_LANGUAGE_LABELS: Readonly<Record<string, string>> = { abc: "ABC" };
 
 /**
- * The select options in Notion's order, by the name shown — "Plain Text"
- * among them and the Korean names after the Latin ones (seen 2026-11-01);
+ * The select options in the menu's order, by the name shown — "Plain Text"
+ * among them and the Korean names after the Latin ones;
  * a stored value outside the list stays selectable.
  */
 export function codeLanguageOptions(text: (key: string) => string, current: string) {
@@ -87,9 +87,8 @@ function sortedCodeLanguages(text: (key: string) => string) {
 }
 
 /**
- * How well a language answers the language list's search, as Notion's list
- * ranks them (seen 2026-11-29 on a synthetic page, the words typed in its
- * field): the one named so first ("r": R, Enter choosing it), then those
+ * How well a language answers the language list's search: the one named so
+ * first ("r": R, Enter choosing it), then those
  * whose name and stored value both start so, then those either does ("c":
  * Rocq, stored as "coq", after CSS; "r": after Rust), then the rest holding
  * the words; in the list's order within each, 0 for none. Matched by name

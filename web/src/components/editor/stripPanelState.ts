@@ -3,13 +3,12 @@ import { largeViewportHeight, softKeyboardHeight } from "@/lib/softKeyboard";
 import type { PhoneTool } from "./PhoneSelectionTools";
 
 /**
- * The lists a phone strip's "+", "전환" and "A" open in the keyboard's place,
- * as the Notion Android app's (seen 2026-11-21 on the A90 at 411, its own
- * screens read twice each): the keyboard goes down, the caret staying in its
+ * The lists a phone strip's "+", "전환" and "A" open in the keyboard's place:
+ * the keyboard goes down, the caret staying in its
  * line, the strip standing where it stood, and the list takes the keyboard's
  * height under it; the tool that opened it holds its grey tile and the
  * keyboard's cell turns to ⓧ, which brings the keyboard back. A choice made
- * there brings it back too ("전환" seen; "+" and the colors as that one).
+ * there brings it back too.
  * A browser puts the keyboard away with the focus kept only through
  * navigator.virtualKeyboard (Android Chrome and its WebView): elsewhere
  * (iPhone Safari) the tools open their lists over the screen as before.
@@ -62,8 +61,8 @@ export function openStripPanel(kind: StripPanelKind, field: HTMLElement) {
   const width = window.innerWidth, shown = softKeyboardHeight();
   if (shown) keyboards.set(width, shown);
   // Where no keyboard was up (a hardware one), the list stands as tall as the
-  // last keyboard at this width, or four tenths of the screen (the app's is
-  // its keyboard's 326 of 914).
+  // last keyboard at this width, or four tenths of the screen (a phone
+  // keyboard's share, about 326 of 914).
   const height = open?.height ?? (shown || keyboards.get(width) || Math.round(largeViewportHeight() * 0.4));
   const was = open;
   open = { kind, height, field };

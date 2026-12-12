@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { compareGraphOrder, type ContentGraph, type GraphRow } from "@/contentGraph";
 import { galleryPresentationPage } from "@/components/database/galleryViewModel";
 import { projectRows } from "@/components/database/viewRowProjection";
+import { markFreshRow, useFreshRowsLeaving } from "@/components/database/freshRows";
 import { PageIconGlyph } from "@/components/page/PageIcon";
 import { PageRenamePopover, renamePopoverAt, renamePopoverAtPoint } from "@/components/page/PageRenamePopover";
 import { graphNameKept } from "@/lib/typedGraphChanges";
@@ -21,6 +22,7 @@ import { useRowsShownBeside } from "@/lib/rowsShownAtPress";
 import { sidebarViewOpenMode } from "./sidebarLayoutModel";
 import { openSidebarPageIn } from "./sidebarShortcutOpen";
 import { holdTypingForField } from "@/lib/pageTitleFocus";
+import { templateRowTakesTitleFocus } from "@/lib/templateRowFocus";
 import {
   changeSidebarViewRowIcon, createSidebarViewRow, focusNewRowTitle, renameSidebarViewRow, sameSidebarViewRowName, sidebarViewRowName,
   sidebarViewRowNameChange, type SidebarViewRowName, useSidebarViewTemplateAhead, viewWithRowsPlaced,
@@ -36,7 +38,7 @@ import { styles } from "./sidebarStyles";
 import { useSidebarViewRowActions } from "./useSidebarViewRowActions";
 import { onTreeRowKeyDown } from "./pageTreeDom";
 import { focusRowAfterRename, onRowContextMenu } from "./sidebarRowPress";
-import { viewDisplayName } from "@/components/database/databaseViewShared";
+import { viewDisplayName, viewOwnName } from "@/components/database/databaseViewShared";
 import { graphDataSourceName } from "@/lib/dataSourceGraphName";
 import { ownWords } from "@/lib/textDirection";
 
@@ -53,17 +55,20 @@ function sidebarSectionShownView(view: SidebarLayoutView, graph: ContentGraph | 
 }
 
 /**
- * A view section's heading: its own name, or "<view> · <database>", an
- * untitled source named as Notion's (seen 2026-11-18, twice): "새
- * 데이터베이스" as its database's only one, "새 데이터 소스" as one of
- * several (graphDataSourceName); `fallback` while its database is read, as
- * Notion's "데이터베이스 보기" before its heading is drawn.
+ * A view section's heading: its own name, or "<view> · <database>" for a
+ * view someone named, the database's name alone for one never named or
+ * named blank; an untitled
+ * source named: "새 데이터베이스" as
+ * its database's only one, "새 데이터 소스" as one of several
+ * (graphDataSourceName); `fallback` while its database is read.
  */
 export function sidebarViewHeading(view: SidebarLayoutView, graph: ContentGraph | null, fallback: string) {
   if (view.name.trim()) return view.name.trim();
   const source = graph?.dataSources.find((candidate) => candidate.id === view.dataSourceId);
   const shown = sidebarSectionShownView(view, graph);
-  return graph && source && shown ? `${viewDisplayName(shown)} · ${graphDataSourceName(graph, source)}` : fallback;
+  if (!graph || !source || !shown) return fallback;
+  const database = graphDataSourceName(graph, source);
+  return viewOwnName(shown).trim() ? `${viewDisplayName(shown)} · ${database}` : database;
 }
 
 /** A view section's name in the sidebar's customize mode, read as its heading reads. */
@@ -95,8 +100,7 @@ export function sidebarViewDatabaseHref(view: SidebarLayoutView, graph: ContentG
 }
 
 /**
- * A database view's rows as a sidebar section, as Notion's (seen 2026-10-01
- * and 2026-10-02): a 12px gray heading "<view> · <database>" that folds the
+ * A database view's rows as a sidebar section: a 12px gray heading (sidebarViewHeading) that folds the
  * section, and under the pointer "데이터베이스 열기", "새 페이지" — a new
  * row first among them, opened where the section opens its rows — and "…";
  * then the rows the view shows, in its order, as page rows with their icons,
@@ -149,26 +153,27 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
   // A row without a name goes by its database's name for them, its kind's word last, as its path names it (untitledRowNames.ts).
   const shownSource = graph?.dataSources.find((source) => source.id === view.dataSourceId);
   const untitledName = shownSource ? sourceUntitledRowName(shownSource) : undefined;
+  // A row made here and left untouched leaves as its page closes (freshRows.ts).
+  const leaving = useFreshRowsLeaving();
   // Worked out as the rows or the view change, not as the section's menus open and close.
   const rows = useMemo(() => {
     if (!graph || !shownView) return [];
     const held = new Set(graph.rows.map(({ id }) => id));
     const madeNow = made.filter(({ id }) => !held.has(id));
     const shownRows = (madeNow.length ? [...graph.rows, ...madeNow].sort(compareGraphOrder) : graph.rows)
-      .filter((row) => row.dataSourceId === view.dataSourceId && !row.archivedAt && !row.subitemParentId);
+      .filter((row) => row.dataSourceId === view.dataSourceId && !row.archivedAt && !row.subitemParentId && !leaving.has(row.id));
     return projectRows({
       currentUserId, pageId: view.pageId, properties, workspaceId, rows: shownRows,
       // A row made here goes in its place among them, first for "새 페이지", in the view's own order too.
       view: madeNow.length ? viewWithRowsPlaced(shownView, shownRows, madeNow.map(({ id }) => id)) ?? shownView : shownView,
     });
-  }, [currentUserId, graph, made, properties, shownView, view.dataSourceId, view.pageId, workspaceId]);
+  }, [currentUserId, graph, leaving, made, properties, shownView, view.dataSourceId, view.pageId, workspaceId]);
   const listed = rows.slice(0, limit);
   const titles = new Map(rows.map((row, index) => [
     row.id, pageNames.title({ ...galleryPresentationPage({ row, titleProperty, workspaceId, position: index }), untitledName }),
   ]));
   // A rename is one step of the ⌘Z of the page holding the database, from
-  // the name before the popover opened to the last one it saved, as Notion's
-  // (seen 2026-11-09); a step reads the rows as they are when it is taken.
+  // the name before the popover opened to the last one it saved; a step reads the rows as they are when it is taken.
   const renamed = useRef<{ rowId: string; before: SidebarViewRowName; last: Promise<SidebarViewRowName | null> } | null>(null);
   // A name is written on the rows as the server gave them, not as shown:
   // shown, a typed name was already the row's and went unsaved.
@@ -211,7 +216,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
       await holdTypingForField(async () => {
         // Made here, it shows first in the section at once, and the section reads its rows again once the server has it.
         let madeHere = false;
-        const { rowId, kept } = await createSidebarViewRow(session, view, graph, { workspaceId, shown: (row, saved) => {
+        const { rowId, kept, values } = await createSidebarViewRow(session, view, graph, { workspaceId, shown: (row, saved) => {
           madeHere = true;
           setMade((current) => [...current, row]);
           void saved.then((ok) => {
@@ -223,8 +228,11 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
         // One kept for a server out of reach shows here until it is sent:
         // its page is read from the server, and can't open meanwhile.
         if (kept) return false;
+        // Closed untouched it goes; one from the section's template stays (freshRows.ts).
+        if (!view.templateId) markFreshRow(rowId, view.pageId, values);
         openRow(rowId);
-        focusNewRowTitle(rowId);
+        // Its title takes the caret; a template's not on a touch screen (templateRowTakesTitleFocus).
+        if (!view.templateId || templateRowTakesTitleFocus()) focusNewRowTitle(rowId);
         return true;
       });
     } catch {
@@ -284,7 +292,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
       return false;
     }
   }
-  // Closed, the popover leaves focus to the page, as Notion's does, a right press's to its row (focusRowAfterRename).
+  // Closed, the popover leaves focus to the page, a right press's to its row (focusRowAfterRename).
   function endRename() {
     if (renaming?.pressed) focusRowAfterRename(document.querySelector<HTMLElement>(`[data-sidebar-view-row="${CSS.escape(renaming.rowId)}"]`));
     setRenaming(null);
@@ -377,9 +385,7 @@ export function SidebarDatabaseViewSection({ view, limit, session, workspaceId, 
           })}
           {rowActions.rowMenu}
           {/* Past its count "모두 보기" opens the database at the section's
-              view, as "데이터베이스 열기" does, the section left as it is, as
-              Notion's (seen 2026-11-13: a full page, whatever the section
-              opens its rows in). */}
+              view, as "데이터베이스 열기" does, the section left as it is. */}
           {rows.length > limit ? (
             <button type="button" className={`${styles.showAll} ${styles.viewShowAll}`} data-sidebar-view-show-all
               onClick={() => pushRoute(databaseHref)}>

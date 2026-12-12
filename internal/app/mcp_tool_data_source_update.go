@@ -61,9 +61,8 @@ func registerMCPDataSourceUpdateTool(server *mcp.Server, app core.App) {
 		Name: "notion-update-data-source", Title: "Update a Leafen data source",
 		// Each field's own description says how it goes; this names them once
 		// (mcp_tool_list_weight.go).
-		Description: "Update a data source's title; its properties and a select's options (statements, semicolon-separated SQL DDL: ADD, DROP " +
-			"to the trash, RENAME, ALTER COLUMN … SET, ADD OPTION, DROP OPTION); the layout every page in it uses (page_layout, in the form " +
-			"fetch gives it in <page-layout>, none meaning the original layout); or whether its database shows inline (is_inline), the " +
+		Description: "Update a data source's title; its properties and a select's options (statements); the layout every page in it " +
+			"uses (page_layout, none meaning the original layout); or whether its database shows inline (is_inline), the " +
 			"database keeping its address and data source. Answers with its database as fetch gives it, the data source's schema and " +
 			"SQLite table as they are now, and warnings naming each two-way relation's other side it made.",
 		Annotations: &mcp.ToolAnnotations{IdempotentHint: true},

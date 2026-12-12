@@ -1,0 +1,19 @@
+/* A button's insert box with no block in it reads as its empty line does: the box's hint, 18px in and 9px down, in
+   the tertiary color, a press anywhere in the box starting its line (SyncedEmptyContent). */
+.empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  box-sizing: border-box;
+  width: 100%;
+  padding-block: 9px 0;
+  padding-inline: 18px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-size: 14px;
+  line-height: 21px;
+  text-align: start;
+  cursor: text;
+}

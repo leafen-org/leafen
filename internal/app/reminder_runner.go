@@ -376,8 +376,8 @@ func notifyReminderRunnerAfterCommit(app core.App) {
 }
 
 // reminderPreviewSpans is a reminder's line as it stands, so the inbox draws
-// its date as the page does now, not as it was written, as Notion's (seen
-// 2026-11-05). A database date has no line of its own, and a read that fails
+// its date as the page does now, not as it was written. A database date
+// has no line of its own, and a read that fails
 // leaves the stored words.
 func reminderPreviewSpans(app core.App, pageID, blockID string, databaseDate bool) string {
 	if databaseDate || blockID == "" {

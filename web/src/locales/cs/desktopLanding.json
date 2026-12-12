@@ -1,0 +1,50 @@
+{
+  "pages": "Stránky",
+  "pagesKinds": "Nástroje jako Notion · Confluence · Coda",
+  "messenger": "Messenger",
+  "messengerKinds": "Nástroje jako Slack · Microsoft Teams · Discord",
+  "building": "Ve výstavbě",
+  "messengerBuilding": "Messenger se připravuje. Až bude hotový, otevře se zde.",
+  "opening": "Otevírá se v prohlížeči…",
+  "opened": "Otevřeno v prohlížeči.",
+  "openFailed": "Nepodařilo se otevřít v prohlížeči. Stiskněte znovu.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "K dispozici je novější verze"
+  },
+  "status": {
+    "ownHere": "Tento počítač je server · otevírá se jen na něm",
+    "ownOutside": "Tento počítač je server · jiná zařízení ho otevírají na {{address}}",
+    "ownAway": "Server tohoto počítače neodpovídá",
+    "server": "Připojeno k {{server}}",
+    "serverAway": "{{server}} neodpovídá. Až bude dostupný, můžete ho otevřít.",
+    "thisComputer": "Tento počítač",
+    "choose": "Server k otevření",
+    "addServer": "Přidat další server",
+    "openOwnSpace": "Otevřít vlastní prostor na tomto počítači",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} a 1 další",
+    "moreWorkspaces_few": "{{names}} a {{count}} další",
+    "moreWorkspaces_many": "{{names}} a {{count}} dalšího",
+    "moreWorkspaces_other": "{{names}} a {{count}} dalších"
+  },
+  "preferences": "Tento počítač",
+  "close": "Zavřít",
+  "handedOver": {
+    "title": "Stránky se nyní otevírají v prohlížeči",
+    "opened_one": "Otevřená karta se v prohlížeči otevřela v původním stavu.",
+    "opened_few": "{{count}} otevřené karty se v prohlížeči otevřely v původním stavu.",
+    "opened_many": "{{count}} otevřených karet se v prohlížeči otevřelo v původním stavu.",
+    "opened_other": "{{count}} otevřených karet se v prohlížeči otevřelo v původním stavu.",
+    "unopened_one": "Karta účtu, který už v této aplikaci není přihlášený, se neotevřela.",
+    "unopened_few": "{{count}} karty účtů, které už v této aplikaci nejsou přihlášené, se neotevřely.",
+    "unopened_many": "{{count}} karet účtů, které už v této aplikaci nejsou přihlášené, se neotevřelo.",
+    "unopened_other": "{{count}} karet účtů, které už v této aplikaci nejsou přihlášené, se neotevřelo.",
+    "left_one": "Stránka s textem, který server nepřijal, zůstává jen na tomto zařízení.",
+    "left_few": "{{count}} stránky s textem, který server nepřijal, zůstávají jen na tomto zařízení.",
+    "left_many": "{{count}} stránek s textem, který server nepřijal, zůstává jen na tomto zařízení.",
+    "left_other": "{{count}} stránek s textem, který server nepřijal, zůstává jen na tomto zařízení.",
+    "noticesMac": "Oznámení dál přicházejí od aplikace Leafen v řádku nabídek.",
+    "noticesWindows": "Oznámení dál přicházejí od aplikace Leafen v oznamovací oblasti hlavního panelu."
+  }
+}

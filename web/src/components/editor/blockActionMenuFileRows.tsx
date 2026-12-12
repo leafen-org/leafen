@@ -27,7 +27,7 @@ export type FileMenuRowsBlock = {
   fileMore: boolean;
   turns: number;
   captionVisible?: boolean;
-  /** A touch screen's "아래에 삽입" (Notion's iPhone and iPad, seen 2026-11-13). */
+  /** A touch screen's "아래에 삽입". */
   insertBelow?: () => void;
   /** A phone's sheet stands for the menu (fitInMore). */
   sheet?: boolean;
@@ -43,8 +43,8 @@ export type FileMenuRowsBlock = {
 /**
  * Whether a file row's caption is the first of its "추가 옵션", with its
  * original and rename: on a touch screen, a row that turns into another
- * block, as Notion's iPhone and iPad (seen 2026-11-14: a .docx and a .pdf
- * row, "캡션 · 원본 보기 · 이름 바꾸기"). A computer's menu shows it beside
+ * block (a .docx and a .pdf row: "캡션 · 원본 보기 · 이름 바꾸기"). A
+ * computer's menu shows it beside
  * "다운로드", as a touch screen does a row that turns into nothing (a .txt).
  */
 export function fileCaptionInMore(file: BlockMenuFile | undefined, captionVisible: boolean | undefined) {
@@ -53,12 +53,11 @@ export function fileCaptionInMore(file: BlockMenuFile | undefined, captionVisibl
 
 /**
  * Whether a phone's sheet keeps "맞춤" under "추가 옵션" with the original: a
- * video uploaded in its box, which has a fit, as Notion's A90 sheet (seen
- * 2026-11-15 twice: "캡션 · 추가 옵션 ›" holding "맞춤 › · 원본 보기"; a
- * computer's menu shows both in the menu, and a video the block API made,
- * with no fit, its original), and an uploaded embed or a PDF's with a fit
- * (seen 2026-11-30 on an iPhone and an Android phone: "맞춤 › · 전체 화면 ·
- * 원본 보기", a video's or sound's embed "맞춤 › · 원본 보기").
+ * video uploaded in its box, which has a fit ("캡션 · 추가 옵션 ›" holding
+ * "맞춤 › · 원본 보기"; a computer's menu shows both in the menu, and a video
+ * the block API made, with no fit, its original), and an uploaded embed or
+ * a PDF's with a fit ("맞춤 › · 전체 화면 · 원본 보기", a video's or sound's
+ * embed "맞춤 › · 원본 보기").
  */
 export function fitInMore(file: BlockMenuFile | undefined, activeType: string, sheet: boolean | undefined) {
   return Boolean(sheet && file?.align) && (activeType === "video" || Boolean(file?.embedMore));
@@ -66,11 +65,10 @@ export function fitInMore(file: BlockMenuFile | undefined, activeType: string, s
 
 /**
  * Whether an uploaded embed's or a PDF embed's "추가 옵션" holds its full
- * screen and original: where it has a fit too, as Notion's (seen 2026-11-30
- * at 1440: a picture's, PDF's, text, CSV, Word and HTML file's embed narrower
- * than its column "맞춤 › · 추가 옵션 ›", an HTML one across it "전체 화면 ·
- * 원본 보기"); a phone's sheet keeps them there either way (an HTML file's
- * embed across its column too, the same day).
+ * screen and original: where it has a fit too (a picture's, PDF's, text,
+ * CSV, Word and HTML file's embed narrower than its column "맞춤 › · 추가
+ * 옵션 ›", an HTML one across it "전체 화면 · 원본 보기"); a phone's sheet
+ * keeps them there either way (an HTML file's embed across its column too).
  */
 function embedMoreHolds(file: BlockMenuFile, sheet: boolean | undefined) {
   return Boolean(file.embedMore && file.onFullScreen && (file.align || sheet));
@@ -87,8 +85,8 @@ export function fileMoreEntries(file: BlockMenuFile, activeType: string, sheet: 
 }
 
 /**
- * A file, PDF, video, audio or embed block's own menu, as Notion's (seen
- * 2026-10-11, 2026-11-06): turn and color, replace, download, caption, fit and
+ * A file, PDF, video, audio or embed block's own menu: turn and color,
+ * replace, download, caption, fit and
  * "추가 옵션" ›, the apps that open it; then the block's links, duplicate, move
  * and delete; then comment and suggest.
  */
@@ -98,12 +96,12 @@ export function addFileMenuRows<A extends Row>(menu: FileMenuRowsMenu<A>, block:
   const start = actions.length;
   if (block.turns) child("turn", t("blockHandle:menu.turnInto"));
   if (activeType === "file") child("color", t("blockHandle:menu.color"));
-  // A touch screen's file or PDF has it next, as Notion's iPhone and iPad (seen 2026-11-13).
+  // A touch screen's file or PDF has it next.
   if (block.insertBelow) add("insert-below", t("blockHandle:menu.insertBelow"), block.insertBelow);
   add("replace", t("blockHandle:media.replace"), file.onReplace);
   actions[start].before = menu.head;
   // A link's block downloads only a PDF, and shows a PDF's full screen and
-  // original in the menu itself, as Notion's (seen 2026-10-11).
+  // original in the menu itself.
   const linked = Boolean(file.onCopySource);
   if (!linked || activeType === "pdf") add("download", t("blockHandle:media.download"), file.onDownload);
   if (block.captionVisible !== undefined && !fileCaptionInMore(file, block.captionVisible)) {
@@ -113,14 +111,12 @@ export function addFileMenuRows<A extends Row>(menu: FileMenuRowsMenu<A>, block:
   if (file.align && !fitMoved) child("align", t("blockHandle:media.fit"));
   // A PDF uploaded in its box keeps its full screen and original under "추가
   // 옵션", after its "맞춤"; one without that box — a link's, or an upload the
-  // block API made across its column — shows them in the menu, as Notion's
-  // (seen 2026-11-15 at 1440, twice for the API's: "캡션 · 전체 화면 · 원본
-  // 보기"). A phone's, which has no full screen, shows its original in the
-  // menu (Notion's sheet, seen 2026-11-14: "캡션 · 원본 보기"). An embed of a
-  // PDF does as the block, but its phone sheet has its full screen and keeps
-  // both under "추가 옵션" (Notion's, seen 2026-11-29 at 1440 and on an iPhone:
-  // across its column "캡션 · 전체 화면 · 원본 보기", in the API's box "맞춤 ›
-  // · 추가 옵션 ›", the iPhone's "캡션 · 추가 옵션 ›"), as every uploaded
+  // block API made across its column — shows them in the menu ("캡션 · 전체
+  // 화면 · 원본 보기"). A phone's, which has no full screen, shows its
+  // original in the menu ("캡션 · 원본 보기"). An embed of a PDF does as the
+  // block, but its phone sheet has its full screen and keeps both under "추가
+  // 옵션" (across its column "캡션 · 전체 화면 · 원본 보기", in the API's box
+  // "맞춤 › · 추가 옵션 ›", a phone's "캡션 · 추가 옵션 ›"), as every uploaded
   // embed's (embedMoreHolds).
   const pdfMore = activeType === "pdf" && !linked && Boolean(file.align) && Boolean(file.onFullScreen);
   if (pdfMore || embedMoreHolds(file, block.sheet) || fileMore || fitMoved) child("more", t("blockHandle:media.moreOptions"));
@@ -133,7 +129,7 @@ export function addFileMenuRows<A extends Row>(menu: FileMenuRowsMenu<A>, block:
   // A document's block leads to every document, in the library.
   if (file.onAllDocuments) add("all-documents", t("blockHandle:media.allDocuments"), file.onAllDocuments);
   if (file.onRename && !fileMore) keyed(add("rename", t("blockHandle:media.rename"), file.onRename), "renamePage");
-  // The link rows together, as an image's: its source's, then the block's (Notion's video and embed, seen 2026-11-06).
+  // The link rows together, as an image's: its source's, then the block's.
   const firstCommon = actions.length;
   if (file.onCopySource) add("copy-source", t("blockHandle:media.copySourceLink"), file.onCopySource);
   if (block.onCopyLink) add("copy-link", t("blockHandle:menu.copyLinkToBlock"), block.onCopyLink, undefined, keysFor("copyBlockLink"));
@@ -142,8 +138,8 @@ export function addFileMenuRows<A extends Row>(menu: FileMenuRowsMenu<A>, block:
   add("delete", t("blockHandle:menu.delete"), block.onDelete, { className: `${styles.menuItem} ${styles.menuItemDanger}` }, keysFor("deleteBlock"));
   actions[firstCommon].before = divider;
   // Comment, suggest and present here close every file's menu, a linked
-  // file's too, as Notion's (seen 2026-11-29 in Chrome 1440, two tabs, and
-  // iPhone Safari 402; ⌘⇧M opens its comment box as well).
+  // file's too, on a computer and a phone alike (⌘⇧M opens its comment box
+  // as well).
   if (block.onComment) add("comment", t("blockHandle:menu.comment"), block.onComment, undefined, keysFor("addComment")).before = divider;
   if (block.onSuggest) add("suggest", t("blockHandle:menu.suggestEdits"), block.onSuggest, undefined, keysFor("suggestEdits"));
   menu.presentHere();

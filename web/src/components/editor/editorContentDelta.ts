@@ -51,8 +51,18 @@ function richMarkDelta(current: TextSpan[], expected: TextSpan[], target: TextSp
   return result;
 }
 
+/** A text field with no words: none at all, or spans that hold none. */
+const wordless = (value: unknown) => value === undefined || value === null || Array.isArray(value)
+  && value.every(span => !span || typeof span !== "object" || !(span as { text?: unknown }).text);
+
+/**
+ * A field as a step left it, by what the page holds now. One left with no
+ * words is still as left when the server has since dropped it: it keeps no
+ * empty caption, and an Undo of Backspace joining a caption away kept the
+ * caption's words away (2026-12-09: a picture's caption came back empty).
+ */
 function fieldDelta(current: unknown, expected: unknown, target: unknown, conditional: boolean) {
-  if (editorContentEqual(current, expected)) return target;
+  if (editorContentEqual(current, expected) || wordless(current) && wordless(expected)) return target;
   if (richSpans(current) && richSpans(expected) && richSpans(target)) {
     const marks = richMarkDelta(current, expected, target, conditional);
     if (marks) return marks;

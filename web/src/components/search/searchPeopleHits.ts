@@ -6,12 +6,10 @@ import { pushRoute } from "@/lib/router";
 import type { Page } from "@/types";
 import type { SearchHit } from "./searchModel";
 
-// Search finds People and its people's pages, as Notion's does (seen
-// 2026-11-15 in a free workspace: "People 데이터베이스 · Notion App" and each
-// person, "People · Notion App"); the server made them as its own, so they
+// Search finds People and its people's pages; the server made them as its own, so they
 // are in no reader's list of pages (people_database.go).
 
-/** People's database, which opens as People, as Notion's search opens its People. */
+/** People's database, which opens as People. */
 export function peopleDatabaseHit(page: Page) {
   return isPeopleDatabasePage(page);
 }

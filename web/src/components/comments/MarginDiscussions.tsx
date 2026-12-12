@@ -14,7 +14,9 @@ import { firstNewComment } from "@/lib/commentThreadUnread";
 import { MarginCommentDraft } from "./MarginCommentDraft";
 import { CommentFileDropBox } from "./commentFileDrop";
 import { keepCommentDraft, startNewComment } from "./keptDraftQuestion";
-import { discussionMarks, setActiveCommentThreads, setMarginThreads, usePropertyDraftRoom, type OpenCommentsDetail } from "./commentPanelEvents";
+import { discussionMarks, openComments, setActiveCommentThreads, setMarginThreads, usePropertyDraftRoom, type OpenCommentsDetail } from "./commentPanelEvents";
+import { commentQuotePlacesOf } from "./commentQuotePlaces";
+import { quoteWordsLine } from "./quoteWordsLine";
 import { MarginReactionEntry } from "./MarginReactionEntry";
 import { MarginRestingEntry } from "./MarginRestingEntry";
 import { useRestingCardReaction } from "./restingCardReaction";
@@ -34,12 +36,17 @@ keysFocusHolder(styles.collapsed, { part: styles.restOpen });
 
 const COLLAPSED_HEIGHT = 74;
 const DRAFT_CARD = "draft";
-/** A discussion on a database page's value stands 8px under its property's line (Notion's, seen 2026-11-12). */
+/** A discussion on a database page's value stands 8px under its property's line. */
 const PROPERTY_DROP = 8;
 /** What in a resting card answers a press itself: a comment's buttons and menus, the smiley after its reactions,
- * words being edited, and its files — a picture opens the picture view, the card staying at rest, as Notion's (seen
- * 2026-12-02). A reaction's chip toggles it and opens the card too (MarginRestingEntry). */
+ * words being edited, and its files — a picture opens the picture view, the card staying at rest. A reaction's chip toggles it and opens the card too (MarginRestingEntry). */
 const RESTING_OWN_CONTROLS = "[data-comment-hover-actions], [data-comment-reactions] [data-comment-action=\"react\"], [data-comment-edit-composer], [data-comment-attachments]";
+
+/** Where a discussion's words begin in its block: a card on them stands by that line (quoteWordsLine). */
+function wordsLineOf(thread: NativeComment) {
+  const range = quoteRange(thread.body);
+  return thread.blockId && range ? quoteWordsLine({ blockId: thread.blockId, field: commentQuotePlacesOf(thread.body).quoteField, ...range }) : null;
+}
 
 function sameNumbers(left: ReadonlyMap<string, number>, right: ReadonlyMap<string, number>) {
   return left.size === right.size && [...right].every(([key, value]) => left.get(key) === value);
@@ -54,8 +61,7 @@ function sameStretches(left: readonly MarginObstacle[], right: readonly MarginOb
 }
 
 /**
- * A page's open block discussions beside their blocks, as Notion shows them
- * when the page is wide enough (seen 2026-09-30): the text moves left, each
+ * A page's open block discussions beside their blocks: the text moves left, each
  * discussion is a card level with its block or just below the card above,
  * and pressing a card opens its thread there with its reply box. Narrower,
  * the blocks show their counts and open the discussions panel.
@@ -79,9 +85,9 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
   const { t } = useTranslation("commentsPanel");
   const controller = useCommentsPanelController({ pageId, rowId, session, workspaceId, onStatus, canComment });
   // A database page's discussions on its values stand beside their
-  // properties too, as Notion's wide database page (seen 2026-11-12). One
-  // that lost what it was left on stands in the side view alone, as Notion's
-  // (seen 2026-11-27; comment_original_gone.go).
+  // properties too. One
+  // that lost what it was left on stands in the side view alone
+  // (comment_original_gone.go).
   const threads = useMemo(
     () => controller.comments.filter((comment) => (comment.blockId || (rowId && commentPropertyId(comment.body)))
       && !comment.parentId && !comment.resolved && !comment.originalGone && !isReactionThread(comment)),
@@ -101,7 +107,7 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
   const openCard = useRef<HTMLDivElement>(null);
   // A new comment written here, which leaving with words in it keeps beside
   // its block, its card resting and its text fainter, until it is taken up
-  // again, emptied and left, or sent (Notion's, seen 2026-11-12).
+  // again, emptied and left, or sent.
   const [draft, setDraft] = useState<OpenCommentsDetail | null>(null);
   const [draftOpen, setDraftOpen] = useState(false);
   const [draftHovered, setDraftHovered] = useState(false);
@@ -130,9 +136,9 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
   const shown = fit && waiting;
 
   // Whether the page has room beside its text at the text's own width, as
-  // the page's width changes. The column sits in the page's document. As
-  // Notion's, the room counts the page's scrollbar too, and the text and
-  // cards are centered on what it leaves (seen 2026-10-29): the document
+  // the page's width changes. The column sits in the page's document. The
+  // room counts the page's scrollbar too, and the text and
+  // cards are centered on what it leaves: the document
   // gets the scrollbar's width to place itself by.
   useLayoutEffect(() => {
     const element = column.current?.parentElement;
@@ -158,7 +164,7 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
   useEffect(() => () => onActiveChange(false), [onActiveChange]);
   useEffect(() => { onFitChange(fit); return () => onFitChange(false); }, [fit, onFitChange]);
   // Every discussion on pressed text darkens, and the one a card is opened or
-  // a pointer rests on (Notion's, seen 2026-11-05).
+  // a pointer rests on.
   const [pressedThreads, setPressedThreads] = useState<readonly string[]>([]);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   // Words under the pointer light their cards as the cards' own hover does (pointedCommentThreads.ts).
@@ -169,7 +175,7 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
     return () => setActiveCommentThreads([]);
   }, [hoveredId, openId, pointedThreads, pressedThreads]);
   // Words of a value pressed mark their card, and keep it marked until a
-  // press lands elsewhere (Notion's, seen 2026-11-12).
+  // press lands elsewhere.
   useEffect(() => {
     if (openId || !pressedThreads.length) return;
     const press = (event: PointerEvent) => {
@@ -181,34 +187,45 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
     return () => document.removeEventListener("pointerdown", press, true);
   }, [openId, pressedThreads]);
   // Pressing a discussion's text opens the first card there with the caret
-  // left in the text (Notion's, seen 2026-11-05). One opened at its address
+  // left in the text. One opened at its address
   // (a notice, a copied link) opens with its text darker, its block chosen
   // and no field given the caret (commentLinks.ts).
   useEffect(() => {
     const asked = compose?.linkedThreadId ? [compose.linkedThreadId] : compose?.threadIds;
     if (!compose || !asked || compose.pageId !== pageId) return;
     const pressed = threads.filter((thread) => asked.includes(thread.id));
+    // Words holding only reactions open their chips as a card (MarginReactionEntry).
+    const reacted = reactions.find((thread) => asked.includes(thread.id));
     if (pressed.length && compose.pressedOnly) setPressedThreads(pressed.map((thread) => thread.id));
     else if (pressed.length) {
       setOpenId(pressed[0].id);
       setPressedThreads(pressed.map((thread) => thread.id));
+    } else if (reacted && !compose.pressedOnly) {
+      setOpenId(reacted.id);
+      setPressedThreads([]);
     }
     onComposeClose();
-  }, [compose, onComposeClose, openId, pageId, threads]);
+  }, [compose, onComposeClose, openId, pageId, reactions, threads]);
   // An open card whose words all went stands on under where they stood (wordsGoneCard.ts).
   const letGoOpen = useCallback(() => { setOpenId(null); setPressedThreads([]); }, []);
+  // The open discussion resolved, here or anywhere, its card goes: another
+  // on the words pressed opens in its place, else none stays open — nor does
+  // its own card open again as it is reopened.
+  useEffect(() => {
+    if (!openId || threads.some((thread) => thread.id === openId)) return;
+    if (!controller.comments.find((comment) => comment.id === openId)?.resolved) return;
+    const next = pressedThreads.find((id) => id !== openId && threads.some((thread) => thread.id === id));
+    if (next) setOpenId(next);
+    else letGoOpen();
+  }, [controller.comments, letGoOpen, openId, pressedThreads, threads]);
   useWordsGoneCard(pageId, openId, threads, controller.comments, letGoOpen);
   useFoldedOpenCard(folds, anchors, openId, letGoOpen);
   // A suggestion the person makes here opens its card at once, its words
-  // marked as an open card's, with the caret left in the text to go on typing
-  // (Notion's, seen 2026-11-15 at 1440 dark in two tabs at different times,
-  // judged after typing only: the card stood open with its reply field and
-  // the next letters went on into the page). One asked for before a press
+  // marked as an open card's, with the caret left in the text to go on typing.
+  // One asked for before a press
   // since — away, or on another card — leaves the cards as that press left
   // them (ownSuggestionEvents.ts). One in a simple table's cell leaves its
-  // card resting beside the table (Notion's, seen 2026-12-02 in Chrome at
-  // 1440 dark in two tabs at different times: letters typed in a cell stood
-  // in a closed card "추가: …", where letters typed in a line opened theirs).
+  // card resting beside the table.
   const [suggestedId, setSuggestedId] = useState<string | null>(null);
   useEffect(() => onOwnSuggestion((made) => {
     if (made.pageId === pageId && !made.pressedSinceAsked && !made.inCell) setSuggestedId(made.threadId);
@@ -221,10 +238,7 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
     setOpenId(suggestedId);
   }, [fit, openId, suggestedId, threads]);
   // A card once open — pressed, its words pressed, or opened at its address —
-  // reads its discussion as it closes, as Notion's (seen 2026-11-11 at its
-  // address; 2026-11-25 in Chrome at 1440, two tabs at different times: an
-  // unread card pressed open kept its dot and "New" while open, and a press
-  // beside the page that closed it read it at once). Resting the pointer on it
+  // reads its discussion as it closes. Resting the pointer on it
   // or seeing it beside its block reads nothing (seen the same day, twice).
   // One the person marks unread while it is open stays so.
   const cardOpened = useRef<{ id: string; marked: boolean } | null>(null);
@@ -241,9 +255,8 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
     }
   }, [openId]);
   // A new comment asked for beside a block opens its field there and closes
-  // a card that was open. With words kept in another, Notion asks first
+  // a card that was open. With words kept in another, it asks first
   // whether to go back to them or delete them; deleted, nothing new opens
-  // (seen 2026-11-12).
   useEffect(() => {
     if (!fit || !compose?.compose || !compose.blockId || compose.pageId !== pageId) return;
     onComposeClose();
@@ -277,11 +290,13 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
           next.set(fold.key, fold.top);
           nextFolds.set(fold.key, [...(nextFolds.get(fold.key) ?? []), thread.id]);
         } else if (fold) continue;
-        else if (block) next.set(thread.id, commentCardTop(block, origin, quoteRange(thread.body) !== null));
+        else if (block) next.set(thread.id, commentCardTop(block, origin, quoteRange(thread.body) !== null, wordsLineOf(thread)));
         else if (property) next.set(thread.id, Math.round(property.getBoundingClientRect().top - origin) + PROPERTY_DROP);
       }
       const drafted = composing?.blockId ? commentBlockElement(composing.blockId, element) : null;
-      if (drafted) next.set(DRAFT_CARD, commentDraftTop(drafted, origin, composing?.initialQuoteStart !== undefined));
+      if (drafted) next.set(DRAFT_CARD, commentDraftTop(drafted, origin, composing?.initialQuoteStart !== undefined, composing?.blockId
+        && composing.initialQuoteStart !== undefined && composing.initialQuoteEnd !== undefined ? quoteWordsLine({ blockId: composing.blockId,
+          field: composing.initialQuotePlaces?.quoteField, start: composing.initialQuoteStart, end: composing.initialQuoteEnd }) : null));
       setAnchors((current) => sameNumbers(current, next) ? current : next);
       setFolds((current) => sameFolds(current, nextFolds) ? current : nextFolds);
       // Wide tables and boards the cards make way for.
@@ -322,15 +337,9 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
   // The open card is a layer over the page: a press elsewhere closes it, and
   // its own menus lie over it. A new comment's field holding words rests
   // instead, and so does Escape there (CommentComposer); emptied, it closes
-  // as it is left. The press that closes it goes on to do its own work, as
-  // Notion's (seen 2026-11-18 in Chrome at 1440, suggesting, the card open
-  // for what was typed: one click picked the "/" menu's row, and one click on
-  // another line put the caret there). Escape never closes a discussion's
-  // card, as Notion's (measured 2026-11-26 in Chrome at 1440 in two tabs at
-  // different times, judged after the keys with a letter typed: its empty
-  // reply box left by the first, the card staying through every Escape after
-  // with the focus on nothing; one opened from its text kept as Escape there
-  // chose the line; one with its "⋯" ringed kept the ring). Its keys go on to
+  // as it is left. The press that closes it goes on to do its own work.
+  // Escape never closes a discussion's
+  // card. Its keys go on to
   // what holds the focus (escapeGoesOn, escapeLayerOver).
   const leave = () => {
     if (!draftActive) { setOpenId(null); setPressedThreads([]); return; }
@@ -339,14 +348,11 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
   };
   useOverlayLayer(openId !== null || draftActive, { kind: "card", ref: openCard, onEscape: draftActive ? leave : undefined, escapeGoesOn: !draftActive,
     onOutsidePress: leave,
-    inside: () => draftActive ? [] : discussionMarks(threads.map((thread) => thread.id)) });
+    inside: () => draftActive ? [] : discussionMarks([...threads, ...reactions].map((thread) => thread.id)) });
   // A card pressed open — anywhere on it, or its comment's 😊 — takes the caret in its reply field from the press,
   // what is typed meanwhile going in (replyRowCaret.ts), its block washed as chosen for a moment (lib/blockFlash.ts).
-  // Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440: the
-  // margin card pressed, "z" typed went into its reply field (Leafen the same). The page stays where it
-  // is, the field below the window's end too, until a letter typed there brings its line in (Notion's,
-  // seen 2026-11-16 at 1440: a card opened by line 2 with its field at 703–730 of 723 left the page
-  // unscrolled; the letter typed scrolled it 50px).
+  // The page stays where it
+  // is, the field below the window's end too, until a letter typed there brings its line in.
   const openPressed = (thread: NativeComment) => {
     setPressedThreads([]); setOpenId(thread.id);
     if (thread.blockId) flashBlock(thread.blockId);
@@ -354,6 +360,15 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
     pressedReply.current = focusReplyBox(() => openCard.current);
   };
   const restingReaction = useRestingCardReaction(controller, openCard, openPressed);
+  // Its last reaction taken back while open, the words get a new comment's
+  // field under them, unmarked, the caret left in the text.
+  const writeOnWords = (thread: NativeComment) => {
+    setOpenId(null);
+    const range = quoteRange(thread.body), quote = (thread.body as { quote?: unknown } | null)?.quote;
+    openComments({ pageId, blockId: thread.blockId, compose: true, unmarked: true, keepCaret: true,
+      initialQuote: typeof quote === "string" ? quote : undefined, initialQuoteStart: range?.start, initialQuoteEnd: range?.end,
+      initialQuotePlaces: commentQuotePlacesOf(thread.body) });
+  };
   // A closed toggle's card pressed opens the first discussion it hides the same way, its reply field left (foldedDiscussions.tsx).
   const openUnfolded = (thread: NativeComment) => {
     setPressedThreads([]); setOpenId(thread.id);
@@ -362,18 +377,17 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
 
   // With nothing shown for want of room, it says it has discussions to show (docStartGlide.ts).
   if (!shown) return <div ref={column} className={styles.column} hidden data-margin-discussions-waiting={!fit && waiting ? "true" : undefined} />;
-  // A block's reaction chips stand before its cards, as Notion's.
+  // A block's reaction chips stand before its cards.
   const tops = stackMarginCards([...reactions.map((thread) => thread.id), ...threads.map((thread) => thread.id), ...folds.keys(), ...(composing ? [DRAFT_CARD] : [])]
     .filter((id) => anchors.has(id)).map((id) => ({
       id, anchorTop: anchors.get(id) ?? 0, height: heights.get(id) ?? COLLAPSED_HEIGHT,
     })), draftActive ? DRAFT_CARD : openId, obstacles);
   // A closed card shows the discussion's first comment and its last reply,
-  // with how many replies lie between, as Notion's; pressed anywhere but on
+  // with how many replies lie between; pressed anywhere but on
   // a comment's own buttons or words being edited, it opens.
   // An unread discussion keeps its dot closed too; its first new reply, the
   // last, has the card's "New" line before it, and one among those it hides
-  // the "New" pill after "답글 N개 더 보기" (Notion's, seen 2026-11-25 in
-  // Chrome at 1440, two tabs; lib/commentThreadUnread.ts).
+  // the "New" pill after "답글 N개 더 보기" (lib/commentThreadUnread.ts).
   const restEntry = (comment: NativeComment, thread: NativeComment) => (
     <MarginRestingEntry comment={comment} thread={thread} controller={controller} userId={session.user.id}
       canComment={canComment} canEditPage={canEditPage} linkTarget={pageId} onStatus={onStatus}
@@ -416,7 +430,8 @@ export function MarginDiscussions({ pageId, rowId, session, workspaceId, canEdit
           onEscapeDraft={() => setDraftOpen(false)} onClose={() => setDraft(null)} />
       </div> : null}
       {reactions.map((thread) => <MarginReactionEntry key={thread.id} thread={thread} controller={controller} userId={session.user.id}
-        canComment={canComment} top={tops.get(thread.id)} />)}
+        canComment={canComment} top={tops.get(thread.id)} open={openId === thread.id}
+        entryRef={openId === thread.id && !draftActive ? openCard : undefined} onLastTakenBack={writeOnWords} />)}
       {threads.map((thread) => (
         <div key={thread.id} ref={openId === thread.id && !draftActive ? openCard : undefined} className={styles.card}
           data-margin-discussion={thread.id} data-open={openId === thread.id || undefined}

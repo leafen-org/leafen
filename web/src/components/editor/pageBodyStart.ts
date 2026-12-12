@@ -21,8 +21,7 @@ const windowOf = (element: Element) => element.closest("[data-page-peek],[data-r
 /**
  * A paste as the body reads one: Leafen's blocks, then HTML its text would
  * lose something of (pastedHtmlChoice.ts), then Markdown. A plain line right
- * after a paragraph or list item is that block's next line, as Notion's title
- * paste reads it (seen 2026-11-04).
+ * after a paragraph or list item is that block's next line.
  */
 function pastedBlocks(data: DataTransfer) {
   admitNativeTiptapClipboard(data);
@@ -77,8 +76,8 @@ type SplitDetail = { pageId: string; text: string; title: TitleSplit; from: Elem
 
 /**
  * A title's Enter in its text: what follows the caret starts a new first line
- * of the body, the caret at its start, and one Undo puts it back in the title,
- * as Notion's (seen 2026-11-06). Answers whether a body took it; none open yet
+ * of the body, the caret at its start, and one Undo puts it back in the
+ * title. Answers whether a body took it; none open yet
  * leaves it to the title.
  */
 export function splitIntoBodyStart(pageId: string, text: string, title: TitleSplit, from: Element) {

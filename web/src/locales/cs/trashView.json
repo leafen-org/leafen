@@ -1,6 +1,5 @@
 {
   "trash": "Koš",
-  "empty": "Sem se ukládají stránky, které odstraníte. Koš je prázdný.",
   "searchTrash": "Hledat stránky v koši",
   "deletedPages": "Smazané stránky",
   "noSearchMatches": "Žádné shody",
@@ -74,5 +73,6 @@
     "meMark": "(vy)",
     "removeChoice": "Odebrat {{name}}"
   },
-  "deleteForeverNotAllowed": "K trvalému smazání této stránky potřebujete oprávnění, které nemáte."
+  "deleteForeverNotAllowed": "K trvalému smazání této stránky potřebujete oprávnění, které nemáte.",
+  "restoreNotAllowed": "K obnovení této stránky potřebujete právo upravovat. Požádejte o obnovení někoho, kdo ji může upravovat."
 }

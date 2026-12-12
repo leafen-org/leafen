@@ -1,9 +1,9 @@
-/* A phone's "옮기기" search, as Notion's sheet draws it (seen 2026-10-31): a
+/* A phone's "옮기기" search: a
    white rounded field across the sheet, as its row cards are — as wide as
    they are, in a 44px place, its white 1px under it as a group's and cut by
    the same 12-round frame from that pixel over it (PhoneSheet.module.css
    .group), its 16px magnifier 8px in and the words 30px in, what follows 17px
-   under its white (seen 2026-11-13 at 402pt). */
+   under its white. */
 .search {
   display: flex;
   flex: none;
@@ -33,8 +33,7 @@
   font-size: 16px;
 }
 /* Its "입력 값 지우기" (SearchClearButton) ends 12px in from the field's
-   edge, as Notion's sheet searches (seen 2026-11-17 in Android Chrome at
-   411: "옮기기", the button at 359.43 in a field ending 395.43). */
+   edge. */
 .clear {
   margin-inline: 0 4px;
 }

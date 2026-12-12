@@ -19,7 +19,7 @@ const ACTIVITY_ROWS = 5;
 type ActivityRow = { key: string; pageId: string; label: PersonActivity; created: boolean; edited: boolean; commented: boolean; at: number };
 
 /**
- * What a member worked on, as Notion's profile lists it (seen 2026-10-12):
+ * What a member worked on:
  * "최근 활동" — a page a day, "생성 및 편집함", "생성함" or "편집함", newest
  * first, the five latest — and "〈이름〉 님의 페이지", the pages they made,
  * last edited first, as cards a search narrows. Only pages the reader may
@@ -39,7 +39,7 @@ export function PersonProfileWork({ profile }: { profile: PersonProfileData }) {
       {profile.activityShown ? (
         <section data-person-activity>
           <div className={`${styles.workHeading} ${styles.activityHeading}`}>{t("recentActivity")}</div>
-          {/* None in the last 30 days reads so in the middle, without the list's box, as Notion's (seen 2026-11-15). */}
+          {/* None in the last 30 days reads so in the middle, without the list's box. */}
           {rows.length ? <div className={styles.activity}>
             {rows.map((row) => (
               <button key={row.key} type="button" className={styles.activityRow} onClick={() => pushRoute(pageHref(row.pageId))}>
@@ -84,7 +84,7 @@ export function PersonProfileWork({ profile }: { profile: PersonProfileData }) {
             ))}
           </div>
         ) : profile.pages.length ? <div className={styles.workEmpty}>{t("noPagesFound")}</div> : (
-          // One who made none has a box saying their pages will show there, as Notion's (seen 2026-11-15).
+          // One who made none has a box saying their pages will show there.
           <div className={styles.pagesEmpty} data-person-pages-empty>
             <PagesStackIcon pixels={32} aria-hidden="true" />
             <span>{t("noPages", { name: profile.displayName })}</span>
@@ -112,8 +112,7 @@ function activityRows(activity: PersonActivity[]): ActivityRow[] {
 }
 
 /**
- * What the person did to the page that day, as Notion words it (seen
- * 2026-10-12): "편집함", "생성 및 편집함", "편집 및 댓글 작성함", "댓글 작성함".
+ * What the person did to the page that day: "편집함", "생성 및 편집함", "편집 및 댓글 작성함", "댓글 작성함".
  */
 function activityVerb(row: ActivityRow) {
   if (row.commented) return row.created ? "createdEditedAndCommented" : row.edited ? "editedAndCommented" : "commented";

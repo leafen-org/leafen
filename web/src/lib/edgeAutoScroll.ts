@@ -1,15 +1,10 @@
 import { monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 
 // The band at each end that scrolls, as a share of the list's height, and the
-// speed in it, in the list's heights a second, as Notion's: one rule for its
-// sidebar and its page, the band and the speed growing with the list (a row
-// or block held still for a second at each distance from the list's foot,
-// and from its top the same, with no wind-up). Seen 2026-11-16, 1440 wide,
-// dark: the sidebar's 469px list — 50 from its foot 0, 40 93px/s, 30 203, 20
-// 472, 15 667, 10 855, 5 1140; a page's 679px pane (723 window) — 70 0, 60 90,
-// 50 199, 40 389, 30 743, 20 1055, 10 1571, 5 1756; the same page's 479px pane
-// (523 window) — 50 0, 40 97, 30 262, 20 580, 10 1002, 5 1259. One curve
-// fits all three within about a tenth.
+// speed in it, in the list's heights a second: one rule for the sidebar and
+// the page, the band and the speed growing with the list, so a long list
+// scrolls as fast for its size as a short one (the same from its foot and
+// from its top, with no wind-up).
 const BAND_SHARE = 0.103;
 const SLOWEST = 0.09;
 const SPEED = 2.96;

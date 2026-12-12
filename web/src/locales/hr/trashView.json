@@ -1,6 +1,5 @@
 {
   "trash": "Smeće",
-  "empty": "Ovdje završavaju stranice koje izbrišete. Smeće je prazno.",
   "searchTrash": "Pretražite stranice u smeću",
   "deletedPages": "Izbrisane stranice",
   "noSearchMatches": "Nema rezultata",
@@ -70,5 +69,6 @@
     "meMark": "(Vi)",
     "removeChoice": "Ukloni {{name}}"
   },
-  "deleteForeverNotAllowed": "Za trajno brisanje ove stranice potrebno je dopuštenje koje nemate."
+  "deleteForeverNotAllowed": "Za trajno brisanje ove stranice potrebno je dopuštenje koje nemate.",
+  "restoreNotAllowed": "Za vraćanje ove stranice potrebna je dozvola za uređivanje. Zamolite nekoga tko je može uređivati da je vrati."
 }

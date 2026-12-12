@@ -2,8 +2,8 @@ import { readCSVRecords } from "./csvImportModel";
 
 /**
  * Notion's export writes a data source's mention as a link to the source in
- * Notion's app, https://app.notion.com/ds/<space>/<source>?db=<database>
- * (seen 2026-11-22): [name](address) in its Markdown, an <a> in its HTML (in
+ * Notion's app, https://app.notion.com/ds/<space>/<source>?db=<database>:
+ * [name](address) in its Markdown, an <a> in its HTML (in
  * a title and a comment too), "name (address)" in a CSV's text cell. Brought
  * back, the mention of a source whose database the import brings is that
  * database's source's ([name](leafen-data-source:<its page's ID>)), and one
@@ -53,7 +53,7 @@ const NESTED_SOURCE_LINK = /\[([^[\]\n]*)\[((?:\\.|[^\]\\\n])*)\]\(\s*<?https?:\
 /**
  * A link to a page whose title mentions a data source: Notion's Markdown
  * export writes the mention's link inside the page link's words ("[title
- * [source](address) more](page.md)", seen 2026-11-22). Its words name the
+ * [source](address) more](page.md)"). Its words name the
  * mention "@" and the name, as the page's file does, so the page link reads
  * as one, the page's own sub-page's place among them.
  */

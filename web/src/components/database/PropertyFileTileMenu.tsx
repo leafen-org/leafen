@@ -7,9 +7,7 @@ import { PhoneSheetMenu, PhoneSheetRow } from "@/components/shell/PhoneSheet";
 import { SidebarActionMenu } from "@/components/sidebar/SidebarActionMenu";
 
 /**
- * A files card tile's "⋯" menu, as Notion's (seen 2026-12-06 in Chrome at
- * 1440 in two tabs, a linked file's and an uploaded one's, and on the A90's
- * Chrome at 411): 원본 보기, 다운로드, 이름 바꾸기 and 삭제 with their marks,
+ * A files card tile's "⋯" menu: 원본 보기, 다운로드, 이름 바꾸기 and 삭제 with their marks,
  * a linked file downloading too — on a desktop a 200px menu hanging from the
  * "⋯"'s foot at its start, its first row lit; on a touch screen a white list
  * at the screen's foot with no head (PhoneSheetMenu). A choice closes it

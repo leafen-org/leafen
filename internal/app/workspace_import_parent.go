@@ -11,7 +11,8 @@ import (
 // whose body the importer must be able to edit, and which must not be
 // locked for them (Notion's page menu has no 가져오기 on a locked page, seen
 // 2026-11-19, though its sidebar still adds a sub-page there), still being
-// imported, or a full-page database. A parent in the trash (itself or with a
+// imported, or a full-page database, whose pages are its rows
+// (workspace_import_parent_database.go). A parent in the trash (itself or with a
 // page above it) or deleted for good is refused as the page an import adds
 // to is (workspaceImportTargetGone): told so, with what to do, to one who
 // could add to it, and as a permission to anyone else (2026-11-20: a page
@@ -46,7 +47,7 @@ func isWorkspaceImportParentHeld(err error) bool {
 // trash or deleted for good.
 func workspaceImportParentLost(err error) bool {
 	_, gone := workspaceImportTargetGoneRefusal(err)
-	return gone || isPermissionDenied(err)
+	return gone || isPermissionDenied(err) || isWorkspaceImportParentDatabase(err)
 }
 
 func authorizeWorkspaceImportParent(app core.App, ownerID, workspaceID, parentID string) (*core.Record, error) {
@@ -70,8 +71,11 @@ func authorizeWorkspaceImportParent(app core.App, ownerID, workspaceID, parentID
 	if err != nil {
 		return nil, err
 	}
-	if locked || parent.Page.GetBool("notion_import_staging") || isFullPageDatabase(parent.Page) {
+	if locked || parent.Page.GetBool("notion_import_staging") {
 		return nil, permissionDenied()
+	}
+	if isFullPageDatabase(parent.Page) {
+		return nil, workspaceImportParentDatabaseRefused(app, parentID)
 	}
 	fenced, err := wikiMutationFenceActive(app, parentID)
 	if err != nil {
@@ -235,5 +239,5 @@ func publishWorkspaceImportAtPrivateTop(
 	if err := app.Save(page); err != nil {
 		return err
 	}
-	return movePageTreeToPlace(app, workspaceOwnerID, workspaceID, page.Id, pagePlace{PrivateOwnerID: ownerID})
+	return movePageTreeToPlace(app, "", workspaceOwnerID, workspaceID, page.Id, pagePlace{}, pagePlace{PrivateOwnerID: ownerID})
 }

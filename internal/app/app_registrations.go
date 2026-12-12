@@ -185,6 +185,20 @@ func updateAppRegistration(event *core.RequestEvent) error {
 		return apiError(event, http.StatusBadRequest, errorCodeAppRegistrationInvalid,
 			"Give the app a name and https addresses to return to (http only for this computer).")
 	}
+	// How an app acts is chosen when it is registered and stays, as a
+	// connection's workspace does: the connections people made with it act
+	// so, and one changed later would leave them acting the other way. Sent
+	// the same, or left out, it is no change; another is refused saying so
+	// (2026-12-09: it was dropped with a 200, the screen showing it changed).
+	registeredActsAs := row.ActsAs
+	if registeredActsAs == "" {
+		registeredActsAs = appActsAsPerson
+	}
+	if actsAs := strings.TrimSpace(input.ActsAs); actsAs != "" && actsAs != registeredActsAs {
+		apiErrorAboutOnly(event, nil, apiErrorField{Name: "actsAs", Problem: "chosen when the app is registered"})
+		return apiError(event, http.StatusBadRequest, errorCodeAppRegistrationInvalid,
+			"An app's Acts as is chosen when it is registered and can't change: register a new app to act the other way.")
+	}
 	encoded, _ := json.Marshal(redirects)
 	row.ClientName, row.RedirectURIsJSON, row.Updated = name, string(encoded), time.Now().UTC().UnixMilli()
 	if _, err := event.App.DB().NewQuery(`UPDATE {{leafen_app_registrations}} SET [[client_name]] = {:name},

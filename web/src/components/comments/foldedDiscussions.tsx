@@ -22,10 +22,7 @@ const CLOSED_TOGGLE = '[data-native-collapsed="true"]';
 
 /**
  * How far over its closed toggle's top the card for the discussions it hides
- * stands, as Notion's (seen 2026-12-02 in Chrome at 1440, two pages in two
- * tabs at different times: 208 by a toggle at 260, 488 by one at 540, on
- * opening the page with the toggle closed and on closing it — its 50px card
- * ending 2px over the toggle).
+ * stands.
  */
 const FOLDED_RISE = 52;
 
@@ -96,10 +93,7 @@ export function whenBlockDrawn(blockId: string, then: (drawn: boolean) => void) 
 /**
  * Opens the closed toggles around a hidden discussion's block (unfoldAround),
  * and once the block is drawn opens its card (`open`) with the caret at the
- * end of the line before the outermost toggle, as Notion's (seen 2026-12-02
- * in Chrome at 1440, two pages in two tabs, the card pressed on a page just
- * opened, a letter typed after: it went on the end of the line before the
- * toggle, the card's reply field empty).
+ * end of the line before the outermost toggle.
  */
 export function openFolded(thread: NativeComment, open: (thread: NativeComment) => void) {
   if (!thread.blockId) return;
@@ -140,8 +134,7 @@ export function useFoldedOpenCard(folds: ReadonlyMap<string, readonly string[]>,
 
 /**
  * The one resting card beside a closed toggle for the discussions its shut
- * lines hide, as Notion's (seen 2026-12-02 in Chrome at 1440, two pages in
- * two tabs): the faces of who wrote in them, how many comments they hold,
+ * lines hide: the faces of who wrote in them, how many comments they hold,
  * replies too ("댓글 3개" for two discussions and a reply), and when the
  * last came — under the pointer "⇕ 펼치기" in its place, the card's ground
  * darker, the card staying where it is. Pressed, it opens the toggle and the

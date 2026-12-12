@@ -5,26 +5,30 @@ import { TopBarLock } from "@/components/page/TopBarLock";
 import { styles as topBarStyles } from "@/components/page/topBarStyles";
 import type { DatabaseLockControls } from "@/components/database/databaseStructureLock";
 import { useProductPages } from "@/components/product/productPagesContext";
+import { useSidebarLayout } from "@/components/shell/AppShell";
 import { CheckboxIcon, Star, StarFilled, TaskPileIcon } from "@/icons/leafen";
 import { setDocumentChrome } from "@/lib/documentChrome";
 import { ADD_TO_PEEK_PARAM, pagePeekHref } from "@/lib/pagePeek";
 import { pushRoute } from "@/lib/router";
+import { workspaceHomeHref } from "@/lib/workspaceHomeAddress";
 import { MyTasksDatabaseView } from "./MyTasksDatabaseView";
+import { MyTasksHead, type MyTasksCover } from "./MyTasksHead";
+import { taskOpenHref } from "./taskOpenHref";
 import { useMyTaskActions } from "./useMyTaskActions";
 import { useMyTasksRead } from "./useMyTasksRead";
 import type { Session } from "@/types";
 import styles from "./MyTasksPage.module.css";
 
 /**
- * "내 작업", as Notion's page (seen 2026-11-02, 2026-11-05): the tasks
+ * "내 작업": the tasks
  * assigned to you in the task databases you pick as its sources (at most
  * ten), in a database view of their own (MyTasksDatabaseView), and "새 작업"
  * asking which source it goes in (useMyTaskActions). Until you pick a source
  * the view's tools stay, "새 작업" dim, over what it shows and a link to pick
- * them (seen 2026-11-08).
+ * them.
  */
-// A task opens beside this page, its database named in the peek's bar to move it to another.
-const myTaskHref = (rowId: string) => `${pagePeekHref(rowId)}&${ADD_TO_PEEK_PARAM}=true`;
+// A task opens beside this page, its database named in the peek's bar to move it to another; a touch screen's as its page.
+const myTaskHref = (rowId: string) => taskOpenHref(rowId, (id) => `${pagePeekHref(id)}&${ADD_TO_PEEK_PARAM}=true`);
 
 export default function MyTasksPage() {
   const pages = useProductPages();
@@ -40,25 +44,27 @@ function MyTasksPageBody({ session, workspaceId, read }: { session: Session; wor
   const [lock, setLock] = useState<DatabaseLockControls | null>(null);
   const [favorite, setFavorite] = useState<{ on: boolean; change(next: boolean): void } | null>(null);
   const onFavorite = useCallback((on: boolean, change: (next: boolean) => void) => setFavorite({ on, change }), []);
+  const [cover, setCover] = useState<MyTasksCover | null>(null);
   const actions = useMyTaskActions({ session, workspaceId, read, openHref: myTaskHref });
   const { sources, tasks, failed } = read;
+  const { phone, touch } = useSidebarLayout();
 
   useEffect(() => { setDocumentChrome({ title: t("title") }); }, [t]);
 
   // With no source the page's own empty screen under the view stands alone, no group heads nor "no results" over it,
-  // grouped or not (Notion's, seen 2026-11-16 grouped by status with no source).
+  // grouped or not.
   const noSourceRows = () => null;
   return (
     <>
       <TopBar title={t("title")} crumbs={lock?.locked ? <TopBarLock unlockedForMe={lock.unlockedForMe} onLockAgain={lock.relock}
-        onUnlockForMe={lock.unlockForMe} onUnlockForEveryone={lock.unlockForEveryone} /> : <></>} screenActions={favorite ? (
+        onUnlockForMe={lock.unlockForMe} onUnlockForEveryone={lock.unlockForEveryone} /> : touch ? <MyTasksCrumbs home={!phone} workspaceId={workspaceId} /> : <></>} screenActions={favorite ? (
         <button type="button" className={topBarStyles.iconAction} aria-label={t("favorite")} title={t("favorite")} aria-pressed={favorite.on} data-favorite={favorite.on ? "true" : undefined}
           data-my-tasks-favorite onClick={() => favorite.change(!favorite.on)}>
           {favorite.on ? <StarFilled size="regular" aria-hidden="true" /> : <Star size="regular" aria-hidden="true" />}
         </button>
       ) : null} />
       <main className={styles.page} data-my-tasks-page>
-        <h1 className={styles.title}>{t("title")}</h1>
+        <MyTasksHead workspaceId={workspaceId} title={t("title")} titleClassName={styles.title} cover={cover} />
         {!sources || !tasks ?
           <div className={styles.bar}>
             <span className={styles.viewTab}><CheckboxIcon size="small" aria-hidden="true" />{t("viewName")}</span>
@@ -77,7 +83,7 @@ function MyTasksPageBody({ session, workspaceId, read }: { session: Session; wor
             <MyTasksDatabaseView session={session} workspaceId={workspaceId} tasks={tasks} sources={actions.picked}
               newRowControl={actions.newTaskButton} emptyRows={actions.empty ? noSourceRows : actions.noMatchingTasks}
               sourceSettings={actions.sourceSettings} settingsFoot={actions.settingsFoot} onLockControls={setLock}
-              onFavorite={onFavorite} onOpenRow={(rowId) => pushRoute(myTaskHref(rowId))}
+              onFavorite={onFavorite} onCover={setCover} onOpenRow={(rowId) => pushRoute(myTaskHref(rowId))}
               onChanged={read.reload} onTaskMade={read.taskMade} />
             {actions.empty ? (
               <div className={styles.empty} data-my-tasks-empty="sources">
@@ -90,6 +96,31 @@ function MyTasksPageBody({ session, workspaceId, read }: { session: Session; wor
         )}
       </main>
       {actions.dialogs}
+    </>
+  );
+}
+
+// A touch screen's bar names the page where it sits, under Home, as a page's
+// path does; a phone's, the page alone. A desktop's bar leaves it to the title.
+function MyTasksCrumbs({ home, workspaceId }: { home: boolean; workspaceId: string }) {
+  const { t } = useTranslation(["myTasks", "sidebar"]);
+  return (
+    <>
+      {home ? (
+        <span className={topBarStyles.crumbWrap}>
+          <a className={topBarStyles.crumb} href={workspaceHomeHref(workspaceId)} onClick={(event) => { event.preventDefault(); pushRoute(workspaceHomeHref(workspaceId)); }}>
+            <span className={topBarStyles.crumbLabel}>{t("sidebar:home")}</span>
+          </a>
+        </span>
+      ) : null}
+      <span className={topBarStyles.crumbWrap}>
+        {home ? <span className={topBarStyles.sep} aria-hidden="true">/</span> : null}
+        <span className={topBarStyles.crumb} data-topbar-current-page>
+          {/* Its mark as a page's path draws a page's icon, 18px. */}
+          <span className={topBarStyles.crumbIcon} data-topbar-crumb-icon aria-hidden="true"><CheckboxIcon pixels={18} /></span>
+          <span className={topBarStyles.crumbLabel}>{t("title")}</span>
+        </span>
+      </span>
     </>
   );
 }

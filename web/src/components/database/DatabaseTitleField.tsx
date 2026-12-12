@@ -1,11 +1,20 @@
-import type { Ref } from "react";
+import { type Ref, useId } from "react";
 import type { TextSpan } from "@/lib/types";
 import { useCommentMentionSnapshot } from "@/components/comments/commentMentionContext";
 import { RichTextCellEditor, type RichTextCellHandle } from "./RichTextCellEditor";
 import { RichTextCellText } from "./RichTextCellText";
 import { cellSpans } from "./richTextCellModel";
 import editorStyles from "../editor/editorStyles.generated.module.css";
+import styles from "./DatabaseTitleField.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { useNameRestsOnWideTouch } from "./restingNameTouch";
+
+/**
+ * What a database's name is drawn in, read or written: its own way, at the
+ * start of the frame's line (DatabaseTitleField.module.css). A box holding
+ * a name read (DatabaseTitleText) takes it.
+ */
+export const databaseNameReading = Object.freeze({ dir: "auto", className: styles.ownWay });
 
 /**
  * A database's name read, with its formatting where it is the database's
@@ -37,20 +46,19 @@ export function respelledName(spans: readonly TextSpan[] | undefined, from: stri
 }
 
 /**
- * A database's name as rich text, as Notion's (seen 2026-11-07 and
- * 2026-11-09): ⌘B, ⌘I, ⌘U, ⌘⇧S and ⌘E format the words chosen and ⌘K opens
- * the link box under them — the rich text cell's — but no bar shows over
- * chosen words, and the formatting draws in the name's own
- * look, its links underlined (plainMarks). It wraps, as Notion's full-page
- * name does (seen 2026-10-04), unless its owner's style keeps it on one. It
- * stays one line of text: Enter keeps the caret where it is and line breaks
- * pasted in become spaces. Escape leaves the field, choosing nothing (Notion's
- * database page, seen 2026-11-04 and 2026-11-05). Its owner takes keys first
- * (`onKeyDown`, as the rich text cell's). "@" opens the mention menu — dates,
- * people and pages — as a page's name does (Notion's full-page database
- * name, seen 2026-11-10).
+ * A database's name as rich text: ⌘B, ⌘I, ⌘U, ⌘⇧S and ⌘E format the words
+ * chosen and ⌘K opens the link box under them — the rich text cell's — but no
+ * bar shows over chosen words, and the formatting draws in the name's own
+ * look, its links underlined (plainMarks). It wraps, unless its owner's style
+ * keeps it on one. It stays one line of text: Enter keeps the caret where it
+ * is and line breaks pasted in become spaces. Escape leaves the field,
+ * choosing nothing. Its owner takes keys first (`onKeyDown`, as the rich text
+ * cell's). "@" opens the mention menu — dates, people and pages — as a page's
+ * name does. It reads its own way at the start of the frame's line
+ * (databaseNameReading). On a wide touch screen it rests, its words only,
+ * until a tap or the caret's coming makes it editable (useNameRestsOnWideTouch).
  */
-export function DatabaseTitleField({ value, spans, onTitleChange, onKeyDown, className, ...rest }: {
+export function DatabaseTitleField({ value, spans, onTitleChange, onKeyDown, className, dataAttributes, ...rest }: {
   value: string;
   /** The name's formatting, when it has any. */
   spans?: readonly TextSpan[];
@@ -74,8 +82,11 @@ export function DatabaseTitleField({ value, spans, onTitleChange, onKeyDown, cla
   handleRef?: Ref<RichTextCellHandle>;
 }) {
   const mentions = useCommentMentionSnapshot();
+  const fieldId = useId();
+  useNameRestsOnWideTouch(() => document.querySelector<HTMLElement>(`[data-name-field="${CSS.escape(fieldId)}"]`));
   return (
-    <RichTextCellEditor {...rest} className={`${editorStyles.plainMarks} ${className ?? ""}`} spans={spans} value={value}
+    <RichTextCellEditor {...rest} className={`${editorStyles.plainMarks} ${databaseNameReading.className} ${className ?? ""}`} spans={spans} value={value}
+      dataAttributes={{ dir: databaseNameReading.dir, ...dataAttributes, "data-name-field": fieldId }}
       mentionSnapshot={mentions} holds="title" typedRules phoneName
       onChange={(change) => onTitleChange(change.value, change.spans ?? [])}
       onKeyDown={(event) => {

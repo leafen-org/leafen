@@ -6,10 +6,10 @@ import styles from "./PhoneSheetClose.module.css";
 export const phoneSheetCloseStyles = styles;
 
 /**
- * The round ✕ at a sheet head's right, as Notion's phone and iPad sheets draw
- * it (PhoneSheetClose.module.css): the share sheets' 32px one, or with
+ * The round ✕ at a sheet head's right (PhoneSheetClose.module.css): the
+ * share sheets' 32px one, or with
  * `small` the discussions' 24px one ("모든 토론", "필터" and a block's
- * discussion, seen 2026-11-16 at 402).
+ * discussion).
  */
 export function PhoneSheetCloseButton({ onClose, small = false }: { onClose(): void; small?: boolean }) {
   const { t } = useTranslation("common");

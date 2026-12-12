@@ -176,15 +176,15 @@ func advancePagePermanentDeleteAuthorization(
 	if err != nil {
 		return err
 	}
+	// The item keeps the page's owner as it was found (custodian_id), so a
+	// page that changed hands since is not deleted; a hold judges the page's
+	// custodians from the page itself (legal_hold_custodian_pages.go).
 	if page.GetString("workspace") != job.WorkspaceID || page.GetString("owner") != item.CustodianID {
 		return errPagePermanentDeleteConflict
 	}
 	if err := assertNoActiveLegalHoldForPermanentDelete(
 		app, job.OrganizationID,
-		legalHoldDeletionTarget{
-			WorkspaceID: job.WorkspaceID, PageIDs: []string{item.PageID},
-			CustodianUserIDs: []string{item.CustodianID},
-		},
+		legalHoldDeletionTarget{WorkspaceID: job.WorkspaceID, PageIDs: []string{item.PageID}},
 	); err != nil {
 		return err
 	}

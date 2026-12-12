@@ -15,6 +15,7 @@ import { pmOffsetAt } from "../editor/nativeTiptapInline";
 import { InlineEquationEditor } from "../editor/InlineEquationEditor";
 import { PhoneLinkSheet, type PhoneLinkEdit } from "../editor/PhoneLinkSheet";
 import { PhoneLinkPreview, useLongPressChoice } from "../editor/PhoneLinkPreview";
+import { StripToolsRow } from "../editor/StripToolsRow";
 import type { SelectionLinkPages } from "../editor/SelectionToolbarLinkPicker";
 import type { RichTextCellEngine } from "./richTextCellEngine";
 import { cellRangeFormat, equationCellRange, linkCellRange, replaceCellRange, toggleCellMark, unlinkCellRange, type CellMark } from "./richTextCellModel";
@@ -32,26 +33,23 @@ type VirtualKeyboard = { show(): void; hide(): void };
 const keyboardApi = () => (navigator as Navigator & { virtualKeyboard?: VirtualKeyboard }).virtualKeyboard;
 
 /**
- * A table text cell's tools on a phone, as the Notion Android app's (measured
- * 2026-11-25 on a Galaxy A90 at 411, two openings, light): while the keyboard
- * is up for the cell's box, the line's strip docked on it (the page's strip's
- * look, NativePhoneToolbar.module.css) holds ↶ · B · U · I · S · @ · 링크 ·
- * 코드 · √x and the line's 링크, 삭제 and ⋯ dimmed, with 댓글 after 링크
+ * A text value's tools on a phone, a table cell's or a row page's: while
+ * the keyboard is up for the cell's box, the line's strip docked on it (the
+ * page's strip's look, NativePhoneToolbar.module.css) holds ↶ · B · U · I · S
+ * · @ · 링크 · 코드 · √x and the line's 링크, 삭제 and ⋯ dimmed, with 댓글 after 링크
  * while words are chosen; the keyboard's cell at the end puts the keyboard
  * away, the box staying open, and the strip goes with it, the page's foot
  * coming back; a tap on the box's words brings them back. A mark pressed at
  * the caret holds for what is typed next, its tile staying while the caret
- * goes on typing there and none drawn for the marks the words before it
- * carry on (seen 2026-11-25: B held after a letter typed, and none at a
- * caret after bold words, a letter typed there going in bold); on chosen
- * words it marks them, held while they all hold it; 링크 is held on
- * linked words. 링크 opens the link sheet (PhoneLinkSheet), its field taking
+ * goes on typing there and none drawn for the marks the words before it carry
+ * on; on chosen words it marks them, held while they all hold it; 링크 is held
+ * on linked words. 링크 opens the link sheet (PhoneLinkSheet), its field taking
  * the keyboard, its link going in as its words at a caret and linked words'
  * link edited; √x the equation's field docked on the keyboard
  * (InlineEquationEditor) of the words, or empty at a caret; a link's words a
  * long press chose show its bar (PhoneLinkPreview), whose "편집" opens that
- * edit. The app's title and number cells take no strip, nor does
- * Leafen's (RichTextCellEditor's `phoneStrip`). Undo is the cell's own.
+ * edit. The app's title and number cells take no strip, nor does Leafen's
+ * (RichTextCellEditor's `phoneStrip`). Undo is the cell's own.
  */
 export function CellPhoneStrip({ core, label, mention, onComment, linkPages }: {
   core: RichTextCellEngine;
@@ -70,8 +68,7 @@ export function CellPhoneStrip({ core, label, mention, onComment, linkPages }: {
   const [top, setTop] = useState<number | null>(null);
   const [, redraw] = useState(0);
   const [opened, setOpened] = useState<Opened | null>(null);
-  // A link's words a finger's long press chose show the link's bar under them (PhoneLinkPreview), as the app's (seen
-  // 2026-11-25 on a Galaxy A90: "celllink" chosen in a text cell's box, the bar under it kept 12 inside the window).
+  // A link's words a finger's long press chose show the link's bar under them (PhoneLinkPreview), as the app's.
   const [chosenLink, setChosenLink] = useState<Omit<Opened, "kind"> | null>(null);
   useLongPressChoice(editor, () => {
     const { start, end } = core.selection(), spans = core.read(), href = cellRangeFormat(spans, start, end).link;
@@ -89,9 +86,9 @@ export function CellPhoneStrip({ core, label, mention, onComment, linkPages }: {
     return () => { delete field.dataset.fieldHeld; };
   }, [editor, opened]);
   // The strip stands at the foot of what shows while the keyboard is up for
-  // the cell's caret, drawn again as the cell changes. A table cell's box
-  // stands 12 over it by itself, the page left where it rests, as the app's
-  // (phoneCellBoxInSight.ts); a field in no such box has its caret's line
+  // the cell's caret, drawn again as the cell changes. A table cell's box,
+  // and a row page value's (phoneValueBox.ts), stands 12 over it by itself,
+  // the page left where it rests (phoneCellBoxInSight.ts); a field in no such box has its caret's line
   // brought up to stand 10 over it as the strip comes, again once the
   // keyboard has settled, and as the words change, as the page's strip does
   // its line (NativePhoneToolbar).
@@ -108,7 +105,7 @@ export function CellPhoneStrip({ core, label, mention, onComment, linkPages }: {
       placePhoneTools(strip, at === null ? null : { top: at, bottom: at + STRIP_HEIGHT });
       if (shown) {
         redraw(count => count + 1);
-        const page = field.closest("[data-cell-editor]") ? null : field.closest<HTMLElement>("[data-page-scroll]");
+        const page = field.closest("[data-cell-editor], [data-phone-value-box]") ? null : field.closest<HTMLElement>("[data-page-scroll]");
         const shift = document.documentElement.getBoundingClientRect().top + (viewport?.pageTop ?? window.scrollY);
         if (page && (reveal || owed || !was)) bringLineOver(page, editor.view.coordsAtPos(editor.state.selection.head).bottom - shift, spot);
         if (!was) { window.clearTimeout(settled); settled = window.setTimeout(() => update(true), 250); }
@@ -116,7 +113,7 @@ export function CellPhoneStrip({ core, label, mention, onComment, linkPages }: {
       owed = false; was = shown;
     };
     const schedule = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(() => update()); };
-    // The keyboard put away comes back at a tap in the cell, as the app's (seen 2026-11-25: a tap on the box's words).
+    // The keyboard put away comes back at a tap in the cell, as the app's.
     const back = () => {
       if (!away.current) return;
       away.current = false;
@@ -156,8 +153,8 @@ export function CellPhoneStrip({ core, label, mention, onComment, linkPages }: {
 
   // The sheet or window closes, and the field takes the focus back in the
   // press that closed it, the keyboard up with it as the app's after the link
-  // sheet's "취소" (seen 2026-11-25) — the keyboard never going down between
-  // the window's field and the cell, which would end the cell's editing
+  // sheet's "취소" — the keyboard never going down between the window's field
+  // and the cell, which would end the cell's editing
   // (keyboardDownEndsEditing.ts); its words are chosen again, changed as
   // `change` says, once the press is through.
   function close(change?: (spans: TextSpan[], start: number, end: number) => Change | null) {
@@ -243,10 +240,11 @@ export function CellPhoneStrip({ core, label, mention, onComment, linkPages }: {
       event.stopPropagation();
       if (event.key === "Escape") { event.preventDefault(); editor.view.dom.blur(); }
     }}>
-    <div className={styles.tools}>
+    {/* It goes back to its start as its tools change, as the page's strip (StripToolsRow). */}
+    <StripToolsRow tools={tools}>
       {tools.map(tool => <button type="button" key={tool.key} data-phone-tool={tool.key} disabled={tool.disabled} aria-label={tool.name}
         title={tool.name} aria-pressed={tool.pressed} onClick={() => press(tool)}><tool.icon size="large" /></button>)}
-    </div>
+    </StripToolsRow>
     <button type="button" className={styles.keyboard} data-phone-tool="keyboard" aria-label={t("phoneToolbar.keyboard")}
       onClick={keyboardAway}><KeyboardIcon size="large" /></button>
   </div>, document.body)}{sheet}

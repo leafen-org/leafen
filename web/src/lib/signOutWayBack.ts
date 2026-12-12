@@ -2,18 +2,22 @@ import { api } from "@/api";
 import type { Session } from "@/types";
 
 /**
- * Whether signing out of this browser asks first: the account has no way
- * back in without it (the server's account state, account_way_back.go: no
- * password with an email, no reset link the server mails, no passkey or
- * sign-in provider, no other device signed in, not the server's
- * administrator), so the one question says what is lost and how to come
- * back. With a way back it goes at once. Unread, it asks as it did when only
- * an email was known: when the account has none.
+ * What signing out of this browser says of the way back in: nothing (it goes
+ * at once), "none" — the server's account state says the account has no way
+ * back without this browser (account_way_back.go: no password with an email,
+ * no reset link the server mails, no passkey or sign-in provider, no other
+ * device signed in, not the server's administrator) — or "unread": the
+ * server could not be asked, as when the browser is offline. Unread, it asks
+ * as it did when only an email was known (when the account has none), but
+ * says only that the way back could not be checked: another device, an agent
+ * or the administrator role may still let the account in.
  */
-export async function signOutAsks(session: Session, accountEmail: string | undefined): Promise<boolean> {
+export type SignOutWayBackAsk = "none" | "unread" | null;
+
+export async function signOutAsks(session: Session, accountEmail: string | undefined): Promise<SignOutWayBackAsk> {
   try {
-    return !(await api.readAccountState(session)).wayBack;
+    return (await api.readAccountState(session)).wayBack ? null : "none";
   } catch {
-    return !accountEmail;
+    return accountEmail ? null : "unread";
   }
 }

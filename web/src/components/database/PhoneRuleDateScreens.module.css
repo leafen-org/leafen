@@ -1,7 +1,6 @@
-/* A rule's date screens on a phone, from "날짜 선택 ›" and "범위 선택 ›" (PhoneRuleDateScreens.tsx), as Notion's
-   (seen 2026-12-02 on a Galaxy A90 at 411, in Notion's app and in Chrome): under the screen's head and its line, the
-   field or fields, then the month across the screen 29px under them, its white edge to edge with no line or round
-   corner. */
+/* A rule's date screens on a phone, from "날짜 선택 ›" and "범위 선택 ›" (PhoneRuleDateScreens.tsx): under the screen's head
+   and its line, the field or fields, then the month across the screen 29px under them, its white edge to edge with
+   no line or round corner. */
 
 /* A custom day's field: a 44px white band across the screen 28px under the head's line, its line under it and none
    over it; the system's date field in it (PhoneDateField, onRule) and its "ⓧ" once it has a day. */

@@ -24,7 +24,7 @@
   "archive": "Zarchiwizuj przestrzeń zespołu",
   "restore": "Przywróć",
   "restoreTeamspace": "Przywróć przestrzeń zespołu",
-  "restoreNoDefault": "Przywrócenie tej przestrzeni zespołu wymaga domyślnej przestrzeni zespołu, która nie jest zarchiwizowana.",
+  "restoreNoDefault": "Aby przywrócić tę przestrzeń zespołu, potrzebna jest domyślna przestrzeń zespołu, która nie jest zarchiwizowana. Najpierw ustaw inną przestrzeń zespołu jako domyślną w Ustawienia → Przestrzenie zespołu; jeśli nie ma żadnej, utwórz ją.",
   "restoreNotOwner": "Zarchiwizowaną przestrzeń zespołu mogą przywrócić tylko jej właściciele",
   "loadMore": "Wczytaj więcej",
   "fields": {

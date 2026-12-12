@@ -23,7 +23,7 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { PersonBadge } from "./PersonBadge";
 import { GroupWords, statusGroupTitle } from "./StatusGroupLabel";
 import { conditionalColorBackground, type ConditionalColorMatch } from "./conditionalColorModel";
-import { DotsHorizontal, LayoutIcon, Plus } from "../icons";
+import { DotsHorizontal, Plus, SidePeekIcon } from "../icons";
 import { FileBlank } from "@/icons/leafen";
 import { CardPropertySlots, fromWithinCard } from "./CardPropertySlots";
 import { CardValuePress } from "./CardValuePress";
@@ -102,7 +102,7 @@ export type BoardColumnProps = {
   fitImage: boolean;
   groupEditable: boolean;
   countHidden?: boolean; groupCount?: BoardGroupCount;
-  /** Its groups are people: each named after their avatar, with no chip, as Notion's (seen 2026-11-12). */
+  /** Its groups are people: each named after their avatar, with no chip. */
   personGroups?: boolean;
   pagesById: Record<string, Page>;
   presentation: SubitemPresentation;
@@ -293,13 +293,13 @@ function BoardCard({
           {rowCardProperties(page, cardProps, presentation).map((property) => fullLine.has(property.id) ? (
             <CardValueTip key={property.id} name={property.name}><CardValuePress className={styles.cardFullLine} data-card-full-line="true" line
               property={property} page={page} environment={readOnly ? undefined : cellEnvironment} shown={surfaceReadOnly}>
-              <PropValue context={context} row={page} prop={property} interactive={false} linksOpen checkboxName onOpenPage={openPage} />
+              <PropValue context={context} row={page} prop={property} interactive={false} linksOpen checkboxName onOpenPage={openPage} presentation="card" />
             </CardValuePress></CardValueTip>
           ) : (
             <CardValueTip key={property.id} name={property.name}><CardValuePress className={styles.cardLine} line property={property} page={page}
               environment={readOnly ? undefined : cellEnvironment} shown={surfaceReadOnly}>
             <PropValue context={context} row={page} prop={property} interactive={false} linksOpen checkboxName
-              onOpenPage={openPage} />
+              onOpenPage={openPage} presentation="card" />
             </CardValuePress>
             </CardValueTip>
           ))}
@@ -312,13 +312,11 @@ function BoardCard({
   );
 }
 
-/** A card being made, as Notion's "+ 새 페이지" (seen 2026-11-03): a card at
- * once, counted in its column, with its template's icon or else the empty
- * page's (seen 2026-11-08: the task tracker's ✅ on Enter's next one too), "이름을 입력하세요"
- * and the side peek and "⋯" buttons, standing for the row made as "+" was
- * pressed. Enter names it, empty or not, and opens the next; Escape or leaving
- * names it too, and an empty one stays (seen 2026-11-04) — but a next one
- * left empty goes (seen 2026-11-06). */
+/** A card being made: a card at once, counted in its column, with its template's icon
+ * or else the empty page's, "이름을 입력하세요" and the side peek and "⋯" buttons, standing
+ * for the row made as "+" was pressed. Enter names it, empty or not, and opens the
+ * next; Escape or leaving names it too, and an empty one stays — but a next one left
+ * empty goes. */
 type DraftSlots = { cardProps: DbProperty[]; context: PropertyValueReadContext; page?: Page; environment?: PropertyCellEnvironment;
   /** Before its row is made, the grouping property's slot shows the column's own value. */
   group?: { propertyId: string; value: ReactNode } };
@@ -341,7 +339,7 @@ function BoardDraftCard({ draft, cardSize, slots }: { draft: BoardDraft; cardSiz
         {/* Its buttons keep the title being typed until they act on it. */}
         <span className={titleStyles.cardTools} data-row-card-tools onMouseDown={(event) => event.preventDefault()}>
           <button type="button" aria-label={t("tableView:openInSidePeek")} title={t("tableView:openInSidePeek")}
-            onClick={() => hand(draft.onOpen)}><LayoutIcon size="tiny" aria-hidden="true" /></button>
+            onClick={() => hand(draft.onOpen)}><SidePeekIcon size="small" aria-hidden="true" /></button>
           <button type="button" aria-label={t("tableView:rowActions")} title={t("tableView:cardMenuTip")} data-tip-side="top"
             onClick={(event) => { const element = event.currentTarget; hand((title) => draft.onMenu(title, element)); }}>
             <DotsHorizontal size="small" aria-hidden="true" /></button>
@@ -385,7 +383,7 @@ export function BoardColumn(props: BoardColumnProps) {
   } = props;
   const { t } = useTranslation(["boardView", "propValue"]);
   const newPageLabel = useUntitledRowName();
-  // Under each column's "+ 새 페이지", a relation tab's "↗ 기존 항목 연결" (Notion's, seen 2026-11-12).
+  // Under each column's "+ 새 페이지", a relation tab's "↗ 기존 항목 연결".
   const newPageExtra = useNewPageExtra(props.viewConfig);
   const offersNewRows = useViewOffersNewRows();
   // A checkbox has no editable option or option order; its group actions still apply.
@@ -423,8 +421,8 @@ export function BoardColumn(props: BoardColumnProps) {
     onOpenRowContextMenu: (rowId: string, event: ReactMouseEvent<HTMLElement>) => latestColumn.current.onOpenRowContextMenu(rowId, event),
     onOpenRowContextMenuFromElement: (rowId: string, element: HTMLElement) => latestColumn.current.onOpenRowContextMenuFromElement(rowId, element),
   }));
-  // A database page's board draws more in each column once a column's last card is 550px from the window's foot,
-  // as Notion's (seen 2026-11-07); a phone's once it reaches the foot (boardCardLoads).
+  // A database page's board draws more in each column once a column's last card is 550px from the window's foot;
+  // a phone's once it reaches the foot (boardCardLoads).
   const endRef = useRef<HTMLSpanElement>(null);
   useNearScrollEnd(endRef, hasMore ? props.onNearEnd : undefined, props.nearEndDistance ?? BOARD_NEAR_END_DISTANCE, shownRows.length);
   const columnRef = useRef<HTMLElement>(null);
@@ -492,8 +490,8 @@ export function BoardColumn(props: BoardColumnProps) {
               onGroupKeyDown(option.id, arrowAlongRow(event.key, event.currentTarget) === "ArrowLeft" ? -1 : 1);
             }}
           >
-            {/* A group of what cards hold has no color: a title's text, a related page's with its glyph (Notion's, seen 2026-10-11),
-                its name on one line, cut with "…" before the head's "⋯ +" (seen 2026-11-12). */}
+            {/* A group of what cards hold has no color: a title's text, a related page's with its glyph, its name on one line, cut
+                with "…" before the head's "⋯ +". */}
             {props.personGroups ?
               <span className={styles.boardValueGroup}>
                 <PersonAvatar className={styles.personAvatar} userId={option.id} name={option.name} size={20} />
@@ -513,7 +511,7 @@ export function BoardColumn(props: BoardColumnProps) {
           <span className={styles.boardNoGroup}>{column.label}</span>
         )}
         {!props.countHidden && <BoardGroupCountButton count={column.rows.length + (props.drafting ? 1 : 0)} groupKey={column.key} shown={props.groupCount} />}
-        {/* At the head's end "⋯" and then "+", as Notion's board (seen 2026-10-25). */}
+        {/* At the head's end "⋯" and then "+". */}
         {!readOnly && (
           <button type="button" className={styles.boardGroupMore} data-board-group-actions
             aria-label={t("groupActions", { groupName: column.label })}

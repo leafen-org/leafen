@@ -1,7 +1,7 @@
 import { caretBesideLine } from "./caretBesideLine";
 
 // The caret crosses between a page's title and its body by line, keeping
-// where it stands across, as Notion's (seen 2026-11-13): ↓ on the title's
+// where it stands across: ↓ on the title's
 // last line goes to the body's first line under the caret, a title that
 // wraps going down its own lines first, and ↑ on the body's first line goes
 // to the title's last line above it — at the end of a shorter line, the
@@ -47,14 +47,19 @@ function lineOf(field: HTMLElement, edge: "first" | "last"): Box | null {
   return rangeBox(range);
 }
 
-/** The body's first line that takes text, of the page whose title this is. */
-function bodyFirstField(title: HTMLElement, pageId: string): HTMLElement | null {
+/**
+ * The body's first line that takes text, of the page whose title this is:
+ * the line, `undefined` for a body holding blocks of which none takes text
+ * (pictures, videos, files alone), null for a body with no block yet.
+ */
+function bodyFirstField(title: HTMLElement, pageId: string): HTMLElement | null | undefined {
   const selector = `[data-editor-page="${CSS.escape(pageId)}"]`;
   for (let around = title.parentElement; around; around = around.parentElement) {
     const body = around.querySelector(selector);
     if (!body) continue;
-    return [...body.querySelectorAll<HTMLElement>("[data-rt-editable]")].find((field) => (
-      field.isContentEditable && field.getClientRects().length > 0)) ?? null;
+    const field = [...body.querySelectorAll<HTMLElement>("[data-rt-editable]")].find((candidate) => (
+      candidate.isContentEditable && candidate.getClientRects().length > 0));
+    return field ?? (body.querySelector("[data-block-id]") ? undefined : null);
   }
   return null;
 }
@@ -88,8 +93,8 @@ function caretToCommentField(field: HTMLElement): true {
 
 /**
  * ↑ on the body's first line, its page showing a comment field under its
- * title: the caret goes to that field, as Notion's database page's (seen
- * 2026-11-14), and true; false when there is none.
+ * title: the caret goes to that field, as on a database page, and true;
+ * false when there is none.
  */
 export function caretUpToTitleComment(title: HTMLElement, pageId: string): boolean {
   const field = titleCommentField(title, pageId);
@@ -98,10 +103,11 @@ export function caretUpToTitleComment(title: HTMLElement, pageId: string): boole
 
 /**
  * ↓ in a page's title: on its last line the caret goes to the body's first
- * line under it — or first to the comment field between them, as Notion's
- * database page's "댓글 추가" (seen 2026-11-14) — and true; elsewhere the
- * title's own lines take it (false). `null` when it is on the last line and
- * the body has no line to take it.
+ * line under it — or first to the comment field between them, a database
+ * page's "댓글 추가" — and true; elsewhere the
+ * title's own lines take it (false), and so do they over a body whose blocks
+ * take no text, as a picture or a video alone, no line made before them.
+ * `null` when it is on the last line and the body has no block yet.
  */
 export function caretDownFromTitle(title: HTMLElement, pageId: string): boolean | null {
   const caret = caretIn(title), last = lineOf(title, "last");
@@ -109,7 +115,9 @@ export function caretDownFromTitle(title: HTMLElement, pageId: string): boolean 
   if ((caret.top + caret.bottom) / 2 < last.top) return false;
   const comment = titleCommentField(title, pageId);
   if (comment) return caretToCommentField(comment);
-  const field = bodyFirstField(title, pageId), first = field && lineOf(field, "first");
+  const field = bodyFirstField(title, pageId);
+  if (field === undefined) return false;
+  const first = field && lineOf(field, "first");
   if (!field || !first) return null;
   return caretBesideLine(field, { x: caret.left, y: (first.top + first.bottom) / 2 }) || null;
 }

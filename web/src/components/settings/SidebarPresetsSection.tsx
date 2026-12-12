@@ -23,7 +23,7 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 const HOME = "home";
-// Leaving with changes not saved asks as Notion's settings ask for its sidebar (seen 2026-11-18).
+// Leaving with changes not saved asks.
 const LEAVE_WORDS: SettingsUnsavedWords = {
   message: "workspaceSettingsDialog:sidebarPresetsLeave", detail: "workspaceSettingsDialog:sidebarPresetsLeaveDetail",
   discard: "workspaceSettingsDialog:sidebarPresetsLeaveDiscard", keep: "workspaceSettingsDialog:sidebarPresetsLeaveKeep",
@@ -49,8 +49,7 @@ function SidebarPresetIcon({ preset }: { preset: SidebarPreset | null }) {
 }
 
 /**
- * The settings window's "사이드바", as Notion's "Sidebar" (seen 2026-10-11,
- * 2026-11-06 and 2026-11-09), whose presets are tabs; Leafen's sidebar is
+ * The settings window's "사이드바", whose presets are tabs; Leafen's sidebar is
  * one list without tabs, so a preset
  * is what it adds to the list (sidebar_presets.go). "탭 사전 설정" with "새
  * 탭": a new row "새 탭" with "워크스페이스에서 생성함" and "선택 항목",
@@ -59,7 +58,7 @@ function SidebarPresetIcon({ preset }: { preset: SidebarPreset | null }) {
  * "기본"/"선택 항목" and its "⋯" (변경 사항 초기화 · 이름 변경 · 복제 ·
  * 위로/아래로 옮기기 · 사전 설정 삭제); beside them the chosen preset's
  * editor (SidebarPresetEditor). Leafen's own list can't change and stays
- * first. Notion's 채팅 and 회의 presets are its AI and meetings. Every change
+ * first. Every change
  * waits for "변경 사항 저장하기", greyed while a preset has no name: a
  * changed preset carries a dot, and a deleted one stays greyed under
  * "삭제됨", with ↩ to bring it back, until they are saved. Saving shows
@@ -109,7 +108,7 @@ export function SidebarPresetsSection({ session, workspaceId }: { session: Sessi
   const changed = (preset: SidebarPreset) => sidebarPresetsKey(savedOf(preset.id)) !== sidebarPresetsKey(preset);
   const deleted = savedList.filter((preset) => !list.some((candidate) => candidate.id === preset.id));
   const dirty = sidebarPresetsKey(list) !== sidebarPresetsKey(savedList);
-  // "변경 사항 저장하기" stays greyed while a preset has no name, empty or spaces alone, as Notion's (seen 2026-11-18).
+  // "변경 사항 저장하기" stays greyed while a preset has no name, empty or spaces alone.
   const unnamed = list.some((preset) => !preset.name.trim());
   useSettingsUnsaved(dirty, undefined, LEAVE_WORDS);
   // The pages the presets name that not every member opens, and the presets with any.
@@ -139,7 +138,7 @@ export function SidebarPresetsSection({ session, workspaceId }: { session: Sessi
       setDraft((current) => (sidebarPresetsKey(current ?? []) === sidebarPresetsKey(sent) ? saved.presets : current));
     }).catch((error: unknown) => setError(heldRefusalReason(error) || t("sidebarPresetsSaveFailed")));
   };
-  // A preset's change undone: as saved, or gone when it is new, as Notion's.
+  // A preset's change undone: as saved, or gone when it is new.
   const reset = (id: string) => {
     const before = savedOf(id);
     if (!before && chosen === id) setChosen(HOME);
@@ -215,7 +214,7 @@ export function SidebarPresetsSection({ session, workspaceId }: { session: Sessi
           </button>
           {roleOpen && preset ? (
             // Opened toward the list, as "⋯" beside it: from the button's left its
-            // hints ran past the window's edge (2026-11-06).
+            // hints ran past the window's edge.
             <Popover onClose={close} align="end">
               {([false, true] as const).map((optional) => (
                 <button key={String(optional)} type="button" role="menuitemradio" aria-checked={preset.optional === optional} className={styles.choice}
@@ -236,7 +235,7 @@ export function SidebarPresetsSection({ session, workspaceId }: { session: Sessi
             <DotsHorizontal size="regular" aria-hidden="true" />
           </button>
           {moreOpen ? (
-            // As Notion's: a move with nowhere to go isn't offered.
+            // A move with nowhere to go isn't offered.
             <Popover onClose={close} align="end">
               {preset && changed(preset) ? item("reset", t("sidebarPresetResetChanges"), <UndoIcon size="small" aria-hidden="true" />, () => reset(preset.id)) : null}
               {item("rename", t("sidebarPresetRename"), <Pencil size="small" aria-hidden="true" />, () => { setChosen(id); focusName(); }, !own)}

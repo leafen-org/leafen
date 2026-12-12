@@ -242,9 +242,12 @@ func (run mcpSearchRun) results(
 		// A found page's highlight is its passage in Notion's form
 		// (workspace_search_passage.go), read as the app's results read it:
 		// its lines holding the keywords or their parts
-		// (mcp_search_highlight_marks.go).
+		// (mcp_search_highlight_marks.go). A search kept to titles found it
+		// by its title, so its title is what it highlights (2026-12-11: a
+		// title_only search highlighted body lines, and an agent read the
+		// match as one in the body).
 		highlight := ""
-		if run.query != "" && row.Preview != "" {
+		if run.query != "" && row.Preview != "" && !run.filter.TitleOnly {
 			passage := row.passage
 			if !row.readAs {
 				var err error

@@ -11,15 +11,6 @@
     "nextWeek": "ቀጣዩ ሳምንት",
     "nextMonth": "ቀጣዩ ወር"
   },
-  "weekdays": {
-    "sun": "እሑድ",
-    "mon": "ሰኞ",
-    "tue": "ማክሰ",
-    "wed": "ረቡዕ",
-    "thu": "ሐሙስ",
-    "fri": "ዓርብ",
-    "sat": "ቅዳሜ"
-  },
   "gridAriaLabel": "{{title}} የቀን መቁጠሪያ",
   "cell": {
     "ariaLabel_one": "{{date}}፣ {{count}} ንጥል",

@@ -121,11 +121,9 @@ const byOptionKept = new WeakMap<object, ByOption>();
  * in its groups' order less those standing for a whole group ("내 작업"'s own,
  * named as it, which a plain check and its groups' board write), and a value
  * standing for one under its group's first option, or none when the group has
- * no other. Notion's option view has no column, group, choice or pick for a
- * group itself (seen 2026-11-24 on My tasks: its board and list by option,
- * their grouping's list and a card's status pick), and a task given its whole
- * group stands under an option of it (two tabs: checked off by option, and by
- * group then shown by option, under its database's first "완료" option).
+ * no other. The option view has no column, group, choice or pick for a
+ * group itself, and a task given its whole group stands under an option of
+ * it (its database's first "완료" option).
  */
 function byOption(config: unknown): ByOption {
   const source = record(config);
@@ -178,9 +176,7 @@ export function synchronizeStatusGroupMembership(
 
 /**
  * Whether an option is its status's default, which rows that set none read:
- * Notion keeps it from being deleted (seen 2026-11-08: its settings say the
- * default option can't be deleted; a status with no default, made from a select,
- * lets each go).
+ * it can't be deleted.
  */
 export function isStatusDefaultOption(config: unknown, optionId: string) {
   return statusDefaultOptionId((record(config) ?? {}) as Record<string, unknown>) === optionId;
@@ -198,16 +194,16 @@ const STANDARD_STATUS_GROUPS: Record<string, string> = {
 
 /**
  * The label key a status group's standard name reads by in the reader's
- * language, as Notion names "To-do" "할 일" in Korean (seen 2026-10-08); a
- * group someone named keeps its name.
+ * language, "To-do" "할 일" in Korean; a group someone
+ * named keeps its name.
  */
 export function statusGroupLabelKey(name: string): string | undefined {
   return STANDARD_STATUS_GROUPS[name.trim().toLowerCase()];
 }
 
 /**
- * Where a status group stands, which Notion marks it by (seen 2026-10-24):
- * the first group is To-do, the last Complete, any between In progress.
+ * Where a status group stands, which marks it: the first group
+ * is To-do, the last Complete, any between In progress.
  */
 export type StatusStage = "todo" | "inProgress" | "complete";
 
@@ -216,8 +212,8 @@ export function statusStageOf(index: number, count: number): StatusStage {
 }
 
 /**
- * A status shown as a checkbox, as Notion's (seen 2026-10-11): checked in its
- * last group ("Complete"), half in one between, empty in its first.
+ * A status shown as a checkbox: checked in its last group ("Complete"), half
+ * in one between, empty in its first.
  */
 export function statusCheckboxState(config: unknown, value: unknown): "checked" | "mixed" | "unchecked" {
   const groups = statusGroupColumns(config);
@@ -227,9 +223,9 @@ export function statusCheckboxState(config: unknown, value: unknown): "checked" 
 }
 
 /**
- * The status a click on its checkbox sets, as Notion's (seen 2026-10-11): an
- * unfinished one becomes its last group's first option; a finished one its
- * default, or its first group's first option when the default is finished too.
+ * The status a click on its checkbox sets: an unfinished one becomes its last
+ * group's first option; a finished one its default, or its first group's first
+ * option when the default is finished too.
  */
 export function statusAfterCheckboxClick(config: unknown, value: unknown): string | undefined {
   const groups = statusGroupColumns(config);

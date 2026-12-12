@@ -109,6 +109,23 @@ func notionAdminRefusalReason(err error, fallback string) string {
 	return fallback
 }
 
+// notionAdminConflict is the refusal of a request sound in itself that
+// conflicts with what the workspace holds now — the same request goes
+// through once that changes — so it answers 409 conflict_error (conflict,
+// the operation's sentinel for it) with why, not 400 validation_error,
+// which says what in the request itself is wrong. Every operation that can
+// answer a conflict refuses such a request this one way.
+func notionAdminConflict(conflict error, reason string) error {
+	return notionAdminInvalid(conflict, reason)
+}
+
+// notionAdminNameTaken is the refusal of a name another of the workspace's
+// what (a policy, a group) already has: a conflict, as the same body goes
+// through once the other is renamed.
+func notionAdminNameTaken(conflict error, what string) error {
+	return notionAdminConflict(conflict, "body.name is already the name of another "+what+" in this workspace.")
+}
+
 // notionAdminScopeChangedReason is why a write is refused when the token
 // lost its scope or workspace access between the first check and the write.
 const notionAdminScopeChangedReason = "The token lost the scope or workspace access this request needs while it ran."
@@ -160,31 +177,17 @@ func notionAdminBusy(status int, code, message string, cause error) (int, string
 	return status, code, message
 }
 
+// notionAdminAPIError and notionAdminPublicAPIError answer an Admin API
+// request's failure, each in the shape Notion's published Admin API gives
+// that request's operation (notionAdminPublicErrorRoute), whichever its
+// handler calls.
 func notionAdminAPIError(
 	event *core.RequestEvent,
 	status int,
 	code, message string,
 	cause error,
 ) error {
-	status, code, message = notionAdminBusy(status, code, message, cause)
-	requestID := notionRequestID(event)
-	event.Response.Header().Set("Content-Type", notionJSONAnswerContentType)
-	event.Response.Header().Set("Cache-Control", "no-store")
-	event.Response.Header().Set("X-Content-Type-Options", "nosniff")
-	logAPIDiagnostic(
-		event,
-		status,
-		code,
-		requestID,
-		diagnosticOperation(event),
-		"response",
-		code,
-		cause,
-		diagnosticSourcePosition(1),
-	)
-	return event.JSON(status, notionAdminAPIErrorBody{
-		Type: "error", Status: status, Code: code, Message: message,
-	})
+	return writeNotionAdminError(event, status, code, message, cause, diagnosticSourcePosition(1))
 }
 
 func notionAdminPublicAPIError(
@@ -193,7 +196,65 @@ func notionAdminPublicAPIError(
 	code, message string,
 	cause error,
 ) error {
+	return writeNotionAdminError(event, status, code, message, cause, diagnosticSourcePosition(1))
+}
+
+// notionAdminPublicErrorRoute is whether Notion's Admin API answers a
+// failure of request's operation in the public API's error shape
+// ({"object": "error", …}; adminApiPublicError in its published definition,
+// version 2026-06-01) rather than its own ({"type": "error", …};
+// adminApiError): listing workspaces, a workspace's people and their credit
+// usage, its permission groups and credit access policies, and updating a
+// custom agent. Legal holds, workspace exports, sessions, MCP client
+// connections, personal access tokens and every other custom agent request
+// answer in the Admin API's own, so one writer decides it for all of them
+// (2026-12-10: the custom agent requests answered in the public shape).
+func notionAdminPublicErrorRoute(request *http.Request) bool {
+	value, found := strings.CutPrefix(request.URL.Path, notionAdminAPISpacesPath)
+	if !found || value == "" {
+		return found
+	}
+	parts := strings.Split(strings.TrimPrefix(value, "/"), "/")
+	if !strings.HasPrefix(value, "/") || len(parts) < 2 {
+		return false
+	}
+	switch parts[1] {
+	case "users", "groups", "policies":
+		return true
+	case "agents":
+		return len(parts) == 3 && request.Method == http.MethodPatch &&
+			parts[2] != "" && parts[2] != "creation_policy" && parts[2] != "credit_usage"
+	}
+	return false
+}
+
+// notionAdminErrorCode is code as the shape answers it: a refused access is
+// restricted_resource and a missing target object_not_found in the public
+// API's shape, forbidden or missing_scope and not_found in the Admin API's.
+func notionAdminErrorCode(public bool, code string) string {
+	switch {
+	case public && (code == notionAdminErrorForbidden || code == notionAdminErrorMissingScope):
+		return notionErrorRestrictedResource
+	case public && code == notionAdminErrorNotFound:
+		return notionErrorObjectNotFound
+	case !public && code == notionErrorRestrictedResource:
+		return notionAdminErrorForbidden
+	case !public && code == notionErrorObjectNotFound:
+		return notionAdminErrorNotFound
+	}
+	return code
+}
+
+func writeNotionAdminError(
+	event *core.RequestEvent,
+	status int,
+	code, message string,
+	cause error,
+	position string,
+) error {
 	status, code, message = notionAdminBusy(status, code, message, cause)
+	public := notionAdminPublicErrorRoute(event.Request)
+	code = notionAdminErrorCode(public, code)
 	requestID := notionRequestID(event)
 	event.Response.Header().Set("Content-Type", notionJSONAnswerContentType)
 	event.Response.Header().Set("Cache-Control", "no-store")
@@ -207,10 +268,15 @@ func notionAdminPublicAPIError(
 		"response",
 		code,
 		cause,
-		diagnosticSourcePosition(1),
+		position,
 	)
-	return event.JSON(status, notionAdminPublicAPIErrorBody{
-		Object: "error", Status: status, Code: code, Message: message,
+	if public {
+		return event.JSON(status, notionAdminPublicAPIErrorBody{
+			Object: "error", Status: status, Code: code, Message: message,
+		})
+	}
+	return event.JSON(status, notionAdminAPIErrorBody{
+		Type: "error", Status: status, Code: code, Message: message,
 	})
 }
 
@@ -263,17 +329,7 @@ func authorizeNotionAdminPublicAPI(
 	secret string,
 	capability string,
 ) (notionAdminIdentity, bool) {
-	identity, failure := resolveNotionAdminAPIAuthorization(event, secret, capability)
-	if failure == nil {
-		return identity, true
-	}
-	code := failure.Code
-	message := failure.Message
-	if failure.Status == http.StatusForbidden {
-		code = notionErrorRestrictedResource
-	}
-	_ = notionAdminPublicAPIError(
-		event, failure.Status, code, message, failure.Cause,
-	)
-	return notionAdminIdentity{}, false
+	// The writer answers a refused scope as restricted_resource where the
+	// request's operation answers in the public API's shape.
+	return authorizeNotionAdminAPI(event, secret, capability)
 }

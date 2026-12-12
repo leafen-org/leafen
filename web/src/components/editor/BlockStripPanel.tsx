@@ -8,8 +8,7 @@ import { PhoneStripPanel, StripColorMark, type StripSection } from "./PhoneStrip
 
 /**
  * A line's "전환" and colors from a phone strip, in the keyboard's place
- * (PhoneStripPanel), as the Notion Android app's (seen 2026-11-21 on the A90
- * at 411): "전환" heads its cards — text, the four headings, page, the
+ * (PhoneStripPanel): "전환" heads its cards — text, the four headings, page, the
  * bulleted, numbered, to-do and toggle lists, code, quote, then the rest —
  * with nothing ticked and no "페이지 위치:" between page and the lists; the
  * colors "텍스트 색상" then "배경 색상", from the menu's own choices

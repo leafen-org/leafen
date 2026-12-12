@@ -1,7 +1,7 @@
-// A built-in icon glyph brought into the box Notion's icon of that name
+// A built-in icon glyph brought into the box its icon of that name
 // inks (nativeIconBoxes.ts): its drawing stretched and moved so its ink
-// fills the box across and down, or, where its drawing is not Notion's
-// shape, scaled about the middle to the farthest edge Notion's reaches —
+// fills the box across and down, or, where its drawing is another
+// shape, scaled about the middle to the box's farthest edge —
 // its lines as heavy as before. The ink a glyph covers is its fills and its
 // lines as they are drawn — half a line each side, flat ends and sharp
 // corners (nativeIconGlyphInk.ts).
@@ -13,14 +13,13 @@ import type { Box, Point } from "./nativeIconGlyphPath";
 export type Placing = [sx: number, sy: number, ox: number, oy: number];
 export const AS_DRAWN: Placing = [1, 1, 0, 0];
 
-/** How far a side of the ink may lie off Notion's box and be left as drawn: what its 400px raster tells apart. */
+/** How far a side of the ink may lie off the box and be left as drawn: what its 400px raster tells apart. */
 const ON_BOX = 0.03;
 /**
  * How much longer across than down (or down than across) a glyph's ink may
- * be against Notion's box and still be stretched into it: 30% — past that
+ * be against its box and still be stretched into it: 30% — past that
  * a round thing stretched no longer reads as itself, and the drawing is
- * laid another way than Notion's (its 885 icons and Leafen's rastered at
- * 400px, 2026-11-18: up to it a stretch brought Leafen's nearer Notion's)
+ * laid another way
  * — 60%
  * for a drawing of straight lines only (a gate, a play button), which a
  * stretch bends nowhere.
@@ -41,15 +40,15 @@ function inkBox(fill: Point[], lines: Lines, line: number): Box {
 export type Drawn = { straight: boolean; stretches: boolean };
 
 /**
- * How a glyph is brought into `box`, the box Notion's icon of that name
+ * How a glyph is brought into `box`, the box its icon of that name
  * inks: left as drawn where its ink already lies on it, every side within
- * what the raster tells apart (a shape drawn to Notion's own measures, a
+ * what the raster tells apart (a shape drawn to the box's own measures, a
  * ring on the round edge); stretched into it across and down where its
- * ink's proportions are near enough Notion's (inFrame) — its ink then
- * fills the box on all four sides, its body where Notion's body is; and
- * otherwise — a drawing laid another way than Notion's, or one a one-way
+ * ink's proportions are near enough the box's (inFrame) — its ink then
+ * fills the box on all four sides, its body where the box's body is; and
+ * otherwise — a drawing laid another way, or one a one-way
  * stretch cannot draw — scaled about the middle until its farthest ink
- * reaches the farthest edge Notion's does (onEdge).
+ * reaches the box's farthest edge (onEdge).
  */
 export function placeInBox(fill: Point[], lines: Lines, box: Box, line: number, drawn: Drawn): Placing {
   const ink = inkBox(fill, lines, line);
@@ -80,7 +79,7 @@ export function onEdge(fill: Point[], lines: Lines, edge: number, line: number):
 
 /**
  * The stretch and move that make the glyph's ink fill `frame` (the box
- * Notion's icon of that name inks, on its grid): along each axis the
+ * the icon of that name inks, on its grid): along each axis the
  * stretch that gives its ink the frame's length — its lines staying as
  * heavy — and then the move that lines its near side up with the frame's.
  * A stretch one way turns a slanted line's flat end and a corner's point,

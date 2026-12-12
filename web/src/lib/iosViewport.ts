@@ -6,17 +6,16 @@
  * Chrome, Firefox), as an app's window: interactive-widget=resizes-content.
  * The page under the top bar takes what is left and scrolls to its line
  * there. Laid over the page instead, the keyboard showed a line it covered by
- * sliding the whole window up, the top bar out of sight (seen 2026-11-11:
+ * sliding the whole window up, the top bar out of sight (by
  * 168px). Only the engines that know the key are given it (knowsInteractiveWidget):
  * WebKit — every browser on an iPhone or iPad, the Mac's Safari, the Mac
  * app's window — said in the console each time a page opened that it doesn't
- * (2026-11-12 on an iPhone, 2026-11-22 on the Mac); on a phone there
+ * (on an iPhone and on the Mac); on a phone there
  * phoneWindowHold.ts keeps the window still instead.
  *
  * iOS zooms the page in when a field whose text is under 16px takes focus —
  * the chat's box, a search, a cell — and leaves it zoomed after, the page cut
- * off on the right. Notion's phone pages hold the scale at one (their
- * viewport says maximum-scale=1, seen 2026-10-25); Leafen does so on iOS
+ * off on the right. Leafen holds the scale at one (maximum-scale=1) on iOS
  * alone, where the zoom happens: iPhone Safari still lets a person pinch the
  * page larger, and Android keeps its pinch as it was.
  */

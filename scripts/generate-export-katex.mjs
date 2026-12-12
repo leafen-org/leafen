@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 // files and its license. The server puts the fonts inside the style it
 // writes (workspace_export_document_html_equations.go). An export with
 // equations carries them, so the file draws its equations with no request
-// outside the export, where Notion's loads KaTeX's style from a
+// outside the export, rather than loading KaTeX's style from a
 // CDN. --check fails when the copy differs from the web app's KaTeX;
 // --write makes it again.
 

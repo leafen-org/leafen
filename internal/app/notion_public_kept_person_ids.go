@@ -51,7 +51,10 @@ func notionFilterPersonWord(text string) bool {
 }
 
 // keptPersonUserObject is a person a move kept, as the API and the MCP
-// tools give a user: a person, or an integration as a bot, with no email.
+// tools give a user: a person, or an integration as a bot, with no email —
+// they are outside the workspace, and only a migration reading a staged
+// bundle on the server is given the email kept for them
+// (notion_bundle_kept_emails.go).
 func keptPersonUserObject(person workspacePerson) map[string]any {
 	user := map[string]any{"object": "user", "id": person.UserID, "type": "person", "name": person.DisplayName, "avatar_url": nil, "person": map[string]any{}}
 	if person.Bot {

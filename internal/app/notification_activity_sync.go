@@ -382,7 +382,7 @@ func notificationActivityProjection(
 	// Where the notice leads is the server's own address for the page, as
 	// every notice it makes names one; the tab's is not compared with it:
 	// the tab writes a full-page database's address as its database's ID,
-	// Notion's one address (2026-12-01: every opening of the inbox of a
+	// its one address (2026-12-01: every opening of the inbox of a
 	// workspace with a database someone else edited was refused with 409).
 	if actorID == "" || actorID != activity.ActorID || canonicalKey != activity.ActivityKey {
 		return productNotificationProjection{}, false

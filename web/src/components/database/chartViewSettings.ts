@@ -1,12 +1,11 @@
 import { NUMBER_DECIMAL_PLACES, normalizeNumberFormat, type NumberFormat } from "./numberFormat";
 
 /**
- * A chart view's settings beyond its type, axes and color theme, as Notion's
- * chart settings set them (seen 2026-10-05) and the official API names them:
- * how its groups are ordered, shown and stacked, its range, reference lines,
- * grid lines, axis names, labels, caption, line and donut styles, and a
- * number chart's title, format and color. A setting left unset reads as
- * Notion's default.
+ * A chart view's settings beyond its type, axes and color theme, as the
+ * chart settings set them and the API names them: how its groups
+ * are ordered, shown and stacked, its range, reference lines, grid lines,
+ * axis names, labels, caption, line and donut styles, and a number chart's
+ * title, format and color. A setting left unset reads.
  */
 
 const CHART_SORTS = ["manual", "x_ascending", "x_descending", "y_ascending", "y_descending"] as const;
@@ -23,13 +22,13 @@ export const CHART_LEGEND_POSITIONS = ["off", "bottom", "side"] as const;
 export type ChartLegendPosition = (typeof CHART_LEGEND_POSITIONS)[number];
 export const CHART_DONUT_LABELS = ["none", "value", "name", "name_and_value"] as const;
 export type ChartDonutLabels = (typeof CHART_DONUT_LABELS)[number];
-/** A reference line's colors, in the order Notion's grid shows them; "default" is its 검정색, "gray" its 옅은 회색 (the API's gray and lightgray). */
+/** A reference line's colors, in the order the grid shows them; "default" is its 검정색, "gray" its 옅은 회색 (the API's gray and lightgray). */
 export const CHART_LINE_COLORS = ["default", "gray", "brown", "yellow", "orange", "green", "blue", "purple", "pink", "red"] as const;
 export type ChartLineColor = (typeof CHART_LINE_COLORS)[number];
 export const CHART_LINE_DASHES = ["dash", "solid"] as const;
-/** How many reference lines the screen adds to a chart, as Notion's (seen 2026-11-12); its API takes 100. */
+/** How many reference lines the screen adds to a chart; its API takes 100. */
 export const CHART_LINE_LIMIT = 10;
-/** A number chart's value colors, in the order Notion's letters show them (seen 2026-11-18): its yellow before its orange, as the reference lines'. */
+/** A number chart's value colors, in the order the letters show them: its yellow before its orange, as the reference lines'. */
 export const CHART_TEXT_COLORS = ["default", "gray", "brown", "yellow", "orange", "green", "blue", "purple", "pink", "red"] as const;
 export const CHART_RULE_OPERATORS = [">", ">=", "<", "<=", "=", "!="] as const;
 export type ChartRuleOperator = (typeof CHART_RULE_OPERATORS)[number];
@@ -38,7 +37,7 @@ export const CHART_DECIMALS = NUMBER_DECIMAL_PLACES;
 export type ChartReferenceLine = { id?: string; value: number; label: string; color: ChartLineColor; dashStyle: (typeof CHART_LINE_DASHES)[number] };
 export type ChartColorRule = { operator: ChartRuleOperator; value: number; color: string };
 
-/** How a date X axis groups its days, as Notion's menu lists them (seen 2026-11-06). */
+/** How a date X axis groups its days. */
 export const CHART_DATE_BYS = ["relative", "day", "week", "month", "year"] as const;
 /** The X axis properties whose days group by one of those units. */
 export const CHART_DATE_TYPES: ReadonlySet<string> = new Set(["date", "created_time", "last_edited_time"]);
@@ -47,15 +46,14 @@ export type ChartDateBy = (typeof CHART_DATE_BYS)[number];
 export interface ChartSettings {
   /** How a date X axis groups its days. */
   dateBy: ChartDateBy;
-  /** The day a week starts on by week, 0 Sunday until set to 1 Monday (Notion's "한 주를 시작할 요일", seen 2026-11-12). */
+  /** The day a week starts on by week, 0 Sunday until set to 1 Monday. */
   weekStart: 0 | 1;
-  /** A status axis's groups: its options until set to its status groups (Notion's "그룹 · 옵션", seen 2026-11-12). */
+  /** A status axis's groups: its options until set to its status groups. */
   statusBy: "option" | "group";
   /**
    * What a formula X axis was given to group by: another type than the
    * property's (true), or the result family its group names; its group for
-   * no value shows only with rows unless that is the formula's own family
-   * (Notion's, seen 2026-11-12).
+   * no value shows only with rows unless that is the formula's own family.
    */
   axisGivenAs?: true | string;
   /** How its groups are drawn (chartSort). */
@@ -77,21 +75,20 @@ export interface ChartSettings {
   hideEmptyGroups: boolean;
   /**
    * Its X axis leaves out its groups without rows apart from its own switch,
-   * as Notion's API keeps an x_axis hide_empty_groups given beside the
-   * chart's own another way: the chart leaves them out when either does
-   * (seen 2026-11-12).
+   * as the API keeps an x_axis hide_empty_groups given beside the
+   * chart's own another way: the chart leaves them out when either does.
    */
   axisHidesEmptyGroups: boolean;
   stackBy?: string;
   stackSort: ChartSeriesSort;
   stackOrder: string[];
   hiddenStackGroups: ReadonlySet<string>;
-  /** What it stacks by leaves out its groups without rows (Notion's API stack_by hide_empty_groups, seen 2026-11-12). */
+  /** What it stacks by leaves out its groups without rows. */
   hideEmptyStackGroups: boolean;
   /**
    * How stacked dates group their days, as picked beside the property in its "그룹화" menu, and the day their
-   * weeks start on; a stacked status's groups or options (Notion's, seen 2026-11-12). Until picked, its
-   * property's own (chartStackGrouping).
+   * weeks start on; a stacked status's groups or options. Until picked, its property's own
+   * (chartStackGrouping).
    */
   stackDateBy?: ChartDateBy;
   stackWeekStart: 0 | 1;
@@ -166,8 +163,7 @@ function colorRules(value: unknown): ChartColorRule[] {
 /**
  * Whether a chart offers "누적": only while its own sort goes the X axis's
  * ascending way and it counts or sums — by bars, sideways bars or line, on
- * any X axis (Notion's, seen 2026-11-12: no row by hand, descending or by
- * value, nor for an average, minimum, maximum, median or distinct count).
+ * any X axis.
  */
 export function chartCumulativeOffered(sort: ChartSort, aggregate: string) {
   return sort === "x_ascending" && (aggregate === "count" || aggregate === "sum");
@@ -181,11 +177,10 @@ export function chartCumulativeApplies(settings: Pick<ChartSettings, "cumulative
 const AXIS_SORTS = { manual: "manual", ascending: "x_ascending", descending: "x_descending" } as const;
 
 /**
- * How a chart orders its groups: by its X axis's own sort, which Notion's
+ * How a chart orders its groups: by its X axis's own sort, which the
  * API keeps apart from the chart's (chartGroupSort, which this screen's sort
  * menu clears), unless the chart sorts by value; a rollup's axis, and which
- * way a number's runs, by the chart's sort alone (Notion's, seen 2026-11-12:
- * a number axis given descending with the chart's sort unset runs up).
+ * way a number's runs, by the chart's sort alone.
  */
 function chartSort(config: Config, groupType?: string): ChartSort {
   const chosen = oneOf(CHART_SORTS, config.chartSort, "manual");
@@ -194,14 +189,12 @@ function chartSort(config: Config, groupType?: string): ChartSort {
 }
 
 // The X axes given as another type than their property's that go up whatever sort they were given; the others go by
-// hand (Notion's, seen 2026-11-12: a text's, a formula's of words, a URL's "글 없음 · _x · 9 · 10 · 나무 · apple"
-// ascending or descending, a relation's "관계 없음 · Banana · zeta · 가나다", a status's by its options; a select's
-// "B · C · a · 선택 없음 · 가" and people by their IDs).
+// hand.
 const GIVEN_AXIS_ASCENDING: ReadonlySet<string> = new Set(["title", "rich_text", "url", "email", "phone", "formula", "relation", "status"]);
 
 /**
  * Its X axis's own sort as the views API keeps it (none once this screen sorts the chart): for an axis given as
- * another type than its property's, the one Notion's chart goes by whatever it was given.
+ * another type than its property's, the one the chart goes by whatever it was given.
  */
 function chartAxisOwnSort(config: Config, groupType?: string): ChartSeriesSort | undefined {
   const own = CHART_SERIES_SORTS.find((sort) => sort === config.chartGroupSort);
@@ -219,8 +212,7 @@ function chartAxisGivenAs(config: Config): true | string | undefined {
 
 /**
  * A sort as its X axis's type takes it: a number's by hand goes up, and
- * dates by when (Notion's, seen 2026-11-06), or by value where the views
- * API says so (seen 2026-11-12).
+ * dates by when, or by value where the views API says so.
  */
 function typedChartSort(sort: ChartSort, groupType?: string): ChartSort {
   if (groupType === "number" && sort === "manual") return "x_ascending";
@@ -231,27 +223,18 @@ function typedChartSort(sort: ChartSort, groupType?: string): ChartSort {
 /**
  * The sort a chart's settings show and ✓, and the one "누적" goes by: the
  * views API keeps the chart's own sort apart from its X axis's, which it
- * draws by (chartSort). Notion's settings show the chart's own wherever the
+ * draws by (chartSort). The settings show the chart's own wherever the
  * API gave one, "수동" too, as given — none where their menu doesn't list it
- * (chartShownAxisSort) — and the axis's where it gave none; "누적" goes
- * by the chart's own alone, as given, unset or "manual" reading by hand
- * along every axis (seen 2026-11-18 in Chrome at 1440, a select axis given
- * each way through the API: axis by hand and chart descending showed 단계
- * 내림차순 over bars drawn by hand; axis descending and chart ascending
- * showed 단계 오름차순 and offered 누적, which added up the bars in their
- * descending order; axis ascending and no chart sort showed 단계 오름차순
- * without 누적, and given 누적 drew none; axis descending and chart "manual"
- * showed 수동 over descending bars; seen 2026-12-08 in two tabs, months and
- * a number given only an axis sort, ascending or descending, or a chart sort
- * "manual" offered no 누적 though drawn by when or going up, where a screen's
- * pick of either axis writes x_ascending and offers it).
+ * (chartShownAxisSort) — and the axis's where it gave none; "누적" goes by the
+ * chart's own alone, as given, unset or "manual" reading by hand along every
+ * axis.
  */
 function chartShownSort(config: Config, drawn: ChartSort) {
   const given = CHART_SORTS.find((sort) => sort === config.chartSort);
   return { ownSort: given ?? "manual", shownSort: given ?? drawn, sortGiven: given !== undefined };
 }
 
-/** A chart view's settings, each as set or as Notion's default. */
+/** A chart view's settings, each as set or. */
 export function chartSettings(config: Config, groupType?: string): ChartSettings {
   const decimals = finite(config.chartDecimals);
   const sort = typedChartSort(chartSort(config, groupType), groupType);
@@ -273,15 +256,14 @@ export function chartSettings(config: Config, groupType?: string): ChartSettings
     stackStatusBy: config.chartStackStatusBy === "group" ? "group" : "option",
     groupStyle: oneOf(CHART_GROUP_STYLES, config.chartGroupStyle, "normal"),
     // The legend switch of bars and lines hides it apart from the donut's choice, the views API's legend_position, and a
-    // donut shows it 꺼짐 too until a place is picked (Notion's, seen 2026-11-18 in Chrome: a line's switch off left no
-    // legend_position and its donut listed 꺼짐 and drew none; 하단 picked wrote "bottom" and drew it).
+    // donut shows it 꺼짐 too until a place is picked.
     legend: config.chartLegendHidden === true ? "off" : oneOf(CHART_LEGEND_POSITIONS, config.chartLegendPosition, "bottom"),
     yMin: finite(config.chartYMin),
     yMax: finite(config.chartYMax),
     referenceLines: chartReferenceLines(config.chartReferenceLines),
     gridLines: oneOf(CHART_GRID_LINES, config.chartGridLines, "horizontal"),
     axisLabels: oneOf(CHART_AXIS_LABELS, config.chartAxisLabels, "none"),
-    // Data labels show unless turned off, as a new Notion chart's do.
+    // Data labels show unless turned off, as a new chart's do.
     showDataLabels: config.chartShowDataLabels !== false,
     showCaption: config.chartShowCaption === true,
     caption: text(config.chartCaption),
@@ -317,31 +299,25 @@ export function chartRuleColor(value: number, rules: readonly ChartColorRule[]) 
 }
 
 /**
- * A color theme picked from "색상", as Notion's screen writes it (seen
- * 2026-11-18 in Chrome, its views API read after each pick): the theme
- * itself, "auto" too; one of many colors (자동, 다양한 색상) turns value
- * colors off, color_by_value false, where one color keeps them.
+ * A color theme picked from "색상": the theme itself, "auto" too; one of
+ * many colors (자동, 다양한 색상) turns value colors off, color_by_value
+ * false, where one color keeps them.
  */
 export function chartThemePatch(theme: string): Record<string, unknown> {
   return theme === "auto" || theme === "colorful" ? { chartColorTheme: theme, chartColorByValue: false } : { chartColorTheme: theme };
 }
 
 /**
- * What a donut's slices are labeled with: none until picked, as Notion's
- * donut draws one its settings never labeled (seen 2026-11-18 in Chrome at
- * 1440, "데이터 레이블 없음": a number chart made a donut, and a donut its
- * views API made with no donut_labels). Its type change labels a donut made
- * from bars or a line (chartTypeChangePatch).
+ * What a donut's slices are labeled with: none until picked, as a
+ * donut draws one its settings never labeled. Its type change labels a
+ * donut made from bars or a line (chartTypeChangePatch).
  */
 export function chartDonutLabels(config: Config): ChartDonutLabels {
   return oneOf(CHART_DONUT_LABELS, config.chartDonutLabels, "none");
 }
 
 /**
- * The settings a chart takes when its type changes, as Notion's screen writes
- * them (seen 2026-10-05; 2026-11-18 in Chrome at 1440, every change among
- * column, bar, line, donut and number in two tabs and databases, its views
- * API read after each, and the labels' ways once more in a third):
+ * The settings a chart takes when its type changes:
  * - among column, bar and line, nothing but the type;
  * - from one of those to a donut, its slices go from the largest and its X
  *   axis's own sort ascending, and its slices are labeled with their values

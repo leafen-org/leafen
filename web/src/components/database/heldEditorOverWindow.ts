@@ -2,9 +2,9 @@ import { cellBoxIntoWindow } from "./cellBoxInWindow";
 
 /**
  * Stands the held cell's editor, drawn open with its view's control's window
- * (chosenCellHeld.ts), over that window, as Notion's: there both are in the
- * page's overlay container and the editor, opened with the window, is drawn
- * over it (seen 2026-11-17 at 1440 in two tabs, after the action only).
+ * (chosenCellHeld.ts), over that window: there both are in the page's
+ * overlay container and the editor, opened with the window, is drawn over
+ * it.
  * Leafen's editor is in its cell, inside its block's row, which stacks its
  * own (EditorBlocks .blockRow, z-index 1) under every window (overlayLayer,
  * 2000 up); raising the row would lay the whole table over the window. So the

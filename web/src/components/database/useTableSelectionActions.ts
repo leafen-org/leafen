@@ -50,8 +50,8 @@ export function useTableSelectionActions({
   snapshot, operations, readOnly, rootRef, pageNames, properties, allRows, projection, groupProperty, selectedRows, selectedList,
   chooseRows, focusLifecycle, mutate, updateViewConfig,
 }: TableSelectionActionsInput) {
-  // Selected rows go to other apps as their pages, and to a page in Leafen as copies of them, as
-  // Notion's (rowPagesClipboard.ts), cut ones as leaving their database for it; a paste in a table still takes the rows' values.
+  // Selected rows go to other apps as their pages, and to a page in Leafen as copies of them (rowPagesClipboard.ts), cut ones as
+  // leaving their database for it; a paste in a table still takes the rows' values.
   function copySelected(cut = false) {
     const rows = selectedList;
     if (!rows.length) return;
@@ -65,7 +65,7 @@ export function useTableSelectionActions({
   const copyCells = (rows: readonly GraphRow[], shown: readonly GraphProperty[]) => copyTableCells(snapshot.dataSource.id, rows, shown, snapshot.propertyValueContext);
   const tableRowsClipboard = (rows: readonly GraphRow[], shown: readonly GraphProperty[]) => tableCellsClipboard(snapshot.dataSource.id, rows, shown, snapshot.propertyValueContext);
   // Selected rows go to the trash with their sub-items, a sub-item whose row goes too not sent again; one pressed
-  // while another is out goes too, as every write does (mutate; the bar's trash waits on no save: 2026-11-19).
+  // while another is out goes too, as every write does (mutate; the bar's trash waits on no save).
   function deleteSelected() {
     const byId = new Map(allRows.map((row) => [row.id, row])), chosen = chosenRowsOf(selectedRows);
     const underSelected = (row: GraphRow) => {
@@ -78,7 +78,7 @@ export function useTableSelectionActions({
     void mutate("rows:delete", (context) => operations.deleteRows(mutation.rowIds, context));
   }
   // The copies go after the last row shown, in the order their rows show, those the filter hides copied too, and the shown ones'
-  // are selected in place of their rows, as in Notion (copiesPlace); a copy for each chosen line (seen 2026-11-24: 나 ticked twice, two copies), placed by the last.
+  // are selected in place of their rows (copiesPlace); a copy for each chosen line, placed by the last.
   function duplicateSelected() { duplicateRowsSelectingCopies([...selectedRows], [...selectedRows]); }
   function duplicateRowsSelectingCopies(chosen: readonly string[], lines?: readonly string[]) {
     const parents = new Map(projection.rows.map(({ row }) => [row.id, row.parentId ?? null]));
@@ -101,7 +101,7 @@ export function useTableSelectionActions({
     const more = rootRef.current?.querySelector<HTMLElement>("[data-table-selection-more]");
     const first = [...rootRef.current?.querySelectorAll<HTMLElement>("[data-table-row-id]") ?? []]
       .find((row) => selectedRows.has(row.dataset.tableLine ?? ""));
-    // One row: its page item menu (rowMenuByKey.ts), as Notion's (seen 2026-11-12); one row on two lines is two (seen 2026-11-24).
+    // One row: its page item menu (rowMenuByKey.ts); one row on two lines is two.
     if (selectedRows.size === 1 && first) { openRowMenuByKey(() => operations.openRowContextMenuFromElement(selectedList[0].id, first, duplicateSelected)); return; }
     if (selectedRows.size < 2 || !first || !operations.openRowsContextMenuAt) { more?.click(); return; }
     const row = first.getBoundingClientRect();

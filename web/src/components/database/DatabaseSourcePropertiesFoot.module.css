@@ -1,0 +1,42 @@
+/* The properties screen's foot: "+ 새 속성" and "삭제한 속성 ›". Where the
+   screen is a menu or a phone's sheet its rows lie among the screen's own
+   (DatabaseSourceProperties.module.css). */
+.foot {
+  display: contents;
+}
+
+/* In the view settings panel it stays at the panel's bottom while the list
+   over it scrolls alone (DatabaseSourcePropertiesScroll.module.css), as the
+   search stays at its top: 8 under the list's last row at the list's end, a
+   hairline 8 in from its rows' ends over them, its 28px rows a pixel apart
+   from the panel's row edges, 8 over the panel's bottom, which it takes from
+   the panel's own foot. */
+[data-view-settings-screen]:not([data-phone-settings] *) > * > .foot {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 2px -4px -8px;
+  padding: 9px 0 8px;
+  background: var(--bg-app);
+}
+[data-view-settings-screen]:not([data-phone-settings] *) > * > .foot:empty {
+  display: none;
+}
+[data-view-settings-screen]:not([data-phone-settings] *) > * > .foot::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 8px;
+  height: 1px;
+  background: var(--menu-divider);
+}
+[data-view-settings-screen]:not([data-phone-settings] *) > * > .foot > div {
+  padding-top: 0;
+  border-top: 0;
+}
+[data-view-settings-screen]:not([data-phone-settings] *) > * > .foot > div > :is(button, a) {
+  height: 28px;
+}

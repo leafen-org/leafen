@@ -126,6 +126,8 @@ export interface Page extends Timestamped {
   notionIcon?: Record<string, unknown> | null;
   /** Whether the page's body holds any block, which its icon shows when it has none of its own. */
   hasContent?: boolean;
+  /** The address of the site the page is published as, while its workspace shows the published bar; "" for none (the page list's word, PublishedSiteBanner). */
+  sitePath?: string;
   cover?: string;
   coverPosition?: number;
   font?: PageFont;
@@ -172,12 +174,14 @@ export interface Page extends Timestamped {
   /** Transient client-side order from the remote database row query. Never persisted. */
   __databaseRowOrder?: number;
   isFavorite?: boolean;
-  /** Local Notion-style "Share to web" flag. It controls UI/link semantics only. */
+  /** Local "Share to web" flag. It controls UI/link semantics only. */
   isPublic?: boolean;
   /** Non-persisted hints from bootstrap so first paint can match late-loaded block layout. */
   layoutHints?: PageLayoutHints;
   inTrash?: boolean;
   trashedAt?: string | null;
+  /** In the trash, and its reader may not bring it back: they may only read or comment on it. */
+  restoreClosed?: boolean;
   blockTreeLifecycleJobId?: string | null;
   commentDeleteLifecycleJobId?: string | null;
   databaseRowMoveGeneration?: string | null;

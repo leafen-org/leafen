@@ -23,7 +23,7 @@ import { rowOrderWithNew, rowsInViewOrder } from "./viewRowOrder";
 import { isNonEmptyStoredValue } from "./PropertyTypeChangeConfirm";
 import { fillRowFromTemplate, makeRowFrom, rowStartFrom } from "./useDefaultTemplateRows";
 import { newPageTemplate } from "./viewDefaultTemplate";
-import { madeFromTemplate, readDatabaseTemplatesAhead, rowTemplateToMakeFrom, rowTemplateValues, rowWithTemplateIcon } from "@/lib/rowTemplateHere";
+import { madeFromTemplate, readDatabaseTemplatesAhead, rowTemplateToMakeFrom, rowTemplateValues, rowWithTemplateIcon, templateRowTakesTitleFocus } from "@/lib/rowTemplateHere";
 import { makeRowsFromTemplate } from "@/lib/rowMadeHere";
 import type { DatabaseToolbarCommands } from "./databaseToolbarModel";
 import type { AutomationSurface } from "./DatabaseToolbarMenus";
@@ -147,8 +147,8 @@ export function NativeDatabaseToolbarMount({
   /** Hears the task "스프린트" relation while the sprints are on, for the view's own menus. */
   /** A locked database's "필터 초기화", while the viewer's own filters and sorts apply. */
   onResetOwnQuery?(): void;
-  /** Opens a page New made, as the view opens its pages; given the row when it was made here. */
-  onRowCreated?(rowId: string, row?: GraphRow): void;
+  /** Opens a page New made, as the view opens its pages; given the row when it was made here, and `titleLeft` when its title takes no caret (templateRowTakesTitleFocus). */
+  onRowCreated?(rowId: string, row?: GraphRow, titleLeft?: boolean): void;
   onSearchChange(value: string): void;
   commandsRef?: MutableRefObject<DatabaseToolbarCommands | null>;
   /** The database block the toolbar is of: its folded tools a person keeps inline; its start panel a linked view's "←" opens. */
@@ -177,7 +177,7 @@ export function NativeDatabaseToolbarMount({
   useEffect(() => { reportTaskFeatures.current?.(configuration?.taskFeatures ?? null); }, [configuration?.taskFeatures]);
   const dataSourcesSurface = useContext(DatabaseDataSourcesContext);
   const sprints = useDatabaseSprintSurface({
-    session, pageId, dataSourceId: source.id,
+    session, pageId, dataSourceId: source.id, properties,
     // A reader has no toolbar configuration to tell, and a linked view's tab still names its sprint.
     taskDatabase: configuration?.taskFeatures?.tasks?.enabled === true || (readOnly === true && Boolean(contextPageId) && contextPageId !== pageId),
     onChanged: () => void dataSourcesSurface?.reread(),
@@ -201,7 +201,7 @@ export function NativeDatabaseToolbarMount({
   useEffect(() => () => service?.dispose(), [service]);
   const unanswered = useToolbarSettingsRead({
     service, pageId, dataSourceId: source.id, readOnly, configurationReady, properties, onError,
-    dependencies: configuration?.taskFeatures?.dependencies, onReset: () => { setConfiguration(null); setTemplateChanges([]); },
+    features: configuration?.taskFeatures, onReset: () => { setConfiguration(null); setTemplateChanges([]); },
   });
   // The templates New offers are read ahead, and again as the tab comes
   // back, so a row made from one shows its body at once (rowTemplateHere.ts).
@@ -224,12 +224,12 @@ export function NativeDatabaseToolbarMount({
     ),
     [activeView, configuration, filterGraph, source, views],
   );
-  const filterSnapshot = useMemo(() => nativeDatabaseFilterSnapshot({
+  const filterSnapshot = useMemo(() => ({ ...nativeDatabaseFilterSnapshot({
     currentUserId: session?.user.id ?? "",
     graph: filterGraph,
     snapshotIdentity,
     workspaceId,
-  }), [filterGraph, session?.user.id, snapshotIdentity, workspaceId]);
+  }), currentPageId: contextPageId ?? pageId }), [contextPageId, filterGraph, pageId, session?.user.id, snapshotIdentity, workspaceId]);
   const contextIdentity = `${session?.user.id ?? "anonymous"}:${workspaceId}:${pageId}:${source.id}:${activeView.id}`;
   const generation = useRef({ contextIdentity: "", snapshotIdentity: "", value: 0 });
   if (generation.current.contextIdentity !== contextIdentity || generation.current.snapshotIdentity !== snapshotIdentity) {
@@ -246,7 +246,7 @@ export function NativeDatabaseToolbarMount({
   );
   // Its menus start over when another view is chosen, but not when the chosen
   // view left with its source (moved to the trash or unlinked from "데이터 소스
-  // 관리"): that list stays open, as Notion's (seen 2026-11-03).
+  // 관리"): that list stays open.
   const menuView = useRef({ view: activeView.id, source: activeView.dataSourceId, token: activeView.id });
   if (menuView.current.view !== activeView.id) {
     const left = !dataSources.some(({ id }) => id === menuView.current.source);
@@ -316,10 +316,10 @@ export function NativeDatabaseToolbarMount({
     type TemplateOperation = Parameters<typeof mutate>[1];
     // A template's change shows on its menus at once and goes to the server
     // behind it, one after another, each by the revision the server last gave
-    // (a press answers on the next frame). Shown
-    // once answered and read again, a new template's page opened 677–709 ms
-    // after the press on a NAS's 100 ms round trip (2026-11-13). Refused, the
-    // settings are read again and the person hears why.
+    // (a press answers on the next frame). Shown once answered and read
+    // again, a new template's page opened 677–709 ms after the press on a
+    // NAS's 100 ms round trip. Refused, the settings are read again and the
+    // person hears why.
     function sendTemplate(context: DatabaseToolbarOperationContext, templateId: string, show: TemplateChange | null,
       build: (template: TemplateWire | undefined) => TemplateOperation | null) {
       if (show) setTemplateChanges((changes) => [...changes, show]);
@@ -408,13 +408,13 @@ export function NativeDatabaseToolbarMount({
         const template = templateId ? templateById(configuration, templateId) : start?.template;
         const filterSeeds = () => graphViewFilterSeeds(currentSnapshot.current.properties, currentSnapshot.current.activeView,
           { currentUserId: session?.user.id, currentPageId: contextPageId ?? pageId }, nativeBoardQueryBounds);
-        // New makes its row first, at the top, as Notion's.
+        // New makes its row first, at the top.
         const first = rows.filter((row) => !row.subitemParentId)
           .reduce<GraphRow | undefined>((top, row) => !top || row.position < top.position ? row : top, undefined);
         // A view keeping its own order shows rows it hasn't placed after
-        // those it has, so New places its row there as Notion's: a table's,
-        // list's or gallery's first, a board's last (viewRowOrder.ts). The
-        // place is no step of ⌘Z of its own, as the table's "+ 새 페이지".
+        // those it has, so New places its row there: a table's, list's or
+        // gallery's first, a board's last (viewRowOrder.ts). The place is
+        // no step of ⌘Z of its own, as the table's "+ 새 페이지".
         const placeNew = (row: GraphRow) => {
           const view = currentSnapshot.current.activeView;
           const place = view.type === "board" ? "last" : view.type === "table" || view.type === "list" || view.type === "gallery" ? "first" : null;
@@ -430,14 +430,13 @@ export function NativeDatabaseToolbarMount({
         // body as read ahead here (rowTemplateHere.ts); its making names the
         // template, which fills what it leaves empty as the server makes it.
         // It takes what the view's filters ask for where the template leaves
-        // it empty, as Notion's New (seen 2026-11-06: 담당 "나" from the
-        // view's filter, the title from the template).
+        // it empty.
         if (template && tableAdapter) {
           const seeds = {
             ...Object.fromEntries(Object.entries(filterSeeds()).filter(([id]) => !isNonEmptyStoredValue(template.properties[id]))),
             ...session ? rowTemplateValues(session, template, properties, source.id) : {},
           };
-          // New puts the page first, as Notion's (seen 2026-11-05: over the table's first row).
+          // New puts the page first.
           const making = session ? rowTemplateToMakeFrom(session, template.id, start ?? {}) : null; // Unread, as start names the view's default.
           const made = await makeRowsFromTemplate(making?.template,
             () => tableAdapter.createRow(source, null, null, graphCurrent(context), seeds, first?.id, undefined, false, true));
@@ -449,18 +448,18 @@ export function NativeDatabaseToolbarMount({
           const row = looked !== made ? tableAdapter.publishCreatedRow(looked, graphCurrent(context)) ?? made : made;
           // Its page opens with the body copied here; the row shown meanwhile is this New's own change.
           await given?.shown;
-          onRowCreatedRef.current?.(row.id, row);
+          onRowCreatedRef.current?.(row.id, row, !templateRowTakesTitleFocus());
           if (session && given) {
             fillRowFromTemplate(session, row, template.id, (filled) => tableAdapter.publishCreatedRow(filled, () => true),
               (rowId) => shownRows.current.find(({ id }) => id === rowId), (error) => onErrorRef.current(error), given);
           }
           return row;
         }
-        // It starts with what the view's filters ask for, as Notion's does.
-        // As in Notion, New opens the page it made: its place and its page
-        // come with the row, drawn with it (the adapter's `alongside`) — set
-        // once the making settled, the page's database was drawn a second
-        // time before the page (2026-11-15, NAS condition, CPU ×2).
+        // It starts with what the view's filters ask for. New
+        // opens the page it made: its place and its page come with the row,
+        // drawn with it (the adapter's `alongside`) — set once the making
+        // settled, the page's database was drawn a second time before the
+        // page.
         let opened = false;
         const open = (made: GraphRow) => {
           opened = true;
@@ -474,10 +473,9 @@ export function NativeDatabaseToolbarMount({
         return row;
       },
       async createTemplate(input, context) {
-        // A new template's statuses read as their default without keeping it,
-        // as Notion's (seen 2026-11-08: "● 시작 전", and the template and a
-        // row made from it switched when the default did). It shows and opens
-        // at once, its page read once the server has made it.
+        // A new template's statuses read as their default without keeping it.
+        // It shows and opens at once, its page read once the server has made
+        // it.
         const made: TemplateWire = { id: input.id, name: input.name, icon: "", title: "", properties: {}, isDefault: false,
           position: input.position, templateAuthorityRevision: 0, deleted: false, updatedAt: new Date().toISOString() };
         const sent = sendTemplate(context, input.id, (shown) => shown.some(({ id }) => id === made.id) ? shown : [...shown, made],

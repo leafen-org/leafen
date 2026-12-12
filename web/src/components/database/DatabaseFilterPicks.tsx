@@ -14,11 +14,11 @@ const pickLabel = (pick: FilterPick) => pick.label;
 const pickNote = (pick: FilterPick) => pick.note ? <small className={noteStyles.note}>{pick.note}</small> : null;
 
 /**
- * People or pages to choose as many of as wanted, as Notion's pill editor
- * (seen 2026-11-04): a field holding the chosen ones as chips with "×" and
- * "ⓧ" clearing them, finding the others, the focus left in it after "×"
- * (seen 2026-11-12); then the list — its relative choices first, without
- * icons — the chosen ones marked "✓" at their end.
+ * People or pages to choose as many of as wanted, as a filter pill's editor:
+ * a field holding the chosen ones as chips with "×" and "ⓧ" clearing them,
+ * finding the others, the focus left in it after "×"; then the list — its
+ * relative choices first, without icons — the chosen ones marked "✓" at
+ * their end.
  */
 export function FilterPicks({ label, placeholder, leads, picks, value, pages, onChange, onCleared }: {
   label: string;
@@ -29,7 +29,7 @@ export function FilterPicks({ label, placeholder, leads, picks, value, pages, on
   pages?: boolean;
   value: unknown;
   onChange(value: unknown[] | undefined): void;
-  /** After "ⓧ" emptied it: a pill's editor closes, as Notion's (seen 2026-11-12). */
+  /** After "ⓧ" emptied it: a pill's editor closes. */
   onCleared?(): void;
 }) {
   const labels = databaseViewLabels();
@@ -44,7 +44,7 @@ export function FilterPicks({ label, placeholder, leads, picks, value, pages, on
   };
   const found = query.trim().toLocaleLowerCase();
   const shown = pages ? relationPagesFound(all, query, pickLabel) : all.filter((pick) => !found || pick.label.toLocaleLowerCase().includes(found));
-  // The first lit, the arrows moving it and Enter choosing it, as the options' list (Notion's, seen 2026-11-06).
+  // The first lit, the arrows moving it and Enter choosing it, as the options' list.
   const [lit, setLit] = useState(0);
   const litIndex = Math.min(lit, shown.length - 1);
   const row = (pick: FilterPick, index: number) => (

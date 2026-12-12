@@ -9,7 +9,7 @@ type CardPage = Pick<Page, "icon" | "iconType"> & { workspaceId?: string };
 type Card = { page: CardPage; title: string; time: string };
 
 /**
- * The picture above "이 버전 복원", as Notion's (measured 2026-11-12): four
+ * The picture above "이 버전 복원": four
  * 166×123 cards lying back in perspective, 8px apart — the page as it is now
  * in front, the version to restore three times behind it — and the version
  * to restore flat on top, called "현재 버전". Over and over it fades off,

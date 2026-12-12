@@ -17,7 +17,7 @@ import (
 // done while what it holds is not (pageDuplicationCopyUnfinishedUnder).
 // Copied while it was still being filled, a copy gave a copy of what it held
 // so far, its title alone for a page of hundreds and 165 of 301 pages for a
-// page under one, and ended as done (seen 2026-12-06).
+// page under one, and ended as done.
 func pageDuplicationSourceBusy(app core.App, source *core.Record, ownerID string) (bool, error) {
 	if source.GetString("duplication_source_job_id") != "" || source.GetString("duplication_target_job_id") != "" {
 		return true, nil

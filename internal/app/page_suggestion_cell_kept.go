@@ -9,9 +9,8 @@ import (
 )
 
 // One character typed over a simple table cell's words while suggesting
-// keeps the first of those words' characters that is the same, as Notion's
-// cell does (seen 2026-12-03 in Chrome, two tabs at different times, both
-// test accounts): "o" over "echo foxtrot" strikes "ech" and " foxtrot" and
+// keeps the first of those words' characters that is the same: "o" over
+// "echo foxtrot" strikes "ech" and " foxtrot" and
 // leaves the "o" between them standing, the card "삭제: “ech foxtrot”"; "r"
 // over "bravo" strikes "b" and "avo"; "l" over "hotel" strikes "hote". It is
 // a replacement still, the caret just after its last struck character: the

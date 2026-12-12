@@ -46,11 +46,10 @@ export function usePageLayoutTabEnvironment() {
 export const PageLayoutTabDraftContext = createContext<((environment: PageLayoutTabEnvironment) => PageLayoutTabEnvironment) | null>(null);
 
 /**
- * The page holding a database page's database, where no view of it gives
- * the tabs their environment — a database page at its own address, or a
- * peek away from its database: a tab reads it for its source, as that page's
- * own view does, its layout's tabs' sources with it (Notion's, seen
- * 2026-11-12: the tab's table with filter, sort, search and "새로 만들기").
+ * The page holding a database page's database, where no view of it gives the
+ * tabs their environment — a database page at its own address, or a peek
+ * away from its database: a tab reads it for its source, as that page's own
+ * view does, its layout's tabs' sources with it.
  */
 export type PageLayoutTabHolder = { session: Session; pageId: string; workspaceId: string };
 
@@ -61,9 +60,9 @@ export function usePageLayoutTabHolder() {
 }
 
 /**
- * Where a tab's view shows, as Notion's (seen 2026-10-12): on a database page
- * ("page") its bar keeps filter, sort, search and new beside the tabs; in the
- * layout builder ("builder") its settings too. Neither adds or names views.
+ * Where a tab's view shows: on a database page ("page") its bar keeps filter,
+ * sort, search and new beside the tabs; in the layout builder ("builder") its
+ * settings too. Neither adds or names views.
  */
 export type PageLayoutTabMode = "page" | "builder";
 
@@ -73,13 +72,13 @@ export function usePageLayoutTabMode() {
   return useContext(PageLayoutTabModeContext);
 }
 
-/** The layout builder's "보기 복제 · 보기 삭제" at the end of a tab's view settings, as Notion's (seen 2026-10-12). */
+/** The layout builder's "보기 복제 · 보기 삭제" at the end of a tab's view settings. */
 export type PageLayoutTabActions = { duplicate(): void; remove(): void };
 
 export const PageLayoutTabActionsContext = createContext<PageLayoutTabActions | null>(null);
 
 /**
- * A one-way relation tab's rows, which Notion's tabs don't offer, named as
+ * A one-way relation tab's rows, named as
  * its view's filter: "Related to 〈the open page's database〉 (〈the
  * relation〉)", a pill set by the layout that the view can't change. A
  * two-way relation's are its view's own filter instead (PageLayoutTabView).

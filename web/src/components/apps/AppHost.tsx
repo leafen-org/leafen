@@ -8,7 +8,7 @@ import { FullscreenIcon } from "@/components/icons";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { appMaker, appText } from "@/components/admin/administratorAppsApi";
 import { useProductPages } from "@/components/product/productPagesContext";
-import { pushRoute } from "@/lib/router";
+import { PAGES_PATH, pushRoute } from "@/lib/router";
 import { announceWorkspaceOpen } from "@/lib/workspaceOpenEvents";
 import { serverPath } from "@/lib/serverOrigin";
 import { appCallAnswerer, type AppToken } from "./appCalls";
@@ -27,6 +27,7 @@ import { consentToApp } from "./personAppsApi";
 import { forgetAppTenancy, useChosenAppTenancy } from "./appTenancyChoice";
 import styles from "./AppHost.module.css";
 import { AppUnavailableNotice, useAppAvailability } from "./AppUnavailable";
+import { useAppStillUsable } from "./useAppStillUsable";
 import { resetDocumentChrome, setDocumentChrome } from "@/lib/documentChrome";
 import { onAppsChanged } from "@/lib/appsChangedEvents";
 import { useAppHomeScreenManifest } from "./useAppHomeScreenManifest";
@@ -92,8 +93,13 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   const nonceRef = useRef("");
   const portRef = useRef<MessagePort | null>(null);
   const tokenRef = useRef<AppToken>({ token: "", expiresAt: 0 });
+  // An open app taken from the person, stopped or removed shows why in its
+  // place; its frame stays, hidden, so what was typed in it and not yet sent
+  // is still there when the app is given back.
+  const stillUsable = useAppStillUsable(session, phase.kind === "ready" ? phase.app : null);
+  const revoked = phase.kind === "ready" && !stillUsable;
   // Why the app isn't the person's to open here, once the list says so.
-  const availability = useAppAvailability(session, { slug }, tenancy, phase.kind === "missing");
+  const availability = useAppAvailability(session, { slug }, tenancy, phase.kind === "missing" || revoked);
   const loadsRef = useRef(0);
   const pathRef = useRef(subpath);
   // When this app began opening: the waiting line keeps one clock across the loading state and the frame.
@@ -147,11 +153,11 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   }, [tenancy, session, slug, consented, attempt]);
 
   const app = phase.kind === "ready" ? phase.app : null;
-  // The tab says the app it shows, not the page opened before (2026-10-16).
+  // The tab says the app it shows, not the page opened before.
   const appTitle = app ? appText(app.name, i18n.language) : "";
   // A stopped or revoked app's notice keeps the app's name in the tab, as
   // its top bar does, so it reads as the same screen.
-  const missingTitle = phase.kind === "missing" && availability?.name ? appText(availability.name, i18n.language) : "";
+  const missingTitle = (phase.kind === "missing" || revoked) && availability?.name ? appText(availability.name, i18n.language) : "";
   useEffect(() => {
     if (appTitle || missingTitle) setDocumentChrome({ title: appTitle || missingTitle });
     else if (phase.kind === "missing" || phase.kind === "unreachable") resetDocumentChrome();
@@ -163,7 +169,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   // The server's address from outside changed — turned on in the settings
   // window over the app, say: the app opens anew at it, as the addresses it
   // gives people and their programs come from it (homeUrl), not still the
-  // http one a note just said to change (2026-11-13).
+  // http one a note just said to change.
   const homeOrigin = phase.kind === "ready" ? new URL(phase.app.homeUrl).origin : "";
   useEffect(() => {
     if (!homeOrigin) return undefined;
@@ -179,7 +185,8 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   }, [homeOrigin]);
   const name = app ? appText(app.name, i18n.language) : "";
   const maker = appMaker(app?.developer.name ?? "", app?.builtin, i18n.language);
-  useAppHomeScreenManifest(app?.manifestUrl);
+  useAppHomeScreenManifest(app?.manifestUrl, phase.kind !== "loading", name,
+    app?.drawHomeScreenIcon && session ? { session, installId: app.installId } : undefined);
   const { frameStyle, waiting, onChannelReady, onChannelOpened, onFrameLoad } = useAppFrameReveal(nonceRef.current);
   // An app the server didn't answer for opens by itself once the server may answer again (lib/serverReach).
   useEffect(() => {
@@ -241,7 +248,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   // The full window holds while the app is open; leaving the app gives
   // Leafen's sidebar and the bands over the app back. Laid out with the
   // app's own bar, so no frame shows the full window beside the sidebar.
-  const showingFull = fullWindow && phase.kind === "ready";
+  const showingFull = fullWindow && phase.kind === "ready" && !revoked;
   useLayoutEffect(() => {
     setChromeHidden(showingFull);
     setAppFullWindow(showingFull);
@@ -278,7 +285,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   };
 
   // Until the list names the app, the bar stays empty: a page's "새 페이지" read
-  // as if a page were opening (2026-11-05).
+  // as if a page were opening.
   if (phase.kind === "loading") {
     const loadingName = phase.name ? appText(phase.name, i18n.language) : "";
     return <><TopBar title={loadingName} crumbs={loadingName ? undefined : <></>} />
@@ -303,7 +310,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
       <>
         <TopBar title={appText(current.consent.name, i18n.language)} />
         <AppConsentDialog consent={current.consent} again busy={consentBusy} error={consentError} onAgree={() => void agree()}
-          onClose={() => pushRoute("/")} />
+          onClose={() => pushRoute(PAGES_PATH)} />
       </>
     );
   }
@@ -317,9 +324,14 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
     );
   }
   if (phase.kind === "missing") {
+    // While the reason is asked the bar stays empty, as its notice does and
+    // as while the app opens: an app in the trash, stopped or not given to
+    // the person is there, and only an answer that names no app says it
+    // isn't found.
     const named = availability?.name ? appText(availability.name, i18n.language) : "";
+    const asking = !named && availability === undefined;
     return (
-      <><TopBar title={named || t("appHost.missingTitle")} />
+      <><TopBar title={named || (asking ? "" : t("appHost.missingTitle"))} crumbs={asking ? <></> : undefined} />
         <div className={styles.state} data-app-missing>
           <AppUnavailableNotice availability={availability} session={session} onRetry={() => setAttempt((value) => value + 1)} />
         </div></>
@@ -329,7 +341,11 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
   return (
     <div className={styles.host} data-app-host={slug} data-app-full-window={showingFull ? "true" : undefined}>
       {showingFull ? null : <TopBar title={name} />}
-      {showingFull ? (
+      {revoked ? (
+        <div className={styles.state} data-app-missing data-app-taken-away>
+          <AppUnavailableNotice availability={availability} session={session} onRetry={() => setAttempt((value) => value + 1)} />
+        </div>
+      ) : showingFull ? (
         <div className={styles.bar}>
           <span className={styles.title}>{name}</span>
           <span className={styles.badge}>{t("appHost.badge")}</span>
@@ -369,7 +385,7 @@ export default function AppHost({ slug, subpath }: { slug: string; subpath: stri
           usable={{ installId: phase.app.installId, tenancyKey: phase.app.tenancyKey, name: phase.app.name, slug: phase.app.slug }} />
       ) : null}
       {flooded ? <AppFrameStopped onReopen={reopen} /> : (
-        <AppFrameBox className={styles.frameBox} waiting={waiting} since={loadingSince.current} label={t("appHost.loading")}
+        <AppFrameBox className={styles.frameBox} style={revoked ? { display: "none" } : undefined} waiting={waiting} since={loadingSince.current} label={t("appHost.loading")}
           lineClassName={styles.state}>
         <iframe
           key={generation}

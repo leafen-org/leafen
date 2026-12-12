@@ -154,7 +154,7 @@ func newWindowRequested(answer *webViewAnswer, _, args *comObject) uintptr {
 // navigationStarting answers the page going elsewhere: the app's page taken
 // to an address outside the app — by a pressed link without a target, a
 // frame's link to the top, or the page's own going there — opens that by the
-// rule and the page stays, as Notion's app keeps its window. A redirect and a
+// rule and the page stays, the window kept. A redirect and a
 // page already outside the app (a sign-in the server sent it to) go on, as
 // does going anywhere else.
 func navigationStarting(answer *webViewAnswer, sender, args *comObject) uintptr {
@@ -199,7 +199,7 @@ func argsAddress(args *comObject, place int) (string, bool) {
 }
 
 // webView2Of finds a window's WebView2 and its holder where Wails keeps them
-// (wailsChromiumPart, window_tabs_windows.go); nil when the window has none
+// (wailsChromiumPart, webview2_windows.go); nil when the window has none
 // yet or Wails keeps it elsewhere.
 func webView2Of(window *application.WebviewWindow) (holder unsafe.Pointer, webView *comObject) {
 	return wailsChromiumPart(window, "webview", "*edge.ICoreWebView2")

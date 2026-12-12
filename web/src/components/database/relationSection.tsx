@@ -1,21 +1,21 @@
 import { createContext, type MutableRefObject, type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useSidebarLayout } from "@/components/shell/AppShell";
 import { ArrowUpRightIcon, FileText, Plus, Search } from "@/icons/leafen";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
 /** Whether a relation is drawn as a page section: its pages one to a line,
- *  then "↗ 기존 항목 연결" and "+ 새 페이지 추가하기" (Notion's, seen 2026-11-06). */
+ * then "↗ 기존 항목 연결" and "+ 새 페이지 추가하기". */
 export const RelationSectionContext = createContext(false);
 
 /** A page a section's "새 페이지 추가하기" made at the press, left as its title line is (PropertyRelationCell). */
 export type RelationNewPage = { finish(title: string, keepUnnamed: boolean): void };
 
 /**
- * A page section's foot, as Notion's (seen 2026-11-06): "↗ 기존 항목 연결"
- * opens the pages to choose from, "+ 새 페이지 추가하기" makes a page there
- * and then, related here, and its line is its title to type (seen
- * 2026-11-14): Enter or Escape leave it named as typed, or take it back
- * unnamed; a press elsewhere leaves it untitled.
+ * A page section's foot: "↗ 기존 항목 연결" opens the pages to choose from,
+ * "+ 새 페이지 추가하기" makes a page there and then, related here, and its
+ * line is its title to type: Enter or Escape leave it named as typed,
+ * or take it back unnamed; a press elsewhere leaves it untitled.
  */
 export function RelationSectionFoot({ triggerRef, open, onLink, onCreate, name, properties, startFrom }: {
   triggerRef: RefObject<HTMLButtonElement | null>;
@@ -29,6 +29,7 @@ export function RelationSectionFoot({ triggerRef, open, onLink, onCreate, name, 
   startFrom?: MutableRefObject<(() => void) | null>;
 }) {
   const { t } = useTranslation("propertyCell");
+  const { phone } = useSidebarLayout(true);
   const [adding, setAdding] = useState(false);
   // The page being named, left once: its line goes as it is left, whatever event follows.
   const made = useRef<RelationNewPage | null>(null);
@@ -62,13 +63,14 @@ export function RelationSectionFoot({ triggerRef, open, onLink, onCreate, name, 
       </span>
     ) : null}
     {/* Over the section's name on hover, "+" makes a new page, 🔍 chooses pages and "⋯" the properties its
-        lines show, as Notion's (seen 2026-11-06, 2026-11-07). */}
+        lines show — not on a phone, whose head keeps "+" and 🔍: which properties a section shows is the
+        database's layout, set where it is laid out, on a computer or a tablet. */}
     <span data-relation-section-head-actions>
       {onCreate ? <button type="button" aria-label={t("addNewPage")} title={t("addNewPage")} onClick={(event) => { event.stopPropagation(); start(); }}>
         <Plus size="small" aria-hidden="true" /></button> : null}
       <button type="button" aria-label={t("linkExisting")} title={t("linkExisting")} onClick={(event) => { event.stopPropagation(); onLink(); }}>
         <Search size="small" aria-hidden="true" /></button>
-      {properties}
+      {phone ? null : properties}
     </span>
     <span data-relation-section-foot>
       <button ref={triggerRef} type="button" data-relation-section-action aria-haspopup="dialog" aria-expanded={open}

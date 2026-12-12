@@ -24,8 +24,7 @@ import styles from "./RowMenu.module.css";
 import { imeComposing } from "@/lib/fieldKeyBoundary";
 
 /**
- * A page menu row whose choices open beside the menu, as Notion's "알림 받기 ›"
- * and "연결 ›" (seen 2026-10-07): its mark, name, the value now in gray and ›.
+ * A page menu row whose choices open beside the menu: its mark, name, the value now in gray and ›.
  * The page menu draws the choices, outside its own list.
  */
 export function RowMenuSubmenuRow({ kind, icon, label, value, open, disabled, onOpen, data }: {
@@ -41,10 +40,7 @@ export function RowMenuSubmenuRow({ kind, icon, label, value, open, disabled, on
 }) {
   const row = useRef<HTMLElement | null>(null);
   // → (← reading from the right) on the lit row opens its choices, as
-  // Notion's "테마와 레이아웃 ›" (seen 2026-11-16 at 1440: ↓ to the row, →
-  // opened it, "기본" ringed) and the "인라인 댓글 ›" in that list (seen
-  // 2026-11-18 at 1440 in two tabs, judged by the screen: → and Enter on the
-  // ringed row each opened its choices with the checked "기본" ringed); the
+  // "테마와 레이아웃 ›" and the "인라인 댓글 ›" in that list; the
   // menu's search hands the key on to a row that says it opens a menu
   // (forwardMenuItemKey). It says so on the element itself: told to Aria's
   // menu item, the row would be one of Aria's own submenu triggers, which
@@ -111,7 +107,7 @@ type BesideSubmenuProps = {
 // Each row's list is an opening of its own: another row's list drawn in the same place (a table row's "속성
 // 편집 ›" left for "다음에서 열기 ›") opens anew — its first row lit, the focus in it, the one left fading —
 // rather than redrawing the list open there, whose focused row went with its rows (2026-11-27: the focus fell
-// to the page, the new list unlit, as Notion's lights it).
+// to the page, the new list unlit).
 const rowKeys = new WeakMap<HTMLElement, number>();
 let lastRowKey = 0;
 function rowKeyOf(row: HTMLElement) {
@@ -131,20 +127,20 @@ function BesideSubmenu({ row, width, label, onClose, ownMenu = false, focusFirst
   const place = usePopoverPlacement(ref, (size, viewport) => {
     const beside = popoverRectOf(menu)!;
     const at = popoverRectOf(row)!;
-    // Around its row's middle, 4px over the menu, as Notion's (seen 2026-11-05);
+    // Around its row's middle, 4px over the menu;
     // from the row's top or foot where that would leave the window (besideRowOffset).
     return placeBeside({ ...beside, top: at.top, bottom: at.bottom }, size, viewport,
       { gap: -4, offsetTop: besideRowOffset(at, size, viewport), prefer: wentTo(menu) });
   // Closed, the focus goes back to its row, which its menu lights again (NativeActionMenu), ringed or
   // shaded as the keys or the pointer led before an Escape (menuInputLead.ts). A press outside it and
-  // its menu closes both (closesHost), and that menu answers the pointer through the page's shield, as
-  // Notion's: pointed at, another of its rows closes it or opens that row's list, and pressed, that row
+  // its menu closes both (closesHost), and that menu answers the pointer through the page's shield:
+  // pointed at, another of its rows closes it or opens that row's list, and pressed, that row
   // acts (useSubmenuHover; 2026-11-18: shielded, the page's "⋯" kept "테마와 레이아웃" open under the
   // pointer on "페이지 내용 복사하기", and a press on "더 보기" only closed it).
   }, [row], undefined, { kind: "submenu", inside: () => [row], onEscape: onClose, onOutsidePress: onClose,
     returnFocusRef: { current: returnTo ?? row }, initialFocus: focusFirst ? "first" : undefined });
   // Its choices scroll in a list inside the box, fading at the edges they run
-  // on past, as Notion's (seen 2026-11-03), measured as its rows are laid out:
+  // on past measured as its rows are laid out:
   // drawn again with the page under it (its rows made anew each time), it
   // reads nothing of the page then (useEdgeFadeAsSized).
   const listRef = useRef<HTMLDivElement>(null);
@@ -157,9 +153,7 @@ function BesideSubmenu({ row, width, label, onClose, ownMenu = false, focusFirst
   // Closed with its menu staying, it fades out (besideListLeaving.ts).
   useBesideListLeaving(true, () => ref.current, () => row);
   // Closed by the pointer resting on another row of its menu (useSubmenuHover), the focus it held goes to that
-  // menu's own owner, its search or itself, and the row the pointer is on stays the menu's one lit row, as Notion's
-  // (seen 2026-11-25 in Chrome at 1440: a page "⋯"'s "알림 받기 ›" left for "휴지통으로 이동", that row alone lit as the
-  // list faded): given back to its row, the menu lit that row again beside the pointer's.
+  // menu's own owner, its search or itself, and the row the pointer is on stays the menu's one lit row: given back to its row, the menu lit that row again beside the pointer's.
   useLayoutEffect(() => () => {
     const list = ref.current, menu = row.closest<HTMLElement>("[data-native-menu]");
     if (!list?.contains(document.activeElement) || !menu?.isConnected) return;
@@ -170,13 +164,7 @@ function BesideSubmenu({ row, width, label, onClose, ownMenu = false, focusFirst
   // It starts on its first row however it opened: ringed where a key came
   // after the last press — the keys' own → or Enter on its row, or the
   // pointer resting there after them — and shaded with no ring where the
-  // press came last, as Notion's (seen 2026-11-16 at 1440 in Chrome:
-  // "테마와 레이아웃 ›" by → and by Enter ringed "기본"; measured 2026-11-27
-  // in Chrome at 1440, dpr 2, in two tabs at different times, after the
-  // action only: a page "⋯" pressed open, the pointer resting on "더 보기 ›"
-  // shaded "프레젠테이션 모드" and on "테마와 레이아웃 ›" the "기본" tile, a
-  // table row's "⋮⋮" pressed, on "속성 편집 ›" "Name" and on "다음에서
-  // 열기 ›" "새 탭"; a key since the press, ringed). The ring goes with the
+  // press came last. The ring goes with the
   // focus the keys lead (an item's own focus-visible). A list of choices
   // starts on its checked one instead (RowMenuChoiceSubmenu). A list of its
   // own buttons shows the one the focus starts on shaded until the pointer
@@ -185,9 +173,7 @@ function BesideSubmenu({ row, width, label, onClose, ownMenu = false, focusFirst
   const [openingLit, setOpeningLit] = useState(() => focusFirst && !ownMenu);
   const [keysLed, setKeysLed] = useState(() => keyCameLast());
   // ← (→ reading from the right) from a row of it closes it and rings its
-  // row again, as Notion's (seen 2026-11-18 at 1440 in two tabs, judged by
-  // the screen: ← in "인라인 댓글 ›"'s choices closed them, "인라인 댓글"
-  // ringed; ← again closed "테마와 레이아웃 ›", that row ringed). Taken
+  // row again. Taken
   // before the list's own keys, which hand an arrow on to the lit row; a
   // text field keeps its caret keys, and a list opened from a row of this
   // one, drawn outside it, closes itself — one that left the keys here
@@ -216,11 +202,7 @@ function BesideSubmenu({ row, width, label, onClose, ownMenu = false, focusFirst
 /**
  * The side a list beside a list went (its data-side, as placed), for a list
  * opened from it to keep going that way, turning back only where it doesn't
- * fit, as Notion's (seen 2026-11-16 in Chrome: a page's "⋯" at the window's
- * right opened "테마와 레이아웃 ›" on its left and that one's "인라인 댓글 ›"
- * further left — at 1440, and at 816 with 16px left at its side — and on its
- * right at 808 and 760, where the left had 8px and less; "연결 ›"'s
- * connections, seen 2026-11-13, the same). A list beside a menu of its own
+ * fit. A list beside a menu of its own
  * starts as any list beside a row does.
  */
 function wentTo(menu: HTMLElement): "left" | "right" | undefined {
@@ -230,19 +212,15 @@ function wentTo(menu: HTMLElement): "left" | "right" | undefined {
 
 const NOTIFY_LEVELS = ["all_comments", "replies_and_mentions"] as const;
 
-/** One choice beside the menu, with what it means under it where Notion says. */
+/** One choice beside the menu, with what it means under it where it says. */
 export type RowMenuChoice<Value extends string> = { value: Value; label: string; hint?: string; disabled?: boolean;
-  /** A mark before the label, as Notion's start page choices (seen 2026-11-13). */
+  /** A mark before the label. */
   icon?: ReactNode };
 
 /**
  * Choices beside a page menu row, the chosen one checked; choosing closes them.
  * They are a menu of their own, which starts on its checked choice however it
- * was opened: shaded, and ringed when the keys lead, as Notion's (seen
- * 2026-11-16 at 1440 in Chrome: a page's "⋯" "알림 받기 ›" with "답글과
- * @멘션" checked, opened by → ringed it, by the pointer resting on the row
- * shaded it, the pointer moving onto "모든 댓글" lit that one alone; a block
- * menu's "전환 ›" by → ringed the checked "텍스트"). With none checked it
+ * was opened: shaded, and ringed when the keys lead. With none checked it
  * starts as any list beside a row does (RowMenuBesideSubmenu).
  */
 export function RowMenuChoiceSubmenu<Value extends string>({ row, label, choices, value, onChoose, onClose, width = 300, marker = "page-notify-choice" }: {
@@ -351,8 +329,7 @@ function publicPageShares(session: Session, pageId: string): PageConnectionShare
  * (and so to the pages under it) or not, read as the page menu opens.
  * Connecting shares the page with the app's account the way sharing with a
  * person does — through the page's public shares, or the ones given. The
- * workspace's Notion-compatible connections follow, as Notion's "연결" lists
- * them: connecting puts the page in the connection's pages; taking off one
+ * workspace's Notion-compatible connections follow: connecting puts the page in the connection's pages; taking off one
  * that reaches it through a page above unlinks the page's sharing from its
  * parent's, the server's to do (page_notion_connections_unlink.go).
  */

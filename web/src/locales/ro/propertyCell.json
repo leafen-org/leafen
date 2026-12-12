@@ -182,7 +182,7 @@
   "placeMapSmaller": "Micșorează harta",
   "placeSearchOffer": "Activează căutarea locurilor",
   "placeSearchOfferNote": "Cuvintele căutate ajung la Photon, serverul public al komoot.",
-  "placeSearchOfferFailed": "Nu s-a putut activa căutarea locurilor. O poți activa din Setări → Server → Hartă.",
+  "placeSearchOfferFailed": "Nu am putut activa căutarea locurilor. O poți activa din Administrare server → Hartă.",
   "editProperty": "Editează proprietatea",
   "deadline": {
     "label": "Termen limită de respectat",
@@ -241,9 +241,15 @@
   "newRelatedPage": "Creează o pagină asociată nouă",
   "newPageTitle": "Introdu un titlu…",
   "relationMoveHere": "Muți legătura acestei pagini către {{name}}?",
-  "relationMoveLeaves": "Legătura sa cu {{database}} va fi eliminată.",
+  "relationMoveLeaves": "Legătura sa cu {{name}} va fi eliminată.",
   "relationMoveContinue": "Continuă",
   "relationMoveHint": "O pagină din această bază de date se poate conecta la o singură înregistrare.",
+  "subitemCycle": {
+    "self": "Un element nu poate fi deasupra sau dedesubtul lui însuși.",
+    "related": "Aceste două elemente sunt deja părinte și subelement. Un element nu poate fi și deasupra, și dedesubtul aceluiași element.",
+    "loop": "Dacă le conectezi, elementele ar forma o buclă între ele. Un element nu poate fi plasat sub propriile subelemente.",
+    "ok": "OK"
+  },
   "renamePage": "Redenumește pagina",
   "linkAnotherPage": "Conectează o altă pagină",
   "addPage": "Adaugă o pagină",

@@ -1,0 +1,57 @@
+/* The signed-out form's page (PublicFormPage): the bar over a scroll holding the form and the line at its foot. */
+.shell {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--bg-app);
+}
+
+.scroll {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+}
+
+/* The page's own 44 bar, its title 12 in at 14px, its buttons at its end in the page's colours. */
+.bar {
+  --site-bg: var(--bg-app);
+  --site-text: var(--text-default);
+  --site-muted: var(--text-secondary);
+  --site-border: var(--border-subtle);
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  height: var(--topbar-height, 44px);
+  padding-inline: 12px 10px;
+  background: var(--bg-app);
+  font-size: 14px;
+}
+
+.title {
+  overflow: hidden;
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--text-default);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The form takes what the foot leaves. */
+.scroll > main {
+  flex: 1 0 auto;
+  min-height: 0;
+}
+
+.caution {
+  flex: none;
+  margin: 0;
+  padding: 0 40px 24px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+  text-align: center;
+}

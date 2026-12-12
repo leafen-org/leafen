@@ -1,7 +1,7 @@
-/* A group's "⋯", as Notion's (seen 2026-10-25 at 1280px): 180px, 4px in,
-   28px rows 1px apart — a 20px mark 8px in and 14px words 8px on — then a
-   rule 9px under, "색" 12px/500 grey 12px under it and the colors 9px under
-   that, each an 18px swatch where the mark goes and the chosen one ticked. */
+/* A group's "⋯" (at 1280px): 180px, 4px in, 28px rows 1px apart — a 20px
+   mark 8px in and 14px words 8px on — then a rule 9px under, "색" 12px/500
+   grey 12px under it and the colors 9px under that, each an 18px swatch
+   where the mark goes and the chosen one ticked. */
 .menu {
   z-index: 53;
   display: flex;
@@ -85,7 +85,7 @@
   line-height: 14px;
 }
 
-/* A phone's color row: a 24px swatch where the 22px mark goes (Notion's, seen 2026-10-25 at 375px). */
+/* A phone's color row: a 24px swatch where the 22px mark goes. */
 .phoneSwatch {
   display: block;
   width: 24px;

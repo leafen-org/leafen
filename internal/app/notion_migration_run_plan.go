@@ -186,7 +186,7 @@ func (run *notionMigrationRunPlan) plate(notionUserID string) string {
 	if run == nil || id == "" || run.people[id] != "" || run.choices[id] == notionMigrationChoiceClear {
 		return ""
 	}
-	return importedPeopleSourcePrefix + id
+	return notionMigrationKeptID(id)
 }
 
 func (run *notionMigrationRunPlan) skips(sourceID string) bool {

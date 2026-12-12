@@ -2,10 +2,8 @@ import type { TextSpan } from "./types";
 
 /**
  * A paste puts at most this many characters in a rich text field — a title,
- * a text cell, a caption — as Notion's drops the rest (seen 2026-11-10:
- * 300,000 pasted into a page's title, a text property or an image's caption
- * kept 100,000; 110,000 four-byte characters kept 100,000 — characters, not
- * UTF-16 units).
+ * a text cell, a caption — and drops the rest, so a huge paste can't stall
+ * the page (characters, not UTF-16 units).
  */
 export const PASTE_CHARACTERS = 100_000;
 

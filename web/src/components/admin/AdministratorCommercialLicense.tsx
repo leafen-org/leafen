@@ -11,6 +11,7 @@ import { SettingRow } from "./AdministratorSettingRows";
 import styles from "./AdministratorSettingsPage.module.css";
 import dataStyles from "./AdministratorDataManagement.module.css";
 import own from "./AdministratorCommercialLicense.module.css";
+import { fileAccept } from "@/lib/fileAccept";
 
 /** The refusals this section says in its own words, by their codes. */
 const refusalKeys: Record<string, string> = {
@@ -83,7 +84,7 @@ export function AdministratorCommercialLicense({ session }: { session: Session }
 
   const terms = license?.license;
   const pick = (
-    <input ref={picker} type="file" hidden accept=".leafen-license,.json,application/json,text/plain" onChange={chosen} data-commercial-license-file />
+    <input ref={picker} type="file" hidden accept={fileAccept(".leafen-license,.json,application/json,text/plain")} onChange={chosen} data-commercial-license-file />
   );
   const about = (
     <a className={own.about} href={license?.page ?? "https://leafen.org/commercial-license"} target="_blank" rel="noreferrer noopener">{t("license.about")}</a>

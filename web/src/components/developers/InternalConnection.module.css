@@ -1,9 +1,9 @@
-/* An internal connection's page, as Notion's (seen 2026-10-30): the token's
+/* An internal connection's page: the token's
    workspace as a chip in a grey field, the capabilities as checkboxes and
    radios in groups with a grey line under each name, and the content access card's
    search, its grey "공유된 페이지 (N개 페이지)" row and the pages under it. */
 /* The workspace field is a shown value's 32px box (DeveloperTools .secretRow),
-   5 in, its chip 24 tall on the faint wash, 6 in, without a ring (2026-11-13). */
+   5 in, its chip 24 tall on the faint wash, 6 in, without a ring. */
 .chipField {
   display: flex;
   align-items: center;
@@ -42,8 +42,7 @@
   color: var(--text-tertiary);
   font-size: 12px;
 }
-/* The 기능 card's groups, as Notion's (seen 2026-11-11 at 1975, 1300 and
-   1000 wide): two even columns 24 apart from a 1025px window, one column
+/* The 기능 card's groups: two even columns 24 apart from a 1025px window, one column
    below it, groups 24 apart either way; the user group's grid 20 under a
    faint line 20 under the first. A group is its 12/500 grey name 12 above
    its rows, rows 12 apart. */
@@ -77,8 +76,7 @@
   line-height: 16px;
 }
 /* A row: its 16px box 2px down, 8px before its name (14/500 on 20) and the
-   grey line 2px under it (12/400 on 16). The pointer gives it no ground, as
-   Notion's. Notion marks a row the keyboard reached with nothing; here the
+   grey line 2px under it (12/400 on 16). The pointer gives it no ground. The
    keyboard's ring (styles.css) rounds its box, as a checkbox's, rather than
    the whole row, so one can see where Tab went. */
 .capability {
@@ -199,7 +197,8 @@ p.description {
   padding: 0 12px;
   border-radius: 6px;
   background: var(--bg-hover);
-  color: var(--text-secondary);
+  /* The row reads dimmer than the card's line. */
+  color: var(--text-disabled);
   font-size: 12px;
 }
 .pages {

@@ -13,14 +13,16 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A server administrator sees what is on the server: any workspace's pages, read only, its
-// files and what it has made public, and may turn the public off and put
-// pages and files away. They do so here alone, without becoming a member:
-// nothing they see lists them, and every opening and change is kept with the
-// workspace (administrator_workspace_content_schema.go) for its owner to
-// see. A change is made as the workspace's owner would make it, by the
-// owner's authority, so it follows every rule the owner's would — a legal
-// hold, a page in use — and the record says who made it.
+// A workspace's owner sees what the workspace holds, in its usage settings:
+// its pages by where they are and its files by size, and puts pages and files
+// away. The pages are those of the workspace's, but for another member's own
+// private pages, which stay theirs; a page's body opens only to an owner who
+// opens the page by their own access, so a private page whose person left
+// opens once taken over. A change is made by the owner's authority, so it
+// follows every rule theirs would — a legal hold, a page in use —; what they
+// open and change is kept in their organization's audit log for its admins.
+// What server administrators did here before, when the server's page held
+// this view, stays for the owner to read (listWorkspaceServerAdministratorLog).
 
 const (
 	administratorContentPageLimit = 200
@@ -28,7 +30,8 @@ const (
 	administratorContentLogPrefix = "hacl1."
 )
 
-// administratorContentWorkspace is a workspace a server administrator opens.
+// administratorContentWorkspace is a workspace its owner opens here; PersonID
+// is the owner asking, by whose authority a change is made.
 type administratorContentWorkspace struct {
 	ID             string `db:"id"`
 	Name           string `db:"name"`
@@ -38,7 +41,7 @@ type administratorContentWorkspace struct {
 }
 
 func registerAdministratorWorkspaceContentRoutes(event *core.ServeEvent, roomInvalidator workspaceRoomInvalidator) {
-	base := apiRoot + "/admin/workspaces/{workspaceId}"
+	base := apiRoot + "/workspaces/{workspaceId}/content"
 	event.Router.GET(base+"/pages", listAdministratorWorkspacePages)
 	event.Router.GET(base+"/pages/{pageId}", readAdministratorWorkspacePage)
 	event.Router.POST(base+"/pages/{pageId}/trash", trashAdministratorWorkspacePage)
@@ -48,19 +51,19 @@ func registerAdministratorWorkspaceContentRoutes(event *core.ServeEvent, roomInv
 	event.Router.GET(base+"/storage", listAdministratorWorkspaceStorage)
 	event.Router.GET(base+"/files/{fileId}/download", downloadAdministratorWorkspaceFile)
 	event.Router.POST(base+"/files/{fileId}/delete", deleteAdministratorWorkspaceFile)
-	event.Router.GET(base+"/public", listAdministratorWorkspacePublic)
-	event.Router.POST(base+"/public/{kind}/{itemId}/disable", disableAdministratorWorkspacePublic)
-	event.Router.GET(base+"/log", listAdministratorWorkspaceLog)
 	event.Router.GET(apiRoot+"/workspaces/{workspaceId}/server-admin-log", listWorkspaceServerAdministratorLog)
 }
 
-// administratorContentRequest is a server administrator's request about a
-// workspace: the administrator and the workspace, or false once answered.
-func administratorContentRequest(event *core.RequestEvent) (string, administratorContentWorkspace, bool) {
-	if !authorizeAdministratorRequest(event) {
+// workspaceContentRequest is a workspace owner's request about their
+// workspace's content: the owner and the workspace, or false once answered.
+// Anyone else — a member, an organization's admin, the server's
+// administrator — finds no workspace here.
+func workspaceContentRequest(event *core.RequestEvent) (string, administratorContentWorkspace, bool) {
+	user, ok := authenticatedUser(event)
+	if !ok {
+		_ = apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 		return "", administratorContentWorkspace{}, false
 	}
-	user, _ := authenticatedUser(event)
 	workspace := administratorContentWorkspace{}
 	err := event.App.DB().NewQuery(`
 		SELECT [[id]], [[name]], [[owner]], COALESCE(NULLIF([[workspace_owner]], ''), [[owner]]) AS [[person_id]],
@@ -75,6 +78,16 @@ func administratorContentRequest(event *core.RequestEvent) (string, administrato
 		_ = administratorContentError(event, err, "workspace")
 		return "", workspace, false
 	}
+	owner, err := workspaceOwnerIs(event.App, workspace.ID, user.Id)
+	if err != nil {
+		_ = administratorContentError(event, err, "owner")
+		return "", workspace, false
+	}
+	if !owner {
+		_ = apiError(event, http.StatusNotFound, errorCodeWorkspaceNotFound, "Workspace not found.")
+		return "", workspace, false
+	}
+	workspace.PersonID = user.Id
 	return user.Id, workspace, true
 }
 
@@ -91,16 +104,24 @@ func (workspace administratorContentWorkspace) titleAsRead(app core.App, pageID,
 	return rowTitleAsRead(app, workspace.OwnerID, pageID, title)
 }
 
-// recordAdministratorContentEvent keeps what a server administrator did in
-// a workspace.
-func recordAdministratorContentEvent(app core.App, workspaceID, actorID, action, targetKind, targetID, title string) error {
-	_, err := app.DB().Insert(serverAdministratorWorkspaceEventsTable, dbx.Params{
-		"id": core.GenerateDefaultRandomId(), "workspace_id": workspaceID, "actor_id": actorID, "action": action,
-		"target_kind": targetKind, "target_id": targetID, "target_title": title,
-		"created_at": time.Now().UTC().UnixMilli(),
-	}).Execute()
-	return err
+// recordWorkspaceContentEvent keeps what a workspace's owner opened or
+// changed here in their organization's audit log, by the action's name with
+// the page or file it was about; a workspace outside any organization keeps
+// no log of its owner's own acts, as of any other.
+func recordWorkspaceContentEvent(app core.App, workspace administratorContentWorkspace, actorID, action, targetKind, targetID, title string) error {
+	if workspace.OrganizationID == "" {
+		return nil
+	}
+	return insertOrganizationAuditEvent(app, organizationAuditEvent{
+		OrganizationID: workspace.OrganizationID, WorkspaceID: workspace.ID, ActorID: actorID,
+		Action: workspaceContentAuditPrefix + action, TargetType: targetKind, TargetID: targetID,
+		Metadata: map[string]any{"name": title},
+	})
 }
+
+// workspaceContentAuditPrefix starts the audit log's action for an owner's
+// act on their workspace's content, the act's name after it.
+const workspaceContentAuditPrefix = "workspace.content."
 
 type storedAdministratorContentPage struct {
 	ID          string `db:"id"`
@@ -124,7 +145,9 @@ type storedAdministratorContentPage struct {
 // teamspace pages first, then private pages by their owner, then the rest,
 // each in its order. A page deleted for good, in its 30 days or going, has
 // left everyone's sight (page_deletion_hold.go), the administrator's too: the
-// workspace's owner finds it under 보안 › 데이터 보존.
+// workspace's owner finds it under 보안 › 데이터 보존. A page is in the trash
+// by the trash's one rule (PageInTrashPathSQL): sent there itself, or under a
+// page or database there — a database's rows, a page's sub-pages.
 func loadAdministratorContentPages(
 	app core.App, workspace administratorContentWorkspace, where string, params dbx.Params, limit, offset int,
 ) ([]administratorWorkspacePage, error) {
@@ -132,6 +155,14 @@ func loadAdministratorContentPages(
 	params["personId"] = workspace.PersonID
 	params["limit"], params["offset"] = limit, offset
 	rows := []storedAdministratorContentPage{}
+	// The window is picked first, by what orders the list alone; what each
+	// page listed shows — its trash by the trash's one rule, which walks the
+	// pages above it, its children, whether it is public, whether it may be
+	// taken over — is read for the pages of the window only (LIMIT and OFFSET
+	// keep the pick apart from the join after it). Read with the pick, it was
+	// read for every page under the parent before the window was cut: a
+	// database of thousands of items walked the trash for each item on every
+	// opening.
 	// A page's children are found by their parent, the owner and the import
 	// mark read after the row (+): SQLite, which has no statistics, took the
 	// owner's index and read every page of the owner's for each page listed.
@@ -139,9 +170,8 @@ func loadAdministratorContentPages(
 		SELECT [[page]].[[id]], [[page]].[[title]], COALESCE([[page]].[[icon]], '') AS [[icon]],
 			COALESCE([[page]].[[icon_type]], '') AS [[icon_type]], COALESCE([[page]].[[teamspace_id]], '') AS [[teamspace_id]],
 			` + administratorContentPrivateOwnerSQL + ` AS [[private_owner_id]],
-			COALESCE([[team]].[[name]], '') AS [[teamspace_name]],
-			COALESCE(` + accountNameSQL("person") + `, '') AS [[private_owner_name]],
-			COALESCE([[page]].[[data_source_id]], '') != '' AS [[is_row]], [[page]].[[in_trash]],
+			[[listed]].[[teamspace_name]], [[listed]].[[private_owner_name]],
+			[[listed]].[[is_row]], ` + PageInTrashPathSQL("[[page]].[[id]]") + ` AS [[in_trash]],
 			(EXISTS (SELECT 1 FROM {{leafen_pages}} [[child]] WHERE [[child]].[[parent_id]] = [[page]].[[id]]
 					AND +[[child]].[[owner]] = [[page]].[[owner]] AND +[[child]].[[notion_import_staging]] = FALSE)
 				OR EXISTS (SELECT 1 FROM {{leafen_data_sources}} [[source]]
@@ -154,16 +184,27 @@ func loadAdministratorContentPages(
 					AND [[form]].[[enabled]] = 1 AND [[form]].[[audience]] = {:web})) AS [[is_public]],
 			` + administratorContentTakeOverSQL + ` AS [[take_over]],
 			COALESCE([[page]].[[kind]], '') AS [[kind]], ` + viewBlockDatabasePageSQL + ` AS [[view_block]]
-		FROM {{leafen_pages}} [[page]]
-		LEFT JOIN {{leafen_teamspaces}} [[team]] ON [[team]].[[id]] = [[page]].[[teamspace_id]]
-		LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[page]].[[private_owner_id]]
-		WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[owner]] = {:ownerId}
-			AND [[page]].[[notion_import_staging]] = FALSE AND (` + where + `)
-			AND COALESCE([[page]].[[deletion_job_id]], '') = '' AND ` + pageNotHeldForDeletionSQL("[[page]]", "{:workspaceId}") + `
-		ORDER BY CASE WHEN COALESCE([[page]].[[teamspace_id]], '') != '' THEN 0
-				WHEN ` + administratorContentPrivateOwnerSQL + ` != '' THEN 1 ELSE 2 END,
-			lower([[teamspace_name]]), lower([[private_owner_name]]), [[is_row]], [[page]].[[position]], [[page]].[[id]]
-		LIMIT {:limit} OFFSET {:offset}
+		FROM (
+			SELECT [[page]].[[id]] AS [[listed_id]],
+				CASE WHEN COALESCE([[page]].[[teamspace_id]], '') != '' THEN 0
+					WHEN ` + administratorContentPrivateOwnerSQL + ` != '' THEN 1 ELSE 2 END AS [[listed_place]],
+				COALESCE([[team]].[[name]], '') AS [[teamspace_name]],
+				COALESCE(` + accountNameSQL("person") + `, '') AS [[private_owner_name]],
+				COALESCE([[page]].[[data_source_id]], '') != '' AS [[is_row]],
+				[[page]].[[position]] AS [[listed_position]]
+			FROM {{leafen_pages}} [[page]]
+			LEFT JOIN {{leafen_teamspaces}} [[team]] ON [[team]].[[id]] = [[page]].[[teamspace_id]]
+			LEFT JOIN {{users}} [[person]] ON [[person]].[[id]] = [[page]].[[private_owner_id]]
+			WHERE [[page]].[[workspace]] = {:workspaceId} AND [[page]].[[owner]] = {:ownerId}
+				AND [[page]].[[notion_import_staging]] = FALSE AND (` + where + `) AND NOT ` + workspaceContentMemberPrivateSQL + `
+				AND COALESCE([[page]].[[deletion_job_id]], '') = '' AND ` + pageNotHeldForDeletionSQL("[[page]]", "{:workspaceId}") + `
+			ORDER BY [[listed_place]], lower([[teamspace_name]]), lower([[private_owner_name]]), [[is_row]],
+				[[listed_position]], [[listed_id]]
+			LIMIT {:limit} OFFSET {:offset}
+		) [[listed]]
+		JOIN {{leafen_pages}} [[page]] ON [[page]].[[id]] = [[listed]].[[listed_id]]
+		ORDER BY [[listed]].[[listed_place]], lower([[listed]].[[teamspace_name]]), lower([[listed]].[[private_owner_name]]),
+			[[listed]].[[is_row]], [[listed]].[[listed_position]], [[listed]].[[listed_id]]
 	`).Bind(params).All(&rows); err != nil {
 		return nil, err
 	}
@@ -204,7 +245,7 @@ func loadAdministratorContentPages(
 // listAdministratorWorkspacePages lists a workspace's top pages, or the
 // pages and database items under a page, a window at a time.
 func listAdministratorWorkspacePages(event *core.RequestEvent) error {
-	actorID, workspace, ok := administratorContentRequest(event)
+	actorID, workspace, ok := workspaceContentRequest(event)
 	if !ok {
 		return nil
 	}
@@ -237,7 +278,7 @@ func listAdministratorWorkspacePages(event *core.RequestEvent) error {
 	}
 	// Looking through a workspace's pages is kept once, at its top.
 	if parentID == "" && offset == 0 {
-		if err := recordAdministratorContentEvent(event.App, workspace.ID, actorID, administratorContentBrowsePages,
+		if err := recordWorkspaceContentEvent(event.App, workspace, actorID, administratorContentBrowsePages,
 			"workspace", workspace.ID, workspace.Name); err != nil {
 			return administratorContentError(event, err, "record")
 		}
@@ -246,9 +287,11 @@ func listAdministratorWorkspacePages(event *core.RequestEvent) error {
 }
 
 // readAdministratorWorkspacePage reads one page of a workspace, read only:
-// its title and its body as Markdown.
+// its title, and its body as Markdown where the owner opens the page by
+// their own access — a page closed to them, one whose person left and that
+// they haven't taken over, says only that it is closed.
 func readAdministratorWorkspacePage(event *core.RequestEvent) error {
-	actorID, workspace, ok := administratorContentRequest(event)
+	actorID, workspace, ok := workspaceContentRequest(event)
 	if !ok {
 		return nil
 	}
@@ -263,12 +306,18 @@ func readAdministratorWorkspacePage(event *core.RequestEvent) error {
 			return sql.ErrNoRows
 		}
 		content.Page = pages[0]
+		if _, err := authorizePage(txApp, workspace.PersonID, pageID, permissionWorkspaceRead); isPermissionDenied(err) {
+			content.Closed = true
+			return nil
+		} else if err != nil {
+			return err
+		}
 		projection, err := projectNotionPageMarkdown(txApp, workspace.OwnerID, pageID, pageID, notionMarkdownReader{InternalIDs: true, Sources: true})
 		if err != nil {
 			return err
 		}
 		content.Markdown, content.Truncated = projection.Markdown, projection.Truncated
-		return recordAdministratorContentEvent(txApp, workspace.ID, actorID, administratorContentOpenPage, "page", pageID, content.Page.Title)
+		return recordWorkspaceContentEvent(txApp, workspace, actorID, administratorContentOpenPage, "page", pageID, content.Page.Title)
 	})
 	if errors.Is(err, sql.ErrNoRows) {
 		return apiError(event, http.StatusNotFound, errorCodePageNotFound, "Page not found.")
@@ -345,14 +394,6 @@ func administratorContentLog(app core.App, workspaceID, cursor string) (administ
 		log.Items = append(log.Items, item)
 	}
 	return log, true, nil
-}
-
-func listAdministratorWorkspaceLog(event *core.RequestEvent) error {
-	_, workspace, ok := administratorContentRequest(event)
-	if !ok {
-		return nil
-	}
-	return answerAdministratorContentLog(event, workspace.ID)
 }
 
 // listWorkspaceServerAdministratorLog shows a workspace's owner, and its

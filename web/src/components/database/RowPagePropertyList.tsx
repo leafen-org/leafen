@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent } from "react";
+import { openPhoneValueBox } from "./phoneValueBox";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, SidebarChevronDown } from "@/icons/leafen";
 import type { GraphProperty } from "@/contentGraph";
@@ -9,8 +10,7 @@ import type { DatabasePropertyEditing } from "./DatabasePropertyEditPanel";
 import { galleryPresentationProperty } from "./galleryViewModel";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
 import { PropertyCell } from "./PropertyCell";
-import { PropertyAccessLock, PropertyNoAccessValue } from "./PropertyAccessMarks";
-import { usePropertyDescriptionTip } from "./PropertyDescriptionTip";
+import { PropertyNoAccessValue } from "./PropertyAccessMarks";
 import { PropertyIcon } from "./PropertyIcon";
 import type { PropertyCellEnvironment } from "./propertyCellTypes";
 import { PropertyTextCell } from "./PropertyTextCells";
@@ -31,7 +31,7 @@ import {
 } from "./rowPropertiesModel";
 import { isHiddenRowProperty } from "./rowPropertyShowsNothing";
 import { useDragReorder } from "@/lib/useDragReorder";
-import { DragHandleIcon } from "../icons";
+import { RowPagePropertyName } from "./RowPagePropertyName";
 import sheet from "./databaseSheet";
 import rowPageStyles from "./DatabaseRowPage.module.css";
 import nameStyles from "./RowPagePropertyName.module.css";
@@ -56,11 +56,11 @@ export const ROW_PROPERTY_VALUE_CELL = `${rowPageStyles.rowPropertyValue} ${rowP
 
 /**
  * A database page's properties under its title, apart from those set to
- * hide, as Notion lists them: edited, as their cells edit them; read, as
- * their values show, an empty one as Empty and a checkbox as its box. Where
- * the database's properties can change, a name opens its menu and
- * "속성 추가" ends the list (Notion's, seen 2026-10-01). A property with open
- * threads has its value marked and "댓글 N개" at its line's end.
+ * hide: edited, as their cells edit them; read, as their values show, an
+ * empty one as Empty and a checkbox as its box. Where the database's
+ * properties can change, a name opens its menu and "속성 추가" ends the list. A
+ * property with open threads has its value marked and "댓글 N개" at its line's
+ * end.
  */
 export function RowPagePropertyList({
   rowId,
@@ -108,10 +108,10 @@ export function RowPagePropertyList({
   /** The values the reader may not see ("사용 권한 없음") or may not change, by the database's property access rules. */
   access?: { hidden?: readonly string[]; readOnly?: readonly string[] };
   /**
-   * A visitor's published database page, as Notion's (seen 2026-11-11 on an
-   * iPad): "속성" names the list over it — a layout's group is named where
-   * the layout names it (RowPageLayoutBody) — and a touch screen, where no
-   * pointer brings a value's copy tray, shows it beside each value.
+   * A visitor's published database page: "속성" names the list over it — a
+   * layout's group is named where the layout names it (RowPageLayoutBody) —
+   * and a touch screen, where no pointer brings a value's copy tray, shows
+   * it beside each value.
    */
   visitor?: boolean;
 }) {
@@ -158,14 +158,11 @@ export function RowPagePropertyList({
     () => listedProperties.filter(({ presentationProperty }) => !isHiddenRowProperty(shownRow, presentationProperty, propertyValueContext)),
     [listedProperties, shownRow, propertyValueContext],
   );
-  // Properties set to hide wait behind "속성 N개 더 보기", which shows them
-  // in their places; every other one shows, however many (Notion's, seen
-  // 2026-11-03 with twenty). Each part of a layout's group — those before its
-  // first section, then each section's — has its own, closing its lines and
-  // showing its own: "속성 추가" then ends it, as it ends a part hiding none
-  // (Notion's, seen 2026-12-06 at 1440 dpr 2 and on the A90's Chrome at 411;
-  // its sprint page's before its first section, seen 2026-11-05), what it adds
-  // landing at that part's end where the layout can place it, else the last part's alone.
+  // Properties set to hide wait behind "속성 N개 더 보기", which shows them in their places;
+  // every other one shows, however many. Each part of a layout's group — those before its
+  // first section, then each section's — has its own, closing its lines and showing its
+  // own: "속성 추가" then ends it, as it ends a part hiding none, what it adds landing at
+  // that part's end where the layout can place it, else the last part's alone.
   const hiddenIn = useMemo(() => {
     const counts = new Map<string, number>();
     const displayed = new Set(displayedProperties);
@@ -194,8 +191,8 @@ export function RowPagePropertyList({
       </dd>
     </div>
   );
-  // A property just made opens its settings at its name once its line is drawn, as Notion's (seen 2026-11-01);
-  // one ⌘⇧Z made again opens its line's own menu there (Notion's row page and side peek, seen 2026-11-11).
+  // A property just made opens its settings at its name once its line is drawn; one ⌘⇧Z made again opens its
+  // line's own menu there.
   const made = useRef<string | null>(null);
   const redone = useRef<string | null>(null);
   const [redoneAt, setRedoneAt] = useState(0);
@@ -216,7 +213,7 @@ export function RowPagePropertyList({
     const rect = name.getBoundingClientRect();
     setMenu({ propertyId: id, anchor: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }, opened });
   }, [renderedProperties, redoneAt]);
-  // A relation drawn as a page section keeps its lines' ends for their own box ("−" and rename), as Notion's has no value tools there (seen 2026-11-07).
+  // A relation drawn as a page section keeps its lines' ends for their own box ("−" and rename), with no value tools there.
   const relationSection = useContext(RelationSectionContext);
   const commentable = (propertyId: string) => {
     const listed = listedProperties.find(({ property }) => property.id === propertyId);
@@ -225,10 +222,8 @@ export function RowPagePropertyList({
 
   // A line is dragged by the handle its icon turns into or by its name, the
   // lines it passes making way for it, and where it lands becomes the
-  // database's page order, every page of it listing the properties so
-  // (Notion's, seen 2026-11-08, 2026-11-11 and 2026-11-16 in Chrome: the
-  // line dragged by its name goes with the pointer, its icon a handle, the
-  // others sliding by); a page laid out by a layout keeps the layout's order.
+  // database's page order, every page of it listing the properties so; a page
+  // laid out by a layout keeps the layout's order.
   const movable = Boolean(propertyEditing?.writable) && !layout && !only;
   const reorder = useDragReorder("row-page-property", (sourceId, targetId, side) => {
     const moved = propertiesAfterPageMove(listedProperties.map(({ property }) => property), sourceId, targetId, side);
@@ -256,13 +251,13 @@ export function RowPagePropertyList({
       data-property-icons={layout && !layout.icons ? "false" : undefined} data-visitor-properties={visitor ? "true" : undefined}
       // Three lines or more shown, the hidden ones it shows not counted, start a phone's or a panel's list 8 lower (DatabaseRowPage.module.css).
       data-many-lines={displayedProperties.length >= 3 || undefined}>
-      {/* One flat list keyed by property, so a renamed property that moves keeps its line and its focus, as Notion's (seen 2026-11-07). */}
+      {/* One flat list keyed by property, so a renamed property that moves keeps its line and its focus. */}
       {listedProperties.flatMap((entry, at) => {
         const { property, presentationProperty, value, section } = entry;
         const index = renderedProperties.indexOf(entry), part = partOf(section);
         const openThreads = comments?.openByProperty.get(property.id) ?? 0;
         const drafting = discussions.drafting(property.id);
-        // A layout's section heads its properties and folds them away, as Notion's "새 섹션 ⌄" (RowPagePropertySections.module.css).
+        // A layout's section heads its properties and folds them away (RowPagePropertySections.module.css).
         const head = section && section.id !== listedProperties[at - 1]?.section?.id ? (
           <div className={sectionStyles.head} key={`section:${section.id}`} data-row-property-section-head
             data-many-lines={!collapsed.has(section.id) && renderedProperties.filter((entry) => entry.section?.id === section.id).length >= 3 || undefined}>
@@ -285,7 +280,7 @@ export function RowPagePropertyList({
         <div className={rowPageStyles.rowProperty} data-row-property-id={property.id} key={property.id}
           data-property-comments={openThreads > 0 || drafting ? "true" : undefined} {...(movable ? reorder.row(property.id) : {})}
           onFocus={markValueEditing} onBlur={markValueEditing}>
-          <RowPagePropertyName property={property} open={menu?.propertyId === property.id && menu.opened !== "rollupForm"}
+          <RowPagePropertyName property={property} open={menu?.propertyId === property.id && menu.opened !== "rollupForm"} propertiesBySource={propertyCellEnvironment?.snapshot.propertiesByDataSourceId}
             handle={movable ? reorder.handle(property.id, true, {
               above: renderedProperties[index - 1]?.property.id, below: renderedProperties[index + 1]?.property.id,
             }) : undefined} grip={movable ? reorder.grip(property.id).ref : undefined}
@@ -302,12 +297,12 @@ export function RowPagePropertyList({
               <RowPagePropertyValue property={property} presentationProperty={presentationProperty} value={value}
                 valueRow={valueRow} editableRow={access?.readOnly?.includes(property.id) ? undefined : editableRow}
                 propertyValueContext={propertyValueContext} onRichTextChange={onRichTextChange} propertyCellEnvironment={propertyCellEnvironment} shownBox />
-              {relationSection ? null : <PropertyValueTools place="line"
+              {relationSection ? null : <PropertyValueTools place="line" type={presentationProperty.type}
                 onConfigure={property.type === "rollup" && propertyEditing?.writable && editableRow ? (button) => {
                   const rect = button.closest<HTMLElement>("[data-row-property-value]")?.getBoundingClientRect();
                   if (rect) setMenu({ propertyId: property.id, anchor: { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom }, opened: "rollupForm" });
                 } : undefined}
-                // A line under discussion — its "💬 N" at its end, or its card beside a wide page's text — has no "댓글" (Notion's, seen 2026-12-03).
+                // A line under discussion — its "💬 N" at its end, or its card beside a wide page's text — has no "댓글".
                 onComment={comments && !openThreads && !comments.wholeValueProperties?.has(property.id)
                   && !COMMENTLESS_PROPERTY_TYPES.has(presentationProperty.type) ? () => openDiscussion(property.id) : undefined}
                 commentDrafting={Boolean(drafting)}
@@ -326,7 +321,7 @@ export function RowPagePropertyList({
       {listedProperties.length ? null : addRow()}
       {menu && menuProperty ? (
         <RowPagePropertyMenu key={`${menu.propertyId}:${menu.opened ?? ""}`} property={menuProperty} anchor={menu.anchor} editing={propertyEditing}
-          opened={menu.opened} onCustomizeLayout={onCustomizeLayout}
+          opened={menu.opened} section={relationSection} onCustomizeLayout={onCustomizeLayout}
           onComment={commentable(menuProperty.id) ? () => openDiscussion(menuProperty.id) : undefined}
           onClose={() => setMenu(null)} />
       ) : null}
@@ -343,17 +338,19 @@ export function RowPagePropertyList({
 }
 
 // A line whose value is being written in its box over the line keeps its
-// icon (DatabaseRowPage.module.css), marked on the line itself, no drawing again.
+// icon (DatabaseRowPage.module.css), marked on the line itself, no drawing
+// again; on a phone its box is drawn over the line (phoneValueBox.ts).
 function markValueEditing(event: FocusEvent<HTMLDivElement>) {
   const line = event.currentTarget;
   const into = event.type === "focus" ? event.target : event.relatedTarget;
-  if (into instanceof Element && line.contains(into) && into.closest("[data-row-property-value]")) line.dataset.valueEditing = "true";
+  const value = into instanceof Element && line.contains(into) ? into.closest<HTMLElement>("[data-row-property-value]") : null;
+  if (value) line.dataset.valueEditing = "true";
   else delete line.dataset.valueEditing;
+  if (value && event.type === "focus") openPhoneValueBox(value, into as Element);
 }
 
 // A rollup's value, empty or not, opens its small form by it, as its cell
-// does; it is a button Tab reaches and Enter presses, as Notion's (seen
-// 2026-11-06 and 2026-11-11: role=button, tabindex 0).
+// does; it is a button Tab reaches and Enter presses.
 function rollupFormOpener(open: (anchor: { left: number; right: number; top: number; bottom: number }) => void) {
   const openBy = (element: HTMLElement) => {
     const { left, right, top, bottom } = element.getBoundingClientRect();
@@ -394,8 +391,8 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
   const computed = isComputedProperty(property);
   // A template's date taking the day it makes a page reads so (its cell edits it so).
   const templateDate = property.type === "date" && (value?.value === "@today" || value?.value === "@now") ? value.value : "";
-  // An empty relation in a relations group's line says what pressing it adds, as Notion's "↗ 작업 추가";
-  // one holding pages, how many, as Notion's "↗ 작업 1개" (seen 2026-11-06), pressing it choosing pages too.
+  // An empty relation in a relations group's line says what pressing it adds;
+  // one holding pages, how many, pressing it choosing pages too.
   const line = useContext(RelationLineContext) && property.type === "relation";
   const empty = line ? <><PropertyIcon property={property} size="small" />{t("pageLayout:relationAdd", { name: property.name })}</> : t("empty");
   const linked = line ? (editableRow ?? valueRow).properties?.[property.id] : undefined;
@@ -426,7 +423,7 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
         <span className={`${sheet.databaseButtonCell} ${buttonRead.read}`} data-row-button-read><span {...ownWords()}>{databaseButtonLabel(presentationProperty)}</span></span>
       </span>
     ) : pageShowsStatusCheckbox(property) ? (
-      // A page nobody here may edit (locked, or read only) shows it so too, its box not pressable (Notion's, seen 2026-11-16 on a locked page).
+      // A page nobody here may edit (locked, or read only) shows it so too, its box not pressable.
       <TableStatusCheckbox property={property} value={value?.value} readOnly label={property.name} onChange={() => undefined} />
     ) : (
       <ShownValueLine boxed={shownBox} page={valueRow} property={presentationProperty} className={sheet.rowTypedValue}>
@@ -453,46 +450,4 @@ export function RowPagePropertyValue({ property, presentationProperty, value, va
       </span>
     ) : null}
   </>;
-}
-
-// A property's name, with its name and description in a tip beside it while
-// the pointer is over it, as Notion's database page shows it; where the
-// database's properties can change, pressing it opens the property's menu.
-function RowPagePropertyName({ property, open, handle, grip, onOpenMenu }: {
-  property: GraphProperty;
-  open: boolean;
-  /** The drag handle its icon turns into while the line is under the pointer. */
-  handle?: ReturnType<ReturnType<typeof useDragReorder>["handle"]>;
-  /** The name drags its line too. */
-  grip?: (element: HTMLElement | null) => void;
-  onOpenMenu?(rect: DOMRect): void;
-}) {
-  const { t } = useTranslation(["rowProperties", "databaseView"]);
-  const { description, handlers, tip } = usePropertyDescriptionTip(property, "left", { nameAlone: true, delay: 500 });
-  const name = (
-    <>
-      <span className={rowPageStyles.rowPropertyGlyph} aria-hidden="true"><PropertyIcon property={property} size="regular" /></span>
-      <span className={nameStyles.label} data-row-property-label {...ownWords()}>{property.name}</span>
-      <span className={nameStyles.marks}>{property.access?.restricted ? <PropertyAccessLock /> : null}</span>
-    </>
-  );
-  return (
-    <dt ref={grip} className={rowPageStyles.rowPropertyName} aria-description={description || undefined} {...handlers}>
-      {handle ? (
-        <span className={rowPageStyles.rowPropertyHandle} data-row-property-handle role="button" tabIndex={-1}
-          aria-label={t("databaseView:dragToMoveProperty", { name: property.name })} {...handle}
-          onClick={(event) => onOpenMenu?.(event.currentTarget.parentElement!.getBoundingClientRect())}>
-          <DragHandleIcon size="small" aria-hidden="true" />
-        </span>
-      ) : null}
-      {onOpenMenu ? (
-        <button type="button" className={rowPageStyles.rowPropertyNameButton} aria-haspopup="menu" aria-expanded={open}
-          aria-label={t("propertyOptions", { name: property.name })} data-row-property-name
-          onClick={(event) => onOpenMenu(event.currentTarget.getBoundingClientRect())}>
-          {name}
-        </button>
-      ) : name}
-      {tip}
-    </dt>
-  );
 }

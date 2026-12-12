@@ -12,17 +12,16 @@ import (
 // database, so a two-way relation's other side follows as it does every
 // change of it: the rows the value names again come back on the other side,
 // and those it no longer names come off it — a database page's own restore
-// and revert, and those of the rows of a page's databases, alike, as Notion's
-// restore of a row page and of a page with its databases does (seen
-// 2026-11-30, two tabs at different times: added, replaced and cleared
-// values, the other database on another page following). A relation goes
+// and revert, and those of the rows of a page's databases, alike — added,
+// replaced and cleared values, the other database on another page
+// following. A relation goes
 // back only where the person may change its database's page, as its values
 // route asks; where they may only change the database page itself, it stays
 // as it is (a revert names it as a database's own). The rows a value named
 // that are deleted for good since are left out of it, as such a row leaves
 // every relation, and a row in the trash stays named, as the trash keeps a
-// relation's rows, to read again once the row is back (Notion's restore too:
-// its other side names the restored row while in the trash); a value naming
+// relation's rows, to read again once the row is back (its other side
+// names the restored row while in the trash); a value naming
 // a row the person can't open, which its cell doesn't hold now, can't go
 // back, and stays as it is too. Restoring a version, of a database page or of
 // a page with its databases, used to leave every relation as it was, and a

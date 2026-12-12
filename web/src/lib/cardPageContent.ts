@@ -15,14 +15,13 @@ export type CardPreviewLine =
   | { blocks: readonly DatabaseRowPageBodyBlock[] }
   | null;
 
-/** The most lines a card's page_content draws, as Notion's (seen 2026-11-30: six of eight, nine and twenty). */
+/** The most lines a card's page_content draws, so a card stays a preview. */
 const PAGE_PREVIEW_LINES = 6;
 
 /**
  * The first blocks a card's "페이지 콘텐츠" draws: a line of words — text, a
  * heading, a list item, a to-do, a toggle, a quote, a callout — or a link to
- * a page, as Notion's (seen 2026-11-17 in a gallery's medium cards and,
- * in another tab, a board's cards). A picture is drawn across the preview
+ * a page, in a gallery's cards and a board's alike. A picture is drawn across the preview
  * (cardPreviewLine); anything else first — code, an equation, a table, a
  * bookmark, an embed, a file, a video, an audio, a PDF, a table of contents,
  * a breadcrumb, columns, a synced block, a database, a divider — draws
@@ -37,9 +36,8 @@ const CARD_LINE_BLOCK_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * A card's "페이지 콘텐츠" is its page's first block alone, as Notion's says
- * ("페이지에서 First Block을 사용하세요") and draws it (seen 2026-11-17 in
- * gallery cards of every size and board cards): its own line without what is
+ * A card's "페이지 콘텐츠" is its page's first block alone, as its setting
+ * says, in gallery cards of every size and board cards: its own line without what is
  * inside it (a toggle's, a list item's, a quote's or a callout's lines left
  * out), a picture across the whole preview, and nothing for a first block of
  * another kind (CARD_LINE_BLOCK_TYPES), an empty line or a callout with no
@@ -75,8 +73,7 @@ function pictureOf(block: DatabaseRowPageBodyBlock) {
  * What a card's page_content (the official view API's, CARD_PREVIEW_PAGE_CONTENT_IMAGE)
  * draws from its page's first blocks and what stands inside them, as the
  * server reads them (loadDatabaseRowPagePreview — eight, none a shut
- * toggle keeps), as Notion's (seen 2026-11-30 in a gallery and a board, in
- * two tabs at different times): the first picture among them, one in a
+ * toggle keeps), in a gallery and a board alike: the first picture among them, one in a
  * column or a callout too, across the preview; else its first lines of words
  * (CARD_LINE_BLOCK_TYPES, the first block's rule for each), six at most, a
  * callout with what is inside it — code and other blocks left out.

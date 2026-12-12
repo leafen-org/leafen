@@ -1,6 +1,5 @@
 {
   "trash": "垃圾箱",
-  "empty": "删除的页面会出现在这里。垃圾箱中没有任何内容。",
   "searchTrash": "搜索被移入垃圾箱的页面",
   "deletedPages": "已删除页面",
   "noSearchMatches": "无匹配项",
@@ -62,5 +61,6 @@
     "meMark": "（你）",
     "removeChoice": "移除 {{name}}"
   },
-  "deleteForeverNotAllowed": "你没有永久删除此页面所需的权限。"
+  "deleteForeverNotAllowed": "你没有永久删除此页面所需的权限。",
+  "restoreNotAllowed": "恢复此页面需要编辑权限。请让拥有编辑权限的人来恢复它。"
 }

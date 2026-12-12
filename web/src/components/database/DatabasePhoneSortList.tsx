@@ -14,15 +14,11 @@ import styles from "./DatabasePhoneSortList.module.css";
 export type PhoneSortSave = { onReset(): void; onSaveForEveryone?(): void; onSaveAsNewView?(): void };
 
 /**
- * A phone's sorts, as Notion's "정렬" screen (seen 2026-10-21 at 375px): each
- * sort a white group of its property ("Aa Name ›", whose pick is a screen of
- * properties), its direction ("A → Z로 정렬 ›", whose two choices rise in a
- * half sheet that closes once one is picked) and a red "삭제"; then grey
- * "+ 정렬 추가", whose unsorted properties rise from the bottom under a
- * search — those a view can sort by, as its first "새 정렬" lists them
- * (Notion's, seen 2026-11-12: no date or as-they-are rollup) —, and "정렬 제거". With none, "+ 정렬 추가" alone. Their order is
- * the order they were added in, without handles, as Notion's. While the
- * viewer's own sorts differ from the view's, a last group (seen 2026-10-24)
+ * A phone's sorts: each sort a white group of its property ("Aa Name ›", whose pick is a screen of properties), its
+ * direction ("A → Z로 정렬 ›", whose two choices rise in a half sheet that closes once one is picked) and a red "삭제"; then
+ * grey "+ 정렬 추가", whose unsorted properties rise from the bottom under a search — those a view can sort by, as its
+ * first "새 정렬" lists them, and "정렬 제거". With none, "+ 정렬 추가" alone. Their order is the order they were added in,
+ * without handles. While the viewer's own sorts differ from the view's, a last group
  * of orange "모두에게 저장", "정렬 초기화" and "추가 설정", which opens it to
  * a grey note that the view's sorts were changed over the first two and "새
  * 보기로 저장".

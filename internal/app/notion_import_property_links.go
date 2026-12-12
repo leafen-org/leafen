@@ -21,17 +21,17 @@ import (
 // related page it did not bring over is left out; both are reported.
 
 type notionImportLinker struct {
-	app        core.App
-	job        storedJob
-	payload    notionImportJobPayload
-	resolver   *notionImportReferenceResolver
-	mappings   *notionApplyMappings
-	linked     map[string]string
-	staged     map[string]*notionDatabasePropertyPlan
-	pages      map[string]string
-	documents  map[string]*structuralMutationBatch
-	views      map[string]*notionImportViewPlan
-	converters map[string]*notionImportViewConverter
+	app           core.App
+	job           storedJob
+	payload       notionImportJobPayload
+	resolver      *notionImportReferenceResolver
+	mappings      *notionApplyMappings
+	linked, pages map[string]string
+	staged        map[string]*notionDatabasePropertyPlan
+	objectRows    map[string]*notionObjectTitles
+	documents     map[string]*structuralMutationBatch
+	views         map[string]*notionImportViewPlan
+	converters    map[string]*notionImportViewConverter
 	// The plan the migration runs, for its merges; nil for an import on its own.
 	run *notionMigrationRunPlan
 	// Whether a merged database's relation stands for its target's column (notion_migration_shared_pairs.go).

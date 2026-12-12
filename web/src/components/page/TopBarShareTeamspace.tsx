@@ -12,16 +12,16 @@ import { ShareRowTip, ShareRowTipPage } from "./ShareRowTip";
 
 export type TeamspaceShareGroup = "owner" | "member";
 
-// A group may also have no access to a page, as Notion's "사용 권한 없음" (seen 2026-10-13).
+// A group may also have no access to a page.
 const ROLES: ShareRoleChoice[] = [publicMutationRoles.fullAccess, publicMutationRoles.edit, publicMutationRoles.comment, publicMutationRoles.view, "none"];
 
 /**
  * What the teamspace's closed row says of its owners' and members' roles on
- * the page, by Notion's rule (its share menu's code, read 2026-11-29): the
- * one role when both groups hold it; else "mixed", or "limited" when either
- * group has none. It never names one group's role for both, so the row
- * can't tell members they hold the owners' full access while the page
- * refuses them what only full access may do (its connections, its sharing).
+ * the page: the one role when both groups hold it; else "mixed", or
+ * "limited" when either group has none. It never names one group's role for
+ * both, so the row can't tell members they hold the owners' full access
+ * while the page refuses them what only full access may do (its
+ * connections, its sharing).
  */
 export function teamspaceOverviewRole(teamspace: Pick<PublicMutationTeamspace, "role" | "ownerRole">): ShareRoleChoice | "mixed" | "limited" {
   if (teamspace.ownerRole === teamspace.role) return teamspace.role;
@@ -29,18 +29,17 @@ export function teamspaceOverviewRole(teamspace: Pick<PublicMutationTeamspace, "
 }
 
 /**
- * A teamspace page's teamspace in its share window, as Notion's (seen
- * 2026-10-12): "〈팀스페이스〉의 멤버 · 팀스페이스 · N명의 사용자" with the
+ * A teamspace page's teamspace in its share window: "〈팀스페이스〉의 멤버 · 팀스페이스 · N명의 사용자" with the
  * groups' role (teamspaceOverviewRole) and ⇕, which opens to "소유자 · 팀 소유자 N명" and "멤버 · 멤버
  * N명", each with its role's menu. It is the window's other groups' kind of
- * row (TopBarShareInherited), as Notion's (measured 2026-11-17 at 1440, twice):
+ * row (TopBarShareInherited):
  * under the pointer a chevron takes its mark's place, turned down while it
  * is open, and open it hides its role; pressed, it grounds faintly until the
- * pointer leaves it, Notion's pressed look (its props, read 2026-11-17 —
- * a pointer only passing over it grounds nothing); each group 16px in under it with Notion's
+ * pointer leaves it, its pressed look —
+ * a pointer only passing over it grounds nothing; each group 16px in under it with
  * two people on a round tint. Changing one below the teamspace's top says
  * it overrides the pages above — a database row's page unlinks from its
- * database's (seen 2026-11-11). Nobody changes the group they are in.
+ * database's. Nobody changes the group they are in.
  */
 export function TopBarShareTeamspace({ teamspace, disabled, readOnly, linked, onChange }: {
   teamspace: PublicMutationTeamspace; disabled: boolean; readOnly: boolean;
@@ -86,9 +85,7 @@ export function TopBarShareTeamspace({ teamspace, disabled, readOnly, linked, on
 }
 
 /**
- * What a teamspace page's rows say under the pointer, as Notion's (seen
- * 2026-11-29 in Chrome at 1440, dpr 2, as its owner and as a member, in two
- * tabs at different times; 240px at most, 6px off the row): while the page
+ * What a teamspace page's rows say under the pointer: while the page
  * follows its teamspace, its row, each group's and everyone in the workspace
  * that their access comes from the teamspace and changing it restricts the
  * page; once it doesn't, the row names the teamspace's people, the owners'

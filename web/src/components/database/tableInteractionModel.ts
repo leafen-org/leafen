@@ -17,11 +17,24 @@ export function moveTableIds(
 }
 
 /**
- * How narrow a table column drags: a checkbox's 32px, any other's 100px, as
- * Notion's (seen 2026-11-03); none has a widest (Notion's went past 1458).
+ * How narrow a table column drags: a checkbox's 32px, any other's 100px;
+ * none has a widest.
  */
 export function tableColumnMinWidth(type: string | undefined) {
   return type === "checkbox" ? 32 : 100;
+}
+
+// The types whose values are a full date that may hold a time.
+const DATE_TIME_COLUMNS = new Set(["date", "created_time", "last_edited_time"]);
+
+/**
+ * A table column's width nobody resized, which Home on its handle puts back:
+ * the title 280, any other 200 — one holding dates 209, so its longest full
+ * date and time in the bundled font ("2026년 10월 28일 오전 11:58", 192px at
+ * 14px) fits its cell whole with 7px to spare.
+ */
+export function tableColumnUnresizedWidth(type: string | undefined) {
+  return type === "title" ? 280 : type && DATE_TIME_COLUMNS.has(type) ? 209 : 200;
 }
 
 export function resizeTableColumn(width: number, type: string | undefined) {
@@ -30,15 +43,12 @@ export function resizeTableColumn(width: number, type: string | undefined) {
 
 /**
  * The cell a key moves a table's choice to, `key` along the reading order.
- * `wraps`, a chosen cell's own move: ← and → go on across rows — past a
- * row's last cell to the next row's first, before its first to the row
- * before's last — and stop at the table's first and last cells, as Notion's
- * (2026-11-26, Chrome 1440, two tabs at two times, judged by the screen after
- * the key with nothing run in the page before it: → from a row's last column
- * chose the next row's title cell, ← from a title the row above's last cell,
- * the table's last cell staying). A range being stretched stops at the row's
- * ends. `first` and `rows` bound the lines the keys go over: from `first` to
- * before `rows` (a grouped table's group, tablePart).
+ * `wraps`, a chosen cell's own move: ← and → go on across rows — past a row's
+ * last cell to the next row's first, before its first to the row before's
+ * last — and stop at the table's first and last cells. A range being
+ * stretched stops at the row's ends. `first` and `rows` bound the lines the
+ * keys go over: from `first` to before `rows` (a grouped table's group,
+ * tablePart).
  */
 export function nextTableCell({
   row,
@@ -77,25 +87,11 @@ const TABLE_ARROWS = new Set<string>(["ArrowDown", "ArrowLeft", "ArrowRight", "A
 export type TablePart = { first: number; end: number };
 
 /**
- * The lines of the part of a table `line` stands in, `starts` the first line
- * of each part in order: a grouped table's group, each its own table to a
- * chosen cell's keys, as Notion's (2026-11-26, Chrome at 1000 and 1440 in
- * two tabs at two times, a table and a timeline's table grouped by a select,
- * judged by the screen after the key with nothing run in the page before it:
- * ←, → and Tab went on across rows within a group and stopped at its first
- * and last cells, ↑ and ↓ at its first and last rows, a sub-item the last
- * row of its group too) — and to the rest a cell does to the lines around
- * it: Enter leaving a title's or a text's editor on a group's last row keeps
- * its own cell (keepCellChosen), a range stretched by Shift and the arrows,
- * by the pointer pressed on a cell or by the chosen cell's corner dot stays
- * in the group, and a paste of more lines than the group has left fills its
- * rows and makes the rest new rows in it (tableCellPaste.ts) (Notion's, 2026-11-26 in Chrome 1440, two tabs at two times,
- * judged after the action with a letter typed then: Enter on a group's last
- * row kept its title and its text chosen in a table and a timeline's table,
- * the letter written there; Shift+↓ there and Shift+↑ on the next group's
- * first row grew nothing, in both; a pointer or the dot pulled from one
- * group onto another's row chose nothing and filled nothing; two lines
- * pasted on a group's last row left the next group's rows as they were).
+ * The lines of the part of a table `line` stands in, `starts` the first line of each part in order: a grouped table's
+ * group, each its own table to a chosen cell's keys — and to the rest a cell does to the lines around it: Enter leaving a
+ * title's or a text's editor on a group's last row keeps its own cell (keepCellChosen), a range stretched by Shift and
+ * the arrows, by the pointer pressed on a cell or by the chosen cell's corner dot stays in the group, and a paste of more
+ * lines than the group has left fills its rows and makes the rest new rows in it (tableCellPaste.ts).
  */
 export function tablePart(starts: readonly number[], line: number, lines: number): TablePart {
   let first = 0, end = lines;
@@ -111,12 +107,9 @@ export function tablePart(starts: readonly number[], line: number, lines: number
  * timeline's table follow: an arrow by the reading direction — ← and →
  * going on across rows (nextTableCell `wraps`) — and Tab, which the chosen
  * cell alone hands on (tabChoosesNextCell), the cell after it in reading
- * order, each within the cell's part of the table (tablePart), as Notion's
- * (2026-11-26, Chrome, two tabs at two times each: a table's and a
- * timeline's table, a sub-item's row a line in its place and the "+ 새 하위
- * 항목" line passed over). Its own place where it stays, the key still the
- * cell's: Notion's page did not roll for an arrow at the end of a group.
- * Null for a key not its own.
+ * order, each within the cell's part of the table (tablePart). Its own
+ * place where it stays, the key still the cell's: the page doesn't roll
+ * for an arrow at the end of a group. Null for a key not its own.
  */
 export function chosenCellAfterKey(key: string, element: Element, at: { row: number; column: number }, columns: number, part: TablePart) {
   const step = key === "Tab" ? "ArrowRight" : arrowAlongRow(key, element);
@@ -168,3 +161,13 @@ export function selectedRowsCellValue(shown: unknown, next: unknown, current: un
  * frozen cells, row controls and freeze edge.
  */
 export const stickyPad = { ["--table-frozen-zone" as string]: "inherit" } as const;
+
+/**
+ * Where a row's controls stand among its cells: over them, as they stand
+ * when the row scrolls sideways under them, and over its frozen cells. Drawn
+ * in its cells' turn, each row's sticking controls had every cell after them
+ * put in a layer of its own, laid out again at each frame.
+ */
+export function rowGutterZ(frozen: number) {
+  return frozen > 0 ? 2 : 1;
+}

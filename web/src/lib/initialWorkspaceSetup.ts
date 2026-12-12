@@ -24,7 +24,7 @@ export async function prepareInitialWorkspace({ session, language, requestId, si
   });
   if (!current() || hasWorkspace) return empty;
   // Someone whose email's domain a workspace here allows is asked to join it
-  // first, as Notion asks at sign-up: no workspace of their own is made, and
+  // first, so their team's workspace is where they land: no workspace of their own is made, and
   // "워크스페이스 생성 또는 참여" opens with it on top (Sidebar's offer).
   const joinable = await listJoinableWorkspaces(session, signal).then((found) => found.length > 0, () => false);
   if (!current()) return empty;

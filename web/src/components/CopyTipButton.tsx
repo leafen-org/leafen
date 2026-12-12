@@ -3,13 +3,11 @@ import { copyText } from "@/lib/copyText";
 import { useOptionalProductToast } from "@/lib/productToast";
 import { IconTipButton } from "./IconTipButton";
 
-/** How long the tip says it was copied, as Notion's (seen 2026-11-15: about a second, then the tip closes). */
+/** How long the tip says it was copied. */
 const SAID_MS = 1000;
 
 /**
- * An icon button that copies, as Notion's form link buttons (seen 2026-11-15
- * in Chrome, the form's preview and its own page, and in the desktop app's
- * preview): copied, its dark tip says `copied` at once in place of its name
+ * An icon button that copies: copied, its dark tip says `copied` at once in place of its name
  * for a second and then closes, with no toast. A copy that fails is said in
  * a toast (`failed`); with nothing to copy yet (`text` gives ""), nothing is said.
  */

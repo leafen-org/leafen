@@ -7,10 +7,9 @@ import (
 
 // Deleting an account deletes the workspaces its person owns alone; a
 // workspace they own with another owner stays with that owner, as their
-// leaving it would leave it (passWorkspaceFromLeavingOwner). So does
-// Notion's (seen 2026-12-03 in its Business trial, twice in two tabs): its
-// owner alone, the deletion's window lists the workspace and deletes the
-// account and it; with another owner, it lists none and deletes the account,
+// leaving it would leave it (passWorkspaceFromLeavingOwner): its owner
+// alone, the deletion's window lists the workspace and deletes the account
+// and it; with another owner, it lists none and deletes the account,
 // removed from the workspaces it shares.
 // The deletion's preview lists it among the workspaces they leave, and the
 // deletion passes it on before the account goes. When the person also owns

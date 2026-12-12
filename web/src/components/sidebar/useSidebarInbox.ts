@@ -53,7 +53,7 @@ export function useSidebarInbox({ session, workspaceId, mobile, collapsed }: {
     setUnread(0);
   }, [workspaceId]);
 
-  // ⌘⌥U opens or closes it from anywhere, as Notion's tip names (seen 2026-10-28).
+  // ⌘⌥U opens or closes it from anywhere.
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if (!matchesKeyboardShortcut("openInbox", event)) return;
@@ -64,7 +64,7 @@ export function useSidebarInbox({ session, workspaceId, mobile, collapsed }: {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  // The window's title leads with the count, as Notion's.
+  // The window's title leads with the count.
   useEffect(() => { setDocumentUnread(unread); }, [unread]);
   useEffect(() => () => setDocumentUnread(0), []);
 

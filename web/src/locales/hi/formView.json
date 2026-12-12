@@ -7,6 +7,7 @@
   "closed": "फ़ॉर्म बंद है",
   "choose": "चुनें",
   "copyLink": "फ़ॉर्म लिंक कॉपी करें",
+  "embedForm": "इस फ़ॉर्म को एम्बेड करें",
   "copyLinkFailed": "फ़ॉर्म लिंक कॉपी नहीं हो सका",
   "description": "विवरण",
   "duplicateQuestion": "प्रश्न डुप्लिकेट करें",
@@ -67,7 +68,8 @@
   "questionType": "प्रश्न का प्रकार",
   "linkedProperty": "लिंक्ड प्रॉपर्टी देखें",
   "shareForm": "फ़ॉर्म शेयर करें",
-  "noticeWeb": "लिंक वाला कोई भी व्यक्ति इस फ़ॉर्म को भर सकता है।",
+  "noticeWeb": "यह फ़ॉर्म सार्वजनिक है, इसलिए इसका लिंक रखने वाला कोई भी व्यक्ति उत्तर दे सकता है।",
+  "publicFormCaution": "पासवर्ड या अपनी कोई भी गुप्त जानकारी इस फ़ॉर्म में न लिखें।",
   "noticeWorkspace": "केवल इस वर्कस्पेस के सदस्य ही यह फ़ॉर्म भर सकते हैं।",
   "noticeWorkspaceNamed": "यह फ़ॉर्म केवल {{workspace}} के सदस्यों के लिए खुला है।",
   "noticeClosed": "यह फ़ॉर्म बंद है और नए जवाब स्वीकार नहीं करता।",
@@ -118,6 +120,7 @@
   "responseCopy": "मुझे ईमेल पर कॉपी भेजें",
   "responseCopyPhone": "कॉपी भेजें",
   "responseCopySent": "आपके ईमेल पर एक कॉपी भेज दी गई है",
+  "responseCopySentTo": "{{address}} पर एक कॉपी भेज दी गई है।",
   "responseCopyFailed": "कॉपी नहीं भेजी जा सकी। थोड़ी देर बाद फिर से कोशिश करें।",
   "buttonColorDefault": "डिफ़ॉल्ट",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "लाल"
   },
   "optionName": "विकल्प का नाम",
+  "dragOption": "{{name}} को खिसकाने के लिए खींचें",
   "removeOption": "विकल्प हटाएं",
   "optionNameNoComma": "किसी विकल्प के नाम में कॉमा नहीं हो सकता।",
   "addOption": "विकल्प जोड़ें",

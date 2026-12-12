@@ -26,11 +26,20 @@ maintainer. When in doubt, ask at hello@leafen.org.
   itself under Leafen's name or logo. Official templates are listed in the
   repository; others say "for Leafen", not "Leafen".
 - Using the logo in your product's interface, or selling things that carry it.
-- Calling yourself a Leafen ambassador, or an official, certified or
-  authorized Leafen partner, distributor or build.
+- Calling yourself an official, certified or authorized Leafen partner,
+  distributor or build.
 
 ## Leafen and Notion
 
 Leafen is an independent project and is not affiliated with, endorsed by, or
 sponsored by Notion Labs, Inc. "Notion" is a trademark of its owner and is
-used only to describe compatibility, reference behavior and migration.
+used only to describe compatibility, reference behavior, migration and the
+kind of tool Leafen's pages are (below).
+
+## Other products' names
+
+Where Leafen names other companies' products to say what kind of tool one of
+its parts is — such as the desktop app's start screen naming tools of the
+kind its pages and its messenger are — the names are their owners' trademarks
+and say only that kind; Leafen is not affiliated with, endorsed by, or
+sponsored by those companies.

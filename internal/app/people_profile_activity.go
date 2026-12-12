@@ -10,8 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// What a person's profile lists of their work, as Notion's (seen
-// 2026-10-12): "최근 활동" — the pages they made and edited lately, newest
+// What a person's profile lists of their work: "최근 활동" — the pages they
+// made and edited lately, newest
 // first; "〈이름〉 님의 페이지" — the pages they made, last edited first; and
 // "최고의 공동 작업자" — the people who edited the same pages most. Each
 // reads only pages the reader may open now, so a profile shows nobody a

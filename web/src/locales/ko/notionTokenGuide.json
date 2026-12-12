@@ -7,7 +7,7 @@
     },
     {
       "title": "연결 만들기",
-      "caption": "app.notion.com/developers/connections(개발자 도구의 Developer connections)에서 “신규 연결”을 누릅니다."
+      "caption": "app.notion.com/developers/connections(개발자 도구의 개발자 연결)에서 “신규 연결”을 누릅니다."
     },
     {
       "title": "이름을 넣고 연결 생성",
@@ -15,7 +15,7 @@
     },
     {
       "title": "옮길 페이지 선택",
-      "caption": "만든 연결의 “콘텐츠 사용 권한”에서 “편집 권한”을 눌러 옮길 맨 위 페이지를 선택하고 “저장하기”를 누릅니다."
+      "caption": "만든 연결의 “콘텐츠 사용 권한”에서 “편집 권한”을 누르고, 묶음(팀스페이스·개인 페이지 등)을 펼쳐 옮길 맨 위 페이지를 체크한 뒤 “저장하기”를 누릅니다."
     },
     {
       "title": "API 토큰 복사",
@@ -36,11 +36,11 @@
     "url": "app.notion.com/developers/connections",
     "urlConnection": "app.notion.com/developers/connections/2a1f…",
     "devTools": "개발자 도구",
-    "devConnections": "Developer connections",
+    "devConnections": "개발자 연결",
     "topTabs": [
       "시작하기",
       "Worker",
-      "Developer connections",
+      "개발자 연결",
       "개인 액세스 토큰",
       "MCP 토큰"
     ],

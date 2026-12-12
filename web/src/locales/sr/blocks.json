@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Датотека",
+      "insertLabel": "Датотека",
       "description": "Отпремите или уградите помоћу везе"
     },
     "child_database": {

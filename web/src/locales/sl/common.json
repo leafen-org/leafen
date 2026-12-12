@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "To je začasni naslov: spremeni se vsakič, ko se Leafen znova zažene (po posodobitvi ali po ponovnem zagonu tega računalnika ali Dockerja), in ko tunel izklopite in znova vklopite; takrat agenti, telefoni in povezave, ki ga uporabljajo, prenehajo delovati. Za trajni naslov uporabite svojo domeno, svoj tunel Cloudflare ali Tailscale v razdelku Nastavitve → Strežnik → Dostop od zunaj.",
+  "quickAddressChanges": "To je začasen naslov: spremeni se vsakič, ko se Leafen znova zažene (po posodobitvi ali ponovnem zagonu tega računalnika ali Dockerja) in ko se tunel izklopi in znova vklopi, takrat pa prenehajo delovati agenti, telefoni in povezave, ki ga uporabljajo. Za naslov, ki ostane, uporabite svojo domeno, svoj tunel Cloudflare ali Tailscale v Skrbniku strežnika → Dostop od zunaj.",
   "serverBusy": "Strežnik je bil preveč obremenjen, da bi to izvedel. Poskusite znova čez trenutek.",
   "retry": "Poskusi znova",
   "actions": {
@@ -128,20 +128,22 @@
     "unavailable": {
       "notInstalled": "Ta aplikacija ni nameščena na tem strežniku. Prosite skrbnika, da jo namesti.",
       "notInstalledRequest": "Ta aplikacija ni nameščena na tem strežniku. Zanjo lahko zaprosite na seznamu aplikacij.",
-      "notInstalledManager": "Ta aplikacija ni nameščena na tem strežniku. Najdete in namestite jo lahko v Strežnik → Aplikacije.",
+      "notInstalledManager": "Ta aplikacija ni nameščena na tem strežniku. Najdete in namestite jo lahko v Skrbniku strežnika → Katalog aplikacij.",
       "stopped": "Skrbnik je to aplikacijo ustavil.",
-      "stoppedManager": "Ta aplikacija je ustavljena. Znova jo lahko vklopite v Strežnik → Aplikacije.",
+      "stoppedManager": "Ta aplikacija je zaustavljena. Znova jo lahko vklopite v Skrbniku strežnika → Katalog aplikacij.",
       "trashed": "Skrbnik je to aplikacijo odstranil.",
-      "trashedManager": "Ta aplikacija je v smeteh (dokončno izbrisana {{date}}). Obnovite jo lahko v Strežnik → Aplikacije.",
+      "trashedManager": "Ta aplikacija je v smeteh (trajno izbrisana {{date}}). Obnovite jo lahko v Skrbniku strežnika → Katalog aplikacij.",
       "revoked": "Katalog aplikacij je preklical to različico, zato se je aplikacija ustavila. Prosite skrbnika, da jo posodobi na drugo različico.",
-      "revokedManager": "Katalog aplikacij je preklical to različico, zato se je aplikacija ustavila. Če jo želite znova uporabljati, jo v Strežnik → Aplikacije posodobite na drugo različico.",
+      "revokedManager": "Katalog aplikacij je preklical to različico, zato se je aplikacija zaustavila. Če jo želite znova uporabljati, jo v Skrbniku strežnika → Katalog aplikacij posodobite na drugo različico.",
       "notGranted": "Niste med ljudmi, ki smejo uporabljati to aplikacijo. Obrnite se na skrbnika.",
       "notGrantedAdd": "Te aplikacije še niste dodali. Sami jo lahko dodate na seznamu aplikacij.",
-      "notGrantedManager": "Še niste med ljudmi, ki smejo uporabljati to aplikacijo. V Strežnik → Aplikacije izberite, kdo jo sme uporabljati.",
+      "notGrantedManager": "Niste še med tistimi, ki lahko uporabljajo to aplikacijo. Lastnik organizacije ali njeni skrbniki jo vklopijo v Nastavitvah → Organizacija → Aplikacije; za delovne prostore zunaj organizacije pa jo najdete v Skrbniku strežnika → Katalog aplikacij.",
       "otherOrganization": "Ta aplikacija se uporablja v drugi vaši organizaciji, ne v tem delovnem prostoru.",
       "guest": "Tu ste gost, zato ne morete uporabljati aplikacij: te so namenjene članom delovnega prostora. Skrbnik vas lahko najprej doda v delovni prostor kot člana.",
-      "openServerApps": "Odpri Strežnik → Aplikacije",
-      "browseApps": "Prebrskaj aplikacije"
+      "openServerApps": "Odpri katalog aplikacij",
+      "browseApps": "Prebrskaj aplikacije",
+      "notGrantedOrganization": "Niste med tistimi, ki lahko v tej organizaciji uporabljajo to aplikacijo. Vklopite jo lahko v Nastavitvah → Organizacija → Aplikacije.",
+      "openOrganizationApps": "Odpri aplikacije organizacije"
     },
     "unreachableTitle": "Aplikacije ni mogoče odpreti",
     "unreachable": "Leafna ni bilo mogoče doseči. Poskusite znova.",
@@ -254,7 +256,7 @@
       "admins": "Na tem strežniku aplikacije nameščajo skrbniki strežnika.",
       "request": "Zaprosite za aplikacijo, skrbnik pa jo pregleda in namesti.",
       "allowlist": "Dodate lahko aplikacije, ki jih dovolijo skrbniki strežnika.",
-      "manager": "Ko aplikacijo namestite, jo lahko izbrani ljudje takoj uporabljajo. Kdo jo lahko uporablja, spremenite v Nastavitve → Strežnik → Aplikacije."
+      "manager": "Ko aplikacijo namestite, jo lahko člani vsake organizacije takoj uporabljajo; lastnik ali skrbniki posamezne organizacije jo izklopijo v Nastavitvah → Organizacija → Aplikacije."
     },
     "open": "Odpri",
     "opensFromFiles": "Odpre se iz datotek",
@@ -272,6 +274,7 @@
     "requestFailed": "Zahteve ni bilo mogoče poslati.",
     "addFailed": "Aplikacije ni bilo mogoče dodati",
     "inTrash": "Ta aplikacija je v smeteh. Prosite skrbnika, da jo obnovi.",
+    "inTrashShort": "V smeteh",
     "credentials": {
       "title": "Kaj ste dali aplikacijam",
       "note": "Aplikacije tega ne vidijo; Leafen jih vnese, ko se aplikacija poveže namesto vas. Če enega odstranite, ga aplikacija ne bo več uporabljala.",
@@ -434,5 +437,33 @@
     "more_two": "{{first}} in še {{count}} druga",
     "more_few": "{{first}} in še {{count}} drugi",
     "more_other": "{{first}} in še {{count}} drugih"
+  },
+  "guide": {
+    "databases": "Več o podatkovnih zbirkah",
+    "reminders": "Več o opomnikih",
+    "automations": "Več o avtomatizacijah",
+    "teamspaces": "Več o timskih prostorih",
+    "teamspaceSecurity": "Več o varnosti timskih prostorov",
+    "help": "Pomoč",
+    "learnMore": "Več",
+    "grouping": "Več o združevanju",
+    "properties": "Več o lastnostih",
+    "dataSources": "Več o virih podatkov",
+    "relations": "Več o relacijah",
+    "rollups": "Več o rollupih",
+    "formulas": "Več o formulah",
+    "charts": "Več o grafikonih",
+    "forms": "Več o obrazcih",
+    "importing": "Več o uvozu",
+    "sites": "Več o spletnih mestih Leafen",
+    "tasks": "Več o zbirkah opravil",
+    "sprints": "Več o sprintih",
+    "webhooks": "Več o dejanjih webhookov",
+    "roles": "Več o posameznih vlogah",
+    "deleteWorkspace": "Več o brisanju delovnega prostora",
+    "notifications": "Več o obvestilih",
+    "managedUsers": "Več o upravljanih uporabnikih",
+    "singleSignOn": "Več o SAML SSO",
+    "connections": "Več o povezavah z žetoni API."
   }
 }

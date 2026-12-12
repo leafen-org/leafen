@@ -7,11 +7,8 @@ export { sortableProperty } from "./query";
 /**
  * Whether a grouping list offers the property: one a table can group by, once
  * it has something to group by — a formula once it has one to run, a rollup
- * once its relation is chosen — as Notion's (seen 2026-11-19 in Chrome 1440:
- * a new formula and a rollup with no relation missing from a table's
- * "그룹화", a board's "그룹화 기준" and "하위 그룹화" and their own column
- * menus; a formula's column menu seen so 2026-11-04). A list keeps the one
- * the view already groups by (`current`).
+ * once its relation is chosen. A list keeps the one the view already groups
+ * by (`current`).
  */
 export function offeredGroupProperty(property: { id?: string; type: string; config?: unknown } | null | undefined, current?: unknown) {
   if (!property || !isTableGroupProperty(property)) return false;

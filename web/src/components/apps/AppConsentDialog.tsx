@@ -2,8 +2,9 @@ import { type RefObject, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import type { AppConsent } from "@/appPlatformWire.generated";
-import { AppPermissionList } from "@/components/admin/AppPermissionList";
-import { permissionKey } from "@/components/admin/appPermissionWords";
+import { AppAgentChanges } from "@/components/admin/AppAgentChanges";
+import { AppDroppedPermissions, AppPermissionList } from "@/components/admin/AppPermissionList";
+import { permissionChanges } from "@/components/admin/appPermissionWords";
 import { appMaker, appText } from "@/components/admin/administratorAppsApi";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
 import styles from "@/components/admin/AdministratorApps.module.css";
@@ -36,9 +37,12 @@ export function AppConsentDialog({ consent, again, busy, error, onAgree, onClose
   });
   const order = { high: 0, medium: 1, low: 2 } as const;
   const permissions = [...consent.permissions].sort((left, right) => order[left.risk] - order[right.risk]);
-  // Agreeing again marks what the version they agreed to didn't ask for, as
-  // an update's review does (2026-11-05: it said only that something changed).
-  const before = again && consent.previousPermissions ? new Set(consent.previousPermissions.map(permissionKey)) : null;
+  // Agreeing again marks what the version they agreed to didn't ask for and
+  // lists what it no longer does, as an update's review does (2026-11-05: it
+  // said only that something changed); access to a person's data changes in
+  // place, up or down (permissionChanges).
+  const changes = again && consent.previousPermissions ? permissionChanges(consent.previousPermissions, permissions) : null;
+  const isAdded = new Set(changes?.added);
   const name = appText(consent.name, i18n.language);
   const serverConsole = (key: string, values?: Record<string, unknown>) => t(`serverConsole:${key}`, values);
   return createPortal(
@@ -55,8 +59,10 @@ export function AppConsentDialog({ consent, again, busy, error, onAgree, onClose
         <div className={styles.permissionsTitle}>{t("serverConsole:apps.review.permissionsTitle")}</div>
         {permissions.length ? (
           <AppPermissionList permissions={permissions} t={serverConsole} language={i18n.language}
-            added={before ? (permission) => !before.has(permissionKey(permission)) : undefined} />
+            added={changes ? (permission) => isAdded.has(permission) : undefined} />
         ) : <p className={styles.note}>{t("serverConsole:apps.review.noPermissions")}</p>}
+        <AppDroppedPermissions permissions={changes?.dropped ?? []} t={serverConsole} language={i18n.language} />
+        {again ? <AppAgentChanges changes={consent.agentChanges ?? []} /> : null}
         <p className={styles.note}>{t("appConsent.note")}</p>
         {error ? <div className={styles.error} role="alert">{error}</div> : null}
         <div className={styles.dialogActions}>

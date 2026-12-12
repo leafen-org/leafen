@@ -19,8 +19,8 @@ func validPlacePoint(lat, lon float64) bool {
 }
 
 // reverse names a point with the provider an administrator chose, as a
-// map's pin names the page it makes (Notion's, seen 2026-11-02: "Decatur,
-// KS, 미국"): its locality, region and country, and its address. A point the
+// map's pin names the page it makes ("Decatur, KS, 미국"): its locality,
+// region and country, and its address. A point the
 // provider can't name has none. It keeps the search's pace per server and
 // its transient cache; the endpoint and keys never leave the server.
 func (provider *placeSearchProvider) reverse(ctx context.Context, config placeSearchConfig, lat, lon float64, language string) (placeReverseResponse, error) {
@@ -199,7 +199,7 @@ func parsePlaceReverseResponse(config placeSearchConfig, raw []byte) (placeRever
 				break
 			}
 		}
-		// A region's short code where it has one ("US-KS" → "KS"), as Notion names it.
+		// A region's short code where it has one ("US-KS" → "KS").
 		region := data.Address["state"]
 		if code := data.Address["ISO3166-2-lvl4"]; code != "" {
 			if _, short, found := strings.Cut(code, "-"); found && len(short) <= 3 && strings.Trim(short, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") == "" {

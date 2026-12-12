@@ -16,12 +16,16 @@ func populatePublicMutationOwnPermissions(
 	ctx context.Context, app core.App, authorization pageAuthorization, state *publicMutationState, permissionCursor string,
 ) error {
 	cursor, err := decodePublicMutationPermissionCursor(
-		permissionCursor, authorization.Workspace.PrincipalID, state.WorkspaceID, state.PageID, state.Revision,
+		permissionCursor, authorization.Workspace.PrincipalID, state.WorkspaceID, state.PageID, "", state.Revision,
 	)
 	if err != nil {
 		return err
 	}
 	above, err := publicMutationSharesAbove(app, state.WorkspaceID, state.PageID)
+	if err != nil {
+		return err
+	}
+	database, err := loadDatabaseAbove(app, authorization.Page)
 	if err != nil {
 		return err
 	}
@@ -50,11 +54,11 @@ func populatePublicMutationOwnPermissions(
 			AND ({:afterId}='' OR [[permission]].[[created_at]]>{:afterCreated}
 				OR ([[permission]].[[created_at]]={:afterCreated} AND [[permission]].[[id]]>{:afterId}))
 		ORDER BY [[permission]].[[created_at]],[[permission]].[[id]] LIMIT {:limit}
-	`).WithContext(ctx).Bind(dbx.Params{
+	`).WithContext(ctx).Bind(database.bind(dbx.Params{
 		"workspaceId": state.WorkspaceID, "pageId": state.PageID, "pages": above, "ownerId": state.AccessOwner.PrincipalID,
 		"afterCreated": cursor.CreatedAt, "afterId": cursor.ID,
 		"limit": publicMutationPermissionWindow + 1,
-	}).All(&permissions)
+	})).All(&permissions)
 	if err != nil {
 		return err
 	}

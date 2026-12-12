@@ -10,6 +10,8 @@ import { inlineStartX } from "@/lib/readingDirection";
 import { pressedPoint } from "@/lib/pressedPoint";
 import { SELECTION_BAR, usePageMenuWarm } from "../page/TopBarPageMenu";
 import { DatabasePagelessRowsContext } from "./databasePagelessRows";
+import { inlineSign } from "@/lib/readingDirection";
+import { roomBesideTools, SelectionBarRoomContext } from "./selectionBarRoom";
 
 // Neither "휴지통으로 이동" nor "복제" waits for the table's saves still out:
 // the rows leave, or their copies show, at the press, and what goes to the
@@ -26,28 +28,24 @@ type TableSelectionToolbarProps = {
   onRowMenu?(trigger: HTMLElement, point: { x: number; y: number }): boolean;
 };
 
-// As Notion's (seen 2026-10-06), the bar floats over the view's toolbar
-// while rows are selected and stays in sight as the page scrolls: the count,
-// which clears the selection, the property buttons, "move to trash" and "…",
-// the selected rows' menu; rows that are no pages, People's, have no
-// "move to trash" (databasePagelessRows.ts). An inline database's covers its title row, its
-// view tabs left in sight, 8px before the title (seen 2026-11-02: 407.5 by
-// a title at 416, over the title row with tabs under it).
+// The bar floats over the view's toolbar while rows are selected and stays in
+// sight as the page scrolls: the count, which clears the selection, the property buttons,
+// "move to trash" and "…", the selected rows' menu; rows that are no pages, People's, have
+// no "move to trash" (databasePagelessRows.ts). An inline database's covers its title row,
+// its view tabs left in sight, 8px before the title.
 const BAR_HEIGHT = 32;
 // With no row chosen it shows nothing, and isn't drawn again as the table is
 // (each value typed into it). Once the pointer or focus reaches the view's
 // rows (warmViewRowMenus), or the page's start has settled, it is drawn
 // ahead, out of sight, with the properties it would show: its buttons are
 // measured then (TableSelectionProperties), not in the press that chooses the
-// first row — drawn and measured there, a fresh tab's first row ⋮⋮ took
-// some 30 ms more to its paint than a later one (2026-11-13, NAS condition,
-// CPU ×2). Drawn ahead, it is no toolbar and takes no pointer, focus or keys.
+// first row — drawn and measured there, a fresh tab's first row ⋮⋮ took some
+// 30 ms more to its paint than a later one. Drawn ahead, it is no toolbar and
+// takes no pointer, focus or keys.
 /**
  * How far over the table the view's own rows between its toolbar and the
  * table reach — its filter bar, a banner — which the bar rises past to stay
- * on the toolbar's row, as Notion's (seen 2026-11-17 at 1440, a full-page
- * table with its filter bar shown: "1개 선택됨" over the view tabs' row, the
- * pills under it left in sight and pressable).
+ * on the toolbar's row.
  */
 function overToolbar(view: HTMLElement, tableTop: number) {
   const chrome = view.querySelector<HTMLElement>(":scope > [data-database-chrome]");
@@ -100,6 +98,28 @@ function SelectionToolbar({
     observer.observe(view);
     return () => observer.disconnect();
   }, [selecting]);
+  // The room its property buttons have (selectionBarRoom.ts), measured once it
+  // stands where it floats, the view's tools resized or moved measuring it again.
+  const [room, setRoom] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const anchor = anchorRef.current, bar = anchor?.firstElementChild, view = anchor?.closest<HTMLElement>("[data-database-view]");
+    if (!selecting || !(bar instanceof HTMLElement)) { setRoom(null); return; }
+    const tools = view?.querySelector<HTMLElement>("[data-database-toolbar]") ?? null;
+    const measure = () => {
+      const sign = inlineSign(bar), rect = bar.getBoundingClientRect();
+      // Its count, "move to trash" and "…", each with the line after it.
+      const fixed = [...bar.children].reduce((sum, part) => part.querySelector("[data-selection-property]") ? sum
+        : sum + part.getBoundingClientRect().width + (parseFloat(getComputedStyle(part).marginInlineEnd) || 0), 0);
+      const beside = roomBesideTools(tools, sign, sign === 1 ? rect.left : -rect.right);
+      const next = (beside ?? (anchor?.parentElement?.getBoundingClientRect().width ?? 0) + 10) - fixed;
+      setRoom((current) => current !== null && Math.abs(current - next) < 0.5 ? current : next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    if (view) observer.observe(view);
+    if (tools) observer.observe(tools);
+    return () => observer.disconnect();
+  }, [selecting, titleRow, over, count]);
   const buttonRef = useRef<HTMLButtonElement>(null), menuRef = useRef<HTMLDivElement>(null);
   const shown = open && count > 0;
   usePopoverAppear(shown, menuRef, () => buttonRef.current);
@@ -121,7 +141,7 @@ function SelectionToolbar({
         <button className={styles.selectionCount} type="button" aria-label={t("selectedCountClear", { count })} onClick={onClear}>
           {t("selectedCount", { count })}
         </button>
-        {properties}
+        <SelectionBarRoomContext.Provider value={room}>{properties}</SelectionBarRoomContext.Provider>
         {pageless ? null : <button className={styles.selectionIconAction} type="button" aria-label={t("moveSelectedToTrash")} aria-keyshortcuts="Delete"
           onClick={onDelete}>
           <Trash size="regular" aria-hidden="true" />

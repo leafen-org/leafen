@@ -44,6 +44,9 @@
   "logOut": "Log out",
   "logOutNoEmailTitle": "Keluar di perangkat ini?",
   "logOutNoEmailBody": "Browser ini adalah satu-satunya cara masuk ke akun ini: untuk masuk kembali, Anda perlu perangkat lain yang sudah login atau kode dari administrator. Anda dapat mengatur kata sandi atau kunci sandi terlebih dahulu di Pengaturan → Akun.",
+  "logOutNoEmailBodyApp": "Aplikasi ini adalah satu-satunya cara masuk ke akun ini: untuk masuk kembali diperlukan perangkat lain yang sudah login atau kode dari administrator. Anda dapat mengatur kata sandi atau kunci sandi terlebih dahulu di Pengaturan → Akun.",
+  "logOutWayBackUnreadBody": "Server tidak dapat dijangkau untuk memeriksa apakah akun ini punya cara masuk lain selain browser ini. Jika tidak ada, untuk masuk kembali diperlukan perangkat lain yang sudah login atau kode dari administrator.",
+  "logOutWayBackUnreadBodyApp": "Server tidak dapat dijangkau untuk memeriksa apakah akun ini punya cara masuk lain selain aplikasi ini. Jika tidak ada, untuk masuk kembali diperlukan perangkat lain yang sudah login atau kode dari administrator.",
   "remoteSignOutUnresolved": "Anda sudah keluar di perangkat ini, tetapi sesi server masih terbuka. Coba lagi atau hubungi administrator Anda.",
   "retryRemoteSignOut": "Coba lagi",
   "pendingSignOutTitle": "Buang perubahan yang belum disinkronkan?",
@@ -71,6 +74,7 @@
   "quickFind": "Cari cepat",
   "shared": "Dibagikan",
   "sharedPages": "Dibagikan",
+  "startCollaboration": "Mulai berkolaborasi",
   "templates": "Templat",
   "trash": "Tempat sampah",
   "workspaceActions": "Tindakan ruang kerja",
@@ -139,7 +143,7 @@
   "searchViews": "Cari tampilan...",
   "openDatabase": "Buka database",
   "profiles": {
-    "addAccount": "Tambahkan akun",
+    "addAccount": "Tambahkan akun lain",
     "thisDevice": "Perangkat Ini",
     "openOwnSpace": "Buka ruang saya sendiri di komputer ini",
     "accountOptions": "Opsi akun",
@@ -209,6 +213,8 @@
   "membershipAskMessage": "Tambahkan pesan",
   "membershipAskReason": "Alasan (opsional)",
   "membershipAskBand": "Anda di sini sebagai tamu. Anggota dapat menggunakan seluruh ruang kerja.",
+  "membershipAskBandNamed": "Anda adalah tamu di {{workspace}}. Anggota dapat menggunakan seluruh ruang kerja.",
+  "membershipAskBandSend": "Minta keanggotaan",
   "membershipAskSheetTitle": "Minta bergabung ke {{workspace}}",
   "closeNewMenu": "Tutup menu Buat baru",
   "newMenuPage": "Halaman",
@@ -254,5 +260,6 @@
   "manualOrderConfirm": "Gunakan urutan manual saja?",
   "manualOrderConfirmDetail": "Urutan manual yang pernah Anda tetapkan di {{section}} akan hilang.",
   "manualOrderConfirmAction": "Beralih ke manual",
-  "githubSupport": "Dukung Leafen di GitHub"
+  "githubSupport": "Dukung Leafen di GitHub",
+  "workspaceUnread": "Ruang kerja tidak terbaca"
 }

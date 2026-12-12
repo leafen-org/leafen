@@ -22,5 +22,5 @@
   "pending": "Du har bedt om å bli med. Du får tilgang når en eier av arbeidsområdet godkjenner.",
   "alreadyMember": "Du er allerede medlem av dette arbeidsområdet.",
   "open": "Åpne arbeidsområde",
-  "serverAdminSeesAll": "Administratorene for denne serveren kan se alt på serveren."
+  "serverAdminSeesAll": "Administratorene på denne serveren administrerer kontoer og hvordan folk logger inn, og sikkerhetskopierer hele serveren."
 }

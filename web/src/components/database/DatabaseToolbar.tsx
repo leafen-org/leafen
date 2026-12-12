@@ -48,8 +48,7 @@ import { viewDisplayName } from "./databaseViewShared";
 import { ownQueryChanged, type PhoneOwnQuery } from "./DatabasePhoneFilterList";
 import { sameViewQuery, type PersonalQuery } from "./databasePersonalQuery";
 import { CONDITIONAL_COLOR_VIEW_TYPES } from "./conditionalColorModel";
-import { tableColumnSettings } from "./tablePropertyMenuModel";
-import { projectVisibleProperties } from "./tableViewModel";
+import { viewShownPropertyCount } from "./propertyVisibilityModel";
 import styles from "./databaseSheet";
 import { boardGroupPropertyId } from "./viewLayoutDefaults";
 import { cardSubitemFilter } from "./subitemFilterScope";
@@ -138,17 +137,17 @@ export function DatabaseToolbar({
   formBarSlotRef?(element: HTMLElement | null): void;
   viewControlsSlotRef?(element: HTMLElement | null): void;
 }) {
-  // The database's own page, whose icon the template band shows (Notion's).
+  // The database's own page, whose icon the template band shows.
   const databasePage = useProductPages()?.pages.find(({ id }) => id === snapshot.pageId);
   const { t } = useTranslation("databaseView");
   const templateName = useTemplateDisplayName(snapshot.templates.filter((template) => !template.deleted));
-  // A view showing its archived rows makes no page: no "새로 만들기", as Notion's.
+  // A view showing its archived rows makes no page: no "새로 만들기".
   const viewingArchived = useViewingArchivedRows();
   const toolbarRef = useRef<HTMLDivElement>(null);
   // The width the row's tools go by, by its step (databaseToolsRowWidth).
   const [rowWidth, setRowWidth] = useState(0);
   // A table or a feed just made keeps the same three until it first changes (freshDatabases.ts);
-  // a board or a list made from "/" shows all its tools at once (Notion's, seen 2026-11-06).
+  // a board or a list made from "/" shows all its tools at once.
   const justMade = (snapshot.activeView.type === "table" || snapshot.activeView.type === "feed")
     && isFreshDatabase(snapshot.dataSource.id, snapshot.properties.length, snapshot.rows.length);
   useEffect(() => {
@@ -158,18 +157,17 @@ export function DatabaseToolbar({
   // database just made, on its own page too, shows only settings and "새로 만들기"
   // (and "⤢" in a page) while its start panel is open and till it first changes;
   // drawn again — come back to its page through its parent's link, or its block
-  // moved in or out — it shows them all (Notion's, seen 2026-11-07: s190 and
-  // s192 for the first, s163 and s192 for the rest); back from its turn into a
-  // simple table with ⌘Z it is as it was made (leaveFreshDatabase).
+  // moved in or out — it shows them all; back from its turn into a simple table
+  // with ⌘Z it is as it was made (leaveFreshDatabase).
   const ownPage = useDatabaseOwnPage();
   useEffect(() => {
     const dataSourceId = snapshot.dataSource.id, shownAt = window.location.pathname;
     return () => leaveFreshDatabase(dataSourceId, window.location.pathname !== shownAt);
   }, [snapshot.dataSource.id]);
   const narrow = !widget && (justMade || rowWidth > 0 && rowWidth < NARROW_DATABASE_ROW);
-  // A phone keeps search, "필터 및 정렬" and settings however narrow the row (Notion's, seen 2026-10-20).
+  // A phone keeps search, "필터 및 정렬" and settings however narrow the row.
   // A touch screen wider than one keeps the desktop's tools, its "⌄" by "새로 만들기" and its settings opening
-  // the phone's sheets, as Notion's iPad (seen 2026-11-14 at 834).
+  // the phone's sheets.
   const { phone, touch } = useSidebarLayout(true);
   useLayoutEffect(() => {
     const row = toolbarRef.current?.parentElement;
@@ -185,32 +183,28 @@ export function DatabaseToolbar({
   }, []);
   const searchRef = useRef<HTMLInputElement>(null);
   // Each of its buttons is a stop of Tab and ⇧Tab, in the order they stand, and the arrow keys move
-  // nowhere, as Notion's (measured 2026-11-15 in Chrome 1440 after the key only: 필터 → 정렬 → 자동화,
-  // 설정 ⇧Tab → 전체 페이지로 열기, 필터 ⇧Tab → "»", "⌄" Tab → the first column's head, → on 필터 stays).
+  // nowhere.
   const [searchOpen, setSearchOpen] = useState(Boolean(search));
-  // Another view shows with its search put away, as Notion's (seen 2026-11-05).
+  // Another view shows with its search put away.
   const searchedView = useRef(snapshot.activeView.id);
   useEffect(() => {
     if (searchedView.current === snapshot.activeView.id) return;
     searchedView.current = snapshot.activeView.id;
     setSearchOpen(false);
   }, [snapshot.activeView.id]);
-  // "»" folds the tools away for this person on this browser, by inline database block, as Notion keeps it (seen
-  // 2026-10-30, its local preference store); a row page's data tab too (2026-11-24, two tabs: in its tools' share,
-  // folded to "«" alone); a widget's head and a layout builder's data tab keep theirs unfolded (no "»", 2026-11-24).
+  // "»" folds the tools away for this person on this browser, by inline database block; a row page's data tab too; a
+  // widget's head and a layout builder's data tab keep theirs unfolded (no "»").
   const tabMode = usePageLayoutTabMode(), builderTab = tabMode === "builder", foldBlockId = ownPage || widget || builderTab ? undefined : blockId;
   const [minimized, setMinimized] = useState(() => Boolean(foldBlockId) && personValue(TOOLBAR_MINIMIZED, { part: foldBlockId }) === "1");
-  // A touch screen has no "»": Notion's iPad and phone draw none (seen
-  // 2026-11-14 at 834 and 1194), so a database folded on a desktop shows its
+  // A touch screen has no "»", so a database folded on a desktop shows its
   // tools there.
   const changeMinimized = foldBlockId && !touch ? (next: boolean) => {
     setMinimized(next);
     storePersonValue(TOOLBAR_MINIMIZED, next ? "1" : null, { part: foldBlockId });
   } : undefined;
   const [editingTemplateId, setEditingTemplateId] = useState<string | null>(null);
-  // A template just made opens in its editor once it is there, as Notion's
-  // "새 템플릿" does (seen 2026-10-06), with the caret in its title; so does a
-  // copy just made, as its "복제" (seen 2026-10-30), without it.
+  // A template just made opens in its editor once it is there, with the
+  // caret in its title; so does a copy just made, as its "복제", without it.
   const [madeTemplate, setMadeTemplate] = useState<{ id: string; focusTitle: boolean } | null>(null);
   // Whether a template's body holds a block, as its window last told, for its
   // icon before the menu reads the templates again.
@@ -261,8 +255,8 @@ export function DatabaseToolbar({
       if (start.id) revealColumnBesidePanel(trigger, start.id, () => controller.menuRef.current);
     };
     commandsRef.current = {
-      openMenu: (menu, trigger) => toggleMenu(menu, trigger, "pointer"),
-      openPropertySettings: (propertyId) => openSettingsAt({ id: propertyId }),
+      openMenu: (menu, trigger) => toggleMenu(menu, trigger, "pointer"), openPropertySettings: (propertyId) => openSettingsAt({ id: propertyId }),
+      keepUnderSettings: () => { if (phone) controller.keepBeneath(); },
       openViewSettings: (screen, choosePagesIn) => screen === "filter" && showTabFilters.current ? showTabFilters.current()
         : openSettingsAt({ screen, choosePagesIn }),
       openFilter: (propertyId) => {
@@ -274,15 +268,15 @@ export function DatabaseToolbar({
       },
     };
     return () => { commandsRef.current = null; };
-  }, [commandsRef, filterOpen, phone, toggleMenu, viewSettingsOpen]);
+  }, [commandsRef, controller.keepBeneath, filterOpen, phone, toggleMenu, viewSettingsOpen]);
   // A locked database keeps its rows and templates editable but not its views
   // and properties; a viewer's filters and sorts then apply to them alone.
   const structureLocked = useDatabaseStructureLocked();
   const structureWritable = snapshot.writable && !structureLocked;
-  // A linked view waiting for its view asks in "새 보기" (DatabaseLinkedStarter), its "⚙" pressed meanwhile as Notion's (seen 2026-11-08),
-  // where it was just linked alone (makingLinkedView); one whose window was left as its page went is the table it waited as, unnamed.
-  // Drawn twice, in a peek and on the page under it, it asks in the copy that shows (shownBlockCopy); its "←" goes back
-  // where its source was picked (linkedFromStartPanel), none for one made with its page from a source card (seen 2026-11-09).
+  // A linked view waiting for its view asks in "새 보기" (DatabaseLinkedStarter), its "⚙" pressed meanwhile, where it was just linked
+  // alone (makingLinkedView); one whose window was left as its page went is the table it waited as, unnamed. Drawn twice, in a peek and
+  // on the page under it, it asks in the copy that shows (shownBlockCopy); its "←" goes back where its source was picked
+  // (linkedFromStartPanel), none for one made with its page from a source card.
   const starterWaiting = snapshot.activeView.config.linkedStarterPending === true, shownCopy = useShownBlockCopy(blockId, ownPage);
   const starterOpen = Boolean(session) && structureWritable && starterWaiting && shownCopy && makingLinkedView(snapshot.activeView.id);
   const pickedIn = blockId ? linkedFromStartPanel(blockId) : null;
@@ -299,18 +293,18 @@ export function DatabaseToolbar({
   const readerSettings = !snapshot.writable && Boolean(session);
   const toast = useOptionalProductToast();
   // A form view's row keeps its settings (a phone's its search and filter), then the builder's
-  // "미리보기" and "양식 공유", as Notion's (seen 2026-10-08, the phone's 2026-11-15): no New.
+  // "미리보기" and "양식 공유": no New.
   const form = snapshot.activeView.type === "form";
-  // The tools each kind of view keeps, as Notion's (seen 2026-11-03): a chart filters alone, but a phone's searches too (iPhone
-  // 402, A90 411, seen 2026-11-18), a map does not sort, a dashboard keeps its settings and a filter of its own (dashboardFilter.ts) —
-  // on a computer once it has widgets, on a phone always, its sheet "필터 없음" with no "정렬" (Notion's iPhone Safari at 402, seen 2026-11-16).
+  // The tools each kind of view keeps: a chart filters alone, but a phone's searches too (iPhone 402, A90 411), a map does not sort, a
+  // dashboard keeps its settings and a filter of its own (dashboardFilter.ts) — on a computer once it has widgets, on a phone always, its
+  // sheet "필터 없음" with no "정렬".
   const viewType = snapshot.activeView.type;
   const kindTools = viewType === "chart" ? { sort: false, automations: false, search: phone }
     : viewType === "map" ? { sort: false }
     : viewType === "dashboard" ? { filter: phone || dashboardLayoutOf(snapshot.activeView).length > 0, sort: false, automations: false, search: false } : undefined;
-  // A widget's head, as Notion's dashboard (seen 2026-11-05, 2026-11-15): outside Edit mode its filter, sort, search and New; in Edit
-  // mode its filter, sort and settings; never "전체 페이지로 열기"; Home's "내 작업" all five and New (seen 2026-11-24, two tabs).
-  // A layout builder's data tab, as Notion's (seen 2026-11-12): its filter and sort alone, at its tabs' end.
+  // A widget's head: outside Edit mode its filter, sort, search and New; in Edit mode its filter, sort and settings; never "전체 페이지로
+  // 열기"; Home's "내 작업" all five and New.
+  // A layout builder's data tab: its filter and sort alone, at its tabs' end.
   const viewTools = widget === "home" ? { ...kindTools, automations: false } :
     widget ? { ...kindTools, automations: false, openFullPage: false,
       ...(widget === "view" ? { settings: false } : { search: false }) }
@@ -321,33 +315,32 @@ export function DatabaseToolbar({
   const cramped = !widget && !phone && tabMode !== "page" && rowWidth > 0 && rowWidth < CRAMPED_DATABASE_ROW;
   const newRowControl = useContext(DatabaseNewRowControlContext), rowsAddable = useContext(DatabaseRowsAddableContext);
   const newRow = snapshot.writable && rowsAddable && !viewingArchived && !folded && !form && viewType !== "dashboard" && widget !== "edit" && !builderTab;
-  docksRef.current = (menu) => !phone && settingsDocked(menu, { ownPage, narrowNew: newRow && cramped, viewType });
+  docksRef.current = (menu) => !phone && settingsDocked(menu, { ownPage: ownPage && !widget, narrowNew: newRow && cramped, viewType });
   const editingTemplate = snapshot.templates.find((template) => template.id === editingTemplateId);
   const sorts = Array.isArray(snapshot.activeView.config.sorts) ? snapshot.activeView.config.sorts : [];
-  // While the view has quick or advanced filters, "필터" shows or hides their
-  // bar, as Notion's does (seen 2026-09-30); otherwise it opens its property list.
-  // A viewer who can't edit the view, signed in or visiting its published
-  // page, has the same button and bar, its pills their own (Notion's
-  // visitor's "필터" opens "필터 기준" too, seen 2026-11-12); a locked
-  // database's stay in its settings. A phone has no bar: its "필터 및 정렬"
-  // always opens the sheet (seen 2026-10-24).
+  // While the view has quick or advanced filters, "필터" shows or hides their bar;
+  // otherwise it opens its property list. A viewer who can't edit the view, signed
+  // in or visiting its published page, has the same button and bar, its pills
+  // their own; a locked database's stay in its settings. A phone has no bar: its
+  // "필터 및 정렬"
+  // always opens the sheet.
   const filterBarSurface = useDatabaseFilterBar();
   const filterBar = structureWritable || (!structureLocked && Boolean(onOwnQueryChange)) ? filterBarSurface : null;
   // A board's, gallery's or calendar's sub-item option colors the filter icon alone (cardSubitemFilter).
   const subitemFilter = cardSubitemFilter(snapshot.activeView, snapshot.taskConfiguration.subitems);
   const quickFilterCount = Array.isArray(snapshot.activeView.config.quickFilters) ? snapshot.activeView.config.quickFilters.length : 0;
-  // A relation tab's pages, which the page's layout sets, are its filter, as
-  // Notion's (seen 2026-11-12): "필터" lit, it shows the bar with that pill, as
-  // does an empty tab's "필터 편집하기" (PageLayoutTabFilterContext).
+  // A relation tab's pages, which the page's layout sets, are its filter:
+  // "필터" lit, it shows the bar with that pill, as does an empty tab's "필터
+  // 편집하기" (PageLayoutTabFilterContext).
   const tabFilter = usePageLayoutTabFilter();
   const tabFiltered = tabFilter?.viewId === snapshot.activeView.id;
   showTabFilters.current = tabFiltered && filterBar && !phone ? () => { if (!filterBar.shown) filterBar.toggle(); } : null;
-  // So does "정렬" while the view has sorts, whose pill leads the bar (seen 2026-10-01).
+  // So does "정렬" while the view has sorts, whose pill leads the bar: showing it, it opens their editor at the pill.
   const toggleToolbarMenu: typeof controller.toggleMenu = (menu, trigger, modality) => {
     if (menu === "view" && (blockId && closeShownDatabaseStartPanel(blockId) || closeSettingsPlaceWindow(toolbarRef.current))) return;
     if (!phone && (menu === "filter" && (quickFilterCount > 0 || activeFilterCount(snapshot) > 0 || tabFiltered || filterBar?.keptEmpty) || menu === "sort" && sorts.length > 0) && filterBar) {
-      controller.closeMenu(false);
-      filterBar.toggle();
+      if (menu === "sort" && !filterBar.shown) filterBar.editSorts(trigger);
+      controller.closeMenu(false); filterBar.toggle();
       return;
     }
     controller.toggleMenu(menu, trigger, modality);
@@ -376,16 +369,16 @@ export function DatabaseToolbar({
       const position = `${snapshot.templates.at(-1)?.position ?? "m"}\u8000`;
       const id = newId();
       setMadeTemplate({ id, focusTitle: true });
-      // Unnamed, as Notion makes it: a template is a page, "새 페이지" until titled; what is typed next is its name.
+      // Unnamed: a template is a page, "새 페이지" until titled; what is typed next is its name.
       void openTemplateAtItsTitle(id, () => controller.actions.createTemplate({ id, name: "", position }));
     },
-    // The copy opens with its title's caret at its end, as Notion's (seen 2026-11-04), but a phone's (openTemplateCopy).
+    // The copy opens with its title's caret at its end, but a phone's (openTemplateCopy).
     duplicateTemplate(templateId: string) {
       const id = newId();
       setMadeTemplate({ id, focusTitle: openTemplateCopy(id, () => controller.actions.duplicateTemplate(templateId, id)) });
     },
-    // Notion asks first (seen 2026-10-30), its "삭제" filled red (2026-11-08);
-    // the template goes to the trash.
+    // It asks first, its "삭제" filled red; the template goes to the
+    // trash.
     async deleteTemplate(templateId: string) {
       if (!await confirmAction({ message: t("templateMenu.confirmDelete"), confirmLabel: t("templateMenu.delete"), danger: "filled" })) return;
       void controller.actions.deleteTemplate(templateId);
@@ -426,25 +419,25 @@ export function DatabaseToolbar({
 
   const databaseTitle = snapshot.dataSource.title.trim() || inlineDatabasePlaceholderTitle();
   const viewDefault = viewDefaultTemplate(snapshot.templates, snapshot.activeView);
-  // "기본으로 설정" asks how far it reaches, as Notion's (seen 2026-11-03): the
-  // database's views, which leaves this view no default of its own (others
-  // keep theirs), or this view alone, whose own default wins.
+  // "기본으로 설정" asks how far it reaches: the database's views, which leaves this
+  // view no default of its own (others keep theirs), or this view alone, whose
+  // own default wins; true once answered.
   async function chooseDefaultTemplate(templateId: string | null) {
-    const template = templateId ? snapshot.templates.find((candidate) => candidate.id === templateId) : undefined;
-    const view = snapshot.activeView;
-    // The database named by its name alone, as Notion's answer does whatever
-    // its icon (seen 2026-11-06: an emoji's and a built-in icon's database alike).
+    const template = templateId ? snapshot.templates.find((candidate) => candidate.id === templateId) : undefined, view = snapshot.activeView;
+    // The database named by its name alone, whatever its
+    // icon.
     const scope = await confirmActions({
       message: t("templateMenu.defaultAsk", { name: template ? templateName(template) : t("templateMenu.empty") }),
       actions: [{ value: "all", label: t("templateMenu.defaultAllViews", { database: databaseTitle }) },
         ...(structureWritable ? [{ value: "view", label: t("templateMenu.defaultThisView", { view: viewDisplayName(view) }) }] : [])],
     });
-    if (scope === "view") return void controller.actions.updateView(withViewDefaultTemplate(view, templateId ?? ""));
-    if (scope !== "all") return;
+    if (scope === "view") void controller.actions.updateView(withViewDefaultTemplate(view, templateId ?? ""));
+    if (scope !== "all") return scope === "view";
     const current = snapshot.templates.find((candidate) => candidate.isDefault && !candidate.deleted);
     if (template && !template.isDefault) void controller.actions.setDefaultTemplate(template.id, true);
     else if (!template && current) void controller.actions.setDefaultTemplate(current.id, false);
     if (structureWritable && VIEW_DEFAULT_TEMPLATE in view.config) void controller.actions.updateView(withViewDefaultTemplate(view, null));
+    return true;
   }
 
   const templateMenu: DatabaseTemplateMenuActions = {
@@ -467,7 +460,7 @@ export function DatabaseToolbar({
       pageId: snapshot.pageId, dataSourceId: snapshot.dataSource.id, view: snapshot.activeView,
       templateId: keptPageTemplate(templatesNow.current, snapshot.activeView), // Null till read: read then.
     }, (message) => toast?.notify(message, "error")).catch(() => undefined) : undefined,
-    onChooseDefault: (templateId) => void chooseDefaultTemplate(templateId),
+    onChooseDefault: chooseDefaultTemplate,
     onSetRepeat: (templateId, repeat) => void controller.actions.setTemplateRepeat(templateId, repeat),
   };
   return (
@@ -482,7 +475,7 @@ export function DatabaseToolbar({
         data-toolbar-menu-input-modality={controller.inputModality}
         tabIndex={-1}
       >
-        <DatabaseSprintCompleteAction activeViewId={snapshot.activeView.id} writable={structureWritable} rows={snapshot.rows}
+        <DatabaseSprintCompleteAction activeViewId={snapshot.activeView.id} writable={structureWritable} rows={snapshot.rows} cramped={cramped}
           properties={snapshot.properties} statusPropertyId={snapshot.taskConfiguration.tasks?.statusPropertyId}
           onSettings={() => {
             const trigger = toolbarRef.current?.querySelector<HTMLElement>("[data-database-settings-trigger]");
@@ -503,8 +496,8 @@ export function DatabaseToolbar({
           touch={touch} form={form} viewTools={viewTools} automations={Boolean(automation)} automated={automationCount > 0}
           trashCheck={{ pageId: snapshot.pageId, source: snapshot.dataSource }}
           minimized={minimized} onMinimizedChange={changeMinimized} viewControlsSlotRef={viewControlsSlotRef} />
-        {/* A form's "미리보기" and "양식 공유", a dashboard's "편집하기" / "완료", come after the settings; a phone's search, open, leaves no "+ ⌄" (DatabaseToolbarControls). */}
-        {form || viewType === "dashboard" ? <div ref={formBarSlotRef} className={styles.dbToolbarGroup} data-form-toolbar-slot />
+        {/* A form's "미리보기" and "양식 공유", a dashboard's "편집하기" / "완료", come after the settings; a phone's search, open, leaves no "+ ⌄" (DatabaseToolbarControls). Under 320 a form's two go as "새로 만들기" does, its settings kept. */}
+        {form || viewType === "dashboard" ? <div ref={formBarSlotRef} className={styles.dbToolbarGroup} style={form && cramped ? { display: "none" } : undefined} data-form-toolbar-slot />
           : newRowControl ? (cramped || phone && searchOpen ? null : newRowControl) : (newRow && !cramped && !(phone && searchOpen) ? <DatabaseTemplateMenu open={controller.openMenu === "templates"} {...templateMenu}
           onToggle={(trigger, modality) => controller.toggleMenu("templates", trigger, modality)}
           onClose={() => controller.closeMenu()} phone={phone || touch} /> : null)}
@@ -568,8 +561,8 @@ export function DatabaseToolbar({
           locked: (snapshot.writable && structureLocked) || readerSettings,
           sourceLocked: (snapshot.writable && sourceLocked) || readerSettings,
           reader: readerSettings,
-          shownCount: projectVisibleProperties({ properties: snapshot.properties, ...tableColumnSettings(snapshot.activeView.config) }).length,
-          // A relation tab's filter first, named as its pill names it, as Notion's (seen 2026-11-12).
+          shownCount: viewShownPropertyCount(snapshot.activeView, snapshot.properties),
+          // A relation tab's filter first, named as its pill names it.
           filterCount: activeFilterCount(snapshot) + quickFilterCount + (tabFiltered ? 1 : 0),
           filterNames: [...(tabFiltered && tabFilter ? [tabFilter.label] : []), ...appliedFilterItems(snapshot.activeView.config)
             .flatMap((id) => id === null ? [null] : snapshot.properties.find((property) => property.id === id)?.name ?? [])],

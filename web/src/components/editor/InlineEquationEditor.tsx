@@ -13,31 +13,28 @@ import phoneStyles from "./InlineEquationPhone.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { Backdrop } from "@/lib/overlayLayer";
 
-// Notion's inline equation field (seen 2026-09-30): a 400px panel just under
+// The inline equation field: a 400px panel just under
 // the equation, its TeX selected in a monospace field ("E = mc^2" when
 // empty) and a blue "Done ↵". Enter or Done keeps what is typed; Escape or
-// a click elsewhere brings back what was there (seen 2026-11-13, in a line,
-// a table's cell and over chosen words alike). TeX KaTeX can't read shows
-// KaTeX's error under the field and can't be done, as Notion's (seen
-// 2026-10-04).
+// a click elsewhere brings back what was there (in a line, a table's cell
+// and over chosen words alike). TeX KaTeX can't read shows KaTeX's error
+// under the field and can't be done.
 // A math block's is the same panel under the block with a three-line field,
-// a sample of a longer formula when empty, where Shift+Enter starts a line
-// (seen 2026-10-16). Escape or a click elsewhere closes it keeping what is
-// typed, TeX KaTeX can't read too, which the block then shows as its error
-// (seen 2026-11-13); Enter and Done still wait for TeX it can read.
-// On a phone a piece of a line's field is docked on the keyboard, as the
-// Notion Android app's (seen 2026-11-25 on a Galaxy A90, in a page's line and
-// a table text cell's box alike): the page shaded, the screen's width on the
+// a sample of a longer formula when empty, where Shift+Enter starts a line.
+// Escape or a click elsewhere closes it keeping what is typed, TeX KaTeX
+// can't read too, which the block then shows as its error; Enter and Done
+// still wait for TeX it can read.
+// On a phone a piece of a line's field is docked on the keyboard (in a
+// page's line and a table text cell's box alike): the page shaded, the screen's width on the
 // soft ground, its TeX field 10 in at the top with "완료 ↵" at its end, and
 // over it, once TeX is typed, the formula drawn in the middle of a white band
 // (InlineEquationPhone.module.css).
 // In a right-to-left screen the panel reads from the right — "Done" at its
 // right, its ↵ turned over — while the TeX reads from its own first letter,
-// "x^2" from the left beside the button, as Notion's in Arabic and Hebrew
-// (seen 2026-11-19, inline and block alike).
+// "x^2" from the left beside the button (inline and block alike).
 
 const KATEX_SUPPORTED = "https://katex.org/docs/supported.html";
-// A math block's sample, Notion's own (measured 2026-11-19 in Chrome 1440):
+// A math block's sample:
 // one paragraph whose no-break spaces line up a cases formula, so that a
 // field 37 letters wide shows it in three rows — "…cases} x,", "&\quad x \geq 0
 // \\ -x,", "&\quad x < 0 \end{cases}" — where four rows had overflowed.
@@ -59,14 +56,14 @@ export function InlineEquationEditor({ anchor, initial, block = false, onPreview
   // Docked, it stands at the foot of what shows over the keyboard.
   useLayoutEffect(() => (phone ? followVisualViewport(panelRef.current) : undefined), [phone]);
   // Under the equation, or over it where only that side has room; a math
-  // block's right under its formula, as Notion's (seen 2026-11-01). A piece
+  // block's right under its formula. A piece
   // of a line's stays where it opened, 8px under it, while its TeX is typed,
   // emptied or typed again, and moves only with the page's scrolling
-  // (popoverAnchorHeld; Notion's, measured 2026-11-19 in Chrome 1440).
+  // (popoverAnchorHeld).
   const held = useMemo(() => (block ? anchor : popoverAnchorHeld(anchor)), [anchor, block]);
   const place = usePopoverPlacement(panelRef, phone ? null : (size, viewport) => placeAround(held, size, viewport, { gap: block ? 0 : 8 }), [held, block], undefined, { kind: "inner" });
-  // Its field takes the keys with the formula chosen whole. Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440:
-  // an inline equation pressed, "z" typed replaced its "x^2" (Leafen the same).
+  // Its field takes the keys with the formula chosen whole: an inline equation pressed, a typed "z" replaces its
+  // "x^2".
   useEffect(() => {
     fieldRef.current?.focus();
     fieldRef.current?.select();

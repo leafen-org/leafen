@@ -87,9 +87,9 @@ func admitPageCreationTransactionWithLock(
 		authorization, err = pendingGuestPageCreationWorkspace(app, principalID, input.WorkspaceID)
 	}
 	if isPermissionDenied(err) && input.ParentID != "" {
-		// A guest who may edit a page adds sub-pages to it, as Notion's
-		// guests with edit access do (2026-11-06: "/페이지" in a shared page
-		// failed for one); the parent's own check below holds them to it.
+		// A guest who may edit a page adds sub-pages to it (2026-11-06: "/페이지"
+		// in a shared page failed for one); the parent's own check below holds
+		// them to it.
 		authorization, err = pageGrantCreationWorkspace(app, principalID, input.WorkspaceID)
 	}
 	if isPermissionDenied(err) && input.AwaitsRow != "" {
@@ -162,8 +162,8 @@ func admitPageCreationTransactionWithLock(
 		if err != nil {
 			return pageCreateResponse{}, pageCreationApplied, err
 		}
-		// A locked page still takes new sub-pages, as Notion's sidebar "+" adds
-		// them (seen 2026-10-31); its lock guards its own body and title. A
+		// A locked page still takes new sub-pages from the sidebar's "+"; its lock
+		// guards its own body and title. A
 		// full-page database holds only its database; its pages are rows.
 		if fenced || isFullPageDatabase(parent.Page) {
 			return pageCreateResponse{}, pageCreationParentConflict, nil

@@ -1,5 +1,5 @@
-/* The notice on a service's embed whose link it can't draw, as Notion's
-   (measured 2026-11-05, dark): "⚠ 알 수 없는 URL ⌄", 28 high, 6px round. */
+/* The notice on a service's embed whose link it can't draw (in dark):
+   "⚠ 알 수 없는 URL ⌄", 28 high, 6px round. */
 .notice {
   position: relative;
   flex: none;
@@ -31,7 +31,7 @@
   color: rgb(213, 128, 59);
 }
 
-/* Notion's marks: the triangle 13, the chevron 10 (seen 2026-11-05: the notice 136 wide). */
+/* Its marks: the triangle 13, the chevron 10 (the notice 136 wide). */
 .noticeButton > svg,
 .noticeText > svg {
   width: 13px;
@@ -42,7 +42,7 @@
   height: 10px;
 }
 
-/* Under its notice, from 18px left of it, as Notion's. */
+/* Under its notice, from 18px left of it. */
 div.menu {
   top: 34px;
   inset-inline-end: auto;

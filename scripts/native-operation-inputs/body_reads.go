@@ -5,7 +5,8 @@ import (
 )
 
 // A body is what a request sends, so what a handler reads it into is the
-// first variable a call reads the request's body into: BindBody, a decoder
+// first variable a call reads the request's body into: BindBody, the Admin
+// API's body reader (readNotionAdminBody), a decoder
 // on the request's body, or json.Unmarshal of bytes read from it — not of a
 // stored value read back (2026-11-26: a Notion import's cancel was described
 // as taking the job's stored payload, json.Unmarshal([]byte(job.PayloadJSON),
@@ -23,7 +24,7 @@ func readPackageVars(spec *ast.ValueSpec) {
 // readsBody tells a call that reads the request's body into a variable.
 func (code source) readsBody(call *ast.CallExpr, name string, body *ast.BlockStmt) bool {
 	switch name {
-	case "BindBody", "bindNotionStrictJSON":
+	case "BindBody", "bindNotionStrictJSON", "readNotionAdminBody", "ReadNotionAdminBody":
 		return true
 	case "Decode":
 		// json.NewDecoder(event.Request.Body).Decode(&input), or a decoder

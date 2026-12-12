@@ -130,7 +130,7 @@ func admitJudgedPagePermanentDelete(
 			return errPagePermanentDeleteConflict
 		}
 		// A page under a page in the trash is in the trash with it, and is
-		// deleted forever on its own from there, as Notion's trash lists it
+		// deleted forever on its own from there, as the trash lists it
 		// (database_source_trash_rows.go).
 		if trashed, err := pageInTrashPath(txApp, pageID); err != nil {
 			return err
@@ -141,7 +141,7 @@ func admitJudgedPagePermanentDelete(
 			txApp, authorization.Workspace.Organization.OrganizationID,
 			legalHoldDeletionTarget{
 				WorkspaceID: authorization.Workspace.WorkspaceID,
-				PageIDs:     []string{pageID}, CustodianUserIDs: []string{authorization.Page.GetString("owner")},
+				PageIDs:     []string{pageID},
 			},
 		); err != nil {
 			return err
@@ -295,25 +295,36 @@ func advancePagePermanentDelete(
 	if err != nil {
 		return storedPagePermanentDeleteJob{}, err
 	}
-	err = app.RunInTransaction(func(txApp core.App) error {
-		for step := 0; step < maxPagePermanentDeleteItemsPerRequest; step++ {
+	// Each step is a write transaction of its own, which a turn's steps
+	// share no more: a step keeps every write of the job it makes, and
+	// another person's write waits for one step at most, not for the turn
+	// (2026-12-03: a turn of 32 steps deleting a 50,000-row database's rows
+	// held the one write connection for up to 2.1 s on NAS-class hardware).
+	for step := 0; err == nil && step < maxPagePermanentDeleteItemsPerRequest; step++ {
+		ends := false
+		err = app.RunInTransaction(func(txApp core.App) error {
 			job, err := loadPagePermanentDeleteJobByID(txApp, jobID)
 			if err != nil {
 				return err
 			}
 			if job.Status == pagePermanentDeleteStatusCompleted ||
 				job.Phase == pagePermanentDeletePhaseAuthorizing && !judgements.mayJudge {
+				ends = true
 				return nil
 			}
 			turn := pagePermanentDeleteTurnReads{judgements: judgements, findings: findings, first: step == 0}
 			if err := advancePagePermanentDeleteStep(txApp, job, turn); errors.Is(err, errPagePermanentDeleteTurnEnds) {
+				ends = true
 				return nil
 			} else if err != nil {
 				return err
 			}
+			return nil
+		})
+		if ends {
+			break
 		}
-		return nil
-	})
+	}
 	if err != nil {
 		// One a legal hold refused before any page went ends here.
 		return storedPagePermanentDeleteJob{}, endRefusedPagePermanentDelete(app, jobID, err)

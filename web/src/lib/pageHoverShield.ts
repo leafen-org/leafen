@@ -1,9 +1,9 @@
 // While a window or menu floats over the page — a popover placed beside what
 // opened it, which a press beside it closes — nothing under it answers the
-// pointer, as under Notion's overlay: a backdrop as big as the window, just
-// under the menu, takes the pointer — hover, press and wheel. Seen
-// 2026-11-12: a database title's "+ ⋯", a board card's "✎ ⋯", its group's
-// "⋯ +" and a block's handle stay away under the linked view's "새 보기"
+// pointer: a backdrop as big as the window, just under the menu, takes the
+// pointer — hover, press and wheel — so nothing under it lights up or moves
+// while the person works in the menu. A database title's "+ ⋯", a board
+// card's "✎ ⋯", its group's "⋯ +" and a block's handle stay away under the linked view's "새 보기"
 // window and a view's "⋯" menu, and come back once it closes; a side peek's
 // own page takes none under a menu opened in it, its property's menu
 // covering the peek and the page beside it; under a select cell's list, the
@@ -11,7 +11,7 @@
 // the template menu and a view title's "⋯", the page and the sidebar keep
 // their place under the wheel (the same wheel rolls them 100px with the menu
 // closed), and the search window under its "생성자" list is covered too. A
-// press beside it closes it and does nothing more, as there. A menu at the
+// press beside it closes it and does nothing more. A menu at the
 // caret shields the page from the wheel alone (holdWheelForCaretMenu).
 // What the layer counts as its own (its opener, a bar it belongs to, the text
 // it was typed from) and the layer itself, when drawn under the backdrop, are
@@ -19,13 +19,12 @@
 // own box: a menu placed under the button holding it, inside a window under the
 // backdrop (the shortcuts window's "더 보기…", 2026-11-27: its rows took no press).
 // Every menu, picker, card or small window a press beside closes takes the
-// page so (`floats`), drawn with usePopoverPlacement or not, as Notion's,
-// seen 2026-11-26 in Chrome, two tabs each, judged after the press: the page
-// head's "인증 추가" menu, a "페이지 링크" picker, an empty image block's
-// window, a new comment's card under a block or a row — a press on a line, a
-// to-do's box or the top bar only closed it. A menu at the caret (":" emoji,
-// "/", "+", a paste's menu) and a card reading a block's threads let the
-// press go on, the caret where it was pressed (the same day for ":").
+// page so (`floats`), drawn with usePopoverPlacement or not: the page head's
+// "인증 추가" menu, a "페이지 링크" picker, an empty image block's window, a
+// new comment's card under a block or a row — a press on a line, a to-do's
+// box or the top bar only closes it. A menu at the caret (":" emoji, "/",
+// "+", a paste's menu) and a card reading a block's threads let the press go
+// on, the caret where it was pressed.
 //
 // Opening or closing a menu changes this one element's look. Marking the
 // page for its styles to read restyled all of it each time, some 100–145 ms on
@@ -67,15 +66,15 @@ if (typeof window !== "undefined") {
 // Closed, the backdrop is still drawn until the next paint (syncPageShield)
 // but takes no pointer: a press right after a menu closes — Escape, a press
 // beside it, a choice in it — goes to what is under it, as with nothing open.
-// Seen 2026-11-21: a row's right press just after Escape closed
+// Otherwise a row's right press just after Escape closed
 // its menu opened none (the press landed on the backdrop), and a press at a
 // line's end soon after its "@" menu closed left the focus on the body, the
 // "@" typed next going in later on another line.
 let closed = false;
 
 // A drag begun in a layer goes through the backdrop to the page under it,
-// the layer left open: a calendar's "날짜 없음" row dropped on a day, as
-// Notion's (seen 2026-11-15). The browser's own drag finds its drop targets
+// the layer left open: a calendar's "날짜 없음" row dropped on a day. The
+// browser's own drag finds its drop targets
 // itself, so the backdrop takes no pointer while it goes; pointer events come
 // back once it ends, its source perhaps gone from the page (the row it
 // dated). A drag the pointer's own events carry finds them by what is under
@@ -271,9 +270,7 @@ function cutAgainOnceGrown(element: Element) {
 
 // A menu at the caret — "/" typed in a line, "+" pressed beside one — keeps
 // the wheel alone from the page: the page under it answers the pointer as
-// with nothing open, as Notion's (measured 2026-11-16, first account, Chrome
-// 1440, two tabs at different times, no script before an action and one
-// letter typed after it): a row takes the hover (a page block's tint and its
+// with nothing open, so typing on goes on as before: a row takes the hover (a page block's tint and its
 // card, over the menu), a press beside it closes it and goes on (the caret
 // where the words were pressed, at the line's end for the room beside them),
 // and the wheel over the words or beside them leaves the page where it is,
@@ -284,7 +281,7 @@ function cutAgainOnceGrown(element: Element) {
 // menu at the caret both — but ":"'s emoji menu, under which a block's
 // handles still come to the pointer — and the text selection's toolbar the
 // handles alone, the wheel rolling the page and the toolbar following the
-// words (Notion's, 2026-11-26, two tabs each).
+// words.
 // Keyed by the layer (its element, or its ref while it is drawn yet to be).
 const wheelHeld = new Map<object, number>(), handlesAway = new Map<object, number>();
 const caretMenuWatchers = new Set<() => void>();

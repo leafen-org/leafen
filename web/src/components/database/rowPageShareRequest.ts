@@ -1,8 +1,8 @@
 import { OPEN_PAGE_SHARE_EVENT, takePendingPageShare, type OpenPageShareDetail } from "../page/pageShareEvents";
 
 /**
- * A phone's "작업" sheet asks the open database page to open its share, as
- * Notion's sheet's "공유" does (seen 2026-10-27); the page owns its share.
+ * A phone's "작업" sheet asks the open database page to open its share;
+ * the page owns its share.
  */
 const ROW_PAGE_SHARE_EVENT = "leafen:row-page-share";
 

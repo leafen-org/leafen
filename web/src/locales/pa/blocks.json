@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ਫਾਈਲ",
+      "insertLabel": "ਫਾਈਲ",
       "description": "ਲਿੰਕ ਨਾਲ ਅੱਪਲੋਡ ਜਾਂ ਐਂਬੈੱਡ ਕਰੋ"
     },
     "child_database": {

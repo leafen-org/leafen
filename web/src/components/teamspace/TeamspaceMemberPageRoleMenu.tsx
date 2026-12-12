@@ -11,7 +11,7 @@ import type { TeamspacePageRole } from "@/teamspaceWire.generated";
 import type { SidebarMenuRow } from "@/components/sidebar/SidebarActionMenu";
 import styles from "./TeamspaceMembers.module.css";
 
-// Notion's order, the widest first.
+// The roles in order, the widest first.
 const PAGE_ROLES: TeamspacePageRole[] = ["full_access", "edit", "comment", "view"];
 const rank = (role: string) => PAGE_ROLES.length - PAGE_ROLES.indexOf(role as TeamspacePageRole);
 
@@ -20,8 +20,7 @@ const rank = (role: string) => PAGE_ROLES.length - PAGE_ROLES.indexOf(role as Te
 export type TeamspaceMemberPageRole = { own: TeamspacePageRole | ""; floor: TeamspacePageRole; onChoose(role: TeamspacePageRole): void };
 
 /** The role a member has on the teamspace's pages: their own, or its members'. One of their own the
- * members' role has come up to stays theirs, as Notion's does (seen 2026-12-01: "커스텀 • 편집 허용"
- * with the members at "편집 허용"). */
+ * members' role has come up to stays theirs. */
 export function memberPageRoleShown(pageRole: TeamspaceMemberPageRole) {
   return pageRole.own && rank(pageRole.own) >= rank(pageRole.floor) ? pageRole.own : pageRole.floor;
 }
@@ -32,9 +31,7 @@ export function memberOwnPageRole(pageRole: TeamspaceMemberPageRole | undefined)
 }
 
 /**
- * A member's row's last line in their role menu, as Notion's "사용 권한
- * 설정" (seen 2026-12-01 in its Business trial, at 894 and 1440 wide, dpr 2,
- * two tabs at different times): a line under "제거", then the row, its reason
+ * A member's row's last line in their role menu: a line under "제거", then the row, its reason
  * in the dark tip beside it; while the member has a role of their own it
  * shows that role with its ⌄ at its end and takes the ✓ "팀스페이스 멤버"
  * had. Pressed, or → on it, it opens the roles beside its value
@@ -78,7 +75,7 @@ export function TeamspaceMemberPageRoleRow({ pageRole, open, onOpen }: {
 
 /**
  * The roles a member may have on a teamspace's pages, beside their row's
- * "사용 권한 설정", as Notion's "사용 권한 지정" (seen 2026-12-01, two tabs):
+ * "사용 권한 설정":
  * 264 wide, 4px past the row's value on its end side, from the row's top
  * where it fits under it and else up to the row's foot; its name in the
  * secondary colour over the four page roles, what each allows under it as
@@ -125,8 +122,7 @@ export function TeamspaceMemberPageRoleList({ row, at, pageRole, onClose, onChoo
 /**
  * The same on a phone or a touch screen, where the role menu takes the
  * settings screens' shape (SettingsPhoneMenuScreen, SettingsTouchMenuWindow):
- * Notion's phone has no teamspace member screen (seen 2026-12-01 in iPhone
- * Safari), so its computer's rule holds in their shape. The menu's last row,
+ * a computer's rule holds in their shape. The menu's last row,
  * set apart under "제거", says what it sets under its name and shows the
  * member's own role while they have one, opening a screen of the four roles
  * (teamspaceMemberPageRoleChoices).
@@ -152,8 +148,8 @@ export function teamspaceMemberPageRoleChoices(pageRole: TeamspaceMemberPageRole
 }
 
 /**
- * Notion's question before a member's own role on the teamspace's pages
- * changes (seen 2026-12-01 in two tabs): whether to change the person's
+ * The question before a member's own role on the teamspace's pages
+ * changes: whether to change the person's
  * role, over a grey line saying the teamspace's unlinked pages keep their
  * sharing, and red words on a red outline, "액세스 변경", over "취소".
  */
@@ -166,8 +162,8 @@ export function teamspacePageRoleQuestion(name: string) {
 }
 
 /**
- * Notion's question before the members' role goes above roles members have
- * of their own (seen 2026-12-01): one line saying raising it takes some of
+ * The question before the members' role goes above roles members have
+ * of their own: one line saying raising it takes some of
  * those away, asking whether to go on, over a red-filled "확인" and "취소";
  * none where it only meets them or goes down.
  */

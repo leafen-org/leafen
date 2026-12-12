@@ -2,30 +2,28 @@ import { parseFormulaTokens, type FormulaNode } from "./formulaAst";
 import { tokenizeFormula } from "./formulaCore";
 import { FORMULA_SIGNATURES, type FormulaCatalogEntry } from "./formulaFunctionCatalog";
 
-// Right after a value, or after its ".", a function is chosen to be called on
-// that value, and Notion's editor writes it so (seen 2026-11-28 in Chrome,
-// two tabs at different times): "1" and and() write "1.and()" with the
-// caret in its parentheses, abs() "1.abs()" with it after them, as nothing
-// more goes in. Its help is titled with its first value before the name, the rest
-// in the parentheses ("boolean.and(boolean, ...)", "number.abs()",
-// "value.empty()"), and its examples' calls of it are written on their first
-// value, one that is an operation in parentheses ("true.and(true, true)",
-// "(3 > 2).and(2 < 3)", "-10.abs()"), what else they write as it is
-// ("5 + 10", parseDate("2023-07-10T17:35Z").minute()), an example calling it
-// with nothing left out (empty(), id()). Their results are those of the
-// examples as written elsewhere ("-10.abs() = 10"). A few are Notion's own,
-// written out below. After a value and a space, or with a name typed right after it, it
-// is the function as written elsewhere.
+// Right after a value, or after its ".", a function is chosen to be called on that
+// value, and the editor writes it so: "1" and and write "1.and" with the caret in
+// its parentheses, abs "1.abs" with it after them, as nothing more goes in. Its help is
+// titled with its first value before the name, the rest in the parentheses
+// ("boolean.and(boolean...)", "number.abs", "value.empty"), and its examples' calls of
+// it are written on their first value, one that is an operation in parentheses
+// ("true.and(true, true)", "(3 > 2).and(2 < 3)", "-10.abs"), what else they write as it
+// is ("5 + 10", parseDate("2023-07-10T17:35Z").minute), an example calling it with
+// nothing left out (empty, id). Their results are those of the examples as written
+// elsewhere ("-10.abs = 10"). A few are written out below. After a value
+// and a space, or with a name typed right after it, it is the function as written
+// elsewhere.
 
 /** Where a function is chosen to be called on the value before it: right after it, or after its ".". */
 export type FormulaMethodPlace = "after" | "dotted";
 
 const METHOD_TITLES: Readonly<Record<string, string>> = {
-  // Notion's keeps this one as the function.
+  // This one is kept as the function.
   dateRange: "dateRange(start, end)",
 };
 
-// Notion's own examples where they are not its others written on their first value.
+// The examples of their own where they are not the others written on their first value.
 const METHOD_EXAMPLES: Readonly<Record<string, readonly string[]>> = {
   if: ["true.if(1, 2)", "false.if(1, 2)"],
   min: ["[1, 2, 3].min()"],

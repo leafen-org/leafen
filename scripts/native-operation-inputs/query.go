@@ -245,7 +245,9 @@ func (code source) queries(body *ast.BlockStmt, params *ast.FieldList, seen map[
 				if !isBinary {
 					continue
 				}
-				if binary.Op == token.EQL && literal(binary.Y, `""`) || binary.Op == token.NEQ && !empty(binary.Y) && code.constantText(binary.Y) {
+				// A list of values the query repeats is refused empty as len(x) == 0.
+				if binary.Op == token.EQL && (literal(binary.Y, `""`) || literal(binary.Y, "0") && lenCall(binary.X)) ||
+					binary.Op == token.NEQ && !empty(binary.Y) && code.constantText(binary.Y) {
 					if name := nameOf(stripped(binary.X)); name != "" {
 						note(name).Required = true
 						// It takes only that one (shapes.go's closed).
@@ -335,4 +337,14 @@ func stripped(expression ast.Expr) ast.Expr {
 		}
 		expression = call.Args[0]
 	}
+}
+
+// lenCall is whether an expression is len(…).
+func lenCall(expression ast.Expr) bool {
+	call, isCall := expression.(*ast.CallExpr)
+	if !isCall {
+		return false
+	}
+	ident, isIdent := call.Fun.(*ast.Ident)
+	return isIdent && ident.Name == "len"
 }

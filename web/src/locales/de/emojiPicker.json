@@ -93,7 +93,8 @@
       "or": "oder",
       "placeholder": "Bild-Link einfügen …",
       "next": "Weiter",
-      "noImage": "An diesem Link wurde kein Bild gefunden."
+      "noImage": "An diesem Link wurde kein Bild gefunden.",
+      "pasteAnother": "Versuche es mit einem anderen Link über {{mod}}+V."
     },
     "pasteHint": "oder drücke {{mod}}+V, um ein Bild oder einen Link einzufügen",
     "pasteLinkHint": "Füge einen Bild-Link mit {{mod}}+V ein",

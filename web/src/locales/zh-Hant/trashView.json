@@ -1,6 +1,5 @@
 {
   "trash": "垃圾桶",
-  "empty": "你刪除的頁面會放在這裡。垃圾桶中沒有內容。",
   "searchTrash": "在垃圾桶中搜尋頁面",
   "deletedPages": "已刪除頁面",
   "noSearchMatches": "無相符項目",
@@ -62,5 +61,6 @@
     "meMark": "（你）",
     "removeChoice": "移除 {{name}}"
   },
-  "deleteForeverNotAllowed": "永久刪除此頁面需要一項你目前沒有的權限。"
+  "deleteForeverNotAllowed": "永久刪除此頁面需要一項你目前沒有的權限。",
+  "restoreNotAllowed": "還原此頁面需要編輯權限。請向擁有編輯權限的人員尋求協助還原。"
 }

@@ -45,6 +45,11 @@ func startBlockMove(event *core.RequestEvent) error {
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	// A move too large for one request is the request its parts make (block_move_parts.go).
 	if input.Parts != 0 {
+		// Named alone again after its answer never came, one the server took answers as taken, its parts let go
+		// of then (block_move_taken_before.go).
+		if answered, err := answerBlockMoveTakenBefore(event, user.Id, sourcePageID, blockID, input); answered {
+			return err
+		}
 		defer forgetBlockMoveParts(event.App, user.Id, input.RequestID)
 		whole, err := blockMoveInputOfParts(event.App, user.Id, sourcePageID, blockID, input)
 		if err != nil {
@@ -72,6 +77,16 @@ func startBlockMove(event *core.RequestEvent) error {
 		len(input.PlaceAfter) > maxGraphIdentifierLength || len(input.PlaceParent) > maxGraphIdentifierLength {
 		return blockMoveError(event, errBlockMoveInvalid, "validate")
 	}
+	// Sent again after its answer never came, a move the server took answers as taken (block_move_taken_before.go).
+	if answered, err := answerBlockMoveTakenBefore(event, user.Id, sourcePageID, blockID, input); answered {
+		return err
+	}
+	// A page it goes to that the person can't open is not found as that
+	// page, named as sent, before anything of the move is read; the block's
+	// own denial is its block not found, never the job's.
+	if err := destinationPageUnseen(event.App, user.Id, input.DestinationPageID, "destinationPageId"); err != nil {
+		return blockMoveError(event, err, "destination")
+	}
 	// Into a database's rows, a block goes as a page moved into it does (block_move_rows.go).
 	leaving := append([]string{blockID}, input.FollowingBlockIDs...)[:blockMoveLeavingChecks(input)]
 	if err := refuseBlocksLeavingPage(event.App, user.Id, leaving, sourcePageID, input.DestinationPageID, input.Operation); err != nil {
@@ -87,6 +102,9 @@ func startBlockMove(event *core.RequestEvent) error {
 		return err
 	}
 	admission, err := admitBlockMoveOrRowsBack(event.App, user.Id, sourcePageID, blockID, input)
+	if errors.Is(err, errBlockMoveNotFound) || isPermissionDenied(err) && !refusedWithReason(err) && pageAccessHeld(err) == "" {
+		err = blockMoveBlocksUnseen(sourcePageID, blockID, input)
+	}
 	if err != nil {
 		return blockMoveError(event, err, "admit")
 	}
@@ -97,11 +115,28 @@ func startBlockMove(event *core.RequestEvent) error {
 	if runner, ok := event.App.Store().Get(durableJobRunnerStoreKey).(*durableJobRunner); ok {
 		runner.notify()
 	}
-	status := http.StatusAccepted
-	if response.Status == blockMoveStatusCompleted || response.Status == blockMoveStatusFailed {
-		status = http.StatusOK
-	}
+	status := blockMoveStartStatus(response)
 	return event.JSON(status, response)
+}
+
+// blockMoveStartStatus is a start's answer: accepted while the move runs, OK once it has ended.
+func blockMoveStartStatus(response blockMoveResponse) int {
+	if response.Status == blockMoveStatusCompleted || response.Status == blockMoveStatusFailed {
+		return http.StatusOK
+	}
+	return http.StatusAccepted
+}
+
+// blockMoveBlocksUnseen is a move's or copy's refusal of a block it takes
+// that isn't on its page, or isn't one the person can open: not found as
+// that block, the path naming it, never as a job of moving blocks, which
+// only a read of one is.
+func blockMoveBlocksUnseen(sourcePageID, blockID string, input blockMoveInput) error {
+	message := "Check blockId: no block you can open has the ID " + blockID + " on page " + sourcePageID + "."
+	if len(input.FollowingBlockIDs) > 0 {
+		message = "Check blockId and followingBlockIds: one of these blocks isn't on page " + sourcePageID + ", or isn't one you can open."
+	}
+	return refusedForMissing(http.StatusNotFound, errorCodeBlockMoveNotFound, message, apiErrorTarget{Kind: "block", ID: blockID})
 }
 
 func readBlockMove(event *core.RequestEvent) error {

@@ -220,8 +220,15 @@ func (r *durableJobRunner) workspaceImportResponse(id, owner, workspaceID string
 		}
 	}
 	title, resumable := "", false
+	var failedReason *workspaceImportBatchFailure
 	if payload.Format == workspaceImportFormatFileBatch {
 		title = payload.Title
+		// Why most of its files failed, once it ended (workspace_import_batch_most_failed.go).
+		if status == workspaceImportStatusCompleted || status == workspaceImportStatusFailed {
+			if failedReason, err = workspaceImportBatchMostFailed(r.app, job.ID); err != nil {
+				return workspaceImportJob{}, err
+			}
+		}
 		// Whether the same files chosen again go on with it, for one that ended
 		// or still takes its files (workspace_import_batch_goes_on.go).
 		if status != workspaceImportStatusRunning && status != workspaceImportStatusCancelling {
@@ -239,7 +246,7 @@ func (r *durableJobRunner) workspaceImportResponse(id, owner, workspaceID string
 		ErrorCode:           optionalWorkspaceImportString(job.ErrorCode),
 		ErrorDetail:         workspaceImportJobErrorDetail(job, payload),
 		DiagnosticReference: optionalWorkspaceImportString(job.DiagnosticReference),
-		Duplicate:           duplicate, Created: job.Created, Updated: job.Updated,
+		Duplicate:           duplicate, Created: job.Created, Updated: job.Updated, FailedReason: failedReason,
 		Warning: strings.Join(slices.DeleteFunc([]string{workspaceImportPlaceWarning(payload),
 			workspaceImportUnreadWarning(payload.CSVUnread), workspaceImportDayOrderWarning(payload.CSVDayOrders)},
 			func(said string) bool { return said == "" }), " "),

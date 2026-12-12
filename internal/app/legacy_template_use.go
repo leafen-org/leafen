@@ -56,7 +56,7 @@ func planLegacyTemplateUse(
 		return interactiveAutomationPlan{}, "", err
 	}
 	// However deep, as many blocks as one change takes (1,000, as one
-	// Notion request); past that, refused saying so.
+	// Notion-compatible request); past that, refused saying so.
 	if len(blocks) > maxGraphMutationOperations {
 		return interactiveAutomationPlan{}, "", graphInputError(errorCodeGraphChangeTooLarge,
 			"This template inserts more than 1,000 blocks at once; split it into smaller templates.")

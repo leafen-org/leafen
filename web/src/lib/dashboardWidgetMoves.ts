@@ -3,8 +3,7 @@ import { moveDashboardWidget, type DashboardLayout } from "@/lib/dashboardLayout
 type Step = -1 | 1;
 
 /**
- * A move a widget's options offer in Edit mode, as Notion's (seen 2026-11-15
- * in the Business trial): along its row, one place before or after it
+ * A move a widget's options offer in Edit mode: along its row, one place before or after it
  * ("왼쪽으로 이동" / "오른쪽으로 이동", while it has a neighbour that side);
  * into the row above or below ("위 행으로 이동" / "아래 행으로 이동", while that
  * row has room); or out to a new row of its own above or below ("위에 새 행

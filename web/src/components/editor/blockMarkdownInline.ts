@@ -41,15 +41,15 @@ function longestBacktickRun(text: string) {
   return longest;
 }
 
-// A code block's fence names its language as Notion's copy does (seen
-// 2026-11-01): plain text none, most by their own name, these by another.
+// A code block's fence names its language: plain text none, most by their
+// own name, these by another.
 const NOTION_FENCE_LANGUAGES: Readonly<Record<string, string>> = {
   "plain text": "", javascript: "jsx", typescript: "tsx", shell: "bash", "c++": "cpp", "c#": "csharp",
   "f#": "fsharp", "objective-c": "objectivec", "vb.net": "vbnet", "visual basic": "visual-basic",
   webassembly: "wasm", "java/c/c++/c#": "java",
 };
 
-/** A code language as Notion's copy names it, in its Markdown fence and its HTML class alike (seen 2026-11-01, 2026-11-06). */
+/** A code language as a copy names it, in its Markdown fence and its HTML class alike. */
 export function notionCodeLanguageName(language: unknown) {
   const name = String(language ?? "").toLowerCase();
   return (NOTION_FENCE_LANGUAGES[name] ?? name).replace(/[^\w-]/g, "");
@@ -78,8 +78,8 @@ function personMentionHref(userId: string) {
 type MarkedPiece = { marks: readonly string[]; lead: string; core: string; trail: string };
 
 /**
- * Writes pieces of text with their marks one inside another, as Notion's copy
- * does (seen 2026-11-07: "*토글 하나 **가나다***" and
+ * Writes pieces of text with their marks one inside another ("*토글 하나
+ * **가나다***" and
  * "<em>토글 하나 <strong>가나다</strong></em>"): a mark the next pieces keep
  * stays open across them, the one running longest outside, and the spaces at
  * a mark's edge stay outside it. `order` names the marks outside first.
@@ -132,7 +132,7 @@ export function clipboardInlineHtml(spans: TextSpan[] | undefined, bounds: Block
       ? dateMentionCopyText(date, dateEnd, span.dateFormat, span.dateTimeFormat, dateTimeZone)
       : (span.text ?? "");
     if (!raw) continue;
-    // An inline equation reads as its TeX between "$"s here too, as Notion's
+    // An inline equation reads as its TeX between "$"s here too, in the
     // HTML of a block or of words over lines: "<p>둘째 줄 $x_1^2$ 끝</p>".
     const equation = safeInlineEquationValue(span.equation);
     let html = equation === raw
@@ -141,8 +141,8 @@ export function clipboardInlineHtml(spans: TextSpan[] | undefined, bounds: Block
     // Code stays with its text; the other marks run across the pieces that share them (nestMarks).
     if (span.code) html = `<code>${html}</code>`;
     // A text color and a background each keep their own span, the background
-    // outside, named for a paste here and drawn by no other app: Notion's copy
-    // gives words no color (seen 2026-11-14), and a light one hid them in a dark app.
+    // outside, named for a paste here and drawn by no other app: a light one
+    // hid words in a dark app.
     const colors = textSpanColors(span);
     for (const token of [colors.color, colors.background]) {
       const color = safeColorToken(token, bounds.richtext);
@@ -154,7 +154,7 @@ export function clipboardInlineHtml(spans: TextSpan[] | undefined, bounds: Block
     }
     const pageId = span.mention === "page" ? safeMentionId(span.pageId, bounds.richtext) : undefined;
     if (pageId) {
-      // Its whole address, for another app to open it (Notion's, seen 2026-11-06), at its block for one of a block.
+      // Its whole address, for another app to open it, at its block for one of a block.
       const blockId = safeMentionId(span.blockId, bounds.richtext);
       const at = blockAnchor(pageId, blockId);
       const block = blockId ? ` data-mention-block-id="${escapeHtml(blockId)}"` : "";
@@ -249,9 +249,9 @@ export function spansToMarkdown(spans: TextSpan[] | undefined, bounds: BlockMark
         : dateMentionDisplayText(date, span.text ?? "", undefined, dateEnd, span.dateFormat, span.dateTimeFormat, dateTimeZone)
       : (span.text ?? "");
     if (!raw) continue;
-    // An inline equation reads as its TeX between "$"s, unescaped, as Notion's
-    // copy of its block or of words over lines gives it (measured 2026-11-15 in
-    // Chrome: "둘째 줄 $x_1^2$ 끝", and "$x_1^2$ 끝\n\n셋째 $z^3$ 끝").
+    // An inline equation reads as its TeX between "$"s, unescaped, in a copy
+    // of its block or of words over lines ("둘째 줄 $x_1^2$ 끝", and "$x_1^2$
+    // 끝\n\n셋째 $z^3$ 끝").
     const equation = safeInlineEquationValue(span.equation);
     if (equation) {
       if (bounds.copied) piece(span, "", `$${equation}$`, "");
@@ -272,14 +272,14 @@ export function spansToMarkdown(spans: TextSpan[] | undefined, bounds: BlockMark
     const inner = raw.slice(leading.length, raw.length - trailing.length);
     let body = span.code ? inner : markdownTextLiteral(inner);
     if (bounds.copied) {
-      // Every mark, one inside another, and no link's address, as Notion's copy (seen 2026-11-04).
+      // Every mark, one inside another, and no link's address.
       if (span.code) {
         if (span.strikethrough) body = `~~${body}~~`;
         if (span.italic) body = `*${body}*`;
         body = markdownInlineCode(body);
       }
-      // Copied, a date, a page mention or a person reads as itself alone, as Notion's
-      // (seen 2026-11-06, a person "@name" 2026-11-07): no address only Leafen opens.
+      // Copied, a date, a page mention or a person ("@name") reads as itself
+      // alone: no address only Leafen opens.
       piece(span, leading, body, trailing);
       continue;
     }

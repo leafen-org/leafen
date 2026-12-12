@@ -93,6 +93,13 @@ func pageRecordResponseWithWiki(app core.App, record *core.Record) (pageResponse
 	if response.FieldAnchored, err = isFieldAnchoredPage(app, record); err != nil {
 		return pageResponse{}, err
 	}
+	if anchor := record.GetString(pageAnchorBlockField); anchor != "" && !pageAnchorOnField(anchor) && !response.FieldAnchored {
+		lines, err := loadLineAnchoredPageBlocks(app, []string{record.Id})
+		if err != nil {
+			return pageResponse{}, err
+		}
+		response.AnchorBlockID = lines[record.Id]
+	}
 	if isFullPageDatabase(record) {
 		if response.ViewBlock, err = isViewBlockDatabasePage(app, record.Id); err != nil {
 			return pageResponse{}, err

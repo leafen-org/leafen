@@ -10,10 +10,14 @@
   "unreachableCreatePage": "No se pudo crear la página: no se puede conectar con el servidor.",
   "unreachableSave": "No se pudo guardar el cambio: no se puede conectar con el servidor.",
   "backend": {
+    "groupNameTaken": "Otro grupo ya tiene este nombre.",
     "workspaceAdminRequired": "Se requiere acceso de admin del espacio de trabajo.",
     "workspaceOwnerRequired": "Se requiere acceso de propietario del espacio de trabajo.",
     "onlyOwnersAssignAdmin": "Solo los propietarios del espacio de trabajo pueden asignar el rol de admin.",
     "onlyOwnersManageAdmins": "Solo los propietarios del espacio de trabajo pueden administrar a los admins.",
+    "serverOwnerOnly": "Solo el propietario del servidor agrega y quita administradores del servidor y transfiere la propiedad del servidor.",
+    "serverOwnerAccount": "Esta es la cuenta del propietario del servidor, y solo su propietario la cambia.",
+    "serverOwnerNeedsAdministrator": "La propiedad del servidor solo se transfiere a otro administrador del servidor activo.",
     "onlyOwnersRemoveAdmins": "Solo los propietarios del espacio de trabajo pueden eliminar a los admins.",
     "ownersCannotChangeRole": "El rol del propietario del espacio de trabajo no se puede cambiar aquí. Transfiere primero la propiedad.",
     "ownersCannotBeRemoved": "No se puede eliminar al propietario del espacio de trabajo. Transfiere primero la propiedad.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Los miembros de la organización deben usar un dominio verificado de la organización.",
     "workspaceUrlInUse": "Esa URL del espacio de trabajo ya está en uso.",
     "mcpConnectionsFull": "Alcanzaste el límite de conexiones de agentes. Desconecta una que ya no uses en Configuración → Funciones → Agentes y vuelve a intentarlo.",
-    "automationEmailOff": "Este servidor todavía no envía correo electrónico, así que el paso de correo no se puede ejecutar. Un administrador configura el correo del servidor en Configuración → Servidor → Entrega de correo electrónico, o quita el paso de correo; después, activa la automatización.",
+    "automationEmailOff": "Este servidor todavía no envía correo, así que el paso de correo no se puede ejecutar. Un administrador configura el correo del servidor en Administración del servidor → Entrega de correo, o quita el paso de correo; luego activa la automatización.",
     "mcpConnectionHttpsRequired": "La dirección de este servidor no es HTTPS, así que los agentes no pueden conectarse. Activa una dirección pública o abre Leafen en su dirección de localhost y conéctate desde ahí.",
     "mcpConnectionCodesFull": "Hay demasiados códigos de conexión sin usar. Los códigos vencen a los 10 minutos, así que inténtalo de nuevo en un momento.",
     "invitationsFull": "Hay demasiadas invitaciones pendientes. Cancela algunas primero.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "La organización de esta persona solo permite el inicio de sesión único (SSO). Dile que inicie sesión con su cuenta de la empresa.",
     "permissionDenied": "Tu acceso aquí no permite este cambio. Pídele a alguien que pueda editarlo que te dé acceso.",
     "notionMigrationMovedBefore": "Esto ya se movió a este espacio de trabajo, o se está moviendo, así que una nueva importación duplicaría cada página. Para traer solo lo que cambió en Notion, usa “Importar cambios de nuevo” en la migración anterior.",
-    "deviceSignInRestricted": "Tu organización pide que inicies sesión con tu correo electrónico, tu contraseña y tu código de verificación en dos pasos, no con un código de dispositivo: inicia sesión así en el dispositivo nuevo."
+    "deviceSignInRestricted": "Tu organización pide que inicies sesión con tu correo electrónico, tu contraseña y tu código de verificación en dos pasos, no con un código de dispositivo: inicia sesión así en el dispositivo nuevo.",
+    "organizationDomainAdded": "Esta organización ya tiene este dominio. Su estado se mantiene igual.",
+    "organizationDomainInvalid": "Ingresa un nombre de dominio, como example.com."
   }
 }

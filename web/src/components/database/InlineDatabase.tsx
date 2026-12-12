@@ -118,29 +118,29 @@ function InlineDatabaseView({
   // one, its own or one it links (databaseNamingSourceIds).
   const namingSources = databaseNamingSourceIds(block);
   const untitledTitle = untitledDataSourceTitle(namingSources.length);
-  // With several sources its title names the open view's source, as
-  // Notion's (seen 2026-11-02); on its own page that is the heading under
-  // the database's name, which its sources name while it has none.
+  // With several sources its title names the open view's source; on its
+  // own page that is the heading under the database's name, which its
+  // sources name while it has none.
   const headSource = namingSources.length > 1 && namingSources.includes(source.id) ? source : titleSource;
   const titleField = useRef<RichTextCellHandle>(null);
-  // A linked database goes by its own name where it has one, as Notion's does.
+  // A linked database goes by its own name where it has one.
   const linkedName = block.content.linkedDatabaseSource === true ? linkedDatabasePresentation(block).title : "";
   const titleDisplay = inlineDatabaseTitleDisplay({ ownTitle: linkedName || headSource.title, placeholder: untitledTitle });
   // Its own lock locks its views and properties, unless the reader unlocked
   // it for themselves; a database's own page locks with its page. An inline
   // database opened alone as a page keeps its own lock. On a locked page its
   // "잠금" still unlocks it, for the reader or everyone, the page staying
-  // locked, as Notion's (seen 2026-11-16 in Chrome, two tabs).
+  // locked.
   const unlockable = !readOnly || lockableUnderPageLock;
   const blockLocked = block.content.locked === true;
   const linkedBlock = block.content.linkedDatabaseSource === true;
-  // A view block — linked, waiting for its source, or a dashboard — locks its
-  // views, not a database, and is renamed in a box, as Notion's (databaseViewBlock).
+  // A view block — linked, waiting for its source, or a dashboard — locks its views,
+  // not a database, and is renamed in a box (databaseViewBlock).
   const viewBlock = databaseViewBlock(block, [...viewProps.views, ...(viewProps.dashboardWidgets ?? [])]);
   // Unlocked for the reader in one copy, it is in every copy this tab draws (inlineDatabaseUnlockedForMe.ts).
   const unlockedForMe = useInlineDatabaseUnlockedForMe(block.id);
   useEffect(() => { if (!blockLocked) setInlineDatabaseUnlockedForMe(block.id, false); }, [block.id, blockLocked]);
-  // Opened alone or shown alone in a peek, its lock shows in the bar above it, as Notion's (openedAloneDatabaseLock.ts).
+  // Opened alone or shown alone in a peek, its lock shows in the bar above it (openedAloneDatabaseLock.ts).
   const peeked = useContext(PeekedInlineDatabaseContext) === block.id && ownPage;
   const alone = !pageLock && (inlineDatabaseOpenedAlone() === block.id || peeked);
   // The copy under a peek showing it alone (PagePeek) says so to its toolbar's chip.
@@ -180,12 +180,10 @@ function InlineDatabaseView({
   const locked = structureLocked || (blockLocked && !unlockedForMe);
   // A view block's lock — its block's, or its own page's — locks its views, not its source.
   const sourceLocked = (structureLocked && !(ownPage && viewBlock)) || (blockLocked && !unlockedForMe && !viewBlock);
-  // Its block menu's "아이콘 편집" opens the icon picker below its title, and
-  // its "이름 바꾸기" the small name box under it (`rename`), showing a hidden
-  // title meanwhile. Its title's "⋯ › 제목 편집" chooses the name in place,
-  // a linked view's its source's under its "↗" (`title`), as Notion's (seen
-  // 2026-11-28 in Chrome in two tabs at two times: the source's name chosen in
-  // the head and renamed there, the source's own head with it).
+  // Its block menu's "아이콘 편집" opens the icon picker below its title, and its
+  // "이름 바꾸기" the small name box under it (`rename`), showing a hidden title
+  // meanwhile. Its title's "⋯ › 제목 편집" chooses the name in place, a linked
+  // view's its source's under its "↗" (`title`).
   const [editing, setEditing] = useState<"icon" | "rename" | "title" | null>(null);
   // Drawn twice (opened alone in a peek over its page), the copy that shows answers.
   const copy = { blockId: block.id, alone: ownPage };
@@ -199,13 +197,12 @@ function InlineDatabaseView({
   useLayoutEffect(() => {
     if (editing === "title") titleField.current?.selectAll();
   }, [editing]);
-  // "이름 바꾸기" opens the small name box under its title row (viewBlockNameAt), as
-  // Notion's (seen 2026-11-28 in Chrome in two tabs at two times): a database's
-  // names its source, the title following each key. A linked database's name
-  // and icon are its own, its source's staying as they are (seen 2026-10-15):
-  // its box names it, under its "↗ 〈source〉", and "아이콘 편집" opens its
-  // icon's picker. A view block with no name row — a dashboard — opens either
-  // over its tabs, the row staying hidden (ViewBlockNameEditor).
+  // "이름 바꾸기" opens the small name box under its title row (viewBlockNameAt): a
+  // database's names its source, the title following each key. A linked
+  // database's name and icon are its own, its source's staying as they are: its
+  // box names it, under its "↗ 〈source〉", and "아이콘 편집" opens its icon's picker.
+  // A view block with no name row — a dashboard — opens either over its tabs,
+  // the row staying hidden (ViewBlockNameEditor).
   const wrapperRef = useRef<HTMLDivElement>(null);
   useDatabaseHolderMarks(wrapperRef);
   const [renameAt, setRenameAt] = useState<{ top: number; left: number } | null>(null);
@@ -214,7 +211,7 @@ function InlineDatabaseView({
     if (!(editing === "rename" || (editing === "icon" && viewBlock && !header))) { setRenameAt(null); return; }
     const box = (header ?? wrapperRef.current?.querySelector("[data-database-chrome]") ?? wrapperRef.current)?.getBoundingClientRect();
     if (box) setRenameAt(viewBlockNameAt(box.left, box.bottom, POPOVER_MARGIN));
-    // Its rename leaves nothing chosen, before Escape or after (Notion's, seen 2026-11-06).
+    // Its rename leaves nothing chosen, before Escape or after.
     if (editing === "rename") choosePageBlocks(viewProps.pageId, []);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing, viewBlock]);
@@ -225,7 +222,7 @@ function InlineDatabaseView({
   };
   const manager = databaseViewAdapter.dataSources;
   const linkedSourceHref = useLinkedSourceHref();
-  // A reader lists the sources too, changing nothing, as Notion's (seen 2026-10-12).
+  // A reader lists the sources too, changing nothing.
   const naming = namingSources.length;
   const dataSources = useMemo<DatabaseDataSourcesSurface | null>(() => {
     if (!manager) return null;
@@ -248,9 +245,8 @@ function InlineDatabaseView({
       }),
       add: async () => {
         const labels = databaseViewLabels();
-        // The new source's view shows at once, under Notion's "새 데이터
-        // 소스" panel (seen 2026-10-30 and 2026-11-02), unnamed as Notion
-        // leaves it (seen 2026-11-11: "Untitled" through its API).
+        // The new source's view shows at once, under the "새 데이터
+        // 소스" panel, unnamed.
         const id = newId(), viewId = newId();
         const added = await manager.add(block, {
           title: "", titleProperty: labels.dataSourceTitleProperty, view: "", id, viewId,
@@ -261,7 +257,7 @@ function InlineDatabaseView({
         }
         return added;
       },
-      // A linked source comes as a new view that asks which of its views to take (Notion's, seen 2026-11-02).
+      // A linked source comes as a new view that asks which of its views to take.
       link: async (candidate) => {
         const viewId = newId();
         const linked = await manager.link(block, candidate, { viewId, name: "" });
@@ -274,7 +270,7 @@ function InlineDatabaseView({
       ...(naming > 1 ? { sourceTitles: databaseNamingSourceTitles(block, namingSources.map((id) => ({ id, title: titleOf(id) }))),
         databaseTitle: inlineDatabaseName(block, namingSources.map((id) => ({ id, title: titleOf(id) }))).title } : {}),
       viewCounts: viewProps.views.reduce<Record<string, number>>((counts, view) => ({ ...counts, [view.dataSourceId]: (counts[view.dataSourceId] ?? 0) + 1 }), {}),
-      // A dashboard's widget turns too, from its settings' "데이터베이스" (Notion's, seen 2026-11-03).
+      // A dashboard's widget turns too, from its settings' "데이터베이스".
       switchView: (viewId, candidate) => {
         const view = [...viewProps.views, ...(viewProps.dashboardWidgets ?? [])].find(({ id }) => id === viewId);
         return view ? manager.switchView(block, viewId, candidate, layoutDefaults(view.type, [])) : Promise.resolve(false);
@@ -297,19 +293,18 @@ function InlineDatabaseView({
   const linkedMember = linkedMembers.find((member) => member.dataSourceId === source.id);
   // A database's own page names its one source in the page's title (InlineDatabasePageTitle). Once it shows
   // another — its own or one another database owns — each view names its source under it, "↗" and the name for
-  // another's (Notion's, seen 2026-11-12: its own source's name under the page's on its other views too).
+  // another's.
   // With all its own sources in the trash, the page's title is the open view's source, alone (useTrashedSourcesHead).
   const ownMembers = databaseBlockMembers(block).own;
   const allOwnTrashed = ownMembers.length > 1 && linkedMembers.length === 0 && ownMembers.every((id) => databaseSourceInTrash(block, { id }));
   const pageTitleNamesSource = ownPage && !viewBlock && (allOwnTrashed
     || namingSources.length < 2 && databaseOwnNamingSourceIds(block).includes(titleSource.id));
   // A dashboard's title row, where it has one, is "새 대시보드" whatever its block is named, shown only on its own
-  // page: inline its switch shows nothing (Notion's, seen 2026-11-09 — its name, its icon, its window); so is a
-  // database page's dashboard view's, never its source's name (seen 2026-11-18).
+  // page: inline its switch shows nothing; so is a database page's dashboard view's, never its source's name.
   const dashboardTitle = (viewBlock && !linkedBlock) || (ownPage && viewProps.activeView.type === "dashboard");
   const titleIcon = { icon: headSource.icon ?? "", iconType: headSource.iconType ?? "none", workspaceId: viewProps.workspaceId };
   const nameField = (
-    // Its name is rich text, as Notion's (seen 2026-11-07: ⌘B bolds, ⌘K opens the link box), typed in its peek too at each key (NamedSource).
+    // Its name is rich text, typed in its peek too at each key (NamedSource).
     <NamedSource source={headSource}>{(named) => <DatabaseTitleField handleRef={titleField} className={styles.inlineDatabaseTitle} value={named.title}
       spans={named.titleSpans as TextSpan[] | undefined} placeholder={untitledTitle}
       ariaLabel={i18next.t("databaseView:databaseTitle")} dataAttributes={{ "data-inline-database-title": "" }}
@@ -319,9 +314,8 @@ function InlineDatabaseView({
       }}
       onFinish={() => { titleBurst.current = null; if (editing === "title") setEditing(null); }}
       // Enter takes the caret to the name's start and keeps it in the name, again and again — pressed into, from
-      // "⋯ › 제목 편집" and a linked view's source named in place alike (Notion's, seen 2026-11-28 in Chrome, two tabs
-      // at two times, a letter typed after it landing first).
-      // Escape takes the caret to the name's start, and from there leaves it (Notion's, seen 2026-11-06).
+      // "⋯ › 제목 편집" and a linked view's source named in place alike.
+      // Escape takes the caret to the name's start, and from there leaves it.
       onKeyDown={(event) => {
         const at = titleField.current?.range();
         if (event.key === "Escape" && at && at.start + at.end > 0) {
@@ -333,7 +327,7 @@ function InlineDatabaseView({
           return true;
         }
         if (primaryModifier(event) && !event.altKey && (chordLetter(event) === "z" || chordLetter(event) === "y")) {
-          // Its ⌘Z is the page's, what was typed here one step of it, as Notion's (seen 2026-11-05).
+          // Its ⌘Z is the page's, what was typed here one step of it.
           titleBurst.current = null;
           requestPageUndo(viewProps.pageId, event.shiftKey || chordLetter(event) === "y");
           return true;
@@ -341,11 +335,10 @@ function InlineDatabaseView({
         return undefined;
       }} />}</NamedSource>
   );
-  // The view's "데이터 소스 제목 표시" switch hides the title, leaving its tabs first, as Notion's (seen 2026-09-30);
+  // The view's "데이터 소스 제목 표시" switch hides the title, leaving its tabs first;
   // on its own page the page's title is the database's.
-  // ⌥ makes no other press of its name: Notion's puts the caret in it where pressed, or opens a locked one alone, as
-  // without ⌥ (seen 2026-11-25 in Chrome in two tabs, a letter typed after the press landing in the name; its
-  // handle's ⌥-press opened its menu and a row name's its cell, as without ⌥) — "사이드 보기에서 열기" opens its peek.
+  // ⌥ makes no other press of its name: it puts the caret in it where pressed, or opens a locked one alone, as
+  // without ⌥ — "사이드 보기에서 열기" opens its peek.
   const titleOn = viewProps.activeView.config.showDataSourceTitle !== false;
   const title = !pageTitleNamesSource && (dashboardTitle ? ownPage && titleOn : titleOn || (editing && !viewBlock)) ? (
     <div className={viewProps.activeView.type === "form" ? `${styles.inlineDatabaseHeader} ${formHeadStyles.formHead}` : styles.inlineDatabaseHeader} data-inline-database-header>
@@ -360,9 +353,9 @@ function InlineDatabaseView({
         <InlineDatabaseLinkedTitle source={source} containerId={linkedMember.sourceContainerId} className={styles.inlineDatabaseTitle}
           workspaceId={viewProps.workspaceId} field={editing === "title" ? nameField : undefined} />
       ) : readOnly || locked ? (
-        // Held by its own lock, its page's or both, its name is a link that opens it alone (InlineDatabaseHeldName). Unnamed,
-        // it reads "새 데이터베이스" in the name's own color, no longer the field's faint hint — held by its own lock or by its
-        // page's alike, as Notion's (seen 2026-12-08 in Chrome, two tabs at two times); a page's own title keeps its hint (PageHeader).
+        // Held by its own lock, its page's or both, its name is a link that opens it alone (InlineDatabaseHeldName). Unnamed, it reads
+        // "새 데이터베이스" in the name's own color, no longer the field's faint hint — held by its own lock or by its page's alike; a page's
+        // own title keeps its hint (PageHeader).
         <InlineDatabaseHeldName className={styles.inlineDatabaseTitle} href={(blockLocked && !unlockedForMe) || lockableUnderPageLock ? fullPageHref : null}>
           {linkedName ? titleDisplay.text : <NamedSource source={headSource}>{(named) =>
             <DatabaseTitleText title={named.title} spans={named.titleSpans as TextSpan[] | undefined} fallback={titleDisplay.text} />}</NamedSource>}
@@ -481,6 +474,6 @@ function InlineDatabaseView({
  * An inline database, drawn again only when what it is given changes: the
  * page around it draws for many other reasons (a page list read again, a
  * status line, presence), and drawing a table of 100,000 rows again took
- * 0.25-0.3 seconds each time (2026-11-11).
+ * 0.25-0.3 seconds each time.
  */
 export const InlineDatabase = memo(InlineDatabaseView);

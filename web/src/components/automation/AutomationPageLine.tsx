@@ -3,16 +3,15 @@ import { useTranslation } from "react-i18next";
 import { ChevronDown, Trash } from "@/icons/leafen";
 import { WarningFillIcon } from "@/icons/leafen/automationIcons";
 import type { DbProperty } from "@/lib/types";
-import { PropertyIcon } from "@/components/database/PropertyIcon";
 import { AutomationChoicePopover, AutomationPropertyMark } from "./AutomationChoicePopover";
 import styles from "./AutomationAddPage.module.css";
 
 const REMOVE = "\u0000remove";
 
 /**
- * A line of a card that adds or edits pages, as Notion's (seen 2026-11-10 in
- * "페이지 추가 위치" and "페이지 편집 위치"): its property's "[mark] 이름 ⌄"
- * over a 164px column, then its value. The "⌄" opens a 280px window centred
+ * A line of a card that adds or edits pages: its property's "[mark] 이름 ⌄"
+ * over a 164px column — the mark a fifth larger, 19.2px —
+ * then its value. The "⌄" opens a 280px window centred
  * under it — "속성을 검색하세요", the properties the card doesn't set yet with
  * their marks, and under a line "제거" — where another property takes the
  * line's place. A value its property can't take turns the name red with a
@@ -42,7 +41,8 @@ export function AutomationPageLine({ property, name, left, labels, problem, onPi
       <span className={styles.labelWrap}>
         <button ref={button} type="button" className={styles.label} aria-haspopup="dialog" aria-expanded={open} aria-label={label}
           data-gone={property ? undefined : ""} data-warn={problem ? "" : undefined} onClick={() => setOpen(!open)}>
-          {!property ? null : problem ? <WarningFillIcon size="small" aria-hidden="true" /> : <PropertyIcon property={property} size="small" />}
+          {!property ? null : problem ? <WarningFillIcon size="small" aria-hidden="true" />
+            : <span className={styles.labelMark} aria-hidden="true"><AutomationPropertyMark property={property} /></span>}
           <span className={styles.labelName}>{name}</span>
           <ChevronDown size="small" aria-hidden="true" />
         </button>

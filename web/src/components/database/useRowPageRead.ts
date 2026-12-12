@@ -16,15 +16,13 @@ const ROW_PAGE_NOT_YET_TRIES = 5;
  * Reads the page of the row a view opened. A row on this device the server
  * doesn't have yet — made while it couldn't be reached, kept in the outbox —
  * stays open and its page is read again when the server may answer, so what
- * was typed for its title goes in once it opens (2026-11-07: on a stalled
- * network New's row page closed as the network came back, read before the
- * row was sent, and the title typed for it was lost). Any other failure
- * closes it with the failure said. Returns the row whose page the server
- * wasn't there to read, which the view shows as a page then says
- * (RowPageUnavailable) rather than as nothing. A row made here that the
- * server doesn't have yet opens at once as made here (showMadeHere), its
- * page read once the server has it (rowMadeHere.ts). The page's body starts
- * its read on the same press (graphReadAhead.ts).
+ * was typed for its title goes in once it opens. Any other failure closes it
+ * with the failure said. Returns the row whose page the server wasn't there
+ * to read, which the view shows as a page then says (RowPageUnavailable)
+ * rather than as nothing. A row made here that the server doesn't have yet
+ * opens at once as made here (showMadeHere), its page read once the server
+ * has it (rowMadeHere.ts). The page's body starts its read on the same press
+ * (graphReadAhead.ts).
  */
 export function useRowPageRead(
   rowId: string | undefined,
@@ -42,8 +40,7 @@ export function useRowPageRead(
   const [unanswered, setUnanswered] = useState<string | null>(null);
   // Before the effects of what the peek draws while it reads — its backlinks,
   // comments, verification, layout — so its own read and its body's go to the
-  // server first (2026-11-12: the row's read went eighth, behind them, and
-  // waited for one of the browser's six connections).
+  // server first.
   useLayoutEffect(() => {
     setUnanswered(null);
     if (!rowId || !service) {
@@ -59,7 +56,7 @@ export function useRowPageRead(
     if (madeHere) latest.current.showMadeHere?.(madeHere);
     // A read fails at once while the connection is known lost, so the page
     // says it couldn't open rather than reading on a stalled network
-    // (answeredUnlessAway; 2026-11-16).
+    // (answeredUnlessAway).
     const read = () => {
       void answeredUnlessAway(service.refresh(rowId)).then(() => {
         stopWaiting();
@@ -90,8 +87,7 @@ export function useRowPageRead(
     // read again at once, so it turns editable or read-only as an open page
     // does (useRowPageReadAgain.ts); so it is when the row changed elsewhere
     // (lib/rowChangeWords.ts), as when another device locks or unlocks it: its
-    // lock is its page's, not among the view's rows (2026-11-18: the peek
-    // showed it as first read until reopened).
+    // lock is its page's, not among the view's rows.
     const stopAccess = followAccess(read);
     const stopRows = onRowChanged(rowId, read);
     return () => {

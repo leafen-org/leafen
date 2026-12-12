@@ -10,7 +10,7 @@ import { ArrowLeft, ChevronRight, EyeSlashIcon } from "@/icons/leafen";
 import {
   appendPageHistoryChanges, pageHistoryChangeKey, pageHistoryDateText,
 } from "@/lib/pageHistoryChangeCards";
-import { KOREAN_OBJECT_PAIR, KOREAN_SUBJECT_PAIR } from "@/lib/koreanParticles";
+import { KOREAN_OBJECT_PAIR, KOREAN_SUBJECT_PAIR, koreanActorSubject } from "@/lib/koreanParticles";
 import {
   pageHistoryAuthorKey, pageHistoryAuthorOf, type PageHistoryAuthor, type PageHistoryGroup,
 } from "@/lib/pageHistoryGroups";
@@ -30,7 +30,7 @@ type ChangeView = {
 
 /**
  * An entry's changes as the history reads them: opening an entry reads its
- * first page of changes and chooses the newest, as Notion's does.
+ * first page of changes and chooses the newest.
  */
 export function usePageHistoryChanges(
   service: PageHistoryService,
@@ -81,13 +81,12 @@ export function usePageHistoryChanges(
 }
 
 /**
- * An entry's changes one by one, as Notion's "버전의 모든 변경 사항 보기"
- * (seen 2026-10-01): "← 모든 버전", the entry's card, then a card for each
+ * An entry's changes one by one: "← 모든 버전", the entry's card, then a card for each
  * change, newest first, with its author's initial, what they did and the
  * time to the second, the cards joined by a line down their initials.
  */
 export function PageHistoryChangeList({
-  titleId, view, onSelect, onBack, onLoadMore, actorLabel, timeLabel, changeTimeLabel,
+  titleId, view, onSelect, onBack, onLoadMore, actorLabel, timeLabel, changeTimeLabel, apps = new Set(),
 }: {
   titleId: string;
   view: ChangeView;
@@ -97,6 +96,8 @@ export function PageHistoryChangeList({
   actorLabel: (actorId: string) => string;
   timeLabel: (createdAt: number) => string;
   changeTimeLabel: (createdAt: number) => string;
+  /** The actors who are an app's own account, named alone on its face (pageHistoryThrough). */
+  apps?: ReadonlySet<string>;
 }) {
   const { t } = useTranslation(["updatesPanel", "blocks", "wikiView", "databaseView"]);
   const blockName = (type: string) => {
@@ -107,7 +108,7 @@ export function PageHistoryChangeList({
   const typeName = (type: string) => t(`blocks:defs.${type}.label`, { defaultValue: type });
   // A row value as its line reads it: "—" for none, a date in the reader's
   // words, a mention closed to the reader as "@찾을 수 없음" (closedMentions.ts).
-  // An open one's spans, kept with its words, say it "@" and its name, as Notion's lists.
+  // An open one's spans, kept with its words, say it "@" and its name.
   const rowValueText = (type: string, text: string, spans?: TextSpan[]) => !text ? "—"
     : type === "date" ? text.split(" → ").map((part) => pageHistoryDateText(part, activeDateLocale())).join(" → ") : titleWithClosedMentions(text, spans);
   // A change's maker, as the entry's authors are named: an integration alone.
@@ -156,11 +157,11 @@ export function PageHistoryChangeList({
               data-selected={selected ? "true" : undefined} data-page-history-change={change.kind}
               onClick={() => onSelect(change)}>
               <PersonAvatar className={styles.changeAvatar} userId={maker ? pageHistoryAuthorKey(maker) : change.actorId}
-                name={makerName(change)} bot={maker?.integration} size={16} />
+                name={makerName(change)} bot={maker?.integration || apps.has(change.actorId)} size={16} />
               <span className={styles.changeBody}>
                 <span className={styles.changeSentence}>{sentence(change)}</span>
-                {/* An agent's change is its person's, through it, as the entry's authors read. */}
-                {maker?.connectionName && !maker.integration ? (
+                {/* An agent's change is its person's, through it, as the entry's authors read; an app's own account's is its own. */}
+                {maker?.connectionName && !maker.integration && !apps.has(change.actorId) ? (
                   <span className={styles.changeDetail} data-page-history-through={maker.connectionName}>
                     {t("updatesPanel:versions.changes.through", { connection: maker.connectionName, object: KOREAN_OBJECT_PAIR })}
                   </span>
@@ -170,7 +171,7 @@ export function PageHistoryChangeList({
                     {t("updatesPanel:versions.changes.typeDetail", { from: typeName(change.fromType), to: typeName(change.blockType) })}
                   </span>
                 ) : null}
-                {/* As Notion's: a renamed property's old and new names, a new view's kind. */}
+                {/* A renamed property's old and new names, a new view's kind. */}
                 {change.kind === "propertyChanged" && change.fromName !== undefined && change.toName !== undefined ? (
                   <span className={styles.changeDetail}>
                     {t("updatesPanel:versions.changes.typeDetail", { from: change.fromName, to: change.toName })}
@@ -179,7 +180,7 @@ export function PageHistoryChangeList({
                 {change.kind === "viewCreated" && change.viewType ? (
                   <span className={styles.changeDetail}>{t(`databaseView:viewTypes.${change.viewType}`, { defaultValue: change.viewType })}</span>
                 ) : null}
-                {/* As Notion's: an edited row's changed values, a line each ("Stage: A → B"). */}
+                {/* An edited row's changed values, a line each ("Stage: A → B"). */}
                 {change.kind === "rowEdited" ? change.rowValues?.map((value) => (
                   <span key={value.propertyId} className={styles.changeDetail} data-page-history-row-value={value.propertyId}>
                     {t("updatesPanel:versions.changes.rowValue", {
@@ -205,7 +206,7 @@ export function PageHistoryChangeList({
   );
 }
 
-/** Over a preview that can't show the chosen change, as Notion's: "시각화할 수 없음". */
+/** Over a preview that can't show the chosen change: "시각화할 수 없음". */
 export function PageHistoryChangeUnshown() {
   const { t } = useTranslation("updatesPanel");
   return (
@@ -220,8 +221,7 @@ export function PageHistoryChangeUnshown() {
 /** The entry's "버전의 모든 변경 사항 보기" in the version list, at its first line's right end. */
 /**
  * Who made an entry's changes: the person, and the connection they made them
- * through, as Notion's history names it ("〈이름〉이(가) ChatGPT를 통해", seen
- * 2026-10-01).
+ * through.
  */
 export function PageHistoryAuthorName({ author, actorLabel }: {
   author: PageHistoryAuthor;
@@ -230,12 +230,14 @@ export function PageHistoryAuthorName({ author, actorLabel }: {
   const { t } = useTranslation();
   const name = actorLabel(author.actorId);
   if (!author.connectionName) return <>{name}</>;
-  // An integration works as its own bot: Notion's history names it alone (seen 2026-11-05).
+  // An integration works as its own bot: the history names it alone.
   if (author.integration) return <>{author.connectionName}</>;
+  // A person made it through the connection, and a person's name takes "님이" here as in the
+  // updates' "… 통해" line (koreanParticles.ts); the connection's name keeps the pair.
   return (
     <>
       {t("updatesPanel:versions.byConnection", {
-        name, subject: KOREAN_SUBJECT_PAIR,
+        name, subject: koreanActorSubject("person"),
         connection: author.connectionName, object: KOREAN_OBJECT_PAIR,
       })}
     </>

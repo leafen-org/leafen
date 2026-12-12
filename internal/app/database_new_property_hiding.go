@@ -11,9 +11,9 @@ import (
 
 // A property made in a database stays out of the database's tables whose
 // shown properties were set, but for the table it was made from, wherever
-// they are, as Notion's (seen 2026-11-04: "오른쪽에 삽입" in one table, not in
-// the next; a linked table on another page hides it too; a table never
-// touched shows it). The page whose screen made it sets its own tables
+// they are ("오른쪽에 삽입" in one table, not in the next; a linked table on
+// another page hides it too; a table never touched shows it). The page
+// whose screen made it sets its own tables
 // (nativeTableProductAdapter otherTablesWithout), a program's change sets
 // the source page's (databaseNewPropertiesHiddenInTables). The tables on other
 // pages are each that page's, so the relation pair runner sets them after the
@@ -29,9 +29,9 @@ const databaseRelationPairHideNew = "hide-new"
 
 // databaseTableKeepsItsShownProperties tells a table that hides some property,
 // or lists the ones it shows, from one never touched, which shows every
-// property its source has, as Notion's (seen 2026-11-04, a linked table on
-// another page too), and from one whose columns were only moved, sized or
-// wrapped, which shows a new one after its own by name (seen 2026-11-12).
+// property its source has (a linked table on another page too), and from
+// one whose columns were only moved, sized or wrapped, which shows a new
+// one after its own by name.
 func databaseTableKeepsItsShownProperties(config map[string]any) bool {
 	if _, lists := config["visibleProperties"]; lists {
 		return true
@@ -53,8 +53,7 @@ func databaseTableNamesProperty(config map[string]any, propertyID string) bool {
 
 // databaseNewPropertiesHiddenInTables keeps properties made outside a view (by
 // a program, or a relation's other side) out of the page's tables of the
-// source whose shown properties were set, as Notion's (seen 2026-11-02,
-// 2026-11-03, 2026-11-04).
+// source whose shown properties were set.
 func databaseNewPropertiesHiddenInTables(app core.App, pageID, dataSourceID string, made []string) ([]graphOperation, error) {
 	return databaseNewPropertiesSettledInTables(app, pageID, dataSourceID, made, nil)
 }
@@ -77,8 +76,7 @@ func databaseMadeVerificationOwners(made []string, typeAndConfig func(id string)
 // page's tables of the source whose shown properties were set, but for those
 // a table names already. A table that names a new Verification and not the
 // Owner made with it takes the Owner where it has the Verification: right
-// after it, or hidden with it (showVerificationOwners), as Notion's table
-// puts its Owner column there (seen 2026-11-03).
+// after it, or hidden with it (showVerificationOwners).
 func databaseNewPropertiesSettledInTables(
 	app core.App, pageID, dataSourceID string, made []string, owners []verificationSourceLink,
 ) ([]graphOperation, error) {

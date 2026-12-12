@@ -1,4 +1,4 @@
-/* Notion's switch (seen 2026-10-28): a 30×18 track round at the ends, 2px
+/* The switch: a 30×18 track round at the ends, 2px
    around a white 14px knob, var(--switch-off) off and blue on, the knob 12px
    across in 200ms. */
 .mark,
@@ -48,7 +48,7 @@
   transform: translateX(calc(12px * var(--inline-sign, 1)));
 }
 
-/* A touch phone's, as Notion's sheets ("페이지 잠금", seen 2026-10-28): 51×31
+/* A touch phone's: 51×31
    on var(--switch-off-phone), a 27px knob with two soft shadows, 20px across. */
 .mark[data-size="phone"],
 .input[data-size="phone"] {
@@ -101,10 +101,8 @@
 }
 
 /* A button that holds only the switch (a settings row's own) is as wide as
-   the track, so the track meets the row's end as Notion's does (seen
-   2026-10-30); the browser's button padding had set it 6px in. It is as tall
-   as the track too, so the track sits on the row's middle as Notion's (seen
-   2026-11-21 in 요청 › 제어: the 18-tall track 12 down a 42-tall row); the
+   the track, so the track meets the row's end; the browser's button padding had set it 6px in. It is as tall
+   as the track too, so the track sits on the row's middle; the
    button's line box had made it 24 tall with the track at its top, 3px high. */
 :global(button[role="switch"]):has(> .mark:only-child) {
   display: inline-flex;

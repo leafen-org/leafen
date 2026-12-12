@@ -19,6 +19,7 @@ import type { Session, Workspace } from "@/types";
 import type { WorkspacePermissionGroupDetail } from "@/workspaceMembershipApi";
 import type { WorkspaceMemberDirectoryItem } from "@/workspaceMembershipWire.generated";
 import { WorkspaceGroupAddMembers } from "./WorkspaceGroupAddMembers";
+import { groupMembersReaderFirst } from "./groupMemberOrder";
 import { WorkspaceGroupIcon } from "./WorkspaceGroupIcon";
 import { SettingsPhoneMenuScreen } from "./SettingsPhoneMenuScreen";
 import styles from "./WorkspaceGroupDetail.module.css";
@@ -29,13 +30,13 @@ import { KeptIconGlyph, keptIconPicture, keptIconUploadTarget } from "@/componen
 import { HoverTip } from "@/components/IconTipButton";
 import { useKeptTeamspaces } from "@/lib/workspaceTeamspaces";
 import { nameInitial } from "@/lib/nameInitial";
+import { SelfMark } from "@/components/people/SelfMark";
 import { ownWords } from "@/lib/textDirection";
 
 type GroupTab = "general" | "members" | "teamspaces";
 
 /**
- * A group opened from 설정 → 사람 → 그룹, as Notion's window (seen
- * 2026-11-09, measured 2026-11-11): its 64px mark — a person in a ring until
+ * A group opened from 설정 → 사람 → 그룹: its 64px mark — a person in a ring until
  * it has an icon — its name — the owner's pencil turns it into a field kept
  * as it is left — and how many are in it, then 일반 (its ID to copy, "그룹
  * 정보로 팀스페이스 생성" and, for the owner, deleting it), 멤버 (a search,
@@ -75,7 +76,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
   const [iconPicking, setIconPicking] = useState(false);
   // Whoever may make a teamspace makes one from the group; where the
   // workspace keeps that to its owners (as the sidebar last read it), the
-  // button is dim for everyone else and its tip says why, as Notion's.
+  // button is dim for everyone else and its tip says why.
   const keptTeamspaces = useKeptTeamspaces(session.user.id, workspace.id);
   const canMakeTeamspace = canCreateNativeTeamspace(workspace, keptTeamspaces?.ownersOnlyCreate);
   const copy = useCopyNotice();
@@ -150,7 +151,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
   };
   // The teamspace made from the group starts with its name and mark
   // (TeamspaceDialog takes them once a group). Its window takes this one's
-  // place, as Notion's (seen 2026-11-16 in its free workspace, 1440 dark):
+  // place:
   // "취소" or closing it, or closing the new teamspace's window, leaves the
   // groups list.
   const makeTeamspace = () => {
@@ -162,7 +163,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
   };
 
   const wanted = query.trim().toLowerCase();
-  const shownMembers = (group?.members ?? []).map(({ userId }) => ({ userId, member: byId.get(userId) }))
+  const shownMembers = groupMembersReaderFirst(group?.members ?? [], session.user.id).map(({ userId }) => ({ userId, member: byId.get(userId) }))
     .filter(({ userId, member }) => !wanted || `${member?.displayName ?? ""} ${member?.email ?? ""} ${userId}`.toLowerCase().includes(wanted));
   const shownTeamspaces = (group?.teamspaces ?? []).filter((teamspace) => !wanted || teamspace.name.toLowerCase().includes(wanted));
   const openTab = (next: GroupTab) => { setTab(next); setQuery(""); };
@@ -176,7 +177,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
       <section ref={dialogRef} className={styles.window} role="dialog" aria-modal="true" aria-labelledby={titleId}
         aria-busy={busy || undefined} tabIndex={-1} data-group-detail-dialog={groupId}>
         <button type="button" className={styles.close} aria-label={t("common:actions.close")} onClick={leave}><X size="small" aria-hidden="true" /></button>
-        {/* Its icon; the owner picks another from it, as from Notion's. */}
+        {/* Its icon; the owner picks another from it. */}
         <span className={styles.markSlot}>
           {canManage && group ? (
             <button type="button" className={styles.mark} aria-label={t("groupIconChange")} disabled={busy}
@@ -275,6 +276,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
                         <PersonAvatar userId={userId} name={member?.displayName} size={28} />
                         <span className={phone ? `${styles.personText} ${phoneLines.personWords}` : styles.personText}>
                           <span className={phone ? `${styles.personName} ${phoneLines.personWordsName}` : styles.personName}>{label}
+                            {userId === session.user.id ? <SelfMark /> : null}
                             {member?.restricted ? <span className={phone ? styles.phoneBadge : styles.badge}>{t("peopleProfiles:restricted")}</span> : null}</span>
                           {member?.email && member.email !== label ? <span>{member.email}</span> : null}
                         </span>
@@ -302,7 +304,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
           </div>
         ) : null}
       </section>
-      {/* A member's "…" opens right under it from its start, past the window's edge, as Notion's (2026-11-11);
+      {/* A member's "…" opens right under it from its start, past the window's edge;
           on a phone, the whole screen its settings menus take (SettingsPhoneMenuScreen), its removal red. */}
       {menuFor && phone ? (
         <SettingsPhoneMenuScreen title={menuMember?.displayName || menuMember?.email || menuFor}
@@ -324,9 +326,7 @@ export function WorkspaceGroupDetailDialog({ session, workspace, members, groupI
 }
 
 /**
- * The window's 64px mark: the group's icon, or a filled person in a ring, as
- * Notion's (2026-11-11; its glyph 2026-11-15 — Notion draws a group in three
- * marks: the new group window's two people, a row's filled two people and this).
+ * The window's 64px mark: the group's icon, or a filled person in a ring.
  */
 function GroupWindowMark({ icon }: { icon?: string }) {
   return icon ? <WorkspaceGroupIcon icon={icon} size={64} /> : <PersonCircleFillIcon pixels={64} aria-hidden="true" />;

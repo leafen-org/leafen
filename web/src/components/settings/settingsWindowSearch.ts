@@ -2,22 +2,23 @@ import { desktopBackgroundAvailable } from "@/lib/desktopBackground";
 import { hasDesktopMenuBar, packagedWindows } from "@/lib/desktopMenuCommands";
 import { pushSettingKeys } from "@/lib/desktopPush";
 import { organizationModule } from "@/lib/organizationModule";
-import { desktopOwnServer } from "@/components/account/AccountOpenInBrowser";
 import { desktopUpdateSwitchShown } from "@/lib/desktopUpdater";
 import { BACKUP_PLACE_FIELDS, BACKUP_PLACE_PATH_STYLE } from "@/lib/backupPlaceFields";
 import { firstRunStepsSkippedNow } from "@/lib/firstRunSteps";
 import { searchReachesSeveralWorkspaces } from "@/lib/searchedWorkspaces";
+import { SERVER_ADMIN_LINE, serverAdminSections } from "@/components/serverAdmin/serverAdminModel";
 import { settingsGroups, type OrganizationParts, type SettingsAccess, type SettingsGroup, type SettingsSection } from "./settingsWindowModel";
 
 // The settings search finds the rows of the settings, by their names and
-// descriptions, as Notion's search does (seen 2026-10-02, again 2026-11-06:
-// "숫자 형식" finds its row, "HTML" the 가져오기 rows that name it): it lists
+// descriptions: it lists
 // them under their group and section, and a found row opens its section with
 // the row in sight (settingsFoundRow). A section's own name finds all its
 // rows. Keys are in workspaceSettingsDialog unless they name another
 // namespace. Every row a section draws belongs here, also those a switch or
 // a choice draws: a row left out can't be found (2026-11-06: 107 of them,
-// from "선호하는 이름" to "앱 설치"; 2026-11-07: "백업 폴더").
+// from "선호하는 이름" to "앱 설치"; 2026-11-07: "백업 폴더"). The server
+// management page's rows are found here too, under its line's group: a found
+// one opens the page at its section, the row lit there.
 
 // A key may depend on where the settings show (the push row's, by device),
 // and a row may show only on some devices, or to some people: one that isn't
@@ -52,10 +53,11 @@ const ownerGuestMFA = (access: SettingsAccess) => access.enterpriseItems.owner =
 const organizationPart = (part: (parts: OrganizationParts) => boolean) => (access: SettingsAccess) =>
   access.organizationParts ? part(access.organizationParts) : false;
 const organizationAudit = organizationPart((parts) => parts.audit === "organization");
+const organizationDirectory = organizationPart((parts) => parts.directory);
 // A workspace's owner and its members and guests are drawn different rows —
-// 일반's settings or the way to leave, 사람's invite link or a request for
-// members, 이모지's owners-only switch — and find only theirs (2026-12-03: a
-// member found 17 of 일반's rows a member isn't shown).
+// 일반's settings, 사람's invite link or a request for members, 이모지's
+// owners-only switch — and find only theirs (2026-12-03: a member found 17 of
+// 일반's rows a member isn't shown); 일반's way to leave is everyone's.
 const owner = (access: SettingsAccess) => access.canManage;
 const notOwner = (access: SettingsAccess) => !access.canManage;
 const ownerOnly = (rows: readonly SearchRow[]): SearchRow[] =>
@@ -81,7 +83,6 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
     ["recoveryCodesTitle", "recoveryCodesDesc", undefined, ["mfaTitle"]], ["localLockTitle"],
     ["supportSection"], ["accountDeletionTitle", "accountDeletionDesc"], ["devicesSection"], ["addDevice", "addDeviceDesc"], ["agentSignInSetting", "agentSignInSettingDesc"], ["signOutAllDevices", "signOutAllDevicesDesc"], ["accountId"],
     ["preferredName"], ["backupSignInTitle", "backupSignInDesc"], ["passkeysTitle", "passkeysDescription"], ["accountEmail"],
-    ["openInBrowser", "openInBrowserDesc", desktopOwnServer],
   ],
   preferences: [
     ["themeField", "themeDescription"], ["contrastField", "contrastDescription"],
@@ -129,11 +130,10 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
       ["landingPageField"], ["allowedDomainsField"], ["move.outTitle", undefined, undefined, ["move.title"]], ["move.codeLabel", undefined, undefined, ["move.title"]],
       ["move.inTitle"], ["pageViewAnalyticsField", "pageViewAnalyticsDescription"], ["pageViewAnonymousField", "pageViewAnonymousDescription"], ["peopleDirectoryField"],
       ["peopleActivityField"], ["peopleHoverCardsField"], ["peopleCsvMembers", "peopleCsvDescription"]]),
-    ["memberLeaveWorkspace", "memberLeaveWorkspaceDesc", notOwner],
+    ["memberLeaveWorkspace", "memberLeaveWorkspaceDesc"],
   ],
   // A member who can't add members asks for them with their "멤버 추가" button.
-  // The groups are found by their tab, as Notion's "그룹 관리" opens its own
-  // (seen 2026-12-02), and the members by the tabs' list.
+  // The groups are found by their tab, and the members by the tabs' list.
   people: [["navWorkspaceMembers"], ["peopleTabGroups", "groupsLead"], ["memberRequestTitle", "memberRequestNote", notOwner, ["memberRequestOpen"]],
     ["inviteLinkTitle", "inviteLinkDescription", owner]],
   sidebar: [["sidebarPresetsTitle", "sidebarSubtitle"], ["sidebarPresetDefaultGroup"], ["sidebarPresetOptionalGroup"]],
@@ -142,7 +142,7 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
   // The workspace's usage, and the organization's with its limit for those
   // who manage its billing (WorkspaceUsageReport).
   usage: [["usageStorage"], ["filesTile"], ["pendingTile", "usagePendingDescription"], ["workspacesTile", undefined, billing],
-    ["storageLimitField", "usageLimitDescription", billing]],
+    ["storageLimitField", "usageLimitDescription", billing], ["workspaceContentTitle", "serverConsole:workspaceContent.notice"]],
   integrations: [
     ...onTab("connectionsInstalledTab", [["connectionsInstalledTitle", "connectionsInstalledDescription"]]),
     ...onTab("connectionsManageTab", [["allConnectionsTitle", "allConnectionsDescription"],
@@ -174,31 +174,49 @@ const SETTINGS_SEARCH_ROWS: Record<SettingsSection, readonly SearchRow[]> = {
   ],
   identity: [
     ["identityDomainsTitle"], ["workspaceCreationTitle", "workspaceCreationAllow"], ["managedUsersTitle", "managedUsersDashboard"],
-    ["managedUserProfileChanges"], ["managedUserExternalWorkspaces"], ["emailSecondaryPolicy"], ["managedUserSessionDuration", "managedUserSessionDurationDescription"], ["managedUsersPasswordResetAll"],
+    ["managedUsersPasswordResetAll"], ["managedUsersLogoutAll"], ["identityServerSignIn.managed"],
     ["enterpriseSsoTitle"], ["enterpriseMcpTitle"], ["enterpriseScimTitle"], ["identityWorkspaceId"],
-    ["verifiedDomainsTitle", "verifiedDomainsDescription"], ["managedUsersLogoutAll"], ["enterpriseEnableSso", "enterpriseSsoDescription"], ["enterpriseAutoCreate", "enterpriseAutoCreateDescription"], ["enterpriseLinkedWorkspace", "enterpriseLinkedWorkspacesDescription"], ["enterpriseSamlValuesTitle", "enterpriseSamlValuesDescription"], ["enterpriseMcpEnable", "enterpriseMcpDescription"], ["enterpriseMcpClientsTitle", "enterpriseMcpClientsDescription"], ["enterpriseEnableScim", "enterpriseScimDescription"], ["enterpriseScimTokensTitle", "enterpriseScimTokensDescription"], ["identityOrganizationId"],
-    ...drawnBy(["enterpriseEnableSso"], "enterpriseEnforcement"),
+    ["verifiedDomainsTitle", "verifiedDomainsDescription"], ["enterpriseLinkedWorkspace", "identityServerSignIn.arrivalsDescription"], ["enterpriseMcpEnable", "enterpriseMcpDescription"], ["enterpriseMcpClientsTitle", "enterpriseMcpClientsDescription"], ["identityOrganizationId"],
   ],
   enterprise: [["navEnterprise"], ["enterpriseEnableDlp", "enterpriseDlpDescription"], ["enterpriseRetention", "enterpriseRetentionDescription"], ["enterpriseExportAudit", "enterpriseExportAuditWhere"], ["enterpriseExportDiscovery", "enterpriseDiscoveryDescription"], ["enterpriseLegalHoldsRow", "enterpriseLegalDescription"], ["enterpriseAdminApiConnection", "enterpriseAdminApiDescription"], ["enterpriseAdminApiTokens"],
     ...drawnBy(["enterpriseEnableDlp"], "enterpriseContentMode", "enterpriseSensitiveTerms")],
   // Its name says who renames it to the others; its members' list and its
-  // admin roles are found by their group's title, as Notion's lists by the
-  // row that manages them (seen 2026-12-02: "멤버 관리", "그룹 관리").
-  organization: [["organizationNameField", "organizationNameHint", organizationPart((parts) => parts.name && parts.owner)],
+  // admin roles are found by their group's title.
+  // Its owner and admins see its rows under tabs — 일반, 워크스페이스, 앱 —: a row on a tab not shown chooses
+  // its tab as it is found; one with no tabs (a workspace's owner reading its audit lines) has none to choose.
+  organization: [["navPoliciesDomains"], ...onTab("organizationTabs.general", [
+    ["organizationNameField", "organizationNameHint", organizationPart((parts) => parts.name && parts.owner)],
     ["organizationNameField", "organizationNameOwnerOnly", organizationPart((parts) => parts.name && !parts.owner)],
-    ["navPoliciesDomains"],
     ["organizationMembersTitle", "organizationMembersSearchDescription", organizationPart((parts) => parts.people)],
     ["organizationGroupsRow", "organizationGroupsDescription", organizationPart((parts) => parts.people)],
     ["adminRolesTitle", "adminRolesSubtitle", organizationPart((parts) => parts.roles)],
     ["activityRetention.feed", "activityRetention.feedHelp", organizationAudit],
     ["activityRetention.analytics", "activityRetention.analyticsHelp", organizationPart((parts) => parts.analytics)],
     ["auditScopedViewTitle", undefined, organizationAudit], ["viewDisplay.title", undefined, organizationAudit],
-    ["navAuditLog", undefined, organizationAudit], ["navAuditLog", "auditWorkspaceScope", organizationPart((parts) => parts.audit === "workspace")]],
+    ["navAuditLog", undefined, organizationAudit],
+    ["navAuditLog", "auditWorkspaceScope", organizationPart((parts) => parts.audit === "workspace" && parts.directory)]]),
+    ["navAuditLog", "auditWorkspaceScope", organizationPart((parts) => parts.audit === "workspace" && !parts.directory)],
+    ["organizationTabs.workspaces", "ariaSearchOrganizationWorkspaces", organizationDirectory],
+    ["organizationTabs.apps", "organizationApps.lead", organizationDirectory],
+    ...onTab("organizationTabs.apps", [["serverConsole:apps.policiesTitle", undefined, organizationDirectory],
+      ["serverConsole:apps.strict.title", "serverConsole:apps.strict.body", organizationDirectory],
+      ["serverConsole:apps.oversight.title", "serverConsole:apps.oversight.body", organizationDirectory]])],
   requests: [["requestsTabAll"], ...onTab("requestsTabAll", [["requestsTypeMembers"]]), ...onTab("requestsTabControls", [["requestsControlsTitle"],
     ...requestControlRows])],
+  "server-admin": [["navServerAdmin"]],
   "server-users": [["serverConsole:users.title"]],
+  "server-sso": [["serverSSO.connectionsTitle"], ["serverSSO.connectionsLead", "serverSSO.connectionsDescription"], ["serverSSO.connectionTitle"],
+    ["serverSSO.administratorsTitle"], ["serverSSO.managedPeopleTitle"], ["identityDomainsTitle"], ["verifiedDomainsTitle", "verifiedDomainsDescription"],
+    ["enterpriseEnableSso", "enterpriseSsoDescription"], ["enterpriseAutoCreate", "enterpriseAutoCreateDescription"],
+    ["enterpriseSamlValuesTitle", "enterpriseSamlValuesDescription"], ["enterpriseEnableScim", "enterpriseScimDescription"],
+    ["enterpriseScimTokensTitle", "enterpriseScimTokensDescription"], ["serverSSO.groupsTitle"], ["serverSSO.groupsLead", "serverSSO.groupsDescription"],
+    ["serverSSO.policiesTitle"], ["managedUserProfileChanges"], ["managedUserExternalWorkspaces"], ["emailSecondaryPolicy"],
+    ["managedUserSessionDuration", "managedUserSessionDurationDescription"],
+    ...drawnBy(["enterpriseEnableSso"], "enterpriseEnforcement")],
+  "server-managed": [["managedUsersDashboard", "managedUsersDashboardDescription"], ["managedUsersLogoutAll", "managedUsersLogoutAllDescription"],
+    ["managedUsersPasswordResetAll", "managedUsersPasswordResetAllDescription"]],
   "server-apps": [["serverConsole:apps.title", "serverConsole:apps.meta"], ["serverConsole:apps.strict.title", "serverConsole:apps.strict.body"], ["serverConsole:apps.homeScreen.title", "serverConsole:apps.homeScreen.body"], ["serverConsole:apps.oversight.title", "serverConsole:apps.oversight.body"], ["serverConsole:apps.policy.title"], ["serverConsole:apps.unsigned.title", "serverConsole:apps.unsigned.body"], ["serverConsole:apps.packageLimit.title"]],
-  "server-workspaces": [["navServerWorkspaces"]],
+  "server-services": [["serverConsole:nav.services", "serverConsole:services.meta"]],
   "server-audit": [["navAuditLog"], ["serverAuditOrganizationPointer", "serverAuditOrganizationReaders"], ["serverConsole:requestLog.title", "serverConsole:requestLog.meta"], ["serverConsole:readLog.title", "serverConsole:readLog.meta"], ["serverConsole:requestLog.retention"], ["serverConsole:requestLog.successful", "serverConsole:requestLog.help"], ["serverConsole:readLog.keep"]],
   // What SMTP needs shows once "SMTP 사용" is on.
   "server-email": [["serverConsole:email.useSmtp", "serverConsole:email.useSmtpBody"],
@@ -270,13 +288,16 @@ export function searchSettings(
 ): SettingsSearchResult[] {
   const wanted = query.trim().toLocaleLowerCase();
   if (!wanted) return [];
-  // Each word is looked for on its own, anywhere in the row, as Notion's
-  // search does (seen 2026-11-07: "워크스페이스 삭제" finds "내 계정 삭제",
-  // whose line names the workspace; "백업 폴더" found nothing as one string).
+  // Each word is looked for on its own, anywhere in the row.
   const words = wanted.split(/\s+/);
   const results: SettingsSearchResult[] = [];
   for (const group of settingsGroups(access)) {
-    for (const section of group.sections) {
+    // The window's line to the server management page stands for the page's sections, which it searches.
+    const sections: SettingsSection[] = group.sections.includes(SERVER_ADMIN_LINE)
+      ? [SERVER_ADMIN_LINE, ...serverAdminSections({ administrator: access.administrator, appPlatform: access.appPlatform === true,
+        managedUsers: organizationModule()?.ManagedUsers !== undefined })]
+      : group.sections;
+    for (const section of sections) {
       const sectionName = name.section(section);
       const rows = SETTINGS_SEARCH_ROWS[section].filter(([, , shown]) => !shown || shown(access)).map(([title, description, , by]) => ({
         title: translate(searchKey(title)),

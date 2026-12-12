@@ -41,9 +41,8 @@ function copyPlaces(graph: ContentGraph, last: GraphBlock, copyIds: readonly str
 /**
  * A linked view copied by itself is named as a copy, its own name numbered,
  * "Name (1)", its source's left as it is, as the server names one
- * (block_copy_linked_view_name.go) and as Notion's ⌘D, block menu and sidebar
- * row name it (seen 2026-12-08 in Chrome, two tabs at different times: "W61ownA"
- * copied as "W61ownA (1)", that one as "W61ownA (2)"); one without a name of
+ * (block_copy_linked_view_name.go), from ⌘D, the block menu and the sidebar
+ * row alike ("W61ownA" copied as "W61ownA (1)", that one as "W61ownA (2)"); one without a name of
  * its own stays without one, going by its source's.
  */
 function linkedViewCopyContent(content: GraphBlock["content"]): GraphBlock["content"] {
@@ -77,8 +76,8 @@ export function duplicateEditorBlocks(
   }
   const mappedIds = new Map(orderedSources.map((source) => [source.id, newId()]));
   // The copies of blocks chosen under one parent follow the last of them
-  // together, in their order, as Notion's (seen 2026-10-31: two blocks
-  // duplicated read A, B, A copy, B copy).
+  // together, in their order (two blocks duplicated read A, B, A copy, B
+  // copy).
   const rootPlaces = new Map<string, { after: string; position: string }>();
   const siblings = new Map<string | null, GraphBlock[]>();
   const respaced = new Map<string, string>();
@@ -103,7 +102,7 @@ export function duplicateEditorBlocks(
       parentId,
       afterId,
       position: place ? place.position : source.position,
-      // A toggle's copy starts closed, as Notion's (seen 2026-11-07): open is the source's own.
+      // A toggle's copy starts closed: open is the source's own.
       content: reference && source.id === roots[0]!.id ? reference
         : TOGGLE_BLOCK_TYPES.has(source.type as never) ? { ...structuredClone(source.content), collapsed: true }
           : roots.length === 1 && source.id === roots[0]!.id && source.type === "inline_database" ? linkedViewCopyContent(structuredClone(source.content))

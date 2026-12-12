@@ -19,10 +19,9 @@ export function DatabaseStarterCustomizer({ template, busy, failed, previewAutho
   template: DatabaseStarterTemplate; busy: boolean; failed: boolean; onCancel(): void;
   previewAuthor?: DatabaseStarterAuthor;
   /**
-   * Opened from the new database panel: its features step has a corner ×
-   * and "시작하기" (the gallery's, "←" and "계속"); either goes on to the views
-   * and "완료", which makes it, as Notion's (seen 2026-11-11 for task
-   * tracker, projects and docs hub from the panel, brainstorm from the gallery).
+   * Opened from the new database panel: its features step has a corner × and
+   * "시작하기" (the gallery's, "←" and "계속"); either goes on to the views and "완료",
+   * which makes it.
    */
   fromPanel?: boolean;
   onApply(selection: DatabaseStarterSelection): void;
@@ -32,9 +31,7 @@ export function DatabaseStarterCustomizer({ template, busy, failed, previewAutho
   const [step, setStep] = useState(0);
   const [previewTime] = useState(() => new Date().toISOString());
   const backRef = useRef<HTMLButtonElement>(null);
-  // The corner × takes the focus. Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440: "작업 트래커" from the
-  // new database panel, × focused with its ring at once, "z" went nowhere (Leafen: × focused, its ring
-  // only after the key — seen once).
+  // The corner × takes the focus.
   useEffect(() => { backRef.current?.focus({ preventScroll: true }); }, []);
   const [previewId, setPreviewId] = useState(template.views[0]?.id);
   const views = template.views.filter(v => selection.views.includes(template.viewChoices.find(c => c.id === v.id)?.key ?? ""));
@@ -44,7 +41,7 @@ export function DatabaseStarterCustomizer({ template, busy, failed, previewAutho
   const rows = databaseStarterPreviewRows(template, selection.features, view?.id).map(row => ({ ...row, createdAt: previewTime, updatedAt: previewTime,
     createdBy: previewAuthor?.id, lastEditedBy: previewAuthor?.id }));
   // What the view hides, its grouping property apart: a board by status showing its name, assignee and priority
-  // says "숨겨진 속성 4개" of its eight, as Notion's (seen 2026-11-11).
+  // says "숨겨진 속성 4개" of its eight.
   const groupedBy = typeof previewView?.config.groupBy === "string" ? previewView.config.groupBy : undefined;
   const shownIds = new Set(projectVisibleProperties({ properties, ...tableColumnSettings(previewView?.config ?? {}) }).map(p => p.id));
   const hiddenCount = properties.filter(p => !shownIds.has(p.id) && p.id !== groupedBy).length;
@@ -76,7 +73,7 @@ export function DatabaseStarterCustomizer({ template, busy, failed, previewAutho
     </div>
     <div className={styles.customizerRight}>
       <strong className={styles.previewHeading}><StarterTemplateIcon icon={template.icon} size={28} box={33.6} />{label(template.name)}</strong>
-      {/* The views' tabs are the made database's own and scroll sideways with the view under them, as Notion's (seen 2026-11-28). */}
+      {/* The views' tabs are the made database's own and scroll sideways with the view under them. */}
       <div className={styles.previewPane}>
         <div className={styles.previewTabs} role="tablist" aria-label={t("sidebar:addWindow.preview")}>{views.map(v => <button key={v.id} role="tab" type="button"
           className={`${sheet.viewTab} ${view?.id === v.id ? sheet.viewTabActive : ""}`} aria-selected={view?.id === v.id} onClick={() => setPreviewId(v.id)}>
@@ -98,10 +95,9 @@ function relatedTitles(template: DatabaseStarterTemplate) {
 
 /**
  * A view's chip icon: its own drawn blue on a chosen chip and in its own
- * colour on another, as Notion's (seen 2026-11-11: "상태별"'s arrow blue,
- * "내 프로젝트"'s person grey, turning grey as its chip is left); a layout's
- * mark takes the chip's (DatabaseStarterGallery.module.css). Notion's place
- * is 20px, drawn 1.2 times over (seen 2026-11-24).
+ * colour on another; a layout's mark takes the chip's
+ * (DatabaseStarterGallery.module.css). Its place is 20px, drawn 1.2
+ * times over.
  */
 function ViewChipIcon({ view, chosen }: { view: { type: string; config?: Record<string, unknown> | null }; chosen: boolean }) {
   const own = typeof view.config?.icon === "string" ? parseNativeIconValue(view.config.icon.trim()) : undefined;
@@ -109,8 +105,8 @@ function ViewChipIcon({ view, chosen }: { view: { type: string; config?: Record<
 }
 
 /**
- * A feature's chip icon: its own (progress's chart, budget's coins, as Notion's, seen 2026-11-11), else its first
- * property's type; in the secondary icon colour (icoSec), blue on a chosen chip (seen 2026-11-24).
+ * A feature's chip icon: its own, else its first property's type; in the secondary icon colour, blue on a chosen
+ * chip.
  */
 function FeatureIcon({ template, feature, chosen }: { template: DatabaseStarterTemplate; feature: DatabaseStarterFeature; chosen: boolean }) {
   if (feature.icon) return <BuiltInIconGlyph icon={{ name: feature.icon, color: "gray" }} size={16} color={chosen ? "var(--accent-blue)" : "var(--icon-secondary)"} />;

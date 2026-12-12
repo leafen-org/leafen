@@ -7,11 +7,10 @@ export type DrawnImage = { block: GraphBlock; frame: Element };
 /**
  * The image blocks with a picture drawn on the page `opener` (an image
  * block's box, or something in it) stands in, in reading order, and where
- * the opener stands among them (-1 when it isn't one), as Notion's "전체
- * 화면" steps through a page's pictures (seen 2026-11-29 in Chrome at 1440,
- * dpr 1, a synthetic page of six in two tabs): those in a column, a callout,
- * a synced block and each copy of it — a copy's counted again — are steps,
- * those in a closed toggle are not until it is opened (5 of 6, then 6 of 6).
+ * the opener stands among them (-1 when it isn't one), as "전체 화면" steps
+ * through a page's pictures: those in a column, a callout, a synced block
+ * and each copy of it — a copy's counted again — are steps, those in a
+ * closed toggle are not until it is opened (5 of 6, then 6 of 6).
  * A box the page doesn't draw — in a closed toggle, a tab not shown — has
  * no size, so drawn is read from the page as it stands.
  */

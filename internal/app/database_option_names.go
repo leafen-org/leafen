@@ -6,13 +6,12 @@ import (
 	"strings"
 )
 
-// An option's name holds no comma, as Notion's: its API refuses one in a
-// select's, multi-select's or status's option it makes, naming the property
-// and the name (measured 2026-11-26: a new database's, a data source's and a
-// page value's new option alike, 400 validation_error), and its screen
-// leaves the comma out as it is typed (2026-11-26, Chrome: "Errands,
-// groceries" was offered as "Errands groceries", ", garden" typed into a
-// name kept "Home garden"). Leafen refuses a new name with one wherever a
+// An option's name holds no comma — a new database's, a data source's and
+// a page value's new select, multi-select or status option alike (400
+// validation_error through the API, naming the property and the name) —
+// and the screen leaves the comma out as it is typed ("Errands, groceries"
+// is offered as "Errands groceries", ", garden" typed into a name keeps
+// "Home garden"). Leafen refuses a new name with one wherever a
 // person or an agent makes or renames an option — its screen's fields leave
 // the comma out first (optionNameText.ts) — saying the column, the option and
 // the character, so the agent changes what it sent. A name an option already
@@ -46,7 +45,7 @@ func databaseOptionCommaReason(column, name string) string {
 		strconvQuoteJS(databaseOptionNameWithoutCommas(name)))
 }
 
-// databaseOptionNameWithoutCommas is a name as Notion's screen keeps it when
+// databaseOptionNameWithoutCommas is a name as the screen keeps it when
 // it is typed with commas: without them, its spaces as they were but for
 // runs of them, which become one.
 func databaseOptionNameWithoutCommas(name string) string {

@@ -62,7 +62,7 @@ func settleNotionMigrationRunIssues(app core.App, jobID, workspaceID, migrationI
 		params := dbx.Params{
 			"migrationId": migrationID, "jobId": jobID, "workspaceId": workspaceID,
 			"propertyParent": notionImportPropertyIssueParentKind, "viewParent": notionImportViewIssueParentKind,
-			"file": notionMigrationFileIssueKind,
+			"file": notionMigrationFileIssueKind, "databaseHolder": notionDatabaseRootPageSourceID(""),
 		}
 		if _, err := txApp.DB().NewQuery(`
 			DELETE FROM {{leafen_notion_migration_issues}}
@@ -77,8 +77,9 @@ func settleNotionMigrationRunIssues(app core.App, jobID, workspaceID, migrationI
 			return err
 		}
 		// A problem under blocks, a property or a view goes up to its page
-		// however deep; each step is taken once (UNION), so a chain that comes
-		// back on itself ends.
+		// however deep, past a full-page database's own page to the one it is
+		// under (notionImportIssueWalkOnSQL); each step is taken once (UNION),
+		// so a chain that comes back on itself ends.
 		_, err := txApp.DB().NewQuery(`
 			WITH RECURSIVE [[issue]] AS (
 				SELECT [[source_id]] AS [[issue_id]], [[parent_kind]] AS [[kind]], [[parent_source_id]] AS [[item_source_id]],
@@ -93,7 +94,7 @@ func settleNotionMigrationRunIssues(app core.App, jobID, workspaceID, migrationI
 				FROM [[issue]]
 				JOIN {{leafen_notion_import_sources}} AS [[parent]]
 					ON [[parent]].[[job_id]]={:jobId} AND [[parent]].[[source_id]]=[[issue]].[[ancestor_id]]
-				WHERE [[issue]].[[ancestor_kind]] IN ('block', {:propertyParent}, {:viewParent})
+				WHERE ` + notionImportIssueWalkOnSQL + `
 			)
 			INSERT INTO {{leafen_notion_migration_issues}}
 				([[migration_id]], [[workspace_id]], [[issue_id]], [[kind]], [[item_source_id]], [[page_source_id]],
@@ -107,7 +108,7 @@ func settleNotionMigrationRunIssues(app core.App, jobID, workspaceID, migrationI
 				AND [[mapping]].[[kind]] IN ('page', 'row')
 			LEFT JOIN {{leafen_notion_import_sources}} AS [[page]]
 				ON [[page]].[[job_id]]={:jobId} AND [[page]].[[source_id]]=[[issue]].[[ancestor_id]]
-			WHERE [[issue]].[[ancestor_kind]] IN ('page', 'row')
+			WHERE ` + notionImportIssueOnPageSQL + `
 			ON CONFLICT ([[migration_id]], [[issue_id]]) DO UPDATE SET
 				[[kind]]=excluded.[[kind]], [[item_source_id]]=excluded.[[item_source_id]],
 				[[page_source_id]]=excluded.[[page_source_id]], [[page_id]]=excluded.[[page_id]],

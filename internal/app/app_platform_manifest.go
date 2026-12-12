@@ -171,6 +171,8 @@ type appManifestSocket struct {
 	// The setting an administrator-set address came from, once resolved
 	// (appManifestWithSettings); a worker opens it as {{setting:KEY}}.
 	Setting string `json:"-"`
+	// Unset marks a socket whose setting has no address yet: it opens nowhere.
+	Unset bool `json:"-"`
 }
 
 type appManifestOAuth struct {

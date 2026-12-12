@@ -11,8 +11,8 @@ import (
 // A notification a connection's comment made — of the comment, or of a
 // mention in it — names its writer as the comment's header does: the
 // connection, by the name it wrote as, on the connection's rounded square in
-// the inbox, as Notion's inbox names an integration's mention (seen
-// 2026-11-12). Its actor stays the person whose token wrote it, which the API
+// the inbox, as an integration's mention is named. Its actor stays the
+// person whose token wrote it, which the API
 // and an agent's inbox read.
 // The comment keeps how it was written (notionStoredCommentMetadata) and
 // never changes it, and a notification shows only while its comment is
@@ -113,13 +113,13 @@ func notificationConnectionActorKey(commentID string) string {
 // text, a person a property newly names, a database item's change — keeps
 // the connection with it (actor_connection), from the write's transaction
 // (pageHistoryConnectionOf) or its block's last edit (pageBlockLastEdits),
-// as the page's history names it: Notion's inbox names an integration's
-// mention in a page and a person it sets in a property by the integration
-// (seen 2026-11-12). An agent connected as its person writes as them.
+// as the page's history names it: the inbox names an integration's mention
+// in a page and a person it sets in a property by the integration. An
+// agent connected as its person writes as them.
 
 // noticeConnection is the name a notice a connection's write made keeps:
 // an integration's — a Notion-compatible connection or a personal access
-// token, which Notion's screens name alone, as its bot — and "" for a
+// token, which the screens name alone, as its bot — and "" for a
 // person's write or an agent's.
 func noticeConnection(connection pageHistoryConnection) string {
 	if pageHistoryConnectionKind(connection.ID) != "integration" {

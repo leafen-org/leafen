@@ -2,7 +2,7 @@ import type { GraphView } from "@/contentGraph";
 import { FileText } from "@/icons/leafen";
 import type { DatabaseSubtaskViewConfig } from "@/lib/types";
 import { databaseViewLabels } from "./databaseViewLabels";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import styles from "./DatabaseTaskSettings.module.css";
 import { subitemFilterScope } from "./subitemFilterScope";
 import { SubitemsCardPicture, SubitemsPicture, type SubitemsPictureRow } from "./SubitemsPicture";
@@ -12,19 +12,18 @@ type FilterScope = DatabaseSubtaskViewConfig["filterScope"];
 
 /**
  * How the view shows sub-items and which of them its filters keep, as
- * Notion's sub-items screen sets them once they are on (seen 2026-10-11):
- * "표시 옵션" nested in toggles — on a board, gallery or calendar as a card
- * property — a flattened list or disabled; then "필터 옵션", or "포함" for
- * the flattened list, parents only, parents and sub-items or sub-items only
- * (a card property keeps the parents), and a line saying what the choice
- * shows. A sub-item display only the import knows ("hidden") shows as
- * nested parents only, which is how the views treat it. Each name has its
- * picture under it and its choice under that, the line saying what it shows
- * between the last picture and its choice (seen 2026-11-11); the filter's
- * picture shows which rows each choice keeps, nested in toggles (seen
- * 2026-11-03) or flattened, a parent with its sub-items' count and a
- * sub-item with the parent's property (seen 2026-11-11). A task database
- * names its rows tasks.
+ * the sub-items screen sets them once they are on: "표시 옵션" nested in
+ * toggles — on a board, gallery or calendar as a card property — a
+ * flattened list or disabled; then "필터 옵션", or "포함" for the flattened list,
+ * parents only, parents and sub-items or sub-items only (a card property
+ * keeps the parents), and a line saying what the choice shows. A sub-item
+ * display only the import knows ("hidden") shows as nested parents only,
+ * which is how the views treat it. Each name has its picture under it and
+ * its choice under that, the line saying what it shows between the last
+ * picture and its choice; the filter's picture shows which rows each choice
+ * keeps, nested in toggles or flattened, a parent with its sub-items' count
+ * and a sub-item with the parent's property. A task database names its rows
+ * tasks.
  */
 export function DatabaseSubitemViewOptions({ view, writable, parent, child, childNumbered, onUpdateView }: {
   view: GraphView; writable: boolean; parent: string; child: string; childNumbered(number: number): string;
@@ -35,7 +34,7 @@ export function DatabaseSubitemViewOptions({ view, writable, parent, child, chil
   const cards = view.type === "board" || view.type === "gallery" || view.type === "calendar";
   const subtasks = (view.config?.subtasks ?? {}) as Partial<DatabaseSubtaskViewConfig>;
   const mode: DisplayMode = subtasks.displayMode === "flattened" || subtasks.displayMode === "disabled" ? subtasks.displayMode : "show";
-  // "상위 항목만" until another is chosen, as Notion's (seen 2026-10-11).
+  // "상위 항목만" until another is chosen.
   const scope: FilterScope = subtasks.displayMode === "hidden" ? "parents" : subitemFilterScope(view.config);
   const set = (patch: Partial<DatabaseSubtaskViewConfig>) => onUpdateView({ ...view, config: { ...view.config,
     subtasks: { propertyId: "", toggleColumnId: "", ...subtasks, displayMode: mode, filterScope: scope, ...patch } } });
@@ -59,7 +58,7 @@ export function DatabaseSubitemViewOptions({ view, writable, parent, child, chil
       { label: names.summer, open: true, faded: true }, { label: names.mail, sub: true }],
   };
   const displaySelect = (
-    <NotionSelect ariaLabel={labels.subitemDisplayOptions} value={mode} disabled={!writable}
+    <MenuSelect ariaLabel={labels.subitemDisplayOptions} value={mode} disabled={!writable}
       options={[
         { value: "show", label: cards ? labels.subitemDisplayCardProperty : labels.subitemDisplayNested },
         { value: "flattened", label: labels.subitemDisplayFlattened },
@@ -90,7 +89,7 @@ export function DatabaseSubitemViewOptions({ view, writable, parent, child, chil
         {cards ? null : <SubitemsPicture pill={names.pill} toggles={mode === "show"} rows={filterRows[scope]}
           slots={Math.max(...Object.values(filterRows).map((rows) => rows.length))} />}
         <p data-scope-help>{help}</p>
-        <NotionSelect ariaLabel={mode === "flattened" ? labels.subitemInclude : labels.subitemFilterOptions} value={scope} disabled={!writable}
+        <MenuSelect ariaLabel={mode === "flattened" ? labels.subitemInclude : labels.subitemFilterOptions} value={scope} disabled={!writable}
           options={[
             { value: "parents", label: labels.parentsOnly },
             { value: "parents_and_subitems", label: labels.parentsAndSubitems },

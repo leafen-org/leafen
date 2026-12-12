@@ -17,9 +17,9 @@ import (
 // end when that place is gone — and are deleted forever, once the 30 days a
 // deletion for good keeps are over (database_deletion_hold.go), by bringing
 // their retention deletion forward. A source its database keeps in the trash where
-// it stands lists the same way, named by its own ID, as Notion's trash lists
-// it (seen 2026-11-11: the source's name and the page holding its database,
-// with restore and delete) while it is one named source of several
+// it stands lists the same way, named by its own ID (the source's name and
+// the page holding its database, with restore and delete) while it is one
+// named source of several
 // (deleted_database_list.go); it restores where it stands, and its deletion
 // forever ends its time in the trash now
 // (database_source_trash_in_place_record.go). An inline database in a page in

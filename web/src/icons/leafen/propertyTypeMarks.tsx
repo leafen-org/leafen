@@ -1,14 +1,11 @@
 import { IconSvg, type LeafenIconProps } from "./iconPrimitives";
 
-// Every property type's mark drawn here after where Notion's own put their
-// ink, each on its 20 box, its lines mostly Notion's 1.875 (read 2026-11-22
-// at 1440 in dark, dpr 1, from a database's "+ 필터" list, its column heads
-// and its "+" type list, whose marks are the same), not from Notion's paths:
-// each shape's lines, arcs and corners set where Notion's ink lies, painting
-// within 1.5% of its ink and covering 97% or more of it. Phosphor's glyphs
-// fitted into Notion's place thinned their lines with the fit (a "#" drawn
-// 16.4 across in 13.75 kept 84% of its line) or were other shapes (its link
-// and paperclip covered half of Notion's ink); these paint what Notion's do.
+// Every property type's mark, the same in a database's "+ 필터" list, its
+// column heads and its "+" type list, each drawn here on its 20 box in
+// Leafen's own lines, mostly 1.875. Phosphor's glyphs fitted into these
+// places thinned their lines with the fit (a "#" drawn 16.4 across in 13.75
+// kept 84% of its line) or were other shapes (its link and paperclip), so
+// each is drawn as its own shape here.
 // Each keeps the glyph name the mark it replaces had ("hash", "user-circle" …).
 
 /** A number's "#": two bars 1.875 thick and two strokes leaning a quarter to the left, all 1.875 across; ink 3.125–16.875 by 2.5–17.5. */
@@ -45,7 +42,7 @@ export const PhoneTypeMark = (p: LeafenIconProps) => (
  * the left one in front from 1.25 to 11.075 under its head, the right one
  * showing past it after a gap that narrows from its top to 1.25 at the foot
  * and reaching 18.75; each dome's outer quarter a little wider than its
- * inner one, so the ink spans Notion's 1.25–18.75 by 3.75–15 (2026-11-22).
+ * inner one, so the ink spans 1.25–18.75 by 3.75–15.
  */
 export const PeopleTypeMark = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 20 20" glyph="person-property">

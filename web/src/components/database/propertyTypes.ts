@@ -43,15 +43,14 @@ const PROPERTY_TYPES: { type: PropertyType; label: string }[] = PROPERTY_TYPE_OR
   })
 );
 
-// Any database can have a Verification property, which brings its Owner, as
-// in Notion; a property isn't turned into one.
+// Any database can have a Verification property, which brings its Owner; a
+// property isn't turned into one.
 // Leafen's own location and last visited time stay for the columns that have
 // them, but nothing fills them in, so none is made.
 const NOT_MADE_TYPES = new Set<PropertyType>(["location", "last_visited_time"]);
 
-// The order Notion's "유형 변경" lists types in (seen 2026-10-05), with
-// Leafen's last visited time and location beside their kin where a property
-// is one already.
+// The order "유형 변경" lists types in, with Leafen's last visited
+// time and location beside their kin where a property is one already.
 const CHANGE_TYPE_ORDER: PropertyType[] = [
   "rich_text", "number", "select", "multi_select", "status", "date", "person", "files", "checkbox", "url", "email", "phone",
   "formula", "relation", "rollup", "created_time", "created_by", "last_edited_time", "last_edited_by", "last_visited_time",
@@ -63,9 +62,8 @@ export type PropertyTypeChoiceRow = { type: PropertyType; label: string; disable
 
 /**
  * The types a property can change to from the given one, as both property
- * menus list them, in Notion's order (seen 2026-10-05): every type, the
- * automatic ones too; "ID" shows dimmed, as Notion's does, and a
- * Verification only when it is the current type.
+ * menus list them, in order: every type, the automatic ones too;
+ * "ID" shows dimmed, and a Verification only when it is the current type.
  */
 export function editablePropertyTypes(currentType: PropertyType): PropertyTypeChoiceRow[] {
   const byType = new Map(PROPERTY_TYPES.map((entry) => [entry.type, entry]));
@@ -82,11 +80,20 @@ export function propertyTypeLabel(type: PropertyType) {
 }
 
 /**
+ * The type a new property's name is the name of, whole ("이메일", not "이메"):
+ * the one its type list marks as the name is typed and Enter makes.
+ */
+export function propertyTypeNamed<T extends PropertyType>(name: string, types: readonly T[]): T | undefined {
+  const typed = name.trim();
+  return typed ? types.find((type) => propertyTypeLabel(type) === typed) : undefined;
+}
+
+/**
  * The name a new property takes when none is typed: its type's, as the type
  * list names it — but a Verification's is "Verification" whatever the
- * language, as Notion's is, the "Owner" the server adds beside it too
+ * language, the "Owner" the server adds beside it too
  * (server_generated_names.go), while a new date is "날짜" on the same Korean
- * screen (seen 2026-11-30 in two tabs).
+ * screen.
  */
 export function newPropertyTypeName(type: PropertyType) {
   return type === "verification" ? "Verification" : propertyTypeLabel(type);
@@ -95,13 +102,8 @@ export function newPropertyTypeName(type: PropertyType) {
 /**
  * Whether a search for types finds the type: the letters typed, in order, in
  * the name the list shows ("텍트" finds 텍스트 and "트텍" nothing) or in its
- * English name — Notion's "유형 🔍" of a new property and of a property's
- * settings (seen 2026-11-17 in Chrome in Korean: "nmbr" finds 숫자, "fm"
- * 파일과 미디어 and 수식, "person" 사람, "edited by" 최종 편집자; "unique",
- * "people", "q" and "日付" nothing, so neither a type's key, other words nor
- * another language). The table's "+" reads the shown name alone
- * (`shownOnly`, seen 2026-11-15 and 2026-11-17: "number" and "date" find
- * nothing there, "d" only ID).
+ * English name — a new property's "유형 🔍" and a property's
+ * settings'. The table's "+" reads the shown name alone (`shownOnly`).
  */
 export function propertyTypeFound(type: PropertyType, query: string, { shownOnly = false } = {}) {
   const letters = query.replace(/\s+/gu, "").toLocaleLowerCase();
@@ -135,8 +137,7 @@ export function configForType(
   fromType?: PropertyType,
 ): PropertyConfig | undefined {
   // What a property is whatever its type goes along: how a page shows it,
-  // its description and its icon, as Notion's keep (seen 2026-11-06: a
-  // number's ⓘ through text and back), and its place in its database's page
+  // its description and its icon, and its place in its database's page
   // order (propertyOwnSettings).
   const displayConfig = propertyOwnSettings(config);
   const withDisplayConfig = (next?: PropertyConfig): PropertyConfig | undefined => {
@@ -148,15 +149,14 @@ export function configForType(
       return withDisplayConfig(createDefaultStatusConfig(newId, i18next.language));
     }
     if (config.statusGroups) return withDisplayConfig({ options: config.options ?? [], statusGroups: config.statusGroups });
-    // Made from another type, it has Notion's groups and options (statusConfigMadeFrom).
+    // Made from another type, it has the default groups and options (statusConfigMadeFrom).
     return withDisplayConfig(statusConfigMadeFrom(fromType, config.options ?? [], newId, i18next.language));
   }
   if (type === "select" || type === "multi_select") {
     return withDisplayConfig({ options: config?.options ?? [] });
   }
-  // A number has a format only once one is picked, as Notion's (seen
-  // 2026-11-14: its MCP names none for one the "+" menu added), and shows
-  // as a plain number until then (numberFormatForProperty).
+  // A number has a format only once one is picked, and shows as a plain
+  // number until then (numberFormatForProperty).
   if (type === "number") return withDisplayConfig(config?.numberFormat ? { numberFormat: config.numberFormat } : undefined);
   if (type === "relation") {
     return withDisplayConfig({

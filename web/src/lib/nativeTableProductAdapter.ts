@@ -13,6 +13,7 @@ import {
   type GraphView,
 } from "@/contentGraph";
 import { distinctGraphPropertyNames, graphPropertiesAfterCommit } from "@/lib/graphFormulaReferences";
+import { withButtonLabelKept } from "@/lib/databaseButtonConfig";
 import { sendRowValues, type RowValuesAnswer } from "@/lib/rowValuesKept";
 import { typedRowValueIn, typedRowValueSent } from "@/lib/rowValuesTyped";
 import { isRowValueChanged } from "@/lib/rowTitleSave";
@@ -224,10 +225,9 @@ export function createNativeTableProductAdapter({
     return saved && aboutsSaved;
   }
   const moveWrites = { graph, pageId, persist, setGraph, editedBy: session?.user.id };
-  const rowSteps = createTableRowSteps({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows, store: graphStore, readAfterWrites });
+  const rowSteps = createTableRowSteps({ graph, pageId, persist, rereadGraph, session, setGraph, setMessage, recordRows, store: graphStore });
 
-  // Each save of values is a step of the page's ⌘Z, as Notion's table (seen
-  // 2026-10-21); taking one back or making it again saves without a step of
+  // Each save of values is a step of the page's ⌘Z; taking one back or making it again saves without a step of
   // its own. The step is there as the edit shows, so a ⌘Z right after typing
   // takes it back (2026-11-09: it came only with the server's answer, and the
   // first ⌘Z found nothing); a save the server refuses takes its step back.
@@ -243,7 +243,15 @@ export function createNativeTableProductAdapter({
     const cell = typed && session && changes.length === 1 && graph.dataSources.find(({ id }) => id === changes[0].dataSourceId)?.peopleDatabase !== true
       ? typedRowValueIn(changes[0]) : null;
     const lane = cell && graphDataSourceAuthorityPageId(graph, pageId, changes[0].dataSourceId);
-    const persisted = cell && session && lane ? async () => (written = await typedRowValueSent(session, cell, lane,
+    // Rows shared with a reader to edit on their own take their values through their pages (rowValuesReadOnly).
+    const alone = !cell && session && changes.every((change) => graph.rows.find(({ id }) => id === change.id)?.editableForMe) ? session : null;
+    const persisted = alone ? async () => (written = await Promise.all(changes.map((change) => sendRowValues(alone, change.id, { values: change.values },
+      graphDataSourceAuthorityPageId(graph, pageId, change.dataSourceId)))).then(() => true, () => {
+        setMessage(i18next.t("databaseView:toast.couldntSaveChanges"), "error");
+        if (pageId) void rereadGraph?.(pageId);
+        return false;
+      }))
+      : cell && session && lane ? async () => (written = await typedRowValueSent(session, cell, lane,
       graph.rows.find(({ id }) => id === cell.rowId)?.values[cell.propertyId], (value) => setGraph((current) => ({ ...current, rows: current.rows.map((row) =>
         row.id === cell.rowId ? { ...row, values: { ...row.values, [cell.propertyId]: value as GraphRow["values"][string] } } : row) })))
       .then((saved) => { if (!saved) { setMessage(i18next.t("databaseView:toast.couldntSaveChanges"), "error"); if (pageId) void rereadGraph?.(pageId); } return saved; }))
@@ -315,8 +323,8 @@ export function createNativeTableProductAdapter({
   // Both show at once, so a new column appears where the view puts it and a
   // setting changed right after builds on this one.
   // A property made from a view stays out of the database's other tables whose
-  // shown properties were set, as Notion's (seen 2026-11-04: "오른쪽에 삽입" in
-  // one table, not in the next; a table never touched shows it).
+  // shown properties were set ("오른쪽에 삽입" in one table, not in the next;
+  // a table never touched shows it).
   function otherTablesWithout(properties: readonly GraphProperty[], view: GraphView | undefined, from: string | undefined) {
     if (!from) return [];
     const made = properties.filter((property) => !graph.properties.some((known) => known.id === property.id));
@@ -346,19 +354,19 @@ export function createNativeTableProductAdapter({
   }
 
   async function commitProperties(changed: readonly GraphProperty[], isCurrent: () => boolean, view?: GraphView, from?: string) {
-    const properties = distinctGraphPropertyNames(graph.properties, changed);
+    const properties = distinctGraphPropertyNames(graph.properties, changed).map((next) => withButtonLabelKept(next, graph.properties));
     if (!properties.length) return;
     // A change between types that store their cells alike converts nothing;
-    // ⌘Z takes it back all the same, as Notion's (seen 2026-11-04).
+    // ⌘Z takes it back all the same.
     const retyped = properties.filter((next) => {
       const was = graph.properties.find((property) => property.id === next.id);
       return was && was.type !== next.type && typesKeepTheirCells(was.type, next.type);
     });
     const before = retyped.flatMap((next) => graph.properties.filter((property) => property.id === next.id));
-    // A name or setting changed on a property ⌘Z takes back too (Notion's, seen 2026-11-06).
+    // A name or setting changed on a property ⌘Z takes back too; beside a property the write makes, in that one's step.
     const edited = properties.filter((next) => {
       const was = graph.properties.find((property) => property.id === next.id);
-      return was && was.type === next.type && JSON.stringify(was) !== JSON.stringify(next);
+      return was && was.type === next.type && JSON.stringify(was) !== JSON.stringify(next) && properties.every(({ id }) => graph.properties.some((known) => known.id === id));
     });
     const editedBefore = edited.flatMap((next) => graph.properties.filter((property) => property.id === next.id));
     const saved: GraphOperation[] = properties.map((property) => ({ kind: "upsertProperty", property }));
@@ -415,7 +423,7 @@ export function createNativeTableProductAdapter({
         : current);
     },
     searchPlaces: session && pageId ? (query,signal) => api.searchPlaces(session,pageId,query,signal) : undefined,
-    // A person cell offers its workspace's people, as Notion's does, not its
+    // A person cell offers its workspace's people, not its
     // organization's other workspaces' (organization_people_workspace.go),
     // and those it invited by an address without an account yet.
     searchPeople: session

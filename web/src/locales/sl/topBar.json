@@ -8,6 +8,7 @@
   "comment": "Komentiraj",
   "copiedPageLink": "Povezava do strani je kopirana v odložišče",
   "copyLink": "Kopiraj povezavo",
+  "shareLink": "Deli povezavo",
   "copyInviteLink": "Kopiraj povezavo za povabilo",
   "expired": "Poteklo",
   "fullAccess": "Polni dostop",
@@ -123,12 +124,8 @@
     "settings": "Nastavitve spletnega mesta"
   },
   "siteReach": {
-    "loopback": "Ta strežnik se odpre samo na računalniku, na katerem teče Leafen, zato ga drugi še ne morejo videti.",
-    "home": "Ta strežnik se odpre samo znotraj lastnega omrežja, zato ga nihče zunaj njega še ne more videti."
-  },
-  "webLinkBanner": {
-    "text": "V skupni rabi v spletu: kdor ima povezavo, lahko vidi to stran.",
-    "editorsTip": "Imena urejevalcev se lahko prikažejo vsakomur, ki si lahko ogleda to stran."
+    "loopback": "Odpre se le na tem računalniku; nihče drug ga še ne vidi.",
+    "home": "Odpre se le v tem omrežju; nihče zunaj ga še ne vidi."
   },
   "requestEdit": "Zaprosi za urejanje",
   "editRequested": "Zaprošen dostop za urejanje",
@@ -218,6 +215,7 @@
   "restoreOptions": "Prikaži možnosti obnovitve dovoljenj",
   "viewDefaults": "Prikaži privzete vrednosti",
   "restoreSettings": "Obnovi nastavitve",
+  "restoreShort": "Obnovi",
   "relinkTitle": "Znova povezati nastavitve deljenja?",
   "relinkDetail": "Te nastavitve se povrnejo na tiste, ki jih ima <page>{{title}}</page>",
   "relinkMore_one": "in še {{count}}",
@@ -389,7 +387,8 @@
     "allow": "Dovoli branje",
     "ok": "V redu",
     "allowed": "Vsi, ki ste jih povabili, lahko zdaj berejo povezane elemente.",
-    "refused": "Nekaterih elementov jim ni bilo mogoče odpreti."
+    "refused": "Nekaterih elementov jim ni bilo mogoče odpreti.",
+    "unread": "Ni bilo mogoče preveriti, ali lahko vsi, ki ste jih povabili, odprejo povezane elemente. Stran je že v skupni rabi."
   },
   "shareOffline": {
     "title": "Ni povezave s strežnikom",

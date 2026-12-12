@@ -15,8 +15,8 @@ import (
 // A page copied into another workspace — moved there, or a published page a
 // visitor copies to their own — brings the workspace emoji its text, its
 // icons and its databases' templates use as carried ones
-// (custom_emoji_carried.go), as Notion's copy in another workspace keeps
-// showing them. The copy names each by a new ID as it meets it, and the
+// (custom_emoji_carried.go), so a copy in another workspace keeps showing
+// them. The copy names each by a new ID as it meets it, and the
 // emoji's picture joins the copy's files; once that is copied the emoji is
 // there. A copy within its workspace keeps naming the workspace's own.
 

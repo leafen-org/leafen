@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { NotionSelect } from "@/components/database/NotionSelect";
+import { MenuSelect } from "@/components/database/MenuSelect";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { CalendarIcon, SparkleMagnifyingGlassIcon } from "@/icons/leafen";
 import { activeDateLocale, countText } from "@/lib/i18n";
@@ -14,16 +14,16 @@ import {
 import { PageAnalyticsChart } from "./PageAnalyticsChart";
 import styles from "./PageAnalyticsPanel.module.css";
 import { displayDateTime } from "@/lib/displayDate";
+import { GuideInlineLink, GuidePanelFoot } from "@/components/GuideHelp";
 
-// The analytics tab as Notion's (seen 2026-10-18): "조회수 (총 N회)" with the
+// The analytics tab: "조회수 (총 N회)" with the
 // period, the views by day, who viewed with the page's (or database item's,
 // or inline database's opened alone) "내 조회 기록 표시",
 // and the editors — who made the page and who edited it lately. With no
 // views in the period it is only "페이지 애널리틱스 없음" in the middle of the
-// tab, as Notion's (seen 2026-11-11: a page, a database opened alone, a page
-// viewed only before the period); a period chosen here keeps its head so
+// tab; a period chosen here keeps its head so
 // another can be chosen. The workspace's analytics switches are in Settings ›
-// General, as Notion's; the account's own view history in My settings.
+// General; the account's own view history in My settings.
 
 const RANGES = [7, 28, 90, 365] as const;
 
@@ -43,12 +43,12 @@ function ago(value: string, locale: string) {
 export function PageAnalyticsTab({ pageId, rowId, containerId, workspaceId, service }: {
   pageId: string;
   rowId?: string;
-  /** An inline database opened alone, whose own analytics these are (Notion's, seen 2026-11-11). */
+  /** An inline database opened alone, whose own analytics these are. */
   containerId?: string;
   workspaceId: string;
   service: PageAnalyticsPanelService;
 }) {
-  const { t } = useTranslation("pageAnalytics");
+  const { t } = useTranslation(["pageAnalytics", "updatesPanel"]);
   const [range, setRange] = useState(28);
   const [rangeChosen, setRangeChosen] = useState(false);
   const [analytics, setAnalytics] = useState<PageAnalyticsReadResult | null>(null);
@@ -85,7 +85,7 @@ export function PageAnalyticsTab({ pageId, rowId, containerId, workspaceId, serv
   }, [containerId, pageId, rowId, service, workspaceId]);
 
   // "허용하기" / "허용하지 않음" for this page, which stays as chosen with the
-  // account's own setting off, as in Notion (seen 2026-11-05).
+  // account's own setting off.
   const allowOnPage = async (allowed: boolean) => {
     if (!preferences || saving) return;
     const previous = preferences;
@@ -104,10 +104,11 @@ export function PageAnalyticsTab({ pageId, rowId, containerId, workspaceId, serv
   };
 
   const name = (displayName: string | null) => displayName || t("memberFallback");
-  const person = (key: string, userId: string, displayName: string | null, at: string) => (
+  // An app's own account among the editors reads "〈앱〉 (앱)" with an app's face, as in the page's history.
+  const person = (key: string, userId: string, displayName: string | null, at: string, app = false) => (
     <li key={key}>
-      <PersonAvatar className={styles.avatar} userId={userId} name={name(displayName)} size={20} />
-      <span className={styles.personName}>{name(displayName)}</span>
+      <PersonAvatar className={styles.avatar} userId={userId} name={name(displayName)} size={20} bot={app || undefined} />
+      <span className={styles.personName}>{app && displayName ? t("updatesPanel:versions.byApp", { name: displayName }) : name(displayName)}</span>
       <time className={styles.personAgo} dateTime={at} title={displayDateTime(at, locale)}>{ago(at, locale)}</time>
     </li>
   );
@@ -123,14 +124,15 @@ export function PageAnalyticsTab({ pageId, rowId, containerId, workspaceId, serv
     </div>
   );
   if (empty && !rangeChosen) {
-    return <div className={styles.content} role="tabpanel" data-empty="alone">{emptyNote}</div>;
+    return <><div className={styles.content} role="tabpanel" data-empty="alone">{emptyNote}</div><GuidePanelFoot place="analytics" /></>;
   }
 
-  return (
+  const historyWords = preferences?.viewDisplay === "shown" ? t("organizationShowsEveryone") : t("pageIdentifiedHistoryDescription");
+  return (<>
     <div className={styles.content} role="tabpanel" data-empty={empty ? "period" : undefined}>
       <div className={styles.viewsHead}>
         <h3>{t("views")} <span>{t("viewsTotal", { count: analytics?.totalViews ?? 0, total: countText(analytics?.totalViews ?? 0) })}</span></h3>
-        <NotionSelect ariaLabel={t("period")} value={String(range)} className={styles.selectFit} buttonClassName={styles.rangeButton}
+        <MenuSelect ariaLabel={t("period")} value={String(range)} className={styles.selectFit} buttonClassName={styles.rangeButton}
           options={ranges.map((days) => ({ value: String(days), label: t(`ranges.${days}`), icon: <CalendarIcon size="small" /> }))}
           onChange={(value) => { setRangeChosen(true); setRange(Number(value)); }} />
       </div>
@@ -142,14 +144,14 @@ export function PageAnalyticsTab({ pageId, rowId, containerId, workspaceId, serv
 
         <section className={styles.section}>
           <h3>{t("viewers")}</h3>
-          {/* A database item has its own, as Notion's (seen 2026-10-30); where the organization names no one, there is none to choose. */}
+          {/* A database item has its own; where the organization names no one, there is none to choose. */}
           {preferences && preferences.viewDisplay !== "hidden" ? (
             <div className={styles.historyCard}>
               <span>
                 <strong>{t("pageIdentifiedHistory")}</strong>
-                <small>{preferences.viewDisplay === "shown" ? t("organizationShowsEveryone") : t("pageIdentifiedHistoryDescription")}</small>
+                <small>{historyWords}<GuideInlineLink place="analytics" after={historyWords} /></small>
               </span>
-              <NotionSelect ariaLabel={t("pageIdentifiedHistory")} className={styles.selectFit} buttonClassName={styles.historyButton}
+              <MenuSelect ariaLabel={t("pageIdentifiedHistory")} className={styles.selectFit} buttonClassName={styles.historyButton}
                 value={preferences.pageIdentifiedHistoryEnabled ? "allow" : "deny"}
                 disabled={saving || preferences.viewDisplay !== "person"}
                 options={[{ value: "allow", label: t("allow") }, { value: "deny", label: t("deny") }]}
@@ -172,17 +174,19 @@ export function PageAnalyticsTab({ pageId, rowId, containerId, workspaceId, serv
             <h3>{t("editors")}</h3>
             {analytics.creator ? <>
               <h4>{t("createdBy")}</h4>
-              <ul className={styles.people}>{person("creator", analytics.creator.userId, analytics.creator.displayName, analytics.creator.at)}</ul>
+              <ul className={styles.people}>{person("creator", analytics.creator.userId, analytics.creator.displayName, analytics.creator.at, analytics.creator.app)}</ul>
             </> : null}
             {analytics.recentEditors.length ? <>
               <h4>{t("recentEditors")}</h4>
               <ul className={styles.people}>
-                {analytics.recentEditors.map((editor) => person(editor.userId, editor.userId, editor.displayName, editor.at))}
+                {analytics.recentEditors.map((editor) => person(editor.userId, editor.userId, editor.displayName, editor.at, editor.app))}
               </ul>
             </> : null}
           </section>
         ) : null}
       </>}
     </div>
-  );
+    {/* Under the views, at the panel's foot whatever is scrolled. */}
+    <GuidePanelFoot place="analytics" />
+  </>);
 }

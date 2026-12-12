@@ -93,7 +93,8 @@
       "or": "vagy",
       "placeholder": "Képlink beillesztése…",
       "next": "Tovább",
-      "noImage": "Ezen a hivatkozáson nem található kép."
+      "noImage": "Ezen a hivatkozáson nem található kép.",
+      "pasteAnother": "Próbálj meg egy másik hivatkozást beilleszteni a {{mod}}+V kombinációval."
     },
     "pasteHint": "vagy illesszen be képet vagy hivatkozást a {{mod}}+V billentyűkombinációval",
     "pasteLinkHint": "Illesszen be képhivatkozást a {{mod}}+V billentyűkombinációval",

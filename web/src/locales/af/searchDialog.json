@@ -47,7 +47,9 @@
     "remove": "Verwyder",
     "clearChosen": "Vee uit",
     "noPages": "Geen resultate",
-    "unchoose": "Verwyder {{name}}"
+    "unchoose": "Verwyder {{name}}",
+    "sheet": "Filters",
+    "sortBy": "Sorteer volgens"
   },
   "date": {
     "today": "Vandag",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Open in nuwe oortjie",
-    "copyLink": "Kopieer skakel",
     "commandSearch": "Opdragsoektog",
     "commandSearchEdit": "Klik om kortpad te wysig",
     "commandSearchTipHeader": "Soek oral",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Geen resultate",
-    "inTrash": "Sommige resultate is dalk in verwyderde bladsye",
+    "inTrash": "Geskrapte bladsye kan dalk bevat wat jy soek.",
     "searchTrash": "Soek verwyderde bladsye"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "Databasis",
     "databasePage": "Databasis"
   },
-  "copiedResultLink": "Resultaatskakel na knipbord gekopieer",
-  "newTab": {
-    "placeholder": "Open in nuwe oortjie…",
-    "newPage": "Nuwe bladsy",
-    "card": {
-      "badge": "Instellings",
-      "breadcrumb": "Leafen / Skep nuwe bladsy",
-      "title": "Skep 'n nuwe bladsy",
-      "description": "Skep 'n nuwe Leafen-bladsy"
-    }
-  }
+  "moreFiles_one": "en nog {{count}} meer",
+  "moreFiles_other": "en nog {{count}} meer"
 }

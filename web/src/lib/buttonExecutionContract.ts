@@ -56,6 +56,10 @@ export interface ButtonRunNotice {
   editedPageIds: string[];
   tasks: boolean;
   canUndo?: boolean;
+  /** Its edits left every page as it was. */
+  unchanged?: boolean;
+  /** A webhook it sent didn't go through: its notice says the run failed. */
+  failed?: boolean;
 }
 
 export type ExecuteDatabaseButtonResult =

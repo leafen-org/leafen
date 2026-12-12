@@ -24,7 +24,7 @@
   "archive": "Arhiviraj timski prostor",
   "restore": "Vrati",
   "restoreTeamspace": "Vrati timski prostor",
-  "restoreNoDefault": "Za vraćanje ovog timskog prostora potreban je zadani timski prostor koji nije arhiviran.",
+  "restoreNoDefault": "Za vraćanje ovog timskog prostora potreban je zadani timski prostor koji nije arhiviran. Najprije u Postavkama → Timski prostori postavite drugi timski prostor kao zadani, a ako ga nema, stvorite ga.",
   "restoreNotOwner": "Arhivirani timski prostor mogu vratiti samo njegovi vlasnici",
   "loadMore": "Učitaj više",
   "fields": {

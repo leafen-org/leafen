@@ -7,29 +7,24 @@ import { imeComposing } from "./fieldKeyBoundary";
 // does a press of the pointer. Tab, which goes round a menu's own stops (its
 // search, the search's "입력 값 지우기", the foot's person: menuTabStops.ts)
 // and never its rows, leaves the lead as it was: a row a search lights after
-// it shows no ring, the field keeping its own (Notion's block menu, seen
-// 2026-11-26 in Chrome 1440 in two tabs: Tab, and "q" lit "인용" grey).
+// it shows no ring, the field keeping its own (the block menu: Tab, and "q"
+// lights "인용" grey).
 // Keys that type (a letter, a digit, a space, Backspace or Delete, a
 // composition's keys) and Escape lead nothing: the rows
 // keep the look the last lead gave them, though the browser and Aria count
-// those keys as the keyboard's. As Notion's (seen 2026-11-16 at 1440 in
-// Chrome, judged by the screen: a page's "⋯" pressed open and "link" typed,
-// "링크 복사" grey with no ring, ↓ first and then "link" ringed; a block's
-// "⋮⋮" pressed open the same, ↓ first ringed; a block menu opened by ⌘/ after
-// a letter typed in the text, then "link", grey; a list beside the page's
-// "⋯" that the pointer opened, closed by Escape, then "링크" typed, grey —
-// Escape leaving the rows as the lead before it left them: "테마와 레이아웃 ›"
-// pressed open, a switch in it pressed, Escape, "k", the row grey).
+// those keys as the keyboard's (a page's "⋯" pressed open and "link" typed:
+// "링크 복사" grey with no ring; ↓ first and then "link": ringed; a block
+// menu opened by ⌘/ after a letter typed in the text, then "link": grey —
+// Escape leaving the rows as the lead before it left them).
 const LEADING_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", "Home", "End", "PageUp", "PageDown"]);
 // In a list or menu that holds the keys itself, no field to type in, a letter
 // or Backspace leads as the arrows do: its lit row takes the ring, nothing
-// typed anywhere, as Notion's (measured 2026-11-27 in Chrome at 1440, dpr 1,
-// in two tabs at different times, judged by the screen after the key, no
-// script before it: a column menu's "정렬 ›" list the pointer opened, "z" and
-// Backspace ringed "A → Z로 정렬"; the column menu holding the keys after its
-// list closed, "q" ringed the row the pointer lit; the title column's menu,
-// a row lit by the pointer, "q" ringed it; a page "⋯"'s "알림 받기 ›" list,
-// "q" ringed its checked row, its search left empty). Typed in a field — a
+// typed anywhere, so a stray key shows where the keys are rather than doing
+// something unseen (a column menu's "정렬 ›" list the pointer opened: a
+// letter or Backspace rings "A → Z로 정렬"; the column menu holding the keys
+// after its list closed: a letter rings the row the pointer lit; a page
+// "⋯"'s "알림 받기 ›" list: a letter rings its checked row, its search left
+// empty). Typed in a field — a
 // menu's search, a column's name — they lead nothing, as above.
 const TYPING_KEYS = new Set(["Backspace", "Delete"]);
 const typingKey = (event: KeyboardEvent) => (event.key.length === 1 && event.key !== " " || TYPING_KEYS.has(event.key))
@@ -93,11 +88,8 @@ if (typeof document !== "undefined") {
   // Keys that led before a shortcut opened a menu — End or Enter in the
   // text, then ⌘/ — lead nothing in it: as the focus comes into it, its rows
   // take the pointer's look, a row its search lights shaded with no ring,
-  // until a key that leads comes in it. As Notion's block menu (seen
-  // 2026-11-25 at 1440 in Chrome, dpr 2: End, ⌘/, "제목" shaded "제목1", in
-  // three tabs; so after Enter made the line, and after ↑ moved a block
-  // selection; ↓ first, then "제목", ringed it; ↓, "블록", ⌘A, "제목" kept
-  // the ring, in two tabs — a shortcut inside the menu ends nothing). A key
+  // until a key that leads comes in it (End, ⌘/, "제목" shades "제목1"; ↓
+  // first, then "제목", rings it; a shortcut inside the menu ends nothing). A key
   // that leads and opens a menu itself (Enter, ↓ or → on its row or button)
   // still leads its rows; a menu the pointer opens starts unled anyway, its
   // press ending the lead.
@@ -143,10 +135,9 @@ export function pointerKeptLead() {
 /**
  * Whether an Escape the pointer led just closed a list beside `menu` that
  * the pointer had pressed in: its row takes the focus back and keeps it, a
- * letter typed then going nowhere, as Notion's page "⋯" does (seen
- * 2026-11-16 at 1440 in Chrome, in two tabs twenty minutes apart: "테마와
- * 레이아웃 ›" pressed open, a switch in it pressed twice, Escape — the focus
- * on the row, "k" in no field). One only passed over, or opened by the keys,
+ * letter typed then going nowhere (a page "⋯"'s "테마와 레이아웃 ›" pressed
+ * open, a switch in it pressed twice, Escape — the focus on the row, a
+ * letter in no field). One only passed over, or opened by the keys,
  * gives its letters to the menu's search (the same page, the pointer resting
  * in the list without a press; a block menu's "전환 ›" so; → then Escape).
  */

@@ -11,15 +11,6 @@
     "nextWeek": "Semaine suivante",
     "nextMonth": "Mois suivant"
   },
-  "weekdays": {
-    "sun": "Dim.",
-    "mon": "Lun.",
-    "tue": "Mar.",
-    "wed": "Mer.",
-    "thu": "Jeu.",
-    "fri": "Ven.",
-    "sat": "Sam."
-  },
   "gridAriaLabel": "Calendrier {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} élément",

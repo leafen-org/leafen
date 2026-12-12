@@ -132,7 +132,7 @@ export function usePublicContentDocument(
     service.snapshot({}, { signal: controller.signal }).then((snapshot) => {
       if (controller.signal.aborted) return;
       setState({ status: "ready", document: createPublicContentDocument(snapshot) });
-      markAppInteractiveForOfflineWarm();
+      markAppInteractiveForOfflineWarm(true);
     }).catch((error) => {
       if (controller.signal.aborted || isAbort(error)) return;
       setState({ status: "error", failure: publicContentFailure(error, "initial") });
@@ -215,7 +215,7 @@ export function usePublicContentDocument(
           return;
         }
         setState({ status: "ready", document: createPublicContentDocument(snapshot) });
-        markAppInteractiveForOfflineWarm();
+        markAppInteractiveForOfflineWarm(true);
       }, (error: unknown) => {
         reading = false;
         if (controller.signal.aborted || isAbort(error)) return;
@@ -233,7 +233,7 @@ export function usePublicContentDocument(
   // A visitor's open tab asks again whether what it shows is still public —
   // every PUBLIC_CONTENT_CHECK_MS while it is seen, and as it comes back into
   // view — so a link removed or expired, or a site unpublished, takes the page
-  // away as Notion's does, instead of showing it on (2026-11-06). The tab
+  // away instead of showing it on (2026-11-06). The tab
   // then shows what opening the address again would.
   const shownPageId = state.status === "ready" ? publicContentPageKey(state.document, requestedPageId) || state.document.rootPageId : "";
   useEffect(() => {

@@ -5,6 +5,7 @@ import { useShownChanges } from "@/lib/shownChanges";
 import { ReadFailed } from "@/components/ReadFailed";
 import type { TeamspacePageRole } from "@/teamspaceWire.generated";
 import { HoverTip } from "@/components/IconTipButton";
+import { GuideTextLink } from "@/components/GuideHelp";
 import { LockIcon } from "@/icons/leafen";
 import { defaultSecurityLock, securityKinds, teamspaceArchiveLock, teamspaceSecurity, type TeamspaceLeaveLock,
   type TeamspaceSecurity } from "./teamspaceDialogModel";
@@ -22,7 +23,7 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 const PAGE_SECURITY = ["disablePublishing", "disableGuests", "disableExport"] as const;
 
-// Notion's order, the widest first.
+// The roles in order, the widest first.
 const PAGE_ROLE_ORDER: TeamspacePageRole[] = ["full_access", "edit", "comment", "view"];
 
 /** "설정": the description, the kind of teamspace with what each role may
@@ -53,26 +54,26 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
     label: t(`security.${kind}`),
     description: t(`security.${kind}Description`, { workspace: workspaceName }),
   });
-  // Each kind with its mark, the menu as wide as the box (Notion's, seen 2026-11-11).
+  // Each kind with its mark, the menu as wide as the box.
   const securityChoices: TeamspaceChoice<TeamspaceSecurity>[] = securityKinds(workspaceAdmin, selected.isDefault).map((kind) => ({
     value: kind, ...securityText(kind), icon: <TeamspaceKindIcon security={kind} size="regular" />,
   }));
   // A default teamspace stays so while it is the only one, or for whoever
-  // doesn't own the workspace; its tip says why (Notion's code, 2026-11-11).
+  // doesn't own the workspace; its tip says why.
   const lock = defaultSecurityLock(selected, controller.settings, workspaceAdmin);
   const ownsSelected = selected.membershipRole === "owner";
   const archiveLock = teamspaceArchiveLock(selected, controller.teamspaces, controller.memberCount);
-  // Its members have at least what the rest of the workspace has: Notion
-  // dims the members' roles under the rest's and offers the rest none over
-  // the members' (seen 2026-11-18 at 1440 in two tabs); the server keeps no
+  // Its members have at least what the rest of the workspace has: the
+  // members' roles under the rest's are dimmed and the rest offered none over
+  // the members'; the server keeps no
   // other pair (teamspace_page_roles.go).
   const outsideRank = security === "open" || security === "closed" ? PAGE_ROLE_ORDER.indexOf(selected.openPageRole) : -1;
   const roleChoices: TeamspaceChoice<TeamspacePageRole>[] = PAGE_ROLE_ORDER.map((role, rank) => ({
     value: role, label: t(`pageRoles.${role}`), description: role === "view" ? undefined : t(`pageRoles.${role}Description`),
     disabled: outsideRank >= 0 && rank > outsideRank,
   }));
-  // The rest of a closed teamspace may also have no access, as Notion's "사용 권한 없음"; an open one's always has a
-  // role, as anyone may join it (seen 2026-11-18 at 1440 in two tabs).
+  // The rest of a closed teamspace may also have no access; an open one's always has a
+  // role, as anyone may join it.
   const outsideChoices: TeamspaceChoice<TeamspacePageRole>[] = [
     ...roleChoices.filter((choice) => PAGE_ROLE_ORDER.indexOf(choice.value) >= PAGE_ROLE_ORDER.indexOf(selected.memberPageRole))
       .map((choice) => ({ ...choice, disabled: false })),
@@ -103,14 +104,14 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
           onFocus={() => setDraft(description)} onChange={(event) => setDraft(event.target.value)} onBlur={saveDescription} />
       </label>
       <div className={styles.securityBox}>
-        {/* Only its owners change its kind, even the workspace's owners not (Notion's code, 2026-11-11). */}
+        {/* Only its owners change its kind, even the workspace's owners not: who may come in is its owners' call. */}
         {ownsSelected && !lock ? (
           <TeamspaceChoiceMenu value={security} choices={securityChoices} label={t("security.menu")} disabled={busy}
             className={styles.securityButton} wide gap={4} marks="ink" markInset={5} onChange={changeSecurity} data-teamspace-security={security}>
             {securityRow}
           </TeamspaceChoiceMenu>
         ) : ownsSelected ? (
-          // Why its kind stays, in a 350px tip under it from its start, as Notion's (seen 2026-12-07 at 1440 and 700).
+          // Why its kind stays, in a 350px tip under it from its start.
           <HoverTip label={t(lock === "onlyDefault" ? "security.onlyDefaultLocked" : "security.notAdminLocked")} width={350}
             placement="bottom-start" className={styles.securityTip}>
             <div className={styles.securityButton} data-choice-marks="ink" data-teamspace-security={security} data-teamspace-security-lock={lock}>{securityRow}</div>
@@ -135,7 +136,7 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
           <div className={styles.roleRow}>
             <span className={styles.roleGlyph}>{nameInitial(workspaceName)}</span>
             <span>{t("roleRows.others", { workspace: workspaceName })}</span>
-            {/* A private teamspace is its members' alone, its row saying so in red with a lock (Notion's, seen 2026-11-18);
+            {/* A private teamspace is its members' alone, its row saying so in red with a lock;
                 an open or closed one may give the rest of the workspace a role. */}
             {security === "private" ? <span className={styles.boxPrivate} data-teamspace-open-role="none">
               <LockIcon size="small" weight="fill" aria-hidden="true" /><span>{t("roleRows.privateNone")}</span>
@@ -146,13 +147,12 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
           </div>
         ) : null}
       </div>
-      {/* Only its members manage it from here (Notion's code, 2026-11-11). */}
+      {/* Only its members manage it from here. */}
       {selected.joined ? <section className={styles.manage}>
         <h3>{t("manageSection.title")}</h3>
         <div className={styles.manageRow}>
-          <span><strong>{t("manageSection.leave")}</strong><span>{t("manageSection.leaveDescription")}</span></span>
-          {/* Its owners' plain, a member's red, as Notion's; its tip above saying why it is dim, or what it does
-              (Notion's code and seen 2026-11-11). */}
+          <span className={styles.rowWords}><strong>{t("manageSection.leave")}</strong><span>{t("manageSection.leaveDescription")}</span></span>
+          {/* Its owners' plain, a member's red; its tip above saying why it is dim, or what it does. */}
           <HoverTip label={leaveLock === "group" ? t("manageSection.leaveGroup", { groupNames: (selected.membershipGroups ?? []).join(",") })
             : t(leaveLock === "default" ? "manageSection.leaveDefault" : leaveLock === "onlyOwner"
               ? "manageSection.leaveOnlyOwner" : "manageSection.leaveTip")} placement="top" wide>
@@ -160,10 +160,10 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
               onClick={onLeave} data-teamspace-leave data-teamspace-leave-lock={leaveLock || undefined}>{t("manageSection.leave")}</button>
           </HoverTip>
         </div>
-        {/* Only its owners archive it, even the workspace's owners not (Notion's code, 2026-11-11). */}
+        {/* Only its owners archive it, even the workspace's owners not. */}
         {ownsSelected ? <div className={styles.manageRow}>
-          <span><strong>{t("manageSection.archive")}</strong><span>{t("manageSection.archiveDescription")}</span></span>
-          {/* A default one goes while another stays; the only one waits, its tip saying why (Notion's code, 2026-11-11). */}
+          <span className={styles.rowWords}><strong>{t("manageSection.archive")}</strong><span>{t("manageSection.archiveDescription")}</span></span>
+          {/* A default one goes while another stays; the only one waits, its tip saying why. */}
           {archiveLock ? <HoverTip label={t(archiveLock === "multipleMembers" ? "manageSection.archiveMultipleMembers"
             : "manageSection.archiveOtherTeamspaces")} placement="top" wide>
             <button type="button" className={styles.dangerButton} disabled data-teamspace-archive data-teamspace-archive-lock={archiveLock}>
@@ -180,8 +180,8 @@ export function TeamspaceSettingsGeneral({ controller, workspaceName, leaveLock,
 
 /** "보안": who may invite or remove members, who may change the
  * teamspace's sidebar, and its invite link — its owners' to change; its other
- * readers see the same rows fixed, as Notion's (seen 2026-11-18: a workspace
- * owner and a restricted member who are only its members). */
+ * readers see the same rows fixed — ending with "팀스페이스 보안에 대해 알아보기",
+ * the guide's chapter on teamspaces. */
 export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDialogController }) {
   const { t } = useTranslation("teamspaceDialog");
   const { busy, canManageSelected: owns, selected } = controller;
@@ -202,16 +202,15 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
     <div className={styles.securityTab} data-teamspace-security-tab>
       <h3 data-security-heading>{t("securityTab.title")}</h3>
       <div className={styles.securityRow}>
-        <span><strong>{t("securityTab.invite")}</strong></span>
-        {/* Everyone is in the default teamspace, and anyone may join an open one: every member invites, fixed, as
-            Notion's (seen 2026-11-18 at 1440: open fixed, closed and private a menu, whatever the member count). */}
+        <span className={styles.rowWords}><strong>{t("securityTab.invite")}</strong></span>
+        {/* Everyone is in the default teamspace, and anyone may join an open one: every member invites, fixed. */}
         {inviteFixed || !owns ? <span className={styles.roleFixed}>{policyLabel(inviteFixed || selected.membersCanInvite)}</span>
           : <TeamspaceChoiceMenu value={selected.membersCanInvite ? "members" : "owners"} choices={choices} disabled={busy}
             label={t("securityTab.invite")} data-teamspace-invite-policy={selected.membersCanInvite ? "members" : "owners"}
             onChange={(value) => void controller.saveSelectedWith({ membersCanInvite: value === "members" }, saved)} />}
       </div>
       <div className={styles.securityRow}>
-        <span><strong>{t("securityTab.sidebar")}</strong><span>{t("securityTab.sidebarDescription")}</span></span>
+        <span className={styles.rowWords}><strong>{t("securityTab.sidebar")}</strong><span>{t("securityTab.sidebarDescription")}</span></span>
         {owns ? <TeamspaceChoiceMenu value={selected.membersCanEditSidebar ? "members" : "owners"} choices={choices} disabled={busy}
           label={t("securityTab.sidebar")} data-teamspace-sidebar-policy={selected.membersCanEditSidebar ? "members" : "owners"}
           onChange={(value) => void controller.saveSelectedWith({ membersCanEditSidebar: value === "members" }, saved)} />
@@ -219,7 +218,7 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
       </div>
       {controller.canInviteSelected ? (
         <div className={styles.securityRow}>
-          <span><strong>{t("securityTab.inviteLink")}</strong><span>{t("securityTab.inviteLinkDescription")}</span></span>
+          <span className={styles.rowWords}><strong>{t("securityTab.inviteLink")}</strong><span>{t("securityTab.inviteLinkDescription")}</span></span>
           <button type="button" role="switch" aria-checked={invite.link?.enabled === true} aria-label={t("securityTab.inviteLink")}
             disabled={!owns || !invite.link || inviteBusy} className={styles.switchButton} data-teamspace-invite-link
             onClick={() => {
@@ -239,11 +238,11 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
       {owns && inviteFailed ? (
         <p className={styles.error} role="alert" data-teamspace-invite-link-failed>{inviteFailed}</p>
       ) : null}
-      {/* Notion keeps these to its Enterprise plan; here everyone has them. They add to the organization's settings. */}
+      {/* Everyone has these. They add to the organization's settings. */}
       <h3 data-security-heading>{t("securityTab.pageSecurity")}</h3>
       {PAGE_SECURITY.map((key) => (
         <div key={key} className={styles.securityRow}>
-          <span><strong>{t(`securityTab.${key}`)}</strong><span>{t(`securityTab.${key}Description`)}</span></span>
+          <span className={styles.rowWords}><strong>{t(`securityTab.${key}`)}</strong><span>{t(`securityTab.${key}Description`)}</span></span>
           <button type="button" role="switch" aria-checked={selected[key]} aria-label={t(`securityTab.${key}`)} disabled={!owns || busy}
             className={styles.switchButton} data-teamspace-page-security={key}
             onClick={() => void controller.saveSelectedWith({ [key]: !selected[key] }, saved)}>
@@ -251,6 +250,7 @@ export function TeamspaceSecurityTab({ controller }: { controller: TeamspaceDial
           </button>
         </div>
       ))}
+      <GuideTextLink place="teamspaces" words="teamspaceSecurity" />
     </div>
   );
 }

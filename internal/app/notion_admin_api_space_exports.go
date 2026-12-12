@@ -156,49 +156,76 @@ func parseNotionAdminSpaceExportRequest(
 	event.Request.Body = http.MaxBytesReader(
 		event.Response, event.Request.Body, notionAdminSpaceExportMaxBodyBytes,
 	)
-	decoder := json.NewDecoder(event.Request.Body)
-	decoder.DisallowUnknownFields()
+	raw, err := io.ReadAll(event.Request.Body)
+	if err != nil {
+		return "", notionAdminSpaceExportRequest{}, notionAdminInvalid(errNotionAdminSpaceExportInvalid, notionAdminValidationReason(err))
+	}
 	request := notionAdminSpaceExportRequest{}
-	if decoder.Decode(&request) != nil {
-		return "", notionAdminSpaceExportRequest{}, notionAdminInvalid(errNotionAdminSpaceExportInvalid, "The body isn't an export request: check its fields.")
+	body, err := readNotionAdminBody(raw, &request, errNotionAdminSpaceExportInvalid, true)
+	if err != nil {
+		return "", notionAdminSpaceExportRequest{}, err
 	}
-	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return "", notionAdminSpaceExportRequest{}, notionAdminInvalid(errNotionAdminSpaceExportInvalid, "The body holds more than one JSON value.")
-	}
-	normalized, err := normalizeNotionAdminSpaceExportRequest(request)
+	normalized, err := normalizeNotionAdminSpaceExportRequest(request, body)
 	return workspaceID, normalized, err
 }
 
+// normalizeNotionAdminSpaceExportRequest reads an export request whose body
+// body read, refusing every field that is wrong in one refusal.
 func normalizeNotionAdminSpaceExportRequest(
 	request notionAdminSpaceExportRequest,
+	body *notionAdminBody,
 ) (notionAdminSpaceExportRequest, error) {
 	if request.ExportType != "html" && request.ExportType != "markdown" && request.ExportType != "pdf" {
-		return notionAdminSpaceExportRequest{}, notionAdminInvalid(errNotionAdminSpaceExportInvalid, "export_type takes html, markdown or pdf.")
+		body.RefuseField("export_type", "export_type takes html, markdown or pdf, not `"+request.ExportType+"`.")
 	}
 	email, valid := normalizeEmailIdentity(request.OnBehalfOfUserEmail)
-	if !valid {
-		return notionAdminSpaceExportRequest{}, notionAdminInvalid(errNotionAdminSpaceExportInvalid, "on_behalf_of_user_email isn't an email address.")
+	if request.OnBehalfOfUserEmail == "" {
+		body.RefuseField("on_behalf_of_user_email", "on_behalf_of_user_email is required: the email address of the member the export is made as.")
+	} else if !valid {
+		body.Refuse("on_behalf_of_user_email isn't an email address: `" + request.OnBehalfOfUserEmail + "`.")
 	}
 	request.OnBehalfOfUserEmail = email
-	if !validNotionAdminSpaceExportOptionalText(request.CollectionViewExportType, "all", "currentView") ||
-		!validNotionAdminSpaceExportOptionalText(request.IncludeContents, "everything", "no_files") ||
-		!validNotionAdminSpaceExportOptionalText(request.PDFFormat, "A3", "A4", "Legal", "Letter", "Tabloid") ||
-		!validNotionAdminSpaceExportText(request.Locale) || !validNotionAdminSpaceExportText(request.TimeZone) ||
-		len(request.TeamspaceIDs) > notionAdminSpaceExportMaxTeamspaces {
-		return notionAdminSpaceExportRequest{}, notionAdminInvalid(errNotionAdminSpaceExportInvalid, fmt.Sprintf("include_contents takes everything or no_files, pdf_format A3, A4, Legal, Letter or Tabloid; locale and time_zone are short text; at most %d teamspace_ids.", notionAdminSpaceExportMaxTeamspaces))
+	choices := []struct {
+		key     string
+		value   *string
+		allowed []string
+	}{
+		{"collection_view_export_type", request.CollectionViewExportType, []string{"all", "currentView"}},
+		{"include_contents", request.IncludeContents, []string{"everything", "no_files"}},
+		{"pdf_format", request.PDFFormat, []string{"A3", "A4", "Legal", "Letter", "Tabloid"}},
+	}
+	for _, choice := range choices {
+		if !validNotionAdminSpaceExportOptionalText(choice.value, choice.allowed...) {
+			body.Refuse(choice.key + " takes " + strings.Join(choice.allowed, ", ") + ", not `" + *choice.value + "`.")
+		}
+	}
+	for _, text := range []struct {
+		key   string
+		value *string
+	}{{"locale", request.Locale}, {"time_zone", request.TimeZone}} {
+		if !validNotionAdminSpaceExportText(text.value) {
+			body.Refuse(fmt.Sprintf("%s is short text: not empty, without spaces around it, at most %d characters.", text.key, notionAdminSpaceExportMaxTextRunes))
+		}
+	}
+	if len(request.TeamspaceIDs) > notionAdminSpaceExportMaxTeamspaces {
+		body.Refuse(fmt.Sprintf("teamspace_ids takes at most %d teamspace IDs, not %d.", notionAdminSpaceExportMaxTeamspaces, len(request.TeamspaceIDs)))
 	}
 	seen := map[string]struct{}{}
 	teamspaces := make([]string, 0, len(request.TeamspaceIDs))
-	for _, raw := range request.TeamspaceIDs {
+	for index, raw := range request.TeamspaceIDs {
 		value := strings.TrimSpace(raw)
 		if value == "" || value != raw || len([]rune(value)) > 200 {
-			return notionAdminSpaceExportRequest{}, notionAdminInvalid(errNotionAdminSpaceExportInvalid, "Each teamspace ID must be non-empty, without spaces around it, at most 200 characters.")
+			body.Refuse(fmt.Sprintf("teamspace_ids[%d] must be non-empty, without spaces around it, at most 200 characters.", index))
+			continue
 		}
 		if _, duplicate := seen[value]; duplicate {
 			continue
 		}
 		seen[value] = struct{}{}
 		teamspaces = append(teamspaces, value)
+	}
+	if err := body.Refusal(errNotionAdminSpaceExportInvalid); err != nil {
+		return notionAdminSpaceExportRequest{}, err
 	}
 	sort.Strings(teamspaces)
 	request.TeamspaceIDs = teamspaces

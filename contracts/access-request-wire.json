@@ -107,7 +107,11 @@
         { "goName": "DecidedByName", "jsonName": "decidedByName", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "External", "jsonName": "external", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Message", "jsonName": "message", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Mine", "jsonName": "mine", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "Mine", "jsonName": "mine", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "Invited", "jsonName": "invited", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "InviteEmail", "jsonName": "inviteEmail", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "SignupToken", "jsonName": "signupToken", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "MailFailed", "jsonName": "mailFailed", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

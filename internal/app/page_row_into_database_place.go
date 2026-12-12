@@ -6,12 +6,11 @@ import (
 )
 
 // pageIntoDatabasePosition is where a page moved into a database stands among
-// its rows: after the source's last row, as in Notion (seen 2026-11-10);
+// its rows: after the source's last row;
 // before its first (request.First), as a block moved into the database is
 // put; or at the place it names (request.Position), the place a row cut and
-// pasted on a page left, which the paste's ⌘Z gives back, as Notion's ⌘Z
-// brings the item back where it stood (seen 2026-11-27 in Chrome, two tabs at
-// two times, a table's and a board's).
+// pasted on a page left, which the paste's ⌘Z gives back, the item back
+// where it stood, in a table and a board alike.
 func pageIntoDatabasePosition(app core.App, request pageToDatabaseRowRequest, ownerID string) (string, error) {
 	if request.Position != "" {
 		return request.Position, nil

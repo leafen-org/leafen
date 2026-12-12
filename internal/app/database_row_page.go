@@ -309,6 +309,10 @@ func readDatabaseRowPage(event *core.RequestEvent) error {
 		rowPageAsRead(event.App, user.Id, &response)
 		// An agent's read takes a column's options short (database_row_page_agent_options.go).
 		databaseRowPageOptionsForAgent(event, rowID, query.Get("options") == "all", &response)
+		// Its page given from the start is the item opened, for the read log (read_log_requests.go).
+		if query.Get("cursor") == "" {
+			recordRequestReads(event, response.WorkspaceID, user.Id, contentRead{Kind: "row", ID: rowID, How: contentReadOpen})
+		}
 		return event.JSON(http.StatusOK, response)
 	}
 }

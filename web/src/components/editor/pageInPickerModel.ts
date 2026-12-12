@@ -3,15 +3,15 @@ import { foldNfcText } from "@/shared/database/natural-order.mjs";
 import type { Page } from "@/types";
 import { outOfTrashIn, pageMapOf } from "@/lib/pageIndex";
 
-// The pages "페이지 위치:" offers beside the turn list (Notion, seen
-// 2026-10-01): under "추천", the pages the reader visited last, each a page
+// The pages "페이지 위치:" offers beside the turn list: under "추천", the
+// pages the reader visited last, each a page
 // that can open to show its sub-pages (a database can't); a search lists the
 // pages whose names hold it, without their sub-pages. Above the visited
 // pages, "〈이름〉 개인 페이지" opens to the reader's private pages; it is
-// no place itself — pressed, it opens or closes (seen 2026-10-02). The page
+// no place itself — pressed, it opens or closes. The page
 // the lines are on is offered only in the tree, under the page holding it
-// (or among the private pages), not visited nor found, as Notion's (seen
-// 2026-11-30 in two tabs): chosen, the lines become pages where they stand.
+// (or among the private pages), not visited nor found: chosen, the lines
+// become pages where they stand.
 
 /** How many visited pages "추천" offers. */
 export const PAGE_IN_SUGGESTED = 8;

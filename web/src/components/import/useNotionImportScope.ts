@@ -41,8 +41,7 @@ function mergeNotionImportRoots(
  * The top ones are read once per connection, and that read goes on by
  * itself: words typed while it still reads are searched at once, and the
  * top ones, when they come, are kept for the words cleared and never put
- * over the search's answer (2026-11-13: with Notion slow, the words typed
- * stayed in the field and the list came as the top ones). The connection
+ * over the search's answer. The connection
  * is the window's as soon as Notion answers for it, the search's answer or
  * the top ones', whichever comes first (`confirm`); a token Notion refuses
  * goes back to ask for a new one (`refuse`).
@@ -50,7 +49,7 @@ function mergeNotionImportRoots(
  * A read of the list that fails is the list's state until the list is read
  * again (`failure`): a search that failed shows no results — not the list
  * shown before it under "검색 결과" — and says the words with a way to try
- * again (`retryScope`); "더 찾기"'s failure keeps the list (2026-11-13).
+ * again (`retryScope`); "더 찾기"'s failure keeps the list.
  */
 export function useNotionImportScope({ confirm, open, refuse, session, workspaceId }: {
   confirm: (connection: NativeNotionImportConnection) => void;

@@ -10,7 +10,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Notion's public pages open a linked page only when that page is published
+// A public page opens a linked page only when that page is published
 // too: a page anyone with the link can open also opens from a page that links
 // to or mentions it. A share link or site therefore shows its own graph and,
 // beyond it, a page that another enabled, unexpired share link publishes

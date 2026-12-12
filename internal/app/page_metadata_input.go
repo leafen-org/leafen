@@ -12,9 +12,9 @@ import (
 // hash its receipt keeps of the request.
 
 // normalizePageMetadataInput tidies a metadata change's identifiers; its
-// title is kept as written, spaces around it too, as Notion keeps a page's
-// title typed in its app or written through its API (seen 2026-11-13: "앱제목
-// 끝 " and " 바꾼 끝 " read back so): a change that only carries the title
+// title is kept as written, spaces around it too, typed in the app or
+// written through the API ("앱제목 끝 " and " 바꾼 끝 " read back so): a
+// change that only carries the title
 // the page has — a move, a trash, an icon — leaves it as it is.
 func normalizePageMetadataInput(input pageMetadataInput) pageMetadataInput {
 	input.ParentID = strings.TrimSpace(input.ParentID)

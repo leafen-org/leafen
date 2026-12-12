@@ -49,22 +49,20 @@ const CUSTOM_DAY = "custom";
 
 type Picking = "property" | "operator" | "options" | "value" | "part" | "match" | "direction" | "unit" | "day" | "date" | "range" | null;
 
-/** A custom day as a rule's row writes it, "2026년 11월 18일" (Notion's phone, seen 2026-11-11). */
+/** A custom day as a rule's row writes it, "2026년 11월 18일". */
 function ruleDayText(key: string) {
   return parseDate(key)?.toLocaleDateString(activeDateLocale(), { year: "numeric", month: "long", day: "numeric" }) ?? key;
 }
 
 /**
- * A rule's date part, condition and relative date parts in 16px between its 17px property and value, as Notion's
- * (seen 2026-10-24; 2026-12-02 on a Galaxy A90 at 411, Chrome's page and Notion's app in pixels: "시작일", "값과 동일한
- * 데이터", "이번" and "주" 16, "오늘", "날짜 선택", "옵션 선택" and "원하는 만큼 선택" 17 as the property).
+ * A rule's date part, condition and relative date parts in 16px between its 17px property and value.
  */
 function ruleText(text: string) {
   return <span className={styles.ruleText}>{text}</span>;
 }
 
 /**
- * A rule's value not yet picked ("날짜 선택", "범위 선택", "옵션 선택", "값 선택", "원하는 만큼 선택"), in Notion's
+ * A rule's value not yet picked ("날짜 선택", "범위 선택", "옵션 선택", "값 선택", "원하는 만큼 선택"), in a
  * fixed grey (rulePlaceholder in DatabasePhoneAdvancedFilter.module.css).
  */
 function rulePlaceholder(text: string) {
@@ -72,17 +70,14 @@ function rulePlaceholder(text: string) {
 }
 
 /**
- * One filter rule's rows in a phone sheet, as Notion draws a rule (seen
- * 2026-10-21 in the advanced filter, 2026-10-24 in a conditional color's
- * setting): its property ("Aa Name ›", picked on a screen of properties —
- * left out where the rule's property is fixed), a date's part, its condition
- * ("값을 포함하는 데이터 ›", picked in the "비교 연산자" half sheet), a
- * relative date's parts and its value (typed in the row with "편집", or "옵션
- * 선택 ›" on a screen of options) — each with the picker it opens. The
+ * One filter rule's rows in a phone sheet: its property ("Aa Name ›", picked
+ * on a screen of properties — left out where the rule's property is fixed), a
+ * date's part, its condition ("값을 포함하는 데이터 ›", picked in the "비교 연산자" half
+ * sheet), a relative date's parts and its value (typed in the row with "편집",
+ * or "옵션 선택 ›" on a screen of options) — each with the picker it opens. The
  * part, condition and relative parts are 16px between the property's 17px and
  * a picked value's (ruleText), a typed value 16px too. A rule's day condition
- * picked from "오늘 기준" or "범위 내" starts "오늘", in both as Notion's phone (seen
- * 2026-11-11, dateFilterOperatorChange).
+ * picked from "오늘 기준" or "범위 내" starts "오늘", in both.
  */
 export function PhoneFilterRuleRows({ filter, properties, snapshot, showProperty = true, onChange }: {
   filter: ViewFilter;
@@ -101,9 +96,8 @@ export function PhoneFilterRuleRows({ filter, properties, snapshot, showProperty
   const dates = isDateFilterProperty(property);
   // A date's part, condition and relative parts each a row of its own ("시작일 ›", "오늘 기준 ›", "이번 ›", "주 ›").
   const relative = dates && operator === "relative_to_today" ? dateFilterRelativeValue(filter) : null;
-  // A day's condition names its day from today ("오늘 ›") or, for "사용자 지정
-  // 날짜 ›", picks it on a screen of its own from "날짜 선택 ›" (Notion's phone,
-  // seen 2026-11-11 at 402pt).
+  // A day's condition names its day from today ("오늘 ›") or, for "사용자 지정 날짜
+  // ›", picks it on a screen of its own from "날짜 선택 ›".
   const dayRule = dates && DAY_OPERATORS.has(operator);
   const namedDay = dayRule && isRelativeFilterDay(filter.value);
   const customDay = dayRule && !namedDay && typeof filter.value === "string" ? dateKey(filter.value) : "";
@@ -125,7 +119,7 @@ export function PhoneFilterRuleRows({ filter, properties, snapshot, showProperty
       <PhoneSheetRow indent label={ruleText(filterOperatorLabel(operator, property))} onPress={() => setPicking("operator")}
         data={{ "data-filter-rule-operator": operator }} />
       {relative ? (
-        // Its parts in a column of their own, 4px of the sheet's ground between them (Notion's phone, seen 2026-12-02).
+        // Its parts in a column of their own, 4px of the sheet's ground between them.
         <div className={styles.relativeParts} data-filter-rule-relative="">
           <PhoneSheetRow indent label={ruleText(labels.relativeDateDirections[relative.direction])} onPress={() => setPicking("direction")}
             data={{ "data-filter-rule-direction": relative.direction }} />
@@ -189,8 +183,7 @@ export function PhoneFilterRuleRows({ filter, properties, snapshot, showProperty
           choices={rollupMatchChoices()} onPick={(key) => onChange(rollupMatchPatch(key))} />
       ) : null}
       {picking === "part" ? (
-        // Headed "날짜 옵션" whatever the property's name, where a quick filter's part list has no head (Notion's phone,
-        // seen 2026-12-02 on a Galaxy A90 at 411 for two date properties).
+        // Headed "날짜 옵션" whatever the property's name, where a quick filter's part list has no head.
         <PhoneChoiceSheet title={dateFilterLabels().partsTitle} onClose={close} data={{ "data-filter-parts": "" }}
           choices={(["start", "end"] as const).map((key) => ({ key, label: dateFilterLabels().parts[key] }))}
           onPick={(key) => onChange({ datePart: key === "end" ? "end" : undefined })} />
@@ -235,10 +228,10 @@ export function PhoneFilterRuleRows({ filter, properties, snapshot, showProperty
 }
 
 /**
- * A relative date's count, a number field in a white row 6px round, 16px in, its "ⓧ" at the end (Notion's phone, seen
- * 2026-12-02 on a Galaxy A90 at 411, Chrome's page and Notion's app): a whole count over 0 is the rule's as it is
- * typed. "ⓧ" empties the field and leaves the caret in it with the number keys up — looked at after the press, in
- * Chrome and in the app; a field left empty shows the count the rule still keeps, as the desktop's count field.
+ * A relative date's count, a number field in a white row 6px round, 16px in, its "ⓧ" at the end: a whole count over 0
+ * is the rule's as it is typed. "ⓧ" empties the field and leaves the caret in it with the number keys up — looked at
+ * after the press, in Chrome and in the app; a field left empty shows the count the rule still keeps, as the
+ * desktop's count field.
  */
 function PhoneRelativeCount({ count, label, onChange }: { count: number; label: string; onChange(count: number): void }) {
   const field = useRef<HTMLInputElement>(null);
@@ -254,10 +247,9 @@ function PhoneRelativeCount({ count, label, onChange }: { count: number; label: 
 
 /**
  * A rule's value row: a typed value in the row itself, "편집" at its end to
- * start and a clear button once set, as Notion's (seen 2026-10-21); a
- * select's "옵션 선택 ›", its chosen options' pills once set (seen
- * 2026-10-24); a checkbox's "값 선택 ›", people's "원하는 만큼 선택 ›" and
- * pages' "페이지 선택 ›" (seen 2026-10-23), each the chosen ones once set;
+ * start and a clear button once set; a select's "옵션 선택 ›", its chosen
+ * options' pills once set; a checkbox's "값 선택 ›", people's "원하는 만큼 선택 ›"
+ * and pages' "페이지 선택 ›", each the chosen ones once set;
  * any other value's own control in the row.
  */
 function PhoneRuleValue({ filter, property, operator, properties, snapshot, onChange, onOptions }: {
@@ -283,8 +275,8 @@ function PhoneRuleValue({ filter, property, operator, properties, snapshot, onCh
     );
   }
   if (property.type === "checkbox" && typeof filter.value === "boolean") {
-    // A picked state is its box, as a checkbox cell draws it, ticked or not (Notion's phone, seen 2026-12-02 on a
-    // Galaxy A90 at 411, Chrome's page and Notion's app: a 16px box where the row's words start).
+    // A picked state is its box, as a checkbox cell draws it, ticked or not (a 16px box where the row's words
+    // start).
     return (
       <PhoneSheetRow indent onPress={onOptions} data={{ "data-filter-rule-value": "", "data-filter-rule-checkbox": String(filter.value) }}
         label={<span className={styles.checkboxValue} role="img" aria-label={filter.value ? labels.checked : labels.unchecked}

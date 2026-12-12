@@ -1,5 +1,5 @@
-/* A block's "작업" sheet on a phone (BlockActionPhoneSheet.tsx), as Notion's
-   (seen 2026-11-11, iOS Safari 402 and Android Chrome 411). */
+/* A block's "작업" sheet on a phone (BlockActionPhoneSheet.tsx), the same on
+   iOS and Android. */
 
 /* "베타" after a row's name, as the menu's. */
 .badge {
@@ -15,15 +15,14 @@
 }
 
 /* The chosen one's tick at the row's end, in the 18px box and the words'
-   colour of Notion's phone sheets' ✓ (seen 2026-11-15 at 402pt;
-   PhoneSheetRowParts.module.css). */
+   colour every phone sheet's ✓ takes (PhoneSheetRowParts.module.css). */
 .check {
   width: 18px;
   height: 18px;
 }
 
-/* A color's 26px "A" box 12px in, its name 10px on (Notion's "색" in the
-   sheet: the box 6px round, its edge a faint ring, the name at 64). */
+/* A color's 26px "A" box 12px in, its name 10px on (the box 6px round, its
+   edge a faint ring, the name at 64). */
 .choices .swatch {
   box-sizing: border-box;
   width: 26px;
@@ -59,8 +58,8 @@
    (RowMenuPhoneSheet): "최종 편집 일시" 15/500 in grey 12px under its white's
    top and 16px in, then the person, the time and the counts in 15px lighter
    grey, 20px lines 2 apart, the person 6 under the heading, 12px under the
-   last (Notion's at 411, 2026-11-25: a divider's sheet, the white from 438.17,
-   the heading at 450.17, the person 26 under it). */
+   last (a divider's sheet: the heading 12 under the white's top, the person
+   26 under it). */
 .foot {
   padding-block: 12px; padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
 }
@@ -85,7 +84,7 @@
   color: var(--text-tertiary);
 }
 
-/* Their face 20px, as Notion's sheet (its menu's is 16), the name 4px on. */
+/* Their face 20px on the sheet (the menu's is 16), the name 4px on. */
 .foot :global([data-block-menu-editor] [data-avatar]) {
   --avatar-size: 20px !important;
 }

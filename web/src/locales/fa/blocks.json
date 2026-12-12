@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "فایل",
+      "insertLabel": "فایل",
       "description": "بارگذاری یا جاسازی با پیوند"
     },
     "child_database": {

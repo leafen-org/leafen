@@ -26,8 +26,7 @@ export function crumbDatabaseHref(database: InlineDatabaseProjection) {
 
 /**
  * A database a page's body holds, as a path menu's row shows it: its icon, a table where it has none — a linked
- * view's, a dashboard's and a link's still waiting for its source alike, as Notion's path menu draws them (seen
- * 2026-12-08 in Chrome at 1440, dpr 1, two tabs at different times: each the same table glyph, no arrow) — and its
+ * view's, a dashboard's and a link's still waiting for its source alike — and its
  * name, or what it is called while it has none, as its sidebar row's.
  */
 export function CrumbDatabaseFace({ database }: { database: InlineDatabaseProjection }) {
@@ -47,9 +46,7 @@ export function CrumbDatabaseFace({ database }: { database: InlineDatabaseProjec
 
 /**
  * A database row's views, beside it under "보기", each by its layout's mark and its name, opening the database at
- * it, as Notion's path menu lists them (seen 2026-12-07 in Chrome at 1440, dpr 1, a full-page database and a page's
- * inline one: 240 wide, the head then 28px rows, no view marked; a database of two sources lists the views of both,
- * not its sources). Its structure is read without rows, as its sidebar row reads it, and the list shows once read.
+ * it. Its structure is read without rows, as its sidebar row reads it, and the list shows once read.
  */
 export function CrumbViewsPanel({ row, database, session, layer, onStay, onLeave, onGo }: {
   row: HTMLElement;

@@ -10,10 +10,9 @@ import styles from "./LinkedSourceNoAccess.module.css";
 /**
  * A linked view whose source database the reader may not see — on a page
  * they can open, or a published page whose source isn't published with it —
- * in the view's place, as Notion's says it to a reader without the source
- * (seen 2026-12-06 in Chrome at 1440, dpr 1: a member and a guest, each in
- * their own tab at their own time, the view's maker's database linked on a
- * page shared with them): the view's tabs as a view block's, the chosen one
+ * in the view's place, as it says it to a reader without the source (a
+ * member and a guest alike, the view's maker's database linked on a page
+ * shared with them): the view's tabs as a view block's, the chosen one
  * a chip, then 8 under them a box 32 in holding a crossed-out eye, "no
  * access" (17px, 600) and a line under it naming the database the view
  * shows, never the database's own name, at most 300 wide, and for someone

@@ -23,6 +23,7 @@
   "cancel": "Ghairi",
   "export": "Hamisha",
   "exporting": "Inahamisha…",
+  "toldWhenEnded": "Tutatuma pia kiungo cha kupakua kwenye kikasha chako.",
   "exported": "Hamisho limepakuliwa",
   "printing": "Dirisha la kuchapisha limefunguliwa",
   "failed": "Imeshindwa kuhamisha ukurasa huu. Jaribu tena.",
@@ -32,6 +33,7 @@
     "busy": "Seva ilikuwa na shughuli nyingine, kwa hiyo ukurasa haukuhamishwa. Jaribu tena baada ya muda mfupi.",
     "permission": "Huna ruhusa ya kuhamisha ukurasa huu au ukurasa ulio ndani yake.",
     "save": "Faili iliundwa, lakini kivinjari hiki hakikuweza kuihifadhi. Angalia nafasi yake ya kuhifadhi na ujaribu tena.",
+    "saveApp": "Faili imetengenezwa, lakini haikuweza kuhifadhiwa kwenye kifaa hiki. Angalia nafasi iliyobaki kwenye kifaa na ujaribu tena.",
     "reference": "Marejeleo ya hitilafu: {{reference}}"
   },
   "linkOutside": "Hifadhidata iliyounganishwa au uhusiano kwenye ukurasa huu unaelekeza kwenye hifadhidata iliyo nje yake, kwa hivyo ukurasa huu hauwezi kuhamishwa kama kumbukumbu ya Leafen peke yake. Tumia Hamisha kumbukumbu ya nafasi ya kazi ili kuichukua pamoja na chanzo chake.",

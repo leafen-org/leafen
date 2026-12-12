@@ -5,9 +5,8 @@ import { useOptionalProductToast } from "@/lib/productToast";
 
 /**
  * A copy button's press: the button stays as it is and a toast says what was
- * copied, as Notion's copy buttons do (seen 2026-11-07: its share menu's
- * "링크 복사" and a code block's copy keep their look while "코드 복사 완료"
- * comes at the bottom). Buttons that swapped their label to "복사됨" changed
+ * copied (the share menu's "링크 복사" and a code block's copy keep their
+ * look while "코드 복사 완료" comes at the bottom). Buttons that swapped their label to "복사됨" changed
  * width and moved what stood beside them. Without a toast stack (a screen
  * drawn before the app), `fallback` is told instead. `writing` is a copy the
  * click already started (Safari copies only what a click starts copying);

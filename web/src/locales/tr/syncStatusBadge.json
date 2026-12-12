@@ -69,6 +69,8 @@
   "keptChangeRefused": "Sunucu bu cihazda tutulan bir değişikliği kabul etmediği için değişiklik buradan kaldırıldı.",
   "dlpRefusedEdits": "Kuruluşunuzun veri kaybını önleme ilkesi yazdıklarınızda hassas bir terimi engelliyor, bu yüzden bu sayfa kaydedilmiyor. Terimi kaldırın, sayfa kaydedilir; o zamana kadar yalnızca bu cihazda kalır.",
   "dlpRefusedEditsInLine": "Kuruluşunuzun veri kaybını önleme ilkesi “{{line}}” ile başlayan satırda hassas bir terimi engelliyor, bu yüzden bu sayfa kaydedilmiyor. Terimi o satırdan kaldırın, sayfa kaydedilir; o zamana kadar yalnızca bu cihazda kalır.",
+  "heldNotice": "Kaydedilmedi · Bu sayfada kuruluşunuzun engellediği bir terim var",
+  "heldShowNotice": "Bildirimi göster",
   "lockRefusedKept": "Burada yapılan ve gönderilemeyen değişiklikler kaldırıldı. Yazdıklarınızı korumak için kopyalayın.",
   "unsavedChanges": "Değişikliğiniz bu cihazda saklanamadı ve henüz kaydedilmedi. Bu sekmeyi açık tutun — sunucu veya bu cihaz kabul edebildiğinde yeniden gönderilecek.",
   "copyRefusedEdits": "Kopyala",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} düzenleme, tekrar çevrimiçi olduğunuzda eşitlenecek. Bu cihazda saklanıyor.",
     "tipPending_other": "{{count}} düzenleme, tekrar çevrimiçi olduğunuzda eşitlenecek. Bu cihazda saklanıyor.",
     "tipReadOnly": "Sunucuya bağlı değilsiniz. Yeniden bağlanılıyor…",
-    "retryHint": "Şimdi bağlanmayı denemek için basın"
+    "retryHint": "Şimdi bağlanmayı denemek için basın",
+    "heldLabel": "Kaydedilmedi",
+    "heldHint": "Bildirimi yeniden görmek için basın"
   },
   "offlineMark": {
     "title": "Sunucu bağlantısı yok",

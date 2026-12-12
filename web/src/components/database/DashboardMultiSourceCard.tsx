@@ -12,7 +12,7 @@ import styles from "./DashboardMultiSourceFilter.module.css";
 const t = (key: string, options?: Record<string, unknown>) => i18next.t(`databaseView:${key}`, options);
 const NO_RECT = { top: 0, bottom: 0, left: 0, right: 0 };
 
-/** The sources' list's foot, "⚙ 다중 출처 필터링", as Notion's dashboard filter lists end (seen 2026-11-17). */
+/** The sources' list's foot, "⚙ 다중 출처 필터링", where a dashboard filter's list ends. */
 export function MultiSourceFooter({ onOpen }: { onOpen(): void }) {
   return (
     <div className={styles.footer}>
@@ -46,12 +46,11 @@ export function closeHoldingWindow(button: HTMLElement) {
 }
 
 /**
- * What "⚙ 다중 출처 필터링" shows in its list's place, as Notion's (seen
- * twice on 2026-11-17): its head, a picture of a "상태: 진행 중" pill over
+ * What "⚙ 다중 출처 필터링" shows in its list's place: its head, a picture of a "상태: 진행 중" pill over
  * three tables, a line saying the filter works across several sources' properties, and the blue
- * "+ 필터에 추가하기", which opens the sources' list in a window of its own
- * (`list`); a property picked there starts the filter. A filter whose last
- * property was taken away shows it in its own window, "필터" on its pill.
+ * "+ 필터에 추가하기", which opens the sources' list in a window of its own (`list`); a property
+ * picked there starts the filter. A filter whose last property was taken away shows it in its
+ * own window, "필터" on its pill.
  */
 export function MultiSourceCard({ list, sheet = false, onClose }: {
   /** The sources' list "+ 필터에 추가하기" opens, told how to close. */
@@ -100,10 +99,10 @@ export function MultiSourceList({ sheet, anchor, onClose, children }: {
 }
 
 /**
- * The sources' list "+ 필터에 추가하기" and "+ 더 추가하기" open: a window of
- * its own 4px from its button, under it or over it where it has no room
- * under it, its start on the start of the window holding the button, at most
- * 315px tall (Notion's, seen twice on 2026-11-17).
+ * The sources' list "+ 필터에 추가하기" and "+ 더 추가하기" open: a window of its own
+ * 4px from its button, under it or over it where it has no room under it,
+ * its start on the start of the window holding the button, at most 315px
+ * tall.
  */
 export function MultiSourcePickerWindow({ anchor, onClose, children }: {
   anchor: RefObject<HTMLElement | null>;
@@ -113,7 +112,7 @@ export function MultiSourcePickerWindow({ anchor, onClose, children }: {
   const ref = useRef<HTMLDivElement>(null);
   const layer = useOverlayLayer(true, { kind: "picker", ref, onEscape: onClose, onOutsidePress: onClose, inside: () => [anchor.current],
     returnFocusRef: anchor });
-  // Its start on the start of the window holding the button, 4px under or over the button (Notion's: the card at 487.5, the list too).
+  // Its start on the start of the window holding the button, 4px under or over the button (the card and the list alike).
   const place = usePopoverPlacement(ref, (size, viewport) => {
     const button = popoverRectOf(anchor.current) ?? NO_RECT;
     const holder = popoverRectOf(anchor.current?.closest<HTMLElement>('[role="dialog"]') ?? null) ?? button;

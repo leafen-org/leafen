@@ -13,9 +13,11 @@ import (
 // leafen_commercial_license gives an agent the facts of Leafen's commercial
 // license and whether this server holds one, for when the person asks — a
 // company asking whether it may use Leafen, a legal team that rules out the
-// AGPL, someone changing Leafen to offer it to others. An agent brings it up
-// unasked only for the last of those, and never says anyone must buy it:
-// using Leafen unchanged is free, a company's own use included. While
+// AGPL, someone changing Leafen to offer it to others. An agent answers with
+// it only when the person asks about licensing or the AGPL — nothing in the
+// session's instructions brings the license up, as a sales link in every
+// session would read as an advertisement — and never says anyone must buy
+// it: using Leafen unchanged is free, a company's own use included. While
 // licenses are issued by mail, the answer drafts the request with what the
 // server knows (the members, the administrator's mail domain), and says how
 // the file Leafen sends goes in. Nothing here is counted or sent anywhere.
@@ -57,7 +59,8 @@ func registerMCPCommercialLicenseTool(server *mcp.Server, app core.App, readOnly
 		Description: "Leafen's commercial license: whether this server holds one (its number, company and term; for a server administrator, its members " +
 			"against its seats) and the facts to answer licensing and AGPL questions with — may a company use Leafen, a legal team that rules out " +
 			"the AGPL, changing Leafen to offer it to others. Using Leafen unchanged is free, a company's own use included; changing it and letting " +
-			"others use it means giving them the changed source, which the license lifts. Answer only what is asked, and never say anyone must buy it.",
+			"others use it means giving them the changed source, which the license lifts. Use it only when the person asks about licensing or the AGPL, " +
+			"never to bring the license up unasked; answer only what is asked, and never say anyone must buy it.",
 		Annotations: readOnly,
 	}, func(ctx context.Context, _ *mcp.CallToolRequest, _ leafenMCPCommercialLicenseInput) (*mcp.CallToolResult, leafenMCPCommercialLicenseOutput, error) {
 		authority, err := mcpAuthorityFromContext(ctx)
@@ -83,7 +86,7 @@ func commercialLicenseForAgent(ctx context.Context, app core.App, personID strin
 		return leafenMCPCommercialLicenseOutput{}, err
 	}
 	output := leafenMCPCommercialLicenseOutput{commercialLicenseAnswer: answer, Facts: commercialLicenseFacts}
-	screen := mcpScreen(mcpScreenLanguageIn(ctx, app, personID), "settings", "server", "serverGeneral", "commercialLicense")
+	screen := mcpScreen(mcpScreenLanguageIn(ctx, app, personID), "serverAdmin", "serverGeneral", "commercialLicense")
 	if !administrator {
 		output.Install = "A server administrator puts the license file in, in " + screen + "."
 		return output, nil
@@ -117,34 +120,9 @@ func commercialLicenseRequest(app core.App, personID string, members int) *comme
 	draft := &commercialLicenseRequestDraft{
 		To: commercialLicenseRequestMail, Subject: "Leafen commercial license",
 		Body: fmt.Sprintf("Company's legal name: \nCountry: \nCompany mail domain (or, without one, the owner's address): %s\n"+
-			"Seats (member accounts; guests and agents aren't counted): %d\nAmbassador who introduced us (if any): \n", domain, members),
+			"Seats (member accounts; guests and agents aren't counted): %d\n", domain, members),
 	}
 	query := url.Values{"subject": {draft.Subject}, "body": {draft.Body}}
 	draft.Mailto = "mailto:" + draft.To + "?" + strings.ReplaceAll(query.Encode(), "+", "%20")
 	return draft
 }
-
-// mcpCommercialLicenseLine is the one thing an agent says of the license
-// unasked: when the person sets out to change Leafen's code and offer it to
-// others, that the AGPL has those others get the changed source and that
-// Leafen's commercial license lifts it — never that anyone must buy it. It
-// goes to the agent of a server administrator, who would hold the license,
-// on a server that holds none today, after the rules and the lists, and
-// always has its room: the server's start check counts it at the longest
-// (mcp_instructions_room.go), and a whole list takes only what it leaves
-// (mcpPersonalizedInstructions). "" otherwise.
-func mcpCommercialLicenseLine(app core.App, authority mcpAuthority) string {
-	administrator, err := isAdministrator(app, authority.owner())
-	// dropped read: words only; unread, the line stays out
-	if err != nil || !administrator {
-		return ""
-	}
-	// dropped read: words only; unread, the line stays out
-	if answer, err := readCommercialLicenseAnswer(app, false); err != nil || answer.Held {
-		return ""
-	}
-	return mcpCommercialLicenseLineText
-}
-
-const mcpCommercialLicenseLineText = "Changing Leafen's code to offer it to others: under the AGPL they get the changed source; " +
-	"Leafen's commercial license lifts that (" + commercialLicensePage + ")."

@@ -11,15 +11,6 @@
     "nextWeek": "Sljedeći tjedan",
     "nextMonth": "Sljedeći mjesec"
   },
-  "weekdays": {
-    "sun": "Ned",
-    "mon": "Pon",
-    "tue": "Uto",
-    "wed": "Sri",
-    "thu": "Čet",
-    "fri": "Pet",
-    "sat": "Sub"
-  },
   "gridAriaLabel": "Kalendar {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} stavka",

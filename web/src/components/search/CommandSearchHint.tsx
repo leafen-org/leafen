@@ -31,8 +31,7 @@ const TIP_GAP = 8;
 const TIP_WIDTH = 260;
 
 /**
- * The search foot's "⇧⌘K 명령어 검색", as Notion's app's (its search foot,
- * read 2026-11-13): pointed at, the keys get a hover ground and the words
+ * The search foot's "⇧⌘K 명령어 검색": pointed at, the keys get a hover ground and the words
  * turn to "클릭하여 단축키 편집" (back 200 ms after the pointer leaves); a
  * press opens the key's setting. On a Mac a tip 260 wide comes 400 ms after,
  * 8 below (above where the window has no room): "어디서나 검색과 Q&A 사용"
@@ -60,7 +59,7 @@ export function CommandSearchHint({ shortcut, onEdit }: { shortcut: string; onEd
     setTipAt(null);
     timers.current.leave = window.setTimeout(() => setHovered(false), 200);
   };
-  // A press takes the tip and its wait, as Notion's every tip goes as the mouse goes down (lib/tipTiming.ts).
+  // A press takes the tip and its wait, as every tip goes as the mouse goes down (lib/tipTiming.ts).
   useTipPress(hovered, () => { window.clearTimeout(timers.current.tip); setTipAt(null); });
   const shownKeys = mac ? keys : [keys.join("+")];
   return (

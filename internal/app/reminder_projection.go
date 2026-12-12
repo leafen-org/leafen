@@ -300,8 +300,8 @@ func collectPageReminders(
 			if len(targets) > 0 {
 				pageTargets[block.ID] = targets
 			}
-			// A to-do's assignees are told as its mentions are, as Notion's
-			// "〈이름〉 다음에서 나를 멘션함" for a to-do assigned by its button (seen 2026-11-09).
+			// A to-do's assignees are told as its mentions are ("〈이름〉 다음에서 나를
+			// 멘션함" for a to-do assigned by its button).
 			if people := sortedUnion(blockTextPeople(text), assigned[index]); len(people) > 0 {
 				mentions[block.ID] = blockPersonMentions{
 					Editor: creator, Users: people, Connection: connection,
@@ -318,8 +318,8 @@ func collectPageReminders(
 
 // blockMentionText is the text a block's reminders, mentions and links are
 // read from: its own, and after it the table cells and caption its content
-// keeps, which remind, mention and link just the same, as Notion's (seen
-// 2026-11-05: a reminder picked in a cell took the cell's whole write with it).
+// keeps, which remind, mention and link just the same (a reminder picked in
+// a cell takes the cell's whole write with it).
 func blockMentionText(doc *crdt.Doc, block storedReminderBlock) *crdt.YText {
 	text := doc.GetText(ygoBlockTextRootPrefix + block.ID)
 	if block.Content == "" {

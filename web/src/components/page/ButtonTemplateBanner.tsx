@@ -14,9 +14,8 @@ export function inButtonTemplate(page: Page, pageById: (id: string) => Page | un
 }
 
 /**
- * The yellow line over a page made in a button's draft, as Notion's (seen
- * 2026-10-10): what is open is the template the button inserts, not a page
- * of its own. Notion's help link beside it is left out.
+ * The yellow line over a page made in a button's draft: what is open is the template the button inserts, not a page
+ * of its own.
  */
 export function ButtonTemplateBanner() {
   const { t } = useTranslation("pageView");

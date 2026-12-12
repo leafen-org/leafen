@@ -81,6 +81,9 @@ func databaseRowPageActionRequestHash(action, rowID string, input databaseRowPag
 	if input.AsHeld {
 		request += "\x00asHeld"
 	}
+	if input.OmitMissingProperties {
+		request += "\x00omitMissingProperties"
+	}
 	digest := sha256.Sum256([]byte(request))
 	return hex.EncodeToString(digest[:])
 }
@@ -107,8 +110,11 @@ func (p *pocketBaseYgoPersistence) duplicateDatabaseRowPage(event *core.RequestE
 		return apiError(event, http.StatusUnauthorized, errorCodeUnauthorized, "Login required.")
 	}
 	rowID, input, err := bindDatabaseRowPageAction(event)
-	if err != nil || input.TargetDataSourceID != "" || input.Preview || len(input.AcceptDroppedPropertyIDs) > 0 {
+	if err != nil {
 		return apiError(event, http.StatusBadRequest, errorCodeDatabaseRowPageInvalid, "Check the duplication details.")
+	}
+	if refused, err := refuseDatabaseRowActionUnread(event, "duplicate", input); refused {
+		return err
 	}
 	preliminary, err := authorizeDatabaseRowPage(event.App, user.Id, rowID, permissionWorkspaceWrite)
 	if err != nil {
@@ -255,6 +261,13 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 			"targetPageId or targetTopLevel (with targetTeamspaceId, or none for private pages) to move it out as a page, with fromTrash "+
 			"to take it out of the Trash as it goes (a cut row pasted on a page); a move takes no position.")
 	}
+	action := "move-into-database"
+	if toPage {
+		action = "move-out-as-a-page"
+	}
+	if refused, err := refuseDatabaseRowActionUnread(event, action, input); refused {
+		return err
+	}
 	// One in the trash is read as such when the move takes it out of it (page_row_conversion_out_of_trash.go).
 	authorizeRow := authorizeDatabaseRowPage
 	if input.FromTrash {
@@ -306,6 +319,7 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 			return writeDatabaseRowPageActionError(event, err, "move-preview")
 		}
 		preliminary.mover = databaseRowMover(event, user.Id)
+		preliminary.mover.addsNone = input.OmitMissingProperties
 		values, err := planDatabaseRowPageMoveValues(
 			event.App, preliminary, targetPageID, input.TargetDataSourceID, databaseRowPageMoveTreeIDs(tree),
 		)
@@ -363,6 +377,7 @@ func (p *pocketBaseYgoPersistence) moveDatabaseRowPage(event *core.RequestEvent)
 					return contentGraphMutationPreparation{}, errDatabaseRowPageConflict
 				}
 				authority.mover = databaseRowMover(event, user.Id)
+				authority.mover.addsNone = input.OmitMissingProperties
 				plan, loadErr = planDatabaseRowPageMove(
 					txApp, authority, input.TargetDataSourceID,
 					func(propertyID string) bool { _, ok := accepted[propertyID]; return ok },

@@ -11,14 +11,13 @@ import styles from "./editorStyles.generated.module.css";
 
 /**
  * The tip beside a turn list's lit row, a small sample of the block over what
- * it is, as Notion's "전환" lists show it — the block menu's and the selection
+ * it is, in the "전환" lists — the block menu's and the selection
  * toolbar's alike: once the keys ring the row (↓, Tab, the list opened by the
  * keys) or the pointer has moved in the list; the row a press opened the list
- * on shows none (seen 2026-11-01 and 2026-11-11 on the block menu's; the
- * toolbar's on 2026-11-26 in Chrome 1440: Tab ringed "텍스트" with its tip in
- * two tabs, ↓ "제목1" with its, the pointer moving on into "코드" took both).
+ * on shows none (Tab rings "텍스트" with its tip, ↓ "제목1" with its, the
+ * pointer moving on into "코드" takes both).
  * `shown` says it for a list that keeps its own count of that. A sheet has no
- * tip, as Notion's phone and iPad "전환" (seen 2026-11-13), nor does a media
+ * tip, nor does a media
  * or file block's own turn (mediaTurn).
  */
 export function TurnRowTip({ menuRef, choice, place, shown }: {

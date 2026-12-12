@@ -1,5 +1,4 @@
-/* A phone "속성 편집"'s type group and what hangs under it, as Notion's
-   (seen 2026-11-11 at 402pt in iOS Safari). */
+/* A phone "속성 편집"'s type group and what hangs under it. */
 
 /* Every row over a line, the first one's hidden over the group's top: the
    type's rows sit in wrappers of their own, so no row knows it is last. */
@@ -23,7 +22,7 @@
 }
 
 /* A section under the group joins its foot: the group's corners there
-   square, a line between them, as Notion's "옵션" (seen 2026-11-11). */
+   square, a line between them. */
 .typeGroup:has(+ .after > [data-phone-type-section]) {
   border-end-start-radius: 0;
   border-end-end-radius: 0;
@@ -36,7 +35,7 @@
 
 /* A group with nothing drawn in it — a status's settings from its column's
    menu, whose "유형" is the menu's own row — is left out, its sections
-   starting the sheet, as Notion's there (seen 2026-11-11). */
+   starting the sheet. */
 .typeGroup:not(:has(:not(div))) {
   display: none;
 }
@@ -88,8 +87,7 @@
 }
 
 /* Its rows white and square, the sections one group with the rows over
-   them: only the last section's foot is round, as Notion's status groups
-   (seen 2026-11-11, from the view's settings and from a column's menu). */
+   them: only the last section's foot is round. */
 .sectionRows {
   overflow: hidden;
   background: var(--bg-elevated);
@@ -99,24 +97,21 @@
   clip-path: inset(0 0 -1px round 0 0 12px 12px);
 }
 
-/* The group ends 1px under its last row, the next group 17px under that, as
-   Notion's (seen 2026-11-11 at 402pt: a select's options 381–471, the next
-   group's white at 489); its feet are that end's, the frame's 12 cutting the
-   last row's white a pixel over it (a select's "속성 편집" at 411 in Android
-   Chrome, 2026-11-25: the options' frame to 672.5, the last white to 671.5). */
+/* The group ends 1px under its last row, the next group 17px under that; its
+   feet are that end's, the frame's 12 cutting the last row's white a pixel over
+   it. */
 .section:last-child {
   padding-bottom: 1px;
 }
 
-/* A status's last row keeps its 1px unseen, as Notion's 45px rows; a
-   select's last option shows its line over the round foot (seen 2026-11-11). */
-.section[data-status-group]:last-child .sectionRows > :last-child {
+/* A status's last row keeps its 1px unseen, as the 45px rows; a select's
+   last option shows its line over the round foot. */
+.section[data-status-group]:last-child .sectionRows > :where([data-option-row], [data-option-new]):last-child {
   border-bottom-color: transparent;
 }
 
-/* "표시 옵션" stays on the sheet's colour, 32px in, its cards 32px in
-   right under it, as Notion's (seen 2026-11-11 at 402pt): its words 18px
-   under the group, the cards 47px. */
+/* "표시 옵션" stays on the sheet's colour, 32px in, its cards 32px in right
+   under it: its words 18px under the group, the cards 47px. */
 .section[data-plain="true"] .sectionHead {
   min-height: 47px;
   padding-top: 1px;
@@ -165,11 +160,9 @@
 
 /* A row that can't change fades whole (PhoneSheet's 0.4), its mark in the
    icons' own colour and its value in the words' colour, its value's mark
-   grey, as Notion's "관계형 대상" and a rollup's "대상 속성" and "계산"
-   before its relation (seen 2026-11-19 on the A90's Chrome at 411, light:
-   rgb(56,56,54) mark, rgb(44,44,43) value, rgb(142,139,134) value mark, no
-   underline), and the desktop's (PropertySettingRow.module.css); those two
-   rollup rows' names in the secondary grey (rgb(125,122,117)). */
+   grey, as "관계형 대상" and a rollup's "대상 속성" and "계산"
+   before its relation, and the desktop's (PropertySettingRow.module.css);
+   those two rollup rows' names in the secondary grey (rgb(125,122,117)). */
 .settingRow:disabled .settingValue {
   color: inherit;
 }
@@ -180,8 +173,8 @@
   color: var(--text-secondary);
 }
 
-/* A small form's rows, as Notion's "양방향 관계형": "활성화" and its switch
-   over a line, then the related property's name under its grey label. */
+/* A small form's rows: "활성화" and its switch over a line, then the
+   related property's name under its grey label. */
 .form {
   display: flex;
   flex-direction: column;
@@ -232,9 +225,9 @@
   outline: none;
 }
 
-/* An option's 45px row, as Notion's (seen 2026-11-11): its handle's middle
-   9px in, its chip 34px in, "›" at the end; 44px over its line, the last
-   one of a status group too, the next group's name under it. */
+/* An option's 45px row: its handle's middle 9px in, its chip 34px in, "›"
+   at the end; 44px over its line, the last one of a status group too, the
+   next group's name under it. */
 .optionRow {
   display: flex;
   align-items: center;
@@ -289,8 +282,7 @@
   color: var(--icon-secondary);
 }
 
-/* A status's default says "기본" in grey 12px just before its "›", 6px
-   apart, as Notion's (seen 2026-11-11: 13pt from its words to the arrow's). */
+/* A status's default says "기본" in grey 12px just before its "›", 6px apart. */
 .optionDefault {
   flex: none;
   margin-inline: auto -2px;
@@ -317,7 +309,7 @@
   outline: none;
 }
 
-/* "표시 옵션"'s three cards, 32px in from the group's edge, as Notion's. */
+/* "표시 옵션"'s three cards, 32px in from the group's edge. */
 .numberDisplay {
   display: flex;
   flex-direction: column;
@@ -325,11 +317,8 @@
   padding-inline: calc(18px + var(--phone-safe-start, 0px)) calc(18px + var(--phone-safe-end, 0px));
 }
 
-/* Its cards 48px high and 8px apart, with no room over them, each 1px
-   inside the options box under them; the note 16px under them and 20px over
-   the next group (Notion's, seen 2026-11-11: the desktop's 9px over the
-   cards and 9px under the note are not there; 2026-12-06 on the A90's Chrome
-   at 411, a page's and a view's sheet: cards 49 to 362.4, the box 48 to 363.4). */
+/* Its cards 48px high and 8px apart, with no room over them, each 1px inside the
+   options box under them; the note 16px under them and 20px over the next group. */
 .numberDisplay .numberKinds {
   gap: 8px;
   margin: 0 15px;
@@ -347,7 +336,7 @@
 }
 
 /* "유형" that can't change — a title's, a task role's — grey as a whole,
-   its lock 4px before the type, as Notion's (seen 2026-11-11). */
+   its lock 4px before the type. */
 .typeRows [data-property-type-row]:disabled > [aria-hidden="true"]:first-child {
   color: var(--icon-secondary);
 }

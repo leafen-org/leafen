@@ -177,7 +177,7 @@
   "placeMapSmaller": "ካርታውን ትንሽ ያድርጉ",
   "placeSearchOffer": "የቦታ ፍለጋን ያብሩ",
   "placeSearchOfferNote": "የፍለጋ ቃላት ወደ Photon፣ የkomoot ይፋዊ አገልጋይ ይላካሉ።",
-  "placeSearchOfferFailed": "የቦታ ፍለጋን ማብራት አልተቻለም። በቅንብሮች → አገልጋይ → ካርታ ውስጥ ማብራት ይችላሉ።",
+  "placeSearchOfferFailed": "የቦታ ፍለጋን ማብራት አልተቻለም። በሰርቨር አስተዳዳሪ → ካርታ ውስጥ ማብራት ይችላሉ።",
   "editProperty": "ንብረት አርትዕ",
   "deadline": {
     "label": "መዘንጋት የማይገባ የጊዜ ገደብ",
@@ -232,9 +232,15 @@
   "newRelatedPage": "አዲስ ተዛማጅ ገጽ ይፍጠሩ",
   "newPageTitle": "ርዕስ ያስገቡ…",
   "relationMoveHere": "የዚህን ገጽ አገናኝ ወደ {{name}} ያንቀሳቅሱ?",
-  "relationMoveLeaves": "ከ{{database}} ጋር ያለው አገናኝ ይወገዳል።",
+  "relationMoveLeaves": "ከ{{name}} ጋር ያለው ግንኙነት ይወገዳል።",
   "relationMoveContinue": "ይቀጥሉ",
   "relationMoveHint": "በዚህ ዳታቤዝ ውስጥ ያለ ገጽ ከአንድ መዝገብ ጋር ብቻ ሊገናኝ ይችላል።",
+  "subitemCycle": {
+    "self": "አንድ ንጥል ከራሱ በላይ ወይም በታች ሊሆን አይችልም።",
+    "related": "እነዚህ ሁለት ንጥሎች ቀድሞውኑ ወላጅና ንዑስ ንጥል ናቸው። አንድ ንጥል የአንድ ተመሳሳይ ንጥል ሁለቱም ከላይና ከታች ሊሆን አይችልም።",
+    "loop": "እነዚህን ማገናኘት ንጥሎቹ እርስ በርስ እንዲዞሩ ያደርጋል። አንድ ንጥል በራሱ ንዑስ ንጥሎች ስር ሊገባ አይችልም።",
+    "ok": "እሺ"
+  },
   "renamePage": "ገጽን ይሰይሙ",
   "linkAnotherPage": "ሌላ ገጽ ያገናኙ",
   "addPage": "ገጽ አክል",

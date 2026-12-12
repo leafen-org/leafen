@@ -26,9 +26,8 @@ type preparedDatabaseStarter struct {
 	RowIcons []databaseStarterRowIcon
 }
 
-// databaseStarterRowIcon is an example row's icon, as Notion's starters give
-// their example pages one (seen 2026-11-12: the docs hub's star, calendar and
-// people, the task tracker's book and notepad).
+// databaseStarterRowIcon is an example row's icon (the docs hub's star,
+// calendar and people, the task tracker's book and notepad).
 type databaseStarterRowIcon struct {
 	RowID, Icon, IconType string
 }
@@ -232,8 +231,8 @@ func prepareDatabaseStarter(template databaseStarterTemplate, pageID string, inp
 	return result, nil
 }
 
-// prepareDatabaseStarterTaskDatabase makes the empty task database Notion's
-// "새 개인 페이지 작업 데이터베이스" does (seen 2026-11-05, 2026-11-07): no example
+// prepareDatabaseStarterTaskDatabase makes the empty task database
+// "새 개인 페이지 작업 데이터베이스" makes: no example
 // rows; no tracker either — its icon the grey ☑ My tasks' own tab shows, no
 // description, its properties without the tracker's hints (no ⓘ on 담당자),
 // its one view a plain table "모든 작업" with no icon of its own, its status a
@@ -241,14 +240,14 @@ func prepareDatabaseStarter(template databaseStarterTemplate, pageID string, inp
 // 151 wide, and the title column counting its pages ("개수 0").
 // taskDatabaseIcon is a new task database's icon, a picture of Leafen's
 // drawing in the web build: a check in a box, #A6A299 in light and dark
-// alike, as Notion's empty task database shows its own fixed picture rather
-// than a coloured icon (seen 2026-11-15: its title, top bar, sidebar, "내 작업"
-// source rows and source window). A database made before keeps its icon.
+// alike, a fixed picture rather than a coloured icon (its title, top bar,
+// sidebar, "내 작업" source rows and source window). A database made before
+// keeps its icon.
 const taskDatabaseIcon = "/icons/v1/task-database.svg"
 
 func prepareDatabaseStarterTaskDatabase(template *databaseStarterTemplate) error {
-	// Notion's empty task database has no item name: its untitled pages read
-	// "새 작업" (seen 2026-11-11).
+	// An empty task database has no item name: its untitled pages read
+	// "새 작업".
 	template.Rows, template.RowBodies, template.Templates, template.PageLayout, template.UntitledName = nil, nil, nil, nil, ""
 	icon, iconType := taskDatabaseIcon, "image"
 	for index := range template.Sources {
@@ -285,11 +284,10 @@ func prepareDatabaseStarterTaskDatabase(template *databaseStarterTemplate) error
 // orderDatabaseStarterGroups gives a view grouped by a select or tags that
 // keeps no order of its own its groups by name, in the language it is made
 // in, the group for no value among them as "uncategorized" — as a view
-// grouped from its settings starts (web boardOptionGroupOrder) and as
-// Notion's starters show them (docs hub "카테고리별", seen 2026-11-12:
-// 카테고리 없음, 고객 리서치, 전략 문서, 제안, the options being 제안, 고객
-// 리서치, 전략 문서, 계획 중). A view whose order the template gives (the
-// brainstorm board's, as Notion's keeps it) or that sorts its groups keeps it.
+// grouped from its settings starts (web boardOptionGroupOrder): the docs
+// hub's "카테고리별" shows 카테고리 없음, 고객 리서치, 전략 문서, 제안, its
+// options being 제안, 고객 리서치, 전략 문서, 계획 중. A view whose order the
+// template gives (the brainstorm board's) or that sorts its groups keeps it.
 func orderDatabaseStarterGroups(template *databaseStarterTemplate) error {
 	options := map[string][][2]string{}
 	for _, property := range template.Properties {

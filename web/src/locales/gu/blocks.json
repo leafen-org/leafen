@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ફાઇલ",
+      "insertLabel": "ફાઇલ",
       "description": "લિંક સાથે અપલોડ કરો અથવા એમ્બેડ કરો"
     },
     "child_database": {

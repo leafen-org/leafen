@@ -24,17 +24,15 @@ function subscribe(listener: () => void) {
 
 /**
  * Says a version of the page was restored, and which databases it left as
- * they are now: each belongs to another database since, as Notion's restore
- * says once it is done (seen 2026-11-30). Notion's says it again in a window
- * that waits for its "확인"; the band says it alone, with no press more.
+ * they are now: each belongs to another database since. The band says it
+ * alone, with no window waiting for a press.
  */
 export function announcePageRestored(pageId: string, kept: readonly string[] = []) {
   setRestoredPage({ pageId, kept });
 }
 
 /**
- * The band under a page's top bar after a restore, as Notion's (seen
- * 2026-11-05): blue words on a blue wash with a filled check, across the page
+ * The band under a page's top bar after a restore: blue words on a blue wash with a filled check, across the page
  * or its peek, until it is closed or another page is opened.
  */
 export function PageRestoredNotice({ pageId }: { pageId: string }) {

@@ -20,8 +20,8 @@ import { ownWords } from "@/lib/textDirection";
 /**
  * A teamspace's name row in the sidebar: it folds the teamspace's pages, adds
  * one at its top for a reader who may (TeamspaceHeadAdd), opens its options, and takes a page dragged onto it to the
- * top of the teamspace, as Notion's (seen 2026-11-13: a 4px line under the
- * name, where the first page's line falls).
+ * top of the teamspace (a 4px line under the name, where the first page's
+ * line falls).
  */
 export function SidebarTeamspaceHead({
   teamspace,
@@ -74,7 +74,7 @@ export function SidebarTeamspaceHead({
     <div ref={setHead} className={styles.sectionLabel} data-sidebar-teamspace-head="true"
       data-teamspace-drop={dropOver || undefined}
       onContextMenu={(event) => onRowContextMenu(event, setMenuAt, toggleRow.current)}>
-      {/* As Notion's (seen 2026-11-11): the row folds its pages, pressed or
+      {/* The row folds its pages, pressed or
           with Enter, and holds its own arrow, "열기" while folded and
           "닫기" while open, next in Tab's order, which folds them too. */}
       <div
@@ -133,8 +133,7 @@ export function SidebarTeamspaceHead({
 }
 
 /**
- * A private teamspace's lock 6 after its name, as Notion's sidebar draws it
- * (seen 2026-12-08 at 1440 in dark, dpr 1): its small 16 lock in the second
+ * A private teamspace's lock 6 after its name: its small 16 lock in the second
  * icon color, kept whole as the name gives way to the row's "+" and "…",
  * gone once the teamspace turns open or closed and back as it turns private
  * again; pointed at, a tip 210 wide 6 under it says only those invited get in,
@@ -153,10 +152,8 @@ function TeamspacePrivateMark({ teamspace }: { teamspace: Pick<DialogTeamspace, 
 /**
  * A teamspace head's "+", a new page at its top — the teamspaces section's
  * and a teamspace's own section's alike. Only a reader who may add there has
- * it: Notion draws no "+" on the head of a teamspace whose owners keep its
+ * it: no "+" is drawn on the head of a teamspace whose owners keep its
  * sidebar to themselves for a member, its "…" staying at the row's end
- * (seen 2026-11-17 at 1416 and in iPhone Safari 402, each by its buttons'
- * names and on screen).
  */
 export function TeamspaceHeadAdd({ teamspace, canAdd, creatingPage, onCreate }: {
   teamspace: Pick<DialogTeamspace, "id" | "name">;

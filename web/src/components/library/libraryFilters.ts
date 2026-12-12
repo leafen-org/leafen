@@ -8,8 +8,8 @@ import type { Page } from "@/types";
 import type { LibraryColumn } from "./libraryModel";
 
 /**
- * The library's filters, as Notion's library — a database view — has them
- * (seen 2026-10-02): its "필터 추가" offers the page name, the last visit,
+ * The library's filters — a database view — has them:
+ * its "필터 추가" offers the page name, the last visit,
  * the last edit, the last editor, the creation and the creator, a chosen
  * one is a database filter pill under the tab row, and "고급 필터 추가"
  * starts a database's advanced filter. Leafen keeps them with the view's
@@ -21,7 +21,7 @@ export type LibraryQuickFilter = ViewFilter | FilterGroup;
 /** The library's own data source, apart from every database's. */
 const LIBRARY_DATA_SOURCE = "leafen-library";
 
-/** The columns a filter reads, in the order Notion's "필터 추가" lists them. */
+/** The columns a filter reads, in the order "필터 추가" lists them. */
 export const LIBRARY_FILTER_COLUMNS = ["name", "visited", "edited", "lastEditor", "created", "creator"] as const;
 export type LibraryFilterColumn = typeof LIBRARY_FILTER_COLUMNS[number];
 

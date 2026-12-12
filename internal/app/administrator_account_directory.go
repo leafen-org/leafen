@@ -21,6 +21,8 @@ type storedAdministratorDirectoryAccount struct {
 	Status        string `db:"status"`
 	Verified      bool   `db:"verified"`
 	Administrator bool   `db:"administrator"`
+	// The server's owner, one of its administrators (administrator_account_role.go).
+	Owner bool `db:"owner"`
 	// An organization suspended the account, which can't sign in meanwhile.
 	OrganizationSuspended bool `db:"organization_suspended"`
 	// It has a confirmed authenticator, which an administrator may turn off.
@@ -76,6 +78,12 @@ func listAdministratorAccounts(event *core.RequestEvent) error {
 	if err != nil {
 		return administratorAccountMutationError(event, err, "directory-read")
 	}
+	// Whose the seat is, wherever the list's pages put them: the screen offers
+	// adding, removing and handing on to the owner alone.
+	owner, err := serverOwner(event.App)
+	if err != nil {
+		return administratorAccountMutationError(event, err, "directory-owner")
+	}
 	verifiedRevision, err := currentAdministratorAccountDirectoryRevision(event.App)
 	if err != nil {
 		return administratorAccountMutationError(event, err, "directory-authority-recheck")
@@ -98,7 +106,7 @@ func listAdministratorAccounts(event *core.RequestEvent) error {
 		return administratorAccountMutationError(event, err, "directory-places")
 	}
 	return event.JSON(http.StatusOK, administratorAccountDirectory{
-		Items: items, AuthorityRevision: authorityRevision, NextCursor: nextCursor,
+		Items: items, AuthorityRevision: authorityRevision, NextCursor: nextCursor, ServerOwnerID: owner,
 	})
 }
 
@@ -144,6 +152,7 @@ func queryAdministratorAccounts(
 	err := app.DB().NewQuery(`
 		SELECT [[user]].[[id]],[[user]].[[email]],[[user]].[[name]],[[user]].[[profile_avatar]] AS [[avatar]],[[state]].[[status]],
 			(` + provenAccountEmailSQL("[[user]].") + `) AS [[verified]],EXISTS(SELECT 1 FROM {{leafen_administrators}} [[admin]] WHERE [[admin]].[[user_id]]=[[user]].[[id]]) AS [[administrator]],
+			EXISTS(SELECT 1 FROM {{leafen_administrators}} [[admin]] WHERE [[admin]].[[user_id]]=[[user]].[[id]] AND [[admin]].[[server_owner]]=1) AS [[owner]],
 			` + organizationSuspendedSQL("[[user]].[[id]]") + ` AS [[organization_suspended]],
 			EXISTS(SELECT 1 FROM {{leafen_auth_mfa_factors}} [[factor]] WHERE [[factor]].[[owner_id]]=[[user]].[[id]] AND [[factor]].[[verified_at]]>0) AS [[two_step]],
 			(SELECT COUNT(*) FROM {{leafen_workspaces}} [[workspace]] WHERE [[workspace]].[[workspace_owner]]=[[user]].[[id]]) AS [[workspace_count]],
@@ -168,7 +177,7 @@ func currentAdministratorAccountDirectoryRevision(app core.App) (int64, error) {
 func projectAdministratorDirectoryAccount(app core.App, row storedAdministratorDirectoryAccount) administratorManagedAccount {
 	account := administratorManagedAccount{
 		ID: row.ID, Email: row.Email, Name: row.Name, Avatar: row.Avatar, Status: row.Status,
-		Verified: row.Verified, Administrator: row.Administrator, OrganizationSuspended: row.OrganizationSuspended, TwoStep: row.TwoStep,
+		Verified: row.Verified, Administrator: row.Administrator, Owner: row.Owner, OrganizationSuspended: row.OrganizationSuspended, TwoStep: row.TwoStep,
 		// The old names count what it owns, as the new ones say.
 		WorkspaceCount: row.WorkspaceCount, OrganizationCount: row.OrganizationCount,
 		OwnedWorkspaceCount: row.WorkspaceCount, OwnedOrganizationCount: row.OrganizationCount,

@@ -1,7 +1,6 @@
 /* A mention's tip of who sent it to the trash, on the dark tip
-   (IconTipButton.module.css), as Notion's (seen 2026-11-24 at 1440, dpr 2,
-   dark): 14px on 19.6px lines, as wide as its words up to 300px, then
-   wrapped. */
+   (IconTipButton.module.css): 14px on 19.6px lines, as wide as its words up
+   to 300px, then wrapped. */
 div.tip {
   max-width: 300px;
   font-size: 14px;
@@ -15,7 +14,7 @@ div.tip {
   align-items: center;
 }
 
-/* The face in an 18px slot, 6px from the words either side (Notion's). */
+/* The face in an 18px slot, 6px from the words either side. */
 .face {
   display: inline-flex;
   flex: none;

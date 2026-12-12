@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 
-// A menu's or a small window's edge is the ring at the end of --shadow-menu,
-// as Notion's (seen 2026-10-30: no border, a 0 0 0 1px shadow). A border
-// drawn as well doubles the edge and moves every row 1px in from Notion's.
+// A menu's or a small window's edge is the ring at the end of --shadow-menu
+// (no border, a 0 0 0 1px shadow). A border drawn as well doubles the edge
+// and moves every row 1px in.
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'

@@ -187,7 +187,7 @@
   "placeMapSmaller": "Pomniejsz mapę",
   "placeSearchOffer": "Włącz wyszukiwanie miejsc",
   "placeSearchOfferNote": "Wyszukiwane frazy trafiają do Photon, publicznego serwera komoot.",
-  "placeSearchOfferFailed": "Nie udało się włączyć wyszukiwania miejsc. Możesz je włączyć w Ustawienia → Serwer → Mapa.",
+  "placeSearchOfferFailed": "Nie udało się włączyć wyszukiwania miejsc. Możesz je włączyć w Administracja serwera → Mapa.",
   "editProperty": "Edytuj właściwość",
   "deadline": {
     "label": "Termin, którego nie można przegapić",
@@ -250,9 +250,15 @@
   "newRelatedPage": "Utwórz nową powiązaną stronę",
   "newPageTitle": "Wpisz tytuł…",
   "relationMoveHere": "Przenieść link tej strony do {{name}}?",
-  "relationMoveLeaves": "Link tej strony do {{database}} zostanie usunięty.",
+  "relationMoveLeaves": "Powiązanie z {{name}} zostanie usunięte.",
   "relationMoveContinue": "Kontynuuj",
   "relationMoveHint": "Strona w tej bazie danych może być połączona tylko z jednym rekordem.",
+  "subitemCycle": {
+    "self": "Element nie może być swoim elementem nadrzędnym ani podrzędnym.",
+    "related": "Te dwa elementy są już elementem nadrzędnym i podrzędnym. Ten sam element nie może być jednocześnie nadrzędny i podrzędny wobec tego samego elementu.",
+    "loop": "Takie powiązanie utworzyłoby pętlę między elementami. Element nie może trafić pod własne elementy podrzędne.",
+    "ok": "OK"
+  },
   "renamePage": "Zmień nazwę strony",
   "linkAnotherPage": "Połącz inną stronę",
   "addPage": "Dodaj stronę",

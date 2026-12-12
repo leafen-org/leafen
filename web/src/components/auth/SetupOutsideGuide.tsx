@@ -26,7 +26,7 @@ export { useSetupStart } from "./SetupCodePlace";
  * past the first twelve hours: it can't tell its own network from the
  * internet, so the screen says that, not "open it from your network", and
  * where the setup link shows. A server given a code at its start shows the code field
- * instead (SetupCodePlace.tsx). Leafen's own screen: Notion has no server to set up.
+ * instead (SetupCodePlace.tsx).
  */
 export function SetupOutsideGuide({ onEnterCode }: { onEnterCode(): void }) {
   const { t } = useTranslation("authGate");
@@ -111,7 +111,7 @@ export function SetupCodeField({ value, onChange, disabled, chosen, rejection }:
       ) : (
         <>
           <p id="setup-code-help" className={styles.fieldHelp}>{t("setupCodeFromLink")}</p>
-          {/* Where the link shows again and the variable are for the one who started the server: folded (2026-11-05). */}
+          {/* Where the link shows again and the variable are for the one who started the server: folded. */}
           <details className={styles.moreHelp} data-setup-link-again>
             <summary>{t("setupCodeNoLink")}</summary>
             <p>{t("setupLinkWhere")}</p>

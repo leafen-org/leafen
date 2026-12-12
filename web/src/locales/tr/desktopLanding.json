@@ -1,0 +1,42 @@
+{
+  "pages": "Sayfalar",
+  "pagesKinds": "Notion · Confluence · Coda gibi araçlar",
+  "messenger": "Mesajlaşma",
+  "messengerKinds": "Slack · Microsoft Teams · Discord gibi araçlar",
+  "building": "Yapım aşamasında",
+  "messengerBuilding": "Mesajlaşma uygulaması geliştiriliyor. Hazır olduğunda burada açılır.",
+  "opening": "Tarayıcınızda açılıyor…",
+  "opened": "Tarayıcınızda açıldı.",
+  "openFailed": "Tarayıcınızda açılamadı. Tekrar basın.",
+  "serverTitle": "Sunucu",
+  "server": {
+    "updateWaits": "Daha yeni bir sürüm hazır"
+  },
+  "status": {
+    "ownHere": "Bu bilgisayar sunucu · yalnızca bu bilgisayardan açılır",
+    "ownOutside": "Bu bilgisayar sunucu · diğer cihazlar {{address}} adresinden açar",
+    "ownAway": "Bu bilgisayarın sunucusu yanıt vermiyor",
+    "server": "{{server}} sunucusuna bağlı",
+    "serverAway": "{{server}} yanıt vermiyor. Yanıt vermeye başlayınca açabilirsiniz.",
+    "thisComputer": "Bu bilgisayar",
+    "choose": "Açılacak sunucu",
+    "addServer": "Başka sunucu ekle",
+    "openOwnSpace": "Bu bilgisayarda kendi alanımı aç",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} ve 1 tane daha",
+    "moreWorkspaces_other": "{{names}} ve {{count}} tane daha"
+  },
+  "preferences": "Bu bilgisayar",
+  "close": "Kapat",
+  "handedOver": {
+    "title": "Sayfalar artık tarayıcınızda açılıyor",
+    "opened_one": "Açık olan sekmeniz tarayıcınızda olduğu gibi açıldı.",
+    "opened_other": "Açık olan {{count}} sekmeniz tarayıcınızda olduğu gibi açıldı.",
+    "unopened_one": "Artık bu uygulamada oturumu açık olmayan bir hesabın sekmesi açılmadı.",
+    "unopened_other": "Artık bu uygulamada oturumu açık olmayan hesaplara ait {{count}} sekme açılmadı.",
+    "left_one": "Sunucunun almadığı metin içeren bir sayfa yalnızca bu cihazda kalır.",
+    "left_other": "Sunucunun almadığı metin içeren {{count}} sayfa yalnızca bu cihazda kalır.",
+    "noticesMac": "Leafen menü çubuğunda bildirim göndermeye devam eder.",
+    "noticesWindows": "Leafen görev çubuğunun bildirim alanında bildirim göndermeye devam eder."
+  }
+}

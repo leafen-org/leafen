@@ -21,14 +21,14 @@ function UploadSpinner() {
   </svg>;
 }
 
-/** "업로드 중", and how far once it is under way (a large file takes minutes). */
+/** "업로드 중", and how far once the server confirmed part of it (a large file's parts; lib/storage.ts). */
 function uploadStatus(progress: BlockUploadProgress) {
   const label = blockUploadProgressLabel(progress);
   return progress.phase === "uploading" && progress.percent > 0 && !progress.waiting ? `${label} ${Math.round(progress.percent)}%` : label;
 }
 
 /**
- * A file on its way, as Notion's (seen 2026-11-05): the block's window closes at
+ * A file on its way: the block's window closes at
  * once. A picture or video shows from its bytes with a small "업로드 중" in its
  * corner; anything else, or until that shows, a gray row with its name and size.
  */
@@ -88,7 +88,7 @@ export function missingFileRow(block: GraphBlock) {
   return blockItemText("blockEmpty.missing", { name });
 }
 
-// Notion's words for each block's row, window and link (seen 2026-10-18).
+// The words for each block's row, window and link.
 export function emptyText(kind: DroppedFileBlockType) {
   const text = (key: string) => blockItemText(`blockEmpty.${key}`);
   switch (kind) {
@@ -111,8 +111,8 @@ export function emptyText(kind: DroppedFileBlockType) {
 }
 
 /**
- * The empty state of an image, video, audio, PDF or file block: Notion's
- * gray row and its window, to upload a file (an image's dashed area, the
+ * The empty state of an image, video, audio, PDF or file block: a gray row
+ * and its window, to upload a file (an image's dashed area, the
  * others' blue button) or paste a link. `onLink` returns an error to show,
  * or "" once the block took the link. A block whose link is being replaced
  * starts from that link. A file dropped on the editor uploads here, its
@@ -126,6 +126,7 @@ export function MediaUploadForm({
   icon,
   initialLink = "",
   row,
+  linkAsTyped,
   onLink,
 }: {
   adapter: NativeEditorGraphAdapter;
@@ -136,6 +137,8 @@ export function MediaUploadForm({
   initialLink?: string;
   /** The row's words where they aren't its kind's own (an empty PDF on a phone says a file's). */
   row?: string;
+  /** Its link tab hands on what was typed as it is (BlockEmptyLinkPane's asTyped): a file's. */
+  linkAsTyped?: boolean;
   onLink: (url: string) => string;
 }) {
   const { progress, error, upload, retry } = useMediaBlockUpload(adapter, block, kind);
@@ -144,8 +147,8 @@ export function MediaUploadForm({
   const unsplash = useUnsplashEnabled(image);
   return (
     // A file's window opens 8px under its row; a picture's, video's, audio's
-    // and PDF's touch theirs (Notion's, measured 2026-11-15 at 1440).
-    // On a phone a whole screen, "파일" for a file or PDF and "임베드" for the others (Notion's, seen 2026-11-15).
+    // and PDF's touch theirs.
+    // On a phone a whole screen, "파일" for a file or PDF and "임베드" for the others.
     <BlockEmptyPopover blockId={block.id} name={kind} icon={icon} label={row ?? text.row} width={image ? 540 : 300} gap={kind === "file" ? 8 : 0}
       phoneTitle={blockItemText(kind === "file" || kind === "pdf" ? "file.label" : "common.embed")}
       tabs={[{ id: "upload", label: blockItemText("blockEmpty.upload") },
@@ -164,7 +167,7 @@ export function MediaUploadForm({
         }} />
       ) : (
         <BlockEmptyLinkPane placeholder={text.placeholder} submit={text.submit} hint={text.hint} initial={initialLink}
-          onLink={onLink} />
+          asTyped={linkAsTyped} onLink={onLink} />
       )}
     </BlockEmptyPopover>
   );

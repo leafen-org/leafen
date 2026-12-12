@@ -17,11 +17,11 @@ import (
 // of its metadata document (Claude's published identity) is vouched for by
 // that address's domain, which published its name and the addresses it
 // returns to. The card shows both in place: the host the code goes to, and
-// the domain or the lack of one beside the name, as Notion's MCP consent
-// shows the address it returns to. Only where the harm lies — a name nothing
+// the domain or the lack of one beside the name, so the person sees the
+// address it returns to. Only where the harm lies — a name nothing
 // vouches for sending the code off the computer that started the connection
-// — does the person tick that they know that address before allowing, once,
-// as Notion asks for every address; a loopback return (Claude Code, Codex)
+// — does the person tick that they know that address before allowing, once;
+// a loopback return (Claude Code, Codex)
 // or a published identity (Claude) keeps its steps as they are.
 
 // oauthConsentReturnPlace is the host a consent's code goes back to, and

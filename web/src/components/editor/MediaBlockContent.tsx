@@ -3,6 +3,7 @@ import {
   useEffect,
   useId,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -10,7 +11,6 @@ import type { GraphBlock } from "@/contentGraph";
 import { isManagedFileBlock } from "@/contentGraph";
 import { VideoUnplayableIcon, WarningCircleIcon } from "@/icons/leafen";
 import { emptyRowMark } from "./emptyRowMarks";
-import { fileNameFromUrl } from "../database/files";
 import { blockItemText } from "./blockItemLabels";
 import { BlockCornerHandles, frameShareStyle, PictureHandlePlace } from "./BlockCornerHandles";
 import { ImageBlockTools } from "./ImageBlockTools";
@@ -36,7 +36,7 @@ import { embedShowsPdf } from "./pdfEmbedRule";
 import { fileBlockAlignment, uploadedFrameBox } from "./blockFileMenuModel";
 import { imageAlignPlaces, uploadSpansColumn } from "./imagePlacement";
 import { keptFullWidth, keptWidthPatch, useKeptFrameShare } from "./frameKeptWidth";
-import { blockTypeForPastedAssetUrl, PROVIDER_FRAME_ALLOW, providerFrameSrc, streamingVideoEmbed, WEB_FRAME_REFERRER, webFrameSandbox } from "./mediaEmbeds";
+import { linkPlaysAsVideo, PROVIDER_FRAME_ALLOW, providerFrameSrc, streamingVideoEmbed, WEB_FRAME_REFERRER, webFrameSandbox } from "./mediaEmbeds";
 import { useStreamedVideoShape } from "./streamedVideoShape";
 import { useVideoPoster } from "./videoPoster";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
@@ -44,8 +44,10 @@ import styles from "./editorStyles.generated.module.css";
 import { desktopBackgroundAvailable } from "@/lib/desktopBackground";
 import { touchScreen } from "@/lib/screenKind";
 import { useAppleVideoHold } from "./appleVideoHold";
+import { keepingBlockType, videoLinkDrawnBlock, videoLinkDrawnKind } from "./videoLinkDrawnKind";
 import { giveMediaLink, linkedPictureBox } from "./mediaLinkBlock";
-import { givenWebLink, safeMediaUrl, unopenedFrameAddress, useColumnPreviewWidth, useMediaBlockUrl } from "./mediaBlockUrl";
+import { linkedFileAddress, safeMediaUrl, unopenedFrameAddress, useColumnPreviewWidth, useMediaBlockUrl } from "./mediaBlockUrl";
+import { typedFileContent } from "./fileLinkWindow";
 import { requestEditorBlockCommand } from "./editorCommands";
 import { useCaptionUnder } from "./mediaCaptionPlace";
 import { useBlockFileActions } from "./useBlockFileActions";
@@ -53,6 +55,7 @@ import { BlockEmptyRow } from "./BlockEmptyPopover";
 import { BlockImagePreview } from "./BlockImagePreview";
 import { pressShowsPicture } from "./pictureViewPress";
 import { BookmarkBlock, LinkPreviewBlock } from "./BookmarkBlock";
+import { GuidePlateLink } from "@/components/GuideHelp";
 export { safeMediaUrl, useMediaBlockUrl } from "./mediaBlockUrl";
 
 /** A picture may go past the column, as far as this share of it. */
@@ -78,7 +81,7 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   const frameRef = useRef<HTMLDivElement>(null);
   const [draggedWidth, setDraggedWidth] = useState<number | null>(null);
   // Never sized, an uploaded picture shows 32px narrower than it is, the column
-  // at most, as Notion's (2026-11-01: 40 → 8, 300 → 268, 480 → 448), or across it once
+  // at most (40 → 8, 300 → 268, 480 → 448), or across it once
   // wider (uploadSpansColumn). A preview comes at least twice the column wide, so its own width serves.
   const [naturalWidth, setNaturalWidth] = useState(0);
   // The photo comes at the size its share of the column shows it, not as the
@@ -90,34 +93,33 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   const failure = useImageLoadFailure(url, refused);
   const imageWidth = draggedWidth ?? storedWidth ?? (uploadSpansColumn(block, managed, naturalWidth) ? 100 : undefined);
   // A linked picture never sized shows as it is, at the column's start; an
-  // uploaded one 32px narrower in the middle (Notion's, seen 2026-11-06: the
-  // same 172×178 picture linked drawn 172 at the left, pasted 140 centered),
-  // and a linked one made narrower goes to the middle too (seen 2026-11-06).
-  // An imported picture is drawn as a linked one (Notion's import, seen
-  // 2026-11-07: a ZIP's 40px picture drawn 40 at the left), and under a
-  // picture at its own size the caption takes the block's width. With no
-  // alignment chosen its tools show the middle, as Notion's (seen 2026-11-14
-  // and 2026-11-15, linked by "/이미지" and through the API); inside another
+  // uploaded one 32px narrower in the middle (the same 172×178 picture
+  // linked drawn 172 at the left, pasted 140 centered), and a linked one
+  // made narrower goes to the middle too.
+  // An imported picture is drawn as a linked one (a ZIP's 40px picture drawn
+  // 40 at the left), and under a picture at its own size the caption takes
+  // the block's width. With no alignment chosen its tools show the middle
+  // (linked by "/이미지" and through the API alike); inside another
   // block it stands at that block's start (fileBlockAlignment).
   const ownSize = !managed || block.content.naturalSize === true;
   const chosenAlign = fileBlockAlignment(block.content.align, nested);
-  // One an SVG link made keeps Notion's box (linkedPictureBox), where its alignment puts it, the
+  // One an SVG link made keeps its own box (linkedPictureBox), where its alignment puts it, the
   // picture at its start no wider than the box less its sides, at its own size where narrower.
   const box = imageWidth ? undefined : linkedPictureBox(block);
   // Given an alignment while never sized, such a picture still stands at the
   // column's start, its tools showing the choice, which it takes once sized,
-  // as Notion's (seen 2026-11-11 and 2026-11-12: a 172px link set to the right
-  // or the middle stayed at 496..668; dragged narrower, it went to the right).
+  // (a 172px link set to the right or the middle stays at 496..668; dragged
+  // narrower, it goes to the right).
   const imageAlign = ownSize && !imageWidth && !box ? "left" : chosenAlign;
   const naturalShown = naturalWidth ? Math.max(1, ownSize ? naturalWidth : naturalWidth - 32) : 0;
   // Placed again when the picture's alignment or kept width changes: a
   // picture dragged narrower goes to the middle when let go, without its box
-  // changing size then (2026-11-11: the caption stayed at the block's start).
+  // changing size then (the caption stays at the block's start).
   // One at its own size at the column's start, linked too, has its caption
   // across the block, its "ALT" still at its own corner; one uploaded and shown
-  // 32px narrower, or sized, at its width (Notion's, seen 2026-11-16 at 1440 in
-  // two tabs: linked 200 and 300 and an API upload 200 across 495.5..1199.5, a
-  // 200 uploaded in the page shown 168, pictures sized 104 and 272 at theirs).
+  // 32px narrower, or sized, at its width (linked 200 and 300 and an API
+  // upload 200 across 495.5..1199.5, a 200 uploaded in the page shown 168,
+  // pictures sized 104 and 272 at theirs).
   useCaptionUnder(frameRef, `${url}\n${imageAlign}\n${storedWidth ?? ""}`, ownSize && !imageWidth && !box);
   // A picture whose file is still on its way keeps the waiting place, not
   // none: on a slow or stopped network it vanished from the page, and the
@@ -126,8 +128,8 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   const [loadedUrl, setLoadedUrl] = useState("");
   const [altOpen, setAltOpen] = useState(false);
   // A single press on the picture shows it full screen where the page can't be edited, and a phone's tap
-  // where it can (pressShowsPicture; the caption opens nothing, seen 2026-11-15 on a locked page). Elsewhere
-  // where it can be edited, the press chooses the block (seen the same day, twice).
+  // where it can (pressShowsPicture; the caption opens nothing on a locked page). Elsewhere
+  // where it can be edited, the press chooses the block.
   const [pictureShown, setPictureShown] = useState(false);
   const altBadgeRef = useRef<HTMLButtonElement>(null);
   const imageRef = useRef<HTMLImageElement | null>(null);
@@ -136,9 +138,9 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   }, [url]);
   const waiting = (!url && !refused) || (Boolean(url) && url !== loadedUrl && !failure.failed);
   // The picture's pixel size, kept on the block once it was drawn, holds its
-  // place before its file comes, as Notion's block keeps its picture's shape
-  // (block_aspect_ratio): the page under it doesn't move when it comes
-  // (2026-11-07: its 16:9 waiting place grew to the picture). A picture kept
+  // place before its file comes, its shape kept (block_aspect_ratio): the
+  // page under it doesn't move when it comes (its 16:9 waiting place grew to
+  // the picture). A picture kept
   // before that, or put in another's place, keeps its size once drawn.
   const pixelWidth = keptPixelSide(block.content.pixelWidth), pixelHeight = keptPixelSide(block.content.pixelHeight);
   const pixelSized = pixelWidth > 0 && pixelHeight > 0;
@@ -157,8 +159,8 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
     if (adapter.fillBlock) adapter.fillBlock(live, size);
     else adapter.updateBlock(live, size);
   };
-  // An address kept that opens nothing, as Notion's API keeps "mailto:…",
-  // fails to load, as Notion's picture does (seen 2026-11-10).
+  // An address kept that opens nothing (the block API keeps "mailto:…") fails
+  // to load.
   if (!url && !managed && storedMediaAddress(block)) {
     return <figure ref={figureRef} className={styles.imageBlock} data-align={imageAlign}>
       <div ref={frameRef} className={styles.imageFrame} data-failed="true"><ImageLoadFailure url="about:blank" /></div></figure>;
@@ -166,7 +168,7 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
   if (!url && !managed) {
     if (adapter.readOnly) return <BlockEmptyRow name="image" icon={emptyRowMark("image")} label={missingFileRow(block) ?? emptyText("image").row} />;
     return <MediaUploadForm adapter={adapter} block={block} kind="image" accept="image/*" icon={emptyRowMark("image")} row={missingFileRow(block)}
-      initialLink={url} onLink={(value) => giveMediaLink(adapter, block, value, "image.invalidLink")} />;
+      initialLink={url} onLink={(value) => giveMediaLink(adapter, block, value)} />;
   }
 
   // The alt text the block menu saves, or one an import brought as `alt`.
@@ -186,8 +188,8 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
         ? <ImageLoadFailure url={url} refused={refused} session={adapter.session} />
         : image && link ? <ImageLinkAnchor href={link}>{image}</ImageLinkAnchor> : image}
       {image && link && !failure.failed ? <ImageLinkLabel adapter={adapter} blockId={block.id} href={link} /> : null}
-      {/* An uploaded picture's box hugs it at any alignment, as Notion's
-          (seen 2026-11-12: a 400px upload washed 380 wide set left, in the
+      {/* An uploaded picture's box hugs it at any alignment (a 400px upload
+          washed 380 wide set left, in the
           middle or right); one at its own size never sized keeps the row. */}
       <PictureHandlePlace align={imageAlign} hug={!ownSize || !!imageWidth || !!box} />
       {image && alt && !failure.failed && !adapter.readOnly ? <ImageAltBadge alt={alt} buttonRef={altBadgeRef} onOpen={() => setAltOpen(true)} /> : null}
@@ -201,15 +203,15 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
         onClose={() => setPictureShown(false)} /> : null}
       {url && (!adapter.readOnly || adapter.session) ? <>
         {/* Its side pills size it, its block's px kept once the drag ends (BlockCornerHandles, keptBlockWidth); a picture
-            that couldn't be loaded or a reader's has none, its tools alone, as Notion's (seen 2026-11-14, 2026-11-15, 2026-12-03). */}
+            that couldn't be loaded or a reader's has none, its tools alone. */}
         {failure.failed || adapter.readOnly ? null : <BlockCornerHandles kind="image" figureRef={figureRef} boxRef={frameRef} grips="sides"
           onSize={(size) => setDraggedWidth(size.width)} onEnd={(size) => {
             setDraggedWidth(null);
             const patch = keptWidthPatch(size, block.content); if (patch) adapter.updateBlock(block, patch);
           }} />}
-        {/* One at its own size keeps its alignment choice even as wide as its column, as Notion's
-            (seen 2026-11-06: a 1600px link; 2026-11-27: a 1600px block API upload); one uploaded
-            in the page that wide has none (seen 2026-11-05), nor "맞춤" in its menu (imageAlignPlaces).
+        {/* One at its own size keeps its alignment choice even as wide as its column (a 1600px link or
+            block API upload); one uploaded in the page that wide has none, nor "맞춤" in its menu
+            (imageAlignPlaces).
             They fold to "⋯" by its block's room, or by its own width where its upload drew it narrower (useMediaToolsFold). */}
         <ImageBlockTools adapter={adapter} block={block} align={chosenAlign} canAlign={places.tools} foldRoom={!ownSize && !imageWidth && !box ? "frame" : "block"} />
       </> : null}
@@ -218,7 +220,7 @@ export function ImageBlock({ adapter, block, nested = false }: { adapter: Native
 
 /**
  * The address a player plays. A file's signed address changes every few
- * minutes, and a new src starts a video over, stopped (seen 2026-11-05: a video
+ * minutes, and a new src starts a video over, stopped (a video
  * went back to 0:00 as it played). So a player keeps the address it has; only
  * when that one is refused, by then expired, does it take the newest and go on
  * from where it was.
@@ -254,8 +256,8 @@ function usePlayerSource(identity: string, url: string) {
 }
 
 /**
- * An audio file that will not play says so under its player in
- * Notion's words, naming its kind (seen 2026-11-11: "이 오디오 형식(mp3)은…",
+ * An audio file that will not play says so under its player, naming its
+ * kind ("이 오디오 형식(mp3)은…",
  * "(알 수 없음)" for "mailto:…"), then what to do: replace it, or open the
  * original where there is one to open.
  */
@@ -267,8 +269,8 @@ function audioFormatFailure(extension: string, original: boolean) {
 export function MediaBlock({ adapter, block, nested = false }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested?: boolean }) {
   const { managed, url: latestUrl } = useMediaBlockUrl(block);
   // A video's kept address that opens nothing is framed as a page that will
-  // not open, as Notion frames it (seen 2026-11-11: "mailto:…" in its 4:3
-  // web page frame, 704 × 528), as an embed's is (unopenedFrameAddress).
+  // not open ("mailto:…" in a 4:3 web page frame, 704 × 528), as an embed's
+  // is (unopenedFrameAddress).
   const unopenedVideo = block.type === "video" && !managed && !latestUrl ? unopenedFrameAddress(storedMediaAddress(block)) : "";
   const shownUrl = latestUrl || unopenedVideo;
   const playerSource = usePlayerSource(managed ? String(block.content.fileId ?? "") : shownUrl, shownUrl);
@@ -287,14 +289,14 @@ export function MediaBlock({ adapter, block, nested = false }: { adapter: Native
   const audioRef = useRef<HTMLAudioElement>(null);
   const [draggedWidth, setDraggedWidth] = useState<number | null>(null);
   const storedWidth = useKeptFrameShare(playerFigureRef, block.content, video ? "video" : "audio", video ? PICTURE_MOST : 100);
-  // A pressed video keeps its picture clear until the pointer comes back to it, as Notion's (seen 2026-11-05).
+  // A pressed video keeps its picture clear until the pointer comes back to it.
   const [pressed, setPressed] = useState(false);
-  // An iPhone or iPad draws the video's bar before it plays, as Notion's there (useAppleVideoHold).
+  // An iPhone or iPad draws the video's bar before it plays (useAppleVideoHold).
   const hold = useAppleVideoHold();
   useCaptionUnder(playerFigureRef, url);
   const streamedShape = useStreamedVideoShape(adapter, block, video && !managed && Boolean(url && streamingVideoEmbed(url)));
   const shownFile = managed ? String(block.content.fileId ?? "") : url;
-  // An uploaded video shows a still from about its first second before it plays, as Notion's (videoPoster).
+  // An uploaded video shows a still from about its first second before it plays (videoPoster).
   const poster = useVideoPoster({ fileId: managed && video ? shownFile : "", url, session: adapter.session, editable: !adapter.readOnly });
   useEffect(() => { setPlaybackError(false); setStarted(false); setShaped(false); }, [shownFile]);
   // A refusal that came before the next address did: it goes on when that comes.
@@ -303,16 +305,16 @@ export function MediaBlock({ adapter, block, nested = false }: { adapter: Native
     if (playbackError && playerSource.newer && element && playerSource.recover(element)) setPlaybackError(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playbackError, playerSource.newer]);
-  // Its place held while its address comes, so the page doesn't move under the reader (seen 2026-11-05).
+  // Its place held while its address comes, so the page doesn't move under the reader.
   if (managed && !url) return <figure className={video ? styles.videoBlock : styles.audioBlock} contentEditable={false} data-file-source="managed" aria-busy="true">
     <div className={video ? styles.videoFrame : styles.audioFrame}>
       {video ? <div className={styles.videoPlayer} data-shape="unknown" /> : <div className={styles.audioPlaceholder} />}
     </div>
   </figure>;
-  // An audio's address kept that opens nothing can't play, as Notion's player
-  // says (seen 2026-11-10, "mailto:…": its kind unknown; 2026-11-11, an http
-  // one's named by its end: "https://exa mple.com/a.mp3", mp3); there is no original to open.
-  // The desktop app's player stands as Notion's app draws it (.audioPlayer).
+  // An audio's address kept that opens nothing can't play, its player saying
+  // so ("mailto:…": its kind unknown; an http one's named by its end:
+  // "https://exa mple.com/a.mp3", mp3); there is no original to open.
+  // The desktop app draws its own player (.audioPlayer).
   const appPlayer = desktopBackgroundAvailable() && !touchScreen();
   const unopenedAudio = !url && !managed ? storedMediaAddress(block) : "";
   if (unopenedAudio) {
@@ -329,14 +331,15 @@ export function MediaBlock({ adapter, block, nested = false }: { adapter: Native
       icon={emptyRowMark(video ? "video" : "audio")} />;
     return <MediaUploadForm adapter={adapter} block={block} kind={video ? "video" : "audio"} accept={video ? "video/*" : ""}
       icon={emptyRowMark(video ? "video" : "audio")} initialLink={url} row={missingFileRow(block)}
-      onLink={(value) => giveMediaLink(adapter, block, value, video ? "media.invalidVideoLink" : "media.invalidAudioLink")} />;
+      onLink={(value) => giveMediaLink(adapter, block, value)} />;
   }
   // A video from a streaming site plays in that site's player; a link that is
-  // no video file shows its page in a 4:3 frame, as Notion's (seen 2026-11-05: 704×528).
+  // no video file (linkPlaysAsVideo), nor a picture's, a sound's or a PDF's
+  // (videoLinkDrawnKind), shows its page in a 4:3 frame (704×528).
   const streamed = video && !managed ? streamingVideoEmbed(url) : null;
-  const webPage = video && !managed && !streamed && blockTypeForPastedAssetUrl(url) !== "video";
-  // Notion reads a video's first frame but no part of an audio file until it plays
-  // (seen 2026-11-06: preload "metadata" and "none", the audio bar "0:00 / 0:00"); a video plays inline, as Notion's.
+  const webPage = video && !managed && !streamed && !linkPlaysAsVideo(url);
+  // A video's first frame is read but no part of an audio file until it plays (preload "metadata" and
+  // "none", the audio bar "0:00 / 0:00"); a video plays inline.
   const player = { src: url, controls: true, preload: video ? "metadata" : "none",
     "aria-describedby": playbackError ? playbackErrorId : undefined,
     ...playerSource.events,
@@ -346,7 +349,7 @@ export function MediaBlock({ adapter, block, nested = false }: { adapter: Native
       setPlaybackError(event.currentTarget.error?.code === 4 ? "format" : "load");
     } } as const;
   const align = fileBlockAlignment(block.content.align, nested);
-  // A video spans the column until its sides are dragged in or out, past the column too (Notion's, seen 2026-11-01 and 2026-11-15).
+  // A video spans the column until its sides are dragged in or out, past the column too.
   const width = video ? draggedWidth ?? (storedWidth && storedWidth !== 100 ? storedWidth : undefined) : storedWidth;
   return <figure ref={playerFigureRef} className={video ? styles.videoBlock : styles.audioBlock} contentEditable={false} data-align={align}
     data-file-source={managed ? "managed" : "external"} data-upload-box={video ? uploadedFrameBox(block, managed, width, align) : undefined}
@@ -363,25 +366,25 @@ export function MediaBlock({ adapter, block, nested = false }: { adapter: Native
           onLoadedMetadata={(event) => { playerSource.events.onLoadedMetadata(event); setShaped(event.currentTarget.videoWidth > 0); }}
           onPlay={(event) => { if (hold.stopped(event)) return; playerSource.events.onPlay(); setStarted(true); }} onLoadStart={hold.onLoadStart} />
         : <audio ref={audioRef} className={styles.audioPlayer} {...player} data-app-player={appPlayer ? "" : undefined} />}
-      {/* Notion's ring over a video not yet played (seen 2026-10-31); none in Firefox, whose own controls draw their play mark there. */}
+      {/* A ring over a video not yet played; none in Firefox, whose own controls draw their play mark there. */}
       {video && !streamed && !webPage && !started && !playbackError && !FIREFOX ? <button type="button" className={styles.videoPlay}
         aria-label={blockItemText("media.play")} onClick={() => void videoRef.current?.play()} /> : null}
-      {/* A video that will not play says so on a plate in its frame, as Notion's (seen 2026-10-31); its help link is left out. */}
+      {/* A video that will not play says so on a plate in its frame; one in a format it can't play, with the guide's link under it. */}
       {video && playbackError ? <div id={playbackErrorId} className={styles.videoUnplayable} role="alert">
         <span className={styles.videoUnplayableMark} aria-hidden="true"><VideoUnplayableIcon /><WarningCircleIcon /></span>
         <span>{playbackError === "format"
           ? blockItemText("media.videoFormatUnplayable", { extension: mediaExtension(url, block.content.name) || blockItemText("media.unknownFormat") })
-          : blockItemText("media.videoLoadFailed")}</span>
+          : blockItemText("media.videoLoadFailed")}{playbackError === "format" ? <GuidePlateLink place="video" /> : null}</span>
       </div> : null}
       {!video && playbackError ? <div id={playbackErrorId} className={styles.mediaPlaybackError} role="alert">
         {playbackError === "format" ? audioFormatFailure(mediaExtension(url, block.content.name), true)
           : blockItemText("media.audioPlaybackFailed")}</div> : null}
       {video ? <PictureHandlePlace align={align} /> : null}
-      {/* Audio has no tools over its player, whose sound and menu they would cover, as Notion's (seen 2026-11-05), nor a reader's open button where its menu has the original (fileActionsInMenu). */}
-      {/* A streaming site's player across the column has no fit to set, as a service's own embed; an uploaded video keeps it (Notion's, seen 2026-11-06). */}
+      {/* Audio has no tools over its player, whose sound and menu they would cover, nor a reader's open button where its menu has the original (fileActionsInMenu). */}
+      {/* A streaming site's player across the column has no fit to set, as a service's own embed; an uploaded video keeps it. */}
       {video && (!adapter.readOnly || adapter.session) ? <ImageBlockTools adapter={adapter} block={block} align={align} mode="video"
         canAlign={!streamed || (width !== undefined && width < 100)} /> : null}
-      {/* Notion's side pills on a video (seen 2026-11-01): its width alone, the picture keeping its shape. */}
+      {/* Side pills on a video: its width alone, the picture keeping its shape. */}
       {video && !adapter.readOnly ? <BlockCornerHandles kind="video" figureRef={playerFigureRef} boxRef={frameRef} grips="sides"
         onSize={(size) => setDraggedWidth(size.width)} onEnd={(size) => {
           setDraggedWidth(null);
@@ -396,26 +399,28 @@ export function MediaBlock({ adapter, block, nested = false }: { adapter: Native
 
 /**
  * WebKit (Safari, the Mac app) draws a video's sound at its top right, where
- * the block's tools sit: they go under it there (seen 2026-11-05 in the app).
- * A touch screen's stay at its top over it, 4px in, as Notion's iPhone and iPad
- * (seen 2026-11-13; measured 2026-11-15 at 402: the "⋯" 6px down, 6px in).
+ * the block's tools sit: they go under it there (in the app).
+ * A touch screen's stay at its top over it, 4px in (at 402: the "⋯" 6px
+ * down, 6px in).
  */
 const WEBKIT_MEDIA_CONTROLS = typeof navigator !== "undefined"
   && /AppleWebKit/u.test(navigator.userAgent) && !/Chrome|Chromium|Edg\//u.test(navigator.userAgent);
 
 /**
- * Firefox draws its own play mark in the middle of a paused video's controls:
- * Notion draws no ring over one there (its isFirefox, read 2026-11-15 in its
- * code — no Firefox on this Mac to see it; a touch screen has none anyway).
+ * Firefox draws its own play mark in the middle of a paused video's controls,
+ * so no ring is drawn over one there (a touch screen has none anyway).
  */
 const FIREFOX = typeof navigator !== "undefined" && /\bFirefox\//u.test(navigator.userAgent);
 
-/** A media file's kind, as its name ends: "webm" for clip.webm; a link's name is its address's end. */
+/**
+ * A media file's kind, as its name ends, its letters as written: "webm" for
+ * clip.webm, "AVI" for clip.AVI; a link's name is its address's end.
+ */
 function mediaExtension(url: string, fileName: unknown) {
   try {
     const name = typeof fileName === "string" && fileName ? fileName : new URL(url).pathname.split("/").pop() ?? "";
     const dot = name.lastIndexOf(".");
-    return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+    return dot > 0 ? name.slice(dot + 1) : "";
   } catch {
     return "";
   }
@@ -424,10 +429,11 @@ function mediaExtension(url: string, fileName: unknown) {
 function FileBlock({ adapter, block }: { adapter: NativeEditorGraphAdapter; block: GraphBlock }) {
   const managed = isManagedFileBlock(block);
   const documentApp = useBlockDocumentApp(adapter, block);
-  const url = !managed && block.content.source === "external" ? safeMediaUrl(block.content.url) : "";
-  // An address kept that opens nothing, as Notion's API keeps "mailto:…", is
-  // its name alone, as Notion's file (seen 2026-11-10).
-  const stored = !managed && block.content.source === "external" ? storedMediaAddress(block) : "";
+  const external = !managed && block.content.source === "external";
+  const url = external ? linkedFileAddress(block.content.url) : "";
+  // An address kept that opens nothing, as the block API keeps "mailto:…" and
+  // the file window any text, spaces alone too, is its name alone.
+  const stored = external && typeof block.content.url === "string" ? block.content.url : "";
   if (managed) {
     return <ManagedFileBlock block={block} session={adapter.session} readOnly={adapter.readOnly} documentApp={documentApp}
       pageId={adapter.pageId} workspaceId={adapter.workspaceId}
@@ -439,13 +445,8 @@ function FileBlock({ adapter, block }: { adapter: NativeEditorGraphAdapter; bloc
   }
   if (adapter.readOnly) return <BlockEmptyRow name="file" icon={emptyRowMark("file")} label={missingFileRow(block) ?? emptyText("file").row} />;
   return <MediaUploadForm adapter={adapter} block={block} kind="file" accept="" icon={emptyRowMark("file")} row={missingFileRow(block)}
-    initialLink={url} onLink={(value) => {
-      const link = givenWebLink(value);
-      if (!link) return blockItemText("file.invalidLink");
-      const caption = Array.isArray(block.content.caption) && block.content.caption.length > 0 ? { caption: block.content.caption } : {};
-      adapter.replaceBlocks([{ ...block, content: {
-        source: "external", url: link, name: Array.from(fileNameFromUrl(link)).slice(0, 255).join(""), ...caption,
-      } }]);
+    initialLink={url} linkAsTyped onLink={(typed) => {
+      adapter.replaceBlocks([{ ...block, content: typedFileContent(block, typed) }]);
       return "";
     }} />;
 }
@@ -453,10 +454,17 @@ function FileBlock({ adapter, block }: { adapter: NativeEditorGraphAdapter; bloc
 export function MediaBlockContent({ adapter, block, nested = false }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested?: boolean }) {
   const job = useBlockUploadJob(block.id);
   useTakeFinishedBlockUpload(adapter, block, job);
+  // A video block linking to a picture, a sound or a PDF draws as that kind's block, staying a video (videoLinkDrawnKind).
+  const drawnKind = videoLinkDrawnKind(block);
+  const drawn = useMemo(() => drawnKind ? { adapter: keepingBlockType(adapter, block), block: videoLinkDrawnBlock(block, drawnKind) } : null,
+    [adapter, block, drawnKind]);
   if (job && blockUploadRunning(job)) {
     const kind = block.type === "image" || block.type === "video" || block.type === "audio" || block.type === "pdf" ? block.type : "file";
     return <UploadingMedia kind={kind} file={job.file} progress={job.progress} />;
   }
+  if (drawn?.block.type === "image") return <ImageBlock adapter={drawn.adapter} block={drawn.block} nested={nested} />;
+  if (drawn?.block.type === "pdf") return <PdfBlock adapter={drawn.adapter} block={drawn.block} nested={nested} />;
+  if (drawn) return <MediaBlock adapter={drawn.adapter} block={drawn.block} nested={nested} />;
   if (block.type === "image") return <ImageBlock adapter={adapter} block={block} nested={nested} />;
   if (block.type === "video" || block.type === "audio") return <MediaBlock adapter={adapter} block={block} nested={nested} />;
   if (block.type === "bookmark") return <BookmarkBlock adapter={adapter} block={block} />;

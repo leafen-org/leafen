@@ -12,8 +12,7 @@ import (
 type organizationPermissionRequirement int
 
 // An organization's owner may do all of these; a member, what the admin roles
-// the owner gave them cover (organization_admin_roles.go), as Notion's admin
-// roles do.
+// the owner gave them cover (organization_admin_roles.go).
 const (
 	permissionOrganizationActive organizationPermissionRequirement = iota
 	// People: members, guests and groups.

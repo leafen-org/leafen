@@ -3,9 +3,7 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 
 /**
  * Which row of a property condition's list the keys light on a desktop, and
- * what ↑, ↓ and Enter do there, as Notion's window does (seen 2026-11-18 in
- * Chrome at 1440 in two tabs at different times, judged by the screen after
- * each key, no script in the page before it):
+ * what ↑, ↓ and Enter do there:
  *
  * - people (`round`): the first person lit from the start, dimmed and unlit
  *   under "모든 옵션" yet the one Enter picks; the arrows go round the people

@@ -7,6 +7,7 @@
   "closed": "Formulár zatvorený",
   "choose": "Vybrať",
   "copyLink": "Kopírovať odkaz na formulár",
+  "embedForm": "Vložiť tento formulár",
   "copyLinkFailed": "Odkaz na formulár sa nepodarilo skopírovať",
   "description": "Popis",
   "duplicateQuestion": "Duplikovať otázku",
@@ -71,7 +72,8 @@
   "questionType": "Typ otázky",
   "linkedProperty": "Zobraziť prepojenú vlastnosť",
   "shareForm": "Zdieľať formulár",
-  "noticeWeb": "Tento formulár môže vyplniť ktokoľvek, kto má odkaz.",
+  "noticeWeb": "Tento formulár je verejný, takže odpovedať môže ktokoľvek, kto má jeho odkaz.",
+  "publicFormCaution": "Do tohto formulára neuvádzajte heslá ani nič iné, čo má zostať tajné.",
   "noticeWorkspace": "Tento formulár môžu vyplniť iba členovia tohto pracovného priestoru.",
   "noticeWorkspaceNamed": "Tento formulár je dostupný len pre členov pracovného priestoru {{workspace}}.",
   "noticeClosed": "Tento formulár je zatvorený a neprijíma nové odpovede.",
@@ -130,6 +132,7 @@
   "responseCopy": "Poslať mi kópiu e-mailom",
   "responseCopyPhone": "Poslať kópiu",
   "responseCopySent": "Kópia bola odoslaná na váš e-mail",
+  "responseCopySentTo": "Kópia bola odoslaná na {{address}}.",
   "responseCopyFailed": "Kópiu sa nepodarilo odoslať. Skúste to znova o chvíľu.",
   "buttonColorDefault": "Predvolená",
   "buttonColors": {
@@ -144,6 +147,7 @@
     "red": "Červená"
   },
   "optionName": "Názov možnosti",
+  "dragOption": "Potiahnutím presunúť {{name}}",
   "removeOption": "Odstrániť možnosť",
   "optionNameNoComma": "Názov možnosti nemôže obsahovať čiarku.",
   "addOption": "Pridať možnosť",

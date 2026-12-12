@@ -8,7 +8,7 @@
  * changed in the workspace, read the room's storage state or the page's
  * comments again, and catches up on the page with one read of what changed
  * since it showed it rather than the whole page (2026-11-13: one lock pressed
- * sent 12 to 19 requests; Notion's sends one). Locking for everyone leaves
+ * sent 12 to 19 requests). Locking for everyone leaves
  * every personal unlock as it was, this tab's own known here. But a change of
  * the lock made elsewhere in that same moment — "다시 잠금" from another
  * session ending this tab's unlock — closed the same room, unseen beside this

@@ -8,5 +8,6 @@
   },
   "openRelation": "បើក {{title}}",
   "openOrDownloadFile": "បើក ឬទាញយក {{name}}",
-  "noAccess": "គ្មានសិទ្ធិចូលប្រើ"
+  "noAccess": "គ្មានសិទ្ធិចូលប្រើ",
+  "formulaError": "កំហុស"
 }

@@ -11,15 +11,6 @@
     "nextWeek": "Minggu depan",
     "nextMonth": "Bulan depan"
   },
-  "weekdays": {
-    "sun": "Ming",
-    "mon": "Sen",
-    "tue": "Sel",
-    "wed": "Rab",
-    "thu": "Kam",
-    "fri": "Jum",
-    "sat": "Sab"
-  },
   "gridAriaLabel": "Kalender {{title}}",
   "cell": {
     "ariaLabel_other": "{{date}}, {{count}} item",

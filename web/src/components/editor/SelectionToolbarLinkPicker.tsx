@@ -22,7 +22,7 @@ import { linkedPage } from "./linkOpening";
 import { outOfTrashIn, pagesByIdOf } from "@/lib/pageIndex";
 import { pageArchiveRoot } from "@/lib/pageArchive";
 
-// Notion's link picker showed three recent pages (seen 2026-10-08).
+// The link picker shows three recent pages.
 const RECENT = 3;
 const FOUND = 8;
 const SEARCH_DELAY_MS = 150;
@@ -59,16 +59,14 @@ const NO_VISITS: readonly { pageId: string }[] = [];
 const NO_ROW_PAGES: ReadonlyMap<string, Page> = new Map();
 
 /**
- * The selected text's link, as Notion's picker asks for it (seen
- * 2026-10-08): one field, "링크 붙여넣기 또는 페이지 검색", over "최근
+ * The selected text's link: one field, "링크 붙여넣기 또는 페이지 검색", over "최근
  * 페이지" — each with its icon, title and where it sits — or, once something
  * is typed, the pages it finds and the typed text itself as an address to
  * link ("연결할 전체 URL 입력"). Choosing a page links its address. No
  * page in the trash or under one in it is listed (outOfTrashIn). Pages are
  * found by their titles alone, as the "@" menu finds them (pageSearchRank),
  * the server's search too (titles): not by a body holding the words — a
- * child page's title in its parent's — nor by the pages above them (seen
- * 2026-11-25 in Notion's link window, two tabs).
+ * child page's title in its parent's — nor by the pages above them.
  */
 export function SelectionToolbarLinkPicker(props: PickerProps) {
   return props.source ? <VisitedLinkPicker {...props} source={props.source} /> : <LinkPicker {...props} visits={NO_VISITS} />;
@@ -152,10 +150,9 @@ function LinkPicker({ inputRef, value, onValue, source, onPage, onAddress, onClo
 
   const pagesById = pagesByIdOf(pages ?? []);
   const choices = useMemo<Choice[]>(() => {
-    // A whole address links that address alone, as Notion's (seen 2026-11-03)
-    // — one of a page here offers that page alone, its row as a found one's,
-    // as Notion's own page's address does (seen 2026-12-08, the title's slug
-    // and digits typed in the field).
+    // A whole address links that address alone — one of a page here offers
+    // that page alone, its row as a found one's (the title's slug and digits
+    // typed in the field).
     if (!source || !pages || normalizePastedLink(query)) {
       const named = pages && source ? linkedPage(query, pages) : undefined;
       if (named) return [{ key: named.id, page: named, label: pageNames.title(named) }];
@@ -180,8 +177,7 @@ function LinkPicker({ inputRef, value, onValue, source, onPage, onAddress, onClo
   }, [pages, pagesById, query, rowPages, source, visits, pageNames]);
   const rows = value === current ? [] : query ? choices : recent;
   // A database's page is placed by the path the server names, its database
-  // last ("〈test page〉 / ... / DB"), as Notion's link field (seen
-  // 2026-11-15) and its search place one.
+  // last ("〈test page〉 / ... / DB"), as the search places one.
   const databasePlaceOf = (page: Page) => foundDatabasePages[page.id]
     ?? (rowPages.has(page.id) ? { containerPageId: page.parentId ?? "" } : undefined);
   usePagePathsAbove(rows.flatMap((row) => row.page && (databasePlaceOf(row.page)
@@ -194,7 +190,7 @@ function LinkPicker({ inputRef, value, onValue, source, onPage, onAddress, onClo
   const collection = useNativeAutocomplete({ items: rows, query: value, onQuery: onValue, inputRef, listRef, popoverRef,
     label: t("linkEditor.urlAriaLabel"), keyOf: (row) => row.key, textOf: (row) => row.label, commitTab: false,
     // Past either end the arrows rest on the field, no row lit, where Enter
-    // does nothing, as Notion's (seen 2026-11-14).
+    // does nothing.
     wrap: "throughNone", onEnterNone: (event) => event.preventDefault(),
     onPick: (row) => (row.page ? onPage(row.page) : onAddress()), onClose });
 
@@ -227,7 +223,7 @@ function LinkPicker({ inputRef, value, onValue, source, onPage, onAddress, onClo
                   {row.page ? <PageIconGlyph emojiBox={20} page={row.page} size={pageIconSize} /> : <GlobeIcon size="regular" />}
                 </span>
                 <span className={rowStyles.tbLinkText}>
-                  {/* An archived page, or one under it, greys its title, as Notion's link field (PickerArchivedPage.tsx). */}
+                  {/* An archived page, or one under it, greys its title (PickerArchivedPage.tsx). */}
                   <span {...labelProps} className={rowStyles.tbLinkTitle} data-link-part="title"
                     data-archived={row.page && pageArchiveRoot(row.page, (id) => pagesById[id]) ? "" : undefined}>{row.label}</span>
                   {place?.length === 0 ? null : <span className={rowStyles.tbLinkPlace} data-link-part="place">
@@ -244,8 +240,8 @@ function LinkPicker({ inputRef, value, onValue, source, onPage, onAddress, onClo
 }
 
 /**
- * A page link's field while another part of its window has the focus, as
- * Notion's (seen 2026-11-12, a text's and a picture's link alike): the page's
+ * A page link's field while another part of its window has the focus (a
+ * text's and a picture's link alike): the page's
  * icon and title on a 28px chip, 4px higher than the field and 8px in from
  * it; a press — taking the focus, which its window reads as the field's —
  * gives back the empty field ("링크 수정 또는 페이지 검색") to search again.

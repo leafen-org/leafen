@@ -1,8 +1,8 @@
-/* A grouped timeline's group "더 불러오기" lane (TimelineGroupMoreLane), as
-   Notion's (seen 2026-11-27 in Chrome at 1440): 33px; on the canvas its 16px
-   arrow 6px before its faint words and its "⋯" 8px after them, held 3px in
-   at the canvas's start edge as the group's "+ 새로 만들기" is; beside a
-   table across the table over a row's faint line, its "⋯" at the end. */
+/* A grouped timeline's group "더 불러오기" lane (TimelineGroupMoreLane): 33px; on
+   the canvas its 16px arrow 6px before its faint words and its "⋯" 8px after
+   them, held 3px in at the canvas's start edge as the group's "+ 새로 만들기" is;
+   beside a table across the table over a row's faint line, its "⋯" at the
+   end. */
 .lane {
   grid-column: 1 / -1;
   z-index: 2;

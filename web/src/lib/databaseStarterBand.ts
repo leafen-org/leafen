@@ -1,19 +1,17 @@
 import type { GraphBlock } from "@/contentGraph";
 
 /**
- * A database page a template made shows Notion's "시작하기" band under its
- * views on the visit that made it (seen 2026-11-06, task tracker): the
+ * A database page a template made shows the "시작하기" band under its views
+ * on the visit that made it (a task tracker): the
  * template's example rows, which "샘플 페이지 삭제하기" sends to the trash, and
  * the tour Leafen knows for it.
  */
 export type DatabaseStarterBand = { samples: string[]; tour?: string };
 
 // The pages a template made its database on in this window, whose band shows
-// until the page is left. Notion's goes as the page does, toured or not, ×
-// or not: reloaded, opened again from the sidebar or in another tab while the
-// first still showed it, the task tracker and the goals tracker showed none
-// (seen 2026-12-07 in Chrome, four ways in two tabs); kept in the block, the
-// band stayed on every open until ×.
+// until the page is left: it goes as the page does, toured or not, × or not
+// (reloaded, opened again from the sidebar or in another tab, it shows
+// none); kept in the block, the band stayed on every open until ×.
 const madeHere = new Set<string>();
 const shown = new Map<string, number>();
 

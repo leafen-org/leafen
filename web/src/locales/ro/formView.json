@@ -7,6 +7,7 @@
   "closed": "Formular închis",
   "choose": "Alege",
   "copyLink": "Copiază linkul formularului",
+  "embedForm": "Încorporează formularul",
   "copyLinkFailed": "Nu s-a putut copia linkul formularului",
   "description": "Descriere",
   "duplicateQuestion": "Duplică întrebarea",
@@ -69,7 +70,8 @@
   "questionType": "Tip de întrebare",
   "linkedProperty": "Vezi proprietatea conectată",
   "shareForm": "Partajează formularul",
-  "noticeWeb": "Oricine are linkul poate completa acest formular.",
+  "noticeWeb": "Acest formular este public, așa că oricine are linkul lui poate răspunde.",
+  "publicFormCaution": "Nu pune în acest formular parole sau orice altceva ții secret.",
   "noticeWorkspace": "Doar membrii acestui spațiu de lucru pot completa acest formular.",
   "noticeWorkspaceNamed": "Acest formular este deschis doar membrilor din {{workspace}}.",
   "noticeClosed": "Acest formular este închis și nu mai primește răspunsuri noi.",
@@ -124,6 +126,7 @@
   "responseCopy": "Trimite-mi o copie pe e-mail",
   "responseCopyPhone": "Trimite o copie",
   "responseCopySent": "O copie a fost trimisă pe e-mailul tău",
+  "responseCopySentTo": "O copie a fost trimisă la {{address}}.",
   "responseCopyFailed": "Nu s-a putut trimite copia. Încearcă din nou într-o clipă.",
   "buttonColorDefault": "Implicit",
   "buttonColors": {
@@ -138,6 +141,7 @@
     "red": "Roșu"
   },
   "optionName": "Numele opțiunii",
+  "dragOption": "Trage pentru a muta {{name}}",
   "removeOption": "Șterge opțiunea",
   "optionNameNoComma": "Numele unei opțiuni nu poate conține virgulă.",
   "addOption": "Adaugă opțiune",

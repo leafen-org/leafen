@@ -1,5 +1,4 @@
-/* What "복원 시작" opens over the version history, as Notion's (seen
-   2026-09-30): what the restore brings back beside the version. */
+/* What "복원 시작" opens over the version history: what the restore brings back beside the version. */
 .historyRestoreLayer {
   position: absolute;
   inset: 0;
@@ -19,13 +18,12 @@
   position: relative;
   display: grid;
   grid-template-columns: 360px minmax(0, 1fr);
-  /* 2.5% of the window in from each side, as Notion's restore (measured
-     2026-11-07: 20 and 14 in an 800×546 window, 32 and 22 at 1280×880). */
+  /* 2.5% of the window in from each side. */
   width: 95%;
   height: 95%;
   overflow: hidden;
   /* Not a dialog card: the page's ground, 16px round and no shadow, over
-     the window shade (Notion's, measured 2026-11-08 light and dark). */
+     the window shade. */
   border-radius: 16px;
   background: var(--bg-default);
   box-shadow: none;
@@ -38,7 +36,7 @@
   border-inline-end: 1px solid var(--border-default);
 }
 
-/* Notion's restore column (measured 2026-11-07, 800×546): the page and
+/* The restore column: the page and
    time 24 in, 17px on 22px lines, their names in the text's color and the
    rest grey; under them what scrolls, 16 down and 24 in, its headings 40
    after what goes before and 12 over their items (6 over a list box). */
@@ -96,7 +94,7 @@ section > .historyRestoreHeading:has(+ .historyRestoreItems) {
   margin-top: 16px;
 }
 
-/* The option to restore the version's databases too (seen 2026-10-01):
+/* The option to restore the version's databases too:
    the question and its hint beside a 30px switch, off at first. */
 .historyRestoreOption {
   display: flex;
@@ -218,8 +216,7 @@ section > .historyRestoreHeading:has(+ .historyRestoreItems) {
   padding: 0 24px 24px;
 }
 
-/* The cards above "이 버전 복원" (Notion's, measured 2026-11-12 at 1440
-   dark): a 166×158 stack centred in the column, 40px under what is over it,
+/* The cards above "이 버전 복원": a 166×158 stack centred in the column, 40px under what is over it,
    cut at the column's sides. Four 166×123 cards with a 12px corner and a
    hairline lie back 27° under a 180px perspective about their centre, each
    8px below the one in front; the version to restore lies flat on top. */
@@ -259,7 +256,7 @@ section > .historyRestoreHeading:has(+ .historyRestoreItems) {
   will-change: transform;
 }
 
-/* Over and over (6.85s, Notion's): the restored card and its name fade
+/* Over and over (6.85s): the restored card and its name fade
    (0.55s) as the page as it is now takes the name, it drops behind the
    stack (0.2s), slides out to the right (0.53s), rises (0.5s), slides back
    in on top (0.57s) and takes the name again (0.43s), then rests (4.07s). */
@@ -417,8 +414,7 @@ section > .historyRestoreHeading:has(+ .historyRestoreItems) {
 }
 
 /* The version reads in the column the history's preview uses, 20px from
-   the sides and its title's line 84 down as the history's (Notion's
-   restore, measured 2026-11-07), measured against it. */
+   the sides and its title's line 84 down as the history's, measured against it. */
 .historyRestorePreview {
   min-width: 0;
   min-height: 0;

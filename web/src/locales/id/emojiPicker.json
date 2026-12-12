@@ -93,7 +93,8 @@
       "or": "atau",
       "placeholder": "Tempel tautan gambar…",
       "next": "Berikutnya",
-      "noImage": "Tidak ada gambar yang ditemukan di tautan ini."
+      "noImage": "Tidak ada gambar yang ditemukan di tautan ini.",
+      "pasteAnother": "Coba tautan lain dengan {{mod}}+V."
     },
     "pasteHint": "atau {{mod}}+V untuk menempelkan gambar atau tautan",
     "pasteLinkHint": "Tempel tautan gambar dengan {{mod}}+V",

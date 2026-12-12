@@ -35,7 +35,7 @@ function quickFiltersOf(view: GraphView): QuickFilter[] {
   return (Array.isArray(view.config.quickFilters) ? view.config.quickFilters : []) as QuickFilter[];
 }
 
-/** How many filters a phone's list counts: a property's once it has a value, as Notion's title does. */
+/** How many filters a phone's list counts: a property's once it has a value. */
 export function phoneFilterCount(view: GraphView, advancedCount: number) {
   return quickFiltersOf(view).filter((filter) => !isSingleFilter(filter) || !filterAwaitsValue(filter)).length + advancedCount;
 }
@@ -49,7 +49,7 @@ const shownQuery = (config: GraphView["config"]): PersonalQuery => ({
     .filter((filter) => !isSingleFilter(filter) || !filterAwaitsValue(filter)),
 });
 
-/** Whether the viewer's own filters and sorts show other rows than the view's: a filter still waiting for its value changes nothing, as Notion's. */
+/** Whether the viewer's own filters and sorts show other rows than the view's: a filter still waiting for its value changes nothing. */
 export function ownQueryChanged(view: GraphView, ownQuery?: PhoneOwnQuery | null) {
   return Boolean(ownQuery) && !sameViewQuery(shownQuery(view.config), shownQuery(ownQuery!.saved.config));
 }
@@ -59,26 +59,22 @@ const advancedPart = (config: GraphView["config"]): PersonalQuery => ({
 });
 
 /**
- * A phone's filters, as Notion's sheet "필터 N개" (seen 2026-10-24 at
- * 375px): while the viewer's own filters and sorts apply, an orange "모두에게
- * 저장" and a "⋯" ("초기화") over them; "정렬", the advanced filter while it
- * has rules, then the properties, those it filters first, the rest by name — each of those
- * blue with its value grey at its end and, while it is the viewer's own, an
- * orange dot — and "고급 필터" while it has none. "⋯" holds "초기화" and, for
- * an editor, "새 보기로 저장". A property's filter opens
- * over the list, its "완료" back to it. A dashboard's lists only the
- * properties it filters, then a small grey "+ 필터 추가하기" under them,
- * which opens "속성 필터링" over the whole sheet: a bare "필터 기준" search
- * over the other properties, their marks white and no "›", no advanced
- * filter, as Notion's iPhone (seen 2026-11-16 at 402, with and without a
- * filter).
+ * A phone's filters: while the viewer's own filters and sorts apply, an orange "모두에게 저장"
+ * and a "⋯" ("초기화") over them; "정렬", the advanced filter while it has rules, then the
+ * properties, those it filters first, the rest by name — each of those blue with its value
+ * grey at its end and, while it is the viewer's own, an orange dot — and "고급 필터" while it
+ * has none. "⋯" holds "초기화" and, for an editor, "새 보기로 저장". A property's filter opens over
+ * the list, its "완료" back to it. A dashboard's lists only the properties it filters, then
+ * a small grey "+ 필터 추가하기" under them, which opens "속성 필터링" over the whole sheet: a bare
+ * "필터 기준" search over the other properties, their marks white and no "›", no advanced
+ * filter.
  */
 export function PhoneFilterList({ view, properties, snapshot, editable, advanced, ownQuery, onSort, start, dashboard = false, onUpdateView }: {
   view: GraphView;
   properties: DbProperty[];
   snapshot: DatabaseFilterSnapshot;
   editable: boolean;
-  advanced: { count: number; add(): void; sheetEditor(onEmpty: () => void): ReactNode };
+  advanced: { count: number; items: number; add(): void; sheetEditor(onEmpty: () => void): ReactNode };
   ownQuery?: PhoneOwnQuery | null;
   /** "정렬" first, in the toolbar's sheet; the view settings' "필터" has none. */
   onSort?(): void;
@@ -103,7 +99,7 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
   usePhoneSheetHead(advancedOpen ? { title: labels.sheetAdvancedFilter, onBack: () => setAdvancedOpen(false) } : null);
   const commit = (next: QuickFilter[]) => onUpdateView({ ...view, config: { ...view.config, quickFilters: next.length ? next : undefined } });
   const filterOf = (propertyId: string) => quick.find((filter): filter is ViewFilter => isSingleFilter(filter) && filter.propertyId === propertyId);
-  // A property without a filter gets one at once, heading the list, as Notion's.
+  // A property without a filter gets one at once, heading the list.
   const openProperty = (propertyId: string) => {
     const property = properties.find(({ id }) => id === propertyId);
     // The database's own rule (the Sprint board's current sprint) opens nothing, as its pill.
@@ -135,12 +131,12 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
   const sorts = viewSorts(view);
   const sortsUnsaved = Boolean(saved) && unsaved({ sorts: view.config.sorts }, { sorts: saved?.config.sorts });
   const advancedUnsaved = Boolean(saved) && unsaved(advancedPart(view.config), advancedPart(saved!.config));
-  // One sort names its property, more say how many ("2"), as Notion's.
+  // One sort names its property, more say how many ("2").
   const sortValue = sorts.length === 1 ? properties.find(({ id }) => id === sorts[0]!.propertyId)?.name
     : sorts.length > 1 ? String(sorts.length) : undefined;
   const pageName = (id: string) => { const page = snapshot.pagesById[id]; return page ? pageNames.title(page) : ""; };
   // Those it filters first, the rest by name — the name property among them,
-  // not first as on a desktop — as Notion's (seen 2026-10-24 and 2026-11-11).
+  // not first as on a desktop.
   const filtered = quick.filter(isSingleFilter).map(({ propertyId }) => propertyId);
   const ordered = [...filtered.flatMap((id) => properties.filter((property) => property.id === id)),
     ...properties.filter(({ id }) => !filtered.includes(id)).sort((left, right) => left.name.localeCompare(right.name, activeDateLocale()))];
@@ -156,7 +152,7 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
   const editing = open ? filterOf(open) : undefined;
   const editingProperty = editing ? properties.find(({ id }) => id === editing.propertyId) : undefined;
   const editingIndex = editing ? quick.indexOf(editing) : -1;
-  // Its rows' "›" Notion's larger one (PhoneSheetWideMore), the sheets it opens keeping theirs.
+  // Its rows' "›" the larger one (PhoneSheetWideMore), the sheets it opens keeping theirs.
   return (
     <PhoneSheetWideMore>
     <div className={`${sheetStyles.stack} ${sheetStyles.propertyRows}`} data-phone-filter-list>
@@ -190,7 +186,7 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
       {advanced.count > 0 ? (
         <PhoneSheetGroup>
           <PhoneSheetRow icon={marked(<Settings size="regular" />, advancedUnsaved)} label={<span className={styles.markLabel}>{labels.sheetAdvancedFilter}</span>}
-            value={labels.advancedFilterPill(advanced.count)} onPress={() => setAdvancedOpen(true)}
+            value={labels.advancedFilterPill(advanced.items)} onPress={() => setAdvancedOpen(true)}
             data={{ "data-advanced-filter": "", "data-applied": "true" }} />
         </PhoneSheetGroup>
       ) : null}
@@ -220,7 +216,7 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
         onPick={(property) => openProperty(property.id)} />}
       {adding ? (
         <PhoneSheet title={t("sheetFilterByProperty")} onClose={() => setAdding(false)} data={{ "data-phone-filter-by-property": "" }}>
-          {/* Each widget source's properties apart under its name, as Notion's iPhone (2026-11-17). */}
+          {/* Each widget source's properties apart under its name. */}
           {dashboardSources ? <DashboardFilterPropertyPicker sheet multiSource sources={dashboardSources} exclude={filtered}
             onPick={(propertyId) => { setAdding(false); openProperty(propertyId); }} />
             : <DatabasePropertyPicker sheet keepOrder sheetOpensMore={false} emptyApart placeholder={labels.filterBy} properties={ordered.filter(({ id }) => !filtered.includes(id))}
@@ -248,7 +244,7 @@ export function PhoneFilterList({ view, properties, snapshot, editable, advanced
           onClose={() => setMultiEdit(null)} />
       ) : null}
       {more && ownQuery ? (
-        // "⋯", as Notion's (seen 2026-10-24): a sheet without a title over the list.
+        // "⋯": a sheet without a title over the list.
         <PhoneSheet size="half" title="" label={labels.filterMoreActions} onClose={() => setMore(false)} data={{ "data-own-view-query-actions": "" }}>
           <div className={styles.moreActions}>
             <PhoneSheetGroup>

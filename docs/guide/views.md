@@ -79,8 +79,10 @@ database only you can open, they save at once.
 
 A pill's **⋯** menu has **Add to advanced filter** and **Remove filter**.
 **Add advanced filter** adds a list of rules that all (**And**) or any
-(**Or**) must match; **Add filter rule** adds a rule and
-**Add filter group** a group that holds rules of its own. A group can hold
+(**Or**) must match; **Add filter rule** adds a copy of the last rule,
+ready for its new value, and **Add filter group** a group that holds rules
+of its own and joins them the other way from the group it sits in (**Or**
+inside **And**). A group can hold
 one more group, and that one rules only. A filter given through the API
 nests one group less: its top **and** or **or** can hold another, and that
 one conditions only.
@@ -114,6 +116,11 @@ adds another, applied when the ones before it tie; drag a sort to reorder
 them. **Delete sort** removes them all. A column's menu has
 **Sort ascending** and **Sort descending**.
 
+Text sorts the way your screen's language orders it: numbers inside text by
+their value ("a9" before "a10"), a letter's case aside, and on a Korean screen
+Hangul before Latin letters. The API and agents get Unicode's default order,
+where Latin letters come first. Rows with no value come last either way.
+
 ### Group
 
 **Settings** › **Group** › **Group by** chooses the property. Then:
@@ -121,7 +128,15 @@ them. **Delete sort** removes them all. A column's menu has
 - **Sort** orders the groups: **Manual** (drag them), or by value;
 - **Hide empty groups**;
 - **Groups** lists every group with a pin, to keep it first, and an eye, to
-  hide it (**Hide all**, **Show all**);
+  hide it (**Hide all**, **Show all**). An eye also brings back an empty group
+  **Hide empty groups** left out. The list goes by the rows the search and
+  filters leave, so a group they empty is listed with the hidden ones; once
+  you press any eye, each group keeps what the list shows then, so a shown
+  group stays — with its way to clear the search or filter — when a search or
+  filter leaves it empty, and a hidden one stays hidden when its rows return.
+  With sub-items on, a sub-item shown under its parent sits in its top row's
+  group and counts there, and the list goes by the rows the sub-item option
+  shows;
 - a Status property groups by **Option** or **Group** (**Status by**);
 - a Date groups by **Day**, **Week**, **Month**, **Year** or **Relative**
   (**Date by**), with **Start week on**;
@@ -131,7 +146,8 @@ them. **Delete sort** removes them all. A column's menu has
   value or **Range** (**Number by**), with **Group range** and **Group every**.
 
 A board can also **Sub-group**, splitting each column into rows.
-**Remove grouping** ends it.
+**Remove grouping** ends it, and **Learn about grouping** under it opens this
+section in a new tab.
 
 ### Conditional color
 
@@ -147,7 +163,8 @@ opens beside the view), **Center peek** (a window over the view) or
 **Full page**. A table, board, list, gallery, timeline, chart and map have a
 **Load limit** — how many rows show before **Load more**: 10, 25, 50 or 100.
 Left unchosen, a table, list and gallery show 50 rows at first, a board 25
-cards in each column, and a feed 10 posts.
+cards in each column, and a feed 10 posts; each **Load more** then shows 50
+more (a board 20 in each column), or as many as the chosen limit.
 
 ## Layouts
 
@@ -228,7 +245,11 @@ middle of the bars where it is. Dragging a bar or its ends changes the
 dates. With **More settings** › **Dependencies** on, arrows between bars show
 which rows block others, and moving one row can shift the rows that depend on
 it (**Shift & maintain time between items**, **Shift only when dates
-overlap** or **Do not automatically shift**, and **Avoid weekends**). Drag
+overlap** or **Do not automatically shift**, and **Avoid weekends**). Shifting
+only when dates overlap pushes the edited row's successors later and pulls its
+predecessors earlier, each moved row going on the same way only; when the
+shifts would come back around a loop of links to a row they came from, no row
+shifts and the edited row alone takes its new dates. Drag
 from the dot at a bar's end to another bar to link them: once the line reaches
 a bar it stays on it until it reaches another, and letting go anywhere but
 **New** links to that bar. Let go on **New** under the bars and a row starts
@@ -271,6 +292,10 @@ A chart of the rows. **Edit chart** (or **Settings**) opens its settings:
   which shows the picture and offers **Copy as PNG**, **Download PNG** and
   **Download SVG**.
 
+**Learn about charts**, at the end of a chart's settings, under **Edit chart**
+on its **Layout** screen and in a new chart's window, opens this section in a
+new tab.
+
 A new chart counts rows by the first Status, Select or Multi-select property;
 with none, by the first Date, Person or Number; with none of those either, by
 the first property it can group by at all, such as a checkbox or text, the
@@ -294,8 +319,9 @@ Charts, tables, lists and other views side by side, each a widget showing a
 data source of its own. **Edit** (or **Edit dashboard** on an empty one)
 lets you add, move and resize widgets: **Add to row**, **Add to new row**,
 **Resize widgets**, **Move to row above**, **Move to row below**,
-**Move left**, **Move right** and **Snap to view height**. A dashboard holds
-up to 12 widgets, 4 in a row. A widget's menu has **Duplicate** and
+**Move left**, **Move right** and **Snap to view height**. A dashboard just
+made, from a view tab's **+** or from `/`, opens ready for editing, its first
+widget's place showing. A dashboard holds up to 12 widgets, 4 in a row. A widget's menu has **Duplicate** and
 **Delete**. **Done** ends editing. A dashboard's settings have
 **Show icons in heading**.
 
@@ -304,7 +330,8 @@ up to 12 widgets, 4 in a row. A widget's menu has **Duplicate** and
 Rows as posts, one under another, each showing its page's content, its
 comments and how many people viewed it. Its layout options are
 **Show page icon**, **Wrap properties**, **Show author byline** (on),
-**Open pages in** and **Load limit**. It shows 10 posts at first.
+**Open pages in** and **Load limit**. It shows 10 posts at first, then
+**New page** in the posts' column and **Load more** across the view.
 
 ## Names, limits and defaults
 

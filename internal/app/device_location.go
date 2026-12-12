@@ -38,7 +38,7 @@ var deviceCountries = sync.OnceValue(func() *maxminddb.Reader {
 	return reader
 })
 
-// Notion names countries as ISO 3166 does ("Korea, Republic of"); these are the
+// Countries go by their ISO 3166 names ("Korea, Republic of"); these are the
 // names the data has otherwise, apart from Taiwan and Kosovo, which it keeps.
 var deviceCountryNames = map[string]string{
 	"AX": "Åland Islands", "BL": "Saint Barthélemy", "BN": "Brunei Darussalam",

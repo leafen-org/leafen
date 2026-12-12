@@ -7,6 +7,7 @@
   "closed": "양식 닫힘",
   "choose": "선택",
   "copyLink": "폼 링크 복사하기",
+  "embedForm": "이 양식 임베드",
   "copyLinkFailed": "양식 링크를 복사하지 못했습니다",
   "description": "설명",
   "duplicateQuestion": "질문 복제",
@@ -65,7 +66,8 @@
   "questionType": "질문 유형",
   "linkedProperty": "연결된 속성 보기",
   "shareForm": "양식 공유",
-  "noticeWeb": "링크가 있는 모든 사용자가 이 양식을 작성할 수 있습니다.",
+  "noticeWeb": "공개 양식이라 링크를 가진 누구나 응답할 수 있습니다.",
+  "publicFormCaution": "비밀번호처럼 남에게 알려선 안 되는 정보는 이 양식에 적지 마세요.",
   "noticeWorkspace": "이 워크스페이스의 멤버만 이 양식을 작성할 수 있습니다.",
   "noticeWorkspaceNamed": "{{workspace}} 멤버만 응답할 수 있는 양식입니다.",
   "noticeClosed": "닫힌 양식이라 새 응답을 받지 않습니다.",
@@ -112,6 +114,7 @@
   "responseCopy": "이메일로 사본 받기",
   "responseCopyPhone": "사본 보내기",
   "responseCopySent": "사본을 이메일로 보냈습니다",
+  "responseCopySentTo": "{{address}}(으)로 사본을 보냈습니다.",
   "responseCopyFailed": "사본을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
   "buttonColorDefault": "기본값",
   "buttonColors": {
@@ -126,6 +129,7 @@
     "red": "빨간색"
   },
   "optionName": "옵션 이름",
+  "dragOption": "드래그하여 {{name}} 이동",
   "removeOption": "옵션 삭제",
   "optionNameNoComma": "옵션 이름에는 쉼표를 넣을 수 없습니다.",
   "addOption": "옵션 추가",

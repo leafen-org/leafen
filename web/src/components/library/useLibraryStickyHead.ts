@@ -1,8 +1,7 @@
 import { type RefObject, useLayoutEffect } from "react";
 
 /**
- * Keeps the list's head under the top bar as the list scrolls, as Notion's
- * (seen 2026-11-03). The table scrolls sideways in its own box, which a sticky
+ * Keeps the list's head under the top bar as the list scrolls. The table scrolls sideways in its own box, which a sticky
  * head would stick to, so the head follows the page's scroll instead.
  */
 export function useLibraryStickyHead(ref: RefObject<HTMLElement | null>) {

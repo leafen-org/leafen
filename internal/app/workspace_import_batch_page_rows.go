@@ -69,11 +69,16 @@ func loadWorkspaceImportBatchPagesFor(app core.App, jobID string, positions []in
 }
 
 // loadWorkspaceImportBatchPagesLeft are the next pages no document went into
-// or under, made as the batch ends: folders with nothing to import and the
-// files that couldn't be read, which the log names.
+// or under, made as the batch ends: folders with nothing to import. A file
+// that couldn't be read gets no page of its own — the log's line says it
+// didn't come in, and an empty page would only clutter the place imported
+// into; its page is made only when something of the batch goes under it
+// (loadWorkspaceImportBatchPagesFor), and the same file chosen again makes it
+// then, under the ID kept for it (reopenWorkspaceImportBatch).
 func loadWorkspaceImportBatchPagesLeft(app core.App, jobID string) ([]workspaceImportBatchPageRow, error) {
 	rows := []workspaceImportBatchPageRow{}
 	err := app.DB().NewQuery(workspaceImportBatchPageRowsSQL + `
+			AND [[item]].[[state]] <> 'failed'
 		ORDER BY [[item]].[[position]] LIMIT {:limit}
 	`).Bind(dbx.Params{"jobId": jobID, "limit": workspaceImportBatchPagesPerTurn}).All(&rows)
 	return rows, err

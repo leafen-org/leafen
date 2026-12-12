@@ -8,8 +8,7 @@ import styles from "./DatabaseTouchMenuWindow.module.css";
 import { Backdrop } from "@/lib/overlayLayer";
 
 /**
- * A database toolbar's filter or sort on a touch screen wider than a phone,
- * as Notion's iPad (seen 2026-11-12 in iPad Safari 1210 and 834 wide, dark):
+ * A database toolbar's filter or sort on a touch screen wider than a phone:
  * not a list under its button but a window in the screen's middle over the
  * sheets' shade (DatabaseTouchMenuWindow.module.css), headed as a sheet ("필터 추가" or "새 정렬" on the
  * head's top line, a blue "완료" at its end, a line under its 44), then the

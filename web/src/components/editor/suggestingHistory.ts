@@ -37,12 +37,12 @@ const GROUP_MS = 1000;
 const LIMIT = 100;
 
 /**
- * The person's suggestions in suggesting mode as undo steps, as Notion's ⌘Z
- * and ⌘⇧Z take back and make again what was typed, deleted and formatted
- * while suggesting (measured 2026-11-29 in Chrome: typed words, a word
- * suggested away and bold over a word each went with one ⌘Z, and ⌘⇧Z
- * suggested the typed words again; a line Enter suggested went with the
- * next ⌘Z). Each step is taken back through the suggestion route, as the
+ * The person's suggestions in suggesting mode as undo steps: ⌘Z and ⌘⇧Z
+ * take back and make again what was typed, deleted and formatted while
+ * suggesting (typed words, a word suggested away and bold over a word each
+ * go with one ⌘Z, and ⌘⇧Z suggests the typed words again; a line Enter
+ * suggested goes with the next ⌘Z). Each step is taken back through the
+ * suggestion route, as the
  * suggestion was made (`replay`), which answers with the step that makes it
  * again. A step holds its ops in the order they were done; undo and redo
  * each replay them last first, so ⌘⇧Z makes letters typed in a row again

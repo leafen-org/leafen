@@ -13,7 +13,7 @@ import { TeamspaceHeadCount } from "./TeamspaceHeadCount";
 import { TeamspaceJoinButton } from "./TeamspaceJoinButton";
 import { TeamspaceMembersView } from "./TeamspaceMembersView";
 import { TeamspaceSecurityTab, TeamspaceSettingsGeneral } from "./TeamspaceSettingsTabs";
-import { teamspaceLeaveLock } from "./teamspaceDialogModel";
+import { teamspaceLeaveLock, type DialogTeamspace } from "./teamspaceDialogModel";
 import { teamspaceLeaveQuestion } from "./teamspaceLeaveQuestion";
 import type { TeamspaceDialogController } from "./useTeamspaceDialog";
 import styles from "./TeamspaceSettings.module.css";
@@ -21,12 +21,15 @@ import { ReadFailed } from "@/components/ReadFailed";
 import nameFieldStyles from "../settings/NameInPlaceField.module.css";
 import { caretAtEnd, nameFieldKeyDown } from "../settings/nameInPlaceField";
 import { ownWords } from "@/lib/textDirection";
+import { useTeamspacesShown } from "@/lib/teamspaceShownAtPress";
+
+const NONE_SELECTED: DialogTeamspace[] = [];
 
 export type TeamspaceSettingsTab = "settings" | "members" | "security";
 
 
 /**
- * A teamspace's settings, as Notion's (seen 2026-10-06): its icon, name and
+ * A teamspace's settings: its icon, name and
  * member count over "설정", "멤버" and "보안". Every change is saved at once;
  * leaving and archiving close it. Beside the count the reader's place in it
  * (TeamspaceJoinButton): "✓ 참여 중" leaves it, and someone outside — come by
@@ -41,16 +44,18 @@ export function TeamspaceSettingsPanel({ controller, titleId, initialInvite = fa
 }) {
   const { t } = useTranslation(["teamspaceDialog", "common"]);
   const { notify } = useProductToast();
-  // Its members first, as Notion's "팀스페이스 설정" opens every time (seen 2026-11-06, after looking at another tab too).
+  // Its members first.
   const [tab, setTab] = useState<TeamspaceSettingsTab>(initialInvite ? "members" : initialTab ?? "members");
   const [renaming, setRenaming] = useState<string | null>(null);
   const [iconPicking, setIconPicking] = useState(false);
   // Its picker opens on "아이콘", its middle under the icon's, 4px down, over the window rather than in the
-  // dialog, as Notion's teamspace settings (seen 2026-11-16 at 1440: picker 265,150 under the 64px icon at 437,82).
+  // dialog.
   const iconRef = useRef<HTMLButtonElement>(null);
   const iconAnchor = usePageIconPickerAnchor(iconPicking, iconRef);
   const [archiving, setArchiving] = useState(false);
-  const { busy, canManageSelected, selected } = controller;
+  const { busy, canManageSelected } = controller;
+  // A name or icon pressed shows here at once, until its answer is the dialog's (lib/teamspaceShownAtPress.ts).
+  const selected = useTeamspacesShown(controller.selected ? [controller.selected] : NONE_SELECTED, true)[0];
   if (!selected) {
     // Not read: what failed with a way to read again, not "none joined"; nothing while it is read.
     return <div className={styles.head}>{closeButton ? <span className={styles.closeSlot}>{closeButton}</span> : null}
@@ -58,11 +63,10 @@ export function TeamspaceSettingsPanel({ controller, titleId, initialInvite = fa
         : controller.loading ? null : <p className={styles.muted}>{t("teamspaceDialog:noneJoined")}</p>}</div>;
   }
   const teamspace = selected;
-  // Every tab for everyone who opens it, its controls its owners' alone (Notion's code and seen 2026-11-18 for a
-  // workspace owner and a restricted member who are only its members).
+  // Every tab for everyone who opens it — a workspace owner or a restricted member who is only its
+  // member too — its controls its owners' alone.
   const tabs: TeamspaceSettingsTab[] = ["settings", "members", "security"];
-  // Its people, those of its groups counted in once each, as Notion's "N 멤버" (seen 2026-11-16: a teamspace made
-  // from a group of two with its maker in it, "2 멤버"; one of a group of its maker alone, "1 멤버") — the server's
+  // Its people, those of its groups counted in once each — the server's
   // count (teamspace_summary.go); the list, at once after a change, while it holds people alone.
   const listCountsPeople = controller.members.length > 0 && !controller.memberCursor
     && controller.members.every((member) => member.principalType === "user");
@@ -79,7 +83,7 @@ export function TeamspaceSettingsPanel({ controller, titleId, initialInvite = fa
   const leaveLock = teamspaceLeaveLock(teamspace, ownerCount);
 
   async function leave() {
-    // The sidebar's question and notice, as Notion asks the same (useSidebarTeamspaceActions).
+    // The sidebar's question and notice (useSidebarTeamspaceActions).
     if (!await confirmAction(teamspaceLeaveQuestion(teamspace.name))) return;
     if (await controller.leaveSelected(t("teamspaceDialog:notice.leftName", { name: teamspace.name }))) {
       notify(t("teamspaceDialog:notice.leftName", { name: teamspace.name }), "success");

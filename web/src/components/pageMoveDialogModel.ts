@@ -5,6 +5,7 @@ import type { Page } from "@/types";
 import { foldSearchText } from "@/lib/textMatch";
 import { pageTrashRoot } from "@/lib/pageTrash";
 import { pageSearchRank } from "@/lib/pageSearchRank";
+import { placeSearchScore } from "./movePlaceSearch";
 import { bodyOrderedChildren, childTreePages, privateRootPages, rootTreePages } from "./sidebar/pageTreeModel";
 import { untitledDatabaseSourcesName } from "./editor/databaseTitles";
 import type { InlineDatabaseProjection } from "@/workspaceMembershipWire.generated";
@@ -34,11 +35,7 @@ export const MOVE_REMOTE_PAGE_LIMIT = 64;
 /**
  * Before a search, a move window suggests the pages the reader last moved
  * something into, then the pages they visited last, each newest first: of
- * the last ten visited, those it may go to, and ten pages in all, as
- * Notion's (seen 2026-11-10: seven left of ten once the moving page, the two
- * under it and its parent were left out; 2026-11-19 in two Chrome tabs: the
- * place a page was just moved into led the next move's suggestions — its
- * parent now —, a third place moved into put the tenth visited page out).
+ * the last ten visited, those it may go to, and ten pages in all.
  */
 export const MOVE_RECENT_LIMIT = 10;
 
@@ -118,10 +115,7 @@ export function appendMovePosition(
 /**
  * The order of a search's answers: how well each answers it, then, of those
  * answering equally well, the pages the reader visited last, newest first,
- * then the rest by name — as Notion's move window lists its equal answers
- * (seen 2026-11-18 in two Chrome tabs at 1440: four pages named alike, each
- * visited in turn, came first in the order they were visited last, newest
- * first, in the page's window and the block's alike).
+ * then the rest by name.
  */
 function bySearchAnswer(recentPageIds: readonly string[] | undefined) {
   const visited = new Map((recentPageIds ?? []).map((id, index) => [id, index]));
@@ -131,7 +125,7 @@ function bySearchAnswer(recentPageIds: readonly string[] | undefined) {
     left.score - right.score || visit(left) - visit(right) || left.label.localeCompare(right.label);
 }
 
-/** How well a place answers a search, by its name alone (pageSearchRank), folded as search folds it (foldSearchText). */
+/** How well a page answers a search, by its name alone (pageSearchRank), folded as search folds it (foldSearchText); a place by placeSearchScore. */
 export function scoreDestination(label: string, query: string, base: number) {
   if (!query) return base;
   return pageSearchRank(foldSearchText(label), query);
@@ -146,10 +140,9 @@ export function moveDestinations(input: MoveTreeInput & MoveSuggestionInput & {
   const normalizedQuery = foldSearchText(query.trim());
   const sourceParentLocked = movingSourceParentLocked(input);
   // A page moves to the top of the reader's private pages or of a teamspace,
-  // or under a page anywhere in the workspace. As Notion's list does, its
+  // or under a page anywhere in the workspace. Its
   // parent isn't offered — a page or, for a page at the top, the private
-  // pages or teamspace it is at the top of (seen 2026-11-11: no "개인 페이지"
-  // for a private page at the top) — but as a place it was just moved into
+  // pages or teamspace it is at the top of — but as a place it was just moved into
   // (suggestedPages); a search shows it, the pages under it, a locked page
   // and a database a database can't go into dimmed, which the suggestions
   // leave out; a locked database is a choice (lockRefused).
@@ -159,7 +152,7 @@ export function moveDestinations(input: MoveTreeInput & MoveSuggestionInput & {
     place,
     label: place.label,
     path: place.path,
-    score: scoreDestination(place.label, normalizedQuery, index),
+    score: placeSearchScore(place.label, normalizedQuery, index),
     disabled: sourceParentLocked,
     disabledReason: sourceParentLocked ? lockedParentLabel : undefined,
   }));
@@ -185,8 +178,7 @@ export function moveDestinations(input: MoveTreeInput & MoveSuggestionInput & {
 }
 
 /**
- * The groups a move list's rows fall in, in their order, as Notion's (seen
- * 2026-11-13): "추천" — the private pages and, before a search, the pages
+ * The groups a move list's rows fall in, in their order: "추천" — the private pages and, before a search, the pages
  * visited last —, "팀스페이스", and a search's "페이지".
  */
 export type MoveGroup = "suggested" | "teamspaces" | "pages";
@@ -218,8 +210,7 @@ type MoveTreeInput = {
  * The pages right under a row of a move window's tree, in the sidebar's
  * order by hand (pageTreeModel): under a place the pages at its top — the
  * private ones the sidebar's private section lists — and under a page its
- * sub-pages. One order whatever the sidebar's sections are sorted by, as
- * Notion's (seen 2026-11-10).
+ * sub-pages. One order whatever the sidebar's sections are sorted by.
  */
 function treePagesUnder(parent: MoveDestination, pagesById: Record<string, Page>, workspaceId: string, shared?: ReadonlySet<string>) {
   const pages = Object.values(pagesById).filter((page) => page.workspaceId === workspaceId);
@@ -264,7 +255,7 @@ function movingSourceParentLocked(input: MoveTreeInput) {
 /**
  * A page as a place to move to: dimmed when it is the moving page, under it,
  * locked (lockRefused), or a database the moving database can't go into (databaseRefused),
- * with no word of why, as Notion's search shows them (seen 2026-11-10); every
+ * with no word of why; every
  * page is when the moving page's parent is locked.
  */
 function pageDestination(page: Page, input: MoveTreeInput, score: number): MoveDestination {
@@ -287,12 +278,11 @@ function pageDestination(page: Page, input: MoveTreeInput, score: number): MoveD
 }
 
 /**
- * The pages right under a suggestion, as Notion's move list opens it (seen
- * 2026-10-01): under a place its top pages, under a page its child pages, in
+ * The pages right under a suggestion: under a place its top pages, under a page its child pages, in
  * the sidebar's order by hand (treePagesUnder), without the pages moving, a
- * locked page (seen 2026-11-10) or, for a database, a database
+ * locked page or, for a database, a database
  * (databaseRefused). The moving page's parent is one: chosen,
- * the page goes last in it, as Notion's.
+ * the page goes last in it.
  */
 export function moveTreeChildren(parent: MoveDestination, input: MoveTreeInput): MoveDestination[] {
   const moving = new Set([input.movingPage.id, ...(input.alsoMovingIds ?? [])]);
@@ -309,8 +299,7 @@ export type MoveListRow =
 /**
  * The move list's rows, a page's and a block's alike: what a search found as
  * it is; without one, the suggestions as a tree, each opened one followed by
- * the places under it, or "하위 페이지 없음", as Notion's (seen 2026-10-01;
- * a block's the same, 2026-11-10). A row's key is its place in the tree, its
+ * the places under it, or "하위 페이지 없음". A row's key is its place in the tree, its
  * group that of the suggestion it is under (MoveGroup).
  */
 export function moveListRows(input: {
@@ -341,9 +330,7 @@ export function moveListRows(input: {
 
 /**
  * Whether a move took a private page into a teamspace, to its top or under
- * one of its pages: Notion's notice then offers no "실행 취소" (seen
- * 2026-11-16 at 1440, by "옮기기" and by ⌘⇧P: to a teamspace it says the
- * place alone, under its page "이동" alone), where a teamspace's page moved
+ * one of its pages: the notice then offers no "실행 취소", where a teamspace's page moved
  * to another teamspace or to the private pages keeps it.
  */
 export function movedOutOfPrivate(before: { teamspaceId?: string | null }, after: { teamspaceId?: string | null }) {
@@ -365,8 +352,7 @@ type BlockMoveInput = {
   sourcePageId: string;
   /**
    * Whether that page is a choice: always (a page to add something to), never, in the tree alone ("페이지 위치"), or,
-   * for a block's move, in the tree and as a place last moved into, not as one visited nor in a search, as Notion's
-   * (seen 2026-11-22 and 2026-11-30 in two Chrome tabs each); chosen, the block goes last on it.
+   * for a block's move, in the tree and as a place last moved into, not as one visited nor in a search; chosen, the block goes last on it.
    */
   sourcePage?: "always" | "browsing" | "tree" | "never";
   /** Why a page can't be chosen for this choice, if it can't; true dims it with no word of why. */
@@ -378,8 +364,8 @@ type BlockMoveInput = {
   /**
    * The pages moving with the blocks, the sub-pages among them or in them:
    * as a page's own move (pageDestination), they and the pages under them
-   * are dimmed in a search and left out of the suggestions and the tree (seen
-   * 2026-11-19, a page block's "옮기기").
+   * are dimmed in a search and left out of the suggestions and the tree (a
+   * page block's "옮기기" too).
    */
   movingPageIds?: readonly string[];
   /** Where a page is, as its second line says once searched. */
@@ -410,8 +396,7 @@ export function inlineDatabaseChoice(database: InlineDatabaseProjection): Page {
 /**
  * A page to choose; a locked one, a database a database can't go into, one
  * moving with the blocks (movingWithBlocks) or one the person can't edit is
- * dimmed with no word of why, its place still said, as Notion's search shows
- * it (seen 2026-11-10, 2026-11-11, 2026-11-19, 2026-11-29).
+ * dimmed with no word of why, its place still said.
  */
 function blockPageDestination(page: Page, input: BlockMoveInput, score: number): MoveDestination {
   const unavailable = input.unavailable(page), reason = unavailable === true ? undefined : unavailable;
@@ -437,7 +422,7 @@ function blockMoveChoice(page: Page, input: BlockMoveInput, searching: boolean) 
 /**
  * A page the suggestions and the tree may show: a choice, not locked (lockRefused), not a
  * database a database can't go into, and not moving with the blocks, which
- * Notion's leave out (seen 2026-11-10, 2026-11-11, 2026-11-19).
+ * the suggestions leave out.
  */
 function blockMoveBrowsable(page: Page, input: BlockMoveInput) {
   return blockMoveChoice(page, input, false) && !lockRefused(page, input.intoItems) && !databaseRefused(page, input.databaseMoving)
@@ -479,9 +464,7 @@ export function blockMoveDestinations(input: BlockMoveInput & MoveSuggestionInpu
 /**
  * The pages under a block's suggestion, as moveTreeChildren's for a page;
  * with inlineDatabases, a page's also the databases its body holds, in the
- * body's order among its sub-pages, as Notion's "다음으로 이동:" opens a page
- * (seen 2026-11-11: a database, an untitled one as "새 데이터베이스", then a
- * sub-page, each database with no toggle of its own) — none while a
+ * body's order among its sub-pages — none while a
  * database moves (databaseRefused).
  */
 export function blockMoveTreeChildren(parent: MoveDestination, input: BlockMoveInput): MoveDestination[] {

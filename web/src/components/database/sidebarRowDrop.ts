@@ -87,7 +87,7 @@ function withRowContent(rowId: string, hasContent: boolean) {
   };
 }
 
-/** The row dropped chosen in its view once drawn, as Notion's. */
+/** The row dropped chosen in its view once drawn. */
 function chooseRow(body: HTMLElement, rowId: string, tries = 120) {
   const root = body.querySelector(`[${VIEW_CHOICE_ROOT}]`);
   if (root && !root.dispatchEvent(new CustomEvent<ViewTabChoose>(VIEW_TAB_CHOOSE, { cancelable: true, detail: { at: rowId } }))) return;
@@ -106,11 +106,11 @@ type Drop = {
 };
 
 /**
- * A sidebar page dropped on a database's view in a page's body, as Notion's:
- * it becomes a row where it was dropped, with the values the view's filters
- * and the group ask for, chosen — or, onto a row's middle, that row's
- * sub-page — and the page's ⌘Z puts it back where it was, ⌘⇧Z there again.
- * Shown at the press; refused, it goes back and says why.
+ * A sidebar page dropped on a database's view in a page's body: it becomes a
+ * row where it was dropped, with the values the view's filters and the group
+ * ask for, chosen — or, onto a row's middle, that row's sub-page — and the
+ * page's ⌘Z puts it back where it was, ⌘⇧Z there again. Shown at the press;
+ * refused, it goes back and says why.
  */
 export function dropSidebarPageInRows({ products, store, snapshot, placeInView, body, page, landing }: Drop) {
   const session = products.session!, menu = products.pageMenu;

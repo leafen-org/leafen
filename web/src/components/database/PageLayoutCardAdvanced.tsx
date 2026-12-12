@@ -8,17 +8,14 @@ import styles from "./PageLayoutCardPopover.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
 /**
- * A relation's own card's "고급 ›", as Notion's builder (seen 2026-11-14 at
- * 1440): a row of the card's moves between "속성 그룹에 추가" and "레이아웃에서
- * 제거", a gear before its name and its "›" at its end in the icons' grey.
- * Pointed at or pressed it opens its menu beside the row, level with the
- * row's middle: "↗ 관계형 그룹으로 전환 — 최소화 또는 반응형 페이지 섹션 지원",
- * which turns the card into a relations group holding the relation. Pointing
- * at another move closes it; Escape or ← gives the keys back to the row. After
- * Escape on a menu the pointer opened, the row stays lit with no ring and a
- * typed letter lands nowhere, as Notion's (measured twice on 2026-11-15 in
- * Chrome 1440 in different tabs, no script before the key, the screen and one
- * typed letter after it); from the keys it wears the keyboard's ring.
+ * A relation's own card's "고급 ›": a row of the card's moves between "속성 그룹에
+ * 추가" and "레이아웃에서 제거", a gear before its name and its "›" at its end in the
+ * icons' grey. Pointed at or pressed it opens its menu beside the row, level
+ * with the row's middle: "↗ 관계형 그룹으로 전환 — 최소화 또는 반응형 페이지 섹션 지원", which turns
+ * the card into a relations group holding the relation. Pointing at another
+ * move closes it; Escape or ← gives the keys back to the row. After Escape on
+ * a menu the pointer opened, the row stays lit with no ring and a typed letter
+ * lands nowhere; from the keys it wears the keyboard's ring.
  */
 export function PageLayoutCardAdvanced({ onGroup }: { onGroup(): void }) {
   const { t } = useTranslation("pageLayout");
@@ -36,7 +33,7 @@ export function PageLayoutCardAdvanced({ onGroup }: { onGroup(): void }) {
     return placeBeside(at, size, viewport, { gap: 0, offsetTop: (at.bottom - at.top - size.height) / 2,
       prefer: row.current && readsRightToLeft(row.current) ? "left" : "right" });
   } : null, [open], undefined, { kind: "picker", restoreFocus: false, onEscape: () => back(!keyed), onOutsidePress: () => setOpen(false), inside: () => [row.current] });
-  // Another of the card's moves pointed at closes it, as Notion's.
+  // Another of the card's moves pointed at closes it.
   useEffect(() => {
     const moves = row.current?.parentElement;
     if (!open || !moves) return undefined;

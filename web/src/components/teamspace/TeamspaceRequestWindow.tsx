@@ -7,17 +7,14 @@ import { teamspaceGlyph } from "./KeptIconGlyph";
 import styles from "./TeamspaceRequestWindow.module.css";
 
 /**
- * The window a closed teamspace's "요청" opens, as Notion's (its code, read
- * 2026-11-17 — TeamInviteLinkRequestModal, which its teamspace button opens
- * for a closed teamspace the reader isn't in): 420 wide, 15 in, "〈icon〉
- * 〈팀〉 팀에 대한 액세스 요청" with 10 under it, and 15 lower the foot with
- * "팀스페이스 관리자가 요청을 승인하거나 거부할 수 있습니다." (small, grey; Notion's
- * 거절 in the screen words' 거부) and a
- * blue "요청" 20 after it. Between them "메시지(선택사항)", Notion's input
- * as a textarea (its code, read 2026-11-17, drawn with its own styles: 8
- * in, a 1px ring, three 20px lines — 76 tall); what it says goes with the
- * request to the teamspace's owners. The request is the server's to decide
- * first: the press shows busy at once, and the window closes once it is in.
+ * The window a closed teamspace's "요청" opens for a reader who isn't in it:
+ * 420 wide, 15 in, "〈icon〉 〈팀〉 팀에 대한 액세스 요청" with 10 under it, and 15
+ * lower the foot with "팀스페이스 관리자가 요청을 승인하거나 거부할 수
+ * 있습니다." (small, grey) and a blue "요청" 20 after it. Between them
+ * "메시지(선택사항)", a textarea drawn with its own styles (8 in, a 1px ring,
+ * three 20px lines — 76 tall); what it says goes with the request to the
+ * teamspace's owners. The request is the server's to decide first: the press
+ * shows busy at once, and the window closes once it is in.
  */
 export function TeamspaceRequestWindow({ teamspace, onRequest, onClose }: {
   teamspace: { name: string; icon: string };

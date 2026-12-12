@@ -9,13 +9,12 @@ import (
 )
 
 // A linked view in a page's body — a block showing another database's
-// source — is listed under its page among the databases the body holds, as
-// Notion's sidebar lists it (seen 2026-12-08 in Chrome at 1440, dpr 1, two
-// tabs at different times): by its own name, or while it has none by its
+// source — is listed under its page among the databases the body holds:
+// by its own name, or while it has none by its
 // source's name marked linked, which the app names "〈원본〉 보기" in its
 // reader's language (untitledDatabaseSourcesName), the way its page, path
 // and window name it opened alone; and by its own icon, the table glyph
-// while it has none — never its source's, which Notion's row doesn't take.
+// while it has none — never its source's.
 // One whose source the reader may not read is not listed, as its page's
 // body doesn't show it to them (content_graph_window.go).
 

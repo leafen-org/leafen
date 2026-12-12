@@ -19,8 +19,7 @@ export type ColorName = (typeof COLOR_NAMES)[number];
 /** An option's pill: its color's see-through wash and text (app/optionColors.css). */
 /**
  * The color ticked among an option's colors: none for a status option whose
- * color is its group's, as Notion's new "시작 전" (seen 2026-11-02: a grey
- * pill, no color ticked; "기본" picked makes it the lighter pill).
+ * color is its group's.
  */
 export function chosenOptionColor(option: { color?: string; colorFromGroup?: boolean }): string | undefined {
   return option.colorFromGroup ? "" : option.color;
@@ -44,10 +43,7 @@ export function chipStyle(color?: string): React.CSSProperties {
 /**
  * A new option's color, beside the property's options (taken): one none of
  * them has yet, by chance, and once all ten are taken any of them, "default"
- * among them — the rule the server colors one by (databaseNewOptionColor), as
- * Notion's (seen 2026-11-02: two empty selects took blue, green, red, brown
- * and blue, gray, brown; 2026-12-01: values made a select took the ten colors
- * before any came back, in two tabs).
+ * among them — the rule the server colors one by (databaseNewOptionColor).
  */
 export function newOptionColor(taken: readonly { color?: string }[] = []): ColorName {
   const used = new Set(taken.map((option) => option.color));

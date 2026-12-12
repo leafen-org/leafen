@@ -10,10 +10,10 @@ import { moveBlocksToPageUndoable } from "./blockMoveHistory";
 
 /**
  * An inline database opened alone as a page, as its page's "⋯" menu changes
- * it: the database itself, not the page holding it, as Notion's (seen
- * 2026-11-11: its lock is "데이터베이스 잠금", "복제" copies it beside itself
- * and opens the copy, "옮기기" and "휴지통으로 이동" take it, and its foot
- * counts no words). Its block's editor, which holds it, does what is asked.
+ * it: the database itself, not the page holding it (its lock is "데이터베이스
+ * 잠금", "복제" copies it beside itself and opens the copy, "옮기기" and
+ * "휴지통으로 이동" take it, and its foot counts no words). Its block's
+ * editor, which holds it, does what is asked.
  */
 export type InlineDatabaseAlone = {
   blockId: string;
@@ -36,16 +36,15 @@ export type InlineDatabaseAlone = {
    * The name it goes by (inlineDatabaseShownName) — one of several sources by
    * its own, its sources' names while it has none — which its bar's "⋯" and
    * its CSV window's "위치 가져오기" name it by before the source chosen, as
-   * Notion's "여기로 가져오기" names a database of two sources by its own name
-   * (seen 2026-12-07 in Chrome, two tabs at different times).
+   * "여기로 가져오기" names a database of two sources by its own name.
    */
   name: string;
   /**
    * Whether the page holding it takes this reader's edits: copying it beside
    * itself, moving it, archiving it and putting it in the trash change that
    * page. One shared with them on its own to edit, the page around it closed or
-   * read only to them, is changed in itself alone, as Notion's (seen 2026-12-06:
-   * its "옮기기" and "휴지통으로 이동" dimmed, no "복제" nor "보관").
+   * read only to them, is changed in itself alone (its "옮기기" and "휴지통으로
+   * 이동" dimmed, no "복제" nor "보관").
    */
   holder: boolean;
   /** Shared with them to edit its content alone: its rows take edits, its lock, views and structure don't. */
@@ -54,7 +53,7 @@ export type InlineDatabaseAlone = {
   setArchived(archived: boolean): void;
   /** Its copy beside it, with or without its rows; the copy's block, or null when none was made. */
   duplicate(withoutContent: boolean): Promise<string | null>;
-  /** Asks, as Notion's does, then takes it off its page; whether it went. */
+  /** Asks, then takes it off its page; whether it went. */
   trash(): Promise<boolean>;
   /**
    * What the move window needs, and the move to the page chosen (no
@@ -132,7 +131,7 @@ export function useShareInlineDatabaseAlone(adapter: NativeEditorGraphAdapter, b
   const name = actions?.name;
   useEffect(() => { if (present) changed(); }, [present, locked, archived, state.views, state.title, name, holder, contentOnly]);
   // Its own history, whoever reads it alone: one it alone is shared with to edit, the page closed or read only to
-  // them, opens it from the page's menu too, as Notion's offers them "버전 기록" (database_share_paths.go).
+  // them, opens it from the page's menu too ("버전 기록", database_share_paths.go).
   const { pageId, workspaceId } = adapter, { alone, dataSourceId, title } = state;
   useEffect(() => {
     if (!alone) return undefined;

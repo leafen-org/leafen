@@ -31,8 +31,7 @@ function drawingStore() {
 
 /**
  * The bar under `target` a link drawn from `from` reaches: any other bar of
- * this timeline, wherever on it — its title, its ends, its handles — as
- * Notion's.
+ * this timeline, wherever on it — its title, its ends, its handles.
  */
 function successorBar(target: EventTarget | null, canvas: HTMLElement | null, from: string | null) {
   const bar = target instanceof Element ? target.closest<HTMLElement>(BAR) : null;
@@ -42,7 +41,7 @@ function successorBar(target: EventTarget | null, canvas: HTMLElement | null, fr
 /**
  * The lane of this timeline where new rows are made under a released link
  * that no bar takes: a row is made there, as a press there makes one, and
- * linked after the bar it was drawn from, as Notion's (TimelineCreateLane).
+ * linked after the bar it was drawn from (TimelineCreateLane).
  */
 function newRowLane(target: EventTarget | null, canvas: HTMLElement | null) {
   const lane = target instanceof Element ? target.closest(`[${NEW_ROW_LANE}]`) : null;
@@ -54,29 +53,17 @@ function newRowLane(target: EventTarget | null, canvas: HTMLElement | null) {
  * chosen (the other bars show the handles that take it), and the one rule
  * that ends the choosing.
  *
- * Notion's (read 2026-12-03 and 2026-12-05 in Chrome, two tabs at different
- * times): a press on a bar's end handle draws a line after the pointer
- * (TimelineDependencyDrawing), and its release ends it — on another bar,
- * anywhere on it, it makes the link; on a lane where new rows are made
- * ("+ 새로 만들기", a group's), a new row there from the day under the
- * pointer, as a press there makes it, linked after the bar (Notion's, read
- * 2026-12-05 twice: the lane shows the bar it would make as the pointer
- * goes over it, the line's end staying at the pointer). Once the line has
- * reached another bar it stays on it wherever the pointer goes — another
- * lane, the bar it starts from, past the days — until it reaches another,
- * and a release anywhere but a lane making new rows makes the link to it
- * (Notion's, read 2026-12-05 in three tabs at different times: let go in
- * that bar's lane past it, in another bar's lane, on the bar drawn from and
- * over the database's title, the link was made; on "+ 새로 만들기" a new
- * row was made there instead, twice). Never having reached one,
- * anywhere else (an empty lane, the bar it starts from) nothing is left
+ * A press on a bar's end handle draws a line after the pointer (TimelineDependencyDrawing), and its
+ * release ends it — on another bar, anywhere on it, it makes the link; on a lane where new rows are made ("+ 새로
+ * 만들기", a group's), a new row there from the day under the pointer, as a press there makes it, linked after the
+ * bar. Once the line has reached another bar it stays on it wherever the pointer goes — another lane, the bar it
+ * starts from, past the days — until it reaches another, and a release anywhere but a lane making new rows makes
+ * the link to it. Never having reached one, anywhere else (an empty lane, the bar it starts from) nothing is left
  * chosen. Here a drag from the handle ends the same way. A press released where it began leaves the successor to be
- * chosen by a second press on another bar's start handle, as the keyboard
- * chooses it (Enter on the end handle, then on the other's): that second way
- * stays as it was, and is ended by a press anywhere but a dependency handle,
- * by Esc, or by pressing the same end handle again. The press that ends it
- * inside this timeline does only that — the lane under it neither makes a
- * row nor opens or moves a bar.
+ * chosen by a second press on another bar's start handle, as the keyboard chooses it (Enter on the end handle, then
+ * on the other's): that second way stays as it was, and is ended by a press anywhere but a dependency handle, by
+ * Esc, or by pressing the same end handle again. The press that ends it inside this timeline does only that — the
+ * lane under it neither makes a row nor opens or moves a bar.
  */
 export function useTimelineSuccessorChoice(canvasRef: RefObject<HTMLElement | null>, link: (successorId: string, predecessorId: string) => void) {
   const [from, setFrom] = useState<string | null>(null);

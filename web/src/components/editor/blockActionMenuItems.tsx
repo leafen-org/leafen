@@ -13,19 +13,20 @@ import { BLOCK_HANDLE_BACKGROUND_COLORS, BLOCK_HANDLE_COLORS } from "./blockHand
 import { blockMenuActionSearchNames, blockMenuColorSearchNames, blockMenuEnglishColorName, blockMenuFound, blockMenuGroupsBestFirst, blockTurnChoiceSearchNames } from "./blockMenuSearch";
 import { backgroundListWords, recentColorListWords, recentColorWord } from "./blockSearchWords";
 import { storedEditorColor } from "./colorMemory";
-import { BlockColorSwatch, type BlockListFormat, type BlockSubmenu, turnChoiceMark } from "./BlockMenuSubmenu";
+import { BlockColorSwatch, type BlockListFormat, type BlockSubmenu, turnChoiceChosen, turnChoiceMark } from "./BlockMenuSubmenu";
 import type { BlockMenuShape } from "./blockMenuShape";
 import { blockTurnChoiceLabel } from "./blockItemLabels";
 import type { BlockTurnChoice } from "./blockTurnInto";
 import styles from "./editorStyles.generated.module.css";
 import type { EditorBlockMenuAnchor } from "./editorCommands";
 import type { BlockMenuFile } from "./useBlockFileMenu";
-import type { BlockMenuDatabase } from "./useBlockDatabaseMenu";
+import { databaseMenuTopRows, type BlockMenuDatabase } from "./useBlockDatabaseMenu";
 import type { BlockMenuSeveral } from "./blockMenuSeveral";
 import type { DimmedRowTip } from "@/lib/dimmedRowTips";
 import { addFileMenuRows } from "./blockActionMenuFileRows";
 import { addImageMenuRows, type BlockMenuImage, type BlockMenuImageFields } from "./blockActionMenuImageRows";
 import type { BlockClickEffect } from "./blockOwnMenuRows";
+import { codeLanguageFound, codeMenuRows } from "./blockActionMenuCodeRows";
 
 export type BlockMenuPanel = "main" | "turnInline";
 
@@ -68,9 +69,9 @@ export type BlockActionMenuProps = {
   onBlockKey?: (event: KeyboardEvent) => void;
   onColor: (color: string) => void;
   onComment?: () => void;
-  /** "편집 내용 제안": turns the page's suggesting mode on or off, as Notion's block menu (seen 2026-10-07). */
+  /** "편집 내용 제안": turns the page's suggesting mode on or off. */
   onSuggest?: () => void;
-  /** "여기에서 발표": presents the page from the slide holding the block, as Notion's (seen 2026-10-12). */
+  /** "여기에서 발표": presents the page from the slide holding the block. */
   onPresent?: () => void;
   onCopyLink?: () => void;
   // Several blocks copy all their links instead.
@@ -79,7 +80,7 @@ export type BlockActionMenuProps = {
   onDuplicate: () => void;
   // Offered for a database, whose copy may leave its rows behind.
   onDuplicateWithoutContent?: () => void;
-  /** A phone's "아래에 삽입": a new line under the block, the caret in it (Notion's "작업" sheet, seen 2026-11-11). */
+  /** A phone's "아래에 삽입": a new line under the block, the caret in it. */
   onInsertBelow?: () => void;
   onMove: () => void;
   /** "옮기기" dimmed for want of the page's full access, with its reason beside it (useBlockMoveTip). */
@@ -97,17 +98,17 @@ export type BlockActionMenuProps = {
   // full-page database's page block to become an inline one, first saying
   // what stays with the page when anything does.
   onTurnDatabase?: { into: "page" | "inline"; run: () => void; leftovers?: () => Promise<DatabasePageLeftovers | null> };
-  /** A simple table's "데이터베이스로 전환", first in its menu as Notion's (seen 2026-10-11). */
+  /** A simple table's "데이터베이스로 전환", first in its menu. */
   onTurnTableDatabase?: () => void;
-  /** A code block's own rows, after its caption, as Notion's (seen 2026-10-11): copy, wrap and language. */
+  /** A code block's own rows, after its caption: copy, wrap and language. */
   code?: { onCopy(): void; wrap: boolean; onToggleWrap(): void; language: BlockListFormat; onFormat?: () => void };
-  /** A callout's or a button's "아이콘 편집", after its color, as Notion's (seen 2026-10-11, a button's 2026-12-06). */
+  /** A callout's or a button's "아이콘 편집", after its color. */
   onEditIcon?: () => void;
   /** A button's "효과 클릭 ›", between its color and its icon (blockOwnMenuRows). */
   clickEffect?: BlockClickEffect;
-  /** A bookmark becomes a mention of its link, and copies the link, as Notion's (seen 2026-10-11). */
-  bookmark?: { onTurnMention(): void; onCopySource(): void };
-  /** A link to a page opens it in a new tab or a side peek, as Notion's (seen 2026-10-11). */
+  /** A bookmark becomes a mention of its link, and copies the link. */
+  bookmark?: { onTurnMention?(): void; onCopySource(): void };
+  /** A link to a page opens it in a new tab or a side peek. */
   openPage?: { onNewTab(): void; onFullPage?(): void; onSidePeek(): void };
   /** A simple table's header row and column, switched from its menu. */
   table?: { headerRow: boolean; headerColumn: boolean; onToggleHeaderRow(): void; onToggleHeaderColumn(): void; onFitWidth(): void };
@@ -118,11 +119,11 @@ export type BlockActionMenuProps = {
   // Who last edited the blocks, when, and their words, at the menu's foot.
   footer?: ReactNode;
   returnFocusRef?: RefObject<HTMLElement | null>;
-  /** A locked page's short menu, as Notion's (seen 2026-10-31): the block's kind, its link, comment and present only. */
+  /** A locked page's short menu: the block's kind, its link, comment and present only. */
   readOnly?: boolean;
   /** That short menu's search: a block's own tools' "⋯" has it, and "⋮⋮" only for someone who may edit the page, while suggesting (ReadOnlyBlockHandle). */
   searchable?: boolean;
-  /** In that short menu while suggesting, "삭제" suggests the block away, as Notion's (seen 2026-11-18). */
+  /** In that short menu while suggesting, "삭제" suggests the block away. */
   onSuggestRemoval?: () => void;
 };
 
@@ -148,7 +149,7 @@ export const blockTypeLabel = (type: GraphBlockType) => { const def = BLOCK_DEFS
 export const blockMenuKeys = shortcutMenuHint;
 
 /**
- * The block menu's rows for the blocks in hand, in Notion's order: a locked
+ * The block menu's rows for the blocks in hand, in order: a locked
  * page's short menu; what its search finds; an image's, a file's, an inline
  * database's or a simple table's own menu; any other block's rows; or the
  * question before a full-page database turns inline.
@@ -160,8 +161,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
   const { t, panel, setPanel, query, many, shape, turnChoices, fileMore, kindHead, sheet, touch, leftovers, turnDatabase } = menu;
   const keysFor = blockMenuKeys;
   // The delete row: "삭제" with its key; a page's or a database's own menu, and several chosen led by a sub-page,
-  // "휴지통으로 이동" with none, which its search finds by "trash", not "delete", as Notion's (seen 2026-11-05;
-  // several and the search, 2026-11-26).
+  // "휴지통으로 이동" with none, which its search finds by "trash", not "delete".
   const trashing = Boolean(database) || many && several?.deleteToTrash === true;
   const deleteTitle = t(trashing ? "blockHandle:database.moveToTrash" : "blockHandle:menu.delete"), deleteHint = trashing ? undefined : keysFor("deleteBlock");
   const deleteEnglish = trashing ? "move to trash" : "delete";
@@ -179,7 +179,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
   const back = (title: string) => add("back", title, () => setPanel("main"), { className: `${styles.menuItem} ${styles.submenuBack}` });
   const child = (id: BlockSubmenu, title: string) => { const action = add(id, title, () => {}); action.submenu = id; return action; };
   const keyed = (action: BlockMenuAction, id: KeyboardShortcutId) => { action.shortcut = id; action.hint = keysFor(id); return action; };
-  // "여기에서 발표 [베타] ⌘⌥P" on its own after the comments, as Notion's (seen 2026-10-12).
+  // "여기에서 발표 [베타] ⌘⌥P" on its own after the comments.
   const presentHere = () => {
     if (!onPresent || many) return;
     const title = t("blockHandle:menu.presentHere");
@@ -191,8 +191,8 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
   // A reader's picture or file of any kind leads its menu with its editor's rows that change nothing — a picture's
   // copy, the download (any picture's; of a link, a PDF block's only), a full screen where it has one, the original —
   // and a link's own link, a linked picture's too, goes before the block's (ReadOnlyBlockHandle, a version's preview;
-  // Notion's guests', seen 2026-12-03 in two tabs: a PDF, picture, video, audio, uploaded and linked file, an uploaded
-  // PDF or text file's, a linked PDF's and a page's embed; a linked and an uploaded picture's, 2026-12-08 in two).
+  // a guest's alike for a PDF, picture, video, audio, uploaded and linked file, an uploaded PDF or text file's, a
+  // linked PDF's and a page's embed).
   const media = readOnly && !many ? image ?? file : undefined;
   const source = !many ? (image ?? file)?.onCopySource : undefined;
   const sourceRow = readOnly && source ? { id: "copy-source", title: t("blockHandle:media.copySourceLink"), en: "copy source link", run: source, hint: undefined } : null;
@@ -204,7 +204,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
   ].filter((action) => action !== null) : [];
   if (readOnly && query.trim()) {
     // Its search finds its own rows, best match first, without heads or lines
-    // (Notion's while suggesting, seen 2026-11-18: "제" found 편집 내용 제안, then 삭제).
+    // ("제" finds 편집 내용 제안, then 삭제).
     const found = blockMenuFound(query, [
       ...mediaRows, sourceRow,
       onCopyLink && !many ? { id: "copy-link", title: t("blockHandle:menu.copyLinkToBlock"), en: "Copy link to block", run: onCopyLink, hint: keysFor("copyBlockLink") } : null,
@@ -224,7 +224,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     if (onSuggestRemoval) add("delete", t("blockHandle:menu.delete"), onSuggestRemoval,
       { className: `${styles.menuItem} ${styles.menuItemDanger}`, "data-suggest-removal": true }, keysFor("deleteBlock"));
     // Comment and "편집 내용 제안" are a group of their own, as in the full menu
-    // (Notion's while suggesting or for whoever may comment, seen 2026-11-18).
+    // (while suggesting or for whoever may comment).
     const talk = actions.length;
     if (onComment && !many && shape.comment) add("comment", t("blockHandle:menu.comment"), onComment, { "data-block-comment": true }, keysFor("addComment"));
     if (onSuggest && shape.suggest) add("suggest", t("blockHandle:menu.suggestEdits"), onSuggest, { "data-block-suggest": true }, keysFor("suggestEdits"));
@@ -234,14 +234,15 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
   } else if (panel === "main" && query.trim()) {
     // Each group lists after those with a better match (blockMenuFound).
     const groups: { best: number; list(): void }[] = [];
-    // Only what the menu itself shows is found: no turn or color where it has none (Notion's, seen 2026-11-13).
+    // Only what the menu itself shows is found: no turn or color where it has none.
     const turns = blockMenuFound(query, shape.turn || !many && (image || file || database) ? turnChoices : [], choice => blockTurnChoiceSearchNames(choice, blockTurnChoiceLabel(choice)),
       [t("blockHandle:menu.turnInto"), "Turn into"]);
     groups.push({ best: turns.best, list: () => { for (const [index, choice] of turns.items.entries()) {
       const action = add(`turn:${choice.key}`, blockTurnChoiceLabel(choice), () => turnInto(choice),
-        { className: styles.turnItem, "data-turn-type": choice.key });
+        { className: styles.turnItem, "data-turn-type": choice.key, role: "menuitemradio", "aria-checked": turnChoiceChosen(activeType, choice) });
       if (index === 0) action.before = searchLabel(t("blockHandle:menu.turnInto"));
-      action.content = labelProps => <><span aria-hidden="true">{turnChoiceMark(choice)}</span><span {...labelProps}>{action.label}</span></>;
+      action.content = labelProps => <><span aria-hidden="true">{turnChoiceMark(choice)}</span><span {...labelProps}>{action.label}</span>
+        {turnChoiceChosen(activeType, choice) ? <CheckIcon className={styles.colorCheck} size="small" aria-hidden="true" /> : null}</>;
     } } });
     // "최근 사용": the color last used, found by its own words under its list's (recentColorWord, recentColorListWords).
     const recent = image || database || file && activeType !== "file" || !shape.color ? null : storedEditorColor();
@@ -254,7 +255,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       action.content = labelProps => <><BlockColorSwatch color={color} /><span {...labelProps}>{title}</span></>;
     } } });
     for (const group of image || database || file && activeType !== "file" || !shape.color ? [] : ["text", "background"] as const) {
-      // "기본 배경" heads the backgrounds, as in the color submenu (Notion's search finds it, seen 2026-11-13).
+      // "기본 배경" heads the backgrounds, as in the color submenu.
       const colors = blockMenuFound(query, group === "text" ? BLOCK_HANDLE_COLORS : ["default_background", ...BLOCK_HANDLE_BACKGROUND_COLORS],
         color => blockMenuColorSearchNames(color, [colorTitle(group, color), colorName(color), t(`editor:colors.${color}`, { defaultValue: "" }), blockMenuEnglishColorName(color)]),
         group === "text" ? [t("blockHandle:colorMenu.textColor"), "Text color"] : backgroundListWords(t("blockHandle:colorMenu.backgroundColor")));
@@ -266,7 +267,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
         action.content = labelProps => <><BlockColorSwatch color={color} /><span {...labelProps}>{title}</span></>;
       } } });
     }
-    // A button's "효과 클릭" choices under its name, its own checked (Notion's, seen 2026-12-06: "confetti" found 컨페티, "click effect" both).
+    // A button's "효과 클릭" choices under its name, its own checked ("confetti" finds 컨페티, "click effect" both).
     const effectNames = { confetti: "Confetti", none: "None" } as const;
     const effects = blockMenuFound(query, clickEffect && !many ? (["confetti", "none"] as const) : [], effect =>
       blockMenuActionSearchNames(t(`blockHandle:menu.clickEffects.${effect}`), effectNames[effect]), [t("blockHandle:menu.clickEffect"), "Click effect"]);
@@ -279,7 +280,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     } } });
     const editIconRow = many ? several?.onEditIcon : onEditIcon;
     const foundActions = [
-      // "아이콘 편집" where the menu has it (Notion's button's, seen 2026-12-06: "icon" found it alone).
+      // "아이콘 편집" where the menu has it (a button's: "icon" finds it alone).
       editIconRow ? { id: "edit-icon", title: t("blockHandle:database.editIcon"), en: "edit icon", run: editIconRow } : null,
       // A database's turn into a page (or inline) is found as its menu shows it first (2026-11-07: it was left out).
       onTurnDatabase && !many && !database?.structureLocked ? { id: "turn-database",
@@ -297,7 +298,8 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       // Whatever block has them: a bookmark's or a code block's were left out of the search.
       captionVisible !== undefined && !many ? { id: "caption", title: t("blockHandle:media.caption"), en: "caption", run: toggleCaption,
         shortcut: "toggleCaption" as const } : null,
-      bookmark && !many ? { id: "turn-mention", title: t("blockHandle:menu.turnIntoMention"), en: "turn into mention", run: bookmark.onTurnMention } : null,
+      ...code && !many ? codeMenuRows(code, t) : [],
+      bookmark?.onTurnMention && !many ? { id: "turn-mention", title: t("blockHandle:menu.turnIntoMention"), en: "turn into mention", run: bookmark.onTurnMention } : null,
       bookmark && !many ? { id: "copy-source", title: t("blockHandle:media.copySourceLink"), en: "copy source link", run: bookmark.onCopySource } : null,
       ...(database && !many ? database.rows.filter(row => !row.disabled).map(row => ({ id: row.id, title: row.label, en: row.en, run: row.run })) : []),
       onTurnTableDatabase && !many ? { id: "table-database", title: t("blockHandle:menu.turnIntoDatabase"), en: "turn into database", run: onTurnTableDatabase } : null,
@@ -315,10 +317,13 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       onPresent && !many ? { id: "present", title: t("blockHandle:menu.presentHere"), en: "present from here", run: onPresent, hint: keysFor("presentPage") } : null,
     ];
     const found = blockMenuFound(query, foundActions.filter(action => action !== null), action => blockMenuActionSearchNames(action.title, action.en));
-    groups.push({ best: found.best, list: () => { for (const action of found.items) {
-      const listed = add(action.id, action.title, action.run, undefined, action.hint);
-      if ("shortcut" in action && action.shortcut) keyed(listed, action.shortcut);
-    } } });
+    // A code block's languages under "언어", then the actions (codeLanguageFound).
+    groups.push(codeLanguageFound(query, code && !many ? code.language : undefined, t, add, searchLabel), { best: found.best, list: () => {
+      for (const action of found.items) {
+        const listed = add(action.id, action.title, action.run, "attributes" in action ? action.attributes : undefined, "hint" in action ? action.hint : undefined);
+        if ("content" in action) listed.content = action.content;
+        if ("shortcut" in action && action.shortcut) keyed(listed, action.shortcut);
+      } } });
     // "이 앱으로 열기"'s apps, where the menu has it: each by its name and its app's, as a menu's app lines are found,
     // and every one by the row's own name, after those found by their own (blockMenuFound); after the menu's own rows
     // where they match as well, as the other menus' app lines stand (AppMenuLines).
@@ -330,7 +335,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
       if (index === 0) action.before = searchLabel(openWith);
       action.content = labelProps => <><span aria-hidden="true">{ACTION_ICONS.openWith}</span><span {...labelProps}>{app.name}</span></>;
     } } });
-    // Each group after the first opens with a line, as Notion's (seen 2026-11-13).
+    // Each group after the first opens with a line.
     let listed = 0;
     for (const group of blockMenuGroupsBestFirst(groups)) {
       const start = actions.length;
@@ -347,18 +352,18 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     { file, activeType: activeType as GraphBlockType, fileMore, turns: turnChoices.length, captionVisible, toggleCaption,
       insertBelow: sheet || touch ? onInsertBelow : undefined, sheet, onCopyLink, onDuplicate, onMove, onDelete, onComment, onSuggest }, actions);
   } else if (panel === "main" && database && !many) {
-    // An inline database's own menu, as Notion's (seen 2026-10-10): into a page,
+    // An inline database's own menu: into a page,
     // its icon, lock and "추가 옵션"; opening it alone; its link, duplicate,
     // move and "휴지통으로 이동". No turn, color, comment or suggest.
     if (onTurnDatabase && !database.structureLocked) add("turn-database", t(onTurnDatabase.into === "page" ? "blockHandle:menu.turnIntoPage" : "blockHandle:menu.turnIntoInline"),
       () => void turnDatabase(), { "data-turn-database": onTurnDatabase.into });
-    // A sub-page's menu turns and colors first, as Notion's (seen 2026-10-12); a locked page's neither.
+    // A sub-page's menu turns and colors first; a locked page's neither.
     if (database.page && !database.structureLocked) {
       if (turnChoices.length) child("turn", t("blockHandle:menu.turnInto"));
       child("color", t("blockHandle:menu.color"));
     }
     const rowHint = (row: (typeof database.rows)[number]) => row.shortcut ? keysFor(row.shortcut) : row.hint;
-    for (const row of database.rows) if (row.place === "top") {
+    for (const row of databaseMenuTopRows(database.rows, sheet || touch ? onInsertBelow : undefined, t("blockHandle:menu.insertBelow"))) {
       const action = add(row.id, row.label, row.run, row.attributes, rowHint(row));
       if (row.switched !== undefined) {
         const on = row.switched;
@@ -377,7 +382,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     // On a locked page its trash alone, its own (heldByPage).
     const { heldByPage } = database, trash = heldByPage ? heldByPage.trash : onDelete;
     if (!database.structureLocked && !heldByPage) {
-      // With its content or without, as Notion's (seen 2026-11-05).
+      // With its content or without.
       if (onDuplicateWithoutContent) child("duplicate", t("blockHandle:menu.duplicate"));
       else add("duplicate", t("blockHandle:menu.duplicate"), onDuplicate, undefined, keysFor("duplicateBlock"));
       add("move", t("blockHandle:menu.moveTo"), onMove, undefined, keysFor("moveBlock"));
@@ -385,11 +390,11 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     }
     if (!database.structureLocked && trash) add("delete", deleteTitle, trash, { className: `${styles.menuItem} ${styles.menuItemDanger}` });
     if (links > 0) actions[links].before = divider;
-    // A sub-page's too, after "휴지통으로 이동" (Notion, seen 2026-10-31).
+    // A sub-page's too, after "휴지통으로 이동".
     presentHere();
     actions[0].before = <div className={styles.menuLabel} data-block-menu-type>{database.header}</div>;
   } else if (panel === "main" && table && !many) {
-    // A simple table's own menu, as Notion's (seen 2026-10-11): into a database,
+    // A simple table's own menu: into a database,
     // fit to width, its header row and column switched; link, duplicate, move,
     // delete; comment and suggest. No turn or color.
     if (onTurnTableDatabase) add("table-database", t("blockHandle:menu.turnIntoDatabase"), onTurnTableDatabase, { "data-turn-table-database": true });
@@ -416,20 +421,20 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     actions[0].before = <div className={styles.menuLabel} data-block-menu-type>{blockTypeLabel("table")}</div>;
   } else if (panel === "main") {
     // The rows a block's type keeps (blockMenuShape.ts); a list's format
-    // follows its color, and a synced block's unsync leads, as Notion's.
+    // follows its color, and a synced block's unsync leads.
     if (emptyImage && !many) keyed(add("imageLink", t("blockHandle:media.addImageLink"), emptyImage.onEditLink), "imageLink");
     if (onTurnTableDatabase && !many) add("table-database", t("blockHandle:menu.turnIntoDatabase"), onTurnTableDatabase, { "data-turn-table-database": true });
     if (shape.turn) child("turn", t("blockHandle:menu.turnInto"));
-    if (bookmark && !many) add("turn-mention", t("blockHandle:menu.turnIntoMention"), bookmark.onTurnMention, { "data-turn-mention": true });
+    if (bookmark?.onTurnMention && !many) add("turn-mention", t("blockHandle:menu.turnIntoMention"), bookmark.onTurnMention, { "data-turn-mention": true });
     if (shape.color) child("color", t("blockHandle:menu.color"));
-    // A touch screen's menu has it too, as Notion's iPad (seen 2026-11-13: a bookmark's "⋯"); a button's
-    // after its own rows (Notion's phone sheet, seen 2026-12-06: 색, 효과 클릭, 아이콘 편집, 아래에 삽입).
+    // A touch screen's menu has it too (a bookmark's "⋯"); a button's
+    // after its own rows (a phone's sheet: 색, 효과 클릭, 아이콘 편집, 아래에 삽입).
     const insertBelow = (sheet || touch) && onInsertBelow && !many ? () => add("insert-below", t("blockHandle:menu.insertBelow"), onInsertBelow) : null;
     if (!clickEffect) insertBelow?.();
     if (listFormat && !many) {
       const title = listFormat.label ?? t("blockHandle:menu.listFormat");
       child("listFormat", title);
-      // A list's "목록 형식" is marked with a bulleted list, as Notion's (seen 2026-11-10).
+      // A list's "목록 형식" is marked with a bulleted list.
       if (!listFormat.label) actions[actions.length - 1].content = labelProps => <>
         <span aria-hidden="true"><BulletedListIcon size="regular" /></span><span {...labelProps}>{title}</span></>;
     }
@@ -450,22 +455,19 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     if (captionVisible !== undefined && !many && !emptyImage) keyed(add("caption", t("blockHandle:media.caption"), toggleCaption,
       { "data-block-caption": captionVisible ? "on" : "off" }), "toggleCaption");
     if (code && !many) {
-      add("copy-code", t("blockHandle:menu.copyCode"), code.onCopy, { "data-copy-code": true });
-      const wrapLabel = t("blockHandle:menu.wrapCode");
-      add("code-wrap", wrapLabel, code.onToggleWrap, { role: "menuitemcheckbox", "aria-checked": code.wrap, "data-code-wrap": true }).content = (labelProps) => <>
-        <span aria-hidden="true">{ACTION_ICONS["code-wrap"]}</span>
-        <span {...labelProps}>{wrapLabel}</span><SwitchMark on={code.wrap} className={styles.menuSwitch} /></>;
-      // On a phone its language and formatting are under "추가 옵션", as Notion's sheet (seen 2026-11-11).
+      const [copy, wrap, format] = codeMenuRows(code, t);
+      for (const row of [copy, wrap]) add(row.id, row.title, row.run, row.attributes).content = row.content;
+      // On a phone its language and formatting are under "추가 옵션".
       if (sheet) child("more", t("blockHandle:media.moreOptions"));
       else {
         child("language", t("blockHandle:menu.codeLanguage"));
-        if (code.onFormat) add("code-format", t("blockHandle:menu.formatCode"), code.onFormat, { "data-code-format": true });
+        if (format) add(format.id, format.title, format.run, format.attributes);
       }
     }
     if (syncedBlock === "copy" && onUnsyncAll && !many) keyed(add("unsync-all", t("blockHandle:menu.unsyncAllSyncedBlocks"), onUnsyncAll), "unsyncAllSynced");
-    if (syncedBlock === "unsync" && onSyncedBlock && !many) add("synced", t("blockHandle:menu.unsyncSyncedBlock"), onSyncedBlock);
+    if (syncedBlock === "unsync" && onSyncedBlock && !many) keyed(add("synced", t("blockHandle:menu.unsyncSyncedBlock"), onSyncedBlock), "unsyncAllSynced");
     const start = actions.length;
-    // The link rows together, its source's first, as a file's (Notion's bookmark, seen 2026-11-06).
+    // The link rows together, its source's first, as a file's.
     if (bookmark && !many) add("copy-source", t("blockHandle:media.copySourceLink"), bookmark.onCopySource);
     if (onCopyLink && !many) add("copy-link", t("blockHandle:menu.copyLinkToBlock"),
       onCopyLink, { "data-copy-block-link": true }, keysFor("copyBlockLink"));
@@ -476,7 +478,7 @@ export function blockActionMenuItems(props: BlockActionMenuProps, menu: BlockAct
     if (onDuplicateWithoutContent && !many) add("duplicate-empty", t("blockHandle:menu.duplicateWithoutContent"), onDuplicateWithoutContent, { "data-duplicate-without-content": true });
     add("move", t("blockHandle:menu.moveTo"), onMove, undefined, keysFor("moveBlock"));
     add("delete", deleteTitle, onDelete, { className: `${styles.menuItem} ${styles.menuItemDanger}` }, deleteHint);
-    // Comment and suggest are a group of their own, as Notion's (seen 2026-10-12).
+    // Comment and suggest are a group of their own.
     const talk = actions.length;
     if (onComment && !many && shape.comment) add("comment", t("blockHandle:menu.comment"), onComment, { "data-block-comment": true }, keysFor("addComment"));
     if (onSuggest && shape.suggest) add("suggest", t("blockHandle:menu.suggestEdits"), onSuggest, { "data-block-suggest": true }, keysFor("suggestEdits"));

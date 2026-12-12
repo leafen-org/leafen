@@ -47,7 +47,7 @@ func recordDatabaseViewWebhookEvents(
 	}
 }
 
-// databaseViewChangedFields names what changed of a view in Notion's
+// databaseViewChangedFields names what changed of a view in the API's
 // words: its name, filter, sorts, or else its configuration — its own order
 // of rows is none of them (databaseViewRowOrderKey).
 func databaseViewChangedFields(before, after pageHistoryDatabaseView) []any {
@@ -78,7 +78,7 @@ func databaseViewChangedFields(before, after pageHistoryDatabaseView) []any {
 }
 
 // databaseSchemaChanges names the properties a change made, changed or
-// deleted, as Notion's schema events do; a property only moved is the same.
+// deleted, as the schema events name them; a property only moved is the same.
 func databaseSchemaChanges(before, after []pageHistoryDatabaseProperty) []any {
 	changes := []any{}
 	previous := map[string]pageHistoryDatabaseProperty{}
@@ -204,7 +204,7 @@ func recordDatabaseRowsMovedWebhookEvents(app core.App, authority databaseRowPag
 }
 
 // recordDatabaseRowPagesWebhookEvents tells of the database pages a change
-// added or took away, as Notion's page events do theirs: made or deleted,
+// added or took away, as page events do theirs: made or deleted,
 // or moved when the change moves them between databases, into one or out
 // of one to a page.
 func recordDatabaseRowPagesWebhookEvents(app core.App, workspaceID string, changes []pageHistoryRowChange, input eventWebhookEventInput) {

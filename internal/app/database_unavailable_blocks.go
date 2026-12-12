@@ -17,8 +17,8 @@ import (
 // came with it, its database since gone — shows "데이터베이스를 사용할 수
 // 없습니다" (InlineDatabaseBlock). It is chosen, moved and taken away as a
 // block alone, nothing of a database going with it, and comes back as it was
-// when its removal is undone or its trash restored, as Notion's block for a
-// database it can't show does. A block naming a database it doesn't hold
+// when its removal is undone or its trash restored. A block naming a
+// database it doesn't hold
 // can't otherwise be written (validateDatabaseContainerMemberReferences):
 // the page remembers each such block it took away, by the sources it named,
 // and takes back only that one, so no block naming another's database can be

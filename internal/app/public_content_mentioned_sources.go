@@ -5,8 +5,7 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 // A published page's data source mention (data_source_mentions.go) reads as
 // its database's mention does — the visitor reads it while the database's
 // page opens to them, and it links that page — by the source's own name, as
-// the app names it. Notion's published mention of a data source is not seen:
-// publishing a page is outside what may be tried.
+// the app names it.
 
 // loadPublicMentionedSources reads the data sources mentioned by their
 // addresses among targets: each one's live database of the workspace

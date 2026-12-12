@@ -10,7 +10,7 @@ import { placeAround, placeAtPoint, placeBeside, popoverBackdropStyle, popoverPl
 import { relationTargetConfig, relationTwoWayConfig } from "@/lib/relationPairConfig";
 import { dataSourcePage, databasePagesIn } from "@/lib/dataSourcePage";
 import { organizationModule } from "@/lib/organizationModule";
-import { propertyAccessRestrictable, requestPropertyAccessDialog } from "@/lib/propertyAccess";
+import { propertyAccessRestrictable, propertyAccessShownDimmed, requestPropertyAccessDialog } from "@/lib/propertyAccess";
 import {
   ArrowsExpandHorizontal, ChevronDown, ChevronRight, Copy, EyeIcon, EyeSlashIcon, FilterIcon, FormulaIcon, GroupIcon, InsertLeftIcon, InsertRightIcon, LockIcon, PinIcon, ConvertIcon,
   SlidersIcon, SmileIcon, SortIcon, Trash, UnwrapIcon, WrapIcon,
@@ -80,7 +80,7 @@ type TablePropertyMenuProps = {
   config: Readonly<Record<string, unknown>>;
   /** Opens with "edit property" beside the menu, as for a relation just made. */
   editing?: boolean;
-  /** Shows only the property's settings, as Notion's empty rollup cell opens them (seen 2026-10-17). */
+  /** Shows only the property's settings, as an empty rollup cell opens them. */
   settingsOnly?: boolean;
   readOnly?: boolean;
   shownPropertyIds: readonly string[];
@@ -110,18 +110,18 @@ type TablePropertyMenuProps = {
 };
 
 type Submenu = "edit" | "type" | "sort" | "calculate" | "statusDisplay";
-/** "유형 변경" rolls past this, as Notion's (seen 2026-11-04, 200×470). */
+/** "유형 변경" rolls past this. */
 const TYPE_MENU_MAX_HEIGHT = 470;
-const SUBMENU_WIDTH: Record<Submenu, number> = { edit: 300, type: 200, sort: 200, calculate: 200, statusDisplay: 250 }; // 정렬, 계산: 200 for every type (Notion's, 2026-11-16)
+const SUBMENU_WIDTH: Record<Submenu, number> = { edit: 300, type: 200, sort: 200, calculate: 200, statusDisplay: 250 }; // 정렬, 계산: 200 for every type
 
-// A table column's menu, as Notion's (seen 2026-09-30): the type icon and
-// the name, focused, then "edit property" and "change type", which open
-// beside the menu; filter, sort, group, calculate, freeze, hide and wrap;
-// insert left or right, duplicate and delete. The title column keeps its
-// type and place in the table, so it has neither of the first two nor
-// hide, duplicate or delete; it starts with the view's "show page icon"
-// switch instead. Sorting, grouping, calculating, freezing and the rest
-// close the menu; renaming, settings and the switch leave it open.
+// A table column's menu: the type icon and the name, focused, then "edit
+// property" and "change type", which open beside the menu; filter, sort,
+// group, calculate, freeze, hide and wrap; insert left or right,
+// duplicate and delete. The title column keeps its type and place in the
+// table, so it has neither of the first two nor hide, duplicate or
+// delete; it starts with the view's "show page icon" switch instead.
+// Sorting, grouping, calculating, freezing and the rest close the menu;
+// renaming, settings and the switch leave it open.
 export function TablePropertyMenu({
   anchor,
   config,
@@ -149,23 +149,20 @@ export function TablePropertyMenu({
   onViewConfig,
 }: TablePropertyMenuProps) {
   const { t } = useTranslation(["tableView", "databaseView"]), lockedHead = useLockedColumnHead();
-  // A touch screen's menu is Notion's bottom sheet (TablePropertyPhoneSheet),
-  // an iPad's as a phone's "속성 편집" (seen 2026-11-14 at 834).
+  // A touch screen's menu is a bottom sheet (TablePropertyPhoneSheet),
+  // a tablet's as a phone's "속성 편집".
   const layout = useSidebarLayout(true), phone = layout.phone || layout.touch;
   const SheetLayer = layout.phone ? Fragment : TouchSheetLayout;
   const [submenu, setSubmenu] = useState<{ kind: Submenu; item: DOMRect; menu: DOMRect; keyboard: boolean } | null>(null);
-  // A button's "자동화 편집" opens Notion's dialog in the middle in place of the menu (seen 2026-11-02).
+  // A button's "자동화 편집" opens a dialog in the middle in place of the menu.
   const [buttonDialog, setButtonDialog] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const sideRef = useRef<HTMLDivElement>(null);
-  // Under its column's header, 18px in from the window's sides (Notion's
-  // column menu, seen 2026-11-07: 761–981 in a 999 window, where its cell
-  // pickers keep 12) and 12 from its foot; shown whole, over the header where
-  // only there it fits, else under it moved up into the window (seen
-  // 2026-11-08 in a 723 window: 498 high, 152..650 over a header at 650,
-  // 213..711 under one at 400 or 299); a side menu beside it on the right,
-  // or on the left where the window ends.
+  // Under its column's header, 18px in from the window's sides and 12 from
+  // its foot; shown whole, over the header where only there it fits, else
+  // under it moved up into the window; a side menu beside it on the right, or
+  // on the left where the window ends.
   const backdropRef = useRef<HTMLDivElement>(null);
   const menuPlace = usePopoverPlacement(
     menuRef, (size, viewport) => anchor.headerTop === undefined ? placeAtPoint({ x: anchor.left, y: anchor.top }, size, viewport)
@@ -174,11 +171,11 @@ export function TablePropertyMenu({
     [anchor.left, anchor.top, anchor.headerTop], undefined, { kind: "menu", restoreFocus: false, modalOwned: () => [backdropRef.current], onEscape: () => { if (submenu) closeSide(); else close(); } },
   );
   // A side menu sits 4px into the menu: a short list centred on its row, as
-  // Notion's sort (seen 2026-11-02: 65px, its middle on the row's), the
-  // property's settings level with its row; "다음과 같이 표시:" drops under
-  // its row, at its right end. A list is centred at the height it is drawn,
-  // the types' at their 470 (seen 2026-11-14: 54..524 by a row at 275..303,
-  // where centred at their whole 645 they rose to the window's top).
+  // a sort's (65px, its middle on the row's), the property's settings level
+  // with its row; "다음과 같이 표시:" drops under its row, at its right end. A
+  // list is centred at the height it is drawn, the types' at their 470
+  // (54..524 by a row at 275..303, where centred at their whole 645 they rose
+  // to the window's top).
   const sidePlace = usePopoverPlacement(sideRef, submenu ? (size, viewport) => {
     if (submenu.kind === "statusDisplay") {
       return placeAround({ top: submenu.item.top, bottom: submenu.item.bottom, left: submenu.item.left, right: submenu.item.right },
@@ -204,13 +201,10 @@ export function TablePropertyMenu({
     () => properties.map(presentationProperty),
     [properties],
   );
-  // The name takes focus as the menu opens, the caret after it, no row lit; the menus of the title and the ID,
-  // the two whose type can't change, open with the name unfocused, the menu itself holding the focus for its arrows
-  // and Escape. Measured after the press only (no script in the page before it), Notion in Chrome 1440: a person
-  // column's header pressed, "z" typed went to the end of its name; the title column's (2026-11-15) and the ID
-  // column's (2026-11-15 twice, two tabs at two times, the second in a page made by hand), "z" went nowhere and
-  // the name stayed, no ring on it. A phone's sheet leaves its name unfocused, so no keyboard comes up over its
-  // rows (Notion's, seen 2026-11-11).
+  // The name takes focus as the menu opens, the caret after it, no row lit; the menus of the title and the ID, the
+  // two whose type can't change, open with the name unfocused, the menu itself holding the focus for its arrows and
+  // Escape, so a letter typed there goes nowhere. A phone's sheet leaves its name unfocused, so no keyboard
+  // comes up over its rows.
   useEffect(() => {
     const input = nameRef.current;
     if (phone) return;
@@ -228,12 +222,9 @@ export function TablePropertyMenu({
     const item = menu?.querySelector<HTMLElement>("[data-menu-item='edit']");
     if (menu && item) setSubmenu({ kind: "edit", item: item.getBoundingClientRect(), menu: menu.getBoundingClientRect(), keyboard: false });
   }, [editing, menuPlaced, property.id]);
-  // A rollup cell's settings alone take the keys at once on themselves,
-  // ringing none of their choices, as Notion's rings none (seen 2026-11-11,
-  // pressed or opened with Enter); Escape closes them, Tab goes on to a choice.
+  // A rollup cell's settings alone take the keys at once on themselves, ringing
+  // none of their choices; Escape closes them, Tab goes on to a choice.
   // After the press that opened them is done, which leaves the page's caret by the table.
-  // Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440: a rollup cell pressed, no ring, "z" went
-  // nowhere (Notion's focus on <body>, Leafen's on the menu — next key the same).
   useEffect(() => {
     if (!settingsOnly || !menuPlaced) return;
     const frame = window.requestAnimationFrame(() => menuRef.current?.focus({ preventScroll: true }));
@@ -298,13 +289,12 @@ export function TablePropertyMenu({
     );
   }
   const title = property.type === "title";
-  // Every property but the title changes type, an automatic one too, as
-  // Notion's (seen 2026-10-05).
-  // A title, and an ID, keep their type, as Notion's (seen 2026-10-11).
+  // Every property but the title changes type, an automatic one too.
+  // A title, and an ID, keep their type.
   const fixedType = title || property.type === "unique_id";
   const taskRole = useContext(DatabaseTaskRolePropertiesContext).has(property.id), fixed = useContext(DatabaseFixedPropertiesContext).has(property.id);
-  // A locked rollup stays one, its menu without the row, as Notion's (seen 2026-11-04); so do a task database's own
-  // property, one its sprints manage and either of a Verification pair (propertyTypeKept).
+  // A locked rollup stays one, its menu without the row; so do a task database's own property, one its sprints
+  // manage and either of a Verification pair (propertyTypeKept).
   const typeRow = !fixed && !fixedType && !taskRole && !propertyTypeKept(property) && property.config.rollupLocked !== true;
   const editable = !fixed && (property.type === "button" || propertyTypeHasConfig(property.type)
     || appEditors.editors.length > 0 || Boolean(appEditors.current));
@@ -344,10 +334,7 @@ export function TablePropertyMenu({
   // A press, or the pointer resting on the row (useTablePropertySideHover), opens a side menu and the side takes the
   // focus, the name left without its ring and the side's first row (or its current choice) lit without a ring, so the
   // first ↓ goes on to the second; the keyboard opens it lit too, with its ring. A press on the row of the side open
-  // keeps it. Measured after the action only (no script in the page before it), Notion in Chrome 1440: 2026-11-15, "A →
-  // Z로 정렬", "텍스트" and "계산 안함" lit as 정렬, 유형 변경 and 계산 opened from the pointer, the next ↓ lighting the
-  // second row (the desktop app's "A → Z로 정렬" the same); 2026-11-27 at dpr 1 in two tabs, "정렬" and "계산" pressed
-  // again with their lists open kept them.
+  // keeps it.
   function open(kind: Submenu, item: HTMLElement, keyboard = false) {
     const menu = menuRef.current?.getBoundingClientRect();
     if (!menu) return;
@@ -359,10 +346,9 @@ export function TablePropertyMenu({
   useLayoutEffect(() => {
     if (pointerSide) sideRef.current?.focus({ preventScroll: true });
   }, [pointerSide]);
-  // Closing a side menu from its keys, or a button's window however it closes, gives them back to its row: the menu
-  // holds the focus, the name without its ring, the row lit, and no row the keys light after is ringed; a window's row
-  // alone takes the keyboard's ring at the next key, a letter, Shift or an arrow, and keeps it as the arrows light others,
-  // as Notion's (judged after the action by the screen, no script before it, Chrome 1440 in two tabs on 2026-12-06).
+  // Closing a side menu from its keys, or a button's window however it closes, gives them back to its row: the menu holds
+  // the focus, the name without its ring, the row lit, and no row the keys light after is ringed; a window's row alone
+  // takes the keyboard's ring at the next key, a letter, Shift or an arrow, and keeps it as the arrows light others.
   function lightRow(kind: string | undefined, ringOnKey = false) {
     if (!kind || !list.state.collection.getItem(kind) || !listRef.current) return;
     Object.assign(listRef.current.dataset, { searchLit: kind, ringless: "true" }, ringOnKey ? { ringOnKey: kind } : {});
@@ -385,8 +371,7 @@ export function TablePropertyMenu({
     }
     // A side the pointer opened holds the focus itself; an arrow enters its
     // list on the first row, or moves on from the row a list lit as it
-    // opened (the types' first: Notion's first ↓ there lights the second
-    // type — 2026-11-15, Chrome, no script before the press).
+    // opened.
     const inner = event.target === event.currentTarget && isMenuMoveKey(event.key)
       ? event.currentTarget.querySelector<HTMLElement>("[data-native-menu]") : null;
     if (inner) {
@@ -401,35 +386,35 @@ export function TablePropertyMenu({
     close();
   }
   const accessRow = !readOnly && !fixed && Boolean(dataSource.manageAccess) && Boolean(organizationModule()?.PropertyAccessDialog)
-    && propertyAccessRestrictable(property);
+    && (propertyAccessRestrictable(property) || propertyAccessShownDimmed(property));
   type Row = { key: string; label: string; icon: ReactNode; disabled?: boolean; danger?: boolean; opens?: Submenu;
     meta?: string; dividerBefore?: boolean; tip?: string; run?: () => void; on?: boolean };
   const button = property.type === "button";
   const fullUrl = propertyShowsFullUrl(property, config);
   const rows: Row[] = columnHeadRows(lockedHead, { filter: Boolean(onFilter), sort: !button && sortableProperty(property) }, [
-    // The title column's "페이지 아이콘 표시" and a URL column's "전체 URL
-    // 표시" are their menus' first rows, switch rows that leave the menu open
-    // (the URL's with ↔), as Notion's (seen 2026-11-07).
+    // The title column's "페이지 아이콘 표시" and a URL column's "전체 URL 표시" are
+    // their menus' first rows, switch rows that leave the menu open (the
+    // URL's with ↔).
     ...(title ? [{ key: "pageIcons", icon: <SmileIcon size="regular" aria-hidden="true" />, label: t("databaseView:showPageIcons"),
       on: tableShowsPageIcons(config), disabled: readOnly,
       run: () => onViewConfig(tableConfigAfterPageIcons(config, !tableShowsPageIcons(config))) }] : []),
     ...(property.type === "url" ? [{ key: "fullUrl", icon: <ArrowsExpandHorizontal size="regular" aria-hidden="true" />,
       label: t("databaseView:showFullUrl"), on: fullUrl, disabled: readOnly,
       run: () => onUpdate(propertyAfterFullUrl(property, !fullUrl)) }] : []),
-    // A button's "자동화 편집" opens its window, Notion's ✎ with no "›" (seen 2026-11-06).
+    // A button's "자동화 편집" opens its window, its ✎ with no "›".
     ...(editable ? [{ key: "edit", icon: button ? <Pencil size="regular" aria-hidden="true" /> : <SlidersIcon size="regular" aria-hidden="true" />,
       label: t(button ? "editAutomation" : "editProperty"), disabled: readOnly, opens: "edit" as const }] : []),
     // "속성 사용 권한" after "속성 편집", for whoever has full access to the
-    // database, where the organization module offers it (seen 2026-10-12).
-    ...(accessRow ? [{ key: "access", icon: <LockIcon size="regular" aria-hidden="true" />, label: t("propertyAccess"),
+    // database, where the organization module offers it; dimmed on a sub-item's relation.
+    ...(accessRow ? [{ key: "access", icon: <LockIcon size="regular" aria-hidden="true" />, label: t("propertyAccess"), disabled: propertyAccessShownDimmed(property),
       run: () => { close(); requestPropertyAccessDialog({ dataSourceId: dataSource.id, propertyId: property.id }); } }] : []),
     ...(typeRow ? [{ key: "type", icon: <ConvertIcon size="regular" aria-hidden="true" />, label: t("changeType"),
       disabled: readOnly, opens: "type" as const }] : []),
     // A button holds no value to filter, sort, count or wrap: its menu goes
-    // from "유형 변경" to "고정" (Notion's, seen 2026-11-02).
+    // from "유형 변경" to "고정".
     ...(!button ? [{ key: "filter", icon: <FilterIcon size="regular" aria-hidden="true" />, label: t("filter"), disabled: readOnly || !onFilter,
       dividerBefore: !fixed && (title || editable || !fixedType), run: () => { onFilter?.(); close(); } },
-    // "정렬" dim (no "›", as any dim row) where no sort list offers the column, "그룹화" where a grouping list does (arrangeChoices.ts; Notion's, 2026-11-19).
+    // "정렬" dim (no "›", as any dim row) where no sort list offers the column, "그룹화" where a grouping list does (arrangeChoices.ts).
     { key: "sort", icon: <SortIcon size="regular" aria-hidden="true" />, label: t("sort"), disabled: readOnly || !sortableProperty(property), opens: "sort" as const }] : []),
     ...(offeredGroupProperty(property, config.groupBy) ? [{ key: "group", icon: <GroupIcon size="regular" aria-hidden="true" />, label: t(grouped ? "ungroup" : "group"),
       disabled: readOnly, run: () => view(tableConfigAfterGroup(config, property.id, properties)) }] : []),
@@ -439,18 +424,18 @@ export function TablePropertyMenu({
       dividerBefore: button, run: () => view(tableConfigAfterFreeze(config, shownPropertyIds, property.id)) },
     ...(!title ? [{ key: "hide", icon: <EyeSlashIcon size="regular" weight="regular" aria-hidden="true" />, label: t("hide"), disabled: readOnly,
       run: () => view(tableConfigAfterHide(config, properties, property.id)) }] : []),
-    // A checkbox has nothing to wrap, and Notion's menu leaves it out there.
+    // A checkbox has nothing to wrap, and the menu leaves it out there.
     ...(property.type !== "checkbox" && !button ? [{ key: "wrap", icon: wrapped ? <UnwrapIcon size="regular" aria-hidden="true" /> : <WrapIcon size="regular" aria-hidden="true" />,
       label: t(wrapped ? "unwrapText" : "wrapText"), disabled: readOnly,
       run: () => view(tableConfigAfterWrap(config, property.id, properties)) }] : []),
-    // A status shows as its option or as a checkbox, as Notion's (seen 2026-10-11).
+    // A status shows as its option or as a checkbox.
     ...(property.type === "status" ? [{ key: "statusDisplay", icon: <EyeIcon size="regular" aria-hidden="true" />, label: t("statusShowAs"),
       meta: t(statusCheckbox ? "statusShowAsCheckbox" : "statusShowAsSelect"), disabled: readOnly, opens: "statusDisplay" as const }] : []),
     { key: "insert-left", icon: <InsertLeftIcon size="regular" aria-hidden="true" />, label: t("insertLeft"), disabled: readOnly, dividerBefore: true,
       run: () => { keepHead(); onInsert("left"); } },
     { key: "insert-right", icon: <InsertRightIcon size="regular" aria-hidden="true" />, label: t("insertRight"), disabled: readOnly,
       run: () => { keepHead(); onInsert("right"); } },
-    // A relation can't be duplicated and its menu leaves the row out, as Notion's (seen 2026-10-11).
+    // A relation can't be duplicated and its menu leaves the row out.
     ...(!title && !fixed && canDuplicateProperty(presentation) ? [
       { key: "duplicate", icon: <Copy size="regular" aria-hidden="true" />, label: t("duplicateProperty"),
         disabled: readOnly || fixedType, run: duplicate },
@@ -458,7 +443,7 @@ export function TablePropertyMenu({
     ...(!title && !fixed ? [
       { key: "delete", icon: taskRole ? <LockIcon size="regular" aria-hidden="true" /> : <Trash size="regular" aria-hidden="true" />, label: t("deleteProperty"), danger: !taskRole, disabled: readOnly || taskRole,
         tip: taskRole ? t("databaseView:taskPropertyRequired") : undefined,
-        // The menu closes and the window asks, as Notion's does (seen 2026-10-06).
+        // The menu closes and the window asks.
         run: () => {
           close();
           void confirmPropertyDeletion({
@@ -469,8 +454,8 @@ export function TablePropertyMenu({
         } },
     ] : []),
   ]);
-  // The name keeps focus as Notion's does; arrows move the rows' highlight,
-  // the name a stop of its own at their head.
+  // The name keeps focus; arrows move the rows' highlight, the name a stop
+  // of its own at their head.
   const keyboardAction = useRef(false);
   const list = useNativeMenu({ items: rows, open: menuPlace !== null, menuRef: listRef, label: t("propertyOptionsFor", { name: property.name }),
     focusOnOpen: false, focusOwnerRef: nameRef, ownerKeepsTab: true, ownerSearches: false, nameStop: true, disabledKeys: rows.filter((row) => row.disabled).map((row) => row.key),
@@ -509,8 +494,7 @@ export function TablePropertyMenu({
     onKeyDown(event);
   }
   if (typeof document === "undefined") return null;
-  // Over the menu or, a step of its own, a phone's sheet, which is there again as it closes (Notion's Android, seen
-  // 2026-12-06 at 411: its "완료" back to the column's sheet and to a row page's "속성 편집" alike).
+  // Over the menu or, a step of its own, a phone's sheet, which is there again as it closes.
   const buttonWindow = buttonDialog && <DatabaseButtonAutomationDialog property={property} current={currentProperty} properties={presentationProperties}
     pages={[database]} readOnly={readOnly} onSave={onUpdate} returnsFocus={phone}
     onClose={() => { setButtonDialog(false); if (!phone) window.requestAnimationFrame(() => lightRow("edit", true)); }} />;
@@ -532,7 +516,7 @@ export function TablePropertyMenu({
             onChoose={(type) => confirmPropertyTypeChange(presentation, type, () => {
               onUpdate(propertyAfterTypeChange(property, type, dataSource.id));
               // A relation asks next which database; any other type closes the
-              // menu, as Notion's does (seen 2026-10-13).
+              // menu.
               if (type === "relation" && property.type !== "relation") setRelationTarget(true);
               else close();
             }, close)} />

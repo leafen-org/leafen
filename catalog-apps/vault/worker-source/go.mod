@@ -1,6 +1,6 @@
 module leafen.org/leafen/catalog-apps/vault/worker-source
 
-go 1.27.4
+go 1.27.5
 
 require leafen.org/leafen/sdk/app/go v0.0.0
 

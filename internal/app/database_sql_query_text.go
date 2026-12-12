@@ -34,9 +34,9 @@ func databaseSQLComposed(value any) any {
 	return value
 }
 
-// A title's or text's value in SQL is its words, as Notion's (seen
-// 2026-11-11 and 2026-11-22: "a <mention>page</mention> 끝" reads "a  끝", a
-// link its words alone, formatting left out), while words are all it holds
+// A title's or text's value in SQL is its words ("a <mention>page</mention>
+// 끝" reads "a  끝", a link its words alone, formatting left out), while
+// words are all it holds
 // that an agent needs; one holding a mention, a link or an equation reads
 // as the Markdown fetch and rows mode give it (mcpTextCellMarkdown) — its
 // words, and each mention, link, equation and mark as fetch writes them —

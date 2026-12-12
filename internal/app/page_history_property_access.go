@@ -9,8 +9,8 @@ import (
 
 // A page's history shows what its reader may see now under the databases'
 // property access rules (database_property_access.go), whatever the rules
-// were when a version was made, as Notion's version history keeps the
-// current rules: a row page's values, a database's rows as they stood and
+// were when a version was made — the current rules: a row page's values, a
+// database's rows as they stood and
 // the lines naming a changed value leave out what the reader may not see,
 // and a property shown to nobody in their place leaves a database's columns.
 

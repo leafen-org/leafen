@@ -7,6 +7,7 @@
   "closed": "Borang ditutup",
   "choose": "Pilih",
   "copyLink": "Salin pautan borang",
+  "embedForm": "Benamkan borang ini",
   "copyLinkFailed": "Tidak dapat menyalin pautan borang",
   "description": "Penerangan",
   "duplicateQuestion": "Duplikasi soalan",
@@ -65,7 +66,8 @@
   "questionType": "Jenis soalan",
   "linkedProperty": "Lihat sifat dipautkan",
   "shareForm": "Kongsi borang",
-  "noticeWeb": "Sesiapa yang mempunyai pautan boleh mengisi borang ini.",
+  "noticeWeb": "Borang ini awam, jadi sesiapa sahaja yang mempunyai pautannya boleh memberi respons.",
+  "publicFormCaution": "Jangan masukkan kata laluan atau apa-apa yang anda rahsiakan ke dalam borang ini.",
   "noticeWorkspace": "Hanya ahli ruang kerja ini boleh mengisi borang ini.",
   "noticeWorkspaceNamed": "Borang ini hanya dibuka kepada ahli {{workspace}}.",
   "noticeClosed": "Borang ini ditutup dan tidak menerima respons baharu.",
@@ -112,6 +114,7 @@
   "responseCopy": "E-melkan saya satu salinan",
   "responseCopyPhone": "Hantar salinan",
   "responseCopySent": "Salinan telah dihantar ke e-mel anda",
+  "responseCopySentTo": "Satu salinan telah dihantar ke {{address}}.",
   "responseCopyFailed": "Tidak dapat menghantar salinan. Cuba lagi sebentar.",
   "buttonColorDefault": "Lalai",
   "buttonColors": {
@@ -126,6 +129,7 @@
     "red": "Merah"
   },
   "optionName": "Nama pilihan",
+  "dragOption": "Seret untuk mengalihkan {{name}}",
   "removeOption": "Padam pilihan",
   "optionNameNoComma": "Nama pilihan tidak boleh mengandungi koma.",
   "addOption": "Tambah pilihan",

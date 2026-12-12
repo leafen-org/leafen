@@ -93,7 +93,8 @@
       "or": "of",
       "placeholder": "Plak 'n beeldskakel…",
       "next": "Volgende",
-      "noImage": "Geen beeld by hierdie skakel gevind nie."
+      "noImage": "Geen beeld by hierdie skakel gevind nie.",
+      "pasteAnother": "Probeer ’n ander skakel met {{mod}}+V."
     },
     "pasteHint": "of {{mod}}+V om 'n beeld of skakel te plak",
     "pasteLinkHint": "Plak 'n beeldskakel met {{mod}}+V",

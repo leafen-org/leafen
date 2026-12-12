@@ -13,18 +13,17 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneButtonAutomationScreen } from "./PhoneButtonAutomationScreen";
 
 /**
- * A button property's "자동화 편집", as Notion's (seen 2026-11-02 at 1280px):
- * the automation dialog's 500×600 window in the middle, its head the
- * button's name ("이름 입력" while empty), which also names the window
- * (Notion's, seen 2026-11-09). That name is the one the button shows, never
- * the property's: Notion's kept its column's name through a new name and a
- * taken one alike, its cells showing the new (seen 2026-12-06 from the column
- * and the row page). "다음 경우에 사용:" over one
+ * A button property's "자동화 편집": the automation dialog's 500×600 window
+ * in the middle, its head the button's name ("이름 입력" while empty), which
+ * also names the window. That name is the one the button shows, never the
+ * property's: its column keeps its name through a new name and a taken one
+ * alike, its cells showing the new, from the column and the row page alike.
+ * "다음 경우에 사용:" over one
  * "버튼 클릭" card, the line, "작업" and its actions, and a blue "저장" across
  * its foot. What changes holds, so "×" keeps it too: its actions save as
- * their editor does (DatabaseButtonActionsEditor). On a phone it is
- * Notion's sheet step instead (PhoneButtonAutomationScreen), "완료" and "←"
- * back to the column's sheet under it.
+ * their editor does (DatabaseButtonActionsEditor). On a phone it is a sheet
+ * step instead (PhoneButtonAutomationScreen), "완료" and "←" back to the
+ * column's sheet under it.
  */
 export function DatabaseButtonAutomationDialog({ property, current, properties, pages, views, readOnly, returnsFocus = true, onSave, onClose }: {
   property: GraphProperty;
@@ -75,8 +74,7 @@ export function DatabaseButtonAutomationDialog({ property, current, properties, 
           <section className={`${styles.section} ${styles.buttonTrigger}`} aria-label={t("databaseView:automationTrigger")}>
             <p className={styles.sectionLabel}>{t("databaseView:automationUseWhen")}</p>
             <div className={styles.card} data-automation-condition="button">
-              {/* Notion's pointer with rays round its tip, as a page button's "버튼 클릭" (seen 2026-11-15 in a database
-                  button's automation, Chrome 1440: its "cursorClick" mark). */}
+              {/* A pointer with rays round its tip, as a page button's "버튼 클릭". */}
               <span className={styles.cardIcon} aria-hidden="true"><ButtonClickIcon size="small" /></span>
               <span className={styles.cardLabel}>{t("databaseView:buttonClicked")}</span>
             </div>

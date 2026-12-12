@@ -6,10 +6,10 @@ import styles from "./PropertyDescriptionTip.module.css";
 
 /**
  * A card's value, the property's name in a tip under it while the pointer is
- * on it, as Notion's cards do (seen 2026-11-03). It takes no room of its own.
- * The value's editor open over it (CardValuePress), it shows none: the
- * pointer on the editor isn't on the value. It goes as the app's other tips
- * go (lib/tipTiming.ts): off the value or with a press anywhere.
+ * on it. It takes no room of its own. The value's editor open over it
+ * (CardValuePress), it shows none: the pointer on the editor isn't on the
+ * value. It goes as the app's other tips go (lib/tipTiming.ts): off the value
+ * or with a press anywhere.
  */
 export function CardValueTip({ name, children }: { name: string; children: ReactNode }) {
   const [anchor, setAnchor] = useState<DOMRect | null>(null);

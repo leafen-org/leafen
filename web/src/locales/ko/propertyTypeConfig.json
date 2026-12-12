@@ -4,6 +4,8 @@
   "addRelationFirst": "먼저 관계형 속성을 추가하세요.",
   "choose": "선택",
   "calculate": "계산",
+  "rollupTargetTypeChangedBand": "대상 속성의 유형이 바뀌었습니다. 대상 속성을 다시 선택해 바로잡으세요.",
+  "rollupTargetTypeChangedTip": "대상 속성의 유형이 바뀌었습니다. 속성을 편집해 바로잡으세요.",
   "cancelRelationCreation": "관계형 만들기 취소",
   "defaultOptionName": "옵션",
   "formula": "수식",
@@ -130,8 +132,8 @@
   "twoWayRelation": "관련된 속성 추가하기",
   "notify": "알림",
   "notifyOptions": {
-    "users_and_groups": "사용자 및 그룹",
-    "users": "사용자만",
+    "users_and_groups": "개인과 그룹",
+    "users": "개인만",
     "none": "없음"
   },
   "existingDataSources": "기존 데이터 소스",

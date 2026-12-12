@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "Sa Notion",
     "items": [
-      "Buksan ang app.notion.com/developers/connections (“Developer connections” sa mga developer tool ng Notion) at mag-log in sa Notion kung hihilingin nito.",
-      "Kung mayroon nang koneksyon sa listahan na ginawa mo para sa Leafen dati, buksan iyon sa halip na gumawa ng bago (matatanggal sa “Danger zone” ng pahina nito ang koneksyong hindi mo na ginagamit). Kung wala, i-click ang “New connection”, maglagay ng pangalan tulad ng Leafen sa “Connection name”, iwanan ang “API token” sa ilalim ng “Authentication method”, piliin ang workspace na ililipat kung hihilingin, at i-click ang “Create connection”. Ang paggawa ng koneksyon ay nangangahulugan ng pagsang-ayon sa mga tuntunin ng developer ng Notion.",
-      "Sa pahina ng koneksyon, buksan ang “Content access”, i-click ang “Edit access”, piliin ang mga pahina sa pinakataas na ililipat at i-click ang “Save”. Kasama ang mga pahinang nasa ilalim nila.",
-      "Balik sa “Configuration”, lagyan ng tsek ang “Read content” at “Read comments” sa ilalim ng “Capabilities” (kung walang “Read comments”, walang darating na komento). Nagbabasa lang ang Leafen, kaya maaaring iwang naka-off ang “Update content”, “Insert content” at “Insert comments”. Sa ilalim ng “User capabilities”, piliin ang “Read user information including email addresses” (para tumugma ang mga tao sa Notion sa mga miyembro ng Leafen sa pamamagitan ng e-mail at maanyayahan sila). Pagkatapos, kopyahin ang token (ntn_…) gamit ang copy button sa tabi ng “API token”."
+      "Buksan ang app.notion.com/developers/connections (“Developer connections” sa developer tools ng Notion) at mag-log in sa Notion kung hilingin nito.",
+      "Kung may connection na ginawa mo para sa Leafen dati sa listahan, buksan iyon sa halip na gumawa ng bago (ang hindi mo na ginagamit ay maaaring tanggalin sa “Danger zone” ng page nito). Kung wala, i-click ang “New connection”, i-type ang pangalan gaya ng Leafen sa “Connection name”, iwan ang “API token” sa ilalim ng “Authentication method”, piliin ang workspace na ililipat kung hilingin nito, at i-click ang “Create connection”. Ang paggawa ng connection ay pagsang-ayon sa developer terms ng Notion.",
+      "Sa page ng connection, buksan ang “Content access” at i-click ang “Edit access”. Sa window na bubukas, nakapangkat ang mga page (ang mga teamspace mo, ang mga page na ibinahagi sa iyo, ang mga pribadong page mo): buksan ang bawat grupo, tsekan ang mga pinakamataas na page na ililipat at i-click ang “Save”. Kasama ang mga page sa ilalim nila.",
+      "Bumalik sa “Configuration”, tsekan ang “Read content” at “Read comments” sa ilalim ng “Capabilities” (kung walang “Read comments”, walang darating na comment). Nagbabasa lang ang Leafen, kaya maaaring iwang off ang “Update content”, “Insert content” at “Insert comments”. Sa “User capabilities”, piliin ang “Read user information including email addresses” (para tumugma ang mga tao sa Notion sa mga miyembro ng Leafen sa pamamagitan ng e-mail at maanyayahan sila). Pagkatapos, kopyahin ang token (ntn_…) gamit ang copy button sa tabi ng “API token”."
     ],
     "token": "Pagkatapos, ilagay ang token sa “Notion API token” na field sa ibaba."
   },
@@ -96,7 +96,7 @@
     "back": "Bumalik",
     "next": "Magpatuloy",
     "needCredentialHint": "Maglagay ng Notion token o pumili ng naka-save na koneksyon para magpatuloy.",
-    "serverRunningHint": "Maaari mong isara ang window na ito. Magpapatuloy ang pag-import at makikita ito sa ilalim ng Nakumpleto.",
+    "serverRunningHint": "Maaari mong isara ang window na ito. Nagpapatuloy ang pag-import, at ipapaalam sa iyong inbox kapag natapos o huminto ito.",
     "serverRunnerStatus": "Pinoproseso ng Leafen ang pag-import na ito sa server. Hindi ito titigil kapag isinara o ni-reload mo ang tab na ito.",
     "chooseRoots": "Piliin ang ililipat"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "Hindi ganap na na-import ang {{count}} property ng Notion database.",
     "viewSummary_one": "Hindi ganap na na-import ang {{count}} view ng Notion database.",
     "viewSummary_other": "Hindi ganap na na-import ang {{count}} view ng Notion database.",
+    "viewDatabasesSummary_one": "Hindi ganap na na-import ang mga view ng {{count}} Notion database.",
+    "viewDatabasesSummary_other": "Hindi ganap na na-import ang mga view ng {{count}} Notion database.",
+    "viewMixedSummary": "May mga view ng Notion database na hindi ganap na na-import.",
     "hint": "Ihambing ang mga page na ito sa mga orihinal sa Notion bago ka magtanggal ng anuman sa Notion.",
     "toolSummary_one": "Hindi ganap na na-import ang {{count}} na block.",
     "toolSummary_other": "Hindi ganap na na-import ang {{count}} na block.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "Hindi ganap na na-import ang {{count}} na property ng database.",
     "toolViewSummary_one": "Hindi ganap na na-import ang {{count}} na view ng database.",
     "toolViewSummary_other": "Hindi ganap na na-import ang {{count}} na view ng database.",
+    "toolViewDatabasesSummary_one": "Hindi ganap na na-import ang mga view ng {{count}} database.",
+    "toolViewDatabasesSummary_other": "Hindi ganap na na-import ang mga view ng {{count}} database.",
+    "toolViewMixedSummary": "May mga view ng database na hindi ganap na na-import.",
     "toolInReport": "Nakalista sa ulat ng pag-import ang mga page. Bago ka magtanggal ng anuman sa {{name}}, ihambing ang mga ito sa orihinal.",
     "toolHint": "Ihambing ang mga page na ito sa mga orihinal sa {{name}} bago ka magtanggal ng anuman sa {{name}}.",
     "untitledPage": "Walang pamagat",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Template",
       "why": {
         "unsupported_block_type": "isang uri ng block na wala sa Leafen, hindi isinama",
+        "block_not_given": "isang block na hindi ibinibigay ng Notion ang nilalaman sa mga connection, hindi isinama",
+        "block_not_given_remake": "hindi isinama dahil hindi ibinibigay ng Notion ang nilalaman nito sa mga connection; gawin itong muli gamit ang sariling block ng Leafen na ganoon",
         "block_content_invalid": "hindi mabasa o maimbak, hindi isinama",
         "block_setting_omitted": "dumating nang walang setting gaya ng icon o kulay",
         "title_shortened": "masyadong mahaba ang pamagat, kaya pinutol ang dulo",
@@ -399,6 +407,9 @@
     "moveTitle": "Magdala ng Leafen file",
     "moveRefused": "Hindi nabasa ang Leafen file. I-export ito mula sa Leafen muli at subukan ulit.",
     "moveRefusedWhy": "Hindi nabasa ang Leafen file — {{detail}}. I-export ito mula sa Leafen muli at subukan ulit.",
+    "notLeafenFile": "Hindi file ng Leafen ang ZIP na ito. Kung in-export ito ng ibang app, ilagay ito sa “{{box}}” sa itaas, sa Import.",
+    "fileDamaged": "Nasira ang file ng Leafen o na-zip muli ito ng ibang program, kaya hindi ito mabasa. Piliin ang file kung paano ito in-export ng Leafen, o i-export muli mula sa Leafen.",
+    "fileStopped": "Huminto ang Leafen habang ipinapasok ang file na ito. Subukan muli.",
     "moveEarlierFailed": "Hindi na-load ang na-import dati mula sa mga Leafen file.",
     "newWorkspace": "Gumawa ng bagong workspace",
     "sourceName": "File ng Leafen",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Tuklasin",
+    "running_one": "{{count}} ang isinasagawa",
+    "running_other": "{{count}} ang isinasagawa",
     "completed": "Nakumpleto"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "Naglo-load ng mga import…",
     "loadFailed": "Hindi ma-load ang mga import",
     "empty": "Wala pang natapos na import",
+    "runningTitle": "Isinasagawa",
     "open": "Buksan",
     "report": "Ulat",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Pag-import ng Notion",
     "rerun": "I-import muli ang mga pagbabago",
     "rerunTakes": "Mga {{time}} — babasahin muli ang Notion mula sa simula at babaguhin lang ang nagbago; ang hindi nagbago ay mananatili ang oras ng pag-edit at editor.",
+    "rerunTakesUnderMinute": "Wala pang isang minuto — muling binabasa nito ang Notion mula sa simula at binabago lang ang nabago; ang hindi nagbago ay pinapanatili ang oras ng pag-edit at kung sino ang nag-edit.",
     "rootsMore_one": "at {{count}} pa",
     "rootsMore_other": "at {{count}} pa",
     "rerunning": "Nag-i-import muli…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Narito ang lahat mula sa huling natapos na paglipat ({{time}}); kapag natapos ang pagbasa, ang mga nagbago lang sa Notion ang babaguhin.",
     "tally": "{{made}} bagong nilikha · {{changed}} binago · {{kept}} iniwang gaya ng dati",
     "openReport": "Buksan ang ulat ng pag-import",
-    "closeAnytime": "Maaari mong isara ang window na ito. Magpapatuloy ang pag-import at lalabas ito sa ilalim ng Nakumpleto.",
+    "closeAnytime": "Puwede mong isara ang window na ito. Tuloy pa rin ang import, at sasabihan ka sa inbox kapag natapos o huminto ito.",
     "stopped": "Huminto ang pag-import.",
     "stoppedAt": "Huminto ito sa yugtong {{stage}}.",
     "openStopped": "Buksan kung saan ito huminto",
@@ -699,6 +714,9 @@
     "draftFailed": "Hindi maihanda ang pag-import. Subukan muli.",
     "done": "Kumpleto ang pag-import",
     "moved": "Naipalipat: page {{pages}} · database {{databases}} · row {{rows}}",
+    "movedPlanned": "Plano: {{pages}} page · {{databases}} database · {{rows}} row.",
+    "movedFewer": "Ang mas kaunti kaysa sa plano ay ang hindi ibinigay ng Notion sa pagtakbo: ang mga nabura o nailipat sa Notion mula noong scan, o pinagmulang hindi ibinahagi sa koneksyong ito.",
+    "movedMore": "Ang mas marami kaysa sa plano ay ang nahanap ng pagtakbo lampas sa scan: nagbabasa ito sa loob ng mga row, kung saan nakita nito ang mga page at database na hindi nakita ng scan, o ginawa ang mga ito sa Notion mula noong scan.",
     "commentsUnavailable": "Hindi ibinigay ng Notion ang mga komento, kaya hindi naipalipat ang mga ito.",
     "commentsUnreadable_one": "Hindi ibinigay ng Notion ang mga komento ng {{count}} page o block, kaya hindi naipalipat ang mga ito.",
     "commentsUnreadable_other": "Hindi ibinigay ng Notion ang mga komento ng {{count}} page o block, kaya hindi naipalipat ang mga ito.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Ilipat mula sa Notion",
     "lead": "Ilipat sa Leafen ang iyong mga page at database ng Notion",
-    "leadInto": "Ilipat ang iyong mga page at database sa Notion papunta sa {{workspace}} workspace"
+    "leadInto": "Ilipat ang iyong mga page at database ng Notion sa {{workspace}}"
   },
   "plan": {
     "show": "Tingnan ang plano",
@@ -812,6 +830,9 @@
     "stagingName": "Naglilipat mula sa {{name}}",
     "bundleRefused": "Hindi na-import ang bundle. Subukang gumawa muli nito sa app.",
     "bundleRefusedWhy": "Hindi na-import ang bundle — {{detail}}. Ayusin ito sa app at likhain muli.",
+    "bundleUnreadable": "Hindi mabasa ang bundle file na ginawa ng app. Subukang gawin itong muli sa app.",
+    "bundleNotFitting": "Hindi ma-import ng Leafen ang ilang bahagi ng bundle na ginawa ng app. Gawin itong muli sa app, at kung hindi pa rin ito makatulong, sabihin sa gumawa ng app.",
+    "bundleStopped": "Huminto ang Leafen habang ipinapasok ang bundle. Subukan muli.",
     "chooseRoot": "Piliin ang pinakamataas na page na ililipat",
     "again": "Nag-i-import muli mula sa bagong bundle",
     "againLead": "Muling pinapatakbo ang huling plano: papasok ang mga bago, ia-update ang mga nabago sa {{name}}, at mananatili ang mga binago mo sa workspace na ito.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} page — buong lapad · maliit na teksto · font",
       "page_other": "{{count}} page — buong lapad · maliit na teksto · font",
+      "database_page_one": "{{count}} full-page na database — buong lapad · maliit na teksto · font",
+      "database_page_other": "{{count}} full-page na database — buong lapad · maliit na teksto · font",
       "rows_one": "{{count}} row ng database — buong lapad · maliit na teksto · font",
       "rows_other": "{{count}} row ng database — buong lapad · maliit na teksto · font",
       "template_one": "{{count}} template ng database — buong lapad · maliit na teksto · font",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} table view — pag-wrap",
       "calculations_one": "{{count}} table o timeline view — foot calculation",
       "calculations_other": "{{count}} table at timeline view — foot calculation",
+      "wrap+calculations_one": "{{count}} table view — wrap at mga kalkulasyon sa paanan",
+      "wrap+calculations_other": "{{count}} table view — wrap at mga kalkulasyon sa paanan",
       "form_one": "{{count}} form — mga tanong · sino ang puwedeng sumagot",
       "form_other": "{{count}} form — mga tanong · sino ang puwedeng sumagot",
       "view_template_one": "{{count}} view — default na template para lang sa view na ito",

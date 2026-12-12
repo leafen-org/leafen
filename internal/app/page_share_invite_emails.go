@@ -5,8 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"mime"
-	"net/mail"
 	"net/url"
 	"strings"
 	"time"
@@ -16,8 +14,8 @@ import (
 )
 
 // An address a page is shared with that no account has verified is invited
-// by email when the server can send email, as Notion emails someone
-// invited: once for the share, retried a few times, and within limits per
+// by email when the server can send email, as someone invited expects:
+// once for the share, retried a few times, and within limits per
 // inviter and per address so the server can't be used to mail anyone at
 // will — limits workspace invitations share. One the limits hold back is
 // kept as skipped with its reason, so the share window says it didn't go.
@@ -293,16 +291,21 @@ func buildPageInviteEmail(app core.App, settings storedAdministratorSettings, ro
 		body.WriteString(invitationLinkLine(row.Language, link))
 		body.WriteString("\r\n--\r\nIf you didn’t expect this invitation, you can ignore this email.\r\n")
 	}
-	from := (&mail.Address{Name: settings.SenderName, Address: settings.SenderAddress}).String()
-	headers := []string{
-		"From: " + from,
-		"To: " + (&mail.Address{Address: row.RecipientEmail}).String(),
-		"Subject: " + mime.QEncoding.Encode("UTF-8", subject),
-		"Date: " + time.Now().UTC().Format(time.RFC1123Z),
-		"Auto-Submitted: auto-generated",
-		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=UTF-8",
-		"Content-Transfer-Encoding: 8bit",
+	workspaceLabel, workspaceIcon, people, err := invitationMailWorkspace(app, workspace, row.Language)
+	if err != nil {
+		return nil, err
 	}
-	return []byte(strings.Join(headers, "\r\n") + "\r\n\r\n" + body.String()), nil
+	sentence := name + " invited you to " + plainTitle + "."
+	if row.Language == accountLanguageKo {
+		sentence = name + "님이 " + plainTitle + " 페이지에 회원님을 초대했습니다."
+	}
+	return writeLeafenMail(settings, row.RecipientEmail, leafenMail{
+		Subject: subject, Language: row.Language, Plain: body.String(), Origin: othersLinkOrigin(), Narrow: true,
+		Body: invitationMailBody(invitationMailPage{
+			Language: row.Language, Inviter: name, InviterEmail: strings.TrimSpace(inviter.Email()), Sentence: sentence,
+			Name: plainTitle, Link: link, Nowhere: strings.TrimSpace(invitationLinkLine(row.Language, "")), Note: inviteMessage,
+			Address:   invitationMailAddressLine(row.Language, row.RecipientEmail, false),
+			Workspace: workspaceLabel, WorkIcon: workspaceIcon, WorkPeople: people,
+		}),
+	}), nil
 }

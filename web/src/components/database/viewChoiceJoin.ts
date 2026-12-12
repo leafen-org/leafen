@@ -2,22 +2,18 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { choiceOut, choiceStep, type ChoiceEnds } from "./viewChoiceSteps";
 
 /**
- * A choice an inline database's view shares with its page's blocks, as
- * Notion's (seen 2026-11-27 in Chrome at 1440 under a Notion test page, after
- * each key only, a table, a grouped table, a board, a list and a gallery):
- * from the line under the view, Shift+↑ chooses the view's last item with
- * the line still chosen, each Shift+↑ after it one item more, and past the
- * first item the database's block with the line; Shift+↓ gives the items
- * back one by one to the line alone. From the view's own last item, Shift+↓
- * joins the line under it to the items, and on down. ↑ then chooses the item
- * before the first chosen alone, ↓ the block after the last, Escape lets all
- * go and Backspace moves the items to the trash and takes the line away,
- * one ⌘Z bringing both back joined again and ⌘⇧Z taking both again with
- * nothing chosen (seen 2026-11-27 in Chrome at 1440, table, board and list,
- * Backspace, Delete and ⌘X, judged after each key: pageViewJoin.ts). A
- * view with no item is passed as one block. The page around it holds its
- * blocks' half and takes the keys (pageViewJoin.ts), asking the view, by
- * this event on its root, to act on its half; cancelled when it did.
+ * A choice an inline database's view shares with its page's blocks: from the
+ * line under the view, Shift+↑ chooses the view's last item with the line
+ * still chosen, each Shift+↑ after it one item more, and past the first item
+ * the database's block with the line; Shift+↓ gives the items back one by one
+ * to the line alone. From the view's own last item, Shift+↓ joins the line
+ * under it to the items, and on down. ↑ then chooses the item before the
+ * first chosen alone, ↓ the block after the last, Escape lets all go and
+ * Backspace moves the items to the trash and takes the line away, one ⌘Z
+ * bringing both back joined again and ⌘⇧Z taking both again with nothing
+ * chosen. A view with no item is passed as one block. The page around it
+ * holds its blocks' half and takes the keys (pageViewJoin.ts), asking the
+ * view, by this event on its root, to act on its half; cancelled when it did.
  */
 export const VIEW_CHOICE_JOIN = "leafen:view-choice-join";
 export type ViewChoiceJoin = {

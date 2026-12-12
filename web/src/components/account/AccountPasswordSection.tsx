@@ -18,7 +18,7 @@ export function AccountPasswordSection({ security, email, onOpenChange, addPassk
   security: ReturnType<typeof useAccountSecurity>; email: string; onOpenChange(open: boolean): void;
   /** The email's row comes later, under the account (a phone's preferences hold this row). */
   emailBelow?: boolean;
-  /** The passkey row's add, which the card offers under its button, as Notion's offer to set up a passkey for faster sign-in. */
+  /** The passkey row's add, which the card offers under its button. */
   addPasskey?: MutableRefObject<(() => void) | null>;
 }) {
   const fieldId = useId();
@@ -50,7 +50,7 @@ export function AccountPasswordSection({ security, email, onOpenChange, addPassk
     <div className={styles.securityRow}>
       <div className={styles.securityInstruction}>
         <strong>{t("passwordTitle")}</strong>
-        {/* Set or not, and its buttons, are the account read's: none until it is in (2026-11-20). */}
+        {/* Set or not, and its buttons, are the account read's: none until it is in. */}
         {security.snapshot ? <span>{set ? t("passwordDesc") : t("passwordUnsetDesc")}</span> : null}
         {!email ? <span data-password-needs-email>{t(emailBelow ? "passwordNeedsEmailBelow" : "passwordNeedsEmail")}</span> : null}
       </div>
@@ -59,7 +59,7 @@ export function AccountPasswordSection({ security, email, onOpenChange, addPassk
         <button className={styles.secondaryButton} disabled={Boolean(security.busy)} onClick={() => changeOpen(true)}>{set ? title : t("setPasswordButton")}</button>
       </div> : null}
     </div>
-    {/* Notion's password card (seen 2026-10-30, 350px): its mark, the rule as its words, the fields, one wide button and the passkey link; × closes it. */}
+    {/* The password card: its mark, the rule as its words, the fields, one wide button and the passkey link; × closes it. */}
     {open ? <AccountSecurityDialog title={title} busy={busy} onClose={() => changeOpen(false)}
       card={{ mark: <PasswordIcon size="card" />, words: <span data-password-rule>{t("passwordRule")}</span>, width: 350, closable: true }}>
       <form className={cardStyles.fields} onSubmit={(event) => void submit(event)}>

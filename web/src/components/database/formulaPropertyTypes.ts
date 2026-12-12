@@ -3,16 +3,14 @@ import { rollupShowsValues } from "./rollupPolicy";
 import { formulaPageField, resolveFormulaPropertyReference, type FormulaPropertyReferenceTarget } from "./formulaReferences";
 import { formulaPropertyShape, formulaValueTypeOf, type FormulaPropertyType, type FormulaShape } from "./formulaTypes";
 
-// The editor reads a property a formula names as Notion's does (seen
-// 2026-11-20 in its editor and through its API, a synthetic database under
-// a Notion test page; notion_formula_property_kinds.go): a formula by the type
-// of what it gives, read by the same rule — so prop("F") * 2 is judged as F
-// written out (math on text and number), the
-// formula being edited by what it gives as saved, one met again while its own
-// is read (a cycle) by none —, and a rollup by its calculation: a date for
-// the earliest, latest or range of dates, a list for its values shown as they
-// are or each once (math on array and number, where Notion's API check
-// says text), a number for the rest.
+// The editor reads a property a formula names
+// (notion_formula_property_kinds.go): a formula by the type of what it gives,
+// read by the same rule — so prop("F") * 2 is judged as F written out (math on
+// text and number), the formula being edited by what it gives as saved, one
+// met again while its own is read (a cycle) by none, and a rollup by its
+// calculation: a date for the earliest, latest or range of dates, a list for
+// its values shown as they are or each once (math on array and number, where
+// the API check says text), a number for the rest.
 
 type TypedProperty = { id: string; name: string; type: string; config?: unknown; databaseId?: string };
 
@@ -39,8 +37,8 @@ export function formulaPropertyTypes(
       if (DATE_ROLLUP_FUNCTIONS.has(calculation)) return { type: "date" };
       // One showing its related values is a list (rollupShowsValues), a share or count of a status group a number.
       if (!rollupShowsValues({ ...config, rollupFunction: calculation })) return { type: "number" };
-      // Its items are the rolled-up property's values as prop() reads them there, a list's items each
-      // (formulaRollupOriginals.ts): a rollup of numbers is a list of numbers, as Notion's editor reads it.
+      // Its items are the rolled-up property's values as prop reads them there, a list's items each
+      // (formulaRollupOriginals.ts): a rollup of numbers is a list of numbers.
       const relation = among.find((candidate) => candidate.id === config.rollupRelationPropertyId);
       const source = String((relation?.config as Record<string, unknown> | undefined)?.relationDatabaseId ?? relation?.databaseId ?? "");
       const targets = source && source === own ? properties : source ? related?.[source] : undefined;

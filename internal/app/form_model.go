@@ -100,8 +100,8 @@ var formButtonColors = []string{formButtonColorBlue, formButtonColorGray, formBu
 	formButtonColorRed, formButtonColorOrange, formButtonColorPurple,
 	formButtonColorBrown, formButtonColorYellow, formButtonColorAzure, formButtonColorPink}
 
-// An empty button text, title or body shows its default words, as Notion's
-// new form leaves them empty (seen 2026-11-08).
+// An empty button text, title or body shows its default words, as a new
+// form leaves them empty.
 func validateFormSubmissionConfiguration(value formSubmitConfiguration) error {
 	for _, field := range []struct {
 		name, value string
@@ -510,9 +510,9 @@ func formDefinitionRevision(link storedFormLink, source formSource) (string, err
 }
 
 // formQuestionMostSelections is how many answers a question takes: a relation
-// held to one page takes one whatever the question says, as Notion's (seen
-// 2026-11-06: "(최대 1개 선택)" to its respondent, its "최대 선택 항목 수"
-// fixed at 1); any other, the question's own most, if it sets one.
+// held to one page takes one whatever the question says ("(최대 1개
+// 선택)" to its respondent, its "최대 선택 항목 수" fixed at 1); any other,
+// the question's own most, if it sets one.
 func formQuestionMostSelections(question formQuestion, property storedFormProperty) *int {
 	if property.Type == graphValueTypeRelation {
 		config := struct {
@@ -529,7 +529,7 @@ func formQuestionMostSelections(question formQuestion, property storedFormProper
 // formQuestionOwnLabel tells whether a question in step with its property
 // keeps its own name: renaming the property leaves it, and renaming the
 // question still renames the property, as Notion's API form "Title" question
-// does (seen 2026-11-12: "Title" over a property renamed twice, its sync on).
+// does ("Title" over a property renamed twice, its sync on).
 func formQuestionOwnLabel(question *formQuestion) bool {
 	return question.OwnLabel != nil && *question.OwnLabel
 }

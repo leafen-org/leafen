@@ -16,13 +16,12 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
 
-// An MCP token's own page, as Notion's /developers/mcp-tokens/〈id〉 (seen
-// 2026-11-09): its icon, name and description, its key made again with the old
+// An MCP token's own page: its icon, name and description, its key made again with the old
 // one revoked at once or after seven days, the tools it may use, whether it
 // hands everything over to its agent — "모두 맡기기(묻지 않음)", off unless
 // its person or, asking them once, its agent turned it on
-// (mcp_token_hand_over.go) — and the pages it reaches. Its key shows again to its person, as Notion's
-// eye shows it: kept sealed with the settings key, its
+// (mcp_token_hand_over.go) — and the pages it reaches. Its key shows again to its person, behind
+// its eye: kept sealed with the settings key, its
 // hash checking each call (mcp_token_sealed_schema.go). Only its person sees
 // and changes these, signed in — not an administrator, nor a key, which
 // can't widen itself; its agent sets only its own "모두 맡기기", through its
@@ -202,6 +201,8 @@ func mcpTokenSettingsRoute(event *core.RequestEvent, action string) error {
 		return mcpTokenSettingsFailure(event, err)
 	}
 	if action != "read" {
+		// Its person's other open screens read it again (mcp_connections_follow.go).
+		noteMCPConnectionsChanged(event.App, userID)
 		if stored, err = loadMCPToken(event.App, userID, stored.ID); err != nil {
 			return mcpTokenSettingsFailure(event, err)
 		}
@@ -380,8 +381,8 @@ func changeMCPToken(event *core.RequestEvent, stored storedMCPToken) error {
 }
 
 // refreshMCPToken makes its key again. The old key stops at once, or works
-// seven more days for the agents to be given the new one, as Notion's
-// "7일 후에 철회" · "즉시 철회".
+// seven more days for the agents to be given the new one: "7일 후에 철회" ·
+// "즉시 철회".
 func refreshMCPToken(event *core.RequestEvent, stored storedMCPToken) (string, error) {
 	input := struct {
 		RevokeOld string `json:"revokeOld"`
@@ -457,7 +458,7 @@ func refreshMCPToken(event *core.RequestEvent, stored storedMCPToken) (string, e
 	return key, err
 }
 
-// revealMCPTokenRoute shows its key to its person, as Notion's eye does. One made
+// revealMCPTokenRoute shows its key to its person, behind its eye. One made
 // before keys were kept that the server couldn't make again, or sealed with a
 // settings key this server no longer has (a database moved without its
 // .secrets), isn't kept: refreshing it makes one that is.

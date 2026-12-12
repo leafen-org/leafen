@@ -15,7 +15,7 @@ export const SUGGESTING_BLOCK_TYPES: ReadonlySet<string> = new Set([
 ]);
 
 /**
- * The block Enter at a block's end suggests next, as Notion's does: a list
+ * The block Enter at a block's end suggests next: a list
  * goes on as a list and anything else as a paragraph, an open toggle takes
  * a first child paragraph and a closed one a toggle after it. Code blocks
  * suggest none.
@@ -42,9 +42,9 @@ export function suggestedSplitBlock(type: string): string | null {
  * a suggested line break at its end, as does a suggested break that split
  * the text after it off — unless the line ends in text that suggestion
  * suggested in (`endsIn`, the suggestion of the line's last text): the
- * break is then part of that text and Notion marks it with nothing (seen
- * 2026-11-15, two ways: "…gh" then Enter, and Enter in the middle of one's
- * own suggested text, draw no "⏎"; an empty line between still has one).
+ * break is then part of that text and is marked with nothing ("…gh" then
+ * Enter, and Enter in the middle of one's own suggested text, draw no "⏎";
+ * an empty line between still has one).
  * A block a menu picked, alone in its suggestion ("+" or "/" after words),
  * comes with no break (page_suggestion_picked.go).
  */
@@ -76,9 +76,9 @@ export function lineEndingSuggestion(annotation: string | undefined): string | n
  * Whether a break at an offset in a block's text is one the suggestion route
  * takes: one with no suggested text after it, or one in or right after text
  * suggested in whose suggestion holds all the suggested text after it — the
- * break goes on with that suggestion, as Notion's does (seen 2026-11-15, two
- * ways: Enter in the middle of one's own "abcd" leaves "ab" and a new line
- * "cd", one card "추가: “ab”" / "추가: “cd”", no "⏎"). Whose suggestion it is
+ * break goes on with that suggestion (Enter in the middle of one's own
+ * "abcd" leaves "ab" and a new line "cd", one card "추가: “ab”" / "추가:
+ * “cd”", no "⏎"). Whose suggestion it is
  * the route checks.
  */
 export function suggestedBreakTaken(runs: readonly SuggestingTextRun[], offset: number) {

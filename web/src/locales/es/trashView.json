@@ -1,6 +1,5 @@
 {
   "trash": "Papelera",
-  "empty": "Las páginas que elimines aparecerán aquí. No hay nada en la Papelera.",
   "searchTrash": "Buscar páginas en la Papelera",
   "deletedPages": "Páginas eliminadas",
   "noSearchMatches": "Sin coincidencias",
@@ -70,5 +69,6 @@
     "meMark": "(Tú)",
     "removeChoice": "Eliminar {{name}}"
   },
-  "deleteForeverNotAllowed": "Para eliminar esta página de forma permanente se necesita un permiso que no tienes."
+  "deleteForeverNotAllowed": "Para eliminar esta página de forma permanente se necesita un permiso que no tienes.",
+  "restoreNotAllowed": "Para restaurar esta página se necesita acceso de edición. Pídele a alguien que pueda editarla que la restaure."
 }

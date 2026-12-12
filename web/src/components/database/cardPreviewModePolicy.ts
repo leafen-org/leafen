@@ -3,8 +3,8 @@ export const CARD_PREVIEW_PAGE = "__page_cover";
 export const CARD_PREVIEW_PAGE_CONTENT = "__page_content";
 /**
  * The first picture in the page's first blocks, else its first lines
- * (cardPreviewOfPage): what Notion's API makes and reads as page_content,
- * which its screen names "페이지 콘텐츠" too and can't choose anew.
+ * (cardPreviewOfPage): what the API makes and reads as page_content,
+ * which the screen names "페이지 콘텐츠" too and can't choose anew.
  */
 export const CARD_PREVIEW_PAGE_CONTENT_IMAGE = "__page_content_image";
 export const CARD_PREVIEW_NONE = "__none";
@@ -17,8 +17,7 @@ export function cardPreviewContentRead(coverProperty?: string): "first" | "previ
 
 /**
  * A view's card preview when it names none: a board shows none, as a new
- * Notion board does (seen 2026-10-08, "카드 사용 안함"); a gallery the page's
- * cover.
+ * board does; a gallery the page's cover.
  */
 export function defaultCardPreview(viewType?: string) {
   return viewType === "board" ? CARD_PREVIEW_NONE : CARD_PREVIEW_PAGE;

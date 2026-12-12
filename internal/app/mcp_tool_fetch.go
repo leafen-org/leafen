@@ -42,6 +42,13 @@ func fetchMCPNotionObject(
 	if strings.TrimSpace(rawID) == mcpViewDSLSpecURI {
 		return nil, fetchMCPViewDSLSpec(), nil
 	}
+	// The person's memory, and its guide (mcp_memory_fetch.go).
+	if isMCPMemoryID(rawID) {
+		return fetchMCPMemory(ctx, app)
+	}
+	if strings.TrimSpace(rawID) == mcpMemoryGuideURI {
+		return nil, fetchMCPMemoryGuide(), nil
+	}
 	rawID = mcpLocalID(app, rawID)
 	if mcpDatabaseContainerExistsToRead(app, rawID) {
 		return fetchMCPDatabaseContainer(ctx, app, rawID)
@@ -217,12 +224,10 @@ func fetchMCPNotionObject(
 	}, nil
 }
 
-// mcpPageSmallText is a page's small text when it is on, as fetch reads it.
+// mcpPageSmallText is a page's small text, on or off, as Notion's fetch
+// gives it beside full_width (seen 2026-12-09).
 func mcpPageSmallText(record *core.Record) *bool {
-	if !record.GetBool("small_text") {
-		return nil
-	}
-	on := true
+	on := record.GetBool("small_text")
 	return &on
 }
 

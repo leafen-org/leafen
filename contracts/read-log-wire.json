@@ -23,6 +23,7 @@
         { "goName": "Count", "jsonName": "count", "goType": "int", "tsType": "number" },
         { "goName": "ReaderID", "jsonName": "readerId", "goType": "string", "tsType": "string" },
         { "goName": "ReaderName", "jsonName": "readerName", "goType": "string", "tsType": "string" },
+        { "goName": "ReaderApp", "jsonName": "readerApp", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Via", "jsonName": "via", "goType": "string", "tsType": "\"app\" | \"api\" | \"mcp\" | \"share\" | \"export\" | \"fileLink\" | \"\"" },
         { "goName": "Client", "jsonName": "client", "goType": "string", "tsType": "string" },
         { "goName": "How", "jsonName": "how", "goType": "string", "tsType": "\"open\" | \"list\" | \"\"" },

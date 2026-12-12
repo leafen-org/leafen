@@ -6,6 +6,7 @@
   "preview": "Preview:",
   "previewSearch": "Maghanap",
   "pickPreview": "Pumili ng page",
+  "previewSheetTitle": "I-preview ang resulta ng formula ng isang page",
   "noRows": "Walang pahinang i-preview",
   "syntaxCheck": "Pagpapatunay ng syntax",
   "valid": "Wasto",
@@ -101,7 +102,8 @@
     "workdayCalendar": "Hindi kilala ng {{name}}() ang calendar na “{{calendar}}”. Ang mga calendar na mayroon ang Leafen: {{calendars}}.",
     "numberFormat": "Hindi wastong format ng numero ang “{{format}}”.",
     "unsafePattern": "Hindi maaaring ulitin ng regular expression ang isang group na mayroon nang pag-uulit, gaya ng (a+)+.",
-    "libraryCall": "Hindi naisagawa ang {{name}}()."
+    "libraryCall": "Hindi naisagawa ang {{name}}().",
+    "cycle": "Paulit-ulit na binabasa ng formula na ito ang sarili nito, kaya wala itong makukuhang halaga."
   },
   "operators": {
     "plus": "Nagdadagdag ng dalawang halaga.",

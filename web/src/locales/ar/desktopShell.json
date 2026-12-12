@@ -11,18 +11,11 @@
       "hide": "إخفاء Leafen",
       "hideOthers": "إخفاء الآخرين",
       "showAll": "إظهار الكل",
-      "quitWithoutSavingTabs": "الخروج من دون حفظ علامات التبويب",
-      "quit": "إنهاء",
-      "exitWithoutSavingTabs": "الخروج من دون حفظ علامات التبويب",
-      "exit": "خروج"
+      "quit": "إنهاء"
     },
     "file": {
       "title": "ملف",
-      "newTab": "علامة تبويب جديدة",
-      "newWindow": "نافذة جديدة",
-      "reopenClosedTab": "إعادة فتح آخر علامة تبويب تم إغلاقها",
-      "closeTab": "إغلاق علامة التبويب",
-      "print": "طباعة..."
+      "closeWindow": "إغلاق النافذة"
     },
     "edit": {
       "title": "تحرير",
@@ -30,8 +23,6 @@
       "redo": "إعادة",
       "cut": "قص",
       "copy": "نسخ",
-      "copyPageLink": "نسخ الرابط إلى الصفحة الحالية",
-      "copyPageName": "نسخ اسم الصفحة الحالية",
       "paste": "لصق",
       "pasteAndMatchStyle": "لصق ومطابقة النمط",
       "selectAll": "تحديد الكل",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "عرض",
-      "reload": "إعادة التحميل",
-      "forceReload": "فرض إعادة التحميل",
-      "developerTools": "تبديل أدوات المُطوِّر",
-      "sidebar": "إظهار/إخفاء الشريط الجانبي",
-      "zoomIn": "تكبير",
-      "zoomOut": "تصغير",
-      "actualSize": "الحجم الفعلي",
-      "fullScreen": "تبديل ملء الشاشة"
-    },
-    "history": {
-      "title": "السجل",
-      "back": "رجوع",
-      "forward": "إعادة توجيه"
+      "developerTools": "تبديل أدوات المُطوِّر"
     },
     "window": {
       "title": "نافذة",
       "minimize": "تصغير",
       "zoom": "تكبير/تصغير",
-      "maximize": "تكبير",
-      "previousTab": "إظهار علامة التبويب السابقة",
-      "nextTab": "إظهار علامة التبويب التالية",
       "bringAllToFront": "إحضار الكل إلى المقدمة"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "إظهار السجلات في مستكشف الملفات",
       "openConsole": "فتح وحدة التحكم",
       "documentation": "فتح المساعدة والتوثيق",
-      "whatsNewMac": "فتح ما الجديد في Leafen لنظام macOS",
-      "whatsNewWindows": "فتح ما الجديد في Leafen لنظام Windows"
+      "whatsNewMac": "فتح ما الجديد في Leafen لنظام macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "جارٍ خدمة مساحة العمل هذه",
+    "open": "فتح Leafen",
     "toggleCommandSearch": "تبديل بحث الأوامر",
     "changeCommandSearchKey": "تغيير اختصار بحث الأوامر",
     "menuBarIcon": "إظهار Leafen في شريط القوائم",
@@ -97,41 +73,10 @@
     "keepInBackground": "البقاء في الخلفية",
     "showImmediately": "الإظهار على الفور"
   },
-  "tabs": {
-    "newTab": "علامة تبويب جديدة",
-    "newTabTip": "علامة تبويب جديدة",
-    "back": "رجوع",
-    "forward": "للأمام",
-    "openSidebar": "فتح الشريط الجانبي",
-    "closeSidebar": "إغلاق الشريط الجانبي",
-    "closeTab": "إغلاق علامة التبويب، {{title}}",
-    "untitled": "علامة التبويب",
-    "appMenu": "قائمة التطبيق",
-    "inbox": "صندوق الوارد",
-    "compose": "جديد",
-    "newPage": "صفحة جديدة",
-    "untitledGroup": "مجموعة بلا عنوان",
-    "groupHead_zero": "{{name}}، {{count}} من علامات التبويب",
-    "groupHead_one": "{{name}}، {{count}} علامة تبويب",
-    "groupHead_two": "{{name}}، {{count}} من علامات التبويب",
-    "groupHead_few": "{{name}}، {{count}} من علامات التبويب",
-    "groupHead_many": "{{name}}، {{count}} من علامات التبويب",
-    "groupHead_other": "{{name}}، {{count}} من علامات التبويب",
-    "expandGroup": "توسيع {{name}}",
-    "collapseGroup": "طي {{name}}"
-  },
-  "caption": {
-    "minimize": "تصغير",
-    "maximize": "تكبير",
-    "restore": "استعادة",
-    "close": "إغلاق"
-  },
   "text": {
     "addToDictionary": "إضافة إلى القاموس",
     "disableSpellCheck": "تعطيل التدقيق الإملائي",
     "enableSpellCheck": "تمكين التدقيق الإملائي",
-    "openLinkInNewTab": "فتح الرابط في علامة تبويب جديدة",
-    "openLinkInNewWindow": "فتح الرابط في نافذة جديدة",
     "openLinkInBrowser": "فتح الرابط في المستعرض",
     "copyEmail": "نسخ عنوان البريد الإلكتروني",
     "copyLink": "نسخ الرابط",
@@ -152,5 +97,10 @@
   "fatal": {
     "windowFailed": "تعذّر فتح نافذة Leafen: {{error}}",
     "webviewMissing": "يحتاج Leafen إلى Microsoft Edge WebView2 Runtime لفتح نافذته. اختر \"موافق\" لفتح الصفحة التي تتيح تنزيله، ثم ثبّته وافتح Leafen مرة أخرى."
+  },
+  "systemAsk": {
+    "location": "لا يستخدم Leafen موقعك إلا عندما تختار \"الموقع الحالي\" لمكان ما.",
+    "camera": "لا يستخدم Leafen الكاميرا إلا عندما تختار المسح الضوئي لرمز الاستجابة السريعة الخاص بخادم.",
+    "faceId": "يستخدم Leafen Face ID فقط عند تسجيل الدخول مجدداً إلى Leafen الخاص بهذا الهاتف."
   }
 }

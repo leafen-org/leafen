@@ -11,9 +11,9 @@ import type { TextSpan } from "@/lib/types";
 /*
  * What a rename popover (PageRenamePopover) changes — a name as each key
  * types it, an icon as it is picked — shown at once wherever it is drawn,
- * before the server answers, as Notion's draws it (seen 2026-11-18: the
- * sidebar row, the popover and the open page's inline title in the press's
- * own frame, the name following each key), and kept there until the server
+ * before the server answers (the sidebar row, the popover and the open
+ * page's inline title in the press's own frame, the name following each
+ * key), and kept there until the server
  * answers; refused, it goes back where it showed (a press answers on the
  * next frame, the server is reconciled last). Saved,
  * what showed stays until what reads it is read again with the server's
@@ -207,8 +207,7 @@ function subscribe(id: string, listener: () => void) {
  * list moves on: the list's is the database's own again, a change made
  * elsewhere after it too. Its name typed elsewhere — in its page, opened
  * alone — shows at each key, as the screen's one owner of names has its
- * source's typed for it (useSourceName by its ID), as Notion's row follows
- * each key (seen 2026-12-07 in Chrome, two tabs at two times: 13–34 ms).
+ * source's typed for it (useSourceName by its ID), the row following each key.
  */
 export function useShownDatabaseHead(id: string, listed: DatabaseHead): DatabaseHead {
   const follow = useCallback((listener: () => void) => subscribe(id, listener), [id]);

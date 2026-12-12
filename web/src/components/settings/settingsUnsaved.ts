@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef } from "react";
 import { i18next } from "@/i18n";
 import { confirmAction } from "@/components/ConfirmActionDialog";
+import { askBeforeScreenGoes } from "@/lib/screenLeaveAsks";
 
 // A settings section holding changes it hasn't saved says so here, and the
 // settings window asks before they go — closing it, or moving to a section
@@ -8,15 +9,12 @@ import { confirmAction } from "@/components/ConfirmActionDialog";
 // email settings was dropped without a word when the window closed).
 /**
  * A section's own question before its changes go, by its words' keys, as
- * Notion asks for the sidebar's presets (seen 2026-11-18: "사이드바 변경 사항을
- * 삭제할까요?", its discard in solid red over "계속 편집").
+ * the sidebar's presets ask.
  */
 export type SettingsUnsavedWords = { message: string; detail: string; discard: string; keep: string };
 /**
  * A field saved from its own button asks instead whether to save it, as
- * Notion's settings ask of a workspace name typed and not saved (seen
- * 2026-11-29 in Chrome at 1440, two tabs: closing by its "×" or Escape, its
- * yes in solid red over its no): yes saves and then goes, no — or Escape —
+ * a workspace name typed and not saved asks: yes saves and then goes, no — or Escape —
  * goes without it.
  */
 export type SettingsSaveWords = { message: string; save: string; discard: string };
@@ -64,15 +62,23 @@ let asking: Promise<boolean> | null = null;
 /** Whether the window may close, or move to `section`: asks when changes would be lost. */
 export async function mayLeaveSettings(section?: string): Promise<boolean> {
   if (asking) return asking;
-  const lost = [...unsaved.values()].filter((entry) => section === undefined || !entry.stays?.(section));
+  const lost = [...unsaved].filter(([, entry]) => section === undefined || !entry.stays?.(section));
   if (!lost.length) return true;
-  asking = askLeave(lost);
+  asking = askLeave(lost.map(([, entry]) => entry));
   try {
-    return await asking;
+    const go = await asking;
+    // Let go, they ask no more on the way out that follows (a link's closing the window, another screen taking this one's place).
+    if (go) for (const [key] of lost) unsaved.delete(key);
+    return go;
   } finally {
     asking = null;
   }
 }
+
+// Another of the server's screens taking the place of the one they are on —
+// the pages or the server's page — takes the settings with it: their changes
+// ask first, as closing them does (lib/screenLeaveAsks.ts).
+askBeforeScreenGoes({ holds: settingsChangesUnsaved, ask: () => mayLeaveSettings() });
 
 async function askLeave(lost: Unsaved[]): Promise<boolean> {
   // One field saved from its own button asks whether to save it; saved, the

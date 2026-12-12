@@ -20,7 +20,7 @@ import (
 
 // The My tasks page makes a task in one of its sources, assigned to the
 // person with its status in the first To-do option, and checks one done or
-// not (Notion's "새 작업" and a task's checkbox, seen 2026-11-02). Each goes
+// not ("새 작업" and a task's checkbox). Each goes
 // through the database page's graph as the person, who must be able to
 // write it; the request id makes asking again the same change.
 
@@ -104,7 +104,7 @@ func createMyTask(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error
 	hash := myTaskRequestHash(user.Id, input.RequestID, input.DataSourceID, input.Title)
 	rowID := databaseMyTaskRowID(user.Id, input.RequestID)
 	assignee, _ := json.Marshal([]string{user.Id})
-	made, err := applyMyTaskChange(event, ygo, user.Id, source, "my-task-create:"+hash[:32], hash,
+	_, err = applyMyTaskChange(event, ygo, user.Id, source, "my-task-create:"+hash[:32], hash,
 		func(txApp core.App, titleID string, status myTaskStatus) ([]graphOperation, error) {
 			position, err := databaseRowPositionAtEnd(txApp, workspace.OwnerID, source.database.PageID, source.database.DataSourceID)
 			if err != nil {
@@ -125,21 +125,9 @@ func createMyTask(event *core.RequestEvent, ygo *pocketBaseYgoPersistence) error
 	if err != nil {
 		return writeDatabaseToolbarConfigError(event, err)
 	}
-	// A task starts from its database's default template, as a row made in
-	// the database's views does (useDefaultTemplateRows.ts): the template
-	// fills what the task leaves empty — its title when none was typed, its
-	// icon, its body — and the task keeps its assignee and status. Asked
-	// again, the task made the first time keeps the template it took then.
-	if made {
-		templateID, err := databaseDefaultTemplateID(event.App, source.database.DataSourceID)
-		if err == nil && templateID != "" {
-			err = ygo.fillDatabaseRowFromTemplate(event.Request.Context(), event.App, user.Id, rowID, templateID, input.TimeZone, false)
-		}
-		if err != nil {
-			// The task is made all the same; it starts empty.
-			event.App.Logger().Warn("leafen my task default template not applied", "error", err)
-		}
-	}
+	// A task starts empty — no template — its page offering its database's
+	// templates over its empty body (no icon, title or body, the templates
+	// listed under it).
 	return answerMyTask(event, user.Id, workspace, source, rowID)
 }
 
@@ -299,6 +287,9 @@ func answerMyTask(event *core.RequestEvent, principalID string, workspace worksp
 		return apiError(event, http.StatusNotFound, databaseMyTasksNotFound, "Task not found.")
 	}
 	if task.CanEdit, err = myTaskDatabaseWritable(event.App, principalID, source.database.PageID); err != nil {
+		return writeDatabaseToolbarConfigError(event, err)
+	}
+	if task.DatabaseOnlyReader, err = myTaskSourceOnlyReader(event.Request.Context(), event.App, principalID, source.database.PageID); err != nil {
 		return writeDatabaseToolbarConfigError(event, err)
 	}
 	return event.JSON(http.StatusOK, databaseMyTaskResponse{Task: task})

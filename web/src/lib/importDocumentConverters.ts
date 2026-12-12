@@ -19,8 +19,8 @@ import { columnListBlocks, holdsIndented, isColumnList, pageLinkBlock } from "./
 /**
  * Turns HTML documents into the block Markdown that the workspace importer
  * reads (importMarkdownBlocks.ts; a Word document's, docxImportConverter.ts):
- * headings (a fifth level and below become the fourth, as in Notion's
- * import, seen 2026-11-05), paragraphs, bulleted, numbered and to-do lists,
+ * headings (a fifth level and below become the fourth), paragraphs,
+ * bulleted, numbered and to-do lists,
  * toggles, quotes, code, dividers, tables, and images, their words as
  * htmlImportText.ts reads them. A block's blocks stay under it.
  *
@@ -108,7 +108,7 @@ function htmlBlocks(nodes: Iterable<Node>, indent: number, blocks: Block[], cont
     } else if (!loneFileLink(child, context) && !boxedWordsBlocks(Array.from(child.childNodes), child, tag === "P", indent, blocks, context)) {
       const text = tag === "P" || context.breaks ? "" : paragraphText(child, context);
       // An export's empty paragraph is one, as an export writes its line
-      // (Notion's "<p id=…>⏎</p>") and Notion's API import keeps it; one of
+      // (Notion's "<p id=…>⏎</p>"), as the page had it; one of
       // no block's ID is none: its page's empty description, or the one a
       // reader makes of the "</p>" closing Notion's paragraph that holds its
       // indented blocks.
@@ -184,9 +184,9 @@ function headingText(heading: Element, context: HtmlContext) {
 /**
  * An export's table of contents, Notion's (nav.table_of_contents) or
  * Leafen's (nav.table-of-contents), is the block, in its color, its headings'
- * links left out as the block draws them, as Notion's API import has it
- * (2026-11-13: it came as a paragraph of each heading's words). Any other
- * document's is the paragraphs of its words, as Notion's HTML import reads it.
+ * links left out as the block draws them, as the page had it (2026-11-13: it
+ * came as a paragraph of each heading's words). Any other document's is the
+ * paragraphs of its words.
  */
 function contentsLine(nav: Element, context: HtmlContext) {
   return nav.tagName === "NAV" && !context.breaks && nav.matches(".table_of_contents, .table-of-contents");
@@ -225,12 +225,11 @@ function listItemBlocks(item: Element, ordered: boolean, indent: number, blocks:
 }
 
 /**
- * A table in a list item or a quote of a document that is no export, as
- * Notion's HTML import reads one (seen 2026-11-13): one opening it is its
- * cells' words (tableLines), and the words of one of a single column right
- * after its words join them (joinColumnTable), a divider for each row inside
- * it. Where Notion runs cells' words together, each cell's words are a line
- * of their own, as workspace_import_markdown_item_tables.go reads Markdown.
+ * A table in a list item or a quote of a document that is no export: one
+ * opening it is its cells' words (tableLines), and the words of
+ * one of a single column right after its words join them (joinColumnTable),
+ * a divider for each row inside it. Each cell's words are a line of their
+ * own, as workspace_import_markdown_item_tables.go reads Markdown.
  * Gives that table, none for any other, and what follows.
  */
 function itemTable(rest: Node[], opening: boolean, context: HtmlContext) {
@@ -335,8 +334,8 @@ function toggleBlocks(details: Element, indent: number, blocks: Block[], context
 
 /**
  * A callout (htmlCallout) with its words and blocks as openingParts reads
- * them — its words its first line, as Notion's API import has a callout's
- * (2026-11-13: an export's callouts came back as paragraphs). Any other
+ * them — its words its first line, as the page had it (2026-11-13: an
+ * export's callouts came back as paragraphs). Any other
  * aside is a paragraph of its words (asideLines), its pictures after it.
  */
 function asideBlocks(aside: Element, indent: number, blocks: Block[], context: HtmlContext) {
@@ -355,8 +354,8 @@ function asideBlocks(aside: Element, indent: number, blocks: Block[], context: H
 }
 
 /**
- * An aside's words, as Notion's HTML import reads an aside that is no
- * callout into one paragraph (seen 2026-11-13): its blocks' words a line
+ * An aside's words, an aside that is no callout read into one paragraph: its
+ * blocks' words a line
  * each — a heading's bold, code as code, a table row's cells run together,
  * a divider none — and a list's items a line each (listLines).
  */
@@ -477,8 +476,8 @@ function tableBlock(table: Element, indent: number, blocks: Block[], context: Ht
 }
 
 /**
- * A table of one column, as Notion's HTML import reads one (seen
- * 2026-11-13): each row is its cell's blocks and a divider after them, an
+ * A table of one column, read as a layout rather than a table: each row is
+ * its cell's blocks and a divider after them, an
  * empty cell its divider alone (workspace_import_markdown_column_table.go
  * reads a Markdown one so). The cell's words, and a paragraph's in it, are
  * a paragraph for each text and each element among them, inline code a code
@@ -541,7 +540,7 @@ export function htmlToImportMarkdown(html: string, references: ImportReferenceMa
   // Notion's export draws its page as an article holding the page's body.
   const breaks = !document.querySelector("article.page > div.page-body");
   // An export draws a linked page's icon before the link's words, Notion's
-  // and Leafen's alike (seen 2026-11-14: <a …><img class="icon" …/>title</a>,
+  // and Leafen's alike (<a …><img class="icon" …/>title</a>,
   // an emoji's <span class="icon" data-emoji>): the page's, not the line's.
   // The page's own icon and cover are the page's too (pageHeadLine).
   if (!breaks) {

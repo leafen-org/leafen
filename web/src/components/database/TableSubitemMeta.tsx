@@ -17,9 +17,9 @@ export function tableSubitemMetaShown(row: GraphRow, flat: TableFlatSubitems) {
 }
 
 /**
- * After a title in a flattened list, as Notion's table (seen 2026-10-11):
- * with parents only, how many sub-items the row holds after ↳; otherwise a
- * sub-item's parent after ↰, which opens the parent beside the table.
+ * After a title in a flattened list: with parents only, how many sub-items
+ * the row holds after ↳; otherwise a sub-item's parent after ↰, which
+ * opens the parent beside the table.
  */
 export function TableSubitemMeta({ row, flat, onOpenParent }: {
   row: GraphRow;

@@ -166,9 +166,8 @@ func findWorkspaceSearchWithin(
 		// A time sort ranks every match by its time: the pages holding every
 		// keyword in their own words, and, beyond a title's, those a search
 		// ranked by title finds besides — by their path, and matching some —
-		// as Notion's time sorts list them too (seen 2026-11-11: "morvadel"
-		// newest first lists "W406 plain child" under "W406 Morvadel parent"
-		// and "W406 fd plain row" of "W406 Morvadel fulldb"; "xelvora
+		// ("morvadel" newest first lists "W406 plain child" under "W406 Morvadel
+		// parent" and "W406 fd plain row" of "W406 Morvadel fulldb"; "xelvora
 		// quintabe", the pages holding one of them).
 		batchFilter.TitleOnly = false
 		ranked, err := loadWorkspaceSearchCandidates(app, authorization, queryFolded, match, filter.TitleOnly)
@@ -271,7 +270,7 @@ func findWorkspaceSearchWithin(
 		}
 		kept = slices.DeleteFunc(kept, func(candidate workspaceSearchCandidate) bool { return hidden[candidate.PageID] })
 		// Phrases and a word's pairs in order, where the page's row keeps none.
-		if kept, err = workspaceSearchKeepOrdered(app, authorization.WorkspaceID, match.Ordered, kept, tiered); err != nil {
+		if kept, err = workspaceSearchKeepOrderedForms(app, authorization.WorkspaceID, match.Ordered, match.OrderedForms, kept, tiered); err != nil {
 			return workspaceSearchQueryStep{}, err
 		}
 		if kept, err = applyWorkspaceSearchFilter(app, batchFilter, kept); err != nil {

@@ -334,7 +334,7 @@ function MovePairSelect({ label, accounts, value, disabled, onChange }: {
       onChange={(event) => onChange(event.target.value)}>
       <option value="">{t("move.notPaired")}</option>
       {shown.list.map((account) => <option key={account.id} value={account.id}>{personLabel(account)}</option>)}
-      {shown.more ? <option value="more" disabled>{t("move.moreAccounts")}</option> : null}
+      {shown.more ? <option value="more" disabled data-wraps>{t("move.moreAccounts")}</option> : null}
     </AppSelect>
   );
 }

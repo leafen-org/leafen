@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ဖိုင်",
+      "insertLabel": "ဖိုင်",
       "description": "အပ်လုဒ်လုပ်ပါ သို့မဟုတ် လင့်ခ်ဖြင့် မြှုပ်နှံပါ"
     },
     "child_database": {

@@ -7,8 +7,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A copied block that holds a sub-page's block copies the sub-page too, as
-// in Notion: the copied block first links to the page it copies, and the
+// A copied block that holds a sub-page's block copies the sub-page too:
+// the copied block first links to the page it copies, and the
 // page's own copy, made by a page duplication, takes the link's place once
 // it is ready. A page that can't be copied keeps the link.
 
@@ -19,21 +19,47 @@ type childPageBlockCopy struct {
 // admitChildPageBlockCopy starts copying a sub-page into the page holding a
 // placeholder link to it, and reports whether the copy started. A page the
 // person can't copy now keeps the link. A planned ID is the copy's ID the
-// copied blocks already name (planBlockCopyPages).
+// copied blocks already name (planBlockCopyPages). withoutContent is the
+// block copy's: a full-page database's line copied without content comes
+// as its database without its pages, as its menu's "콘텐츠 제외 복제" makes
+// it, and a sub-page's databases come without theirs, as the copy's inline
+// ones do (block_copy_database.go).
 func admitChildPageBlockCopy(
-	app core.App, actorID, parentPageID, placeholderID, sourcePageID, requestID, plannedID string,
+	app core.App, actorID, parentPageID, placeholderID, sourcePageID, requestID, plannedID string, withoutContent bool,
 ) (bool, error) {
 	if copies, err := blockCopyCopiesSubPages(app, parentPageID); err != nil || !copies {
 		return false, err
 	}
 	_, err := admitPageDuplicationInPlace(app, actorID, sourcePageID, pageDuplicationInput{
-		RequestID: requestID, DestinationParentID: parentPageID,
+		RequestID: requestID, DestinationParentID: parentPageID, WithoutContent: withoutContent,
 	}, placeholderID, plannedID)
+	// Refused its place by name (destinationParentRefused: a page the person
+	// can't add pages under, one in another workspace), it is one that can't
+	// be copied there now too, and keeps the link rather than failing the copy.
 	var failure *pageDuplicationFailure
-	if isPermissionDenied(err) || errors.As(err, &failure) {
+	if isPermissionDenied(err) || destinationRefused(err) || errors.As(err, &failure) {
 		return false, nil
 	}
 	return err == nil, err
+}
+
+// pageCopyNumbered says whether a page's copy is named as a duplicate of it
+// (pageDuplicationCopyTitle numbers it): one made on its own, by its menu,
+// its block's or a connection, and one a block copy makes of the very line it
+// was sent for, copied by itself onto that line's own page — a duplicate of
+// that page, named as the block menu's duplicate names it. A sub-page a copy
+// of other blocks carries, or one copied onto another page, keeps its name.
+func pageCopyNumbered(app core.App, placeholderID string) (bool, error) {
+	if placeholderID == "" {
+		return true, nil
+	}
+	duplicates := 0
+	err := app.DB().NewQuery(`
+		SELECT COUNT(*) FROM {{leafen_block_move_jobs}}
+		WHERE [[target_root_block_id]] = {:placeholder} AND [[operation]] = {:copy}
+			AND [[source_page_id]] = [[destination_page_id]] AND [[source_workspace_id]] = ''
+	`).Bind(dbx.Params{"placeholder": placeholderID, "copy": blockMoveOperationCopy}).Row(&duplicates)
+	return duplicates > 0, err
 }
 
 // copyBlockCopySubPages starts copying the sub-pages whose blocks a block
@@ -56,11 +82,16 @@ func copyBlockCopySubPages(app core.App, job storedBlockMoveJob) error {
 	`).Bind(dbx.Params{"jobId": job.ID, "destinationPageId": job.DestinationPageID}).All(&placeholders); err != nil {
 		return err
 	}
-	// Every sub-page's copy starts before any is tied to the block copy: one
-	// tied keeps the copy's page closed to writes until it is done
-	// (blockMoveActiveFenceSQL), and the next sub-page's copy, refused its
-	// place there, stayed a link (2026-11-13: of a button's eight sub-pages,
-	// only the first came as a page each press).
+	withoutContent, err := durableJobWithoutContent(app, job.ID)
+	if err != nil {
+		return err
+	}
+	// Every sub-page's copy starts before any is tied to the block copy, as
+	// the copy's own writes, which its hold lets through (holdBlockMoveLanding):
+	// one tied keeps the copy's page closed to others' writes until it is done
+	// (blockMoveActiveFenceSQL), and a sub-page's copy refused its place there
+	// stayed a link (2026-11-13: of a button's eight sub-pages, only the first
+	// came as a page each press).
 	admitted := make([]string, 0, len(placeholders))
 	for _, placeholder := range placeholders {
 		planned, err := pageDuplicationReferenceMappings(app, job.ID, "page", []string{placeholder.Source})
@@ -69,7 +100,7 @@ func copyBlockCopySubPages(app core.App, job storedBlockMoveJob) error {
 		}
 		started, err := admitChildPageBlockCopy(
 			app, job.ActorID, job.DestinationPageID, placeholder.Target, placeholder.Source,
-			"block-copy-page:"+childPageBlockDigest(job.ID, placeholder.Source), planned[placeholder.Source],
+			"block-copy-page:"+childPageBlockDigest(job.ID, placeholder.Source), planned[placeholder.Source], withoutContent,
 		)
 		if err != nil {
 			return err

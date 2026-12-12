@@ -146,7 +146,7 @@ export function useNotionImportController({
         if (capabilityRead.isCurrent()) setCapabilityError(t("importDialog:cantStartImport"));
       });
     // An import job this browser remembered from before an import by hand
-    // ran as a migration (2026-10-12) opens Notion's window at it only while
+    // ran as a migration opens Notion's window at it only while
     // it still goes; one that ended is forgotten, so the window opens as it
     // does without one (2026-11-17: an ended job remembered there took the
     // import screen over each time it opened, saying the server handled it).

@@ -1,12 +1,11 @@
-/* The members table's role menu, as Notion's (seen 2026-10-12): 264px,
-   "역할 선택" over 60px rows of an icon, the role and a 12px line, the
-   current one checked, then a 28px "워크스페이스에서 제거". */
+/* The members table's role menu: 264px, "역할 선택" over 60px rows of an
+   icon, the role and a 12px line, the current one checked, then a 28px
+   "워크스페이스에서 제거". */
 /* Its button: 28px at its cell's 12px, 8px in, 6px corners, the chevron 6px
-   on (Notion's "워크스페이스 소유자 ⌄", seen 2026-11-14), its box as wide as
-   its glyph (RoleChevron). In the members table it is at most 160 wide and
-   a longer role's name is cut with "…" inside it (read 2026-11-18 from its
-   own rule and seen on Notion's French screen at 1440: "Propriétaire de
-   l’esp…"). */
+   on ("워크스페이스 소유자 ⌄"), its box as wide as its glyph (RoleChevron).
+   In the members table it is at most 160 wide and a longer role's name is
+   cut with "…" inside it (a long language's role, as French's "Propriétaire
+   de l’esp…"). */
 .button {
   display: inline-flex;
   align-items: center;
@@ -78,7 +77,7 @@
   text-align: start;
 }
 
-/* Its marks in the words' colour, as Notion's (seen 2026-11-12). */
+/* Its marks in the words' colour. */
 .menu [data-native-menu-item] > svg {
   flex: 0 0 auto;
   margin-top: 1px;
@@ -117,7 +116,7 @@
 }
 
 /* On a touch screen wider than a phone its rows fill the middle window
-   (WorkspaceMemberRoleTouchWindow), its leaving red as Notion's iPad's. */
+   (WorkspaceMemberRoleTouchWindow), its leaving red. */
 .menu.windowList {
   z-index: auto;
   width: auto;
@@ -166,4 +165,11 @@
   padding-inline-start: 8px;
   color: var(--text-secondary);
   font-size: 12px;
+}
+
+/* Its footer, past the menu's 4px: the guide's line from edge to edge, 4px under the rows. */
+.footer {
+  display: flex;
+  flex-direction: column;
+  margin: 4px -4px -4px;
 }

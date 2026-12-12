@@ -43,7 +43,7 @@ func takeNotionOptionDeletes(propertyName string, object map[string]json.RawMess
 			option, _ := raw.(map[string]any)
 			heldID, _ := option["id"].(string)
 			heldName, _ := option["name"].(string)
-			if id != "" && heldID == id || id == "" && name != "" && strings.EqualFold(strings.TrimSpace(heldName), name) {
+			if id != "" && notionOptionIDNames(heldID, id) || id == "" && name != "" && strings.EqualFold(strings.TrimSpace(heldName), name) {
 				found = heldID
 				break
 			}

@@ -8,11 +8,10 @@ import (
 // A property in Deleted properties keeps its values, for a restore to bring
 // back, but no read of a database's rows gives them: not a page's read, not
 // a query's rows, not the content graph the app's views, an agent's calls and
-// a published page read. Each lists the database's properties without it, and
-// Notion's reads give no value of a property deleted (seen twice: a property
-// deleted in the app and one taken out through its API both left the page's
-// properties, its database's query and its property item, and both waited in
-// Deleted properties). Restoring the property brings its values back to them
+// a published page read. Each lists the database's properties without it: a
+// property deleted in the app and one taken out through the API both leave
+// the page's properties, its database's query and its property item, and both
+// wait in Deleted properties. Restoring the property brings its values back to them
 // all. The reads used to give them to anyone who read the rows, an agent
 // among them, beside a list of properties without theirs. A workspace's
 // export keeps them, with the property marked deleted, for a restore of the

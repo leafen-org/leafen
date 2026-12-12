@@ -16,10 +16,15 @@ export type PhoneTitleTools = {
   /**
    * A database's name in the page, whose tools are its "@" and the
    * keyboard's alone, kept while the keyboard put away leaves its caret
-   * there (richCellCaretKept.ts), as Notion's (seen 2026-11-16 in iPad Safari
-   * at 834, twice, and on a 402pt iPhone).
+   * there (richCellCaretKept.ts), on a tablet and a phone alike.
    */
   name?: boolean;
+  /**
+   * A row page's text value: on a touch screen wider than a phone's its
+   * caret takes a line's tools under it, all dimmed but its "@" and the
+   * keyboard's — the value holds no lines to add, turn, move or color.
+   */
+  value?: boolean;
 };
 
 export type PhoneTitleMark = "bold" | "italic" | "underline" | "strikethrough" | "code";
@@ -37,10 +42,9 @@ export type PhoneTitleWords = {
 
 /**
  * A page title's chosen words, which draw in the title's own look: its
- * tools' marks and colors change nothing there, as Notion's (seen 2026-11-14
- * in iPhone Safari: B left the title as it was, a color drew nothing); its
- * "링크" links them, as the title's typed addresses are, Notion's offering it
- * there too.
+ * tools' marks and colors change nothing there (B leaves the title as it
+ * was, a color draws nothing); its "링크" links them, as the title's typed
+ * addresses are.
  */
 export function plainTitleWords(editor: Editor): PhoneTitleWords {
   return {
@@ -66,8 +70,8 @@ export function phoneTitleCaretKept(tools: PhoneTitleTools) {
 
 /**
  * The tools of the title in the same page as `body` (an editor's own
- * element), if one shows: a database name's while its caret is in it, else
- * the page's own title's.
+ * element), if one shows: a database name's or a value's while its caret is
+ * in it, else the page's own title's.
  */
 export function phoneTitleToolsBeside(body: Element): PhoneTitleTools | null {
   const page = body.closest("[data-page-search-root], [data-row-peek-search-root]");
@@ -75,10 +79,9 @@ export function phoneTitleToolsBeside(body: Element): PhoneTitleTools | null {
   let own: PhoneTitleTools | null = null;
   for (const [element, tools] of titles) {
     if (!element.isConnected || !page.contains(element) || tools.editor.isDestroyed) continue;
-    if (tools.name ? tools.editor.isFocused || phoneTitleCaretKept(tools) : !own) {
-      if (tools.name) return tools;
-      own = tools;
-    }
+    if (tools.name || tools.value) {
+      if (tools.editor.isFocused || phoneTitleCaretKept(tools)) return tools;
+    } else own ??= tools;
   }
   return own;
 }

@@ -32,11 +32,10 @@ export function moveWorkspaceRefusal(workspaces: readonly Workspace[], workspace
 }
 
 /**
- * The workspace "옮기기" sends a page to, at the foot of the popover as
- * Notion's (seen 2026-10-01 and 2026-11-16): the workspace's icon, name and ⌄, whose menu lists
+ * The workspace "옮기기" sends a page to, at the foot of the popover:
+ * the workspace's icon, name and ⌄, whose menu lists
  * the reader's workspaces with ✓ by the chosen one. A page sent to another
- * workspace is copied there and stays where it is, as Notion's help says
- * (read 2026-10-01). One the page can't go to is dimmed, its reason beside
+ * workspace is copied there and stays where it is. One the page can't go to is dimmed, its reason beside
  * it as a dimmed menu row's (dimmedRowTip), before it is chosen.
  */
 export function MoveWorkspacePicker({
@@ -56,7 +55,7 @@ export function MoveWorkspacePicker({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   // The menu opens under the button, over the page, lined up with its right
-  // edge as Notion's — or over the button where only that side has room.
+  // edge — or over the button where only that side has room.
   const menuPlace = usePopoverPlacement(menuRef, open ? (size, viewport) => placeAround(
     popoverRectOf(triggerRef.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport,
     { gap: 4, align: "end" },

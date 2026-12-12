@@ -1,17 +1,13 @@
 import type { FormulaNode } from "./formulaAst";
 import { FORMULA_FUNCTIONS } from "./formulaSyntax";
 
-// How many values each function takes, as Notion's editor checks a call
-// (seen 2026-11-03 for each function it has, calling it with none and with
-// seven): the fewest and the most, Infinity where any more may follow.
-// "call" is a function Notion reads with none as a failed call instead
+// How many values each function takes, as the editor checks a call:
+// the fewest and the most, Infinity where any more may follow.
+// "call" is a function read with none as a failed call instead
 // (formulaEditor:errors.callFailed here), taking any number after. A method's
-// value counts as its first ("a".upper() is upper("a")), but a call short of
-// values names the count without it, as Notion's and the server's do (seen
-// 2026-11-28 in Chrome: "a".dateBetween() needs 2 and has 0, [1].splice() 1
-// and 0, "a".padStart(1) 2 and 1). startsWith,
-// endsWith, nextWorkday and addWorkdays are Leafen's own, as their help
-// names them.
+// value counts as its first ("a".upper is upper("a")), but a call short of
+// values names the count without it. startsWith, endsWith, nextWorkday and
+// addWorkdays are Leafen's own, as their help names them.
 const ANY = Infinity;
 const FORMULA_ARITY: Readonly<Record<string, readonly [number | "call", number]>> = {
   if: [3, 3], ifs: [2, ANY], and: [0, ANY], or: [0, ANY], not: ["call", ANY], empty: [0, 1], length: [1, 1],
@@ -39,15 +35,15 @@ export type FormulaCallProblem =
   // name that isn't one.
   | { code: "notCalled" | "noArguments"; name: string; start?: number; end?: number }
   | { code: "identifierExpected"; name: string; start?: number; end?: number }
-  // `at` is where Notion's check comes to a call short of values: at its start, before its values are checked, or
+  // `at` is where the check comes to a call short of values: at its start, before its values are checked, or
   // a method's after its value, at its name's end.
   | { code: "argumentsMissing"; name: string; expected: number; given: number; start?: number; end?: number; at?: number }
-  // A missing value's place is Notion's [0,1]; `at` is where it is missing, which orders it among the problems.
+  // A missing value's place is [0,1]; `at` is where it is missing, which orders it among the problems.
   | { code: "argumentExtra"; name: string; start?: number; end?: number; at?: number }
   | { code: "callFailed"; name: string; start?: number; end?: number };
 
 /**
- * A formula's calls Notion's editor refuses, in the order they're written:
+ * A formula's calls the editor refuses, in the order they're written:
  * a method it has no function for, from its value to its name; a call with
  * too few values, the whole call; each value past the most a function
  * takes; and a "call" function called with none.
@@ -63,7 +59,7 @@ export function formulaCallProblems(node: FormulaNode): FormulaCallProblem[] {
         if (method && !FORMULA_FUNCTIONS.has(current.name)) {
           problems.push({ code: "unknownMethod", name: current.name, start: current.start, end: current.nameEnd });
         } else if (current.kind === "method" && current.bare) {
-          // Seen 2026-11-28 in Chrome, two tabs: "1.abs" [0,5] and "1.e" [0,3] — e() then too as taking no values.
+          // "1.abs" [0,5] and "1.e" [0,3] — e() then too as taking no values.
           problems.push({ code: "notCalled", name: current.name, start: current.start, end: current.end });
           if (FORMULA_ARITY[current.name]?.[1] === 0) problems.push({ code: "noArguments", name: current.name, start: current.start, end: current.end });
         } else if (current.name === "let" || current.name === "lets") {
@@ -96,8 +92,7 @@ function checkArity(name: string, args: readonly FormulaNode[], before: number, 
     return;
   }
   if (given < fewest) {
-    // Named before what its values hold, as Notion's (seen 2026-11-28 in Chrome: dateBetween(1, "a") names the
-    // missing value [0,19], then 1 [12,13] and "a" [15,18]; abs("a") + dateBetween(1) abs()'s [4,7] first).
+    // Named before what its values hold.
     const at = call.kind === "method" ? call.nameEnd : call.start;
     problems.push({ code: "argumentsMissing", name, expected: fewest - before, given: given - before, start: call.start, end: call.end, at });
     return;
@@ -106,11 +101,9 @@ function checkArity(name: string, args: readonly FormulaNode[], before: number, 
     ...(arg.missingAt === undefined ? {} : { at: arg.missingAt }) }));
 }
 
-// let() and lets() name each value that has one after it; one of those not a
+// let and lets name each value that has one after it; one of those not a
 // name is named where it stands, and without what they work out after their
-// names (an even count of values) they fail, as Notion's (seen 2026-11-28 in
-// Chrome, two tabs: let(1, 2, 3) [4,5], let(x, 2, x * 3, 9) [10,15],
-// let(x, 1), lets(a, 1) and let() failed calls; let(x) works out x).
+// names (an even count of values) they fail.
 function checkNames(name: string, args: readonly FormulaNode[], call: FormulaNode, problems: FormulaCallProblem[]) {
   const notName = args.find((arg, index) => index % 2 === 0 && index + 1 < args.length && arg.kind !== "identifier");
   if (notName) problems.push({ code: "identifierExpected", name, start: notName.start, end: notName.end });

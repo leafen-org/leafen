@@ -1,8 +1,7 @@
-/* The advanced filter's window, as Notion's (seen 2026-11-03, 1280px): each
-   group a grid of [60px join · property · condition and value ·
-   32px "⋯"], 8px apart and 8px in; 32px controls rounded 6px; a group in a
-   faint box with a 1px ring; "+ 필터 규칙 추가" rows 32px and "필터 제거"
-   28px, 4px in, under a line. */
+/* The advanced filter's window: each group a grid of [60px join · property
+   · condition and value · 32px "⋯"], 8px apart and 8px in; 32px controls
+   rounded 6px; a group in a faint box with a 1px ring; "+ 필터 규칙 추가"
+   rows 32px and "필터 제거" 28px, 4px in, under a line. */
 /* Its window, rounded 10px over the page, as wide as its rows. */
 .window {
   position: fixed;
@@ -17,10 +16,7 @@
   outline: none;
 }
 
-/* The control the keys light takes its pointer look and no ring, as Notion's
-   (seen 2026-11-24 at 1685 dark: a choice's ground rgb(38,38,38) over its
-   rgb(25,25,25), "⋯" and "+ 필터 규칙 추가" the hover tint, a typed value's
-   field the hover tint with its edge gone). */
+/* The control the keys light takes its pointer look and no ring. */
 .editor .choice[data-filter-key-lit],
 .editor .value[data-filter-key-lit]:not(:has(> input)) [data-notion-select-button] {
   border-color: var(--button-outline);
@@ -65,8 +61,7 @@
 
 /* A date rule's property and its part ("시작일 ⌄") share the property's
    column, 120 and 100 wide 4px apart, and every rule's property stretches
-   to that column (Notion's, seen 2026-11-12 at 1440: 120 · 100, a 224
-   column). */
+   to that column. */
 .propertyCell {
   display: flex;
   gap: 4px;
@@ -87,9 +82,7 @@
 /* A rule's condition, its value and an empty room after it, 8px apart: the
    rules share one width, and what a rule's own leave free its value and the
    empty room split evenly, a typed value from 170px, a chosen one from its
-   button's width (Notion's, seen 2026-11-12 at 1440: by a 454.67 width
-   "값을 포함하는 데이터" 151 · a 228.83 field · 58.84, ">" 43.5 · 282.58 ·
-   112.59, "값과 동일한 데이터" 138.89 · an "A" option's 180.98 · 118.8). */
+   button's width. */
 .condition {
   display: flex;
   gap: 8px;
@@ -133,9 +126,8 @@
   flex: 1;
 }
 
-/* A property's icon sits 6px before its name, and each ⌄ is Notion's thin
-   one, 8.64 of ink in its own 8.64 by 14 (RULE_CARET; seen 2026-11-12 and
-   2026-11-22 at 1440). */
+/* A property's icon sits 6px before its name, and each ⌄ is the thin
+   one, 8.64 of ink in its own 8.64 by 14 (RULE_CARET). */
 .editor .choice > span:not([aria-hidden]):not(:first-child) {
   margin-inline-start: -2px;
 }
@@ -145,12 +137,10 @@
   color: var(--icon-tertiary);
 }
 
-/* Pointed at, open, or holding the keyboard's ring — :focus-visible, which
-   the keys' own mark on a focus given back by code takes too
-   (postcss.config.mjs) — a control takes its pointer look under the ring, as
-   Notion's "+ 필터 규칙 추가" and a rule's property ringed by Escape after
-   their menu or list (seen 2026-11-24 at 1685 dark, dpr 1, in two tabs:
-   rgba(255,255,255,0.055) and rgb(38,38,38) under the ring, the pointer away). */
+/* Pointed at, open, or holding the keyboard's ring — :focus-visible, which the
+   keys' own mark on a focus given back by code takes too (postcss.config.mjs) — a
+   control takes its pointer look under the ring, as "+ 필터 규칙 추가" and a
+   rule's property do when Escape rings them after their menu or list. */
 .editor .choice:hover,
 .editor .choice:focus-visible,
 .editor .choice[aria-expanded="true"] {
@@ -182,10 +172,9 @@
   box-shadow: 0 0 0 1px var(--button-outline);
 }
 
-/* A day rule's "사용자 지정 날짜 ⌄" and its day split their value evenly,
-   the choice from its words and the day from 165px, and the value takes
-   the room the rules leave before any empty room after it does (Notion's,
-   seen 2026-11-12 at 1440: 126.78 · 165 alone, 140 · 165 by a wider rule). */
+/* A day rule's "사용자 지정 날짜 ⌄" and its day split their value evenly, the choice
+   from its words and the day from 165px, and the value takes the room the
+   rules leave before any empty room after it does. */
 .condition:has(> .value [data-date-day-value])::after {
   flex-grow: 0;
 }
@@ -242,15 +231,14 @@
   white-space: nowrap;
 }
 
-/* A relative date's value, as Notion's (seen 2026-11-12 at 1440): its
-   choices 28px high, the words 11px in and its ⌄ (the row's own, 9.88
-   by 16) 6px after them and
-   5px from the end; "이번 ⌄" and "주 ⌄" 4px apart, each from its own width
-   taking the same share of what the value gets (88.64 · 76.53, the empty
-   room 65.06 by a 170px typed value). Its row and count are their own rule
-   (DatabaseRules.module.css .relativeDateValue): the count takes the room
-   the rules leave before any empty room after it does — 60 for a lone rule,
-   110.13 beside a typed value (seen 2026-11-22 at 1440 dark, dpr 2). */
+/* A relative date's value: its choices 28px high, the words 11px in and its
+   ⌄ (the row's own, 9.88 by 16) 6px after them and 5px from the end; "이번 ⌄"
+   and "주 ⌄" 4px apart, each from its own width taking the same share of
+   what the value gets (88.64 · 76.53, the empty room 65.06 by a 170px typed
+   value). Its row and count are their own rule (DatabaseRules.module.css
+   .relativeDateValue): the count takes the room the rules leave before any
+   empty room after it does — 60 for a lone rule, 110.13 beside a typed
+   value. */
 .editor .value[data-relative="true"] > [data-direction] {
   flex: 1 1 auto;
 }
@@ -271,14 +259,20 @@
   min-width: 0;
 }
 
-/* A value that is one choice fills its value, its ⌄ at the end (Notion's, seen 2026-11-12). */
+/* A value that is one choice fills its value, its ⌄ at the end: the button says how its
+   first part grows, which that part takes, as no rule may name an element by no class or
+   attribute after an :only-child (check-css-pseudo-invalidation.mjs). Unsaid, the part
+   keeps what its own rules give it; the rules above and its own say the same where both
+   apply. */
 .editor .value > [data-notion-select]:only-child > [data-notion-select-button] {
+  --filter-choice-lead-flex: 1 1 auto;
+  --filter-choice-lead-min-width: 0;
   width: 100%;
 }
 
-.editor .value > [data-notion-select]:only-child > [data-notion-select-button] > :first-child {
-  flex: 1 1 auto;
-  min-width: 0;
+:where(.editor .value [data-notion-select-button] > :first-child) {
+  flex: var(--filter-choice-lead-flex, 0 1 auto);
+  min-width: var(--filter-choice-lead-min-width, auto);
 }
 
 /* A value's choices draw the rule's ⌄ as drawn (RULE_CARET), a relative
@@ -340,8 +334,7 @@
   color: var(--icon-secondary);
 }
 
-/* Its ⌄ Notion's thin one in its whole 14px box, 6px after the words (seen
-   2026-11-22 twice at 1440 dark, dpr 2). */
+/* Its ⌄ a thin one in its whole 14px box, 6px after the words. */
 .addCaret {
   margin-inline-start: -2px;
   color: var(--icon-secondary);

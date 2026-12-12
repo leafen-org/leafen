@@ -145,8 +145,8 @@ func workspaceExportSafeLink(value string) string {
 // page's mention goes (link). An HTML document, whose blocks are its
 // anchors, links at the block (its ID, as its element is named; a page on
 // this server at #block-ID); a Markdown file has no anchors,
-// so a block link there is its page's file, as Notion's Markdown export
-// writes one (seen 2026-11-11). A link to this server's page keeps the
+// so a block link there is its page's file. A link to this server's page
+// keeps the
 // block; any other as workspaceExportSafeLink keeps it.
 func workspaceExportTextLinkHref(value string, link workspaceExportLinker, anchors bool, page string) string {
 	value = strings.TrimSpace(value)
@@ -192,9 +192,9 @@ var workspaceExportColors = map[string]bool{
 	"blue": true, "purple": true, "pink": true, "red": true,
 }
 
-// workspaceExportColorClass is a text color's class, by Notion's export's
-// name for it: green is teal there (seen 2026-11-14: block-color-teal,
-// highlight-teal_background, data-notion-highlight="teal").
+// workspaceExportColorClass is a text color's class, by the export's name
+// for it: green is teal there (block-color-teal, highlight-teal_background,
+// data-notion-highlight="teal").
 func workspaceExportColorClass(color string) string {
 	base := strings.TrimSuffix(color, "_background")
 	if !workspaceExportColors[base] {
@@ -210,8 +210,8 @@ func workspaceExportColorClass(color string) string {
 	return "highlight-" + name
 }
 
-// workspaceExportEscape escapes words for an HTML export as Notion's export
-// does (seen 2026-11-14: ' as &#x27; and " as &quot;).
+// workspaceExportEscape escapes words for an HTML export (' as &#x27; and
+// " as &quot;).
 var workspaceExportEscape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;", "'", "&#x27;").Replace
 
 // workspaceExportLinker resolves a link to another exported page or row page
@@ -220,8 +220,7 @@ var workspaceExportEscape = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", 
 type workspaceExportLinker func(targetID string) string
 
 // workspaceExportRunsHTML writes runs as HTML: a page's mention links its
-// page with the page's icon (icon) before its words, as Notion's export
-// does (seen 2026-11-14).
+// page with the page's icon (icon) before its words.
 func workspaceExportRunsHTML(runs []workspaceExportTextRun, link workspaceExportLinker, icon func(pageID string) string,
 	people map[string]string) string {
 	var builder strings.Builder
@@ -233,9 +232,8 @@ func workspaceExportRunsHTML(runs []workspaceExportTextRun, link workspaceExport
 			text = workspaceExportEscape("@" + people[run.UserID])
 		}
 		// A person mention is a "user" span, a connection's bot a "bot" one,
-		// as Notion's HTML export writes them (seen 2026-11-12: <span
-		// class="bot">@〈연결〉</span> and <span class="user">@〈사람〉</span>, in a
-		// page's text and a database's text cell alike).
+		// (<span class="bot">@〈연결〉</span> and <span class="user">@〈사람〉</span>,
+		// in a page's text and a database's text cell alike).
 		if run.Mention == "person" {
 			class := "user"
 			if notionBotUserIDShape(run.UserID) {
@@ -279,7 +277,7 @@ func workspaceExportRunsHTML(runs []workspaceExportTextRun, link workspaceExport
 			href = workspaceExportTextLinkHref(run.Link, link, true, "")
 		}
 		if href != "" {
-			// A page's mention names its page, as Notion's export does.
+			// A page's mention names its page.
 			if page != "" && icon != nil {
 				text = icon(page) + text
 			}
@@ -291,9 +289,9 @@ func workspaceExportRunsHTML(runs []workspaceExportTextRun, link workspaceExport
 }
 
 // workspaceExportRunsMarkdown writes runs as Markdown in the file of page.
-// Their text is written as it is, Markdown's marks in it too, as Notion's
-// export writes it (seen 2026-11-12: "가*_\<>[]`#|~나", "<safely>", "# 제목
-// 아님" at a line's start, a code run "co`de*_" between single backticks); so
+// Their text is written as it is, Markdown's marks in it too
+// ("가*_\<>[]`#|~나", "<safely>", "# 제목 아님" at a line's start, a code run
+// "co`de*_" between single backticks); so
 // are the titles and names its links show (workspaceExportRenderer).
 func workspaceExportRunsMarkdown(runs []workspaceExportTextRun, link workspaceExportLinker, page string) string {
 	var builder strings.Builder

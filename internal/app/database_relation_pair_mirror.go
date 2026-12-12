@@ -10,15 +10,14 @@ import (
 )
 
 // A two-way relation within one data source changes both sides in the change
-// that makes it, as in Notion: relating a row to another relates the other
+// that makes it: relating a row to another relates the other
 // back, and unrelating it unrelates it back, so no one reads one side
 // without the other. A relation to another data source keeps the runner,
 // which changes the other page once this change commits. The other side
 // changes even where the writer may not change that row themselves — a page
-// they only view, in this database or another — and says nothing of it, as
-// Notion's does (seen 2026-11-09 with a guest: plain two-way relations,
-// dependencies and sub-items alike): what the writer may change is asked of
-// the row they edit alone.
+// they only view, in this database or another — and says nothing of it, for
+// plain two-way relations, dependencies and sub-items alike: what the writer
+// may change is asked of the row they edit alone.
 
 // mirrorSameSourceRelationPairs adds to the operations the other side of
 // each two-way relation they change within one data source.
@@ -261,9 +260,9 @@ func graphOperationOwnRows(app core.App, ownerID string, operations []graphOpera
 // relationMirrorRows names the rows a change writes only as the other ends
 // of its relation pairs — a Blocked by from a Blocking, a Parent item from
 // Sub-items, a two-way relation's other side — rows the writer may not even
-// edit themselves; they keep when and by whom they were last edited, as
-// Notion's do (seen 2026-11-09: a guest's link, or its removal, left the
-// other page's last edited time, on a page they could only view too). Nil
+// edit themselves; they keep when and by whom they were last edited (a
+// guest's link, or its removal, leaves the other page's last edited time, on
+// a page they can only view too). Nil
 // where the change takes no pair's other end itself (own is nil).
 func relationMirrorRows(own map[string]struct{}, operations []graphOperation) map[string]struct{} {
 	if own == nil {

@@ -7,5 +7,8 @@
   "continueOnlineHint": "“Teruskan dalam talian sahaja” membiarkan suntingan luar talian yang dikunci pada peranti ini kekal disulitkan — ia kekal pada peranti ini dan tidak akan disegerakkan sehingga anda membuka kuncinya dengan frasa laluan yang betul.",
   "wrongPassphrase": "Frasa laluan itu tidak betul.",
   "unsupportedBrowser": "Kunci setempat tidak tersedia dalam pelayar ini.",
-  "unsupportedBrowserApp": "Kunci setempat tidak tersedia dalam aplikasi ini"
+  "unsupportedBrowserApp": "Kunci setempat tidak tersedia dalam aplikasi ini",
+  "awayHint": "Pelayan tidak dapat dihubungi sekarang. Mod dalam talian sahaja, tiada halaman dibuka sehingga ia dapat dihubungi.",
+  "onlineOnlyAwayTitle": "Tab ini dalam talian sahaja",
+  "onlineOnlyAway": "Tiada apa dipaparkan selagi pelayan tidak dapat dihubungi. Buka kunci untuk membuka halaman yang disimpan pada peranti ini."
 }

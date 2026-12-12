@@ -11,13 +11,12 @@ import (
 // A database a version holds that owned a source then and links it now —
 // the source moved since to another database, which a restore leaves as it
 // is (page_history_source_owners.go) — takes back the source's views of then
-// as its own tabs of the linked source, as Notion's restore shows them in it
-// as linked tabs (seen 2026-11-30 twice, in different tabs). A view of then
-// that the database owning the source shows now as its tab stays its tab,
-// and the version's database takes a copy of it (pageHistoryLinkedViewID):
-// Notion's restore took that tab from it, which Leafen doesn't follow. The
+// as its own tabs of the linked source, shown in it as linked tabs. A view
+// of then that the database owning the source shows now as its tab stays
+// its tab, and the version's database takes a copy of it
+// (pageHistoryLinkedViewID), so the database showing it now keeps it. The
 // source's properties and rows stay as they are now, the database owning
-// it keeping them, as Notion's restore keeps that database's content. One
+// it keeping them. One
 // restored alone (databaseId) takes back its tabs of the source the same way.
 
 // pageHistoryCurrentView is one of a source's views on the page now.
@@ -187,8 +186,8 @@ func pageHistoryViewsOfLinkedSource(
 }
 
 // pageHistoryKeptSourceNames names the sources a restore left as they are
-// now, belonging to another database since, by name, as Notion's restore
-// lists the databases it left unchanged once it is done (seen 2026-11-30).
+// now, belonging to another database since, by name, as the restore lists
+// the databases it left unchanged once it is done.
 func pageHistoryKeptSourceNames(app core.App, scopes map[string]pageHistoryDatabaseScope) ([]string, error) {
 	kept := []string{}
 	for sourceID, scope := range scopes {

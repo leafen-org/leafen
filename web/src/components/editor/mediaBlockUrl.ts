@@ -10,7 +10,7 @@ import { webLinkHref } from "./richtextUrlPolicy";
 /**
  * Where a block's address opens, as a web address in text does (webLinkHref): a web
  * address, one written without its scheme over https ("example.com/x",
- * "//e.com/x"), as Notion's API keeps one (notion_block_media_address.go).
+ * "//e.com/x"), as the block API keeps one (notion_block_media_address.go).
  * Never a path or page of this app, nor another scheme ("mailto:", "ftp://");
  * "" for words that are no address ("not a url").
  */
@@ -30,9 +30,9 @@ export function blockWebAddress(value: unknown) {
 }
 
 /**
- * The address a frame tries for text that is no web address, as Notion's
- * embed does (seen 2026-11-10: "not a url" framed as https://not%20a%20url/,
- * "mailto:…" framed as it is): every character that could make it one
+ * The address a frame tries for text that is no web address ("not a url"
+ * framed as https://not%20a%20url/, "mailto:…" as it is): every character
+ * that could make it one
  * encoded, so it names no host and opens nothing; "" for none.
  */
 export function unopenedFrameAddress(value: unknown) {
@@ -51,20 +51,19 @@ export function safeMediaUrl(value: unknown) {
 }
 
 /**
- * A link as someone gave it in a block's link window, kept as written, as
- * Notion's (seen 2026-11-06): only trimmed, and without its scheme given
+ * A link as someone gave it in a block's link window, kept as written: only
+ * trimmed, and without its scheme given
  * "http://" in front ("example.net/a/" → "http://example.net/a/", "//e.com/x"
  * → "http://e.com/x"), while "https://example.org" and "https://example.com/"
  * stay as typed. A path of this server ("/…") still reads against it. ""
  * unless it is a web link.
  *
- * Text is a link when an address can be found in it, as Notion's window
- * finds one with linkifyjs, as its URL property does (propertyLinks): a word
- * with no known top-level domain is refused with its "유효한 링크를
- * 입력하세요" — "abc", "abc.zz", "abc:8080", "1.2.3.4", "not a link" — while
- * "localhost", "http://abc" (its scheme given) and "a example.dev" (an
- * address among words, kept whole as "http://a example.dev") are taken
- * (seen 2026-11-16 in Chrome at 1440 in its embed and bookmark windows).
+ * Text is a link when an address can be found in it, found with linkifyjs as
+ * a URL property finds one (propertyLinks): a word with no known top-level
+ * domain is refused with its "유효한 링크를 입력하세요" — "abc", "abc.zz",
+ * "abc:8080", "1.2.3.4", "not a link" — while "localhost", "http://abc" (its
+ * scheme given) and "a example.dev" (an address among words, kept whole as
+ * "http://a example.dev") are taken, in the embed and bookmark windows alike.
  */
 export function givenWebLink(value: string) {
   const text = value.trim();
@@ -75,6 +74,18 @@ export function givenWebLink(value: string) {
   const scheme = /^([a-z][a-z\d+.-]*):(?!\d)/iu.exec(text)?.[1]?.toLowerCase();
   if (scheme) return scheme === "http" || scheme === "https" ? text : "";
   return text.startsWith("//") ? `http:${text}` : `http://${text}`;
+}
+
+/**
+ * Where a file added by its link opens: its address as a text link opens it
+ * (safeMediaUrl), only where the link window would find a link in it
+ * (givenWebLink). Other words a file keeps as typed — "abc", "abc def",
+ * "mailto:…", "javascript:…" — open nothing, its row its name alone ("abc"
+ * opens nothing, "example.com/docs/a.pdf" its preview, "https://example.com/"
+ * a new tab).
+ */
+export function linkedFileAddress(value: unknown) {
+  return typeof value === "string" && givenWebLink(value) ? safeMediaUrl(value) : "";
 }
 
 /** Files uploaded from this tab, shown from their bytes here while it stays open. */
@@ -95,7 +106,7 @@ export function keepUploadedFile(fileId: string, file: File) {
  * A media block's address; an image shown asks for the width it is shown at,
  * a menu's open and download for none. `refused` is the server's error when
  * it gives no address for the block's file. While a shown file's next address
- * is on its way the last one stands (seen 2026-11-05: a tab left in the
+ * is on its way the last one stands (otherwise a tab left in the
  * background came back to every media block collapsed and loading again).
  */
 export function useMediaBlockUrl(block: GraphBlock, width?: FilePreviewWidth) {

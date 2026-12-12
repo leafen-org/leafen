@@ -12,32 +12,26 @@ import { Backdrop } from "@/lib/overlayLayer";
 export type DatabaseSettingsStart = "subitems" | "dependencies" | "taskDatabase" | "sprints";
 
 // Both lists are 250px, their right edge at their row's and under it, over
-// the row where the room under it is short (Notion's, seen 2026-11-03: an
-// inline database's row at 768 opened it above, a page's at 709 under it).
+// the row where the room under it is short.
 const MENU_WIDTH = 250;
 const placeAtRow = (anchor: PopoverRect) => (size: PopoverSize, viewport: PopoverViewport) => placeAround(anchor, size, viewport, { gap: 0, align: "end" });
 
 /**
- * "추가 설정" in a database's view settings, as Notion's (seen 2026-10-01 and
- * 2026-10-11, at 375px 2026-10-30): a 240px menu right under its row with
- * "하위 항목" (on the first screen once on), "종속성" and "페이지 레이아웃
- * 사용자 지정", which opens the pages' layout editor; Leafen adds its sprints
- * after them. A setting that is on says "켜짐" beside it (Notion's 종속성 and
- * 스프린트, seen 2026-11-09 on a phone and a desktop). The phone's sheet is the
- * same list. "유형 전환" and "보관된 페이지 보기" are on the settings' first
- * screen, as Notion's (seen 2026-10-11, `DatabaseTypeSwitchMenu`). Notion's
- * "연결" — other tools' connected properties, such as Google Drive files,
- * GitHub pull requests, Figma pages and Zendesk tickets (seen 2026-10-01 and
- * 2026-10-30) — is left out.
+ * "추가 설정" in a database's view settings: a 240px menu right under its row
+ * with "하위 항목" (on the first screen once on), "종속성" and "페이지 레이아웃 사용자 지정",
+ * which opens the pages' layout editor; Leafen adds its sprints after them.
+ * A setting that is on says "켜짐" beside it. The phone's sheet is the same
+ * list. "유형 전환" and "보관된 페이지 보기" are on the settings' first screen.
+ * Other tools' connected properties have no row here.
  */
 function useMoreSettingsItems(subitemsOn: boolean, layout: boolean, taskDatabase = false, dependenciesOn = false, wiki = false) {
   const { t } = useTranslation(["databaseView", "databaseTasks"]);
   const sprintsOn = useContext(DatabaseSprintContext)?.state?.enabled === true;
   const sprints = { id: "sprints", label: t("databaseTasks:sprints"), icon: SprintIcon, on: sprintsOn };
   // A task database's: "하위 작업 · 종속성 · 스프린트 · 페이지 레이아웃 사용자
-  // 지정", its sprints in Notion's place (seen 2026-11-02).
+  // 지정", its sprints in the third place.
   return [
-    // A wiki's are its "하위 페이지" (seen 2026-11-11).
+    // A wiki's are its "하위 페이지".
     ...(subitemsOn ? [] : [{ id: "subitems", label: t(taskDatabase ? "databaseView:subtasks" : wiki ? "databaseView:subpages" : "databaseView:subitems"), icon: SubitemsIcon }]),
     { id: "dependencies", label: t("databaseView:dependencies"), icon: DependencyIcon, on: dependenciesOn },
     ...(taskDatabase ? [sprints] : []),
@@ -72,9 +66,9 @@ export function DatabaseMoreSettingsMenu({ anchor, subitemsOn = false, taskDatab
 }
 
 /**
- * The settings' "유형 전환 ›", as Notion's (seen 2026-10-11): a 250px menu
- * beside its row with "작업 데이터베이스로 전환" ("켜짐" once it is one).
- * Notion's "스킬 데이터베이스로 전환" isn't: Leafen keeps no skills.
+ * The settings' "유형 전환 ›": a 250px menu beside its row with "작업
+ * 데이터베이스로 전환" ("켜짐" once it is one). There is no skills database:
+ * Leafen keeps no skills.
  */
 export function DatabaseTypeSwitchMenu({ anchor, taskDatabase, onPick, onClose }: {
   anchor: DOMRect; taskDatabase: boolean; onPick(start: DatabaseSettingsStart): void; onClose(): void;
@@ -99,8 +93,8 @@ export function DatabaseTypeSwitchMenu({ anchor, taskDatabase, onPick, onClose }
 
 /**
  * On a phone, "추가 설정" and "유형 전환" open over the settings sheet as half
- * sheets with "완료", their choices in one group, as Notion's (seen
- * 2026-10-21 at 375px): "추가 설정"'s each "›", "유형 전환"'s without.
+ * sheets with "완료", their choices in one group: "추가 설정"'s each "›",
+ * "유형 전환"'s without.
  */
 export function DatabaseMoreSettingsSheet({ subitemsOn = false, taskDatabase = false, dependenciesOn = false, wiki = false, zIndex, onLayout, onPick, onClose }: {
   subitemsOn?: boolean; taskDatabase?: boolean; dependenciesOn?: boolean; wiki?: boolean; zIndex?: number; onLayout?(): void; onPick(start: DatabaseSettingsStart): void; onClose(): void;

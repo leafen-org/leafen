@@ -27,7 +27,6 @@
     "openIn": "በሌላ ክፈት",
     "newTab": "አዲስ ትር",
     "openInNewTab": "በአዲስ ትር ክፈት",
-    "openInNewWindow": "በአዲስ መስኮት ክፈት",
     "openInSidePeek": "በጎን ቅድመ እይታ ክፈት",
     "copyLink": "አገናኝ ቅዳ",
     "copyAllLinks": "ሁሉንም አገናኞች ቅዳ",
@@ -122,6 +121,10 @@
     "nothingToCopy": "በዚህ ገጽ ላይ ለመቅዳት ምንም የለም",
     "alreadyDuplicatingPage": "ይህ ገጽ አስቀድሞ በመባዛት ላይ ነው። ሲጠናቀቅ ቅጂው በጎን አሞሌ ይታያል።",
     "couldntConvertToTeamspace": "ገጹን ወደ ቡድን ቦታ መቀየር አልተቻለም"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "ሙሉ መዳረሻ ያላቸው እርስዎ ብቻ ናቸው። ከመውጣትዎ በፊት ለሌላ ሰው ሙሉ መዳረሻ ይስጡ፣ ወይም ገጹን ወደ ቆሻሻ መጣያ ያንቀሳቅሱ።",
+    "ok": "እሺ"
   },
   "notify": {
     "label": "አሳውቁኝ",

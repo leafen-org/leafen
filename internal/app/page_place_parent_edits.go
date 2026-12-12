@@ -9,21 +9,19 @@ import (
 // A page a person puts in another place in the app — dragged in the
 // sidebar into another page or among its sub-pages, moved with the move
 // window, sent to the trash from its menu — edits the pages whose bodies its
-// block leaves and goes into, as Notion's does (seen 2026-11-27 in Chrome,
-// two tabs at two times, synthetic pages in a section sorted by last edit:
-// a sub-page dragged into another page and one moved with the move window
-// brought both the page it left and the page it went into to the top; a
-// sub-page dragged before its sibling brought its parent there; one sent to
-// the trash from its menu its parent). Its title changed leaves its parent
+// block leaves and goes into, so in a section sorted by last edit a
+// sub-page dragged into another page, or moved with the move window, brings
+// both the page it left and the page it went into to the top; a sub-page
+// dragged before its sibling brings its parent there; one sent to the trash
+// from its menu its parent. Its title changed leaves its parent
 // as it was, and so does its return from the trash. The page itself is
 // edited by the move (page_metadata_kept_order.go).
 //
-// Notion's public API edits no parent this way (the same day, at two times:
-// a page moved through it left its own last_edited_time, the page it left's
-// and the page it went into's as they were — notion_page_move_kept.go — and
-// one sent to the trash or back left its parent's), so a change through the
-// API, MCP or the server's own work notes no parent; only the app's own page
-// change does.
+// The public API edits no parent this way (a page moved through it leaves
+// its own last_edited_time, the page it left's and the page it went into's
+// as they were — notion_page_move_kept.go — and one sent to the trash or
+// back leaves its parent's), so a change through the API, MCP or the
+// server's own work notes no parent; only the app's own page change does.
 
 // pageHeldPlace is where a page stood in its parent's body: its parent, its
 // trash and its place among its siblings.

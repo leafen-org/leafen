@@ -6,9 +6,8 @@ import (
 )
 
 // A person is found by what is typed held in their name, or in an address
-// of theirs that is proven, as Notion's "@" menu finds people (seen
-// 2026-11-29: a member by the start or the middle of their address, by the
-// middle of a word of their name, in any case). Either side is read as search
+// of theirs that is proven (a member by the start or the middle of their
+// address, by the middle of a word of their name, in any case). Either side is read as search
 // reads it (foldSearchText): "nguyen" finds "Nguyễn Văn An", "elodie"
 // "Élodie", "aero" "Ærø", and "Élodie" typed as it is written finds her too,
 // where the database's lower() leaves "É" as it is and found no one. A name
@@ -59,8 +58,8 @@ func personNameHolds(name, query string) bool {
 const hangulLeads = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
 
 // hangulTypingHolds reports whether a name (as search folds it) holds a
-// query ending in a Hangul syllable being typed, as Notion's "@" menu finds
-// people letter by letter (seen 2026-11-12: "ㅇ" finds a name holding "음"):
+// query ending in a Hangul syllable being typed, so people are found letter
+// by letter ("ㅇ" finds a name holding "음"):
 // a lone consonant stands for itself and every syllable it begins, a
 // syllable with no last letter for itself with any; what comes before it is
 // read as search folds it. Another query holds nowhere by this.

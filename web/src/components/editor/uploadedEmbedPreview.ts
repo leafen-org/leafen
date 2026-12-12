@@ -7,9 +7,8 @@ import type { Session } from "@/types";
 import type { useBlockFileActions } from "./useBlockFileActions";
 
 /**
- * Opens an uploaded embed's file in Leafen's preview over the page area, as
- * Notion's "전체화면으로 열기" opens its file preview (seen 2026-11-12, a CSV
- * file; 2026-11-30, an HTML file, drawn in its frame with no origin): a Word,
+ * Opens an uploaded embed's file in Leafen's preview over the page area, for
+ * its "전체화면으로 열기" (an HTML file drawn in its frame with no origin): a Word,
  * Excel, PowerPoint, sheet or HTML file, signed in (the window is the signed-in
  * product's). False where it draws nothing, for the caller's own way.
  */

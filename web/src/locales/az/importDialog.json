@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "Notion-da",
     "items": [
-      "app.notion.com/developers/connections ünvanını açın (Notion-un tərtibatçı alətlərində “Developer connections”) və Notion soruşarsa, hesabınıza daxil olun.",
-      "Siyahıda əvvəllər Leafen üçün yaratdığınız bağlantı varsa, yenisini yaratmaq əvəzinə onu açın (artıq istifadə etmədiyiniz bağlantını onun səhifəsindəki “Təhlükə zonası”nda silə bilərsiniz). Əks halda “Yeni bağlantı”ya klikləyin, “Bağlantı adı”na Leafen kimi bir ad yazın, “Autentifikasiya üsulu”nda “API token” seçimini olduğu kimi saxlayın, soruşarsa köçürəcəyiniz iş sahəsini seçin və “Bağlantı yarat”a klikləyin. Bağlantı yaratmaqla Notion-un tərtibatçı şərtlərini qəbul etmiş olursunuz.",
-      "Bağlantının səhifəsində “Məzmuna giriş”i açın, “Girişi redaktə et”ə klikləyin, köçürmək istədiyiniz yuxarı səviyyəli səhifələri seçin və “Yadda saxla”ya klikləyin. Onların altındakı səhifələr də birlikdə gəlir.",
-      "“Konfiqurasiya”ya qayıdın və “İmkanlar” altında “Məzmunu oxu” və “Şərhləri oxu”nu işarələyin (“Şərhləri oxu” olmadan şərhlər gəlmir). Leafen yalnız oxuyur, ona görə “Məzmunu yenilə”, “Məzmun əlavə et” və “Şərh əlavə et” söndürülü qala bilər. “İstifadəçi imkanları” altında “E-poçt ünvanları daxil olmaqla istifadəçi məlumatlarını oxu”nu seçin (beləliklə Notion istifadəçiləri e-poçt vasitəsilə Leafen üzvləri ilə uyğunlaşdırılır və dəvət oluna bilər). Sonra “API token”in yanındakı kopyalama düyməsi ilə tokeni (ntn_…) kopyalayın."
+      "app.notion.com/developers/connections ünvanını açın (Notionun tərtibatçı alətlərində “Tərtibatçı bağlantıları”) və Notion tələb edərsə, Notiona daxil olun.",
+      "Əgər siyahıda əvvəl Leafen üçün yaratdığınız bağlantı varsa, yenisini yaratmaq əvəzinə onu açın (artıq istifadə etmədiyiniz bağlantını öz səhifəsindəki “Təhlükəli zona”da silə bilərsiniz). Əks halda “Yeni bağlantı” düyməsini basın, “Bağlantı adı”na Leafen kimi bir ad yazın, “Doğrulama üsulu”nda “API token” seçimini saxlayın, soruşarsa köçürəcəyiniz iş sahəsini seçin və “Bağlantı yarat” düyməsini basın. Bağlantı yaratmaqla Notionun tərtibatçı şərtlərinə razılaşmış olursunuz.",
+      "Bağlantının səhifəsində “Məzmun girişi”ni açın və “Girişi redaktə et” düyməsini basın. Açılan pəncərədə səhifələr qruplar üzrə yerləşir (komanda sahələriniz, sizinlə paylaşılan səhifələr, şəxsi səhifələriniz): hər qrupu açın, köçürəcəyiniz yuxarı səhifələri işarələyin və “Yadda saxla” düyməsini basın. Onların altındakı səhifələr də birlikdə gəlir.",
+      "“Konfiqurasiya”ya qayıdın, “İmkanlar” altında “Məzmunu oxu” və “Şərhləri oxu”nu işarələyin (“Şərhləri oxu” olmadan şərhlər gəlmir). Leafen yalnız oxuyur, ona görə də “Məzmunu yenilə”, “Məzmun əlavə et” və “Şərh əlavə et” söndürülmüş qala bilər. “İstifadəçi imkanları” altında “E-poçt ünvanları daxil olmaqla istifadəçi məlumatlarını oxu”nu seçin (beləliklə Notion istifadəçiləri e-poçtla Leafen üzvlərinə uyğunlaşdırılır və dəvət edilə bilər). Sonra “API token”in yanındakı kopyalama düyməsi ilə tokeni (ntn_…) kopyalayın."
     ],
     "token": "Sonra tokeni aşağıdakı “Notion API token” sahəsinə daxil edin."
   },
@@ -96,7 +96,7 @@
     "back": "Geri",
     "next": "Davam et",
     "needCredentialHint": "Davam etmək üçün Notion tokeni daxil edin və ya saxlanmış bağlantını seçin.",
-    "serverRunningHint": "Bu pəncərəni bağlaya bilərsiniz. İdxal davam edir və Tamamlandı bölməsində görünəcək.",
+    "serverRunningHint": "Bu pəncərəni bağlaya bilərsiniz. İdxal davam edir; bitəndə və ya dayandıqda gələnlər qutunuza bildiriş gələcək.",
     "serverRunnerStatus": "Leafen bu idxalı serverdə emal edir. Bu tabı bağlamaq və ya yenidən yükləmək onu dayandırmayacaq.",
     "chooseRoots": "Köçürüləcəkləri seç"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "{{count}} Notion verilənlər bazası xüsusiyyəti tam idxal edilmədi.",
     "viewSummary_one": "{{count}} Notion verilənlər bazası görünüşü tam idxal edilmədi.",
     "viewSummary_other": "{{count}} Notion verilənlər bazası görünüşü tam idxal edilmədi.",
+    "viewDatabasesSummary_one": "{{count}} Notion verilənlər bazasının görünüşləri tam idxal edilmədi.",
+    "viewDatabasesSummary_other": "{{count}} Notion verilənlər bazasının görünüşləri tam idxal edilmədi.",
+    "viewMixedSummary": "Bəzi Notion verilənlər bazası görünüşləri tam idxal edilmədi.",
     "hint": "Notion daxilində hər hansı bir şeyi silməzdən əvvəl bu səhifələri Notion orijinalları ilə müqayisə edin.",
     "toolSummary_one": "{{count}} blok tam idxal edilmədi.",
     "toolSummary_other": "{{count}} blok tam idxal edilmədi.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "{{count}} verilənlər bazası xüsusiyyəti tam idxal edilmədi.",
     "toolViewSummary_one": "{{count}} verilənlər bazası görünüşü tam idxal edilmədi.",
     "toolViewSummary_other": "{{count}} verilənlər bazası görünüşü tam idxal edilmədi.",
+    "toolViewDatabasesSummary_one": "{{count}} verilənlər bazasının görünüşləri tam idxal edilmədi.",
+    "toolViewDatabasesSummary_other": "{{count}} verilənlər bazasının görünüşləri tam idxal edilmədi.",
+    "toolViewMixedSummary": "Bəzi verilənlər bazası görünüşləri tam idxal edilmədi.",
     "toolInReport": "İdxal hesabatında səhifələrin siyahısı var. {{name}} daxilində hər hansı bir şeyi silməzdən əvvəl onları orijinalla müqayisə edin.",
     "toolHint": "{{name}} daxilində hər hansı bir şeyi silməzdən əvvəl bu səhifələri {{name}} orijinalları ilə müqayisə edin.",
     "untitledPage": "Adsız səhifə",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Şablon",
       "why": {
         "unsupported_block_type": "Leafen-də olmayan blok növü, daxil edilmədi",
+        "block_not_given": "Notion bağlantılara məzmununu vermədiyi üçün buraxılmış blok",
+        "block_not_given_remake": "Notion bağlantılara məzmununu vermədiyi üçün buraxıldı; onu Leafenin həmin növdəki öz bloku ilə yenidən yaradın",
         "block_content_invalid": "oxunmadı və ya saxlanmadı, daxil edilmədi",
         "block_setting_omitted": "ikon və ya rəng kimi parametrlər olmadan gəldi",
         "title_shortened": "başlığı çox uzun olduğu üçün sonu kəsildi",
@@ -399,6 +407,9 @@
     "moveTitle": "Leafen faylını gətirin",
     "moveRefused": "Leafen faylını oxumaq alınmadı. Onu Leafen-dən yenidən ixrac edin və bir daha cəhd edin.",
     "moveRefusedWhy": "Leafen faylını oxumaq alınmadı — {{detail}}. Onu Leafen-dən yenidən ixrac edin və bir daha cəhd edin.",
+    "notLeafenFile": "Bu ZIP Leafen faylı deyil. Onu başqa tətbiq ixrac edibsə, İdxalda yuxarıdakı “{{box}}” sahəsinə qoyun.",
+    "fileDamaged": "Leafen faylı zədələnib və ya başqa proqram tərəfindən yenidən zip faylına salınıb, buna görə oxuna bilmədi. Faylı Leafen ixrac etdiyi kimi seçin və ya Leafendən yenidən ixrac edin.",
+    "fileStopped": "Leafen bu faylı idxal edərkən dayandı. Yenidən cəhd edin.",
     "moveEarlierFailed": "Əvvəllər Leafen fayllarından idxal edilənləri yükləmək alınmadı.",
     "newWorkspace": "Yeni iş sahəsi yaradın",
     "sourceName": "Leafen faylı",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Kəşf et",
+    "running_one": "{{count}} davam edir",
+    "running_other": "{{count}} davam edir",
     "completed": "Tamamlandı"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "İdxallar yüklənir…",
     "loadFailed": "İdxalları yükləmək mümkün olmadı",
     "empty": "Hələ tamamlanmış idxal yoxdur",
+    "runningTitle": "Davam edir",
     "open": "Aç",
     "report": "Hesabat",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Notion idxalı",
     "rerun": "Dəyişiklikləri yenidən idxal et",
     "rerunTakes": "Təxminən {{time}} — Notionu əvvəldən yenidən oxuyur və yalnız dəyişənləri dəyişir; dəyişməyənlər öz düzəliş vaxtını və redaktorunu saxlayır.",
+    "rerunTakesUnderMinute": "Bir dəqiqədən az — Notionu əvvəldən yenidən oxuyur və yalnız dəyişənləri dəyişir; dəyişməyənlər isə redaktə vaxtını və redaktə edəni saxlayır.",
     "rootsMore_one": "və daha {{count}}",
     "rootsMore_other": "və daha {{count}}",
     "rerunning": "Yenidən idxal edilir…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Son tamamlanmış köçürməyə ({{time}}) qədər hər şey buradadır; oxuma bitdikdən sonra yalnız Notion-da dəyişmiş olanlar dəyişdirilir.",
     "tally": "{{made}} yeni yaradıldı · {{changed}} dəyişdirildi · {{kept}} olduğu kimi saxlanıldı",
     "openReport": "İdxal hesabatını aç",
-    "closeAnytime": "Bu pəncərəni bağlaya bilərsiniz. İdxal davam edir və Tamamlandı bölməsində görünəcək.",
+    "closeAnytime": "Bu pəncərəni bağlaya bilərsiniz. İdxal davam edir; bitəndə və ya dayananda gələnlər qutusuna bildiriş gəlir.",
     "stopped": "İdxal dayandı.",
     "stoppedAt": "{{stage}} zamanı dayandı.",
     "openStopped": "Dayandığı yeri aç",
@@ -699,6 +714,9 @@
     "draftFailed": "İdxalı hazırlamaq mümkün olmadı. Yenidən cəhd edin.",
     "done": "İdxal tamamlandı",
     "moved": "Köçürülən: səhifələr {{pages}} · verilənlər bazaları {{databases}} · sətirlər {{rows}}",
+    "movedPlanned": "Planda {{pages}} səhifə · {{databases}} verilənlər bazası · {{rows}} sətir var idi.",
+    "movedFewer": "Plandan az olanlar Notion-un idxala vermədiyi şeylərdir: skandan sonra Notion-da silinmiş və ya köçürülmüş olanlar və ya bu bağlantı ilə paylaşılmayan mənbə.",
+    "movedMore": "Plandan çox olanları iş skandan əlavə tapıb: o, sətirlərin gövdələrinə qədər oxuyur və orada skanın tapmadığı səhifə və verilənlər bazalarını tapır, ya da onlar skandan sonra Notion-da yaradılıb.",
     "commentsUnavailable": "Notion şərhləri təqdim etmədi, buna görə də onlar köçürülmədi.",
     "commentsUnreadable_one": "Notion {{count}} səhifə və ya blokun şərhlərini təqdim etmədi, buna görə də onlar köçürülmədi.",
     "commentsUnreadable_other": "Notion {{count}} səhifə və ya blokun şərhlərini təqdim etmədi, buna görə də onlar köçürülmədi.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Notion-dan köçürmə",
     "lead": "Notion səhifələrinizi və verilənlər bazalarınızı Leafen-ə köçürün",
-    "leadInto": "Notion səhifələrinizi və verilənlər bazalarınızı {{workspace}} iş sahəsinə köçürün"
+    "leadInto": "Notion səhifələrinizi və verilənlər bazalarınızı {{workspace}} ünvanına köçürün"
   },
   "plan": {
     "show": "Planı göstər",
@@ -812,6 +830,9 @@
     "stagingName": "{{name}} tətbiqindən köçürülür",
     "bundleRefused": "Paketi idxal etmək mümkün olmadı. Tətbiqdə yenidən yaratmağa çalışın.",
     "bundleRefusedWhy": "Paketi idxal etmək mümkün olmadı — {{detail}}. Tətbiqdə düzəldin və yenidən yaradın.",
+    "bundleUnreadable": "Tətbiqin yaratdığı paket faylını oxumaq mümkün olmadı. Onu tətbiqdə yenidən yaratmağa cəhd edin.",
+    "bundleNotFitting": "Leafen tətbiqin yaratdığı paketin bəzi hissələrini idxal edə bilmir. Onu tətbiqdə yenidən yaradın, bu kömək etməsə, tətbiqi hazırlayanlara bildirin.",
+    "bundleStopped": "Leafen paketi idxal edərkən dayandı. Yenidən cəhd edin.",
     "chooseRoot": "Köçürüləcək ən üst səhifəni seçin",
     "again": "Yeni paketdən yenidən idxal edilir",
     "againLead": "Son planı yenidən işə salır: yeni olanlar daxil olur, {{name}} daxilində dəyişənlər yenilənir, bu iş sahəsində etdiyiniz dəyişikliklər isə qalır.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} səhifə — tam en · kiçik mətn · şrift",
       "page_other": "{{count}} səhifə — tam en · kiçik mətn · şrift",
+      "database_page_one": "{{count}} tam səhifəli verilənlər bazası — tam en · kiçik mətn · şrift",
+      "database_page_other": "{{count}} tam səhifəli verilənlər bazası — tam en · kiçik mətn · şrift",
       "rows_one": "{{count}} verilənlər bazası sətri — tam en · kiçik mətn · şrift",
       "rows_other": "{{count}} verilənlər bazası sətri — tam en · kiçik mətn · şrift",
       "template_one": "{{count}} verilənlər bazası şablonu — tam en · kiçik mətn · şrift",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} cədvəl görünüşü — sarma",
       "calculations_one": "{{count}} cədvəl və ya zaman xətti görünüşü — alt hesablamalar",
       "calculations_other": "{{count}} cədvəl və zaman xətti görünüşü — alt hesablamalar",
+      "wrap+calculations_one": "{{count}} cədvəl görünüşü — sarma və alt hesablamalar",
+      "wrap+calculations_other": "{{count}} cədvəl görünüşü — sarma və alt hesablamalar",
       "form_one": "{{count}} forma — suallar · kim cavab verə bilər",
       "form_other": "{{count}} forma — suallar · kim cavab verə bilər",
       "view_template_one": "{{count}} görünüş — yalnız bu görünüş üçün standart şablon dəsti",

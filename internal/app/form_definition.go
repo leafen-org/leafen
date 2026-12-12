@@ -104,9 +104,8 @@ func authorizeFormDefinition(
 			return errFormAuthenticationRequired
 		}
 		// A member of its workspace answers it whether or not they can open
-		// its database, as Notion's members-only form says it is for the
-		// workspace's members (seen 2026-11-05); anyone else as their page access
-		// lets them.
+		// its database, a members-only form being for the workspace's members;
+		// anyone else as their page access lets them.
 		if member, err := formWorkspaceMember(app, principalID, link); err != nil {
 			return err
 		} else if member {
@@ -323,9 +322,8 @@ func formPageOpen(app core.App, link storedFormLink) error {
 }
 
 // answerableFormToken is a form's link for one who may answer it, as a
-// button that opens the form hands it to whoever pressed (Notion's opens the
-// form's answer page, seen 2026-11-05); "" when it takes no answers or none
-// of theirs.
+// button that opens the form hands it to whoever pressed, opening the
+// form's answer page; "" when it takes no answers or none
 func answerableFormToken(app core.App, principalID, pageID, viewID string) string {
 	page, err := app.FindRecordById(pagesCollection, pageID)
 	// dropped read: offers the form only; unread, it isn't offered this time

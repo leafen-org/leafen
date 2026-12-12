@@ -3,18 +3,17 @@ import { putInByPaste, putInOnePiece, workingByKeyboard } from "./keyboardMode";
 import { isSlashCharacter, triggerFor } from "./triggerCharacters";
 
 /**
- * Whether a menu's trigger typed at "start" opens it by what stands before,
- * as Notion's (its editor code read 2026-11-18, and seen the same day in
- * Chrome at 1440, no script before the key): every trigger opens at the
- * line's start. "/" opens after a space (a no-break or ideographic one too,
- * not a line break); never after a digit ("123/") or inside an address
- * ("https:/", "http://"); after anything else — a letter of any script, a
- * mark, a line break (⇧Enter), inline code or a link's words — only when
- * the mouse has moved since the last key (keyboardMode), so "and/or" typed
- * straight on stays words and a "/" typed after a click at a word's end
- * opens the menu. "@" and "+" open after a space, a line break or a bracket
- * ("(@", ")@", "[@"), ":" after a space, a line break, "(", "[" or "{",
- * whatever the mouse did; "[[" opens wherever it is typed.
+ * Whether a menu's trigger typed at "start" opens it by what stands before:
+ * every trigger opens at the line's start. "/" opens after a space (a
+ * no-break or ideographic one too, not a line break); never after a digit
+ * ("123/") or inside an address ("https:/", "http://"); after anything else —
+ * a letter of any script, a mark, a line break (⇧Enter), inline code or a
+ * link's words — only when the mouse has moved since the last key
+ * (keyboardMode), so "and/or" typed straight on stays words and a "/" typed
+ * after a click at a word's end opens the menu. "@" and "+" open after a
+ * space, a line break or a bracket ("(@", ")@", "[@"), ":" after a space, a
+ * line break, "(", "[" or "{", whatever the mouse did; "[[" opens wherever it
+ * is typed.
  */
 export function triggerOpensAfter(trigger: string, text: string, start: number) {
   if (start === 0 || trigger === "[[") return true;
@@ -28,11 +27,10 @@ export function triggerOpensAfter(trigger: string, text: string, start: number) 
 
 /**
  * Whether "+" or ":" opens its menu at the letter typed after it: "+" at a
- * letter of any script, as Notion's page link menu stays only for one (its
- * code, read 2026-11-18, and "x +1" seen to open none the same day); ":" at
- * anything but a space or another ":" (":1" opens the emoji menu there; ":"
- * alone or before a space opens none — "10:30", ":)" after a word neither,
- * seen 2026-11-13).
+ * letter of any script, its page link menu staying only for one ("x +1" opens
+ * none); ":" at anything but a space or another ":" (":1" opens the emoji menu
+ * there; ":" alone or before a space opens none — "10:30", ":)" after a word
+ * neither).
  */
 function opensAtLetter(trigger: string, letter: string | undefined) {
   if (letter === undefined) return false;
@@ -58,13 +56,12 @@ function pieceTrigger(text: string, at: number, end: number): { char: string; st
  * The trigger ("/", "@", "+", ":" or "[[") typed text just put in starts a
  * menu with, where triggerOpensAfter lets it, or null. Text that came in one
  * piece — an input method's commit, a correction, dictation — opens a menu
- * only by its first letter, as Notion's openers read the letter where the
- * insertion begins (its editor code, read 2026-11-18, and seen the same day
- * in Chrome at 1440 by one insertText each: "/da", "@ab", "+ab" and ":sm"
- * open their menus with the rest as the query; "(+a", "x @ab", "x /da",
- * "(:sm" and "[[ab" open none). Keys pressed one by one that land together
- * (the page busy, as straight after Enter makes a block) are each typed in
- * turn: the first that opens a menu starts it, and the rest is its query.
+ * only by its first letter, the letter where the insertion begins: "/da",
+ * "@ab", "+ab" and ":sm" open their menus with the rest as the query; "(+a",
+ * "x @ab", "x /da", "(:sm" and "[[ab" open none. Keys pressed one by one
+ * that land together (the page busy, as straight after Enter makes a block)
+ * are each typed in turn: the first that opens a menu starts it, and the
+ * rest is its query.
  * Each letter is read by triggerFor, so a full-width "／", "＠" or "＋" opens
  * as its trigger does. `takes`, a field's triggers (fieldMenuTrigger).
  */
@@ -81,12 +78,12 @@ export function typedTrigger(text: string, caret: number, inserted: string, oneP
 
 /**
  * The "/" menu's place and query as a line changes, or null once the menu
- * ends. As Notion's (seen 2026-10-01), it begins as "/" is typed where
+ * ends. It begins as "/" is typed where
  * triggerOpensAfter lets it and filters by all that follows, single spaces too;
  * two spaces in a row, a line break or the caret going back over the "/" end
  * it, and an ended menu does not come back as the line is edited. After
  * words, a space straight after the "/" ends it too ("abc / "), where at a
- * line's start "/ " lists (seen 2026-11-01).
+ * line's start "/ " lists.
  */
 export function slashMenuTrigger(
   open: { start: number } | null,
@@ -107,7 +104,7 @@ export function slashMenuTrigger(
 
 /**
  * The "@" menu's place and query as a line changes, or null once the menu
- * ends. As Notion's (seen 2026-10-01), it begins as "@" is typed where
+ * ends. It begins as "@" is typed where
  * triggerOpensAfter lets it and filters by all that follows, spaces and words
  * too; a line break or the caret going back over the "@" ends it, and an
  * ended menu does not come back as the line is edited.
@@ -128,8 +125,8 @@ export function mentionMenuTrigger(
 }
 
 /**
- * "[[" opens the page link menu wherever it is typed, after a letter too, as
- * Notion's does (seen 2026-11-05: "abc[[s14"); what follows it is the query.
+ * "[[" opens the page link menu wherever it is typed, after a letter too
+ * ("abc[[s14"); what follows it is the query.
  */
 export function pageLinkMenuTrigger(
   open: { start: number } | null,
@@ -150,7 +147,7 @@ export function pageLinkMenuTrigger(
 
 /**
  * "+" opens the page link menu at the first letter typed after it, where
- * triggerOpensAfter lets it, as Notion's (seen 2026-11-05): "+ " is a list
+ * triggerOpensAfter lets it: "+ " is a list
  * item, and "+1" stays as typed (opensAtLetter).
  */
 export function plusPageLinkTrigger(text: string, caret: number) {
@@ -162,10 +159,9 @@ export function plusPageLinkTrigger(text: string, caret: number) {
 /**
  * Whether the letter before the caret is the first after a "+" or ":" that
  * opens its menu at it (pieceTrigger), so an input method composing that
- * letter opens the menu then, as Notion's do: "+가" with the Enter that ends
- * it making the new page (seen 2026-11-08), ":ㅇ", ":어" and ":엇" listing
- * their emoji while composed (seen 2026-11-11, Korean typed by hand in
- * Chrome and in the desktop app).
+ * letter opens the menu then: "+가" with the Enter that ends it making the
+ * new page, ":ㅇ", ":어" and ":엇" listing their emoji while composed
+ * (Korean typed by hand, in Chrome and in the desktop app alike).
  */
 export function letterOpenerAt(text: string, caret: number) {
   const start = caret - 2;
@@ -182,9 +178,9 @@ const FIELD_TRIGGERS = {
 /**
  * The menu a field's text opens or goes on with at its caret, by a line's rules;
  * "typed" is the text just put in, opening a menu as a line's does (typedTrigger:
- * text put in at once by its first letter, as Notion's database cell and comment,
- * seen 2026-11-18). A field has no "/" menu, a comment no "+", and an automation
- * message or description only "@" (a database cell and a comment seen 2026-11-05).
+ * text put in at once by its first letter, in a database cell and a comment
+ * alike). A field has no "/" menu, a comment no "+", and an automation
+ * message or description only "@".
  */
 export function fieldMenuTrigger(
   open: { kind: FieldMenu["kind"]; start: number } | null,
@@ -202,7 +198,7 @@ export function fieldMenuTrigger(
   }
   const going = open?.kind === "mention" ? mentionMenuTrigger(open, text, caret, false) : null;
   if (going) return { ...going, kind: "mention" };
-  // Pasted words open none, as a line's paste (Notion's, seen 2026-11-18).
+  // Pasted words open none, as a line's paste.
   const started = typed && !putInByPaste() ? typedTrigger(text, caret, typed, putInOnePiece(typed), FIELD_TRIGGERS[rules]) : null;
   if (!started) return null;
   const at = { start: started.start };
@@ -218,9 +214,8 @@ export function fieldMenuTrigger(
   return link && { ...link, kind: "page-link", newPageFirst: started.char === "+" };
 }
 
-// The Markdown typed at a paragraph's start that turns it into a block, as
-// Notion's input rules have it (its own table, seen 2026-11-01): the first
-// spelling of each is the one the slash menu shows; the others follow —
+// The Markdown typed at a paragraph's start that turns it into a block: the
+// first spelling of each is the one the slash menu shows; the others follow —
 // "+ " and "• " bullets, "| " and curled quotes, "[ ] " and checked to-dos,
 // and the full-width forms a Japanese keyboard types, without a space.
 const BLOCK_SHORTCUTS = [
@@ -239,7 +234,7 @@ export function blockShortcutForText(text: string) {
   return BLOCK_SHORTCUT_TYPES.get(text as never) ?? null;
 }
 
-/** Whether the to-do a shortcut makes starts checked ("[x] "), as Notion's. */
+/** Whether the to-do a shortcut makes starts checked ("[x] "). */
 export function blockShortcutChecked(text: string) {
   return /^(\[[xX]\] |「[xX]」　)$/u.test(text);
 }
@@ -248,7 +243,7 @@ const ROMAN_ONE = "i";
 const NUMBERED_SHORTCUT = /^(\d+|[０-９]+|[a-z]+)(\. |。|．|\) )$/u;
 
 /**
- * The numbered list a typed marker makes, as Notion's (seen 2026-11-10): any
+ * The numbered list a typed marker makes: any
  * number with ". ", ") ", "。" or "．" (half or full width) starts a list from
  * it; "i." starts a roman list and "a." a lettered one, other letters stay as
  * typed. Right under a numbered list (next, the number it comes to next), a
@@ -283,8 +278,8 @@ export function numberedListShortcutTyped(text: string) {
 const TOGGLE_HEADING_TYPES = ["toggle_heading_1", "toggle_heading_2", "toggle_heading_3", "toggle_heading_4"] as const;
 
 /**
- * The toggle heading a heading or a toggle turns into, as Notion's (seen
- * 2026-10-01): "> " typed at a heading's start makes it a toggle heading of
+ * The toggle heading a heading or a toggle turns into: "> " typed at a
+ * heading's start makes it a toggle heading of
  * its size, and "# " to "#### " at a toggle's start a toggle heading of
  * that size.
  */
@@ -304,7 +299,11 @@ function blockShortcutForType(type: string) {
   return BLOCK_SHORTCUTS.find(([, shortcutType]) => shortcutType === type)?.[0].trim();
 }
 
-/** The typed prefix displayed beside a slash-menu block. */
-export function typedBlockShortcutHint(type: string) {
+/**
+ * The typed prefix displayed beside a slash-menu block: on a Japanese screen
+ * a bulleted list's is "・", the mark a Japanese keyboard types for it.
+ */
+export function typedBlockShortcutHint(type: string, language?: string) {
+  if (type === "bulleted_list_item" && language === "ja") return "・";
   return type === "divider" ? "---" : blockShortcutForType(type);
 }

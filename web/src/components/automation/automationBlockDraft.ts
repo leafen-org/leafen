@@ -8,7 +8,7 @@ const textTypes = new Set<string>(graphTextBlockTypes);
 /** An action draft owns an isolated document. No page, block or network write happens here. */
 export function createAutomationBlockDraft(blocks: readonly ButtonTemplateBlock[] = [], freshIds = false) {
   const document = new Y.Doc(), rootId = newId();
-  const graph: ContentGraph = { ...emptyContentGraph, blocks: [{ id: rootId, parentId: null, afterId: null, position: "root", type: "template", content: {} }] };
+  const graph: ContentGraph = { ...emptyContentGraph, blocks: [{ id: rootId, parentId: null, afterId: null, position: "root", type: "template", content: { buttonDraft: true } }] };
   function add(items: readonly ButtonTemplateBlock[], parentId: string) {
     items.forEach((item, index) => {
       const id = freshIds ? newId() : item.id ?? newId();

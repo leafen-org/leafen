@@ -11,8 +11,7 @@ import own from "./AccountServerProfiles.module.css";
  * row while its server doesn't answer: the one in use as its top bar says
  * "오프라인", another as the server accounts' check last found it
  * (serverAwayMemory.ts) — before it is opened, not after a screen of what
- * this device kept looked live (2026-11-29). Notion's one service has no
- * list of servers to mark.
+ * this device kept looked live.
  */
 export function ServerAwayNote({ server, active }: { server: string; active: boolean }) {
   const { t } = useTranslation("syncStatusBadge");

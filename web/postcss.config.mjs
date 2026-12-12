@@ -8,7 +8,7 @@ import { composedCopiesDropped } from "./scripts/composed-sheets-once.mjs";
 // screen shows of such tools is the [data-touch="true"] rules'
 // (src/lib/screenKind.ts). A rule already written under (hover: none) stays
 // where it is: it is a touch screen's own, the grey cell a few controls keep
-// after a tap as Notion's do (src/app/touchHoverCells.css) — a colour only,
+// after a tap (src/app/touchHoverCells.css) — a colour only,
 // which iOS does not hold the tap for.
 function hoverOnHoverDevices() {
   const moved = new WeakSet();
@@ -41,8 +41,8 @@ function hoverOnHoverDevices() {
 hoverOnHoverDevices.postcss = true;
 
 // Heights follow the window a person sees: an iPhone home screen app measures
-// 100vh as the whole screen, status bar too (874px for an 812px window, seen
-// 2026-10-26), so the app ran past its window, the page scrolled, and the
+// 100vh as the whole screen, status bar too (874px for an 812px window),
+// so the app ran past its window, the page scrolled, and the
 // sidebar's top and the chat box's bottom were cut. Every vh or dvh length is
 // counted in one window unit, --window-vh: a dvh, which every browser the build
 // targets knows and which is the window's height there, but in an installed
@@ -75,8 +75,7 @@ heightsOfTheWindow.postcss = true;
 // mark on the focused element too, at its own weight (:where), so a rule for
 // the ring — its pointer ground, its own edge, the tools it shows — is
 // written once (2026-11-24: 121 database sheets wrote their pointer ground
-// under :focus-visible alone, and a ring the keys drew came without it, where
-// Notion's draws both). No :has() asks for it: a row drawn while the keys'
+// under :focus-visible alone, and a ring the keys drew came without it). No :has() asks for it: a row drawn while the keys'
 // focus is in it asks its own mark, data-keys-within (lib/lastPress.ts
 // keysFocusHolder), and the build refuses :focus-visible inside :has()
 // (scripts/shipped-bundle-rules.mjs) — the keys' mark there, which moves with

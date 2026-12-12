@@ -4,13 +4,11 @@ import { scrollKeyWalkedRow } from "@/lib/menuKeyScroll";
 import { keysMovedHighlight, pointerTakenRow } from "@/lib/pointerHover";
 import { tableAddPropertyStep } from "./tableAddPropertyModel";
 
-// A one-column type list's keys — a database page's "속성 추가", a layout's
-// new property, the view settings' "새 속성" and a property's "유형" screen —
-// as Notion's (seen 2026-11-21 at 1440 in Chrome, without its AI rows, in
-// four tabs at different times, judged by the screen and a letter typed
-// after each key). The arrows move one mark around the types as the table's
-// two columns do (`tableAddPropertyStep`): round the ends straight while the
-// search is closed, through a stop that marks nothing while it is open.
+// A one-column type list's keys — a database page's "속성 추가", a layout's new
+// property, the view settings' "새 속성" and a property's "유형" screen. The
+// arrows move one mark around the types as the table's two columns do
+// (`tableAddPropertyStep`): round the ends straight while the search is
+// closed, through a stop that marks nothing while it is open.
 // The name keeps the keys as they move the mark; the open search hands them
 // to the list, where letters go nowhere: with words in it from where the
 // mark is, empty only handing them over — ↓ leaving the mark where it is, ↑
@@ -57,7 +55,7 @@ export function useTypeListKeys({ keys, first = null, searchOpen, searchWords, l
   const at = found < 0 ? null : found;
 
   // The pointer then takes the mark only as it moves into another row
-  // (`pointerHover`); the list scrolls as Notion's menus do to keep it in sight.
+  // (`pointerHover`); the list scrolls as the menus do to keep it in sight.
   function mark(next: number | null, scroll = true) {
     keysMovedHighlight(listRef.current);
     setMarked(next === null ? null : keys[next] ?? null);
@@ -111,5 +109,12 @@ export function useTypeListKeys({ keys, first = null, searchOpen, searchWords, l
     if (key !== null && key !== marked && keys.includes(key)) setMarked(key);
   }
 
-  return { at, marked, setMarked, onNameKeyDown, onSearchKeyDown, onListKeyDown, onPointerMove };
+  /** A name typed: the type it names marked and brought into sight, else the mark back where the list opened with it. */
+  function markName(named: string | null | undefined) {
+    const index = named ? keys.indexOf(named) : -1;
+    if (index >= 0) mark(index);
+    else setMarked(first);
+  }
+
+  return { at, marked, setMarked, markName, onNameKeyDown, onSearchKeyDown, onListKeyDown, onPointerMove };
 }

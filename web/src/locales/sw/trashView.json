@@ -1,6 +1,5 @@
 {
   "trash": "Tupio",
-  "empty": "Kurasa unazofuta huishia hapa. Hakuna chochote kwenye Tupio.",
   "searchTrash": "Tafuta kurasa kwenye Tupio",
   "deletedPages": "Kurasa zilizofutwa",
   "noSearchMatches": "Hakuna matokeo",
@@ -66,5 +65,6 @@
     "meMark": "(Wewe)",
     "removeChoice": "Ondoa {{name}}"
   },
-  "deleteForeverNotAllowed": "Kufuta ukurasa huu kabisa kunahitaji ruhusa ambayo huna."
+  "deleteForeverNotAllowed": "Kufuta ukurasa huu kabisa kunahitaji ruhusa ambayo huna.",
+  "restoreNotAllowed": "Kurejesha ukurasa huu kunahitaji ruhusa ya kuhariri. Mwombe mtu anayeweza kuuhariri akuurejeshee."
 }

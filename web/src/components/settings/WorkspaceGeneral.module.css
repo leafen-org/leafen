@@ -1,7 +1,5 @@
-/* Settings › 일반's rows whose control sits under their words, as Notion's
-   (seen 2026-10-30): the name 14px over its grey words 13px, then a 400px
-   field or the icon's 72px box 12px under them, as Notion's item holds its
-   parts (--settings-item-gap; seen again 2026-11-20). */
+/* Settings › 일반's rows whose control sits under their words: the name 14px over its grey words 13px, then a 400px
+   field or the icon's 72px box 12px under them. */
 .stacked {
   display: flex;
   flex-direction: column;
@@ -10,7 +8,7 @@
   margin-top: 16px;
 }
 .stacked + .stacked { margin-top: 24px; }
-/* The landing page's row after the icon's box, 24px as Notion's (seen 2026-10-30). */
+/* The landing page's row after the icon's box, 24px. */
 .stacked + :global([data-workspace-landing-page]) { margin-top: 24px; }
 .stacked > label,
 .stacked > strong {
@@ -19,7 +17,7 @@
   font-weight: 500;
   line-height: 20px;
 }
-/* A wider touch screen's names are 15px, as Notion's iPad (measured 2026-11-17, 일반 at 834). */
+/* A wider touch screen's names are 15px. */
 :global([data-settings-touch]) .stacked > :is(label, strong) { font-size: 15px; }
 .stacked > p {
   margin: 4px 0 0;
@@ -79,14 +77,14 @@
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   background: transparent;
-  /* A letter at Notion's 39px; an image or a built-in icon fills the 64px inside. */
+  /* A letter at 39px; an image or a built-in icon fills the 64px inside. */
   font-size: 39px;
   line-height: 1;
 }
 .iconBox:hover:not(:disabled) { background: var(--bg-hover); }
-/* An emoji fills the 64px inside, as Notion's (seen 2026-11-11). */
+/* An emoji fills the 64px inside. */
 .iconBox[data-workspace-icon="emoji"] { font-size: 64px; }
-/* No icon yet: the name's letter on a tint, as the sidebar shows it (Notion's, seen 2026-11-04). */
+/* No icon yet: the name's letter on a tint, as the sidebar shows it. */
 .iconLetter {
   display: inline-flex;
   align-items: center;

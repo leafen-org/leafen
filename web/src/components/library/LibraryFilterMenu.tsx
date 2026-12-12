@@ -8,12 +8,11 @@ import { Backdrop } from "@/lib/overlayLayer";
  * What the library row's "필터" opens: under the button, while no filter is
  * set, the columns to filter by (a column picked opens its pill); on a phone,
  * always, the filter sheet from the screen's foot as a database's phone
- * "필터" is and as Notion's phone library's is (seen 2026-11-15 in iPhone
- * Safari 402, its "최근" and "개인 페이지" tabs): "필터 없음" or "필터 N개"
+ * "필터" is and: "필터 없음" or "필터 N개"
  * over "정렬" with the order's column, then the filter list, its "정렬"
  * going on to the tab's sorts in the same sheet with "‹" (2026-11-15: a
  * phone's "필터" opened the desktop popover over the table). "최근" has its
- * "정렬 · 마지막 방문 시간" too (seen 2026-11-16).
+ * "정렬 · 마지막 방문 시간" too.
  */
 export function LibraryFilterMenu({ phone, label, filterCount, sortCount, menu, phoneList, phoneSorts, end, onClose }: {
   phone: boolean;
@@ -48,8 +47,7 @@ export function LibraryFilterMenu({ phone, label, filterCount, sortCount, menu, 
 /**
  * Where the tab row's "필터" and "정렬" lists end, as an offset from their
  * button's end: both at one place, 12 from the window's edge and inside the
- * scrolling page, which they would otherwise widen — Notion's (seen
- * 2026-11-05; 2026-11-14 at 1440, "필터" and "정렬" both at 1138 to 1428) —
+ * scrolling page, which they would otherwise widen —
  * so a page narrowed by the side peek ends them at its own edge.
  */
 export function libraryMenuEnd(button: HTMLElement) {
@@ -60,7 +58,11 @@ export function libraryMenuEnd(button: HTMLElement) {
   return wrap.right - Math.min(window.innerWidth - 12, page && scroller ? page.left + scroller.clientWidth : Infinity);
 }
 
-/** The tab row's "필터" or "정렬" list under its button (libraryMenuEnd), closed by Escape or a press outside. */
+/**
+ * The tab row's "필터" or "정렬" list under its button (libraryMenuEnd), closed by Escape or a press outside: a
+ * window that lends its property picker its inside as a database's "필터 기준" and "정렬 기준" do
+ * (DatabasePropertyPicker.module.css).
+ */
 export function LibraryToolMenu({ label, end, marker, onClose, children }: {
   label: string;
   end: number;
@@ -72,6 +74,7 @@ export function LibraryToolMenu({ label, end, marker, onClose, children }: {
     <>
       <Backdrop under="menu" className={panelStyles.menuBackdrop} onClick={onClose} />
       <div className={panelStyles.filterMenu} style={{ insetInlineEnd: end }} role="dialog" aria-label={label} {...{ [marker]: "" }}
+        data-property-picker-window=""
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
           event.preventDefault();

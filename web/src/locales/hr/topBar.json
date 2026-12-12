@@ -8,6 +8,7 @@
   "comment": "Komentiraj",
   "copiedPageLink": "Poveznica stranice kopirana je u međuspremnik",
   "copyLink": "Kopiraj poveznicu",
+  "shareLink": "Podijeli poveznicu",
   "copyInviteLink": "Kopiraj poveznicu pozivnice",
   "expired": "Isteklo",
   "fullAccess": "Puni pristup",
@@ -119,12 +120,8 @@
     "settings": "Postavke web-mjesta"
   },
   "siteReach": {
-    "loopback": "Ovaj poslužitelj može otvoriti samo računalo na kojem radi Leafen, pa ga još nitko drugi ne može vidjeti.",
-    "home": "Ovaj poslužitelj može otvoriti samo njegova vlastita mreža, pa ga još nitko izvan nje ne može vidjeti."
-  },
-  "webLinkBanner": {
-    "text": "Podijeljeno na webu: svatko tko ima poveznicu može vidjeti ovu stranicu.",
-    "editorsTip": "Imena uređivača mogu se prikazati svima koji mogu vidjeti ovu stranicu."
+    "loopback": "Otvara se samo na ovom računalu; nitko drugi to još ne vidi.",
+    "home": "Otvara se samo na ovoj mreži; nitko izvan nje to još ne vidi."
   },
   "requestEdit": "Zatraži pristup uređivanju",
   "editRequested": "Zatražen pristup uređivanju",
@@ -209,6 +206,7 @@
   "restoreOptions": "Prikaži opcije vraćanja dopuštenja",
   "viewDefaults": "Prikaži zadane vrijednosti",
   "restoreSettings": "Vrati postavke",
+  "restoreShort": "Vrati",
   "relinkTitle": "Ponovno povezati postavke dijeljenja?",
   "relinkDetail": "Ove se postavke vraćaju na postavke stranice <page>{{title}}</page>.",
   "relinkMore_one": "i još {{count}}",
@@ -376,7 +374,8 @@
     "allow": "Dopustite čitanje",
     "ok": "U redu",
     "allowed": "Svi koje ste pozvali sada mogu čitati povezane stavke.",
-    "refused": "Neke stavke im nije bilo moguće otvoriti."
+    "refused": "Neke stavke im nije bilo moguće otvoriti.",
+    "unread": "Nije moguće provjeriti mogu li svi koje ste pozvali otvoriti povezane stavke. Stranica je već podijeljena."
   },
   "shareOffline": {
     "title": "Nema veze s poslužiteljem",

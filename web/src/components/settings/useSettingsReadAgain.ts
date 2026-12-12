@@ -17,7 +17,7 @@ import type { WorkspaceSettingsAccess } from "./WorkspaceSettingsPage";
 // search, a new account's form) keeps the section as it is. Remote access
 // follows in place, and the sections the window's server settings draw take
 // them as they are read again (useAdministratorAccess.ts).
-const SERVER_SECTIONS_READ_AGAIN = new Set(["server-data", "server-standby", "server-restore", "server-users", "server-workspaces", "server-apps", "server-audit"]);
+const SERVER_SECTIONS_READ_AGAIN = new Set(["server-data", "server-standby", "server-restore", "server-users", "server-services", "server-apps", "server-audit"]);
 
 /**
  * The settings window's section read again once the server answers after a
@@ -212,7 +212,7 @@ function foldKey(fold: HTMLElement) {
  * again and reads, until it settles or the person scrolls, presses or types. */
 function keepPlace(panel: HTMLElement, place: SettingsPlace) {
   // The window's own focus keeper hands a focus whose control went to the
-  // next one there, and on to "닫기" (2026-11-06): until the person acts,
+  // next one there, and on to "닫기": until the person acts,
   // the control they had takes it back wherever in the window it went.
   const window_ = panel.closest<HTMLElement>("[role=dialog]") ?? panel;
   const tabsLeft = [...place.tabs];

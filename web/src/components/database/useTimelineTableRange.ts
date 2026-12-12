@@ -68,14 +68,12 @@ export function timelineTableCells({ snapshot, readOnly, operations, run, makeRo
 
 /**
  * A timeline's table's range of cells, the table's own piece
- * (useTableCellRange), as Notion's timeline table (2026-11-26, Chrome, two
- * tabs at two times, judged by the screen after each key with a letter typed
- * then): Shift and the arrows grow it from the chosen cell within its group,
- * Escape chooses its rows, Delete and Backspace clear it, ⌘C copies it, ⌘X
- * copies and clears it, a paste fills it, a letter writes the chosen cell.
- * Notion's timeline table's chosen cell has no corner dot (seen once), nor
- * this one. Its cells take the range's tint themselves (`data-cell-range`), its
- * rows not drawn again for it.
+ * (useTableCellRange): Shift and the arrows grow it from the chosen cell within
+ * its group, Escape chooses its rows, Delete and Backspace clear it, ⌘C copies
+ * it, ⌘X copies and clears it, a paste fills it, a letter writes the chosen
+ * cell. The timeline table's chosen cell has no corner dot.
+ * Its cells take the range's tint themselves (`data-cell-range`), its rows not
+ * drawn again for it.
  */
 export function useTimelineTableRange({ rowsRef, part, items, propertyIds, cells, chooseLines }: {
   rowsRef: RefObject<HTMLElement | null>;

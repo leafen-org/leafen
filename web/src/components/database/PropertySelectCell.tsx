@@ -18,7 +18,7 @@ import { ownWords } from "@/lib/textDirection";
  * A select's, a multi-select's or a status's cell: its chosen options and
  * the "+" that opens its picker, which is drawn only while open — a table's
  * closed cells each kept a picker's search, list and drag state before (270
- * of a 30-row, 40-property table's cells as it opened, 2026-11-12).
+ * of a 30-row, 40-property table's cells as it opened).
  */
 export function PropertySelectCell({
   row,
@@ -45,7 +45,7 @@ export function PropertySelectCell({
   // Its pick lists no option standing for a whole group, its chip still naming one a row holds, and a row
   // of one of several databases its own database's options alone (statusOptionsForRow).
   const choices = statusGroups.length > 0 ? statusOptionsForRow(prop.config, row.id) : options;
-  // A status that sets none shows its default chosen, as Notion's picker does.
+  // A status that sets none shows its default chosen.
   const raw = valueAsRead(row, prop);
   const selectedIds: string[] = multi
     ? Array.isArray(raw)
@@ -57,7 +57,7 @@ export function PropertySelectCell({
   const selected = selectedIds
     .map((id) => options.find((o) => o.id === id))
     .filter(Boolean) as SelectOption[];
-  // A status always has one value, chosen from its groups (Notion, seen 2026-10-08).
+  // A status always has one value, chosen from its groups.
   const status = prop.type === "status";
 
   function openMenu() {
@@ -67,7 +67,7 @@ export function PropertySelectCell({
     setOpen(true);
   }
 
-  // The picker opens on an empty search each time, as Notion's.
+  // The picker opens on an empty search each time.
   function closeMenu(restoreFocus = false) {
     setOpen(false);
     if (restoreFocus) {

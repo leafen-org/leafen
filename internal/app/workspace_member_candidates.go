@@ -11,7 +11,7 @@ import (
 )
 
 // The people with an account on this server whom a workspace's owner can add
-// by name, as Notion's "멤버 추가하기" finds people by name: the people of the
+// by name, as "멤버 추가하기" finds people by name: the people of the
 // workspace's organization, and the people the owner already shares another
 // workspace with on this server — whom they see in that workspace's People
 // anyway (accountColleaguesSQL; 2026-12-02: a new workspace, its own

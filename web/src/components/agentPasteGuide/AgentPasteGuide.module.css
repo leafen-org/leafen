@@ -1,8 +1,6 @@
 /* The agent paste guide's screens (agentPasteGuideScreens.tsx): Leafen's own
  * agents step and settings page on the player's --rec-* palette, and Claude
- * Code in a dark terminal, as it draws itself with its "Dark mode" theme
- * (seen 2026-11-08, Claude Code 2.1.280 in xterm-256color; its ask to run the text's
- * one command seen 2026-11-19, the same version). */
+ * Code in a dark terminal, as it draws itself with its "Dark mode" theme. */
 
 /* ---- what comes and goes within a scene: --at / --until ms in ----
  * A part that comes takes no room until it does; one that goes gives its room

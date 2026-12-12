@@ -63,7 +63,7 @@ export type DatabasePageLayoutBuilderProps = {
   properties: readonly GraphProperty[];
   /** The pages the bar's "미리보기" offers, in the order its list gives them. */
   previewRows: readonly Page[];
-  /** The page shown first, none a new page with nothing chosen (Notion's from a view in groups); else the first offered. */
+  /** The page shown first, none a new page with nothing chosen (from a view in groups); else the first offered. */
   previewRowId?: string | null;
   propertyValueContext: PropertyValueReadContext;
   /** Changes the database's properties: their visibility, and new ones, made when the layout is applied. */
@@ -72,11 +72,10 @@ export type DatabasePageLayoutBuilderProps = {
 };
 
 /**
- * Notion's "레이아웃 사용자 지정" (seen 2026-10-12): a window over the app
- * that lays out every page of a database on one of them, then applies it to
- * all ("모든 페이지에 적용") or puts the original page back, its note
- * saying the properties stay. Leaving with changes asks first whether to
- * throw them away.
+ * "레이아웃 사용자 지정": a window over the app that lays out every page of
+ * a database on one of them, then applies it to all ("모든 페이지에 적용") or puts
+ * the original page back, its note saying the properties stay. Leaving with
+ * changes asks first whether to throw them away.
  */
 export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title, properties, previewRows, previewRowId, propertyValueContext, editing, onClose }: DatabasePageLayoutBuilderProps) {
   const { t } = useTranslation(["pageLayout", "common"]);
@@ -94,8 +93,8 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   const [menu, setMenu] = useState<{ kind: "add"; place: PageLayoutPlace; index: number; relation?: boolean } | { kind: "preview" } | { kind: "save" } | null>(null);
   const [busy, setBusy] = useState(false);
   const [tabMenu, setTabMenu] = useState(false);
-  // The panel's column opens unfolded over 900px, "»" folding it for this look alone (useLayoutBuilderPanel;
-  // Notion's unfolded again on every opening, seen 2026-11-12); a module moved into it unfolds it.
+  // The panel's column opens unfolded over 900px, "»" folding it for this look alone
+  // (useLayoutBuilderPanel); a module moved into it unfolds it.
   const [panelShown, setPanelShown] = useLayoutBuilderPanel();
   const panelCount = useRef(0);
   const [relationFor, setRelationFor] = useState<RelationDatabaseOption | null>(null);
@@ -117,7 +116,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     const start = saved.layout ?? defaultDatabasePageLayout();
     setDraft(start);
     setInitial(JSON.stringify(start));
-    // On the tab its pages show, as Notion's (seen 2026-11-12), that tab's settings closed and the page's on the right.
+    // On the tab its pages show, that tab's settings closed and the page's on the right.
     const shown = shownDatabasePageTab(dataSourceId);
     if (start.structure === "tabbed" && start.tabs.some((tab) => tab.id === shown)) setSelected(`${TAB_SELECTION}${shown}`);
   }, [dataSourceId, draft, saved.layout, saved.loaded]);
@@ -140,11 +139,10 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   // A wide touch screen's builder is the phone's, its two columns side by side (PhonePageLayoutBuilder `wide`).
   const screen = useSidebarLayout(true), wide = screen.touch && !screen.phone, phone = screen.phone || wide;
   // A window of its own over the app, so a center peek it was opened from
-  // goes inert behind it and not it (2026-11-01: nothing in it took a press).
+  // goes inert behind it and not it.
   // Escape closes what is over it, a phone's sheet; on the builder itself it
-  // does nothing, as Notion's (seen 2026-11-12: changed or not, the layout
-  // stayed open — "취소" leaves), and goes no further, to a peek under it.
-  // A touch screen's takes the focus itself, no control ringed or keyboard raised, as Notion's iPad (seen 2026-11-14).
+  // does nothing, and goes no further, to a peek under it.
+  // A touch screen's takes the focus itself, no control ringed or keyboard raised.
   useOverlayLayer(true, { kind: "dialog", ref: root, initialFocus: phone ? root : undefined, onEscape: () => { phoneEscape.current?.(); } });
 
   async function apply() {
@@ -152,12 +150,11 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     setBusy(true);
     try {
       // The relations made here first, then the properties: the layout may name a new one, so it goes once
-      // they are written (2026-11-14: a relation "+" made, shown before it was saved, had the layout refused).
-      // Each relation made stays the draft's, by its own ID, should a later step be refused.
+      // they are written. Each relation made stays the draft's, by its own ID, should a later step be refused.
       const layout = await propertyDraft.commit(draft, setDraft);
       await afterMadePropertiesSaved();
       await applyDatabasePageLayout(session, pageId, dataSourceId, saved.revision, layout);
-      // Its pages show the tab it showed last, as Notion's (seen 2026-11-12); a phone's keeps theirs.
+      // Its pages show the tab it showed last; a phone's keeps theirs.
       const shownTab = typeof selected === "string" && selected.startsWith(TAB_SELECTION) ? selected.slice(TAB_SELECTION.length) : null;
       if (!phone) showDatabasePageTab(dataSourceId, layout.structure === "tabbed" && layout.tabs.some((tab) => tab.id === shownTab) ? shownTab : null);
       propertyDraft.deleteRemoved();
@@ -169,7 +166,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     }
   }
 
-  // Notion asks first whether to go back to the original layout (seen 2026-10-12).
+  // It asks first whether to go back to the original layout.
   async function reset() {
     setMenu(null);
     if (!await confirmAction({ message: t("resetConfirm"), detail: t("resetNote"), confirmLabel: t("resetAction") })) return;
@@ -184,7 +181,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     }
   }
 
-  // The title's or the property group's "속성 추가": Notion's name and type first, the title's pinned, a section's last in it.
+  // The title's or the property group's "속성 추가": the name and type first, the title's pinned, a section's last in it.
   const onNewProperty = addProperty ? (button: HTMLElement, pin: boolean, section?: string | null) => { newPropertyButton.current = button; setNewProperty({ pin, section }); } : undefined;
   const newPropertyMenu = (phoneSheet: boolean) => newProperty && addProperty ? (
     <PageLayoutAddMenu createOnly phone={phoneSheet} button={newPropertyButton} label={t("newPropertyTitle")} candidates={[]} canCreate
@@ -200,9 +197,8 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   const menuRows = (): SidebarMenuRow[] => {
     if (!draft || !menu) return [];
     if (menu.kind === "preview") {
-      // Every row to preview with, found by its title (2026-10-13: only the
-      // first 50 were offered), its page's icon before its name, a page's
-      // glyph where it has none (Notion's, seen 2026-11-14).
+      // Every row to preview with, found by its title, its page's icon
+      // before its name, a page's glyph where it has none.
       const query = previewQuery.trim().toLocaleLowerCase();
       return previewRows.filter((candidate) => !query || (candidate.title || untitledPageDisplayTitle(candidate)).toLocaleLowerCase().includes(query))
         .map((candidate) => ({
@@ -216,9 +212,9 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     }
     return [];
   };
-  // A card's menu lists what it can do, as Notion's and the phone's sheet (seen 2026-11-01): its moves, a property's card to the panel
-  // and back or into the property group, the page's discussion hidden; a property's card leaves the layout after asking whether it
-  // leaves the database too. A choice closes the menu, no card chosen after (seen 2026-12-06 at 1440 in two tabs, each move).
+  // A card's menu lists what it can do, as the phone's sheet does: its moves, a property's card to the panel and back or into
+  // the property group, the page's discussion hidden; a property's card leaves the layout after asking whether it leaves the database
+  // too. A choice closes the menu, no card chosen after.
   async function removeProperty(moduleId: string, propertyId: string) {
     const deletable = Boolean(editing?.writable && editing.onDeleteProperty);
     const choice = await confirmChoice({
@@ -253,12 +249,12 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
         ? [{ key: "advanced", label: t("advanced"), icon: null, run: () => change(relationIntoGroup(draft, module.id)) }] : []), {
         key: "remove", label: t("removeFromLayout"), icon: <Trash size="regular" />, run: () => void removeProperty(module.id, module.propertyId),
       }] : module.kind === "relations" ? [{
-        // A relations group as Notion's (seen 2026-11-06): its relations back into the property group, or off the layout.
+        // A relations group: its relations back into the property group, or off the layout.
         key: "group", label: t("addToPropertyGroup"), icon: <RectangleWidePlusIcon size="regular" />, run: () => change(removeModule(draft, module.id)),
       }, {
         key: "remove", label: t("removeFromLayout"), icon: <Trash size="regular" />, run: () => change(removeModule(draft, module.id)),
       }] : module.kind === "comments" ? [{
-        // Notion's outlined eye (seen 2026-11-12), the phone sheet's.
+        // The outlined eye, the phone sheet's.
         key: "hide", label: t("hidePageComments"), icon: <EyeSlashIcon size="regular" weight="regular" />,
         run: () => change({ ...draft, options: { ...draft.options, pageComments: false } }),
       }] : []),
@@ -306,8 +302,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
       ? '[data-layout-tab="content"]' : `[data-layout-module-id="${CSS.escape(selected)}"]`) ?? null : null);
   }, [selected, tabSelected, phone, draft]);
   // A property's card added where it was asked for, chosen, so its settings
-  // open beside it at once, as Notion's (seen 2026-11-12: "패널에 추가" and
-  // "페이지에 추가", an existing property or a new one).
+  // open beside it at once.
   function addCard(place: PageLayoutPlace, index: number, propertyId: string) {
     if (!draft) return;
     const next = addPropertyModule(draft, place, index, propertyId);
@@ -322,9 +317,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     addCard(group?.place ?? "page", group ? group.index + 1 : draft.page.length, propertyId);
   }
   // "+" › "관계형" stands a "관계형" line in the property group while its
-  // database is asked for and the menu stays open, as Notion's (seen
-  // 2026-11-14: in its place by name, "비어 있음"; gone as the menu closes,
-  // or as the relation's card is made where "+" was).
+  // database is asked for and the menu stays open.
   const relationLine = relationAdd !== null || (menu?.kind === "add" && menu.relation === true);
   const lineProperty = useMemo(() => ({ ...newRowPageProperty("relation", dataSourceId, shownProperties), id: RELATION_LINE, name: propertyTypeLabel("relation") }),
     [dataSourceId, shownProperties]);
@@ -334,7 +327,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
     viewer: { id: session.user.id, name: session.user.name }, session, databasePageId: pageId,
     onDropModule: (moduleId, targetId, after) => setDraft((current) => current && dropModule(current, moduleId, targetId, after)),
     onAddTab: (button) => { tabButton.current = button ?? null; setTabMenu(true); },
-    // A copy is chosen, its settings closed, as Notion's (seen 2026-11-12); a tab moves by its row in "N개 더 보기".
+    // A copy is chosen, its settings closed; a tab moves by its row in "N개 더 보기".
     onTabActions: tabActions.tab, onMoveTab: tabActions.move,
     onTabView: (tabId, view, name) => setDraft((current) => current && {
       ...current, tabs: current.tabs.map((tab) => tab.id === tabId ? { ...tab, view, ...(name ? { name } : {}) } : tab),
@@ -359,8 +352,8 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
       onCreated={(property) => addTab({ dataSourceId: relationFor.id, relationPropertyId: property.id, name: property.name }, relationFor.pageId)} />
   ) : null;
 
-  // "+"'s "관계형" asks which database first, as Notion's builder (seen 2026-11-14): over the menu's
-  // line on a desktop, over the screen on a phone; made, its card goes where "+" was, chosen.
+  // "+"'s "관계형" asks which database first: over the menu's line on a desktop, over the screen on
+  // a phone; made, its card goes where "+" was, chosen.
   const relationAddWindow = relationAdd && relationCreation && draftRelationCreation ? (
     <RelationPropertyCreationDialog anchor={phone ? null : document.querySelector<HTMLElement>('[data-layout-add-menu] [data-layout-add-type="relation"]')}
       context={draftRelationCreation.context} databaseId={dataSourceId} snapshot={relationCreation.snapshot}
@@ -399,7 +392,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
   const chosenModule = draft && selected && !tabSelected && selected !== "heading" && selected !== CONTENT_TAB_SELECTION
     ? (() => { const at = moduleLocation(draft, selected); return at ? draft[at.place][at.index] : null; })() : null;
   const chosenProperty = chosenModule?.kind === "property" ? shownProperties.find((property) => property.id === chosenModule.propertyId) : undefined;
-  // A card whose menu is its moves alone, with none to make, opens nothing and stays chosen, as Notion's content card with "페이지" off (seen 2026-12-05).
+  // A card whose menu is its moves alone, with none to make, opens nothing and stays chosen, as the content card with "페이지" off.
   const chosenActions = chosenModule ? moduleActions(chosenModule) : [], movesOnly = chosenModule?.kind === "comments" || chosenModule?.kind === "content";
   const builder = (
     <div ref={root} className={styles.builder} role="dialog" aria-modal="true" aria-label={t("title")} data-page-layout-builder>
@@ -437,7 +430,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
         ) : null}
       </div>
       {draft ? (
-        // The right column keeps the page's settings whatever is chosen, a tab's view settings opening on the canvas, as Notion's (seen 2026-11-12).
+        // The right column keeps the page's settings whatever is chosen, a tab's view settings opening on the canvas.
         <PageLayoutSidebar layout={draft} properties={shownProperties} selected={null} editing={draftEditing}
           onLayout={setDraft} onNewProperty={onNewProperty} onSelect={setSelected} />
       ) : <div />}
@@ -497,7 +490,7 @@ export function DatabasePageLayoutBuilder({ session, pageId, dataSourceId, title
       ) : menu && draft ? (
         <SidebarActionMenu button={menu.kind === "preview" ? previewButton : menu.kind === "save" ? saveButton : menuButton}
           label={t("moduleMenu")}
-          // The preview picker is 300 wide, as Notion's (seen 2026-11-14).
+          // The preview picker is 300 wide.
           width={menu.kind === "save" ? 260 : menu.kind === "preview" ? 300 : 220}
           close={() => setMenu(null)} rows={menuRows()}
           search={menu.kind === "preview" ? { label: t("previewSearch"), query: previewQuery, onQuery: setPreviewQuery } : undefined} />

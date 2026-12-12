@@ -2,7 +2,6 @@ import type { Session } from "@/types";
 import { changeKeptSignIn, followKeptSignIn } from "./keptSignIns";
 import { serverScopedName, serverScopedNameFor } from "./serverOrigin";
 import { publishSessionGenerationReset } from "./sessionGeneration";
-import { keepTabSignIn, tabSignIn } from "./tabSignIn";
 
 const SESSION_KEY = "leafen:v2:session";
 const OTHER_SESSIONS_KEY = "leafen:v2:other-sessions";
@@ -38,27 +37,19 @@ export function otherSessionsIn(kept: Session | null): Session[] {
 /**
  * Keeps the active server's sign-in in this window's memory only, starting from one the app kept, and, given the
  * profile the app keeps it for (with what it read there), each change goes back there (lib/keptSignIns.ts) and the
- * window takes the accounts its other tabs sign in or out beside its own. A tab of the app starts in the account it
- * showed, while that one is still kept (tabSignIn.ts), else in the one used last.
+ * window takes the accounts its other windows sign in or out beside its own. It starts in the one used last.
  */
 export function keepSessionsInMemory(options: { initial?: Session | null; profile?: string; kept?: string } = {}): void {
   if (memory) return;
   memory = new Map();
   if (options.initial) {
     const first = { ...options.initial, otherSessions: undefined };
-    const own = options.profile && tabSignIn()?.profile === options.profile ? tabSignIn()?.user : "";
-    const beside = otherSessionsIn(options.initial);
-    const active = (own && beside.find((other) => other.user.id === own)) || first;
-    // The one used last stays at the end, as a switch leaves it.
-    const others = active === first ? beside : [...beside.filter((other) => other !== active), first];
-    memory.set(sessionKey(), JSON.stringify(active));
+    const others = otherSessionsIn(options.initial);
+    memory.set(sessionKey(), JSON.stringify(first));
     if (others.length) memory.set(otherSessionsKey(), JSON.stringify(others));
   }
   kept = options.profile ? { profile: options.profile, known: options.kept ?? "" } : null;
-  if (kept) {
-    noteTabSignIn();
-    followKeptChanges(kept);
-  }
+  if (kept) followKeptChanges(kept);
   try {
     localStorage.removeItem(sessionKey());
   } catch {
@@ -80,12 +71,6 @@ function storeNamed(name: string, value: string | null): void {
 
 function storeValue(value: string | null): void {
   storeNamed(sessionKey(), value);
-  if (memory) noteTabSignIn();
-}
-
-// A tab of the app keeps the account it shows to start in again.
-function noteTabSignIn(): void {
-  if (kept) keepTabSignIn(kept.profile, loadSession()?.user.id ?? "");
 }
 
 /** The other accounts signed in on the active server, the one used last at the end. */
@@ -212,7 +197,7 @@ export function forgetSessionOf(identity: string): void {
 
 function saveSessionValue(signedIn: Session | null): void {
   const previous = loadSession();
-  // An account signed out goes on in the one used before it, as Notion's.
+  // An account signed out goes on in the one used before it, so the person stays signed in somewhere.
   const others = otherSessions();
   const session = signedIn ?? others.at(-1) ?? null;
   if (!signedIn && session) storeOthers(others.slice(0, -1));
@@ -415,8 +400,8 @@ export function saveSessionIfCurrent(previous: Session, next: Session | null): P
  * Tabs on this server share one stored sign-in. A new login or sign-out
  * changes that authority; renewals keep their existing request generation.
  * Read the current value, since a queued event can describe an older write.
- * Each tab of the app keeps its own instead (tabSignIn.ts), with the
- * accounts beside it following the others' (followOtherSessions).
+ * The app's window keeps its own instead, with the accounts beside it
+ * following the others' (followOtherSessions).
  */
 export function followStoredSession(
   heldSession: () => Session | null,

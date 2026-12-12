@@ -8,6 +8,7 @@
   "comment": "Kommentti",
   "copiedPageLink": "Sivun linkki on kopioitu leikepöydälle",
   "copyLink": "Kopioi linkki",
+  "shareLink": "Jaa linkki",
   "copyInviteLink": "Kopioi kutsulinkki",
   "expired": "Vanhentunut",
   "fullAccess": "Täydet käyttöoikeudet",
@@ -115,12 +116,8 @@
     "settings": "Sivuston asetukset"
   },
   "siteReach": {
-    "loopback": "Tämä palvelin avautuu vain tietokoneelle, jolla Leafen pyörii, joten kukaan muu ei voi vielä nähdä sitä.",
-    "home": "Tämä palvelin avautuu vain omassa verkossaan, joten sen ulkopuoliset eivät voi vielä nähdä sitä."
-  },
-  "webLinkBanner": {
-    "text": "Jaettu verkkoon: kuka tahansa, jolla on linkki, voi tarkastella tätä sivua.",
-    "editorsTip": "Muokkaajien nimet voivat näkyä kenelle tahansa, joka voi katsoa tätä sivua."
+    "loopback": "Avautuu vain tällä tietokoneella; kukaan muu ei vielä näe sitä.",
+    "home": "Avautuu vain tässä verkossa; kukaan ulkopuolinen ei vielä näe sitä."
   },
   "requestEdit": "Pyydä muokkausoikeutta",
   "editRequested": "Muokkausoikeutta pyydetty",
@@ -200,6 +197,7 @@
   "restoreOptions": "Katso palauta käyttöoikeudet -vaihtoehdot",
   "viewDefaults": "Näytä oletukset",
   "restoreSettings": "Palauta asetukset",
+  "restoreShort": "Palauta",
   "relinkTitle": "Yhdistetäänkö jakoasetukset uudelleen?",
   "relinkDetail": "Nämä asetukset palautuvat sivun <page>{{title}}</page> asetuksiin",
   "relinkMore_one": "ja {{count}} muuta",
@@ -363,7 +361,8 @@
     "allow": "Anna lukuoikeus",
     "ok": "OK",
     "allowed": "Kaikki kutsumasi henkilöt voivat nyt lukea linkitetyt kohteet.",
-    "refused": "Joitakin kohteita ei voitu avata heille."
+    "refused": "Joitakin kohteita ei voitu avata heille.",
+    "unread": "Ei voitu tarkistaa, voivatko kaikki kutsumasi henkilöt avata linkitettyjä kohteita. Sivu on jo jaettu."
   },
   "shareOffline": {
     "title": "Ei yhteyttä palvelimeen",

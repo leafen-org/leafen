@@ -3,14 +3,12 @@ import { ROW_VALUES_STEPPED_EVENT, type ValueChange } from "@/lib/nativeTablePro
 import { sameCell } from "@/lib/valueSteps";
 
 /**
- * A timeline's new bar after its title closes and through ⌘Z, as Notion's
- * (seen 2026-11-15 at 1440, a bar made by pressing an empty lane, judged by
- * the screen and the next key typed): its title closed with Enter or Esc
- * leaves the bar chosen; ⌘⇧Z bringing a bar back chooses it once it shows,
- * as any view's items brought back (cardSelection.tsx); ⌘Z taking
- * back a title typed into a new bar opens that title again, empty, with the
- * caret in it, the bar no longer chosen. A title closed by pressing
- * elsewhere leaves no choice.
+ * A timeline's new bar after its title closes and through ⌘Z: its title
+ * closed with Enter or Esc leaves the bar chosen; ⌘⇧Z bringing a bar back
+ * chooses it once it shows, as any view's items brought back
+ * (cardSelection.tsx); ⌘Z taking back a title typed into a new bar opens
+ * that title again, empty, with the caret in it, the bar no longer chosen.
+ * A title closed by pressing elsewhere leaves no choice.
  */
 export function useTimelineNewBarChoice({ titlePropertyId, choose, reopen }: {
   titlePropertyId?: string;

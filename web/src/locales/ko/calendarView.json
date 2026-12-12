@@ -11,15 +11,6 @@
     "nextWeek": "다음 주",
     "nextMonth": "다음 달"
   },
-  "weekdays": {
-    "sun": "일",
-    "mon": "월",
-    "tue": "화",
-    "wed": "수",
-    "thu": "목",
-    "fri": "금",
-    "sat": "토"
-  },
   "gridAriaLabel": "{{title}} 캘린더",
   "cell": {
     "ariaLabel_other": "{{date}}, 항목 {{count}}개",

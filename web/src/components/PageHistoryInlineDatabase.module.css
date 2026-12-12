@@ -1,13 +1,10 @@
-/* An inline database of several sources in a version's preview, as Notion's
-   (measured 2026-11-30, 1440 wide at dpr 1): 6px under its name, a 40px bar
+/* An inline database of several sources in a version's preview: 6px under its name, a 40px bar
    of its view tabs, each a 32px pill 12px in with its 20px icon 6px before
    its name, 14px at 500 in the muted color, the open one in the text's color
    on the hover ground; the database's tools at the bar's end, where a
    database of one source has them at its name's end; the table right under
    it. The bar ends with the table, its tools each in 28px and 8px short of
-   its end, so its tabs have the room Notion's have (measured again the same
-   day: in a 900px row the tools 176.2 wide from 1146.3, their icons from
-   1152.5 28 apart, the settings' ending 1308.5). Its tools fold by its
+   its end, so its tabs have the room they need. Its tools fold by its
    width (PageHistoryDatabaseRow.module.css). */
 .bar {
   container: history-database-bar / inline-size;
@@ -21,9 +18,7 @@
 /* The tabs take the bar's room up to the tools, which they fold by
    (PageHistorySourceTabs), as the database's own line does: it and the
    tools share what is left over ten to one, so a picker's line is narrower
-   than a line of tabs (Notion's preview, measured 2026-11-30 at 1440, dpr 1:
-   in a 900px row the tabs' line 715.8 and the tools 176.2, folded to the
-   picker at 510 the line 309.8). */
+   than a line of tabs. */
 .tabs {
   display: flex;
   flex: 10 1 auto;
@@ -77,7 +72,7 @@
   white-space: nowrap;
 }
 
-/* Folded, as Notion's preview (measured 2026-11-30 at 860, dpr 1): "N개
+/* Folded: "N개
    더 보기" a 32px pill 10px aside at 400 in the muted color; the chosen
    view alone a round pill on the hover ground, its 20px icon 10px in, its
    name 6px after it and "⌄" 16px after that, 220 at most. */
@@ -101,8 +96,7 @@
 }
 
 /* Their views' list, as the database's own (DatabaseViewList) with
-   nothing to move or open beside its views, as Notion's preview's
-   (measured 2026-11-30, 1440 at dpr 1): 290px, its search 16px in, its
+   nothing to move or open beside its views: 290px, its search 16px in, its
    28px rows 1px apart, each view's 20px icon 8px in, its name 8px after it
    and the chosen one's tick 16px from the row's end. */
 .menu :global([data-view-list-row]) {
@@ -128,8 +122,7 @@
   box-shadow: var(--shadow-menu);
 }
 
-/* A linked source's name: "↗" 20px, 4px before it (Notion's, measured
-   2026-11-30, 1440 wide at dpr 1). */
+/* A linked source's name: "↗" 20px, 4px before it. */
 .linkedName {
   display: inline-flex;
   align-items: center;
@@ -143,8 +136,7 @@
   height: 20px;
 }
 
-/* A linked tab's table in a version, as Notion's (measured 2026-11-30, 1440
-   wide at dpr 1): faded to 0.35 in a box at least 160px tall, and over it,
+/* A linked tab's table in a version: faded to 0.35 in a box at least 160px tall, and over it,
    right under its head row and centred on it, a 360px box 25px in, 12px
    round on the secondary ground, its words 14px on 20px, centred, in the
    muted color. */

@@ -31,16 +31,12 @@ type Target = "member" | "guest";
 const MENTION_LIST_INSET = 22;
 
 /**
- * By an "@" typed in a line it stands where the "@" list stood, as Notion's
- * (seen 2026-11-16 in a 723 window, 332 high: 12 from the "@", its start
- * with the list's): under the line where the room under it, down to the
+ * By an "@" typed in a line it stands where the "@" list stood: under the line where the room under it, down to the
  * window's foot, holds its own height and that gap, else over it where the
  * room over it does, else under it — the "@" list's rule (popoverPlacement
- * `lineSide`), by the panel's height. Notion's "@" at 350.5..369.5 had it
- * under at 382..714, one at 390.5..409.5 over at 47..379. Grown past the
+ * `lineSide`), by the panel's height. Grown past the
  * room on its side (an address made a chip), it is never cut: it slides
- * into the window whole (`whole`), as Notion's grew to 354 under that "@"
- * at 369.5..723.5 (seen 2026-11-16 in two tabs).
+ * into the window whole (`whole`).
  */
 function placeByLine(at: PopoverRect, size: PopoverSize, viewport: PopoverViewport, panel: Element | null) {
   return placeAround(popoverRectAt({ top: at.top, bottom: at.bottom, left: at.left - MENTION_LIST_INSET * inlineSign(panel) }),
@@ -48,8 +44,7 @@ function placeByLine(at: PopoverRect, size: PopoverSize, viewport: PopoverViewpo
 }
 
 /**
- * What its caller says once the panel's invite went, as Notion's snackbar
- * "〈주소〉님을 초대했습니다." / "Successfully invited 〈…〉", several named in
+ * What its caller says once the panel's invite went several named in
  * its list form (listNames).
  */
 export function inviteMentionDoneText(emails: readonly string[]) {
@@ -57,11 +52,11 @@ export function inviteMentionDoneText(emails: readonly string[]) {
 }
 
 /**
- * Notion's "초대와 멘션" (seen 2026-11-12, 1440 dark): a person picker's
+ * "초대와 멘션": a person picker's
  * "사용자 초대 ›" and a text's "@" invite open it by the row or the "@", the
  * picker staying open under it. Its head is "←" back to the picker and its
  * title; then the addresses as chips with the role (an invite's start,
- * inviteStartRole — Notion's "전체 허용", Leafen's read) at their right, a message, and where they go — "워크스페이스에 추가 · 멤버로
+ * inviteStartRole) at their right, a message, and where they go — "워크스페이스에 추가 · 멤버로
  * 초대" (Leafen bills no one), chosen as it opens for the owner, or
  * "페이지에만 추가 · 게스트로 초대", chosen for anyone else — and "초대"
  * across the bottom. A restricted member can't add or ask for
@@ -71,7 +66,7 @@ export function inviteMentionDoneText(emails: readonly string[]) {
  * caller mentions whoever now has an account (onInvited). Where the caller
  * takes only people with accounts (`admit`), an address it doesn't take is
  * refused before anything is sent, with a notice that the block allows them
- * no access and "확인", as Notion's to-do assignee invite (seen 2026-11-12).
+ * no access and "확인".
  */
 export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false, invite = "", admit, onBack, onClose, onInvited }: {
   session: Session;
@@ -93,12 +88,9 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
 }) {
   const { t } = useTranslation("topBar");
   const ref = useRef<HTMLDivElement>(null), inputRef = useRef<HTMLInputElement>(null);
-  // What an "@" was followed by waits in the field as text, as Notion's (seen
-  // 2026-11-16 in two tabs, Chrome 1440: the panel 332 high, its field one
-  // line); it turns into a chip at a comma, as an address typed there does (a
+  // What an "@" was followed by waits in the field as text; it turns into a chip at a comma, as an address typed there does (a
   // space, Tab or leaving the field kept it text, seen once). An address by a
-  // person picker's '"〈주소〉" 초대' comes as a chip over an empty line (Notion's
-  // 354 high, seen in two tabs).
+  // person picker's '"〈주소〉" 초대' comes as a chip over an empty line.
   const chipped = !byLine && isInviteAddress(invite);
   const [chips, setChips] = useState<SelectedPrincipal[]>(() => chipped ? [principalForInvite(invite, null)] : []);
   const [draft, setDraft] = useState(chipped ? "" : invite.trim());
@@ -112,9 +104,8 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
   // An owner adds members, a member asks the owner; a restricted member does neither.
   const memberAdds = Boolean(workspace) && !workspace?.restricted && workspace?.guest !== true;
   // It starts at "워크스페이스에 추가" for the owner, who adds them, and at
-  // "페이지에만 추가" for anyone else, a member who may ask for them too, as
-  // Notion's, a guest's "워크스페이스에 추가" dimmed (seen 2026-11-24 in Chrome,
-  // the person picker's and the "@" menu's windows alike).
+  // "페이지에만 추가" for anyone else, a member who may ask for them too, a
+  // guest's "워크스페이스에 추가" dimmed.
   const [target, setTarget] = useState<Target>(memberAdds && workspace?.role !== workspaceMemberRoles.member ? "member" : "guest");
   const controller = useRef<AbortController | null>(null);
   useEffect(() => () => controller.current?.abort(), []);
@@ -123,9 +114,7 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
     const at = anchor() ?? { top: 0, bottom: 0, left: 0, right: 0 };
     // By a picker's row it stands under the row, else over it, and is never
     // cut: with room on neither side it slides up into the window whole, over
-    // the row — Notion's (seen 2026-11-16: a row at 596.9..624.9 had its 354
-    // at 242.9..596.9 over it, in two tabs; one at 354.9..382.9 at
-    // 356.9..710.9, once).
+    // the row.
     return byLine ? placeByLine(at, size, viewport, ref.current) : placeAround(at, size, viewport, { gap: 0, whole: true });
   }, [chips.length], undefined, { kind: "picker", onEscape: onBack, onOutsidePress: onBack });
   const { dialogProps } = useDialog({ "aria-label": t("inviteMention.title") }, ref);
@@ -182,8 +171,7 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
       onClose();
     } catch (failure) {
       if (signal.aborted) return;
-      // A failed invite is said as Notion's panel says it (seen 2026-11-16,
-      // three failed invites): the plain snackbar "〈주소〉님을 초대하는 데
+      // A failed invite is said: the plain snackbar "〈주소〉님을 초대하는 데
       // 실패했습니다." naming the addresses, or the reason where one is known;
       // the panel stays open with its addresses taken away, the message and
       // where they go kept, to try again.
@@ -195,7 +183,7 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
     }
   }
 
-  // Notion names them in its list form ("a외 2개 사용자의 메시지 추가", seen 2026-11-16).
+  // Named in a list form ("a외 2개 사용자의 메시지 추가").
   const named = listNames(chips.map(chip => chip.label));
   const card = (value: Target, title: string, line: string) => (
     <button type="button" className={css.card} aria-pressed={target === value} disabled={busy || (value === "member" && !memberAdds)}
@@ -208,7 +196,7 @@ export function InviteAndMentionPanel({ session, pageId, anchor, byLine = false,
     <div {...dialogProps} ref={ref} className={css.panel} data-invite-mention
       style={{ ...popoverPlacementStyle(placement), position: "fixed", visibility: placement ? "visible" : "hidden" }}
       onKeyDown={event => {
-        // Escape goes back to the picker, which stays open under it, as Notion's;
+        // Escape goes back to the picker, which stays open under it;
         // in the role menu (its own portal) it only keeps from reaching the picker.
         if (event.key !== "Escape") return;
         event.stopPropagation();

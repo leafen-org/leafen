@@ -93,7 +93,8 @@
       "or": "또는",
       "placeholder": "이미지 링크 붙여넣기…",
       "next": "다음",
-      "noImage": "이 링크에서 이미지를 찾지 못했습니다."
+      "noImage": "이 링크에서 이미지를 찾지 못했습니다.",
+      "pasteAnother": "{{mod}}+V로 다른 링크를 붙여넣어 보세요."
     },
     "pasteHint": "또는 이미지나 링크를 {{mod}}+V로 붙여넣기",
     "pasteLinkHint": "이미지 링크는 {{mod}}+V로 붙여넣습니다.",

@@ -71,6 +71,11 @@ func notionMarkdownFlow(lines []string, depth int) []string {
 			out, open = append(out, ""), -1
 			continue
 		}
+		// Blocks the line before holds under it, kept by a write (notionMarkdownHeldUnder).
+		if held, used := notionMarkdownHeldUnderLines(lines, index); used > 0 {
+			out, open, index = append(out, notionMarkdownFlow(held, notionMarkdownHeldUnderLevel(line, depth, items))...), -1, index+used-1
+			continue
+		}
 		// What Leafen wrote, a tab for each level, reads as it is, save the
 		// tags only the public API's form writes with their blocks a tab in,
 		// which read wherever they stand as they do at the top.
@@ -209,17 +214,8 @@ func notionMarkdownFlow(lines []string, depth int) []string {
 			}
 			trimmed = marker + " " + text
 		}
-		if notionMarkdownEmptyParagraph.MatchString(trimmed) {
-			trimmed = "<empty-block/>"
-		} else if colored := notionMarkdownEmptyColoredParagraph.FindStringSubmatch(trimmed); colored != nil {
-			trimmed = "<empty-block/>" + notionMarkdownEmptyBlockColor(notionMarkdownAttributes(colored[1]))
-		}
 		// A line ending in a backslash goes on in the next one.
-		for strings.HasSuffix(trimmed, `\`) && !strings.HasSuffix(trimmed, `\\`) && index+1 < len(lines) &&
-			strings.TrimSpace(lines[index+1]) != "" {
-			index++
-			trimmed = strings.TrimSuffix(trimmed, `\`) + "<br>" + strings.TrimSpace(lines[index])
-		}
+		trimmed, index = notionMarkdownFlowGoesOn(lines, index, notionMarkdownFlowEmptyBlock(trimmed))
 		// A line of text keeps the whitespace ending it, for the reader that
 		// keeps it (markdownParseOptions.KeepLineEnds); a tag's, a quote's and
 		// a table's go.

@@ -1,13 +1,64 @@
+// databaseFormulaJSPow below is ported from V8 13.6.233.8
+// (https://chromium.googlesource.com/v8/v8, src/base/ieee754.cc: its pow
+// (legacy::pow) and the constants it uses), which V8 adapted from FDLIBM
+// (http://www.netlib.org/fdlibm, e_pow.c). V8's file carries this notice:
+//
+// ====================================================
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+//
+// Developed at SunSoft, a Sun Microsystems, Inc. business.
+// Permission to use, copy, modify, and distribute this
+// software is freely granted, provided that this notice
+// is preserved.
+// ====================================================
+//
+// The original source code covered by the above license above has been
+// modified significantly by Google Inc.
+// Copyright 2016 the V8 project authors. All rights reserved.
+//
+// V8's code is under its license:
+//
+// Copyright 2014, the V8 project authors. All rights reserved.
+// Redistribution and use in source and binary forms, with or without
+// modification, are permitted provided that the following conditions are
+// met:
+//
+//     * Redistributions of source code must retain the above copyright
+//       notice, this list of conditions and the following disclaimer.
+//     * Redistributions in binary form must reproduce the above
+//       copyright notice, this list of conditions and the following
+//       disclaimer in the documentation and/or other materials provided
+//       with the distribution.
+//     * Neither the name of Google Inc. nor the names of its
+//       contributors may be used to endorse or promote products derived
+//       from this software without specific prior written permission.
+//
+// THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+// "AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+// LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+// A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+// OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+// SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+// LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+// DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+// THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+// (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+// OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+//
+// The license texts, as that release has them, are in web/vendor-licenses
+// (v8-13.6.233.8.LICENSE and v8-13.6.233.8.LICENSE.fdlibm) and in the
+// third-party notices (web/notices/THIRD-PARTY-NOTICES.txt).
+
 package app
 
 import "math"
 
 // databaseFormulaJSPow is JavaScript's Math.pow (and **) as V8's portable
-// code works it out, as Notion's stored values and API read it and as the
-// editor does (formulaMath.ts formulaPow): FDLIBM's __ieee754_pow, with
+// code works it out, as stored values, the API and the
+// editor read it (formulaMath.ts formulaPow): FDLIBM's __ieee754_pow, with
 // JavaScript's NaN for ±1 to an infinite power. Go's math.Pow multiplies
 // whole powers out and drifts (10^300 is 1.0000000000000006e300 there, 1e300
-// in Notion; 10^-5 is 0.000009999999999999999 in Notion). Every product
+// in JavaScript; 10^-5 is 0.000009999999999999999 in JavaScript). Every product
 // added to is rounded on its own (float64()), as FDLIBM's C does, so no
 // fused multiply-add changes a bit.
 func databaseFormulaJSPow(x, y float64) float64 {

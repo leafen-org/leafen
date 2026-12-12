@@ -10,16 +10,14 @@ export function chipPerson(property: { type: string } | null | undefined, key: s
 }
 
 /**
- * A person's group given another person from its name chip, as Notion's
- * (seen 2026-11-28 in Chrome at 1054, dpr 2, a table's group head and a
- * board's column head alike): the chip opens the workspace's people
- * (PersonGroupMenu) 4px under its press area, its left on the area's, the
- * search taking the caret, Enter picking the line marked; the person picked
- * goes to every page of the group in its person's place (personGroupGiven,
- * `onGive`) and the window closes; one with a group already says "그룹이 이미
- * 존재합니다.", the list staying open; the group's own person closes it with
- * nothing changed. The group of no one opens nothing (chipPerson). Escape
- * closes it, the focus back on the chip, where Notion's takes no Escape, as
+ * A person's group given another person from its name chip: the chip opens
+ * the workspace's people (PersonGroupMenu) 4px under its press area, its
+ * left on the area's, the search taking the caret, Enter picking the line
+ * marked; the person picked goes to every page of the group in its person's
+ * place (personGroupGiven, `onGive`) and the window closes; one with a
+ * group already says "그룹이 이미 존재합니다.", the list staying open; the group's
+ * own person closes it with nothing changed. The group of no one opens
+ * nothing (chipPerson). Escape closes it, the focus back on the chip, as
  * "+ 신규 그룹"'s (useGroupAddPicker).
  */
 export function GroupPersonPicker({ environment, personId, returnTo, has, onGive, onClose }: {

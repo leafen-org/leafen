@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ملف",
+      "insertLabel": "ملف",
       "description": "تحميل أو تضمين مع رابط"
     },
     "child_database": {

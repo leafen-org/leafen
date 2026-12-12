@@ -19,8 +19,8 @@ export type AutomationEditorSurface =
 
 export type AutomationActionType = AutomationAction["type"];
 
-// Notion's own: five webhook actions to an automation, and twenty people
-// picked by name to notify (seen in its help, 2026-10-13).
+// Five webhook actions to an automation, and twenty people
+// picked by name to notify.
 export const MAX_WEBHOOK_ACTIONS = 5;
 export const MAX_RECIPIENTS = 20;
 const WEBHOOK_HEADER_NAME = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
@@ -34,9 +34,7 @@ const WEBHOOK_RESERVED_HEADERS = new Set([
   "x-leafen-automation-delivery",
 ]);
 
-// In the order Notion lists them (seen 2026-10-06 for a button, 2026-10-24
-// for a database's automation; "페이지 보관하기…" after "웹훅 보내기" in both,
-// 2026-11-15; "페이지 아이콘 편집…" after "페이지 편집 위치" in both, 2026-11-21), Leafen's own last.
+// In this order, Leafen's own last.
 const BUTTON_ACTION_TYPES: AutomationActionType[] = [
   "edit_property",
   "add_page",
@@ -71,7 +69,7 @@ const EVENT_ACTION_TYPES: AutomationActionType[] = [
 export const TRIGGER_PAGE_TYPES: ReadonlySet<AutomationActionType> = new Set(["edit_property", "set_page_icon"]);
 
 export function automationActionTypesForSurface(surface: AutomationEditorSurface) {
-  // A page's button and a schedule have no page of their own to edit or give an icon, as Notion's offer neither (2026-11-21).
+  // A page's button and a schedule have no page of their own to edit or give an icon.
   if (surface === "page_button") return ["insert_blocks" as const, ...BUTTON_ACTION_TYPES.filter((type) => !TRIGGER_PAGE_TYPES.has(type))];
   if (surface === "database_button") return BUTTON_ACTION_TYPES;
   if (surface === "schedule_automation") return EVENT_ACTION_TYPES.filter((type) => !TRIGGER_PAGE_TYPES.has(type));
@@ -79,7 +77,7 @@ export function automationActionTypesForSurface(surface: AutomationEditorSurface
 }
 
 export function defaultPropertyValue(property?: DbProperty): AutomationValueExpression {
-  // A date starts empty, "Date 지우기" until a value is chosen (Notion's, seen 2026-11-10).
+  // A date starts empty, "Date 지우기" until a value is chosen.
   if (property?.type === "date") return { kind: "literal", value: null };
   if (property?.type === "checkbox") return { kind: "literal", value: false };
   if (property?.type === "multi_select" || property?.type === "person" || property?.type === "relation") {
@@ -96,8 +94,7 @@ export function defaultPropertyValue(property?: DbProperty): AutomationValueExpr
 
 /**
  * A page line's value as the line is added (a page added, pages edited): a
- * checkbox's set to nothing yet, its field saying "선택…" (Notion's, seen
- * 2026-11-10); any other's as an action's.
+ * checkbox's set to nothing yet, its field saying "선택…"; any other's as an action's.
  */
 export function defaultLineValue(property?: DbProperty): AutomationValueExpression {
   return property?.type === "checkbox" ? { kind: "literal", value: null } : defaultPropertyValue(property);
@@ -106,7 +103,7 @@ export function defaultLineValue(property?: DbProperty): AutomationValueExpressi
 /**
  * Where a property stands in an automation's property lists ("속성 편집...",
  * a page's "속성 편집 ⌄" and a line's property): the name first, then the
- * rest by name (Notion's, seen 2026-11-03 and 2026-11-10).
+ * rest by name.
  */
 export function automationPropertyOrder(a: DbProperty, b: DbProperty) {
   return Number(b.type === "title") - Number(a.type === "title") || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
@@ -150,9 +147,9 @@ export function newAutomationEditorAction(
       blocks: [{ type: "paragraph", content: { text: "" } }],
     };
   }
-  // Where pages are added or edited starts unchosen, "데이터 소스 선택", as
-  // Notion's in a database's automation, a button property and a page's
-  // button (seen 2026-11-02).
+  // Where pages are added or edited starts unchosen, "데이터 소스 선택", in
+  // a database's automation, a button property and a page's
+  // button.
   if (type === "add_page") {
     return {
       id: newId(),
@@ -170,7 +167,7 @@ export function newAutomationEditorAction(
       changes: [],
     };
   }
-  // "보관 [데이터 소스 선택 ⌄]" until its pages are named (Notion's, seen 2026-11-15).
+  // "보관 [데이터 소스 선택 ⌄]" until its pages are named.
   if (type === "archive_pages") {
     return {
       id: newId(),
@@ -178,16 +175,16 @@ export function newAutomationEditorAction(
       target: { type: "database", databaseId: "", filter: { conjunction: "and", filters: [], groups: [] }, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone },
     };
   }
-  if (type === "set_page_icon") return { id: newId(), type, target: "trigger_page", icon: "", iconType: "" }; // "아이콘 [☺]" until chosen (Notion's).
+  if (type === "set_page_icon") return { id: newId(), type, target: "trigger_page", icon: "", iconType: "" }; // "아이콘 [☺]" until chosen.
   if (type === "define_variables") {
     return {
       id: newId(),
       type,
-      // "변수 1" in words, as Notion's new one (seen 2026-10-24).
+      // "변수 1" in words.
       variables: [{ name: i18next.t("databaseView:variableDefaultName", { number: 1 }), value: { kind: "literal", value: "" } }],
     };
   }
-  // Whom it notifies starts unchosen, "받는 사람 선택 ⌄" (Notion's database button, seen 2026-11-21 twice).
+  // Whom it notifies starts unchosen, "받는 사람 선택 ⌄".
   if (type === "send_notification") return { id: newId(), type, recipientIds: [], message: "" };
   if (type === "send_email") {
     return { id: newId(), type, recipientEmail: "", subject: "", message: "" };
@@ -202,7 +199,7 @@ export function newAutomationEditorAction(
     return { id: newId(), type, appInstallId: "", appAction: "", appInput: {} };
   }
   if (type === "show_confirmation") {
-    // In the reader's language, as Notion's "계속하시겠습니까?", "계속" and "취소".
+    // In the reader's language, "계속" and "취소".
     return {
       id: newId(),
       type,
@@ -254,7 +251,7 @@ export function automationEditorActionsValid(
   const knownVariables = new Set<string>();
   for (const action of actions) {
     if (!allowed.has(action.type)) return false;
-    // A formula its editor names a problem in holds it back, as Notion's "활성화" (seen 2026-11-21).
+    // A formula its editor names a problem in holds it back.
     if (automationActionFormulaFault(action, properties, automationCheckedNames(surface, earlierAutomationVariables(actions, actions.indexOf(action)), properties))) return false;
     if (action.type === "define_variables") {
       if (!action.variables.length) return false;
@@ -272,7 +269,7 @@ export function automationEditorActionsValid(
     } else if (action.type === "insert_blocks") {
       if (!action.blocks?.length && !action.sourceBlockId) return false;
     } else if (action.type === "add_page") {
-      // A page may be added untitled: the database alone is asked for, as Notion's (seen 2026-11-02).
+      // A page may be added untitled: the database alone is asked for.
       const titleValid = typeof action.title === "string" || expressionValid(action.title, knownVariables);
       if (!action.databaseId || !titleValid) return false;
     } else if (action.type === "edit_pages") {
@@ -328,9 +325,8 @@ export function automationEditorActionsValid(
 const PROBLEM = "databaseView:actionProblems";
 
 /**
- * The first thing an action lacks, as Notion's button names it beside its red
- * mark (its messages, read 2026-11-01; "수신자가 없습니다." seen the same day):
- * a locale key, or null when nothing Notion would name is missing.
+ * The first thing an action lacks:
+ * a locale key, or null when nothing is missing.
  */
 export function automationActionProblem(
   action: AutomationAction, properties?: readonly DbProperty[],
@@ -339,7 +335,7 @@ export function automationActionProblem(
   /** The actions it is among: given, an edit naming an add step not before it lacks that step (automationStepResults.ts). */
   actions?: readonly AutomationAction[],
 ): string | null {
-  // A formula its editor names a problem in (Notion's, seen 2026-11-21): "속성 편집"'s says it can't be read or has a
+  // A formula its editor names a problem in: "속성 편집"'s says it can't be read or has a
   // type error, a variable's, a page line's or a message's says so where it stands, its card red once asked for.
   const fault = properties && names ? automationActionFormulaFault(action, properties, names) : null;
   const faulty = fault ? `${PROBLEM}.formula` : null;
@@ -356,7 +352,7 @@ export function automationActionProblem(
       if (!publicWebAddress(action.url)) return `${PROBLEM}.webhookUrl`;
       return webhookHeadersValid(action.headers) ? null : `${PROBLEM}.webhookHeader`;
     case "send_slack":
-      // Its channel unchosen, as Notion's red "Slack 채널 선택" (seen 2026-11-15), then its words.
+      // Its channel unchosen, then its words.
       if (!action.connectionId.trim() || !action.channelId.trim()) return `${PROBLEM}.slackChannel`;
       return automationMessageWritten(action) ? faulty : `${PROBLEM}.message`;
     case "define_variables":
@@ -370,13 +366,15 @@ export function automationActionProblem(
     case "edit_pages":
       if (actions && addedPageStepDropped(actions, actions.findIndex(({ id }) => id === action.id))) return `${PROBLEM}.editPagesStep`;
       if (!action.target.databaseId) return `${PROBLEM}.editPagesTarget`;
-      // A line's formula of a type its property can't take, as "속성 편집"'s (Notion's, seen 2026-11-10).
+      // Its pages chosen with nothing to set on them: a property to edit is still to come.
+      if (!action.changes.length) return `${PROBLEM}.editPagesProperty`;
+      // A line's formula of a type its property can't take, as "속성 편집"'s.
       return linesTypeWrong(action.changes, properties) ? `${PROBLEM}.formulaType` : faulty;
     case "edit_property":
       if (!action.propertyId) return `${PROBLEM}.property`;
       if (fault?.parse) return `${PROBLEM}.formulaParse`;
       // A formula of a type its property can't take, or one naming what it doesn't know: "수식에 유형 오류가
-      // 있습니다." (Notion's, seen 2026-11-10 and 2026-11-21 — "foo" set to a text property).
+      // 있습니다.".
       return fault || properties && automationValueTypeWrong(action.value, properties.find((property) => property.id === action.propertyId), properties)
         ? `${PROBLEM}.formulaType` : null;
     case "open_page":
@@ -426,13 +424,11 @@ function webhookHeadersValid(headers: readonly { name: string; value: string }[]
 }
 
 /**
- * Whether a webhook's field takes an address: an https one, as Notion's editor
- * takes (seen 2026-11-04: an http, a scheme-less or a localhost address is
- * "유효하지 않은 URL"), that the server sends to — not this computer or a
- * private network, which Notion's editor lets by.
+ * Whether a webhook's field takes an address: an http or https one that the server sends to — not this
+ * computer or a private network. The field says so by the same rule its action is checked by.
  */
 export function webhookUrlValid(value: string) {
-  return /^https:/iu.test(value.trim()) && publicWebAddress(value);
+  return publicWebAddress(value);
 }
 
 export function publicHttpUrl(value: string) {
@@ -448,13 +444,13 @@ export function labelKey(type: AutomationActionType) {
   return `databaseView:actionTypes.${type}`;
 }
 
-/** An action's words in the list it is added from, as Notion's ("속성 편집...", "다음으로 알림 전송..."). */
+/** An action's words in the list it is added from ("속성 편집...", "다음으로 알림 전송..."). */
 export function menuLabelKey(type: AutomationActionType) {
   return `databaseView:actionMenuTypes.${type}`;
 }
 
 // An action's words are written out, or a formula (AutomationMessageField.tsx).
-function automationMessageWritten(action: { message: string; messageFormula?: string }) {
+export function automationMessageWritten(action: { message: string; messageFormula?: string }) {
   return Boolean(action.message.trim() || action.messageFormula?.trim());
 }
 

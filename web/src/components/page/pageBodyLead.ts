@@ -38,8 +38,7 @@ function ownBlockSpans(own: HTMLElement) {
 
 /**
  * The first few lines of the open page's body, as the "웹에 게시" preview shows
- * them under the title, as Notion's does (seen 2026-10-16: ours showed the
- * title and sub-pages alone). Read from the page as it stands when asked.
+ * them under the title. Read from the page as it stands when asked.
  */
 export function readPageBodyLead(root: HTMLElement | null, limit = 8): PageBodyLeadLine[] {
   if (!root) return [];

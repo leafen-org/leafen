@@ -262,26 +262,14 @@ func (linker *notionImportLinker) objectRow(dataSourceID, name string, chosen ma
 	if page, ok := chosen[name]; ok {
 		return linker.lookup(page, "row")
 	}
-	var title string
-	if err := linker.app.DB().NewQuery(`
-		SELECT [[id]] FROM {{leafen_database_properties}} WHERE [[data_source_id]]={:dataSourceId} AND [[type]]='title' LIMIT 1
-	`).Bind(dbx.Params{"dataSourceId": dataSourceID}).Row(&title); err != nil {
+	titled, title, err := linker.objectRowsByTitle(dataSourceID)
+	if err != nil {
 		return "", err
 	}
-	rows := []string{}
-	if err := linker.app.DB().NewQuery(`
-		SELECT [[row]].[[id]] FROM {{leafen_database_rows}} [[row]]
-		JOIN {{leafen_database_row_values}} [[value]] ON [[value]].[[row_id]]=[[row]].[[id]] AND [[value]].[[property_id]]={:title}
-		WHERE [[row]].[[data_source_id]]={:dataSourceId} AND json_valid([[value]].[[value]])
-			AND trim(json_extract([[value]].[[value]], '$'))={:name} AND ` + databaseRowNotTrashedSQL("[[row]].[[id]]") + `
-		ORDER BY [[row]].[[id]] LIMIT 2
-	`).Bind(dbx.Params{"dataSourceId": dataSourceID, "title": title, "name": name}).Column(&rows); err != nil {
-		return "", err
-	}
-	switch len(rows) {
-	case 1:
+	switch rows := titled.rows[name]; {
+	case len(rows) == 1:
 		return rows[0], nil
-	case 2:
+	case len(rows) > 1:
 		return "", nil
 	}
 	pageID, err := linker.dataSourcePage(dataSourceID)
@@ -305,6 +293,7 @@ func (linker *notionImportLinker) objectRow(dataSourceID, name string, chosen ma
 	); err != nil {
 		return "", err
 	}
+	titled.made(rowID, name)
 	return rowID, nil
 }
 

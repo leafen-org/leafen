@@ -29,6 +29,7 @@
   "saved": "Proksi yadda saxlanıldı və istifadə olunur",
   "loading": "Şəbəkə proksisi yüklənir…",
   "managedByApp": "Bu server masaüstü tətbiqin öz serveridir: onun proksisi tətbiq parametrlərində, Server hesabları → Şəbəkə proksisi bölməsində təyin olunur.",
+  "phoneServer": "Bu server telefonun öz Leafen-idir: proksisiz birbaşa xaricə qoşulur.",
   "readFailed": "Şəbəkə proksisini oxumaq mümkün olmadı",
   "saveFailed": "Şəbəkə proksisini yadda saxlamaq mümkün olmadı"
 }

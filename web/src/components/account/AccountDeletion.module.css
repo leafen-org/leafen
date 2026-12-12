@@ -15,8 +15,7 @@
   line-height: 1.45;
 }
 
-/* The workspaces that go with the account, as Notion's card lists them
-   (seen 2026-10-30, an owner of two): a box 2px in and 28px under the words
+/* The workspaces that go with the account: a box 2px in and 28px under the words
    with a faint line, 6px corners and 12px 14px in, scrolling past 200px;
    44px rows 6px apart, each a 32px gray square with a 22px letter 12px before
    the name over its member count. */

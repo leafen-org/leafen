@@ -15,28 +15,23 @@ import { pastesTextOverHtml } from "../editor/pastedHtmlChoice";
 
 /**
  * Lines pasted in a field of words that keeps them — a comment box, a
- * database's text — as Notion's comment box and text cell take them (real
- * ⌘V, seen 2026-11-11; the two read a paste alike):
+ * database's text — as such a field takes them (real ⌘V):
  * - words copied here — within one block, its lines as ⇧Enter put them, or
  *   all of a line's words — keep their marks, mentions and lines;
- * - blocks copied (one or several, Esc ⌘C) are a line each, as Notion reads
- *   the HTML its copy of blocks gives (Leafen's copy, or any app's HTML,
- *   read the same way): a list item led by "• " or its number ("1. "), a
- *   to-do by "[ ]  ", a heading's words bold, a code block's lines code,
- *   another app's empty block an empty line (Leafen's copy, as Notion's,
- *   gives one none); their marks and links stay but no color, and a mention
- *   is its words — a page's a link to it, a date its date with no "@", a
- *   person "@이름" — an equation "$…$"; spaces stay as written (seen
- *   2026-11-11: "[ ]  " and two spaces after a mention kept);
+ * - blocks copied (one or several, Esc ⌘C) are a line each, as the HTML a
+ * copy of blocks gives is read (Leafen's copy, or any app's HTML, read
+ * the same way): a list item led by "• " or its number ("1. "), a to-do by
+ * "[ ] ", a heading's words bold, a code block's lines code, another app's
+ * empty block an empty line (Leafen's copy, gives one none); their marks
+ * and links stay but no color, and a mention is its words — a page's a link
+ * to it, a date its date with no "@", a person "@이름" — an equation "$…$";
+ * spaces stay as written;
  * - text alone has its Markdown's marks read across its lines (a list's,
  *   heading's or quote's marker stays words).
  * A line of words with no blocks around them reads as the field reads it,
- * its spaces and line breaks as written, as Notion's (seen 2026-11-11:
- * another app's "a  <b>b</b>  c" is "a  b  c", and "x⏎   y" two lines, in a
- * comment box, a text cell, a title cell and a page's line). Null where the
- * field didn't keep the lines as pasted
- * (a title's first line, words cut to a bound) or nothing reads, the words
- * then going in as text.
+ * its spaces and line breaks as written. Null where the field
+ * didn't keep the lines as pasted (a title's first line, words cut to a
+ * bound) or nothing reads, the words then going in as text.
  */
 export function pastedCellLines(data: DataTransfer, text: string, schema: Schema, maxHtml: number): TextSpan[] | null {
   if (pastedLines(data.getData("text/plain")) !== pastedLines(text)) return null;
@@ -68,7 +63,7 @@ function readPaste(data: DataTransfer, text: string, schema: Schema, maxHtml: nu
   // of words with no blocks, read as the field reads it but for its spaces and line breaks.
   const nativeBlocks = root.querySelectorAll("[data-native-block]").length;
   const words = nativeBlocks === 1 || !nativeBlocks && (root.querySelector("[data-native-text]") !== null || !blocks && !text.includes("\n"));
-  // Leafen's own copy of blocks gives an empty block no line, as Notion's copy gives it none (seen 2026-11-11).
+  // Leafen's own copy of blocks gives an empty block no line.
   const own = root.querySelector("[data-leafen-copy], [data-native-block]") !== null;
   const lines = readLines(root, { spaces: !blocks, leads: !words, empties: !own });
   const parser = SchemaParser.fromSchema(schema), spans: TextSpan[] = [];
@@ -164,7 +159,7 @@ function kindFrame(block: Element): Frame {
   return { prefix: `${number}. ` };
 }
 
-/** A block in big type (bigFontSize), a heading's bold line, as Notion's text cell reads it (seen 2026-11-13). */
+/** A block in big type (bigFontSize), a heading's bold line. */
 const bigBlock = (element: Element) => element instanceof HTMLElement && bigFontSize(element.style.fontSize);
 
 function blockFrame(element: Element): Frame {
@@ -178,7 +173,7 @@ function blockFrame(element: Element): Frame {
 
 /**
  * The pasted HTML's lines, each block's words one: `spaces` whether its loose
- * words keep their line breaks (Notion's copy of one block's words), `leads`
+ * words keep their line breaks (a copy of one block's words), `leads`
  * whether a line takes its block's lead (several blocks'), `empties` whether
  * an empty block is an empty line.
  */
@@ -251,8 +246,7 @@ const KEPT_SPACE = "\ue000";
 /**
  * A text's spaces as the field keeps them: a line break in the HTML's text
  * (and spaces around it) is one space, as a browser draws it, but several
- * spaces stay, as Notion's paste keeps them; `trailing` keeps a last space
- * that another follows.
+ * spaces stay; `trailing` keeps a last space that another follows.
  */
 function keptSpaces(text: string, trailing = false) {
   const spaced = text.replaceAll(KEPT_SPACE, "").replace(/[ \t]*(?:\r\n?|\n)[ \t\r\n]*/gu, " ").replace(/ {2,}/gu, (run) => KEPT_SPACE.repeat(run.length - 1) + " ");

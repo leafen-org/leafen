@@ -7,5 +7,8 @@
   "continueOnlineHint": "“Continue online only” keeps this device’s locked offline edits encrypted — they stay on this device and won’t sync until you unlock them with the right passphrase.",
   "wrongPassphrase": "That passphrase isn’t right",
   "unsupportedBrowser": "Local lock isn’t available in this browser",
-  "unsupportedBrowserApp": "Local lock isn’t available in this app"
+  "unsupportedBrowserApp": "Local lock isn’t available in this app",
+  "awayHint": "The server can’t be reached right now. Online only, no page opens until it can.",
+  "onlineOnlyAwayTitle": "This tab is online only",
+  "onlineOnlyAway": "Nothing shows while the server can’t be reached. Unlock to open the pages kept on this device."
 }

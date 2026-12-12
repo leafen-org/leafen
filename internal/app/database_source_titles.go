@@ -7,12 +7,11 @@ import (
 
 // An untitled database of several sources goes by its sources' names
 // listed, and among them a source it shows from another database by that
-// source's linked view's name, "〈원본〉 보기", as Notion's names it on the
-// screen (seen 2026-11-25 in Chrome at 1440, twice at different times: an
-// inline database of one source of its own and one it links opened alone
-// titled "C 및 X 보기" in its placeholder, its window and path the same and a
-// mention of it the same; one of two of its own and one linked "A, B, X 보기";
-// the data source picker's path to its own source "… / C 및 X 보기"). Its API
+// source's linked view's name, "〈원본〉 보기", on the screen: an inline
+// database of one source of its own and one it links opened alone is
+// titled "C 및 X 보기" in its placeholder, its window, path and a mention of
+// it the same; one of two of its own and one linked "A, B, X 보기"; the data
+// source picker's path to its own source "… / C 및 X 보기". Its API
 // names it by its own sources alone and so lists none (databaseNamingAPI);
 // its MCP fetch heads it as the screen does. Every list
 // carrying those names carries this mark with each (databaseSourceTitle), for

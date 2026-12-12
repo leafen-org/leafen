@@ -10,6 +10,8 @@
   "editProperty": "ویرایش ویژگی",
   "verified": "تأییدشده",
   "verifiedUntil": "تا {{date}}",
+  "verifiedForTip": "تأییدشده از {{start}} تا {{end}} ({{time}}) توسط <name>{{name}}</name>",
+  "verifiedOnTip": "تأییدشده در {{date}} توسط <name>{{name}}</name>",
   "verificationFilterVerified": "تأییدشده",
   "verificationFilterExpired": "منقضی‌شده",
   "verificationFilterEmpty": "خالی",

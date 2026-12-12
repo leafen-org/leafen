@@ -16,8 +16,8 @@ import styles from "./editorStyles.generated.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 /**
- * What blocks pasted from another page can be instead, as Notion's (seen
- * 2026-11-05): kept as pasted, a synced copy of them, their original page
+ * What blocks copied from another page can be instead: kept as pasted, a
+ * synced copy of them, their original page
  * becoming the synced block's original there, or a link to where they came
  * from. Blocks from another workspace's page are no synced copy there
  * (syncsHere).
@@ -32,8 +32,7 @@ export function PastedBlocksMenu({ adapter, request, anchor, onClose, run = chan
   const menuRef = useRef<HTMLDivElement>(null);
   const toast = useOptionalProductToast();
   const placement = usePopoverPlacement(menuRef, (size, viewport) => placeAround(popoverRectAt(anchor), size, viewport), [anchor], undefined, false);
-  // A menu at the caret: a press beside it goes on to the page whole (pressGoesOn), as beside the ":" menu (Notion's
-  // own paste menu not brought up in Chrome, 2026-11-26).
+  // A menu at the caret: a press beside it goes on to the page whole (pressGoesOn), as beside the ":" menu.
   const layer = useOverlayLayer(true, { kind: "caret-menu", ref: menuRef, onEscape: () => onClose(true), onOutsidePress: () => onClose(false) });
   const { blockIds, source } = request;
   const pasted = () => !adapter.readOnly && adapter.isCurrent() && !adapter.signal.aborted
@@ -47,7 +46,7 @@ export function PastedBlocksMenu({ adapter, request, anchor, onClose, run = chan
     const link = url.toString();
     let line: string | null = null;
     run(() => { line = replaceSelectedBlocks(adapter, new Set(blockIds), [{ type: "paragraph", content: { rich: [{ text: link, link }] }, plainText: link }]); });
-    // The link's line stays chosen, as the pasted blocks were (Notion's, seen 2026-11-05).
+    // The link's line stays chosen, as the pasted blocks were.
     if (line) choosePageBlocks(adapter.pageId, [line]);
   }
 
@@ -69,7 +68,7 @@ export function PastedBlocksMenu({ adapter, request, anchor, onClose, run = chan
   ];
   const picker = useNativeMenu({ items: actions, open: true, menuRef, label: blockItemText("pastedBlocks.options"),
     keyOf: item => item.id, textOf: item => item.label, onAction: item => item.choose(),
-    // Its first choice is the one already made, ready for Enter (Notion's, seen 2026-11-05),
+    // Its first choice is the one already made, ready for Enter,
     // shaded and never ringed as a pasted link's (PastedLinkMenu).
     menuOptions: { autoFocus: "first" } });
   return (

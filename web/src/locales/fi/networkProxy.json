@@ -29,6 +29,7 @@
   "saved": "Proxy on tallennettu ja käytössä.",
   "loading": "Ladataan verkkovälityspalvelinta…",
   "managedByApp": "Tämä palvelin on työpöytäsovelluksen oma: sen välityspalvelin asetetaan sovelluksen asetuksissa kohdassa Palvelintilit → Verkkovälityspalvelin.",
+  "phoneServer": "Tämä palvelin on puhelimen oma Leafen: se yhdistää suoraan ilman välityspalvelinta.",
   "readFailed": "Verkkovälityspalvelinta ei voitu lukea",
   "saveFailed": "Verkkovälityspalvelinta ei voitu tallentaa"
 }

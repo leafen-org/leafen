@@ -56,6 +56,13 @@
     { "goName": "errorCodeAdministratorOIDCClientIDRequired", "tsName": "oidcClientIdRequired", "value": "LEAFEN_ADMINISTRATOR_OIDC_CLIENT_ID_REQUIRED" },
     { "goName": "errorCodeAdministratorOIDCSecretRequired", "tsName": "oidcSecretRequired", "value": "LEAFEN_ADMINISTRATOR_OIDC_SECRET_REQUIRED" },
     { "goName": "errorCodeAdministratorOIDCScopesInvalid", "tsName": "oidcScopesInvalid", "value": "LEAFEN_ADMINISTRATOR_OIDC_SCOPES_INVALID" },
+    { "goName": "errorCodeAdministratorPlaceSearchProviderRequired", "tsName": "placeSearchProviderRequired", "value": "LEAFEN_ADMINISTRATOR_PLACE_SEARCH_PROVIDER_REQUIRED" },
+    { "goName": "errorCodeAdministratorPlaceSearchEndpointInvalid", "tsName": "placeSearchEndpointInvalid", "value": "LEAFEN_ADMINISTRATOR_PLACE_SEARCH_ENDPOINT_INVALID" },
+    { "goName": "errorCodeAdministratorPlaceSearchAPIKeyRequired", "tsName": "placeSearchApiKeyRequired", "value": "LEAFEN_ADMINISTRATOR_PLACE_SEARCH_API_KEY_REQUIRED" },
+    { "goName": "errorCodeAdministratorPlaceSearchAPIKeyIDRequired", "tsName": "placeSearchApiKeyIdRequired", "value": "LEAFEN_ADMINISTRATOR_PLACE_SEARCH_API_KEY_ID_REQUIRED" },
+    { "goName": "errorCodeAdministratorMapTileURLInvalid", "tsName": "mapTileUrlInvalid", "value": "LEAFEN_ADMINISTRATOR_MAP_TILE_URL_INVALID" },
+    { "goName": "errorCodeAdministratorMapAttributionRequired", "tsName": "mapAttributionRequired", "value": "LEAFEN_ADMINISTRATOR_MAP_ATTRIBUTION_REQUIRED" },
+    { "goName": "errorCodeAdministratorMapAttributionURLInvalid", "tsName": "mapAttributionUrlInvalid", "value": "LEAFEN_ADMINISTRATOR_MAP_ATTRIBUTION_URL_INVALID" },
     { "goName": "errorCodeAdministratorSettingsConflict", "tsName": "settingsConflict", "value": "LEAFEN_ADMINISTRATOR_SETTINGS_CONFLICT" },
     { "goName": "errorCodeAdministratorSettingsSaveFailed", "tsName": "settingsSaveFailed", "value": "LEAFEN_ADMINISTRATOR_SETTINGS_SAVE_FAILED" },
     { "goName": "errorCodeOutwardConnectionsOff", "tsName": "outwardConnectionsOff", "value": "LEAFEN_OUTWARD_CONNECTIONS_OFF" },
@@ -124,6 +131,9 @@
     { "goName": "errorCodeAdministratorAccountIdentityReused", "tsName": "administratorAccountIdentityReused", "value": "LEAFEN_ADMINISTRATOR_ACCOUNT_IDENTITY_REUSED" },
     { "goName": "errorCodeAdministratorAccountDisabled", "tsName": "administratorAccountDisabled", "value": "LEAFEN_ADMINISTRATOR_ACCOUNT_DISABLED" },
     { "goName": "errorCodeAdministratorAccountSelfMutation", "tsName": "administratorAccountSelfMutation", "value": "LEAFEN_ADMINISTRATOR_ACCOUNT_SELF_MUTATION" },
+    { "goName": "errorCodeAdministratorServerOwnerOnly", "tsName": "administratorServerOwnerOnly", "value": "LEAFEN_ADMINISTRATOR_SERVER_OWNER_ONLY" },
+    { "goName": "errorCodeAdministratorAccountServerOwner", "tsName": "administratorAccountServerOwner", "value": "LEAFEN_ADMINISTRATOR_ACCOUNT_SERVER_OWNER" },
+    { "goName": "errorCodeAdministratorServerOwnerNeedsAdministrator", "tsName": "administratorServerOwnerNeedsAdministrator", "value": "LEAFEN_ADMINISTRATOR_SERVER_OWNER_NEEDS_ADMINISTRATOR" },
     { "goName": "errorCodeAdministratorAccountOwnershipRequired", "tsName": "administratorAccountOwnershipRequired", "value": "LEAFEN_ADMINISTRATOR_ACCOUNT_OWNERSHIP_REQUIRED" },
     { "goName": "errorCodeAdministratorAccountTransferInvalid", "tsName": "administratorAccountTransferInvalid", "value": "LEAFEN_ADMINISTRATOR_ACCOUNT_TRANSFER_INVALID" },
     { "goName": "errorCodeAdministratorAccountCleanupFailed", "tsName": "administratorAccountCleanupFailed", "value": "LEAFEN_ADMINISTRATOR_ACCOUNT_CLEANUP_FAILED" },
@@ -138,6 +148,20 @@
       "tsValuesName": "administratorSetupPlatforms",
       "values": [
         { "goName": "setupPlatformRailway", "tsName": "railway", "value": "railway" }
+      ]
+    },
+    {
+      "tsName": "AdministratorServiceId",
+      "tsValuesName": "administratorServiceIds",
+      "values": [
+        { "goName": "administratorServicePages", "tsName": "pages", "value": "pages" }
+      ]
+    },
+    {
+      "tsName": "AdministratorServiceState",
+      "tsValuesName": "administratorServiceStates",
+      "values": [
+        { "goName": "administratorServiceRunning", "tsName": "running", "value": "running" }
       ]
     },
     {
@@ -349,7 +373,6 @@
         { "goName": "administratorContentOpenPage", "tsName": "openPage", "value": "open_page" },
         { "goName": "administratorContentBrowseFiles", "tsName": "browseFiles", "value": "browse_files" },
         { "goName": "administratorContentDownloadFile", "tsName": "downloadFile", "value": "download_file" },
-        { "goName": "administratorContentDisablePublic", "tsName": "disablePublic", "value": "disable_public" },
         { "goName": "administratorContentTrashPage", "tsName": "trashPage", "value": "trash_page" },
         { "goName": "administratorContentDeletePage", "tsName": "deletePage", "value": "delete_page" },
         { "goName": "administratorContentDeleteFile", "tsName": "deleteFile", "value": "delete_file" },
@@ -363,15 +386,6 @@
         { "goName": "administratorPagePlaceTeamspace", "tsName": "teamspace", "value": "teamspace" },
         { "goName": "administratorPagePlacePrivate", "tsName": "private", "value": "private" },
         { "goName": "administratorPagePlaceWorkspace", "tsName": "workspace", "value": "workspace" }
-      ]
-    },
-    {
-      "tsName": "AdministratorWorkspacePublicKind",
-      "tsValuesName": "administratorWorkspacePublicKinds",
-      "values": [
-        { "goName": "administratorPublicSite", "tsName": "site", "value": "site" },
-        { "goName": "administratorPublicForm", "tsName": "form", "value": "form" },
-        { "goName": "administratorPublicLink", "tsName": "link", "value": "link" }
       ]
     },
     {
@@ -445,7 +459,8 @@
         { "goName": "HomeAddress", "jsonName": "homeAddress", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "CodeGiven", "jsonName": "codeGiven", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "Platform", "jsonName": "platform", "goType": "string", "tsType": "AdministratorSetupPlatform", "optional": true },
-        { "goName": "AddressHidden", "jsonName": "addressHidden", "goType": "bool", "tsType": "boolean", "optional": true }
+        { "goName": "AddressHidden", "jsonName": "addressHidden", "goType": "bool", "tsType": "boolean", "optional": true },
+        { "goName": "RestoreFailed", "jsonName": "restoreFailed", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {
@@ -509,6 +524,7 @@
         { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "AdministratorAccountStatus" },
         { "goName": "Verified", "jsonName": "verified", "goType": "bool", "tsType": "boolean" },
         { "goName": "Administrator", "jsonName": "administrator", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Owner", "jsonName": "owner", "goType": "bool", "tsType": "boolean" },
         { "goName": "OrganizationSuspended", "jsonName": "organizationSuspended", "goType": "bool", "tsType": "boolean" },
         { "goName": "TwoStep", "jsonName": "twoStep", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "WorkspaceCount", "jsonName": "workspaceCount", "goType": "int64", "tsType": "number" },
@@ -561,7 +577,8 @@
       "fields": [
         { "goName": "Items", "jsonName": "items", "goType": "[]administratorManagedAccount", "tsType": "AdministratorManagedAccount[]" },
         { "goName": "AuthorityRevision", "jsonName": "authorityRevision", "goType": "int64", "tsType": "number" },
-        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" }
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" },
+        { "goName": "ServerOwnerID", "jsonName": "serverOwnerId", "goType": "string", "tsType": "string" }
       ]
     },
     {
@@ -638,6 +655,23 @@
       ]
     },
     {
+      "goName": "administratorService",
+      "tsName": "AdministratorService",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "AdministratorServiceId" },
+        { "goName": "State", "jsonName": "state", "goType": "string", "tsType": "AdministratorServiceState" },
+        { "goName": "People", "jsonName": "people", "goType": "int64", "tsType": "number" },
+        { "goName": "StorageBytes", "jsonName": "storageBytes", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "administratorServiceList",
+      "tsName": "AdministratorServiceList",
+      "fields": [
+        { "goName": "Items", "jsonName": "items", "goType": "[]administratorService", "tsType": "AdministratorService[]" }
+      ]
+    },
+    {
       "goName": "administratorAuditEvent",
       "tsName": "AdministratorAuditEvent",
       "fields": [
@@ -706,7 +740,8 @@
       "fields": [
         { "goName": "Page", "jsonName": "page", "goType": "administratorWorkspacePage", "tsType": "AdministratorWorkspacePage" },
         { "goName": "Markdown", "jsonName": "markdown", "goType": "string", "tsType": "string" },
-        { "goName": "Truncated", "jsonName": "truncated", "goType": "bool", "tsType": "boolean" }
+        { "goName": "Truncated", "jsonName": "truncated", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Closed", "jsonName": "closed", "goType": "bool", "tsType": "boolean" }
       ]
     },
     {
@@ -756,30 +791,6 @@
       "fields": [
         { "goName": "Items", "jsonName": "items", "goType": "[]administratorWorkspaceStoragePerson", "tsType": "AdministratorWorkspaceStoragePerson[]" },
         { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "*string", "tsType": "string | null" }
-      ]
-    },
-    {
-      "goName": "administratorWorkspacePublicItem",
-      "tsName": "AdministratorWorkspacePublicItem",
-      "fields": [
-        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "AdministratorWorkspacePublicKind" },
-        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
-        { "goName": "PageID", "jsonName": "pageId", "goType": "string", "tsType": "string" },
-        { "goName": "Title", "jsonName": "title", "goType": "string", "tsType": "string" },
-        { "goName": "TitleSpans", "jsonName": "titleSpans", "goType": "[]graphTextSpan", "tsType": "import(\"./lib/modelTypes/content\").TextSpan[]", "optional": true },
-        { "goName": "PageKind", "jsonName": "pageKind", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "ViewBlock", "jsonName": "viewBlock", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true },
-        { "goName": "Path", "jsonName": "path", "goType": "string", "tsType": "string" },
-        { "goName": "PublishedByName", "jsonName": "publishedByName", "goType": "string", "tsType": "string" },
-        { "goName": "PublishedAt", "jsonName": "publishedAt", "goType": "string", "tsType": "string" }
-      ]
-    },
-    {
-      "goName": "administratorWorkspacePublicList",
-      "tsName": "AdministratorWorkspacePublicList",
-      "fields": [
-        { "goName": "Items", "jsonName": "items", "goType": "[]administratorWorkspacePublicItem", "tsType": "AdministratorWorkspacePublicItem[]" }
       ]
     },
     {
@@ -1034,6 +1045,8 @@
         { "goName": "LatestVersion", "jsonName": "latestVersion", "goType": "string", "tsType": "string" },
         { "goName": "Newer", "jsonName": "newer", "goType": "bool", "tsType": "boolean" },
         { "goName": "Security", "jsonName": "security", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SeenVersion", "jsonName": "seenVersion", "goType": "string", "tsType": "string" },
+        { "goName": "Marked", "jsonName": "marked", "goType": "bool", "tsType": "boolean" },
         { "goName": "NotesURL", "jsonName": "notesUrl", "goType": "string", "tsType": "string" },
         { "goName": "UpgradeURL", "jsonName": "upgradeUrl", "goType": "string", "tsType": "string" },
         { "goName": "UpgradeRuns", "jsonName": "upgradeRuns", "goType": "string", "tsType": "\"container\" | \"app\" | \"server\" | \"phone\"" },
@@ -1593,7 +1606,8 @@
       "fields": [
         { "goName": "Schedule", "jsonName": "schedule", "goType": "administratorScheduledBackup", "tsType": "AdministratorScheduledBackup" },
         { "goName": "BackupStarted", "jsonName": "backupStarted", "goType": "bool", "tsType": "boolean" },
-        { "goName": "AlreadyRunning", "jsonName": "alreadyRunning", "goType": "bool", "tsType": "boolean" }
+        { "goName": "AlreadyRunning", "jsonName": "alreadyRunning", "goType": "bool", "tsType": "boolean" },
+        { "goName": "RestoreNext", "jsonName": "restoreNext", "goType": "string", "tsType": "string" }
       ]
     },
     {

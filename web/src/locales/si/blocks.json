@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ගොනුව",
+      "insertLabel": "ගොනුව",
       "description": "උඩුගත කරන්න හෝ සබැඳියකින් කාවැද්දන්න"
     },
     "child_database": {

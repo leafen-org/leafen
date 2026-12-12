@@ -35,13 +35,16 @@ type databaseAutomationEvaluationCandidate struct {
 	CapturedFrontier   int    `db:"captured_frontier"`
 	DefinitionID       string `db:"definition_id"`
 	DefinitionRevision int    `db:"definition_revision"`
-	UpdatedFrontier    int    `db:"updated_frontier"`
-	DefinitionStatus   string `db:"definition_status"`
-	TriggerType        string `db:"trigger_type"`
-	ScopeType          string `db:"scope_type"`
-	ViewID             string `db:"view_id"`
-	TriggerJSON        string `db:"trigger_json"`
-	ActionJSON         string `db:"action_json"`
+	// DefinitionCreated is when the automation was made: one made after a
+	// page was added doesn't wait on its adding.
+	DefinitionCreated int64  `db:"definition_created"`
+	UpdatedFrontier   int    `db:"updated_frontier"`
+	DefinitionStatus  string `db:"definition_status"`
+	TriggerType       string `db:"trigger_type"`
+	ScopeType         string `db:"scope_type"`
+	ViewID            string `db:"view_id"`
+	TriggerJSON       string `db:"trigger_json"`
+	ActionJSON        string `db:"action_json"`
 	// DefinitionName is what the automation, or a button, is called: the
 	// name its notifications say they come from.
 	DefinitionName string `db:"definition_name"`
@@ -56,6 +59,8 @@ type databaseAutomationEvaluationState struct {
 	statusProperties map[string]storedDatabaseQueryProperty
 	// graphChange gathers what the chunk's automations changed in its page's graph (database_automation_changed_parts.go).
 	graphChange *databaseAutomationGraphChange
+	// rowsAdded are when the rows an edit is about were added (databaseAutomationEditFoldedIntoAdding).
+	rowsAdded map[string]int64
 }
 
 type databaseAutomationRowHeader struct {
@@ -73,6 +78,7 @@ func newDatabaseAutomationEvaluationState(graphChange *databaseAutomationGraphCh
 		viewContexts:     map[string]databaseQueryContext{},
 		statusProperties: map[string]storedDatabaseQueryProperty{},
 		graphChange:      graphChange,
+		rowsAdded:        map[string]int64{},
 	}
 }
 
@@ -233,15 +239,22 @@ func evaluateDatabaseAutomationCandidate(
 		}
 		// A status's whole group is the options in it as it runs.
 		databaseAutomationStatusGroupsAsOptions(app, state, candidate, &trigger)
-		// The row as the edit left it, for a trigger that names what it holds.
-		values := map[string]graphRowValue{}
-		_ = json.Unmarshal([]byte(candidate.RowSnapshotJSON), &values)
-		if databaseAutomationTriggerMatches(trigger, candidate.EventType, candidate.ChangedPropertyIDs, values) {
+		// The row as the edit left it, for a trigger that names what it holds;
+		// a page added as it runs, an edit made meanwhile being the adding's.
+		folded, err := databaseAutomationEditFoldedIntoAdding(app, state, candidate)
+		if err != nil {
+			return false, err
+		}
+		if folded {
+			return false, insertDatabaseAutomationOutcome(app, candidate, status, "", resultJSON)
+		}
+		values, changedPropertyIDs := databaseAutomationTriggerRow(candidate)
+		if databaseAutomationTriggerMatches(trigger, candidate.EventType, changedPropertyIDs, values) {
 			// What stops the automation is the step that fails, which its
 			// panel names. It runs with the rights of whoever last saved or
-			// turned it on, as Notion's runs for anyone's change — a person
+			// turned it on, so it runs for anyone's change — a person
 			// who may edit only the row, or read only the database, sets it
-			// off without stopping it for everyone (seen 2026-10-15).
+			// off without stopping it for everyone.
 			reason := databaseAutomationPausedReasonPermission
 			authorization, err := state.authorize(app, candidate)
 			// dropped read: words of the pause only; unread, it is paused for permission
@@ -295,8 +308,8 @@ func evaluateDatabaseAutomationCandidate(
 							if dlpErr != nil {
 								reason = databaseAutomationPausedReasonDlp
 							} else {
-								// What it changes reads as Leafen's, as Notion writes it as its system
-								// user (seen 2026-11-05); the person's authority ran it.
+								// What it changes reads as Leafen's, the system user's; the person's
+								// authority ran it.
 								plan.SystemAuthored = true
 								changed, applyErr := state.applyPlan(app, doc, authorization, plan, dlpScanner)
 								if applyErr == nil {

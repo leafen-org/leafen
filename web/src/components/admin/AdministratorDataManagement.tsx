@@ -269,7 +269,7 @@ function BackupFileSection({ session }: { session: Session }) {
         ) : null}
         {/* Why it failed and what to do, under the failed file it tells of:
             below the file kept from before, the sentence read as that file's
-            and lay past the settings window's fold (seen 2026-12-06 on Windows). */}
+            and lay past the settings window's fold. */}
         {job?.status === "failed" ? <p className={styles.errorText} role="alert" data-backup-failed-help>{t(backupFailedKey(job.errorCode))}</p> : null}
         {/* What the system said, as agents read it (backup_failure_reason.go). */}
         {job?.status === "failed" && job.errorReason ? (

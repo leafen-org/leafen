@@ -10,7 +10,7 @@ import (
 )
 
 // Someone outside an organization a page of which is shared with them by
-// email comes into it as a guest, as in Notion: at once when the address
+// email comes into it as a guest: at once when the address
 // belongs to an account that verified it, or when an account verifies it
 // later. A guest opens only the pages shared with them. An organization
 // whose sharing security settings keep out guests or emails outside it

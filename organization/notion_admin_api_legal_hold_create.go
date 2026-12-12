@@ -2,6 +2,7 @@ package organization
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -39,56 +40,73 @@ type normalizedNotionAdminLegalHoldCreate struct {
 	RequestHash string
 }
 
+// normalizeNotionAdminLegalHoldCreate reads a create request whose body
+// body read, refusing every field that is wrong in one refusal.
 func normalizeNotionAdminLegalHoldCreate(
 	request notionAdminLegalHoldCreateRequest,
+	body *leafen.NotionAdminBody,
 	idempotencyHeaders []string,
 	identity leafen.NotionAdminIdentity,
 ) (normalizedNotionAdminLegalHoldCreate, error) {
 	name := strings.TrimSpace(request.Name)
-	if name == "" || utf8.RuneCountInString(name) > leafen.LegalHoldMaxNameRunes ||
-		request.StartDate == nil || !finiteNotionAdminNumber(*request.StartDate) ||
-		request.UserIDs == nil || request.UserInteractionType == nil {
-		return normalizedNotionAdminLegalHoldCreate{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, fmt.Sprintf("name (up to %d characters), start_date, user_ids and user_interaction_type are required.", leafen.LegalHoldMaxNameRunes))
+	if name == "" {
+		body.RefuseField("name", fmt.Sprintf("name is required: the hold's name, up to %d characters.", leafen.LegalHoldMaxNameRunes))
+	} else if count := utf8.RuneCountInString(name); count > leafen.LegalHoldMaxNameRunes {
+		body.Refuse(fmt.Sprintf("name is up to %d characters, not %d.", leafen.LegalHoldMaxNameRunes, count))
+	}
+	if request.StartDate == nil || !finiteNotionAdminNumber(*request.StartDate) {
+		body.RefuseField("start_date", "start_date is required: a number, the Unix time in seconds the hold keeps from.")
 	}
 	if request.EndDate != nil && (!finiteNotionAdminNumber(*request.EndDate) ||
-		*request.EndDate < *request.StartDate) {
-		return normalizedNotionAdminLegalHoldCreate{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, "end_date must be a number not before start_date.")
+		request.StartDate != nil && *request.EndDate < *request.StartDate) {
+		body.RefuseField("end_date", "end_date must be a number not before start_date.")
 	}
 	if request.Description != nil &&
 		utf8.RuneCountInString(*request.Description) > leafen.NotionAdminLegalHoldMaxDescriptionRunes {
-		return normalizedNotionAdminLegalHoldCreate{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, fmt.Sprintf("description is up to %d characters.", leafen.NotionAdminLegalHoldMaxDescriptionRunes))
+		body.Refuse(fmt.Sprintf("description is up to %d characters.", leafen.NotionAdminLegalHoldMaxDescriptionRunes))
 	}
 	if request.Icon != nil && utf8.RuneCountInString(*request.Icon) > leafen.NotionAdminLegalHoldMaxIconRunes {
-		return normalizedNotionAdminLegalHoldCreate{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, fmt.Sprintf("icon is up to %d characters.", leafen.NotionAdminLegalHoldMaxIconRunes))
+		body.Refuse(fmt.Sprintf("icon is up to %d characters.", leafen.NotionAdminLegalHoldMaxIconRunes))
 	}
 
-	interactions := append([]string(nil), (*request.UserInteractionType)...)
-	mask, valid := notionAdminLegalHoldInteractionMask(interactions)
-	if !valid {
-		return normalizedNotionAdminLegalHoldCreate{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, "user_interaction_type takes page.created, page.edited and page.viewed, at least one.")
-	}
-	interactions, err := notionAdminLegalHoldInteractions(mask)
-	if err != nil {
-		return normalizedNotionAdminLegalHoldCreate{}, err
-	}
-	publicUsers := append([]string(nil), (*request.UserIDs)...)
-	internalUsers := make([]string, 0, len(publicUsers))
-	seenUsers := make(map[string]struct{}, len(publicUsers))
-	for _, publicID := range publicUsers {
-		internalID, err := leafen.ResolveNotionUserIdentityFilter(publicID)
-		if err != nil {
-			return normalizedNotionAdminLegalHoldCreate{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, "user_ids has an entry that isn't a user ID.")
+	mask, interactions := 0, []string(nil)
+	if request.UserInteractionType == nil {
+		body.RefuseField("user_interaction_type", "user_interaction_type is required: an array of page.created, page.edited and page.viewed, at least one.")
+	} else if kinds, valid := notionAdminLegalHoldInteractionMask(*request.UserInteractionType); !valid {
+		shown, _ := json.Marshal(*request.UserInteractionType)
+		body.Refuse("user_interaction_type takes page.created, page.edited and page.viewed, at least one, not `" + string(shown) + "`.")
+	} else {
+		mask = kinds
+		var err error
+		if interactions, err = notionAdminLegalHoldInteractions(mask); err != nil {
+			return normalizedNotionAdminLegalHoldCreate{}, err
 		}
-		if _, duplicate := seenUsers[internalID]; duplicate {
-			continue
+	}
+	internalUsers := []string{}
+	if request.UserIDs == nil {
+		body.RefuseField("user_ids", "user_ids is required: an array of the user IDs the hold keeps.")
+	} else {
+		seenUsers := make(map[string]struct{}, len(*request.UserIDs))
+		for index, publicID := range *request.UserIDs {
+			internalID, err := leafen.ResolveNotionUserIdentityFilter(publicID)
+			if err != nil {
+				body.Refuse(fmt.Sprintf("user_ids[%d] isn't a user ID: `%s`.", index, publicID))
+				continue
+			}
+			if _, duplicate := seenUsers[internalID]; duplicate {
+				continue
+			}
+			seenUsers[internalID] = struct{}{}
+			internalUsers = append(internalUsers, internalID)
 		}
-		seenUsers[internalID] = struct{}{}
-		internalUsers = append(internalUsers, internalID)
 	}
 	sort.Strings(internalUsers)
 
 	mutationID, err := notionAdminLegalHoldMutationID(idempotencyHeaders)
 	if err != nil {
+		body.Refuse(leafen.NotionAdminValidationReason(err))
+	}
+	if err := body.Refusal(errLegalHoldInvalid); err != nil {
 		return normalizedNotionAdminLegalHoldCreate{}, err
 	}
 	reason := "Notion Admin API legal hold"

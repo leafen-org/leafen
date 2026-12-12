@@ -1,4 +1,4 @@
-/* A version's inline database on the page's own line takes the row Notion's
+/* A version's inline database on the page's own line takes the row the
    preview gives it, the preview's column or, while the page behind the
    history is narrow, that less 152 (usePageHistoryColumnRoom: 333 at 860,
    573 at 1100 with the sidebar open, 900 at 1440), starting with the
@@ -10,8 +10,8 @@
 }
 
 /* An inline database's table keeps 15px of room under the 12px past its
-   last row, as Notion's preview keeps room for its table's scrollbar
-   (measured 2026-11-30 at 1440, dark: the database block 288 high round a
+   last row, room for its table's scrollbar
+   (the database block 288 high round a
    40px name line, a 221px table, 12 and 15; the line after it 27px under the
    table, PageHistoryDatabaseTable.module.css), which a database tinted whole
    leaves on the block's tint alone (PageHistoryChangeMarks.module.css). */
@@ -27,9 +27,7 @@
 }
 
 /* Its tools fold by its row's width, under 480 only "⤢" and settings
-   staying, as Notion's preview (seen 2026-11-30: the row narrowed past 480
-   at 1440, and 333 and 473 wide at 860 and 1000, with tabs or picker
-   alike, 573 and 625 not): its name's line holds them 16px short of the
+   staying: its name's line holds them 16px short of the
    row, its tab bar (PageHistoryInlineDatabase.module.css) 8px. */
 .name {
   container: history-database-name / inline-size;
@@ -48,7 +46,7 @@
 }
 
 /* On a touch screen the database keeps the column and its tools as they
-   were: Notion's iPad and iPhone preview of one was not measured. */
+   were. */
 [data-page-history-touch-preview] .name[data-history-database-row] {
   width: auto;
 }

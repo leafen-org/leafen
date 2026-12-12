@@ -10,11 +10,11 @@ import (
 
 // A person's favorite database pages — a database's rows and templates,
 // which the sidebar's page list doesn't carry — come with the first batch's
-// favorites, as Notion lists them among the sidebar's and the library's
-// favorites (seen 2026-10-30); what each shows is read as the library reads
+// favorites, listed among the sidebar's and the library's favorites; what
+// each shows is read as the library reads
 // rows it doesn't hold. So does People's own database page, which is in no
-// one's page list (people_database.go) and which Notion's library lists
-// among the favorites of whoever stars it (seen 2026-11-16). Only pages the
+// one's page list (people_database.go) and which the library lists among
+// the favorites of whoever stars it. Only pages the
 // person can still read are listed, every one of them: one they no longer
 // read is left out before any is counted, so it takes no place of another.
 
@@ -31,7 +31,7 @@ func bootstrapDatabasePageFavorites(app core.App, principalID string) ([]pageFav
 // (bootstrap_page_changes.go): a row's page the person made a favorite, or
 // one renamed elsewhere, comes with its favorite as the first batch has it,
 // not among the pages the person may no longer see, which would take it out
-// of the favorites until the list was read whole again (seen 2026-11-16 in
+// of the favorites until the list was read whole again (as it did in
 // a workspace whose pages kept changing).
 func changedDatabasePageFavorites(app core.App, principalID string, ids []string) ([]pageFavoriteProjection, error) {
 	if len(ids) == 0 {

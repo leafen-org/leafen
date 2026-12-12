@@ -20,8 +20,8 @@ type rollupReachedSource struct {
 // values read past their own relations (databaseComputedReach): one showing
 // the related rows' relation names that relation's rows, one rolling up the
 // related rows' rollup goes on through its relation, and one rolling up a
-// related formula reads what that formula reads, as Notion shows them
-// wherever those databases are.
+// related formula reads what that formula reads, wherever those
+// databases are.
 func loadRollupReachedSources(app core.App, owner, workspaceID, pageID string) ([]rollupReachedSource, error) {
 	members := []string{}
 	if err := app.DB().NewQuery(`

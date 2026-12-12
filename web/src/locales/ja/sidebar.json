@@ -44,6 +44,9 @@
   "logOut": "ログアウト",
   "logOutNoEmailTitle": "このデバイスからログアウトしますか？",
   "logOutNoEmailBody": "このブラウザがこのアカウントに入る唯一の方法です。再び入るには、ログイン済みの別のデバイスか、管理者から受け取るコードが必要です。設定 → アカウントで、先にパスワードまたはパスキーを設定しておくこともできます。",
+  "logOutNoEmailBodyApp": "このアプリがこのアカウントにログインする唯一の方法です。再度ログインするには、ログイン済みの別のデバイスか、管理者が発行するコードが必要です。事前に「設定」→「アカウント」でパスワードまたはパスキーを設定できます。",
+  "logOutWayBackUnreadBody": "サーバーに接続できないため、このアカウントにこのブラウザ以外のログイン方法があるか確認できませんでした。他に方法がない場合は、ログイン済みの別のデバイスか、管理者が発行するコードでしか再度ログインできません。",
+  "logOutWayBackUnreadBodyApp": "サーバーに接続できないため、このアカウントにこのアプリ以外のログイン方法があるかどうかを確認できませんでした。他の方法がない場合、再度ログインするには、ログイン済みの別のデバイスか、管理者から発行されたコードが必要です。",
   "remoteSignOutUnresolved": "このデバイスからはログアウトしましたが、サーバーのセッションはまだ開いたままです。もう一度お試しいただくか、管理者に問い合わせてください。",
   "retryRemoteSignOut": "やり直す",
   "pendingSignOutTitle": "同期されていない変更を破棄しますか？",
@@ -71,6 +74,7 @@
   "quickFind": "検索",
   "shared": "シェア",
   "sharedPages": "シェア",
+  "startCollaboration": "コラボレーションを始める",
   "templates": "テンプレート",
   "trash": "ごみ箱",
   "workspaceActions": "ワークスペースのアクション",
@@ -139,7 +143,7 @@
   "searchViews": "ビューを検索…",
   "openDatabase": "データベースを開く",
   "profiles": {
-    "addAccount": "アカウントを追加",
+    "addAccount": "別のアカウントを追加",
     "thisDevice": "このデバイス",
     "openOwnSpace": "このコンピューターで自分専用のスペースを開く",
     "accountOptions": "アカウントのオプション",
@@ -209,6 +213,8 @@
   "membershipAskMessage": "メッセージを追加",
   "membershipAskReason": "理由（任意）",
   "membershipAskBand": "ゲストとしてアクセスしています。メンバーはワークスペース全体を利用できます。",
+  "membershipAskBandNamed": "{{workspace}}にはゲストとしてアクセスしています。メンバーはワークスペース全体を利用できます。",
+  "membershipAskBandSend": "メンバーシップをリクエストする",
   "membershipAskSheetTitle": "{{workspace}}への参加をリクエスト",
   "closeNewMenu": "新規作成メニューを閉じる",
   "newMenuPage": "ページ",
@@ -242,7 +248,7 @@
   "tabPresets": "ワークスペースプリセット",
   "presetAdded": "{{name}}プリセットを追加しました",
   "accountsAndWorkspaces": "アカウントとワークスペース",
-  "phoneAddAccount": "別のアカウントを追加する",
+  "phoneAddAccount": "別のアカウントを追加",
   "connectAgent": "AIエージェントを接続",
   "appsPlace": "アプリ",
   "moreMenu": "さらに表示",
@@ -254,5 +260,6 @@
   "manualOrderConfirm": "代わりに手動の並べ替えを使用しますか？",
   "manualOrderConfirmDetail": "{{section}}で以前に設定した手動の並び順は失われます。",
   "manualOrderConfirmAction": "手動に切り替える",
-  "githubSupport": "GitHubでLeafenをサポート"
+  "githubSupport": "GitHubでLeafenをサポート",
+  "workspaceUnread": "ワークスペース未読み込み"
 }

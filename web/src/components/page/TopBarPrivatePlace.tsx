@@ -3,12 +3,13 @@ import { FillChevronDown, LockIcon } from "@/icons/leafen";
 import { styles } from "./topBarStyles";
 
 /**
- * A private page's place after its path, as Notion's (seen 2026-10-28): a
- * top page only its reader can open reads "🔒 개인 페이지 ⌄", is tipped
- * "본인만 액세스 가능 / 클릭하여 옮기기" beside it, and opens the move
- * popover under it. A page under another, or one others share, has none.
- * Its ⌄ is Notion's filled chevron at 11px in the third icon colour, 5 after
- * the words (seen 2026-12-08 at 1440 in dark, dpr 1, in two tabs).
+ * A private page's place after its path: a top page only its reader can open
+ * reads "🔒 개인 페이지 ⌄", is tipped "본인만 액세스 가능 / 클릭하여 옮기기"
+ * beside it, and opens the move popover under it — locked too, before its
+ * lock's chip, where the page's menu has no 옮기기 (TopBar's `movable`). A
+ * page under another, or one others share, has none.
+ * Its ⌄ is a filled chevron at 11px in the third icon colour, 5 after the
+ * words.
  */
 export function TopBarPrivatePlace({ onMove }: { onMove: (from: HTMLElement) => void }) {
   const { t } = useTranslation(["topBar", "sidebar"]);

@@ -9,7 +9,7 @@ type TourStep = { key: string; anchor: (database: HTMLElement) => DOMRect | null
 
 const rectOf = (element: Element | null) => element?.getBoundingClientRect() ?? null;
 
-/** The rect around a view's tabs, its "+" and "⋯" left out (Notion's ring, seen 2026-11-06). */
+/** The rect around a view's tabs, its "+" and "⋯" left out. */
 function tabsRect(database: HTMLElement) {
   const tabs = [...database.querySelectorAll("[data-view-tabs] [role=tab]")].map((tab) => tab.getBoundingClientRect());
   if (!tabs.length) return rectOf(database.querySelector("[data-view-tabs]"));
@@ -23,9 +23,9 @@ const views: TourStep = { key: "views", anchor: tabsRect };
 const customize: TourStep = { key: "customize", anchor: (database) => rectOf(database.querySelector("[data-database-settings-trigger]")) };
 
 /**
- * The templates' tours, as Notion's: its new button, its views, its view
- * settings — the task tracker's (seen 2026-11-06), and the goal tracker's
- * the same, its first step adding a goal (seen 2026-12-07, two tabs).
+ * The templates' tours: its new button, its views, its view settings —
+ * the task tracker's, and the goal tracker's the same, its first step
+ * adding a goal.
  */
 const TOURS: Record<string, readonly TourStep[]> = {
   tasks: [{ key: "newItem", anchor: newButton }, views, customize],
@@ -38,10 +38,10 @@ export function databaseTourKnown(tour: string | undefined) {
 }
 
 /**
- * A template's tour over its database (Notion's, seen 2026-11-06): one
- * 250px tip at a time 22px under what it points at, joined to it by a line,
- * a ring round that; its title, words, ● ● ● for the steps, "뒤로가기" and
- * "다음" (the last "완료"), and × to leave. Escape leaves too.
+ * A template's tour over its database: one 250px tip at a time 22px under
+ * what it points at, joined to it by a line, a ring round that; its title,
+ * words, ● ● ● for the steps, "뒤로가기" and "다음" (the last "완료"), and × to
+ * leave. Escape leaves too.
  */
 export function DatabaseStartTour({ tour, database, onClose }: { tour: string; database: () => HTMLElement | null; onClose: () => void }) {
   const { t } = useTranslation("databaseView");

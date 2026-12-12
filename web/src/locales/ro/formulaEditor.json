@@ -6,6 +6,7 @@
   "preview": "Previzualizare:",
   "previewSearch": "Căutare",
   "pickPreview": "Selectează pagina",
+  "previewSheetTitle": "Previzualizează rezultatul formulei unei pagini",
   "noRows": "Nicio pagină de previzualizat",
   "syntaxCheck": "Validarea sintaxei",
   "valid": "Valid",
@@ -101,7 +102,8 @@
     "workdayCalendar": "„{{calendar}}” nu este un calendar cunoscut de {{name}}(). Leafen are: {{calendars}}.",
     "numberFormat": "Format numeric nevalid „{{format}}”.",
     "unsafePattern": "Expresiile regulate nu pot repeta un grup care se repetă deja, ca (a+)+.",
-    "libraryCall": "{{name}}() nu a putut rula."
+    "libraryCall": "{{name}}() nu a putut rula.",
+    "cycle": "Această formulă ajunge să se citească pe sine, așa că nu poate calcula o valoare."
   },
   "operators": {
     "plus": "Adună două valori.",

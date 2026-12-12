@@ -31,46 +31,61 @@ import { viewsRead } from "./viewConfigRead";
 const BOOTSTRAP_CACHE_KEY = "default";
 
 const GRAPH_SNAPSHOT_ID = "__leafen_complete_content_graph_v1__";
-// A graph's rows are kept a thousand to a record beside its blocks, each
-// sealed in its own turn, and a part whose rows are all as last kept is the
+// A graph's blocks and its rows are kept a thousand to a record, each part
+// sealed in its own turn, and a part whose items are all as last kept is the
 // same record again, sealed once (recordCacheSealedStorage.ts) and not
 // written again (recordCacheIndexedDbStorage.ts): a table of 100,000 rows in
 // one record held the main thread a quarter second to seal and again to
 // size, each time a value changed, and split into parts it was cut and
 // written whole again, some 30 ms each time (2026-11-11). Only the parts
-// whose rows changed are cut anew.
+// whose items changed are cut anew. Kept a block to a record, a page's copy
+// was written whole for any change of it, and 30,000 lines just pasted made
+// 30,000 writes the browser answered one by one on the page's busy thread:
+// the device's store was held 5 s at CPU x1 and 15 s at x4, the changes
+// waiting to be sent behind it, and again once the server had them all
+// (2026-12-10). A copy kept a block to a record before is read as it is.
 const GRAPH_ROWS_ID = "__leafen_content_graph_rows_v1__:";
-const ROWS_PER_RECORD = 1_000;
-const KEPT_ROW_TABLES = 8;
+const GRAPH_BLOCKS_ID = "__leafen_content_graph_blocks_v1__:";
+const ITEMS_PER_RECORD = 1_000;
+const KEPT_PART_TABLES = 8;
 const READ_STEP = 100;
 
 type GraphRest = Omit<ContentGraph, "blocks" | "rows"> & { rows?: ContentGraph["rows"] };
 type StoredGraphRows = { readonly rows: readonly ContentGraph["rows"][number][] };
-// The rows' records each graph table was last kept with.
-const keptRowRecords = new Map<string, StoredGraphRows[]>();
+type StoredGraphBlocks = { readonly blocks: readonly ContentGraph["blocks"][number][] };
+type Part<T> = Readonly<Record<string, readonly T[]>>;
+// The parts each graph table's rows and blocks were last kept with.
+const keptRowParts = new Map<string, Part<unknown>[]>();
+const keptBlockParts = new Map<string, Part<unknown>[]>();
 
-function rowRecords(table: string, rows: ContentGraph["rows"]): Array<{ id: string; value: StoredGraphRows }> {
-  const before = keptRowRecords.get(table) ?? [];
-  const parts: StoredGraphRows[] = [];
-  for (let start = 0; start < rows.length; start += ROWS_PER_RECORD) {
-    const end = Math.min(rows.length, start + ROWS_PER_RECORD);
-    const kept = before[parts.length];
-    parts.push(kept && sameRows(kept.rows, rows, start, end)
-      ? kept : Object.freeze({ rows: Object.freeze(rows.slice(start, end)) }));
+/** `items` kept a thousand to a record under `name`, each part as last kept where its items are the very same ones. */
+function partRecords<T>(kept: Map<string, Part<unknown>[]>, prefix: string, name: string, table: string, items: readonly T[]) {
+  const before = (kept.get(table) ?? []) as Part<T>[];
+  const parts: Part<T>[] = [];
+  for (let start = 0; start < items.length; start += ITEMS_PER_RECORD) {
+    const end = Math.min(items.length, start + ITEMS_PER_RECORD);
+    const was = before[parts.length];
+    parts.push(was && sameItems(was[name], items, start, end)
+      ? was : Object.freeze({ [name]: Object.freeze(items.slice(start, end)) }));
   }
-  // The pages kept last are the ones kept again; older ones let their rows go.
-  keptRowRecords.delete(table);
-  keptRowRecords.set(table, parts);
-  if (keptRowRecords.size > KEPT_ROW_TABLES) keptRowRecords.delete(keptRowRecords.keys().next().value!);
-  return parts.map((value, index) => ({ id: `${GRAPH_ROWS_ID}${String(index).padStart(6, "0")}`, value }));
+  // The pages kept last are the ones kept again; older ones let their parts go.
+  kept.delete(table);
+  kept.set(table, parts);
+  if (kept.size > KEPT_PART_TABLES) kept.delete(kept.keys().next().value!);
+  return parts.map((value, index) => ({ id: `${prefix}${String(index).padStart(6, "0")}`, value }));
 }
-/** Whether `part` holds the rows from `start` to `end` of `rows`, the very same ones. */
-function sameRows(part: StoredGraphRows["rows"], rows: ContentGraph["rows"], start: number, end: number) {
-  if (part.length !== end - start) return false;
+/** Whether `part` holds the items from `start` to `end` of `items`, the very same ones. */
+function sameItems<T>(part: readonly T[] | undefined, items: readonly T[], start: number, end: number) {
+  if (!part || part.length !== end - start) return false;
   for (let at = 0; at < part.length; at += 1) {
-    if (part[at] !== rows[start + at]) return false;
+    if (part[at] !== items[start + at]) return false;
   }
   return true;
+}
+/** The items of the parts kept under `prefix`, in their order. */
+function itemsOfParts<T>(records: readonly { id: string; value: unknown }[], prefix: string, name: string): T[] {
+  return records.filter(({ id }) => id.startsWith(prefix)).sort((left, right) => left.id < right.id ? -1 : 1)
+    .flatMap(({ value }) => [...(((value as Part<T>)[name]) ?? [])]);
 }
 type StoredBootstrap = Omit<Bootstrap, "pageFavorites"> & {
   pageFavorites?: Bootstrap["pageFavorites"];
@@ -253,7 +268,7 @@ export function createLocalFirstProductCache(
   const readGraph = async (
     identity: LocalFirstSnapshotIdentity,
   ): Promise<LocalFirstSnapshot<CachedContentGraph> | null> => {
-    const records = await readAll<ContentGraph["blocks"][number] | StoredGraphSnapshot | StoredGraphRows>(
+    const records = await readAll<ContentGraph["blocks"][number] | StoredGraphSnapshot | StoredGraphRows | StoredGraphBlocks>(
       cache,
       identity.principalId,
       graphTable(identity),
@@ -263,12 +278,15 @@ export function createLocalFirstProductCache(
       !Number.isSafeInteger(stored.graphRevision) || stored.graphRevision < 0) {
       return null;
     }
-    const blocks = records
-      .filter(({ id }) => id !== GRAPH_SNAPSHOT_ID && !id.startsWith(GRAPH_ROWS_ID))
-      .map(({ value }) => value as ContentGraph["blocks"][number]);
-    // Rows kept in parts, in their order; a copy kept before keeps them with the rest.
-    const parts = records.filter(({ id }) => id.startsWith(GRAPH_ROWS_ID)).sort((left, right) => left.id < right.id ? -1 : 1);
-    const rows = stored.rest.rows ?? parts.flatMap(({ value }) => [...((value as StoredGraphRows).rows ?? [])]);
+    // Blocks and rows kept in parts, in their order; a copy kept before keeps
+    // its blocks a block to a record, and its rows with the rest.
+    const blocks = [
+      ...records
+        .filter(({ id }) => id !== GRAPH_SNAPSHOT_ID && !id.startsWith(GRAPH_ROWS_ID) && !id.startsWith(GRAPH_BLOCKS_ID))
+        .map(({ value }) => value as ContentGraph["blocks"][number]),
+      ...itemsOfParts<ContentGraph["blocks"][number]>(records, GRAPH_BLOCKS_ID, "blocks"),
+    ];
+    const rows = stored.rest.rows ?? itemsOfParts<ContentGraph["rows"][number]>(records, GRAPH_ROWS_ID, "rows");
     return {
       ...stored.identity,
       value: {
@@ -293,10 +311,10 @@ export function createLocalFirstProductCache(
     const { blocks, rows, ...rest } = snapshot.value.graph;
     const records: Array<{
       id: string;
-      value: ContentGraph["blocks"][number] | StoredGraphSnapshot | StoredGraphRows;
+      value: StoredGraphBlocks | StoredGraphSnapshot | StoredGraphRows;
     }> = [
-      ...blocks.map((value) => ({ id: value.id, value })),
-      ...rowRecords(graphTable(snapshot), rows),
+      ...partRecords(keptBlockParts, GRAPH_BLOCKS_ID, "blocks", graphTable(snapshot), blocks) as Array<{ id: string; value: StoredGraphBlocks }>,
+      ...partRecords(keptRowParts, GRAPH_ROWS_ID, "rows", graphTable(snapshot), rows) as Array<{ id: string; value: StoredGraphRows }>,
       {
         id: GRAPH_SNAPSHOT_ID,
         value: {
@@ -316,21 +334,13 @@ export function createLocalFirstProductCache(
         },
       },
     ];
-    await cache.mutations.replaceTable<
-      ContentGraph["blocks"][number] | StoredGraphSnapshot | StoredGraphRows
-    >(
-      snapshot.principalId,
-      graphTable(snapshot),
+    // The copy, its stamp and its place among the copies kept, in one task (recordCache.ts keepBlockPage).
+    await cache.keepBlockPage<StoredGraphBlocks | StoredGraphSnapshot | StoredGraphRows>(snapshot.principalId, snapshot.key, {
+      metaKey: stampKey,
+      metaValue: { graphRevision: snapshot.value.graphRevision },
       records,
-      { propagateFailure: true },
-    );
-    await cache.mutations.setMeta(
-      snapshot.principalId,
-      stampKey,
-      { graphRevision: snapshot.value.graphRevision },
-      { propagateFailure: true },
-    );
-    await cache.touchBlockPage(snapshot.principalId, snapshot.key);
+      table: graphTable(snapshot),
+    });
   });
 
   const dropGraph = async (identity: LocalFirstSnapshotIdentity): Promise<void> => {

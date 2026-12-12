@@ -6,6 +6,7 @@
   "preview": "Pratinjau:",
   "previewSearch": "Cari",
   "pickPreview": "Pilih halaman",
+  "previewSheetTitle": "Pratinjau hasil formula halaman",
   "noRows": "Tidak ada halaman untuk dipratinjau",
   "syntaxCheck": "Validasi sintaks",
   "valid": "Valid",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” bukan kalender yang dikenal {{name}}(). Leafen memiliki: {{calendars}}.",
     "numberFormat": "Format angka tidak valid “{{format}}”.",
     "unsafePattern": "Ekspresi reguler tidak dapat mengulang grup yang sudah berulang, seperti (a+)+.",
-    "libraryCall": "{{name}}() tidak dapat dijalankan."
+    "libraryCall": "{{name}}() tidak dapat dijalankan.",
+    "cycle": "Formula ini akhirnya membaca dirinya sendiri, sehingga tidak dapat menghitung nilainya."
   },
   "operators": {
     "plus": "Menambahkan dua nilai sekaligus.",

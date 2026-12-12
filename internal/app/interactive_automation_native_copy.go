@@ -154,8 +154,8 @@ func (run *interactiveAutomationButtonRun) prepareNativeCopy(app core.App, auth 
 				}
 			}
 			// A template's sub-page copied in is one of the blocks it inserted,
-			// told as a block, not as a page the run made: Notion's press tells of
-			// two blocks made on the page, with no page to open (seen 2026-11-13).
+			// told as a block, not as a page the run made: the press tells of two
+			// blocks made on the page, with no page to open.
 			for _, item := range items {
 				run.response.Effects.Blocks = append(run.response.Effects.Blocks, interactiveAutomationEffectBlock{ID: item.TargetID})
 			}

@@ -47,7 +47,9 @@
     "remove": "Ondoa",
     "clearChosen": "Futa",
     "noPages": "Hakuna matokeo",
-    "unchoose": "Ondoa {{name}}"
+    "unchoose": "Ondoa {{name}}",
+    "sheet": "Vichujio",
+    "sortBy": "Panga kwa"
   },
   "date": {
     "today": "Leo",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Fungua kwenye kichupo kipya",
-    "copyLink": "Nakili kiungo",
     "commandSearch": "Utafutaji wa amri",
     "commandSearchEdit": "Bofya ili kuhariri njia ya mkato",
     "commandSearchTipHeader": "Tumia utafutaji popote",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Hakuna matokeo",
-    "inTrash": "Baadhi ya matokeo yanaweza kuwa kwenye kurasa zilizofutwa",
+    "inTrash": "Kurasa zilizofutwa zinaweza kuwa na kile unachotafuta.",
     "searchTrash": "Tafuta kurasa zilizofutwa"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "Hifadhidata",
     "databasePage": "Hifadhidata"
   },
-  "copiedResultLink": "Kiungo cha matokeo kimenakiliwa kwenye ubao wa kunakili",
-  "newTab": {
-    "placeholder": "Fungua kwenye kichupo kipya…",
-    "newPage": "Ukurasa mpya",
-    "card": {
-      "badge": "Mipangilio",
-      "breadcrumb": "Leafen / Unda ukurasa mpya",
-      "title": "Unda ukurasa mpya",
-      "description": "Unda ukurasa mpya wa Leafen"
-    }
-  }
+  "moreFiles_one": "na {{count}} zaidi",
+  "moreFiles_other": "na {{count}} zaidi"
 }

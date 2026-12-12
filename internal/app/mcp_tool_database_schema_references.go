@@ -169,7 +169,7 @@ func resolveMCPDatabaseSchemaReferences(app core.App, principalID, workspaceID, 
 				return graphInputError(errorCodeGraphReferenceInvalid,
 					"Rollup property "+property.Name+" can't roll up a rollup of the related database.")
 			}
-			property.rollupRelationID, property.rollupTargetID = relation.id, targetID
+			property.rollupRelationID, property.rollupTargetID, property.rollupTargetType = relation.id, targetID, targetType
 		case graphValueTypeUniqueID:
 			if uniques++; uniques > 1 {
 				return graphInputError(errorCodeGraphInvalid, "A data source has at most one unique ID property.")

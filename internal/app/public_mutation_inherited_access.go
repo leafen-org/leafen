@@ -12,8 +12,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Sharing follows the pages above a page, as Notion's (seen 2026-10-11): its
-// share window lists, after the page's own shares, the people invited to
+// Sharing follows the pages above a page: its share window lists, after the
+// page's own shares, the people invited to
 // each page above it — "〈page〉에 초대된 사용자", how many and the widest role
 // among them — and marks guests. A page whose sharing is unlinked from its
 // parent's (page_share_inheritance.go) says so instead, with what linking it
@@ -29,10 +29,10 @@ const (
 // publicMutationPrincipalColumnsSQL names the principal of the share bound as
 // [[permission]] as the share window shows it: its label, its email, the
 // account it is (a person's, or the one an address names once they are in,
-// whose face the window shows as Notion's does), whether
+// whose face the window shows), whether
 // it is a guest of the workspace (an account or address that is neither its
 // owner nor a member) and whether it is one of its restricted members, whom
-// the window marks "제한됨" as Notion's does (seen 2026-11-07).
+// the window marks "제한됨".
 // publicMutationPrincipalJoinsSQL joins what it reads.
 var publicMutationPrincipalColumnsSQL = `
 	COALESCE(
@@ -58,7 +58,7 @@ var publicMutationPrincipalColumnsSQL = `
 
 // A share made to an address names the person once they are in the page's
 // organization (a guest admitted by it, or a member) under that verified
-// address, as Notion's share list does; an address no one there has yet
+// address; an address no one there has yet
 // stays the address.
 var publicMutationPrincipalJoinsSQL = `
 	LEFT JOIN {{users}} [[user]] ON [[permission]].[[principal_type]]='user'
@@ -90,6 +90,10 @@ var inheritedShareFilterSQL = `[[permission]].[[principal_type]]!='workspace'
 		WHERE [[own]].[[page_id]]={:pageId} AND ` + sameShareholderSQL("[[own]]", "[[permission]]") + `
 			AND NOT ` + ownShareCoveredSQL("[[own]]") + `)`
 
+// inheritedRoleRankSQL ranks a share's role as pageShareRoleRank does.
+const inheritedRoleRankSQL = `CASE [[permission]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
+	WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END`
+
 type storedInheritedShare struct {
 	PageID         string `db:"page_id"`
 	PrincipalType  string `db:"principal_type"`
@@ -102,12 +106,14 @@ type storedInheritedShare struct {
 	Role           string `db:"role"`
 	Total          int    `db:"total"`
 	TopRole        int    `db:"top_role"`
+	LowRole        int    `db:"low_role"`
 }
 
 type sharePrincipalKey struct{ Type, ID string }
 
 // loadInheritedShares reads the shares made on pages above a page, at most a
-// window of people per page with each page's count and widest role. Shares
+// window of people per page with each page's count, widest and narrowest
+// role. Shares
 // the page has of its own, and the workspace's owner, are left to its own
 // rows.
 func loadInheritedShares(
@@ -121,10 +127,10 @@ func loadInheritedShares(
 	if err != nil {
 		return nil, err
 	}
-	params := dbx.Params{"workspaceId": workspaceID, "pageId": pageID, "ownerId": ownerID, "window": window, "pages": string(encoded)}
+	params := databaseAbove{}.bind(dbx.Params{"workspaceId": workspaceID, "pageId": pageID, "ownerId": ownerID, "window": window, "pages": string(encoded)})
 	err = app.DB().NewQuery(`
 		SELECT [[page_id]],[[principal_type]],[[principal_id]],[[principal_label]],[[principal_email]],[[principal_user_id]],
-			[[principal_guest]],[[principal_restricted]],[[role]],[[total]],[[top_role]]
+			[[principal_guest]],[[principal_restricted]],[[role]],[[total]],[[top_role]],[[low_role]]
 		FROM (
 			SELECT [[permission]].[[page_id]],[[permission]].[[principal_type]],[[permission]].[[principal_id]],
 				` + publicMutationPrincipalColumnsSQL + `,
@@ -132,9 +138,8 @@ func loadInheritedShares(
 				ROW_NUMBER() OVER (PARTITION BY [[permission]].[[page_id]]
 					ORDER BY [[permission]].[[created_at]],[[permission]].[[id]]) AS [[position]],
 				COUNT(*) OVER (PARTITION BY [[permission]].[[page_id]]) AS [[total]],
-				MAX(CASE [[permission]].[[role]] WHEN 'view' THEN 1 WHEN 'comment' THEN 2
-					WHEN 'edit' THEN 3 WHEN 'full_access' THEN 4 ELSE 0 END)
-					OVER (PARTITION BY [[permission]].[[page_id]]) AS [[top_role]]
+				MAX(` + inheritedRoleRankSQL + `) OVER (PARTITION BY [[permission]].[[page_id]]) AS [[top_role]],
+				MIN(` + inheritedRoleRankSQL + `) OVER (PARTITION BY [[permission]].[[page_id]]) AS [[low_role]]
 			FROM {{leafen_page_permissions}} [[permission]]
 			` + publicMutationPrincipalJoinsSQL + `
 			WHERE [[permission]].[[workspace_id]]={:workspaceId}
@@ -180,7 +185,7 @@ func populatePublicMutationPageInheritedAccess(
 		return err
 	}
 	ancestors := ids[1:]
-	if err := populatePublicMutationShareDiffers(ctx, app, state, ancestors); err != nil {
+	if err := populatePublicMutationShareDiffers(ctx, app, state, ancestors, databaseAbove{}); err != nil {
 		return err
 	}
 	rows, err := loadInheritedShares(
@@ -199,7 +204,8 @@ func populatePublicMutationPageInheritedAccess(
 		if group == nil {
 			group = &publicMutationInheritedGroup{
 				PageID: row.PageID, PageTitle: titles[row.PageID], Count: row.Total,
-				Role: publicMutationRoleFor(pageAccessRole(row.TopRole)), People: []publicMutationInheritedPerson{},
+				Role: publicMutationRoleFor(pageAccessRole(row.TopRole)), Mixed: row.LowRole != row.TopRole,
+				People: []publicMutationInheritedPerson{},
 			}
 			byPage[row.PageID] = group
 		}
@@ -228,7 +234,7 @@ func populatePublicMutationShareUnlink(
 	if err != nil || parentID == "" {
 		return err
 	}
-	changes, err := pageShareRelinkChanges(ctx, app, state.WorkspaceID, state.PageID, parentID, state.AccessOwner.PrincipalID)
+	changes, err := pageShareRelinkChanges(ctx, app, authorization.Page, state.WorkspaceID, parentID, state.AccessOwner.PrincipalID)
 	if err != nil {
 		return err
 	}
@@ -249,9 +255,15 @@ func populatePublicMutationShareUnlink(
 }
 
 func pageShareRelinkChanges(
-	ctx context.Context, app core.App, workspaceID, pageID, parentID, ownerID string,
+	ctx context.Context, app core.App, page *core.Record, workspaceID, parentID, ownerID string,
 ) ([]publicMutationRelinkChange, error) {
 	chain, err := loadPageAccessAncestorIDs(app, workspaceID, parentID)
+	if err != nil {
+		return nil, err
+	}
+	// A database item's database's own shares give it what they give the
+	// database again, as the pages above do.
+	database, err := rowDatabaseOf(app, page)
 	if err != nil {
 		return nil, err
 	}
@@ -264,7 +276,7 @@ func pageShareRelinkChanges(
 	if err != nil {
 		return nil, err
 	}
-	params := dbx.Params{"workspaceId": workspaceID, "pageId": pageID, "ownerId": ownerID, "chain": string(encoded)}
+	params := database.bind(dbx.Params{"workspaceId": workspaceID, "pageId": page.Id, "ownerId": ownerID, "pages": string(encoded)})
 	if err := app.DB().NewQuery(`
 		SELECT [[permission]].[[principal_type]],[[permission]].[[principal_id]],
 			` + publicMutationPrincipalColumnsSQL + `,
@@ -273,9 +285,9 @@ func pageShareRelinkChanges(
 			COALESCE((SELECT [[own]].[[role]] FROM {{leafen_page_permissions}} [[own]]
 				WHERE [[own]].[[page_id]]={:pageId} AND [[own]].[[principal_type]]=[[permission]].[[principal_type]]
 					AND [[own]].[[principal_id]]=[[permission]].[[principal_id]]), '') AS [[own_role]]
-		FROM {{leafen_page_permissions}} [[permission]]
+		FROM ` + sharesAboveSQL() + ` [[permission]]
 		` + publicMutationPrincipalJoinsSQL + `
-		WHERE [[permission]].[[workspace_id]]={:workspaceId} AND [[permission]].[[page_id]] IN (SELECT [[value]] FROM json_each({:chain}))
+		WHERE [[permission]].[[workspace_id]]={:workspaceId}
 			AND NOT ([[permission]].[[principal_type]]='user' AND [[permission]].[[principal_id]]={:ownerId})
 		GROUP BY [[permission]].[[principal_type]],[[permission]].[[principal_id]]
 		ORDER BY MIN([[permission]].[[created_at]])
@@ -360,61 +372,80 @@ func readInheritedSharePeople(event *core.RequestEvent) error {
 		}
 	}
 	query := event.Request.URL.Query()
+	// Only a page above, or the teamspace, gives the page anyone: one is named.
 	from := strings.TrimSpace(query.Get("from"))
+	if from == "" {
+		return publicMutationRouteError(event, errPublicMutationInheritedFrom, "inherited-from")
+	}
 	afterAt, afterID := int64(0), ""
 	if raw := strings.TrimSpace(query.Get("cursor")); raw != "" {
-		at, id, found := strings.Cut(raw, ":")
-		parsed, parseErr := strconv.ParseInt(at, 10, 64)
-		if !found || parseErr != nil || id == "" {
+		var found bool
+		if afterAt, afterID, found = parseInheritedSharePeopleCursor(raw); !found {
 			return publicMutationRouteError(event, publicMutationRefused("cursor is the nextCursor the last list gave, or none to start"), "inherited-cursor")
 		}
-		afterAt, afterID = parsed, id
 	}
+	response, err := inheritedSharePeopleWindow(event.Request.Context(), event.App, authorization, from, afterAt, afterID)
+	if err != nil {
+		return publicMutationRouteError(event, err, "inherited-read")
+	}
+	return event.JSON(http.StatusOK, response)
+}
+
+// parseInheritedSharePeopleCursor reads the cursor a window of a row's people
+// gives: the last one's share time and id.
+func parseInheritedSharePeopleCursor(raw string) (int64, string, bool) {
+	at, id, found := strings.Cut(raw, ":")
+	parsed, err := strconv.ParseInt(at, 10, 64)
+	if !found || err != nil || id == "" {
+		return 0, "", false
+	}
+	return parsed, id, true
+}
+
+// inheritedSharePeopleWindow is one window of the people a row of a page's
+// share window gives it — a page above, its database for a database item's
+// page, or its teamspace's members with roles of their own — after the cursor.
+func inheritedSharePeopleWindow(
+	ctx context.Context, app core.App, authorization pageAuthorization, from string, afterAt int64, afterID string,
+) (publicMutationInheritedPeopleResponse, error) {
+	response := publicMutationInheritedPeopleResponse{People: []publicMutationInheritedPerson{}}
 	// The teamspace's members with roles of their own, a group the window names a window of
 	// (populatePublicMutationTeamspaceInvited), read on from its cursor.
-	if teamspaceGroup, err := teamspaceInheritedFrom(event.App, authorization, from); err != nil {
-		return publicMutationRouteError(event, err, "inherited-teamspace")
+	if teamspaceGroup, err := teamspaceInheritedFrom(app, authorization, from); err != nil {
+		return response, err
 	} else if teamspaceGroup {
-		response, err := readTeamspaceInheritedPeople(event.Request.Context(), event.App, authorization, afterAt, afterID)
-		if err != nil {
-			return publicMutationRouteError(event, err, "inherited-read")
-		}
-		return event.JSON(http.StatusOK, response)
+		return readTeamspaceInheritedPeople(ctx, app, authorization, afterAt, afterID)
 	}
-	workspaceID := authorization.Workspace.WorkspaceID
-	ancestors, err := loadPageAccessAncestorIDs(event.App, workspaceID, pageID)
+	workspaceID, pageID := authorization.Workspace.WorkspaceID, authorization.Page.Id
+	ancestors, err := loadPageAccessAncestorIDs(app, workspaceID, pageID)
 	if err != nil {
-		return publicMutationRouteError(event, err, "inherited-ancestors")
+		return response, err
 	}
 	// Only a page above gives the page anyone.
 	if from == "" || from == pageID || !slices.Contains(ancestors, from) {
-		return publicMutationRouteError(event, errPublicMutationInheritedFrom, "inherited-from")
+		return response, errPublicMutationInheritedFrom
 	}
 	// A database item's page has one group, from its database's page.
 	if isDatabaseRowPageRecord(authorization.Page) {
 		if from != ancestors[1] {
-			return publicMutationRouteError(event, errPublicMutationInheritedFrom, "inherited-from")
+			return response, errPublicMutationInheritedFrom
 		}
-		response, err := readRowInheritedSharePeople(event.Request.Context(), event.App, authorization, ancestors, afterAt, afterID)
-		if err != nil {
-			return publicMutationRouteError(event, err, "inherited-read")
-		}
-		return event.JSON(http.StatusOK, response)
+		return readRowInheritedSharePeople(ctx, app, authorization, ancestors, afterAt, afterID)
 	}
-	owner, _, err := publicMutationFullAccessHolder(event.Request.Context(), event.App, authorization, ancestors)
+	owner, _, err := publicMutationFullAccessHolder(ctx, app, authorization, ancestors)
 	if err != nil {
-		return publicMutationRouteError(event, err, "inherited-holder")
+		return response, err
 	}
 	above, err := json.Marshal(ancestors[1:])
 	if err != nil {
-		return publicMutationRouteError(event, err, "inherited-ancestors")
+		return response, err
 	}
 	rows := []struct {
 		storedInheritedShare
 		CreatedAt int64  `db:"created_at"`
 		ShareID   string `db:"share_id"`
 	}{}
-	if err := event.App.DB().NewQuery(`
+	if err := app.DB().NewQuery(`
 		SELECT [[permission]].[[page_id]],[[permission]].[[principal_type]],[[permission]].[[principal_id]],
 			` + publicMutationPrincipalColumnsSQL + `,
 			[[permission]].[[role]], [[permission]].[[created_at]], [[permission]].[[id]] AS [[share_id]]
@@ -425,13 +456,12 @@ func readInheritedSharePeople(event *core.RequestEvent) error {
 			AND ([[permission]].[[created_at]], [[permission]].[[id]]) > ({:afterAt}, {:afterId})
 		ORDER BY [[permission]].[[created_at]], [[permission]].[[id]]
 		LIMIT {:limit}
-	`).WithContext(event.Request.Context()).Bind(dbx.Params{
+	`).WithContext(ctx).Bind(databaseAbove{}.bind(dbx.Params{
 		"workspaceId": workspaceID, "pageId": pageID, "from": from, "ownerId": owner, "pages": string(above),
 		"afterAt": afterAt, "afterId": afterID, "limit": publicMutationInheritedPeoplePage + 1,
-	}).All(&rows); err != nil {
-		return publicMutationRouteError(event, err, "inherited-read")
+	})).All(&rows); err != nil {
+		return response, err
 	}
-	response := publicMutationInheritedPeopleResponse{People: []publicMutationInheritedPerson{}}
 	if len(rows) > publicMutationInheritedPeoplePage {
 		rows = rows[:publicMutationInheritedPeoplePage]
 		last := rows[len(rows)-1]
@@ -443,7 +473,7 @@ func readInheritedSharePeople(event *core.RequestEvent) error {
 			Email: row.PrincipalEmail, UserID: row.PrincipalUser, Role: row.Role, Guest: row.Guest, Restricted: row.Restricted,
 		})
 	}
-	return event.JSON(http.StatusOK, response)
+	return response, nil
 }
 
 // errPublicMutationInheritedFrom is a page named as where access comes

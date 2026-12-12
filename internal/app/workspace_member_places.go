@@ -10,8 +10,7 @@ import (
 // clearWorkspacePlacesAfterLeaving takes, in the transaction that takes a
 // member out of a workspace or lets them leave it, their places in it with
 // them: every teamspace of the workspace they are in by name, as owner or
-// member, and its permission groups — as Notion's removal takes someone out
-// of the workspace's teamspaces and groups, and as an organization's removal
+// member, and its permission groups — as an organization's removal
 // does (organization_member_removal.go). A teamspace they alone owned goes
 // to the workspace's owner, so none is left with no owner or with one who
 // is gone (2026-12-02: a person taken out stayed in three teamspaces, as an

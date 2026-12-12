@@ -11,15 +11,6 @@
     "nextWeek": "Další týden",
     "nextMonth": "Další měsíc"
   },
-  "weekdays": {
-    "sun": "Ne",
-    "mon": "Po",
-    "tue": "Út",
-    "wed": "St",
-    "thu": "Čt",
-    "fri": "Pá",
-    "sat": "So"
-  },
   "gridAriaLabel": "Kalendář {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} položka",

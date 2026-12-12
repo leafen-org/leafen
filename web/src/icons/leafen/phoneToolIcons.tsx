@@ -1,7 +1,6 @@
 import { IconSvg, type LeafenIconProps } from "./iconPrimitives";
 
-// The marks only a phone's caret tools draw, as Notion's there (seen
-// 2026-11-13 in iPhone Safari at 402, measured at 3x).
+// The marks only a phone's caret tools draw.
 
 /** Putting the soft keyboard away: a key board of dots, three rows, the last
  * a space bar between two dots. */
@@ -56,8 +55,7 @@ export const MoveDownIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-/** A sheet row's "›", drawn from where Notion's phone sheets ink it at 18px (seen 2026-11-15 in iPhone Safari at
- * 402: 6.3 by 11.1 from 6.4, 3.4), its 1.3px line round at its ends and point. */
+/** A sheet row's "›" at 18px (6.3 by 11.1 from 6.4, 3.4), its 1.3px line round at its ends and point. */
 export const SheetChevronRight = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="sheet-chevron-right">
     <path d="M8.27 5.6 12.71 9.96 8.27 14.31" />

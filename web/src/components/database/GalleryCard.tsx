@@ -93,7 +93,7 @@ export const GalleryCard = memo(function GalleryCard({ row, title, tint, childCo
   const showSubitemMeta = presentation.mode === "flattened" && presentation.scope === "parents" && childCount > 0;
   const showMeta = shown.length > 0 || showSubitemMeta;
   const showBody = showTitle || showMeta;
-  // Its name being typed, it shows its property slots, as the board's card (Notion's gallery, seen 2026-11-06).
+  // Its name being typed, it shows its property slots, as the board's card.
   const [titleEditing, setTitleEditing] = useState(false);
   const slotHold = useRef(false);
   const onCommit = (value: string) => ways.commitTitle(row.id, value);
@@ -157,13 +157,13 @@ export const GalleryCard = memo(function GalleryCard({ row, title, tint, childCo
               {shown.map((prop) => fullLine.has(prop.id) ? (
                 <CardValueTip key={prop.id} name={prop.name}><CardValuePress className={styles.cardFullLine} data-card-full-line="true" line
                   property={prop} page={row} environment={readOnly ? undefined : cellEnvironment} shown={readOnly}>
-                  <PropValue context={context} row={row} prop={prop} interactive={false} linksOpen checkboxName onOpenPage={onOpenPage} />
+                  <PropValue context={context} row={row} prop={prop} interactive={false} linksOpen checkboxName onOpenPage={onOpenPage} presentation="card" />
                 </CardValuePress></CardValueTip>
               ) : (
                 <CardValueTip key={prop.id} name={prop.name}><CardValuePress className={styles.cardLine} line property={prop} page={row}
                   environment={readOnly ? undefined : cellEnvironment} shown={readOnly}>
                 <PropValue context={context} row={row} prop={prop} interactive={false} linksOpen checkboxName
-                  onOpenPage={onOpenPage} />
+                  onOpenPage={onOpenPage} presentation="card" />
                 </CardValuePress>
                 </CardValueTip>
               ))}

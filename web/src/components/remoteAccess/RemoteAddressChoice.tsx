@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FirstRunScreen } from "@/components/firstInstall/FirstRunScreen";
-import { Trans, useTranslation } from "react-i18next";
+import { useTranslation } from "react-i18next";
 import { request } from "@/apiTransport";
 import { settlePhoneOffer } from "@/lib/phoneOffer";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
@@ -19,7 +19,7 @@ import { RemoteAddressOwnWay } from "./RemoteAddressOwnWay";
 import { useAddressStepPlace } from "./addressStepPlace";
 import { OutsideAddressGuide } from "./OutsideAddressGuide";
 import { TailscaleAddressGuide } from "./TailscaleAddressGuide";
-import { tailscaleReason, tunnelChangeMessage, type ServerReach } from "./remoteAddressPrompt";
+import { opensNoPublicAddress, tailscaleReason, tunnelChangeMessage, type ServerReach } from "./remoteAddressPrompt";
 import styles from "./RemoteAddressChoice.module.css";
 import { useOutsideOpener } from "@/lib/outsideOpener";
 import { useNetworkCheck } from "./networkCheck";
@@ -64,16 +64,16 @@ const addressBrokenIn = (status: TunnelStatus | null) =>
  * Choosing the server's outside address once, when something first needs one: agents on the internet, phones and
  * people outside reach the server only at an address of its own. One thing is decided here: whether it opens from
  * anywhere. The recommended way is the one large button — a free public address from the administrator's own
- * Tailscale, signed in right here — with an example under it of what an address does (OutsideAddressGuide); once
+ * Tailscale, signed in right here — and under the choices an example of what an address does (OutsideAddressGuide); once
  * chosen, a QR opens the sign-in on a phone and the moving guide under it shows the phone's and Tailscale's screens
- * (TailscaleAddressGuide). The other ways are folded under "다른 방법": their own domain, given and checked right
- * here as Settings' "내 주소" is (2026-10-27: a first setup's screen never leaves for Settings), and a quick try with
- * no account whose address changes. "나중에" is a small one that says what waiting costs; it is not kept: the next
- * thing that needs an address asks again. A phone's own server opens no public address. Opening, the screen measures
- * the network: where Tailscale can't be used (a closed network, Tailscale blocked) it hands the address to an agent
- * instead (RemoteAddressOwnWay), and notices when the agent has set one. A company's server
- * (server_tunnel_company.go) opens on its own address the same way, with Tailscale and its own settings under
- * "다른 방법" — also when another way is asked for over the start settings' address.
+ * (TailscaleAddressGuide). Under the large button their own domain is a small choice in sight from the start, given
+ * and checked right here as Settings' "내 주소" is (a first setup's screen never leaves for Settings); a quick try with
+ * no account whose address changes is folded under "다른 방법", over the example. "나중에" is a small one that says
+ * what waiting costs; it is not kept: the next thing that needs an address asks again. A phone's own server opens
+ * no public address. Opening, the screen measures the network: where Tailscale can't be used (a closed network,
+ * Tailscale blocked) it hands the address to an agent instead (RemoteAddressOwnWay), and notices when the agent has
+ * set one. A company's server (server_tunnel_company.go) opens on its own address the same way, with Tailscale and
+ * its own settings under "다른 방법" — also when another way is asked for over the start settings' address.
  */
 export function RemoteAddressChoice({ session, workspaceId, screen = false, onClose }: {
   session: Session;
@@ -136,14 +136,14 @@ export function RemoteAddressChoice({ session, workspaceId, screen = false, onCl
         tellTunnel(session.user.id, next);
         setStatus(next);
       }
-      // The start settings' address while it is the server's: said, another way choosable over it (2026-11-22),
+      // The start settings' address while it is the server's: said, another way choosable over it,
       // where the measure behind it sends a first open, or on "checking" until it ends.
       if (next?.configured && next.configuredInUse) {
         setStep("configured");
         return true;
       }
       if (next?.mode === "tailscale") setStep(next.state === "on" && next.url ? "done" : "tailscale");
-      else if (next?.tailscaleAvailable === false) setStep("choose");
+      else if (opensNoPublicAddress(next)) setStep("choose");
       else return true;
       return false;
     },
@@ -288,13 +288,13 @@ export function RemoteAddressChoice({ session, workspaceId, screen = false, onCl
     if (addressPicture) settlePhoneOffer(session.user.id);
   }, [addressPicture, session.user.id]);
 
-  // A phone's own server opens no public address (server_tunnel_tailscale_phone.go): only "later".
-  const phone = status?.tailscaleAvailable === false;
+  // A phone's own server opens no public address: only "later".
+  const phone = opensNoPublicAddress(status);
   // Devices on the same network get in already where the server opens at a LAN address (sameNetworkOrigin).
   const network = sameNetworkOrigin();
   const title = t(step === "configured" ? "serverConsole:remoteChoice.configuredTitle" : step === "done" ? (addressBroken ? "serverConsole:remoteChoice.doneSavedTitle" : "serverConsole:remoteChoice.doneTitle")
     // The address field opened from a company's or closed network's screen
-    // keeps that screen's title, not "외부에서도 열리게 할까요?" (2026-11-06).
+    // keeps that screen's title, not "외부에서도 열리게 할까요?".
     : step === "own" || (step === "domain" && from === "own")
       ? (reach?.way === "closed" || reach?.way === "company" ? "serverConsole:remoteChoice.closedTitle" : "serverConsole:remoteChoice.ownTitle")
       : "serverConsole:remoteChoice.title");
@@ -336,31 +336,28 @@ export function RemoteAddressChoice({ session, workspaceId, screen = false, onCl
             <span>{t("serverConsole:remoteChoice.tailscaleSteps")}</span>
             <span>{t("serverConsole:tunnel.tailscalePlan")}</span>
           </button>
-          {/* A company's or home server with a way in already (port forwarding, a
-              domain) is pointed at its own domain without opening "다른 방법". A server seen as a company's never comes here: it
-              opens on its own screen ("own", companyBody), so the two never meet. */}
-          <button type="button" className={styles.directHint} disabled={busy || step === "checking"} data-remote-direct-hint onClick={openDomain}>
-            <Trans t={t} i18nKey="serverConsole:remoteChoice.directHint" components={{ way: <strong /> }} />
+          {/* Their own domain is a small choice in sight from the start, for a company's or home server with a
+              way in already (port forwarding, a domain). A server seen as a company's never comes here: it
+              opens on its own screen ("own", companyBody), so the two recommendations never meet. */}
+          <button type="button" className={styles.smallChoice} disabled={busy || step === "checking"} data-remote-choice="domain" onClick={openDomain}>
+            <strong>{t("serverConsole:remoteChoice.domain")}<span className={styles.badge}>{t("serverConsole:remoteChoice.domainRecommended")}</span></strong>
+            <span>{t("serverConsole:remoteChoice.domainBody")}</span>
           </button>
+          {/* The quick try, folded, stands with the choices, over the example: under it
+              it and what it opens lay below a window's foot, not seen. */}
+          <details className={styles.otherWays} open={otherWays} data-remote-other-ways
+            onToggle={(event) => setOtherWays(event.currentTarget.open)}>
+            <summary>{t("serverConsole:remoteChoice.otherWays")}</summary>
+            <button type="button" className={styles.smallChoice} disabled={busy || step === "checking"} data-remote-choice="quick" onClick={() => void start("quick")}>
+              <strong>{t("serverConsole:remoteChoice.quick")}</strong>
+              <span>{t("serverConsole:remoteChoice.quickBody")}</span>
+            </button>
+          </details>
           {/* What an address does, before anything is chosen; the button to press is above it.
               It plays while the network is measured, but takes no focus until the choices come. */}
           <div className={styles.choiceGuide} data-remote-outside-guide inert={step === "checking"}>
             <OutsideAddressGuide look={screen ? "screen" : "dialog"} />
           </div>
-          <details className={styles.otherWays} open={otherWays} data-remote-other-ways
-            onToggle={(event) => setOtherWays(event.currentTarget.open)}>
-            <summary>{t("serverConsole:remoteChoice.otherWays")}</summary>
-            <div className={styles.smallChoices}>
-              <button type="button" className={styles.smallChoice} disabled={busy || step === "checking"} data-remote-choice="domain" onClick={openDomain}>
-                <strong>{t("serverConsole:remoteChoice.domain")}<span className={styles.badge}>{t("serverConsole:remoteChoice.domainRecommended")}</span></strong>
-                <span>{t("serverConsole:remoteChoice.domainBody")}</span>
-              </button>
-              <button type="button" className={styles.smallChoice} disabled={busy || step === "checking"} data-remote-choice="quick" onClick={() => void start("quick")}>
-                <strong>{t("serverConsole:remoteChoice.quick")}</strong>
-                <span>{t("serverConsole:remoteChoice.quickBody")}</span>
-              </button>
-            </div>
-          </details>
           {/* Doing it is the way, "나중에" a small one that says what waiting costs —
               in the first run's step and Settings' dialog alike. */}
           <FirstRunLater screen={screen} className={styles.screenLater}>
@@ -379,7 +376,7 @@ export function RemoteAddressChoice({ session, workspaceId, screen = false, onCl
               : status?.tailscalePublishing ? "serverConsole:tunnel.tailscalePublishing" : "serverConsole:remoteChoice.starting")}
           </p>
           {/* Done only once the name is in the public DNS: a phone that scans the address sooner
-              is told "no such server" for minutes more (2026-11-11). */}
+              is told "no such server" for minutes more. */}
           {waitingAt ? null : waiting(t(status?.tailscalePublishing ? "serverConsole:tunnel.tailscalePublishing" : "serverConsole:remoteChoice.starting"))}
           {waitingAt ? (
             <div className={styles.handoff}>
@@ -407,7 +404,7 @@ export function RemoteAddressChoice({ session, workspaceId, screen = false, onCl
           </details>
         </div>
       ) : null}
-      {/* What comes next on the phone and in Tailscale, shown while Leafen waits on them (2026-11-08);
+      {/* What comes next on the phone and in Tailscale, shown while Leafen waits on them;
           beside the step, not in it, so the step's text styles stay out of the guide's. */}
       {step === "tailscale" ? (
         <div className={styles.guide} data-remote-tailscale-guide><TailscaleAddressGuide look={screen ? "screen" : "dialog"} /></div>

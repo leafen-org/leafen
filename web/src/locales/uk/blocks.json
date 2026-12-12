@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Файл",
+      "insertLabel": "Файл",
       "description": "Завантажити або вставити за посиланням"
     },
     "child_database": {

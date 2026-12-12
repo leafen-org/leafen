@@ -8,7 +8,7 @@ import styles from "./AccountEmailManagement.module.css";
 import cardStyles from "./AccountCardDialog.module.css";
 import formStyles from "./AccountSecurityDialog.module.css";
 
-/** A dialog drawn as Notion's account cards: its mark, grey words under the title, its width, and a corner × where it has no cancel button. */
+/** A dialog drawn: its mark, grey words under the title, its width, and a corner × where it has no cancel button. */
 export type AccountCard = { mark: ReactNode; words?: ReactNode; width?: number; closable?: boolean; tone?: "danger" };
 
 const FIELD = "input:not([readonly]):not([disabled]):not([type=hidden]), textarea:not([readonly]):not([disabled])";

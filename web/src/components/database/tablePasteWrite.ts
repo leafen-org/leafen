@@ -37,14 +37,13 @@ export function copyTableCells(databaseId: string, rows: readonly GraphRow[], sh
  * text read as its column's type, a cell copied from the same column keeping
  * its value, a date copied from any date column its date, and a title's or a
  * text's its formatting (tableClipboardModel); a column that only shows what
- * Leafen works out takes nothing. A date column reads the days of two
- * numbers pasted into it in one order (tablePasteDates.ts), and a pasted
- * time is the writer's moment, kept on their clock (writerClock.ts) on the
- * rows a paste makes as on those it writes over — Notion keeps a pasted time
- * on no clock at all, its record holding the text pasted ("05/11/2026 14:00",
- * read back through its API at "+00:00", seen 2026-11-29), so a reader in
- * another zone and an agent read other moments than the screen shows. Text
- * of several lines writes only a title or a text (multiLineCell).
+ * Leafen works out takes nothing. A date column reads the days of two numbers
+ * pasted into it in one order (tablePasteDates.ts), and a pasted time is the
+ * writer's moment, kept on their clock (writerClock.ts) on the rows a paste
+ * makes as on those it writes over: a pasted time kept on no clock, its
+ * record holding the text pasted, would let a reader in another zone and
+ * an agent read other moments than the screen shows. Text of several lines
+ * writes only a title or a text (multiLineCell).
  */
 export function pastedLines(paste: TablePaste, columns: readonly GraphProperty[], pagesById: Readonly<Record<string, Page>>) {
   // A hole, where the copy had no cell, writes nothing (map keeps it a hole and forEach passes it over).
@@ -68,8 +67,8 @@ export function pastedLines(paste: TablePaste, columns: readonly GraphProperty[]
     });
     return values;
   });
-  // A paste that writes nothing for its lines says so, where Notion's says
-  // nothing: a column copied as plain lines onto a number cell left the
+  // A paste that writes nothing for its lines says so: a column copied as
+  // plain lines onto a number cell left the
   // person wondering, a spreadsheet's copy of it filling the cells below
   // (tableCellPaste.ts spreadsheetCells).
   if (linesLeft && lines.every((values) => !Object.keys(values).length)) appToastStack()?.notify(i18next.t("databaseView:pasteLinesStayOut"));
@@ -80,15 +79,11 @@ export function pastedLines(paste: TablePaste, columns: readonly GraphProperty[]
  * Whether a cell of this column takes text of several lines as its value: a
  * title's and a text's do. Lines pasted as one value (no tab among them,
  * tableCellPaste.ts) on any other kind write nothing and the cell keeps its
- * value, as Notion's (seen 2026-11-30 in Chrome, two tabs at two times: two
- * lines pasted on a date cell, empty or dated, and on a number cell left it
- * as it was, where one line was read as its kind and a word no date reads
- * emptied a date). Read as that kind they made one up: a day in 2001 from
- * two days, a number, a choice or a box emptied, a link holding two lines.
- * Lines of digits alone Notion's number cell took as one number, their
- * breaks dropped ("4500000", "2000000", "3000000" made 450000020000003000000,
- * seen 2026-12-07), which this does not follow: such a paste writes nothing
- * and says so (pastedLines).
+ * value. Read as that kind they made one up: a day in 2001 from two days, a
+ * number, a choice or a box emptied, a link holding two lines, lines of
+ * digits one number with their breaks dropped ("4500000", "2000000",
+ * "3000000" made 450000020000003000000): such a paste writes nothing and
+ * says so (pastedLines).
  */
 function multiLineCell(property: GraphProperty) {
   return property.type === "title" || property.type === "rich_text";
@@ -113,13 +108,11 @@ function copiedValue(paste: TablePaste, line: number, delta: number, property: G
 /**
  * The rows a paste's lines past a part's last row make: after that row
  * (`after`, its line) under its parent, each starting with its line's values
- * over its group's value and the values the view's filters give — as Notion's,
- * which made them in its group with the group's value, one ⌘Z taking them
- * back with the values pasted above them (2026-11-26, Chrome, two tabs at two
- * times: a table, a grouped table, a timeline's table and a grouped one).
- * Notion put them in the reverse of the lines' order; they come in the lines'
- * order here, as copied. A view keeping its own order puts them after that
- * row there too (`order`, given the rows made; null where it keeps none).
+ * over its group's value and the values the view's filters give, which made
+ * them in its group with the group's value, one ⌘Z taking them back with the
+ * values pasted above them, in the lines' order, as copied. A view keeping its own
+ * order puts them after that row there too (`order`, given the rows made; null
+ * where it keeps none).
  */
 export function pastedRowsMade(table: {
   view: GraphView;

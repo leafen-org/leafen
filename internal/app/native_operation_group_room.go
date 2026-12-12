@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 // Each group of leafen_operations' map is short enough for an agent to read
@@ -15,7 +17,9 @@ import (
 // own budget (native_operation_map_room.go), and doesn't start when a group
 // holds more, or when an operation or tool is put in a group the data
 // doesn't name, which the map would show as one more group no line
-// describes and this count would miss.
+// describes and this count would miss — nor when a tool of the server's own
+// has no group in the data, which the map shows the same way (a tool added
+// without its line sat in "other" until a check of the answers ran).
 // An installed app's own tools join the apps group where a connection lists
 // them, past what the data holds (mcpToolGroupEntryOf).
 
@@ -37,8 +41,9 @@ func nativeOperationGroupsHeld(data nativeOperationGroupsData) map[string]int {
 }
 
 // checkNativeOperationGroupRoom says which groups hold more than they may,
-// and which operations and tools are in a group the data doesn't name.
-func checkNativeOperationGroupRoom() error {
+// which operations and tools are in a group the data doesn't name, and which
+// of the server's own tools the data gives no group.
+func checkNativeOperationGroupRoom(tools []*mcp.Tool) error {
 	data, err := nativeOperationGroupsParsed()
 	if err != nil {
 		return err
@@ -64,6 +69,18 @@ func checkNativeOperationGroupRoom() error {
 		}
 	}
 	slices.Sort(unnamed)
+	ungrouped := []string{}
+	for _, tool := range tools {
+		// The map itself, Notion's tools Leafen answers only as unsupported
+		// (no connection's map lists them) and installed apps' own.
+		if tool.Name == "leafen_operations" || tool.Name == "leafen_call" || notionMCPToolUnsupported(tool.Name) || mcpAppOwnTool(tool.Name) {
+			continue
+		}
+		if entry, kept := data.Tools[tool.Name]; !kept || entry.Group == "" {
+			ungrouped = append(ungrouped, tool.Name)
+		}
+	}
+	slices.Sort(ungrouped)
 	problems := []string{}
 	if len(full) > 0 {
 		problems = append(problems, fmt.Sprintf("groups past %d operations and tools — move some to a group they fit, "+
@@ -71,6 +88,9 @@ func checkNativeOperationGroupRoom() error {
 	}
 	if len(unnamed) > 0 {
 		problems = append(problems, "in a group the data doesn't name: "+strings.Join(unnamed, ", "))
+	}
+	if len(ungrouped) > 0 {
+		problems = append(problems, "tools in no group — give each its group and the other names it goes by: "+strings.Join(ungrouped, ", "))
 	}
 	if len(problems) > 0 {
 		return fmt.Errorf("leafen_operations' groups (native_operation_groups.json): %s", strings.Join(problems, "; "))

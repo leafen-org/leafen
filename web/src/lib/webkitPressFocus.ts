@@ -5,8 +5,8 @@
 // key went there. Escape after a form question's "필수" switch chose the
 // database block instead of closing the question's window, and a page
 // button's block stayed chosen after its press (2026-11-08, the test app).
-// Chrome gives the pressed control the focus, as Notion does in Chrome and in
-// its desktop app; here a mouse press on an enabled button or checkbox that
+// Chrome gives the pressed control the focus; here a mouse press on an
+// enabled button or checkbox that
 // no handler kept from the focus (one that keeps a caret where it is calls
 // preventDefault) takes it in WebKit too, right after WebKit's own move — to
 // the page or to something round the control, never one a handler made. Taken

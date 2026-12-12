@@ -67,29 +67,27 @@ function changedFilterCount(view: GraphView, saved: GraphView): number {
 }
 
 /**
- * The view settings' filter screen, as Notion's (seen 2026-09-30): with no
- * filters it is the "필터 기준" picker; with filters, each is a row of drag
- * handle and pill (whose editor opens under it), then "필터 추가". Picking a
- * property adds its pill with the editor open; "고급 필터 추가" adds the
- * advanced filter's row with its window open. A locked database's own filters end in "필터 초기화"
- * (seen 2026-10-01), which takes them away; elsewhere the viewer's own end
- * in DatabaseOwnQueryRows.
+ * The view settings' filter screen: with no filters it is the "필터 기준" picker; with filters,
+ * each is a row of drag handle and pill (whose editor opens under it), then "필터 추가". Picking
+ * a property adds its pill with the editor open; "고급 필터 추가" adds the advanced filter's row
+ * with its window open. A locked database's own filters end in "필터 초기화", which takes them
+ * away; elsewhere the viewer's own end in DatabaseOwnQueryRows.
  */
 export function DatabaseFilterSettings({
   view, properties, snapshot, writable, advancedCount, advancedEditor, onAddAdvanced, onUpdateView, onReset, ownQuery,
 }: FilterSettingsProps) {
   const labels = databaseViewLabels();
   const quick = viewQuickFilters(view);
-  // Merged into the advanced filter, its window opens at once, as Notion's (seen 2026-11-04).
+  // Merged into the advanced filter, its window opens at once.
   const [merged, setMerged] = useState(false);
   const [mode, setMode] = useState<"list" | "pick">("list");
-  // After "필터 초기화" the screen stays a list with "필터 추가", as Notion's.
+  // After "필터 초기화" the screen stays a list with "필터 추가".
   const [reset, setReset] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const commit = (next: QuickFilter[]) => onUpdateView({ ...view, config: { ...view.config, quickFilters: next.length ? next : undefined } });
   const saved = ownQuery?.saved;
   const changed = saved ? changedFilterCount(view, saved) : 0;
-  // A filter the viewer changed carries the orange dot here too, as on the bar (Notion's, seen 2026-11-06).
+  // A filter the viewer changed carries the orange dot here too, as on the bar.
   const savedQuick = (saved && Array.isArray(saved.config.quickFilters) ? saved.config.quickFilters : []) as QuickFilter[];
   const filterUnsaved = (filter: ViewFilter) => Boolean(saved) && !sameViewQuery({ quickFilters: [filter] },
     { quickFilters: savedQuick.filter((kept) => isSingleFilter(kept) && kept.propertyId === filter.propertyId) });
@@ -104,13 +102,13 @@ export function DatabaseFilterSettings({
 
   const picking = mode === "pick" || (quick.length === 0 && advancedCount === 0 && !reset);
   // Picking, the screen is "필터 추가", its "←" back to the filters when "필터 추가" there opened it; listing them,
-  // "필터" — after "필터 초기화" too — as Notion's (seen 2026-11-18 in Chrome 1440).
+  // "필터" — after "필터 초기화" too.
   useSettingsScreenHead(picking ? { title: labels.addFilter, onBack: mode === "pick" ? () => setMode("list") : undefined } : null);
   if (picking) {
     return (
       <DatabasePropertyPicker placeholder={labels.filterBy} properties={properties.filter(({ id }) => !used.has(id))}
         footer={writable ? advancedFilterPickerRow(advancedCount, {
-          // Its window opens at once over the list, the focus on nothing, as Notion's (seen 2026-11-12).
+          // Its window opens at once over the list, the focus on nothing.
           onAdd: () => { onAddAdvanced(); setMerged(true); setMode("list"); },
           // Its window opens over the list, as one just merged into it.
           onOpen: () => { setMerged(true); setMode("list"); },
@@ -183,9 +181,9 @@ export function DatabaseFilterSettings({
 }
 
 /**
- * The advanced filter in the settings' filter list, as Notion's (seen
- * 2026-11-03): its "규칙 N개 ⌄" pill after a handle, whose window opens under
- * it over the settings (AdvancedFilterWindow).
+ * The advanced filter in the settings' filter list: its "규칙 N개 ⌄" pill
+ * after a handle, whose window opens under it over the settings
+ * (AdvancedFilterWindow).
  */
 function AdvancedFilterRow({ count, editor, startOpen = false }: { count: number; editor: ReactNode; startOpen?: boolean }) {
   const labels = databaseViewLabels();
@@ -212,11 +210,11 @@ function groupSize(group: FilterGroup): number {
 }
 
 /**
- * The toolbar's "필터" when the view has no quick filters, as Notion's (seen
- * 2026-09-30): the "필터 기준" picker, whose property becomes a pill in the
- * filter bar with its editor open, and "고급 필터 추가", which makes the
- * advanced filter's pill alone (seen 2026-11-02) where there is a bar. A view
- * with an advanced filter opens on it. A phone's is `PhoneFilterList`.
+ * The toolbar's "필터" when the view has no quick filters: the "필터 기준" picker,
+ * whose property becomes a pill in the filter bar with its editor open, and
+ * "고급 필터 추가", which makes the advanced filter's pill alone where there is a
+ * bar. A view with an advanced filter opens on it. A phone's is
+ * `PhoneFilterList`.
  */
 export function DatabaseFilterMenu({ properties, writable, advancedCount, advancedEditor, onAddAdvanced, onAdvancedAdded, onPick }: {
   properties: DbProperty[];
@@ -230,7 +228,7 @@ export function DatabaseFilterMenu({ properties, writable, advancedCount, advanc
   const labels = databaseViewLabels();
   const [advanced, setAdvanced] = useState(advancedCount > 0);
   // A dashboard's lists its widgets' sources' properties, more than one source's each apart, with no advanced filter
-  // and ending in "⚙ 다중 출처 필터링" (Notion's, seen 2026-11-17).
+  // and ending in "⚙ 다중 출처 필터링".
   const dashboardSources = useDashboardFilterSources(), grouped = groupedSources(dashboardSources);
   if (grouped) return <DashboardFilterPropertyPicker sources={grouped} multiSource onPick={onPick} />;
   if (dashboardSources) return <DatabasePropertyPicker placeholder={labels.filterBy} properties={properties} onPick={(property) => onPick(property.id)} />;

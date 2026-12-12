@@ -12,9 +12,8 @@ import (
 
 // A sub-page's block follows its page: it leaves its parent's body while
 // the page is in the trash and comes back last in the block it was in — at
-// the body's end from the top level — as Notion's restore puts it (the
-// blocks around its old place may be gone or moved by then; Notion does the
-// same inside a block), it moves to the new
+// the body's end from the top level, since the blocks around its old place
+// may be gone or moved by then —, it moves to the new
 // parent's body when the page moves, and the sidebar lists a page's
 // sub-pages in the order of their blocks in its body.
 
@@ -32,10 +31,9 @@ func endOfChildPageContainer(doc *crdt.Doc, container string) (childPageBlockSpo
 }
 
 // restoredChildPageSpotIn is where a sub-page's block comes back from the
-// trash: last inside the block it was in (container), as Notion's restore
-// puts it, after the blocks added behind its old place since — through its
-// API and the trashed page's banner alike (seen 2026-11-18 in two tabs of
-// a Notion test page, 'W1905 place': a callout's, a toggle's and a line's) —
+// trash: last inside the block it was in (container), after the blocks
+// added behind its old place since — through the API and the trashed
+// page's banner alike, a callout's, a toggle's and a line's —
 // and at the body's end from the top level, or once that block is gone or
 // takes no blocks inside. A callout's words line stands for the callout
 // (callout_words_line.go).
@@ -94,8 +92,8 @@ func childPageBlockHolder(app core.App, ownerID, pageID string) (string, bool, e
 // putChildPageBlock puts a sub-page's block at a spot in its parent's body,
 // or with move there when it is already in that body. A block already in
 // another body is left alone. One under a database template gets its block
-// as one under a page does, as Notion's template holds sub-pages (seen
-// 2026-11-16); one under a wiki's page gets its block too, which becomes its
+// as one under a page does, as a template holds sub-pages; one under a
+// wiki's page gets its block too, which becomes its
 // link once the page is the wiki's (wiki_page_adoption.go).
 func putChildPageBlock(
 	app core.App,
@@ -298,8 +296,8 @@ func restoreChildPageBlock(app core.App, ownerID, workspaceID, parentPageID, pag
 		}); err != nil || parentPageID == "" {
 		return err
 	}
-	// The sidebar lists it where its block came back, as Notion's restore
-	// puts both at the end (seen 2026-11-12); its sidebar place from before
+	// The sidebar lists it where its block came back, both at the end; its
+	// sidebar place from before
 	// the trash stayed behind otherwise.
 	doc, _, err := loadYgoStructuralDoc(app, parentPageID)
 	if err != nil {
@@ -342,8 +340,7 @@ func keepChildPageBlockWithPage(
 		}
 		// One at the top level comes back last among its section's pages
 		// placed by hand, as a sub-page comes back at its parent's end; a
-		// section sorted by last edit shows it first, as Notion's, whose
-		// restore is an edit (its API, 2026-11-14).
+		// section sorted by last edit shows it first, a restore being an edit.
 		if parentID == "" {
 			return placePageLastAmongSiblings(app, ownerID, workspaceID, page.Id, "")
 		}
@@ -377,10 +374,9 @@ func keepChildPageBlockWithPage(
 }
 
 // placeMadeChildPageBlock puts a page someone made under a page in its
-// parent's body (placeChildPageBlock), which edits the parent, as Notion's: a
-// sub-page made with the sidebar's '+' brings its parent's last edit to now
-// and the parent first in a section sorted by last edit (seen 2026-11-17
-// twice, in two tabs of the free test workspace's private section), as a
+// parent's body (placeChildPageBlock), which edits the parent: a sub-page
+// made with the sidebar's '+' brings its parent's last edit to now and the
+// parent first in a section sorted by last edit, as a
 // line made a page ("/페이지") does through the body's change
 // (noteGraphPageEdited). A page an import brings keeps its parent's edit
 // time.
@@ -400,8 +396,8 @@ func placeMadeChildPageBlock(
 // page it copies, when both sit in the same body, and moves the copy next to
 // it in the sidebar; otherwise the copy's block goes at the body's end. The
 // copy edits its parent as a sub-page made there does (placeMadeChildPageBlock):
-// Notion's '⋯ › 복제' of a sub-page brought its parent's last edit to the
-// copy's minute (seen 2026-11-17, its API's last_edited_time). activity is
+// '⋯ › 복제' of a sub-page brings its parent's last edit to the copy's
+// minute (its API's last_edited_time too). activity is
 // the copy's own where its placing is no line (pageDuplicationQuietActivity).
 func placeChildPageCopy(app core.App, ownerID, workspaceID, parentPageID, sourcePageID, copyPageID, actorID string, activity ...workspaceActivityGraphContext) error {
 	holder, held, err := childPageBlockHolder(app, ownerID, sourcePageID)

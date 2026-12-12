@@ -69,7 +69,7 @@ export function simpleTableActions({ adapter, block, rows, width, cellsFor }: {
   };
   const columns = Array.from({ length: width }, (_, at) => at as number | null);
   const addRow = () => adapter.insertChild(block.id, "table_row", { cells: emptyCells() });
-  // The corner adds a row and a column as one change, which one undo takes back (Notion, seen 2026-10-31).
+  // The corner adds a row and a column as one change, which one undo takes back.
   const addRowAndColumn = () => {
     const wider = withColumns([...columns, null]);
     adapter.changeLayout((graph) => {
@@ -82,7 +82,7 @@ export function simpleTableActions({ adapter, block, rows, width, cellsFor }: {
   const lastRowIndex = rows.length - 1;
   const lastColumnIndex = width - 1;
   // A line's action, then the line it leaves chosen: the new one after an
-  // insert, the next after a delete, else the same (Notion, seen 2026-11-09).
+  // insert, the next after a delete, else the same.
   function run(line: SimpleTableLine, action: string): TableCellRange | null {
     const { index } = line;
     const color = action.startsWith("color:") ? action.slice("color:".length) : null;
@@ -125,7 +125,7 @@ export function simpleTableActions({ adapter, block, rows, width, cellsFor }: {
   }
 
   // A chosen line's Backspace or Delete deletes it, choosing the line now in
-  // its place; ⌘D puts a copy after it, keeping it chosen (Notion, seen 2026-11-09).
+  // its place; ⌘D puts a copy after it, keeping it chosen.
   function lineKey(range: TableCellRange, key: TableLineKey): TableCellRange | null {
     const { top, bottom, left, right } = tableRangeSpan(range);
     if (range.line === "row") {
@@ -160,8 +160,7 @@ export function simpleTableActions({ adapter, block, rows, width, cellsFor }: {
 
   // Cells a table copied, pasted from a cell on: past the table's edge it
   // grows (up to 100 columns), all as one change; the cells they took. The
-  // merged cells among them are merged where they land, over any there
-  // (Notion, seen 2026-11-10).
+  // merged cells among them are merged where they land, over any there.
   function pasteCells(at: TableCell, grid: GraphTextSpan[][][], merges: readonly Span[] = []): TableCellRange | null {
     const tall = grid.length, wide = Math.max(0, ...grid.map((line) => line.length));
     if (!tall || !wide || at.column >= 100) return null;
@@ -194,8 +193,7 @@ export function simpleTableActions({ adapter, block, rows, width, cellsFor }: {
 
   // "셀 병합" merges the cells, its first cell's content over them all and
   // the others emptied, the merged cells within taken in; "셀 병합 해제"
-  // unmerges those within, each cell keeping what it holds (Notion, seen
-  // 2026-11-10). One step to undo.
+  // unmerges those within, each cell keeping what it holds. One step to undo.
   function mergeCells(span: Span, merge: boolean) {
     const changed = new Map<number, GraphBlock>();
     for (const within of mergesWithin(span, simpleTableMergeSpans(rows, width))) {

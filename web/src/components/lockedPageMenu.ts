@@ -19,9 +19,7 @@ export type LockedPageRows = {
 };
 
 /**
- * A locked page's menus, as Notion's (seen 2026-11-16, Chrome 1440 and
- * Android Chrome 411, on a page, a full-page database and a database's page,
- * each locked, then unlocked for the reader alone): while the lock stops the
+ * A locked page's menus: while the lock stops the
  * reader's changes, the "…" and its "더 보기", and the phone's "작업" sheet,
  * keep no move, history, undo, import, wiki, connections or font tiles, and
  * "휴지통으로 이동" shows dimmed. Unlocked for the reader alone, they are the
@@ -35,9 +33,7 @@ export function lockedPageRows(lockedForMe: boolean): LockedPageRows {
 }
 
 /**
- * A page's menus while the reader suggests in it, as Notion's (its code: the
- * rows that change the page check that it isn't being suggested in; seen
- * 2026-11-18 in Chrome at 1440 on a page and on a database's page): no
+ * A page's menus while the reader suggests in it: no
  * duplicate, move, lock, import, connections, offline, fonts, small text,
  * full width, outline or layout — "테마와 레이아웃" keeps the page and inline
  * comments, and goes where nothing is left. History, undo, wiki, export, the

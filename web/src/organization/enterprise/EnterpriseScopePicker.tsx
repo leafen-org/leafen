@@ -60,8 +60,8 @@ export function EnterpriseScopePicker({ kind, organizationId, workspaces, select
       return workspaces.filter((workspace) => matches(workspace.name)).slice(0, 8)
         .map((workspace) => ({ id: workspace.id, label: workspace.name }));
     }
-    // Each page with where it sits, as Notion's lists name it, so two pages of
-    // one name tell apart (2026-11-06: two "시작하기"). Only this
+    // Each page with where it sits, so two pages of one name tell apart
+    // (2026-11-06: two "시작하기"). Only this
     // organization's: the workspace open behind the settings may be another
     // organization's of the same person, whose pages a hold here can't keep
     // (the server refuses them).

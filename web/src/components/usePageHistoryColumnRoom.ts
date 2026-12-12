@@ -4,10 +4,7 @@ import { type RefObject, useLayoutEffect } from "react";
 const NARROW_PAGE = 900;
 
 /**
- * The row an inline database takes in a version's preview, as Notion's
- * (measured 2026-11-30 in Chrome at dpr 1, in two tabs at different times
- * for each of the two cases, the window 860 to 1440 wide, its sidebar open
- * and closed): the database's box spans the preview's width W inside its
+ * The row an inline database takes in a version's preview: the database's box spans the preview's width W inside its
  * scroll bar. While the page behind the history is narrower than 900 (the
  * window less its sidebar, its scroll bar in), it keeps 96px sides, and so
  * does the box: the row is min(900, W − 192) (333 at 860, 573 at 1100 with

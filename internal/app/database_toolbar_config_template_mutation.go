@@ -273,8 +273,8 @@ func duplicateDatabaseToolbarTemplate(
 		return errDatabaseToolbarConfigConflict
 	}
 	// The copy is named as a page's copy is — "Rpt" makes "Rpt (1)" and
-	// "Rpt (2)" makes "Rpt (3)" — and comes right after it, as Notion's (seen
-	// 2026-11-04); its shown name is its title, else its name.
+	// "Rpt (2)" makes "Rpt (3)" — and comes right after it; its shown name is
+	// its title, else its name.
 	name, title := source.Name, source.Title
 	if title != "" {
 		title, _ = duplicateCopyTitle(title)
@@ -314,15 +314,15 @@ func duplicateDatabaseToolbarTemplate(
 		return err
 	}
 	// The copy's page takes the source page's body under new IDs, its own
-	// databases as copies, each synced block original as a copy of it, as
-	// Notion's app duplicates a template (seen 2026-11-14).
+	// databases as copies, each synced block original as a copy of it, as the
+	// app duplicates a template.
 	return duplicateDatabaseTemplateBodyText(
 		app, source.ID, *operation.TargetTemplateID, authority.WorkspaceID, state.ActorID, nil, rowPageBodySyncedAsCopies,
 	)
 }
 
 // copyDatabaseToolbarTemplateRepeat gives a template's copy the same repeat,
-// as Notion's (seen 2026-11-05: "Rp"'s weekly repeat on "Rp (1)"), its pages
+// ("Rp"'s weekly repeat on "Rp (1)"), its pages
 // counted anew and its own from whoever copied it. One that has ended stays
 // with the source.
 func copyDatabaseToolbarTemplateRepeat(

@@ -21,7 +21,7 @@ import (
 // Whoever runs the app's program as the computer's
 // user can read that data anyway. They work while the app runs. This is the
 // desktop program's command line (server_command.go), so it is built where
-// that is: a phone has none (server_command_mobile.go).
+// that is: a phone app has none.
 
 func dirGiven(args []string) bool {
 	return slices.ContainsFunc(args, func(arg string) bool { return arg == "--dir" || len(arg) > 6 && arg[:6] == "--dir=" })

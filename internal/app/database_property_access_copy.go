@@ -9,8 +9,8 @@ import (
 )
 
 // copyDatabasePropertyAccess gives each copied data source the property
-// access rules of the source it copies, as a duplicated database keeps them
-// in Notion (seen 2026-10-12): each rule on the copy's own property, a
+// access rules of the source it copies, as a duplicated database keeps them:
+// each rule on the copy's own property, a
 // person-property exception on the copy's person property. Copied into
 // another workspace, a rule keeps no exception naming that workspace's
 // people, groups or connections.

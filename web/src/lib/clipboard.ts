@@ -178,9 +178,9 @@ export async function copyTextWithMime(
   if (text.length > bounds.maxTextCharacters) return false;
   const entries = admitClipboardEntries(mime, data, extraEntries, bounds);
   if (!entries || (!text && !entries.some(([, value]) => Boolean(value)))) return false;
-  // The copy event inside the key press or click writes every entry at once,
-  // as Notion's copy does. Chrome on macOS never settles an asynchronous write
-  // that carries a "web " custom format (seen 2026-11-01, Chrome 147 and 156)
+  // The copy event inside the key press or click writes every entry at once.
+  // Chrome on macOS never settles an asynchronous write
+  // that carries a "web " custom format (Chrome 147 and 156)
   // and a stuck write holds back the later ones, so the asynchronous fallback
   // writes only the text and the HTML that embeds the payload.
   if (copyTextWithMimeEvent(text, entries)) return true;

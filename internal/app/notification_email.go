@@ -70,9 +70,9 @@ func enqueueNotificationEmails(
 		if !personInboxTells(projection) {
 			continue
 		}
-		// Someone opening a shared page is told in the inbox alone: Notion's
-		// activity emails name comments, mentions, page invitations, reminders,
-		// access requests and database property changes (seen 2026-11-05).
+		// Someone opening a shared page is told in the inbox alone: activity
+		// emails name comments, mentions, page invitations, reminders, access
+		// requests and database property changes.
 		if strings.HasPrefix(projection.ActivityKey, "page-share-access:") {
 			continue
 		}
@@ -401,7 +401,7 @@ func sendNotificationEmailBatch(
 	location := accountLocation(app, userID)
 	for index := range messageItems {
 		item := &messageItems[index]
-		item.Preview = notificationLineAsItStands(item.Preview, item.PreviewSpans, language, location, now)
+		item.Preview, item.PreviewSpans = notificationEmailLineAsItStands(app, *item, language, location, now)
 	}
 	unsubscribe := ""
 	if origin := othersLinkOrigin(); origin != "" {
@@ -412,7 +412,7 @@ func sendNotificationEmailBatch(
 		unsubscribe = origin + apiRoot + "/notification-email/unsubscribe?token=" + token
 	}
 	message := buildNotificationEmail(administrator, recipient, language, messageItems, actors,
-		othersLinkOrigin(), unsubscribe)
+		othersLinkOrigin(), unsubscribe, location)
 	outcome, sendErr := sendConfiguredSMTP(administrator, password, recipient, message)
 	switch outcome {
 	case smtpDeliveryAccepted:

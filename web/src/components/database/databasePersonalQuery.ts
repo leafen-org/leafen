@@ -1,8 +1,8 @@
 import type { GraphView } from "@/contentGraph";
 
 // A view's filters and sorts that a viewer changes apply for them alone
-// until an editor saves them for everyone, as Notion's do; the view's other
-// settings save for everyone as they change.
+// until an editor saves them for everyone; the view's other settings save
+// for everyone as they change.
 
 const QUERY_KEYS = ["filterGroup", "filters", "filterConjunction", "sorts", "quickFilters"] as const;
 
@@ -37,8 +37,7 @@ export function withViewQuery(config: ViewConfig, query: PersonalQuery): ViewCon
  * toolbar's search, which is the screen's alone and no setting of the view,
  * and, given the view as saved (`saved`), with its own filters and sorts in
  * place of a viewer's. A search spread into a view's other changes was saved
- * with them, and narrowed the view for everyone (2026-11-15: a row made while
- * searching saved the search with its place).
+ * with them, and narrowed the view for everyone.
  */
 export function viewAsSaved(next: GraphView, saved?: GraphView): GraphView {
   return { ...next, config: withViewQuery(next.config, viewQuery((saved ?? next).config)) };
@@ -96,7 +95,7 @@ export function splitViewChange(saved: GraphView, seen: GraphView, next: GraphVi
 /**
  * Whether a change to a view's settings changes its filters and sorts alone,
  * which stay the viewer's own: a database whose structure isn't theirs (its
- * lock, a share to edit its content alone) still takes those, as Notion's.
+ * lock, a share to edit its content alone) still takes those.
  */
 export function changesQueryAlone(before: ViewConfig, after: ViewConfig): boolean {
   return stable(withoutQuery(before)) === stable(withoutQuery(after));

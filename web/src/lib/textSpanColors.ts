@@ -1,8 +1,8 @@
 import type { TextSpan } from "./types";
 
 /**
- * A span's text color and its background, which Notion keeps apart (seen
- * 2026-10-10). An older span kept its background in its color; it reads as
+ * A span's text color and its background, kept apart. An older span kept its
+ * background in its color; it reads as
  * that background.
  */
 export function textSpanColors(span: Pick<TextSpan, "color" | "background">): { color?: string; background?: string } {

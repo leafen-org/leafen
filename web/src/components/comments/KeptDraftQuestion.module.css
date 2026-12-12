@@ -1,5 +1,5 @@
 /* A kept draft's question's mark (keptDraftQuestion.tsx): the 32px comment mark
-   with a 12px yellow dot at its top end, as Notion's (seen 2026-11-12). */
+   with a 12px yellow dot at its top end. */
 .draftMark {
   position: relative;
   display: inline-flex;

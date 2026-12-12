@@ -25,7 +25,7 @@ var appInitSlugCleaner = regexp.MustCompile(`[^a-z0-9-]+`)
 func appInitCommand() *cobra.Command {
 	id, slug, name, developer, worker := "", "", "", "", false
 	command := &cobra.Command{
-		Use: "init <folder>", Short: "Write a new app's folder", Args: cobra.ExactArgs(1),
+		Use: "init <folder>", Short: "Write a new app's folder", Args: appArguments("folder for the new app", true),
 		RunE: func(command *cobra.Command, args []string) error {
 			folder := args[0]
 			if entries, err := os.ReadDir(folder); err == nil && len(entries) > 0 {
@@ -64,9 +64,9 @@ func appInitCommand() *cobra.Command {
 			// The next commands name the program as it is typed here; the
 			// README the folder keeps names leafen, as a document read on
 			// any computer does (docs/apps.md).
-			fmt.Fprintf(out, "  %s        try it on a throwaway local Leafen\n", leafenCommand("app dev "+folder))
-			fmt.Fprintf(out, "  %s   check it as Leafen does\n", leafenCommand("app validate "+folder))
-			fmt.Fprintf(out, "  %s      pack it into a .leafenapp file\n", leafenCommand("app build "+folder))
+			fmt.Fprintf(out, "  %s        try it on a throwaway local Leafen\n", appTypedCommand("dev", folder))
+			fmt.Fprintf(out, "  %s   check it as Leafen does\n", appTypedCommand("validate", folder))
+			fmt.Fprintf(out, "  %s      pack it into a .leafenapp file\n", appTypedCommand("build", folder))
 			if worker {
 				fmt.Fprintln(out, "\nThe Go worker in worker/ builds to workers/main.wasm on each of these (Go 1.24 or later).")
 			}

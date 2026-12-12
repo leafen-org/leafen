@@ -1,6 +1,5 @@
-/* The strip over a page read through a web link, the way into the app, as
-   Notion's over a link that lets people comment (seen 2026-11-06 at 1280×683,
-   signed out): 48px with no line under it, 14px words and a 32px button
+/* The strip over a page read through a web link, the way into the app,
+   over a link that lets people comment: 48px with no line under it, 14px words and a 32px button
    outlined in a faint line on the strip's own grey. */
 .strip {
   display: flex;

@@ -9,8 +9,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Notion's Markdown & CSV export of a linked database opened as a page
-// (seen 2026-11-11) names the view's CSV after the linked database itself,
+// The Markdown & CSV export of a linked database opened as a page names the
+// view's CSV after the linked database itself,
 // its own name — "제목 없음" while it has none — and its ID, at the top of
 // the archive, and writes its source's "_all" CSV where the source stands:
 // under the folders of the pages holding it ("<test page>/<page>/<source>
@@ -24,9 +24,8 @@ type workspaceExportLinkedView struct {
 	Title string `json:"title"`
 }
 
-// workspaceExportUntitledName names what has no name in an export, as
-// Notion's export does in the language it is made in ("제목 없음" in Korean,
-// seen 2026-11-11).
+// workspaceExportUntitledName names what has no name in an export, in the
+// language it is made in ("제목 없음" in Korean).
 func workspaceExportUntitledName(language string) string {
 	if language == accountLanguageKo {
 		return "제목 없음"
@@ -93,7 +92,7 @@ func resolveWorkspaceExportLinkedView(
 
 // workspaceExportSourceFolder is the folder a database's own files stand in
 // within the pages holding it: each page above it, named by its title as
-// Notion's export names a page's folder, from the highest the person
+// a page's folder is, from the highest the person
 // exporting may view, the database's own page among them unless the
 // database is that page, however deep (parent_chain.go).
 func workspaceExportSourceFolder(app core.App, actorID, sourceID, untitled string) (string, error) {

@@ -34,7 +34,7 @@ type storedPublicSiteDocument struct {
 
 func registerPublicSiteDocumentRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/public-sites/{slug}/assets/{asset}", servePublicSiteAsset)
-	event.Router.GET("/site/{slug}", servePublicSiteDocument)
+	registerAppDocumentRoute(event, "/site/{slug}", servePublicSiteDocument)
 }
 
 // loadPublishedSiteDocument reads a site only while it is published and its
@@ -104,8 +104,8 @@ func servePublicSiteDocument(event *core.RequestEvent) error {
 	now := time.Now().UTC()
 	site, found, err := loadPublishedSiteDocument(event.App, slug, now)
 	// A site whose address was changed, opened at its first address (its
-	// title and its page's id), opens at the address it has now, as Notion's
-	// address bar turns to the new path (seen 2026-11-13); the first address
+	// title and its page's id), opens at the address it has now, the address
+	// bar turning to the new path; the first address
 	// keeps working for the links people were given. Not for good: the
 	// first address is the site's again once it is published anew.
 	if err == nil && found && site.Slug != "" && site.Slug != slug {
@@ -169,8 +169,8 @@ func publicSiteDocumentHTML(
 	authorization publicVisibilityAuthorization, language string,
 ) string {
 	// The link title the site was given under "검색 엔진 인덱싱" heads its
-	// first page as it was written, else that page's, as Notion's link title
-	// starts out "〈title〉 | Notion" (TopBarSiteIndexing); with its
+	// first page as it was written, else that page's, as the link title starts
+	// out (TopBarSiteIndexing); with its
 	// description and preview image it is the first page's alone.
 	first := pageID == site.RootPageID
 	title, description := "", ""
@@ -211,7 +211,7 @@ func publicSiteDocumentHTML(
 				`gtag('js',new Date());gtag('config','`+id+`');</script>`,
 		)
 	}
-	return publicPreviewDocumentHTML(document, title, description, publicHeadSiteName(origin), siteURL, imageURL, extra...)
+	return publicPreviewDocumentHTML(document, title, description, origin, siteURL, imageURL, extra...)
 }
 
 // publicSiteFaviconURL is where a published site's own favicon is served, or

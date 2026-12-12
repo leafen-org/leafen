@@ -34,9 +34,9 @@ function wordsIn(view: EditorView, { ranges, state }: Request): Words[] {
 
 /**
  * Words a new comment is being written on are wrapped as a discussion's
- * text is, and drawn by CommentAnchorMarks: Notion's span with its line 1px
- * under the words (seen 2026-11-12), darker while written, fainter while its
- * draft is put away. The page's text stays as it is.
+ * text is, and drawn by CommentAnchorMarks: a span with its line 1px under
+ * the words, darker while written, fainter while its draft is put away. The
+ * page's text stays as it is.
  */
 export const NativeTiptapCommentPending = Extension.create({
   name: "nativeCommentPending",

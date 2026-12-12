@@ -1,8 +1,6 @@
-/* Selected rows' bar, as Notion's (seen 2026-10-06): a 32px strip
-   floating over the view's toolbar, 8px above the table — or above its filter bar — and 10px left of
-   it, staying in sight as the page scrolls. Its parts are split by thin
-   lines: the count (blue, clears the selection), up to five property
-   buttons, "move to trash" and "…". */
+/* Selected rows' bar: a 32px strip floating over the view's toolbar, 8px above the table — or above its filter
+   bar — and 10px left of it, staying in sight as the page scrolls. Its parts, each 1px before the next with its
+   line there: the count (blue, clears the selection), the property buttons, "move to trash" and "…". */
 .selectionAnchor {
   position: sticky;
   top: calc(48px + var(--selection-bar-over, 0px));
@@ -47,6 +45,7 @@
   align-items: center;
   justify-content: center;
   height: 100%;
+  margin-inline-end: 1px;
   color: inherit;
   box-shadow: calc(1px * var(--inline-sign, 1)) 0 0 var(--border-default);
 }
@@ -72,10 +71,10 @@
 .selectionPropertyButton {
   gap: 6px;
   min-width: 0;
-  max-width: 148px;
+  max-width: 266px;
   padding: 0 8px;
 }
-/* Its icon is 16px in an 18px box, 6px before the name (Notion's, 2026-11-03). */
+/* Its icon is 16px in an 18px box, 6px before the name. */
 .selectionPropertyButton svg {
   flex: 0 0 auto;
   margin: 0 1px;
@@ -102,7 +101,7 @@
 }
 /* A card's property slot's field: 14px words on a 21px line, 9px in and 8px
    over, 9px under it in its box rounded 6px, not a menu's 10, no ring of its
-   own (Notion's, seen 2026-11-06: 375×38; 2026-11-08: 249×38, round 6). */
+   own. */
 .slotTypedMenu {
   padding: 8px 9px 9px;
   border-radius: 6px;
@@ -157,7 +156,7 @@
   border-end-end-radius: 6px;
   border-end-start-radius: 0;
   color: var(--text-secondary);
-  box-shadow: none;
+  box-shadow: none; margin-inline-end: 0;
 }
 .selectionMoreWrap {
   position: relative;
@@ -202,7 +201,7 @@
   font-size: 14px;
   text-align: start;
 }
-/* Rows 1px apart, as Notion's menus (seen 2026-10-27). */
+/* Rows 1px apart. */
 .selectionMenuItem + .selectionMenuItem {
   margin-top: var(--menu-row-space);
 }
@@ -256,10 +255,9 @@
 .rowDragHandle[draggable="false"] {
   cursor: pointer;
 }
-/* "열기" hangs from its cell's top, in a one-line row and a tall one alike,
-   as Notion's (seen 2026-11-08 at 1303px, dark: its 55×24 plate 6px down
-   and 5px in from the cell's end), in the rows' shared look
-   (RowOpenButton.module.css). */
+/* "열기" hangs from its cell's top, in a one-line row and a tall one alike
+   (at 1303px, dark: its 55×24 plate 6px down and 5px in from the cell's
+   end), in the rows' shared look (RowOpenButton.module.css). */
 .openRow {
   composes: button from "../RowOpenButton.module.css";
   position: absolute;
@@ -270,8 +268,8 @@
   pointer-events: none;
   transition: opacity 0.1s;
 }
-/* "열기" answers the pointer, as Notion's: a chosen or written cell doesn't keep it (seen 2026-11-02); a title cell
-   holding the focus for its row does (chosenItemFocus.ts, seen 2026-11-24 in four tabs, the pointer away). */
+/* "열기" answers the pointer: a chosen or written cell doesn't keep it; a title cell holding the focus for its row
+   does (chosenItemFocus.ts). */
 :is(.tableRow, .timelineTableTreeRow):hover .openRow,
 .cell[data-title="true"]:hover .openRow,
 .cell[data-title="true"][data-selected="true"] .openRow, .cell[data-title="true"][data-row-focus="true"]:focus .openRow,
@@ -289,7 +287,7 @@
   color: var(--text-tertiary);
   opacity: 0;
 }
-/* Shown only on the row under the pointer, as Notion's row controls are. */
+/* Shown only on the row under the pointer. */
 .tableRow:hover .subitemAdd,
 .subitemAdd:focus-visible {
   opacity: 1;
@@ -298,10 +296,9 @@
   background: var(--bg-hover);
   color: var(--text-secondary);
 }
-/* Beside a title they stand on its first line (a cell's `--cell-line`). */
-.cell > :is(.subitemToggle, .subitemAdd) {
-  margin-top: calc((var(--cell-line) - 20px) / 2);
-}
+/* Beside a title they stand on its first line (a cell's `--cell-line`), the triangle in a 24 square at the cell's very start, its words 33 in. */
+.cell > .subitemAdd { margin-top: calc((var(--cell-line) - 20px) / 2); }
+.cell > .subitemToggle { height: 24px; margin-block-start: calc((var(--cell-line) - 24px) / 2); margin-inline: -2px 1px; }
 /* Sub-item (nested row) toggle + indentation in the title column. */
 .subitemIndent {
   flex: 0 0 auto;
@@ -314,13 +311,13 @@
   width: 24px;
   height: 20px;
   border-radius: 4px;
-  /* Notion's sub-item triangle is dark, in the table and the list alike (seen 2026-10-11). */
+  /* The sub-item triangle is dark, in the table and the list alike. */
   color: var(--text-default);
   font-size: 10px;
   visibility: hidden;
 }
-/* Its caret stands by 16px words, 12.8px in the table and the list alike
-   (Notion, seen 2026-11-14). */
+/* Its caret stands by 16px words, 12.8px in the table and the list
+   alike. */
 .subitemToggle > svg {
   font-size: 16px;
 }
@@ -333,20 +330,15 @@ button.subitemToggle:focus-visible {
   background: var(--bg-hover);
 }
 /* A touch screen has no pointer to bring them out: every row keeps its
-   "열기" and its sub-item triangle, faint where it has none (Notion's
-   phone, seen 2026-11-02). */
+   "열기" and its sub-item triangle, faint where it has none. */
 :global([data-touch="true"]) .openRow {
   opacity: 1;
   pointer-events: auto;
 }
 /* Its words alone, 12px/500 grey, 4px in, on a 2px raised plate rounded
-   6, 10px down and 9px in from the cell's end (Notion's phone, seen
-   2026-11-03 at 375px: a 34×24 plate holding a 30×20 "열기", ending at
-   297 in a cell ending at 306). It stands in the cell's line after the
-   title, which keeps out of its room: the words end where it starts,
-   wrapped onto more lines or cut there (Notion's, seen 2026-11-12 at 402
-   and 834: a long title in three lines and in two before "열기", none
-   under it). */
+   6, 10px down and 9px in from the cell's end. It stands in the cell's
+   line after the title, which keeps out of its room: the words end where
+   it starts, wrapped onto more lines or cut there. */
 :global([data-touch="true"]) .openRow {
   position: relative;
   top: 0;
@@ -378,7 +370,7 @@ button.subitemToggle:focus-visible {
 :global([data-touch="true"]) .subitemToggle:not([data-visible="true"]) {
   color: var(--icon-tertiary);
 }
-/* Notion's filled triangle, turned down while open. */
+/* A filled triangle, turned down while open. */
 .subitemToggle[aria-expanded="true"] svg {
   transform: rotate(90deg);
 }
@@ -403,8 +395,7 @@ button.subitemToggle:focus-visible {
 .table[data-inline-empty-preview="true"] .newRowRail {
   border-bottom: 0;
 }
-/* "+ 새 페이지" is a 37px line under the rows, its 28px pill in the middle,
-   as Notion's (measured 2026-11-08: the line 37, the pill 4.5 into it). */
+/* "+ 새 페이지" is a 37px line under the rows, its 28px pill in the middle. */
 .newRowGutterCell {
   min-height: 37px;
 }
@@ -414,14 +405,14 @@ button.subitemToggle:focus-visible {
   height: 37px;
   min-width: 0;
 }
-/* "New page" stays where it stands as the table scrolls sideways, as
-   Notion's (seen 2026-10-21; DatabaseTableGroups.module.css). */
+/* "New page" stays where it stands as the table scrolls sideways
+   (DatabaseTableGroups.module.css). */
 .newRow {
   position: sticky;
   inset-inline-start: calc(var(--table-scroll-pad) + var(--table-gutter-width));
   display: inline-flex;
   align-items: center;
-  gap: 8px; /* Its words 8px past its 16px icon, 32px into it, as Notion's (seen 2026-11-16 at 1440, with rows and empty). */
+  gap: 8px; /* Its words 8px past its 16px icon, 32px into it. */
   width: max-content;
   max-width: 100%;
   height: 28px;
@@ -430,7 +421,7 @@ button.subitemToggle:focus-visible {
   color: var(--text-tertiary);
   font-size: 14px;
 }
-/* "+ 새 페이지" as Notion's: faint text after a faint icon (seen 2026-10-11). */
+/* "+ 새 페이지": faint text after a faint icon. */
 .newRow svg {
   color: var(--icon-tertiary);
 }
@@ -439,11 +430,10 @@ button.subitemToggle:focus-visible {
 }
 /* An empty table's line under the pointer, which holds its "+ 새 페이지"
    (TableEmptyRows), answers it as one line, faintly, and its "+ 새 페이지"
-   takes no pill, as Notion's (seen 2026-11-02: the whole 700px line
-   rgba(55,53,47,.024); dark, 2026-11-11: rgba(255,255,255,.055)); a table
-   with rows keeps the pill. The line takes the ground its cells read: a
-   pointer state over ".cell" restyled every cell of every table at each
-   pointer move across a page (2026-11-12). */
+   takes no pill (the whole 700px line rgba(55,53,47.024); dark
+   rgba(255,255,255.055)); a table with rows keeps the pill. The line takes
+   the ground its cells read: a pointer state over ".cell" restyled every
+   cell of every table at each pointer move across a page. */
 .tableRow[data-table-new-row-here="true"]:hover {
   --new-row-here-ground: color-mix(in srgb, var(--text-default) 2.4%, transparent);
 }
@@ -456,8 +446,7 @@ button.subitemToggle:focus-visible {
 .tableRow[data-table-empty-row] .newRow:hover {
   background: transparent;
 }
-/* There "+ 새 페이지" is as tall as its line, its words in the line's middle
-   (Notion's, seen 2026-11-14 in dark: a 37px line, its words 9.5px down). */
+/* There "+ 새 페이지" is as tall as its line, its words in the line's middle. */
 .tableRow[data-table-empty-row] .newRow {
   align-self: stretch;
   height: auto;
@@ -467,9 +456,11 @@ button.subitemToggle:focus-visible {
   outline: none;
   box-shadow: var(--keyboard-focus-ring);
 }
-/* The table's foot, as Notion's table and timeline table (seen 2026-11-15, 1440 dark): a 35px row, each calculation
-   a button as wide as its words ("개수 6" 44×21, 6px in, rounded 6px) 4px before its column's end, tinted alone under
-   the pointer; its name 10px/500 tertiary 4px before its value 14px secondary; "계산" 36×26 under the cell pointed at. */
+/* The table's foot, the table's and the timeline table's alike: a 35px row, each calculation a button as wide as its words
+   ("개수 6" 44×21, 6px in, rounded 6px) 4px before its column's end, tinted alone under the pointer; its name 10px/500
+   tertiary 4px before its value 14px secondary; "계산" 36×26 under the cell pointed at. Name and value are never
+   shortened: words wider than that place take up the 4px too, and only words wider than the whole column are cut,
+   evenly at both ends (the place's width is 100% less 4px, but no less than its words up to 100%). */
 .tableSummary {
   display: grid;
   min-height: 35px;
@@ -479,18 +470,17 @@ button.subitemToggle:focus-visible {
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   min-height: 35px;
   min-width: 0;
-  padding-inline-end: 4px;
   color: var(--text-tertiary);
 }
+.summaryPlace { display: flex; align-items: center; justify-content: flex-end; width: 100%; margin-inline-end: 4px; }
 .summaryButton {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  max-width: 100%;
-  min-width: 0;
+  overflow: hidden;
   height: 21px;
   padding: 0 6px;
   border-radius: 6px;
@@ -501,7 +491,7 @@ button.subitemToggle:focus-visible {
 .summaryButton[data-empty="true"] {
   height: 26px;
 }
-.summaryCell:not(:hover) > .summaryButton[data-empty="true"]:not(:focus-visible):not([aria-expanded="true"]) {
+.summaryCell:not(:hover) .summaryButton[data-empty="true"]:not(:focus-visible):not([aria-expanded="true"]) {
   opacity: 0;
 }
 .summaryButton:hover,
@@ -512,13 +502,11 @@ button.subitemToggle:focus-visible {
 }
 .summaryButton span,
 .summaryButton strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.summaryButton span {
-  font-size: 10px;
-  font-weight: 500;
+.summaryButton span { /* the calculation's name, a small label in capitals spaced apart (RANGE, SUM) */
+  font-size: 10px; font-weight: 500;
+  text-transform: uppercase; letter-spacing: 1px;
 }
 .summaryButton strong {
   color: var(--text-secondary);
@@ -526,13 +514,9 @@ button.subitemToggle:focus-visible {
   text-transform: none;
 }
 .summaryMenu {
+  composes: popover from "./TableCalculationMenu.module.css";
   position: fixed;
   z-index: 53;
-  width: 200px; /* Notion's calculation menu: 200 wide, its 28px rows 4px in (seen 2026-12-07) */
-  padding: 4px;
-  border-radius: var(--radius-menu);
-  background: var(--bg-elevated);
-  box-shadow: var(--shadow-menu);
 }
 .summaryMenuItem {
   display: flex;
@@ -560,12 +544,11 @@ button.subitemToggle:focus-visible {
   color: var(--text-tertiary);
 }
 
-/* A group's name window (GroupNameField): "+ 신규 그룹"'s right under the
-   button, a group's renamed 4px under its chip, as Notion's (seen 2026-10-30,
-   2026-11-28): a 300x36 card with 10px corners and a faint fill 6px around a
-   bare 14px field and the blue "완료 ↵" — 24px high, 14px/500, 6px in from
-   each side and 6 between its word and its sign, 6px corners — kept inside
-   the window. */
+/* A group's name window (GroupNameField): "+ 신규 그룹"'s right under the button,
+   a group's renamed 4px under its chip: a 300x36 card with 10px corners and a
+   faint fill 6px around a bare 14px field and the blue "완료 ↵" — 24px high,
+   14px/500, 6px in from each side and 6 between its word and its sign, 6px
+   corners — kept inside the window. */
 .newGroupName {
   position: fixed;
   display: flex;
@@ -604,7 +587,7 @@ button.subitemToggle:focus-visible {
   font-weight: 500;
   line-height: 1.2;
 }
-/* Its return mark a 12px glyph beside the 14px word, as the equation's "완료 ↵" (Notion's). */
+/* Its return mark a 12px glyph beside the 14px word, as the equation's "완료 ↵". */
 .newGroupName button > span {
   font-size: 12px;
 }
@@ -614,8 +597,8 @@ button.subitemToggle:focus-visible {
   outline: none;
 }
 
-/* A touch screen's "+ 새 페이지" is a 45px line of a 20px "+" and 16px words 8px on, as Notion's phone (375px,
-   2026-10-25) and iPad (834 and 1210, 2026-11-16); a wider one's empty table has its own (TableEmptyRows). */
+/* A touch screen's "+ 새 페이지" is a 45px line of a 20px "+" and 16px words 8px on, a phone's (375px) and a
+   tablet's (834 and 1210) alike; a wider one's empty table has its own (TableEmptyRows). */
 :global([data-touch="true"]) .newRowGutterCell {
   min-height: 45px;
 }
@@ -630,8 +613,8 @@ button.subitemToggle:focus-visible {
   width: 20px;
   height: 20px;
 }
-/* The selected rows' "⋯ › 속성 편집" editor, where the menu was (Notion's,
-   seen 2026-11-02); its field or picker opens over this unseen spot. */
+/* The selected rows' "⋯ › 속성 편집" editor, where the menu was; its field
+   or picker opens over this unseen spot. */
 .selectionPointHost {
   position: fixed;
   z-index: 30;

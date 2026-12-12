@@ -17,9 +17,10 @@ import { useSidePeekMotion } from "@/lib/sidePeekMotion";
 import type { FormDefinitionResult } from "@/lib/types";
 import type { Session } from "@/types";
 import styles from "./FormPeek.module.css";
+import { useFormVisitRecorder } from "./useFormVisitRecorder";
 
 /**
- * A form's answer page a button opened, as Notion's (seen 2026-11-05):
+ * A form's answer page a button opened:
  * over the page in the window its preview has, or beside it in a page's side
  * peek with "»" to close, either with "양식 편집" (to whoever may edit it),
  * "양식 링크 복사", "즐겨찾기" and "전체 페이지로 열기" in one pill at its top
@@ -32,6 +33,8 @@ export function FormPeek({ token, mode, session }: { token: string; mode: "side"
   const [definition, setDefinition] = useState<FormDefinitionResult | null>(null);
   const answerable = token !== "-";
   const place = definition?.place;
+  // Its reader's visit, once the form is read with where it is.
+  useFormVisitRecorder(place?.viewId);
   const actions = answerable ? {
     token,
     onEdit: place?.canEdit ? () => pushRoute(formEditHref(place)) : null,

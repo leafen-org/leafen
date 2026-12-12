@@ -8,10 +8,10 @@ import { useMinuteNow } from "@/lib/useMinuteNow";
 import styles from "./CreatedTime.module.css";
 
 /**
- * When a comment or a feed post was made, as Notion writes it by the
+ * When a comment or a feed post was made, written by the
  * writer's name ("지금", "2분", "13시간", then the date), kept current; the
  * pointer over it shows the exact time in a small white tip 6px under it,
- * a calendar before "생성 일시: …" (seen 2026-10-21). It goes as the app's
+ * a calendar before "생성 일시: …". It goes as the app's
  * other tips go (lib/tipTiming.ts): off it or with a press anywhere.
  */
 export function CreatedTime({ value, className, suffix }: { value?: string; className?: string; suffix?: string }) {

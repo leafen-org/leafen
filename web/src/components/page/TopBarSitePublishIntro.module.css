@@ -1,4 +1,4 @@
-/* Notion's publish tab before publishing (read from its page 2026-11-14):
+/* The publish tab before publishing:
    a column 10px apart inside 12px 20px 20px of the window (the window's own
    6px 8px taken off here) — a centred 17/22 heading over its 14/20 line 4px
    below, the preview, a 32px blue button the column's width, and 16px more
@@ -25,10 +25,17 @@
   line-height: 22px;
 }
 
-.heading span {
+.heading > span {
   color: var(--text-secondary);
   font-size: 14px;
   line-height: 20px;
+}
+
+/* What publishing makes, and the guide's "?" 4 after it. */
+.description {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .turnedOff {
@@ -39,7 +46,7 @@
   text-align: center;
 }
 
-/* The preview, as Notion's: 92% of the column, rounded 6px in its outline
+/* The preview: 92% of the column, rounded 6px in its outline
    shadow (shaOutMd), as tall as the small page in it; a 22px browser bar
    (its gray 75: rgba(84, 72, 49, 0.08), dark #1c1c1c) with three 6px dots,
    a line, the site's 9px bar 6px above and below its 19.5px line, a line. */
@@ -54,7 +61,7 @@
 }
 
 /* Under the preview, a 58px fade from nothing to the window's ground over
-   its foot and as wide as the column, as Notion's (its bacEle). */
+   its foot and as wide as the column. */
 .fade {
   position: relative;
   height: 0;
@@ -111,7 +118,7 @@
   white-space: nowrap;
 }
 
-/* The small page, as Notion's: 62px of the page's head and 8px, then 48px
+/* The small page: 62px of the page's head and 8px, then 48px
    in from either side its 24/600 title on a 36px line, and 8px under it a
    48px window of its first blocks drawn at 91%, 12/18 at 0.8, each 6px and
    2px in; what does not fit is cut. */
@@ -244,7 +251,7 @@
   line-height: 25px;
 }
 
-.intro[data-phone="true"] .heading span {
+.intro[data-phone="true"] .heading > span {
   font-size: 16px;
   line-height: 22px;
 }
@@ -362,15 +369,11 @@
 }
 
 
-/* A wider touch screen's publish tab fills its sheet, as Notion's iPad
-   (seen 2026-11-16 in iPad Safari at 834, the audit's picture and the
-   worker's look: the phone 665pt tall, the button 78pt over the screen's
-   foot with the notice under it): the sheet's body, the tabs and the tab
+/* A wider touch screen's publish tab fills its sheet: the sheet's body, the tabs and the tab
    grow to the sheet's foot, and the phone in the preview takes the height
    the heading, the button and the notice leave — at least its page's own —
    34px over the sheet's 24px and the screen's safe area under the notice.
-   A phone's keeps its 373 (Notion's iPhone: about 346pt, the button high
-   with room under the notice, seen 2026-11-16 at 402). */
+   A phone's keeps its 373. */
 .fillBody {
   flex: 1 1 auto;
 }

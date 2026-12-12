@@ -1,6 +1,6 @@
 import { pageNamesNow } from "@/lib/pageNames";
 import type { DbProperty, Page } from "@/lib/types";
-import { formatDateForProperty, formatNotionTimestamp } from "./dateUtils";
+import { formatDateForProperty, formatShownTimestamp } from "./dateUtils";
 import { normalizeFileAttachments } from "./files";
 import { formatNumberForProperty } from "./numberFormat";
 import { normalizePersonIds, personLabel } from "@/lib/peopleDirectory";
@@ -26,6 +26,7 @@ import {
   type RollupBudget,
   type RollupResult,
 } from "./rollupPolicy";
+import { rollupTargetTypeKeptDiffers } from "./rollupTargetType";
 import { valueAsRead } from "./valueAsRead";
 import { textCellValueNow } from "./textCellValueNow";
 
@@ -63,9 +64,8 @@ function admitOptions(prop: DbProperty, bounds: RollupBounds, budget: RollupBudg
 
 /**
  * The related rows a reader may not see: looked up, yet not among the pages
- * they can read. Notion shows such a relation, and a rollup or formula that
- * reads it, as "사용 권한 없음" (seen 2026-10-06) rather than reckoning without
- * them.
+ * they can read. Such a relation, and a rollup or formula that
+ * reads it, shows "사용 권한 없음" rather than reckoning without them.
  */
 export function unreadableRelationIds(
   ids: readonly string[],
@@ -80,10 +80,10 @@ export function valueAsIds(value: unknown, bounds: RollupBounds): string[] {
 }
 
 /**
- * The pages a rollup shows as they are, each a page chip as Notion's: the
- * related pages when it rolls up their names (seen 2026-11-02), the pages
- * their relation names when it rolls up a relation (seen 2026-11-04). None
- * for anything else, or a related page not loaded.
+ * The pages a rollup shows as they are, each a page chip: the related
+ * pages when it rolls up their names, the pages their relation names when
+ * it rolls up a relation. None for anything else, or a related page not
+ * loaded.
  */
 export function rolledUpPageIds(row: Page, relation: DbProperty, target: DbProperty | undefined, pagesById: Record<string, Page>,
   bounds: RollupBounds): string[] | null {
@@ -99,9 +99,7 @@ export function rolledUpPageIds(row: Page, relation: DbProperty, target: DbPrope
   return ids;
 }
 
-// A page's created and edited times as a rollup reads them: to the minute,
-// as Notion keeps them (seen 2026-11-12: two times in one minute are one
-// value, and the earliest is that minute).
+// A page's created and edited times as a rollup reads them: to the minute.
 function minuteOf(value: string | null | undefined) {
   const at = value ? Date.parse(value) : Number.NaN;
   return Number.isFinite(at) ? new Date(at - (((at % 60_000) + 60_000) % 60_000)).toISOString() : value;
@@ -157,7 +155,7 @@ export function displayPropertyValue(
   }
   if (prop.type === "created_time" || prop.type === "last_edited_time") {
     admitRollupValue(value, bounds, budget);
-    return output(formatNotionTimestamp(value), bounds, budget);
+    return output(formatShownTimestamp(value), bounds, budget);
   }
   if (prop.type === "relation") {
     const titles: string[] = [];
@@ -313,9 +311,9 @@ const SHARES = new Set(["percent_empty", "percent_not_empty", "percent_checked",
 /**
  * A rollup's worked-out value as a value — what a formula's prop() reads,
  * what a filter, a sort or a chart's sum compares — not as its cell shows it:
- * a share is its fraction ("50.00%" is 0.5), as the server and Notion's API
- * keep it. 2026-11-29: a filter "< 0.5" on a share of Complete kept no row,
- * and a formula reading the share gave text an average over it couldn't add.
+ * a share is its fraction ("50.00%" is 0.5), as the server and the API
+ * keep it: a filter "< 0.5" on a share of Complete kept no row, and a
+ * formula reading the share gave text an average over it couldn't add.
  */
 export function rollupValueAsNumber(config: DbProperty["config"] | undefined, value: unknown): unknown {
   if (typeof value !== "string" || !value.endsWith("%")) return value;
@@ -362,13 +360,13 @@ export function evaluateRollupOriginals(options: EvaluateRollupOptions) {
 /**
  * A rollup of a status's or select's values shown as they are, each value its
  * option in the related pages' order (once each for "고유한 값 표시"), drawn as
- * chips, as Notion's (seen 2026-11-05). Null when it shows something else, or
- * a related page isn't read here, or none has a value.
+ * chips. Null when it shows something else, or a related page
+ * isn't read here, or none has a value.
  */
 export function rollupOptionValues(row: Page, prop: DbProperty, relationProp: DbProperty | undefined, target: DbProperty | undefined,
   pagesById: Readonly<Record<string, Page | undefined>>, bounds: RollupBounds) {
   const rollupFunction = rollupShownFunction(prop.config) ?? "show_original";
-  if (!relationProp || !target || (rollupFunction !== "show_original" && rollupFunction !== "show_unique")) return null;
+  if (!relationProp || !target || rollupTargetTypeKeptDiffers(prop.config, target) || (rollupFunction !== "show_original" && rollupFunction !== "show_unique")) return null;
   if (target.type !== "status" && target.type !== "select" && target.type !== "multi_select") return null;
   const options = target.config?.options ?? [];
   const values: { key: string; option: (typeof options)[number]; status: boolean }[] = [];
@@ -376,7 +374,7 @@ export function rollupOptionValues(row: Page, prop: DbProperty, relationProp: Db
   for (const id of valueAsIds(row.properties?.[relationProp.id], bounds)) {
     const page = pagesById[id];
     if (!page) return null;
-    // A status no one chose reads as its default, a grey chip (seen 2026-11-12).
+    // A status no one chose reads as its default, a grey chip.
     const raw = valueAsRead(page, target);
     for (const optionId of (Array.isArray(raw) ? raw : raw ? [raw] : []).map(String)) {
       const option = options.find((candidate) => candidate.id === optionId);

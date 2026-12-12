@@ -22,5 +22,5 @@
   "pending": "Ai solicitat să te alături. Poți intra după ce un proprietar al spațiului de lucru aprobă.",
   "alreadyMember": "Ești deja membru al acestui spațiu de lucru.",
   "open": "Deschide spațiul de lucru",
-  "serverAdminSeesAll": "Administratorii acestui server pot vedea tot conținutul serverului."
+  "serverAdminSeesAll": "Administratorii acestui server gestionează conturile și modul în care se conectează oamenii și creează copii de siguranță pentru întregul server."
 }

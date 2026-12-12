@@ -94,7 +94,7 @@
   "setupTitle": "Bem-vindo ao Leafen",
   "setupBody": "Escolha o seu nome e está dentro. Como é a primeira pessoa aqui, fica responsável por este Leafen.",
   "setupBodyCode": "Escolha o seu nome, introduza o código de configuração e já pode entrar. Como é a primeira pessoa aqui, fica responsável por este Leafen.",
-  "setupBackupsOff": "As cópias de segurança agendadas estão desativadas por agora: assim que entrar, ative-as em Definições → Servidor → Cópias de segurança.",
+  "setupBackupsOff": "As cópias de segurança agendadas estão desativadas por agora: assim que entrar, ative-as em Administração do servidor → Cópias de segurança.",
   "setupCode": "Código de configuração",
   "setupCodeRequired": "Introduza o código de configuração.",
   "setupCta": "Continuar",
@@ -108,6 +108,13 @@
   "passwordMismatch": "As duas palavras-passe são diferentes.",
   "changePasswordCta": "Alterar palavra-passe e continuar",
   "signOutInstead": "Terminar sessão",
+  "authorizationFailed": {
+    "title": "Não é possível ligar a aplicação",
+    "client": "A aplicação não enviou um ID de cliente ou enviou um que não está registado neste servidor. Avise o programador da aplicação.",
+    "redirect": "O endereço de retorno pedido pela aplicação está em falta ou não está registado para ela. Avise o programador da aplicação.",
+    "capacity": "Este servidor não tem espaço para outra aplicação de agente neste momento. Tente novamente mais tarde ou pergunte ao administrador do servidor.",
+    "cancel": "Cancelar"
+  },
   "notionConsent": {
     "titlePending": "Ligar uma aplicação",
     "title": "Ligar {{client}}",
@@ -198,7 +205,7 @@
     "later": "Mais tarde",
     "open": "Abrir"
   },
-  "serverAdminSeesAll": "Os administradores deste servidor podem ver tudo o que está no servidor.",
+  "serverAdminSeesAll": "Os administradores deste servidor gerem as contas e a forma como as pessoas iniciam sessão, e fazem cópias de segurança de todo o servidor.",
   "deviceCodeTitle": "Iniciar sessão com um código",
   "deviceCodeHint": "Num dispositivo com sessão iniciada, escolha o nome do espaço de trabalho na barra lateral → Adicionar um dispositivo para obter um código e um QR.",
   "deviceCodeNoDevice": "Nenhum dispositivo com sessão iniciada?",
@@ -412,6 +419,7 @@
   "setupRestoreManual": "O servidor abre com o que foi restaurado na próxima vez que iniciar. Feche o servidor ou a aplicação e abra novamente. Quando voltar, este navegador entra como a conta do proprietário do servidor.",
   "setupRestoreManualApp": "O servidor abre com o que foi restaurado na próxima vez que iniciar. Feche a aplicação e volte a abri-la. Quando voltar, esta aplicação entra com a conta do proprietário do servidor.",
   "setupRestoreClosed": "Este servidor já está configurado. Inicie sessão.",
+  "setupRestoreRefusedAtStart": "Não foi possível restaurar a cópia de segurança: quando o servidor reiniciou, esta versão não conseguiu abrir os dados contidos na cópia de segurança, pelo que nada foi restaurado. Escolha outra cópia de segurança ou configure este servidor sem nenhuma.",
   "setupRestoreFolderUnreadable": "Não foi possível ler essa pasta. Verifique o caminho completo.",
   "setupRestoreFolderUnreadableContainer": "Não foi possível ler essa pasta. Este servidor é executado num contentor, por isso não consegue ler um caminho deste computador. Introduza um caminho em {{folder}}, o local montado para as cópias de segurança.",
   "setupRestoreFolderUnreadableDevice": "Não foi possível ler essa pasta. Escolha-a novamente.",

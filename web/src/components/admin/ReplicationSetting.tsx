@@ -17,7 +17,7 @@ import dataStyles from "./AdministratorDataManagement.module.css";
 const STATUS_MS = 5000;
 
 /**
- * Continuous replication beside the scheduled backups (2026-10-17): with
+ * Continuous replication beside the scheduled backups: with
  * backups on, every change can go out within seconds to the same place, so
  * another server can come back a few seconds behind. The switch, how far
  * behind the replica is, why it fails; and on a server whose data moved to

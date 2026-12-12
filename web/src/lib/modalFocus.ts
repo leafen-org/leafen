@@ -1,6 +1,7 @@
 import { createFocusManager } from "@react-aria/focus";
 import { ariaHideOutside } from "@react-aria/overlays";
 import { holdsPlaced } from "./popoverLayer";
+import { isBackdrop } from "./overlayBackdrop";
 
 // Native policy excludes explicitly unavailable controls. React Aria owns
 // visibility, inert/disabled/shadow DOM traversal, Tab order and wrapping.
@@ -17,16 +18,19 @@ export function trapModalTab(event: {
   return true;
 }
 
-// What Aria keeps open over a modal (a toast, a live announcer) stays so.
-const KEPT = "[data-live-announcer], [data-react-aria-top-layer]";
+// What Aria keeps open over a modal (a toast, a live announcer) stays so, and
+// so does the field an iPhone's keyboard is kept up by from the press that
+// opened a window for typing, until the window's field takes the focus
+// (keyboardInTap.ts, searchOpen.ts).
+const KEPT = "[data-live-announcer], [data-react-aria-top-layer], [data-keyboard-in-tap]";
 
 // The page behind a modal window, or behind a phone's drawer, is shut by the
 // backdrop over it, the window's Tab ring and aria-hidden, not by inert: a box
 // turned inert has the style of everything in it worked out again (2026-11-13
 // in iPhone Safari: 289–305 ms on a page of 38k elements each time a window,
-// a sheet or the drawer opened or closed; aria-hidden 0 ms), and Notion's
-// phone drawer, search and sheets leave the page as it is under a backdrop
-// (seen 2026-11-13). What inert did besides is done here: the focus leaves
+// a sheet or the drawer opened or closed; aria-hidden 0 ms), so a phone's
+// drawer, search and sheets leave the page as it is under a backdrop. What
+// inert did besides is done here: the focus leaves
 // the page as it is shut, and a focus sent there while it is shut goes back
 // to where it was. The one opened last decides alone, as it stands over the
 // others and shuts them in turn: a window opened over a phone's drawer is
@@ -128,7 +132,9 @@ export function holdFocusIn(owner: HTMLElement): () => void {
  * middle too).
  */
 export function isolateBodyForModal(ownedNodes: Array<HTMLElement | null>) {
-  const given = ownedNodes.filter((node): node is HTMLElement => node instanceof HTMLElement);
+  // A window's shade drawn right before it is its own: that shade is what shuts the page from the pointer.
+  const given = ownedNodes.filter((node): node is HTMLElement => node instanceof HTMLElement)
+    .flatMap((node) => isBackdrop(node.previousElementSibling) ? [node.previousElementSibling, node] : [node]);
   if (!given.length) return () => {};
   document.body.setAttribute("data-modal-open", "");
   // What they opened on the body (PopoverLayer) is theirs too: a block's upload window opened in a center peek was

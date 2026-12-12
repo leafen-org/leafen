@@ -23,14 +23,15 @@ import { selectionStopsBefore } from "./nativeTiptapWidgetSelection";
 import { spanBlockSelection } from "./blockSelectionKeyboard";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 import { pastedFiles } from "@/lib/pastedFiles";
+import { blockChoiceTogglePress, modifiedPressPlacesCaret } from "./blockChoiceTogglePress";
 
 /** The line's words ⌘A chose, while they stay the selection. */
 const lineChosenKey = new PluginKey<{ from: number; to: number } | null>("nativeLineChosen");
 
 /**
- * Whether ⌘A chose the words the selection holds, which Notion's ⌘C then
+ * Whether ⌘A chose the words the selection holds, which ⌘C then
  * copies as their line; all of a line's words dragged over copy as words
- * (seen 2026-11-11: "- bullet two" and "bullet two").
+ * ("- bullet two" and "bullet two").
  */
 export function lineChosenByKey(state: EditorState) {
   const chosen = lineChosenKey.getState(state);
@@ -45,6 +46,8 @@ export function nativeTiptapProductKeys(options: {
   /** Chooses a block, where it is drawn (`at`, an occurrence: blockOccurrences), or all of them. */
   selectBlocks?(blockId: string | null, at?: string): void;
   chooseBlocks?(ids: readonly string[], places?: ReadonlyMap<string, string>): void;
+  /** The blocks chosen now, if any. */
+  chosenBlocks?(): ReadonlySet<string>;
   /** Chooses what a paste brought; copied blocks (`copied`) shown (pastedBlocksShown). */
   choosePasted?(ids: readonly string[], copied?: boolean): void;
   /** A later change joined to an earlier step (FollowLater): a paste's files taken as they finish uploading. */
@@ -52,10 +55,8 @@ export function nativeTiptapProductKeys(options: {
 }) {
   /**
    * Escape on words chosen across lines chooses those lines' blocks, the
-   * caret and the words gone, as Notion's (seen 2026-11-09: dragged down or
-   * up, or Shift+↓, over two or three lines; measured once 2026-11-15 in
-   * Chrome 1440 with no script before the key: Shift+↓ over two lines, then
-   * Escape, chose both blocks and a letter typed then went nowhere); a popup
+   * caret and the words gone (dragged down or up, or Shift+↓, over two or
+   * three lines: a letter typed then goes nowhere); a popup
    * over them closes first.
    */
   function escapeSeveralLines(view: EditorView, event: KeyboardEvent) {
@@ -76,12 +77,10 @@ export function nativeTiptapProductKeys(options: {
    * being chosen (a code block, a picture, a file, a bookmark, an inline
    * database, KEY_STOPS) takes it to
    * the line's end, then chooses the lines it runs over as blocks, the next
-   * Shift+↓ choosing on (useBlockSelectionKeys), as Notion's (seen
-   * 2026-11-11: from a quote's "qu|ote six" before a code block, "ote six",
-   * then the quote, then the code with it); Shift+↑ so upward (measured once
-   * 2026-11-15 in Chrome 1440 with no script before the keys: from a line
-   * after a code block, the words to its start, then the line as a block,
-   * then the code block with it).
+   * Shift+↓ choosing on (useBlockSelectionKeys) (from a quote's "qu|ote six"
+   * before a code block, "ote six", then the quote, then the code with it);
+   * Shift+↑ so upward (from a line after a code block, the words to its
+   * start, then the line as a block, then the code block with it).
    */
   function shiftPastStop(view: EditorView, event: KeyboardEvent) {
     const { selection, doc } = view.state, down = event.key === "ArrowDown";
@@ -108,8 +107,8 @@ export function nativeTiptapProductKeys(options: {
   /**
    * A Shift+press in another block's text, with the caret or words in one
    * block, chooses the blocks from that one to the pressed one, the caret
-   * and the words gone, as Notion's (seen 2026-11-11: no words, no format
-   * bar). In the same block it extends the words, and a drag across blocks
+   * and the words gone (no words, no format bar). In the same block it
+   * extends the words, and a drag across blocks
    * stays words; a press beside a block's text is BlockFrame's.
    */
   function shiftPressAcross(view: EditorView, event: MouseEvent) {
@@ -133,13 +132,11 @@ export function nativeTiptapProductKeys(options: {
   }
   /**
    * ⌘⌥0–9 on words chosen across lines turn every line the words touch, the
-   * words staying chosen for a text type, as Notion's (measured 2026-11-20 in
-   * Chrome at 1440 in two tabs five hours apart, words dragged over two or
-   * three lines, no script before the keys, one letter typed after: ⌘⌥2,
-   * ⌘⌥4 and ⌘⌥5 turned them all and the letter took the words' place; ⌘⌥9
-   * left pages, nothing chosen, the letter going nowhere — leaveTurnedLine;
-   * ⌘⌥8 left code blocks and the letter went nowhere either, so the editor
-   * lets go of the words here).
+   * words staying chosen for a text type (words dragged over two or three
+   * lines: ⌘⌥2, ⌘⌥4 and ⌘⌥5 turn them all and a letter takes the words'
+   * place; ⌘⌥9 leaves pages, nothing chosen, the letter going nowhere —
+   * leaveTurnedLine; ⌘⌥8 leaves code blocks and the letter goes nowhere
+   * either, so the editor lets go of the words here).
    */
   function turnLinesUnderWords(view: EditorView, type: NonNullable<ReturnType<typeof shortcutBlockType>>) {
     const { selection } = view.state;
@@ -164,14 +161,16 @@ export function nativeTiptapProductKeys(options: {
             return tr.selection.from === from && tr.selection.to === to ? { from, to } : null;
           },
         },
-        props: { handleDOMEvents: { mousedown: shiftPressAcross }, handleKeyDown: (view, event) => {
+        props: { handleDOMEvents: { mousedown: (view, event) => shiftPressAcross(view, event)
+          || blockChoiceTogglePress(view, event, { chosen: options.chosenBlocks, choose: options.chooseBlocks }) },
+        handleClick: modifiedPressPlacesCaret, handleKeyDown: (view, event) => {
         if (event.defaultPrevented || imeComposing(view) || !this.editor.isEditable) return false;
         // A key on the heels of a click or a caret key acts where the caret is now.
         takeDomSelection(view);
         if (shiftPastStop(view, event)) return true;
         const target = nativeTiptapSelectionContext(view.state);
         if (!target) {
-          // Words chosen across blocks take a comment from ⌘⇧M too, as Notion's (seen 2026-11-09).
+          // Words chosen across blocks take a comment from ⌘⇧M too.
           if (!view.state.selection.empty && matchesKeyboardShortcut("addComment", event)) return requestEditorSelectionCommand("comment");
           const turned = shortcutBlockType(event);
           if (turned) return turnLinesUnderWords(view, turned);
@@ -183,15 +182,20 @@ export function nativeTiptapProductKeys(options: {
         const type = shortcutBlockType(event);
         if (type && target.field === "text") {
           // ⌘⌥9 leaves the page block in place, unopened, as the block menu's
-          // "전환 → 페이지" and the "/" menu's "페이지 · 전환" do (Notion's, seen
-          // 2026-11-18 in Chrome at 1440 in two tabs); where the caret goes
+          // "전환 → 페이지" and the "/" menu's "페이지 · 전환" do; where the caret goes
           // then is leaveTurnedLine's (caretLineTurnedTextless.ts).
           options.run(() => adapter.changeType([blockId], type));
           return true;
         }
         if (primaryModifier(event) && !event.altKey && !event.shiftKey && chordLetter(event) === "a") {
           const from = target.contentFrom, to = from + target.node.content.size;
-          if (view.state.selection.from === from && view.state.selection.to === to && options.selectBlocks) {
+          const whole = view.state.selection.from === from && view.state.selection.to === to;
+          // In code or a simple table's cell, its words all chosen, ⌘A puts the caret before them and the
+          // next chooses them again, never the page's blocks (a letter typed after the key goes before the
+          // code's and the cell's words).
+          if (whole && (view.state.selection.$from.parent.type.spec.code || typeof target.field === "number")) {
+            view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from)));
+          } else if (whole && options.selectBlocks) {
             view.dom.blur(); options.selectBlocks(null);
           } else view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, from, to)).setMeta(lineChosenKey, true));
           return true;
@@ -199,17 +203,14 @@ export function nativeTiptapProductKeys(options: {
         // A popup over the text that Escape closes takes it first; a discussion's card opened from its text stays (escapeLayerOver).
         if (event.key === "Escape" && escapeLayerOver(view.dom, event)) return true;
         if (event.key === "Escape" && !(event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) && options.selectBlocks) {
-          // In code or any caption the first goes to its start, the second chooses the block, as Notion's (seen 2026-11-04,
-          // 11-05; 2026-11-06 for picture, bookmark, video and embed captions, the caret put anywhere by a press, by typing
+          // In code or any caption the first goes to its start, the second chooses the block (picture,
+          // bookmark, video and embed captions alike, the caret put anywhere by a press, by typing
           // after the caption command from the menu, the toolbar or ⌘⌥M, after a mention, or round chosen words).
           // In a simple table's cell so does the first; the second chooses the cell (useSimpleTableCellSelection
-          // climbs on from there to its row and the table, as Notion's, seen 2026-11-07).
-          // Measured 2026-11-15 in Chrome 1440 with no script before the keys, a letter typed after: code's and
-          // a cell's first Escape put it before their text, a second Escape in a row chose the code block; in a
-          // cell End, Escape, Escape chose the cell, the letter then going to its end (three times, two tabs an
-          // hour and a half apart — the row chosen once before was not seen again). Escape at code's start just
-          // after a Backspace split, chose the block three times and kept the caret four, no condition found
-          // (not a fresh page, not the pause between the keys), so it stays the second Escape's rule.
+          // climbs on from there to its row and the table).
+          // In a cell End, Escape, Escape choose the cell, a letter then going to its end. Escape at code's start just
+          // after a Backspace split chose the block at times and kept the caret at others, no condition found,
+          // so it stays the second Escape's rule.
           const { selection } = view.state;
           const cell = typeof target.field === "number" ? target.field : null;
           const stepped = selection.$from.parent.type.spec.code || target.field === "caption" || cell !== null;
@@ -228,12 +229,11 @@ export function nativeTiptapProductKeys(options: {
               : matchesKeyboardShortcut("inlineEquation", event) ? "equation"
                 : matchesKeyboardShortcut("clearFormatting", event) ? "clear" : null;
         // With a caret, ⌘⇧H colors its block with the color last used, and
-        // ⌘⇧E makes an equation there, as Notion's (seen 2026-11-11); code holds none.
+        // ⌘⇧E makes an equation there; code holds none.
         if (command === "color" && view.state.selection.empty) { requestEditorBlockCommand(blockId, "color"); return true; }
         // ⌘⇧M with a caret comments on its block, its text all marked, as the
-        // block's own "댓글" does and Notion's (seen 2026-11-11); in a simple
-        // table's cell, on its table, as Notion's (seen 2026-11-22 in Chrome at
-        // 1440: the field by the table's top, the thread the table's).
+        // block's own "댓글" does; in a simple table's cell, on its table (the
+        // field by the table's top, the thread the table's).
         if (command === "comment" && view.state.selection.empty) {
           requestEditorBlockCommand(typeof target.field === "number" ? target.block.parentId ?? blockId : blockId, "comment"); return true;
         }
@@ -241,22 +241,28 @@ export function nativeTiptapProductKeys(options: {
           if (!adapter.readOnly && !view.state.selection.$from.parent.type.spec.code) requestNativeTiptapEquation({ view }, view.state.selection.from, view.state.selection.from);
           return true;
         }
+        // ⌘K in an image's caption links the image, its window under the
+        // picture's middle and the caption's words left as they were, the
+        // caret at the caption's start once it closes (an address entered, a
+        // link taken off or Escape); a video's or a file's caption links its
+        // words.
+        if (command === "link" && target.field === "caption" && target.block.container.attrs.kind === "image") {
+          view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, target.contentFrom)));
+          requestEditorBlockCommand(blockId, "imageLink"); return true;
+        }
         if (command) return requestEditorSelectionCommand(command);
         if (matchesKeyboardShortcut("copyBlockLink", event)) { requestEditorBlockCommand(blockId, "copyLink"); return true; }
         // ⌘/ with a menu open at the caret ("/", "@", "[[", ":", "+") does nothing, the menu staying and the next letter
-        // its filter, as Notion's (2026-11-26 in Chrome at 1440, two tabs at two times, judged by the screen and one letter
-        // after the key with nothing run in the page before it).
+        // its filter.
         if (matchesKeyboardShortcut("openBlockMenu", event) && topLayerKind() === "caret-menu") return true;
         // In a caption or a simple table's cell ⌘/ opens its block's own
-        // menu — the picture's, the table's — as Notion's do (seen 2026-11-07,
-        // 2026-11-13: in a cell, the table's menu).
+        // menu — the picture's, the table's.
         // A cell's line is a row of its table: the menu is the table's.
         if ((target.field === "caption" || typeof target.field === "number") && matchesKeyboardShortcut("openBlockMenu", event)) {
           requestEditorBlockCommand(typeof target.field === "number" ? target.block.parentId ?? blockId : blockId, "menu"); return true;
         }
         // ⌘⇧P and ⌘⇧↑↓ in a caption move its block too, the block then
-        // chosen and the caret gone, as Notion's picture and code captions
-        // do (seen 2026-11-09); ⌘D there is the caret's (useBlockSelectionKeys).
+        // chosen and the caret gone; ⌘D there is the caret's (useBlockSelectionKeys).
         if (target.field === "caption") {
           if (matchesKeyboardShortcut("moveBlock", event)) { requestEditorBlockCommand(blockId, "move"); return true; }
           const step = matchesKeyboardShortcut("moveBlockUp", event) ? "up" : matchesKeyboardShortcut("moveBlockDown", event) ? "down" : null;
@@ -264,15 +270,23 @@ export function nativeTiptapProductKeys(options: {
           options.run(() => moveBlocksByKeys(options.adapter(), new Set([blockId]), step, options.rootId, { shownIn }));
           view.dom.blur(); options.selectBlocks?.(blockId, target.block.id); return true;
         }
+        // ⌘⇧↑↓ in a simple table's cell move the table, as from a line; the
+        // caret leaves the page then, nothing chosen, until a cell is pressed.
+        const tableStep = typeof target.field === "number" && target.block.parentId
+          ? matchesKeyboardShortcut("moveBlockUp", event) ? "up" : matchesKeyboardShortcut("moveBlockDown", event) ? "down" : null : null;
+        if (tableStep) {
+          options.run(() => moveBlocksByKeys(options.adapter(), new Set([target.block.parentId!]), tableStep, options.rootId));
+          view.dom.blur(); return true;
+        }
         if (target.field !== "text") return false;
         // At the start of the page's first line, with nothing before it to
-        // go to, the arrow back goes on to the end of the page's title, as
-        // Notion's — ←, or → in a line read from the right (lineArrowStep); ↑ on
+        // go to, the arrow back goes on to the end of the page's title —
+        // ←, or → in a line read from the right (lineArrowStep); ↑ on
         // its first line, to the title's last line above the caret
-        // (titleBodyCaret, seen 2026-11-13), or to the comment field under
-        // the title when the page shows one (seen 2026-11-14).
-        // Backspace on an empty first line takes the line away too (seen
-        // 2026-11-02: a database page's emptied body showed its template
+        // (titleBodyCaret), or to the comment field under
+        // the title when the page shows one.
+        // Backspace on an empty first line takes the line away too (once a
+        // database page's emptied body showed its template
         // prompt again); on one with words it puts them in the title
         // (nativeTiptapMergeKeys).
         const { selection } = view.state;
@@ -291,19 +305,29 @@ export function nativeTiptapProductKeys(options: {
           if (title && placeCaret(title, "end")) return true;
         }
         // While typing, the line's block keys do what they do to a selected
-        // block, as Notion's: its menu, moving it up or down with the caret
+        // block: its menu, moving it up or down with the caret
         // kept in it, and Cmd/Ctrl+Enter checking a to-do or opening a toggle
         // (the editor before Tiptap did; 2026-10-29), and "Move to" taking the
-        // block, with its window at the block (seen 2026-11-05; a page's title
+        // block, with its window at the block (a page's title
         // and no caret move the page).
         if (matchesKeyboardShortcut("openBlockMenu", event)) { requestEditorBlockCommand(blockId, "menu"); return true; }
         if (matchesKeyboardShortcut("moveBlock", event)) { requestEditorBlockCommand(blockId, "move"); return true; }
         // ⌘⌥M in a code block's text opens its caption, the caret at its end,
-        // as its menu's "캡션" does and Notion's (seen 2026-11-13).
+        // as its menu's "캡션" does.
         if (matchesKeyboardShortcut("toggleCaption", event) && selection.$from.parent.type.spec.code) {
           requestEditorBlockCommand(blockId, "caption"); return true;
         }
         const direction = matchesKeyboardShortcut("moveBlockUp", event) ? "up" : matchesKeyboardShortcut("moveBlockDown", event) ? "down" : null;
+        // In code's text they choose its words from the caret to their start
+        // or end instead, the block staying where it is ("X" chosen from the
+        // middle of "엑스X", a second press doing nothing, and from a second
+        // line's middle up to the code's start). A code block
+        // chosen whole moves as other blocks do (useBlockSelectionKeys).
+        if (direction && selection.$from.parent.type.spec.code) {
+          const end = direction === "up" ? target.contentFrom : target.contentFrom + target.node.content.size;
+          view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, selection.anchor, end)).scrollIntoView());
+          return true;
+        }
         if (direction) {
           options.run(() => moveBlocksByKeys(adapter, new Set([blockId]), direction, options.rootId, { shownIn, caret: target.start }));
           return true;
@@ -320,8 +344,7 @@ export function nativeTiptapProductKeys(options: {
       // "Copy and sync" pastes a copy of the synced block and copied files
       // (an image) become file blocks unless rich text comes with them — the
       // editor before Tiptap did both (2026-10-25: neither did anything). They
-      // take an empty paragraph's place or go after the line, chosen, as
-      // Notion's do (seen 2026-11-03).
+      // take an empty paragraph's place or go after the line, chosen.
       handlePaste: (view, event) => {
         if (!this.editor.isEditable || !event.clipboardData) return false;
         const target = nativeTiptapSelectionContext(view.state);

@@ -52,16 +52,15 @@ type Destination = Extract<MoveDestination, { type: "page" }>;
 
 /**
  * Where blocks go, and the other choices of a page made in the same window
- * ("페이지 추가", "페이지 위치"), as Notion's block "옮기기" (seen 2026-11-10):
+ * ("페이지 추가", "페이지 위치"), as a block's "옮기기":
  * the page window's list (MoveListRows) — before a search, "추천" over the
  * private pages, the teamspaces and pages, each opening to the pages under
  * it, titles alone; a search's pages under "페이지" with where they are. The
  * page holding the blocks is in the tree, and among the suggestions only as a
  * place last moved into, not in a search: chosen, the blocks go last on it
- * (seen 2026-11-10, 2026-11-22 — pageMoveDialogModel sourcePage). A private
- * page or teamspace row puts nothing there: pressed, it opens or closes, as
- * Notion's "페이지 위치" window's private row (seen 2026-10-02). Notion's
- * "페이지에 추가" (place) keeps its own flat list.
+ * (pageMoveDialogModel sourcePage). A private page or teamspace row puts
+ * nothing there: pressed, it opens or closes, as the "페이지 위치" window's
+ * private row does. "페이지에 추가" (place) keeps its own flat list.
  */
 export function BlockMoveToDialog({
   blockId,
@@ -101,8 +100,8 @@ export function BlockMoveToDialog({
   /** Whether the page holding the block is a choice: always, never, in the tree alone, or before a search (pageMoveDialogModel). */
   sourcePage?: "always" | "browsing" | "tree" | "never";
   /**
-   * Notion's picker of a page to put something on (its file preview's
-   * "페이지에 추가", seen 2026-11-06): the page it is on comes first, tagged
+   * A picker of a page to put something on (a file preview's
+   * "페이지에 추가"): the page it is on comes first, tagged
    * as the current page; a search that finds none says so; and under the
    * list a new private page is always a choice, in place of making one by
    * the search's name.
@@ -166,8 +165,8 @@ export function BlockMoveToDialog({
   // A page the person can't edit takes nothing (the server refuses it): its
   // access is read for the pages shown, and a page read so is left out of a
   // place picker, as the current page among them, and dimmed in a move's list
-  // with its place and no word of why, as Notion's (seen 2026-11-29, a guest
-  // given read on one page), where the pages under it stay in reach.
+  // with its place and no word of why (a guest given read on one page),
+  // where the pages under it stay in reach.
   const [shownPageIds, setShownPageIds] = useState("");
   const editRefused = usePageEditRefused(useMemo(() => shownPageIds.split(" ").filter(Boolean), [shownPageIds]));
   const searchablePagesById = useMemo(() => {
@@ -290,7 +289,7 @@ export function BlockMoveToDialog({
     }
     onMoved?.();
     if (operationRef.current !== operation || operation.signal.aborted) return false;
-    // Blocks move without a notice, as Notion's (seen 2026-11-03).
+    // Blocks move without a notice.
     if (doneMessage) onStatus?.(doneMessage, "success");
     operationRef.current = null;
     if (afterClose) {
@@ -321,10 +320,9 @@ export function BlockMoveToDialog({
   }, [failedMessage, moveTo, onPageChange, onStatus, pagesById, session, t, workspaceId]);
 
   // The new private page shows in the press's own frame, in the sidebar,
-  // and is chosen at once where what moves waits for it (madeHere), as
-  // Notion's (a press answers on the next frame —
-  // it waited for the page to be kept here first): made on this device and
-  // kept behind the press (showPageMadeHere); without an outbox, or for what
+  // and is chosen at once where what moves waits for it (madeHere), so the
+  // press answers on the next frame (it once waited for the page to be kept
+  // here first): made on this device and kept behind the press (showPageMadeHere); without an outbox, or for what
   // takes the move over without waiting, the server makes it first.
   const outbox = productPages?.mutationOutbox;
   const newDestination = useCallback((title: string, signal: AbortSignal): Page | Promise<Page> => {
@@ -343,7 +341,7 @@ export function BlockMoveToDialog({
     const operation = new AbortController();
     operationRef.current = operation;
     try {
-      // Notion's "새 개인 페이지" names no page; the new page starts untitled.
+      // "새 개인 페이지" names no page; the new page starts untitled.
       const page = await newDestination("", operation.signal);
       if (operationRef.current !== operation || operation.signal.aborted) return;
       onPageChange(page);
@@ -357,16 +355,16 @@ export function BlockMoveToDialog({
   }, [failedMessage, moveTo, newDestination, onPageChange, onStatus, t, workspaceId]);
 
   const optionCount = rows.filter((row) => row.kind === "option").length;
-  // A search offers what it finds and nothing else, as Notion's (seen
-  // 2026-11-13); only "페이지에 추가" (place) has a new page under its list.
+  // A search offers what it finds and nothing else; only "페이지에 추가"
+  // (place) has a new page under its list.
   const itemCount = optionCount + (place ? 1 : 0);
-  // As Notion's (seen 2026-11-04), it hangs right under the block it moves,
-  // or over it near the bottom, whole, moved up over it where neither side
-  // holds it (seen 2026-11-14, a database page's line); from the block's
+  // It hangs right under the block it moves, or over it near the bottom,
+  // whole, moved up over it where neither side holds it (a database page's
+  // line too); from the block's
   // menu, right under the handle.
   const [anchor] = useState(() => givenAnchor !== undefined ? givenAnchor : typeof document === "undefined" ? null
     : movePopoverAnchorOf(document.querySelector(`[data-block-id="${CSS.escape(blockId)}"]`)));
-  // A place picker is at most 360px tall, as Notion's, a block's list 420 (MoveToDialog.module.css).
+  // A place picker is at most 360px tall, a block's list 420 (MoveToDialog.module.css).
   const whole = givenAnchor === undefined;
   const popoverStyle = useMovePopoverStyle(anchor, dialogRef, `${itemCount}:${query}`, 0, place ? 360 : whole ? 420 : undefined, whole);
   useEffect(() => {
@@ -390,8 +388,7 @@ export function BlockMoveToDialog({
     open: Boolean(workspaceId), commitTab: false,
     // The suggestions wait for an arrow key, the pointer grounding the page
     // under it apart; a search's first page is chosen, and the first
-    // suggestion once the search is cleared, as Notion's (seen 2026-11-06,
-    // 2026-11-10, 2026-11-14; cleared, 2026-11-29). A dimmed one too in the
+  // suggestion once the search is cleared. A dimmed one too in the
     // move list (MOVE_LIST_KEYS); a place picker's keys are its own.
     highlightFirst: place ? searching && destinations.length > 0 : "searched", ...(place ? {} : MOVE_LIST_KEYS),
     disabledKeys: choices.filter(choice => choice.destination?.disabled).map(choice => choice.id),
@@ -411,7 +408,7 @@ export function BlockMoveToDialog({
       <div ref={dialogRef} className={styles.dialog} style={popoverStyle} role="dialog" aria-modal="true" aria-label={title}
         data-move-popover={anchor ? "anchored" : undefined} data-place={place ? "true" : undefined} data-workspace-foot="none"
         data-searching={searching && !place ? "true" : undefined} onKeyDown={keepLayerKeys}>
-        {/* A 16px magnifier, the words 6px after it, as the page's window (seen 2026-11-10). */}
+        {/* A 16px magnifier, the words 6px after it, as the page's window. */}
         <div className={styles.searchRow}>
           <Search size="small" aria-hidden="true" />
           <input {...picker.inputProps} ref={inputRef} placeholder={placeholder ?? t("blockMoveToDialog:search.placeholder")} />

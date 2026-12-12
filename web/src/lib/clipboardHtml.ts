@@ -3,14 +3,14 @@ import createDOMPurify, { type DOMPurify } from "dompurify";
 let purifier: DOMPurify | undefined;
 // Only these CSS values are consumed by native rich-text conversion, the
 // size by a paste's choice of its HTML over its text (pastedHtmlChoice.ts)
-// and the font family by Notion's code tokens (richtextHtmlRead.ts).
+// and the font family by the code tokens a paste from Notion carries
+// (richtextHtmlRead.ts).
 // Resource, layout and executable CSS never reach PM's temporary clipboard DOM.
 const textStyles = ["font-weight", "font-style", "text-decoration", "text-decoration-line",
   "color", "background-color", "display", "white-space", "font-size", "font-family"];
 
 /**
- * Whether pasted words in this font size are big type, as Notion's paste
- * counts it (seen 2026-11-13): its whole number of px or pt 24 and up, or of
+ * Whether pasted words in this font size are big type: its whole number of px or pt 24 and up, or of
  * em or rem over 2 — 24px, 24pt and 3em are, 23.9pt, 18pt, 2.5em, 2rem and
  * "xx-large" not. Big words read bold, all of a block's a heading.
  */

@@ -18,10 +18,10 @@ import (
 // begin (database_row_page_sub_page_copies.go): the job is written with the rest of the body,
 // so a server that stops meanwhile copies the rest once it is back. Until
 // the job ends, the page says its databases are being copied into it
-// (pageBusyCopyingDatabases), and its body shows as being filled, as
-// Notion's does, saying "페이지 복제 중" while it copies a page's databases
-// (seen 2026-11-14: a row's duplicate and a page made from a template alike;
-// web lib/pageDatabaseCopies.ts). A write a database's copy fences off
+// (pageBusyCopyingDatabases), and its body shows as being filled, saying
+// "페이지 복제 중" while it copies a page's databases, a row's duplicate and
+// a page made from a template alike (web lib/pageDatabaseCopies.ts). A write
+// a database's copy fences off
 // meanwhile waits on the device and goes once the copy is done: a change of
 // its blocks is refused as busy (pageBusyError), its text closes its socket
 // (ygoRoomAuthorization.writeGate).
@@ -148,7 +148,7 @@ func rowPageDatabasesCopying(app core.App, pageID string) (bool, error) {
 
 // pageHoldForMember is what holds a page its reader is shown: an operation
 // under way when they can't edit it, and its databases being copied into it
-// when they can, which it waits for as Notion's does.
+// when they can, which it waits for.
 func pageHoldForMember(app core.App, principalID, pageID string, canEdit bool) string {
 	if canEdit {
 		// dropped read: a notice on the page only; unread, the page shows no hold

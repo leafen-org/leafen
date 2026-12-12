@@ -19,18 +19,17 @@ import (
 // a word or such a part whole, the last word typed in a title its start too
 // (searchNumberWord). A page matches all
 // of them, or, listed after those, every phrase and some of the other words,
-// as Notion's search does in the app and its API (seen 2026-11-11:
+// in the app and its API alike (
 // `"zorvek kravnid" vandrel` finds only the page holding both; `zorvek
 // vandrel` finds a page holding either; `"zorvek kravnid" "kravnid of"` finds
 // a page holding both phrases only) — a word before the last typed held
 // whole, there alone (someWhole). A word of letters and digits is its parts
 // written joined, a word each ("13차" is 13 and 차, "kravo77" kravo and 77),
-// a part before its last held whole: Notion's search lists for "13차" what
-// it lists for "13 차" — the pages holding 13 and 차 side by side in that
-// order ("13 차", "13차 회의", "제13차"), then those holding both otherwise
-// ("차 13"), then those holding one ("13일", "113차") — and for "kravo77"
-// what it lists for "kravo 77" (seen 2026-11-30 under a test page, two
-// tabs), as it lists a run written joined (workspace_search_joined.go).
+// a part before its last held whole: "13차" lists what "13 차" lists — the
+// pages holding 13 and 차 side by side in that order ("13 차", "13차 회의",
+// "제13차"), then those holding both otherwise ("차 13"), then those holding
+// one ("13일", "113차") — and "kravo77" what "kravo 77" lists, as a run
+// written joined is listed (workspace_search_joined.go).
 
 type workspaceSearchKeywords struct {
 	// Phrases are the quoted phrases' words, each phrase's in order.
@@ -39,8 +38,8 @@ type workspaceSearchKeywords struct {
 	Words []string
 	// PartBefore is whether the word at an index of Words is a part of a
 	// word of letters and digits before its last part, which a page holds
-	// whole (holdsWordWhole), as Notion's search holds "kravo" of "kravo77"
-	// whole; one of a script written without spaces as ever (partWhole).
+	// whole (holdsWordWhole), as "kravo" of "kravo77" is held whole; one of a
+	// script written without spaces as ever (partWhole).
 	PartBefore []bool
 	// Joined are the runs of the other words side by side, a run for each
 	// part between phrases, joined by marks or spaces ("11/23", "2026-11-23",
@@ -59,6 +58,11 @@ type workspaceSearchKeywords struct {
 	// EndsInWord is whether the last of Words is the last word typed, no
 	// phrase after it.
 	EndsInWord bool
+	// Morphemes are, for each of Words, a word of Korean's morphemes when
+	// they are other than the word itself, nil otherwise: a page holding them
+	// all is listed after those holding the word as written, one holding
+	// some among the pages matching some (workspace_search_korean_keywords.go).
+	Morphemes [][]string
 }
 
 // readWorkspaceSearchKeywords reads folded keywords.
@@ -75,6 +79,9 @@ func readWorkspaceSearchKeywords(query string) workspaceSearchKeywords {
 			words, before := workspaceSearchKeywordWords(words)
 			keywords.Words = append(keywords.Words, words...)
 			keywords.PartBefore = append(keywords.PartBefore, before...)
+			for _, word := range words {
+				keywords.Morphemes = append(keywords.Morphemes, searchKoreanWordMorphemes(word))
+			}
 			keywords.Joined = append(keywords.Joined, workspaceSearchJoinedRuns(part.text)...)
 			keywords.readUniqueIDs(part.text)
 			keywords.TitleStart, keywords.EndsInWord = "", true
@@ -117,11 +124,10 @@ func (keywords workspaceSearchKeywords) titleStarts(index int) bool {
 
 // someWhole is whether a page matching some keywords, not all, holds the word
 // at an index of Words only whole — a word, stem or part (holdsWordWhole): a
-// word before the last typed, as Notion's search lists for "vorpalt zzqk"
-// the title "… vorpalt", the page under it and "… vorpalton zzqk", not
-// "… vorpalton", "… vorpaltine", the page under "… vorpalton" nor a body
-// holding "vorpaltix", and for "zzqk vorpalt" all of them but the body (seen
-// 2026-11-24 in two tabs). A word of a script written without spaces is
+// word before the last typed: "vorpalt zzqk" lists the title "… vorpalt",
+// the page under it and "… vorpalton zzqk", not "… vorpalton", "…
+// vorpaltine", the page under "… vorpalton" nor a body holding
+// "vorpaltix", and "zzqk vorpalt" all of them but the body. A word of a script written without spaces is
 // held anywhere in a run as ever ("단풍 zzqk" lists "… 단풍나무").
 func (keywords workspaceSearchKeywords) someWhole(index int) bool {
 	last := keywords.EndsInWord && index == len(keywords.Words)-1
@@ -134,9 +140,12 @@ func (keywords workspaceSearchKeywords) empty() bool {
 
 // matchesSome is whether a page matching some of the words, not all, is
 // one too: with more than one word, the parts of a word of letters and
-// digits among them.
+// digits among them, or a word of Korean of several morphemes.
 func (keywords workspaceSearchKeywords) matchesSome() bool {
-	return len(keywords.Words) > 1
+	if len(keywords.Words) > 1 {
+		return true
+	}
+	return len(keywords.Words) == 1 && len(keywords.morphemesOf(0)) > 1
 }
 
 type workspaceSearchQueryPart struct {
@@ -203,11 +212,13 @@ type workspaceSearchText struct {
 	title  bool
 }
 
-// workspaceSearchHangul is a text's runs of Hangul, read once.
+// workspaceSearchHangul is a text's runs of Hangul, and its morphemes
+// (workspace_search_korean_keywords.go), each read once.
 type workspaceSearchHangul struct {
-	folded string
-	runs   []string
-	read   bool
+	folded    string
+	runs      []string
+	read      bool
+	morphemes map[string]bool
 }
 
 func (hangul *workspaceSearchHangul) joined() []string {
@@ -365,7 +376,7 @@ func (keywords workspaceSearchKeywords) matchTexts(read []workspaceSearchText) (
 		held, whole := false, keywords.someWhole(index)
 		for _, text := range read {
 			held = held || keywords.heldIn(text, index)
-			some = some || whole && text.holdsWordWhole(word)
+			some = some || whole && text.holdsWordWhole(word) || text.holdsSomeMorpheme(keywords.morphemesOf(index))
 		}
 		all, some = all && held, some || held && !whole
 	}
@@ -383,7 +394,8 @@ func (keywords workspaceSearchKeywords) heldIn(text workspaceSearchText, index i
 }
 
 // holdsAny is whether a line of a body holds any of the keywords: a phrase
-// whole or one of the words, judged as matchPage judges them.
+// whole or one of the words, or a word of Korean's morpheme, judged as
+// matchPage judges them.
 func (keywords workspaceSearchKeywords) holdsAny(text string) bool {
 	if keywords.empty() || strings.TrimSpace(text) == "" {
 		return false
@@ -396,7 +408,8 @@ func (keywords workspaceSearchKeywords) holdsAny(text string) bool {
 	}
 	for index := range keywords.Words {
 		if keywords.partWhole(index) && read.holdsWordWhole(keywords.Words[index]) ||
-			!keywords.partWhole(index) && read.holdsWord(keywords.Words[index], false) {
+			!keywords.partWhole(index) && read.holdsWord(keywords.Words[index], false) ||
+			read.holdsSomeMorpheme(keywords.morphemesOf(index)) {
 			return true
 		}
 	}
@@ -416,12 +429,13 @@ func searchPairedWord(word string) bool {
 }
 
 // workspaceSearchFoundByTitle is whether a found page was found by its title:
-// its title holds every keyword, or, found among the pages matching some or
-// by its path (its tier, workspaceSearchCandidate.tier), its phrases and some
-// words — as Notion's search lists "W388 fd row Brindavo", found by "zelquor
-// brindavo" through its database "W388 Zelquor fulldb", among the pages found
-// by their titles (seen 2026-11-11).
+// its title holds every keyword, by their forms in the form titles' tier, or,
+// found among the pages matching some or by its path (its tier,
+// workspaceSearchCandidate.tier), its phrases and some words — so "W388 fd
+// row Brindavo", found by "zelquor brindavo" through its database "W388
+// Zelquor fulldb", lists among the pages found by their titles.
 func workspaceSearchFoundByTitle(keywords workspaceSearchKeywords, title string, tier int64) bool {
 	all, some := keywords.match(title)
-	return all || (workspaceSearchSomeTier(tier) || tier == workspaceSearchTierPath) && some
+	return all || (workspaceSearchSomeTier(tier) || tier == workspaceSearchTierPath) && some ||
+		tier == workspaceSearchTierFormTitle && keywords.matchForms(title)
 }

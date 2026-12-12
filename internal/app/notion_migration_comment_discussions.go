@@ -38,7 +38,11 @@ type notionMigrationDiscussions struct {
 }
 
 // notionMigrationDiscussionsKept is a reading's discussions as kept: Notion's
-// ids in one form, each once, within the reading's bound.
+// ids in one form, each once, within the reading's bound. Past it nothing is
+// left out unsaid: more blocks with comments than the bound keep no body as
+// read whole, so the run asks every block, as with no reading; more bodies
+// leave the rest asked whole; and resolved discussions past it count as
+// ones the reading couldn't tell, so the report says there may be more.
 func notionMigrationDiscussionsKept(read *notionMigrationDiscussions) *notionMigrationDiscussions {
 	if read == nil {
 		return nil
@@ -51,19 +55,24 @@ func notionMigrationDiscussionsKept(read *notionMigrationDiscussions) *notionMig
 			}
 		}
 		slices.Sort(kept)
-		kept = slices.Compact(kept)
-		if len(kept) > notionMigrationFormatsMostItems {
-			kept = kept[:notionMigrationFormatsMostItems]
-		}
-		return kept
+		return slices.Compact(kept)
 	}
 	kept := &notionMigrationDiscussions{Bodies: clean(read.Bodies), Blocks: clean(read.Blocks), Unknown: max(0, read.Unknown)}
+	if len(kept.Blocks) > notionMigrationFormatsMostItems {
+		kept.Bodies, kept.Blocks = []string{}, []string{}
+	}
+	kept.Bodies = kept.Bodies[:min(len(kept.Bodies), notionMigrationFormatsMostItems)]
 	if read.Resolved != nil {
 		kept.Resolved = map[string]int{}
 		for id, count := range read.Resolved {
-			if id = canonicalNotionID(id); id != "" && count > 0 && len(kept.Resolved) < notionMigrationFormatsMostItems {
-				kept.Resolved[id] += count
+			if id = canonicalNotionID(id); id == "" || count <= 0 {
+				continue
 			}
+			if _, found := kept.Resolved[id]; !found && len(kept.Resolved) >= notionMigrationFormatsMostItems {
+				kept.Unknown += count
+				continue
+			}
+			kept.Resolved[id] += count
 		}
 	}
 	return kept

@@ -1,6 +1,6 @@
-/* The card a member's name shows, as Notion's (seen 2026-10-12): 280px, 12px
-   inside, a 56px picture beside the name, the teamspaces and the local
-   time, and under them the buttons. */
+/* The card a member's name shows: 280px, 12px inside, a 56px picture
+   beside the name, the teamspaces and the local time, and under them the
+   buttons. */
 .card {
   position: fixed;
   z-index: 240;
@@ -93,7 +93,7 @@
   background: var(--bg-hover);
 }
 
-/* Notion's card is this much wider with its line on top (seen 2026-11-05). */
+/* The card is this much wider with its line on top. */
 .card[data-noted="true"] {
   width: 300px;
 }

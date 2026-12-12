@@ -176,8 +176,7 @@ func createTeamspace(
 	if err != nil {
 		return teamspaceMutationResponse{}, err
 	}
-	// A new teamspace isn't the default until an owner makes it so, as in
-	// Notion.
+	// A new teamspace isn't the default until an owner makes it so.
 	member, err := upsertTeamspaceMember(app, authority, row.ID, "user", row.CreatedBy, teamspaceMemberRoleOwner, now)
 	if err == nil {
 		err = settleHeldIconFiles(app, row.WorkspaceID, row.Icon)
@@ -247,9 +246,9 @@ func updateTeamspace(
 // bumpTeamspaceRevision moves a teamspace's revision for a change around it
 // (members, join requests, default place). No change after a teamspace is
 // made moves its last update (updated_at, updated_by) — its name, icon,
-// description, access, members, archiving, restoring — as Notion's settings
-// table keeps its date through them all (seen 2026-11-07, 2026-11-18 and
-// 2026-11-21); the revision and the socket carry the change to other tabs.
+// description, access, members, archiving, restoring — the settings table
+// keeping its date through them all; the revision and the socket carry the
+// change to other tabs.
 func bumpTeamspaceRevision(app core.App, row *storedTeamspace) error {
 	result, err := app.DB().NewQuery(`
 		UPDATE {{leafen_teamspaces}} SET [[revision]]=[[revision]]+1
@@ -297,9 +296,8 @@ func storeTeamspaceSettings(
 		defaultIDs = []string{}
 	}
 	// However the list grows — a teamspace's access set to "기본", or the
-	// settings field's whole list — it follows one bound, here. Notion's has
-	// no cap of its own (its transaction errors name none but "at least one",
-	// read 2026-11-14), so the bound is only the request's: the whole list
+	// settings field's whole list — it follows one bound, here, the request's
+	// alone: the whole list
 	// goes back in one set_defaults body (teamspaceMutationMaxBodyBytes), and
 	// maxDefaultTeamspaces ids of 15 characters fit there with room. A list
 	// kept past it before is saved again as it is, or shorter.
@@ -363,7 +361,7 @@ func transitionTeamspace(
 	}
 	// An archived or deleted teamspace stops being a default one; the one
 	// given to take its place, if any, becomes one. The only default one
-	// goes only as Notion's lets it (checkLastDefaultTeamspaceGoes). The
+	// goes only as checkLastDefaultTeamspaceGoes lets it. The
 	// list is kept once the teamspace has changed, so an archived one keeps
 	// its people and a deleted one none (teamspace_default_mutation.go).
 	var nextDefaults []string

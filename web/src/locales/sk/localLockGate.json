@@ -7,5 +7,8 @@
   "continueOnlineHint": "„Pokračovať len online“ ponechá uzamknuté offline úpravy v tomto zariadení zašifrované – zostanú v tomto zariadení a nebudú sa synchronizovať, kým ich neodomknete správnym prístupovým heslom.",
   "wrongPassphrase": "Prístupové heslo nie je správne",
   "unsupportedBrowser": "Lokálne uzamknutie nie je v tomto prehliadači dostupné",
-  "unsupportedBrowserApp": "Lokálne uzamknutie nie je v tejto aplikácii dostupné"
+  "unsupportedBrowserApp": "Lokálne uzamknutie nie je v tejto aplikácii dostupné",
+  "awayHint": "Server je teraz nedostupný. V režime iba online sa žiadna stránka neotvorí, kým nebude dostupný.",
+  "onlineOnlyAwayTitle": "Táto karta je iba online",
+  "onlineOnlyAway": "Kým je server nedostupný, nič sa nezobrazuje. Odomknite, aby sa otvorili stránky uložené v tomto zariadení."
 }

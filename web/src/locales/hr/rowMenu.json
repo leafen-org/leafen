@@ -27,7 +27,6 @@
     "openIn": "Otvori u",
     "newTab": "Nova kartica",
     "openInNewTab": "Otvori u novoj kartici",
-    "openInNewWindow": "Otvori u novom prozoru",
     "openInSidePeek": "Otvori u bočnom pregledu",
     "copyLink": "Kopiraj poveznicu",
     "copyAllLinks": "Kopiraj poveznice na sve",
@@ -123,6 +122,10 @@
     "nothingToCopy": "Na ovoj stranici nema ničega za kopiranje",
     "alreadyDuplicatingPage": "Ova se stranica već duplicira. Kopija će se pojaviti na bočnoj traci kad završi.",
     "couldntConvertToTeamspace": "Nije bilo moguće pretvoriti stranicu u timski prostor"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Samo vi imate puni pristup ovoj stranici. Dodijelite nekome drugome puni pristup prije nego što je napustite ili je premjestite u smeće.",
+    "ok": "U redu"
   },
   "notify": {
     "label": "Obavijesti me",

@@ -28,9 +28,8 @@ function mainContentRect() {
  * server named above it — from its first frame, in the place the page's own
  * bar then draws it (RowPagePath). Coming back to such a page from a page
  * under it, by the parent key or the way back, its bar stood empty until
- * both answers came (some 290 ms on a NAS-class server, 2026-11-18), where
- * Notion's draws the whole path with the page at once (seen 2026-11-18,
- * Back and ⌘⇧U: "… / DB / 행" some 100–115 ms after, never an empty bar).
+ * both answers came (some 290 ms on a slow server); now the whole path
+ * draws with the page at once.
  * A page this window hasn't drawn, a phone's, whose bar draws the page's
  * own piece alone, and a database of the page opened alone wait as before.
  * It asks the server nothing, beside the two answers the page waits on: the

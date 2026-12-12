@@ -8,11 +8,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database page that becomes a page keeps its values, as Notion's does
-// (seen 2026-10-31: a row moved into a page came back by "실행 취소" with its
-// values). They wait by the page and its property, and when the page goes
+// A database page that becomes a page keeps its values (a row moved into a
+// page comes back by "실행 취소" with its values). They wait by the page and
+// its property, and when the page goes
 // back into that data source it takes again those its properties still hold;
-// another database starts it without them, as Notion's. Its files values hold
+// another database starts it without them. Its files values hold
 // their files meanwhile (database_row_kept_files.go).
 
 // keepDatabaseRowPageValues keeps the row's values but its title, in place of
@@ -39,9 +39,9 @@ func keepDatabaseRowPageValues(app core.App, authority databaseRowPageAuthority)
 
 // databaseRowPageKeptValues are the page's kept values from this data source
 // whose properties it still has, with the same type, but those its database
-// works out or numbers itself: the page comes back with a new ID, as Notion's
-// (seen 2026-11-06: a row with ID 1 moved out and back came back as 10 with
-// its other values). A files value comes back with the files still whole.
+// works out or numbers itself: the page comes back with a new ID (a row
+// with ID 1 moved out and back comes back as 10 with its other values). A
+// files value comes back with the files still whole.
 func databaseRowPageKeptValues(app core.App, pageID, dataSourceID, containerPageID string) (map[string]graphRowValue, error) {
 	held := []struct {
 		PropertyID  string `db:"property_id"`

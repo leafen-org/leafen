@@ -1,26 +1,21 @@
 
 /* Video / audio */
 /* A frame keeps 2px in from its column each side, at the text's first
-   letter, as Notion's (seen 2026-10-31: 704 of 708), a full width page's
-   column too (seen 2026-11-27 at 1440: a linked or block API video and a
-   linked or uploaded audio 1217 of its 1233 page). */
-/* 8px over and under it in its block, as Notion's video, audio and embed
-   (seen 2026-11-01: 166 for a 150px video, 336 for a 320px embed). */
+   letter (704 of 708), a full width page's column too (a linked or block
+   API video and a linked or uploaded audio 1217 of its 1233 page). */
+/* 8px over and under it in its block, for a video, audio and an embed alike
+   (166 for a 150px video, 336 for a 320px embed). */
 .videoBlock,
 .audioBlock {
   width: calc(100% - 4px);
   margin: 3px 2px;
 }
-/* An uploaded video stands in Notion's 708px box, 8px in round it (692 of
-   708; measured 2026-11-01: 692×389 in a 405px block), the box no wider than
-   the page as if its scrollbar stood (--page-room, pageColumn.module.css;
-   inside another block, its column). In the middle of its column
-   (data-upload-box "page", uploadedFrameBox) a window narrower than the box
-   shows it past the column into the page's sides, as Notion's (read
-   2026-11-15 at 1440: "width: 708px; max-width: 1155px; align-self: center",
-   the page 1155 wide inside its scrollbar; measured 2026-11-15 at 640: the
-   column 421, the video 609 in the middle). One the block API made has no
-   box and spans the column 2px in, as a linked one (data-upload-box "column"). */
+/* An uploaded video stands in a 708px box, 8px in round it (692 of 708: 692×389 in a 405px block), the box
+   no wider than the page as if its scrollbar stood (--page-room, pageColumn.module.css; inside another block,
+   its column). In the middle of its column (data-upload-box "page", uploadedFrameBox) a window narrower than
+   the box shows it past the column into the page's sides (at 1440 the page 1155 wide inside its scrollbar;
+   at 640 the column 421, the video 609 in the middle). One the block API made has no box and spans the column
+   2px in, as a linked one (data-upload-box "column"). */
 .videoBlock[data-file-source="managed"]:not([data-upload-box="column"]) {
   width: min(692px, calc(var(--page-room, 100%) - 16px));
   margin: 3px 8px;
@@ -37,7 +32,7 @@
   margin-inline: calc((100% - min(692px, calc(var(--page-room, 100%) - 16px))) / 2);
 }
 /* A touch screen's keeps that 692 only while its column has room for it, as
-   Notion's mobile layout (read 2026-11-15 in iPhone Safari at 402): the
+   a mobile layout does (at 402): the
    uploaded video's box keeps its 708 width, no wider than 6px past the column
    each side, 8px in round the video, in the middle. So a phone's video stands
    2px in from its column (350 of 354) and a wide column's 8px in. */
@@ -52,16 +47,15 @@
   border-radius: 4px;
   background: var(--bg-soft);
 }
-/* A video as Notion's (seen 2026-10-31): no line, its gray fill showing
-   until the picture comes. Square: Notion's 10px is on a box that clips
-   nothing, the video under it has none (measured 2026-11-01). */
+/* A video: no line, its gray fill showing until the picture comes, its
+   corners square. */
 .videoFrame {
   width: 100%;
   border-radius: 0;
   background: var(--bg-embed-placeholder);
 }
 /* Audio is the browser's player alone across the column, 8px under and over
-   in a 70px block, as Notion's (seen 2026-10-31: 704×54, no box). */
+   in a 70px block (704×54, no box). */
 .audioBlock {
   margin: 3px 2px;
 }
@@ -69,16 +63,22 @@
   border-radius: 0;
   background: transparent;
 }
-/* Tall as its shape asks, past the window if need be, as Notion's (seen 2026-11-05: 692×1230). */
+/* Tall as its shape asks, past the window if need be (692×1230). */
 .videoPlayer {
   display: block;
   width: 100%;
   background: var(--bg-embed-placeholder);
 }
-/* Until its own shape comes, and when it will not play, a video is 150 high,
-   as Notion's (seen 2026-11-09: 561×150 while its file was on its way, and
-   for one that would not play), in every engine: WebKit (Safari, the Mac app)
-   gave a video it had not read its default 2:1 (seen 2026-11-08: 704×352). */
+/* Full screen, the video stands on black, as a browser's own player does:
+   the placeholder's page colour showed around it (a phone held upright
+   letterboxes a wide video). */
+.videoPlayer:fullscreen {
+  background: #000;
+}
+/* Until its own shape comes, and when it will not play, a video is 150 high
+   (561×150 while its file is on its way, and for one that will not play),
+   in every engine: WebKit (Safari, the Mac app) gave a video it had not read
+   its default 2:1 (704×352). */
 .videoPlayer[data-shape="unknown"],
 .videoFrame[data-playback-error="true"] .videoPlayer {
   height: 150px;
@@ -89,7 +89,7 @@
 iframe.videoPlayer[data-web-page] {
   aspect-ratio: 4 / 3;
 }
-/* Notion's ring over a video not yet played (seen 2026-10-31): 70px, a 3px
+/* A ring over a video not yet played: 70px, a 3px
    dark line round a dark triangle, in the middle. */
 .videoPlay {
   position: absolute;
@@ -106,9 +106,9 @@ iframe.videoPlayer[data-web-page] {
   background: transparent;
   cursor: pointer;
 }
-/* A touch screen has none: its browser's own controls show before it plays,
-   as Notion's iPhone and iPad (seen 2026-11-12/13 in Safari; Notion draws
-   its ring only off a mobile device, read 2026-11-15). */
+/* A touch screen has none: its browser's own controls show before it plays
+   (on a phone and a tablet alike; the ring is drawn only off a mobile
+   device). */
 :global([data-touch="true"]) .videoPlay {
   display: none;
 }
@@ -123,7 +123,7 @@ iframe.videoPlayer[data-web-page] {
   border-block-color: transparent;
   border-inline-color: rgb(51, 51, 51) transparent;
 }
-/* A video that will not play, on Notion's plate (seen 2026-10-31): the
+/* A video that will not play, on its plate: the
    frame's gray, a 48px mark 17px down and the words 14px under it, 14/20 in
    the secondary color, in the middle. */
 .videoUnplayable {
@@ -167,10 +167,9 @@ iframe.videoPlayer {
   height: auto;
   border: 0;
 }
-/* The player as high as the browser draws it, as Notion's: Chrome's 54
-   (seen 2026-10-31), Safari's 31 on an iPhone and an iPad (seen 2026-11-13,
-   the block 47). The desktop app keeps 54, Notion's app being Chrome's where
-   its WebKit draws 31 (seen 2026-11-08 in the app). */
+/* The player as high as the browser draws it: Chrome's 54, Safari's 31 on
+   an iPhone and an iPad (the block 47). The desktop app keeps 54, where its
+   WebKit would draw 31. */
 .audioPlayer {
   display: block;
   width: 100%;
@@ -236,8 +235,8 @@ iframe.videoPlayer {
   color: var(--text-default);
 }
 
-/* Embed: across its column 2px in, a full width page's too (Notion's, seen
-   2026-11-27 at 1440: one made in the editor 1217 of its 1233 page). */
+/* Embed: across its column 2px in, a full width page's too (one made in the
+   editor 1217 of its 1233 page). */
 .embedBlock {
   width: calc(100% - 4px);
   margin: 3px 2px;
@@ -251,9 +250,8 @@ iframe.videoPlayer {
   border-radius: 1px;
   background: var(--bg-soft);
 }
-/* A frame's page stands on the page's own ground, as Notion's (seen
-   2026-12-06: its frame and wrapper on its primary background, rgb(25, 25,
-   25) in dark). WebKit (Safari, the Mac app) draws the page
+/* A frame's page stands on the page's own ground (its frame and wrapper on
+   the primary background, rgb(25, 25, 25) in dark). WebKit (Safari, the Mac app) draws the page
    in it on whole pixels, so at some widths a pixel of the frame's own ground
    shows along its side: white, it stood as a thin line beside the embed. */
 .embedFrame iframe {
@@ -263,7 +261,7 @@ iframe.videoPlayer {
   border: 0;
   background: var(--bg-default);
 }
-/* A Word, Excel or PowerPoint embed, as Notion's (measured 2026-11-06, -07):
+/* A Word, Excel or PowerPoint embed:
    its name in a 34px head above, the document drawn by Leafen's document
    preview in a frame the block's height high (ManagedEmbedBlock). */
 .documentEmbedHead {
@@ -281,12 +279,11 @@ iframe.videoPlayer {
   background: transparent;
 }
 /* A document that will not draw keeps the frame the block's height inside
-   its line, as Notion's (seen 2026-11-15 at 1440: the block 372 for a
-   Word file that would not draw, as for one drawn: 34 head, 320 + 2 frame),
-   and says so as Notion's PDF view does for a document it can't draw (seen
-   2026-11-15, a .doc of random bytes: the frame on its element ground,
-   one 16/24 line 8px down and 16px in). A plain-table sheet's embed shows
-   Notion's card instead (DocumentPreviewFailedCard). */
+   its line (the block 372 for a Word file that would not draw, as for one
+   drawn: 34 head, 320 + 2 frame), and says so as a PDF view does for a
+   document it can't draw (a .doc of random bytes: the frame on its element
+   ground, one 16/24 line 8px down and 16px in). A plain-table sheet's embed
+   shows a card instead (DocumentPreviewFailedCard). */
 .documentEmbedFailed {
   box-sizing: border-box;
   margin: 0;
@@ -296,25 +293,23 @@ iframe.videoPlayer {
   font-size: 16px;
   line-height: 24px;
 }
-/* Its frame, as Notion's for a CSV, an Excel, a Word and a PowerPoint file
-   (measured 2026-11-12 at 1440 dark: 6px round, on the page's own ground,
-   rgb(25, 25, 25) in dark, inside the 1px line): the document is cut to that
-   round (Notion's inner 10px box clips nothing). */
+/* Its frame, for a CSV, an Excel, a Word and a PowerPoint file: 6px round,
+   on the page's own ground (rgb(25, 25, 25) in dark), inside the 1px line;
+   the document is cut to that round. */
 .documentEmbedBox {
   min-height: 0;
   border-radius: 6px;
   background: var(--bg-default);
 }
 /* A Word or PowerPoint file's view runs 2px past the frame's inside, under
-   its line, as Notion's (its view is the block's width): its bar shows 13px
+   its line (its view is the block's width): its bar shows 13px
    of 15 and its pages 2px wider (the preview's style.css). */
 [data-managed-embed="docx"] .documentEmbedBox iframe.documentEmbedFrame,
 [data-managed-embed="pptx"] .documentEmbedBox iframe.documentEmbedFrame {
   width: calc(100% + 2px);
 }
-/* A link's embed, as Notion's (seen 2026-10-31): no line, its height set on
-   the frame (320px until resized), cut 1px round as Notion's frame is (its
-   10px box clips nothing — measured 2026-11-01). */
+/* A link's embed: no line, its height set on the frame (320px until
+   resized), cut 1px round (its 10px box clips nothing). */
 .webEmbedFrame {
   min-height: 0;
   border: 0;
@@ -324,7 +319,7 @@ iframe.videoPlayer {
 .webEmbedFrame iframe {
   height: 100%;
 }
-/* A picture's address framed as Notion's embed service frames it
+/* A picture's address framed as an embed service frames it
    (LinkedPictureFrame): the picture over the whole frame, cut to it from its
    middle, on no ground of its own, a link to the address. */
 .linkedPicture {
@@ -340,9 +335,8 @@ iframe.videoPlayer {
   object-position: center;
 }
 /* An uploaded text or other file's embed stands 8px in each side, 692 of
-   708, as Notion's uploaded embed, video and PDF (seen 2026-11-12), in that
-   708 box in a full width page too (seen 2026-11-27 at 1440: 692 in the
-   middle of its 1233 page, as an uploaded video's). */
+   708, as an uploaded video and PDF do, in that 708 box in a full width
+   page too (692 in the middle of its 1233 page, as an uploaded video's). */
 .embedBlock[data-managed-embed="text"],
 .embedBlock[data-managed-embed="file"] {
   width: min(calc(100% - 16px), 692px);
@@ -366,9 +360,9 @@ iframe.videoPlayer {
   margin-inline-start: auto;
 }
 /* An uploaded picture, video or sound is as high as it, a picture at its own
-   size no wider than the frame at its start, a video across it, as Notion's
-   (seen 2026-11-30 at 1440: in the block API's box a 100px picture 100 wide,
-   a 160px video 384, a sound 54 high; dragged to 912, a 640px picture 640);
+   size no wider than the frame at its start, a video across it (in the
+   block API's box a 100px picture 100 wide, a 160px video 384, a sound 54
+   high; dragged to 912, a 640px picture 640);
    a picture's handles and tools hug what it draws. */
 .embedFrame.mediaEmbedFrame {
   min-height: 0;
@@ -394,8 +388,8 @@ iframe.videoPlayer {
 .mediaEmbedShape > audio {
   width: 100%;
 }
-/* A text file's embed shows its words as the browser's plain text does in
-   Notion's frame of one (seen 2026-11-12): 13px monospace on 15px lines,
+/* A text file's embed shows its words as the browser's plain text does in a
+   frame: 13px monospace on 15px lines,
    8px in, wrapped, scrolled in the frame, drawn as a frame's text is. */
 .textEmbed {
   box-sizing: border-box;
@@ -411,12 +405,12 @@ iframe.videoPlayer {
   overflow-wrap: break-word;
   -webkit-font-smoothing: auto;
 }
-/* Another file's embed is its row at the frame's top, as Notion's (seen
-   2026-11-12: its mark 3.5px in and 6px down). */
+/* Another file's embed is its row at the frame's top (its mark 3.5px in and
+   6px down). */
 .fileEmbedRow {
   padding: 2px;
 }
-/* No caret stands beside an embed, as Notion's: a text caret left in its
+/* No caret stands beside an embed: a text caret left in its
    block draws no line along its frame. Its caption keeps its own. */
 :global([data-native-block][data-kind="embed"]) {
   caret-color: transparent;
@@ -448,11 +442,11 @@ iframe.videoPlayer {
   opacity: 1;
 }
 /* Inside another block a framed block's handles stand at its end side
-   alone (BlockCornerHandles), as Notion's (seen 2026-11-27 at 1440). */
+   alone (BlockCornerHandles). */
 :global([data-block-id]:not([data-depth="0"])) :is(.imageResizeHandle, .cornerHandle)[data-grip-start] {
   display: none;
 }
-/* Notion's foot handle (seen 2026-10-31): 15px across the frame's foot, on
+/* The foot handle: 15px across the frame's foot, on
    hover a dark 48 × 6 pill with a white edge 5px above the foot. */
 .bottomHandle {
   position: absolute;
@@ -486,7 +480,7 @@ iframe.videoPlayer {
   top: 48px;
 }
 /* A selection of text running through an embed washes its frame blue, over
-   the page it shows, as a chosen block's (Notion's, seen 2026-11-06). */
+   the page it shows, as a chosen block's. */
 [data-text-selected-through="true"] .embedFrame::after {
   content: "";
   position: absolute;

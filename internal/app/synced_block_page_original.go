@@ -10,10 +10,10 @@ import (
 )
 
 // A synced block copy may show a whole page's body instead of an original
-// synced block's: Notion's public API makes one from a new page's Markdown
+// synced block's: the public API makes one from a new page's Markdown
 // whose empty <synced-block-reference> gives the address of a page, or of a
-// database's page (seen 2026-11-27, twice, "v1" and "v2", page and data
-// source parents). Its screen shows the page's blocks where the copy stands
+// database's page ("v1" and "v2", page and data source parents). Its screen
+// shows the page's blocks where the copy stands
 // and edits them there, lists that page as the original among the pages the
 // block is synced to, and shows a notice while the page is in the trash; the
 // page itself shows nothing of it.
@@ -124,7 +124,7 @@ func syncedOriginalPlace(app core.App, original string) string {
 
 // countNotionSyncedPageCopyChildren sets the counts of the copies of a
 // page's body among blockIDs to the blocks the page holds at its top level,
-// as Notion's API gives such a copy has_children (seen 2026-11-27: true for
+// as Notion's API gives such a copy has_children (true for
 // a page holding blocks), though a read of its children lists none.
 func countNotionSyncedPageCopyChildren(app core.App, params dbx.Params, placeholders string, counts map[string]int) error {
 	rows := []struct {
@@ -151,8 +151,8 @@ const notionSyncedCopyOfPageSQL = `(CASE WHEN json_valid([[copy]].[[content]]) T
 	TRIM(COALESCE(json_extract([[copy]].[[content]], '$.syncedBlockId'), '')) = TRIM(COALESCE(json_extract([[copy]].[[content]], '$.syncedPageId'), '')) ELSE 0 END)`
 
 // notionAppendToPageOriginal sends an append under a copy of a page's body
-// to the end of that page's top level, as Notion's API does (seen
-// 2026-11-27: the answer lists the block appended, the page reads it last);
+// to the end of that page's top level, as Notion's API does (the
+// answer lists the block appended, the page reads it last);
 // a place after a block is refused as not the copy's, as under a copy of a
 // block (notionAppendUnderOriginal).
 func notionAppendToPageOriginal(

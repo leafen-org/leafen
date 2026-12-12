@@ -63,9 +63,8 @@ computer has it.
 
 The published image is a release build (`LEAFEN_BUILD_TAGS=leafen_release` and
 the release's version): it trusts only the production signing keys, reads the
-update notice and sponsor list from Leafen's list address and lists the
-official app catalog. An image built from the source is a development build
-(version `0.8.2-dev`), which does none of these by itself:
+update notice from Leafen's list address and lists the official app catalog. An image built from the source is a development build
+(version `0.9.0-dev`), which does none of these by itself:
 
 ```sh
 docker build -t leafen:local .
@@ -291,7 +290,7 @@ with a name only sets its first password there without a current one, and no
 device is logged out; changing a password logs the other devices out, and
 removing it leaves the account to its devices. Someone who lost every device gets a one-time
 code another way: a member from an administrator, who makes one with **Device
-code** on the account's row in the server console's users and hands it to
+code** on the account's row in Server admin → Users and hands it to
 that person only; anyone from the server's machine:
 
 ```sh
@@ -306,7 +305,7 @@ Windows Hello or the Windows account's password on Windows, and the app makes
 the code itself (no page can ask for one without that check). The code signs
 one device in, once, within ten minutes: open the link it shows — on
 `LEAFEN_PUBLIC_URL` when it is set, else on the outside address chosen under
-Settings → Server → Access from outside, else on the address Leafen serves
+Server admin → Access from outside, else on the address Leafen serves
 on, as the setup URL does ([First administrator](#first-administrator)) — or
 choose **Log in with a code** on the login page and type it. It works while
 the server runs, and the server audit log keeps who made it. The desktop app takes
@@ -337,13 +336,13 @@ logout the person asked for, the owner check above is the way back.
 A device that joins with a code isn't asked to replace a temporary password;
 the next login with that password is.
 
-Each account in the server console's accounts says where it is: the
+Each account in Server admin → Users says where it is: the
 workspaces it owns or is a member of, with its role, and those where pages
 were shared with it as a guest, with how many pages — the first few and how
 many more — or that it is in no workspace. `GET /admin/accounts` gives the
 same as `joinedWorkspaces`, `guestWorkspaces` and their counts.
 
-The server console's accounts show, under an account's "Devices", how it came
+Server admin → Users shows, under an account's "Devices", how it came
 in — by which invitation (an email invitation, a page shared by email, an
 invitation by name, a workspace's or teamspace's invite link, or an allowed
 email domain), to which workspace, from whom and when — and each device signed
@@ -351,7 +350,7 @@ in to it with its last use and address. Logging one out ends it at once: that
 device is back at the login screen, and the audit log keeps it.
 
 An administrator never sets or sees anyone else's password. **Create
-account** in the server console's accounts takes an email and a name, and
+account** in Server admin → Users takes an email and a name, and
 gives a link for that person alone: opening it logs them in and asks for a
 password of their own, and from then on they log in with their email and that
 password in any browser. The link works once, within 7 days; with email
@@ -421,17 +420,64 @@ other way round, an earlier version's app data moved or restored onto a
 server becomes the same account there when the server starts, and its person
 gets in with `account device-code --name` (above).
 
+## The server's owner
+
+One of a server's administrators is its owner: the person or company the
+server belongs to. Every administrator runs the server — backups, login,
+accounts, settings, the rest of Server admin — but only the owner makes an
+account a server administrator or removes one (**Make admin** and **Remove
+admin** on its row in Server admin → Users), and only the owner hands the
+ownership on, with **Pass on server ownership** on another active
+administrator's row. The owner before stays an administrator, whom the new
+owner may remove. No other administrator changes the owner's account —
+removing it as an administrator, disabling it, logging it out, resetting its
+password, turning off its 2-step verification, making a device code for it or
+deleting it — and the owner deletes their own account only once they have
+handed the ownership on. Users marks the owner **Server owner**;
+`GET /admin/accounts` names them as `serverOwnerId` and marks their row
+`owner`. The API and an agent meet the same refusals:
+`PUT /admin/accounts/<id>/administrator` and `PUT /admin/accounts/<id>/owner`
+(with `requestId` and `expectedRevision`) from anyone but the owner are
+refused with `LEAFEN_ADMINISTRATOR_SERVER_OWNER_ONLY`, a change to the
+owner's account with `LEAFEN_ADMINISTRATOR_ACCOUNT_SERVER_OWNER`, and the
+ownership goes only to another active administrator
+(`LEAFEN_ADMINISTRATOR_SERVER_OWNER_NEEDS_ADMINISTRATOR`).
+
+The person who sets a server up is its owner. A server set up before servers
+had an owner gets one as it is upgraded — the administrator who set it up if
+still active, else the active administrator who has been one longest — and a
+backup from then gets its owner the same way as it is restored. An owner who
+can no longer hand the ownership on — someone who left, an account no one
+can reach — is replaced on the server's machine, by whoever holds the server:
+
+```sh
+./dist/leafen --dir=./data account set-owner --email=new-owner@example.com
+```
+
+`--name` and `--id` name the account as for `device-code`. The account
+becomes an administrator if it isn't one, and the owner before stays an
+administrator. It works while the server runs. Server admin and the API have
+no such way. The server audit log keeps it, as it keeps every handover and
+every administrator made or removed.
+
 ## What administrators see
 
-A server's administrators can see everything on the server. In Settings →
-Server → Workspaces they open any workspace: its pages, read only —
-private pages too — its files, largest first and by person, and what it has
-made public. They may turn a site, form or link off, put a page in the trash or
-delete it from there, and delete a file no page uses; a legal hold still keeps
-what it holds. They don't become members of the workspace. Everything they open
-or change there is recorded, and the workspace's owner, and its organization's
-administrators, read the record in Settings → Security → Server administrator
-log. Sign-up and invitation pages tell people so.
+A server's administrators run the server — its accounts and sign-in,
+backups, updates and outside address — and see each service it holds in
+Server admin → Services: whether it runs, how many people use it and what it
+stores. What a workspace holds is not theirs to open. Its owners see its
+pages and files in Settings → Usage → Pages and files: its pages by where
+they are, read only — but for another member's own private pages, which stay
+theirs, and a page's body only where the owner opens the page themselves —
+and its files, largest first and by person. They may put a page in the trash
+or delete it from there, take over a private page whose person left the
+workspace, and delete a file no page uses; a legal hold still keeps what it
+holds. What they open or change there is kept in the organization's audit
+log. An organization's owner and admins list its workspaces, with each one's
+owner, members, pages, files and storage, in Settings → Organization →
+Workspaces. What server administrators opened or changed in a workspace
+before it was its owners' to see stays in Settings → Security → Server
+administrator log.
 
 ## Shared limits
 
@@ -503,6 +549,75 @@ size, once it no longer fits those shares. A higher memory limit raises the
 shares; splitting a very long page is better. Ordinary pages, up to about
 100 KB, aren't affected.
 
+**Big pages, tables and workspaces.** Nothing stops a page, a table or a
+workspace from growing, but past some size the screen takes longer. Each
+figure below was measured once on 2026-12-10, with synthetic content and the
+release build, on the Mac Studio above while other work ran on it (load
+average 10–120), so read them as sizes to plan by, not promises. *This Mac*
+is Chrome on the server's own computer at full speed; *NAS* is the same
+server slowed to a four-core NAS (3.75 times slower) behind a 100 ms round
+trip and a 20 Mbps link, opened in a Chrome whose processor is slowed twice,
+like a modest laptop's. Opening counts from asking for the page to its first
+lines and to its last line drawn; a press counts to the next frame on screen.
+Each pair reads this Mac / NAS.
+
+| A page of | First lines | Every line drawn | A typed letter | Find, ⌘F (Ctrl+F) | Choosing a block (Esc) | Choosing every block (⌘A) | Slowest frame while scrolling |
+|---|---|---|---|---|---|---|---|
+| 1,000 lines | 0.8 / 1.8 s | 1.2 / 2.2 s | under 16 / 16 ms | under 16 / 24 ms | 16 / 24 ms | 0.1 / 0.2 s | 17 / 17 ms |
+| 5,000 lines | 0.9 / 2.6 s | 3.1 / 6.3 s | 32 / 64 ms | 32 / 56 ms | 32 / 72 ms | 0.5 / 1.1 s | 33 / 67 ms |
+| 10,000 lines | 1.1 / 5.0 s | 5.5 / 15 s | 56 / 120 ms | 48 / 112 ms | 64 / 136 ms | 1.0 / 2.1 s | 67 / 150 ms |
+| 30,000 lines | 2.0 / 11 s | 28 / 60 s | 184 / 352 ms | 152 / 304 ms | 184 / 512 ms | 3.3 / 6.4 s | 200 / 450 ms |
+
+Up to about 5,000 lines typing, finding and choosing a block answer within a
+few frames even on the NAS, and choosing every block takes about a second.
+At 10,000 lines the first lines still come in seconds and a press takes about
+a tenth of a second on the NAS, while the rest of the page draws for 5–15
+seconds. Past that the whole page grows heavy: at 30,000 lines a letter
+takes a third of a second on the NAS, the page draws for half a minute to a
+minute after it opens (a press made meanwhile can wait 1.4 s here and 2.6 s
+on the NAS), and scrolling stutters. Opening it again on the same device
+starts from the copy kept there and is only a little quicker (first lines in
+3.6 / 8.3 s). Split a page longer than about 10,000 lines into sub-pages: a
+page holding sub-pages draws only their titles. The same sizes count for a
+toggle holding that many lines once it is open, and for pasting or importing
+that much text into one page. Such a paste reaches the server in pieces of
+1,000 lines, and each piece costs more as the server holds more such pages:
+pasting 30,000 lines on this Mac while it was busy, the server held all of
+them after about 45 s, each piece answered within 1 s, when it held at most
+one other page that long, and after 65–100 s, a piece taking up to 4–9 s, when
+it held five or six.
+
+A table draws only the rows in view, so typing, finding and scrolling stay
+about as quick at 50,000 rows as at 10,000: a letter typed in a cell took
+16–24 / 32–40 ms, as in a table of 100 rows, choosing every row 56–96 /
+112–200 ms, the slowest frame while scrolling 50 / 100–133 ms.
+Opening a table for the first time on a device reads all its rows: 100 rows
+showed their first rows after 1.9 s on the NAS, 10,000 rows after 1.4 / 5.5 s
+and 50,000 rows after 10 / 22 s. Later opens on that device start from the
+copy kept there (1.0 / 1.7 s for 10,000 rows, 1.6 / 2.9 s for 50,000). Up to
+about 10,000 rows is comfortable; past it, if people often open the table on
+a new device, keep finished rows in a second database or split it by period.
+
+A workspace of 2,000 pages opened a small page in 0.65 / 1.4 s, and search
+over it answered in 0.07 / 0.15–0.46 s. A page holding 1,980 of them directly
+showed its first sub-pages after 0.4 / 2.0 s from the sidebar and drew the
+last after 1.9 / 6.0 s; group sub-pages under a few pages when one page would
+hold thousands.
+
+Work that goes through every row or page takes longer as they grow, a little
+for each (measured the same day, while the machine was busy with other work,
+so the spans are wide). Sorting a 4,000-row table by a rollup counting 40,000
+related rows took 2–4 / 12–14 s. Moving in a vault another tool made, of 2,401
+pages, read it in 20–80 / 70–170 s before the move itself began, and moving the
+same vault again first removed the copy the last move left, another 50–110 s on
+the NAS. Where a big table is sorted often, sorting it by its own properties
+rather than a rollup keeps it quick. Sending a page's 1,001 lines of about
+1,100 characters to another page as pages of their own (Turn into › Page in;
+measured 2026-12-11) took about 7 / 28–38 s: the lines moved in 3–4 / 12–18 s,
+then their pages were made in 3–4 / 15–19 s. Until it ends both pages say
+their blocks are being moved and can't be edited, so send a few hundred lines
+at a time when people are working on either page.
+
 **Past the limit.** Search slows first (on few cores); then writes slow and
 are refused with `LEAFEN_SERVER_BUSY`, which the apps try again. Everything
 recovers when the load falls. Search index merging gives way to people's
@@ -534,20 +649,20 @@ sends no use or analytics data anywhere.
 
 | Address | When | What it fetches or sends | Turn it off |
 |---|---|---|---|
-| `https://leafen.org/lists` | Once a day (24 hours, give or take 2) | The two signed lists, the release notice and the sponsor list ([release lists](release-lists.md)); a plain request asking whether each changed | Settings → Server → Updates, or `LEAFEN_UPDATE_CHECK=off` |
+| `https://leafen.org/lists` | Once a day (24 hours, give or take 2) | The signed release notice ([release lists](release-lists.md)); a plain request asking whether it changed | Server admin → Updates, or `LEAFEN_UPDATE_CHECK=off` |
 | `https://github.com/leafen-org/leafen/releases` | The app catalog every 6 hours; an app's package when an administrator installs or updates it | The signed app catalog, and the package chosen (checked against the catalog's SHA-256) | The switch below |
 | `https://github.com/dani-garcia/bw_web_builds` | Once, when the password vault app's web pages are first opened | Its pinned web pages, checked against their SHA-256 | Don't install that app |
-| `https://tile.openstreetmap.org` (or the tile server set) | When a person opens a map view — fetched by their browser, not the server | Map tiles for the area shown | Settings → Server → Map, or `LEAFEN_MAP_TILES_DISABLED=1` |
+| `https://tile.openstreetmap.org` (or the tile server set) | When a person opens a map view — fetched by their browser, not the server | Map tiles for the area shown | Server admin → Map, or `LEAFEN_MAP_TILES_DISABLED=1` |
 | `https://github.com/cloudflare/cloudflared/releases` | Once, the first time a Cloudflare tunnel is turned on with no `cloudflared` installed | The pinned `cloudflared` release, checked against its SHA-256 before it runs | Install `cloudflared` yourself, or set `LEAFEN_CLOUDFLARED` |
-| Cloudflare's network | While a quick tunnel or your own Cloudflare tunnel is on | The tunnel `cloudflared` keeps open | Settings → Server → Access from outside |
-| Tailscale's coordination servers and relays | While the Tailscale address is on | Tailscale's own connection | Settings → Server → Access from outside |
-| `https://crt.sh`, and your own address | While your own address is on, and when you check it | Certificates issued for the address, and whether it answers | Settings → Server → Access from outside |
-| `https://acme-v02.api.letsencrypt.org` (or the authority `LEAFEN_ACME_DIRECTORY` names) | While your own address gets its certificate from Leafen: to get it, and to renew it before it ends | The address's name and a request for its certificate; the authority then checks the name on the address's HTTPS port | Settings → Server → Access from outside (HTTPS: My own proxy) |
+| Cloudflare's network | While a quick tunnel or your own Cloudflare tunnel is on | The tunnel `cloudflared` keeps open | Server admin → Access from outside |
+| Tailscale's coordination servers and relays | While the Tailscale address is on | Tailscale's own connection | Server admin → Access from outside |
+| `https://crt.sh`, and your own address | While your own address is on, and when you check it | Certificates issued for the address, and whether it answers | Server admin → Access from outside |
+| `https://acme-v02.api.letsencrypt.org` (or the authority `LEAFEN_ACME_DIRECTORY` names) | While your own address gets its certificate from Leafen: to get it, and to renew it before it ends | The address's name and a request for its certificate; the authority then checks the name on the address's HTTPS port | Server admin → Access from outside (HTTPS: My own proxy) |
 | `https://www.cloudflare.com`, `https://1.1.1.1`, `https://www.google.com`, `https://controlplane.tailscale.com` | When Access from outside is opened | Whether the internet and Tailscale can be reached, to suggest a way in | `LEAFEN_REACH_INTERNET_URLS`, `LEAFEN_REACH_TAILSCALE_URL` |
 | The address of a link | When a person pastes a link, a page shows a PDF by its link, a person copies a picture from another site, or an agent reads one | The page's title, picture and description for the preview (from the page, the oEmbed answer it names, or Wikipedia's summary of an article), the PDF, the picture or the file | The switch below |
 | The sites a page's embeds, pictures, videos and files come from | When a page holding one by its address is opened — fetched by the reader's browser, not the server | The embedded page, or the picture, video or file; a bookmark's picture and site icon | Upload the file instead of linking it, or leave the embed out |
 | `https://api.unsplash.com` | When a person searches for a cover image, and only with `LEAFEN_UNSPLASH_ACCESS_KEY` set | The search words, and which picture was chosen ([cover image search](#cover-image-search)); the picture itself is fetched from Unsplash's image site by each reader's browser | Leave the key unset |
-| The place search provider set | When a person searches for a place or places a pin on a map view, and only when an administrator turned it on | The search words, or the pin's point to name it ([place search](#place-search)) | Settings → Server → Map |
+| The place search provider set | When a person searches for a place or places a pin on a map view, and only when an administrator turned it on | The search words, or the pin's point to name it ([place search](#place-search)) | Server admin → Map |
 | `https://api.notion.com` and Notion's file addresses | While a person moves a Notion workspace in | That workspace, read with the person's own Notion connection | Don't start a Notion import |
 | The mail server, sign-in providers, backup targets, a replica or standby, another server to move to | As an administrator set them | Mail, sign-ins, backups and moves, to the places named | Each one's own setting |
 | Webhooks, Slack, browsers' push services, the remote services you connect, apps' declared addresses | As a workspace, an administrator or an installed app set them | The events, notifications and requests they were set up for | Each one's own setting |
@@ -557,11 +672,11 @@ sends no use or analytics data anywhere.
 | `https://leafen.org/lists/license-revocations-v1.json` | Only when an administrator or their agent checks the server's commercial license | The revoked license numbers, as hashes; nothing about the server is sent | Don't check: the license holds by its signature |
 
 The desktop app also checks Leafen's GitHub releases for a newer version of
-itself every 6 hours (Settings → Server → Updates → Update the Leafen app
+itself every 6 hours (Server admin → Updates → Update the Leafen app
 automatically, or `LEAFEN_DESKTOP_AUTO_UPDATE=off`).
 
 For a closed network, one switch turns off every one the server opens:
-Settings → Server → Access from outside → Outside connections, or
+Server admin → Access from outside → Outside connections, or
 `LEAFEN_OUTWARD_CONNECTIONS=off` for the whole deployment. The server then
 reaches nothing past this computer and its network — its loopback, private,
 link-local and tailnet addresses, and the names that resolve to them — so a
@@ -573,23 +688,23 @@ the server passes this one switch (a build check refuses one that doesn't);
 what a reader's browser fetches for a page's embeds and linked media, or for a
 published site's Google Analytics, stays the browser's own.
 
-## Update notice and sponsor list
+## Update notice and GitHub line
 
-Once a day the server asks whether Leafen's two signed lists changed, the
-release notice and the sponsor list ([release lists](release-lists.md); plain
-requests with nothing about the server's workspaces, accounts or use), to tell
-administrators when a newer version or a security fix is out, and to keep the
-list of the sponsors funding Leafen's development current
-([People backing Leafen](sponsors.md)). Without the internet it uses the list
-bundled with the release. Settings → Server → Updates turns the daily check
-off, and `LEAFEN_UPDATE_CHECK=off` for the whole deployment.
+Once a day the server asks whether Leafen's signed release notice changed
+([release lists](release-lists.md); a plain request with nothing about the
+server's workspaces, accounts or use), to tell administrators when a newer
+version or a security fix is out. Without the internet it uses the notice
+bundled with the release. Server admin → Updates turns the daily check
+off, and `LEAFEN_UPDATE_CHECK=off` for the whole deployment. A dot beside
+Server admin and its Updates marks a newer version until that administrator
+opens Updates — on any of their devices; a newer one marks it again, and a
+security release stays marked until the server runs it.
 
-Settings → Server → Updates → Sponsor credit takes Leafen's thanks out of the
-app for everyone on the server: the workspace menu's "⭐ Support Leafen on
-GitHub" line (shown to each person until they press it once) and the sponsor
-list and the row of top sponsors at the bottom of Home, which come in a later
-update — for a company's own workspace that names no
-one else. It works the same in the desktop app. `LEAFEN_SPONSOR_CREDIT=off`
+Leafen shows no sponsors in the app. Its one ask is the workspace menu's
+"⭐ Support Leafen on GitHub" line, shown to each person until they press it
+once. Server admin → Updates → Sponsor credit takes that line away for
+everyone on the server — for a company's own workspace that asks its people
+for nothing. It works the same in the desktop app. `LEAFEN_SPONSOR_CREDIT=off`
 turns it off for the whole deployment over that switch, which then shows off
 and says so.
 
@@ -598,7 +713,7 @@ and says so.
 Leafen is AGPL-3.0 and every feature is in every Leafen: a commercial license
 turns nothing on or off. A company that holds Leafen's commercial license
 ([how to get one](https://leafen.org/commercial-license)) gets a license file
-by mail and puts it in Settings → Server → General → Commercial license, or
+by mail and puts it in Server admin → General → Commercial license, or
 has its agent put it in (`PUT /admin/commercial-license` with the file's text
 as `content`). The file names the license number, its term, the company's
 legal name and country, its mail domain (or, for a company without one, its
@@ -629,19 +744,19 @@ is reached from outside:
 
 - **Make an address with Tailscale** (recommended; see
   [Tailscale](#tailscale) below): log in right there, allow the address, done.
-- Under **Other ways**, **Use my own domain**: an https address your own
+- **Use my own domain**, right under it: an https address your own
   reverse proxy or port forwarding already serves (decrypted there or on this
   server), or a tunnel of your own Cloudflare account (decrypted at
-  Cloudflare), whose token goes in the same form or in Settings → Server →
+  Cloudflare), whose token goes in the same form or in Server admin →
   Access from outside. The server then checks that it is this Leafen
   answering at the address, not only that a certificate does. Its **HTTPS** row
   says who takes HTTPS there: **My own proxy** (Leafen takes no port, as an
   address saved before stays), or **Leafen gets the certificate** (see
   [A certificate Leafen gets itself](#a-certificate-leafen-gets-itself)).
-- **Try it for a while, no account**: a Cloudflare quick tunnel, decrypted at
-  Cloudflare, whose address changes each time it starts (the people whose
-  agents came through an old address are told in their inbox to connect them
-  again, and the administrators what the old address cut off; see
+- Under **Other ways**, **Try it for a while, no account**: a Cloudflare quick
+  tunnel, decrypted at Cloudflare, whose address changes each time it starts
+  (the people whose agents came through an old address are told in their inbox
+  to connect them again, and the administrators what the old address cut off; see
   [Changing the address](#changing-the-address)).
 - **Later**: only this computer reaches it; the question comes back the next
   time something needs an outside address.
@@ -651,20 +766,21 @@ mails from a domain of their own (not a common free webmail service such as
 Gmail, Outlook, iCloud, Naver or Daum) or an organization on the server has
 verified a domain or SAML domain, the question opens on **Use a company
 address** — handing it to an agent, with the company's domain and
-certificate — and Tailscale, whose free plan is for personal use, comes small
-below with the rest.
+certificate, or **Use my own domain** right under it — and Tailscale, whose
+free plan is for personal use, comes under **Other ways** with the
+do-it-yourself guide.
 
 A way that stops opens again by itself — when the server started with no
 network (a NAS up before its router after a power cut), the router or the
 provider was down, or the tunnel lost its connection: it is tried again after
 a few seconds, then less often, up to once a minute, and at once when the
 computer's network comes back; a tunnel that only lost its connection keeps
-running and gets it back by itself. Meanwhile Settings → Server → Access from
+running and gets it back by itself. Meanwhile Server admin → Access from
 outside and an administrator's agent say it is down and why. A check of your
 own domain that found no answer, or something other than this server
 answering, is made again the same way.
 
-Change or turn off remote access in Settings → Server → Access from outside.
+Change or turn off remote access in Server admin → Access from outside.
 The address chosen there is the server's address everywhere: page, share and
 site links, invitations and other mails, agent connection texts, and the
 address to register with a login provider. `LEAFEN_PUBLIC_URL`, when set,
@@ -699,7 +815,7 @@ The server asks its old address whether it still reaches it. Where it
 doesn't, nothing carries over from it: everyone logs in again at the new
 address, the new address's notice says so, and the administrators are told
 what the old one cut off and how people come back (a device code from
-Settings › Server › Users for someone without a password). While the start
+Server admin › Users for someone without a password). While the start
 settings still name an address that no longer reaches the server — a
 platform's renamed service before `LEAFEN_PUBLIC_URL` is changed — the links,
 invitations and QR codes made with it say so, Access from outside says where
@@ -762,7 +878,7 @@ administrators are told, in their inbox, what it cut off — devices and phones
 logged in at the old address, invitations and page links sent with it, and
 outside agents — and how people come back: send them the new address, which
 someone with a page still open at the old one enters in its band to go on there
-with their edits and login, and a device code from Settings › Server › Users
+with their edits and login, and a device code from Server admin › Users
 to someone with no such page and no password; the
 people whose agents came through the old address are told to connect them
 again. A fixed address (your own domain or Cloudflare tunnel, or Tailscale)
@@ -770,13 +886,12 @@ stays the same across restarts.
 
 Google and OIDC login go on too: the provider's OAuth client holds the old
 redirect address, so while that forwards here, logins go back through it
-and the redirect carries them on. Settings › Server › Sign-up and login
+and the redirect carries them on. Server admin › Sign-up and login
 (and the administrators' inbox) shows the new redirect address to add at the
 provider; once it is added there, say so with "I've added it", and the first
 login that comes back to it ends the note. If the provider refuses the new
 one, "Switch back to the earlier address" sends logins the old way again. An
-app's outside logins do the same, from the app's secrets in Settings ›
-Server › Apps, and an organization's SAML login from its identity
+app's outside logins do the same, from the app's secrets in Server admin › App catalog, and an organization's SAML login from its identity
 settings: logins start under the entity ID and come back to the ACS the
 identity provider has, and its owners are told the new metadata and ACS
 addresses to add. The SAML metadata at either address says that address's
@@ -835,7 +950,7 @@ dropped, so a reverse proxy beside the server can't pass a made-up address on.
 A fixed public address from your own Tailscale account, such as
 `studio.tail1234.ts.net`, with nothing to install:
 
-- Choose Tailscale in Settings → Server → Access from outside, run
+- Choose Tailscale in Server admin → Access from outside, run
   `leafen tailscale` (it prints the addresses below and waits), or ask an agent
   connected as an administrator (`leafen_remote_access` with `tailscale`). The
   server runs a Tailscale device of its own inside Leafen (Tailscale's `tsnet`
@@ -875,7 +990,7 @@ IPv6, whether its router opens ports by itself). The same ways, by hand:
 - **A closed network**: give the server an internal DNS name and use the
   company's certificate (or one from its internal CA). Either put it on the
   reverse proxy the IT team already runs and choose "Use my own domain" in
-  Settings → Server → Access from outside, or let the server take HTTPS
+  Server admin → Access from outside, or let the server take HTTPS
   itself: `leafen address --address https://wiki.corp.example --cert
   chain.pem --key key.pem --port 443`.
 - **The internet, but no Tailscale**: port forwarding on your router (or its
@@ -962,8 +1077,8 @@ can't be used, the tunnel or a small VPS with frp).
 ## Server settings
 
 After setup, Leafen administrators can configure SMTP email delivery, required
-email verification, Google login, and a discovery-based OIDC provider from the
-Leafen server console. These settings do not require rebuilding the binary or
+email verification, Google login, and a discovery-based OIDC provider on the
+server admin page (`/server`). These settings do not require rebuilding the binary or
 container. Moving the OIDC login to another issuer address (a new tenant or
 host) keeps everyone's account: a person who logs in through the new issuer
 lands in the account the old one opened, as long as the new issuer vouches for
@@ -1012,7 +1127,10 @@ those membership request settings say.
 
 An organization's login rules come before device registration. Where its
 SAML single sign-on is required, its members log in only through it: a
-device code is refused, when made and when used, with that reason. Its owner
+device code is refused, when made and when used, with that reason, and
+requiring it ends their logins, AI connections, personal access tokens and
+codes not used yet, none of which went through it; they log in through it
+and connect again. Its owner
 may instead require a password and 2-step verification in Security → Members
 & guests → Login: codes for its members are refused, but for the
 administrator's one-time link of an account whose password nobody knows yet
@@ -1021,7 +1139,12 @@ through both — a device joined with a code, a password's login without 2-step
 verification — opens nothing but those steps until it has, there on the
 device in hand: choosing a password where the account has none, turning on
 2-step verification (the authenticator's code, then recovery codes to keep),
-or, where it's on, confirming the login with the authenticator's code. The
+or, where it's on, confirming the login with the authenticator's code.
+Meanwhile what acts as that member without a browser — their AI connections'
+keys, apps connected over OAuth, personal access tokens, a connection code
+traded for a key — is refused with the same reason, and works again as it is
+once the account has a password and 2-step verification (an account with a
+passkey or a provider login, which the rule leaves alone, isn't held). The
 setting says how many members still have those steps ahead, and the
 organization's member list (Settings → Organization) and the server's user
 list say "2-step verification on" beside each person who has it. Owners and
@@ -1032,7 +1155,7 @@ guests are not asked, so no owner is locked out.
 The server records the requests it answers in `auxiliary.db`, for finding out
 what went wrong. It always keeps failed requests, requests that take a second
 or more, and changes made by administrators, logins and setup; of the other
-successful requests it keeps one in a hundred. Settings → Server → Audit log →
+successful requests it keeps one in a hundred. Server admin → Audit log →
 **Request log** sets how many days entries are kept (5 unless changed) and
 whether successful requests are kept one in a hundred, all, or none. At most
 300,000 entries are kept, the oldest going first. The organization audit, the
@@ -1041,7 +1164,7 @@ server administrator log and the read log are kept apart and aren't affected.
 ### Read log
 
 The server records every page, item and file it gives out — who read what,
-when and how — as it records every edit. Settings → Server → Audit log →
+when and how — as it records every edit. Server admin → Audit log →
 **Read log** → **Record reads** turns it off for the whole server (on unless
 changed); turning it off is kept in the server administrator log, and what
 was recorded stays. The server gathers the reads in memory and writes them about once a second, or
@@ -1109,7 +1232,7 @@ uploaded covers do not require this provider.
 
 Place cells always allow entering a name/address and picking a point on the
 map. Search is off by default. A server administrator can enable it under
-Settings → Server → Map, select Nominatim, Photon, Kakao or NAVER, and save the
+Server admin → Map, select Nominatim, Photon, Kakao or NAVER, and save the
 endpoint and required credentials. Reads show only the provider and whether
 configuration exists; saved endpoint/key inputs become blank. Leave those
 inputs blank to retain their values, or use **Remove saved provider settings**
@@ -1197,7 +1320,7 @@ tunnel's), so set one for phones to reach.
 Where only a proxy reaches outside, Leafen goes by it with nothing to set:
 the server and the desktop app follow `HTTPS_PROXY`,
 `HTTP_PROXY` and `NO_PROXY`, and else the system's proxy settings on macOS
-and Windows. An administrator may set one instead in Settings › Server ›
+and Windows. An administrator may set one instead in Server admin ›
 Access from outside › Network proxy — its address, the hosts reached
 directly (names, `.corp.example` for its subdomains, addresses and ranges
 such as `10.0.0.0/8`) and a user name and password, the password sealed
@@ -1239,7 +1362,7 @@ LEAFEN_PUBLIC_URL=https://leafen.example.com \
 
 With `LEAFEN_PUBLIC_URL` set, that is the server's address from its first
 start: links, invitations and agent connections use it. A way chosen later
-under Settings → Server → Access from outside (Tailscale, a quick tunnel, a
+under Server admin → Access from outside (Tailscale, a quick tunnel, a
 different domain), or through an agent or `leafen tailscale`, takes over at
 once with no restart; the screen then notes that the start settings still name
 the earlier address. An `https://` one forwards to the new address for a while,
@@ -1349,7 +1472,7 @@ The server can back itself up on a schedule into a folder it can write (a
 cloud drive's synced folder, a NAS share or an external disk keeps the
 backups somewhere else too), to a folder on a WebDAV server such as
 Nextcloud or Synology, or to a bucket of S3-compatible storage such as AWS
-S3, Backblaze B2, Cloudflare R2 or MinIO. Turn it on in Settings → Server →
+S3, Backblaze B2, Cloudflare R2 or MinIO. Turn it on in Server admin →
 Backups, or, for a server set up without its screen, with
 environment variables (the screen then only shows them):
 
@@ -1385,8 +1508,7 @@ directory itself out of a synced folder: only the backups go there.
 
 When a run fails it tries again within the hour, and the settings show why.
 From the second failure in a row the server's administrators see a band at
-the top of the app, and get a mail when the server sends mail (Settings →
-Server → Email delivery) — at most one a day while it keeps failing. Both stop
+the top of the app, and get a mail when the server sends mail (Server admin → Email delivery) — at most one a day while it keeps failing. Both stop
 once a backup succeeds.
 
 The first backup runs when backups are turned on. Each snapshot is a folder
@@ -1425,7 +1547,7 @@ only.
 
 A snapshot includes the server's secret keys (`.secrets`, `secure`,
 `web_push`), without which the database's encrypted settings can't be read.
-Settings → Server → Backups → **Backup protection** seals the backups with a
+Server admin → Backups → **Backup protection** seals the backups with a
 recovery code, a password, or both. **Make a recovery code** shows a code of
 32 letters and digits once, to copy, print or write down and keep away from
 the server; a password of at least 12 characters, not a common one, can be
@@ -1449,7 +1571,7 @@ working state.
 
 ### Continuous replication
 
-With backups on, Settings → Server → Standby server → **Continuous replication**
+With backups on, Server admin → Standby server → **Continuous replication**
 sends every change to the same place within seconds. If the server is lost,
 another server given that place restores from it, a few seconds behind. Set
 `LEAFEN_BACKUP_REPLICATION=on` (or `off`) to decide it for a deployment.
@@ -1521,7 +1643,7 @@ A second Leafen server can follow a replicating server and take over by
 itself when it stops answering. Leafen runs no standby for anyone; it is a
 server of your own.
 
-1. On the primary, with continuous replication on: Settings → Server →
+1. On the primary, with continuous replication on: Server admin →
    Standby server → **Add a standby server** gives a connection code. It holds the backup
    place's access keys and the backups' own key; give it only to the
    standby's administrator.
@@ -1530,7 +1652,7 @@ server of your own.
    Dropbox, OneDrive) shows them minutes late and is refused; joining also
    checks that a mark the standby writes reaches the primary and its answer
    comes back within 12 seconds.
-2. On a fresh server of the same version or newer: Settings → Server →
+2. On a fresh server of the same version or newer: Server admin →
    Standby server → **Become a standby server**, paste the code. The standby follows the
    replica (the database through Litestream's following restore, the files
    through the replica's list) into `backups/.leafen-standby/` and shows how
@@ -1670,7 +1792,7 @@ restores a scheduled backup once you say yes, over its MCP connection
 with its key on the API — it lists the snapshots
 (`GET /api/leafen/v1/admin/backups/schedule/snapshots`) and asks for one
 (`POST /api/leafen/v1/admin/backups/schedule/restore` with
-`{"snapshot": "<name>"}`). Settings → Server → Restore and move does the
+`{"snapshot": "<name>"}`). Server admin → Restore and move does the
 same by hand (below). When the server can't start at all, the command below
 is the only way. The settings give it filled in for where the server runs,
 under **Restoring from this file** and **Restoring without this screen**; a
@@ -1692,8 +1814,9 @@ interval after that first start, not at once, as after a restore in Settings,
 and no failed backups are counted against it: those the restored data held
 were the runs before its backup, so the band and mails about failing backups
 or replication wait for the restored server's own runs.
-Stopping a server makes no backup. Restore refuses a populated target, and a refused restore leaves the target as
-it found it: a folder it had to make goes again, with the folders above it
+Stopping a server makes no backup. Restore refuses a populated target before
+anything opens it, so nothing in it is brought up to date, and a refused restore — one the command's start
+refused too — leaves the target as it found it: a folder it had to make goes again, with the folders above it
 that it had to make too, and a data folder keeps its own files.
 
 A folder snapshot restores the same way, naming the snapshot's folder; its
@@ -1747,16 +1870,25 @@ docker compose up -d
 ```
 
 An administrator can also restore a scheduled backup, from a folder, a
-WebDAV server or S3 storage, in Settings → Server → Restore and move. The running server
+WebDAV server or S3 storage, in Server admin → Restore and move. The running server
 puts the snapshot together beside its data, checking every file, and on its
 next start moves the current data aside and the snapshot's in. A server
 starts itself again (on Windows, its program anew); the desktop app's own
 server restores when the app starts it again. The data from before is kept
 for 7 days, or until the next scheduled backup succeeds, and the restore can
-be undone from the same place until then.
+be undone from the same place until then. If that start can't open what the
+snapshot holds — this release can't bring it up to date, say — nothing is
+restored: the data from before comes back in its place, the server starts on
+it, Restore and move says the restore couldn't finish, and the refused data
+stays 7 days in the data folder's `backups/.leafen-restore`. A first setup's
+restore that ends so leaves the new server as it was, and its screen says the
+backup couldn't be restored. Undoing a restore ends the same way.
 
-When the desktop or phone app's own server can't start — its database held by
-another program, damaged, or its disk full — or is slow to (15 seconds), the
+When the desktop or phone app's own server can't start — its data folder
+served by another Leafen server (one server, `serve` or the app's own, serves a
+data folder at a time), its database held by
+another program, damaged, its disk full, or its folder refusing Leafen's
+writes — or is slow to (15 seconds), the
 app's window says why and offers what works without the server: trying again,
 copying the details, saving the log and opening the data folder. Where the
 database won't open, it offers the last scheduled backup too: the server notes
@@ -1779,7 +1911,7 @@ A whole server moves to another Leafen server that no one else uses yet — a
 container or hosting after starting on a desktop — with its people,
 pages, page history, files, apps, settings and remote address:
 
-1. On the new server, as its administrator: Settings → Server → Restore and
+1. On the new server, as its administrator: Server admin → Restore and
    move → **Move a server here**. It gives a code for an hour, carrying the
    address the new server was opened at and a secret. A server that other
    people use refuses; move a workspace instead.
@@ -1866,7 +1998,9 @@ have: their comments (which keep the line naming them), their reactions, the
 pages they made or last changed, and their versions in the pages' history.
 Moved again before they are paired, they go with the workspace as they are —
 so do the Notion people a migration kept by name — and read by name on the
-next server too, to pair there.
+next server too, to pair there. A Leafen archive of the workspace brings them
+the same way, restored or brought into a workspace that has pages, where one
+that workspace keeps already is the same person.
 Both sides then show what they counted — pages, files and comments.
 
 From the start of the move the workspace takes no changes on the old server,
@@ -1993,7 +2127,9 @@ every six hours. It fetches a newer version in the background and checks it:
 A file that fails any check is thrown away. A checked version waits until the
 app next starts, or until the person presses **Restart now** on the band at
 the top of the window (or the app menu's restart line). A security release
-says so more plainly.
+says so more plainly. An agent sees the same in `leafen_server_version`
+(`update`) and takes it with `POST /admin/server-version/update`: the app
+restarts into the version ready, or looks for one now.
 
 On the app's own server, a security release that server's daily check found
 is said by the app's band, not the server's, as updating the app is what
@@ -2050,7 +2186,7 @@ on the band and in **Check for Updates…** in the app menu:
 - an app in a folder its user can't change: **Open download page**, from
   which the new version is installed by hand.
 
-Turn it off in Settings → Server → Updates (**Update the Leafen app
+Turn it off in Server admin → Updates (**Update the Leafen app
 automatically**). Turning it off also drops a version already fetched. For a
 whole deployment, a company sets `LEAFEN_DESKTOP_AUTO_UPDATE=off` in the app's
 environment, and the switch then only shows that.
@@ -2080,8 +2216,9 @@ a browser that set a server up — goes on through a few steps, each of which
 can wait: its address for other devices, how outside agents connect (a text
 with a one-time code to paste into Claude Code, Codex or another agent, or
 the address a Claude or ChatGPT app's custom connector takes — Leafen runs no
-agents of its own). The workspace then opens on its Getting Started page;
-other devices are added in Settings → Account. Settings → Preferences → Install → **Finish what was
+agents of its own). The window then shows the app's start screen, whose
+**Pages** opens the workspace in this computer's browser, logged in, on its
+Getting Started page; other devices are added there in Settings → Account. Settings → Preferences → Install → **Finish what was
 skipped at install** brings back what waited. An app that already has its own workspace
 keeps it and isn't asked.
 
@@ -2090,7 +2227,7 @@ keeps it and isn't asked.
 While the desktop app's computer serves — its workspace reached from other
 devices (remote access on) — closing the
 window leaves the app running in the menu bar (macOS) or the tray (Windows),
-with a line saying what it does, **New Window** and **Quit Leafen**.
+with a line saying what it does, **Open Leafen** and **Quit Leafen**.
 Serving nothing, closing the window quits the app as before.
 
 - **Open at login.** While it serves, the app opens when the person logs in:
@@ -2105,19 +2242,19 @@ Serving nothing, closing the window quits the app as before.
   preventing sleep hold on a power adapter only. A new install has it on; an
   install that saved its switches before keeps what they say.
 
-The switches are in Settings → Server accounts → **This computer**, in the
-desktop app.
+The switches are in the desktop app's preferences, **This computer** (the app
+menu's **Preferences…** or the tray), over its start screen.
 
 ### Other devices and people on the desktop app's server
 
 The desktop app's own server opens only in its window and this computer's
-browser until it has an outside address (Settings → Server → **Access from
+browser until it has an outside address (Server admin → **Access from
 outside**: the built-in Tailscale, a tunnel or the server's own address).
 There it answers as any server does:
 
-- **This computer's browser.** Settings → Account → **Open in a browser**
-  opens the server in the browser here, at its address on this computer and
-  at the page the app shows, logged in to the account as a new device by a
+- **This computer's browser.** **Pages** on the app's start screen opens the
+  server in the browser here — at its outside address once it has one, else at
+  its address on this computer — logged in to the account as a new device by a
   one-time device code (a browser already logged in to it just goes there).
 - **A phone or another computer.** The workspace menu's **Add a device** (also in
   Settings → Account) shows
@@ -2128,7 +2265,8 @@ There it answers as any server does:
   server set up now. Their devices, backup logins and two-step verification
   work as on any server.
 - **Agents** come in at the outside address with their keys and OAuth as
-  before; a web agent's request to connect is allowed in the app's window.
+  before; a web agent's request to connect is allowed in Settings → Features
+  → Agents, in a browser logged in to it.
 
 Turning the outside address off closes it again: requests there are refused.
 A phone's own server opens no outside address; for other devices and people,

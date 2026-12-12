@@ -1,5 +1,5 @@
 /* The settings' "개발자" item: the token list, and the new token window
-   (Notion's is 466px wide, seen 2026-10-02). */
+   (466px wide). */
 
 .tokens {
   width: 100%;
@@ -65,7 +65,7 @@
   font-size: 12px;
 }
 
-/* In the window's middle, as Notion's (seen 2026-11-03). */
+/* In the window's middle. */
 .overlay {
   position: fixed;
   inset: 0;
@@ -132,9 +132,7 @@
 }
 
 /* Taller than the window, a window keeps its title (and the line under it)
-   and scrolls what is below, its buttons too, as Notion's new connection
-   window (seen 2026-11-13: 35px left above and below, the part under the
-   title scrolling, 2px kept around it for the fields' focus rings). */
+   and scrolls what is below, its buttons too. */
 .dialog:has(> .dialogBody) {
   display: flex;
   flex-direction: column;
@@ -270,8 +268,7 @@
   outline: none;
 }
 
-/* A settings window's foot, as Notion's (seen 2026-11-08: "사용자 지정 MCP
-   서버" and "새 개인 액세스 토큰"): its buttons 32px at 14/500, "취소" the
+/* A settings window's foot: its buttons 32px at 14/500, "취소" the
    windows' outlined one. */
 .dialogActions > .primary,
 .dialogActions > .secondary,
@@ -365,7 +362,7 @@
 .field > [data-app-select] {
   --select-height: 32px;
 }
-/* "토큰은 여기에서 관리하세요": underlined in the description's color, as Notion's. */
+/* "토큰은 여기에서 관리하세요": underlined in the description's color. */
 .link {
   color: inherit;
   text-decoration: underline;
@@ -373,7 +370,7 @@
 }
 
 /* "인증 방법": each answer a card with its radio and a grey line under its
-   name, the chosen one with a blue edge, as Notion's (seen 2026-10-30). */
+   name, the chosen one with a blue edge. */
 .methodChoice {
   display: flex;
   align-items: flex-start;
@@ -413,7 +410,7 @@
   line-height: 16px;
 }
 
-/* The new token window, as Notion's (seen 2026-11-13 at 1440): 480 wide and
+/* The new token window: 480 wide and
    20 in; its 17/22 title 4 over its 14/20 grey line, 26 over the fields 16
    apart; a name of 14/20/500 6 over its 28 box with a faint ring; 만료일 over
    its 12/16 grey date at the start of a row whose end is the lifetime's

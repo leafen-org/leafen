@@ -1,6 +1,6 @@
-/* An ID's prefix editor, as Notion's (seen 2026-11-11, its 300px menu):
-   "접두사" and the field on one 36px line, the numbers or why not under
-   it, and a blue button across, 8px down. */
+/* An ID's prefix editor (a 300px menu): "접두사" and the field on one 36px
+   line, the numbers or why not under it, and a blue button across, 8px
+   down. */
 .idPrefix {
   display: flex;
   flex-direction: column;
@@ -39,7 +39,7 @@
 .idPrefixField:focus {
   box-shadow: var(--name-field-ring-focus);
 }
-/* Grey while the ID has no prefix yet, the offer and what is typed alike, as Notion's. */
+/* Grey while the ID has no prefix yet, the offer and what is typed alike. */
 .idPrefixField[data-unset] {
   color: var(--text-tertiary);
 }

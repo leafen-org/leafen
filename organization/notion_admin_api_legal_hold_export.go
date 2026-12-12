@@ -1,7 +1,6 @@
 package organization
 
 import (
-	"encoding/json"
 	"errors"
 	"io"
 	"mime"
@@ -46,32 +45,20 @@ func serveNotionAdminLegalHoldExport(
 	if !identity.CanAccessLegalHold(legalHoldID) {
 		return notionAdminLegalHoldExportError(event, errLegalHoldNotFound)
 	}
-	requestingUserID, err := leafen.ResolveNotionUserIdentityFilter(*request.RequestingUserID)
-	if err != nil {
-		return notionAdminLegalHoldExportError(event, leafen.NotionAdminInvalid(errLegalHoldInvalid, "requesting_user_id isn't a user ID."))
-	}
 
-	exportID := ""
-	if request.LegalHoldExportID != nil {
-		exportID, err = normalizeNotionAdminLegalHoldID(*request.LegalHoldExportID)
-		if err == nil {
-			err = readNotionAdminLegalHoldExport(
-				event.Request.Context(), event.App, secret, identity,
-				legalHoldID, exportID, requestingUserID,
-			)
-		}
+	exportID := request.ExportID
+	if exportID != "" {
+		err = readNotionAdminLegalHoldExport(
+			event.Request.Context(), event.App, secret, identity,
+			legalHoldID, exportID, request.RequestingUserID,
+		)
+	} else if !identity.CanAccessWorkspace(request.WorkspaceID) {
+		err = errLegalHoldNotFound
 	} else {
-		workspaceID, resolveErr := leafen.ResolveNotionCompatibleWorkspaceID(*request.SpaceID)
-		if resolveErr != nil {
-			err = errLegalHoldInvalid
-		} else if !identity.CanAccessWorkspace(workspaceID) {
-			err = errLegalHoldNotFound
-		} else {
-			exportID, err = admitNotionAdminLegalHoldExport(jobs,
-				event.Request.Context(), secret, identity,
-				legalHoldID, workspaceID, requestingUserID,
-			)
-		}
+		exportID, err = admitNotionAdminLegalHoldExport(jobs,
+			event.Request.Context(), secret, identity,
+			legalHoldID, request.WorkspaceID, request.RequestingUserID,
+		)
 	}
 	if err != nil {
 		return notionAdminLegalHoldExportError(event, err)
@@ -86,42 +73,72 @@ func serveNotionAdminLegalHoldExport(
 	})
 }
 
+// notionAdminLegalHoldExportAsk is an export request as read: who asks,
+// and the export to read or the workspace to start one in, by internal ID.
+type notionAdminLegalHoldExportAsk struct {
+	RequestingUserID, ExportID, WorkspaceID string
+}
+
+// parseNotionAdminLegalHoldExportRequest reads an export request, refusing
+// every field that is wrong in one refusal.
 func parseNotionAdminLegalHoldExportRequest(
 	event *core.RequestEvent,
 	rawLegalHoldID string,
-) (string, notionAdminLegalHoldExportRequest, error) {
+) (string, notionAdminLegalHoldExportAsk, error) {
 	if len(event.Request.URL.Query()) != 0 || event.Request.ContentLength == 0 {
-		return "", notionAdminLegalHoldExportRequest{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, "Exporting takes a JSON body and no query parameters.")
+		return "", notionAdminLegalHoldExportAsk{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, "Exporting takes a JSON body and no query parameters.")
 	}
 	contentType, _, err := mime.ParseMediaType(event.Request.Header.Get("Content-Type"))
 	if err != nil || contentType != "application/json" {
-		return "", notionAdminLegalHoldExportRequest{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, "The body must be application/json.")
+		return "", notionAdminLegalHoldExportAsk{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, "The body must be application/json.")
 	}
 	legalHoldID, err := normalizeNotionAdminLegalHoldID(rawLegalHoldID)
 	if err != nil {
-		return "", notionAdminLegalHoldExportRequest{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, "The legal hold ID should be a UUID.")
+		return "", notionAdminLegalHoldExportAsk{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, "The legal hold ID should be a UUID.")
 	}
 	event.Request.Body = http.MaxBytesReader(
 		event.Response, event.Request.Body, notionAdminLegalHoldMaxBodyBytes,
 	)
-	decoder := json.NewDecoder(event.Request.Body)
-	decoder.DisallowUnknownFields()
+	raw, err := io.ReadAll(event.Request.Body)
+	if err != nil {
+		return "", notionAdminLegalHoldExportAsk{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, leafen.NotionAdminValidationReason(err))
+	}
 	request := notionAdminLegalHoldExportRequest{}
-	if err := decoder.Decode(&request); err != nil {
-		return "", notionAdminLegalHoldExportRequest{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, leafen.NotionAdminValidationReason(err))
+	body, err := leafen.ReadNotionAdminBody(raw, &request, errLegalHoldInvalid, true)
+	if err != nil {
+		return "", notionAdminLegalHoldExportAsk{}, err
 	}
-	if err := decoder.Decode(&struct{}{}); !errors.Is(err, io.EOF) {
-		return "", notionAdminLegalHoldExportRequest{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, "The body holds more than one JSON value.")
+	ask := notionAdminLegalHoldExportAsk{}
+	// Each ID as sent, without spaces around it.
+	id := func(key string, value *string, resolve func(string) (string, error), what string) string {
+		if value == nil || body.WrongKey(key) {
+			return ""
+		}
+		if strings.TrimSpace(*value) != *value {
+			body.Refuse(key + " can't have spaces around it.")
+			return ""
+		}
+		resolved, err := resolve(*value)
+		if err != nil {
+			body.Refuse(key + " isn't " + what + ": `" + *value + "`.")
+		}
+		return resolved
 	}
-	hasExport := request.LegalHoldExportID != nil
-	hasSpace := request.SpaceID != nil
-	if request.RequestingUserID == nil || hasExport == hasSpace ||
-		strings.TrimSpace(*request.RequestingUserID) != *request.RequestingUserID ||
-		(hasExport && strings.TrimSpace(*request.LegalHoldExportID) != *request.LegalHoldExportID) ||
-		(hasSpace && strings.TrimSpace(*request.SpaceID) != *request.SpaceID) {
-		return "", notionAdminLegalHoldExportRequest{}, leafen.NotionAdminInvalid(errLegalHoldInvalid, "IDs in the body can't have spaces around them.")
+	if request.RequestingUserID == nil {
+		body.RefuseField("requesting_user_id", "requesting_user_id is required: the user ID of the person the export is for.")
 	}
-	return legalHoldID, request, nil
+	ask.RequestingUserID = id("requesting_user_id", request.RequestingUserID, leafen.ResolveNotionUserIdentityFilter, "a user ID")
+	hasExport := request.LegalHoldExportID != nil || body.WrongKey("legal_hold_export_id")
+	hasSpace := request.SpaceID != nil || body.WrongKey("space_id")
+	if hasExport == hasSpace {
+		body.Refuse("Send space_id to start an export, or legal_hold_export_id to read one: one of the two.")
+	}
+	ask.ExportID = id("legal_hold_export_id", request.LegalHoldExportID, normalizeNotionAdminLegalHoldID, "an export ID")
+	ask.WorkspaceID = id("space_id", request.SpaceID, leafen.ResolveNotionCompatibleWorkspaceID, "a workspace ID")
+	if err := body.Refusal(errLegalHoldInvalid); err != nil {
+		return "", notionAdminLegalHoldExportAsk{}, err
+	}
+	return legalHoldID, ask, nil
 }
 
 func formatNotionAdminLegalHoldExportID(value string) (string, error) {

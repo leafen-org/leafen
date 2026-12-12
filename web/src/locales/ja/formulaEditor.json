@@ -6,6 +6,7 @@
   "preview": "プレビュー：",
   "previewSearch": "検索",
   "pickPreview": "ページを選択",
+  "previewSheetTitle": "ページの数式の結果をプレビュー",
   "noRows": "プレビューするページがありません",
   "syntaxCheck": "構文検証",
   "valid": "有効",
@@ -101,7 +102,8 @@
     "workdayCalendar": "「{{calendar}}」は{{name}}()が認識するカレンダーではありません。Leafenにあるのは{{calendars}}です。",
     "numberFormat": "「{{format}}」は無効な数値形式です。",
     "unsafePattern": "正規表現では、すでに繰り返しているグループ（例：(a+)+）をさらに繰り返すことはできません。",
-    "libraryCall": "{{name}}()を実行できませんでした。"
+    "libraryCall": "{{name}}()を実行できませんでした。",
+    "cycle": "この数式は自分自身を参照することになるため、値を計算できません。"
   },
   "operators": {
     "plus": "2 つの値を加算します。",

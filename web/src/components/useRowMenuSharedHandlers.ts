@@ -89,9 +89,9 @@ export function useRowMenuSharedHandlers({ page, pages, session, anchor, menuRef
   const latest = useRef(page);
   latest.current = page;
 
-  // A new wiki's notice names the page and undoes it, as Notion's (seen 2026-10-11); undoing one whose pages are its
+  // A new wiki's notice names the page and undoes it; undoing one whose pages are its
   // database's asks over the closed menu first, answered back on what the menu hung from (confirmWikiUndo), and ends
-  // without a notice (2026-11-13).
+  // without a notice.
   async function toggleWiki() {
     if (!onPageChange) return;
     const undoing = page.isWiki && page.wikiRootId === page.id;
@@ -119,12 +119,10 @@ export function useRowMenuSharedHandlers({ page, pages, session, anchor, menuRef
           await onPageChange(changed);
           announceWikiChange(page.id);
           if (undoing) return;
-          // Its undo takes the wiki back with no further word, as Notion's
-          // (seen 2026-11-14: the page is a page again, no notice or question).
-          // It stays ten seconds, Notion's for this one (its web client, read
-          // 2026-11-16: the wiki conversion toast's durationMs 1e4).
+          // Its undo, the action's own turning-back arrow before it, takes the wiki back with no further word.
+          // It stays ten seconds.
           notify(t("topBar:wikiCreated", { title: pageNames.title(page) }), "success", {
-            label: t("rowMenu:actions.undo"),
+            label: t("rowMenu:actions.undo"), icon: "undo",
             autoDismissMs: 10_000,
             onClick: async () => {
               try {
@@ -157,8 +155,8 @@ export function useRowMenuSharedHandlers({ page, pages, session, anchor, menuRef
     onSuccess: (copied) => notify(t(copied ? "rowMenu:toast.copiedContents" : "rowMenu:toast.nothingToCopy"), copied ? "success" : "default"),
   });
   const openMove = () => {
-    // "옮기기" opens right under what opened the menu, 8px above where the menu was (Notion's, seen 2026-11-05);
-    // from a bar's "…" (a peek's) lined up with the button, as the page's own bar's (seen 2026-11-13: 1098.5, 108).
+    // "옮기기" opens right under what opened the menu, 8px above where the menu was;
+    // from a bar's "…" (a peek's) lined up with the button, as the page's own bar's.
     const bar = anchor ? null : movePopoverAnchorOf(hangsFrom()), menu = movePopoverAnchorOf(menuRef.current);
     setMoveAnchor(bar ? { ...bar, top: bar.top - 4, bottom: bar.bottom - 4 } : menu ? { ...menu, top: menu.top - 12, bottom: menu.top - 12 } : null);
     setMoveOpen(true);

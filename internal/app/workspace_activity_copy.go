@@ -13,27 +13,22 @@ import (
 // across retries. The reader admits them only after the durable job succeeds;
 // partial copies and a failed job's rollback are not successful user activity.
 
-// A copy holding a database is no line at all in Notion's workspace updates:
+// A copy holding a database is no line at all in the workspace's updates:
 // not the copy's making, nor its pages', its databases' or its rows' lines,
-// nor its block in the page above — Notion makes such a copy on its server,
-// '페이지 복제 중' showing meanwhile (seen 2026-11-17 and again hours later in
-// another tab: a page at the top
-// with sub-pages and an inline database duplicated from '⋯', a sub-page with
-// an inline database from its block's handle and from the sidebar's '⋯' — no
-// line for any of them hours after). A copy without one lists its lines as
+// nor its block in the page above — the server makes such a copy, '페이지
+// 복제 중' showing meanwhile, whether duplicated from '⋯', from its block's
+// handle or from the sidebar's '⋯'. A copy without one lists its lines as
 // any change does: a page at the top's made and edited lines, its
 // sub-pages' edited lines, and its block in the page above. The audit log
 // keeps every copy's lines.
 
-// A copy at the top lists its made line over its own edit line, as Notion's
-// "〈x〉 (1) 페이지를 개인 페이지로 생성했습니다" stands over "〈x〉 (1) 페이지를
-// 편집했습니다" (seen 2026-11-17, and again later in another tab: a page with
-// text alone and one with sub-pages, duplicated from
-// '⋯'): it says it was made once the copy is done, after its blocks and its
+// A copy at the top lists its made line over its own edit line — "〈x〉 (1)
+// 페이지를 개인 페이지로 생성했습니다" over "〈x〉 (1) 페이지를 편집했습니다":
+// it says it was made once the copy is done, after its blocks and its
 // sub-pages' lines. A sub-page's copy is an edit of it named, its making's
 // line written as it is made (workspace_activity_sub_page.go), under its own
-// sub-pages' lines and under the page above's edit, as Notion's (the same
-// day: "〈위〉 편집", "〈안〉 편집", "〈x〉 (1) 편집" from the top).
+// sub-pages' lines and under the page above's edit ("〈위〉 편집", "〈안〉
+// 편집", "〈x〉 (1) 편집" from the top).
 
 // pageDuplicationTopCopy says whether a copied page is a copy at the top of
 // the workspace: the copy's own top, with no page above.
@@ -129,10 +124,9 @@ func recordWorkspaceDatabaseCopyActivities(app core.App, job storedPageDuplicati
 }
 
 // recordWorkspaceCopiedBlock records a block a copy put in a page, an edit
-// of it. A page's copy lists its sub-pages among its edit's changes, as
-// Notion's updates do, never a line of their own (seen 2026-11-17: no
-// "〈sub〉 블록을 생성했습니다" for a copy at the top with
-// sub-pages; workspace_activity_copy_changes.go); a copy of blocks into
+// of it. A page's copy lists its sub-pages among its edit's changes, never
+// a line of their own (no "〈sub〉 블록을 생성했습니다" for a copy at the top
+// with sub-pages; workspace_activity_copy_changes.go); a copy of blocks into
 // another page — a template's body — keeps its sub-pages' block lines
 // (subPageLines).
 func recordWorkspaceCopiedBlock(app core.App, actor, jobID, pageID, blockID, kind string, at int64, subPageLines bool) error {

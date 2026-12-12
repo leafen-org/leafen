@@ -39,15 +39,14 @@ func notionPageURL(origin, publicID string) string {
 // notionMentionURL is the address a mention of a page, a database or a
 // block reads by through the public API, its JSON and page Markdown alike,
 // and a child page or database in page Markdown (<page url>, <database
-// url>), as Notion's: /p/ and the ID's 32 hexadecimal digits, whatever
-// dashes it was written with, found or not (notionMentionID; seen 2026-11-11:
-// https://app.notion.com/p/4141fd67973881309a2faaaaaaaaaaaa for
-// 4141fd67-9738-…). A page object's url names it after its title too
+// url>): /p/ and the ID's 32 hexadecimal digits, whatever dashes it was
+// written with, found or not (notionMentionID). A page object's url names
+// it after its title too
 // (notionPageObjectURL).
 // The MCP tools write theirs the same way by Leafen's IDs — a page's and a
 // database's own address (mcpPageURL, mcpDatabaseAddress), and a mention's
 // and a sub-page's in the Markdown they read, at a block by its ID without
-// dashes too (mcpBlockAnchor) — as Notion's MCP does (seen 2026-11-22); the
+// dashes too (mcpBlockAnchor); the
 // dashed form they wrote before still reads as the same page.
 func notionMentionURL(origin, publicID string) string {
 	return origin + "/p/" + notionMentionID(publicID)
@@ -68,8 +67,8 @@ func notionMentionID(publicID string) string {
 // tools and the Markdown they read give it — fetch, search, the lists,
 // create-database, a page's <database> tag and a <mention> of it: its own
 // ID's (notionMentionURL), full-page or in a page. One database, one
-// address, as Notion's, which turning it inline or into a page keeps (seen
-// 2026-11-13: Notion's is_inline left its url as it was); a full-page
+// address, which turning it inline or into a page keeps (the API's
+// is_inline leaves its url as it was); a full-page
 // database's page moves away with the turn, so its ID can't be it. The app
 // names it so too (databaseAddress.link), in its own IDs' spelling; the
 // page's address still opens the database while it holds it (fetch, the
@@ -169,12 +168,11 @@ type databaseAddress struct {
 	fullPage        bool
 }
 
-// link answers where the address opens: at the database's own ID, as
-// Notion's one address, which turning it inline or into a page keeps (seen
-// 2026-11-14: /p/<its ID>?v= in the address bar and "링크 복사" alike, its
-// page's or not), and the screen is told which page shows it — a full-page
-// one's own page, or the page one in a page is held by, which shows it alone
-// (as Notion's, seen 2026-11-05).
+// link answers where the address opens: at the database's own ID, its one
+// address, which turning it inline or into a page keeps (/p/<its ID>?v= in
+// the address bar and "링크 복사" alike, its page's or not), and the screen
+// is told which page shows it — a full-page one's own page, or the page one
+// in a page is held by, which shows it alone.
 func (address databaseAddress) link() map[string]string {
 	switch {
 	case address.pageID == "":
@@ -261,9 +259,9 @@ type databaseAddressFound struct {
 
 // loadSignpostDatabaseAddress is the database a page's ID names while the
 // page is a full-page database's signpost, for someone who may read the page
-// and the page the database is in now: as Notion's, a full-page database's
-// ID opens it alone once it is inline and as its page once it is a page
-// again (seen 2026-11-13). None otherwise.
+// and the page the database is in now: a full-page database's ID opens it
+// alone once it is inline and as its page once it is a page again. None
+// otherwise.
 func loadSignpostDatabaseAddress(app core.App, userID, id string) (databaseAddress, error) {
 	pageID, err := resolveNotionPageRecordID(app, id)
 	if err != nil {
@@ -340,7 +338,7 @@ func resolvePageLinkPath(app core.App, principalID, id string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	// A row page has an address of its own, as Notion's (seen 2026-11-04).
+	// A row page has an address of its own.
 	return "/p/" + url.PathEscape(authority.RowID), nil
 }
 

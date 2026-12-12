@@ -9,10 +9,9 @@ type Shown = { name: string; description: string; at: PopoverRect };
 
 /**
  * A described option's name and description in a tip while the pointer is on
- * its row in a cell's picker, as Notion's (seen 2026-11-06): 2px left of the
- * picker, level with the row's middle, its name over its description. It
- * goes as the app's other tips go (lib/tipTiming.ts): off its row, or with a
- * press anywhere.
+ * its row in a cell's picker: 2px left of the picker, level with the row's
+ * middle, its name over its description. It goes as the app's other tips go
+ * (lib/tipTiming.ts): off its row, or with a press anywhere.
  */
 export function useOptionDescriptionTip() {
   const [shown, setShown] = useState<Shown | null>(null);

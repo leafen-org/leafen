@@ -17,7 +17,7 @@ type ConnectWindow = "device" | "agent";
  * "새 기기 로그인" shows the account's QR and one-time code at once, "AI
  * 에이전트 연결" the one text an agent connects with, each in a window of
  * its own. The sign-in screen's hints name the first. The same rows stand
- * in the desktop menu, under "계정 추가하기", and in a phone's "계정과
+ * in the desktop menu, under "내 다른 계정 추가", and in a phone's "계정과
  * 워크스페이스" sheet, over its foot; the settings keep theirs. Everyone in
  * the workspace has the row, as everyone has the agents' settings
  * (settingsWindowModel): a restricted member's agent works as they do, and a

@@ -80,3 +80,21 @@
   border-color: var(--button-outline);
   color: var(--text-secondary);
 }
+
+/* Online only by its choice with the server away: where the pages would be, over nothing else. */
+.awayCard {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  width: min(360px, calc(100vw - 32px));
+  height: fit-content;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 20px;
+  border-radius: var(--modal-radius);
+  background: var(--modal-bg);
+  color: var(--text-default);
+  box-shadow: var(--shadow-modal);
+}

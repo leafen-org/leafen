@@ -11,9 +11,9 @@ import (
 // takes once the server makes it, right after the change that asks for it
 // (databaseRelationPairEnsureOperations): the name asked for, numbered as
 // any property's is when its data source has it already
-// (distinctDatabasePropertyName, the screen's rule) — as Notion's API names
-// it and says in its answer (seen 2026-11-24: "메모" beside a text "메모"
-// became "메모 1", the answer's synced_property_name "메모 1").
+// (distinctDatabasePropertyName, the screen's rule) — as the API's answer
+// says it ("메모" beside a text "메모" becomes "메모 1", the answer's
+// synced_property_name "메모 1").
 func databaseRelationPairNameAsMade(app core.App, ownerID, targetDataSourceID, pairID, asked string) (string, error) {
 	asked = strings.TrimSpace(asked)
 	names := []string{}

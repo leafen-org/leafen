@@ -132,8 +132,8 @@ func normalizePageCreationAdmissionInput(input pageCreationAdmissionInput) pageC
 	input.WorkspaceID = strings.TrimSpace(input.WorkspaceID)
 	input.TeamspaceID = strings.TrimSpace(input.TeamspaceID)
 	input.ParentID = strings.TrimSpace(input.ParentID)
-	// A title is kept as typed, the spaces at its ends too, as Notion keeps
-	// one typed in its app (seen 2026-11-13: " W886끝 뒤 " and "   ").
+	// A title is kept as typed, the spaces at its ends too (" W886끝 뒤 " and
+	// "   ").
 	input.PreparedPageID = strings.TrimSpace(input.PreparedPageID)
 	input.AnchorBlockID = strings.TrimSpace(input.AnchorBlockID)
 	return input
@@ -197,9 +197,11 @@ func pageCreationPlaceRefused(app core.App, principalID string, input pageCreati
 // pageCreationDeniedRefused says why the person may not add the new page
 // where it was asked for (2026-11-26: each was 403 "You can't add pages
 // here."): a teamspace of another workspace as such (other_workspace_refusal.go);
-// a teamspace or a parent they may only view, or don't reach, with its field;
-// else the organization that keeps its restricted members from making
-// private pages.
+// a parent they can't open at all as not found, naming it, as a copy's place
+// is (2026-12-09: a page that wasn't there was 403, as one they couldn't add
+// to); a teamspace or a parent they may only view, or a teamspace they don't
+// reach, with its field; else the organization that keeps its restricted
+// members from making private pages.
 func pageCreationDeniedRefused(app core.App, principalID string, input pageCreationAdmissionInput) error {
 	if to := teamspaceInOtherWorkspace(app, principalID, input.WorkspaceID, input.TeamspaceID); to != "" {
 		return otherWorkspaceRefused(app, "teamspaceId", workspaceCrossing{
@@ -208,8 +210,12 @@ func pageCreationDeniedRefused(app core.App, principalID string, input pageCreat
 	}
 	switch {
 	case input.ParentID != "":
+		// One they can't open at all is not found, as a copy's place is (destinationPageUnseen).
+		if unseen := destinationPageUnseen(app, principalID, input.ParentID, "parentId"); unseen != nil {
+			return unseen
+		}
 		return refusedFor(http.StatusForbidden, errorCodePermissionDenied, "Check parentId: you can't add pages under that page; "+
-			"you may only view it, or don't reach it. Someone who edits it can, or can let you.",
+			"you may only view or comment on it. Someone who edits it can, or can let you.",
 			apiErrorField{Name: "parentId", Problem: "not one you can add to"})
 	case input.TeamspaceID != "":
 		return refusedFor(http.StatusForbidden, errorCodePermissionDenied, "Check teamspaceId: you can't add pages to that teamspace; "+

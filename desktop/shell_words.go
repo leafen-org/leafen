@@ -10,18 +10,17 @@ import (
 	"sync"
 )
 
-// The words the app draws itself — the menu bar or the app menu, the tray's
-// menu, the tab strip and the window's buttons, a page's right-press menu,
-// the open panel, the update and start-up messages — come in the window's
+// The words the app draws itself — the menu bar, the tray's menu, the
+// right-press menu, the open panel, the update and start-up messages — come
+// in the window's
 // language, from the same catalogs as the window's own words
 // (web/src/locales/<language>/desktopShell.json, gathered into
-// shell_words.generated.json by scripts/generate-desktop-shell-words.mjs), as
-// Notion's app says its menus in the language its window speaks. A language
+// shell_words.generated.json by scripts/generate-desktop-shell-words.mjs), so
+// the menus speak the window's language. A language
 // without them yet, or a word it lacks, says it in English. Until a window has
 // said its language, the system's first language counts. What macOS or Windows
 // adds to these menus themselves (a Window menu's tiling items, ⌥'s Quit and
-// Keep Windows, a message box's Yes and No) is drawn in the system's language,
-// as in Notion's app.
+// Keep Windows, a message box's Yes and No) is drawn in the system's language.
 
 //go:embed shell_words.generated.json
 var shellWordsFile []byte

@@ -1,5 +1,6 @@
 import { type RefObject, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { ImagePreviewDialog } from "@/components/ImagePreviewDialog";
 import { ImportIcon, ZoomInIcon } from "@/icons/leafen";
 import { triggerBrowserFileDownload } from "@/lib/browserFileDownload";
 import { HtmlDiv } from "@/lib/innerHtml";
@@ -9,7 +10,7 @@ import { phoneScreen } from "@/lib/screenKind";
 import { blockItemText } from "./blockItemLabels";
 import toolStyles from "./MermaidBlockTools.module.css";
 
-/** What a Mermaid block shows: its code, its diagram, or both as it starts (Notion's, seen 2026-11-05). */
+/** What a Mermaid block shows: its code, its diagram, or both as it starts. */
 export type MermaidFormat = "code" | "preview" | "split";
 
 export function mermaidFormat(value: unknown): MermaidFormat {
@@ -17,7 +18,7 @@ export function mermaidFormat(value: unknown): MermaidFormat {
 }
 
 const FORMAT_WORD: Record<MermaidFormat, string> = { code: "code.formatCode", preview: "code.formatPreview", split: "code.formatSplit" };
-// The tools' short tips above them, as Notion's (seen 2026-11-06: "표시", "코드", "미리보기", "분할 보기",
+// The tools' short tips above them ("표시", "코드", "미리보기", "분할 보기",
 // "다이어그램 펼치기", "이미지 다운로드", "복사하기", "코드 줄바꿈", "더 보기"; the language none).
 const FORMAT_TIP: Record<MermaidFormat, string> = { code: "code.tips.formatCode", preview: "code.tips.formatPreview", split: "code.tips.formatSplit" };
 
@@ -88,11 +89,11 @@ async function saveDiagramJpeg(diagram: SVGSVGElement, background: string) {
 
 /**
  * The page's own color behind a block — the first one with nothing seen
- * through it, white where none is —, which Notion's picture of a diagram
- * stands on (seen 2026-12-02 in Chrome, dark: its "이미지 다운로드" JPEG on
- * #191919, the page's, not the block's lighter tint). A JPEG keeps nothing
- * see-through: on the block's tint alone the picture came out black, its
- * lines all but gone in the light theme (2026-12-02).
+ * through it, white where none is —, which a diagram's picture stands on
+ * (its "이미지 다운로드" JPEG on #191919 in dark, the page's, not the
+ * block's lighter tint). A JPEG keeps nothing see-through: on the block's
+ * tint alone the picture came out black, its lines all but gone in the
+ * light theme.
  */
 function pageBackground(block: HTMLElement) {
   // A color's own opacity, read as a canvas paints it, whatever way the browser writes it.
@@ -116,47 +117,85 @@ export function MermaidDownloadTool({ buttonClassName, previewRef }: { buttonCla
     }}><ImportIcon size="small" aria-hidden="true" /></button>;
 }
 
-// The room around a diagram in Notion's phone view of it: its picture is
-// the diagram with 32px about it, shown as large as the screen lets it with
-// no edge (seen 2026-11-17 in iPhone Safari at 402, dark: a 196 × 258
-// diagram drawn 260 × 322 and shown 402 × 497.9 in the screen's middle).
-const PHONE_DIAGRAM_PAD = 32;
+// The room around a diagram in its large view: its picture is the diagram
+// with 32px about it. On a phone that picture is as large as the screen lets
+// it, with no edge (a 196 × 258 diagram drawn 260 × 322 and shown 402 ×
+// 497.9 in the screen's middle). On a desk the diagram alone is first made
+// as large as the window lets it 32px in from each edge, and the picture is
+// then fitted into that, in the window's middle (at 1440 × 723: a 196 × 164
+// diagram, its 260 × 228 picture shown 751.5 × 659 at 32 from the window's
+// top; a 1296 × 70 diagram fitted 1376 × 74.3 at 32 from its sides, its
+// 1360 × 134 picture shown 754 × 74.3; at 1441 × 623, the first 637 × 559).
+const DIAGRAM_PAD = 32;
+const WINDOW_ROOM = 32;
 
-function phoneDiagramBox(diagram: SVGSVGElement | null | undefined) {
+function diagramBox(diagram: SVGSVGElement | null | undefined, phone: boolean) {
   const drawn = diagram?.getBoundingClientRect(), own = diagram?.viewBox?.baseVal;
-  const width = (own?.width || drawn?.width || 1) + 2 * PHONE_DIAGRAM_PAD, height = (own?.height || drawn?.height || 1) + 2 * PHONE_DIAGRAM_PAD;
-  const scale = Math.min(window.innerWidth / width, window.innerHeight / height);
-  return { width: Math.round(width * scale), height: Math.round(height * scale), padding: PHONE_DIAGRAM_PAD * scale };
+  const diagramWidth = own?.width || drawn?.width || 1, diagramHeight = own?.height || drawn?.height || 1;
+  const width = diagramWidth + 2 * DIAGRAM_PAD, height = diagramHeight + 2 * DIAGRAM_PAD;
+  const fit = Math.max(0, Math.min((window.innerWidth - 2 * WINDOW_ROOM) / diagramWidth, (window.innerHeight - 2 * WINDOW_ROOM) / diagramHeight));
+  const scale = phone ? Math.min(window.innerWidth / width, window.innerHeight / height)
+    : Math.min(diagramWidth * fit / width, diagramHeight * fit / height);
+  return { width: Math.round(width * scale), height: Math.round(height * scale), padding: DIAGRAM_PAD * scale };
 }
 
 /**
- * The diagram large over the dimmed page, as Notion's (seen 2026-11-05);
- * Escape or a press outside closes it. A phone's is its picture alone the
- * screen's width (phoneDiagramBox) over Notion's darker shade, no window
- * (phoneWindowSheet.ts names it a viewer).
+ * The diagram large over the dimmed page, its picture sized by diagramBox.
+ * On a computer it is the picture view (ImagePreviewDialog), with its zoom:
+ * a press on the diagram zooms it toward the press, 150% and back, and its
+ * bar holds "− 100% +" and the way out, no download. A phone's is that
+ * picture alone the screen's width over a darker shade, no window
+ * (phoneWindowSheet.ts names it a viewer). Either way Escape or a press
+ * beside it closes it, and the focus goes back to nothing: a letter typed
+ * after goes nowhere (on a phone no caret, keyboard or tool strip).
  */
-// Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440: its 🔍 pressed, "z" typed went nowhere,
-// Notion's focus on <body>, Leafen's on the panel; Escape closes both (next key the same, seen once). Closed, it gives
-// the focus back to nothing, as Notion's (seen 2026-11-29 in iPhone Safari 402 after a tap on the diagram and one on the
-// shade: no caret, keyboard or tool strip, and in Chrome 1440 a letter after its Escape went nowhere): given back to the
-// code a phone's tap on the diagram had left the caret in, it raised the keyboard and the caret's tool strip.
-export function MermaidLightbox({ previewRef, onClose }: { previewRef: RefObject<HTMLElement | null>; onClose(): void }) {
+export function MermaidLightbox(props: { previewRef: RefObject<HTMLElement | null>; onClose(): void }) {
+  const [phone] = useState(() => phoneScreen());
+  return phone ? <MermaidPhoneView {...props} /> : <MermaidDeskView {...props} />;
+}
+
+function MermaidDeskView({ previewRef, onClose }: { previewRef: RefObject<HTMLElement | null>; onClose(): void }) {
   const panel = useRef<HTMLDivElement>(null);
   const [html] = useState(() => previewRef.current?.querySelector("svg")?.outerHTML ?? "");
-  const [phone] = useState(() => phoneScreen());
-  const [box, setBox] = useState(() => phone ? phoneDiagramBox(previewRef.current?.querySelector("svg")) : null);
+  const [box, setBox] = useState(() => diagramBox(previewRef.current?.querySelector("svg"), false));
+  // The view's room is the diagram's own shape fitted 32 in from the window's edges; the picture, its room about
+  // it, stands in the middle of that, and a press anywhere in the room zooms.
+  const [shape] = useState(() => {
+    const own = previewRef.current?.querySelector("svg")?.viewBox?.baseVal;
+    return own?.width && own.height ? own.width / own.height : undefined;
+  });
+  useEffect(() => {
+    const follow = () => setBox(diagramBox(panel.current?.querySelector("svg"), false));
+    window.addEventListener("resize", follow);
+    return () => window.removeEventListener("resize", follow);
+  }, []);
+  const label = blockItemText("code.expandDiagram");
+  return <ImagePreviewDialog src="" alt={label} label={label} closeLabel={blockItemText("image.closePreview")}
+    downloadLabel="" downloadText="" toolbarLabel={blockItemText("image.previewControls")} zoomInLabel={blockItemText("image.zoomIn")}
+    zoomOutLabel={blockItemText("image.zoomOut")} zoomLevelLabel={blockItemText("image.zoomLevel")} restoreFocusOnClose={false}
+    downloads={false} shape={shape} onClose={onClose}
+    picture={<div ref={panel} className={toolStyles.lightboxPanel} style={box} data-mermaid-lightbox>
+      <HtmlDiv className={toolStyles.lightboxDiagram} html={html} />
+    </div>} />;
+}
+
+// Its 🔍 pressed, a typed "z" goes nowhere, the focus on the panel; Escape closes it. Closed, it gives the focus back
+// to nothing (after a tap on the diagram and one on the shade: no caret, keyboard or tool strip).
+function MermaidPhoneView({ previewRef, onClose }: { previewRef: RefObject<HTMLElement | null>; onClose(): void }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const [html] = useState(() => previewRef.current?.querySelector("svg")?.outerHTML ?? "");
+  const [box, setBox] = useState(() => diagramBox(previewRef.current?.querySelector("svg"), true));
   const { zIndex } = useOverlayLayer(true, { kind: "dialog", ref: panel, modalOwned: () => [panel.current], restoreFocus: false, onEscape: onClose, onOutsidePress: onClose });
   useEffect(() => { panel.current?.focus({ preventScroll: true }); }, []);
   useEffect(() => {
-    if (!phone) return undefined;
-    const follow = () => setBox(phoneDiagramBox(panel.current?.querySelector("svg")));
+    const follow = () => setBox(diagramBox(panel.current?.querySelector("svg"), true));
     window.addEventListener("resize", follow);
     return () => window.removeEventListener("resize", follow);
-  }, [phone]);
+  }, []);
   // Drawn into the body from inside its code block, its presses go no further, as the embed's full screen's (ownPresses).
-  return createPortal(<div className={toolStyles.lightbox} style={{ zIndex }} data-phone-view={phone ? "true" : undefined} {...ownPresses}>
+  return createPortal(<div className={toolStyles.lightbox} style={{ zIndex }} data-phone-view="true" {...ownPresses}>
     <div ref={panel} className={toolStyles.lightboxPanel} role="dialog" aria-modal="true" aria-label={blockItemText("code.expandDiagram")} tabIndex={-1} data-mermaid-lightbox
-      style={box ?? undefined}>
+      style={box}>
       <HtmlDiv className={toolStyles.lightboxDiagram} html={html} />
     </div>
   </div>, document.body);

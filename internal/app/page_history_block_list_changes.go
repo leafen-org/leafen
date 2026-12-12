@@ -11,8 +11,7 @@ import (
 )
 
 // A change of a page or a block itself, not of words in it, listed beside the
-// words' changes as Notion lists them (seen 2026-11-29, synthetic pages made
-// by a person and by an integration, two days apart in history): a page's
+// words' changes: a page's
 // making is "1개의 페이지 블록" — a person's empty page and an
 // integration's with its title and lines alike — and a block added under, or
 // deleted from, the page or a block lists that page or block too (the page
@@ -52,8 +51,8 @@ func pageHistoryItselfMerged(kept, merged string) string {
 // is listed by its own change. The version's changes take added before its
 // blocks' own and deleted after them, so newest first a person's deletion
 // lists the page above the block deleted; an integration's lists the block
-// above the page, as Notion orders its API's (seen 2026-11-30, two synthetic
-// pages, and a person's the other way), so its deleted go with added.
+// above the page, and a person's the other way, so its deleted go with
+// added.
 func (reader pageHistoryChangeReader) listChanges(
 	deltas []pageHistoryGraphDelta, version int, connectionKind string,
 ) (added, deleted []pageHistoryChangeWire, err error) {
@@ -127,8 +126,8 @@ func (reader pageHistoryChangeReader) listChanges(
 
 // withPageHistoryMaking adds a page's making to changes listed newest first
 // that reach its history's first version, above the changes the call that
-// made it wrote with it, as Notion lists an integration's page made with its
-// title and lines.
+// made it wrote with it — an integration's page made with its title and
+// lines.
 func withPageHistoryMaking(
 	app core.App, pageID string, first storedPageHistoryVersion, changes []pageHistoryChangeWire,
 ) ([]pageHistoryChangeWire, error) {

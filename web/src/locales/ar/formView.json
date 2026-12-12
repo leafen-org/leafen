@@ -7,6 +7,7 @@
   "closed": "النموذج مغلق",
   "choose": "اختيار",
   "copyLink": "نسخ رابط النموذج",
+  "embedForm": "تضمين هذا النموذج",
   "copyLinkFailed": "تعذّر نسخ رابط النموذج",
   "description": "الوصف",
   "duplicateQuestion": "تكرار السؤال",
@@ -75,7 +76,8 @@
   "questionType": "نوع السؤال",
   "linkedProperty": "عرض الخاصية المرتبطة",
   "shareForm": "مشاركة النموذج",
-  "noticeWeb": "يمكن لأي شخص لديه الرابط ملء هذا النموذج.",
+  "noticeWeb": "هذا النموذج عام، لذا يمكن لأي شخص لديه رابط النموذج إرسال رد.",
+  "publicFormCaution": "لا تضع كلمات المرور أو أي شيء آخر تحتفظ به سراً في هذا النموذج.",
   "noticeWorkspace": "يمكن لأعضاء مساحة العمل هذه فقط ملء هذا النموذج.",
   "noticeWorkspaceNamed": "هذا النموذج متاح لأعضاء {{workspace}} فقط.",
   "noticeClosed": "هذا النموذج مغلق ولا يستقبل ردوداً جديدة.",
@@ -142,6 +144,7 @@
   "responseCopy": "أرسِل لي نسخة عبر البريد الإلكتروني",
   "responseCopyPhone": "إرسال نسخة",
   "responseCopySent": "تم إرسال نسخة إلى بريدك الإلكتروني",
+  "responseCopySentTo": "تم إرسال نسخة إلى {{address}}.",
   "responseCopyFailed": "تعذّر إرسال النسخة. حاول مرة أخرى بعد قليل.",
   "buttonColorDefault": "افتراضي",
   "buttonColors": {
@@ -156,6 +159,7 @@
     "red": "أحمر"
   },
   "optionName": "اسم الخيار",
+  "dragOption": "اسحب لتحريك {{name}}",
   "removeOption": "حذف الخيار",
   "optionNameNoComma": "لا يمكن أن يحتوي اسم الخيار على فاصلة.",
   "addOption": "إضافة خيار",

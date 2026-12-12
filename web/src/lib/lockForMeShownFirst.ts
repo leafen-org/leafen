@@ -4,9 +4,7 @@ import { heldInAnotherTab, noteUnlockedInThisTab, unlockToEnd } from "./pageUnlo
 
 /**
  * Unlocking a locked page for oneself ("잠금 해제") or locking it again for
- * oneself ("다시 잠금") shows at the press, as Notion's does (measured
- * 2026-11-16 in Chrome: a page's and a database page's "잠금" turned in 48 to
- * 163 ms, their requests ending 240 to 1,700 ms after). The server is told
+ * oneself ("다시 잠금") shows at the press. The server is told
  * after, and one it refuses goes back to what showed before the press, the
  * caller saying so (a press answers on the next
  * frame, the server is reconciled last). Of presses made on one page before

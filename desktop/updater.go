@@ -59,6 +59,8 @@ func (updater *Updater) setApp(desktop *application.App) {
 	updater.app = desktop
 	updater.mu.Unlock()
 	runningUpdater = updater
+	// The app's server answers an agent for it (update_agent.go).
+	app.UseDesktopUpdater(updater.agentUpdater())
 }
 
 func updatesDir() (string, error) {

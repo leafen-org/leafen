@@ -14,18 +14,17 @@ import (
 )
 
 // A database page adds, with a value, the select, multi-select or status
-// options the value names that its property doesn't have yet, as Notion's
+// options the value names that its property doesn't have yet, as the
 // property menus make an option of what was typed: the property takes them
 // in the same change as the value. A status option joins its group. Only
 // options the value names are added, and a name the property already has
-// is refused. A name is kept whole however long, as Notion makes an option
-// of one typed into a cell (seen 2026-12-05: 2,524 characters); only the
+// is refused. A name is kept whole however long, as one typed into a cell
+// is (2,524 characters); only the
 // property's settings' bound holds it. The public API's names keep to its
 // own limit (maxNotionAPIOptionNameRunes).
 
 const (
-	// As many as one value names (Notion takes 100 new names in one write,
-	// seen 2026-10-13).
+	// As many as one value names in one write.
 	maxDatabaseRowPageNewOptions       = 100
 	maxDatabaseRowPageNewOptionIDBytes = 64
 )

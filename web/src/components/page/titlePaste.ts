@@ -38,9 +38,7 @@ function fitsTitle(around: string, text: string) {
 
 /**
  * What a paste of one line puts in a title's or a text's table cell: its
- * first 100,000 characters (PASTE_CHARACTERS), as Notion's cell takes (seen
- * 2026-11-10: 150,000 pasted into an item's title cell kept 100,000, 300,000
- * into a text property's too); null when the cell can't hold them beside its
+ * first 100,000 characters (PASTE_CHARACTERS); null when the cell can't hold them beside its
  * words (a title's titleRunes, a text's textCharacters).
  */
 export function titleCellPaste(line: string, around: string, max = graphWireBounds.titleRunes) {
@@ -49,14 +47,12 @@ export function titleCellPaste(line: string, around: string, max = graphWireBoun
 }
 
 /**
- * Where text pasted into a page's title goes, as Notion's (seen 2026-11-04):
- * one line joins the title, its first 100,000 characters as Notion's
+ * Where text pasted into a page's title goes:
+ * one line joins the title, its first 100,000 characters
  * (PASTE_CHARACTERS); several leave the title as it is, selected words
  * too, and go to the start of the body, read as a paste into a body is
  * (pageBodyStart.ts). A line the title can't hold beside its words goes there
- * too, so a paste drops no more than Notion's (its title grows past 600,000
- * characters, seen 2026-11-10; ours holds 200,000, the most Notion's API
- * writes). A title with no body (a full-page database's) keeps the lines,
+ * too, so a paste drops no more. A title with no body (a full-page database's) keeps the lines,
  * joined.
  */
 export function titlePaste(pasted: string, around: string, hasBody = true): TitlePaste {

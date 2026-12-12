@@ -5,9 +5,9 @@ import { askPageLink, followPageLink } from "./usePageLinkRoute";
 
 /**
  * The page a full-page database left as it turned inline leads to the
- * database, as in Notion its ID stays the database's: opening it opens the
+ * database, its ID staying the database's: opening it opens the
  * database where it is now, as its address does — alone while it is inline,
- * its page once it is a page again (Notion's, seen 2026-11-13) — the view
+ * its page once it is a page again — the view
  * the address names with it. Reports whether the page is leading there, so
  * it isn't shown meanwhile; a page whose database can't be reached shows as
  * it is. It is asked once for the person, as an address is

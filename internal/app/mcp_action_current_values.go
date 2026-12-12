@@ -20,6 +20,11 @@ type mcpActionCurrentRead func(read func(path string) map[string]any, values map
 var mcpActionCurrentReads = map[string]mcpActionCurrentRead{
 	"PUT /admin/apps/oversight": mcpActionAppTenancyNow,
 	"PUT /admin/apps/strict":    mcpActionAppTenancyNow,
+	// An organization's own two, as its Apps reads them.
+	"PUT /organizations/{organizationId}/apps/settings": func(read func(string) map[string]any, values map[string]string, _ map[string]any) map[string]any {
+		settings, _ := read("/organizations/" + values["organizationId"] + "/apps")["settings"].(map[string]any)
+		return settings
+	},
 	"PUT /admin/apps/settings": func(read func(string) map[string]any, _ map[string]string, _ map[string]any) map[string]any {
 		settings, _ := read("/admin/apps")["settings"].(map[string]any)
 		return settings
@@ -32,6 +37,16 @@ var mcpActionCurrentReads = map[string]mcpActionCurrentRead{
 	},
 	"PATCH /admin/apps/installs/{installId}/status": mcpActionAppInstallNow,
 	"PUT /admin/apps/installs/{installId}/grants":   mcpActionAppInstallNow,
+	// An organization's choice as its Apps reads it: on by the install's default reads as everyone.
+	"PUT /organizations/{organizationId}/apps/{installId}/grant": func(read func(string) map[string]any, values map[string]string, _ map[string]any) map[string]any {
+		row := mcpActionListItem(read("/organizations/" + values["organizationId"] + "/apps")["apps"], "installId", values["installId"])
+		if grant, chosen := row["grant"].(map[string]any); chosen {
+			return grant
+		} else if row != nil {
+			return map[string]any{"everyone": row["on"], "userIds": []any{}, "groupIds": []any{}}
+		}
+		return nil
+	},
 	"PUT /admin/apps/installs/{installId}/endpoint-public": func(read func(string) map[string]any, values map[string]string, body map[string]any) map[string]any {
 		endpoint := mcpActionListItem(read("/admin/apps/installs/" + values["installId"] + "/usage")["endpoints"], "key", body["key"])
 		if endpoint == nil {
@@ -46,9 +61,21 @@ var mcpActionCurrentReads = map[string]mcpActionCurrentRead{
 		}
 		return map[string]any{"required": workspace["required"]}
 	},
-	"PUT /organizations/{organizationId}/saml": func(read func(string) map[string]any, values map[string]string, _ map[string]any) map[string]any {
-		provider, _ := read("/organizations/" + values["organizationId"] + "/saml")["provider"].(map[string]any)
+	"PUT /admin/sso/connections/{connectionId}/saml": func(read func(string) map[string]any, values map[string]string, _ map[string]any) map[string]any {
+		connection := mcpActionListItem(read("/admin/sso")["connections"], "id", values["connectionId"])
+		if connection == nil {
+			return nil
+		}
+		provider, _ := connection["provider"].(map[string]any)
 		return provider
+	},
+	"PUT /admin/sso/connections/{connectionId}/scim": func(read func(string) map[string]any, values map[string]string, _ map[string]any) map[string]any {
+		connection := mcpActionListItem(read("/admin/sso")["connections"], "id", values["connectionId"])
+		if connection == nil {
+			return nil
+		}
+		scim, _ := connection["scim"].(map[string]any)
+		return scim
 	},
 }
 

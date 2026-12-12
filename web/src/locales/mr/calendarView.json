@@ -11,15 +11,6 @@
     "nextWeek": "पुढील आठवडा",
     "nextMonth": "पुढील महिना"
   },
-  "weekdays": {
-    "sun": "रवि",
-    "mon": "सोम",
-    "tue": "मंगळ",
-    "wed": "बुध",
-    "thu": "गुरु",
-    "fri": "शुक्र",
-    "sat": "शनि"
-  },
   "gridAriaLabel": "{{title}} कॅलेंडर",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} आयटम",

@@ -1,14 +1,13 @@
 
 /* ── Timeline view ─────────────────────────────────────────── */
-/* As Notion's (seen 2026-11-01 at 1280px): from the page's left edge to its
-   right one, its dates and bars scrolling under a 36px line of months whose
-   ends hold "≫ 〈month〉" where the text starts and the zoom, ‹ 오늘 › where
-   it ends; 32px of days over a faint line; the bars' area a shade off the
-   page, its weekends a little more. */
+/* From the page's left edge to its right one (at 1280px), its dates and
+   bars scrolling under a 36px line of months whose ends hold "≫ 〈month〉"
+   where the text starts and the zoom, ‹ 오늘 › where it ends; 32px of days
+   over a faint line; the bars' area a shade off the page, its weekends a
+   little more. */
 /* In a box of its own — a layout builder's tab, a page's tab, a column —
    "≫" 2px in and ‹ 오늘 › ending 8px from its end, as in a page's text with
-   its table shut (below; Notion's builder tab, seen 2026-11-12 at 1440: the
-   month at 94 and "오늘" at 646 in a box at 64..714). */
+   its table shut (below). */
 .timeline {
   /* Its heads, held under the page's top, stay under its table and controls (useStickyViewHeads). */
   --sticky-head-layer: 4;
@@ -21,12 +20,12 @@
   max-width: 100%;
   min-width: 0;
 }
-/* In a page's text, Notion's (seen 2026-11-03 at 1280 and 1600): with its
-   table open, across the page, the table 90px from the page's left edge and
-   ‹ 오늘 › ending 14px from its right; with it shut, in the database's box
-   from 8px before the text, "≫" 2px in and ‹ 오늘 › ending 8px from its end.
-   Its box where a table's is, 6px left of the page's edge once the text
-   stands centred (--page-wide-edge; seen 2026-11-12 at 1440: 264–1419). */
+/* In a page's text: with its table open, across the page, the
+   table 90px from the page's left edge and ‹ 오늘 › ending 14px from its
+   right; with it shut, in the database's box from 8px before the text, "≫"
+   2px in and ‹ 오늘 › ending 8px from its end. Its box where a table's is,
+   6px left of the page's edge once the text stands centred
+   (--page-wide-edge). */
 .timeline[data-page-wide="true"] {
   --timeline-offset: calc(98px + var(--page-wide-edge, 0px));
   --timeline-offset-end: calc(22px - var(--page-wide-edge, 0px));
@@ -34,10 +33,10 @@
   max-width: none;
   margin-inline-start: calc((var(--page-wide-offset) + var(--page-wide-edge, 0px)) * -1);
 }
-/* On a database's own page the table starts 8px before the text as the
-   page's other views do, as Notion's (seen 2026-11-07 at 999: 96–375, "이름" at 104). */
+/* On a database's own page the table starts 8px before the text as the page's other
+   views do, and ‹ 오늘 › ends 8px past the text's end as with the table shut. */
 :global([data-database-page="true"]) .timeline[data-page-wide="true"] {
-  --timeline-offset: 104px;
+  --timeline-offset: 104px; --timeline-offset-end: 104px;
 }
 .timeline[data-page-wide="boxed"] {
   width: calc(100% + 8px);
@@ -45,17 +44,14 @@
   margin-inline-start: -8px;
 }
 /* On a database's own page, its table shut, ‹ 오늘 › ends where the text
-   does, 8px past its box (Notion's, seen 2026-11-12 at 1440: "›" ending at
-   1344 by a box ending at 1336, the month at 396 as in the box). */
+   does, 8px past its box. */
 :global([data-database-page="true"]) .timeline[data-page-wide="boxed"] .timelineControls {
   margin-inline-end: -16px;
 }
-/* A page's tab: in the box a page's database has, from 8px before the
-   text, its month at the box's start with no "≫" — the table is the
-   builder's to open (Notion's, seen 2026-11-12 at 1440: the month at 487.5
-   in a box 487.5..1195.5, "›" ending at 1187.5). With the table the builder
-   opened, across the page as in a page's text, its "«" kept out of sight
-   (Notion's: the names' column 360..640, "›" ending at 1411). */
+/* A page's tab: in the box a page's database has, from 8px before the text,
+   its month at the box's start with no "≫" — the table is the builder's to
+   open. With the table the builder opened, across the page as in a page's
+   text, its "«" kept out of sight. */
 :global([data-row-layout-tab-panel]) .timeline:not([data-page-wide="true"], :global([data-phone="true"]) *) {
   width: calc(100% + 8px);
   max-width: none;
@@ -85,7 +81,7 @@
   line-height: 21px;
 }
 /* "≫" 6px before the text's edge and the month 4px after it, on the page's colour from the page's edge to 6px past the month, then fading out over 24px, so a month's
-   name under it fades as it comes, never standing against it (Notion's, seen 2026-12-07 in a front Edge window at 1280 and narrower; its controls' start too). */
+   name under it fades as it comes, never standing against it. */
 .timelineHeading {
   display: flex;
   align-items: flex-start;
@@ -106,7 +102,7 @@
   color: var(--icon-secondary);
 }
 .timelineTableToggle:hover { background: var(--bg-hover); }
-.timelineNewRowTitle { width: 100%; min-width: 0; align-self: stretch; padding: 3px 8px; background: transparent; color: var(--text-default); outline: none; }
+.timelineNewRowTitle { width: 100%; min-width: 0; align-self: stretch; padding: 3px 8px; border: 0; background: transparent; color: var(--text-default); outline: none; }
 /* The zoom, then ‹ 오늘 › ending where the text does: 24px each, 14px; its start fades as the heading's end does. */
 .timelineControls {
   display: flex;
@@ -143,9 +139,8 @@
   flex-shrink: 0;
 }
 /* "+ 새로 만들기" a 36px line under the bars, its plus at the text's edge:
-   8px past the box's, and on a database's own page, where the days run on
-   under the page's margin, as far past it (Notion's, seen 2026-11-11: the
-   plus at 374 by days from 270, its words at 396; 8px in, in a page's text). */
+   8px past the box's, and on a database's own page, where the days run on under
+   the page's margin, as far past it. */
 .timelineCreateRow {
   position: sticky;
   inset-inline-start: calc(var(--timeline-offset) + var(--timeline-bleed, 0px));
@@ -160,10 +155,8 @@
 .timelineCreateRow:hover { color: var(--text-default); }
 /* Its table and dates run in the reading direction: where the screen reads
    from the right its days run from the right, earlier on the right, its
-   table laid over the chart's right and its bars' titles at their right end,
-   as Notion's in Hebrew (seen 2026-11-11: 31 at the right edge, 22 at the
-   left, the table and "+ 새로 만들기" on the right). Its words still read by
-   their own direction. */
+   table laid over the chart's right and its bars' titles at their right end.
+   Its words still read by their own direction. */
 .timelineBody {
   position: relative;
   min-width: 0;
@@ -174,8 +167,7 @@
   overflow-x: auto;
 }
 /* A database's own page runs its dates and bars across the page, the bar of
-   today in the page's middle, its controls staying on the title's line, as
-   Notion's (seen 2026-11-05: days from the window's edge at 270 to 1425). */
+   today in the page's middle, its controls staying on the title's line. */
 :global([data-database-page="true"]) .timeline:not([data-show-table="true"]):not(:global([data-phone="true"]) *) .timelineScroll {
   --timeline-bleed: 96px;
   max-width: none;
@@ -190,13 +182,12 @@
   padding-bottom: 28px;
   background: var(--timeline-body);
 }
-/* A database block's own timeline runs its bars' area 4px under "+ 새로
-   만들기" in a page's text, its bar right under that, and 28px on its own
-   page, the bar at the window's foot (useOwnPageViewFill when it is short).
-   With its table open the table's 36px row of calculations comes under "+ 새로
-   만들기" and the area runs on 32px past it in a page's text, its last 4px
-   under the area's end, and 43px on its own page (Notion's, seen 2026-11-15:
-   1440×723 and 1024×723, 46 rows). */
+/* A database block's own timeline runs its bars' area 4px under "+ 새로 만들기"
+   in a page's text, its bar right under that, and 28px on its own page, the
+   bar at the window's foot (useOwnPageViewFill when it is short). With its
+   table open the table's 36px row of calculations comes under "+ 새로 만들기" and
+   the area runs on 32px past it in a page's text, its last 4px under the
+   area's end, and 43px on its own page. */
 :global([data-inline-database-wrapper] > section > [data-view-type="timeline"]) .timelineCanvas:not(:global([data-phone="true"]) *) {
   padding-bottom: 4px;
 }
@@ -210,14 +201,12 @@
   padding-bottom: 43px;
 }
 /* In a page's text, its table shut, the bars' area ends on a faint line, its
-   scrollbar under it; with the table open or on its own page none (Notion's,
-   seen 2026-11-13 at 1440: a 1px line 216 under the months' top). */
+   scrollbar under it; with the table open or on its own page none. */
 :global([data-inline-database-wrapper]:not([data-database-page="true"] *) > section > [data-view-type="timeline"]) .timeline:not([data-show-table="true"]) .timelineCanvas:not(:global([data-phone="true"]) *) {
   box-shadow: inset 0 -1px 0 var(--border-default);
 }
 /* In a page's text it starts 4px under the view tabs, the table open or not,
-   where its own page's starts right under them (Notion's, seen 2026-11-11:
-   tabs 305–345, months' line from 349). */
+   where its own page's starts right under them. */
 :global([data-inline-database-wrapper]:not([data-database-page="true"] *) > section > [data-view-type="timeline"]) .timeline:not(:global([data-phone="true"]) *) {
   margin-top: 4px;
 }
@@ -237,7 +226,7 @@
   display: grid;
 }
 /* A month's name at its first day, 14px/500 on a 21px line 13px down, level
-   with the heading's month (Notion's, seen 2026-11-06). */
+   with the heading's month. */
 .timelineMonth {
   box-sizing: border-box;
   height: 36px;
@@ -264,7 +253,7 @@
   text-align: center;
 }
 /* A narrow column's label (quarter, year, five years) stands centered on its
-   day's start, on one line (Notion's, seen 2026-11-09). */
+   day's start, on one line. */
 .timelineDay[data-on-tick="true"] {
   position: relative;
   overflow: visible;
@@ -276,7 +265,7 @@
   white-space: nowrap;
 }
 /* A week's day: its weekday, then its number in a 22px box 7px either side
-   of it, darker (Notion's, seen 2026-11-03); today's box is the circle. */
+   of it, darker; today's box is the circle. */
 .timelineDay > [data-timeline-weekday] {
   font-weight: 500;
 }
@@ -296,7 +285,7 @@
   margin-top: -3px;
   border-radius: 50%;
   background: var(--today-circle-bg);
-  color: #fff; font-weight: 500; /* Notion's white 500 date in its dark timeline too (seen 2026-11-15), not the calendar's. */
+  color: #fff; font-weight: 500; /* a white 500 date in a dark timeline too, not the calendar's. */
 }
 .timelineDay[data-today="true"] > [data-timeline-weekday] + span {
   width: auto;
@@ -331,8 +320,8 @@
   background: var(--c-accent-red);
   pointer-events: none;
 }
-/* A bar 34px on its 36px line, 2px after its first day and 1px before its
-   last one ends, a card on popBac raised in shaOutMd (Notion's, seen 2026-11-24 twice). */
+/* A bar 34px on its 36px line, 2px after its first day and 1px before its last one ends, a
+   card on the popover ground raised in a medium outline shadow. */
 .timelineBar {
   align-self: start;
   position: relative;
@@ -357,18 +346,18 @@
   cursor: pointer;
 }
 /* A bar moved whole is drawn where it would land at 40%, its place left
-   empty (Notion's, seen 2026-11-15 in Chrome at 1440). */
+   empty. */
 .timelineBar[data-moving="whole"] {
   z-index: 4;
   opacity: 0.4;
   cursor: grabbing;
 }
 .timelineBar:not([data-read-only="true"]):hover,
-.timelineBar:focus-within { /* in dark rgb(48, 48, 48), not the page's wash over the bar (Notion's, seen 2026-12-07 in a front Edge window) */
+.timelineBar:focus-within { /* in dark rgb(48, 48, 48), not the page's wash over the bar */
   background: var(--timeline-bar-hover, var(--bg-hover));
   outline: none;
 }
-/* Its title 6px into the bar, as Notion's (seen 2026-11-02). */
+/* Its title 6px into the bar. */
 .timelineBarOpen {
   display: flex;
   flex: 1 1 auto;
@@ -389,8 +378,8 @@
   height: 1px;
 }
 /* The title keeps its width on one line with the values beside it, so many
-   linked pages neither hide the title nor make the bar taller (2026-10-06:
-   sixteen did both); what the bar cannot hold runs on past its end. */
+   linked pages neither hide the title nor make the bar taller; what the
+   bar cannot hold runs on past its end. */
 .timelineBarTitle {
   overflow: hidden;
   flex: 0 0 auto;
@@ -401,9 +390,7 @@
   white-space: nowrap;
 }
 /* The shown values before or after the title, as the view orders them, 10
-   apart, past the bar's end where it is short, as Notion's (seen 2026-11-05:
-   a one-day bar's values run on after it; 2026-11-12: before it where the
-   view puts the title after them). */
+   apart, past the bar's end where it is short. */
 .timelineBarMeta {
   display: flex;
   flex: 0 0 auto;
@@ -425,7 +412,7 @@
   gap: 6px;
   font-size: 12px;
 }
-/* Notion's bar chips: 13px words on their 18px line, 8px either side (seen 2026-11-12, 11-15). */
+/* The bar chips: 13px words on their 18px line, 8px either side. */
 .timelineBarProp .chip {
   --chip-height: 18px;
   padding-inline: 8px;
@@ -433,7 +420,7 @@
 }
 /* A grouped timeline's lanes start right under its dates; beside a table
    they start with the table's rows, under the dates, which cover the first
-   group's head and columns' names, as Notion's (seen 2026-11-01 at 1280px). */
+   group's head and columns' names. */
 .timelineLanes[data-grouped] {
   padding: 0;
 }
@@ -446,9 +433,9 @@
   z-index: 3;
   background: var(--bg-app);
 }
-/* A group's head, as Notion's timeline (seen 2026-11-01 at 1280px): 32px
-   with its toggle at the start edge, kept there as the canvas scrolls; 36px
-   beside a table. Its "⋯" and "+" show while it is pointed at. */
+/* A group's head in a timeline: 32px with its toggle at the start edge,
+   kept there as the canvas scrolls; 36px beside a table. Its "⋯" and "+"
+   show while it is pointed at. */
 .timelineGroupHead {
   grid-column: 1 / -1;
   z-index: 2;
@@ -473,9 +460,7 @@
   font-weight: 500;
 }
 /* On the canvas they stay 8px before where the text starts as it scrolls,
-   past the page's margin the days run under on a database's own page, as
-   Notion's (seen 2026-11-01 and 2026-11-11: the toggle there, "+ 새로
-   만들기"'s plus 8px on, at 374 by days from 270; "+ 신규 그룹" 10px on). */
+   past the page's margin the days run under on a database's own page. */
 .timelineLanes .timelineGroupHeadInner {
   inset-inline-start: calc(var(--timeline-table-inset) + var(--timeline-bleed, 0px));
 }
@@ -539,9 +524,8 @@
   position: sticky;
   inset-inline-start: 10px;
 }
-/* A phone's, as Notion's (seen 2026-11-01 at 375px): rows and
-   "+ 새로 만들기" 44px, its plus 18px ("+ 신규 그룹" is the views' one
-   button's phone size). */
+/* A phone's (at 375px): rows and "+ 새로 만들기" 44px, its plus 18px ("+
+   신규 그룹" is the views' one button's phone size). */
 :global([data-phone="true"]) .timelineGroupAdd {
   height: 44px;
 }
@@ -549,16 +533,16 @@
   width: 18px;
   height: 18px;
 }
-/* A phone's, as Notion's (seen 2026-11-01 at 375px): no table, so no "≫",
-   the month 8px before the text; ‹ › 26px with 18px arrows; bars 42px on
-   44px lines, "+ 새로 만들기" 44px with an 18px plus, 100px under it. */
-:global([data-phone="true"]) .timeline {
+/* A touch screen's bars 42px on 44px lines, its table's rows with them (a phone at 375, a tablet at 834 and
+   1210); a phone's has no table, so no "≫", the month 8px before the text, ‹ › 26px with 18px arrows, "+ 새로
+   만들기" 44px with an 18px plus, 100px under it. */
+:global([data-touch="true"]) .timeline {
   --timeline-lane: 44px;
 }
 :global([data-phone="true"]) .timelineTableToggle {
   display: none;
 }
-/* A phone's box keeps its edges (not measured in a box of its own). */
+/* A phone's box keeps its edges. */
 :global([data-phone="true"]) .timeline:not([data-page-wide]) {
   --timeline-offset: 0px;
   --timeline-offset-end: 0px;
@@ -574,7 +558,7 @@
    not by their names: an attribute before a descendant had Chrome work out
    again every mark (svg) under any element whose name (aria-label) changed —
    the page area's at each screen, settings window or trash opened or closed,
-   some 400 marks a time (2026-11-15). */
+   some 400 marks a time. */
 :global([data-phone="true"]) .timelineControls > button > svg {
   width: 18px;
   height: 18px;
@@ -593,7 +577,7 @@
   height: 18px;
 }
 
-/* A bar's sub-items, as Notion's (seen 2026-11-05): a line from the parent's start down to each; an open row ends in a lane that shows the bar a new one would be. */
+/* A bar's sub-items: a line from the parent's start down to each; an open row ends in a lane that shows the bar a new one would be. */
 .timelineSubitemElbow {
   align-self: start;
   height: calc(100% - var(--timeline-lane) / 2);

@@ -14,8 +14,7 @@ import { Backdrop } from "@/lib/overlayLayer";
  * A database page the server wasn't there to read, and this device keeps no
  * copy of: its peek or its own page opens all the same, its name as its row
  * shows it, and says what a page says then (PageBodyUnavailable) — until it
- * is read (2026-11-11: offline a board card never opened changed the address
- * and showed nothing).
+ * is read.
  */
 export function RowPageUnavailable({ mode, title, onClose }: {
   mode: "side" | "center" | "full";

@@ -156,14 +156,14 @@ export function ImportBatchProgress({ initial, session, workspaceId, onFinished,
   // failed, here as in "완료됨" (workspaceImportEndedAs).
   const nothingIn = workspaceImportEndedAs(job) === "failed" && job.processedItems === 0 && job.totalItems > 0;
   // An import that ended with something in says so in its window, whether
-  // every file came in or some did not, as Notion's does, its log page
+  // every file came in or some did not, its log page
   // naming what failed (2026-11-05: a broken file chosen with a good one ended
-  // in the list alone) — but with some not in, how many and why where
-  // Notion's says it succeeded (workspaceImportBatchShortfall). The window
+  // in the list alone) — but with some not in, how many and why
+  // (workspaceImportBatchShortfall). The window
   // opens what it made.
   const someIn = ended && job.status !== workspaceImportStatuses.cancelled && job.processedItems > 0;
   const opens = job.rootPageId || rows.find((row) => row.state === workspaceImportBatchItemStates.imported && row.pageId)?.pageId || "";
-  // An import that ended leaves "둘러보기", as Notion's: its end is said in
+  // An import that ended leaves "둘러보기": its end is said in
   // its window, and once that closes it is in "완료됨" alone (2026-11-21: a
   // finished import's card stayed under the place files are dropped until
   // the settings opened again). One that was cancelled just goes — but for
@@ -192,7 +192,7 @@ export function ImportBatchProgress({ initial, session, workspaceId, onFinished,
       <ImportFinishedWindow names={rows.map((row) => row.name)} onClose={() => setFinishedShown(false)}
         onOpen={opens && onOpen ? () => onOpen(pageHref(opens)) : undefined}
         shortfall={workspaceImportBatchShortfall(job)
-          ? workspaceImportBatchShortfallText(job, workspaceImportBatchShortfallWhy(job, workspaceImportBatchFailedNote(rows))) : ""}
+          ? workspaceImportBatchShortfallText(job, workspaceImportBatchShortfallWhy(job, workspaceImportBatchFailedNote(job))) : ""}
         missing={missing.map((file) => file.name)} tried={stillMissing !== null} retrying={retrying} onRetry={retry} />
     ) : (
       <ImportFailedWindow names={rows.map((row) => row.name)} onClose={() => setFinishedShown(false)}

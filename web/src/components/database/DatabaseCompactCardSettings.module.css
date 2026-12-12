@@ -1,7 +1,6 @@
-/* Notion's "컴팩트 카드 설정" (seen 2026-11-03, a 290px panel): a 160px
-   picture 16px in, 12px grey words under it, "전체 줄 표시" in 12px grey,
-   28px rows of a property's icon, its 14px name and a switch 16px from the
-   end, then a line and "속성 표시하기" in grey. */
+/* "컴팩트 카드 설정": a 160px picture 16px in, 12px grey words under it,
+   "전체 줄 표시" in 12px grey, 28px rows of a property's icon, its 14px name
+   and a switch 16px from the end, then a line and "속성 표시하기" in grey. */
 .screen {
   display: flex;
   flex-direction: column;

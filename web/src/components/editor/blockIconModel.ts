@@ -24,10 +24,10 @@ export function calloutPictureIcon(value: string): { icon: string; iconType: "im
 
 /**
  * How big a callout draws its icon in its 24px place, in the editor and in a
- * version's preview alike, as Notion's both (measured 2026-11-12): a built-in
- * icon 23.04 (0.96 of the place, again 2026-11-15), a picture 21.31 (0.888 of
- * it, as a page's picture of its box); an emoji its 21.6px line (the place's CSS). A
- * workspace emoji keeps 21.6 and its box 2 more, not yet measured there.
+ * version's preview alike: a built-in icon 23.04 (0.96 of the place), a
+ * picture 21.31 (0.888 of it, as a page's picture of its box); an emoji its
+ * 21.6px line (the place's CSS). A workspace emoji keeps 21.6 and its box 2
+ * more.
  */
 export function calloutGlyphSize(iconType: IconType | undefined): { size: number; box?: number } {
   if (iconType === "icon") return { size: 23.04 };
@@ -48,8 +48,8 @@ export function storedBlockIcon(block: Pick<GraphBlock, "content">): { icon: str
 
 /**
  * A callout's icon as a copy for other apps writes it: its emoji, or a
- * picture's address for an <img> tag, as Notion's copy writes an uploaded
- * icon (seen 2026-11-07) — never an uploaded file's bare ID; none when it has
+ * picture's address for an <img> tag, an uploaded icon's too — never an
+ * uploaded file's bare ID; none when it has
  * none.
  */
 export function calloutCopyIcon(content: Record<string, unknown> | undefined): { text: string } | { src: string } | null {

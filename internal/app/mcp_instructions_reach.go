@@ -14,7 +14,21 @@ import (
 // else how many there are, which leafen_list_workspaces names — the short
 // line, whose room the server checks as it starts (checkMCPInstructionsRoom).
 // It is the person's reach or less: the rule naming whom the agent works as
-// no longer says so itself.
+// no longer says so itself. Where it reaches several, the line says how to
+// choose among them, as a call needing one and naming none is refused with
+// it (mcpWorkspaceNeeded): agents chose one they guessed, by a search for
+// something like the request, for a Notion move and a memory alike, and
+// said afterwards they should have asked (2026-12-09 and 12-10, isolated
+// agents asked plainly in Korean).
+
+// mcpWorkspaceChoiceWhere and mcpWorkspaceChoiceElse are how an agent
+// chooses among a connection's workspaces: the one the request's pages are
+// in, else it asks the person which; the refusal of a call naming none says
+// the first in full (mcpWorkspaceNeeded).
+const (
+	mcpWorkspaceChoiceWhere = "work where the request's pages are"
+	mcpWorkspaceChoiceElse  = "else ask which"
+)
 
 // mcpReachWholeUnits bounds the line naming the workspaces.
 const mcpReachWholeUnits = 240
@@ -30,7 +44,7 @@ func mcpReachLines(authority mcpAuthority) (whole, short string) {
 	if len(names) == 0 {
 		return short, short
 	}
-	whole = "This connection's workspaces: " + strings.Join(names, ", ") + "."
+	whole = "This connection's workspaces: " + strings.Join(names, ", ") + mcpReachChoice(len(names))
 	if utf16Length(whole) > mcpReachWholeUnits {
 		whole = short
 	}
@@ -39,7 +53,15 @@ func mcpReachLines(authority mcpAuthority) (whole, short string) {
 
 // mcpReachShortLine counts the connection's workspaces.
 func mcpReachShortLine(workspaces int) string {
-	return fmt.Sprintf("This connection's workspaces: %d.", workspaces)
+	return fmt.Sprintf("This connection's workspaces: %d", workspaces) + mcpReachChoice(workspaces)
+}
+
+// mcpReachChoice ends the line: with how to choose, where there are several.
+func mcpReachChoice(workspaces int) string {
+	if workspaces < 2 {
+		return "."
+	}
+	return "; " + mcpWorkspaceChoiceWhere + ", " + mcpWorkspaceChoiceElse + "."
 }
 
 // mcpReachShortLongest is the short line at its longest.

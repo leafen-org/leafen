@@ -7,5 +7,8 @@
   "continueOnlineHint": "\"Lanjutkan hanya online\" membuat editan offline yang terkunci di perangkat ini tetap terenkripsi — editan tersebut tetap berada di perangkat ini dan tidak akan disinkronkan sampai Anda membukanya dengan frasa sandi yang benar.",
   "wrongPassphrase": "Frasa sandi tersebut tidak benar",
   "unsupportedBrowser": "Kunci lokal tidak tersedia di browser ini",
-  "unsupportedBrowserApp": "Kunci lokal tidak tersedia di aplikasi ini"
+  "unsupportedBrowserApp": "Kunci lokal tidak tersedia di aplikasi ini",
+  "awayHint": "Server tidak dapat dihubungi saat ini. Hanya online, jadi tidak ada halaman yang bisa dibuka sampai server terhubung.",
+  "onlineOnlyAwayTitle": "Tab ini hanya online",
+  "onlineOnlyAway": "Tidak ada yang tampil selama server tidak dapat dihubungi. Buka kunci untuk membuka halaman yang tersimpan di perangkat ini."
 }

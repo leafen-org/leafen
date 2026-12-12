@@ -14,7 +14,7 @@ import (
 )
 
 // An automation's "send email" goes out through the server's own mail, the
-// one an administrator sets up in Settings → Server → Email delivery for the
+// one an administrator sets up in Server admin → Email delivery for the
 // inbox's emails and invitations (notificationEmailConfigured). A server whose
 // mail isn't set up sends none: an automation holding an email step isn't
 // turned on there, said with what to do (refuseDatabaseAutomationEmailWithoutMail),
@@ -130,6 +130,6 @@ func refuseDatabaseAutomationEmailWithoutMail(app core.App, actionJSON string) e
 	}
 	return refusedFor(http.StatusConflict, errorCodeDatabaseAutomationEmailOff,
 		"This server doesn't send email yet, so the automation's email step can't run. "+
-			"An administrator sets up the server's mail in Settings → Server → Email delivery; "+
+			"An administrator sets up the server's mail in Server admin → Email delivery; "+
 			"or take out the email step. Then turn the automation on.")
 }

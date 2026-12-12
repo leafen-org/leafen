@@ -32,18 +32,8 @@ func createNotionAdminSpaceGroup(
 		group := storedNotionAdminSpaceGroup{
 			ID: core.GenerateDefaultRandomId(), WorkspaceID: workspaceID, Name: name, Revision: 1,
 		}
-		var duplicate int
-		if err := txApp.DB().NewQuery(`
-			SELECT COUNT(*) FROM {{leafen_workspace_permission_groups}}
-			WHERE [[workspace_id]] = {:workspaceId} AND [[normalized_name]] = {:normalizedName}
-				AND [[deleted_at]] IS NULL
-		`).WithContext(ctx).Bind(dbx.Params{
-			"workspaceId": workspaceID, "normalizedName": strings.ToLower(name),
-		}).Row(&duplicate); err != nil {
+		if err := assertNotionAdminSpaceGroupNameFree(ctx, txApp, workspaceID, "", name); err != nil {
 			return err
-		}
-		if duplicate != 0 {
-			return notionAdminInvalid(errNotionAdminSpaceGroupConflict, "body.name is already the name of another group in this workspace.")
 		}
 		_, err = txApp.DB().NewQuery(`
 			INSERT INTO {{leafen_workspace_permission_groups}} (
@@ -92,6 +82,9 @@ func updateNotionAdminSpaceGroup(
 		}
 		if group.Name == name {
 			response, err = projectNotionAdminSpaceGroup(group)
+			return err
+		}
+		if err := assertNotionAdminSpaceGroupNameFree(ctx, txApp, workspaceID, groupID, name); err != nil {
 			return err
 		}
 		now := time.Now().UTC().UnixMilli()
@@ -399,6 +392,26 @@ func finalizeNotionAdminSpaceGroupMutation(
 		organizationID: identity.OrganizationID, actorID: identity.CreatedBy, action: action,
 		subjectType: subjectType, subjectID: subjectID, groupID: groupID, memberID: memberID, at: now,
 	})
+}
+
+// assertNotionAdminSpaceGroupNameFree refuses a name, as written, another of
+// the workspace's groups than groupID already has: one told apart by case
+// is another name.
+func assertNotionAdminSpaceGroupNameFree(ctx context.Context, app core.App, workspaceID, groupID, name string) error {
+	var taken int
+	if err := app.DB().NewQuery(`
+		SELECT COUNT(*) FROM {{leafen_workspace_permission_groups}}
+		WHERE [[workspace_id]] = {:workspaceId} AND [[name]] = {:name}
+			AND [[deleted_at]] IS NULL AND [[id]] != {:groupId}
+	`).WithContext(ctx).Bind(dbx.Params{
+		"workspaceId": workspaceID, "name": name, "groupId": groupID,
+	}).Row(&taken); err != nil {
+		return err
+	}
+	if taken != 0 {
+		return notionAdminNameTaken(errNotionAdminSpaceGroupConflict, "group")
+	}
+	return nil
 }
 
 func notionAdminSpaceGroupStorageError(err error) error {

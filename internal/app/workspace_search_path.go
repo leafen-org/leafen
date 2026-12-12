@@ -7,22 +7,21 @@ import (
 	"ganigeorgiev.com/pocketbase/dbx"
 )
 
-// A page is found by its path too, as Notion's search finds it: the titles
-// of the pages and databases above it hold keywords for it (seen 2026-11-04,
-// 2026-11-10). Its path and its own words together hold every keyword — the
+// A page is found by its path too: the titles of the pages and databases
+// above it hold keywords for it. Its path and its own words together hold every keyword — the
 // row "W388 fd row Brindavo" of the database "W388 Zelquor fulldb" answers
 // "zelquor brindavo" — or, for several keywords, its path holds some while
 // its own words hold none ("W388 fd plain row"), found after the pages
-// matching some by their own words (seen 2026-11-11, with an inline
-// database's rows by its name and a wiki's pages by the wiki's).
+// matching some by their own words — an inline database's rows by its name
+// and a wiki's pages by the wiki's too.
 
 // workspaceSearchPathUnits bounds the keywords a path is read for, one bit each.
 const workspaceSearchPathUnits = 32
 
 // workspaceSearchPathRead is what a search finds by its pages' paths, read
 // once: the pages whose path and words hold every keyword — those whose
-// titles hold some first, as Notion's search lists "W388 fd row Brindavo"
-// before "W388 fd body row" (seen 2026-11-11) — and those whose path holds
+// titles hold some first ("W388 fd row Brindavo" before "W388 fd body
+// row") — and those whose path holds
 // some of them, each by page.
 type workspaceSearchPathRead struct {
 	read     bool

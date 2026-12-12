@@ -22,12 +22,13 @@ export function DatabaseTitleToolsSlot() {
 
 /**
  * Over a database's title, while the pointer is on it: "+" adds a view where
- * the one view's tools stand in the title row, and "⋯" ("컬렉션 작업") opens
- * the title's actions, a database of one tab or several alike (Notion's, seen
- * 2026-10-10 and 2026-12-02).
+ * the one view's tools stand in the title row, and "⋯" ("컬렉션 작업") opens the
+ * title's actions, a database of one tab or several alike.
  */
-export function DatabaseTitleTools({ addLabel, actionsLabel, addOpen, actionsOpen, onAdd, onActions }: {
+export function DatabaseTitleTools({ addLabel, addTip, actionsLabel, addOpen, actionsOpen, onAdd, onActions }: {
+  /** The "+"'s name, and the tip its pointer shows. */
   addLabel: string;
+  addTip?: string;
   actionsLabel: string;
   addOpen: boolean;
   actionsOpen: boolean;
@@ -38,7 +39,7 @@ export function DatabaseTitleTools({ addLabel, actionsLabel, addOpen, actionsOpe
   return (
     <div className={styles.viewTitleTools} data-view-title-tools>
       {onAdd ? (
-        <button type="button" className={styles.viewTitleTool} aria-label={addLabel} aria-haspopup="dialog"
+        <button type="button" className={styles.viewTitleTool} aria-label={addLabel} title={addTip} aria-haspopup="dialog"
           aria-expanded={addOpen} data-add-view-opener data-press-keeps-focus onClick={(event) => onAdd(event.currentTarget)}>
           <Plus size="small" />
         </button>
@@ -55,12 +56,8 @@ export function DatabaseTitleTools({ addLabel, actionsLabel, addOpen, actionsOpe
 // both — for one who may edit it still shows "⋯" after its title while the
 // pointer is on the title's row, with no "+": its view's link, a copy of its
 // view (which opens the copy's settings, as an unlocked one's does) and the
-// database opened alone, as Notion's (seen 2026-12-08 in Chrome, two tabs at
-// two times: "보기 링크 복사", "보기 복제", a line, "데이터베이스 보기" for
-// each of the three locks, "데이터베이스 보기" alone with several tabs as
-// unlocked (DatabaseViewTabs titleActions); a copy made under either lock
-// showed with its settings open). One who may only read it, its own page's
-// lock and a view block's lock leave its title as before.
+// database opened alone. One who may only read it, its own page's lock and a
+// view block's lock leave its title as before.
 const LOCK_HELD_ACTIONS = new Set(["link", "duplicate", "database"]);
 
 /** Whether a lock alone holds the inline database's views, for one who may edit it. */

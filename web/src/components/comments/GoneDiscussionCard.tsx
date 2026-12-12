@@ -9,10 +9,7 @@ import { ANCHORED_WIDTH, useAnchoredPlace } from "./anchoredCardPlace";
 
 // A block's discussion deleted whole: an old address of it (a copied link, a
 // notice) chooses the block it was left on and opens a card under the block
-// that says none are left, as Notion's (seen 2026-11-21 twice, two tabs, 1440
-// dpr 2: a text discussion and a block's own discussion each deleted whole —
-// the block chosen, a 480px card centred under it with "해결된 댓글이 없습니다."
-// alone, no field to write in). The address names a comment no longer there,
+// that says none are left. The address names a comment no longer there,
 // which commentLinks.ts learns from the server and notes here before it asks
 // for the block's card; the card that comes for it is this one.
 
@@ -34,11 +31,10 @@ export function GoneDiscussionCard({ blockId, onClose }: { blockId: string; onCl
   const ref = useRef<HTMLElement>(null);
   const place = useAnchoredPlace(blockId, false, null, null, undefined, ref, ANCHORED_WIDTH);
   const close = useCallback(() => onClose(), [onClose]);
-  // The focus stays where it was, with the chosen block, as Notion's. A press beside it goes on to the page whole, as
-  // beside the card reading a block's threads (CommentsPanel; Notion's own card for a deleted discussion not reproduced).
+  // The focus stays where it was, with the chosen block. A press beside it goes on to the page whole, as
+  // beside the card reading a block's threads (CommentsPanel).
   const { zIndex } = useOverlayLayer(true, { kind: "card", ref, restoreFocus: false, initialFocus: "opener", onEscape: close, onOutsidePress: close });
-  // Escape closes the card first, the block staying chosen, as Notion's (seen
-  // 2026-11-21); the chosen block's own Escape (useBlockSelectionKeys) would
+  // Escape closes the card first, the block staying chosen; the chosen block's own Escape (useBlockSelectionKeys) would
   // let go of it and leave the card open, so the card takes the key before it.
   const layer = useRef(zIndex); layer.current = zIndex;
   useEffect(() => {

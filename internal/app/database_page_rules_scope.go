@@ -8,15 +8,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// An inline database's page-level and property rules are the database's own,
-// as Notion's: the share window of the database opened on its own ("전체
-// 페이지로 열기") lists them and adds them, while the share window of the page
-// holding it lists none and counts none in its "고급" (seen 2026-12-02 in a
-// Business workspace by its owner, in two tabs at two times: the page's
-// "고급" held only who may give agents access, with no count beside it, a
-// rule on its database given or not; the database's held "페이지 수준 사용
-// 권한" and "속성 사용 권한", each with "새 규칙 추가", and counted the rule
-// given there). Leafen keeps a database's rules by the page holding it, so a
+// An inline database's page-level and property rules are the database's own:
+// the share window of the database opened on its own ("전체 페이지로 열기")
+// lists them and adds them, while the share window of the page holding it
+// lists none and counts none in its "고급", which holds only who may give
+// agents access. Leafen keeps a database's rules by the page holding it, so a
 // page's rules and the properties that take one — GET /pages/{pageId}/page-rules
 // and /property-access — are read narrowed to one of its databases with
 // ?database=, the database's block as its address names it, and a page counts

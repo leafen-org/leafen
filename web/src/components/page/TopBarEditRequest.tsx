@@ -8,7 +8,7 @@ import { styles } from "./topBarStyles";
 /**
  * On a page the person may only view or comment on, they ask the people with
  * full access to it to let them edit, who decide in their inbox — from the
- * share window's band, where Notion has it (shareAsksEdit).
+ * share window's band (shareAsksEdit).
  */
 export function TopBarEditRequest({ page, session, onStatus, className }: {
   page: Pick<Page, "id">;

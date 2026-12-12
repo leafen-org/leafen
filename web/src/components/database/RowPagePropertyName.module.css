@@ -1,10 +1,6 @@
-/* A row page's property name on one line, cut with "…" where its cell
-   ends, as Notion's database page (seen 2026-11-29 in Chrome at 1440, dpr 1,
-   two tabs at different times: a 32-letter word and a five-word name alike
-   one line, "Rechnungsprüfu…" in the 160px cell — the name shrinks between
-   its 18px icon and a slot for its marks at the end, each 6px from it, the
-   slot there with nothing in it). Its words broke anywhere before, so a long
-   word ran over the value beside it and a long name took three lines. */
+/* A row page's property name on one line, cut with "…" where its cell ends.
+   Its words broke anywhere before, so a long word ran over the value beside
+   it and a long name took three lines. */
 .label {
   min-width: 0;
   overflow: hidden;
@@ -20,8 +16,7 @@
 }
 
 /* "속성 추가" closing the list on one line however long its words, from the
-   names' edge across the line, not kept to the names' column (Notion's, seen
-   2026-11-29: its button nowrap in a row as wide as the line). */
+   names' edge across the line, not kept to the names' column. */
 .addRow {
   grid-column: 1 / -1;
 }

@@ -27,7 +27,6 @@
     "openIn": "Otevřít v",
     "newTab": "Nová karta",
     "openInNewTab": "Otevřít na nové kartě",
-    "openInNewWindow": "Otevřít v novém okně",
     "openInSidePeek": "Otevřít v bočním náhledu",
     "copyLink": "Kopírovat odkaz",
     "copyAllLinks": "Kopírovat odkazy na všechny",
@@ -124,6 +123,10 @@
     "nothingToCopy": "Na této stránce není co kopírovat",
     "alreadyDuplicatingPage": "Tato stránka se již duplikuje. Až bude hotovo, kopie se objeví v postranním panelu.",
     "couldntConvertToTeamspace": "Stránku se nepodařilo změnit na týmový prostor"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Plný přístup k této stránce máte jen vy. Než ji opustíte, dejte plný přístup někomu jinému, nebo ji přesuňte do koše.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Upozorňovat mě",

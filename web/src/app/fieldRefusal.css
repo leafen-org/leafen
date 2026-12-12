@@ -1,13 +1,11 @@
 /* A text field that refuses its words rings 1px in and 1px out in the
-   refused field's red (--field-red-ring, Notion's inpRedFocRin) once the
+   refused field's red (--field-red-ring) once the
    focus has left it, bare or boxed; typed in, it keeps its own focus ring.
-   Notion's text field lays its error outline over a bare field's look alike
-   (its TextInput's styles, read 2026-11-29; seen that day on a form's
-   unanswered answers and a date filter's day), and draws one ring at a
-   time, its focus ring while typed in (its inline box-shadow read 2026-12-03:
-   inpBluFocRin focused, inpRedFocRin left; seen that day in Chrome in three
-   tabs at different times, a date filter's range start holding words that
-   read as no day blue while typed in and red once Enter or a press had
+   The error outline lies over a bare field's look and a boxed one's alike (a
+   form's unanswered answers, a date filter's day), and one ring shows at a
+   time: the focus ring while typed in, so the person sees where they type,
+   the red once they move on (a date filter's range start holding words that
+   read as no day is blue while typed in and red once Enter or a press has
    moved on).
    So the ring is drawn here, for every field at once, and no field's own
    sheet draws a refusal (css-field-edge-roles.mjs and css-red-roles.mjs
@@ -17,38 +15,34 @@
    - a text input or text area with aria-invalid="true";
    - a box drawn as the field around its input (data-field-box), when it or
      the input in it refuses — the input inside it then stays bare;
-   - a typed confirmation's field (data-typed-confirmation, Notion's
-     confirmDialogInput), red typed in too, as its code was read on
-     2026-11-29 (not yet seen typed in);
+   - a typed confirmation's field (data-typed-confirmation), red typed in
+     too;
    - an answer in a group that refuses its answers (data-field-refused, a
-     form's unanswered or mistyped question): its typed field, or its button
-     drawn as a field that opens its picker (a dated or dropped-down answer),
-     red typed in too, as before (Notion's form answers, a form's own boxes,
-     were seen red on 2026-11-29; typed in, not yet measured); a list of
-     choices is not ringed, as Notion's is not.
+     form's unanswered or mistyped question): its typed field once the focus
+     has left it, its focus ring while typed in (the reason stays under it),
+     or its button drawn as a field that opens its picker (a dated or
+     dropped-down answer), red pressed too (a form's own boxes too); a list
+     of choices is not ringed.
    Fields with a refusal look of their own keep it: a date window's day and
-   time (data-date-input, the older red Notion writes out there, typed in
-   too — seen 2026-12-03, a date property's day holding "qqq"), and a field
-   marked data-own-refusal — a site's address, path and analytics fields,
-   edged on their own 1px line as Notion edges its site's link box; an
-   automation's webhook address, which keeps its grey ring as Notion's; an
-   automation's formula fields, drawn as its formula boxes; an equation's
-   TeX, which Notion leaves unringed with its reason under it (seen
-   2026-11-29, a block equation's "x^{"); and an ID's prefix, which Notion
-   rings blue typed in and leaves on its grey rest edge once left, its reason
-   red under it (seen 2026-12-03 in two tabs at different times, "1" typed).
+   time (data-date-input, the older red, typed in too — a date property's
+   day holding "qqq"), and a field marked data-own-refusal — a site's
+   address, path and analytics fields, edged on their own 1px line as the
+   site's link box is; an automation's webhook address, which keeps its grey
+   ring; an automation's formula fields, drawn as its formula boxes; an
+   equation's TeX, left unringed with its reason under it (a block
+   equation's "x^{"); and an ID's prefix, ringed blue typed in and left on
+   its grey rest edge once left, its reason red under it ("1" typed).
    A field marked data-refused-typing is red only while typed in and on its
    grey rest ring once left, its reason said elsewhere: a recurring
-   automation's "매" and "실행 횟수" holding "ab" or "0" (Notion's
-   inpRedFocRin typed in, inpBluFocRin while empty; seen 2026-12-08 on the A90
-   and at 1440, dark, in two tabs each — its "필수 필드 누락" stands in red
-   where the next run was). */
+   automation's "매" and "실행 횟수" holding "ab" or "0" (red typed in, blue
+   while empty — its "필수 필드 누락" stands in red where the next run was). */
 :is(input, textarea)[aria-invalid="true"]:not([data-date-input], [data-own-refusal], [data-refused-typing], [data-field-box] *, :focus),
 :is(input, textarea)[data-typed-confirmation][aria-invalid="true"],
 :is(input, textarea)[data-refused-typing][aria-invalid="true"]:not([data-field-box] *):focus,
 [data-field-box][data-refused-typing]:has(:is(input, textarea)[aria-invalid="true"]):focus-within,
 [data-field-box][aria-invalid="true"]:not([data-refused-typing], :focus-within),
 [data-field-box]:has(:is(input, textarea)[aria-invalid="true"]):not([data-refused-typing], :focus-within),
-[data-field-refused] :is(input:not([type="radio"], [type="checkbox"], [type="hidden"], [aria-hidden="true"]), textarea, button[aria-haspopup="dialog"]):not([data-date-input], [data-field-box] *) {
+[data-field-refused] :is(input:not([type="radio"], [type="checkbox"], [type="hidden"], [aria-hidden="true"]), textarea):not([data-date-input], [data-field-box] *, :focus),
+[data-field-refused] button[aria-haspopup="dialog"]:not([data-date-input], [data-field-box] *) {
   box-shadow: var(--field-red-ring) !important;
 }

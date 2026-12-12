@@ -6,10 +6,10 @@ import { rollupHopDatabaseIds } from "./rollup";
 import { effectiveSummaryValue, type SummaryValueBounds } from "./summaryValue";
 import { inPublicOrder } from "./propertyPublicOrder";
 
-// What a calendar or a timeline may place its pages by, as Notion's
-// "표시 기준" lists them (seen 2026-11-06): the date properties, and the
-// rollups whose calculation gives one date of the related ones, as its
-// "롤업 날짜" of their latest date. A rollup's dates are its related pages':
+// What a calendar or a timeline may place its pages by: the date
+// properties, and the rollups whose calculation gives one date of the
+// related ones, as its "롤업 날짜" of their latest date. A rollup's dates
+// are its related pages':
 // its cards and bars stay where those put them, not moved or stretched here.
 
 const DATE_ROLLUP_FUNCTIONS = new Set(["earliest_date", "latest_date", "date_range"]);
@@ -35,9 +35,7 @@ export function viewDateSources<Property extends DateSourceProperty>(properties:
 /**
  * What a calendar or timeline that names none places its pages by, a new
  * one's or one whose date went: the first in the order the API lists them
- * (inPublicOrder), as Notion's (seen 2026-11-12: dates made 날짜1, 날짜2,
- * 날짜3 with IDs "pNel", "JB~f", "nr:`" placed a new calendar and timeline by
- * 날짜2 and, 날짜2 deleted, by 날짜3).
+ * (inPublicOrder).
  */
 export function firstViewDateSource<Property extends DateSourceProperty>(sources: readonly Property[]): Property | undefined {
   return inPublicOrder(sources.filter(isViewDateSource))[0];

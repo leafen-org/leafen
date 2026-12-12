@@ -131,11 +131,12 @@
     "prepare": "Shirya ma'ajiyata",
     "masterNote": "Babbar kalmar sirrinka ta bambanta da kalmar sirrinka ta Leafen, kuma idan ka manta da ita babu wanda zai iya dawo da ita.",
     "prepared": "An shirya don {{email}} · har zuwa {{until}}",
-    "steps": {
-      "item1": "A allon shiga na manhajar Bitwarden, zaɓi ‘Sabar da kanka’ sannan ka shigar da adireshin sabar da ke sama.",
-      "item2": "Ƙarƙashin ‘Ƙirƙiri asusu’, yi amfani da wannan imel ɗin kuma ka zaɓi sabuwar babbar kalmar sirri.",
+    "signupSteps": {
+      "item1": "Danna ‘Ƙirƙiri asusu a ma'ajiyar yanar gizo’ da ke ƙasa sannan ka zaɓi sabuwar babbar kalmar sirri don wannan imel ɗin.",
+      "item2": "A allon shiga na manhajar Bitwarden, zaɓi ‘Mai ɗaukar nauyin kansa’ sannan ka shigar da adireshin uwar garken da ke sama.",
       "item3": "Shiga da wannan imel ɗin da babbar kalmar sirri."
     },
+    "makeAccount": "Ƙirƙiri asusu a ma'ajiyar yanar gizo",
     "otherEmail": "Yi amfani da wata imel",
     "made_one": "{{email}} · an yi {{date}} · abu {{count}}",
     "made_other": "{{email}} · an yi {{date}} · abubuwa {{count}}",
@@ -148,7 +149,7 @@
     "resetWarning": "An share duk abin da ke cikin ma'ajiyar, har abada. Yi amfani da wannan kawai idan an manta da babbar kalmar sirri.",
     "resetConfirm": "Share",
     "keep": "Ajiye ta",
-    "footnote": "Idan manhajojin Bitwarden ba za su iya haɗawa ba, dole ne ‘Buɗe ba tare da yin shiga ba’ ya kasance a kunne a Saituna → Sabar → Manhajoji → Amfanin ma'ajiya. Mai kula da sabar zai iya kunna shi.",
+    "footnote": "Idan manhajojin Bitwarden ba za su iya haɗawa ba, ‘Buɗe ba tare da shiga ba’ yana buƙatar kasancewa a kunne a cikin Gudanar da uwar garke → Katalojin manhaja → Amfani da ma'ajiya. Mai gudanar da uwar garke zai iya kunna shi.",
     "loading": "Ana lodawa…",
     "noOrganization": "Ana amfani da ma'ajiyar a cikin ƙungiya; buɗe ta daga ɗaya daga cikin wuraren aikinta.",
     "shared": "Ma'ajiyoyin da aka raba",
@@ -306,6 +307,7 @@
       "lossKept": "Fayilolin da Leafen ba ya riƙe (SVG, HTML, fayiloli marasa komai)",
       "lossKeptWhy": "Ba a motsa su ba"
     },
+    "obsidianTitle": "Obsidian (Ajiye daga Nesa)",
     "obsidianSteps": {
       "item1": "Shigar da Remotely Save daga plugins na al’umma na Obsidian, sannan ka zaɓi WebDAV a matsayin sabis na nesa.",
       "item2": "Saka adireshin da ke ƙasa a matsayin adireshin uwar garke, sunan mai amfani da kalmar sirrin app ɗin, nau’in tabbatarwa basic, da zurfi ‘only supports depth 1’.",
@@ -347,6 +349,7 @@
     "unsaved": "Ba a ajiye ba tukuna",
     "notSaved": "An kasa ajiye",
     "notSavedNotice": "An kasa ajiye fayil ɗin. Sake gwadawa.",
+    "printFailed": "Ba a iya bugawa ba. Sake gwadawa.",
     "select": "Zaɓi"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Cire haɗi",
     "connected": "An haɗa da imel ɗinku da token ɗin API.",
     "notConnected": "Haɗa asusunku da imel ɗinku da token ɗin API.",
-    "credentialsOff": "Dole ne mai gudanarwa ya fara ba mutane damar haɗa asusu da wannan app (saitin app ɗin a cikin Saituna › Sabar › Manhajoji).",
+    "credentialsOff": "Dole ne mai gudanarwa ya fara barin mutane su haɗa asusu da wannan manhaja (saitunan manhajar a Gudanar da uwar garke → Katalojin manhaja).",
     "credentialsMissing": "Haɗa asusun Confluence da farko.",
     "load": "Nuna wurare",
     "loadingSpaces": "Ana karanta wuraren shafin yanar gizo…",
@@ -608,11 +611,21 @@
     "printFailed": "Ba a iya bugawa ba",
     "downloadFailed": "Ba a iya saukarwa ba",
     "openElsewhere": "Ana buɗe sauran fayiloli daga shafukansu: wannan taga tana gyara fayil ɗin da ka buɗe a nan.",
+    "newElsewhere": "Ana ƙirƙirar sabbin takardu a cikin Ɗakin Karatu na Leafen → Takardu, da “Sabuwar takarda”: wannan taga tana gyara fayil ɗin da ka buɗe a nan.",
     "exportElsewhere": "Ba a iya fitar da wasu tsarin fayiloli daga nan ba. Zazzage fayil ɗin daga shafinsa, ko buga shi don adana shi a matsayin PDF."
   },
   "outsideAddress": {
-    "administrator": "Kunna Tailscale (adireshin jama’a kyauta) a ƙarƙashin Settings → Server → Access from outside: Leafen zai sami adireshin https, kuma wannan zai koma gare shi.",
-    "member": "Da zarar mai kula da uwar garke ya kunna Settings → Server → Access from outside, Leafen zai sami adireshin https kuma wannan zai koma gare shi. Ka roƙe shi ya yi haka.",
+    "administrator": "Kunna Tailscale (adireshin jama'a kyauta) a ƙarƙashin Gudanar da uwar garke → Shiga daga waje: Leafen zai sami adireshin https, kuma wannan zai canza zuwa gare shi.",
+    "member": "Da zarar mai gudanar da uwar garke ya kunna Gudanar da uwar garke → Shiga daga waje, Leafen zai sami adireshin https kuma wannan zai canza zuwa gare shi. Ka roƙe su su yi haka.",
     "turnOn": "Kunna shiga daga waje"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Fayil ɗin ya lalace ko ba takardar PDF ba ce.",
+      "docx": "Fayil ɗin ya lalace ko ba takardar Word ba ce.",
+      "pptx": "Fayil ɗin ya lalace ko ba gabatarwar PowerPoint ba ce.",
+      "hangul": "Fayil ɗin ya lalace ko ba takardar Hangul ba ce."
+    },
+    "next": "Sauke shi don buɗe shi da wata manhaja."
   }
 }

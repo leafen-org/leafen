@@ -15,7 +15,7 @@ import { DATE_FORMATS, DateChoiceRow, DateDraftInput, DateSwitchRow, DateZoneRow
 import { pickInRange, rangeCalendarMarks, shownCalendarDays, type DateRangeEnd } from "./dateRangeCalendar";
 import { useSingleWrite } from "./useSingleWrite";
 import { refusedText } from "./DateDraftTip";
-import { DateEditorFrame } from "./DateEditorFrame";
+import { DateEditorFrame, DateReminderGuide } from "./DateEditorFrame";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { PropertyDateDeadline } from "./PropertyDateDeadline";
 import { DateValueLine, storedDateReminder } from "./DateValueMarks";
@@ -46,7 +46,7 @@ export function PropertyDateCell({
   autoFocus?: boolean;
   /** A database template's date, which may be today or now "when duplicated". */
   templateValues?: boolean;
-  /** What an empty date's button says, as a new list row's "마감일 추가" (Notion's, seen 2026-11-05). */
+  /** What an empty date's button says, as a new list row's "마감일 추가". */
   emptyLabel?: string;
   /** Standing in a line of words (a new list row's date): its button as wide as what it says, bare. */
   inline?: boolean;
@@ -60,7 +60,7 @@ export function PropertyDateCell({
   const dateFormat = prop.config?.dateFormat;
   const timeFormat = prop.config?.timeFormat;
   // The editor's inputs keep the date's own clock, its day as written, while
-  // its calendar marks the day the date shows on for the reader, as Notion's.
+  // its calendar marks the day the date shows on for the reader.
   const selected = writtenDate(value);
   const shownDay = shownDate(value)?.date ?? null;
   const [open, setOpen] = useState(false);
@@ -69,8 +69,8 @@ export function PropertyDateCell({
   // A date given a time takes its day's clock (clockForDay).
   const [time, setTime] = useState(() => extractTime(value) || timeFor(value));
   const [dateDraft, setDateDraft] = useState("");
-  // An empty date's input shows today as Notion's does; left as it is, the
-  // date stays empty.
+  // An empty date's input shows today; left as it is, the date stays
+  // empty.
   const [todayDraft, setTodayDraft] = useState("");
   const [timeDraft, setTimeDraft] = useState("");
   const [includeEnd, setIncludeEnd] = useState(() => !!extractEnd(value));
@@ -81,8 +81,8 @@ export function PropertyDateCell({
   // The end being edited, which the calendar marks in full.
   const [activeEnd, setActiveEnd] = useState<DateRangeEnd>("start");
   const inputsRef = useRef<HTMLDivElement>(null);
-  // A new date takes its property's reminder, as Notion's "알림" in the
-  // property's settings sets it (seen 2026-10-05); a date already set keeps its own.
+  // A new date takes its property's reminder, as "알림" in the property's
+  // settings sets it; a date already set keeps its own.
   const initialReminder = () => isEmptyDate(value)
     ? String((prop.config as { defaultReminder?: unknown } | undefined)?.defaultReminder ?? "") : storedDateReminder(value);
   const [reminder, setReminder] = useState(initialReminder);
@@ -97,11 +97,11 @@ export function PropertyDateCell({
   // One pick is one write (useSingleWrite).
   const write = useSingleWrite(value, onCommit);
 
-  // A reminder, as in Notion, reminds the person who sets it; it keeps the
-  // time zone it was set in and follows the date while it stays a valid
-  // choice for it. A date that keeps its own time zone keeps it through an
-  // edit, and its reminder follows that zone; a zone chosen for the date keeps
-  // its written times, as Notion's does.
+  // A reminder reminds the person who sets it; it keeps the
+  // time zone it was set in and follows the date while it stays a valid choice
+  // for it. A date that keeps its own time zone keeps it through an edit, and
+  // its reminder follows that zone; a zone chosen for the date keeps its
+  // written times.
   function commitValue(next: string | null, nextReminder = reminder, zone = ownZone, nextDeadline = deadline) {
     // A time written with an offset of its own and no zone (an agent's, the API's) keeps it as a fixed clock until a
     // zone is chosen; any other keeps its zone by name, the device's for one on none or on its clock (writerClock.ts).
@@ -168,7 +168,7 @@ export function PropertyDateCell({
 
   function closeMenu() { setOpen(false); }
 
-  // Picking a day keeps the editor open, as in Notion; clearing closes it.
+  // Picking a day keeps the editor open; clearing closes it.
   function commitDate(date: Date | null, o: { time?: string; shownDay?: Date } = {}) {
     if (!date) {
       commitValue(null);
@@ -213,15 +213,15 @@ export function PropertyDateCell({
 
   function setTimeEnabled(enabled: boolean) {
     setIncludeTime(enabled);
-    // An empty date given a time becomes today at it, as Notion's (seen 2026-11-05).
+    // An empty date given a time becomes today at it.
     const day = selected ?? (enabled ? new Date() : null);
     if (!day) return;
     if (!enabled) {
       commitValue(buildValue(day, { includeTime: false }));
       return;
     }
-    // Its start and end take its day's clock, whatever time it had before
-    // (Notion's, seen 2026-11-14: a day picked, then a time, is 9:00).
+    // Its start and end take its day's clock, whatever time it had
+    // before.
     const clock = clockForDay(dateKey(day));
     setTime(clock);
     setEndTime(clock);
@@ -243,14 +243,14 @@ export function PropertyDateCell({
   }
 
   // An empty date given an end becomes today to today at once, so the next
-  // day picked is its end, as Notion's (seen 2026-10-06).
+  // day picked is its end.
   function setEndEnabled(enabled: boolean) {
     const start = selected ?? (enabled ? new Date() : null);
     const end = start ? chronologicalEnd(start, selected ? endKey : dateKey(start)) : { key: endKey, time: endTime };
     setIncludeEnd(enabled);
     if (enabled) showEnd(end.key, end.time, start);
     // Its start stays the end being set, its field ringed; a later day picked
-    // then ends the range and takes the ring (Notion's, seen 2026-11-08).
+    // then ends the range and takes the ring.
     if (enabled) setActiveEnd("start");
     if (start) commitValue(buildValue(start, { includeEnd: enabled, endKey: end.key, endTime: end.time }));
     if (!selected && start) setDateDraft(dayDraft(start));
@@ -277,7 +277,7 @@ export function PropertyDateCell({
   // A day pressed is that day on the date's own clock, while the calendar
   // marks the reader's days (shownCalendarDays). With an end, it replaces the
   // end being set, the ends kept in order, and the ring passes to the other
-  // end (pickInRange), as Notion's (seen 2026-11-14).
+  // end (pickInRange).
   function pickDay(picked: Date) {
     if (!includeEnd || !selected || !shownDay) {
       setActiveEnd("start");
@@ -293,8 +293,8 @@ export function PropertyDateCell({
     setFocusKey(dateKey(picked));
     commitValue(buildValue(start, { endKey: end.key, endTime: end.time, includeEnd: true }));
   }
-  // An empty date shows today as the chosen day, as Notion's (seen
-  // 2026-11-02) — it is written only once picked.
+  // An empty date shows today as the chosen day — it is written
+  // only once picked.
   const rangeMarks = includeEnd && shownDay
     ? rangeCalendarMarks(dateKey(shownDay), shownCalendarDays(value).end ?? endKey, activeEnd)
     : shownDay ? {} : { isSelected: (date: { toString(): string }) => date.toString() === dateKey(new Date()) };
@@ -311,8 +311,8 @@ export function PropertyDateCell({
   }
 
   // An empty date takes today on its own clock with the reminder, zone or
-  // deadline chosen for it, as Notion's reminder does (seen 2026-11-02); a
-  // template's, which may say "today" instead, is picked first as before.
+  // deadline chosen for it; a template's, which may say "today" instead,
+  // is picked first as before.
   const emptyTemplate = Boolean(templateValues) && !selected;
   function chosenStart() {
     if (selected) return buildValue(selected);
@@ -374,8 +374,8 @@ export function PropertyDateCell({
       </button>
       {open && !readOnly && (
         <DateEditorFrame label={t("propertyCell:editDateProperty")} triggerRef={triggerRef} onClose={() => closeMenu()}>
-            {/* With a time, each end is one field "2026. 11. 8. | 오전 9:00", start over end, as Notion's
-                (seen 2026-11-02); without, the days side by side. */}
+            {/* With a time, each end is one field "2026. 11. 8. | 오전 9:00", start over end; without,
+                the days side by side. */}
             <div ref={inputsRef} className={editorStyles.inputs} data-date-inputs="" data-single={!includeTime && !includeEnd ? "true" : undefined}
               data-timed={includeTime ? "true" : undefined}
               onFocus={(event) => setActiveEnd((event.target as HTMLElement).dataset.dateInput?.startsWith("end") ? "end" : "start")}>
@@ -420,7 +420,7 @@ export function PropertyDateCell({
               onPick={date => pickDay(localDate(date))} {...rangeMarks}
               weekStart={weekStart} label={t("propertyCell:editDateProperty")}
               previousLabel={t("propertyCell:prevMonth")} nextLabel={t("propertyCell:nextMonth")}
-              classes={{ head: editorStyles.calendarHead, nav: dateSheet.calendarNav, weekdays: styles.dateWeekdays, grid: styles.dateGrid }}
+              classes={{ head: `${editorStyles.calendarHead} ${dateSheet.calendarHead}`, nav: dateSheet.calendarNav, weekdays: styles.dateWeekdays, grid: styles.dateGrid }}
               headerExtra={<button type="button" data-date-now onClick={commitNow}>
                 {includeTime ? t("propertyCell:now") : t("propertyCell:today")}
               </button>} />
@@ -450,7 +450,7 @@ export function PropertyDateCell({
               <button type="button" className={editorStyles.clearRow} data-date-clear onClick={() => commitDate(null)}>
                 {t("propertyCell:clearDate")}
               </button>
-              {/* Leafen's deadline rows stand where Notion's foot line ("리마인더에 대해 알아보기") does. */}
+              {/* The deadline rows stand at the window's foot. */}
               {templateValues ? null : (
                 <div className={editorStyles.foot}>
                   <PropertyDateDeadline deadline={deadline} rowId={rowId} propertyId={prop.id}
@@ -461,6 +461,7 @@ export function PropertyDateCell({
                     }} />
                 </div>
               )}
+              <DateReminderGuide />
             </div>
         </DateEditorFrame>
       )}
@@ -486,8 +487,7 @@ function timeFor(value: unknown) {
 /**
  * A day and its time as one field split by a faint line, or the day's field
  * alone — in the same box either way, so switching the time on keeps the
- * day's field and its focus (re-made, it took the focus and the ring to the
- * start, unlike Notion's, seen 2026-11-12).
+ * day's field and its focus.
  */
 function DatePair({ timed, active, children }: { timed: boolean; active: boolean; children: ReactNode }) {
   const [day, clock] = Children.toArray(children);

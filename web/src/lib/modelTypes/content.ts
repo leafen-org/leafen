@@ -53,13 +53,13 @@ export interface TextSpan {
   strikethrough?: boolean;
   code?: boolean;
   color?: string; // text color, e.g. "red"; an older span may hold its background here
-  /** Its background, e.g. "blue_background", kept apart from its text color as in Notion. */
+  /** Its background, e.g. "blue_background", kept apart from its text color. */
   background?: string;
   link?: string;
   commentId?: string;
   mention?: "page" | "database" | "custom_emoji" | "date" | "person" | "external" | "template" | "automation";
   pageId?: string;
-  /** A page mention's block on that page, which it names and opens at, as Notion's link to a block. */
+  /** A page mention's block on that page, which it names and opens at, as a link to a block does. */
   blockId?: string;
   databaseId?: string;
   customEmojiId?: string;
@@ -77,8 +77,8 @@ export interface TextSpan {
   userId?: string;
   iconUrl?: string;
   /**
-   * What a mention of an outside page keeps of its preview, as Notion's link
-   * mention: the site's name, drawn grey before its title, and the page's
+   * What a mention of an outside page keeps of its preview: the site's name,
+   * drawn grey before its title, and the page's
    * description and picture, which its card shows.
    */
   provider?: string;
@@ -86,7 +86,7 @@ export interface TextSpan {
   imageUrl?: string;
   equation?: string;
   /**
-   * A piece with no characters, as Notion keeps one: an inline equation with
+   * A piece with no characters, kept as it was made: an inline equation with
    * no expression, or a text piece with no words (a code block page Markdown
    * made with nothing in it). Its text is "", and the block's collaborative
    * text holds it as an embed (collaborationCrdtCodec).
@@ -254,7 +254,7 @@ export type AutomationValueExpression =
    */
   | { kind: "literal"; value: unknown; spans?: TextSpan[]; mode?: "add" | "remove" | "toggle" }
   | { kind: "execution_time" }
-  /** The day the run began, without a time: Notion's "자동 실행된 날짜". */
+  /** The day the run began, without a time: "자동 실행된 날짜". */
   | { kind: "execution_date" }
   | { kind: "formula"; expression: string }
   | { kind: "variable"; name: string }
@@ -325,14 +325,14 @@ export interface EditPagesAutomationAction {
   changes: AutomationPropertyChange[];
 }
 
-/** Archives the pages it names, Notion's "페이지 보관하기…": those an edit would name, and nothing set on them. */
+/** Archives the pages it names, "페이지 보관하기…": those an edit would name, and nothing set on them. */
 export interface ArchivePagesAutomationAction {
   id: string;
   type: "archive_pages";
   target: EditPagesAutomationAction["target"];
 }
 
-/** Sets the icon of the page it ran for, Notion's "페이지 아이콘 편집…": an emoji, a built-in icon or the workspace's emoji
+/** Sets the icon of the page it ran for, "페이지 아이콘 편집…": an emoji, a built-in icon or the workspace's emoji
  *  (its id); none until chosen. */
 export interface SetPageIconAutomationAction {
   id: string;
@@ -354,7 +354,7 @@ export interface SendNotificationAutomationAction {
   recipientIds: string[];
   recipientSources?: import("@/interactiveAutomationWire.generated").InteractiveAutomationRecipientSource[];
   /** Whom its card's chip names — people picked ("특정 사용자") or a person property ("사용자 속성") — kept while
-   *  none is chosen yet, as Notion's (seen 2026-11-21); without it the recipients say. */
+   *  none is chosen yet; without it the recipients say. */
   recipientKind?: "people" | "property";
   message: string;
   /** The words as one formula, computed as it runs; then the message is empty (interactive_automation_message.go). */
@@ -415,7 +415,7 @@ export interface OpenPageAutomationAction {
   pageId: string;
   /** "이 페이지": the page the button is on, or the row whose button was pressed; or the page an earlier step adds. Then pageId is "". */
   target?: "trigger_page" | AutomationAddedPageTarget;
-  /** Where it opens: beside the page, over it (none named, Notion's default), or in its place. */
+  /** Where it opens: beside the page, over it (none named, the default), or in its place. */
   openIn?: "side_peek" | "center_peek" | "full_page";
 }
 
@@ -424,7 +424,7 @@ export interface OpenFormAutomationAction {
   type: "open_form";
   databaseId: string;
   viewId: string;
-  /** Where its answer page opens, as a page's (none named: over the page, Notion's default). */
+  /** Where its answer page opens, as a page's (none named: over the page, the default). */
   openIn?: "side_peek" | "center_peek" | "full_page";
 }
 

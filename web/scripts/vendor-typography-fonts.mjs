@@ -38,7 +38,7 @@ const families = [
     face: 'Leafen Inter',
     upstreamFace: 'Inter',
     requestClass: 'shared-on-demand',
-    // Its italic too, which Notion's system face draws (seen 2026-10-30).
+    // Its italic too, which the system face draws.
     cssUrl: 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap',
   },
   {
@@ -70,8 +70,8 @@ const families = [
     cssUrl: 'https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@100..900&display=swap',
   },
   // The serif page's and the code's faces:
-  // Source Serif 4 for Notion's Lyon Text, which is not open, with Noto Serif
-  // for each CJK script, and iA Writer Mono, Notion's own code face.
+  // Source Serif 4, an open serif, with Noto Serif
+  // for each CJK script, and iA Writer Mono for code.
   {
     id: 'serif',
     face: 'Leafen Source Serif 4',
@@ -188,8 +188,8 @@ function parseFaces(css, family) {
   });
 }
 
-// Arrows and mathematical operators (≥ ≤ ≠ → ⇒ ∞ …) that Inter lacks are drawn by the device's own face, as Notion's
-// system face draws them (seen 2026-11-18 in Chrome at 1440, dpr 1: ≥ ≤ ≠ 8.67 wide at 14px, → 12.53), not full-width
+// Arrows and mathematical operators (≥ ≤ ≠ → ⇒ ∞ …) that Inter lacks are drawn by the device's own face
+// (≥ ≤ ≠ 8.67 wide at 14px, → 12.53), not full-width
 // by the CJK sans faces (14): those faces do not claim them, so they fall through to --font-ui's system tail
 // (typography.css). The serif CJK faces keep theirs, behind Source Serif 4.
 const systemSymbolRanges = [[0x2190, 0x22ff]];

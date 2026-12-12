@@ -20,9 +20,9 @@ const NO_GROUPS: readonly string[] = [];
  * window holding it and the page with it — a docked view settings' "←" and
  * "×" by its "새 정렬" and "필터 추가" lists (2026-11-18). Told the body, it
  * hides nothing: what shuts the page from assistive tools is a modal layer's
- * alone (overlayLayer.ts), as Notion's open "정렬 기준" and "필터 기준" lists
- * leave its page, the docked panel's "뒤로" and "닫기" and the menu's "고급
- * 필터 추가" in the tree (seen 2026-11-18 at 1440, docked and as a popover).
+ * alone (overlayLayer.ts), so the open "정렬 기준" and "필터 기준" lists leave
+ * the page, the docked panel's "뒤로" and "닫기" and the menu's "고급 필터
+ * 추가" in the tree, docked and as a popover.
  * Aria reads it besides only for a blur into its popover, which these pickers,
  * closing on no blur and holding no value, do not act on.
  */
@@ -43,15 +43,14 @@ export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf,
   firstKey?: string; commitTab?: boolean;
   /**
    * Whether a row is highlighted before the arrows move: a picker whose rows
-   * Notion leaves plain says no. "searched": none as it opens; once its search
+   * stay plain says no. "searched": none as it opens; once its search
    * changes, the first row it then lists, a search's or, the search cleared,
-   * the unsearched list's (Notion's "페이지 위치:" and move window).
+   * the unsearched list's ("페이지 위치:" and the move window).
    */
   highlightFirst?: boolean | "searched";
-  /** How the arrows go on past an end, as the picker's Notion list does:
-   * round to the other end ("round", the people lists), round through no
-   * row lit, the field's own step ("throughNone", the link and invite
-   * fields), or not at all ("stop", search) — seen 2026-11-14. */
+  /** How the arrows go on past an end: round to the other end ("round", the
+   * people lists), round through no row lit, the field's own step
+   * ("throughNone", the link and invite fields), or not at all ("stop", search). */
   wrap?: "round" | "throughNone" | "stop";
   /** Enter with no row lit: what the picker does instead of closing (a
    * people list nothing, an invite field its own Enter). */
@@ -80,7 +79,7 @@ export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf,
   // A touch that ends at the field's very middle is a screen reader's tap to
   // Aria (VoiceOver taps there), which toggles the list: the list closed, and
   // the picker with it — a phone's people sheet shut as its search field was
-  // tapped, its typed name then going nowhere (seen 2026-12-02, a tap at the
+  // tapped, its typed name then going nowhere (a tap at the
   // middle in a Pixel-sized Chromium; one off the middle kept it open). These
   // pickers' lists stand open while they do, so such a tap only takes the
   // field, as any tap does.
@@ -89,7 +88,7 @@ export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf,
   const { listBoxProps } = useListBox({ ...options, ...ariaScrollsNothing, shouldFocusWrap, shouldFocusOnHover: false,
     autoFocus: open && state.isOpen ? options.autoFocus : false,
     escapeKeyBehavior: "none", keyboardDelegate: delegate }, state, listRef);
-  // Its rows scroll as Notion's menus scroll theirs, in the list or the popover around it.
+  // Its rows scroll as every menu's do, in the list or the popover around it.
   useKeyWalkScroll(popoverRef ?? listRef, state.selectionManager.focusedKey);
   // A row's press selects it, as Aria's option's, which picks it (`onChange`).
   drawPickerRows(state, listBoxProps, key => state.selectionManager.replaceSelection(key));
@@ -126,8 +125,8 @@ export function useNativeAutocomplete<T>({ items, query, onQuery, keyOf, textOf,
   }, [open, query, firstKey, highlightFirst, state.collection, state.disabledKeys, delegate]);
   const keepPlace = useKeptRowPlace(state, rowGroup, rowsReading);
   // Whether the arrows moved the highlight last, since the list opened or its
-  // search changed: the list says so (`data-keyed`) for the lists Notion
-  // rings the arrows' row in (select options, search, link field, CSV place,
+  // search changed: the list says so (`data-keyed`) for the lists that ring
+  // the arrows' row (select options, search, link field, CSV place,
   // filter properties); the pointer taking the highlight ends it.
   const [keyed, setKeyed] = useState(false);
   useEffect(() => setKeyed(false), [open, rowGroup ? "" : query]);

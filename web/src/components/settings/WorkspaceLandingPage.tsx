@@ -46,19 +46,15 @@ class LandingPageRefused extends Error {
 }
 
 /**
- * The page people who join the workspace open first, as Notion's
- * "사용자 지정 랜딩 페이지" under 일반 (seen 2026-10-05): a button naming it
+ * The page people who join the workspace open first: a button naming it
  * (or "페이지 선택하기") opens a list of recently edited pages to filter by
  * title, each with the pages above it under its title, and "+ 새 페이지
- * 생성하기"; "초기화" beside the button lets the chosen one go (seen
- * 2026-11-09). A member who can't read the chosen page starts as usual.
+ * 생성하기"; "초기화" beside the button lets the chosen one go. A member who can't read the chosen page starts as usual.
  * A page chosen or let go shows at once and goes to the server behind it; a
  * refused one puts back the page before, its row saying why
  * (lib/shownChanges.ts). The list stays open until the answer: a page some
  * people who join couldn't open is refused, the list kept for another and
- * Notion's red words under the button (seen 2026-11-14: a private page,
- * shared with one person or none, and a page of a teamspace the rest of the
- * workspace has no access to); a taken one closes it. Making a new page
+ * red words under the button; a taken one closes it. Making a new page
  * waits for the server: it is shared with the whole workspace first.
  */
 export function WorkspaceLandingPage({ session, workspace, canManage, onChoose, onOpenPage }: {
@@ -145,14 +141,12 @@ export function WorkspaceLandingPage({ session, workspace, canManage, onChoose, 
   }
 
   // Its list floats over the settings window, 250px from the button's start
-  // 4px under it, turned over it where the room under it is short — Notion's
-  // (seen 2026-11-14 in a 723 window: 332..529 under a button at 300..328,
-  // 315..512 over one at 516..544). Inside the panel, it was cut off at the
-  // window's foot and scrolled with the rows (2026-11-12). It keeps the place
+  // 4px under it, turned over it where the room under it is short.
+  // Inside the panel, it was cut off at the
+  // window's foot and scrolled with the rows. It keeps the place
   // it opened at in its row as the button moves in it — a page shown chosen
   // changes the button's width, a refused one's red words move it to the
-  // side's start — as Notion's stays (seen 2026-11-14: at 1111 while the
-  // button went to 1035.5); the row moving, as the window scrolls, takes it
+  // side's start; the row moving, as the window scrolls, takes it
   // along, and a window of another size places it again.
   const opened = useRef<{ top: number; left: number; width: number; height: number; viewport: PopoverViewport } | null>(null);
   function openedAt(viewport: PopoverViewport): PopoverRect {
@@ -196,7 +190,7 @@ export function WorkspaceLandingPage({ session, workspace, canManage, onChoose, 
     });
   }
 
-  // A new page is Notion's (seen 2026-11-09): "〈workspace〉에 오신 것을
+  // A new page: "〈workspace〉에 오신 것을
   // 환영합니다!" among the maker's private pages, everyone in the workspace
   // reading it, chosen, and opened in place of the settings with the caret at
   // its title's end.
@@ -230,9 +224,9 @@ export function WorkspaceLandingPage({ session, workspace, canManage, onChoose, 
     const known = pagesById[page.id];
     return known ? pagePlace(known, pagesById) : [];
   };
-  // The list is a menu with its filter, as Notion's: ↑↓ move its highlight
+  // The list is a menu with its filter: ↑↓ move its highlight
   // from the filter and Enter takes it, none lit as it opens or as the
-  // filter is typed (seen 2026-11-14).
+  // filter is typed.
   const rows: Row[] = [...(results ?? []), "create"];
   const menu = useNativeMenu<Row>({ items: rows, open, menuRef, label: t("landingPageField"), focusOwnerRef: filterRef,
     focusOnOpen: !touch, ownerSearches: false, disabledKeys: busy ? rows.map(rowKey) : [],
@@ -282,7 +276,7 @@ export function WorkspaceLandingPage({ session, workspace, canManage, onChoose, 
         <strong id={labelId}>{t("landingPageField")}</strong>
         <span>{t("landingPageDescription")}</span>
       </div>
-      {/* Notion's control side (seen 2026-11-14): "초기화" and the button,
+      {/* The control side: "초기화" and the button,
           and under them, 8px down, the red words of a refused page, the
           side then a quarter of the row less 3px (its 1:3 share beside the
           words, 12px apart) with the button at its start. */}

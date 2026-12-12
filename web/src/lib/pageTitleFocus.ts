@@ -11,10 +11,9 @@ let pending: { pageId: string; cancel: () => void } | null = null;
 /**
  * Whether a view's "+ 새 페이지" makes its row by opening the row's own page,
  * its empty title taking the caret, rather than a row or card to name in
- * place: on a touch screen, a phone's or a tablet's, as Notion's (seen
- * 2026-11-14 in iPad Safari 834: a table's, a board column's and a list's
- * "+ 새 페이지" opened the new row's whole page, its title focused; a
- * phone's table the same at 402).
+ * place: on a touch screen, a phone's or a tablet's, where naming a row in
+ * a narrow cell is hard (a table's, a board column's and a list's "+ 새
+ * 페이지" open the new row's whole page, its title focused).
  */
 export function newRowOpensItsPage() {
   return touchScreen();
@@ -128,8 +127,8 @@ export function whenPageTitleCanTakeFocus(pageId: string, title: () => HTMLEleme
 }
 
 // What is typed while a new page is being made waits in a field of its own
-// and goes into the new page's title once it opens, as Notion's new page
-// takes typing at once (2026-10-16: typing right after "new page" went into
+// and goes into the new page's title once it opens, so a new page takes
+// typing at once (2026-10-16: typing right after "new page" went into
 // the page being left, replacing a block selected there, or lost its first
 // words). The field takes IME composition like any text field.
 //
@@ -179,7 +178,7 @@ function keepPaste(event: ClipboardEvent) {
 
 function keepHeldKey(event: KeyboardEvent) {
   const last = heldPastes.at(-1), keyLast = last && !(last.data instanceof DataTransfer) && last.at >= (held?.value.length ?? 0);
-  const key = held ? heldKey(event, keyLast ? "key" : held.value || heldPastes.length || held.hasAttribute("data-for-new-tab") ? "typed" : "none") : null;
+  const key = held ? heldKey(event, keyLast ? "key" : held.value || heldPastes.length ? "typed" : "none") : null;
   if (!key || !held) return;
   event.preventDefault(); event.stopImmediatePropagation();
   heldPastes.push({ at: held.selectionStart, data: key });
@@ -188,10 +187,9 @@ function keepHeldKey(event: KeyboardEvent) {
 /**
  * Starts holding what is typed until the new page's title takes it; `focus`
  * false holds it without taking the focus, so a touch screen's keyboard
- * stays down (holdTypingWhileRowOpens); `forNewTab` holds the app's shortcut
- * pressed first too, for a page opening in a new tab (newTabTyping.ts).
+ * stays down (holdTypingWhileRowOpens).
  */
-export function holdTypingForNewPage(focus = true, forNewTab = false) {
+export function holdTypingForNewPage(focus = true) {
   if (typeof document === "undefined") return;
   stopWaitingForFocus?.();
   stopWaitingToHold();
@@ -209,7 +207,6 @@ export function holdTypingForNewPage(focus = true, forNewTab = false) {
     document.body.append(held);
   }
   held.value = "";
-  held.toggleAttribute("data-for-new-tab", forNewTab);
   heldPastes = []; heldLeft = false; heldForPlace = false; untaken = null;
   document.addEventListener("pointerdown", noteLeftHeld, true);
   if (focus) held.focus({ preventScroll: true });
@@ -243,10 +240,9 @@ export async function holdTypingWhile<T>(make: () => Promise<T>, focus = true): 
 /**
  * Holds typing while make() makes a database's row that opens at its page's
  * title. On a touch screen nothing takes the focus at the press, so the
- * keyboard stays down and the title takes the caret once the page opens, as
- * Notion's (seen 2026-11-14 in iPhone Safari at 402pt and on an iPad at 834:
- * "+ 새 페이지" left the new row's empty title focused, the screen its whole
- * height); a pointer's screen holds what is typed as for any new page.
+ * keyboard stays down and the title takes the caret once the page opens ("+
+ * 새 페이지" leaves the new row's empty title focused); a pointer's screen
+ * holds what is typed as for any new page.
  */
 export function holdTypingWhileRowOpens<T>(make: () => Promise<T>): Promise<T> {
   return holdTypingWhile(make, !touchScreen());
@@ -262,7 +258,7 @@ let madeFrom = "";
 /**
  * A press on what stands over a page being made at its title
  * (holdTypingWhile) — the add window, still making it — is a press on the
- * page's body, as on Notion's, whose window is gone by then: the body takes
+ * page's body, as if the window were gone by then: the body takes
  * the caret there once the page opens, not the title, and what is typed
  * meanwhile waits for it (2026-11-13: a press on the window in that moment
  * took the focus from what was held, and the typing after it went nowhere).
@@ -337,8 +333,8 @@ export function takePageFramePress(main: Element, target: EventTarget) {
  * A press on a page still opening went nowhere, with what was typed next
  * (2026-11-05, right after "new page"), or to the page's end, far below where
  * it was pressed (2026-11-10): what is typed waits, and the body takes the
- * caret where it was pressed as soon as it is the opened page's — Notion's
- * first press on a page just opened puts it there (seen 2026-11-10).
+ * caret where it was pressed as soon as it is the opened page's, as a first
+ * press on a page just opened should.
  */
 function holdTypingForBody(point: { x: number; y: number }, leaving = making > 0 ? window.location.href : null) {
   // While a page is being made the one showing is being left: it isn't asked.
@@ -355,7 +351,7 @@ function holdTypingForBody(point: { x: number; y: number }, leaving = making > 0
 export function holdingTyping() { return waitingToHold() || (held !== null && document.activeElement === held); }
 
 /** Whether what is held is for a page being made or opened elsewhere, the page shown being left: a press there isn't its own. What waits for a place
- *  in it (holdTypingUntilFocus: its title's caret as it opens, a line still coming, a field) gives way to a press there, as on Notion's page. */
+ *  in it (holdTypingUntilFocus: its title's caret as it opens, a line still coming, a field) gives way to a press there. */
 export function holdingTypingForAnotherPage() { return holdingTyping() && (making > 0 || (held !== null && !heldForPlace)); }
 
 /** Whether a syllable is being made in what is held. */
@@ -534,14 +530,14 @@ export function typeHeldTypingIntoTitle() {
 /**
  * Where a title sends the caret in its body: the first line ("start", an
  * arrow key), the first line selected ("select", select-all), or a new first
- * line ("new", Enter — Notion's, seen 2026-11-01: typed above the lines
- * already there), made with no caret in a body kept unseen ("unseen",
+ * line ("new", Enter: typed above the lines already there; "room", a press on an empty body's room: no step of the page's
+ * history while nothing is written on it, unwrittenFirstLine.ts), made with no caret in a body kept unseen ("unseen",
  * pageBodyFrame.ts). "again" is that Enter asking once more while what is
  * typed waits for the body: it goes to the line the Enter made, made now only
  * if the body had none to give it then (2026-11-07: on a busy machine each
  * ask made one more empty line, a letter in one and the rest in another).
  */
-export type BodyFocus = "start" | "select" | "new" | "again" | "unseen";
+export type BodyFocus = "start" | "select" | "new" | "room" | "again" | "unseen";
 
 /**
  * A title's Enter goes to the body of its page, which may still be opening:
@@ -560,8 +556,8 @@ export function enterBodyFromTitle(title: HTMLElement | null, focusBody: (select
 
 /**
  * On a phone, a page just made scrolls its title up to where the options over
- * it stood, as Notion's (seen 2026-11-01: 40px, the title just under the top
- * bar and "아이콘 추가 · 커버 추가 · 댓글 추가" scrolled away above it).
+ * it stood (40px, the title just under the top bar and "아이콘 추가 · 커버
+ * 추가 · 댓글 추가" scrolled away above it).
  */
 export function scrollPastPageOptionsOnPhone(title: HTMLElement) {
   if (!title.closest('[data-phone="true"]')) return;

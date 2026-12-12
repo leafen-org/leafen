@@ -29,6 +29,7 @@
   "saved": "The proxy is saved and in use",
   "loading": "Loading the network proxy…",
   "managedByApp": "This server is the desktop app’s own: its proxy is set in the app’s settings, Server accounts → Network proxy.",
+  "phoneServer": "This server is the phone’s own Leafen: it connects out directly, with no proxy.",
   "readFailed": "The network proxy couldn’t be read",
   "saveFailed": "The network proxy couldn’t be saved"
 }

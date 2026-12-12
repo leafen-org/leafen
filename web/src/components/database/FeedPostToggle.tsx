@@ -8,15 +8,13 @@ import styles from "./FeedPostToggle.module.css";
 export type FeedToggleSave = (collapsed: boolean, known: Record<string, unknown>) => Promise<Record<string, unknown>>;
 
 /**
- * A toggle or a toggle heading in a feed post, as Notion's feed draws it
- * (seen 2026-11-17 in two tabs): open or shut as its page holds it, what is
- * inside it under it only while open, and opened or shut by its caret — on
- * its page too, as Notion's feed saves it (seen 2026-11-17 in two ways: open
- * after the feed was read again and on the row's page). The press draws it
- * at once; the page's write goes after the next frame, the last of quick
- * presses alone, and one the server refuses puts it back as the page holds
- * it. A reader who can't write the page (no `save`) opens it in the post only.
- * `line` is the toggle's own line, drawn as the post draws that kind.
+ * A toggle or a toggle heading in a feed post: open or shut as its page holds
+ * it, what is inside it under it only while open, and opened or shut by its
+ * caret — on its page too. The press draws it at once; the page's write goes
+ * after the next frame, the last of quick presses alone, and one the server
+ * refuses puts it back as the page holds it. A reader who can't write the page
+ * (no `save`) opens it in the post only. `line` is the toggle's own line,
+ * drawn as the post draws that kind.
  */
 export function FeedPostToggle({ blockId, shut, content, level, line, save, children }: {
   blockId: string;

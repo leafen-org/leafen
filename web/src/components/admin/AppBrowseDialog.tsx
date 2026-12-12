@@ -128,7 +128,7 @@ export function AppBrowseDialog({ session, reviewing, onRead, onClose, allowed, 
         <div className={browseStyles.browseCardText}>
           <span className={browseStyles.browseCardName}>{name(app)}</span>
           <span className={browseStyles.browseCardSummary}>{appText(app.summary, i18n.language)}</span>
-          {/* A built-in app is Leafen's own: one name, not "리펜 제작 · 리펜 제공" (2026-10-19). */}
+          {/* A built-in app is Leafen's own: one name, not "리펜 제작 · 리펜 제공". */}
           <span className={browseStyles.browseCardMeta}>{[
             ...(app.catalogKind === "builtin" ? [t("apps.trust.builtin")] : [t("apps.by", { developer: appDeveloperName(app.developer, i18n.language) }),
               app.catalogKind === "official" ? t("apps.catalogs.kind.official") : app.catalogName]),
@@ -324,6 +324,8 @@ function AppCatalogsPanel({ session, browse, busy, run }: {
       </form> : null}
       {opened === "bundle" ? <form className={browseStyles.browseForm} onSubmit={upload} data-app-catalog-upload>
         <h3 className={styles.permissionsTitle}>{t("apps.catalogs.uploadTitle")}</h3>
+        {/* A closed network reads its catalog again this way: the server keeps one catalog per key. */}
+        <p className={styles.note} data-app-catalog-upload-replaces>{t("apps.catalogs.uploadReplaces")}</p>
         <input value={bundle.name} placeholder={t("apps.catalogs.name")} aria-label={t("apps.catalogs.bundleName")} required
           onChange={(event) => setBundle({ ...bundle, name: event.target.value })} />
         <input value={bundle.publicKey} placeholder={t("apps.catalogs.publicKey")} aria-label={t("apps.catalogs.bundleKey")} required

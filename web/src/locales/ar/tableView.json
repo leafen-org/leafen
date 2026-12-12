@@ -10,6 +10,8 @@
   "editProperty": "تحرير الخاصية",
   "verified": "تم التحقق",
   "verifiedUntil": "حتى {{date}}",
+  "verifiedForTip": "قام <name>{{name}}</name> بالتحقق من {{start}} إلى {{end}} ({{time}})",
+  "verifiedOnTip": "قام <name>{{name}}</name> بالتحقق في {{date}}",
   "verificationFilterVerified": "تم التحقق",
   "verificationFilterExpired": "منتهي الصلاحية",
   "verificationFilterEmpty": "فارغ",

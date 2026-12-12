@@ -36,8 +36,8 @@
   background: color-mix(in srgb, currentColor 10%, transparent);
 }
 
-/* Backups off: Notion's light blue band with outlined blue buttons (its
-   published-site banner, seen 2026-10-02), with a close button. */
+/* Backups off: a light blue band with outlined blue buttons, as the
+   published-site banner's, with a close button. */
 .suggestion {
   display: flex;
   align-items: center;
@@ -106,20 +106,53 @@
 }
 
 /* On a phone a band of advice with words — a temporary address to go on at,
-   backups off, an update — takes one line: its words cut short with "…" and
-   its buttons beside them, a band 40 tall that leaves the page its room (a
-   temporary address's words took six lines, a quarter of a phone's screen,
-   2026-12-02). Leafen's own band, Notion has none; a desktop's stays whole. */
-:global([data-phone="true"]) .suggestion:has(> .text) {
-  flex-wrap: nowrap;
-  gap: 8px;
+   a login carried over to a new address, the app to open the page in,
+   backups off, an update — keeps its words whole up to three lines, its
+   buttons and close beside them while they leave the words three fifths of
+   the band, else under them at its end; words longer still end in "…" at
+   the third line and show whole when pressed (BandWords). A temporary
+   address's words took six lines, a quarter of a phone's screen;
+   cut to one line, the band saying a login had carried over to
+   a new address hid what had happened. A desktop's
+   stays whole. */
+:global([data-phone="true"]) .suggestion:not(.inScreen):has(> .text) {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px 8px;
   padding-block: 6px;
   padding-inline: 12px 6px;
 }
 
-:global([data-phone="true"]) .suggestion > .text {
-  flex: 1 1 0;
+:global([data-phone="true"]) .suggestion:not(.inScreen) > .text {
+  display: -webkit-box;
+  flex: 1 1 60%;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+:global([data-phone="true"]) .suggestion:not(.inScreen) > .text[data-whole] {
+  -webkit-line-clamp: none;
+}
+
+/* A band's buttons and its close, kept together (BandControls): as the
+   band's own on a desktop, one piece beside or under the words on a phone. */
+.controls {
+  display: contents;
+}
+
+:global([data-phone="true"]) .suggestion:not(.inScreen):has(> .text) > .controls {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
+/* The same advice as a line inside a screen (BackupOffLine — the start of a
+   Notion move, the server's settings) is no band over the page: on a phone
+   it keeps its whole words, its button under them, as a narrow window's
+   line does (2026-12-09: kept to one line, its words ran on past the move
+   window's right edge, which widened to hold them). */
+.inScreen {
+  border-radius: 6px;
 }

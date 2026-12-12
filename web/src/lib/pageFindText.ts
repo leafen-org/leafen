@@ -7,9 +7,8 @@ const PAST_ASCII = /[^\u0000-\u007f]/u;
 const collator = typeof Intl === "object" ? new Intl.Collator(undefined, { sensitivity: "base" }) : null;
 
 /**
- * Where page find finds a query in a text, as the browser's find (Notion's
- * page find) does: the letters its collation holds the same at the first
- * strength (seen 2026-11-16 in Chrome) — "strasse" finds "Straße", "lodz"
+ * Where page find finds a query in a text, as the browser's find does: the
+ * letters its collation holds the same at the first strength — "strasse" finds "Straße", "lodz"
  * "Łódź", "ae" "Æ", "da nang" "Đà Nẵng", "ελλαδα" "Ελλάδα", "елка" "ёлка",
  * "cafe" "ｃａｆｅ", "file" "ﬁle", "שלום" "שָׁלוֹם", "كتب" "كَتَبَ", "นำ" "น้ำ" —
  * which search across the workspace finds too (foldSearchText), but not the

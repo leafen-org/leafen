@@ -15,10 +15,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A workspace's invite link, as Notion's 설정 → 사람 "링크로 멤버 추가":
-// off until an owner turns it on, and anyone signed in who opens it joins as
-// a member at once, as Notion's does (2026-11-03 audit; it was a request an
-// owner admitted), admitted by the owner who turned it on. Turning it off,
+// A workspace's invite link, 설정 → 사람 "링크로 멤버 추가": off until an
+// owner turns it on, and anyone signed in who opens it joins as a member at
+// once (2026-11-03: it was a request an owner admitted), admitted by the
+// owner who turned it on. Turning it off,
 // or making a new link, ends the old one, and turning it on again makes a new
 // one. The link's key rides after "#", so no server or proxy log keeps it,
 // and the database keeps only its hash and its seal
@@ -166,7 +166,7 @@ func setWorkspaceInviteLink(app core.App, workspaceID, ownerID string, enabled, 
 	if err != nil {
 		return workspaceInviteLink{}, err
 	}
-	// The change is kept in the audit log as Notion's keeps it (organization_audit_invite_link.go).
+	// The change is kept in the audit log (organization_audit_invite_link.go).
 	action := workspaceInviteLinkAuditAction(found && stored.Enabled, enabled, rotate)
 	if err := recordWorkspaceInviteLinkAudit(app, workspaceID, ownerID, action, now); err != nil {
 		return workspaceInviteLink{}, err

@@ -16,8 +16,8 @@ import (
 // with its own offset, or a date whose time zone is named, keeps that clock:
 // adding to it counts on it, and it is written at its own offset. Results
 // keep the input's precision: a day stays a day, and a time on the viewer's
-// clock is written as its UTC instant. As in Notion, parseDate() and a day
-// given hours read on the viewer's clock.
+// clock is written as its UTC instant. parseDate() and a day given hours
+// read on the viewer's clock.
 
 type databaseFormulaMoment struct {
 	at      time.Time
@@ -164,10 +164,10 @@ func (moment databaseFormulaMoment) clock() time.Time {
 	return moment.at
 }
 
-// databaseFormulaDateUnit is a duration unit as Notion's date functions read
+// databaseFormulaDateUnit is a duration unit as the date functions read
 // it: a year, quarter, month, week, day, hour, minute, second or
 // millisecond, one or more, in any case and with nothing around it; any
-// other fails the formula (seen 2026-11-14: " days" fails, "Days" is days),
+// other fails the formula (" days" fails, "Days" is days),
 // as the editor's dateUnit (formulaDates.ts).
 func databaseFormulaDateUnit(value any) (string, error) {
 	if value == nil {
@@ -198,9 +198,9 @@ func databaseFormulaAddMonths(at time.Time, months int) time.Time {
 }
 
 // databaseFormulaCasualDays is how many days the fraction of a unit counts,
-// as Notion's dateAdd does: whole units go on the calendar, the rest as time
-// with a month of 30 days, a quarter of 91 and a year of 365 (seen
-// 2026-10-10: 1.5 months from January 1 is February 16).
+// in dateAdd: whole units go on the calendar, the rest as time
+// with a month of 30 days, a quarter of 91 and a year of 365 (1.5 months
+// from January 1 is February 16).
 var databaseFormulaCasualDays = map[string]float64{"years": 365, "quarters": 91, "months": 30, "weeks": 7, "days": 1}
 
 func (environment *databaseFormulaEnvironment) dateAdd(value, amountValue, unitValue any, sign float64) (any, error) {
@@ -212,7 +212,7 @@ func (environment *databaseFormulaEnvironment) dateAdd(value, amountValue, unitV
 	if !ok && environment.unreadableDate(value) {
 		return databaseFormulaDate{Text: databaseFormulaInvalidDate}, nil
 	}
-	// An empty amount leaves the date empty, as Notion's (seen 2026-10-10).
+	// An empty amount leaves the date empty.
 	if !ok || amountValue == nil || amountValue == "" {
 		return "", nil
 	}
@@ -234,7 +234,7 @@ func (environment *databaseFormulaEnvironment) dateAdd(value, amountValue, unitV
 	case "weeks":
 		at = at.AddDate(0, 0, whole*7)
 	case "hours", "minutes", "seconds", "milliseconds":
-		// Times keep whole minutes, as Notion's (2.5 minutes adds two).
+		// Times keep whole minutes (2.5 minutes adds two).
 		at = databaseFormulaMinute(time.UnixMilli(at.UnixMilli() + int64(math.Round(amount*databaseFormulaClockUnits[unit]))))
 		moment.hasTime = true
 	default:
@@ -255,7 +255,7 @@ func (environment *databaseFormulaEnvironment) dateAdd(value, amountValue, unitV
 }
 
 // workday moves a date to a working day of the calendar it names, else its
-// workspace's (business_calendar.go) — Leafen's, beside Notion's functions:
+// workspace's (business_calendar.go) — functions of Leafen's own:
 // the next one for nextWorkday, a count of them on for addWorkdays — on the
 // clock the date keeps, its time of day as it was. A calendar Leafen hasn't
 // fails the formula, as an unknown unit fails dateAdd (the editor names it);
@@ -347,9 +347,9 @@ func (environment *databaseFormulaEnvironment) dateBetween(leftValue, rightValue
 	return math.Trunc(difference) + 0, nil
 }
 
-// databaseFormulaDatesOnly are Notion's date functions by the places of the
+// databaseFormulaDatesOnly are the date functions by the places of the
 // values they take as a date or a number: an empty one given there fails the
-// formula, as Notion's (seen 2026-11-14 through its API: dateAdd(prop("d"), 1,
+// formula (dateAdd(prop("d"), 1,
 // "days"), dateAdd(now(), prop("n"), "days"), dateBetween(), dateRange(),
 // dateStart(), dateEnd(), timestamp(), fromTimestamp(), formatDate() and
 // year() … minute() of an empty property are no value, empty() of them too,
@@ -421,9 +421,8 @@ func (environment *databaseFormulaEnvironment) dateFunction(name string, values 
 		}
 		return "", true, nil
 	case "parseDate":
-		// Text is read on the viewer's clock, as Notion reads it; text that
-		// is no date gives an empty date, as Notion's (seen 2026-11-14:
-		// parseDate("abc") is {"type":"date","date":null} and empty).
+		// Text is read on the viewer's clock; text that is no date gives an
+		// empty date (parseDate("abc") is {"type":"date","date":null} and empty).
 		if moment, ok := parsed(); ok {
 			moment.own, moment.zone = nil, ""
 			return moment.value(), true, nil
@@ -466,8 +465,8 @@ func (environment *databaseFormulaEnvironment) dateFunction(name string, values 
 			layout = "YYYY-MM-DD"
 		}
 		if len(values) > 2 {
-			// A zone it doesn't know fails it, as Notion's (seen 2026-11-14:
-			// empty(formatDate(now(), "YYYY", "Nowhere/Zone")) is no value).
+			// A zone it doesn't know fails it
+			// (empty(formatDate(now(), "YYYY", "Nowhere/Zone")) is no value).
 			location, known := databaseFormulaNamedZone(databaseFormulaText(argument(2)))
 			if !known {
 				return nil, true, errDatabaseFormulaInvalid
@@ -497,7 +496,7 @@ var databaseFormulaFixedZone = regexp.MustCompile(`^UTC([+-])(\d{1,2})(?::(\d{2}
 
 // databaseFormulaNamedZone reads the zone formatDate() is given, "UTC+1" or
 // "Asia/Seoul"; a name it doesn't know fails formatDate(), which then has no
-// value, as Notion's (seen 2026-11-04, its API 2026-11-14).
+// value.
 func databaseFormulaNamedZone(zone string) (*time.Location, bool) {
 	if match := databaseFormulaFixedZone.FindStringSubmatch(zone); match != nil {
 		hours, _ := strconv.Atoi(match[2])

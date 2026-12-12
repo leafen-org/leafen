@@ -1,12 +1,11 @@
 /* "검색 엔진 인덱싱 ›": the site as a search engine lists it, over the
-   fields it is drawn from (Notion's, measured 2026-11-12 on a 456px panel):
+   fields it is drawn from:
    each label 12/500 6px over its box, 16px between them; the preview a
    card with 12px room, its icon 16 and host on a 20px line, the link title
    16/500 blue, the description one line (the head's while the site keeps
-   none, as Notion's); faint (0.3) while the site isn't
+   none); faint (0.3) while the site isn't
    searchable; "변경 사항 저장" 16px under the last field.
-   The labels keep their own 15px line, as Notion's field labels (block,
-   line-height 15px, 15 tall; measured 2026-11-18 at 1x): they are not a
+   The labels keep their own 15px line: they are not a
    menu's group-name head, so they don't take --menu-label-line-height. */
 .seo {
   display: flex;
@@ -27,8 +26,7 @@
   line-height: 15px;
 }
 
-/* The card's 1px line is Notion's borPri (read 2026-11-24: dark
-   rgb(56,56,54), light rgb(230,229,227)), rounded 8. */
+/* The card's 1px line is the primary border, rounded 8. */
 .preview {
   display: flex;
   flex-direction: column;
@@ -88,8 +86,7 @@
   white-space: nowrap;
 }
 
-/* The link title in a search engine's link colours, as Notion's (2026-11-12:
-   #1d13a3 light, #9ebdf4 dark). */
+/* The link title in a search engine's link colours. */
 :global([data-theme="dark"]) .title {
   color: #9ebdf4;
 }
@@ -113,9 +110,8 @@
   line-height: 15px;
 }
 
-/* "링크 제목" and "설명" are Notion's ringed fields (read 2026-11-24 in both
-   themes): no border, 1px of borPriTra outside the box (dark
-   rgba(255,255,235,.1), light rgba(28,19,1,.11)), rounded 6, on bacSec
+/* "링크 제목" and "설명" are ringed fields: no border, 1px of the primary translucent border outside the box (dark
+   rgba(255,255,235.1), light rgba(28,19,1.11)), rounded 6, on the secondary ground
    (dark #202020, light #f9f8f7), 424 wide as the preview card. Typed in,
    the ring turns the input ring every ringed field takes. Their words keep
    the place they had inside the old 1px border (the inline place unread). */
@@ -139,7 +135,7 @@
   padding: 0 9px;
 }
 
-/* Three lines in a 68px box, its first one 7px down (Notion's, 2026-11-12). */
+/* Three lines in a 68px box, its first one 7px down. */
 .field textarea {
   height: 68px;
   padding: 7px 9px;
@@ -163,7 +159,7 @@
   margin-top: -10px;
 }
 
-/* Notion's filled button (measured 2026-11-18 at 1x): 32 tall, 8 in either
+/* A filled button: 32 tall, 8 in either
    side of its 14/500 words on a 1.2 line, rounded 6, the accent's text tint. */
 .save {
   height: 32px;

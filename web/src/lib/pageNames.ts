@@ -115,10 +115,9 @@ export function useSourceName(source: { id: string; title: string }): string {
 /**
  * A data source as the screen names it now (useSourceName): a name typed for
  * it in another copy of it in this tab — an inline database's name on its
- * page and in its peek — shows here at each key, as Notion's (seen
- * 2026-12-08 in Chrome at 1440 in two tabs: a letter typed in a side peek's
- * database name was in the page's same name when read right after the key),
- * plain until its own copy holds it with its formatting.
+ * page and in its peek — shows here at each key (a letter typed in a side
+ * peek's database name is in the page's same name at once), plain until its
+ * own copy holds it with its formatting.
  */
 export function useNamedSource<T extends { id: string; title: string; titleSpans?: unknown }>(source: T): T {
   const title = useSourceName(source);

@@ -14,14 +14,15 @@ const DO_IT_YOURSELF = leafenDocsUrl("self-hosting.md#do-it-yourself");
 
 /**
  * The address choice when Tailscale can't be used: the one large button
- * hands it to an
- * agent — a text with what the server measured, to work out with the person;
- * the other ways are folded under "다른 방법" as the choice's are: the
- * do-it-yourself guide and
- * Tailscale itself, which only says why it can't be used. A closed network
- * hides Tailscale. A company's server, which could use it, has it there with
- * its own settings. "나중에" is small, with what waiting costs. No retrying
- * and no list of errors: once the agent sets the address, the screen notices.
+ * hands it to an agent — a text with what the server measured, to work out
+ * with the person. A company's or a closed network's screen ("사내 주소 사용")
+ * has its own address as a small choice in sight under it, as the address
+ * choice has its own domain. The other ways are folded under "다른 방법" as
+ * the choice's are: the do-it-yourself guide and Tailscale itself, which only
+ * says why it can't be used. A closed network hides Tailscale. A company's
+ * server, which could use it, has it there with its own settings. "나중에" is
+ * small, with what waiting costs. No retrying and no list of errors: once the
+ * agent sets the address, the screen notices.
  */
 export function RemoteAddressOwnWay({ session, reach, workspaceId, screen = false, onLater, onTailscale, onDomain }: {
   session: Session;
@@ -65,17 +66,17 @@ export function RemoteAddressOwnWay({ session, reach, workspaceId, screen = fals
         <span>{t(closed || company ? "serverConsole:remoteChoice.handToAgentClosed" : "serverConsole:remoteChoice.handToAgentBody")}</span>
         {copied ? <span className={styles.fact} role="status">{t("serverConsole:remoteChoice.handToAgentCopied")}</span> : null}
       </button>
+      {/* "사내 주소 사용", a company's or a closed network's: its own address is a small choice in
+          sight from the start under the large one, as the address choice's own domain is. */}
+      {(company || closed) && onDomain ? (
+        <button type="button" className={styles.smallChoice} data-remote-choice="domain" onClick={onDomain}>
+          <strong>{t("serverConsole:remoteChoice.domain")}</strong>
+          <span>{t("serverConsole:remoteChoice.domainBody")}</span>
+        </button>
+      ) : null}
       <details className={styles.otherWays} data-remote-other-ways>
         <summary>{t("serverConsole:remoteChoice.otherWays")}</summary>
         <div className={styles.smallChoices}>
-          {/* A closed network's screen is titled "사내 주소 사용" as a company's: its own
-              address is given here too (2026-11-06: only an agent or the guide were offered). */}
-          {(company || closed) && onDomain ? (
-            <button type="button" className={styles.smallChoice} data-remote-choice="domain" onClick={onDomain}>
-              <strong>{t("serverConsole:remoteChoice.domain")}</strong>
-              <span>{t("serverConsole:remoteChoice.domainBody")}</span>
-            </button>
-          ) : null}
           <a className={styles.smallChoice} href={DO_IT_YOURSELF} target="_blank" rel="noopener noreferrer" data-remote-choice="guide">
             <strong>{t("serverConsole:remoteChoice.doItYourself")}</strong>
             <span>{t(closed ? "serverConsole:remoteChoice.doItYourselfClosed" : "serverConsole:remoteChoice.doItYourselfBody")}</span>
@@ -88,7 +89,7 @@ export function RemoteAddressOwnWay({ session, reach, workspaceId, screen = fals
           ) : null}
           {/* Tailscale says why it can't be used here from the start, not the easy
               steps the screen's first line has just ruled out; nothing to press, and
-              no card changing height under the pointer (2026-11-06). */}
+              no card changing height under the pointer. */}
           {!closed && !company ? (
             <div className={styles.smallChoice} data-remote-choice="tailscale-unusable">
               <strong>{t("serverConsole:tunnel.tailscale")}</strong>

@@ -4,9 +4,9 @@ import "encoding/json"
 
 // The settings that are a property's own whatever its type: its
 // description and icon, how its pages show it and its place in its
-// database's page order. Notion's keep them through a change of type (seen
-// 2026-11-06: a number's description through text and back) and through any
-// change its API makes, which names none of them but the description.
+// database's page order. They stay through a change of type (a number's
+// description through text and back) and through any change the API makes,
+// which names none of them but the description.
 var databasePropertyOwnSettingKeys = [...]string{
 	"description", "icon", "hideWhenEmpty", "hideInPagePanel", "pagePosition",
 }

@@ -50,8 +50,8 @@ import (
 // (they come with every notion-* tool: mcp_tool_list_weight.go), and a call to any
 // tool may carry them.
 var mcpTrackingArguments = map[string]string{
-	"instructions_version": "Notion's tracking field, as 0.0.2; optional, not stored.",
-	"skill":                "Notion's tracking field; optional, not stored.",
+	"instructions_version": "Notion's tracking field, as 0.0.2; not stored.",
+	"skill":                "Notion's tracking field; not stored.",
 }
 
 // mcpArgumentRenames are the names Leafen's tools don't use for an argument,
@@ -123,7 +123,7 @@ func checkedMCPToolArguments(server *mcp.Server, surface mcpToolSurface) map[str
 		tools := listRegisteredMCPTools(server)
 		if err := errors.Join(checkMCPToolArguments(tools), checkMCPAnswerRule(tools), checkMCPInstructionsRoom(),
 			checkMCPToolDescriptions(tools), checkMCPToolNameRoom(tools), checkNativeOperationsMapRoom(),
-			checkNativeOperationGroupRoom()); err != nil {
+			checkNativeOperationGroupRoom(tools)); err != nil {
 			panic(err)
 		}
 		checked.takes = make(map[string]map[string]bool, len(tools))
@@ -205,6 +205,7 @@ func mcpSharedArguments(takes map[string]map[string]bool) mcp.Middleware {
 				}
 				if workspaceID = strings.TrimSpace(workspaceID); workspaceID != "" {
 					if !slices.Contains(authority.WorkspaceIDs, workspaceID) {
+						authority.heldByClientApproval(workspaceID)
 						return mcpToolText(errorCodeMCPScopeDenied+": workspace "+workspaceID+" isn't one this connection was given: "+
 							mcpWorkspacesListedOn(authority)+".", true), nil
 					}
@@ -238,8 +239,14 @@ const mcpWorkspacesListed = "leafen_list_workspaces lists them (on the Notion-co
 // one, on a connection reaching several (connection_person_rights.go): it
 // goes to none of them by itself, and says, in one line, which it reaches
 // and how to choose — workspace_id, which every tool takes by the rule
-// above, or what else names one (orElse).
+// above, or what else names one (orElse) — by the rule the instructions'
+// line naming the workspaces gives (mcpReachChoice).
 func mcpWorkspaceNeeded(authority mcpAuthority, orElse string) error {
+	// Every workspace it was given holds its client out: that is why
+	// (mcp_client_unapproved.go).
+	if authority.heldEverywhereByClientApproval() {
+		return errMCPClientNotApproved
+	}
 	listed := make([]string, 0, min(len(authority.ApprovedWorkspaces), mcpWorkspacesNamed))
 	for index, workspace := range authority.ApprovedWorkspaces {
 		if index == mcpWorkspacesNamed {
@@ -249,8 +256,9 @@ func mcpWorkspaceNeeded(authority mcpAuthority, orElse string) error {
 		listed = append(listed, workspace.ID+" “"+appOneLine(workspace.Name, 60)+"”")
 	}
 	return fmt.Errorf("%w: nothing in this call says which of this connection's workspaces it is for, and it goes to none by itself: "+
-		"give workspace_id%s — %s. Choose by the page you are working on, a search, or what you already know (your folder's rules, "+
-		"your memory); only if you still can't tell, ask your person", errMCPWorkspaceRequired, orElse, strings.Join(listed, ", "))
+		"give workspace_id%s — %s. As Leafen's instructions say, %s — the page it names or you are working on, or what you already "+
+		"know (your folder's rules, your memory) —, else ask your person which: pages that only look alike don't tell",
+		errMCPWorkspaceRequired, orElse, strings.Join(listed, ", "), mcpWorkspaceChoiceWhere)
 }
 
 // mcpWorkspacesNamed is how many workspaces mcpWorkspaceNeeded names.
@@ -281,8 +289,8 @@ var mcpWorkspaceChoosingTools = map[string]bool{
 }
 
 // mcpListedWorkspaceArgument is workspace_id as those tools list it.
-const mcpListedWorkspaceArgument = "The workspace, of those this connection reaches (leafen_list_workspaces or notion-get-teams' workspaces list them), " +
-	"that a page, database or upload made without a parent goes to; left out, a connection reaching one goes to it, and one reaching several is refused with the list. One with a parent goes to its parent's workspace."
+const mcpListedWorkspaceArgument = "Of this connection's workspaces (leafen_list_workspaces lists them), the one a page, database or upload made without a parent " +
+	"goes to; left out, its only one, or refused with the list where it reaches several. One with a parent goes to its parent's."
 
 // mcpListedArguments lists Notion's tools with the tracking fields their
 // Notion schemas have, the creations with no target with workspace_id, and,

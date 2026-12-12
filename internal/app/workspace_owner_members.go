@@ -11,11 +11,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A workspace has as many owners as its owners make, as Notion's (seen
-// 2026-10-08 in a free workspace and 2026-12-02 in a Business one: choosing
+// A workspace has as many owners as its owners make: choosing
 // "워크스페이스 소유자" on a member's row makes them an owner at once, with no
 // question, and the owner who chose it stays one; another owner lowers them
-// back the same way). The workspace still names one owner, whose account
+// back the same way. The workspace still names one owner, whose account
 // keeps its data (workspace_owner); the others are members marked as owners
 // here (migration 910), the mark going with their membership. Every owner
 // has the owner's role in the workspace — its settings, its people, its
@@ -158,6 +157,7 @@ func markWorkspaceOwnerMember(app core.App, authorization workspaceAuthorization
 		return false, err
 	}
 	noteWorkspaceSetChanges(memberID)
+	appsChangedWithWorkspacePeople(app, workspaceID)
 	// People's Membership Type reads owner, or member again.
 	notePeopleMembershipChanged(app, workspaceID, authorization.PrincipalID, memberID)
 	action := "workspace_owner.add"
@@ -171,10 +171,9 @@ func markWorkspaceOwnerMember(app core.App, authorization workspaceAuthorization
 }
 
 // passWorkspaceFromLeavingOwner is the one place an owner's leaving is
-// decided: every owner goes alike, the last one excepted, as in Notion (seen
-// 2026-12-03 in its Business trial, twice in two tabs: with another owner
-// there, an owner's row offers "워크스페이스에서 제거", whose last question
-// removes them by name, and the workspace's first owner's own row
+// decided: every owner goes alike, the last one excepted (with another
+// owner there, an owner's row offers "워크스페이스에서 제거", whose last
+// question removes them by name, and the workspace's first owner's own row
 // "워크스페이스 나가기" asks only to give up their access). When the person
 // going — stepping down, leaving, removed by another owner, or taken
 // out of the organization — is the owner the workspace names, it passes

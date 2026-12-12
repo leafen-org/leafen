@@ -5,14 +5,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  /* The picture sits in the window's middle, as Notion's (measured
-     2026-11-07: its middle at half the window's height, the bar over it),
+  /* The picture sits in the window's middle,
      as large as fits 32 in from every edge (2026-11-15 at 1440×723: a 3:2
      picture 988.5×659 at (225.8, 32), a 5:1 one 1376 wide at x 32). */
   padding: 32px;
-  /* Over the windows' shade, as Notion's picture view (its underlay's
-     var(--ca-modUndBac), rgba(15, 15, 15, .8) in dark and .6 in light, read
-     2026-11-17 in Chrome at 1416): the full-screen embed and the diagram
+  /* Over the windows' shade: the full-screen embed and the diagram
      view take the same. */
   background: var(--modal-shade);
   /* The shade's pointer is the page's arrow, and none at all once the bars
@@ -40,13 +37,12 @@
   cursor: zoom-out;
 }
 
-/* Held down, it follows a drag with no ease, as Notion's. */
+/* Held down, it follows a drag with no ease. */
 .picture[data-held] {
   transition: none;
 }
 
-/* The picture flat on the shade, as Notion's in both its views (no shadow,
-   seen 2026-11-29 in Chrome 1440 and iPhone Safari 402), at most its own
+/* The picture flat on the shade, at most its own
    size with an image block's 2px corners. */
 .image {
   display: block;
@@ -64,12 +60,11 @@
   border-radius: 0;
 }
 
-/* Notion's picture view controls (seen 2026-11-05): a 28px dark bar 30px over
+/* The picture view controls: a 28px dark bar 30px over
    the bottom, "− 100% +" | download | the way out, lines between, shown
-   while the pointer moves. Notion centres the bars together, the zoom's 10
+   while the pointer moves. The bars are centred together, the zoom's 10
    after a comment's back and next or after their empty place, so alone it
-   sits 5 right of the middle (measured 2026-11-07, and 2026-11-29 with the
-   back and next). */
+   sits 5 right of the middle. */
 .bars {
   position: fixed;
   bottom: 30px;
@@ -130,15 +125,14 @@
   box-shadow: var(--keyboard-focus-ring);
 }
 
-/* A press past the zoom's end is greyed whole, as Notion's (opacity 0.4,
-   measured 2026-11-15). */
+/* A press past the zoom's end is greyed whole. */
 .control:disabled {
   opacity: 0.4;
   cursor: default;
 }
 
-/* Notion's first and last boxes are padded 4px more on their outer side
-   (6px 6px 6px 10px, 6px 10px 6px 6px, measured 2026-11-15), its "−" and
+/* The first and last boxes are padded 4px more on their outer side
+   (6px 6px 6px 10px, 6px 10px 6px 6px), the "−" and
    way out standing 2px in from their boxes' middles. */
 .control:first-child {
   padding-inline-start: 4px;
@@ -148,8 +142,7 @@
   padding-inline-end: 4px;
 }
 
-/* Its zoom reads half white at every zoom, as Notion's (rgba(255, 255, 255,
-   0.5), measured 2026-11-15 at 100%, 150% and 200%). */
+/* Its zoom reads half white at every zoom. */
 .zoom,
 .zoom:disabled {
   width: 46px;
@@ -157,7 +150,7 @@
   opacity: 1;
 }
 
-/* Its field, as Notion's (measured 2026-11-15 at 1440): the number in a
+/* Its field: the number in a
    29px box with a 1px blue line, white, then "%" 4px after it, the two
    filling the zoom's 46px. */
 .zoomField {
@@ -196,17 +189,13 @@
   background: rgba(255, 255, 255, 0.282);
 }
 
-/* No pointer over any of it once the bars go, as Notion's (seen 2026-11-29
-   at 1440, dpr 1, in two tabs: cursor none on the whole view as its bars
-   faded, and as it opened), over the picture's and the controls' own. */
+/* No pointer over any of it once the bars go, over the picture's and the controls' own. */
 .backdrop.idle,
 .backdrop.idle * {
   cursor: none;
 }
 
-/* A phone's picture view, as Notion's Android app (seen 2026-12-02 on a
-   Galaxy A90 at 411 wide, a 200×100, a 300×900 and an 800×500 picture,
-   twice): on the page's ground, the picture grown or shrunk to fit the whole
+/* A phone's picture view: on the page's ground, the picture grown or shrunk to fit the whole
    screen in its middle (200×100 at 411×205.7, 300×900 at the screen's
    height), under a head and over a foot (ImagePreviewPhoneBars) a tap hides
    and brings back. */
@@ -230,7 +219,7 @@
 }
 
 /* Its head: 56 over a line, the × in a 48 box whose middle stands 30 from
-   the start, the place in the middle in bold 17, as Notion's app. */
+   the start, the place in the middle in bold 17. */
 .phoneHead {
   position: fixed;
   inset-block-start: 0;
@@ -273,8 +262,8 @@
   white-space: nowrap;
 }
 
-/* Its foot: 44 under a line, share and download 48 wide spaced evenly, as
-   Notion's app (their middles 129 and 282 at 411). */
+/* Its foot: 44 under a line, share and download 48 wide spaced evenly
+   (their middles 129 and 282 at 411). */
 .phoneFoot {
   position: fixed;
   inset-block-end: 0;

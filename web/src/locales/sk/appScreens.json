@@ -133,11 +133,12 @@
     "prepare": "Pripraviť môj trezor",
     "masterNote": "Hlavné heslo je oddelené od vášho hesla do Leafenu a ak ho zabudnete, nikto ho nedokáže obnoviť.",
     "prepared": "Pripravené pre {{email}} · do {{until}}",
-    "steps": {
-      "item1": "Na prihlasovacej obrazovke aplikácie Bitwarden zvoľte „Vlastné hostovanie“ a zadajte adresu servera vyššie.",
-      "item2": "V časti „Vytvoriť účet“ použite tento e-mail a zvoľte nové hlavné heslo.",
-      "item3": "Prihláste sa pomocou tohto e-mailu a hlavného hesla."
+    "signupSteps": {
+      "item1": "Stlačte nižšie „Vytvoriť účet vo webovom trezore“ a zvoľte nové hlavné heslo pre tento e-mail.",
+      "item2": "Na prihlasovacej obrazovke aplikácie Bitwarden zvoľte „Vlastný server“ a zadajte vyššie uvedenú adresu servera.",
+      "item3": "Prihláste sa tým e-mailom a hlavným heslom."
     },
+    "makeAccount": "Vytvoriť účet vo webovom trezore",
     "otherEmail": "Použiť iný e-mail",
     "made_one": "{{email}} · vytvorené {{date}} · {{count}} položka",
     "made_few": "{{email}} · vytvorené {{date}} · {{count}} položky",
@@ -152,7 +153,7 @@
     "resetWarning": "Všetko v trezore sa navždy zmaže. Použite to len vtedy, ak ste zabudli svoje hlavné heslo.",
     "resetConfirm": "Zmazať",
     "keep": "Nechať tak",
-    "footnote": "Ak sa aplikácie Bitwarden nedokážu pripojiť, v Nastaveniach → Server → Aplikácie → Využitie trezora musí byť zapnuté „Otvoriť bez prihlásenia“. Môže ho zapnúť správca servera.",
+    "footnote": "Ak sa aplikácie Bitwarden nedokážu pripojiť, musí byť v časti Správa servera → Katalóg aplikácií → Využitie trezora zapnuté „Otvoriť bez prihlásenia“. Zapnúť to môže správca servera.",
     "loading": "Načítava sa…",
     "noOrganization": "Trezor sa používa v rámci organizácie; otvorte ho z jedného z jej pracovných priestorov.",
     "shared": "Zdieľané trezory",
@@ -324,6 +325,7 @@
       "lossKept": "Súbory, ktoré Leafen neuchováva (SVG, HTML, prázdne súbory)",
       "lossKeptWhy": "Nepresunuté"
     },
+    "obsidianTitle": "Obsidian (vzdialené ukladanie)",
     "obsidianSteps": {
       "item1": "Nainštalujte Remotely Save z komunitných doplnkov Obsidianu a ako vzdialenú službu vyberte WebDAV.",
       "item2": "Zadajte nižšie uvedenú adresu ako adresu servera, používateľské meno a heslo aplikácie, typ overenia basic a hĺbku „only supports depth 1“.",
@@ -369,6 +371,7 @@
     "unsaved": "Zatiaľ neuložené",
     "notSaved": "Nepodarilo sa uložiť",
     "notSavedNotice": "Súbor sa nepodarilo uložiť. Skúste to znova.",
+    "printFailed": "Nepodarilo sa vytlačiť. Skúste to znova.",
     "select": "Vybrať"
   },
   "hwp-viewer": {
@@ -470,7 +473,7 @@
     "disconnect": "Odpojiť",
     "connected": "Pripojené pomocou e-mailu a tokenu API.",
     "notConnected": "Pripojte svoj účet pomocou e-mailu a tokenu API.",
-    "credentialsOff": "Administrátor musí najprv povoliť, aby ľudia mohli pripájať účty k tejto aplikácii (nastavenia tejto aplikácie v Nastavenia › Server › Aplikácie).",
+    "credentialsOff": "Najprv musí správca povoliť pripájanie účtov k tejto aplikácii (nastavenia aplikácie v časti Správa servera → Katalóg aplikácií).",
     "credentialsMissing": "Najprv pripojte svoj účet Confluence.",
     "load": "Zobraziť priestory",
     "loadingSpaces": "Načítavajú sa priestory lokality…",
@@ -652,11 +655,21 @@
     "printFailed": "Nepodarilo sa vytlačiť",
     "downloadFailed": "Stiahnutie zlyhalo",
     "openElsewhere": "Iné súbory otvárajte na ich stránkach: toto okno upravuje iba súbor, ktorý ste otvorili tu.",
+    "newElsewhere": "Nové dokumenty sa vytvárajú v Knižnici Leafenu → Dokumenty pomocou „Nový dokument“: toto okno upravuje len súbor, ktorý ste tu otvorili.",
     "exportElsewhere": "Iné formáty sa odtiaľto nedajú exportovať. Stiahnite súbor zo stránky alebo ho vytlačte, ak si ho chcete ponechať ako PDF."
   },
   "outsideAddress": {
-    "administrator": "V časti Nastavenia → Server → Prístup zvonku zapnite Tailscale (bezplatná verejná adresa): Leafen získa adresu https a táto adresa sa zmení na ňu.",
-    "member": "Keď správca servera zapne v časti Nastavenia → Server → Prístup zvonku, Leafen bude mať adresu https a táto adresa sa zmení na ňu. Požiadajte o to správcu servera.",
+    "administrator": "V časti Správa servera → Prístup zvonku zapnite Tailscale (bezplatná verejná adresa): Leafen získa adresu https a táto adresa sa na ňu zmení.",
+    "member": "Keď správca servera zapne v časti Správa servera → Prístup zvonku, Leafen získa adresu https a táto adresa sa na ňu zmení. Požiadajte ho o to.",
     "turnOn": "Zapnúť prístup zvonku"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Súbor je poškodený alebo to nie je dokument PDF.",
+      "docx": "Súbor je poškodený alebo to nie je dokument Word.",
+      "pptx": "Súbor je poškodený alebo nejde o prezentáciu PowerPoint.",
+      "hangul": "Súbor je poškodený alebo nejde o dokument Hangul."
+    },
+    "next": "Stiahnite ho a otvorte v inej aplikácii."
   }
 }

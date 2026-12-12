@@ -1,8 +1,6 @@
-/* An edit-property card's sentence (AutomationEditProperty.tsx), as Notion's
-   (seen 2026-10-24 at 1280px): 14px words, the property's name in 500, the
+/* An edit-property card's sentence (AutomationEditProperty.tsx): 14px words, the property's name in 500, the
    value's 20px pills 4px round between them, apart by the language's own
-   spaces and nothing else (seen 2026-11-11: "태그 속성을 [빨강] 및 [파랑]
-   값으로 바꾸기"). */
+   spaces and nothing else. */
 .sentence {
   display: inline-flex;
   flex-wrap: wrap;
@@ -15,7 +13,7 @@
   white-space: break-spaces;
 }
 
-/* The sentence over a red line saying its formula's type is wrong (Notion's, seen 2026-11-10). */
+/* The sentence over a red line saying its formula's type is wrong. */
 .sentenceWrong {
   display: inline-grid;
   gap: 2px;
@@ -33,9 +31,8 @@
   font-weight: 500;
 }
 
-/* In the dialog its line is 20px, 22.4 with value chips, as a condition's
-   (Notion's, seen 2026-11-11: "글 지우기" 44px, "단계 속성을 [Won] 값으로
-   설정" 46.4). */
+/* In the dialog its line is 20px, 22.4 with value chips, as a condition's.
+   */
 :global(:is([data-automation-dialog], [data-page-button-setup])) .sentence {
   line-height: 20px;
 }
@@ -44,8 +41,8 @@
   line-height: 22.4px;
 }
 
-/* People's lines touch and stay 20px, 21 where a person is among them
-   (Notion's, seen 2026-11-11: 44 and 66 high cards). */
+/* People's lines touch and stay 20px, 21 where a person is among them.
+   */
 .sentence[data-people] {
   row-gap: 0;
 }
@@ -79,13 +76,13 @@
   color: var(--text-tertiary);
 }
 
-/* A day written, on a round grey ground (Notion's, seen 2026-11-10). */
+/* A day written, on a round grey ground. */
 .valueChip[data-date] {
   border-radius: 10px;
   padding: 0 8px;
 }
 
-/* A run's time or day, blue on blue with its calendar, and a formula's "내 값" with its mark (Notion's, seen 2026-11-10). */
+/* A run's time or day, blue on blue with its calendar, and a formula's "내 값" with its mark. */
 .runChip {
   display: inline-flex;
   align-items: center;
@@ -102,9 +99,8 @@
   white-space: nowrap;
 }
 
-/* A property deleted: "〈이름〉 속성 삭제됨" in red 14px/20 (Notion's, seen 2026-11-11). */
-/* A deleted property's words in the accent red, as its condition's (Notion's
-   rgb(229, 100, 88), dark on the desktop and light on a phone, seen 2026-11-11). */
+/* A property deleted: "〈이름〉 속성 삭제됨" in red 14px/20. */
+/* A deleted property's words in the accent red, as its condition's. */
 .gone {
   display: inline-flex;
   align-items: center;
@@ -113,8 +109,7 @@
   line-height: 20px;
 }
 
-/* "← 속성 편집": the action list's page of properties, as Notion's (seen
-   2026-11-10): a 36px head across the list — a 16px "←" 10px in, 12/500
+/* "← 속성 편집": the action list's page of properties: a 36px head across the list — a 16px "←" 10px in, 12/500
    grey words 34px in — the search 8px under it and 12px in (242 × 28), then
    28px rows 1px apart 12px under it, each a 19.2px mark in a 20px box 8px
    in, its words 36px in and "›" 8px from its end. */
@@ -202,9 +197,7 @@
   color: var(--icon-tertiary);
 }
 
-/* The value's window under its card or line, Notion's menu (seen
-   2026-11-10 on a checkbox, a select, a number and a date, from a card and
-   from a page line): 4px in, its head across it — 36px, "←" 20px 8px in, the
+/* The value's window under its card or line, a menu: 4px in, its head across it — 36px, "←" 20px 8px in, the
    12/500 grey words 34px in (8px with no "←"), a blue "완료" 8px from its end
    — or a line's "속성 설정" alone, 12px in and 10px down, 33px; a line 12px
    in under the head where a list follows; lists of 28px rows 1px apart, 4px
@@ -244,8 +237,7 @@
 }
 
 /* "날짜 선택"'s head stays inside the window's 4px, its words 22 down and
-   "완료" ending 24 from the edge, the days 8 under it (Notion's, seen
-   2026-11-10 at 1975 dark: words' middle 22, "완료" to 224, fields at 48). */
+   "완료" ending 24 from the edge, the days 8 under it. */
 .editor > .pickHead {
   margin: 0;
   padding-inline: 4px 16px;
@@ -313,13 +305,12 @@
   padding: 4px;
 }
 
-/* Words' field 12px in from the window's sides and foot, as Notion's (seen
-   2026-11-11, a text property's 242×28 field in its 266 window). */
+/* Words' field 12px in from the window's sides and foot. */
 .field:has(> [data-automation-words]) {
   padding: 4px 8px 8px;
 }
 
-/* A number's or an address's own field: 28px, soft, its words 6px in (Notion's, seen 2026-11-10). */
+/* A number's or an address's own field: 28px, soft, its words 6px in. */
 .field > input {
   height: 28px;
   min-height: 0;
@@ -348,7 +339,7 @@
 }
 
 /* Its faint ring stays while it is typed in; the pills and the search wrap in
-   their own column, "⊗" (16) at its end (Notion's, seen 2026-11-11). */
+   their own column, "⊗" (16) at its end. */
 .optionField {
   display: flex;
   align-items: center;
@@ -363,7 +354,7 @@
   cursor: text;
 }
 
-/* Each line of pills 22 high, the search alone on a line under them 20 (Notion's, seen 2026-11-11). */
+/* Each line of pills 22 high, the search alone on a line under them 20. */
 .optionTokens {
   display: flex;
   flex: 1;
@@ -387,7 +378,7 @@
 }
 
 /* A value set grows it to 30, its pills at its top 4px in and its words 1px
-   under them, "⊗" (16) 6px from its end (Notion's, seen 2026-11-11). */
+   under them, "⊗" (16) 6px from its end. */
 .optionField:has(.pill) {
   align-items: flex-start;
 }
@@ -441,7 +432,7 @@
 }
 
 /* A multi-select's "다음으로 교체… ⌄" 16px under its field and 8px in, its
-   list right under it (Notion's, seen 2026-11-11). */
+   list right under it. */
 .optionModes {
   display: flex;
   padding: 16px 4px 0;
@@ -468,8 +459,7 @@
 }
 
 /* An option's pill in the list and in the field 18px in 12px words; a
-   status's rounded with its 8px dot, in a card too (Notion's, seen
-   2026-11-11). */
+   status's rounded with its 8px dot, in a card too. */
 .optionRow > .pill,
 .optionTokens > .pill {
   height: 18px;
@@ -499,7 +489,7 @@
 }
 
 /* A status's groups, each under a faint line 12px in and its name in 12px
-   500 grey, 6px apart (Notion's, seen 2026-11-11). */
+   500 grey, 6px apart. */
 .optionList[data-status] {
   gap: 0;
   padding: 0;
@@ -553,8 +543,7 @@
   margin-bottom: 4px;
 }
 
-/* On a phone the value is a screen of its own (Notion's, seen 2026-10-24 at
-   375px): the field a flat white row of 17px words, each option a 45px row
+/* On a phone the value is a screen of its own: the field a flat white row of 17px words, each option a 45px row
    of its 16px pill, "Σ 사용자 지정 수식 작성 ›" a row at the screen's foot. */
 .phoneField {
   display: flex;
@@ -633,8 +622,8 @@
   font-size: 14px;
 }
 
-/* Grey while no kind is chosen, as Notion's "받는 사람 선택" (seen 2026-11-08). */
-/* In a database automation's card head it is 20 high, 4 round, as Notion's (seen 2026-11-09). */
+/* Grey while no kind is chosen. */
+/* In a database automation's card head it is 20 high, 4 round. */
 :global([data-automation-dialog]) header .kindChip {
   height: 20px;
   border-radius: 4px;
@@ -644,7 +633,7 @@
   color: var(--text-secondary);
 }
 
-/* Red words behind its mark on the pale red of every unfinished chip once asked for with none chosen (seen 2026-11-08, 11-15). */
+/* Red words behind its mark on the pale red of every unfinished chip once asked for with none chosen. */
 .kindChip[aria-invalid="true"] {
   color: var(--danger); background: var(--unfinished-chip-ground);
 }
@@ -661,20 +650,20 @@
   margin-top: 0;
 }
 
-/* A field's name over it ("사람", "속성", "메시지"): 14px grey, as Notion's. */
+/* A field's name over it ("사람", "속성", "메시지"): 14px grey. */
 .fieldName {
   margin: 0;
   color: var(--text-secondary);
   font-size: 14px;
 }
 
-/* A field naming nothing it needs, in Notion's red (seen 2026-11-01). */
+/* A field naming nothing it needs, in red. */
 .fieldName[data-warning] {
   font-weight: 500;
   color: var(--danger);
 }
 
-/* The properties' screen: "←" grey and 22px, as Notion's automation sheet. */
+/* The properties' screen: "←" grey and 22px. */
 :global([data-automation-property-pick]) :global([data-phone-sheet-start]) {
   color: var(--icon-secondary);
 }
@@ -685,7 +674,7 @@
 }
 
 /* The value's window over the dialog: a line's and an option list's 260 wide, another card's and "+ 작업 추가"'s
-   266, "날짜 선택"'s days 248 or its widest line (Notion's, seen 2026-11-02, 2026-11-10, 2026-11-19). */
+   266, "날짜 선택"'s days 248 or its widest line. */
 .popover {
   position: fixed;
   width: 260px;

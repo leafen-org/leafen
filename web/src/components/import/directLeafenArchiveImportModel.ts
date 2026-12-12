@@ -3,7 +3,6 @@ import { countText } from "@/lib/i18n";
 import { isDiagnosticReference } from "@/lib/diagnosticTrace";
 import { productErrorCause, productErrorReceiptPresentation } from "@/lib/productErrorPresentation";
 import {
-  workspaceImportBatchItemStates,
   workspaceImportFormats,
   workspaceImportPhases,
   workspaceImportStatuses,
@@ -59,8 +58,7 @@ export function workspaceImportJobHeading(job: WorkspaceImportJob) {
 /**
  * How an import that ended ended, as every screen says it: a batch of files
  * the server ran to its end with none of them in failed, as its window says
- * ("가져오기에 실패했습니다") and as Notion's "완료됨" shows such an import
- * (2026-11-21: a broken Word file alone read "완료 · 0 / 1 항목" there).
+ * ("가져오기에 실패했습니다") and.
  * Null while it goes on.
  */
 export function workspaceImportEndedAs(job: WorkspaceImportJob): "completed" | "failed" | "cancelled" | null {
@@ -109,20 +107,12 @@ export function workspaceImportBatchItemNote(item: Pick<WorkspaceImportBatchItem
 }
 
 /**
- * Why a batch's files didn't come in, as its rows say it: the reason most of
- * them give, which its log page lists first (the first met of those as
- * many); "" when none says why.
+ * Why an ended batch's files didn't come in: the reason most of them give,
+ * which its log page lists first (the first met of those as many), as the
+ * server counts it over all its rows (failedReason); "" when none says why.
  */
-export function workspaceImportBatchFailedNote(items: readonly WorkspaceImportBatchItem[]) {
-  const counts = new Map<string, number>();
-  let most = "";
-  for (const item of items) {
-    const note = item.state === workspaceImportBatchItemStates.failed ? workspaceImportBatchItemNote(item) : "";
-    if (!note) continue;
-    counts.set(note, (counts.get(note) ?? 0) + 1);
-    if (counts.get(note)! > (counts.get(most) ?? 0)) most = note;
-  }
-  return most;
+export function workspaceImportBatchFailedNote(job: WorkspaceImportJob) {
+  return job.failedReason ? workspaceImportBatchItemNote(job.failedReason) : "";
 }
 
 /**

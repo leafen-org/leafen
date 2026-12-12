@@ -3,14 +3,13 @@ import type { BlockDef, SlashAction } from "./blockDefinitions";
 import { BLOCK_HANDLE_BACKGROUND_COLORS, BLOCK_HANDLE_COLORS } from "./blockHandleModel";
 import { blockTurnChoices } from "./blockTurnInto";
 
-// Notion's slash menu ends with what acts on the line where "/" was typed
-// (seen 2026-09-30): "Turn into" the block types the block menu turns a
+// The slash menu ends with what acts on the line where "/" was typed:
+// "Turn into" the block types the block menu turns a
 // block into, "Actions" (copy link to block, duplicate, move to, delete),
 // then the text colors and the background colors. Named, a "Turn into"
 // item reads "Heading 1 · Turn into" beside "Heading 1", which makes a block.
 // Its "Turn into" has "페이지 위치:" after "페이지", with a ">" — chosen, the
-// pages to put the block in open beside the menu, as from the block menu
-// (seen 2026-10-25; on 10-01 it wasn't there).
+// pages to put the block in open beside the menu, as from the block menu.
 
 const TURN_INTO_DEFS: BlockDef[] = blockTurnChoices(1).map(({ key, type, columns, placeIn }) => ({
   id: `turn_${key}`,
@@ -56,7 +55,7 @@ const ACTION_ITEMS: ReadonlyArray<{ action: SlashAction; label: string; descript
     keywords: ["delete"],
     koKeywords: ["삭제"],
   },
-  // "여기에서 발표 [베타] ⌘⌥P", as the block menu's (Notion "/발표", "/표", seen 2026-10-31).
+  // "여기에서 발표 [베타] ⌘⌥P", as the block menu's ("/발표", "/표").
   {
     action: "present",
     label: "Present here",
@@ -91,23 +90,22 @@ function colorDef(name: string, background: boolean): BlockDef {
   const token = background ? `${name}_background` : name;
   const english = COLOR_NAMES[name];
   const korean = COLOR_KO_NAMES[name];
-  // The default holds "text" and "background" only inside a word: Notion's
-  // "/te" and "/ba" list the other colors there and the default past 25,
-  // "/ext" and "/tb" find it (seen 2026-11-16).
+  // The default holds "text" and "background" only inside a word: "/te" and
+  // "/ba" list the other colors there and the default past 25, "/ext" and
+  // "/tb" find it.
   const plain = name === "default";
   return {
     id: `color_${token}`,
     type: "paragraph",
     label: plain ? english : `${english} ${background ? "background" : "text"}`,
-    // Notion's color rows show no tip (seen 2026-11-01).
+    // Color rows show no tip.
     description: "",
     glyph: "A",
     group: background ? "BackgroundColor" : "TextColor",
-    // Green is also "teal": Notion's "/teal" lists 초록색 텍스트 and 초록색 배경 (seen 2026-11-11).
+    // Green is also "teal": "/teal" lists 초록색 텍스트 and 초록색 배경.
     // A background is found by its name and "background" run together
     // ("/db" 빨간색 배경, "/nb" 초록색·갈색 배경), the default by "black" and
-    // "white", gray by "grey" — and none by "colour" or "highlight" (Notion's
-    // two-letter queries, seen 2026-11-15).
+    // "white", gray by "grey" — and none by "colour" or "highlight".
     keywords: ["color", english.toLowerCase(), ...(name === "green" ? ["teal"] : []), ...(name === "gray" ? ["grey"] : []),
       ...(plain ? ["black", "white", background ? "defaultbackground" : "default-text"] : [background ? "background" : "text color"]),
       ...(background && !plain ? [`${name}background`, ...(name === "green" ? ["tealbackground"] : [])] : [])],
@@ -121,8 +119,7 @@ const TEXT_COLOR_DEFS = BLOCK_HANDLE_COLORS.map((color) => colorDef(color, false
 const BACKGROUND_COLOR_DEFS = ["default", ...BLOCK_HANDLE_BACKGROUND_COLORS.map((color) => color.slice(0, -"_background".length))]
   .map((color) => colorDef(color, true));
 
-// "가져오기", as Notion's (seen 2026-10-01, searched 2026-10-12): the file
-// formats Leafen reads, in Notion's order; the services Notion imports from an
+// "가져오기": the file formats Leafen reads; services that import from an
 // account are left out. Each opens the import for this page.
 const IMPORT_ITEMS: ReadonlyArray<{ format: NonNullable<BlockDef["importFormat"]>; label: string; keywords: string[]; koKeywords: string[] }> = [
   { format: "csv", label: "CSV", keywords: ["import", "csv"], koKeywords: ["가져오기", "csv"] },

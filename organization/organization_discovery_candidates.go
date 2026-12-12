@@ -11,7 +11,6 @@ import (
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
-	"github.com/reearth/ygo/crdt"
 )
 
 const (
@@ -47,6 +46,7 @@ type organizationDiscoveryPageCandidate struct {
 	Title        string `db:"title"`
 	Content      string `db:"content"`
 	InTrash      bool   `db:"in_trash"`
+	DatabaseRow  bool   `db:"database_row"`
 	CreatedBy    string `db:"created_by"`
 	LastEditedBy string `db:"last_edited_by"`
 	Created      string `db:"created"`
@@ -77,7 +77,7 @@ type organizationDiscoveryCommentCandidate struct {
 
 type organizationDiscoveryFileCandidate struct {
 	ID          string `db:"id"`
-	PageID      string `db:"page_id"`
+	PageID      string `db:"named_page_id"`
 	Name        string `db:"original_name"`
 	ContentType string `db:"content_type"`
 	Size        int64  `db:"size"`
@@ -186,15 +186,39 @@ func readOrganizationDiscoveryCandidates(
 	}
 }
 
+// readOrganizationDiscoveryPages reads the workspace's pages after the
+// cursor: its pages and its databases' rows, each row with the values it
+// keeps, in the Public API's page properties form, as a legal hold's export
+// carries them (leafen.LegalHoldRowPageProperties: read for no one, a
+// formula's or a rollup's result left out, as it is worked out when read).
+// A template's page is its database's, not one of its items. A page is in
+// the trash by the trash's one rule (leafen.PageInTrashPathSQL): sent there
+// itself, or under a page or database item that went there — a row on its
+// own or with its database, a sub-page with the page holding it.
 func readOrganizationDiscoveryPages(
 	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace,
 ) ([]discoveryItem, int, string, error) {
 	rows := []organizationDiscoveryPageCandidate{}
 	err := app.DB().NewQuery(`
-		SELECT [[id]],[[title]],[[content]],[[in_trash]],[[created_by]],[[last_edited_by]],[[created]],[[updated]]
-		FROM {{leafen_pages}} WHERE [[workspace]]={:workspaceId} AND [[data_source_id]]='' AND [[id]]>{:after}
-		ORDER BY [[id]] LIMIT {:limit}
+		SELECT [[page]].[[id]],[[page]].[[title]],[[page]].[[content]],
+			` + leafen.PageInTrashPathSQL("[[page]].[[id]]") + ` AS [[in_trash]],
+			[[page]].[[data_source_id]]!='' AS [[database_row]],
+			[[page]].[[created_by]],[[page]].[[last_edited_by]],[[page]].[[created]],[[page]].[[updated]]
+		FROM {{leafen_pages}} [[page]]
+		WHERE [[page]].[[workspace]]={:workspaceId} AND [[page]].[[id]]>{:after}
+			AND NOT [[page]].[[database_template]]
+		ORDER BY [[page]].[[id]] LIMIT {:limit}
 	`).Bind(discoveryCandidateParams(payload, workspace)).All(&rows)
+	if err != nil {
+		return nil, 0, "", err
+	}
+	rowIDs := []string{}
+	for _, row := range rows {
+		if row.DatabaseRow && (payload.Filter.IncludeTrashed || !row.InTrash) {
+			rowIDs = append(rowIDs, row.ID)
+		}
+	}
+	values, err := leafen.LegalHoldRowPageProperties(app, rowIDs)
 	if err != nil {
 		return nil, 0, "", err
 	}
@@ -203,12 +227,16 @@ func readOrganizationDiscoveryPages(
 		if !payload.Filter.IncludeTrashed && row.InTrash {
 			continue
 		}
+		content := map[string]any{"title": row.Title, "kind": "page", "inTrash": row.InTrash, "body": row.Content}
+		if properties, kept := values[row.ID]; kept {
+			content["properties"] = properties
+		}
 		item := discoveryItem{
 			Type: "page", ID: row.ID, OrganizationID: payload.OrganizationID,
 			WorkspaceID: workspace.ID, WorkspaceName: workspace.Name, PageID: row.ID,
 			CustodianUserIDs: discoveryCustodians(row.CreatedBy, row.LastEditedBy),
 			CreatedAt:        discoveryDateTime(row.Created), UpdatedAt: discoveryDateTime(row.Updated),
-			Content: map[string]any{"title": row.Title, "kind": "page", "inTrash": row.InTrash, "body": row.Content},
+			Content: content,
 		}
 		if organizationDiscoveryMatches(item, payload.Filter) {
 			items = append(items, item)
@@ -217,111 +245,21 @@ func readOrganizationDiscoveryPages(
 	return items, len(rows), discoveryLastPageID(rows), nil
 }
 
-func readOrganizationDiscoveryBlocks(
-	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace,
-) ([]discoveryItem, int, string, error) {
-	rows := []organizationDiscoveryBlockCandidate{}
-	err := app.DB().NewQuery(`
-		SELECT [[block]].[[id]],[[block]].[[page_id]],[[block]].[[type]],[[block]].[[content]],
-			[[block]].[[created_by]],[[block]].[[created]],[[block]].[[updated]]
-		FROM {{leafen_blocks}} [[block]] JOIN {{leafen_pages}} [[page]]
-			ON [[page]].[[id]]=[[block]].[[page_id]] AND [[page]].[[workspace]]=[[block]].[[workspace_id]]
-		WHERE [[block]].[[workspace_id]]={:workspaceId} AND [[block]].[[id]]>{:after}
-			AND ({:includeTrashed}=1 OR [[page]].[[in_trash]]=0)
-		ORDER BY [[block]].[[id]] LIMIT {:limit}
-	`).Bind(discoveryCandidateParams(payload, workspace)).All(&rows)
-	if err != nil {
-		return nil, 0, "", err
-	}
-	pageIDs := make([]string, 0, len(rows))
-	for _, row := range rows {
-		if row.Type == "paragraph" {
-			pageIDs = append(pageIDs, row.PageID)
-		}
-	}
-	storedDocuments, err := leafen.LoadMaterializedYgoDocumentsBounded(
-		app, pageIDs, leafen.OrganizationDiscoveryItemsPerTurn, leafen.OrganizationDiscoveryMaximumBytes,
-	)
-	if errors.Is(err, leafen.ErrYgoMaterializedBatchLimit) {
-		return nil, 0, "", errOrganizationDiscoveryTooLarge
-	}
-	if err != nil {
-		return nil, 0, "", err
-	}
-	documents := make(map[string]*crdt.Doc, len(storedDocuments))
-	for pageID, stored := range storedDocuments {
-		document := crdt.New()
-		if err := crdt.ApplyUpdateV1(document, stored.State, nil); err != nil {
-			return nil, 0, "", err
-		}
-		documents[pageID] = document
-	}
-	items := make([]discoveryItem, 0, len(rows))
-	for _, row := range rows {
-		content := map[string]any{"plainText": "", "block": discoveryJSONValue(row.Content)}
-		if document := documents[row.PageID]; row.Type == "paragraph" && document != nil {
-			content["plainText"] = document.GetText(leafen.YgoBlockTextRootPrefix + row.ID).ToString()
-		}
-		item := discoveryItem{
-			Type: "block", ID: row.ID, OrganizationID: payload.OrganizationID,
-			WorkspaceID: workspace.ID, WorkspaceName: workspace.Name, PageID: row.PageID,
-			CustodianUserIDs: discoveryCustodians(row.CreatedBy),
-			CreatedAt:        discoveryMillis(row.Created), UpdatedAt: discoveryMillis(row.Updated),
-			Content: content,
-		}
-		if organizationDiscoveryMatches(item, payload.Filter) {
-			items = append(items, item)
-		}
-	}
-	return items, len(rows), discoveryLastBlockID(rows), nil
-}
-
-func readOrganizationDiscoveryComments(
-	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace,
-) ([]discoveryItem, int, string, error) {
-	rows := []organizationDiscoveryCommentCandidate{}
-	err := app.DB().NewQuery(`
-		SELECT [[comment]].[[id]],[[comment]].[[page_id]],[[comment]].[[target_kind]],
-			[[comment]].[[target_id]],[[comment]].[[block_id]],[[comment]].[[author_id]],
-			[[comment]].[[body_json]],[[comment]].[[created_at]],[[comment]].[[updated_at]]
-		FROM {{leafen_comments}} [[comment]] JOIN {{leafen_pages}} [[page]]
-			ON [[page]].[[id]]=[[comment]].[[page_id]] AND [[page]].[[workspace]]=[[comment]].[[workspace_id]]
-		WHERE [[comment]].[[workspace_id]]={:workspaceId} AND [[comment]].[[id]]>{:after}
-			AND ({:includeTrashed}=1 OR [[page]].[[in_trash]]=0)
-		ORDER BY [[comment]].[[id]] LIMIT {:limit}
-	`).Bind(discoveryCandidateParams(payload, workspace)).All(&rows)
-	if err != nil {
-		return nil, 0, "", err
-	}
-	items := make([]discoveryItem, 0, len(rows))
-	for _, row := range rows {
-		logicalPageID := row.PageID
-		if row.TargetKind == leafen.CommentTargetDatabaseRow {
-			logicalPageID = row.TargetID
-		}
-		item := discoveryItem{
-			Type: "comment", ID: row.ID, OrganizationID: payload.OrganizationID,
-			WorkspaceID: workspace.ID, WorkspaceName: workspace.Name, PageID: logicalPageID,
-			CustodianUserIDs: discoveryCustodians(row.AuthorID),
-			CreatedAt:        discoveryDateTime(row.CreatedAt), UpdatedAt: discoveryDateTime(row.UpdatedAt),
-			Content: map[string]any{
-				"body": discoveryJSONValue(row.BodyJSON), "targetKind": row.TargetKind,
-				"blockId": row.BlockID,
-			},
-		}
-		if organizationDiscoveryMatches(item, payload.Filter) {
-			items = append(items, item)
-		}
-	}
-	return items, len(rows), discoveryLastCommentID(rows), nil
-}
-
+// readOrganizationDiscoveryFiles reads the workspace's files after the
+// cursor, each named by the first page showing it
+// (leafen.FileReferenceShownPageSQL): a database item's value or comment by
+// the item, as a comment item names it. A file on pages only in the trash is
+// in the trash with them (leafen.FileReferenceInTrashPathSQL): left out
+// unless the trash is asked for, and otherwise named by a page out of it. A
+// file no page uses is in no trash.
 func readOrganizationDiscoveryFiles(
 	app core.App, payload organizationDiscoveryExportJobPayload, workspace organizationDiscoveryWorkspace,
 ) ([]discoveryItem, int, string, error) {
 	rows := []organizationDiscoveryFileCandidate{}
 	err := app.DB().NewQuery(`
-		SELECT [[file]].[[id]],COALESCE(MIN([[reference]].[[page_id]]), '') AS [[page_id]],
+		SELECT [[file]].[[id]],COALESCE(MIN(CASE WHEN {:includeTrashed}=1
+				OR NOT ` + leafen.FileReferenceInTrashPathSQL("[[reference]]") + `
+				THEN ` + leafen.FileReferenceShownPageSQL("[[reference]]") + ` END), '') AS [[named_page_id]],
 			[[file]].[[original_name]],[[file]].[[content_type]],[[file]].[[size]],
 			[[file]].[[created_by]],[[file]].[[created]],[[file]].[[updated]]
 		FROM {{leafen_files}} [[file]]
@@ -329,6 +267,7 @@ func readOrganizationDiscoveryFiles(
 		WHERE [[file]].[[workspace]]={:workspaceId}
 			AND [[file]].[[authority_state]]='workspace' AND [[file]].[[id]]>{:after}
 		GROUP BY [[file]].[[id]]
+		HAVING {:includeTrashed}=1 OR COUNT([[reference]].[[file_id]])=0 OR [[named_page_id]]!=''
 		ORDER BY [[file]].[[id]] LIMIT {:limit}
 	`).Bind(discoveryCandidateParams(payload, workspace)).All(&rows)
 	if err != nil {

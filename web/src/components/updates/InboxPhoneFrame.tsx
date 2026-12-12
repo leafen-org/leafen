@@ -5,13 +5,10 @@ import { WorkspaceIconGlyph, workspaceIconLetter } from "../page/PageIcon";
 import { PhoneFoot } from "../shell/PhoneFoot";
 import styles from "./InboxPhoneFrame.module.css";
 
-// A phone's inbox in the Notion Android app's frame (measured 2026-11-21 on
-// the A90 at 411, light, twice: with a notification and empty; phones follow
-// the app): the sidebar's warm ground, a top bar of
+// A phone's inbox in a phone app's frame: the sidebar's warm ground, a top bar of
 // the workspace's icon and the inbox's tab, the list's head with its filter
 // and "⋯" on the first group's line, rows to the screen's edge, and round
-// search and new page buttons at the foot. The app's other tabs (home, chat,
-// meetings) and its "AI에게 질문하기" bar have no place here.
+// search and new page buttons at the foot.
 
 /**
  * The top bar: the workspace's icon, a 40 circle in a white ring 16 in, which
@@ -19,9 +16,7 @@ import styles from "./InboxPhoneFrame.module.css";
  * app's stands last, 75 wide and 20 from the edge, pressed, its tray filled
  * with a red dot while something is unread. The tab is the inbox's as the
  * drawer's tab bar has it: pressed again it closes the inbox, back to the
- * drawer (seen 2026-11-27 on a Galaxy Fold's outer screen:
- * drawn as a mark, it took the press and did nothing; the app's own press on
- * its tab not seen — its inbox is a panel of real pages).
+ * drawer.
  */
 export function InboxPhoneBar({ closeRef, onClose, unread, workspaceIcon, workspaceName }: {
   closeRef: Ref<HTMLButtonElement>;
@@ -52,7 +47,7 @@ export function InboxPhoneFoot({ children }: { children: ReactNode }) {
 }
 
 /**
- * An empty inbox, as the app's (measured 2026-11-21 on the A90 at 411): a blue
+ * An empty inbox, as the app's: a blue
  * ✓ over its words, a line and a note under it, in the screen's middle.
  */
 export function InboxPhoneEmpty({ title, note }: { title: string; note: string }) {

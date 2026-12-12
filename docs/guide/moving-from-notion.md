@@ -85,7 +85,9 @@ the conversation keeps it.
    **Open Notion token page** opens Notion's developer connections.
 2. In Notion, make a connection for Leafen (or open the one you made before),
    keep **API token** as the authentication method, and under **Content
-   access** choose the top pages to move. Pages under them come along.
+   access** press **Edit access**: the window keeps pages in groups (your
+   teamspaces, pages shared with you, your private pages), so open each
+   group and tick the top pages to move. Pages under them come along.
 3. Under the connection's **Capabilities**, tick **Read content** and **Read
    comments**. Without **Read comments**, no comments come.
 4. Copy the token (it starts with `ntn_`), paste it into **Notion API token**
@@ -96,9 +98,17 @@ the conversation keeps it.
    databases and rows move, the **Import location**, and **What can't move as
    it is**. Press **Import**.
 
-You can close the window at any time: the import goes on on the server and
-appears under **Completed**. When it is done, **Open the imported page** opens
-it and **Open the import report** opens the report page.
+You can close the window at any time: the import goes on on the server,
+your inbox tells you when it ends or stops, and while it runs it appears
+under **1 in progress** next to **Completed**, where it goes when it ends.
+When it is done, **Open the imported page** opens it and **Open
+the import report** opens the report page. The window says how many pages,
+databases and rows moved, counted as Notion counts them; where that differs
+from the draft, it also says the plan's counts and why, as the report does.
+The report's check against Notion names each part of a view's setting that
+didn't come whole — a filter condition, a sort, a chart's type, a form left
+open — as Notion had it, so you or your agent can set it again without
+opening Notion.
 
 A file Notion no longer gives, or one Leafen doesn't keep, keeps an empty
 place on its page, named after it. The window and the report say how many
@@ -157,6 +167,10 @@ named after it: the import's window says how many didn't come in and offers
 each with its page, and you can add one into its place by hand. A Notion
 workspace keeps much more through the Notion import above than through a
 Notion export file.
+
+A CSV can also come into a page or a database with **/csv** or **Merge with
+CSV**: its window's first step ends with **Learn about importing**, which
+opens this section in a new tab.
 
 **Leafen** restores a workspace exported from Leafen, from a file or from a
 running server. Apps move content from other tools: the **Import Toolbox**

@@ -1,0 +1,42 @@
+{
+  "pages": "صفحات",
+  "pagesKinds": "Notion · Confluence · Coda جیسے ٹولز",
+  "messenger": "میسنجر",
+  "messengerKinds": "Slack · Microsoft Teams · Discord جیسے ٹولز",
+  "building": "زیرِ تعمیر",
+  "messengerBuilding": "میسنجر بنایا جا رہا ہے۔ تیار ہونے پر یہ یہیں کھلے گا۔",
+  "opening": "براؤزر میں کھل رہا ہے…",
+  "opened": "براؤزر میں کھول دیا گیا۔",
+  "openFailed": "اسے براؤزر میں نہیں کھولا جا سکا۔ دوبارہ دبائیں۔",
+  "serverTitle": "سرور",
+  "server": {
+    "updateWaits": "ایک نیا ورژن تیار ہے"
+  },
+  "status": {
+    "ownHere": "یہ کمپیوٹر سرور ہے · صرف یہی کمپیوٹر اسے کھولتا ہے",
+    "ownOutside": "یہ کمپیوٹر سرور ہے · دیگر آلات اسے {{address}} پر کھولتے ہیں",
+    "ownAway": "اس کمپیوٹر کا سرور جواب نہیں دے رہا",
+    "server": "{{server}} سے منسلک",
+    "serverAway": "{{server}} جواب نہیں دے رہا۔ جواب دینے پر آپ اسے کھول سکتے ہیں۔",
+    "thisComputer": "یہ کمپیوٹر",
+    "choose": "کھولنے کے لیے سرور",
+    "addServer": "ایک اور سرور شامل کریں",
+    "openOwnSpace": "اس کمپیوٹر پر میری اپنی جگہ کھولیں",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} اور ایک مزید",
+    "moreWorkspaces_other": "{{names}} اور {{count}} مزید"
+  },
+  "preferences": "یہ کمپیوٹر",
+  "close": "بند کریں",
+  "handedOver": {
+    "title": "صفحات اب آپ کے براؤزر میں کھلتے ہیں",
+    "opened_one": "آپ کا کھلا ہوا ٹیب براؤزر میں ویسے ہی کھول دیا گیا۔",
+    "opened_other": "آپ کے کھلے ہوئے {{count}} ٹیب براؤزر میں ویسے ہی کھول دیے گئے۔",
+    "unopened_one": "اس ایپ میں لاگ آؤٹ شدہ اکاؤنٹ کا ایک ٹیب نہیں کھلا۔",
+    "unopened_other": "اس ایپ میں لاگ آؤٹ شدہ اکاؤنٹس کے {{count}} ٹیب نہیں کھلے۔",
+    "left_one": "جس صفحے کا متن سرور نے نہیں لیا وہ صرف اسی ڈیوائس پر رہتا ہے۔",
+    "left_other": "جن {{count}} صفحات کا متن سرور نے نہیں لیا وہ صرف اسی ڈیوائس پر رہتے ہیں۔",
+    "noticesMac": "اطلاعات مینو بار میں Leafen سے آتی رہیں گی۔",
+    "noticesWindows": "اطلاعات ٹاسک بار کے اطلاعاتی علاقے میں Leafen سے آتی رہیں گی۔"
+  }
+}

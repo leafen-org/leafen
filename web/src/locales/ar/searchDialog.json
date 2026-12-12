@@ -47,7 +47,9 @@
     "remove": "إزالة",
     "clearChosen": "مسح",
     "noPages": "لا توجد نتائج",
-    "unchoose": "إزالة {{name}}"
+    "unchoose": "إزالة {{name}}",
+    "sheet": "عوامل التصفية",
+    "sortBy": "الفرز حسب"
   },
   "date": {
     "today": "اليوم",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "فتح في علامة تبويب جديدة",
-    "copyLink": "نسخ الرابط",
     "commandSearch": "البحث باستخدام الأوامر",
     "commandSearchEdit": "انقر لتحرير الاختصار",
     "commandSearchTipHeader": "استخدام البحث في أي مكان",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "لا توجد نتائج",
-    "inTrash": "قد تكون بعض النتائج في صفحات محذوفة",
+    "inTrash": "قد تحتوي الصفحات المحذوفة على ما تبحث عنه.",
     "searchTrash": "ابحث في الصفحات المحذوفة"
   },
   "visits": {
@@ -124,15 +125,10 @@
     "database": "قاعدة البيانات",
     "databasePage": "قاعدة البيانات"
   },
-  "copiedResultLink": "تم نسخ رابط النتيجة إلى الحافظة",
-  "newTab": {
-    "placeholder": "فتح في علامة تبويب جديدة…",
-    "newPage": "صفحة جديدة",
-    "card": {
-      "badge": "الإعدادات",
-      "breadcrumb": "Leafen / إنشاء صفحة جديدة",
-      "title": "إنشاء صفحة جديدة",
-      "description": "إنشاء صفحة Leafen جديدة"
-    }
-  }
+  "moreFiles_zero": "و{{count}} من الملفات الأخرى",
+  "moreFiles_one": "و{{count}} ملف آخر",
+  "moreFiles_two": "و{{count}} من الملفات الأخرى",
+  "moreFiles_few": "و{{count}} من الملفات الأخرى",
+  "moreFiles_many": "و{{count}} من الملفات الأخرى",
+  "moreFiles_other": "و{{count}} من الملفات الأخرى"
 }

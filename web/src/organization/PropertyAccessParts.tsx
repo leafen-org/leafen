@@ -13,7 +13,7 @@ import type { PropertyAccessException, PropertyAccessGroup, PropertyAccessIntegr
 import { LevelPicture } from "./PropertyAccessLevelPicture";
 import styles from "./PropertyAccessDialog.module.css";
 
-/** The levels a rule's part offers, as Notion's menus (seen 2026-10-12). */
+/** The levels a rule's part offers. */
 export function propertyAccessLevels(kind: "default" | PropertyAccessPrincipalType): PropertyAccessLevel[] {
   switch (kind) {
     case "default":
@@ -27,7 +27,7 @@ export function propertyAccessLevels(kind: "default" | PropertyAccessPrincipalTy
   }
 }
 
-/** A level's words: a person property's "view" sees its values only, as Notion's names it. */
+/** A level's words: a person property's "view" sees its values only, and its words say so. */
 export function levelText(t: (key: string) => string, level: PropertyAccessLevel, kind: "default" | PropertyAccessPrincipalType = "default") {
   const key = kind === "person_property" && (level === "view" || level === "none") ? `${level}PersonProperty` : level;
   return { label: t(`level.${key}`), description: t(`level.${key}Description`) };
@@ -58,8 +58,8 @@ export function levelCardRow(card: Element): PopoverRect {
 }
 
 /**
- * The menu a level's box opens, as Notion's (read 2026-11-18 in Chrome at
- * 1440): the default level's 4px under its card's row at that row's width,
+ * The menu a level's box opens: the default level's 4px under its card's
+ * row at that row's width,
  * an exception's 300 wide; 8px around its levels, 2 apart, each 10px over and
  * under its 37×25 picture, 10 before its name 14px on 20 and what it lets one
  * do 12px on 16 in grey; "예외 제거" for an exception (a phone's: PhoneLevelSheet).

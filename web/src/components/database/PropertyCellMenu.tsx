@@ -31,8 +31,8 @@ export function openEditorFromCellBackground(
  * Where a cell's picker opens for something else than its cell: the table's
  * selection bar, editing every selected row at once. A picker that covers
  * its cell covers the host's button and one that opens under its cell, the
- * date's, opens under the button (Notion's, seen 2026-11-03); either gives
- * focus back to the button and tells the host while it is open.
+ * date's, opens under the button; either gives focus back to the button and
+ * tells the host while it is open.
  */
 export type CellPickerHost = {
   buttonRef: RefObject<HTMLElement | null>;
@@ -50,7 +50,7 @@ const VALUE_CELLS = '[role="gridcell"], [data-timeline-table-cell], [data-row-pr
 // starts 6px further (DatabaseRowPage.module.css `.rowPropertyValueInset`).
 const PAGE_VALUE_BOX_INSET = 4;
 // A row page's related page line reaches 48px before its page, the box its
-// "+" picker covers (`[data-row-relation-chip]`, seen 2026-11-12).
+// "+" picker covers (`[data-row-relation-chip]`).
 const RELATION_LINE_REACH = 48;
 
 /** The cell holding a value whose editor the trigger opens, if it shows in one. */
@@ -58,15 +58,10 @@ export function propertyValueCell(trigger: Element | null | undefined): HTMLElem
   return trigger?.closest<HTMLElement>(VALUE_CELLS) ?? null;
 }
 
-// The box a value's editor covers or hangs from, 1px left of the value, as
-// Notion's: a table's cell with the line over it, as wide as the cell (seen
-// 2026-11-03 and 2026-11-06: a select's picker at 927,201 over a cell at
-// 928,202; 2026-11-08: from 653 under a 200px cell at 654, 200 wide); a
-// page's value level with its box, to its end (seen 2026-11-08: a template's
-// tag picker at 447.5,432, 539 wide, over a box at 448.5,432, 538 wide — the
-// same in side and centre peeks); a row page's related page line from 48px
-// before it (seen 2026-11-12: its "+" picker at 608.5,250, 599 wide, over a
-// line at 657.5,250 to 1207.5).
+// The box a value's editor covers or hangs from, 1px left of the value: a
+// table's cell with the line over it, as wide as the cell; a page's value
+// level with its box, to its end; a row page's related page line from 48px
+// before it.
 function valueBox(cell: HTMLElement) {
   const rect = cell.getBoundingClientRect();
   if (cell.matches('[role="gridcell"], [data-timeline-table-cell]')) {
@@ -92,10 +87,7 @@ function valueCellTop(cell: HTMLElement): PopoverRect {
 /**
  * A value's foot, the line the date's window and the formula's editor hang
  * from, in a line of any height: under it, or over it, its own foot on the
- * line, where only that side has room (FOOT_PLACEMENT), as Notion's (seen
- * 2026-11-08: under a 37px table row's cell at 202.4 at 238.4, under a 57px
- * row's at 238.4 at 294.4; a template's date at 351 and formula at 313 under
- * their 34px lines; over a low row's cell at 620.4..658.4, ending at 657.4).
+ * line, where only that side has room (FOOT_PLACEMENT).
  */
 export function valueCellFoot(cell: HTMLElement): PopoverRect {
   return {
@@ -109,11 +101,9 @@ export function valueCellFoot(cell: HTMLElement): PopoverRect {
 
 /**
  * How what hangs from a value's foot is placed: under the line where it fits,
- * else over it where it fits there, else under it moved up into the window,
- * on the side it took while it stays open (Notion's, seen 2026-11-08: a 500px
- * date window over a cell with 54px under it, under one with 244 under and 455
- * over it moved up to end 12px over the window's foot). It shows at once, as
- * Notion's date window under its cell (popoverAppear.ts).
+ * else over it where it fits there, else under it moved up into the window, on
+ * the side it took while it stays open. It shows at once, as a date
+ * window under its cell (popoverAppear.ts).
  */
 export const FOOT_PLACEMENT = { gap: 0, whole: true, holdSide: true, appear: "none" } as const;
 
@@ -137,6 +127,7 @@ export function CellMenuPortal<T extends HTMLElement>({
   align = "start",
   halfHigh = false,
   restoreFocus = true,
+  shouldRestoreFocus,
   focusFirst = true,
   tabLeavesCell = false,
   containFocus = true,
@@ -156,60 +147,52 @@ export function CellMenuPortal<T extends HTMLElement>({
   cover?: boolean;
   /**
    * Grows past its width to its widest line, up to the window less its
-   * margins, and moves back in from the window's edge, as Notion's files
-   * editor (seen 2026-11-14: 240 for a short name, 307 for
-   * "https://example.com/report.pdf", 933 for a 120-letter link).
+   * margins, and moves back in from the window's edge.
    */
   fitWidth?: boolean;
   /**
    * As wide as its widest line that doesn't wrap, never under its width and
-   * at most the window less its margins, as Notion's date windows (seen
-   * 2026-11-19, Korean, by their computed width min-content: a date
-   * property's and an automation's "날짜 선택" 248 for their 224px month,
-   * German "Datumsformat · Vollständiges Datum" 275, a longer "시간 포함"
-   * 268 and 391; a schedule's details 260, 313 and 329 for longer lines).
+   * at most the window less its margins.
    */
   widestLine?: boolean;
   /** What it covers instead of the trigger's value: a row page's related page line, its "+". */
   coverRef?: RefObject<HTMLElement | null>;
   /**
    * Opens beside the window holding the trigger row, its top on the row's,
-   * as Notion's sub-lists do (2026-10-16: the date window's "리마인더" list
-   * opens outside it at that row), not over the rows under it; "row", beside
-   * the row's own end, over the window's edge (placeBesideRow `onRow`).
+   * not over the rows under it; "row", beside the row's own end, over the
+   * window's edge (placeBesideRow `onRow`).
    */
   beside?: boolean | "row";
-  /** Moved up to show whole where the window ends, as Notion's date window (seen 2026-11-05). */
+  /** Moved up to show whole where the window ends. */
   rise?: boolean;
-  /** Hangs from the foot of the value holding the trigger, not from the trigger, as Notion's date window (FOOT_PLACEMENT). */
+  /** Hangs from the foot of the value holding the trigger, not from the trigger (FOOT_PLACEMENT). */
   under?: boolean;
   /** The height its side is chosen by, where that is its full height rather than its present one (a relation's). */
   sideBy?: number;
-  /** Its distance from the trigger it opens under or over; a board's "+ 신규 그룹" picker's is none, as Notion's (seen 2026-11-12). */
+  /** Its distance from the trigger it opens under or over; a board's "+ 신규 그룹" picker's is none. */
   gap?: number;
   /**
-   * Where it lines up with its trigger: its start, centred on it as an automation's database picker (Notion's, seen
-   * 2026-11-15), or its end, as a status option's group list hangs from its row (OptionGroupList).
+   * Where it lines up with its trigger: its start, centred on it as an automation's database picker, or its end, as
+   * a status option's group list hangs from its row (OptionGroupList).
    */
   align?: "start" | "end" | "center";
   /**
-   * Stops at half the window's height, all of it scrolling, as Notion's
-   * "+ 신규 그룹" window (seen 2026-11-12: max-height 361.5 at 723, its
-   * search scrolling away with its pages).
+   * Stops at half the window's height, all of it scrolling.
    */
   halfHigh?: boolean;
-  /** Whether its closing hands the focus back to its opener; a card's slot's leaves it on the page, as Notion's (seen 2026-11-06). */
+  /** Whether its closing hands the focus back to its opener; a card's slot's leaves it on the page. */
   restoreFocus?: boolean;
-  /** Whether its opening puts the focus on its first control; a schedule's details take none, as Notion's (seen 2026-11-09). */
+  /** Asked as it closes: false leaves the focus on nothing, as a verification's chosen length does. */
+  shouldRestoreFocus?: () => boolean;
+  /** Whether its opening puts the focus on its first control; a schedule's details take none. */
   focusFirst?: boolean;
-  /** In a table, Tab closes it and chooses the cell beside, as Notion's cell pickers and files list (tableCellEditorTab.ts). */
+  /** In a table, Tab closes it and chooses the cell beside, as the cell pickers and files list do (tableCellEditorTab.ts). */
   tabLeavesCell?: boolean;
   /** Tab goes round it; without, a window opened from it (a thread its marked words opened) takes the focus too. */
   containFocus?: boolean;
   /**
-   * A press on its bare part (a word, a line, its edge) takes the focus out of a field in it to the window itself,
-   * as Notion's schedule details (seen 2026-12-08 in Chrome at 1440: its "매" field lost its ring, a letter typed then
-   * went nowhere); without, the field keeps it.
+   * A press on its bare part (a word, a line, its edge) takes the focus out of a field in it to the window itself;
+   * without, the field keeps it.
    */
   bareTakesFocus?: boolean;
   onKeyDown?: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
@@ -224,8 +207,7 @@ export function CellMenuPortal<T extends HTMLElement>({
   const { dialogProps } = useDialog({ "aria-label": ariaLabel }, menuRef);
   // Under the trigger, or over it where only that side has room, else cut on
   // the roomier side, and on that side while it stays open. A cell's picker
-  // covers its cell, as Notion's does (seen 2026-10-06): its top left on the
-  // cell's, flipping up from there.
+  // covers its cell: its top left on the cell's, flipping up from there.
   const cell = cover ? coverRef?.current ?? propertyValueCell(triggerRef.current) : null;
   const foot = under ? propertyValueCell(triggerRef.current) : null;
   // A table's cell it opens from comes into the table's and the page's room
@@ -244,14 +226,14 @@ export function CellMenuPortal<T extends HTMLElement>({
     if (foot) return placeAround(valueCellFoot(foot), size, viewport, FOOT_PLACEMENT);
     return placeAround(cell ? valueCellTop(cell) : row, size, viewport,
       { gap: cell ? 0 : gap, align: cell ? "start" : align, minHeight: 160, rise, holdSide: true, sideBy, ...(halfHigh ? { cap: viewport.height / 2 } : {}),
-        // A value's own editor over its cell shows at once, as Notion's select and date (popoverAppear.ts).
+        // A value's own editor over its cell shows at once (popoverAppear.ts).
         ...(cell ? { appear: "none" as const } : {}) });
   }, [triggerRef, shownWidth, cell, foot, beside, rise, sideBy, gap, align, halfHigh], undefined, { kind: "menu", onEscape: onClose, onOutsidePress: onClose,
-    inside: () => [triggerRef.current, host?.buttonRef.current], restoreFocus, returnFocusRef });
+    inside: () => [triggerRef.current, host?.buttonRef.current], restoreFocus, returnFocusRef, shouldRestoreFocus });
   const placed = popoverPlacementStyle(pos);
   // In a table, where Tab leaves it, the focus isn't held in it: a files
-  // list leaves it on nothing once a link is added, as Notion's, and Tab
-  // then is still this window's while nothing is open over it.
+  // list leaves it on nothing once a link is added, and Tab then is
+  // still this window's while nothing is open over it.
   const inTableCell = tabLeavesCell && Boolean(triggerRef.current?.closest("[data-table-cell]"));
   useEffect(() => {
     if (!inTableCell) return undefined;
@@ -302,7 +284,7 @@ export function CellMenuPortal<T extends HTMLElement>({
           if (event.shiftKey) round.focusPrevious({ wrap: true, tabbable: true }); else round.focusNext({ wrap: true, tabbable: true });
         }
       }}
-      // Before its search or field: a picker's Tab picks nothing here, as Notion's in a table.
+      // Before its search or field: a picker's Tab picks nothing here.
       onKeyDownCapture={tabLeavesCell ? (event) => { tabLeavesCellEditor(event, triggerRef.current, onClose); } : undefined}
     >
       {bareTakesFocus ? content : <FocusScope contain={contained}>{content}</FocusScope>}

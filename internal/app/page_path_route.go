@@ -11,8 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The path above a page, as Notion's bar, search and lists draw it (seen
-// 2026-11-10): the pages from the top and, above a database's page, its
+// The path above a page, as the bar, search and lists draw it: the pages
+// from the top and, above a database's page, its
 // database — a full-page one by its page, an inline one by its block — then,
 // while the database holds several sources, the page's source ("… / DB /
 // 소스 / 행"); a page under a database's page goes on up through it. The
@@ -65,11 +65,11 @@ type pagePathPieceWire struct {
 	// SourceTitles names an inline database's sources while it holds several.
 	SourceTitles []databaseSourceTitle `json:"sourceTitles,omitempty"`
 	// TemplateOf names, for a database template's page, the source it is a
-	// template of: a page under it draws the band of a template being edited,
-	// as Notion's sub-page of a template does (seen 2026-11-16).
+	// template of: a page under it draws the band of a template being edited
+	// too.
 	TemplateOf string `json:"templateOf,omitempty"`
 	// A page's verification: a verified page above, a database's page too,
-	// draws its blue mark after its name in the path, as Notion's does
+	// draws its blue mark after its name in the path
 	// (page_name_verification.go).
 	pageNameVerification
 	// InTrash says the page is in the trash itself, since TrashedAt, sent
@@ -174,8 +174,8 @@ func pagePathAboveFor(ctx context.Context, app core.App, principalID string, pag
 				}
 			}
 		case mcpFetchAncestorDatabase:
-			// A wiki is its page: its database is no piece of its own, as
-			// Notion's path reads "… / 〈wiki〉 / 〈page〉" (seen 2026-11-11).
+			// A wiki is its page: its database is no piece of its own
+			// ("… / 〈wiki〉 / 〈page〉").
 			if wiki, err := pagePathWikiContainer(app, ancestor.ContainerID); err != nil || wiki {
 				if err != nil {
 					return nil, err
@@ -220,19 +220,17 @@ func (source pagePathContainerSource) name(closer func() searchMentionCloser) da
 }
 
 // pagePathContainer reads a database's block and its sources in order, a
-// source it keeps in the trash where it stands among them: Notion's path
-// names that source over its pages and counts it in its database's sources
-// (seen 2026-11-12, a source sent to the trash through the API: "… / C one
-// 및 C second / C second / C second row 1", and "… / C one 및 C second / C
-// one / C one row 1" beside it). A database in the trash itself keeps its
-// own sources there too, which name it over its pages as Notion's path does
-// (seen 2026-11-24 in Chrome at 1440, two tabs: a page of an inline database
-// whose block alone went there "… / 〈database〉 / 〈page〉", as one of a
-// full-page database sent there and one under a page sent there read); a
-// source it shows from another database leaves while that one is in the
-// trash. One sent there with its views from 데이터 소스 관리 leaves too, as it
-// leaves its database's name (databaseNamingSources): Notion's path names a
-// database of two so left with one by that one (seen 2026-11-19).
+// source it keeps in the trash where it stands among them: the path names
+// that source over its pages and counts it in its database's sources ("… /
+// C one 및 C second / C second / C second row 1", and "… / C one 및 C
+// second / C one / C one row 1" beside it). A database in the trash itself
+// keeps its own sources there too, which name it over its pages ("… /
+// 〈database〉 / 〈page〉" for a page of an inline database whose block alone
+// went there, as for one of a full-page database sent there and one under a
+// page sent there); a source it shows from another database leaves while
+// that one is in the trash. One sent there with its views from 데이터 소스
+// 관리 leaves too, as it leaves its database's name (databaseNamingSources):
+// a database of two so left with one is named by that one.
 func pagePathContainer(app core.App, containerID string) (string, []pagePathContainerSource, error) {
 	var blockID string
 	if err := app.DB().NewQuery(`SELECT [[block_id]] FROM {{leafen_database_containers}} WHERE [[id]]={:id}`).
@@ -348,8 +346,8 @@ func pagePathWikiContainer(app core.App, containerID string) (bool, error) {
 
 // pagePathUntitledName is what a database's page without a title is called
 // in the path above a page under it, as its own title's place, window and
-// path call it (web untitledRowPageName) — Notion's sub-page of an untitled
-// row of a task database reads "… / 새 작업 / 새 페이지" (seen 2026-11-26): a
+// path call it (web untitledRowPageName) — a sub-page of an untitled row of
+// a task database reads "… / 새 작업 / 새 페이지": a
 // row by its database's word for its untitled rows, its kind's last, in its
 // reader's language (databaseUntitledRowNameFor); a template by the name it
 // was made with, else by that word too.

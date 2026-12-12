@@ -131,11 +131,12 @@
     "prepare": "Seyfimi hazırla",
     "masterNote": "Master şifrəniz Leafen şifrənizdən ayrıdır və unutsanız, heç kim onu bərpa edə bilməz.",
     "prepared": "{{email}} üçün hazırlandı · {{until}} tarixinə qədər",
-    "steps": {
-      "item1": "Bitwarden tətbiqinin giriş ekranında ‘Öz serverində’ seçin və yuxarıdakı server ünvanını daxil edin.",
-      "item2": "‘Hesab yarat’ altında bu e-poçtdan istifadə edin və yeni master şifrə seçin.",
-      "item3": "Həmin e-poçt və master parolla daxil olun."
+    "signupSteps": {
+      "item1": "Aşağıdakı “Veb anbarda hesab yarat” düyməsini basın və bu e-poçt üçün yeni əsas parol seçin.",
+      "item2": "Bitwarden tətbiqinin giriş ekranında “Öz serverində” seçin və yuxarıdakı server ünvanını daxil edin.",
+      "item3": "Həmin e-poçt və əsas parolla daxil olun."
     },
+    "makeAccount": "Veb anbarda hesab yarat",
     "otherEmail": "Başqa e-poçtla",
     "made_one": "{{email}} · {{date}} tarixində yaradılıb · {{count}} element",
     "made_other": "{{email}} · {{date}} tarixində yaradılıb · {{count}} element",
@@ -148,7 +149,7 @@
     "resetWarning": "Seyfdəki hər şey həmişəlik silinir. Yalnız master parolunuzu unutmusunuzsa, bundan istifadə edin.",
     "resetConfirm": "Sil",
     "keep": "Saxla",
-    "footnote": "Bitwarden tətbiqləri qoşula bilmirsə, ‘Daxil olmadan aç’ seçimi Ayarlar → Server → Tətbiqlər → Seyfin istifadəsi bölməsində açıq olmalıdır. Server inzibatçısı onu aktivləşdirə bilər.",
+    "footnote": "Bitwarden tətbiqləri qoşula bilmirsə, Server idarəetməsi → Tətbiq kataloqu → Anbarın istifadəsi bölməsində “Daxil olmadan aç” aktiv olmalıdır. Server administratoru onu aktivləşdirə bilər.",
     "loading": "Yüklənir…",
     "noOrganization": "Seyf təşkilat daxilində istifadə olunur; onu təşkilatın iş sahələrindən birindən açın.",
     "shared": "Paylaşılan seyflər",
@@ -306,6 +307,7 @@
       "lossKept": "Leafenin saxlamadığı fayllar (SVG, HTML, boş fayllar)",
       "lossKeptWhy": "Köçürülməyib"
     },
+    "obsidianTitle": "Obsidian (uzaqdan yadda saxlama)",
     "obsidianSteps": {
       "item1": "Obsidian icma plaginlərindən Remotely Save-i quraşdırın və uzaq xidmət kimi WebDAV seçin.",
       "item2": "Server ünvanı kimi aşağıdakı ünvanı daxil edin; istifadəçi adı və parol üçün tətbiq parolunu yazın, autentifikasiya növünü basic, dərinliyi isə ‘yalnız 1 dərinliyi dəstəkləyir’ seçin.",
@@ -347,6 +349,7 @@
     "unsaved": "Hələ saxlanmayıb",
     "notSaved": "Saxlana bilmədi",
     "notSavedNotice": "Fayl saxlanıla bilmədi. Yenidən cəhd edin.",
+    "printFailed": "Çap etmək mümkün olmadı. Yenidən cəhd edin.",
     "select": "Seç"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Bağlantını kəs",
     "connected": "E-poçtunuz və API tokeninizlə qoşulub.",
     "notConnected": "Hesabınızı e-poçtunuz və API tokeni ilə qoşun.",
-    "credentialsOff": "Əvvəlcə administrator istifadəçilərin bu tətbiqə hesab qoşmasına icazə verməlidir (bu tətbiqin ayarları Ayarlar › Server › Tətbiqlər bölməsindədir).",
+    "credentialsOff": "Əvvəlcə administrator insanların bu tətbiqə hesab qoşmasına icazə verməlidir (Server idarəetməsi → Tətbiq kataloqunda tətbiqin parametrləri).",
     "credentialsMissing": "Əvvəlcə Confluence hesabınızı qoşun.",
     "load": "Məkanları göstərin",
     "loadingSpaces": "Saytın məkanları oxunur…",
@@ -608,11 +611,21 @@
     "printFailed": "Çap edilə bilmədi",
     "downloadFailed": "Endirilə bilmədi",
     "openElsewhere": "Digər fayllar öz səhifələrindən açılır: bu pəncərə burada açdığınız faylı redaktə edir.",
+    "newElsewhere": "Yeni sənədlər Leafen-in Kitabxana → Sənədlər bölməsində “Yeni sənəd” ilə yaradılır: bu pəncərə yalnız burada açdığınız faylı redaktə edir.",
     "exportElsewhere": "Digər formatlar buradan ixrac edilə bilməz. Faylı öz səhifəsindən endirin və ya PDF kimi saxlamaq üçün çap edin."
   },
   "outsideAddress": {
-    "administrator": "Parametrlər → Server → Kənardan giriş bölməsində Tailscale-i (pulsuz ictimai ünvan) aktivləşdirin: Leafen https ünvanı alır və bu ünvan da həmin ünvana dəyişir.",
-    "member": "Server administratoru Parametrlər → Server → Kənardan girişi aktivləşdirəndən sonra Leafen https ünvanı alır və bu ünvan da həmin ünvana dəyişir. Onlardan bunu etmələrini xahiş edin.",
+    "administrator": "Server idarəetməsi → Kənardan giriş bölməsində Tailscale-i (pulsuz ictimai ünvan) aktivləşdirin: Leafen https ünvanı alır və bu ünvan da ona dəyişir.",
+    "member": "Server administratoru Server idarəetməsi → Kənardan giriş bölməsini aktivləşdirəndə Leafen https ünvanı alır və bu ünvan da ona dəyişir. Ondan bunu etməsini xahiş edin.",
     "turnOn": "Kənardan girişi aktivləşdirin"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Fayl zədələnib və ya PDF sənədi deyil.",
+      "docx": "Fayl zədələnib və ya Word sənədi deyil.",
+      "pptx": "Fayl zədələnib və ya PowerPoint təqdimatı deyil.",
+      "hangul": "Fayl zədələnib və ya Hangul sənədi deyil."
+    },
+    "next": "Onu başqa bir tətbiqlə açmaq üçün endirin."
   }
 }

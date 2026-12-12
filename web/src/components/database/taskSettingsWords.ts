@@ -1,11 +1,10 @@
 import { i18next } from "@/i18n";
 
 /**
- * What a database's sub-items and dependencies screens call its rows, as
- * Notion's {items}: "항목"/"items" in a plain database, "작업"/"tasks" in a
- * task database, "페이지"/"pages" in a wiki (Notion's dbTypes.untyped; seen
- * 2026-11-02, 2026-11-11, and on a wiki's dependencies screen 2026-11-18).
- * Every word of those screens comes from this one table by that kind.
+ * What a database's sub-items and dependencies screens call its rows:
+ * "항목"/"items" in a plain database, "작업"/"tasks" in a
+ * task database, "페이지"/"pages" in a wiki. Every word of those screens
+ * comes from this one table by that kind.
  */
 export type RowWord = "items" | "tasks" | "pages";
 

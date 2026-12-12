@@ -211,11 +211,13 @@ type myTaskReading struct {
 	workspace          workspaceAuthorization
 	whose              myTasksWhose
 	readable, writable map[string]bool
+	// onlyReader is, by a database's page, whether only the reader opens it (myTaskSourceOnlyReader).
+	onlyReader map[string]bool
 }
 
 func newMyTaskReading(ctx context.Context, app core.App, principalID string, workspace workspaceAuthorization, whose myTasksWhose) *myTaskReading {
 	return &myTaskReading{ctx: ctx, app: app, principalID: principalID, workspace: workspace, whose: whose,
-		readable: map[string]bool{}, writable: map[string]bool{}}
+		readable: map[string]bool{}, writable: map[string]bool{}, onlyReader: map[string]bool{}}
 }
 
 // tasks reads at most limit rows of a task database past after, as
@@ -245,8 +247,15 @@ func (reading *myTaskReading) tasks(database storedMyTaskDatabase, after myTasks
 		}
 		reading.writable[database.PageID] = canEdit
 	}
+	onlyReader, checked := reading.onlyReader[database.PageID]
+	if !checked {
+		if onlyReader, err = myTaskSourceOnlyReader(reading.ctx, reading.app, reading.principalID, database.PageID); err != nil {
+			return nil, false, after, err
+		}
+		reading.onlyReader[database.PageID] = onlyReader
+	}
 	for index := range tasks {
-		tasks[index].CanEdit = canEdit
+		tasks[index].CanEdit, tasks[index].DatabaseOnlyReader = canEdit, onlyReader
 	}
 	return tasks, more, last, nil
 }

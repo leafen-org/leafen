@@ -13,7 +13,7 @@ import (
 // workspace one for a workspace, read every upload of those statuses whether
 // due or not, and sort them all to keep the first few. Read by the due index
 // instead, a turn walks only the due range in due order and stops at its
-// limit (measured 2026-11-19 on 100,000 completed and 25,000 unfinished
+// limit (on 100,000 completed and 25,000 unfinished
 // uploads: the cleanup turn's read 11 ms → 0.13 ms, its frontier
 // 19 ms → 0.02 ms, the import pick 7 ms → 0.05 ms).
 

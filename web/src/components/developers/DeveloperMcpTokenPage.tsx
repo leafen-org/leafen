@@ -6,13 +6,14 @@ import { TopBar } from "@/components/page/TopBar";
 import { styles as topBarStyles } from "@/components/page/topBarStyles";
 import { currentMCPServerUrl } from "@/components/settings/WorkspaceAIConnections";
 import { Copy, DeveloperIcon, EyeIcon, EyeSlashIcon, McpTokenIcon } from "@/icons/leafen";
-import { RefreshInCircleIcon } from "@/icons/leafen/notionMarkIcons";
+import { RefreshInCircleIcon } from "@/icons/leafen/drawnMarkIcons";
 import { QuestionCircleIcon } from "@/icons/leafen/automationIcons";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { setDocumentChrome } from "@/lib/documentChrome";
 import { activeDateLocale } from "@/lib/i18n";
 import {
-  changeMcpToken, deleteMcpToken, readMcpToken, refreshMcpToken, revealMcpToken, takeMcpTokenKey, type McpTokenSettings,
+  changeMcpToken, deleteMcpToken, onMcpConnectionsChanged, readMcpToken, refreshMcpToken, revealMcpToken, takeMcpTokenKey,
+  type McpTokenSettings,
 } from "@/lib/mcpTokens";
 import { developerToolsHref, pushRoute } from "@/lib/router";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
@@ -27,6 +28,7 @@ import { DeveloperDangerZone } from "./DeveloperDangerZone";
 import { KeyRefusalNotice, KeyRowFailure } from "@/components/settings/KeyRefusalNotice";
 import { isKeyPolicyRefusal } from "@/lib/keyRefusal";
 import styles from "./DeveloperTools.module.css";
+import pageTabs from "./DeveloperPageTabs.module.css";
 import { ownWords } from "@/lib/textDirection";
 import own from "./InternalConnection.module.css";
 import token from "./McpToken.module.css";
@@ -39,12 +41,12 @@ const keysOffEverywhere = (settings: McpTokenSettings) =>
   settings.workspaces.length > 0 && settings.workspaces.every((place) => place.keyRefusal === "keysOff");
 
 /**
- * An MCP token's own page, as Notion's /developers/mcp-tokens/〈id〉: the
+ * An MCP token's own page: the
  * path "개발자 도구 / MCP 토큰 / 〈name〉",
  * its name as the title, then 구성 — 정보 표시 (its icon, name and description),
  * MCP 토큰 (its workspace and key), 도구 and 위험 구역 — and 콘텐츠 사용
  * 권한. Its key shows masked with an eye that shows it again, a refresh and a
- * copy, as Notion's integration token field (seen 2026-11-13): the server
+ * copy: the server
  * keeps it sealed for its person alone. One made before
  * keys were kept says that refreshing it makes one that shows again. The
  * server's address and the key's expiry sit under it, as Leafen's own. An
@@ -74,6 +76,12 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
     return () => controller.abort();
   }, [connectionId, session, t]);
   useEffect(() => { if (settings) setDocumentChrome({ title: settings.clientName }); }, [settings]);
+  // Its settings changed elsewhere — "모두 맡기기" turned on by its agent, or in
+  // another tab — read again, so a switch shows what holds and a press saves
+  // the opposite of what is shown (internal/app/mcp_connections_follow.go).
+  useEffect(() => onMcpConnectionsChanged(() => {
+    void readMcpToken(session, connectionId).then(setSettings, () => undefined);
+  }), [connectionId, session]);
 
   // A switch shows its new place at the press (shown), the server's answer after it.
   async function save(change: Parameters<typeof changeMcpToken>[2], shown?: Partial<McpTokenSettings>) {
@@ -156,14 +164,14 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
       <main className={styles.page} data-mcp-token={connectionId}>
         {settings === null ? <p className={styles.description}>{error || t("developerTools.mcpToken.missing")}</p> : settings ? <>
           <h1 className={styles.title}>{settings.clientName}</h1>
-          {settings.agent ? null : <nav className={styles.tabs} role="tablist" aria-label={settings.clientName}>
+          {settings.agent ? null : <nav className={`${styles.tabs} ${pageTabs.tabs}`} role="tablist" aria-label={settings.clientName}>
             {(["config", "access"] as const).map((candidate) => (
               <button key={candidate} type="button" role="tab" aria-selected={candidate === tab} className={styles.tab}
                 data-mcp-token-tab={candidate} onClick={() => setTab(candidate)}>{t(`developerTools.mcpToken.tabs.${candidate}`)}</button>
             ))}
           </nav>}
           {tab === "config" || settings.agent ? <>
-            <section className={styles.card} data-mcp-token-card="display">
+            <section className={`${styles.card} ${token.displayCard}`} data-mcp-token-card="display">
               <h2 className={styles.cardTitle}>{t("developerTools.connection.display")}</h2>
               <div className={styles.fieldGrid}>
                 <div className={styles.displayRow}>
@@ -185,7 +193,7 @@ export function DeveloperMcpTokenPage({ session, connectionId }: { session: Sess
             </section>
             <section className={styles.card} data-mcp-token-card="token">
               <h2 className={styles.cardTitle}>{t("developerTools.mcpToken.token")}</h2>
-              {/* Notion's words for its token of one workspace; one reaching several says how many (the chips under it name them);
+              {/* The words for a token of one workspace; one reaching several says how many (the chips under it name them);
                   an agent connection says it works as its person, with every tool and page. */}
               <p className={`${styles.description} ${own.description}`} data-mcp-token-description>{settings.agent
                 ? t("developerTools.mcpToken.agentDescription")

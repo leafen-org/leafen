@@ -172,7 +172,7 @@
   "placeMapSmaller": "Perkecil peta",
   "placeSearchOffer": "Aktifkan pencarian tempat",
   "placeSearchOfferNote": "Kata pencarian dikirim ke Photon, server publik komoot.",
-  "placeSearchOfferFailed": "Tidak dapat mengaktifkan pencarian tempat. Anda dapat mengaktifkannya di Pengaturan → Server → Peta.",
+  "placeSearchOfferFailed": "Tidak dapat mengaktifkan pencarian tempat. Anda dapat mengaktifkannya di Admin server → Peta.",
   "editProperty": "Edit properti",
   "deadline": {
     "label": "Tenggat yang tidak boleh terlewat",
@@ -223,9 +223,15 @@
   "newRelatedPage": "Buat halaman terkait baru",
   "newPageTitle": "Masukkan judul...",
   "relationMoveHere": "Pindahkan tautan halaman ini ke {{name}}?",
-  "relationMoveLeaves": "Tautannya ke {{database}} akan dihapus.",
+  "relationMoveLeaves": "Tautannya ke {{name}} akan dihapus.",
   "relationMoveContinue": "Lanjutkan",
   "relationMoveHint": "Halaman di database ini hanya dapat terhubung ke satu catatan.",
+  "subitemCycle": {
+    "self": "Item tidak dapat menjadi induk atau sub-itemnya sendiri.",
+    "related": "Kedua item ini sudah menjadi induk dan sub-item. Satu item tidak dapat menjadi induk sekaligus sub-item dari item yang sama.",
+    "loop": "Menautkan ini akan membuat item saling melingkar. Item tidak dapat ditempatkan di bawah sub-itemnya sendiri.",
+    "ok": "OKE"
+  },
   "renamePage": "Ubah nama halaman",
   "linkAnotherPage": "Tautkan halaman lain",
   "addPage": "Tambah halaman",

@@ -8,24 +8,31 @@ import { linkMentionSpan, type LinkPreview } from "./linkMention";
 const text = (value: unknown) => typeof value === "string" ? value : "";
 
 /**
- * A bookmark's "멘션으로 전환", as Notion's (seen 2026-10-11, 2026-11-11):
+ * A bookmark's "멘션으로 전환":
  * the block becomes a line holding a mention of its link — the same block,
  * its caption gone — named by the page's title, its icon before it and the
  * site's name in grey where the page gives one, keeping what the card shows
  * of the page for the mention's card (linkMention.ts). A card that shows no
  * name of its page (one whose address the block API wrote), or one read
- * before the site's name was kept, has its page read first, as Notion names
- * it (seen 2026-11-11: an API-made card of www.wikipedia.org mentioned as
- * "Wikipedia, the free encyclopedia" with its icon, one of github.com as
- * "GitHub" before its title); one that can't be read is named by what it
- * shows, or by its link.
+ * before the site's name was kept, has its page read first (an API-made
+ * card of www.wikipedia.org mentioned as "Wikipedia, the free encyclopedia"
+ * with its icon, one of github.com as "GitHub" before its title); one that
+ * can't be read is named by what it shows, or by its link. It is one step of
+ * the page's history (`run`) with what was held as it began: ⌘Z gives the
+ * card back as it was chosen, with no caret, and the next letter goes
+ * nowhere.
+ * Outside it the line's caret had nowhere to go back to and went to the
+ * page's title, the next letter with it.
  */
-export function turnBookmarkIntoMention(adapter: NativeEditorGraphAdapter, block: GraphBlock, url: string) {
+export function turnBookmarkIntoMention(adapter: NativeEditorGraphAdapter, block: GraphBlock, url: string,
+  run: (change: () => void) => void = (change) => change()) {
   const collaboration = adapter.collaborationDocument;
   if (adapter.readOnly || !collaboration) return;
   const mention = (preview: LinkPreview) => {
-    adapter.changeType([block.id], "paragraph");
-    setBlockRichText(collaboration, block.id, [linkMentionSpan(url, preview)]);
+    run(() => {
+      adapter.changeType([block.id], "paragraph");
+      setBlockRichText(collaboration, block.id, [linkMentionSpan(url, preview)]);
+    });
     focusEditableNextFrame(block.id, "end");
   };
   const shown: LinkPreview = {

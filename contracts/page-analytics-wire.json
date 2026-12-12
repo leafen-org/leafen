@@ -164,7 +164,8 @@
       "fields": [
         { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" },
         { "goName": "DisplayName", "jsonName": "displayName", "goType": "*string", "tsType": "string | null" },
-        { "goName": "At", "jsonName": "at", "goType": "string", "tsType": "string" }
+        { "goName": "At", "jsonName": "at", "goType": "string", "tsType": "string" },
+        { "goName": "App", "jsonName": "app", "goType": "bool", "tsType": "boolean", "optional": true }
       ]
     },
     {

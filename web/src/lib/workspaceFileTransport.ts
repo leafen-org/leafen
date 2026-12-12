@@ -15,12 +15,24 @@ import {
 } from "@/fileTransferWire.generated";
 import type { Session } from "@/types";
 import { serverOrigin } from "@/lib/serverOrigin";
+import { hearBodySent } from "./bodyBytesSent";
 
 export type WorkspaceFileRequestOptions = {
   signal?: AbortSignal;
 };
 
-export type DirectWorkspaceFileUploadInput = WorkspaceFileRequestOptions & {
+/** A request that sends a file's bytes: told how many went out as they go (bodyBytesSent.ts). */
+type BytesSentOptions = {
+  bytesWent?: (sent: number) => void;
+};
+
+// Sends a request whose body `bytesWent` hears going out, until it is answered.
+function sendHeard<T>(body: Blob | FormData, bytesWent: ((sent: number) => void) | undefined, send: () => Promise<T>): Promise<T> {
+  const stop = bytesWent ? hearBodySent(body, bytesWent) : () => undefined;
+  return send().finally(stop);
+}
+
+export type DirectWorkspaceFileUploadInput = WorkspaceFileRequestOptions & BytesSentOptions & {
   contentType: string;
   file: File;
   name: string;
@@ -33,7 +45,7 @@ export type DirectWorkspaceFileUploadInput = WorkspaceFileRequestOptions & {
   roomId?: string;
 };
 
-export type WorkspaceFilePartInput = WorkspaceFileRequestOptions & {
+export type WorkspaceFilePartInput = WorkspaceFileRequestOptions & BytesSentOptions & {
   part: Blob;
   partNumber: number;
   sha256: string;
@@ -126,11 +138,11 @@ export const nativeWorkspaceFileTransport: WorkspaceFileTransport = {
     if (input.purpose) body.set("purpose", input.purpose);
     if (input.roomId) body.set("roomId", input.roomId);
     body.set("file", input.file, input.name);
-    return request<FileTransferFile>(
+    return sendHeard(body, input.bytesWent, () => request<FileTransferFile>(
       fileTransferOperations.directUpload.path,
       { method: fileTransferOperations.directUpload.method, body, signal: input.signal },
       session,
-    );
+    ));
   },
 
   prepare(session, input) {
@@ -148,7 +160,7 @@ export const nativeWorkspaceFileTransport: WorkspaceFileTransport = {
       "partNumber",
       String(input.partNumber),
     );
-    return request<FileUploadPartResponse>(
+    return sendHeard(input.part, input.bytesWent, () => request<FileUploadPartResponse>(
       path,
       {
         method: fileTransferOperations.part.method,
@@ -160,7 +172,7 @@ export const nativeWorkspaceFileTransport: WorkspaceFileTransport = {
         signal: input.signal,
       },
       session,
-    );
+    ));
   },
 
   complete(session, input) {

@@ -3,12 +3,11 @@ import { usePageFaviconHref } from "@/components/page/pageFavicon";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePageVisitRecorder } from "@/components/product/usePageVisitRecorder";
+import { usePageAnalyticsObservation } from "@/components/page/PageAnalyticsObserver";
 import { useTranslation } from "react-i18next";
 import { api } from "@/api";
 import type { GraphOperation, GraphProperty, GraphRow } from "@/contentGraph";
-import {
-  setDatabaseRowPageFavorite, setDatabaseRowPageLock, setDatabaseRowPageLockForMe, writeDatabaseRowPageValues,
-} from "@/databaseRowPageApi";
+import { setDatabaseRowPageFavorite, setDatabaseRowPageLock, setDatabaseRowPageLockForMe, writeDatabaseRowPageValues } from "@/databaseRowPageApi";
 import type { DatabaseRowPageNewOption, DatabaseRowPageSnapshot, DatabaseRowPageValue } from "@/databaseRowPageWire.generated";
 import { databaseRowCommentServiceFor } from "@/lib/commentService";
 import { copyText } from "@/lib/copyText";
@@ -24,6 +23,7 @@ import type { Page, PropertyType, TextSpan } from "@/lib/types";
 import type { TitleValue } from "@/lib/titleMerge";
 import { isRowValueChanged } from "@/lib/rowTitleSave";
 import { lockForMeShownFirstIn } from "@/lib/lockForMeShownFirst";
+import { rowLockShownFirstIn, withRowLockPressed } from "@/lib/rowPageLockShownFirst";
 import type { Session } from "@/types";
 import { useHeldSignIn } from "@/lib/heldSignIn";
 import { useDatabasePageLayoutBuilder } from "./useDatabasePageLayoutBuilder";
@@ -66,8 +66,8 @@ import { sendContentGraphChange } from "@/lib/contentGraphSend";
 import { notePropertySteps, withPropertyChanges } from "./standaloneRowPropertySteps";
 import { useRowPageValueSteps } from "./standaloneRowValueSteps";
 import { useStandaloneRelationRows } from "./useStandaloneRelationRows";
-import { addRelationTargetIds } from "./databaseFilterSnapshot";
 import { useRowBodyEdits } from "@/lib/rowBodyEdits";
+import { useRowPageAsListed } from "./useRowPageAsListed";
 import { useRowPageReadAgain } from "./useRowPageReadAgain";
 import { propertyDeletion } from "@/lib/relatedPropertyDeletion";
 import { answeredUnlessAway, isServerUnreachable } from "@/lib/serverReach";
@@ -83,7 +83,7 @@ import { RowPageReading } from "./RowPageReading";
 import { PageMoveKey, RowPeekAddTo } from "./RowPeekAddTo";
 import type { MovePopoverAnchor } from "../movePopoverPlacement";
 import { PageLayoutTabHolderContext } from "./pageLayoutTabEnvironment";
-import { standaloneRowPages, useStandaloneSchemaReadOwner } from "./standaloneRowPages";
+import { standaloneHydratedIds, standaloneRowPages, useStandaloneSchemaReadOwner } from "./standaloneRowPages";
 
 /** The properties a row page read carries, as the row page draws them. */
 export function standaloneRowProperties(snapshot: DatabaseRowPageSnapshot): GraphProperty[] {
@@ -122,8 +122,8 @@ export function standaloneRow(snapshot: DatabaseRowPageSnapshot): GraphRow {
  * with values and body editable when its share allows, its discussion, and
  * the actions that need no database. Without the row page, the fallback
  * shows. It may open in a peek over the page that is open, beside it or
- * over its center, as a sidebar database view opens its rows (Notion, seen
- * 2026-10-02); the open page's own database peeks its own rows.
+ * over its center, as a sidebar database view opens its rows; the open
+ * page's own database peeks its own rows.
  */
 export function StandaloneRowPage({
   session,
@@ -152,7 +152,7 @@ export function StandaloneRowPage({
   };
   /**
    * The page's own "⋯" menu, for a page of the workspace that a database
-   * holds — a wiki's page — which Notion gives the page menu (duplicate,
+   * holds — a wiki's page — which takes the page menu (duplicate,
    * move, archive, trash, updates and analytics), not a row's; its updates are the bar's edit time's (`openUpdates`).
    */
   pageMenu?: (anchor: { x: number; y: number }, close: () => void,
@@ -182,12 +182,14 @@ export function StandaloneRowPage({
   const [actions, setActions] = useState<{
     anchor: { x: number; y: number }; extras: RowPageMenuExtras; lock?: DatabaseRowPageLockControl;
   } | null>(null);
-  // The row page read is a visit, as a page's is.
+  // The row page read is a visit, as a page's is, and a view its analytics count, as one opened from its view is (not a template's, its editor's own).
   usePageVisitRecorder(session, snapshot?.row.id === rowId ? rowId : null);
+  usePageAnalyticsObservation(snapshot?.row.id === rowId && !snapshot.template && (peek || !rowPageDatabaseOpenedAlone(rowId)) ? { kind: "member", workspaceId: snapshot.workspaceId,
+    pageId: snapshot.row.containerPageId, rowId, inTrash: Boolean(snapshot.row.trashedAt) } : null);
   const load = useCallback((signal?: AbortSignal) => answeredUnlessAway(readRowPageWithKept(signIn(), rowId, { signal }))
     .then((next) => {
       if (signal?.aborted || !isCurrent()) return false;
-      setSnapshot((current) => readOverMadeHere(current, next));
+      setSnapshot((current) => withRowLockPressed(readOverMadeHere(current, next)));
       // Read at last — a row asked for and approved while its card was up — it shows in the card's place.
       setMissing(false);
       setUnanswered(false);
@@ -206,6 +208,7 @@ export function StandaloneRowPage({
       return false;
     }), [isCurrent, rowId, signIn]);
   useReadAgainWhenAnswered(unanswered, () => void load());
+  useRowPageAsListed(rowId, snapshot, setSnapshot, () => load()); // A wiki's page's archive and lock show as the page list shows them at a menu's press.
   useEffect(() => {
     const controller = new AbortController();
     setMissing(false);
@@ -274,9 +277,8 @@ export function StandaloneRowPage({
   const propertyValueContext = useMemo<PropertyValueReadContext | null>(() => snapshot ? {
     bounds: nativeBoardQueryBounds.formula,
     contextIdentity: `standalone-row:${snapshot.row.id}`,
-    // Away from its database a row's relations are named by its own read.
-    hydratedRelationTargetIds: addRelationTargetIds(snapshot.row.values,
-      new Set(properties.filter(({ type }) => type === "relation").map(({ id }) => id)), new Set(relationRows.hydratedIds)),
+    // Away from its database a row's relations are named by its own read, with its database's (standaloneRowPages.ts).
+    hydratedRelationTargetIds: standaloneHydratedIds(snapshot, properties, relationRows.hydratedIds),
     // The rows its read names, each in its database as a view holds it, and the row itself (standaloneRowPages.ts).
     pagesById: standaloneRowPages(snapshot, valueRow, relationRows.pagesById),
     propsByDatabaseId: { ...relationRows.propertiesByDataSourceId, [snapshot.row.dataSourceId]: properties.map(galleryPresentationProperty) },
@@ -375,9 +377,9 @@ export function StandaloneRowPage({
       operations: {
         setValue: (_rowId, property, value) => save(property.id, property.type, value),
         setTextValue: (_rowId, property, value, _context, spans) => save(property.id, property.type, value, spans, undefined, true),
-        // Whoever may change its database renames, recolors, removes and orders a select's options here as from its view, as
-        // Notion's row page does (seen 2026-11-12); someone else only makes new ones, and no one while its database's own lock
-        // holds it, for whoever reads it (databaseStructureLocked, which the cells read below as inside its view; 423 then).
+        // Whoever may change its database renames, recolors, removes and orders a select's options here as from its view;
+        // someone else only makes new ones, and no one while its database's own lock holds it, for whoever reads it
+        // (databaseStructureLocked, which the cells read below as inside its view; 423 then).
         addOptionsOnly: !snapshot.databaseWritable,
         relationShownFixed: !snapshot.databaseWritable,
         updateProperty: (propertyId, patch) => {
@@ -470,14 +472,12 @@ export function StandaloneRowPage({
   }, [isCurrent, load, notify, organizationId, product, properties, propertyValueContext, recordValueStep, relationRows, session, snapshot, t]);
 
   // Who may change the database's properties does so here as from its view,
-  // through the page that holds the database (Notion's list is the same
-  // however the page opens, seen 2026-10-01); the page reads them again. A
-  // property made or deleted is a step of the row page's ⌘Z, as Notion's.
+  // through the page that holds the database; the page reads them again. A
+  // property made or deleted is a step of the row page's ⌘Z.
   const pathDatabase = useRowPathDatabase(session, snapshot?.row.containerPageId ?? "", snapshot?.row.dataSourceId ?? "", inlineDatabasePlaceholderTitle());
   const database = snapshot ? product?.pages.find((page) => page.id === snapshot.row.containerPageId) : undefined;
   // Its database is named as its path names it, or as its read names the
-  // source once read, as a view's row page names it (2026-11-11: the question
-  // to delete a property names the database).
+  // source once read, as a view's row page names it.
   const relatedPages: Record<string, Page | undefined> = relationRows.pagesById;
   const sourceName = (snapshot && relatedPages[snapshot.row.dataSourceId]?.title) || rowPathSourceTitle(pathDatabase) || database?.title || "";
   const propertyEditing = useMemo<DatabasePropertyEditing | undefined>(() => {
@@ -557,10 +557,10 @@ export function StandaloneRowPage({
     else notify(t("toast.couldntCopyLink"), "error");
   }
 
-  // The lock's switch shows it, unlocking for oneself at the press (lockForMeShownFirst.ts); only a failure says so, as Notion's (seen 2026-10-31).
-  async function changeLock(change: () => Promise<unknown>, failed: string) {
+  // The lock shows at the press, for everyone or oneself, the page read again (rowPageLockShownFirst.ts, lockForMeShownFirst.ts); only a failure says so.
+  async function changeLock(change: () => Promise<unknown>, failed: string, readsAgain = false) {
     try {
-      await change();
+      if (await change() && readsAgain) return;
     } catch (error) {
       notify(heldRefusalReason(error) || failed, "error");
     }
@@ -579,7 +579,7 @@ export function StandaloneRowPage({
 
   // Opened on its own, the page lays out its database's pages itself; under its database's view, which opens it, the view does.
   const underItsView = useRowLeftToItsView(peek?.openPageId, snapshot?.row), ownLayout = !missing && !underItsView;
-  // The builder is named as the page's path names its database (Notion's, seen 2026-11-06: "스프린트").
+  // The builder is named as the page's path names its database.
   const layoutBuilder = useDatabasePageLayoutBuilder(ownLayout && snapshot && valueRow && propertyValueContext && propertyEditing ? {
     session, pageId: snapshot.row.containerPageId, dataSourceId: snapshot.row.dataSourceId, title: rowPathSourceTitle(pathDatabase) ?? database?.title ?? "",
     resolveTitle: !pathDatabase && database?.kind === "database"
@@ -600,14 +600,13 @@ export function StandaloneRowPage({
   const aloneBlockId = peek ? null : rowPageDatabaseOpenedAlone(rowId);
   if (!snapshot || (snapshot.template && peek) || !valueRow || !propertyValueContext) return !snapshot && !peek ? <RowPageReading rowId={rowId} /> : <div aria-busy="true" data-standalone-row-loading />;
   const canWrite = snapshot.accessRole === "edit" || snapshot.accessRole === "full_access", editable = canWrite && !snapshot.row.trashedAt;
-  // Its database's templates, as the database's toolbar keeps them, where no view of it shows; a locked page holding it keeps them.
-  const templatesWritable = editable && snapshot.databaseWritable !== false && !snapshot.holderLocked;
+  // Its database's templates, as the database's toolbar keeps them, where no view of it shows; a locked page holding it keeps them, its own lock lists them to choose.
+  const free = !snapshot.holderLocked, templatesWritable = editable && free && snapshot.databaseWritable !== false, templatesListed = templatesWritable || editable && free && snapshot.databaseLocked;
   // The page's lock, as its … menu (open across presses, so at the page's latest revision) and its bar's "Locked" change it.
   const lock = editable ? {
     locked: snapshot.row.locked, unlockedForMe: snapshot.row.unlockedForMe,
-    onLock: (locked: boolean) => changeLock(() => setDatabaseRowPageLock(session, rowId, {
-      locked, expectedAuthorityRevision: (latestSnapshot.current ?? snapshot).row.authorityRevision,
-    }), t("toast.couldntChangePageLock")),
+    onLock: (locked: boolean) => changeLock(() => rowLockShownFirstIn(setSnapshot, latestSnapshot.current ?? snapshot, locked, session.user.id, () => setDatabaseRowPageLock(
+      session, rowId, { locked, expectedAuthorityRevision: (latestSnapshot.current ?? snapshot).row.authorityRevision }), load), t("toast.couldntChangePageLock"), true),
     onLockForMe: (unlocked: boolean) => void changeLock(() => lockForMeShownFirstIn(setSnapshot, rowId, unlocked, (input) => setDatabaseRowPageLockForMe(session, rowId, input)), t("toast.couldntChangeLockForMe")),
   } : undefined;
   // The database its template band names, not the page holding an inline one.
@@ -615,12 +614,11 @@ export function StandaloneRowPage({
     ...band, properties, propertyCells: { environment: propertyCellEnvironment, valueContext: propertyValueContext },
     workspaceId: snapshot.workspaceId, onCommitProperties: propertyEditing?.onCommitProperties };
   // A template at its own address opens whole as its database's templates open it (StandaloneRowTemplates), its layout builder over it, leaving for its database once gone.
-  if (snapshot.template &&
-    !aloneBlockId) return <>
+  if (snapshot.template && !aloneBlockId) return <>
       <StandaloneRowTemplates key={rowId} {...templateProps} whole={rowId}
         writable={canWrite && snapshot.databaseWritable !== false && !snapshot.holderLocked}
     pathDatabase={pathDatabase ?? undefined} onLeave={() => pushRoute(pathDatabase?.href ?? pageHref(snapshot.row.containerPageId))} />{layoutBuilder}</>;
-  const templates = templatesWritable ? <StandaloneRowTemplates {...templateProps} /> : null;
+  const templates = templatesListed ? <StandaloneRowTemplates {...templateProps} writable={templatesWritable} /> : null;
   if (aloneBlockId) {
     return <RowPageDatabaseAlone key={aloneBlockId} blockId={aloneBlockId} session={session} snapshot={snapshot} readOnly={!editable}
       rowTitle={titleWithClosedMentions(valueRow.title, valueRow.titleSpans) || rowPageUntitledName(snapshot)}
@@ -629,7 +627,7 @@ export function StandaloneRowPage({
       {templates}
     </RowPageDatabaseAlone>;
   }
-  // Its values' words take discussions as the table's and a peek's do (Notion's, seen 2026-11-12).
+  // Its values' words take discussions as the table's and a peek's do.
   return (
     <CellCommentsProvider session={session} containerPageId={snapshot.row.containerPageId} workspaceId={snapshot.workspaceId}
       canEditPage={canWrite} canComment={snapshot.accessRole !== "view" && !snapshot.row.trashedAt} rowId={snapshot.row.id}>
@@ -642,8 +640,8 @@ export function StandaloneRowPage({
         valueRow={valueRow} editableRow={editable ? valueRow : undefined}
         // A text value typed in saves as the page's other values do, one write
         // after another and read again once they are all through: written each
-        // at once and read back after each, a write landing late put back
-        // what was typed before it (2026-11-07: "12" typed back to "12xyz").
+        // at once and read back after each, a write landing late put back what
+        // was typed before it.
         onRichTextChange={editable && propertyCellEnvironment ? (property, value, spans, read) => {
           const cellProperty = propertyCellEnvironment.snapshot.propertiesByDataSourceId[snapshot.row.dataSourceId]
             ?.find((candidate) => candidate.id === property.id);
@@ -661,8 +659,8 @@ export function StandaloneRowPage({
         onClose={onClose} onOpenMode={(mode) => peek?.onOpenMode(mode)}
         onOpenComments={(detail) => setComments({ detail })}
         onHistoryRestored={() => void load()}
-        onRestore={snapshot.row.trashedAt && canWrite ? rowMenu.restore : undefined}
-        onDeleteForever={snapshot.row.trashedAt && canWrite ? rowMenu.deleteForever : undefined}
+        onUnarchive={snapshot.row.archivedAt ? rowMenu.unarchive : undefined} onRestore={snapshot.row.trashedAt ? rowMenu.restore : undefined}
+        onDeleteForever={snapshot.row.trashedAt ? rowMenu.deleteForever : undefined}
         onOpenActions={(trigger, extras) => {
           if (pageMenu) setActions({ anchor: rowPageActionsAnchor(trigger), extras, lock });
           else rowMenu.openRowPageActions(snapshot.row.id, trigger, extras, lock);
@@ -688,14 +686,12 @@ export function StandaloneRowPage({
         style: editable ? { value: rowPageStyle(snapshot.row), onChange: (change) => void changePresentation(change) } :
           undefined }) :
         null}
-      {rowMenu.rowPageActionsMenu}
-      {rowMenu.rowContextMenu}
+      {rowMenu.rowPageActionsMenu}{rowMenu.rowContextMenu}
       {/* On its own page ⌘⇧P moves it as its "⋯ › 옮기기" does; a peek's bar holds its own (DatabaseRowPage). */}
       {!peek && editable && !pageMenu ? <RowPeekAddTo snapshot={snapshot} session={session} addTo={false} onPage
         title={titleWithClosedMentions(valueRow.title, valueRow.titleSpans) || rowPageUntitledName(snapshot)} /> : null}
       {!peek && editable && pageMenu && pageMove ? <PageMoveKey move={pageMove} locked={snapshot.row.locked && !snapshot.row.unlockedForMe} /> : null}
-      {layoutBuilder}
-      {templates}
+      {layoutBuilder}{templates}
     </div>
     </DatabaseStructureLockContext.Provider></PageLayoutTabHolderContext.Provider>
     </DatabaseTaskRowsContext.Provider>

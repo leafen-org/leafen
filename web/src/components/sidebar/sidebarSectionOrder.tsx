@@ -78,15 +78,12 @@ export function shownOrderPositions(shown: readonly Page[]): Map<string, number>
 /**
  * The shown pages a turn to "수동" by hand puts in the order shown: all but one whose
  * access was read and refuses edits, which keeps its place. A lock doesn't
- * hold a page's place among the section's pages: Notion's turn puts a locked
- * page, and one unlocked for the reader alone, where it showed with the rest
- * (seen 2026-11-30 in Chrome), and the server takes a top page's new place
+ * hold a page's place among the section's pages: a turn puts a locked
+ * page, and one unlocked for the reader alone, where it showed with the rest,
+ * and the server takes a top page's new place
  * whatever its lock. A page whose access isn't read yet moves too — the list shows it at
  * once and the server, judging last, puts back one it refuses — as
- * usePageEditRefused counts such a page (2026-11-16: a sidebar just loaded,
- * whose databases no pointer had come near, kept them in place, and the
- * section turned "새 데이터베이스·w1385 db·시작하기" over into
- * "시작하기·w1385 db·새 데이터베이스"; Notion keeps the order shown).
+ * usePageEditRefused counts such a page.
  */
 export function movableShownPages(shown: readonly Page[], access: Pick<PageActionAccessReader, "knows" | "canEdit">) {
   return shown.filter((page) => !(access.knows(page.id) && !access.canEdit(page.id)));
@@ -94,15 +91,14 @@ export function movableShownPages(shown: readonly Page[], access: Pick<PageActio
 
 /**
  * Puts a section's top pages in the order they show by their positions, as
- * Notion's turn to "수동" by a page put in a sorted section by hand keeps the
- * order it showed (seen 2026-11-14: "…수동 정렬한 내용이 삭제됩니다"): only
+ * a turn to "수동" by a page put in a sorted section by hand keeps the
+ * order it showed: only
  * the pages that move are saved, the list showing them at once, each keeping
- * who edited it last and when, as Notion's do (keepLastEdit). Which pages
+ * who edited it last and when (keepLastEdit). Which pages
  * move: movableShownPages. The positions all the pages then have. The
- * section menu's "정렬 › 수동" doesn't: Notion's shows, without a question,
+ * section menu's "정렬 › 수동" doesn't: it shows, without a question,
  * the order by hand the section had before — pages made meanwhile in it as
- * they were placed — not the order by last edit it showed (seen 2026-11-30
- * in Chrome, two tabs at two times), so it only sets the sort.
+ * they were placed — not the order by last edit it showed, so it only sets the sort.
  */
 export function useKeepShownOrder() {
   const { store, pageAccess, onPageMetadataChange, onPageChange } = usePageTreeRowContext();
@@ -130,13 +126,10 @@ export function useSectionOrder() {
 }
 
 /**
- * Notion's question before a page is put by hand — between its top rows or
- * on its heading — in a section sorted by last edit (seen 2026-11-14 for the
- * private and the shared pages): its order by hand is dropped for the order
+ * The question before a page is put by hand — between its top rows or
+ * on its heading — in a section sorted by last edit: its order by hand is dropped for the order
  * it shows, which becomes its order by hand. "수동으로 전환" white on red.
- * Its words are Notion's, Korean and English (its language files, read
- * 2026-11-17: confirmDialog.manualSortForSidebarSection, manualSortForPrivate
- * and manualSortForShared — "…수동 정렬한 내용이 삭제됩니다" is the order by hand left before).
+ * "…수동 정렬한 내용이 삭제됩니다" is the order by hand left before.
  */
 export function confirmManualOrder(sectionName: string) {
   return confirmAction({
@@ -200,14 +193,13 @@ export function useMovePageToTop() {
 
 /**
  * The private or shared pages' section taking a page dropped on its heading
- * or its "모두 보기", as Notion's (seen 2026-11-14): the whole section from
+ * or its "모두 보기": the whole section from
  * its heading's top is tinted while it does, and the page goes to the
  * section's top (sectionTopDropPlan), asking first to put a sorted section
  * in its order by hand. Anywhere else in it the sidebar's drop map decides
  * (sidebarDropSpot): over a row taking nothing — the dragged page's own row,
  * a row under it, one whose access isn't read yet — nothing is lit and a
- * drop does nothing, as Notion's (seen 2026-11-27 in Chrome, two tabs at
- * two times: no tint, no line, no move and no question).
+ * drop does nothing.
  */
 export function useSectionHeadDrop(section: "private" | "shared", sectionName: string, sort: SidebarSectionSort,
   setManual: () => void, sharedPageIds: ReadonlySet<string>, shown: () => readonly Page[]) {

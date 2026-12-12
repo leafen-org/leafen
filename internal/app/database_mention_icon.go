@@ -8,10 +8,9 @@ import (
 )
 
 // A database's mention draws the database's own icon before its name with
-// the mention's arrow, as Notion's does (seen 2026-11-22 in Chrome at 1440:
-// an inline database's 🍋 and a full-page database's ⭐ where a page
-// mention's emoji sits, the workspace's People by its person in a ring, and a
-// table for one with none): a full-page database's page's icon, which its
+// the mention's arrow, where a page mention's emoji sits (the workspace's
+// People by its person in a ring, and a table for one with none): a
+// full-page database's page's icon, which its
 // page's head shows, else its first source's — People's own while People has
 // none (people_database_icon.go); one of several sources of its own its own
 // (database_own_icon.go). The app's mentions read it with the

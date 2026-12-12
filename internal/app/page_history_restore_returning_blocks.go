@@ -11,10 +11,9 @@ import (
 )
 
 // A block a page's version holds that was deleted since comes back with its
-// making, as Notion's does (seen 2026-12-02 in Chrome, twice: a line deleted
-// after the version came back made when and by whom it first was, last
-// changed at the restore by the person restoring, as a block whose words the
-// version changes). Its record went with it, so it came back made then by the
+// making: a line deleted after the version comes back made when and by whom
+// it first was, last changed at the restore by the person restoring, as a
+// block whose words the version changes. Its record went with it, so it came back made then by the
 // person restoring. Who made it and when are read from the trash entry it
 // went to through Leafen's Notion API, which kept them from its record
 // (recordRecoverableBlockTrashMakers), or else from the page's history: when,

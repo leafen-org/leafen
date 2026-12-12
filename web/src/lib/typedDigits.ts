@@ -1,9 +1,8 @@
 // Every reading of a typed number, day or time starts from the text a
 // keyboard gives: a Japanese, Chinese or Korean input method often writes
 // full-width "９５００００" and "２０２６／１２／４", an Arabic, Persian, Hindi
-// or Thai keyboard its own digits ("٧٥٠", "۷۵۰", "७५०", "๗๕๐"). Notion's number
-// cell reads full-width digits as their number ("９５００００" 950000, seen
-// 2026-11-29). Read here, a number cell, a date or time field, a form's
+// or Thai keyboard its own digits ("٧٥٠", "۷۵۰", "७५०", "๗๕๐"). Read here, a
+// number cell, a date or time field, a form's
 // answer and a pasted cell all take any of them as the digits they are.
 
 const DECIMAL_DIGIT = /\p{Nd}/u;

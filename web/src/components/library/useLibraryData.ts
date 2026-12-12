@@ -99,10 +99,7 @@ export type RecentVisit = PageVisit & { openedAlone?: DatabaseVisit };
  * The visits the lists of recent pages show — the sidebar's "최근 항목" and
  * the library's "최근" — newest first: the pages', in their order, and among
  * them by when they were opened the databases pages' bodies hold that the
- * reader opened alone, each by its own ID, as Notion's list them (seen
- * 2026-12-08 in Chrome, two tabs at different times: "qzxgivo", opened alone
- * between two visits of the page holding it, listed under that page and
- * over the pages visited before).
+ * reader opened alone, each by its own ID.
  */
 export function withDatabaseVisits(list: readonly PageVisit[], databases: readonly DatabaseVisit[] | undefined): RecentVisit[] {
   if (!databases?.length) return list as RecentVisit[];
@@ -134,9 +131,8 @@ export function usePageVisits(session: Session | null, workspaceId: string, refr
  * The reader's visits as usePageVisitsRead reads them, with the visits made
  * on this device that the server hadn't kept when they were read first
  * (lib/pageVisitsHere.ts): a page opened a moment ago is visited at once, as
- * Notion's Home lists it (seen 2026-11-22 in two Chrome tabs, opened and left
- * within a second) and its move window suggests it. Lists that don't follow
- * Notion so read usePageVisitsRead.
+ * Home lists it and the move window suggests it. Lists that don't take it so
+ * at once read usePageVisitsRead.
  */
 export function usePageVisitsReadNow(session: Session | null, workspaceId: string, refreshKey: string | null = null): PageVisitsRead {
   const read = usePageVisitsRead(session, workspaceId, refreshKey);
@@ -155,8 +151,7 @@ export function usePageVisitsNow(session: Session | null, workspaceId: string, r
 /**
  * What was read of databases pages' bodies hold, opened alone, on the page
  * the workspace's list has each on now: read once, a database moved since
- * names its new page at once, as Notion's library does (seen 2026-12-08 in
- * Chrome: "출처" turned to the page it was moved onto at the press).
+ * names its new page at once.
  */
 function onListedPages(read: ReadonlyMap<string, LibraryPage>, listed: readonly InlineDatabaseProjection[] | undefined): ReadonlyMap<string, LibraryPage> {
   let moved: Map<string, LibraryPage> | null = null;
@@ -174,12 +169,17 @@ function onListedPages(read: ReadonlyMap<string, LibraryPage>, listed: readonly 
  * the pages not read yet, as many at once as the server takes. A database
  * opened alone shows on the page it is on now (onListedPages) and is read
  * again once the workspace's list holds it anew — its page changed: archived,
- * moved, edited — so its row's edit and editor follow, as Notion's library
- * (seen 2026-12-08: archived, its "마지막 수정 시간" read "지금").
+ * moved, edited — so its row's edit and editor follow. With
+ * `readAgain`, every page given is read again whenever it changes: a list that
+ * stays up as the person works — the search window's visited pages, read
+ * again as it opens — keeps a row's edit time and editor as they are now, a
+ * row's page edited since (its title or body) among them, which the
+ * workspace's list doesn't hold.
  */
-export function useLibraryPages(session: Session | null, workspaceId: string, pageIds: readonly string[]) {
-  const [read, setRead] = useState<{ workspaceId: string; pages: Map<string, LibraryPage>; listedAs: Map<string, InlineDatabaseProjection> }>(
-    () => ({ workspaceId, pages: new Map(), listedAs: new Map() }),
+export function useLibraryPages(session: Session | null, workspaceId: string, pageIds: readonly string[], readAgain?: unknown) {
+  const [read, setRead] = useState<{ workspaceId: string; pages: Map<string, LibraryPage>; listedAs: Map<string, InlineDatabaseProjection>;
+    readWith: Map<string, unknown> }>(
+    () => ({ workspaceId, pages: new Map(), listedAs: new Map(), readWith: new Map() }),
   );
   const [failed, setFailed] = useState(false);
   const listed = useProductPagesSelect((product) => product?.inlineDatabases);
@@ -189,12 +189,14 @@ export function useLibraryPages(session: Session | null, workspaceId: string, pa
     const now = listedById.get(id);
     return Boolean(now && known?.get(id)?.database && read.listedAs.get(id) !== now);
   };
-  const missing = pageIds.filter((id) => !known?.has(id) || stale(id)).slice(0, workspaceMembershipBounds.libraryPagesLimit);
-  const missingKey = missing.join("\u0000");
+  const readBefore = (id: string) => readAgain !== undefined && read.readWith.get(id) !== readAgain;
+  const missing = pageIds.filter((id) => !known?.has(id) || stale(id) || readBefore(id)).slice(0, workspaceMembershipBounds.libraryPagesLimit);
+  const missingKey = `${missing.join("\u0000")}\u0001${String(readAgain ?? "")}`;
   useEffect(() => {
     if (missing.length === 0 || !session) return undefined;
     const controller = new AbortController();
     const listedAs = missing.flatMap((id) => { const now = listedById.get(id); return now ? [[id, now] as const] : []; });
+    const readWith = readAgain;
     api.readLibraryPages(session, workspaceId, missing, controller.signal)
       .then((result) => {
         setFailed(false);
@@ -204,7 +206,9 @@ export function useLibraryPages(session: Session | null, workspaceId: string, pa
           // A page the server doesn't give back is remembered as read, with nothing to show.
           for (const id of missing) pages.set(id, { pageId: id, creatorName: "", lastEditorName: "", visitedAt: "" });
           for (const page of result.pages) pages.set(page.pageId, page);
-          return { workspaceId, pages, listedAs: new Map([...(same ? current.listedAs : []), ...listedAs]) };
+          const readAt = new Map(same ? current.readWith : []);
+          for (const id of missing) readAt.set(id, readWith);
+          return { workspaceId, pages, listedAs: new Map([...(same ? current.listedAs : []), ...listedAs]), readWith: readAt };
         });
       })
       .catch(() => {
@@ -289,7 +293,7 @@ function readLibraryViewSettings(userId: string, place: string, columnsAtFirst: 
 
 /**
  * A library view's settings for this person in this browser, kept for the
- * next visit (Notion keeps a view's sort with the view).
+ * next visit.
  */
 export function useLibraryViewSettings(userId: string, place: string, columnsAtFirst: readonly LibraryColumn[] = DEFAULT_LIBRARY_COLUMNS,
   sortAtFirst: LibrarySort | null = null) {
@@ -306,7 +310,7 @@ export function useLibraryViewSettings(userId: string, place: string, columnsAtF
 
 /**
  * The reader's order of the library's views in a workspace, as the list of
- * views' handles set it (Notion keeps it with the library), kept for this
+ * views' handles set it, kept for this
  * person in this browser as the views' settings are.
  */
 export function useLibraryViewOrder(userId: string, workspaceId: string, views: readonly LibraryViewId[]) {

@@ -18,7 +18,7 @@ func captureWikiMutationResult(
 		target.GetString("workspace") != job.WorkspaceID {
 		return nil, "", errWikiConflict
 	}
-	// A wiki has no owners of its own, as in Notion; its pages' owners are
+	// A wiki has no owners of its own; its pages' owners are
 	// its database's Owner values.
 	result := &wikiMutationResult{
 		SchemaVersion: wikiMutationResultSchemaVersion,

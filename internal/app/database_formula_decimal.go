@@ -8,8 +8,8 @@ import (
 	"strings"
 )
 
-// Formula arithmetic as Notion's formulas work it out, as the editor works
-// it out (formulaDecimal.ts): two whole numbers add, subtract and multiply
+// Formula arithmetic, worked out as the editor works it out
+// (formulaDecimal.ts): two whole numbers add, subtract and multiply
 // as JavaScript's numbers do, and so does a remainder by a whole number;
 // with a fraction among them the sum, difference, product or remainder is
 // worked out on the numbers' decimal digits, exactly, as big.js does, then
@@ -22,8 +22,8 @@ import (
 // middle numbers' sum. A number that is not finite has no digits: worked
 // out so, it fails the formula ((1e308 * 10) * 1.5, sum(1e308 * 10, 1)),
 // where two whole numbers' sum or product may be infinite and a whole
-// remainder no number. A quotient or a remainder by 0 is empty, as Notion's
-// (seen 2026-11-14: empty(1 / 0) is true, format(1 / 0) "").
+// remainder no number. A quotient or a remainder by 0 is empty (empty(1 / 0)
+// is true, format(1 / 0) "").
 
 // databaseFormulaDecimal is digits × 10^exponent.
 type databaseFormulaDecimal struct {
@@ -215,7 +215,7 @@ func databaseFormulaRemainder(left, right float64) (any, error) {
 	return databaseFormulaDecimalOf(left).remainder(databaseFormulaDecimalOf(right)).number(), nil
 }
 
-// databaseFormulaPower is a power as Notion's formulas work it out: a
+// databaseFormulaPower is a power as formulas work it out: a
 // fraction's whole power on its digits, any other as JavaScript's.
 func databaseFormulaPower(base, exponent float64) (float64, error) {
 	if !databaseFormulaWhole(base) && databaseFormulaWhole(exponent) {

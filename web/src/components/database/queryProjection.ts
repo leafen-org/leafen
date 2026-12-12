@@ -7,7 +7,7 @@ import type {
 import { normalizeFileAttachments } from "./files";
 import { normalizePersonIds, personLabel } from "./people";
 import { dateKey as normalizeDateKey } from "./dateUtils";
-import { subitemFilterScope, type SubitemFilterScope } from "./subitemFilterScope";
+import { cardRowsWithSubitems, subitemFilterScope, type SubitemFilterScope } from "./subitemFilterScope";
 import { orderViewProperties as orderSharedViewProperties } from "./viewPropertyOrder";
 import {
   currentPageFilterValue as coreCurrentPageFilterValue,
@@ -34,11 +34,10 @@ export const TABLE_INITIAL_LOAD_OPTIONS = [10, 25, 50, 100] as const;
 const INITIAL_LOAD_VIEW_TYPES: ReadonlySet<string> = new Set(["table", "board", "list", "gallery", "timeline", "chart", "map"]);
 
 /**
- * "처음 불러오기" as chosen on the view, when it was: every layout then shows
- * that many and that many more at each "더 불러오기", a board's columns and a
- * grouped table's groups each that many (Notion's, seen 2026-11-05 at 10, 25,
- * 50 and 100 on a table, list, gallery, board and grouped table). Left unchosen,
- * each layout keeps its own first count and step.
+ * "처음 불러오기" as chosen on the view, when it was: every layout then shows that
+ * many and that many more at each "더 불러오기", a board's columns and a grouped
+ * table's groups each that many. Left unchosen, each layout keeps its own first
+ * count and step.
  */
 export function chosenInitialLoadLimit(view?: Pick<DbView, "config">): number | undefined {
   const raw = Number(view?.config?.initialLoadLimit);
@@ -82,11 +81,11 @@ export interface CardViewSubitemPresentation {
 }
 
 /**
- * A board's, gallery's or calendar's rows with sub-items on, as Notion's
- * (seen 2026-10-11): as a card property (the default) the kept top rows,
- * each card listing its sub-items; as a flattened list the kept top rows,
- * rows or sub-items its "포함" says — the locked "상위 항목: 비어 있음"
- * or "비어 있지 않음" filter Notion shows — a parent with how many it holds;
+ * A board's, gallery's or calendar's rows with sub-items on: as a card
+ * property (the default) the kept top rows, each card listing its
+ * sub-items; as a flattened list the kept top rows, rows or sub-items its
+ * "포함" says — the locked "상위 항목: 비어 있음"
+ * or "비어 있지 않음" filter shown — a parent with how many it holds;
  * disabled, every kept row on its own.
  */
 export function projectCardViewSubitems(
@@ -128,30 +127,21 @@ export function projectCardViewSubitems(
   }
   const childrenPropertyId = subitems.childrenPropertyId;
 
+  // Flattened, the kept rows its "포함" says; a card property, and the
+  // import's "hidden", the kept top rows (cardRowsWithSubitems).
+  const shown = cardRowsWithSubitems(rows, view.config) as Page[];
   if (displayMode === "flattened") {
-    const scope = subitemFilterScope(view.config);
-    return {
-      rows: scope === "parents" ? rows.filter((row) => !row.subitemParentId)
-        : scope === "subitems" ? rows.filter((row) => !!row.subitemParentId) : rows,
-      mode: "flattened", scope, childCountByParent, childrenPropertyId,
-    };
+    return { rows: shown, mode: "flattened", scope: subitemFilterScope(view.config), childCountByParent, childrenPropertyId };
   }
-
-  // A card property, and the import's "hidden", show the kept top rows.
-  return {
-    rows: rows.filter((row) => !row.subitemParentId),
-    mode: "card_property", scope: "parents", childCountByParent, childrenPropertyId,
-  };
+  return { rows: shown, mode: "card_property", scope: "parents", childCountByParent, childrenPropertyId };
 }
 
 /**
  * The count a view added in "새 보기" is made with, as a table or a list 50
  * and as a feed 10: it goes with the view through its layouts until a "처음
- * 불러오기" is chosen, as Notion's (seen 2026-11-27, each in two tabs at
- * different times: a list or a table added and made a feed shows 50 posts,
- * a feed added and made a table 10 rows). A gallery or a board is made with
- * none, nor a database's first view or a linked view's first table: each
- * shows its layout's own (made a feed, each shows 10 posts).
+ * 불러오기" is chosen. A gallery or a board is made with none, nor a database's
+ * first view or a linked view's first table: each shows its layout's own
+ * (made a feed, each shows 10 posts).
  */
 export function madeInitialLoadLimit(type: string): number | undefined {
   return type === "feed" ? FEED_INITIAL_LOAD_LIMIT : type === "table" || type === "list" ? DEFAULT_TABLE_INITIAL_LOAD_LIMIT : undefined;
@@ -159,10 +149,10 @@ export function madeInitialLoadLimit(type: string): number | undefined {
 
 /**
  * How many rows, cards or posts a view first shows, and shows more by: its
- * chosen "처음 불러오기", else the count it was made with, else its layout's
- * own (`fallback`). Its settings show the chosen count or the layout's own
- * alone (tableInitialLoadLimit), as Notion's do — its feed made from a list
- * says 10 and shows 50 posts.
+ * chosen "처음 불러오기", else the count it was made with, else its layout's own
+ * (`fallback`). Its settings show the chosen count or the layout's own
+ * alone (tableInitialLoadLimit) — its feed made from a list says 10 and
+ * shows 50 posts.
  */
 export function firstLoadLimit(view?: Pick<DbView, "config">, fallback: number = DEFAULT_TABLE_INITIAL_LOAD_LIMIT) {
   const made = Number(view?.config?.madeLoadLimit);
@@ -177,13 +167,9 @@ export function tableInitialLoadLimit(view?: Pick<DbView, "config">, fallback: n
 }
 
 /**
- * The "처음 불러오기" a view's layout settings show: the one chosen, else a
- * feed's 10, a board's or a grouped view's 25 — a group's first rows —
- * whatever its layout, else 50. The grouping is the view's, not its
- * layout's, as Notion's (seen 2026-11-27 in two tabs at different times: a
- * table made a board and back stayed grouped and said 25, so did the list,
- * gallery, timeline, map, chart and calendar made from it after, a table
- * added in "새 보기" and grouped too; its grouping removed, the table said 50).
+ * The "처음 불러오기" a view's layout settings show: the one chosen, else a feed's
+ * 10, a board's or a grouped view's 25 — a group's first rows — whatever its
+ * layout, else 50. The grouping is the view's, not its layout's.
  */
 export function shownInitialLoadLimit(view: Pick<DbView, "type" | "config">, grouped: boolean) {
   return tableInitialLoadLimit(view, view.type === "feed" ? FEED_INITIAL_LOAD_LIMIT
@@ -192,31 +178,25 @@ export function shownInitialLoadLimit(view: Pick<DbView, "type" | "config">, gro
 
 /**
  * A board first shows 25 cards in each column and 20 more in every column
- * at each "더 불러오기", as Notion's (seen 2026-10-01: 25, 45, then all 60);
+ * at each "더 불러오기";
  * a list or gallery first shows 50 and as many more, as a table does.
  */
 export const BOARD_INITIAL_LOAD_LIMIT = 25;
 /**
- * Whether a board's columns end in "더 불러오기" after the cards its "처음
- * 불러오기" says: inline, or split by a sub-group on its database's own page,
- * whose layout then offers that choice; an own page's board without one draws
- * more as a column's end nears the window's foot, 25 at first (Notion's, seen
- * 2026-11-07, and 2026-11-15: a sub-grouped board at 10 ended a cell of 16 in
- * "↓ 더 불러오기 ⋯").
+ * Whether a board's columns end in "더 불러오기" after the cards its "처음 불러오기"
+ * says: inline, or split by a sub-group on its database's own page, whose
+ * layout then offers that choice; an own page's board without one draws more
+ * as a column's end nears the window's foot, 25 at first.
  */
 export function boardLoadsByButton(view: Pick<DbView, "config"> | undefined, ownPage: boolean) {
   return !ownPage || Boolean(view?.config?.subGroupBy);
 }
 /**
- * Whether a view's layout settings offer "처음 불러오기": a feed's on any
- * page; a board's as its columns load (boardLoadsByButton); a chart's
- * inline; a grouped view's on any page, a calendar's too, which draws every
- * row whatever it says; a table's, list's, gallery's, timeline's or map's
- * inline. As Notion's (seen 2026-11-27 in two tabs at different times: a
- * calendar grouped as a board was offered it inline and on its database's
- * own page, one never or no longer grouped not, whatever was chosen; a
- * grouped table, list, gallery, timeline and map on their own page offered
- * it, a grouped chart there not).
+ * Whether a view's layout settings offer "처음 불러오기": a feed's on any page; a
+ * board's as its columns load (boardLoadsByButton); a chart's inline; a
+ * grouped view's on any page, a calendar's too, which draws every row
+ * whatever it says; a table's, list's, gallery's, timeline's or map's
+ * inline.
  */
 export function offersInitialLoad(view: Pick<DbView, "type" | "config">, ownPage: boolean, grouped: boolean) {
   if (view.type === "feed") return true;
@@ -224,33 +204,37 @@ export function offersInitialLoad(view: Pick<DbView, "type" | "config">, ownPage
   if (view.type === "chart") return !ownPage;
   return view.type === "calendar" ? grouped : INITIAL_LOAD_VIEW_TYPES.has(view.type) && (!ownPage || grouped);
 }
-/** A feed first shows 10 posts, as Notion's (seen 2026-10-05). */
+/** A feed first shows 10 posts. */
 export const FEED_INITIAL_LOAD_LIMIT = 10;
 export const BOARD_LOAD_MORE_CARDS = 20;
 /** How near the window's foot a database page's board column ends before
- * its next cards draw, as Notion's (seen 2026-11-07). */
+ * its next cards draw. */
 export const BOARD_NEAR_END_DISTANCE = 550;
 
-/** How many more rows a grouped table's group "더 불러오기" shows, as Notion's (seen 2026-10-01). */
+/** How many more rows a "더 불러오기" shows where no first count was chosen. */
 export const TABLE_LOAD_MORE_ROWS = 50;
-/** A grouped table's first rows in each group, as Notion's (seen 2026-10-01). */
+
+/**
+ * How many more rows or cards a table's, list's, gallery's, feed's or
+ * timeline's "더 불러오기" shows: as many as its chosen "처음 불러오기", else 50,
+ * however few it first shows (a feed's 10).
+ */
+export function loadMoreStep(view?: Pick<DbView, "config">) {
+  return chosenInitialLoadLimit(view) ?? TABLE_LOAD_MORE_ROWS;
+}
+/** A grouped table's first rows in each group. */
 export const GROUPED_TABLE_INITIAL_ROWS = 25;
 /**
  * On a phone a database's own page shows each group's first 10 rows and 10
- * more at each "↓ 더 불러오기", as Notion's phone (seen 2026-11-15 at 402pt: a
- * grouped table and list 10, 20, then all; a board's columns 10, then more
- * as their end nears); a table's on a tablet too (an iPad's, 2026-11-16).
+ * more at each "↓ 더 불러오기"; a table's on a tablet too (an iPad's).
  */
 export const PHONE_GROUP_ROWS = 10;
 
 /**
  * A grouped table's, list's or gallery's first rows in each group and how
- * many more its group's "더 불러오기" shows: its "처음 불러오기" both when
- * chosen, else 25 and 50 more — inline and on its database's own page alike,
- * as Notion's (seen 2026-11-27 in two tabs at different times: a grouped
- * table, list and gallery drew 25 in each group inline and on their own page,
- * a list's group of 65 all at its first "더 불러오기"); on a touch screen's
- * own page 10 and 10 more (PHONE_GROUP_ROWS).
+ * many more its group's "더 불러오기" shows: its "처음 불러오기" both when chosen, else
+ * 25 and 50 more — inline and on its database's own page alike; on a touch
+ * screen's own page 10 and 10 more (PHONE_GROUP_ROWS).
  */
 export function groupRowLoads(view: Pick<DbView, "config">, touchOwnPage: boolean) {
   const chosen = chosenInitialLoadLimit(view);
@@ -259,16 +243,13 @@ export function groupRowLoads(view: Pick<DbView, "config">, touchOwnPage: boolea
 }
 
 /**
- * A board's first cards in each column (or each cell of its sub-groups),
- * how many more each time, and whether a button draws them
- * (boardLoadsByButton): its "처음 불러오기" (25 unless set) and 20 more, or as
- * many as set; a database's own page without sub-groups 25 and 20 more as a
- * column's end nears the window's foot (BOARD_NEAR_END_DISTANCE). On a
- * phone's own page 10 and 10 more (PHONE_GROUP_ROWS), the number set winning
- * where it is offered, a column's next once its end reaches the window's
- * foot, as Notion's phone (seen 2026-11-15 at 402pt: a sub-grouped board's
- * cells 10 and "↓ 더 불러오기"; one without sub-groups 10 a column, more at its
- * end: 10, 20, 21).
+ * A board's first cards in each column (or each cell of its sub-groups), how
+ * many more each time, and whether a button draws them (boardLoadsByButton):
+ * its "처음 불러오기" (25 unless set) and 20 more, or as many as set; a database's
+ * own page without sub-groups 25 and 20 more as a column's end nears the
+ * window's foot (BOARD_NEAR_END_DISTANCE). On a phone's own page 10 and 10
+ * more (PHONE_GROUP_ROWS), the number set winning where it is offered, a
+ * column's next once its end reaches the window's foot.
  */
 export function boardCardLoads(view: Pick<DbView, "config">, ownPage: boolean, phone: boolean) {
   const byButton = boardLoadsByButton(view, ownPage), chosen = byButton ? chosenInitialLoadLimit(view) : undefined;
@@ -278,9 +259,9 @@ export function boardCardLoads(view: Pick<DbView, "config">, ownPage: boolean, p
 }
 
 /**
- * The rows an inline table shows, as Notion's (seen 2026-10-01): its first
- * `count` top rows with their sub-items, and any row made here since it
- * opened; and whether more wait behind "더 불러오기".
+ * The rows an inline table shows: its first `count` top rows with their
+ * sub-items, and any row made here since it opened; and whether more wait
+ * behind "더 불러오기".
  */
 /** How many of the rows count toward tableRowWindow's first ones: those whose parent isn't among them. */
 export function topRowCount(rows: readonly { id: string; subitemParentId?: string | null }[]) {
@@ -350,15 +331,13 @@ function orderViewProperties(
 
 /**
  * The properties a view shows, in the view's one order (viewPropertyOrder.ts,
- * as its "속성 표시 여부" panel lists them), its title where that order puts
- * it: a list or a table brought from Notion shows the values listed before
- * its title before it, as Notion's (seen 2026-11-30, a list "태그 · 메모 ·
- * 이름" and a table "태그 · 이름 · 메모" moved in through the API), while a
- * board's and a gallery's cards draw their title on top themselves, as
- * Notion's do whatever the order. An older imported view that keeps no order
- * of its own lists its shown properties in Notion's order, its title ahead of
- * them. A timeline's bars show their title unless it was hidden
- * (viewTitleFree).
+ * as its "속성 표시 여부" panel lists them), its title where that order puts it: a
+ * list or a table brought from Notion shows the values listed before its
+ * title before it, while a board's and a gallery's cards draw their title on
+ * top themselves, whatever the order. An older imported view that keeps no
+ * order of its own lists its shown properties in the order it was imported
+ * in, its title ahead of them. A timeline's bars show their title unless
+ * it was hidden (viewTitleFree).
  */
 export function visibleViewProperties(
   props: DbProperty[],

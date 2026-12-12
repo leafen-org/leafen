@@ -11,15 +11,6 @@
     "nextWeek": "Susunod na linggo",
     "nextMonth": "Susunod na buwan"
   },
-  "weekdays": {
-    "sun": "Lin",
-    "mon": "Lun",
-    "tue": "Mar",
-    "wed": "Miy",
-    "thu": "Huw",
-    "fri": "Biy",
-    "sat": "Sab"
-  },
   "gridAriaLabel": "Kalendaryo ng {{title}}",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} item",

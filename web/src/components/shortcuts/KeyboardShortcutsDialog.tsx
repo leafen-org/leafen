@@ -14,13 +14,9 @@ import styles from "./KeyboardShortcutsDialog.module.css";
 
 /**
  * The search's words marked where they show in a row's name or in one of its
- * key caps, as Notion's (its shortcuts window marks every place the words
- * fall, in any case, on findHighlightMatch.selectedBackground in the main
- * text colour, 0 2px in, 2 round; seen 2026-11-21 at 1440: "**" in a name and
- * twice in its cap, "cmd" and "@" in caps). A row found by words that do not
+ * key caps. A row found by words that do not
  * show — its English name under another language, its keys' search terms,
- * words that run across two caps — has no mark, as Notion's rows
- * found by their English names under Korean have none.
+ * words that run across two caps — has no mark.
  */
 function marked(text: string, needle: string): ReactNode {
   if (!needle) return text;
@@ -30,8 +26,7 @@ function marked(text: string, needle: string): ReactNode {
 }
 
 /**
- * The keyboard shortcuts window (⌘⌥/), Notion's (measured 2026-11-19 in
- * Chrome at 1440 and 800, ko, en and ar, light and dark): a big title, a
+ * The keyboard shortcuts window (⌘⌥/): a big title, a
  * row of tabs over one
  * list of sections that scrolls under them, the tab of the section in view
  * lit, and a search behind the row's end. Each row's keys are word caps in
@@ -66,8 +61,7 @@ export function KeyboardShortcutsDialog({
   const { zIndex } = useOverlayLayer(true, { kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], onEscape: close,
     initialFocus: dialogRef, returnFocusRef: restoreFocusTo ? restoreFocusRef : undefined });
   // Its first tab takes the focus, ringed when keys opened it — ⌘⌥/ too,
-  // a chord that leaves other controls ringless (lib/lastPress.ts) — as
-  // Notion's (seen 2026-11-19, ⌘⌥/ in four tabs: "인기" ringed, ko and ar).
+  // a chord that leaves other controls ringless (lib/lastPress.ts).
   const [keyOpened, setKeyOpened] = useState(false);
   useEffect(() => {
     const keys = keyCameLast();
@@ -77,14 +71,12 @@ export function KeyboardShortcutsDialog({
 
   useEffect(() => { if (searching) searchRef.current?.focus(); }, [searching]);
 
-  // The field opens and closes as Notion's: the column takes its fifth of the
+  // The field opens and closes: the column takes its fifth of the
   // head at once (its width goes between auto and 20%, which do not move),
   // and the field's 160 box grows from nothing and fades in over 200ms ease
   // (@starting-style), and back out the same way when its ✕ closes it — the
   // search already closed for the tab row, the box left drawn until it has
-  // gone (seen 2026-11-21 at 1440 in two tabs, dark: Notion's box mounted at
-  // width 0 and opacity 0, then 160 and 1 with "width, opacity 200ms ease",
-  // and set back to 0 and 0 before it is removed).
+  // gone.
   const [closing, setClosing] = useState(false);
   const closingTimer = useRef(0);
   useEffect(() => () => window.clearTimeout(closingTimer.current), []);
@@ -102,7 +94,7 @@ export function KeyboardShortcutsDialog({
   };
 
   // A row is found by its words, in the screen's language and in English, and
-  // by its keys; while there are words "인기" is left out, as Notion's (its
+  // by its keys; while there are words "인기" is left out (its
   // rows stand in the other sections too).
   const needle = query.trim().toLowerCase();
   // The rows' English words, asked for as a search is typed: found again as they come.
@@ -153,18 +145,17 @@ export function KeyboardShortcutsDialog({
     scrollTo(body, to);
   };
   // The window opens with its first head at the list's top, the shade's 16
-  // scrolled away above it, as Notion's (seen 2026-11-21 at 1440: scrollTop 16).
+  // scrolled away above it.
   useLayoutEffect(() => {
     const body = bodyRef.current, to = body ? headAt(body, SHORTCUTS_HELP[0].id) : null;
     if (body && to !== null) scrollTo(body, to);
   }, []);
 
-  // New words take the list to the first section with found rows, as
-  // Notion's, whose lit tab follows the list's scrolling: it moves there only
+  // New words take the list to the first section with found rows; the
+  // lit tab follows the list's scrolling: it moves there only
   // when the list moves — when it had been scrolled elsewhere, or when the
   // found rows fit and the list goes back to its top, their first head 16
-  // under the shade; otherwise the tab lit before stays (seen 2026-11-21 at
-  // 1440 and 800: "bold" and "@" light their first section, "page" none).
+  // under the shade; otherwise the tab lit before stays.
   const lastNeedle = useRef("");
   useEffect(() => {
     const was = lastNeedle.current, body = bodyRef.current, first = sections[0];
@@ -178,11 +169,8 @@ export function KeyboardShortcutsDialog({
   const found = useMemo(() => (needle ? sections.map((section) => section.id) : undefined), [needle, sections]);
 
   // The list keeps 32 at its end, and 16 only while it scrolls beside a bar
-  // that takes room (the bar fills the rest), as Notion's (its list's end is
-  // 16 when scrollHeight passes clientHeight and the system's bars take room,
-  // else 32, watched on every resize — read in its window code 2026-11-21 and
-  // seen at 1440 and 800: the full list and "page" 16 beside a 15 bar, "bold",
-  // "@" and no rows 32 with no bar, so "검색 결과 없음" stands in the middle).
+  // that takes room (the bar fills the rest), watched on every resize, so
+  // "검색 결과 없음" stands in the middle of a list with no bar.
   const [scrollBar, setScrollBar] = useState(false);
   const measureBar = useCallback(() => {
     const body = bodyRef.current;
@@ -208,8 +196,7 @@ export function KeyboardShortcutsDialog({
           <div className={styles.searchColumn} data-open={searching ? "true" : undefined}>
             {/* The round button stays at the open field's start, shrinking
                 with it; pressed again it takes the focus and leaves the field
-                open, a letter typed after it landing nowhere, as Notion's
-                (seen 2026-11-21 in two tabs at different times, 800 and 1440). */}
+                open, a letter typed after it landing nowhere. */}
             <button type="button" className={styles.searchButton} aria-label={t("search")} data-shortcuts-search
               onClick={openSearch}>
               <Search size="regular" aria-hidden="true" />
@@ -217,9 +204,7 @@ export function KeyboardShortcutsDialog({
             {/* Its ✕ clears the words and closes the field back to the round
                 button, the row then counted with the search closed; the focus
                 goes with the field (data-focus-leaves: the window does not hand
-                it to the button), as Notion's (seen 2026-11-21 at 1440: a
-                letter typed after it lands nowhere, no ring shows and Escape
-                still closes the window). */}
+                it to the button). */}
             {searching || closing ? <label className={styles.searchField} data-focus-leaves="" data-closing={searching ? undefined : ""}>
               <input ref={searchRef} type="search" className={styles.searchInput} value={query} aria-label={t("searchLabel")}
                 placeholder={t("search")} onChange={(event) => setQuery(event.target.value)} />

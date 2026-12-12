@@ -13,11 +13,7 @@ import (
 // database_view_block.go), its link preview the untitled page's line, the
 // lists naming it in a workspace — the sidebar, its path, links, search — or
 // on a site, the site's tree and search, nothing of that name, and its graph
-// keeps no copy of it — as Notion's published page shows such a page
-// "Untitled" in its bar, its tab's title and its link preview (seen
-// 2026-12-07, its source left unpublished), and Notion's sidebar, path and
-// window name it "제목 없음" to a guest the page is shared with alone (seen
-// 2026-12-07 in Chrome, two tabs at two times). A reader the database opens
+// keeps no copy of it. A reader the database opens
 // to reads the made name, as its owner does, as a page or database mention
 // in a title is named to whoever may open it (public_content_names.go,
 // page_name_mentions.go). Sent back as they read it, with the page's other

@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Wakilin AI ɗinka yanzu zai iya karanta da rubuta Leafen da izininka.",
   "agentsContinue": "Ci gaba",
   "agentsSkipCost": "Za ka iya haɗa ɗaya daga baya daga sunan wurin aiki a gefen allo → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Za ka iya haɗa ɗaya daga baya a burauzarka, daga sunan filin aiki a gefen gefe → {{connectAgent}}.",
   "managedServer": "Ƙungiyarka ta saita uwar garken da wannan kwamfuta ke amfani da ita",
   "freshBody": "Idan kana farkon amfani. Leafen yana kan wannan kwamfuta, kuma za ka iya matsar da shi wani wuri daga baya.",
   "phoneOnlyBody": "Idan kana farkon amfani. Leafen yana kan wannan wayar don gwadawa. Yana tsayawa idan an rufe manhajar, kuma za ka iya matsar da shi wani wuri daga baya.",

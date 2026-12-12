@@ -15,8 +15,21 @@ import (
 )
 
 const (
-	organizationDiscoveryExportJobKind       = "organization-discovery-export"
-	organizationDiscoveryExportPayloadFormat = 1
+	organizationDiscoveryExportJobKind = "organization-discovery-export"
+	// organizationDiscoveryExportPayloadFormat is the form an export asked
+	// for now is captured in: 3, a database's rows among the pages, each
+	// with the values it keeps, and a page in the trash with what is on it
+	// when it, or a page or database item above it, went there, a file on
+	// such pages alone with them, and a file named by the page showing it, a
+	// database item's value or comment by the item (2 read only the page's
+	// own trash, so a sub-page of a page in the trash, or a row of a database
+	// there, came as out of it, a file whatever its pages, and a database
+	// item's file by the page holding its database; 1 left the rows out). One an
+	// earlier server began still reads and publishes what it captured; one
+	// still capturing stops as its source changed, so asking again captures
+	// it whole in this form.
+	organizationDiscoveryExportPayloadFormat = 3
+	organizationDiscoveryExportOldestFormat  = 1
 )
 
 type organizationDiscoveryExportJobPayload struct {
@@ -241,7 +254,8 @@ func validOrganizationDiscoveryExportJob(
 	payload := organizationDiscoveryExportJobPayload{}
 	if job.Kind != organizationDiscoveryExportJobKind ||
 		json.Unmarshal([]byte(job.PayloadJSON), &payload) != nil ||
-		payload.FormatVersion != organizationDiscoveryExportPayloadFormat ||
+		payload.FormatVersion < organizationDiscoveryExportOldestFormat ||
+		payload.FormatVersion > organizationDiscoveryExportPayloadFormat ||
 		payload.OrganizationID == "" || (organizationID != "" && payload.OrganizationID != organizationID) ||
 		payload.MutationID == "" || payload.RequestHash != job.RequestHash || len(payload.RequestHash) != 64 ||
 		(payload.Format != leafen.OrganizationDiscoveryExportFormatJSONL && payload.Format != leafen.OrganizationDiscoveryExportFormatJSON) ||

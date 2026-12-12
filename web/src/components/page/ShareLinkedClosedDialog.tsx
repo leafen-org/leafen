@@ -11,16 +11,14 @@ import styles from "./ShareLinkedClosedDialog.module.css";
 
 /**
  * What the share window says once it has shared a page with people who
- * can't open some of the pages it links to, as Notion's does after its
- * share (seen 2026-12-03 in Chrome at 1440, dpr 1, two tabs at two times):
+ * can't open some of the pages it links to:
  * a 406 card, an open lock over its heading and why, then the pages the
  * sharer may open to them in a ringed box on the page's ground, the blue
  * answer that lets them read each over the outlined one that leaves them as
  * they are. The share itself is done either way; once they may read, a
  * toast says so (allowLinked). Its words are Leafen's own. Each page's
- * whole row is a link that opens it in a new tab, the window staying, as
- * Notion's (seen 2026-12-06 twice, pressing its words and the row's empty
- * end): a database listed alone opens alone.
+ * whole row is a link that opens it in a new tab, the window staying: a
+ * database listed alone opens alone.
  */
 export function ShareLinkedClosedDialog({ names, pages, busy, onAllow, onClose }: {
   /** Who was just invited, as the window names them. */

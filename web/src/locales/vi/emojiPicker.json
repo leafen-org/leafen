@@ -93,7 +93,8 @@
       "or": "hoặc",
       "placeholder": "Dán liên kết hình ảnh…",
       "next": "Tiếp theo",
-      "noImage": "Không tìm thấy ảnh tại liên kết này."
+      "noImage": "Không tìm thấy ảnh tại liên kết này.",
+      "pasteAnother": "Thử một liên kết khác bằng {{mod}}+V."
     },
     "pasteHint": "hoặc nhấn {{mod}}+V để dán hình ảnh hoặc liên kết",
     "pasteLinkHint": "Dán liên kết hình ảnh bằng {{mod}}+V",

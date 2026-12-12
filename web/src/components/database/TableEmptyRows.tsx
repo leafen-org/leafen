@@ -7,19 +7,17 @@ import { tableTrackColumns, withNewColumnCell } from "./tableNewColumn";
 import { useEmptyRowMark } from "./databaseBlockRowMarks";
 
 /**
- * A table with no rows, as Notion's new table (seen 2026-10-24 at 1280px):
- * 37px rows under its head across the table — five on the database's own
- * page, three inline — each column's line running through them, "+ 새 페이지"
- * in the first; once a row is in, only "+ 새 페이지" follows it. The line
- * the pointer is on takes "+ 새 페이지" and answers it as one line, a press
- * anywhere on it making the row, and it goes back to the first line once
- * the pointer leaves (Notion's, seen 2026-11-11: on the third line of three
- * the whole line from the first column on is its button, lit). A line comes
- * under the pointer by the pointer's own move or press only: a menu closing
- * over a still pointer leaves "+ 새 페이지" where it was (Notion's, seen
- * 2026-11-16 twice in Chrome at 1440: "텍스트" chosen from the head's
- * "+ 속성 추가" over the second line, the first kept it, the second taking it
- * once the pointer moved).
+ * A table with no rows (at 1280px): 37px rows under its head across the
+ * table — five on the database's own page, three inline — each column's line
+ * running through them, "+ 새 페이지" in the first; once a row is in, only "+
+ * 새 페이지" follows it. The line the pointer is on takes "+ 새 페이지" and
+ * answers it as one line, a press anywhere on it making the row, and it
+ * goes back to the first line once the pointer leaves (on the third line of
+ * three the whole line from the first column on is its button, lit). A line
+ * comes under the pointer by the pointer's own move or press only: a menu
+ * closing over a still pointer leaves "+ 새 페이지" where it was ("텍스트"
+ * chosen from the head's "+ 속성 추가" over the second line, the first keeps
+ * it, the second taking it once the pointer moves).
  */
 export function TableEmptyRows({ widths, newColumnAt, newRow }: {
   widths: readonly number[];

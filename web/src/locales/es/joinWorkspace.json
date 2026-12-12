@@ -22,5 +22,5 @@
   "pending": "Solicitaste unirte. Podrás entrar cuando lo apruebe un propietario del espacio de trabajo.",
   "alreadyMember": "Ya eres miembro de este espacio de trabajo.",
   "open": "Abrir espacio de trabajo",
-  "serverAdminSeesAll": "Los administradores de este servidor pueden ver todo lo que hay en él."
+  "serverAdminSeesAll": "Los administradores de este servidor gestionan las cuentas y cómo inician sesión las personas, y hacen copias de seguridad de todo el servidor."
 }

@@ -408,12 +408,12 @@ func appConsentNeeded(app core.App, install storedAppInstall, personID string) (
 	if carried, err := carryAppConsent(app, install, manifest, personID, consented); err != nil || carried {
 		return nil, err
 	}
-	previous, err := appConsentedPermissions(app, install.AppID, consented)
+	previous, agentChanges, err := appConsentedChanges(app, install.AppID, consented, personID, manifest)
 	if err != nil {
 		return nil, err
 	}
 	return &appConsentWire{AppID: manifest.ID, Name: manifest.Name, Developer: manifest.Developer.Name, Permissions: appPackagePermissions(app, install.PackageHash, manifest),
-		PermissionsHash: install.PermissionsHash, InstallID: install.ID, Slug: install.Slug, PreviousPermissions: previous,
+		PermissionsHash: install.PermissionsHash, InstallID: install.ID, Slug: install.Slug, PreviousPermissions: previous, AgentChanges: agentChanges,
 		Builtin: appInstallBuiltin(app, install)}, nil
 }
 

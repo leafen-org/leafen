@@ -6,6 +6,7 @@
   "preview": "Előnézet:",
   "previewSearch": "Keresés",
   "pickPreview": "Oldal kiválasztása",
+  "previewSheetTitle": "Egy oldal képleteredményének előnézete",
   "noRows": "Nincs előnézhető oldal",
   "syntaxCheck": "Szintaxis ellenőrzése",
   "valid": "Érvényes",
@@ -101,7 +102,8 @@
     "workdayCalendar": "A „{{calendar}}” nem olyan naptár, amelyet a {{name}}() ismer. A Leafenben elérhető naptárak: {{calendars}}.",
     "numberFormat": "Érvénytelen számformátum: „{{format}}”.",
     "unsafePattern": "A reguláris kifejezésekben nem ismételhető meg egy már ismétlődő csoport, például az (a+)+.",
-    "libraryCall": "Nem sikerült lefuttatni a(z) {{name}}() függvényt."
+    "libraryCall": "Nem sikerült lefuttatni a(z) {{name}}() függvényt.",
+    "cycle": "Ez a képlet önmagát olvassa, ezért nem tud értéket kiszámolni."
   },
   "operators": {
     "plus": "Két értéket összead.",

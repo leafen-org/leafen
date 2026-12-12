@@ -11,7 +11,7 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 type Option = { id: string; name: string };
 
 /**
- * A form's dropdown answer as Notion's respondents see it (seen 2026-10-21):
+ * A form's dropdown answer:
  * the field holds the chosen values as grey chips, or "입력한 답변", with ⇕
  * at its end. Opened, a list lies over the field: a search line holding the
  * chosen values, each with ×, then "옵션 선택" and the options in plain text,

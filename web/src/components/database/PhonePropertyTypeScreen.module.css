@@ -1,8 +1,7 @@
-/* A phone's "속성 유형 변경" screen (PhonePropertyTypeScreen.tsx), as Notion's
-   (measured 2026-11-17 at 402pt in iOS Safari, dark): "유형" 15px/500 in the
-   second grey 16 in, its 20px 🔍 4 after it in a 28px line, 8 over the
-   search's white group or, without one, 24 over the types' (the sheet's 16
-   apart and 8 more). */
+/* A phone's "속성 유형 변경" screen (PhonePropertyTypeScreen.tsx): "유형" 15px/500
+   in the second grey 16 in, its 20px 🔍 4 after it in a 28px line, 8 over
+   the search's white group or, without one, 24 over the types' (the
+   sheet's 16 apart and 8 more). */
 .head {
   display: flex;
   flex-direction: column;
@@ -22,8 +21,8 @@
 }
 
 /* Its 14px glass in a 20px box 6 round, unshaded while the search is open
-   (Notion's shade on the A90 and iPhone is only the tap's hover trace, gone
-   once the field is pressed). */
+   (a shade there is only the tap's hover trace, gone once the field is
+   pressed). */
 .searchButton {
   display: grid;
   flex: none;

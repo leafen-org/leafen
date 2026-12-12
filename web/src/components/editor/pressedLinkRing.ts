@@ -1,6 +1,5 @@
 // The ring a link of a page's text takes from a finger's long press
-// (textLongPress.ts), as the Notion Android app rings it (seen 2026-11-25 on
-// a Galaxy A90, seven times, the text written in or not): the keys'
+// (textLongPress.ts), the text written in or not: the keys'
 // focus ring round each line of the link's words (#2383e2 2px, 2px out, its
 // corners about 6 round outside), staying with the words as the page
 // scrolls, until the next press or key. The text is not a field the focus

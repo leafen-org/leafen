@@ -19,7 +19,7 @@ import (
 // suggestion's thread (suggestionId), with its text suggested in under the
 // same thread: pressing Enter at the end of a text block in suggesting mode
 // suggests the next block. Readers that show a page as it stands leave it
-// out, as Notion's Public API does, while Notion's page Markdown and the
+// out, as the Public API does, while the page Markdown and the
 // editor keep it. Only the suggestion routes suggest a block or settle one:
 // accepting keeps the block as a plain block, and rejecting removes it.
 

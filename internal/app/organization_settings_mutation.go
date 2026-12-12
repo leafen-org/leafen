@@ -33,15 +33,6 @@ func mutateOrganizationSettings(event *core.RequestEvent) error {
 	if _, err := authorizeOrganization(event.App, user.Id, organizationID, requirement); err != nil {
 		return organizationSettingsError(event, err, "mutation-authorization")
 	}
-	check := OrganizationDomainCheck{}
-	if input.Action == organizationSettingsActionDomainVerify {
-		check, err = prepareOrganizationDomainVerification(
-			event.Request.Context(), event.App, organizationID, input.TargetID,
-		)
-		if err != nil {
-			return organizationSettingsError(event, err, "domain-verification")
-		}
-	}
 	requestHash, err := organizationSettingsRequestHash(input)
 	if err != nil {
 		return organizationSettingsError(event, err, "mutation-hash")
@@ -101,12 +92,6 @@ func mutateOrganizationSettings(event *core.RequestEvent) error {
 			organizationSettingsActionGroupMemberRemove:
 			response.Group, response.DeletedID, err = mutateManualOrganizationGroup(
 				txApp, organizationID, user.Id, input, now,
-			)
-		case organizationSettingsActionDomainAdd,
-			organizationSettingsActionDomainVerify,
-			organizationSettingsActionDomainRemove:
-			response.Domain, response.DeletedID, err = mutateOrganizationDomain(
-				txApp, organizationID, input, check, now,
 			)
 		case organizationSettingsActionMemberDeactivate,
 			organizationSettingsActionMemberReactivate,

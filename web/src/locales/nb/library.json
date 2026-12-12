@@ -164,6 +164,7 @@
     "empty": "Ingen dokumentfiler på sidene du kan se.",
     "noMatch": "Ingen dokumenter funnet",
     "loadFailed": "Kunne ikke laste inn dokumentene",
+    "loading": "Laster inn dokumenter …",
     "open": "Åpne {{name}}",
     "newDocument": "Nytt dokument",
     "where": "I",

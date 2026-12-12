@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { motionSafeScrollBehavior } from "@/lib/motion";
 import { pageFindTextRanges } from "@/lib/pageFindText";
@@ -16,7 +17,7 @@ import { ArrowDown, ArrowUp, Search, X } from "@/icons/leafen";
 import styles from "./PageView.module.css";
 import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
-import { usePageFloat } from "@/lib/pageFloats";
+import { floatHost, usePageFloat } from "@/lib/pageFloats";
 import { afterNextPaint, inSlices } from "@/lib/afterPress";
 
 // Drawn by app/pageFind.css, there from the start.
@@ -175,8 +176,8 @@ export function PageFindBar({
 }) {
   const { t } = useTranslation("pageFindBar");
   const inputRef = useRef<HTMLInputElement>(null);
-  // It stands at the window's corner, over the sidebar of a narrow window and
-  // over the panel docked beside the page, as it did (pageFloats.ts).
+  // Drawn in the page area itself (its page not drawn yet as it opened), it
+  // holds the area in the window's stacking meanwhile, as other floats do.
   const barRef = useRef<HTMLDivElement>(null);
   usePageFloat(barRef, open);
   const [query, setQuery] = useState("");
@@ -309,7 +310,12 @@ export function PageFindBar({
 
   const countLabel = normalizedQuery ? `${activeIndex >= 0 ? activeIndex + 1 : 0}/${matches.length}` : "0/0";
 
-  return (
+  // It stands at the window's corner, over the sidebar of a narrow window and
+  // over the panel docked beside the page: drawn on the body for a page in the
+  // page area, which then keeps its own stacking as it opens and closes
+  // (pageFloats.ts floatHost).
+  const host = floatHost(rootRef.current);
+  const bar = (
     <div
       ref={barRef}
       className={styles.findBar}
@@ -362,4 +368,5 @@ export function PageFindBar({
       </button>
     </div>
   );
+  return host ? createPortal(bar, host) : bar;
 }

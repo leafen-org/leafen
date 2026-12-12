@@ -140,7 +140,7 @@ export type NativeEditorGraphAdapter = {
   /**
    * Writes what the app read for a block on its own (a bookmark's preview, a
    * video's size) as no step of the page's undo: ⌘Z after making the block
-   * takes the block back, not the read (Notion's, 2026-11-11).
+   * takes the block back, not the read.
    */
   fillBlock?(block: GraphBlock, content: Record<string, unknown>): void;
   /** Hears each fill (`fillBlock`): the block, its kind and what was written. */
@@ -193,15 +193,16 @@ export type NativeEditorGraphAdapter = {
   moveCutPageBlock(pageId: string, spot?: (blockId: string | null) => EditorBlockSpot | null): Promise<string | null>;
   /** Copies a sub-page, of this page or another, under this page for a paste, as a copy goes; its block's ID, or null when it can't. */
   copyPageBlock(pageId: string, spot?: (blockId: string | null) => EditorBlockSpot | null): Promise<string | null>;
-  remove(blockIds: readonly string[]): void;
+  /** Takes blocks off the page; a synced original among `syncedCopiesGo` takes its copies along, as its reader agreed. */
+  remove(blockIds: readonly string[], syncedCopiesGo?: ReadonlySet<string>): void;
   move(blockId: string, parentId: string | null, afterId: string | null): void;
   restoreGraph(graph: ContentGraph, operations: readonly GraphOperation[]): void;
-  /** Turns an inline database into a full-page database in its place, as Notion's block menu does. */
+  /** Turns an inline database into a full-page database in its place, from its block menu. */
   /** With the open page's graph store, the page shows at once in the database's place. */
   turnDatabaseIntoPage(blockId: string, store?: import("@/lib/pageGraphStore").PageGraphStore | null): void;
   /**
-   * Turns a full-page database, by its page's block, inline in its place, as
-   * Notion's block menu does; with the open page's graph store, at once where
+   * Turns a full-page database, by its page's block, inline in its place,
+   * from its block menu; with the open page's graph store, at once where
    * its page's graph is held in this tab.
    */
   turnDatabaseInline(pageBlockId: string, store?: import("@/lib/pageGraphStore").PageGraphStore | null): void;
@@ -225,6 +226,13 @@ export type EditorDatabaseStartActions = {
    */
   linkSource(blockId: string, source: DatabaseContainerSource, dataSourceId?: string, viewId?: string): Promise<boolean>;
   /**
+   * A database just made that linked a source in its place, back from its
+   * "새 보기": a new empty database of its own in the block again, shown at
+   * once (blankSourceInPlaceOperations), named `name` where its search named it — its source's ID, and whether it
+   * was saved.
+   */
+  blankInPlace?(blockId: string, name?: string): { dataSourceId: string; saved: Promise<boolean> } | null;
+  /**
    * A page of the sources to link; `limit` how many, where not the first few or a search's page; `first` those to list first;
    * `leadsHeld`, unsearched, those held in the pages the reader visited next (databaseContainersApi).
    */
@@ -240,7 +248,7 @@ export type EditorPageStarterActions = {
   onStartTemplate(selection: import("@/lib/databaseStarterCatalog").DatabaseStarterSelection, signal: AbortSignal, name?: string): Promise<boolean>;
   /**
    * A view to start the page as, or "blank" for "빈 데이터베이스" (fullPageDatabase.ts); `words`, a new database's typed
-   * in the start window's field, go after the page's title, as Notion names it.
+   * in the start window's field, go after the page's title in its name.
    */
   onStartDatabase(view: GraphViewType | "blank", signal?: AbortSignal, words?: string): Promise<boolean>;
   onStartLinkedDatabase(source: DatabaseContainerSource, signal: AbortSignal): Promise<boolean>;

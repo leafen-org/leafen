@@ -69,6 +69,8 @@
   "keptChangeRefused": "A szerver nem fogadott el egy ezen az eszközön tárolt módosítást, ezért az törlődött innen.",
   "dlpRefusedEdits": "A szervezeted adatvesztés-megelőzési irányelve egy érzékeny kifejezést tilt a beírt szövegben, ezért ez az oldal nem kerül mentésre. Ha eltávolítod a kifejezést, mentésre kerül; addig csak ezen az eszközön marad.",
   "dlpRefusedEditsInLine": "A szervezeted adatvesztés-megelőzési irányelve egy érzékeny kifejezést tilt a(z) „{{line}}” szöveggel kezdődő sorban, ezért ez az oldal nem kerül mentésre. Ha eltávolítod a kifejezést abból a sorból, mentésre kerül; addig csak ezen az eszközön marad.",
+  "heldNotice": "Nincs mentve · Az oldalon van egy kifejezés, amit a szervezeted tilt",
+  "heldShowNotice": "Értesítés megjelenítése",
   "lockRefusedKept": "Az itt végzett, elküldeni nem sikerült módosítások törlődtek. Másold ki a beírt szöveget, hogy megőrizd.",
   "unsavedChanges": "A módosításodat nem sikerült ezen az eszközön megtartani, és még nincs mentve. Tartsd nyitva ezt a lapot — újra elküldjük, amint a szerver vagy ez az eszköz fogadni tudja.",
   "copyRefusedEdits": "Másolás",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} szerkesztés szinkronizálódik, amikor legközelebb online lesz. Ez ezen az eszközön van tárolva.",
     "tipPending_other": "{{count}} szerkesztés szinkronizálódik, amikor legközelebb online lesz. Ezek ezen az eszközön vannak tárolva.",
     "tipReadOnly": "Nincs kapcsolat a szerverrel. Újracsatlakozás…",
-    "retryHint": "Nyomd meg, ha most megpróbálsz újra csatlakozni."
+    "retryHint": "Nyomd meg, ha most megpróbálsz újra csatlakozni.",
+    "heldLabel": "Nincs mentve",
+    "heldHint": "Kattints, hogy újra lásd az értesítést"
   },
   "offlineMark": {
     "title": "Nincs kapcsolat a szerverrel",

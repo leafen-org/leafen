@@ -6,8 +6,7 @@ import { pageDuplicationStatuses, type PageDuplicationResponse } from "@/pageDup
 import type { Session } from "@/types";
 
 /**
- * A published site's "복제", as Notion's (its help "Duplicate public
- * pages", read 2026-10-12): copies the page the visitor is on, with the
+ * A published site's "복제": copies the page the visitor is on, with the
  * pages under it the site shows, into the private pages of a workspace of
  * theirs, and gives the copy's page.
  */

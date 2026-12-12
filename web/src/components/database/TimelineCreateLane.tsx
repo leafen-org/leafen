@@ -7,18 +7,12 @@ import styles from "./databaseSheet";
 import { NEW_ROW_LANE, TIMELINE_LINK_DROPPED, type TimelineLinkDrop } from "./useTimelineSuccessorChoice";
 
 /**
- * "+ 새로 만들기" under the bars, as Notion's (seen 2026-11-15 in Chrome at
- * 768 and 1440, at every zoom): the whole line is its button; pointed at, its
- * words give way to the bar a new row would be, from the column under the
- * mouse, and pressed, the row is made there, its bar running `columns`
- * columns on (timelineNewBarColumns) — over that many more days, or that many
- * quarter hours where the columns are hours (`cover`: 12 of them at day zoom,
- * 4 at hours, as Notion's, seen 2026-11-24 in Chrome at 1685, 153.25 and
- * 288.66 wide; at the day zoom from the quarter hour under the pointer, 15:52
- * making 15:45–18:45 and 14:40 14:30–17:30). Pressed by the keyboard, it is made where its words stand, as a
- * press on them makes it. With the table shown the table's "+ 새로 만들기" is
- * the only one, the lane under the days still showing and making the new bar
- * where it is pointed at (Notion's, seen 2026-11-15 in Chrome at 1440):
+ * "+ 새로 만들기" under the bars: the whole line is its button; pointed at, its words give way to the bar a new
+ * row would be, from the column under the mouse, and pressed, the row is made there, its bar running
+ * `columns` columns on (timelineNewBarColumns) — over that many more days, or that many quarter hours where
+ * the columns are hours. Pressed by the keyboard, it is made where its words stand, as a press on them makes
+ * it. With the table shown the table's "+ 새로 만들기" is the only one, the lane under the days still showing and
+ * making the new bar where it is pointed at:
  * `labelled` false draws no words of its own, which would lie under the
  * table, out of sight but in Tab's way. An undated row's line uses it too,
  * its title in the bar shown and placed where pressed (TimelineUndatedLanes).

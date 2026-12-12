@@ -1,15 +1,14 @@
-/* A chart view's own settings in its view's panel, as Notion's (read
-   2026-11-18 in Chrome at 1440 from the panel's own boxes, the same for
-   bars, lines, a donut and a number): each group — the chart's type, an
-   axis, the data, the style — keeps 4 over and under its rows, which stand
-   1 apart, so a group's name is 14 under the row over it and its first row
-   9 under the name. The type's group starts with a line 9 under "레이아웃"
+/* A chart view's own settings in its view's panel: each group — the
+   chart's type, an axis, the data, the style — keeps 4 over and under its
+   rows, which stand 1 apart, so a group's name is 14 under the row over it
+   and its first row 9 under the name. The type's group starts with a line
+   9 under "레이아웃"
    and 8 in from the rows' sides, its name 12 under the line, then five type
    buttons 40 high with a 22px mark, 8 apart and 8 in, the chosen one rimmed
-   2 inside in blue (its picture blue too, seen 2026-11-18), 4 over what
-   follows: the next group, or a number's title switch 4 further down with
-   its field. The last group ends at its last row, the panel's
-   own line coming 8 under it (DatabaseViewSettingsPanel.module.css). */
+   2 inside in blue, 4 over what follows: the next group, or a number's
+   title switch 4 further down with its field. The last group ends at its
+   last row, the panel's own line coming 8 under it
+   (DatabaseViewSettingsPanel.module.css). */
 .settings {
   display: flex;
   flex-direction: column;
@@ -46,8 +45,7 @@
 }
 
 /* A mark turned on its side: the sort of the categories and of a donut's
-   slices, the range of values that run across (Notion's, seen 2026-11-18:
-   its sort's two arrows a quarter turn back, its range's a quarter turn on). */
+   slices, the range of values that run across. */
 .sideways {
   transform: rotate(-90deg);
 }
@@ -78,13 +76,12 @@
   gap: 1px;
 }
 
-/* In a phone's settings sheet, as Notion's (seen 2026-11-18 on the A90 at
-   411 wide, light): the groups' rows stand together, the sheet's lines
-   between them (ChartPanelMenus.module.css); the five types sit in a white
-   12-round box 12 in and 12 apart, 50 high and 8 round, rimmed 1.5 inside
-   in the border's gray with a 26px mark in the secondary icon color, the
-   chosen one rimmed 2 in blue; a number's title switch and its field follow
-   4 under the box, the three one group, square where they meet. */
+/* In a phone's settings sheet: the groups' rows stand together, the sheet's
+   lines between them (ChartPanelMenus.module.css); the five types sit in a
+   white 12-round box 12 in and 12 apart, 50 high and 8 round, rimmed 1.5
+   inside in the border's gray with a 26px mark in the secondary icon color,
+   the chosen one rimmed 2 in blue; a number's title switch and its field
+   follow 4 under the box, the three one group, square where they meet. */
 :global([data-phone-settings]) .group,
 :global([data-phone-settings]) .title {
   gap: 0;

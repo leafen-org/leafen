@@ -26,12 +26,11 @@ function weekEnd(anchor: Date, weekStart: 0 | 1): Date {
 
 /**
  * The month a calendar shows from its anchor: the month the anchor's week
- * ends in, from the week holding its 1st, as Notion's (its code and screen,
- * 2026-11-29, a Sunday: opened on today, weeks from Sunday showed 11/29–12/5
- * first under "2026년 12월", 11/29 and 11/30 in the outside colour; ‹ › and
- * 오늘 then go to the 1st of a month, whose week ends in it). With weeks from
- * Monday that Sunday's week ends on it, so by the same code it opens on
- * November, from 10/26.
+ * ends in, from the week holding its 1st (on Sunday 11/29, weeks from Sunday
+ * open on today with 11/29–12/5 first under "2026년 12월", 11/29 and 11/30 in
+ * the outside colour; ‹ › and 오늘 then go to the 1st of a month, whose week
+ * ends in it). With weeks from Monday that Sunday's week ends on it, so it
+ * opens on November, from 10/26.
  */
 export function calendarShownMonth(anchor: Date, weekStart: 0 | 1): Date {
   const end = weekEnd(anchor, weekStart);
@@ -52,18 +51,17 @@ export function calendarAnchorMoved(anchor: Date, layout: CalendarLayout, weekSt
   return layout === "week" ? civilDays(anchor, delta * 7) : civilMonths(calendarShownMonth(anchor, weekStart), delta);
 }
 
-/** Where 오늘 takes it: today's week, or the 1st of today's month (Notion's). */
+/** Where 오늘 takes it: today's week, or the 1st of today's month. */
 export function calendarTodayAnchor(layout: CalendarLayout, today = new Date()) {
   return layout === "week" ? today : civilMonth(today);
 }
 
 /**
- * Whether the days a calendar shows from its anchor hold today, as Notion
- * reckons them to keep where it was: a week its 7 days, a month its weeks,
- * on its database's own page the weeks to the one a month after its first
- * week's end. Notion keeps no place that shows today (its code, and on the
- * screen 2026-11-29: November shown, reopened on December; January shown,
- * reopened on January).
+ * Whether the days a calendar shows from its anchor hold today, reckoned to
+ * keep where it was: a week its 7 days, a month its weeks, on its database's
+ * own page the weeks to the one a month after its first week's end. A place
+ * that shows today is not kept: November shown on 11/29, it reopens on
+ * December; January shown, on January.
  */
 export function calendarShowsToday(anchor: Date, layout: CalendarLayout, weekStart: 0 | 1, running: boolean, today = new Date()) {
   const days = calendarCells(anchor, layout, weekStart), day = localDate(civilDate(today)).getTime();
@@ -72,22 +70,35 @@ export function calendarShowsToday(anchor: Date, layout: CalendarLayout, weekSta
 }
 
 /**
- * Where a calendar goes when its unit changes, as Notion's (seen 2026-11-15
- * at 1440 in Chrome, from 2026-12 and 2027-01 months, weekends shown and
- * hidden): to weeks, the week today falls in, whatever month was shown; to
- * months, the month of the shown week's last day (11/29–12/5 → 12월,
- * 12/27–1/2 → 2027년 1월, 4/25–5/1 with weekends hidden → 5월).
+ * Where a calendar goes when its unit changes: to weeks, the week today
+ * falls in, whatever month was shown; to months, the month of the shown
+ * week's last day (11/29–12/5 → 12월, 12/27–1/2 → 2027년 1월, 4/25–5/1 with
+ * weekends hidden → 5월).
  */
 export function calendarAnchorForLayout(anchor: Date, layout: CalendarLayout, weekStart: 0 | 1, today = new Date()) {
   return layout === "week" ? today : calendarShownMonth(anchor, weekStart);
 }
 
+const WEEKDAY_ORDER = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
+
 /**
- * The calendar's head, as Notion's (seen 2026-11-15): a month by its name
- * and year; a week whose shown days run over two months by both, the year
- * on the last ("11월 - 2026년 12월") or on each where they differ ("2026년
- * 12월 - 2027년 1월"); any other week by the month of its last day, shown or
- * not (2/1–2/5 with weekends hidden "2027년 2월", 4/26–4/30 "2027년 5월").
+ * A weekday's name in a calendar's head: the language's own abbreviation of
+ * it, in the date words the calendar's title and every other date the views
+ * write are in (dateInShape), so its letters, case and dots are the
+ * language's ("dim." in French, "dom" in Spanish, "So" in German, "일" in
+ * Korean).
+ */
+export function calendarWeekdayName(day: string, locale: string) {
+  // 1 January 2023 was a Sunday.
+  return dateInShape(new Date(2023, 0, 1 + WEEKDAY_ORDER.indexOf(day)), "weekday", locale);
+}
+
+/**
+ * The calendar's head: a month by its name and year; a week whose shown
+ * days run over two months by both, the year on the last ("11월 - 2026년
+ * 12월") or on each where they differ ("2026년 12월 - 2027년 1월"); any other
+ * week by the month of its last day, shown or not (2/1–2/5 with weekends
+ * hidden "2027년 2월", 4/26–4/30 "2027년 5월").
  */
 export function calendarTitle(anchor: Date, layout: CalendarLayout, weekStart: 0 | 1, shownDays: readonly Date[], locale: string) {
   const monthYear = (date: Date) => dateInShape(date, "longMonthYear", locale);
@@ -138,18 +149,20 @@ export type CalendarWeekCard<Row> = {
 };
 
 /**
- * A week's cards as Notion's calendar lays them: a date range is one bar
- * across the days it covers, from the week's first shown day where it began
- * earlier, to its last where it ends later (2026-10-16: 10/18–21 one bar).
- * Cards go by first day, longer first, then time and title, each in the top
- * line free across its days.
+ * A week's cards: a date range is one bar across the days it covers, from
+ * the week's first shown day where it began earlier, to its last where it
+ * ends later. Cards go by the day and time they really start — a range
+ * carried over from an earlier week before the week's own — and, starting
+ * together, in the view's order whatever their length, each in the top line
+ * free across its days; so a day's cards keep the order of the view (its
+ * sort, else newest first) under what began before them.
  */
 export function layoutCalendarWeek<Row>(
   dayKeys: readonly string[],
   rows: readonly Row[],
   adapters: CalendarRowAdapters<Row> & { endKey(row: Row): string },
 ): CalendarWeekCard<Row>[] {
-  const cards: Omit<CalendarWeekCard<Row>, "lane">[] = [];
+  const cards: (Omit<CalendarWeekCard<Row>, "lane"> & { startKey: string })[] = [];
   for (const row of rows) {
     const startKey = adapters.dateKey(row);
     if (!startKey) continue;
@@ -159,15 +172,15 @@ export function layoutCalendarWeek<Row>(
     while (end >= 0 && dayKeys[end] > endKey) end -= 1;
     if (start < 0 || end < start) continue;
     cards.push({
-      row, start, span: end - start + 1,
+      row, start, span: end - start + 1, startKey,
       continuesBefore: dayKeys[start] > startKey, continuesAfter: dayKeys[end] < endKey,
     });
   }
-  // Cards of one day and length keep the view's order, as Notion's (seen 2026-11-04: newest first in a new view).
-  cards.sort((left, right) => left.start - right.start || right.span - left.span
+  // Cards starting at the same moment keep the view's order (a stable sort).
+  cards.sort((left, right) => left.startKey.localeCompare(right.startKey)
     || adapters.time(left.row).localeCompare(adapters.time(right.row)));
   const taken: boolean[][] = [];
-  return cards.map((card) => {
+  return cards.map(({ startKey: _startKey, ...card }) => {
     let lane = 0;
     while (taken[lane]?.slice(card.start, card.start + card.span).some(Boolean)) lane += 1;
     const line = (taken[lane] ??= []);

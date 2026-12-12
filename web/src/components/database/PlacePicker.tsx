@@ -22,9 +22,9 @@ import mapStyles from "./DatabaseMapView.module.css";
 import styles from "./PlacePicker.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
-// Notion's map, 4px in from the window's sides and 168 high: 232 wide in a
-// table cell's 240 window, 543 in a row page's 551 (seen 2026-11-12 and
-// 2026-11-25). The map takes the window's width; this is the first draw's.
+// The map, 4px in from the window's sides and 168 high: 232 wide in a table
+// cell's 240 window, 543 in a row page's 551. The map takes the window's
+// width; this is the first draw's.
 const VIEWPORT: MapViewport = { width: 232, height: 168 };
 const PLACED_ZOOM = 12;
 // A press that moves less than this picks the point; more pans the map.
@@ -35,21 +35,20 @@ function startCamera(value: PlacePropertyValue | null): MapCamera {
 }
 
 /**
- * A place's name, address and point, as decided for Leafen: the
+ * A place's name, address and point: the
  * point is picked on a small map — pressed, or the map's center with Enter —
  * with optional administrator-configured explicit search. The tile server's map or the bundled
  * outline lies under it, as in the map view. A new point keeps the name and
  * address typed.
  *
- * Laid out as Notion's place window (seen 2026-11-12, 1440 dark), 240 wide
- * over a table cell and as wide as the value on a row page: across its top
- * the field, here the name, with the "×" that clears the place; the map the
- * window's width less 8 and 168 high, 4px in; with no place yet, "현재
- * 위치" as a menu row. Leafen's own: the address under the name, a line telling
- * how the map takes the point, the map opening over the device's time zone's
- * city with no point yet (emptyPlaceCamera), and, where Notion's map has its
- * corner button, one that makes the map larger (`onLarge`; its opener widens
- * the window).
+ * Laid out, 240 wide over a table cell and as wide as the value on a row
+ * page: across its top the field, here the name, with the "×" that clears the
+ * place; the map the window's width less 8 and 168 high, 4px in; with no
+ * place yet, "현재 위치" as a menu row. The address under the name,
+ * a line telling how the map takes the point, the map opening over the
+ * device's time zone's city with no point yet (emptyPlaceCamera), and, in
+ * the map's corner, a button that makes the map larger
+ * (`onLarge`; its opener widens the window).
  */
 export function PlacePicker({ value, onChange, onRemove, search, isCurrent = () => true, large = false, onLarge, offer }: {
  search?: (query:string,signal:AbortSignal)=>Promise<PlaceSearchResponse>;

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
+import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
-import { Plus, Trash } from "@/icons/leafen";
+import { DragHandleIcon, Plus, Trash } from "@/icons/leafen";
 import { newId } from "@/lib/ids";
 import type { SelectOption } from "@/lib/types";
+import { useDragReorder } from "@/lib/useDragReorder";
+import { confirmAction } from "@/components/ConfirmActionDialog";
 import { newOptionColor } from "./colors";
 import styles from "./FormQuestionCard.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
@@ -21,27 +23,38 @@ function uniqueName(options: readonly SelectOption[], base: string, except?: str
   return `${trimmed} ${newId().slice(0, 4)}`;
 }
 
+// The mark "조건부 로직 추가" wears on an option: one line that parts in two
+// toward the end.
+function BranchMark() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"
+      strokeLinejoin="round" aria-hidden="true">
+      <path d="M2.5 8h3.25l5.75-4.5M5.75 8l5.75 4.5M9.25 3.5h2.25v2.25M11.5 10.25v2.25H9.25" />
+    </svg>
+  );
+}
+
 /**
- * A choice question's options as Notion's builder edits them (seen
- * 2026-10-10): a row each with its mark and its name to type over, and on
- * pointing a way to remove it; Enter on a row goes on to a new empty one,
- * and "+ 옵션 추가" starts one. They are the property's own options, so every
- * view and answer follows them; an empty new row is dropped. A dropdown's
- * options go without marks. A comma typed or pasted into a name is left out
- * as it comes, as every option name field does (optionNameText.ts), and here
- * a passing toast says so, as Notion's builder says it (seen 2026-12-05 in
- * Chrome: "City hall (permits, notices)" kept "City hall (permits notices)"
- * and a toast said commas aren't supported, again at each comma; its
- * property settings and its cell's option list leave the comma out without
- * one, as Leafen's do).
+ * A choice question's options: a row each with its mark and its name to type
+ * over, and on pointing a ⠿ at its start to drag it to another place, a
+ * branch that heads a condition group on it ("조건부 로직 추가", where the
+ * question takes one) and a bin that asks before it takes the option; Enter
+ * on a row goes on to a new empty one, and "+ 옵션 추가" starts one, empty
+ * with only the caret in it, which Escape leaves as it is and leaving it
+ * drops. They are the property's own options, so every view and answer
+ * follows them. A dropdown's options go without marks. A comma typed or
+ * pasted into a name is left out as it comes, as every option name field
+ * does (optionNameText.ts), and here a passing toast says so.
  */
-export function FormQuestionOptions({ options, multiple, marks = true, onChange }: {
+export function FormQuestionOptions({ options, multiple, marks = true, onChange, onBranch }: {
   options: readonly SelectOption[];
   multiple: boolean;
   marks?: boolean;
   onChange?: (options: SelectOption[]) => void;
+  /** A condition group under the question with this option chosen. */
+  onBranch?: (optionId: string) => void;
 }) {
-  const { t } = useTranslation("formView");
+  const { t } = useTranslation(["formView", "propertyTypeConfig"]);
   const [names, setNames] = useState<Record<string, string>>({});
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState("");
@@ -49,6 +62,17 @@ export function FormQuestionOptions({ options, multiple, marks = true, onChange 
   useEffect(() => { if (adding) addRef.current?.focus(); }, [adding]);
   const editable = Boolean(onChange);
   const toast = useOptionalProductToast();
+  // Options drag within their own question's list, the rows making way.
+  const listId = useId();
+  const reorder = useDragReorder(`form-question-options:${listId}`, (sourceId, targetId, side) => {
+    if (sourceId === targetId) return;
+    const source = options.find((option) => option.id === sourceId);
+    const rest = options.filter((option) => option.id !== sourceId);
+    const at = rest.findIndex((option) => option.id === targetId);
+    if (!source || at < 0) return;
+    rest.splice(at + (side === "after" ? 1 : 0), 0, source);
+    onChange?.(rest);
+  }, { live: true });
   // The name as its field keeps it: without the comma just typed, said in a toast.
   const typedName = (event: ChangeEvent<HTMLInputElement>) => {
     const field = event.currentTarget;
@@ -74,6 +98,11 @@ export function FormQuestionOptions({ options, multiple, marks = true, onChange 
     }
     onChange?.([...options, { id: newId(), name: uniqueName(options, name), color: newOptionColor(options) }]);
   }
+  // The bin asks first; the option goes once that is answered yes.
+  async function remove(option: SelectOption) {
+    if (!await confirmAction({ message: t("propertyTypeConfig:deleteOptionConfirm"), confirmLabel: t("propertyTypeConfig:deleteOption"), danger: true })) return;
+    onChange?.(options.filter((item) => item.id !== option.id));
+  }
   const enter = (event: KeyboardEvent<HTMLInputElement>, done: () => void) => {
     if (imeComposing(event)) return;
     if (fieldEnter(event)) {
@@ -83,18 +112,34 @@ export function FormQuestionOptions({ options, multiple, marks = true, onChange 
   };
   return (
     <div className={styles.questionChoices} role="list" aria-label={t("questionOptions")} data-form-question-options>
-      {options.map((option) => (
-        <div key={option.id} role="listitem" className={styles.questionChoice} data-editable={editable || undefined}>
+      {options.map((option, index) => (
+        <div key={option.id} role="listitem" className={styles.questionChoice} data-editable={editable || undefined}
+          {...(editable ? reorder.row(option.id) : {})}>
+          {editable ? (
+            <button type="button" className={styles.questionChoiceDrag} aria-label={t("dragOption", { name: option.name })}
+              title={t("dragOption", { name: option.name })}
+              {...reorder.handle(option.id, true, { above: options[index - 1]?.id, below: options[index + 1]?.id })}>
+              <DragHandleIcon size="small" aria-hidden="true" />
+            </button>
+          ) : null}
           {marks ? <span className={styles.questionChoiceMark} data-multiple={multiple} aria-hidden="true" /> : null}
           {editable ? <>
             <input className={styles.questionChoiceName} value={names[option.id] ?? option.name} aria-label={t("optionName")} {...ownWords()}
               onChange={(event) => { const name = typedName(event); setNames((current) => ({ ...current, [option.id]: name })); }}
               onBlur={() => rename(option)}
               onKeyDown={(event) => enter(event, () => { rename(option); setAdding(true); })} />
-            <button type="button" className={styles.questionChoiceRemove} aria-label={t("removeOption")} title={t("removeOption")}
-              onClick={() => onChange?.(options.filter((item) => item.id !== option.id))}>
-              <Trash size="small" aria-hidden="true" />
-            </button>
+            <span className={styles.questionChoiceTools}>
+              {onBranch ? (
+                <button type="button" className={styles.questionChoiceTool} aria-label={t("conditionAdd")} title={t("conditionAdd")}
+                  data-form-option-branch={option.id} onClick={() => onBranch(option.id)}>
+                  <BranchMark />
+                </button>
+              ) : null}
+              <button type="button" className={styles.questionChoiceTool} aria-label={t("removeOption")} title={t("removeOption")}
+                data-form-option-remove={option.id} onClick={() => void remove(option)}>
+                <Trash size="small" aria-hidden="true" />
+              </button>
+            </span>
           </> : option.name}
         </div>
       ))}
@@ -102,13 +147,9 @@ export function FormQuestionOptions({ options, multiple, marks = true, onChange 
         <div role="listitem" className={styles.questionChoice} data-editable>
           {marks ? <span className={styles.questionChoiceMark} data-multiple={multiple} aria-hidden="true" /> : null}
           <input ref={addRef} className={styles.questionChoiceName} value={draft} aria-label={t("optionName")} {...ownWords()}
-            placeholder={t("newOptionPlaceholder")}
             onChange={(event) => setDraft(typedName(event))}
             onBlur={() => { if (!draft.trim()) setAdding(false); else add(); }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") { setDraft(""); setAdding(false); return; }
-              enter(event, add);
-            }} />
+            onKeyDown={(event) => enter(event, add)} />
         </div>
       ) : null}
       {editable ? (

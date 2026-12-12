@@ -8,10 +8,9 @@ import (
 )
 
 // A form answered only by people in the workspace can give each respondent
-// access to the page their response creates, as Notion's form setting does:
-// none, view, comment, edit or full access, named as the official view API
-// names them. Like Notion's, the setting does nothing while the form is open
-// to the web.
+// access to the page their response creates: none, view, comment, edit or
+// full access, named as the official view API names them. The setting does
+// nothing while the form is open to the web.
 
 const (
 	formSubmitterAccessNone         = "none"

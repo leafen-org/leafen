@@ -14,9 +14,9 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// Notion's file preview has "페이지에 추가": the person picks a page and the
+// A file preview has "페이지에 추가": the person picks a page and the
 // file is added at that page's end as an embed that shows the document in
-// the page (seen 2026-11-06: an embed block of the same file). The person
+// the page, an embed block of the same file. The person
 // reads the file where it is and edits the page it goes to; a file no page
 // can show inline goes as a file row.
 
@@ -84,9 +84,8 @@ func insertPageFileAtEnd(
 	if !notionManagedFileContentCompatible(blockType, content) {
 		blockType = graphBlockTypeFile
 	} else if mediaType == "application/pdf" || officeDocumentPreviewable(mediaType, content.Name) {
-		// A document or PDF added from its preview shows 480px of it, as
-		// Notion's (seen 2026-11-07: 320 for one uploaded into an embed;
-		// 2026-11-29 for a PDF, across its column).
+		// A document or PDF added from its preview shows 480px of it, across
+		// its column (320 for one uploaded into an embed).
 		content.Height = previewAddedDocumentHeight
 	}
 	encoded, err := json.Marshal(content)
@@ -101,7 +100,7 @@ func insertPageFileAtEnd(
 				return authorizePageBody(txApp, actorID, pageID, permissionWorkspaceWrite)
 			},
 			Prepare: func(txApp core.App, authorization pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
-				// A file stays in its workspace, as Notion's picker lists that workspace's pages.
+				// A file stays in its workspace, as the picker lists that workspace's pages.
 				if authorization.Workspace.WorkspaceID != workspaceID {
 					return contentGraphMutationPreparation{}, errors.New(errorCodePageFileSaveInvalid)
 				}

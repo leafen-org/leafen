@@ -23,8 +23,7 @@ export function useSetupStart(): { codeGiven: boolean; platform: AdministratorSe
 /**
  * One line under the setup code's field of a server given a code: where the
  * code is, in its platform's own words (Railway's screens are in English:
- * Variables), or where a platform keeps it in general. Leafen's own screen:
- * Notion has no server to set up.
+ * Variables), or where a platform keeps it in general.
  */
 export function SetupCodePlace({ id }: { id?: string }) {
   const { t } = useTranslation("authGate");

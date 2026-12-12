@@ -15,8 +15,8 @@ import (
 )
 
 // renestDatabaseSubitems puts each row of a data source under the row its
-// Parent item names once the sub-items' pair is another, as Notion's rows
-// follow the relation its "속성" names: a row nested by the pair before whose
+// Parent item names once the sub-items' pair is another, as rows follow
+// the relation its "속성" names: a row nested by the pair before whose
 // Parent item is empty goes to the top, so the job moving old sub-items
 // finds no parent to write in as a value no one gave. Only the rows move:
 // a Parent item naming the row itself or a row in the trash stays as it is,

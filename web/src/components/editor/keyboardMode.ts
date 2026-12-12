@@ -3,8 +3,7 @@ import { isSlashCharacter } from "./triggerCharacters";
 
 /**
  * Whether the person is working the page by the keyboard rather than the
- * mouse, as Notion's keyboard mode (its editor code, read 2026-11-18, and
- * Chrome at 1440 the same day): a key pressed without ⌘, ⌃ or ⌥ turns it on
+ * mouse: a key pressed without ⌘, ⌃ or ⌥ turns it on
  * — the "/" keys aside (isSlashCharacter), so a "/" alone keeps it as it
  * was — and so do copy, cut and paste; the mouse moving to another point
  * turns it off. A "/" typed
@@ -14,17 +13,15 @@ import { isSlashCharacter } from "./triggerCharacters";
  * The keys that move the caret count as any other: End, Home and the arrows
  * turn it on, so a "/" typed after End at a word's end stays a letter, and ⌘
  * or ⌥ with an arrow keeps it as it was, so after a click ⌘→ or ⌥→ then "/"
- * opens — as Notion's (seen 2026-11-18 in Chrome at 1440, two tabs at
- * different times, nothing run in the page before the keys).
+ * opens.
  * A key counts wherever it is pressed, not only in the page's text: one typed
  * in a link's address field, quick find or a menu, and the Esc or Enter that
  * goes back to the text, turn it on too. So does a key with ⌘, ⌃ or ⌥ that
  * is one of the app's own commands rather than the editor's (appCommand:
  * quick find ⌘P, the sidebar ⌘\, all toggles ⌘⌥T), while the editor's own
- * (⌘B, ⌘⇧↑) and a chord that is no command keep it as it was — as Notion's
- * (seen 2026-11-18 in Chrome at 1440, two tabs at different times: after
- * a click, ⌘\ or ⌘⌥T then ⌘→ and "/" opens nothing; ⌘B, ⌘⇧↑ or ⌃Q then ⌘→
- * and "/" opens the menu).
+ * (⌘B, ⌘⇧↑) and a chord that is no command keep it as it was: after a
+ * click, ⌘\ or ⌘⌥T then ⌘→ and "/" opens nothing; ⌘B, ⌘⇧↑ or ⌃Q then ⌘→
+ * and "/" opens the menu.
  */
 let keyboard = false;
 let pointer: { x: number; y: number } | null = null;

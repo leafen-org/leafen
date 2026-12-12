@@ -33,6 +33,7 @@ import styles from "./databaseSheet";
 import chartStyles from "./chartView.module.css";
 import { DashboardWidgetHeightContext } from "./dashboardWidgetHeight";
 import { DatabaseTaskRowsContext } from "./untitledRowName";
+import { useRelativeSprintsVersion } from "./databaseSprintContext";
 
 const CHART_NS = "chartView";
 
@@ -101,6 +102,8 @@ export function ChartView({
   const aggregateSupported = !notionChartAggregateRequiresProperty(aggregate) || !!aggregateBy;
   const aggregateFamily = notionChartAggregateFamily(aggregate);
 
+  // Its filters' "현재" sprint is read after its rows: they are counted again once it comes.
+  const sprints = useRelativeSprintsVersion();
   const shown = useMemo(
     () => rowsViewApplied
       ? rows
@@ -119,6 +122,7 @@ export function ChartView({
       contextPageId,
       snapshot.currentUserId,
       snapshot.queryBounds,
+      sprints,
     ]
   );
   const numberProperty = aggregateBy ? percentPresentationProperty(aggregateBy, props, snapshot.propertiesByDatabaseId) : undefined;
@@ -138,7 +142,7 @@ export function ChartView({
     return formatNumberValue(value, format, decimals);
   };
   const includeZero = aggregateFamily !== "date";
-  // A calculation of numbers keeps its "소수점 이하 자리" on bars, points, slices, tips and the axis (Notion's, seen 2026-11-12: 2 → 3.50, 0.00).
+  // A calculation of numbers keeps its "소수점 이하 자리" on bars, points, slices, tips and the axis.
   const barDecimals = aggregateFamily === "number" ? settings.decimals : undefined;
   const valueOf = (bucketRows: Page[]) =>
     aggregateChartValue(bucketRows, aggregate, aggregateBy, pagesById, props, snapshot.summaryValueBounds, snapshot.propertiesByDatabaseId);
@@ -157,19 +161,19 @@ export function ChartView({
   const ariaLabel = t(`${CHART_NS}:chartAria`, {
     name: view.name || t(`${CHART_NS}:untitledProperty`),
   });
-  // A task database counts its "작업 수" (Notion's, seen 2026-11-03).
+  // A task database counts its "작업 수".
   const taskRows = useContext(DatabaseTaskRowsContext);
   const aggregateName = t(`${CHART_NS}:aggregates.${aggregate === "count" && taskRows ? "countTasks" : aggregate}`);
   const valueName = aggregateBy ? t(`${CHART_NS}:valueOfProperty`, { aggregate: aggregateName, property: aggregateBy.name }) : aggregateName;
 
   // The view's settings list this chart's groups and save its picture.
   const groups = data?.groups, stackGroups = data?.stackGroups;
-  // A count of rows or of unique values never steps its set range by a fraction; a percent number format may (Notion's).
+  // A count of rows or of unique values never steps its set range by a fraction; a percent number format may.
   const valueAxis = {
     includeZero, counts: aggregateFamily === "count" || aggregateFamily === "presence",
     wholeSteps: aggregate === "count" || aggregate === "unique", percentFormat: numberFormat === "percent",
   };
-  // A new reference line starts at the middle of the value axis drawn (Notion's, seen 2026-11-12: 0–4 → 2, 0–12 → 6, 4–10 → 7).
+  // A new reference line starts at the middle of the value axis drawn.
   const axisEnds = data && (chartType === "bar" || chartType === "horizontal_bar" || chartType === "line")
     ? chartValueAxis(data.categories, data.stacked, chartType, settings, valueAxis) : { min: 0, max: 0 };
   const lineValue = (axisEnds.min + axisEnds.max) / 2;
@@ -205,9 +209,11 @@ export function ChartView({
     stackGrouping={chartStackGrouping(settings)}
     personBounds={snapshot.queryBounds.personValue} valueContext={{ properties: props, pagesById, bounds: snapshot.summaryValueBounds, propertiesByDatabaseId: snapshot.propertiesByDatabaseId }}
     onClose={() => setOpenedKey(null)} /> : null;
-  const positiveTotal = categories.reduce((sum, entry) => sum + Math.max(0, entry.value), 0);
+  // A donut's middle holds its calculation over the rows its slices hold, each row once — a row with two of a
+  // multi-select's options counts once though it is in two slices — as a number chart of those rows reads; 0 when
+  // there is nothing to count or add.
   const donutCenterText = aggregate === "count" || aggregate === "count_values" || aggregate === "sum"
-    ? formatValue(positiveTotal)
+    ? formatValue(valueOf([...new Map(categories.flatMap((entry) => entry.rows).map((row) => [row.id, row])).values()]) ?? 0)
     : undefined;
   // A number chart's title, format and color, as its settings set them.
   // "모두 세기" keeps the property it counts the rows of (ChartNumberCalculation.tsx).

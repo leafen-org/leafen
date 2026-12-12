@@ -12,7 +12,7 @@ import (
 )
 
 // A page an agent moves under another page takes on that page's sharing: put
-// under a page on the web, it is on the web at once, as Notion's is; under a
+// under a page on the web, it is on the web at once; under a
 // page shared with people outside the workspace, they read it. Both open it
 // as sharing or publishing it would, so an agent whose connection asks before
 // sharing and publishing (mcp_action_approvals.go) asks its person here too,

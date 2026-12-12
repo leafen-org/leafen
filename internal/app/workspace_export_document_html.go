@@ -36,10 +36,8 @@ type workspaceExportRenderer struct {
 }
 
 // link is where a page or a row page is in the export, or, for one the
-// export leaves out, its page on this server, as Notion's export links one at
-// its own app (seen 2026-11-07: a subpage left out is
-// "https://app.notion.com/p/<id>", its ID without dashes as its file names
-// write it). A trashed page stays unlinked.
+// export leaves out, its page on this server, its ID without dashes as the
+// file names write it. A trashed page stays unlinked.
 func (renderer *workspaceExportRenderer) link(targetID string) string {
 	if href := renderer.exportedLink(targetID); href != "" || renderer.mode == workspaceExportModePrint {
 		return href
@@ -82,8 +80,8 @@ func (renderer *workspaceExportRenderer) exportedLink(targetID string) string {
 }
 
 // fileHref places a file and links to it. A ZIP that leaves the files out
-// links them the same way, pointing at nothing, as Notion's does (seen
-// 2026-11-29). A printable export embeds images instead, since it is a single
+// links them the same way, pointing at nothing. A printable export embeds
+// images instead, since it is a single
 // document, and none when files are left out.
 func (renderer *workspaceExportRenderer) fileHref(fileID, _ string) string {
 	return renderer.fileHrefIn(fileID, renderer.folder)
@@ -123,14 +121,14 @@ func (renderer *workspaceExportRenderer) useBlocks(blocks []*workspaceExportDocB
 	}
 }
 
-// workspaceExportBlockColor is a block's color as Notion's export names it in
-// a block-color-<color> class and a data-notion-highlight, "" for none.
+// workspaceExportBlockColor is a block's color as the export names it in a
+// block-color-<color> class and a data-notion-highlight, "" for none.
 func workspaceExportBlockColor(block *workspaceExportDocBlock) string {
 	return strings.TrimPrefix(workspaceExportColorClass(mapString(block.Content, "color")), "highlight-")
 }
 
-// workspaceExportBlockAttrs are a block's id, class and direction as Notion's
-// HTML export writes them on a block's element (seen 2026-11-14): its ID as
+// workspaceExportBlockAttrs are a block's id, class and direction as the
+// HTML export writes them on a block's element: its ID as
 // it is, its class with its color's first (class="" for none), its color's
 // data-notion-highlight, and dir="auto".
 func workspaceExportBlockAttrs(id, class, color string) string {
@@ -141,8 +139,8 @@ func workspaceExportBlockAttrs(id, class, color string) string {
 	return attrs + class + `" dir="auto"`
 }
 
-// articleID is the id a page's or a row page's article has: its ID, as
-// Notion's HTML export names a page's (seen 2026-11-14), or in a printable
+// articleID is the id a page's or a row page's article has: its ID, or in a
+// printable
 // export, which holds every page and links each by it, its kind before it
 // (exportedLink).
 func (renderer *workspaceExportRenderer) articleID(kind, id string) string {
@@ -153,8 +151,8 @@ func (renderer *workspaceExportRenderer) articleID(kind, id string) string {
 }
 
 // listDepth is how many lists of the block's kind hold it right above it,
-// which Notion's export marks a bulleted item's disc, circle and square and a
-// numbered list's 1, a and i by (seen 2026-11-14), however deep
+// which the export marks a bulleted item's disc, circle and square and a
+// numbered list's 1, a and i by, however deep
 // (parent_chain.go).
 func (renderer *workspaceExportRenderer) listDepth(block *workspaceExportDocBlock) int {
 	depth := 0
@@ -165,10 +163,9 @@ func (renderer *workspaceExportRenderer) listDepth(block *workspaceExportDocBloc
 	return depth
 }
 
-// blocksHTML writes blocks in order. Each list item is a list of its own, as
-// Notion's export writes them (seen 2026-11-07), numbered items counting on
-// from the one before; a to-do's text is marked done or not. A list item in
-// a color is its list in a box of that color (seen 2026-11-14), and an
+// blocksHTML writes blocks in order. Each list item is a list of its own,
+// numbered items counting on from the one before; a to-do's text is marked
+// done or not. A list item in a color is its list in a box of that color, and an
 // item's list in an item of its kind is marked by its depth (listDepth).
 func (renderer *workspaceExportRenderer) blocksHTML(blocks []*workspaceExportDocBlock) string {
 	var builder strings.Builder
@@ -222,8 +219,8 @@ func workspaceExportListAttrs(id, class, color, own string) string {
 	return `id="` + workspaceExportEscape(id) + `" class="block-color-` + color + " " + class + `" data-notion-highlight="` + color + `"` + own
 }
 
-// blockHTML writes a block that is no list item as Notion's HTML export
-// writes it (seen 2026-11-14): its attributes (workspaceExportBlockAttrs);
+// blockHTML writes a block that is no list item: its attributes
+// (workspaceExportBlockAttrs);
 // a toggle heading a toggle holding its heading, which has the block's ID;
 // a toggle's and a toggle heading's blocks indented under it.
 func (renderer *workspaceExportRenderer) blockHTML(block *workspaceExportDocBlock) string {
@@ -235,9 +232,9 @@ func (renderer *workspaceExportRenderer) blockHTML(block *workspaceExportDocBloc
 	switch block.Type {
 	case graphBlockTypeParagraph:
 		// An empty one holds a line break, which keeps its line in the
-		// page's pre-wrap text, and its blocks are indented inside it, as
-		// Notion's (seen 2026-11-14: <p …>글<div class="indented">…</div></p>,
-		// which a reader closes before the box).
+		// page's pre-wrap text, and its blocks are indented inside it (<p
+		// …>글<div class="indented">…</div></p>, which a reader closes before the
+		// box).
 		if text == "" {
 			text = "\n"
 		}
@@ -311,15 +308,17 @@ func (renderer *workspaceExportRenderer) blockHTML(block *workspaceExportDocBloc
 	case graphBlockTypeBreadcrumb:
 		return `<p ` + id + ` class="breadcrumb">` + renderer.breadcrumbHTML(block.PageID) + "</p>"
 	case graphBlockTypeColumn:
-		return children
+		// A column out of any list (its list's columns are written with it,
+		// columnListHTML) is a column of the whole width around its blocks.
+		return `<div ` + id + ` style="width:100%" class="column" data-notion-column-ratio="1" dir="auto">` + children + "</div>"
 	default:
 		return "<p " + attrs + ">" + text + "</p>" + children
 	}
 }
 
-// workspaceExportPageIDAttr names the page a link leads to, as Notion's
-// export marks a link to a page (seen 2026-11-14). Notion names its
-// workspace there too (data-notion-space-id), which Leafen leaves out.
+// workspaceExportPageIDAttr names the page a link leads to, in the
+// attribute the Notion export format gives it; the workspace's
+// (data-notion-space-id) is left out.
 func workspaceExportPageIDAttr(pageID string) string {
 	if pageID == "" {
 		return ""
@@ -336,13 +335,13 @@ func workspaceExportIndented(children string) string {
 
 // pageTitle is the title a page link names its page by: the export's page or
 // database page, or one it leaves out as its exporter reads it now, as a
-// mention of it is named (seen 2026-11-13: a link to a page outside the
+// mention of it is named (a link to a page outside the
 // export "[w766 밖](https://app.notion.com/p/…)"), else the title the link
 // was given.
 func (renderer *workspaceExportRenderer) pageTitle(pageID string, fallback string) string {
 	if page := renderer.document.Pages[pageID]; page != nil {
 		// A full-page database is linked as its database is, an unnamed one
-		// by the untitled name in Markdown too (seen 2026-11-13: "[제목
+		// by the untitled name in Markdown too ("[제목
 		// 없음](…제목%20없음%20〈id〉.csv)").
 		if page.Database != nil {
 			return workspaceExportTitle(page.Title, renderer.untitled)
@@ -361,8 +360,7 @@ func (renderer *workspaceExportRenderer) pageTitle(pageID string, fallback strin
 }
 
 // linkUntitled is the words a link to a page without a title shows: none in
-// Markdown, the untitled name in HTML, as Notion's export writes them (seen
-// 2026-11-13: "[](…)" and "<a …>제목 없음</a>").
+// Markdown, the untitled name in HTML ("[](…)" and "<a …>제목 없음</a>").
 func (renderer *workspaceExportRenderer) linkUntitled() string {
 	if renderer.mode == workspaceExportModeMarkdown {
 		return ""
@@ -391,9 +389,9 @@ func (renderer *workspaceExportRenderer) pageLinkHref(block *workspaceExportDocB
 
 // workspaceExportTitle is a title as a link, a mention, a table's title
 // cell or a file's <title> names its page or database: as written, its
-// spaces too, and untitled for none, as Notion's export names them (seen
-// 2026-11-13: a title of spaces "[   ]" and "<a …>   </a>", " 앞뒤 " as it
-// is). A page's own heading is written apart (markdownFile, headerHTML).
+// spaces too, and untitled for none (a title of spaces "[   ]" and "<a
+// …>   </a>", " 앞뒤 " as it is). A page's own heading is written apart
+// (markdownFile, headerHTML).
 func workspaceExportTitle(title, untitled string) string {
 	if title == "" {
 		return untitled
@@ -403,8 +401,7 @@ func workspaceExportTitle(title, untitled string) string {
 
 // pageLinkTarget is the page a sub-page's line or a page link names: its
 // page, or for a link to a database on a page of its own, that page, which
-// Notion's export links as it does the database's sub-page line (seen
-// 2026-11-13).
+// the export links as it does the database's sub-page line.
 func (renderer *workspaceExportRenderer) pageLinkTarget(block *workspaceExportDocBlock) string {
 	if target := mapString(block.Content, "childPageId"); target != "" {
 		return target
@@ -418,9 +415,9 @@ func (renderer *workspaceExportRenderer) pageLinkTarget(block *workspaceExportDo
 }
 
 // pageLinkHTML writes a sub-page's line or a page link as a figure named by
-// the page it leads to, as Notion's HTML export names each — a sub-page, a
-// link to a page, to a database page and to a database alike (seen
-// 2026-11-13: id="〈the page's ID〉", the same twice for a page linked twice);
+// the page it leads to — a sub-page, a link to a page, to a database page
+// and to a database alike (id="〈the page's ID〉", the same twice for a page
+// linked twice);
 // one leading nowhere it may name is named by its own block. Its link names
 // the page in data-notion-page-id (workspaceExportPageIDAttr) and shows its
 // icon before its title (workspaceExportIcon).

@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "Notion’da",
     "items": [
-      "app.notion.com/developers/connections manzilini oching (Notion dasturchi vositalarida “Developer connections”) va Notion tizimga kirishni so‘rasa, kiring.",
-      "Agar ro‘yxatda avval Leafen uchun yaratgan ulanish bo‘lsa, yangisini yaratish o‘rniga o‘shani oching (endi ishlatmayotganingizni uning sahifasidagi “Danger zone”da o‘chirish mumkin). Aks holda “New connection” tugmasini bosing, “Connection name” maydoniga Leafen kabi nom kiriting, “Authentication method” ostida “API token”ni qoldiring, agar so‘rasa, ko‘chiriladigan ish maydonini tanlang va “Create connection” tugmasini bosing. Ulanish yaratish Notion dasturchi shartlariga rozilik bildirishni anglatadi.",
-      "Ulanish sahifasida “Content access” bo‘limini oching, “Edit access” tugmasini bosing, ko‘chiriladigan eng yuqori sahifalarni tanlang va “Save” tugmasini bosing. Ularning ostidagi sahifalar ham birga ko‘chadi.",
-      "“Configuration”ga qaytib, “Capabilities” ostida “Read content” va “Read comments”ni belgilang (“Read comments”siz izohlar kelmaydi). Leafen faqat o‘qiydi, shuning uchun “Update content”, “Insert content” va “Insert comments” o‘chiq qolishi mumkin. “User capabilities” ostida “Read user information including email addresses”ni tanlang (shunda Notion odamlari e-pochta bo‘yicha Leafen a’zolariga mos keladi va ularni taklif qilish mumkin bo‘ladi). So‘ng “API token” yonidagi nusxalash tugmasi bilan tokenni (ntn_…) nusxalang."
+      "app.notion.com/developers/connections manzilini oching (Notion’ning dasturchi vositalarida “Dasturchi ulanishlari”) va Notion so‘rasa, tizimga kiring.",
+      "Agar ro‘yxatda oldin Leafen uchun yaratgan ulanish bo‘lsa, yangisini yaratish o‘rniga uni oching (endi ishlatmayotganingizni o‘z sahifasidagi “Xavfli zona”da o‘chirish mumkin). Aks holda “Yangi ulanish”ni bosing, “Ulanish nomi”ga Leafen kabi nom yozing, “Autentifikatsiya usuli” ostida “API token”ni qoldiring, so‘rasa, ko‘chiriladigan ish maydonini tanlang va “Ulanish yaratish”ni bosing. Ulanish yaratish Notion’ning dasturchi shartlariga rozilik bildirish demakdir.",
+      "Ulanish sahifasida “Kontentga kirish”ni oching va “Ruxsatni tahrirlash”ni bosing. Ochilgan oynada sahifalar guruhlarda turadi (jamoa maydonlaringiz, siz bilan bo‘lishilgan sahifalar, shaxsiy sahifalaringiz): har bir guruhni oching, ko‘chiriladigan yuqori sahifalarni belgilang va “Saqlash”ni bosing. Ularning ostidagi sahifalar ham birga keladi.",
+      "“Konfiguratsiya”ga qaytib, “Imkoniyatlar” ostida “Kontentni o‘qish” va “Izohlarni o‘qish”ni belgilang (“Izohlarni o‘qish”siz izohlar kelmaydi). Leafen faqat o‘qiydi, shuning uchun “Kontentni yangilash”, “Kontent qo‘shish” va “Izoh qo‘shish” o‘chiq qolishi mumkin. “Foydalanuvchi imkoniyatlari” ostida “Elektron pochta manzillari bilan birga foydalanuvchi ma’lumotlarini o‘qish”ni tanlang (shunda Notion’dagi odamlar elektron pochta orqali Leafen a’zolariga moslanadi va taklif qilinishi mumkin). So‘ng “API token” yonidagi nusxalash tugmasi bilan tokenni (ntn_…) nusxalang."
     ],
     "token": "So‘ngra tokenni pastdagi “Notion API token” maydoniga kiriting."
   },
@@ -96,7 +96,7 @@
     "back": "Orqaga",
     "next": "Davom etish",
     "needCredentialHint": "Davom etish uchun Notion tokenini kiriting yoki saqlangan ulanishni tanlang.",
-    "serverRunningHint": "Bu oynani yopishingiz mumkin. Import davom etadi va “Yakunlangan” bo‘limida ko‘rinadi.",
+    "serverRunningHint": "Bu oynani yopishingiz mumkin. Import davom etadi va u tugaganda yoki to‘xtaganda xabarlar qutingizga xabar keladi.",
     "serverRunnerStatus": "Leafen bu importni serverda qayta ishlamoqda. Bu varaqni yopish yoki yangilash uni to‘xtatmaydi.",
     "chooseRoots": "Nimani ko‘chirishni tanlang"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "{{count}} ta Notion ma’lumotlar bazasi xususiyati to‘liq import qilinmadi.",
     "viewSummary_one": "{{count}} ta Notion ma’lumotlar bazasi ko‘rinishi to‘liq import qilinmadi.",
     "viewSummary_other": "{{count}} ta Notion ma’lumotlar bazasi ko‘rinishi to‘liq import qilinmadi.",
+    "viewDatabasesSummary_one": "{{count}} ta Notion ma’lumotlar bazasining ko‘rinishlari to‘liq import qilinmadi.",
+    "viewDatabasesSummary_other": "{{count}} ta Notion ma’lumotlar bazasining ko‘rinishlari to‘liq import qilinmadi.",
+    "viewMixedSummary": "Ba’zi Notion ma’lumotlar bazasi ko‘rinishlari to‘liq import qilinmadi.",
     "hint": "Notion’da biror narsani o‘chirishdan oldin bu sahifalarni Notion asl nusxalari bilan solishtirib ko‘ring.",
     "toolSummary_one": "{{count}} ta blok to‘liq import qilinmadi.",
     "toolSummary_other": "{{count}} ta blok to‘liq import qilinmadi.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "{{count}} ta ma’lumotlar bazasi xususiyati to‘liq import qilinmadi.",
     "toolViewSummary_one": "{{count}} ta ma’lumotlar bazasi ko‘rinishi to‘liq import qilinmadi.",
     "toolViewSummary_other": "{{count}} ta ma’lumotlar bazasi ko‘rinishi to‘liq import qilinmadi.",
+    "toolViewDatabasesSummary_one": "{{count}} ta ma’lumotlar bazasining ko‘rinishlari to‘liq import qilinmadi.",
+    "toolViewDatabasesSummary_other": "{{count}} ta ma’lumotlar bazasining ko‘rinishlari to‘liq import qilinmadi.",
+    "toolViewMixedSummary": "Ba’zi ma’lumotlar bazasi ko‘rinishlari to‘liq import qilinmadi.",
     "toolInReport": "Sahifalar ro‘yxati import hisobotida keltirilgan. {{name}} ichida biror narsani o‘chirishdan oldin ularni asl nusxa bilan solishtiring.",
     "toolHint": "{{name}} ichida biror narsani o‘chirishdan oldin bu sahifalarni {{name}} asl nusxalari bilan solishtiring.",
     "untitledPage": "Nomsiz sahifa",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Shablon",
       "why": {
         "unsupported_block_type": "Leafen’da bo‘lmagan blok turi, tushirib qoldirildi",
+        "block_not_given": "Notion ulanishlarga mazmunini bermaydigan blok chiqarib tashlandi.",
+        "block_not_given_remake": "Notion ulanishlarga uning mazmunini bermaydi, shuning uchun chiqarib tashlandi; uni Leafen’ning shu turdagi o‘z bloki bilan qayta yarating.",
         "block_content_invalid": "o‘qib bo‘lmadi yoki saqlanmadi, tushirib qoldirildi",
         "block_setting_omitted": "belgisi yoki rangi kabi sozlamalarsiz keldi",
         "title_shortened": "sarlavhasi juda uzun edi, oxiri qirqildi",
@@ -399,6 +407,9 @@
     "moveTitle": "Leafen faylini olib kirish",
     "moveRefused": "Leafen faylini o‘qib bo‘lmadi. Uni Leafendan qayta eksport qilib, yana bir marta urinib ko‘ring.",
     "moveRefusedWhy": "Leafen faylini o‘qib bo‘lmadi — {{detail}}. Uni Leafendan qayta eksport qilib, yana bir marta urinib ko‘ring.",
+    "notLeafenFile": "Bu ZIP Leafen fayli emas. Agar uni boshqa ilova eksport qilgan bo‘lsa, Import bo‘limining yuqorisidagi “{{box}}” maydoniga qo‘ying.",
+    "fileDamaged": "Leafen fayli shikastlangan yoki boshqa dastur bilan qayta zip qilingan, shuning uchun uni o‘qib bo‘lmadi. Faylni Leafen eksport qilganidek tanlang yoki uni Leafen’dan qayta eksport qiling.",
+    "fileStopped": "Leafen bu faylni import qilayotganda to‘xtadi. Qayta urinib ko‘ring.",
     "moveEarlierFailed": "Ilgari Leafen fayllaridan import qilingan narsalarni yuklab bo‘lmadi",
     "newWorkspace": "Yangi ish maydoni yaratish",
     "sourceName": "Leafen fayli",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Kashf qilish",
+    "running_one": "{{count}} ta jarayonda",
+    "running_other": "{{count}} ta jarayonda",
     "completed": "Yakunlangan"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "Importlar yuklanmoqda…",
     "loadFailed": "Importlarni yuklab bo‘lmadi",
     "empty": "Hali tugallangan importlar yo‘q",
+    "runningTitle": "Jarayonda",
     "open": "Ochish",
     "report": "Hisobot",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Notion importi",
     "rerun": "O‘zgarishlarni qayta import qilish",
     "rerunTakes": "Taxminan {{time}} — Notionni boshidan qayta o‘qiydi va faqat o‘zgargan narsalarni o‘zgartiradi; o‘zgarmaganlarida tahrir vaqti va tahrirlagan kishi o‘sha holicha qoladi.",
+    "rerunTakesUnderMinute": "Bir daqiqadan kam — u Notion’ni boshidan qayta o‘qiydi va faqat o‘zgargan narsalarni o‘zgartiradi; o‘zgarmaganlarning tahrir vaqti va tahrirlagan odami saqlanib qoladi.",
     "rootsMore_one": "va yana {{count}} ta",
     "rootsMore_other": "va yana {{count}} ta",
     "rerunning": "Qayta import qilinmoqda…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Oxirgi tugallangan ko‘chirishdagi ({{time}}) hamma narsa shu yerda; o‘qish tugagach, faqat Notionda o‘zgargan narsalar o‘zgaradi.",
     "tally": "{{made}} yangi yaratildi · {{changed}} o‘zgartirildi · {{kept}} o‘z holicha qoldirildi",
     "openReport": "Import hisobotini ochish",
-    "closeAnytime": "Bu oynani yopishingiz mumkin. Import davom etadi va “Yakunlangan” bo‘limida ko‘rinadi.",
+    "closeAnytime": "Bu oynani yopishingiz mumkin. Import davom etadi; tugashi yoki to‘xtashi haqidagi xabar xabarlar qutingizga yuboriladi.",
     "stopped": "Import to‘xtadi.",
     "stoppedAt": "{{stage}} bosqichida to‘xtadi.",
     "openStopped": "To‘xtagan joyni ochish",
@@ -699,6 +714,9 @@
     "draftFailed": "Importni tayyorlab bo‘lmadi. Qayta urinib ko‘ring.",
     "done": "Import yakunlandi",
     "moved": "Ko‘chirildi: sahifalar {{pages}} · ma’lumotlar bazalari {{databases}} · qatorlar {{rows}}",
+    "movedPlanned": "Reja: sahifalar {{pages}} · ma’lumotlar bazalari {{databases}} · qatorlar {{rows}}.",
+    "movedFewer": "Rejadan kam chiqqani Notion jarayonga bermagan narsalardir: skandan keyin Notionda o‘chirilgan yoki ko‘chirilgan yoxud bu ulanish bilan bo‘lishilmagan manba.",
+    "movedMore": "Rejadan ko‘p chiqqani jarayon skandan tashqarida topgan narsalardir: u qatorlar ichini o‘qib, skan topmagan sahifalar va ma’lumotlar bazalarini topgan yoki ular skandan keyin Notionda yaratilgan.",
     "commentsUnavailable": "Notion izohlarni bermadi, shuning uchun ular ko‘chirilmadi.",
     "commentsUnreadable_one": "Notion {{count}} ta sahifa yoki blokning izohlarini bermadi, shuning uchun ular ko‘chirilmadi.",
     "commentsUnreadable_other": "Notion {{count}} ta sahifa yoki blokning izohlarini bermadi, shuning uchun ular ko‘chirilmadi.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Notiondan ko‘chirish",
     "lead": "Notion sahifalari va ma’lumotlar bazalarini Leafenga ko‘chiring",
-    "leadInto": "Notion sahifalaringiz va ma’lumotlar bazalaringizni {{workspace}} ish maydoniga ko‘chiring"
+    "leadInto": "Notion sahifalaringiz va ma’lumotlar bazalaringizni {{workspace}} ichiga ko‘chiring."
   },
   "plan": {
     "show": "Rejani ko‘rish",
@@ -812,6 +830,9 @@
     "stagingName": "{{name}}dan ko‘chirilmoqda",
     "bundleRefused": "To‘plamni import qilib bo‘lmadi. Uni ilovada qaytadan yaratib ko‘ring.",
     "bundleRefusedWhy": "To‘plamni import qilib bo‘lmadi — {{detail}}. Uni ilovada to‘g‘rilang va qaytadan yarating.",
+    "bundleUnreadable": "Ilova yaratgan to‘plam faylini o‘qib bo‘lmadi. Uni ilovada qayta yaratib ko‘ring.",
+    "bundleNotFitting": "Leafen ilova yaratgan to‘plamning ba’zi qismlarini import qila olmaydi. Uni ilovada qayta yarating; bu yordam bermasa, ilova ishlab chiqaruvchisiga xabar bering.",
+    "bundleStopped": "Leafen to‘plamni import qilayotganda to‘xtab qoldi. Qayta urinib ko‘ring.",
     "chooseRoot": "Ko‘chiriladigan eng yuqori sahifani tanlang",
     "again": "Yangi to‘plamdan qayta import qilinmoqda",
     "againLead": "Oxirgi rejani yana ishga tushiradi: yangi narsalar kiradi, {{name}} ichida o‘zgargan narsalar yangilanadi, bu ish maydonida siz o‘zgartirgan narsalar esa o‘z holicha qoladi.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} ta sahifa — to‘liq kenglik · kichik matn · shrift",
       "page_other": "{{count}} ta sahifa — to‘liq kenglik · kichik matn · shrift",
+      "database_page_one": "{{count}} ta to‘liq sahifali ma’lumotlar bazasi — to‘liq kenglik · kichik matn · shrift",
+      "database_page_other": "{{count}} ta to‘liq sahifali ma’lumotlar bazasi — to‘liq kenglik · kichik matn · shrift",
       "rows_one": "{{count}} ta ma’lumotlar bazasi qatori — to‘liq kenglik · kichik matn · shrift",
       "rows_other": "{{count}} ta ma’lumotlar bazasi qatori — to‘liq kenglik · kichik matn · shrift",
       "template_one": "{{count}} ta ma’lumotlar bazasi shabloni — to‘liq kenglik · kichik matn · shrift",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} ta jadval ko‘rinishi — o‘rash",
       "calculations_one": "{{count}} ta jadval yoki vaqt jadvali ko‘rinishi — pastki hisob-kitoblar",
       "calculations_other": "{{count}} ta jadval va vaqt jadvallari ko‘rinishi — pastki hisob-kitoblar",
+      "wrap+calculations_one": "{{count}} ta jadval ko‘rinishi — o‘rash va pastki hisob-kitoblar",
+      "wrap+calculations_other": "{{count}} ta jadval ko‘rinishi — o‘rash va pastki hisob-kitoblar",
       "form_one": "{{count}} ta forma — savollar · kim javob bera oladi",
       "form_other": "{{count}} ta forma — savollar · kim javob bera oladi",
       "view_template_one": "{{count}} ta ko‘rinish — faqat shu ko‘rinish uchun belgilangan standart shablon",

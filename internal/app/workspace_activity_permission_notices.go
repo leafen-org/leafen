@@ -13,10 +13,10 @@ import (
 )
 
 // The workspace's updates list the reader's own permission lines among its
-// pages' changes, as Notion's '모든 워크스페이스 업데이트' does (seen
-// 2026-11-16 in the free test workspace: "〈누가〉 〈page〉의 권한을 업데이트했습니다."
-// with the second account's name and "읽기 허용 → 댓글 허용" under it, at its
-// time among the other lines, with no unread mark): someone's share of a
+// pages' changes in '모든 워크스페이스 업데이트' ("〈누가〉 〈page〉의 권한을
+// 업데이트했습니다." with the person's name and "읽기 허용 → 댓글 허용" under
+// it, at its time among the other lines, with no unread mark): someone's
+// share of a
 // page given them, changed or taken away (page_share_permission_notices.go),
 // which their inbox no longer holds (notificationInInboxSQL). It is theirs
 // whatever they see of the page now, its title the one it had then. Whoever
@@ -42,9 +42,8 @@ type storedWorkspacePermissionNotice struct {
 // workspace after the feed's cursor, newest first, as the feed orders its
 // lines (workspaceActivityOrder); those of one page where the cursor walks its
 // updates (TrashOf). A line is its lead notice; those under it come with it
-// (readWorkspacePermissionGroupMembers). Notion's page updates list the
-// page's permission lines among its edits, as its workspace updates do (seen
-// 2026-11-16 and 2026-11-17 in two tabs, by whoever changed them).
+// (readWorkspacePermissionGroupMembers). A page's updates list the page's
+// permission lines among its edits, as the workspace's updates do.
 func readWorkspacePermissionNotices(app core.App, userID, workspaceID string, cutoff int64, cursor workspaceActivityCursor, limit int) ([]storedWorkspacePermissionNotice, error) {
 	notices := []storedWorkspacePermissionNotice{}
 	err := app.DB().NewQuery(`
@@ -115,9 +114,8 @@ func workspacePermissionChange(notice storedWorkspacePermissionNotice, readerID 
 
 // workspacePermissionPlace is where a permission line's page is, after its
 // time as a page's own line says it (workspace_activity_location.go):
-// Notion's "본인 〈page〉의 권한을 업데이트했습니다. · 지금 · 〈위 page〉" (seen
-// 2026-11-16 in a page's updates, two tabs at two times, and in the
-// workspace's updates, "· 〈test page〉"). A page gone for good says none.
+// "본인 〈page〉의 권한을 업데이트했습니다. · 지금 · 〈위 page〉". A page gone
+// for good says none.
 func workspacePermissionPlace(ctx context.Context, app core.App, readerID, pageID string, places workspaceActivityPlaces) ([]workspaceActivityPlace, error) {
 	page, err := app.FindRecordById(pagesCollection, pageID)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -141,10 +139,9 @@ type workspaceActivityCandidate struct {
 
 // workspaceActivityOrder orders the feed's lines, the newest first: by
 // time, then a time's permission lines over its groups, then each as it was
-// first written (its rowid), the last first — as Notion's updates list lines
-// of one moment in the order they were written (seen 2026-11-17 in two tabs
-// each: a new database's "보기", "속성",
-// "컬렉션" lines from the top, written collection first). A group joined
+// first written (its rowid), the last first — lines of one moment in the
+// order they were written (a new database's "보기", "속성", "컬렉션" lines
+// from the top, written collection first). A group joined
 // again keeps the place of its first writing. The feed's and the permission
 // notices' queries keep the same order and cursor.
 func workspaceActivityOrder(a, b workspaceActivityCandidate) int {

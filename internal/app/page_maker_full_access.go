@@ -8,15 +8,14 @@ import (
 )
 
 // A private page moved to the top of a teamspace keeps the full access of
-// the person whose private page it was as a share of the page's own, as
-// Notion's share window keeps its owner's row there (seen in two
-// workspaces): when the teamspace's roles are lowered later, they keep their
+// the person whose private page it was as a share of the page's own, which
+// the share window lists as its owner's row: when the teamspace's roles are
+// lowered later, they keep their
 // page. It is a share like any other, which the share window lists and
 // changes. A page made at a teamspace's top gets no such share, its maker
 // owner or member alike: they have it through the teamspace and everyone it
-// lets in, as Notion's maker does (seen 2026-12-02 in Chrome at 1440: an
-// owner's and a member's new pages in a default and a closed teamspace, the
-// member's at the teamspace's edit only, in two tabs at different times).
+// lets in — an owner's and a member's new pages in a default and a closed
+// teamspace alike, the member's at the teamspace's edit only.
 // Pages moved before this keep their sharing as it was: nothing widens on
 // an update. A sub-page and a database's row page follow their parent's
 // sharing, so they get no such share of their own; one who moves a page
@@ -60,7 +59,7 @@ func settleMovedPage(
 ) (*core.Record, error) {
 	workspaceID, pageID := authorization.Workspace.WorkspaceID, authorization.Page.Id
 	if from != to {
-		if err := movePageTreeToPlace(app, authorization.Workspace.OwnerID, workspaceID, pageID, to); err != nil {
+		if err := movePageTreeToPlace(app, actorID, authorization.Workspace.OwnerID, workspaceID, pageID, from, to); err != nil {
 			return nil, err
 		}
 		if err := settleMovedPageShares(app, workspaceID, pageID, from, parentID, to, actorID, time.UnixMilli(at)); err != nil {

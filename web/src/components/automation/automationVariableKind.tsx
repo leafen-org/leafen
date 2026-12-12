@@ -7,15 +7,14 @@ import { TextPropertyIcon } from "@/icons/leafen/databaseIcons";
 import { ListResultIcon, QuestionMarkIcon, WarningFillIcon } from "@/icons/leafen/automationIcons";
 
 /**
- * What a "변수 정의" variable holds, as Notion names it at the head of its
- * line and the foot of its menu (seen 2026-11-21): words are text; a formula
+ * What a "변수 정의" variable holds, as named at the head of its
+ * line and the foot of its menu: words are text; a formula
  * is the type its editor reads it to give ("1" a number, "true" a checkbox,
  * "now()" a date, "[1,2]" a list of numbers, the run's person a person, the
  * triggering page a block); one whose results differ ("if(true, 1, "a")") or
  * that its editor names a problem in ("1.", "foo + 1") can't be told, and
  * one giving nothing ("empty()") is of no type — both marked "?". So can't
- * one whose words were cleared — erased, or by "변수 지우기" (seen
- * 2026-11-21: "?" and "유형: 알 수 없음"; a new one's empty words are text).
+ * one whose words were cleared — erased, or by "변수 지우기".
  */
 export type AutomationVariableKind = { type: string; items?: string };
 
@@ -51,8 +50,7 @@ const LISTED_AS: Record<string, DbProperty["type"]> = {
 };
 
 /**
- * A variable as a later formula runs with it, as Notion's editor lists it
- * (seen 2026-11-21): marked by its kind — a number's "#", a date's, words'
+ * A variable as a later formula runs with it: marked by its kind — a number's "#", a date's, words'
  * lines, a list's bullets, Σ for one that can't be told — its chips a list's
  * "[ ]" and that one's "?"; "변수 유형은 숫자입니다." and its kind's examples,
  * none for one that can't be told; read as what it holds.
@@ -69,19 +67,19 @@ export function automationVariableScopeName(t: TFunction, name: string, label: s
     list: [name, `${name}.length()`, `${name}.at(0).format()`],
   };
   return {
-    name, label, type: LISTED_AS[kind.type] ?? "formula", description: t("databaseView:messageNames.variableDetailOf", { type: automationVariableKindName(t, kind) }),
+    name, label, type: LISTED_AS[kind.type] ?? "formula", variable: true,
+    description: t("databaseView:messageNames.variableDetailOf", { type: automationVariableKindName(t, kind) }),
     examples: known ? examples[kind.type] : [], ...(kind.type === "page" || kind.type === "block" ? { page: true } : {}),
     ...(shape ? { shape } : {}), ...(kind.type === "list" ? { chip: "value_list" as const } : known ? {} : { chip: "value_unknown" as const }),
   };
 }
 
 /**
- * The mark at the head of a variable's line: its kind's, as Notion draws the
+ * The mark at the head of a variable's line: its kind's, as drawn for the
  * property kind of the same values (a number's "#", words' lines, a
  * checkbox, a date, a person's filled circle, a block's relation arrow), "[ ]"
  * for a list and "?" for a kind that can't be told or none — or, while its
- * formula has a problem, the filled warning at 20 (Notion's, seen 2026-11-21
- * in two tabs).
+ * formula has a problem, the filled warning at 20.
  */
 export function AutomationVariableMark({ kind, warn }: { kind: AutomationVariableKind; warn: boolean }) {
   if (warn) return <WarningFillIcon size="regular" aria-hidden="true" />;

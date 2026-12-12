@@ -1,7 +1,7 @@
 // Pasted HTML names a Notion color by its CSS value; these read the color
 // token back from it. Notion's copy of words names it twice, by its
 // data-notion-highlight ("teal" for green) and by one value in either theme
-// (seen 2026-11-14, all nine colors and backgrounds, dark and light: the
+// (all nine colors and backgrounds, dark and light: the
 // first rows below); the rows after them are its older copies' values, in
 // the light and the dark theme.
 

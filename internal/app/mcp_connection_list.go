@@ -57,7 +57,8 @@ type storedMCPConnectionListRow struct {
 	AllPages int64  `db:"all_pages"`
 	PageIDs  string `db:"page_ids"`
 	// Agent marks an agent connection (connection_person_rights.go).
-	Agent bool `db:"agent_connection"`
+	Agent         bool   `db:"agent_connection"`
+	DisabledTools string `db:"disabled_tools"`
 }
 
 type storedMCPConnectionListScope struct {
@@ -209,6 +210,9 @@ func loadMCPConnectionListPage(
 				}
 				item.Pages = &pages
 			}
+			if item.Kind == "token" {
+				item.Capabilities = mcpTokenCapabilities(txApp, row.DisabledTools, row.AccessScope)
+			}
 			// One that came through an earlier address goes on there while it
 			// forwards, and may move to the new one; it is to connect again
 			// once that address no longer reaches the server (mcp_earlier_address.go).
@@ -269,7 +273,7 @@ func loadMCPConnectionListRows(
 	err := app.DB().NewQuery(`
 		SELECT [[id]], [[client_name]], [[description]], [[icon]], [[token_expires_at]], [[token_made_at]], [[refresh_expires_at]], [[oauth_client_id]],
 			[[oauth_resource]], [[oauth_scope]], [[access_scope]], [[created]], [[revoked_at]], [[last_used_at]],
-			[[reached_via]], [[all_pages]], [[page_ids]], [[agent_connection]]
+			[[reached_via]], [[all_pages]], [[page_ids]], [[agent_connection]], [[disabled_tools]]
 		FROM {{leafen_mcp_connections}} INDEXED BY [[idx_leafen_mcp_connections_owner_created]]
 		WHERE [[owner_id]] = {:ownerId} AND [[app_install_id]] = '' AND [[request_id]] NOT LIKE 'agent-session:%' AND (
 			{:afterId} = '' OR [[created]] < {:afterCreated}

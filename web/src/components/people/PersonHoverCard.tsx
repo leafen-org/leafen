@@ -11,12 +11,12 @@ import styles from "./PersonHoverCard.module.css";
 import { mouseBringsTips } from "@/lib/tipTiming";
 import { namedByOwnTip } from "@/lib/overflowTitles";
 
-// A card names the person's first three groups or teamspaces, as Notion's
+// A card names the person's first three groups or teamspaces
 // (no count of the rest); their profile lists the teamspaces all.
 const HOVER_NAMES = 3;
 
-// With neither, Notion's card names the person's place in the workspace
-// (seen in its code and on its card, 2026-11-13); a deactivated person, none.
+// With neither, the card names the person's place in the workspace; a
+// deactivated person, none.
 const ROLE_LINE: Partial<Record<PersonCardData["membership"], string>> = {
   owner: "memberStatus.owner", member: "memberStatus.member", restricted: "memberStatus.restricted", guest: "memberStatus.guest",
 };
@@ -34,14 +34,11 @@ function personOf(element: HTMLElement) {
 }
 
 /**
- * The card a member's name shows while the pointer rests on it, as Notion's
- * (seen 2026-10-12): after half a second, 6px above the name with its end
- * edge on the name's (2026-11-13), 280px wide — their
+ * The card a member's name shows while the pointer rests on it: after half a second, 6px above the name with its end
+ * edge on the name's, 280px wide — their
  * picture, name ("(나)" for the reader), a yellow "제한됨" for a restricted
  * member, the teamspaces they are in that the reader sees, their local time,
- * and for someone else a button to email them — Notion's "일정" beside it
- * only leads to its separate calendar app (seen 2026-11-13: "Notion 캘린더
- * 소개" and its download), which Leafen leaves out. It stays
+ * and for someone else a button to email them. It stays
  * while the pointer is on the name or the card; a press elsewhere or a scroll
  * ends it, a key does not (listenHoverCardKeys).
  * Where the workspace turned its cards off, or for a guest, names show none.
@@ -154,8 +151,7 @@ function PersonCard({ card, anchor, note, cardRef }: {
             {card.membership === "restricted" ? <span className={styles.restricted}>{t("restricted")}</span> : null}
           </div>
           {/* Under the name, the person's first three groups or, with none,
-              teamspaces, or else their role — Notion's card (its code and
-              view, 2026-11-09 and 2026-11-13). */}
+              teamspaces, or else their role. */}
           {subtitle ? <div className={styles.teamspaces} data-person-card-subtitle>{subtitle}</div> : null}
           {time ? <div className={styles.time}>{t("localTime", { time })}</div> : null}
         </div>

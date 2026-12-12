@@ -2,7 +2,7 @@
   "schema": 1,
   "id": "app.leafen.hwpviewer",
   "slug": "hwp-viewer",
-  "version": "2.3.25",
+  "version": "2.3.26",
   "name": { "en": "Hangul Documents", "ko": "한글 문서" },
   "description": {
     "en": "Opens Hangul (HWP and HWPX) documents on pages to read and edit them without Hancom Office, saving them in their own format.",

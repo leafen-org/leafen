@@ -39,16 +39,19 @@ press a cell, or open the column's menu and choose
 **Edit property** › **Edit formula**. When the formula gives a number, the
 same **Edit property** menu also has **Number format**, **Decimal places**
 and **Show as** (**Number**, **Bar** or **Ring**), as a Number property has
-([Properties](properties.md#number-number)).
+([Properties](properties.md#number-number)). It ends with **Learn about
+formulas**, which opens this chapter in a new tab.
 
 ## The formula editor
 
 The **Edit formula** window has the formula field ("Your formula") at the
-top. A property you name with `prop("…")` turns into a token with the
+top. The **?** after its title shows or hides the list below; on a phone it
+opens this chapter in a new tab. A property you name with `prop("…")` turns into a token with the
 property's name. Under the field:
 
 - **Preview:** the result on one row of the data source, with the row's name
-  as a menu to pick another row, and **Type:** the result's type (Text,
+  as a menu to pick another row (on a phone, a sheet with a search, closed
+  with **Done**), and **Type:** the result's type (Text,
   Number, Checkbox, Date, List, Page, User, or Unknown while there is
   nothing to run). A formula with a problem shows the problem instead, for
   example "Math doesn’t work between text and number values. [0,7]", where
@@ -60,8 +63,12 @@ property's name. Under the field:
   operators) and the functions by group: **General**, **Text**, **Number**,
   **Date**, **People**, **List** and **Special**. Typing narrows it to what
   fits where the caret is. Up and Down move in it and Enter writes the chosen
-  entry at the caret. Beside the list, the chosen entry's description shows
-  examples with their results, each with a copy button.
+  entry at the caret; on a phone an entry is tapped, and Enter starts a new
+  line. On a phone, once the field is left (for the row sheet or the Debug
+  mode switch) the list starts over from the properties, and an entry tapped
+  then goes at the formula's start, the caret coming back at the formula's
+  end. Beside the list, the chosen entry's description shows examples with
+  their results, each with a copy button.
 
 ## Writing a formula
 
@@ -96,6 +103,20 @@ type gives it:
 
 A relation's pages are a list of pages. `prop("Relation").first().prop("Due")`
 reads the Due property of the first related page.
+
+A formula that reads itself, by itself or through other formulas that read it
+back, has no value on any row: its cells show **Error**, and its editor says so
+in place of a preview. While you write it, `prop()` of the formula's own name
+reads the formula as it was last saved. Saved, the formula keeps the type its
+editor showed, so one that gave a number keeps **Number format**,
+**Decimal places** and **Show as**.
+
+A property the formula names that its database no longer has — one deleted
+after the formula was written — leaves the formula without a value on every
+row; undoing the deletion brings the values back. Arithmetic (`-`, `*`, `/`,
+`%`, `^`) takes numbers: given text that holds anything, as when a number
+property the formula reads is turned into text, the formula has no value on
+that row, and empty text counts as an empty value.
 
 ### Calling functions
 

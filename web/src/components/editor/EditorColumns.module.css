@@ -18,18 +18,30 @@
 .columnEmpty {
   min-height: 34px;
 }
+/* A column out of any list, as Markdown makes one at a page's top level, is
+   a block of its own, its handles where a line's stand: its blocks 8px in
+   from its edges and the 12px a column keeps above and below them, 40px
+   tall with none. */
+.blockGroup[data-block-type="column"] > .blockRow > .blockBody {
+  padding: 15px 8px;
+}
+/* Its handles show for the pointer on its own room, not on a block in it,
+   whose own handles stand there (one holding a database is left out: asked
+   through its table at every change in it). */
+.blockRow[data-type="column"]:not([data-holds-database]):has(.blockRow:hover) > .gutter:not(:hover, :focus-within, [data-menu-open="true"], [data-pointer-arrived="true"]) {
+  opacity: 0;
+  pointer-events: none;
+}
 /* The handle between two columns is the whole 46px gap before a column,
    the column row's full height with its 12px room above and below (the
-   list's 7px and its block's 5px), as Notion's (seen 2026-11-24, Chrome
-   1685 dark, two and three columns, in two tabs: the gap col-resize
-   wherever no block's handle stands over it, a 4px line in its middle in
-   borPriTra, an outlined button's edge — its sheet's #1c13011c light,
-   #ffffeb1a dark — fading in over 200ms under the pointer and staying,
-   unchanged, while dragged). It stands beside the column,
+   list's 7px and its block's 5px): col-resize wherever no block's handle
+   stands over it, a 4px line in its middle in an outlined button's edge
+   color — #1c13011c light, #ffffeb1a dark — fading in over 200ms under the
+   pointer and staying, unchanged, while dragged. It stands beside the column,
    placed by the gap's flex container (NativeTiptap .columns) for its height
    and by its own place in flow for its side, the column's 6px room and the
    gap before it. Drawn without a stacking level, the handles of the
-   column's blocks, later in the page, stand over it, as Notion's do. */
+   column's blocks, later in the page, stand over it. */
 .columnResize {
   position: absolute;
   top: -12px;
@@ -74,30 +86,36 @@
 .columnResize[data-edge="end"] {
   inset-inline-end: -46px;
 }
+/* A full-width page's list keeps to the page's blocks, whatever width it
+   keeps, so it has no outer edges there (columnListWidth). */
+:global([data-full-width="true"]) .columnResize[data-edge] {
+  display: none;
+}
 /* The handles of a column's own blocks stand over the gap, or the list's
    edge, before it, and the pointer crossing it keeps them shown
    (useBlockHoverReach): their 24px
    bridge to the block (EditorBlockHandles .gutter::after) took the gap's
-   presses between the handles and the words there, where Notion's resizes
-   (seen 2026-11-24: col-resize from the ⋮⋮'s end to the block, 985–990 in a
-   947–993 gap). A block nested in one of them keeps its bridge, in the column. */
-.columnResize + .column .blockRow:not(.column .blockRow .blockRow) > .gutter::after {
+   presses between the handles and the words there, where the gap should
+   resize (col-resize from the ⋮⋮'s end to the block, 985–990 in a 947–993
+   gap). A block nested in one of them keeps its bridge, in the column; a
+   column list's own blocks — an inner column's in a column — are a column's
+   own, their handles over the inner gap as the outer gap's are. */
+.columnResize + .column .blockRow:not(.column .blockGroup:not([data-block-type="column_list"]) .blockGroup > .blockRow) > .gutter::after {
   display: none;
 }
 /* So does an embed's or an inline database's reach before its row
    (EditorBlocks .blockGroup::before), and the handles' own room down a tall
    block's height under them (EditorBlockHandles .gutter) takes none of the
    gap's presses but on the handles: they took the gap's press beside an
-   embed, which chose that embed, where Notion's chooses the list (seen
-   2026-12-06 in Chrome 1440 in two tabs, a letter typed after going
-   nowhere). */
-.columnResize + .column .blockGroup:is([data-block-type="embed"], [data-block-type="inline_database"]):not(.column .blockGroup .blockGroup)::before {
+   embed, which chose that embed, where it should choose the list (a letter
+   typed after going nowhere). */
+.columnResize + .column .blockGroup:is([data-block-type="embed"], [data-block-type="inline_database"]):not(.column .blockGroup:not([data-block-type="column_list"]) .blockGroup)::before {
   display: none;
 }
-.columnResize + .column .blockRow:not(.column .blockRow .blockRow) > .gutter {
+.columnResize + .column .blockRow:not(.column .blockGroup:not([data-block-type="column_list"]) .blockGroup > .blockRow) > .gutter {
   pointer-events: none;
 }
-.columnResize + .column .blockRow:not(.column .blockRow .blockRow) > .gutter > * {
+.columnResize + .column .blockRow:not(.column .blockGroup:not([data-block-type="column_list"]) .blockGroup > .blockRow) > .gutter > * {
   pointer-events: auto;
 }
 .columnControls {
@@ -146,8 +164,8 @@
   opacity: 0.45;
 }
 
-/* A phone's page shows no handle, as Notion's phone page; a desktop window
-   as narrow keeps its own (its page keeps its margins, seen 2026-11-01). */
+/* A phone's page shows no handle; a desktop window as narrow keeps its own
+   (its page keeps its margins). */
 :global([data-phone="true"]) .gutter {
   display: none;
 }
@@ -160,7 +178,7 @@
   display: none;
 }
 /* A phone stacks the columns; a narrow desktop window keeps them side by
-   side, as Notion's (seen 2026-11-01 at 560px). */
+   side, at 560px too. */
 :global([data-phone="true"]) .column {
   width: 100%;
   flex-grow: 0 !important;

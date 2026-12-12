@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Файл",
+      "insertLabel": "Файл",
       "description": "Качване или вграждане с връзка"
     },
     "child_database": {

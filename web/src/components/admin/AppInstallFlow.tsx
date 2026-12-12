@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AppGrant, AppPackageReview, AppPermission, AppTenancy } from "@/appPlatformWire.generated";
+import type { AppPackageReview, AppPermission, AppTenancy } from "@/appPlatformWire.generated";
 import { settingsErrorMessage } from "@/lib/settingsErrors";
 import type { Session } from "@/types";
-import { appText, fetchCatalogApp, installAppPackage, listInstalledApps, setInstalledAppGrants } from "./administratorAppsApi";
+import { appText, fetchCatalogApp, installAppPackage, listInstalledApps } from "./administratorAppsApi";
 import { AppPackageReviewDialog } from "./AppPackageReviewDialog";
 import { AppSecretsDialog } from "./AppSecretsDialog";
 import { useAppPackageRead } from "./useAppPackageRead";
@@ -13,12 +13,11 @@ const SETUP_KINDS = ["secret", "outsideSignIn", "webhook", "settingSocket", "per
 
 /**
  * Installing one catalog app from where it is listed: its review over the
- * page, who may use it, then what it needs set up, without leaving the page.
+ * page — whom it reaches, every organization's members until an
+ * organization turns it off — then what it needs set up, without leaving the page.
  */
-export function AppInstallFlow({ session, catalogId, appId, name, version, currentTenancy, onInstalled, onClose }: {
+export function AppInstallFlow({ session, catalogId, appId, name, version, onInstalled, onClose }: {
   session: Session;
-  /** The organization the person installs from ("org:<id>"): its people may use the app at first. */
-  currentTenancy?: string;
   catalogId: string;
   appId: string;
   /** The app's name and version as listed, said while it is read. */
@@ -33,27 +32,29 @@ export function AppInstallFlow({ session, catalogId, appId, name, version, curre
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [settingUp, setSettingUp] = useState<{ installId: string; name: string } | null>(null);
+  // An app in the trash is restored, not installed again: its review says so, as Server › Apps' does.
+  const [inTrash, setInTrash] = useState(false);
   // The review's window says it reads the app from the press on, and why it
-  // couldn't, with another try (2026-11-12).
+  // couldn't, with another try.
   const packages = useAppPackageRead(setReview);
 
   useEffect(() => {
     packages.read({ source: "catalog", name: name ? appText(name, i18n.language) : undefined, detail: version ? t("apps.version", { version }) : undefined },
       (signal) => Promise.all([fetchCatalogApp(session, catalogId, appId, signal), listInstalledApps(session, signal)]).then(([package_, listed]) => {
         setTenancies(listed.tenancies ?? []);
+        setInTrash(listed.installs.some((install) => install.appId === appId && Boolean(install.removedAt)));
         return package_;
       }), (failure) => settingsErrorMessage(failure, t("apps.browse.fetchFailed")));
     // One flow reads its app once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function install(acceptDataRemovals: boolean, grants: readonly AppGrant[], personCredentials?: boolean) {
+  async function install(acceptDataRemovals: boolean, personCredentials?: boolean) {
     if (!review) return;
     setBusy(true);
     try {
+      // A new install opens to every organization's members, the review said so; each organization turns it off in its settings.
       const installed = await installAppPackage(session, review, acceptDataRemovals, personCredentials);
-      // Who may use it, chosen in the review, from its first moment.
-      if (grants.length) await setInstalledAppGrants(session, installed.installId, [...grants]);
       const name = appText(installed.name, i18n.language);
       if (installed.permissions.some((permission: AppPermission) => SETUP_KINDS.includes(permission.kind))) {
         setSettingUp({ installId: installed.installId, name });
@@ -74,8 +75,8 @@ export function AppInstallFlow({ session, catalogId, appId, name, version, curre
     );
   }
   return review || packages.reading ? (
-    <AppPackageReviewDialog session={session} review={review} reading={packages.reading} onReadAgain={packages.again} tenancies={tenancies} currentTenancy={currentTenancy}
-      busy={busy} inTrash={false} error={error}
-      onInstall={(acceptDataRemovals, grants, personCredentials) => void install(acceptDataRemovals, grants, personCredentials)} onClose={onClose} />
+    <AppPackageReviewDialog review={review} reading={packages.reading} onReadAgain={packages.again}
+      busy={busy} inTrash={inTrash} error={error}
+      onInstall={(acceptDataRemovals, personCredentials) => void install(acceptDataRemovals, personCredentials)} onClose={onClose} />
   ) : null;
 }

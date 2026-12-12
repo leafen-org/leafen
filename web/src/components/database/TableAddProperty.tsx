@@ -18,26 +18,21 @@ import { menuIconButtonProps } from "./menuIconButton";
 import { PropertyIconPicker, propertyIconPickerAnchor } from "./PropertyIconPicker";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 
-// The "+" at the end of a table's header, as Notion's (seen 2026-09-30,
-// 2026-11-03): it opens a new header cell with a box over it, 4px into the
-// header line — the icon button and the name field, which takes focus — and
-// the types to choose right under the box. Choosing one adds the property
-// with the name typed, or the type's, and the icon chosen; Enter chooses the
-// one marked, which the arrow keys move; the search finds a type by name.
-// Escape or a click elsewhere adds nothing. However it closes — Escape, a
-// type chosen, a press elsewhere — the focus goes back to "+", with the
-// keyboard's ring only when keys closed it: a press leaves none, and the
-// next key draws one with no tip. "+ 속성 추가" in words gives way to
-// "+ ⋯" as the property is made, and the focus stays on the page then, with
-// no ring on "+". As Notion's (seen 2026-11-17 in Chrome, three tabs, no
-// script before the action, a letter typed after landing nowhere; from the
-// words Notion's went to the page twice, by a press and by Enter, and once
-// to a sidebar control a menu had earlier given it back to).
+// The "+" at the end of a table's header: it opens a new header cell with a
+// box over it, 4px into the header line — the icon button and the name
+// field, which takes focus — and the types to choose right under the box.
+// Choosing one adds the property with the name typed, or the type's, and the
+// icon chosen; Enter chooses the one marked, which the arrow keys move; the
+// search finds a type by name. Escape or a click elsewhere adds nothing.
+// However it closes — Escape, a type chosen, a press elsewhere — the focus
+// goes back to "+", with the keyboard's ring only when keys closed it: a
+// press leaves none, and the next key draws one with no tip. "+ 속성 추가" in
+// words gives way to "+ ⋯" as the property is made, and the focus stays on
+// the page then, with no ring on "+".
 
 // The new cell scrolls into sight within the table's own sideways scroll,
-// as Notion's does, leaving the page where it is: its end 20px in from the
-// table's (seen 2026-11-06 at 1280: a new cell's 882..1260), its left 20px
-// in where the table reads from the right.
+// leaving the page where it is: its end 20px in from the table's, its left
+// 20px in where the table reads from the right.
 function revealInTable(cell: HTMLElement | null) {
   const scroller = cell?.closest<HTMLElement>("[data-table-scroll]");
   if (!cell || !scroller) return;
@@ -53,9 +48,9 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
   onAdd(type: PropertyType, typedName: string, icon?: string): void;
   omit?: readonly PropertyType[];
   idSource?: NewPropertySource;
-  /** With the title its only column, "+ 속성 추가" in words and no "⋯", as Notion's new table (seen 2026-10-24). */
+  /** With the title its only column, "+ 속성 추가" in words and no "⋯". */
   labeled?: boolean;
-  /** Beside "+", Notion's "⋯" shows or hides the view's properties. */
+  /** Beside "+", "⋯" shows or hides the view's properties. */
   onMore?: (trigger: HTMLElement) => void;
 }) {
   const { t } = useTranslation("tableView");
@@ -69,11 +64,9 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
   }, [open]);
 
   // Once the property made shows as a column, the table rolls on to its end,
-  // showing it and "+" after it, as Notion's (seen 2026-11-02, 2026-11-06).
-  // "+" takes the focus back where it has come to rest, so a tip the keys
-  // bring stays up there, as Notion's after Enter chose (seen 2026-11-17 in
-  // two tabs, the table rolled or not), not taken by the roll or by "+"
-  // moving out from under the pointer.
+  // showing it and "+" after it. "+" takes the focus back where it has come
+  // to rest, so a tip the keys bring stays up there, not taken by the roll
+  // or by "+" moving out from under the pointer.
   const revealAfterAdd = useRef<number | null>(null);
   const focusAfterAdd = useRef(0);
   const giveFocusBack = () => {
@@ -114,23 +107,24 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
     focusAfterAdd.current = window.setTimeout(giveFocusBack, 400);
   }
 
-  // The head cell takes no name of its own: "속성 추가" names its "+" alone,
-  // as Notion's head names nothing but its buttons (seen 2026-12-03 in two
-  // tabs). Named so too, the cell was a second "속성 추가" whose middle is
-  // its "⋯", so pressing it by that name opened "속성 표시 또는 숨기기".
+  // "+ ⋯" draw their small marks, 16 across in their 28 boxes, as the head's
+  // other small tools do. The head cell takes no name of its own: "속성 추가" names its "+" alone,
+  // as the head names nothing but its buttons. Named so too, the cell
+  // was a second "속성 추가" whose middle is its "⋯", so pressing it by that
+  // name opened "속성 표시 또는 숨기기".
   return (
     <div ref={cellRef} className={styles.cell} role="columnheader" data-table-add-property data-open={open || undefined} data-labeled={labeled || undefined}>
       {open ? null : (
         <>
-          {/* Their tips go above them, as Notion's (seen 2026-11-17 in two tabs). */}
+          {/* Their tips go above them. */}
           <button ref={buttonRef} type="button" className={styles.add} aria-label={t("addProperty")} title={labeled ? undefined : t("addProperty")}
             aria-haspopup="dialog" aria-expanded={false} data-labeled={labeled || undefined} data-tip-side="top" onClick={() => setOpen(true)}>
-            <Plus size={labeled ? "small" : "regular"} aria-hidden="true" />{labeled ? <span>{t("addProperty")}</span> : null}
+            <Plus size="small" aria-hidden="true" />{labeled ? <span>{t("addProperty")}</span> : null}
           </button>
           {onMore && !labeled ? (
             <button type="button" className={styles.add} aria-label={t("showOrHideProperties")} title={t("showOrHideProperties")}
               aria-haspopup="dialog" data-table-properties data-tip-side="top" onClick={(event) => onMore(event.currentTarget)}>
-              <DotsHorizontal size="regular" aria-hidden="true" />
+              <DotsHorizontal size="small" aria-hidden="true" />
             </button>
           ) : null}
         </>
@@ -147,15 +141,14 @@ export function TableAddProperty({ onAdd, omit, idSource, onMore, labeled = fals
 export type TableNewPropertyChoice = { type: PropertyType; name: string; icon?: string };
 
 /**
- * A new column's box, as Notion's (seen 2026-11-03 at 1280px, 2026-11-06,
- * 2026-11-14): over the new column's head from its start, 4px into the
- * header line, the icon button and the name field, which takes focus, and
- * the types 4px under it from 11px before it; held 12px in from the
- * window's end, which moves both back over the column before it (a box at
- * 1024 for a column at 1043), and moved up where the window ends. The
- * header's "+" opens it over its cell, a column's "왼쪽에 삽입" and
- * "오른쪽에 삽입" over the empty column made at that edge of the column
- * (tableNewColumn.ts). Choosing a type finishes it
+ * A new column's box (at 1280px): over the new column's head from its
+ * start, 4px into the header line, the icon button and the name field,
+ * which takes focus, and the types 4px under it from 11px before it; held
+ * 12px in from the window's end, which moves both back over the column
+ * before it (a box at 1024 for a column at 1043), and moved up where the
+ * window ends. The header's "+" opens it over its cell, a column's "왼쪽에
+ * 삽입" and "오른쪽에 삽입" over the empty column made at that edge of the
+ * column (tableNewColumn.ts). Choosing a type finishes it
  * with the name typed and the icon chosen; Enter chooses the one marked,
  * which the arrow keys move; the search finds a type by name. Escape or a
  * press elsewhere finishes it with nothing.
@@ -205,15 +198,14 @@ export function TableNewPropertyBox({ at, element, omit, idSource, marker, onFin
               setIconAnchor(propertyIconPickerAnchor(event.currentTarget));
             }}>
             {/* The new property's icon, the icon palette's smiley until one is
-                picked, drawn as a property's in a 20px place: Notion's 16px box
-                at 1.2, 19.2 in the 24px button, a gray one in the button's
-                icoSec (seen 2026-11-17 at 1440 in two tabs: "emoji_gray.svg"
-                and a picked "anchor_gray.svg" alike). */}
+                picked, drawn as a property's in a 20px place: a 16px box at
+                1.2, 19.2 in the 24px button, a gray one in the button's
+                secondary icon colour, the smiley and a picked icon alike. */}
             <PropertyIcon property={{ type: "rich_text", config: { icon: icon ?? "emoji:gray" } }} size="regular" />
           </button>
           {/* The name field takes focus as it opens, before anything more is typed. */}
           <input ref={nameRef} autoFocus className={styles.name} value={name} placeholder={t("propertyNamePlaceholder")}
-            aria-label={t("propertyNamePlaceholder")} onChange={(event) => setName(event.target.value)}
+            aria-label={t("propertyNamePlaceholder")} onChange={(event) => { setName(event.target.value); choice.markNamed(event.target.value); }}
             onKeyDown={(event) => choice.onFieldKeyDown(event, finish, "name", name)} />
         </div>
         <div className={styles.typeMenu}>

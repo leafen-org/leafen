@@ -74,6 +74,9 @@ func captureNotionAdminLegalHoldExportChunk(r *leafen.DurableJobRunner, job leaf
 		if err != nil || payload.Phase != notionAdminLegalHoldExportPhaseCapture {
 			return leafen.ErrLegalHoldUnavailable
 		}
+		if payload.FormatVersion != notionAdminLegalHoldExportPayloadFormat {
+			return errNotionAdminLegalHoldExportSourceChanged
+		}
 		revision, _, err := leafen.WorkspaceExportRevision(txApp, payload.WorkspaceID)
 		if err != nil || revision != payload.WorkspaceRevision {
 			return errNotionAdminLegalHoldExportSourceChanged
@@ -81,19 +84,28 @@ func captureNotionAdminLegalHoldExportChunk(r *leafen.DurableJobRunner, job leaf
 
 		items := []leafen.ContentCustodianItem{}
 		hasMore := false
-		if len(payload.CustodianIDs) > 0 {
-			items, hasMore, err = listContentCustodianWindow(
-				txApp, payload.WorkspaceID, payload.CustodianIDs,
-				payload.AfterKind, payload.AfterID,
+		var pages legalHoldPageIDsAfter
+		switch {
+		case payload.Whole:
+			pages = legalHoldWholeWorkspacePageIDs(txApp, payload.WorkspaceID)
+		case len(payload.CustodianIDs)+len(payload.PageIDs) > 0:
+			pages, err = legalHoldKeptPageIDs(
+				txApp, payload.OrganizationID, payload.LegalHoldID, payload.WorkspaceID,
+				payload.CustodianIDs, payload.PageIDs,
 			)
-			if err != nil {
-				return err
-			}
+		}
+		if err == nil && pages != nil {
+			items, hasMore, err = listLegalHoldHeldPagesWindow(
+				txApp, payload.WorkspaceID, pages, payload.AfterKind, payload.AfterID, payload.AfterPageID,
+			)
+		}
+		if err != nil {
+			return err
 		}
 		if len(items) > leafen.ContentCustodianWindowLimit {
 			return leafen.ErrLegalHoldUnavailable
 		}
-		wireItems, err := notionAdminLegalHoldExportItems(items)
+		wireItems, err := notionAdminLegalHoldExportItems(txApp, items)
 		if err != nil {
 			return err
 		}
@@ -107,7 +119,8 @@ func captureNotionAdminLegalHoldExportChunk(r *leafen.DurableJobRunner, job leaf
 		cursor := current.Cursor
 		if len(items) > 0 {
 			last := items[len(items)-1]
-			payload.AfterKind, payload.AfterID = last.Kind, last.ID
+			// A page's own item names it as its page.
+			payload.AfterKind, payload.AfterID, payload.AfterPageID = last.Kind, last.ID, last.PageID
 			cursor = last.Kind + ":" + last.ID
 			chunkCount++
 			digest := sha256.Sum256(encoded)
@@ -170,14 +183,38 @@ func captureNotionAdminLegalHoldExportChunk(r *leafen.DurableJobRunner, job leaf
 }
 
 func notionAdminLegalHoldExportItems(
-	items []leafen.ContentCustodianItem,
+	app core.App, items []leafen.ContentCustodianItem,
 ) ([]notionAdminLegalHoldExportItem, error) {
+	pageIDs := []string{}
+	for _, item := range items {
+		if item.Kind == "page" {
+			pageIDs = append(pageIDs, item.ID)
+		}
+	}
+	// A database's row carries the values it keeps with its page.
+	rowValues, err := leafen.LegalHoldRowPageProperties(app, pageIDs)
+	if err != nil {
+		return nil, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+	}
 	result := make([]notionAdminLegalHoldExportItem, 0, len(items))
 	for _, item := range items {
 		payload := json.RawMessage(item.Payload)
-		if item.Kind == "" || item.ID == "" || item.PageID == "" ||
-			item.CreatedBy == "" || item.LastEditedBy == "" || !json.Valid(payload) {
+		// Who made or last edited an item is as kept: a page the server made
+		// for a workspace names nobody, and a hold on the workspace keeps it.
+		if item.Kind == "" || item.ID == "" || item.PageID == "" || !json.Valid(payload) {
 			return nil, leafen.ErrLegalHoldUnavailable
+		}
+		if values, row := rowValues[item.ID]; row && item.Kind == "page" {
+			fields := map[string]json.RawMessage{}
+			if err := json.Unmarshal(payload, &fields); err != nil {
+				return nil, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+			}
+			if fields["properties"], err = json.Marshal(values); err != nil {
+				return nil, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+			}
+			if payload, err = json.Marshal(fields); err != nil {
+				return nil, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+			}
 		}
 		result = append(result, notionAdminLegalHoldExportItem{
 			Kind: item.Kind, ID: item.ID, PageID: item.PageID,

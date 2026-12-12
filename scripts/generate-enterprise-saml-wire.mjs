@@ -44,7 +44,7 @@ function assertContract(contract) {
   unique(contract.errors.map((item) => item.goName), 'Go errors')
   unique(contract.records.map((item) => item.goName), 'Go records')
   for (const operation of contract.operations) {
-    if (operation.method !== 'GET' || !operation.path.startsWith('/organizations/')) {
+    if (operation.method !== 'GET' || !operation.path.startsWith('/admin/')) {
       throw new Error(`invalid enterprise SAML operation: ${operation.tsName}`)
     }
   }

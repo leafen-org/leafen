@@ -1,11 +1,6 @@
 /* A post's database stands 12px in from the post's body, its name, tabs and
    table with it, 6px further in than the post's words, and 16px closer to
-   what is above it than on its page (Notion's, measured 2026-11-30 at 1440,
-   dpr 1: the body from 541.5, its words from 547.5, a database's picker and
-   name from 553.5, its table's first head at 585.5; its name 31px under the
-   words before it and 51px under the "새 페이지" of a database before it,
-   where the page's editor puts it 47 and 68); that editor draws its block
-   2px in. */
+   what is above it than on its page; that editor draws its block 2px in. */
 .live {
   margin-block-start: -16px;
   padding-inline-start: 10px;
@@ -13,9 +8,7 @@
 
 /* A name on a row of its own, over its tabs (several sources or views),
    stands with the post's words, 4px before its tabs; one view's name, in its
-   tools' row, stays with them (Notion's, seen twice 2026-11-30 at 1440, dpr
-   1: 549.5 against the tabs' 553.5, one view's 553.5); on a page both stand
-   with the words (495.5). */
+   tools' row, stays with them; on a page both stand with the words (495.5). */
 .live [data-inline-database-wrapper] > [data-inline-database-header] {
   margin-inline-start: -4px;
 }

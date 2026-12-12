@@ -1,12 +1,40 @@
+// The English and Korean words and layouts below (ENGLISH and KOREAN) are
+// moment 2.30.1's (https://github.com/moment/moment: the English
+// it writes with no locale, and locale/ko.js), as are the other languages'
+// in formulaLocales.generated.ts, under its license:
+//
+// Copyright (c) JS Foundation and other contributors
+//
+// Permission is hereby granted, free of charge, to any person
+// obtaining a copy of this software and associated documentation
+// files (the "Software"), to deal in the Software without
+// restriction, including without limitation the rights to use,
+// copy, modify, merge, publish, distribute, sublicense, and/or sell
+// copies of the Software, and to permit persons to whom the
+// Software is furnished to do so, subject to the following
+// conditions:
+//
+// The above copyright notice and this permission notice shall be
+// included in all copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+// EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES
+// OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+// NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT
+// HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+// WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+// FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+// OTHER DEALINGS IN THE SOFTWARE.
+//
+// The third-party notices list it too (web/notices/THIRD-PARTY-NOTICES.txt).
+
 import { TIME_ZONE_SHORT_NAMES } from "../../lib/timeZoneNames.generated";
 import { GENERATED_FORMULA_LOCALES, type GeneratedFormulaLocale } from "./formulaLocales.generated";
 
 // A formula writes dates in the viewer's language with moment.js's words and
-// layouts, as Notion's formulas do: English, Korean as Notion's Korean screen
-// showed them (2026-09-29), and the other languages both Leafen and Notion show
-// from moment.js's locale files (formulaLocales.generated.ts). Other
-// languages write English, as Notion does for a language it doesn't show, and
-// as the server and the Public API always do (database_formula_formats.go).
+// layouts: English, Korean and the other languages moment.js's locale files
+// hold (formulaLocales.generated.ts). Other languages write English, as the
+// server and the Public API always do (database_formula_formats.go).
 
 export type FormulaLayout = "LT" | "LTS" | "L" | "LL" | "LLL" | "LLLL" | "l" | "ll" | "lll" | "llll";
 
@@ -54,8 +82,8 @@ const ENGLISH: FormulaLocale = {
   },
 };
 
-// The help's examples write in English on a 24-hour clock, as Notion's help
-// writes them whatever the screen's language (FormulaEditorHelper.tsx).
+// The help's examples write in English on a 24-hour clock, whatever the
+// screen's language (FormulaEditorHelper.tsx).
 export const FORMULA_HELP_LOCALE: FormulaLocale = {
   ...ENGLISH,
   layouts: { ...ENGLISH.layouts, LT: "HH:mm", LLL: "MMMM D, YYYY HH:mm" },

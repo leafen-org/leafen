@@ -15,20 +15,18 @@ import { untitledPageDisplayTitle } from "../../lib/pageTitle";
 import { sentenceGap } from "@/lib/sentenceGap";
 import { ownWords } from "@/lib/textDirection";
 
-/** The most files the window takes at once, as Notion's says. */
+/** The most files the window takes at once. */
 const IMPORT_KIND_WINDOW_MAX_FILES = 10;
 
 export type ImportFileKind = { key: "pdf" | "text" | "html" | "word" | "zip"; icon: ReactNode; accept: string };
 
 /**
- * A file kind's import window, as Notion's "파일 기반 가져오기" cards open it
- * (seen 2026-10-11): the kind's mark, "Leafen으로 〈kind〉 가져오기" and a line
+ * A file kind's import window: the kind's mark, "Leafen으로 〈kind〉 가져오기" and a line
  * on what it does, a dashed place to drop the files or choose them with the
  * size and count it takes, "위치 가져오기" for the page they go under, and
  * "계속하기" once files are chosen — into a database chosen there, each file
  * becomes its row. The chosen files take the dashed place's
  * ("선택된 파일"); files chosen in "콘텐츠 가져오기" open the window with them
- * (seen 2026-11-04).
  */
 export function ImportKindWindow({ kind, initialFiles, session, workspaceId, initialPlace, onContinue, onClose }: {
   kind: ImportFileKind;
@@ -60,10 +58,10 @@ export function ImportKindWindow({ kind, initialFiles, session, workspaceId, ini
   const { zIndex } = useOverlayLayer(true, { kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement],
     onEscape: onClose, restoreFocus: true });
   const name = t(`importDialog:kindWindow.names.${kind.key}`);
-  // The window "콘텐츠 가져오기" opens for a ZIP or an EPUB is Notion's
+  // The window "콘텐츠 가져오기" opens for a ZIP or an EPUB is the
   // general importer, which doesn't say how many files it takes (its upload
   // step shows that line for the other kinds only); it takes one file at a
-  // time, "Choose file" and "Selected file" (seen 2026-11-19).
+  // time, "Choose file" and "Selected file".
   const single = kind.key === "zip";
   const maxFiles = single ? 1 : IMPORT_KIND_WINDOW_MAX_FILES;
   const mebibytes = Math.round(FILE_IMPORT_SOURCE_MAX_BYTES / (1024 * 1024));

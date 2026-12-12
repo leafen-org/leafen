@@ -7,6 +7,7 @@
   "closed": "An rufe fom",
   "choose": "Zaɓi",
   "copyLink": "Kwafi hanyar haɗin fom",
+  "embedForm": "Saka wannan fom ɗin",
   "copyLinkFailed": "Ba a iya kwafa hanyar haɗin fom ba",
   "description": "Bayani",
   "duplicateQuestion": "Kwafa tambaya",
@@ -67,7 +68,8 @@
   "questionType": "Nau'in tambaya",
   "linkedProperty": "Duba sifar da aka haɗa",
   "shareForm": "Raba fom",
-  "noticeWeb": "Duk wanda ke da hanyar haɗi zai iya cike wannan fom.",
+  "noticeWeb": "Wannan fom ɗin na jama’a ne, don haka duk wanda ke da hanyar haɗinsa zai iya amsawa.",
+  "publicFormCaution": "Kada ka saka kalmomin sirri ko wani abu da kake ɓoyewa a cikin wannan fom ɗin.",
   "noticeWorkspace": "Mambobin wannan wurin aiki ne kawai za su iya cike wannan fom.",
   "noticeWorkspaceNamed": "Wannan fom ɗin yana buɗe wa membobin {{workspace}} kawai.",
   "noticeClosed": "An rufe wannan fom ɗin kuma ba ya karɓar sabbin amsoshi.",
@@ -118,6 +120,7 @@
   "responseCopy": "Aika mini kwafi ta imel",
   "responseCopyPhone": "Aika kwafi",
   "responseCopySent": "An aika kwafi zuwa imel ɗinka",
+  "responseCopySentTo": "An aika kwafi zuwa {{address}}.",
   "responseCopyFailed": "An kasa aika kwafin. Sake gwadawa nan da ɗan lokaci.",
   "buttonColorDefault": "Na asali",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "Ja"
   },
   "optionName": "Sunan zaɓi",
+  "dragOption": "Ja don motsa {{name}}",
   "removeOption": "Share zaɓi",
   "optionNameNoComma": "Sunan wani zaɓi ba zai iya ɗaukar waƙafi ba.",
   "addOption": "Ƙara zaɓi",

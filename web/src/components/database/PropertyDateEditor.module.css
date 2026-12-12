@@ -1,5 +1,4 @@
-/* The date editor's inputs, calendar head and option rows, laid out as
-   Notion's date editor (seen 2026-09-30). */
+/* The date editor's inputs, calendar head and option rows, laid out. */
 .inputs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -10,10 +9,7 @@
 .inputs[data-timed="true"] {
   grid-template-columns: minmax(0, 1fr);
 }
-/* A day and its time in one field, "2026. 11. 8. | 오전 9:00", as Notion's
-   (seen 2026-11-14: in a 224px field 8px in, the day and the time each
-   94.5px, between them a 1px line 14px high, 6px after the day and 12px
-   before the time). */
+/* A day and its time in one field, "2026. 11. 8. | 오전 9:00". */
 .pair {
   display: flex;
   align-items: center;
@@ -36,9 +32,8 @@
   background: transparent;
 }
 /* The one split every date window draws between a day and its time: the
-   database editor's, a form's, an automation's and a mention's (Notion's
-   mention window the same, seen 2026-11-14), centred in whatever box holds
-   the two. */
+   database editor's, a form's, an automation's and a mention's, centred in
+   whatever box holds the two. */
 .pairRule {
   flex: none;
   align-self: center;
@@ -47,10 +42,8 @@
   margin-inline: 6px 12px;
   background: var(--menu-divider);
 }
-/* A faint line on a faint ground, focused or not, as Notion's (seen
-   2026-11-02: rgba(28,19,1,.11) on rgba(66,35,3,.03), no blue ring); its
-   text 14px, as Notion's date window and mention fields both are (seen
-   2026-11-14, DateMentionEditor.module.css). */
+/* A faint line on a faint ground, focused or not; its text 14px, as the
+   date window and mention fields both are. */
 .input {
   width: 100%;
   min-width: 0;
@@ -63,18 +56,17 @@
   color: var(--text-default);
   font-size: 14px;
 }
-/* With an end, the end being set has Notion's 2px blue ring at its field's
-   edge, the other its faint line (seen 2026-11-08). */
+/* With an end, the end being set has a 2px blue ring at its field's edge,
+   the other its faint line. */
 .input[data-active="true"],
 .pair[data-active="true"] {
   border-color: var(--accent-blue);
   box-shadow: inset 0 0 0 1px var(--accent-blue);
 }
-/* A field whose day or time reads as none keeps its text on Notion's older
+/* A field whose day or time reads as none keeps its text on the older
    red: a 2px ring at its box's edge (its 1px line and 1px inside) on a 15%
-   wash, the pair's whole box with a time (Notion's, seen 2026-11-29 at 1440,
-   dark, dpr 2: 224×28, inline rgba(235,87,87,.15) under an inset 2px
-   rgb(235,87,87)); its tip stands by it (DateDraftTip). */
+   wash, the pair's whole box with a time; its tip stands by it
+   (DateDraftTip). */
 .input[aria-invalid="true"],
 .pair:has(> .input[aria-invalid="true"]) {
   border-color: var(--older-red);
@@ -87,16 +79,12 @@
   background: transparent;
 }
 /* The month's head 25px high, 1px under the fields (a padding, which does
-   not fold into the fields' margin), its weekdays right under it, as
-   Notion's (seen 2026-11-11: fields 12..40, month 49..74, weekdays
-   74..106, first week 106..138). It spans the days' 224: the month 3.5px
-   in from their edge, "오늘 ‹ ›" 8px apart ending at their other edge, each
-   20 high and rounded 3 — the arrows 20 square, "오늘" 8px in at 12px/500,
-   at least 43 wide with its words in the middle on one line, so a short word
-   in either font takes 43 and a longer one its own width (Notion's,
-   seen 2026-11-16 twice at 1440 dark: head 865..1089, 오늘 990 43×20 —
-   min-width 43, centered, its 20.8px word 11.1 in — ‹ 1041 and › 1069..1089,
-   both 20×20). */
+   not fold into the fields' margin), its weekdays right under it. It spans
+   the days' 224: the month 3.5px and its 2px edge in from their edge, "오늘 ‹ ›" 8px apart
+   ending at their other edge, each 20 high and rounded 3 — the arrows 20
+   square, "오늘" 8px in at 12px/500, at least 43 wide with its words in the
+   middle on one line, so a short word in either font takes 43 and a longer
+   one its own width. */
 .calendarHead {
   display: flex;
   align-items: center;
@@ -107,6 +95,7 @@
 }
 .calendarHead > span {
   flex: 1 1 auto;
+  border: 2px solid transparent;
   white-space: nowrap;
   color: var(--text-default);
   font-size: 14px;
@@ -134,10 +123,8 @@
   line-height: 1.2;
   white-space: nowrap;
 }
-/* "오늘" in Notion's gray accent text, the same in both themes and under the
-   pointer too, only its ground lighting (its graTexAccPri, seen 2026-11-16
-   twice in a table cell's date window at 1440 dark, its token sheet giving
-   it no dark value of its own). */
+/* "오늘" in the gray accent text, the same in both themes and under the
+   pointer too, only its ground lighting. */
 .calendarHead button[data-date-now],
 .calendarHead button[data-date-now]:is(:hover, :focus-visible) {
   color: var(--text-gray-accent);
@@ -148,25 +135,43 @@
   color: var(--text-default);
   outline: none;
 }
-/* "‹ ›" in Notion's fixed gray, the same in both themes and under the pointer,
-   only their ground lighting (rgb(165, 165, 165), seen 2026-11-16 in a table
-   cell's and an "@" date's window at 1440 dark and light); a filter's window
-   draws its own (DateFilterEditor.module.css). */
+/* "‹ ›" in a fixed gray, the same in both themes and under the pointer,
+   only their ground lighting (rgb(165, 165, 165)); a filter's window draws its
+   own (DateFilterEditor.module.css). */
 .calendarHead button:not([data-date-now]),
 .calendarHead button:not([data-date-now]):is(:hover, :focus-visible) {
   color: rgb(165, 165, 165);
 }
 /* Their mark's box 11 by 17 inside the 20px button, 4.5 in and 1.5 down,
-   the caret as large as Notion's 120-unit chevron in it (seen 2026-11-16
-   twice at 1440; ink 2026-12-08, nativeDateCalendar.module.css). */
+   the caret as large as a 120-unit chevron in it. */
 .calendarHead button:not([data-date-now]) > svg {
   width: 11px;
   height: 17px;
 }
+/* A window 600 wide or less reads its month larger, each cell and the
+   window's width kept: the month 16px/24 in a 28 box 4 under the head's top
+   (the head 33 high), 4% of the days' width and its 2px edge in from them;
+   the weekdays 14px and the days 16px. */
+@media (max-width: 600px) {
+  .calendarHead {
+    height: 33px;
+    padding-inline-start: 0;
+  }
+  .calendarHead > span {
+    margin-top: 4px;
+    padding-inline-start: 4%;
+    font-size: 16px;
+    line-height: 24px;
+  }
+  .calendarHead + [role="grid"] [role="columnheader"] {
+    font-size: 14px;
+  }
+  .calendarHead + [role="grid"] [role="rowgroup"] button {
+    font-size: 16px;
+  }
+}
 /* The rows run 4px in from the editor's edges, under a line as wide as
-   the calendar 4px under its last week, the first row 5px under the line,
-   as Notion's (seen 2026-10-05; 2026-11-11: weeks end 298, line 302, row
-   307). */
+   the calendar 4px under its last week, the first row 5px under the line. */
 .options {
   position: relative;
   display: grid;
@@ -181,10 +186,8 @@
   border-top: 1px solid var(--border-default);
   content: "";
 }
-/* Each row one line, its label and value whole: the window holding them is
-   as wide as its widest (CellMenuPortal widestLine), as Notion's date window
-   is (seen 2026-11-19: its labels and values nowrap, the value never
-   shrinking — German "Datumsformat · Vollständiges Datum" widens it to 275). */
+/* Each row one line, its label and value whole: the window holding them is as
+   wide as its widest (CellMenuPortal widestLine). */
 .choiceRow,
 .switchRow,
 .clearRow {
@@ -203,12 +206,11 @@
   white-space: nowrap;
   cursor: pointer;
 }
-/* A row lights under the pointer only, as Notion's (seen 2026-12-02 twice in
-   a table cell's date window at 1440 dark): a switch pressed keeps the focus,
-   and its row goes clear once the pointer leaves. Keyboard focus is ringed
-   where it stands, as Notion's: a row tabbed onto lit and ringed (2px
-   #191919, 4px #2383e2), a switch tabbed onto ringed on its own track
-   (Switch.module.css) with its row clear. */
+/* A row lights under the pointer only: a switch pressed keeps the focus, and
+   its row goes clear once the pointer leaves. Keyboard focus is ringed where
+   it stands: a row tabbed onto lit and ringed (2px #191919, 4px #2383e2), a
+   switch tabbed onto ringed on its own track (Switch.module.css) with its row
+   clear. */
 .choiceRow:hover,
 .switchRow:hover,
 .clearRow:hover {
@@ -223,8 +225,8 @@
 /* A switch row's press (DateSwitchRow) holds its words and reaches over the
    whole row by its ::before, under the words and the switch (the row its
    own layer), so a press on its edges or between the words and the switch
-   turns it as Notion's row does. Tabbed onto, the whole row is lit and
-   ringed as Notion's (seen 2026-12-02), not the words' box. */
+   turns it. Tabbed onto, the whole row is lit and ringed, not the words'
+   box. */
 .switchRow {
   position: relative;
   isolation: isolate;
@@ -274,8 +276,8 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* A row's value in the secondary grey, 4px before its "›", as Notion's date
-   editor and repeat fields (seen 2026-11-02: rgb(125,122,117), › 4px on). */
+/* A row's value in the secondary grey, 4px before its "›", as in the date
+   editor and repeat fields. */
 .choiceValue {
   flex: none;
   color: var(--text-secondary);
@@ -288,7 +290,7 @@
   margin-inline-start: -4px;
 }
 /* "삭제" stands under a line of its own, and so do the deadline rows under it,
-   where Notion's foot line is (seen 2026-11-11: 500 tall for a date alone). */
+   at the window's foot. */
 .clearRow {
   position: relative;
   margin-top: 9px;
@@ -316,16 +318,13 @@
 /* The zones' window is 342 wide and as high as its zones up to 595, less
    where the window is lower than that and its margins, its top on its
    row's and moved up to show whole; its search a name field 12px in at its
-   top and sides and 8px over the zones, which scroll under it, as Notion's
-   (seen 2026-11-14 at 723 high: 342 by 595 from 116 to 711, the field
-   318 by 28 at 12, 3px 6px in, the zones from 48; filtered, the window
-   shrinks to its zones and its foot stays 12px over the window's). */
+   top and sides and 8px over the zones, which scroll under it. */
 .zoneMenu {
   display: flex;
   flex-direction: column;
   padding: 0;
 }
-/* Rows 29 apart, as Notion's (seen 2026-11-05). */
+/* Rows 29 apart. */
 .switchRow + .switchRow,
 .choiceRow + .switchRow,
 .switchRow + .choiceRow,

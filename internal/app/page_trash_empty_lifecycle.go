@@ -235,7 +235,7 @@ func admitNextPageTrashEmptyChild(
 	if _, _, err := holdPageForPermanentDeletion(app, personAccessSubject(job.ActorID), item.PageID, childRequestID); err != nil {
 		if isPermissionDenied(err) {
 			// Another member's private page in the trash isn't the person's to empty: it stays,
-			// as Notion's trash shows each person only theirs (2026-11-05: one such page kept the
+			// as the trash shows each person only theirs (2026-11-05: one such page kept the
 			// owner's emptying pending for good, retried every 3 seconds).
 			return true, updatePageTrashEmptyItem(app, job.ID, item.PageID, "", "completed")
 		}
@@ -320,7 +320,7 @@ func refusePageTrashEmptyUnderLegalHold(app core.App, job storedPageTrashEmptyJo
 		return nil
 	}
 	held := assertNoActiveLegalHoldForPermanentDelete(app, job.OrganizationID, legalHoldDeletionTarget{
-		WorkspaceID: job.WorkspaceID, PageIDs: pageIDs, CustodianUserIDs: []string{job.OwnerID},
+		WorkspaceID: job.WorkspaceID, PageIDs: pageIDs,
 	})
 	if !errors.Is(held, errLegalHoldPreventsPermanentDelete) {
 		return held

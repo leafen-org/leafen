@@ -1,7 +1,7 @@
-/* A teamspace's settings, making one and archiving one, as Notion's (seen 2026-10-06). */
+/* A teamspace's settings, making one and archiving one. */
 
 /* The dialog's own size; doubled to outrank the shared dialog frame. */
-/* Notion's (read 2026-11-18 from its style at 1440 and 606, two tabs): 630 by
+/* The window: 630 by
    640, never nearer than 50 to the window's edges, in its middle — at a 606
    window 506 wide, not a sheet; a phone's is its sheet (phoneWindowSheet). */
 .settingsDialog.settingsDialog {
@@ -9,13 +9,13 @@
   margin: 0 auto; border-radius: 12px;
 }
 
-/* In the window's middle, as Notion's (seen 2026-11-05): 480 wide, 20 in, 481 tall. */
+/* In the window's middle: 480 wide, 20 in, 481 tall. */
 .createDialog.createDialog { width: min(480px, calc(100vw - 32px)); border-radius: 12px; overflow: visible; }
 
 /* Where the window's close sits; its look is TeamspaceDialog.module.css's .close. */
 .closeSlot { position: absolute; top: 10px; inset-inline-end: 10px; z-index: 1; }
 
-/* Its icon 64px at 32 in, the name 24 under it, the member count 4 under that (Notion's, 2026-11-06). */
+/* Its icon 64px at 32 in, the name 24 under it, the member count 4 under that. */
 .head { position: relative; flex: 0 0 auto; padding: 32px 32px 0; }
 
 .iconSlot { position: relative; display: inline-flex; }
@@ -42,7 +42,7 @@
 
 .headLine { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 26px; margin-top: 4px; color: var(--text-secondary); font-size: 14px; }
 
-/* Its tabs 32 under the count, from 36 in, 28 tall and 6 apart; the tab's body from 36 in (Notion's). */
+/* Its tabs 32 under the count, from 36 in, 28 tall and 6 apart; the tab's body from 36 in. */
 .tabs { display: flex; flex: 0 0 auto; gap: 6px; padding-block: 32px 10px; padding-inline: 36px 32px; }
 
 .tabs button { height: 28px; padding: 0 10px; border-radius: 6px; color: var(--text-secondary); font-size: 14px; }
@@ -53,18 +53,21 @@
 
 .body { flex: 1 1 auto; min-height: 0; padding: 11px 36px 28px; overflow-x: hidden; overflow-y: auto; }
 
-.general, .securityTab { display: flex; flex-direction: column; gap: 22px; }
+.securityTab { display: flex; flex-direction: column; gap: 22px; }
 
-/* The settings tab's words stand 4 further in than the members' search
-   (Notion's: 40 and 36), the tab keeping the whole width: Notion moves it 4px
-   in and lets it run 4px past the end (seen 2026-11-18 at 1440, two tabs: its
-   box from 445 to 988 under the members' 441 to 984), which the body's hidden
-   sideways overflow keeps from scrolling. */
+/* The settings tab's parts — the description, the kind's box, managing it —
+   stand 30 apart. */
+.general { display: flex; flex-direction: column; gap: 30px; }
+
+/* The settings tab's words stand 4 further in than the members' search (40
+   and 36), the tab keeping the whole width: it moves 4px in and runs 4px
+   past the end (its box from 445 to 988 under the members' 441 to 984),
+   which the body's hidden sideways overflow keeps from scrolling. */
 .general { margin-inline: 4px -4px; }
 
 .field { display: flex; flex-direction: column; gap: 6px; color: var(--text-secondary); font-size: 12px; }
 
-/* The description field one 20px line 4 in, 30 tall (Notion's, 2026-11-06). */
+/* The description field one 20px line 4 in, 30 tall. */
 .field > textarea, .createName > input {
   width: 100%; min-height: 30px; padding: 5px 11px; line-height: 20px; border: 0; box-shadow: var(--name-field-ring); border-radius: 6px;
   background: var(--name-field-bg); color: var(--text-default); font: inherit; font-size: 14px; resize: none; outline: none;
@@ -72,8 +75,7 @@
 
 .field > textarea:focus, .createName > input:focus { box-shadow: var(--name-field-ring-focus); }
 
-/* The kind and the roles in Notion's box (seen 2026-11-18 at 1440, dark, in
-   two workspaces): a 1px box rounded 4; the kind a button across the whole
+/* The kind and the roles in one box: a 1px box rounded 4; the kind a button across the whole
    box, its 45px row 4px under the top and 8px in, its mark in a 5px margin
    (13 in) and the words 8 after it (46 in), its ⌄ 12px in a 3px margin (11
    from the end), so its menu as wide as the box from its start
@@ -99,11 +101,11 @@
   color: var(--text-default); text-align: start;
 }
 
-/* The settings box's ⌄ in the icons' tertiary colour, as Notion's (icoTer, seen 2026-11-18 at 1440, light and dark). */
+/* The settings box's ⌄ in the icons' tertiary colour. */
 .securityButton > svg:last-child { flex: 0 0 auto; margin-inline-start: auto; color: var(--icon-tertiary); }
 
 /* The button takes the line its title reads: a pointer or focus state over
-   "span" restyled every span on the page at each pointer move (2026-11-12). */
+   "span" restyled every span on the page at each pointer move. */
 button.securityButton:hover, button.securityButton:focus-visible { --security-title-line: underline; }
 
 .securityButton > .securityText > span:first-child { text-decoration: var(--security-title-line, none); }
@@ -129,8 +131,7 @@ button.securityButton:focus-visible { outline: none; }
 
 .roleRow > span:nth-child(2) { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-/* The settings box's row marks, 20px and their words 15 after, as Notion's (seen 2026-11-18 at 1440 and 606, dark, two
-   tabs: marks 16 into the box, words 51): the teamspace's or the workspace's first letter at 0.6875 of the square, as its
+/* The settings box's row marks, 20px and their words 15 after: the teamspace's or the workspace's first letter at 0.6875 of the square, as its
    other teamspace squares (TopBarTeamspace.module.css .crumbGlyph), on the teamspace mark's ground. */
 .roleGlyph {
   display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 3.5px;
@@ -155,7 +156,7 @@ button.securityButton:focus-visible { outline: none; }
   background: var(--bg-hover); color: var(--text-secondary); font-size: 6px; line-height: 1;
 }
 
-/* The count's mark of a closed or private teamspace, 8 after it and centred on its line, as Notion's (TeamspaceHeadCount). */
+/* The count's mark of a closed or private teamspace, 8 after it and centred on its line (TeamspaceHeadCount). */
 .headCount { display: inline-flex; align-items: center; gap: 8px; }
 
 .headKind { display: inline-flex; color: var(--text-secondary); }
@@ -163,7 +164,7 @@ button.securityButton:focus-visible { outline: none; }
 
 .roleFixed { flex: 0 0 auto; padding: 0 6px; color: var(--text-secondary); font-size: 13px; white-space: nowrap; }
 
-/* A page role in the settings box's rows, as Notion's (seen 2026-11-18 at 1440 and 606, dark, two tabs): a 28px button
+/* A page role in the settings box's rows: a 28px button
    8 in either way at the row's end, its 12.5px words in the secondary colour and its 14px ⌄ 4 after them; a role that
    can't change the same without its ⌄. */
 .boxRole {
@@ -175,7 +176,7 @@ button.boxRole:hover, button.boxRole:focus-visible, button.boxRole[aria-expanded
 
 button.boxRole:disabled { cursor: default; opacity: 0.55; }
 
-/* A private teamspace's rest of the workspace, as Notion's (seen 2026-11-18 at 1440, dark): a 16px filled lock and its
+/* A private teamspace's rest of the workspace: a 16px filled lock and its
    12px words 4 after it in red, at most 170 wide over two lines, 8 from the row's end. */
 .boxPrivate {
   display: inline-flex; flex: 0 1 auto; align-items: center; gap: 4px; max-width: 170px; padding-inline-end: 8px;
@@ -193,6 +194,9 @@ button.boxRole:disabled { cursor: default; opacity: 0.55; }
 
 .securityTab h3 { font-size: 14px; }
 
+/* Its foot, the guide's "팀스페이스 보안에 대해 알아보기", its circle on the rows' edge. */
+.securityTab > [data-guide-link] { align-self: flex-start; margin-top: 8px; margin-inline-start: -6px; }
+
 /* Its headings named, which ties them to the row after (check-css-sibling-invalidation.mjs). */
 .securityTab h3[data-security-heading] + .securityRow { margin-top: -8px; }
 
@@ -208,14 +212,15 @@ button.boxRole:disabled { cursor: default; opacity: 0.55; }
 
 .manageRow > span:first-child, .securityRow > span:first-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 
-.manageRow > span:first-child > strong, .securityRow > span:first-child > strong { color: var(--text-default); font-size: 14px; font-weight: 500; }
+/* Their words named by their class, not as the row's first span (check-css-pseudo-invalidation.mjs). */
+.manageRow > span.rowWords > strong, .securityRow > span.rowWords > strong { color: var(--text-default); font-size: 14px; font-weight: 500; }
 
-.securityRow > span:first-child > strong { font-weight: 400; }
+.securityRow > span.rowWords > strong { font-weight: 400; }
 
-.manageRow > span:first-child > span, .securityRow > span:first-child > span { color: var(--text-tertiary); font-size: 12px; }
+.manageRow > span.rowWords > span, .securityRow > span.rowWords > span { color: var(--text-tertiary); font-size: 12px; }
 
-/* "팀스페이스 관리" buttons as Notion's (seen 2026-11-11): 28px high, 8px in,
-   0.4 when dim — the row's own buttons, or one its tip wraps (HoverTip). */
+/* "팀스페이스 관리" buttons: 28px high, 8px in, 0.4 when dim — the row's own
+   buttons, or one its tip wraps (HoverTip). */
 .manageRow > button, .manageRow > span > button { height: 28px; padding: 0 8px; }
 
 .manageRow > button:disabled, .manageRow > span > button:disabled { opacity: 0.4; }
@@ -229,10 +234,9 @@ button.boxRole:disabled { cursor: default; opacity: 0.55; }
 /* A request's message under its name, as a workspace membership request's (WorkspaceRequests.module.css). */
 .requestMessage { font-size: 13px; line-height: 18px; white-space: pre-wrap; overflow-wrap: anywhere; quotes: "\201C" "\201D"; }
 
-/* The windows' buttons 12px in on either side around their words, as Notion's
-   (its "팀스페이스 만들기" seen 2026-11-18 at 1440 and on a phone at 411): the
-   words keep their own width, so Leafen's Korean face, a little wider than
-   Notion's, makes a button as much wider, never its sides
+/* The windows' buttons 12px in on either side around their words: the
+   words keep their own width, so a wider face makes a button as much
+   wider, never its sides
    narrower. */
 .primary, .secondary, .dangerButton {
   display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; height: 32px; padding: 0 12px; border-radius: 6px;
@@ -243,7 +247,7 @@ button.boxRole:disabled { cursor: default; opacity: 0.55; }
 
 .secondary { border: 1px solid var(--button-outline); color: var(--text-default); }
 
-/* Notion's soft red button (--danger-soft-bg): its fill grows under the pointer and pressed. */
+/* The soft red button (--danger-soft-bg): its fill grows under the pointer and pressed. */
 .dangerButton { background: var(--danger-soft-bg); color: var(--danger-soft-text); transition: background 0.1s ease-in-out; }
 
 .primary:hover, .primary:focus-visible { filter: brightness(0.94); outline: none; }
@@ -284,14 +288,14 @@ button.securityBoxed:hover, button.securityBoxed:focus-visible { --security-titl
 
 .create .securityText span:last-child { line-height: 16.8px; }
 
-/* Notion's label sits 4px over the name and 8px over the others (seen 2026-11-05). */
+/* The label sits 4px over the name and 8px over the others. */
 .create .field { gap: 8px; }
 
 .create .field:has(> .createName) { gap: 4px; }
 
 .create .field > span { line-height: 16px; }
 
-/* Notion's fields are a light tint with a ring outside their text, so their words start 1px sooner than a border's. */
+/* The fields are a light tint with a ring outside their text, so their words start 1px sooner than a border's. */
 .create .createName > input, .create .field > textarea { background: var(--card-field-bg); line-height: 20px; }
 
 .create .createName > input { height: 32px; padding: 6px 10px; }
@@ -302,7 +306,7 @@ button.securityBoxed:hover, button.securityBoxed:focus-visible { --security-titl
 
 /* Its mark, title and words 8px apart in the window's 16px gap, the title
    17px on 22px, the words 14px on 20px and balanced, the fields 26px under
-   them, as Notion's (seen 2026-11-18 at 1416, dark); on a phone their type
+   them; on a phone their type
    grows (phoneWindowType.ts) and they stay so apart. */
 .create h2 { margin: -8px 0 0; color: var(--text-default); font-size: 17px; font-weight: 600; line-height: 22px; text-align: center; }
 
@@ -321,11 +325,11 @@ button.securityBoxed:hover, button.securityBoxed:focus-visible { --security-titl
 
 .createName > input { flex: 1 1 auto; }
 
-.createFoot { display: flex; justify-content: flex-end; margin-top: 10px; }
+/* Its foot: the guide's "팀스페이스에 대해 알아보기" at its start, its circle on the fields' edge, and the button at its end. */
+.createFoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+.createFoot > [data-guide-link] { margin-inline-start: -6px; }
 
-/* The window drawn as a phone's sheet (phoneWindowSheet.ts), as Notion's on
-   a Galaxy A90 in Chrome at 411 (seen 2026-11-18, light, two tabs at two
-   times): its mark 36px; the kind a phone sheet's row in a square 1px box,
+/* The window drawn as a phone's sheet (phoneWindowSheet.ts): its mark 36px; the kind a phone sheet's row in a square 1px box,
    4px over and under the row, the row 65px with the rows' line under it, 1px
    down, its icon 20px 14px in and 11px down from what centres it (a 24px
    box 12px in, 9px down), its name 17px on 20.4px over its line 14px on
@@ -351,7 +355,7 @@ button.securityBoxed:hover, button.securityBoxed:focus-visible { --security-titl
 
 :global([data-phone-window="sheet"]) .create .securityText span:last-child { font-size: 14px; line-height: 20.4px; }
 
-/* Made from a group, Notion's window (measured 2026-11-11, dark): 520 wide,
+/* Made from a group, the window: 520 wide,
    its fields 20px apart, "워크스페이스 사용 권한" and "그룹 역할" 12px/500 6px
    over their boxes; the blue button across it 26px under the last box,
    "취소" in words 8px under that. */
@@ -375,12 +379,12 @@ button.securityBoxed:hover, button.securityBoxed:focus-visible { --security-titl
 
 .confirmOverlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; }
 
-/* Behind the archive question the window shades as behind Notion's (seen 2026-11-07). */
+/* Behind the archive question the window shades. */
 .confirmBackdrop { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--modal-shade); }
 
-/* "이 팀스페이스를 보관하시겠습니까?" as Notion's (seen 2026-11-07, dark): a 432px window
-   20px in, a 32px red mark, the question 8px under it, the line 8px more, the name's
-   box 28px lower, the red button 28px under that and "취소" 8px under it. */
+/* "이 팀스페이스를 보관하시겠습니까?": a 432px window 20px in, a 32px red mark,
+   the question 8px under it, the line 8px more, the name's box 28px lower,
+   the red button 28px under that and "취소" 8px under it. */
 .confirm {
   position: relative; display: flex; flex-direction: column; align-items: stretch; width: min(432px, 100%); padding: 20px;
   border-radius: var(--modal-radius); background: var(--modal-bg); box-shadow: var(--shadow-modal); text-align: center;
@@ -390,7 +394,7 @@ button.securityBoxed:hover, button.securityBoxed:focus-visible { --security-titl
 
 .confirm > p { margin: 8px 0 0; color: var(--text-secondary); font-size: 14px; line-height: 20px; text-wrap: balance; }
 
-/* The name to type, as Notion's typed-confirmation field (its confirmDialogInput, read in its code 2026-11-29):
+/* The name to type:
    36px on bacSec within 1px of borPri, no ring at rest; refused, that line turns redBorStr between the refused
    field's red ring inside and out (app/fieldRefusal.css). */
 .confirm input {
@@ -406,7 +410,7 @@ button.securityBoxed:hover, button.securityBoxed:focus-visible { --security-titl
 
 .confirm > .confirmError { margin: 4px 2px 0; color: var(--danger); font-size: 12px; line-height: 16px; text-align: start; }
 
-/* White words on the fill, as Notion writes them on this question (seen 2026-11-24). */
+/* White words on the fill. */
 .confirmDanger { height: 32px; margin-top: 28px; padding: 0 12px; border-radius: 6px; background: var(--danger-fill); color: var(--danger-fill-white-text); font-size: 14px; font-weight: 500; }
 
 .confirmCancel { height: 32px; margin-top: 8px; padding: 0 12px; border-radius: 6px; color: var(--text-secondary); font-size: 14px; font-weight: 500; }
@@ -430,5 +434,5 @@ button.securityBoxed:hover, button.securityBoxed:focus-visible { --security-titl
 
 :global([data-phone-window="sheet"]) .manageRow { align-items: flex-start; flex-direction: column; gap: 8px; }
 
-/* The privileged step's warning mark, yellow as Notion's (teamspacePrivilegedQuestion). */
+/* The privileged step's warning mark, yellow (teamspacePrivilegedQuestion). */
 .privilegedMark { color: var(--c-accent-yellow); }

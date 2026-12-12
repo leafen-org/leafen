@@ -12,9 +12,9 @@ import (
 // A restore with databaseId takes back one database a page holds as a
 // version had it — its views and, for one it holds its data sources itself,
 // its properties and rows, as a restore with the page's databases does for
-// each — and leaves the page and its other databases as they are, as
-// Notion's restore-version does given an inline database (its tool restores
-// "a page or database"). A linked database takes back its views alone. The
+// each — and leaves the page and its other databases as they are, as the
+// restore-version tool does given an inline database. A linked database
+// takes back its views alone. The
 // restore is known by its requestId as a page's is: asked again, it finishes
 // what the first left and answers as a duplicate.
 

@@ -1,10 +1,9 @@
-// A tall panel opened low on the page brings its opener up first, as
-// Notion's view settings do (seen 2026-11-04 in a 960-high window): a panel
-// that fits under its button opens there; one that doesn't, from a button in
-// the window's upper part (its top above 565), moves up over the button to
-// end 12 above the window's bottom (`rise`); from a button lower than that,
-// the page scrolls the button up to 50 from the window's top and the panel
-// opens under it (button 566 or 570 → 50, panel from 81).
+// A tall panel opened low on the page brings its opener up first, as the
+// view settings do: a panel that fits under its button opens there; one that
+// doesn't, from a button in the window's upper part, moves up over the
+// button to end 12 above the window's bottom (`rise`); from a button lower
+// than that, the page scrolls the button up to 50 from the window's top and
+// the panel opens under it.
 
 const OPENER_TOP = 50;
 const LOW_OPENER = 0.59;
@@ -39,10 +38,9 @@ export function scrollOpenerUpForPanel(opener: HTMLElement | null, panelHeight: 
 }
 
 /**
- * Brings a card up whose foot is under the window's as its menu opens, as
- * Notion's form question options do (seen 2026-11-08 in a 723-high window: a
- * card at 549..789 went to 405..645, the "+" 12 under it showing with 34 to
- * spare); a card that shows whole with that room stays, and the card's top
+ * Brings a card up whose foot is under the window's as its menu opens, as a
+ * form question's options do, so the card and its "+" show; a card that
+ * shows whole with that room stays, and the card's top
  * stays at least 50 under its scroller's.
  */
 export function scrollCardFootIntoView(card: HTMLElement | null, below = 78): boolean {
@@ -53,6 +51,18 @@ export function scrollCardFootIntoView(card: HTMLElement | null, below = 78): bo
   if (!scroller) return false;
   const before = scroller.scrollTop;
   scroller.scrollTop = before + Math.min(over, Math.max(0, rect.top - scroller.getBoundingClientRect().top - OPENER_TOP));
+  return scroller.scrollTop !== before;
+}
+
+/** Scrolls an element's foot under what its scroller and the window show up to their foot; one whose foot shows stays. */
+export function scrollFootIntoView(element: HTMLElement | null): boolean {
+  const scroller = element ? scrollParent(element) : null;
+  if (!element || !scroller) return false;
+  const box = scroller.getBoundingClientRect();
+  const over = element.getBoundingClientRect().bottom - Math.min(window.innerHeight, box.top + scroller.clientTop + scroller.clientHeight);
+  if (over <= 0) return false;
+  const before = scroller.scrollTop;
+  scroller.scrollTop = before + over;
   return scroller.scrollTop !== before;
 }
 

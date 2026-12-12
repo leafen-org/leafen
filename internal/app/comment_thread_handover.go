@@ -8,10 +8,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Deleting a comment deletes that comment alone, as Notion's "삭제하기" does
-// (seen 2026-11-21, synthetic pages under a Notion test page — a page
-// discussion, a block discussion and two text discussions, each with
-// replies): its replies stay as their discussion, under the same
+// Deleting a comment deletes that comment alone ("삭제하기"): its replies
+// stay as their discussion, under the same
 // discussion_id, and a discussion's first comment going leaves its first
 // reply first. The discussion keeps what is its own: what it was left on
 // (its block, the words it quotes and the marks on them, a database page's

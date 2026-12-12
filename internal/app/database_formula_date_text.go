@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// A formula writes a date as text as Notion does, in its reader's language
+// A formula writes a date as text in its reader's language
 // (database_formula_locale.go): a day in its LL layout, "August 30, 2023",
 // and a time in its LLL layout, "August 30, 2023 2:05 PM", on the clock the
 // time keeps, that clock's name following in brackets, "(EDT)" or
@@ -74,15 +74,14 @@ func (environment *databaseFormulaEnvironment) dateEndText(end databaseFormulaDa
 	return text
 }
 
-// dateText writes a date as Notion writes it as text.
+// dateText writes a date as text.
 func (environment *databaseFormulaEnvironment) dateText(value databaseFormulaDate) string {
 	startText, endText, ranged := strings.Cut(value.Text, "/")
-	// A date it can't read — Notion's invalid date, a day past 9999 — is no
-	// text, a range's end with its arrow alone, its spaces kept (seen
-	// 2026-11-15 through Notion's API: format(dateRange(now(),
-	// fromTimestamp(3e14))) + "|" is "November 15, 2026 5:18 AM → |", the
-	// other way "| → November 15, 2026 5:18 AM"), as the editor's
-	// formulaDateText.
+	// A date it can't read — the invalid date, a day past 9999 — is no
+	// text, a range's end with its arrow alone, its spaces kept
+	// (format(dateRange(now(), fromTimestamp(3e14))) + "|" is "November 15,
+	// 2026 5:18 AM → |", the other way "| → November 15, 2026 5:18 AM"), as
+	// the editor's formulaDateText.
 	start, startOK := environment.dateEnd(startText, value.Zone)
 	text := ""
 	if startOK {
@@ -121,8 +120,8 @@ func (environment *databaseFormulaEnvironment) formatText(value any) string {
 		}
 		return strings.Join(parts, ",")
 	case databaseFormulaReference:
-		// An untitled page is "New page", as Notion's format() writes it
-		// through its API, "새 페이지" on its Korean screen (seen 2026-11-12).
+		// An untitled page is "New page" through the API, "새 페이지" on the
+		// Korean screen.
 		if typed.Kind == "page" && typed.Name == "" {
 			return environment.locale().untitledPage
 		}

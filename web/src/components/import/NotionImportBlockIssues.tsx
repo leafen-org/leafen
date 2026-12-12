@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 
+import { moveSourceSentence } from "@/lib/moveSourceWords";
 import { pageHref } from "@/lib/navigation";
 import {
   nativeNotionImportBlockIssueReasons,
@@ -13,7 +14,7 @@ import { listedPageNameKind, untitledPageDisplayTitle } from "../../lib/pageTitl
 
 type NotionImportBlockIssuesProps = {
   job: NativeNotionImportJob;
-  /** Another tool's import names that tool where Notion's names Notion (2026-11-07: an Evernote import's said "Notion"). */
+  /** Another tool's import names that tool where Notion's names Notion. */
   source?: string;
 };
 
@@ -21,7 +22,8 @@ type NotionImportBlockIssuesProps = {
 // one Notion gives as "unsupported", or of a type with no name here, is an
 // unknown kind, never its key (2026-11-20, as the report page says it).
 const blockReasons = new Set<string>([
-  nativeNotionImportBlockIssueReasons.unsupportedBlock, nativeNotionImportBlockIssueReasons.invalidBlock,
+  nativeNotionImportBlockIssueReasons.unsupportedBlock, nativeNotionImportBlockIssueReasons.blockNotGiven,
+  nativeNotionImportBlockIssueReasons.blockNotGivenRemake, nativeNotionImportBlockIssueReasons.invalidBlock,
   nativeNotionImportBlockIssueReasons.settingOmitted, nativeNotionImportBlockIssueReasons.textLinkOmitted,
   nativeNotionImportBlockIssueReasons.textReferenceUnresolved, nativeNotionImportBlockIssueReasons.titleShortened,
   nativeNotionImportBlockIssueReasons.textReferenceOutside, nativeNotionImportBlockIssueReasons.tableRowBlocksOmitted,
@@ -85,8 +87,11 @@ function NotWholePages({ item }: { item: NativeNotionImportNotWhole }) {
   );
 }
 
+// Where a line's database name goes once the line names its source tool.
+const NAME_PLACE = "\u0000";
+
 /** Under one of the three counts, each of what it counts and why, in the words the agent and the report say it in, and the first pages it was on. */
-function NotWholeItems({ items }: { items: NativeNotionImportNotWhole[] }) {
+function NotWholeItems({ items, tool }: { items: NativeNotionImportNotWhole[]; tool: string }) {
   const { t } = useTranslation(["importDialog"]);
   if (!items.length) return null;
   return (
@@ -95,13 +100,16 @@ function NotWholeItems({ items }: { items: NativeNotionImportNotWhole[] }) {
         <li key={`${item.reason}\u0000${item.source ?? ""}`} data-notion-not-whole-reason={item.reason}>
           {t(`importDialog:blockIssues.notWhole.${notWholeUnit(item)}`, {
             count: item.count,
-            // One showing a database outside the import names it, one line for each.
-            why: item.source
+            // One showing a database outside the import names it, one line for each; another
+            // tool's import names that tool where Notion's names Notion — in the sentence, not in
+            // the database's own name, put in after.
+            why: moveSourceSentence(item.source
               ? t(`importDialog:blockIssues.notWhole.why.${item.reason}_named`, {
-                source: item.source,
+                source: NAME_PLACE,
                 defaultValue: t(`importDialog:blockIssues.notWhole.why.${item.reason}`, { defaultValue: item.reason }),
               })
-              : t(`importDialog:blockIssues.notWhole.why.${item.reason}`, { defaultValue: item.reason }),
+              : t(`importDialog:blockIssues.notWhole.why.${item.reason}`, { defaultValue: item.reason }), tool)
+              .replace(NAME_PLACE, () => item.source),
           })}
           <NotWholePages item={item} />
         </li>
@@ -128,17 +136,26 @@ export function NotionImportBlockIssues({ job, source = "" }: NotionImportBlockI
   const notWhole = job.report.notWhole ?? [];
   const of = (kind: NativeNotionImportNotWhole["kind"]) => notWhole.filter((item) => item.kind === kind);
 
+  // The views' head counts what its lines count: views, or the databases
+  // whose views as a whole the lines name (2026-12-09: "보기 2개" over
+  // "데이터베이스 2개 — …"); lines of both are counted each on its own.
+  const viewHead = (items: NativeNotionImportNotWhole[]) => {
+    const units = new Set(items.map(notWholeUnit));
+    if (units.size === 1 && units.has("database")) return say("toolViewDatabasesSummary", "viewDatabasesSummary", { count: viewTotal });
+    if (units.size > 1 || (units.size === 1 && !units.has("view"))) return say("toolViewMixedSummary", "viewMixedSummary");
+    return say("toolViewSummary", "viewSummary", { count: viewTotal });
+  };
   if (total === 0) return null;
   return (
     <div className={styles.omissionNotice}>
       {blockTotal > 0 ? <strong>{say("toolSummary", "summary", { count: blockTotal })}</strong> : null}
-      {blockTotal > 0 ? <NotWholeItems items={of("block")} /> : null}
+      {blockTotal > 0 ? <NotWholeItems items={of("block")} tool={source} /> : null}
       {propertyTotal > 0 ? (
         <strong>{say("toolPropertySummary", "propertySummary", { count: propertyTotal })}</strong>
       ) : null}
-      {propertyTotal > 0 ? <NotWholeItems items={of("property")} /> : null}
-      {viewTotal > 0 ? <strong>{say("toolViewSummary", "viewSummary", { count: viewTotal })}</strong> : null}
-      {viewTotal > 0 ? <NotWholeItems items={of("view")} /> : null}
+      {propertyTotal > 0 ? <NotWholeItems items={of("property")} tool={source} /> : null}
+      {viewTotal > 0 ? <strong>{viewHead(of("view"))}</strong> : null}
+      {viewTotal > 0 ? <NotWholeItems items={of("view")} tool={source} /> : null}
       <p className={styles.omissionHint}>{say("toolInReport", "inReport")}</p>
     </div>
   );

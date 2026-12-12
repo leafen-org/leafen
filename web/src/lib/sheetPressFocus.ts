@@ -12,14 +12,12 @@ export function sheetClosedByPress(opener: HTMLElement | null) {
 
 /**
  * Whether a phone sheet a press closed leaves the focus on the page rather
- * than giving it back to its opener, as Notion's (sheetFocusReturn.ts): on an
- * iPhone or iPad always, a tap there focusing nothing, its opener neither; on
- * Android when the press was a tap on a control in the sheet — its "완료", a
- * row — which took the focus from the opener and takes it away with the sheet,
- * where the shade and a drag take none (seen 2026-11-17 on a Galaxy A90, no
- * script before the action, a letter typed after it: the share sheet's "완료"
- * left it on the body, its shade on "공유", ringed by the letter, each in two
- * tabs). `focused` is where the focus was as it closed. A layer drawn as such
+ * than giving it back to its opener (sheetFocusReturn.ts): on an iPhone or
+ * iPad always, a tap there focusing nothing, its opener neither; on Android
+ * when the press was a tap on a control in the sheet — its "완료", a row —
+ * which took the focus from the opener and takes it away with the sheet,
+ * where the shade and a drag take none (the share sheet's "완료" leaves it on
+ * the body, its shade on "공유"). `focused` is where the focus was as it closed. A layer drawn as such
  * a sheet (the share window on a phone) gives the focus back by this too.
  */
 export function sheetPressLeavesPage(sheet: Element | null, focused: Element | null, opener: HTMLElement | null) {
@@ -31,7 +29,7 @@ export function sheetPressLeavesPage(sheet: Element | null, focused: Element | n
 /**
  * Whether a press on a layer's shade closed it, for a layer that leaves the
  * focus on the page then (shadeLeavesPage, overlayKinds.ts: the inbox lying
- * over the page, as Notion's). Chrome focused the shade at the press, which
+ * over the page). Chrome focused the shade at the press, which
  * goes with the layer; WebKit kept the focus where it was, on the opener,
  * which lets it go here. `focused` is where the focus was as it closed.
  */
@@ -46,14 +44,10 @@ export function shadePressLeavesPage(options: Pick<OverlayLayerOptions, "shadeLe
  * Where a layer drawn as a phone sheet — a PhoneSheet, or a window drawn as
  * one (phoneWindowSheet.ts) — opened by a press leaves the focus while it
  * stays open: where the press left it, taking none in and shutting none from
- * it, as Notion's Android sheets do and a PhoneSheet of its own does (seen
- * 2026-11-17 on a Galaxy A90 in Chrome, no script before the action, a
- * letter typed after it ringing the opener: the share sheet's "공유" in two
- * tabs at two times, a page's "작업" sheet's "⋯", a new teamspace window's
- * "새 팀스페이스" in two tabs at two times, whose icon a desktop's takes).
- * The control the press focused, Android's; the body where it focused none,
- * an iPhone's or iPad's (Notion's there not measured: its sheet moving none
- * in on Android, it moves none there either). Until the next
+ * it, as a PhoneSheet of its own does (the share sheet's "공유", a page's
+ * "작업" sheet's "⋯", a new teamspace window's "새 팀스페이스", whose icon a
+ * desktop's takes). The control the press focused, Android's; the body
+ * where it focused none, an iPhone's or iPad's. Until the next
  * press or key, a focus its own parts take as it opens — React Aria's dialog,
  * a window's first control — goes back there. Null where it takes the focus
  * in as a window does: opened by a key, from text being written, or for

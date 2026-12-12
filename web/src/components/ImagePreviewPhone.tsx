@@ -3,8 +3,7 @@ import { PictureCloseIcon, PictureDownloadIcon, PictureShareIcon } from "@/icons
 import styles from "./ImagePreviewDialog.module.css";
 
 /**
- * A phone's picture view's head and foot, as Notion's Android app (seen
- * 2026-12-02 on a Galaxy A90 at 411 wide, a page of three pictures, twice):
+ * A phone's picture view's head and foot:
  * on the page's ground, a head 56 high over a line with its × at the start
  * and where the picture stands among the page's in the middle ("3개 중 1번째",
  * bold), and a foot 44 high under a line with share and download spaced
@@ -60,15 +59,14 @@ export function usePhonePictureTaps(on: { single(): void; double(x: number, y: n
   };
 }
 
-/** A double tap's zoom, as Notion's app: 100% to 175%, on to 300%, and back to 100% (seen twice from the middle). */
+/** A double tap's zoom: 100% to 175%, on to 300%, and back to 100% (seen twice from the middle). */
 export function phoneTappedZoom(zoom: number) {
   return zoom < 175 ? 175 : zoom < 300 ? 300 : 100;
 }
 
 /**
  * The picture's shift on a phone, in the screen's pixels: held so its edges
- * come no further in than the screen's, as Notion's app holds a zoomed
- * picture, and none while it fits.
+ * come no further in than the screen's, and none while it fits.
  */
 export function phoneHeldShift(shift: { x: number; y: number }, zoom: number, box: { width: number; height: number }, room: { width: number; height: number }) {
   const scale = zoom / 100;
@@ -83,8 +81,7 @@ export function canSharePictures() {
 }
 
 /**
- * Hands the shown picture to the device's share sheet as a file, as Notion's
- * app shares the picture itself; where files can't be shared, its address.
+ * Hands the shown picture to the device's share sheet as a file; where files can't be shared, its address.
  */
 export async function sharePicture(src: string, name: string) {
   try {

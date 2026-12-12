@@ -4,6 +4,8 @@
   "addRelationFirst": "Lägg till en relationsegenskap först",
   "choose": "Välj",
   "calculate": "Beräkna",
+  "rollupTargetTypeChangedBand": "Egenskapen som den här sammanslagningen bygger på har fått en ny typ. Välj den egenskapen igen för att åtgärda det.",
+  "rollupTargetTypeChangedTip": "Egenskapen som den här sammanslagningen bygger på har fått en ny typ. Redigera egenskapen för att åtgärda det.",
   "cancelRelationCreation": "Avbryt relationsskapande",
   "defaultOptionName": "Alternativ",
   "formula": "Formel",

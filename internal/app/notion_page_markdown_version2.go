@@ -98,7 +98,7 @@ func notionMarkdownVersion2Language(language string) string {
 // notionMarkdownVersion2SpanText writes a span as the API's "v2" does, in
 // the discussions its words were left on where it names them (discussions,
 // "" for none: notionMarkdownDiscussed).
-func notionMarkdownVersion2SpanText(span graphTextSpan, discussions string) string {
+func notionMarkdownVersion2SpanText(span graphTextSpan, discussions string, unlinked bool) string {
 	var body string
 	switch {
 	case graphTextSpanIsEquation(span):
@@ -112,7 +112,7 @@ func notionMarkdownVersion2SpanText(span graphTextSpan, discussions string) stri
 		body = strings.ReplaceAll(span.Text, "</code>", notionMarkdownVersion2CodeClose)
 		body = "<code>" + strings.ReplaceAll(body, "\n", notionMarkdownCodeBreak) + "</code>"
 	default:
-		body = notionMarkdownVersion2EscapedText(span.Text)
+		body = notionMarkdownSpanWords(span, notionMarkdownVersion2EscapedText, unlinked)
 	}
 	if body == "" {
 		return ""
@@ -190,9 +190,9 @@ func notionMarkdownFlavoredSpanText(span graphTextSpan, mentions notionMarkdownM
 	case mentions.APIForm:
 		return notionMarkdownAPISpanText(span, mentions.discussionsOf(span))
 	case mentions.Version2:
-		return notionMarkdownVersion2SpanText(span, mentions.discussionsOf(span))
+		return notionMarkdownVersion2SpanText(span, mentions.discussionsOf(span), !mentions.BareWords)
 	}
-	return notionMarkdownSpanText(span)
+	return notionMarkdownSpanText(span, !mentions.BareWords)
 }
 
 var (

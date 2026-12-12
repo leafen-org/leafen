@@ -4,6 +4,8 @@
   "addRelationFirst": "Tambah sifat hubungan dahulu",
   "choose": "Pilih",
   "calculate": "Kira",
+  "rollupTargetTypeChangedBand": "Sifat sasaran gulungan ini mempunyai jenis baharu. Pilih semula sifat itu untuk membetulkannya.",
+  "rollupTargetTypeChangedTip": "Sifat sasaran gulungan ini mempunyai jenis baharu. Edit sifat itu untuk membetulkannya.",
   "cancelRelationCreation": "Batal penciptaan hubungan",
   "defaultOptionName": "Pilihan",
   "formula": "Formula",

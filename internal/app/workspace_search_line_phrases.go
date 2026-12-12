@@ -13,14 +13,14 @@ import (
 // Words side by side — a phrase in quotes, a joined run (workspace_search_joined.go)
 // — stand in one line of a page's search text: a block, its own line breaks
 // being spaces there (searchBlockText), or a sub-page's title, a database's
-// name, a table's row (workspace_search_child_lines.go). Notion's search holds
-// them so: for "qzxbor vemlak" in quotes it lists the block holding those words
+// name, a table's row (workspace_search_child_lines.go): for "qzxbor
+// vemlak" in quotes a search lists the block holding those words
 // side by side, and the one holding them across a line break inside it, but
 // no page holding "qzxbor." at a paragraph's end and "vemlak" at the next
 // one's start, with or without the mark, in its search window and through its
 // agent's search tool alike; typed without quotes, such a page stands among
-// those holding the words apart, below the block holding them side by side
-// (seen 2026-12-07 on synthetic pages). The index reads a chunk's lines as one
+// those holding the words apart, below the block holding them side by
+// side. The index reads a chunk's lines as one
 // run of words, so it finds a phrase across a line's end too: a chunk it finds
 // one in is read again, line by line.
 

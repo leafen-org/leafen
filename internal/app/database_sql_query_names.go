@@ -2,11 +2,9 @@ package app
 
 import "strings"
 
-// A quoted name in a query names a property's column by its exact name, as
-// Notion names properties: one data source may hold "Price" and "price",
-// and Notion's API tells them apart by case, finding neither as "PRICE"
-// (measured 2026-11-19 on the public API: a number "Price" and a formula
-// "price" in one data source, each filtered by its own name only). SQLite
+// A quoted name in a query names a property's column by its exact name: one
+// data source may hold "Price" and "price", and the API tells them apart by
+// case, finding neither as "PRICE". SQLite
 // reads names without case, so where a quoted name would reach another
 // property's column than the one it names, the query is given that column
 // or refused here:

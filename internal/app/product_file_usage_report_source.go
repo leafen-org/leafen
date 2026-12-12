@@ -96,7 +96,7 @@ func loadProductFileUsageReportPendingWindow(
 	rows := []storedProductFileUsageReportPendingSource{}
 	err := app.DB().NewQuery(`
 		SELECT [[upload_id]] AS [[id]],[[workspace_id]],[[original_name]] AS [[name]],
-			[[content_type]],[[total_size]] AS [[size]],[[status]],[[created_at]],[[cleanup_due_at]]
+			[[content_type]],[[received_bytes]] AS [[size]],[[status]],[[created_at]],[[cleanup_due_at]]
 		FROM {{leafen_file_uploads}} INDEXED BY [[idx_leafen_file_usage_report_uploads]]
 		WHERE [[workspace_id]]={:workspaceId} AND [[upload_id]]>{:after}
 			AND [[status]] IN ('pending','settling','cleanup_pending') AND [[file_id]]=''

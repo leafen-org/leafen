@@ -1,5 +1,5 @@
 // A block's "+" makes a line and opens the "/" menu on it, its own words the
-// menu's filter, as Notion's does (seen 2026-10-18): typing narrows the menu,
+// menu's filter: typing narrows the menu,
 // a choice turns the line into the block, Escape leaves the words a line.
 // The line may take the caret after the request.
 
@@ -19,9 +19,8 @@ export function takeSlashLine(blockId: string) {
 
 /**
  * Whether a press beside the "+" line's menu went on to another field — the page's title, a property's value — and
- * put the caret there: its closing then leaves it there, the line's blank staying behind, as Notion's (2026-11-26 in
- * Chrome at 1440, two tabs at two times, judged by the screen and one letter after the press with nothing run in the
- * page before it: the title pressed took the letter). Escape, Tab and a press on the editor's own words keep the
+ * put the caret there: its closing then leaves it there, the line's blank staying behind (the title pressed takes
+ * the letter typed next). Escape, Tab and a press on the editor's own words keep the
  * editor, which takes the focus back.
  */
 export function pressLeftForField(editor: Element) {

@@ -1,0 +1,327 @@
+.menuSelect {
+  position: relative;
+  display: block;
+  min-width: 0;
+  width: 100%;
+}
+/* A choice in a panel or a form: 30px high, rounded 6, 1px of the subtle border (--border-subtle) round the soft ground
+   (--bg-soft), its 14px words 8px in and a 16px ⌄ in the tertiary icon color 8px from its end. A choice with a look
+   of its own (buttonClassName) keeps its own words' weight and ⌄; a filter rule's are outlined buttons
+   (DatabaseAdvancedFilterEditor .choice, DateFilterEditor's relative date). So does a place's own rule for its
+   choices' button (an AppSelect given its look by className, as the developer portal's `.select button`): the field
+   look's columns are one class strong, over the button's own above and under any place's rule. */
+.menuSelectButton {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12px;
+  gap: 6px;
+  align-items: center;
+  width: 100%;
+  /* A form that sets its fields taller says so with --select-height. */
+  height: var(--select-height, 30px);
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: var(--bg-soft);
+  color: var(--text-default);
+  font-size: 14px;
+  text-align: start;
+}
+.menuSelectButton:has(.menuSelectIcon:not(:empty)) {
+  grid-template-columns: 18px minmax(0, 1fr) 12px;
+}
+.fieldLook { grid-template-columns: minmax(0, 1fr) 16px; gap: 8px; }
+.fieldLook:has(.menuSelectIcon:not(:empty)) { grid-template-columns: 18px minmax(0, 1fr) 16px; }
+.fieldLook > svg { width: 16px; height: 16px; color: var(--icon-tertiary); }
+/* Pointed at or open, its edge stays and its ground takes the hover tint; reached by the keys, it rings 2px clear of
+   itself in the input ring — a filter rule's selects. */
+.menuSelectButton:hover,
+.menuSelectButton[aria-expanded="true"] {
+  background-image: linear-gradient(var(--bg-hover), var(--bg-hover));
+  outline: none;
+}
+.menuSelectButton:focus-visible {
+  outline: none;
+  box-shadow: var(--name-field-ring-focus-apart);
+}
+.menuSelectButton:disabled {
+  opacity: 0.46;
+  cursor: default;
+}
+.menuSelectIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  color: var(--icon-secondary);
+}
+.menuSelectLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.menuSelectLabel[data-placeholder="true"] {
+  color: var(--text-tertiary);
+}
+/* A choice with a line under it: the name, then a smaller grey sentence
+   that may wrap. */
+.menuSelectLabel[data-described="true"] {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 0;
+  white-space: normal;
+}
+.menuSelectDescription {
+  color: var(--text-tertiary);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.menuSelectNote {
+  color: var(--accent-blue);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.menuSelectMenu {
+  position: absolute;
+  z-index: 1003;
+  top: calc(100% + 4px);
+  inset-inline-start: 0;
+  display: flex;
+  flex-direction: column;
+  width: max(100%, 220px);
+  max-height: 270px;
+  overflow: hidden;
+  /* How far in its choices stand. They scroll from edge to edge of the
+     list, this far in inside what scrolls, so a scrollbar that takes room
+     stands at the list's own end and one drawn over them takes none; a
+     list whose choices stand nearer its edge says so with --select-inset. */
+  --select-inset: 6px;
+  padding: 0;
+  border-radius: var(--radius-menu);
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-menu);
+}
+.menuSelectMenu:focus {
+  outline: none;
+}
+.menuSelectSearch {
+  flex: 0 0 auto;
+  padding: calc(var(--select-inset) + 2px) calc(var(--select-inset) + 2px) 0;
+}
+/* Its words --select-search-words into its box, 9px unless a list says
+   otherwise; its 1px edge is a ring drawn outside the box
+   (--name-field-ring), not a border, so all that room is padding. A list's
+   search says only where its words stand, never its padding, so the edge is
+   counted here once for every list. */
+.menuSelectSearch > input {
+  width: 100%;
+  height: 30px;
+  padding: 1px var(--select-search-words, 9px);
+  border: 0; box-shadow: var(--name-field-ring);
+  border-radius: 5px;
+  outline: none;
+  background: var(--name-field-bg);
+  color: var(--text-default);
+  font: inherit;
+  font-size: 13px;
+}
+/* Focused, a 2px blue ring: its blue edge and 1px more outside, as the
+   searches in lists have. */
+.menuSelectSearch > input:focus-visible {
+  box-shadow: var(--name-field-ring-focus);
+}
+.menuSelectOptions {
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--select-inset);
+}
+/* Nothing found, said: a menu row's height and type, in gray. */
+.menuSelectEmpty {
+  display: flex;
+  align-items: center;
+  min-height: var(--menu-row-height);
+  margin: 0;
+  padding: var(--menu-row-padding);
+  color: var(--text-secondary);
+  font-size: var(--menu-row-font-size);
+  line-height: var(--menu-row-line-height);
+}
+/* Under a kept head (a time zone list), its words 14px further in on a 28px
+   row of 120% lines. */
+.menuSelectEmpty[data-under-head="true"] {
+  min-height: 28px;
+  padding-block: 0;
+  padding-inline: 22px 8px;
+  line-height: 120%;
+}
+.menuSelectOption {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 16px;
+  gap: 7px;
+  align-items: center;
+  width: 100%;
+  min-height: 30px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  color: var(--text-secondary);
+  font-size: 13px;
+  text-align: start;
+}
+.menuSelectOption:hover,
+.menuSelectOption:focus-visible,
+.menuSelectOption[data-active="true"] {
+  background: var(--bg-hover);
+  color: var(--text-default);
+  outline: none;
+}
+/* A choice the keyboard moved to is also ringed. */
+.menuSelectOption[data-active="true"][data-focus-visible="true"] { box-shadow: var(--keyboard-focus-ring); }
+.menuSelectOption:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.menuSelectIcon svg,
+.menuSelectOption svg {
+  flex: 0 0 auto;
+}
+.settingMenu .menuSelectOption { min-height: 28px; }
+.settingMenu .menuSelectOption:not(:has(.menuSelectIcon:not(:empty))) { grid-template-columns: minmax(0, 1fr) 16px; }
+.settingMenu .menuSelectIcon:empty { display: none; }
+
+.settingMenu:has(.menuSelectSearch) { max-height: 70vh; }
+
+/* A settings window row's list, and a property setting's in its column
+   menu, as a number's format and decimal places with the first lit as it
+   opens: 4px in, 28px rows a pixel apart rounded 6px, 14px type 8px in and
+   in the text color, the check 16px 8px from the end; a choice that names
+   itself twice (a language) is 45px, its second name 12px in gray under
+   it.
+   The list keeps its width whatever the scrollbar: its choices scroll from
+   edge to edge of it, their 4px in inside what scrolls, so a scrollbar
+   that takes room (a mouse's, always shown, 15px) stands at the list's end
+   and its foot and narrows the choices, and one drawn over them takes
+   none. */
+.settingsRowMenu { padding: 0; }
+/* The time zone list: its search 28px high, 12px in from the list's edges,
+   then gray headings over the choices. */
+.settingsRowMenu .menuSelectSearch { padding: 13px 12px 2px; }
+/* Its words 6px into its box, the 1px edge a ring outside it, as the
+   number formats' and code languages' searches. */
+.settingsRowMenu .menuSelectSearch > input { --select-search-words: 6px; height: 28px; border-radius: 6px; font-size: 14px; }
+/* A property setting's search, as a number's formats: its box 12px in from the list's top and edges and from the first choice. */
+.settingMenu.settingsRowMenu .menuSelectSearch { padding: 12px 12px 8px; }
+/* A group's head: its 12px/500 name centred in a menu group's head
+   (--menu-label-line-height), as high as the list's 12px status mark beside it
+   on the name's baseline. The date window's zone heads take the same line
+   (PropertyDateEditor.module.css .zoneGroupLabel). */
+.groupHeadLine {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: var(--menu-label-line-height);
+}
+.menuSelectGroup {
+  composes: groupHeadLine;
+  flex-shrink: 0;
+  padding: 14px 8px 8px;
+  color: var(--text-secondary);
+}
+/* The list's first heading; a long list's lines each stand in a box of their own (MenuSelect's usePickerWindow). */
+.menuSelectGroup[data-first="true"] { padding-top: 11px; }
+/* A later head stands 14px under the choice above it; a settings list's 1px
+   between lines is part of it. */
+.settingsRowMenu .menuSelectGroup:not([data-first="true"]) { padding-top: 13px; }
+.menuSelectLine { display: flex; flex-direction: column; }
+/* A line between parts of a list with no heading. */
+.menuSelectDivider { flex-shrink: 0; height: 1px; margin: var(--menu-divider-margin); background: var(--menu-divider); }
+.settingsRowMenu .menuSelectOptions { display: flex; flex-direction: column; gap: 1px; padding: 4px; }
+/* A view setting's property list: its search 12px in all round with its
+   words 6px in, the choices 12px under it, each its 20px icon 12px in and
+   its name 8px past it. */
+.propertyChoiceMenu .menuSelectSearch { padding: 12px 12px 8px; }
+.propertyChoiceMenu .menuSelectSearch > input { --select-search-words: 6px; }
+.settingsRowMenu.propertyChoiceMenu .menuSelectOption { grid-template-columns: 20px minmax(0, 1fr) 16px; padding-block: 0; padding-inline: 12px 8px; }
+/* Its 20px slot holds the 19.2 mark 12.4 in; the base 18px slot drew it a pixel early. */
+.settingsRowMenu.propertyChoiceMenu .menuSelectIcon { display: inline-flex; justify-content: center; width: 20px; height: 20px; color: var(--text-default); }
+/* Unticked, a name runs to 8px from the row's end, as a filter rule's property list. */
+.settingsRowMenu.propertyChoiceMenu.unmarkedChoices .menuSelectOption { grid-template-columns: 20px minmax(0, 1fr); }
+.settingsRowMenu .menuSelectOption {
+  flex-shrink: 0;
+  grid-template-columns: minmax(0, 1fr) 16px;
+  gap: 8px;
+  min-height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+}
+.settingsRowMenu .menuSelectIcon { display: none; }
+/* Choices by their icons (MenuSelect choiceIcons): the 20px icon 8px in and in the text color, the
+   name 8px past it. */
+.settingsRowMenu.iconChoices .menuSelectOption { grid-template-columns: 20px minmax(0, 1fr) 16px; }
+.settingsRowMenu.iconChoices .menuSelectIcon { display: inline-flex; width: 20px; height: 20px; color: var(--text-default); }
+.settingsRowMenu .menuSelectOption > svg { width: 16px; height: 16px; }
+/* A two-line row's lines start 3px down, one under the other, its check by the first (the date formats). */
+.settingsRowMenu .menuSelectOption[data-described="true"] > svg { align-self: start; margin-top: 7px; }
+.settingsRowMenu .menuSelectLabel[data-described="true"] { min-height: 45px; justify-content: flex-start; gap: 0; padding: 3px 0 0; }
+.settingsRowMenu .menuSelectDescription { color: var(--text-secondary); font-size: 12px; line-height: 16px; }
+/* A described choice by its icon: 8px in all round, the 20px icon a pixel
+   down, the name 8px past it, its sentence 4px under in 12px grey, a note
+   2px under that in 12px blue at 500, the check 3px down at the end, lines
+   1.2 high. */
+.settingsRowMenu .menuSelectOption[data-described="true"]:has(> .menuSelectIcon:not(:empty)) {
+  grid-template-columns: 20px minmax(0, 1fr) 16px;
+  align-items: start;
+  padding: 8px;
+}
+.settingsRowMenu .menuSelectOption[data-described="true"] > .menuSelectIcon:not(:empty) {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--text-default);
+}
+/* Told by the icon beside them, not by a :has() on the option before them
+   (such a rule had every element put in the app work out more of its styles
+   again, AppShell .main). */
+.settingsRowMenu .menuSelectOption[data-described="true"] > svg:has(~ .menuSelectIcon:not(:empty)),
+:where(.settingsRowMenu) .menuSelectOption[data-described="true"] > svg:nth-child(n + 2 of .menuSelectIcon:not(:empty), svg) { margin-top: 3px; }
+.settingsRowMenu .menuSelectOption > .menuSelectLabel[data-described="true"]:has(~ .menuSelectIcon:not(:empty)),
+.settingsRowMenu .menuSelectOption:has(> .menuSelectIcon:not(:empty)) > .menuSelectLabel[data-described="true"] {
+  min-height: 0;
+  gap: 4px;
+  padding: 0;
+  line-height: 16.8px;
+}
+.settingsRowMenu .menuSelectOption:has(> .menuSelectIcon:not(:empty)) .menuSelectDescription { line-height: 16.8px; }
+.settingsRowMenu .menuSelectOption:has(> .menuSelectIcon:not(:empty)) .menuSelectNote { margin-top: -2px; font-weight: 500; line-height: 16.8px; }
+
+/* A plain list (MenuSelect plain), as the filter conditions and sort directions. */
+.menuSelectMenu.plainMenu { --select-inset: 4px; margin-top: -4px; border-radius: 10px; }
+.menuSelectMenu.plainMenu.plainSpaced { margin-top: 0; }
+.plainMenu .menuSelectOptions { display: flex; flex-direction: column; gap: 1px; }
+.menuSelectOption.plainOption {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  min-height: 28px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+}
+.menuSelectOption.plainOption > .menuSelectIcon { display: none; }
+.menuSelectOption.plainOption.plainTicked { grid-template-columns: minmax(0, 1fr) 16px; gap: 8px; }
+.menuSelectOption.plainTicked > svg { width: 16px; height: 16px; }
+
+/* A sentence in the list runs on to more lines, broken between words, in
+   the list's own width (after the lists' own rows, whose padding it
+   overrides). */
+.menuSelectOption[data-wraps="true"] { padding-block: 4px; }
+.menuSelectOption[data-wraps="true"] .menuSelectLabel {
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}

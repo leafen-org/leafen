@@ -13,8 +13,8 @@ import (
 // at its end. At the start of a block's text (AtStart) it is the block after
 // the break, the block the break was suggested in: it takes the new block's
 // text, if any went in, at its start and keeps its id, kind, formatting and
-// comments, as rejecting anything puts back what was there (Notion's own
-// reject of a line break does nothing, seen 2026-11-22). The block that goes
+// comments, as rejecting anything puts back what was there. The block that
+// goes
 // hands the blocks inside it to the block kept — after the kept block's own
 // at the end, before them at the start — and a break suggested at its end
 // now ends the block kept.
@@ -133,8 +133,8 @@ func (join suggestionSplitJoin) text(app core.App, pageID, actorID string) error
 // startSplitBlockContent is the content of the new block a break at the
 // start of a block's text puts before it, of the given kind: a list item of
 // the block's own kind takes its box and number as Enter at a line's start
-// does while editing (nativeTiptapKeys.ts) — Notion's empty to-do before a
-// checked one is checked while suggesting too (seen 2026-11-22).
+// does while editing (nativeTiptapKeys.ts) — an empty to-do before a
+// checked one is checked while suggesting too.
 func startSplitBlockContent(anchor structuralBlockMetadata, blockType string) (json.RawMessage, error) {
 	content := map[string]any{}
 	if blockType == anchor.Type {

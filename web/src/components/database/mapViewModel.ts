@@ -61,9 +61,8 @@ function clampCamera(camera: MapCamera): MapCamera {
 }
 
 /**
- * A map with nothing on it looks at the United States from where Notion's
- * new map does, whatever its size (seen 2026-11-09 at 684×400 and 939×400:
- * MapLibre's center 40°N 100°W at zoom 3.5, its tiles 512px — 4.5 here).
+ * A map with nothing on it looks at the United States, whatever its
+ * size.
  */
 const EMPTY_MAP_CAMERA: MapCamera = { ...mercator(40, -100), zoom: 4.5 };
 
@@ -73,10 +72,9 @@ export function unitedStatesCamera(viewport: MapViewport): MapCamera {
 }
 
 /**
- * The camera that shows every pin, as Notion's map opens (seen 2026-11-03,
- * MapLibre at 684×400): the pins' bounds in the middle with 25px around
- * them, no closer than the map goes — so one place, or several at one spot,
- * opens at the closest zoom, its streets and buildings in sight.
+ * The camera that shows every pin: the pins' bounds in the middle with 25px
+ * around them, no closer than the map goes — so one place, or several at
+ * one spot, opens at the closest zoom, its streets and buildings in sight.
  */
 export function fitCamera(points: readonly MapWorldPoint[], viewport: MapViewport, padding = 25): MapCamera {
   const width = Math.max(1, viewport.width - padding * 2);

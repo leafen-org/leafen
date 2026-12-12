@@ -58,6 +58,10 @@ func getMCPTeams(
 	if err != nil {
 		return nil, notionMCPGetTeamsOutput{}, err
 	}
+	// None listed because none lets its client in says so (mcp_client_unapproved.go).
+	if authority.heldEverywhereByClientApproval() {
+		return nil, notionMCPGetTeamsOutput{}, errMCPClientNotApproved
+	}
 	query := strings.ToLower(strings.TrimSpace(input.Query))
 	if utf8.RuneCountInString(query) > mcpDirectoryQueryMaxRunes {
 		return nil, notionMCPGetTeamsOutput{}, mcpInvalid("query is at most %d characters", mcpDirectoryQueryMaxRunes)

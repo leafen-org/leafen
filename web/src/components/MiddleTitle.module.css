@@ -1,5 +1,5 @@
 /* A searched title (MiddleTitle): its start gives way, its end keeps up to
-   half the line, each cut with "…" (Notion's, seen 2026-11-12). Spaces where
+   half the line, each cut with "…". Spaces where
    the two meet stay, as in the title written whole. It takes its whole line,
    so the end's half is the line's: sized to its words, a title that fits had
    its end held to half of itself and cut ("w667 결…" for "w667 결과 4"). */
@@ -46,7 +46,7 @@
   flex: none;
   max-width: 50%;
 }
-/* A title that fits its line reads whole, in one piece as Notion's
+/* A title that fits its line reads whole, in one piece
    (MiddleTitle watchFit): drawn in two, the end held to half the line cut a
    title that fit. */
 .title[data-fits] > .whole {

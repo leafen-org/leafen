@@ -35,5 +35,9 @@ func (output *leafenMCPNotionMigrationItemsOutput) showTitles() {
 	}
 	for index := range output.Databases {
 		output.Databases[index].Title = notionMigrationShownTitle(output.Databases[index].Title, "database")
+		// A template is a page: one with no name reads as one.
+		for template := range output.Databases[index].Templates {
+			output.Databases[index].Templates[template].Name = notionMigrationShownTitle(output.Databases[index].Templates[template].Name, "page")
+		}
 	}
 }

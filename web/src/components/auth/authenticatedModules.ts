@@ -1,5 +1,7 @@
 import { useEffect } from "react";
+import { desktopLandingHere } from "@/lib/desktopLanding";
 import { withLoadDeadline } from "@/lib/lazyScreen";
+import { chooserAtRoot } from "@/lib/pagesEntrance";
 import { fetchAhead } from "@/lib/startSettled";
 /**
  * The signed-in product's code, downloaded only once someone is signed in or
@@ -26,16 +28,32 @@ export function loadAuthenticatedSession() {
 }
 
 /**
+ * The session's code with the server's service chooser's, where this client
+ * shows the chooser — a browser's root, a Mac or Windows app window
+ * (lib/pagesEntrance.ts, lib/desktopLanding.ts) — for a way in that may land
+ * on it (a first setup, a sign-in at the root): the chooser then draws in the
+ * same pass as the step before it, with no loading screen between them while
+ * its code comes.
+ */
+export function loadSessionWithChooser() {
+  return loadAuthenticatedSession().then(async (module) => {
+    if (chooserAtRoot() || desktopLandingHere()) await module.preloadServiceChooser();
+    return module;
+  });
+}
+
+/**
  * Drawn beside a way in (the log-in, invitation or setup screen): once that
- * screen's start has settled, the signed-in product's code comes ahead, while
+ * screen's start has settled, the signed-in product's code — and the service
+ * chooser's, where this client shows it — comes ahead, while
  * the person types, so that signing in doesn't wait for it. Its words alone
  * no longer bring it with them (start-chunks.mjs), and an invitation's name
  * screen otherwise showed its "Join" in 2.0 s and then waited 2.2 s for the
- * next screen over an 11 Mbps link (2026-11-29).
+ * next screen over an 11 Mbps link.
  */
 export function SignedInCodeAhead() {
   useEffect(() => {
-    fetchAhead(() => void loadAuthenticatedSession().catch(() => undefined));
+    fetchAhead(() => void loadSessionWithChooser().catch(() => undefined));
   }, []);
   return null;
 }

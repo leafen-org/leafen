@@ -8,7 +8,7 @@ import (
 )
 
 // The developer bar and the page menu's "개발자" that the Developer item's
-// "개발자 기능 활성화" shows, as Notion's (seen 2026-10-02), name the person,
+// "개발자 기능 활성화" shows name the person,
 // the open workspace and the open page by the IDs the Notion-compatible API
 // knows them by, which the server makes from their own IDs
 // (notion_*_identity.go). A workspace or page the person can't open is left

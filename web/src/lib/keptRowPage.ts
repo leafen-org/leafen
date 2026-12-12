@@ -43,12 +43,10 @@ const latelyKey = (session: Pick<Session, "user">, rowId: string) => `${session.
 
 /**
  * A row page read here within the last minute, which its page opening again
- * draws at once, its own read going at once behind it (StandaloneRowPage), as
- * Notion's opens a page it has just read: in a side peek, a relation's row of
- * another source opened again drew its content 95–108 ms after the press
- * (seen 2026-12-07 in Chrome at 1440, CPU ×1, five presses; 329–380 ms the
- * first time), where ours, read anew each time, drew it 185–195 ms after on a
- * NAS-class server. Older, it may be behind what changed meanwhile; a page the
+ * draws at once, its own read going at once behind it (StandaloneRowPage), so
+ * a page just read opens again at once (read anew each time, it drew 185–195
+ * ms after the press on a NAS-class server). Older, it may be behind what
+ * changed meanwhile; a page the
  * server refuses lets it go (rowPageInPlaceOf).
  */
 export function rowPageReadLately(session: Pick<Session, "user">, rowId: string): DatabaseRowPageSnapshot | null {

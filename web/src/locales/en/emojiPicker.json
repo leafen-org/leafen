@@ -93,7 +93,8 @@
       "or": "or",
       "placeholder": "Paste an image link…",
       "next": "Next",
-      "noImage": "No image found at this link."
+      "noImage": "No image found at this link.",
+      "pasteAnother": "Try another link with {{mod}}+V."
     },
     "pasteHint": "or {{mod}}+V to paste an image or link",
     "pasteLinkHint": "Paste an image link with {{mod}}+V",

@@ -1,0 +1,42 @@
+{
+  "pages": "Sider",
+  "pagesKinds": "Verktøy som Notion · Confluence · Coda",
+  "messenger": "Meldingsapp",
+  "messengerKinds": "Verktøy som Slack · Microsoft Teams · Discord",
+  "building": "Under bygging",
+  "messengerBuilding": "Meldingsappen bygges. Når den er klar, åpnes den her.",
+  "opening": "Åpner i nettleseren …",
+  "opened": "Åpnet i nettleseren.",
+  "openFailed": "Kunne ikke åpne det i nettleseren. Trykk på nytt.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "En nyere versjon er klar"
+  },
+  "status": {
+    "ownHere": "Denne datamaskinen er serveren · bare denne datamaskinen åpner den",
+    "ownOutside": "Denne datamaskinen er serveren · andre enheter åpner den på {{address}}",
+    "ownAway": "Serveren på denne datamaskinen svarer ikke",
+    "server": "Tilkoblet {{server}}",
+    "serverAway": "{{server}} svarer ikke. Når den gjør det, kan du åpne den.",
+    "thisComputer": "Denne datamaskinen",
+    "choose": "Server som skal åpnes",
+    "addServer": "Legg til enda en server",
+    "openOwnSpace": "Åpne mitt eget område på denne datamaskinen",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} og 1 til",
+    "moreWorkspaces_other": "{{names}} og {{count}} til"
+  },
+  "preferences": "Denne datamaskinen",
+  "close": "Lukk",
+  "handedOver": {
+    "title": "Sider åpnes nå i nettleseren",
+    "opened_one": "Fanen du hadde åpen, ble åpnet i nettleseren slik den var.",
+    "opened_other": "De {{count}} fanene du hadde åpne, ble åpnet i nettleseren slik de var.",
+    "unopened_one": "En fane fra en konto som ikke lenger er logget på denne appen, ble ikke åpnet.",
+    "unopened_other": "{{count}} faner fra kontoer som ikke lenger er logget på denne appen, ble ikke åpnet.",
+    "left_one": "En side med tekst serveren ikke tok imot, blir bare liggende på denne enheten.",
+    "left_other": "{{count}} sider med tekst serveren ikke tok imot, blir bare liggende på denne enheten.",
+    "noticesMac": "Varsler kommer fortsatt fra Leafen i menylinjen.",
+    "noticesWindows": "Varsler kommer fortsatt fra Leafen i varselfeltet på oppgavelinjen."
+  }
+}

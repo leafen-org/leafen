@@ -1,9 +1,7 @@
 import { parseStored, personValue, storePersonValue } from "@/lib/browserStorage";
 import { blockDefKey, type BlockDef } from "./blockDefinitions";
 
-// "추천" at the head of "/" and "+", as Notion's (read 2026-11-18 from the
-// store its page keeps and the menu it draws, and foretold right in Chrome:
-// picking 제목1 while suggesting put it first, ahead of 할 일 목록): each row
+// "추천" at the head of "/" and "+": each row
 // picked counts once with the time it was picked, and its score is that count
 // times the weight of how long ago — 100 within 4 hours, then 80, 70, 60, 50,
 // 40 and 30 within 12 hours, a day, 3 days, a week, 2 weeks and 4 weeks, 20
@@ -11,14 +9,13 @@ import { blockDefKey, type BlockDef } from "./blockDefinitions";
 // picked in. Four rows are taken from the menu's own rows, best first, and
 // "추천" has none until four of them were picked. On an empty line a "전환"
 // or "작업" row is not taken; after words it is, but four of what makes or
-// colors must be there besides. Notion's "AI 노트" and "HTML" lead whatever
-// was picked, taking places of the four: Leafen leaves AI 노트 out (no AI in
-// the editor) and keeps its place, and its HTML embed stands for
-// "HTML" where the build has the app platform, for a member of the page's
-// workspace, not a guest (slashHtmlLead). Rows the menu doesn't show
-// there, as while suggesting, still take their places, so suggesting lists
-// two (seen 2026-11-18: 할 일 목록·제목3, then 제목1·할 일 목록). Notion keeps
-// the picks per browser for every account on it; Leafen keeps each person's.
+// colors must be there besides. Two leads take places of the four whatever
+// was picked: the first held empty and never shown (no AI row: no AI in the
+// editor), then the HTML embed where the build has the app platform, for a
+// member of the page's workspace, not a guest (slashHtmlLead). Rows the menu
+// doesn't show there, as while suggesting, still take their places, so
+// suggesting lists two (할 일 목록·제목3, then 제목1·할 일 목록). The picks are
+// each person's own.
 
 const KEY = "leafen:v2:slash-menu-picks";
 const ROWS = 4;
@@ -80,7 +77,7 @@ export function slashSuggestions(offered: readonly BlockDef[], { lineEmpty, html
     return true;
   }).sort(([a], [b]) => rank.get(a)! - rank.get(b)!).slice(0, ROWS).map(([key]) => key);
   const best = taken.length < ROWS || !lineEmpty && counted < ROWS ? [] : taken;
-  // The leads: AI 노트's place (never shown), then the HTML embed.
+  // The leads: a held place (never shown), then the HTML embed.
   const leads: (string | null)[] = [null, ...(html ? [HTML_LEAD] : [])];
   const rest = best.filter((key) => !leads.includes(key));
   const over = Math.max(0, leads.length - (best.length - rest.length));

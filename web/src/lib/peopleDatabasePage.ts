@@ -2,12 +2,9 @@ import { LEAFEN_SYSTEM_USER_ID } from "@/lib/peopleDirectory";
 import { pagePeekHref } from "@/lib/pagePeek";
 
 /**
- * People's icon wherever it is drawn, as Notion's People carries it: the
- * built-in person in a ring in gray (Notion's "/icons/user-circle_gray.svg",
- * seen 2026-11-19 in Chrome at 1440, its Business-trial owner: its search
- * result 19.2px in the 20px slot, its bar's path 18, its title 36, and the
- * lists of sources — "데이터 소스 연결", "관계형 대상" — 19.2 in their 20px
- * box). The server reads its source with it (people_database_icon.go), so
+ * People's icon wherever it is drawn: the built-in person in a ring in gray
+ * (its search result, its bar's path, its title, and the lists of sources —
+ * "데이터 소스 연결", "관계형 대상"). The server reads its source with it (people_database_icon.go), so
  * the lists draw it as a source's own icon (DataSourceMark).
  */
 export const PEOPLE_DATABASE_ICON = "user-circle:gray";
@@ -43,9 +40,8 @@ export function subscribePeopleDatabasePages(listener: () => void) {
 }
 
 /**
- * People beside the page open, as Notion's ⌥-pressed favorite and its
- * "사이드 보기에서 열기" open it (seen 2026-11-16 in Chrome at 1440, in two
- * tabs at two times: `?p=〈People〉&pm=s`, the page left where it was).
+ * People beside the page open, as a ⌥-pressed favorite and its "사이드
+ * 보기에서 열기" open it (`?p=〈People〉&pm=s`, the page left where it was).
  */
 export function peoplePeekHref(pageId: string, mode: "side" | "center" = "side") {
   rememberPeopleDatabasePage(pageId);

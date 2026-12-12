@@ -15,10 +15,10 @@ import (
 // typed, by the rank the app gives the workspace's pages
 // (web/src/lib/pageSearchRank.ts), so that one rule mixes them all: its
 // name, a name starting so, a name holding it, then all its words apart,
-// then some of them — more of them first. Notion's "@" menu and its open
-// list find a row holding only some of the words typed after those holding
-// them all, pages and rows alike (seen 2026-11-24 in two tabs: "vobrel
-// kintaq" listed the rows and pages holding both, then those holding one).
+// then some of them — more of them first: a row holding only some of the
+// words typed comes after those holding them all, pages and rows alike
+// ("vobrel kintaq" lists the rows and pages holding both, then those
+// holding one).
 
 // mentionSearchRank is how well a name answers a typed query, lower first,
 // either side folded as search folds it (foldSearchText: "ＬＩＮＥ" answers
@@ -40,8 +40,7 @@ func mentionSearchRank(name, query string) float64 {
 	}
 	// A word of letters and digits is its parts, a word each: "48271퀩"
 	// finds "퀩 48271" and "48271 퀩" with the names holding it whole, before
-	// "48271" and "48271뷁", as Notion's "@" menu lists them (seen
-	// 2026-11-30), and as search reads it (workspaceSearchKeywordWords).
+	// "48271" and "48271뷁", as search reads it (workspaceSearchKeywordWords).
 	pieces := mentionQueryPieces(tokens)
 	held := 0
 	for index, piece := range pieces {
@@ -56,9 +55,9 @@ func mentionSearchRank(name, query string) float64 {
 	if held > 0 {
 		return 5 + float64(len(pieces)-held)/float64(len(pieces)+1)
 	}
-	// So, above, ab06 finds AB02 (seen 2026-11-05), the last part typed as a
-	// start: "zzqb kv7q" finds "… qxomel", "7q zzqb" only "… q" (seen
-	// 2026-11-24). A word joined of others by a mark ("11/23") is words of
+	// So, above, ab06 finds AB02, the last part typed as a
+	// start: "zzqb kv7q" finds "… qxomel", "7q zzqb" only "… q".
+	// A word joined of others by a mark ("11/23") is words of
 	// its own here, the last of them typed as a start too.
 	if parts := mentionWordParts(query); len(parts) > len(tokens) {
 		words := mentionWordParts(title)
@@ -85,9 +84,9 @@ func mentionNameHolds(name, query string) bool {
 // typed, where that word or part ends: whole. Never inside a word: "@qx"
 // finds "… qx" and "… qxomel", not "… boqxel" nor "… meqx"; "@zorvel qx
 // dintak" only "… qx"; "@561" no "w2561"; "@1234" no "51234", "@7123 zzzq"
-// no "71234 w", "@7123" does — as Notion's "@" menu, page link picker and
-// search find them (seen 2026-11-24 in test workspaces; the app's
-// titleHolds in web/src/lib/pageSearchRank.ts, the search's
+// no "71234 w", "@7123" does — as the "@" menu, page link picker and
+// search find them (the app's titleHolds in web/src/lib/pageSearchRank.ts,
+// the search's
 // searchNumberWord). A piece of a script written without spaces is held
 // anywhere in a run of it, as search finds it (searchPairedScript).
 func mentionNameHoldsPiece(name, piece string, last bool) bool {

@@ -25,8 +25,7 @@ function rowValueEmpty(row: GraphRow, property: GraphProperty) {
 /**
  * The properties a workspace's owner added to People, on a person's profile
  * after "Membership Type", each with its kind's icon and the person's value
- * in their People row (people_database.go), as Notion's profile shows them
- * (seen 2026-11-15): its owner writes the value there, everyone else reads
+ * in their People row (people_database.go): its owner writes the value there, everyone else reads
  * it; one without a value says so as "About" does. They are read again as
  * People changes.
  */

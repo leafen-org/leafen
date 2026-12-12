@@ -130,11 +130,12 @@
     "prepare": "Sediakan peti besi saya",
     "masterNote": "Kata laluan induk anda berasingan daripada kata laluan Leafen anda, dan jika anda melupakannya tiada sesiapa dapat memulihkannya.",
     "prepared": "Disediakan untuk {{email}} · sehingga {{until}}",
-    "steps": {
-      "item1": "Pada skrin log masuk aplikasi Bitwarden, pilih ‘Hos sendiri’ dan masukkan alamat pelayan di atas.",
-      "item2": "Di bawah ‘Cipta akaun’, gunakan e-mel ini dan pilih kata laluan induk baharu.",
+    "signupSteps": {
+      "item1": "Tekan ‘Cipta akaun dalam peti besi web’ di bawah dan pilih kata laluan induk baharu untuk e-mel ini.",
+      "item2": "Pada skrin log masuk aplikasi Bitwarden, pilih ‘Dihoskan sendiri’ dan masukkan alamat pelayan di atas.",
       "item3": "Log masuk dengan e-mel dan kata laluan induk itu."
     },
+    "makeAccount": "Cipta akaun dalam peti besi web",
     "otherEmail": "Guna e-mel lain",
     "made_other": "{{email}} · dibuat {{date}} · {{count}} item",
     "devices": "Peranti",
@@ -146,7 +147,7 @@
     "resetWarning": "Semua kandungan dalam peti besi akan dipadamkan dan tidak boleh dipulihkan. Gunakan ini hanya jika anda terlupa kata laluan induk anda.",
     "resetConfirm": "Padam",
     "keep": "Kekalkan",
-    "footnote": "Jika apl Bitwarden tidak dapat menyambung, ‘Buka tanpa log masuk’ perlu dihidupkan dalam Tetapan → Pelayan → Apl → Penggunaan peti besi. Pentadbir pelayan boleh menghidupkannya.",
+    "footnote": "Jika aplikasi Bitwarden tidak dapat menyambung, ‘Buka tanpa log masuk’ perlu dihidupkan dalam Pentadbir pelayan → Katalog aplikasi → Penggunaan peti besi. Pentadbir pelayan boleh menghidupkannya.",
     "loading": "Memuatkan…",
     "noOrganization": "Peti besi ini digunakan dalam organisasi; bukanya daripada salah satu ruang kerja organisasi itu.",
     "shared": "Peti besi dikongsi",
@@ -297,6 +298,7 @@
       "lossKept": "Fail yang tidak disimpan oleh Leafen (SVG, HTML, fail kosong)",
       "lossKeptWhy": "Tidak dialihkan"
     },
+    "obsidianTitle": "Obsidian (Simpan Jauh)",
     "obsidianSteps": {
       "item1": "Pasang Remotely Save daripada pemalam komuniti Obsidian dan pilih WebDAV sebagai perkhidmatan jauh.",
       "item2": "Masukkan alamat di bawah sebagai alamat pelayan, nama pengguna dan kata laluan app password, jenis pengesahan basic, dan kedalaman ‘hanya menyokong kedalaman 1’.",
@@ -336,6 +338,7 @@
     "unsaved": "Belum disimpan",
     "notSaved": "Gagal menyimpan",
     "notSavedNotice": "Gagal menyimpan fail. Cuba lagi.",
+    "printFailed": "Tidak dapat mencetak. Cuba lagi.",
     "select": "Pilih"
   },
   "hwp-viewer": {
@@ -431,7 +434,7 @@
     "disconnect": "Putuskan sambungan",
     "connected": "Disambungkan dengan e-mel dan token API anda.",
     "notConnected": "Sambungkan akaun anda dengan e-mel dan token API.",
-    "credentialsOff": "Pentadbir perlu membenarkan orang menyambungkan akaun ke app ini dahulu (tetapan app ini dalam Tetapan › Pelayan › App).",
+    "credentialsOff": "Pentadbir perlu membenarkan orang menyambungkan akaun ke aplikasi ini dahulu (tetapan aplikasi dalam Pentadbir pelayan → Katalog aplikasi).",
     "credentialsMissing": "Sambungkan akaun Confluence anda dahulu.",
     "load": "Tunjuk ruang",
     "loadingSpaces": "Membaca ruang tapak…",
@@ -586,11 +589,21 @@
     "printFailed": "Tidak dapat mencetak",
     "downloadFailed": "Gagal muat turun",
     "openElsewhere": "Fail lain dibuka daripada halaman masing-masing: tetingkap ini mengedit fail yang anda buka di sini.",
+    "newElsewhere": "Dokumen baharu dibuat dalam Pustaka → Dokumen Leafen dengan “Dokumen baharu”: tetingkap ini menyunting fail yang anda buka di sini.",
     "exportElsewhere": "Format lain tidak dapat dieksport dari sini. Muat turun fail daripada halamannya, atau cetaknya untuk menyimpannya sebagai PDF."
   },
   "outsideAddress": {
-    "administrator": "Hidupkan Tailscale (alamat awam percuma) di bawah Tetapan → Pelayan → Akses dari luar: Leafen mendapat alamat https, dan alamat ini bertukar kepadanya.",
-    "member": "Sebaik sahaja pentadbir pelayan menghidupkan Tetapan → Pelayan → Akses dari luar, Leafen mempunyai alamat https dan alamat ini bertukar kepadanya. Minta pentadbir pelayan menghidupkannya.",
+    "administrator": "Hidupkan Tailscale (alamat awam percuma) dalam Pentadbir pelayan → Akses dari luar: Leafen mendapat alamat https, dan alamat ini bertukar kepadanya.",
+    "member": "Setelah pentadbir pelayan menghidupkan Pentadbir pelayan → Akses dari luar, Leafen mempunyai alamat https dan alamat ini bertukar kepadanya. Minta mereka melakukannya.",
     "turnOn": "Hidupkan akses luar"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Fail ini rosak atau bukan dokumen PDF.",
+      "docx": "Fail ini rosak atau bukan dokumen Word.",
+      "pptx": "Fail ini rosak atau bukan persembahan PowerPoint.",
+      "hangul": "Fail ini rosak atau bukan dokumen Hangul."
+    },
+    "next": "Muat turun untuk membukanya dengan aplikasi lain."
   }
 }

@@ -7,17 +7,16 @@ import { holdUntilTypingEnds } from "@/lib/typedWrites";
 export type FieldKept = Omit<TypedDraft, "mutationId">;
 
 /**
- * How a field that saves as it is left (richTextCellEngine's commitOn
- * "blur") saves what is typed meanwhile, its caret staying, so a reload or
- * a closed window keeps it, as Notion's row title (seen 2026-11-03: saved
- * while its caret stayed). One whose value is kept on this device at each
- * key (`kept`: a row's page's title) has it put there as the key is typed,
- * and is saved as typed titles are (typedDraftSender.ts): once the typing
- * pauses or ends — Enter, Escape, Tab, ⌘Z, the field left, the window hidden,
- * the page going — under the ID its record holds, so a browser killed
- * mid-word loses nothing. One without saves shortly after the typing stops
- * (TYPED_DRAFT_SAVE_MS), and at once as the typing ends otherwise, the
- * window hides or the page goes, held where typed fields are (typedWrites.ts
+ * How a field that saves as it is left (richTextCellEngine's commitOn "blur")
+ * saves what is typed meanwhile, its caret staying, so a reload or a closed
+ * window keeps it. One whose value is kept on this device at each key
+ * (`kept`: a row's page's title) has it put there as the key is typed, and is
+ * saved as typed titles are (typedDraftSender.ts): once the typing pauses or
+ * ends — Enter, Escape, Tab, ⌘Z, the field left, the window hidden, the page
+ * going — under the ID its record holds, so a browser killed mid-word loses
+ * nothing. One without saves shortly after the typing stops
+ * (TYPED_DRAFT_SAVE_MS), and at once as the typing ends otherwise, the window
+ * hides or the page goes, held where typed fields are (typedWrites.ts
  * holdUntilTypingEnds), as a name's field does (useTypedDraftSave).
  */
 export function fieldTypedSave(save: () => void) {

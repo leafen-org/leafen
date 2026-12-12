@@ -1,9 +1,9 @@
-/* The card a page shows on hover, its mention's or its block's, as Notion's
-   (seen 2026-10-31): 260px, rounded 10px; its 26px icon 21px down and 16px
-   in, the place and the title under it, then its first blocks drawn small
-   (SearchPagePreview's card variant) in a body 76px tall. It takes no
-   pointer, as Notion's (seen 2026-11-24: pointer-events none), so the pointer
-   coming onto it has left the mention, which closes it (useMentionHover). */
+/* The card a page shows on hover, its mention's or its block's: 260px,
+   rounded 10px; its 26px icon 21px down and 16px in, the place and the title
+   under it, then its first blocks drawn small (SearchPagePreview's card
+   variant) in a body 76px tall. It takes no pointer (pointer-events none),
+   so the pointer coming onto it has left the mention, which closes it
+   (useMentionHover). */
 .card {
   position: fixed;
   z-index: 240;
@@ -20,15 +20,13 @@
   pointer-events: none;
 }
 
-/* Nothing under its title but 28px of the card, as Notion's empty page's
-   (measured 2026-11-13: 4px and an empty 24px row). */
+/* Nothing under its title but 28px of the card: 4px and an empty 24px row. */
 .card[data-bare="true"] {
   padding-bottom: 28px;
 }
 
-/* The page's icon in a 26px box, an emoji the box's size, as Notion's
-   preview draws it (seen 2026-12-08 in Chrome at 1440 on a 2x screen: 26 in
-   26, not a smaller box's share). */
+/* The page's icon in a 26px box, an emoji the box's size, not a smaller
+   box's share. */
 .icon {
   display: flex;
   align-items: center;
@@ -82,7 +80,7 @@
   margin-inline: -1.7px 0;
   overflow: hidden;
 }
-/* Its foot fades into the card, as Notion's (seen 2026-10-31). */
+/* Its foot fades into the card. */
 .body::after {
   position: absolute;
   inset-inline-end: 0;
@@ -94,9 +92,9 @@
   pointer-events: none;
 }
 
-/* A page with a picture shows its first instead of its blocks, as Notion's
-   (seen 2026-10-31): the card's width, 84px tall, cut to fill, 4px under
-   the title and 16px over the card's foot. */
+/* A page with a picture shows its first instead of its blocks: the card's
+   width, 84px tall, cut to fill, 4px under the title and 16px over the
+   card's foot. */
 .picture {
   display: block;
   align-self: stretch;
@@ -115,8 +113,8 @@
   margin: 0;
 }
 
-/* A database's card ends in a picture of a table, as Notion's: a small
-   button at the top right over a few ruled rows. */
+/* A database's card ends in a picture of a table: a small button at the top
+   right over a few ruled rows. */
 .table {
   display: flex;
   flex-direction: column;

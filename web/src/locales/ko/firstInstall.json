@@ -22,6 +22,7 @@
   "agentsConnectedBody": "이제 에이전트가 내 권한으로 리펜을 읽고 씁니다.",
   "agentsContinue": "계속",
   "agentsSkipCost": "나중에 사이드바의 워크스페이스 이름 → {{connectAgent}}에서 연결할 수 있습니다.",
+  "agentsSkipCostBrowser": "나중에 브라우저에서 사이드바의 워크스페이스 이름 → {{connectAgent}}에서 연결할 수 있습니다.",
   "managedServer": "조직이 이 컴퓨터가 사용할 서버를 정했습니다.",
   "freshBody": "처음 쓰는 경우. 이 컴퓨터에 리펜을 두고 쓰고, 나중에 다른 곳으로 옮길 수 있습니다.",
   "phoneOnlyBody": "처음 쓰는 경우. 이 폰에 리펜을 두고 써 봅니다. 앱을 닫으면 멈추고, 나중에 다른 곳으로 옮길 수 있습니다.",

@@ -3,12 +3,24 @@ import {
   pagePermanentDeleteOperations,
   type DeletedPageRecoverResponse,
   type DeletedPagesResponse,
+  type PageDeletedPagePurgeInput,
   type PagePermanentDeleteInput,
   type PagePermanentDeleteResponse,
   type TrashEmptyInput,
   type TrashEmptyResponse,
   type TrashLegalHolds,
 } from "./pagePermanentDeleteWire.generated";
+
+/** The pages and databases (by block) a trashed page's band asks a legal hold of. */
+export type TrashLegalHoldsAsked = { pageIds?: readonly string[]; databaseIds?: readonly string[] };
+
+function trashLegalHoldsQuery(asked?: TrashLegalHoldsAsked) {
+  const query = new URLSearchParams();
+  for (const id of asked?.pageIds ?? []) query.append("pageId", id);
+  for (const id of asked?.databaseIds ?? []) query.append("databaseId", id);
+  const text = query.toString();
+  return text ? `?${text}` : "";
+}
 
 type JsonRequest = <T>(
   path: string,
@@ -32,7 +44,7 @@ export function createTrashApi(request: JsonRequest) {
       { method: pagePermanentDeleteOperations.recoverDeletedPage.method, body: "{}" },
       session,
     ),
-    purgeDeletedPage: (session: Session, workspaceId: string, pageId: string, input: PagePermanentDeleteInput) => request<void>(
+    purgeDeletedPage: (session: Session, workspaceId: string, pageId: string, input: PageDeletedPagePurgeInput) => request<void>(
       deletedPagePath(pagePermanentDeleteOperations.purgeDeletedPage, workspaceId, pageId),
       { method: pagePermanentDeleteOperations.purgeDeletedPage.method, body: JSON.stringify(input) },
       session,
@@ -54,8 +66,9 @@ export function createTrashApi(request: JsonRequest) {
       },
       session,
     ),
-    readTrashLegalHolds: (session: Session, workspaceId: string, signal?: AbortSignal) => request<TrashLegalHolds>(
-      deletedPagePath(pagePermanentDeleteOperations.readTrashLegalHolds, workspaceId), { signal }, session,
+    /** Of the whole trash, or of the pages and databases asked alone (a band's own). */
+    readTrashLegalHolds: (session: Session, workspaceId: string, signal?: AbortSignal, asked?: TrashLegalHoldsAsked) => request<TrashLegalHolds>(
+      deletedPagePath(pagePermanentDeleteOperations.readTrashLegalHolds, workspaceId) + trashLegalHoldsQuery(asked), { signal }, session,
     ),
     emptyTrash: (
       session: Session,

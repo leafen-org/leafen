@@ -12,8 +12,7 @@ export function uniqueIdAwaited(value: unknown) {
 /**
  * What an ID reads: its prefix and number, or "...", faint, while its number
  * is on its way — in a table's cell, on a card, on a list's line and on its
- * page alike, as Notion's (seen 2026-11-14 at 1440, dark: three full stops in
- * the ID's own colour, rgb 125,122,117, until the number comes).
+ * page alike.
  */
 export function uniqueIdText(prop: Pick<DbProperty, "config">, value: unknown) {
   if (uniqueIdAwaited(value)) return "...";

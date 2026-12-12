@@ -64,7 +64,7 @@ type mcpWorkspaceListOutput struct {
 }
 
 // mcpWorkspaceListNote is what leafen_list_workspaces says of the list.
-const mcpWorkspaceListNote = "An agent connection reaches all of its person's workspaces, an MCP token its one, as Notion's. " +
+const mcpWorkspaceListNote = "An agent connection reaches all of its person's workspaces, an MCP token its one. " +
 	"Where the connection reaches several, a call that makes something with no page, database or block to put it in — or " +
 	"otherwise names nothing in one workspace — takes workspace_id; a call on a page, database or block works in that one's " +
 	"workspace, and a search covers them all."
@@ -81,6 +81,10 @@ func registerMCPTools(server *mcp.Server, app core.App, surface mcpToolSurface) 
 			authority, err := mcpAuthorityFromContext(ctx)
 			if err != nil {
 				return nil, mcpWorkspaceListOutput{}, err
+			}
+			// None listed because none lets its client in says so (mcp_client_unapproved.go).
+			if authority.heldEverywhereByClientApproval() {
+				return nil, mcpWorkspaceListOutput{}, errMCPClientNotApproved
 			}
 			workspaces, err := listMCPWorkspaces(app, authority)
 			if err != nil {
@@ -208,6 +212,7 @@ func selectMCPWorkspace(
 		ConnectionID: authority.ConnectionID, Stage: "hosted-tool-call",
 	})
 	if errors.Is(err, errMCPClientNotApproved) {
+		authority.used.blockedByClient()
 		return workspaceAuthorization{}, errMCPClientNotApproved
 	}
 	if err != nil {

@@ -4,6 +4,8 @@
   "addRelationFirst": "Voeg eers 'n relasie-eienskap by",
   "choose": "Kies",
   "calculate": "Bereken",
+  "rollupTargetTypeChangedBand": "Die eienskap waarop hierdie rollup gebaseer is, het 'n nuwe tipe. Kies daardie eienskap weer om dit reg te maak.",
+  "rollupTargetTypeChangedTip": "Die eienskap waarop hierdie rollup gebaseer is, het 'n nuwe tipe. Wysig die eienskap om dit reg te maak.",
   "cancelRelationCreation": "Kanselleer relasieskepping",
   "defaultOptionName": "Opsie",
   "formula": "Formule",

@@ -11,9 +11,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A page's updates list each lock and unlock for everyone on its own, as
-// Notion's do (seen 2026-11-10: "본인 〈page〉 블록을 잠갔습니다." and "…블록을
-// 잠금 해제했습니다.", who and when, with no changes or version of their own):
+// A page's updates list each lock and unlock for everyone on its own ("본인
+// 〈page〉 블록을 잠갔습니다." and "…블록을 잠금 해제했습니다.", who and when,
+// with no changes or version of their own):
 // a page's, a full-page database's and a database page's lock under the page,
 // an inline database's under its page and its block, which only the inline
 // database's own updates list. Unlocking for oneself is no update. A record
@@ -45,7 +45,7 @@ func recordPageLockChange(app core.App, pageID, blockID, actorID string, locked 
 // otherwise than it was. It reports whether that was all the change did —
 // every operation an inline database's own lock, its place and the rest of
 // its content as they were — so the page's history keeps the change without
-// listing it as an edit (Notion lists no edit for it, seen 2026-11-10).
+// listing it as an edit.
 func recordDatabaseBlockLockChanges(app core.App, ownerID, pageID, actorID string, operations []graphOperation) (bool, error) {
 	lockOnly := len(operations) > 0
 	for _, operation := range operations {

@@ -72,6 +72,14 @@ export interface NativeGraphMutation {
    */
   rowMove?: NativeRowMove;
   /**
+   * A copy of a database item drawn here at its press, with no `operations`
+   * (rowCopyKept.ts): made by the server in its turn under the change's ID,
+   * shown meanwhile where the page's kept changes are (rowCopyShown). Sent
+   * straight to the server, a copy and what was done to it before the server
+   * made it were lost to a reload.
+   */
+  rowCopy?: NativeRowCopy;
+  /**
    * The page's changes not yet answered as the page goes, with no
    * `operations` of its own: one request that the server takes one after
    * another, each by its own ID (nativeLeavingTogether.ts), sent once and
@@ -93,6 +101,28 @@ function rowMoveOf(value: unknown, bounds: NativePageMutationBounds): NativeRowM
     throw new RangeError("Row move is not one row's.");
   }
   return { rowId: boundedIdentity(kept.rowId, bounds.maxPageIdCharacters, "rowId"), target: target as NativeRowMove["target"] };
+}
+
+/** A database item's copy as its row's copy route takes it, but for its revision (rowCopyKept.ts); `drawn`, the copies as drawn at the press. */
+export interface NativeRowCopy {
+  rowId: string;
+  position?: string;
+  drawn: GraphRow[];
+}
+
+function rowCopyOf(value: unknown, bounds: NativePageMutationBounds, maximum: number): NativeRowCopy {
+  const kept = recordOf(value);
+  if (!kept || !Array.isArray(kept.drawn) || kept.drawn.length === 0 || kept.drawn.length > maximum
+    || kept.drawn.some((row) => typeof recordOf(row)?.id !== "string") || (kept.position !== undefined && typeof kept.position !== "string")) {
+    throw new RangeError("Row copy is not one row's.");
+  }
+  return { rowId: boundedIdentity(kept.rowId, bounds.maxPageIdCharacters, "rowId"),
+    ...(typeof kept.position === "string" && kept.position ? { position: kept.position } : {}), drawn: kept.drawn as GraphRow[] };
+}
+
+/** What a kept copy shows on the page's copies until the server made it: the copies as drawn at its press. */
+export function rowCopyShown({ drawn }: NativeRowCopy): GraphOperation[] {
+  return drawn.map((row) => ({ kind: "upsertRow", row }));
 }
 
 /**
@@ -303,7 +333,8 @@ export function validateGraphMutation(
   const rowTrash = input?.rowTrash === undefined ? undefined : rowTrashOf(input.rowTrash, bounds, maximum);
   const rowValues = input?.rowValues === undefined ? undefined : rowValuesOf(input.rowValues, bounds);
   const rowMove = input?.rowMove === undefined ? undefined : rowMoveOf(input.rowMove, bounds);
-  const byRoute = [rowTrash, rowValues, rowMove].filter(Boolean).length;
+  const rowCopy = input?.rowCopy === undefined ? undefined : rowCopyOf(input.rowCopy, bounds, maximum);
+  const byRoute = [rowTrash, rowValues, rowMove, rowCopy].filter(Boolean).length;
   if (!input || !Array.isArray(input.operations) || (input.operations.length === 0 && !start && !byRoute)
     || input.operations.length > maximum || (byRoute && input.operations.length > 0) || byRoute > 1) {
     throw new RangeError("Graph mutation exceeds its configured operation bound.");
@@ -320,6 +351,7 @@ export function validateGraphMutation(
     ...(rowTrash ? { rowTrash } : {}),
     ...(rowValues ? { rowValues } : {}),
     ...(rowMove ? { rowMove } : {}),
+    ...(rowCopy ? { rowCopy } : {}),
   };
 }
 
@@ -346,6 +378,7 @@ export function graphMutationOf(
       ...(value.rowTrash !== undefined ? { rowTrash: value.rowTrash as NativeRowTrash } : {}),
       ...(value.rowValues !== undefined ? { rowValues: value.rowValues as NativeRowValues } : {}),
       ...(value.rowMove !== undefined ? { rowMove: value.rowMove as NativeRowMove } : {}),
+      ...(value.rowCopy !== undefined ? { rowCopy: value.rowCopy as NativeRowCopy } : {}),
     }, bounds);
   } catch {
     return "unreadable";

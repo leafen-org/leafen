@@ -1,16 +1,15 @@
-// Red has its roles, read with Notion's own red scale (its theme rules, read
-// 2026-11-24 in Chrome: redTexAccPri, redIcoAccPri and redBacAccPri #e56458 in
-// both themes, redTexSec #cf5148, redIcoSec #cf5148 light and #d0988d dark):
+// Red has its roles, read with the red scale (app/redScale.css: the accent
+// red #e56458 in both themes, the secondary text red #cf5148, the secondary
+// icon red #cf5148 light and #d0988d dark):
 //
 // - A failure — its words, an error box, a required mark, a lost connection's
-//   dot — takes --danger (#e56458 in both themes, as Notion writes a formula's
-//   problem and an automation's refusal). Its soft ground is a mix of it
-//   (--danger-wash, color-mix(… var(--danger) …)) or Notion's soft red tint
-//   where Notion was seen drawing one. A text field refusing its words rings
-//   1px in and 1px out in --field-red-ring instead: Notion's inpRedFocRin,
-//   #cd3c3a set once for both themes, its text field's error outline, its
-//   typed confirmation's field and a form's unanswered answer (read in its
-//   code; seen 2026-11-29 on a form's preview and a date filter's day), drawn
+//   dot — takes --danger (#e56458 in both themes, as a formula's problem and
+//   an automation's refusal are written). Its soft ground is a mix of it
+//   (--danger-wash, color-mix(… var(--danger) …)) or the soft red tint
+//   where one is drawn. A text field refusing its words rings
+//   1px in and 1px out in --field-red-ring instead,
+//   #cd3c3a set once for both themes, a text field's error outline, a
+//   typed confirmation's field and a form's unanswered answer, drawn
 //   for every refused field by app/fieldRefusal.css alone. So no ring 1px
 //   inside reads --danger, and no screen's sheet reads --field-red-ring.
 // - A dangerous action takes the danger tokens: a menu row --menu-danger, a
@@ -28,7 +27,7 @@
 // rule named for a failure (error, invalid, wrong, required, missing …) draws
 // its words and lines in --danger, one named for a dangerous action (danger,
 // delete, remove, discard …) in the danger tokens; the exceptions below say
-// where Notion was seen doing otherwise. A red token nothing sets is refused
+// where a screen does otherwise. A red token nothing sets is refused
 // even with a fallback, which then draws instead (2026-11-24: --text-red).
 
 import { readdirSync, readFileSync, statSync } from 'node:fs'
@@ -37,30 +36,31 @@ import { join, relative } from 'node:path'
 // A red written out where it belongs to a picture or a borrowed look: [file,
 // the rule's selector (CSS) or the line's words (scripts), why].
 const KEPT = [
-  ['components/editor/codeTheme.css', '', "a code block's syntax colours, Notion's code theme token by token"],
+  ['components/editor/codeTheme.css', '', "a code block's syntax colours, its code theme token by token"],
   ['components/agentPasteGuide/AgentPasteGuide.module.css', '.terminal', "a picture of an agent's terminal in that terminal's own palette"],
   ['components/guide/GuideParts.module.css', '.trafficLights', "a picture of a Mac window's buttons"],
   ['components/remoteAccess/TailscaleAddressGuidePages.module.css', '.providerIcon[data-provider=', "a sign-in provider's own mark (Google's, Microsoft's)"],
-  ['components/editor/SlashTipPreview.module.css', '', "the '/' menu's preview pictures, drawn in the colours of Notion's"],
-  ['components/database/FormulaCode.module.css', '[data-formula-problem]', "Notion's formula editor marks a problem under a pure red wave (seen 2026-11-03)"],
-  ['components/database/chartExport.ts', '', "an exported chart picture's grounds, drawn on its canvas in Notion's picture colours"],
-  ['components/developers/ConnectionIcon.tsx', 'MARK_COLORS', "a connection's letter mark in Notion's seven mark colours, the same in both themes"],
+  ['components/editor/SlashTipPreview.module.css', '', "the '/' menu's preview pictures, drawn in their own colours"],
+  ['components/database/FormulaCode.module.css', '[data-formula-problem]', "the formula editor marks a problem under a pure red wave"],
+  ['components/database/chartExport.ts', '', "an exported chart picture's grounds, drawn on its canvas in the picture's colours"],
+  ['components/developers/ConnectionIcon.tsx', 'MARK_COLORS', "a connection's letter mark in its seven mark colours, the same in both themes"],
   ['components/sidebar/MembershipAskPicture.tsx', 'const RED', "Leafen's picture over a guest's ask, its marks the same fills in both themes"],
-  ['lib/confettiBurst.ts', 'const COLORS', "a button's confetti, its paper drawn on its canvas in the colours of Notion's, the same in both themes"],
+  ['lib/confettiBurst.ts', 'const COLORS', "a button's confetti, its paper drawn on its canvas in its own colours, the same in both themes"],
   ['lib/covers.ts', 'linear-gradient', 'cover values kept in pages, never changed once given'],
   ['lib/covers.ts', '"#e6a2a2"', 'cover values kept in pages, never changed once given'],
 ]
-// A failure drawn in another red where Notion draws it so: [file, selector, why].
+// A failure drawn in another red on purpose: [file, selector, why].
 const FAILURE_ELSEWHERE = [
-  ['components/database/FormulaEditor.module.css', '.errorPlace', "where a formula's problem is, in Notion's redTexSec after its words (seen 2026-11-14)"],
-  ['components/automation/AutomationWebhookVariables.module.css', '.error', "a webhook address's note, in Notion's pale redIcoSec (seen 2026-10-24)"],
-  ['components/database/DatabaseTaskConvertDialog.module.css', '.required', "the task conversion window's required mark, in the older red Notion writes out there (seen 2026-11-18)"],
+  ['components/database/FormulaEditor.module.css', '.errorPlace', "where a formula's problem is, in the secondary red text after its words"],
+  ['components/database/FormulaErrorValue.module.css', '.formulaError', "a formula reading itself says so in a cell in the red text, its mark in the accent red"],
+  ['components/automation/AutomationWebhookVariables.module.css', '.error', "a webhook address's note, in the pale secondary icon red"],
+  ['components/database/DatabaseTaskConvertDialog.module.css', '.required', "the task conversion window's required mark, in the older red written out there"],
   ['components/database/DatabaseTaskDatabaseScreen.module.css', '.required', 'the task database screen asks as the conversion window does'],
-  ['components/teamspace/TeamspaceSettings.module.css', '.confirm input[aria-invalid="true"]', "a typed confirmation's refused line, in Notion's redBorStr (its confirmDialogInput, read in its code 2026-11-29)"],
-  ['components/forms/FormSurface.module.css', '.question[data-missing] .required', "a required question's mark left unanswered, in Notion's palRed500 (seen 2026-11-29)"],
-  ['components/database/PropertyDateEditor.module.css', '.input[aria-invalid="true"]', "a date window's field it cannot read, ringed in the older red Notion writes out inline there (seen 2026-11-29)"],
+  ['components/teamspace/TeamspaceSettings.module.css', '.confirm input[aria-invalid="true"]', "a typed confirmation's refused line, in the strong red line"],
+  ['components/forms/FormSurface.module.css', '.question[data-missing] .required', "a required question's mark left unanswered, in the palette's red 500"],
+  ['components/database/PropertyDateEditor.module.css', '.input[aria-invalid="true"]', "a date window's field it cannot read, ringed in the older red written out inline there"],
   ['components/editor/DateMentionEditor.module.css', '.inputRow:has(input[aria-invalid="true"])', "a date mention's field it cannot read, as the date window's"],
-  ['components/database/TablePropertyMenu.module.css', '.nameRefused', "a property name another property has, said under its menu's head in the older red Notion writes out there (seen 2026-12-05)"],
+  ['components/database/TablePropertyMenu.module.css', '.nameRefused', "a property name another property has, said under its menu's head in the older red written out there"],
 ]
 
 const FAILURE = /error|invalid|fail|wrong|required|missing|refus|problem|warn|gone/iu
@@ -155,7 +155,7 @@ export function redRoleFailures(src) {
           failures.push(`${where} ${selector}: ${property} reads --field-red-ring (a refused field is ringed by app/fieldRefusal.css alone)`)
         }
         if (property === 'box-shadow' && /inset\s+0(?:px)?\s+0(?:px)?\s+0(?:px)?\s+1px\s+var\(--danger\)/u.test(value)) {
-          failures.push(`${where} ${selector}: a refused field's ring in --danger (a field refusing its words rings in --field-red-ring, Notion's inpRedFocRin)`)
+          failures.push(`${where} ${selector}: a refused field's ring in --danger (a field refusing its words rings in --field-red-ring)`)
         }
         const redReads = reads(value).filter((name) => red.has(name))
         if (failure && LINES.test(property) && redReads.some((name) => !failureFamily(name)) && !kept(FAILURE_ELSEWHERE, where, selector)) {

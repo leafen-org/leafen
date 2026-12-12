@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 
 import { api } from "../../api";
 import { LeafenApiError } from "../../apiTransport";
@@ -8,6 +9,7 @@ import type { BundleSource } from "../../bundleSourcesApi";
 import { newId } from "../../lib/ids";
 import { LocalizedError, userErrorText } from "../../lib/settingsErrors";
 import { localWorkspaceArchiveImport } from "../../lib/localWorkspaceArchiveImport";
+import { toolBundleFinding, toolBundleRefusal, type ToolBundleRefusal } from "../../lib/leafenFileRefusal";
 import { nativeArchiveSourceId } from "../../lib/nativeArchiveV2";
 import type { NativeNotionMigration } from "../../notionImportWire.generated";
 import type { Session } from "../../types";
@@ -87,8 +89,16 @@ export async function clearLeftBundlePlaces(session: Session, workspaceId: strin
   }
 }
 
-/** An app's bundle refused: the app made it, and makes it again. */
-const toolBundleRefused = { plain: "importDialog:tools.bundleRefused", why: "importDialog:tools.bundleRefusedWhy" };
+/** An app's bundle refused: the app made it, and makes it again; the window
+ *  says why in the person's words, not the format's English (toolBundleRefusal). */
+const toolBundleRefused = { plain: "importDialog:tools.bundleRefused", why: "importDialog:tools.bundleRefusedWhy", explain: toolBundleRefusal };
+
+/** A bundle refused: the person's words for the window, and what the app that made it is told (toolBundleFinding). */
+class BundleRefused extends LocalizedError {
+  constructor(words: string, readonly forApp: string) {
+    super(words);
+  }
+}
 const sameBundleOrigin = (recorded: string, origin: string) => recorded === origin;
 
 export type ToolImportPhase =
@@ -108,8 +118,9 @@ export function useToolImport({ session, workspaceId, label, tool, originOf = na
   originOf?: (file: File) => Promise<string>;
   /** Whether a source recorded under one origin is the one a bundle of another carries on: by default the same origin. */
   sameOrigin?: (recorded: string, origin: string) => boolean;
-  /** The words a bundle refused is told in, with and without the reason. */
-  refused?: { plain: string; why: string };
+  /** The words a bundle refused is told in, with and without the reason; or,
+   *  for a file the person chose, what went wrong and what to do (explain). */
+  refused?: { plain: string; why: string; explain?: (t: TFunction, refusal: ToolBundleRefusal) => Promise<string> };
 }) {
   const { t } = useTranslation("importDialog");
   const [phase, setPhase] = useState<ToolImportPhase>({ kind: "app" });
@@ -144,8 +155,10 @@ export function useToolImport({ session, workspaceId, label, tool, originOf = na
       // A refusal is said in words written for the reader (LocalizedError):
       // the failure line shows those as they are, and any other error as its
       // reason-less fallback.
-      const origin = await originOf(file).catch((caught: unknown) => {
-        throw new LocalizedError(caught instanceof Error ? t(refused.why, { detail: caught.message.replace(/\.$/u, "") }) : t(refused.plain));
+      const origin = await originOf(file).catch(async (caught: unknown) => {
+        throw new BundleRefused(refused.explain ? await refused.explain(t, { stage: "read", file })
+          : caught instanceof Error ? t(refused.why, { detail: caught.message.replace(/\.$/u, "") }) : t(refused.plain),
+        toolBundleFinding({ stage: "read", file }, caught));
       });
       let known = earlier?.find((item) => item.origin !== undefined && sameOrigin(item.origin, origin)) ?? null;
       if (known) {
@@ -169,23 +182,29 @@ export function useToolImport({ session, workspaceId, label, tool, originOf = na
       while (job.status !== "completed") {
         // Leafen says where and what the bundle got wrong, for the app that made it.
         if (job.status === "failed" || job.status === "cancelled") {
-          throw new LocalizedError(job.errorDetail ? t(refused.why, { detail: job.errorDetail.replace(/\.$/u, "") }) : t(refused.plain));
+          throw new BundleRefused(refused.explain ? await refused.explain(t, { stage: "import", job })
+            : job.errorDetail ? t(refused.why, { detail: job.errorDetail.replace(/\.$/u, "") }) : t(refused.plain),
+          toolBundleFinding({ stage: "import", job }, null));
         }
         if (live.current) setPhase({ kind: "staging", step: "import", percent: (job.processedItems / Math.max(job.totalItems, 1)) * 100 });
         await new Promise((resolve) => setTimeout(resolve, jobPollMs));
         job = await api.workspaceImportJob(session, place.id, job.id);
       }
-      // A source moved before goes on with the migration it had.
+      // A source moved before goes on with the migration it ran. One left
+      // before its plan was agreed — its window closed at the draft — has no
+      // plan to run again: the new bundle starts its draft as a first move
+      // does (2026-12-09: it ran a plan never saved, refused, and stopped).
       let before: NativeNotionMigration | null = null;
       if (known) {
         const migrations = await api.notionMigrations(session, workspaceId);
-        before = migrations.items.find((item) => item.connectionId === source.connectionId) ?? null;
+        before = migrations.items.find((item) => item.connectionId === source.connectionId && item.runState !== "") ?? null;
       }
       if (live.current) setPhase({ kind: "migrate", source: { ...source, stagingWorkspaceName: name }, earlier: before });
     } catch (caught) {
       if (unbound) await removeWorkspace(unbound.id, unbound.name).catch(() => undefined);
       if (live.current) setPhase({ kind: "failed", message: userErrorText(caught, t(refused.plain)) });
-      throw caught;
+      // The app that handed it on hears what was wrong, for whoever makes it.
+      throw caught instanceof BundleRefused ? new Error(caught.forApp) : caught;
     }
   }, [earlier, label, originOf, phase.kind, refused, removeWorkspace, sameOrigin, session, t, tool, workspaceId]);
 

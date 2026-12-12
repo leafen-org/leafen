@@ -20,8 +20,8 @@ const OWN_PLACE = "leafen-tree-drop-own-place";
  * heading and its "모두 보기", a teamspace's name — where the sidebar's
  * drop map (sidebarDropSpot) says the drag is at its head. The favorites
  * (`fallback`) also take a page no row of theirs takes, under the pointer
- * or meant by it — a locked page too, and their own subpage's row (seen
- * 2026-11-11, 2026-11-13 and 2026-11-27, two tabs at two times) —, adding
+ * or meant by it — a locked page too, and their own subpage's row —,
+ * adding
  * it at their top, staying where it is; a teamspace's name moves it to the
  * top of that teamspace, the private and shared pages to theirs.
  */

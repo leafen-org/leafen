@@ -1,6 +1,6 @@
 /* A flattened list's sub-item marks right after a table title, in the faint
-   13px medium text, as Notion's (seen 2026-10-11): a parent's ↳ count, and
-   a sub-item's ↰ parent as a 20px button rounded 6px. */
+   13px medium text: a parent's ↳ count, and a sub-item's ↰ parent as a 20px
+   button rounded 6px. */
 .count,
 .parent {
   display: inline-flex;

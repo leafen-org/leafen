@@ -2,9 +2,7 @@
  * The bar's comments button and edited time beside the panel the page docks,
  * one rule for every bar that holds them — a page's (TopBar), a database
  * page's or template's opened whole and their peeks (DatabaseRowPageActions),
- * a page's peek (PagePeekActions) — as Notion's (seen 2026-11-25 in Chrome at
- * 1440, dpr 1, two tabs at different times: a page, a database template
- * opened whole and its window beside its database).
+ * a page's peek (PagePeekActions).
  */
 
 /** The panel docked beside the page, as its bar reads it: all its discussions, another (its updates, an app), or none. */
@@ -19,8 +17,7 @@ export function barDockedPanel(closePanel: unknown, discussionsDocked: boolean |
  * What the comments button does: over its docked "모든 토론" it closes it;
  * over another docked panel (its updates, an app) it turns that panel into
  * "모든 토론" at once, with no "토론" list over it; with none docked it opens
- * or closes the "토론" list (seen 2026-11-25, on a page and a database row
- * opened whole).
+ * or closes the "토론" list.
  */
 export function barCommentsPress(docked: BarDockedPanel, act: {
   closeDocked?: () => void; openAll?: () => void; toggleList: () => void;
@@ -36,9 +33,7 @@ export function barCommentsPress(docked: BarDockedPanel, act: {
  * page, the pointer away; its tip "모든 토론 닫기" over docked discussions,
  * "모든 토론 보기" over another docked panel, which it turns into them, and
  * "모든 새 토론 보기" otherwise. Its name is "댓글" in every state, never
- * the page's title or a count, as Notion's bar names it (seen 2026-12-02 in
- * Chrome at 1440, two tabs at different times: with nothing docked, its list
- * open, and all discussions docked). The tint is the bar's
+ * the page's title or a count. The tint is the bar's
  * (TopBarPanel.module.css `panelButton`), the tip and name topBar keys.
  */
 export function barCommentsLook(docked: BarDockedPanel, listOpen: boolean) {

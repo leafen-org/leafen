@@ -28,20 +28,17 @@ const SEARCH_DELAY_MS = 150;
 const NO_SHARED: readonly string[] = [];
 
 /**
- * The pages "페이지 위치:" puts the blocks in, beside the turn list as
- * Notion's (seen 2026-10-01): a 400px window with "추가할 페이지 검색" taking
- * the keys, "추천" over the pages visited last, each opening to its
- * sub-pages, and a search's pages in their place, fitting them. Choosing
- * one puts the blocks there; Escape gives the keys back to the list. The
- * first row, "〈이름〉 개인 페이지" with its lock, opens to the reader's
- * private pages; it puts nothing there itself — pressed it opens or closes,
- * and Enter on it closes the window and the turn list, as Notion's (seen
- * 2026-10-02). A guest has no private pages, and no such row, unless waiting
- * to be a member and making them meanwhile. A page the person can't edit,
- * which the server would refuse, is listed dimmed with no word of why and
- * can't be chosen, as Notion's (seen 2026-11-29 in two tabs, a guest given
- * read on one page): its access is read for the pages shown
- * (usePageEditRefused).
+ * The pages "페이지 위치:" puts the blocks in, beside the turn list: a 400px
+ * window with "추가할 페이지 검색" taking the keys, "추천" over the pages
+ * visited last, each opening to its sub-pages, and a search's pages in their
+ * place, fitting them. Choosing one puts the blocks there; Escape gives the
+ * keys back to the list. The first row, "〈이름〉 개인 페이지" with its lock,
+ * opens to the reader's private pages; it puts nothing there itself —
+ * pressed it opens or closes, and Enter on it closes the window and the turn
+ * list. A guest has no private pages, and no such row, unless waiting to be
+ * a member and making them meanwhile. A page the person can't edit, which
+ * the server would refuse, is listed dimmed with no word of why and can't be
+ * chosen: its access is read for the pages shown (usePageEditRefused).
  */
 export function PageInPicker({
   row, menu, pages, session, workspaceId, sourcePageId, unavailable, onChoose, onClose, returnFocusRef,
@@ -157,9 +154,8 @@ export function PageInPicker({
   const collection = useNativeAutocomplete({ items: choices, query, onQuery: setQuery, inputRef, listRef,
     popoverRef: pickerRef, label: blockItemText("mention.addPagePlaceholder"), commitTab: false,
     // Opened, no page is lit until the arrows light one; Enter with none lit
-    // closes the window and the turn list, as Notion's (seen 2026-11-14). A
-    // search lights its first page, Enter choosing it, and the search cleared
-    // the list's first row (Notion's, seen 2026-11-29 in two tabs).
+    // closes the window and the turn list. A search lights its first page,
+    // Enter choosing it, and the search cleared the list's first row.
     highlightFirst: "searched", onEnterNone: (event) => { event.preventDefault(); onClose(true); },
     keyOf: choice => choice.key, textOf: choice => choice.label,
     disabledKeys: choices.filter(choice => !isPageInPrivateRow(choice.row) && choice.row.reason).map(choice => choice.key),
@@ -190,23 +186,16 @@ export function PageInPicker({
         const back = event.key === inlineStartKey(event.currentTarget);
         // Tree expansion must precede the combobox's horizontal text keys: a
         // lit row opens toward the reading direction's end, as its chevron
-        // points, and a lit row opened shuts back. Notion's arrows neither
-        // open nor shut its rows (seen 2026-12-05 in two tabs); here the
-        // keyboard keeps both, and the arrow back on a shut row closes the
-        // window as Notion's does (below).
+        // points, and a lit row opened shuts back, so the keyboard reaches
+        // every row; the arrow back on a shut row closes the window (below).
         if (!query && target?.expandable && (opens || (back && target.expanded))) {
           event.preventDefault(); event.stopPropagation();
           if (opens !== target.expanded) toggle(target);
         } else if (back && !query && !event.shiftKey) {
           // From its empty search the arrow back toward the reading direction's
-          // start closes it, as a submenu's list closes: Notion's, measured
-          // 2026-11-29 in Chrome at 1440 (from "/" and from ⋮⋮ › "전환", in two
-          // tabs at different times; with words in the search it moves the
-          // caret), and with a page lit as well, its row shut (seen 2026-12-05
-          // in two tabs at different times). Where the keys went next split
-          // there: back to the turn list once, as after Escape; three times
-          // nowhere, the next letters landing in the page's title (the "/"
-          // menu going too). Here they go back where Escape gives them.
+          // start closes it, as a submenu's list closes, and with a page lit as
+          // well, its row shut (with words in the search it moves the caret).
+          // The keys then go back where Escape gives them.
           event.preventDefault(); event.stopPropagation(); onClose();
         }
       }} onKeyDown={event => { if (!event.defaultPrevented) event.stopPropagation(); }}>

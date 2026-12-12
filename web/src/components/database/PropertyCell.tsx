@@ -94,10 +94,8 @@ function LeafenPropertyCell({
             checked={!!value}
             {...readOnlyStop(readOnly)}
             onChange={(event) => { if (!readOnly) void setValue(event.target.checked); }}
-            // In a table the press also chooses its cell, focus going to the
-            // cell so the arrow keys go on from it (Notion's, seen 2026-11-07;
-            // measured once 2026-11-15 in Chrome 1440 with no script before
-            // the press: the box ticked, its cell chosen, ↓ choosing the one below).
+            // In a table the press also chooses its cell, focus going to the cell so
+            // the arrow keys go on from it.
             onClick={(event) => event.currentTarget.closest<HTMLElement>("[data-table-cell]")?.focus({ preventScroll: true })}
           />
         </span>
@@ -131,7 +129,7 @@ function LeafenPropertyCell({
     case "formula":
       return <FormulaCell row={row} prop={prop} {...environment} />;
     case "date":
-      // The date and time formats belong to the property, as in Notion: not
+      // The date and time formats belong to the property: not
       // where the database's properties may not change.
       return <PropertyDateCell prop={prop} value={value} rowId={row.id} autoFocus={autoFocus} templateValues={snapshot.templateValues}
         onCommit={(next) => void setValue(next)}
@@ -215,9 +213,8 @@ const ROW_OWN_VALUES = new Set(["created_time", "last_edited_time", "created_by"
 // each drawing of a table, so read by its parts), its editor's ways and,
 // for a cell reading other rows, those rows (a relation's and a plain
 // rollup's, the pages it reads), for a formula of its own row alone its
-// database's properties (otherRowsRead.ts). Typing in one cell of a
-// table of 30 rows by 40 properties drew all 1,205 again for each letter
-// (seen 2026-11-12).
+// database's properties (otherRowsRead.ts). Typing in one cell of a table
+// of 30 rows by 40 properties drew all 1,205 again for each letter.
 function samePropertyCell(previous: PropertyCellProps, next: PropertyCellProps) {
   const sameProp = previous.prop === next.prop || sameShallow(previous.prop, next.prop);
   const others = readsOtherRows(next.prop, next.snapshot.propertiesByDataSourceId[next.prop.databaseId]);
@@ -232,9 +229,14 @@ function samePropertyCell(previous: PropertyCellProps, next: PropertyCellProps) 
 // reads included, a rollup's to its reads of the databases it rolls up and a
 // formula's to its editor's: they go by the latest ways while drawn again
 // for what they read alone (a table with a rollup column drew all its rows
-// again for a row made or copied, 2026-11-14). Their reads start as they
-// show and as the databases they read change, not again for each drawing.
-const LIVE_WAYS = new Set([...OWN_ROW_EDITORS, "relation", "rollup", "formula"]);
+// again for a row made or copied). Their reads start as they show and as the
+// databases they read change, not again for each drawing. A person's cell
+// searches the organization's people with them as its list opens and its
+// search changes (a table with a person column drew all its rows again for
+// each value set in it). A files cell uploads, a place's searches and a
+// button runs with them, each going on whatever rows change meanwhile (a
+// table with any of them drew all its rows again for each value set).
+const LIVE_WAYS = new Set([...OWN_ROW_EDITORS, "relation", "rollup", "formula", "person", "files", "place", "button"]);
 
 /** Whether a property's cell writes with the table's latest ways, drawn again only for what it reads (liveCellWays). */
 export function cellTakesLatestWays(prop: { type: string; config?: { appEditor?: unknown } | null }) {

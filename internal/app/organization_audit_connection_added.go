@@ -22,9 +22,8 @@ const (
 // recordConnectionAddedAudit keeps, in the audit log of each workspace's
 // organization, that actorID connected something to it — an agent's key, a
 // Notion integration's token, an app through the Notion-compatible API —
-// named as the connection is (never its key or token), as Notion's audit
-// log keeps a connection added to a workspace and
-// Leafen's keeps one removed ("connection.disconnect"). It writes in the
+// named as the connection is (never its key or token), as the log keeps
+// one removed ("connection.disconnect"). It writes in the
 // transaction that adds the connection, so one isn't kept without the other.
 func recordConnectionAddedAudit(
 	app core.App, workspaceIDs []string, actorID, connectionID, kind, name string, at int64,

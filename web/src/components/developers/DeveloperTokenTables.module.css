@@ -1,0 +1,134 @@
+/* The personal access tokens' and the MCP tokens' tables: every column keeps
+   its share whatever its rows hold — 24 · 19 · 16 · 11 · 12 · 12 · 6 % and
+   30 · 22 · 14 · 20 · 14 % (DeveloperToolsTables TOKEN_SHARES and
+   MCP_TOKEN_SHARES, with the width each keeps at least, 878 and 924, past
+   which it scrolls sideways under DeveloperTools .tableScroll); words longer
+   than their column end in "…", but for a date, which wraps (.when). */
+table.table {
+  table-layout: fixed;
+  width: calc(100% - var(--page-gutter));
+}
+.table td {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* A date goes onto a second line, 20 under the first, where its column is
+   narrower than it, never cut: the day is what the column is read for. */
+.table td.when {
+  overflow: visible;
+  line-height: 20px;
+  white-space: normal;
+}
+/* A cell's chip or person keeps to its column, its words cut. */
+.table td > span {
+  max-width: 100%;
+}
+.cut {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+/* An MCP token's name 14/20 over what it may do, 2 under it. */
+.table tr[data-mcp-connection] strong {
+  line-height: 20px;
+}
+.table tr[data-mcp-connection] small {
+  margin-top: 2px;
+}
+/* A personal access token's row is 56 high, its words in the middle. */
+.table tr[data-personal-access-token] > td {
+  height: 56px;
+  padding-block: 0;
+}
+/* A token's "⋮" stays whole in its 6% column: at the cell's end, over the
+   room before it, the row's height its own. */
+.table td.action {
+  position: relative;
+  overflow: visible;
+}
+.action > button {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 12px;
+  transform: translateY(-50%);
+}
+.more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  color: var(--icon-secondary);
+}
+.more > svg {
+  transform: rotate(90deg);
+  transform-origin: center;
+  transform-box: fill-box;
+}
+.more:hover,
+.more:focus-visible,
+.more[aria-expanded="true"] {
+  background: var(--bg-hover);
+  outline: none;
+}
+/* A token's workspace, its 20 mark 8 before its name, the capability it was
+   made with in a small blue chip (11/500, 2 and 4 in), and a grey "—" for a
+   token never used. */
+.place {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.place > span:first-child {
+  width: 20px;
+  height: 20px;
+}
+.capability {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 4px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--action-mark-blue-bg);
+  color: var(--accent-blue);
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.unused {
+  color: var(--text-tertiary);
+}
+/* The rename card: 440 wide and 20 in, its blue pencil 32 at the middle of
+   its top over its title, 17/22/600 centred 8 under it; its field 26 under
+   the title (24 and the 2 the form keeps for focus rings) — the name
+   14/20/500 8 over its 28-high box — then "취소" beside "저장" 26 under the
+   box at its end. */
+.renameDialog.renameDialog {
+  width: min(440px, calc(100vw - 32px));
+  padding-bottom: 20px;
+}
+.renameMark {
+  display: flex;
+  flex: 1 1 auto;
+  justify-content: center;
+  color: var(--accent-blue);
+}
+.renameTitle.renameTitle {
+  margin: 8px 0 0;
+  text-align: center;
+}
+.renameBody.renameBody {
+  gap: 26px;
+  margin-top: 24px;
+}
+.renameBody.renameBody > label {
+  gap: 8px;
+}
+.renameBody.renameBody > :last-child {
+  margin-top: 0;
+}

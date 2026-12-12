@@ -187,13 +187,13 @@ func serveNotionOAuthUsersMe(event *core.RequestEvent) error {
 }
 
 func revokeNotionOAuthToken(event *core.RequestEvent) error {
-	body, err := bindNotionOAuthJSON(event)
-	if err != nil {
-		return writeNotionOAuthError(event, err)
-	}
+	body, bodyErr := bindNotionOAuthJSON(event)
 	client, err := authenticateNotionOAuthClient(event.Request, body)
 	if err != nil {
 		return writeNotionOAuthError(event, err)
+	}
+	if bodyErr != nil {
+		return writeNotionOAuthError(event, bodyErr)
 	}
 	token := notionOAuthString(body, "token")
 	if token == "" {
@@ -224,13 +224,13 @@ func revokeNotionOAuthToken(event *core.RequestEvent) error {
 }
 
 func introspectNotionOAuthToken(event *core.RequestEvent) error {
-	body, err := bindNotionOAuthJSON(event)
-	if err != nil {
-		return writeNotionOAuthError(event, err)
-	}
+	body, bodyErr := bindNotionOAuthJSON(event)
 	client, err := authenticateNotionOAuthClient(event.Request, body)
 	if err != nil {
 		return writeNotionOAuthError(event, err)
+	}
+	if bodyErr != nil {
+		return writeNotionOAuthError(event, bodyErr)
 	}
 	token := notionOAuthString(body, "token")
 	if token == "" {

@@ -1,5 +1,5 @@
-/* A library column's menu, 220px, and its sort submenu beside it, as
-   Notion's (LibraryColumnMenu.tsx). */
+/* A library column's menu, 220px, and its sort submenu beside it
+   (LibraryColumnMenu.tsx). */
 .columnMenu,
 .columnSubmenu {
   position: absolute;
@@ -38,7 +38,7 @@
   text-align: start;
 }
 
-/* Notion's library shows "속성 편집" there but disabled (seen 2026-10-02). */
+/* "속성 편집" shows there but disabled. */
 .columnMenuItem:disabled {
   cursor: default;
   opacity: 0.4;

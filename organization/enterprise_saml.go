@@ -15,21 +15,18 @@ import (
 )
 
 func registerEnterpriseSAMLRoutes(event *core.ServeEvent) {
-	event.Router.GET(leafen.APIRoot+leafen.SAMLManagementSnapshotPath, getSAMLManagementSnapshot)
-	event.Router.PUT(leafen.APIRoot+"/organizations/{organizationId}/saml", updateSAMLConfiguration)
-	event.Router.POST(leafen.APIRoot+"/organizations/{organizationId}/saml/return", setSAMLServiceReturn)
-	event.Router.POST(leafen.APIRoot+"/organizations/{organizationId}/saml/domains", createSAMLDomain)
-	event.Router.POST(leafen.APIRoot+"/organizations/{organizationId}/saml/domains/{domain}/verify", verifySAMLDomainRoute)
+	event.Router.PUT(leafen.APIRoot+"/admin/sso/connections/{connectionId}/saml", updateSAMLConfiguration)
+	event.Router.POST(leafen.APIRoot+"/admin/sso/connections/{connectionId}/saml/return", setSAMLServiceReturn)
 	event.Router.GET(leafen.APIRoot+"/auth/saml/{providerId}/metadata", serveSAMLMetadata)
 	event.Router.GET(leafen.APIRoot+"/auth/saml/{providerId}/start", leafen.ReturnAuthProviderFailures(beginSAMLSignIn))
 	event.Router.POST(leafen.APIRoot+"/auth/saml/acs", leafen.ReturnAuthProviderFailures(completeSAMLResponse)).
 		Bind(apis.BodyLimit(leafen.SAMLMaxEncodedResponseBytes + 8192))
 	event.Router.POST(leafen.APIRoot+"/auth/saml/exchange", exchangeSAMLCompletion)
-	event.Router.POST(leafen.APIRoot+"/auth/saml/find", findSAMLOrganization)
+	event.Router.POST(leafen.APIRoot+"/auth/saml/find", findSAMLConnection)
 }
 
 func updateSAMLConfiguration(event *core.RequestEvent) error {
-	organization, ok := authorizeSAMLManagement(event)
+	access, ok := authorizeSSOConnection(event)
 	if !ok {
 		return nil
 	}
@@ -40,7 +37,7 @@ func updateSAMLConfiguration(event *core.RequestEvent) error {
 	// A key's call asks its person only for a change that would be made
 	// (internal/app/user_key_acting_ask.go).
 	if err := leafen.RehearseBeforeAsking(event, func(txApp core.App) error {
-		_, err := saveSAMLConfiguration(txApp, organization, input)
+		_, err := saveSAMLConfiguration(txApp, access, input)
 		return err
 	}); err != nil {
 		return samlAPIError(event, err, "configuration-write")
@@ -48,68 +45,12 @@ func updateSAMLConfiguration(event *core.RequestEvent) error {
 	if asked, err := leafen.AskBeforeActing(event); asked {
 		return err
 	}
-	response, err := saveSAMLConfiguration(event.App, organization, input)
+	response, err := saveSAMLConfiguration(event.App, access, input)
 	if err != nil {
 		return samlAPIError(event, err, "configuration-write")
 	}
 	fillSAMLServiceOrigins(event.App, event.Request, &response)
 	return event.JSON(http.StatusOK, response)
-}
-
-func createSAMLDomain(event *core.RequestEvent) error {
-	organization, ok := authorizeSAMLManagement(event)
-	if !ok {
-		return nil
-	}
-	input := leafen.SAMLDomainInput{}
-	if err := event.BindBody(&input); err != nil {
-		return samlAPIError(event, leafen.ErrSAMLConfigurationInvalid, "domain-bind")
-	}
-	response, err := createSAMLDomainChallenge(
-		event.App, organization.OrganizationID, organization.PrincipalID, input.Domain,
-	)
-	if err != nil {
-		return samlAPIError(event, err, "domain-challenge")
-	}
-	return event.JSON(http.StatusCreated, response)
-}
-
-func verifySAMLDomainRoute(event *core.RequestEvent) error {
-	organization, ok := authorizeSAMLManagement(event)
-	if !ok {
-		return nil
-	}
-	response, err := verifySAMLDomain(
-		event.Request.Context(), event.App, organization.OrganizationID,
-		organization.PrincipalID,
-		event.Request.PathValue("domain"),
-	)
-	if err != nil {
-		return samlAPIError(event, err, "domain-verification")
-	}
-	return event.JSON(http.StatusOK, response)
-}
-
-func authorizeSAMLManagement(event *core.RequestEvent) (leafen.OrganizationAuthorization, bool) {
-	user, ok := leafen.AuthenticatedUser(event)
-	if !ok {
-		_ = leafen.APIError(event, http.StatusUnauthorized, leafen.ErrorCodeUnauthorized, "Login required.")
-		return leafen.OrganizationAuthorization{}, false
-	}
-	organizationID := strings.TrimSpace(event.Request.PathValue("organizationId"))
-	organization, err := leafen.AuthorizeOrganization(event.App, user.Id, organizationID, leafen.PermissionOrganizationIdentityAdmin)
-	if leafen.IsPermissionDenied(err) {
-		_ = leafen.OrganizationRefused(event, err)
-		return leafen.OrganizationAuthorization{}, false
-	}
-	if err != nil {
-		_ = leafen.APIError(
-			event, http.StatusInternalServerError, leafen.ErrorCodeOrganizationAuthorityInvalid,
-			"Couldn't check organization permission.",
-		)
-		return leafen.OrganizationAuthorization{}, false
-	}
-	return organization, true
 }
 
 func serveSAMLMetadata(event *core.RequestEvent) error {
@@ -264,9 +205,10 @@ func enabledSAMLProvider(app core.App, providerID string) (storedSAMLProvider, e
 	identifier := strings.TrimSpace(providerID)
 	provider, err := loadStoredSAMLProviderByID(app, identifier)
 	if errors.Is(err, errSAMLProviderNotFound) {
-		// The preserved browser entry point carries its organization identity.
+		// The browser's entry point carries its connection's id — that of the
+		// organization that held it before, for a connection moved from one.
 		// Provider metadata and IdP callbacks continue to use the provider ID.
-		provider, err = loadStoredSAMLProviderByOrganization(app, identifier)
+		provider, err = loadStoredSAMLProviderByConnection(app, identifier)
 	}
 	if err != nil {
 		return storedSAMLProvider{}, err
@@ -341,15 +283,15 @@ func samlAPIError(event *core.RequestEvent, err error, stage string) error {
 	case errors.Is(err, errSAMLProviderNotFound):
 		status, code, message = http.StatusNotFound, leafen.ErrorCodeSAMLProviderNotFound, "SAML login provider not found."
 	case errors.Is(err, errSAMLAccountCreationOff):
-		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLAccountCreationOff, "This organization doesn't create accounts at SAML login."
+		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLAccountCreationOff, "This SSO connection doesn't create accounts at SAML login."
 	case errors.Is(err, errSAMLIdentityDenied):
-		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLIdentityDenied, "SAML login isn't available for this organization."
+		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLIdentityDenied, "SAML login isn't available for this account."
 	case errors.Is(err, errSAMLCompletionInvalid):
 		status, code, message = http.StatusBadRequest, leafen.ErrorCodeSAMLCompletionInvalid, "Check the SAML login completion."
 	case errors.Is(err, errSAMLCompletionConsumed):
 		status, code, message = http.StatusConflict, leafen.ErrorCodeSAMLCompletionConsumed, "The SAML login completion was already used."
 	case errors.Is(err, leafen.ErrSAMLRequired):
-		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLRequired, "This organization requires SAML login."
+		status, code, message = http.StatusForbidden, leafen.ErrorCodeSAMLRequired, "This account logs in with SAML single sign-on."
 	case errors.Is(err, leafen.ErrAuthProviderChoiceOtherAccount):
 		status, code, message = http.StatusConflict, leafen.ErrorCodeAuthProviderChoiceOtherAccount, "Log in to the account that holds this address."
 	default:

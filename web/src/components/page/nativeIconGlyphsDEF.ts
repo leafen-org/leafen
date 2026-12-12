@@ -30,8 +30,7 @@ import { at, back, curve, enters, plate, roundQuarters, split, type Cubic } from
 // Leafen glyphs for catalog names from "connecting-flight" through
 // "flag-pennant".
 
-// A question mark cut out of a speech bubble (Notion's dialogue rastered at
-// 400px, 2026-11-18): a hook a line wide, Notion's round about (10, 8.125) —
+// A question mark cut out of a speech bubble: a hook a line wide, the icons' round about (10, 8.125) —
 // from its flat end at the left, half a step above its middle, over the top
 // and down its right, where it bends in to an upright stem as wide that
 // ends flat — and under it a dot four grid steps wide and a line tall.
@@ -86,7 +85,7 @@ const die = (...spots: string[]): NativeIconGlyph => ({
 });
 /** Where a crop mark ends for its outside to reach the full edge. */
 const cropEnd = n(10 - FULL_EDGE + HALF_LINE);
-// Notion's face (its 13 emoji faces, read 2026-11-18): eyes 1.875 wide and 3.125 tall with round ends, a quarter of the round
+// The face (its 13 emoji faces): eyes 1.875 wide and 3.125 tall with round ends, a quarter of the round
 // edge out from the middle; its smile a band 1.25 wide bending down from 12.5 at its ends to 14.69 under the middle, its ends
 // cut square to it; the sad mouth the smile turned over, and the neutral one a bar 6.875 by 1.25 — each cut out of the face.
 const eyes = `${rect(6.5625, 7.1875, 1.875, 3.125, 0.9375)}${rect(11.5625, 7.1875, 1.875, 3.125, 0.9375)}`;
@@ -97,7 +96,7 @@ const grin = "M6.25 11h7.5a3.75 3.75 0 0 1-7.5 0Z";
 const face = (stroke: string, fill?: string): NativeIconGlyph => ({ stroke: `${ring}${stroke}`, fill });
 const smallHeart = (cx: number, cy: number) =>
   `M${cx} ${cy + 1.4}s-1.9-1.15-1.9-2.5a1 1 0 0 1 1.9-.55 1 1 0 0 1 1.9.55c0 1.35-1.9 2.5-1.9 2.5Z`;
-// Notion's one-way signs (read 2026-11-18): a post a line wide from the round edge's top to its foot, and across it a board
+// The one-way signs: a post a line wide from the round edge's top to its foot, and across it a board
 // filled from 5 to 12.5, pointing to its side 3.75 out to the box's edge (0.625 or 18.75), its other end square.
 const post = `M10 ${2.5 + HALF_LINE}V${17.5 - HALF_LINE}`;
 const fireworkRays = Array.from({ length: 8 }, (_, index) => {
@@ -125,22 +124,22 @@ export const NATIVE_ICON_GLYPHS_DEF: Readonly<Record<string, NativeIconGlyph>> =
       + "M10 17.75C6.75 15.75 4.5 12.5 4.75 8.5c1.75 1 3.25 2.75 4.25 5.25ZM10 17.75c3.25-2 5.5-5.25 5.25-9.25-1.75 1-3.25 2.75-4.25 5.25Z",
   },
   couch: { stroke: "M4.5 9V6.5A1.5 1.5 0 0 1 6 5h8a1.5 1.5 0 0 1 1.5 1.5V9M2.75 10.5a1.5 1.5 0 0 1 3 0V12h8.5v-1.5a1.5 1.5 0 0 1 3 0V15H2.75ZM4.5 15v1.75M15.5 15v1.75" },
-  // Notion's cow (read 2026-11-18), filled, in profile: its head and horns at the top right, its back level at 5 to its tail at
+  // The cow, filled, in profile: its head and horns at the top right, its back level at 5 to its tail at
   // the left, its belly and four legs to 16.875.
   cow: { fill: `M19.375 7.81L18.91 8.75H15.94L14.72 11.18Q14.4 11.875 13.6 11.875H13.44V15.625L14.06 16.875H11.875L11.25 15.625V11.875H10.625L9.52 12.24Q8.8 12.5 7.94 12.5H6.56L5.78 14.06L7.19 16.875H5L3.75 14.375V10L2.5 8.75V12.5H1.25V7.5${curve(roundQuarters(3.75, 7.5, 2.5)[3])}H14.375L15 4.375V3.125H15.94Q16.56 3.125 16.56 3.75V4.375H16.875Q17.7 4.375 18 5.06Z` },
   crab: { stroke: `${ellipse(10, 11.5, 4.5, 3)}M5.5 10 3.5 7.5l.5-2.5M3.5 7.5h2M14.5 10l2-2.5-.5-2.5M16.5 7.5h-2M5.75 13 3 14.5M6.5 14.25 4.5 16.5M14.25 13 17 14.5M13.5 14.25l2 2.25M8.5 8.5V7M11.5 8.5V7` },
-  // Notion's crayon (read 2026-11-18), filled, along the slant: 5 across in three pieces 1.25 apart — its body 7.8..15.18, its
+  // The crayon, filled, along the slant: 5 across in three pieces 1.25 apart — its body 7.8..15.18, its
   // cap 16.42..18.72, and its point's band 4.26..6.55 sharpening from 3.9 across to a tip cut 0.62 across at 0.31.
   crayon: {
     fill: `${slantPiece(7.8, 15.18, 2.5)}${slantPiece(16.42, 18.72, 2.5)}`
       + polygon([slant(6.55, -2.5), slant(6.55, 2.5), slant(4.26, 2.5), slant(4.27, 1.95), slant(0.31, 0.31), slant(0.31, -0.31), slant(4.27, -1.95), slant(4.26, -2.5)]),
   },
   create: { stroke: "M9 3.5H5A1.5 1.5 0 0 0 3.5 5v10A1.5 1.5 0 0 0 5 16.5h10a1.5 1.5 0 0 0 1.5-1.5v-4M16.75 3.25 11.5 8.5M11.5 8.5c-1.5-.25-2.75.75-2.75 2.25 0 1-.5 1.75-1.25 2 2.5 1 4.75-.25 5-2.25" },
-  // Notion's credit card (read 2026-11-18), filled: a plate 15 by 11.25 with Notion's round corners, and cut out of it a chip
+  // The credit card, filled: a plate 15 by 11.25 with the icons' round corners, and cut out of it a chip
   // 3.125 by 1.875 and four dashes 1.875 by 1.25, 1.25 apart.
   "credit-card": { fill: `${plate(2.5, 4.375, 17.5, 15.625, PLATE_CORNER)}${bar(4.375, 7.5, 3.125, 1.875)}${[4.375, 7.5, 10.625, 13.75].map((x) => bar(x, 11.25, 1.875, 1.25)).join("")}` },
   crop: { stroke: `M5.5 ${cropEnd}V14.5H${20 - cropEnd}M${cropEnd} 5.5H14.5V${20 - cropEnd}` },
-  // Notion's crutch (read 2026-11-18), filled: lying at 45° from its armrest at the top right to its foot at the foot left, its
+  // The crutch, filled: lying at 45° from its armrest at the top right to its foot at the foot left, its
   // frame a line wide with the grip's two openings cut out.
   crutch: {
     fill: "M15.44 4.56Q13.75 2.9 13.75 1.875H12.5Q12.5 2.75 12.87 3.43L7.17 9.14A3.1 3.1 0 0 0 6.25 11.35V12.42L3.99 14.68H3.64Q3.1 14.68 2.76 15.05L2.19 15.625L4.375 17.81L4.95 17.24Q5.31 16.85 5.31 16.35V16.01L7.58 13.75H8.65Q10.1 13.75 10.86 12.83L16.56 7.13A3.24 3.24 0 0 0 18.125 7.5V6.25Q17.1 6.25 15.44 4.56Z"
@@ -160,7 +159,7 @@ export const NATIVE_ICON_GLYPHS_DEF: Readonly<Record<string, NativeIconGlyph>> =
     stroke: "M4.75 4h10.5a2 2 0 0 1 2 2v1.75a2 2 0 0 1-2 2H4.75a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z",
     fill: polygon([[10.5, 11.25], [15.19, 15], [13.13, 15.26], [14.25, 17.36], [13.31, 17.81], [12.19, 15.79], [10.5, 17.14]]),
   },
-  // Notion's click (read 2026-11-18), filled: an arrow pointer from (9.38, 9.34) down to its tail at the round edge's foot, and
+  // The click, filled: an arrow pointer from (9.38, 9.34) down to its tail at the round edge's foot, and
   // five rays 1.25 wide round its point — left, up, right and the two upper diagonals and the lower left.
   "cursor-click": {
     fill: `${bar(1.875, 9.375, 4.375, 1.25)}${bar(9.375, 1.875, 1.25, 4.375)}${bar(13.75, 9.375, 4.375, 1.25)}`
@@ -171,7 +170,7 @@ export const NATIVE_ICON_GLYPHS_DEF: Readonly<Record<string, NativeIconGlyph>> =
   },
 
   customs: { stroke: `M2.75 12h14.5v5H2.75Z${circle(10, 5.75, 2)}M6.5 12c.5-2 1.75-3 3.5-3s3 1 3.5 3` },
-  // Notion's scissors (read 2026-11-18), filled: two blades crossing from the round edge's top down to two finger rings, each a
+  // The scissors, filled: two blades crossing from the round edge's top down to two finger rings, each a
   // round 4.4 out with a hole cut in it, the front blade whole and the back one parted from it.
   cut: {
     fill: "M11.67 9.375L10.7 7.44L13.17 2.5H13.44A1.56 1.56 0 0 1 14.83 4.76L12.53 9.375Z"
@@ -223,8 +222,8 @@ export const NATIVE_ICON_GLYPHS_DEF: Readonly<Record<string, NativeIconGlyph>> =
     stroke: "M6 6h8l1.5 1.5V12a5.5 5 0 0 1-11 0V7.5Z",
     fill: `M6 6 2.75 7.5l1 5L6 11ZM14 6l3.25 1.5-1 5L14 11Z${circle(8, 10, 0.8)}${circle(12, 10, 0.8)}${ellipse(10, 13, 1.25, 0.9)}`,
   },
-  // Notion's donkey (read 2026-11-18), filled, in profile: its head down at the top right with long ears up to 3.125, its back
-  // level at 6.25 rounding in Notion's round down to its tail at the left, its belly and four legs to the round edge's foot.
+  // The donkey, filled, in profile: its head down at the top right with long ears up to 3.125, its back
+  // level at 6.25 rounding in the icons' round down to its tail at the left, its belly and four legs to the round edge's foot.
   donkey: { fill: `M18.125 3.75L17.41 5.17Q18.125 5.9 18.125 7.19V10.625H16.25L15.47 8.28L13.125 10.625V16.25L13.75 17.5H11.56L10.94 16.25V12.54Q9.85 13.125 8.44 13.125Q7.5 13.125 6.69 12.87L5.94 14.375L7.5 17.5H5.31L3.75 14.375V11.875L2.5 10.625V14.375H1.25V10.625${curve(roundQuarters(5.625, 10.625, 4.375)[3])}H12.27L13.26 5.26Q14 4.45 15.06 4.39Q15.35 4.37 15.625 4.375L16.14 3.86Q16.9 3.125 17.91 3.125H18.125Z` },
   download: { stroke: "M6.5 13.5H6a3.5 3.5 0 0 1-.4-7A4.5 4.5 0 0 1 14.2 5.1a3.75 3.75 0 0 1 .05 8.4h-.75M10 9v8M7.75 14.75 10 17l2.25-2.25" },
   downward: { fill: blockArrow(2) },
@@ -235,11 +234,11 @@ export const NATIVE_ICON_GLYPHS_DEF: Readonly<Record<string, NativeIconGlyph>> =
     stroke: "M5 6.5a3 3 0 0 1 6 0c0 1-.5 1.75-1 2.5h4.5c1.5 0 2.75-1 2.75-1 0 4.5-2.5 8-7.25 8C5.5 16 3 13 3 11.5c0-1.25 1.5-2.25 3-2.5-.75-.75-1-1.5-1-2.5ZM5 6.5H2.75l1.5 1",
     fill: circle(7.5, 6, 0.6),
   },
-  // Notion's duster (read 2026-11-18), filled: a handle at 45° from the foot left corner to a head that rises in three steps,
-  // each rounding 2.5 in Notion's round, from 13.125 at the box's side to the round edge's top at 6.875.
+  // The duster, filled: a handle at 45° from the foot left corner to a head that rises in three steps,
+  // each rounding 2.5 in the icons' round, from 13.125 at the box's side to the round edge's top at 6.875.
   duster: { fill: `M17.5 13.125H8.2L3.83 17.5L2.5 16.18L6.875 11.8V2.5H8.125${curve(roundQuarters(8.125, 5, 2.5)[0])}H12.5${curve(roundQuarters(12.5, 7.5, 2.5)[0])}V9.375${curve(roundQuarters(15, 11.875, 2.5)[0])}Z` },
   ear: { stroke: "M6 8a4.5 4.5 0 0 1 9 0c0 2.5-1.75 3.25-2.5 4.75-.6 1.2-.6 2.25-1.4 3.25-1.2 1.5-3.6 1-3.85-.75C6.75 13.5 6 11 6 8ZM8.5 8.25a2 2 0 0 1 4 0c0 1.1-1 1.5-1.5 2.25" },
-  // Notion's ear with a hearing aid (read 2026-11-18), filled: an ear a line wide curling in from its top at 1.875 round to its
+  // The ear with a hearing aid, filled: an ear a line wide curling in from its top at 1.875 round to its
   // lobe at the foot, and the aid hooked over its top at the left, its tip at the ear's foot right.
   "ear-hearing-aid": {
     fill: "M17.34 12.19H16.56Q15.36 13.44 13.75 13.44Q10.94 13.44 10.94 10.625Q10.94 7.85 13.73 7.81Q13.5 5 11.25 5Q8.125 5 8.125 9.06Q8.125 10.6 8.75 11.93L7.63 12.5A8 8 0 0 1 6.875 9.06Q6.875 3.75 11.25 3.75Q15 3.75 15 7.81Q15 9.06 13.75 9.06Q12.19 9.06 12.19 10.625Q12.19 12.19 13.75 12.19Q16.875 12.19 16.875 7.81Q16.875 2.1 11.24 1.89"
@@ -249,13 +248,13 @@ export const NATIVE_ICON_GLYPHS_DEF: Readonly<Record<string, NativeIconGlyph>> =
   egg: { stroke: "M10 3c3 0 5.25 4.25 5.25 8a5.25 5.25 0 0 1-10.5 0C4.75 7.25 7 3 10 3Z" },
   eject: { fill: `${polygon([[10, 3.5], [16, 10.5], [4, 10.5]])}${rect(4, 13, 12, 2.75, 0.75)}` },
   "electric-guitar": { stroke: "M10 11.5c-.4 0-.8-.5-.9-1.3-.2-1.4-2.9-1.6-2.9.4 0 1.3.9 2 .9 3 0 .7-1.15 1.4-1.15 3 0 1.4 1.85 2.45 4.05 2.45s4.05-1.05 4.05-2.45c0-1.6-1.15-2.3-1.15-3 0-.8.7-1.3.7-2 0-.7-.5-1.1-1-1.1-.6 0-1 .5-1 1ZM10 10.55V4.6M10 4.6 12.05.95M8.85 15.95h2.3" },
-  // Notion's plug (read 2026-11-18): two prongs 1.875 wide from 1.875, a base across 4.375..15.625 on 6.25..8.125, a body under
+  // The plug: two prongs 1.875 wide from 1.875, a base across 4.375..15.625 on 6.25..8.125, a body under
   // it to 13.125 with its foot corners round 2.5, and a cord a line wide down from its middle bending round 2.8 to the right.
   "electric-plug": {
     fill: `${bar(6.5625, 1.875, 1.875, 4.375)}${bar(11.5625, 1.875, 1.875, 4.375)}${bar(4.375, 6.25, 11.25, 1.875)}${plate(5.625, 8.125, 14.375, 13.125, [0, 0, 2.5, 2.5])}`,
     stroke: "M10 13.4V14.375A2.8125 2.8125 0 0 0 12.8125 17.1875",
   },
-  // Notion's elephant (read 2026-11-18), filled, in profile: its head at the top right with its trunk curling down and back up
+  // The elephant, filled, in profile: its head at the top right with its trunk curling down and back up
   // round 1.25, its back rising from its tail at the left, its legs to the round edge's foot.
   elephant: { fill: `M18.75 7.91V11.875${curve(roundQuarters(15.625, 11.875, 3.125)[1])}H15V13.125H15.625Q16.875 13.125 16.875 11.875Q16.875 10.625 15.625 10.625H13.75V15.76Q14.375 16.1 14.375 16.875V17.5H10.625V13.125H6.875V15.76Q7.5 16.1 7.5 16.875V17.5H3.75V11.875L2.5 10.625V13.75H1.25V9.375A3.75 3.75 0 0 1 5 5.625H10`
     + `${curve(roundQuarters(12.5, 5.625, 2.5)[3])}H13.97Q15.2 3.125 15.73 3.86L18.02 6.14Q18.75 6.9 18.75 7.91Z` },
@@ -275,7 +274,7 @@ export const NATIVE_ICON_GLYPHS_DEF: Readonly<Record<string, NativeIconGlyph>> =
   "emoji-neutral": face("", `${eyes}${bar(6.5625, 12.5, 6.875, 1.25)}`),
   "emoji-sad": face("", `${eyes}${sadMouth}`),
   "emoji-smiling-eyes": face(smilingEyes, smile),
-  // The sunglasses cut out of the face, their glints left in it, as Notion's (rastered at 400px, 2026-11-18).
+  // The sunglasses cut out of the face, their glints left in it.
   "emoji-sunglasses": face("", `${sunglassesShape(11.2 / 18.75, 4.4, 6.875)}${smile}`),
   "emoji-surprised": face(circle(10, 13, 1.75), eyes),
   "emoji-winking": face("M11.5 8.75h2", `${rect(6.5625, 7.1875, 1.875, 3.125, 0.9375)}${smile}`),
@@ -289,7 +288,7 @@ export const NATIVE_ICON_GLYPHS_DEF: Readonly<Record<string, NativeIconGlyph>> =
     fill: `M3.75 3.75${"a1.6 1.6 0 0 1 2.5 0".repeat(5)}${"a1.6 1.6 0 0 1 0 2.5".repeat(5)}${"a1.6 1.6 0 0 1-2.5 0".repeat(5)}${"a1.6 1.6 0 0 1 0-2.5".repeat(5)}Z`
       + bar(5.75, 11.75, 8.5, 2.5),
   },
-  // Notion's tissues (read 2026-11-18), filled: a box across 2.5..17.5 from 10 to the round edge's foot, and over it a tissue
+  // The tissues, filled: a box across 2.5..17.5 from 10 to the round edge's foot, and over it a tissue
   // narrowing down to 8.75, its top waving from 3.125 at its corners.
   "facial-tissues": { fill: `M6.875 8.75L5 3.125Q6.1 2.5 7.19 2.5Q9.4 2.5 10.4 3.2Q11 3.75 11.56 3.75Q12.7 3.75 13.75 3.125H15L13.125 8.75Z${bar(2.5, 10, 15, 7.5)}` },
   factory: { stroke: "M2.75 17V9l4 2.5V9l4 2.5V9l4 2.5V3.5h2.5V17ZM2.75 17h14.5M5.5 14h1.5M9.5 14H11M13.5 14H15" },
@@ -302,10 +301,10 @@ export const NATIVE_ICON_GLYPHS_DEF: Readonly<Record<string, NativeIconGlyph>> =
     fill: `${rect(5, 5, 4, 4, 0.6)}${rect(10.25, 5, 4.75, 1.5, 0.6)}${rect(10.25, 7.5, 3.25, 1.5, 0.6)}${rect(5, 10.5, 10, 4.5, 0.6)}`,
   },
   // Three narrowing bars, cut out of a disc.
-  // Three bars cut out of the disc, each shorter than the one above (Notion's are 10, 6.25 and 2.5 long, flat-ended).
+  // Three bars cut out of the disc, each shorter than the one above (10, 6.25 and 2.5 long, flat-ended).
   filtered: inCircle("M6 7h8M7.75 10h4.5M9.65 13h.7"),
   fire: { fill: "M10 17c-3.5 0-5.75-2.4-5.75-5.4 0-3.1 2.5-4.6 3.25-7.35.25-.9 1.3-1.15 1.8-.4 1 1.45 1.25 2.85 1.2 4.15.9-.65 1.45-1.5 1.7-2.45.2-.7 1-.9 1.45-.35 1.4 1.7 2.1 3.6 2.1 5.6 0 3.35-2.3 6.2-5.75 6.2Z" },
-  // Notion's extinguisher (read 2026-11-18), filled: a body 7.5 wide from 6.25 to the round edge's foot, its shoulders Notion's
+  // The extinguisher, filled: a body 7.5 wide from 6.25 to the round edge's foot, its shoulders the icons'
   // round 1.875; a neck to a handle across 9.06..14.375 at 1.875..3.125 slanting down to 4.34 at its right end; and a hose a
   // line wide from the neck bending round to the left and down to 15.625.
   "fire-extinguisher": {

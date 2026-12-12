@@ -5,7 +5,7 @@ import { PhoneSheetRow } from "../shell/PhoneSheet";
 import styles from "./AutomationEditProperty.module.css";
 
 /**
- * A checkbox's value as Notion lists it (seen 2026-11-10, 2026-11-15):
+ * A checkbox's value:
  * "체크 표시되지 않음" and "체크 표시됨" in flat rows, the one set checked,
  * never a dropdown. On a desktop picking one closes the window; on a phone
  * the rows are the sheet's, as a select's options there, and it stays.

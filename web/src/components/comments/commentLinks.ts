@@ -12,31 +12,31 @@ import { unfoldAround, whenBlockDrawn } from "./foldedDiscussions";
 import { openTogglesAroundBlock } from "@/components/editor/foldedBlocks";
 import { viewsWaiting } from "@/components/editor/NativeEditorContent";
 import { serverUrl } from "@/lib/serverOrigin";
+import { askPageNotifyMenu, PAGE_NOTIFICATIONS_LINK } from "./pageNotifyMenuAsk";
 
-// A thread's address, as Notion's "Copy link" (seen 2026-09-30): the page
+// A thread's address: the page
 // with the thread named in the fragment, which opens the page and that
 // discussion. Comment notifications link a comment the same way, and an
 // address whose comment was deleted since opens that comment's discussion
 // while it is there; a block's discussion deleted whole opens at its block,
 // chosen, with a card saying none is left (GoneDiscussionCard), and a page's
-// opens nothing, as Notion's (seen 2026-11-21).
+// opens nothing.
 
 const COMMENT_LINK = /^#comment-(.+)$/u;
 const BLOCK_WAIT_MS = 3_000;
-// What a copied link says of itself, as Notion's (?source=copy_link).
+// What a copied link says of itself (?source=copy_link).
 const COPIED = "copy_link";
 
 /**
  * The address "링크 복사" gives the thread whose first comment is
- * `rootCommentId`. It says it was copied, as Notion's copied discussion link
- * does: one opened from it chooses a block's discussion's block and gives no
+ * `rootCommentId`. It says it was copied: one opened from it chooses a block's discussion's block and gives no
  * field the caret, as a page loaded at a notice's address does (useCommentLinkOpen).
  */
 export function commentThreadLink(pageId: string, rootCommentId: string) {
   return serverUrl(`${pageHref(pageId, new URLSearchParams({ source: COPIED }))}#comment-${encodeURIComponent(rootCommentId)}`);
 }
 
-/** Whether the page was opened at a copied link, which then leaves the address, as Notion's. */
+/** Whether the page was opened at a copied link, which then leaves the address. */
 function openedAtCopiedLink() {
   const address = new URL(window.location.href);
   if (address.searchParams.get("source") !== COPIED) return false;
@@ -68,6 +68,13 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
     const comments = () => service.getSnapshot(pageId).comments;
 
     async function open(inApp: boolean) {
+      // The page's notification settings: its discussions, their bell's menu open (pageNotifyMenuAsk.ts).
+      if (window.location.hash === PAGE_NOTIFICATIONS_LINK) {
+        window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`);
+        askPageNotifyMenu(pageId);
+        openComments({ pageId, all: true });
+        return;
+      }
       const linkedId = linkedCommentId();
       if (!linkedId || !service) return;
       // Loaded at the address — a new tab, a reload, a link from outside — rather than gone to in the app.
@@ -112,10 +119,7 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
         return;
       }
       // One a closed toggle hides opens once the toggles around it are open and
-      // its words drawn, as Notion's (seen 2026-12-02 in Chrome at 1440, two
-      // tabs at different times: a copied discussion link into a closed
-      // toggle, opened in a new tab, opened the toggle, brought its line into
-      // view and opened its card beside its words). Before, its card opened
+      // its words drawn. Before, its card opened
       // unseen in the margin, the toggle left shut.
       // A block drawn only later is unfolded as it is found (revealBlock).
       // A block a closed toggle's lines hold isn't drawn: its toggles are the page's editor's (foldedBlocks.ts).
@@ -132,15 +136,11 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
       // notice pressed in the inbox, the address's discussion changed on the
       // open page — it does so beside a wide page's text, and on a page with no
       // room beside it opens its card under the block with the caret in the
-      // reply field, the block not chosen. As Notion's (seen 2026-12-02 in
-      // Chrome dark, judged after opening only by the screen and one letter
-      // typed: a copied link in three tabs at 1440; a reply's notice pressed in
-      // the inbox and its address loaded in a new tab, each twice at 1440 and
-      // twice at 1024).
+      // reply field, the block not chosen.
       const chosen = copied || atLoad;
       const beside = openComments({ pageId, blockId: root.blockId || null, activeCommentId: comment.id, quiet: true,
         ...(root.blockId ? { linkedThreadId: root.id, ...(chosen ? { chosen } : {}) } : {}) });
-      // Opened at its address — a notice's, a copied link — the thread is read, as Notion's (seen 2026-11-07):
+      // Opened at its address — a notice's, a copied link — the thread is read:
       // a page's own at once, a block's when its window closes (useCommentsPanelController).
       if (root.unread && !root.blockId) void service.setThreadState(pageId, root, { unread: false }).catch(() => {});
       if (root.blockId) revealBlock(root.blockId, Date.now(), chosen || beside, unfolded);
@@ -149,7 +149,7 @@ export function useCommentLinkOpen(service: CommentService | null, pageId: strin
     // The block may render after the discussion opens; one drawn then inside
     // closed toggles has them pressed open, once (`unfolded`: pressed again
     // before they are drawn open, they would close). A discussion deleted
-    // whole leaves its block chosen (`choose`), as Notion's, and so does one
+    // whole leaves its block chosen (`choose`), and so does one
     // opened as above.
     function revealBlock(blockId: string, since: number, choose: boolean, unfolded: boolean) {
       const block = commentBlockElement(blockId);

@@ -92,7 +92,7 @@
   "setupTitle": "欢迎来到 Leafen",
   "setupBody": "选好名字就能开始使用。作为这里的第一个用户，这个 Leafen 由你管理。",
   "setupBodyCode": "输入名字和设置代码即可进入。你是这里的第一个用户，由你管理此 Leafen。",
-  "setupBackupsOff": "定期备份目前处于关闭状态：进入后，请在设置 → 服务器 → 备份中开启。",
+  "setupBackupsOff": "定期备份目前处于关闭状态：进入后，请在服务器管理 → 备份中将其开启。",
   "setupCode": "设置代码",
   "setupCodeRequired": "请输入设置代码。",
   "setupCta": "继续",
@@ -106,6 +106,13 @@
   "passwordMismatch": "这两个密码不一致。",
   "changePasswordCta": "更改密码并继续",
   "signOutInstead": "登出",
+  "authorizationFailed": {
+    "title": "无法连接应用",
+    "client": "应用未发送客户端 ID，或发送的客户端 ID 未在此服务器注册。请告知该应用的开发者。",
+    "redirect": "应用请求返回的地址缺失，或不是为其注册的地址。请告知该应用的开发者。",
+    "capacity": "此服务器目前没有空间再容纳一个代理应用。请稍后再试，或询问服务器管理员。",
+    "cancel": "取消"
+  },
   "notionConsent": {
     "titlePending": "连接应用",
     "title": "连接 {{client}}",
@@ -192,7 +199,7 @@
     "later": "稍后",
     "open": "打开"
   },
-  "serverAdminSeesAll": "此服务器的管理员可以看到服务器上的所有内容。",
+  "serverAdminSeesAll": "此服务器的管理员负责管理帐号与人们的登录方式，并备份整个服务器。",
   "deviceCodeTitle": "使用验证码登录",
   "deviceCodeHint": "在已登录的设备上，依次点击侧边栏中的工作空间名称 → 添加设备，即可获取验证码和二维码。",
   "deviceCodeNoDevice": "没有已登录的设备？",
@@ -400,6 +407,7 @@
   "setupRestoreManual": "服务器下次启动时将基于已恢复的内容打开。请关闭服务器或应用，然后重新打开。启动后，此浏览器将以服务器所有者帐号登录。",
   "setupRestoreManualApp": "服务器下次启动时将打开已恢复的内容。请关闭此应用，然后重新打开。服务器恢复后，此应用将以服务器所有者的帐号进入。",
   "setupRestoreClosed": "此服务器已完成设置。请登录。",
+  "setupRestoreRefusedAtStart": "无法恢复备份：服务器重新启动时，此版本无法打开备份中的数据，因此未恢复任何内容。请选择其他备份，或不使用备份来设置此服务器。",
   "setupRestoreFolderUnreadable": "无法读取该文件夹。请检查其完整路径。",
   "setupRestoreFolderUnreadableContainer": "无法读取该文件夹。此服务器运行在容器中，因此无法读取这台电脑的路径。请输入 {{folder}}（为备份挂载的位置）中的路径。",
   "setupRestoreFolderUnreadableDevice": "无法读取该文件夹。请重新选择。",

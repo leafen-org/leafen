@@ -5,12 +5,13 @@
    builder round them, its add-question menu and the menus' shared head and
    divider are FormView.module.css's. */
 
-/* A question as Notion's builder draws it (seen 2026-11-02): 600 wide, its
-   title 22px down and 12px in at 24px/700 on a 30px line, its answer a
-   576×38 field 18px under the title (a date's 10px), 12px above the card's
-   end — 120 tall, a date's 112 — and its "⋯" 10px down and in. Its edge is
-   a faint blue ring inside, 1.25px inside and out under the pointer
-   (Notion's bluTexTer, seen 2026-11-12). */
+/* A question: 600 wide, its title 22px down and 12px in at 24px/700 on a
+   30px line, its answer a 576×38 field 18px under the title (a date's
+   10px), 12px above the card's end — 120 tall, a date's 112 — and its "⋯"
+   10px down and in. Its edge is a faint blue ring inside, 1.25px inside
+   and out under the pointer and while its options are open — not for the
+   focus in it: a caret in its name, or its "⋯" given the focus back as its
+   options close, leaves the card unmarked and the "⋯" hidden. */
 .questionCard {
   position: relative;
   display: grid;
@@ -23,14 +24,12 @@
 }
 
 .questionCard:hover,
-.questionCard:focus-within,
 .questionCard[data-menu-open="true"] {
   box-shadow: 0 0 0 1.25px var(--blue-text-tertiary), inset 0 0 0 1.25px var(--blue-text-tertiary);
 }
 
 /* As wide as the card's column and no wider (a grid item would grow to its
-   longest line), so a long name wraps inside the card, as Notion's (seen
-   2026-12-02: 576 wide at 1440, its name 10px in either side, 30px lines). */
+   longest line), so a long name wraps inside the card. */
 .questionTitleRow {
   display: flex;
   align-items: center;
@@ -40,7 +39,7 @@
   margin-bottom: 2px;
 }
 /* The name and its "*" with 10px either side, all of it taking a press to the
-   name (Notion's, seen 2026-11-12); the "*" on the name's last line. */
+   name; the "*" on the name's last line. */
 .questionTitleField { display: inline-flex; align-items: flex-end; min-width: 0; max-width: 100%; padding-inline: 10px; cursor: text; }
 .questionTitle {
   flex: 0 1 auto;
@@ -63,8 +62,7 @@
 }
 
 /* A required question's "*" is grey in the builder, as the respondent's
-   before "보내기", right after the name (Notion's, seen 2026-11-04:
-   rgb(161,158,153); 2026-11-08, "이름*" with no room between). */
+   before "보내기", right after the name. */
 .questionRequired { color: var(--text-tertiary); font-size: 24px; font-weight: 400; line-height: 30px; }
 
 .questionMenuButton {
@@ -82,15 +80,14 @@
 }
 
 .questionCard:hover .questionMenuButton,
-.questionCard:focus-within .questionMenuButton,
 .questionCard[data-menu-open="true"] .questionMenuButton { opacity: 1; background: color-mix(in srgb, var(--accent-blue) 14%, transparent); color: var(--text-default); }
 
 .questionMenuButton:hover,
 .questionMenuButton[aria-expanded="true"] { background: var(--bg-hover); }
 
 /* A question's description in the secondary color, 16px on 24 with 4 above
-   and below, 10 under the question, as Notion's builder and its respondents'
-   page (seen 2026-11-08; FormSurface.module.css .questionDescription). */
+   and below, 10 under the question, in the builder and on its respondents'
+   page alike. */
 .questionDescription {
   padding: 4px 10px;
   border: 0;
@@ -123,8 +120,7 @@
 }
 .questionAnswer[data-long] { align-items: flex-start; min-height: 86px; }
 /* A checkbox question's bar: no ring, its box 10px in and its label 12px
-   after it, the label's 26px line 5px from the bar's top and foot, as
-   Notion's builder (seen 2026-11-17: a 576×36 bar, the box 18px). */
+   after it, the label's 26px line 5px from the bar's top and foot. */
 .questionAnswer[data-kind="checkbox"] {
   justify-content: flex-start;
   gap: 12px;
@@ -154,18 +150,14 @@
   resize: none;
 }
 .questionCheckboxLabel::placeholder { color: var(--text-disabled); }
-/* A picked field's ⌃⌄ 6px from its end, in the field's own color, as
-   Notion's builder (seen 2026-12-08 in two tabs: a person's, a page's, a
-   date's and a place's mark 16px, 11 down, filled as the field's words). */
+/* A picked field's ⌃⌄ 6px from its end, in the field's own color. */
 .questionAnswer > svg {
   flex: none;
   margin-inline-end: -4px;
   color: inherit;
 }
 
-/* A dropdown question's "아래 옵션이 드롭다운에 표시됩니다." above its options, as Notion's builder (seen 2026-10-21),
-   in an answer field's own box, its ⌃⌄ as theirs (seen 2026-12-08 in two tabs: the same 38px ring and words, the
-   mark 6px from the end). */
+/* A dropdown question's "아래 옵션이 드롭다운에 표시됩니다." above its options, in an answer field's own box, its ⌃⌄ as theirs. */
 .questionDropdownHint {
   display: flex;
   align-items: center;
@@ -180,23 +172,31 @@
 }
 .questionDropdownHint > svg { flex: none; margin-inline-end: -4px; }
 .questionChoices { display: flex; flex-direction: column; }
-/* The options sit 4 under the dropdown's box, as Notion's list keeps 4 above
+/* The options sit 4 under the dropdown's box, as a list keeps 4 above
    it where a box comes first; under the name or the "(응답자는 …)" line the
-   card's own spacing holds (seen 2026-12-08 in Chrome at 1440, dpr 1, two
-   tabs: a select's and a multi-select's box ending 4 over their first option,
-   10 under the name as a list's options are, 12 under the line). */
+   card's own spacing holds. */
 .questionDropdownHint + .questionChoices { margin-top: -4px; }
-/* "(응답자는 최대 1개 선택 가능)" 16px in the tertiary color, 10 under the
-   question or 4 under its description, 12 over the options or the answer field
-   (Notion's, seen 2026-11-08; the answer field's 2026-12-08). */
+/* "(응답자는 최대 1개 선택 가능)" 16px in the tertiary color, 10 under the question or 4
+   under its description, 12 over the options or the answer field. */
 .questionSelectionHint { margin: 0 0 4px; padding-inline-start: 10px; color: var(--text-tertiary); font-size: 16px; line-height: 24px; }
 .questionDescription + .questionSelectionHint { margin-top: -4px; }
 .questionSelectionHint + .questionAnswer { margin-top: 0; }
-.questionChoice { display: flex; align-items: center; gap: 12px; min-height: 32px; margin: 0 -8px; padding-block: 0; padding-inline: 20px 12px; border-radius: 6px; font-size: 16px; }
+.questionChoice {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 32px;
+  margin: 0 -8px;
+  padding-block: 0;
+  padding-inline: 20px 4px;
+  border-radius: 6px;
+  font-size: 16px;
+}
 .questionChoiceMark { flex: 0 0 16px; width: 16px; height: 16px; border: 1px solid var(--border-default); border-radius: 50%; }
 .questionChoiceMark[data-multiple="true"] { border-radius: 4px; }
 /* An option the builder edits: a 32px row, its name to type over, and a way
-   to remove it on pointing, as Notion's. */
+   to remove it on pointing. */
 .questionChoice[data-editable]:hover,
 .questionChoice[data-editable]:focus-within { background: var(--bg-hover); }
 .questionChoiceName {
@@ -212,7 +212,27 @@
   font-size: 16px;
 }
 .questionChoiceName:focus { outline: none; }
-.questionChoiceRemove {
+/* On pointing: a 16x24 ⠿ 2 in from the row's start, over its own margin
+   before the mark; at its end the branch and the bin, 24 each, 3 apart and
+   3 after the name, 4 from the row's end. */
+.questionChoiceDrag {
+  position: absolute;
+  inset-inline-start: 2px;
+  top: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 24px;
+  padding: 0;
+  border-radius: 4px;
+  color: var(--icon-secondary);
+  cursor: grab;
+  opacity: 0;
+}
+.questionChoiceDrag:active { cursor: grabbing; }
+.questionChoiceTools { display: inline-flex; flex: none; gap: 3px; margin-inline-start: -9px; }
+.questionChoiceTool {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -222,9 +242,10 @@
   color: var(--icon-secondary);
   opacity: 0;
 }
-.questionChoice:hover .questionChoiceRemove,
-.questionChoice:focus-within .questionChoiceRemove { opacity: 1; }
-.questionChoiceRemove:hover { background: var(--bg-hover); color: var(--text-default); }
+.questionChoice:hover :is(.questionChoiceDrag, .questionChoiceTool),
+.questionChoice:focus-within :is(.questionChoiceDrag, .questionChoiceTool),
+.questionChoice[data-dragging] :is(.questionChoiceDrag, .questionChoiceTool) { opacity: 1; }
+.questionChoiceTool:hover { background: var(--bg-hover); color: var(--text-default); }
 .questionAddOption {
   display: inline-flex;
   align-self: flex-start;
@@ -255,7 +276,7 @@
   box-shadow: var(--shadow-menu);
 }
 
-/* A row of "질문 옵션": 29 apart, its mark 20 wide and 8 in, as Notion's (seen 2026-11-05). */
+/* A row of "질문 옵션": 29 apart, its mark 20 wide and 8 in. */
 .questionOption {
   display: flex;
   align-items: center;
@@ -279,22 +300,20 @@
   gap: 2px;
   color: var(--text-secondary);
 }
-/* "질문 옵션", as Notion's (seen 2026-12-08 in Chrome at 1440, dpr 1, two tabs): a 42 tall head across the window (14
-   over its title, 16 in), then its rows 4 in from the window's edges, 28 tall and 1 apart; the lines between their groups 12
-   in, 9 from row to row across them; 4 under the last row. */
+/* "질문 옵션": a 42 tall head across the window (14 over its title, 16 in), then its rows 4 in from the window's edges, 28 tall
+   and 1 apart; the lines between their groups 12 in, 9 from row to row across them; 4 under the last row. */
 .questionOptions { padding: 0 4px 4px; gap: 1px; }
 .questionOptions > .questionMenuHead { flex: none; min-height: 42px; margin-block-end: 3px; margin-inline: -4px; padding-block: 14px 6px; padding-inline: 16px; }
 .questionOptions > .questionOption,
 .questionOptions > .questionFact { min-height: 28px; }
 .questionOptions > .questionMenuLine { margin: 3px 8px; }
 .questionMoveMenu { z-index: 54; }
-/* "질문 옮기기"'s list, as Notion's (seen 2026-12-08, two tabs): 280 wide, its rows 4 in, 28 tall and 1 apart, each an
-   arrow and its words. */
+/* "질문 옮기기"'s list: 280 wide, its rows 4 in, 28 tall and 1 apart, each an arrow and its words. */
 .questionMoveList { width: 280px; min-width: 0; padding: 4px; gap: 1px; }
 .questionMoveList > .questionOption { min-height: 28px; }
-/* "질문 유형"'s, "최대 선택 항목 수"'s and "다음으로 옵션 표시"'s lists, as Notion's (seen 2026-12-08 in Chrome at 1440, dpr 1,
-   two tabs): 250 wide, their rows 4 in, 28 tall and 1 apart, a kind's 40 with its mark in the "+" list's 32 square 8 in and
-   its name 8 after it, a way's words 8 in with no mark; the tick 8 from the end, the marked row shaded. */
+/* "질문 유형"'s, "최대 선택 항목 수"'s and "다음으로 옵션 표시"'s lists: 250 wide, their rows 4 in, 28 tall and 1 apart, a kind's 40 with its
+   mark in the "+" list's 32 square 8 in and its name 8 after it, a way's words 8 in with no mark; the tick 8 from the end,
+   the marked row shaded. */
 .questionPickList { width: 250px; min-width: 0; padding: 4px; gap: 1px; }
 .questionPickList > .questionOption { min-height: 28px; }
 .questionPickList > .questionKind { min-height: 40px; padding-block: 4px; }
@@ -316,8 +335,8 @@
 .questionFact > .questionOptionName { flex: 1; min-width: 0; }
 .questionFact > .questionOptionValue { flex: none; }
 
-/* A file question's bar in the builder: the respondent's button (FormSurface.module.css .fileUpload) and limits in a bar
-   10 under the title, 8 in and 12 round on no ground, as Notion's builder (seen 2026-11-24 in two tabs; its respondent's bar is grey). */
+/* A file question's bar in the builder: the respondent's button (FormSurface.module.css .fileUpload) and limits in a bar 10 under the
+   title, 8 in and 12 round on no ground. */
 .questionFiles {
   display: flex;
   align-items: center;
@@ -330,8 +349,7 @@
 }
 .questionFilesButton { composes: fileUpload from "../forms/FormSurface.module.css"; }
 
-/* The number typed, as Notion's (seen 2026-12-08, two tabs): a 28 tall field 12 in from the list's sides and 4 under its
-   last row, its words 6 in. */
+/* The number typed: a 28 tall field 12 in from the list's sides and 4 under its last row, its words 6 in. */
 .questionMostCustom {
   box-sizing: border-box;
   width: calc(100% - 16px);

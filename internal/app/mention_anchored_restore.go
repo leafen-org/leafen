@@ -9,8 +9,8 @@ import (
 )
 
 // restoredLineHoldsPage lists the lines that take a restored page's block
-// inside, as Notion's restore nests it in its line (seen 2026-11-18 on a
-// paragraph): the lines that take blocks inside, a heading's and a code
+// inside, the restore nesting it in its line: the lines that take blocks
+// inside, a heading's and a code
 // block's not.
 var restoredLineHoldsPage = map[string]bool{
 	graphBlockTypeParagraph: true, graphBlockTypeBulletedListItem: true, graphBlockTypeNumberedListItem: true,

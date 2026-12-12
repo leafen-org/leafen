@@ -7,13 +7,13 @@ import { HtmlDiv } from "@/lib/innerHtml";
 import { assertRichtextHtmlTextBound, escapeHtml } from "./richtextHtmlEscaping";
 
 // A formula KaTeX can't read shows KaTeX's own words for why, on a red
-// box the width of the formula's, as Notion's math block (seen 2026-11-13:
-// "KaTeX parse error: Undefined control sequence: \foo at position 1: …").
+// box the width of the formula's, as a math block shows it ("KaTeX parse
+// error: Undefined control sequence: \foo at position 1: …").
 type RenderedEquation = { html: string; error?: undefined } | { error: string; html?: undefined };
 
 function renderEquation(expression: string): RenderedEquation {
   assertRichtextHtmlTextBound(expression);
-  // Spaces alone are a formula of nothing, drawn as one, as Notion's.
+  // Spaces alone are a formula of nothing, drawn as one.
   const src = expression.trim() || (expression ? " " : "");
   if (!src) return { html: "" };
   try {

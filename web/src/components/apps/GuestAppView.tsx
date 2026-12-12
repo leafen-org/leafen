@@ -5,7 +5,7 @@ import { appPlatformOperations, type AppGuestSession } from "@/appPlatformWire.g
 import { appMaker, appText } from "@/components/admin/administratorAppsApi";
 import { TopBar } from "@/components/page/TopBar";
 import pageStyles from "@/components/page/PageView.module.css";
-import { SharedPageLoading } from "@/components/SharedPageLoading";
+import { GuestAppLoading } from "./GuestAppLoading";
 import { setDocumentChrome } from "@/lib/documentChrome";
 import { useProductToast } from "@/lib/productToast";
 import { admissionRefusal, fetchAskingAgain } from "@/lib/serverBusy";
@@ -78,7 +78,7 @@ export function GuestAppView() {
         nonceRef.current = randomUUID();
         setPhase({ kind: "ready", app: opened });
       } catch {
-        // No answer from the server isn't a broken link (2026-10-17).
+        // No answer from the server isn't a broken link.
         if (live) setPhase({ kind: "unreachable" });
       }
     })();
@@ -107,7 +107,7 @@ export function GuestAppView() {
       });
       // Refused before the link's time is up, the session was ended — the link
       // cut, guests turned off, the app stopped or removed — and says so as an
-      // opening refused does, not that the time ran out (2026-11-09).
+      // opening refused does, not that the time ran out.
       if (response.status === 401) setPhase(Date.now() >= app.expiresAt ? { kind: "ended" } : { kind: "missing" });
       return appCallResult<T>(response);
     };
@@ -144,7 +144,7 @@ export function GuestAppView() {
     setGeneration((value) => value + 1);
   };
 
-  if (phase.kind === "loading") return <SharedPageLoading />;
+  if (phase.kind === "loading") return <GuestAppLoading />;
   if (phase.kind !== "ready") {
     const [title, body] = phase.kind === "ended" ? [t("appGuest.endedTitle"), t("appGuest.ended")]
       : phase.kind === "busy" ? [t("appGuest.missingTitle"), t("appGuest.busy")]

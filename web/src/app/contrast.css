@@ -1,7 +1,7 @@
 /* ============================================================
-   High contrast, as Notion's "고대비" (seen 2026-10-02): darker text,
-   icons, borders and colors on the same grounds, in Notion's values for
-   each theme. <html data-contrast> is this device's choice (lib/contrast.ts):
+   High contrast ("고대비"): darker text, icons, borders and colors on the
+   same grounds, in values of its own for each theme, for a person who needs
+   more contrast to read. <html data-contrast> is this device's choice (lib/contrast.ts):
    "high" always, "auto" while the system asks for more contrast.
    ============================================================ */
 :root[data-contrast="high"]:not([data-theme="dark"]) {
@@ -19,7 +19,7 @@
   --border-strong: #2c2c2b;
   --block-divider: var(--border-strong);
   --bg-check-hover: var(--bg-hover);
-  --button-outline: rgba(1, 1, 0, 0.83); /* Notion's high-contrast borPriTra (seen 2026-11-24) */
+  --button-outline: rgba(1, 1, 0, 0.83); /* the outline's high-contrast edge */
   --switch-off: #8e8b86;
   --accent-blue: #195ea7;
   --accent-blue-hover: #14375f;
@@ -75,7 +75,7 @@
   --border-strong: #f9f8f7;
   --block-divider: var(--border-strong);
   --bg-check-hover: var(--bg-hover);
-  --button-outline: rgba(255, 254, 252, 0.933); /* Notion's high-contrast borPriTra (seen 2026-11-24) */
+  --button-outline: rgba(255, 254, 252, 0.933); /* the outline's high-contrast edge */
   --switch-off: #a19e99;
   --accent-blue: rgb(39, 131, 222);
   --accent-blue-hover: rgb(76, 154, 232);

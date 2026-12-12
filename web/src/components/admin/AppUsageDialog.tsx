@@ -115,7 +115,7 @@ export function AppUsageDialog({ session, installId, name, slug, onClose }: {
                 peopleText: t("apps.usage.roomPeopleCount", { count: usage.roomPeople }), guestsText: t("apps.usage.roomGuestsCount", { count: usage.roomGuests }) })}</dd>
               {usage.stores.map((store) => (
                 <span key={store.tenancyKey} className={usageStyles.factRow}>
-                  {/* The organization in the value, so the name column stays short (2026-11-06). */}
+                  {/* The organization in the value, so the name column stays short. */}
                   <dt>{t("apps.usage.store")}</dt>
                   <dd>{t("apps.usage.storeValue", { used: formatFileSize(store.bytes), limit: formatFileSize(store.maxBytes), name: store.name || store.tenancyKey })}</dd>
                 </span>

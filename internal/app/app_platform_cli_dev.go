@@ -37,7 +37,7 @@ import (
 func appDevCommand() *cobra.Command {
 	port, keep := 0, false
 	command := &cobra.Command{
-		Use: "dev [folder]", Short: "Try an app on a throwaway local Leafen, reinstalling it when its files change", Args: cobra.MaximumNArgs(1),
+		Use: "dev [folder]", Short: "Try an app on a throwaway local Leafen, reinstalling it when its files change", Args: appArguments("app folder", false),
 		RunE: func(command *cobra.Command, args []string) error {
 			ctx, stop := signal.NotifyContext(command.Context(), os.Interrupt, syscall.SIGTERM)
 			defer stop()
@@ -52,11 +52,13 @@ func appDevCommand() *cobra.Command {
 type appDevServer struct {
 	base, token, tenancy, installID string
 	client                          *http.Client
+	// The runs printRuns wrote out already.
+	printed map[string]bool
 }
 
 func runAppDev(ctx context.Context, out io.Writer, folder string, port int, keep bool) error {
 	if _, err := os.Stat(filepath.Join(folder, appManifestFile)); err != nil {
-		return fmt.Errorf("%s has no %s: run `%s` first", folder, appManifestFile, leafenCommand("app init"))
+		return fmt.Errorf("%s has no %s: run `%s` first", folder, appManifestFile, appTypedCommand("init", folder))
 	}
 	if port == 0 {
 		listener, err := net.Listen("tcp", "127.0.0.1:0")
@@ -125,6 +127,7 @@ func runAppDev(ctx context.Context, out io.Writer, folder string, port int, keep
 			}
 			seen = appDevSnapshot(folder)
 		}
+		dev.printRuns(out)
 		select {
 		case <-ctx.Done():
 			return nil

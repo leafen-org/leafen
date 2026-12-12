@@ -8,13 +8,12 @@ import { FormulaDate, FormulaRichText, MAX_FORMULA_VALUE_TEXT, type FormulaValue
 import { formulaReferenceText, isFormulaReference, richShown, toText } from "./formulaValues";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 
-// A formula's rich text is text with formatting, links and mentions, as
-// Notion's formulas write it: style() and link() format text, and a date,
-// page or person joined to text is a mention of it. Its spans are those a
-// title or text cell keeps: a date or person mention's text starts with "@",
-// a page mention's is the page's title. Text without formatting, links or
-// mentions stays plain text. The server writes rich text the same way
-// (database_formula_rich_text.go).
+// A formula's rich text is text with formatting, links and mentions: style
+// and link format text, and a date, page or person joined to text is a
+// mention of it. Its spans are those a title or text cell keeps: a date or
+// person mention's text starts with "@", a page mention's is the page's
+// title. Text without formatting, links or mentions stays plain text. The
+// server writes rich text the same way (database_formula_rich_text.go).
 
 const STYLE_COLORS = new Set(["gray", "brown", "orange", "yellow", "green", "blue", "purple", "pink", "red"]);
 const SPAN_FIELDS = TEXT_SPAN_FIELDS;
@@ -48,7 +47,7 @@ export function formulaSpans(value: FormulaValue | undefined, viewer: FormulaVie
   if (isFormulaReference(value)) {
     return value.kind === "person"
       ? [{ text: `@${formulaReferenceText(value)}`, mention: "person", userId: value.id }]
-      // An untitled page's mention reads the viewer's word for one, as Notion's ("새 페이지", seen 2026-11-12).
+      // An untitled page's mention reads the viewer's word for one ("새 페이지").
       : [{ text: value.name || untitledPageDisplayTitle("page"), mention: "page", pageId: value.id }];
   }
   if (Array.isArray(value)) {
@@ -118,7 +117,7 @@ export function styleValue(args: readonly FormulaValue[], viewer: FormulaViewer)
       else if (name === "u") span.underline = true;
       else if (name === "s") span.strikethrough = true;
       else if (name === "c") span.code = true;
-      // A text color and a background go together, as in Notion.
+      // A text color and a background go together.
       else if (name.endsWith("_background") && STYLE_COLORS.has(name.slice(0, -"_background".length))) {
         Object.assign(span, { color: textSpanColors(span).color ?? "", background: name });
       } else if (STYLE_COLORS.has(name)) Object.assign(span, { background: textSpanColors(span).background ?? "", color: name });

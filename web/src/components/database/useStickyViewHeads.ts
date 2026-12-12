@@ -11,10 +11,8 @@ const scrolls = (element: Element) => !/^(visible|clip)$/u.test(getComputedStyle
  * A view's heads — a table's column head, a board's column heads, a
  * calendar's month row and weekdays (each marked data-sticky-head) — stay
  * under the top of the page as it scrolls on past them, till their view's
- * end comes up to them, as Notion's do on a database's own page and in a
- * page's text (seen 2026-11-12 at 1440: a table's head at the page's top,
- * 44–80 under a 44px bar; a board's heads 8px under it, 52–92, that room
- * filled with the page; a calendar's month row and weekdays 44–112).
+ * end comes up to them, on a database's own page and in a
+ * page's text.
  *
  * A view scrolls sideways in its own box, which keeps CSS sticky from
  * reaching the page's scroller, so the heads slide down in that box by as
@@ -22,32 +20,24 @@ const scrolls = (element: Element) => !/^(visible|clip)$/u.test(getComputedStyle
  * on the page's own scrolling where the browser can (a view timeline), else
  * on each scroll; the view's box is marked data-sticky-heads meanwhile, for
  * the heads' own ground. How far they slide is written on the heads
- * themselves, not on the view's box: a value its rows inherit drew every
- * cell of a table again whenever a row came or went (it changes with the
- * view's height; 2026-11-13, 65 ms a row on a table of 30 rows by 40
- * properties). A view in a box of its own that scrolls (a
- * dashboard's widget), in a callout or on a phone keeps its heads in place
- * (Notion's callout keeps a table's, a board's and a calendar's heads in
- * place where a toggle's, coloured or not, lets them stay at the page's top
- * on its own ground; seen 2026-11-16 at 1440). `shape` is what changes
+ * themselves, not on the view's box: a value its rows inherit drew every cell
+ * of a table again whenever a row came or went (it changes with the view's
+ * height). A view in a box of its own that scrolls (a dashboard's widget), in
+ * a callout or on a phone keeps its heads in place. `shape` is what changes
  * which heads the view has (looked for again when it does). With `own`, the
  * element is the view's box itself, its heads in boxes of their own that
  * scroll sideways under it: a timeline's controls, its dates and its table's
- * head (Notion's, seen 2026-11-12: "» 2026년 11월 … < 오늘 >" and the day
- * numbers 40–108 under the bar, to the end of its rows).
+ * head.
  *
  * Heads marked with a stack (data-sticky-stack) slide together, each stack
  * only till the next one comes up under it, the last till the end of the
- * element they stand in: a grouped table's group head and its column head, as
- * Notion's (seen 2026-11-15 at 1440×723: "▾ Not started" 44–86 and its
- * column head 86–122 under the 44px bar while its rows pass, pushed up
- * together by "In progress" as it comes, which then stays). `rows`, the
- * element whose lines come and go (a windowed table's), has the heads
- * measured again once the frame they came or went in is painted: measured in
- * the task that brought them, the page was worked out anew inside a grouped
- * table's "+ 새 페이지" before its row could show (25–95 ms at CPU ×2,
- * 2026-11-15); a change of the view's size meanwhile is measured with the
- * page's other measures (pageSizeWatch), after its layout.
+ * element they stand in: a grouped table's group head and its column head.
+ * `rows`, the element whose lines come and go (a windowed table's), has the
+ * heads measured again once the frame they came or went in is painted:
+ * measured in the task that brought them, the page was worked out anew inside
+ * a grouped table's "+ 새 페이지" before its row could show (25–95 ms at CPU ×2);
+ * a change of the view's size meanwhile is measured with the page's other
+ * measures (pageSizeWatch), after its layout.
  */
 const HEAD_VALUES = ["--sticky-heads-from", "--sticky-heads-travel", "--sticky-heads-shift"];
 
@@ -79,17 +69,17 @@ export function useStickyViewHeads(ref: RefObject<HTMLElement | null>, { gap = 0
     // Where they slide from and how far, written once the frame this measure
     // goes before has painted while none slide yet (the view's top not past
     // the page's): written in it, a timeline's dates, a row of a year of
-    // days, were styled again inside its view tab's press (~8 ms at CPU ×2,
-    // 2026-11-15). Under the page's top already, they are written in it.
+    // days, were styled again inside its view tab's press (~8 ms at CPU ×2).
+    // Under the page's top already, they are written in it.
     let later: (() => void) | null = null;
     // A head's slide keeps the start Chrome first aligned it to when its
-    // range is written anew with no scroll since (2026-11-26): a grouped
-    // table shown, the page then rolled in the same task (its chosen cell
-    // brought into view) and its ranges written after that frame, drew its
-    // second group's heads slid as far as the first group's, over that
-    // group's first rows, till the next scroll. Each head whose range is
-    // written has its slide aligned again (play) in the next frame's
-    // callbacks, reading the styles that frame works out anyway.
+    // range is written anew with no scroll since: a grouped table shown,
+    // the page then rolled in the same task (its chosen cell brought into
+    // view) and its ranges written after that frame, drew its second
+    // group's heads slid as far as the first group's, over that group's
+    // first rows, till the next scroll. Each head whose range is written
+    // has its slide aligned again (play) in the next frame's callbacks,
+    // reading the styles that frame works out anyway.
     const rewritten = new Set<HTMLElement>();
     let restart = 0;
     const startAgain = (head: HTMLElement) => {
@@ -207,7 +197,7 @@ const boxed = new WeakMap<Element, boolean>();
  * view kept its heads under the page's top, is marked as keeping them before
  * it is first laid out: marked after it, the view timeline its box names
  * styled the whole view again (a timeline beside its table, ~28 ms at CPU ×2
- * inside its view tab's press, 2026-11-15). Returns whether it marked it.
+ * inside its view tab's press). Returns whether it marked it.
  */
 function carryBoxOver(view: HTMLElement | null) {
   const database = view?.closest("[data-database-view]");

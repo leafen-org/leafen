@@ -7,14 +7,14 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database holds at most 100 views, as Notion's: a change that would make
+// A database holds at most 100 views: a change that would make
 // its 101st is refused with databaseViewLimitMessage, whoever makes it — the
-// views API (seen 2026-11-12: POST /v1/views at 100 answers 400 once
-// everything else the request names has passed), the screen, an agent or an
+// views API (POST /v1/views at 100 answers 400 once everything else the
+// request names has passed), the screen, an agent or an
 // import. Its tabs count, feeds and
-// dashboards too; a dashboard's widgets don't (seen 2026-11-12: a widget
-// added to a dashboard of a database at 100 is made, and the database still
-// lists 100 views). A view written again, moved or restored with its page
+// dashboards too; a dashboard's widgets don't (a widget added to a
+// dashboard of a database at 100 is made, and the database still lists 100
+// views). A view written again, moved or restored with its page
 // isn't a new one, and a workspace restore brings back what it had.
 
 const (

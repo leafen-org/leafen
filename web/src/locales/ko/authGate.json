@@ -92,7 +92,7 @@
   "setupTitle": "리펜에 오신 것을 환영합니다",
   "setupBody": "이름만 정하면 시작합니다. 처음 들어온 내가 관리자가 됩니다.",
   "setupBodyCode": "이름과 설정 코드를 넣으면 시작합니다. 처음 들어온 내가 관리자가 됩니다.",
-  "setupBackupsOff": "정기 백업은 아직 꺼져 있습니다. 시작한 뒤 설정 → 서버 → 백업에서 켜세요.",
+  "setupBackupsOff": "정기 백업은 아직 꺼져 있습니다. 시작한 뒤 서버 관리 → 백업에서 켜세요.",
   "setupCode": "설정 코드",
   "setupCodeRequired": "설정 코드를 입력하세요.",
   "setupCta": "계속",
@@ -106,6 +106,13 @@
   "passwordMismatch": "두 비밀번호가 서로 다릅니다.",
   "changePasswordCta": "비밀번호 변경 후 계속",
   "signOutInstead": "로그아웃",
+  "authorizationFailed": {
+    "title": "앱을 연결할 수 없습니다",
+    "client": "앱이 보낸 클라이언트 ID가 없거나, 이 서버에 등록된 앱이 아닙니다. 앱 개발자에게 알려 주세요.",
+    "redirect": "앱이 돌아갈 주소가 빠졌거나, 이 앱에 등록된 주소가 아닙니다. 앱 개발자에게 알려 주세요.",
+    "capacity": "지금은 이 서버에 에이전트 앱을 더 연결할 자리가 없습니다. 잠시 뒤 다시 하거나 서버 관리자에게 물어보세요.",
+    "cancel": "취소"
+  },
   "notionConsent": {
     "titlePending": "앱 연결",
     "title": "{{client}} 연결",
@@ -192,7 +199,7 @@
     "later": "나중에",
     "open": "확인"
   },
-  "serverAdminSeesAll": "이 서버의 관리자는 서버 안의 모든 내용을 볼 수 있습니다.",
+  "serverAdminSeesAll": "이 서버의 관리자는 계정과 로그인을 관리하고 서버 전체를 백업합니다.",
   "deviceCodeTitle": "코드로 로그인",
   "deviceCodeHint": "로그인된 기기에서 사이드바의 워크스페이스 이름 → 새 기기 로그인을 누르면 코드와 QR이 나옵니다.",
   "deviceCodeNoDevice": "로그인된 기기가 없나요?",
@@ -274,7 +281,7 @@
     "pattern": "{{first}} {{second}}"
   },
   "invitationTitle": "초대를 받았습니다",
-  "invitationLeadBy": "{{inviter}}님이 {{place}} 워크스페이스로 초대했습니다.",
+  "invitationLeadBy": "{{inviter}}님이 {{place}}에 초대했습니다.",
   "invitationLeadPageBy": "{{inviter}}님이 {{place}} 페이지에 초대했습니다.",
   "invitationLeadTo": "{{place}}에서 보낸 초대입니다.",
   "invitationBody": "이름을 정하면 바로 들어갑니다.",
@@ -400,6 +407,7 @@
   "setupRestoreManual": "서버를 다시 시작하면 복원한 내용으로 열립니다. 서버나 앱을 닫았다가 다시 여세요. 다시 켜지면 이 브라우저는 서버 소유자 계정으로 들어갑니다.",
   "setupRestoreManualApp": "서버를 다시 시작하면 복원한 내용으로 열립니다. 앱을 닫았다가 다시 여세요. 다시 켜지면 이 앱은 서버 소유자 계정으로 들어갑니다.",
   "setupRestoreClosed": "이 서버는 이미 설정되었습니다. 로그인하세요.",
+  "setupRestoreRefusedAtStart": "백업을 복원하지 못했습니다. 서버가 다시 시작할 때 이 버전이 백업의 데이터를 열지 못해 아무것도 복원하지 않았습니다. 다른 백업을 선택하거나 백업 없이 서버를 설정하세요.",
   "setupRestoreFolderUnreadable": "그 폴더를 읽지 못했습니다. 전체 경로를 확인하세요.",
   "setupRestoreFolderUnreadableContainer": "그 폴더를 읽지 못했습니다. 이 서버는 컨테이너 안에서 돌아 이 컴퓨터의 경로는 읽지 못합니다. 백업 자리로 붙여 둔 {{folder}} 안의 경로를 넣으세요.",
   "setupRestoreFolderUnreadableDevice": "그 폴더를 읽지 못했습니다. 다시 선택하세요.",

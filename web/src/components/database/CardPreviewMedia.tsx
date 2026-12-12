@@ -46,7 +46,7 @@ export function CardPreviewMedia({
   iconClassName: string;
   iconSize: number;
   collapseEmptyPageContent?: boolean;
-  /** A card whose cover or file is missing draws no preview, as a Notion board's (seen 2026-10-08). */
+  /** A card whose cover or file is missing draws no preview. */
   collapseEmptyCover?: boolean;
   getPageContentPreview: PageContentPreviewTransport;
   useWorkspaceFile: WorkspaceFileHook;
@@ -54,12 +54,11 @@ export function CardPreviewMedia({
   const contentRead = cardPreviewContentRead(coverProperty);
   const pageContentMode = contentRead !== null;
   const preview = contentRead === "preview";
-  // "페이지 콘텐츠" draws the page's first block small (cardPreviewLine), as
-  // Notion's (seen 2026-10-08, 2026-11-17), or the official API's
-  // page_content the first picture in the page's first blocks, else its first
-  // lines (cardPreviewOfPage) — read once the card comes near the screen; a
-  // viewer without the reader (a published view) keeps the page's first
-  // image.
+  // "페이지 콘텐츠" draws the page's first block small (cardPreviewLine), or the
+  // official API's page_content the first picture in the page's first blocks,
+  // else its first lines (cardPreviewOfPage) — read once the card comes near
+  // the screen; a viewer without the reader (a published view) keeps the
+  // page's first image.
   const pageContent = useCardPageContent();
   const contentMode = pageContentMode && pageContent !== null;
   const changes = useSyncExternalStore(pageContent?.subscribe ?? noSubscription, () => pageContent?.changes(row.id) ?? 0);
@@ -140,22 +139,16 @@ export function CardPreviewMedia({
   );
   const resolvedCover = coverFile.url;
   // A cover that couldn't be loaded, or whose file the server no longer
-  // gives, leaves the card's own colour, as Notion's (seen 2026-10-21) — no
-  // grey, no icon.
+  // gives, leaves the card's own colour — no grey, no icon.
   const failed = useBackgroundImageFailure(gradientCover ? undefined : resolvedCover, coverFile.failedStatus);
   const cover = gradientCover || resolvedCover || (failed ? rawCover : "");
 
   if (contentMode) {
-    // A board's card with nothing to draw has no preview, as Notion's (seen
-    // 2026-11-17: a divider, code, an equation, a table, an embed or another
-    // block that is not a line of words first, an empty line or a callout
-    // with no words — cardPreviewLine); a gallery's keeps its empty one.
-    // While its page is read it stands without one too, and takes it once
-    // there is a line to draw, so no card shrinks under the others (Notion's,
-    // seen 2026-11-17 at 1440 in two ways: a board opened in a new tab, every
-    // card 40 high until the pages came, then those with a line 188; cards
-    // arriving on an open board 40, then 188 or staying 40). The empty mark
-    // takes no room and tells when the card comes near the screen.
+    // A board's card with nothing to draw has no preview; a gallery's keeps
+    // its empty one. While its page is read it stands without one too, and
+    // takes it once there is a line to draw, so no card shrinks under the
+    // others. The empty mark takes no room and tells when the card comes near
+    // the screen.
     if (collapseEmptyPageContent && !blocks) return <div ref={element} data-page-content-preview="reading" />;
     if (collapseEmptyPageContent && !line) return null;
     if (lineImage) {

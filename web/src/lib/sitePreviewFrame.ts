@@ -3,8 +3,8 @@ import { PACKAGED_ORIGINS } from "./packagedOrigins";
 import { serverPath } from "./serverOrigin";
 
 /**
- * The site editor's preview, as Notion's (seen 2026-11-05): the published
- * site itself in a frame, its header and theme following the settings being
+ * The site editor's preview: the published site itself in a frame, its
+ * header and theme following the settings being
  * edited before they are published. The editor sends the draft into the
  * frame; the frame says when its header is picked. The draft only changes
  * how the frame draws the site, never what it holds.
@@ -18,7 +18,7 @@ export type SitePreviewDraft = {
   allowDuplicate: boolean;
   showShare: boolean;
   navigationPageIds: string[];
-  /** The part the editor has open, outlined as Notion's. */
+  /** The part the editor has open, outlined. */
   picked: "" | "header";
 };
 

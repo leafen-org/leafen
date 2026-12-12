@@ -5,7 +5,7 @@ import { readXlsWorkbook } from "./xlsWorkbook";
 import { listZipEntries, type ZipFileEntry } from "./zipArchiveReader";
 
 /**
- * Reads the spreadsheets Notion's ZIP import turns into databases, as the
+ * Reads the spreadsheets a ZIP's import turns into databases, as the
  * CSV the database importer takes: TSV and other delimiter-separated text,
  * Excel workbooks (.xlsx and legacy .xls) and OpenDocument spreadsheets
  * (.ods). Each sheet

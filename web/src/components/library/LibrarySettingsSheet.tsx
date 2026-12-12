@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { GraphProperty } from "@/contentGraph";
 import { DatabasePropertyPicker } from "@/components/database/DatabasePropertyPicker";
-import { PropertyVisibilityGroup, PropertyVisibilityListBox } from "@/components/database/DatabasePropertyVisibilityList";
+import { keepFocusAtPress, PropertyVisibilityGroup, PropertyVisibilityListBox } from "@/components/database/DatabasePropertyVisibilityList";
 import listStyles from "@/components/database/DatabasePropertyVisibilityList.module.css";
 import searchStyles from "@/components/database/DatabaseSourceProperties.module.css";
 import { databaseViewLabels } from "@/components/database/databaseViewLabels";
@@ -18,8 +18,8 @@ import styles from "./LibrarySettingsSheet.module.css";
 type Screen = "settings" | "properties" | "filters" | "sort" | "group";
 
 /**
- * The library's view settings on a phone, as Notion's phone opens them from
- * "설정" and a view's "보기 편집" (seen 2026-11-14 in iPhone Safari at 402):
+ * The library's view settings on a phone, opened from
+ * "설정" and a view's "보기 편집":
  * a sheet "설정" with the rows the view has (librarySettingsItems) in one
  * white group — "속성 표시 여부" with the count shown, "필터", "정렬" with
  * what it sorts by, "그룹화" and "보관된 페이지 포함", ticked while on —
@@ -69,12 +69,12 @@ export function LibrarySettingsSheet({ items, columns, hidden, label, filterProp
       <span className={listStyles.name}>{label(column)}</span>
       <button type="button" className={listStyles.eye} disabled={column === "name"}
         aria-label={t(shown ? "hideProperty" : "showProperty", { name: label(column) })} aria-pressed={shown}
-        data-library-property-toggle={column} onClick={() => onChange(libraryColumnsWith(state, column, !shown))}>
+        data-library-property-toggle={column} onMouseDown={keepFocusAtPress} onClick={() => onChange(libraryColumnsWith(state, column, !shown))}>
         {shown ? <EyeIcon size="regular" aria-hidden="true" /> : <EyeSlashIcon size="regular" aria-hidden="true" />}
       </button>
     </div>
   );
-  // A group's name with its "모두" action, which a search leaves out, as Notion's.
+  // A group's name with its "모두" action, which a search leaves out.
   const group = (title: string, kind: "shown" | "hidden", action: { label: string; disabled?: boolean; run(): void; marker: string }, rows: ReactNode[]) => rows.length ? (
     <PropertyVisibilityGroup title={title} kind={kind} action={query.trim() ? null
       : { label: action.label, disabled: action.disabled, data: { [action.marker]: "" }, onPress: action.run }}>{rows}</PropertyVisibilityGroup>

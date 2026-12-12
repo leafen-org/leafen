@@ -12,14 +12,12 @@ import (
 
 // A change to a data source's properties — one added, renamed, given another
 // type or settings, deleted or brought back — or to its name or icon is an
-// edit of the data source and of the database that holds it as its own, as
-// Notion's: its database, that database's child_database block and its data
-// source take the change's time together, a full-page one's and an inline
-// one's alike, while a row added or the page holding an inline one moves
-// none of them (seen 2026-12-02 through the API on a full-page and an inline
-// database, a minute between a column added, renamed and removed, and
-// between an inline one's data source renamed and given an icon through
-// PATCH /v1/data_sources). The database's own name or icon changed through
+// edit of the data source and of the database that holds it as its own: its
+// database, that database's child_database block and its data source take
+// the change's time together, a full-page one's and an inline one's alike,
+// a data source renamed or given an icon through PATCH /v1/data_sources
+// too, while a row added or the page holding an inline one moves none of
+// them. The database's own name or icon changed through
 // PATCH /v1/databases moves none of them (notion_database_edit_times_kept.go).
 // Whoever made the change last edited the block. Only a person's or a
 // connection's change counts (graphChangeIsSomeones); the server's own
@@ -65,7 +63,7 @@ func noteDatabaseSchemasEdited(
 	params := dbx.Params{"owner": capture.owner, "sources": string(encoded), "at": at, "actorId": actorID}
 	if _, err := app.DB().NewQuery(`
 		UPDATE {{leafen_data_sources}} SET [[updated]] = {:at}
-		WHERE [[owner]] = {:owner} AND [[id]] IN (SELECT [[value]] FROM json_each({:sources}))
+		WHERE +[[owner]] = {:owner} AND [[id]] IN (SELECT [[value]] FROM json_each({:sources}))
 	`).Bind(params).Execute(); err != nil {
 		return err
 	}
@@ -75,14 +73,14 @@ func noteDatabaseSchemasEdited(
 			AND [[member]].[[data_source_id]] IN (SELECT [[value]] FROM json_each({:sources}))`
 	if _, err := app.DB().NewQuery(`
 		UPDATE {{leafen_blocks}} SET [[updated]] = {:at}, [[last_edited_by]] = {:actorId}
-		WHERE [[owner]] = {:owner} AND [[id]] IN (SELECT [[container]].[[block_id]] FROM {{leafen_database_containers}} AS [[container]]
+		WHERE +[[owner]] = {:owner} AND [[id]] IN (SELECT [[container]].[[block_id]] FROM {{leafen_database_containers}} AS [[container]]
 			WHERE [[container]].[[kind]] = 'source' AND [[container]].[[id]] IN (` + owning + `))
 	`).Bind(params).Execute(); err != nil {
 		return err
 	}
 	_, err = app.DB().NewQuery(`
 		UPDATE {{leafen_database_containers}} SET [[updated]] = {:at}
-		WHERE [[owner]] = {:owner} AND [[kind]] = 'source' AND [[id]] IN (` + owning + `)
+		WHERE +[[owner]] = {:owner} AND [[kind]] = 'source' AND [[id]] IN (` + owning + `)
 	`).Bind(params).Execute()
 	return err
 }

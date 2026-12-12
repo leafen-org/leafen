@@ -6,19 +6,22 @@ import (
 
 // A lock keeps nothing from moving into a database: a locked database takes
 // pages, blocks and database items as it takes new items — one locked
-// itself, or on a locked page — and Notion's "옮기기" lists it and moves
-// them there (seen 2026-11-30 in Chrome, and by Notion's API). What the
-// database's own lock holds (databaseLockedFor) stays as it is: a move makes
-// no property and no select option there, as Notion's leaves them (a locked
-// database took a row without the text, select and new property values it had
+// itself, or on a locked page — and "옮기기" lists it and moves them there.
+// What the database's own lock holds (databaseLockedFor) stays as it is: a
+// move makes no property and no select option there (a locked database
+// takes a row without the text, select and new property values it has
 // nowhere to hold, and a checked to-do without a checkbox for its check). A
 // move by access alone (pageLockIgnored: the API, MCP and the server's own
 // work) makes them as before.
 
-// databaseMover is whom a move into a database is for.
+// databaseMover is whom a move into a database is for. addsNone keeps a
+// move of a database's item from making a property in the database it goes
+// into for a value it has none for: that value is left behind, as the
+// MCP move with missing_properties omit leaves it.
 type databaseMover struct {
 	principalID string
 	lock        pageLockMode
+	addsNone    bool
 }
 
 // heldFrom reports whether the lock of the database the move goes into, on

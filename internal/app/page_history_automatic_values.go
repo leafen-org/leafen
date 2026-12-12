@@ -13,14 +13,12 @@ import (
 
 // A database page's automatic properties — who made it and when, who last
 // edited it and when — are its record's, not values its history keeps, so a
-// version's preview reads them from the versions, as Notion's version
-// preview shows them (seen 2026-11-18 at 1416 in two tabs minutes apart, a
-// database page's and a wiki page's own preview and a database's rows in
-// its preview): made as the page was; last edited as the latest version up
+// version's preview reads them from the versions — a database page's and
+// a wiki page's own preview and a database's rows in its preview alike:
+// made as the page was; last edited as the latest version up
 // to the one shown that changed the page's own record — its making, its
 // title, icon or values, a restore — so a version that changed the page's
-// body alone shows the edit before it (Notion's versions of three body edits
-// showed the value edit or the making before them; one more, once, its own).
+// body alone shows the edit before it.
 
 // pageHistoryAutomaticTypes are the properties a version reads so.
 var pageHistoryAutomaticTypes = map[string]bool{

@@ -26,14 +26,12 @@ export type RowMenuFoot = {
 export type RowPageBodyWords = { of: string; read: () => PageBodyReads; label: (count: number) => string };
 
 /**
- * The foot of an open row page's "…", as Notion's (seen 2026-10-11): its
- * body's words when it has any — "Count probe" with "ab cd" and "ef  gh"
- * shows "4개의 단어", the title not counted — then when it was last edited.
- * Since 2026-10-20 Notion names the last editor there with their face, as the
- * page's own "…" does, and shows the page's activity beside the foot. Its
+ * The foot of an open row page's "…": its body's words when it has any —
+ * "Count probe" with "ab cd" and "ef gh" shows "4개의 단어", the title not
+ * counted — then when it was last edited. Its
  * words are counted by the menu as it shows, as a page's "…" counts them: a
  * row page's 30,000 lines were read and counted each time the menu was drawn,
- * the one drawn ahead as the page opened too (2026-12-06).
+ * the one drawn ahead as the page opened too.
  */
 export function rowPageMenuFoot(snapshot: DatabaseRowPageSnapshot, words: (count: number) => string, currentUserId: string): RowMenuFoot {
   const activity = pageEditedActivity(snapshot.row, currentUserId);
@@ -48,11 +46,10 @@ function rowPageBodyReads(snapshot: DatabaseRowPageSnapshot): PageBodyReads {
 }
 
 /**
- * The foot of a row's menu in its view, as Notion's (seen 2026-10-11): when
- * the row page was last edited, then the words and characters of its title
- * alone — a row with "ab cd" and "ef  gh" in its body under "Count probe"
- * shows "2개의 단어, 11자" — counted as the library's menu counts them.
- * Since 2026-10-31 Notion names the last editor there too, with their face.
+ * The foot of a row's menu in its view: when the row page was last edited,
+ * then the words and characters of its title alone — a row with "ab cd" and
+ * "ef gh" in its body under "Count probe" shows "2개의 단어, 11자" — counted as
+ * the library's menu counts them.
  */
 export function rowMenuFoot(snapshot: DatabaseRowPageSnapshot, counts: (words: number, chars: number) => string, currentUserId: string): RowMenuFoot {
   const title = Object.values(snapshot.row.values).find((value) => value.type === "title");

@@ -40,8 +40,8 @@ export function indentSelectedBlocks(adapter: NativeEditorGraphAdapter, selectio
     const current = adapter.graph.blocks.find((block) => block.id === root.id) ?? root;
     const siblings = editorBlockChildren(adapter.graph, current.parentId);
     const previous = siblings[siblings.findIndex(({ id }) => id === current.id) - 1];
-    // A synced block's original takes it too, as its last child, as Notion's
-    // selected-block Tab does (seen 2026-11-08); a copy shows another's.
+    // A synced block's original takes it too, as its last child, under a
+    // selected block's Tab; a copy shows another's.
     const syncedOriginal = previous?.type === "synced_block" && !syncedBlockSource(previous, adapter.pageId, adapter.graph.blocks).copy;
     if (!previous || !(TAB_INTO_BLOCK_TYPES.has(previous.type as never) || syncedOriginal)) continue;
     if (TOGGLE_BLOCK_TYPES.has(previous.type as never) && previous.content.collapsed === true) {
@@ -73,7 +73,7 @@ export function outdentSelectedBlocks(
 
 /**
  * Cmd/Ctrl+Shift+Arrow: the selected blocks go one step up or down the page,
- * together and as one step to undo, as Notion's (seen 2026-11-08). They pass
+ * together and as one step to undo. They pass
  * the block beside them, or go into it when it takes blocks: last in it going
  * up, first going down. A list item, to-do, open toggle, quote, callout or
  * synced block takes them even when empty, a line of text once it holds
@@ -81,12 +81,12 @@ export function outdentSelectedBlocks(
  * passed. From the top or bottom of what holds them they come out before or
  * after it, a column's into the column beside it first. Going up, a synced
  * block stays where it is rather than go anywhere inside a synced block; going
- * down it goes in (Notion's, seen 2026-11-08 — keptOutOfSyncedBlocks). An
+ * down it goes in (keptOutOfSyncedBlocks). An
  * editor showing one block's content keeps them inside that block.
  *
  * A synced block's copy takes them too, into its original, and from the top
  * or bottom of its content they come out before or after the copy, not its
- * original, as Notion's (seen 2026-11-09), on the original's page and on
+ * original, on the original's page and on
  * another page alike. `shownIn` names the copy on this page whose content
  * shows the line the caret is in. It answers what is left past this page's
  * own change (moveBlocksByKeys): blocks crossing to another page, and the
@@ -226,7 +226,7 @@ function chosenDrawn(drawn: readonly DrawnBlock[]) {
 /**
  * Arrow keys move the selection to the block before or after it in the
  * keyboard's order; Shift moves the selection's far end from the block it
- * started from, as Notion's do (seen 2026-11-01): downward it steps over
+ * started from: downward it steps over
  * what the far end holds; upward it stops at each block, or, coming back
  * towards the start, at the outermost block between them. A block taken
  * whole with the start inside becomes the start. So a column list is taken
@@ -234,16 +234,17 @@ function chosenDrawn(drawn: readonly DrawnBlock[]) {
  *
  * The order is the page as drawn (drawnBlocks): a synced copy on its
  * original's page holds the original's blocks again, and a block chosen
- * there walks from there — Shift+↑ takes the copy, not the original, as
- * Notion's (seen 2026-11-14). `chosen.at` says where a chosen block was
+ * there walks from there — Shift+↑ takes the copy, not the original.
+ * `chosen.at` says where a chosen block was
  * chosen (chosenPlace); the result's `places` where the new one's are.
  */
 export function arrowBlockSelection(
   graph: ContentGraph, selection: ReadonlySet<string>, direction: "up" | "down", extend: boolean,
   rootId: string | null = null, walk: BlockSelectionWalk | null = null,
-  chosen: { pageId: string; at?(id: string): string } = { pageId: "" },
+  chosen: { pageId: string; at?(id: string): string; openTab?(tabsAt: string): string | undefined } = { pageId: "" },
 ): { selection: Set<string>; walk: BlockSelectionWalk | null; places: Map<string, string> } {
-  const shown = drawnBlocks(graph, rootId, chosen.pageId);
+  // A tabs block's tab names one by one, then its open tab's blocks (drawnBlocks).
+  const shown = drawnBlocks(graph, rootId, chosen.pageId, chosen.openTab);
   const selectable = shown.filter(walkable);
   const order = selectable.some(({ block }) => selection.has(block.id)) ? selectable : shown;
   const unchanged = () => ({ selection: new Set(selection), walk, places: new Map<string, string>() });
@@ -289,7 +290,7 @@ export function arrowBlockSelection(
 /**
  * Blocks the keyboard selects, in reading order: shown blocks other than
  * columns and table rows. A column list is one block of its own, before
- * the blocks in its columns, as Notion's (seen 2026-11-01).
+ * the blocks in its columns.
  */
 function selectableOrder(graph: ContentGraph, rootId: string | null) {
   return visibleOrder(graph, rootId).filter((block) => block.type === "column_list" || !STRUCTURAL_BLOCK_TYPES.has(block.type as never));
@@ -297,8 +298,8 @@ function selectableOrder(graph: ContentGraph, rootId: string | null) {
 
 /**
  * The blocks from one to another in reading order, both ends taken, as a
- * Shift+press in another block chooses them from the caret's (Notion's,
- * seen 2026-11-11). The ends are where they are drawn (occurrences, a block's
+ * Shift+press in another block chooses them from the caret's. The ends are
+ * where they are drawn (occurrences, a block's
  * id where it stands itself), the order the page as drawn (drawnBlocks).
  * Empty when either is not shown here.
  */
@@ -366,10 +367,9 @@ export function blockStateChange(graph: ContentGraph, selection: ReadonlySet<str
 /**
  * Left and Right close or open the selected toggles; null when none changes.
  * Left closes and Right opens whichever way the screen or the toggle's line
- * reads, unlike the arrows that step along a row: Notion's keep their sides
- * on an Arabic screen, on an English line and on an Arabic one whose triangle
- * stands on the right and points left while closed (seen 2026-11-29, two
- * tabs).
+ * reads, unlike the arrows that step along a row: they keep their sides on
+ * an Arabic screen, on an English line and on an Arabic one whose triangle
+ * stands on the right and points left while closed.
  */
 export function togglesCollapsedChange(graph: ContentGraph, selection: ReadonlySet<string>, collapsed: boolean): EditorGraphChange | null {
   return contentChange(graph, graph.blocks

@@ -1,4 +1,4 @@
-// Notion's "off" icons (its volume-off, read 2026-11-18): the icon with a
+// The "off" icons (volume-off): the icon with a
 // slash 1.25 wide from the box's top left corner to its foot right, and
 // the icon cut away 1.25 either side of the slash.
 

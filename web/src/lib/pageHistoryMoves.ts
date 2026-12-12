@@ -2,8 +2,7 @@ import type { PageHistoryBlock, PageHistoryChange } from "@/pageHistoryWire.gene
 import { childrenIndent, type PageHistoryRowLayout } from "./pageHistoryRowLayout";
 import { pageHistoryPreviewRows, type PageHistoryPreviewRow } from "./pageHistoryRows";
 
-// Blocks a version moved, as Notion's preview marks them (seen 2026-11-30,
-// two synthetic pages: a line moved down, one moved up to the top, one
+// Blocks a version moved (a line moved down, one moved up to the top, one
 // indented under the line before it and one outdented again): each one tinted
 // where it is now, and a line where it stood, saying its content moved, which
 // goes to it. The two are a change each. A block moved and back, or only

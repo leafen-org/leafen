@@ -53,9 +53,8 @@ if (typeof document !== "undefined") {
  * A press, beside a layer whose press goes on to the page (pressGoesOn), on a control that has that layer open: the
  * one it was opened from (usePopupOpener), while it does not say it is closed, or one that says it has a popup open
  * (aria-expanded) and opened no other layer open now — a block's 💬 mark beside the card its words opened. It is that
- * control's own open and close, as Notion's 💬 mark pressed again closes the block's card, opened from the mark or
- * from its words, the focus on the mark and the letter typed next going nowhere (2026-11-06; 2026-11-27 in Chrome
- * 1000 wide, dpr 1, two tabs each at different times, judged after the press by the screen and one typed letter).
+ * control's own open and close, as the 💬 mark pressed again closes the block's card, opened from the mark or from
+ * its words, the focus on the mark and the letter typed next going nowhere.
  * The layer closes and the press goes no further, its click neither, so the control does not open it again — as
  * React Aria's dismissal stops a press beside a layer it does not go on from; the press still focuses the control.
  * Whether it is is returned.

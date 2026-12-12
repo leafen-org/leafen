@@ -10,11 +10,11 @@ import styles from "./AddPageWindow.module.css";
 
 /**
  * "추가 대상" and the place pressed to choose another, as the head of
- * Notion's add window and of an empty page's database start window draw
- * them (seen 2026-12-08 in Chrome at 1440, dark, dpr 1, both windows): the
+ * the add window and of an empty page's database start window draw
+ * them: the
  * words and the place 2 apart in at most 240px, the place as wide as its
  * name, shorter where its column is, its mark in a 20px box and its ⌄
- * Notion's filled one in a box as wide as the glyph
+ * a filled one in a box as wide as the glyph
  * (arrowChevronSingleDownFillSmall, 8.88 by 14).
  */
 export function AddPagePlaceButton({ labelId, place, teamspaces, open, onPress }: {
@@ -54,20 +54,15 @@ export function AddPagePlaceChooser({ anchor, place, places, canAddPrivate, onPi
   const ref = useRef<HTMLDivElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
-  // The chooser opens to be searched, as Notion's: its new page's "추가 대상 ⌄"
-  // pressed, "z" went into the search (measured 2026-11-16 in Chrome at 1440
-  // with no script before the press, Leafen the same).
+  // The chooser opens to be searched: its new page's "추가 대상 ⌄"
+  // pressed, "z" went into the search.
   useEffect(() => search.current?.focus({ preventScroll: true }), []);
   const position = usePopoverPlacement(ref, (size, viewport) => placeAround(anchor, size, viewport, { gap: 0 }), [anchor], undefined,
     { kind: "picker", inside: () => [anchor.contextElement], onEscape: onClose, onOutsidePress: onClose });
   const needle = query.trim().toLowerCase();
   const privateName = t("privatePages");
   // The place it adds to first, then the private pages and the teamspaces in
-  // the sidebar's order, as Notion's chooser lists them (seen 2026-12-07 in
-  // Chrome: "개인 페이지 ✓" over the teamspaces from "새로 만들기 ›
-  // 데이터베이스"; from a teamspace's "+ 새로 추가", that teamspace ✓, then
-  // "개인 페이지", then the others; the same in an empty page's database
-  // start window, 2026-12-08).
+  // the sidebar's order.
   const rows: ("private" | DialogTeamspace)[] = [...(canAddPrivate ? ["private" as const] : []), ...places];
   const picked = rows.findIndex((row) => (row === "private" ? place.kind === "private"
     : place.kind === "teamspace" && place.teamspaceId === row.id));

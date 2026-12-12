@@ -4,8 +4,8 @@ import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 import { imeComposing } from "./fieldKeyBoundary";
 
 // A data source just added to a database, a linked view waiting for its
-// source, or a database made from "/" opens Notion's start panel once, as
-// Notion's does (seen 2026-11-02 and 2026-11-15): the request is left for
+// source, or a database made from "/" opens its start panel once, so the
+// person chooses what it starts from: the request is left for
 // the database's block, which shows the panel when it draws or, already
 // drawn, when asked — drawn twice, in the copy that shows (shownBlockCopy).
 type StartRequest = {
@@ -16,7 +16,7 @@ type StartRequest = {
   relink?: boolean;
   /** Such a view's source was picked in the panel's "기존 데이터 소스 연결하기": the panel opens there again. */
   sources?: boolean;
-  /** Asked for as the linked view was just made: a phone waits for its "데이터 소스 연결" instead (Notion's, seen 2026-11-11 at 402pt). */
+  /** Asked for as the linked view was just made: a phone waits for its "데이터 소스 연결" instead. */
   made?: boolean;
   /** Asked for by a database just made from "/" on a page: put away, it leaves the caret at the page title's start (DatabaseStartPanel). */
   slash?: boolean;
@@ -27,9 +27,9 @@ const listeners = new Set<() => void>();
 // Where, in this reading, each block's linked source was picked in its start
 // panel: the "기존 데이터 소스 연결하기" list, or a list on the panel's first
 // screen (a waiting view's, a new chart's). A linked view's "새 보기" "←"
-// goes back there, as Notion's does (seen 2026-11-09: to that list, inline or
-// on the database's own page; to the first screen from a waiting view's
-// list); one made with its page from a source card has no "←".
+// goes back there (to that list, inline or on the database's own page; to
+// the first screen from a waiting view's list); one made with its page from
+// a source card has no "←".
 const pickedIn = new Map<string, "sources" | "start">();
 
 /** Notes the panel's screen a block's linked source was picked in. */
@@ -40,6 +40,23 @@ export function noteLinkedFromStartPanel(blockId: string, screen: "sources" | "s
 /** The panel's screen the block's linked source was picked in this reading, if it was. */
 export function linkedFromStartPanel(blockId: string) {
   return pickedIn.get(blockId) ?? null;
+}
+
+// The blocks, in this reading, whose linked source took the place of a
+// database just made — not of a view waiting for its source: back from its
+// "새 보기" its panel offers "비어 있는 새 데이터 소스" and "CSV 가져오기"
+// again (blankSourceInPlaceOperations).
+const linkedInPlaceOfNew = new Set<string>();
+
+/** Notes whether the block's source linked now took the place of a database just made. */
+export function noteLinkedInPlaceOfNew(blockId: string, ofNew: boolean) {
+  if (ofNew) linkedInPlaceOfNew.add(blockId);
+  else linkedInPlaceOfNew.delete(blockId);
+}
+
+/** Whether the block's linked source took the place of a database just made, in this reading. */
+export function linkedInPlaceOfNewDatabase(blockId: string) {
+  return linkedInPlaceOfNew.has(blockId);
 }
 
 export function requestDatabaseStartPanel(blockId: string, request: StartRequest = {}) {
@@ -62,8 +79,8 @@ export function subscribeDatabaseStartPanel(listener: () => void) {
 
 // The blocks whose start panel shows now. The panel is the window of the
 // database's settings: their "⚙" stands pressed while it shows, and a press
-// on it puts the panel away, opening nothing (Notion's, seen 2026-11-13 for a
-// database made inline and on its own page).
+// on it puts the panel away, opening nothing (a database made inline and on
+// its own page alike).
 const showing = new Map<string, () => void>();
 const showingListeners = new Set<() => void>();
 
@@ -103,7 +120,7 @@ export function useDatabaseStartPanelShown(blockId: string | undefined) {
 // The other windows standing in a database's settings' place — "관계형 대상"
 // and its "새 관계형", made from a new property's menu — keep that database's
 // "⚙" pressed while they show, as its start panel does, and a press on it
-// puts them away, by the toolbar they open from (Notion's, seen 2026-11-16).
+// puts them away, by the toolbar they open from.
 const placeWindows = new Map<HTMLElement, () => void>();
 
 /** Notes a window shown in the settings' place of `toolbar`, `close` putting it away; the returned call notes it gone. */
@@ -132,14 +149,13 @@ export function useSettingsPlaceWindowShown(toolbarRef: { readonly current: HTML
 
 /**
  * ⌘Z and ⌘⇧Z (⌘Y) pressed on a start panel's first screen are its page's,
- * as Notion's (measured 2026-11-16 in Chrome at 1440, dark, no script in the
- * page: with the panel of a database just made from "/" open — its own
- * field focused — ⌘Z took the database back to the empty line it was made
- * on, the panel going with it, and "k" typed next went into that line; on a
- * full-page database's own page, nothing there to take back, the panel
- * stayed; ⌘⇧Z with nothing to make again left all as it was). Its "기존 데이터
- * 소스 연결하기" search keeps its own (Notion's did nothing there). Says
- * whether it took the key.
+ * so a database made by mistake goes back in one step: with the panel of a
+ * database just made from "/" open — its own field focused — ⌘Z takes the
+ * database back to the empty line it was made on, the panel going with it,
+ * and a letter typed next goes into that line; on a full-page database's own
+ * page, nothing there to take back, the panel stays; ⌘⇧Z with nothing to
+ * make again leaves all as it was. Its "기존 데이터 소스 연결하기" search
+ * keeps its own. Says whether it took the key.
  */
 export function takeStartPanelPageStep(event: ReactKeyboardEvent<HTMLElement>, pageId: string): boolean {
   if (!primaryModifier(event) || event.altKey || imeComposing(event)) return false;

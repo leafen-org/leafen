@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Kunne ikke opprette siden: serveren kan ikke nås.",
   "unreachableSave": "Kunne ikke lagre endringen: serveren kan ikke nås.",
   "backend": {
+    "groupNameTaken": "En annen gruppe har allerede dette navnet.",
     "workspaceAdminRequired": "Administratortilgang til arbeidsområdet kreves.",
     "workspaceOwnerRequired": "Eiertilgang til arbeidsområdet kreves.",
     "onlyOwnersAssignAdmin": "Bare eiere av arbeidsområdet kan tildele administratorrollen.",
     "onlyOwnersManageAdmins": "Bare eiere av arbeidsområdet kan administrere administratorer.",
+    "serverOwnerOnly": "Bare serverens eier legger til og fjerner serveradministratorer og overlater eierskapet til serveren.",
+    "serverOwnerAccount": "Dette er kontoen til serverens eier, og bare eieren selv endrer den.",
+    "serverOwnerNeedsAdministrator": "Eierskapet til serveren kan bare overføres til en annen aktiv serveradministrator.",
     "onlyOwnersRemoveAdmins": "Bare eiere av arbeidsområdet kan fjerne administratorer.",
     "ownersCannotChangeRole": "Rollen til eieren av arbeidsområdet kan ikke endres her. Overfør eierskapet først.",
     "ownersCannotBeRemoved": "Eieren av arbeidsområdet kan ikke fjernes. Overfør eierskapet først.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Medlemmer av organisasjonen må bruke et verifisert domene fra organisasjonen.",
     "workspaceUrlInUse": "Arbeidsområdets nettadresse er allerede i bruk.",
     "mcpConnectionsFull": "Du har nådd grensen for agenttilkoblinger. Koble fra en du ikke lenger bruker i Innstillinger → Funksjoner → Agenter, og prøv på nytt.",
-    "automationEmailOff": "Denne serveren sender ikke e-post ennå, så e-posttrinnet kan ikke kjøre. En administrator konfigurerer serverens e-post i Innstillinger → Server → E-postlevering, eller du kan fjerne e-posttrinnet; slå deretter på automatiseringen.",
+    "automationEmailOff": "Denne serveren sender ikke e-post ennå, så e-posttrinnet kan ikke kjøres. En administrator setter opp serverens e-post under Serveradministrasjon → E-postlevering, eller du tar ut e-posttrinnet; slå deretter på automatiseringen.",
     "mcpConnectionHttpsRequired": "Adressen til denne serveren er ikke HTTPS, så agenter kan ikke koble til den. Slå på en offentlig adresse, eller åpne Leafen på localhost-adressen og koble til der.",
     "mcpConnectionCodesFull": "For mange tilkoblingskoder er ennå ikke brukt. Kodene utløper etter 10 minutter, så prøv på nytt om litt.",
     "invitationsFull": "For mange invitasjoner er under behandling. Avbryt noen først.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Organisasjonen til denne personen tillater bare enkeltpålogging (SSO). Si at personen må logge inn med bedriftskontoen sin.",
     "permissionDenied": "Tilgangen din her tillater ikke denne endringen. Be noen som kan redigere den, om å gi deg tilgang.",
     "notionMigrationMovedBefore": "Dette er allerede flyttet inn i dette arbeidsområdet, eller er under flytting, så en ny import vil gi hver side to ganger. Vil du bare hente det som er endret i Notion, trykker du «Importer endringer på nytt» på den tidligere flyttingen.",
-    "deviceSignInRestricted": "Organisasjonen din ber deg logge inn med e-post, passord og 2-trinnskode, ikke med en enhetskode: logg inn på den måten på den nye enheten."
+    "deviceSignInRestricted": "Organisasjonen din ber deg logge inn med e-post, passord og 2-trinnskode, ikke med en enhetskode: logg inn på den måten på den nye enheten.",
+    "organizationDomainAdded": "Denne organisasjonen har allerede dette domenet. Statusen blir stående som den er.",
+    "organizationDomainInvalid": "Skriv inn et domenenavn, for eksempel example.com."
   }
 }

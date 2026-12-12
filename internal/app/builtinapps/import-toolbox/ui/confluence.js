@@ -1,4 +1,4 @@
-// The Confluence card's screen, as Notion's Confluence window has it: from
+// The Confluence card's screen: from
 // the person's account through the API (their site, then a space), or from a
 // space's HTML export. Either way the toolbox makes a bundle and hands it to
 // Leafen.
@@ -32,7 +32,7 @@ const state = (message, tone) => {
 };
 const size = (bytes) => bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 
-// The tabs: the API first, as Notion's. Why the other tab's step failed stays there.
+// The tabs: the API first. Why the other tab's step failed stays there.
 const show = (api) => {
   if ($("state").dataset.tone === "error") state("");
   $("tab-api").setAttribute("aria-selected", String(api));

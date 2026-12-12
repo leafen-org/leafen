@@ -67,8 +67,9 @@ var errAddressHeldUnproven = errors.New("the address is held unproven")
 // prover's own, and is never handed over: it answers errAddressHeldUnproven,
 // and a sign-in asks its person (auth_provider_choice.go) to log in to that
 // account once, which joins the proof to it, or to make a new account, which
-// takes the address alone off it; SCIM, with no one to ask, takes the address
-// alone (2026-12-06: a provider's sign-in took over an account another person
+// takes the address alone off it; SCIM, with no one to ask, waits for that
+// sign-in and sends nothing for the address meanwhile, so the holder keeps
+// their login (2026-12-06: a provider's sign-in took over an account another person
 // had made with a copied link, with their private pages and workspaces, and
 // signed them out). A sign-up waiting for its confirmation becomes the
 // owner's (account_email_signup_claim.go). name is the name the proof gives

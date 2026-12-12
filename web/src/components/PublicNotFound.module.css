@@ -1,6 +1,6 @@
-/* Notion's missing public page (seen 2026-10-08, 2026-11-05): the name at the
+/* A missing public page: the name at the
    top left, a 15px heading and two lines of 13px grey text a little above the
-   middle (Notion's footer links take the bottom; Leafen has none to show). */
+   middle, with no footer links at the bottom. */
 .page {
   position: relative;
   display: flex;

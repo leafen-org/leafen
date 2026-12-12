@@ -268,12 +268,24 @@ func accountHistoryAfter(position accountHistoryCursor, kind, at, id string, par
 	return at + " < {:cursorAt}"
 }
 
+// accountHistoryAboutSQL is whether an audit line is about the account
+// {:user}: its subject, the member a line of the organization's settings or a
+// SCIM update was about (metadata's userId — an admin role given or taken, a
+// role changed, a member removed), the member a group or a page's share took
+// or lost (memberId), or the person a teamspace's membership changed
+// (principalId). Before, only the subject counted, so what was done to a
+// person through their membership or a group never reached their history.
+const accountHistoryAboutSQL = `([[subject_id]] = {:user}
+	OR json_extract([[metadata_json]], '$.userId') = {:user}
+	OR json_extract([[metadata_json]], '$.memberId') = {:user}
+	OR (json_extract([[metadata_json]], '$.principalType') = 'user' AND json_extract([[metadata_json]], '$.principalId') = {:user}))`
+
 // audits are the organization's audit events the account did, or, toMe,
 // those others did to it.
 func (reader accountHistoryReader) audits(position accountHistoryCursor, toMe bool) ([]accountHistoryItem, error) {
 	kind, who := "audit", "[[actor_id]] = {:user}"
 	if toMe {
-		kind, who = "to_me", "[[subject_id]] = {:user} AND [[actor_id]] != {:user}"
+		kind, who = "to_me", accountHistoryAboutSQL+" AND [[actor_id]] != {:user}"
 		// Who opened one's history one isn't told.
 		if reader.scope == "self" {
 			who += " AND [[action]] != 'account_history.view'"

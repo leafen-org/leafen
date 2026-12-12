@@ -1,6 +1,6 @@
-/* The page layout builder on a phone, as Notion's (seen 2026-10-24 at
-   375px): a white 45px bar over a line, then one area's cards 18px in and
-   12px apart; the sheets' lists in white groups. */
+/* The page layout builder on a phone: a white 45px bar over a line, then
+   one area's cards 18px in and 12px apart; the sheets' lists in white
+   groups. */
 .builder {
   position: fixed;
   inset: 0;
@@ -127,11 +127,11 @@
   padding: 20px 12px 12px;
 }
 
-.area > [data-layout-module="heading"] > div:last-child > div:first-of-type {
+.area > [data-layout-module="heading"] > div[data-layout-module-body] > div:first-of-type {
   margin: 0;
 }
 
-.area > [data-layout-module="heading"] > div:last-child > div:first-of-type svg {
+.area > [data-layout-module="heading"] > div[data-layout-module-body] > div[data-layout-backlinks-line] svg {
   margin-block: 0;
   margin-inline: -3.5px -4.5px;
 }
@@ -167,8 +167,7 @@
   padding-inline-start: 6px;
 }
 
-/* "속성 N개 더 보기" right under the lines, a 34px line in 14px faint, as
-   Notion's (seen 2026-10-25). */
+/* "속성 N개 더 보기" right under the lines, a 34px line in 14px faint. */
 .area [data-layout-preview-more] {
   display: block;
   padding: 0;
@@ -196,9 +195,9 @@
   font-size: 16px;
 }
 
-/* A tabbed layout's tabs: one grey pill of the tab shown, as Notion's (seen
-   2026-10-25 at 375px) — 12px under the title, 10px in, 36px, 6px 10px in,
-   its 20px mark, 6px on the 15px/500 name, 4px on an 18px grey "⌄". */
+/* A tabbed layout's tabs: one grey pill of the tab shown — 12px under the
+   title, 10px in, 36px, 6px 10px in, its 20px mark, 6px on the 15px/500
+   name, 4px on an 18px grey "⌄". */
 .tabPill {
   display: inline-flex;
   align-items: center;
@@ -304,7 +303,7 @@ div.side {
 }
 
 /* The property group's sheet starts its search 4px under "페이지에 추가"'s, the
-   title's 1px (Notion's, seen 2026-10-25 at 375px: 97, 94 and 93). */
+   title's 1px. */
 .side[data-layout-side="properties"] {
   padding-top: 4px;
 }
@@ -423,7 +422,7 @@ div.side {
   flex: none;
 }
 
-/* A property list's search, its glass 8px in (Notion's, seen 2026-10-24). */
+/* A property list's search, its glass 8px in. */
 .sideSearch {
   padding-inline-start: 8px;
 }
@@ -433,7 +432,7 @@ div.side {
   height: 18px;
 }
 
-/* A property hidden always is faint, as Notion's shut eye (seen 2026-10-25). */
+/* A property hidden always is faint. */
 .group > div > button[data-layout-visibility="hidden"] {
   color: var(--icon-secondary);
 }
@@ -479,7 +478,7 @@ div.side {
 }
 
 /* "페이지에 추가": a 32px tile of the property's mark 6px in, its name and
-   kind 8px on; a kind alone is a 45px row (seen 2026-10-25 at 375px). */
+   kind 8px on; a kind alone is a 45px row. */
 .addRow {
   display: flex;
   align-items: center;
@@ -549,11 +548,10 @@ div.side {
   font-size: 15px;
 }
 
-/* A wide touch screen's builder, as Notion's iPad (seen 2026-11-14 in iPad
-   Safari at 834 and 1210 wide): white, its 45px bar three equal thirds 8px
-   apart and 8px in — "미리보기: 〈page〉 ⌄" in 12px grey across the first, the
-   database's 20px mark and its name 18px 500 in the middle, "× 취소", the
-   blue "모든 페이지에 적용" and "⋯" 8px apart at the end; under it the page's
+/* A wide touch screen's builder: white, its 45px bar three equal thirds
+   8px apart and 8px in — "미리보기: 〈page〉 ⌄" in 12px grey across the first,
+   the database's 20px mark and its name 18px 500 in the middle, "× 취소",
+   the blue "모든 페이지에 적용" and "⋯" 8px apart at the end; under it the page's
    cards beside the panel's. */
 .wide {
   background: var(--bg-default);
@@ -657,8 +655,7 @@ div.side {
 .wide [data-touch] > [data-layout-panel] { border-inline-start-color: var(--border-secondary); }
 .wide [data-touch] > [data-layout-panel] > div { inline-size: auto; padding: 18px 18px 50px; }
 
-/* The title's card names the page 28px bold, as a phone's does (Notion's
-   iPad, seen 2026-11-14: 28/33.6 at 834 and 1210; a desktop's is larger). */
+/* The title's card names the page 28px bold, as a phone's does. */
 .wide [data-touch] [data-layout-module="heading"] h1 {
   font-size: 28px;
   line-height: 1.2;

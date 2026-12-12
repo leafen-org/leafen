@@ -13,9 +13,8 @@ const heldByInputMethod = new WeakMap<object, Selection>();
  * cell's, a row value's, a comment box's) and a phone's tools for chosen
  * words. An input method's are not: during a Japanese conversion (Space
  * choosing a candidate) macOS Chrome hands the clause being converted over as
- * a DOM range, which the editor reads as chosen words; Notion draws no bar
- * for it (seen 2026-11-21 in Chrome at 1440 with the Japanese romaji input
- * method: a page's line twice, a table cell once). What the input method
+ * a DOM range, which the editor reads as chosen words; no bar is drawn for
+ * it (a page's line, a table cell). What the input method
  * held chosen stays not chosen after the composition ends, until the
  * selection moves: a table cell kept its bar after the conversion was
  * confirmed.

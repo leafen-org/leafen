@@ -1,5 +1,5 @@
 /* A section's name fills its row and opens its menu: 14px/500 in the
-   secondary ink, as Notion's section names (seen 2026-12-05). */
+   secondary ink. */
 .name {
   flex: 1;
   align-self: stretch;
@@ -20,15 +20,14 @@
   box-shadow: none;
 }
 
-/* The keys' focus on its name rings the row (data-keys-within), as Notion's after its name box closes by Enter. */
+/* The keys' focus on its name rings the row (data-keys-within), as after its name box closes by Enter. */
 .row[data-keys-within] {
   box-shadow: var(--keyboard-focus-ring);
 }
 
-/* Its name box, as Notion's (seen 2026-12-05 at 1440, dpr 1): 268 wide and
-   40 high, round 10, 6px in; a 28px field round 6 with 10px either side of
-   its words, and 4px after it a blue "완료" as wide as its word, 8px either
-   side, 14px/500. */
+/* Its name box: 268 wide and 40 high, round 10, 6px in; a 28px field round
+   6 with 10px either side of its words, and 4px after it a blue "완료" as
+   wide as its word, 8px either side, 14px/500. */
 .nameBox {
   position: fixed;
   display: flex;
@@ -77,24 +76,22 @@
   outline: none;
 }
 
-/* Its menu's marks 8px from their words, as Notion's plain menus (the shared
-   menu's icon rows stand 6px apart, a rule this outweighs). */
+/* Its menu's marks 8px from their words (the shared menu's icon rows stand
+   6px apart, a rule this outweighs). */
 [data-layout-section-menu][data-layout-section-menu] > [role="menuitem"] {
   gap: 8px;
 }
 
-/* "삭제" and its note stand in the middle of a 45px row, as Notion's here (seen
-   2026-12-05: 4.7 over the name and under the note), not the shared 4 and 3. */
+/* "삭제" and its note stand in the middle of a 45px row, not the shared 4 and 3. */
 [data-layout-section-menu][data-layout-section-menu] > [role="menuitem"][data-described="true"] {
   align-items: center;
   min-height: 45px;
   padding-block: 0;
 }
 
-/* In a phone's sheet it names its rows' white group from over it, as Notion's
-   (seen 2026-12-05 in Android Chrome at 411): a 24px line 16px under the
-   group above and 8px over its own, its name 16px in, grey 15px/500, and a
-   grey 24px "⋯" round its 18px mark 16px from the end. */
+/* In a phone's sheet it names its rows' white group from over it: a 24px line
+   16px under the group above and 8px over its own, its name 16px in, grey
+   15px/500, and a grey 24px "⋯" round its 18px mark 16px from the end. */
 .phoneHead {
   display: flex;
   align-items: center;
@@ -131,13 +128,13 @@
   height: 18px;
 }
 
-/* Pressed, and while its sheet is open, as Notion's. */
+/* Pressed, and while its sheet is open. */
 .phoneHead > button:active,
 .phoneHead > button[aria-expanded="true"] {
   background: var(--bg-hover);
 }
 
-/* The phone's name field: the sheet's white group, its words 8px in, 17px, as Notion's (seen 2026-12-05 at 411). */
+/* The phone's name field: the sheet's white group, its words 8px in, 17px. */
 .phoneField {
   box-sizing: border-box;
   width: 100%;

@@ -6,9 +6,8 @@ import (
 
 // fillDatabaseContainerPickerIcons gives each found source its own icon,
 // which every list naming a source draws before its name, the cylinder only
-// where it has none, as Notion's (seen 2026-11-15: 데이터 소스 관리's rows,
-// "추천" and "기존 데이터 소스", the search's "/ source" — one source 🍎,
-// another 🍋, a third none). A database of one source shows that source's.
+// where it has none (데이터 소스 관리's rows, "추천" and "기존 데이터 소스",
+// the search's "/ source"). A database of one source shows that source's.
 func fillDatabaseContainerPickerIcons(app core.App, items []databaseContainerPickerItem) error {
 	if len(items) == 0 {
 		return nil

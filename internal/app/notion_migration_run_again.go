@@ -320,12 +320,9 @@ func notionMigrationRunAgainSay(language string, estimate notionMigrationEstimat
 	whole := notionMigrationDurationRange(language, estimate.MinMinutes, estimate.MaxMinutes)
 	readRange := notionMigrationDurationRange(language, read[0], read[1])
 	commentRange := notionMigrationDurationRange(language, comments[0], comments[1])
+	about, bodies := notionMigrationAbout(language, estimate.MaxMinutes), notionMigrationBodiesSaid(language, estimate.Pages, estimate.Rows)
 	if language == accountLanguageKo {
-		bodies := fmt.Sprintf("페이지 %d개와 행 %d개", estimate.Pages, estimate.Rows)
-		if estimate.Rows == 0 {
-			bodies = fmt.Sprintf("페이지 %d개", estimate.Pages)
-		}
-		parts := []string{fmt.Sprintf("다시 가져오는 데 약 %s 걸립니다.", whole)}
+		parts := []string{fmt.Sprintf("다시 가져오는 데 %s%s 걸립니다.", about, whole)}
 		if took > 0 {
 			parts = append(parts, fmt.Sprintf("지난 실행은 %s 걸렸습니다.", notionMigrationDuration(language, took)))
 		}
@@ -342,14 +339,10 @@ func notionMigrationRunAgainSay(language string, estimate notionMigrationEstimat
 			parts = append(parts, fmt.Sprintf("멈춘 실행이 댓글을 이미 물은 페이지·행·블록 %d개는 다시 묻지 않습니다.", asked))
 		}
 		parts = append(parts, "이미 옮긴 것 가운데 Notion에서 바뀌지 않은 페이지·행·블록은 다시 쓰지 않아 수정 시각과 편집한 사람도 그대로이고, 바뀐 것만 바꾸고 새것만 만듭니다. "+
-			"그동안 리펜의 페이지는 그대로 쓸 수 있고, 단계가 끝날 때마다 받은편지함으로 알려 드립니다.")
+			"그동안 리펜의 페이지는 그대로 쓸 수 있고, 단계가 끝날 때마다 수신함으로 알려 드립니다.")
 		return strings.Join(parts, " ")
 	}
-	bodies := fmt.Sprintf("%d pages and %d rows", estimate.Pages, estimate.Rows)
-	if estimate.Rows == 0 {
-		bodies = fmt.Sprintf("%d pages", estimate.Pages)
-	}
-	parts := []string{fmt.Sprintf("Bringing it again takes about %s.", whole)}
+	parts := []string{fmt.Sprintf("Bringing it again takes %s%s.", about, whole)}
 	if took > 0 {
 		parts = append(parts, fmt.Sprintf("The last run took %s.", notionMigrationDuration(language, took)))
 	}

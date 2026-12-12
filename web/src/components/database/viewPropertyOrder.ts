@@ -1,22 +1,19 @@
 /**
  * The order a view lists its properties in, whatever its layout: its table's
  * columns, its cards' and list's lines, its "속성 표시 여부" and "속성"
- * panels. Notion's view keeps no order until one is set through it, and
+ * panels. A view keeps no order until one is set through it, and
  * shows its title first and the rest by name meanwhile; once set (a column
  * added from its head, inserted, moved, resized, wrapped or hidden, a
  * property shown from its panel, one made from its settings' "새 속성"), the
  * listed ones keep their places and those made since elsewhere — another
- * view, a page, the API — follow them by name (seen 2026-11-12 and
- * 2026-11-30, every layout; the server's read is
- * database_view_property_order.go). The view a property is made from lists
- * it last (viewPropertyMade.ts, tableConfigAfterAdd).
+ * view, a page, the API — follow them by name. The view a property is made
+ * from lists it last (viewPropertyMade.ts, tableConfigAfterAdd).
  */
 
 /**
- * Two property names in Notion's order: compared by their UTF-16 code units,
+ * Two property names in order: compared by their UTF-16 code units,
  * case and accents as they are — "10" < "2a" < "9" < "Banana" < "_x" <
- * "apple" < "zed" < "Éclair" < "ㄱ자음" < "漢字" < "가" < "𝐀" < "😀" < "Ａ"
- * (seen 2026-11-12).
+ * "apple" < "zed" < "Éclair" < "ㄱ자음" < "漢字" < "가" < "𝐀" < "😀" < "Ａ".
  */
 export function comparePropertyNames(left: string, right: string) {
   return left < right ? -1 : left > right ? 1 : 0;
@@ -47,11 +44,11 @@ export function orderViewProperties<Property extends ViewPropertyLike>(
 /**
  * Each Owner made with a Verification — the one the Verification names
  * (ownerPropertyId) — right after it, where its name would put it before it
- * ("Owner" before "Verification", or before "인증"), as Notion's views show
- * a new Verification's Owner at its right in every view (seen 2026-11-30),
- * unless the view's order lists the Owner somewhere of its own. A wiki's own
- * pair, made Owner first, names none and keeps its order. The server's views
- * follow the same rule (database_view_property_order.go).
+ * ("Owner" before "Verification", or before "인증"), so a new Verification's
+ * Owner shows at its right in every view, unless the view's
+ * order lists the Owner somewhere of its own. A wiki's own pair, made Owner
+ * first, names none and keeps its order. The server's views follow the same
+ * rule (database_view_property_order.go).
  */
 function ownersAfterVerifications<Property extends ViewPropertyLike>(ordered: Property[], listed: ReadonlySet<string>): Property[] {
   const present = new Map(ordered.map((property) => [property.id, property]));

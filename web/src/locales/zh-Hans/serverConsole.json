@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "用户",
+    "managed": "管理帐号",
     "email": "电子邮件投递",
     "providers": "注册和登录",
     "map": "地图",
     "updates": "更新",
     "newVersion": "有新版本可用",
     "data": "备份",
-    "apps": "应用",
+    "apps": "应用目录",
     "tunnel": "从外部访问",
     "general": "通用",
     "standby": "备用服务器",
-    "restore": "恢复并移动"
+    "restore": "恢复并移动",
+    "services": "服务"
+  },
+  "page": {
+    "title": "服务器管理",
+    "back": "回到 Leafen",
+    "readFailed": "无法加载服务器管理。",
+    "unanswered": "服务器尚未响应。"
   },
   "email": {
     "title": "SMTP 邮件发送",
@@ -198,6 +206,12 @@
     "confirmResetLinkDetail": "他们会在所有浏览器和应用中登出，AI 连接也会中断，现有密码将失效。你会获得一个链接，供他们设置新密码。",
     "passwordResetLink": "已结束 {{name}} 的所有登录和 AI 连接，并生成了一个用于设置新密码的链接。",
     "twoStepTurnedOff": "已关闭 {{name}} 的两步验证。如果此服务器会发送邮件，他们还会收到一封说明邮件。",
+    "ownerBadge": "服务器所有者",
+    "handOnOwnership": "移交服务器所有权",
+    "confirmHandOnOwnership": "要将此服务器的所有权移交给 {{name}} 吗？",
+    "confirmHandOnOwnershipDetail": "此后，只有新所有者可以添加或移除服务器管理员，或再次移交所有权。你仍是服务器管理员。",
+    "handOnOwnershipAction": "移交",
+    "ownershipHandedOn": "{{name}} 现在是服务器所有者",
     "deviceCodeRestricted": "其组织要求其成员使用密码和两步验证登录，而不是设备代码。他们使用电子邮件、密码和两步验证代码登录；如果没有密码，请重置密码，并向他们发送一个用于选择密码的链接。"
   },
   "backup": {
@@ -277,10 +291,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "上次检查时间：{{time}}",
     "dailyCheck": "每天检查新版本",
-    "checkHelp": "每天一次，询问签名的发行信息（最新版本、安全标记、赞助商列表）是否发生变化，并在变化时获取。不会发送任何工作空间、帐号或使用信息。赞助用于支持 Leafen 的开发。",
+    "checkHelp": "每天查询一次签名的发布信息（最新版本、安全标记）是否有变化，有变化时便会获取。不会发送任何工作空间、帐号或使用信息。",
     "checkEnvironmentOff": "服务器环境变量 LEAFEN_UPDATE_CHECK=off 已关闭检查，因此只使用随发行版提供的信息。",
     "sponsor": "赞助署名",
-    "sponsorHelp": "在此服务器上显示 Leafen 的致谢：工作空间菜单中的“在 GitHub 上支持 Leafen”一行会向每个人显示，直到他们点击一次；资助 Leafen 的赞助者则会在应用致谢他们的位置显示。关闭后，此服务器上的任何人都看不到这两者。不会记录谁看了什么。",
+    "sponsorHelp": "在此服务器上向每个人显示工作空间菜单中的“在 GitHub 上支持 Leafen”一行，直到其点击一次为止。关闭后，此处无人能看到。不会记录谁看到过。",
     "sponsorEnvironmentOff": "已由服务器环境变量 LEAFEN_SPONSOR_CREDIT=off 在整个服务器上关闭，因此无论此开关如何设置，都会保持关闭。",
     "appAutoUpdate": "自动更新 Leafen 应用",
     "appAutoUpdateHelp": "在后台下载新版本，验证其制作者，并在应用重启时切换。系统会保留一份数据副本，无法启动的版本会回滚到上一个版本。",
@@ -304,7 +318,10 @@
     "attributionPlaceholder": "瓦片提供商要求的归属信息",
     "attributionUrl": "归属链接",
     "otherServers": "使用其他瓦片服务器时，请输入带有 {z}、{x} 和 {y} 占位符的地址，并填写其提供商要求的归属信息。",
-    "outwardOff": "此服务器的外部连接已关闭（从外部访问），因此只有其网络内的瓦片服务器会绘制地图；否则地图仅显示内置轮廓。"
+    "outwardOff": "此服务器的外部连接已关闭（从外部访问），因此只有其网络内的瓦片服务器会绘制地图；否则地图仅显示内置轮廓。",
+    "tileUrlInvalid": "请输入以 http:// 或 https:// 开头、并包含 {z}、{x} 和 {y} 的瓦片地址。",
+    "attributionRequired": "请输入瓦片提供方要求的归属信息。",
+    "attributionUrlInvalid": "请输入归属链接，地址需以 http:// 或 https:// 开头。"
   },
   "schedule": {
     "helpNoKeptFolder": "此服务器运行在一个不为备份保留文件夹的容器中：这里的文件夹会在服务器像更新那样重新部署时消失。请改为备份到 WebDAV 服务器或兼容 S3 的存储，或生成备份文件下载。",
@@ -637,6 +654,7 @@
       "permissionAdded": "新",
       "permissionsDropped": "不再允许的操作",
       "nameLooksLike": "其名称看起来像 {{name}}。安装前请确认它确实来自其声称的来源。",
+      "makerLooksLike": "它标明的制作者是 {{name}}，但这一点未经验证。安装前请确认它确实出自其所称的来源。",
       "leafen": "Leafen",
       "revoked": "应用目录已撤销此版本，因此无法安装。请上传其他版本。原因：{{reason}}",
       "needsLeafen": "此应用需要 Leafen {{version}} 或更高版本，因此此服务器无法安装。",
@@ -651,12 +669,15 @@
       },
       "showMore_other": "显示其他 {{count}} 个",
       "whoTitle": "谁可以使用",
-      "whoNote": "你可以随时在设置 → 服务器 → 应用 中更改此项。",
-      "credentialsNote": "每个人都在 Leafen 窗口中输入，应用始终无法看到这些内容。你可以在设置 → 服务器 → 应用 中关闭此功能或全部撤销。",
+      "whoNote": "安装后，各组织的成员都能在上述权限范围内使用它（访客除外）。各组织的所有者或管理员可在设置 → 组织 → 应用中将其关闭。",
+      "credentialsNote": "每个人在 Leafen 窗口中输入，应用无法看到这些内容。可在服务器管理 → 应用目录中关闭此功能或全部撤销。",
       "permissionsTitle": "此应用可以进行的操作",
       "noPermissions": "它不会访问人员的数据或外部地址",
       "unreviewedWarning": "我信任此应用的制作者（应用目录尚未审核过它）。",
       "acknowledgeFirst": "要安装，请勾选下方的“我信任此应用的开发者”。",
+      "acknowledgeFirstUpdate": "要更新，请勾选下方的“我信任此应用的制作者”。",
+      "acknowledgeFirstReinstall": "要重新安装，请勾选下方的“我信任此应用的制作者”。",
+      "acknowledgeFirstDowngrade": "要安装早期版本，请勾选下方的“我信任此应用的制作者”。",
       "install": "安装",
       "update": "更新",
       "permissionsAdded": "新增的可执行操作",
@@ -677,7 +698,7 @@
       "personAccess_read": "读取使用它的人员可以查看的页面",
       "personAccess_content": "读取并编辑使用它的人员可以编辑的内容",
       "personAccess_structure": "在使用它的人员权限范围内，更改页面、数据库及其结构",
-      "personAccess_admin": "管理员使用时，以管理员权限操作",
+      "personAccess_admin": "在使用者本人可及的范围内更改页面、数据库及其结构；当其所有者使用时，还可更改工作空间的设置和成员",
       "directAddress": "直接连接到 {{detail}} 并与其交换数据",
       "relayAddress": "通过此服务器向 {{detail}} 发送请求",
       "privateNetwork": "通过此服务器访问你私人网络中的 {{detail}}",
@@ -787,7 +808,7 @@
     "strict": {
       "title": "应用仅通过此服务器连接",
       "body": "应用通过此服务器连接其他网站，绝不会直接连接。每次连接都会记录。",
-      "byOrganization": "或仅限这些组织："
+      "byOrganization": "或仅限："
     },
     "homeScreen": {
       "title": "主屏幕应用",
@@ -865,7 +886,8 @@
         "realtime": "房间消息",
         "long": "长时间运行",
         "roomLoop": "房间循环",
-        "automation": "自动化"
+        "automation": "自动化",
+        "endpoint": "端点"
       },
       "status": {
         "ok": "已完成",
@@ -908,7 +930,10 @@
         "default": "应用默认 ({{zone}})",
         "server": "服务器时间 ({{offset}})",
         "eachPerson": "每个人各自的时区"
-      }
+      },
+      "showLog": "显示日志",
+      "hideLog": "隐藏日志",
+      "logCut": "此次运行的日志已达到单次运行保留的大小上限，之后写入的行未被保留。"
     },
     "guests": {
       "open": "访客",
@@ -1005,6 +1030,7 @@
       "publicKey": "目录开发者提供的密钥",
       "add": "添加",
       "uploadTitle": "从文件添加目录（用于不使用互联网的服务器）",
+      "uploadReplaces": "用已有目录的密钥签名的文件会替换该目录，而不会新增一个目录。",
       "bundleName": "目录名称",
       "bundleKey": "目录开发者提供的密钥",
       "bundleFile": "选择目录文件",
@@ -1110,6 +1136,36 @@
       "leftRows": "应用放入 {{name}} 中的行：保持原样",
       "behind": "{{line}} — 此处上次更新尚未完成"
     },
+    "agentWords": {
+      "title": "代理收到的内容有哪些变化",
+      "action": {
+        "add": "代理的新操作：{{name}}",
+        "remove": "代理不再获得的操作：{{name}}",
+        "name": "操作名称",
+        "description": "{{name}}：描述",
+        "input": "{{name}}：输入"
+      },
+      "summary": "应用摘要",
+      "instructions": "代理说明",
+      "resource": {
+        "add": "新资源：{{name}}",
+        "remove": "移除的资源：{{name}}",
+        "name": "资源名称",
+        "action": "{{name}}：读取的操作"
+      },
+      "prompt": {
+        "add": "新指令：{{name}}",
+        "remove": "移除的指令：{{name}}",
+        "name": "指令名称",
+        "template": "{{name}}：指令内容"
+      },
+      "input": {
+        "added": "新增字段 {{names}}",
+        "changed": "更改的字段 {{names}}",
+        "removed": "移除的字段 {{names}}",
+        "form": "字段相同，形式不同"
+      }
+    },
     "people": {
       "open": "已选人员（{{count}}）",
       "title": "谁可以使用 {{name}}",
@@ -1123,6 +1179,8 @@
       "save": "保存",
       "choose": "选择人员",
       "groups": "群组",
+      "groupsNone": "此组织暂无群组。谁可以使用应用由组织群组决定；工作空间的群组（设置 → 人员 → 群组）用于共享页面。",
+      "groupsMake": "创建组织群组",
       "peopleHeading": "人员",
       "groupMembers_other": "{{count}} 人",
       "openGroups": "{{groupsText}} · {{peopleText}}",
@@ -1142,7 +1200,7 @@
     "dataUpdateFailure": "无法将此应用的数据全部更新到新版本。下次有人打开此应用时会继续进行。原因：{{reason}}",
     "personDataFailure_other": "无法为此应用完成 {{count}} 位用户各自数据的创建。他们下次使用此应用时会继续进行。原因：{{reason}}",
     "policiesTitle": "应用策略",
-    "nobodyYet": "目前还没有人可以使用此应用。请在下方选择谁可以使用。",
+    "nobodyYet": "还没有人可以使用此应用。",
     "statusHint": {
       "active": "人员可以使用此应用。",
       "stopped": "正在运行的工作完成后，应用会停止。",
@@ -1157,7 +1215,9 @@
     "trashedToast": "已将 {{name}} 移至垃圾箱",
     "restoredToast": "已恢复 {{name}}。开启后即可再次使用。",
     "updateTo": "更新至 {{version}}",
-    "removeConfirmTrash_other": "应用将停止并移至垃圾箱。你可以在 {{count}} 天内恢复。"
+    "removeConfirmTrash_other": "应用将停止并移至垃圾箱。你可以在 {{count}} 天内恢复。",
+    "reachOpen": "所有组织的成员（不含访客）。各组织的所有者或管理员可在设置 → 组织 → 应用中将其关闭。",
+    "reachChosen": "仅限已开启的组织：此应用是在新应用向所有组织开放之前安装的。组织的所有者或管理员可在设置 → 组织 → 应用中将其开启。"
   },
   "placeSearch": {
     "title": "地点搜索",
@@ -1172,12 +1232,17 @@
     "apiKey": "API 密钥",
     "apiKeyId": "API 密钥 ID",
     "manual": "仅当有人按下“搜索”时才执行搜索。请使用自托管或已签约的 Nominatim/Photon 端点；不支持 OSMF 公共 Nominatim 服务。地址留空时，Kakao/NAVER 会使用其官方端点。",
-    "clear": "移除已保存的提供商设置"
+    "clear": "移除已保存的提供商设置",
+    "providerRequired": "请选择用于位置搜索的提供商。",
+    "endpointInvalid": "请输入以 http:// 或 https:// 开头的搜索端点。Kakao 和 NAVER 仅支持 https，且无法使用公共的 OSMF Nominatim。",
+    "apiKeyRequired": "输入提供商提供的 API 密钥。",
+    "apiKeyIdRequired": "输入提供商提供的 API 密钥 ID。"
   },
   "tunnel": {
     "configuredUnreached": "{{address}} 已无法访问此服务器，用它生成的链接、邀请和二维码都打不开了。请在启动服务器的地方（在 Railway 上是服务的 Variables）把 LEAFEN_PUBLIC_URL 改成你现在打开所用的地址，然后重新部署。",
     "title": "从外部访问",
     "meta": "让网络之外的人和代理（例如网页版 ChatGPT 或 Claude）无需域名、端口转发或证书即可访问此服务器。只有管理员可以开启。",
+    "metaPhone": "这台手机上的 Leafen 不对外开放。设置此服务器向外连接的方式。",
     "localOnly": "在此地址上，这台计算机上的 Leafen 会像任何服务器一样工作：你添加的设备、邀请的人和代理都连接到那里。只有在这台计算机开机并保持唤醒时才能访问。",
     "cloudflare": "快速隧道或你自己的 Cloudflare 隧道会让流量经过你的免费 Cloudflare 服务，并在此处解密。",
     "tailscale": "Tailscale（免费公开地址）",
@@ -1312,17 +1377,14 @@
   },
   "workspaceContent": {
     "unknownPerson": "未知人员",
-    "back": "服务器工作空间",
     "owner": "所有者：{{name}}",
     "members_other": "{{count}} 名成员",
     "pagesCount_other": "{{count}} 页",
     "filesCount_other": "{{count}} 个文件",
-    "notice": "你正在以服务器管理员身份查看此内容。你在此处打开或更改的内容都会被记录，此工作空间的所有者会看到。",
+    "notice": "此工作空间的页面和文件，其所有者可读取、移至垃圾箱或删除。其他成员的私人页面及其文件不会显示。你在此处的操作会记录在审计日志中。",
     "tabs": {
       "pages": "页面",
-      "files": "文件",
-      "public": "公开",
-      "log": "日志"
+      "files": "文件"
     },
     "failed": "无法执行此操作。",
     "loadFailed": "无法加载",
@@ -1352,7 +1414,8 @@
       "takeOver": "交给所有者",
       "takeOverMessage": "将 {{title}} 交给工作空间所有者。",
       "takeOverDetail": "此页面原所属人员已离开工作空间，因此无人能更改此页面的归属。所有者将获得完整访问权限，并可重新决定其共享方式。其他所有人的访问权限保持不变，此操作会记录在下方服务器管理员记录中。",
-      "takenOver": "所有者现在拥有此页面的完整访问权限。"
+      "takenOver": "所有者现在拥有此页面的完整访问权限。",
+      "closed": "你的权限打不开此页面，因此不显示内容。"
     },
     "files": {
       "files": "文件",
@@ -1370,15 +1433,6 @@
       "historyOnlyHint": "目前没有任何页面使用此文件，只有页面的版本历史指向它。删除后可释放其空间，而那些版本中会显示该文件已不存在。",
       "deleteHistoryOnlyDetail": "此文件仅保留在页面的版本历史中。删除后，那些版本也无法打开它，且此操作无法撤销。"
     },
-    "public": {
-      "sites": "网站",
-      "forms": "表单",
-      "links": "链接",
-      "disable": "关闭",
-      "disableMessage": "是否要关闭 {{title}} 的公开访问？",
-      "disableDetail": "其公开地址将立即失效",
-      "empty": "没有公开内容"
-    },
     "log": {
       "actions": {
         "browse_pages": "已浏览页面",
@@ -1393,7 +1447,7 @@
       },
       "empty": "无记录",
       "title": "服务器管理员记录",
-      "description": "服务器管理员可以查看服务器上的所有工作空间。这里显示他们在此工作空间中打开或更改的内容。"
+      "description": "服务器管理员在仍能打开此工作空间内容期间，打开或更改了此工作空间的哪些内容。"
     }
   },
   "replication": {
@@ -1424,7 +1478,7 @@
     "addHelp": "第二台 Leafen 服务器会通过副本跟随此服务器，并在此服务器停止响应时自动接管。它需要相同或更新的版本。使用 Tailscale 地址时，接管的服务器会在同一地址上响应。使用你自己的域名时，请将该域名指向接管的服务器；使用快速隧道时，接管后地址会发生变化。",
     "codeLabel": "连接代码",
     "copy": "拷贝",
-    "codeHelp": "在另一台服务器上，将其粘贴到设置 → 服务器 → 备用服务器 → 成为备用服务器。其中包含备份位置的密钥和密码：请只交给该服务器的管理员。创建新代码后，尚未使用的旧代码将失效。如果代码流向了不该去的地方，请同时在那边更换备份位置的密钥，并在此处的备份位置填入新密钥。",
+    "codeHelp": "在另一台服务器上，前往服务器管理 → 备用服务器 → 成为备用服务器，将它粘贴在那里。其中包含备份位置的密钥和密码：只交给该服务器的管理员。生成新代码后，尚未使用的旧代码将失效。如果代码流落到了不该去的地方，还要在那里更改备份位置的密钥，并在此处的备份位置输入新密钥。",
     "primaryHelp": "如果这台服务器在 10 秒内既无法连接到备份位置，也无法直接连接到备用服务器，它就会停止接受更改，直到能够连接，以便备用服务器安全接管。当它能直接连接到备用服务器时，则会继续接受更改。",
     "paused": "此服务器无法访问备份位置，因此目前不接受更改；备用服务器可能会接管。",
     "beating": "跟随中",
@@ -1491,7 +1545,6 @@
     "tunnelToken": "通过你自己的 Cloudflare 隧道？",
     "tunnelTokenBody": "粘贴 Cloudflare 为该隧道提供的令牌：Leafen 会在这台计算机上运行隧道，并在服务器每次启动时重新连接。",
     "domainRecommended": "推荐用于公司及家用服务器",
-    "directHint": "如果是公司的服务器，或已有从外部进入的方式（端口转发或自己的域名），推荐<way>使用自己的域名</way>。",
     "quick": "无需帐号，先试用一段时间",
     "quickBody": "Cloudflare 快速隧道：每次启动时地址都会变化，这会使已连接的代理和已共享的链接失效。",
     "later": "稍后",
@@ -1621,7 +1674,7 @@
     "confirmQuestion": "要将此服务器移动到新服务器吗？",
     "cancel": "取消",
     "copy": "拷贝",
-    "outHelp": "在新服务器上，打开“设置”→“服务器”→“恢复与移动”→“将服务器移动到这里”，然后把它的代码粘贴到这里。新服务器的版本需为当前版本或更高。",
+    "outHelp": "在新服务器上，打开服务器管理 → 恢复与移动 → 将服务器移到这里，然后将其代码粘贴到这里。新服务器需为此版本或更新版本。",
     "warning": "从现在起，任何人都无法在这里进行更改，远程地址会转移到新服务器。此服务器将保持只读并指向那里；“单独使用此服务器”可将其恢复。",
     "copying": "正在把所有内容发送到 {{address}}… 在此期间，任何人都无法在这里进行更改。",
     "finishing": "{{address}} 正在校验并恢复数据；它会用此服务器的数据重新启动。",
@@ -1636,7 +1689,7 @@
     "inHelp": "创建一个有效期为 1 小时的代码。此服务器上的所有内容都将被另一台服务器的内容替换；当前数据会另行保留 7 天。",
     "inNotEmpty": "其他人仍在使用此服务器。整台服务器只能移至尚无人使用的服务器；请改为移动工作空间。",
     "inCodeLabel": "要移至此处的服务器代码",
-    "inCodeHelp": "请在 {{time}} 前，将其粘贴到旧服务器的设置 → 服务器 → 恢复与移动 → 移动此服务器中。此代码仅允许那台服务器连接到这里：请勿分享。",
+    "inCodeHelp": "在 {{time}} 之前，在旧服务器上的服务器管理 → 恢复与移动 → 移动此服务器中粘贴它。它只让那台服务器连接到这里：请勿分享。",
     "inStoppedIncomplete": "接收已停止：发送的内容没有全部到达，或与其列表不符。",
     "inStoppedBusy": "接收已停止：这台服务器上正在运行备份或恢复。",
     "inStoppedFailed": "接收已停止：这台服务器无法整理已到达的数据。请查看服务器的日志。",
@@ -1674,6 +1727,7 @@
   },
   "build": {
     "title": "构建",
+    "readFailed": "无法读取构建详情。",
     "build": "构建",
     "commit": "提交 {{commit}}，创建于 {{time}}",
     "noCommit": "此构建未包含提交信息。",
@@ -1694,7 +1748,8 @@
   "outward": {
     "title": "外部连接",
     "switch": "连接到此网络之外",
-    "help": "服务器只在自托管指南列出的范围内连接到其网络之外：每天检查新版本和赞助者列表、应用目录、浏览器中的地图瓦片、链接预览、隧道以及你连接的服务。工作空间数据不会自行发送到其中任何一项。如果使用封闭网络，请关闭此功能：服务器随后不会访问此计算机及其网络之外的任何内容，而其中的邮件服务器、登录提供程序和备份仍可正常工作。",
+    "help": "服务器只会连接到自托管指南列出的网络之外的地方：每天检查一次新版本、应用目录、浏览器中的地图图块、链接预览、隧道以及你连接的服务。工作空间数据不会自行发送到其中任何一处。如果是封闭网络，请关闭此项：服务器随后不会连接到这台计算机及其网络之外的任何地方，其中的邮件服务器、登录提供商和备份仍可正常工作。",
+    "helpPhone": "服务器只会连接到自托管指南列出的网络之外的地方：每天检查一次新版本、浏览器中的地图图块、链接预览以及你连接的服务。工作空间数据不会自行发送到其中任何一处。如果是封闭网络，请关闭此项：服务器随后不会连接到这台手机及其网络之外的任何地方，其中的邮件服务器、登录提供商和备份仍可正常工作。",
     "environmentOff": "已由服务器环境变量 LEAFEN_OUTWARD_CONNECTIONS=off 在整个部署中关闭。"
   },
   "license": {
@@ -1745,5 +1800,21 @@
     "untrusted": "该文件的签名不是 Leafen 的许可证密钥。请原样添加 Leafen 发送的文件。",
     "unreachable": "无法访问 Leafen 的已撤销许可证列表。在此期间，许可证凭签名即有效。",
     "unreachableOff": "此处无法读取已撤销许可证列表：外部连接已关闭，或此版本未提供该列表的地址。许可证凭签名即有效。"
+  },
+  "services": {
+    "meta": "此服务器运行的服务，每行一个。服务内部的内容由该服务自己的管理员在该服务中管理。",
+    "state": {
+      "running": "正在运行",
+      "other": "未运行"
+    },
+    "people_other": "{{count}} 人",
+    "storage": "已存储 {{size}}",
+    "open": "打开",
+    "openNamed": "打开{{name}}",
+    "readFailed": "无法加载服务。"
+  },
+  "moved": {
+    "workspacesTitle": "工作空间",
+    "workspacesBody": "工作空间列表已移至各组织的设置（设置 → 组织 → 工作空间），组织的所有者和管理员可在那里查看其组织的工作空间。此帐号在此处没有可查看的列表。"
   }
 }

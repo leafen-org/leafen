@@ -16,14 +16,13 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Notion's MFA enforcement (its help, read 2026-10-10): an organization's
-// owner chooses which of its workspaces require their guests to use 2-step
-// verification; a guest who hasn't sees a verification screen there and
-// goes on once they have. Members are not asked. Leafen asks a guest to
-// have 2-step verification turned on and every session they're signed in
-// with to have gone through it — a 2-step or recovery code, a passkey, or
-// the code that turned it on — as the session-based enforcement the owner
-// chose (2026-10-10).
+// An organization's guest 2-step verification: its owner chooses which of
+// its workspaces require their guests to use 2-step verification; a guest
+// who hasn't sees a verification screen there and goes on once they have.
+// Members are not asked. Leafen asks a guest to have 2-step verification
+// turned on and every session they're signed in with to have gone through
+// it — a 2-step or recovery code, a passkey, or the code that turned it on —
+// as the session-based enforcement the owner chose.
 
 const (
 	organizationGuestMFAPath         = "/organizations/{organizationId}/guest-mfa"
@@ -229,15 +228,13 @@ func guestWorkspaceMFA(app core.App, principalID string, workspace *core.Record)
 	if err != nil || required == 0 {
 		return err
 	}
-	// Every live sign-in of the account went through a second factor — a
-	// 2-step code, a passkey or its sign-in provider's assurance — with
-	// 2-step verification on or a provider-vouched session: the session asking
-	// did, whichever it is (the session isn't passed to access checks).
-	proven, err := leafen.AccountSessionsCarrySecondFactor(app, principalID)
+	// The workspace asks more of a guest's sign-in, never another way in: a
+	// second factor, at the server's one entry check every app asks at.
+	allowed, err := leafen.AppEntryAllowed(app, principalID, leafen.AppEntryRule{SecondFactor: true})
 	if err != nil {
 		return err
 	}
-	if !proven {
+	if !allowed {
 		return leafen.GuestMFARequired()
 	}
 	return nil

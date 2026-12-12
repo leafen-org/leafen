@@ -52,9 +52,10 @@ func accountEmailSnapshot(app core.App, user *core.Record) (accountEmailState, e
 	}
 	state.Revision = hashAuthMFAValue(material)
 	var disabled int
-	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_organization_domains}} [[domain]]
-		LEFT JOIN {{leafen_organization_managed_user_policies}} [[policy]] ON [[policy]].[[organization_id]] = [[domain]].[[organization_id]]
-		WHERE [[domain]].[[status]] = 'verified' AND lower([[domain]].[[domain]]) IN (` + managedAccountDomainSQL("{:userId}") + `)
+	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_server_domains}} [[domain]]
+		LEFT JOIN {{leafen_managed_user_policies}} [[policy]] ON [[policy]].[[connection_id]] = [[domain]].[[connection_id]]
+		WHERE [[domain]].[[status]] = 'verified' AND [[domain]].[[connection_id]] != ''
+			AND lower([[domain]].[[domain]]) IN (` + managedAccountDomainSQL("{:userId}") + `)
 		AND COALESCE([[policy]].[[secondary_emails]], 'disabled') = 'disabled'`).Bind(dbx.Params{"userId": user.Id}).Row(&disabled)
 	state.CanAdd = disabled == 0 && len(rows) < accountSecondaryEmailLimit+1
 	return state, err

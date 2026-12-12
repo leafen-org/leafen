@@ -11,7 +11,7 @@ import type { Session, Workspace } from "@/types";
 // account's, an app's link to a section (settingsWindowRequest.ts) — draws
 // the window on its own frame. Fetched at the press, React showed it no
 // sooner than 300 ms after: 390–460 ms on a NAS's first opening with a
-// device half as fast, 70–130 ms from the second (2026-11-14).
+// device half as fast, 70–130 ms from the second.
 const SettingsWindow = lazyScreen(() => import("@/components/settings/SettingsWindow").then((module) => ({ default: module.SettingsWindow })), { drawnOnPress: true });
 
 /** The settings window over the product, while its address or a menu opens it: drawn as it opens and closes, the product not (lib/productWindows.ts). */

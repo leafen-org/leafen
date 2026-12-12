@@ -17,11 +17,13 @@ import { clearLeftBundlePlaces } from "./useToolImport";
 // names it with Leafen's "앱 · 〈앱〉" mark, and one more to find such apps.
 // As the cards show, the places earlier moves from these tools left behind go.
 
-export function ImportToolCards({ session, workspaceId, onNavigate = pushRoute }: {
+export function ImportToolCards({ session, workspaceId, onNavigate = pushRoute, onClosed }: {
   session: Session;
   workspaceId: string;
   /** Leaves the import screen for another place in Leafen. */
   onNavigate?: (path: string) => void;
+  /** A card's window closed, which may have started a move. */
+  onClosed?: () => void;
 }) {
   const { t, i18n } = useTranslation(["importDialog", "common"]);
   const pages = useProductPages();
@@ -54,7 +56,7 @@ export function ImportToolCards({ session, workspaceId, onNavigate = pushRoute }
         text={tools.length ? t("importDialog:tools.findMore") : t("importDialog:tools.findFirst")}
         data={{ "data-import-tool-card": "find" }} onOpen={() => onNavigate("/apps")} />
       {open ? <ToolImportWindow usable={open.usable} source={open.source} session={session} workspaceId={workspaceId}
-        onClose={() => setOpen(null)} /> : null}
+        onClose={() => { setOpen(null); onClosed?.(); }} /> : null}
     </>
   );
 }

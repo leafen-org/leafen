@@ -71,7 +71,7 @@ export function useDatabaseFavorites({ data, refresh, session, setData }: {
   const setDatabaseFavorite = useCallback(async (target: DatabaseFavoriteTarget, favorite: boolean) => {
     targetsRef.current.set(target.containerId, target);
     const state = await service.setFavorite(target.containerId, favorite);
-    // One added comes first among the favorites, as Notion's.
+    // One added comes first among the favorites.
     if (favorite && state?.favorite) putFavoriteFirst(sessionRef.current, target.workspaceId, favoriteOrderKey("database", target.containerId));
     // One added from where its name isn't at hand takes it from the server.
     if (favorite && !target.title) await refreshRef.current(sessionRef.current);

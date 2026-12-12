@@ -126,12 +126,13 @@ func sizeNotionMigrationMedia(blockType string, content map[string]any, format n
 }
 
 // keepNotionMigrationMediaFormats keeps a reading's pictures, videos and PDFs
-// by their Notion ids, at most notionMigrationFormatsMostItems of them: past
-// that the rest come at an upload's size.
+// by their Notion ids, every one: a reading holding more than Leafen takes
+// is refused whole, saying so (notionMigrationFormatsRefusal), never kept in
+// part as though it were all.
 func keepNotionMigrationMediaFormats(app core.App, migrationID, workspaceID string, media map[string]notionMigrationMediaFormat) (int, error) {
 	kept := 0
 	for id, format := range media {
-		if !notionMigrationMediaFramed(format.Type) || kept >= notionMigrationFormatsMostItems {
+		if !notionMigrationMediaFramed(format.Type) {
 			continue
 		}
 		if err := storeNotionMigrationFormat(app, migrationID, workspaceID, "media", canonicalNotionID(id), format); err != nil {

@@ -4,7 +4,7 @@ export type WorkspaceMemberSort = { key: WorkspaceMemberSortKey; descending: boo
 type SortableMember = { userId: string; role: string };
 
 /**
- * A people table's order, as Notion's member table (seen 2026-10-10): by
+ * A people table's order: by
  * user name, A to Z at first, or by role with the owner first (a table with
  * more roles ranks them by its own `rank`); pressing the sorted column again
  * turns it around. Equal names or roles keep a fixed order.

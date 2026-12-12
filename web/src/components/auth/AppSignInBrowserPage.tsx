@@ -82,7 +82,7 @@ export function AppSignInBrowserPage({ initialSession }: { initialSession: Sessi
       <section ref={panel} className={styles.panel} aria-busy={busy}>
         <div className={styles.brand}>
           <img className={styles.mark} src={pageMarkSource()} alt="" aria-hidden="true" />
-          <div><h1>Leafen</h1><p>{window.location.host}</p></div>
+          <div><h1>Leafen</h1><p data-address>{window.location.host}</p></div>
         </div>
         <div className={styles.notice}>
           <strong>{t("appSignIn.title")}</strong>

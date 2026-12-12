@@ -1,10 +1,9 @@
 import { useSyncExternalStore } from "react";
 
-// A copy being made opens at once, as Notion's does (seen 2026-11-05: its page
-// after 1.6 seconds, the top bar counting, "duplicated" for a moment at the end):
-// what is known of it, by its page. The notice is for the tab that asked (seen
-// the same day: it does not come back with a reload, while the count does). A
-// quick copy says nothing at all (seen the same day).
+// A copy being made opens at once, the top bar counting, "duplicated" for a
+// moment at the end: what is known of it, by its page. The notice is for the
+// tab that asked (it does not come back with a reload, while the count does).
+// A quick copy says nothing at all.
 
 const copies = new Map<string, number>();
 const asked = new Set<string>();
@@ -94,6 +93,11 @@ export function pageCopyUnderWay(pageId: string): boolean {
 function subscribe(listener: () => void) {
   listeners.add(listener);
   return () => { listeners.delete(listener); };
+}
+
+/** Whether a copy of the page is being made: counted, or asked for here and not counted yet. */
+export function usePageCopyUnderWay(pageId: string | null | undefined): boolean {
+  return useSyncExternalStore(subscribe, () => Boolean(pageId) && pageCopyUnderWay(pageId!), () => false);
 }
 
 /** How far the page's copy has come, in percent; null if none is being made. */

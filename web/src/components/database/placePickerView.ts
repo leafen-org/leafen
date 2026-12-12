@@ -1,7 +1,7 @@
 import zones from "./zonePoints.json";
 import { mercator, unitedStatesCamera, type MapCamera, type MapViewport } from "./mapViewModel";
 
-/** The place window's width over a table cell, as Notion's. */
+/** The place window's width over a table cell. */
 export const PLACE_PICKER_WIDTH = 240;
 /**
  * Its width once its map is made larger (the map's corner button): room to

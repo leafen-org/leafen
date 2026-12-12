@@ -33,8 +33,7 @@ const comingBack = (read: () => void) => {
 /**
  * The sidebar's card place over its foot (sidebarCards.ts: one card at a
  * time, in order, 24 hours empty after one is handled), each card drawn as
- * Notion's "멤버 초대" card (seen 2026-11-22 in Chrome at 1440, dark, in three
- * workspaces its owner holds): 16px in from the sidebar's sides and over the
+ * the "멤버 초대" card: 16px in from the sidebar's sides and over the
  * foot's line, whatever the list holds. It reads only what the cards still to
  * come ask: whether this person administers the server, the server's outside
  * address (the runtime config), and whether this person has an agent

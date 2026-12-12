@@ -1,6 +1,6 @@
 package app
 
-// People ask for what they can't do themselves, as Notion's requests: access
+// People ask for what they can't do themselves: access
 // to a page they can't open or edit, a member or a guest added for them. The
 // organization's sharing security settings gain who may invite guests to
 // pages, who may add members (owners, or any member with an owner's

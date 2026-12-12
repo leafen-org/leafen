@@ -4,6 +4,8 @@
   "addRelationFirst": "Voeg eerst een relatie-eigenschap toe",
   "choose": "Selecteren",
   "calculate": "Berekenen",
+  "rollupTargetTypeChangedBand": "Het type van de doeleigenschap is gewijzigd. Kies die eigenschap opnieuw om dit te verhelpen.",
+  "rollupTargetTypeChangedTip": "Het type van de doeleigenschap is gewijzigd. Bewerk de eigenschap om dit te verhelpen.",
   "cancelRelationCreation": "Relatie maken annuleren",
   "defaultOptionName": "Optie",
   "formula": "Formule",

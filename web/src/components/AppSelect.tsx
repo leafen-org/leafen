@@ -1,10 +1,10 @@
 import { Children, Fragment, isValidElement, useContext, type ReactElement, type ReactNode } from "react";
 import { usePendingChoice } from "@/lib/pendingChoice";
-import { NotionSelect, type NotionSelectOption, type NotionSelectSearch } from "@/components/database/NotionSelect";
+import { MenuSelect, type MenuSelectOption, type MenuSelectSearch } from "@/components/database/MenuSelect";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { SettingsTouchChoice } from "@/components/settings/SettingsTouchChoice";
 import { InSettingsContext } from "@/components/settings/settingsSurface";
-import selectStyles from "@/components/database/NotionSelect.module.css";
+import selectStyles from "@/components/database/MenuSelect.module.css";
 import styles from "./AppSelect.module.css";
 
 /** What a change hands its handler: the chosen value where a native select's
@@ -12,7 +12,7 @@ import styles from "./AppSelect.module.css";
 export type AppSelectChange = { target: { value: string }; currentTarget: { value: string } };
 
 type OptionProps = { value?: string | number; disabled?: boolean; children?: ReactNode;
-  "data-description"?: string; "data-trigger-label"?: string; "data-group"?: string };
+  "data-description"?: string; "data-trigger-label"?: string; "data-group"?: string; "data-wraps"?: boolean };
 
 function textOf(node: ReactNode): string {
   if (node === null || node === undefined || typeof node === "boolean") return "";
@@ -22,29 +22,28 @@ function textOf(node: ReactNode): string {
   return "";
 }
 
-function optionsOf(children: ReactNode): NotionSelectOption[] {
-  return Children.toArray(children).flatMap((child): NotionSelectOption[] => {
+function optionsOf(children: ReactNode): MenuSelectOption[] {
+  return Children.toArray(children).flatMap((child): MenuSelectOption[] => {
     if (!isValidElement(child)) return [];
     if (child.type === Fragment) return optionsOf((child as ReactElement<{ children?: ReactNode }>).props.children);
     if (child.type !== "option") return [];
     const props = (child as ReactElement<OptionProps>).props;
     const label = textOf(props.children);
     // An option's `data-description` shows under its name in the list, as a closed choice names only the value;
-    // `data-trigger-label` is what a closed choice says instead of its name, `data-group` the heading it falls under.
+    // `data-trigger-label` is what a closed choice says instead of its name, `data-group` the heading it falls under;
+    // `data-wraps` lets a line that says something rather than names a choice run on to more lines.
     const description = props["data-description"], triggerLabel = props["data-trigger-label"], group = props["data-group"];
     return [{ value: String(props.value ?? label), label, disabled: Boolean(props.disabled), ...(description ? { description } : {}),
-      ...(triggerLabel ? { triggerLabel } : {}), ...(group ? { group } : {}) }];
+      ...(triggerLabel ? { triggerLabel } : {}), ...(group ? { group } : {}), ...(props["data-wraps"] ? { wraps: true } : {}) }];
   });
 }
 
 /**
- * A choice drawn as the app's own menu, as Notion's dialogs offer theirs
- * (2026-10-16: the repeat and automation dialogs showed the browser's own
- * pickers). It reads a native select's <option>s and hands its change
+ * A choice drawn as the app's own menu. It reads a native select's <option>s and hands its change
  * handler the same `target.value`, so a form moves to it by its tag alone.
  */
 export function AppSelect({ value, onChange, children, disabled, className, autoFocus, look = "field", placeholder, deselectable,
-  menuWidth, menuHeight, menuAlign, menuGap, unmarked, plain, settingsList, search,
+  menuWidth, menuHeight, menuAlign, menuGap, menuFitsWords, unmarked, plain, settingsList, search,
   "aria-label": ariaLabel, "aria-invalid": invalid, "aria-describedby": describedBy, ...data }: {
   value: string | number | undefined;
   /** A field (the default), its value and a chevron in a dialog row, or that with a thin border in a settings row. */
@@ -58,21 +57,25 @@ export function AppSelect({ value, onChange, children, disabled, className, auto
   placeholder?: string;
   /** Choosing the chosen option again leaves none chosen (the value ""). */
   deselectable?: boolean;
-  /** A settings row's list is 250px at its button's end, as Notion's (seen 2026-10-30); a list of its own width or edge says so. A field's list is at least this wide (its button's width otherwise). */
+  /** A settings row's list is 250px at its button's end; a list of its own width or edge says so. A field's list is at least this wide (its button's width otherwise). */
   menuWidth?: number;
-  /** A list that stands higher than Notion's usual settings list. */
+  /** A list that stands higher than the usual settings list. */
   menuHeight?: number;
   menuAlign?: "start" | "end";
-  /** A list this far from its button rather than 4px: a field's or value's `menuWidth` wide (Notion's new token window: 8, seen 2026-11-13), a settings row's (Notion's language list: 0, seen 2026-11-14). */
+  /** A list this far from its button rather than 4px: a field's or value's `menuWidth` wide, a settings row's. */
   menuGap?: number;
-  /** A long list's search field, as NotionSelect's. */
-  search?: NotionSelectSearch;
-  /** The list marks no choice and opens at its top (NotionSelect's). */
+  /** A field's or value's list is as wide as its longest name needs, up to the window's room (MenuSelect's), as the
+   *  native select it stands for is: no choice's name is cut, its button's width or `menuWidth` the least. `false`
+   *  keeps it to that width, its longer names cut. A settings row's list keeps its own width. */
+  menuFitsWords?: boolean;
+  /** A long list's search field, as MenuSelect's. */
+  search?: MenuSelectSearch;
+  /** The list marks no choice and opens at its top (MenuSelect's). */
   unmarked?: boolean;
-  /** A plain list right under it, unticked (NotionSelect's), at its button's end with `menuAlign`; "spaced" 4px under, unlit;
+  /** A plain list right under it, unticked (MenuSelect's), at its button's end with `menuAlign`; "spaced" 4px under, unlit;
    *  "ticked" as "spaced" with its choice ticked. */
   plain?: boolean | "spaced" | "ticked";
-  /** A field's list drawn as Notion's menus: 28px rows a pixel apart 4px in, 14px words, a 16px check (NotionSelect's). */
+  /** A field's list drawn as the menus are: 28px rows a pixel apart 4px in, 14px words, a 16px check (MenuSelect's). */
   settingsList?: boolean;
   "aria-label"?: string;
   "aria-invalid"?: boolean | "true" | "false";
@@ -90,7 +93,7 @@ export function AppSelect({ value, onChange, children, disabled, className, auto
   const buttonClassName = [look === "field" ? (invalidLook ? selectStyles.fieldLook : "") : styles[`${look}Button`], invalidLook ? styles.invalidButton : ""]
     .filter(Boolean).join(" ");
   // A settings row's choices on a touch screen, a phone's or an iPad's, rise
-  // on a sheet as Notion's there (SettingsTouchChoice), and so does any
+  // on a sheet (SettingsTouchChoice), and so does any
   // choice in the settings window, whatever its look: a role, a filter, a
   // form's field (2026-11-15: the window's other choices kept the desktop's
   // list beside their button).
@@ -112,19 +115,20 @@ export function AppSelect({ value, onChange, children, disabled, className, auto
       {touchSheet ? <SettingsTouchChoice ariaLabel={ariaLabel ?? ""} value={pending.shown} options={optionsOf(children)} disabled={disabled}
         placeholder={placeholder} search={search} buttonClassName={buttonClassName || undefined} describedBy={describedBy}
         onChange={choose} /> :
-        <NotionSelect ariaLabel={ariaLabel ?? ""} value={pending.shown} options={optionsOf(children)} disabled={disabled}
+        <MenuSelect ariaLabel={ariaLabel ?? ""} value={pending.shown} options={optionsOf(children)} disabled={disabled}
         buttonClassName={buttonClassName || undefined} describedBy={describedBy} autoFocus={autoFocus} placeholder={placeholder}
         deselectable={deselectable} unmarked={unmarked} plain={plain} settingsList={settingsList} search={search}
         onChange={choose}
         {...(look === "setting" ? {
           settingsRow: true, menuAlign: menuAlign ?? "end",
-          // Notion's settings lists are 4px under the button (its language list 0) and at most 70% of the window high.
+          // The settings lists are 4px under the button (the language list 0) and at most 70% of the window high.
           menuSize: { width: menuWidth ?? 250, gap: menuGap ?? 4, maxHeight: menuHeight ?? Math.round((typeof window === "undefined" ? 900 : window.innerHeight) * 0.7) },
         } : {
           ...(menuGap !== undefined
             ? { menuSize: { width: menuWidth ?? 220, gap: menuGap, maxHeight: Math.round((typeof window === "undefined" ? 900 : window.innerHeight) * 0.7) } }
             : menuWidth ? { menuMinWidth: menuWidth } : {}),
           ...(menuAlign ? { menuAlign } : {}),
+          menuFitsWords: menuFitsWords ?? true,
         })} />}
     </span>
   );
@@ -152,7 +156,7 @@ export function AppMultiSelect({ values, onChange, children, disabled, className
   return (
     <span {...data} className={className || undefined} data-app-select data-app-multi-select
       data-invalid={invalid === true || invalid === "true" ? "true" : undefined}>
-      <NotionSelect ariaLabel={ariaLabel ?? ""} value="" options={optionsOf(children)} disabled={disabled}
+      <MenuSelect ariaLabel={ariaLabel ?? ""} value="" options={optionsOf(children)} disabled={disabled}
         placeholder={placeholder ?? ""} multiple={{ values, onChange }} onChange={() => undefined} />
     </span>
   );

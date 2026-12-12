@@ -1,9 +1,7 @@
-// The box each built-in icon's ink fills, as Notion's icon of that name
-// inks it (its 885 icons rastered at 400px, 2026-11-18 — the box the ink
-// above half opacity covers, each side to a sub-pixel): each side as half
+// The box each built-in icon's ink fills: each side as half
 // steps (EDGE_STEP, a 64th of the box) in from the box's side — left, top,
 // right, bottom — then the icons that ink it. A side is a whole number of
-// half steps but where Notion's ink stops off its grid (a hexagon's points,
+// half steps but where the ink stops off its grid (a hexagon's points,
 // a pentagon's, a triangle's cut corners, a sum's sigma). Each glyph is brought into it
 // (nativeIconGlyphFit.ts placeInBox), its lines as heavy as before.
 

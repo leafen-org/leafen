@@ -1,4 +1,4 @@
-/* A source's own icon in a list row: Notion's 20px box holding an emoji its share of it (typography.css; 18px, measured 2026-11-15). */
+/* A source's own icon in a list row: a 20px box holding an emoji its share of it (typography.css; 18px). */
 .mark {
   display: inline-flex;
   flex: none;
@@ -48,8 +48,7 @@
 }
 
 /* A linked source's cylinder and its ↗ (LinkedDataSourceMark), the ↗ ringed in
-   Notion's bacEle (white light, #202020 dark: seen on the A90's light sheet and
-   in Chrome's dark panel, 2026-11-18). */
+   the raised ground (white light, #202020 dark). */
 .linked {
   position: relative;
   display: inline-flex;
@@ -64,8 +63,8 @@
   block-size: 20px;
 }
 
-/* 14px in a desktop list, 16 in a phone's sheet (Notion's, seen 2026-11-18
-   at 1440 in Chrome and on the A90), its corner 2px past the cylinder's. */
+/* 14px in a desktop list, 16 in a phone's sheet, its corner 2px past the
+   cylinder's. */
 .linkedBadge {
   position: absolute;
   inset-inline-end: -2px;

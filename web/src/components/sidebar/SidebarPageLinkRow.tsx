@@ -35,9 +35,8 @@ import { styles as treeStyles } from "./sidebarStyles";
 import { SidebarDatabaseViews } from "./SidebarViewRows";
 
 /**
- * A link to a page or a database under the row of the page holding it, as
- * Notion's sidebar lists one (measured 2026-11-29 and 2026-11-30 in two
- * Chrome tabs each): the linked one's icon with the link's arrow, its name, a
+ * A link to a page or a database under the row of the page holding it:
+ * the linked one's icon with the link's arrow, its name, a
  * level in. Under the pointer the icon turns into a chevron keeping the arrow,
  * and the row shows "+" and "⋯". The chevron lists what is under the link's
  * own block: under a page's, the pages its "+" made, else "하위 페이지 없음"
@@ -88,10 +87,10 @@ export function SidebarPageLinkRow({ link, depth }: { link: PageTreeRowLink; dep
 
   // "+" adds into what the link names, the new page over the one open (a
   // phone opens it as the page). A page link's row opens at the press on the
-  // new page's line, as Notion's.
+  // new page's line.
   function add(event: MouseEvent) {
     event.stopPropagation();
-    const inPeek = !event.currentTarget.closest('[data-phone="true"]');
+    const inPeek = !event.currentTarget.closest('[data-phone="true"]'), touch = Boolean(event.currentTarget.closest('[data-touch="true"]'));
     const settle = database ? undefined : beginLinkMadePage(link.blockId);
     if (settle) setExpanded(true);
     void holdTypingWhile(async () => {
@@ -110,7 +109,8 @@ export function SidebarPageLinkRow({ link, depth }: { link: PageTreeRowLink; dep
         setExpanded(true);
         onPageChange(created);
         requestPageTitleFocus(created.id);
-        if (!inPeek) {
+        // A touch screen opens a sub-page as the page, as PageTreeItem's "+" does.
+        if (!inPeek || touch) {
           onOpenPage(created, false);
           return;
         }
@@ -123,7 +123,7 @@ export function SidebarPageLinkRow({ link, depth }: { link: PageTreeRowLink; dep
     });
   }
 
-  // While its menu is open, the link's block in the page open beside washes blue, as Notion selects it.
+  // While its menu is open, the link's block in the page open beside washes blue.
   function openMenu(at: { x: number; y: number }) {
     setMenu(at);
     showPageBlockHalo(link.blockId);

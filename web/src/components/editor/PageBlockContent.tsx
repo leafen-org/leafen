@@ -1,5 +1,5 @@
 import { useDatabasePageTurning } from "@/lib/turningDatabasePages";
-import { useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useRef, useState, type MouseEvent, type ReactNode } from "react";
 import type { GraphBlock } from "@/contentGraph";
 import { openComments } from "@/components/comments/commentPanelEvents";
 import { AnchoredIconPicker, PICKER_WIDTH } from "@/components/page/AnchoredEmojiPicker";
@@ -21,6 +21,7 @@ import { usePageTrashRoot } from "@/lib/pageTrash";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { useNamedPage, usePageNames } from "@/lib/pageNames";
 import { usePageLinkTarget, type PageLinkTargetKind } from "@/lib/pageLinkTargets";
+import { usePageCopyUnderWay } from "@/lib/pageCopyProgress";
 import { usePublicPageHref } from "@/lib/publicPageLinks";
 import { openInSidePeek, openPagePeek } from "@/lib/pagePeek";
 import { pushRoute } from "@/lib/router";
@@ -31,15 +32,15 @@ import { takeIconCompanions } from "./blockIconCompanions";
 import { blockItemText } from "./blockItemLabels";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { PageLinkPicker } from "./PageLinkPicker";
+import { removeEditorBlockLettingLinesGo } from "./blockLinesLeft";
+import { editorBlockChildren } from "./editorGraphModel";
 import { isDatabaseSourceTitle, type DatabaseSourceTitle } from "./databaseTitles";
 import type { PageLinkChoice } from "./pageLinkChoices";
 import { staticProjectionSpans } from "./nativeTiptapGraph";
 import { BreadcrumbBlock, TableOfContentsBlock } from "./PageOutlineBlocks";
 import { selectBlockWithoutCaret } from "./slashBlockPlacement";
-import { requestEditorBlockCommand } from "./editorCommands";
 import { childPageBlockPageId } from "./useBlockPageMenu";
 import styles from "./editorStyles.generated.module.css";
-import { inlineStartX } from "@/lib/readingDirection";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { pageChangeLanded, sayPageChangeFailure } from "@/lib/pageChangeFailureWords";
 
@@ -95,14 +96,14 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
   const turning = useDatabasePageTurning(pageId);
   // A database's link names that page only when it is the database's own, a
   // full-page one's: the page holding a database in a page is not it (its
-  // name, icon and block menu are the database's, as Notion's link shows).
+  // name, icon and block menu are the database's).
   const listedPage = pageId && !publicHref && !moved
     ? adapter?.moveContext?.pages.find((candidate) => candidate.id === pageId
       && (target.kind !== "database" || candidate.kind === "database" || turning)) : undefined;
   const workspacePage = useNamedPage(listedPage && turning ? { ...listedPage, kind: "database" as const } : listedPage);
   const stored = [block.content.childPageTitle, block.content.title]
     .find((value): value is string => typeof value === "string" && value.trim() !== "");
-  // An untitled link reads as Notion's: "새 페이지", or "새 데이터베이스" for a
+  // An untitled link reads "새 페이지", or "새 데이터베이스" for a
   // database, "제목 없음" for a view block's page, "A 및 B" for a database of
   // several sources by their titles, which a public page's link carries, as
   // it says a view block's page (public_content_page_link_projection.go), and
@@ -116,13 +117,13 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
     : target.kind === "database" ? (workspacePage?.kind === "database" ? workspacePage : "database")
     : workspacePage ?? (block.content.childPageKind !== "database" ? "page" : projectedViewBlock ? { kind: "database", viewBlock: true } : "database");
   const untitled = untitledPageDisplayTitle(untitledKind);
-  // A title's mentions say themselves as a plain title says them, as Notion's
-  // sub-page line does (seen 2026-11-10: "W202 제목 @W202 대상 와 …"), by the
+  // A title's mentions say themselves as a plain title says them, as a
+  // sub-page line does ("W202 제목 @W202 대상 와 …"), by the
   // spans of the page it names (closedMentions.ts).
   // A public page's link carries its target's title's spans as the visitor
   // reads them (public_content_page_links.go), as a member's list has them.
   const projectedSpans = publicHref ? staticProjectionSpans(block.content.childPageTitleSpans) : undefined;
-  // A title of spaces alone is a title, its line blank, as Notion's (pageTitle.ts).
+  // A title of spaces alone is a title, its line blank (pageTitle.ts).
   const named = page?.title ? page : workspacePage?.title ? workspacePage
     : projectedSpans?.length && stored ? { title: stored, titleSpans: projectedSpans } : undefined;
   const title = target.kind === "comment"
@@ -147,17 +148,15 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
   const blockId = target.kind === "database" ? target.publicBlockId ?? resolved?.blockId : resolved?.blockId;
   // A database's link, and one to the page a full-page database left as it
   // turned inline, opens the database by its own address — alone where it is
-  // in a page — as Notion's link block and mention do (seen 2026-11-22: a
-  // full-page one's and one in a page's both /p/<database>?v=, nothing
-  // chosen); a public page's at its place on the page holding it. A
-  // comment's opens its page at its block; a public page shows no comments,
-  // so there its page. None names the page itself (blockAddress.ts).
+  // in a page — as its mention does (/p/<database>?v=, nothing chosen); a
+  // public page's at its place on the page holding it. A comment's opens its
+  // page at its block; a public page shows no comments, so there its page.
+  // None names the page itself (blockAddress.ts).
   const database = (target.kind === "database" || moved) && !publicHref && pageId && blockId ? blockId : "";
   const fullPage = Boolean(database) && (blockIsPageItself(pageId, database) || workspacePage?.kind === "database");
   const anchor = target.kind === "page" && !moved || database || publicHref && target.kind === "comment" ? "" : blockAnchor(pageId, blockId);
-  // A database's address names the view it opens at, as Notion's links to a
-  // database do (databasePageHref; seen twice 2026-11-25, ⌘-click opening a
-  // new tab at it): a full-page one's, the person's choice there, else its
+  // A database's address names the view it opens at (databasePageHref), a
+  // ⌘-click opening a new tab at it: a full-page one's, the person's choice there, else its
   // saved or first view once read — read as the pointer or the focus comes to
   // a link to one with none chosen yet, so its press names it; one in a page
   // opened alone, the person's choice there, as its "전체 페이지로 열기" names
@@ -173,9 +172,9 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
     : (publicHref ? publicHref(pageId) : pageHref(pageId)) + anchor;
   const readView = databasePage && databasePageViewUnknown(databasePage, userId)
     ? () => { void readDatabasePageViews(adapter?.session, databasePage); } : undefined;
-  // A page the reader can open opens in a side peek on ⌥Click, as Notion's: one of their own list, or
+  // A page the reader can open opens in a side peek on ⌥Click: one of their own list, or
   // one the server says they can that the list lacks — a database's page, whose link pressed in a side
-  // peek opens there as Notion's does (seen 2026-12-07 in Chrome at 1440, two tabs).
+  // peek opens there.
   const peekable = target.kind === "page" && Boolean(pageId) && !publicHref
     && (Boolean(page ?? workspacePage) || (!moved && resolved?.available === true && !resolved.inTrash));
   const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
@@ -200,18 +199,22 @@ function useLinkedPage(block: GraphBlock, adapter?: NativeEditorGraphAdapter, pa
   const listed = Boolean(page ?? workspacePage);
   const unavailable = block.content.pageLinkUnavailable === true || (resolved?.available === false && !listed)
     || (publicHref !== null && publicHref !== undefined && target.kind !== "page" && !target.publicPageId);
-  const copying = resolved?.copying === true && !listed;
+  // A sub-page of a copy still being made, the server not asked yet, holds its line as one being made: taken for a page
+  // without a name, it stood a moment as "새 페이지" until the answer said it was still being made (2026-12-09: the 30
+  // sub-pages of a copy, some 190 ms each time).
+  const holderCopying = usePageCopyUnderWay(publicHref ? null : adapter?.pageId);
+  const copying = !listed && (resolved?.copying === true || (holderCopying && !resolved && !stored && target.kind === "page"));
   // In the trash, the page still opens, under the trash's banner; its link
   // says so. The reader's own list says it as it changes (a restore clears it
   // at once); the server's answer, kept a while, where the list hasn't it.
   // A sub-page goes to the trash with the page holding it, so it is in the
-  // trash when that page is (Notion's link shows it, seen 2026-11-07).
+  // trash when that page is, and its link shows it.
   // Under a database item in the trash too, by the path read above the page it is in (pageTrash.ts).
   const trashRoot = usePageTrashRoot(workspacePage, adapter?.moveContext?.pages ?? NO_PAGES);
   const inTrash = workspacePage ? trashRoot !== null : resolved?.inTrash === true;
   // It names something, though a database's or comment's page comes later.
   const namesTarget = Boolean(target.id || target.publicPageId);
-  // Its title's custom emoji are drawn by the page's own spans, as Notion's (TitleWithCustomEmoji).
+  // Its title's custom emoji are drawn by the page's own spans (TitleWithCustomEmoji).
   const titled = target.kind === "comment" ? undefined : named;
   // Its verification, for the mark after its name: the reader's list's, else the server's for a page it lacks, a database's.
   const verification = workspacePage ?? (target.kind === "page" && !moved && !publicHref ? resolved : undefined);
@@ -228,8 +231,8 @@ function NoAccess() {
 /**
  * A sub-page or full-page database in the page: its icon and title, the
  * page's card when the pointer rests on it (mentionPreviewCard.tsx), and its
- * block menu on right-click or the menu key. As Notion's (seen 2026-10-31),
- * it has no buttons of its own: opening in a new tab and copying its link
+ * block menu on right-click or the menu key. It has no buttons of its own:
+ * opening in a new tab and copying its link
  * are its block menu's.
  */
 function ChildPageBlock({ adapter, block, pagesById }: { adapter?: NativeEditorGraphAdapter; block: GraphBlock; pagesById?: LinkedPages }) {
@@ -240,10 +243,10 @@ function ChildPageBlock({ adapter, block, pagesById }: { adapter?: NativeEditorG
   const context = adapter?.moveContext;
   const menuPage = context?.pageMenu ? link.workspacePage : undefined;
   // Its block menu's "아이콘 편집" opens the page's icon picker by the block,
-  // and "이름 바꾸기" names the page in place, as Notion's (seen 2026-10-12).
-  // The picker is a window of its own, the menu gone, its middle under the
-  // block's handle 25px before the link and its top 2px under it (Notion's,
-  // measured 2026-11-10: a picker in the 284px menu was cut).
+  // and "이름 바꾸기" names the page in place.
+  // The picker is a window of its own, the menu gone, so the menu's 284px
+  // doesn't cut it: its middle under the block's handle 25px before the link
+  // and its top 2px under it.
   useInlineDatabaseRequests(block.id, (request) => {
     if (!menuPage || adapter?.readOnly) return;
     if (request === "rename") {
@@ -285,8 +288,8 @@ function ChildPageBlock({ adapter, block, pagesById }: { adapter?: NativeEditorG
       if (typeof landed === "object") context.onPageChange(landed);
     }).catch((error: unknown) => sayPageChangeFailure((said, tone) => context.onStatus?.(said, tone), error, blockItemText("childPage.renameFailed")));
   }
-  // A page of a copy still being made holds its line, as Notion's copy does,
-  // and shows once made (usePageLinkTarget asks again meanwhile).
+  // A page of a copy still being made holds its line, and shows once made
+  // (usePageLinkTarget asks again meanwhile).
   if (link.copying) {
     return <span className={styles.childPageWrap} contentEditable={false} data-page-copying="">
       <span className={styles.childPageCopying} aria-hidden="true"><span className={styles.childPageIcon} /></span>
@@ -297,18 +300,10 @@ function ChildPageBlock({ adapter, block, pagesById }: { adapter?: NativeEditorG
   if (!link.pageId) return <div className={styles.childPageMissing}>{blockItemText("pageLink.unavailable")}</div>;
   const database = block.type === "child_database" || link.iconSource.kind === "database";
 
-  function openMenuFromKeyboard(event: KeyboardEvent<HTMLAnchorElement>) {
-    if (!adapter || adapter.readOnly || !(event.key === "ContextMenu" || (event.shiftKey && event.key === "F10"))) return;
-    event.preventDefault();
-    event.stopPropagation();
-    const rect = event.currentTarget.getBoundingClientRect();
-    requestEditorBlockCommand(block.id, "menu", { x: inlineStartX(rect, 0, event.currentTarget), y: rect.bottom }, event.currentTarget);
-  }
-
   return <span className={styles.childPageWrap} contentEditable={false}>
     <a ref={linkRef} className={styles.childPageLink} href={link.href} data-page-card="" data-page-id={link.pageId}
       onClick={(event) => { if (renaming === null) link.onClick(event); else event.preventDefault(); }}
-      onKeyDown={openMenuFromKeyboard} onPointerEnter={link.readView} onFocus={link.readView}>
+      onPointerEnter={link.readView} onFocus={link.readView}>
       <span className={styles.childPageIcon}>
         <PageIconGlyph page={link.iconSource} size={20} fallback={database ? "database" : "file"} /></span>
       {renaming !== null ? (
@@ -324,13 +319,13 @@ function ChildPageBlock({ adapter, block, pagesById }: { adapter?: NativeEditorG
         <span className={styles.childPageTitle} {...ownWords()}><TitleWithCustomEmoji text={link.title} named={link.titled} workspaceId={adapter?.workspaceId} /></span>
       </NamedWithMark>}
       {/* A sub-page in the trash says so after its name, as a link to a page
-          does (Notion's, seen 2026-11-07: "🗑 휴지통에 있음"). */}
+          does ("🗑 휴지통에 있음"). */}
       {link.inTrash && renaming === null ? <TrashPill /> : null}
     </a>
     {iconAnchor && menuPage && context?.pageMenu ? (
-      // The block menu's picker has Notion's two tabs, no "업로드", 356px
-      // high, and "제거" only while the page has an icon (seen 2026-11-10);
-      // the page's own head keeps all three.
+      // The block menu's picker has two tabs, no "업로드", 356px high, and
+      // "제거" only while the page has an icon; the page's own head keeps all
+      // three.
       <AnchoredIconPicker anchor={iconAnchor} marker="child-page-icon-picker" onClose={() => setIconAnchor(null)} picker={{
         uploadTarget: { workspaceId: menuPage.workspaceId, pageId: menuPage.id },
         short: true, current: menuPage,
@@ -345,7 +340,7 @@ function ChildPageBlock({ adapter, block, pagesById }: { adapter?: NativeEditorG
 
 /**
  * A link to a page: the page's icon and title, and the page's card when the
- * pointer rests on it, with no buttons, as Notion's (seen 2026-10-31). An
+ * pointer rests on it, with no buttons. An
  * empty link opens a picker of the workspace's pages, which can also make a
  * new page here that takes the link's place; one the reader can't open can
  * be pointed elsewhere.
@@ -362,7 +357,7 @@ export function LinkToPageBlock({ adapter, block, pagesById }: { adapter?: Nativ
   // The page it names as the reader's list has it, none for a database's holder (useLinkedPage).
   const linked = link.workspacePage;
   // A wiki's link to one of its pages stands for the page's block, as a
-  // Notion wiki's home shows its pages (child_page_block_moves.go): no arrow,
+  // wiki's home shows its pages (child_page_block_moves.go): no arrow,
   // and it names its page for good.
   const wikiPage = block.content.wikiPage === true;
 
@@ -375,20 +370,25 @@ export function LinkToPageBlock({ adapter, block, pagesById }: { adapter?: Nativ
       ...content, childPageId: target.pageId, childPageTitle: pageNames.title(page),
       childPageIcon: page.icon, childPageIconType: page.iconType, childPageKind: page.kind ?? "page",
     } }]);
-    // The picker's field had the caret; the link is left selected, as Notion's
-    // is even with an empty line after it (seen 2026-11-09). Its keys act on
-    // it, where Notion's picker leaves them acting on nothing.
+    // The picker's field had the caret; the link is left selected, even with
+    // an empty line after it, so its keys act on it.
     selectBlockWithoutCaret(block.id);
     setPickerOpen(false);
   }
 
-  // A link that names no page goes as its picker closes unchosen, by Escape or a press outside, as Notion's
-  // (Escape seen 2026-11-05; a press outside 2026-11-26 in Chrome 1440, three times in two tabs: the block gone
-  // from the page, after a reload too). A block whose empty state is a place of its own stays, as Notion's do
-  // (the same day, two tabs each): a picture's "이미지 추가", an equation's field, a linked view's "데이터 소스 연결".
-  // One left shut before (pageLinkPickerDismissed, no longer written) keeps its picker shut.
+  // A link that names no page goes as its picker closes unchosen, by Escape or a press outside (the block gone from
+  // the page, after a reload too). A block whose empty state is a place of its own stays: a picture's "이미지 추가", an
+  // equation's field, a linked view's "데이터 소스 연결".
+  // One left shut before (pageLinkPickerDismissed, no longer written) keeps its picker shut. Blocks one holds — an
+  // older write put some under a link — stay where it stood as it goes, shown and moved as any.
   function leave() {
-    if (adapter && !link.namesTarget) adapter.remove([block.id]);
+    if (adapter && !link.namesTarget) {
+      if (editorBlockChildren(adapter.graph, block.id).length > 0) {
+        adapter.changeLayout((graph) => removeEditorBlockLettingLinesGo(graph, block.id));
+      } else {
+        adapter.remove([block.id]);
+      }
+    }
     setPickerOpen(false);
   }
 
@@ -401,7 +401,7 @@ export function LinkToPageBlock({ adapter, block, pagesById }: { adapter?: Nativ
       title={blockItemText("common.change")} onClick={() => setPickerOpen(true)}><DotsHorizontal size="tiny" aria-hidden="true" /></button>
   ) : null;
   if (picker) return <div className={styles.linkToPageWrap} contentEditable={false}>{picker}</div>;
-  // One its reader may not open reads as Notion's (seen 2026-11-09, a guest):
+  // One its reader may not open shows
   // the crossed-out eye with the link's arrow, and "사용 권한 없음".
   if (link.unavailable) {
     return <div className={styles.linkToPageWrap} contentEditable={false}><div className={styles.linkToPageRow}>
@@ -416,8 +416,8 @@ export function LinkToPageBlock({ adapter, block, pagesById }: { adapter?: Nativ
       <a className={styles.linkToPage} href={link.href} data-page-card="" data-page-id={link.pageId} onClick={link.onClick}
         onPointerEnter={link.readView} onFocus={link.readView}>
         {/* A page the reader's list doesn't hold, a database's, draws its
-            icon or the document as any page's, as Notion's (seen 2026-11-30:
-            a row with no icon, the empty document with the link's arrow). */}
+            icon or the document as any page's (a row with no icon, the
+            empty document with the link's arrow). */}
         <span className={styles.childPageIcon} data-link-arrow={wikiPage ? undefined : ""}>
           {linked ? <PageIconGlyph page={linked} size={20} /> : link.emoji ? <EmojiGlyph emoji={link.emoji} />
             : <PageIconGlyph page={link.iconSource} size={20} />}</span>
@@ -443,7 +443,7 @@ export function PageBlockContent({ adapter, block, pagesById }: {
 
 /**
  * A sub-page's or a linked page's name, a verified page's blue mark 4px after
- * it on its baseline, as Notion's blocks draw it (PageNameVerifiedMark).
+ * it on its baseline (PageNameVerifiedMark).
  */
 function NamedWithMark({ page, children }: { page?: Parameters<typeof isPageVerified>[0]; children: ReactNode }) {
   if (!isPageVerified(page)) return <>{children}</>;

@@ -32,8 +32,8 @@ func parseDatabaseAutomationScheduleDate(value string) (databaseAutomationSchedu
 	}, true
 }
 
-// databaseAutomationScheduleMidnight is Notion's "자정 전후" (seen
-// 2026-10-24): the window from midnight to 3am a recurring automation runs
+// databaseAutomationScheduleMidnight is "자정 전후": the window from
+// midnight to 3am a recurring automation runs
 // in once, its first time; it runs at the window's start.
 const databaseAutomationScheduleMidnight = "midnight"
 
@@ -238,7 +238,7 @@ func nextDatabaseAutomationScheduleRun(
 }
 
 // databaseAutomationScheduleRunsLeft says whether a recurring automation
-// that ends after so many runs ("실행 횟수", Notion's) has runs left: each
+// that ends after so many runs ("실행 횟수") has runs left: each
 // run it was admitted for, through any edit, counts.
 func databaseAutomationScheduleRunsLeft(app core.App, definitionID string, trigger databaseAutomationTrigger, admitting int) (bool, error) {
 	if trigger.EndsAfter <= 0 || definitionID == "" {

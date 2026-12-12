@@ -17,18 +17,16 @@ import { EXISTING_COUNTED, existingSourcesShown, LINK_FIRST_SHOWN, LINK_MOST_SHO
 import { pagesByIdOf } from "@/lib/pageIndex";
 
 /**
- * A waiting linked view's "데이터 소스 연결" on a phone, as Notion's whole
- * sheet "새 데이터베이스" (seen 2026-11-11 at 402pt in iOS Safari): its
- * search "데이터 소스 추가 또는 연결하기…" in a white row, not focused; "+
- * 비어 있는 새 데이터 소스" with its "+" in a grey tile; "기존 데이터 소스",
- * each with where it sits under its name, three before "⋯ 자세히 표시", which
- * shows five. A search names the new source after it, as the desktop panel's.
- * One among other views is Notion's "기존 데이터 소스 연결하기" (seen
- * 2026-11-11): its search "연결하기…" focused, the sources the block links
- * under "추천", then the others, five in all before "⋯ N개 더 보기", which
- * counts the rest of the hundred it holds and shows twenty more a press, a
- * search's first twenty, the reach kept through searches, and no empty
- * source; the desktop panel's counts (useSourceListLimit, existingSourcesShown).
+ * A waiting linked view's "데이터 소스 연결" on a phone: its search "데이터 소스 추가 또는
+ * 연결하기…" in a white row, not focused; "+ 비어 있는 새 데이터 소스" with its "+" in a grey
+ * tile; "기존 데이터 소스", each with where it sits under its name, three before "⋯ 자세히
+ * 표시", which shows five. A search names the new source after it, as the desktop
+ * panel's. One among other views is "기존 데이터 소스 연결하기": its search
+ * "연결하기…" focused, the sources the block links under "추천", then the others, five
+ * in all before "⋯ N개 더 보기", which counts the rest of the hundred it holds and
+ * shows twenty more a press, a search's first twenty, the reach kept through
+ * searches, and no empty source; the desktop panel's counts (useSourceListLimit,
+ * existingSourcesShown).
  */
 export function PhoneLinkSourceSheet({ busy, failed, load, own, blank = true, existing, onBlank, onChoose, onClose }: {
   busy: boolean; failed: boolean; own: string;
@@ -44,8 +42,8 @@ export function PhoneLinkSourceSheet({ busy, failed, load, own, blank = true, ex
   // "기존 데이터 소스 연결하기", unsearched, leads with those held in the pages the reader visited, as the desktop's (SourceList).
   const { sources, cursor, loading, failed: loadFailed, more: readMore } = useLinkableSources(load, query, own,
     existing ? EXISTING_COUNTED : LINK_MOST_SHOWN, existing, Boolean(existing));
-  // "새 데이터베이스" shows three, then five, a search three again (Notion's, seen 2026-11-11); "기존 데이터 소스
-  // 연결하기" every source window's reach (useSourceListLimit).
+  // "새 데이터베이스" shows three, then five, a search three again; "기존 데이터 소스 연결하기" every source window's
+  // reach (useSourceListLimit).
   const [all, setAll] = useState(false), reach = useSourceListLimit(query);
   const searchRef = useRef<HTMLInputElement>(null);
   const search = (value: string) => { setQuery(value); setAll(false); };
@@ -90,9 +88,9 @@ export function PhoneLinkSourceSheet({ busy, failed, load, own, blank = true, ex
         </PhoneSheetGroup>
       ) : null}
       {others.length || !name || existing ? (
-        // Holding none, searched in vain or with all under "추천", it says
-        // "결과 없음" in grey under its heading, without the group's card
-        // where nothing else stands in it (Notion's, seen 2026-11-11 at 402pt).
+        // Holding none, searched in vain or with all under "추천", it says "결과
+        // 없음" in grey under its heading, without the group's card where nothing
+        // else stands in it.
         <PhoneSheetGroup label={t("propertyTypeConfig:existingDataSources")} className={none && !(more && !loading) ? styles.bare : undefined}>
           {shown.map(sourceRow)}
           {none ? <p className={styles.empty}>{t("noSearchResults")}</p> : null}
@@ -115,10 +113,9 @@ export function PhoneLinkSourceSheet({ busy, failed, load, own, blank = true, ex
 }
 
 /**
- * A linked view's "새 보기" on a phone, as Notion's whole sheet (seen
- * 2026-11-11): "‹" back to its sources, "+ 새 표 보기" ("+ 새 보드 보기" for a
- * board), then the source's views under its name; a view chosen opens the
- * view's settings sheet.
+ * A linked view's "새 보기" on a phone: "‹" back to its sources, "+ 새 표 보기"
+ * ("+ 새 보드 보기" for a board), then the source's views under its name; a
+ * view chosen opens the view's settings sheet.
  */
 export function PhoneLinkedViewSheet({ sourceTitle, views, loading, failed, busy, more, newLabel, onNewTable, onPick, onMore, onBack, onClose }: {
   sourceTitle: string; views: readonly GraphView[]; loading: boolean; failed: boolean; busy: boolean; newLabel: string;
@@ -134,7 +131,7 @@ export function PhoneLinkedViewSheet({ sourceTitle, views, loading, failed, busy
           data={{ "data-linked-starter-new-table": "" }} />
       </PhoneSheetGroup>
       {views.length ? (
-        <PhoneSheetGroup label={t("databaseView:starterSourceViews", { source: sourceTitle || inlineDatabasePlaceholderTitle() })}>
+        <PhoneSheetGroup label={t("databaseView:sourceViewsOf", { source: sourceTitle || inlineDatabasePlaceholderTitle() })}>
           {views.map((view) => (
             <PhoneSheetRow key={view.id} icon={<ViewIcon view={view} size="regular" />} ownMark label={viewDisplayName(view)} more={false} disabled={busy || loading}
               onPress={() => onPick(view)} data={{ "data-linked-starter-view": view.id }} />

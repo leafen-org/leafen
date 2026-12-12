@@ -3,8 +3,8 @@ import type { GraphView } from "@/contentGraph";
 // A view keeps naming a property that is deleted (the server's
 // database_property_trash_views.go): a board grouped by it, or a calendar or
 // timeline dated by it, draws its fallback and, once shown, keeps it for
-// good, as Notion's (seen 2026-11-08). ⌘Z right after the deletion takes
-// that back with the property, as Notion's one ⌘Z did.
+// good. ⌘Z right after the deletion takes that back with the property, in
+// one step.
 
 /** What a view's fallback rewrites: a board's grouping, a calendar's or timeline's date. */
 function shownKeys(view: GraphView): readonly string[] {

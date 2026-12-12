@@ -22,5 +22,5 @@
   "pending": "Je hebt om lidmaatschap gevraagd. Zodra een workspace-eigenaar je aanvraag goedkeurt, krijg je toegang.",
   "alreadyMember": "Je bent al lid van deze workspace.",
   "open": "Workspace openen",
-  "serverAdminSeesAll": "De beheerders van deze server kunnen alles op de server zien."
+  "serverAdminSeesAll": "De beheerders van deze server beheren accounts en hoe mensen inloggen, en maken een back-up van de hele server."
 }

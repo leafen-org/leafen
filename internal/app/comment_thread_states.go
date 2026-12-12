@@ -14,15 +14,15 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A person's own state of a comment thread, as the "…" items of Notion's
-// comments (seen 2026-09-30): "Turn off replies" keeps the thread's replies
+// A person's own state of a comment thread, as a comment's "…" items set
+// it: "Turn off replies" keeps the thread's replies
 // from notifying them personally — being mentioned still does — and "Mark
 // as unread" marks the thread until they mark it read. Anyone who can read
 // the comments may set theirs; it changes no comment and nobody else sees it.
 //
 // A thread is also unread to someone who follows it (comment_thread_following.go)
-// while it holds a comment of someone else's they have not read, as Notion's
-// (seen 2026-11-07, 2026-11-25): "Mark as read", replying, opening that
+// while it holds a comment of someone else's they have not read: "Mark as
+// read", replying, opening that
 // comment's notice, closing its card beside a block once opened, or opening
 // its folded replies under a page's title reads it (the web asks for "Mark as
 // read" then); opening the page, its comment field or its discussion list,
@@ -148,13 +148,13 @@ func setCommentThreadStateForTarget(
 		if err != nil {
 			return err
 		}
-		if err := attachAnsweredCommentDetail(txApp, actorID, row, &record); err != nil {
+		if err := attachCommentDetail(txApp, actorID, &record); err != nil {
 			return err
 		}
 		response = commentMutationResponse{Comment: record, Duplicate: !changed}
 		return nil
 	})
-	return response, err
+	return answeredAsListed(app, actorID, target, response, err)
 }
 
 // storeCommentThreadState writes the actor's state of a thread and says
@@ -207,8 +207,8 @@ func storeCommentThreadState(app core.App, commentID, actorID string, input comm
 // save a reply under a page's title written while they were away from a
 // discussion they have not been in (keepAwayRepliesRead). A
 // member is told of every comment on a page they reach, followed or not, so a
-// page they come to follow shows what they never read as unread (Notion's,
-// seen 2026-11-25); an imported comment told no one.
+// page they come to follow shows what they never read as unread; an
+// imported comment told no one.
 func attachCommentThreadStates(app core.App, actorID string, records []commentRecord) error {
 	if actorID == "" || len(records) == 0 {
 		return nil
@@ -306,14 +306,17 @@ func commentNoticesFor(app core.App, actorID string, records []commentRecord) (m
 	found := []struct {
 		CommentID string `db:"comment_id"`
 		ReadAt    int64  `db:"read_at"`
+		// ReadOnOpen: read by its page's opening, which reads no discussion
+		// (page_visit_comment_reads.go).
+		ReadOnOpen bool `db:"read_on_open"`
 	}{}
 	if err := app.DB().NewQuery(`
-		SELECT [[comment_id]],[[read_at]] FROM {{leafen_notifications}} WHERE [[id]] IN (` + strings.Join(placeholders, ",") + `)
+		SELECT [[comment_id]],[[read_at]],[[read_on_open]] FROM {{leafen_notifications}} WHERE [[id]] IN (` + strings.Join(placeholders, ",") + `)
 	`).Bind(params).All(&found); err != nil {
 		return nil, err
 	}
 	for _, notice := range found {
-		told[notice.CommentID] = commentNotice{unread: told[notice.CommentID].unread || notice.ReadAt == 0}
+		told[notice.CommentID] = commentNotice{unread: told[notice.CommentID].unread || notice.ReadAt == 0 || notice.ReadOnOpen}
 	}
 	return told, nil
 }

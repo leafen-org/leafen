@@ -10,13 +10,15 @@ import {
 import { cacheBehind, pageGraphCache } from "./cacheStaleness";
 import { localFirstProductCache } from "./localFirstProductCache";
 import { serverIdentity } from "./serverOrigin";
-import { appendYgoRecoveryUpdate, compactYgoRecoveryUpdates } from "./ygoRecoveryLog";
+import { appendYgoRecoveryUpdate } from "./ygoRecoveryLog";
+import { compactYgoRecoveryUpdates } from "./ygoRecoveryCompaction";
 import { replayYgoRecoveryUpdates } from "./pageTextLeaving";
 import { serverAway } from "./serverAnswers";
 import { isPageBusyRefusal } from "./pageBusy";
+import { pinsForWalk } from "./pinWalkRead";
 
 // A page made available offline is kept up to date while the device is
-// connected, as Notion keeps its offline pages in the background: edits made
+// connected, in the background: edits made
 // on another device or by another person are there offline though the page
 // wasn't opened here since (2026-11-11: they were missing until it was). While
 // a screen is in view and online it asks every few seconds, for all its kept
@@ -105,7 +107,7 @@ async function freshenText(session: Session, pageId: string) {
 async function freshenTurn(session: Session) {
   const userId = session.user.id;
   const serverKey = serverIdentity();
-  const pinned = Object.keys(await localFirstProductCache.pins.getPins(userId)).sort();
+  const pinned = Object.keys(await pinsForWalk(userId)).sort();
   // A page's databases are kept with it; pages are what has a copy of its own.
   const kept = new Map<string, number>();
   const after = pinned.findIndex((pageId) => pageId > (lastMarked.get(userId) ?? ""));

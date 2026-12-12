@@ -20,6 +20,8 @@ export interface DatabaseFilterSnapshot {
   /** The workspace the database is in. */
   workspaceId?: string;
   currentUserId: string;
+  /** The page the view is on, a linked view's own: a filter's "this page". */
+  currentPageId?: string;
   organizationProfiles: readonly OrganizationProfile[];
   workspaceMembers: readonly WorkspaceMember[];
   pagesById: Readonly<Record<string, Page | undefined>>;
@@ -55,8 +57,8 @@ export interface DatabaseFilterReadBoundary {
 // whichever parts of its view ask — the view, its toolbar, its table, their
 // cells: a page of 100,000 rows wrote them out as text six times and made
 // their pages five times once its graph was read, some 1.5 of the 5 seconds
-// before its table drew (2026-11-11). Each list of rows, as read, keeps them.
-type FilterGraphProjection = Pick<DatabaseFilterSnapshot, "pagesById" | "rowsByDatabase" | "propertiesByDatabase">;
+// before its table drew. Each list of rows, as read, keeps them.
+export type FilterGraphProjection = Pick<DatabaseFilterSnapshot, "pagesById" | "rowsByDatabase" | "propertiesByDatabase">;
 const projections = new WeakMap<readonly GraphRow[], { properties: readonly GraphProperty[]; workspaceId: string; value: FilterGraphProjection }>();
 const hydratedTargets = new WeakMap<readonly GraphRow[], { properties: readonly GraphProperty[]; value: ReadonlySet<string> }>();
 
@@ -65,7 +67,7 @@ const hydratedTargets = new WeakMap<readonly GraphRow[], { properties: readonly 
 // the unchanged rows of a graph read again): a list with rows changed in
 // place (lib/rowsReplaced.ts) is summed again only for them. Written out as
 // one text, 100,000 rows made 15 MB of text each time one changed, and that
-// text was compared wherever it was asked whether they did (2026-11-11).
+// text was compared wherever it was asked whether they did.
 const rowHashes = new WeakMap<GraphRow, readonly [number, number]>();
 const rowsSums = new WeakMap<readonly GraphRow[], readonly [number, number]>();
 
@@ -178,8 +180,20 @@ export function nativeDatabaseFilterSnapshot({
   };
 }
 
+/** Whether the rows' pages are kept for these properties and workspace (nativeDatabaseFilterSnapshot). */
+export function filterGraphKept(graph: DatabaseFilterGraph, workspaceId: string) {
+  const kept = projections.get(graph.rows);
+  return kept?.properties === graph.properties && kept.workspaceId === workspaceId;
+}
+
+/** Keeps the rows' pages and the pages they name, made in slices (databaseFilterSnapshotInSlices.ts), where none are kept. */
+export function keepFilterGraphReads(graph: DatabaseFilterGraph, workspaceId: string, { projection, hydrated }: { projection?: FilterGraphProjection; hydrated?: ReadonlySet<string> }) {
+  if (projection && !filterGraphKept(graph, workspaceId)) projections.set(graph.rows, { properties: graph.properties, workspaceId, value: projection });
+  if (hydrated && hydratedTargets.get(graph.rows)?.properties !== graph.properties) hydratedTargets.set(graph.rows, { properties: graph.properties, value: hydrated });
+}
+
 // The properties by database as filters read them, and each database's title property.
-function filterProperties(properties: readonly GraphProperty[]) {
+export function filterProperties(properties: readonly GraphProperty[]) {
   const propertiesByDatabase: Record<string, DbProperty[]> = {};
   const titleProperties = new Map<string, GraphProperty>();
   properties.forEach((property, position) => {
@@ -189,7 +203,7 @@ function filterProperties(properties: readonly GraphProperty[]) {
       name: property.name,
       position,
       type: property.type,
-      config: property.config as DbProperty["config"],
+      config: property.config as DbProperty["config"], ...(property.publicOrder !== undefined ? { publicOrder: property.publicOrder } : {}),
     };
     (propertiesByDatabase[property.dataSourceId] ??= []).push(projected);
     if (property.type === "title") titleProperties.set(property.dataSourceId, property);
@@ -252,11 +266,9 @@ const pageId = (page: Page) => page.id;
 
 // The pages of a list of rows some were taken out of and put in: those put
 // in made, each between its neighbours' places (madeBetween), the others
-// kept, and each database's own taken out and put in alike. Made
-// again, every page after a copy took a new place and every cell relating
-// to one was drawn again (2026-11-14: 56 relation chips and 60 relation and
-// rollup cells for a copy of one row, and the properties each cell reads
-// were made again too).
+// kept, and each database's own taken out and put in alike. Made again,
+// every page after a copy took a new place and every cell relating to one
+// was drawn again.
 function splicedFilterGraph(
   kept: FilterGraphProjection,
   { from, removed, added }: { from: readonly GraphRow[]; removed: readonly number[]; added: readonly number[] },
@@ -305,7 +317,7 @@ function splicedFilterGraph(
 // so their pages.
 const filterRowPages = new WeakMap<GraphRow, { titleProperty?: GraphProperty; workspaceId: string; position: number; page: Page }>();
 
-function filterRowPage(row: GraphRow, titleProperty: GraphProperty | undefined, workspaceId: string, position: number): Page {
+export function filterRowPage(row: GraphRow, titleProperty: GraphProperty | undefined, workspaceId: string, position: number): Page {
   const kept = filterRowPages.get(row);
   if (kept && kept.titleProperty === titleProperty && kept.workspaceId === workspaceId && kept.position === position) return kept.page;
   const titleValue = titleProperty ? row.values[titleProperty.id]?.value : "";
@@ -393,10 +405,7 @@ function sameIds(left: ReadonlySet<string>, right: ReadonlySet<string>) {
  * them: read by its properties' types, whatever type a cell was kept with,
  * and a value kept as one id being one page, as a cell reads them
  * (rollup.ts valueAsIds) — so a page whose read has come tells a target it
- * may not read from one still on its way the same way in every view
- * (2026-11-08: a relation whose value was left a text's by a type change
- * stayed a "loading" box for good on its row's page, where the table said
- * "사용 권한 없음").
+ * may not read from one still on its way the same way in every view.
  */
 export function addRelationTargetIds(
   values: Readonly<Record<string, { value?: unknown } | undefined>>,

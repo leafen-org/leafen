@@ -110,9 +110,8 @@ func readPeopleDatabase(event *core.RequestEvent) error {
 	if err := markPeopleDatabases(event.App, authorization, items); err != nil {
 		return personProfileError(event, err, "database-rules")
 	}
-	// A restricted member doesn't open People's page itself, as Notion's
-	// restricted member gets no access to People (seen 2026-11-16), so its
-	// bar shows them none of the page's actions (no updatedAt).
+	// A restricted member doesn't open People's page itself, so its bar shows
+	// them none of the page's actions (no updatedAt).
 	bar := peopleDatabaseBar{}
 	if !authorization.Restricted {
 		if bar, err = readPeopleDatabaseBar(event.App, authorization.PrincipalID, database.PageID); err != nil {
@@ -131,12 +130,10 @@ func readPeopleDatabase(event *core.RequestEvent) error {
 	})
 }
 
-// peopleDatabaseBar is what People's bar shows of its page, as Notion's
-// People page bar does (seen 2026-11-16 in Chrome at 1440, in two tabs at
-// two times: "N시간 전 편집 · 공유 · 링크 · ☆ · ⋯"): when the page was
-// last edited and by whom — its "⋯" ends with them, as Notion's People
-// menu ends "최종 편집 일시 · 〈사람〉 · 〈시각〉" (seen 2026-11-16 in two
-// tabs: the owner who last changed it) — and whether the reader made it a
+// peopleDatabaseBar is what People's bar shows of its page ("N시간 전 편집 ·
+// 공유 · 링크 · ☆ · ⋯"): when the page was last edited and by whom — its
+// "⋯" ends with them, "최종 편집 일시 · 〈사람〉 · 〈시각〉" — and whether the
+// reader made it a
 // favorite, with the favorite's revision a change of it names
 // (page_favorite.go).
 type peopleDatabaseBar struct {

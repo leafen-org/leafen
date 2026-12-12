@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Sivua ei voitu luoda: palvelimeen ei saada yhteyttä.",
   "unreachableSave": "Muutosta ei voitu tallentaa: palvelimeen ei saada yhteyttä.",
   "backend": {
+    "groupNameTaken": "Tämä nimi on jo toisella ryhmällä.",
     "workspaceAdminRequired": "Työtilan ylläpitäjän käyttöoikeus vaaditaan.",
     "workspaceOwnerRequired": "Työtilan omistajan käyttöoikeus vaaditaan.",
     "onlyOwnersAssignAdmin": "Vain työtilan omistajat voivat määrittää ylläpitäjän roolin.",
     "onlyOwnersManageAdmins": "Vain työtilan omistajat voivat hallinnoida ylläpitäjiä.",
+    "serverOwnerOnly": "Vain palvelimen omistaja voi lisätä ja poistaa palvelimen ylläpitäjiä sekä siirtää palvelimen omistajuuden eteenpäin.",
+    "serverOwnerAccount": "Tämä on palvelimen omistajan käyttäjätili, jota vain sen omistaja voi muuttaa.",
+    "serverOwnerNeedsAdministrator": "Palvelimen omistajuus voidaan siirtää vain toiselle aktiiviselle palvelimen ylläpitäjälle.",
     "onlyOwnersRemoveAdmins": "Vain työtilan omistajat voivat poistaa ylläpitäjiä.",
     "ownersCannotChangeRole": "Työtilan omistajan roolia ei voi muuttaa täällä. Siirrä omistajuus ensin.",
     "ownersCannotBeRemoved": "Työtilan omistajaa ei voi poistaa. Siirrä omistajuus ensin.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Organisaation jäsenten on käytettävä vahvistettua organisaatiodomainia.",
     "workspaceUrlInUse": "Kyseinen työtilan URL-osoite on jo käytössä.",
     "mcpConnectionsFull": "Olet saavuttanut palvelijayhteyksien enimmäismäärän. Katkaise yhteys palvelijaan, jota et enää käytä, kohdassa Asetukset → Ominaisuudet → Palvelijat ja yritä sitten uudelleen.",
-    "automationEmailOff": "Tämä palvelin ei vielä lähetä sähköpostia, joten sähköpostivaihetta ei voi suorittaa. Ylläpitäjä määrittää palvelimen sähköpostin kohdassa Asetukset → Palvelin → Sähköpostin toimitus, tai poista sähköpostivaihe; kytke sitten automaatio päälle.",
+    "automationEmailOff": "Tämä palvelin ei lähetä vielä sähköpostia, joten sähköpostivaihetta ei voi suorittaa. Ylläpitäjä määrittää palvelimen sähköpostin kohdassa Palvelimen ylläpito → Sähköpostin toimitus, tai poista sähköpostivaihe; ota sen jälkeen automaatio käyttöön.",
     "mcpConnectionHttpsRequired": "Tämän palvelimen osoite ei ole HTTPS, joten palvelijat eivät voi muodostaa siihen yhteyttä. Ota julkinen osoite käyttöön tai avaa Leafen localhost-osoitteessaan ja yhdistä siellä.",
     "mcpConnectionCodesFull": "Liian monta yhdistämiskoodia on vielä käyttämättä. Koodit vanhenevat 10 minuutin kuluttua, joten yritä pian uudelleen.",
     "invitationsFull": "Liian monta kutsua on vielä odottamassa. Peruuta joitakin ensin.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Tämän henkilön organisaatio sallii vain kertakirjautumisen (SSO). Kerro hänelle, että hänen on kirjauduttava sisään yrityksensä käyttäjätilillä.",
     "permissionDenied": "Käyttöoikeutesi eivät salli tätä muutosta. Pyydä käyttöoikeutta joltakulta, joka voi muokata sitä.",
     "notionMigrationMovedBefore": "Tämä on jo siirretty tähän työtilaan tai sitä siirretään parhaillaan, joten uusi tuonti tekisi jokaisesta sivusta kaksi. Jos haluat tuoda vain Notionissa muuttuneet asiat, paina aiemmassa siirrossa ”Tuo muutokset uudelleen”.",
-    "deviceSignInRestricted": "Organisaatiosi edellyttää, että kirjaudut sisään sähköpostiosoitteellasi, salasanallasi ja kaksivaiheisella koodilla etkä laitekoodilla: kirjaudu sillä tavalla uudella laitteella."
+    "deviceSignInRestricted": "Organisaatiosi edellyttää, että kirjaudut sisään sähköpostiosoitteellasi, salasanallasi ja kaksivaiheisella koodilla etkä laitekoodilla: kirjaudu sillä tavalla uudella laitteella.",
+    "organizationDomainAdded": "Tällä organisaatiolla on jo tämä domain. Sen tila pysyy ennallaan.",
+    "organizationDomainInvalid": "Syötä domain-nimi, kuten ”example.com”."
   }
 }

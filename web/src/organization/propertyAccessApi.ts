@@ -19,7 +19,7 @@ export type PropertyAccessRule = {
   fullAccess?: { holders: PropertyAccessHolder[]; more: number };
 };
 
-/** Why the person gets the level, as Notion's preview says it under the level (PropertyAccessPreviewResult). */
+/** Why the person gets the level, as the preview says it under the level (PropertyAccessPreviewResult). */
 export type PropertyAccessPreviewReason = "noDatabaseAccess" | "fullAccess" | "personException" | "groupException" | "defaultAccess" | "inherited";
 
 /** A person property's exception that gives more on the pages that name the person, or that they made. */

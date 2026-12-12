@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "name": "enterprise-saml",
   "operations": [
-    { "goName": "samlManagementSnapshot", "tsName": "managementSnapshot", "method": "GET", "path": "/organizations/{organizationId}/saml" }
+    { "goName": "ssoManagementSnapshot", "tsName": "managementSnapshot", "method": "GET", "path": "/admin/sso" }
   ],
   "bounds": [
     { "goName": "samlMaxEncodedResponseBytes", "tsName": "encodedResponseBytes", "value": 1400000 },
@@ -36,7 +36,18 @@
     { "goName": "errorCodeSAMLCompletionInvalid", "tsName": "completionInvalid", "value": "LEAFEN_SAML_COMPLETION_INVALID" },
     { "goName": "errorCodeSAMLCompletionConsumed", "tsName": "completionConsumed", "value": "LEAFEN_SAML_COMPLETION_CONSUMED" },
     { "goName": "errorCodeSAMLUnavailable", "tsName": "unavailable", "value": "LEAFEN_SAML_UNAVAILABLE" },
-    { "goName": "errorCodeSAMLRequired", "tsName": "required", "value": "LEAFEN_SAML_REQUIRED" }
+    { "goName": "errorCodeSAMLRequired", "tsName": "required", "value": "LEAFEN_SAML_REQUIRED" },
+    { "goName": "errorCodeSSOConnectionNotFound", "tsName": "connectionNotFound", "value": "LEAFEN_SSO_CONNECTION_NOT_FOUND" },
+    { "goName": "errorCodeSSOConnectionNameInvalid", "tsName": "connectionNameInvalid", "value": "LEAFEN_SSO_CONNECTION_NAME_INVALID" },
+    { "goName": "errorCodeSSODomainInvalid", "tsName": "domainInvalid", "value": "LEAFEN_SSO_DOMAIN_INVALID" },
+    { "goName": "errorCodeSSODomainTaken", "tsName": "domainTaken", "value": "LEAFEN_SSO_DOMAIN_TAKEN" },
+    { "goName": "errorCodeSSODomainNotFound", "tsName": "domainNotFound", "value": "LEAFEN_SSO_DOMAIN_NOT_FOUND" },
+    { "goName": "errorCodeSSODomainVerificationFailed", "tsName": "domainVerificationFailed", "value": "LEAFEN_SSO_DOMAIN_VERIFICATION_FAILED" },
+    { "goName": "errorCodeSSOAdministratorInvalid", "tsName": "administratorInvalid", "value": "LEAFEN_SSO_ADMINISTRATOR_INVALID" },
+    { "goName": "errorCodeCompanyGroupNotFound", "tsName": "companyGroupNotFound", "value": "LEAFEN_COMPANY_GROUP_NOT_FOUND" },
+    { "goName": "errorCodeCompanyGroupNameInvalid", "tsName": "companyGroupNameInvalid", "value": "LEAFEN_COMPANY_GROUP_NAME_INVALID" },
+    { "goName": "errorCodeCompanyGroupNameTaken", "tsName": "companyGroupNameTaken", "value": "LEAFEN_COMPANY_GROUP_NAME_TAKEN" },
+    { "goName": "errorCodeCompanyGroupDirectoryOwned", "tsName": "companyGroupDirectoryOwned", "value": "LEAFEN_COMPANY_GROUP_DIRECTORY_OWNED" }
   ],
   "enums": [
     {
@@ -63,16 +74,147 @@
         { "goName": "samlDomainPending", "tsName": "pending", "value": "pending" },
         { "goName": "samlDomainVerified", "tsName": "verified", "value": "verified" }
       ]
+    },
+    {
+      "tsName": "SSONoticeKind",
+      "tsValuesName": "ssoNoticeKindValues",
+      "values": [
+        { "goName": "ssoNoticeKindDomainKept", "tsName": "domainKept", "value": "domain_kept" },
+        { "goName": "ssoNoticeKindDomainDropped", "tsName": "domainDropped", "value": "domain_dropped" }
+      ]
+    },
+    {
+      "tsName": "CompanyGroupSource",
+      "tsValuesName": "companyGroupSourceValues",
+      "values": [
+        { "goName": "companyGroupSourceSCIM", "tsName": "directory", "value": "scim" },
+        { "goName": "companyGroupSourceAdmin", "tsName": "administrator", "value": "admin" }
+      ]
     }
   ],
   "records": [
     {
-      "goName": "samlManagementSnapshotResponse",
-      "tsName": "SAMLManagementSnapshot",
+      "goName": "ssoManagementSnapshotResponse",
+      "tsName": "SSOManagementSnapshot",
       "fields": [
+        { "goName": "Administrator", "jsonName": "administrator", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Connections", "jsonName": "connections", "goType": "[]ssoConnectionResponse", "tsType": "SSOConnection[]" },
+        { "goName": "Domains", "jsonName": "domains", "goType": "[]serverDomainResponse", "tsType": "ServerDomain[]" },
+        { "goName": "Notices", "jsonName": "notices", "goType": "[]ssoNoticeResponse", "tsType": "SSONotice[]" }
+      ]
+    },
+    {
+      "goName": "ssoConnectionResponse",
+      "tsName": "SSOConnection",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
         { "goName": "Provider", "jsonName": "provider", "goType": "*samlProviderResponse", "tsType": "SAMLProvider | null" },
-        { "goName": "Domains", "jsonName": "domains", "goType": "[]samlDomainResponse", "tsType": "SAMLDomain[]" },
-        { "goName": "Workspaces", "jsonName": "workspaces", "goType": "[]samlWorkspaceResponse", "tsType": "SAMLWorkspace[]" }
+        { "goName": "SCIM", "jsonName": "scim", "goType": "scimConfigurationResponse", "tsType": "import(\"./enterpriseSCIMWire.generated\").SCIMConfiguration" },
+        { "goName": "Administrators", "jsonName": "administrators", "goType": "[]ssoConnectionAdministratorResponse", "tsType": "SSOConnectionAdministrator[]" },
+        { "goName": "ManagedPeople", "jsonName": "managedPeople", "goType": "int", "tsType": "number" },
+        { "goName": "CompanyGroups", "jsonName": "companyGroups", "goType": "int", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "ssoConnectionAdministratorResponse",
+      "tsName": "SSOConnectionAdministrator",
+      "fields": [
+        { "goName": "UserID", "jsonName": "userId", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Email", "jsonName": "email", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "serverDomainResponse",
+      "tsName": "ServerDomain",
+      "fields": [
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string" },
+        { "goName": "ConnectionID", "jsonName": "connectionId", "goType": "string", "tsType": "string" },
+        { "goName": "Status", "jsonName": "status", "goType": "string", "tsType": "SAMLDomainStatus" },
+        { "goName": "RecordName", "jsonName": "recordName", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "RecordValue", "jsonName": "recordValue", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "VerificationRecord", "jsonName": "verificationRecord", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "VerifiedAt", "jsonName": "verifiedAt", "goType": "int64", "tsType": "number" },
+        { "goName": "VerificationCheckedAt", "jsonName": "verificationCheckedAt", "goType": "int64", "tsType": "number" },
+        { "goName": "VerificationErrorCode", "jsonName": "verificationErrorCode", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "VerificationFound", "jsonName": "verificationFound", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "ssoNoticeResponse",
+      "tsName": "SSONotice",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "ConnectionID", "jsonName": "connectionId", "goType": "string", "tsType": "string" },
+        { "goName": "Kind", "jsonName": "kind", "goType": "string", "tsType": "SSONoticeKind" },
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string" },
+        { "goName": "OtherName", "jsonName": "otherName", "goType": "string", "tsType": "string" },
+        { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "int64", "tsType": "number" }
+      ]
+    },
+    {
+      "goName": "ssoConnectionInput",
+      "tsName": "SSOConnectionInput",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "ssoConnectionAdministratorsInput",
+      "tsName": "SSOConnectionAdministratorsInput",
+      "fields": [
+        { "goName": "Emails", "jsonName": "emails", "goType": "[]string", "tsType": "string[]" }
+      ]
+    },
+    {
+      "goName": "serverDomainInput",
+      "tsName": "ServerDomainInput",
+      "fields": [
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string" },
+        { "goName": "ConnectionID", "jsonName": "connectionId", "goType": "string", "tsType": "string", "optional": true }
+      ]
+    },
+    {
+      "goName": "serverDomainChangeInput",
+      "tsName": "ServerDomainChangeInput",
+      "fields": [
+        { "goName": "ConnectionID", "jsonName": "connectionId", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "companyGroupResponse",
+      "tsName": "CompanyGroup",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "ConnectionID", "jsonName": "connectionId", "goType": "string", "tsType": "string" },
+        { "goName": "Source", "jsonName": "source", "goType": "string", "tsType": "CompanyGroupSource" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "ExternalID", "jsonName": "externalId", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" },
+        { "goName": "Members", "jsonName": "members", "goType": "[]ssoConnectionAdministratorResponse", "tsType": "SSOConnectionAdministrator[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "companyGroupListResponse",
+      "tsName": "CompanyGroupList",
+      "fields": [
+        { "goName": "Groups", "jsonName": "groups", "goType": "[]companyGroupResponse", "tsType": "CompanyGroup[]" }
+      ]
+    },
+    {
+      "goName": "companyGroupInput",
+      "tsName": "CompanyGroupInput",
+      "fields": [
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "companyGroupMembersInput",
+      "tsName": "CompanyGroupMembersInput",
+      "fields": [
+        { "goName": "Emails", "jsonName": "emails", "goType": "[]string", "tsType": "string[]" }
       ]
     },
     {
@@ -86,7 +228,6 @@
         { "goName": "AllowIDPInitiated", "jsonName": "allowIdpInitiated", "goType": "bool", "tsType": "boolean" },
         { "goName": "Enforcement", "jsonName": "enforcement", "goType": "string", "tsType": "SAMLEnforcement" },
         { "goName": "EmailAttribute", "jsonName": "emailAttribute", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "LinkedWorkspaceID", "jsonName": "linkedWorkspaceId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "AccountCreation", "jsonName": "accountCreation", "goType": "string", "tsType": "SAMLAccountCreation", "optional": true }
       ]
     },
@@ -95,14 +236,13 @@
       "tsName": "SAMLProvider",
       "fields": [
         { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
-        { "goName": "OrganizationID", "jsonName": "organizationId", "goType": "string", "tsType": "string" },
+        { "goName": "ConnectionID", "jsonName": "connectionId", "goType": "string", "tsType": "string" },
         { "goName": "Enabled", "jsonName": "enabled", "goType": "bool", "tsType": "boolean" },
         { "goName": "Issuer", "jsonName": "issuer", "goType": "string", "tsType": "string" },
         { "goName": "LoginURL", "jsonName": "loginUrl", "goType": "string", "tsType": "string" },
         { "goName": "AllowIDPInitiated", "jsonName": "allowIdpInitiated", "goType": "bool", "tsType": "boolean" },
         { "goName": "Enforcement", "jsonName": "enforcement", "goType": "string", "tsType": "SAMLEnforcement" },
         { "goName": "EmailAttribute", "jsonName": "emailAttribute", "goType": "string", "tsType": "string" },
-        { "goName": "LinkedWorkspaceID", "jsonName": "linkedWorkspaceId", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "AccountCreation", "jsonName": "accountCreation", "goType": "string", "tsType": "SAMLAccountCreation" },
         { "goName": "Revision", "jsonName": "revision", "goType": "int", "tsType": "number" },
         { "goName": "ServiceOrigin", "jsonName": "serviceOrigin", "goType": "string", "tsType": "string", "optional": true },
@@ -134,6 +274,41 @@
         { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
         { "goName": "MemberCount", "jsonName": "memberCount", "goType": "int", "tsType": "number" },
         { "goName": "CreatedAt", "jsonName": "createdAt", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "serverSignInDomainResponse",
+      "tsName": "ServerSignInDomain",
+      "fields": [
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string" },
+        { "goName": "SSO", "jsonName": "sso", "goType": "bool", "tsType": "boolean" },
+        { "goName": "SCIM", "jsonName": "scim", "goType": "bool", "tsType": "boolean" },
+        { "goName": "CanNameArrival", "jsonName": "canNameArrival", "goType": "bool", "tsType": "boolean" }
+      ]
+    },
+    {
+      "goName": "ssoArrivalResponse",
+      "tsName": "SSOArrival",
+      "fields": [
+        { "goName": "Domain", "jsonName": "domain", "goType": "string", "tsType": "string" },
+        { "goName": "WorkspaceID", "jsonName": "workspaceId", "goType": "string", "tsType": "string" }
+      ]
+    },
+    {
+      "goName": "serverSignInStateResponse",
+      "tsName": "ServerSignInState",
+      "fields": [
+        { "goName": "Domains", "jsonName": "domains", "goType": "[]serverSignInDomainResponse", "tsType": "ServerSignInDomain[]" },
+        { "goName": "CanManageArrivals", "jsonName": "canManageArrivals", "goType": "bool", "tsType": "boolean" },
+        { "goName": "Arrivals", "jsonName": "arrivals", "goType": "[]ssoArrivalResponse", "tsType": "SSOArrival[]" },
+        { "goName": "Workspaces", "jsonName": "workspaces", "goType": "[]samlWorkspaceResponse", "tsType": "SAMLWorkspace[]" }
+      ]
+    },
+    {
+      "goName": "ssoArrivalInput",
+      "tsName": "SSOArrivalInput",
+      "fields": [
+        { "goName": "WorkspaceID", "jsonName": "workspaceId", "goType": "string", "tsType": "string" }
       ]
     },
     {

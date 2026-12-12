@@ -1,0 +1,42 @@
+{
+  "pages": "Kurasa",
+  "pagesKinds": "Zana kama Notion · Confluence · Coda",
+  "messenger": "Mjumbe",
+  "messengerKinds": "Zana kama Slack · Microsoft Teams · Discord",
+  "building": "Inajengwa",
+  "messengerBuilding": "Programu ya mjumbe inajengwa. Ikikamilika, itafunguka hapa.",
+  "opening": "Inafunguka kwenye kivinjari chako…",
+  "opened": "Imefunguliwa kwenye kivinjari chako.",
+  "openFailed": "Imeshindwa kufunguliwa kwenye kivinjari chako. Bonyeza tena.",
+  "serverTitle": "Seva",
+  "server": {
+    "updateWaits": "Toleo jipya zaidi lipo tayari"
+  },
+  "status": {
+    "ownHere": "Kompyuta hii ni seva · inafunguliwa kwenye kompyuta hii pekee",
+    "ownOutside": "Kompyuta hii ni seva · vifaa vingine vinaifungua kupitia {{address}}",
+    "ownAway": "Seva ya kompyuta hii haijibu",
+    "server": "Imeunganishwa kwenye {{server}}",
+    "serverAway": "{{server}} haijibu. Ikijibu, unaweza kuifungua.",
+    "thisComputer": "Kompyuta hii",
+    "choose": "Seva ya kufungua",
+    "addServer": "Ongeza seva nyingine",
+    "openOwnSpace": "Fungua nafasi yangu kwenye kompyuta hii",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} na 1 zaidi",
+    "moreWorkspaces_other": "{{names}} na {{count}} zaidi"
+  },
+  "preferences": "Kompyuta hii",
+  "close": "Funga",
+  "handedOver": {
+    "title": "Kurasa sasa zinafunguka kwenye kivinjari chako",
+    "opened_one": "Kichupo ulichokuwa umekifungua kimefunguliwa kwenye kivinjari chako kama kilivyokuwa.",
+    "opened_other": "Vichupo {{count}} ulivyokuwa umevifungua vimefunguliwa kwenye kivinjari chako kama vilivyokuwa.",
+    "unopened_one": "Kichupo cha akaunti ambayo haijaingia tena kwenye programu hii hakikufunguliwa.",
+    "unopened_other": "Vichupo {{count}} vya akaunti ambazo hazijaingia tena kwenye programu hii havikufunguliwa.",
+    "left_one": "Ukurasa wenye maandishi ambayo seva haikuyapokea unabaki kwenye kifaa hiki pekee.",
+    "left_other": "Kurasa {{count}} zenye maandishi ambayo seva haikuyapokea zinabaki kwenye kifaa hiki pekee.",
+    "noticesMac": "Arifa zinaendelea kufika kutoka Leafen kwenye upau wa menyu.",
+    "noticesWindows": "Arifa zinaendelea kufika kutoka Leafen kwenye eneo la arifa la upau wa kazi."
+  }
+}

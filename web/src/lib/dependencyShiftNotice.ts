@@ -7,12 +7,10 @@ import type { ToastAction } from "./toastStackView";
 
 /**
  * The notice for the dates a change moved with it, which names a task
- * database's rows "작업" and any other database's "항목", with their count,
- * as Notion's (a task database seen 2026-11-07, another 2026-11-08). Rows the
- * writer may not change stayed where they were, which it adds as Notion's
- * does, the others not moved for want of the right (seen 2026-11-08); with none
- * moved it says only that, naming the rows where Notion's shows an unfilled
- * "{items}".
+ * database's rows "작업" and any other database's "항목", with their count.
+ * Rows the writer may not change stayed where they were, which it adds, the
+ * others not moved for want of the right; with none moved it says only that,
+ * naming the rows.
  */
 export function dependencyShiftMessage(count: number, tasks: boolean | undefined, denied = 0) {
   if (!count) return i18next.t(tasks ? "databaseView:dependencyShiftsDenied" : "databaseView:dependencyShiftsDeniedItems");
@@ -31,11 +29,10 @@ const said = new Map<string, Set<string>>();
  * ⌘⇧Z does again (stepBackNativeEditorCommand), and only while what said it
  * is `shown` still: pressed after the row's window has closed, or once a
  * row's window opened over the page, it takes nothing back and the notice
- * goes at the press, as Notion's. Left for another page — a
- * row's whole page for its database, a database for the page above it — the
- * page takes its notice with it (dependencyShiftNoticesLeave), as Notion's
- * (seen 2026-11-18, two tabs: gone as the other page drew, its five seconds
- * not over); a row's window closing leaves its notice its time (two tabs).
+ * goes at the press. Left for another page — a row's whole page for its
+ * database, a database for the page above it — the page takes its notice
+ * with it (dependencyShiftNoticesLeave), gone as the other page draws, its
+ * five seconds not over; a row's window closing leaves its notice its time.
  */
 export function sayDependencyShift(input: {
   notify(message: string, tone: "default", action?: ToastAction): void;
@@ -59,10 +56,9 @@ export function sayDependencyShift(input: {
  * timeline's link let go on its "+ 새로 만들기" before the bar's end). It is
  * the page's ⌘Z, as a command's (stepBackNativeEditorCommand), while the
  * history holds the row's making: it takes back the latest step — a title
- * typed into the row since, else the row with its link and its move — as
- * Notion's (seen 2026-12-05 in two tabs, the notice pressed in its time: the
- * row, link and move gone; a title typed first, that title alone, its editor
- * open again empty). None once the history holds it no more.
+ * typed into the row since, else the row with its link and its move (a
+ * title typed first goes alone, its editor open again empty). None once the
+ * history holds it no more.
  */
 export function madeRowShiftStep(operations: readonly GraphOperation[], shown: () => boolean) {
   const made = new Set(operations.flatMap((operation) => operation.kind === "upsertRow" ? [operation.row.id] : []));

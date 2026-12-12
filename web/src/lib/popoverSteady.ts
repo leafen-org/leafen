@@ -17,11 +17,9 @@ const TYPED_FOR = 300;
  * they were, its top stays and its foot goes down, cut to the window's room
  * and scrolling there. Its rows moved under the pointer as the count came:
  * a block menu at the window's foot went up 36px, and a press aimed at
- * 옮기기 landed on 삭제 (2026-12-06, a 30,000-line toggle's words). Notion's
- * foot is drawn in the menu's first frame, so its rows never move (seen
- * 2026-12-06). What the person types in it is placed as before: Notion's
- * block menu, its list shortened by its search, stands again on its handle
- * (seen 2026-12-06).
+ * 옮기기 landed on 삭제 (2026-12-06, a 30,000-line toggle's words). What the
+ * person types in it is placed as before: the block menu, its list
+ * shortened by its search, stands again on its handle.
  */
 export function popoverSteadiness(root: HTMLElement) {
   let placed = "", typedAt = -Infinity;
@@ -35,8 +33,11 @@ export function popoverSteadiness(root: HTMLElement) {
       margin: number): PopoverPlacement | null {
       if (!still || !current || performance.now() - typedAt < TYPED_FOR || placed !== placedFor(request, viewport)
         || !root.querySelector("[data-popover-fills-later]")) return null;
-      const room = Math.max(0, Math.floor(viewport.height - margin - current.top));
-      const cap = Math.min(request.options.cap ?? Infinity, room);
+      // Whole where it stands less than a pixel past the margin, as whole
+      // pixels slid it there (wholeShift): cut to the room floored, a menu
+      // filled in as it stood whole lost its fraction and scrolled by it.
+      const room = Math.max(0, viewport.height - margin - current.top);
+      const cap = Math.min(request.options.cap ?? Infinity, measured.height < room + 1 ? Infinity : Math.floor(room));
       const kept: PopoverPlacement = { ...current };
       delete kept.maxHeight;
       return cap < measured.height || request.options.cap !== undefined ? { ...kept, maxHeight: cap } : kept;

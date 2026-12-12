@@ -147,14 +147,25 @@ func settlePublicShareGraphPage(ctx context.Context, app core.App, job storedPub
 	return err
 }
 
+// insertPublicShareGraphMember puts a page in a graph, or gives one there its
+// position as it is now, and the pages under it theirs
+// (public_share_graph_order.go).
 func insertPublicShareGraphMember(ctx context.Context, app core.App, params dbx.Params) error {
-	_, err := app.DB().NewQuery(`
-		INSERT INTO {{leafen_public_share_graph_memberships}}
-			([[share_link_id]], [[root_page_id]], [[page_id]], [[source_revision]], [[state]], [[updated_at]], [[position]])
-		VALUES ({:linkId}, {:rootPageId}, {:pageId}, {:revision}, 'building', {:now}, {:pageId})
-		ON CONFLICT ([[share_link_id]], [[page_id]]) DO NOTHING
-	`).WithContext(ctx).Bind(params).Execute()
-	return err
+	linkID, _ := params["linkId"].(string)
+	pageID, _ := params["pageId"].(string)
+	revision, _ := params["revision"].(int)
+	before, err := publicShareGraphMemberPosition(ctx, app, linkID, pageID)
+	if err != nil {
+		return err
+	}
+	if _, err := app.DB().NewQuery(publicShareGraphMemberSQL()).WithContext(ctx).Bind(params).Execute(); err != nil {
+		return err
+	}
+	after, err := publicShareGraphMemberPosition(ctx, app, linkID, pageID)
+	if err != nil {
+		return err
+	}
+	return rekeyPublicShareGraphSubtree(ctx, app, linkID, revision, before, after)
 }
 
 func removePublicShareGraphMember(ctx context.Context, app core.App, params dbx.Params) error {
@@ -215,7 +226,7 @@ func publicShareGraphChildrenSQL(parent string) string {
 // {:limit} live pages under the page {:parentId} in the published page graph
 // of the workspace {:workspaceId} owned by {:ownerId}. A page whose sharing
 // is unlinked from its parent's leaves the graphs above it, with the pages
-// under it, as Notion's unlinked page keeps its own general access. The pages
+// under it, an unlinked page keeping its own general access. The pages
 // under the page lead the join (2026-11-08: led by the workspace's pages in id
 // order, each window read every page of the workspace after {:afterId}).
 func publicShareGraphLiveChildrenSQL() string {

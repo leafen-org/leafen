@@ -1,7 +1,7 @@
-/* A property condition's value on a desktop, as Notion's (seen 2026-10-25 at
-   1280px): 266px, rounded 10; a 36px head 8px in — the property 12/500 grey,
-   its operator 12px with "⌄", a blue 12px "완료" at the end; a 242×28 search
-   12px in on a faint tint; lines 6px under it and 4px round "모든 옵션";
+/* A property condition's value on a desktop: 266px, rounded 10; a 36px head
+   8px in — the property 12/500 grey, its operator 12px with "⌄", a blue 12px
+   "완료" at the end; a 242×28 search 12px in on a faint tint; lines 6px under
+   it and 4px round "모든 옵션";
    28px rows 4px in, a 14px box 11px in and the words 11px after it. */
 .popover {
   position: fixed;
@@ -29,7 +29,7 @@
   padding: 8px;
 }
 
-/* "←" a 20px button round 6 with its 16px arrow, the words 6px after it (Notion's, seen 2026-11-11). */
+/* "←" a 20px button round 6 with its 16px arrow, the words 6px after it. */
 .back {
   display: inline-flex;
   flex: none;
@@ -168,7 +168,7 @@
   white-space: nowrap;
 }
 
-/* A status's pill rounded with its 8px dot 7px in, its name 5px after it (Notion's, seen 2026-11-11). */
+/* A status's pill rounded with its 8px dot 7px in, its name 5px after it. */
 .pill[data-status-pill] {
   gap: 5px;
   padding-inline: 7px 9px;

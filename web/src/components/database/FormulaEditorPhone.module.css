@@ -1,8 +1,8 @@
-/* The formula editor on a phone, as Notion's (seen 2026-11-14, iPhone 17
-   Safari 402pt): a sheet the whole screen high (PhoneSheet), its head, the
-   formula and its preview on white, then the suggestions alone across the
-   sheet's grey, each with a "?" at its end that opens its help as a sheet of
-   its own (FormulaEditorHelper `phone`). The sheet scrolls as one. */
+/* The formula editor on a phone: a sheet the whole screen high (PhoneSheet),
+   its head, the formula and its preview on white, then the suggestions alone
+   across the sheet's grey, each with a "?" at its end that opens its help as
+   a sheet of its own (FormulaEditorHelper `phone`). The sheet scrolls as
+   one. */
 :global([data-phone-sheet][data-formula-sheet]) > :last-child {
   flex: 1 1 auto;
   gap: 0;
@@ -57,9 +57,36 @@
   padding-block: 12px; padding-inline: calc(12px + var(--phone-safe-start, 0px)) calc(12px + var(--phone-safe-end, 0px));
 }
 
-/* The preview's first line as high as its 31px switch, as Notion's. */
+/* The preview reads at a touch screen's size: its first line as high as its
+   31px switch, with nothing round it, the words 15px on a 20px line, the page
+   it runs on 14px/500 with a 16px ⌄, and the result's type 15px on its 20px
+   tag 5px in. */
 .editor button[data-formula-debug] {
+  padding: 0;
+}
+
+.editor [data-formula-preview-row],
+.editor button[data-formula-debug] {
+  font-size: 15px;
+  line-height: 20px;
+}
+
+.editor [data-formula-preview-picker] {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.editor [data-formula-preview-picker] > svg:last-child {
+  width: 16px;
+  height: 16px;
+}
+
+.editor [data-formula-type] {
   padding-block: 0;
+  padding-inline: 5px;
+  font-size: 15px;
+  line-height: 20px;
 }
 
 .list {
@@ -171,6 +198,83 @@
   height: 28px;
 }
 
+/* On a phone the "?" stands over its row, placed by the row. */
+.rowHelpCell {
+  display: contents;
+}
+
+/* In a wider touch screen's middle window the suggestions are the window's
+   menu rows on its grey: each group 6px 4px 2px in with 1px between its
+   lines, its name 12px/500 on a 14.4px line 8px in, 6px under what is above
+   it and 8px over its rows; a row at least 28px, 8px in at both ends, its
+   20px mark and the name 14px on a 16.8px line 8px after it, and the "?"'s
+   32px box standing on that line at its end, which makes the row a little
+   taller; no lines between rows, the row Enter would pick shaded across the
+   window, its "?" too. */
+.list[data-formula-phone-list="window"] {
+  padding-bottom: 0;
+}
+
+.list[data-formula-phone-list="window"] .section,
+.list[data-formula-phone-list="window"] .group {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.list[data-formula-phone-list="window"] .section {
+  padding: 6px 4px 2px;
+}
+
+.list[data-formula-phone-list="window"] .groupLabel {
+  margin-block: 6px 8px;
+  padding-inline: 8px;
+  font-size: 12px;
+  line-height: 14.4px;
+}
+
+.list[data-formula-phone-list="window"] .row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  border-bottom: 0;
+}
+
+.list[data-formula-phone-list="window"] .rowPick {
+  grid-area: 1 / 1 / 2 / 3;
+  gap: 8px;
+  min-height: 28px;
+  padding-inline: 8px 48px;
+  font-size: 14px;
+  line-height: 16.8px;
+}
+
+.list[data-formula-phone-list="window"] .rowIcon {
+  width: 20px;
+  height: 20px;
+  margin-inline-end: 0;
+}
+
+.list[data-formula-phone-list="window"] .rowLabel {
+  margin-inline: 0;
+}
+
+.list[data-formula-phone-list="window"] .rowHelpCell {
+  position: relative;
+  display: block;
+  grid-area: 1 / 2 / 2 / 3;
+  align-self: center;
+  padding-inline-end: 8px;
+  font-size: 14px;
+  line-height: 16.8px;
+}
+
+.list[data-formula-phone-list="window"] .rowHelp {
+  position: static;
+  display: inline-flex;
+  margin: 0;
+  vertical-align: baseline;
+}
+
 /* "정의": the chosen suggestion's help in a white group, 20px in. */
 .definition {
   display: flex;
@@ -179,7 +283,7 @@
   padding-block: 20px; padding-inline: calc(20px + var(--phone-safe-start, 0px)) calc(20px + var(--phone-safe-end, 0px));
 }
 
-/* Its words and its examples' code on 20.4px lines, as Notion's. */
+/* Its words and its examples' code on 20.4px lines. */
 .definition > p,
 .definition div code {
   line-height: 20.4px;

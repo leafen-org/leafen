@@ -24,7 +24,7 @@
   "archive": "Archivar espacio de equipo",
   "restore": "Restaurar",
   "restoreTeamspace": "Restaurar espacio de equipo",
-  "restoreNoDefault": "Para restaurar este espacio de equipo se necesita un espacio de equipo predeterminado que no esté archivado.",
+  "restoreNoDefault": "Para restaurar este espacio de equipo se necesita un espacio de equipo predeterminado que no esté archivado. Primero haz que otro espacio de equipo sea el predeterminado en Configuración → Espacios de equipo y, si no hay ninguno, crea uno.",
   "restoreNotOwner": "Solo los propietarios pueden restaurar un espacio de equipo archivado",
   "loadMore": "Cargar más",
   "fields": {

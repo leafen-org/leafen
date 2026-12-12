@@ -16,8 +16,7 @@ import (
 // and the rollups reaching them. Once a change to a page's graph is committed
 // — by a person, another tab, the API, an automation, or the server matching
 // a two-way relation's other side — the open rooms reading it are told
-// within a moment, as Notion's open views show such a change within two
-// seconds (seen 2026-11-02 and 2026-11-11): a row's own page reads its row
+// within a moment: a row's own page reads its row
 // again ("leafenRows"), and a page carrying the changed sources asks for
 // their latest changes ("leafenExternal", useExternalGraphRefresh). Before,
 // a row's own page never followed its values changed elsewhere, and a page
@@ -90,7 +89,7 @@ func announceGraphReadersAfterCommit(app core.App, pageID string) {
 // databases of a page, and of the pages under it, that they changed once the
 // current change is committed: as the page goes to the trash or comes back,
 // the linked databases showing them elsewhere turn read only or editable
-// within a moment, as Notion's do (seen 2026-11-14, within two seconds).
+// within a moment.
 // Rows are not walked; the databases in their bodies are not told.
 func announcePageTreeGraphReadersAfterCommit(app core.App, pageID string) error {
 	pages := []string{}

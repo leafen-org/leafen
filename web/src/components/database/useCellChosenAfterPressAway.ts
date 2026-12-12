@@ -6,13 +6,11 @@ const OWN_LAYER = '[role="dialog"], [role="menu"], [role="listbox"], [role="tool
 
 /**
  * A press away from a cell whose value is being written — the page's empty
- * room under the table, the sidebar's — leaves that cell chosen, as Notion's
- * (seen 2026-11-14: a title, a text and a new row's empty title, each left by
- * a press below the table, kept their cell ringed). A press on what takes the
- * focus — another cell, a button, the page's text — goes on there. A chosen
- * cell left for its view's control that keeps a choice — a filter pill, a
- * toolbar control that opens a window — stays chosen, held apart from the
- * focus (useChosenCellHeld).
+ * room under the table, the sidebar's — leaves that cell chosen. A press on
+ * what takes the focus — another cell, a button, the page's text — goes on
+ * there, as does one on a cell that chooses its row (cellPressChoosesRow). A chosen cell left for its view's control that keeps a choice — a
+ * filter pill, a toolbar control that opens a window — stays chosen, held
+ * apart from the focus (useChosenCellHeld).
  */
 export function useCellChosenAfterPressAway(gridRef: RefObject<HTMLElement | null>) {
   useChosenCellHeld(gridRef);
@@ -30,7 +28,7 @@ export function useCellChosenAfterPressAway(gridRef: RefObject<HTMLElement | nul
     const left = (event: FocusEvent) => {
       const field = event.target instanceof HTMLElement ? event.target : null;
       const cell = field?.closest<HTMLElement>("[data-table-cell]");
-      if (!cell || cell === field || !nowhere(event.relatedTarget) || !pressed || cell.contains(pressed) || pressed.closest(OWN_LAYER)) return;
+      if (!cell || cell === field || !nowhere(event.relatedTarget) || !pressed || pressed.closest("[data-table-cell]") || pressed.closest(OWN_LAYER)) return;
       window.requestAnimationFrame(() => {
         if (cell.isConnected && nowhere(document.activeElement)) cell.focus({ preventScroll: true });
       });

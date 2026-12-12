@@ -25,14 +25,10 @@ import styles from "./PeopleView.module.css";
 const IN_PEEK: SuggestingMode = { active: false, suggest: async () => {}, inPeek: true };
 
 /**
- * People beside the page open, as Notion's People opens from a favorite
- * ⌥-pressed or its "사이드 보기에서 열기" (seen 2026-11-16 in Chrome at
- * 1440, in two tabs at two times: `?p=〈People〉&pm=s`, a 720-wide peek
- * whose bar has "»", "⤢" and the view options on its left and People's
- * "공유 · 링크 · ☆ · ⋯" at 1276, 1342, 1372 and 1402 on its right, with no
- * edit time; under it People's title and views, its tabs 84px in). In the
+ * People beside the page open, from a favorite
+ * ⌥-pressed or its "사이드 보기에서 열기". In the
  * middle of the window where the address says so (`pm=c`). A person opened
- * there takes the peek's place, as Notion's row opened in it; "⤢" opens
+ * there takes the peek's place; "⤢" opens
  * People as its own screen. People's own screen keeps its peek for its
  * people (PeopleView).
  */

@@ -1,21 +1,17 @@
-// The type of a window drawn as a phone's sheet (phoneWindowSheet.ts), as
-// Notion's phone draws its windows' words in the phone's own text sizes: a
-// window's title, words and the names over its fields take the phone's steps,
-// while what a person types in or presses keeps the window's own type (seen
-// 2026-11-18 on a Galaxy A90 in Chrome at 411, light, two tabs at two times,
-// its "팀스페이스 만들기": the title 17/22 → 20/25 at 600, the words under
-// it 14/20 → 17/22, the fields' names 12/16 → 15/20; the name and
-// description fields 14/20 in a 32px box and 80px box, the "팀스페이스
-// 만들기" button 14/16.8 at 500, its "팀스페이스에 대해 알아보기" 14/16.8, all
-// as the desktop's). Each step: a title the title's, 14px to 16px words the
+// The type of a window drawn as a phone's sheet (phoneWindowSheet.ts), in the
+// phone's own text sizes, so it reads at a phone's distance: a window's
+// title, words and the names over its fields take the phone's steps, while
+// what a person types in or presses keeps the window's own type ("팀스페이스
+// 만들기": the title 17/22 → 20/25 at 600, the words under it 14/20 → 17/22,
+// the fields' names 12/16 → 15/20; its fields and buttons as the desktop's).
+// Each step: a title the title's, 14px to 16px words the
 // phone's 17px, 12px and 13px the phone's 15px, so every window made a sheet
 // follows one rule, words added later too.
 //
 // A window that marks itself typed throughout takes the phone's type in its
-// fields and buttons too, a field at least 32px high in 17px words, as
-// Notion's phone drew its new token window (seen once, 2026-11-15 at 402pt,
-// iPhone Safari: its words 17px on 22px, a field's name 17px on 22px at 500,
-// a note under it 15px on 20px, a field 32px high in 17px words).
+// fields and buttons too, a field at least 32px high in 17px words, as the
+// new token window (its words 17px on 22px, a field's name 17px on 22px at
+// 500, a note under it 15px on 20px).
 
 type Step = { size: number; line: number };
 const TITLE: Step & { weight: number } = { size: 20, line: 25, weight: 600 };

@@ -6,6 +6,7 @@ import type { InsertBlocksAutomationAction } from "@/lib/types";
 import type { GraphOperation } from "@/contentGraph";
 import { localEditorOrigin } from "@/lib/blockTextEditing";
 import { createAutomationBlockDraft } from "./automationBlockDraft";
+import { useNativeTiptapAdapter } from "@/components/editor/nativeTiptapReactContext";
 import styles from "./automationActionEditor.module.css";
 
 /** Draft blocks belong to the host's native graph/text/file owners. The button
@@ -15,6 +16,11 @@ export function NativeAutomationBlockDraft({ action, context, ownerId, onChange 
   onChange(action: InsertBlocksAutomationAction): void;
 }) {
   const { t } = useTranslation("databaseView");
+  // Its editor is drawn from the page's adapter as each redraw of the page leaves it: the button's view
+  // draws again only when the button changes, and the one it hands down reads the newest graph without
+  // drawing — a line the box turned into a toggle by "> " stayed drawn a line, and a toggle given a line
+  // inside kept its "empty" hint.
+  const drawn = useNativeTiptapAdapter(context);
   const initializing = useRef(false);
   const [rootId, setRootId] = useState(action.sourceBlockId);
   useEffect(() => {
@@ -42,7 +48,7 @@ export function NativeAutomationBlockDraft({ action, context, ownerId, onChange 
   }, [action.sourceBlockId, context.generation, ownerId]);
   if (!rootId || !context.graph.blocks.some(block => block.id === rootId)) return <div aria-busy="true" />;
   return <div className={styles.blockDraft} data-button-block-draft data-hint={t("blockDraftHint")}>
-    <Editor adapter={context} rootBlockId={rootId} loading={false} showPageStarter={false}
+    <Editor adapter={drawn} rootBlockId={rootId} loading={false} showPageStarter={false}
       onAddParagraph={() => { context.insertChild(rootId); }}
       onAddDatabase={() => { const block = context.insertChild(rootId); if (block) context.database.onChooseDatabase?.({ lineId: block.id, replaceLine: true, create: true }); }} />
   </div>;

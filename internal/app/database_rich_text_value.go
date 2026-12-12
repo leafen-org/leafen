@@ -13,9 +13,8 @@ import (
 
 // normalizeGraphRowValueSpans admits a cell's spans: only a title or text
 // cell has them, and together they spell its value. A title's neighbouring
-// pieces that read alike are joined and an empty one goes, as Notion keeps a
-// page's title (seen 2026-11-10: bold "a", "b", "c", "", "d" reads bold
-// "a", "bcd"); a text cell's pieces stay as written.
+// pieces that read alike are joined and an empty one goes (bold "a", "b",
+// "c", "", "d" reads bold "a", "bcd"); a text cell's pieces stay as written.
 func normalizeGraphRowValueSpans(valueType string, value json.RawMessage, spans []graphTextSpan) ([]graphTextSpan, error) {
 	if valueType == graphValueTypeTitle {
 		spans = joinedGraphTextSpans(spans)
@@ -24,8 +23,7 @@ func normalizeGraphRowValueSpans(valueType string, value json.RawMessage, spans 
 }
 
 // normalizeGraphNameSpans admits a database's name's spans: a title's, its
-// pieces kept as written, as Notion keeps a database's name (seen
-// 2026-11-10: "w241 pieces" and " db" read back two pieces).
+// pieces kept as written ("w241 pieces" and " db" read back two pieces).
 func normalizeGraphNameSpans(value json.RawMessage, spans []graphTextSpan) ([]graphTextSpan, error) {
 	return admitGraphRichTextSpans(graphValueTypeTitle, value, spans)
 }
@@ -59,8 +57,8 @@ func admitGraphRichTextSpans(valueType string, value json.RawMessage, spans []gr
 	if len(spans) == 0 {
 		return nil, nil
 	}
-	// A cell's text keeps the threads left on it, as Notion's (seen
-	// 2026-10-31: a comment on a cell's words marks them); a caption keeps none.
+	// A cell's text keeps the threads left on it (a comment on a cell's words
+	// marks them); a caption keeps none.
 	unmarked := make([]graphTextSpan, len(spans))
 	for index, span := range spans {
 		if span.CommentID != "" && !validCommentIdentifier(span.CommentID) {
@@ -88,10 +86,9 @@ func admitGraphRichTextSpans(valueType string, value json.RawMessage, spans []gr
 		return nil, graphInputError(errorCodeGraphInvalid, "The formatted text doesn't match the text value.")
 	}
 	// One plain piece is the value itself. Plain pieces more than one keep
-	// where they fall, as Notion reads a text value, a caption and a
-	// database's name and description as written (seen 2026-11-10: 100
-	// pieces of 2,000 characters read back 100; "a", "", "b" read back
-	// three).
+	// where they fall in a text value, a caption and a database's name and
+	// description (100 pieces of 2,000 characters read back 100; "a", "", "b"
+	// read back three).
 	if !formatted && len(spans) <= 1 {
 		return nil, nil
 	}
@@ -117,7 +114,7 @@ func validGraphRichText(spans []graphTextSpan, words int) bool {
 }
 
 // graphRichTextFits is the one bound of a rich text's size: what Notion's API
-// writes in one (seen 2026-11-10 for a text property, a caption, a block's
+// writes in one (for a text property, a caption, a block's
 // text and a description: 100 pieces of 2,000 characters, each linking an
 // address of 2,000 characters, are kept whole; a 101st piece is refused). Its
 // words run to the given bound (maxGraphTextCharacters, a title's

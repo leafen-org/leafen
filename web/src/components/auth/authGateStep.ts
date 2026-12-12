@@ -9,7 +9,7 @@ export type AuthGateStep =
   | "signin"
   // A code for the person's agent to approve, this browser signing in (AgentSignInStep.tsx).
   | "agent"
-  // The email and password of a backup sign-in (2026-10-20).
+  // The email and password of a backup sign-in.
   | "email"
   | "signup"
   | "mfa"

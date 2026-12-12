@@ -10,7 +10,7 @@ import { AutomationSearchNone } from "./AutomationSearchNone";
 
 /**
  * A property's mark in a list of properties drawn as the sheet draws its marks — 22px in the icons' colour, as
- * Notion's phone "속성 편집 ⌄" (seen 2026-11-16 on an A90 at 411) — rather than the desktop list's 19.2px grey
+ * a phone's "속성 편집 ⌄" — rather than the desktop list's 19.2px grey
  * (AutomationPropertyMark); any other mark is left as it is.
  */
 function sheetPropertyMark(icon: ReactNode): ReactNode {
@@ -19,8 +19,7 @@ function sheetPropertyMark(icon: ReactNode): ReactNode {
 }
 
 /**
- * An automation's choice list on a phone, as Notion's (seen 2026-11-15 on an
- * A90 at 411: "+ 새 조건", "속성 편집 ⌄" and the data sources): rising from
+ * An automation's choice list on a phone: rising from
  * the screen's foot with its 45px search first, the keys not in it — no
  * keyboard comes up until the search is pressed — and a row per choice, a
  * second grey line under one that has it; picking one closes it, unless it

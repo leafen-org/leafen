@@ -85,8 +85,8 @@ func childPageSidebarSpot(
 }
 
 // childPageBodyOrder lists the sub-pages of a body in reading order: those
-// hanging on its page's title first, as the title stands above the body
-// (Notion's sidebar, seen 2026-11-13), then their blocks, blocks inside
+// hanging on its page's title first, as the title stands above the body,
+// then their blocks, blocks inside
 // other blocks included, and the pages a line lists (lines: those hanging on
 // it, and those with blocks inside it that its words mention, in the order
 // of its words — childPageLines) right where the line stands; a page is

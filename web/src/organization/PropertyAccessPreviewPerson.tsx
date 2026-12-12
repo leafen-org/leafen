@@ -13,8 +13,7 @@ import { AccessPopover } from "./PropertyAccessParts";
 import styles from "./PropertyAccessPreviewPerson.module.css";
 
 /**
- * The preview's "다음 사용자로 미리보기", as Notion's (read 2026-11-18 in
- * Chrome at 1440, dpr 1, dark): a 32px button across the preview, outlined and
+ * The preview's "다음 사용자로 미리보기": a 32px button across the preview, outlined and
  * 8 round, 12 in — the person's 20px face, 8 before the name and the reader's
  * grey "(나)" 4 after it, and a grey 14px ⌄ at the end, shaded under the
  * pointer. It opens a 258px menu 4 under it at its start: a 28px search

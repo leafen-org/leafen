@@ -4,6 +4,8 @@
   "addRelationFirst": "Avval bog‘lanish xususiyatini qo‘shing",
   "choose": "Tanlang",
   "calculate": "Hisoblash",
+  "rollupTargetTypeChangedBand": "Bu jamlanma ko‘rsatadigan xususiyat yangi tur oldi. Tuzatish uchun o‘sha xususiyatni qayta tanlang.",
+  "rollupTargetTypeChangedTip": "Bu jamlanma ko‘rsatadigan xususiyat yangi tur oldi. Tuzatish uchun xususiyatni tahrirlang.",
   "cancelRelationCreation": "Bog‘lanish yaratishni bekor qilish",
   "defaultOptionName": "Variant",
   "formula": "Formula",

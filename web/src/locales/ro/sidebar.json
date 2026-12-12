@@ -50,6 +50,9 @@
   "logOut": "Deconectare",
   "logOutNoEmailTitle": "Te deconectezi de pe acest dispozitiv?",
   "logOutNoEmailBody": "Acest browser este singura cale de acces în acest cont: pentru a reveni, ai nevoie de un alt dispozitiv conectat sau de un cod de la un administrator. Poți seta mai întâi o parolă sau o cheie de acces în Setări → Cont.",
+  "logOutNoEmailBodyApp": "Această aplicație este singura cale de acces la acest cont: pentru a reveni ai nevoie de alt dispozitiv conectat sau de un cod de la un administrator. Poți seta mai întâi o parolă sau o passkey în Setări → Cont.",
+  "logOutWayBackUnreadBody": "Serverul nu poate fi contactat pentru a verifica dacă acest cont are altă cale de acces în afară de acest browser. Dacă nu are niciuna, pentru a reveni ai nevoie de alt dispozitiv conectat sau de un cod de la un administrator.",
+  "logOutWayBackUnreadBodyApp": "Serverul nu poate fi contactat pentru a verifica dacă acest cont are altă cale de acces în afară de această aplicație. Dacă nu are niciuna, pentru a reveni ai nevoie de alt dispozitiv conectat sau de un cod de la un administrator.",
   "remoteSignOutUnresolved": "Ai fost deconectat de pe acest dispozitiv, dar sesiunea de pe server este încă deschisă. Încearcă din nou sau contactează administratorul.",
   "retryRemoteSignOut": "Încearcă din nou",
   "pendingSignOutTitle": "Renunți la modificările nesincronizate?",
@@ -79,6 +82,7 @@
   "quickFind": "Căutare rapidă",
   "shared": "Partajate",
   "sharedPages": "Pagini partajate",
+  "startCollaboration": "Începe colaborarea",
   "templates": "Șabloane",
   "trash": "Coș de gunoi",
   "workspaceActions": "Acțiuni spațiu de lucru",
@@ -153,7 +157,7 @@
   "searchViews": "Caută vizualizări…",
   "openDatabase": "Deschide baza de date",
   "profiles": {
-    "addAccount": "Adaugă un cont",
+    "addAccount": "Adaugă alt cont",
     "thisDevice": "Acest dispozitiv",
     "openOwnSpace": "Deschide spațiul meu pe acest computer",
     "accountOptions": "Opțiuni cont",
@@ -227,6 +231,8 @@
   "membershipAskMessage": "Adaugă un mesaj",
   "membershipAskReason": "Motiv (opțional)",
   "membershipAskBand": "Ești aici ca invitat. Membrii pot folosi întregul spațiu de lucru.",
+  "membershipAskBandNamed": "Ești oaspete în {{workspace}}. Membrii pot folosi întregul spațiu de lucru.",
+  "membershipAskBandSend": "Solicită aderarea",
   "membershipAskSheetTitle": "Cere aderarea la {{workspace}}",
   "closeNewMenu": "Închide meniul Nou",
   "newMenuPage": "Pagină",
@@ -274,5 +280,6 @@
   "manualOrderConfirm": "Folosești sortarea manuală în schimb?",
   "manualOrderConfirmDetail": "Ordinea manuală setată anterior în {{section}} se va pierde.",
   "manualOrderConfirmAction": "Treci la manual",
-  "githubSupport": "Susține Leafen pe GitHub"
+  "githubSupport": "Susține Leafen pe GitHub",
+  "workspaceUnread": "Spații de lucru necitite"
 }

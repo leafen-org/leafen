@@ -7,7 +7,7 @@ import (
 )
 
 // A readable page export shows a linked database whose source lives outside
-// the exported pages as its view shows it, as Notion does. When the person
+// the exported pages as its view shows it. When the person
 // exporting can read the source page, the source, the linked database's
 // views and the source's properties and rows join the inventory; the source
 // page, its row pages and its other views stay out. A relation to a
@@ -15,8 +15,7 @@ import (
 // joins, so its rows show by title and its values reach rollups. A database
 // page exported on its own — in every readable format and as its own
 // Markdown — follows its database's relations so, its own database's too,
-// as Notion's export names a row page's related pages (seen 2026-11-21:
-// "관계: 대상 하나 (https://app.notion.com/p/〈id〉?pvs=21), …"); what the
+// naming a row page's related pages; what the
 // export already takes of its own database, its properties and its row,
 // joins once. Native archives keep refusing such links instead.
 

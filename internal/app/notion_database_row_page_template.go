@@ -100,13 +100,6 @@ func applyNotionDatabaseRowPageTemplate(
 	if fromPage {
 		return copyNotionPageTemplateBody(ctx, app, identity.PrincipalID, source, rowID)
 	}
-	if applies && len(body) == 0 && len(databases) == 0 && len(subPages) == 0 && !application.WithoutBody {
-		if filled, err := rowPageHasBlocks(app, rowID); err != nil {
-			return err
-		} else if !filled {
-			body = databaseTemplateEmptyLine()
-		}
-	}
 	if err := appendNotionDatabaseRowPageBody(ctx, app, ygo, identity, current.Authority, mutationID, body, views); err != nil {
 		return err
 	}

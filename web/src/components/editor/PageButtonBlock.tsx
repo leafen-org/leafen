@@ -1,16 +1,16 @@
 import { useLayoutEffect, useRef, useState } from "react";
-import { useDialog } from "react-aria";
 import type { GraphBlock } from "@/contentGraph";
 import { api } from "@/api";
 import { AutomationActionEditor } from "@/components/automation/AutomationActionEditor";
 import { AutomationFloatingMenus } from "@/components/automation/AutomationActionMenus";
 import { ButtonConfirmationDialog } from "@/components/automation/ButtonConfirmationDialog";
-import { automationActionProblem } from "@/components/automation/automationActionModel";
+import { automationActionsProblem } from "@/components/automation/automationActionsProblem";
 import { i18next } from "@/i18n";
 import { databaseAutomationEditorBounds } from "@/components/database/databaseAutomationPanelModel";
 import { ButtonClickIcon, Settings } from "@/icons/leafen";
 import { WarningFillIcon } from "@/icons/leafen/automationIcons";
-import { buttonActionsRefused, buttonExecutionCanRestart, buttonTargetMissing, buttonRunNoticeText, dispatchButtonClientOutcomes, pageButtonResultFromWire } from "@/lib/buttonExecution";
+import { buttonActionsRefused, buttonExecutionCanRestart, buttonFirstLink, buttonTargetMissing, buttonRunNoticeOffers, buttonRunNoticeText, dispatchButtonClientOutcomes,
+  openButtonLinkAtPress, pageButtonResultFromWire } from "@/lib/buttonExecution";
 import { pageHref } from "@/lib/navigation";
 import { buttonResultRequiresConfirmation } from "@/lib/buttonExecutionContract";
 import { newId } from "@/lib/ids";
@@ -28,6 +28,7 @@ import type { InteractiveAutomationExecuteResponse } from "@/interactiveAutomati
 import { usePageButtonExecutionState } from "./pageButtonExecutionState";
 import { serverHoldsText } from "@/lib/serverTextLacks";
 import { useBlockSetupRequest } from "./blockSetup";
+import { focusNextFrame } from "./focus";
 import styles from "./editorStyles.generated.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { useFocusWhenLayerJoins } from "@/lib/popoverLayer";
@@ -67,7 +68,7 @@ function actionProperties(adapter: NativeEditorGraphAdapter): DbProperty[] {
 }
 
 /**
- * A page's button, as Notion's (seen 2026-10-06): made from the "/" menu it
+ * A page's button: made from the "/" menu it
  * opens its settings — its name, when it runs and its actions — and the gear
  * beside it opens them again; pressed, the server runs its actions, asking
  * first where one says to, and blocks it adds go right under it.
@@ -81,8 +82,10 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
   const [openWarned, setOpenWarned] = useState<boolean | null>(null);
   // Closed, a step naming an add step that isn't before it keeps naming it (automationStepResults.ts).
   const closeSetup = () => { setSetupOpen(false); setOpenWarned(null); };
-  // A new button's settings open without taking the keys; opened by a press
-  // they put them in its name, as Notion's (seen 2026-11-01).
+  // A new button's settings open without taking the keys. Opened by a press —
+  // its pill or its gear — they put them in its name only while it has none;
+  // a named button's leave them on what was pressed, the next key going
+  // nowhere and ringing it, whether it has actions or not.
   const [nameKeys, setNameKeys] = useState(true);
   const { running, setRunning, challenge, setChallenge, run } = usePageButtonExecutionState(block.id);
   const name = typeof block.content.label === "string" ? block.content.label : "";
@@ -92,19 +95,24 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
   // Its block, whose room says where the settings open (useSetupFloats), and the button they open from.
   const roomRef = useRef<HTMLDivElement>(null), pillRef = useRef<HTMLButtonElement>(null);
   const floats = useSetupFloats(roomRef, setupOpen && writable);
-  useBlockSetupRequest(block.id, () => {
+  // Made from "/" with Enter, the next key goes before the page title's first letter, the page left where it is, as
+  // the windows other blocks open from "/" put it (BlockEmptyPopover); chosen by a press on the menu's row it goes
+  // nowhere.
+  useBlockSetupRequest(block.id, (ask) => {
     if (!writable) return;
     setNameKeys(false);
     setSetupOpen(true);
+    const slash = ask.slashKey;
+    if (slash) focusNextFrame(() => ({ titleStart: slash.pageId }));
   });
   const openSetup = () => {
-    setNameKeys(true);
+    setNameKeys(!name.trim());
     setSetupOpen(true);
   };
   // Pressed to run, a button with the confetti click effect throws its paper
   // from its middle at once — before its actions run and whether or not they
   // ask first, so once a press; one with nothing it can run opens its settings
-  // with none, as Notion's (seen 2026-12-06 in two tabs).
+  // with none.
   const press = () => {
     const box = pillRef.current?.getBoundingClientRect();
     if (box && buttonClickEffect(block) === "confetti") confettiBurst({ x: box.left + box.width / 2, y: box.top + box.height / 2 });
@@ -133,6 +141,8 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
       if (writable) openSetup();
       return;
     }
+    // Its first step's link opens at the press, before the server runs the rest.
+    const linkAtPress = !confirmationToken && !cancel && openButtonLinkAtPress(actions);
     setRunning(true);
     try {
       // The server runs the actions it has, so the ones just set reach it first.
@@ -146,7 +156,8 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
       if (!adapter.isCurrent() || adapter.signal.aborted || adapter.readOnly) return;
       const executionId = run.current ?? newId();
       run.current = executionId;
-      const phase: NonNullable<typeof run.phase> = run.phase ?? { inserted: [], created: 0, edited: 0, tasks: true, first: "", canUndo: false, lastWindow: "", outcomes: [] };
+      const phase: NonNullable<typeof run.phase> = run.phase
+        ?? { inserted: [], created: 0, edited: 0, tasks: true, unchanged: false, first: "", canUndo: false, lastWindow: "", outcomes: [], failed: false };
       run.phase = phase;
       const observe = async (response: InteractiveAutomationExecuteResponse) => {
         const result = pageButtonResultFromWire(response, executionId);
@@ -160,6 +171,8 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
           phase.outcomes.push(...outcomes); phase.lastWindow = window;
         }
         phase.canUndo ||= response.canUndo === true;
+        phase.unchanged ||= response.effects?.unchanged === true;
+        phase.failed ||= response.failed === true;
       };
       const response = await api.executePageButton(adapter.session, adapter.pageId, block.id,
         { executionId, ...(confirmationToken ? { confirmationToken } : {}), ...(cancel ? { cancel: true } : {}) }, adapter.signal, observe);
@@ -170,22 +183,26 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
       if (phase.inserted.length || created) {
         await adapter.graphSync?.reread();
         // Pages the run made, such as a draft's database copied below the
-        // button, join the page list and sidebar as Notion's do.
+        // button, join the page list and sidebar.
         void adapter.moveContext?.onPagesChanged?.()?.catch(() => undefined);
       }
       if (!adapter.isCurrent()) return;
-      // The blocks it put on the page are counted as Notion's notice counts
-      // them, those inside another it put there not (seen 2026-11-13: a
-      // toggle with a line in it, a line and a sub-page, "블록 3개").
+      // The blocks it put on the page are counted in its notice, those inside
+      // another it put there not (a toggle with a line in it, a line and a
+      // sub-page: "블록 3개").
       const inserted = topInsertedBlocks(adapter, phase.inserted);
-      // Pages it made or changed are what it says, with the first to open, as
-      // Notion's (seen 2026-11-03); blocks alone, how many, to undo.
-      const pagesNotice = buttonRunNoticeText(created, phase.edited, phase.tasks);
+      // Pages it made or changed are what it says, with the first to open;
+      // blocks alone, how many, to undo.
+      const pagesNotice = buttonRunNoticeText(created, phase.edited, phase.tasks, phase.unchanged && !phase.inserted.length);
       const first = phase.first;
-      if (pagesNotice) {
+      // One that opened a page, a form or a link says what it did alone, or with the way to the page it changed (buttonRunNoticeOffers).
+      const offers = buttonRunNoticeOffers(phase.outcomes, linkAtPress);
+      // A webhook of it that didn't go through says the run failed in place of what it did, as a database button's.
+      if (phase.failed) toast?.notify(blockItemText("button.failed"));
+      else if (pagesNotice) {
         toast?.notify(pagesNotice, "default", [
-          ...(first ? [{ icon: "open" as const, label: blockItemText("button.open"), onClick: () => router.push(pageHref(first)) }] : []),
-          ...(phase.canUndo ? [{ icon: "undo" as const, label: blockItemText("undo"), onClick: async () => {
+          ...(first && offers.open ? [{ icon: "open" as const, label: blockItemText("button.open"), onClick: () => router.push(pageHref(first)) }] : []),
+          ...(phase.canUndo && offers.undo ? [{ icon: "undo" as const, label: blockItemText("undo"), onClick: async () => {
             if (!adapter.isCurrent() || adapter.readOnly || !adapter.session) return;
             try {
               await api.executePageButton(adapter.session, adapter.pageId, block.id, { executionId, undo: true }, adapter.signal);
@@ -195,6 +212,7 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
           } }] : []),
         ]);
       } else if (inserted) {
+        // Its "실행 취소" takes the blocks away and says nothing more.
         toast?.notify(blockItemText("button.inserted", { count: inserted }), "default", phase.canUndo ? {
           label: blockItemText("undo"), onClick: async () => {
             if (!adapter.isCurrent() || adapter.readOnly || !adapter.session) return;
@@ -203,13 +221,12 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
               if (!adapter.isCurrent()) return;
               await adapter.graphSync?.reread();
               if (run.current === executionId) { run.current = null; run.phase = undefined; setChallenge(null); }
-              toast.notify(blockItemText("button.undone"));
             } catch (error) { if (adapter.isCurrent()) toast.notify(heldRefusalReason(error) || blockItemText("button.undoFailed"), "error"); }
           },
         } : undefined);
       }
       run.phase = undefined;
-      dispatchButtonClientOutcomes(phase.outcomes, { navigate: router.push });
+      dispatchButtonClientOutcomes(phase.outcomes, { navigate: router.push }, linkAtPress);
       if (buttonResultRequiresConfirmation(result)) { setChallenge(result); return; }
       run.current = null;
       setChallenge(null);
@@ -228,15 +245,14 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
   }
 
   // A button with nothing to do, or an action lacking what it needs, says so
-  // by a red mark and the first lack's words, and a press opens its settings,
-  // as Notion's (seen 2026-10-31, 2026-11-01) — an edit naming an add step
-  // moved after it too, from the moment the settings close (seen 2026-12-04
-  // in two tabs). While its settings are open the mark stays as long as an
+  // by a red mark and the first lack's words, and a press opens its settings
+  // — an edit naming an add step moved after it too, from the moment the
+  // settings close. While its settings are open the mark stays as long as an
   // action there shows what it lacks — one saved so when they opened — and
   // goes as that is mended; a new button's, one with no action, and an
-  // action added there leave it off until they close (Notion's, seen
-  // 2026-11-21 reopened in two tabs).
-  const actionProblem = actions.map((action) => automationActionProblem(action, undefined, undefined, actions)).find((key): key is string => Boolean(key));
+  // action added there leave it off until they close.
+  // A formula that can't run counts, as its card in the settings marks it.
+  const actionProblem = automationActionsProblem(actions, "page_button", actionProperties(adapter));
   const problem = actions.length === 0 ? "blockItem:button.noActions" : actionProblem;
   const idle = Boolean(problem);
   const marked = setupOpen ? openWarned ?? Boolean(actionProblem) : idle;
@@ -248,7 +264,7 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
     <div className={styles.buttonBlock}>
       <button ref={pillRef} type="button" className={styles.buttonAction} aria-busy={running || undefined}
         data-unnamed={name.trim() ? undefined : "true"} data-icon-tip={problem && marked && writable ? i18next.t(problem) : undefined}
-        data-tip-keys={marked && writable ? blockItemText("button.clickToEdit") : undefined}
+        data-tip-keys={marked && writable ? blockItemText("button.clickToEdit") : undefined} data-button-link={buttonFirstLink(actions)}
         disabled={!writable || !adapter.session || running} onClick={() => { if (idle) openSetup(); else press(); }}>
         <PageButtonIcon adapter={adapter} block={block} /><span className={styles.buttonLabel}>{label}</span>
         {marked ? <WarningFillIcon className={styles.buttonIdleMark} size="small" aria-hidden="true" /> : null}
@@ -264,10 +280,10 @@ export function ButtonBlock({ adapter, block }: { adapter: NativeEditorGraphAdap
   </div>;
 }
 
-// The settings open in the page under the button, as Notion's do, and close
-// with "Done" or the gear alone: Escape and a press elsewhere leave them
-// open, as Notion's (seen 2026-11-04). In a block too narrow for them they
-// open over the page instead, which a press beside closes (PageButtonSetupFloating).
+// The settings open in the page under the button, and close with "Done" or
+// the gear alone: Escape and a press elsewhere leave them open. In a block
+// too narrow for them they open over the page instead, which a press beside
+// closes (PageButtonSetupFloating).
 function ButtonSetup({ adapter, block, name, nameKeys, actions, pages, properties, onName, onActions, onWarnings, onClose }: {
   adapter: NativeEditorGraphAdapter; block: GraphBlock;
   name: string; nameKeys: boolean; actions: AutomationAction[]; pages: Page[];
@@ -275,12 +291,14 @@ function ButtonSetup({ adapter, block, name, nameKeys, actions, pages, propertie
   onName(name: string): void; onActions(actions: AutomationAction[]): void; onWarnings(shown: boolean): void; onClose(): void;
 }) {
   const panelRef = useRef<HTMLDivElement>(null), nameRef = useRef<HTMLInputElement>(null);
-  const { dialogProps } = useDialog({ "aria-label": blockItemText("button.configure") }, panelRef);
+  // Where its name doesn't take the keys, the focus stays where it was (ButtonBlock's nameKeys):
+  // a dialog that took it for itself as it opened would leave nothing pressed to ring.
   // Opened by a press, its name takes the keys as it opens — over the page, once that layer is ready for it.
   const whenLayerJoins = useFocusWhenLayerJoins();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => { if (nameKeys) whenLayerJoins(() => nameRef.current?.focus()); }, []);
-  return <div ref={panelRef} className={styles.buttonConfig} {...dialogProps} data-page-button-setup data-block-panel>
+  return <div ref={panelRef} className={styles.buttonConfig} role="dialog" aria-label={blockItemText("button.configure")} tabIndex={-1}
+    data-page-button-setup data-block-panel>
     <div className={styles.buttonConfigTitle}>
       <PageButtonIcon adapter={adapter} block={block} picker />
       <input ref={nameRef} className={styles.buttonConfigName} value={name} placeholder={blockItemText("button.newButton")}
@@ -290,7 +308,7 @@ function ButtonSetup({ adapter, block, name, nameKeys, actions, pages, propertie
     <div className={styles.buttonConfigWhen}><ButtonClickIcon size="small" aria-hidden="true" />{blockItemText("button.clicked")}</div>
     <div className={styles.buttonConfigLink} aria-hidden="true" />
     <div className={styles.buttonConfigLabel}>{blockItemText("button.actions")}</div>
-    {/* Its menus float over the page, as Notion's "작업 추가" list does (seen 2026-11-02), not cut by the setup's bottom. */}
+    {/* Its menus float over the page, as the "작업 추가" list does, not cut by the setup's bottom. */}
     <AutomationFloatingMenus.Provider value={true}>
     <AutomationActionEditor surface="page_button" bounds={databaseAutomationEditorBounds} actions={actions} newWhenEmpty
       pages={pages} properties={properties} draftContext={adapter} draftOwnerId={block.id}

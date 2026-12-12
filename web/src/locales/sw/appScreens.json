@@ -131,11 +131,12 @@
     "prepare": "Andaa hazina yangu",
     "masterNote": "Nenosiri lako mkuu ni tofauti na nenosiri lako la Leafen, na ukilisahau hakuna anayeweza kulirejesha.",
     "prepared": "Imeandaliwa kwa {{email}} · hadi {{until}}",
-    "steps": {
-      "item1": "Kwenye skrini ya kuingia ya programu ya Bitwarden, chagua ‘Seva yako mwenyewe’ na uweke anwani ya seva iliyo juu.",
-      "item2": "Chini ya ‘Unda akaunti’, tumia barua pepe hii na uchague nenosiri mkuu jipya.",
+    "signupSteps": {
+      "item1": "Bonyeza ‘Unda akaunti katika hazina ya wavuti’ hapa chini na uchague nenosiri kuu jipya la barua pepe hii.",
+      "item2": "Kwenye skrini ya kuingia ya programu ya Bitwarden, chagua ‘Inayohudumiwa binafsi’ na uweke anwani ya seva iliyo juu.",
       "item3": "Ingia kwa barua pepe hiyo na nenosiri kuu."
     },
+    "makeAccount": "Unda akaunti katika hazina ya wavuti",
     "otherEmail": "Tumia barua pepe nyingine",
     "made_one": "{{email}} · imeundwa {{date}} · kitu {{count}}",
     "made_other": "{{email}} · imeundwa {{date}} · vitu {{count}}",
@@ -148,7 +149,7 @@
     "resetWarning": "Kila kitu katika hazina kitafutwa kabisa, hakiwezi kurudishwa. Tumia hii tu ikiwa umesahau nenosiri lako kuu.",
     "resetConfirm": "Futa",
     "keep": "Iache",
-    "footnote": "Ikiwa programu za Bitwarden haziwezi kuunganisha, ‘Fungua bila kuingia’ lazima iwe imewashwa katika Mipangilio → Seva → Programu → Matumizi ya hazina. Msimamizi wa seva anaweza kuiwasha.",
+    "footnote": "Ikiwa programu za Bitwarden haziwezi kuungana, ‘Fungua bila kuingia’ inahitaji kuwa imewashwa katika Usimamizi wa seva → Katalogi ya programu → Matumizi ya hazina. Msimamizi wa seva anaweza kuiwasha.",
     "loading": "Inapakia…",
     "noOrganization": "Hazina hutumika ndani ya shirika; ifungue kutoka kwenye mojawapo ya nafasi zake za kazi.",
     "shared": "Hazina zilizoshirikiwa",
@@ -306,6 +307,7 @@
       "lossKept": "Faili ambazo Leafen haihifadhi (SVG, HTML, faili tupu)",
       "lossKeptWhy": "Haijahamishwa"
     },
+    "obsidianTitle": "Obsidian (Uhifadhi wa Mbali)",
     "obsidianSteps": {
       "item1": "Sakinisha Remotely Save kutoka programu-jalizi za jamii za Obsidian na uchague WebDAV kama huduma ya mbali.",
       "item2": "Weka anwani iliyo hapa chini kama anwani ya seva, jina la mtumiaji na nenosiri la programu kwenye sehemu za jina la mtumiaji na nenosiri, aina ya uthibitishaji basic, na kina ‘only supports depth 1’.",
@@ -347,6 +349,7 @@
     "unsaved": "Haijahifadhiwa",
     "notSaved": "Haikuhifadhiwa",
     "notSavedNotice": "Imeshindwa kuhifadhi faili. Jaribu tena.",
+    "printFailed": "Imeshindwa kuchapisha. Jaribu tena.",
     "select": "Chagua"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Tenganisha",
     "connected": "Imeunganishwa kwa barua pepe yako na tokeni ya API.",
     "notConnected": "Unganisha akaunti yako kwa barua pepe yako na tokeni ya API.",
-    "credentialsOff": "Msimamizi lazima kwanza aruhusu watu kuunganisha akaunti kwenye programu hii (mipangilio ya programu katika Mipangilio › Seva › Programu).",
+    "credentialsOff": "Msimamizi lazima kwanza awawezeshe watu kuunganisha akaunti kwenye programu hii (mipangilio ya programu katika Usimamizi wa seva → Katalogi ya programu).",
     "credentialsMissing": "Unganisha akaunti yako ya Confluence kwanza.",
     "load": "Onyesha nafasi",
     "loadingSpaces": "Inasoma nafasi za tovuti…",
@@ -608,11 +611,21 @@
     "printFailed": "Imeshindwa kuchapisha",
     "downloadFailed": "Imeshindwa kupakua",
     "openElsewhere": "Faili nyingine hufunguliwa kutoka kurasa zake: dirisha hili huhariri faili uliyofungua hapa.",
+    "newElsewhere": "Hati mpya huundwa katika Maktaba ya Leafen → Hati, kwa “Hati mpya”: dirisha hili huhariri faili uliyofungua hapa.",
     "exportElsewhere": "Fomati zingine haziwezi kuhamishwa kutoka hapa. Pakua faili kutoka ukurasa wake, au ichapishe ili uihifadhi kama PDF."
   },
   "outsideAddress": {
-    "administrator": "Washa Tailscale (anwani ya umma bila malipo) chini ya Mipangilio → Seva → Ufikiaji kutoka nje: Leafen hupata anwani ya https, na hii hubadilika kuwa hiyo.",
-    "member": "Msimamizi wa seva akisha washa Mipangilio → Seva → Ufikiaji kutoka nje, Leafen huwa na anwani ya https na hii hubadilika kuwa hiyo. Mwombe afanye hivyo.",
+    "administrator": "Washa Tailscale (anwani ya umma bila malipo) katika Usimamizi wa seva → Ufikiaji kutoka nje: Leafen itapata anwani ya https, na hii itabadilika kuwa hiyo.",
+    "member": "Msimamizi wa seva akishawasha Usimamizi wa seva → Ufikiaji kutoka nje, Leafen itakuwa na anwani ya https na hii itabadilika kuwa hiyo. Mwombe afanye hivyo.",
     "turnOn": "Washa ufikiaji kutoka nje"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Faili imeharibika au si hati ya PDF.",
+      "docx": "Faili imeharibika au si hati ya Word.",
+      "pptx": "Faili imeharibika au si wasilisho la PowerPoint.",
+      "hangul": "Faili imeharibika au si hati ya Hangul."
+    },
+    "next": "Ipakue ili uifungue na programu nyingine."
   }
 }

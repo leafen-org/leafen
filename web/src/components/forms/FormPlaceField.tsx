@@ -17,8 +17,7 @@ function formPlaceAnswer(value: unknown): PlacePropertyValue | null {
 }
 
 /**
- * A place question as Notion's form asks it (seen 2026-11-02: "응답자의
- * 답변" with ⇕, as a date's): the field holds the place as a value shows
+ * A place question: the field holds the place as a value shows
  * it (placePropertySummary); opened, the place picker hangs under it, Leafen's — the
  * point picked on the map, its name and address typed, and a search by name
  * where the server has a place search provider and the form can ask it

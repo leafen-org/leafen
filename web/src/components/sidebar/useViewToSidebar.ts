@@ -7,9 +7,9 @@ import { SIDEBAR_HOME_TAB, addSidebarView, canAddSidebarView, newSidebarTabId } 
 import { useSidebarLayout } from "./useSidebarLayout";
 
 /**
- * A view tab's "사이드바에 보기 추가", as Notion's (seen 2026-11-03): the
+ * A view tab's "사이드바에 보기 추가": the
  * view's rows become a section after the sidebar's shown sections, headed
- * "〈보기〉 · 〈데이터베이스〉" (sidebarViewHeading). None where nobody is signed
+ * "〈보기〉 · 〈데이터베이스〉", or the database alone for a view never named (sidebarViewHeading). None where nobody is signed
  * in, the page holding the database is unknown, or the sidebar's layout isn't
  * read yet; a tab already holding its ten views says so.
  */
@@ -31,8 +31,7 @@ export function useViewToSidebar(holderPageId: string | undefined) {
 }
 
 /**
- * Why a view can't become a sidebar section, as Notion dims its row and says
- * in a tip (seen 2026-11-15 at 1440, the same view switched between layouts):
+ * Why a view can't become a sidebar section:
  * a board, or a table, list, gallery or timeline grouped, because grouped
  * views aren't taken there; a calendar or a map, because its kind isn't. An
  * ungrouped table, list, gallery, timeline or feed may be added.
@@ -47,11 +46,8 @@ export function sidebarViewRefusal(view: Pick<GraphView, "type" | "config">): Si
 
 /**
  * Whether a view's "사이드바에 보기 추가" is dimmed, and the tip saying why
- * where there is one: a form's, a chart's or a dashboard's row faded (seen
- * 2026-11-06), a grouped view's, a calendar's or a map's with its reason
+ * where there is one: a form's, a chart's or a dashboard's row faded, a grouped view's, a calendar's or a map's with its reason
  * (sidebarViewRefusal) — a view tab's menu and a dashboard widget's alike
- * (seen 2026-11-15 at 1440, in two tabs: a widget's chart, board and
- * calendar dimmed in Edit mode and out of it, its table and list not).
  */
 export function sidebarViewDimmed(view: Pick<GraphView, "type" | "config">, labels: Parameters<typeof sidebarRefusalLabel>[1]) {
   const refusal = sidebarViewRefusal(view);

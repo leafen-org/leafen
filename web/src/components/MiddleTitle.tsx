@@ -3,17 +3,14 @@ import { appReadsFromRight, wordsDirection, wordsReadBothWays } from "@/lib/text
 import styles from "./MiddleTitle.module.css";
 
 // The end of a long title kept whole: its last 24 letters, half of a shorter
-// one (Notion's, seen 2026-11-12: 52 + 24, 69 + 24, 18 + 19 letters).
+// one.
 const KEPT_END = 24;
 
 /**
  * Whether each drawn title fits its line, read for every title at once after
  * a layout (one observer for all, its reads before its writes, so a list of
  * them is laid out again once). A title that fits reads whole, its words
- * drawn once in place of the two pieces (`data-fits`), as Notion's list draws
- * such a title in one piece (seen 2026-12-05 in its @ menu at 1440: "… — fund
- * room" whole on a 278 line, where the end held to half of it, 139, cut it to
- * "fund ro…").
+ * drawn once in place of the two pieces (`data-fits`).
  */
 let fitWatch: ResizeObserver | null = null;
 function watchFit(title: HTMLElement) {
@@ -30,8 +27,7 @@ function watchFit(title: HTMLElement) {
 }
 
 /**
- * A page's title in what a search found, as Notion's lists that find pages by
- * their words draw it — the move list's and the @ menu's (seen 2026-11-12):
+ * A page's title in what a search found — the move list's and the @ menu's:
  * on one line, too long, its start is cut with "…" and its end stays, at most
  * half the line wide and cut with "…" itself past that. A title that fits
  * reads whole, in one piece (watchFit). A list not searched

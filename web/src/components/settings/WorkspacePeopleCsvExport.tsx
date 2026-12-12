@@ -6,6 +6,7 @@ import { useOptionalProductToast } from "@/lib/productToast";
 import type { Session, Workspace } from "@/types";
 import { styles } from "../account/accountSettingsStyles";
 import { triggerBrowserFileDownload } from "@/lib/browserFileDownload";
+import { GuideNameMark } from "@/components/GuideHelp";
 
 /** Downloads the workspace's members and guests as CSV at once. */
 function useWorkspacePeopleCsvDownload(session: Session, workspace: Workspace) {
@@ -29,8 +30,7 @@ function useWorkspacePeopleCsvDownload(session: Session, workspace: Workspace) {
 }
 
 /**
- * "〈워크스페이스〉의 모든 멤버와 게스트를 CSV로 내보내기", as Notion's 일반 →
- * 내보내기 (seen 2026-10-11): the button downloads the file at once.
+ * "〈워크스페이스〉의 모든 멤버와 게스트를 CSV로 내보내기": the button downloads the file at once.
  */
 export function WorkspacePeopleCsvExport({ session, workspace }: { session: Session; workspace: Workspace }) {
   const { t } = useTranslation("workspaceSettingsDialog");
@@ -38,7 +38,7 @@ export function WorkspacePeopleCsvExport({ session, workspace }: { session: Sess
   return (
     <div className={styles.securityRow} data-workspace-people-csv>
       <div className={styles.securityInstruction}>
-        <strong>{t("peopleCsvMembers")}</strong>
+        <strong>{t("peopleCsvMembers")}<GuideNameMark place="exporting" /></strong>
         <span>{t("peopleCsvDescription")}</span>
       </div>
       <button type="button" className={styles.secondaryButton} disabled={csv.busy} onClick={() => void csv.download()}>
@@ -48,7 +48,7 @@ export function WorkspacePeopleCsvExport({ session, workspace }: { session: Sess
   );
 }
 
-/** The same download from 사람's tab row, as Notion's export icon there (seen 2026-10-12). */
+/** The same download from 사람's tab row. */
 export function WorkspacePeopleCsvIconButton({ session, workspace, className }: {
   session: Session;
   workspace: Workspace;

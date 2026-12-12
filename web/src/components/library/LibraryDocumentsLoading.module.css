@@ -1,0 +1,74 @@
+/* The documents' gray rows while the list reads: each row the table's own
+   row (52px, its line under it) with its marks where a document's stand —
+   the kind's 20px square 32px into the name's column, as a row's open button
+   puts it, the name's 12px bar over the words' 10px one; the page's 16px
+   square and bar, the creator's 20px circle and bar, and the time's bar 8px
+   into their columns — rounded in the hover gray, as the search window's
+   gray rows are. */
+.rows {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The element in the selector outranks LibraryView.module.css .nameColumn on the same element
+   whatever order the stylesheets load in. */
+span.name {
+  gap: 6px;
+  padding-inline: 32px 24px;
+}
+
+.kind,
+.icon,
+.avatar,
+.title,
+.preview,
+.bar {
+  flex: none;
+  background: var(--bg-hover);
+}
+
+.kind {
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 5px;
+}
+
+.icon {
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: 4px;
+}
+
+.avatar {
+  inline-size: 20px;
+  block-size: 20px;
+  border-radius: 50%;
+}
+
+.names {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+}
+
+.title,
+.preview,
+.bar {
+  max-inline-size: 100%;
+  border-radius: 5px;
+}
+
+.title {
+  block-size: 12px;
+}
+
+.preview {
+  block-size: 10px;
+}
+
+.bar {
+  flex: 0 1 auto;
+  block-size: 12px;
+}

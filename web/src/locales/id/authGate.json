@@ -92,7 +92,7 @@
   "setupTitle": "Selamat datang di Leafen",
   "setupBody": "Pilih nama Anda dan Anda sudah masuk. Sebagai orang pertama di sini, Anda yang mengelola Leafen ini.",
   "setupBodyCode": "Pilih nama Anda, masukkan kode penyiapan, lalu mulai. Sebagai orang pertama di sini, Anda yang mengelola Leafen ini.",
-  "setupBackupsOff": "Pencadangan terjadwal saat ini nonaktif: setelah masuk, aktifkan di Pengaturan → Server → Pencadangan.",
+  "setupBackupsOff": "Pencadangan terjadwal untuk saat ini nonaktif: setelah Anda masuk, aktifkan di Admin server → Pencadangan.",
   "setupCode": "Kode penyiapan",
   "setupCodeRequired": "Masukkan kode penyiapan.",
   "setupCta": "Lanjutkan",
@@ -106,6 +106,13 @@
   "passwordMismatch": "Kedua kata sandi berbeda.",
   "changePasswordCta": "Ubah kata sandi dan lanjutkan",
   "signOutInstead": "Keluar",
+  "authorizationFailed": {
+    "title": "Tidak dapat menghubungkan aplikasi",
+    "client": "Aplikasi tidak mengirim ID klien, atau ID tersebut tidak terdaftar di server ini. Beri tahu pengembang aplikasi.",
+    "redirect": "Alamat tujuan kembali yang diminta aplikasi tidak ada atau bukan alamat yang terdaftar untuknya. Beri tahu pengembang aplikasi.",
+    "capacity": "Server ini tidak punya ruang untuk aplikasi agen lain saat ini. Coba lagi nanti, atau tanyakan kepada administrator server.",
+    "cancel": "Batalkan"
+  },
   "notionConsent": {
     "titlePending": "Hubungkan aplikasi",
     "title": "Hubungkan {{client}}",
@@ -192,7 +199,7 @@
     "later": "Nanti",
     "open": "Buka"
   },
-  "serverAdminSeesAll": "Administrator server ini dapat melihat semua yang ada di server.",
+  "serverAdminSeesAll": "Administrator server ini mengelola akun dan cara orang masuk, serta mencadangkan seluruh server.",
   "deviceCodeTitle": "Masuk dengan kode",
   "deviceCodeHint": "Di perangkat yang sudah masuk, pilih nama ruang kerja di bilah sisi → Tambahkan perangkat untuk mendapatkan kode dan QR.",
   "deviceCodeNoDevice": "Tidak ada perangkat yang masuk?",
@@ -400,6 +407,7 @@
   "setupRestoreManual": "Saat server dimulai lagi, server akan terbuka dengan konten yang dipulihkan. Tutup server atau aplikasi lalu buka kembali. Setelah aktif kembali, browser ini masuk sebagai akun pemilik server.",
   "setupRestoreManualApp": "Server akan terbuka dengan data yang telah dipulihkan saat dimulai lagi. Tutup aplikasi dan buka kembali. Setelah aktif kembali, aplikasi ini akan masuk sebagai akun pemilik server.",
   "setupRestoreClosed": "Server ini sudah disiapkan. Masuk.",
+  "setupRestoreRefusedAtStart": "Tidak dapat memulihkan pencadangan: saat server mulai lagi, versi ini tidak dapat membuka data yang tersimpan dalam pencadangan, sehingga tidak ada yang dipulihkan. Pilih pencadangan lain, atau siapkan server ini tanpa pencadangan.",
   "setupRestoreFolderUnreadable": "Tidak dapat membaca folder itu. Periksa jalur lengkapnya.",
   "setupRestoreFolderUnreadableContainer": "Tidak dapat membaca folder itu. Server ini berjalan di dalam container, jadi tidak bisa membaca jalur di komputer ini. Masukkan jalur di dalam {{folder}}, tempat yang di-mount untuk cadangan.",
   "setupRestoreFolderUnreadableDevice": "Tidak dapat membaca folder itu. Pilih folder itu lagi.",

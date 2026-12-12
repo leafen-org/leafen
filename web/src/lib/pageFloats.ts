@@ -1,4 +1,5 @@
 import { type RefObject, useLayoutEffect } from "react";
+import { holdHoverUntilPointerMoves } from "./pointerHover";
 
 /**
  * The page area (AppShell's .main) stacks on its own, so the browser keeps
@@ -12,20 +13,37 @@ import { type RefObject, useLayoutEffect } from "react";
  * Stacked so, whatever the page draws lies under all that lies beside or over
  * it: the sidebar, the band above the page, a window or menu drawn on the
  * body. What it draws to float out over those — a window, menu or tip drawn
- * in the page rather than on the body, a screen over the whole window, the
- * find bar at the window's corner, a drag's copy where the browser has no
- * top layer for it, the choosing box carried past the page — holds the page
- * area in the window's own stacking while it does (data-page-floats on the
- * body), so it lies over them as before.
+ * in the page rather than on the body, a screen over the whole window, a
+ * drag's copy where the browser has no top layer for it, the choosing box
+ * carried past the page — holds the page area in the window's own stacking
+ * while it does (data-page-floats on the body), so it lies over them as
+ * before.
  * Letting go of it, or taking it again, has the browser go through the page
  * once (some 0.5 s at CPU ×4 on that page): most of these never come on such
- * a page, and the menus mostly are drawn on the body.
+ * a page, and the menus mostly are drawn on the body. A box a page opens
+ * often, the find bar at the window's corner, is drawn on the body instead
+ * (floatHost).
  */
 const holders = new Set<object>();
 const PAGE = "[data-app-main]";
 
 function sync() {
   document.body.toggleAttribute("data-page-floats", holders.size > 0);
+}
+
+/**
+ * Where a box that the page drawn at `inPage` opens over the window is drawn:
+ * the body, beside the page area, when the page is drawn in it — there the box
+ * lies over the sidebar and the panel docked beside the page while the page
+ * area keeps its own stacking, as no hold changes it (a find bar held it on a
+ * page of 30,000 lines: some 130 ms more at each open and 100 at each close,
+ * on a modest laptop's processor). The band above the page (--topbar-height) is the
+ * window's own, set on the root and the body, so a box there stands under it
+ * as it did in the page area. Null, in its place, for a page drawn elsewhere
+ * (a peek's, a published site's), whose stacking and colours it keeps.
+ */
+export function floatHost(inPage: Element | null | undefined): HTMLElement | null {
+  return inPage?.closest(PAGE) ? document.body : null;
 }
 
 /** Holds the page area in the window's own stacking until the returned call. */
@@ -83,13 +101,18 @@ export function pageBox(element: Element | null | undefined): DOMRect | null {
 }
 
 const LAYERS = {};
+let chosenOpen = false;
 /**
  * The windows, menus and tips open now (overlayLayer.ts): the body says
  * whether any is (data-layer-open), and one drawn in the page area rather
  * than on the body holds it — over the sidebar, over a window drawn on the
- * body before it, as it lay.
+ * body before it, as it lay. `chosen`: whether a window, menu or picker is
+ * among them (a tip is not); the last of those gone, what a pointer brings
+ * out under it waits for the pointer to move (holdHoverUntilPointerMoves).
  */
-export function markOpenLayers(drawn: ReadonlyArray<Element | null | undefined>) {
+export function markOpenLayers(drawn: ReadonlyArray<Element | null | undefined>, chosen = drawn.length > 0) {
+  if (chosenOpen && !chosen) holdHoverUntilPointerMoves();
+  chosenOpen = chosen;
   document.body.toggleAttribute("data-layer-open", drawn.length > 0);
   const inPage = drawn.some((element) => element?.isConnected && element.closest(PAGE) !== null);
   if (inPage === holders.has(LAYERS)) return;

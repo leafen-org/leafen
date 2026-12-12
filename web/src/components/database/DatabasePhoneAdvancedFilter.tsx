@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Copy, Plus, RepeatIcon, StackPlusIcon, Trash } from "@/icons/leafen";
+import { Copy, Plus, RepeatIcon, SquareOnSquarePlusIcon, Trash } from "@/icons/leafen";
 import type { DbProperty, FilterGroup, FilterOperator, ViewFilter } from "@/lib/types";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetHeadButton, PhoneSheetRow, PhoneSheetTone, phoneSheetStyles as sheetStyles } from "../shell/PhoneSheet";
 import { PhoneChoiceSheet } from "./DatabasePhonePickers";
@@ -14,8 +14,8 @@ import { databaseViewLabels } from "./databaseViewLabels";
 import { filterGroupAt, filterRuleCount, updateFilterGroupAt } from "./databaseToolbarModel";
 import {
   FILTER_GROUP_MAX_DEPTH, filterGroupDepth,
-  withFilterAdded, withFilterAsGroup, withFilterDuplicated, withFilterRemoved, withGroupAdded, withGroupAsFilter,
-  withGroupDuplicated, withGroupRemoved, withGroupWrapped,
+  withFilterAsGroup, withFilterDuplicated, withFilterRemoved, withGroupAsFilter, withGroupDuplicated, withGroupRemoved,
+  withGroupWrapped, withNextFilterAdded, withNextGroupAdded, nestedConjunction,
 } from "./filterGroupTerms";
 import { shownFilterGroupTerms } from "./rowTimestampFilters";
 import { PhoneFilterRuleRows } from "./PhoneFilterRuleRows";
@@ -31,7 +31,7 @@ function firstRule(property: DbProperty): ViewFilter {
 const QUOTED_TYPES = new Set(["title", "rich_text", "url", "email", "phone", "select", "multi_select", "status"]);
 
 /**
- * A rule's value as its group's line writes it, as Notion's (seen 2026-12-02 on a Galaxy A90 at 411, Chrome's page):
+ * A rule's value as its group's line writes it:
  * a text's or an option's in quotes, '""' while it has none ('이름 값을 포함하는 데이터 ""', '상태 값과 동일한 데이터
  * "진행"'); a number, a checkbox's state and people bare, nothing while there is none ('수 = 3', '수 =') but a
  * checkbox's, unticked until picked ('확인 값과 동일한 데이터 체크 표시되지 않음'); a relative date in its words, a count of one left out ('오늘 기준 이번 주', '지난
@@ -45,12 +45,12 @@ function summaryValue(filter: ViewFilter, property: DbProperty, operator: Filter
     return [databaseViewLabels().relativeDateDirections[relative.direction], count, relativeDateUnitLabels(relative)[relative.unit]]
       .filter(Boolean).join(" ");
   }
-  // A checkbox's state not yet picked is written as not ticked, as Notion's line does while its row says "값 선택".
+  // A checkbox's state not yet picked is written as not ticked, as its line reads while its row says "값 선택".
   const text = filterValueText(property.type === "checkbox" ? filter.value ?? false : filter.value, property);
   return QUOTED_TYPES.has(property.type) ? `"${text}"` : text;
 }
 
-/** A group's rules in a line, as Notion's group row ('Name 값을 포함하는 데이터 "ab"'). */
+/** A group's rules in a line ('Name 값을 포함하는 데이터 "ab"'). */
 function groupSummary(group: FilterGroup, properties: DbProperty[], join: string): string {
   return shownFilterGroupTerms(group).map((term) => {
     if (term.kind === "group") return `(${groupSummary(term.group, properties, join)})`;
@@ -63,18 +63,16 @@ function groupSummary(group: FilterGroup, properties: DbProperty[], join: string
 }
 
 /**
- * A view's advanced filter on a phone, as Notion's "고급 필터" screen (seen
- * 2026-10-21 at 375px): each rule under its grey "필터 1" in a white group —
- * its property ("Aa Name ›", picked on a screen of properties), its condition
- * ("값을 포함하는 데이터 ›", picked in a half sheet), its value (typed in the
- * row with "편집", or "옵션 선택 ›" on a screen of options), red "제거",
- * "복제" and "그룹으로 전환"; each group under "필터 그룹 2" as a line of its
- * rules and their count ("›" opens it on a screen of its own with
- * "뒤로가기"), "제거", "복제", "필터로 전환" for a group of one rule and
- * "상위 그룹 생성"; "및" or "또는" between them in a group of its own, chosen
- * in a half sheet; then "+ 필터 규칙 추가" and "필터 그룹 추가", and on the
- * first screen "필터 제거". A group's rules come before its groups, as the
- * desktop's.
+ * A view's advanced filter on a phone: each rule under its grey "필터 1" in a
+ * white group — its property ("Aa Name ›", picked on a screen of properties),
+ * its condition ("값을 포함하는 데이터 ›", picked in a half sheet), its value (typed
+ * in the row with "편집", or "옵션 선택 ›" on a screen of options), red "제거", "복제"
+ * and "그룹으로 전환"; each group under "필터 그룹 2" as a line of its rules and their
+ * count ("›" opens it on a screen of its own with "뒤로가기"), "제거", "복제", "필터로
+ * 전환" for a group of one rule and "상위 그룹 생성"; "및" or "또는" between them in a
+ * group of its own, chosen in a half sheet; then "+ 필터 규칙 추가" and "필터 그룹 추가",
+ * and on the first screen "필터 제거". A group's rules come before its groups, as
+ * the desktop's.
  */
 export function PhoneAdvancedFilter({ root, path = [], properties, snapshot, onCommit, onRemoveAll }: {
   root: FilterGroup;
@@ -90,6 +88,7 @@ export function PhoneAdvancedFilter({ root, path = [], properties, snapshot, onC
   const group = filterGroupAt(root, path);
   if (!group) return null;
   const edit = (change: (group: FilterGroup) => FilterGroup) => onCommit(updateFilterGroupAt(root, path, change));
+  const first = () => properties[0] ? firstRule(properties[0]) : undefined;
   const groups = group.groups ?? [];
   const conjunction = group.conjunction === "or" ? "or" : "and";
   const joinWord = conjunction === "or" ? labels.sheetOr : labels.sheetAnd;
@@ -99,7 +98,7 @@ export function PhoneAdvancedFilter({ root, path = [], properties, snapshot, onC
   // Groups go two levels under the advanced filter, as on the desktop (FILTER_GROUP_MAX_DEPTH).
   const depth = path.length;
 
-  // Each rule or group is named by where it stands ("필터 그룹 1" then "필터 2"), as Notion's.
+  // Each rule or group is named by where it stands ("필터 그룹 1" then "필터 2").
   const rule = (filter: ViewFilter, index: number, place: number) => (
     <PhoneSheetGroup key={`rule-${index}`} label={labels.sheetFilterNumber(place + 1)}>
       <PhoneFilterRuleRows filter={filter} properties={properties} snapshot={snapshot} onChange={(patch) => updateRule(index, patch)} />
@@ -109,7 +108,7 @@ export function PhoneAdvancedFilter({ root, path = [], properties, snapshot, onC
         onPress={() => edit((current) => withFilterDuplicated(current, index))} />
       {depth < FILTER_GROUP_MAX_DEPTH ? (
         <PhoneSheetRow icon={<RepeatIcon size="regular" />} label={labels.sheetTurnIntoGroup} more={false} data={{ "data-filter-rule-to-group": "" }}
-          onPress={() => edit((current) => withFilterAsGroup(current, index))} />
+          onPress={() => edit((current) => withFilterAsGroup(current, index, nestedConjunction(current)))} />
       ) : null}
     </PhoneSheetGroup>
   );
@@ -132,7 +131,7 @@ export function PhoneAdvancedFilter({ root, path = [], properties, snapshot, onC
         {depth + 2 + filterGroupDepth(child) <= FILTER_GROUP_MAX_DEPTH ? (
           <PhoneSheetRow icon={<RepeatIcon size="regular" />} label={labels.sheetWrapInGroup} description={labels.sheetWrapInGroupHint} more={false}
             data={{ "data-filter-group-wrap": "" }}
-            onPress={() => edit((current) => withGroupWrapped(current, index))} />
+            onPress={() => edit((current) => withGroupWrapped(current, index, nestedConjunction(current)))} />
         ) : null}
       </PhoneSheetGroup>
     );
@@ -152,17 +151,13 @@ export function PhoneAdvancedFilter({ root, path = [], properties, snapshot, onC
           term,
         ])}
         <PhoneSheetGroup>
+          {/* A new rule or group starts from a copy of the group's last rule, a new group joining the other way, as the desktop's. */}
           <PhoneSheetRow icon={<Plus size="regular" />} label={labels.sheetAddFilterRule} more={false} data={{ "data-filter-add-rule": "" }}
-            onPress={() => { const property = properties[0]; if (property) edit((current) => withFilterAdded(current, firstRule(property))); }} />
-          {/* A new group starts with a copy of the last rule, or a first rule, as the desktop's. */}
+            onPress={() => edit((current) => withNextFilterAdded(current, first))} />
           {depth < FILTER_GROUP_MAX_DEPTH ? (
-            <PhoneSheetRow icon={<StackPlusIcon size="regular" />} label={labels.addFilterGroup} description={labels.sheetFilterGroupHint} more={false}
+            <PhoneSheetRow icon={<SquareOnSquarePlusIcon size="regular" />} label={labels.addFilterGroup} description={labels.sheetFilterGroupHint} more={false}
               data={{ "data-filter-add-group": "" }}
-              onPress={() => edit((current) => {
-                const copied = current.filters.at(-1), property = properties[0];
-                const first = copied ? { ...copied } : property ? firstRule(property) : undefined;
-                return withGroupAdded(current, { conjunction: "and", filters: first ? [first] : [] });
-              })} />
+              onPress={() => edit((current) => withNextGroupAdded(current, first))} />
           ) : null}
         </PhoneSheetGroup>
         {onRemoveAll ? (

@@ -1,15 +1,19 @@
 import type { PopoverRect } from "@/lib/popoverPlacement";
-import { type KeyboardEvent, type MouseEvent, useEffect, useRef, useState } from "react";
+import { type KeyboardEvent, type MouseEvent, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRouter } from "@/lib/router";
 import { buttonResultRequiresConfirmation, type ButtonConfirmationChallenge } from "@/lib/buttonExecutionContract";
-import { buttonActionsRefused, buttonRunNoticeText, buttonTargetMissing, dispatchButtonClientOutcomes } from "@/lib/buttonExecution";
+import { buttonActionsRefused, buttonFirstLink, buttonRunNoticeOffers, buttonRunNoticeText, buttonTargetMissing, dispatchButtonClientOutcomes, openButtonLinkAtPress }
+  from "@/lib/buttonExecution";
 import { pageHref } from "@/lib/navigation";
 import { databaseButtonLabel } from "@/lib/databaseButtonConfig";
 import { useOptionalProductToast } from "@/lib/productToast";
-import type { DbProperty, Page } from "@/lib/types";
+import type { AutomationAction, DbProperty, Page } from "@/lib/types";
+import { automationActionsProblem } from "../automation/automationActionsProblem";
+import { DatabaseButtonCellEditor } from "./DatabaseButtonCellEditor";
 import { ButtonConfirmationDialog } from "../automation/ButtonConfirmationDialog";
-import { evaluateFormula, evaluateRollupCheckboxes, evaluateRollupWithComputedDisplay, formulaDisplay } from "./formula";
+import { evaluateFormulaRun, evaluateRollupCheckboxes, evaluateRollupWithComputedDisplay, formulaDisplay } from "./formula";
+import { FormulaErrorValue } from "./FormulaErrorValue";
 import { RichTextCellText } from "./RichTextCellText";
 import { rolledUpPageIds, rollupHopDatabaseIds, rollupMayShowCheckboxes, rollupOptionValues, unreadableRelationIds, valueAsIds } from "./rollup";
 import { rollupShownFunction } from "./rollupPolicy";
@@ -33,13 +37,14 @@ import { RollupPageLinks } from "./RollupPageLinks";
 import { PersonBadge } from "./PersonBadge";
 import { readOnlyStop, useCellReadOnly } from "./cellReadOnly";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
+import { lastPressBeganOn } from "@/lib/lastPress";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A place shows as it does everywhere (placePropertySummary); pressed, its
- * picker opens over the cell, as Notion's place editor does (seen 2026-10-06), with the point
- * picked on a map, or explicitly searched through an operator's provider.
+ * A place shows as it does everywhere (placePropertySummary); pressed, its picker opens over
+ * the cell, with the point picked on a map, or explicitly searched through an operator's
+ * provider.
  */
 export function PlaceCell({ row, prop, value, onInput, context, operations }: PropertyCellEnvironment & {
  row: Page;
@@ -64,8 +69,7 @@ export function PlaceCell({ row, prop, value, onInput, context, operations }: Pr
           className={styles.selectMenu} backdropClassName={styles.menuBackdrop} width={large ? PLACE_PICKER_LARGE_WIDTH : PLACE_PICKER_WIDTH} rise={large} cover>
           {/* One picker while it is open: a save starts a new request
               generation, and keying it by that drew a new picker over the
-              words being typed (2026-11-11: an address cleared after the
-              name came back). Its writes check the generation they're in. */}
+              words being typed. Its writes check the generation they're in. */}
           <PlacePicker key={`${row.id}/${prop.id}`} value={place} large={large} onLarge={setLarge} offer={<PlaceSearchOffer />}
  isCurrent={() => context.currentGeneration() === context.generation}
  search={operations.searchPlaces ? (query,signal) => operations.searchPlaces!(query,signal,context) : undefined}
@@ -79,7 +83,7 @@ export function PlaceCell({ row, prop, value, onInput, context, operations }: Pr
   );
 }
 
-export function DatabaseButtonCell({ row, prop, operations, context }: {
+export function DatabaseButtonCell({ row, prop, snapshot, operations, context }: {
   row: Page;
   prop: DbProperty;
 } & PropertyCellEnvironment) {
@@ -87,67 +91,89 @@ export function DatabaseButtonCell({ row, prop, operations, context }: {
   const router = useRouter();
   const toast = useOptionalProductToast();
   const [running, setRunning] = useState(false);
-  const readOnly = useCellReadOnly();
+  // A template's button shows as the pages made from it will have it, a press running nothing: a template is
+  // no page its steps may act on.
+  const readOnly = useCellReadOnly() || snapshot.templateValues === true;
   const [challenge, setChallenge] = useState<ButtonConfirmationChallenge | null>(null);
   const document = prop.config?.button;
   const label = databaseButtonLabel(prop);
   const configured = document?.version === 1 && Array.isArray(document.actions) && document.actions.length > 0;
+  // One of its actions lacking what it needs: a press opens its automation, running nothing (DatabaseButtonCellEditor).
+  const properties = snapshot.propertiesByDataSourceId[context.dataSourceId];
+  const unfinished = configured && automationActionsProblem(document.actions as AutomationAction[], "database_button", properties) !== null;
+  const [editing, setEditing] = useState(false);
+  const structureLocked = useDatabaseStructureLocked();
 
+  // A run goes on whatever rows change meanwhile, the cell writing with the
+  // table's latest ways (cellTakesLatestWays): it stays pressed until its
+  // answer comes, and its question is asked then. Another table, page or
+  // session starts it afresh.
   useEffect(() => {
     setRunning(false);
     setChallenge(null);
-  }, [context.dataSourceId, context.generation, context.pageId, context.sessionIdentity]);
+  }, [context.dataSourceId, context.pageId, context.sessionIdentity]);
 
   async function execute(confirmationToken?: string, cancel = false) {
     if (!configured || running) return;
+    // Its first step's link opens at the press, before the server runs the rest.
+    const linkAtPress = !confirmationToken && !cancel && openButtonLinkAtPress(document?.actions);
     const request = capturePropertyCellRequest(context);
     setRunning(true);
     try {
       const result = await operations.runButton(row.id, prop.id, confirmationToken, { signal: request.signal, ...(cancel ? { cancel: true } : {}) }, context);
       // It says how many tasks or pages it made and changed, with the first to
-      // open (Notion's, seen 2026-11-02) — the run happened even when the table
-      // was read again meanwhile.
+      // open — the run happened even when the table was read again meanwhile.
       const notice = result && !buttonResultRequiresConfirmation(result) && !result.replayed ? result.notice : undefined;
-      const message = notice ? buttonRunNoticeText(notice.createdPageIds.length, notice.editedPageIds.length, notice.tasks) : "";
+      const message = notice ? buttonRunNoticeText(notice.createdPageIds.length, notice.editedPageIds.length, notice.tasks, notice.unchanged) : "";
       const first = notice?.createdPageIds[0] ?? notice?.editedPageIds[0];
-      if (message) toast?.notify(message, "default", [
-        // Not to the page one is on, as Notion's on the row's own page (seen 2026-11-05).
-        ...(first && !window.location.href.includes(first) ? [{ icon: "open" as const, label: t("blockItem:button.open"), onClick: () => router.push(pageHref(first)) }] : []),
-        ...(notice?.canUndo && result ? [{ icon: "undo" as const, label: t("blockItem:undo"), onClick: () => operations.undoButton(row.id, prop.id, result.executionId)
+      // One that opened a page, a form or a link says what it did alone, or with the way to the page it changed (buttonRunNoticeOffers).
+      const offers = buttonRunNoticeOffers(result?.clientOutcomes ?? [], linkAtPress);
+      // A webhook of it that didn't go through says the run failed in place of what it did, in a plain notice with no
+      // way to open or undo.
+      if (notice?.failed) toast?.notify(t("propertyCell:buttonExecutionFailed"));
+      else if (message) toast?.notify(message, "default", [
+        // Not to the page one is on, as on the row's own page.
+        ...(first && offers.open && !window.location.href.includes(first) ? [{ icon: "open" as const, label: t("blockItem:button.open"), onClick: () => router.push(pageHref(first)) }] : []),
+        ...(notice?.canUndo && offers.undo && result ? [{ icon: "undo" as const, label: t("blockItem:undo"), onClick: () => operations.undoButton(row.id, prop.id, result.executionId)
           .catch((error: unknown) => operations.notify(heldRefusalReason(error) || t("propertyCell:buttonUndoFailed"), "error")) }] : []),
       ]);
-      if (!request.isCurrent() || !result) return;
-      if (!result.replayed) dispatchButtonClientOutcomes(result.clientOutcomes ?? [], { navigate: router.push });
+      // What it opens opens as its notice shows: the table read again after a run that made or changed rows is that
+      // run's own doing, and a page its steps added opened nowhere.
+      if (result && !result.replayed) dispatchButtonClientOutcomes(result.clientOutcomes ?? [], { navigate: router.push }, linkAtPress);
+      if (request.signal.aborted || !result) return;
       if (buttonResultRequiresConfirmation(result)) {
         setChallenge(result);
         return;
       }
       setChallenge(null);
     } catch (error) {
-      // One its server won't run says where to fix it (2026-11-03: a refused run said nothing more).
-      if (request.isCurrent()) operations.notify(t(buttonTargetMissing(error) ? "propertyCell:buttonExecutionTargetMissing"
+      // One its server won't run says where to fix it.
+      if (!request.signal.aborted) operations.notify(t(buttonTargetMissing(error) ? "propertyCell:buttonExecutionTargetMissing"
         : buttonActionsRefused(error) ? "propertyCell:buttonExecutionRefused" : "propertyCell:buttonExecutionFailed"), "error");
     } finally {
-      if (request.isCurrent()) setRunning(false);
+      if (!request.signal.aborted) setRunning(false);
       request.abort();
     }
   }
 
   return (
     <>
-      {/* Notion's (seen 2026-11-02): its name in a ringed 24px button, the
-          same before it has anything to do, when pressing it does nothing —
-          the name its automation's head gave it, else the property's. */}
+      {/* Its name in a ringed 24px button, the same before it has
+          anything to do, when pressing it does nothing — the name its
+          automation's head gave it, else the property's. */}
       <button
         type="button"
         className={styles.databaseButtonCell}
         aria-busy={running || undefined}
         disabled={running}
+        data-button-link={configured ? buttonFirstLink(document.actions) : undefined}
         {...readOnlyStop(readOnly)}
-        onClick={() => { if (!readOnly) void execute(); }}
+        onClick={() => { if (readOnly) return; if (unfinished) setEditing(true); else void execute(); }}
       >
         <span>{label}</span>
       </button>
+      {editing ? <DatabaseButtonCellEditor property={prop} properties={properties ?? [prop]} pagesById={snapshot.pagesById} readOnly={structureLocked}
+        onSave={(config) => void operations.updateProperty(prop.id, { config }, context)} onClose={() => setEditing(false)} /> : null}
       {challenge && (
         <ButtonConfirmationDialog
           challenge={challenge}
@@ -167,6 +193,7 @@ export function FormulaCell({ row, prop, snapshot, operations, context }: {
   const { t } = useTranslation(["common", "propValue"]);
   const structureLocked = useDatabaseStructureLocked();
   const [editorAnchor, setEditorAnchor] = useState<PopoverRect | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const props = snapshot.propertiesByDataSourceId[prop.databaseId] ?? [];
   usePeopleDirectoryRevision(); // A person a text cell mentions reads by their name now, drawn again as it changes.
   // The pages its relations name, with their values, asked for as a rollup's are (formulaRelatedSources.ts).
@@ -179,20 +206,36 @@ export function FormulaCell({ row, prop, snapshot, operations, context }: {
   }, [context, operations, relatedSources]);
   const relatedReady = !relatedSources || formulaRelatedReady(row, prop, props, { propsByDb: snapshot.propertiesByDataSourceId,
     pagesById: snapshot.pagesById, hydrated: snapshot.hydratedRelationTargetIds, bounds: snapshot.formulaBounds.rollup });
-  const display = formulaDisplay(row, prop, snapshot.formulaBounds, untitledPageDisplayTitle("page"), () => evaluateFormula({
-    row,
-    prop,
-    props,
-    pagesById: snapshot.pagesById,
-    propsByDb: snapshot.propertiesByDataSourceId,
-    bounds: snapshot.formulaBounds,
-  }));
-  // Pressing the cell opens the formula editor, as in Notion, where the
+  const ran = evaluateFormulaRun({ row, prop, props, pagesById: snapshot.pagesById, propsByDb: snapshot.propertiesByDataSourceId, bounds: snapshot.formulaBounds });
+  const display = formulaDisplay(row, prop, snapshot.formulaBounds, untitledPageDisplayTitle("page"), () => ran.value);
+  // Pressing the cell opens the formula editor where the
   // database's properties may change: not when its structure is locked, nor
   // on a database page opened alone. A link in the cell still opens.
   const editable = !useCellReadOnly() && !structureLocked && !operations.addOptionsOnly;
-  // It hangs from the foot of the value's cell, as the date's window does; it previews on its database's pages, read then where a page opened alone holds only its own.
-  const open = (element: HTMLElement) => { void operations.loadRelation(prop.databaseId, { rows: true }, context); setEditorAnchor(valueCellFoot(propertyValueCell(element) ?? element)); };
+  // It hangs from the foot of the value's cell, as the date's window does. It previews on the page it opened on, its
+  // database's other pages read as the list of them opens where a page opened alone holds only its own (readRows).
+  const open = (element: HTMLElement) => {
+    opener.current = element;
+    setEditorAnchor(valueCellFoot(propertyValueCell(element) ?? element));
+  };
+  // A press on the page beside it (its shade) leaves its table cell chosen, the arrows going on from there; its
+  // Escape leaves no cell edged, the focus back on the value it was opened from.
+  // The cell takes the focus once the editor has gone, its hold on the focus with it, before the focus would go back.
+  const chosenAfter = useRef<HTMLElement | null>(null);
+  const close = () => {
+    chosenAfter.current = lastPressBeganOn([...document.querySelectorAll("[data-backdrop]")])
+      ? opener.current?.closest<HTMLElement>("[data-table-cell]") ?? null : null;
+    // Its Escape gives the focus back to the value with no ring round or over the cell, the next letters going
+    // nowhere and drawing none either: the keys that led would ring it (styles.css), its cell edged by its choice
+    // alone.
+    if (!chosenAfter.current && opener.current) ringlessUntilLeft(opener.current);
+    setEditorAnchor(null);
+  };
+  useLayoutEffect(() => {
+    const cell = chosenAfter.current;
+    chosenAfter.current = null;
+    if (!editorAnchor && cell?.isConnected) cell.focus({ preventScroll: true });
+  }, [editorAnchor]);
   const trigger = editable ? {
     role: "button",
     tabIndex: 0,
@@ -210,16 +253,19 @@ export function FormulaCell({ row, prop, snapshot, operations, context }: {
       props={props}
       // It previews with the page it was opened on, a database template's too.
       pagesById={snapshot.pagesById[row.id] ? snapshot.pagesById : { ...snapshot.pagesById, [row.id]: row }}
+      readRows={() => void operations.loadRelation(prop.databaseId, { rows: true }, context)}
       propsByDb={snapshot.propertiesByDataSourceId}
       bounds={snapshot.formulaBounds}
       rowId={row.id}
       anchor={editorAnchor}
-      onSave={(formula) => void operations.updateProperty(prop.id, { config: { ...prop.config, formula } }, context)}
-      onClose={() => setEditorAnchor(null)}
+      onSave={(formula, result) => void operations.updateProperty(prop.id, { config: { ...prop.config, formula, ...result } }, context)}
+      onClose={close}
     />
   ) : null;
   // Until the pages it reads are known, the wait mark a rollup's shows, not a value worked out without them.
   if (!relatedReady) return <span className={styles.rollupValue} {...trigger}><span className={styles.cellEmpty}>…</span>{editor}</span>;
+  // One reading itself, by itself or through other formulas, says so on every page (FormulaErrorValue).
+  if (ran.run?.key === "cycle") return <span className={styles.rollupValue} {...trigger}><FormulaErrorValue />{editor}</span>;
   // A true or false result is a checkbox a formula alone sets.
   if (display.checked !== undefined) {
     return (
@@ -234,7 +280,7 @@ export function FormulaCell({ row, prop, snapshot, operations, context }: {
       </span>
     );
   }
-  // A list of true or false alone, a box each, in a row 8px apart, as Notion's (seen 2026-11-12).
+  // A list of true or false alone, a box each, in a row 8px apart.
   if (display.checks) {
     return (
       <span className={styles.cellCheck} data-formula-checks {...trigger}>
@@ -244,8 +290,8 @@ export function FormulaCell({ row, prop, snapshot, operations, context }: {
       </span>
     );
   }
-  // People alone show as a person property's, pages alone as a relation's,
-  // as Notion's (seen 2026-11-12); until each page is loaded, words.
+  // People alone show as a person property's, pages alone as a relation's;
+  // until each page is loaded, words.
   const pages = display.pages?.flatMap((id) => snapshot.pagesById[id] ? [snapshot.pagesById[id]] : []);
   if (display.people || (pages && pages.length === display.pages?.length)) {
     return (
@@ -307,9 +353,8 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
   }
   const targetReady = !prop.config?.rollupTargetPropertyId
     || targetProps.some((property) => property.id === prop.config?.rollupTargetPropertyId);
-  // Pages shown as they are are those pages, each with its icon (rolledUpPageIds),
-  // named on one line as a relation's are (2026-11-12: names broke over lines in an unwrapped cell),
-  // each a link to its page (RollupPageLinks).
+  // Pages shown as they are are those pages, each with its icon (rolledUpPageIds), named on one line
+  // as a relation's are, each a link to its page (RollupPageLinks).
   const rolledFunction = rollupShownFunction(prop.config) ?? "show_original";
   const rolledIds = relationProp && (rolledFunction === "show_original" || rolledFunction === "show_unique")
     ? rolledUpPageIds(row, relationProp, targetProps.find((property) => property.id === prop.config?.rollupTargetPropertyId),
@@ -322,7 +367,7 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
       return <RollupPageLinks pages={pages} onOpenPage={onOpenPage} />;
     }
   }
-  // A status's or select's values shown as they are are their chips, as Notion's (seen 2026-11-05).
+  // A status's or select's values shown as they are are their chips.
   const chips = rollupOptionValues(row, prop, relationProp,
     targetProps.find((property) => property.id === prop.config?.rollupTargetPropertyId), snapshot.pagesById, snapshot.formulaBounds.rollup);
   if (chips) {
@@ -332,7 +377,7 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
       ))}
     </span>;
   }
-  // Checkboxes shown as they are are their boxes, as Notion's (seen 2026-11-12).
+  // Checkboxes shown as they are are their boxes.
   const checks = targetReady && rollupMayShowCheckboxes(targetProps, prop) ? evaluateRollupCheckboxes({
     row, prop, sourceProps, targetProps, pagesById: snapshot.pagesById, propsByDb: snapshot.propertiesByDataSourceId,
     bounds: snapshot.formulaBounds,
@@ -364,4 +409,16 @@ export function RollupCell({ row, prop, onOpenPage, snapshot, operations, contex
         : shown ? <NumberValueDisplay value={shown.value} property={{ config: shown.config }} /> : value || " "}
     </span>
   );
+}
+
+// The value draws no keyboard ring until the focus leaves it, or, if the focus never comes back to it, a second on.
+function ringlessUntilLeft(value: HTMLElement) {
+  value.style.setProperty("--keyboard-focus-ring", "0 0 0 0 transparent");
+  const restore = () => value.style.removeProperty("--keyboard-focus-ring");
+  value.addEventListener("blur", restore, { once: true });
+  window.setTimeout(() => {
+    if (document.activeElement === value) return;
+    value.removeEventListener("blur", restore);
+    restore();
+  }, 1000);
 }

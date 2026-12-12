@@ -271,8 +271,7 @@ func loadPageBacklinkRows(
 	// pages' cells and pages' titles (page_field_references_schema.go); they
 	// are read in one order. A database page whose database is in the trash
 	// or deleted with its block is no source. The page's own parent isn't one: its mentions
-	// and page links of the page are no backlinks, as Notion's (seen
-	// 2026-10-31).
+	// and page links of the page are no backlinks.
 	notParent := `[[reference]].[[source_page_id]] IS NOT (SELECT [[parent_id]] FROM {{leafen_pages}} WHERE [[id]]={:targetPageId})`
 	query := `
 		SELECT [[reference]].[[block_id]], [[reference]].[[source_page_id]],

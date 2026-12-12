@@ -13,8 +13,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/security"
 )
 
-// Notion's "제한된 멤버" (its help "Who's who in a workspace", read
-// 2026-10-12): a workspace owner turns a member into one from the role menu
+// A workspace's "제한된 멤버": a workspace owner turns a member into one from the role menu
 // of Settings → People, and back. The core keeps who they are and keeps them
 // out of what the rest of the workspace sees; the change takes them out of
 // the workspace's open pages at once.

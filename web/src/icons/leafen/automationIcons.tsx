@@ -10,16 +10,15 @@ import {
 } from "@phosphor-icons/react";
 import { IconSvg, PhosphorIconSvg, type LeafenIconProps } from "./iconPrimitives";
 
-// An automation's marks, as Notion draws them (seen 2026-10-10): "확인
-// 표시" a question mark in a circle, an unfinished choice a filled warning
-// triangle.
+// An automation's marks: "확인 표시" a question mark in a circle, an
+// unfinished choice a filled warning triangle.
 
 export const QuestionCircleIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorQuestion} />
 );
 
 // A variable whose formula gives a list, "[ ]", or a type that can't be told,
-// a bare "?" (Notion's "bracket" and "questionMark", seen 2026-11-21).
+// a bare "?".
 export const ListResultIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorBracketsSquare} />
 );
@@ -32,14 +31,13 @@ export const WarningFillIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg weight="fill" {...p} icon={PhosphorWarning} glyph="warning-fill" />
 );
 
-// The outlined triangle over Notion's warning before a page is copied to
-// another workspace (seen 2026-10-31).
+// The outlined triangle over the warning before a page is copied to another
+// workspace.
 export const WarningIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorWarning} glyph="warning" />
 );
 
-// "변수 정의" in the list of actions, as Notion's: an equals sign in a
-// rounded square (seen 2026-11-03).
+// "변수 정의" in the list of actions: an equals sign in a rounded square.
 export const VariablesIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 20 20" glyph="variables">
     <rect x="3" y="3" width="14" height="14" rx="3" strokeWidth="1.5" />
@@ -47,8 +45,8 @@ export const VariablesIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// An action's "위에 작업 추가" and "아래에 작업 추가", as Notion's arrows turning
-// up and down into the right (seen 2026-10-24).
+// An action's "위에 작업 추가" and "아래에 작업 추가": arrows turning up and
+// down into the right.
 export const AddActionAboveIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowElbowUpRight} />
 );
@@ -57,8 +55,7 @@ export const AddActionBelowIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowElbowDownRight} />
 );
 
-// An action card's fold, as Notion's (seen 2026-11-15, desktop and an A90):
-// open, two arrows pressing into a bar ("접기"); folded, two arrows leaving a
+// An action card's fold: open, two arrows pressing into a bar ("접기"); folded, two arrows leaving a
 // box open at the top and foot ("펼치기"). Drawn on the 20px grid, 1.25 lines.
 export const FoldCardIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="fold-card" viewBox="0 0 20 20" line={1.25}>
@@ -76,8 +73,23 @@ export const UnfoldCardIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// A connection's webhooks, as Notion's "웹훅" tab marks them: three joined
-// points (seen 2026-10-31).
+// A connection's webhooks, as the "웹훅" tab marks them: three joined points.
 export const WebhookIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorWebhooksLogo} />
+);
+
+/**
+ * Editing pages ("페이지 편집 위치"): a slim solid pencil leaning up to the end — its cap set off by a small gap,
+ * its point at the lower start — over a line from under its point to the end (a page button's card: the body 1.8
+ * thick, the line 1.25).
+ */
+export const PagesEditIcon = (p: LeafenIconProps) => (
+  <IconSvg {...p} viewBox="0 0 20 20" glyph="pages-edit">
+    <g fill="currentColor" stroke="none">
+      <rect x="2.27" y="9.61" width="11.19" height="1.82" transform="rotate(-45 7.865 10.515)" />
+      <rect x="12.39" y="4.15" width="1.88" height="1.82" rx="0.7" transform="rotate(-45 13.325 5.055)" />
+      <path d="M3.26 13.82 4.55 15.12 2.75 15.7Z" />
+    </g>
+    <path d="M7.4 15.25H17" strokeWidth="1.25" />
+  </IconSvg>
 );

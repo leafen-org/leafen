@@ -18,3 +18,12 @@ func appManifestScheduleByKey(manifest appManifest, key string) (appManifestSche
 	}
 	return appManifestSchedule{}, false
 }
+
+func appManifestEndpointByKey(manifest appManifest, key string) (appManifestEndpoint, bool) {
+	for _, endpoint := range manifest.Endpoints {
+		if endpoint.Key == key {
+			return endpoint, true
+		}
+	}
+	return appManifestEndpoint{}, false
+}

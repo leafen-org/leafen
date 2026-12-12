@@ -1,5 +1,5 @@
 import {
-  emptyContentGraph, type GraphBlock, type GraphOperation, type GraphProperty, type GraphRow, type GraphRowTemplateFill,
+  emptyContentGraph, type GraphBlock, type GraphOperation, type GraphProperty, type GraphRow, type GraphRowTemplateFill, type GraphView,
 } from "@/contentGraph";
 import { databaseRowPageBounds, type DatabaseRowPageSnapshot } from "@/databaseRowPageWire.generated";
 import { keepRowPageReads } from "@/lib/keptRowPage";
@@ -7,6 +7,7 @@ import { localFirstProductCache } from "@/lib/localFirstProductCache";
 import { appendYgoRecoveryUpdate } from "@/offline";
 import type { NativeGraphMutationOutbox } from "@/lib/nativePageMutationBrowser";
 import { tellPagesNotYetMade } from "@/lib/pagesNotYetMade";
+import { copyKeptOn, copyOnItsWay, whenCopyKept } from "@/lib/copiesOnTheirWay";
 import { serverIdentity } from "@/lib/serverOrigin";
 import { forgetShownGraph, holdShownGraph, shownGraph } from "@/lib/shownGraphs";
 import { holdRowPathDatabase, type RowPathGraph } from "@/lib/rowPathDatabaseHere";
@@ -16,8 +17,8 @@ import type { Session } from "@/types";
 
 // A database row is made on this device first wherever it is made — a view's
 // "새로 만들기", a board's, list's, gallery's or calendar's "+", a sub-item, a
-// row typed in place — as Notion's opens a new row's page at once, however
-// the network is (2026-11-12: on a stalled network "새로 만들기" waited for
+// row typed in place — so a new row's page opens at once, however the
+// network is (2026-11-12: on a stalled network "새로 만들기" waited for
 // the server, its page never opened, and what was typed after the title's
 // Enter was lost). It shows at once, its page opens from copies made here,
 // and it goes to the server behind, kept in the outbox. Until the server has
@@ -99,9 +100,13 @@ function waitAtMostAMoment(kept: Promise<void>) {
   return Promise.race([kept, new Promise<void>((done) => { globalThis.setTimeout(done, PAGE_COPY_WAIT_MS); })]);
 }
 
-/** Whether a row just made here is on the server or kept to go there: at once for any other. */
+/**
+ * Whether a row just made here is on the server or kept to go there; for a
+ * copy drawn here at its press, once its making is kept (copiesOnTheirWay.ts):
+ * at once for any other.
+ */
 export function whenRowSaved(rowId: string): Promise<boolean> {
-  return saves.get(rowId) ?? Promise.resolve(true);
+  return saves.get(rowId) ?? (copyOnItsWay(rowId) ? whenCopyKept(rowId).then(() => true) : Promise.resolve(true));
 }
 
 /**
@@ -143,9 +148,9 @@ export function rowMadeNamingTemplate(rowId: string): RowNamingTemplate | undefi
   return namedFrom.get(rowId);
 }
 
-/** The page the change making a row made here went to, once it went to the outbox. */
+/** The page the change making a row made here went to, once it went to the outbox; a copy on its way's, as its making is kept. */
 export function pageRowMadeOn(rowId: string) {
-  return making.get(rowId)?.pageId;
+  return making.get(rowId)?.pageId ?? copyKeptOn(rowId);
 }
 
 function answered(rowIds: readonly string[], made = true) {
@@ -247,19 +252,27 @@ function rowPageBody(blocks: readonly GraphBlock[]): DatabaseRowPageSnapshot["bo
 }
 
 // Who shows a page's rows, told of a row made for it elsewhere (a sidebar "+").
-const madeFor = new Map<string, Set<(row: GraphRow) => void>>();
+const madeFor = new Map<string, Set<(operations: GraphOperation[]) => void>>();
 
-/** Hears of rows made here for a page's databases elsewhere in the app; the returned function stops it. */
-export function onRowMadeHere(pageId: string, listener: (row: GraphRow) => void) {
+/** Hears of rows made here for a page's databases elsewhere in the app, as the changes that make and place them; the returned function stops it. */
+export function onRowMadeHere(pageId: string, listener: (operations: GraphOperation[]) => void) {
   const listeners = madeFor.get(pageId) ?? new Set();
   listeners.add(listener);
   madeFor.set(pageId, listeners);
   return () => { listeners.delete(listener); };
 }
 
-/** Tells the page shown, if it is the row's, of a row made here for it elsewhere: it shows the row at once. */
-export function tellRowMadeHere(pageId: string, row: GraphRow) {
-  for (const listener of [...madeFor.get(pageId) ?? []]) listener(row);
+/**
+ * Tells the page shown, if it is the row's, of a row made here for it
+ * elsewhere: it shows the row at once, with the view that places it
+ * (`placed`), where the server will have it. Told alone, a sidebar
+ * section's row stood last in the open table, after the rows its view had
+ * placed, and first once the view's order was sent (2026-12-09, with the
+ * server out of reach).
+ */
+export function tellRowMadeHere(pageId: string, row: GraphRow, placed?: GraphView | null) {
+  const operations: GraphOperation[] = [{ kind: "upsertRow", row }, ...placed ? [{ kind: "upsertView" as const, view: placed }] : []];
+  for (const listener of [...madeFor.get(pageId) ?? []]) listener(operations);
 }
 
 /**

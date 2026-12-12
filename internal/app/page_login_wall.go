@@ -11,9 +11,9 @@ import (
 )
 
 // The sign-in screen at a page's address says which workspace the page waits
-// in, as Notion's does. It answers with that name and the workspace's icon
-// alone, for a page that is there — in the trash too, as Notion's screen of a
-// trashed page someone can't open is a page's (seen 2026-11-29), and a
+// in. It answers with that name and the workspace's icon alone, for a page
+// that is there — in the trash too, a trashed page someone can't open read
+// as a page, and a
 // database's address and a block's name the page holding them; anything
 // else, a page or workspace on its way out too, reads as no such page. A
 // page of an app's own workspace also names the app's address: nobody asks
@@ -25,10 +25,9 @@ func servePageLoginWall(event *core.RequestEvent) error {
 }
 
 // A members' form's link opened signed out is that sign-in screen too, naming
-// the form's workspace, as Notion's form link does (seen 2026-11-15 in a
-// signed-out Chromium and WebKit: a heading that the reader is nearly there,
-// a line asking them to sign in to see the page in that workspace, and its
-// sign-in). Only a link that answers its members
+// the form's workspace: a heading that the reader is nearly there, a line
+// asking them to sign in to see the page in that workspace, and its
+// sign-in. Only a link that answers its members
 // says so; any other token reads as no such form.
 func serveFormLoginWall(event *core.RequestEvent) error {
 	link, err := loadStoredFormLinkByToken(event.App, strings.TrimSpace(event.Request.PathValue("token")))
@@ -67,7 +66,7 @@ func answerLoginWall(event *core.RequestEvent, address string) error {
 		return err
 	}
 	answer := map[string]string{"workspaceName": place.Name}
-	// Its icon heads the card as Notion's does (a picture uploaded as it is
+	// Its icon heads the card (a picture uploaded as it is
 	// one only its people read, and the screen draws the name's letter then).
 	if icon := strings.TrimSpace(place.Icon); icon != "" {
 		answer["workspaceIcon"] = icon

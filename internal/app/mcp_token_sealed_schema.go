@@ -2,7 +2,7 @@ package app
 
 // An MCP token's key, kept sealed with the server's settings key beside its
 // hash, so its person sees it
-// again on its page as Notion's eye shows it (mcp_token_settings.go). The
+// again on its page behind its eye (mcp_token_settings.go). The
 // hash still checks every call. A revoked connection lets its sealed key go
 // at once, whichever of its paths revoked it. A manual key made before keys
 // were kept and never refreshed is the one the server's MCP key file makes

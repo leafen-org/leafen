@@ -24,7 +24,7 @@
   "archive": "Arkivera teamutrymme",
   "restore": "Återställ",
   "restoreTeamspace": "Återställ teamutrymme",
-  "restoreNoDefault": "För att återställa det här teamutrymmet krävs ett standardteamutrymme som inte är arkiverat.",
+  "restoreNoDefault": "Det krävs ett standardteamutrymme som inte är arkiverat för att återställa det här teamutrymmet. Gör först ett annat teamutrymme till standard i Inställningar → Teamutrymmen och skapa ett om det inte finns något.",
   "restoreNotOwner": "Ett arkiverat teamutrymme kan bara återställas av sina ägare",
   "loadMore": "Läs in fler",
   "fields": {

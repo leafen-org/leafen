@@ -18,7 +18,7 @@ export function LocalLockSecurityPanel({
   const { t } = useTranslation("workspaceSettingsDialog");
   // "이 브라우저에서는" or, in Leafen's own app window, "이 앱에서는" (thisWindowWords.ts).
   const unavailable = thisWindowKey("workspaceSettingsDialog:lockUnavailable", "workspaceSettingsDialog:lockUnavailableApp");
-  const [mode, setMode] = useState<LocalEncryptionMode>(() => localEncryptionMode());
+  const [mode, setMode] = useState<LocalEncryptionMode>(() => localEncryptionMode(settings.userId));
   const [enablePass, setEnablePass] = useState("");
   const [enableConfirm, setEnableConfirm] = useState("");
   const [currentPass, setCurrentPass] = useState("");
@@ -37,10 +37,10 @@ export function LocalLockSecurityPanel({
   // its window itself.
   const working = useRef(false);
   useEffect(() => onLocalEncryptionModeChange(() => {
-    const now = localEncryptionMode();
+    const now = localEncryptionMode(settings.userId);
     setMode(now);
     if (!working.current) setOpen((current) => (current === "enable") === (now === "passphrase") ? null : current);
-  }), []);
+  }), [settings.userId]);
 
   // The field a refusal is about, marked with its line (rejected-entry focus).
   const errorField = !error ? "" : error === t("passphraseTooShort") ? "enable" : error === t("passphraseMismatch") ? "enableConfirm"

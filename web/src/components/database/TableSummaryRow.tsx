@@ -43,11 +43,10 @@ type TableSummaryRowProps = {
 const summaryBounds = { formula: nativeBoardQueryBounds.formula, projection: nativeBoardQueryBounds.formula.rollup };
 
 /**
- * The table's foot, as Notion's (seen 2026-09-30, 2026-10-06): under each
- * column its calculation's short name and value ("합계 8"), or, under the cell
- * the pointer is on, "계산" to choose one from the calculate menu. A table with
- * no calculation has no foot, and someone who can't change them sees only the
- * values.
+ * The table's foot: under each column its calculation's short name and value
+ * ("합계 8"), or, under the cell the pointer is on, "계산" to choose one from the
+ * calculate menu. A table with no calculation has no foot, and someone who
+ * can't change them sees only the values.
  */
 export function TableSummaryRow({
   properties, allProperties, rows, widths, newColumnAt, calculations, viewConfig, pagesById, propertiesByDatabaseId, workspaceId, readOnly,
@@ -58,16 +57,11 @@ export function TableSummaryRow({
   // The menu opens over its calculation, outside the table's scrolling.
   const menuRef = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
-  // Right under its button, from its start, and over it
-  // where the window has no room under it, as Notion's (seen 2026-11-14 in
-  // dark at 1440: a 44×21 "개수 3", its 200×123 menu at its start, under
-  // its foot with room there, over its top 646 near the window's end).
-  // Where its button stood as it opened, moved only as the table scrolls
-  // (popoverAnchorHeld): the button, drawn at its column's end, grown or
-  // shrunk by what the menu sets leaves the menu and the lists beside it
-  // where they are, as Notion's (seen 2026-12-07 in Chrome 1440 dpr 2: the
-  // 99+ switch turned a 36×26 "계산" at 935–971 into a 53×21 "개수 20" at
-  // 919–971, its menu stayed at 935, 606.5 and its "수" list at 1131).
+  // Right under its button, from its start, and over it where the window
+  // has no room under it. Where its button stood as it opened, moved only
+  // as the table scrolls (popoverAnchorHeld): the button, drawn at its
+  // column's end, grown or shrunk by what the menu sets leaves the menu
+  // and the lists beside it where they are.
   const held = useMemo(() => {
     const at = openId ? popoverRectOf(opener.current) : null;
     return at && popoverAnchorHeld(at);
@@ -75,7 +69,7 @@ export function TableSummaryRow({
   const place = usePopoverPlacement(menuRef, openId ? (size, viewport) =>
     placeAround(held ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { align: "start", gap: 0 }) : null,
   [openId, held], undefined, { kind: "inner" });
-  // As Notion's, the menu closes on Escape or a press outside it, giving the
+  // The menu closes on Escape or a press outside it, giving the
   // keys back to its calculation; its own button toggles it.
   useOverlayLayer(openId !== null, {
     kind: "menu", ref: menuRef, inside: () => [opener.current], onEscape: () => setOpenId(null), onOutsidePress: () => setOpenId(null),
@@ -108,7 +102,7 @@ export function TableSummaryRow({
     }
     return byId;
   }, [counting, workspaceId]);
-  // A timeline's table keeps its foot with none, "계산" under the pointer (Notion's, seen 2026-11-15).
+  // A timeline's table keeps its foot with none, "계산" under the pointer.
   if (!columns && !properties.some((property) => tableCalculation(calculations[property.id]))) return null;
   const fixed = readOnly || structureLocked;
   return (
@@ -126,7 +120,7 @@ export function TableSummaryRow({
         const result = counted?.result ?? null;
         return (
           <div className={styles.summaryCell} role="gridcell" key={property.id}>
-            <button
+            <div className={styles.summaryPlace}><button
               type="button"
               className={styles.summaryButton}
               data-empty={result ? undefined : "true"}
@@ -145,7 +139,7 @@ export function TableSummaryRow({
                   <strong>{result.value}</strong>
                 </>
               ) : fixed ? null : t("calculate")}
-            </button>
+            </button></div>
             {openId === property.id && (
               <PopoverLayer><div ref={menuRef} className={styles.summaryMenu} style={popoverPlacementStyle(place)}>
                 <TableCalculationMenu label={t("propertyCalculation", { name: property.name })} type={property.type}

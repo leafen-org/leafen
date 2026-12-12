@@ -145,10 +145,12 @@ func blockMoveLandsWithChange(app core.App, job storedBlockMoveJob) (bool, error
 }
 
 // arriveBlockMove makes a move's arrival change once its every block is
-// where it goes and it has let go of its pages (completeBlockMove) — made
-// while it held them, the page of a line turned back couldn't go to the
-// trash under the page it held — and then answers it done. Moves asked
-// after it on those pages wait for it till then (blockMoveWaitsItsTurn).
+// where it goes (completeBlockMove), its pages held still till then
+// (blockMoveLandingSQL) and its own changes let through that hold
+// (landBlockMoveWithinItsHold) — refused by it, the page of a line turned
+// back couldn't go to the trash under the page it held — and then answers it
+// done. Moves asked after it on those pages wait for it till then
+// (blockMoveWaitsItsTurn).
 // Refused — the page changed meanwhile so that none of it stands — it is
 // done without it, as the block came; a storage failure is tried again with
 // the move's next turn.
@@ -249,7 +251,8 @@ func (p *pocketBaseYgoPersistence) applyBlockMoveArrival(ctx context.Context, jo
 
 // applyBlockMoveLandingChange makes a change a move lands with on one of its
 // pages, named by the move and the step (`name`), as the person who moved
-// it, by the pages as they stand: what `standing` finds still to make, if
+// it, by the pages as they stand — the move's own hold on them let go for
+// it (landBlockMoveWithinItsHold): what `standing` finds still to make, if
 // anything.
 func (p *pocketBaseYgoPersistence) applyBlockMoveLandingChange(ctx context.Context, job storedBlockMoveJob, pageID, name string,
 	standing func(core.App, *crdt.Doc) ([]graphOperation, error)) error {
@@ -261,6 +264,7 @@ func (p *pocketBaseYgoPersistence) applyBlockMoveLandingChange(ctx context.Conte
 		contentGraphMutationHooks{
 			EnforcePageLock: true, PersonChange: true, SearchFromNamedBlocks: true, TellRoom: true,
 			Authorize: func(txApp core.App) (pageAuthorization, error) {
+				landBlockMoveWithinItsHold(txApp, job.ID)
 				scope, err := blockMovePagesAsTheyStand(txApp, job.ActorID, pageID)
 				if err != nil {
 					return pageAuthorization{}, err

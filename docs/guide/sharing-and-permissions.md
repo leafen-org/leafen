@@ -112,7 +112,9 @@ pages won’t show** lists the ones you may share (your full access) — for a
 linked view, its database, alone when it sits inside a page; each row opens
 it in a new tab. **Give read access** lets everyone you invited read each of them, and a notice at the foot
 of the screen says it is done; **OK** leaves them as they are. The share
-itself is done either way.
+itself is done either way. Every link of the page is looked at, however many
+there are, for everyone you invited at once; if the check can't be made, a
+notice at the foot of the screen says so.
 
 The link is made with the server's own address. While the server has only a
 local address, the share menu's foot says who can't open it: "This address
@@ -153,8 +155,8 @@ only ask, the menu offers **Ask an owner** instead.
   people of the organization who open it. **Link expires** ends it **Never**,
   **In an hour**, **In a day**, **In a week** or on a day you pick, and
   **Remove** turns the web link off. "Whoever has the link can read this
-  page and see who worked on it." While it is on, the page says "Shared on
-  the web: whoever has the link can view this page." The web link is the one
+  page and see who worked on it." The page itself shows no bar for it, as
+  Notion's; only a published page has one. The web link is the one
   **Copy link** gives; the page's own address still asks someone signed out
   to log in, and that sign-in says, at every page's address alike, to ask
   whoever shared it for the link from **Copy link**.
@@ -183,7 +185,8 @@ A sub-page has its parent's sharing. Rows that come from a page above say so
 ("via user access on …"). Changing a sub-page's own access asks **Change
 access and stop following the parent page’s sharing?** and, once done, the
 menu says "This page has its own share settings, unlinked from the parent page …",
-with **Restore settings** to link them again. A teamspace's pages take the
+with **Restore settings** to link them again (on a phone, **Restore** at the
+note's end). A teamspace's pages take the
 teamspace's defaults the same way.
 
 Giving someone more on a sub-page than a page above gives them keeps it
@@ -208,21 +211,33 @@ private page itself the row changes without that. The owner lowering or
 removing their own row is asked **Lower your own access to this page?** (or
 **Remove your own access to this page?**), and only while someone else keeps
 full access to the page; otherwise the menu says to give someone else full
-access first. A page the owner no longer opens leaves their sidebar and
+access first. **Leave** on such a page heading the owner's **Shared** pages
+in the sidebar follows the same rule: while nobody else has full access, it
+says to give someone else full access first or move the page to the trash,
+and the page stays. A page the owner no longer opens leaves their sidebar and
 their exports, and **Restore settings** gives them back what the page above
 gives them.
 
 Moving a private page that is shared — with people, the workspace or the web —
 to the top of a teamspace asks first, as its own sharing gives way to the
 teamspace's: "Move this page into 〈teamspace〉?" with **Move** and **Cancel**.
-A page shared with no one moves without asking; moving a teamspace's page to
-your private pages asks **Make this page private?**
+A page shared with no one moves without asking; moving a teamspace's page, or
+someone else's private page shared with you, to your private pages asks
+**Make this page private?**
 
 A private page moved to the top of a teamspace lists the person whose private
 page it was with **Full access** of their own, so lowering the teamspace's
 roles later leaves them their page. A page made at the top of a teamspace gets
 no such row: its maker has it through the teamspace, like everyone else there.
 Its sub-pages and database rows follow it, as any sub-page does.
+
+A page under the one you move whose sharing was changed apart from it stays
+under it but keeps its own access wherever the page goes, whether or not you
+can open it: whoever could open it still does, the person whose private page
+it was included, who finds it under **Shared** in their sidebar and library,
+and you open it only if you could before. To another workspace a page moves
+only with every page under it open to you; otherwise it can only be
+duplicated there, the copy bringing the pages you can open.
 
 Moving a page you have **Full access** to where you'd have less — under a page
 shared with you to edit, into a database there, or a database's row into a
@@ -241,7 +256,8 @@ or **Anyone with access**. It also lists the agents that have access.
 A database's **Advanced** also holds **Page-level access** — **Add new rule**
 gives everyone set in a person property, or the person who made each page,
 a level on those pages — and **Property access**, with the count of its rules
-beside **Advanced**. An inline database keeps these in its own share menu:
+beside **Advanced**; the **?** at the end of **Page-level access** opens this
+section in a new tab. An inline database keeps these in its own share menu:
 use **Open as full page** on it, then **Share**. The share menu of the page
 holding it lists none of them.
 
@@ -267,7 +283,8 @@ database asks for it alone, and approving it shares that database.
 ## Publish to the web
 
 The share menu's **Publish** tab, **Publish to web**, makes the page a public
-website: "Create a website with Leafen". **Publish** takes only someone with
+website: "Create a website with Leafen", whose **?** opens this section in a
+new tab. **Publish** takes only someone with
 full access, and not a page in the trash. Once it is published:
 
 - the page has an address on the server, which **Change page address**

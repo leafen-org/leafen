@@ -2,7 +2,7 @@ import type { Block, TextSpan } from "@/lib/types";
 import type { RichtextBounds } from "./richtext";
 
 export type BlockMarkdownBounds = {
-  /** Text for the clipboard, in the shape Notion's copy takes. */
+  /** Text for the clipboard, in the shape a copy of blocks takes. */
   copied?: boolean;
   maxBlocks: number;
   maxDepth: number;

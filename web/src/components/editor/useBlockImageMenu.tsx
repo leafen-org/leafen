@@ -16,6 +16,14 @@ import type { PopoverRect } from "@/lib/popoverPlacement";
 import { NativeTiptapReactContext } from "./nativeTiptapReactContext";
 import { BlockImagePreview } from "./BlockImagePreview";
 import { imageMenuFits } from "./imagePlacement";
+import { focusNativeTiptapControl } from "./nativeTiptapFocus";
+
+/** Whether the caret stands in the block's caption: the page's own selection inside it, the page holding the focus. */
+function caretInCaption(block: Element) {
+  const node = window.getSelection()?.anchorNode;
+  const at = node instanceof Element ? node : node?.parentElement;
+  return Boolean(at && block.contains(at) && at.closest("[data-native-caption]") && document.activeElement?.contains(at));
+}
 
 type Notify = (message: string, tone?: "default" | "success" | "error") => void;
 
@@ -36,7 +44,7 @@ export function useBlockImageMenu(
   const { t } = useTranslation(["blockHandle", "blockItem"]);
   const { managed, url } = useMediaBlockUrl(block);
   const fileActions = useBlockFileActions(block, adapter.session);
-  // What the menu changes is one step of the page's history, as Notion's (seen 2026-11-06).
+  // What the menu changes is one step of the page's history.
   const run = useContext(NativeTiptapReactContext)?.controller.run ?? ((change: () => void) => change());
   const [fullScreen, setFullScreen] = useState(false);
   const [cropping, setCropping] = useState(false);
@@ -53,9 +61,21 @@ export function useBlockImageMenu(
     lastShownFile.current = shownFile;
     setFullScreen(false); setCropping(false); setReplacing(false); setLinking(null); setAltAt(null);
   }, [shownFile]);
+  // Opened from its caption (⌘K there), the window gives the caption its
+  // caret at its start once it closes — an address entered, the link taken
+  // off or Escape.
+  const fromCaption = useRef(false);
   const openLink = () => {
     const at = blockElement?.();
-    if (at && !adapter.readOnly && block.type === "image") setLinking(at);
+    if (!at || adapter.readOnly || block.type !== "image") return;
+    fromCaption.current = caretInCaption(at);
+    setLinking(at);
+  };
+  const closeLink = () => {
+    setLinking(null);
+    if (!fromCaption.current) return;
+    fromCaption.current = false;
+    window.requestAnimationFrame(() => focusNativeTiptapControl(block.id, "[data-native-caption]", "start"));
   };
   if (block.type !== "image") return { overlays: null, openLink };
 
@@ -74,7 +94,7 @@ export function useBlockImageMenu(
   // A page of this server is kept by its path, as a text's link to it is; any other address as the picture's own.
   const saveLink = (value: string) => {
     update({ imageLink: value.startsWith("/") ? value : safeMediaUrl(value) || undefined });
-    setLinking(null);
+    closeLink();
   };
   // From a menu the window opens once the menu has gone, the focus back where the menu found it.
   const editLink = () => {
@@ -82,8 +102,8 @@ export function useBlockImageMenu(
     window.requestAnimationFrame(openLink);
   };
   const saveAltText = (text: string) => update({ altText: text.trim() || undefined });
-  // From "추가 옵션" the alt text window opens where that list stood, as Notion's
-  // (seen 2026-11-12), once the menu has gone; without it, at the block's start.
+  // From "추가 옵션" the alt text window opens where that list stood, once
+  // the menu has gone; without it, at the block's start.
   const editAltText = (from?: PopoverRect) => {
     onDone();
     window.requestAnimationFrame(() => {
@@ -115,8 +135,8 @@ export function useBlockImageMenu(
       onDone();
     },
     onOpenLink: () => open(link),
-    // A linked picture's own, said as every block's "원본 링크 복사" is, Notion's "링크 복사 완료" (seen 2026-11-11
-    // on an embed and a bookmark); an uploaded one has none to copy (BlockMenuImage.onCopySource).
+    // A linked picture's own, said as every block's "원본 링크 복사" is, "링크 복사 완료"; an uploaded one has
+    // none to copy (BlockMenuImage.onCopySource).
     ...(managed ? {} : { onCopySource: () => {
       void copyText(url).catch(() => false).then((copied) => notify(
         copied ? t("selectionToolbar:linkEditor.copiedLink") : t("blockHandle:notifications.couldNotCopyLink"),
@@ -144,7 +164,7 @@ export function useBlockImageMenu(
       {cropping && !adapter.readOnly && cropSource === String(content.fileId ?? content.url ?? "") ? <ImageCropUploadDialog
         adapter={adapter} block={block} src={url} resolveUrl={fileActions.resolve} onClose={() => setCropping(false)} /> : null}
       {altAt && !adapter.readOnly ? <ImageAltTextWindow anchor={{ at: altAt }} alt={alt} onSave={saveAltText} onClose={() => setAltAt(null)} /> : null}
-      {linking && !adapter.readOnly ? <ImageLinkWindow anchor={linking} link={link} onSave={saveLink} onClose={() => setLinking(null)}
+      {linking && !adapter.readOnly ? <ImageLinkWindow anchor={linking} link={link} onSave={saveLink} onClose={closeLink}
         source={adapter.session ? { session: adapter.session, workspaceId: adapter.workspaceId } : undefined} /> : null}
       {fileActions.error ? <span role="alert">{t(fileActions.blocked ? "blockItem:file.downloadBlocked" : "blockItem:file.loadFailed")}</span> : null}
     </>

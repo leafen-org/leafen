@@ -8,7 +8,7 @@ import { FormulaRunError, FormulaWorkError } from "./formulaRunError";
 import { formulaLanguage, formulaLocale, type FormulaLocale, type FormulaViewer } from "./formulaLocales";
 import { FORMULA_NAME, MAX_FORMULA_STEPS, type FormulaReference, type FormulaToken, type FormulaValue } from "./formulaSyntax";
 import {
-  type FormulaPropertyResult, formulaPropertyValue, formulaValueBudget, isBlankFormulaValue, isFormulaReference, isFormulaText,
+  arithmeticNumber, type FormulaPropertyResult, formulaPropertyValue, formulaValueBudget, isBlankFormulaValue, isFormulaReference, isFormulaText,
   listValue, requireList, sameFormulaValue, toBoolean, toNumber, toText, wellFormedValue
 } from "./formulaValues";
 
@@ -73,9 +73,9 @@ export class Parser {
       case "unary": {
         const value = this.evaluate(node.operand, scope);
         if (node.operator === "!") return !toBoolean(value);
-        // Of an empty property it fails the formula, as Notion's (seen 2026-11-14: format(-empty) is no value).
+        // Of an empty property it fails the formula.
         if (value == null) throw new Error("- takes only numbers");
-        return -toNumber(value);
+        return -arithmeticNumber(value);
       }
       case "ternary":
         return toBoolean(this.evaluate(node.condition, scope))
@@ -111,9 +111,7 @@ export class Parser {
   }
 
   // each works out every value, and when some fail the last one's failure is
-  // theirs, as Notion's editor names it (seen 2026-11-14: round(2, 0.5) +
-  // round(3, 13), add() of them and a list of them name the second, a chain
-  // of three its last); a bound passed stops at once.
+  // theirs; a bound passed stops at once.
   private each(steps: readonly (() => FormulaValue)[]): FormulaValue[] {
     let failed = false, last: unknown;
     const values = steps.map((step) => {
@@ -146,19 +144,18 @@ export class Parser {
       case "<": return this.compare(left, right) === -1;
       case "<=": return [0, -1].includes(this.compare(left, right));
       case "+": return this.add(left, right);
-      // Arithmetic as Notion's (formulaDecimal.ts).
-      case "-": return formulaSubtract(toNumber(left), toNumber(right));
-      case "*": return formulaMultiply(toNumber(left), toNumber(right));
-      case "/": return left == null && right == null ? 0 : formulaDivide(toNumber(left), toNumber(right));
-      case "%": return formulaRemainder(toNumber(left), toNumber(right));
-      case "^": return left == null || right == null ? null : formulaPower(toNumber(left), toNumber(right));
+      // Arithmetic (formulaDecimal.ts), of numbers alone (arithmeticNumber).
+      case "-": return formulaSubtract(arithmeticNumber(left), arithmeticNumber(right));
+      case "*": return formulaMultiply(arithmeticNumber(left), arithmeticNumber(right));
+      case "/": return left == null && right == null ? 0 : formulaDivide(arithmeticNumber(left), arithmeticNumber(right));
+      case "%": return formulaRemainder(arithmeticNumber(left), arithmeticNumber(right));
+      case "^": return left == null || right == null ? null : formulaPower(arithmeticNumber(left), arithmeticNumber(right));
     }
     throw new Error("Unknown formula operator");
   }
 
-  // add joins text, a date as a mention of it, and true or false as its word
-  // (seen 2026-11-28 in Chrome, two tabs, and through the API: true + true is
-  // "truetrue", 1 + (2 > 3) "1false"), and otherwise adds numbers.
+  // add joins text, a date as a mention of it, and true or false as its word,
+  // and otherwise adds numbers.
   private add(left: FormulaValue, right: FormulaValue): FormulaValue {
     const joins = (value: FormulaValue) => isFormulaText(value) || Array.isArray(value) || isFormulaReference(value) || typeof value === "boolean";
     if (joins(left) || joins(right)) return richValue([...formulaSpans(left, this.viewer), ...formulaSpans(right, this.viewer)]);
@@ -166,8 +163,7 @@ export class Parser {
   }
 
   // compare orders dates by time, text by character, and anything else by
-  // number. NaN and an empty property are unordered (2), even with each other
-  // (seen 2026-11-04: 5 >= empty, 0 <= empty and empty >= empty are all false);
+  // number. NaN and an empty property are unordered (2), even with each other;
   // empty text is text.
   private compare(left: FormulaValue, right: FormulaValue): number {
     if (isBlankFormulaValue(left) || isBlankFormulaValue(right)) return 2;
@@ -200,8 +196,7 @@ export class Parser {
       for (let index = 0; index + 1 < count; index += 2) {
         if (toBoolean(argument(index))) return argument(index + 1);
       }
-      // With no condition met and nothing else to give, nothing (Notion's,
-      // seen 2026-11-12: ifs(false, 1) null).
+      // With no condition met and nothing else to give, nothing.
       return count % 2 === 1 ? argument(count - 1) : null;
     }
     if (name === "and" || name === "or") {
@@ -218,8 +213,7 @@ export class Parser {
     }
     const values = this.each(Array.from({ length: count }, (_, index) => () => argument(index)));
     if (name === "prop") return formulaPropertyValue(this.resolveProp(toText(values[0] ?? "")));
-    // An id written as a UUID is given without its dashes, as Notion's (seen 2026-11-28 in Chrome, two tabs, and
-    // through the API: 32 hex digits); the server's databaseFormulaID is the same.
+    // An id written as a UUID is given without its dashes; the server's databaseFormulaID is the same.
     if (name === "id") return formulaID(!values.length ? this.options.pageId ?? "" : isFormulaReference(values[0]) ? values[0].id : "");
     let result: { value: FormulaValue } | undefined;
     try {
@@ -260,7 +254,7 @@ export class Parser {
       else if (name === "some" && matched) return true;
       else if (name === "every" && !matched) return false;
     }
-    // No item found is nothing, as Notion's (seen 2026-11-12).
+    // No item found is nothing.
     if (name === "find") return null;
     if (name === "findIndex") return -1;
     if (name === "some") return false;
@@ -272,8 +266,8 @@ export class Parser {
 }
 
 // placedRunError is a failure in a function's work as the editor names it:
-// one of its own, or any other its work met, as the call's failure, placed
-// on the call (formulaRunError.ts; seen 2026-11-14: 1 + round(2, 0.5) is [4,17]).
+// one of its own, or any other its work met, as the call's failure, placed on the
+// call (formulaRunError.ts).
 function placedRunError(error: unknown, name: string, at: FormulaNode) {
   const named = error instanceof FormulaWorkError ? new FormulaRunError("libraryCall", { name }) : error;
   if (!(named instanceof FormulaRunError) || named.start !== undefined) return named;

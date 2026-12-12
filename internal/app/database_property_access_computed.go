@@ -12,8 +12,8 @@ import (
 // rules (database_property_access.go): where it reads a value the reader may
 // not see — a property of the row its formula names, a related page's
 // property its formula reads, or the related property a rollup rolls up —
-// its value is left out, showing empty as Notion's (seen 2026-10-12: the
-// column stays, "비어 있음", the API's value null), and it can't filter or sort a view.
+// its value is left out, showing empty (the column stays, "비어 있음", the
+// API's value null), and it can't filter or sort a view.
 
 // databasePropertyAccessRead is a property a formula or rollup reads: in
 // the same row, or in the rows a relation leads to.

@@ -28,10 +28,21 @@ export type OrganizationAdminRolesProps = {
   mutate: (mutation: OrganizationSettingsMutation) => void | Promise<void>;
 };
 
+/**
+ * A change of the organization's settings. A failure is said in a notice, or
+ * given to `onRefused` to say where the change was asked (a window's field).
+ */
+export type OrganizationSettingsMutate = (
+  mutation: OrganizationSettingsMutation,
+  options?: { onRefused?: (reason: string) => void },
+) => void | Promise<void>;
+
 export type OrganizationIdentityDomainsProps = {
   organization: OrganizationSettingsSnapshot;
   disabled: boolean;
-  mutate: (mutation: OrganizationSettingsMutation) => void | Promise<void>;
+  mutate: OrganizationSettingsMutate;
+  /** Who reads it: the server's sign-in leads on from here for its administrators. */
+  session?: Session;
 };
 
 export type OrganizationEnterprisePanelProps = {
@@ -49,6 +60,27 @@ export type OrganizationEnterprisePanelProps = {
   view?: "identity" | "governance";
   /** Opens the organization's audit log, where its records are exported. */
   onOpenAuditLog?(): void;
+  /** Who reads it: the server's sign-in leads on from "신원" for its administrators. */
+  session?: Session;
+};
+
+/** The server management page's single sign-on section (ServerSSOSection). */
+export type ServerSSOSectionProps = {
+  session: Session;
+  /** The part asked for (domains, saml, scim), brought into sight. */
+  part?: string;
+  /** Opens a connection's managed people on the page. */
+  onOpenManagedPeople?(connectionId: string): void;
+};
+
+export type OrganizationManagedUsersProps = {
+  session: Session;
+  organizationId: string;
+  place?: "identity" | "server";
+  /** The account whose profile it opens at, on the server management page. */
+  account?: string;
+  /** Opens the server management page's managed users at an account, or at their list. */
+  openOnServer?: (userId?: string) => void;
 };
 
 /** The organization module's part of the settings' enterprise controls. */
@@ -64,15 +96,24 @@ export type OrganizationModule = {
   AdminRoles?: ComponentType<OrganizationAdminRolesProps>;
   /** The settings' "신원" domains and who may create workspaces with them. */
   IdentityDomains?: ComponentType<OrganizationIdentityDomainsProps>;
-  /** The settings' "신원" managed users and their policies. */
-  ManagedUsers?: ComponentType<{ session: Session; organizationId: string }>;
+  /** The server's single sign-on, on the server management page. */
+  ServerSSO?: ComponentType<ServerSSOSectionProps>;
+  /** Whether the person keeps any of the server's single sign-on: its administrator's, or an SSO connection's. */
+  serverSignInReach?(session: Session): Promise<boolean>;
+  /**
+   * The managed users: on the server management page (`place` "server") the
+   * dashboard and the actions on an account, opening at `account`; in the
+   * settings' "신원" the dashboard and their policies, whose account actions
+   * lead to that page (`openOnServer`, for one who sees it there).
+   */
+  ManagedUsers?: ComponentType<OrganizationManagedUsersProps>;
   /** The settings' "보안": which workspaces require their guests to use 2-step verification. */
   GuestMFA?: ComponentType<{ session: Session; organizationId: string }>;
   /** The settings' "보안": whether members sign in with a password and 2-step verification rather than a device code. */
   SignInPolicy?: ComponentType<{ session: Session; organizationId: string }>;
   /** The settings' "보안" offer blocking sharing outside the organization. */
   sharingBlocks?: boolean;
-  /** The role menu's "제한된 멤버" (Notion's restricted member): makes a workspace member one, or a member again. */
+  /** The role menu's "제한된 멤버" (a restricted member): makes a workspace member one, or a member again. */
   restrictMember?: (session: Session, workspaceId: string, userId: string, restricted: boolean, signal?: AbortSignal) => Promise<void>;
   /** The settings' enterprise controls: single sign-on, SCIM, DLP, legal holds, audit and discovery. */
   enterprise?: OrganizationEnterpriseModule;

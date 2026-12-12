@@ -28,15 +28,14 @@ type WikiBarHold = { onMoreOpen(open: boolean): void; onWriting(propertyId: stri
 
 /**
  * A wiki row page's bar and the properties "⋯" lists, by its row's values as
- * they stand (wikiBarProperties). Notion's moves a property the moment its
- * value comes or goes, its editor staying where it was opened (seen
- * 2026-11-30 in two tabs). A text-like value is written in a box of its own
- * over its line (ValueEditorBox), so a "⋯" one leaves the list with its first
- * letter, its box staying, and a bar one emptied stays in the bar till its box
- * closes, as Notion's (measured 2026-11-30 in two tabs). A value whose editor
- * is its line — a picker's — keeps what "⋯" listed as it opened listed while
- * it is open, and stays in the bar while its line has the focus: the picker
- * goes with its line.
+ * they stand (wikiBarProperties). A property moves the moment its
+ * value comes or goes, its editor staying where it was opened. A text-like
+ * value is written in a box of its own over its line (ValueEditorBox), so a
+ * "⋯" one leaves the list with its first letter, its box staying, and a bar
+ * one emptied stays in the bar till its box closes. A value whose editor is
+ * its line — a picker's — keeps what "⋯" listed as it opened listed while it
+ * is open, and stays in the bar while its line has the focus: the picker goes
+ * with its line.
  */
 export function useRowPageWikiBar(wiki: { hiddenPropertyIds: readonly string[] } | undefined, properties: readonly GraphProperty[], row: Page,
   context: PropertyValueReadContext) {
@@ -57,10 +56,8 @@ export function useRowPageWikiBar(wiki: { hiddenPropertyIds: readonly string[] }
 
 /**
  * How far into its cell a "⋯" line's value stands: the cell's inset less the
- * 6 its words keep inside the value, as Notion's (measured 2026-11-30 in two
- * tabs: the cell 283 wide, the value 279 from 4 into it, its words 6
- * further). The box it is written in stands from 1 before the value, 280
- * wide, level with its top — not 1 over it as a bar's.
+ * 6 its words keep inside the value. The box it is written in stands from 1
+ * before the value, 280 wide, level with its top — not 1 over it as a bar's.
  */
 function rowValueStart(cell: HTMLElement) {
   return Math.max(0, (Number.parseFloat(getComputedStyle(cell).getPropertyValue("--row-value-inset")) || 0) - 6);
@@ -70,8 +67,7 @@ function rowValueStart(cell: HTMLElement) {
 type RowPageWikiBar = NonNullable<ReturnType<typeof useRowPageWikiBar>>;
 
 /**
- * A wiki page's properties under its title, as Notion's (measured
- * 2026-11-30 in two tabs at different times): those its pages show
+ * A wiki page's properties under its title: those its pages show
  * (wikiBarProperties) side by side, each its icon and name over its value,
  * the name opening the property's menu, and "⋯" opening the page's other
  * properties. Three or fewer keep each type's width; more scroll sideways,
@@ -169,9 +165,9 @@ export function RowPageWikiProperties({ wikiBar, properties, values, valueRow, e
 }
 
 /**
- * A wiki page's controls over its title after "Add cover", as Notion's (seen
- * 2026-10-15): "인증 추가" while it is not verified, and "댓글 추가" while it
- * shows no comments. A phone's head leaves "인증 추가" out, as Notion's.
+ * A wiki page's controls over its title after "Add cover": "인증 추가" while it
+ * is not verified, and "댓글 추가" while it shows no comments. A phone's head
+ * leaves "인증 추가" out.
  */
 export function RowPageWikiControls({ onVerify, onComment }: { onVerify?: () => void; onComment?: () => void }) {
   const { t } = useTranslation("pageHeader");
@@ -194,14 +190,12 @@ export function RowPageWikiControls({ onVerify, onComment }: { onVerify?: () => 
 }
 
 /**
- * A wiki bar's "⋯" and the page's other properties it opens, as Notion's
- * (measured 2026-11-18 at 1416, a page's and a version preview's bar alike):
- * the button stands in a box as tall as the columns beside it, centred over
- * all but the box's last 8px — 7px under the columns' top while they are a
- * name over a one-line value — and the list opens under that box, at the
- * columns' foot, with no gap, at the button's start. Under the pointer its
- * tip below says how many properties it holds (Notion's, measured
- * 2026-11-30 in two tabs: one, two and five, as many as its list showed).
+ * A wiki bar's "⋯" and the page's other properties it opens: the button
+ * stands in a box as tall as the columns beside it, centred over all but the
+ * box's last 8px — 7px under the columns' top while they are a name over a
+ * one-line value — and the list opens under that box, at the columns' foot,
+ * with no gap, at the button's start. Under the pointer its tip below says
+ * how many properties it holds.
  */
 export function WikiMore({ label, count, onOpenChange, children }: {
   label: string;
@@ -230,8 +224,8 @@ export function WikiMore({ label, count, onOpenChange, children }: {
   );
 }
 
-// The page's other properties under "⋯", as Notion's list them there: each
-// name beside its value, then "속성 추가" (a version's, without it: PageHistoryWikiProperties).
+// The page's other properties under "⋯": each name beside its value, then "속성 추가" (a
+// version's, without it: PageHistoryWikiProperties).
 function WikiMoreProperties({ anchor, label, onClose, children }: { anchor: PopoverRect; label: string; onClose(): void; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   const place = usePopoverPlacement(ref, (size, viewport) => placeAround(anchor, size, viewport, { gap: 0 }), [anchor],

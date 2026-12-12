@@ -8,16 +8,16 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Notion's public pages show a mentioned page or database by its current
-// name and icon when a visitor can open it there, and without its name when
-// they cannot (seen 2026-10-01: "사용 권한 없음"). A public page's text,
+// A public page shows a mentioned page or database by its current name and
+// icon when a visitor can open it there, and without its name when they
+// cannot ("사용 권한 없음"). A public page's text,
 // captions, table cells and database text cells therefore carry a mention's
 // target, name and, for a page, its icon only when the target opens through
 // the same authority as a page link does, and a database's mention names the
 // page holding it, which opens too; any other mention keeps its place with
-// the "unavailable" mark and, for a page, the page's id alone — Notion links
-// such a mention to the page's own address, where it isn't found — never
-// its name or icon. A link to a page that does
+// the "unavailable" mark and, for a page, the page's id alone, linked to
+// the page's own address, where it isn't found — never its name or icon.
+// A link to a page that does
 // not open keeps its words without the link, and one to a page that opens
 // names it at its own path (publicOpenPageLink).
 
@@ -300,7 +300,7 @@ func projectPublicSpan(
 		}
 		text := page.Title
 		// A mention of a block reads its page's title, " - " and the words it
-		// was written with, as Notion's page draws one (page_mention_block_anchor.go).
+		// was written with (page_mention_block_anchor.go).
 		if publicSpanString(span, "blockId") != "" && page.Title != "" {
 			text = page.Title + " - " + publicSpanString(span, "text")
 		}

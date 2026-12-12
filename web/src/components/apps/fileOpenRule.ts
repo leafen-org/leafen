@@ -16,11 +16,7 @@ import { useUsableAppList } from "./useUsableApps";
 // Leafen's own preview when it draws the format (a Word, Excel, PowerPoint
 // or PDF file, and the kin its engines read), else the place's own way — a
 // picture's viewer, a tab that shows what the browser can, or a download.
-// Notion's file block and a comment's files open its preview (seen
-// 2026-11-05; a comment's Word and PDF file 2026-11-29, two tabs); its files
-// property saves a Word, Excel or PowerPoint file and opens a PDF in a new
-// tab (seen 2026-11-15 and 2026-11-29, two tabs each). Leafen's property
-// opens them as its block does, so a document is read where it is pressed
+// A files property opens them as a block does, so a document is read where it is pressed
 // rather than landing in a downloads folder.
 
 /** What Leafen's own preview draws a file as; none where it draws nothing (a CSV file opens as before). */

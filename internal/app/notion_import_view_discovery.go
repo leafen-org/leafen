@@ -126,7 +126,8 @@ func (r *durableJobRunner) discoverNotionDatabaseViews(
 // commitNotionImportViews stages what a views turn read, and moves discovery
 // past the database once every view is read, reporting that Notion keeps its
 // rows' arranged order when a view shows them in it and there is an order to
-// keep: a database of one row or none has none.
+// keep: a database of one row or none has none, and neither has a tool's
+// bundle whose views keep no order set by hand (notion_bundle_source_holds.go).
 func (r *durableJobRunner) commitNotionImportViews(
 	ctx context.Context, client notionProviderClient, job storedJob, payload notionImportJobPayload, sources []stagedNotionSource,
 ) error {
@@ -137,7 +138,7 @@ func (r *durableJobRunner) commitNotionImportViews(
 		}
 		sources = append(sources, templates...)
 		payload.PendingFileIDs = append(payload.PendingFileIDs, templateFiles...)
-		if payload.DatabaseViewManualOrder && payload.DatabaseRowPosition > 1 {
+		if payload.DatabaseViewManualOrder && payload.DatabaseRowPosition > 1 && moveSourceHoldsOf(r.app, payload.MigrationID).holdsRowOrders() {
 			issue, err := notionImportDatabaseViewsIssue(
 				r.app, job.ID, payload.ActiveDatabaseID, notionImportIssueViewRowOrderUnavailable,
 			)

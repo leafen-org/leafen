@@ -25,8 +25,7 @@ var (
 	errURLMetadataFetchFailed       = errors.New(errorCodeURLMetadataFetchFailed)
 	errURLMetadataParserLimit       = errors.New(errorCodeURLMetadataParserLimit)
 	// The address answered that nothing is there (404, 410) or its host has
-	// no address at all: Notion's picture says "couldn't find" for both, with
-	// error 404 (seen 2026-11-12).
+	// no address at all: both read as not found, error 404.
 	errURLMetadataNotFound = errors.New(errorCodeURLMetadataNotFound)
 )
 
@@ -130,7 +129,7 @@ func (fetcher *urlMetadataFetcher) Fetch(ctx context.Context, rawURL string) (ur
 			metadata.VideoWidth, metadata.VideoHeight = fetcher.readOEmbedVideoSize(requestContext, oEmbed)
 		}
 		// A Wikipedia article is named and described by Wikipedia's own
-		// summary of it, as Notion's card names one (readWikipediaSummary).
+		// summary of it (readWikipediaSummary).
 		summary := fetcher.readWikipediaSummary(requestContext, current)
 		if summary.Title != "" {
 			metadata.Title = truncateURLMetadataText(summary.Title, urlMetadataMaxTitleRunes)
@@ -139,9 +138,8 @@ func (fetcher *urlMetadataFetcher) Fetch(ctx context.Context, rawURL string) (ur
 			metadata.Description = truncateURLMetadataText(summary.Extract, urlMetadataMaxDescriptionRunes)
 		}
 		// The site's /favicon.ico, which a page naming no icon is given, is
-		// kept only where it answers: a site with none has no icon, as
-		// Notion's mention and card of example.com have none (seen
-		// 2026-11-11), rather than a broken picture.
+		// kept only where it answers: a site with none has no icon, rather than a
+		// broken picture.
 		if urlMetadataSiteFavicon(metadata.IconURL) && !fetcher.answers(requestContext, metadata.IconURL) {
 			metadata.IconURL = ""
 		}
@@ -219,9 +217,9 @@ func readURLMetadataResponse(response *http.Response, finalURL string) (urlMetad
 		return metadata, oEmbed, err
 	}
 	// A page's card comes from its head, so a long page is read as far as the
-	// limit and described from that, as Notion's card describes it (seen
-	// 2026-11-07: github.com's 525 KB home page had its title, words and
-	// picture there, where Leafen refused the page and showed its address).
+	// limit and described from that (github.com's 525 KB home page has its
+	// title, words and picture there, where Leafen refused the page and showed
+	// its address before).
 	raw, err := readURLMetadataPrefix(response.Body, urlMetadataMaxDecodedBodyBytes)
 	if err != nil {
 		return urlMetadata{}, "", err

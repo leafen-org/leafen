@@ -6,14 +6,14 @@ import { i18next } from "@/i18n";
 import { InlineEquationIcon } from "@/icons/leafen/textMarkIcons";
 import { escapeHtml } from "./richtextHtmlEscaping";
 
-// Notion draws an inline equation in its line with KaTeX, as one piece the
-// caret steps over (seen 2026-09-30). Its TeX stays the text the line keeps,
+// An inline equation is drawn in its line with KaTeX, as one piece the
+// caret steps over. Its TeX stays the text the line keeps,
 // in data-text, so edits around it count the TeX, not what is drawn.
 
 /**
  * Why KaTeX can't read an equation's TeX, as its field says under it; null
  * when it can. A math block's is read as the block draws it, on a line of
- * its own, where \tag and the like belong (Notion's, seen 2026-11-13).
+ * its own, where \tag and the like belong.
  */
 export function inlineEquationError(tex: string, display = false): string | null {
   if (!tex.trim()) return null;
@@ -27,8 +27,7 @@ export function inlineEquationError(tex: string, display = false): string | null
 
 /**
  * An inline equation drawn from its TeX; TeX KaTeX can't read reads
- * "유효하지 않은 수학 공식입니다." in red in its line, as Notion's (seen
- * 2026-10-04).
+ * "유효하지 않은 수학 공식입니다." in red in its line.
  */
 export function inlineEquationHtml(tex: string) {
   try {
@@ -40,7 +39,7 @@ export function inlineEquationHtml(tex: string) {
 
 /**
  * An inline equation with no expression, as page Markdown makes one: "√x
- * 새로운 수학 공식" in grey on a light chip, as Notion's (seen 2026-11-11);
+ * 새로운 수학 공식" in grey on a light chip;
  * a click edits it as any equation.
  */
 export function emptyInlineEquationHtml() {

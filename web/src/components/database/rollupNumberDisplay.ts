@@ -7,9 +7,8 @@ const ORIGINALS = new Set(["show_original", "show_unique"]);
 
 /**
  * A rollup's numbers show in the format of the property it rolls up, and an
- * average always with two decimal places, as Notion's (seen 2026-11-04: ₩30,
- * ₩15.00, US$3,000.50, 37.50%, and 3.00 of a plain 3). Its originals come
- * formatted already, each at its property's owner.
+ * average always with two decimal places. Its originals come formatted
+ * already, each at its property's owner.
  */
 export function rollupNumberText(
   fn: unknown, text: string, target: DbProperty | undefined, bounds: RollupBounds,
@@ -65,12 +64,10 @@ export const PERCENT_ROLLUPS: ReadonlySet<string> = new Set(["percent_empty", "p
 const DISPLAY_KEYS = ["numberDisplay", "numberDisplayColor", "numberDivideBy", "numberShowValue"] as const;
 
 /**
- * Which number settings a rollup takes, as Notion's "속성 편집" (seen
- * 2026-10-10): a count or a percentage only how it shows (a number, a bar or
- * a ring); a sum, an average and the like — of a number or of a formula's
- * numbers alike (seen 2026-11-29: "숫자 형식" and "소수점 이하 자리" on a sum of
- * a formula) — or a number property's originals, also their format and
- * decimal places. Other rollups show text.
+ * Which number settings a rollup takes: a count or a percentage only how it
+ * shows (a number, a bar or a ring); a sum, an average and the like — of a
+ * number or of a formula's numbers alike — or a number property's originals,
+ * also their format and decimal places. Other rollups show text.
  */
 export function rollupNumberSettings(fn: unknown, target: Pick<DbProperty, "type"> | undefined, config?: DbProperty["config"]): "display" | "format" | null {
   if (typeof fn !== "string") return null;

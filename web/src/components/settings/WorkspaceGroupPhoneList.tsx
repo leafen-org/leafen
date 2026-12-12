@@ -6,12 +6,11 @@ import styles from "./WorkspaceMemberPhoneList.module.css";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A phone's groups, in its members' shape (WorkspaceMemberPhoneList, as
- * Notion's phone "멤버" lines, seen 2026-11-12 at 402pt): no table, a line
+ * A phone's groups, in its members' shape (WorkspaceMemberPhoneList): no table, a line
  * for each group — its 28px mark, its name in 16px, how many members and
  * linked teamspaces it has in 14px under it, its marks after its name
  * (WorkspaceGroupNameMarks, in the members' tag shape) — that opens the group's
- * window, as the computer's row does. Notion's phone has no groups screen.
+ * window, as the computer's row does.
  */
 export function WorkspaceGroupPhoneList({ groups, onOpen }: {
   groups: readonly WorkspacePermissionGroup[];

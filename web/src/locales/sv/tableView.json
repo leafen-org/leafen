@@ -1,5 +1,5 @@
 {
-  "addProperty": "Lägg till en egenskap",
+  "addProperty": "Lägg till egenskap",
   "propertyNamePlaceholder": "Skriv ett egenskapsnamn …",
   "chooseType": "Välj typ",
   "changeType": "Ändra typ",
@@ -10,6 +10,8 @@
   "editProperty": "Redigera egenskap",
   "verified": "Verifierad",
   "verifiedUntil": "Fram till {{date}}",
+  "verifiedForTip": "Verifierad av <name>{{name}}</name> från {{start}} till {{end}} ({{time}})",
+  "verifiedOnTip": "Verifierad av <name>{{name}}</name> den {{date}}",
   "verificationFilterVerified": "Verifierad",
   "verificationFilterExpired": "Utgången",
   "verificationFilterEmpty": "Tom",

@@ -1,5 +1,4 @@
-/* The developer bar along the window's bottom, as Notion's (seen
-   2026-10-02): 28px high, the window's width, on the sidebar's tone. */
+/* The developer bar along the window's bottom: 28px high, the window's width, on the sidebar's tone. */
 
 .bar {
   position: fixed;

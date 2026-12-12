@@ -10,6 +10,7 @@ import styles from "./MCPAuthorizationPage.module.css";
 import { ConsentReturnPlace } from "./ConsentReturnPlace";
 import { keysFocusHolder } from "@/lib/lastPress";
 import { errorField } from "@/lib/errorField";
+import { PAGES_PATH } from "@/lib/pagesEntrance";
 import { sentenceGap } from "@/lib/sentenceGap";
 import { ownWords } from "@/lib/textDirection";
 
@@ -223,7 +224,7 @@ export function MCPAuthorizationPage({ authorizationRequest, session }: MCPAutho
           <h1 id="mcp-authorization-title" tabIndex={-1}>{app ? t("mcpConsent.appTitle") : t("mcpConsent.title")}</h1>
           <p className={styles.intro} role="status">{t(answered === "allowed" ? "mcpConsent.remoteAllowed" : "mcpConsent.remoteDenied")}</p>
           <div className={styles.actions}>
-            <button className={styles.allow} type="button" onClick={() => window.location.assign("/")}>{t("mcpConsent.backToWorkspace")}</button>
+            <button className={styles.allow} type="button" onClick={() => window.location.assign(PAGES_PATH)}>{t("mcpConsent.backToWorkspace")}</button>
           </div>
         </section>
       </main>

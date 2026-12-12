@@ -17,11 +17,15 @@ import (
 // step each — a transaction and a write of the job — kept a staged bundle's
 // workspace of 2,401 pages (an Obsidian vault moved again) deleting for 11
 // minutes, 60 ms a page, while the move waited for its pages' IDs
-// (2026-11-24).
+// (2026-11-24). A step's own cost — the job read and written, the commit —
+// is larger than a small page's, and a window of 10 ms took a page or two a
+// step on NAS-class hardware, paying it for each: the window is that of a
+// query's turn (databaseQueryJobTurnBudget), which another person's write
+// waits for at most as well (2026-12-10).
 
 // workspaceDeletionPageStepTime is how long a step goes on to further lanes
 // and pages.
-const workspaceDeletionPageStepTime = 10 * time.Millisecond
+const workspaceDeletionPageStepTime = 40 * time.Millisecond
 
 func advanceWorkspaceDeletionPages(app core.App, expected storedWorkspaceDeletionJob) error {
 	return app.RunInTransaction(func(txApp core.App) error {

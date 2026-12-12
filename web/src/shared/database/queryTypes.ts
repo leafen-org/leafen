@@ -21,7 +21,7 @@ export interface QueryFilter {
   datePart?: string;
   /** Which of a rollup's related values the condition is about: "none" or "every", else at least one. */
   rollupMatch?: string;
-  /** The kind of value a filter over a rollup's related values names, kept where it isn't theirs (Notion's API's any, every or none). */
+  /** The kind of value a filter over a rollup's related values names, kept where it isn't theirs (the API's any, every or none). */
   rollupKind?: string;
 }
 
@@ -58,6 +58,8 @@ export interface QueryAdapters {
    * filtered them.
    */
   relativeSprintIds?: (prop: QueryProperty, which: string) => string[] | undefined;
+  /** Whether those sprints are on their way here: till they come, such a filter lets no row through. */
+  relativeSprintsComing?: (prop: QueryProperty) => boolean;
   /** The page the view sits in, its filters' "this page"; with none (a template's body) they name PAGE_NO_ROW_HOLDS. */
   currentPageId?: string;
   /** Authenticated principal resolved once for this query lifecycle. */
@@ -82,8 +84,7 @@ export interface QueryAdapters {
  * The page a view's "this page" names where the view sits in none — a
  * template's body (FilterThisPage `template`, NativeDatabaseViewMount): an id
  * no row holds, so a relation filter "contains this page" keeps no row and
- * "does not contain" keeps every one, as Notion's template views show them
- * (seen 2026-11-20, desktop and phone: a row with the relation empty not
- * shown). A row made there takes nothing for it (querySeeds.ts reads none).
+ * "does not contain" keeps every one. A row made there takes nothing for it
+ * (querySeeds.ts reads none).
  */
 export const PAGE_NO_ROW_HOLDS = "leafen.page_no_row_holds";

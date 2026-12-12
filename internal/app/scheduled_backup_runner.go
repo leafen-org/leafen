@@ -108,15 +108,17 @@ func (runner *scheduledBackupRunner) runTurn(ctx context.Context, now time.Time)
 	if !schedule.Enabled || !schedule.targetSet() {
 		return scheduledBackupIdleDelay, nil
 	}
-	due := time.UnixMilli(schedule.NextRunAt)
+	due := scheduledBackupDueAt(schedule)
 	if !schedule.RunRequested && due.After(now) {
 		return min(due.Sub(now), scheduledBackupIdleDelay), nil
 	}
-	// A backup asked for between two scheduled ones ("Back up to the backup place now") leaves
-	// the next scheduled one where it was: the schedule keeps its times
-	// rather than moving to whenever someone pressed. One that fails is
-	// tried again by the next scheduled time at the latest.
-	asked := schedule.RunRequested && due.After(now)
+	// A backup asked for between two scheduled ones ("Back up to the backup
+	// place now"), or a try again after one that failed, leaves the
+	// schedule's own next time where it was: the schedule keeps its times
+	// rather than moving to whenever someone pressed or a try worked
+	// (scheduled_backup_next_time.go). One that fails is tried again an hour
+	// on, by the schedule's own time at the latest.
+	ownNext := scheduledBackupOwnTimeAfter(schedule.NextRunAt, schedule.IntervalHours, now)
 	secret, err := toRun.secret, toRun.secretErr
 	if errors.Is(err, errBackupProtectionRequired) {
 		// Shown on the screen as the last run's failure until one exists.
@@ -171,15 +173,16 @@ func (runner *scheduledBackupRunner) runTurn(ctx context.Context, now time.Time)
 		run.ErrorCode, run.ErrorReason = code, backupFailureReason(runErr, scheduledBackupSecrets(runner.app, schedule)...)
 		run.ErrorCause = backupFailureCause(runErr)
 		logBackupFailure(runner.app, code, "scheduled-backup", "snapshot", runErr, run.ErrorReason)
-		next := finished.Add(min(scheduledBackupRetryDelay, time.Duration(schedule.IntervalHours)*time.Hour))
-		if asked && due.Before(next) {
-			next = due
+		// Tried again an hour on, by its own time at the latest (scheduledBackupDueAt).
+		next := finished.Add(scheduledBackupRetryWait(schedule.IntervalHours))
+		if ownNext.Before(next) {
+			next = ownNext
 		}
 		_, err := runner.app.DB().NewQuery(`UPDATE {{leafen_scheduled_backups}} SET [[running_since]] = 0,
 			[[last_finished_at]] = {:finished}, [[last_error_code]] = {:code}, [[next_run_at]] = {:next},
 			[[last_run_json]] = {:run}
 			WHERE [[id]] = 'default'`).Bind(dbx.Params{
-			"finished": finished.UnixMilli(), "code": code, "next": next.UnixMilli(), "run": scheduledBackupLastRunJSON(run),
+			"finished": finished.UnixMilli(), "code": code, "next": ownNext.UnixMilli(), "run": scheduledBackupLastRunJSON(run),
 		}).Execute()
 		if err == nil {
 			// Failing again and again, it tells the administrators.
@@ -189,10 +192,8 @@ func (runner *scheduledBackupRunner) runTurn(ctx context.Context, now time.Time)
 		}
 		return min(next.Sub(finished), scheduledBackupIdleDelay), err
 	}
-	next := now.Add(time.Duration(schedule.IntervalHours) * time.Hour)
-	if asked {
-		next = due
-	}
+	// Its own time stays, the try again after a failure going with the error.
+	next := ownNext
 	// What it sent counts the packed database too.
 	run.Step, run.BytesSent = backupProgressStepDone, outcome.AddedBytes
 	// Said once, by the run that sealed them.

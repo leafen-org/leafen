@@ -119,8 +119,12 @@ Where the maker or last editor is someone the workspace keeps by name —
 a person an earlier move didn't pair, or a Notion person a migration matched
 to no member — the line adds `keptCreatedBy` or `keptLastEditedBy`, the ID it
 keeps them by (the last editor's while the page or block is as they left it);
-a move brings those people with their names, so the page or block names them
-on the new server too. A database page's and a
+a move brings those people with their names, and so does the bundle restored
+anywhere, so the page or block names them there too. The first line that
+names such a person — as its maker, last editor or writer, in a reaction or
+in a value — adds `keptPeople`, what the workspace keeps of each it names
+first: `id`, `name`, `email` (where the person exporting may read other
+people's emails) and, for a Notion one, `kind` (`person` or `integration`). A database page's and a
 template's body carry their text as spans; on a mention of someone a move or a
 migration kept by name, the span also carries what it kept of them
 (`leafenUser` or `notionUser`: their name and email), as a page's document

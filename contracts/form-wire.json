@@ -96,6 +96,7 @@
         { "goName": "PropertyID", "jsonName": "propertyId", "goType": "string", "tsType": "string" },
         { "goName": "Label", "jsonName": "label", "goType": "string", "tsType": "string" },
         { "goName": "Description", "jsonName": "description", "goType": "string", "tsType": "string" },
+        { "goName": "ShowDescription", "jsonName": "showDescription", "goType": "*bool", "tsType": "boolean", "optional": true },
         { "goName": "Required", "jsonName": "required", "goType": "bool", "tsType": "boolean" },
         { "goName": "Hidden", "jsonName": "hidden", "goType": "bool", "tsType": "boolean" },
         { "goName": "SyncWithPropertyName", "jsonName": "syncWithPropertyName", "goType": "bool", "tsType": "boolean" },

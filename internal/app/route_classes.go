@@ -46,6 +46,11 @@ const (
 	routeOrganization
 	// The server's administrator, whom the boundary checks too.
 	routeAdministrator
+	// The server's sign-in: its administrator, or an administrator of the
+	// SSO connection the call names, of whom the handler asks which
+	// connections they hold (sso_connections.go); for a list, the
+	// connections they hold.
+	routeSSOConnection
 )
 
 // routeClassesOf gives each route, written "METHOD /path" below apiRoot as
@@ -119,6 +124,8 @@ func admitRouteClass(event *core.RequestEvent) error {
 		}
 		// A change goes in the server audit log (server_audit_administrator_changes.go).
 		return auditAdministratorChange(event, administrator, method, path)
+	case routeSSOConnection:
+		return auditSSOConnectionChange(event, method, path)
 	}
 	// No class: no route, as a release build named it when it started.
 	return apiError(event, http.StatusNotFound, errorCodeAPIRouteNotFound, "This server has no such API.")

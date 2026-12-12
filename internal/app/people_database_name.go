@@ -15,10 +15,9 @@ import (
 // API, the owner alone writing People's pages (people_database_access.go).
 // Every place naming People names it so — its screen and its path, the
 // library and favorites, a mention, search, an agent's fetch — and "People"
-// while it has none. Notion's People keeps its name so: its record gives the
-// workspace's owners edit and its members read, its title open to type on
-// for its owner, "People" its placeholder (seen 2026-12-04 in Chrome at 1440,
-// its Business-trial owner, at two times). Before, People's screen, its path
+// while it has none: its record gives the workspace's owners edit and its
+// members read, its title open to type on for its owner, "People" its
+// placeholder. Before, People's screen, its path
 // and the library said "People" whatever it was named, while search and an
 // agent said the name it was given.
 

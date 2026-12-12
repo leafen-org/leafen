@@ -65,10 +65,9 @@ export type WikiDatabaseViews = {
  * page without its database, or one of its database's views, its picker on
  * the database's toolbar row with Home in it (WikiViews). It opens on the
  * view its address names (`v=`, Home's `home`), else the one this person last
- * chose here, else the first, and its address then names it, as Notion's
- * (seen 2026-11-11); a page the address peeks (`p=`) opens over it. A wiki
- * just made greets its maker under "홈" with a welcome to the new wiki, as
- * Notion's (seen 2026-10-11), and pressing "홈" then "새로운 보기 — …".
+ * chose here, else the first, and its address then names it; a page the address peeks (`p=`) opens over it. A wiki
+ * just made greets its maker under "홈" with a welcome to the new wiki,
+ * and pressing "홈" then "새로운 보기 — …".
  */
 export function WikiDatabaseView({
   root,
@@ -87,9 +86,7 @@ export function WikiDatabaseView({
   const namedTemplate = search.get(TEMPLATE_PAGE_PARAM), named = search.get("v");
   const namesView = Boolean(named && wiki.views.some(({ id }) => id === named));
   const home = !namedTemplate && (named === WIKI_HOME_VIEW_ID || (!namesView && wiki.homeChosen));
-  // The view the address names is kept as this person's choice, as Notion's
-  // (seen 2026-11-11: opened at "모든 페이지"'s address, the wiki reopened
-  // there); Home's address follows Home, a view's its database
+  // The view the address names is kept as this person's choice; Home's address follows Home, a view's its database
   // (useDatabaseViewController).
   const { homeChosen, onChooseHome, onSelectView, activeViewId } = wiki;
   useEffect(() => {
@@ -104,7 +101,7 @@ export function WikiDatabaseView({
   };
   // The wiki going back to a page — its notice's undo, its menu's, another
   // device's — leaves its page at the page's own address, without the view
-  // the wiki named, as Notion's (seen 2026-11-14 after the notice's undo);
+  // the wiki named;
   // a wiki left for another page leaves that page's address alone.
   const viewIds = useRef<string[]>([]);
   viewIds.current = wiki.views.map(({ id }) => id);
@@ -130,7 +127,7 @@ export function WikiDatabaseView({
   // bar's "⋯" right after 위키로 전환 only closed the greeting, and the menu opened on the second).
   useOverlayLayer(tip !== null, { kind: "card", ref: tipRef, inside: () => [wrapRef.current?.querySelector("[data-wiki-view-menu-trigger]") ?? null],
     onEscape: () => setTip(null), onOutsidePress: () => setTip(null) });
-  // Escape closes it wherever the focus is, as Notion's (the caret stays in
+  // Escape closes it wherever the focus is (the caret stays in
   // the page under it); a popup opened over it closes first.
   useEffect(() => {
     if (!tip) return;
@@ -167,7 +164,7 @@ export function WikiDatabaseView({
 
   return (
     <div ref={wrapRef} className={styles.wiki} data-wiki-database-view>
-      {/* Its views on the left and "검색" within the wiki on the right, as Notion's (seen 2026-10-31). */}
+      {/* Its views on the left and "검색" within the wiki on the right. */}
       {home ? <div className={styles.viewRow}>
       <WikiHomeViewPicker label={databaseViewLabels().viewsFor(pageNames.title(root))} homeLabel={homeLabel} homeIndex={homeIndex} views={wiki.views}
         readOnly={wiki.readOnly} onReorder={wiki.onReorder} onRenameHome={() => setRenaming(true)} onTrigger={onTrigger}

@@ -22,5 +22,5 @@
   "pending": "Humiling ka na sumali. Makakapasok ka kapag naaprubahan ng may-ari ng workspace.",
   "alreadyMember": "Miyembro ka na ng workspace na ito.",
   "open": "Buksan ang workspace",
-  "serverAdminSeesAll": "Nakikita ng mga administrator ng server na ito ang lahat sa server."
+  "serverAdminSeesAll": "Ang mga administrator ng server na ito ang namamahala sa mga account at sa paraan ng pag-log in, at nagba-back up ng buong server."
 }

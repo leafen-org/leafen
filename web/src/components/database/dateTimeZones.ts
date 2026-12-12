@@ -8,13 +8,12 @@ import { TIME_ZONES } from "@/lib/timeZoneList";
 
 export type { ZoneCities } from "@/lib/timeZones";
 
-// The time zones a date's editor offers, as Notion's zone list shows them
-// (seen 2026-09-30, 2026-11-14): the reader's own zone, the zones they chose
-// lately, then Notion's zones one for each place, each by its place in the
-// reader's language and its offset from GMT.
+// The time zones a date's editor offers: the reader's own zone, the zones
+// they chose lately, then the zones one for each place, each by its
+// place in the reader's language and its offset from GMT.
 
 const RECENT_ZONES_KEY = "leafen:v2:date-zones:recent";
-// Notion keeps the four chosen last and lists three of them (timeZoneGroups).
+// The four chosen last are kept and three of them listed (timeZoneGroups).
 const RECENT_ZONES_LIMIT = 4;
 const RECENT_ZONES_SHOWN = 3;
 
@@ -26,7 +25,7 @@ export function timeZoneShortName(zone: string, at = new Date()) {
   return timeZoneNamePart(zone, "short", at) || zone;
 }
 
-/** A zone's offset from GMT, as Notion's zone list writes it (timeZones.ts timeZoneOffset). */
+/** A zone's offset from GMT, as the zone list writes it (timeZones.ts timeZoneOffset). */
 export function timeZoneOffsetLabel(zone: string, at = new Date()) {
   return timeZoneOffset(zone, at);
 }
@@ -63,7 +62,7 @@ export function timeZoneCity(zone: string, cities: ZoneCities = {}) {
   return timeZonePlace(zone, cities);
 }
 
-/** The zones a zone list offers, in Notion's order (timeZoneList.ts). */
+/** The zones a zone list offers, in order (timeZoneList.ts). */
 export function allTimeZones(): string[] {
   return [...TIME_ZONES];
 }
@@ -72,8 +71,7 @@ export function allTimeZones(): string[] {
  * Reads every zone's names for a zone list in slices once the frame after has
  * painted (afterPress.ts), so the list opened next draws from what
  * timeZoneNamePart keeps; returns how to stop. Read as the list opened, its
- * 838 formatters held the date window's "시간대" press 60–75 ms of its
- * 144–192 (2026-11-14, CPU ×2).
+ * 838 formatters held the date window's "시간대" press 60–75 ms of its 144–192.
  */
 export function readTimeZoneNamesAhead(): () => void {
   const controller = new AbortController();
@@ -94,17 +92,16 @@ export function timeZoneRow(zone: string, at = new Date(), cities: ZoneCities = 
 }
 
 /**
- * The zone list's groups, as Notion's (its code read 2026-11-14): the
- * reader's zone; of the zones they chose lately, the first three in the
- * list's order, newest first; and every other zone — each zone in one group
- * only. A search keeps the rows that answer it (timeZoneSearchRank: Notion's
- * list search over IANA name, city and offset), best first, else in the
- * list's order; the lately chosen stay newest first.
+ * The zone list's groups: the reader's zone; of the zones they chose lately,
+ * the first three in the list's order, newest first; and every other zone —
+ * each zone in one group only. A search keeps the rows that answer it
+ * (timeZoneSearchRank: over IANA name, city and offset), best first, else in
+ * the list's order; the lately chosen stay newest first.
  */
 export function timeZoneGroups(
   rows: readonly TimeZoneRow[], query: string, current: string, recent: readonly string[], cities: ZoneCities = {},
 ): TimeZoneGroup[] {
-  // One zone for each place, as Notion's list (timeZones.ts uniqueTimeZonePlaces).
+  // One zone for each place (timeZones.ts uniqueTimeZonePlaces).
   const shown = uniqueTimeZonePlaces(rows, (row) => row.city);
   const lately = recent.slice(0, RECENT_ZONES_LIMIT);
   const groups: TimeZoneGroup[] = [{ key: "current", rows: [] }, { key: "recent", rows: [] }, { key: "all", rows: [] }];

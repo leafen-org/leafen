@@ -3,8 +3,8 @@ import { setCustomNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/el
 type NativeSetDragImage = Parameters<typeof setCustomNativeDragPreview>[0]["nativeSetDragImage"];
 
 /**
- * What a drag of blocks shows under the pointer, as Notion's (seen
- * 2026-11-07): a copy of the dragged blocks at 40% opacity that keeps where
+ * What a drag of blocks shows under the pointer: a copy of the dragged
+ * blocks at 40% opacity that keeps where
  * they stood from the pointer (from the handle, the copy sits right of it),
  * while the blocks themselves stay as they are; a database shows its views
  * without its title row and toolbar, which leave their room empty. Without it

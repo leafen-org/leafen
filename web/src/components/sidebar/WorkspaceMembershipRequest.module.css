@@ -1,12 +1,11 @@
-/* The window a guest asks to become a member in, as Notion's "워크스페이스
-   멤버로 Notion 체험하기" (seen 2026-11-12, dark): 382px, round 12, a round
+/* The window a guest asks to become a member in: 382px, round 12, a round
    22px "×" 10px in at the top right, 24px in around the title (26/32 700)
    and its three lines (a 20px blue mark, the words 16px after it at 14/20
    500, the first part grey), 20px apart; a lined foot 16px in with "게스트로
    계속" (grey words) and "사용 권한 요청" (a 36px grey button). Over the
-   title, 24px in, Leafen's own 334×205 picture where Notion's is
+   title, 24px in, Leafen's own 334×205 picture
    (MembershipAskPicture.tsx). */
-/* 40px from the window's top and foot, as Notion's (643 tall in a 723
+/* 40px from the window's top and foot (643 tall in a 723
    window, its foot scrolled under). */
 .overlay {
   position: fixed;
@@ -114,7 +113,7 @@
   border-block-start: 1px solid var(--border-secondary);
 }
 
-/* Notion's "메시지 추가" (14/20, grey) and its field 8px under it: 68px
+/* "메시지 추가" (14/20, grey) and its field 8px under it: 68px
    high, 4px 10px in, round 6, a faint fill and a 1px ring, its text 14/20;
    the buttons 16px under it. */
 .messageLabel {
@@ -179,7 +178,7 @@
   white-space: nowrap;
 }
 
-/* Notion's grey button (dark rgb(44, 44, 43), the lined foot's color). */
+/* The grey button (dark rgb(44, 44, 43), the lined foot's color). */
 .send {
   height: 36px;
   padding: 0 12px;

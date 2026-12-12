@@ -7,10 +7,10 @@ type KeptDatabases = { versionId: string; databases: PageHistoryDatabase[]; rela
 
 /**
  * The page's databases as they are now, which a restore keeping them shows
- * in place of the version's, as Notion's restore does (seen 2026-11-07),
- * with the rows their relations name now: Notion's restore preview draws a
+ * in place of the version's,
+ * with the rows their relations name now: the restore preview draws a
  * kept database's relation cells, and the rollups over them, as they read
- * now (seen 2026-11-30). The relation rows — their names and icons — are the
+ * now. The relation rows — their names and icons — are the
  * server's for this reader, now, as the version's are; the preview reads both.
  */
 export function usePageHistoryKeptDatabases(

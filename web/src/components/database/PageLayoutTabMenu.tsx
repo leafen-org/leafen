@@ -26,23 +26,22 @@ import type { Session } from "@/types";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * The "+" beside a tabbed layout's tabs, as Notion's (seen 2026-10-12):
- * "관계 대상: 〈database〉" with the database's two-way relations (a one-way
- * one isn't offered — seen 2026-11-12, both kinds side by side), each
- * making a tab of the pages it relates to, then under a line
- * "기존 데이터 소스 연결하기" with the table's mark — a search
- * of the workspace's data sources ("데이터 소스 연결", a database of several's
- * own sources under "추천" first, then "기존 데이터 소스" with "N개 더 보기"
+ * The "+" beside a tabbed layout's tabs: "관계 대상: 〈database〉" with the
+ * database's two-way relations (a one-way one isn't offered), each making
+ * a tab of the pages it
+ * relates to, then under a line "기존 데이터 소스 연결하기" with the table's mark — a
+ * search of the workspace's data sources ("데이터 소스 연결", a database of
+ * several's own sources under "추천" first, then "기존 데이터 소스" with "N개 더 보기"
  * counting the rest of the hundred read, twenty more a press, a search the
  * hundred found and its first twenty — the lists' rule in
- * pageLayoutTabSourceGroups, seen 2026-11-18) whose choice asks
- * "보기 옵션" (PageLayoutTabOptions): the tab's name, and "새 관계형 추가"
- * or not. The database's own source carries "ⓘ" at its
- * row's end, "이 데이터베이스" over it; each source names where it is under
- * its name, as every list of sources to link (Notion's, seen 2026-11-12),
- * an untitled one as its database calls it (tabSourceName).
+ * pageLayoutTabSourceGroups) whose choice asks "보기 옵션"
+ * (PageLayoutTabOptions): the tab's name, and "새 관계형 추가"
+ * or not. The database's own source carries "ⓘ" at its row's end, "이
+ * 데이터베이스" over it; each source names where it is under its name, as every
+ * list of sources to link, an untitled one as its database calls it
+ * (tabSourceName).
  * On a phone the same as half sheets over "N개 보기", the first "새로운 보기"
- * with the table's mark on "기존 데이터 소스 연결하기" (seen 2026-10-25 at 375px).
+ * with the table's mark on "기존 데이터 소스 연결하기".
  */
 export function PageLayoutTabMenu({ button, session, databasePageId, databaseTitle, ownSourceId, relations, searchSources,
   canRelate, onRelationTab, onNewRelation, onViewTab, onClose, phone = false }: {
@@ -76,7 +75,7 @@ export function PageLayoutTabMenu({ button, session, databasePageId, databaseTit
   const placeOf = (source: RelationDatabaseOption): Place =>
     databaseSourcePlace(source.pageId, pagesById, source.sourceTitles, source.databaseTitle) ?? (source.where ? [source.where] : []);
   const menu = useRef<HTMLDivElement>(null);
-  // Centred under the "+", as Notion's (seen 2026-11-12): 270 wide right under it, the search 290 wide 4 under it.
+  // Centred under the "+": 270 wide right under it, the search 290 wide 4 under it.
   const place = usePopoverPlacement(menu, phone ? null : () => ({
     anchor: popoverRectOf(button.current) ?? { top: 0, bottom: 0, left: 0, right: 0 },
     placement: "bottom", gap: mode === "main" ? 0 : 4, options: { cap: 480 }, minHeight: 160,

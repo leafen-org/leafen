@@ -160,6 +160,7 @@
     "empty": "你可见的页面上没有文档文件。",
     "noMatch": "未找到文档",
     "loadFailed": "无法加载文档",
+    "loading": "正在加载文档…",
     "open": "打开{{name}}",
     "newDocument": "新文档",
     "where": "在",

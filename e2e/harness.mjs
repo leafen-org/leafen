@@ -148,8 +148,9 @@ export function personBrowser(browser) {
 /**
  * Sets a new server up from its first screen as its first administrator:
  * the language (English), the name, and the first run's two questions — a
- * public address and connecting an agent — answered "later". It ends with
- * the workspace open.
+ * public address and connecting an agent — answered "later". The server's
+ * service chooser shows then, and its Pages card opens the workspace: it
+ * ends with the workspace open.
  */
 export async function setUpFromFirstScreen(page, origin, name) {
   await page.goto(origin)
@@ -158,7 +159,18 @@ export async function setUpFromFirstScreen(page, origin, name) {
   await page.locator('[data-testid="instance-setup"] button[type="submit"]').click()
   await page.locator('[data-remote-choice="later"]').click()
   await page.locator('[data-first-run-agents-later]').click()
-  await page.locator('[data-sidebar-workspace-button]').waitFor()
+  await openPagesFromChooser(page, name)
+}
+
+/**
+ * Presses the service chooser's Pages card, shown at the server's root, and
+ * waits for the workspace: its switcher holding the name (`name`, the
+ * workspace's or a part of it, when given) once the list has come — before
+ * that the switcher is there with its mark and name empty.
+ */
+export async function openPagesFromChooser(page, name) {
+  await page.locator('[data-service-chooser] [data-desktop-landing-card="pages"]').click()
+  await page.locator('[data-sidebar-workspace-button]').filter({ hasText: name ?? /\S/u }).waitFor()
 }
 
 /**

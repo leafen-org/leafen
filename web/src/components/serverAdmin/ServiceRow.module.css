@@ -1,0 +1,68 @@
+/* One service's line in the server management page's services: its mark,
+   its name over what it is now, and its "열기" at the end — every service's
+   line drawn this way. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--border-default);
+}
+
+.mark {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--bg-soft);
+  color: var(--icon-secondary);
+}
+
+.text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.name {
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.stateDot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-disabled);
+}
+
+.state[data-service-state="running"] .stateDot {
+  background: var(--c-green);
+}
+
+.open {
+  flex: 0 0 auto;
+}

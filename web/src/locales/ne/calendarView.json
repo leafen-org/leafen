@@ -11,15 +11,6 @@
     "nextWeek": "अर्को हप्ता",
     "nextMonth": "अर्को महिना"
   },
-  "weekdays": {
-    "sun": "आइत",
-    "mon": "सोम",
-    "tue": "मंगल",
-    "wed": "बुध",
-    "thu": "बिही",
-    "fri": "शुक्र",
-    "sat": "शनि"
-  },
   "gridAriaLabel": "{{title}} पात्रो",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} वस्तु",

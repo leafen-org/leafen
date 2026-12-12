@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "Đây là địa chỉ tạm thời: địa chỉ này thay đổi mỗi khi Leafen khởi động lại (sau khi cập nhật, hoặc khi khởi động lại máy tính này hay Docker) và khi tắt rồi bật lại đường hầm, khi đó các trợ lý, điện thoại và liên kết dùng địa chỉ này sẽ ngừng hoạt động. Để có địa chỉ cố định, hãy dùng tên miền của bạn, đường hầm Cloudflare của bạn hoặc Tailscale trong Cài đặt → Máy chủ → Truy cập từ bên ngoài.",
+  "quickAddressChanges": "Đây là địa chỉ tạm thời: địa chỉ thay đổi mỗi khi Leafen khởi động lại (sau khi cập nhật, hoặc khi khởi động lại máy tính này hay Docker) và khi tắt rồi bật lại đường hầm, và khi đó các trợ lý, điện thoại và liên kết dùng địa chỉ này sẽ ngừng hoạt động. Để có địa chỉ cố định, hãy dùng tên miền riêng, đường hầm Cloudflare riêng hoặc Tailscale trong Quản trị máy chủ → Truy cập từ bên ngoài.",
   "serverBusy": "Máy chủ đang quá bận nên không thể thực hiện thao tác này. Hãy thử lại trong giây lát.",
   "retry": "Thử lại",
   "actions": {
@@ -122,20 +122,22 @@
     "unavailable": {
       "notInstalled": "Ứng dụng này chưa được cài đặt trên máy chủ này. Hãy yêu cầu quản trị viên cài đặt ứng dụng.",
       "notInstalledRequest": "Ứng dụng này chưa được cài đặt trên máy chủ này. Bạn có thể yêu cầu cài đặt trong danh sách ứng dụng.",
-      "notInstalledManager": "Ứng dụng này chưa được cài đặt trên máy chủ này. Bạn có thể tìm và cài đặt trong Máy chủ → Ứng dụng.",
+      "notInstalledManager": "Ứng dụng này chưa được cài đặt trên máy chủ này. Bạn có thể tìm và cài đặt trong Quản trị máy chủ → Danh mục ứng dụng.",
       "stopped": "Quản trị viên đã dừng ứng dụng này.",
-      "stoppedManager": "Ứng dụng này đã bị dừng. Bạn có thể bật lại trong Máy chủ → Ứng dụng.",
+      "stoppedManager": "Ứng dụng này đã bị dừng. Bạn có thể bật lại trong Quản trị máy chủ → Danh mục ứng dụng.",
       "trashed": "Quản trị viên đã xóa ứng dụng này.",
-      "trashedManager": "Ứng dụng này đang ở trong Thùng rác (sẽ bị xóa vĩnh viễn vào {{date}}). Bạn có thể khôi phục trong Máy chủ → Ứng dụng.",
+      "trashedManager": "Ứng dụng này đang ở trong thùng rác (sẽ bị xóa vĩnh viễn vào {{date}}). Bạn có thể khôi phục trong Quản trị máy chủ → Danh mục ứng dụng.",
       "revoked": "Danh mục ứng dụng đã thu hồi phiên bản này nên ứng dụng đã dừng. Hãy yêu cầu quản trị viên cập nhật lên phiên bản khác.",
-      "revokedManager": "Danh mục ứng dụng đã thu hồi phiên bản này nên ứng dụng đã dừng. Hãy cập nhật lên phiên bản khác trong Máy chủ → Ứng dụng để sử dụng lại.",
+      "revokedManager": "Danh mục ứng dụng đã thu hồi phiên bản này nên ứng dụng đã dừng. Hãy cập nhật sang phiên bản khác trong Quản trị máy chủ → Danh mục ứng dụng để dùng lại.",
       "notGranted": "Bạn không nằm trong số những người được phép sử dụng ứng dụng này. Hãy hỏi quản trị viên.",
       "notGrantedAdd": "Bạn chưa thêm ứng dụng này. Bạn có thể tự thêm trong danh sách ứng dụng.",
-      "notGrantedManager": "Bạn chưa nằm trong số những người được phép sử dụng ứng dụng này. Hãy chọn người được phép sử dụng trong Máy chủ → Ứng dụng.",
+      "notGrantedManager": "Bạn chưa nằm trong số người được phép dùng ứng dụng này. Chủ sở hữu hoặc quản trị viên của tổ chức bật ứng dụng trong Cài đặt → Tổ chức → Ứng dụng; với không gian làm việc nằm ngoài tổ chức, mục này ở trong Quản trị máy chủ → Danh mục ứng dụng.",
       "otherOrganization": "Ứng dụng này được sử dụng trong một tổ chức khác của bạn, không phải trong không gian làm việc này.",
       "guest": "Bạn là khách ở đây, nên không thể dùng ứng dụng: ứng dụng dành cho thành viên không gian làm việc. Quản trị viên có thể thêm bạn vào không gian làm việc với vai trò thành viên trước.",
-      "openServerApps": "Mở Máy chủ → Ứng dụng",
-      "browseApps": "Duyệt tìm ứng dụng"
+      "openServerApps": "Mở danh mục ứng dụng",
+      "browseApps": "Duyệt tìm ứng dụng",
+      "notGrantedOrganization": "Bạn chưa nằm trong số người được phép dùng ứng dụng này trong tổ chức này. Bạn có thể bật trong Cài đặt → Tổ chức → Ứng dụng.",
+      "openOrganizationApps": "Mở ứng dụng của tổ chức"
     },
     "unreachableTitle": "Không thể mở ứng dụng",
     "unreachable": "Không kết nối được Leafen. Thử lại.",
@@ -245,7 +247,7 @@
       "admins": "Trên máy chủ này, quản trị viên máy chủ cài đặt ứng dụng.",
       "request": "Hãy yêu cầu ứng dụng, quản trị viên sẽ xem xét và cài đặt.",
       "allowlist": "Bạn có thể thêm các ứng dụng mà quản trị viên máy chủ cho phép.",
-      "manager": "Khi bạn cài đặt một ứng dụng, những người bạn chọn có thể dùng ngay. Thay đổi người dùng trong Cài đặt → Máy chủ → Ứng dụng."
+      "manager": "Sau khi bạn cài đặt ứng dụng, mọi thành viên của tổ chức đều có thể dùng ngay; chủ sở hữu hoặc quản trị viên của từng tổ chức tắt ứng dụng trong Cài đặt → Tổ chức → Ứng dụng."
     },
     "open": "Mở",
     "opensFromFiles": "Mở từ tệp",
@@ -263,6 +265,7 @@
     "requestFailed": "Không thể gửi yêu cầu.",
     "addFailed": "Không thể thêm ứng dụng.",
     "inTrash": "Ứng dụng này đang ở trong Thùng rác. Hãy yêu cầu quản trị viên khôi phục.",
+    "inTrashShort": "Trong Thùng rác",
     "credentials": {
       "title": "Thông tin cấp cho ứng dụng",
       "note": "Ứng dụng không bao giờ thấy các thông tin này; Leafen điền vào khi ứng dụng kết nối thay bạn. Xóa một mục để ứng dụng ngừng dùng.",
@@ -410,5 +413,33 @@
   "listNames": {
     "two": "{{first}} và {{second}}",
     "more_other": "{{first}} và {{count}} người khác"
+  },
+  "guide": {
+    "databases": "Tìm hiểu về cơ sở dữ liệu",
+    "reminders": "Tìm hiểu về lời nhắc",
+    "automations": "Tìm hiểu về tự động hóa",
+    "teamspaces": "Tìm hiểu về không gian nhóm",
+    "teamspaceSecurity": "Tìm hiểu về bảo mật không gian nhóm",
+    "help": "Trợ giúp",
+    "learnMore": "Tìm hiểu thêm",
+    "grouping": "Tìm hiểu về nhóm",
+    "properties": "Tìm hiểu về thuộc tính",
+    "dataSources": "Tìm hiểu về nguồn dữ liệu",
+    "relations": "Tìm hiểu về quan hệ",
+    "rollups": "Tìm hiểu về rollup",
+    "formulas": "Tìm hiểu về công thức",
+    "charts": "Tìm hiểu về biểu đồ",
+    "forms": "Tìm hiểu về biểu mẫu",
+    "importing": "Tìm hiểu về việc nhập dữ liệu",
+    "sites": "Tìm hiểu về trang web Leafen",
+    "tasks": "Tìm hiểu về cơ sở dữ liệu nhiệm vụ",
+    "sprints": "Tìm hiểu về sprint",
+    "webhooks": "Tìm hiểu về hành động webhook",
+    "roles": "Tìm hiểu về từng vai trò",
+    "deleteWorkspace": "Tìm hiểu về xóa không gian làm việc",
+    "notifications": "Tìm hiểu về thông báo",
+    "managedUsers": "Tìm hiểu về người dùng được quản lý",
+    "singleSignOn": "Tìm hiểu về SAML SSO",
+    "connections": "Tìm hiểu về kết nối token API."
   }
 }

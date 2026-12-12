@@ -46,6 +46,8 @@ change.
 | Refresh | 새로고침 | refresh | 새로 고침 | |
 | Test (a mail, an organization) | 테스트 | test | 시험 | `/\(trial\)/` |
 | Migration from another tool | 마이그레이션 | migration | `/(?<![가-힣])이사(?:를\|가\|는\|의\|로\| 보고서\| 때)/` | |
+| An Obsidian vault (the folder of notes Obsidian opens) | 보관함 | vault | 볼트 | |
+| The note app Obsidian (as its own Korean screen writes it) | Obsidian | Obsidian | 옵시디언 | |
 | Scan | 스캔 | scan | `/(?<![가-힣])훑/` | |
 | Line break | 줄바꿈 | line break | 줄 바꿈 | |
 | Cancel | 취소 | cancel, canceled | | `/[Cc]ancell(?:ed\|ing)/` · `/\b[Cc]all(?:ed)? off\b/` |

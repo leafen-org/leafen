@@ -64,7 +64,7 @@ type storedTeamspaceJoinRequest struct {
 	DecidedAt         int64  `db:"decided_at"`
 	CreatedAt         int64  `db:"created_at"`
 	UpdatedAt         int64  `db:"updated_at"`
-	// Why they ask, when they said (Notion's "메시지(선택사항)").
+	// Why they ask, when they said ("메시지(선택사항)").
 	Message string `db:"message"`
 }
 
@@ -128,8 +128,8 @@ func projectTeamspaceJoinRequest(value storedTeamspaceJoinRequest) teamspaceJoin
 }
 
 // teamspaceOutsideRole is the role the rest of the workspace has in a
-// teamspace's pages, "none" when it has none, as Notion's "그 외 〈작업공간〉의
-// 멤버" says.
+// teamspace's pages, "none" when it has none, as "그 외 〈작업공간〉의 멤버"
+// says.
 func teamspaceOutsideRole(value storedTeamspace) string {
 	if value.Access == teamspaceAccessPrivate || !value.OutsideAccess {
 		return teamspacePageRoleNone

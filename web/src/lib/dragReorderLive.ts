@@ -14,18 +14,21 @@ const HORIZONTAL: Along = { start: "left", end: "right", client: "clientX", tran
   overflow: "overflowX", scrollSize: "scrollWidth", clientSize: "clientWidth" };
 const span = (rect: DOMRect, along: Along) => ({ start: rect[along.start], end: rect[along.end], size: rect[along.end] - rect[along.start] });
 
-/** How long the other rows take to make way, as Notion's menu lists (200ms ease, seen 2026-11-11). */
+/** How long the other rows take to make way (200ms ease). */
 const MAKE_WAY = "transform 200ms ease";
 
 /**
- * A list's rows moved live while one is dragged, as Notion's menu lists move
- * theirs (seen 2026-11-11 in the relation picker, the files editor and view
- * settings › 속성) and a table's column heads along the head (seen
- * 2026-11-11: the head dragged goes with the pointer, the heads it passes
- * slide over by its width in 200ms, the columns under them stay): the
+ * A list's rows moved live while one is dragged, a menu's lists (the
+ * relation picker, the files editor and view settings › 속성) and a table's
+ * column heads along the head alike (the head dragged goes with the pointer,
+ * the heads it passes slide over by its width in 200ms, the columns under
+ * them stay): the
  * dragged row goes with the pointer along the list and the rows it passes
  * slide over by its place. A row is passed once the dragged row's middle
- * crosses into it. Where the rows stood at the start stays the measure, so a
+ * crosses into it; a column head goes to the head whose middle is nearest the
+ * pointer, wherever it was grabbed, so a wide head reaches a narrow one's
+ * place only past halfway between their middles and no sooner for being
+ * held near its far end. Where the rows stood at the start stays the measure, so a
  * row sliding away doesn't change where the dragged one lands; a list
  * scrolled during the drag counts its scroll. Along a line read from the
  * right, the row passed toward the left lands after it.
@@ -61,10 +64,16 @@ export function startLiveReorder(source: string, rows: { id: string; element: HT
   return {
     place(input: Input) {
       const moved = input[along.client] - start[along.client] + (scrolled() - scrollStart);
-      const middle = (placed[from].home.start + placed[from].home.end) / 2 + moved;
       at = from;
-      for (let index = from + 1; index < placed.length && middle > placed[index].home.start; index += 1) at = index;
-      if (at === from) for (let index = from - 1; index >= 0 && middle < placed[index].home.end; index -= 1) at = index;
+      if (axis === "horizontal") {
+        const pointer = start[along.client] + moved;
+        const off = (index: number) => Math.abs((placed[index].home.start + placed[index].home.end) / 2 - pointer);
+        placed.forEach((_, index) => { if (off(index) < off(at)) at = index; });
+      } else {
+        const middle = (placed[from].home.start + placed[from].home.end) / 2 + moved;
+        for (let index = from + 1; index < placed.length && middle > placed[index].home.start; index += 1) at = index;
+        if (at === from) for (let index = from - 1; index >= 0 && middle < placed[index].home.end; index -= 1) at = index;
+      }
       dragged.style.transform = `${along.translate}(${moved}px)`;
       placed.forEach(({ element }, index) => {
         if (index === from) return;

@@ -59,10 +59,9 @@ export function activePastedBlockLabels() {
 }
 
 /**
- * A duplicated property's name, as Notion names one: "<name> (1)", told
- * apart as any taken name is, "<name> (1) 1", "<name> (1) 2", … (seen
- * 2026-12-06 from the column and the row page, second and third copies), as
- * the server would name it anyway (distinctPropertyName).
+ * A duplicated property's name: "<name> (1)", told apart as any taken name
+ * is, "<name> (1) 1", "<name> (1) 2", … (from the column and the row page
+ * alike), as the server would name it anyway (distinctPropertyName).
  */
 export function nextPropertyCopyName(
   properties: PropertyNameLike[],

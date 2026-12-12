@@ -24,7 +24,7 @@
   "archive": "Archivovat týmový prostor",
   "restore": "Obnovit",
   "restoreTeamspace": "Obnovit týmový prostor",
-  "restoreNoDefault": "Obnovení tohoto týmového prostoru vyžaduje výchozí týmový prostor, který není archivovaný.",
+  "restoreNoDefault": "K obnovení tohoto týmového prostoru je potřeba výchozí týmový prostor, který není v archivu. Nejdřív nastavte jiný týmový prostor jako výchozí v Nastavení → Týmové prostory, a pokud žádný není, vytvořte ho.",
   "restoreNotOwner": "Archivovaný týmový prostor mohou obnovit pouze jeho vlastníci",
   "loadMore": "Načíst další",
   "fields": {

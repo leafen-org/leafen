@@ -91,8 +91,7 @@ export function nativeIconLabel(name: string) {
 }
 
 /**
- * An icon's cell in the picker, named as Notion's (seen 2026-11-17 at 1440
- * in Chrome and on an iPhone: "anchor gray", "vitruvian man circle gray"):
+ * An icon's cell in the picker, named:
  * its readable name and the key of the color it is drawn in, in every
  * language — the grid's cells and the row of an icon in every color alike.
  */
@@ -105,8 +104,7 @@ export function nativeIconCellLabel(name: string, color: NativeIconColor) {
 export function filteredNativeIcons(query: string): string[] {
   const key = query.trim().toLowerCase().replace(/[\s_-]+/gu, "-").replace(/^-+|-+$/gu, "");
   if (!key) return NATIVE_ICONS.map(([name]) => name);
-  // Names starting with what is typed come first, as Notion's ("circle" puts
-  // circle, circle-dashed… before add-circle…, seen 2026-11-06).
+  // Names starting with what is typed come first.
   const found = NATIVE_ICONS.filter(([name, alias]) => name.includes(key) || (alias ?? "").includes(key));
   return [...found.filter(([name]) => name.startsWith(key)), ...found.filter(([name]) => !name.startsWith(key))].map(([name]) => name);
 }
@@ -131,10 +129,8 @@ export function builtInIcon(page: NativeIconSource) {
 }
 
 /**
- * A built-in icon's share of the box a list or a title gives an icon: Notion
- * draws its built-in icons 1.2 times their 16 — 19.2 of a 20px box — and in
- * proportion in a larger one (seen in Chrome at 1440: a source list's 19.19
- * of 20, 2026-11-19; a database title's 21.12 of its 22, own and linked,
- * centred in it, 2026-11-19 and 2026-11-20 at dpr 2).
+ * A built-in icon's share of the box a list or a title gives an icon: a
+ * built-in icon is drawn 1.2 times its 16 — 19.2 of a 20px box — and in
+ * proportion in a larger one.
  */
 export const BUILT_IN_ICON_SHARE = 19.2 / 20;

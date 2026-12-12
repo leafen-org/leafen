@@ -35,9 +35,9 @@ func beginDatabaseRowValueHistory(app core.App, row *graphDatabaseRow, knownNew 
 // pageHistoryVersionRowMade is the version where a page became a database's
 // page — made in one, as a wiki's sidebar "+" makes its pages, or turned into
 // one, as a wiki takes in the pages under it — with the values it got then
-// (a wiki's owner among them): its making, which Notion's updates list as no
-// change of its values (seen 2026-11-17 at 1416, two tabs: a wiki's new page
-// lists its title alone, a page the wiki took in no line of the conversion).
+// (a wiki's owner among them): its making, which the updates list as no
+// change of its values (a wiki's new page lists its title alone, a page the
+// wiki took in no line of the conversion).
 // Its event is the page's state, replayed as any other; it makes no line in
 // the workspace's updates, and a person's edit of the page's values is read
 // from it on (workspace_activity_properties.go, the web's pageUpdates.ts).
@@ -79,7 +79,7 @@ func recordPageHistoryRowMadeState(app core.App, rowID, actorID string) error {
 	if err != nil {
 		return err
 	}
-	_, _, err = recordPageHistoryEventKind(app, rowID, actorID, pageHistoryVersionRowMade, pageHistoryEventMetadata, payload, true)
+	_, _, err = recordPageHistoryEventKind(app, rowID, page, actorID, pageHistoryVersionRowMade, pageHistoryEventMetadata, payload, true)
 	return err
 }
 

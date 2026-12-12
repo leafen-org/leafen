@@ -74,7 +74,7 @@ var userKeyOwnWrites = map[string]bool{
 	// The key's own token's "모두 맡기기": turning it on asks its person
 	// (mcp_token_hand_over.go); turning it off narrows the key.
 	"PUT " + mcpHandsAllOverPath: true,
-	// The key's own connection's list naming Notion's tools: it reaches
+	// The key's own connection's list naming the notion-* tools: it reaches
 	// nothing the key couldn't call already (mcp_token_notion_tools.go).
 	"PUT " + mcpNotionToolsPath: true,
 	// Its own connection kept in place of the code's connection

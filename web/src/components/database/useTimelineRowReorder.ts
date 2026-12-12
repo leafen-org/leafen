@@ -23,25 +23,15 @@ export type TimelineRowReorder = ReturnType<typeof useTimelineRowReorder>;
 const BAR_LIFT = 4;
 
 /**
- * A timeline's rows moved among themselves, as Notion's (seen 2026-11-24 in
- * Chrome at 1685, dpr 1, a synthetic database's timeline, its table shown and
- * hidden, unsorted, sorted and grouped): by the ⠿ before a table row, which
- * carries a faint copy of each row it carries and of its bar with the
- * pointer, the rows and their bars staying put (seen 2026-11-24 in two tabs:
- * two chosen rows' copies and their bars' at 40%, at their own days, going
- * with the pointer both ways), or by a bar pressed and moved up or down,
- * which keeps moving along the days too, the bar itself going faint with the
- * pointer up and down, and a chosen row's the other chosen rows' bars too,
- * which land with it (seen 2026-11-24 in two tabs: two and three chosen
- * rows, their days kept) — along the days as far as its own, and a chosen
- * row with no bar as a faint copy of its table row (barFollow). Either way a 4px line across the days shows where
- * it lands (TimelineCanvas, under the table), a row is landed on by its nearer
- * half, never on itself, and among the rows of its own parent — the row
- * right after it takes it after itself, either half (sidePastOwnPlace,
- * seen 2026-11-24 by the ⠿ and by a bar); landed in
- * another group it takes that group's value, from the group of the lane it
- * left (a row under two tags', seen 2026-11-24). A chosen row's ⠿ carries the
- * other chosen rows of its parent along (chosenLinesCarried, seen 2026-11-24).
+ * A timeline's rows moved among themselves: by the ⠿ before a table row, which carries a faint copy of each row
+ * it carries and of its bar with the pointer, the rows and their bars staying put, or by a bar pressed and moved
+ * up or down, which keeps moving along the days too, the bar itself going faint with the pointer up and down, and
+ * a chosen row's the other chosen rows' bars too, which land with it — along the days as far as its own, and a
+ * chosen row with no bar as a faint copy of its table row (barFollow). Either way a 4px line across the days
+ * shows where it lands (TimelineCanvas, under the table), a row is landed on by its nearer half, never on itself,
+ * and among the rows of its own parent — the row right after it takes it after itself, either half
+ * (sidePastOwnPlace); landed in another group it takes that group's value, from the group of the lane it left (a
+ * row under two tags'). A chosen row's ⠿ carries the other chosen rows of its parent along (chosenLinesCarried).
  * Let go, it moves through the one
  * way a view's rows move (moveShownRows), a step of ⌘Z that in a sorted view
  * asks whether the sort goes. Not while the view only reads, its structure is
@@ -54,7 +44,7 @@ export function useTimelineRowReorder({ viewId, rootRef, rows, enabled, chosen, 
   /** The rows with lanes, in their lanes' order. */
   rows: readonly TimelineRowLane[];
   enabled: boolean;
-  /** The lines chosen (rows, where the timeline isn't grouped), which a chosen row's ⠿ carries along under its parent (chosenLinesCarried), as Notion's (seen 2026-11-24). */
+  /** The lines chosen (rows, where the timeline isn't grouped), which a chosen row's ⠿ carries along under its parent (chosenLinesCarried). */
   chosen?: () => ReadonlySet<string>;
   /** Puts the rows beside the target; `group` is the target's group, `groupOf` each row's own; `withDates`, the bar moved along the days too; `landed`, their lines there (linesMoved). */
   move(rowIds: readonly string[], target: Landing, group: string | undefined, groupOf: (rowId: string) => string | undefined, withDates?: boolean, landed?: readonly string[]): void;
@@ -83,9 +73,7 @@ export function useTimelineRowReorder({ viewId, rootRef, rows, enabled, chosen, 
 
   // The bars of the rows a bar carries, its own among them, moved as far as the pointer from where it was pressed, both ways,
   // not by whole days (the days they land on are marked over the bars, TimelineRangePill); a row it carries with no bar, a
-  // faint copy of its table row going with the pointer instead, as Notion's (seen 2026-11-24 in Chrome: a bar moved alone
-  // 80.6px and 96.7px along and 2px and 16px down went 80px and 96px along and 2px and 16px down at 40%, two chosen ones
-  // 44px along and a lane up together; an undated chosen row's table row at 40% beside the chosen bars).
+  // faint copy of its table row going with the pointer instead.
   const carried = useRef<HTMLElement[]>([]);
   const rowCopies = useRef<HTMLElement[] | null>(null);
   const tableRowOf = (id: string) => rootRef.current?.querySelector<HTMLElement>(
@@ -176,11 +164,9 @@ export function useTimelineRowReorder({ viewId, rootRef, rows, enabled, chosen, 
     },
     /**
      * The pointer moved: whether the bar carries its rows. It goes faint with
-     * the pointer once it goes anywhere, alone or with its chosen rows, as
-     * Notion's (seen 2026-11-24 in Chrome: a bar alone moved along the days
-     * and three chosen bars carried sideways went at 40% with the pointer);
-     * where it lands among the rows only once it has gone up or down, and
-     * only where the view's rows move (`moves`).
+     * the pointer once it goes anywhere, alone or with its chosen rows; where
+     * it lands among the rows only once it has gone up or down, and only
+     * where the view's rows move (`moves`).
      */
     barFollow(input: Input) {
       const pressed = bar.current;

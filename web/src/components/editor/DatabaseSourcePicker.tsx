@@ -56,8 +56,8 @@ export function DatabaseSourcePicker({
     type === "inline_database" ? "database.inlinePlacement" : "database.fullPagePlacement",
   );
   // Each source by its name and where it sits, an untitled one and the
-  // untitled page holding it by their kinds' names, as Notion's (seen 2026-11-14:
-  // "새 데이터베이스" over "새 페이지").
+  // untitled page holding it by their kinds' names ("새 데이터베이스" over
+  // "새 페이지").
   const pages = useProductPages()?.pages;
   const results = useMemo(() => {
     const pagesById = pagesByIdOf(pages ?? []);
@@ -106,10 +106,10 @@ export function DatabaseSourcePicker({
     onClose, label: blockItemText("databaseSource.searchExisting"),
     // Opened, and searched, nothing is lit until the arrows light it, ↓ the
     // create option first, past either end the field's step with nothing lit;
-    // Enter with nothing lit makes nothing, as Notion's (seen 2026-11-14).
+    // Enter with nothing lit makes nothing.
     highlightFirst: false, wrap: "throughNone", onEnterNone: (event) => event.preventDefault() });
-  // Notion places the create option above the search. Preserve that layout
-  // and declare its list ownership using the engine's actual option IDs.
+  // The create option stands above the search. Keep that layout and declare
+  // its list ownership using the engine's actual option IDs.
   useLayoutEffect(() => {
     const ids = [createRef.current?.id, ...Array.from(resultsRef.current?.querySelectorAll<HTMLElement>('[role="option"]') ?? [], item => item.id)]
       .filter(Boolean).join(" ");

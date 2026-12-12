@@ -4,6 +4,7 @@
 web/src/components/PageExportDialog.tsx
 web/src/components/WorkspaceExportDialog.tsx
 web/src/components/nativeExport.ts
+web/src/components/FinishedExportDialog.tsx
 web/src/components/RowMenu.tsx
 web/src/locales/en/pageExport.json
 web/src/locales/en/workspaceSettingsDialog.json
@@ -34,6 +35,12 @@ archive is in [Leafen workspace bundles](../bundle.md), and backups are in
      comments**.
 4. Press **Export**. The file downloads.
 
+With **Include subpages** on, and always for a **Leafen archive**, the window
+says the download link comes to your inbox too, and **Close** closes it while
+the export goes on on the server. When the export ends, a notice in your inbox
+— sent by email too, as your notification settings say, on a server that sends
+mail — opens a window with the file to **Download**, or says why it stopped.
+
 A page whose linked database or relation points to a database outside it
 can't be exported as a Leafen archive on its own; export the workspace's
 archive instead. With **Markdown & CSV**, each database on the page is written
@@ -43,10 +50,17 @@ as a CSV file of its rows.
 
 The workspace owner and administrators (not members or guests) open Settings →
 **General** (under **Workspace**) →
-**Export** → **Workspace content** → **Export**. The format is **HTML**,
+**Export** → **Workspace content** → **Export** (**Learn more** after its
+words, and the "?" after **Members**, open this section in a new tab). The format is **HTML**,
 **Markdown & CSV** or **Leafen archive**, with the same choices as a page,
 plus **Include private pages**. The workspace is packaged on the server
-first, which takes longer for a large workspace, then downloads.
+first, which takes longer for a large workspace, then downloads. Closing the
+window or the tab doesn't stop it: when it ends, your inbox tells you, as for
+a page with its subpages above. An **HTML** or **Markdown & CSV** file keeps
+everything in one `Export-…` folder: each teamspace's pages in a folder of
+its name and, inside, one of its ID, and private pages and pages shared with
+you in **Private & Shared** (**개인 페이지 & 공유된 페이지** in Korean), as
+Notion's workspace export lays them out.
 
 An export holds the pages you can open: of a teamspace you aren't in, only
 what it opens to anyone outside it (nothing of a private one); other
@@ -77,7 +91,7 @@ workspace.
   with its people and page history, to another Leafen server that people
   already use.
 - An administrator moves a whole server with **Move to another server** on
-  Settings → Server → **Restore and move**.
+  Server admin → **Restore and move**.
 
 Both are described in
 [Self-hosting: Moving to another server](../self-hosting.md#moving-to-another-server).
@@ -117,7 +131,7 @@ Your work isn't tied to Leafen:
 
 ## Back up the whole server
 
-An administrator's **Backup file** (Settings → Server → **Backups**) and
+An administrator's **Backup file** (Server admin → **Backups**) and
 scheduled backups hold everything on the server, logins and files included.
 See [Backups](backups.md).
 
@@ -156,6 +170,9 @@ download address. A workspace archive's format is in
   browser's print window, where you save it as a PDF.
 - Notion has no lossless archive that goes back in. Leafen's **Leafen
   archive** brings a page or workspace into any Leafen as it was.
+- Notion emails the download link of an export that runs on its servers.
+  Leafen sends it to your inbox, which emails it too on a server that sends
+  mail.
 
 ## Related chapters
 

@@ -27,3 +27,10 @@
   column-gap: 6px;
   min-width: 0;
 }
+
+/* The people chosen, read only: the link's words without the link. */
+.chosen {
+  color: var(--text-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}

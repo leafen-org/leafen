@@ -20,6 +20,7 @@ import styles from "./ToastStack.module.css";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
+import { phoneFootRoom, phoneToolsRoom, watchPhoneToolsRoom } from "@/lib/phoneToolsRoom";
 
 /**
  * How far the sidebar reaches into the window, read from its slot, the one
@@ -52,9 +53,11 @@ function useSidebarReach(active: boolean) {
   return reach;
 }
 
+// A touch screen's sheet is such a window too: a toast stands over it
+// ("〈이름〉 보기 삭제됨" over the views' sheet), where it had stood under the sheet unseen.
 function visibleModalDialogs() {
   return Array.from(
-    document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'),
+    document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"], [data-phone-sheet]'),
   ).filter((dialog) => {
     const rect = dialog.getBoundingClientRect();
     const style = window.getComputedStyle(dialog);
@@ -92,7 +95,7 @@ interface ToastStackPlacementTargets {
   syncBadge: HTMLElement | null;
 }
 
-// One place whatever is open, as Notion's: the bottom's middle, over a window
+// One place whatever is open: the bottom's middle, over a window
 // when one is open (2026-11-05: beside a small window, over the middle of the
 // settings window's content otherwise). Over a window too it stands clear of
 // the sync status notice at the window's foot, which it covered there
@@ -102,6 +105,11 @@ function placeToastStack(stack: HTMLDivElement): ToastStackPlacementTargets {
   if (dialog) stack.dataset.modalPlacement = "footer";
   else delete stack.dataset.modalPlacement;
   clearSideLane(stack);
+  // Over a phone's editing tools or keyboard, and over its round foot buttons.
+  const tools = phoneToolsRoom(), foot = phoneFootRoom(dialog);
+  const room = tools === null ? foot : foot === null ? tools : Math.max(tools, foot);
+  if (room === null) stack.style.removeProperty("--phone-tools-room");
+  else stack.style.setProperty("--phone-tools-room", `${room}px`);
   const syncBadge = visibleSyncStatusBadge();
   if (!syncBadge) {
     clearSyncClearance(stack);
@@ -137,15 +145,11 @@ export function ToastStack({
   onHold,
 }: ToastStackProps) {
   const { t } = useTranslation(["toastStack", "common"]);
-  // "실행 취소" leads with Notion's turning-back arrow, 6px before the words
-  // (seen 2026-10-31), but not beside another action, as its move notice
-  // (seen 2026-11-03); every undo toast says it in the same words.
-  const undoLabel = t("toastStack:undo");
-  const actionLabel = (label: string) => label === undoLabel
-    ? <><UndoIcon size="small" aria-hidden="true" />{label}</> : label;
-  // "열기" leads with Notion's ↗ box wherever a toast offers it, as its
-  // button's and its sprint completion's (seen 2026-11-08); each says it in
-  // the same words.
+  // "열기" leads with the ↗ box wherever a toast offers it, as a
+  // button's and its sprint completion's; each says it in
+  // the same words. A "실행 취소" is words alone, as a notice's actions are;
+  // one whose action brings its own turning-back arrow says so (icon "undo"),
+  // the arrow 6px before the words — turning a page into a wiki, a button's run.
   const openLabel = t("toastStack:open");
   const markedLabel = (action: ToastAction, plain: ReactNode) => action.icon === "none" ? action.label
     : action.icon === "open" || (!action.icon && action.label === openLabel)
@@ -159,10 +163,11 @@ export function ToastStack({
   // of the sync status badge, measured again as those come and go: the
   // app's layers opening and closing (onLayersChanged), the body's own
   // layers, what changes in the box at its end every layer of the app is
-  // drawn in (overlayRoot) but in a page's text there (a peek's), and the
-  // badge, which says when it comes and goes. Watching all of the body
+  // drawn in (overlayRoot) but in a page's text there (a peek's), the
+  // badge, which says when it comes and goes, and a phone's editing tools
+  // and keyboard at the foot of what shows (phoneToolsRoom.ts). Watching all of the body
   // measured the page after each change of its lines, laid out again in each
-  // edit's frame of a long page while a toast showed (2026-11-14), and noted
+  // edit's frame of a long page while a toast showed, and noted
   // each change while none did.
   useLayoutEffect(() => {
     if (!showing || typeof window === "undefined" || typeof MutationObserver === "undefined") return;
@@ -224,7 +229,7 @@ export function ToastStack({
       childList: true,
       subtree: true,
     });
-    const badge = onToastPlacementChange(schedule), layers = onLayersChanged(schedule);
+    const badge = onToastPlacementChange(schedule), layers = onLayersChanged(schedule), tools = watchPhoneToolsRoom(schedule);
     window.addEventListener("resize", schedule);
     schedule();
 
@@ -232,12 +237,12 @@ export function ToastStack({
       if (frame) window.cancelAnimationFrame(frame);
       mutationObserver.disconnect();
       resizeObserver?.disconnect();
-      badge(); layers();
+      badge(); layers(); tools();
       window.removeEventListener("resize", schedule);
     };
   }, [showing]);
 
-  // A toast that explains itself is Notion's corner notice; the rest stack in the middle.
+  // A toast that explains itself is the corner notice; the rest stack in the middle.
   const notices = toasts.filter((toast) => toast.detail);
   const plain = toasts.filter((toast) => !toast.detail);
   const sidebarReach = useSidebarReach(notices.length > 0);
@@ -282,7 +287,7 @@ export function ToastStack({
                 </span>
                 {toast.action ? (
                   <span className={styles.noticeActions}>
-                    {/* An action before the last reads as words, Notion's "무시" before its ringed "초대" (seen 2026-11-07). */}
+                    {/* An action before the last reads as words ("무시" before a ringed "초대"). */}
                     {toast.leadingActions?.map((leading) => (
                       <button key={leading.label} type="button" className={styles.noticeAction} data-plain onClick={() => {
                         dismissToast(toast.id);
@@ -365,7 +370,7 @@ export function ToastStack({
                             logProductError("warn", "toast.action", error);
                           });
                         }}>
-                        {markedLabel(leading, actionLabel(leading.label))}
+                        {markedLabel(leading, leading.label)}
                       </button>
                     ))}
                     <button
@@ -379,7 +384,7 @@ export function ToastStack({
                         });
                       }}
                     >
-                      {markedLabel(action, toast.leadingActions?.length ? action.label : actionLabel(action.label))}
+                      {markedLabel(action, action.label)}
                     </button>
                     {(action.dismissible ?? action.autoDismissMs === null) && (
                       <button

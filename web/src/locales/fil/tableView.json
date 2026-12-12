@@ -10,6 +10,8 @@
   "editProperty": "I-edit ang property",
   "verified": "Na-verify",
   "verifiedUntil": "Hanggang {{date}}",
+  "verifiedForTip": "Na-verify mula {{start}} hanggang {{end}} ({{time}}) ni <name>{{name}}</name>",
+  "verifiedOnTip": "Na-verify noong {{date}} ni <name>{{name}}</name>",
   "verificationFilterVerified": "Na-verify",
   "verificationFilterExpired": "Nag-expire",
   "verificationFilterEmpty": "Walang laman",

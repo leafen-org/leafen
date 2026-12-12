@@ -1,5 +1,5 @@
 {
-  "addProperty": "गुणधर्म जोडा",
+  "addProperty": "प्रॉपर्टी जोडा",
   "propertyNamePlaceholder": "गुणधर्माचे नाव टाइप करा…",
   "chooseType": "प्रकार निवडा",
   "changeType": "प्रकार बदला",
@@ -10,6 +10,8 @@
   "editProperty": "गुणधर्म संपादित करा",
   "verified": "सत्यापित",
   "verifiedUntil": "{{date}} पर्यंत",
+  "verifiedForTip": "<name>{{name}}</name> यांनी {{start}} ते {{end}} ({{time}}) दरम्यान सत्यापित केले",
+  "verifiedOnTip": "<name>{{name}}</name> यांनी {{date}} रोजी सत्यापित केले",
   "verificationFilterVerified": "सत्यापित",
   "verificationFilterExpired": "कालबाह्य",
   "verificationFilterEmpty": "रिक्त",

@@ -13,8 +13,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database's page layout, as Notion's "레이아웃 사용자 지정" (seen
-// 2026-10-12, its help "Layouts"): one per data source, for every page in
+// A database's page layout ("레이아웃 사용자 지정"): one per data source, for
+// every page in
 // it. The heading pins up to 15 properties under the title; the page and the
 // details panel hold modules in order — the one property group (with its
 // sections and order), a property of its own, the page comments and the
@@ -70,14 +70,14 @@ type databasePageLayoutHeading struct {
 type databasePageLayoutModule struct {
 	ID string `json:"id"`
 	// Kind is "properties" (the property group), "property", "relations"
-	// (Notion's "관계형 그룹", seen 2026-11-06), "comments" or "content".
+	// ("관계형 그룹"), "comments" or "content".
 	Kind       string `json:"kind"`
 	PropertyID string `json:"propertyId,omitempty"`
 	// Relations are a relations group's relation properties in order, each
 	// shown minimized (one line) or as a section of the page.
 	Relations []databasePageLayoutRelation `json:"relations,omitempty"`
-	// Style is how a property's own card draws its value, as Notion's card
-	// setting "스타일" (seen 2026-12-06): a files value's tiles "landscape"
+	// Style is how a property's own card draws its value, the card's
+	// setting "스타일": a files value's tiles "landscape"
 	// (the default when empty), "portrait" or "square"; a number "large"
 	// (the default when empty) or "small". Kept whatever the property's type,
 	// so a card keeps it across a type change; a style of the other kind
@@ -100,7 +100,7 @@ type databasePageLayoutGroupItem struct {
 }
 
 // A tab shows a data source's pages: those the open page relates to through
-// one of its relation properties, or all of them (Notion's "보기 추가"), in a
+// one of its relation properties, or all of them ("보기 추가"), in a
 // view of their own — its layout and settings, as a database view's.
 type databasePageLayoutTab struct {
 	ID                 string                     `json:"id"`
@@ -229,7 +229,7 @@ func loadDatabasePageLayout(app core.App, dataSourceID string) (databasePageLayo
 	err := app.DB().NewQuery(`SELECT [[layout]],[[revision]],[[updated_by]],[[updated_at]] FROM {{leafen_database_page_layouts}}
 		WHERE [[data_source_id]] = {:dataSourceId}`).Bind(dbx.Params{"dataSourceId": dataSourceID}).One(&stored)
 	if errors.Is(err, sql.ErrNoRows) {
-		// A Sprints database starts from Notion's sprint layout (database_sprint_database.go).
+		// A Sprints database starts from its sprint layout (database_sprint_database.go).
 		sprint, sprintErr := databaseSprintDefaultPageLayout(app, dataSourceID)
 		return databasePageLayoutResponse{DataSourceID: dataSourceID, Layout: sprint}, sprintErr
 	}

@@ -8,7 +8,7 @@ import { useCaptionUnder } from "./mediaCaptionPlace";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 
-/** An embed's frame height until sized, as Notion's (seen 2026-11-07). */
+/** An embed's frame height until sized. */
 export const EMBED_FRAME_HEIGHT = 320;
 
 /**
@@ -26,8 +26,8 @@ export function useEmbedSize(adapter: NativeEditorGraphAdapter, block: GraphBloc
   const width = dragged?.width ?? storedWidth, height = dragged?.height ?? storedHeight ?? defaultHeight;
   const box = dragged ? undefined : embedBoxWidth(block);
   const align = fileBlockAlignment(block.content.align, nested);
-  // Its caption sits under its frame at its width, as a link's embed's (Notion's, seen 2026-11-11; an
-  // uploaded picture's, PDF's and HTML file's under their block, seen 2026-11-30).
+  // Its caption sits under its frame at its width, as a link's embed's (an
+  // uploaded picture's, PDF's and HTML file's under their block).
   useCaptionUnder(captionUnder ? figureRef : noCaption, `${box ?? ""}\n${width ?? ""}\n${align}`);
   return {
     figureRef, align, height,
@@ -48,8 +48,8 @@ export function useEmbedSize(adapter: NativeEditorGraphAdapter, block: GraphBloc
 }
 
 /**
- * A text file's, another file's or a PDF's embed in Notion's frame for one
- * (seen 2026-11-12): the column wide, 8px in, 320px high until its sides or
+ * A text file's, another file's or a PDF's embed in a frame of its own: the
+ * column wide, 8px in, 320px high until its sides or
  * foot are dragged, as a link's embed (LinkEmbedBlock), its tools on hover —
  * a link's PDF in the box the block API gave it (embedBoxWidth).
  */
@@ -59,14 +59,14 @@ export function EmbedFrame({ adapter, block, nested, marks, mode = "embed", alig
   marks: Record<`data-${string}`, string | undefined>;
   /** "web" for a link's, "embed" for a file's (ImageBlockTools). */
   mode?: "web" | "embed";
-  /** Offers the alignment tool only on a frame narrower than its column, as Notion's for a PDF's. */
+  /** Offers the alignment tool only on a frame narrower than its column, as a PDF's. */
   alignWhenNarrowed?: boolean;
-  /** Its caption sits under its frame at its width, as a link's embed's (Notion's, seen 2026-11-11). */
+  /** Its caption sits under its frame at its width, as a link's embed's. */
   captionUnder?: boolean;
   frameClassName?: string;
   /**
-   * Whether a signed-in reader has its tools that change nothing (ImageBlockTools), as Notion's guests over
-   * an uploaded PDF's embed (seen 2026-12-03 in two tabs); over a frame of a page or a linked file they have none.
+   * Whether a signed-in reader has its tools that change nothing (ImageBlockTools), as a guest over
+   * an uploaded PDF's embed does; over a frame of a page or a linked file they have none.
    */
   readerTools?: boolean;
   children: ReactNode;

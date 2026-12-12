@@ -1,5 +1,5 @@
-/* A phone's inbox in the Notion Android app's frame (InboxPhoneFrame.tsx;
-   measured 2026-11-21 on the A90 at 411, 2.625x, light). Dark unmeasured. */
+/* A phone's inbox in a phone app's frame (InboxPhoneFrame.tsx; at 411,
+   light). Dark unmeasured. */
 
 /* The top bar: 48 high under the window's top, its buttons' height. */
 .bar {
@@ -83,7 +83,7 @@
   border-color: var(--border-default);
 }
 
-/* An empty inbox, as the app's (measured 2026-11-21 on the A90 at 411, light):
+/* An empty inbox, as the app's:
    a ✓ in the accent blue, 22.5 square with its 2 line's round ends, 14 over
    its words; the words 16px on 27.25 lines in the secondary grey, in the
    middle, the note wrapped 52 from each side; the whole in the screen's

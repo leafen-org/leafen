@@ -6,8 +6,8 @@ import (
 	"unicode/utf8"
 )
 
-// The statements notion-update-data-source takes, as Notion's DDL writes them
-// (its update-data-source description, read 2026-11-26): ADD COLUMN, DROP
+// The statements notion-update-data-source takes, as Notion's DDL writes them:
+// ADD COLUMN, DROP
 // COLUMN, RENAME COLUMN and ALTER COLUMN … SET, separated by semicolons,
 // names in double quotes and a type's options and other text in single
 // quotes. One that doesn't read is refused saying which it is and how it is

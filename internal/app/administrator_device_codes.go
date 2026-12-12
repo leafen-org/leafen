@@ -45,6 +45,10 @@ func createAdministratorDeviceCode(event *core.RequestEvent) error {
 		state.Status == administratorAccountStatusDeleted {
 		return apiError(event, http.StatusConflict, errorCodeDeviceCodeFailed, "A turned-off or deleted account can't join a device.")
 	}
+	// The owner's account is its owner's alone (administrator_account_role.go).
+	if err := refuseServerOwnerAccount(event.App, administrator.Id, target.Id); err != nil {
+		return administratorAccountMutationError(event, err, "device-code-owner")
+	}
 	if err := authorizeDeviceSignIn(event.App, target.Id); err != nil {
 		return deviceCodeAPIError(event, err)
 	}
@@ -59,6 +63,7 @@ func createAdministratorDeviceCode(event *core.RequestEvent) error {
 			return err
 		}
 		code = issued
+		keptOwnAuditLine(event)
 		return recordAdministratorAccountAudit(txApp, administrator.Id, target.Id, accountAuditDeviceCode,
 			state.Status, state.Status, state.Revision, "device-code-"+core.GenerateDefaultRandomId(), time.Now().UTC().UnixMilli())
 	})

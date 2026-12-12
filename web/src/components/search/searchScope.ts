@@ -12,8 +12,7 @@ import type { SearchFilters } from "./searchFilterModel";
  * button beside it turns the preview, on — every workspace — until the person
  * turns it off; their account keeps the choice on every device, whether or
  * not the window keeps its filters (lib/displayPreferences.ts — the switch
- * under 내 설정 › 검색 changes it too). This is a difference from Notion,
- * whose search keeps to the workspace open and has no such button: a person
+ * under 내 설정 › 검색 changes it too). A person
  * with one workspace sees neither the button nor any workspace's name. A
  * teamspace or a page chosen to search within is in the workspace open, so it
  * keeps the search there, the globe staying on and saying so. The server

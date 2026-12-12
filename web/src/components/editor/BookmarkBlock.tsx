@@ -9,8 +9,8 @@ import { BookmarkBlockTools } from "./ImageBlockTools";
 import { blockWebAddress, givenWebLink, safeMediaUrl } from "./mediaBlockUrl";
 import styles from "./editorStyles.generated.module.css";
 
-// A card without its page's name is named by its host, "www." and all, as
-// Notion's (seen 2026-11-11: "www.wikipedia.org", "www.example.invalid").
+// A card without its page's name is named by its host, "www." and all
+// ("www.wikipedia.org", "www.example.invalid").
 function bookmarkHost(url: string) {
   try {
     return new URL(url).hostname;
@@ -22,8 +22,8 @@ function bookmarkHost(url: string) {
 /**
  * Keeps what a bookmark's page shows on the block, once (bookmarkMetadata.ts),
  * read at the address it opens and kept for the address it holds. One whose
- * address the block API wrote holds an empty read for it, and stays Notion's
- * plain card (plainNotionAPIBookmark).
+ * address the block API wrote holds an empty read for it, and stays the
+ * plain card that API gives it (plainNotionAPIBookmark).
  */
 function useBookmarkMetadata(adapter: NativeEditorGraphAdapter | undefined, block: GraphBlock, href: string, address: string) {
   const readFor = typeof block.content.metadataUrl === "string" ? block.content.metadataUrl : "";
@@ -44,20 +44,19 @@ function useBookmarkMetadata(adapter: NativeEditorGraphAdapter | undefined, bloc
 
 /**
  * A bookmark: an empty one takes a web address, and a filled one is
- * Notion's card (seen 2026-10-17): its page's name, up to two lines of its
- * description and its address, the whole card a link. Its address is copied
- * and the bookmark made a mention from the block's menu, as Notion's. Given
- * its address it stays where its line was, nothing after it and no caret
- * (Notion's, 2026-11-01).
+ * a card: its page's name, up to two lines of its description and its
+ * address, the whole card a link. Its address is copied and the bookmark
+ * made a mention from the block's menu. Given its address it stays where
+ * its line was, nothing after it and no caret.
  */
 export function BookmarkBlock({ adapter, block }: { adapter?: NativeEditorGraphAdapter; block: GraphBlock }) {
   const storedUrl = typeof block.content.url === "string" ? block.content.url : "";
-  // The link as it was given (givenWebLink), which Notion's card shows and reads (seen 2026-11-06:
-  // "https://example.com/" and "https://example.org" each as typed). It opens as a text link does,
+  // The link as it was given (givenWebLink), which the card shows and reads
+  // ("https://example.com/" and "https://example.org" each as typed). It opens as a text link does,
   // one without its scheme over https and never a page of this app (blockWebAddress).
   const url = storedUrl.trim();
-  // A mail address's card is named by its domain and opens the address, as
-  // Notion's (seen 2026-11-11: "b.co" over "mailto:a@b.co"); nothing is read for it.
+  // A mail address's card is named by its domain and opens the address
+  // ("b.co" over "mailto:a@b.co"); nothing is read for it.
   const mailDomain = /^mailto:[^@\s]+@([^?#/\s]+)/iu.exec(url)?.[1] ?? "";
   const href = mailDomain ? url : blockWebAddress(url) && /^https?:/iu.test(url) ? url : blockWebAddress(url);
   const [iconFailed, setIconFailed] = useState("");
@@ -65,8 +64,8 @@ export function BookmarkBlock({ adapter, block }: { adapter?: NativeEditorGraphA
   useBookmarkMetadata(adapter, block, mailDomain ? "" : href, url);
   const editable = Boolean(adapter && !adapter.readOnly);
 
-  // Words that are no address, which Notion's API keeps, are its card's one
-  // line, opening nothing, as Notion's (seen 2026-11-10: "not a url", "javascript:…").
+  // Words that are no address, which the block API keeps, are its card's one
+  // line, opening nothing ("not a url", "javascript:…").
   if (url && !href) {
     return <div className={styles.bookmarkWrap} contentEditable={false}>
       <div className={styles.bookmarkCard} data-bookmark-card data-bookmark-unopened>
@@ -79,7 +78,7 @@ export function BookmarkBlock({ adapter, block }: { adapter?: NativeEditorGraphA
     if (!editable || !adapter) {
       return <BlockEmptyRow name="bookmark" icon={emptyRowMark("bookmark")} label={blockItemText("blockEmpty.bookmark.row")} />;
     }
-    // Notion's "북마크 추가" row and its link window (seen 2026-10-18), on a phone its "북마크" screen (2026-11-15).
+    // The "북마크 추가" row and its link window, on a phone its "북마크" screen.
     return (
       <BlockEmptyPopover blockId={block.id} name="bookmark" icon={emptyRowMark("bookmark")}
         label={blockItemText("blockEmpty.bookmark.row")} phoneTitle={blockItemText("bookmark.label")}>
@@ -111,7 +110,7 @@ export function BookmarkBlock({ adapter, block }: { adapter?: NativeEditorGraphA
     <div className={styles.bookmarkWrap} contentEditable={false}>
       <a className={styles.bookmarkCard} href={href} target="_blank" rel="noreferrer" data-block-media-link="true" data-bookmark-card
         data-picture={picture ? "true" : undefined} aria-label={blockItemText("bookmark.openNamed", { title })}>
-        {/* A page with a picture shows it at the card's left and its icon over its name, as Notion's (seen 2026-11-05). */}
+        {/* A page with a picture shows it at the card's left and its icon over its name. */}
         {picture ? <>
           <img className={styles.bookmarkPicture} src={picture} alt="" referrerPolicy="no-referrer" loading="lazy"
             onError={() => setPictureFailed(picture)} />
@@ -123,8 +122,8 @@ export function BookmarkBlock({ adapter, block }: { adapter?: NativeEditorGraphA
           </span>
         </> : <>
           {/* Without a picture too, the page's icon sits over its name and its
-              address goes alone, as Notion's (seen 2026-11-07: 21px icon, name
-              26px lower, card 163 high where it was 137). */}
+              address goes alone (a 21px icon, the name 26px lower, the card
+              163 high where it was 137). */}
           {icon ? <img className={styles.bookmarkSiteIcon} src={icon} alt="" width={21} height={21} referrerPolicy="no-referrer"
             loading="lazy" onError={() => setIconFailed(icon)} /> : null}
           {words}

@@ -8,11 +8,9 @@ import styles from "./RelationPropertyCreationDialog.module.css";
 
 /**
  * A database "관계형 대상" offers, its mark, its name and where it sits
- * (DataSourceListRow: 28px alone, 45 with where it sits). The
- * database the relation is made in ends with an ⓘ whose tip says "이 데이터베이스",
- * so it is told from others of its name, as Notion's (seen 2026-11-16 at
- * 1440: a 16px circled "i" in the text's color, centred in the line 8px
- * from its end, the tip 6px after it, centred on it).
+ * (DataSourceListRow: 28px alone, 45 with where it sits). The database the
+ * relation is made in ends with an ⓘ whose tip says "이 데이터베이스", so it is
+ * told from others of its name.
  */
 export function RelationCreateTargetRow({ database, own, onChoose }: {
   database: RelationDatabaseOption;

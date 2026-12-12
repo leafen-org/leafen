@@ -1,6 +1,5 @@
-/* The sign-in wall at a page's address (PageLoginWall.tsx), as Notion's:
-   measured from a picture of Notion's, signed out (its 56px icon gives the
-   picture's scale). The card stands 36px from the top,
+/* The sign-in wall at a page's address (PageLoginWall.tsx): the card
+   stands 36px from the top,
    440px wide with 40px inside, a 1px line and 18px corners; the icon is a
    56px square in the embed placeholder's gray, 12px over a 20px title on
    30px lines, centred. */

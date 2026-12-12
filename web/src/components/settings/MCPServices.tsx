@@ -14,8 +14,7 @@ import { RowNotice } from "./SettingsRowNotice";
 import { nameInitial } from "@/lib/nameInitial";
 
 // The person's own outside services in the settings' "연결": each connected
-// once to Leafen by its remote MCP address — as Notion's "사용자 지정 MCP
-// 연결" (seen 2026-10-12) — for every agent connected to Leafen to use.
+// once to Leafen by its remote MCP address — for every agent connected to Leafen to use.
 
 const ERROR_KEYS: Record<string, string> = {
   LEAFEN_MCP_SERVICE_INVALID: "mcpService.errorInvalid",
@@ -110,7 +109,7 @@ export function MCPServiceRows({ session, services, onChanged, onReconnect, onMa
   services: MCPService[];
   onChanged: () => Promise<unknown>;
   onReconnect: (service: MCPService) => void;
-  /** Notion's "Manage": the service's tools and how each runs. */
+  /** "Manage": the service's tools and how each runs. */
   onManage: (service: MCPService) => void;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");

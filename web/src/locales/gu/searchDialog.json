@@ -47,7 +47,9 @@
     "remove": "દૂર કરો",
     "clearChosen": "સાફ કરો",
     "noPages": "કોઈ પરિણામ નથી",
-    "unchoose": "{{name}} દૂર કરો"
+    "unchoose": "{{name}} દૂર કરો",
+    "sheet": "ફિલ્ટર",
+    "sortBy": "આના પ્રમાણે ગોઠવો"
   },
   "date": {
     "today": "આજે",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "નવા ટૅબમાં ખોલો",
-    "copyLink": "લિંક કૉપી કરો",
     "commandSearch": "કમાન્ડ શોધ",
     "commandSearchEdit": "શોર્ટકટ સંપાદિત કરવા ક્લિક કરો",
     "commandSearchTipHeader": "ગમે ત્યાં શોધનો ઉપયોગ કરો",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "કોઈ પરિણામ નથી",
-    "inTrash": "કેટલાક પરિણામો ડિલીટ કરેલા પેજમાં હોઈ શકે છે.",
+    "inTrash": "કાઢી નાખેલા પેજમાં તમે જે શોધી રહ્યા છો તે હોઈ શકે છે.",
     "searchTrash": "ડિલીટ કરેલા પેજ શોધો"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "ડેટાબેઝ",
     "databasePage": "ડેટાબેઝ"
   },
-  "copiedResultLink": "પરિણામની લિંક ક્લિપબોર્ડ પર કૉપી થઈ",
-  "newTab": {
-    "placeholder": "નવી ટેબમાં ખોલો…",
-    "newPage": "નવું પેજ",
-    "card": {
-      "badge": "સેટિંગ્સ",
-      "breadcrumb": "Leafen / નવું પેજ બનાવો",
-      "title": "નવું પેજ બનાવો",
-      "description": "નવું Leafen પેજ બનાવો"
-    }
-  }
+  "moreFiles_one": "અને {{count}} વધુ",
+  "moreFiles_other": "અને {{count}} વધુ"
 }

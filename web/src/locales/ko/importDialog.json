@@ -50,9 +50,9 @@
   "notionSteps": {
     "title": "Notion에서 할 일",
     "items": [
-      "app.notion.com/developers/connections(Notion 개발자 도구의 “Developer connections”)를 열고, Notion이 로그인을 물으면 로그인합니다.",
+      "app.notion.com/developers/connections(Notion 개발자 도구의 “개발자 연결”)를 열고, Notion이 로그인을 물으면 로그인합니다.",
       "목록에 전에 리펜용으로 만든 연결이 있으면 새로 만들지 말고 그 연결을 엽니다(쓰지 않는 옛 연결은 그 연결 페이지의 “위험 구역”에서 지울 수 있습니다). 없으면 “신규 연결”을 누르고 “연결 이름”에 리펜처럼 이름을 넣은 뒤, “인증 방법”은 “API 토큰” 그대로 두고(워크스페이스를 물으면 옮길 워크스페이스를 선택해) “연결 생성하기”를 누릅니다. 연결을 생성하면 Notion의 개발자 약관에 동의하는 것으로 간주됩니다.",
-      "그 연결의 페이지에서 “콘텐츠 사용 권한”을 열고 “편집 권한”을 눌러 옮길 맨 위 페이지들을 선택한 뒤 “저장하기”를 누릅니다. 하위 페이지는 함께 들어옵니다.",
+      "그 연결의 페이지에서 “콘텐츠 사용 권한”을 열고 “편집 권한”을 누릅니다. 뜨는 창에서 페이지는 “팀스페이스”·“공유된 페이지”·“개인 페이지” 같은 묶음 안에 있으니, 묶음을 하나씩 펼쳐 옮길 맨 위 페이지들을 체크한 뒤 “저장하기”를 누릅니다. 하위 페이지는 함께 들어옵니다.",
       "“구성”으로 돌아가 “기능”에서 “콘텐츠 읽기”와 “댓글 읽기”를 체크합니다(“댓글 읽기”가 없으면 댓글이 오지 않습니다). 리펜은 읽기만 하니 “콘텐츠 업데이트”·“콘텐츠 삽입”·“댓글 삽입”은 꺼도 됩니다. “사용자 기능”에서는 “이메일 주소를 포함한 사용자 정보 읽기”를 고릅니다(그래야 Notion 사람이 이메일로 리펜 멤버와 이어지고 초대될 수 있습니다). 그다음 “API 토큰” 옆 복사 단추(복사하기)로 토큰(ntn_…)을 복사합니다."
     ],
     "token": "그다음 토큰을 아래 “Notion API 토큰” 칸에 넣으세요."
@@ -96,7 +96,7 @@
     "back": "이전",
     "next": "계속하기",
     "needCredentialHint": "계속하려면 Notion 토큰을 입력하거나 저장된 연결을 선택하세요.",
-    "serverRunningHint": "이 창을 닫아도 됩니다. 가져오기는 이어지고 끝나면 완료됨에 남습니다.",
+    "serverRunningHint": "이 창을 닫아도 됩니다. 가져오기는 이어지고, 끝나거나 멈추면 수신함으로 알려 드립니다.",
     "serverRunnerStatus": "리펜 서버가 이 가져오기를 처리하고 있습니다. 탭을 닫거나 새로고침해도 중단되지 않습니다.",
     "chooseRoots": "옮길 항목 선택"
   },
@@ -155,10 +155,14 @@
     "summary_other": "Notion 블록 {{count}}개를 온전히 가져오지 못했습니다.",
     "propertySummary_other": "Notion 데이터베이스 속성 {{count}}개를 온전히 가져오지 못했습니다.",
     "viewSummary_other": "Notion 데이터베이스 보기 {{count}}개를 온전히 가져오지 못했습니다.",
+    "viewDatabasesSummary_other": "Notion 데이터베이스 {{count}}개의 보기를 온전히 가져오지 못했습니다.",
+    "viewMixedSummary": "Notion 데이터베이스 보기를 온전히 가져오지 못했습니다.",
     "hint": "Notion에서 무엇이든 삭제하기 전에 아래 페이지를 Notion 원본과 비교해 보세요.",
     "toolSummary_other": "블록 {{count}}개를 온전히 가져오지 못했습니다.",
     "toolPropertySummary_other": "데이터베이스 속성 {{count}}개를 온전히 가져오지 못했습니다.",
     "toolViewSummary_other": "데이터베이스 보기 {{count}}개를 온전히 가져오지 못했습니다.",
+    "toolViewDatabasesSummary_other": "데이터베이스 {{count}}개의 보기를 온전히 가져오지 못했습니다.",
+    "toolViewMixedSummary": "데이터베이스 보기를 온전히 가져오지 못했습니다.",
     "toolInReport": "페이지별 목록은 가져오기 보고서에 있습니다. {{name}}에서 무엇이든 삭제하기 전에 그 페이지들을 원본과 비교해 보세요.",
     "toolHint": "{{name}}에서 무엇이든 삭제하기 전에 아래 페이지를 {{name}} 원본과 비교해 보세요.",
     "untitledPage": "제목 없는 페이지",
@@ -261,6 +265,8 @@
       "templateUnnamed": "템플릿",
       "why": {
         "unsupported_block_type": "리펜에 없는 블록이라 가져오지 않았습니다",
+        "block_not_given": "Notion이 연결에 내용을 주지 않는 블록이라 가져오지 않았습니다",
+        "block_not_given_remake": "Notion이 연결에 내용을 주지 않아 가져오지 않았습니다. 리펜에서 같은 블록으로 다시 만들 수 있습니다",
         "block_content_invalid": "읽거나 담을 수 없어 가져오지 않았습니다",
         "block_setting_omitted": "아이콘·색 같은 설정 일부 없이 가져왔습니다",
         "title_shortened": "제목이 너무 길어 뒤를 잘랐습니다",
@@ -347,6 +353,9 @@
     "moveTitle": "리펜 파일 가져오기",
     "moveRefused": "리펜 파일을 읽지 못했습니다. 리펜에서 다시 내보낸 뒤 다시 시도하세요.",
     "moveRefusedWhy": "리펜 파일을 읽지 못했습니다 — {{detail}}. 리펜에서 다시 내보낸 뒤 다시 시도하세요.",
+    "notLeafenFile": "이 ZIP은 리펜 파일이 아닙니다. 다른 앱에서 내보낸 파일이면 가져오기 위쪽의 “{{box}}”에 넣으세요.",
+    "fileDamaged": "리펜 파일이 손상되었거나 다른 프로그램으로 다시 압축되어 읽지 못했습니다. 리펜에서 내보낸 파일을 그대로 선택하거나 리펜에서 다시 내보내세요.",
+    "fileStopped": "리펜이 이 파일을 가져오다가 멈췄습니다. 다시 시도하세요.",
     "moveEarlierFailed": "전에 리펜 파일에서 가져온 것을 불러오지 못했습니다.",
     "newWorkspace": "새 워크스페이스 만들기",
     "sourceName": "리펜 파일",
@@ -399,6 +408,7 @@
   },
   "tabs": {
     "browse": "둘러보기",
+    "running_other": "{{count}}개 진행 중",
     "completed": "완료됨"
   },
   "browse": {
@@ -467,6 +477,7 @@
     "loading": "가져오기 기록을 불러오는 중…",
     "loadFailed": "가져오기 기록을 불러오지 못했습니다.",
     "empty": "아직 끝난 가져오기가 없습니다.",
+    "runningTitle": "진행 중",
     "open": "열기",
     "report": "보고서",
     "status": {
@@ -483,6 +494,7 @@
     "migration": "Notion 가져오기",
     "rerun": "바뀐 것 다시 가져오기",
     "rerunTakes": "약 {{time}} — Notion을 처음부터 다시 읽어 바뀐 것만 바꾸고, 바뀌지 않은 것은 수정 시각과 편집한 사람이 그대로입니다.",
+    "rerunTakesUnderMinute": "1분 이내 — Notion을 처음부터 다시 읽어 바뀐 것만 바꾸고, 바뀌지 않은 것은 수정 시각과 편집한 사람이 그대로입니다.",
     "rootsMore_other": "외 {{count}}개",
     "rerunning": "다시 가져오는 중…",
     "toolMigration": "{{name}} 가져오기",
@@ -577,7 +589,7 @@
     "phaseChangesLater": "지난번 끝난 옮기기({{time}})까지의 자료가 다 있고, 다 읽으면 Notion에서 바뀐 것만 바꿉니다.",
     "tally": "새로 만듦 {{made}} · 바꿈 {{changed}} · 그대로 둠 {{kept}}",
     "openReport": "가져오기 보고서 열기",
-    "closeAnytime": "이 창을 닫아도 됩니다. 가져오기는 이어지고 끝나면 완료됨에 남습니다.",
+    "closeAnytime": "이 창을 닫아도 됩니다. 가져오기는 이어지고, 끝나거나 멈추면 수신함으로 알려 드립니다.",
     "stopped": "가져오기가 멈췄습니다.",
     "stoppedAt": "{{stage}} 단계에서 멈췄습니다.",
     "openStopped": "멈춘 곳 열기",
@@ -606,6 +618,9 @@
     "draftFailed": "옮기기를 준비하지 못했습니다. 다시 시도하세요.",
     "done": "가져오기를 완료했습니다",
     "moved": "옮긴 것: 페이지 {{pages}} · 데이터베이스 {{databases}} · 행 {{rows}}",
+    "movedPlanned": "계획: 페이지 {{pages}} · 데이터베이스 {{databases}} · 행 {{rows}}.",
+    "movedFewer": "계획보다 적은 것은 실행 때 Notion이 주지 않은 것입니다 — 스캔 뒤 Notion에서 지우거나 옮겼거나, 이 연결에 공유되지 않은 원본입니다.",
+    "movedMore": "계획보다 많은 것은 실행이 행 본문 안의 페이지·데이터베이스까지 읽어 스캔이 찾지 못한 것을 더 찾았거나, 스캔 뒤 Notion에 생긴 것입니다.",
     "commentsUnavailable": "Notion이 댓글을 주지 않아 댓글은 옮기지 못했습니다.",
     "commentsUnreadable_other": "페이지·블록 {{count}}개의 댓글은 Notion이 주지 않아 옮기지 못했습니다.",
     "filesSkipped_other": "파일 {{count}}개는 Notion에 두었습니다.",
@@ -629,7 +644,7 @@
       "deleted": "실행하는 동안 바꾸던 페이지나 행이 지워졌습니다."
     },
     "agentWorking": "에이전트가 진행 중입니다. 이 창을 닫아도 됩니다.",
-    "agentRunning": "리펜이 옮기는 중입니다. 이 창과 에이전트를 닫아도 됩니다. 끝나면 받은편지함으로 알려 드리고, 그때 에이전트에게 “끝났어”라고 말하면 결과를 확인해 보고합니다.",
+    "agentRunning": "리펜이 옮기는 중입니다. 이 창과 에이전트를 닫아도 됩니다. 끝나면 수신함으로 알려 드리고, 그때 에이전트에게 “끝났어”라고 말하면 결과를 확인해 보고합니다.",
     "agentDone": "에이전트에게 “끝났어”라고 말하면 결과를 확인해 보고합니다.",
     "afterDone": "Notion을 계속 쓴다면 완료됨의 ‘바뀐 것 다시 가져오기’로 새로 생기거나 바뀐 것만 가져올 수 있습니다. 다 옮겼다면 Notion을 읽기 전용으로 두거나 그만 쓰세요. 리펜에서 쓴 것은 Notion으로 돌아가지 않습니다.",
     "agentPlanning": "에이전트와 계획을 정하는 중",
@@ -646,7 +661,7 @@
   "window": {
     "title": "Notion에서 옮기기",
     "lead": "Notion 페이지와 데이터베이스를 리펜으로 옮깁니다.",
-    "leadInto": "Notion 페이지와 데이터베이스를 {{workspace}} 워크스페이스로 옮깁니다."
+    "leadInto": "Notion 페이지와 데이터베이스를 {{workspace}}(으)로 옮깁니다."
   },
   "plan": {
     "show": "계획 보기",
@@ -703,6 +718,9 @@
     "stagingName": "{{name}}에서 옮기는 중",
     "bundleRefused": "묶음을 가져오지 못했습니다. 앱에서 다시 만들어 보세요.",
     "bundleRefusedWhy": "묶음을 가져오지 못했습니다 — {{detail}}. 앱에서 수정해 다시 만들어 보세요.",
+    "bundleUnreadable": "앱이 만든 묶음 파일을 읽지 못했습니다. 앱에서 다시 만들어 보세요.",
+    "bundleNotFitting": "앱이 만든 묶음에 리펜이 가져올 수 없는 부분이 있어 가져오지 못했습니다. 앱에서 다시 만들어 보고, 그래도 안 되면 앱을 만든 곳에 알리세요.",
+    "bundleStopped": "리펜이 묶음을 가져오다가 멈췄습니다. 다시 시도하세요.",
     "chooseRoot": "옮길 최상위 페이지를 선택하세요",
     "again": "새 묶음으로 다시 가져오는 중",
     "againLead": "지난번 계획대로 다시 실행합니다. 새로 생긴 것은 들어오고 {{name}}에서 바뀐 것은 수정되며, 이 워크스페이스에서 수정한 것은 그대로 둡니다.",
@@ -767,6 +785,7 @@
     "title": "Notion이 주지 않아 기본값으로 둔 꾸밈",
     "kinds": {
       "page_other": "페이지 {{count}}개 — 전체 너비 · 작은 텍스트 · 글꼴",
+      "database_page_other": "전체 페이지 데이터베이스 {{count}}개 — 전체 너비 · 작은 텍스트 · 글꼴",
       "rows_other": "데이터베이스 행 {{count}}개 — 전체 너비 · 작은 텍스트 · 글꼴",
       "database_other": "데이터베이스 {{count}}개 — 페이지 레이아웃",
       "template_other": "데이터베이스 템플릿 {{count}}개 — 전체 너비 · 작은 텍스트 · 글꼴",
@@ -775,6 +794,7 @@
       "group_calculation_other": "보드 보기 {{count}}개 — 그룹 머리 계산",
       "wrap_other": "표 보기 {{count}}개 — 줄바꿈",
       "calculations_other": "표·타임라인 보기 {{count}}개 — 바닥 계산",
+      "wrap+calculations_other": "표 보기 {{count}}개 — 줄바꿈 · 바닥 계산",
       "form_other": "폼 {{count}}개 — 질문 · 응답 받기",
       "view_template_other": "보기 {{count}}개 — 이 보기에만 정한 기본 템플릿",
       "row_order_other": "보기 {{count}}개 — 행 순서"

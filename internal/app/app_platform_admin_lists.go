@@ -3,8 +3,11 @@
 package app
 
 import (
+	"database/sql"
+	"errors"
 	"net/http"
 
+	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
@@ -65,9 +68,36 @@ func registerAppAdminWindowRoutes(event *core.ServeEvent) {
 			runs, next, err := loadAppRuns(app, install, manifest, after)
 			return appRunsWindow{Runs: runs, NextCursor: next}, err
 		}))
+	event.Router.GET(apiRoot+appPlatformJobRunLogPath, appRunLogRoute)
 	event.Router.GET(apiRoot+appPlatformJobApprovalsListPath, appAdminWindowRoute(
 		func(app core.App, install storedAppInstall, manifest appManifest, after timeIDCursor) (appApprovalHistoryWindow, error) {
 			approvals, next, err := loadAppApprovals(app, install, manifest, after)
 			return appApprovalHistoryWindow{Approvals: approvals, NextCursor: next}, err
 		}))
+}
+
+// appRunLogRoute answers the lines a run of the app's worker wrote to its
+// log (leafen_log, kept with the run up to appRunMaxLogBytes), for the
+// server's administrators in the app's jobs: what the app's maker chose to
+// say of that run, which may name what it worked on, and whether it was cut
+// at that limit (app_platform_run_log.go). The app's log export keeps
+// leaving them out (app_platform_usage.go).
+func appRunLogRoute(event *core.RequestEvent) error {
+	if !authorizeAdministratorRequest(event) {
+		return nil
+	}
+	install, _, err := adminAppInstall(event)
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
+	answer := appRunLogWire{}
+	err = event.App.DB().NewQuery(`SELECT [[logs]], [[log_cut]] FROM {{leafen_app_runs}} WHERE [[id]] = {:run} AND [[install_id]] = {:install}`).
+		Bind(dbx.Params{"run": event.Request.PathValue("runId"), "install": install.ID}).Row(&answer.Logs, &answer.Cut)
+	if errors.Is(err, sql.ErrNoRows) {
+		return apiError(event, http.StatusNotFound, errorCodeAppPlatformInputInvalid, "The app has no such run.")
+	}
+	if err != nil {
+		return appPlatformFailure(event, err)
+	}
+	return event.JSON(http.StatusOK, answer)
 }

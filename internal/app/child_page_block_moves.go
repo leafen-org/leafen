@@ -12,7 +12,7 @@ import (
 )
 
 // Moving blocks to another page moves the sub-pages whose blocks go with
-// them, and those hanging on lines that go, as in Notion: each page's
+// them, and those hanging on lines that go: each page's
 // parent becomes the page its block or line now sits in.
 
 // blockSubtreeChildPages lists the sub-pages whose blocks are in a block's
@@ -141,15 +141,15 @@ func reparentChildPage(app core.App, ownerID, workspaceID, actorID, pageID, pare
 
 // A wiki's pages are its database's, so their page blocks can't stay page
 // blocks; each becomes a link to its page where it stood, marked as the
-// wiki's, as a Notion wiki's home keeps showing its pages (seen 2026-10-29:
-// a page with two sub-pages turned into a wiki keeps both in its body).
+// wiki's, so a wiki's home keeps showing its pages (a page with two
+// sub-pages turned into a wiki keeps both in its body).
 // Undoing the wiki turns the marked links back into its pages' blocks.
 
 // wikiPageLinkMark marks a link that stands for a wiki's page in a body.
 const wikiPageLinkMark = "wikiPage"
 
 // notWikiPageLinkSQL holds a block that isn't such a link: a page's block
-// in Notion's wiki is no backlink of the page, so its link here is none.
+// in a wiki is no backlink of the page, so its link here is none.
 // A link without the mark is an ordinary one and stays: the mark it lacks
 // reads as 0, never as NULL that would drop every page link block too.
 func notWikiPageLinkSQL(block string) string {

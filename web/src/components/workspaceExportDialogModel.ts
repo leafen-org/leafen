@@ -45,7 +45,7 @@ export function workspaceExportOptions(
 ): Record<string, boolean> {
   if (format === "native_archive") return { includeFiles: true };
   const { includeFiles, createFolders, defaultDatabaseViews } = choice;
-  // Private pages stay out unless asked for, as Notion's; the archive, which
+  // Private pages stay out unless asked for; the archive, which
   // moves and restores a workspace, takes them always.
   const leavePrivatePagesOut = !choice.includePrivatePages;
   return format === "html"
@@ -60,7 +60,7 @@ export function workspaceExportIsReadable(format: WorkspaceExportFormat) {
 
 export function formatWorkspaceExportBytes(bytes: number | undefined) {
   if (!Number.isFinite(bytes) || !bytes) return "";
-  // One way of writing a size everywhere, Notion's (files.ts).
+  // One way of writing a size everywhere (files.ts).
   return formatFileSize(bytes);
 }
 

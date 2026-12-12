@@ -10,11 +10,11 @@ import (
 // Who reads a page's past — a version as it was, a version's changes, the
 // versions bookmarked on it, an inline database as it was, and the agents'
 // version tools, which read the same — is one who may comment on the page or
-// edit it. Notion's page "⋯" gives its version history to one who may edit
-// it (its owner, a member, a guest allowed to edit), and its Android app
-// gives the page's updates, which strike what a change deleted, to one who
-// may comment on it too; one who may only read the page has neither, a guest
-// or a member alike (opensPageUpdates in the web app). So text written by
+// edit it: a page's "⋯" gives its version history to one who may edit it
+// (its owner, a member, a guest allowed to edit), and the page's updates,
+// which strike what a change deleted, go to one who may comment on it too;
+// one who may only read the page has neither, a guest or a member alike
+// (opensPageUpdates in the web app).
 // mistake and deleted again stays out of reach of a page's readers. The list
 // of the page's versions — who changed it and when, no content — reads as
 // the page does, as its activity card reads its last edit's connection.

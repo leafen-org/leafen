@@ -12,7 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Emoji reactions on comments, as Notion's: a person reacts to a comment
+// Emoji reactions on comments: a person reacts to a comment
 // with an emoji once, and reacting with it again takes it back. A comment
 // shows each emoji with the people who used it, in the order each emoji was
 // first used there (comment_reaction_places.go). Anyone who can comment on
@@ -122,13 +122,13 @@ func setCommentReactionForTarget(
 		if err != nil {
 			return err
 		}
-		if err := attachAnsweredCommentDetail(txApp, actorID, row, &record); err != nil {
+		if err := attachCommentDetail(txApp, actorID, &record); err != nil {
 			return err
 		}
 		response = commentMutationResponse{Comment: record, Duplicate: !changed}
 		return nil
 	})
-	return response, err
+	return answeredAsListed(app, actorID, target, response, err)
 }
 
 // storeCommentReaction writes one person's emoji on a comment, or takes it
@@ -220,8 +220,8 @@ func attachCommentReactions(app core.App, records []commentRecord) error {
 }
 
 // A reaction with one of the workspace's own emoji names it by its ID, as a
-// page icon does ("custom_emoji:<id>"), as Notion's reaction picker offers
-// the workspace's emoji (seen 2026-10-01).
+// page icon does ("custom_emoji:<id>"), as the reaction picker offers the
+// workspace's emoji.
 const commentReactionCustomEmojiPrefix = "custom_emoji:"
 
 // validCommentReactionEmoji accepts one emoji: a pictograph or keycap with

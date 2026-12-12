@@ -22,16 +22,14 @@ export function DatabaseAddViewChoices({ types, open, onCreate, selectedType, cl
   selectedType?: GraphViewType; className?: string; itemClassName?: string;
   /** The small heading of a menu that adds a view beside a database's title. */
   heading?: string;
-  /** Drawn in a touch screen's sheet: "새 데이터 소스" with a 22px mark, as Notion's iPad (DatabaseViewTabs .titleAddViewSheetPanel). */
+  /** Drawn in a touch screen's sheet: "새 데이터 소스" with a 22px mark (DatabaseViewTabs .titleAddViewSheetPanel). */
   sheet?: boolean;
 }) {
   const { t } = useTranslation("databaseView");
   const labels = databaseViewLabels(), ref = useRef<HTMLDivElement>(null), dialogRef = useRef<HTMLDivElement>(null);
   const { dialogProps } = useDialog({ "aria-label": labels.addNewView }, dialogRef);
   // On a touch screen the first tile is lit without taking the focus, so it
-  // has no key's ring, as Notion's iPad (seen 2026-11-14 at 834: right after
-  // "+" or "새 보기" document.activeElement is the body and "표" alone has
-  // the 5% fill); a mouse's menu gives the keys the first tile.
+  // has no key's ring; a mouse's menu gives the keys the first tile.
   const [keys] = useState(() => !touchScreen());
   return <div {...dialogProps} ref={dialogRef}>
     {heading && <div className={styles.titleAddViewHeading}>{heading}</div>}
@@ -39,7 +37,7 @@ export function DatabaseAddViewChoices({ types, open, onCreate, selectedType, cl
       marker={keys ? undefined : (type): Record<string, string> => (type === types[0] ? { "data-lit": "true" } : {})}
       listRef={ref} open={open} checkedKey={selectedType} label={labels.addNewView} className={className ?? styles.titleAddViewGrid}
       itemClassName={itemClassName ?? styles.inlineAddViewType} onAction={onCreate}>
-      {/* Beside a database's title Notion's tiles carry 22px marks (seen 2026-10-25). */}
+      {/* Beside a database's title the tiles carry 22px marks. */}
       {type => <><ViewTypeIcon type={type} size={heading ? "wide" : className ? "small" : "regular"} /><span>{labels.viewTypes[type]}</span></>}
     </NativeChoiceGrid>
     {onAddSource && <>
@@ -52,17 +50,15 @@ export function DatabaseAddViewChoices({ types, open, onCreate, selectedType, cl
 }
 
 /**
- * The view types beside the views list's "새 보기", the list staying open,
- * as Notion's (seen 2026-11-03): 390 wide on the list's right, or on its left
- * when the right lacks room, 4px over its edge and centered on the row; the
- * types only, the list holding "새 데이터 소스". Escape closes it alone. A
- * touch screen opens them right under the row, centered on it, as Notion's
- * iPad (seen 2026-11-14 at 834: under a row on 108–390 ending at 390.8,
- * 484 wide from 7, at 390.8).
+ * The view types beside the views list's "새 보기", the list staying open: 390
+ * wide on the list's right, or on its left when the right lacks room, 4px
+ * over its edge and centered on the row; the types only, the list holding "새
+ * 데이터 소스". Escape closes it alone. A touch screen opens them right under the
+ * row, centered on it.
  */
 export function DatabaseViewAddBeside({ row, types, wide, onCreate, onClose }: {
   row: HTMLElement; types: GraphViewType[]; onCreate(type: GraphViewType): void; onClose(): void;
-  /** Five to a row, as a wiki's ten layouts are (Notion's, seen 2026-11-11: 484 wide). */
+  /** Five to a row, as a wiki's ten layouts are. */
   wide?: boolean;
 }) {
   const labels = databaseViewLabels(), ref = useRef<HTMLDivElement>(null);
@@ -93,10 +89,10 @@ export function DatabaseViewAddBeside({ row, types, wide, onCreate, onClose }: {
   </div>;
 }
 
-/** A listed view's actions from its "⋯", over the list that stays open, as
- * Notion's (seen 2026-11-05): placed where the tab's own menu would be at
- * the "⋯" (`gap` under it, 4 unless said), and closing alone on Escape or a
- * press elsewhere in the list. */
+/** A listed view's actions from its "⋯", over the list that stays open:
+ * placed where the tab's own menu would be at the "⋯" (`gap` under it, 4
+ * unless said), and closing alone on Escape or a press elsewhere in the
+ * list. */
 export function DatabaseViewActionsBeside({ anchor, onClose, children, gap = 4 }: {
   anchor: HTMLElement; onClose(): void; children(open: boolean): ReactNode; gap?: number;
 }) {
@@ -109,11 +105,11 @@ export function DatabaseViewActionsBeside({ anchor, onClose, children, gap = 4 }
 
 export type DatabaseViewAction = {
   id: string; label: string; icon?: ReactNode; disabled?: boolean; danger?: boolean;
-  /** Why a dim row can't be chosen, in a tip before it, as Notion's "보기 복제" at its views' limit (seen 2026-11-12). */
+  /** Why a dim row can't be chosen, in a tip before it, as "보기 복제" at its views' limit. */
   reason?: string;
   /** A line goes before it, starting a group of the menu. */
   grouped?: boolean;
-  /** What it names now, in gray after its label; another database's source after "↗", as Notion's (seen 2026-11-04). */
+  /** What it names now, in gray after its label; another database's source after "↗". */
   meta?: string; metaLinked?: boolean;
   /** Its choices open beside the menu (›); `open` while they show. */
   next?: boolean; open?: boolean;
@@ -126,9 +122,9 @@ export function DatabaseViewActionChoices({ actions, name, onName, onRename, ope
 }) {
   const ref = useRef<HTMLDivElement>(null), dialogRef = useRef<HTMLDivElement>(null), entered = useRef(false), labels = databaseViewLabels();
   const { dialogProps } = useDialog({ "aria-label": label }, dialogRef);
-  // Opened by the pointer, Notion's view menu lights no row until one is
-  // hovered (seen 2026-11-05); from the keyboard its first row is lit. The
-  // menu's own opening does both; a name field instead takes focus first.
+  // Opened by the pointer, the view menu lights no row until one is
+  // hovered; from the keyboard its first row is lit. The menu's own
+  // opening does both; a name field instead takes focus first.
   const menu = useNativeMenu({ items: actions, open, menuRef: ref, label, focusOnOpen: !onName, quietOnPointer: true,
     keyOf: action => action.id, textOf: action => action.label, disabledKeys: actions.filter(a => a.disabled).map(a => a.id),
     onAction: action => action.act() });
@@ -170,16 +166,14 @@ export function DatabaseViewActionChoices({ actions, name, onName, onRename, ope
 }
 
 /**
- * "다음과 같이 표시 ›" beside a view tab's menu, as Notion's (seen 2026-10-11):
+ * "다음과 같이 표시 ›" beside a view tab's menu:
  * the tabs as text and icon, text only or icon only, the shown one checked,
  * and that it applies to the person alone. Opened by the pointer it lights no
  * row, the first ↓ lighting the first and ↑ the last; from the keys its first
  * row takes them. ← or Escape goes back to the row, lit with no ring, as the
- * column menu's side (TablePropertyMenu closeSide). Notion's, measured in
- * Chrome with no script before the action, the screen after it and one key
- * (2026-11-15, and again in another tab at another time): pressed open, no
- * row lit and ↓ ringing "텍스트 및 아이콘"; Escape
- * leaving "다음과 같이 표시" lit with no ring, a letter landing nowhere.
+ * column menu's side (TablePropertyMenu closeSide): pressed open, no row is
+ * lit and ↓ rings "텍스트 및 아이콘"; Escape leaves "다음과 같이 표시" lit with
+ * no ring, a letter landing nowhere.
  */
 export function DatabaseViewTabDisplayChoices({ row, value, onChoose, onClose }: {
   row: HTMLElement; value: ViewTabDisplay; onChoose(value: ViewTabDisplay): void; onClose(): void;
@@ -189,7 +183,7 @@ export function DatabaseViewTabDisplayChoices({ row, value, onChoose, onClose }:
   useLayoutEffect(() => {
     const menu = (row.closest<HTMLElement>("[data-view-tab-menu]") ?? row).getBoundingClientRect(), at = row.getBoundingClientRect();
     const own = ref.current?.getBoundingClientRect(), width = own?.width ?? 0, height = own?.height ?? 0;
-    // 4px into the menu and centred on its row (Notion's, seen 2026-11-06).
+    // 4px into the menu and centred on its row.
     setPlace({
       left: menu.right - 4 + width <= window.innerWidth - POPOVER_MARGIN ? menu.right - 4 : Math.max(POPOVER_MARGIN, menu.left + 4 - width),
       top: Math.max(POPOVER_MARGIN, Math.min(at.top + at.height / 2 - height / 2, window.innerHeight - height - POPOVER_MARGIN)),

@@ -67,6 +67,7 @@
     {"name":"notion-view-version","required":["page","time"]}
   ],
   "/mcp": [
+    {"name":"notion-complete-mcp-setup","required":["completed_setup"]},
     {"name":"notion-create-attachment","required":[]},
     {"name":"notion-create-comment","required":[]},
     {"name":"notion-create-database","required":[]},

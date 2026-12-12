@@ -1,8 +1,6 @@
 package app
 
 import (
-	"encoding/json"
-
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
@@ -15,7 +13,7 @@ import (
 // person's own screen (2026-12-05). So a list without page_id, of a
 // workspace some page of which is shared with a guest, says where they are,
 // and that the IDs a comment's author and a share give name them too; one of
-// a workspace with no guests says nothing more, as Notion's says nothing.
+// a workspace with no guests says nothing more.
 
 const mcpDirectoryGuestsNote = "This list holds the workspace's members. Its guests are listed by the page they are shared: " +
 	"notion-get-users with page_id gives that page's guests beside its members, with the IDs a mention takes " +
@@ -23,21 +21,18 @@ const mcpDirectoryGuestsNote = "This list holds the workspace's members. Its gue
 	"(GET /pages/{pageId}/public-mutations) name them too."
 
 // mcpDirectoryGuestsNoted is the note a list of these workspaces' people
-// carries, or "" for workspaces with no guest.
+// carries, or "" for workspaces with no guest — a guest by the rule of the
+// workspace's guests (workspaceHasGuestSQL), so the note speaks of guests
+// where the guests' list holds one.
 func mcpDirectoryGuestsNoted(app core.App, workspaceIDs ...string) (string, error) {
-	encoded, err := json.Marshal(workspaceIDs)
-	if err != nil {
-		return "", err
+	for _, workspaceID := range workspaceIDs {
+		guests := false
+		if err := app.DB().NewQuery(workspaceHasGuestSQL).Bind(dbx.Params{"workspaceId": workspaceID}).Row(&guests); err != nil {
+			return "", err
+		}
+		if guests {
+			return mcpDirectoryGuestsNote, nil
+		}
 	}
-	guests := 0
-	err = app.DB().NewQuery(`SELECT EXISTS (SELECT 1 FROM (
-		SELECT ` + publicMutationPrincipalColumnsSQL + ` FROM {{leafen_page_permissions}} [[permission]]
-		` + publicMutationPrincipalJoinsSQL + `
-		WHERE [[permission]].[[workspace_id]] IN (SELECT [[value]] FROM json_each({:workspaces}))
-			AND [[permission]].[[principal_type]] IN ('user','email')
-	) [[shared]] WHERE [[shared]].[[principal_guest]] = 1)`).Bind(dbx.Params{"workspaces": string(encoded)}).Row(&guests)
-	if err != nil || guests == 0 {
-		return "", err
-	}
-	return mcpDirectoryGuestsNote, nil
+	return "", nil
 }

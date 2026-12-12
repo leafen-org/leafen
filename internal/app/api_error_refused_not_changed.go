@@ -26,8 +26,10 @@ type refusedForReason struct {
 	code    string
 	message string
 	// fields name what in the request the refusal is about, given beside the
-	// fields the writer reads from the body (api_error_details.go).
+	// fields the writer reads from the body (api_error_details.go), and
+	// target what it found missing.
 	fields []apiErrorField
+	target *apiErrorTarget
 }
 
 func (refusal *refusedForReason) Error() string { return refusal.code }
@@ -38,6 +40,11 @@ func refusedFor(status int, code, message string, fields ...apiErrorField) error
 	return &refusedForReason{status: status, code: code, message: message, fields: fields}
 }
 
+// refusedForMissing is refusedFor for a target not found, named beside it.
+func refusedForMissing(status int, code, message string, target apiErrorTarget, fields ...apiErrorField) error {
+	return &refusedForReason{status: status, code: code, message: message, fields: fields, target: &target}
+}
+
 // refusalAnswer is the answer of a failure whose cause holds such a refusal:
 // the refusal's; any other keeps the route's.
 func refusalAnswer(event *core.RequestEvent, status int, code, message string, cause error) (int, string, string) {
@@ -45,8 +52,8 @@ func refusalAnswer(event *core.RequestEvent, status int, code, message string, c
 	if cause == nil || !errors.As(cause, &refusal) {
 		return status, code, message
 	}
-	if len(refusal.fields) > 0 && event != nil {
-		apiErrorAbout(event, nil, refusal.fields...)
+	if (len(refusal.fields) > 0 || refusal.target != nil) && event != nil {
+		apiErrorAbout(event, refusal.target, refusal.fields...)
 	}
 	return refusal.status, refusal.code, refusal.message
 }

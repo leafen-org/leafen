@@ -93,7 +93,7 @@
   "setupTitle": "Welkom bij Leafen",
   "setupBody": "Kies je naam en je bent binnen. Als eerste hier beheer jij deze Leafen.",
   "setupBodyCode": "Kies je naam, voer de configuratiecode in en je bent binnen. Als eerste hier beheer je deze Leafen.",
-  "setupBackupsOff": "Geplande back-ups staan voorlopig uit: zet ze aan in Instellingen → Server → Back-ups zodra je binnen bent.",
+  "setupBackupsOff": "Geplande back-ups staan voorlopig uit: zodra je erin zit, zet je ze aan in Serverbeheer → Back-ups.",
   "setupCode": "Configuratiecode",
   "setupCodeRequired": "Voer de configuratiecode in.",
   "setupCta": "Ga door",
@@ -107,6 +107,13 @@
   "passwordMismatch": "De twee wachtwoorden komen niet overeen.",
   "changePasswordCta": "Wachtwoord wijzigen en doorgaan",
   "signOutInstead": "Uitloggen",
+  "authorizationFailed": {
+    "title": "Kan de app niet verbinden",
+    "client": "De app heeft geen client-ID gestuurd, of een client-ID dat niet bij deze server is geregistreerd. Laat het de ontwikkelaar van de app weten.",
+    "redirect": "Het adres waar de app naar terug wil keren, ontbreekt of is niet voor de app geregistreerd. Laat het de ontwikkelaar van de app weten.",
+    "capacity": "Deze server heeft op dit moment geen ruimte voor nog een agent-app. Probeer het later opnieuw of vraag het de serverbeheerder.",
+    "cancel": "Annuleren"
+  },
   "notionConsent": {
     "titlePending": "Een app koppelen",
     "title": "{{client}} koppelen",
@@ -195,7 +202,7 @@
     "later": "Later",
     "open": "Openen"
   },
-  "serverAdminSeesAll": "De beheerders van deze server kunnen alles op de server zien.",
+  "serverAdminSeesAll": "De beheerders van deze server beheren accounts en hoe mensen inloggen, en maken een back-up van de hele server.",
   "deviceCodeTitle": "Inloggen met een code",
   "deviceCodeHint": "Kies op een ingelogd apparaat de workspace-naam in de zijbalk → Een apparaat toevoegen voor een code en QR-code.",
   "deviceCodeNoDevice": "Geen apparaat ingelogd?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "De server opent bij de volgende start met de herstelde gegevens. Sluit de server of app en open deze opnieuw. Zodra hij terug is, logt deze browser in als het account van de servereigenaar.",
   "setupRestoreManualApp": "De server opent met wat is hersteld de volgende keer dat hij start. Sluit de app en open deze opnieuw. Zodra hij weer beschikbaar is, komt deze app binnen als het account van de servereigenaar.",
   "setupRestoreClosed": "Deze server is al ingesteld. Log in.",
+  "setupRestoreRefusedAtStart": "De back-up kon niet worden hersteld: toen de server opnieuw startte, kon deze versie de gegevens in de back-up niet openen, dus er is niets hersteld. Kies een andere back-up of stel deze server in zonder back-up.",
   "setupRestoreFolderUnreadable": "Kon die map niet lezen. Controleer het volledige pad.",
   "setupRestoreFolderUnreadableContainer": "Kon die map niet lezen. Deze server draait in een container en kan daarom geen pad van deze computer lezen. Voer een pad in {{folder}} in, de plek die voor back-ups is gekoppeld.",
   "setupRestoreFolderUnreadableDevice": "Kon die map niet lezen. Kies hem opnieuw.",

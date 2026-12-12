@@ -8,11 +8,9 @@ const PRESSED_PART = '[data-key], [role^="menuitem"], [role="option"], input, te
  * or fields — a section's head, the room between its rows, its foot — lets
  * the list go and gives the focus back as the pointer moving on to another
  * row does (useSubmenuOtherRowTakes: to `focusBack`, or to the row, which
- * hands it to the menu's owner), so the keys still go to the menu, as
- * Notion's block menu (seen 2026-12-06 in Chrome at 1440, in two tabs at
- * different times, judged after the press by ↓: "전환 ›" open, its head
- * "텍스트" pressed — the list went, the menu's search took the focus with
- * its ring and ↓ lit "색"). The press itself takes no focus: on a part that
+ * hands it to the menu's owner), so the keys still go to the menu (the block
+ * menu's "전환 ›" open, its head "텍스트" pressed: the list goes, the menu's
+ * search takes the focus with its ring and ↓ lights "색"). The press itself takes no focus: on a part that
  * takes none it dropped the focus from the list onto the page, the list and
  * the menu staying open with no key reaching them.
  */

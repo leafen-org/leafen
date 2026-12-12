@@ -7,8 +7,8 @@ import (
 	"github.com/kljensen/snowball/english"
 )
 
-// Search finds an English word by its stem too, as Notion's does (seen
-// 2026-11-16 in ⌘K, two tabs: "runs" finds "run", "quarvels"
+// Search finds an English word by its stem too ("runs" finds "run",
+// "quarvels"
 // "quarveling", "happiness" "happy", "hope" "hoping", "drelved"
 // "drelvings", "glims" "glimming", "quendles" "quendling", "trombled" the
 // line "the trombling stairs"; "runs" finds no "runway", nor "quarvels"
@@ -25,7 +25,7 @@ import (
 // "happiness" and "happy" "happi", "generalization" "general". The app's
 // marks take the same stems (the web's porter2 package, englishStem.ts —
 // the two agree on Snowball's 29,414 words and their stems and on every
-// word of a 234,000-word English list, checked 2026-11-17).
+// word of a 234,000-word English list).
 func englishStem(word string) string {
 	return english.Stem(word, true)
 }

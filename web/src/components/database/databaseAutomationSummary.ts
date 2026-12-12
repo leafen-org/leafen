@@ -30,11 +30,11 @@ export type DatabaseAutomationReferences = {
   views: readonly DbView[];
 };
 
-// An automation naming a property its database no longer has is invalid
-// before anything runs, as Notion's list marks it the moment the property
-// goes (seen 2026-10-15): a trigger on it, an action editing it, a value or
-// recipient read from it, a webhook sending it. Another database's
-// properties are that database's; a page added or edited there stays as it is.
+// An automation naming a property its database no longer has is invalid before
+// anything runs, marked in the list the moment the property goes: a
+// trigger on it, an action editing it, a value or recipient read from it, a
+// webhook sending it. Another database's properties are that database's; a
+// page added or edited there stays as it is.
 function property(references: DatabaseAutomationReferences, propertyId: string) {
   return references.properties.find((candidate) => candidate.id === propertyId);
 }
@@ -123,7 +123,7 @@ function literalText(target: DbProperty, value: unknown, summary: Summary): stri
   if (target.type === "checkbox") return t(value === true ? "databaseView:automationSummary.checkedValue" : "databaseView:automationSummary.unchecked");
   if (target.type === "select" || target.type === "status") return optionName(target, value);
   if (target.type === "person") return peopleText(value, summary);
-  // Options in the language's list, as the card says them ("빨강 및 파랑", Notion's, seen 2026-11-11).
+  // Options in the language's list, as the card says them.
   if (target.type === "multi_select") {
     if (!Array.isArray(value) || !value.length) return null;
     const names = value.map((id) => optionName(target, id));
@@ -157,9 +157,9 @@ function valueText(target: DbProperty, value: AutomationValueExpression, summary
   return value.kind === "literal" ? literalText(target, value.value, summary) : null;
 }
 
-// Notion's list (seen 2026-11-02): a value left empty clears the property
-// ("Name 지우기"); a choice, people or pages replace what it held
-// ("Pick 속성을 One 값으로 바꾸기"); anything else is set.
+// The list: a value left empty clears the property ("Name 지우기"); a
+// choice, people or pages replace what it held ("Pick 속성을 One 값으로 바꾸기");
+// anything else is set.
 const REPLACED = new Set(["select", "status", "multi_select", "person", "relation"]);
 function clears(value: AutomationValueExpression) {
   return value.kind === "literal" && (value.value === null || value.value === undefined || value.value === ""
@@ -182,8 +182,7 @@ function actionText(action: AutomationAction, summary: Summary) {
     if (!edited) return t("databaseView:automationSummary.deletedPropertyEdit");
     if (clears(action.value) && edited.type !== "checkbox") return t("databaseView:automationSummary.clearProperty", { name: edited.name });
     const value = valueText(edited, action.value, summary);
-    // People or options added, taken out or toggled say so, as the card does ("태그 속성에서 빨강 및 파랑 토글",
-    // Notion's, seen 2026-11-11).
+    // People or options added, taken out or toggled say so, as the card does.
     const mode = (edited.type === "person" || edited.type === "multi_select") && action.value.kind === "literal" ? action.value.mode : undefined;
     if (mode && value !== null) return t(`databaseView:automationSummary.people.${mode}`, { name: edited.name, value });
     return value === null
@@ -198,14 +197,13 @@ function actionText(action: AutomationAction, summary: Summary) {
     if (action.target.type === "this_page") return t("databaseView:automationSummary.editThisPage");
     return t(action.target.databaseId === references.databaseId ? "databaseView:automationSummary.editPagesHere" : "databaseView:automationSummary.editPagesElsewhere");
   }
-  // Archived pages read alike wherever they are, as Notion's "페이지 보관" (seen 2026-11-15).
+  // Archived pages read alike wherever they are.
   if (action.type === "archive_pages") return t("databaseView:automationSummary.archivePages");
-  // "페이지 아이콘 편집", whatever icon (Notion's, seen 2026-11-21).
+  // "페이지 아이콘 편집", whatever icon.
   if (action.type === "set_page_icon") return t("databaseView:automationSummary.setPageIcon");
   if (action.type === "send_notification") {
     // A person property's says its name, people picked how many they are, who
-    // runs it among them (Notion's, seen 2026-11-08: "담당님에게 알림을
-    // 보냅니다.", "사용자 2명에게 알림 보내기").
+    // runs it among them.
     const sources = action.recipientSources ?? [];
     if (!action.recipientIds.length && sources.length && sources.every((source) => source.kind === "person_property")) {
       return t("databaseView:automationSummary.notify", { names: sources.map((source) => recipientName(source, summary)).join(", ") });
@@ -221,8 +219,7 @@ function actionText(action: AutomationAction, summary: Summary) {
 }
 
 // Three or more go by commas, the last after the joint ("A, B 및 C"), as
-// Notion's list says both its conditions and its actions (seen 2026-11-02
-// for actions, 2026-11-18 at 1440 for three conditions).
+// the list says both its conditions and its actions.
 function joinSentences(texts: string[], joint: string, t: TFunction) {
   return texts.length > 2
     ? `${texts.slice(0, -1).join(t("databaseView:automationSummary.comma"))}${joint}${texts[texts.length - 1]}`
@@ -243,7 +240,7 @@ function triggerText(trigger: AutomationTriggerDraft, summary: Summary) {
     const edited = property(references, condition.propertyId);
     if (!edited) return t("databaseView:automationSummary.deletedPropertyEdited");
     // What it names the edit leaves, as its card says (automationTriggerConditions.ts): people by their names, the reader's
-    // own too, not "나", joined with "및" (Notion's list, seen 2026-11-18 in Chrome at 1440).
+    // own too, not "나", joined with "및".
     const options = triggerPropertyOptions(edited as DbProperty);
     const pages = edited.type === "relation" ? summary.relationRows?.(edited.config?.relationDatabaseId ?? edited.databaseId) ?? [] : null;
     const pageName = (id: string) => { const page = pages?.find((candidate) => candidate.id === id); return page ? pageNamesNow.title(page) : t("databaseView:untitled"); };
@@ -253,10 +250,10 @@ function triggerText(trigger: AutomationTriggerDraft, summary: Summary) {
 }
 
 /**
- * The line under an automation's name in its list, Notion's sentence (seen
- * 2026-10-15): "〈트리거〉의 경우, 〈작업〉 및 〈작업〉 실행", or for a schedule
- * "〈일정〉 〈작업〉"; what is gone reads "삭제된 속성". Three actions or
- * conditions or more go by commas, the last after "및" (joinSentences).
+ * The line under an automation's name in its list, its sentence:
+ * "〈트리거〉의 경우, 〈작업〉 및 〈작업〉 실행", or for a schedule "〈일정〉 〈작업〉"; what is gone
+ * reads "삭제된 속성". Three actions or conditions or more go by commas, the
+ * last after "및" (joinSentences).
  */
 export function databaseAutomationSummary(
   automation: DatabaseAutomationDefinition,

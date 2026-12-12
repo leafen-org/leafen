@@ -13,13 +13,11 @@ import (
 )
 
 // Someone whose share of a page changes hears of it among their workspace's
-// updates, as Notion's: "〈누가〉 〈page〉의 권한을 업데이트했습니다." with their
-// name and the role under it (seen 2026-11-16 in the second account of the
-// free test workspace, Korean, and in an audit's English tab, "updated
-// permission for"): a share given a member of the page's workspace, its role
-// on the added band (twice); a role changed either way, "〈old〉 → 〈new〉"
-// (a raise and a lowering); a share taken away, name and role struck through
-// (twice). One person's changes to someone's share of a page made close
+// updates: "〈누가〉 〈page〉의 권한을 업데이트했습니다." with their name and
+// the role under it — a share given a member of the page's workspace, its
+// role on the added band; a role changed either way, "〈old〉 → 〈new〉"; a
+// share taken away, name and role struck through. One person's changes to
+// someone's share of a page made close
 // together come as one line, from the role before the first to the last
 // (pagePermissionNoticeMerge). They see it though the page is closed to them
 // now, its title the one it had then; whoever changed it has the same line
@@ -31,27 +29,20 @@ import (
 // on the line of whoever changed it — for an address no account has proved,
 // its invitee's (page_share_invitee_notices.go); no email tells it. A share
 // given anyone is also an invitation in their inbox, "〈누가〉 다음에 초대됨
-// 〈page〉" with its email (page_share_invite_notifications.go): the second
-// account, a member of the test workspace, had one for each page shared
-// with it there (seen 2026-11-16 22:25 and 22:27 in two tabs, four pages
-// over a day), as guests do. Shares to a group or to the workspace, and teamspace
-// and workspace roles, tell no one this way: Notion's told the second
-// account nothing when its teamspace role and its workspace role were raised
-// and lowered (seen 2026-11-16, an hour on); a page's access for everyone in
-// the workspace changing, and a group's share, were not seen telling a full
-// member. Whoever changes a page's access for everyone in its workspace has
-// its line in their own updates (tellGeneralAccessChange).
+// 〈page〉" with its email (page_share_invite_notifications.go), a member's
+// as a guest's. Shares to a group or to the workspace, and teamspace and
+// workspace roles, tell no one this way. Whoever changes a page's access for
+// everyone in its workspace has its line in their own updates
+// (tellGeneralAccessChange).
 
 const pagePermissionNoticePrefix = "page-permission:"
 
 // Such a notice is a line of the person's workspace updates, not of their
-// inbox, as Notion's: a share's role changed came up in the second
-// account's '모든 워크스페이스 업데이트' at once, with no unread mark, and in
-// none of '모든 알림', '읽지 않음' or the inbox's count, half an hour on
-// (seen 2026-11-16 20:28 and again 22:25–22:27 in another tab, in the free
-// test workspace); its earlier changes and takings away were there too, and
-// the owner who changed it saw "본인 〈page〉의 권한을 업데이트했습니다." in
-// their own, as Leafen's lists it. notificationInInboxSQL keeps either out
+// inbox: a share's role changed comes up in '모든 워크스페이스 업데이트' at
+// once, with no unread mark, and in none of '모든 알림', '읽지 않음' or the
+// inbox's count; its earlier changes and takings away are there too, and
+// the owner who changed it sees "본인 〈page〉의 권한을 업데이트했습니다." in
+// their own. notificationInInboxSQL keeps either out
 // of every inbox tab, its counts, an agent's inbox and the push, mail and
 // Slack messages a notice becomes (notification_person_inbox.go);
 // workspace_activity_permission_notices.go lists them among the updates.
@@ -98,10 +89,8 @@ func updateSharedPermissionTelling(
 // tellShareGivenToMember writes the permission line of a share given a
 // member of the page's workspace, by the share's id, beside its invitation;
 // anyone else has the invitation alone, and whoever shared it the line in
-// their own updates, as Notion's names a guest given a share there (seen
-// 2026-11-16 and 2026-11-17 in pages' updates, the second account a guest of
-// the workspace: "june lee / 전체 허용" on the added band). A share with a
-// message has none (Notion's member share with one not seen). actorTold: the
+// their own updates, a guest's name and role on the added band. A share
+// with a message has none. actorTold: the
 // share is an address's an account has just proved, whose line of whoever
 // shared it was written when it was given (inviteAddressToPage).
 func tellShareGivenToMember(app core.App, workspaceID string, page *core.Record, actorID, userID, shareID string, now time.Time, message string, actorTold bool) error {
@@ -182,12 +171,10 @@ func notifyPageSharePermissionChange(
 // a share given), or joins each to the line of the same person's change just
 // before (mergePagePermissionNotice). Whoever changed it reads it as theirs —
 // "본인 〈page〉의 권한을 업데이트했습니다." with the share's person and the
-// roles under it, joined and gone as the person's own line is (seen
-// 2026-11-16 in the first account's updates of the free test workspace at
-// 22:2x and again at 23:19–23:20 in two tabs: a change, a second one 40 s
-// later joined to it, and the role put back within the five minutes leaving
-// no line; a share given a member, its role alone). A share taken away is
-// written for them as for its person, Notion's line of it not seen yet. Their
+// roles under it, joined and gone as the person's own line is (a change and
+// a second one 40 s later join, and the role put back within the five
+// minutes leaves no line; a share given a member, its role alone). A share
+// taken away is written for them as for its person. Their
 // own line tells them nothing else: no email and no push.
 func upsertPagePermissionNotice(app core.App, workspaceID string, page *core.Record, actorID, userID, key, from, to string, now time.Time) error {
 	if err := upsertPagePermissionLine(app, workspaceID, page, actorID, userID, "", key, from, to, now); err != nil {
@@ -238,7 +225,7 @@ func upsertPagePermissionLine(app core.App, workspaceID string, page *core.Recor
 	if err != nil || lead == "" {
 		return err
 	}
-	return touchPagePermissionGroup(app, lead, lead, at)
+	return touchPagePermissionGroup(app, lead, lead, page.Id, at)
 }
 
 // pagePermissionNoticeKey is a permission line's key: its page, time and
@@ -252,13 +239,12 @@ func pagePermissionNoticeKey(pageID string, at int64, from, to, person string) s
 }
 
 // pagePermissionNoticeMerge is how soon after one person's change of
-// someone's share of a page their next change of it joins the same line, as
-// Notion's five minutes (seen 2026-11-16 in the second account's updates of
-// the free test workspace, a member's share of one page changed by its
-// owner): changes 206 s and 276 s apart came as one line, from the role
-// before the first to the last, its time the last's; 338 s, 362 s, 373 s
-// and twelve minutes apart, as lines of their own. A role changed and put
-// back within it (five seconds later) left no line.
+// someone's share of a page their next change of it joins the same line:
+// changes 206 s and 276 s apart come as one line, from the role before the
+// first to the last, its time the last's; 338 s and more apart, as lines of
+// their own. A role changed and put back within it leaves no line. A share
+// taken away and given again within it is one invitation in the person's
+// inbox, the new one (replaceEarlierInvite).
 const pagePermissionNoticeMerge = 5 * time.Minute
 
 // mergePagePermissionNotice joins a change of a share of a page, to role
@@ -294,7 +280,7 @@ func mergePagePermissionNotice(app core.App, workspaceID, pageID, actorID, holde
 	}
 	from := parts[2]
 	if from == to {
-		if err := leavePagePermissionGroup(app, last.ID); err != nil {
+		if err := leavePagePermissionGroup(app, last.ID, pageID); err != nil {
 			return false, err
 		}
 		_, err = app.DB().NewQuery(`DELETE FROM {{leafen_notifications}} WHERE [[id]] = {:id}`).
@@ -308,7 +294,7 @@ func mergePagePermissionNotice(app core.App, workspaceID, pageID, actorID, holde
 		}).Execute()
 		if err == nil && person != "" {
 			// Its line's last change is this one (page_share_permission_groups.go).
-			err = touchPagePermissionGroup(app, last.ID, last.Lead, at)
+			err = touchPagePermissionGroup(app, last.ID, last.Lead, pageID, at)
 		}
 	}
 	if err != nil {

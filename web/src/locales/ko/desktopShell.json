@@ -11,18 +11,11 @@
       "hide": "리펜 숨기기",
       "hideOthers": "다른 항목 숨기기",
       "showAll": "모두 표시하기",
-      "quitWithoutSavingTabs": "탭 저장 없이 종료",
-      "quit": "끝내기",
-      "exitWithoutSavingTabs": "탭 저장 없이 종료",
-      "exit": "나가기"
+      "quit": "끝내기"
     },
     "file": {
       "title": "파일",
-      "newTab": "새로운 탭",
-      "newWindow": "새 창",
-      "reopenClosedTab": "마지막으로 닫은 탭 다시 열기",
-      "closeTab": "탭 닫기",
-      "print": "인쇄"
+      "closeWindow": "창 닫기"
     },
     "edit": {
       "title": "편집",
@@ -30,8 +23,6 @@
       "redo": "다시 실행",
       "cut": "잘라내기",
       "copy": "복사",
-      "copyPageLink": "현재 페이지 링크 복사",
-      "copyPageName": "현재 페이지의 이름 복사",
       "paste": "붙여넣기",
       "pasteAndMatchStyle": "서식 유지 붙여넣기",
       "selectAll": "모두 선택",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "보기",
-      "reload": "다시 불러오기",
-      "forceReload": "강제 새로고침",
-      "developerTools": "개발자 도구 토글",
-      "sidebar": "사이드바 표시/숨기기",
-      "zoomIn": "확대",
-      "zoomOut": "축소",
-      "actualSize": "실제 크기",
-      "fullScreen": "전체 화면 토글"
-    },
-    "history": {
-      "title": "기록",
-      "back": "뒤로",
-      "forward": "앞으로"
+      "developerTools": "개발자 도구 토글"
     },
     "window": {
       "title": "창",
       "minimize": "최소화",
       "zoom": "확대/축소",
-      "maximize": "최대화",
-      "previousTab": "이전 탭 표시",
-      "nextTab": "다음 탭 표시",
       "bringAllToFront": "모두 앞으로 가져오기"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "탐색기에서 로그 표시",
       "openConsole": "콘솔 열기",
       "documentation": "도움말과 설명서 열기",
-      "whatsNewMac": "MacOS용 리펜 업데이트 사항 확인",
-      "whatsNewWindows": "Windows용 리펜 업데이트 사항 확인"
+      "whatsNewMac": "MacOS용 리펜 업데이트 사항 확인"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "이 워크스페이스를 서버로 여는 중",
+    "open": "리펜 열기",
     "toggleCommandSearch": "명령어 검색 토글",
     "changeCommandSearchKey": "명령어 검색 단축키 변경",
     "menuBarIcon": "메뉴 모음에 리펜 표시",
@@ -97,36 +73,10 @@
     "keepInBackground": "백그라운드에서 계속 실행",
     "showImmediately": "즉시 표시"
   },
-  "tabs": {
-    "newTab": "새로운 탭",
-    "newTabTip": "새 탭",
-    "back": "뒤로 가기",
-    "forward": "앞으로 가기",
-    "openSidebar": "사이드바 열기",
-    "closeSidebar": "사이드바 닫기",
-    "closeTab": "{{title}} 탭 닫기",
-    "untitled": "탭",
-    "appMenu": "메뉴",
-    "inbox": "수신함",
-    "compose": "신규",
-    "newPage": "새 페이지",
-    "untitledGroup": "이름 없는 그룹",
-    "groupHead_other": "{{name}}, {{count}}개의 탭",
-    "expandGroup": "{{name}} 펼치기",
-    "collapseGroup": "{{name}} 접기"
-  },
-  "caption": {
-    "minimize": "최소화",
-    "maximize": "최대화",
-    "restore": "복원",
-    "close": "닫기"
-  },
   "text": {
     "addToDictionary": "사전에 추가",
     "disableSpellCheck": "맞춤법 검사 비활성화",
     "enableSpellCheck": "맞춤법 검사 활성화",
-    "openLinkInNewTab": "새 탭에서 링크 열기",
-    "openLinkInNewWindow": "새 창에서 링크 열기",
     "openLinkInBrowser": "브라우저에서 링크 열기",
     "copyEmail": "이메일 주소 복사",
     "copyLink": "링크 복사",
@@ -147,5 +97,10 @@
   "fatal": {
     "windowFailed": "리펜 창을 열지 못했습니다: {{error}}",
     "webviewMissing": "리펜 창을 열려면 Microsoft Edge WebView2 런타임이 필요합니다. 확인을 누르면 런타임을 다운로드하는 페이지가 열립니다. 설치한 뒤 리펜을 다시 여세요."
+  },
+  "systemAsk": {
+    "location": "리펜은 장소에서 ‘현재 위치’를 선택할 때만 위치를 사용합니다.",
+    "camera": "리펜은 서버의 QR 코드를 찍을 때만 카메라를 사용합니다.",
+    "faceId": "리펜은 이 휴대폰의 리펜에 다시 로그인할 때만 Face ID를 사용합니다."
   }
 }

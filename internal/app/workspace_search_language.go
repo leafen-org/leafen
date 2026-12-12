@@ -55,10 +55,9 @@ func foldSearchText(value string) string {
 // l, đ d, ø o, ħ h, ŧ t, ı i), those written as two as their two (æ ae, œ
 // oe, þ th, ð d), and the Arabic letters written alike as one (ى and ی as
 // ي, ة as ه, ک as ك, the tatweel left out): "strasse" finds "Straße", "lodz"
-// "Łódź", "دبى" "دبي". Notion's search folds forms, case and diacritics so
-// (seen 2026-11-16), its views' search and filters' "contains" accents alone
-// (seen 2026-11-29); Leafen's folds the same everywhere, so full-width
-// letters a Japanese input method writes and Arabic typed without its marks
+// "Łódź", "دبى" "دبي". It folds the same everywhere, views' search and
+// filters' "contains" too, so full-width letters a Japanese input method
+// writes and Arabic typed without its marks
 // find what they name. Left decomposed, a Hangul syllable finds the
 // syllables it begins, as a view's search does ("해" finds "행").
 func foldSearchLetters(value string) string {
@@ -198,8 +197,9 @@ func searchHangulJoined(text string) []string {
 // searchTextGrams is what the index adds for folded text: each run of a
 // paired script as its pairs and its last character, so every character
 // starts an indexed word (a run of Hangul across the spaces between its
-// letters), and the Arabic and Hebrew words without the
-// particles joined to their front. A run and a word end with their line, so
+// letters), the Arabic and Hebrew words without the
+// particles joined to their front, and the morphemes of its words of Korean
+// (workspace_search_korean.go). A run and a word end with their line, so
 // the text's grams are its lines' in turn (searchPageGrams keeps a long
 // page's lines').
 func searchTextGrams(text string) string {
@@ -277,6 +277,8 @@ func searchLineGrams(grams *strings.Builder, line string, run []string) []string
 			grams.WriteByte(' ')
 		}
 	}
+	// The morphemes of its words of Korean, last (workspace_search_korean.go).
+	writeSearchKoreanMorphemes(grams, line)
 	return run
 }
 
@@ -287,8 +289,8 @@ var (
 )
 
 // searchWordParts are a word of letters and digits cut where they meet ("page12":
-// page, 12), each a word of its own to Notion's search, which lists the pages
-// holding one after those holding the whole (seen 2026-11-05); none for a word
+// page, 12), each a word of its own, a page holding one listed after those
+// holding the whole; none for a word
 // of either alone.
 func searchWordParts(word string) []string {
 	parts := []string{}
@@ -406,9 +408,8 @@ func searchWordWholeTerm(word string) string {
 }
 
 // searchNumberWord is whether a keyword is digits alone, a number's word,
-// which Notion's search finds whole: "11/23" finds no "110/230", "1123" or
-// "114-67 2383", "8123" no body holding "81234" (seen 2026-11-24 in a test
-// workspace, two tabs). The last word typed is also the start of a word of
+// found whole: "11/23" finds no "110/230", "1123" or "114-67 2383", "8123"
+// no body holding "81234". The last word typed is also the start of a word of
 // a title, as the title is typed (workspaceSearchKeywords.TitleStart):
 // "5123" finds the title "w nm 51234 mid", "5123 nm" doesn't, by 5123.
 func searchNumberWord(word string) bool {

@@ -8,8 +8,8 @@ import (
 )
 
 // A comment on a database page's property is a thread on that property's
-// value, as Notion's (seen 2026-10-01: the property menu's "댓글" leaves a
-// discussion on the value, shown as "<property>: <value>"). As a comment on
+// value: the property menu's "댓글" leaves a discussion on the value, shown
+// as "<property>: <value>". As a comment on
 // text names its quote, the thread's first comment names the property by
 // `propertyId` in its body; replies and edits keep it.
 

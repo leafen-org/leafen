@@ -9,8 +9,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A copy of a database takes nothing in the trash, as Notion's copy of a page
-// and of a database block do (a page's duplicate, a database block's
+// A copy of a database takes nothing in the trash, however it is made (a
+// page's duplicate, a database block's
 // duplicate and paste): no item, deleted property or data source in the
 // trash. A data source its database keeps in the trash where it stands
 // (database_source_trash_in_place.go) is not copied; the tabs the database

@@ -16,7 +16,7 @@ export function useMembershipRequestSend(session: Session, workspaceId: string, 
   const { t } = useTranslation("workspaceSettingsDialog");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  // Why the person asks, as Notion's "이유(선택 사항)"; it goes with the request.
+  // Why the person asks ("이유(선택 사항)"); it goes with the request.
   const [message, setMessage] = useState("");
   const live = useRef(new AbortController());
   useEffect(() => {

@@ -13,7 +13,7 @@ import { lineArrowStep } from "@/lib/readingDirection";
 import { pasteAtBodyStart, splitIntoBodyStart } from "@/components/editor/pageBodyStart";
 import { notePageHistoryStep, requestPageUndo } from "@/components/editor/pageUndo";
 import { chordLetter, matchesKeyboardShortcut, primaryModifier } from "@/lib/keyboardShortcuts";
-import { nextCover } from "@/lib/covers";
+import { addNextCover } from "./coverAdded";
 import { useEmptyPageTitleCaret } from "@/lib/emptyPageTitleCaret";
 import { untitledPageDisplayTitle } from "@/lib/pageTitle";
 import {
@@ -26,7 +26,7 @@ import type { Page } from "@/types";
 import { useSidebarLayout } from "../shell/AppShell";
 import type { DatabaseDescriptionParts } from "./DatabaseDescription";
 import { DatabasePageNameField, type DatabasePageName } from "./DatabasePageName";
-import { DatabaseTitleText } from "../database/DatabaseTitleField";
+import { DatabaseTitleText, databaseNameReading } from "../database/DatabaseTitleField";
 import { cellSpans } from "../database/richTextCellModel";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { titlePaste } from "./titlePaste";
@@ -60,12 +60,11 @@ export function randomPageIcon() {
   return DEFAULT_PAGE_ICONS[Math.floor(Math.random() * DEFAULT_PAGE_ICONS.length)] ?? "😀";
 }
 
-// A touch screen's head options draw their marks across their whole 16px box, as Notion's phone and iPad do
-// (seen 2026-11-13 at 402 and 834: the face 16×16, the picture 16×12.3, the bubble 16×15.6), where Phosphor's leave a margin round them.
+// A touch screen's head options draw their marks across their whole 16px box, where Phosphor's leave a margin round them.
 const TOUCH_HEAD_MARKS: Record<"icon" | "cover" | "comment", GlyphFrame> = {
-  icon: { drawn: [1.875, 1.875, 16.25, 16.25], notion: [0, 0, 20, 20] },
-  cover: { drawn: [1.875, 3.125, 16.25, 13.75], notion: [0, 2.3, 20, 15.4] },
-  comment: { drawn: [2.5, 3.16, 15, 14.84], notion: [0, 0.26, 20, 19.48] },
+  icon: { drawn: [1.875, 1.875, 16.25, 16.25], target: [0, 0, 20, 20] },
+  cover: { drawn: [1.875, 3.125, 16.25, 13.75], target: [0, 2.3, 20, 15.4] },
+  comment: { drawn: [2.5, 3.16, 15, 14.84], target: [0, 0.26, 20, 19.48] },
 };
 
 function PageHeaderBody({
@@ -91,7 +90,7 @@ function PageHeaderBody({
   titlePlaceholder?: string;
   /** Saves a title typed here, with the title it was typed on (pageTitleFollow.ts); answers with the page as saved. */
   onTitleChange: (title: string, base?: PageTitleBase, spans?: TextSpan[]) => unknown;
-  /** The title as it is typed, before it is saved: the places naming the page show it at once, as Notion's (seen 2026-11-09). */
+  /** The title as it is typed, before it is saved: the places naming the page show it at once. */
   onTitleTyped?: (title: string) => void;
   onPresentationChange: (change: PagePresentationChange) => void;
   onFocusBody: (selection: BodyFocus) => void;
@@ -110,7 +109,7 @@ function PageHeaderBody({
   commentsHostId?: string;
   /** A side peek's compact head: the options first, a 36px icon, the 32px title. */
   compact?: boolean;
-  /** A full-page database's head: its icon small beside its name, as Notion's. */
+  /** A full-page database's head: its icon small beside its name. */
   databaseHead?: boolean;
   /** A full-page database named by its one source: its title is that name, rich text (DatabasePageName). */
   databaseName?: DatabasePageName;
@@ -118,9 +117,8 @@ function PageHeaderBody({
   const { t } = useTranslation("pageHeader");
   const { phone, touch } = useSidebarLayout(true);
   const marks = touch ? TOUCH_HEAD_MARKS : undefined;
-  // An untitled full-page database is named as its path names it (untitledPageDisplayTitle,
-  // Notion's, seen 2026-10-01); on a phone an untitled page's title stands empty (a
-  // database's row, drawn by its own head, keeps "새 페이지"; Notion, seen 2026-11-01).
+  // An untitled full-page database is named as its path names it (untitledPageDisplayTitle);
+  // on a phone an untitled page's title stands empty.
   const untitled = titlePlaceholder ?? (page.kind === "database" ? untitledPageDisplayTitle(page) : phone ? "" : t("untitled"));
   const titleRef = useRef<HTMLSpanElement>(null), namedByDatabase = Boolean(databaseName);
   const coreRef = useRef<PageTitleEngine | null>(null);
@@ -179,7 +177,7 @@ function PageHeaderBody({
       },
     };
   });
-  // A title is kept as typed, the spaces at its ends too, as Notion keeps them (titleMerge.ts).
+  // A title is kept as typed, the spaces at its ends too (titleMerge.ts).
   function normalizedTitle() { return normalizedTitleText(); }
   // Each step of the title's history goes in the page's when it is made.
   const titleSteps = useRef({ depth: 0, stepping: false });
@@ -278,8 +276,8 @@ function PageHeaderBody({
     window.addEventListener(PAGE_TITLE_FOCUS_EVENT, asked);
     return () => { stop(); window.removeEventListener(PAGE_TITLE_FOCUS_EVENT, asked); };
   }, [page.id, nameFieldComing, readOnly]);
-  // A database page opens with no caret in its title, untitled or not
-  // (Notion's, seen 2026-11-07); one just made asks for it (requestPageTitleFocus).
+  // A database page opens with no caret in its title, untitled or not;
+  // one just made asks for it (requestPageTitleFocus).
   useEmptyPageTitleCaret(page.id, readOnly || page.kind === "database", titleRef);
 
   // The top bar's current path piece opens the rename popover under it.
@@ -302,10 +300,7 @@ function PageHeaderBody({
     if (imeComposing(event)) return;
     // Escape in a page's title, a full-page database's too, keeps the caret
     // there and takes it to the title's start, choosing nothing: what is
-    // typed next goes before the title (Notion's, measured once 2026-11-15
-    // in Chrome 1440 with no script before the key: Escape at the end of a
-    // page's title, then a letter, which went in before the title; a
-    // full-page database's title not measured again).
+    // typed next goes before the title.
     if (event.key === "Escape" && !event.defaultPrevented && !(event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)) {
       event.preventDefault();
       if (coreRef.current) focusEditorNow(coreRef.current.editor, "start");
@@ -320,14 +315,13 @@ function PageHeaderBody({
         return;
       }
     }
-    // The page's history holds the title's steps too: there is one ⌘Z, as Notion's (seen 2026-11-05).
+    // The page's history holds the title's steps too: there is one ⌘Z.
     if (primaryModifier(event) && !event.altKey && ["z", "y"].includes(chordLetter(event))
       && requestPageUndo(page.id, event.shiftKey || chordLetter(event) === "y")) {
       event.preventDefault();
       return;
     }
-    // ⌘⇧R in the title opens the page's rename popover, as Notion's does
-    // there (seen 2026-10-02) — not in the body, where it does nothing.
+    // ⌘⇧R in the title opens the page's rename popover — not in the body, where it does nothing.
     if (!readOnly && matchesKeyboardShortcut("renamePage", event)) {
       event.preventDefault();
       const title = normalizedTitle();
@@ -352,7 +346,7 @@ function PageHeaderBody({
       else onFocusBody("start");
     } else if (event.key === "ArrowDown" && !(event.metaKey || event.ctrlKey || event.altKey || event.shiftKey)) {
       // On the title's last line ↓ goes to the body's first line under the
-      // caret, as Notion's (titleBodyCaret); a body with no line yet takes it at its start.
+      // caret (titleBodyCaret); a body with no line yet takes it at its start.
       const title = titleRef.current;
       const moved = title ? caretDownFromTitle(title, page.id) : false;
       if (moved === false) return;
@@ -367,10 +361,9 @@ function PageHeaderBody({
   }
 
   // Enter splits the title at the caret: what follows starts a new first
-  // line of the body, as Notion's (seen 2026-11-01: "ab| cd" left
-  // "ab" and a first line " cd"; at the end, an empty one). The body takes a
+  // line of the body. The body takes a
   // split as one step of its own, the caret at the line's start and one Undo
-  // putting the words back (Notion's, seen 2026-11-06; pageBodyStart).
+  // putting the words back (pageBodyStart).
   function enterBodyFromSplitTitle() {
     const element = titleRef.current;
     const text = normalizedTitleText();
@@ -392,15 +385,15 @@ function PageHeaderBody({
     const core = coreRef.current, element = titleRef.current;
     if (readOnly || !event.clipboardData || !core || !element) return;
     event.preventDefault();
-    // A copied database doesn't go in a title, as Notion's (real ⌘V, seen 2026-11-04).
+    // A copied database doesn't go in a title.
     if (holdsOnlyCopiedDatabases(event.clipboardData)) return;
     const text = core.read(), selection = independentTiptapSelection(element);
     const around = text.slice(0, selection?.start ?? text.length) + text.slice(selection?.end ?? text.length);
     const paste = titlePaste(event.clipboardData.getData("text/plain"), around, page.kind !== "database");
-    // Its Markdown is read, as Notion's title reads a pasted line (beside
+    // Its Markdown is read, as a title reads a pasted line (beside
     // HTML its text loses nothing of too, pastedHtmlChoice.ts), another app's
     // HTML as a line of the body reads it (titleHtmlSpans), and a plain one
-    // ends as typing it would ("a--" is "a—"; seen 2026-11-11).
+    // ends as typing it would ("a--" is "a—").
     if (paste.into === "title") {
       const html = pastesTextOverHtml(event.clipboardData) ? "" : event.clipboardData.getData("text/html");
       const spans = html ? titleHtmlSpans(event.clipboardData, paste.text) : pastedFieldSpans(paste.text, EDITOR_PASTE_BOUNDS);
@@ -410,8 +403,8 @@ function PageHeaderBody({
   }
 
   function addCover() {
-    // Its button goes, and the focus with it: nothing holds it, as in Notion (seen 2026-11-04).
-    onPresentationChange({ cover: nextCover(page.cover), coverPosition: 50 });
+    // Its button goes, and the focus with it: nothing holds it.
+    addNextCover(page.cover, onPresentationChange);
   }
 
   function addIcon() {
@@ -443,7 +436,7 @@ function PageHeaderBody({
   });
   const rowOptions = !sheet.inSheet;
 
-  // A picture heads the page in a 140px box, an emoji in 78, as Notion's (measured 2026-11-01).
+  // A picture heads the page in a 140px box, an emoji in 78.
   const picture = !compact && !databaseHead && isPagePictureIcon(page);
   const iconSize = compact || databaseHead ? 36 : picture ? 140 : 78;
 
@@ -487,11 +480,9 @@ function PageHeaderBody({
     >
       {!databaseHead && icon}
 
-      {/* The options sit under the icon, over the title, as Notion's (seen
-          2026-10-17; a phone's head without a cover leads with them, as
-          Notion's phone's — PageHeader.module.css). A page the person can't edit — locked, or theirs only to comment on —
-          keeps the comment entry above its title, and a locked one its verification, as Notion's locked page does
-          (seen 2026-10-08, 2026-11-14 and 2026-11-16), a locked database its description's showing (useDatabaseDescription); the icon and cover ones go.
+      {/* The options sit under the icon, over the title (a phone's head
+          without a cover leads with them — PageHeader.module.css). A page the person can't edit — locked, or theirs only to comment on —
+          keeps the comment entry above its title, and a locked one its verification, a locked database its description's showing (useDatabaseDescription); the icon and cover ones go.
           A phone's are rows of the page's "…" sheet instead (usePageHeadSheet). */}
       {(backlinks || verifyControl || rowOptions && (readOnly ? Boolean(onOpenComments || databaseDescription?.control) :
         (!hasIcon || !page.cover || onOpenComments || databaseDescription?.control))) &&
@@ -502,7 +493,7 @@ function PageHeaderBody({
           aria-label={t("pageOptions")}
           data-page-header-controls
         >
-          {/* As Notion's (seen 2026-10-29): backlinks first, for anyone who reads the page. */}
+          {/* Backlinks first, for anyone who reads the page. */}
           {backlinks}
           {rowOptions && !hasIcon && !readOnly && (
             <div className={styles.addIconWrap}>
@@ -536,7 +527,7 @@ function PageHeaderBody({
               <span>{t("addCover")}</span>
             </button>
           )}
-          {/* As Notion's (seen 2026-10-01): verification before the comment, offered on a locked page too where its caller gives it. */}
+          {/* Verification before the comment, offered on a locked page too where its caller gives it. */}
           {verifyControl}
           {rowOptions && onOpenComments && (
             <button
@@ -560,8 +551,8 @@ function PageHeaderBody({
         <h1
           className={styles.titleHeading}
           aria-label={titleWithClosedMentions(page.title, page.titleSpans) || untitled}
-          // The title takes its direction from its words, as a text block does.
-          dir="auto"
+          // A page's title takes its direction from its words, as a text block does; a database's name its own (databaseNameReading).
+          dir={databaseName ? undefined : "auto"}
         >
           {databaseName && !readOnly ? (
             <DatabasePageNameField pageId={page.id} title={page.title} name={databaseName} className={styles.title} label={t("pageTitle")}
@@ -569,13 +560,12 @@ function PageHeaderBody({
           ) : databaseName ? (
             // A database's name read only — locked, say — is its words: the plain
             // title's editor took its place only when the page opened read only,
-            // so one locked while open showed nothing (2026-11-10). Its own key
+            // so one locked while open showed nothing. Its own key
             // keeps it apart from the plain title's element, whose editor's
             // words would stay beside its own (the name twice). Without a name
-            // it keeps its gray "새 데이터베이스", as Notion's locked one does
-            // (seen 2026-11-11).
+            // it keeps its gray "새 데이터베이스".
             cellSpans(databaseName.spans, page.title) || page.title
-              ? <span key="database-name" className={styles.title}><DatabaseTitleText title={page.title} spans={databaseName.spans} /></span>
+              ? <span key="database-name" className={`${styles.title} ${databaseNameReading.className}`} dir={databaseNameReading.dir}><DatabaseTitleText title={page.title} spans={databaseName.spans} /></span>
               : <span key="database-name" className={styles.title} data-empty="true" data-placeholder={untitled}><br /></span>
           ) : <span
             key="page-title"

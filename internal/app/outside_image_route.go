@@ -13,13 +13,11 @@ import (
 // A picture on another site, read for the person copying it to the clipboard
 // (web lib/copyImage.ts). A site that gives other sites no leave to read its
 // pictures (no CORS) still shows them on a page, but the page can't read one
-// to copy it, so it asks here, as Notion's web client asks its own server
-// (seen 2026-11-15: its "이미지 복사" of a google.com picture with no such
-// leave fetched app.notion.com/image/<address> and was copied). Only a person
-// signed in asks; the address goes through the same public-only guards as a
-// link read (url_metadata_fetch.go, outbound_public_network_policy.go): no
-// private, loopback, link-local or shared address, checked again at each
-// connection and each redirect, the person's reads held to a few at once
+// to copy it, so it asks its own server here. Only a person signed in asks;
+// the address goes through the same public-only guards as a link read
+// (url_metadata_fetch.go, outbound_public_network_policy.go): no private,
+// loopback, link-local or shared address, checked again at each connection
+// and each redirect, the person's reads held to a few at once
 // (outbound_fetch_gate.go). The answer is a picture's bytes alone, at most
 // 20 MB, sent as the kind they sniff as; an SVG, which can hold scripts, and
 // anything that is no picture are refused.

@@ -13,11 +13,11 @@ import (
 // wiki's page lock among them) — and, for a database, whether the person
 // asking can unlock it. A page's lock refuses only someone who may edit the
 // page, who can unlock it. A database's lock also holds its properties for
-// someone a row page alone is shared with, who can't: Notion shows them no
-// lock at all, its options picker only without "생성" (seen 2026-11-18 in
-// Chrome, two tabs: a guest with edit access on the row page and view access
-// on the page holding a locked inline database saw no "잠금" on the row page,
-// its "⋯" or the database's bar), while to someone who may edit it the bar's
+// someone a row page alone is shared with, who can't: they see no lock at
+// all, the options picker only without "생성" (a guest with edit access on
+// the row page and view access on the page holding a locked inline database
+// sees no "잠금" on the row page, its "⋯" or the database's bar), while to
+// someone who may edit it the bar's
 // "잠금" says who locked it and "잠금을 해제하려면 클릭하세요." The refusal
 // tells either that much: to unlock it, or that someone who can edit the
 // database can.

@@ -234,15 +234,21 @@ func findDirectActiveLegalHoldScope(
 		`([[scope]].[[kind]] = {:allKind} AND [[scope]].[[target_id]] = '')`,
 		`([[scope]].[[kind]] = {:workspaceKind} AND [[scope]].[[target_id]] = {:workspaceId})`,
 	}
+	params["custodianKind"] = leafen.LegalHoldScopeCustodian
 	if len(target.PageIDs) > 0 {
 		params["pageKind"] = leafen.LegalHoldScopePage
+		pages := strings.Join(bindLegalHoldIDs(params, "page", target.PageIDs), ", ")
 		conditions = append(conditions,
-			`([[scope]].[[kind]] = {:pageKind} AND [[scope]].[[target_id]] IN (`+
-				strings.Join(bindLegalHoldIDs(params, "page", target.PageIDs), ", ")+`))`,
+			`([[scope]].[[kind]] = {:pageKind} AND [[scope]].[[target_id]] IN (`+pages+`))`,
+			// A custodian keeps the pages that are theirs, judged from the
+			// pages themselves, as every hold check judges them.
+			`([[scope]].[[kind]] = {:custodianKind} AND EXISTS (
+				SELECT 1 FROM {{leafen_pages}} AS [[held_page]]
+				WHERE [[held_page]].[[id]] IN (`+pages+`) AND [[held_page]].[[workspace]] = {:workspaceId}
+					AND `+leafen.LegalHoldCustodianKeepsPageSQL("[[hold]]", "[[scope]].[[target_id]]", "[[held_page]]")+`))`,
 		)
 	}
 	if len(target.CustodianUserIDs) > 0 {
-		params["custodianKind"] = leafen.LegalHoldScopeCustodian
 		conditions = append(conditions,
 			`([[scope]].[[kind]] = {:custodianKind} AND [[scope]].[[target_id]] IN (`+
 				strings.Join(bindLegalHoldIDs(params, "custodian", target.CustodianUserIDs), ", ")+`))`,
@@ -282,11 +288,8 @@ func findContainedActiveLegalHoldScope(
 					WHERE [[page]].[[id]] = [[scope]].[[target_id]]
 						AND [[page]].[[workspace]] = {:workspaceId}
 				))
-				OR ([[scope]].[[kind]] = {:custodianKind} AND EXISTS (
-					SELECT 1 FROM {{leafen_pages}} [[page]]
-					WHERE [[page]].[[owner]] = [[scope]].[[target_id]]
-						AND [[page]].[[workspace]] = {:workspaceId}
-				))
+				OR ([[scope]].[[kind]] = {:custodianKind} AND `+
+		leafen.LegalHoldCustodianKeepsWorkspaceSQL("[[hold]]", "[[scope]].[[target_id]]", "{:workspaceId}")+`)
 			)
 		ORDER BY [[hold]].[[created_at]], [[hold]].[[id]], [[scope]].[[kind]], [[scope]].[[target_id]]
 		LIMIT 1

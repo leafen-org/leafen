@@ -5,10 +5,9 @@ import { dateMentionLabel } from "./dateMentions";
 /**
  * The text and attributes a picked @ menu item becomes in the block's text.
  * A person, page or date mention is followed by a space, the caret after it,
- * as Notion's are in the body and comments, a space already there or not
- * (seen 2026-10-27), and so are a database template's "@오늘", "@지금" and
- * "@나" (seen 2026-11-09) and an automation field's chip, so an "@" typed
- * next opens the menu again (seen 2026-11-01).
+ * in the body and comments, a space already there or not, and so are a
+ * database template's "@오늘", "@지금" and "@나" and an automation field's
+ * chip, so an "@" typed next opens the menu again.
  */
 export function mentionInsertion(item: MentionItem): { text: string; attributes: Record<string, string>; spaced?: true } | null {
   switch (item.kind) {
@@ -28,7 +27,7 @@ export function mentionInsertion(item: MentionItem): { text: string; attributes:
       };
     }
     case "person":
-      // The menu marks the person themself "(나)" after their name; the mention keeps the name alone, as Notion's (seen 2026-10-04).
+      // The menu marks the person themself "(나)" after their name; the mention keeps the name alone.
       return { text: `@${item.label}`, attributes: { mention: "person", userId: item.userId }, spaced: true };
     case "template":
       return { text: `@${item.label}`, attributes: { mention: "template", template: item.template }, spaced: true };
@@ -38,7 +37,7 @@ export function mentionInsertion(item: MentionItem): { text: string; attributes:
         spaced: true,
       };
     case "page":
-      // A database held in a page's body is mentioned as a database, as Notion's "@" makes it (seen 2026-11-10).
+      // A database held in a page's body is mentioned as a database.
       return item.databaseId
         ? { text: item.label, attributes: { mention: "database", databaseId: item.databaseId }, spaced: true }
         : { text: item.label, attributes: { mention: "page", pageId: item.pageId }, spaced: true };

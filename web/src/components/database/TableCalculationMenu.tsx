@@ -14,9 +14,7 @@ import { noteBesideList } from "@/lib/submenuHoverHold";
 import { submenuRowMarks, useSubmenuHover } from "../PageMenu";
 
 // A group's calculations, 250 wide, 4px over the menu they open from and
-// centred on their row where the window allows (besideRowOffset), as
-// Notion's (seen 2026-11-16 at 1440: "수 ›" beside a 200-wide menu
-// at 736–936, its row 493–521, the group 932–1182 from 390.3, 233.4 high).
+// centred on their row where the window allows (besideRowOffset).
 const GROUP_WIDTH = 250;
 
 /** A list beside its row, 4px over its menu and centred on the row where the window allows (besideRowOffset). */
@@ -26,12 +24,11 @@ function besideItsRow(row: PopoverRect | null, size: PopoverSize, viewport: Popo
 }
 
 /**
- * A table column's calculate menu, as Notion's (seen 2026-09-30): "계산
- * 안함", then "수", "비율(%)" and, by the column's type, "추가 옵션" or
- * "날짜", each opening its calculations beside the menu — on the left where
- * the window ends. The counts come with the column's switch that shows its
- * large counts as 99+, off-limits while it shows another calculation
- * (tableLargeCounts.ts).
+ * A table column's calculate menu: "계산 안함", then "수", "비율(%)" and, by the
+ * column's type, "추가 옵션" or "날짜", each opening its calculations beside the
+ * menu — on the left where the window ends. The counts come with the
+ * column's switch that shows its large counts as 99+, off-limits while it
+ * shows another calculation (tableLargeCounts.ts).
  */
 export function TableCalculationMenu({
   label,
@@ -65,11 +62,10 @@ export function TableCalculationMenu({
 }
 
 /**
- * Calculations as Notion's menus offer them: a few chosen on the spot, then
- * groups that open beside the menu. A table column's calculate menu leads
- * with "계산 안함"; a rollup's with "원본 표시" and "고유한 값 표시". A
- * calculation with choices of its own (a status rollup's "그룹별 개수" and
- * its groups) opens them beside the group in turn.
+ * Calculations: a few chosen on the spot, then groups that open beside the
+ * menu. A table column's calculate menu leads with "계산 안함"; a rollup's with
+ * "원본 표시" and "고유한 값 표시". A calculation with choices of its own (a status
+ * rollup's "그룹별 개수" and its groups) opens them beside the group in turn.
  */
 export function CalculationMenu({
   label,
@@ -170,7 +166,7 @@ export function CalculationMenu({
   }
   // A group's calculations, and a calculation's choices, open beside their row by the one rule of every list beside a
   // row (PageMenu useSubmenuHover): once the pointer has rested on the row, the row it first lands on as it comes into
-  // a list that came up with its light on another row opening nothing (arrivalHoldsLight; Notion's "계산 ›" "수 ›").
+  // a list that came up with its light on another row opening nothing (arrivalHoldsLight; "계산 ›" "수 ›").
   const groupHover = useSubmenuHover(open?.key ?? null, (key, row) => show(key as TableCalculationGroup["key"], row),
     () => { setOpen(null); setOpenChoices(null); });
   const choiceHover = useSubmenuHover(openChoices?.key ?? null, (key, row) => showChoices(key, row), () => setOpenChoices(null));

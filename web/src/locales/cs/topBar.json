@@ -8,6 +8,7 @@
   "comment": "Komentovat",
   "copiedPageLink": "Odkaz na stránku zkopírován do schránky",
   "copyLink": "Kopírovat odkaz",
+  "shareLink": "Sdílet odkaz",
   "copyInviteLink": "Kopírovat odkaz na pozvánku",
   "expired": "Vypršelo",
   "fullAccess": "Plný přístup",
@@ -123,12 +124,8 @@
     "settings": "Nastavení webu"
   },
   "siteReach": {
-    "loopback": "Tento server je dostupný jen z počítače, na kterém běží Leafen, takže ho zatím nikdo jiný neuvidí.",
-    "home": "Tento server je dostupný jen z vlastní sítě, takže ho zatím nikdo mimo ni neuvidí."
-  },
-  "webLinkBanner": {
-    "text": "Sdíleno na webu: tuto stránku může zobrazit kdokoli s odkazem.",
-    "editorsTip": "Jména editorů se mohou zobrazit komukoli, kdo tuto stránku vidí."
+    "loopback": "Otevře se jen na tomto počítači; ostatní ho zatím neuvidí.",
+    "home": "Otevře se jen v této síti; zvenčí ho zatím nikdo neuvidí."
   },
   "requestEdit": "Požádat o přístup k úpravám",
   "editRequested": "Přístup k úpravám vyžádán",
@@ -218,6 +215,7 @@
   "restoreOptions": "Zobrazit možnosti obnovení oprávnění",
   "viewDefaults": "Zobrazit výchozí nastavení",
   "restoreSettings": "Obnovit nastavení",
+  "restoreShort": "Obnovit",
   "relinkTitle": "Znovu propojit nastavení sdílení?",
   "relinkDetail": "Tato nastavení se vrátí k hodnotám z <page>{{title}}</page>",
   "relinkMore_one": "a {{count}} navíc",
@@ -389,7 +387,8 @@
     "allow": "Povolit čtení",
     "ok": "OK",
     "allowed": "Všichni, koho jste pozvali, teď mohou číst propojené položky.",
-    "refused": "Některé položky se pro ně nepodařilo otevřít."
+    "refused": "Některé položky se pro ně nepodařilo otevřít.",
+    "unread": "Nepodařilo se ověřit, jestli všichni pozvaní mohou otevřít propojené položky. Stránka je už sdílená."
   },
   "shareOffline": {
     "title": "Bez připojení k serveru",

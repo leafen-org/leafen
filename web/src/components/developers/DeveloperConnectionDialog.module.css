@@ -1,0 +1,114 @@
+/* The new connection window: 520 wide and 20 in, its × 22 square 10 from
+   the top and the end, the 17/22 title 4 over its 14/20 grey lines, 26 over
+   its fields. The fields stand 20 apart; each name (14/20/500) is 6 over its
+   box — a name's 28 high, the workspace's 34 with its chip, 6 over its 12/16
+   grey note — and the method cards 8 apart, each 10 in (16 at its end) inside
+   its edge, an 18 radio 2 below its name's line and 12 before it, a 13/18/500
+   name over 12/16 grey lines. An OAuth app's fields under the cards keep the
+   same rule — its return addresses' and whom it acts as boxes 28 high, its
+   lines 12/16. Its one 32-high button stands at the end, 16 under the last
+   field. The new MCP token window is laid out the same, its
+   lifetime row's name and note as a field's. Doubled classes outrank the
+   settings dialog's own (a text box's own rule takes its type as well). */
+.dialog.dialog {
+  width: min(520px, calc(100vw - 32px));
+  padding: 20px 20px 22px;
+}
+.head.head {
+  position: relative;
+}
+.close.close {
+  position: absolute;
+  inset-block-start: -10px;
+  inset-inline-end: -10px;
+  width: 22px;
+  height: 22px;
+}
+.title.title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.lead.lead {
+  margin: 4px 0 26px;
+  padding-inline-end: 10px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.body.body {
+  gap: 20px;
+}
+.body.body > :last-child {
+  margin-top: -4px;
+}
+.body.body > label,
+.body.body > div[role="radiogroup"],
+.body.body > div[data-connection-dev-workspace] {
+  gap: 6px;
+}
+.chipBox.chipBox {
+  min-height: 34px;
+}
+.body.body > div[role="radiogroup"] {
+  gap: 8px;
+}
+.body.body > div[role="radiogroup"] > :first-child {
+  margin-bottom: -2px;
+}
+.label.label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.input.input[type="text"] {
+  height: 28px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--button-outline);
+  background: var(--card-field-bg);
+  font-size: 14px;
+  line-height: 20px;
+}
+.input.input[type="text"]:focus {
+  outline: none;
+  box-shadow: var(--name-field-ring-focus);
+}
+.note.note {
+  font-size: 12px;
+  line-height: 16px;
+}
+.choice.choice button {
+  height: 28px;
+}
+.method.method {
+  gap: 12px;
+  padding-block: 10px 11px;
+  padding-inline: 11px 17px;
+  border-radius: 6px;
+}
+.method.method input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+}
+.method.method strong {
+  font-size: 13px;
+  line-height: 18px;
+}
+.create.create {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.lifetime > div > span > span:first-child {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}
+.lifetime > div > span > span:last-child {
+  font-size: 12px;
+  line-height: 16px;
+}

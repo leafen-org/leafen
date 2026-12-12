@@ -13,9 +13,9 @@ import (
 // "insert", text suggested away stays marked "delete", and suggested
 // formatting is applied with the formatting it replaces kept beside it.
 // Typing over a selection is one suggestion, a replacement: its words
-// suggested away and the new words suggested in before them, as Notion's
-// (seen 2026-11-22 in Chrome, twice: "omega" over "echo" reads
-// "omega" then struck "echo", one discussion, the caret after "omega").
+// suggested away and the new words suggested in before them ("omega" over
+// "echo" reads "omega" then struck "echo", one discussion, the caret after
+// "omega").
 // Someone's own open suggestion grows as they keep typing or deleting next
 // to it, and their own suggested text is changed or removed as it is. Text
 // anyone else suggests in is left alone, and text they suggest away a
@@ -142,9 +142,9 @@ var suggestedMentionKeys = []string{"mention", "userId", "pageId", "date", "date
 // write checks one; whether there is none or it is whole (2026-10-19: "@" in
 // suggesting mode suggested the letter alone, the mention couldn't be
 // suggested). A date is a day or a time in its zone, as the editor writes
-// it, and keeps its reminder, as Notion's "리마인더 받기" does while
-// suggesting (seen 2026-11-18: the suggested "@내일 오전 9:00" has its alarm,
-// and keeps it once accepted); the reminder reminds once the text stands
+// it, and keeps its reminder ("리마인더 받기") while suggesting (the
+// suggested "@내일 오전 9:00" has its alarm, and keeps it once accepted);
+// the reminder reminds once the text stands
 // (blockTextReminders).
 func suggestedMentionAttributes(marks map[string]any, attributes crdt.Attributes) bool {
 	values := map[string]string{}
@@ -415,7 +415,7 @@ func suggestFormat(
 // stands again as it was, and a suggestion left with no text is withdrawn
 // (saveSuggestionThreads). Text suggested in and anyone else's suggestions
 // stay. It is the undo of a deletion or formatting suggested in suggesting
-// mode, as Notion's ⌘Z there takes them back.
+// mode, as ⌘Z there takes them back.
 func withdrawSuggested(
 	transaction *crdt.Transaction, text *crdt.YText, runs []suggestionTextRun, start, end int, own suggestionOwner,
 ) suggestionEdit {

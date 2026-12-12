@@ -10,19 +10,18 @@ import { HoverTip } from "@/components/IconTipButton";
 import type { Session } from "@/types";
 import { AccountAddDevice } from "./AccountAddDevice";
 import { AccountAgentSignInSwitch } from "./AccountAgentSignInSwitch";
-import { AccountOpenInBrowser } from "./AccountOpenInBrowser";
 import { styles } from "./accountSettingsStyles";
 import { EmptyLineReadFailed } from "@/components/settings/SettingsRowNotice";
 import devices from "./AccountDevices.module.css";
 import type { useAccountSecurity } from "./useAccountSecurity";
 
-/** Notion shows three devices, then "기기 N개 더 로드". */
+/** Three devices show at first, then "기기 N개 더 로드". */
 const FIRST_SHOWN = 3;
 const DEVICES_REREAD_MS = 3_000;
 /** How few sign-ins left before the limit is said. */
 const SESSIONS_NOTICE_LEFT = 3;
 
-/** The system a sign-in's browser names, as Notion's device table names a device. */
+/** The system a sign-in's browser names. */
 export function sessionDevice(userAgent: string): { name: string; mobile: boolean } | null {
   if (/iPhone|iPad|iPod/u.test(userAgent)) return { name: "iOS", mobile: true };
   if (/Android/u.test(userAgent)) return { name: "Android", mobile: true };
@@ -46,11 +45,11 @@ function formatLastUse(value: string): string {
 }
 
 /**
- * The account's "기기", as Notion's (seen 2026-10-12): "모든 기기에서
+ * The account's "기기": "모든 기기에서
  * 로그아웃" signs out every sign-in but this one, and the table lists this
  * device first, then the rest by last use, each with its own "로그아웃".
- * Where Notion names a place, Leafen names the address the sign-in came
- * from; it looks nothing up elsewhere.
+ * Each names the address the sign-in came from; it looks nothing up
+ * elsewhere.
  */
 export function AccountDevicesSection({ session, security, notices, onClickCapture }: {
   session: Session;
@@ -78,7 +77,7 @@ export function AccountDevicesSection({ session, security, notices, onClickCaptu
   const sessionsLeft = authBounds.sessionLimit - sessions.length;
   return (
     <section className={styles.section} role="region" aria-label={t("devicesSection")} data-account-devices onClickCapture={onClickCapture}>
-      {/* Hints in the app's own dark tip, as Notion's "기기 ⓘ" and "마지막 활동 ⓘ" (seen 2026-11-06) —
+      {/* Hints in the app's own dark tip —
           the browser's title tip came late and looked like no other. */}
       <div className={styles.sectionTitle}>
         <HoverTip label={t("devicesSectionHint")} placement="top" className={devices.titleHint}>
@@ -88,7 +87,6 @@ export function AccountDevicesSection({ session, security, notices, onClickCaptu
       {notices}
       {/* A device action's line ("세션을 종료했습니다.") goes once the next one starts (2026-11-07: it stayed beside "새 기기가 로그인했습니다"). */}
       <AccountAddDevice session={session} sessions={security.snapshot ? sessions : null} onToggle={security.dismissNotice} />
-      <AccountOpenInBrowser session={session} />
       <AccountAgentSignInSwitch session={session} />
       <div className={styles.securityRow}>
         <div className={styles.securityInstruction}><strong>{t("signOutAllDevices")}</strong><span>{t("signOutAllDevicesDesc")}</span></div>
@@ -166,7 +164,7 @@ export function AccountDevicesSection({ session, security, notices, onClickCaptu
   );
 }
 
-/** "사용자 ID", as Notion's: the account's ID and a button that copies it. */
+/** "사용자 ID": the account's ID and a button that copies it. */
 export function AccountUserIdSection({ userId }: { userId: string }) {
   const { t } = useTranslation(["workspaceSettingsDialog", "blockHandle"]);
   const toast = useOptionalProductToast();

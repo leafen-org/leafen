@@ -1,61 +1,68 @@
-import { newTabPlace } from "./desktopTabs";
+import { loadSession } from "./authSessionStore";
+import { onDesktopWindowEvent } from "./desktopMenuCommands";
 import { serverUrl } from "./serverOrigin";
 
 // What the desktop app's page asks to open in a new window or tab —
-// window.open from a link in text, "새 탭에서 열기", a ⌘-pressed page — goes to
-// the app's rule (desktop/new_window.go): a site, mail or a phone number opens
-// with the computer's own browser or app, one of the app's pages in a new tab
-// of the Mac app's window — behind the shown one, in front with ⇧, and in
-// front at the end for a search for a new tab (desktopTabs.ts) — and in a new
-// app window elsewhere. A window the page fills itself (an empty or blob:
-// address it points or writes later) is the window's own to open, as is going
-// in the same window. A browser's page keeps its own window.open.
+// window.open from a link in text, a ⌘-pressed page — goes so: one of the
+// app's own pages opens in this computer's browser, signed in as this page
+// is (desktopBrowserOpen.ts), as the app's window shows no pages; a site,
+// mail or a phone number goes to the app's rule (desktop/new_window.go),
+// which opens it with the computer's own browser or app. A window the page
+// fills itself (an empty or blob: address it points or writes later) is the
+// window's own to open, as is going in the same window. A browser's page
+// keeps its own window.open.
 
 const OUTSIDE_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
 const SAME_WINDOW_TARGETS = new Set(["_self", "_top", "_parent"]);
 
-/** The address the app opens for a window.open call, or "" when the window opens it itself. */
-function appAddress(url: string | URL | undefined, target: string | undefined): string {
-  if (url === undefined || url === null || String(url) === "") return "";
-  if (target && SAME_WINDOW_TARGETS.has(target.toLowerCase())) return "";
+/** The address the app opens for a window.open call, or null when the window opens it itself. */
+function appAddress(url: string | URL | undefined, target: string | undefined): URL | null {
+  if (url === undefined || url === null || String(url) === "") return null;
+  if (target && SAME_WINDOW_TARGETS.has(target.toLowerCase())) return null;
   let address: URL;
   try {
     address = new URL(String(url), window.location.href);
   } catch {
-    return "";
+    return null;
   }
-  const ownPage = address.protocol === window.location.protocol && address.host === window.location.host;
-  return ownPage || OUTSIDE_PROTOCOLS.has(address.protocol) ? address.href : "";
+  return ownPage(address) || OUTSIDE_PROTOCOLS.has(address.protocol) ? address : null;
 }
 
-/**
- * In a computer's app, opens one of its pages in a new window of its own:
- * a page menu's "새 창에서 열기", right under "새 탭에서 열기", as Notion's
- * app's (seen 2026-11-16 on a page block's menu and a row's ⌘/ menu).
- */
-export function openPageInNewWindow(href: string): void {
-  const address = new URL(href, window.location.href).href;
-  void import("@wailsio/runtime")
-    .then(({ Call }) => Call.ByName("main.WindowOpener.OpenWindow", address))
-    .catch(() => undefined);
+function ownPage(address: URL): boolean {
+  return address.protocol === window.location.protocol && address.host === window.location.host;
 }
 
-/** In the desktop app, sends the page's new windows and tabs to the app's rule. */
+/** Opens one of the app's pages, by its path, in the browser, signed in as this page is. */
+function openPageInBrowser(path: string): void {
+  const session = loadSession();
+  void import("./desktopBrowserOpen").then(({ openInBrowserAt, openInBrowserSignedIn }) =>
+    session ? openInBrowserSignedIn(session, path) : openInBrowserAt(path)).catch(() => undefined);
+}
+
+/** In the desktop app, sends the page's new windows and tabs to the browser. */
 export function sendNewWindowsToApp(): void {
   const own = window.open.bind(window);
   window.open = (url?: string | URL, target?: string, features?: string) => {
     const address = appAddress(url, target);
     if (!address) return own(url, target, features);
-    const { active, atEnd } = newTabPlace();
-    void import("@wailsio/runtime")
-      .then(({ Call }) => Call.ByName("main.WindowOpener.Open", address, active, atEnd))
-      .catch(() => undefined);
+    if (ownPage(address)) openPageInBrowser(`${address.pathname}${address.search}${address.hash}`);
+    else {
+      void import("@wailsio/runtime")
+        .then(({ Call }) => Call.ByName("main.WindowOpener.Open", address.href))
+        .catch(() => undefined);
+    }
     // Opened outside this page, as a "noopener" window is.
     return null;
   };
+  // A link to one of the app's pages the app itself was asked to open in a
+  // new window — ⌘-pressed or middle-pressed (desktop/new_window.go).
+  onDesktopWindowEvent("leafen:open-in-browser", (data) => {
+    const path = typeof data === "object" && data !== null ? (data as { path?: unknown }).path : null;
+    if (typeof path === "string" && path.startsWith("/")) openPageInBrowser(path);
+  });
   // The Mac app's right-press menu on a link to one of its pages
-  // (desktop/text_menu_darwin.m): a new tab in front or a new window, or its
-  // address on the server, for the browser or the clipboard.
+  // (desktop/text_menu_darwin.m): its address on the server, for the browser
+  // or the clipboard.
   (window as Window & { leafenLinkMenu?: (action: string, href: string) => string }).leafenLinkMenu = (action, href) => {
     let address: URL;
     try {
@@ -64,12 +71,6 @@ export function sendNewWindowsToApp(): void {
       return "";
     }
     if (action === "browser" || action === "copy") return serverUrl(`${address.pathname}${address.search}${address.hash}`);
-    const call = action === "tab" ? ["main.WindowOpener.Open", address.href, true, false]
-      : action === "window" ? ["main.WindowOpener.OpenWindow", address.href] : null;
-    if (call) {
-      const [name, ...args] = call as [string, ...unknown[]];
-      void import("@wailsio/runtime").then(({ Call }) => Call.ByName(name, ...args)).catch(() => undefined);
-    }
     return "";
   };
 }

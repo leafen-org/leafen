@@ -10,7 +10,7 @@ import { holdMeasure } from "./heldStyleWrites";
 import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 import { watchPageSize } from "../page/pageSizeWatch";
 import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell";
-import { usePressShowsWithin } from "@/lib/pressShowsWithin";
+import { usePointerStaysWithin, usePressShowsWithin } from "@/lib/pressShowsWithin";
 import { createPortal, flushSync } from "react-dom";
 import { useTabList } from "react-aria";
 import { Item, useTabListState } from "react-stately";
@@ -43,7 +43,7 @@ import { PhoneViewMenus } from "./DatabaseViewPhoneSheets";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { sidebarRefusalLabel, sidebarViewRefusal, useViewToSidebar } from "@/components/sidebar/useViewToSidebar";
 import { DatabaseDataSourcesContext, surfaceDataSourceName, viewSourceSwitchable } from "./databaseDataSourcesContext";
-import { reckonedViewTabWidth, VIEW_TAB_ROOM, visibleDatabaseViewTabs } from "./databaseViewModel";
+import { useDrawnViewTabWidths } from "./drawnViewTabWidths";
 import type {
   DatabaseViewOperationContext,
   DatabaseViewOperations,
@@ -52,6 +52,7 @@ import type {
 import styles from "./databaseSheet";
 import { useDatabaseStructureLocked } from "./databaseStructureLock";
 import { useDragReorder } from "@/lib/useDragReorder";
+import { copyName } from "@/lib/copyName";
 import { useViewTabRequests } from "./useViewTabRequests";
 import { useCreatingView, viewTabName } from "./creatingView";
 import { viewLimitRefusal } from "./databaseViewLimit";
@@ -63,13 +64,12 @@ type MenuState =
   | null;
 
 // The layouts a view is added with under "새 보기 추가", from the tab row and
-// beside a database's title alike, four to a row and the form last, as
-// Notion's (seen 2026-10-30; it had five to a row and no form on 2026-10-11).
+// beside a database's title alike, four to a row and the form last.
 const ADD_VIEW_TYPES = NOTION_2023_VIEW_TYPES.map(({ type }) => type);
-// A phone's sheet as it was seen (2026-10-11), without the form.
+// A phone's sheet, without the form.
 const PHONE_ADD_VIEW_TYPES = ADD_VIEW_TYPES.filter((type) => type !== "form");
 // A database that links its source offers no form view, its ten layouts five
-// to a row (Notion's, seen 2026-11-11 beside a linked database's title).
+// to a row.
 const LINKED_ADD_VIEW_TYPES = PHONE_ADD_VIEW_TYPES;
 const WIKI_VIEW_ACTIONS = new Set(["rename", "edit", "link", "duplicate", "delete"]);
 // How soon after a resize a new drawing of the tabs is taken as that resize's.
@@ -101,7 +101,7 @@ export function DatabaseViewTabs({
   wiki?: WikiViews;
 }) {
   const labels = databaseViewLabels();
-  // At its limit "새 보기", "새 데이터 소스" and "보기 복제" are dim, saying why (Notion's, seen 2026-11-12).
+  // At its limit "새 보기", "새 데이터 소스" and "보기 복제" are dim, saying why.
   const atViewLimit = viewLimitRefusal(snapshot.views.length);
   const creating = useCreatingView(), sprintTabName = useSprintTabName();
   const tabName = (view: GraphView) => sprintTabName(view, viewTabName(view, creating, labels.newView));
@@ -125,14 +125,14 @@ export function DatabaseViewTabs({
   const layoutTab = usePageLayoutTabMode() !== null;
   const rootRef = useRef<HTMLDivElement>(null);
   // A menu's opener, and the tab of a view its menu deleted, to which it gives no focus back.
-  const menuTriggerRef = useRef<HTMLElement>(null), goneTabRef = useRef<HTMLElement | null>(null);
+  const menuTriggerRef = useRef<HTMLElement>(null), goneTabRef = useRef<HTMLElement | null>(null), pressedList = useRef(false);
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
   const createdViewFocusRef = useRef<string | null>(null);
   const [availableWidth, setAvailableWidth] = useState(900);
   const [menu, setMenu] = useState<MenuState>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   // How this person shows this database's tabs, and the row whose choices of it are open.
-  const [tabDisplay, setTabDisplay] = useViewTabDisplay(snapshot.dataSource.id);
+  const [tabDisplay, setTabDisplay] = useViewTabDisplay(snapshot.dataSource.id), drawnTabs = useDrawnViewTabWidths(tabDisplay);
   const [displayRow, setDisplayRow] = useState<HTMLElement | null>(null);
   // The views list's "새 보기" row while the view types are open beside it.
   const [addRow, setAddRow] = useState<HTMLElement | null>(null);
@@ -141,8 +141,8 @@ export function DatabaseViewTabs({
   useEffect(() => { if (menu?.kind !== "overflow") { setAddRow(null); setListActions(null); } }, [menu?.kind]);
   useEffect(() => { if (!menu) setDisplayRow(null); }, [menu]);
   const lifecycle = useCommittedOperationScope([snapshot.contextIdentity]);
-  // Notion's line holds what is up to its tools (seen 2026-11-02); the
-  // line's gap before the tools is not the tabs' to take.
+  // The line holds what is up to its tools; the line's gap before
+  // the tools is not the tabs' to take.
   const measureRoom = () => {
     const root = rootRef.current;
     if (!root) return;
@@ -151,11 +151,12 @@ export function DatabaseViewTabs({
     const gap = parseFloat(getComputedStyle(root.parentElement ?? root).columnGap) || 0;
     const room = toolsLeft > left ? toolsLeft - left - gap : root.clientWidth;
     setAvailableWidth((current) => Math.abs(current - room) > 0.5 ? room : current);
+    drawnTabs.note(tabRefs.current, root.querySelector(":scope > [data-view-overflow-wrap]"), parseFloat(getComputedStyle(root).columnGap) || 0);
   };
   // As they resize, with the page's other measures, before their writes
   // (pageSizeWatch): with an observer of its own it measured after them, as
   // a side peek slid in or out, laying the page out again in that frame
-  // (some 33 ms on a table of 60 rows, NAS condition, CPU ×2, 2026-11-13).
+  // (some 33 ms on a table of 60 rows, NAS condition, CPU ×2).
   const resizedAt = useRef(-Infinity);
   useEffect(() => {
     const root = rootRef.current;
@@ -169,8 +170,8 @@ export function DatabaseViewTabs({
   // Tools moved by the tabs drawn before (none resized) are measured again once other tabs are drawn, or the
   // room first guessed stays; with the view's other first measures once the page is drawn (holdMeasure), and
   // not while the same tabs stand. Tabs a resize drew are measured as the next frame starts, laid out by then:
-  // measured at once, the page was laid out again in the frame of each fold as a side peek slid in (9 ms
-  // each, three a slide, a table of 60 rows, NAS condition, CPU ×2, 2026-11-13).
+  // measured at once, the page was laid out again in the frame of each fold as a side peek slid in (9 ms each,
+  // three a slide, a table of 60 rows, NAS condition, CPU ×2).
   const measuredTabs = useRef<string | null>(null);
   const nextFrame = useRef(0);
   useEffect(() => () => cancelAnimationFrame(nextFrame.current), []);
@@ -215,22 +216,19 @@ export function DatabaseViewTabs({
     snapshotIdentity: snapshot.snapshotIdentity,
     viewId: snapshot.activeView.id,
   });
-  // A tab as Notion reckons it (reckonedViewTabWidth). A view being made is
-  // reckoned by its own name, not "새 보기": Notion's row folds no more tabs
-  // while one is made (seen 2026-11-06: 줄 stayed).
-  const tabWidth = (view: GraphView) => reckonedViewTabWidth(sprintTabName(view, viewDisplayName(view)), tabDisplay);
-  // On a phone the row is Notion's view picker alone (seen 2026-10-17, 390px);
-  // a touch screen wider than one keeps the tabs and takes the title's "⌄",
-  // as Notion's iPad (seen 2026-11-14 at 834): the "⌄" and its "새 보기 추가"
-  // are sheets there, the tabs' menus the desktop's popovers.
+  // A tab as drawn (useDrawnViewTabWidths); one being made by its own name, not "새 보기": no more fold as it is made.
+  const foldName = (view: GraphView) => sprintTabName(view, viewDisplayName(view));
+  // On a phone the row is the view picker alone; a touch screen wider than one keeps the tabs and takes the title's
+  // "⌄": the "⌄" and its "새 보기 추가" are sheets there, the tabs' menus the desktop's popovers.
   const { phone: mobile, touch } = useSidebarLayout(true);
-  // Its tabs' "+" shows on a tablet once the row is pressed, as under the pointer (CSS).
+  // Its "+" shows under the pointer, kept until it goes out to something else, and on a tablet once the row is pressed (CSS).
+  usePointerStaysWithin(rootRef, !touch && !mobile);
   usePressShowsWithin(rootRef, touch && !mobile);
   // Whether every tab showed when last drawn: once some fold, they all show again only with more room (VIEW_TAB_ROOM).
   const allShown = useRef(true);
-  // A wiki's views are its picker alone, on the toolbar's row (Notion's, seen 2026-11-11).
+  // A wiki's views are its picker alone, on the toolbar's row.
   const projected = mobile || wiki ? { visible: [], overflow: snapshot.views.map(({ id }) => id), collapsed: true }
-    : visibleDatabaseViewTabs(snapshot.views, snapshot.activeView.id, availableWidth, VIEW_TAB_ROOM, tabDisplay, tabWidth, allShown.current);
+    : drawnTabs.tabs(snapshot.views, snapshot.activeView.id, availableWidth, foldName, allShown.current);
   useLayoutEffect(() => { allShown.current = !projected.collapsed && projected.overflow.length === 0; });
   const visible = projected.visible.flatMap((id) => snapshot.views.find((view) => view.id === id) ?? []);
   const overflow = projected.overflow.flatMap((id) => snapshot.views.find((view) => view.id === id) ?? []);
@@ -254,7 +252,7 @@ export function DatabaseViewTabs({
   }
 
   function openMenu(kind: NonNullable<MenuState>["kind"], element: HTMLElement, viewId?: string) {
-    menuTriggerRef.current = element; goneTabRef.current = null;
+    menuTriggerRef.current = element; goneTabRef.current = null; pressedList.current = false;
     const anchor = popoverRectOf(element)!;
     setMenu((kind === "view" || kind === "title") && viewId ? { kind, viewId, anchor } : { kind: kind as "add" | "overflow" | "titleAdd", anchor });
   }
@@ -264,9 +262,8 @@ export function DatabaseViewTabs({
     void run(`view:select:${view.id}`, (owner) => operations.selectView(view, owner));
   }
 
-  // A view made shows at once, chosen on the press's own frame, and is saved
-  // behind it; `made` follows it once, from the
-  // adapter as it shows it, else (a list that shows it only once saved) then.
+  // A view made shows at once, chosen on the press's own frame, and is saved behind it; `made` follows it once,
+  // from the adapter as it shows it, else (a list that shows it only once saved) then.
   function makeView(requestKey: string, type: GraphViewType, made: (created: GraphView) => void) {
     let shown = false;
     const show = (created: GraphView) => { if (!shown) { shown = true; made(created); } };
@@ -281,8 +278,7 @@ export function DatabaseViewTabs({
     setMenu(null);
     makeView(`view:create:${type}`, type, (created) => {
       createdViewFocusRef.current = created.id;
-      // A new form asks about its questions instead, with no settings beside it, as Notion's (seen 2026-11-02);
-      // a new dashboard opens in Edit mode, ready for its first widget (seen 2026-11-03).
+      // A new form asks about its questions instead, with no settings beside it; a new dashboard opens in Edit mode.
       newViewSettings.current = type === "form" || type === "dashboard" ? null : created.id;
       if (type === "dashboard") markDashboardMade(created.id);
       selectView(created);
@@ -291,11 +287,11 @@ export function DatabaseViewTabs({
 
   // The view's settings, from its tab's "⋯": "보기 편집" opens them, "이름
   // 바꾸기" with its name chosen to type over, and "데이터베이스 ›" at its
-  // "데이터베이스" screen, as Notion's (seen 2026-10-11).
+  // "데이터베이스" screen.
   function openSettings(view: GraphView, nameFirst: boolean, database = false) {
     setMenu(null);
     if (view.id !== snapshot.activeView.id) selectView(view);
-    // The name chosen whole, as Notion's (seen 2026-11-03), what is typed from the press going in (focusOpenedField): the settings mount a few frames later, and the closing menu hands focus back to the tab first — the name takes it back for a few frames. Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440: the tab's 이름 바꾸기, "zboard" chosen whole and "q" typed over it (Leafen the same).
+    // The name chosen whole, what is typed from the press going in (focusOpenedField): the settings mount a few frames later, and the closing menu hands focus back to the tab first — the name takes it back for a few frames.
     const nameField = () => document.querySelector<HTMLInputElement>("[data-view-settings-name]");
     if (nameFirst) focusOpenedField(nameField, { select: true, from: 2, frames: 30 });
     window.requestAnimationFrame(() => {
@@ -325,42 +321,37 @@ export function DatabaseViewTabs({
     await run(`view:reorder:${view.id}`, (owner) => operations.updateViews(changed, owner, true));
   }
 
-  // The copy, "<name> (1)", shows at once with its settings open and its name
-  // chosen, as Notion's does (seen 2026-10-11).
-  // Its name and settings are written right after it and show with it.
+  // The copy, "<name> (1)" however many copies there are already (copyName), shows at once with its settings open and its name
+  // chosen. Its name and settings are written right after it and show with it.
   function duplicateView(view: GraphView) {
     setMenu(null);
-    const taken = new Set(snapshot.views.map(viewDisplayName));
-    let copies = 1;
-    while (taken.has(`${viewDisplayName(view)} (${copies})`)) copies += 1;
+    const name = copyName(viewDisplayName(view));
     makeView(`view:duplicate:${view.id}`, view.type, (created) => {
       createdViewFocusRef.current = created.id;
       void run(`view:duplicate-config:${created.id}`, (owner) => operations.updateViews(
-        [{ ...created, name: `${viewDisplayName(view)} (${copies})`, config: { ...view.config } }], owner));
+        [{ ...created, name, config: { ...view.config } }], owner));
       if (viewsReadOnly && !lockHeld) selectView(created);
       else openSettings(created, !viewsReadOnly);
     });
   }
 
-  // Notion asks before a view goes, and says it went (seen 2026-10-11). Its menu stays open under the question:
-  // kept when it is cancelled, and a views list stays open when its view is gone (seen 2026-11-05). A
-  // dashboard goes without asking, empty or with widgets (seen 2026-11-07).
+  // A view asks before it goes, and says it went. Its menu stays open under the question: kept when it is
+  // cancelled, and a views list stays open when its view is gone, a phone's too, its "보기 옵션" going back to it.
+  // A dashboard goes without asking.
   async function deleteView(view: GraphView) {
-    // A view that took no name of its own, its layout's, goes unnamed (Notion's "보기 삭제됨", seen 2026-11-06).
+    // A view that took no name of its own, its layout's, goes unnamed.
     const name = viewOwnName(view).trim();
     const asked = view.type === "form"
       ? { message: labels.deleteFormViewConfirm(viewDisplayName(view)), detail: labels.deleteFormViewDetail, confirmLabel: labels.deleteFormView, headline: true }
       : { message: labels.deleteViewConfirm, confirmLabel: labels.removeView };
     if (view.type !== "dashboard" && !await confirmAction({ ...asked, danger: true })) return;
     // Its tab's menu leaves the focus on the page, not on the tab going (the tab list would hand it to the
-    // one beside it, ringed by the next menu closed by a key), as Notion's (seen 2026-11-17 by a press).
+    // one beside it, ringed by the next menu closed by a key).
     goneTabRef.current = tabRefs.current.get(view.id) ?? null;
     // Gone from the views list, the list stays open with nothing in it focused, its search unringed, and the
-    // next letter typed goes nowhere, as Notion's (2026-11-15 in Chrome after the press only, by "⋯" › "보기
-    // 삭제" › "보기 제거": with no search, the row now in its place lit; with a search left without a result,
-    // a letter typed after it not reaching it; the 11-12 audit read the focus outside the field too).
+    // next letter typed goes nowhere.
     if (listActions?.viewId === view.id) setListActions(null);
-    else setMenu(current => current?.kind === "overflow" ? current : null);
+    else setMenu(current => current?.kind === "overflow" ? current : mobile && current?.kind === "view" ? { kind: "overflow", anchor: current.anchor } : null);
     const deleted = await run(`view:delete:${view.id}`, async (owner) => { await operations.deleteView(view, owner); return true; });
     if (deleted) notify(labels.viewDeleted(name), "success");
   }
@@ -378,33 +369,32 @@ export function DatabaseViewTabs({
   // A form's "양식 삭제" and "기존 데이터 소스 연결하기" ask here (lib/viewTabRequests).
   useViewTabRequests({ databaseId: dataSources?.databaseId, views: snapshot.views, readOnly: viewsReadOnly, atLimit: Boolean(atViewLimit), deleteView, createView });
 
-  // A view tab's "⋯", as Notion's (seen 2026-10-11): rename, how the tabs
-  // show, the view's settings and its database; its link, the view as a
-  // sidebar section (2026-11-03) — dimmed on the Sprint board, as is
-  // renaming its current sprint's view —, a linked source's own database or
-  // an inline database's own page, and its title hidden or shown wherever it
-  // has one (seen 2026-11-04); duplicate, and delete
-  // while the database has another view. Its "데이터베이스 ›" points the view
-  // at another data source, which Leafen's views don't do: it names the
-  // database, as the view settings do.
+  // A view tab's "⋯": rename, how the tabs show, the view's settings and its
+  // database; its link, the view as a sidebar section — dimmed on the Sprint
+  // board, as is renaming its current sprint's view, a linked source's own
+  // database or an inline database's own page, and its title hidden or shown
+  // wherever it has one; duplicate, and delete while the database has
+  // another view. Its "데이터베이스 ›" points the view at another data source,
+  // which Leafen's views don't do: it names the database, as the view
+  // settings do.
   function tabActions(view: GraphView): DatabaseViewAction[] {
     const inline = snapshot.placement === "inline" && !ownPage, titleHidden = view.config.showDataSourceTitle === false;
     const linked = dataSources?.linked.find(({ dataSourceId }) => dataSourceId === view.dataSourceId);
     const source = view.dataSourceId === snapshot.dataSource.id ? snapshot.dataSource.title
       : dataSources?.own.find(({ id }) => id === view.dataSourceId)?.title ?? linked?.title;
-    // A dashboard's opens alone from its toolbar's "⤢" only (Notion's, seen 2026-11-09).
+    // A dashboard's opens alone from its toolbar's "⤢" only.
     const opens = linked ? linked.href : inline && view.type !== "dashboard" ? fullPageHref : null;
     const shared: DatabaseViewAction[] = [
       ...(onCopyViewLink ? [{ id: "link", label: labels.copyViewLink, icon: <LinkIcon size="regular" />, act: () => { setMenu(null); onCopyViewLink(view.id); } }] : []),
-      // A form's, a chart's or a dashboard's view stays off the sidebar, its row shown faded (Notion's, seen 2026-11-06),
-      // as does a grouped view, a calendar or a map, its tip saying why (sidebarViewRefusal).
+      // A form's, a chart's or a dashboard's view stays off the sidebar, its row shown faded, as does a grouped view, a
+      // calendar or a map, its tip saying why (sidebarViewRefusal).
       ...(addToSidebar ? [{ id: "sidebar", label: labels.addViewToSidebar, icon: <MenuIcon size="regular" />,
         disabled: sprintBoard || view.type === "form" || view.type === "chart" || view.type === "dashboard" || sidebarViewRefusal(view) !== null,
         reason: sprintBoard ? undefined : sidebarRefusalLabel(sidebarViewRefusal(view), labels),
         act: () => { setMenu(null); addToSidebar(view); } }] : []),
       ...(opens ? [{ id: "fullPage", label: linked ? labels.openSourceDatabase : labels.openAsFullPage, icon: <ArrowUpRightIcon size="regular" />,
         act: () => { setMenu(null); router.push(opens); } }] : []),
-      // The database's title for all its tabs at once (databaseTitleShown.ts); a dashboard's from its settings alone (Notion's, seen 2026-11-09, inline and on its own page).
+      // The database's title for all its tabs at once (databaseTitleShown.ts); a dashboard's from its settings alone.
       ...(!pageTitleNamesSource && view.type !== "dashboard" ? [{ id: "title", label: titleHidden ? labels.showDataSourceTitle : labels.hideDataSourceTitle, icon: <EyeIcon size="regular" weight="regular" />,
         act: () => {
           setMenu(null);
@@ -419,7 +409,7 @@ export function DatabaseViewTabs({
       { id: "display", label: labels.showTabsAs, icon: <PaintBrushIcon size="regular" />, next: true, open: Boolean(displayRow),
         act: () => setDisplayRow(menuRef.current?.querySelector<HTMLElement>('[data-view-action="display"]') ?? null) },
       { id: "edit", label: labels.editView, icon: <SlidersIcon size="regular" />, act: () => openSettings(view, false) },
-      // A dashboard draws from its widgets' sources, naming none of its own (Notion's, seen 2026-11-06).
+      // A dashboard draws from its widgets' sources, naming none of its own.
       ...(view.type === "dashboard" ? [] :
         [{ id: "database", label: labels.database,
           meta: surfaceDataSourceName(dataSources, { id: view.dataSourceId, title: source }), metaLinked: Boolean(linked),
@@ -429,12 +419,12 @@ export function DatabaseViewTabs({
       { id: "duplicate", label: labels.duplicateView, icon: <Copy size="regular" />, grouped: true, disabled: Boolean(atViewLimit), reason: atViewLimit, act: () => void duplicateView(view) },
       ...(others ? [{ id: "delete", label: labels.deleteView, icon: <Trash size="regular" />, danger: true, act: () => void deleteView(view) }] : []),
     ];
-    // A wiki's view keeps its name, settings, link, copy and deleting (Notion's, seen 2026-11-11): no tabs to show, no other database.
+    // A wiki's view keeps its name, settings, link, copy and deleting: no tabs to show, no other database.
     return wiki ? actions.filter(({ id }) => WIKI_VIEW_ACTIONS.has(id)) : actions;
   }
 
-  // The chosen tab's menu for someone who can't edit the views, as Notion's
-  // (seen 2026-10-11): "다음과 같이 표시 ›" (theirs alone) and "보기 링크 복사";
+  // The chosen tab's menu for someone who can't edit the views: "다음과 같이 표시
+  // ›" (theirs alone) and "보기 링크 복사";
   // a published site's visitor has the link alone.
   function readerActions(view: GraphView): DatabaseViewAction[] {
     return [
@@ -445,11 +435,11 @@ export function DatabaseViewTabs({
     ];
   }
 
-  // The actions "⋯" beside the title gives a database's one view, as Notion's (seen 2026-10-11):
-  // its link and copy; the database — a linked source's own, "데이터 소스 보기" (seen 2026-11-04) —,
-  // its title, its icon and its pages' layout; hiding the title, for all its tabs (databaseTitleShown.ts).
-  // With several tabs, each with its own "⋯", the title's starts at the database (seen 2026-12-02, two
-  // and three tabs, inline and linked); a touch screen's "⌄" keeps them all (PhoneViewMenus).
+  // The actions "⋯" beside the title gives a database's one view:
+  // its link and copy; the database — a linked source's own, "데이터 소스 보기", its title, its icon and its
+  // pages' layout; hiding the title, for all its tabs (databaseTitleShown.ts). With several tabs, each
+  // with its own "⋯", the title's starts at the database; a touch screen's "⌄" keeps them all
+  // (PhoneViewMenus).
   function titleActions(view: GraphView) {
     const blockId = snapshot.block.id, viewRows = snapshot.views.length === 1 || mobile || touch;
     const layoutPageId = snapshot.dataSource.pageId ?? snapshot.layoutPageId;
@@ -467,7 +457,7 @@ export function DatabaseViewTabs({
         { id: "icon", label: labels.editIcon, icon: <SmileIcon size="small" />,
           act: () => { setMenu(null); requestInlineDatabase(blockId, "icon"); } },
       ] : []),
-      // An inline database's pages too, from the page it sits on (Notion's, seen 2026-10-24).
+      // An inline database's pages too, from the page it sits on.
       ...(signedIn && !viewsReadOnly && layoutPageId ? [{ id: "layout", label: labels.editLayout, icon: <PageLayoutIcon size="small" />,
         act: () => { setMenu(null); requestPageLayoutBuilder({ pageId: layoutPageId, dataSourceId: snapshot.dataSource.id }); } }] : []),
       { id: "hide", label: labels.hideTitle, icon: <EyeSlashIcon size="small" />, grouped: true,
@@ -478,9 +468,8 @@ export function DatabaseViewTabs({
     ];
   }
 
-  // A dragged tab takes the place of the tab it is dropped on, a step of ⌘Z as Notion's (seen 2026-11-12).
-  // A view tab drags along this database's tabs only and lands on the side
-  // of the tab it is dropped on.
+  // A dragged tab takes the place of the tab it is dropped on, a step of ⌘Z. A view tab drags along this
+  // database's tabs only and lands on the side of the tab it is dropped on.
   const tabsId = useId();
   const viewReorder = useDragReorder(`database-view-tab:${tabsId}`,
     (sourceId, targetId, side) => { void dropView(sourceId, targetId, side); }, { axis: "horizontal" });
@@ -506,7 +495,7 @@ export function DatabaseViewTabs({
     return (
       <div key={view.id} className={styles.viewTabWrap} data-view-tab-wrap data-active={active ? "true" : undefined}
         {...reorder} data-drag-over={reorder["data-drop-side"] ? "true" : undefined}
-        // Alt+←/→ moves a tab along, as dragging does: Notion's menu has no move rows.
+        // Alt+←/→ moves a tab along, as dragging does: the menu has no move rows.
         onKeyDownCapture={event => {
           if (viewsReadOnly || !event.altKey || event.metaKey || event.ctrlKey || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
           event.preventDefault(); event.stopPropagation();
@@ -523,22 +512,20 @@ export function DatabaseViewTabs({
 
   // Under what opened it, or over it where only that side has room. A touch
   // screen wider than a phone opens a view's own menu as the phone's "보기
-  // 옵션" sheet in its middle, and the row's "+" as "새 보기 추가", as
-  // Notion's iPad (seen 2026-11-14 at 834: the views' list a popover, a
-  // view's "⋯", its chosen tab and the "+" sheets).
+  // 옵션" sheet in its middle, and the row's "+" as "새 보기 추가". The "N개 더 보기" list a press opened leaves the focus on the page as it closes.
   const sheetMenu = Boolean(menu) && (mobile || (touch && menu?.kind !== "overflow"));
   const menuPlace = usePopoverPlacement(
     menuRef, menu && !sheetMenu ? (size, viewport) => placeAround(menu.anchor, size, viewport, { gap: 4 }) : null, [menu], undefined,
     { kind: "menu", onEscape: () => setMenu(null), onOutsidePress: () => setMenu(null), returnFocusRef: menuTriggerRef, inside: () => [menuTriggerRef.current],
-      shouldRestoreFocus: () => !goneTabRef.current || goneTabRef.current !== menuTriggerRef.current },
+      shouldRestoreFocus: () => !pressedList.current && (!goneTabRef.current || goneTabRef.current !== menuTriggerRef.current) },
   );
   const listView = menu?.kind === "overflow" && listActions ? snapshot.views.find(({ id }) => id === listActions.viewId) : undefined;
   // A wiki's database takes no other data source; its Home leads its views.
   const addSource = !wiki && !viewsReadOnly && dataSources && !dataSources.readOnly ? () => { setMenu(null); void run("source:add", () => dataSources.add()); } : undefined;
-  // A touch screen offers no form, as its sheets (Notion's iPad, seen 2026-11-14 at 834: ten layouts five to a row under "새 보기").
+  // A touch screen offers no form, as its sheets.
   const addTypes = wiki ? WIKI_ADD_VIEW_TYPES : touch ? PHONE_ADD_VIEW_TYPES
     : databaseLinksSource(snapshot.block, snapshot.dataSource.id) ? LINKED_ADD_VIEW_TYPES : ADD_VIEW_TYPES;
-  // Ten layouts, without the form, go five to a row; eleven four (Notion's, seen 2026-10-30 and 2026-11-11).
+  // Ten layouts, without the form, go five to a row; eleven four.
   const addWide = !addTypes.includes("form");
   const lead: ViewListLead | undefined = wiki && { id: WIKI_HOME_VIEW_ID, label: wiki.homeLabel, icon: <FileText pixels={20} aria-hidden="true" />,
     current: false, index: wiki.homeIndex, onSelect: () => { setMenu(null); wiki.chooseHome(); }, actionsOpen: listActions?.viewId === WIKI_HOME_VIEW_ID,
@@ -546,10 +533,9 @@ export function DatabaseViewTabs({
   const activeMenuView = menu?.kind === "view" || menu?.kind === "title"
     ? snapshot.views.find(({ id }) => id === menu.viewId)
     : undefined;
-  // A phone's are Notion's sheets (seen 2026-10-24 at 375px): the title's
-  // "⌄" holds "새 보기 추가" first; a reader keeps its link and database; a
-  // visitor's list has the views alone, no "⋯" (Notion's published database
-  // in iOS Safari, seen 2026-11-11).
+  // A phone's are sheets (at 375px): the title's "⌄" holds "새 보기 추가" first; a reader keeps its link and
+  // database; a locked database's list (its tabs opening no menu) and a visitor's have the views alone, no "⋯",
+  // a published database's in iOS Safari too.
   const phoneTitleActions = (view: GraphView) => viewsReadOnly
     ? titleActions(view).filter(({ id }) => id === "link" || id === "database")
     : [{ id: "add", label: labels.addNewView, icon: <Plus size="small" />, disabled: Boolean(atViewLimit), reason: atViewLimit,
@@ -557,7 +543,7 @@ export function DatabaseViewTabs({
       ...titleActions(view)];
   const phoneMenus = menu && sheetMenu ? (
     <PhoneViewMenus kind={menu.kind} view={activeMenuView} views={snapshot.views} activeId={snapshot.activeView.id} addTypes={PHONE_ADD_VIEW_TYPES} lead={lead} wide={!mobile}
-      titleActions={phoneTitleActions} viewActions={(view) => !viewsReadOnly ? tabActions(view) : signedIn ? readerActions(view) : []}
+      titleActions={phoneTitleActions} viewActions={(view) => !viewsReadOnly ? tabActions(view) : signedIn && snapshot.readOnly ? readerActions(view) : []}
       onDisplay={setTabDisplay} onSelect={selectView} onCreate={viewsReadOnly ? undefined : (type) => void createView(type)}
       onAddSource={addSource} addDisabled={Boolean(atViewLimit)}
       onOpen={(kind, viewId) => setMenu((current) => current && ((kind === "view" || kind === "title") && viewId
@@ -606,7 +592,7 @@ export function DatabaseViewTabs({
           {open => <DatabaseViewActionChoices open={open} label={labels.openActions(viewDisplayName(listView))}
             actions={viewsReadOnly ? readerActions(listView) : tabActions(listView)} />}
         </DatabaseViewActionsBeside>}
-        {/* Home's "⋯" holds "이름 바꾸기" alone (Notion's, seen 2026-11-11). */}
+        {/* Home's "⋯" holds "이름 바꾸기" alone. */}
         {menu.kind === "overflow" && wiki && lead && listActions?.viewId === WIKI_HOME_VIEW_ID && <DatabaseViewActionsBeside anchor={listActions.anchor}
           onClose={() => setListActions(null)}>
           {open => <DatabaseViewActionChoices open={open} label={labels.openActions(lead.label)} actions={[{ id: "rename", label: labels.renameView,
@@ -629,11 +615,11 @@ export function DatabaseViewTabs({
   ) : null;
 
   // Over the title, "+" adds a view and "⋯" opens the view's actions, shown
-  // while the pointer is on the row, as Notion's (seen 2026-10-10); a row
-  // narrowed to its few tools keeps "+" alone (CSS, seen 2026-11-11).
+  // while the pointer is on the row; a row narrowed to its few tools keeps
+  // "+" alone (CSS).
   // With several tabs "⋯" alone, in the slot after the title its view gives (DatabaseTitleToolsSlot), and under a lock
-  // alone (lockHeldTitleActions); a touch screen's title has one "⌄" after it, as Notion's phone and iPad.
-  const titleTools = mobile || touch ? titleChevron : (!viewsReadOnly || lockHeld) && !layoutTab ? <DatabaseTitleTools addLabel={labels.addNewView}
+  // alone (lockHeldTitleActions); a touch screen's title has one "⌄" after it.
+  const titleTools = mobile || touch ? titleChevron : (!viewsReadOnly || lockHeld) && !layoutTab ? <DatabaseTitleTools addLabel={labels.addView} addTip={labels.addNewView}
     actionsLabel={labels.collectionActions} addOpen={menu?.kind === "titleAdd"} actionsOpen={menu?.kind === "title"}
     onAdd={titleRow && !viewsReadOnly ? (opener) => openMenu("titleAdd", opener) : undefined} onActions={(opener) => openMenu("title", opener, snapshot.activeView.id)} /> : null;
   if (titleRow) return <>{titleTools}{layer}</>;
@@ -646,7 +632,7 @@ export function DatabaseViewTabs({
           if ((event.target as Element).closest("[data-view-tab]")) tabListProps.onFocus?.(event);
           else tabsState.selectionManager.setFocused(false);
         }}
-        // The arrow keys move between no tabs and choose no view, as Notion's (seen 2026-11-15 twice: → on a tab).
+        // The arrow keys move between no tabs and choose no view.
         onKeyDown={undefined}>
         {visible.map(tab)}
         {projected.collapsed ? (
@@ -655,16 +641,16 @@ export function DatabaseViewTabs({
         ) : overflow.length > 0 && (
           <div className={`${styles.viewTabWrap}`} data-view-overflow-wrap>
             <button type="button" className={`${styles.viewTab} ${styles.viewOverflowButton}`} aria-haspopup="menu" aria-expanded={menu?.kind === "overflow"}
-              data-press-keeps-focus onClick={(event) => openMenu("overflow", event.currentTarget)}>
+              data-press-keeps-focus onClick={(event) => { openMenu("overflow", event.currentTarget); pressedList.current = event.detail > 0; }}>
               <span>{labels.moreViews(overflow.length)}</span>
             </button>
           </div>
         )}
-        {/* With "N개 더 보기" the list holds "+ 새 보기" instead, as Notion's (seen 2026-10-11);
-            otherwise a round "+" after the tabs while the pointer is over them (seen 2026-11-01). */}
+        {/* With "N개 더 보기" the list holds "+ 새 보기" instead;
+            otherwise a round "+" after the tabs while the pointer is over them. */}
         {!viewsReadOnly && !projected.collapsed && overflow.length === 0 && (
           <div className={styles.addViewWrap}>
-            <button type="button" className={styles.addView} aria-label={labels.addView} title={labels.addView} aria-haspopup="dialog"
+            <button type="button" className={styles.addView} aria-label={labels.addView} title={labels.addNewView} aria-haspopup="dialog"
               aria-expanded={menu?.kind === "add"} data-add-view-opener data-press-keeps-focus onClick={(event) => openMenu("add", event.currentTarget)}>
               <Plus size="small" />
             </button>

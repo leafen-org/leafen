@@ -26,6 +26,10 @@ func publicMutationRouteError(event *core.RequestEvent, err error, stage string)
 		return answer
 	}
 	switch {
+	case errors.Is(err, errPublicMutationLastFullAccess):
+		// A private page's owner keeping full access for nobody else, its own
+		// code so a screen says what to do first (page_private_owner_role.go).
+		return apiError(event, http.StatusBadRequest, errorCodePublicMutationLastFullAccess, publicMutationRefusalMessage(err))
 	case errors.Is(err, errPublicMutationInvalid):
 		// The fields it is about, each with why, so the share window says
 		// why under the field (public_mutation_refusals.go).

@@ -47,7 +47,9 @@
     "remove": "Odstrániť",
     "clearChosen": "Vymazať",
     "noPages": "Žiadne výsledky",
-    "unchoose": "Odstrániť {{name}}"
+    "unchoose": "Odstrániť {{name}}",
+    "sheet": "Filtre",
+    "sortBy": "Zoradiť podľa"
   },
   "date": {
     "today": "Dnes",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Otvoriť na novej karte",
-    "copyLink": "Kopírovať odkaz",
     "commandSearch": "Rýchle vyhľadávanie",
     "commandSearchEdit": "Kliknutím upravíte skratku",
     "commandSearchTipHeader": "Vyhľadávanie kdekoľvek",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Žiadne výsledky",
-    "inTrash": "Niektoré výsledky sa môžu nachádzať v odstránených stránkach",
+    "inTrash": "Odstránené stránky môžu obsahovať to, čo hľadáte.",
     "searchTrash": "Prehľadať odstránené stránky"
   },
   "visits": {
@@ -124,15 +125,8 @@
     "database": "Databáza",
     "databasePage": "Databáza"
   },
-  "copiedResultLink": "Odkaz na výsledok bol skopírovaný do schránky",
-  "newTab": {
-    "placeholder": "Otvoriť na novej karte…",
-    "newPage": "Nová stránka",
-    "card": {
-      "badge": "Nastavenia",
-      "breadcrumb": "Leafen / Vytvoriť novú stránku",
-      "title": "Vytvoriť novú stránku",
-      "description": "Vytvoriť novú stránku Leafen"
-    }
-  }
+  "moreFiles_one": "a {{count}} ďalší",
+  "moreFiles_few": "a {{count}} ďalšie",
+  "moreFiles_many": "a {{count}} ďalších",
+  "moreFiles_other": "a {{count}} ďalších"
 }

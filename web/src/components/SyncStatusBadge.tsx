@@ -21,7 +21,10 @@ import { serverAwayBeforeAnsweredMs } from "@/lib/serverAnswers";
 import { showOfflinePill, useOfflineShownInPlace } from "@/lib/offlinePill";
 import { toastPlacementTarget } from "@/lib/toastStackView";
 import { useOfflineNoticeRoom } from "@/lib/offlineNoticeRoom";
+import { usePhoneToolsRoom } from "@/lib/phoneToolsRoom";
 import { useAddressNotLeafen } from "@/lib/addressNotLeafen";
+import { dlpHeldNoticeWords, type DLPHeldPage } from "@/lib/dlpHeldText";
+import { useToastMessageShown } from "@/lib/productToast";
 
 // Connection trouble shows only once it has lasted this long; a blip that
 // heals sooner shows nothing. Once shown it stays a moment, so it doesn't
@@ -33,7 +36,7 @@ const MIN_SHOWN_MS = 3_000;
 /**
  * One calm notice for a lost connection, whether the browser is offline, the
  * server can't be reached, live editing dropped or sending kept failing. A
- * lost connection shows as Notion's, "오프라인" in the top bar (offlinePill.ts),
+ * lost connection shows as "오프라인" in the top bar (offlinePill.ts),
  * where the toasts at the window's foot never cover it (2026-11-12: one over
  * a window covered this notice there); with no bar drawn, and for what only
  * Leafen says (a send failing with the connection up, a server restored,
@@ -41,10 +44,14 @@ const MIN_SHOWN_MS = 3_000;
  * here, "다시 시도" and a close button. Closed, it stays away until the
  * connection comes back and is lost again. On a phone it stands over every
  * window and sheet, which keep its room at their foot (offlineNoticeRoom.ts).
+ * A page whose text waits for a term the organization blocks says so in the
+ * bar ("저장 안 됨"); with no bar drawn — a phone's — it says so here while
+ * the page's own notice is closed, and pressed says that notice again.
  */
 export default function SyncStatusBadge({
   bounds,
   degraded,
+  held = null,
   realtimeLost,
   readOnly = false,
   serverRefuses = null,
@@ -53,6 +60,8 @@ export default function SyncStatusBadge({
 }: {
   bounds: SyncStatusBounds;
   degraded: boolean;
+  /** The page's text waits here for a term the organization blocks: no lost connection, the bar says why. */
+  held?: DLPHeldPage | null;
   realtimeLost: boolean;
   /** The page shown can only be read here: there is nothing of its to send. */
   readOnly?: boolean;
@@ -76,6 +85,7 @@ export default function SyncStatusBadge({
     setDrawn(element);
   }, []);
   useOfflineNoticeRoom(drawn);
+  usePhoneToolsRoom(drawn);
   // A server whose data was replaced refuses this device's changes on
   // purpose (dataEpoch.ts): what stopped is said as that, not as a lost
   // connection (2026-10-16: both showed while the server was up), and the
@@ -106,8 +116,7 @@ export default function SyncStatusBadge({
 
   // Only trouble seen counts: a tab in the background whose connection
   // dropped there and comes back on its own once it is in front again says
-  // nothing (2026-11-06: brought forward after minutes, it showed the notice
-  // for a few seconds; Notion's shows none). It waits its time once seen.
+  // nothing. It waits its time once seen.
   const [visible, setVisible] = useState(() => typeof document === "undefined" || document.visibilityState !== "hidden");
   useEffect(() => {
     const update = () => setVisible(document.visibilityState !== "hidden");
@@ -228,7 +237,7 @@ export default function SyncStatusBadge({
         }
         // A count told inside a press (a row made, a line typed) is drawn after
         // the frame that shows the press, not in it as the press's own: three
-        // more drawings in a table's "+ 새 페이지" (2026-11-15).
+        // more drawings in a table's "+ 새 페이지".
         startTransition(() => setPending(admittedPending));
         requestReconcile();
       } catch (error) {
@@ -282,11 +291,32 @@ export default function SyncStatusBadge({
   // place that says the connection is lost says so — the bar's "오프라인" and the sidebar's cloud too,
   // which a desktop page shows in place of this notice.
   const addressGone = useAddressNotLeafen();
+  // A page whose text waits for a term the organization blocks says so in
+  // the same place, at once, as long as nothing else is wrong: why it waits
+  // and, pressed, its notice again — not "offline" (the hold once read as a
+  // lost connection, promising to sync once back).
+  const heldMark = held && !trouble ? held : null;
   useEffect(() => {
-    showOfflinePill(pillShown ? { pending, readOnly, addressGone, retrying, retry } : null, knownLost);
-  }, [addressGone, knownLost, pending, pillShown, readOnly, retry, retrying]);
+    showOfflinePill(pillShown ? { pending, readOnly, addressGone, retrying, retry }
+      : heldMark ? { pending, readOnly, addressGone: false, held: { line: heldMark.line }, retrying: false, retry: heldMark.sayAgain } : null, knownLost);
+  }, [addressGone, heldMark, knownLost, pending, pillShown, readOnly, retry, retrying]);
   useEffect(() => () => showOfflinePill(null), []);
+  // With no bar to say it (a phone's has no "저장 안 됨"), the held page says
+  // so here once its notice is closed: it stays until the term is out, with
+  // no ×, as the bar's does (2026-12-09: on a phone the notice closed left
+  // nothing saying the page wasn't saved until the next edit was held).
+  const heldNoticeShown = useToastMessageShown(heldMark ? dlpHeldNoticeWords(heldMark.line) : "");
 
+  if (heldMark && !inBar) {
+    if (heldNoticeShown) return null;
+    return (
+      <div ref={place} className={styles.badge} data-testid="sync-status-badge" data-sync-status-held data-react-aria-top-layer="true" role="status">
+        <span aria-hidden className={styles.dot} />
+        <span className={styles.label} data-sync-status-label>{t("syncStatusBadge:heldNotice")}</span>
+        <button type="button" className={styles.retry} onClick={heldMark.sayAgain}>{t("syncStatusBadge:heldShowNotice")}</button>
+      </div>
+    );
+  }
   if (!shown || dismissed) return null;
   if (restored && !offline && questionShown) return null;
   if (lostMark && inBar) return null;

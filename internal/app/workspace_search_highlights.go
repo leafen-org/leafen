@@ -11,9 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Where a highlight is cut it says "...", three full stops, as Notion's do
-// (seen 2026-11-11); how much of its line it shows is
-// workspaceSearchHighlightWindow's.
+// Where a highlight is cut it says "...", three full stops; how much of
+// its line it shows is workspaceSearchHighlightWindow's.
 const (
 	workspaceSearchHighlightCut = "..."
 	// workspaceSearchHighlightBesideRunes bounds the row's line a read of
@@ -22,15 +21,13 @@ const (
 )
 
 // readWorkspaceSearchHighlights lists the lines of a found page that hold its
-// keywords, for the highlights shown beside the results, as Notion's search
-// does (seen 2026-09-30): up to 14, the heaviest first
-// (workspace_search_weight.go) and the rest in reading order, leaving out
-// the line the result's row shows, given as "line" (seen 2026-11-11: beside
-// "w398 many 01 zintharo" its lines 02 to 15 of 40; beside line 30 of
-// another, lines 01 to 14; 2026-11-14: for "korvan delmire", "korvan
-// delmire together" before "korvan alone first", which comes first in the
-// page, and for "lumbrask pevrillo", "lumbrask then pevrillo apart" before
-// "lumbrask pevrillo joined", which comes first). A page search
+// keywords, for the highlights shown beside the results: up to 14, the
+// heaviest first (workspace_search_weight.go) and the rest in reading
+// order, leaving out the line the result's row shows, given as "line"
+// (beside "w398 many 01 zintharo" its lines 02 to 15 of 40; beside line 30
+// of another, lines 01 to 14; for "korvan delmire", "korvan delmire
+// together" before "korvan alone first", which comes first in the page).
+// A page search
 // wouldn't show the reader has none, and a sub-page's line closed to the
 // reader is none of them (workspace_search_reader.go).
 func readWorkspaceSearchHighlights(event *core.RequestEvent) error {
@@ -92,9 +89,8 @@ func readWorkspaceSearchHighlights(event *core.RequestEvent) error {
 	body := entry.Body
 	// A wiki or a full-page database whose name holds every keyword has no
 	// line in its row (searchWorkspace), nor highlights: its preview shows
-	// the page itself, as Notion's does (seen 2026-11-11: "vorquen" beside
-	// the wiki "W383 Vorquen wikitwo" shows its home, not its lines holding
-	// "vorquen").
+	// the page itself ("vorquen" beside the wiki "W383 Vorquen wikitwo" shows
+	// its home, not its lines holding "vorquen").
 	titleAll, _ := workspaceSearchMatchFor(foldSearchText(query)).Keywords.match(entry.Title)
 	if err == nil && entry.Named && titleAll {
 		return event.JSON(http.StatusOK, response)
@@ -102,9 +98,9 @@ func readWorkspaceSearchHighlights(event *core.RequestEvent) error {
 	plainQuery := workspaceSearchPlainText(foldSearchText(query))
 	// Nor, beside a page whose title holds every keyword, its sub-pages'
 	// titles: as its row shows none (searchPassageWithoutSubPages), its
-	// preview shows the page itself where they were all it had, as Notion's
-	// (seen 2026-11-14: "w925qx" beside "w925qx 부모 가" shows its
-	// paragraph "평범한 문단", not its sub-page "w925qx 자식 가").
+	// preview shows the page itself where they were all it had ("w925qx"
+	// beside "w925qx 부모 가" shows its paragraph "평범한 문단", not its sub-page
+	// "w925qx 자식 가").
 	answer := func(highlights []string) error {
 		if titleAll && len(highlights) > 0 {
 			sub, err := searchSubPageTitles(event.App, pageID)
@@ -122,7 +118,13 @@ func readWorkspaceSearchHighlights(event *core.RequestEvent) error {
 			}
 			highlights = slices.DeleteFunc(highlights, func(line string) bool { return shown[line] })
 		}
-		response.Highlights = highlights
+		response.Highlights, response.Forms = highlights, workspaceSearchForms(plainQuery, highlights...)
+		// Each line under the file it came from (workspace_search_file_match.go).
+		files, err := workspaceSearchHighlightFiles(event.App, pageID, highlights)
+		if err != nil {
+			return workspaceSearchInternalError(event, err, persistentReadWorkspaceSearch, "highlights-files", errorCodeWorkspaceSearchFailed, "Couldn't search.")
+		}
+		response.Files = files
 		return event.JSON(http.StatusOK, response)
 	}
 	if err == nil {
@@ -289,22 +291,16 @@ func (picker *workspaceSearchHighlightPicker) picked() []string {
 // workspaceSearchHighlights picks the lines holding a keyword — a block's
 // own lines joined, as a result's line joins them
 // (workspace_search_passage.go) — each the part of it its first keyword
-// shows (workspaceSearchHighlightWindow). As Notion's do, a highlight starts
+// shows (workspaceSearchHighlightWindow). A highlight starts
 // with "..." unless a keyword starts it, and ends with them unless a keyword
-// ends it, of a text line, a sub-page's or a wiki page's alike (seen
-// 2026-11-11: "...w388 tail brindavo", "...W388 sub Brindavo", "brindavo"
+// ends it, of a text line, a sub-page's or a wiki page's alike
+// ("...w388 tail brindavo", "...W388 sub Brindavo", "brindavo"
 // and "talquiren c001 … c034...", but "...w398 line 02 zintharo" and
 // "...w388 dot brindavo...."); a line shown to its end has them a space
 // after it when a later line of the page weighs more, the row's own line
-// too, whatever it ends with (seen 2026-11-14 on fourteen synthetic pages:
-// "...a1 first qeltharn line before ..." and "...p1 qeltharn ends with
-// dot. ..." before the row's heavier line, "...e3 qeltharn light after
-// ..." after it but before "e4 qeltharn and qeltharn medium after", which
-// shows "...e4 qeltharn and qeltharn medium after..." with none heavier
-// after it, as "...a4 third qeltharn line after..." and "...p5 qeltharn
-// after dot...."; for "qeltharn vossimer", "...q1 qeltharn only here ..."
-// before "q2 qeltharn vossimer joined", heavier by its keywords); a cut
-// one has none ("... n018...").
+// too, whatever it ends with ("...a1 first qeltharn line before ..."
+// before the row's heavier line; "...e4 qeltharn and qeltharn medium
+// after..." with none heavier after it); a cut one has none ("... n018...").
 func workspaceSearchHighlights(body, plainQuery, beside string) []string {
 	picker := newWorkspaceSearchHighlightPicker(plainQuery, beside)
 	for _, line := range strings.Split(body, "\n") {
@@ -367,7 +363,7 @@ func workspaceSearchHighlight(line string, terms workspaceSearchTerms) (workspac
 
 // workspaceSearchAtKeyword is whether a highlight's edge, its start (0) or
 // its end (1), is a keyword's: "Morvenal4291" for "morvenal" ends with none
-// (seen 2026-11-11: "...w398 e Morvenal4291...").
+// ("...w398 e Morvenal4291...").
 func workspaceSearchAtKeyword(places [][2]int, at, edge int) bool {
 	for _, place := range places {
 		if place[edge] == at {

@@ -315,6 +315,12 @@ func joined(expression ast.Expr, op token.Token) []ast.Expr {
 func refuses(block *ast.BlockStmt) bool {
 	for _, statement := range block.List {
 		switch statement := statement.(type) {
+		case *ast.ExprStmt:
+			// An Admin API body keeping a fault for its one refusal
+			// (body.RefuseField(…), notion_admin_api_body.go).
+			if call, isCall := statement.X.(*ast.CallExpr); isCall && adminBodyRefusal(call) {
+				return true
+			}
 		case *ast.ReturnStmt:
 			for _, result := range statement.Results {
 				if refusal(result) {

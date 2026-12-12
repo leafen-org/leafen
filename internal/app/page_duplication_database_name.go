@@ -7,26 +7,24 @@ import (
 )
 
 // A full-page database copied as a page is named as its page's copy is, its
-// name's formatting kept on the words the copy keeps, as Notion's copy does
-// (seen 2026-11-09: "Name (1)", " (1)" plain, the database's and its
-// source's name alike): the one source its page names takes the copy's name
+// name's formatting kept on the words the copy keeps ("Name (1)", " (1)"
+// plain, the database's and its source's name alike): the one source its
+// page names takes the copy's name
 // (full_page_database_name.go), and a database its page names keeps its
 // formatting on its block (database_page_name_spans.go). One of two or more
 // sources of its own, which its page names apart from them, keeps its own
-// name, or none, and numbers each source instead, as Notion's copy does
-// (seen 2026-11-30 in Chrome, from its parent page's block menu and its own
-// top bar, with and without its content, made by hand and through the API:
-// "D" of "A" and "B" copied as "D" of "A (1)" and "B (1)"; one without a
-// name of its own copied without one, read "A (1) and B (1)").
+// name, or none, and numbers each source instead ("D" of "A" and "B" copied
+// as "D" of "A (1)" and "B (1)"; one without a name of its own copied
+// without one, read "A (1) and B (1)"), however it is copied.
 
 // pageDuplicationCopyTitle is a page's copy's name: its own, numbered as a
 // copy (duplicateCopyTitle) when numbered asks. A full-page database whose own
 // sources are all in the trash keeps its name: the copy takes none of them
-// (database_copy_trash.go), and Notion's copy of it is unnumbered too (seen
-// 2026-11-30, from its parent page's block menu and from its own top bar).
+// (database_copy_trash.go), so its copy is unnumbered too, from its parent
+// page's block menu and from its own top bar alike.
 // One its page names apart from its several sources keeps its name too, its
 // sources taking the numbers (pageDuplicationSourceName). A linked database
-// page is numbered as any page, as Notion's.
+// page is numbered as any page.
 func pageDuplicationCopyTitle(app core.App, page *core.Record, numbered bool) (string, error) {
 	title := page.GetString("title")
 	if !numbered {
@@ -56,13 +54,16 @@ type pageDuplicationRoot struct {
 
 // pageDuplicationNumbered reports whether a copy is numbered as one made in
 // its workspace is (pageDuplicationCopyTitle): not sent to another workspace
-// nor carried by a copy of other blocks.
+// nor carried by a copy of other blocks (pageCopyNumbered).
 func pageDuplicationNumbered(app core.App, job storedPageDuplicationJob) (bool, error) {
 	if job.SourceWorkspaceID != "" {
 		return false, nil
 	}
 	placeholder, err := pageDuplicationPlaceholder(app, job.ID)
-	return placeholder == "", err
+	if err != nil {
+		return false, err
+	}
+	return pageCopyNumbered(app, placeholder)
 }
 
 // loadPageDuplicationRoot is the copied root's naming; err is it not read,

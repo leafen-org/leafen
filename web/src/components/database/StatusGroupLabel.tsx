@@ -10,10 +10,9 @@ const MARKS = { todo: StatusToDoIcon, inProgress: StatusInProgressIcon, complete
 const accent = (color?: string) => `var(--c-accent-${color && color !== "default" ? color : "gray"})`;
 
 /**
- * A status group's name where a view shows a status by its groups, as
- * Notion's table, board and grouping settings do (seen 2026-10-24 at 1280
- * and 375px): no chip, the group's 20px mark and then its name, both in the
- * group's colour, weight 500.
+ * A status group's name where a view shows a status by its groups, board
+ * and grouping settings do: no chip, the group's 20px mark and then its
+ * name, both in the group's colour, weight 500.
  */
 export function StatusGroupLabel({ stage, color, label }: { stage: StatusStage; color?: string; label: string }) {
   const Mark = MARKS[stage];
@@ -26,8 +25,8 @@ export function StatusGroupLabel({ stage, color, label }: { stage: StatusStage; 
 }
 
 /**
- * A status option's group title, as Notion's (seen 2026-10-24): a 20px pill
- * with an 8px dot in the option's colour 7px in, the name 5px after it.
+ * A status option's group title: a 20px pill with an 8px dot in the option's
+ * colour 7px in, the name 5px after it.
  */
 function StatusOptionChip({ color, label }: { color?: string; label: string }) {
   return (

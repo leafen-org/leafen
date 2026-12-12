@@ -16,4 +16,11 @@
   font-size: 22px;
   font-weight: 600;
   letter-spacing: 0.08em;
+  /* One piece on any phone width: never broken at its hyphens. */
+  white-space: nowrap;
+}
+
+/* The code where a language's steps still repeat it: one piece, never broken at its hyphens. */
+.inlineCode {
+  white-space: nowrap;
 }

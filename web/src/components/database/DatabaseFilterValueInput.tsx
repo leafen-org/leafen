@@ -16,7 +16,7 @@ import { DateFilterDayChoice } from "./DateFilterDayChoice";
 import { isRelativeFilterDay } from "@/shared/database/queryRelativeDate.mjs";
 import { RelativeDateFilterValueInput } from "./RelativeDateFilterValueInput";
 import { NumberTextInput } from "./NumberTextInput";
-import { NotionSelect, type NotionSelectOption } from "./NotionSelect";
+import { MenuSelect, type MenuSelectOption } from "./MenuSelect";
 import { OptionFilterRuleValue } from "./DatabaseOptionFilterChoices";
 import { NUMERIC_ROLLUP_FUNCTIONS } from "./databaseFilterLabels";
 import { RELATIVE_SPRINTS, relativeSprintOf, sprintFilterValue, type RelativeSprint } from "@/shared/database/queryFilterPolicy";
@@ -54,7 +54,7 @@ export function DatabaseFilterValueInput({
   databaseProperties: readonly DbProperty[];
   snapshot: DatabaseFilterSnapshot;
   onChange: (value: unknown) => void;
-  /** A typed value's empty words: "값 입력" in a pill's editor, "값" in an advanced filter's row (Notion's, seen 2026-11-03). */
+  /** A typed value's empty words: "값 입력" in a pill's editor, "값" in an advanced filter's row. */
   placeholder?: string;
   /** A typed value's field's look where its holder draws it bare (a phone's sheet row). */
   inputClassName?: string;
@@ -63,7 +63,7 @@ export function DatabaseFilterValueInput({
   if (prop.type === "checkbox") return <CheckboxFilterValue label={prop.name} value={value} onChange={onChange} />;
 
   if (prop.type === "select" || prop.type === "status" || prop.type === "multi_select") {
-    // As many options as wanted, a rule the API made with several too (Notion's, seen 2026-11-11).
+    // As many options as wanted, a rule the API made with several too.
     return <OptionFilterRuleValue property={prop} value={value} onChange={onChange} />;
   }
 
@@ -100,9 +100,9 @@ export function DatabaseFilterValueInput({
     if (operator === "relative_to_today") {
       return <RelativeDateFilterValueInput label={prop.name} value={value} onChange={onChange} />;
     }
-    // One "범위 선택 ⌄" field opening the days and a calendar, as Notion's (seen 2026-11-11).
+    // One "범위 선택 ⌄" field opening the days and a calendar.
     if (operator === "is_between") return <DateRangeFilterField label={prop.name} value={value} onChange={onChange} />;
-    // A day of its own or one named from today, as Notion's "사용자 지정 날짜 ⌄", the day its own field (seen 2026-11-11, 2026-11-12).
+    // A day of its own or one named from today, the day its own field.
     return (
       <span className={styles.dateDayValue} data-date-day-value="">
         <DateFilterDayChoice label={prop.name} value={value} onChange={onChange} />
@@ -140,17 +140,16 @@ const CLEAR_CHECKBOX = "clear";
 const CHECKBOX_MENU = { width: 220, maxHeight: 270, gap: 0 };
 
 /**
- * A checkbox rule's value, as Notion's (seen 2026-11-12): a button showing
- * the 16px box as a cell does, ticked blue or ringed, or "값 선택" in gray
- * with none; its 220px list right under it, its first row lit, "체크 표시되지
- * 않음" and "체크 표시됨" with the chosen one ticked, and under a line
- * "지우기" while one is chosen.
+ * A checkbox rule's value: a button showing the 16px box as a cell does,
+ * ticked blue or ringed, or "값 선택" in gray with none; its 220px list right
+ * under it, its first row lit, "체크 표시되지 않음" and "체크 표시됨" with the chosen
+ * one ticked, and under a line "지우기" while one is chosen.
  */
 function CheckboxFilterValue({ label, value, onChange }: { label: string; value: unknown; onChange: (value: unknown) => void }) {
   const labels = databaseViewLabels();
   const state = value === true || value === "true" ? true : value === false || value === "false" ? false : undefined;
   return (
-    <NotionSelect
+    <MenuSelect
       ariaLabel={labels.filterValueFor(label)}
       value={state === undefined ? "" : String(state)}
       placeholder={labels.sheetPickValue}
@@ -175,8 +174,7 @@ function CheckboxFilterValue({ label, value, onChange }: { label: string; value:
 
 /**
  * A person or relation rule's values in an advanced filter: as many as
- * wanted from a list that stays open, the relative ones first, as Notion's
- * (seen 2026-11-04).
+ * wanted from a list that stays open, the relative ones first.
  */
 function PicksFilterValue({ label, searchLabel, leads, picks, value, pages, onChange }: {
   label: string; searchLabel: string; leads: readonly FilterPick[]; picks: readonly FilterPick[];
@@ -187,7 +185,7 @@ function PicksFilterValue({ label, searchLabel, leads, picks, value, pages, onCh
   const labels = databaseViewLabels();
   const chosen = (Array.isArray(value) ? value : value == null || value === "" ? [] : [value]).map(filterPickId).filter(Boolean);
   return (
-    <NotionSelect
+    <MenuSelect
       ariaLabel={labels.filterValueFor(label)}
       value=""
       placeholder={searchLabel}
@@ -239,7 +237,7 @@ export type FilterPick = {
   id: string; label: string; icon?: ReactNode;
   /** Its 16px picture in its chip once chosen. */
   chipIcon?: ReactNode;
-  /** A page's chip, its name in 500 3px after its icon, as Notion's page chips (seen 2026-11-12); a person's keeps 6px. */
+  /** A page's chip, its name in 500 3px after its icon; a person's keeps 6px. */
   page?: boolean;
   /** Its mark beside its name, listed and chosen: a template's own page's "이 템플릿" (FilterThisPage `template`). */
   note?: string;
@@ -256,10 +254,9 @@ export function personPicks(snapshot: DatabaseFilterSnapshot) {
 
 /**
  * A relation filter's pages with their icons, after a sprint relation's
- * "현재", "다음" and "마지막" (Notion's, seen 2026-11-04) or "this page"
- * where they are pages of its database (FilterThisPage: a layout tab's
- * "이 페이지", a template by its name marked "이 템플릿"); elsewhere the pages alone (Notion's,
- * seen 2026-11-12: a page's or a row page's inline database), "이 페이지"
+ * "현재", "다음" and "마지막" or "this page"
+ * where they are pages of its database (FilterThisPage: a layout tab's "이 페이지", a
+ * template by its name marked "이 템플릿"); elsewhere the pages alone, "이 페이지"
  * kept only where a filter already holds it. The pages come as `rows`
  * gives them (useRelationRowsInOrder), else as the database's rows stand.
  */
@@ -273,7 +270,7 @@ export function pagePicks(property: DbProperty, snapshot: DatabaseFilterSnapshot
     ? RELATIVE_SPRINTS.map((place) => ({ id: SPRINT + place, label: i18next.t(`databaseView:relativeSprints.${place}`) }))
     : own || held ? [{ id: THIS_PAGE, label: own?.name || databaseViewLabels().layoutTabThisPage, icon: own?.icon, chipIcon: own?.chipIcon,
       page: Boolean(own?.chipIcon), note: own?.template ? i18next.t("databaseView:filterThisTemplate") : undefined }] : [];
-  // A page chosen is a chip of its icon and name, as Notion's (seen 2026-11-12).
+  // A page chosen is a chip of its icon and name.
   const picks = (rows ?? snapshot.rowsByDatabase[target] ?? []).map((page) => ({
     id: page.id, label: names.title(page), icon: <PageIconGlyph emojiBox={20} page={pageIconSource(page)} size={20} />,
     chipIcon: <PageIconGlyph page={pageIconSource(page)} size={FILTER_PAGE_CHIP_ICON} emojiBox={16} />, page: true,
@@ -361,9 +358,8 @@ function RollupFilterValue({
 }
 
 /**
- * The people a person filter offers after "나": everyone else, as Notion's
- * phone list (seen 2026-10-23); its pill editor lists the reader too (seen
- * 2026-11-04).
+ * The people a person filter offers after "나": everyone else; its pill
+ * editor lists the reader too.
  */
 export function filterPeople(snapshot: DatabaseFilterSnapshot, withReader = false): { id: string; label: string }[] {
   const currentUserId = snapshot.currentUserId || "local-user";
@@ -386,8 +382,8 @@ function personFilterOptions({
   organizationProfiles: readonly OrganizationProfile[];
   selectedValue: string;
   workspaceMembers: readonly WorkspaceMember[];
-}): NotionSelectOption[] {
-  const options = new Map<string, NotionSelectOption>();
+}): MenuSelectOption[] {
+  const options = new Map<string, MenuSelectOption>();
   const add = (id: string | null | undefined, label?: string | null, email?: string | null) => {
     const optionValue = id?.trim();
     if (!optionValue || options.has(optionValue)) return;
@@ -398,14 +394,14 @@ function personFilterOptions({
   const currentProfile = organizationProfiles.find((profile) => profile.userId === currentUserId);
   add(
     currentUserId,
-    // The reader by their name alone, with no "(나)" after it, as Notion's list (seen 2026-11-06).
+    // The reader by their name alone, with no "(나)" after it.
     currentMember?.displayName ?? currentProfile?.displayName ?? personName(currentUserId),
     currentMember?.email ?? currentProfile?.email,
   );
   for (const member of workspaceMembers) add(member.userId, member.displayName, member.email);
   for (const profile of organizationProfiles) add(profile.userId, profile.displayName, profile.email);
   // Everyone the workspace's people directory knows, as its person property's
-  // picker offers them (2026-11-06: the filter offered only "나").
+  // picker offers them.
   for (const person of directoryPeople()) add(person.userId, person.displayName);
   if (selectedValue && selectedValue !== currentUserOption && !options.has(selectedValue)) {
     options.set(selectedValue, {

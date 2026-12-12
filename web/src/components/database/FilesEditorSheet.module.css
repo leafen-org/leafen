@@ -1,15 +1,12 @@
-/* A files property's editor on a touch screen (FilesEditorFrame), as
-   Notion's phone screen "파일 속성" (seen 2026-11-15 at 402pt in iOS Safari,
-   dark, with none, one and two files): every line is a group of its own
-   across the whole screen between faint lines on the raised ground, a line
-   74 under the one before and the first 28 under the head's line. A file's
-   line is 45 high (46 with its line under it): its 22px icon 20 in, its 16px
-   name 56 in and its "⋯" a 45px square 8 from the end around an 18px glyph;
-   there is no ⠿ (a long press and drag moved nothing). The adding line is 44
-   high, its 22px "+" 20 in and its 16px grey words 56 in. There is no "모두
-   다운로드하기" line, uploaded files or not (seen 2026-11-15 at 411 on the
-   A90, twice in two tabs, with an uploaded file alone); each file's "⋯"
-   downloads it (PropertyFilesCellView). */
+/* A files property's editor on a touch screen (FilesEditorFrame): every line
+   is a group of its own across the whole screen between faint lines on the
+   raised ground, a line 74 under the one before and the first 28 under the
+   head's line. A file's line is 45 high (46 with its line under it): its
+   22px icon 20 in, its 16px name 56 in and its "⋯" a 45px square 8 from the
+   end around an 18px glyph; there is no ⠿ (a long press and drag moved
+   nothing). The adding line is 44 high, its 22px "+" 20 in and its 16px grey
+   words 56 in. There is no "모두 다운로드하기" line, uploaded files or not; each
+   file's "⋯" downloads it (PropertyFilesCellView). */
 .sheet > [data-file-drop-zone],
 .sheet [data-file-drop-zone] > :not([role="separator"]) {
   display: flex;
@@ -46,12 +43,11 @@
   height: 22px;
   color: var(--icon-primary);
 }
-/* A picture's line is the picture itself, with no icon and no name, as
-   Notion's (seen 2026-11-29 at 402pt in iOS Safari, light, a 2:1, a square
-   and a 1:2 picture alone and the three together): 12 under the line's top
-   and above its foot, 16 in, as wide as the line leaves it 10 before its
-   "⋯" and up to 180 high at its own shape (323×161.5, 180×180, 90×180 at
-   402), its "⋯" level with the picture's top. */
+/* A picture's line is the picture itself, with no icon and no name: 12
+   under the line's top and above its foot, 16 in, as wide as the line
+   leaves it 10 before its "⋯" and up to 180 high at its own shape
+   (323×161.5, 180×180, 90×180 at 402), its "⋯" level with the picture's
+   top. */
 .sheet [data-file-drop-zone] [role="listitem"][data-image-line] {
   grid-template-columns: minmax(0, 1fr) 45px;
   column-gap: 10px;
@@ -73,7 +69,7 @@
   height: 45px;
   margin: 0;
 }
-/* Its "⋯" stays plain while its sheet "파일 작업" is up, as Notion's. */
+/* Its "⋯" stays plain while its sheet "파일 작업" is up. */
 .sheet [data-file-drop-zone] [role="listitem"] > [aria-haspopup="menu"]:is(:hover, [aria-expanded="true"]) {
   background: transparent;
 }

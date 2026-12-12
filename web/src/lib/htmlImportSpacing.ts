@@ -4,8 +4,8 @@
  * browser shows the document. Spaces and line breaks collapse ("collapse"),
  * line breaks alone are kept ("lines", pre-line), or both are kept ("keep",
  * pre and pre-wrap) — as Notion's HTML export keeps its text's own, its body
- * being pre-wrap (2026-11-13: a caption's "…끝 " came back "…끝", where
- * Notion's API import keeps it). A document that is no export without such
+ * being pre-wrap (2026-11-13: a caption's "…끝 " came back "…끝"). A
+ * document that is no export without such
  * a style reads the line breaks in its text as lines (brokenText).
  */
 export type HtmlSpacing = "collapse" | "lines" | "keep";
@@ -71,8 +71,7 @@ export function documentSpacing(document: Document) {
 
 /**
  * Where a document that keeps none of its spaces has words of two texts side
- * by side, their spaces are not one, as Notion's HTML import reads them
- * (seen 2026-11-13): the spaces on each side of an element that leaves no
+ * by side, their spaces are not one: the spaces on each side of an element that leaves no
  * words — a form field, a comment, an empty element, one a list item's words
  * move out — are both kept (GAP), and those on each side of an element that
  * is no formatting, a <span>, a <font>, a <label> (EDGE), but in a heading,
@@ -110,8 +109,8 @@ export function spacedText(text: string, spacing: HtmlSpacing) {
 
 /**
  * A text's spaces and line breaks in a document that is no export, where its
- * style keeps none, as Notion's HTML import reads them (seen 2026-11-13: an
- * indented document's "가\n    <b>굵게</b>\n    나" is three lines): a run
+ * style keeps none, read by its line breaks (an indented document's "가\n
+ * <b>굵게</b>\n    나" is three lines): a run
  * of spaces holding a line break is a line break, any other run a space;
  * none right next to a <br>, which is a line break of its own, and spaces
  * holding a line break alone between two formatted parts are none.
@@ -137,10 +136,9 @@ export function keptEdges(line: string) {
 
 /**
  * The mark that opens a block's words whose spaces and line breaks at their
- * ends are words: the importer drops a block's edge spaces as Notion's
- * Markdown import does (workspace_import_markdown_marks.go), where a document
- * whose style keeps its spaces has them as its words, as Notion's API import
- * keeps those of Notion's HTML export.
+ * ends are words: the importer drops a block's edge spaces, as Markdown does
+ * (workspace_import_markdown_marks.go), where a document whose style keeps
+ * its spaces has them as its words, as Notion's HTML export does.
  */
 export const KEPT_SPACES_MARK = "[](leafen-spaces:)";
 
@@ -148,7 +146,7 @@ export const KEPT_SPACES_MARK = "[](leafen-spaces:)";
  * A kept block's lines: each line's edge spaces kept, a line break next to
  * an empty line as a character reference (Markdown drops a block's blank
  * lines and the line breaks at its ends: "<p>a<br><br>b</p>" of Notion's
- * export is "a", a blank line and "b", as Notion's API import has it), and
+ * export is "a", a blank line and "b", as the page had it), and
  * its words marked when they have spaces at their ends. None when it holds
  * only spaces.
  */

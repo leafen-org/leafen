@@ -43,7 +43,7 @@
   font-size: 14px;
 }
 
-/* The trash opens as a window over the sidebar's foot, as Notion's does. */
+/* The trash opens as a window over the sidebar's foot. */
 .popoverBackdrop {
   position: fixed;
   inset: 0;
@@ -62,8 +62,8 @@
   z-index: 201;
   display: flex;
   flex-direction: column;
-  /* 414px, but 12px inside both sides of a window narrower than that, as
-     Notion's keeps to the window less 24px (seen 2026-11-01 at 560px). */
+  /* 414px, but 12px inside both sides of a window narrower than that: the
+     window less 24px. */
   width: min(414px, calc(100vw - 24px));
   height: min(400px, calc(100vh - 80px));
   overflow: hidden;
@@ -72,8 +72,8 @@
   box-shadow: var(--shadow-menu);
 }
 
-/* Over the sidebar's "더 보기" (placed in TrashView), half the window tall
-   as Notion's (seen 2026-11-01 at 400–1400px tall windows). */
+/* Over the sidebar's "더 보기" (placed in TrashView), half the window tall,
+   in windows 400–1400px tall. */
 .popover[data-anchored="true"] {
   bottom: auto;
   height: 50vh;
@@ -84,10 +84,9 @@
   cursor: pointer;
 }
 
-/* As Notion's trash (seen 2026-11-06): a 28px field 8px in and 14px down,
-   3px 6px inside, round 6px, on the faint field ground inside a 1px edge,
-   with the blue 2px ring while typed in and no magnifier; the filters 14px
-   under it. */
+/* The trash's search: a 28px field 8px in and 14px down, 3px 6px inside,
+   round 6px, on the faint field ground inside a 1px edge, with the blue 2px
+   ring while typed in and no magnifier; the filters 14px under it. */
 .popover > .search {
   flex: 0 0 auto;
   max-width: none;
@@ -103,7 +102,7 @@
   box-shadow: var(--name-field-ring-focus);
 }
 
-/* Its words sit on a 20px line, 18 down the window, as Notion's. */
+/* Its words sit on a 20px line, 18 down the window. */
 .popover > .search input {
   height: 20px;
   line-height: 20px;
@@ -118,8 +117,8 @@
   padding: 0 12px 10px;
 }
 
-/* A filter pill, as Notion's (seen 2026-10-11): 24px, fully rounded, no
-   line around it, its icon, 14px words and a small ⌄ 6px apart. */
+/* A filter pill: 24px, fully rounded, no line around it, its icon, 14px
+   words and a small ⌄ 6px apart. */
 .filterChip {
   display: inline-flex;
   align-items: center;
@@ -148,7 +147,7 @@
   color: var(--accent-blue);
 }
 
-/* Its search stays put and only its rows scroll (FilterMenuList), as Notion's. */
+/* Its search stays put and only its rows scroll (FilterMenuList). */
 .filterMenu {
   position: fixed;
   z-index: 202;
@@ -165,8 +164,7 @@
    ×, the search after them and ⓧ clearing them at its end: a filled 28px
    field 12px in from the menu's top and side and 12px over the first row
    (8 to the rows' list, whose own 4 follow), ringed while typed in, as
-   Notion's desktop trash (seen 2026-11-16, its "최종 편집자" and "검색
-   범위:" alike) and the search window's filters. */
+   the desktop trash and the search window's filters do. */
 .filterMenuField {
   display: flex;
   flex-wrap: wrap;
@@ -216,7 +214,7 @@
 .filterMenuClear {
   margin-inline-start: auto;
 }
-/* The reader's own row says so after the name in grey, "(나)", as Notion's. */
+/* The reader's own row says so after the name in grey, "(나)". */
 .filterMenuMark {
   color: var(--text-secondary);
 }
@@ -227,7 +225,7 @@
   flex: 0 0 auto;
 }
 
-/* A search that finds nothing says so, as Notion's (seen 2026-11-10). */
+/* A search that finds nothing says so. */
 .filterMenuEmpty {
   display: flex;
   align-items: center;
@@ -256,9 +254,9 @@
   outline: none;
 }
 
-/* Rows 1px apart, as Notion's (seen 2026-11-13: 45px rows 46px apart); the
-   list 10 under the filters, its first row 4 in from its top and its side
-   (seen 2026-11-15: list at 90 in the window, first row at 94, 4 in). */
+/* Rows 1px apart (45px rows 46px apart); the list 10 under the filters, its
+   first row 4 in from its top and its side (the list at 90 in the window,
+   the first row at 94, 4 in). */
 .list {
   display: flex;
   flex: 1 1 auto;
@@ -269,10 +267,10 @@
   padding: 4px 4px 8px;
 }
 
-/* A row, as Notion's (seen 2026-10-11): 4px 8px in, a 20px icon, the title
-   14px/400 over its 12px place, and 24px buttons with 16px icons; 28px tall
-   for a page with no place to say, its buttons over the edges it keeps, and
-   45px with one, its icon beside the title (seen 2026-11-12, 2026-11-13). */
+/* A row: 4px 8px in, a 20px icon, the title 14px/400 over its 12px place,
+   and 24px buttons with 16px icons; 28px tall for a page with no place to
+   say, its buttons over the edges it keeps, and 45px with one, its icon
+   beside the title. */
 .row {
   display: flex;
   flex: 0 0 auto;
@@ -287,8 +285,8 @@
 .row[data-trash-placed] {
   height: 45px;
 }
-/* Its icon's top is its title line's, as Notion's (seen 2026-11-15: a 20px
-   box at +5 in the row, its title's 16.8 line at +4.7). */
+/* Its icon's top is its title line's (a 20px box at +5 in the row, its
+   title's 16.8 line at +4.7). */
 .row[data-trash-placed] .icon {
   align-self: flex-start;
 }
@@ -386,8 +384,8 @@
   outline: none;
 }
 
-/* Restore and delete are grey icons, as on Notion's trash rows (the
-   secondary icon color, seen 2026-10-11). */
+/* Restore and delete are grey icons on the trash rows (the
+   secondary icon color). */
 .restore,
 .delete {
   color: var(--icon-secondary);
@@ -438,8 +436,8 @@
   line-height: 20px;
 }
 
-/* The foot line as Notion's (2026-11-15): a divider 12px in, a 32px faint blue band 4px in, a 24px
-   row 10/8 in, 12/16 secondary grey; Notion's 24px ⓘ to its help center is left out. */
+/* The foot line: a divider 12px in, a 32px faint blue band 4px in, a 24px row 10/8 in, 12/16 secondary grey,
+   ending with the 24px "?" to the guide's chapter on the trash. */
 .retention {
   position: relative;
   flex: 0 0 auto;
@@ -467,6 +465,12 @@
 .retention > span {
   display: flex;
   align-items: center;
+  gap: 8px;
   min-height: 24px;
   padding-inline: 10px 8px;
+}
+
+.retention > span > span {
+  flex: 1 1 auto;
+  min-width: 0;
 }

@@ -10,9 +10,9 @@ import { SuspendedPersonGlyph } from "@/components/SuspendedPersonGlyph";
 import { DotsHorizontal, Search } from "@/icons/leafen";
 import { SidebarActionMenu } from "@/components/sidebar/SidebarActionMenu";
 import { administratorUserMenuRows } from "./administratorUserMenuRows";
+import { administratorRoleActions } from "./administratorRoleActions";
 import { api } from "../../api";
 import { LeafenApiError } from "../../apiTransport";
-import { LocalizedError } from "@/lib/settingsErrors";
 import type {
   AdministratorAccountCleanup,
   AdministratorAccountMutation,
@@ -34,7 +34,7 @@ import { AdministratorAccountDevices } from "./AdministratorAccountDevices";
 import { AdministratorDeviceCode } from "./AdministratorDeviceCode";
 import { AdministratorAccountCreate } from "./AdministratorAccountCreate";
 import { accountPlaces } from "./administratorAccountPlaces";
-import { accountChangedMeanwhile, accountError } from "./administratorAccountFailures";
+import { accountChangedMeanwhile, accountError, serverOwnerRefusal } from "./administratorAccountFailures";
 import { useAccessRevision } from "@/lib/workspaceChangeCheck";
 
 type DirectoryLoad = {
@@ -87,14 +87,16 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [authorityRevision, setAuthorityRevision] = useState(0);
+  // The server's owner, who alone makes and removes administrators and hands the seat on (administrator_account_role.go).
+  const [ownerId, setOwnerId] = useState("");
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyAccount, setBusyAccount] = useState("");
   // The account whose way in and devices are open under its row.
   const [devicesFor, setDevicesFor] = useState("");
   const [notice, setNotice] = useState("");
-  // What an action said goes in a toast, as Notion's list actions do: a line
-  // above the list pushed it down 38px and stayed (2026-11-05). A taken email
+  // What an action said goes in a toast: a line
+  // above the list pushed it down 38px and stayed. A taken email
   // says so under its own field.
   const { notify } = useProductToast();
   const [newEmail, setNewEmail] = useState("");
@@ -160,6 +162,7 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
       if (generationRef.current !== generation) return;
       setAccounts(result.items);
       setAuthorityRevision(result.authorityRevision);
+      setOwnerId(result.serverOwnerId);
       setNextCursor(result.nextCursor);
       setAppliedQuery(nextQuery);
     } catch (cause) {
@@ -241,20 +244,6 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
       }, signal);
       applyAccount(result.account);
       setNotice(tc(status === "disabled" ? "users.disabled" : "users.restored", { name: account.name || account.email }));
-    });
-  }
-
-  async function setAdministrator(account: AdministratorManagedAccount) {
-    await runAction(account.id, async (signal) => {
-      try {
-        const result = await api.setAdministratorAccountRole(session, account.id, {
-          requestId: newId(), expectedRevision: account.revision, administrator: !account.administrator,
-        }, signal);
-        applyAccount(result.account);
-      } catch (cause) {
-        if (signal.aborted || accountChangedMeanwhile(cause)) throw cause;
-        throw new LocalizedError(t("errUpdateInstanceAdmin"));
-      }
     });
   }
 
@@ -358,7 +347,7 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
   }
 
   // The owners chosen and the deletion go together: a separate save between
-  // them only asked for another press (2026-11-05).
+  // them only asked for another press.
   async function commitCleanup() {
     if (!cleanup) return;
     await runAction(cleanup.targetUserId, (signal) => assignAndCommit(cleanup, signal));
@@ -413,8 +402,9 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
       await operation(controller.signal);
     } catch (cause) {
       if (actionGenerationRef.current === generation && !controller.signal.aborted) {
+        // Changed meanwhile, or refused for the owner's rights (who the owner is may have changed): the list is read again.
         if (accountChangedMeanwhile(cause)) await staleAccounts();
-        else setError(accountError(cause, tc("users.actionFailed"), t("common:labels.reference")));
+        else { if (serverOwnerRefusal(cause)) await refreshDirectory(appliedQuery); setError(accountError(cause, tc("users.actionFailed"), t("common:labels.reference"))); }
       }
     } finally {
       if (actionGenerationRef.current === generation) setBusyAccount("");
@@ -437,7 +427,8 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
   }
   const userMenuRows = (account: AdministratorManagedAccount) => administratorUserMenuRows(account, { t, tc, close: () => setMenuFor(null),
     toggleDevices: (target) => setDevicesFor((current) => current === target.id ? "" : target.id),
-    actions: { setAdministrator, revokeSessions, resetPassword, turnOffTwoStep, makeDeviceCode, setAccountDisabled, startCleanup } });
+    owner: ownerId === session.user.id, actions: { ...administratorRoleActions({ session, t, tc, runAction, applyAccount, refresh: () => refreshDirectory(), said: setNotice }),
+      revokeSessions, resetPassword, turnOffTwoStep, makeDeviceCode, setAccountDisabled, startCleanup } });
 
   return (
     <section className={styles.section} aria-labelledby="administrator-users-title">
@@ -469,21 +460,21 @@ export function AdministratorUserManagement({ session }: { session: Session }) {
       <div className={userStyles.memberList} aria-busy={loading || Boolean(busyAccount)}>
         {accounts.map((account) => {
           const self = account.id === session.user.id;
-          return <Fragment key={account.id}><div className={userStyles.memberRow} data-muted={account.status === "disabled" ? "true" : undefined}>
+          return <Fragment key={account.id}><div className={`${userStyles.memberRow} ${userStyles.userRow}`} data-muted={account.status === "disabled" ? "true" : undefined}>
             {account.organizationSuspended
               ? <span className={userStyles.memberAvatar} aria-hidden="true"><SuspendedPersonGlyph /></span>
               : <PersonAvatar className={userStyles.memberAvatar} userId={account.id} avatar={account.avatar} name={account.name || account.email} size={34} />}
             <span className={userStyles.memberText}><strong>{account.name || account.email}</strong><span className={userStyles.memberMetaWrap}>{[
               // An account may have no email (one that came in by name, 2026-10-20). Active goes without saying.
               account.email || personDistinction(account.id), account.status === "active" ? "" : tc(accountStatusKey(account.status)),
-              account.organizationSuspended ? tc("users.organizationSuspended") : "", account.administrator ? t("instanceAdminBadge") : "", account.twoStep ? t("mfaOn") : "",
+              account.organizationSuspended ? tc("users.organizationSuspended") : "", account.owner ? tc("users.ownerBadge") : account.administrator ? t("instanceAdminBadge") : "", account.twoStep ? t("mfaOn") : "",
               ...accountPlaces(account, tc), account.ownedOrganizationCount ? tc("users.organizationCount", { count: account.ownedOrganizationCount }) : "",
             ].filter(Boolean).join(" · ")}</span></span>
             <span className={userStyles.memberControls}>
               {/* "확인됨" is said of an email. */}
               {!account.verified && account.email ? <span className={userStyles.memberRole}>{tc("users.unverified")}</span> : null}
-              {/* The rest is in the row's menu, as 사람's are; one's own account is managed in 설정 › 계정. */}
-              {self ? null : (
+              {/* The rest is in the row's menu, as 사람's are; one's own account is managed in 설정 › 계정, and the owner's by the owner alone. */}
+              {self || account.owner ? null : (
                 <button type="button" className={userStyles.more} aria-label={tc("users.menuFor", { name: account.email ? account.name || account.email : withPersonDistinction(account.id, account.name) })}
                   aria-haspopup="menu" aria-expanded={menuFor?.id === account.id} disabled={Boolean(busyAccount)} data-administrator-user-menu={account.id}
                   onClick={(event) => { menuButton.current = event.currentTarget; setMenuFor(account); }}>

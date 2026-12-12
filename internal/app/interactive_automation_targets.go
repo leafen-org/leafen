@@ -32,12 +32,19 @@ const interactiveAutomationTargetTemplateLimit = 100
 type interactiveAutomationTargetTemplate struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+	// Icon is its page's, as the new-row menu draws it, its document lined
+	// where its body holds a block (HasContent).
+	Icon       string `json:"icon,omitempty"`
+	HasContent bool   `json:"hasContent,omitzero"`
+	// Default is the database's default template, the one an add step naming
+	// none adds its page from.
+	Default bool `json:"isDefault,omitzero"`
 }
 
 // readInteractiveAutomationTargetDatabase is a database of the workspace an
 // action may add to or edit, wherever its page is — one that takes added
-// rows (database_added_rows.go), as Notion's "페이지 추가 위치" and "페이지
-// 편집 위치" find no People: its page, its name and its properties, for
+// rows (database_added_rows.go), so "페이지 추가 위치" and "페이지 편집 위치"
+// find no People: its page, its name and its properties, for
 // someone setting the action up who may change that page, as running it
 // needs. Anything else reads as not found.
 func readInteractiveAutomationTargetDatabase(event *core.RequestEvent) error {
@@ -120,7 +127,7 @@ func readInteractiveAutomationTargetDatabase(event *core.RequestEvent) error {
 		Properties: make([]graphProperty, 0, len(properties)),
 	}
 	// An untitled source is the client's "새 데이터베이스" or "새 데이터 소스",
-	// as Notion's, not the page holding it; a full-page database's page is
+	// not the page holding it; a full-page database's page is
 	// the database itself.
 	if strings.TrimSpace(target.Title) == "" && authorization.Page.GetString("kind") == "database" {
 		target.Title = authorization.Page.GetString("title")
@@ -152,7 +159,7 @@ func readInteractiveAutomationTargetDatabase(event *core.RequestEvent) error {
 		if name == "" {
 			name = template.Name
 		}
-		target.Templates = append(target.Templates, interactiveAutomationTargetTemplate{ID: template.ID, Name: name})
+		target.Templates = append(target.Templates, interactiveAutomationTargetTemplate{ID: template.ID, Name: name, Icon: template.Icon, HasContent: template.HasContent, Default: template.IsDefault})
 	}
 	return event.JSON(http.StatusOK, target)
 }

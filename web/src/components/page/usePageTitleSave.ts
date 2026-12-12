@@ -83,10 +83,7 @@ export function usePageTitleSave({ page, readOnly, engine, onTitleChange, onTitl
   // the path and the window's title show it, without drawing the page again
   // (lib/pageNames.ts), and goes back if the save is refused; the
   // field's own typing is already in it (shown passes over a field typed in
-  // or saving). Notion's page title follows its sidebar row's rename at each
-  // key, with the path, 22–32 ms after it (Chrome, 2026-11-18: timed in one
-  // tab, seen in a screenshot right after one key in another), and its
-  // path piece's rename likewise. A title holding mentions or formatting
+  // or saving), and its path piece's rename likewise. A title holding mentions or formatting
   // follows once saved, as before: a name typed is plain words.
   useLayoutEffect(() => followPageName(page.id, () => {
     const { page: now } = latest.current;

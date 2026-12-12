@@ -107,20 +107,6 @@ func appPersonOrdinaryWorkspaces(app core.App, userID, tenancyKey string) ([]str
 	return ordinary, err
 }
 
-// appGranted reports whether a grant covers the person: everyone, the
-// person, or a group they are in now.
-func appGranted(app core.App, installID, tenancyKey, userID string) (bool, error) {
-	subjects, err := appGrantSubjects(app, tenancyKey, userID)
-	if err != nil {
-		return false, err
-	}
-	var count int
-	err = app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_app_grants}} WHERE [[install_id]] = {:installId}
-		AND [[tenancy_key]] = {:tenancy} AND [[subject]] IN (SELECT [[value]] FROM json_each({:subjects}))`).
-		Bind(dbx.Params{"installId": installID, "tenancy": tenancyKey, "subjects": subjects}).Row(&count)
-	return count > 0, err
-}
-
 // usableApps lists the running apps the person may use, once for each
 // organization they have workspaces in and were granted the app.
 func usableApps(app core.App, userID string) ([]usableApp, error) {

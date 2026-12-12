@@ -14,12 +14,11 @@ import styles from "./PageIconColor.module.css";
 
 type Choice = ReturnType<typeof useBuiltInIconChoice>;
 
-/** Notion's filled circle at each size it draws a color in: its view box and the circle's radius there. */
+/** The filled circle at each size a color is drawn in: its view box and the circle's radius there. */
 const DOT_GLYPHS = { tiny: { box: 16, radius: 6.05 }, regular: { box: 20, radius: 7.625 } } as const;
 
 /**
- * An icon color's dot, as Notion draws it (seen 2026-11-17 at 1440, light and
- * dark): its filled circle glyph at the icon size, outlined one unit in its
+ * An icon color's dot: its filled circle glyph at the icon size, outlined one unit in its
  * own color — circleFillSmall in the picker's color button (14px, radius 6.05
  * of 16, 11.46 across with the outline) and circleFill in the color menu
  * (20px, radius 7.625 of 20, 16.25 across). "Choose every time" (`color`
@@ -35,8 +34,7 @@ export function IconColorDot({ color, size }: { color: NativeIconColor | null; s
 }
 
 /**
- * A color's swatch in the menu, as Notion's (seen 2026-11-17 at 1440, two
- * tabs, and on an iPhone): its dot with a ring of its own color round the
+ * A color's swatch in the menu: its dot with a ring of its own color round the
  * cell, drawn over it and never pressed — whole on the color chosen, half
  * on the one under the pointer or the keys (PageIconColor.module.css).
  */
@@ -53,8 +51,7 @@ export function IconColorPalette({ choice, triggerRef, onClose }: {
   const { t } = useTranslation("emojiPicker");
   const ref = useRef<HTMLDivElement>(null), listRef = useRef<HTMLDivElement>(null);
   // Under the button with no gap, from its left edge the way the screen
-  // reads, as Notion's (seen 2026-11-17 at 1440, two tabs; a phone's kept
-  // 12px in from the screen's edge).
+  // reads.
   const place = usePopoverPlacement(ref, (size, viewport) => placeAround(popoverRectOf(triggerRef.current)!, size, viewport,
     { gap: 0, align: "start", minHeight: 0 }), [triggerRef], undefined,
     { kind: "picker", onEscape: onClose, onOutsidePress: onClose, returnFocusRef: triggerRef, inside: () => [triggerRef.current] });

@@ -4,11 +4,11 @@ import { readsRightToLeft } from "@/lib/readingDirection";
 
 /**
  * In the layout builder, the chosen tab's pill, which its view's settings
- * stand under, as Notion's (seen 2026-11-12 at 1440×723): centred under the
- * pill with the 4px after it, from the foot of the tab row, at most 70% of
- * the window high and moved up into the window to 4 from its foot — 290×506
- * at 213..719 for a pill at 165..280 in a row ending at 288. A database
- * opened within the tab (PageLayoutTabProviders) has none.
+ * stand under: centred under the pill with the 4px after it, from the foot
+ * of the tab row, at most 70% of the window high and moved up into the
+ * window to 4 from its foot — 290×506 at 213..719 for a pill at 165..280 in
+ * a row ending at 288. A database opened within the tab
+ * (PageLayoutTabProviders) has none.
  */
 export const PageLayoutTabPillContext = createContext<(() => HTMLElement | null) | null>(null);
 

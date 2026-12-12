@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Fayl",
+      "insertLabel": "Fayl",
       "description": "Fayl yüklə və ya linklə yerləşdir"
     },
     "child_database": {

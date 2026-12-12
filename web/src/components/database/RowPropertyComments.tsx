@@ -47,10 +47,9 @@ export type RowPropertyComments = {
 };
 
 /**
- * "💬 N" past the end of a property's line, a block's mark (BlockFrame), as
- * Notion's (seen 2026-10-01; 2026-12-03 its place and look): a ground while
- * its discussion is open, and a yellow dot while a new comment is written
- * there or kept (useRowPropertyDiscussion).
+ * "💬 N" past the end of a property's line, a block's mark (BlockFrame): a
+ * ground while its discussion is open, and a yellow dot while a new comment
+ * is written there or kept (useRowPropertyDiscussion).
  */
 export function RowPropertyCommentsChip({ count, open, drafting, onOpen }: {
   count: number;
@@ -72,16 +71,14 @@ export function RowPropertyCommentsChip({ count, open, drafting, onOpen }: {
 }
 
 /**
- * A property's discussion under its line, as Notion's (seen 2026-10-01): its
- * open threads, each quoting "<property>: <value>" with its reply box, or,
- * with none, the field that starts one on the property's value.
+ * A property's discussion under its line: its open threads, each quoting
+ * "<property>: <value>" with its reply box, or, with none, the field that
+ * starts one on the property's value.
  *
- * A new thread sent goes with its window at once, as Notion's (seen
- * 2026-12-03 in Chrome at 1440 and 933, dpr 1, on a page opened whole and in
- * a side peek, in two tabs at different times): the line keeps its "💬 1" —
- * beside a wide page's text, the thread's card — and the caret goes nowhere,
- * a letter typed next landing nowhere. Refused, the window shows again with
- * its words and the caret in them, as a block's new comment does
+ * A new thread sent goes with its window at once: the line keeps its "💬 1"
+ * — beside a wide page's text, the thread's card — and the caret goes
+ * nowhere, a letter typed next landing nowhere. Refused, the window shows
+ * again with its words and the caret in them, as a block's new comment does
  * (MarginCommentDraft).
  */
 export function RowPropertyCommentsPopover({ comments, property, quote, anchor, onClose, threadId, fromWords = false, resolvedToo = false, range, centered,
@@ -102,15 +99,14 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
   /**
    * Opened by pressing the thread's words: the caret stays in them, pressing
    * them again — a second or third press choosing a word or the line —
-   * leaves the window open, and Escape closes it first, as Notion's (seen
-   * 2026-11-12).
+   * leaves the window open, and Escape closes it first.
    */
   fromWords?: boolean;
-  /** The thread shown even once resolved, as a page's updates open one (Notion's, seen 2026-11-12). */
+  /** The thread shown even once resolved, as a page's updates open one. */
   resolvedToo?: boolean;
   /** A new thread on these words of the value (a cell's "댓글"): its field alone. */
   range?: { start: number; end: number };
-  /** Its middle under the anchor, as a cell's comment opens under its words (Notion, seen 2026-10-31). */
+  /** Its middle under the anchor, as a cell's comment opens under its words. */
   centered?: boolean;
   /** A new thread's draft put away before, back in its field. */
   initialDraft?: readonly TextSpan[];
@@ -134,13 +130,12 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
   const { t } = useTranslation(["commentsPanel", "pageLayout"]);
   const { notify } = useProductToast();
   // A row's own discussions, opened by its comment count, are its page's
-  // under its properties in a window, as Notion's (seen 2026-12-03 in Chrome
-  // at 1440, dpr 1, two tabs at different times): headed "토론", its threads
-  // drawn flat, each answered from the box its "↩" opens, and under them the
-  // field that starts another, which takes the caret as the window opens — a
-  // letter typed at once lands there. Sent, the window stays with the new
-  // thread in it; left by Escape or a press beside it, the field's words are
-  // kept and are back in it as the window opens again.
+  // under its properties in a window: headed "토론", its threads drawn flat,
+  // each answered from the box its "↩" opens, and under them the field that
+  // starts another, which takes the caret as the window opens — a letter
+  // typed at once lands there. Sent, the window stays with the new thread in
+  // it; left by Escape or a press beside it, the field's words are kept and
+  // are back in it as the window opens again.
   const rowOwn = !property;
   const controller = useCommentsPanelController({
     pageId: comments.containerPageId, rowId: comments.rowId, property, initialQuote: quote,
@@ -166,14 +161,13 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
   const threads = range || sending ? [] : threadId
     ? (resolvedToo ? controller.ordered : controller.visibleThreads).filter((comment) => comment.id === threadId) : controller.visibleThreads;
   // A thread's own window never turns into a new one's field.
-  // A value pressed with no open thread shows its field at the press, as Notion's is there at the press: waiting for its
-  // threads to be read, the field came a round trip late and the keys typed meanwhile were lost (2026-12-03).
+  // A value pressed with no open thread shows its field at the press: waiting for its
+  // threads to be read, the field came a round trip late and the keys typed meanwhile were lost.
   const starting = !rowOwn && comments.canComment !== false && (Boolean(range) || threads.length === 0 && (fresh || !controller.loading) && !threadId);
   const said = useRef(onStarting); said.current = onStarting;
   // Sent, it is no longer a comment being written: its line counts the thread alone.
   useEffect(() => { if (!controller.loading) said.current?.(starting && !sending); }, [controller.loading, sending, starting]);
-  // The words of the threads shown are darker while they show, as Notion's
-  // (seen 2026-11-12, CellCommentMarks).
+  // The words of the threads shown are darker while they show.
   const shownIds = threads.map((thread) => thread.id).join(" ");
   useEffect(() => {
     if (!shownIds) return;
@@ -181,7 +175,7 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
     return () => setActiveCommentThreads([]);
   }, [shownIds]);
   // Each thread quotes the value under its property's icon and name after a
-  // yellow bar, as Notion's (seen 2026-11-12: "Notes: gamma", no box).
+  // yellow bar.
   const quoteLabel = property ? (
     <span className={styles.quoteProperty}>
       {property.type ? <PropertyIcon property={{ type: property.type, config: property.config }} size="tiny" /> : null}
@@ -196,7 +190,7 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
   }, [controller.loading, onClose, threads.length]);
 
   // A new thread's field holding words, left by a press elsewhere, goes and
-  // keeps its draft as its Escape does (Notion's, seen 2026-11-12).
+  // keeps its draft as its Escape does.
   const leave = () => {
     const draft = controller.draftStore.get();
     if (rowOwn) keepRowDraft(comments.rowId, draft);
@@ -205,18 +199,15 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
   };
   // Just under the property, moved in and up as far as the window needs:
   // from its start, or centred under it by its top left.
-  // Reading the value's threads, it leaves the page under it as it was, as
-  // Notion's (seen 2026-12-03 in Chrome at 1440, dpr 1, two tabs at
-  // different times, opened from a table cell's "💬 N" and from a side peek
-  // line's): the pointer still brings each cell's and line's tools — the
-  // pressed "💬 N" keeps its own under the pointer — and a press beside it
-  // goes on there, another cell's picker opening at that one press. A new
-  // thread's field alone floats over the page, a press beside it only
-  // closing it, as a new comment's card does (CommentsPanel).
+  // Reading the value's threads, it leaves the page under it as it was: the
+  // pointer still brings each cell's and line's tools — the pressed "💬 N"
+  // keeps its own under the pointer — and a press beside it goes on there,
+  // another cell's picker opening at that one press. A new thread's field
+  // alone floats over the page, a press beside it only closing it, as a new
+  // comment's card does (CommentsPanel).
   const stays = useThreadStaysForList(panelRef, staysFor, !starting, onClose);
   // A row's own discussion is at most half the window's height, under what
-  // opens it, its threads scrolling under its head (Notion's 361.5 in a
-  // window 723 high, seen 2026-12-03 in Chrome at 1440, dpr 1).
+  // opens it, its threads scrolling under its head.
   const place = usePopoverPlacement(panelRef, (size, viewport) => centered
     ? placeInWindow({ left: anchor.left - size.width / 2, top: anchor.top }, size, viewport, rowOwn ? { cap: viewport.height / 2 } : undefined)
     : placeAtPoint({ x: anchor.left, y: anchor.top + GAP }, size, viewport),
@@ -224,7 +215,7 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
     inside: () => fromWords && threadId ? [...document.querySelectorAll(
       `:is([data-rich-cell-text], [data-rich-cell-editor]) [data-comment-id~="${CSS.escape(threadId)}"]`)] : [],
     // Escape with the caret left in the words closes the window first, the
-    // field staying in its editing (Notion's, seen 2026-11-12).
+    // field staying in its editing.
     onCaretKeyDown: (event) => {
       if (!fromWords || event.key !== "Escape" || (event.target instanceof Node && panelRef.current?.contains(event.target))) return;
       event.preventDefault(); event.stopPropagation(); leave();
@@ -244,7 +235,7 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
     if (!ownField) return repliable ? focusReplyBox(() => panelRef.current, { frames: REPLY_BOX_FRAMES }) : undefined;
     askCaretForNewComment();
     const frame = window.requestAnimationFrame(() => {
-      // A row's own field given its words back has the caret before them (Notion's, seen in two tabs).
+      // A row's own field given its words back has the caret before them.
       const start = rowOwn && Boolean(firstDraft.current?.length);
       giveNewCommentCaret(panelRef.current, () => {
         if (!firstDraft.current?.length) draftRef.current?.focus();
@@ -280,7 +271,7 @@ export function RowPropertyCommentsPopover({ comments, property, quote, anchor, 
           pageId={comments.rowId}
           submitting={controller.submitting}
           onSubmit={rowOwn ? () => {
-            // The new thread shows at the foot of the threads, scrolled to with the field under it (Notion's).
+            // The new thread shows at the foot of the threads, scrolled to with the field under it.
             const toFoot = () => window.requestAnimationFrame(() => { const list = rowListRef.current; if (list) list.scrollTop = list.scrollHeight; });
             rowDrafts.delete(comments.rowId);
             toFoot();

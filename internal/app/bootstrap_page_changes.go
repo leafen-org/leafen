@@ -121,9 +121,12 @@ func bootstrapPageChanges(app core.App, principalID, workspaceID string, since i
 	}
 	// Those of the others shared with the person, which their sidebar shows
 	// only so (bootstrapSharedPagesQuery).
-	others := make([]string, 0, len(ids))
+	others, read := make([]string, 0, len(ids)), make(map[string]bool, len(seen))
+	for _, row := range seen {
+		read[row.ID] = true
+	}
 	for _, id := range ids {
-		if !slices.ContainsFunc(seen, func(row storedBootstrapPage) bool { return row.ID == id }) {
+		if !read[id] {
 			others = append(others, id)
 		}
 	}

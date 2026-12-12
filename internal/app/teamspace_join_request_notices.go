@@ -38,14 +38,12 @@ func teamspaceSettingsTarget(app core.App, teamspace storedTeamspace, tab string
 }
 
 // managesTeamspace says whether someone changes a teamspace's settings,
-// members and roles and answers its join requests: its owners, as Notion's
-// settings give a workspace owner who is only its member its member's window
-// (seen 2026-11-18); a workspace owner stands in only for a teamspace with no
-// owner who can answer — none at all, or only restricted ones, who move no
-// one (decision.MembersLocked), or ones whose accounts can't act now — as
-// its join requests reach them then (teamspaceJoinRequestApprovers), as
-// Notion's workspace owners "may assign a new teamspace owner" to one with
-// none (its help, Manage teamspaces).
+// members and roles and answers its join requests: its owners, a workspace
+// owner who is only its member getting its member's window; a workspace
+// owner stands in only for a teamspace with no owner who can answer — none
+// at all, or only restricted ones, who move no one (decision.MembersLocked),
+// or ones whose accounts can't act now — as its join requests reach them
+// then (teamspaceJoinRequestApprovers), able to give it a new owner.
 func managesTeamspace(
 	app core.App, authority teamspaceAuthority, teamspaceID string, decision teamspaceAccessDecisionWire,
 ) (bool, error) {

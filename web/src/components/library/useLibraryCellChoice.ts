@@ -5,9 +5,7 @@ import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
 export type LibraryCell = { pageId: string; column: LibraryColumn };
 
 /**
- * A chosen cell of the library's table, as Notion's library chooses one as a
- * database table does (seen twice on 2026-11-16 at 1440, in two tabs, its
- * private pages and its favorites): a name closed with Enter chooses the next
+ * A chosen cell of the library's table: a name closed with Enter chooses the next
  * row's name cell — a 2px blue ring inside the cell on a faint blue ground,
  * a 9px dot at its bottom right — ↑↓ move it from row to row and ←→ from
  * column to column, and Escape chooses its row instead; Enter on a chosen

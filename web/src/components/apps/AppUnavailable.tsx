@@ -8,6 +8,8 @@ import { useAppPlatformKnown, useAppPlatformMissing } from "@/lib/appPlatformAva
 import { onAppsChanged } from "@/lib/appsChangedEvents";
 import { displayDate } from "@/lib/displayDate";
 import { pushRoute } from "@/lib/router";
+import { useOrganizationAdministered } from "@/lib/organizationAdministration";
+import { useProductPages } from "@/components/product/productPagesContext";
 import type { Session } from "@/types";
 import { AppPlatformMissingNotice } from "./AppPlatformMissing";
 import styles from "./AppUnavailable.module.css";
@@ -68,7 +70,7 @@ export function useAppAvailability(session: Session | null | undefined, which: {
  * The app's name where it is placed — a block's mark, a side panel's head —
  * from the list of apps the person may use, or, while they can't use it here
  * (stopped, not given to them), from the reason asked for it: a page with
- * several app blocks said only "앱" on a stopped one (2026-11-15).
+ * several app blocks said only "앱" on a stopped one.
  */
 export function appPlaceName(usable: { name: Record<string, string> } | undefined, availability: AppAvailability | null | undefined,
   language: string) {
@@ -77,7 +79,8 @@ export function appPlaceName(usable: { name: Record<string, string> } | undefine
 }
 
 /** The reason in a sentence, by who reads it. */
-function appUnavailableText(t: (key: string, options?: Record<string, string>) => string, availability: AppAvailability | null) {
+function appUnavailableText(t: (key: string, options?: Record<string, string>) => string, availability: AppAvailability | null,
+  organizationAdmin = false) {
   if (!availability) return t("appHost.missing");
   const manager = availability.canManage;
   switch (availability.state) {
@@ -87,6 +90,8 @@ function appUnavailableText(t: (key: string, options?: Record<string, string>) =
       return t(manager ? "appHost.unavailable.revokedManager" : "appHost.unavailable.revoked");
     case "notGranted":
       if (availability.canAdd) return t("appHost.unavailable.notGrantedAdd");
+      // Its organization's owner or admin turns it on there; a server administrator outside it, for the workspaces outside any organization.
+      if (organizationAdmin) return t("appHost.unavailable.notGrantedOrganization");
       return t(manager ? "appHost.unavailable.notGrantedManager" : "appHost.unavailable.notGranted");
     case "otherOrganization":
       return t("appHost.unavailable.otherOrganization");
@@ -117,11 +122,16 @@ export function AppUnavailableNotice({ availability, onRetry, compact = false, s
   const { t } = useTranslation("common");
   // A phone's own server or the App Store edition has no apps at all (AppPlatformMissing.tsx).
   const missing = useAppPlatformMissing();
+  // Who uses an app is the organization's: its owner and admins turn it on in its settings › Apps.
+  const pages = useProductPages();
+  const organizationAdmin = useOrganizationAdministered(session ?? pages?.session, pages?.organizationId) === true;
   if (missing) return <AppPlatformMissingNotice missing={missing} session={session} compact={compact} />;
   // Not a sentence without its buttons while the reason is on its way (2026-11-15: "이 앱이 설치되지
   // 않았거나 멈췄거나…" stood for a moment before the stopped app's notice and its buttons).
   if (availability === undefined) return <div className={compact ? styles.compact : styles.notice} data-app-unavailable="asking" />;
   const openServerApps = availability?.canManage && availability.state !== "otherOrganization";
+  // Not given it here, its organization's owner or admin turns it on in the organization's settings › Apps.
+  const openOrganizationApps = organizationAdmin && availability?.state === "notGranted" && !availability.canAdd;
   const browse = !availability?.canManage && ((availability?.state === "notInstalled" && availability.installPolicy !== "admins")
     || (availability?.state === "notGranted" && Boolean(availability.canAdd)));
   // Asking again is for an app that stopped (an administrator stopped it, or
@@ -131,10 +141,16 @@ export function AppUnavailableNotice({ availability, onRetry, compact = false, s
   const retry = Boolean(onRetry && (availability?.state === "stopped" || availability?.state === "revoked"));
   return (
     <div className={compact ? styles.compact : styles.notice} data-app-unavailable={availability?.state ?? "unknown"}>
-      <span>{appUnavailableText(t, availability)}</span>
-      {openServerApps || browse || retry ? (
+      <span>{appUnavailableText(t, availability, organizationAdmin)}</span>
+      {openServerApps || openOrganizationApps || browse || retry ? (
         <span className={styles.actions}>
-          {openServerApps ? (
+          {openOrganizationApps ? (
+            <button type="button" className={styles.action} data-app-unavailable-organization
+              data-focus-return={`app-settings:${availability?.slug ?? ""}`}
+              onClick={() => requestSettingsWindow({ section: "organization", part: "apps", appRow: availability?.slug })}>
+              {t("appHost.unavailable.openOrganizationApps")}
+            </button>
+          ) : openServerApps ? (
             <button type="button" className={styles.action} data-app-unavailable-manage
               data-focus-return={`app-settings:${availability?.slug ?? ""}`}
               onClick={() => requestSettingsWindow(availability?.slug ? { section: "server-apps", appRow: availability.slug } : { section: "server-apps" })}>

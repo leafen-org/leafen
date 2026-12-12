@@ -16,15 +16,18 @@ import (
 	filterParser "github.com/scim2/filter-parser/v2"
 )
 
+// A connection's directory sends the company's groups (leafen_company_groups,
+// source scim), lists of the people it sent; an organization uses one as its
+// group, of its members on the list.
 type enterpriseSCIMGroupHandler struct {
 	app                 core.App
-	organizationID      string
+	connectionID        string
 	diagnosticReference string
 }
 
 type storedSCIMGroup struct {
 	ID               string `db:"id"`
-	OrganizationID   string `db:"organization_id"`
+	ConnectionID     string `db:"connection_id"`
 	DisplayName      string `db:"display_name"`
 	NormalizedName   string `db:"normalized_name"`
 	ExternalID       string `db:"external_id"`
@@ -58,7 +61,7 @@ func (handler *enterpriseSCIMGroupHandler) Create(
 		return scim.Resource{}, handler.storageError("group-id", err)
 	}
 	operationID, err := beginEnterpriseSCIMGroupOperation(
-		handler.app, handler.organizationID, groupID, payload, true,
+		handler.app, handler.connectionID, groupID, payload, true,
 	)
 	if err != nil {
 		return scim.Resource{}, handler.storageError("group-create-admit", err)
@@ -83,7 +86,7 @@ func (handler *enterpriseSCIMGroupHandler) GetAll(
 	_ *http.Request,
 	params scim.ListRequestParams,
 ) (scim.Page, error) {
-	page, err := loadSCIMGroupList(handler.app, handler.organizationID, params)
+	page, err := loadSCIMGroupList(handler.app, handler.connectionID, params)
 	if err != nil {
 		return scim.Page{}, handler.storageError("group-list", err)
 	}
@@ -229,7 +232,7 @@ func (handler *enterpriseSCIMGroupHandler) apply(
 	payload leafen.SCIMGroupMutationPayload,
 ) (scim.Resource, error) {
 	operationID, err := beginEnterpriseSCIMGroupOperation(
-		handler.app, handler.organizationID, id, payload, false,
+		handler.app, handler.connectionID, id, payload, false,
 	)
 	if err != nil {
 		var conflict scimPendingOperationConflict
@@ -253,12 +256,12 @@ func (handler *enterpriseSCIMGroupHandler) apply(
 func (handler *enterpriseSCIMGroupHandler) group(id string) (storedSCIMGroup, error) {
 	row := storedSCIMGroup{}
 	err := handler.app.DB().NewQuery(`
-		SELECT [[id]], [[organization_id]], [[display_name]], [[normalized_name]],
+		SELECT [[id]], [[connection_id]], [[display_name]], [[normalized_name]],
 			[[external_id]], [[active_generation]], [[current_payload_hash]],
 			[[deleted_at]], [[created_at]], [[updated_at]]
-		FROM {{leafen_scim_groups}}
-		WHERE [[id]] = {:id} AND [[organization_id]] = {:organizationId} AND [[deleted_at]] = 0
-	`).Bind(dbx.Params{"id": id, "organizationId": handler.organizationID}).One(&row)
+		FROM {{leafen_company_groups}}
+		WHERE [[id]] = {:id} AND [[connection_id]] = {:connectionId} AND [[source]] = 'scim' AND [[deleted_at]] = 0
+	`).Bind(dbx.Params{"id": id, "connectionId": handler.connectionID}).One(&row)
 	if errors.Is(err, sql.ErrNoRows) {
 		return storedSCIMGroup{}, scimErrors.ScimErrorResourceNotFound(id)
 	}
@@ -276,35 +279,24 @@ func (handler *enterpriseSCIMGroupHandler) resource(group storedSCIMGroup) (scim
 	return scimGroupResource(group, members), nil
 }
 
+// memberIDs are the group's members as the directory names them: by the id
+// of each person it sent.
 func (handler *enterpriseSCIMGroupHandler) memberIDs(group storedSCIMGroup) ([]string, error) {
-	rows := []struct {
-		ID string `db:"organization_member_id"`
-	}{}
+	result := []string{}
 	err := handler.app.DB().NewQuery(`
-		SELECT [[organization_member_id]] FROM {{leafen_scim_group_members}}
-		WHERE [[group_id]] = {:groupId} AND [[generation]] = {:generation}
-		ORDER BY [[organization_member_id]]
-	`).Bind(dbx.Params{"groupId": group.ID, "generation": group.ActiveGeneration}).All(&rows)
-	result := make([]string, 0, len(rows))
-	for _, row := range rows {
-		result = append(result, row.ID)
-	}
+		SELECT [[person]].[[id]] FROM {{leafen_company_group_members}} [[member]]
+		JOIN {{leafen_sso_people}} [[person]]
+			ON [[person]].[[connection_id]] = {:connectionId} AND [[person]].[[user_id]] = [[member]].[[user_id]]
+		WHERE [[member]].[[group_id]] = {:groupId} AND [[member]].[[generation]] = {:generation}
+		ORDER BY [[person]].[[id]]
+	`).Bind(dbx.Params{"groupId": group.ID, "generation": group.ActiveGeneration, "connectionId": handler.connectionID}).Column(&result)
 	return result, err
 }
 
-// groupNameExists is whether another group has the name; err is that not
-// read.
+// groupNameExists says whether another group of the connection already has
+// the name, as written (companyGroupNameTaken).
 func (handler *enterpriseSCIMGroupHandler) groupNameExists(displayName string, exceptID string) (bool, error) {
-	var count int
-	err := handler.app.DB().NewQuery(`
-		SELECT COUNT(*) FROM {{leafen_scim_groups}}
-		WHERE [[organization_id]] = {:organizationId} AND [[normalized_name]] = {:name}
-			AND [[deleted_at]] = 0 AND [[id]] != {:exceptId}
-	`).Bind(dbx.Params{
-		"organizationId": handler.organizationID, "name": normalizeSCIMGroupName(displayName),
-		"exceptId": exceptID,
-	}).Row(&count)
-	return count > 0, err
+	return companyGroupNameTaken(handler.app, handler.connectionID, displayName, exceptID)
 }
 
 func scimGroupPayload(attributes scim.ResourceAttributes) (leafen.SCIMGroupMutationPayload, error) {

@@ -12,11 +12,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// My tasks' sources (Notion's "작업 소스 추가", seen 2026-11-02): the task
+// My tasks' sources ("작업 소스 추가"): the task
 // databases, at most ten, a person picks for the My tasks page of a
 // workspace and Home's My tasks. Until they pick there is none: the page says
 // where tasks come from and Home asks for sources, and the window to pick
-// them opens with none picked (Notion's, seen 2026-11-24, two tabs).
+// them opens with none picked.
 
 func registerDatabaseMyTaskSourceRoutes(event *core.ServeEvent) {
 	event.Router.Route(databaseMyTaskSourcesReadMethod, apiRoot+databaseMyTaskSourcesReadPath, myTaskSourcesRoute)
@@ -70,8 +70,7 @@ func myTaskSourcesRoute(event *core.RequestEvent) error {
 		// No list at all (dataSourceIds null or left out) takes the pick back
 		// to never having picked (configured false; 2026-11-16: an agent that
 		// set sources and then emptied them couldn't undo the pick). It reads
-		// as an empty list does, a pick of none: the page's "출처 없음", as
-		// Notion's.
+		// as an empty list does, a pick of none: the page's "출처 없음".
 		save := `
 			INSERT INTO {{leafen_my_task_sources}} ([[owner_id]], [[workspace_id]], [[sources]], [[updated_at]])
 			VALUES ({:owner}, {:workspace}, {:sources}, {:now})
@@ -127,7 +126,7 @@ func readMyTaskSourceIDs(app core.App, ownerID, workspaceID string) ([]string, e
 
 // readMyTaskCandidates reads the task databases a person can read in the
 // workspace, out of the trash (myTaskDatabaseListed), each with the path of
-// pages it sits under, as Notion lists them to pick from.
+// pages it sits under, to pick from.
 func readMyTaskCandidates(app core.App, principalID string, workspace workspaceAuthorization) ([]databaseMyTaskSourceWire, error) {
 	databases, err := readMyTaskDatabases(app, workspace)
 	if err != nil {
@@ -178,11 +177,10 @@ func readMyTaskCandidates(app core.App, principalID string, workspace workspaceA
 }
 
 // wire is a status's options as My tasks gathers them into its own status:
-// each group's in its database's order, the groups in Notion's (none for a
+// each group's in its database's order, the groups in their fixed order (none for a
 // checkbox). The page puts its sources' together, the oldest database's
 // first and an option named alike once (MyTasksDatabaseView statusConfig),
-// as Notion's My tasks does whatever order its sources were picked in
-// (seen 2026-11-24, its board and grouping by option, two ways).
+// whatever order its sources were picked in.
 func (status myTaskStatus) wire() []databaseMyTaskStatusOptionWire {
 	options := []databaseMyTaskStatusOptionWire{}
 	for group, ids := range status.inGroup {

@@ -6,8 +6,8 @@ import (
 )
 
 // A thread left on words chosen across blocks is listed under each block it
-// marks, as Notion's comment list lists it under every one of their
-// block_ids, its parent still the first block (seen 2026-11-09). The comment
+// marks, as the API's comment list lists it under every one of their
+// block_ids, its parent still the first block. The comment
 // keeps its first block in its own row; the other blocks its root's body
 // names in "quoteBlocks" (comment_text_anchors.go) are kept here, so a
 // block's comments are found through an index rather than by reading every

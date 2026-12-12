@@ -9,8 +9,8 @@ import { followPageDatabaseCopies } from "@/lib/pageDatabaseCopies";
 import type { Session } from "@/types";
 
 /**
- * A database page's empty body offers "템플릿을 생성하세요" (seen
- * 2026-10-12): it asks the database's own toolbar, which holds its
+ * A database page's empty body offers "템플릿을 생성하세요":
+ * it asks the database's own toolbar, which holds its
  * templates, to make a new one and open it.
  */
 const CREATE_DATABASE_TEMPLATE_EVENT = "leafen:create-database-template";
@@ -36,8 +36,8 @@ export function listenForDatabaseTemplateRequests(dataSourceId: string, create: 
 }
 
 /**
- * A database template its pages' empty bodies offer (Notion's "템플릿을
- * 선택하세요", seen 2026-10-12), named by its page's title or the name it was
+ * A database template its pages' empty bodies offer ("템플릿을 선택하세요"),
+ * named by its page's title or the name it was
  * made with; `titled` while its page has a title of its own; `hasContent`
  * while its body holds a block, which its icon shows, as its menu's does.
  */
@@ -67,7 +67,7 @@ export function useDatabaseTemplates(dataSourceId: string | undefined): readonly
 
 /**
  * What a database's toolbar does to its templates, which its pages' empty
- * bodies offer on a template's "···" (Notion's, seen 2026-10-13): its repeat,
+ * bodies offer on a template's "···": its repeat,
  * editing, duplicating and deleting it.
  */
 export type DatabaseTemplateActions = {
@@ -97,10 +97,8 @@ export function databaseTemplateActions(dataSourceId: string): DatabaseTemplateA
 // Rows made here from a template whose body the server copies into them (none
 // copied here, rowTemplateHere.ts), till their page shows it: it offers
 // neither the templates nor its starter meanwhile, as a page made from a
-// template never offers them in Notion (seen 2026-11-16 in Chrome at 1440: a
-// side peek from "새로 만들기 ⌄"'s template opened with its body, and no
-// template list at any 15 ms sample; drawn here, the list stood ~100 ms over
-// the empty body). "coming" while the server copies it, "drawn" once it has
+// template has its body already (drawn here, the list once stood ~100 ms
+// over the empty body). "coming" while the server copies it, "drawn" once it has
 // one for the page to draw, a moment at most.
 const takingTemplate = new Map<string, "coming" | "drawn">();
 const takingListeners = new Set<() => void>();

@@ -10,8 +10,7 @@ import { peopleDatabaseHit } from "./searchPeopleHits";
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-/** "Edited: 5m ago", as Notion's search results write when a page was last
- * edited, in the steps of its recent times (recentTimeStep: "편집 시간: 1일 전"). */
+/** "Edited: 5m ago", in the steps of its recent times (recentTimeStep: "편집 시간: 1일 전"). */
 export function searchEditedTime(value: string, now: number, t: Translate, language: string) {
   const time = Date.parse(value);
   if (Number.isNaN(time)) return "";
@@ -31,8 +30,7 @@ function searchRecentTime(recent: RecentTimeStep, t: Translate) {
 /**
  * Who last edited a result's page, by the name search gave for them; none if
  * unknown. People's database and its people's pages are the app's own, named
- * "Leafen" as Notion's search names its app "Notion App" there (seen
- * 2026-11-16 in a free workspace): the database whoever's first visit made it.
+ * "Leafen" there: the database whoever's first visit made it.
  */
 export function searchEditorName(
   page: Page, actors: ReadonlyMap<string, WorkspaceSearchActor>, reader: SessionUser,
@@ -45,9 +43,9 @@ export function searchEditorName(
   return editorId === reader.id ? reader.name.trim() || reader.email : "";
 }
 
-/** The line of a result's excerpt that holds the most of its keywords, as
-    Notion's rows show the one that matched ("paste line two" over "paste line
-    one" for that search, seen 2026-11-07). */
+/** The line of a result's excerpt that holds the most of its keywords
+    ("paste line two" over "paste line
+    one" for that search). */
 export function searchPreviewLine(preview: string, query: string) {
   const lines = preview.split("\n").map((line) => line.trim()).filter(Boolean);
   const terms = foldSearchText(searchTextQuery(query)).split(" ").filter(Boolean);
@@ -60,18 +58,12 @@ export function searchPreviewLine(preview: string, query: string) {
   return best;
 }
 
-/** The keywords a result's line marks, as Notion's rows mark what was found in the page's words: those its title and
-    place don't hold or, in a line holding every keyword where they don't hold them all, every one (seen 2026-11-11:
-    "vorquen plistar" marks "plistar" alone in "plistar only line four" under "W383 Vorquen four", nothing in
-    "vorquen only line two" under "W383 Vorquen two" or a row of the database "W383 Vorquen Plistar fulldb", both in
-    "vorquen plistar line five b" under "W383 plain five"; 2026-11-16 in two tabs: "hostrak vimble" both in "hostrak
-    vimble line two" under "W1507 hostrak title", "dravik mulpen" nothing in "dravik mulpen both" under "W1507 dravik
-    mulpen"); and the last word typed by the letters it starts a word with, right after the word typed before it,
+/** The keywords a result's line marks: those its title and
+    place don't hold or, in a line holding every keyword where they don't hold them all, every one; and the last word typed by the letters it starts a word with, right after the word typed before it,
     where they don't mark it (typedStart, typedAfter, searchTypedStart). A title holds a word as written (searchTextHoldsWritten — not by its English stem: "run zzqq"
-    marks "{running} x {running} x {running}" under "w2486 lx [runs]", seen 2026-11-24 in two tabs; 2026-11-16 in two
-    tabs "pobbler" marked "pobbler trelvan line three" under "W1507 pobblering title") or as a word's start it marks, a place
-    where it marks it whole (seen 2026-11-24 in two tabs: "line gri" marks "grindle [line] one" under "w2474 qa
-    grindlewick", "grindle line" "[grindle line] one", holding both). A line is held whole only. */
+    marks "{running} x {running} x {running}" under "w2486 lx [runs]"; "pobbler"
+    marks "pobbler trelvan line three" under "W1507 pobblering title") or as a word's start it marks, a place
+    where it marks it whole. A line is held whole only. */
 export function searchLineQuery(query: string, line: string, title: string, place = ""): { query: string; typedStart?: string; typedAfter?: string } {
   const keywords = readSearchKeywords(query);
   const phraseIn = (phrase: string[], text: string) => searchKeywordsHeld({ phrases: [phrase], words: [] }, text);
@@ -94,7 +86,7 @@ export function searchLineQuery(query: string, line: string, title: string, plac
 
 /** Whether a result's line is words found inside one of its page's files, which
     its row names apart; a line that is a file block's name is the page's own
-    line, as Notion's search shows it (seen 2026-11-14: "zq984alpha.txt"). */
+    line. */
 export function searchLineInFile(hit: Pick<WorkspaceSearchResult, "file">, line: string) {
   return Boolean(hit.file) && !(line && hit.file && line.trim() === hit.file.name.trim());
 }

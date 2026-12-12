@@ -23,6 +23,7 @@
   "cancel": "Annulla",
   "export": "Esporta",
   "exporting": "Esportazione in corso...",
+  "toldWhenEnded": "Inoltre, ti invieremo il link per il download nella tua posta in arrivo.",
   "exported": "Esportazione scaricata",
   "printing": "Finestra di stampa aperta",
   "failed": "Impossibile esportare questa pagina. Riprova.",
@@ -32,6 +33,7 @@
     "busy": "Il server era occupato con altre attività, quindi la pagina non è stata esportata. Riprova tra qualche istante.",
     "permission": "Non hai l’accesso necessario per esportare questa pagina o una pagina al suo interno.",
     "save": "Il file è stato creato, ma questo browser non è riuscito a salvarlo. Controlla lo spazio libero e riprova.",
+    "saveApp": "Il file è stato creato, ma non è stato possibile salvarlo su questo dispositivo. Controlla lo spazio libero e riprova.",
     "reference": "Riferimento errore: {{reference}}"
   },
   "linkOutside": "Un database collegato o una relazione su questa pagina rimanda a un database al di fuori di essa, quindi questa pagina non può essere esportata da sola come archivio Leafen. Usa Esporta archivio dello spazio di lavoro per esportarla insieme alla sua origine.",

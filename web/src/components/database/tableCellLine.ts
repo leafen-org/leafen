@@ -4,8 +4,7 @@
  * the table writes its place on the row alone (TableGrid, writeRowPlaces).
  * Written on each cell too, a row made at the top of a 30-row table rewrote
  * some 900 cells in the press that made it, each a change the page's editor
- * looked through (2026-11-15: some 7 ms of a grouped table's "+ 새 페이지"
- * at CPU ×2). The table's head is its first line, its rows from 2 on.
+ * looked through. The table's head is its first line, its rows from 2 on.
  */
 export function cellLine(cell: HTMLElement): number {
   const line = cell.parentElement?.getAttribute("aria-rowindex");

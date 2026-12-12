@@ -11,9 +11,9 @@ import { typedGraphChangeOf, typedNameRecord } from "./typedGraphChanges";
  * its × or a phone sheet swiped down, or the field turned to another thing
  * (`key`, a view chosen while its settings stay open). A window closed so
  * takes the field away before its blur reaches the page, and the words were
- * lost; Notion's keep them (seen 2026-11-18 in Chrome 1440: a view's name
- * typed in its settings stays after a press outside, Escape and ×, the tab
- * renamed only then; on a Galaxy A90 after the sheet was swiped down).
+ * lost (a view's name typed in its settings should stay after a press
+ * outside, Escape and ×, the tab renamed only then, and after a phone's
+ * sheet is swiped down).
  *
  * Each key keeps on this device the change its saving would make
  * (`change`, as the open page's writes send it: typedGraphChanges.ts), so a

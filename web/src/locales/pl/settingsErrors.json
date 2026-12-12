@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Nie udało się utworzyć strony: nie można połączyć się z serwerem.",
   "unreachableSave": "Nie udało się zapisać zmiany: nie można połączyć się z serwerem.",
   "backend": {
+    "groupNameTaken": "Inna grupa ma już tę nazwę.",
     "workspaceAdminRequired": "Wymagane są uprawnienia administratora przestrzeni roboczej.",
     "workspaceOwnerRequired": "Wymagane są uprawnienia właściciela przestrzeni roboczej.",
     "onlyOwnersAssignAdmin": "Tylko właściciele przestrzeni roboczej mogą przypisywać rolę administratora.",
     "onlyOwnersManageAdmins": "Tylko właściciele przestrzeni roboczej mogą zarządzać administratorami.",
+    "serverOwnerOnly": "Tylko właściciel serwera może dodawać i usuwać administratorów serwera oraz przekazywać dalej własność serwera.",
+    "serverOwnerAccount": "To konto właściciela serwera; może je zmienić tylko jego właściciel.",
+    "serverOwnerNeedsAdministrator": "Własność serwera można przekazać tylko innemu aktywnemu administratorowi serwera.",
     "onlyOwnersRemoveAdmins": "Tylko właściciele przestrzeni roboczej mogą usuwać administratorów.",
     "ownersCannotChangeRole": "Nie można tutaj zmienić roli właściciela przestrzeni roboczej. Najpierw przenieś własność.",
     "ownersCannotBeRemoved": "Nie można usunąć właściciela przestrzeni roboczej. Najpierw przenieś własność.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Członkowie organizacji muszą używać zweryfikowanej domeny organizacji.",
     "workspaceUrlInUse": "Ten adres URL przestrzeni roboczej jest już używany.",
     "mcpConnectionsFull": "Osiągnięto limit połączeń z agentami. Rozłącz nieużywane połączenie w Ustawienia → Funkcje → Agenci, a następnie spróbuj ponownie.",
-    "automationEmailOff": "Ten serwer nie wysyła jeszcze wiadomości e-mail, więc krok e-mail nie może zostać uruchomiony. Administrator musi skonfigurować pocztę serwera w Ustawienia → Serwer → Wysyłka e-mail albo usuń krok e-mail; potem włącz automatyzację.",
+    "automationEmailOff": "Ten serwer nie wysyła jeszcze wiadomości e-mail, więc krok e-mail nie może się uruchomić. Administrator może skonfigurować pocztę serwera w Administracja serwerem → Wysyłka e-maili albo usuń krok e-mail; następnie włącz automatyzację.",
     "mcpConnectionHttpsRequired": "Adres tego serwera nie używa HTTPS, więc agenci nie mogą się z nim połączyć. Włącz publiczny adres albo otwórz Leafen pod adresem localhost i połącz się tam.",
     "mcpConnectionCodesFull": "Zbyt wiele kodów połączenia nie zostało jeszcze użytych. Kody wygasają po 10 minutach, więc spróbuj ponownie za chwilę.",
     "invitationsFull": "Zbyt wiele zaproszeń oczekuje na przyjęcie. Najpierw anuluj niektóre z nich.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Organizacja tej osoby dopuszcza wyłącznie logowanie jednokrotne (SSO). Poproś tę osobę, aby zalogowała się na konto firmowe.",
     "permissionDenied": "Twoje uprawnienia w tym miejscu nie pozwalają na tę zmianę. Poproś kogoś, kto może to edytować, o przyznanie Ci dostępu.",
     "notionMigrationMovedBefore": "To zostało już przeniesione do tego obszaru roboczego lub jest właśnie przenoszone, więc nowy import utworzyłby każdą stronę podwójnie. Aby przenieść tylko to, co zmieniło się w Notion, naciśnij „Importuj zmiany ponownie” przy wcześniejszym przeniesieniu.",
-    "deviceSignInRestricted": "Twoja organizacja wymaga logowania się adresem e-mail, hasłem i kodem weryfikacji dwuetapowej, a nie kodem urządzenia: zaloguj się w ten sposób na nowym urządzeniu."
+    "deviceSignInRestricted": "Twoja organizacja wymaga logowania się adresem e-mail, hasłem i kodem weryfikacji dwuetapowej, a nie kodem urządzenia: zaloguj się w ten sposób na nowym urządzeniu.",
+    "organizationDomainAdded": "Ta organizacja ma już tę domenę. Jej status pozostaje bez zmian.",
+    "organizationDomainInvalid": "Podaj nazwę domeny, np. example.com."
   }
 }

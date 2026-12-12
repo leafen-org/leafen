@@ -16,6 +16,14 @@ import (
 // one by one only what its next asks to fix, and says the rest by group, as
 // the report page does (mcp_notion_migration_status_lists.go).
 
+// leafenMCPNotionMigrationOfInput names a migration a tool works on with no
+// choice of its own — verify and formats: their input says only which one,
+// where the scan's also says how to stop it.
+type leafenMCPNotionMigrationOfInput struct {
+	WorkspaceID string `json:"workspace_id,omitempty" jsonschema:"Workspace of the migration; left out, the one holding migration_id of those this connection reaches"`
+	MigrationID string `json:"migration_id" jsonschema:"The migration leafen_notion_migration_start made"`
+}
+
 type leafenMCPNotionMigrationVerifyOutput struct {
 	Verify notionMigrationVerify `json:"verify"`
 	// What still differs, by what differs and why, as the report page says it.
@@ -27,9 +35,9 @@ func registerMCPNotionMigrationVerifyTool(server *mcp.Server, app core.App) {
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "leafen_notion_migration_verify", Title: "Check a Notion migration against Notion",
 		Description: "Compares what the migration's run made with what it read from Notion: each database's rows and templates, the cells Notion holds empty, two-way relations held one way, the columns a split's targets have, formula and rollup values, and each view — a database's own and every linked one, in pages and row pages — " +
-			"with its shown columns and their order, widths, sorts, filter conditions and groups. Says what differs by group with why (check_groups; verify.remaining names only those to fix, all of them with leafen_notion_migration_status list differences), and what it can't compare because Notion doesn't give it. " +
-			"The run does it by itself at its end; call it again after fixing what it named: it keeps the new result and writes the report page again.",
-	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPNotionMigrationScanInput) (*mcp.CallToolResult, leafenMCPNotionMigrationVerifyOutput, error) {
+			"with its shown columns and their order, widths, sorts, filter conditions, groups and other settings. Says what differs by group with why (check_groups; verify.remaining names only those to fix, all of them with leafen_notion_migration_status list differences), and what it can't compare as Notion doesn't give it. " +
+			"The run does it at its end; call it again after fixing what it named: it keeps the new result and rewrites the report page.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input leafenMCPNotionMigrationOfInput) (*mcp.CallToolResult, leafenMCPNotionMigrationVerifyOutput, error) {
 		authority, workspace, err := mcpNotionMigrationAuthority(ctx, app, input.WorkspaceID, input.MigrationID)
 		if err != nil {
 			return nil, leafenMCPNotionMigrationVerifyOutput{}, err
@@ -83,4 +91,5 @@ func notionMigrationVerifyNext(verify notionMigrationVerify) string {
 	return notionMigrationVerifiedNext
 }
 
-const notionMigrationVerifiedNext = "Checked: what still differs stays for its reason, which the report page says. Left: the one report to the person."
+const notionMigrationVerifiedNext = "Checked: what still differs stays for its reason, which the report page says; a view's difference names under dropped each part of its Notion setting that didn't come, " +
+	"as Notion gives it (notion, its first part where cut) and as read (say), with why — asked to match Notion, set them again with notion-update-view where Leafen holds them, else say why. Left: the one report to the person."

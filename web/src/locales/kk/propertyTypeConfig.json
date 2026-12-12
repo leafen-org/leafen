@@ -4,6 +4,8 @@
   "addRelationFirst": "Алдымен байланыс сипатын қосыңыз",
   "choose": "Таңдау",
   "calculate": "Есептеу",
+  "rollupTargetTypeChangedBand": "Жинақталатын қасиеттің түрі өзгерді. Түзету үшін сол қасиетті қайта таңдаңыз.",
+  "rollupTargetTypeChangedTip": "Жинақталатын қасиеттің түрі өзгерді. Түзету үшін қасиетті өңдеңіз.",
   "cancelRelationCreation": "Байланыс құруды тоқтату",
   "defaultOptionName": "Опция",
   "formula": "Формула",

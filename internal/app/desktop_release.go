@@ -103,9 +103,9 @@ func ReadDesktopRelease(raw []byte, now time.Time) (DesktopRelease, error) {
 
 // releaseListTrusted is the time a list already trusted is read at: one this
 // release carries, or one fetched and kept, whose issue time was judged when
-// it came. A clock set back never makes it refused (2026-10-18: the sponsor
-// credit in every page's start-up read panicked on a machine whose clock was
-// a day behind the list this release carries).
+// it came. A clock set back never makes it refused (2026-10-18: a list this
+// release carries, read as every page started, panicked on a machine whose
+// clock was a day behind it).
 var releaseListTrusted = time.Date(9999, time.December, 31, 0, 0, 0, 0, time.UTC)
 
 // ReleaseListNow is the time a fetched list is judged at: this machine's

@@ -10,12 +10,9 @@ import (
 )
 
 // One person's changes to several shares of a page made close together are
-// one line in their own updates, as Notion's: "본인 〈page〉의 권한을
-// 업데이트했습니다." with each share's person and roles under it, in the order
-// they were first changed (seen 2026-11-16 in a page's updates, a person's
-// share given and, two minutes on, everyone in the workspace's; and
-// 2026-11-17 in another tab, everyone in the workspace on the added band over
-// a guest's share given a minute later). A change joins the line while the
+// one line in their own updates: "본인 〈page〉의 권한을 업데이트했습니다."
+// with each share's person and roles under it, in the order they were first
+// changed. A change joins the line while the
 // line's last change is within pagePermissionNoticeMerge. Each share keeps a
 // notice of its own, so its own later changes join it and a role put back
 // takes it away as before (mergePagePermissionNotice); the line's first
@@ -44,33 +41,40 @@ func pagePermissionGroupLead(app core.App, workspaceID, pageID, actorID string, 
 	return lead, err
 }
 
-// touchPagePermissionGroup brings the line holding a notice up to time at,
-// unread: every notice of it, so the line's last change is each one's.
-func touchPagePermissionGroup(app core.App, noticeID, lead string, at int64) error {
+// A line's notices are all of one page, so they are found by the page's
+// key and the lead (pagePermissionNoticePrefix and the page's id): a lead
+// matched alone, across every notice's pages, read the whole notice table
+// at each change of a share.
+
+// touchPagePermissionGroup brings the line holding a notice of the page up
+// to time at, unread: every notice of it, so the line's last change is each
+// one's.
+func touchPagePermissionGroup(app core.App, noticeID, lead, pageID string, at int64) error {
 	if lead == "" {
 		lead = noticeID
 	}
 	_, err := app.DB().NewQuery(`
 		UPDATE {{leafen_notifications}} SET [[occurred_at]]={:at}, [[read_at]]=0, [[updated_at]]={:at}
-		WHERE [[id]]={:lead} OR ([[block_id]]={:lead} AND [[page_id]] LIKE '` + pagePermissionNoticePrefix + `%')`).
-		Bind(dbx.Params{"lead": lead, "at": at}).Execute()
+		WHERE [[page_id]]={:page} AND ([[id]]={:lead} OR [[block_id]]={:lead})`).
+		Bind(dbx.Params{"lead": lead, "at": at, "page": pagePermissionNoticePrefix + pageID}).Execute()
 	return err
 }
 
-// leavePagePermissionGroup takes a notice going away out of its line: one
-// that leads others hands the line to the first of them.
-func leavePagePermissionGroup(app core.App, noticeID string) error {
+// leavePagePermissionGroup takes a notice of the page going away out of its
+// line: one that leads others hands the line to the first of them.
+func leavePagePermissionGroup(app core.App, noticeID, pageID string) error {
+	params := dbx.Params{"lead": noticeID, "page": pagePermissionNoticePrefix + pageID}
 	members := []string{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]] FROM {{leafen_notifications}}
-		WHERE [[block_id]]={:lead} AND [[page_id]] LIKE '` + pagePermissionNoticePrefix + `%'
-		ORDER BY [[created_at]], [[id]]`).Bind(dbx.Params{"lead": noticeID}).Column(&members); err != nil || len(members) == 0 {
+		WHERE [[page_id]]={:page} AND [[block_id]]={:lead}
+		ORDER BY [[created_at]], [[id]]`).Bind(params).Column(&members); err != nil || len(members) == 0 {
 		return err
 	}
+	params["next"] = members[0]
 	_, err := app.DB().NewQuery(`
 		UPDATE {{leafen_notifications}} SET [[block_id]]=CASE WHEN [[id]]={:next} THEN '' ELSE {:next} END
-		WHERE [[block_id]]={:lead} AND [[page_id]] LIKE '` + pagePermissionNoticePrefix + `%'`).
-		Bind(dbx.Params{"lead": noticeID, "next": members[0]}).Execute()
+		WHERE [[page_id]]={:page} AND [[block_id]]={:lead}`).Bind(params).Execute()
 	return err
 }
 
@@ -81,16 +85,20 @@ func readWorkspacePermissionGroupMembers(app core.App, leads []storedWorkspacePe
 	if len(leads) == 0 {
 		return members, nil
 	}
-	ids := make([]string, 0, len(leads))
+	ids, pages := make([]string, 0, len(leads)), make([]string, 0, len(leads))
 	for _, lead := range leads {
-		ids = append(ids, lead.ID)
+		ids, pages = append(ids, lead.ID), append(pages, lead.PageID)
 	}
 	params, placeholders := pageDuplicationIDParams("lead", ids)
+	pageParams, pagePlaceholders := pageDuplicationIDParams("page", pages)
+	for key, value := range pageParams {
+		params[key] = value
+	}
 	rows := []storedWorkspacePermissionNotice{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]],[[activity_key]],[[page_id]],[[actor_id]],[[title]],[[occurred_at]],[[created_at]],[[block_id]]
 		FROM {{leafen_notifications}}
-		WHERE [[block_id]] IN (` + joinSQL(placeholders) + `) AND [[page_id]] LIKE '` + pagePermissionNoticePrefix + `%'
+		WHERE [[page_id]] IN (` + joinSQL(pagePlaceholders) + `) AND [[block_id]] IN (` + joinSQL(placeholders) + `)
 		ORDER BY [[created_at]], [[id]]`).Bind(params).All(&rows); err != nil {
 		return nil, err
 	}

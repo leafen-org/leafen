@@ -17,23 +17,22 @@ import (
 // whose titles match, then the rest (each in the index's order; the pages
 // holding the keywords' joined runs as written, by their titles then by any
 // words, come before the others: workspace_search_joined.go), then the
-// pages whose path and words hold them, as Notion's search finds them by
-// their path (seen 2026-11-04, 2026-11-11; workspace_search_path.go), then,
-// for several keywords, the pages that match only some of them, as Notion's
-// search lists them after (seen 2026-10-31): those whose titles hold some
-// before those whose bodies alone do, as Notion's search lists "W406
-// Xelvora titleonly" and "W406 Quintabe titleonly" before "W406 plain
-// bodytwo" for "xelvora quintabe" (seen 2026-11-11), and those holding some
-// by their path alone last (seen 2026-11-11). On a common word in a big
-// workspace, reading every match to rank it took most of a search
-// (2026-10-15).
+// pages whose path and words hold them (workspace_search_path.go), then,
+// for several keywords, the pages that match only some of them: those whose
+// titles hold some before those whose bodies alone do ("W406 Xelvora
+// titleonly" and "W406 Quintabe titleonly" before "W406 plain bodytwo" for
+// "xelvora quintabe"), and those holding some by their path alone last.
+// Between them, a keyword of
+// Korean held by its morphemes, not as written: the titles holding every
+// keyword so, then any page (the form tiers, workspace_search_korean_tiers.go).
+// On a common word in a big workspace, reading every match to rank it took
+// most of a search (2026-10-15).
 //
 // The index's order is the order the pages came into it, older first: a
 // page indexed again keeps its place (workspace_search_projection.go), so an
 // edit, a rename, a new icon or sub-page doesn't move it within its tier,
-// nor does who reads or when. Notion orders a tier by a learned reranker of
-// visits, times and meaning, which moves with the person and time; Leafen
-// keeps a fixed order.
+// nor does who reads or when: a tier keeps a fixed order, the same for
+// everyone at any time.
 //
 // A match's score is its tier; its row, in the body tier and among the
 // pages matching some by their words, its place in the index, and among the
@@ -49,6 +48,8 @@ const (
 	workspaceSearchTierTitle
 	workspaceSearchTierBody
 	workspaceSearchTierPath
+	workspaceSearchTierFormTitle
+	workspaceSearchTierFormBody
 	workspaceSearchTierSomeTitle
 	workspaceSearchTierSome
 	workspaceSearchTierSomePath
@@ -62,12 +63,11 @@ func workspaceSearchTitleTier(score int64) bool {
 
 // workspaceSearchTitleOnlyTier is whether a tier is one keeping to titles
 // keeps: the pages whose titles hold every keyword, then those whose titles
-// hold some, as Notion's "titles only" lists them in either sort (seen
-// 2026-11-24 in a test workspace: "longer zzzq" kept the title "w nm
-// longer", "37/19" the title "AB02b s192 대시보드" besides the titles holding
-// both).
+// hold some, as "titles only" lists them in either sort ("longer zzzq"
+// keeps the title "w nm longer", "37/19" the title "AB02b s192 대시보드"
+// besides the titles holding both).
 func workspaceSearchTitleOnlyTier(score int64) bool {
-	return workspaceSearchTitleTier(score) || score == workspaceSearchTierSomeTitle
+	return workspaceSearchTitleTier(score) || score == workspaceSearchTierFormTitle || score == workspaceSearchTierSomeTitle
 }
 
 // workspaceSearchSomeTier is whether a tier is of the pages matching some
@@ -80,9 +80,8 @@ func workspaceSearchSomeTier(score int64) bool {
 // was found in past the pages holding every keyword by their own words —
 // found by its path, or holding some keywords by its title, by its body or
 // by its path — and none among those: the window places a database's rows
-// that its result doesn't stand for by it (searchDatabaseRows.ts), as
-// Notion's server lists them among the results of their tier (seen
-// 2026-12-08 in Chrome, two tabs: "qzxlorv qzxrask" lists the database's own
+// that its result doesn't stand for by it (searchDatabaseRows.ts), among
+// the results of their tier ("qzxlorv qzxrask" lists the database's own
 // row, holding "qzxlorv" alone, with the titles holding some before the
 // bodies holding some, and its source "qzxbelm", found by the database's
 // name alone, with the paths holding some, before "qzxw8 kid" under
@@ -136,8 +135,10 @@ type workspaceSearchTiers struct {
 	query       string
 	match       workspaceSearchMatch
 	titleOnly   bool
-	// apart is the body tier's pages whose words are apart, read once.
-	apart *workspaceSearchApartRead
+	// apart is the body tier's pages whose words are apart, read once, and
+	// formApart the form body tier's.
+	apart     *workspaceSearchApartRead
+	formApart *workspaceSearchApartRead
 	// path is what the search finds by pages' paths, read once.
 	path *workspaceSearchPathRead
 	// joined is the pages holding the keywords' joined runs, read once.
@@ -152,19 +153,15 @@ type workspaceSearchApartRead struct {
 func newWorkspaceSearchTiers(app core.App, workspaceID, queryFolded string, match workspaceSearchMatch, titleOnly bool) workspaceSearchTiers {
 	return workspaceSearchTiers{
 		app: app, workspaceID: workspaceID, query: queryFolded, titleOnly: titleOnly,
-		match: match, apart: &workspaceSearchApartRead{}, path: &workspaceSearchPathRead{},
+		match: match, apart: &workspaceSearchApartRead{}, formApart: &workspaceSearchApartRead{}, path: &workspaceSearchPathRead{},
 		joined: &workspaceSearchJoinedRead{},
 	}
 }
 
 // after reads up to n matches after a position, in order.
 func (tiers workspaceSearchTiers) after(position workspaceSearchCandidate, n int) ([]workspaceSearchCandidate, error) {
-	last := int64(workspaceSearchTierPath)
-	if tiers.match.Some != "" {
-		last = workspaceSearchTierSomePath
-	}
-	for tier := position.Score; tier <= last; tier++ {
-		if tiers.titleOnly && !workspaceSearchTitleOnlyTier(tier) {
+	for tier := position.Score; tier <= tiers.last(); tier++ {
+		if !tiers.reads(tier) {
 			continue
 		}
 		from := position
@@ -188,13 +185,9 @@ func (tiers workspaceSearchTiers) after(position workspaceSearchCandidate, n int
 // sort on a NAS (2026-11-13). Keeping to titles, only the titles holding
 // some keywords are read.
 func (tiers workspaceSearchTiers) beyondWords() ([]workspaceSearchCandidate, error) {
-	last := int64(workspaceSearchTierPath)
-	if tiers.match.Some != "" {
-		last = workspaceSearchTierSomePath
-	}
 	found := []workspaceSearchCandidate{}
-	for tier := int64(workspaceSearchTierPath); tier <= last; tier++ {
-		if tiers.titleOnly && !workspaceSearchTitleOnlyTier(tier) {
+	for tier := int64(workspaceSearchTierPath); tier <= tiers.last(); tier++ {
+		if !tiers.reads(tier) {
 			continue
 		}
 		whole, err := tiers.read(tier, workspaceSearchCandidate{Score: tier}, workspaceSearchWholeTier)
@@ -289,13 +282,15 @@ func (tiers workspaceSearchTiers) read(tier int64, from workspaceSearchCandidate
 		}
 		complete = path.complete
 	}
-	// A page holding the joined runs was read before the others of its tier.
+	// A page holding the joined runs was read before the others of its tier;
+	// a body's, told as its window comes (workspace_search_joined_held.go).
+	var joined *workspaceSearchJoinedRead
 	if (tier == workspaceSearchTierTitle || tier == workspaceSearchTierBody) && len(tiers.match.Joined) > 0 {
-		joined, err := tiers.joinedPages()
-		if err != nil {
+		var err error
+		if joined, err = tiers.joinedPages(); err != nil {
 			return nil, err
 		}
-		complete = joined.bodies
+		complete = joined.held
 		if tier == workspaceSearchTierTitle {
 			complete = joined.titles
 		}
@@ -312,13 +307,11 @@ func (tiers workspaceSearchTiers) read(tier int64, from workspaceSearchCandidate
 	case workspaceSearchTierSomeTitle:
 		// Keeping to titles, a title holding some keywords is one, whatever
 		// its body holds.
-		every := tiers.match.Every
-		if tiers.titleOnly {
-			every = match
-		}
-		match = "(" + tiers.match.SomeTitle + ") NOT (" + every + ")"
+		match = "(" + tiers.match.SomeTitle + ") NOT (" + tiers.everyForms() + ")"
 	case workspaceSearchTierSome:
-		match = "((" + tiers.match.Some + ") NOT (" + tiers.match.Every + ")) NOT " + tiers.match.SomeTitle
+		match = "((" + tiers.match.Some + ") NOT (" + tiers.everyForms() + ")) NOT " + tiers.match.SomeTitle
+	case workspaceSearchTierFormTitle, workspaceSearchTierFormBody:
+		match = tiers.formMatch(tier)
 	case workspaceSearchTierTitle:
 	default:
 		match = "(" + tiers.match.Loose + ") NOT " + match
@@ -326,10 +319,15 @@ func (tiers workspaceSearchTiers) read(tier int64, from workspaceSearchCandidate
 	// The body tier's pages whose words are apart stand among the others by
 	// their rows (workspace_search_apart.go); their titles didn't match.
 	var apart []workspaceSearchApartPage
-	if tier == workspaceSearchTierBody {
+	if tier == workspaceSearchTierBody || tier == workspaceSearchTierFormBody {
 		var err error
 		if apart, err = tiers.apartPages(); err != nil {
 			return nil, err
+		}
+		if tier == workspaceSearchTierFormBody {
+			if apart, err = tiers.formApartPages(apart); err != nil {
+				return nil, err
+			}
 		}
 	}
 	row := from.Row
@@ -349,11 +347,20 @@ func (tiers workspaceSearchTiers) read(tier int64, from workspaceSearchCandidate
 		}).All(&rows); err != nil {
 			return nil, err
 		}
-		if tier == workspaceSearchTierBody {
+		if tier == workspaceSearchTierBody || tier == workspaceSearchTierFormBody {
 			rows = mergeWorkspaceSearchApart(rows, apart, row, n)
 		}
 		if len(rows) == 0 {
 			return nil, nil
+		}
+		if joined != nil && tier == workspaceSearchTierBody {
+			pages := make([]string, 0, len(rows))
+			for _, found := range rows {
+				pages = append(pages, found.PageID)
+			}
+			if err := tiers.joinedHeld(joined, pages); err != nil {
+				return nil, err
+			}
 		}
 		matches := make([]workspaceSearchCandidate, 0, len(rows))
 		for _, found := range rows {

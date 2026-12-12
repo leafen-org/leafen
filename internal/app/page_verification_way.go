@@ -10,10 +10,8 @@ import (
 
 // How a page is verified: the one rule its verification's read and write
 // (page_verification.go) and notion-update-page's update_verification
-// (mcp_page_verification.go) follow. Notion verifies any page, not only a
-// wiki's — "You can verify pages that don't belong to a wiki" (its help on
-// wikis and verified pages, read 2026-11-26), and its page head offers
-// "인증 추가" on every page. A page held in a
+// (mcp_page_verification.go) follow. Any page is verified, not only a
+// wiki's, and its page head offers "인증 추가" on every page. A page held in a
 // data source with a Verification property — a wiki's page, or another
 // database's page with one — is verified by that property's value, as its
 // row; any other page — an ordinary page, a wiki itself, a database opened

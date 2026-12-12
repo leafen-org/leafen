@@ -198,7 +198,7 @@ func finishPasskeyLogin(event *core.RequestEvent) error {
 	})
 	if err != nil {
 		failure := browserSessionFailure(err)
-		if errors.Is(err, errPasskeyInvalid) || errors.Is(err, errAuthSessionRequestIDReused) {
+		if errors.Is(err, errPasskeyInvalid) || errors.Is(err, errAuthSessionRequestIDReused) || errors.Is(err, errAccountBeingDeleted) {
 			failure.Status, failure.Code, failure.Message = http.StatusBadRequest, errorCodePasskeyInvalid, "Start passkey login again."
 		}
 		if errors.Is(err, errSAMLRequired) {

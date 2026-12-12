@@ -10,10 +10,14 @@
   "unreachableCreatePage": "無法建立頁面：無法連線至伺服器。",
   "unreachableSave": "無法儲存變更：無法連線至伺服器。",
   "backend": {
+    "groupNameTaken": "已有其他群組使用此名稱。",
     "workspaceAdminRequired": "需要工作空間管理員權限。",
     "workspaceOwnerRequired": "需要工作空間擁有者權限。",
     "onlyOwnersAssignAdmin": "只有工作空間擁有者可以指派管理員角色。",
     "onlyOwnersManageAdmins": "只有工作空間擁有者可以管理管理員。",
+    "serverOwnerOnly": "只有伺服器擁有者能新增、移除伺服器管理員，以及移交伺服器擁有權。",
+    "serverOwnerAccount": "這是伺服器擁有者的帳號，只有擁有者本人可以變更。",
+    "serverOwnerNeedsAdministrator": "伺服器擁有權只能移交給另一位使用中的伺服器管理員。",
     "onlyOwnersRemoveAdmins": "只有工作空間擁有者可以移除管理員。",
     "ownersCannotChangeRole": "工作空間擁有者的角色無法在此變更。請先轉移擁有權。",
     "ownersCannotBeRemoved": "工作空間擁有者無法移除。請先轉移擁有權。",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "組織成員必須使用已驗證的組織網域。",
     "workspaceUrlInUse": "該工作空間網址已被使用。",
     "mcpConnectionsFull": "你已達到代理程式連接數上限。請在「設定」→「功能」→「代理程式」中解除不再使用的連接，然後重新嘗試。",
-    "automationEmailOff": "此伺服器尚未設定傳送電子郵件，因此無法執行電子郵件步驟。請由管理員在「設定」→「伺服器」→「電子郵件傳送」中設定伺服器的郵件，或移除電子郵件步驟，然後再開啟自動化。",
+    "automationEmailOff": "此伺服器尚未傳送電子郵件，因此無法執行電子郵件步驟。請由管理員在「伺服器管理」→「電子郵件傳送」設定伺服器的郵件，或移除電子郵件步驟，然後開啟自動化。",
     "mcpConnectionHttpsRequired": "此伺服器的地址不是 HTTPS，因此代理程式無法連接。請開啟公開地址，或以 localhost 地址開啟 Leafen 並在該處連接。",
     "mcpConnectionCodesFull": "尚未使用的連接代碼過多。代碼會在 10 分鐘後失效，請稍後再試。",
     "invitationsFull": "待處理的邀請過多。請先取消一些。",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "此人所屬組織僅允許單一登入 (SSO)。請告知對方使用公司帳號登入。",
     "permissionDenied": "你目前的權限不允許這項變更。請向擁有編輯權限的人員要求授予存取權限。",
     "notionMigrationMovedBefore": "此內容已移至或正在移至這個工作空間，因此重新匯入會讓每個頁面重複一份。如要只匯入 Notion 中變更的內容，請在先前那次移動中按下「再次匯入變更」。",
-    "deviceSignInRestricted": "組織要求你使用電子郵件、密碼和兩步驟驗證碼登入，而非裝置代碼：請在新裝置上以這種方式登入。"
+    "deviceSignInRestricted": "組織要求你使用電子郵件、密碼和兩步驟驗證碼登入，而非裝置代碼：請在新裝置上以這種方式登入。",
+    "organizationDomainAdded": "此組織已有這個網域，其狀態維持不變。",
+    "organizationDomainInvalid": "請輸入網域名稱，例如 example.com。"
   }
 }

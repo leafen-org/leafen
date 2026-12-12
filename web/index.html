@@ -7,17 +7,17 @@
          added as the app starts (lib/iosViewport.ts): a key iPhone Safari
          doesn't know was an error in its console on every page. A phone
          held on its side gives the page the whole screen, under the
-         camera's cutout and the corners, as Notion's (viewport-fit=cover,
-         seen 2026-11-16 in iPhone 17 Safari at 874: left inside the safe
-         area, the page was 750 wide and, slid aside by the drawer, cut off
-         62px from the screen's edge); the app keeps what is in it out of
+         camera's cutout and the corners (viewport-fit=cover; left inside
+         the safe area, the page was 750 wide on an iPhone held on its side
+         and, slid aside by the drawer, cut off 62px from the screen's
+         edge); the app keeps what is in it out of
          them (AppShell.module.css). Given from the first, not as the app
          starts: Safari, its page laid out inside the safe area, kept it
          scrolled 62px aside when the key came after. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" href="/favicon.ico" />
-    <!-- Safari's share sheet and home screen take the touch icon (Notion's
-         head gives one too); the tab keeps the small icon above. -->
+    <!-- Safari's share sheet and home screen take the touch icon; the tab
+         keeps the small icon above. -->
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" data-light="/manifest.webmanifest" data-dark="/manifest-dark.webmanifest" />
     <title>Leafen</title>
@@ -52,13 +52,24 @@
       @keyframes boot-reveal{to{opacity:1}}
       @media (prefers-reduced-motion:reduce){#boot-screen>div{animation-duration:1ms}}
     </style>
+    <!-- The loading screen shows as soon as the page has read it. Safari
+         draws nothing of a page it loads until the page has enough to show
+         by its own measure — a few hundred letters, or a picture, with no
+         style sheet or font still coming — or has loaded whole, and the
+         loading screen, a mark alone, never has enough: Safari and Leafen
+         added to an iPhone's home screen stayed white, the mark and its
+         "연결 중…" with it, until the app's code and styles had come (in
+         iOS 27's simulator, a NAS-class server: the first frame
+         0.5–1.9 s after the page began in a Safari tab opened anew; 0.13–0.15 s
+         with this line). A page that says what its first frame waits for is
+         drawn once that has come: here the loading screen itself, read right
+         after the head. Other browsers draw it as they read it already. -->
+    <link rel="expect" href="#boot-screen" blocking="render" />
     <!-- The mark's size where the screen asks for another than 48px, by one
          rule the page's loading screen and the app's (ProductLoadingScreen.tsx)
          both follow. A phone keeps the 48px mark of every other screen, in a
-         browser tab, on an iPhone's home screen and in the phone apps: Notion's
-         loading sign is one size on every screen, its 22px spinner the same on
-         a phone as on a computer (seen 2026-12-06 on a Galaxy A90 in Chrome
-         and in Notion's Android app, 58 device px at 2.625), where a mark twice
+         browser tab, on an iPhone's home screen and in the phone apps, a
+         loading sign of one size on every screen, where a mark twice
          as large weighed on the small screen. Opened as an installed app on a
          touch screen, but an iPhone's, the page comes after the launch screen
          Android's Chrome draws first: the app's maskable icon in the middle of
@@ -89,19 +100,17 @@
       @media (display-mode:standalone){@supports not (-webkit-touch-callout:none){:root{--window-vh:1svh}}}
     </style>
     <!-- A phone's status bar and the toolbar at its foot keep Leafen's soft
-         ground, as Notion's in every screen (seen 2026-11-10, iPhone Safari:
-         249,248,247, dark 32 — page, drawer, inbox, search, settings,
-         sheets); in a browser tab the page sets no theme-color, as Notion's,
-         so Android's Chrome keeps its own toolbar; opened as an installed app
-         it names the same ground for the bars (theme-init.js). Safari colors each bar from a short
+         ground in every screen (249,248,247, dark 32 — page, drawer, inbox,
+         search, settings, sheets); in a browser tab the page sets no
+         theme-color, so Android's Chrome keeps its own toolbar; opened as an
+         installed app it names the same ground for the bars (theme-init.js). Safari colors each bar from a short
          fixed or sticky box at that edge of the screen — the one it took
          keeps its color while it stays, though moved off the screen, until
          it reads the bars again — then from a box fixed over the screen
          there, and else from the body's ground (globals.css gives a phone's
          body the soft ground; 4px is too short to be taken, 8px is). So
          these two strips show for the loading screen's first moment, before
-         the app's styles give the body its ground, as Notion's skip link
-         holds its bars once at load. After that nothing on a phone that is
+         the app's styles give the body its ground. After that nothing on a phone that is
          short at an edge or covers the screen is fixed or sticky — AppShell's
          band, the top bar, the drawer's shade, the sheets and every layer
          over the whole screen are laid on the page (phoneBarGround.ts) — so
@@ -109,7 +118,7 @@
          body's ground holds them. Leafen added to an iPhone's home screen
          (iOS 26 and later) blurs what stands at the top of its window under
          the status bar, unless a box fixed at that edge is taken for the bar
-         (seen 2026-11-21 in iOS 27's simulator: the top bar, the drawer's
+         (in iOS 27's simulator: the top bar, the drawer's
          workspace name and the settings' title drawn blurred; sharp with 5px
          or more of a ground fixed there, not with 4px or a clear one): there
          the top strip stays, 6px of the soft ground over the top of each

@@ -11,10 +11,9 @@ import (
 // A page made from a database template takes copies of the template's
 // sub-pages (database_row_page_sub_page_copies.go), and what its body names
 // of them names the copies, as a page's copy does (page_duplication_links.go)
-// and as Notion's page made from a template does (seen 2026-11-23, a template
-// of a database under the test page with a sub-page, a mention of it and
-// links to it and to a line in it: the new page's mention and links named
-// the new page's sub-page, /p/ and its ID, the anchor its copied line). Once
+// (a template with a sub-page, a mention of it and links to it and to a
+// line in it: the new page's mention and links name the new page's
+// sub-page, /p/ and its ID, the anchor its copied line). Once
 // the sub-pages' copies are done, the body's mentions and links — in its
 // text and in its blocks' own rich text, a table's cells — that name a
 // copied sub-page, a page under one or a block in them name its copy, by

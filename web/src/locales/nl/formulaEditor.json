@@ -6,6 +6,7 @@
   "preview": "Voorbeeld:",
   "previewSearch": "Zoeken",
   "pickPreview": "Selecteer een pagina",
+  "previewSheetTitle": "Bekijk een voorbeeld van het formuleresultaat van een pagina",
   "noRows": "Geen pagina's om te bekijken",
   "syntaxCheck": "Syntaxisvalidatie",
   "valid": "Geldig",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” is geen kalender die {{name}}() kent. Leafen heeft: {{calendars}}.",
     "numberFormat": "Ongeldig getalformat '{{format}}'.",
     "unsafePattern": "Reguliere expressies kunnen geen groep herhalen die al wordt herhaald, zoals (a+)+.",
-    "libraryCall": "{{name}}() kon niet worden uitgevoerd."
+    "libraryCall": "{{name}}() kon niet worden uitgevoerd.",
+    "cycle": "Deze formule leest uiteindelijk zichzelf en kan daardoor geen waarde berekenen."
   },
   "operators": {
     "plus": "Telt twee waarden bij elkaar op.",

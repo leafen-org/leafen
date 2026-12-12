@@ -6,6 +6,7 @@ import { notePageHistoryStep } from "../editor/pageUndo";
 import { noteRowPropertiesRedone } from "./rowPropertyRedo";
 import { relatedChoicesOf } from "@/lib/relatedPropertyDeletion";
 import { rowsWhileTypeChanges } from "@/lib/propertyTypeChangeRows";
+import { propertiesChangedAlongside } from "@/lib/graphPropertySteps";
 
 let steps = 0;
 
@@ -13,10 +14,11 @@ let steps = 0;
  * The steps of a row page's ⌘Z that a change to its database's properties,
  * made on the row page away from its database, leaves, as a table's do
  * (useContentGraphWrites): a property made goes again, and one deleted
- * comes back from the database's deleted properties, as Notion's (seen
- * 2026-11-06, a row page's "+ 속성 추가" and "속성 삭제"); ⌘⇧Z makes or
- * deletes it again, a property made again opening its menu
- * (rowPropertyRedo). Each step reads the row page again.
+ * comes back from the database's deleted properties; ⌘⇧Z makes or deletes
+ * it again, a property made again opening its menu (rowPropertyRedo), with
+ * what the change wrote on the other properties beside it (a copy's
+ * neighbours given their places) put back or written again. Each step reads
+ * the row page again.
  */
 export function notePropertySteps({ session, rowId, holderPageId, operations, known, write, reload }: {
   session: Session;
@@ -55,12 +57,16 @@ export function notePropertySteps({ session, rowId, holderPageId, operations, kn
     for (const id of ids) await restoreDatabaseProperty(session, holderPageId, id, true);
     await reload();
   });
+  const alongside = propertiesChangedAlongside({ properties: [...known] }, operations);
+  const put = (properties: readonly GraphProperty[]) => taken(async () => {
+    if (properties.length) await write(properties.map((property) => ({ kind: "upsertProperty", property })));
+  });
   if (made.length) {
     notePageHistoryStep(rowId, `row-property-create/${made.join(",")}/${++steps}`, async (forward) => {
-      if (!forward) return remove(made)();
+      if (!forward) return await remove(made)() && put(alongside.before)();
       const restored = await restore(made)();
       if (restored) noteRowPropertiesRedone(made);
-      return restored;
+      return restored && put(alongside.after)();
     });
   }
   if (deleted.length) {

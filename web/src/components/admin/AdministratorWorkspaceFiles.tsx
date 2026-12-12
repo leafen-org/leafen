@@ -16,8 +16,10 @@ import { listedPageNameKind, untitledPageDisplayTitle } from "@/lib/pageTitle";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A workspace's files for a server administrator: the largest first, or what each person's
- * take; each to download, and one no page uses to delete. Both lists go on with "더 보기".
+ * A workspace's files for its owners (사용량's pages and files): the largest
+ * first, or what each person's take; each to download, and one no page uses
+ * to delete. Files shown on another member's own private page stay theirs.
+ * Both lists go on with "더 보기".
  */
 export function AdministratorWorkspaceFiles({ session, workspaceId, onChanged }: {
   session: Session; workspaceId: string;

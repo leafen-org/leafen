@@ -4,20 +4,20 @@ import { nativeIconMarkup } from "@/components/page/nativeIconDrawing";
 import type { Page } from "@/types";
 import { verifiedMentionRule } from "@/components/page/PageNameVerifiedMark";
 import { isPageVerified } from "@/lib/pageVerification";
+import editorStyles from "./editorStyles.generated.module.css";
 
 // The most pages whose icon shows beside their mentions; past it a mention
 // shows the plain page glyph.
 export const MENTION_ICON_LIMIT = 2000;
 const DATABASE_ICON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='black' stroke-width='1.25'%3E%3Crect x='3' y='4.75' width='14' height='10.5' rx='1.5'/%3E%3Cpath d='M3 8.25h14M3 11.75h14M10 4.75v10.5'/%3E%3C/svg%3E")`;
 // A page with anything in it is the mention's document with two lines in
-// it, as Notion's mention of one (seen 2026-11-13: the lines a third and two
-// thirds across, at three fifths and three quarters down), its empty
-// document (EditorInlineMarks) otherwise.
+// it (a third and two thirds across, at three fifths and three quarters
+// down), its empty document (EditorInlineMarks) otherwise.
 const LINED_PAGE_ICON = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M4.5 2.5h5l3 3v8h-8z'/%3E%3Cpath d='M9.5 2.5v3h3'/%3E%3Cpath d='M6.5 9h3.5M6.5 11h3.5' stroke-linecap='round'/%3E%3C/svg%3E")`;
 
 export type MentionIconPage = Pick<Page, "id" | "icon" | "iconType" | "inTrash" | "workspaceId">
   & Partial<Pick<Page, "title" | "titleSpans" | "kind" | "hasContent" | "viewBlock" | "sourceTitles" | "untitledName"
-    | "verifiedAt" | "verificationExpiresAt">> & { notionIcon?: unknown };
+    | "verifiedAt" | "verificationExpiresAt" | "anchorBlockId">> & { notionIcon?: unknown };
 
 /** Text as a CSS string made only of escapes, so no icon can end its rule. */
 function cssString(value: string) {
@@ -43,8 +43,8 @@ export function databaseMentionSelector(databaseId: string) {
 // mark's gray.
 
 /**
- * The mark after a mention of a page in the trash, as Notion's (seen
- * 2026-11-04). It takes the slot that draws the mention's arrow, which the
+ * The mark after a mention of a page in the trash. It takes the slot that
+ * draws the mention's arrow, which the
  * mention's own background draws instead.
  */
 function trashedMentionRule(pageId: string, label: string) {
@@ -53,11 +53,10 @@ function trashedMentionRule(pageId: string, label: string) {
 
 /**
  * The mark after the mentions a selector names, of what is in the trash
- * (trashedMentionRule), in the size of the words it follows, as Notion's
- * (seen 2026-11-22 in Chrome at 1440, a title's 40px, a heading's 30, 24 and
- * 20, a line's 16: its words 0.9 of theirs on a line as high, 2px and 6px
- * around them; its bin 0.8 of its words, centred 6px in, the words 0.2 of
- * them after it; 6px after the mention's name).
+ * (trashedMentionRule), in the size of the words it follows (a title's 40px,
+ * a heading's 30, 24 and 20, a line's 16: its words 0.9 of theirs on a line
+ * as high, 2px and 6px around them; its bin 0.8 of its words, centred 6px
+ * in, the words 0.2 of them after it; 6px after the mention's name).
  */
 function trashedMentionRuleAt(mention: string, label: string) {
   return `${mention}{background:var(--mention-arrow) .5em .45em/1em 1em no-repeat}`
@@ -65,6 +64,22 @@ function trashedMentionRuleAt(mention: string, label: string) {
     + "width:auto;height:auto;margin-inline-start:6px;padding:2px 6px;padding-inline-start:calc(6px + 1em);"
     + "font-size:.9em;line-height:1em;border-radius:4px;"
     + `color:${TRASH_MARK_COLOR};background:${TRASH_MARK} left 6px center/.8em .8em no-repeat,${TRASH_MARK_BACKGROUND}}`;
+}
+
+/**
+ * A mention in the line its page hangs on — a sub-page made there from "@"
+ * or "+" (Page.anchorBlockId) — is the page living in that line, drawn with
+ * no link arrow, its document alone; an "@" of the same page in the next
+ * line, and a sub-page's own block mentioned anywhere, have it. Its other
+ * mentions keep the arrow;
+ * a verified page's arrow, in the mention's background, goes too.
+ */
+function lineAnchoredMentionRule(page: MentionIconPage, anchor: string) {
+  // The line's own row, not the blocks under it.
+  const mention = `:root [data-block-id="${anchor}"] > .${editorStyles.blockRow} :is(a[data-mention="page"], span[data-mention="page"][href])`
+    + `[data-page-id="${page.id}"][data-page-id]:not([data-mention-block-id])`;
+  return isPageVerified(page) ? `${mention}{background:none}${mention}:hover{background:var(--mention-hover)}`
+    : `${mention}::after{content:none}`;
 }
 
 /** A built-in icon's glyph as a mask, drawn in its color and painted as the icon shows elsewhere (nativeIconDrawing.tsx). */
@@ -78,8 +93,8 @@ function builtInIconRule(page: MentionIconPage, selector = mentionSelector(page.
 }
 
 /**
- * An emoji in a mention's icon slot: on the text's baseline as Notion's
- * emoji, its line a pixel taller than a plain one (seen 2026-11-01: 41 to 40),
+ * An emoji in a mention's icon slot: on the text's baseline, its line a
+ * pixel taller than a plain one (41 to 40),
  * its picture in the slot's middle — where the emoji font steps wider than it
  * draws (Windows', lib/emojiFit.ts), the step's room before and after the
  * picture is given back, as a page icon's glyph gives it (typography.css).
@@ -92,7 +107,7 @@ function emojiIconRule(selector: string, emoji: string) {
 
 /**
  * The rules that draw each page's emoji or built-in icon before its
- * mentions, and a verified page's blue mark after them, as Notion's
+ * mentions, and a verified page's blue mark after them
  * (PageNameVerifiedMark; a mention of a block of it is the block's). A
  * mention is text in the page's body, so its icon comes from the page it
  * names and follows that page's icon rather than being stored in the text.
@@ -110,13 +125,14 @@ export function pageMentionIconCss(pages: readonly MentionIconPage[], trashedLab
       rules.push(verifiedMentionRule(`:root :is(a[data-mention="page"], span[data-mention="page"][href])[data-page-id="${page.id}"][data-page-id]`
         + ":not([data-mention-block-id])"));
     }
+    if (page.anchorBlockId && /^[A-Za-z0-9_-]+$/u.test(page.anchorBlockId)) rules.push(lineAnchoredMentionRule(page, page.anchorBlockId));
     if (page.iconType === "emoji" && page.icon) {
       rules.push(emojiIconRule(mentionSelector(page.id), page.icon));
       continue;
     }
     const builtIn = builtInIconRule(page);
     if (builtIn) rules.push(builtIn);
-    // A database with no icon of its own shows a database's, as a mention of it does (Notion, seen 2026-11-03).
+    // A database with no icon of its own shows a database's, as a mention of it does.
     else if (page.kind === "database" && page.iconType !== "image" && page.iconType !== "custom_emoji") {
       rules.push(`${mentionSelector(page.id)}{-webkit-mask:${DATABASE_ICON} center/100% 100% no-repeat;mask:${DATABASE_ICON} center/100% 100% no-repeat}`);
     } else if (page.hasContent === true && page.iconType !== "image" && page.iconType !== "custom_emoji") {
@@ -129,13 +145,11 @@ export function pageMentionIconCss(pages: readonly MentionIconPage[], trashedLab
 /**
  * The rules that draw each database's own icon before its mentions — an
  * emoji or a built-in icon (People's person in a ring) where a page's
- * sits, as Notion's database mention draws it (seen 2026-11-22 in Chrome at
- * 1440) — `id` the database's. One with none keeps its table
+ * sits — `id` the database's. One with none keeps its table
  * (EditorInlineMarks); a picture or workspace emoji is drawn by its own rule
  * (MentionImageIconRule). After the mentions of one in the trash, "휴지통에
- * 있음", as Notion's (seen 2026-11-24 in Chrome at 1440: a full-page database
- * sent there, an inline one sent there alone and one under a page sent there,
- * each with its icon), as a page's.
+ * 있음" (a full-page database sent there, an inline one sent there alone and
+ * one under a page sent there, each with its icon), as a page's.
  */
 export function databaseMentionIconCss(databases: readonly MentionIconPage[], trashedLabel = "") {
   const rules: string[] = [];
@@ -165,10 +179,9 @@ export function dataSourceMentionElement(dataSourceId: string) {
 /**
  * The rules that draw each data source's own icon before its mentions — an
  * emoji or a built-in icon in place of the cylinder (EditorInlineDecorations),
- * as Notion's data source mention draws its source's (seen 2026-11-22 in
- * Chrome at 1440: 🍎, its database's own icon not) — and "휴지통에 있음" after
- * the mentions of one in the trash, as Notion's (seen 2026-11-22: the
- * source of a database in the trash, and one sent there alone), as a page's.
+ * (🍎, its database's own icon not) — and "휴지통에 있음" after
+ * the mentions of one in the trash (the source of a database in the trash,
+ * and one sent there alone), as a page's.
  * A picture or workspace emoji is drawn by its own rule (MentionImageIconRule).
  */
 export function dataSourceMentionCss(sources: readonly MentionIconDataSource[], trashedLabel: string) {

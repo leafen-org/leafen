@@ -64,7 +64,7 @@ export function AccountPasskeysSection({ session, onKeys, addRef }: {
 
   return <div className={styles.securityPanel} data-account-passkeys aria-busy={keys.busy || browserBusy}>
     <div className={styles.securityRow}>
-      {/* With none yet, Notion marks the row "권장됨" (seen 2026-11-09). */}
+      {/* With none yet, the row is marked "권장됨". */}
       <div className={styles.securityInstruction}><strong>{t("passkeysTitle")}{keys.state?.entries.length === 0
         ? <span className={styles.recommendedBadge} data-passkey-recommended>{t("passkeyRecommended")}</span> : null}</strong>
         <span>{t("passkeysDescription")}</span></div>

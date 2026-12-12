@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Az ügynök mostantól a hozzáféréseddel olvashatja és írhatja a Leafent.",
   "agentsContinue": "Folytatás",
   "agentsSkipCost": "Később az oldalsávban a munkaterület nevére kattintva → {{connectAgent}} alatt csatlakoztathat egyet.",
+  "agentsSkipCostBrowser": "Később a böngésződben is csatlakoztathatsz egyet: az oldalsávban a munkaterület neve → {{connectAgent}}.",
   "managedServer": "A szervezete jelölte ki, melyik szervert használja ez a számítógép",
   "freshBody": "Ha most kezdi: a Leafen ezen a számítógépen található, és később máshová is átviheti.",
   "phoneOnlyBody": "Ha most kezdi: a Leafen ezen a telefonon található, kipróbálás céljából. Az alkalmazás bezárásakor leáll, és később máshová is átviheti.",

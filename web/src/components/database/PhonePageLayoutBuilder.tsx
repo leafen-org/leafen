@@ -31,13 +31,12 @@ type Sheet = { kind: "area" } | { kind: "more" } | { kind: "settings" } | { kind
   | { kind: "tabs" } | { kind: "contentTab" } | null;
 
 /**
- * The page layout builder on a phone, as Notion's (seen 2026-10-24 at
- * 375px): a 45px bar of "페이지 ⌄" (the page or its details panel), a blue
- * "적용" and "⋯" (페이지 설정 · 취소 · a red 레이아웃 초기화); under it that
- * area's modules as cards. A card pressed opens its sheet — the title's
- * pinned properties, the property group's list, a property's "속성 편집" over
- * its card's moves, or another module's moves — and "+" the properties to
- * add, the card it adds chosen with its "속성 편집" open.
+ * The page layout builder on a phone: a 45px bar of "페이지 ⌄" (the page or
+ * its details panel), a blue "적용" and "⋯" (페이지 설정 · 취소 · a red 레이아웃 초기화);
+ * under it that area's modules as cards. A card pressed opens its sheet —
+ * the title's pinned properties, the property group's list, a property's
+ * "속성 편집" over its card's moves, or another module's moves — and "+" the
+ * properties to add, the card it adds chosen with its "속성 편집" open.
  */
 export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLayout, canvas, properties, editing, onAddProperty, onNewProperty, onPropertyMenu,
   onNewRelation, candidates, busy, canReset, onApply, onReset, onLeave, wide }: {
@@ -66,13 +65,12 @@ export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLa
   onReset(): void;
   onLeave(): void;
   /**
-   * A wide touch screen's, as Notion's iPad (seen 2026-11-14 in iPad Safari
-   * at 834 and 1210 wide): these sheets, but a bar of three thirds — the
-   * previewed page's picker, the database's name, "× 취소 · 모든 페이지에 적용
-   * · ⋯" — over the page's and the panel's cards side by side, as on a
-   * desktop without its frame, handles or "⋯"; "⋯" holds 페이지 설정 and
-   * 레이아웃 초기화. The picker's menu is the desktop's, under it, drawn in
-   * the builder so its backdrop takes a press beside it.
+   * A wide touch screen's: these sheets, but a bar of three thirds — the
+   * previewed page's picker, the database's name, "× 취소 · 모든 페이지에 적용 · ⋯" —
+   * over the page's and the panel's cards side by side, as on a desktop
+   * without its frame, handles or "⋯"; "⋯" holds 페이지 설정 and 레이아웃 초기화. The
+   * picker's menu is the desktop's, under it, drawn in the builder so its
+   * backdrop takes a press beside it.
    */
   wide?: { previewLabel: string; previewRef: RefObject<HTMLButtonElement | null>; previewDisabled: boolean; onPreview(): void; previewMenu: ReactNode };
 }) {
@@ -118,8 +116,7 @@ export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLa
   const at = selected && selected !== "heading" && !selected.startsWith(TAB_SELECTION) ? moduleLocation(layout, selected) : null;
   const module = at ? layout[at.place][at.index] : null;
   const change = (next: DatabasePageLayout) => { onLayout(next); close(); };
-  // A card or the property group moved to the other area takes the area with it, its sheet closing, as Notion's phone
-  // (seen 2026-12-06 on the A90's Chrome at 411: a card each way twice, the group to the panel).
+  // A card or the property group moved to the other area takes the area with it, its sheet closing.
   const follow = (next: DatabasePageLayout) => {
     const to = selected ? moduleLocation(next, selected)?.place : undefined;
     if (!to || to === moduleLocation(layout, selected!)?.place) { onLayout(next); return; }
@@ -127,7 +124,7 @@ export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLa
     setArea(to);
   };
   // A card "+" adds, an existing property's or a new one's, is chosen, so its "속성 편집" sheet opens over the canvas at
-  // once, as Notion's (seen 2026-12-06 on the A90's Chrome at 411, both ways, and on a desktop); a wide screen's closes.
+  // once; a wide screen's closes.
   const addCard = (place: PageLayoutPlace, index: number, propertyId: string) => {
     const next = addPropertyModule(layout, place, index, propertyId);
     if (wide) { change(next); return; }
@@ -135,7 +132,7 @@ export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLa
     setSheet(null);
     setSelected(next[place].find((made) => made.kind === "property" && made.propertyId === propertyId)?.id ?? null);
   };
-  // What the chosen module can do; with nothing, its card is chosen and no sheet opens, as Notion's content card with "페이지" off.
+  // What the chosen module can do; with nothing, its card is chosen and no sheet opens, as the content card with "페이지" off.
   const moduleRows = !module || !at ? [] : [
     canMoveModule(layout, module.id, -1) ? <PhoneSheetRow key="up" icon={<ArrowUp size="regular" />} label={t("moveUp")} more={false}
       onPress={() => change(moveModule(layout, module.id, -1))} data={{ "data-layout-module-action": "up" }} /> : null,
@@ -144,8 +141,7 @@ export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLa
     module.kind === "property" ? <PhoneSheetRow key="place" icon={at.place === "page" ? <ArrowRight size="regular" /> : <ArrowLeft size="regular" />}
       label={t(at.place === "page" ? "moveToPanel" : "moveToPage")} more={false}
       onPress={() => follow(moveModuleTo(layout, module.id, at.place === "page" ? "panel" : "page"))} data={{ "data-layout-module-action": "place" }} /> : null,
-    // A property's own card back into the property group, as the desktop's card, and off the layout in red (Notion's
-    // phone, seen 2026-12-06 at 411 in two tabs).
+    // A property's own card back into the property group, as the desktop's card, and off the layout in red.
     module.kind === "property" ? <PhoneSheetRow key="group" icon={<RectangleWidePlusIcon size="regular" />} label={t("addToPropertyGroup")} more={false}
       onPress={() => change(removeModule(layout, module.id))} data={{ "data-layout-module-action": "group" }} /> : null,
     module.kind === "comments" ? <PhoneSheetRow key="hide" icon={<EyeSlashIcon size="regular" weight="regular" />} label={t("hidePageComments")} more={false}
@@ -166,7 +162,7 @@ export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLa
   const tab = !wide && typeof selected === "string" && selected.startsWith(TAB_SELECTION)
     ? layout.tabs.find((candidate) => `${TAB_SELECTION}${candidate.id}` === selected) : undefined;
   const labels = databaseViewLabels();
-  // "N개 보기", as Notion's (seen 2026-10-25 at 375px): the content and each tab with its "⋯", then "새 보기".
+  // "N개 보기" (at 375px): the content and each tab with its "⋯", then "새 보기".
   const tabRow = (row: PageLayoutTab | null) => {
     const id = row?.id ?? null;
     const name = row ? row.name || t("untitled") : layout.contentTab?.name || t("contentTab");
@@ -268,7 +264,7 @@ export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLa
         </PhoneSheet>
       ) : null}
       {sheet?.kind === "contentTab" ? (
-        // The content's own: its icon, name and description, as Notion's "설정 보기" keeps them.
+        // The content's own: its icon, name and description.
         <PhoneSheet title={t("tabSettings")} onClose={close} data={{ "data-layout-content-tab-sheet": "" }}>
           <PhoneSheetGroup>
             <PageLayoutContentTabFields phone tab={layout.contentTab} onChange={(contentTab) => onLayout({ ...layout, contentTab })} />
@@ -290,15 +286,14 @@ export function PhonePageLayoutBuilder({ rootRef, escapeRef, title, layout, onLa
         <PhoneSheet title={selected === "heading" ? t("modules.heading") : tab ? tab.name || t("untitled") : t("modules.properties")} onClose={close}
           data={{ "data-layout-module-sheet": selected === "heading" ? "heading" : tab ? "tab" : "properties" }}>{sidebar(selected)}</PhoneSheet>
       ) : !wide && module?.kind === "property" && moduleProperty && editing ? (
-        // A property's card is its "속성 편집" over the whole screen, its settings over the card's moves, as Notion's (seen
-        // 2026-12-06 on the A90's Chrome at 411: the card pressed, and a property just made by "+").
+        // A property's card is its "속성 편집" over the whole screen, its settings over the card's moves.
         <PhoneSheet title={t("tableView:editProperty")} onClose={close} data={{ "data-layout-module-sheet": module.kind }}>
           <PageLayoutPropertyCardSettings phone property={moduleProperty} module={module} editing={editing}
             onStyle={(style) => onLayout(setModuleStyle(layout, module.id, style))} onClose={close} />
           {moduleRows.length > 0 ? <PhoneSheetGroup>{moduleRows}</PhoneSheetGroup> : null}
         </PhoneSheet>
       ) : module && moduleRows.length > 0 ? (
-        // A module's moves, those it can make, as Notion's (its discussion "숨기기", which turns "페이지" off).
+        // A module's moves, those it can make (its discussion "숨기기", which turns "페이지" off).
         <PhoneSheet title={moduleName} size="half" onClose={close} data={{ "data-layout-module-sheet": module.kind }}>
           <PhoneSheetGroup>{moduleRows}</PhoneSheetGroup>
         </PhoneSheet>

@@ -172,6 +172,7 @@
     "empty": "Na straneh, ki jih vidite, ni dokumentnih datotek.",
     "noMatch": "Ni najdenih dokumentov.",
     "loadFailed": "Dokumentov ni bilo mogoče naložiti.",
+    "loading": "Nalaganje dokumentov …",
     "open": "Odpri {{name}}",
     "newDocument": "Nov dokument",
     "where": "V",

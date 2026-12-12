@@ -1,6 +1,5 @@
 {
   "trash": "Kosz",
-  "empty": "Usunięte strony trafiają tutaj. Kosz jest pusty.",
   "searchTrash": "Szukaj stron w koszu",
   "deletedPages": "Usunięte strony",
   "noSearchMatches": "Brak wyników",
@@ -74,5 +73,6 @@
     "meMark": "(Ty)",
     "removeChoice": "Usuń {{name}}"
   },
-  "deleteForeverNotAllowed": "Aby trwale usunąć tę stronę, potrzebujesz uprawnienia, którego nie masz."
+  "deleteForeverNotAllowed": "Aby trwale usunąć tę stronę, potrzebujesz uprawnienia, którego nie masz.",
+  "restoreNotAllowed": "Przywrócenie tej strony wymaga uprawnień do edycji. Poproś kogoś, kto może ją edytować, o jej przywrócenie."
 }

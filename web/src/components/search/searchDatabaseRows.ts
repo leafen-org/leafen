@@ -61,8 +61,7 @@ function databaseRows(hit: SearchHit, keywords: SearchKeywords, query: string): 
 
 /**
  * The rows the results show, a database of several sources found by keywords
- * listed as Notion's search lists it (seen 2026-11-18 in two tabs, four
- * searches: "Kvx", "Kvx 묶음", "다른 원본" and "Burst N"):
+ * listed:
  *
  * - by its own name when it has one holding the keywords;
  * - by each source whose name holds them, or holds some and the database's
@@ -75,21 +74,14 @@ function databaseRows(hit: SearchHit, keywords: SearchKeywords, query: string): 
  *   path: after the results found by their titles or bodies ("Kvx 묶음 /
  *   다른 원본" last for "Kvx"), first of those found by their paths;
  * - when one name of it holds them all, by its own name and by each named
- *   source holding only some of them too, as Notion's server finds them and
- *   its window lists them where no row of the database leads, each with the
- *   results of its tier (seen 2026-12-08 in Chrome, two tabs each: a copied
- *   database "qzxlarn" of "qzxrolk", "qzxbimp" and "qzxtave" for "qzxlarn
- *   qzxrolk": "qzxlarn / 🗄 qzxrolk", "qzxlarn 데이터베이스", the pages
- *   holding them, then "… / 🗄 qzxbimp" and "… / 🗄 qzxtave"; "qzxlorv
- *   qzxrask": "qzxlorv / 🗄 qzxrask", the page titled "qzxlorv note" and
- *   "qzxlorv 데이터베이스" in either order, the pages holding "qzxlorv" in
- *   their bodies, "… / 🗄 qzxbelm", then "qzxw8 kid" under "qzxlorv note"):
+ * source holding only some of them too, where no row of the database
+ * leads, each with the
+ * results of its tier:
  *   its own row and a source whose own name holds some last of the results
  *   whose titles hold some, a source found by the database's own name alone
  *   first of those holding some by their paths — the tier each result was
  *   found in, as the server says it (workspaceSearchResultTier);
- * - never by a source without a name ("새 데이터 소스"), as Notion finds no
- *   untitled page by the name it shows, nor by a source of a database
+ * - never by a source without a name ("새 데이터 소스"), nor by a source of a database
  *   without a name of its own that its name doesn't find ("남 원본" for
  *   "Kvx", under "Kvx 둘, 새 데이터 소스, 남 원본"), nor by one it shows from
  *   another database (searchHitRows).
@@ -148,9 +140,7 @@ const TIER_STAGE: Record<WorkspaceSearchTier, number> = { path: PATH, someTitle:
 /**
  * Where a database's result row opens: one held in a page's body alone, as
  * its own page, at its source's view for one of its sources' rows; a
- * full-page one's source row its page at that source's view, as Notion's
- * (seen 2026-12-08: Enter on "qzxalpha 및 qzxbeta / 🗄 qzxbeta" opened the
- * database at qzxbeta's tab); none for any other row, a full-page database's
+ * full-page one's source row its page at that source's view; none for any other row, a full-page database's
  * own name's among them, which opens as a page does.
  */
 export function searchDatabaseHref(hit: SearchHit): string | null {

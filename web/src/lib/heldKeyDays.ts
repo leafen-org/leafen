@@ -7,8 +7,8 @@ import type { Session } from "@/types";
 /**
  * How long an agent's key lasts: a personal access token's lifetimes, then
  * none — "never", a key that works until its person disconnects it
- * (internal/app/mcp_token_lifetime.go). A personal access token keeps
- * Notion's five.
+ * (internal/app/mcp_token_lifetime.go). A personal access token keeps its
+ * five.
  */
 export type AgentKeyLifetime = PersonalAccessTokenLifetime | "never";
 

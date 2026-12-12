@@ -1,0 +1,52 @@
+/* The account's own page (AccountPage.tsx): the settings window's account
+   content on a page of its own, which scrolls whole, under a line that leads
+   back to the server's start. */
+.page {
+  box-sizing: border-box;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-block: 8px 0;
+  padding-inline: 12px;
+}
+
+/* The mark and the name, as the sign-in screen shows them, at a line's size. */
+.home {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding-inline: 6px 8px;
+  border-radius: 6px;
+  color: var(--text-default);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+  direction: ltr;
+}
+
+.home:hover {
+  background: var(--bg-hover);
+}
+
+.home:focus-visible {
+  outline: none;
+  box-shadow: var(--keyboard-focus-ring);
+}
+
+.mark {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+}
+
+/* The app passwords stand off the account's last section as its sections stand off each other. */
+.appPasswords {
+  margin-top: 36px;
+}

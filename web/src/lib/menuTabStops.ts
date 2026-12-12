@@ -1,7 +1,6 @@
 /**
- * A searched menu's own Tab stops, as Notion's page "⋯" and block "⋮⋮"
- * menus go round them (seen 2026-11-26 in Chrome 1440, two tabs, no script
- * before the keys, a letter typed after): its search field; the field's
+ * A searched menu's own Tab stops, the page "⋯"'s and the block "⋮⋮"'s
+ * alike: its search field; the field's
  * "입력 값 지우기" while it holds words (the page "⋯"'s; the block "⋮⋮"'s
  * field has none); and the foot's last editor while the foot names a person
  * by a link to their profile (EditedByLine). Its rows take no Tab: the

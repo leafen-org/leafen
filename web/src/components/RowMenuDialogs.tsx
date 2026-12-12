@@ -58,7 +58,7 @@ export function RowMenuDialogs({
   database?: DatabaseHistoryTarget;
 }) {
   const pagesById = pagesByIdOf(pages);
-  // A row page's, and a page's under one, path the server names (Notion's).
+  // A row page's, and a page's under one, path the server names.
   usePathsAboveShown([page], pagesById);
   const pathLinks = pagePathLinks(page.parentId, pagesById, session.user.id);
   return (

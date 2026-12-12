@@ -4,7 +4,7 @@ import { desktopUpdater, desktopUpdateSwitchShown, type DesktopUpdaterState } fr
 import { SettingSwitch } from "./AdministratorSettingRows";
 
 /**
- * The desktop app's switch for updating itself (2026-10-17), beside the
+ * The desktop app's switch for updating itself, beside the
  * server's own update settings; a company's deployment decides it by the
  * environment and the switch only shows that. Only in the desktop app — the
  * Mac app and the Windows zip — and not in the Microsoft Store's, which the

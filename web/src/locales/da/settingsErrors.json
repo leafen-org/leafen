@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Kunne ikke oprette siden: serveren kan ikke nås.",
   "unreachableSave": "Kunne ikke gemme ændringen: serveren kan ikke nås.",
   "backend": {
+    "groupNameTaken": "En anden gruppe har allerede dette navn.",
     "workspaceAdminRequired": "Der kræves adgang som administrator af arbejdsområdet.",
     "workspaceOwnerRequired": "Der kræves adgang som ejer af arbejdsområdet.",
     "onlyOwnersAssignAdmin": "Kun ejere af arbejdsområdet kan tildele administratorrollen.",
     "onlyOwnersManageAdmins": "Kun ejere af arbejdsområdet kan administrere administratorer.",
+    "serverOwnerOnly": "Kun serverens ejer tilføjer og fjerner serveradministratorer og overdrager serverens ejerskab.",
+    "serverOwnerAccount": "Dette er serverejerens konto, som kun ejeren ændrer.",
+    "serverOwnerNeedsAdministrator": "Serverens ejerskab kan kun overdrages til en anden aktiv serveradministrator.",
     "onlyOwnersRemoveAdmins": "Kun ejere af arbejdsområdet kan fjerne administratorer.",
     "ownersCannotChangeRole": "Rollen som ejer af arbejdsområdet kan ikke ændres her. Overfør ejerskabet først.",
     "ownersCannotBeRemoved": "Ejeren af arbejdsområdet kan ikke fjernes. Overfør ejerskabet først.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Medlemmer af organisationen skal bruge et verificeret organisationsdomæne.",
     "workspaceUrlInUse": "Denne webadresse til arbejdsområdet er allerede i brug.",
     "mcpConnectionsFull": "Du har nået grænsen for agentforbindelser. Afbryd en forbindelse, du ikke længere bruger, i Indstillinger → Funktioner → Agenter, og prøv derefter igen.",
-    "automationEmailOff": "Denne server sender ikke e-mail endnu, så e-mailtrinnet kan ikke køre. En administrator opsætter serverens mail under Indstillinger → Server → E-maillevering, eller også fjerner du e-mailtrinnet; derefter kan du slå automatiseringen til.",
+    "automationEmailOff": "Denne server sender ikke e-mail endnu, så e-mailtrinnet kan ikke køre. En administrator opsætter serverens mail under Serveradministration → E-maillevering, eller også fjerner du e-mailtrinnet. Slå derefter automatiseringen til.",
     "mcpConnectionHttpsRequired": "Denne servers adresse er ikke HTTPS, så agenter kan ikke oprette forbindelse til den. Aktivér en offentlig adresse, eller åbn Leafen på dens localhost-adresse, og opret forbindelse der.",
     "mcpConnectionCodesFull": "Der er for mange forbindelseskoder, som endnu ikke er brugt. Koderne udløber efter 10 minutter, så prøv igen om lidt.",
     "invitationsFull": "For mange invitationer afventer. Annuller nogle af dem først.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Denne persons organisation tillader kun single sign-on (SSO). Bed personen om at logge ind med sin virksomhedskonto.",
     "permissionDenied": "Din adgang her tillader ikke denne ændring. Bed en person, der kan redigere det, om at give dig adgang.",
     "notionMigrationMovedBefore": "Dette er allerede flyttet ind i dette arbejdsområde eller er ved at blive flyttet, så en ny import ville give hver side to gange. Hvis du kun vil hente det, der er ændret i Notion, skal du trykke på »Importér ændringer igen« ved den tidligere flytning.",
-    "deviceSignInRestricted": "Din organisation kræver, at du logger ind med din e-mail, adgangskode og 2-trins-kode i stedet for en enhedskode: log ind på den måde på den nye enhed."
+    "deviceSignInRestricted": "Din organisation kræver, at du logger ind med din e-mail, adgangskode og 2-trins-kode i stedet for en enhedskode: log ind på den måde på den nye enhed.",
+    "organizationDomainAdded": "Denne organisation har allerede dette domæne. Statusen forbliver uændret.",
+    "organizationDomainInvalid": "Indtast et domænenavn, f.eks. example.com."
   }
 }

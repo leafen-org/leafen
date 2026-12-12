@@ -4,6 +4,8 @@
   "addRelationFirst": "Magdagdag muna ng relasyong property",
   "choose": "Pumili",
   "calculate": "Kalkulahin",
+  "rollupTargetTypeChangedBand": "Ang target na property ng rollup na ito ay may bagong uri. Piliin muli ang property na iyon para maayos ito.",
+  "rollupTargetTypeChangedTip": "Ang target na property ng rollup na ito ay may bagong uri. I-edit ang property para maayos ito.",
   "cancelRelationCreation": "Kanselahin ang paggawa ng relasyon",
   "defaultOptionName": "Opsyon",
   "formula": "Pormula",

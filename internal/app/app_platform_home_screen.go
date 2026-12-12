@@ -50,6 +50,7 @@ func appHomeScreenThemeColor() string {
 func registerAppHomeScreenRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+appHomeScreenManifestPath, appHomeScreenManifestRoute)
 	event.Router.GET(apiRoot+appHomeScreenIconPath, appHomeScreenIconRoute)
+	event.Router.PUT(apiRoot+appHomeScreenDrawnIconPath, keepAppHomeScreenDrawnRoute)
 }
 
 // appHomeScreenToken is the value an install's manifest and icon addresses carry.
@@ -125,18 +126,26 @@ func appHomeScreenManifestRoute(event *core.RequestEvent) error {
 		color = manifest.PWA.ThemeColor
 	}
 	scope := "/apps/" + install.Slug + "/"
-	icon := map[string]string{"src": apiRoot + strings.Replace(appHomeScreenIconPath, "{slug}", install.Slug, 1) + "?t=" + token, "purpose": "any"}
+	address := apiRoot + strings.Replace(appHomeScreenIconPath, "{slug}", install.Slug, 1) + "?t=" + token
+	icon := map[string]string{"src": address, "purpose": "any"}
+	icons := []map[string]string{}
 	if data, kind := appHomeScreenIcon(event.App, install, manifest); kind == "image/svg+xml" {
 		icon["type"], icon["sizes"] = kind, "any"
+		// A PNG drawn of it comes first, the picture a home screen and a share sheet take (app_platform_home_screen_drawn.go).
+		if _, drawn := loadAppHomeScreenDrawn(event.App, install, manifest); drawn {
+			size := strconv.Itoa(appHomeScreenDrawnSize)
+			icons = append(icons, map[string]string{"src": address + "&png=1", "type": "image/png", "sizes": size + "x" + size, "purpose": "any"})
+		}
 	} else if config, _, err := image.DecodeConfig(bytes.NewReader(data)); err == nil {
 		icon["type"], icon["sizes"] = kind, strconv.Itoa(config.Width)+"x"+strconv.Itoa(config.Height)
 	} else {
 		icon["type"], icon["sizes"] = kind, "any"
 	}
+	icons = append(icons, icon)
 	body, err := json.Marshal(map[string]any{
 		"id": scope, "name": name, "short_name": shortName, "description": appLocalText(appTextOrEmpty(manifest.Description), language),
 		"lang": language, "start_url": scope, "scope": scope, "display": "standalone",
-		"theme_color": color, "background_color": color, "icons": []map[string]string{icon},
+		"theme_color": color, "background_color": color, "icons": icons,
 	})
 	if err != nil {
 		return appPlatformFailure(event, err)
@@ -154,6 +163,13 @@ func appHomeScreenIconRoute(event *core.RequestEvent) error {
 		return appHomeScreenNotFound(event)
 	}
 	data, kind := appHomeScreenIcon(event.App, install, manifest)
+	if event.Request.URL.Query().Get("png") != "" {
+		drawn, ok := loadAppHomeScreenDrawn(event.App, install, manifest)
+		if !ok {
+			return appHomeScreenNotFound(event)
+		}
+		data, kind = drawn, "image/png"
+	}
 	header := event.Response.Header()
 	// An app's picture never runs as Leafen's page, even opened on its own.
 	header.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")

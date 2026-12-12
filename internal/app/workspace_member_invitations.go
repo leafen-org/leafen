@@ -13,8 +13,7 @@ import (
 )
 
 // Someone added to a workspace by an address no account here has is
-// invited, as Notion invites them ("They'll receive an email with a link to
-// sign in and join your workspace", Add members help): the invitation waits
+// invited: the invitation waits
 // in the workspace's people, shown as pending, until an account verifies
 // the address — it then joins as a member, or a restricted member where the
 // invitation asked (workspace_invitation_restricted.go), under the server's
@@ -122,18 +121,21 @@ func loadWorkspaceMemberInvitations(app core.App, workspaceID string) ([]workspa
 		if err != nil {
 			return nil, err
 		}
-		// The mail's last try failed, or every try did, or the limits held
-		// it back: the owner is told, rather than left thinking it went
-		// (2026-11-06: a mail server that couldn't be reached showed only
-		// "초대 대기 중").
-		failed := row.MailStatus == "failed" || (row.MailStatus == "pending" && row.MailError != "") ||
-			row.MailError == inviteEmailRateLimited
 		invitations = append(invitations, workspaceMemberInvitation{
 			ID: row.ID, WorkspaceID: workspaceID, Email: row.Email, CreatedAt: row.CreatedAt, SignupToken: token,
-			MailFailed: failed, Restricted: row.Restricted,
+			MailFailed: invitationMailFailed(row.MailStatus, row.MailError), Restricted: row.Restricted,
 		})
 	}
 	return invitations, nil
+}
+
+// invitationMailFailed says whether a waiting invitation's mail didn't reach
+// its address: its last try failed, or every try did, or the limits held it
+// back. Whoever invited is told, wherever they see it, rather than left
+// thinking it went (2026-11-06: a mail server that couldn't be reached showed
+// only "초대 대기 중").
+func invitationMailFailed(status, reason string) bool {
+	return status == "failed" || (status == "pending" && reason != "") || reason == inviteEmailRateLimited
 }
 
 func cancelWorkspaceMemberInvitation(event *core.RequestEvent) error {

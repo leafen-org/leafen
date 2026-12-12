@@ -10,17 +10,16 @@ import (
 )
 
 // A full-page database of one data source of its own shows that source's
-// icon, as Notion's does (seen 2026-11-22 through the public API and in
-// Chrome at 1440: the source's icon set alone draws its page's head, its
-// mention, its sidebar row and its path; its page's head icon picked sets
-// the database's and the source's). Its page keeps the icon those draw, so
+// icon: the source's icon set alone draws its page's head, its mention, its
+// sidebar row and its path; its page's head icon picked sets the
+// database's and the source's. Its page keeps the icon those draw, so
 // the two are kept one: a change that writes the source's icon gives its
 // page the same (carrySourceIconToPage), its page's icon changed gives its
 // source the same (nameFullPageDatabase). The source's set alone, the
-// database keeps the icon it had apart, as Notion's API reads it, and its
-// page shows that again once a second source comes (seen the same day: the
-// database given 🍋, its source 🍎 alone — the head 🍎 —, then a second
-// source — the head 🍋 over the source's heading 🍎). Its block keeps that
+// database keeps the icon it had apart, as the API reads it, and its page
+// shows that again once a second source comes (the database given 🍋, its
+// source 🍎 alone — the head 🍎 —, then a second source — the head 🍋 over
+// the source's heading 🍎). Its block keeps that
 // icon (ownIcon) beside the one its page took (ownIconFor), as it keeps a
 // name of its own (full_page_database_own_name.go). A database of several
 // keeps an icon of its own (database_own_icon.go).

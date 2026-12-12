@@ -2,15 +2,14 @@ import type { TextSpan } from "@/lib/types";
 
 // A title is one line that several people, or one person in several windows,
 // may be typing at once. What each typed since the title they started from is
-// kept, as the body's shared text keeps it and as Notion's title does (seen
-// 2026-11-10: "X " typed at the start in one window and "aa"/"bb" typed at
-// once in two places of the other both stayed): a character either side
+// kept, as the body's shared text keeps it ("X " typed at the start in one
+// window and "aa"/"bb" typed at once in two places of the other both stay):
+// a character either side
 // removed goes, what either side typed stays, and nothing is replaced whole.
 //
 // A title or a database's name is written as it is typed, the spaces at its
-// ends too, and one of spaces alone is a title: Notion keeps them so, typed
-// in its app (seen 2026-11-13: " W886끝 뒤 ", "앱DB 끝 " and "   " read back
-// as typed) — only an empty one is untitled (pageTitle.ts).
+// ends too, and one of spaces alone is a title (" W886끝 뒤 ", "앱DB 끝 "
+// and "   " read back as typed) — only an empty one is untitled (pageTitle.ts).
 
 /** One change of a text: what was between `from` and `to` became `insert`. */
 type Change = { from: number; to: number; insert: string[] };

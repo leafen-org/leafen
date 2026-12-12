@@ -176,10 +176,10 @@ func notionMigrationTimeNoticeTitle(language string, faster, done bool) string {
 	return words[notionMigrationEndedIndex(faster)+2*notionMigrationEndedIndex(done)]
 }
 
-// notionMigrationNoticeHead is a notice's head with a run's time left, or
-// without one (left 0).
-func notionMigrationNoticeHead(language, title string, left int) string {
-	if words := notionMigrationLeftWords(language, left); words != "" {
+// notionMigrationNoticeHead is a notice's head with a run's time left (left
+// minutes, of a run share thousandths gone), or without one (left 0).
+func notionMigrationNoticeHead(language, title string, left, share int) string {
+	if words := notionMigrationLeftWords(language, left, share); words != "" {
 		return title + " · " + words
 	}
 	return title
@@ -189,8 +189,9 @@ func notionMigrationNoticeHead(language, title string, left int) string {
 // a run's time left.
 var notionMigrationStageNoticeKinds = []string{notionMigrationStageReading, notionMigrationStageCreating, notionMigrationStageComments}
 
-// keepNotionMigrationNoticeHeads keeps the run's notices to its time left now
-// and its time notice to whether it ends sooner than said, with the line
+// keepNotionMigrationNoticeHeads keeps the run's notices to its time left now,
+// said beside the share of its time gone as the import screen's bar shows
+// it, and its time notice to whether it ends sooner than said, with the line
 // why; as the run ends (left 0), the heads without a time, and a done run's
 // time notice as it ended. Quietly, writing only what changed.
 func keepNotionMigrationNoticeHeads(
@@ -200,7 +201,7 @@ func keepNotionMigrationNoticeHeads(
 	if err != nil {
 		return err
 	}
-	changed := int64(0)
+	changed, share := int64(0), notionMigrationTimeShare(estimate, now)
 	// A bundle's move says its tool where Notion's says Notion (bundle_source_words.go).
 	tool := moveSourceTool(app, migrationID)
 	set := func(kind, title, preview string) error {
@@ -224,7 +225,7 @@ func keepNotionMigrationNoticeHeads(
 	}
 	for _, ended := range notionMigrationStageNoticeKinds {
 		title, _ := notionMigrationStageNoticeWords(language, ended, "")
-		if err := set("stage-"+ended, notionMigrationNoticeHead(language, title, left), ""); err != nil {
+		if err := set("stage-"+ended, notionMigrationNoticeHead(language, title, left, share), ""); err != nil {
 			return err
 		}
 	}
@@ -236,7 +237,7 @@ func keepNotionMigrationNoticeHeads(
 		case left > 0:
 			preview = estimate.Say
 		}
-		if err := set("later", notionMigrationNoticeHead(language, notionMigrationTimeNoticeTitle(language, faster, done), left), preview); err != nil {
+		if err := set("later", notionMigrationNoticeHead(language, notionMigrationTimeNoticeTitle(language, faster, done), left, share), preview); err != nil {
 			return err
 		}
 	}

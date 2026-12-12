@@ -10,7 +10,7 @@ type Choices = { query: string; items: ManagedUserWorkspace[]; nextCursor: strin
  * The managed users' workspace filter: the workspaces the organization's
  * people are in or own, searched by name on the server and read on as the
  * list scrolls to its end, so any of them can be chosen however many there
- * are, as Notion's filters search theirs. The people list's answer gives the
+ * are. The people list's answer gives the
  * first window; the one chosen keeps its name while the list shows others.
  */
 export function ManagedUsersWorkspaceFilter({ session, organizationId, first, value, onChange }: {

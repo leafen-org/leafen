@@ -1,8 +1,8 @@
-// Notion's person, as its built-in icons draw it (their user, user circles,
+// The person, as its built-in icons draw it (their user, user circles,
 // follow, friends and groups, and the people on its chat, tabs, badge and
-// card, rastered at 400px, 2026-11-18): a round head, a neck's gap, and
+// card): a round head, a neck's gap, and
 // shoulders a dome on a flat base — as wide each way from the head's middle
-// as they are tall. Head and shoulders are drawn alike, each quarter Notion's
+// as they are tall. Head and shoulders are drawn alike, each quarter the icons'
 // round (nativeIconRound.ts). A person drawn inside a ring or a speech bubble
 // keeps to its inside, one behind a frame's foot is cut flat along it, and
 // one standing behind another is cut a neck clear of the other's shoulders.
@@ -17,9 +17,9 @@ import { ROUND_HANDLE, at, back, curve, enters, flip, pointAt, round, split, typ
  */
 export type Shoulders = { cx: number; base: number; width: number; height: number; handle?: number };
 
-/** The gap under a person's head, and between people: two steps of Notion's grid. */
+/** The gap under a person's head, and between people: two steps of the icons' grid. */
 export const NECK = 4 * EDGE_STEP;
-/** A head at the size Notion's people mostly have (follow, friends, a group's middle, a person in a ring or a speech bubble). */
+/** A head at the size people mostly have (follow, friends, a group's middle, a person in a ring or a speech bubble). */
 export const PERSON_HEAD = 8 * EDGE_STEP;
 /**
  * A small person's neck and shoulders (a group's sides, the people on a
@@ -78,7 +78,7 @@ export function shouldersAbove(shoulders: Shoulders, floor: number) {
 }
 
 /**
- * Shoulders standing behind `front`'s, cut a neck clear of them, as Notion's
+ * Shoulders standing behind `front`'s, cut a neck clear of them, as the
  * friends and groups are (1.25 ± 0.01 all along): the line of the cut is the
  * front shoulders grown by a neck each way and upwards on the same base,
  * their handles eased so the cut's middle is a neck out too — within 0.005

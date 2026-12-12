@@ -9,8 +9,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A long copy doesn't keep its whole source from changing, as Notion's doesn't
-// (seen 2026-11-05: a page typed into throughout its copy): each page is held
+// A long copy doesn't keep its whole source from changing (a page may be
+// typed into throughout its copy): each page is held
 // only while its own windows run. What changed in it since the job mapped the
 // tree is taken as it is now: blocks and database entities added since get
 // their copies, those gone have none. A page gone from the tree by then, with

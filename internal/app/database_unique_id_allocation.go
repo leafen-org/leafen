@@ -11,15 +11,15 @@ import (
 )
 
 // Every row a database gains gets the next number of each of its ID
-// properties, as Notion numbers every page: rows added in the editor, by
+// properties, every page numbered: rows added in the editor, by
 // form, through the API or MCP, from templates, duplicates, moves and
 // imports. The unique ID allocator is the one authority. A row that already
 // carries a number the server wrote, as an import keeps Notion's, keeps it.
 // A row coming back as it was made — a new row left with Escape and brought
 // back with ⌘Z — keeps the number it was given: written with a number the
 // property gave out before and no row of its database holds now, it keeps
-// that number, as Notion's does (seen 2026-11-14: Escape, ⌘Z, ⌘⇧Z, ⌘Z kept
-// 3); any other number it is written with gives way to the next one.
+// that number (Escape, ⌘Z, ⌘⇧Z, ⌘Z keeps 3); any other number it is
+// written with gives way to the next one.
 // Until an ID property has numbered the rows that existed before it, new
 // rows wait for the unique ID runner, which numbers them in the order they
 // were created.
@@ -85,13 +85,13 @@ func assignDatabaseRowUniqueIDs(
 	numbered := 0
 	writable, copiedWritable := runtimeWritable, false
 	keptBack := map[string]struct{}{}
+	storedSources, err := databaseRowRecordSources(app, pageID, operations)
+	if err != nil {
+		return nil, nil, 0, err
+	}
 	for index, operation := range operations {
-		if operation.Kind != graphOperationKindUpsertRow || operation.Row == nil {
-			continue
-		}
-		if storedSource, err := databaseRowRecordSource(app, pageID, operation.Row.ID); err != nil {
-			return nil, nil, 0, err
-		} else if storedSource == operation.Row.DataSourceID {
+		if operation.Kind != graphOperationKindUpsertRow || operation.Row == nil ||
+			storedSources[operation.Row.ID] == operation.Row.DataSourceID {
 			continue
 		}
 		allocations, loaded := allocationsBySource[operation.Row.DataSourceID]

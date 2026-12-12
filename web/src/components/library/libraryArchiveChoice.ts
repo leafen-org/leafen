@@ -1,16 +1,14 @@
 /**
  * A chosen row's archive: archived itself, archived with a page above it, or
  * neither — or none to have, a view block's (a linked view's, a dashboard's,
- * a link's still waiting for its source), whose menus keep no "보관", as
- * Notion's library and sidebar rows (seen 2026-12-08 in Chrome, two tabs at
- * different times).
+ * a link's still waiting for its source), whose menus keep no "보관" here or
+ * in the sidebar.
  */
 export type LibraryRowArchive = "archived" | "under" | "active" | "none";
 
 /**
- * The library menu's "보관" row for the rows chosen, one or several, as
- * Notion's library offers it (seen 2026-12-08 in Chrome in a Business
- * workspace, two tabs at different times): "보관" while none of them is
+ * The library menu's "보관" row for the rows chosen, one or several:
+ * "보관" while none of them is
  * archived, "보관 취소" while all of them are, and no row while some are and
  * some aren't — nor for a guest, under an archived page, over a page
  * locked here, as one page's menu leaves it out, or with a view block.

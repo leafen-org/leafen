@@ -164,6 +164,7 @@
     "empty": "Geen dokumentlêers op die bladsye wat jy kan sien nie.",
     "noMatch": "Geen dokumente gevind nie",
     "loadFailed": "Kon nie die dokumente laai nie",
+    "loading": "Laai dokumente…",
     "open": "Open {{name}}",
     "newDocument": "Nuwe dokument",
     "where": "In",

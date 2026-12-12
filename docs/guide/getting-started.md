@@ -11,6 +11,8 @@ web/src/components/sidebar/SidebarPageSections.tsx
 web/src/components/sidebar/AddPageWindow.tsx
 internal/app/workspace_welcome_page.go
 internal/app/workspace_welcome_text.generated.go
+web/src/components/serviceChooser/ServiceChooser.tsx
+web/src/locales/en/desktopLanding.json
 -->
 
 This chapter takes you from a Leafen that has just been installed to your
@@ -22,7 +24,8 @@ and teamspace mean is in [Concepts](concepts.md).
 
 ## The first run
 
-The first run asks four things and then opens your workspace. An agent can
+The first run asks four things and then shows Leafen's start screen, whose
+**Pages** opens your workspace. An agent can
 answer the same questions by commands instead
 ([The first run by commands](../install.md#the-first-run-by-commands)); a
 Leafen window that is open follows each step it finishes.
@@ -52,9 +55,9 @@ Leafen window that is open follows each step it finishes.
 3. **Open Leafen from anywhere?** For phones, the people you work with and AI
    apps on the internet to reach Leafen, it needs an internet address of its
    own. **Make an address with Tailscale** is the recommended way, free for
-   personal use; **Other ways** holds **Use my own domain** and **Try it for
-   a while, no account**. A company's server is offered **Use a company
-   address** first.
+   personal use; **Use my own domain** under it is for an address you
+   already have, and **Other ways** holds **Try it for a while, no account**.
+   A company's server is offered **Use a company address** first.
    **Later** leaves it as it is. A server started with an address of its own
    (`LEAFEN_PUBLIC_URL`) shows that address here instead, with **Done**. The
    ways are explained in [Outside address](outside-address.md).
@@ -64,9 +67,21 @@ Leafen window that is open follows each step it finishes.
    reaches all you reach; the line under the key's says how to give one less,
    an MCP token for one workspace. **Later** skips it: you can
    connect one any time from the workspace name in the sidebar › **Connect an
-   AI agent** ([Agents](agents.md)).
+   AI agent** ([Agents](agents.md)) — in the desktop app, in your browser,
+   where its pages open.
 
-The workspace then opens on its welcome page. A step left for **Later**
+Leafen then shows its start screen, the same in a browser at the server's
+address and in the desktop app's window: a line on the server, a **Pages**
+card, a **Messenger** card (under construction) and, for you as its
+administrator, a **Server** line that opens the server admin page. **Pages** opens the
+workspace on its welcome page: in a browser right there, at the server's
+address followed by `/pages`; from the desktop app in your browser, logged in
+([Desktop and phone apps](desktop-and-phone-apps.md#the-start-screen)).
+Later visits to the server's address show the start screen too; **Pages**
+then opens your start page, the page you visited last unless you chose
+another. A link to a page, to a workspace's Home or to a workspace still
+opens it directly; `/home` opens the Home of the workspace you were in.
+A step left for **Later**
 waits in Settings › **Preferences** › **Install** › **Finish what was skipped
 at install**.
 

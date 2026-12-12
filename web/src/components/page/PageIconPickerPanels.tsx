@@ -16,11 +16,11 @@ import { NATIVE_ICON_GROUPS, nativeIconsByGroup, nativeIconsInGroupOrder, type N
 import { IconColorDot, IconColorPalette, IconColorRow } from "./PageIconColorPalette";
 import { usePickerCellsDrawn } from "./pickerCellsDrawn";
 import { RECENT_BUILT_IN_ICON_ROWS, readRecentBuiltInIcons } from "./builtInIconRecent";
-// The filter row is the emoji tab's, as Notion's two tabs share one (seen 2026-11-06).
+// The filter row is the emoji tab's.
 import topStyles from "./EmojiPickerTop.module.css";
 import colorStyles from "./PageIconColor.module.css";
 import styles from "./PageIconPicker.module.css";
-// The group bar is the emoji tab's, as Notion's two tabs share one (seen 2026-12-06).
+// The group bar is the emoji tab's.
 import barStyles from "./EmojiCatalogPanel.module.css";
 import phoneList from "./PhonePickerList.module.css";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
@@ -29,8 +29,7 @@ type BuiltInIconChoice = ReturnType<typeof useBuiltInIconChoice>;
 /** The grid's twelve 32px cells a row (PageIconPicker.module.css .grid; on a phone fewer 44px ones, PhonePickerList, measured once it is drawn). */
 const GRID_COLUMNS = 12, CELL_PX = 32;
 /**
- * The tab's list, as Notion's (measured 2026-11-16 at 1440; 2026-12-06 with
- * its group bar under it): 249px down to the bar, each group 4px in, its name
+ * The tab's list: 249px down to the bar, each group 4px in, its name
  * block 33.9px over its first row (6 over a 14.9px name, 9 under it) and 4
  * under its last.
  */
@@ -61,11 +60,8 @@ export function PageIconBuiltInPanel({ choice, query, onQuery, onRemove, onClose
   query: string; onQuery(value: string): void;
   /**
    * In a touch screen's card (TouchPickerCard) its filter's focus waits for a
-   * tap, and no icon is lit until the arrows move one, as Notion's iPad and
-   * phones (seen 2026-11-17 in iPhone Safari at 402, dark and light, and iPad
-   * Safari at 834: the tab opened, its filter tapped and "A" typed, no cell
-   * lit; its emoji tab lights its first, as here); at a desk the first is lit
-   * as the tab opens, as Notion's at 1440.
+   * tap, and no icon is lit until the arrows move one; at a desk the first is lit
+   * as the tab opens.
    */
   touchCard?: boolean;
 }) {
@@ -79,11 +75,11 @@ export function PageIconBuiltInPanel({ choice, query, onQuery, onRemove, onClose
   // How many cells a row holds and how tall each is: twelve of 32px, or as many 44px ones as fit a phone's card.
   const [columns, setColumns] = useState(GRID_COLUMNS);
   const [cellPx, setCellPx] = useState(CELL_PX);
-  // The icons picked last lead the list, two rows of them, until a filter is typed, as Notion's.
+  // The icons picked last lead the list, two rows of them, until a filter is typed.
   const [recent] = useState(readRecentBuiltInIcons);
   const recentItems = useMemo(() => filtered ? []
     : recent.slice(0, RECENT_BUILT_IN_ICON_ROWS * columns).map(name => ({ key: `recent:${name}`, name })), [filtered, recent, columns]);
-  // Under their groups in Notion's order (nativeIconGroups.ts); a filter's matches in one list by rank, with no names.
+  // Under their groups in order (nativeIconGroups.ts); a filter's matches in one list by rank, with no names.
   const items = useMemo(() => (filtered ? filteredNativeIcons(query) : nativeIconsInGroupOrder).map(name => ({ key: name, name })), [filtered, query]);
   // The grid draws the rows it shows as the tab opens and the rest a step at
   // a time after that frame, as the emoji tab's (pickerCellsDrawn.ts).
@@ -189,7 +185,7 @@ export function PageIconBuiltInPanel({ choice, query, onQuery, onRemove, onClose
       </IconTipButton>
       {/* A property's picker has no ● (builtInIconChoice). */}
       {choice.colors ? <div className={colorStyles.iconColorControl}>
-        {/* Named with its color, its tip "아이콘 색상 선택" alone, as Notion's (seen 2026-11-17 at 1440). */}
+        {/* Named with its color, its tip "아이콘 색상 선택" alone. */}
         <IconTipButton ref={colorButtonRef} className={`${topStyles.iconButton} ${topStyles.outlined}`}
           aria-haspopup="dialog" aria-expanded={colorsOpen} placement="bottom" tip={t("icons.colorTip")}
           label={t("icons.colorLabel", { color: eachTime ? t("icons.noColor") : t(`icons.colors.${color}`) })}
@@ -201,8 +197,7 @@ export function PageIconBuiltInPanel({ choice, query, onQuery, onRemove, onClose
       {onRemove && <button type="button" className={styles.remove} onClick={onRemove} aria-label={t("remove.ariaLabel")}>
         {t("remove.label")}</button>}
     </div>
-    {/* One list down to the group bar, the groups' names scrolling with their icons, as Notion's (seen 2026-11-16;
-        its groups 2026-12-06 at 1440 and on the A90 at 411: "사용자" … "기호와 컨트롤" each under its name). */}
+    {/* One list down to the group bar, the groups' names scrolling with their icons. */}
     <div {...picker.listBoxProps} className={`${styles.iconList} ${phoneList.list} nscroll`} ref={listRef} onScroll={followScroll}>
       {recentItems.length ? <div role="group" aria-label={t("icons.recentLabel")} className={`${styles.iconGroup} ${phoneList.group}`} data-icon-group="recent">
         <div className={`${styles.sectionLabel} ${phoneList.label}`}>{t("icons.recentLabel")}</div>
@@ -235,7 +230,7 @@ export function PageIconBuiltInPanel({ choice, query, onQuery, onRemove, onClose
         );
       })}
     </div>
-    {/* The lit icon's name under it once the keys or the pointer moved the highlight, as Notion's (seen 2026-11-14). */}
+    {/* The lit icon's name under it once the keys or the pointer moved the highlight. */}
     <GridCellTip gridRef={listRef} cellKey={picker.tipKey}
       label={choices[picker.active] ? nativeIconLabel(choices[picker.active].name) : undefined} />
     {choosing && rowAnchor && <IconColorRow choice={choice} name={choosing} anchor={rowAnchor} triggerRef={rowTriggerRef} />}

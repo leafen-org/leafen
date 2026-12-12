@@ -19,9 +19,7 @@ type Action = "source" | "edit" | "left" | "right" | "rows" | "sidebar" | "dupli
 
 /**
  * Where a widget's "데이터 소스 보기" goes: a linked source's own database, or
- * this database alone at its view (Notion's, seen 2026-11-15: its own
- * source's widget opened the database's page at the dashboard); null where
- * neither has an address.
+ * this database alone at its view; null where neither has an address.
  */
 export function useDashboardSourceLinks() {
   const sources = useContext(DatabaseDataSourcesContext), ownHref = useDatabaseFullPageLink();
@@ -32,11 +30,10 @@ export function useDashboardSourceLinks() {
 }
 
 /**
- * A widget's options under its name, as Notion's (seen 2026-11-15 in the
- * Business trial, in Edit mode and out of it): "데이터 소스 보기" first,
- * opening its source's database — a linked one's own, else this database
- * alone at its view — then, in Edit mode, "보기 편집"; "왼쪽으로 이동" /
- * "오른쪽으로 이동" while a neighbour stands that side and "행으로 이동"
+ * A widget's options under its name: "데이터 소스 보기" first, opening its
+ * source's database — a linked one's own, else this database alone at
+ * its view — then, in Edit mode, "보기 편집"; "왼쪽으로 이동" / "오른쪽으로 이동" while a
+ * neighbour stands that side and "행으로 이동"
  * opening the rows it can join and a new row of its own above or below while
  * its row holds another (dashboardWidgetMoves); "사이드바에 보기 추가"; and
  * "복제", "삭제", a line between each group. Outside Edit mode it offers the
@@ -123,7 +120,7 @@ export function DashboardWidgetMenu({ widget, anchor, moves, viewing, onEdit, on
   </>, document.body);
 }
 
-// Beside its row, its top on the row's and its side on the row's end, over the menu's 4px edge (Notion's, seen 2026-11-15).
+// Beside its row, its top on the row's and its side on the row's end, over the menu's 4px edge.
 function RowsMenu({ anchor, moves, onMove, onClose }: {
   anchor: PopoverRect | null; moves: readonly DashboardWidgetMove[]; onMove(move: DashboardWidgetMove): void; onClose(): void;
 }) {

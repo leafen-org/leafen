@@ -8,23 +8,24 @@ import { useSidebarLayout } from "@/components/shell/AppShell";
 import { styles } from "./sidebarStyles";
 
 /**
- * Notion's struck-out cloud after the workspace's name while the connection
- * is lost, at the sidebar's foot and in a phone's drawer alike (seen
- * 2026-11-14), beside the top bar's "오프라인" (offlinePill.ts). Notion's
- * opens a small card saying so when pressed; here, inside the switcher's
- * button, the same words are its tip. While a phone's drawer is open it is
+ * A struck-out cloud after the workspace's name while the connection
+ * is lost, at the sidebar's foot and in a phone's drawer alike, beside the top bar's "오프라인" (offlinePill.ts).
+ * Inside the switcher's button the same words are its tip. While a phone's drawer is open it is
  * what says so: the notice at the window's foot steps aside, as it covered
  * the drawer's foot. Under a window opened from it (settings, members) the
  * drawer stays open but says nothing, and the notice stands over the window
- * (2026-12-03 on a phone: settings over the drawer showed neither).
+ * (2026-12-03 on a phone: settings over the drawer showed neither). A page
+ * held for a term the organization blocks lost no connection: no cloud, but
+ * its "저장 안 됨" at the window's foot steps aside for the open drawer too,
+ * as it would cover the drawer's foot.
  */
 export function SidebarOfflineMark() {
   const { t } = useTranslation("syncStatusBadge");
   const { phone, sidebarOpen } = useSidebarLayout(true);
   const covered = useModalOverPage();
-  useOfflineMarkHost(phone && sidebarOpen && !covered);
   const pill = useOfflinePill();
-  if (!pill) return null;
+  useOfflineMarkHost(phone && sidebarOpen && !covered);
+  if (!pill || pill.held) return null;
   // At an address that no longer reaches Leafen, no reconnecting here: the band at the top takes the new one.
   const body = pill.addressGone ? t(pill.readOnly ? "addressGoneReadOnly" : "addressGone") : t("offlineMark.body");
   return (

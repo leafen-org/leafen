@@ -14,14 +14,11 @@ import { cellSpansOrText } from "./richTextCellModel";
 import { useCellReadOnly } from "./cellReadOnly";
 
 // A table's title or text value is drawn as its words, as its editor draws
-// them, and stays asleep until it is edited, as Notion's cells are (seen
-// 2026-11-09: no field in a table's rows until a cell is pressed, then one
-// with the caret at its end): the pointer coming over it, a press or focus
-// reaching it, or the table's keys that edit a cell (tableCellKeys.ts) make
-// its editor then. Every cell of a table made its editor as it opened
-// (2026-11-09: 2.3 s for 64 rows of a title and a text on a busy machine).
-// Its words come from one editor made once, which draws each cell's words
-// for it, so they are the editor's own.
+// them, and stays asleep until it is edited: the pointer coming over it, a
+// press or focus reaching it, or the table's keys that edit a cell
+// (tableCellKeys.ts) make its editor then. Every cell of a table made its
+// editor as it opened. Its words come from one editor made once, which
+// draws each cell's words for it, so they are the editor's own.
 
 const ignore = () => {};
 let printer: RichTextCellEngine | null = null;
@@ -110,8 +107,7 @@ export function RichTextCellShown(props: {
   onWake(): void;
 }) {
   const shown = useMemo(() => cellSpansOrText(props.spans, props.value), [props.spans, props.value]);
-  // Only words naming others are drawn again as names change (2026-11-12: a
-  // page put in the trash drew every shown cell of a page's tables again).
+  // Only words naming others are drawn again as names change.
   const names = useMemo(() => namesOthers(shown), [shown]);
   // A page it mentions renamed or typed anywhere draws it again too (lib/pageNames.ts).
   const revision = usePeopleDirectoryRevision(names) + useMentionedPageNames(names ? shown : null);
@@ -159,12 +155,11 @@ export function RichTextCellShown(props: {
       // The pointer wakes it once the frame after it arrives is painted, so a
       // press then lands in its editor and does what it does there (a mention
       // opens, the caret goes where the table puts it), and a row drawn under
-      // a still pointer (a table's "+ 새 페이지") shows before its title's
-      // editor is made (made in that frame, it held the row's first paint
-      // 30–55 ms at CPU ×2, 2026-11-15). A press before then keeps it asleep
-      // for its focus, which wakes it: woken under a press, the press is
-      // lost (BlockHandleGate). A tap wakes it the same way: one woken under
-      // the finger would be gone.
+      // a still pointer (a table's "+ 새 페이지") shows before its title's editor
+      // is made (made in that frame, it held the row's first paint 30–55 ms
+      // at CPU ×2). A press before then keeps it asleep for its focus, which
+      // wakes it: woken under a press, the press is lost (BlockHandleGate). A
+      // tap wakes it the same way: one woken under the finger would be gone.
       onPointerEnter={(event) => {
         if (event.pointerType !== "mouse" || event.buttons !== 0 || hoverWake.current !== null) return;
         hoverWake.current = afterNextPaint(() => { hoverWake.current = null; wake(); });

@@ -13,9 +13,8 @@ import (
 // A row's relations are written by whoever may change the row, on the screen,
 // through the Public API and MCP alike: a member who may only read the page
 // holding the database but edit one of its rows sets its one-way and two-way
-// relations, the related rows' side too, as Notion's (seen 2026-12-02 in
-// Chrome on a Business workspace's two members, a row page and the table in
-// another tab later). Before, the screen asked for the database's page to
+// relations, the related rows' side too. Before, the screen asked for the
+// database's page to
 // edit, and an agent's write for a guest's row did too, where a member's
 // went through.
 //
@@ -29,9 +28,9 @@ import (
 // A row a relation value names is one the actor reads, on this page or
 // another: an item whose sharing is unlinked from its database, that their
 // views leave out (database_row_unlinked_access.go), is
-// refused as one on a page they can't read, as Notion's API refuses a page
-// it can't see (seen 2026-11-09: 404, a page it finds none of), unless
-// the value already holds it. A server rewrite of what is stored — a
+// refused as one on a page they can't read (the API answers 404, a page it
+// finds none of), unless the value already holds it. A server rewrite of
+// what is stored — a
 // migration, a conversion, a relation pair's other side — keeps what the
 // values say.
 

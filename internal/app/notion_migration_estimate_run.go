@@ -27,6 +27,12 @@ import (
 
 const (
 	notionMigrationFollowEvery = 30 * time.Second
+	// A migration's run is looked at more often in its first minute, so a
+	// move of a page or two, done in seconds, counts down by its own pace
+	// too: looked at only every half minute, a move of 27 seconds said the
+	// time it promised at the start, its longer end, until it ended.
+	notionMigrationFollowEarly    = 5 * time.Second
+	notionMigrationFollowEarlyFor = time.Minute
 	// A run looked at every half minute while it goes that went longer
 	// without a look stood with Leafen off.
 	notionMigrationOffAfter = 3 * time.Minute
@@ -40,14 +46,19 @@ var notionMigrationFollowed = struct {
 // followNotionImportRun keeps a running migration's estimate: the stage it
 // is in, since when, and its promised end; and a direct import's reading
 // clock (notion_import_reading_clock.go), into the turn's payload as well.
-// Every turn calls it; it looks at most every half minute a job.
+// Every turn calls it; it looks at most every half minute a job, every few
+// seconds in a migration's first minute.
 func followNotionImportRun(app core.App, job storedJob, payload *notionImportJobPayload) {
 	reading := payload.MigrationID == ""
 	if reading && payload.Phase != notionImportPhaseScope {
 		return
 	}
+	every := notionMigrationFollowEvery
+	if !reading && time.Since(time.UnixMilli(job.Created)) < notionMigrationFollowEarlyFor {
+		every = notionMigrationFollowEarly
+	}
 	notionMigrationFollowed.Lock()
-	if last, seen := notionMigrationFollowed.at[job.ID]; seen && time.Since(last) < notionMigrationFollowEvery {
+	if last, seen := notionMigrationFollowed.at[job.ID]; seen && time.Since(last) < every {
 		notionMigrationFollowed.Unlock()
 		return
 	}
@@ -109,7 +120,6 @@ func keepNotionMigrationEstimate(app core.App, job storedJob, payload notionImpo
 		}
 		previous = 0
 	}
-	estimate.FollowedAt = now.UnixMilli()
 	stage := notionMigrationStageOfStep(notionImportStage(app, job, payload))
 	changed := fresh
 	if fresh {
@@ -169,6 +179,8 @@ func keepNotionMigrationEstimate(app core.App, job storedJob, payload notionImpo
 	if err != nil {
 		return err
 	}
+	// Kept after its pace, which goes by the time since the last look.
+	estimate.FollowedAt = now.UnixMilli()
 	// The person hears of a later end in their inbox, the one notice of it
 	// this run keeps (notion_migration_notices.go).
 	if later != nil {

@@ -117,12 +117,33 @@ func bindDatabaseViewCurrentPage(value any, pageID string) any {
 
 var errDatabaseViewConfigInvalid = errors.New("database view config invalid")
 
+// databaseQueryCheckboxRulesAsRead is a filter group whose checkbox rules
+// with no value chosen read as "unchecked": a checkbox has no third value.
+func databaseQueryCheckboxRulesAsRead(group databaseQueryFilterGroup, checkboxes map[string]bool) databaseQueryFilterGroup {
+	read := group
+	read.Filters = make([]databaseQueryFilter, len(group.Filters))
+	for index, filter := range group.Filters {
+		if checkboxes[filter.PropertyID] && databaseQueryRawValue(filter.Value) == nil {
+			filter.Value = json.RawMessage("false")
+		}
+		read.Filters[index] = filter
+	}
+	read.Groups = make([]databaseQueryFilterGroup, len(group.Groups))
+	for index := range group.Groups {
+		read.Groups[index] = databaseQueryCheckboxRulesAsRead(group.Groups[index], checkboxes)
+	}
+	return read
+}
+
 // databaseViewQueryTerms are the filters, sorts and search a saved view
 // shows its rows under, as its screen does: its filter group (or the older
 // flat filters), and the filter bar's terms on properties the source still
 // has, all of them together. Every query of a view reads them here — a
-// view's own query, the Notion view query and the MCP's view mode.
-func databaseViewQueryTerms(raw string, known []string) (*databaseQueryFilterGroup, []databaseQuerySort, *string, error) {
+// view's own query, the Notion-compatible view query and the MCP's view mode.
+// A checkbox rule of the filter group with no value chosen yet reads as
+// "unchecked" (checkboxes names the source's checkbox properties), where a
+// filter bar term on a checkbox still waits for its value.
+func databaseViewQueryTerms(raw string, known []string, checkboxes map[string]bool) (*databaseQueryFilterGroup, []databaseQuerySort, *string, error) {
 	config := struct {
 		Search            string                    `json:"search"`
 		FilterGroup       *databaseQueryFilterGroup `json:"filterGroup"`
@@ -139,13 +160,13 @@ func databaseViewQueryTerms(raw string, known []string) (*databaseQueryFilterGro
 		return group != nil && (len(group.Filters) > 0 || len(group.Groups) > 0)
 	}
 	if hasTerms(config.FilterGroup) {
-		groups = append(groups, *config.FilterGroup)
+		groups = append(groups, databaseQueryCheckboxRulesAsRead(*config.FilterGroup, checkboxes))
 	} else if len(config.Filters) > 0 {
 		conjunction := databaseQueryConjunctionAnd
 		if config.FilterConjunction == databaseQueryConjunctionOr {
 			conjunction = databaseQueryConjunctionOr
 		}
-		groups = append(groups, databaseQueryFilterGroup{Conjunction: conjunction, Filters: config.Filters})
+		groups = append(groups, databaseQueryCheckboxRulesAsRead(databaseQueryFilterGroup{Conjunction: conjunction, Filters: config.Filters}, checkboxes))
 	}
 	if len(config.QuickFilters) > 0 {
 		quick := databaseQueryFilterGroup{Conjunction: databaseQueryConjunctionAnd}
@@ -187,17 +208,16 @@ func databaseViewQueryTerms(raw string, known []string) (*databaseQueryFilterGro
 // as the screen keeps a view's own order
 // (web/src/components/database/viewRowOrder.ts). A view kept since keeps
 // `rowOrder`: empty, the newest rows first; with rows placed, those in that
-// order and the rest right after them, newest first, as Notion's view shows
-// rows it has not placed — made through the API or in another view (seen
-// 2026-11-11). A view from before keeps the rows' own positions. A query
+// order and the rest right after them, newest first, as a view shows rows
+// it has not placed — made through the API or in another view. A view
+// from before keeps the rows' own positions. A query
 // naming no view takes its source's first view. A Public API connection's
 // query takes no view's order: its rows come newest first by their created
-// times, ties too, as Notion's data source and view queries answer whatever
-// order a view keeps (seen 2026-11-11: a row placed between others on the
-// screen still came first, and an edit moved none). Rows of one created
-// time come in the order of their IDs, as Notion's (seen 2026-11-17 twice:
-// the rows one notion-create-pages call makes share its time and read back
-// so, in rows and view mode alike, after a row made later).
+// times, ties too, whatever order a view keeps (a row placed between
+// others on the screen still comes first, and an edit moves none). Rows of
+// one created time come in the order of their IDs (the rows one
+// notion-create-pages call makes share its time and read back so, in rows
+// and view mode alike, after a row made later).
 type databaseNaturalOrder struct {
 	Mode   string
 	Placed map[string]int

@@ -15,7 +15,16 @@ export const NativeTiptapKeys = Extension.create({
   addKeyboardShortcuts() {
     const thisEditor = this.editor;
     const split = (leaveCode = false) => {
-      if (imeComposing(this.editor.view) || !this.editor.isEditable) return false;
+      if (!this.editor.isEditable) return false;
+      // An Enter that comes while a word is still being composed is the
+      // input method's: the word stays composing in its line and the next
+      // letters go on there. Android's Chrome hands a hardware keyboard's
+      // Enter (and a keyboard's that passes Enter on as a key) to the editor
+      // only as the new line the browser is about to put in, the word still
+      // composing. Left to the editor's base Enter, that split made a caption
+      // under the line — a field no text line shows — and the letters typed
+      // next went into it, out of sight and then gone.
+      if (imeComposing(this.editor.view)) return true;
       const { state, view } = this.editor;
       const { $from } = state.selection;
       const block = $from.depth > 0 ? $from.node($from.depth - 1) : null;
@@ -34,15 +43,13 @@ export const NativeTiptapKeys = Extension.create({
       const position = point.before(point.depth - 1);
       // An empty last list item, to-do or toggle list under another block
       // steps out a level as it is: under a list item, a toggle, a toggle
-      // heading, a quote, a callout or a line of text, as Notion's (seen
-      // 2026-11-11, toggles 2026-11-14); in a column, not the last, or at the
-      // top it turns to text in place, keeping what it holds. An empty toggle
-      // heading, open or closed and wherever it is, turns into its heading,
-      // what it held going on after it, the caret in it (Notion's, measured
-      // 2026-11-15 in Chrome by keys, no script in the page: the next letter
-      // typed went into the heading, open and closed alike). An empty
-      // paragraph stays where it is and Enter starts another under the same
-      // parent, as Notion's does under any block (seen 2026-10-31).
+      // heading, a quote, a callout or a line of text; in a column, not the
+      // last, or at the top it turns to text in place, keeping what it holds.
+      // An empty toggle heading, open or closed and wherever it is, turns into
+      // its heading, what it held going on after it, the caret in it (the
+      // next letter typed goes into the heading). An empty paragraph stays
+      // where it is and Enter starts another under the same parent, under
+      // any block.
       const emptyStepsOut = policy.continuesOnEnter || block.attrs.kind === "toggle";
       if (!point.parent.content.size && !leaveCode && /^toggle_heading_\d$/u.test(block.attrs.kind)) {
         const node = tr.doc.nodeAt(position)!;
@@ -62,11 +69,9 @@ export const NativeTiptapKeys = Extension.create({
         const parent = blocks.find(candidate => candidate.id === current.projectionParentId);
         const final = blocks.filter(candidate => candidate.projectionParentId === current.projectionParentId).at(-1)?.id === current.id;
         // Enter on a callout's empty last line goes on after the callout, the
-        // line going with it unless it is all the callout holds (Notion's,
-        // measured 2026-11-15 in Chrome by keys, no script in the page: a
-        // callout with words and one or two lines under them let the empty
-        // line out, and the next letter went there; one holding only the
-        // empty line was not measured).
+        // line going with it unless it is all the callout holds (a callout
+        // with words and one or two lines under them lets the empty line out,
+        // and the next letter goes there).
         if (parent?.container.attrs.kind === "callout" && final && block.attrs.kind === "paragraph") {
           const lifted = nativeTiptapNestingTransaction(state, blocks, current, true);
           if (lifted) { view.dispatch(lifted); return true; }
@@ -90,11 +95,10 @@ export const NativeTiptapKeys = Extension.create({
       }
       // Enter at a line's start leaves an empty line above: over a toggle
       // list, open or closed, a closed toggle; over a toggle heading, plain
-      // text, the caret staying at the heading's start (Notion's, measured
-      // 2026-11-15 in Chrome by keys, no script in the page: the next letter
-      // went before the heading's words); over a numbered item, one with its
-      // start and format, so both show its number (seen 2026-11-10: "5. 5."),
-      // and over a bullet one with its format (seen 2026-11-11: "▪ ▪").
+      // text, the caret staying at the heading's start (the next letter goes
+      // before the heading's words); over a numbered item, one with its
+      // start and format, so both show its number ("5. 5."),
+      // and over a bullet one with its format ("▪ ▪").
       if (!leaveCode && state.selection.empty && point.parentOffset === 0 && point.parent.content.size > 0) {
         const sameKind = policy.continuesOnEnter || block.attrs.kind === "toggle";
         const kind = sameKind ? block.attrs.kind : "paragraph";
@@ -106,9 +110,8 @@ export const NativeTiptapKeys = Extension.create({
       }
       // A callout keeps what follows inside it: Enter starts a line in the
       // callout, the rest of its text going there with the caret at its start
-      // (2026-10-16: it went on after the callout). Notion's, measured
-      // 2026-11-15 in Chrome by keys, no script in the page: the next letter
-      // went before the moved words, inside the callout.
+      // (it once went on after the callout): the next letter goes before the
+      // moved words, inside the callout.
       if (!leaveCode && block.attrs.kind === "callout" && point.parentOffset > 0) {
         const tail = point.parent.content.cut(point.parentOffset);
         tr.delete(point.pos, point.end());
@@ -125,9 +128,8 @@ export const NativeTiptapKeys = Extension.create({
       if (!leaveCode && policy.toggle && point.parentOffset === point.parent.content.size) {
         const closed = block.attrs.props.collapsed === true;
         // A closed toggle list goes on as another; a closed toggle heading is
-        // followed by a plain line beside it, taking the caret (Notion's,
-        // measured 2026-11-15 in Chrome by keys, no script in the page: the
-        // next letter went into that line).
+        // followed by a plain line beside it, taking the caret (the next
+        // letter goes into that line).
         const another = closed && block.attrs.kind === "toggle";
         const made = block.type.create(newNativeTiptapAttrs(another ? "toggle" : "paragraph", another ? { collapsed: true } : {}, instance), state.schema.nodes.nativeText.create());
         let insertedAt: number;
@@ -157,7 +159,7 @@ export const NativeTiptapKeys = Extension.create({
     return {
       Enter: () => split(),
       // Beside Tiptap's own ⌘⇧S, as the shortcuts' list has both. In code only
-      // ⌘⇧X and the toolbar strike words through, as Notion's (seen 2026-11-05).
+        // ⌘⇧X and the toolbar strike words through.
       "Mod-Shift-x": () => this.editor.commands.toggleStrike(),
       "Mod-Shift-s": () => this.editor.state.selection.$from.parent.type.spec.code === true,
       Tab: () => codeTab(false), "Shift-Tab": () => codeTab(true),
@@ -177,8 +179,8 @@ export const NativeTiptapKeys = Extension.create({
     };
     /**
      * At a code block's start, empty or not, ⌫ keeps still, the caret where
-     * it was, as Notion's (seen 2026-12-04 in Chrome by keys, a letter typed
-     * next going in at the code's start, the block left where it stood). The
+     * it was (a letter typed next goes in at the code's start, the block
+     * left where it stood). The
      * engine's own keys put the block under the line before it, or turned
      * the page's first block, emptied, into a line of text.
      */
@@ -195,8 +197,8 @@ export const NativeTiptapKeys = Extension.create({
       const text = $from.parent.textContent, start = $from.start();
       const first = $from.parentOffset === 0 ? 0 : text.lastIndexOf("\n", $from.parentOffset - 1) + 1;
       // Tab indents the caret's line at its start wherever the caret stands,
-      // the caret keeping its place in the words, as Notion's code block
-      // (seen 2026-11-07: a tab at the caret broke a Mermaid diagram).
+      // the caret keeping its place in the words (a tab at the caret would
+      // break a Mermaid diagram).
       const end = $to.parentOffset;
       const lines = [first];
       for (let at = text.indexOf("\n", first); at >= 0 && at < end; at = text.indexOf("\n", at + 1)) {

@@ -7,6 +7,7 @@
   "closed": "הטופס סגור",
   "choose": "בחירה",
   "copyLink": "העתקת הקישור לטופס",
+  "embedForm": "הטמעת הטופס",
   "copyLinkFailed": "לא ניתן להעתיק את קישור הטופס",
   "description": "תיאור",
   "duplicateQuestion": "שכפול שאלה",
@@ -69,7 +70,8 @@
   "questionType": "סוג שאלה",
   "linkedProperty": "הצגת המאפיין המקושר",
   "shareForm": "שיתוף הטופס",
-  "noticeWeb": "כל מי שיש לו את הקישור יכול למלא את הטופס הזה.",
+  "noticeWeb": "טופס זה ציבורי, כך שכל מי שיש לו את הקישור יכול להגיב.",
+  "publicFormCaution": "אין להזין לטופס הזה סיסמאות או כל דבר אחר שאתם שומרים בסוד.",
   "noticeWorkspace": "רק חברים בסביבת העבודה הזו יכולים למלא את הטופס הזה.",
   "noticeWorkspaceNamed": "הטופס הזה פתוח רק לחברי {{workspace}}.",
   "noticeClosed": "הטופס הזה סגור ואינו מקבל תשובות חדשות.",
@@ -124,6 +126,7 @@
   "responseCopy": "שלחו לי עותק באימייל",
   "responseCopyPhone": "שליחת עותק",
   "responseCopySent": "עותק נשלח לאימייל שלכם",
+  "responseCopySentTo": "נשלח עותק אל {{address}}.",
   "responseCopyFailed": "לא ניתן לשלוח את העותק. אפשר לנסות שוב עוד מעט.",
   "buttonColorDefault": "ברירת מחדל",
   "buttonColors": {
@@ -138,6 +141,7 @@
     "red": "אדום"
   },
   "optionName": "שם האפשרות",
+  "dragOption": "יש לגרור כדי להזיז את {{name}}",
   "removeOption": "מחיקת אפשרות",
   "optionNameNoComma": "לא ניתן לכלול פסיק בשם של אפשרות.",
   "addOption": "הוספת אפשרות",

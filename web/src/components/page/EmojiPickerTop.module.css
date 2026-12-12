@@ -1,6 +1,6 @@
-/* The pickers' top row, the emoji tab's and the Icons tab's alike, as
-   Notion's (seen 2026-09-30): the filter, random and the skin tone or the
-   icon color. Measured 2026-11-01 in a 408×390 picker: a 322×28 filter at
+/* The pickers' top row, the emoji tab's and the Icons tab's alike:
+   the filter, random and the skin tone or the
+   icon color. In a 408×390 picker: a 322×28 filter at
    8,48, 28px random and skin tone 8 and 6 after it. */
 .top {
   display: flex;
@@ -17,8 +17,7 @@
   margin-inline-end: 2px;
 }
 
-/* A magnifier inside the filter's start, 6 in as Notion's (its 16 box in a
-   field 6px in, seen 2026-11-21 at 1440: the words 28 in). */
+/* A magnifier inside the filter's start, 6 in. */
 .searchMark {
   position: absolute;
   top: 50%;
@@ -60,15 +59,14 @@
 }
 
 /* Random and the icon color are outlined 28px buttons with a 14px dark
-   mark, as Notion's (random 2026-11-01; the color seen 2026-11-17 at 1440
-   and on phones: 1px, 6px round, 6 apart); the skin tone's hand, 20px, has
+   mark; the skin tone's hand, 20px, has
    no outline. */
 .outlined {
   border: 1px solid var(--button-outline);
   color: var(--icon-primary);
 }
 
-/* "제거" stays grey under the pointer, its ground alone lit, as Notion's (seen 2026-11-24). */
+/* "제거" stays grey under the pointer, its ground alone lit. */
 .remove {
   padding: 0 8px;
   color: var(--icon-secondary);
@@ -94,10 +92,9 @@
   position: relative;
 }
 
-/* A touch screen's pickers, as Notion's: the reaction sheet (PhoneEmojiSheet,
-   seen 2026-11-14 at 411px) and a page icon's card (TouchPickerCard, both
-   tabs, seen 2026-11-17 in iPhone Safari at 402, Android Chrome at 411 and
-   iPad Safari at 834): a borderless filter, its 16px words 22 in after a
+/* A touch screen's pickers: the reaction sheet (PhoneEmojiSheet)
+   and a page icon's card (TouchPickerCard, both
+   tabs): a borderless filter, its 16px words 22 in after a
    16px magnifier at its start, its buttons 4 after it and 6 apart with 16px
    marks. An iPad's card keeps the desk's 28px row and buttons, flush under
    the tab row; a phone's is a 45px band on the sheet's white, 16 in, its
@@ -123,8 +120,7 @@
   height: 16px;
 }
 /* An iPad's card starts its list 10 under the filter's row, the emoji tab's
-   and the Icons tab's alike (Notion's iPad Safari at 834, seen 2026-11-17:
-   the row at 271–299, both lists from 309); a phone's band says its own. */
+   and the Icons tab's alike; a phone's band says its own. */
 [data-touch-card="true"] .top {
   margin-bottom: 10px;
 }
@@ -138,12 +134,10 @@
   background: var(--bg-app);
 }
 /* A page icon's card draws the band across its 8px sides, 1px under the
-   tab row (Notion's iPhone and Android, 2026-11-17). On an Apple phone the
+   tab row. On an Apple phone the
    band has a line of the faint border inside its foot, the reaction sheet's
-   as the card's (Notion's iPhone Safari at 402, light and dark: the card's
-   both tabs, the sheet's at 7:43 and 7:47 — its band 45–90 with the line,
-   the list 9 under it); none on Android (Notion's Chrome on a Galaxy A90 at
-   411, both tabs, two tabs of the browser apart). */
+   as the card's (its band 45–90 with the line,
+   the list 9 under it); none on Android. */
 [data-phone="true"] [data-touch-card="true"] .top {
   margin: 1px -8px 9px;
 }

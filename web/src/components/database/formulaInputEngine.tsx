@@ -23,7 +23,7 @@ import { formulaKeyEnter } from "./formulaEditorKeys";
 const problemMarks = new PluginKey<DecorationSet>("formulaProblemMarks");
 // A no-break space is read as a space: a browser may put one in for a typed
 // space and a formula copied from a web page carries them, and a formula's
-// text never means one (2026-11-11: a typed " + 1" was saved with U+00A0).
+// text never means one.
 const source = (node: Node) => node.isText ? node.text!.replace(/\u00a0/gu, " ") : node.type.name === "hardBreak" ? "\n" : String(node.attrs.source);
 const readFragment = (fragment: Fragment) => { let text = ""; fragment.forEach(node => { text += source(node); }); return text; };
 function sourceOffset(fragment: Fragment, offset: number) {
@@ -60,16 +60,16 @@ export function createFormulaInputEngine(element: HTMLElement, initial: string, 
   const fragment = (text: string, schema: import("@tiptap/pm/model").Schema) => {
     const nodes: Node[] = [];
     for (const piece of options.pieces(text)) {
-      if (piece.chip) nodes.push(schema.nodes.formulaProperty.create({ source: piece.text, name: piece.chip.name, type: piece.chip.type }));
+      if (piece.chip) nodes.push(schema.nodes.formulaProperty.create({ source: piece.text, name: piece.chip.name, type: piece.chip.type, variable: piece.chip.variable === true }));
       else piece.text.split("\n").forEach((line, index) => { if (index) nodes.push(schema.nodes.hardBreak.create()); if (line) nodes.push(schema.text(line)); });
     }
     return Fragment.from(nodes);
   };
   const read = () => readFragment(editor.state.doc.firstChild!.content);
   const cursor = () => sourceOffset(editor.state.doc.firstChild!.content, editor.state.selection.head - 1);
-  // The syllable being composed is published too: the editor's problems and suggestions read it, as Notion's
-  // ("마감" composing names 마감 at [0,2], seen 2026-11-27 with macOS's Korean input method). What a key writes
-  // finds the composition ended first (fieldKeyBoundary.ts); nothing is written into the field while it runs.
+  // The syllable being composed is published too: the editor's problems and suggestions read it ("마감"
+  // composing names 마감 at [0,2]). What a key writes finds the composition ended first (fieldKeyBoundary.ts);
+  // nothing is written into the field while it runs.
   const publish = () => { if (!initializing && !disposed) options.changed(read(), cursor()); };
   // Problem marks asked for while composing, put in once it ends.
   let waitingMarks: { value: string; places: readonly { start: number; end: number; warning?: boolean }[] } | null = null;
@@ -87,16 +87,17 @@ export function createFormulaInputEngine(element: HTMLElement, initial: string, 
       // The text keeps every space typed in it whatever stylesheet the field
       // sits in: where its spaces could collapse, the browser typed a space at
       // the end as U+00A0, which the text reads as a space, and dropped that
-      // space as the next letter came (2026-11-12: " + 1" saved as "+1").
+      // space as the next letter came.
       TiptapNode.create({ name: "formulaText", group: "block", content: "inline*", code: true,
         renderHTML: () => ["span", { style: "display:block;white-space:pre-wrap" }, 0] }),
       TiptapNode.create({ name: "formulaProperty", inline: true, group: "inline", atom: true, selectable: true,
-        addAttributes: () => ({ source: { default: "" }, name: { default: "" }, type: { default: "rich_text" } }),
-        renderHTML: ({ node }) => ["span", { "data-formula-source": node.attrs.source, class: styles.chip }, node.attrs.name],
+        addAttributes: () => ({ source: { default: "" }, name: { default: "" }, type: { default: "rich_text" }, variable: { default: false } }),
+        renderHTML: ({ node }) => ["span", { "data-formula-source": node.attrs.source, class: styles.chip, ...(node.attrs.variable ? { "data-variable": "true" } : {}) }, node.attrs.name],
         renderText: ({ node }) => node.attrs.source,
         addNodeView: () => ({ node }) => {
           const dom = document.createElement("span"), icon = document.createElement("span"), name = document.createElement("span");
           dom.className = styles.chip; dom.contentEditable = "false"; dom.dataset.formulaSource = node.attrs.source;
+          if (node.attrs.variable) dom.dataset.variable = "true";
           icon.setAttribute("aria-hidden", "true");
           icon.innerHTML = renderToStaticMarkup(<PropertyTypeIcon type={node.attrs.type} size="tiny"/>);
           name.textContent = node.attrs.name; dom.append(icon, name); return { dom };
@@ -158,7 +159,7 @@ export function createFormulaInputEngine(element: HTMLElement, initial: string, 
         if (key === "ime") return false;
         // A key on the heels of a click or a caret key (End, an arrow) acts,
         // its suggestion too, where the caret is now: Enter just after End
-        // put the suggestion where the formula was clicked (2026-11-13).
+        // put the suggestion where the formula was clicked.
         const was = view.state.selection;
         takeDomSelection(view);
         if (!view.state.selection.eq(was)) options.caretTaken?.(cursor());
@@ -175,6 +176,9 @@ export function createFormulaInputEngine(element: HTMLElement, initial: string, 
       }, handleDrop: () => true,
       handleDOMEvents: { compositionend: () => { composition.ended(); return false; } },
     }, onUpdate: publish, onSelectionUpdate: () => { if (!initializing && !disposed) options.cursor(cursor()); },
+    // Taken again where its caret already was (no selection changes then), it says where the caret is: a phone's
+    // editor forgot it when the field was left.
+    onFocus: () => { if (!initializing && !disposed) options.cursor(cursor()); },
     onTransaction: ({ transaction }) => { if (transaction.docChanged && transaction.getMeta("addToHistory") !== false) editedAt = transaction.time; },
   });
   initialized = editor;
@@ -188,10 +192,7 @@ export function createFormulaInputEngine(element: HTMLElement, initial: string, 
      * A change written as typing is, only where the text differs, with the
      * caret at `at`: Undo groups it with the typing beside it. One that
      * completes the name being typed (`completing`) is Undone with that name,
-     * however long the name was waited on, as Notion's suggestions are (seen
-     * 2026-10-05; measured again 2026-11-15 in Chrome at 1440 with no script
-     * in the page: "to", "today()" chosen, a typed "z", then ⌘Z twice leaves
-     * it empty with the caret at its start).
+     * however long the name was waited on.
      */
     replace(value: string, at: number, completing = false) {
       if (imeComposing(editor.view)) return;

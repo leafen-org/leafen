@@ -2,8 +2,7 @@ import { personValue, storePersonValue } from "@/lib/browserStorage";
 
 const LAST_COLOR_KEY = "leafen:last-editor-color";
 const RECENT_COLORS_KEY = "leafen:recent-editor-colors";
-// Notion's selection menu showed four recent colors, newest first, taking-off
-// ones too (seen 2026-10-08); its row holds five.
+// The recent colors, newest first, taking-off ones too: a row of five.
 const RECENT_COLORS_LIMIT = 5;
 const LAST_COLOR_RECOVERY_KEY = "leafen:last-editor-color:recovery:v0";
 const LAST_COLOR_FORMAT_VERSION = 1;
@@ -51,7 +50,7 @@ function versionedColor(token: string) {
   return JSON.stringify({ version: LAST_COLOR_FORMAT_VERSION, token });
 }
 
-// The color last used is the person's, as Notion's "최근 사용" is: another
+// The color last used is the person's ("최근 사용"): another
 // account on the same browser keeps its own.
 function storedColor() {
   return personValue(LAST_COLOR_KEY, { previous: [LAST_COLOR_KEY] });
@@ -69,7 +68,7 @@ function isEditorColorToken(token: string) {
 
 /**
  * The color last used, if one was: the one the block colors offer under
- * "최근 사용" and ⌘⇧H applies, as Notion's do (seen 2026-10-01).
+ * "최근 사용" and ⌘⇧H applies.
  */
 export function storedEditorColor() {
   const raw = storedColor();
@@ -102,9 +101,9 @@ export function rememberRecentEditorColor(token: string) {
 
 /**
  * A color just used, on words or on blocks: first in "최근 사용", and, unless
- * it takes a color off, the one ⌘⇧H applies. Notion's selection colors list
- * the block menu's colors too (seen 2026-11-15: purple text set from a
- * block's "색" came first in the words' "최근 사용").
+ * it takes a color off, the one ⌘⇧H applies. The selection colors list the
+ * block menu's colors too (purple text set from a block's "색" comes first in
+ * the words' "최근 사용").
  */
 export function rememberUsedEditorColor(token: string) {
   rememberRecentEditorColor(token);

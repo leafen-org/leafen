@@ -10,6 +10,8 @@
   "editProperty": "Edit properti",
   "verified": "Disahkan",
   "verifiedUntil": "Hingga {{date}}",
+  "verifiedForTip": "Disahkan daripada {{start}} hingga {{end}} ({{time}}) oleh <name>{{name}}</name>",
+  "verifiedOnTip": "Disahkan pada {{date}} oleh <name>{{name}}</name>",
   "verificationFilterVerified": "Disahkan",
   "verificationFilterExpired": "Tamat tempoh",
   "verificationFilterEmpty": "Kosong",

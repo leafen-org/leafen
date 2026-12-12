@@ -8,11 +8,7 @@ import { useCalendarScrolledWeek } from "./useCalendarScrolledWeek";
 
 /**
  * On its database's own page a month runs on below its last week into the
- * weeks after it, as Notion's (seen 2026-11-15 at 1440, the month 2026-11:
- * 27 weeks from 11/1's to 5/2's, the other months' days in the faint
- * outside colour with "12월 1일", "1월 1일" on their first days, and more
- * weeks as the page nears their end — 3,719px of page grown to 17,813 by its
- * foot); its head names the month of the week scrolled to
+ * weeks after it; its head names the month of the week scrolled to
  * (useCalendarScrolledWeek). Inline, a month is its own weeks.
  */
 const FIRST_WEEKS = 27;
@@ -66,12 +62,9 @@ const KEPT_KEY = "leafen:calendar-shown";
 
 /**
  * The day a calendar shows from, kept in this browser for the person and the
- * view as it moves (‹, ›, 오늘, a changed unit), as Notion keeps its
- * "LocalPreferenceStore3:<person>:CalendarView:<view>" {dateRangeStart}
- * in the browser's local storage (seen 2026-11-15: December shown again
- * after a reload in Chrome, twice; the Notion desktop app, its own storage,
- * opened the same view on today's week) — and lets go of it when the days
- * shown hold today (calendarShowsToday). Nothing kept, it opens on today.
+ * view as it moves (‹, ›, 오늘, a changed unit), in the browser's local
+ * storage — and lets go of it when the days shown hold
+ * today (calendarShowsToday). Nothing kept, it opens on today.
  */
 export function useKeptCalendarAnchor(viewer: string | undefined, viewId: string, layout: CalendarLayout): [Date, Dispatch<SetStateAction<Date>>] {
   // The person signed in here where the view names none.

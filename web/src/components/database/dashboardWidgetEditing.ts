@@ -9,12 +9,11 @@ import { layoutDefaults } from "./viewLayoutDefaults";
  * What an editor does to a dashboard's widgets, through the database's
  * adapter: its sources, the views a new widget can take after (the
  * database's tabs and widgets, dashboards aside), and the widget writes.
- * A dashboard asks a new widget's source first, as Notion's (seen
- * 2026-11-12), unless its database holds a source of its own and shows no
- * other: a view block's — "/대시보드" — stands on an unnamed source that is
- * none to chart. A source chosen there that the database neither holds nor
- * links is linked with its widget; a widget's "←" turns it to another source
- * as its settings' "데이터베이스" does.
+ * A dashboard asks a new widget's source first, unless its database holds a
+ * source of its own and shows no other: a view block's — "/대시보드" — stands on
+ * an unnamed source that is none to chart. A source chosen there that the
+ * database neither holds nor links is linked with its widget; a widget's "←"
+ * turns it to another source as its settings' "데이터베이스" does.
  */
 export function dashboardWidgetEditing({ block, dashboard, dataSources, views, adapter }: {
   block: GraphBlock;

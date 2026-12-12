@@ -11,7 +11,7 @@ import { CARD_PREVIEW_NONE, CARD_PREVIEW_PAGE, CARD_PREVIEW_PAGE_CONTENT, CARD_P
 import { PropertyTypeIcon } from "./PropertyTypeIcon";
 import { propertyTypeLabel } from "./propertyTypes";
 import layoutStyles from "./databaseSheet";
-import styles from "./NotionSelect.module.css";
+import styles from "./MenuSelect.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
 type Content = typeof CARD_PREVIEW_PAGE_CONTENT | typeof CARD_PREVIEW_PAGE_CONTENT_IMAGE;
@@ -21,14 +21,13 @@ const NEW = "\u0000new";
 const fixed: CSSProperties = { position: "fixed", right: "auto", bottom: "auto", width: 250 };
 
 /**
- * A board's or gallery's "카드 미리보기", as Notion's (seen 2026-11-11): none,
- * the page's cover, "페이지 속성 ›" — its files properties by name, then one
- * made there by name, which the cards then preview — and the page's content,
- * "페이지에서 First Block을 사용하세요" under it. The row names what is chosen.
+ * A board's or gallery's "카드 미리보기": none, the page's cover, "페이지 속성 ›" — its
+ * files properties by name, then one made there by name, which the cards
+ * then preview — and the page's content, "페이지에서 First Block을 사용하세요" under
+ * it. The row names what is chosen.
  * A view that keeps the official API's page_content (its first picture,
  * else its first lines) has it there instead, "페이지 콘텐츠" ticked with
- * nothing under it, as Notion's (seen 2026-11-30 in two tabs at different
- * times) — the screen can keep it but not choose it anew.
+ * nothing under it — the screen can keep it but not choose it anew.
  */
 export function CardPreviewChoice({ label, value, properties, disabled, onChange, onCreateFilesProperty }: {
   label: string; value: string; properties: readonly GraphProperty[]; disabled?: boolean;
@@ -42,20 +41,20 @@ export function CardPreviewChoice({ label, value, properties, disabled, onChange
   const named = (property: GraphProperty) => property.name || t("untitled");
   const shown = value === CARD_PREVIEW_NONE ? t("noCardPreview") : value === CARD_PREVIEW_PAGE ? t("pageCover")
     : CONTENTS.includes(value) ? t("pageContent") : chosen ? named(chosen) : t("noCardPreview");
-  // Its files properties, and one chosen before of another kind, by name as Notion lists them.
+  // Its files properties, and one chosen before of another kind, by name.
   const listed = properties.filter((property) => property.type === "files" || property.id === value)
     .sort((left, right) => named(left).localeCompare(named(right)));
   return <div ref={row} className={`${layoutStyles.layoutRow} ${layoutStyles.layoutChoiceRow}`} data-layout-option="coverProperty"
     onClick={(event) => {
-      // Anywhere on the row opens the list, as Notion's; the list's own presses come through the portal and are not the row's.
+      // Anywhere on the row opens the list; the list's own presses come through the portal and are not the row's.
       const target = event.target as Node;
       if (!disabled && row.current?.contains(target) && !button.current?.contains(target)) setOpen(true);
     }}>
     <span>{label}</span>
-    <span className={`${styles.notionSelect} ${layoutStyles.layoutChoice}`} data-notion-select="">
-      <button ref={button} type="button" className={`${styles.notionSelectButton} ${layoutStyles.layoutChoiceButton}`} data-notion-select-button="" aria-label={label}
+    <span className={`${styles.menuSelect} ${layoutStyles.layoutChoice}`} data-notion-select="">
+      <button ref={button} type="button" className={`${styles.menuSelectButton} ${layoutStyles.layoutChoiceButton}`} data-notion-select-button="" aria-label={label}
         aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen(!open)}>
-        <span className={styles.notionSelectLabel}>{shown}</span><ChevronDown size="tiny" aria-hidden="true" />
+        <span className={styles.menuSelectLabel}>{shown}</span><ChevronDown size="tiny" aria-hidden="true" />
       </button>
     </span>
     {open ? createPortal(<PreviewMenu row={row} button={button} label={label} value={value} listed={listed} named={named}
@@ -82,7 +81,7 @@ function PreviewMenu({ row, button, label, value, listed, named, onClose, onChan
   const place = usePopoverPlacement(menuRef, (size, viewport) => placeAround(popoverRectOf(row.current)!, size, viewport,
     { gap: 0, align: "end", keepSide: true, minHeight: Math.ceil(size.height) }), [], undefined,
   { kind: "menu", restoreFocus: false, onEscape: close, onOutsidePress: onClose, inside: () => [row.current] });
-  // Beside the list, its middle by the row's, over the list's edge as Notion's.
+  // Beside the list, its middle by the row's, over the list's edge.
   const subPlace = usePopoverPlacement(subRef, sub.state.isOpen ? (size, viewport) => {
     const item = popoverRectOf(propertiesRef.current)!, list = popoverRectOf(menuRef.current)!;
     return placeBeside({ ...list, top: item.top, bottom: item.bottom }, size, viewport, { gap: -4, offsetTop: (item.bottom - item.top - size.height) / 2 });
@@ -90,17 +89,17 @@ function PreviewMenu({ row, button, label, value, listed, named, onClose, onChan
   { kind: "menu", restoreFocus: false, inside: () => [menuRef.current], onEscape: sub.state.close, onOutsidePress: onClose });
   const isProperty = ![CARD_PREVIEW_NONE, CARD_PREVIEW_PAGE, ...CONTENTS].includes(value);
   return <>
-    <div {...menu.menuProps} ref={menuRef} className={`${styles.notionSelectMenu} ${styles.settingsRowMenu}`} data-notion-select-menu
+    <div {...menu.menuProps} ref={menuRef} className={`${styles.menuSelectMenu} ${styles.settingsRowMenu}`} data-notion-select-menu
       style={{ ...popoverPlacementStyle(place), ...fixed }}>
-      <div className={styles.notionSelectOptions}>
-        {items.map((item) => <NativeMenuItem key={item} state={menu.state} itemKey={item} className={styles.notionSelectOption}
+      <div className={styles.menuSelectOptions}>
+        {items.map((item) => <NativeMenuItem key={item} state={menu.state} itemKey={item} className={styles.menuSelectOption}
           buttonRef={item === "properties" ? propertiesRef : undefined} itemOptions={item === "properties" ? sub.submenuTriggerProps : undefined}
           role={item === "properties" ? undefined : "menuitemradio"} aria-checked={item === "properties" ? undefined : item === value}
           data-option-value={item} data-described={item === CARD_PREVIEW_PAGE_CONTENT ? "true" : undefined}>
           {({ labelProps, descriptionProps }) => <>
-            <span className={styles.notionSelectLabel} data-described={item === CARD_PREVIEW_PAGE_CONTENT ? "true" : undefined}>
+            <span className={styles.menuSelectLabel} data-described={item === CARD_PREVIEW_PAGE_CONTENT ? "true" : undefined}>
               <span {...labelProps}>{text(item)}</span>
-              {item === CARD_PREVIEW_PAGE_CONTENT ? <small {...descriptionProps} className={styles.notionSelectDescription}>{t("cardPreviewContentNote")}</small> : null}
+              {item === CARD_PREVIEW_PAGE_CONTENT ? <small {...descriptionProps} className={styles.menuSelectDescription}>{t("cardPreviewContentNote")}</small> : null}
             </span>
             {item === "properties" ? <ChevronRight size="small" aria-hidden="true" />
               : item === value ? <CheckIcon size="tiny" aria-hidden="true" /> : <span aria-hidden="true" />}
@@ -137,30 +136,30 @@ function PropertiesMenu({ menuRef, menuOptions, focusOnOpen, style, value, liste
     setMaking(false);
     if (made) onPick(made.id);
   }
-  return <div {...picker.menuProps} ref={menuRef} className={`${styles.notionSelectMenu} ${styles.settingsRowMenu} ${styles.propertyChoiceMenu}`}
+  return <div {...picker.menuProps} ref={menuRef} className={`${styles.menuSelectMenu} ${styles.settingsRowMenu} ${styles.propertyChoiceMenu}`}
     data-notion-select-menu data-card-preview-properties style={style}>
-    <div className={styles.notionSelectOptions}>
-      {listed.map((property) => <NativeMenuItem key={property.id} state={picker.state} itemKey={property.id} className={styles.notionSelectOption}
+    <div className={styles.menuSelectOptions}>
+      {listed.map((property) => <NativeMenuItem key={property.id} state={picker.state} itemKey={property.id} className={styles.menuSelectOption}
         role="menuitemradio" aria-checked={property.id === value} data-option-value={property.id}>
         {({ labelProps }) => <>
-          <span className={styles.notionSelectIcon} aria-hidden="true"><PropertyTypeIcon type={property.type} size="regular" /></span>
-          <span className={styles.notionSelectLabel}><span {...labelProps}>{named(property)}</span></span>
+          <span className={styles.menuSelectIcon} aria-hidden="true"><PropertyTypeIcon type={property.type} size="regular" /></span>
+          <span className={styles.menuSelectLabel}><span {...labelProps}>{named(property)}</span></span>
           {property.id === value ? <CheckIcon size="tiny" aria-hidden="true" /> : <span aria-hidden="true" />}
         </>}
       </NativeMenuItem>)}
-      {listed.length > 0 && onCreate ? <div role="presentation" className={styles.notionSelectDivider} /> : null}
-      {onCreate && !naming ? <NativeMenuItem state={picker.state} itemKey={NEW} className={styles.notionSelectOption} data-option-value="new">
+      {listed.length > 0 && onCreate ? <div role="presentation" className={styles.menuSelectDivider} /> : null}
+      {onCreate && !naming ? <NativeMenuItem state={picker.state} itemKey={NEW} className={styles.menuSelectOption} data-option-value="new">
         {({ labelProps }) => <>
-          <span className={styles.notionSelectIcon} aria-hidden="true"><Plus size="small" /></span>
-          <span className={styles.notionSelectLabel}><span {...labelProps}>{t("newFilesProperty")}</span></span><span aria-hidden="true" />
+          <span className={styles.menuSelectIcon} aria-hidden="true"><Plus size="small" /></span>
+          <span className={styles.menuSelectLabel}><span {...labelProps}>{t("newFilesProperty")}</span></span><span aria-hidden="true" />
         </>}
       </NativeMenuItem> : null}
       {naming ? <>
-        <div role="presentation" className={styles.notionSelectOption} data-card-preview-new-heading>
-          <span className={styles.notionSelectIcon} aria-hidden="true"><Plus size="small" /></span>
-          <span className={styles.notionSelectLabel}>{t("pageLayout:newProperty")}</span><span aria-hidden="true" />
+        <div role="presentation" className={styles.menuSelectOption} data-card-preview-new-heading>
+          <span className={styles.menuSelectIcon} aria-hidden="true"><Plus size="small" /></span>
+          <span className={styles.menuSelectLabel}>{t("pageLayout:newProperty")}</span><span aria-hidden="true" />
         </div>
-        <div className={styles.notionSelectSearch}><input ref={nameRef} autoFocus aria-label={t("tableView:propertyName")}
+        <div className={styles.menuSelectSearch}><input ref={nameRef} autoFocus aria-label={t("tableView:propertyName")}
           placeholder={t("tableView:propertyName")} value={name} disabled={making} onChange={(event) => setName(event.target.value)} onKeyDown={make} /></div>
       </> : null}
     </div>

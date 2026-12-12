@@ -47,14 +47,16 @@ export function shareFieldErrors(error: unknown, t: ReturnType<typeof useTransla
 /**
  * Why a change in the share window didn't take, in the reader's words, by
  * the server's refusal: the organization's or teamspace's sharing security,
- * a guest only owners invite, another site's address, an address the site
+ * a guest only owners invite, a private page's owner lowering their own
+ * access with nobody else holding full access (page_private_owner_role.go),
+ * another site's address, an address the site
  * can't have, the first site field a refusal names (shareFieldErrors), the
  * sharing changed elsewhere since it was read, the page
  * gone out of reach; else what any refusal says (userErrorText — the page
  * or database item in the trash, a page held for a while, the server busy or
  * unanswered),
  * else that the site or the sharing couldn't be changed. A person's page,
- * which doesn't unlink, goes back with no word, as Notion's
+ * which doesn't unlink, goes back with no word
  * (people_page_linked.go).
  */
 export function shareErrorText(error: unknown, t: ReturnType<typeof useTranslation>["t"], change: ShareChangeKind = {}) {
@@ -65,6 +67,7 @@ export function shareErrorText(error: unknown, t: ReturnType<typeof useTranslati
     case accessRequestErrorCodes.guestInviteRequiresApproval: return t("topBar:guestInviteNeedsApproval");
     case publicMutationErrorCodes.siteAddressTaken: return t("siteBuilder:addressTaken");
     case publicMutationErrorCodes.personPageLinked: return "";
+    case publicMutationErrorCodes.lastFullAccess: return t("topBar:ownerKeepsFullAccess");
     case publicMutationErrorCodes.revisionConflict: return t("topBar:shareChangedElsewhere");
     case publicMutationErrorCodes.notFound: return t("topBar:shareOutOfReach");
     case publicMutationErrorCodes.invalid: {

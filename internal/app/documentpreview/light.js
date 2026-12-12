@@ -28,8 +28,8 @@ export const lightWords = {
 export async function showLight(ext, data, say, { root, tabs, place, name }) {
   root.hidden = false;
   if (ext === "docx") return showDOCX(data, root);
-  // A CSV file is a sheet named for its file whose cells keep their words as written, as Notion's
-  // (2026-11-12: "1" stands left, its tab "〈name〉.csv").
+  // A CSV file is a sheet named for its file whose cells keep their words as written ("1" stands
+  // left, its tab "〈name〉.csv").
   if (ext === "xlsx" || ext === "csv") return showXLSX(data, say, root, tabs, ext === "csv" ? name || "" : null);
   return showPPTX(data, say, root, place);
 }
@@ -65,8 +65,8 @@ async function showDOCX(data, root) {
 // for (its compatibility mode) puts it. Word 2010 and older line the first
 // cell's text up with the margin, so the table's border stands out past the
 // margin by that cell's left margin; Word 2013 and later put the border on
-// the margin. docx-preview always does the latter, and Notion's preview the
-// former for a mode-14 file (its table 8px left of the text, 2026-11-06).
+// the margin. docx-preview always does the latter, and a mode-14 file wants
+// the former (its table 8px left of the text).
 async function placeTablesAsWord(data, root) {
   const zip = await globalThis.JSZip.loadAsync(data);
   const settings = await zip.file("word/settings.xml")?.async("string");
@@ -89,7 +89,7 @@ async function placeTablesAsWord(data, root) {
 
 // A symbol face's private letters (U+F0xx, its own byte) that lists use as
 // bullets, as the letters they draw: no browser face has them at that place,
-// so docx-preview drew a box where Notion's preview draws "•" (2026-11-15).
+// so docx-preview drew a box where "•" belongs (2026-11-15).
 const SYMBOL_LETTERS = {
   symbol: { "\uf0b7": "\u2022" },
   wingdings: { "\uf0a7": "\u25aa", "\uf0a8": "\u25fb", "\uf06e": "\u25a0", "\uf076": "\u2756", "\uf0d8": "\u27a2", "\uf0fc": "\u2713" },
@@ -98,9 +98,8 @@ const SYMBOL_LETTERS = {
 // listsAsWord draws a list as Word does where docx-preview doesn't: a bullet
 // written in a symbol face as the letter it stands for, and a style's
 // contextual spacing — no space between two paragraphs of that same style,
-// as Word's "List Bullet" — so the items of a list stand close together, as
-// Notion's preview draws them (2026-11-15: 19px apart where docx-preview
-// left each one's 10pt after).
+// as Word's "List Bullet" — so the items of a list stand close together
+// (2026-11-15: 19px apart where docx-preview left each one's 10pt after).
 async function listsAsWord(data, root) {
   for (const sheet of [...root.querySelectorAll("style")].map((element) => element.sheet).filter(Boolean)) {
     for (const rule of sheet.cssRules) {
@@ -111,8 +110,8 @@ async function listsAsWord(data, root) {
       }
       // A number or bullet followed by a tab, Word's usual, reaches the
       // paragraph's indent before its words start: the mark takes its
-      // paragraph's hanging width (--word-hang, below), as Notion's preview
-      // starts the words a quarter inch in (2026-11-15).
+      // paragraph's hanging width (--word-hang, below), the words starting a
+      // quarter inch in (2026-11-15).
       if (/\t|\\9/u.test(rule.style.content)) {
         rule.style.display = "inline-block";
         rule.style.minWidth = "var(--word-hang, 0px)";
@@ -161,7 +160,7 @@ async function listsAsWord(data, root) {
 // spacing (line/240) by the line's own font's line height (ascent, descent and
 // gap; Cambria's is about 1.17em) at its largest text, where docx-preview
 // multiplies the paragraph's font size, so single-spaced table rows drew 20px
-// against Notion's 24 (2026-11-06). Exact and at-least spacing stay as written.
+// against Word's 24 (2026-11-06). Exact and at-least spacing stay as written.
 const PLAIN_NUMBER = /^\d*\.?\d+$/u;
 function spaceLinesAsWord(root) {
   // A multiple docx-preview wrote becomes that multiple of --word-line, so a
@@ -205,8 +204,8 @@ function spaceLinesAsWord(root) {
   });
 }
 
-// fitPages draws the pages as wide as the frame, as Notion's preview does
-// (2026-11-06). A wider frame zooms them; a narrower one, as on a phone,
+// fitPages draws the pages as wide as the frame (2026-11-06). A wider frame
+// zooms them; a narrower one, as on a phone,
 // scales each page inside a box of the scaled size instead: WebKit drops table
 // borders thinner than a pixel once zoomed down (iOS Safari, 2026-11-05).
 function fitPages(root, pages) {

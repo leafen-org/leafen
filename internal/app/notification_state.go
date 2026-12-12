@@ -9,8 +9,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The inbox row's undo-like changes, as Notion's "이 알림을 읽지 않음으로
-// 표시" and taking a notification back out of the archive. Each sets a fixed
+// The inbox row's undo-like changes, "이 알림을 읽지 않음으로 표시" and
+// taking a notification back out of the archive. Each sets a fixed
 // state, so repeating one changes nothing more and needs no request receipt.
 const (
 	notificationStateChangeUnread    = "unread"
@@ -84,7 +84,7 @@ func selectNotificationStateCandidates(
 	rows := []storedNotificationArchiveCandidate{}
 	err = app.DB().NewQuery(`
 		SELECT [[id]],[[page_id]],[[target]] FROM {{leafen_notifications}}
-		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId}
+		WHERE +[[workspace_id]]={:workspaceId} AND +[[user_id]]={:userId}
 			AND ` + notificationStateMovable(change) + ` AND ` + notificationShownSQL("") + `
 			AND ` + notificationIDListSQL("ids") + `
 		ORDER BY [[id]]
@@ -105,14 +105,16 @@ func updateNotificationState(
 	}
 	params := dbx.Params{"workspaceId": workspaceID, "userId": actorID, "changedAt": changedAt}
 	params["ids"] = notificationIDList(ids)
-	column := "[[read_at]]"
+	// Marked unread, a notice read by its page's opening is the person's
+	// unread one again (page_visit_comment_reads.go).
+	column := "[[read_at]]=0,[[read_on_open]]=0"
 	if change == notificationStateChangeUnarchive {
-		column = "[[archived_at]]"
+		column = "[[archived_at]]=0"
 	}
 	result, err := app.DB().NewQuery(`
 		UPDATE {{leafen_notifications}}
-		SET ` + column + `=0,[[updated_at]]={:changedAt}
-		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId}
+		SET ` + column + `,[[updated_at]]={:changedAt}
+		WHERE +[[workspace_id]]={:workspaceId} AND +[[user_id]]={:userId}
 			AND ` + notificationStateMovable(change) + ` AND ` + notificationShownSQL("") + `
 			AND ` + notificationIDListSQL("ids") + `
 	`).Bind(params).Execute()

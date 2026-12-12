@@ -300,7 +300,11 @@ func recordAppData(app core.App, install storedAppInstall, workspace storedAppWo
 
 // joinAppTeamspaces makes a person a member of the app's teamspaces in the
 // workspace, as the app's account adds them, so the app's pages are in
-// their sidebar with the role each teamspace gives.
+// their sidebar with the role each teamspace gives. One who left the
+// workspace keeps their old teamspace places as gone (deleted_at), and
+// joins again like anyone else once they are let back in (2026-12-09: a
+// person whose use of the app was taken away and given back stayed out of
+// its teamspace).
 func joinAppTeamspaces(app core.App, workspace storedAppWorkspace, connectionID, userID string) error {
 	teamspaces := []string{}
 	if err := app.DB().NewQuery(`SELECT [[page_id]] FROM {{leafen_app_data}} WHERE [[install_id]] = {:install}
@@ -316,7 +320,7 @@ func joinAppTeamspaces(app core.App, workspace storedAppWorkspace, connectionID,
 	for _, teamspaceID := range teamspaces {
 		var revision, member int
 		if err := app.DB().NewQuery(`SELECT [[revision]], (SELECT COUNT(*) FROM {{leafen_teamspace_members}}
-			WHERE [[teamspace_id]] = {:teamspace} AND [[principal_type]] = 'user' AND [[principal_id]] = {:user})
+			WHERE [[teamspace_id]] = {:teamspace} AND [[principal_type]] = 'user' AND [[principal_id]] = {:user} AND [[deleted_at]] = 0)
 			FROM {{leafen_teamspaces}} WHERE [[id]] = {:teamspace}`).
 			Bind(dbx.Params{"teamspace": teamspaceID, "user": userID}).Row(&revision, &member); err != nil {
 			return err

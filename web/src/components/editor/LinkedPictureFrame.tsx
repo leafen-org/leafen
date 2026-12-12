@@ -3,19 +3,15 @@ import { blockTypeForPastedAssetUrl } from "./mediaEmbeds";
 import styles from "./editorStyles.generated.module.css";
 
 /**
- * What a plain link's embed frames: a picture or a page. Notion's embed goes
- * through its embed service (embed.notion.co), whose own page for a
- * picture's address is the picture over the whole frame — its rule "center /
- * cover no-repeat", cut to the frame from its middle — on no ground of its
- * own, a link that opens the address in a new tab ("base target _blank"),
- * where a page's address is framed as the page (read 2026-11-16 in Chrome at
- * 1440, the service's page for "dummyimage.com/300x200" and its rules; its
- * frame 284 × 200 in a 300 × 216 block, and 84 × 100 for
- * "httpbin.org/image/png"). Framed as a page, a picture whose site refuses
- * frames (X-Frame-Options, as dummyimage.com's) showed Chrome's broken page.
- * That night Notion's copy of the picture did not load (its service's file
- * address answered a page), leaving the frame empty; Leafen's loads the
- * picture from its own address.
+ * What a plain link's embed frames: a picture or a page. A picture's
+ * address is drawn as the picture over the whole frame — "center / cover
+ * no-repeat", cut to the frame from its middle — on no ground of its own, a
+ * link that opens the address in a new tab ("base target _blank"), where a
+ * page's address is framed as the page (a 284 × 200 frame in a 300 × 216
+ * block for "dummyimage.com/300x200", 84 × 100 for "httpbin.org/image/png").
+ * Framed as a page, a picture whose site refuses frames (X-Frame-Options, as
+ * dummyimage.com's) showed Chrome's broken page. The picture loads from its
+ * own address.
  */
 export type FramedKind = "picture" | "page";
 
@@ -55,8 +51,8 @@ function endingKind(url: string): FramedKind | undefined {
 
 /**
  * What the frame of a plain link's embed shows for `url`: undefined while the
- * address is first read (the frame stays empty, as Notion's while its
- * service answers). An empty `url` is no plain link: its frame is a page.
+ * address is first read (the frame stays empty while it is read). An empty
+ * `url` is no plain link: its frame is a page.
  */
 export function useFramedKind(url: string): FramedKind | undefined {
   const settled: FramedKind | undefined = !url ? "page" : known.get(url) ?? endingKind(url);
@@ -79,7 +75,7 @@ export function useFramedKind(url: string): FramedKind | undefined {
   return settled ?? (read?.url === url ? read.kind : undefined);
 }
 
-/** The picture a plain link's embed frames, as Notion's embed service draws it. */
+/** The picture a plain link's embed frames, over the whole frame. */
 export function LinkedPictureFrame({ url, label }: { url: string; label: string }) {
   return (
     <a className={styles.linkedPicture} href={url} target="_blank" rel="noopener noreferrer" aria-label={label}

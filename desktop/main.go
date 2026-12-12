@@ -1,7 +1,7 @@
 // Command leafen is Leafen, one program: on a computer the Leafen server,
-// running inside the app with
-// the app's own data on the loopback interface, and the React product in
-// the app's window; without a window a server's command line
+// running inside the app with the app's own data on the loopback interface,
+// and the app's start screen in its window, the pages opening in the
+// browser; without a window a server's command line
 // (server_command.go) — the Docker image carries that server alone
 // (cmd/leafen); on a phone the same, its own server Leafen tried alone on
 // the phone (the trial of 2026-10-20), with no app platform.
@@ -20,6 +20,10 @@ import (
 
 	"leafen.org/leafen/internal/netproxy"
 )
+
+// desktopAppName is the app's name to the system: its notifications go by it
+// on Windows (notices_allowed_windows.go).
+const desktopAppName = "Leafen"
 
 func main() {
 	// The server inside runs by its command line (cobra), whose Windows guard
@@ -47,7 +51,7 @@ func main() {
 		os.Exit(runUpdateHelper(os.Args[2:]))
 	}
 	// Started while the app on the same data ends, it waits for that one to
-	// end and goes on as the app (window_tabs_start_again.go).
+	// end and goes on as the app (app_start_again.go).
 	waitForAppBefore()
 	updater := newUpdater()
 	// A newer version made ready earlier starts now, through the helper, as
@@ -66,7 +70,7 @@ func main() {
 	notices := newDesktopNotices()
 	instance := singleInstance()
 	desktop := application.New(application.Options{
-		Name:        "Leafen",
+		Name:        desktopAppName,
 		Description: "Leafen workspace",
 		Assets:      application.AssetOptions{Handler: local.Client()},
 		// The window keeps its sign-ins on other servers through the broker,
@@ -85,16 +89,13 @@ func main() {
 			application.NewService(links),
 			application.NewService(&ServerRestarter{local: local}),
 			application.NewService(&StartupRecovery{local: local}),
-			application.NewService(&LocalBrowser{local: local}),
+			application.NewService(&LocalBrowser{}),
 			application.NewService(updater),
 			application.NewService(firstRun),
 			application.NewService(newCodeScanner()),
 			application.NewService(newDeviceOwner(local)),
-		}, append(append(notices.services(), windowServices()...), tabServices()...)...),
+		}, append(notices.services(), windowServices()...)...),
 		SingleInstance: instance,
-		// A Mac or Windows window's strip of tabs tells the app what the
-		// person does there (window_tabs_strip.go).
-		RawMessageHandler: windowMessage,
 		// Closing the window ends the app unless it serves in the
 		// background (background_desktop.go), which decides.
 		Mac: application.MacOptions{
@@ -104,22 +105,21 @@ func main() {
 		// shows one (login_launch_windows.go).
 		Windows: windowsOptions(),
 		// An iPhone's or iPad's video plays in its block with its own
-		// controls, as in Notion's app; WebKit there otherwise plays every
+		// controls; WebKit there otherwise plays every
 		// video only in full screen.
 		IOS: application.IOSOptions{
 			EnableInlineMediaPlayback: true,
 		},
-		// Asked to end, the app lets its tabs' pages go first, as a browser
-		// does: each writes down what it has not sent (window_tabs_leave.go).
+		// Asked to end, the app lets its window's page go first, as a browser
+		// does: it writes down what it has not sent (app_leave.go).
 		ShouldQuit:   pagesLeaveFirst,
 		OnShutdown:   local.stop,
 		ErrorHandler: appErrors(local),
-		PanicHandler: appPanic,
 	})
 	// The app's log goes to its file too, for the startup recovery screen.
 	openStartupLog()
-	// A tab's page whose web view didn't start ends its window alone; another
-	// window's ends the app, saying why (webview_start_windows.go).
+	// A window whose web view didn't start ends the app, saying why
+	// (webview_start_windows.go).
 	watchWebViewStarts(func(err error) {
 		reportFatal(err)
 		local.stop()
@@ -142,33 +142,33 @@ func main() {
 	// or at once when it runs no server of its own (a terminal of another, or a
 	// first start still choosing).
 	go markHealthyWhenUp(updater, firstRun, local)
-	// Tabs kept on a page a restore took away open home (window_tabs_restored.go).
-	go forgetGoneTabPagesWhenUp(local)
+	// Opened again while it ends, it starts again once it has ended
+	// (app_start_again.go).
+	startAgainAtEnd(desktop)
 	// Opened at login, it starts behind its window (background_desktop.go):
 	// Windows says so before the window is made, macOS as the app finishes
 	// launching (login_launch_darwin.go). Started so, it stays out of the
 	// front until it shows a window.
 	watchLoginLaunch()
-	// A Mac's and Windows' windows hold tabs and open as the app last left
-	// them (window_tabs_frames.go); a phone's one window opens on the start
-	// page.
-	var window *application.WebviewWindow
-	if tabsInWindows {
-		window = firstWindow(desktop, !handOff)
-	} else {
-		options := appWindowOptions("/")
-		options.Hidden = windowWaitsForLaunch || openedAtLogin()
-		window = desktop.Window.NewWithOptions(options)
-		// What its page asks to open in a new window or tab goes by the
-		// app's rule (new_window.go).
-		routeNewWindows(window)
-	}
+	// One window, on the app's start page: on a computer its start screen,
+	// its first setup and what it still sends from before
+	// (web/src/components/desktopLanding), the pages opening in the browser;
+	// on a phone the pages. A Mac's waits for the app to finish launching,
+	// which says whether macOS opened it at login.
+	options := appWindowOptions("/")
+	options.Hidden = windowWaitsForLaunch || openedAtLogin()
+	window := desktop.Window.NewWithOptions(options)
+	// What its page asks to open in a new window or tab goes by the app's
+	// rule (new_window.go).
+	routeNewWindows(window)
+	// It stays inside its screen's work area (window_on_screen.go).
+	keepOnScreen(window)
 	notices.window = window
-	// While this computer serves, closing the window leaves the app running.
-	if handOff {
-		// macOS: the window stays hidden while the new version takes over,
-		// and the app goes on as it would have when the helper can't start.
-		desktop.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+	keepWindowPage(window)
+	desktop.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
+		// macOS: the window stays hidden while a new version takes over, and
+		// the app goes on as it would have when the helper can't start.
+		if handOff {
 			if updater.HandOffAtStart(openedAtLogin()) {
 				desktop.Quit()
 				return
@@ -176,11 +176,11 @@ func main() {
 			if firstRun.startsLocal() {
 				firstRun.startLocal()
 			}
-			if !openedAtLogin() {
-				application.InvokeAsync(func() { window.Show() })
-			}
-		})
-	}
+		}
+		if windowWaitsForLaunch && !openedAtLogin() {
+			application.InvokeAsync(func() { window.Show() })
+		}
+	})
 	startBackground(desktop, window, local, openedAtLogin)
 	if instance != nil {
 		links.window = window
@@ -216,8 +216,7 @@ func webviewRuntimeMissing(err error) bool {
 
 // safariUserAgentName ends the Mac app's user agent as Safari's on this Mac
 // does. Wails' default end, "wails.io", reads as no browser a video site knows,
-// and YouTube's player in the app stayed on its picture, never playing
-// (seen 2026-11-05).
+// and YouTube's player in the app stayed on its picture, never playing.
 func safariUserAgentName() string {
 	version := "18.0"
 	if plist, err := os.ReadFile("/Applications/Safari.app/Contents/Info.plist"); err == nil {

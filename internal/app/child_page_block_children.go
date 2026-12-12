@@ -10,7 +10,7 @@ import (
 )
 
 // A block with blocks inside it turned into a page takes those blocks into
-// the page, as in Notion: the page's body holds them in their order, and the
+// the page: the page's body holds them in their order, and the
 // block stays where it stood as the page's block. They move as blocks moved
 // to another page do, with their comments, files, databases and sub-pages,
 // once the change is saved. The change answers once they are there, unless

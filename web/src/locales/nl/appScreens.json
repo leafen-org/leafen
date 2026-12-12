@@ -131,11 +131,12 @@
     "prepare": "Mijn kluis voorbereiden",
     "masterNote": "Je masterwachtwoord staat los van je Leafen-wachtwoord, en als je het vergeet kan niemand het herstellen.",
     "prepared": "Voorbereid voor {{email}} · tot {{until}}",
-    "steps": {
-      "item1": "Kies op het inlogscherm van de Bitwarden-app ‘Self-hosted’ en voer het serveradres hierboven in.",
-      "item2": "Gebruik onder ‘Create account’ dit e-mailadres en kies een nieuw masterwachtwoord.",
-      "item3": "Log in met dat e-mailadres en masterwachtwoord."
+    "signupSteps": {
+      "item1": "Kies hieronder ‘Account aanmaken in webkluis’ en kies een nieuw hoofdwachtwoord voor dit e-mailadres.",
+      "item2": "Kies op het inlogscherm van de Bitwarden-app ‘Zelf gehost’ en voer het serveradres hierboven in.",
+      "item3": "Log in met dat e-mailadres en hoofdwachtwoord."
     },
+    "makeAccount": "Account aanmaken in webkluis",
     "otherEmail": "Ander e-mailadres gebruiken",
     "made_one": "{{email}} · gemaakt op {{date}} · {{count}} item",
     "made_other": "{{email}} · gemaakt op {{date}} · {{count}} items",
@@ -148,7 +149,7 @@
     "resetWarning": "Alles in de kluis wordt definitief gewist. Gebruik dit alleen als je je masterwachtwoord bent vergeten.",
     "resetConfirm": "Verwijderen",
     "keep": "Behouden",
-    "footnote": "Als de apps van Bitwarden geen verbinding kunnen maken, moet ‘Openen zonder inloggen’ aan staan in Instellingen → Server → Apps → Gebruik van de kluis. Een serverbeheerder kan dit aanzetten.",
+    "footnote": "Als de apps van Bitwarden geen verbinding kunnen maken, moet ‘Zonder inloggen openen’ aan staan in Serverbeheer → App-catalogus → Gebruik van de kluis. Een serverbeheerder kan dat aanzetten.",
     "loading": "Laden…",
     "noOrganization": "De kluis wordt binnen een organisatie gebruikt; open deze vanuit een van de workspaces.",
     "shared": "Gedeelde kluizen",
@@ -306,6 +307,7 @@
       "lossKept": "Bestanden die Leafen niet bewaart (SVG, HTML, lege bestanden)",
       "lossKeptWhy": "Niet verplaatst"
     },
+    "obsidianTitle": "Obsidian (op afstand opslaan)",
     "obsidianSteps": {
       "item1": "Installeer Remotely Save uit de communityplug-ins van Obsidian en kies WebDAV als de externe dienst.",
       "item2": "Voer het onderstaande adres in als serveradres, de gebruikersnaam en het wachtwoord van het app-wachtwoord, authenticatietype basic en diepte 'only supports depth 1'.",
@@ -347,6 +349,7 @@
     "unsaved": "Niet opgeslagen",
     "notSaved": "Kan niet opslaan",
     "notSavedNotice": "Kon het bestand niet opslaan. Probeer het opnieuw.",
+    "printFailed": "Kan niet afdrukken. Probeer het opnieuw.",
     "select": "Selecteren"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Loskoppelen",
     "connected": "Verbonden met je e-mailadres en API-token.",
     "notConnected": "Koppel je account met je e-mailadres en een API-token.",
-    "credentialsOff": "Een beheerder moet eerst toestaan dat mensen accounts aan deze app koppelen (de instellingen van de app in Instellingen › Server › Apps).",
+    "credentialsOff": "Een beheerder moet eerst toestaan dat mensen accounts aan deze app koppelen (de instellingen van de app in Serverbeheer → App-catalogus).",
     "credentialsMissing": "Koppel eerst je Confluence-account.",
     "load": "Ruimtes tonen",
     "loadingSpaces": "Ruimtes van de site lezen…",
@@ -608,11 +611,21 @@
     "printFailed": "Kan niet afdrukken",
     "downloadFailed": "Kan niet downloaden",
     "openElsewhere": "Andere bestanden open je vanaf hun pagina: dit venster bewerkt het bestand dat je hier hebt geopend.",
+    "newElsewhere": "Nieuwe documenten maak je in de Bibliotheek van Leafen → Documenten, met “Nieuw document”: dit venster bewerkt alleen het bestand dat je hier hebt geopend.",
     "exportElsewhere": "Andere formaten kunnen hier niet worden geëxporteerd. Download het bestand vanaf de pagina of druk het af om het als PDF te bewaren."
   },
   "outsideAddress": {
-    "administrator": "Schakel Tailscale (gratis openbaar adres) in onder Instellingen → Server → Toegang van buitenaf: dan krijgt Leafen een https-adres en verandert dit adres daarin.",
-    "member": "Zodra een serverbeheerder Instellingen → Server → Toegang van buitenaf inschakelt, heeft Leafen een https-adres en verandert dit adres daarin. Vraag een serverbeheerder om dit in te schakelen.",
+    "administrator": "Zet Tailscale (gratis openbaar adres) aan onder Serverbeheer → Toegang van buitenaf: Leafen krijgt een https-adres en dit adres verandert daarin.",
+    "member": "Zodra een serverbeheerder Serverbeheer → Toegang van buitenaf aanzet, krijgt Leafen een https-adres en verandert dit adres daarin. Vraag een serverbeheerder om dat te doen.",
     "turnOn": "Toegang van buitenaf inschakelen"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Het bestand is beschadigd of is geen PDF-document.",
+      "docx": "Het bestand is beschadigd of is geen Word-document.",
+      "pptx": "Het bestand is beschadigd of is geen PowerPoint-presentatie.",
+      "hangul": "Het bestand is beschadigd of is geen Hangul-document."
+    },
+    "next": "Download het bestand om het met een andere app te openen."
   }
 }

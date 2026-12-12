@@ -12,8 +12,7 @@ import { fieldEnter } from "./fieldKeyBoundary";
 
 /**
  * The account's display preferences other than its language, kept by the
- * server so they follow the person to every device, as Notion's do (seen
- * 2026-10-02). This device keeps a copy per person so the first screen
+ * server so they follow the person to every device. This device keeps a copy per person so the first screen
  * already shows them.
  */
 export type AccountDisplayPreferences = {
@@ -211,6 +210,20 @@ export function markGitHubSupportOpened(session: Session) {
   void saveDisplayPreferences(session, { githubSupportOpened: true }).catch(() => {
     if (owner === session.user.id && current.githubSupportOpened) publish(session.user.id, { ...current, githubSupportOpened: false });
   });
+}
+
+/**
+ * Server admin → Updates shown on a newer version: the account keeps that
+ * version seen (internal/app/account_update_seen.go), so the lines to Updates
+ * mark it no more on any of the person's devices; a newer one marks them again.
+ */
+export async function saveUpdateSeen(session: Session, version: string) {
+  const saved = normalize(await request<AccountDisplayPreferences>(
+    PATH,
+    { method: "PATCH", body: JSON.stringify({ updateSeenVersion: version }) },
+    session,
+  ));
+  publish(session.user.id, saved);
 }
 
 /**

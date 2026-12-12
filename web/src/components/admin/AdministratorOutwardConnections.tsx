@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { api } from "../../api";
 import type { AdministratorOutwardConnections as OutwardConnections } from "../../administratorWire.generated";
+import { useAppPlatformMissing } from "../../lib/appPlatformAvailability";
 import { productErrorMessage } from "../../lib/productErrorPresentation";
 import type { Session } from "../../types";
 import styles from "./AdministratorSettingsPage.module.css";
@@ -18,6 +19,8 @@ import { ReadFailed } from "../ReadFailed";
  */
 export function AdministratorOutwardConnections({ session }: { session: Session }) {
   const { t } = useTranslation("serverConsole");
+  // A phone's own server keeps to the phone and its network, not a computer's.
+  const phone = useAppPlatformMissing() === "phone";
   const [saved, setSaved] = useState<OutwardConnections | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -60,7 +63,7 @@ export function AdministratorOutwardConnections({ session }: { session: Session 
       {saved ? (
         <div className={styles.settingRows}>
           <SettingSwitch title={t("outward.switch")} on={saved.enabled && !saved.environmentDisabled} disabled={busy || saved.environmentDisabled}
-            description={saved.environmentDisabled ? t("outward.environmentOff") : t("outward.help")}
+            description={saved.environmentDisabled ? t("outward.environmentOff") : t(phone ? "outward.helpPhone" : "outward.help")}
             onChange={(enabled) => void save(enabled)} />
         </div>
       ) : null}

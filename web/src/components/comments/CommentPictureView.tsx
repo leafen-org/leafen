@@ -21,8 +21,7 @@ function useViewLabels(name: string) {
 
 /**
  * A sent comment's pictures in the one picture view an image block's "전체
- * 화면" opens (ImagePreviewDialog), as Notion's comment picture view (seen
- * 2026-11-29 in Chrome at 1440×779, dpr 1, a page comment and its replies):
+ * 화면" opens (ImagePreviewDialog):
  * the pressed picture at most its own size, its zoom, download and way out,
  * and with more than one picture in the comment back and next through that
  * comment's pictures alone ("다음 4개 중 3번째" in a reply of four, the
@@ -52,8 +51,7 @@ export function CommentPictureView({ pictures, at, onStep, onClose }: {
 
 /**
  * A picture a comment being written will hold, pressed: the view with its
- * own pixels alone — no download nor back and next, as Notion's (seen
- * 2026-11-29: the arrow keys stay on it, the bar "− 100% + | 닫기").
+ * own pixels alone — no download nor back and next.
  */
 export function CommentDraftPictureView({ name, src, onClose }: { name: string; src: string; onClose: () => void }) {
   const labels = useViewLabels(name);

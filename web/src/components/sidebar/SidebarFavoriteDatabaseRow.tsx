@@ -43,7 +43,7 @@ import { archivesPages, useWorkspaceGuest } from "@/lib/pageReaderChrome";
 
 /**
  * An inline database among favorites, under its page and among the recent
- * pages once opened alone (SidebarRecentsSection), as Notion's (seen 2026-10-11): its
+ * pages once opened alone (SidebarRecentsSection): its
  * table glyph turns into ">" under the pointer, which lists its views, and
  * "⋯" opens its menu headed "데이터베이스" (FavoriteDatabaseMenu) — under its
  * page, duplicating it and sending it to the trash too — which chooses its
@@ -51,7 +51,7 @@ import { archivesPages, useWorkspaceGuest } from "@/lib/pageReaderChrome";
  * without its databases' rows, only once it is opened or its menu is (a page
  * of 5,000 rows took its 51 windows, some 7 seconds on a NAS-class server,
  * to list two views). It shows its database's icon, which
- * the rename popover's icon button changes, as Notion's (seen 2026-10-21).
+ * the rename popover's icon button changes.
  * Its name and icon, and what its menu changes, go as a list's row of it
  * takes them (useInlineDatabaseChanges), the library's too. Opened
  * alone, each of its rows is lit as the open page's row is, its page's not
@@ -62,16 +62,14 @@ export function SidebarFavoriteDatabaseRow({ database, session, depth = 0, onRem
   session: Session;
   /**
    * Under a page's copy among the recent pages, where it stays once archived,
-   * faded with the archive box, as Notion's (seen 2026-12-08 in Chrome, two
-   * tabs at different times), though its page's tree leaves it out.
+   * faded with the archive box, though its page's tree leaves it out.
    */
   archivedShown?: boolean;
   /** Its copy among the recent pages, one the reader opened alone, which "최근 항목에서 제거" takes off (SidebarRecentsSection). */
   onRemoveRecent?: () => void;
   /**
-   * Under its page in the tree, a level further in than the page (seen
-   * 2026-11-02, Notion's 30px row with the table glyph); among favorites,
-   * at the top level.
+   * Under its page in the tree, a level further in than the page (a 30px row
+   * with the table glyph); among favorites, at the top level.
    */
   depth?: number;
 }) {
@@ -104,8 +102,7 @@ export function SidebarFavoriteDatabaseRow({ database, session, depth = 0, onRem
   const rowIndent = treeRowIndent(depth);
   const href = inlineDatabaseFullPageHref(database.pageId, database.containerId);
   // Its foot says who edited the database's block last, as the block's own
-  // menu does: "최종 편집 일시" over their face and name, then when, as
-  // Notion's (seen 2026-11-30 in two tabs).
+  // menu does: "최종 편집 일시" over their face and name, then when.
   useEffect(() => {
     if (!menu || !editable) return undefined;
     const controller = new AbortController();
@@ -117,8 +114,7 @@ export function SidebarFavoriteDatabaseRow({ database, session, depth = 0, onRem
   // Its menu, open, chooses its block on the page open beside, still chosen once it closes (chooseDatabaseBlock).
   const menuOpen = menu !== null;
   useEffect(() => { if (menuOpen) chooseDatabaseBlock(database.pageId, database.containerId); }, [menuOpen, database.pageId, database.containerId]);
-  // "+" adds a row at its end and opens it over the page open, as Notion's
-  // (seen 2026-11-02); a phone opens it as the page, as a page row's "+" does.
+  // "+" adds a row at its end and opens it over the page open; a phone opens it as the page, as a page row's "+" does.
   function addRow(event: MouseEvent) {
     event.stopPropagation();
     void holdTypingWhile(() => addInlineDatabaseRow(session, database.pageId, database.containerId, database.workspaceId).then(
@@ -223,9 +219,7 @@ export function SidebarFavoriteDatabaseRow({ database, session, depth = 0, onRem
 /**
  * The databases a page's body holds that the reader keeps among favorites in
  * the workspace, as the sidebar's favorites list them: an archived one
- * leaves them, as Notion's (seen 2026-12-08 in Chrome, two tabs at different
- * times: a favorite archived from the library left the section, which went
- * with its last row). Its row hides from the press (SidebarFavoriteDatabaseRow).
+ * leaves them. Its row hides from the press (SidebarFavoriteDatabaseRow).
  */
 export function useFavoriteDatabasesShown(favorites: readonly DatabaseFavoriteProjection[], workspaceId: string | null) {
   const listed = useProductPagesSelect((pages) => pages?.inlineDatabases);

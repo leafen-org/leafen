@@ -93,7 +93,7 @@
   "setupTitle": "Velkommen til Leafen",
   "setupBody": "Vælg dit navn, og du er med. Som den første her har du ansvaret for denne Leafen.",
   "setupBodyCode": "Vælg dit navn, indtast opsætningskoden, og du er i gang. Som den første her passer du denne Leafen.",
-  "setupBackupsOff": "Planlagte sikkerhedskopier er slået fra for nu: Når du er kommet ind, kan du slå dem til under Indstillinger → Server → Sikkerhedskopier.",
+  "setupBackupsOff": "Planlagte sikkerhedskopier er slået fra for nu: når du er kommet ind, kan du slå dem til i Serveradmin → Sikkerhedskopier.",
   "setupCode": "Opsætningskode",
   "setupCodeRequired": "Indtast opsætningskoden.",
   "setupCta": "Fortsæt",
@@ -107,6 +107,13 @@
   "passwordMismatch": "De to adgangskoder er ikke ens.",
   "changePasswordCta": "Skift adgangskode og fortsæt",
   "signOutInstead": "Log ud",
+  "authorizationFailed": {
+    "title": "Kan ikke forbinde appen",
+    "client": "Appen sendte ikke noget klient-id, eller også er det ikke registreret på denne server. Giv appens udvikler besked.",
+    "redirect": "Den adresse, appen bad om at vende tilbage til, mangler, eller også er den ikke registreret til den. Giv appens udvikler besked.",
+    "capacity": "Denne server har ikke plads til endnu en agent-app lige nu. Prøv igen senere, eller spørg serverens administrator.",
+    "cancel": "Annuller"
+  },
   "notionConsent": {
     "titlePending": "Forbind en app",
     "title": "Forbind {{client}}",
@@ -195,7 +202,7 @@
     "later": "Senere",
     "open": "Åbn"
   },
-  "serverAdminSeesAll": "Administratorerne på denne server kan se alt på serveren.",
+  "serverAdminSeesAll": "Denne servers administratorer styrer konti og måden, folk logger ind på, og sikkerhedskopierer hele serveren.",
   "deviceCodeTitle": "Log ind med en kode",
   "deviceCodeHint": "Vælg arbejdsområdets navn i sidemenuen på en logget ind enhed → Tilføj en enhed for at få en kode og QR.",
   "deviceCodeNoDevice": "Ingen enhed logget ind?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Serveren åbner med det gendannede indhold, næste gang den starter. Luk serveren eller appen, og åbn den igen. Når den er tilbage, kommer denne browser ind som serverejerens konto.",
   "setupRestoreManualApp": "Serveren åbner med det gendannede indhold, næste gang den starter. Luk appen, og åbn den igen. Når den er tilbage, logger denne app ind som serverejerens konto.",
   "setupRestoreClosed": "Denne server er allerede sat op. Log ind.",
+  "setupRestoreRefusedAtStart": "Sikkerhedskopien kunne ikke gendannes: da serveren startede igen, kunne denne version ikke åbne de data, sikkerhedskopien indeholdt, så intet blev gendannet. Vælg en anden sikkerhedskopi, eller opsæt denne server uden.",
   "setupRestoreFolderUnreadable": "Kunne ikke læse den mappe. Tjek dens fulde sti.",
   "setupRestoreFolderUnreadableContainer": "Kunne ikke læse den mappe. Denne server kører i en container og kan derfor ikke læse en sti på denne computer. Angiv en sti i {{folder}}, det sted, der er monteret til backup.",
   "setupRestoreFolderUnreadableDevice": "Kunne ikke læse den mappe. Vælg den igen.",

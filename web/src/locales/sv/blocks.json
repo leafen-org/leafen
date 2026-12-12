@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Fil",
+      "insertLabel": "Fil",
       "description": "Ladda upp eller bädda in med en länk"
     },
     "child_database": {

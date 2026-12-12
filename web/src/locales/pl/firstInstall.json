@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Twój agent może teraz czytać i zapisywać w Leafen dzięki Twojemu dostępowi.",
   "agentsContinue": "Kontynuuj",
   "agentsSkipCost": "Później możesz połączyć agenta przez nazwę przestrzeni roboczej na pasku bocznym → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Możesz podłączyć go później w przeglądarce, z nazwy przestrzeni roboczej na pasku bocznym → {{connectAgent}}.",
   "managedServer": "Twoja organizacja ustawiła serwer, którego używa ten komputer",
   "freshBody": "Jeśli dopiero zaczynasz, Leafen działa na tym komputerze, a później możesz go przenieść gdzie indziej.",
   "phoneOnlyBody": "Jeśli dopiero zaczynasz, Leafen działa na tym telefonie na próbę. Przestaje działać po zamknięciu aplikacji, a później możesz go przenieść gdzie indziej.",

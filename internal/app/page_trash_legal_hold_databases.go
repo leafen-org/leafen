@@ -2,13 +2,15 @@ package app
 
 import (
 	"encoding/json"
+	"slices"
+	"strings"
 
 	"ganigeorgiev.com/pocketbase/dbx"
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
 // The databases in a workspace's trash that an active legal hold keeps: one
-// whose page is held — the page itself, its owner as custodian, the
+// whose page is held — the page itself, a custodian whose page it is, the
 // workspace or the whole organization — as the trash's own retention spares
 // it (block_trash.go, database_container_trash.go). The trash's lines say so
 // before the press, and deleting one for good is refused while it lasts
@@ -54,8 +56,9 @@ func heldTrashPages(app core.App, workspaceID string, pageIDs []string) (map[str
 }
 
 // trashedDatabasesKeptByLegalHold names the held databases in the trash by
-// the ID the trash lists them with (their block's, or a kept source's own).
-func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string) ([]string, error) {
+// the ID the trash lists them with (their block's, or a kept source's own):
+// of those asked when any are, the only ones judged.
+func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string, asked []string) ([]string, error) {
 	ids := []string{}
 	all, none, err := trashDatabaseHoldAll(app)
 	if err != nil || none {
@@ -88,6 +91,13 @@ func trashedDatabasesKeptByLegalHold(app core.App, workspaceID, readerID string)
 		}
 		last := containers[len(containers)-1]
 		after = deletedDatabaseCursor{At: last.DeletedAt, ID: last.RootBlockID}
+	}
+	if len(asked) > 0 {
+		named := make(map[string]bool, len(asked))
+		for _, id := range asked {
+			named[strings.TrimSpace(id)] = true
+		}
+		items = slices.DeleteFunc(items, func(item listed) bool { return !named[item.id] })
 	}
 	pageIDs := []string{}
 	for _, item := range items {

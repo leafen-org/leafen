@@ -17,8 +17,7 @@ const MoveToDialog = lazyScreen(() => (
 
 /**
  * "옮기기" on several rows chosen in the library, databases a page's body
- * holds opened alone among them, as Notion's library offers it (seen
- * 2026-12-08: "블록 2개"): with pages, the pages' window moves them and the
+ * holds opened alone among them: with pages, the pages' window moves them and the
  * databases follow onto the page they went under (none follows to a
  * place's top, which takes no block), counted in its notice and put back by
  * its "실행 취소" (MovedAlong); databases alone, the block window moves them

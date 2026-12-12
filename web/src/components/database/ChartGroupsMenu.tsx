@@ -11,19 +11,16 @@ import styles from "./ChartGroupsMenu.module.css";
 import menuStyles from "./ChartPanelMenus.module.css";
 
 /**
- * A chart axis's "정렬 기준", as Notion's (seen 2026-10-05): its sorts, then
- * "그룹" with "모두 숨기기" and each group — an option's chip or "Priority
- * 없음" — with an eye to hide or show it and, when sorted by hand, a handle
- * to drag it to another place, the groups making way as in Notion's menu
- * lists (useDragReorder's live list; a mouse's drag follows the pointer's
- * own events, as the browser's drop was lost at times in WebKit). A group's
- * name is 500 and its eye the icons' dark. A hidden group waits at the
- * list's end in the chart's order, its name or chip at 0.4, and goes back to
- * its place once shown — the X axis's and the stacked groups' lists alike;
- * its eye stays a shown one's, but in a phone's sheet is struck through in
- * the icons' grey (Notion's, seen 2026-12-08 in Chrome at 1440 dpr 1, two
- * tabs — a date's "날짜 없음" and "2026년 12월", a select's A by hand, a
- * stacked "단계 없음" and A — and on a Galaxy A90 at 411, two tabs).
+ * A chart axis's "정렬 기준": its sorts, then "그룹" with "모두 숨기기" and each group
+ * — an option's chip or "Priority 없음" — with an eye to hide or show it and,
+ * when sorted by hand, a handle to drag it to another place, the groups
+ * making way as in the other menu lists (useDragReorder's live list; a
+ * mouse's drag follows the pointer's own events, as the browser's drop was
+ * lost at times in WebKit). A group's name is 500 and its eye the icons'
+ * dark. A hidden group waits at the list's end in the chart's order, its
+ * name or chip at 0.4, and goes back to its place once shown — the X axis's
+ * and the stacked groups' lists alike; its eye stays a shown one's, but in a
+ * phone's sheet is struck through in the icons' grey.
  */
 export function ChartGroupsMenu({ label, sorts, sort, groups, manual, onSort, onHidden, onOrder, marker }: {
   label: string;

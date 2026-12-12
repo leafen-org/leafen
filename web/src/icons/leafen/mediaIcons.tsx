@@ -2,13 +2,14 @@ import {
   ArrowCircleDown as PhosphorArrowCircleDown,
   ArrowsCounterClockwise as PhosphorArrowsCounterClockwise,
   HandTap as PhosphorHandTap,
+  MagnifyingGlassMinus as PhosphorMagnifyingGlassMinus,
   MagnifyingGlassPlus as PhosphorMagnifyingGlassPlus,
   WarningCircle as PhosphorWarningCircle,
 } from "@phosphor-icons/react";
 import { IconSvg, PhosphorIconSvg, type LeafenIconProps } from "./iconPrimitives";
 
-// An image block's marks, as Notion's menu and hover tools show them (seen
-// 2026-10-07), drawn by Leafen: replace is a loop, download an arrow in a
+// An image block's marks in its menu and hover tools, drawn by Leafen:
+// replace is a loop, download an arrow in a
 // circle, caption a picture over two lines, a link a chain with a plus, alt
 // text a box with an A, full screen a magnifier with a plus, and alignment a
 // picture between two lines, placed left, centered or right.
@@ -16,7 +17,7 @@ export const ImageReplaceIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowsCounterClockwise} />
 );
 
-/** A circle with an arrow down: Notion's download in its picture view (seen 2026-11-05). */
+/** A circle with an arrow down: the picture view's download. */
 export const DownloadCircleIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorArrowCircleDown} />
 );
@@ -25,7 +26,12 @@ export const ZoomInIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorMagnifyingGlassPlus} />
 );
 
-/** A finger tapping, as Notion's "상호 작용" over a document's embed (seen 2026-11-12). */
+/** A magnifier with a minus: "축소" in a PDF's preview. */
+export const ZoomOutIcon = (p: LeafenIconProps) => (
+  <PhosphorIconSvg {...p} icon={PhosphorMagnifyingGlassMinus} />
+);
+
+/** A finger tapping: "상호 작용" over a document's embed. */
 export const HandTapIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg {...p} icon={PhosphorHandTap} />
 );
@@ -38,13 +44,15 @@ export const CaptionIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// Notion's "코드 복사하기" (seen 2026-11-06): "</>" in a rounded square.
+// "코드 복사하기": a rounded square open at its lower right — its right side
+// stopping a third of the way down, its foot a third of the way across — and
+// a "</>" standing over that open corner, half out of the square.
 export const CodeCopyIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="code-copy">
-    <rect x="3.6" y="3.6" width="12.8" height="12.8" rx="2.8" />
-    <path d="M8 8.2l-1.8 1.8 1.8 1.8" />
-    <path d="M12 8.2l1.8 1.8-1.8 1.8" />
-    <path d="M10.7 7.6l-1.4 4.8" />
+    <path d="M8.1 15H6.2a1.2 1.2 0 0 1-1.2-1.2V6.2a1.2 1.2 0 0 1 1.2-1.2h7.6a1.2 1.2 0 0 1 1.2 1.2v1.6" />
+    <path d="M10.5 10.6l-1.9 1.9 1.9 1.9" />
+    <path d="M15.1 10.6l1.9 1.9-1.9 1.9" />
+    <path d="M13.8 9.4l-2 7" />
   </IconSvg>
 );
 
@@ -84,7 +92,7 @@ export const ImageAlignIcon = ({ align, ...p }: LeafenIconProps & { align: keyof
   </IconSvg>
 );
 
-/** A crop's ratio button: a square over a circle's corner, as Notion's (its squareOnCircle, seen 2026-11-15). */
+/** A crop's ratio button: a square over a circle's corner. */
 export const AspectRatioIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} glyph="aspect-ratio">
     <rect x="6.75" y="6.75" width="10.5" height="10.5" rx="1.5" />
@@ -92,13 +100,12 @@ export const AspectRatioIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-/** A filled circle with "!": Notion's mark on an embed it can't preview (exclamationMarkCircleFill, seen 2026-11-15). */
+/** A filled circle with "!": the mark on an embed that can't be previewed. */
 export const ExclamationCircleFillIcon = (p: LeafenIconProps) => (
   <PhosphorIconSvg weight="fill" {...p} icon={PhosphorWarningCircle} />
 );
 
-// A phone's picture view's marks, as Notion's Android app draws them (seen
-// 2026-12-02 on a Galaxy A90 at 411 wide): a thin × 11.8 across in its head,
+// A phone's picture view's marks: a thin × 11.8 across in its head,
 // and in its foot share's three filled nodes 14.1 by 15.6 and download's
 // arrow onto a line 13.3 by 15.6.
 export const PictureCloseIcon = (p: LeafenIconProps) => (

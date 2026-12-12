@@ -12,13 +12,13 @@ import (
 )
 
 // What the app does when one of its windows asks for a new window or tab —
-// a link meant for a new tab, window.open, "새 탭에서 열기", a ⌘-pressed link —
-// as Notion's app does: an address outside the app (a site, mail, a phone
-// number) opens with the computer's own browser or app, and one of the app's
-// own pages opens in a new tab of the window it came from (window_tabs.go) —
-// behind the shown one, in front with ⇧. A window the page fills itself (a
-// file's or PDF's preview, a sign-in it then points elsewhere) is a plain
-// window of the app, as a browser's pop-up. Anything else opens nothing.
+// a link meant for a new tab, window.open, a ⌘-pressed link — so: an
+// address outside the app (a site, mail, a phone number) opens with the
+// computer's own browser or app, and one of the app's own pages opens in the
+// browser, signed in, as the asking window's page opens it there
+// (web/src/lib/newWindowRequests.ts). A window the page fills itself (a
+// file's preview, a sign-in it then points elsewhere) is a plain window of
+// the app, as a browser's pop-up. Anything else opens nothing.
 //
 // The rule is this file's alone. Requests reach it from the window's own page
 // (WindowOpener, web/src/lib/newWindowRequests.ts) and from the web view
@@ -68,25 +68,36 @@ func newWindowKindOf(address string) (newWindowKind, *url.URL) {
 	return newWindowRefused, nil
 }
 
-// openNewWindow opens an address outside the app or one of its pages as the
-// rule says, beside the window that asked (from, or else the window in
-// front); the window opens the pages it fills itself.
-func openNewWindow(address string, from application.Window) error {
-	return openNewWindowAs(address, from, false, false)
-}
+// openInBrowserEvent asks a window's page to open one of the app's pages in
+// the browser, signed in as the page is (web/src/lib/newWindowRequests.ts).
+const openInBrowserEvent = "leafen:open-in-browser"
 
-// openNewWindowAs opens it so: a page of the app's in front when active says,
-// at the end of the tabs when atEnd says (a search for a new tab).
-func openNewWindowAs(address string, from application.Window, active, atEnd bool) error {
+// openNewWindow opens an address outside the app or one of its pages as the
+// rule says, the one asked from the window from (else the app's window).
+func openNewWindow(address string, from application.Window) error {
 	kind, parsed := newWindowKindOf(address)
 	switch kind {
 	case newWindowOutside:
 		return application.Get().Browser.OpenURL(parsed.String())
 	case newWindowAppPage:
-		openAppPage(appPagePath(parsed), from, active, atEnd)
+		openAppPage(appPagePath(parsed), from)
 		return nil
 	}
 	return errors.New("only a site, mail, a phone number or one of the app's pages opens in a new window")
+}
+
+// openAppPage has a window's page open one of the app's pages in the
+// browser: the asking window's, else the app's window.
+func openAppPage(path string, from application.Window) {
+	if from == nil {
+		if window := links.window; window != nil {
+			from = window
+		}
+	}
+	if from == nil {
+		return
+	}
+	application.Get().Event.Emit(openInBrowserEvent, map[string]string{"window": from.Name(), "path": path})
 }
 
 // appPagePath is the path in the app of one of its pages' addresses.
@@ -98,27 +109,14 @@ func appPagePath(parsed *url.URL) string {
 	return page.String()
 }
 
-// WindowOpener is what the window's page asks to open in a new window or tab.
+// WindowOpener is what the window's page asks to open in a new window.
 type WindowOpener struct{}
 
-// Open opens an address in a new window or tab as the app's rule says; a page
-// of the app's opens behind the asking one, or in front when active says, and
-// at the end of the tabs when atEnd says (web/src/lib/newWindowRequests.ts).
-func (*WindowOpener) Open(ctx context.Context, address string, active, atEnd bool) error {
+// Open opens an address in a new window as the app's rule says
+// (web/src/lib/newWindowRequests.ts).
+func (*WindowOpener) Open(ctx context.Context, address string) error {
 	from, _ := ctx.Value(application.WindowKey).(application.Window)
-	return openNewWindowAs(address, from, active, atEnd)
-}
-
-// OpenWindow opens one of the app's pages in a new window of its own, as a
-// page's right-press menu "새 창에서 링크 열기" asks (text_menu_darwin.m).
-func (*WindowOpener) OpenWindow(address string) error {
-	kind, parsed := newWindowKindOf(address)
-	if kind != newWindowAppPage {
-		return errors.New("only one of the app's pages opens in a window of its own")
-	}
-	path := appPagePath(parsed)
-	onMain(func() { desktopTabs.newFrame(&savedFrame{Tabs: []savedTab{{Path: path}}}, true) })
-	return nil
+	return openNewWindow(address, from)
 }
 
 // anotherWindowOpen says whether an app window other than this one is open:

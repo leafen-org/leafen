@@ -23,6 +23,7 @@
   "cancel": "Odustani",
   "export": "Izvezi",
   "exporting": "Izvoz u tijeku…",
+  "toldWhenEnded": "Također ćemo vam poslati poveznicu za preuzimanje u pristiglu poštu.",
   "exported": "Izvoz je preuzet",
   "printing": "Otvoren je prozor za ispis",
   "failed": "Nije moguće izvesti ovu stranicu. Pokušajte ponovno.",
@@ -32,6 +33,7 @@
     "busy": "Poslužitelj je bio zauzet drugim poslom pa stranica nije izvezena. Pokušajte ponovno za koji trenutak.",
     "permission": "Nemate pristup izvozu ove stranice ni stranice unutar nje.",
     "save": "Datoteka je stvorena, ali ju ovaj preglednik nije mogao spremiti. Provjerite slobodan prostor i pokušajte ponovno.",
+    "saveApp": "Datoteka je izrađena, ali je nije bilo moguće spremiti na ovom uređaju. Provjerite slobodan prostor na uređaju i pokušajte ponovno.",
     "reference": "Referenca pogreške: {{reference}}"
   },
   "linkOutside": "Povezana baza podataka ili relacija na ovoj stranici upućuje na bazu podataka izvan nje, pa se ova stranica ne može zasebno izvesti kao Leafen arhiva. Upotrijebite izvoz arhive radnog prostora da biste je izvezli zajedno s izvorom.",

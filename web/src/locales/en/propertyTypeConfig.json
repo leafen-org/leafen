@@ -4,6 +4,8 @@
   "addRelationFirst": "Add a relation property first",
   "choose": "Select",
   "calculate": "Calculate",
+  "rollupTargetTypeChangedBand": "The property this rolls up has a new type. Choose that property again to fix it.",
+  "rollupTargetTypeChangedTip": "The property this rolls up has a new type. Edit the property to fix it.",
   "cancelRelationCreation": "Cancel relation creation",
   "defaultOptionName": "Option",
   "formula": "Formula",

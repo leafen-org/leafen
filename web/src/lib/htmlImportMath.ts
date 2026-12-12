@@ -2,8 +2,8 @@ import { escapeImportMarkdown } from "./importMarkdownText";
 import { tagOf } from "./htmlImportLineElements";
 
 /**
- * MathML (<math>) in an imported HTML document that is no export, as Notion's
- * HTML import reads it (seen 2026-11-13): words, never an equation. A <math>
+ * MathML (<math>) in an imported HTML document that is no export: words,
+ * never an equation, as an equation's TeX it never had. A <math>
  * holding a fraction, a root, a table, a phantom or limits under or over
  * (COMPLEX) is its LaTeX between dollar signs as words ("$\frac{a}{b}$",
  * mathLatex); any other is its symbols drawn as text (mathRuns): an
@@ -37,7 +37,7 @@ const THICK = " ";
 
 type Run = { text: string; italic: boolean; bold: boolean };
 
-/** Whether an element is a KaTeX drawing's own HTML, which Notion's import leaves out beside its MathML. */
+/** Whether an element is a KaTeX drawing's own HTML, left out beside its MathML. */
 export function isMathDrawing(element: Element) {
   return element.classList.contains("katex-html");
 }
@@ -163,7 +163,7 @@ function joined(runs: Run[]) {
   return out;
 }
 
-/** An element's LaTeX, as Notion's import writes a <math> it draws no text for. */
+/** An element's LaTeX, written for a <math> drawn as no text. */
 function latex(element: Element): string {
   const tag = tagOf(element);
   const parts = Array.from(element.children);
@@ -198,8 +198,8 @@ function latex(element: Element): string {
 }
 
 /**
- * An equation as Notion's HTML export writes it, as Notion's HTML import
- * reads it back (seen 2026-11-15): a figure.equation holding its TeX in
+ * An equation as Notion's HTML export writes it, read back as an equation: a
+ * figure.equation holding its TeX in
  * data-notion-equation a math block, a span holding it in
  * data-notion-inline-equation an inline equation, their KaTeX drawings left
  * out. Leafen's export writes them so too. As the importer's Markdown

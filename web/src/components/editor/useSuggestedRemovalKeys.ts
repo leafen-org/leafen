@@ -12,10 +12,10 @@ function textFocused() {
 }
 
 /**
- * Chosen blocks while suggesting answer the keys Notion's do then (seen
- * 2026-11-18 in Chrome: a block chosen with Escape, ⇧↓ three times took in
- * the blocks under it, an empty line and a list item with a child among
- * them; a database row's side peek alike): ↑ and ↓ move the choice, ⇧↑ and
+ * Chosen blocks while suggesting answer these keys (a block chosen with
+ * Escape, ⇧↓ three times taking in the blocks under it, an empty line and a
+ * list item with a child among them; a database row's side peek alike): ↑
+ * and ↓ move the choice, ⇧↑ and
  * ⇧↓ stretch it, and Backspace or Delete suggests the chosen blocks away,
  * one suggestion for them all, the blocks staying chosen. The page's own
  * block keys take no part while suggesting (useBlockSelectionKeys).

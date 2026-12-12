@@ -34,8 +34,41 @@ const (
 
 var notionImportNotWholeKinds = []string{notionImportNotWholeBlock, notionImportNotWholeProperty, notionImportNotWholeView}
 
+// notionImportNotWholeNotionOnly are what Notion's API keeps back, which a
+// bundle's move — another tool's, or a Leafen file's — doesn't say it lost:
+// the order people put a database's rows in, which a bundle brings as its
+// rows' order, and Notion people matched to no member, whom a bundle brings
+// as its workspace kept them (2026-12-09: a Leafen file of pages moved from
+// Notion said both again, as though the file had lost them).
+var notionImportNotWholeNotionOnly = map[string]struct{}{
+	notionImportIssueViewRowOrderUnavailable: {}, notionImportIssuePropertyValueRecomputed: {},
+}
+
+// notionImportNotWholeRowOrder is what a Notion move says in another list:
+// the order people put a database's rows in, which the list of what stays at
+// Leafen's defaults names view by view as row_order, with whether a reading
+// read it (notion_migration_formats_left.go). Said in both, the same fact
+// came twice in the agent's status, the import screen's finish and the
+// report, and an agent couldn't tell which part of its report it went in
+// (2026-12-11).
+var notionImportNotWholeRowOrder = map[string]struct{}{notionImportIssueViewRowOrderUnavailable: {}}
+
+// notionImportNotWholeSaidApart are the reasons a migration's tally and its
+// places leave out: a bundle's, what Notion's API keeps back; a Notion
+// move's, the rows' order; none for an import of its own.
+func notionImportNotWholeSaidApart(app core.App, migrationID string) map[string]struct{} {
+	switch {
+	case migrationID == "":
+		return nil
+	case moveSourceTool(app, migrationID) != "":
+		return notionImportNotWholeNotionOnly
+	}
+	return notionImportNotWholeRowOrder
+}
+
 // notionImportNotWholeOf is an import's tally: a migration's standing problems
-// once it has kept them, else the job's own.
+// once it has kept them, else the job's own, less what another list says
+// (notionImportNotWholeSaidApart).
 func notionImportNotWholeOf(app core.App, jobID, migrationID string) ([]notionImportNotWhole, error) {
 	params := dbx.Params{
 		"id": jobID, "propertyParent": notionImportPropertyIssueParentKind, "viewParent": notionImportViewIssueParentKind,
@@ -70,8 +103,12 @@ func notionImportNotWholeOf(app core.App, jobID, migrationID string) ([]notionIm
 	`).Bind(params).All(&rows); err != nil {
 		return nil, err
 	}
+	apart := notionImportNotWholeSaidApart(app, migrationID)
 	tally := make([]notionImportNotWhole, 0, len(rows))
 	for _, row := range rows {
+		if _, said := apart[row.Reason]; said {
+			continue
+		}
 		tally = append(tally, notionImportNotWhole{Kind: row.Kind, Reason: row.Reason, Count: row.Count, Source: row.Source})
 	}
 	// Blocks, properties, views; under each the most first.
@@ -253,8 +290,50 @@ func renderNotionImportNotWhole(
 	if report.BlockIssues == 0 && report.PropertyIssues == 0 && report.ViewIssues == 0 && len(groups) == 0 {
 		return
 	}
-	line("- "+text["importIssues"], report.BlockIssues, report.PropertyIssues, report.ViewIssues)
+	line("- "+text["importIssues"], report.BlockIssues, report.PropertyIssues, notionImportNotWholeViewsSaid(language, report))
 	writeNotionMigrationReportGroups(line, language, 1, groups)
+}
+
+// notionImportNotWholeViewWords say the views' count on the report's line of
+// what didn't come whole: views; the databases whose views as a whole its
+// items name; or, items of both, the database views with no count.
+var notionImportNotWholeViewWords = map[string]map[string][2]string{
+	accountLanguageKo: {
+		notionImportNotWholeView: {"보기 %d", "보기 %d"}, "database": {"데이터베이스 %d개의 보기", "데이터베이스 %d개의 보기"},
+		"mixed": {"데이터베이스 보기", "데이터베이스 보기"},
+	},
+	accountLanguageEn: {
+		notionImportNotWholeView: {"views %d", "views %d"}, "database": {"views of %d database", "views of %d databases"},
+		"mixed": {"database views", "database views"},
+	},
+}
+
+// notionImportNotWholeViewsSaid is the views' count on that line, counting
+// what the items under it count, as the finish screen's head over them does
+// (2026-12-10: "views 2" over "2 databases — …").
+func notionImportNotWholeViewsSaid(language string, report notionImportReport) string {
+	words := notionImportNotWholeViewWords[language]
+	if words == nil {
+		words = notionImportNotWholeViewWords[accountLanguageEn]
+	}
+	units := map[string]bool{}
+	for _, item := range report.NotWhole {
+		if item.Kind == notionImportNotWholeView {
+			units[notionImportNotWholeUnitOf(item)] = true
+		}
+	}
+	unit := notionImportNotWholeView
+	switch {
+	case len(units) == 1 && units["database"]:
+		unit = "database"
+	case len(units) > 1 || len(units) == 1 && !units[notionImportNotWholeView]:
+		return words["mixed"][0]
+	}
+	form := words[unit][1]
+	if report.ViewIssues == 1 {
+		form = words[unit][0]
+	}
+	return fmt.Sprintf(form, report.ViewIssues)
 }
 
 // notionImportNotWholeGroups are the items, each with the pages it was on and
@@ -274,6 +353,10 @@ func notionImportNotWholeGroups(
 			where := notionMigrationReportPlace(place.PageID, place.PageTitle, text["untitledPage"])
 			if place.InTemplate && place.PageID == "" {
 				where = notionImportIssuePlaceTitle(text, place.PageTitle, true)
+			}
+			if place.OnItself {
+				group.Items = append(group.Items, fmt.Sprintf("%s (%d)", where, place.Count))
+				continue
 			}
 			group.Items = append(group.Items, fmt.Sprintf("%s · %s (%d)", where, notionImportIssueWhat(language, text, item, place.BlockType), place.Count))
 		}

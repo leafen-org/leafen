@@ -1,9 +1,8 @@
-/* The page icon's "업로드" tab on a phone's card, as Notion's iPhone (seen
-   2026-11-29 in Safari at 402, light): the tab's own white ground across the
-   card, 70% of the screen's height or less where there is less room (Notion's
-   panel: height 100%, max-height 70vh — 527.8 at 754 lvh), its parts 16 in
+/* The page icon's "업로드" tab on a phone's card: the tab's own white ground across the
+   card, 70% of the screen's height or less where there is less room
+   (max-height 70vh), its parts 16 in
    and 20 under the tab row. The ground is the page's own, under the card's
-   raised bands (white in light, rgb(25, 25, 25) in dark, seen the same day).
+   raised bands (white in light, rgb(25, 25, 25) in dark).
    lvh, as the build turns vh into the window's dvh. Within the card, so it
    outweighs the desk's .uploadPanel. */
 .panel.panel {

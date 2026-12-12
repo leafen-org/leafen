@@ -7,8 +7,8 @@ import (
 
 // openPageOutcome is what an "open_page" action tells the screen to open:
 // the page an earlier add step of the run made, where its target names that
-// step (interactive_automation_step_results.go), as Notion's "❶ 페이지
-// 추가됨 열기" opens the row its first step added (seen 2026-12-03), else
+// step (interactive_automation_step_results.go), as "❶ 페이지 추가됨 열기"
+// opens the row its first step added, else
 // interactiveAutomationOpenPageOutcome's.
 func (plan *interactiveAutomationPlan) openPageOutcome(
 	app core.App, authorization pageAuthorization, source interactiveAutomationSource, action interactiveAutomationAction,
@@ -22,7 +22,7 @@ func (plan *interactiveAutomationPlan) openPageOutcome(
 
 // interactiveAutomationOpenPageOutcome is what an "open_page" action tells
 // the screen to open: "이 페이지" — the row whose button was pressed, else
-// the button's own page, as Notion's (seen 2026-11-02) — or its target
+// the button's own page — or its target
 // (interactiveAutomationOpenTarget), where the action says.
 func interactiveAutomationOpenPageOutcome(
 	app core.App, authorization pageAuthorization, source interactiveAutomationSource, action interactiveAutomationAction,
@@ -40,13 +40,12 @@ func interactiveAutomationOpenPageOutcome(
 
 // interactiveAutomationOpenTarget is what a button's or an automation's
 // "열기" opens for whoever presses it: the button's own page, a page of the
-// workspace they may read — a database row anywhere among them, as Notion's
+// workspace they may read — a database row anywhere among them, as the
 // "열기" list finds rows by their names and opens the one chosen over the
-// button's page (seen 2026-11-24 in two tabs, a row of another page's
-// database) — a row of a database on the button's page, or a database a
-// page they may read holds, named by its block's ID — Notion's "열기" list
-// offers databases among the pages and opens the one chosen (seen
-// 2026-11-24 in two tabs: its own view over the button's page). One held in
+// button's page — a row of a database on the button's page, or a database a
+// page they may read holds, named by its block's ID — the "열기" list
+// offers databases among the pages and opens the one chosen, its own view
+// over the button's page. One held in
 // a page opens alone, the page holding it and its block answered for the
 // screen to open it there (inlineDatabasePeekHref); a full-page one opens
 // as its page. found is false for anything else.

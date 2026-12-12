@@ -31,7 +31,16 @@ func (r *durableJobRunner) applyWorkspaceImportBatchTurn(ctx context.Context, jo
 	case workspaceImportPhaseBatchUpload:
 		return r.closeIdleWorkspaceImportBatch(job, payload)
 	case workspaceImportPhaseBatchPages:
-		err = r.makeWorkspaceImportBatchPages(job)
+		// The words a batch that ended left of its links become links again
+		// before its pages are made (workspace_import_batch_unlinked.go).
+		var relinked bool
+		if relinked, err = r.relinkWorkspaceImportBatchMentions(ctx, job); err == nil && relinked {
+			err = r.scheduleWorkspaceImportBatch(job, 0, nil)
+			break
+		}
+		if err == nil {
+			err = r.makeWorkspaceImportBatchPages(job)
+		}
 	case workspaceImportPhaseBatchDocuments:
 		err = r.advanceWorkspaceImportBatchDocuments(ctx, job, payload)
 	default:
@@ -150,8 +159,11 @@ func loadWorkspaceImportBatchItemsInState(app core.App, jobID, state string, lim
 // One that ended on its page deleted for good and waits out the page's 30
 // days to take out what it put in (workspace_import_cleanup_deleted.go) has
 // ended too, as its own answer shows it: its row says so, and its record
-// stays for that cleanup.
-func (r *durableJobRunner) settleWorkspaceImportBatchChildren(job storedJob) ([]storedWorkspaceImportBatchItem, error) {
+// stays for that cleanup. One that ended without coming in leaves no empty
+// page (takeBackWorkspaceImportBatchEmptyPage).
+func (r *durableJobRunner) settleWorkspaceImportBatchChildren(
+	job storedJob, payload workspaceImportJobPayload,
+) ([]storedWorkspaceImportBatchItem, error) {
 	active, err := loadWorkspaceImportBatchItemsInState(r.app, job.ID, workspaceImportBatchItemImporting, workspaceImportBatchDocumentsAtOnce*2)
 	if err != nil {
 		return nil, err
@@ -231,6 +243,11 @@ func (r *durableJobRunner) settleWorkspaceImportBatchChildren(job storedJob) ([]
 		}); err != nil {
 			return nil, err
 		}
+		if state != workspaceImportBatchItemImported {
+			if err := r.takeBackWorkspaceImportBatchEmptyPage(job, payload, item); err != nil {
+				return nil, err
+			}
+		}
 	}
 	return going, nil
 }
@@ -303,8 +320,8 @@ func (r *durableJobRunner) finishWorkspaceImportBatch(job storedJob, status, pha
 // never made. The few documents under way go in when cancelled, so none is
 // left an empty page and the count says them; one that can't go on asks them
 // to stop.
-func (r *durableJobRunner) cleanupWorkspaceImportBatch(job storedJob, payload workspaceImportJobPayload) error {
-	going, err := r.settleWorkspaceImportBatchChildren(job)
+func (r *durableJobRunner) cleanupWorkspaceImportBatch(ctx context.Context, job storedJob, payload workspaceImportJobPayload) error {
+	going, err := r.settleWorkspaceImportBatchChildren(job, payload)
 	if err != nil {
 		return err
 	}
@@ -323,6 +340,9 @@ func (r *durableJobRunner) cleanupWorkspaceImportBatch(job storedJob, payload wo
 		UPDATE {{leafen_workspace_import_batch_items}} SET [[state]] = 'cancelled'
 		WHERE [[job_id]] = {:jobId} AND [[state]] IN ('pending', 'received')
 	`).Bind(dbx.Params{"jobId": job.ID}).Execute(); err != nil {
+		return err
+	}
+	if err := r.endWorkspaceImportBatchReferences(ctx, job); err != nil {
 		return err
 	}
 	if err := removeWorkspaceImportBatchText(r.app.DataDir(), job.ID); err != nil {

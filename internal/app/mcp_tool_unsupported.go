@@ -232,12 +232,6 @@ var notionMCPUnsupportedTools = []notionMCPUnsupportedToolSpec{
 		Reason:      "Leafen has no distinct Folder identity, lifecycle, permission, or import/export authority.",
 		Alternative: "Use notion-create-pages, notion-move-pages and notion-create-attachment to organize files with the page hierarchy.",
 	},
-	{
-		Name:        "notion-complete-mcp-setup",
-		Brief:       "Not in Leafen (no setup to record); notion-get-setup-guide gives the guide.",
-		Reason:      "Leafen keeps no record of a guided MCP setup: a connection is ready once the person connects it.",
-		Alternative: "Nothing to record; read notion-get-setup-guide for how Leafen is used.",
-	},
 }
 
 // addUnsupportedNotionMCPTool lists a tool Leafen doesn't have in one line,

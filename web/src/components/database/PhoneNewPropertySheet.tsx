@@ -21,21 +21,19 @@ import menuStyles from "./TablePropertyMenu.module.css";
 import sheetStyles from "./PageLayoutNewPropertySheet.module.css";
 
 /**
- * A new property on a phone, Notion's "새 속성" sheet wherever one is made by
- * name and type — a database page's "속성 추가" and a layout's title or
- * property group's (seen 2026-12-05 and 2026-12-06 on the A90's Chrome at 411,
- * in two tabs at different times each; the page's sheet over the whole screen
- * as the layout's): the name's row starts with the boxed button that picks its
- * icon, then "유형" with its 🔍 over the types, their marks bare. The name
- * waits for a tap, no keyboard raised over the types, and none rises once an
- * icon is picked either, the focus left where the card found it
- * (PageIconPicker). A type picked makes the property named as typed, else for
- * its type, with the icon picked; the ID type is dimmed where the database has
- * one (useNewPropertyTypeRule).
+ * A new property on a phone, a "새 속성" sheet wherever one is made by
+ * name and type — a database page's "속성 추가" and a layout's title or property
+ * group's: the name's row starts with the boxed button that picks its icon,
+ * then "유형" with its 🔍 over the types, their marks bare. The name waits for a
+ * tap, no keyboard raised over the types, and none rises once an icon is
+ * picked either, the focus left where the card found it (PageIconPicker). A
+ * type picked makes the property named as typed, else for its type, with the
+ * icon picked; the ID type is dimmed where the database has one
+ * (useNewPropertyTypeRule).
  */
 export function PhoneNewPropertySheet({ label, types, source, onCreate, onClose, data }: {
   label: string;
-  /** The types offered, in Notion's order for where it opens. */
+  /** The types offered, in the order for where it opens. */
   types: readonly PropertyType[];
   /** The data source, whose ID property dims "ID" and Verification leaves it out. */
   source?: NewPropertySource;

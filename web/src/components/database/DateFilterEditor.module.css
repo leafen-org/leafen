@@ -1,8 +1,7 @@
-/* A date filter's value, as Notion's (seen 2026-10-01): 28px fields (two
-   side by side for a range, or the relative date's three controls), then a
-   224px month of 28px days on a 32px grid, Sunday first, the chosen first
-   and last days filled blue and those between tinted, and under a relative
-   date a faint 12px note. */
+/* A date filter's value: 28px fields (two side by side for a range, or the
+   relative date's three controls), then a 224px month of 28px days on a
+   32px grid, Sunday first, the chosen first and last days filled blue and
+   those between tinted, and under a relative date a faint 12px note. */
 .value {
   display: flex;
   flex-direction: column;
@@ -19,7 +18,7 @@
   border: 0;
   border-radius: 6px;
   outline: none;
-  /* bacSecTra under the day, range and count fields alike (Notion's, seen 2026-11-22 at 1440 dark, dpr 2). */
+  /* The faint ground under the day, range and count fields alike. */
   background: var(--name-field-bg);
   box-shadow: var(--name-field-ring);
   color: var(--text-default);
@@ -31,12 +30,11 @@
 }
 /* A day's field with its choices' ⌄ at its end, a 20px box 6px from it
    with a 12px ⌄, and a set day's "ⓧ" right before it, a 24px box with a
-   20px circle; the words 6px in (Notion's, seen 2026-11-12 at 1440: the
-   words 200 wide, 180 with the ⓧ). A day named from today fills the field
-   with its words, the ⌄ still at the end (seen 2026-11-11). The ⌄'s box is
-   round 6 and 3.5 under the field's top, as Notion's sits in a 21px line
-   centred in the 28px field, its ⌄ the filled one in the secondary icon
-   colour (DateFilterDayChoice; seen 2026-11-22 at 1440 dark, dpr 2). */
+   20px circle; the words 6px in (at 1440: the words 200 wide, 180 with the
+   ⓧ). A day named from today fills the field with its words, the ⌄ still
+   at the end. The ⌄'s box is round 6 and 3.5 under the field's top, on a
+   21px line centred in the 28px field, its ⌄ the filled one in the
+   secondary icon colour (DateFilterDayChoice). */
 .dayField {
   position: relative;
   display: flex;
@@ -44,6 +42,11 @@
 }
 .dayField > input {
   padding-inline: 6px 30px;
+}
+/* The field the calendar sets, ringed while it takes a typed day, the focus in it or not; a named day rests
+   grey, words that read as no day ring it red once left (fieldRefusal.css). */
+.dayField > input:not(:disabled, [aria-invalid="true"]) {
+  box-shadow: var(--name-field-ring-focus);
 }
 /* Told by the clear button beside it, not by a :has() on the field (AppShell .main). */
 .dayField > input:has(~ .dayClear),
@@ -84,9 +87,7 @@
 }
 /* A named day's words in the same field, in the text's own colour though it
    takes no typing; its words take 87% of the field's inside and the ⌄ comes 4
-   after them, not at the end (Notion's disabled input, width 87%, seen
-   2026-11-22 at 1440 dark, dpr 2: the ⌄ 11.1 from the end of a 236 field, 9.2
-   of a 221 one under the scroll bar). */
+   after them, not at the end. */
 .dayField > input:disabled {
   padding-inline-end: calc(13% + 4.44px);
   opacity: 1;
@@ -103,22 +104,19 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
 }
-/* Under a pill's head, as Notion's (seen 2026-11-12 at 1440 dark, 35 under
-   the window's top for a day, 34 for a range and a relative date): a day's
-   field 2.5px lower, its month 20 under it and 20 under the last week; a
-   range's two 108px fields 6px in and 4 from the end, its month 8 under
-   them and 12 under the last week. */
+/* Under a pill's head: a day's field 2.5px lower, its month 20 under it
+   and 20 under the last week; a range's two 108px fields 6px in and 4 from
+   the end, its month 8 under them and 12 under the last week. */
 [data-quick-filter-editor] .value[data-date-filter-value="day"] {
   padding-bottom: 13px;
 }
 [data-quick-filter-editor] .value[data-date-filter-value="day"] > .dayField {
   margin-block: 2.5px 12px;
 }
-/* A named day's note under the month, as Notion's (seen 2026-11-22 at 1440
-   dark, dpr 2): a line 20 under the last week as wide as the field, the words
-   8 under it in the secondary text colour (a relative date's are tertiary) and
-   12 over the editor's outer edge — 389 tall in all, just the half-window cap
-   of a 778 window. */
+/* A named day's note under the month: a line 20 under the last week as wide as
+   the field, the words 8 under it in the secondary text colour (a relative
+   date's are tertiary) and 12 over the editor's outer edge — 389 tall in all,
+   just the half-window cap of a 778 window. */
 [data-quick-filter-editor] .value[data-date-filter-value="day"][data-named="true"] {
   padding-bottom: 5px;
 }
@@ -134,10 +132,10 @@
   margin-top: 1.5px;
   padding-inline: 6px 4px;
 }
-/* In a conditional colour card's value list (240 wide, 4 in all round), as Notion's (seen 2026-11-22 at 1440 dark, dpr 1):
-   a pill's with no head — a day's field, a range's two (18 in, 16 from the end) or the relative row 12 in and 12 down,
-   the month 20 under a day, 8 under the others; the edge 20 under the last week, 12 under a range's, or the note's
-   line 12 under it (20 under a named day's), its words 8 under that and 12 over the edge. */
+/* In a conditional colour card's value list (240 wide, 4 in all round): a pill's with no head — a day's field, a range's
+   two (18 in, 16 from the end) or the relative row 12 in and 12 down, the month 20 under a day, 8 under the others; the
+   edge 20 under the last week, 12 under a range's, or the note's line 12 under it (20 under a named day's), its words 8
+   under that and 12 over the edge. */
 [data-filter-value-panel] > .value { width: auto; padding: 8px 8px 16px; }
 [data-filter-value-panel] > .value[data-date-filter-value="day"] > .dayField { margin-bottom: 12px; }
 [data-filter-value-panel] > .value:is([data-named="true"], [data-date-filter-value="range"], [data-date-filter-value="relative"]) { padding-bottom: 8px; }
@@ -148,13 +146,12 @@
   display: flex;
   flex-direction: column;
   width: 224px;
-  /* In the middle, past its box's padding where a scrollbar leaves less, as Notion's. */
+  /* In the middle, past its box's padding where a scrollbar leaves less. */
   margin: 0 calc((100% - 224px) / 2);
 }
-/* Its month 3.5px in from the days' edge in a 25px box and its 24px ‹ › 4px short of their other edge, rounded 3, each
-   mark 12 by 16, as Notion's filter (seen 2026-11-16 at 1440 dark: head 384.5..608.5, ‹ 556.5, › 580.5..604.5). The ‹ ›
-   stand on the baseline of a 14px/21px line in the device's own face, as Notion's in its face, and that line is the
-   head's height (2026-12-08, two tabs, dpr 2: 25.5 on a Mac, ‹ › at its top; Leafen's face would make it 25). */
+/* Its month 3.5px and its 2px edge in from the days' edge in a 25px box and its 24px ‹ › 4px short of their other edge, rounded 3, each
+   mark 12 by 16. The ‹ › stand on the baseline of a 14px/21px line in the device's own face, and that line is the
+   head's height. */
 .calendarHead {
   display: flex;
   align-items: center;
@@ -168,15 +165,15 @@
 .shift > svg { width: 12px; height: 16px; }
 .month {
   flex: 1 1 auto;
-  padding-block: 2px;
+  border: 2px solid transparent;
   padding-inline-start: 3.5px;
   color: var(--text-default);
   font-size: 14px;
   font-weight: 500;
 }
-/* "‹ ›" in Notion's older text color, which a cell's window doesn't share
-   (app/olderInk.css), 3 round, each mark 12 by 16, on a phone too: Notion's
-   one rule for its months' arrows (#notion-app .rdp-nav_button, 2026-12-08). */
+/* "‹ ›" in the older text color, which a cell's window doesn't share
+   (app/olderInk.css), 3 round, each mark 12 by 16, on a phone too: one rule
+   for the months' arrows. */
 .shift {
   display: inline-flex;
   align-items: center;
@@ -196,9 +193,8 @@
   display: grid;
   grid-template-columns: repeat(7, 32px);
 }
-/* Notion's panel (seen 2026-11-03, 260 wide): the days 4px under their names, the names in the other months' grey
-   (seen 2026-12-08 at 1440 and on the A90, every month of Notion's alike), the note 21px under the days with a line
-   11.5px under them (seen 2026-11-06). */
+/* The panel (260 wide): the days 4px under their names, the names in the other months' grey (every month alike),
+   the note 21px under the days with a line 11.5px under them. */
 .weekdays {
   margin-bottom: 4px;
 }
@@ -216,8 +212,8 @@
   font-size: 12px;
 }
 /* A day is its 28px box, 6px round, 2px in from its 32px place, which takes no pointer: the box alone rings and
-   picks, as Notion's 28px button in its 32px cell (seen 2026-12-08 in two tabs at different times, 1440 dark, dpr 2:
-   the cell's 2px edge drew no ring and picked nothing, in a range's band too). */
+   picks, a 28px button in its 32px cell (the cell's 2px edge draws no ring and picks nothing, in a range's band
+   too). */
 .day {
   display: flex;
   align-items: center;
@@ -230,11 +226,18 @@
   font-size: 14px;
 }
 .day:disabled { cursor: default; }
+/* A window 600 wide or less reads the month larger (as the date window does, PropertyDateEditor.module.css): the month
+   16px/24 in a 28 box 4 under the head's top, 4% of the days' width in, the ‹ › on a 16px/24 line, the weekdays 14px
+   and the days 16px. */
+@media (max-width: 600px) {
+  .month { margin-top: 4px; padding-inline-start: 4%; font-size: 16px; line-height: 24px; }
+  .calendarNav { font-size: 16px; line-height: 24px; }
+  .weekdays span { font-size: 14px; }
+  .day { font-size: 16px; }
+}
 /* The day under the pointer is its 28px box ringed 2px in the blue, 6px
    round: on the blue at 15% where it has no fill of its own, over its fill
-   or its range's band where it has (Notion's, seen 2026-11-12 at 1440 dark:
-   a chosen day and a range's ends keep their blue, the end set last its
-   43%, the days between their band; today its circle on the 15%). */
+   or its range's band where it has. */
 .day:not(:disabled):hover {
   outline: 2px solid rgb(39, 131, 222);
   outline-offset: -2px;
@@ -246,23 +249,21 @@
   outline: none;
   box-shadow: inset 0 0 0 14px var(--bg-hover), var(--keyboard-focus-ring);
 }
-/* The months either side in Notion's gray for them, either theme. */
+/* The months either side in their own gray, either theme. */
 .day[data-outside="true"] {
   color: var(--date-outside-text);
 }
 .day[data-after-range="true"] {
   color: var(--text-tertiary);
 }
-/* Today in its red circle with white words, either theme (Notion's, seen
-   2026-11-12 at 1440 dark: rgb(255, 255, 255), as on a phone). */
+/* Today in its red circle with white words, either theme. */
 .day[data-today="true"]:not([data-mark="start"]):not([data-mark="end"]) {
   background-image: radial-gradient(circle at center, var(--today-circle-bg) 11.5px, transparent 12px);
   color: #fff;
 }
 /* A range's days on one band of the blue at 21%, 28px tall, across each
    week it covers: 2px in and 6px round where it starts and ends and at the
-   week's ends, each end's box and today's circle over it (Notion's, seen
-   2026-11-12 at 1440 dark, a filter's month and a date value's alike). */
+   week's ends, each end's box and today's circle over it. */
 .days {
   isolation: isolate;
 }
@@ -299,7 +300,7 @@
 }
 /* A range's end set last is the blue at 43% in the words' own colour, white
    while it stands alone; the days past the end set next are dim and take no
-   press (Notion's, seen 2026-11-12, desktop and phone). */
+   press. */
 .day[data-picked="true"] {
   background-color: rgb(35 131 226 / 43%);
   color: var(--text-default);
@@ -321,9 +322,9 @@
   line-height: 16px;
 }
 
-/* The month in a phone's card, as Notion's (seen 2026-10-23 at 375px): the month 16px/500 and ‹ ›, weekdays 14px in
-   the other months' grey (seen 2026-12-08 on the A90, light and dark, a filter's, a schedule's and a date cell's
-   sheet alike, two tabs), 36px days 16px on a 44px grid, today a red circle. */
+/* The month in a phone's card (at 375px): the month 16px/500 and ‹ ›, weekdays 14px in the other months' grey (light
+   and dark, a filter's, a schedule's and a date cell's sheet alike), 36px days 16px on a 44px grid, today a red
+   circle. */
 .phoneCalendar {
   display: flex;
   flex-direction: column;
@@ -356,11 +357,11 @@
   color: var(--date-outside-text);
   font-size: 14px;
 }
-/* A filter's month on a phone, as Notion's (seen 2026-11-11 at 402pt): its
-   head as tall as the month's box, about 32px (DateFilterPhoneCalendar), the
-   weekdays in a 44px row and each week 44px with its 36px days in the middle,
-   so the card holding it is about 364px (376 under a day's field); an
-   automation's schedule the same (PhoneAutomationSchedule). */
+/* A filter's month on a phone: its head as tall as the month's box, about
+   32px (DateFilterPhoneCalendar), the weekdays in a 44px row and each week
+   44px with its 36px days in the middle, so the card holding it is about
+   364px (376 under a day's field); an automation's schedule the same
+   (PhoneAutomationSchedule). */
 .phoneCalendarHead.filterHead {
   height: auto;
   margin-bottom: 0;
@@ -372,7 +373,7 @@
 .phoneDays.filterDays {
   padding-block: 4px;
 }
-/* A phone's day is its 44px place, its fill the middle 36: a tap past Notion's 36px button picks it all the same. */
+/* A phone's day is its 44px place, its fill the middle 36: a tap past the 36px button picks it all the same. */
 .day.phoneDay {
   width: 44px;
   height: 36px;
@@ -392,8 +393,7 @@
   background-image: radial-gradient(circle at center, var(--today-circle-bg) 17px, transparent 17.5px);
   color: #fff;
 }
-/* A filter's days on a phone, as Notion's (seen 2026-11-11 and 2026-11-12
-   at 402pt, light and dark): a range is one 36px band of the blue at 21%
+/* A filter's days on a phone: a range is one 36px band of the blue at 21%
    across each week it covers, 6px round where it starts and ends and at the
    week's ends; each end a 6px-round 36px box over it, the end set next the
    blue with white words, the end set last (data-picked) the blue at 43% in
@@ -458,8 +458,8 @@
   background: var(--today-circle-bg);
 }
 /* The day last pressed keeps a 2px ring of the blue round its 36px box,
-   over its fill, until something else is pressed; no hover tint (Notion's,
-   seen 2026-11-12 at 402pt, light and dark). Today's circle keeps none. */
+   over its fill, until something else is pressed; no hover tint. Today's
+   circle keeps none. */
 .filterDays .day.phoneDay:is(:hover, :focus-visible) {
   box-shadow: none;
 }
@@ -471,8 +471,7 @@
 }
 
 /* The relative date's row (its own rule, DatabaseRules.module.css .relativeDateValue)
-   4px in from the value's sides, its count taking the rest (Notion's, seen
-   2026-11-06; 2026-11-22: 228 for the row in a 260 window). */
+   4px in from the value's sides, its count taking the rest. */
 .value[data-date-filter-value="relative"] > [data-direction] {
   margin-top: 1.5px;
   padding: 0 4px;
@@ -481,10 +480,10 @@
   width: auto;
   height: 28px;
 }
-/* Its choices: the words 11px in, the "⌄" 6px after them and 5px from
-   the edge, in a 6px-round box (Notion's, seen 2026-11-06) — Notion's small
-   outlined buttons, 1px of borPriTra round bacPri, 14px/500 words; the ⌄
-   is the row's own (DatabaseRules.module.css .relativeDateValue). */
+/* Its choices: the words 11px in, the "⌄" 6px after them and 5px from the
+   edge, in a 6px-round box — the small outlined buttons, 1px of the primary
+   border round the primary ground, 14px/500 words; the ⌄ is the row's own
+   (DatabaseRules.module.css .relativeDateValue). */
 .value[data-date-filter-value="relative"] > [data-direction] > * > button {
   grid-template-columns: minmax(0, 1fr) auto; gap: 6px;
   padding-block: 0;

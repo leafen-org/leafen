@@ -5,7 +5,7 @@ import (
 )
 
 // Who may add a workspace's restricted members to teamspaces and pages, as
-// Notion's Security → Members & guests rows (seen 2026-10-12). A teamspace's
+// the Security → Members & guests rows set it. A teamspace's
 // members are added by the workspace's owners; or by them and the
 // teamspace's owners; or by anyone who may add members to it. A page is
 // shared with a restricted member by anyone who may share it; or, under

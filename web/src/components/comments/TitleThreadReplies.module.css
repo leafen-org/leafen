@@ -1,5 +1,4 @@
-/* A thread's replies under a page's title, as Notion's (seen 2026-11-25 in
-   Chrome at 1440, dpr 2, a page's discussion, two tabs): each piece under
+/* A thread's replies under a page's title: each piece under
    the thread's first comment — the "답글 보기" row, each reply, the reply
    row — is a step 32px in from the faces' column, so the replies' faces
    stand at the first comment's words. The thread's 1px line runs down the
@@ -41,9 +40,7 @@
 
 /* The "New" line before a new reply (CommentNewLine "reply"): its middle 7px
    over the reply's face, from 1px past its words' start — 65px into the step
-   — to the column's end, as Notion's (seen 2026-11-25 at 1440, two tabs:
-   the face 8px under the step's top, the line 326.5–327.5 over a face at 334
-   and 425.5 for words at 424.5). */
+   — to the column's end. */
 .step > [data-comment-new-line] {
   --new-line-top: 1px;
   --new-line-start: 65px;

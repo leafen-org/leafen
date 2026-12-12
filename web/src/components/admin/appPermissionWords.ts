@@ -204,3 +204,36 @@ export function appCatalogFacts(app: { catalogId?: string; reviewed?: boolean; n
 export function permissionKey(permission: AppPermission) {
   return `${permission.kind}\u0000${permission.detail}`;
 }
+
+// How far an app reaches into a person's data, narrowest first: each takes in
+// those before it, except that reading what they can see and saving back the
+// one file they opened each do something the other doesn't.
+const PERSON_ACCESS_REACH = ["openedFile", "read", "content", "structure", "admin"];
+
+function reachTakesIn(wider: string | undefined, narrower: string) {
+  const from = PERSON_ACCESS_REACH.indexOf(wider ?? "");
+  const to = PERSON_ACCESS_REACH.indexOf(narrower);
+  return from >= 0 && to >= 0 && to <= from && !(wider === "read" && narrower === "openedFile");
+}
+
+/**
+ * The lines another version adds and drops against those agreed to before.
+ * Access to a person's data changes in place, by how far it reaches: moving
+ * up adds the wider line and takes nothing away, the narrower one going
+ * quietly; moving down adds nothing, and the wider line is what it no longer
+ * does (an earlier version's reading line once read as new, and the editing
+ * it lost went unsaid).
+ */
+export function permissionChanges(before: readonly AppPermission[], after: readonly AppPermission[]) {
+  const was = new Set(before.map(permissionKey));
+  const now = new Set(after.map(permissionKey));
+  const reach = (lines: readonly AppPermission[]) => lines.find((permission) => permission.kind === "personAccess")?.detail;
+  const from = reach(before);
+  const to = reach(after);
+  return {
+    added: after.filter((permission) => !was.has(permissionKey(permission))
+      && !(permission.kind === "personAccess" && reachTakesIn(from, permission.detail))),
+    dropped: before.filter((permission) => !now.has(permissionKey(permission))
+      && !(permission.kind === "personAccess" && reachTakesIn(to, permission.detail))),
+  };
+}

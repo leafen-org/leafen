@@ -9,20 +9,20 @@ import { inlineEndKey, inlineStartKey } from "./readingDirection";
 import { keysLeadRows } from "./menuInputLead";
 import { useKeyWalkScroll } from "./menuKeyScroll";
 import { fieldEnter, imeComposing } from "./fieldKeyBoundary";
+import { useNativeMenuHolder } from "./nativeMenuHolder";
 
 // A menu's keys with the DOM focus on its owner — the menu itself or its
 // search field — and only the highlight moving (useNativeMenu in
 // nativeMenu.tsx, and the pickers that keep a field of their own).
 
 // Keys the highlighted item owns: activation and submenu direction. Space
-// chooses nothing, as in Notion's menus (seen 2026-11-14: Space on the lit
-// "데이터베이스" of the sidebar's "새로" and on "탭 삭제" of its home tab's menu
-// left them open and lit), so letters and spaces typed right after "새로"
-// make no page.
+// chooses nothing (Space on the lit "데이터베이스" of the sidebar's "새로" and
+// on "탭 삭제" of its home tab's menu leaves them open and lit), so letters
+// and spaces typed right after "새로" make no page.
 const ITEM_KEYS = new Set(["Enter", "ArrowRight", "ArrowLeft"]);
 
-/** Notion keeps DOM focus on an open menu or its search field and moves only
- * the highlight. Aria's virtual focus names that item with
+/** DOM focus stays on an open menu or its search field and only the
+ * highlight moves. Aria's virtual focus names that item with
  * `aria-activedescendant`; the owner's activation and submenu keys reach the
  * highlighted item as Aria's Autocomplete forwards them, so item press,
  * close and submenu policy stay Aria's. */
@@ -33,15 +33,14 @@ export function useMenuVirtualFocus<T>({ state, menuRef, focusOwnerRef, ownerKee
   /**
    * Tab, which moves nothing in a menu without a field, hands it to the keys:
    * its lit row, or its first when none is, takes the keyboard ring there and
-   * then, as Notion's selection toolbar turn list (seen 2026-11-26 in Chrome
-   * 1440, two tabs, no script before the key: pressed open on a text line,
-   * Tab ringed its first row "텍스트").
+   * then (the selection toolbar's turn list pressed open on a text line: Tab
+   * rings its first row "텍스트").
    */
   tabRings?: boolean;
   /**
-   * The name heading the menu is a stop of its own, lighting no row, as
-   * Notion's column menu (seen 2026-11-14 at 1440, its name focused or the
-   * menu itself): ↓ from none stops on the name, the next ↓ lights the first
+   * The name heading the menu is a stop of its own, lighting no row, as a
+   * column's menu has it (its name focused or the menu itself): ↓ from none
+   * stops on the name, the next ↓ lights the first
    * row; ↑ from the first row goes back to the name and on to the last; ↓
    * from the last to the name. A row lit while the name holds the focus
    * shows no ring (NativeMenuItem).
@@ -53,9 +52,8 @@ export function useMenuVirtualFocus<T>({ state, menuRef, focusOwnerRef, ownerKee
    * 소스" under it. Finding none to light, it lights nothing and the field is
    * a stop of its own in the arrows' round: ↓ lights the first row and ↑ the
    * last, ↑ from the first and ↓ from the last go back to the field, lighting
-   * none (Notion's views list, seen 2026-11-15 at 1440 under "zzqq" — the
-   * first ↓ ringed "새 보기", the next "새 데이터 소스", the next none; ↓
-   * then ↑ none, ↑ again "새 데이터 소스"). Unset, a search lights its first row.
+   * none (the views list under "zzqq": the first ↓ rings "새 보기", the next
+   * "새 데이터 소스", the next none). Unset, a search lights its first row.
    */
   searchLights?(key: string): boolean;
   menuProps: HTMLAttributes<HTMLElement>;
@@ -68,6 +66,7 @@ export function useMenuVirtualFocus<T>({ state, menuRef, focusOwnerRef, ownerKee
 }) {
   const owner = () => focusOwnerRef?.current ?? menuRef.current;
   const entered = useRef(false);
+  useNativeMenuHolder(menuRef);
   // A layout effect: DOM focus reaches the owner before Aria's passive item
   // effect announces a highlight, so a previous owner (an editor) is never
   // sent a virtual blur.
@@ -75,8 +74,8 @@ export function useMenuVirtualFocus<T>({ state, menuRef, focusOwnerRef, ownerKee
     if (!enter) { entered.current = false; return; }
     if (entered.current) return;
     entered.current = true;
-    // On a touch screen a search waits for a tap, as Notion's iPad pickers
-    // open with the keyboard down (seen 2026-11-14 at 834): the menu itself
+    // On a touch screen a search waits for a tap, so a picker opens with the
+    // keyboard down: the menu itself
     // takes the focus (fieldFocusOnOpen), its field rising the keyboard once
     // pressed. A pointer's menu opens with its search focused.
     const field = focusOwnerRef?.current;
@@ -85,7 +84,7 @@ export function useMenuVirtualFocus<T>({ state, menuRef, focusOwnerRef, ownerKee
     if (target && !target.contains(document.activeElement)) target.focus({ preventScroll: true });
   });
   // What a search finds first is highlighted as it is typed, so Enter takes
-  // it, as Notion's menus do (seen 2026-11-06), as NativeActionMenu's.
+  // it, as NativeActionMenu's.
   const searched = useRef("");
   // Whether the field is a stop in the arrows' round (searchLights).
   const fieldStop = useRef(false);
@@ -96,9 +95,8 @@ export function useMenuVirtualFocus<T>({ state, menuRef, focusOwnerRef, ownerKee
     const value = field.value.trim();
     if (value === searched.current) return;
     // A search wiped out lights its first row again, the list back at its
-    // top, where a search may light only some (Notion's views list, seen
-    // 2026-11-15 at 1440 in two tabs: "(3" then two backspaces lit "Default
-    // view").
+    // top, where a search may light only some (the views list: "(3" then two
+    // backspaces light "Default view").
     const cleared = Boolean(searchLights) && !value && Boolean(searched.current);
     searched.current = value;
     const delegate = nativeMenuKeyboardDelegate(state.collection, state.disabledKeys, menuRef);
@@ -106,11 +104,10 @@ export function useMenuVirtualFocus<T>({ state, menuRef, focusOwnerRef, ownerKee
     while (first !== null && searchLights && !searchLights(String(first))) first = delegate.getKeyBelow(first);
     if (searchLights) fieldStop.current = atName.current = Boolean(value) && first === null;
     // That highlight is shaded with no keyboard ring while the pointer leads,
-    // ringed once the keys do (menuInputLead.ts), as Notion's (seen
-    // 2026-11-07; 2026-11-16 at 1440, a block's "⋮⋮" pressed open and "link"
-    // typed shaded "블록 링크 복사", ↓ first ringed it; the views list, seen
-    // 2026-11-15 in two tabs: ↓ then "(3" ringed "표 (3)", two backspaces
-    // then "Default view"; without the ↓ both only shaded).
+    // ringed once the keys do (menuInputLead.ts) (a block's "⋮⋮" pressed
+    // open and "link" typed shades "블록 링크 복사", ↓ first rings it; in the
+    // views list ↓ then "(3" rings "표 (3)", two backspaces then "Default
+    // view"; without the ↓ both are only shaded).
     if (menuRef.current) {
       if (first === null || keysLeadRows()) delete menuRef.current.dataset.searchLit;
       else menuRef.current.dataset.searchLit = String(first);
@@ -120,7 +117,7 @@ export function useMenuVirtualFocus<T>({ state, menuRef, focusOwnerRef, ownerKee
     state.selectionManager.setFocusedKey(first);
   });
   const focusedKey = state.selectionManager.focusedKey;
-  // Its rows scroll as Notion's menus scroll theirs: the menu gives Aria `ariaScrollsNothing`.
+  // Its rows scroll as every menu's do (useKeyWalkScroll): the menu gives Aria `ariaScrollsNothing`.
   useKeyWalkScroll(menuRef, focusedKey);
   const [activeId, setActiveId] = useState<string>();
   // Read after every render (the row may be drawn later than its key), it is
@@ -214,7 +211,7 @@ export function useMenuVirtualFocus<T>({ state, menuRef, focusOwnerRef, ownerKee
     menuProps.onFocus?.(event);
   };
   // The search field that owns focus: item keys reach the highlight, arrows
-  // move it, Tab does nothing (Notion's page and block menus), and its other
+  // move it, Tab does nothing (the page and block menus), and its other
   // keys stay its own.
   const ownerKeyDown = (event: ReactKeyboardEvent<HTMLElement>) => {
     if (!ownerKeepsTab && goRoundMenuStops(event)) return true;

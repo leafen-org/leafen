@@ -8,8 +8,7 @@ import (
 	"time"
 )
 
-// A rollup's value is written as Notion's export writes it (seen 2026-11-12,
-// Markdown & CSV and HTML of the same database, a Seoul exporter in Korean),
+// A rollup's value is written so, in Markdown & CSV and HTML alike,
 // the same text in the CSV, a row page's Markdown and the HTML table:
 //
 //   - the related values shown ("원래 값 표시", "고유한 값 표시"): each related
@@ -23,19 +22,15 @@ import (
 //     created or edited time on the exporter's clock with no name; a
 //     relation's pages in HTML by title, linked, between ", ", and in CSV and
 //     Markdown by their addresses, each row's between ", " and the rows'
-//     between ",", "https://app.notion.com/〈나〉, https://app.notion.com/〈다〉,
-//     https://app.notion.com/〈다〉" — here each page's address on this
-//     server, an approved difference;
+//     between ",", each page's address on this server;
 //   - the earliest and the latest date as the day alone, "2026년 2월 3일";
 //   - a date range as the time between its ends, as the app's cell shows it
 //     (rollupDateDisplay.ts), "4.1개월", "0분";
 //   - a share as its fraction, "0.4", "0.3333333333333333", and counts and
 //     sums as numbers, "13", "2.6".
 //
-// Notion's export writes the earliest and the latest day of a day without a
-// time one day early ("2026년 3월 3일" for 3월 4일, which its own screen
-// shows); the export writes the day itself, as the app's cell and Notion's
-// screen do.
+// The earliest and the latest day of a day without a time is the day
+// itself, as the app's cell shows it.
 
 // rollupCell writes a rollup's computed value.
 func (document *workspaceExportDocument) rollupCell(property *workspaceExportDocProperty, computed databaseComputedValue) workspaceExportCell {

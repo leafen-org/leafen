@@ -181,9 +181,7 @@ function overlaps(a: LabelBox, b: LabelBox) {
 
 // The longitudes' 10px labels run along the bottom and the latitudes' down
 // the left; one that would fall on another, under the credit or off the map
-// is left out (2026-11-02: two labels on one spot in the bottom left corner,
-// the last one under "Natural Earth"), and the cities' 11px names keep clear
-// of them all.
+// is left out, and the cities' 11px names keep clear of them all.
 const GRID_CHAR_WIDTH = 6;
 const PLACE_CHAR_WIDTH = 6.5;
 

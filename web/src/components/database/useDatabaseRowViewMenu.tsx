@@ -1,7 +1,7 @@
 import { Fragment, useContext, useEffect, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ArchiveIcon, BulletedListIcon, CardLayoutIcon, ClockIcon, CommentIcon, ComposeIcon, Copy, Download, EyeIcon, FullPagePeekIcon, LinkIcon, LockIcon, NewWindowIcon, OpenInNew,
+  ArchiveIcon, BulletedListIcon, CardLayoutIcon, ClockIcon, CommentIcon, ComposeIcon, Copy, Download, EyeIcon, FullPagePeekIcon, LinkIcon, LockIcon, OpenInNew,
   Pencil as SuggestIcon, PresentIcon, SidePeekIcon, SmileIcon, Star, StarFilled, SuggestEditIcon, Trash, UnlockIcon, Upload,
 } from "@/icons/leafen";
 import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
@@ -37,28 +37,27 @@ export type DatabaseRowMenuLines = {
   onViewSettings?: (screen: "layout" | "properties") => void;
   /** "댓글": a new comment's field under the row. */
   onComment?: () => void;
-  /** A timeline's: "새 탭에서 열기" and "사이드 보기에서 열기" as lines of their own, as Notion's timeline bar menu has them. */
+  /** A timeline's: "새 탭에서 열기" and "사이드 보기에서 열기" as lines of their own, as a timeline bar's menu has them. */
   openInline?: boolean;
-  /** Opened by ⌘/ over the chosen rows: Notion's then shows no "Del" by "휴지통으로 이동" (seen 2026-11-07). */
+  /** Opened by ⌘/ over the chosen rows: no "Del" by "휴지통으로 이동". */
   byKey?: boolean;
-  /** Opened by ⌘/ over the row or card alone: Notion's page item menu, with its name, suggesting and presenting here. */
+  /** Opened by ⌘/ over the row or card alone: the page item menu, with its name, suggesting and presenting here. */
   pageItem?: { onRename?: () => void; onSuggest?: () => void; onPresent?: () => void };
 };
 
 /**
- * A row's "⋯" in its view, as Notion's table row, board, gallery, list and
- * calendar card menus (seen 2026-10-11): favorite, icon, properties › |
- * layout, property visibility (a board's and a gallery's) | open in ›,
- * comment | link, duplicate, move, archive, trash. A timeline bar's opens in
- * a new tab or the side peek at its own lines and has no comment. Notion's "알림 받기" and
- * "업데이트와 애널리틱스" are its row page's own "…". Rows the open page lends
- * (lock, suggest edits, import, export, history) follow the move. ⌘/ over
- * one row or card opens Notion's page item menu instead (`lines.pageItem`).
+ * A row's "⋯" in its view, board, gallery, list and calendar card menus: favorite,
+ * icon, properties › | layout, property visibility (a board's and a gallery's) | open
+ * in ›, comment | link, duplicate, move, archive, trash. A timeline bar's opens in a
+ * new tab or the side peek at its own lines and has no comment. "알림 받기" and
+ * "업데이트와 애널리틱스" are its row page's own "…". Rows the open page lends (lock, suggest
+ * edits, import, export, history) follow the move. ⌘/ over one row or card opens
+ * the page item menu instead (`lines.pageItem`).
  * The rows go in the menu, the choices beside it outside it.
  */
 export function useDatabaseRowViewMenu({
   query, busy, readOnly, archived, favorite, lines, lock, suggesting, moveTargets, searchMoveTargets,
-  onFavorite, onOpenMode, onOpenWindow, onCopyLink, copyLinkLabel, onDuplicate, onMove, onPreviewMove, onOpenMove, onImport, onExport, onHistory,
+  onFavorite, onOpenMode, onCopyLink, copyLinkLabel, onDuplicate, onMove, onPreviewMove, onOpenMove, onImport, onExport, onHistory,
   onArchive, onTrash, onClose, moveTip,
 }: {
   query: string;
@@ -73,8 +72,6 @@ export function useDatabaseRowViewMenu({
   searchMoveTargets?: DatabaseRowMoveTargetSearch;
   onFavorite?: (favorite: boolean) => Promise<void>;
   onOpenMode?: (mode: DatabaseRowMenuOpenMode) => void;
-  /** A computer's app's "새 창에서 열기", under the new tab in ⌘/'s page item menu, as Notion's app's (seen 2026-11-16). */
-  onOpenWindow?: () => void;
   onCopyLink: () => Promise<void>;
   copyLinkLabel?: string;
   onDuplicate?: () => Promise<void>;
@@ -93,17 +90,14 @@ export function useDatabaseRowViewMenu({
 }) {
   const { t } = useTranslation(["rowMenu", "databaseView", "topBar", "blockHandle"]);
   const [submenu, setSubmenu] = useState<{ kind: "properties" | "openIn"; row: HTMLElement } | null>(null);
-  // In a side peek "다음에서 열기 ›" also opens the row as a full page, between the new tab and the side peek, as
-  // Notion's (seen 2026-11-25 in Chrome, two tabs: an inline database opened alone in a side peek and a database in
-  // a row page there listed 새 탭 · 전체 페이지 보기 · 사이드 보기, its press opening the row's own page; on a page,
-  // a database's own page, a row page opened whole and a center peek, 새 탭 · 사이드 보기).
+  // In a side peek "다음에서 열기 ›" also opens the row as a full page, between the new tab and the side peek.
   const inSidePeek = useContext(SidePeekContext);
-  // "속성 편집 ›" and "다음에서 열기 ›" open beside the menu under the pointer
-  // too, by the rule every page menu's › rows keep (useSubmenuHover), as Notion's.
+  // "속성 편집 ›" and "다음에서 열기 ›" open beside the menu under the pointer too, by the
+  // rule every page menu's › rows keep (useSubmenuHover).
   const hover = useSubmenuHover(submenu?.kind ?? null,
     (kind, row) => setSubmenu({ kind: kind === "properties" ? "properties" : "openIn", row }), () => setSubmenu(null));
   // With the menu open ⌘⇧↵ opens the row in a new tab, whether "새 탭에서 열기"
-  // shows or waits under "다음에서 열기", as Notion's (seen 2026-11-03).
+  // shows or waits under "다음에서 열기".
   useEffect(() => {
     if (!onOpenMode) return undefined;
     const keys = (event: KeyboardEvent) => {
@@ -145,8 +139,6 @@ export function useDatabaseRowViewMenu({
   const opens = onOpenMode ? [
     item("new-tab", t("rowMenu:actions.openInNewTab"), <OpenInNew size="regular" aria-hidden="true" />, later(() => onOpenMode("new_tab")),
       { hint: menuKeyHint("⌘⇧↵"), data: { "data-row-open-in": "new_tab" } }),
-    pageItem && onOpenWindow ? item("new-window", t("rowMenu:actions.openInNewWindow"), <NewWindowIcon size="regular" aria-hidden="true" />,
-      later(onOpenWindow), { data: { "data-row-open-in": "new_window" } }) : null,
     item("side", t("rowMenu:actions.openInSidePeek"), <SidePeekIcon size="regular" aria-hidden="true" />, later(() => onOpenMode("side")),
       { hint: menuKeyHint("⌥Click"), data: { "data-row-open-in": "side" } }),
   ] : [];
@@ -184,10 +176,10 @@ export function useDatabaseRowViewMenu({
   ];
 
   const groups: ReactNode[][] = pageItem ? [
-    // ⌘/ over the row or card alone: Notion's page item menu (seen 2026-11-12) — icon, favorite, name,
-    // properties | the opens | link, duplicate, move, archive, trash | comment, suggesting | presenting here.
+    // ⌘/ over the row or card alone: the page item menu — icon, favorite, name, properties | the opens |
+    // link, duplicate, move, archive, trash | comment, suggesting | presenting here.
     [icon, favoriteLine,
-      // Its "이름 바꾸기", the pencil in a square of every page menu's (Notion's "compose", seen 2026-11-29).
+      // Its "이름 바꾸기", the pencil in a square of every page menu's.
       pageItem.onRename && !readOnly ? item("rename", t("rowMenu:actions.rename"), <ComposeIcon size="regular" aria-hidden="true" />,
         later(pageItem.onRename), { hint: menuKeyHint("⌘⇧R"), data: { "data-row-rename-action": "" } }) : null,
       properties],
@@ -201,7 +193,7 @@ export function useDatabaseRowViewMenu({
   ] : [
     [favoriteLine, icon, properties],
     onViewSettings ? [
-      // A card over a tilted one and an open eye, as Notion's (seen 2026-10-24).
+      // A card over a tilted one and an open eye.
       item("layout", t("databaseView:layout"), <CardLayoutIcon size="regular" aria-hidden="true" />, later(() => onViewSettings("layout")),
         { data: { "data-row-view-settings": "layout" } }),
       item("visibility", t("databaseView:propertyVisibility"), <EyeIcon size="regular" weight="regular" aria-hidden="true" />,

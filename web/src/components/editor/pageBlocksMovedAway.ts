@@ -21,7 +21,7 @@ function linePageId(block: GraphBlock): string {
  * elsewhere — moved by its block's "옮기기", the page's own move window or
  * the sidebar, here or elsewhere — goes from the body the moment the list
  * says so, before the server's answer and the body's read again take its
- * line away, as Notion's line goes at the press (a press answers on the next
+ * line away, at the press (a press answers on the next
  * frame: the line stayed until the body was read again, 330–430 ms on a
  * NAS-class server). A move refused puts the page back in the list, and its
  * line shows again. Only a page seen here first goes: a line whose page the

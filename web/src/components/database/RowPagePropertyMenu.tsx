@@ -14,6 +14,8 @@ import { duplicatedProperty } from "./propertyEditModel";
 import { canDuplicateProperty, canHideWhenEmpty, propertiesAfterDuplicate } from "./rowPropertiesModel";
 import { tableConfigAfterDuplicate } from "./tablePropertyMenuModel";
 import styles from "./RowPagePropertyMenu.module.css";
+import touchStyles from "./RowPagePropertyTouch.module.css";
+import { phoneScreen, touchScreen } from "@/lib/screenKind";
 import { RowPagePropertyPhoneSheet } from "./RowPagePropertyPhoneSheet";
 import { useSidebarLayout } from "@/components/shell/AppShell";
 import { confirmPropertyDeletion } from "./confirmPropertyDeletion";
@@ -23,10 +25,9 @@ import { plainTitleOf } from "@/lib/closedMentions";
 type Panel = "main" | "rename" | "edit" | "new" | "rollupForm";
 
 /** How far a database page's property menus keep from the window's top and
- * foot, its "속성 추가" menu too: Notion's move up by whole pixels till their
- * foot is 11 over the window's, which leaves 10 to 11 (seen 2026-11-14 at
- * 1440×723: feet at 712.9, 712.5 and 712, where most popovers keep 12) —
- * here the middle of that. */
+ * foot, its "속성 추가" menu too: moved up by whole pixels till their foot
+ * is 11 over the window's, which leaves 10 to 11 — here the middle of
+ * that. */
 export const ROW_PAGE_MENU_EDGE = 10.5;
 
 type Visibility = "always" | "whenEmpty" | "hidden";
@@ -41,43 +42,34 @@ function presentation(property: GraphProperty): DbProperty {
 }
 
 /**
- * A property's menu on a database page, as Notion's (seen 2026-10-01):
- * "이름 바꾸기" and "속성 편집" open its settings, the first with its whole
- * name chosen (Notion's, measured in Chrome with no script before the press
- * and one letter typed after it, which took the name's place: 2026-11-15,
- * and again in another tab at another time, a side peek);
- * "댓글" starts a thread on its value; "속성 표시 여부 ›" chooses,
- * in a 180px list beside the menu (seen 2026-10-11), when the page shows it
- * (always, not when empty, never); then "속성 복제" and "속성 삭제". Who
- * can't change the database's properties has "댓글" alone. Escape from a
- * row's settings goes back to this menu with no row lit, ↓ lighting the
- * first, pressed or keyed open (Notion's, seen 2026-11-14 at 1440); a
- * property just made opens on its settings, its whole name chosen, and
- * Escape goes back the same way (seen 2026-11-16 twice, a full page and a side peek). A relation in the layout
- * builder's relations group has Notion's menu for it instead (seen
- * 2026-11-07): "표시 옵션 ›", its name and settings, "레이아웃에 추가" and
- * "속성 삭제", parted by lines.
+ * A property's menu on a database page:
+ * "이름 바꾸기" and "속성 편집" open its settings, the first with its whole name
+ * chosen;
+ * "댓글" starts a thread on its value; "속성 표시 여부 ›" chooses, in a 180px list beside the menu, when the page
+ * shows it (always, not when empty, never) — but for a relation drawn as a page section — then "속성 복제" and "속성 삭제". Who can't change the database's
+ * properties has "댓글" alone. Escape from a row's settings goes back to this menu with no row lit, ↓ lighting
+ * the first, pressed or keyed open; a property just made opens on its settings, its whole name chosen, and
+ * Escape goes back the same way. A relation in the layout builder's relations group has a menu of its own
+ * instead: "표시 옵션 ›", its name and settings, "레이아웃에 추가" and "속성 삭제", parted by lines.
  */
 export function RowPagePropertyMenu({ property, anchor, editing, opened, extraActions = [], layoutRelation, inLayoutBuilder = false, inLayoutList = false,
-  pinned = false, onCustomizeLayout, onComment, onClose }: {
+  pinned = false, section = false, onCustomizeLayout, onComment, onClose }: {
   property: GraphProperty;
   /**
-   * A property of the page layout builder's lists: its settings hold no
-   * "속성 복제" or "속성 삭제", which its menu keeps, as Notion's builder (seen
-   * 2026-12-05 in Chrome 1440 and on the A90's Chrome at 411, a property just
-   * made and one already there); on a phone one just made opens them over the
-   * whole screen, as high as the new property's sheet that made it.
+   * A property of the page layout builder's lists: its settings hold no "속성
+   * 복제" or "속성 삭제", which its menu keeps; on a phone one just made opens them
+   * over the whole screen, as high as the new property's sheet that made it.
    */
   inLayoutBuilder?: boolean;
   /**
    * Opened from its row in the builder's property group list, whose eye says
-   * when the page shows it: no "속성 표시 여부" here, as Notion's (seen
-   * 2026-12-05 in Chrome 1440 and on the A90's Chrome at 411, a builder no
-   * property was made in yet).
+   * when the page shows it: no "속성 표시 여부" here.
    */
   inLayoutList?: boolean;
   /** Opened from its name among the page's pinned properties: no showing or copying rows (usePinnedPropertyMenu). */
   pinned?: boolean;
+  /** Opened from the name over a relation drawn as a page section, which the page shows as its layout places it: no "속성 표시 여부". */
+  section?: boolean;
   /** Opens the page layout builder, the page the menu is on previewed first. */
   onCustomizeLayout?(): void;
   /** The property's name, which the menu opens under, or over where only that side has room. */
@@ -85,9 +77,9 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   editing?: DatabasePropertyEditing;
   /**
    * "new": the property was just made, and the menu opens on its settings, 1px from its row;
-   * "rollupForm": a rollup's value was pressed, and its small form opens by the value, as Notion's (seen 2026-11-06).
+   * "rollupForm": a rollup's value was pressed, and its small form opens by the value.
    */
-  /** "redo": opened by a ⌘⇧Z making the property again, no row lit (Notion's, seen 2026-11-11). */
+  /** "redo": opened by a ⌘⇧Z making the property again, no row lit. */
   opened?: "new" | "rollupForm" | "redo";
   /** Rows after "속성 편집" where the menu is open: the layout builder's "레이아웃에 추가". */
   extraActions?: readonly { key: string; label: string; icon: ReactNode; disabled?: boolean; run(): void }[];
@@ -102,8 +94,11 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   onComment?(): void;
   onClose(): void;
 }) {
-  const { t } = useTranslation(["rowProperties", "tableView", "pageLayout"]);
+  const { t } = useTranslation(["rowProperties", "tableView", "pageLayout", "common"]);
   const [panel, setPanel] = useState<Panel>(opened === "new" || opened === "rollupForm" ? opened : "main");
+  // On a touch screen wider than a phone's, its settings stand under a head of their own (RowPagePropertyTouch.module.css).
+  const [wideTouch] = useState(() => touchScreen() && !phoneScreen());
+  const settingsPanel = panel === "edit" || panel === "rename" || panel === "new";
   // "속성 표시 여부 ›" opens its choices beside the row.
   const [visibilityRow, setVisibilityRow] = useState<HTMLElement | null>(null);
   // "표시 옵션 ›" of a layout's relation opens its two ways beside the row.
@@ -112,12 +107,10 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   const [returned, setReturned] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   // Opened from its name, pressed or keyed, the name keeps the focus while
-  // the menu is open, the keys moving the menu's light from it, as Notion's.
-  // Measured 2026-11-14 at 1440 dark, right after each action
-  // (document.activeElement, getSelection(), then one typed letter):
-  // pressed — the name, not :focus-visible, no selection; ↓ — still the
-  // name, now ringed, "이름 바꾸기" lit; "x" — went nowhere, name and menu as
-  // they were; Escape — the menu gone, the name keeping focus and ring. A
+  // the menu is open, the keys moving the menu's light from it: pressed, the
+  // name keeps it with no ring and no selection; ↓ rings the name and lights
+  // "이름 바꾸기"; a letter goes nowhere, name and menu as they were; Escape
+  // closes the menu, the name keeping focus and ring. A
   // property just made, a rollup's form and one made again by ⌘⇧Z keep the
   // keys in the menu, as does the menu come back to from a row's settings.
   const [name] = useState(() => {
@@ -127,20 +120,19 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   });
   const nameRef = useRef(name);
   const shown = presentation(property);
-  // Its "속성 표시 여부" choices: "비어있을 때 숨기기" only where it can be empty, as Notion's leaves it out (canHideWhenEmpty).
+  // Its "속성 표시 여부" choices: "비어있을 때 숨기기" only where it can be empty (canHideWhenEmpty).
   const visibilityChoicesOf = (prop: DbProperty) => (["always", "whenEmpty", "hidden"] as const)
     .filter((value) => value !== "whenEmpty" || canHideWhenEmpty(prop, (editing?.properties ?? []).map(presentation)))
     .map((value) => ({ value, label: value === "always" ? t("rowProperties:visibilityAlways")
       : value === "whenEmpty" ? t("rowProperties:visibilityWhenEmpty") : t("rowProperties:visibilityHidden") }));
   const fixed = property.type === "title";
-  // On a phone it is Notion's sheet (RowPagePropertyPhoneSheet); a rollup's small form stays by its value.
+  // On a phone it is a sheet (RowPagePropertyPhoneSheet); a rollup's small form stays by its value.
   const phoneSheet = useSidebarLayout(true).phone && opened !== "rollupForm";
 
   // The menu is a layer over the page: Escape goes back to its first panel,
   // then closes it, and a press outside it closes it. A property just made
   // opens on its settings, and Escape there goes back to the menu as from
-  // "속성 편집" (Notion's, seen 2026-11-14 on a row page); a rollup's small
-  // form closes at once.
+  // "속성 편집"; a rollup's small form closes at once.
   const { zIndex } = useOverlayLayer(!phoneSheet, {
     kind: "menu", ref: menuRef,
     onEscape: () => {
@@ -152,25 +144,17 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   // 1px under the name, or over it where only that side has room for it
   // whole (1px over it); with room on neither, under it moved up into the
   // window over it, as its panels change size — its settings opened from a
-  // name low in the window (Notion's, seen 2026-11-14 at 1440×723: under a
-  // name at 329..363 the menu at 364, its 455-high settings at 258..713;
-  // over a name at 628 the menu and its settings with their foot at 627).
+  // name low in the window.
   // A rollup's small form covers its value from the value's top, or stands
-  // right over it near the foot, as Notion's (seen 2026-11-11 in a side
-  // peek: form top, or form foot, 1px above the value). The menu and its
-  // panels are at most 80% of the window high, scrolling past that (Notion's,
-  // seen 2026-11-14 in a 723 window: "속성 편집 › 유형" 578 high at 134..712).
+  // right over it near the foot. The menu and its panels are at most 80% of
+  // the window high, scrolling past that.
   const rollupForm = opened === "rollupForm";
   const placed = popoverPlacementStyle(usePopoverPlacement(menuRef,
     (size, viewport) => rollupForm
       ? placeAround({ ...anchor, top: anchor.top - 1, bottom: anchor.top - 1 }, size, viewport, { gap: 0, minHeight: 160 })
       : placeAround(anchor, size, viewport, { gap: 1, minHeight: 160, whole: true, marginY: ROW_PAGE_MENU_EDGE, cap: viewport.height * 0.8 }), [anchor, panel], undefined, false));
-  // Settings opened by a press keep the keys in the menu, as Notion's do, so
-  // Escape goes back to its first panel: the list closing hands the focus
-  // back to the name under it, which is outside the menu. Back on the list,
-  // the keys stay in it for the arrows. Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440, a side peek:
-  // "속성 편집" pressed, the name not focused and "z" went nowhere, Escape back to the first panel; Notion's
-  // focus on <body>, Leafen's on the menu (next key the same).
+  // Settings opened by a press keep the keys in the menu, so Escape goes back to its first panel: the list closing hands the focus back to the name
+  // under it, which is outside the menu. Back on the list, the keys stay in it for the arrows.
   useEffect(() => {
     if (panel !== "edit" && !(panel === "main" && returned)) return;
     const frame = window.requestAnimationFrame(() => {
@@ -179,14 +163,11 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
     });
     return () => window.cancelAnimationFrame(frame);
   }, [panel, returned]);
-  // A rollup's form rings none of its choices, as Notion's (seen 2026-11-11
-  // in a side peek, pressed or opened with Enter). Pressed open, the keys stay
-  // on the pressed value: a typed letter lands nowhere and rings it, Escape
-  // closes the form and Tab closes it too, going on past the value, as
-  // Notion's (a side peek, measured twice on 2026-11-15 in Chrome 1440 in
-  // different tabs, no script before the press, the screen and one typed
-  // letter after it). Opened with Enter it takes the keys on itself, Tab
-  // going on to its choices (seen 2026-11-11).
+  // A rollup's form rings none of its choices. Pressed open, the keys stay on
+  // the pressed value: a typed letter lands nowhere and rings it, Escape
+  // closes the form and Tab closes it too, going on past the value (a side
+  // peek). Opened with Enter it takes the keys on itself, Tab going on to its
+  // choices.
   const [rollupKeyed] = useState(() => opened === "rollupForm" && keyCameLast());
   useLayoutEffect(() => {
     if (rollupKeyed) menuRef.current?.focus({ preventScroll: true });
@@ -224,7 +205,7 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
     onClose();
   }
 
-  // The menu closes and the window asks, as Notion's does (seen 2026-10-06).
+  // The menu closes and the window asks.
   async function remove() {
     const deleteProperty = editing?.onDeleteProperty;
     if (!editing || !deleteProperty) return;
@@ -241,10 +222,9 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
 
   type Row = { key: string; label: string; icon?: ReactNode; next?: boolean; disabled?: boolean; danger?: boolean;
     checked?: boolean; back?: boolean; data: Record<string, string>; run(): void };
-  // Notion's groups (seen 2026-11-06, and 2026-11-16 at 1440 on a full page
-  // and in a side peek): naming, settings and "댓글", then showing, copying
-  // and deleting, then the layout builder, parted by lines; in the builder
-  // "레이아웃에 추가" a group of its own between them (seen 2026-12-05).
+  // The groups: naming, settings and "댓글", then showing, copying and
+  // deleting, then the layout builder, parted by lines; in the builder
+  // "레이아웃에 추가" a group of its own between them.
   const GROUP_OF: Record<string, number> = { addToLayout: 1, visibility: 2, duplicate: 2, delete: 2, layout: 3 };
   const groupOf = (key: string) => GROUP_OF[key] ?? 0;
   const visibility = visibilityOf(property);
@@ -263,20 +243,20 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
       action("edit", t("tableView:editProperty"), <PropertiesIcon size="regular" />, () => setPanel("edit"), { disabled: !editing.writable }),
       ...extraActions.map((extra) => action(extra.key, extra.label, extra.icon, () => { onClose(); extra.run(); }, { disabled: extra.disabled }))] : []),
     ...(onComment ? [action("comment", t("rowProperties:comment"), <CommentIcon size="regular" />, () => { onClose(); onComment(); })] : []),
-    ...(editing && !fixed && !pinned && !inLayoutList ? [action("visibility", t("rowProperties:propertyVisibility"), <EyeSlashIcon size="regular" weight="regular" />,
+    ...(editing && !fixed && !pinned && !inLayoutList && !section ? [action("visibility", t("rowProperties:propertyVisibility"), <EyeSlashIcon size="regular" weight="regular" />,
       () => setVisibilityRow(rowOf("visibility")),
       { next: true, disabled: !editing.writable })] : []),
     ...(editing && !fixed && !pinned && canDuplicateProperty(shown) ? [action("duplicate", t("rowProperties:duplicateProperty"), <Copy size="regular" />, duplicate,
       { disabled: !editing.writable })] : []),
     ...(editing && !fixed && editing.onDeleteProperty ? [action("delete", t("rowProperties:deleteProperty"), <Trash size="regular" />, remove,
       { danger: true, disabled: !editing.writable })] : []),
-    // Notion's last row (seen 2026-10-01): the database's page layout builder.
+    // The last row: the database's page layout builder.
     ...(editing?.writable && onCustomizeLayout ? [action("layout", t("rowProperties:customizeLayout"), <PageLayoutIcon size="regular" />, () => {
       onClose();
       onCustomizeLayout();
     })] : []),
   ];
-  // A layout's relation (Notion's, seen 2026-11-07): a line under "표시 옵션", before "레이아웃에 추가" and before "속성 삭제".
+  // A layout's relation: a line under "표시 옵션", before "레이아웃에 추가" and before "속성 삭제".
   const parted = (row: Row, index: number) => index > 0 && (layoutRelation ? ["rename", "addToLayout", "delete"].includes(row.key)
     : groupOf(row.key) !== groupOf(rows[index - 1].key));
   const menuPanel = panel === "main";
@@ -317,8 +297,8 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   }, [fromName, name]);
 
   if (phoneSheet) {
-    // Notion's phone groups (seen 2026-11-11), the menu's: naming, settings and "댓글"; the builder's "레이아웃에
-    // 추가" (seen 2026-12-05); showing, copying and deleting; the layout builder.
+    // The phone groups, the menu's: naming, settings and "댓글"; the builder's "레이아웃에 추가"; showing,
+    // copying and deleting; the layout builder.
     const visibilityChoices = visibilityChoicesOf(shown);
     return (
       <RowPagePropertyPhoneSheet propertyId={property.id} title={property.name} settingsTitle={t("tableView:editProperty")}
@@ -333,7 +313,7 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
             onChoose: (display: string) => { layoutRelation.onDisplay(display as "section" | "minimized"); onClose(); } }] : []),
         ]}
         settingsOpen={panel === "rename" || panel === "edit" || panel === "new"} onSettings={(open) => setPanel(open ? "edit" : "main")}
-        // Its name isn't focused, so no keyboard rises over the settings (Notion's "이름 바꾸기", seen 2026-11-11); a new one's is chosen whole.
+        // Its name isn't focused, so no keyboard rises over the settings; a new one's is chosen whole.
         settings={editing ? <DatabasePropertyEditPanel property={property} editing={editing} rowPage layoutCard={inLayoutBuilder} layoutBuilder={inLayoutBuilder}
           focusName={panel === "new" ? "select" : false} onClose={onClose} /> : null}
         onClose={onClose} />
@@ -342,10 +322,9 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
   return createPortal(
     <div {...(menuPanel ? menu.menuProps : { role: "dialog", "aria-label": t("rowProperties:propertyOptions", { name: property.name }) })}
       ref={menuRef} className={styles.menu} data-row-property-menu={property.id} data-row-menu-variant="property" data-panel={panel}
-      // Its rows the keys light ring none, as Notion's keeps the focus on the
-      // page, not in the menu (seen 2026-11-14 at 1440: ↓ shaded "이름 바꾸기"
-      // and "속성 편집", opened or come back to); the menu itself keeps the
-      // focus here, which a row's settings handing it back left on the page.
+      data-wide-touch={wideTouch && settingsPanel ? "" : undefined}
+      // Its rows the keys light ring none; the menu itself keeps the focus
+      // here, which a row's settings handing it back left on the page.
       data-ringless={menuPanel || undefined}
       tabIndex={panel === "rollupForm" || panel === "edit" || menuPanel ? -1 : undefined}
       style={{ ...placed, zIndex }}>
@@ -367,6 +346,15 @@ export function RowPagePropertyMenu({ property, anchor, editing, opened, extraAc
           </>}
         </NativeMenuItem>
       )}</Fragment>)}
+      {wideTouch && settingsPanel && editing ? (
+        // "속성 편집" over them and "완료" at its end, which goes back to the menu as Escape does.
+        <div className={touchStyles.head} data-property-settings-head>
+          <span aria-hidden="true" />
+          <strong className={touchStyles.title}>{t("tableView:editProperty")}</strong>
+          <span className={touchStyles.end}><button type="button" className={touchStyles.done} data-property-settings-done
+            onClick={() => { setReturned(true); setPanel("main"); }}>{t("common:actions.done")}</button></span>
+        </div>
+      ) : null}
       {!menuPanel && editing ? (
         <DatabasePropertyEditPanel property={property} editing={editing} rowPage layoutCard={inLayoutBuilder} layoutBuilder={inLayoutBuilder}
           focusName={panel === "new" || panel === "rename" ? "select" : false} rollupForm={panel === "rollupForm"} onClose={onClose} />

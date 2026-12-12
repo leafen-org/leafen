@@ -4,10 +4,9 @@ export type RecentTimeStep =
   | { step: "date"; date: string };
 
 /**
- * How long ago a time was, in the steps Notion's recent times take (its
- * timeUtils, read 2026-11-16 — its top bar's "1일 전 편집", its updates
- * tab's "1일 전" and its search results' "편집 시간: 1일 전" all come from
- * it): a time in another calendar year by its date with the year, from three
+ * How long ago a time was, one rule for the top bar's "1일 전 편집", the
+ * updates tab's "1일 전" and the search results' "편집 시간: 1일 전": a time
+ * in another calendar year by its date with the year, from three
  * whole days by its month and day ("11월 11일"), one or two days, hours or
  * minutes ago in those, else now. `withYear` dates always with the year.
  */

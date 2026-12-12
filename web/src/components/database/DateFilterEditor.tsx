@@ -37,9 +37,9 @@ export function isDateFilterProperty(property: DbProperty) {
 }
 
 /**
- * Whether a date filter's head names its date part ("시작일 ˅"): a date's, a
- * formula's date or a rollup's date range, with a day to compare; a rollup's
- * earliest or latest day is one day and shows its name (Notion's, seen 2026-11-11).
+ * Whether a date filter's head names its date part ("시작일 ˅"): a date's, a formula's
+ * date or a rollup's date range, with a day to compare; a rollup's earliest or
+ * latest day is one day and shows its name.
  */
 export function dateFilterShowsPart(property: DbProperty, operator: FilterOperator) {
   return property.type === "date" && !(property.config as { dateFilterOneDay?: boolean } | undefined)?.dateFilterOneDay
@@ -47,10 +47,9 @@ export function dateFilterShowsPart(property: DbProperty, operator: FilterOperat
 }
 
 /**
- * The change a date filter's new operator makes, as Notion's (seen
- * 2026-10-01 and 2026-11-11, desktop and phone): a day stays between the day
- * operators, "오늘 기준" starts at this week, and "범위 내" starts empty. Into
- * a day from "오늘 기준" or "범위 내" a pill's day starts empty, as a desktop
+ * The change a date filter's new operator makes: a day stays between the day
+ * operators, "오늘 기준" starts at this week, and "범위 내" starts empty. Into a
+ * day from "오늘 기준" or "범위 내" a pill's day starts empty, as a desktop
  * conditional colour's, and a rule's (`rule`: an advanced filter's, and on a
  * phone a conditional colour's too) is "오늘"; from "비어 있음" either starts
  * empty.
@@ -86,9 +85,8 @@ function dateFilterDayText(key: unknown) {
 }
 
 /**
- * What a date filter's pill says after the colon, as Notion's (seen
- * 2026-10-01): "10월 7일", "이전 10월 7일", "10월 5일 → 10월 9일", "시작일
- * 10월 5일", "이번 주", "지난 3 주", "비어 있음".
+ * What a date filter's pill says after the colon: "10월 7일", "이전 10월
+ * 7일", "10월 5일 → 10월 9일", "시작일 10월 5일", "이번 주", "지난 3 주", "비어 있음".
  */
 export function dateFilterSummary(filter: ViewFilter, property: DbProperty): string {
   const operator = effectiveFilterOperator(property, filter.operator);
@@ -112,12 +110,11 @@ export function dateFilterSummary(filter: ViewFilter, property: DbProperty): str
 }
 
 /**
- * A date filter's value under its editor's head, as Notion's (seen
- * 2026-10-01): a day field (or two for "범위 내") or the relative date
- * (지난·다음·이번, a count, a unit), then a month calendar, Sunday first,
- * marking the chosen days, and under a relative date a note that the filter
- * follows today's date. Picking a day in the calendar sets it; for a range, its
- * ends in turn (useRangePick).
+ * A date filter's value under its editor's head: a day field (or two for "범위
+ * 내") or the relative date (지난·다음·이번, a count, a unit), then a month calendar,
+ * Sunday first, marking the chosen days, and under a relative date a note that
+ * the filter follows today's date. Picking a day in the calendar sets it; for a
+ * range, its ends in turn (useRangePick).
  */
 export function DateFilterValue({ filter, property, onChange }: {
   filter: ViewFilter;
@@ -141,11 +138,10 @@ export function DateFilterValue({ filter, property, onChange }: {
     );
   }
   if (operator === "is_between") return <DateRangeFilterValue filter={filter} property={property} onChange={onChange} />;
-  // A day named from today shows its words in the same field, which then
-  // takes no typing and no "ⓧ", its day in the calendar and under it the note
-  // that the filter follows today's date; the field's ⌄ chooses one, and while
-  // the field holds a typed or set day its "ⓧ" is before the ⌄ (Notion's, seen
-  // 2026-11-11, 2026-11-12, 2026-11-16 and 2026-11-22 at 1440 dark, dpr 2).
+  // A day named from today shows its words in the same field, which then takes
+  // no typing and no "ⓧ", its day in the calendar and under it the note that
+  // the filter follows today's date; the field's ⌄ chooses one, and while the
+  // field holds a typed or set day its "ⓧ" is before the ⌄.
   const named = isRelativeFilterDay(filter.value);
   const day = named ? relativeFilterDay(filter.value, today()) ?? "" : typeof filter.value === "string" ? dateKey(filter.value) : "";
   return (
@@ -172,10 +168,9 @@ export function DateFilterValue({ filter, property, onChange }: {
 export type RangeEnd = "start" | "end";
 
 /**
- * A day picked in a range's calendar, as Notion's (seen 2026-11-12, desktop
- * and phone): it sets the end due, keeping the other, and the other end
- * comes due; a day past the other end (before the start, after the end) is
- * not taken.
+ * A day picked in a range's calendar: it sets the end due, keeping the
+ * other, and the other end comes due; a day past the other end (before the
+ * start, after the end) is not taken.
  */
 export function pickRangeDay(range: { start?: string; end?: string }, due: RangeEnd, day: string) {
   if (rangeDayClosed(range, due, day)) return null;
@@ -189,11 +184,7 @@ function rangeDayClosed(range: { start?: string; end?: string }, due: RangeEnd |
 /**
  * The end a range's calendar sets next and the pick that sets it, kept while the editor is open: the start as it
  * opens, whatever it holds; a field taking the focus makes its end due, and a field's "ⓧ" leaves it as it was,
- * emptying that field alone — in the quick filter, a rule's range window and the phone's sheet alike (Notion's,
- * seen 2026-12-02: in Chrome in two tabs at different times, a start picked and its "ⓧ" left the ring on "종료일"
- * and the day picked next was the end; on a 402pt phone the same, its fields unringed and no keyboard raised by a
- * pick; a range of a start alone, opened again, took the next day picked as its start, on the phone in two tabs
- * and in Chrome's quick filter, its start ringed with the caret).
+ * emptying that field alone — in the quick filter, a rule's range window and the phone's sheet alike.
  */
 export function useRangePick(range: { start?: string; end?: string }, write: (next: { start?: string; end?: string }) => void) {
   const [due, setDue] = useState<RangeEnd>("start");
@@ -208,10 +199,7 @@ export function useRangePick(range: { start?: string; end?: string }, write: (ne
 
 /**
  * "범위 내": its two fields side by side, then the month (DateFilterValue). Its fields write their days
- * "2026/12/07", typed in any form or picked, in every language, as Notion's filter (seen 2026-12-02 twice:
- * "2026.12.20", "2026년 12월 3일" and a picked day became "2026/12/20", "2026/12/03", "2026/12/25"; its
- * filter's range fields take that one desktop format, where a rule's range window and a day field write the
- * medium date, as these do (DateRangeFilterField)).
+ * "2026/12/07", typed in any form or picked, in every language.
  */
 function DateRangeFilterValue({ filter, property, onChange }: { filter: ViewFilter; property: DbProperty; onChange(patch: Partial<ViewFilter>): void }) {
   const labels = dateFilterLabels();
@@ -224,9 +212,7 @@ function DateRangeFilterValue({ filter, property, onChange }: { filter: ViewFilt
   const { due, setDue, pick } = useRangePick(range, write);
   // The field of the end the calendar sets next is ringed as a focused one, the focus there or not, and a day
   // picked gives that field the caret at its text's end (not on a touch screen, whose keyboard it would raise);
-  // "ⓧ" lets the caret go and leaves the ring where it was (Notion's, seen 2026-12-02 in two tabs at different
-  // times, judged after each press by the screen and one typed letter: a start picked, the letter went into
-  // "종료일"; an end picked, into "시작일"; after "ⓧ" it went nowhere, the ring still on the end due).
+  // "ⓧ" lets the caret go and leaves the ring where it was.
   const valueRef = useRef<HTMLDivElement>(null);
   const pickDay = (day: string) => {
     const next = pickRangeDay(range, due, day);
@@ -243,8 +229,8 @@ function DateRangeFilterValue({ filter, property, onChange }: { filter: ViewFilt
     <div ref={valueRef} className={styles.value} data-date-filter-value="range">
       <div className={styles.range}>
         {/* Each with its "ⓧ" while it holds text, which empties it and its end and lets the caret go; Enter in the
-            start gives the caret to the end once its words read (Notion's, seen 2026-12-02 twice); words that read as
-            no day keep it in the start, marked (2026-12-08 twice). */}
+            start gives the caret to the end once its words read; words that read as no day keep it in the start,
+            marked. */}
         <span className={rangeStyles.rangeEnd} data-range-part="start" data-due={due === "start" ? "" : undefined} data-field-box="">
           <DateTextInput className={rangeStyles.rangeInput} value={range.start ?? ""} placeholder={labels.parts.start} onFocus={() => setDue("start")}
             dateFormat="year_month_day" ariaLabel={labels.rangeStartFor(property.name)} clear={{ row: true }}
@@ -262,18 +248,17 @@ function DateRangeFilterValue({ filter, property, onChange }: { filter: ViewFilt
 }
 
 /**
- * A month of days, from the week's first day, as Notion's filter calendar (seen
- * 2026-10-01): its month and ‹ › at the top, six weeks of 28px days, each in
- * a 32px place that takes no press, the first and last marked days filled
- * and those between tinted; one only shown opens on its first marked day's
- * month.
+ * A month of days, from the week's first day: its month and ‹ › at the top, six
+ * weeks of 28px days, each in a 32px place that takes no press, the first and
+ * last marked days filled and those between tinted; one only shown opens on its
+ * first marked day's month.
  */
 export function DateFilterCalendar({ start, end, due, onPick, phone, month }: {
   start?: string; end?: string; onPick?(day: string): void;
-  /** A range's end set next: the days past its other end are dim and take no press, and the other end, set last, is drawn lighter (Notion's, seen 2026-11-12). */
+  /** A range's end set next: the days past its other end are dim and take no press, and the other end, set last, is drawn lighter. */
   due?: RangeEnd;
-  /** In a phone's sheet: the card's 36px days on a 44px grid, today a red circle, its weekdays a 44px row (Notion's, seen 2026-10-23 and 2026-11-11),
-   * its month and "‹ ›" in boxes of their own placed in the head as Notion's caption (DateFilterPhoneCalendar.module.css). */
+  /** In a phone's sheet: the card's 36px days on a 44px grid, today a red circle, its weekdays a 44px row, its month and "‹ ›" in boxes of their own
+   * placed in the head (DateFilterPhoneCalendar.module.css). */
   phone?: boolean;
   /** The month the person left it at, kept by its owner while the calendar is closed (the search's date menu): shown
    * over the rules below, its days marked or not, until the owner lets it go; `onMove` hears each move of its
@@ -283,10 +268,10 @@ export function DateFilterCalendar({ start, end, due, onPick, phone, month }: {
   const { t } = useTranslation("propertyCell");
   const labels = dateFilterLabels();
   const [focused, setFocused] = useState(() => month?.moved ?? readCivilDate(start ?? "") ?? civilDate(new Date()));
-  // Its first day moved — "이번" turned "지난" — the month shown moves to it (Notion's, seen 2026-11-06); with
-  // no day marked any more — a condition switched to one that starts empty, its day or a range's both ends
-  // cleared — it goes back to today's month (Notion's, seen 2026-12-03 in two tabs at different times), and a
-  // range's start cleared with its end still set leaves it where it is. Set as it draws: the old month never shows.
+  // Its first day moved — "이번" turned "지난" — the month shown moves to it; with no day marked any more — a condition
+  // switched to one that starts empty, its day or a range's both ends cleared — it goes back to today's month, and
+  // a range's start cleared with its end still set leaves it where it is. Set as it draws: the old month never
+  // shows.
   const [shown, setShown] = useState({ start, end });
   if (shown.start !== start || shown.end !== end) {
     setShown({ start, end });
@@ -316,12 +301,12 @@ export function DateFilterCalendar({ start, end, due, onPick, phone, month }: {
         "data-mark": start && end && key >= start && key <= end
           ? key === start ? "start" : key === end ? "end" : "between" : key === start || key === end ? "start" : undefined,
         "data-single": start === end && key === start ? "true" : undefined,
-        // A range with one end picked so far marks that end alone (Notion's phone, seen 2026-11-11).
+        // A range with one end picked so far marks that end alone.
         "data-lone": (start ? !end && key === start : Boolean(end) && key === end) ? "true" : undefined,
         // The end set last is the lighter box: the end until the start is
-        // picked again, and a relative date's end (Notion's, seen 2026-11-12).
+        // picked again, and a relative date's end.
         "data-picked": start !== end && key === (due === "end" ? start : end) ? "true" : undefined,
-        // A relative date's calendar, only shown, grays the days after its range (Notion's, seen 2026-11-06).
+        // A relative date's calendar, only shown, grays the days after its range.
         "data-after-range": !onPick && end && key > end ? "true" : undefined,
       }; }} />
   </div>;

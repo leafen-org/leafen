@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "在 Notion 中",
     "items": [
-      "開啟 app.notion.com/developers/connections（Notion 開發人員工具中的「Developer connections」）；若 Notion 要求登入，請登入。",
-      "如果清單中已有你先前為 Leafen 建立的連接，請直接開啟它，不要建立新的連接（不再使用的連接可在其頁面的「危險區域」中刪除）。否則請點擊「新增連接」，在「連接名稱」中輸入 Leafen 之類的名稱，將「驗證方法」保持為「API 權杖」，若系統要求選擇要移動的工作空間，請選擇該工作空間，然後點擊「建立連接」。建立連接即表示你同意 Notion 的開發人員條款。",
-      "在該連接的頁面中開啟「內容存取權限」，點擊「編輯存取權限」，選擇要移動的頂層頁面，然後點擊「儲存」。其下的頁面也會一併移動。",
-      "回到「設定」，在「功能」下勾選「讀取內容」和「讀取留言」（若不勾選「讀取留言」，就不會匯入留言）。Leafen 只會讀取，因此「更新內容」、「插入內容」和「插入留言」可以保持關閉。在「使用者功能」下，選擇「讀取使用者資訊（包括電子郵件地址）」（這樣 Notion 人員就能透過電子郵件與 Leafen 成員配對，並可被邀請）。然後使用「API 權杖」旁的複製按鈕複製權杖（ntn_…）。"
+      "開啟 app.notion.com/developers/connections（Notion 開發人員工具中的「開發人員連接」），若要求登入 Notion 就登入。",
+      "如果清單中已有你先前為 Leafen 建立的連接，請直接開啟它，不必新建（不再使用的連接可在其頁面的「危險區域」中刪除）。否則請按一下「新增連接」，在「連接名稱」中輸入例如 Leafen 的名稱，「驗證方法」保留「API 權杖」，若詢問要移動的工作空間就選擇，然後按一下「建立連接」。建立連接即表示你同意 Notion 的開發人員條款。",
+      "在該連接的頁面上，開啟「內容存取權限」並按一下「編輯權限」。在開啟的視窗中，頁面會分成幾個群組（你的團隊協作區、與你共用的頁面、你的私人頁面）：逐一展開每個群組，勾選要移動的最上層頁面，然後按一下「儲存」。其下的頁面會一併帶入。",
+      "回到「設定」，在「功能」下勾選「讀取內容」和「讀取留言」（若沒有「讀取留言」，留言就不會匯入）。Leafen 只會讀取，因此「更新內容」、「插入內容」和「插入留言」可以保持關閉。在「使用者功能」下，選擇「讀取使用者資訊（包括電子郵件地址）」（這樣 Notion 的人員就會依電子郵件對應到 Leafen 成員，並可受邀）。然後按一下「API 權杖」旁的複製按鈕，複製權杖（ntn_…）。"
     ],
     "token": "接著把權杖填入下方的「Notion API 權杖」欄位。"
   },
@@ -96,7 +96,7 @@
     "back": "返回",
     "next": "繼續",
     "needCredentialHint": "輸入 Notion 權杖或選取已儲存的連接以繼續。",
-    "serverRunningHint": "你可以關閉此視窗。匯入會繼續進行，並顯示在「已完成」下方。",
+    "serverRunningHint": "你可以關閉此視窗。匯入作業會繼續執行，結束或停止時會通知你的收件匣。",
     "serverRunnerStatus": "Leafen 正在伺服器上處理此匯入。關閉或重新載入此分頁不會暫停匯入。",
     "chooseRoots": "選擇要移動的內容"
   },
@@ -154,10 +154,14 @@
     "summary_other": "{{count}} 個 Notion 區塊未完整匯入。",
     "propertySummary_other": "{{count}} 個 Notion 資料庫屬性未完整匯入。",
     "viewSummary_other": "{{count}} 個 Notion 資料庫瀏覽模式未完整匯入。",
+    "viewDatabasesSummary_other": "有 {{count}} 個 Notion 資料庫的瀏覽模式未能完整匯入。",
+    "viewMixedSummary": "部分 Notion 資料庫的瀏覽模式未能完整匯入。",
     "hint": "請先將這些頁面與 Notion 中的原始版本比對，再刪除 Notion 裡的任何內容。",
     "toolSummary_other": "{{count}} 個區塊未完整匯入。",
     "toolPropertySummary_other": "{{count}} 個資料庫屬性未完整匯入。",
     "toolViewSummary_other": "{{count}} 個資料庫瀏覽模式未完整匯入。",
+    "toolViewDatabasesSummary_other": "有 {{count}} 個資料庫的瀏覽模式未能完整匯入。",
+    "toolViewMixedSummary": "部分資料庫的瀏覽模式未能完整匯入。",
     "toolInReport": "匯入報告中列出了這些頁面。在 {{name}} 中刪除任何內容前，請先將它們與原始版本比對。",
     "toolHint": "在 {{name}} 中刪除任何內容前，請先將這些頁面與 {{name}} 中的原始版本比對。",
     "untitledPage": "無標題頁面",
@@ -258,6 +262,8 @@
       "templateUnnamed": "範本",
       "why": {
         "unsupported_block_type": "Leafen 沒有這種區塊類型，已略過",
+        "block_not_given": "Notion 不將內容提供給連接的區塊，因此略過",
+        "block_not_given_remake": "已略過，因為 Notion 不將內容提供給連接；請用 Leafen 中同類型的區塊重新建立。",
         "block_content_invalid": "無法讀取或保留，已略過",
         "block_setting_omitted": "匯入時缺少圖示、顏色等設定",
         "title_shortened": "標題過長，結尾已截斷",
@@ -344,6 +350,9 @@
     "moveTitle": "匯入 Leafen 檔案",
     "moveRefused": "無法讀取 Leafen 檔案。請從 Leafen 重新匯出後再試一次。",
     "moveRefusedWhy": "無法讀取 Leafen 檔案 — {{detail}}。請從 Leafen 重新匯出後再試一次。",
+    "notLeafenFile": "此 ZIP 不是 Leafen 檔案。如果這是其他應用程式匯出的檔案，請將它放到「匯入」上方的「{{box}}」中。",
+    "fileDamaged": "此 Leafen 檔案已損毀，或曾被其他程式重新壓縮，因此無法讀取。請選擇 Leafen 匯出時的原檔，或從 Leafen 重新匯出。",
+    "fileStopped": "Leafen 在匯入此檔案時停止。請重新嘗試。",
     "moveEarlierFailed": "無法載入先前從 Leafen 檔案匯入的內容",
     "newWorkspace": "建立新的工作空間",
     "sourceName": "Leafen 檔案",
@@ -396,6 +405,7 @@
   },
   "tabs": {
     "browse": "探索",
+    "running_other": "{{count}} 個進行中",
     "completed": "已完成"
   },
   "browse": {
@@ -464,6 +474,7 @@
     "loading": "匯入項目載入中…",
     "loadFailed": "無法載入匯入記錄",
     "empty": "尚無已完成的匯入項目",
+    "runningTitle": "進行中",
     "open": "打開",
     "report": "報告",
     "status": {
@@ -480,6 +491,7 @@
     "migration": "Notion 匯入",
     "rerun": "再次匯入變更",
     "rerunTakes": "約 {{time}} — 會從頭重新讀取 Notion，只變更有所變動的部分；未變動的內容會保留原本的編輯時間和編輯者。",
+    "rerunTakesUnderMinute": "不到一分鐘 — 會從頭重新讀取 Notion，只變更有所變動的內容；未變動的部分會保留其編輯時間和編輯者。",
     "rootsMore_other": "還有其他 {{count}} 個",
     "rerunning": "再次匯入中…",
     "toolMigration": "從{{name}}匯入",
@@ -574,7 +586,7 @@
     "phaseChangesLater": "上次完成的移動（{{time}}）之前的內容都在這裡；讀取結束後，只會變更 Notion 中有所變動的內容。",
     "tally": "新建 {{made}} 個 · 已變更 {{changed}} 個 · 維持原樣 {{kept}} 個",
     "openReport": "打開匯入報告",
-    "closeAnytime": "你可以關閉此視窗。匯入會繼續進行，並顯示在「已完成」底下。",
+    "closeAnytime": "你可以關閉此視窗。匯入作業會繼續執行，結束或停止時會通知你的收件匣。",
     "stopped": "匯入已停止。",
     "stoppedAt": "在「{{stage}}」階段停止。",
     "openStopped": "打開停止的位置",
@@ -603,6 +615,9 @@
     "draftFailed": "無法準備匯入，請重新嘗試。",
     "done": "匯入完成",
     "moved": "已移動頁面 {{pages}} · 資料庫 {{databases}} · 列 {{rows}}",
+    "movedPlanned": "計畫包含頁面 {{pages}} · 資料庫 {{databases}} · 列 {{rows}}。",
+    "movedFewer": "比計畫少的部分，是 Notion 沒有提供給此次執行的內容：掃描後在 Notion 中遭刪除或移動，或是未與此連接共用的來源。",
+    "movedMore": "比計畫多的部分，是此次執行在掃描之外找到的內容：它會讀取列的內文，從中找到了掃描沒找到的頁面和資料庫，或是掃描後才在 Notion 中建立的。",
     "commentsUnavailable": "Notion 未提供留言，因此留言未移動。",
     "commentsUnreadable_other": "Notion 未提供 {{count}} 個頁面或區塊的留言，因此這些留言未移動。",
     "filesSkipped_other": "{{count}} 個檔案留在 Notion。",
@@ -643,7 +658,7 @@
   "window": {
     "title": "從 Notion 移動",
     "lead": "將你的 Notion 頁面和資料庫移動到 Leafen",
-    "leadInto": "將你的 Notion 頁面和資料庫移動到 {{workspace}} 工作空間"
+    "leadInto": "將你的 Notion 頁面和資料庫移入 {{workspace}}"
   },
   "plan": {
     "show": "查看計畫",
@@ -700,6 +715,9 @@
     "stagingName": "正在從 {{name}} 移動",
     "bundleRefused": "無法匯入組合包。請在應用程式中重新建立。",
     "bundleRefusedWhy": "無法匯入組合包——{{detail}}。請在應用程式中修正後重新建立。",
+    "bundleUnreadable": "無法讀取應用程式建立的封裝檔案。請在應用程式中重新建立。",
+    "bundleNotFitting": "Leafen 無法匯入應用程式建立的封裝檔案中的部分內容。請在應用程式中重新建立，若仍未解決，請通知應用程式的開發者。",
+    "bundleStopped": "Leafen 在匯入封裝檔案時停止。請重新嘗試。",
     "chooseRoot": "選取要移動的頂層頁面",
     "again": "正在從新的組合包再次匯入",
     "againLead": "再次執行上次的計畫：新增的內容會匯入，{{name}} 中變更的內容會更新，而你在這個工作空間所做的變更則會保留。",
@@ -764,6 +782,7 @@
     "title": "Notion 未提供，維持 Leafen 預設值",
     "kinds": {
       "page_other": "{{count}} 個頁面 — 全寬 · 小字型 · 字型",
+      "database_page_other": "{{count}} 個整頁資料庫 — 全寬 · 小字型 · 字型",
       "rows_other": "{{count}} 個資料庫資料列 — 全寬 · 小字型 · 字型",
       "template_other": "{{count}} 個資料庫範本——全寬 · 小字型 · 字型",
       "database_other": "{{count}} 個資料庫 — 頁面版面配置",
@@ -772,6 +791,7 @@
       "group_calculation_other": "{{count}} 個看板瀏覽模式——分組標題列的計算",
       "wrap_other": "{{count}} 個表格瀏覽模式——自動換行",
       "calculations_other": "{{count}} 個表格與時間軸瀏覽模式——底部計算",
+      "wrap+calculations_other": "{{count}} 個表格檢視 — 自動換行與底部計算",
       "form_other": "{{count}} 個表單 — 問題 · 可回答的人員",
       "view_template_other": "{{count}} 個瀏覽模式——僅為此瀏覽模式設定的預設範本",
       "row_order_other": "{{count}} 個瀏覽模式 — 資料列順序"

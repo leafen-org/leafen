@@ -7,11 +7,11 @@ import { pushRoute } from "@/lib/router";
 import { bundledCoverGallery } from "@/coverImageWire.generated";
 import type { Session } from "@/types";
 import type { DatabaseSourceTitle } from "@/components/editor/databaseTitles";
-import { activeDateLocale } from "@/lib/i18n";
+import { activeDateLocale, shortTimeFields } from "@/lib/i18n";
 
 /**
- * A workspace's people profiles, as Notion's (seen 2026-10-12): the card a
- * member's name shows, their profile page and the people list, and the
+ * A workspace's people profiles: the card a member's name shows, their
+ * profile page and the people list, and the
  * owner's three switches for them under 설정 › 일반 › 사람.
  */
 
@@ -90,10 +90,9 @@ export const PEOPLE_DIRECTORY_HREF = "/people";
 /**
  * The address a person's link is copied as: their People row's own page
  * (/p/〈row〉), which opens as their profile for whoever may read it
- * (page_links_people.go) and stands as that page where it is pasted, as
- * Notion's "링크 복사" of a person — among the library's favourites and at
- * the top of their page alike — copies their page's own address
- * (app.notion.com/p/〈이름〉-〈ID〉, seen 2026-11-16 twice), not People's.
+ * (page_links_people.go) and stands as that page where it is pasted: "링크
+ * 복사" of a person — among the library's favourites and at the top of their
+ * page alike — copies their page's own address, not People's.
  */
 export function personPageHref(rowId: string) {
   return pageHref(rowId);
@@ -179,7 +178,7 @@ export async function updatePeopleProfileSettings(session: Session, workspaceId:
 
 /**
  * The cover a profile shows: one of the gallery's pictures, the same for a
- * person each time, as Notion gives each profile one of its own.
+ * person each time, so each profile has one of its own.
  */
 export function personProfileCover(userId: string) {
   const covers = bundledCoverGallery.flatMap((group) => group.covers.map((cover) => cover.value));
@@ -188,11 +187,16 @@ export function personProfileCover(userId: string) {
   return covers.length ? covers[hash % covers.length] : "";
 }
 
-/** The person's local time, as the card shows it, or "" without their time zone. */
+/**
+ * The person's local time, as the card shows it, or "" without their time
+ * zone: in the language's own short form, its hour as the language writes it
+ * ("오후 1:04", "1:04 PM", "13:04"; once drawn "오후 01:04").
+ */
 export function personLocalTime(timeZone: string, language: string, now = new Date()) {
   if (!timeZone) return "";
   try {
-    return new Intl.DateTimeFormat(activeDateLocale(language), { hour: "2-digit", minute: "2-digit", timeZone }).format(now);
+    const locale = activeDateLocale(language);
+    return new Intl.DateTimeFormat(locale, { ...shortTimeFields(locale), timeZone }).format(now);
   } catch {
     return "";
   }
@@ -201,7 +205,7 @@ export function personLocalTime(timeZone: string, language: string, now = new Da
 // A workspace's People changed — someone joined, left or was deactivated,
 // or their name, About or membership changed — as the workspace's change
 // socket says (useWorkspaceChangeFollow): an open People list reads itself
-// again, as Notion's shows them without a reload.
+// again, without a reload.
 const peopleRevisions = new Map<string, number>();
 const peopleListeners = new Set<() => void>();
 

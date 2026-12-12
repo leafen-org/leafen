@@ -10,8 +10,7 @@ import { keyboardShortening, softKeyboardShown } from "./softKeyboard";
 // not only its caret's line: the browser brings the field into sight, the
 // tools under it stayed under the keyboard's edge, and a reply sent there
 // moved the box lower still (2026-11-29, Android Chrome at 411: the send
-// 446–472 of a window 470 tall, then 471–497, under the keyboard); Notion's
-// stood over it (seen in iPhone Safari). The page's own scroll brings it up, as it
+// 446–472 of a window 470 tall, then 471–497, under the keyboard). The page's own scroll brings it up, as it
 // does a page's line over its tools (phoneLineInSight.ts); a box in a sheet
 // or a window is placed by what holds it. The window put back after iPhone
 // Safari rolled it (phoneWindowHold.ts) brings the same up, not the caret's
@@ -21,11 +20,10 @@ import { keyboardShortening, softKeyboardShown } from "./softKeyboard";
 // ending at 446).
 //
 // As the keyboard comes for a box tapped or opened on a phone, the line
-// written in goes to the middle of what shows, as Notion's, whose browser
-// brings it there (seen 2026-11-29): in iPhone Safari any box below the
-// middle (its line at 693 of the screen to 335, as far as the page went; at
-// 340 and 295 to 253, the middle; at 184 left), and a box the keyboard would
-// cover in Android Chrome, which leaves one shown above it where it is.
+// written in goes to the middle of what shows, so the person sees what they
+// write with the page around it: in iPhone Safari any box below the middle
+// (as far as the page goes), and a box the keyboard would cover in Android
+// Chrome, which leaves one shown above it where it is.
 
 const BOX = "[data-comment-reply-box], [data-comments-composer]";
 const FIELD = "[data-comment-field]";

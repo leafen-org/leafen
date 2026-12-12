@@ -1,0 +1,137 @@
+//go:build (darwin && !ios) || windows
+
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"io"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+
+	"leafen.org/leafen/internal/app"
+)
+
+// The browser the app opens on a server's page — a start screen card
+// (local_browser.go) or a notice pressed in the menu bar — carries the
+// app's mark for this computer on that server (noticePageAddress), so that
+// browser leaves the notices the menu bar shows to it. A notice's page
+// opens signed in, as a card's does: at the server's outside address when
+// it has one that reaches it, else where the app asks it (the app's own
+// server here), on the page of a one-time device code the app makes there
+// with the notice's account's sign-in; where no code can be made, at the
+// page itself, which its own sign-in guards.
+
+// noticeOpenWait is how long a notice pressed may take to open.
+const noticeOpenWait = 20 * time.Second
+
+// markedPage is an address on a profile's server with the app's mark for
+// this computer.
+func markedPage(profile, address string) string {
+	if page := noticePageAddress(profile, address); page != "" {
+		return page
+	}
+	return address
+}
+
+// openNoticePage opens a notice's page in the person's browser, signed in as
+// the notice's account (user) on its server (profile).
+func openNoticePage(profile, user, address string) {
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), noticeOpenWait)
+		defer cancel()
+		if page := signedInNoticePage(ctx, profile, user, address); page != "" {
+			_ = application.Get().Browser.OpenURL(page)
+		}
+	}()
+}
+
+// signedInNoticePage is where a notice's page opens: see above.
+func signedInNoticePage(ctx context.Context, profile, user, address string) string {
+	parsed, err := url.Parse(address)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
+		return ""
+	}
+	path := parsed.RequestURI()
+	if parsed.Fragment != "" {
+		path += "#" + parsed.EscapedFragment()
+	}
+	origin := menuBarOrigin(profile)
+	if origin == "" {
+		origin = parsed.Scheme + "://" + parsed.Host
+	}
+	identity := menuBarSignIns.identity(origin)
+	base := outsideOrigin(ctx, origin, identity)
+	if token := keptToken(profile, user); token != "" {
+		if code := makeDeviceCode(ctx, origin, identity, token); code != "" {
+			if page, ok := app.DeviceCodePage(code, path); ok {
+				return markedPage(profile, base+page)
+			}
+		}
+	}
+	return markedPage(profile, base+path)
+}
+
+// keptToken is the sign-in the app keeps for an account on a server, or for
+// the one used last there when none is named.
+func keptToken(profile, user string) string {
+	for _, kept := range keptAccounts(menuBarSignIns.secret(profile)) {
+		if user == "" || kept.User.ID == user {
+			return kept.Token
+		}
+	}
+	return ""
+}
+
+// outsideOrigin is the server's outside address, the one other devices open
+// it at, when it has one that still reaches it (its runtime settings'
+// publicAddress); else origin.
+func outsideOrigin(ctx context.Context, origin, identity string) string {
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, origin+"/api/leafen/v1/runtime-config", nil)
+	if err != nil {
+		return origin
+	}
+	response, err := askServer(origin, identity, request)
+	if err != nil {
+		return origin
+	}
+	defer response.Body.Close()
+	settings := struct {
+		PublicAddress          string `json:"publicAddress"`
+		PublicAddressUnreached bool   `json:"publicAddressUnreached"`
+	}{}
+	if response.StatusCode != http.StatusOK || json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&settings) != nil ||
+		settings.PublicAddressUnreached {
+		return origin
+	}
+	if outside, ok := browserOrigin(settings.PublicAddress); ok {
+		return outside
+	}
+	return origin
+}
+
+// makeDeviceCode makes a one-time device code for the signed-in account on a
+// server, "" where it can't.
+func makeDeviceCode(ctx context.Context, origin, identity, token string) string {
+	request, err := http.NewRequestWithContext(ctx, http.MethodPost, origin+"/api/leafen/v1/account/device-codes", strings.NewReader(""))
+	if err != nil {
+		return ""
+	}
+	request.Header.Set("Authorization", "Bearer "+token)
+	response, err := askServer(origin, identity, request)
+	if err != nil {
+		return ""
+	}
+	defer response.Body.Close()
+	made := struct {
+		Code string `json:"code"`
+	}{}
+	if response.StatusCode != http.StatusCreated || json.NewDecoder(io.LimitReader(response.Body, 1<<16)).Decode(&made) != nil {
+		return ""
+	}
+	return made.Code
+}

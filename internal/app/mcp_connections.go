@@ -100,6 +100,9 @@ type mcpAuthority struct {
 	ScopedWorkspaces   []mcpGovernanceWorkspace
 	ApprovedWorkspaces []mcpGovernanceWorkspace
 	WorkspaceIDs       []string
+	// clientUnapproved are the workspaces it was given whose administrators
+	// haven't approved its kind of client there (mcp_client_unapproved.go).
+	clientUnapproved []string
 	// AllWorkspaces marks one made for all of its person's workspaces, those
 	// they come to be in later too (user_key_reach_gained.go).
 	AllWorkspaces bool
@@ -139,7 +142,7 @@ func createMCPConnection(event *core.RequestEvent, runtime *mcpCredentialComplet
 	input.RequestID = strings.TrimSpace(input.RequestID)
 	input.ClientName = strings.TrimSpace(input.ClientName)
 	workspaceIDs := uniqueNonemptyStrings(input.WorkspaceIDs)
-	// A token, as Notion's, is for one workspace and does what its person
+	// A token is for one workspace and does what its person
 	// may there with the tools its page leaves on (connection_person_rights.go).
 	if input.RequestID == "" || utf8.RuneCountInString(input.RequestID) > maxMCPConnectionRequestIDRunes ||
 		input.ClientName == "" || utf8.RuneCountInString(input.ClientName) > 255 ||
@@ -334,6 +337,10 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 	if active, err := accountMayAct(app, connections[0].OwnerID); err != nil || !active {
 		return mcpAuthority{}, false, err
 	}
+	// Nor while its organization's login rule holds them (account_sign_in_rule_keys.go).
+	if held, err := credentialHeldBySignInRule(app, connections[0].OwnerID); err != nil || held {
+		return mcpAuthority{}, false, err
+	}
 	// One another connection made holds only while that one does.
 	if holds, err := connectionLineageHolds(app, connections[0].CreatedBy); err != nil || !holds {
 		return mcpAuthority{}, false, err
@@ -391,6 +398,7 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 	if err != nil {
 		return mcpAuthority{}, false, err
 	}
+	clientUnapproved := mcpClientUnapprovedIDs(scopedWorkspaces, approvedWorkspaces)
 	// Its organizations' key policy holds it as it holds the key's API calls
 	// (organization_key_policy_reach.go): the key presented, one a refresh
 	// left working by its own life.
@@ -425,7 +433,7 @@ func authenticateMCPRequest(app core.App, request *http.Request) (mcpAuthority, 
 		PrincipalID: connections[0].OwnerID,
 		ClientID:    clientID, ClientName: connections[0].ClientName,
 		ScopedWorkspaces: scopedWorkspaces, ApprovedWorkspaces: approvedWorkspaces,
-		WorkspaceIDs: approvedIDs, AllWorkspaces: connections[0].AllWorkspaces == 1, Agent: connections[0].Agent,
+		WorkspaceIDs: approvedIDs, clientUnapproved: clientUnapproved, AllWorkspaces: connections[0].AllWorkspaces == 1, Agent: connections[0].Agent,
 		connectionNarrowing: connectionNarrowingOf(connections[0].Agent, connections[0].DisabledTools, connections[0].PageIDs,
 			connections[0].AllPages),
 		NotionOnlyTools: connections[0].NotionOnlyTools == 1, NotionTools: connections[0].NotionTools == 1,

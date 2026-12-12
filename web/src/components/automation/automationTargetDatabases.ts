@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "@/api";
+import type { AutomationTargetTemplate } from "@/interactiveAutomationApi";
 import { useProductPages } from "@/components/product/productPagesContext";
 import { createRelationDatabaseSearch } from "@/lib/relationDatabaseSearch";
 import { isServerUnreachable, readUntilServerAnswers } from "@/lib/serverReach";
@@ -13,7 +14,7 @@ export interface AutomationTargetDatabase {
   title: string;
   properties: DbProperty[];
   tasks?: boolean;
-  templates?: readonly { id: string; name: string }[];
+  templates?: readonly AutomationTargetTemplate[];
 }
 
 /** Each database on another page an action names; null where the person setting it up can't change it. */
@@ -31,11 +32,9 @@ function targetDatabaseIds(actions: readonly AutomationAction[]) {
 /**
  * The databases on other pages that actions add to or edit, read with their
  * properties for the values an action sets, and a search of the workspace's
- * databases to choose one from, as Notion's button chooses any database one
- * can edit (seen 2026-10-10). One the server doesn't answer for stays unread
+ * databases to choose one from. One the server doesn't answer for stays unread
  * till it may (readUntilServerAnswers): taken for one the person can't change,
  * an action read offline lost its database's name after the server was back
- * (2026-11-25).
  */
 export function useAutomationTargetDatabases(actions: readonly AutomationAction[], local: readonly Page[], workspaceHint?: string) {
   const product = useProductPages();

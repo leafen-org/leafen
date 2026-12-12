@@ -1,15 +1,15 @@
-/* The relation picker while a search is typed (PropertyRelationCellView), as
-   Notion's (seen 2026-11-12): its chosen lines as the rest, the search's
-   clear button, and the new page the words name. One sheet with the
-   relation cells' (databaseSheet.ts), whose classes these rules name. */
+/* The relation picker while a search is typed (PropertyRelationCellView):
+   its chosen lines as the rest, the search's clear button, and the new page
+   the words name. One sheet with the relation cells' (databaseSheet.ts),
+   whose classes these rules name. */
 
 /* While a search is typed the chosen lines stand 1 apart, as the rest, and
    "추가 선택" keeps its place under them (7 above it, not 8). */
 .relationList[data-searching="true"] .relationGroupLine {
   padding-top: 7px;
 }
-/* "결과 없음" with its new page 4 under it and 8 under that, as Notion's
-   (seen 2026-11-12): the line 4 in from the window's edges. */
+/* "결과 없음" with its new page 4 under it and 8 under that: the line 4
+   in from the window's edges. */
 .relationList[data-unfound="true"] > .relationGroup {
   margin-bottom: 3px;
 }
@@ -33,10 +33,10 @@
   flex: none;
   color: var(--icon-secondary);
 }
-/* "⛁ T에 새 〈words〉 페이지 생성" (English "New 〈words〉 in ⛁ T"): its
-   parts side by side, the spaces between them dropped, the words 4 from
-   either side and the database 4 after what comes before, its name 4 after
-   its icon; "에 새" ("New", "in") quieter, as Notion's (seen 2026-11-12). */
+/* "⛁ T에 새 〈words〉 페이지 생성" (English "New 〈words〉 in ⛁ T"): its parts side
+   by side, the spaces between them dropped, the words 4 from either side
+   and the database 4 after what comes before, its name 4 after its icon;
+   "에 새" ("New", "in") quieter. */
 .relationCreateText {
   display: flex;
   align-items: center;
@@ -61,11 +61,11 @@
   gap: 4px;
   margin-inline-start: 4px;
 }
-/* Its ⛁ in the icons' quieter color, its name not (Notion's, seen 2026-11-12). */
+/* Its ⛁ in the icons' quieter color, its name not. */
 .relationCreateDatabase .relationScopeIcon {
   color: var(--icon-secondary);
 }
-/* A phone's: its ⛁ 24 across, the name 2 after it (Notion's, seen 2026-11-17 on iPhone Safari at 402). */
+/* A phone's: its ⛁ 24 across, the name 2 after it. */
 .relationCreateDatabase[data-phone="true"] {
   gap: 2px;
 }
@@ -74,9 +74,9 @@
   height: 24px;
   font-size: calc(24px * var(--emoji-share));
 }
-/* A relation group's "+ 신규 그룹" names the same new page on a menu row of
-   its own, the list's last (RelationGroupAdd): the ⊕ 20 in a quieter color,
-   the words 8 after it, as Notion's (seen 2026-11-12). */
+/* A relation group's "+ 신규 그룹" names the same new page on a menu row of its
+   own, the list's last (RelationGroupAdd): the ⊕ 20 in a quieter color, the
+   words 8 after it. */
 .relationGroupCreate {
   grid-template-columns: 20px minmax(0, 1fr);
 }

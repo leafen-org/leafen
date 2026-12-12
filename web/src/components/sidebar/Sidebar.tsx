@@ -4,7 +4,7 @@ import type { AddRootPageDetails } from "@/lib/databaseStarterCreation";
 import type { DatabaseStarterSourceLoader } from "@/components/database/DatabaseStarterGallery";
 import type { ProductStatusSink } from "@/lib/productStatus";
 import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
-import { signedInLinkNoticeShown, subscribeSignedInLinkNotice } from "@/lib/signedInLinkNoticeShown";
+import { useWindowBesideProductShown } from "@/lib/windowsBesideProduct";
 import { usePhoneInboxGoesWithDrawer } from "./usePhoneInboxGoesWithDrawer";
 import { settingsWindowStore, trashPanelStore } from "@/lib/productWindows";
 import { lazyScreen } from "@/lib/lazyScreen";
@@ -12,7 +12,7 @@ import { useTranslation } from "react-i18next";
 import type { PageDuplicationOptions } from "@/lib/pageDuplicationService";
 import type { NativePageMetadataChange } from "@/lib/nativePageMetadata";
 import type { PendingSignOutPrompt } from "@/lib/productSignOut";
-import { developerToolsHref, HOME_PATH, pushRoute, replaceRoute, usePathname, useSearchParams, type LibraryViewId } from "@/lib/router";
+import { developerToolsHref, homeAddressAt, pagesStartAt, pushRoute, replaceRoute, usePathname, useSearchParams, type LibraryViewId } from "@/lib/router";
 import { useAppPlatformAvailable, useAppPlatformMissing } from "@/lib/appPlatformAvailability";
 import type { Page, Session, Workspace } from "@/types";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -45,15 +45,17 @@ import { useWorkspaceNumberKeys } from "./useWorkspaceNumberKeys";
 import { useWorkspaceMembershipAsk } from "./WorkspaceMembershipRequest";
 import { dropHeldWorkspaceFile, onWorkspaceCreateRequest } from "@/lib/openWorkspace";
 import { takeWorkspaceCreateRequest } from "@/lib/profileRegistry";
-import { inlineEndKey, inlineStartKey } from "@/lib/readingDirection";
+import { SidebarResizeHandle } from "./SidebarResizeHandle";
+import { endSidebarPeek, holdSidebarPeek, releaseSidebarPeek, useSidebarPeek } from "./sidebarPeek";
+import peekStyles from "./SidebarPeek.module.css";
 
 
 export type SidebarProps = {
   session: Session;
   workspace: Workspace | null;
   workspaces: Workspace[];
-  /** The list has come: until then no workspace is not yet "none". */
-  workspacesShown: boolean;
+  /** The list has come: until then no workspace is not yet "none" — nor, while it is only what was kept here (workspacesRead false). */
+  workspacesShown: boolean; workspacesRead?: boolean;
   /** The list has been read: an empty one means none. */
   noWorkspaceOffer: NoWorkspaceOffer | null;
   pages: Page[];
@@ -74,8 +76,8 @@ export type SidebarProps = {
   width: number;
   minWidth: number;
   maxWidth: number;
-  /** Makes a page and opens it; "새로" asks for it in a new tab in the Mac and Windows apps. */
-  onCreatePage: (teamspaceId?: string, options?: { inNewTab?: boolean }) => void;
+  /** Makes a page and opens it, answering it once made. */
+  onCreatePage: (teamspaceId?: string) => Promise<Page | null> | void;
   loadDatabaseSources?: DatabaseStarterSourceLoader;
   /** Makes a page at the top of the private pages (or a teamspace's) without opening it, or last as place.atEnd asks; a database starts as one. */
   onCreateRootPage: (database: boolean, place?: AddRootPageDetails) => Promise<Page | null>;
@@ -119,7 +121,7 @@ export type SidebarProps = {
   onResizeStart: (event: ReactPointerEvent<HTMLDivElement>) => void;
   onSelectWorkspace: (workspace: Workspace) => void;
   /** ask: asks even with nothing waiting, as an account with no way back does. */
-  onSignOut: (after?: () => void, ask?: boolean) => void;
+  onSignOut: (after?: () => void) => void;
   onToggle: () => void;
   pendingSignOut: PendingSignOutPrompt | null;
 };
@@ -153,7 +155,7 @@ export function Sidebar({
   session,
   workspace,
   workspaces,
-  workspacesShown,
+  workspacesShown, workspacesRead,
   noWorkspaceOffer: offeredNoWorkspace,
   pages,
   trashedPages,
@@ -200,7 +202,9 @@ export function Sidebar({
   pendingSignOut,
 }: SidebarProps) {
   const { t } = useTranslation("sidebar");
-  const interactive = open && !collapsed;
+  // Folded, it floats out over the page while the pointer rests on the bar's ☰ or on it (sidebarPeek.ts).
+  const peekNow = useSidebarPeek(), peek = collapsed && !mobile ? peekNow : null, interactive = (open && !collapsed) || peek === "out";
+  useEffect(() => { if (!collapsed) endSidebarPeek(); }, [collapsed]);
   // The settings and trash windows open in lib/productWindows.ts: the sidebar
   // follows them here, drawn again only where they change it — an offer to
   // make a workspace waits out the settings, the trash takes the page's mark.
@@ -225,7 +229,7 @@ export function Sidebar({
   const sidebarLayout = useSidebarLayout(session, workspace?.id ?? null);
   const [customizing, setCustomizing] = useState(false);
   const presetChoices = useSidebarPresetChoices(session, workspace?.id ?? null, customizing, sidebarLayout.layout);
-  // A guest's sidebar holds only the pages shared with them, as in Notion.
+  // A guest's sidebar holds only the pages shared with them.
   const guest = workspace?.guest === true;
   const membershipAsk = useWorkspaceMembershipAsk(session, guest && workspace ? workspace.id : null);
 
@@ -247,23 +251,23 @@ export function Sidebar({
 
   const loadJoinable = useCallback((signal: AbortSignal) => listJoinableWorkspaces(session, signal), [session]);
   // Someone without a workspace, as after leaving their last one, is asked
-  // to make or join one, as Notion asks at sign-up. Where they may not make
+  // to make or join one. Where they may not make
   // one the page says so, and only a workspace open to them asks.
   // Each offer asks once; while the settings window shows there is none yet.
   const askedOffer = useRef<NoWorkspaceOffer | null>(null);
   // The window this offer opened, not one the person opened: it closes once
   // a workspace comes (2026-11-06: a guest made a member found it still open).
   const openedByOffer = useRef(false);
-  // Not over the notice of a link this browser didn't use: it asks after.
-  const linkNotice = useSyncExternalStore(subscribeSignedInLinkNotice, signedInLinkNoticeShown);
+  // Not over a window the app drew beside the product (windowsBesideProduct.ts): it asks after.
+  const besideWindow = useWindowBesideProductShown();
   useEffect(() => {
-    if (linkNotice || !noWorkspaceOffer || askedOffer.current === noWorkspaceOffer || window.location.pathname !== "/") return;
+    if (besideWindow || !noWorkspaceOffer || askedOffer.current === noWorkspaceOffer || !pagesStartAt(window.location.pathname)) return;
     askedOffer.current = noWorkspaceOffer;
     if (!noWorkspaceOffer.creationRestricted || noWorkspaceOffer.joinable) {
       changeWorkspaceCreateOpen(true);
       openedByOffer.current = true;
     }
-  }, [linkNotice, noWorkspaceOffer]);
+  }, [besideWindow, noWorkspaceOffer]);
   useEffect(() => {
     if (noWorkspaceOffer || !openedByOffer.current) return;
     changeWorkspaceCreateOpen(false);
@@ -312,7 +316,7 @@ export function Sidebar({
   }, [askedTeamspaceSettings, workspace?.id]);
 
   // A workspace's optional preset, as "섹션 추가" offers it: its sections and
-  // shortcuts on the list, and a note that it was added, as Notion's "탭이 추가됨" (seen 2026-11-09).
+  // shortcuts on the list, and a note that it was added.
   function addPreset(id: string) {
     const preset = presetChoices.find((candidate) => candidate.id === id);
     if (!preset) return;
@@ -334,14 +338,12 @@ export function Sidebar({
     openDocuments: () => onOpenLibrary("documents"),
     openMyTasks,
     openPage: (page) => onOpenPage(page, false),
-    createRootPage: (database) => onCreateRootPage(database, { atEnd: !database }), // the "새 페이지" shortcut's page goes last, as Notion's
+    createRootPage: (database) => onCreateRootPage(database, { atEnd: !database }), // the "새 페이지" shortcut's page goes last
     createSubpage: onCreateSubpage,
   };
 
-  // The sidebar takes no Escape of its own, a phone's drawer or a narrow window's beside the page: Notion's
-  // stays open under it with nothing open over it (seen 2026-10-29 and 2026-11-16 in iPhone Safari; and
-  // 2026-11-17 in a 606px Chrome window, the narrowest Chrome draws, two tabs: the focus on its toggle, a
-  // section's head or the workspace switcher); a menu or sheet opened from it closes alone (escapeTopSheet).
+  // The sidebar takes no Escape of its own, a phone's drawer or a narrow window's beside the page: it
+  // stays open under it with nothing open over it; a menu or sheet opened from it closes alone (escapeTopSheet).
 
   const profiles = useServerProfiles({ session, workspaces, workspacesShown });
   const { phone, touch } = useShellLayout();
@@ -357,28 +359,24 @@ export function Sidebar({
     if (phone && open) onToggle();
   };
   // A section's last "+" row opens the add window; on a phone it makes the
-  // page at once and closes the drawer — Notion's (its sidebar code, read 2026-10-31).
+  // page at once and closes the drawer.
   const addFromEndRow = (teamspaceId?: string) => {
     if (phone) thenClose(() => onCreatePage(teamspaceId))();
     else openAddPageWindow({ place: teamspaceId ? { kind: "teamspace", teamspaceId } : { kind: "private" }, mode: "page" });
   };
-  // A guest makes nothing here: "새로" asks to become a member where the
-  // workspace takes such requests, as Notion's Plus workspace's guest (seen
-  // 2026-11-12), and otherwise starts a workspace of their own, as Notion's
-  // free workspace's guest (seen 2026-11-05).
-  const newChoices: SidebarNewChoices = guest && membershipAsk.asks ? { creating: false, onAsk: thenClose(membershipAsk.open) } : guest ? {
+  // A guest makes nothing here: "새로" asks to become a member where the workspace takes such requests,
+  // and otherwise starts a workspace of their own — on a tablet always, by its menu.
+  const newChoices: SidebarNewChoices = guest && membershipAsk.asks && !(touch && !phone) ? { creating: false, onAsk: thenClose(membershipAsk.open) } : guest ? {
     creating: false,
     onPage: thenClose(() => changeWorkspaceCreateOpen(true)),
     onDatabase: thenClose(() => changeWorkspaceCreateOpen(true)),
   } : {
     creating: creatingPage,
-    onPage: thenClose(() => onCreatePage(undefined, { inNewTab: true })),
+    onPage: thenClose(() => onCreatePage()),
     onDatabase: () => openAddPageWindow({ place: { kind: "private" }, mode: "database" }),
   };
   // A phone drawer's "알림과 설정", "멤버" and "휴지통" open over the drawer,
-  // there again at the same scroll as they close — Notion's (seen 2026-11-14
-  // and 2026-11-16 in iPhone Safari: "‹", "완료" and Escape come back to the
-  // drawer open).
+  // there again at the same scroll as they close.
   const overDrawer = (run: () => void) => () => {
     setUpdatesOpen(false);
     run();
@@ -402,7 +400,7 @@ export function Sidebar({
         session={session}
         workspace={workspace}
         workspaces={workspaces}
-        workspacesShown={workspacesShown}
+        workspacesShown={workspacesShown} workspacesRead={workspacesRead}
         profiles={profiles}
         guest={guest}
         canInviteMembers={workspace !== null && !guest}
@@ -419,12 +417,13 @@ export function Sidebar({
   return (
     <>
       <aside
-      className={styles.sidebar}
+      className={`${styles.sidebar} ${peekStyles.peek}`}
       data-app-sidebar="true"
       data-mobile={mobile}
       data-phone={phone ? "true" : undefined}
       data-open={open}
-      data-collapsed={collapsed ? "true" : undefined}
+      data-collapsed={collapsed ? peek ?? "true" : undefined}
+      onPointerEnter={peek ? holdSidebarPeek : undefined} onPointerLeave={peek === "out" ? () => releaseSidebarPeek(false) : undefined}
       data-resizing={resizing ? "true" : undefined}
       data-sections-ready={sidebarLayout.loaded && sidebarTeamspaces.loaded ? "true" : undefined}
       aria-label={t("sidebar")}
@@ -434,7 +433,7 @@ export function Sidebar({
       <SidebarTopActions
         switcher={switcher}
         phone={phone}
-        homeActive={(pathname === "/" || pathname === HOME_PATH) && !inbox.active}
+        homeActive={(pagesStartAt(pathname) || homeAddressAt(pathname)) && !inbox.active}
         inboxActive={inbox.active}
         inboxDisabled={workspacesShown && workspace === null}
         inboxUnread={inbox.unread}
@@ -475,7 +474,7 @@ export function Sidebar({
             selectedPageId: trashActive ? null : selectedPageId,
             session,
             // A page opened or made from the sidebar closes the inbox, pinned
-            // or not, as Notion's (seen 2026-11-06); one opened in a new tab leaves it.
+            // or not; one opened in a new tab leaves it.
             onCreateSubpage: (parentId, workspaceId) => { setUpdatesOpen(false); return onCreateSubpage(parentId, workspaceId); },
             onDuplicatePage,
             onFavoriteChange,
@@ -530,34 +529,8 @@ export function Sidebar({
         onOpenInbox={() => setUpdatesOpen((current) => !current)} onOpenSearch={openSearch} pageFoot={!open && !inbox.active} />
         : <SidebarFooter switcher={switcher} guest={guest} workspace={workspace} session={session} onInviteMembers={() => setInviteOpen(true)} onOpenSettings={onOpenSettings}
           places={{ ...footPlaces, onOpenMyTasks: workspace ? thenClose(openMyTasks) : undefined }} />}
-      {!mobile && (
-        <div
-          className={styles.resizeHandle}
-          role="separator"
-          aria-orientation="vertical"
-          aria-label={t("resizeSidebar")}
-          tabIndex={0}
-          aria-valuemin={minWidth}
-          aria-valuemax={maxWidth}
-          aria-valuenow={width}
-          onPointerDown={onResizeStart}
-          onDoubleClick={onResizeReset}
-          // 10px a press, Shift or not, as Notion's (seen 2026-11-01).
-          onKeyDown={(event) => {
-            // Toward the page is narrower, whichever side the sidebar is on.
-            if (event.key === inlineStartKey(event.currentTarget)) {
-              event.preventDefault();
-              onResizeNudge(-10);
-            } else if (event.key === inlineEndKey(event.currentTarget)) {
-              event.preventDefault();
-              onResizeNudge(10);
-            } else if (event.key === "Home") {
-              event.preventDefault();
-              onResizeReset();
-            }
-          }}
-        />
-      )}
+      {!mobile && <SidebarResizeHandle width={width} minWidth={minWidth} maxWidth={maxWidth}
+        onResizeStart={onResizeStart} onResizeNudge={onResizeNudge} onResizeReset={onResizeReset} />}
       </aside>
       {workspaceCreateOpen && (
         <Suspense fallback={null}>

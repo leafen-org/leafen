@@ -16,29 +16,29 @@ import styles from "./TeamspaceMembers.module.css";
 
 const ROLES: TeamspaceMemberRole[] = ["owner", "member"];
 
-/** A teamspace role, as Notion's (seen 2026-10-06): "팀스페이스 소유자" or
+/** A teamspace role: "팀스페이스 소유자" or
  * "팀스페이스 멤버", each with a line saying what it allows, and "제거" for a
  * member already in it; it opens from the button's start, right under it,
  * 280 wide in the member list and 264 in the invite window, the chosen
- * role's ✓ at its end (seen 2026-11-12). On a phone the role and its ⌄
+ * role's ✓ at its end. On a phone the role and its ⌄
  * open the whole "역할 선택" screen a workspace member's role opens there
  * (SettingsPhoneMenuScreen), its removal red; on a touch screen wider than
  * a phone, the window in the screen's middle a workspace member's role
  * opens there (SettingsTouchMenuWindow, as WorkspaceMemberRoleTouchWindow).
  * Where no one can be removed (a default teamspace's members), "제거" stays
- * dimmed and says why in the tip beside it, in one line as Notion's (dimmedRowTip;
- * seen 2026-12-01 in Chrome, two tabs at different times). The last owner's
- * row dims "팀스페이스 멤버" too, its reason beside it up to 300px wide, as
- * Notion's only owner's own row (seen 2026-12-01 in Chrome, in a default
- * and another teamspace, two tabs at different times). A member's row its
+ * dimmed and says why in the tip beside it, in one line (dimmedRowTip). The last owner's
+ * row dims "팀스페이스 멤버" too, its reason beside it up to 300px wide. A member's row its
  * owners change ends with their own role on the teamspace's pages
  * (TeamspaceMemberPageRoleRow); while they have one, the button shows it
- * after "개별 ·", as Notion's "커스텀 • 편집 허용" (seen 2026-12-01), and
+ * after "개별 ·", and
  * "팀스페이스 멤버" gives them the members' role again. A phone's screen and
  * a touch screen's window end the same way, their row opening the roles in
- * a screen of their own (teamspaceMemberPageRoleEntry). */
+ * a screen of their own (teamspaceMemberPageRoleEntry). For the teamspace's
+ * owners, another member's row ends with "활동 이력": that member's
+ * activity on the pages they have full access to
+ * (AccountHistoryDialog, the server's scoped history). */
 export function TeamspaceRoleMenu({ value, disabled, compact = false, label, rolesLocked = false, openRole, onChange, onRemove, removeLocked,
-  demoteLocked, pageRole }: {
+  demoteLocked, pageRole, onHistory }: {
   value: TeamspaceMemberRole; disabled: boolean; compact?: boolean; label?: string;
   /** Shows the roles without letting them change, for one who may only remove. */
   rolesLocked?: boolean;
@@ -51,6 +51,8 @@ export function TeamspaceRoleMenu({ value, disabled, compact = false, label, rol
   demoteLocked?: string;
   /** A member's own role on the teamspace's pages, for one who may change it. */
   pageRole?: TeamspaceMemberPageRole;
+  /** Opens the member's activity history as far as the teamspace's owner may see it. */
+  onHistory?(): void;
 }) {
   const { t } = useTranslation(["teamspaceDialog", "workspaceSettingsDialog"]);
   const trigger = useRef<HTMLButtonElement>(null), menu = useRef<HTMLDivElement>(null);
@@ -90,7 +92,8 @@ export function TeamspaceRoleMenu({ value, disabled, compact = false, label, rol
         ...(onRemove ? [{ key: "remove", label: t("memberList.remove"), danger: true, separatorBefore: false, disabled: Boolean(removeLocked),
           data: { "data-teamspace-role-remove": "" }, run: onRemove }] : []),
         // Their own role on the teamspace's pages, as the computer's menu ends (teamspaceMemberPageRoleEntry).
-        ...(pageRole && value === "member" ? [teamspaceMemberPageRoleEntry(pageRole, () => setPageScreenOpen(true))] : [])]} /> : null}
+        ...(pageRole && value === "member" ? [teamspaceMemberPageRoleEntry(pageRole, () => setPageScreenOpen(true))] : []),
+        ...(onHistory ? [{ key: "history", label: t("workspaceSettingsDialog:accountHistory.title"), data: { "data-teamspace-member-history": "" }, run: onHistory }] : [])]} /> : null}
       {pageScreenOpen && pageRole ? <Choice title={t("memberList.pageRole")} label={t("memberList.pageRoleMenu")}
         current={memberPageRoleShown(pageRole)} close={() => setPageScreenOpen(false)} rows={teamspaceMemberPageRoleChoices(pageRole)}
         data={phone ? { "data-teamspace-page-role-screen": "" } : { "data-teamspace-page-role-window": "" }} /> : null}
@@ -115,6 +118,8 @@ export function TeamspaceRoleMenu({ value, disabled, compact = false, label, rol
           onClick={() => { state.close(); onRemove(); }}>{t("memberList.remove")}</NativeActionMenuItem> : null}
         {pageRole && value === "member" ? <TeamspaceMemberPageRoleRow pageRole={pageRole} open={Boolean(list)}
           onOpen={(row, at) => setList({ row, at })} /> : null}
+        {onHistory ? <NativeActionMenuItem id="history" data-teamspace-member-history=""
+          onClick={() => { state.close(); onHistory(); }}>{t("workspaceSettingsDialog:accountHistory.title")}</NativeActionMenuItem> : null}
       </NativeActionMenu>
       {list && pageRole ? <TeamspaceMemberPageRoleList row={list.row} at={list.at} pageRole={pageRole} onClose={() => setList(null)}
         onChoose={(role) => { setList(null); state.close(); pageRole.onChoose(role); }} /> : null}

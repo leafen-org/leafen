@@ -1,4 +1,4 @@
-/* The people list and a member's profile, as Notion's (seen 2026-10-12). */
+/* The people list and a member's profile. */
 
 .unavailable {
   padding: 96px 24px;
@@ -9,7 +9,7 @@
 
 /* "Membership Type": select chips, as the database's (colors.ts) — the
    owner red, a member blue, a restricted member and a guest yellow, the
-   deactivated gray (Notion's People options, seen 2026-10-12). */
+   deactivated gray. */
 .tag {
   display: inline-flex;
   align-items: center;
@@ -38,9 +38,7 @@
 }
 
 /* Its title is a full-page database's with its icon (PageHeader's
-   data-database-head): the 36px icon 2px in, the words 8px after it, as
-   Notion's People (seen 2026-11-14 at 768 and 999: the icon 104 to 140, the
-   words at 148, 80 under the window's top). */
+   data-database-head): the 36px icon 2px in, the words 8px after it. */
 .directoryTitle {
   display: flex;
   align-items: center;
@@ -90,7 +88,7 @@
   position: relative;
 }
 
-/* 1044px in the middle, as Notion's (seen 2026-11-05), at least 96px from each side. */
+/* 1044px in the middle, at least 96px from each side. */
 .profileBody {
   box-sizing: border-box;
   width: calc(100% - 192px);
@@ -107,17 +105,15 @@
   line-height: 0;
 }
 
-/* A 2px white ring, in the dark too (Notion's, measured 2026-11-07: the
-   picture 140 at the cover's foot −80). */
+/* A 2px white ring, in the dark too. */
 .face > [data-avatar][data-avatar][data-avatar] {
   outline: 2px solid #fff;
   outline-offset: 0;
 }
 
 /* The name 12px under the picture, 72 under the cover's foot, on another's
-   profile; 20px (80) on one's own, where Notion's page keeps its controls'
-   row there (seen 2026-11-15: a member's and a removed guest's in two
-   workspaces, and one's own). */
+   profile; 20px (80) on one's own, where a page keeps its controls'
+   row there. */
 .profileName {
   display: flex;
   flex-wrap: wrap;
@@ -128,7 +124,7 @@
   line-height: 48px;
 }
 
-/* The name's own box, 8px either side as Notion's title; one's own mark
+/* The name's own box, 8px either side; one's own mark
    follows it with no room of its own (a flex item's leading space drops). */
 .profileNameText {
   min-width: 0;
@@ -136,8 +132,7 @@
   padding-inline: 8px;
 }
 
-/* "비활성화됨" under a deactivated person's name, as Notion's (seen 2026-11-15:
-   20px, 600, its tertiary words, 12px under the name). */
+/* "비활성화됨" under a deactivated person's name. */
 .profileStatus {
   margin: 12px 0 0;
   padding: 0 8px;
@@ -163,7 +158,7 @@
 .work { grid-area: work; display: flex; flex-direction: column; gap: 24px; min-width: 0; }
 .side { grid-area: side; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
 
-/* Where the page is narrow the side comes first, as Notion's peek shows it. */
+/* Where the page is narrow the side comes first. */
 @container (max-width: 860px) {
   .profileBody { width: calc(100% - 96px); }
   .columns { grid-template-columns: minmax(0, 1fr); grid-template-areas: "side" "work"; max-width: 640px; }
@@ -181,7 +176,7 @@
   line-height: 28px;
 }
 
-/* "〈이름〉 님의 페이지" and its search, a 25px row 12px over the cards, as Notion's (seen 2026-11-15). */
+/* "〈이름〉 님의 페이지" and its search, a 25px row 12px over the cards. */
 .workHeadingRow {
   display: flex;
   align-items: center;
@@ -225,11 +220,10 @@
   line-height: 20px;
 }
 
-/* "최근 활동" a 20px line 8px over its box, as Notion's (seen 2026-11-15 twice). */
+/* "최근 활동" a 20px line 8px over its box. */
 .workHeading.activityHeading { padding-bottom: 8px; line-height: 20px; }
 
-/* The activity's box, as Notion's (seen 2026-11-15 in two workspaces at
-   1440): 16px inside a 1px border rounded 12, its 29px rows 2px apart —
+/* The activity's box: 16px inside a 1px border rounded 12, its 29px rows 2px apart —
    each 4px 8px round a 21px line, rounded 6 — the verb 4px before the
    page, its 16px icon 4px before the title (500, not underlined), and the
    date 12/18 at the end, 8px after them. */
@@ -283,7 +277,7 @@
   gap: 16px;
 }
 
-/* No activity in the last 30 days: its words in the middle, no box (Notion's, seen 2026-11-15). */
+/* No activity in the last 30 days: its words in the middle, no box. */
 .activityEmpty {
   padding: 20px 12px;
   color: var(--text-secondary);
@@ -292,7 +286,7 @@
   text-align: center;
 }
 
-/* No pages made: a 220px box with a 32px pages mark over the words, 8px apart (Notion's, seen 2026-11-15). */
+/* No pages made: a 220px box with a 32px pages mark over the words, 8px apart. */
 .pagesEmpty {
   display: flex;
   flex-direction: column;
@@ -310,7 +304,7 @@
   text-align: center;
 }
 
-/* The pages mark is icoTer in Notion's own style (seen 2026-11-17). */
+/* The pages mark is the tertiary icon colour. */
 .pagesEmpty > svg { color: var(--icon-tertiary); }
 
 .galleryCard {
@@ -437,8 +431,7 @@
 }
 
 /* "없음" under a guest's or deactivated person's "팀스페이스", right under
-   its heading's box, as Notion's (seen 2026-11-15: 13px on 18, its secondary
-   words). */
+   its heading's box (13px on 18, the secondary words). */
 .sideNone {
   margin-top: -4px;
   color: var(--text-secondary);
@@ -474,9 +467,7 @@ button.sideItem:hover { text-decoration: underline; }
 
 /* People in its peek beside a page (PeoplePeek): the title a side peek's
    head, 32px, and its icon and tabs right at the peek's text edge, 84px in,
-   with no step in of their own, as Notion's People peek (seen 2026-11-16 at
-   1440 in two tabs: the 36px icon and "Directory View" at 804 in a peek
-   from 720, the words at 848, 80 under the window's top). */
+   with no step in of their own. */
 .peekDirectory .directoryTitle {
   font-size: 32px;
 }

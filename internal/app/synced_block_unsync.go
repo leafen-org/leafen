@@ -119,8 +119,8 @@ func planSyncedBlockUnsync(
 		return graphMutationInput{}, nil, refusedUnlessStorage(errSyncedBlockUnsyncUnavailable, err)
 	}
 	// A copy of a page's body takes the page's top level, under "" there
-	// (synced_block_page_original.go); Notion's own unsync of one leaves it
-	// as it is (seen 2026-11-27, three times), which Leafen doesn't follow.
+	// (synced_block_page_original.go); unsyncing one unsyncs it too, never
+	// leaving it as it is.
 	root := syncedOriginalRoot(strings.TrimSpace(sourceID), sourcePageID)
 	blocks := []storedSyncedBlockSource{}
 	if err := app.DB().NewQuery(`

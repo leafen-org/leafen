@@ -27,7 +27,6 @@
     "openIn": "다음에서 열기",
     "newTab": "새 탭",
     "openInNewTab": "새 탭에서 열기",
-    "openInNewWindow": "새 창에서 열기",
     "openInSidePeek": "사이드 보기에서 열기",
     "copyLink": "링크 복사",
     "copyAllLinks": "모든 링크 복사",
@@ -121,6 +120,10 @@
     "nothingToCopy": "이 페이지에는 복사할 내용이 없습니다",
     "alreadyDuplicatingPage": "이 페이지를 이미 복제하는 중입니다. 끝나면 사본이 사이드바에 나타납니다.",
     "couldntConvertToTeamspace": "팀스페이스로 바꾸지 못했습니다"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "이 페이지의 전체 허용은 나에게만 있습니다. 나가려면 먼저 다른 사람에게 전체 허용을 주거나, 페이지를 휴지통으로 옮기세요.",
+    "ok": "확인"
   },
   "notify": {
     "label": "알림 받기",

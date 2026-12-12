@@ -16,7 +16,7 @@ import moreStyles from "./TimelineGroupMore.module.css";
 export type TimelineGroupActions = {
   /** A new row in the group: the head's "+" and its "+ 새로 만들기". */
   onAdd?(key: string): void;
-  /** The table's "+ 새로 만들기" of a group: a row in it with no date yet, as Notion's (seen 2026-11-15 in Chrome at 1440, two groups). */
+  /** The table's "+ 새로 만들기" of a group: a row in it with no date yet. */
   onAddInTable?(key: string): void;
   onMenu?(group: TimelineGroupLane, element: HTMLElement, naming?: boolean): void;
   /** "+ 신규 그룹": what it adds (viewGroupAddKind), the names a new group may not take, the groups it has, and its making. */
@@ -33,16 +33,13 @@ export type TimelineNewBarLane = { dayWidth: number; rangeDays: number; columns:
   onCreate(first: number, columns: number, groupKey?: string, after?: string): void; onPoint?(first: number | null, last: number): void };
 
 /**
- * A grouped timeline's lanes without its table, as Notion's (seen 2026-11-01
- * at 1280px): each group's head kept at the canvas's start edge, its bars, its
- * "+ 새로 만들기", then "+ 신규 그룹" after the last group. Beside a table the
- * table holds the heads and words, and the canvas each group's lane alone.
+ * A grouped timeline's lanes without its table: each group's head kept at the
+ * canvas's start edge, its bars, its "+ 새로 만들기", then "+ 신규 그룹" after the last
+ * group. Beside a table the table holds the heads and words, and the canvas
+ * each group's lane alone.
  * A group's "+ 새로 만들기" lane is the whole line, as the ungrouped one:
  * pointed at, it draws the bar a new row would be, its words giving way, and
- * pressed, the row is made in the group there, with or without the table, as
- * Notion's (seen 2026-11-15 at 1440, both: a 197×34 box over 19–23 in the
- * hover ground, round 6, crosshair; pressed, the group's new row and its bar's
- * title open).
+ * pressed, the row is made in the group there, with or without the table.
  */
 export function TimelineGroupLanes({ groups, addLanes, newGroupLane, onToggle, actions, table = false, newBar }: {
   groups: readonly TimelineGroupLane[]; addLanes: readonly TimelineAddLane[]; newGroupLane?: number;
@@ -94,11 +91,8 @@ export function TimelineNewGroupLane({ lane, actions, table = false }: { lane: n
 }
 
 /**
- * A group's "↓ 더 불러오기 ⋯" under its first rows, before its "+ 새로
- * 만들기", as Notion's (seen 2026-11-27 in Chrome at 1440: a 33px lane, on
- * the canvas at its start edge, beside a table across the table with its
- * "⋯" at the end, the canvas's lane left empty); pressed, that group shows
- * more, the others as they were.
+ * A group's "↓ 더 불러오기 ⋯" under its first rows, before its "+ 새로 만들기";
+ * pressed, that group shows more, the others as they were.
  */
 export function TimelineGroupMoreLane({ add, actions, table = false }: { add: TimelineAddLane; actions: TimelineGroupActions; table?: boolean }) {
   const { t } = useTranslation("tableView");

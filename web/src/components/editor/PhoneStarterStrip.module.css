@@ -1,0 +1,70 @@
+/* An empty page's starter on a phone (PhoneStarterStrip): a 44px strip on
+   the keyboard, the screen's width, a 1px line on top, on the page's ground;
+   its chips 28 high and round, 6 apart from 10 in, a 18px mark 4 before each
+   word, scrolling under the keyboard's cell at the end, 44 wide and parted by
+   a 1px line. */
+.strip {
+  position: fixed;
+  inset-inline: 0;
+  z-index: 120;
+  display: flex;
+  height: 44px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-app);
+}
+
+.chips {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-inline: 10px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.chips::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding-inline: 8px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg-hover);
+  color: var(--text-default);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.chip:disabled {
+  opacity: 0.56;
+}
+
+.icon {
+  display: inline-flex;
+  color: var(--icon-secondary);
+}
+
+.icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.keyboard {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  border: 0;
+  border-inline-start: 1px solid var(--border-subtle);
+  background: none;
+  color: var(--icon-secondary);
+}

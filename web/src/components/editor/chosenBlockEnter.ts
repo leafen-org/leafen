@@ -26,13 +26,14 @@ export function openLinkedPage(block: GraphBlock) {
  * opens a file's or an embed's replace window, a bookmark's link window or
  * a math block's editor (the block staying chosen), lets go of an inline
  * database but its table, board, list or gallery (enterKeepsView), and starts
- * a new line after any other block, a picture's, a page's or a link's too, as
- * Notion's (seen 2026-11-03, 2026-11-06; a picture's measured 2026-11-15 in
- * Chrome only, chosen by a click, no script in the page: Enter put an empty
- * line under it and the next letter typed went there).
+ * a new line after any other block, a picture's, a page's or a link's too
+ * (a picture chosen by a click: Enter puts an empty line under it and the
+ * next letter typed goes there). A chosen tab's name keeps its choice and
+ * does nothing: its tab neither opens nor gains a tab after it.
  */
 export function enterChosenBlock(anchor: GraphBlock, adapter: NativeEditorGraphAdapter, root: HTMLElement | null,
   setSelection: Dispatch<SetStateAction<EditorSelection>>) {
+  if (anchor.parentId && adapter.graph.blocks.some((block) => block.id === anchor.parentId && block.type === "tab")) return;
   if (anchor.type === "equation") {
     requestBlockSetup(anchor.id);
     return;
@@ -51,10 +52,9 @@ export function enterChosenBlock(anchor: GraphBlock, adapter: NativeEditorGraphA
     focusEditable(anchor.id, "end");
     return;
   }
-  // A picture's caption takes the caret at its end, with no new line, as
-  // Notion's (measured 2026-11-15 in Chrome only, the captioned picture
-  // chosen by a click, no script in the page: the next letter typed went
-  // after the caption's last word and no line was added).
+  // A picture's caption takes the caret at its end, with no new line (the
+  // captioned picture chosen by a click: the next letter typed goes after
+  // the caption's last word).
   if (blockCaptionShown(anchor) && focusBlockControl(anchor.id, "[data-native-caption]")) return;
   const created = adapter.insertAfter(anchor.id, "paragraph");
   if (created) focusEditable(created.id, "start");

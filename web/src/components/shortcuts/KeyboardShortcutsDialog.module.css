@@ -1,5 +1,4 @@
-/* Notion's keyboard shortcuts window (measured 2026-11-19 in Chrome at 1440
-   and 800, light and dark): 100px
+/* The keyboard shortcuts window: 100px
    less than the window each way, up to 960×700, centred; a 32/48 title 24px
    down, a 64px head of tabs and the search, then the sections scrolling. */
 .overlay {
@@ -37,7 +36,7 @@
   outline: none;
 }
 
-/* A phone's window is too narrow for Notion's 100px: the window's edges then. */
+/* A phone's window is too narrow for the 100px: the window's edges then. */
 @media (max-width: 599px) {
   .dialog {
     width: calc(100vw - 32px);
@@ -68,7 +67,7 @@
 /* Tabs 32 high and 16 round, 6 apart, 8 down the head; the lit one (the
    section in view) and a pointed one on the hover ground. Their words are
    14px medium, secondary but for the lit tab's, and each mark is fitted to
-   its glyph (ShortcutsTabMark), as Notion's (seen 2026-11-21 at 1440). */
+   its glyph (ShortcutsTabMark). */
 .tabs {
   /* The keyboard's ring as the row has it, for a first tab focused by the
      keys that opened the window (KeyboardShortcutsDialog). */
@@ -108,7 +107,7 @@
   color: var(--icon-secondary);
 }
 
-/* The chevron after the lit section's name on "더 보기…" takes the words' colour, as Notion's. */
+/* The chevron after the lit section's name on "더 보기…" takes the words' colour. */
 .tab > .moreChevron {
   color: inherit;
 }
@@ -134,7 +133,7 @@
   flex: none;
 }
 
-/* "더 보기…"'s menu: 180 wide right under it from its start, Notion's menu. */
+/* "더 보기…"'s menu: 180 wide right under it from its start. */
 .moreMenu {
   position: absolute;
   inset-block-start: 100%;
@@ -179,10 +178,8 @@
    the head wide, on a faint tint in dark (none in light). Open, the button
    (32) and the field (160) share the column, both shrinking by their widths
    (the button a sixth of it: 29.87 at 1440, 21.2 at 800, and no less than
-   its 20 magnifier: 20 at 600), as Notion's (seen 2026-11-21 at 1440, 800
-   and 600 in two tabs, dark; its button flex 0 1 auto at 32px, its field's
-   box 160px). Folded it is as wide as what it holds (auto: the button, and a
-   closing field's box with it as it goes), as Notion's. */
+   its 20 magnifier: 20 at 600). Folded it is as wide as what it holds (auto: the button, and a
+   closing field's box with it as it goes). */
 .searchColumn {
   flex: none;
   align-self: stretch;
@@ -201,10 +198,8 @@
   background: var(--bg-block-empty);
 }
 
-/* The round button keeps no ground under the pointer, folded or open, as
-   Notion's (its button's inline background stays transparent in either theme
-   and its classes carry no :hover rule; seen 2026-11-21 at 1440 and 800,
-   dark). Its 20 magnifier stays whole in the middle as the button shrinks. */
+/* The round button keeps no ground under the pointer, folded or open.
+   Its 20 magnifier stays whole in the middle as the button shrinks. */
 .searchButton {
   display: flex;
   flex: 0 1 auto;
@@ -224,8 +219,8 @@
   flex: none;
 }
 
-/* The words start right after the button and run up to the ✕, as Notion's
-   (its input flex 1 1 0% meets the ✕ with no gap). The box grows in from
+/* The words start right after the button and run up to the ✕ with no gap.
+   The box grows in from
    nothing and fades in, and back out as it closes (KeyboardShortcutsDialog). */
 .searchField {
   display: flex;
@@ -268,13 +263,12 @@
   appearance: none;
 }
 
-/* The ✕ is Notion's round 24 button ('입력 값 지우기'): radius 20, 4 past the
+/* The ✕ is a round 24 button ('입력 값 지우기'): radius 20, 4 past the
    field's end (margin-inline-end −4), its filled 20 circle in the tertiary
    text color; under the pointer or the keyboard's focus it takes the hover
-   wash (Notion's bacIntTra) fading in over 0.1s, and held down that wash at
-   twice its alpha, as Notion's own rgb(from … / calc(alpha * 2)) — the same
-   in either theme's values (seen 2026-11-21 at 1440 in two tabs, dark, and
-   its button's style rules for both themes). */
+   wash fading in over 0.1s, and held down that wash at
+   twice its alpha — the same
+   in either theme's values. */
 .clearSearch {
   flex: none;
   display: flex;
@@ -304,9 +298,9 @@
 /* The sections, 32 in from either side — 16 from the end while a scroll bar
    that takes room stands there (data-scroll-bar, KeyboardShortcutsDialog) —
    under a 16px shade that keeps to the top as they scroll. The shade takes
-   its room in the list, as Notion's: the window opens with the list 16 down
+   its room in the list: the window opens with the list 16 down
    (KeyboardShortcutsDialog), and found rows that fit leave the first head 16
-   under the list's top (seen 2026-11-21 at 1440, "bold" and "@"). */
+   under the list's top. */
 .body {
   flex: 1;
   min-height: 0;
@@ -332,7 +326,7 @@
   background: linear-gradient(var(--bg-block-empty), transparent);
 }
 
-/* 48 after each section, the last too, as Notion's: the list ends 48 + 24
+/* 48 after each section, the last too: the list ends 48 + 24
    under its last row. */
 .section {
   margin-block-end: 48px;
@@ -392,9 +386,8 @@
   white-space: nowrap;
 }
 
-/* The search's words where they show in a name or a cap: Notion's find-match
-   yellow (findHighlightMatch.selectedBackground, #ffcd38e6 in light and in
-   dark alike — its dark theme sets no other; read 2026-11-21) under the main
+/* The search's words where they show in a name or a cap: the find-match
+   yellow, the same in light and in dark, under the main
    text colour, 2 in and 2 round. */
 .found {
   padding: 0 2px;
@@ -404,7 +397,7 @@
 }
 
 /* No row found: a light 18px line and its hint in the middle of a 300 box
-   under the shade, as Notion's (its heading 131.5 under the list's top). */
+   under the shade. */
 .empty {
   display: flex;
   flex-direction: column;

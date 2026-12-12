@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Wakala wako sasa anaweza kusoma na kuandika Leafen kwa ufikiaji wako.",
   "agentsContinue": "Endelea",
   "agentsSkipCost": "Unaweza kuunganisha mmoja baadaye kupitia jina la nafasi ya kazi kwenye upau wa kando → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Unaweza kuunganisha moja baadaye kwenye kivinjari chako, kupitia jina la nafasi ya kazi kwenye upande wa kando → {{connectAgent}}.",
   "managedServer": "Shirika lako limeweka seva ambayo kompyuta hii inatumia",
   "freshBody": "Ikiwa ni mara yako ya kwanza. Leafen inakaa kwenye kompyuta hii, na unaweza kuihamishia mahali pengine baadaye.",
   "phoneOnlyBody": "Ikiwa ni mara yako ya kwanza. Leafen inakaa kwenye simu hii ili uijaribu. Inakoma programu ikifungwa, na unaweza kuihamishia mahali pengine baadaye.",

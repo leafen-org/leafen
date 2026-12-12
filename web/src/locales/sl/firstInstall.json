@@ -22,6 +22,7 @@
   "agentsConnectedBody": "Vaš agent lahko zdaj z vašim dostopom bere in piše v Leafnu.",
   "agentsContinue": "Naprej",
   "agentsSkipCost": "Enega lahko pozneje povežete prek imena delovnega prostora v stranski vrstici → {{connectAgent}}.",
+  "agentsSkipCostBrowser": "Enega lahko pozneje povežete v brskalniku, prek imena delovnega prostora v stranski vrstici → {{connectAgent}}.",
   "managedServer": "Vaša organizacija je nastavila strežnik, ki ga uporablja ta računalnik.",
   "freshBody": "Če ste novi: Leafen je na tem računalniku, pozneje pa ga lahko preselite drugam.",
   "phoneOnlyBody": "Če ste novi: Leafen je na tem telefonu, da ga preizkusite. Ko zaprete aplikacijo, se ustavi, pozneje pa ga lahko preselite drugam.",

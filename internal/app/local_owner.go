@@ -54,6 +54,8 @@ type LocalOwner struct {
 	agents localOwnerAgentRequests
 	// How the shell opens one of the server's screens in its window (ShowsScreens).
 	screens atomic.Pointer[func(path string)]
+	// The computer's folders the shell offers its browsers (local_owner_folders.go).
+	folders atomic.Pointer[ThisComputerFolders]
 }
 
 type localOwnerSessionInput struct {
@@ -195,7 +197,7 @@ func (owner *LocalOwner) guard(event *core.RequestEvent) error {
 		return apiError(event, http.StatusMisdirectedRequest, errorCodeLocalOwnerAddressRejected, "This server only answers its own app.")
 	}
 	if origin := event.Request.Header.Get("Origin"); origin != "" && origin != owner.origin && !isPackagedClientOrigin(origin) &&
-		!localOwnerAppFrameRequest(origin, event.Request.URL.Path) {
+		!localOwnerOriginlessFrameRequest(origin, event.Request) {
 		return apiError(event, http.StatusForbidden, errorCodeLocalOwnerAddressRejected, "This server only answers its own app.")
 	}
 	return event.Next()
@@ -215,13 +217,16 @@ func (owner *LocalOwner) localhostProviderFrame(request *http.Request) bool {
 		request.URL.Path == apiRoot+providerFramePath && strings.EqualFold(request.Host, "localhost:"+port)
 }
 
-// localOwnerAppFrameRequest is an app's frame asking for what its own
-// signatures open: its files under the frame's signed ticket, and its rooms
-// with their own tokens. A sandboxed frame has no origin, so it says "null";
-// turned away, an app's module scripts never ran and its screen stayed blank
-// in the desktop app (2026-11-05).
-func localOwnerAppFrameRequest(origin, path string) bool {
-	return origin == "null" && originlessFrameRoute(path)
+// localOwnerOriginlessFrameRequest is a frame the server serves sandboxed
+// asking for what it loads. A sandboxed frame has no origin, so it says
+// "null"; turned away, its module scripts never run and it stays blank in the
+// desktop app. The frames are an app's, whose files open under the frame's
+// signed ticket and rooms with their own tokens (originlessFrameRoute), and
+// the document preview's, whose files are the same public ones for everyone
+// (documentPreviewFileRequest). Any other route a page without an origin asks
+// for is still turned away.
+func localOwnerOriginlessFrameRequest(origin string, request *http.Request) bool {
+	return origin == "null" && (originlessFrameRoute(request.URL.Path) || documentPreviewFileRequest(request))
 }
 
 func (owner *LocalOwner) accepts(capability string) bool {

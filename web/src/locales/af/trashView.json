@@ -1,6 +1,5 @@
 {
   "trash": "Asblik",
-  "empty": "Bladsye wat jy verwyder, beland hier. Die asblik is leeg.",
   "searchTrash": "Soek bladsye in die asblik",
   "deletedPages": "Verwyderde bladsye",
   "noSearchMatches": "Geen treffers",
@@ -66,5 +65,6 @@
     "meMark": "(Jy)",
     "removeChoice": "Verwyder {{name}}"
   },
-  "deleteForeverNotAllowed": "Jy het nie die nodige toestemming om hierdie bladsy permanent te verwyder nie."
+  "deleteForeverNotAllowed": "Jy het nie die nodige toestemming om hierdie bladsy permanent te verwyder nie.",
+  "restoreNotAllowed": "Om hierdie bladsy te herstel, is wysigtoegang nodig. Vra iemand wat dit kan wysig om dit te herstel."
 }

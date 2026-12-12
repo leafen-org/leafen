@@ -284,7 +284,7 @@ export function createCommentApi(request: JsonRequest) {
       );
     },
 
-    /** Resolves a page's reactions together, as Notion's "해결" on them. */
+    /** Resolves a page's reactions together ("해결" on them). */
     resolvePageReactions(session: Session, pageId: string, signal?: AbortSignal) {
       return request<PageReactionResponse>(
         pagePath(commentOperations.resolvePageReactions.path, pageId),

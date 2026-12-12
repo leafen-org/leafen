@@ -65,7 +65,7 @@ export function useGonePropertyName(propertyId: string) {
   return useContext(AutomationGonePropertiesContext)?.of(propertyId)?.name ?? null;
 }
 
-/** A deleted property's words: "〈이름〉 속성 삭제됨", the name Notion leaves as "{propertyName}" (seen 2026-11-11). */
+/** A deleted property's words: "〈이름〉 속성 삭제됨". */
 export function GonePropertyWords({ propertyId }: { propertyId: string }) {
   const { t } = useTranslation("databaseView");
   const name = useGonePropertyName(propertyId);
@@ -79,7 +79,7 @@ export function GonePropertyGlyph({ propertyId, fallback }: { propertyId: string
 }
 
 /**
- * A condition's mark for a deleted property, as Notion's (seen 2026-11-11):
+ * A condition's mark for a deleted property:
  * its type's 16px mark in red on a 20px red ground rounded 4, the box 2px
  * past the mark's place on each side.
  */
@@ -88,11 +88,10 @@ export function GonePropertyMark({ propertyId, fallback }: { propertyId: string;
 }
 
 /**
- * What pressing a deleted property's card opens, as Notion's (seen
- * 2026-11-11): 266 wide 8px under the card at its start, the first row lit —
+ * What pressing a deleted property's card opens: 266 wide 8px under the card at its start, the first row lit —
  * "↩ 속성 복원" while it can come back, then "🗑 조건 삭제" or "작업 삭제";
  * on a phone the same rows in a sheet. Closed, the focus goes back to the
- * card's button that opened it (`opener`), as Notion's to its card.
+ * card's button that opened it (`opener`).
  */
 export function GonePropertyMenu({ anchor, opener, propertyId, deleteLabel, onDelete, onClose }: {
   anchor: HTMLElement; opener: HTMLElement | null; propertyId: string; deleteLabel: string; onDelete(): void; onClose(): void;

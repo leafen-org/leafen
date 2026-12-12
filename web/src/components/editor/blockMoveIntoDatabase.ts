@@ -27,8 +27,8 @@ import type { CommandAhead } from "./nativeEditorCommandSteps";
 import { blockMoveRefusal, turnedLinesBackChange, turnLinesBackHere } from "./turnedLinesBack";
 
 /**
- * Blocks moved into a full-page database become its rows, as Notion's do
- * (seen 2026-11-10, 2026-11-11). A block with words, or a divider, turns
+ * Blocks moved into a full-page database become its rows. A block with
+ * words, or a divider, turns
  * into a page where it stands — its words with their formatting the title,
  * the blocks inside it the body, a callout's icon its icon
  * (child_page_blocks.go) — and that page goes in before the database's first
@@ -57,8 +57,8 @@ const BECOME_ROWS = new Set<string>([...graphTextBlockTypes, "divider"]);
 
 /**
  * Whether the blocks moving are or hold a database — one a page's body
- * holds, or a full-page one's block — which no database takes: Notion's
- * "옮기기" dims every database for them (seen 2026-11-11).
+ * holds, or a full-page one's block — which no database takes: "옮기기"
+ * dims every database for them.
  */
 export function blocksMoveDatabase(graph: NativeEditorGraphAdapter["graph"], blockIds: readonly string[], pages: readonly Page[]) {
   return blockIds.some((id) => {
@@ -229,8 +229,8 @@ export async function moveBlocksIntoDatabase(
   };
   // Taken back as one move on the server too (block_move_rows_back.go): each row out of the database as the page it
   // went in as, where its block stood, a line made a page that line again, a page made around a block gone once the
-  // block is out of it, and the checkbox the to-dos made gone for good (not into the database's deleted properties,
-  // as Notion's, seen 2026-11-11; one they found stays) — all of it before it is answered done. Sent as requests of
+  // block is out of it, and the checkbox the to-dos made gone for good (not into the database's deleted properties;
+  // one they found stays) — all of it before it is answered done. Sent as requests of
   // their own, left between them a line stayed a page here or a row stayed in the database.
   const goBack = async (leaving: () => void) => {
     if (!source || rowIds.length === 0) return;

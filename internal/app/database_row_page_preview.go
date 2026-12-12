@@ -23,8 +23,8 @@ func databaseRowPageBodyRead(firstBlock bool) string {
 	return ""
 }
 
-// What a card's page_content draws from, as Notion's (seen 2026-11-30 in two
-// tabs at different times): the first picture in its page's first eight
+// What a card's page_content draws from: the first picture in its page's
+// first eight
 // blocks — inside a column or a callout too, never inside a shut toggle, a
 // picture after eight blocks of any kind never — else its first lines
 // (cardPreviewOfPage in the web app).

@@ -13,7 +13,7 @@ export type ProfileAction = { label: string; icon?: ReactNode; run(): void };
  * its overlay lease and actual engine collection separately from the parent. */
 export function SidebarProfileOptions({ options, actions, onClose }: { options: ProfileMenuOptions; actions: ProfileAction[]; onClose(): void }) {
   const { t } = useTranslation("sidebar"), menu = useRef<HTMLDivElement>(null);
-  // Its first row starts highlighted only when opened from the keyboard, as Notion's.
+  // Its first row starts highlighted only when opened from the keyboard.
   const fromKeyboard = useOpenedFromKeyboard();
   const place = usePopoverPlacement(menu, (size, viewport) => placeBeside(
     popoverRectOf(options.anchor) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { gap: 8 },

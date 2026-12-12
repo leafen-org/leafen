@@ -27,7 +27,6 @@
     "openIn": "Megnyitás",
     "newTab": "Új lap",
     "openInNewTab": "Megnyitás új lapon",
-    "openInNewWindow": "Megnyitás új ablakban",
     "openInSidePeek": "Megnyitás oldalsó előnézetben",
     "copyLink": "Hivatkozás másolása",
     "copyAllLinks": "Összes hivatkozás másolása",
@@ -122,6 +121,10 @@
     "nothingToCopy": "Ezen az oldalon nincs másolható tartalom",
     "alreadyDuplicatingPage": "Ez az oldal már duplikálás alatt áll. A másolat elkészültekor megjelenik az oldalsávon.",
     "couldntConvertToTeamspace": "Nem sikerült az oldalt csapattérré alakítani"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Egyedül te rendelkezel teljes hozzáféréssel ehhez az oldalhoz. Mielőtt kilépsz, adj teljes hozzáférést valaki másnak, vagy helyezd az oldalt a kukába.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Értesítsen",

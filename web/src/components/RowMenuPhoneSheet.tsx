@@ -1,8 +1,8 @@
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArchiveIcon, ArrowBendUpRightIcon, Bell, CheckIcon, ClipboardIcon, UpdatesClockIcon, ConnectionsIcon, Copy, Download, ExportIcon, EyeIcon,
-  LinkIcon, LockIcon, PageLayoutIcon, PhoneShareIcon, RepeatIcon, SlidersIcon, Star, StarFilled, Trash, UnlockIcon,
+  FullWidthIcon, LinkIcon, LockIcon, PageLayoutIcon, PhoneShareIcon, RepeatIcon, SlidersIcon, Star, StarFilled, Trash, UnlockIcon,
   VersionHistoryIcon, LogOutIcon,
 } from "@/icons/leafen";
 import { PhoneSheet, PhoneSheetGroup, PhoneSheetRow, PhoneSheetSwitch } from "./shell/PhoneSheet";
@@ -12,10 +12,13 @@ import { RowMenuPhoneConnections } from "./RowMenuPhoneConnections";
 import { lockedPageRows, phoneActionsUnderLock } from "./lockedPageMenu";
 import { RowMenuPhoneCustomize, type RowMenuPhoneLockForMe } from "./RowMenuPhoneCustomize";
 import type { GuestSidebarRows } from "./useGuestRowMenu";
+import { duplicatesToPrivate } from "@/lib/pageReaderChrome";
 import { usePageExportsOff } from "@/lib/pageExportsOff";
+import { followScreenKind, phoneScreen } from "@/lib/screenKind";
 import { usePageMenuWaiting } from "./pageMenuWaiting";
 import { PageHeadSheetRows, usePageHeadSheetOffer } from "./page/pageHeadSheetOptions";
 import styles from "./RowMenuPhoneSheet.module.css";
+import { SheetGuideGroup } from "./GuideHelp";
 
 const FONTS = ["default", "serif", "mono"] as const;
 
@@ -79,7 +82,7 @@ export type RowMenuPhoneActions = {
     onChoose(value: string): void;
     onRetry?: () => void;
   };
-  /** "연결 ›": no "연결 관리" on a phone, as Notion's (seen 2026-11-13); `guest` for a workspace guest's (RowMenuPhoneConnections). */
+  /** "연결 ›": no "연결 관리" on a phone; `guest` for a workspace guest's (RowMenuPhoneConnections). */
   connections?: { value: string; state: ReturnType<typeof usePageConnections>; guest?: boolean };
   offline?: { on: boolean; onToggle(): void };
   /** Who edited last, at the sheet's foot. */
@@ -89,22 +92,18 @@ export type RowMenuPhoneActions = {
 type Opened = "customize" | "notify" | "connections" | "duplicate" | "move" | null;
 
 /**
- * A page's "…" on a phone, as Notion's "작업" sheet (seen 2026-10-27 at
- * 375px): the fonts as three tiles, then rows in groups — favorite, share,
+ * A page's "…" on a phone: the fonts as three tiles, then rows in groups — favorite, share,
  * link, contents, duplicate, move, trash | 페이지 사용자 지정 (a database's
- * page: 레이아웃 사용자 지정, and both while its database is locked, seen
- * 2026-11-16 on the A90) | lock | export | wiki | updates, history |
- * notifications › | connections › — each of those two its own group (seen
- * 2026-11-25 on the A90 in Chrome at 411: a page's and a database's page's
- * sheet in two tabs, a database's once) — and who edited it last at its
- * foot. A phone's head options lead the customizing group, where
- * Notion's app keeps them (usePageHeadSheet). A row with › opens a half sheet over it. Leafen's own rows join
+ * page: 레이아웃 사용자 지정, and both while its database is locked) | lock | export | wiki | updates, history |
+ * notifications › | connections › — each of those two its own group — and who edited it last at its
+ * foot, a database's and a wiki's "데이터베이스 사용법" in a group of its own under it. A phone's head options lead the customizing group
+ * (usePageHeadSheet); on a touch screen wider than a
+ * phone's a page's and a database's page's "전체 너비" switch does, before
+ * "레이아웃 사용자 지정" — a full-page database has none. A row with › opens a half sheet over it. Leafen's own rows join
  * the groups they belong to: archive by the lock, the read log by the
- * history, offline last. Notion's "AI로 사용", "번역" and
- * "앱에서 열기" aren't here (no AI in the editor, the page's open-in-app
- * band), nor is "편집 제안": Notion's phone offers no suggesting (its code
- * leaves the row out on a phone; seen 2026-11-18 in iPhone Safari at 402, a
- * page's and a database's page's sheet). While the server can't be reached
+ * history, offline last. There is no "AI로 사용", "번역" or
+ * "앱에서 열기" (no AI in the editor, the page's open-in-app
+ * band), nor "편집 제안": a phone offers no suggesting. While the server can't be reached
  * the rows that need it are dimmed and "연결 ›" leaves (usePageMenuWaiting).
  */
 export function RowMenuPhoneSheet({ actions: given, onClose }: { actions: RowMenuPhoneActions; onClose(): void }) {
@@ -120,11 +119,11 @@ export function RowMenuPhoneSheet({ actions: given, onClose }: { actions: RowMen
   const press = (run: () => void) => () => { if (!busy) run(); };
   const close = () => setOpened(null);
   const move = actions.move;
+  const wideTouch = !useSyncExternalStore(followScreenKind, phoneScreen, () => true);
+  const fullWidth = wideTouch && canEdit && ownPage && onStyle ? onStyle : undefined;
 
-  // A page in the trash keeps its export and its updates, as Notion's phone
-  // sheet (seen 2026-11-15 twice, iPhone Safari 402 dark: "번역 ›",
-  // "내보내기", "페이지 업데이트", "iOS 앱에서 열기", then who edited it last,
-  // when and its word count) and the desktop "…" (useRowMenuGroups).
+  // A page in the trash keeps its export and its updates, as the phone
+  // sheet and the desktop "…" (useRowMenuGroups).
   if (actions.trashed) return (
     <PhoneSheet title={t("rowMenu:phone.title")} titleLarge onClose={onClose} data={{ "data-page-phone-actions": kind, "data-page-trashed": "" }}
       onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}>
@@ -140,11 +139,12 @@ export function RowMenuPhoneSheet({ actions: given, onClose }: { actions: RowMen
         </PhoneSheetGroup>
       ) : null}
       {actions.foot ? <PhoneSheetGroup className={styles.foot}>{actions.foot}</PhoneSheetGroup> : null}
+      {kind === "database" || kind === "wiki" ? <SheetGuideGroup place="databases" /> : null}
     </PhoneSheet>
   );
 
-  // "페이지 사용자 지정" takes the sheet's place, over the page, as Notion's (seen 2026-11-16 on the A90); closed, so is the menu.
-  // A database's page keeps its comments in its database's layout, every page's, which its lock leaves to change here (Notion's, 2026-11-16).
+  // "페이지 사용자 지정" takes the sheet's place, over the page; closed, so is the menu.
+  // A database's page keeps its comments in its database's layout, every page's, which its lock leaves to change here.
   if (opened === "customize") return (
     <RowMenuPhoneCustomize kind={kind} style={style} onStyle={busy ? undefined : kind === "row" ? actions.layoutComments : onStyle} locked={lockedForMe} onClose={onClose}
       lockForMe={actions.lock?.on ? actions.lock.forMe : undefined} />
@@ -192,8 +192,12 @@ export function RowMenuPhoneSheet({ actions: given, onClose }: { actions: RowMen
             disabled={actions.trashDisabled} data={{ "data-page-trash-action": "" }} />
         ) : null}
       </PhoneSheetGroup>
-      {head || canEdit && (kind === "page" || kind === "wiki" || actions.onCustomizeLayout || layoutHeld) ? (
+      {head || fullWidth || canEdit && (kind === "page" || kind === "wiki" || actions.onCustomizeLayout || layoutHeld) ? (
         <PhoneSheetGroup>
+          {fullWidth ? (
+            <PhoneSheetRow more={false} icon={<FullWidthIcon size="regular" />} label={t("rowMenu:style.fullWidth")} disabled={styleLocked}
+              value={<PhoneSheetSwitch on={Boolean(style.fullWidth)} />} onPress={() => fullWidth({ fullWidth: !style.fullWidth })} data={{ "data-page-full-width": "" }} />
+          ) : null}
           {head ? <PageHeadSheetRows pageId={given.headOf} offer={head} onClose={onClose} /> : null}
           {canEdit && (kind === "database" || kind === "row") && (actions.onCustomizeLayout || layoutHeld) ? (
             <PhoneSheetRow more={false} icon={<PageLayoutIcon size="regular" />} label={t("rowMenu:actions.customizeLayout")}
@@ -256,6 +260,7 @@ export function RowMenuPhoneSheet({ actions: given, onClose }: { actions: RowMen
         </PhoneSheetGroup>
       ) : null}
       {actions.foot ? <PhoneSheetGroup className={styles.foot}>{actions.foot}</PhoneSheetGroup> : null}
+      {kind === "database" || kind === "wiki" ? <SheetGuideGroup place="databases" /> : null}
 
       {opened === "duplicate" && actions.onDuplicate ? (
         <PhoneSheet size="half" title={t("rowMenu:actions.duplicate")} onClose={close} onBack={close}>
@@ -270,7 +275,7 @@ export function RowMenuPhoneSheet({ actions: given, onClose }: { actions: RowMen
         </PhoneSheet>
       ) : null}
       {opened === "move" && move && "sheet" in move ? (
-        // The pages' "옮기기" sheet's kind, whole with "완료" closing it all, as Notion's database page's "작업 › 옮기기" (seen 2026-11-17 at 411).
+        // The pages' "옮기기" sheet's kind, whole with "완료" closing it all.
         <PhoneSheet title={t("rowMenu:actions.moveTo")} onClose={onClose} action={{ label: t("common:actions.done"), onPress: onClose }}>{move.sheet(close)}</PhoneSheet>
       ) : null}
       {opened === "notify" && actions.notify ? (
@@ -297,9 +302,11 @@ export type RowMenuPhoneSidebarActions = {
   guestRows?: GuestSidebarRows;
   /** The page above isn't theirs to edit: "휴지통으로 이동" dimmed (usePageLeavesAbove). */
   aboveClosed?: boolean;
+  /** A member's row heading their Shared section, whose copy goes to their private pages (duplicatesToPrivate). */
+  sharedHead?: boolean;
   /** "옮기기" dimmed by the rule of every menu of the page, as the desktop row menu's (usePageMoveRow). */
   moveDisabled?: boolean;
-  /** A guest's leaving the page topping what is shared with them, beside favorite (RowMenuSidebarActions). */
+  /** Leaving the page topping what is shared with them, a guest's or a member's, beside favorite (RowMenuSidebarActions). */
   onLeave?: () => void;
   busy: boolean;
   /** Whether the page's lock stops the reader's changes: its sheet keeps no duplicate, move or wiki row and dims the trash, as the desktop row menu. */
@@ -315,20 +322,21 @@ export type RowMenuPhoneSidebarActions = {
   archive?: { label: string; onToggle(): void };
   wiki?: { label: string; onToggle(): void };
   foot?: ReactNode;
+  /** A database's row: its sheet ends with the guide's chapter on databases (SheetGuideGroup). */
+  database?: boolean;
 };
 
 /**
- * A sidebar row's "…" on a phone, as Notion's (seen 2026-10-27): the "작업"
+ * A sidebar row's "…" on a phone: the "작업"
  * sheet under "페이지" — favorite | link, duplicate, move, archive, trash |
- * wiki — with who edited it last at its foot. A page locked for the reader
- * keeps favorite | link, the trash dimmed | its foot, as Notion's (seen
- * 2026-11-30 on Android Chrome; unlocked for the reader alone the whole
- * sheet comes back). A guest's has no copy into another workspace
+ * wiki — with who edited it last at its foot, and a database's "데이터베이스
+ * 사용법" under it. A page locked for the reader
+ * keeps favorite | link, the trash dimmed | its foot. A guest's has no copy into another workspace
  * (pageMenuGuestRows).
  */
 export function RowMenuPhoneSidebarSheet({ actions, onClose }: { actions: RowMenuPhoneSidebarActions; onClose(): void }) {
   const { t } = useTranslation(["rowMenu", "common"]);
-  const { canEdit, busy, favoritesList, guestRows, aboveClosed = false, lockedForMe = false } = actions;
+  const { canEdit, busy, favoritesList, guestRows, aboveClosed = false, sharedHead = false, lockedForMe = false } = actions;
   const press = (run: () => void) => () => { if (!busy) run(); };
   return (
     <PhoneSheet title={t("rowMenu:phone.title")} titleLarge onClose={onClose} data={{ "data-sidebar-phone-actions": "" }}
@@ -341,7 +349,8 @@ export function RowMenuPhoneSidebarSheet({ actions, onClose }: { actions: RowMen
       <PhoneSheetGroup>
         <PhoneSheetRow more={false} icon={<LinkIcon size="regular" />} label={t("rowMenu:actions.copyLink")} onPress={press(actions.onCopyLink)} />
         {canEdit && !favoritesList && !lockedForMe && (guestRows?.duplicate ?? true) ? (
-          <PhoneSheetRow more={false} icon={<Copy size="regular" />} label={t("rowMenu:actions.duplicate")} onPress={press(actions.onDuplicate)} />
+          <PhoneSheetRow more={false} icon={<Copy size="regular" />} onPress={press(actions.onDuplicate)}
+            label={t(duplicatesToPrivate(Boolean(guestRows), aboveClosed, sharedHead) ? "rowMenu:actions.duplicateToPrivate" : "rowMenu:actions.duplicate")} />
         ) : null}
         {canEdit && actions.onMove && !lockedForMe ?
           <PhoneSheetRow more={false} icon={<ArrowBendUpRightIcon size="regular" />} label={t("rowMenu:actions.moveTo")}
@@ -358,6 +367,7 @@ export function RowMenuPhoneSidebarSheet({ actions, onClose }: { actions: RowMen
         </PhoneSheetGroup>
       ) : null}
       {actions.foot ? <PhoneSheetGroup className={styles.foot}>{actions.foot}</PhoneSheetGroup> : null}
+      {actions.database ? <SheetGuideGroup place="databases" /> : null}
     </PhoneSheet>
   );
 }

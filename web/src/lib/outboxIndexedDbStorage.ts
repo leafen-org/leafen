@@ -2,6 +2,7 @@ import {
   collectCursorPage,
   collectPage,
   collectKeyCursorPage,
+  collectPrimaryKeys,
   requestResult,
   runIndexedDbTransaction,
 } from "./outboxIndexedDbPrimitives";
@@ -86,6 +87,9 @@ function entryPage(
       page.hasMore && entries.length > 0 ? entries[entries.length - 1].seq : null,
   };
 }
+
+// The entries read in one transaction of a list (listInParts).
+const ENTRIES_PER_READ = 4;
 
 function sequenceRange(keyRange: typeof IDBKeyRange, afterSeq: number | null): IDBKeyRange {
   return keyRange.lowerBound(afterSeq ?? 0, afterSeq !== null);
@@ -193,6 +197,36 @@ export function createIndexedDbOutboxStorage(
     });
     return databasePromise;
   };
+
+  // A list is read its entries' keys first, then a few entries a
+  // transaction: a big change's parts are kept as files the browser reads
+  // back on the reading page's own thread, one after another, and a page
+  // busy drawing 30,000 lines held the database 15 to 30 seconds reading the
+  // thirty parts its paste left, every other tab's step on the outbox given
+  // up behind it — what the server had taken stayed on the device a minute
+  // more (2026-12-10, CPU x4). Between two of its transactions another tab's
+  // steps go; an entry gone meanwhile is gone from the list.
+  async function listInParts(database: IDBDatabase, indexName: string, range: IDBKeyRange, limit: number): Promise<OutboxEntryPage> {
+    for (;;) {
+      const keysRead = database.transaction(OUTBOX_ENTRY_STORE, "readonly");
+      const index = keysRead.objectStore(OUTBOX_ENTRY_STORE).index(indexName);
+      const listing = collectPrimaryKeys(index, range, limit);
+      if (!listing) return inTransaction(keysRead, async () => entryPage(await collectPage<StoredOutboxEntry>(index, range, limit)));
+      const keys = await inTransaction(keysRead, () => listing);
+      const wanted = keys.slice(0, limit);
+      const values: StoredOutboxEntry[] = [];
+      for (let at = 0; at < wanted.length; at += ENTRIES_PER_READ) {
+        const read = database.transaction(OUTBOX_ENTRY_STORE, "readonly");
+        const store = read.objectStore(OUTBOX_ENTRY_STORE);
+        const found = await inTransaction(read, () => Promise.all(wanted.slice(at, at + ENTRIES_PER_READ)
+          .map((key) => requestResult(store.get(key) as IDBRequest<StoredOutboxEntry | undefined>))));
+        for (const value of found) if (value) values.push(value);
+      }
+      // Every one listed gone meanwhile: the list is read again from where it began.
+      if (wanted.length > 0 && values.length === 0) continue;
+      return entryPage({ hasMore: keys.length > limit, values });
+    }
+  }
 
   async function applyBatch(
     mutations: readonly OutboxStorageMutation[],
@@ -342,17 +376,11 @@ export function createIndexedDbOutboxStorage(
       assertOutboxEntryStep(afterSeq, limit, bounds);
       if (tabId !== undefined) assertOutboxTabId(tabId, bounds);
       const database = await open();
-      const transaction = database.transaction(OUTBOX_ENTRY_STORE, "readonly");
-      return inTransaction(transaction, async () => {
-        const store = transaction.objectStore(OUTBOX_ENTRY_STORE);
-        const index = store.index(
-          tabId === undefined ? OUTBOX_BY_SEQUENCE_INDEX : OUTBOX_BY_TAB_SEQUENCE_INDEX,
-        );
-        const range = tabId === undefined
-          ? sequenceRange(keyRange, afterSeq)
-          : groupedSequenceRange(keyRange, tabId, afterSeq);
-        return entryPage(await collectPage<StoredOutboxEntry>(index, range, limit));
-      });
+      const indexName = tabId === undefined ? OUTBOX_BY_SEQUENCE_INDEX : OUTBOX_BY_TAB_SEQUENCE_INDEX;
+      const range = tabId === undefined
+        ? sequenceRange(keyRange, afterSeq)
+        : groupedSequenceRange(keyRange, tabId, afterSeq);
+      return listInParts(database, indexName, range, limit);
     },
 
     async listEntriesByKey({ afterSeq, entryKey, limit }) {

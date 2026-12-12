@@ -22,5 +22,5 @@
   "pending": "Bạn đã yêu cầu tham gia. Bạn có thể vào sau khi chủ sở hữu không gian làm việc phê duyệt.",
   "alreadyMember": "Bạn đã là thành viên của không gian làm việc này.",
   "open": "Mở không gian làm việc",
-  "serverAdminSeesAll": "Quản trị viên của máy chủ này có thể xem mọi thứ trên máy chủ."
+  "serverAdminSeesAll": "Quản trị viên của máy chủ này quản lý tài khoản và cách mọi người đăng nhập, đồng thời sao lưu toàn bộ máy chủ."
 }

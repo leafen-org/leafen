@@ -17,7 +17,7 @@ export type SimpleTableShape = { rows: Box[]; columns: Box[]; top: number; botto
 export const DRAG_START = 4;
 
 /**
- * The "+" bar a cell shows, as Notion's (seen 2026-10-31): a cell of the last
+ * The "+" bar a cell shows: a cell of the last
  * column the right one, of the last row the bottom one, and the corner cell
  * the one whose edge the pointer is nearer for the cell's size.
  */
@@ -30,7 +30,7 @@ export function addEdge(cell: Element, event: PointerEvent, lastRow: boolean, la
 }
 
 /**
- * A simple table's "+" bars and corner, as Notion's (seen 2026-10-31): the
+ * A simple table's "+" bars and corner: the
  * right one adds a column, the bottom one a row, the corner both as one
  * change; dragged, they add or take back lines (SimpleTableHandles shows
  * which bar under the pointer).
@@ -54,9 +54,8 @@ export function SimpleTableAddBars({ adapter, block, rows, width, shape, rtl, ce
   const grew = useRef(false);
   const { columns, withColumns, reorderColumns, addRow, addRowAndColumn } = actions;
   // A "+" bar dragged adds a line for each line's length it goes, and going
-  // back takes away only empty lines at the end, as one change, as Notion's
-  // (seen 2026-10-31: 180px past 120px columns added two, back took the two
-  // empty ones and no further).
+  // back takes away only empty lines at the end, as one change (180px past
+  // 120px columns adds two, back takes the two empty ones and no further).
   const columnStep = shape.columns.at(-1)?.width || 120;
   const rowStep = shape.rows.at(-1)?.height || 35;
   const emptyCell = (spans: GraphTextSpan[] | undefined) => !spans || spans.every((span) => !span.text);
@@ -123,11 +122,10 @@ export function SimpleTableAddBars({ adapter, block, rows, width, shape, rtl, ce
       data-shown={!menuOpen && edge !== "corner" && (hoverEdge === edge || grow?.edge === edge) ? "true" : undefined}
       aria-label={label} data-icon-tip={tip} data-tip-centred disabled={disabled} style={barShift(edge)}
       // A press takes no focus: the caret stays where it was and what is typed
-      // next goes there, in a cell or nowhere, as Notion's bars (seen
-      // 2026-11-20 in Chrome 1440, a letter typed after each press: the
-      // bottom one from a cell, from the page and from the workspace button,
-      // the right one from a cell). Here the bar took the focus, and Space or
-      // Enter added another line.
+      // next goes there, in a cell or nowhere (the bottom one pressed from a
+      // cell, from the page and from the workspace button, the right one from
+      // a cell). Taking the focus, the bar once added another line on Space or
+      // Enter.
       onMouseDown={(event) => event.preventDefault()}
       onPointerDown={(event) => {
         if (event.button !== 0) return;

@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ឯកសារ",
+      "insertLabel": "ឯកសារ",
       "description": "ផ្ទុកឡើង ឬបង្កប់ដោយតំណ"
     },
     "child_database": {

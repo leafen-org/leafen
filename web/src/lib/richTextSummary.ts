@@ -3,9 +3,9 @@ import type { TextSpan } from "./types";
 // Formatted text shown as a short line — a changed line in the page's and
 // the workspace's updates, a first line in the publish tab's preview, a
 // line of search's preview and of a page's card — keeps its equations,
-// mentions and marks, drawn as in the page (RichTextLine), as Notion's are
-// (seen 2026-11-13: an inline equation drawn as math, not its TeX, in all
-// but search's preview, which names it; marks and colors in all). Its plain
+// mentions and marks, drawn as in the page (RichTextLine) (an inline
+// equation drawn as math, not its TeX, in all but search's preview, which
+// names it; marks and colors in all). Its plain
 // text is only what shows where no spans match it. An equation or a mention
 // is one piece: never cut, it goes whole to the part it starts in.
 

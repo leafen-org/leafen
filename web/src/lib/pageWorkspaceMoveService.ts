@@ -1,6 +1,7 @@
 import { request } from "@/apiTransport";
 import { waitForDurableJob } from "@/lib/durableJobPolling";
 import { newId } from "@/lib/ids";
+import { sentUntilAnswered } from "@/lib/unansweredRequests";
 import type { Session } from "@/types";
 
 /**
@@ -27,6 +28,8 @@ export type PageWorkspaceMoveCuts = {
 
 export type PageWorkspaceMovePlan = {
   pages: number; databases: number; rows: number; comments: number; files: number;
+  /** Pages under it the mover may not open: with any, the server refuses the move (a server before it leaves it out). */
+  closedPages?: number;
   cut: PageWorkspaceMoveCuts;
   across: {
     mentionsOut: number; mentionsIn: number; linkedViewsOut: number; linkedViewsIn: number; sharedFiles: number;
@@ -47,6 +50,9 @@ export type PageWorkspaceMoveResponse = {
   errorCode?: string;
 };
 
+/** The move's refusal while pages under the page are closed to the mover. */
+export const PAGE_WORKSPACE_MOVE_CLOSED_PAGES = "LEAFEN_PAGE_WORKSPACE_MOVE_CLOSED_PAGES";
+
 const startPath = (pageId: string) => `/pages/${encodeURIComponent(pageId)}/workspace-move`;
 
 function body(destination: PageWorkspaceMoveDestination, extra: Record<string, unknown>) {
@@ -63,10 +69,13 @@ export function planPageWorkspaceMove(session: Session, pageId: string, destinat
   return request<PageWorkspaceMoveResponse>(startPath(pageId), { method: "POST", body: body(destination, { dryRun: true }), signal }, session);
 }
 
-/** Moves the page there and waits until the move has ended, refused if it went back. */
+/**
+ * Moves the page there and waits until the move has ended, refused if it went back. A start whose answer never came
+ * goes again as it went once the server may answer, which answers the move it took (sentUntilAnswered).
+ */
 export async function movePageToWorkspace(session: Session, pageId: string, destination: PageWorkspaceMoveDestination) {
-  const initial = await request<PageWorkspaceMoveResponse>(startPath(pageId),
-    { method: "POST", body: body(destination, { requestId: newId() }) }, session);
+  const asked = body(destination, { requestId: newId() });
+  const initial = await sentUntilAnswered(() => request<PageWorkspaceMoveResponse>(startPath(pageId), { method: "POST", body: asked }, session));
   const followed = new AbortController().signal;
   const result = await waitForDurableJob({
     initial,

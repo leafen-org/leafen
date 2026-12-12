@@ -13,8 +13,7 @@
   font-weight: 400;
   line-height: 16px;
 }
-/* Its bubble in the icons' grey beside the count in the text's (Notion's
-   commentFilledSmall, seen 2026-11-15 on a card and a table's title). */
+/* Its bubble in the icons' grey beside the count in the text's. */
 .count > svg {
   color: var(--icon-secondary);
 }
@@ -31,6 +30,6 @@
   margin-top: -2px;
 }
 /* In a table cell, on the title's first line (the cell's `--cell-line`); in a wrapped one,
-   level with it 8px down, 21px, as Notion's (seen 2026-11-05). */
+   level with it 8px down, 21px. */
 :global([data-table-cell]) > .count { margin-top: calc((var(--cell-line, 36px) - 20px) / 2); }
 :global([data-wrap="true"]) > .count { margin-top: 8.5px; }

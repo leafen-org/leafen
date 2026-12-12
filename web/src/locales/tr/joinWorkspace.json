@@ -22,5 +22,5 @@
   "pending": "Katılma isteği gönderdiniz. Bir çalışma alanı sahibi onayladığında girebilirsiniz.",
   "alreadyMember": "Zaten bu çalışma alanının üyesisiniz.",
   "open": "Çalışma alanını aç",
-  "serverAdminSeesAll": "Bu sunucunun yöneticileri sunucudaki her şeyi görebilir."
+  "serverAdminSeesAll": "Bu sunucunun yöneticileri hesapları ve kişilerin nasıl oturum açtığını yönetir ve sunucunun tamamını yedekler."
 }

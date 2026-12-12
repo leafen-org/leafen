@@ -5,9 +5,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// databaseMeetingRowIcon is Notion's gray calendar, which its meeting notes
-// database gives each meeting made there by hand ("+ 새 회의", seen
-// 2026-11-12: the row's page_icon /icons/calendar_gray.svg, its date today).
+// databaseMeetingRowIcon is the gray calendar a meeting notes database
+// gives each meeting made there by hand ("+ 새 회의"), its date today.
 // The date is the maker's day, which their screen gives the row
 // (web lib/newRowStart.ts); the icon is the database's, given here.
 const databaseMeetingRowIcon = "calendar:gray"
@@ -26,8 +25,8 @@ func prepareDatabaseRowsMade(app core.App, pageID string, operations []graphOper
 }
 
 // prepareDatabaseMeetingRows finds the rows a write makes in a meeting notes
-// database: one made from the meeting notes template or as Notion's
-// meeting_notes type (notionStoredDatabaseType).
+// database: one made from the meeting notes template or of the
+// meeting_notes type an import or the API brings (notionStoredDatabaseType).
 func prepareDatabaseMeetingRows(app core.App, pageID string, operations []graphOperation) ([]string, error) {
 	meeting, made := map[string]bool{}, []string(nil)
 	for _, operation := range operations {

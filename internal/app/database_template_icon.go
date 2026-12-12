@@ -18,9 +18,9 @@ import (
 // emoji. An uploaded picture is kept as its file's address
 // (/api/leafen/v1/files/<id>), which reads as a picture; its bare ID, as a
 // page keeps one beside its icon's kind, would read as an emoji. A
-// workspace emoji stays the emoji, as Notion's template keeps one (seen
-// 2026-11-11: the template's menu row, its page and a page made from it all
-// show the workspace emoji, and none of them an icon once it is deleted).
+// workspace emoji stays the emoji: the template's menu row, its page and a
+// page made from it all show the workspace emoji, and none of them an icon
+// once it is deleted.
 
 // databaseTemplateCustomEmojiPrefix starts a template icon that is a
 // workspace emoji, named by its ID.

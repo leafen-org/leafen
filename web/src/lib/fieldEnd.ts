@@ -1,10 +1,8 @@
 /**
  * A one-line field opened over a value — a URL's, an email's, a phone
  * number's or a number's, in a table's cell or in the box a pinned value is
- * written in — shows its end with the caret there, as Notion's (measured
- * 2026-11-30 in two tabs, with no script before the press: a long URL's and
- * a long email's field opened showing their end, a letter typed going in
- * last). Focused without scrolling (preventScroll), as these are so the
+ * written in — shows its end with the caret there, so a letter typed goes in
+ * last. Focused without scrolling (preventScroll), as these are so the
  * table or the page stays where it is, a field has its caret at the end of
  * the value a script set but shows its start until a key is typed: its
  * opener calls this once it has the focus.

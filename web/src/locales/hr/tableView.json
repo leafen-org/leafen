@@ -10,6 +10,8 @@
   "editProperty": "Uredi svojstvo",
   "verified": "Verificirano",
   "verifiedUntil": "Do {{date}}",
+  "verifiedForTip": "Verificirano od <name>{{name}}</name>, {{start}} – {{end}} ({{time}})",
+  "verifiedOnTip": "Verificirano {{date}} od <name>{{name}}</name>",
   "verificationFilterVerified": "Verificirano",
   "verificationFilterExpired": "Isteklo",
   "verificationFilterEmpty": "Prazno",

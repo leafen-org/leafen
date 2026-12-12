@@ -12,24 +12,18 @@ import { DashboardWidgetEditingContext } from "./dashboardWidgetHeight";
 import { useViewOffersNewRows } from "./databaseArchivedRowsContext";
 
 /**
- * A view with nothing to show, as Notion's (seen 2026-10-11): a table or
- * list its search or filters leave empty, or a board with no column left to
- * show. In place of its rows, "필터 편집하기" — "검색 초기화" while it is
- * searched, "그룹 편집하기" with its group settings for a board no filter
- * narrows (`onEditGroups`; seen 2026-11-12, its groups hidden or empty and
- * hidden) — and "+ 새 페이지", centered, but for a dashboard widget in Edit
- * mode (Notion's, seen 2026-11-11). A gallery, feed, calendar, timeline, map
- * or chart keeps its own canvas instead. A page's relation tab with no page
- * related yet is such a view, its relation its filter, with "↗ 기존 항목
- * 연결하기" after (ViewNoResultsExtraContext; Notion's, seen 2026-11-12).
- * Their marks are 16px high and as wide as their glyphs, as Notion's
- * (seen 2026-11-12: 12.61, 10.52, 10.88 and 8.68 wide). A view with no row
+ * A view with nothing to show: a table or list its search or filters leave
+ * empty, or a board with no column left to show. In place of its rows, "필터
+ * 편집하기" — "검색 초기화" while it is searched, "그룹 편집하기" with its group settings
+ * for a board no filter narrows (`onEditGroups`) — and "+ 새 페이지", centered,
+ * but for a dashboard widget in Edit mode. A gallery, feed, calendar,
+ * timeline, map or chart keeps its own canvas instead. A page's relation tab
+ * with no page related yet is such a view, its relation its filter, with "↗
+ * 기존 항목 연결하기" after (ViewNoResultsExtraContext).
+ * Their marks are 16px high and as wide as their glyphs. A view with no row
  * at all that the one reading it may not add to — a web link's, a site's or
- * a view link's visitor, a guest who may only read — says "결과 없음" with
- * an ⓘ whose tip says why, in the box's middle, as Notion's (seen 2026-11-18
- * twice at 1440 as a guest who may only read: a full-page database's 144px
- * box and an inline one's 72, 978 and 708 wide under the head; its tip 300
- * wide over the words, collectionView.emptyState.noResultsTooltip).
+ * a view link's visitor, a guest who may only read — says "결과 없음" with an ⓘ
+ * whose tip says why, in the box's middle.
  */
 export function DatabaseNoResults({ searching, nothingToAdd = false, onEditFilters, onEditGroups, onClearSearch, onAddRow }: {
   searching: boolean;
@@ -79,13 +73,12 @@ export function DatabaseNoResults({ searching, nothingToAdd = false, onEditFilte
 }
 
 /**
- * The "결과 없음" box (nothingToAdd) of a view showing nothing — no row, or
- * no group of a grouped one — that no search or filter narrows, to one who
- * may not add a row: a table's under its head, a list's under its tabs and a
- * gallery's across its grid alike (Notion's, seen 2026-11-18 as a guest who
- * may only read: the same 144px box with "결과 없음" and its ⓘ in a list
- * and a gallery). A board shows its empty groups, a calendar its days, a
- * timeline its empty lanes, a chart its empty axes instead, as Notion's.
+ * The "결과 없음" box (nothingToAdd) of a view showing nothing — no row, or no
+ * group of a grouped one — that no search or filter narrows, to one who may
+ * not add a row: a table's under its head, a list's under its tabs and a
+ * gallery's across its grid alike. A board shows its empty groups, a
+ * calendar its days, a timeline its empty lanes, a chart its empty axes
+ * instead.
  */
 export function viewNothingToAdd(shown: number, queried: boolean, readOnly: boolean) {
   return shown === 0 && !queried && readOnly ? <DatabaseNoResults searching={false} nothingToAdd /> : null;

@@ -1,4 +1,4 @@
-import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, type MutableRefObject, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { LeafenApiError, request } from "@/apiTransport";
@@ -7,11 +7,12 @@ import { HtmlFrameView } from "@/components/editor/HtmlFrameView";
 import { useHtmlFrame } from "@/components/editor/useHtmlFrame";
 import { movePopoverAnchorOf } from "@/components/movePopoverPlacement";
 import { useProductPages } from "@/components/product/productPagesContext";
-import { AddToPageIcon, Download, X } from "@/icons/leafen";
+import { X } from "@/icons/leafen";
 import { blockAnchor } from "@/lib/blockAddress";
 import { pageHref } from "@/lib/navigation";
 import { pushRoute } from "@/lib/router";
 import { useOverlayLayer } from "@/lib/overlayLayer";
+import { focusForLastPress, openerOf } from "@/lib/lastPress";
 import { afterPageMade } from "@/lib/pagesNotYetMade";
 import type { Session } from "@/types";
 import type { EmbedDocumentKind } from "@/lib/documentKinds";
@@ -19,24 +20,24 @@ import { isActiveServerOrigin, serverUrl } from "@/lib/serverOrigin";
 import styles from "./AppFileOpener.module.css";
 import { DocumentPreviewFailedCard } from "./DocumentPreviewFailedCard";
 import { DocumentSheetTabs, useDocumentSheets } from "./DocumentSheetTabs";
+import { PreviewAddToPageMark, PreviewDownloadMark } from "./previewHeadMarks";
+import { DocumentPreviewZoom, documentPreviewZoomState, type DocumentPreviewZoomState, type DocumentPreviewZoomStep } from "./DocumentPreviewZoom";
 import { ownWords } from "@/lib/textDirection";
 
 // Leafen's own preview of a Word, Excel or PowerPoint file (and an uploaded
-// HTML file's embed, in its frame with no origin), as Notion's file
-// preview, where no document app opens the format (2026-11-05, built-in
+// HTML file's embed, in its frame with no origin), where no document app opens the format (2026-11-05, built-in
 // document viewing): the server's preview page (internal/app/documentpreview)
 // draws the bytes this window reads and posts to it, in a frame with no
 // origin. The window lies over the page area as a document app's does, with
-// Notion's "다운로드하기", "페이지에 추가" — the file at a chosen page's end, shown
-// in that page (2026-11-06), for a block's file and a comment's — and close.
-// A Word, Excel or PowerPoint file's head, unlike Notion's, also names the
+// "다운로드하기", "페이지에 추가" — the file at a chosen page's end, shown
+// in that page, for a block's file and a comment's — and close.
+// A Word, Excel or PowerPoint file's head also names the
 // file, and its button says it saves the file: "다운로드하기" alone read as
 // getting an app.
 
 export type DocumentPreviewFile = {
   /**
-   * A CSV file is shown as a sheet, as its embed's full screen (Notion's, seen
-   * 2026-11-12); another sheet but an .xlsx file as a plain table, its sheets' tabs in the head.
+   * A CSV file is shown as a sheet, as its embed's full screen; another sheet but an .xlsx file as a plain table, its sheets' tabs in the head.
    */
   name: string; kind: EmbedDocumentKind | "pdf" | "html";
   /** An HTML file's own frame (useHtmlFrame): its file and who asks for it. */
@@ -44,7 +45,7 @@ export type DocumentPreviewFile = {
   /** The file's address for this person, or its bytes read another way (a linked PDF's, through the server). */
   resolve?: () => Promise<string>;
   read?: () => Promise<ArrayBuffer>;
-  /** None for a linked PDF, whose Notion preview has only close (seen 2026-11-06). */
+  /** None for a linked PDF, whose preview has only close. */
   download?: () => void;
   /** Where the file is, for adding it to another page: its page and its block there, or the comment holding it. */
   pageId?: string; blockId?: string; workspaceId?: string;
@@ -112,9 +113,23 @@ async function readFile(file: DocumentPreviewFile) {
   return data;
 }
 
+// A PDF block's own "펼치기" tool gets the focus back as its preview closes, ringed after Escape. Elsewhere a
+// control on a block gives the focus to the page (focusGoesToPage).
+const GIVES_FOCUS_BACK = '[data-image-tools="pdf"] [data-image-tool="full-screen"]';
+
 function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose: () => void }) {
   const { t } = useTranslation("blockItem");
   const root = useRef<HTMLDivElement>(null);
+  const [opener] = useState(() => {
+    const focused = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    const control = openerOf(focused);
+    return control?.matches(GIVES_FOCUS_BACK) ? control : null;
+  });
+  useEffect(() => () => {
+    if (opener) requestAnimationFrame(() => { if (opener.isConnected && document.activeElement === document.body) focusForLastPress(opener, { preventScroll: true }); });
+  }, [opener]);
+  const [zoom, setZoom] = useState<DocumentPreviewZoomState | null>(null);
+  const zoomStep = useRef<((which: DocumentPreviewZoomStep) => void) | null>(null);
   const [left, setLeft] = useState(pageAreaLeft);
   useEffect(() => {
     const follow = () => setLeft(pageAreaLeft());
@@ -123,9 +138,8 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
   }, []);
   // Out of sight while the file goes to a page (AddFileToPageButton), the page behind it free.
   const [leaving, setLeaving] = useState(false);
-  // The window takes the focus, no button of it, as Notion's file preview does
-  // (2026-11-30: Enter and Space do nothing and Tab goes to its download).
-  const { zIndex } = useOverlayLayer(!leaving, { kind: "dialog", ref: root, modalOwned: () => [root.current], restoreFocus: true,
+  // The window takes the focus, no button of it.
+  const { zIndex } = useOverlayLayer(!leaving, { kind: "dialog", ref: root, modalOwned: () => [root.current], restoreFocus: !opener,
     initialFocus: root, onEscape: onClose });
   const sheets = useDocumentSheets();
   const office = officeKind(file.kind);
@@ -134,30 +148,32 @@ function DocumentPreview({ file, onClose }: { file: DocumentPreviewFile; onClose
       <div ref={root} className={styles.dialog} role="dialog" aria-modal="true" aria-label={t("file.previewNamed", { fileName: file.name })}
         tabIndex={-1} data-document-preview={file.kind}>
         <header className={styles.header}>
-          {/* Notion's preview head names nothing (2026-11-06); the window's label does, and an Office file's name starts it.
-              A plain-table sheet's tabs start it, after the name (2026-11-15). */}
+          {/* The head itself names nothing; the window's label does, and an Office file's name starts it.
+              A plain-table sheet's tabs start it, after the name. */}
           {office ? <span className={styles.fileName} title={file.name} data-document-preview-name {...ownWords()}>{file.name}</span> : null}
           <DocumentSheetTabs names={sheets.names} at={sheets.at} onPick={sheets.pick} label={t("file.previewSheets")} />
           {/* User HTML is marked wherever it is drawn, as its embed's head. */}
           {file.kind === "html" ? <span className={styles.htmlMark} title={t("htmlEmbed.markHint")}>{t("htmlEmbed.mark")}</span> : null}
           <span className={styles.spacer} />
+          {file.kind === "pdf" ? <DocumentPreviewZoom zoom={zoom} step={(which) => zoomStep.current?.(which)} /> : null}
           {file.download ? <button type="button" className={styles.download} onClick={file.download} data-document-preview-download>
-            <Download aria-hidden="true" />{t(office ? "file.previewDownloadDocument" : "file.previewDownload")}</button> : null}
+            <PreviewDownloadMark />{t(office ? "file.previewDownloadDocument" : "file.previewDownload")}</button> : null}
           {file.pageId && (file.blockId || file.commentFile) && file.workspaceId
             ? <AddFileToPageButton pageId={file.pageId} blockId={file.blockId} commentFile={file.commentFile} workspaceId={file.workspaceId}
               onLeave={() => { setLeaving(true); return true; }} onAdded={onClose} onRefused={() => setLeaving(false)} /> : null}
-          <button type="button" className={styles.close} aria-label={t("common.close")} onClick={onClose}><X aria-hidden="true" /></button>
+          <button type="button" className={styles.close} aria-label={t("file.previewExit")} onClick={onClose}><X aria-hidden="true" /></button>
         </header>
         {file.kind === "html" ? file.html ? <HtmlFilePreview {...file.html} title={file.name} /> : null
           : <DocumentPreviewFrame kind={file.kind} title={file.name} read={() => readFile(file)} className={styles.frame}
-            failedClassName={styles.previewFailed} onEscape={onClose} sheet={sheets.at} onFrameMessage={sheets.heard} />}
+            failedClassName={styles.previewFailed} onEscape={onClose} sheet={sheets.at} zoomStep={zoomStep}
+            onFrameMessage={(message) => { sheets.heard(message); const state = documentPreviewZoomState(message); if (state) setZoom(state); }} />}
       </div>
     </div>,
     document.body,
   );
 }
 
-/** An HTML file filling the window, as Notion's preview of one (seen 2026-11-30). */
+/** An HTML file filling the window. */
 function HtmlFilePreview({ fileId, session, title }: NonNullable<DocumentPreviewFile["html"]> & { title: string }) {
   const state = useHtmlFrame(fileId, session, null);
   return <div className={styles.htmlFrame}><HtmlFrameView state={state} title={title} /></div>;
@@ -168,7 +184,8 @@ function HtmlFilePreview({ fileId, session, title }: NonNullable<DocumentPreview
  * read posts to it once it listens; a document it can't draw says so. The
  * preview window, a page's document embed and a presentation use it.
  */
-export function DocumentPreviewFrame({ kind, title, read, className, style, failedClassName, onEscape, present, sheet, onFrameMessage, embedded, onDownload }: {
+export function DocumentPreviewFrame({ kind, title, read, className, style, failedClassName, onEscape, present, sheet, onFrameMessage, embedded, onDownload,
+  zoomStep }: {
   /** A CSV file's words are drawn as a sheet's (an embed of one). */
   kind: Exclude<DocumentPreviewFile["kind"], "html">; title: string; read: () => Promise<ArrayBuffer>;
   className?: string; style?: CSSProperties; failedClassName?: string;
@@ -178,9 +195,11 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   present?: number;
   /** A plain-table sheet's sheet (from 0) in view, as its head's tabs pick (DocumentSheetTabs). */
   sheet?: number;
-  /** The frame's other words: a presentation's slides, keys and pointer moves, a plain-table sheet's names (preview.js). */
-  onFrameMessage?: (message: { type: string; count?: unknown; key?: unknown; names?: unknown }) => void;
-  /** Drawn in a page's document embed, whose pages and slides stand as Notion's embed draws them (preview.js). */
+  /** The frame's other words: a presentation's slides, keys and pointer moves, a plain-table sheet's names, a PDF's zoom (preview.js). */
+  onFrameMessage?: (message: { type: string; count?: unknown; key?: unknown; names?: unknown; fitting?: unknown; canZoomIn?: unknown; canZoomOut?: unknown }) => void;
+  /** Set to ask a PDF's frame for a step of its zoom, by its window's head (DocumentPreviewZoom). */
+  zoomStep?: MutableRefObject<((which: DocumentPreviewZoomStep) => void) | null>;
+  /** Drawn in a page's document embed, whose pages and slides stand as an embed draws them (preview.js). */
   embedded?: boolean;
   /** Saves the file, from the card an embedded plain-table sheet shows when it can't be read. */
   onDownload?: () => void;
@@ -196,11 +215,11 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   named.current = title;
   const presenting = useRef(present !== undefined);
   const embedding = useRef(embedded === true);
-  // The frame's own words (its zoom bar's, a sheet's), each in the person's
-  // language where Leafen has it, else in English (preview.js).
+  // The frame's own words (a sheet's), each in the person's language where
+  // Leafen has it, else in English (preview.js).
   const words = useRef<Record<string, string>>({});
   words.current = {
-    fit: t("file.previewFit"), reset: t("file.previewResetZoom"), zoom: t("file.previewZoom"),
+    zoom: t("file.previewZoom"),
     zoomIn: t("file.previewZoomIn"), zoomOut: t("file.previewZoomOut"), pickCell: t("file.previewPickCell"),
     sheetsLeft: t("file.previewSheetsLeft"), sheetsRight: t("file.previewSheetsRight"),
     unreadable: t("file.previewSheetUnreadable"), unreadableWhy: t("file.previewSheetUnreadableWhy"), noSlides: t("file.previewNoSlides"),
@@ -213,6 +232,11 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
   useEffect(() => {
     if (sheet !== undefined) frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview:sheet", at: sheet }, "*");
   }, [sheet]);
+  useEffect(() => {
+    if (!zoomStep) return undefined;
+    zoomStep.current = (step) => frame.current?.contentWindow?.postMessage({ type: "leafen:document-preview:zoom", step }, "*");
+    return () => { zoomStep.current = null; };
+  }, [zoomStep]);
   useEffect(() => {
     let live = true;
     setFailed(false);
@@ -235,23 +259,21 @@ export function DocumentPreviewFrame({ kind, title, read, className, style, fail
     return () => { live = false; window.removeEventListener("message", answer); };
   }, [kind, i18n.language]);
   // One that will not draw keeps the frame's size (a block's document embed, ManagedEmbedBlock), and says so
-  // as Notion's engine for its kind does (seen 2026-11-15): a plain-table sheet's embed Notion's card
-  // (DocumentPreviewFailedCard), a document Notion draws through a PDF that one line, as its PDF view's.
+  // as its kind's engine does: a plain-table sheet's embed a card
+  // (DocumentPreviewFailedCard), a document drawn through a PDF that one line, as its PDF view's.
   if (failed) return embedded && kind === "sheet" ? <DocumentPreviewFailedCard style={style} onDownload={onDownload} />
     : <p className={failedClassName} style={style} role="status">{t("file.previewFailed")}</p>;
   return <iframe ref={frame} className={className} style={style} src={frameAddress()} title={title} sandbox="allow-scripts" referrerPolicy="no-referrer" />;
 }
 
 /**
- * Notion's "⊞ 페이지에 추가" in a file window's head: the person picks a page
+ * "⊞ 페이지에 추가" in a file window's head: the person picks a page
  * they can edit (BlockMoveToDialog leaves out the rest) and the file goes to
- * its end as an embed that shows it there (2026-11-06). The window leaves
- * sight at once, as Notion's preview closes (a press answers on the next
+ * its end as an embed that shows it there. The window leaves
+ * sight at once, as a preview closes (a press answers on the next
  * frame), and closes once the server has added it,
  * a new private page made here first included (pagesNotYetMade); then the
- * screen goes to the page at the new block, chosen, as Notion's (seen
- * 2026-11-29, the current page and another, from a block's file and a
- * comment's). Refused, it comes back with why, so the person is where they
+ * screen goes to the page at the new block, chosen. Refused, it comes back with why, so the person is where they
  * were.
  */
 export function AddFileToPageButton({ pageId, blockId = "", commentFile, workspaceId, onLeave, onAdded, onRefused }: {
@@ -272,7 +294,7 @@ export function AddFileToPageButton({ pageId, blockId = "", commentFile, workspa
   return <>
     <button ref={button} type="button" className={styles.download} onClick={() => setAdding(true)} aria-expanded={adding}
       data-file-add-to-page>
-      <AddToPageIcon aria-hidden="true" />{t("file.previewAddToPage")}</button>
+      <PreviewAddToPageMark />{t("file.previewAddToPage")}</button>
     {adding ? <BlockMoveToDialog
       blockId={blockId} sourcePageId={pageId} workspaceId={workspaceId} pages={product.pages} session={session}
       title={t("file.previewAddToPage")} placeholder={t("file.previewAddToPageSearch")} sourcePage="always"

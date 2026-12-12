@@ -225,7 +225,7 @@ func authorizeSAMLIdentity(
 	if errors.Is(err, sql.ErrNoRows) {
 		user, err = provisionSAMLAccount(app, provider, email, unknown)
 	} else if err == nil {
-		// The organization's identity provider proved the address; it gives
+		// The connection's identity provider proved the address; it gives
 		// no name, as when it makes the account (provisionSAMLAccount). One
 		// holding it unproven answers with itself, for its person to choose.
 		if err = leafen.ClaimUnprovenAddress(app, user, email, ""); errors.Is(err, leafen.ErrAddressHeldUnproven) {
@@ -235,17 +235,26 @@ func authorizeSAMLIdentity(
 	if err != nil {
 		return nil, err
 	}
-	authorization, err := leafen.AuthorizeOrganization(app, user.Id, provider.OrganizationID, leafen.PermissionOrganizationActive)
-	if leafen.IsPermissionDenied(err) || (err == nil && authorization.Role == leafen.OrganizationRoleGuest) {
-		return nil, errSAMLIdentityDenied
+	// Sign-in is the server's: any account on one of the connection's
+	// verified domains signs in through it, but not one its directory
+	// turned off.
+	if err := requireConnectionDomain(app, provider.ConnectionID, email); err != nil {
+		return nil, leafen.RefusedUnlessStorage(errSAMLIdentityDenied, err)
 	}
-	if err != nil {
-		return nil, err
-	}
-	if err := requireVerifiedOrganizationDomain(app, provider.OrganizationID, email); err != nil {
+	if deactivated, err := directoryDeactivated(app, provider.ConnectionID, user.Id); err != nil || deactivated {
 		return nil, leafen.RefusedUnlessStorage(errSAMLIdentityDenied, err)
 	}
 	return user, nil
+}
+
+// directoryDeactivated says whether the connection's directory sent the
+// account and turned it off.
+func directoryDeactivated(app core.App, connectionID, userID string) (bool, error) {
+	var deactivated int
+	err := app.DB().NewQuery(`SELECT COUNT(*) FROM {{leafen_sso_people}}
+		WHERE [[connection_id]] = {:connectionId} AND [[user_id]] = {:userId} AND [[active]] = 0`).
+		Bind(dbx.Params{"connectionId": connectionID, "userId": userID}).Row(&deactivated)
+	return deactivated > 0, err
 }
 
 // consumeSAMLCompletion takes a completion's code for a session, or answers
@@ -346,55 +355,28 @@ func cleanupExpiredSAMLLifecycle(app core.App, now int64) error {
 	return nil
 }
 
-// provisionSAMLAccount makes the account of someone the organization's
+// provisionSAMLAccount makes the account of someone the connection's
 // identity provider signs in for the first time, with an address in one of
-// the organization's verified domains: it is made whatever the server's
-// sign-up policy, as the organization's own SSO (2026-10-18), and joins the
-// organization and its linked workspace as a member.
+// the connection's verified domains: it is made whatever the server's
+// sign-up policy, as the company's own SSO (2026-10-18). Sign-in makes the
+// server's account and nothing more; the documents let the newcomer into
+// the workspace their organization names for the domain, as they would by
+// any of their own ways in (leafen.JoinSSOArrivalWorkspaces).
 func provisionSAMLAccount(app core.App, provider storedSAMLProvider, email string, unknown *leafen.PreparedPassword) (*core.Record, error) {
-	// With 계정 자동 생성 off, as Notion's, only people who already have an
-	// account sign in: someone new is asked to have the organization invite them.
+	// With 계정 자동 생성 off, only people who already have an
+	// account sign in: someone new is asked to have an administrator invite them.
 	if provider.AccountCreation == leafen.SAMLAccountCreationOff {
 		return nil, errSAMLAccountCreationOff
 	}
-	if err := requireVerifiedOrganizationDomain(app, provider.OrganizationID, email); err != nil {
+	if err := requireConnectionDomain(app, provider.ConnectionID, email); err != nil {
 		return nil, leafen.RefusedUnlessStorage(errSAMLIdentityDenied, err)
 	}
 	user, err := findOrCreateSCIMUser(app, email, leafen.ProvenAccountName("", email), unknown)
 	if err != nil {
 		return nil, err
 	}
-	collection, err := app.FindCollectionByNameOrId(leafen.OrganizationMembershipsCollection)
-	if err != nil {
+	if err := leafen.JoinSSOArrivalWorkspaces(app, user.Id, email); err != nil {
 		return nil, err
-	}
-	id, err := newSCIMRecordID("lom_")
-	if err != nil {
-		return nil, err
-	}
-	membership := core.NewRecord(collection)
-	membership.Id = id
-	membership.Set("organization", provider.OrganizationID)
-	membership.Set("user", user.Id)
-	membership.Set("role", leafen.OrganizationRoleMember)
-	membership.Set("status", leafen.OrganizationMemberStatusActive)
-	membership.Set("scim_managed", false)
-	if err := app.Save(membership); err != nil {
-		return nil, err
-	}
-	// Into the workspace the organization linked, as Notion's linked workspace.
-	// One deleted since leaves the person to be invited.
-	if provider.LinkedWorkspaceID != "" {
-		open, err := leafen.OrganizationWorkspaceOpen(app, provider.LinkedWorkspaceID, provider.OrganizationID)
-		if err != nil {
-			return nil, err
-		}
-		if open {
-			if err := leafen.JoinOrganizationWorkspace(app, provider.LinkedWorkspaceID, provider.OrganizationID, user.Id,
-				map[string]any{"via": "saml"}); err != nil {
-				return nil, err
-			}
-		}
 	}
 	return user, nil
 }

@@ -27,6 +27,9 @@ const (
 	// allow, asked to be removed.
 	errorCodeAppCatalogNotFound         = "LEAFEN_APP_CATALOG_NOT_FOUND"
 	errorCodeAllowedEmailDomainNotFound = "LEAFEN_ALLOWED_EMAIL_DOMAIN_NOT_FOUND"
+	// A domain the server's verified list lacks, named for single sign-on's
+	// newcomers (sso_arrivals.go).
+	errorCodeSSOArrivalNotFound = "LEAFEN_SSO_ARRIVAL_DOMAIN_NOT_FOUND"
 )
 
 // ErrorCodeWorkspaceMemberNotFound is for the organization module's member

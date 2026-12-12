@@ -12,11 +12,9 @@ import (
 // A thread's quote is kept as its writer read the words they chose
 // (comment_text_anchor_readers.go): a page or database mention closed to the
 // writer stands in it in marks, one open to them in its title. Each reader
-// reads it as they read those words now, whoever wrote it, as Notion's
-// discussions side view quotes them (seen 2026-12-05 under the test page, the
-// owner and a guest to whom the mentioned page was closed, each one's comment
-// on the line holding the mention): a mention closed to the reader as "사용
-// 권한 없음", one they may open by its title — the owner read the guest's
+// reads it as they read those words now, whoever wrote it, as the
+// discussions side view quotes them: a mention closed to the reader as
+// "사용 권한 없음", one they may open by its title — an owner reads a guest's
 // quote with the title, the guest the owner's with "사용 권한 없음". The
 // mentions are those its first comment keeps with the quote
 // (comment_quote_mentions.go), so a quote whose words lost their mark

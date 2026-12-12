@@ -14,7 +14,7 @@ import (
 // can't name another. It is the same at every opening of that version, so a
 // browser that keeps a frame's files opens it again from its cache: Safari's
 // engine does; Chrome reuses nothing a frame with no origin loaded, at any
-// address (measured 2026-11-29), and gets them compressed instead
+// address, and gets them compressed instead
 // (app_platform_frame_gzip.go). The address names no person and no end: it
 // reads only the app's own files, while the install is on and runs that
 // version, and the organization's strict mode is read as each file goes out.

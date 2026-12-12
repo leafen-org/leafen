@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import type { AdministratorMapSettingsInput } from "../../administratorWire.generated";
 import styles from "./AdministratorSettingsPage.module.css";
 import { SettingField, SettingSwitch } from "./AdministratorSettingRows";
+import type { MapFieldError } from "./administratorMapFieldErrors";
 
 /**
  * Where map views get the map under their pins. External tiles come straight
@@ -16,6 +17,7 @@ export function AdministratorMapSettings({
   busy,
   onChange,
   searchSettings,
+  fieldError = null,
 }: {
   value: AdministratorMapSettingsInput;
   environmentDisabled: boolean;
@@ -24,8 +26,11 @@ export function AdministratorMapSettings({
   busy: boolean;
   onChange: (change: Partial<AdministratorMapSettingsInput>) => void;
   searchSettings?: ReactNode;
+  /** The field a refused save names, said under it. */
+  fieldError?: MapFieldError | null;
 }) {
   const { t } = useTranslation("serverConsole");
+  const errorOf = (field: MapFieldError["field"]) => fieldError?.field === field ? fieldError.message : "";
   const on = value.enabled && !environmentDisabled;
   // 설정's rows; the tile server's fields only once tiles are on (2026-11-05: a checkbox over fields always shown).
   return (
@@ -38,17 +43,17 @@ export function AdministratorMapSettings({
             onChange={(enabled) => onChange({ enabled })} />
           {on ? (
             <>
-              <SettingField title={t("map.tileUrl")} description={t("map.otherServers")}>
+              <SettingField title={t("map.tileUrl")} description={t("map.otherServers")} error={errorOf("tileUrl")}>
                 <input type="url" value={value.tileUrl} placeholder={t("map.tileUrlPlaceholder")}
                   onChange={(event) => onChange({ tileUrl: event.target.value })} disabled={busy} />
               </SettingField>
               {value.tileUrl.trim() ? (
                 <>
-                  <SettingField title={t("map.attribution")}>
+                  <SettingField title={t("map.attribution")} error={errorOf("attribution")}>
                     <input value={value.attribution} placeholder={t("map.attributionPlaceholder")} maxLength={200}
                       onChange={(event) => onChange({ attribution: event.target.value })} disabled={busy} />
                   </SettingField>
-                  <SettingField title={t("map.attributionUrl")}>
+                  <SettingField title={t("map.attributionUrl")} error={errorOf("attributionUrl")}>
                     <input type="url" value={value.attributionUrl} placeholder="https://"
                       onChange={(event) => onChange({ attributionUrl: event.target.value })} disabled={busy} />
                   </SettingField>

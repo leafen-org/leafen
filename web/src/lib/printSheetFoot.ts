@@ -1,5 +1,4 @@
 import type { PrintPaperFormat } from "./printExportDocument";
-import { footTitles } from "./webKitPrintSheets";
 
 /** The export's papers' widths in CSS pixels, as Chrome sizes them. */
 const PAPER_WIDTH_PX: Readonly<Record<PrintPaperFormat, number>> = {
@@ -10,10 +9,8 @@ const PAPER_WIDTH_PX: Readonly<Record<PrintPaperFormat, number>> = {
 const TITLE_BOX_INSET_PX = 90;
 
 /**
- * Centers each sheet's number on its title's lines, as Notion's PDF export's
- * foot does, where Chrome draws the foot from the document's margin boxes
- * (the browser and the Windows app; the Mac app draws its own,
- * desktop/print_file_darwin.m). CSS can't make the number's box follow the
+ * Centers each sheet's number on its title's lines, where Chrome draws the
+ * foot from the document's margin boxes. CSS can't make the number's box follow the
  * title's beside it, so each title is laid out here as its box sets it
  * (workspace_export_print_sheets.go) and the number's foot raised by half the
  * lines over one.
@@ -41,4 +38,26 @@ export function centerSheetNumbers(printed: Document, paper: PrintPaperFormat) {
   const style = printed.createElement("style");
   style.textContent = rules.join("");
   printed.head.append(style);
+}
+
+/** A string of the server's style, unquoted (workspaceExportCSSString). */
+function cssText(quoted: string) {
+  return quoted.slice(1, -1).replace(/\\([0-9a-fA-F]{1,6}) ?|\\(.)/gu,
+    (_, code: string | undefined, character: string | undefined) => code ? String.fromCodePoint(parseInt(code, 16)) : character ?? "");
+}
+
+const CSS_STRING = String.raw`"(?:[^"\\]|\\.)*"`;
+
+/**
+ * The titles the server's style gives the sheets' feet: the export's own,
+ * then each printed page's by its article's id and its page's name
+ * (workspaceExportPrintSheetsCSS).
+ */
+function footTitles(printed: Document) {
+  const css = Array.from(printed.querySelectorAll("style"), (style) => style.textContent ?? "").join("\n");
+  const own = new RegExp(String.raw`@bottom-left\{content:(${CSS_STRING})`, "u").exec(css);
+  const pages: { id: string; name: string; title: string }[] = [];
+  const named = new RegExp(String.raw`\[id=(${CSS_STRING})\]\{page:([\w-]+)\}@page \2\{@bottom-left\{content:(${CSS_STRING})\}\}`, "gu");
+  for (const found of css.matchAll(named)) pages.push({ id: cssText(found[1]), name: found[2], title: cssText(found[3]) });
+  return { own: own ? cssText(own[1]) : printed.title, pages };
 }

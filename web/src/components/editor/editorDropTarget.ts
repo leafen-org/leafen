@@ -6,17 +6,19 @@ import { syncedBlockKeepingOut } from "./syncedBlockModel";
 import { readsRightToLeft } from "@/lib/readingDirection";
 
 // Where the blocks land, the line or tint that shows it, and the block they
-// land inside, which tints faintly as Notion's does.
+// land inside, which tints faintly.
 export type DropTarget = BlockDrop & { rect: DOMRect; line?: { left: number; right: number; top: number }; parent?: DOMRect };
 
-// How far left of a block a drag is still over it, as Notion's (seen 2026-11-08):
+// How far left of a block a drag is still over it:
 // further out, to the page's edge, it makes columns with it.
 const LEFT_STRIP = 30;
 
 // The page's sides as it reads: where it reads from the right its blocks'
-// handles, gutter and text start stand on their right, and "left of" a block
-// here is right of it on the screen. `before(x, edge)`: x is on the start
-// side of the edge.
+// handles, gutter and text start stand on their right. `before(x, edge)`: x
+// is on the start side of the edge. Columns stand from the left whichever
+// way it reads (NativeTiptapChildrenView), so a drop beside a block makes
+// its column on the screen's side the pointer is on: "left" before the
+// block, "right" after it.
 function sides(root: Element) {
   const rtl = readsRightToLeft(root);
   return {
@@ -24,6 +26,8 @@ function sides(root: Element) {
     end: (rect: { left: number; right: number }) => rtl ? rect.left : rect.right,
     before: (x: number, edge: number) => rtl ? x > edge : x < edge,
     out: (edge: number, by: number) => rtl ? edge + by : edge - by,
+    startMode: (rtl ? "right" : "left") as "left" | "right",
+    endMode: (rtl ? "left" : "right") as "left" | "right",
     rtl,
   };
 }
@@ -31,7 +35,7 @@ function sides(root: Element) {
 /**
  * The block across a height nearest a pointer out in the page's margin, the
  * deepest of those as near: beside columns, the first column's block on the
- * left and the last one's on the right, as Notion's (seen 2026-11-08).
+ * left and the last one's on the right.
  */
 function blockBeside(root: HTMLElement, x: number, y: number) {
   let nearest: HTMLElement | null = null;
@@ -77,8 +81,8 @@ function insideLine(line: HTMLElement, rect: DOMRect, top: number) {
 }
 
 /**
- * The place right after a block, as deep as the pointer reaches, as Notion's
- * (seen 2026-11-07): right of the start of the text of a block that
+ * The place right after a block, as deep as the pointer reaches: right of
+ * the start of the text of a block that
  * takes blocks, the place is inside it — its first block when it holds none
  * (a line of text only when it already holds some), else after its last one,
  * looked at the same way; left of it, after the block.
@@ -99,7 +103,7 @@ function placeAfter(root: HTMLElement, graph: ContentGraph, block: HTMLElement, 
 }
 
 /**
- * Where the blocks dragged (blockIds) land over this element, as Notion's:
+ * Where the blocks dragged (blockIds) land over this element:
  * where the pointer is (pointedDropTarget), or beside a synced block for a
  * synced block it would stand in (besideSyncedBlock).
  */
@@ -112,12 +116,12 @@ export function dropTargetAt(
 }
 
 // How far in from a picture's sides a drag at the dragged blocks' own place
-// makes columns with it, as Notion's (seen 2026-11-08).
+// makes columns with it.
 const OWN_PLACE_SIDE = 200;
 
 /**
  * Before the block right after the blocks dragged is where they already
- * stand, and Notion's offers another place there (seen 2026-11-08): beside a
+ * stand, so another place is offered there: beside a
  * picture, within 200px of its sides, columns with it, and none between; a
  * block that takes blocks (a list item) takes them as its first.
  */
@@ -133,8 +137,8 @@ function besideOwnPlace(root: HTMLElement, graph: ContentGraph, drop: DropTarget
   const rect = element.getBoundingClientRect(), side = sides(root);
   if (block.type === "image") {
     const reach = Math.min(OWN_PLACE_SIDE, rect.width / 2);
-    if (Math.abs(x - side.start(rect)) <= reach) return { id: block.id, mode: "left", rect };
-    if (Math.abs(side.end(rect) - x) <= reach) return { id: block.id, mode: "right", rect };
+    if (Math.abs(x - side.start(rect)) <= reach) return { id: block.id, mode: side.startMode, rect };
+    if (Math.abs(side.end(rect) - x) <= reach) return { id: block.id, mode: side.endMode, rect };
     return null;
   }
   const line = ownLine(element);
@@ -145,10 +149,10 @@ function besideOwnPlace(root: HTMLElement, graph: ContentGraph, drop: DropTarget
 
 /**
  * A synced block dragged where it would stand inside a synced block, at any
- * depth, has no place there, as Notion's (seen 2026-11-08,
+ * depth, has no place there (
  * keptOutOfSyncedBlocks): out past the edges it goes into columns with the
  * outermost one, and over it before it, or, nearer the end of the block after
- * it, after that block (Notion's line then stands there, and a drop puts it
+ * it, after that block (the line then stands there, and a drop puts it
  * there). None where that synced block isn't drawn here, as in an editor
  * showing one's content; a block dropped into itself is left to the drop.
  */
@@ -178,13 +182,13 @@ function besideSyncedBlock(root: HTMLElement, graph: ContentGraph, drop: DropTar
 }
 
 // How far in from a PDF's sides a drag over its frame makes columns with it,
-// and how far inside the block its frame starts and ends (Notion's, seen 2026-11-08).
+// and how far inside the block its frame starts and ends.
 const PDF_SIDE = 199;
 const PDF_FRAME_INSET = 4;
 
 /**
- * Over a PDF's or an embed's frame, which Notion's covers while blocks are
- * dragged (seen 2026-11-08): a PDF's frame makes columns with it within
+ * Over a PDF's or an embed's frame, covered while blocks are dragged: a
+ * PDF's frame makes columns with it within
  * 199px of its sides and has no place between them; an embed's upper half
  * goes before it and its lower half makes columns on the side of the
  * column's middle it is on. Undefined for any other block or place.
@@ -195,20 +199,20 @@ function frameDropTarget(
   const id = halves().id;
   if (type === "pdf" && y >= rect.top + PDF_FRAME_INSET && y <= rect.bottom - PDF_FRAME_INSET) {
     const reach = Math.min(PDF_SIDE, rect.width / 2);
-    if (Math.abs(x - side.start(rect)) <= reach) return { id, mode: "left", rect };
-    if (Math.abs(side.end(rect) - x) <= reach) return { id, mode: "right", rect };
+    if (Math.abs(x - side.start(rect)) <= reach) return { id, mode: side.startMode, rect };
+    if (Math.abs(side.end(rect) - x) <= reach) return { id, mode: side.endMode, rect };
     return null;
   }
   if (type === "embed") {
     if (y - rect.top <= rect.height / 2) return halves();
-    return { id, mode: side.before(x, (rect.left + rect.right) / 2) ? "left" : "right", rect };
+    return { id, mode: x < (rect.left + rect.right) / 2 ? "left" : "right", rect };
   }
   return undefined;
 }
 
 /**
- * Where blocks dragged over this element land, as Notion's (seen 2026-11-03,
- * 2026-11-07 and 2026-11-08): more than 30px left of a block, or anywhere
+ * Where blocks dragged over this element land: more than 30px left of a
+ * block, or anywhere
  * right of it, makes columns with it, out to the page's edges, whatever the
  * block; nearer its left edge goes before or after the whole block, by which
  * half it is beside. Over a column's empty space goes into the column; over a
@@ -239,16 +243,15 @@ function pointedDropTarget(root: HTMLElement, graph: ContentGraph, target: Event
   const rect = blockElement.getBoundingClientRect();
   const type = blockElement.dataset.blockType ?? "";
   // Columns are not nested, so a column list only takes blocks before or after it.
-  // "left" and "right" are before and after it: its right and left read from the right.
+  // "left" and "right" are before and after it, the columns laid from the left.
   if (type !== "column_list") {
-    if (side.before(x, side.out(side.start(rect), LEFT_STRIP))) return { id, mode: "left", rect };
-    if (side.before(side.end(rect), x)) return { id, mode: "right", rect };
+    if (side.before(x, side.out(side.start(rect), LEFT_STRIP))) return { id, mode: side.startMode, rect };
+    if (side.before(side.end(rect), x)) return { id, mode: side.endMode, rect };
   }
   const parent = holderOf(root, blockElement);
-  // Its upper half, to its middle, is before it, as Notion's (seen 2026-11-08).
+  // Its upper half, to its middle, is before it.
   const halves = (): DropTarget => ({ id, mode: y - rect.top <= rect.height / 2 ? "before" : "after", rect, parent });
-  // Just left of a synced block, beside it or the blocks in it, is no place,
-  // as Notion's (seen 2026-11-08).
+  // Just left of a synced block, beside it or the blocks in it, is no place.
   const synced = blockElement.closest<HTMLElement>('[data-block-type="synced_block"]');
   if (synced && root.contains(synced) && side.before(x, side.start(synced.getBoundingClientRect()))) return null;
   const framed = frameDropTarget(side, type, rect, x, y, halves);
@@ -296,8 +299,7 @@ function pointedDropTarget(root: HTMLElement, graph: ContentGraph, target: Event
 
 /**
  * Where files let go over a block land: before it over its upper half, after
- * it from its middle down, as Notion's (seen 2026-11-15 by a script's drop of
- * a .txt at 12 heights on a 40px line of text: 1–19px down before, 20–39
+ * it from its middle down (on a 40px line of text, 1–19px down before, 20–39
  * after). A block holding blocks is halved over its own line alone.
  */
 export function fileDropMode(block: HTMLElement, y: number): "before" | "after" {
@@ -310,8 +312,8 @@ export function fileDropMode(block: HTMLElement, y: number): "before" | "after" 
 export function indicatorStyle(target: DropTarget) {
   const { rect } = target;
   if (target.mode === "left" || target.mode === "right") {
-    // Before the block on its start side: its right read from the right.
-    const onLeft = (target.mode === "left") !== readsRightToLeft();
+    // On the side the new column stands, the columns laid from the left.
+    const onLeft = target.mode === "left";
     return { position: "fixed" as const, left: onLeft ? rect.left - 8 : rect.right + 4, top: rect.top, width: 4, height: rect.height };
   }
   if (target.mode === "inside") return { position: "fixed" as const, left: rect.left, top: rect.top, width: rect.width, height: rect.height, opacity: 0.35 };
@@ -320,7 +322,7 @@ export function indicatorStyle(target: DropTarget) {
   return { position: "fixed" as const, left: rect.left, top, width: rect.width, height: 4 };
 }
 
-// The block the blocks land inside: a faint blue 2px inside its edge, as Notion's.
+// The block the blocks land inside: a faint blue 2px inside its edge.
 export function holderStyle(rect: DOMRect) {
   return { position: "fixed" as const, left: rect.left + 2, top: rect.top + 2, width: rect.width - 4, height: rect.height - 4,
     background: "rgba(35, 131, 226, 0.07)", zIndex: 3, pointerEvents: "none" as const };

@@ -59,11 +59,11 @@ export function nativeTiptapNestingTransaction(state: EditorState, blocks: reado
   if (lift) {
     const parent = blocks.find(candidate => candidate.id === block.projectionParentId);
     if (!parent || keepsLines(blocks, parent)) return null;
-    // The one line a callout holds stays in it, as Notion's (seen 2026-11-05).
+    // The one line a callout holds stays in it.
     if (parent.container.attrs.kind === "callout" && parent.node.type.name === "nativeWidget" && siblings.length === 1) return null;
     const group = childrenOf(parent)!;
     // ⇧Tab takes the lines after it along as its last children, hidden under
-    // a closed toggle, as Notion's (seen 2026-11-08); a block that holds no
+    // a closed toggle; a block that holds no
     // children, as a heading, leaves them in the parent and comes out alone.
     const kind = block.container.attrs.kind;
     const adopts = isBlockType(kind) && blockSpec(kind).canContainChildren;
@@ -83,9 +83,9 @@ export function nativeTiptapNestingTransaction(state: EditorState, blocks: reado
     if (!previous || !TAB_INTO_BLOCK_TYPES.has(previous.container.attrs.kind)) return null;
     // Tab takes the line one level in, but what it holds stays where the
     // reader sees it: its lines follow it in the block before, the toggle
-    // left empty; a closed toggle's hidden lines go in with it (Notion's for
-    // toggles, toggle headings, list items, to-dos, quotes and text, seen
-    // 2026-11-08). A chosen block's Tab takes them along (blockSelectionKeyboard).
+    // left empty; a closed toggle's hidden lines go in with it (toggles,
+    // toggle headings, list items, to-dos, quotes and text alike). A
+    // chosen block's Tab takes them along (blockSelectionKeyboard).
     const kind = block.container.attrs.kind;
     const held = childrenOf(block);
     const closed = isBlockType(kind) && blockSpec(kind).toggle && block.container.attrs.props.collapsed === true;
@@ -120,7 +120,7 @@ export const NativeTiptapStructureKeys = Extension.create({
       const context = active();
       if (!context) return false;
       const { blocks, block, state } = context;
-      // A callout keeps its own lines: ⇧Tab takes one no further out, as Notion's (seen 2026-11-05).
+      // A callout keeps its own lines: ⇧Tab takes one no further out.
       const holder = lift ? blocks.find(candidate => candidate.id === block.projectionParentId) : undefined;
       if (holder?.container.attrs.kind === "callout" && holder.node.type.name === "nativeWidget") return true;
       const tr = nativeTiptapNestingTransaction(state, blocks, block, lift);
@@ -132,22 +132,21 @@ export const NativeTiptapStructureKeys = Extension.create({
       if (!context || !context.state.selection.empty || context.state.selection.$from.parentOffset !== 0) return false;
       const { block, blocks, state } = context;
       const parent = blocks.find(candidate => candidate.id === block.projectionParentId);
-      // A callout's lines join what comes before them, as Notion's (seen
-      // 2026-11-05), and so do a synced block's, its first the line before it,
-      // the block kept, empty if that was all (seen 2026-11-15).
+      // A callout's lines join what comes before them, and so do a synced
+      // block's, its first the line before it, the block kept, empty if that
+      // was all.
       // A tab's own lines start as a page's do (keepsItsBlocks).
       if (parent && !keepsLines(blocks, parent)
         && parent.container.attrs.kind !== "callout" && parent.container.attrs.kind !== "synced_block") return nest(true);
       // A heading joins the text before it at once, as a paragraph does; the
-      // others turn to text first (Notion's, seen 2026-11-04).
+      // others turn to text first.
       if (block.container.attrs.kind === "paragraph" || /^heading_\d$/u.test(String(block.container.attrs.kind))) return false;
       this.editor.view.dispatch(state.tr.setNodeMarkup(positionOf(block), undefined, { ...block.container.attrs, kind: "paragraph", props: {} }));
       return true;
     };
-    // The keys that do at a line's start what ⌫ does, as Notion's (seen
-    // 2026-11-02 and 2026-11-09); ⌘⌫ joins a list item or a quote to the block
-    // before it there, as a line's does, and ⌃H and ⌃⌥⌫ have their own
-    // (the key table in nativeTiptapMergeKeys; seen 2026-11-08).
+    // The keys that do at a line's start what ⌫ does; ⌘⌫ joins a list item or
+    // a quote to the block before it there, as a line's does, and ⌃H and ⌃⌥⌫
+    // have their own (the key table in nativeTiptapMergeKeys).
     return {
       Tab: () => nest(false), "Shift-Tab": () => nest(true),
       ...Object.fromEntries(BACKSPACE_KEYS.map(key => [key, backspace])),

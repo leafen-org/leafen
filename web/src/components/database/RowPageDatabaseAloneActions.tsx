@@ -25,15 +25,13 @@ import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 /**
  * The right of the bar over one of a database page's own databases opened
- * alone (RowPageDatabaseAlone), as Notion's (seen 2026-11-15, Chrome, the
- * database in a row's body opened as a full page: "지금 편집 · 공유 · 링크 ·
- * ☆ · ⋯") and as a page's inline database opened alone shows it (TopBar):
- * when the page was edited (TopBarEditedTime); the page's share; the
- * link to the database; ☆, which makes the database a favorite, as Notion's
- * did (it then stood among the favorites with its table icon); and "⋯", the
- * page's menu working on the database (useRowMenuDatabaseBlock), as Notion's
- * "데이터베이스 잠금 · 복제 · 옮기기 · CSV와 병합 · 휴지통으로 이동". Without
- * these the database alone had only its path.
+ * alone (RowPageDatabaseAlone), as a page's inline database
+ * opened alone shows it (TopBar): when the page was edited
+ * (TopBarEditedTime); the page's share; the link to the database; ☆, which
+ * makes the database a favorite (it then stood among the favorites with its
+ * table icon); and "⋯", the page's menu working on the database
+ * (useRowMenuDatabaseBlock): "데이터베이스 잠금 · 복제 · 옮기기 · CSV와 병합 ·
+ * 휴지통으로 이동". Without these the database alone had only its path.
  */
 export function RowPageDatabaseAloneActions({ blockId, readOnly, rowTitle, session, snapshot, title }: {
   blockId: string;

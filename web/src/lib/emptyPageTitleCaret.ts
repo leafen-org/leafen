@@ -14,28 +14,25 @@ import { forgetTitleFocusAsked, takeTitleFocusAsked } from "./titleFocusAsked";
 const SETTLE_MS = 120;
 
 /**
- * A page that still wants writing opens with the caret at its title's end, as
- * Notion's (seen 2026-11-07, opened from the sidebar, from a page block, from
- * search or as a copy): its body is empty, or its title is — an untitled page
+ * A page that still wants writing opens with the caret at its title's end,
+ * so the person can write at once (opened from the sidebar, from a page
+ * block, from search or as a copy): its body is empty, or its title is — an untitled page
  * with blocks gets the caret in its empty title. A page with both a title and
  * blocks leaves the focus where it was. Each page is read once, when its body
  * has loaded — a body emptied later keeps the caret where the writing is. A
  * field already holding the keys keeps them. Opened by its address in a tab
  * that showed the app before — a reload, an address typed into it — it takes
- * no caret, a letter typed then going nowhere, as Notion's in Chrome (seen
- * 2026-11-14 and 2026-12-03 at 1440, judged by a letter typed after the page
- * showed, no script before it) and its phone; the tab's first, a link or an
- * address opened in a new tab, takes it as an opening in the app (seen
- * 2026-12-03 in eight new tabs at two times, row pages and pages; a new tab
- * that took none 2026-11-16 was not seen again — useFullPageTitleFocus.ts).
+ * no caret, a letter typed then going nowhere, in a browser and on a phone
+ * alike; the tab's first, a link or an address opened in a new tab, takes it
+ * as an opening in the app (row pages and pages alike —
+ * useFullPageTitleFocus.ts).
  *
- * A touch screen — a phone's, a tablet's, an opened fold's — opens a page as
- * Notion's phone does (seen 2026-11-10 in iPhone Safari at 402pt and
- * 2026-11-24 in Chrome on a Galaxy A90): by its address (the screen this
+ * A touch screen — a phone's, a tablet's, an opened fold's — opens a page so:
+ * by its address (the screen this
  * document opened at), at its top with no caret; opened in the app — from the
  * drawer or the sidebar, a link, the home or another screen first shown — an
  * untitled one takes the caret in its title and a titled one none, its body
- * empty or not (Notion's iPad's empty row page too, openingTakesTitleCaret),
+ * empty or not (a tablet's empty row page too, openingTakesTitleCaret),
  * so no keyboard rises at the tap that opened it. Nothing is asked for at
  * that tap: the ask held what is typed in a field of its own, whose focus
  * raised the keyboard, dropped a moment on as the page wanted no caret
@@ -46,11 +43,10 @@ const SETTLE_MS = 120;
  *
  * The caret comes with opening the page alone: one opened read only is read
  * then too and takes none when it turns editable where it stands — its
- * access raised by its owner, its lock or the person's suggesting ended — as
- * Notion's (seen 2026-11-15 in Chrome 1440, no script in the page before the
- * change: a guest's empty page raised from 읽기 to 편집 허용 showed no caret,
- * and a letter typed went nowhere; Leafen's took it into the title, which
- * changed for everyone).
+ * access raised by its owner, its lock or the person's suggesting ended — so
+ * a letter typed then goes nowhere rather than into the title, where it
+ * would change it for everyone (a guest's empty page raised from 읽기 to
+ * 편집 허용 shows no caret).
  */
 export function useEmptyPageTitleCaret(pageId: string, readOnly: boolean, titleRef: RefObject<HTMLElement | null>) {
   const read = useRef<string | null>(null);
@@ -151,8 +147,8 @@ function pageUnderPeek(pageId: string) {
 const headAway = new WeakSet<object>();
 
 /**
- * Scrolls a phone's page opened in the app as Notion's phone does (seen
- * 2026-11-10, 402pt): without a cover, until its head's option buttons stand
+ * Scrolls a phone's page opened in the app, so its words start near the top
+ * of the small screen: without a cover, until its head's option buttons stand
  * under the top bar (44, an icon then 12 under the bar); with the caret in an
  * untitled title, no further than a page just made stands, its title where
  * the option row began (40 without an icon). A page with a cover stays at its
@@ -177,10 +173,9 @@ function scrollPageHeadAwayOnPhone(opening: object, title: HTMLElement, caret: b
 
 /**
  * A phone's page opened in the app has its head away from the frame it is
- * first drawn in, before that frame shows, as Notion's phone opens it (seen
- * 2026-11-25 on a Galaxy A90 in Chrome at 411, two tabs, frames recorded:
- * from the page block or link pressed, a loading bar, then the page's first
- * frame with its title under the top bar), not once its body is read and
+ * first drawn in, before that frame shows (from the page block or link
+ * pressed, a loading bar, then the page's first frame with its title under
+ * the top bar), so the page doesn't jump, not once its body is read and
  * has settled (SETTLE_MS). An untitled one goes as far as its caret's place;
  * one with a cover stays at its top, and one that can't scroll that far yet
  * goes once its body is read.
@@ -199,9 +194,9 @@ function headAwayAtFirstDraw(opening: object, title: HTMLElement | null | undefi
 
 /**
  * A database page a phone opens in the app scrolls its head away as a page's
- * does (Notion's, seen 2026-11-14 at 402pt: one opened from its table 44, its
- * option buttons under the top bar; a new one from the table's "+" 40, the
- * caret in its title where the option row began). By its address it stays
+ * does (one opened from its table: its option buttons under the top bar; a
+ * new one from the table's "+": the caret in its title where the option row
+ * began). By its address it stays
  * at its top. Read once a page, when its body has loaded.
  */
 export function useRowPageHeadAwayOnPhone(rowId: string, headRef: RefObject<HTMLElement | null>) {

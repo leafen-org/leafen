@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "Ndani ya Notion",
     "items": [
-      "Fungua app.notion.com/developers/connections (“Developer connections” katika zana za msanidi za Notion) na uingie kwenye Notion ikiwa itakuuliza.",
-      "Ikiwa orodha tayari ina muunganisho ulioufanya kwa ajili ya Leafen hapo awali, fungua huo badala ya kutengeneza mpya (ule usioutumia tena unaweza kufutwa katika “Danger zone” ya ukurasa wake). Vinginevyo bofya “New connection”, andika jina kama Leafen katika “Connection name”, acha “API token” ikiwa chini ya “Authentication method”, chagua workspace ya kuhamisha ikiwa itakuuliza, na bofya “Create connection”. Kutengeneza muunganisho kunamaanisha kukubali masharti ya Notion kwa watengenezaji.",
-      "Kwenye ukurasa wa muunganisho, fungua “Content access”, bofya “Edit access”, chagua kurasa za juu za kuhamisha na bofya “Save”. Kurasa zilizo chini yao zitakuja pamoja.",
-      "Rudi kwenye “Configuration”, weka tiki kwenye “Read content” na “Read comments” chini ya “Capabilities” (bila “Read comments”, maoni hayatakuja). Leafen inasoma tu, kwa hiyo “Update content”, “Insert content” na “Insert comments” unaweza kuziacha zimezimwa. Chini ya “User capabilities”, chagua “Read user information including email addresses” (ili watu wa Notion walingane na wanachama wa Leafen kwa barua pepe na waweze kualikwa). Kisha nakili tokeni (ntn_…) kwa kitufe cha kunakili kilicho kando ya “API token”."
+      "Fungua app.notion.com/developers/connections (“Developer connections” katika zana za msanidi za Notion) na uingie Notion ikiwa itakuuliza.",
+      "Ikiwa orodha tayari ina muunganisho ulioufanya kwa ajili ya Leafen hapo awali, ufungue badala ya kutengeneza mpya (uule usiotumia tena unaweza kufutwa kwenye “Danger zone” ya ukurasa wake). Vinginevyo bofya “New connection”, andika jina kama Leafen kwenye “Connection name”, acha “API token” chini ya “Authentication method”, chagua nafasi ya kazi ya kuhamisha ikiwa itakuuliza, kisha bofya “Create connection”. Kutengeneza muunganisho maana yake unakubali masharti ya msanidi ya Notion.",
+      "Kwenye ukurasa wa muunganisho, fungua “Content access” na ubofye “Edit access”. Kwenye dirisha linalofunguka, kurasa ziko katika makundi (teamspace zako, kurasa zilizoshirikiwa nawe, kurasa zako za faragha): fungua kila kundi, tia tiki kurasa za juu za kuhamisha kisha bofya “Save”. Kurasa zilizo chini yao zinakuja pamoja.",
+      "Rudi kwenye “Configuration”, tia tiki “Read content” na “Read comments” chini ya “Capabilities” (bila “Read comments” hakuna maoni yanayokuja). Leafen inasoma tu, kwa hiyo “Update content”, “Insert content” na “Insert comments” vinaweza kubaki vimezimwa. Chini ya “User capabilities”, chagua “Read user information including email addresses” (ili watu wa Notion walingane na wanachama wa Leafen kwa barua pepe na waweze kualikwa). Kisha nakili tokeni (ntn_…) kwa kitufe cha kunakili kilicho kando ya “API token”."
     ],
     "token": "Kisha weka tokeni katika sehemu ya “Notion API token” iliyo chini."
   },
@@ -96,7 +96,7 @@
     "back": "Rudi",
     "next": "Endelea",
     "needCredentialHint": "Weka tokeni ya Notion au chagua muunganisho uliohifadhiwa ili kuendelea.",
-    "serverRunningHint": "Unaweza kufunga dirisha hili. Uingizaji unaendelea na utaonekana chini ya Imekamilika.",
+    "serverRunningHint": "Unaweza kufunga dirisha hili. Uingizaji unaendelea, na kikasha chako cha ujumbe kitajulishwa kinapoisha au kusimama.",
     "serverRunnerStatus": "Leafen inachakata uingizaji huu kwenye seva. Kufunga au kupakia upya kichupo hiki hakutasitisha.",
     "chooseRoots": "Chagua kile cha kuhamisha"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "Sifa {{count}} za hifadhidata ya Notion hazikuingizwa kwa ukamilifu.",
     "viewSummary_one": "Mwonekano {{count}} wa hifadhidata ya Notion haukuingizwa kwa ukamilifu.",
     "viewSummary_other": "Mionekano {{count}} ya hifadhidata ya Notion haikuingizwa kwa ukamilifu.",
+    "viewDatabasesSummary_one": "Mitazamo ya hifadhidata {{count}} ya Notion haikuingizwa kikamilifu.",
+    "viewDatabasesSummary_other": "Mitazamo ya hifadhidata {{count}} za Notion haikuingizwa kikamilifu.",
+    "viewMixedSummary": "Baadhi ya mitazamo ya hifadhidata za Notion haikuingizwa kikamilifu.",
     "hint": "Linganisha kurasa hizi na asili za Notion kabla ya kufuta chochote katika Notion.",
     "toolSummary_one": "Bloku {{count}} haikuingizwa kikamilifu.",
     "toolSummary_other": "Bloku {{count}} hazikuingizwa kikamilifu.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "Sifa {{count}} za hifadhidata hazikuingizwa kikamilifu.",
     "toolViewSummary_one": "Mwonekano {{count}} wa hifadhidata haukuingizwa kikamilifu.",
     "toolViewSummary_other": "Mionekano {{count}} ya hifadhidata haikuingizwa kikamilifu.",
+    "toolViewDatabasesSummary_one": "Mitazamo ya hifadhidata {{count}} haikuingizwa kikamilifu.",
+    "toolViewDatabasesSummary_other": "Mitazamo ya hifadhidata {{count}} haikuingizwa kikamilifu.",
+    "toolViewMixedSummary": "Baadhi ya mitazamo ya hifadhidata haikuingizwa kikamilifu.",
     "toolInReport": "Ripoti ya uingizaji inaorodhesha kurasa. Kabla ya kufuta chochote katika {{name}}, linganisha hizo na asili.",
     "toolHint": "Linganisha kurasa hizi na asili za {{name}} kabla ya kufuta chochote katika {{name}}.",
     "untitledPage": "Ukurasa bila kichwa",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Kiolezo",
       "why": {
         "unsupported_block_type": "aina ya bloku ambayo Leafen haina, imeachwa",
+        "block_not_given": "bloku ambayo Notion haitoi maudhui yake kwa miunganisho, imeachwa",
+        "block_not_given_remake": "imeachwa, kwa sababu Notion haitoi maudhui yake kwa miunganisho; itengeneze tena kwa bloku ya Leafen ya aina hiyo",
         "block_content_invalid": "haikuweza kusomwa au kuhifadhiwa, imeachwa",
         "block_setting_omitted": "ilikuja bila mpangilio kama aikoni au rangi yake",
         "title_shortened": "kichwa chake kilikuwa kirefu mno, kwa hivyo mwisho ulikatwa",
@@ -399,6 +407,9 @@
     "moveTitle": "Leta faili ya Leafen",
     "moveRefused": "Imeshindwa kusoma faili ya Leafen. Ihamishe kutoka Leafen tena na ujaribu tena.",
     "moveRefusedWhy": "Imeshindwa kusoma faili ya Leafen — {{detail}}. Ihamishe kutoka Leafen tena na ujaribu tena.",
+    "notLeafenFile": "ZIP hii si faili ya Leafen. Ikiwa programu nyingine iliihamisha, iweke kwenye “{{box}}” juu, kwenye Uingizaji.",
+    "fileDamaged": "Faili ya Leafen imeharibika au imefungwa kwa ZIP tena na programu nyingine, kwa hiyo haikuweza kusomwa. Chagua faili kama Leafen iliihamisha, au ihamishe tena kutoka Leafen.",
+    "fileStopped": "Leafen ilisimama ilipokuwa ikiingiza faili hii. Jaribu tena.",
     "moveEarlierFailed": "Imeshindwa kupakia kile kilichoingizwa kutoka faili za Leafen awali",
     "newWorkspace": "Unda nafasi mpya ya kazi",
     "sourceName": "Faili ya Leafen",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Gundua",
+    "running_one": "{{count}} inaendelea",
+    "running_other": "{{count}} zinaendelea",
     "completed": "Imekamilika"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "Inapakia uingizaji…",
     "loadFailed": "Imeshindwa kupakia historia ya uingizaji",
     "empty": "Bado hakuna uingizaji uliokamilika",
+    "runningTitle": "Zinaendelea",
     "open": "Fungua",
     "report": "Ripoti",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Uingizaji wa Notion",
     "rerun": "Ingiza mabadiliko tena",
     "rerunTakes": "Takriban {{time}} — inasoma Notion upya tangu mwanzo na hubadilisha tu kilichobadilika; kisichobadilika hubaki na muda wake wa uhariri na mhariri wake.",
+    "rerunTakesUnderMinute": "Chini ya dakika moja — inasoma Notion tena tangu mwanzo na hubadilisha tu kilichobadilika; kisichobadilika kinabaki na muda wake wa kuhariri na mhariri wake.",
     "rootsMore_one": "na {{count}} zaidi",
     "rootsMore_other": "na {{count}} zaidi",
     "rerunning": "Inaingiza tena…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Kila kitu kutoka uhamishaji wa mwisho uliokamilika ({{time}}) kiko hapa; kusoma kunapoisha, ni kile kilichobadilika katika Notion pekee kitakachobadilika.",
     "tally": "{{made}} zilizoundwa mpya · {{changed}} zilizobadilishwa · {{kept}} zilizoachwa kama zilivyokuwa",
     "openReport": "Fungua ripoti ya uingizaji",
-    "closeAnytime": "Unaweza kufunga dirisha hili. Uingizaji unaendelea na utaonekana chini ya Zilizokamilika.",
+    "closeAnytime": "Unaweza kufunga dirisha hili. Uingizaji unaendelea; kikasha chako kitakujulisha ukiisha au ukisimama.",
     "stopped": "Uingizaji umesimama.",
     "stoppedAt": "Uingizaji umesimama wakati wa {{stage}}.",
     "openStopped": "Fungua mahali paliposimama",
@@ -699,6 +714,9 @@
     "draftFailed": "Imeshindwa kuandaa uingizaji. Jaribu tena.",
     "done": "Uingizaji umekamilika",
     "moved": "Zilizohamishwa: kurasa {{pages}} · hifadhidata {{databases}} · safu {{rows}}",
+    "movedPlanned": "Mpango ulikuwa na kurasa {{pages}} · hifadhidata {{databases}} · safu {{rows}}.",
+    "movedFewer": "Kilicho pungufu ya mpango ni kile ambacho Notion hakukitoa kwa utekelezaji: kilifutwa au kuhamishwa katika Notion tangu uchunguzi, au chanzo ambacho hakijashirikiwa na muunganisho huu.",
+    "movedMore": "Kilicho zaidi ya mpango ni kile ambacho utekelezaji ulikuta zaidi ya uchunguzi: unasoma ndani ya miili ya safu, ambako ulikuta kurasa na hifadhidata ambazo uchunguzi haukuzipata, au zilitengenezwa katika Notion tangu uchunguzi.",
     "commentsUnavailable": "Notion haikutoa maoni, kwa hivyo hayakuhamishwa.",
     "commentsUnreadable_one": "Notion haikutoa maoni ya ukurasa au bloku {{count}}, kwa hivyo hayakuhamishwa.",
     "commentsUnreadable_other": "Notion haikutoa maoni ya kurasa au bloku {{count}}, kwa hivyo hayakuhamishwa.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Hamisha kutoka Notion",
     "lead": "Hamisha kurasa na hifadhidata zako za Notion kwenda Leafen",
-    "leadInto": "Hamisha kurasa na hifadhidata zako za Notion kwenye nafasi ya kazi ya {{workspace}}"
+    "leadInto": "Hamisha kurasa na hifadhidata zako za Notion kwenye {{workspace}}"
   },
   "plan": {
     "show": "Tazama mpango",
@@ -812,6 +830,9 @@
     "stagingName": "Inahamishwa kutoka {{name}}",
     "bundleRefused": "Imeshindwa kuingiza kifurushi. Jaribu kukitengeneza tena kwenye programu.",
     "bundleRefusedWhy": "Imeshindwa kuingiza kifurushi — {{detail}}. Kirekebishe kwenye programu na ukitengeneze tena.",
+    "bundleUnreadable": "Imeshindwa kusoma faili ya kifurushi iliyotengenezwa na programu. Jaribu kuitengeneza tena kwenye programu.",
+    "bundleNotFitting": "Leafen haiwezi kuingiza sehemu kadhaa za kifurushi kilichotengenezwa na programu. Tengeneza tena kwenye programu, na ikiwa hiyo haitasaidia, mjulishe mtengenezaji wa programu.",
+    "bundleStopped": "Leafen ilisimama ilipokuwa ikileta kifurushi. Jaribu tena.",
     "chooseRoot": "Chagua ukurasa wa juu wa kuhamisha",
     "again": "Inaingiza tena kutoka kwenye kifurushi kipya",
     "againLead": "Inaendesha mpango wa mwisho tena: vipya huingia, kilichobadilika katika {{name}} husasishwa, na ulichobadilisha katika nafasi hii ya kazi kinabaki.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "Ukurasa {{count}} — upana kamili · maandishi madogo · fonti",
       "page_other": "Kurasa {{count}} — upana kamili · maandishi madogo · fonti",
+      "database_page_one": "Hifadhidata {{count}} ya ukurasa mzima — upana kamili · maandishi madogo · fonti",
+      "database_page_other": "Hifadhidata {{count}} za ukurasa mzima — upana kamili · maandishi madogo · fonti",
       "rows_one": "Mstari {{count}} wa hifadhidata — upana kamili · maandishi madogo · fonti",
       "rows_other": "Mistari {{count}} ya hifadhidata — upana kamili · maandishi madogo · fonti",
       "template_one": "Kiolezo {{count}} cha hifadhidata — upana kamili · maandishi madogo · fonti",
@@ -895,6 +918,8 @@
       "wrap_other": "Mionekano {{count}} ya jedwali — kufunga maandishi",
       "calculations_one": "Mwonekano {{count}} wa jedwali au nyakati — ukokotoaji wa chini",
       "calculations_other": "Mionekano {{count}} ya jedwali na nyakati — ukokotoaji wa chini",
+      "wrap+calculations_one": "Mwonekano {{count}} wa jedwali — kufunga maandishi na hesabu za chini",
+      "wrap+calculations_other": "Mionekano {{count}} ya jedwali — kufunga maandishi na hesabu za chini",
       "form_one": "Fomu {{count}} — maswali · nani anaweza kujibu",
       "form_other": "Fomu {{count}} — maswali · nani anaweza kujibu",
       "view_template_one": "Mwonekano {{count}} — kiolezo chaguo-msingi kilichowekwa kwa mwonekano huu pekee",

@@ -563,7 +563,7 @@ func updateCommentRecordForTarget(
 		if err != nil {
 			return err
 		}
-		if err := attachAnsweredCommentDetail(txApp, actorID, row, &record); err != nil {
+		if err := attachCommentDetail(txApp, actorID, &record); err != nil {
 			return err
 		}
 		response.Comment = record
@@ -572,5 +572,5 @@ func updateCommentRecordForTarget(
 			input.RequestID, hash, "update", response,
 		)
 	})
-	return response, err
+	return answeredAsListed(app, actorID, target, response, err)
 }

@@ -11,14 +11,13 @@ import (
 	"leafen.org/leafen/web"
 )
 
-// The icons an HTML export writes for a page, a database row and a callout,
-// as Notion's HTML export writes them (seen 2026-11-14): an emoji drawn from
+// The icons an HTML export writes for a page, a database row and a callout:
+// an emoji drawn from
 // its attribute, a built-in icon a picture marked a static icon, a linked or
 // uploaded picture its image; each named by its emoji, its built-in
-// picture's path in Notion's icon set or its picture's address. Notion's
-// built-in pictures load from app.notion.com; Leafen's are its own glyphs
-// drawn inside the file, so opening an export asks no server for
-// an icon a person did not link.
+// picture's path in Notion's icon set or its picture's address. The
+// built-in pictures are Leafen's own glyphs drawn inside the file, so
+// opening an export asks no server for an icon a person did not link.
 
 //go:embed workspace_export_builtin_icons.generated.json
 var workspaceExportBuiltInIconsJSON []byte
@@ -41,8 +40,8 @@ var workspaceExportBuiltInIcons = sync.OnceValue(func() workspaceExportBuiltInIc
 
 // workspaceExportBuiltInIconPicture is a built-in icon as a picture inside
 // the file: its glyph as the web app draws it (BuiltInIconGlyph) in its
-// color, the neutral mark for a name with no glyph, as an SVG of Notion's
-// icon set's 20 by 20 box.
+// color, the neutral mark for a name with no glyph, as an SVG of a 20 by
+// 20 box.
 func workspaceExportBuiltInIconPicture(name, color string) string {
 	set := workspaceExportBuiltInIcons()
 	glyph, drawn := set.Glyphs[name]
@@ -58,7 +57,7 @@ func workspaceExportBuiltInIconPicture(name, color string) string {
 }
 
 // workspaceExportSVGDataURI is an SVG as a data address, its characters
-// escaped as Notion's export escapes its emoji favicon's.
+// escaped as an emoji favicon's are.
 func workspaceExportSVGDataURI(svg string) string {
 	return "data:image/svg+xml," + strings.ReplaceAll(url.QueryEscape(svg), "+", "%20")
 }
@@ -76,8 +75,8 @@ type workspaceExportIcon struct {
 	// glyph inside the file, a linked picture's address, an uploaded one's
 	// place in the export.
 	Picture string
-	// BuiltIn marks a built-in icon, which Notion's export marks a static
-	// icon and names in the document's head.
+	// BuiltIn marks a built-in icon, which the export marks a static icon and
+	// names in the document's head.
 	BuiltIn bool
 }
 
@@ -95,8 +94,8 @@ func (icon workspaceExportIcon) HTML() string {
 }
 
 // headHTML names an emoji or built-in icon in the document's head and draws
-// it as the document's favicon, as Notion's export does (an emoji as text in
-// an SVG); a picture is named in neither (seen 2026-11-14).
+// it as the document's favicon (an emoji as text in an SVG); a picture is
+// named in neither.
 func (icon workspaceExportIcon) headHTML() string {
 	favicon := ""
 	switch {
@@ -145,10 +144,9 @@ func workspaceExportPictureIcon(address string) workspaceExportIcon {
 }
 
 // workspaceExportUploadedIcon is an uploaded picture icon placed at href,
-// named as its file, as Notion's export names an uploaded icon on the page's
-// article (seen 2026-11-14: data-notion-page-icon="attachment:<ID>:
-// w1065-icon.png" — its attachment's ID and name, not its place in the
-// export); a callout's uploaded icon is named by nothing.
+// named as its file on the page's article (data-notion-page-icon=
+// "attachment:<ID>:w1065-icon.png" — its attachment's ID and name, not its
+// place in the export); a callout's uploaded icon is named by nothing.
 func workspaceExportUploadedIcon(fileID string, file workspaceExportFileSnapshot, href string) workspaceExportIcon {
 	return workspaceExportIcon{Name: "attachment:" + fileID + ":" + file.Name, Picture: href}
 }

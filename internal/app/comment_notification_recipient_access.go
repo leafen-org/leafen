@@ -108,9 +108,9 @@ func authorizeCommentNotificationScope(
 }
 
 // visibleCommentNotificationPageSet is which of these pages the person's
-// inbox still lists notices on: one they can open, in the trash too — Notion's
-// inbox keeps a notice whose page went to the trash, and opens that page with
-// its trash banner (seen 2026-11-13) — but not one being deleted for good, nor
+// inbox still lists notices on: one they can open, in the trash too — the
+// inbox keeps a notice whose page went to the trash, and opens that page
+// with its trash banner — but not one being deleted for good, nor
 // one they lost access to.
 func visibleCommentNotificationPageSet(
 	app core.App,

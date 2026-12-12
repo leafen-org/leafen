@@ -4,8 +4,8 @@ import { sandboxedHtmlContentType } from "@/fileSecurityPolicy.generated";
 
 /**
  * What a phone shows an uploaded embed as, where it isn't the frame a computer
- * draws it in, as Notion's phone (measured 2026-11-30 on an iPhone's Safari
- * and an Android phone's Chrome): an HTML, Word or PowerPoint file, the older
+ * draws it in, on an iPhone's Safari and an Android phone's Chrome alike: an
+ * HTML, Word or PowerPoint file, the older
  * .doc and .ppt too, a card of its name and kind; a sheet (CSV, Excel) the
  * same card on an iPhone, and on another phone its frame with the file's row
  * in it ("row"). A picture, video, sound, PDF or text file stays as drawn.
@@ -23,7 +23,7 @@ export function phoneEmbedForm(name: string, contentType: string, appleTouch: bo
 const NAMED_WITHOUT = /\.(?:html?|docx?|docm|dotx|pptx?)$/iu;
 
 /**
- * A card's words, as Notion's: the file's name without its extension (a
+ * A card's words: the file's name without its extension (a
  * sheet's keeps it), its dots, underscores and dashes as spaces, the first
  * letter raised ("qzx_plan-v2.docx" → "Qzx plan v2", "sheet.csv" → "Sheet
  * csv"); and its kind, the extension in capitals.

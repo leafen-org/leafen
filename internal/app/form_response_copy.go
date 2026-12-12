@@ -14,8 +14,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// "이메일로 사본 받기" after a form is sent, as Notion's submit screen offers
-// (seen 2026-10-06 and 2026-10-08): a signed-in respondent gets their answers
+// "이메일로 사본 받기" after a form is sent, as its submit screen offers: a
+// signed-in respondent gets their answers
 // at their account's address, when the server can send email. The response
 // is the one their submit request made — its request id names it, as the
 // submit did — so no one is mailed another's answers; each response is

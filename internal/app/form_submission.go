@@ -64,7 +64,7 @@ func submitFormResponse(
 	// A member's answer goes in by the form's own grant, as a web one's
 	// (formAnswerAuthority), and reads as the respondent's: its page's author
 	// and history, the database's edit and its notices. An anonymous one reads
-	// as no one's, "익명" as Notion's (seen 2026-11-05), nor do its files name
+	// as no one's, "익명", nor do its files name
 	// them. Anyone else, a guest, writes it with their own page access.
 	writer, respondent := principalID, principalID
 	anonymous := false
@@ -123,8 +123,7 @@ func submitFormResponse(
 				return prepared.SemanticHash, nil
 			},
 			Prepare: func(txApp core.App, authorization pageAuthorization, _ *crdt.Doc) (contentGraphMutationPreparation, error) {
-				// An answer comes in above the rows there are, the newest first,
-				// as Notion's (seen 2026-11-05).
+				// An answer comes in above the rows there are, the newest first.
 				position, positionErr := databaseRowPositionAtStart(
 					txApp, authorization.Workspace.OwnerID, prepared.Link.PageID, prepared.Link.DataSourceID,
 				)
@@ -174,8 +173,8 @@ func submitFormResponse(
 						return err
 					}
 				}
-				// An anonymous answer shares its page with no one, as Notion holds
-				// "제출물 사용 권한" at "사용 권한 없음" while it is on (seen 2026-11-05).
+				// An anonymous answer shares its page with no one, "제출물 사용 권한"
+				// held at "사용 권한 없음" while it is on.
 				return grantFormSubmitterAccess(txApp, prepared.Link, respondent, rowID)
 			},
 			FormResponse: true, FormRespondent: respondent,

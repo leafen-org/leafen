@@ -34,22 +34,19 @@ function cellAt(grid: HTMLElement | null, x: number, y: number): CellPoint | nul
 const ARROWS = new Set(["ArrowDown", "ArrowLeft", "ArrowRight", "ArrowUp"]);
 
 /**
- * A table's range of cells, as Notion's (seen 2026-11-02): Shift and the
- * arrow keys grow it from the chosen cell, which keeps its ring, and pressing
- * a cell and moving onto others makes one; its other cells take the chosen
- * cell's faint blue. Escape turns it into its rows chosen, Delete and
- * Backspace clear its cells (one ⌘Z), ⌘C copies them, ⌘X copies and clears
- * them, a letter writes the chosen cell alone. The chosen cell's corner dot
- * pulled up or down gives its value to the cells it passes over, which then
- * are the range; a paste's cells are too (paste). A table's and a timeline's
- * table's ranges are this one piece. A range keeps to the
- * part of the table its chosen cell stands in, a grouped table's group
- * (`part`, tablePart): the keys stop at its edge and the pointer over
- * another group's rows is not followed, as Notion's. Another view shown in
- * its place lets it go, the new view and the one come back to drawing none
- * (useViewSwitchLetsGo), as Notion's (seen 2026-11-26 in Chrome at 1440, two
- * tabs at different times): its lines are that view's, another's rows standing
- * on them.
+ * A table's range of cells: Shift and the arrow keys grow it from the chosen
+ * cell, which keeps its ring, and pressing a cell and moving onto others makes
+ * one; its other cells take the chosen cell's faint blue. Escape turns it into
+ * its rows chosen, Delete and Backspace clear its cells (one ⌘Z), ⌘C copies
+ * them, ⌘X copies and clears them, a letter writes the chosen cell alone. The
+ * chosen cell's corner dot pulled up or down gives its value to the cells it
+ * passes over, which then are the range; a paste's cells are too (paste). A
+ * table's and a timeline's table's ranges are this one piece. A range keeps to
+ * the part of the table its chosen cell stands in, a grouped table's group
+ * (`part`, tablePart): the keys stop at its edge and the pointer over another
+ * group's rows is not followed. Another view shown in its place lets it go,
+ * the new view and the one come back to drawing none (useViewSwitchLetsGo):
+ * its lines are that view's, another's rows standing on them.
  */
 export function useTableCellRange(options: {
   gridRef: RefObject<HTMLElement | null>;
@@ -89,9 +86,8 @@ export function useTableCellRange(options: {
       return true;
     }
     if (!box) {
-      // A chosen cell copies its value as shown, as Notion's (seen 2026-11-06), when ⌘C is pressed
-      // on the cell itself rather than on words being edited in it; ⌘X copies it and clears it
-      // (Notion's, seen 2026-11-26 in two tabs at two times, a table's cell and a timeline's table's).
+      // A chosen cell copies its value as shown when ⌘C is pressed on the cell itself
+      // rather than on words being edited in it; ⌘X copies it and clears it.
       const letter = chordLetter(event);
       if (command && !event.shiftKey && !event.altKey && (letter === "c" || letter === "x") && event.target === event.currentTarget) {
         const cell = { top: row, bottom: row, left: column, right: column };
@@ -107,12 +103,12 @@ export function useTableCellRange(options: {
       latest.current.onClear(box);
       return stop(event);
     } else if (command && !event.shiftKey && !event.altKey && (chordLetter(event) === "c" || chordLetter(event) === "x")) {
-      // ⌘X copies them and clears them as Delete does, the range staying (Notion's, seen 2026-11-26 in two tabs, a table's and a timeline's table's).
+      // ⌘X copies them and clears them as Delete does, the range staying.
       latest.current.onCopy(box);
       if (chordLetter(event) === "x") latest.current.onClear(box);
       return stop(event);
     } else if (command || event.key === "Shift" || event.key === "Meta" || event.key === "Control" || event.key === "Alt") {
-      // ⌘Z and the other commands leave it, as Notion's (seen 2026-11-02).
+      // ⌘Z and the other commands leave it.
       return false;
     }
     setRange(null);

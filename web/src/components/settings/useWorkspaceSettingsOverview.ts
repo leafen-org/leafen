@@ -192,7 +192,7 @@ export function useWorkspaceSettingsOverview(input: WorkspaceSettingsOverviewInp
   // A deletion belongs to the session that asked for it, not to the
   // workspace the settings show: the workspace leaves the list as soon as
   // its deletion starts, which moves the settings to another one, and the
-  // deletion still has to finish and leave its addresses (2026-10-16). What
+  // deletion still has to finish and leave its addresses. What
   // the settings show follows only while they still show it.
   const driveDeletion = useCallback(async (target?: { id: string; name: string }) => {
     const generation = generationRef.current;
@@ -201,7 +201,7 @@ export function useWorkspaceSettingsOverview(input: WorkspaceSettingsOverviewInp
     const isCurrent = () => sessionIdentityRef.current === sessionIdentity;
     const shown = () => isCurrent() && contextKeyRef.current === contextKey && generationRef.current === generation;
     // The person leaves the workspace as soon as the server takes its
-    // deletion, as Notion's goes at once; the rest goes on quietly in this
+    // deletion; the rest goes on quietly in this
     // tab, and from the next opening should the tab close first
     // (resumeWorkspaceDeletions). 2026-11-11: a workspace of 100,000 rows
     // held the card at "삭제 중..." for its sixteen minutes.

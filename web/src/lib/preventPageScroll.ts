@@ -1,3 +1,28 @@
+// The page hold below for an iPhone or iPad (holdPage and what it calls:
+// scrolls, scrollParent, opensKeyboard, showWhenReady and show) is adapted
+// from react-aria 3.52.1 (https://github.com/adobe/react-spectrum:
+// packages/react-aria/src/overlays/usePreventScroll.ts, its
+// preventScrollMobileWebKit, with src/utils/isScrollable.ts,
+// src/utils/getScrollParent.ts and the keyboard check of
+// src/utils/keyboard.tsx), whose files carry this notice:
+//
+// Copyright 2020 Adobe. All rights reserved.
+// Copyright 2024 Adobe. All rights reserved.
+// This file is licensed to you under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License. You may obtain a copy
+// of the License at http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software distributed under
+// the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR REPRESENTATIONS
+// OF ANY KIND, either express or implied. See the License for the specific language
+// governing permissions and limitations under the License.
+//
+// Leafen changed that code: it lays no style into the head (a rule laid
+// down once in styles.css keeps a layer's scrolling to itself), and its
+// pieces are renamed and rewritten. The License's text is in
+// web/vendor-licenses and in the third-party notices
+// (web/notices/THIRD-PARTY-NOTICES.txt).
+
 import { useLayoutEffect } from "react";
 import { usePreventScroll } from "react-aria";
 import { appleTouchDevice } from "./iosViewport";
@@ -11,8 +36,8 @@ import { watchFieldHomeEnd } from "./fieldHomeEnd";
 // style and 90 ms of layout as the phone's search opened, some 425 ms as it
 // closed). There the same is done here without that style: what scrolls in a
 // layer keeps its scrolling to itself by a rule laid down once
-// (styles.css). Otherwise as React Aria's preventScrollMobileWebKit
-// (react-aria 3.x, Apache License 2.0); elsewhere React Aria's own.
+// (styles.css). Otherwise as React Aria's preventScrollMobileWebKit (its
+// notice is at the head of this file); elsewhere React Aria's own.
 
 const appleTouch = appleTouchDevice();
 // That rule also takes the Mac's Home and End from a layer's fields in

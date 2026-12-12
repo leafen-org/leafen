@@ -238,8 +238,8 @@ func loadWorkspaceAnalyticsContent(
 			if filter.Teamspace != "" && !slices.Contains(places[anchor].Teamspaces, filter.Teamspace) {
 				continue
 			}
-			// Only pages the viewer may read, the workspace's owner too: as
-			// Notion's, analytics doesn't show someone's private page.
+			// Only pages the viewer may read, the workspace's owner too:
+			// analytics doesn't show someone's private page.
 			allowed, seen := readable[anchor]
 			if !seen {
 				_, err := authorizePageAccessRole(app, principalID, anchor, pageAccessRoleView)

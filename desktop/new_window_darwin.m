@@ -11,8 +11,8 @@ extern int leafenNewWindowKind(char *address);
 extern int leafenOpenNewWindow(char *address, int active);
 
 // leafenAsk asks the app's rule what an address is and, when open is set,
-// has it open an address outside the app or one of the app's pages — a page
-// in a tab behind the shown one, or in front when active is set.
+// has it open an address outside the app or one of the app's pages, both in
+// the browser.
 static int leafenAskAs(NSURL *url, BOOL open, BOOL active) {
 	char *address = (char *)(url.absoluteString ?: @"").UTF8String;
 	return open ? leafenOpenNewWindow(address, active ? 1 : 0) : leafenNewWindowKind(address);
@@ -110,8 +110,8 @@ static const NSInteger leafenMiddleButton = 4;
 // The window's delegate deciding a pressed link in its own page: an address
 // it can't show — a site outside the app, mail, a phone number — goes by the
 // rule instead of replacing the app or failing, and a ⌘-pressed or
-// middle-pressed link to one of the app's pages opens a new tab behind the
-// shown one, in front with ⇧, as Notion's links do. Everything else goes on.
+// middle-pressed link to one of the app's pages opens in the browser.
+// Everything else goes on.
 static void leafenWindowDecidePolicy(id delegate, SEL command, WKWebView *webView,
 		WKNavigationAction *action, void (^decisionHandler)(WKNavigationActionPolicy)) {
 	if (action.targetFrame.isMainFrame && action.navigationType == WKNavigationTypeLinkActivated) {
@@ -126,7 +126,7 @@ static void leafenWindowDecidePolicy(id delegate, SEL command, WKWebView *webVie
 	decisionHandler(WKNavigationActionPolicyAllow);
 }
 
-// leafenFindWebView is the web view in a window's content (window_tabs_darwin.m too).
+// leafenFindWebView is the web view in a window's content.
 WKWebView *leafenFindWebView(NSView *view) {
 	if ([view isKindOfClass:[WKWebView class]]) return (WKWebView *)view;
 	for (NSView *child in view.subviews) {

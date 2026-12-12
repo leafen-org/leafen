@@ -14,9 +14,8 @@ const WORKED_OUT = new Set(["formula", "created_time", "last_edited_time"]);
 
 /**
  * Whether a board groups by what its cards hold, as a table's groups do —
- * a title, text, number, date, formula or relation, as Notion's board
- * lists them (seen 2026-10-11) — rather than by its property's options,
- * its people or a box.
+ * a title, text, number, date, formula or relation — rather than by its
+ * property's options, its people or a box.
  */
 export function isBoardValueGroupProperty(property: { type: string } | null | undefined) {
   return !!property && isTableGroupProperty(property) && !OPTION_TYPES.has(property.type);
@@ -49,11 +48,10 @@ function pageIdOf(key: string | null | undefined) {
 /**
  * A board's groups by such a property, as a table's: named and ordered as
  * the table's (text and related pages A to Z, numbers and dates in order),
- * a card under each page its relation links, as Notion's board (seen
- * 2026-10-11). A card moved from one related page's group to another's
- * swaps that one link and keeps the rest, one moved to a date's column has
- * its date brought into the column's days; one made under a title's group
- * is titled with it, as Notion's.
+ * a card under each page its relation links. A card moved from one related
+ * page's group to another's swaps that one link and keeps the rest, one
+ * moved to a date's column has its date brought into the column's days;
+ * one made under a title's group is titled with it.
  */
 export function boardValueGroups(property: GraphProperty, rows: readonly GraphRow[], context: {
   config: Record<string, unknown>;
@@ -76,7 +74,7 @@ export function boardValueGroups(property: GraphProperty, rows: readonly GraphRo
     return [group.key];
   });
   rows.forEach(keysOf);
-  // A text's or related page's group added from "+ 신규 그룹" stands though no card holds it, as Notion's.
+  // A text's or related page's group added from "+ 신규 그룹" stands though no card holds it.
   for (const key of tableKeptGroupKeys(context.config)) {
     const seed = described.has(key) ? undefined : keptGroupSeed(property.type, key);
     const group = seed === undefined ? undefined : groupsOf(seed)[0];

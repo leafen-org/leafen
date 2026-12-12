@@ -11,6 +11,7 @@ import { rowPageInPlaceOf } from "./keptRowPage";
 import { whenKeptChangeWent } from "./keptChangeWent";
 import type { NativeRowValues } from "./nativePageLaneEntries";
 import { pageRowMadeOn, rowNotYetMade, whenRowSaved } from "./rowMadeHere";
+import { copyOnItsWay } from "./copiesOnTheirWay";
 import { isRowValueChanged, rowValueNow } from "./rowTitleSave";
 import { sameTitle, type TitleValue } from "./titleMerge";
 import { sendTitleOverBase } from "./typedTitleSend";
@@ -81,7 +82,8 @@ export function sendRowPresentation(session: Session, rowId: string, presentatio
 }
 
 async function keepRowWrite(session: Session, rowValues: NativeRowValues, mutationId: string, pageId?: string | null, signal?: AbortSignal) {
-  if (rowNotYetMade(rowValues.rowId) && !pageRowMadeOn(rowValues.rowId)) await whenRowSaved(rowValues.rowId);
+  // A row made here goes behind its making once that is kept, and so does a copy on its way (whenRowSaved).
+  if ((rowNotYetMade(rowValues.rowId) && !pageRowMadeOn(rowValues.rowId)) || copyOnItsWay(rowValues.rowId)) await whenRowSaved(rowValues.rowId);
   const outbox = contentGraphOutboxOf(session), place = pageRowMadeOn(rowValues.rowId) ?? pageId;
   if (!outbox || !place) return sendKeptRowValues(session, { mutationId, rowValues }, signal);
   const delivery = await outbox.admitAndSendGraph({ mutationId, operations: [], pageId: place, rowValues }, signal);
@@ -147,8 +149,8 @@ const ROW_CHANGED_TRIES = 3;
 /**
  * Writes a row page's look over the row as the server holds it now: read
  * first for its revision, and read and sent again when another change
- * landed between the read and the write — the icon picked last stands, as
- * Notion's does (a kept look may go long after the read it was made on).
+ * landed between the read and the write — the icon picked last stands (a
+ * kept look may go long after the read it was made on).
  */
 async function writePresentationAsHeld(session: Session, rowId: string, presentation: Presentation, signal?: AbortSignal) {
   for (let tries = 1; ; tries += 1) {

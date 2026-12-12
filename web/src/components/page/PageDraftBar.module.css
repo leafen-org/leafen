@@ -1,0 +1,29 @@
+/* A draft's bar (PageDraftBar): as tall as the page's own on a touch
+   screen, a line under it, ✕ in a 32px grey circle at its end, its middle
+   52px in from the edge. */
+.bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  height: 44px;
+  padding-inline-end: 36px;
+  border-block-end: 1px solid var(--border-subtle);
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--round-close-bg);
+  color: var(--icon-primary);
+}
+
+.close svg {
+  width: 20px;
+  height: 20px;
+}

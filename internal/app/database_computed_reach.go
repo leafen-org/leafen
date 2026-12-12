@@ -7,9 +7,8 @@ import (
 // A data source's formulas and rollups read past its own relations: a
 // rollup of a related formula that reads a rollup there reads that rollup's
 // relation's rows too, and a related formula naming its relation's pages
-// reads theirs, however far, as Notion works them out wherever those
-// databases are (seen 2026-11-12: a sum of a related formula reading a
-// rollup of a third database, 17). databaseComputedReach follows the
+// reads theirs, however far, wherever those databases are.
+// databaseComputedReach follows the
 // computed values a source's own read, source by source, as each source's
 // properties are loaded, and names the sources they reach.
 

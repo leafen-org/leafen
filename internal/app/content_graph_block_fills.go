@@ -11,12 +11,13 @@ import (
 
 // What a block shows that the editor reads once from where it points and
 // keeps on it — a bookmark's page, its name, description, icon, picture and
-// site (bookmarkMetadata.ts), a picture's pixel size (MediaBlockContent.tsx)
-// and a streamed video's shape (streamedVideoShape.ts) — is kept by the
+// site (bookmarkMetadata.ts), a picture's pixel size (MediaBlockContent.tsx),
+// a streamed video's shape (streamedVideoShape.ts) and the Maps page a Google
+// Maps short link leads to (useGoogleMapsShortLink.ts) — is kept by the
 // first person who may edit the page to show the block, often only by
 // opening it: a block a Notion move brought, one made through the
 // Notion-compatible API or MCP, one kept before the editor read these. That
-// is no one's edit of the page, as opening a page in Notion is none
+// is no one's edit of the page, as opening a page is none
 // (2026-12-01: an outside tester's moved pages read as edited just now when
 // only opened). A change keeping nothing else (graphChangeOnlyFillsBlocks) is
 // Leafen's own upkeep: the page's last edited time and editor stay, the
@@ -28,6 +29,7 @@ var graphBlockFillKeys = map[string]map[string]bool{
 	graphBlockTypeBookmark: {"title": true, "description": true, "iconUrl": true, "imageUrl": true, "provider": true, "metadataUrl": true},
 	graphBlockTypeImage:    {"pixelWidth": true, "pixelHeight": true},
 	graphBlockTypeVideo:    {"videoWidth": true, "videoHeight": true, "metadataUrl": true},
+	graphBlockTypeEmbed:    {"mapUrl": true, "metadataUrl": true},
 }
 
 // graphChangeOnlyFillsBlocks reports whether a change only keeps on blocks

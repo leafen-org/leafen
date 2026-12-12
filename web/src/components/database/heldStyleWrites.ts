@@ -5,18 +5,16 @@ import { flushSync } from "react-dom";
  * until the hooks after them have measured too, so a view opening works out
  * the page's styles once for all of them, not again after each one's writes
  * (a variable set on a table's scroller restyles every cell under it: some
- * 100ms each time for a table of 30 rows by 40 properties, seen 2026-11-12).
- * The held writes are made by the first measure that goes by what they
- * change (`flushHeldStyleWrites`), else as soon as the task that held them
- * is done, before the page is drawn.
+ * 100ms each time for a table of 30 rows by 40 properties). The held writes
+ * are made by the first measure that goes by what they change
+ * (`flushHeldStyleWrites`), else as soon as the task that held them is done,
+ * before the page is drawn.
  *
  * A view's first measures (`holdMeasure`) wait the same way, till the task
  * that drew it is done: a page's blocks are put in place one after another
- * as it opens, each laying the page out anew for the next view that measured
- * (its tabs, its tools, its table — some 90ms each for the same table, four
- * times as a page holding two databases opened, seen 2026-11-12). Measured
- * together after the last of them, the page is laid out once; what they then
- * change is drawn at once, before the page is.
+ * as it opens, each laying the page out anew for the next view that
+ * measured. Measured together after the last of them, the page is laid out
+ * once; what they then change is drawn at once, before the page is.
  */
 const held: Array<() => void> = [];
 const measures = new Map<object, () => void>();

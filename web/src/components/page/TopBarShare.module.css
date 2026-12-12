@@ -5,7 +5,7 @@
   background: var(--menu-divider);
 }
 
-/* As Notion's (seen 2026-10-28): plain words 28px high along the head's 40px
+/* Plain words 28px high along the head's 40px
    row (TopBarShareHead), the chosen one underlined 2px at the row's foot,
    the other tertiary. */
 .shareTabs {
@@ -26,9 +26,9 @@
   font-weight: 500;
 }
 
-/* "게시 •" on a published page: Notion's tab grows from 44 to 60px with it,
-   a 6px blue dot inside a 12px ring of the blue at half (seen 2026-11-15 at
-   1440 dark), 4px after the word's box. */
+/* "게시 •" on a published page: the tab grows from 44 to 60px with it, a
+   6px blue dot inside a 12px ring of the blue at half, 4px after the word's
+   box. */
 .shareTabDot {
   flex: none;
   box-sizing: border-box;
@@ -51,8 +51,7 @@
   box-shadow: inset 0 -2px 0 var(--text-default);
 }
 
-/* A phone's "공유 설정" sheet switches its tabs as Notion's two-part control
-   (seen 2026-10-27): a grey pill holding two halves, the chosen one raised. */
+/* A phone's "공유 설정" sheet switches its tabs: a grey pill holding two halves, the chosen one raised. */
 :global([data-share-phone-sheet]) .shareTabs {
   gap: 0;
   height: auto;
@@ -110,7 +109,7 @@
 }
 
 /* Inside the invite field: small and plain beside the typed names, in the
-   secondary text of the field's rows (Notion's, 14px, seen 2026-11-11). Like
+   secondary text of the field's rows. Like
    the form-width one below, its element in the selector outranks the picker
    button's own rule (TopBarPeople.module.css) whatever order the stylesheets
    load in. */
@@ -179,12 +178,11 @@ button.sharePermissionFullButton {
   color: var(--danger);
 }
 
-/* "게시" for a page in the trash, as Notion's (seen 2026-11-13: the window
-   333px tall): a 32px globe struck through 106px under its top, then 13px
-   under it two 14px lines in the secondary color, the first 500 and broken
-   where the line runs out, as Notion's, and a 28px "복원" 16px under them, 74px
-   over the window's foot. The lines are 240px, as Notion's 235px hold in its
-   narrower letters: the first breaks, the second fits. */
+/* "게시" for a page in the trash (the window 333px tall): a 32px globe
+   struck through 106px under its top, then 13px under it two 14px lines in
+   the secondary color, the first 500 and broken where the line runs out,
+   and a 28px "복원" 16px under them, 74px over the window's foot. The lines
+   are 240px: the first breaks, the second fits. */
 .publishInTrash {
   display: flex;
   flex-direction: column;
@@ -196,8 +194,7 @@ button.sharePermissionFullButton {
   text-align: center;
 }
 
-/* The struck-through globe in Notion's icoTer (read 2026-11-24, dark
-   rgb(125,122,117)). */
+/* The struck-through globe in the faint icon colour. */
 .publishInTrash svg {
   margin-bottom: 13px;
   color: var(--icon-tertiary);
@@ -213,8 +210,8 @@ button.sharePermissionFullButton {
   font-weight: 500;
 }
 
-/* "복원" is Notion's outlined button (read 2026-11-24): 28 tall, 8 in, 1px
-   of borPriTra (dark rgba(255,255,235,.1), light rgba(28,19,1,.11)),
+/* "복원" is an outlined button: 28 tall, 8 in, 1px
+   of the primary translucent border (dark rgba(255,255,235.1), light rgba(28,19,1.11)),
    rounded 6, 12/500, 16 under the words. */
 .publishInTrashRestore {
   height: 28px;

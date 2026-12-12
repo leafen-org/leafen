@@ -309,9 +309,8 @@ func (client notionProviderClient) validate(ctx context.Context) error {
 	return err
 }
 
-// connectionName asks Notion who the token is (GET /v1/users/me) and gives
-// what Notion calls the connection: the workspace it reaches, else the
-// integration's own name, else "".
+// connectionName asks Notion who the token is (GET /v1/users/me) and names
+// the connection by what it answers (notionConnectionNamed).
 func (client notionProviderClient) connectionName(ctx context.Context) (string, error) {
 	var me struct {
 		Name string `json:"name"`
@@ -322,10 +321,7 @@ func (client notionProviderClient) connectionName(ctx context.Context) (string, 
 	if err := client.request(ctx, http.MethodGet, "/v1/users/me", nil, &me); err != nil {
 		return "", err
 	}
-	name := strings.TrimSpace(me.Bot.WorkspaceName)
-	if name == "" {
-		name = strings.TrimSpace(me.Name)
-	}
+	name := notionConnectionNamed(me.Name, me.Bot.WorkspaceName)
 	if runes := []rune(name); len(runes) > 255 {
 		name = string(runes[:255])
 	}

@@ -10,7 +10,7 @@ import { DatabasePropertyPicker } from "./DatabasePropertyPicker";
 import { usePhoneSheetHead } from "../shell/PhoneSheet";
 import { useSettingsScreenHead } from "./settingsScreenHead";
 import { PhoneMenuChoice } from "./DatabasePhonePickers";
-import { NotionSelect } from "./NotionSelect";
+import { MenuSelect } from "./MenuSelect";
 import { chipStyle } from "./colors";
 import { GroupPageGlyph } from "./GroupPageGlyph";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
@@ -27,8 +27,10 @@ import { GroupNumberRangeScreen } from "./GroupNumberRangeFields";
 import { groupsByComputedDates } from "./computedDateValue";
 import { boardSubgroupOrderType, boardSubgroupsByValueAlone } from "./boardSubgroupModel";
 import { tableGroupPages, tableGroupValueReader } from "./tableGroupValues";
+import { useGroupListRows } from "./groupListRows";
+import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import {
-  groupOrderByHand, listedViewGroups, tableConfigAfterAllGroupsShown, tableConfigAfterGroupMoved, tableConfigAfterGroupShown,
+  groupOrderByHand, listedViewGroups, tableConfigAfterAllGroupsShown, tableConfigAfterGroupEye, tableConfigAfterGroupMoved, tableConfigAfterGroupShown,
   tableGroupsWithCounts, tableHiddenGroupKeys, tableHidesEmptyGroups, tableKeptGroupKeys,
 } from "./tableGroupSettingsModel";
 import { useDragReorder } from "@/lib/useDragReorder";
@@ -38,6 +40,7 @@ import { chartAxisKept } from "./chartDrawnAxis";
 import { isBoardValueGroupProperty } from "./boardValueGrouping";
 import { boardConfigAfterGroupPinned, boardPinnedGroupKeys, boardStatusSort, useBoardGroups, type BoardGroupsSurface } from "./boardGroupSettings";
 import listStyles from "./DatabasePropertyVisibilityList.module.css";
+import { PanelGuideLink } from "@/components/GuideHelp";
 
 const GROUP_DRAG = "application/x-leafen-view-group";
 
@@ -45,28 +48,27 @@ const BOARD_GROUP_TYPES = ["select", "multi_select", "status", "person", "checkb
 const TABLE_LIKE = new Set(["table", "list", "gallery", "timeline"]);
 
 /**
- * What a view's rows are grouped by, as Notion's grouping screen (seen
- * 2026-09-30): ungrouped, "그룹화 기준" lists "없음" and the properties; once
- * grouped, the property, how a date groups (relative to today or by day,
- * week, month or year, and the day weeks start on) or text groups (the whole
- * text or its first letter, in alphabetical order, its reverse or by hand),
- * then for a table — a list, gallery or timeline alike — "빈 그룹 숨기기" and its groups, each moved by its handle
- * and shown or hidden by its eye, and "그룹화 제거". A table or board groups
- * by options, statuses, people, checkboxes, numbers, dates, text or
- * relations, a board's by what its cards hold sorting as a table's do. A
- * board's (seen 2026-10-11) has "정렬" (by hand or by name), "빈 그룹
- * 숨기기", "열 배경색" for options and its columns as its groups. Options,
- * statuses and dates sort their groups as Notion's (seen 2026-10-24): an
- * option's by hand or by name either way, a status's in its order, the
- * reverse or by hand, a date's oldest or newest first, its groups — as a
- * number's — without handles; a new property's groups start in their own order. A status's
- * shows its options until "상태 표시 기준" shows its groups (seen 2026-10-24).
+ * What a view's rows are grouped by: ungrouped, "그룹화 기준" lists "없음" and the properties; once grouped, the
+ * property, how a date groups (relative to today or by day, week, month or year, and the day weeks start on)
+ * or text groups (the whole text or its first letter, in alphabetical order, its reverse or by hand), then
+ * for a table — a list, gallery or timeline alike — "빈 그룹 숨기기" and its groups, each moved by its handle and
+ * shown or hidden by its eye, and "그룹화 제거". A table or board groups by options, statuses, people,
+ * checkboxes, numbers, dates, text or relations, a board's by what its cards hold sorting as a table's do. A
+ * board's has "정렬" (by hand or by name), "빈 그룹 숨기기", "열 배경색" for options and its columns as its groups.
+ * Options, statuses and dates sort their groups: an option's by hand or by name either way, a status's in
+ * its order, the reverse or by hand, a date's oldest or newest first, its groups — as a number's — without
+ * handles; a new property's groups start in their own order. A status's shows its options until "상태 표시 기준"
+ * shows its groups.
  */
-export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById, propsByDatabaseId, currentUserId, heading = true, sheet, onUpdateView }: {
+export function DatabaseGroupMenu({ activeView, properties, rows = [], query, subitems, pagesById, propsByDatabaseId, currentUserId, heading = true, sheet, onUpdateView }: {
   activeView: GraphView;
   properties: readonly GraphProperty[];
   /** The view's rows, whose values make its groups. */
   rows?: readonly GraphRow[];
+  /** What the view's filters read: given, its groups are those of the rows its filters and search leave (useGroupListRows). */
+  query?: DatabaseFilterSnapshot;
+  /** Whether the database's sub-items are on: its groups are then those of the rows its sub-item option shows. */
+  subitems?: boolean;
   /** Pages the view holds besides, which name a relation's groups. */
   pagesById?: Readonly<Record<string, Page>>;
   /** The properties of the databases a rollup reads, without which its related values read none. */
@@ -74,30 +76,27 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
   currentUserId?: string;
   /** Whether it names itself; the view settings panel's heading does it there. */
   heading?: boolean;
-  /** In a phone's settings sheet: "그룹화 기준" as Notion's sheet list, "없음" or the property checked. */
+  /** In a phone's settings sheet: "그룹화 기준", "없음" or the property checked. */
   sheet?: boolean;
   onUpdateView: (view: GraphView) => void;
 }) {
   const labels = databaseViewLabels();
-  // A list's, gallery's or timeline's grouping is a table's, its settings and its groups listed alike (Notion's, seen
-  // 2026-11-12: "그룹화 기준", a date's "날짜별" and "정렬", "빈 그룹 숨기기", "그룹" with "모두 숨기기", "그룹화 제거").
+  // A list's, gallery's or timeline's grouping is a table's, its settings and its groups listed alike.
   const table = TABLE_LIKE.has(activeView.type);
   // A board's group is the one it shows, which it has even before its settings name one.
   const board = activeView.type === "board";
-  // A chart's grouping, reached only from another view's grouping screen (settingsScreenAcrossViews.ts), is a board's
-  // — no "없음", no "그룹화 제거", "열 배경색" — and its groups listed, though the chart draws by its own axes, as
-  // Notion's (seen 2026-11-18 in Chrome 1440: "마감" picked there left the bars, its X axis and its Y "그룹화" as they were).
+  // A chart's grouping, reached only from another view's grouping screen (settingsScreenAcrossViews.ts), is a board's —
+  // no "없음", no "그룹화 제거", "열 배경색" — and its groups listed, though the chart draws by its own axes.
   const chart = activeView.type === "chart", boardLike = board || chart;
-  // A table or board groups by a title, text, number, date or relation too, as Notion's (seen 2026-10-11), and a gallery or
-  // timeline (seen 2026-10-25), a list (seen 2026-11-12) and a chart (seen 2026-11-18) — what a grouping list offers, and its own.
+  // A table or board groups by a title, text, number, date or relation too, and a gallery or timeline, a list and a chart — what a
+  // grouping list offers, and its own.
   const anyProperty = table || boardLike;
   const groupId = board ? boardGroupPropertyId(activeView.config, properties) : activeView.config.groupBy;
   const groupable = properties.filter((property) => anyProperty ? offeredGroupProperty(property, groupId) : BOARD_GROUP_TYPES.includes(property.type));
   const groupProperty = properties.find((property) => property.id === groupId);
   const [picking, setPicking] = useState(!groupProperty);
-  // Grouping just removed, the screen stays the grouping's, its "그룹화 기준 ›" empty (Notion's, seen 2026-11-02); so
-  // does it shown on, as another view is chosen, for a view not grouped (Notion's, seen 2026-11-18: a board's
-  // "그룹화" turned a table's, a chart's and a donut's "그룹화 기준 ›" with no value).
+  // Grouping just removed, the screen stays the grouping's, its "그룹화 기준 ›" empty; so does it shown on, as
+  // another view is chosen, for a view not grouped.
   const [removed, setRemoved] = useState(false);
   const [shownFor, setShownFor] = useState(activeView.id);
   if (shownFor !== activeView.id) {
@@ -105,21 +104,20 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
     if (!picking) setRemoved(true);
   }
   const listing = picking || (!groupProperty && !removed);
-  // Listing the properties, the screen is "그룹화 기준", its "←" back to the grouping while there is one (Notion's, seen 2026-10-24).
+  // Listing the properties, the screen is "그룹화 기준", its "←" back to the grouping while there is one.
   const pickingHead = listing
     ? { title: labels.groupBy, onBack: groupProperty || removed ? () => setPicking(false) : undefined } : null;
   useSettingsScreenHead(heading ? null : pickingHead);
   usePhoneSheetHead(sheet ? pickingHead : null);
-  // On a phone a row's choices rise from the bottom, as Notion's (seen 2026-10-24).
+  // On a phone a row's choices rise from the bottom.
   const [phoneChoice, setPhoneChoice] = useState<string | null>(null);
   // "숫자별 › 범위" chosen, numbers' ranges set on their own "← 숫자별" screen (GroupNumberRangeScreen).
   const [ranging, setRanging] = useState(false);
   const dateGrouping = tableDateGrouping(activeView.config);
-  // A formula's or rollup's dates group by a unit too, as a date's (Notion's, seen 2026-11-12).
+  // A formula's or rollup's dates group by a unit too, as a date's.
   const dated = !!groupProperty && (isDateGroupProperty(groupProperty) || groupsByComputedDates(groupProperty, properties, propsByDatabaseId));
   // Groups by value alone — dates, numbers each or in ranges, a formula's numbers too — list without handles, as the
-  // sub-groups' do (Notion's, seen 2026-12-08 in Chrome at 1440: a table's and a board's by numbers up or down and by a
-  // formula's numbers had none; by options, words, people, boxes or who made a row, by hand or by name, had them).
+  // sub-groups' do.
   const orderType = boardSubgroupOrderType(groupProperty, properties, propsByDatabaseId);
   const handles = !boardSubgroupsByValueAlone(orderType);
   // Numbers — a number's, a formula's or a rollup's — each or in ranges, up or down (boardSubgroupOrderType).
@@ -129,17 +127,20 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
   const weekday = new Intl.DateTimeFormat(activeDateLocale(), { weekday: "long" });
   // A board groups by its options' order unless by what its cards hold.
   const named = table || (boardLike && isBoardValueGroupProperty(groupProperty));
-  const groups = (named || chart) && groupProperty ? tableGroupsWithCounts(groupProperty, rows.map(tableGroupValueReader(groupProperty, properties, rows, pagesById, propsByDatabaseId)),
+  // Its groups are the rows' its filters and search leave, as the view shows them; a chart's every row's, which it counts whatever its search says.
+  const listedRows = useGroupListRows(activeView, properties, rows, chart ? undefined : query, subitems);
+  const groupsOf = (counted: readonly GraphRow[]) => (named || chart) && groupProperty ? tableGroupsWithCounts(groupProperty,
+    counted.map(tableGroupValueReader(groupProperty, properties, rows, pagesById, propsByDatabaseId)),
     activeView.config, tableGroupsOf(groupProperty, tableGrouper(groupProperty, { config: activeView.config, currentUserId,
       ...tableGroupPages(properties, rows, pagesById) }))) : [];
-  const groupKeys = groups.map(({ key }) => key);
+  const groups = groupsOf(listedRows);
+  // Moves, "모두 숨기기" and an order by hand take every group the rows make, those a search or filter leaves out too.
+  const groupKeys = (listedRows.length === rows.length ? groups : groupsOf(rows)).map(({ key }) => key);
   const boardGroups = useBoardGroups(activeView.id);
   const boardReorder = useDragReorder(`${GROUP_DRAG}-board`, (sourceKey, targetKey, side) => boardGroups?.move(sourceKey, targetKey, side), { live: true });
   const optionGroups = groupProperty?.type === "select" || groupProperty?.type === "multi_select";
   const statusGroups = groupProperty?.type === "status";
-  // A board by a box or a person has no sort or column colors to set, as
-  // Notion's (seen 2026-11-07; a person's, 2026-11-12: "그룹화 기준" and
-  // "빈 그룹 숨기기", then its groups).
+  // A board by a box or a person has no sort or column colors to set.
   const sortlessGroups = groupProperty?.type === "checkbox" || groupProperty?.type === "person";
   // A table's groups shown, hidden by hand or, while empty groups hide, empty unless made here; the list shows the
   // hidden ones after the rest (listedViewGroups), moves keeping the table's order.
@@ -177,7 +178,7 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
         <DatabasePropertyPicker placeholder={labels.searchProperties} sheet={sheet} sheetOpensMore={false} leadingApart={false}
           checked={groupProperty?.id ?? ""}
           properties={groupable.map((property) => ({ ...property, config: property.config as DbProperty["config"] }))}
-          // A board is always grouped, as Notion's (seen 2026-10-11): no "없음" or "그룹화 제거" for it.
+          // A board is always grouped: no "없음" or "그룹화 제거" for it.
           leading={boardLike ? undefined : { label: labels.none, onPick: () => update({ groupBy: undefined }) }}
           onPick={(property) => { pick(property.id); setPicking(false); }} />
       </>
@@ -203,7 +204,7 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
   ) : (
     <label className={`${styles.layoutRow} ${styles.layoutChoiceRow}`}>
       <span>{label}</span>
-      <NotionSelect ariaLabel={label} rowChoice className={styles.layoutChoice} buttonClassName={styles.layoutChoiceButton}
+      <MenuSelect ariaLabel={label} rowChoice className={styles.layoutChoice} buttonClassName={styles.layoutChoiceButton}
         value={value} options={options} onChange={change} />
     </label>
   );
@@ -215,7 +216,7 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
           <span>{labels.groupBy}</span>
           <span className={styles.layoutChoiceValue}><span data-sheet-value>{groupProperty.name}</span><ChevronRight size="regular" aria-hidden="true" /></span>
         </button>
-        {/* A status shows its options or its groups, its options at first, as Notion's (seen 2026-10-24) — "내 작업"'s its groups (regroupedViewConfig). */}
+        {/* A status shows its options or its groups, its options at first — "내 작업"'s its groups (regroupedViewConfig). */}
         {(table || boardLike) && statusGroups && choice(labels.groupStatusShowBy, activeView.config.groupByMode === "group" ? "group" : "option",
           [{ value: "group", label: labels.groupStatusByGroup }, { value: "option", label: labels.groupStatusByOption }],
           (value) => update({ groupByMode: value === "group" ? "group" : "option", groupOrder: undefined }))}
@@ -234,8 +235,7 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
         {named && isTextGroupProperty(groupProperty) && choice(labels.groupTextBy, tableTextGrouping(activeView.config),
           [{ value: "exact", label: labels.groupTextExact }, { value: "letter", label: labels.groupTextLetter }],
           (value) => update({ textGroupBy: value === "letter" ? "letter" : undefined }))}
-        {/* Numbers each or in ranges — "범위", chosen again too, opening their screen — then up or down, as Notion's (seen 2026-10-11, 2026-11-21;
-            a formula's and a rollup's numbers alike, 2026-12-08). */}
+        {/* Numbers each or in ranges — "범위", chosen again too, opening their screen — then up or down. */}
         {named && numeric && choice(labels.groupNumberBy, tableNumberGrouping(activeView.config).range ? "range" : "unique",
           [{ value: "unique", label: labels.groupNumberUnique }, { value: "range", label: labels.groupNumberRange }],
           (value) => { update({ numberGroupBy: value === "range" ? "range" : undefined }); setRanging(value === "range"); })}
@@ -265,7 +265,7 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
             { value: "ascending", label: statusGroups ? labels.ascending : labels.groupSortAscending },
             { value: "descending", label: statusGroups ? labels.descending : labels.groupSortDescending }],
           (value) => update({ groupSort: value === "manual" && !statusGroups ? undefined : value }))}
-        {/* A chart's hides its empty groups as its list does, a table's way (Notion's, seen 2026-11-18: on for a select and a date). */}
+        {/* A chart's hides its empty groups as its list does, a table's way. */}
         {(table || chart) && (
           <label className={`${styles.layoutRow} ${styles.layoutSwitchRow}`}>
             <span>{labels.hideEmptyGroups}</span>
@@ -273,7 +273,7 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
               onChange={(event) => update({ hideEmptyGroups: event.currentTarget.checked ? undefined : false })} />
           </label>
         )}
-        {/* A board by options shows its empty groups until asked not to, one by what cards hold hides them, as Notion's (seen 2026-10-11). */}
+        {/* A board by options shows its empty groups until asked not to, one by what cards hold hides them. */}
         {board && (
           <label className={`${styles.layoutRow} ${styles.layoutSwitchRow}`}>
             <span>{labels.hideEmptyGroups}</span>
@@ -295,8 +295,7 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
       )}
       {(table || chart) && listed.length > 0 && (() => {
         const anyShown = listed.some(isShown);
-        // A chart's groups pin as a board's do, though it draws none of them (Notion's, seen 2026-11-18: the pin
-        // brightens and names itself "그룹 고정 해제하기", the bars as they were).
+        // A chart's groups pin as a board's do, though it draws none of them.
         const pinned = chart ? boardPinnedGroupKeys(activeView.config) : null;
         return (
           <div className={listStyles.list} data-group-list>
@@ -336,10 +335,12 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
                       onClick={() => replace(boardConfigAfterGroupPinned(activeView.config, group.key, !pinned.has(group.key)))}>
                       <PinIcon size="small" weight={pinned.has(group.key) ? "fill" : undefined} aria-hidden="true" />
                     </button>}
-                    {/* With empty groups hidden, an empty group's eye stays shut. */}
-                    <button type="button" className={listStyles.eye} aria-pressed={shown} disabled={hiddenAsEmpty(group)}
+                    {/* An empty group "빈 그룹 숨기기" leaves out shows by its eye, every group then kept as the list shows it
+                        (tableConfigAfterGroupEye); a chart's stays shut, its bars drawn by values alone. */}
+                    <button type="button" className={listStyles.eye} aria-pressed={shown} disabled={chart && hiddenAsEmpty(group)}
                       aria-label={labels.toggleGroupShown(name)}
-                      onClick={() => replace(tableConfigAfterGroupShown(activeView.config, group.key, !shown))}>
+                      onClick={() => replace(chart ? tableConfigAfterGroupShown(activeView.config, group.key, !shown)
+                        : tableConfigAfterGroupEye(activeView.config, listed.map((item) => ({ key: item.key, shown: isShown(item) })), group.key, !shown))}>
                       {shown ? <EyeIcon size="regular" aria-hidden="true" /> : <EyeSlashIcon size="regular" aria-hidden="true" />}
                     </button>
                   </div>
@@ -354,18 +355,18 @@ export function DatabaseGroupMenu({ activeView, properties, rows = [], pagesById
         <span className={styles.layoutActionIcon} aria-hidden="true"><Trash size="regular" /></span>
         <span>{labels.removeGrouping}</span>
       </button>}
+      <PanelGuideLink place="grouping" className={styles.layoutAction} iconClassName={styles.layoutActionIcon} />
     </>
   );
 }
 
 /**
  * A board's groups in its grouping settings: each moved by its handle,
- * pinned beside the board by its pin and shown or hidden by its eye, as
- * Notion's (seen 2026-10-11).
+ * pinned beside the board by its pin and shown or hidden by its eye.
  */
 function BoardGroupList({ surface, reorder, handles, people }: {
   surface: BoardGroupsSurface; reorder: ReturnType<typeof useDragReorder>; handles: boolean;
-  /** Its groups are people, each named after their avatar with no chip (Notion's, seen 2026-11-12). */
+  /** Its groups are people, each named after their avatar with no chip. */
   people?: boolean;
 }) {
   const labels = databaseViewLabels();
@@ -409,7 +410,7 @@ function BoardGroupList({ surface, reorder, handles, people }: {
                 aria-label={pinned ? labels.unpinGroup(name) : labels.pinGroup(name)} onClick={() => surface.setPinned(group.key, !pinned)}>
                 <PinIcon size="small" weight={pinned ? "fill" : undefined} aria-hidden="true" />
               </button>
-              <button type="button" className={listStyles.eye} aria-pressed={shown} disabled={!surface.movable || surface.hiddenAsEmpty.has(group.key)}
+              <button type="button" className={listStyles.eye} aria-pressed={shown} disabled={!surface.movable}
                 aria-label={labels.toggleGroupShown(name)} onClick={() => surface.setHidden(group.key, shown)}>
                 {shown ? <EyeIcon size="regular" aria-hidden="true" /> : <EyeSlashIcon size="regular" aria-hidden="true" />}
               </button>

@@ -1,5 +1,4 @@
-/* The guests' table, as Notion's 사람 › 게스트 (seen 2026-11-09, a Plus
-   workspace): "활성" 14px/500 on a 32px line 19px under the tabs (7px under
+/* The guests' table: "활성" 14px/500 on a 32px line 19px under the tabs (7px under
    the tab row, which ends 12px below them), which holds
    the ticked guests' actions at its end, 20px over the table; the head and
    rows are the member table's (WorkspaceMemberTable.module.css), the
@@ -60,7 +59,7 @@
 }
 
 /* "페이지 N개 ⌄": 28px, 0 8px inside, 6px corners, 14px/400, its chevron in
-   the secondary color 6px after the count (seen 2026-11-16). */
+   the secondary color 6px after the count. */
 .pagesButton {
   display: inline-flex;
   align-items: center;
@@ -122,9 +121,7 @@
 /* The ticked guests' actions: two 30px buttons in one 1px-lined box with 6px
    corners, "게스트 N명 업그레이드" in blue and "워크스페이스에서 제거" in red,
    each 0 12px 0 10px inside with its 16px mark. An outlined group: its box and
-   the line between its buttons are borPriTra, as Notion's split "새로 만들기"
-   line (seen 2026-11-24; the guest list itself not compared — no test
-   workspace has guests). */
+   the line between its buttons are borPriTra. */
 .bulk {
   display: inline-flex;
   align-items: stretch;
@@ -167,10 +164,10 @@
   opacity: 0.5;
 }
 
-/* No guests yet, as Notion's 사람 › 게스트 (seen 2026-10-28): a dashed box the
+/* No guests yet: a dashed box the
    content's width, 296px high, its top 79px under the tabs' top, a 24px
    person with a plus over "아직 게스트 없음" 14px/500, 12px apart, in the
-   middle. Notion's "연락처 가져오기" under them is left out. */
+   middle. There is no "연락처 가져오기" under them. */
 .empty {
   display: flex;
   flex-direction: column;

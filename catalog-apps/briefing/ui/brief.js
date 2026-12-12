@@ -4,6 +4,7 @@
 // stay in the person's own store, where the morning schedule reads them.
 import { connect } from "./leafen-app-sdk.js";
 import { nameScreen, shapedWords } from "./screen-words.js";
+import { formatDay, fullDay } from "./dates.js";
 
 const app = await connect();
 const place = document.body.dataset.place;
@@ -45,7 +46,34 @@ function list(kind, label, entries, meta, limit, total = entries.length) {
       total > shown.length ? h("li", { class: "meta" }, w.more(total - shown.length)) : null) : h("p", { class: "empty" }, w.nothing));
 }
 
-const due = (entry) => [entry.due ? entry.due.slice(5, 10).replace("-", "/") : "", entry.database].filter(Boolean).join(" · ");
+// Every date on the screen is written as the person writes days, their date
+// format in Leafen's settings (dates.js): a task's due and a mention's day,
+// and today's at the top — in full with its weekday where the format is the
+// full date or relative, as a heading names the day, else in the format. A
+// task's due and the briefing's day are calendar days ("2026-12-07", a due
+// perhaps with a time after it), taken as that day wherever the screen is; a
+// mention's moment is shown on the day it is here.
+function calendarDay(text) {
+  const day = /^(\d{4})-(\d{2})-(\d{2})/u.exec(text ?? "");
+  return day ? new Date(Number(day[1]), Number(day[2]) - 1, Number(day[3])) : null;
+}
+
+function momentDay(text) {
+  const moment = text ? new Date(text) : null;
+  return moment && !Number.isNaN(moment.getTime()) ? moment : null;
+}
+
+function dayLabel(day) {
+  return day ? formatDay(day, app.context) : "";
+}
+
+function headDay(day) {
+  if (!day) return "";
+  const format = app.context.dateFormat;
+  return !format || format === "full" || format === "relative" ? fullDay(day, app.context, true) : formatDay(day, app.context);
+}
+
+const due = (entry) => [dayLabel(calendarDay(entry.due)), entry.database].filter(Boolean).join(" · ");
 
 // The worker runs on the server's clock: what day it is here is the screen's to say.
 const localOffset = () => -new Date().getTimezoneOffset();
@@ -82,8 +110,7 @@ async function render() {
     root.replaceChildren(h("p", { class: "status", role: "alert" }, `${w.failed} ${String(error?.message || error)}`));
     return;
   }
-  const mentionMeta = (entry) => [entry.preview !== entry.title ? entry.preview : "", entry.at ? new Date(entry.at).toLocaleDateString(app.context.locale) : ""]
-    .filter(Boolean).join(" · ");
+  const mentionMeta = (entry) => [entry.preview !== entry.title ? entry.preview : "", dayLabel(momentDay(entry.at))].filter(Boolean).join(" · ");
   const mentionItems = briefing.mentions.map((entry) => ({ ...entry, title: entry.title || entry.preview }));
   if (place === "block") {
     root.replaceChildren(
@@ -97,7 +124,7 @@ async function render() {
   const limit = place === "panel" ? 6 : 0;
   root.replaceChildren(...[
     // Beside a page, Leafen's panel already names the app.
-    place === "index" ? h("h1", {}, w.title) : null, place === "index" ? h("p", { class: "lead" }, `${briefing.date} · ${w.lead}`) : null,
+    place === "index" ? h("h1", {}, w.title) : null, place === "index" ? h("p", { class: "lead" }, `${headDay(calendarDay(briefing.date))} · ${w.lead}`) : null,
     list("overdue", w.overdue, briefing.overdue, due, limit), list("today", w.today, briefing.today, due, limit),
     list("soon", w.soon, briefing.soon, due, limit), list("mentions", w.mentions, mentionItems, mentionMeta, limit, briefing.unread),
     briefing.undated ? h("p", { class: "meta" }, w.undated(briefing.undated)) : null,

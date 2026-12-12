@@ -253,8 +253,8 @@ func prepareDatabaseTemplateBody(blocks []graphBlock, stored bool) ([]databaseTe
 			}
 		} else if _, managedFile := graphManagedFileBlockTypes[block.Type]; managedFile && block.Type != graphBlockTypeEmbed {
 			// An embed with no file is a link drawn in its service's frame, as
-			// a page's is: Notion's task tracker template holds empty Google
-			// Drive and Figma ones (seen 2026-11-06).
+			// a page's is: a task tracker template holds empty Google Drive and Figma
+			// ones.
 			return nil, databaseTemplateBodyRefused("blocks[%d] is a %s block with no file: upload the file first and name it in content", index, block.Type)
 		}
 		parentID := ""

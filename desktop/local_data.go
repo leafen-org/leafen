@@ -59,11 +59,12 @@ func dataDigest() string {
 }
 
 // besideData is where the app keeps a file of its own beside its data folder
-// — its tabs, its first start's choices —, so that a restore leaves them. A
-// development build pointed at other data names its own by that folder's
-// digest, as it does its secret items (appItemAccount): data folders side by
-// side in one folder shared them, and one started on a new data folder
-// opened the other's tabs on "페이지 찾지 못함" (the Windows VM, 2026-12-06).
+// — its first start's choices, the tabs an earlier version kept —, so that a
+// restore leaves them. A development build pointed at other data names its
+// own by that folder's digest, as it does its secret items (appItemAccount):
+// data folders side by side in one folder shared them, and one started on a
+// new data folder opened the other's tabs on "페이지 찾지 못함" (the Windows
+// VM, 2026-12-06).
 func besideData(name string) (string, error) {
 	local, err := localDataDir()
 	if err != nil {

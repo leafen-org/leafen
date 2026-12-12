@@ -23,6 +23,7 @@
   "cancel": "Kanselleer",
   "export": "Eksporteer",
   "exporting": "Eksporteer…",
+  "toldWhenEnded": "Ons stuur die aflaaiskakel ook na jou inkassie.",
   "exported": "Eksport afgelaai",
   "printing": "Drukvenster oopgemaak",
   "failed": "Kon nie hierdie bladsy eksporteer nie. Probeer weer.",
@@ -32,6 +33,7 @@
     "busy": "Die bediener was besig met ander werk, so die bladsy is nie uitgevoer nie. Probeer oor ’n oomblik weer.",
     "permission": "Jy het nie toegang om hierdie bladsy of ’n bladsy daarin uit te voer nie.",
     "save": "Die lêer is gemaak, maar hierdie blaaier kon dit nie stoor nie. Kontroleer die beskikbare spasie en probeer weer.",
+    "saveApp": "Die lêer is gemaak, maar kon nie op hierdie toestel gestoor word nie. Kyk na die beskikbare spasie en probeer weer.",
     "reference": "Foutverwysing: {{reference}}"
   },
   "linkOutside": "’n Gekoppelde databasis of relasie op hierdie bladsy verwys na ’n databasis daarbuite, daarom kan hierdie bladsy nie op sy eie as ’n Leafen-argief geëksporteer word nie. Gebruik Eksporteer werkruimte-argief om dit saam met sy bron te neem.",

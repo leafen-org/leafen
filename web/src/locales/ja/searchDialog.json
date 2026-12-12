@@ -47,7 +47,9 @@
     "remove": "削除",
     "clearChosen": "クリア",
     "noPages": "結果なし",
-    "unchoose": "{{name}}を削除"
+    "unchoose": "{{name}}を削除",
+    "sheet": "フィルター",
+    "sortBy": "並べ替え"
   },
   "date": {
     "today": "今日",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "新しいタブで開く",
-    "copyLink": "リンクをコピー",
     "commandSearch": "コマンド検索",
     "commandSearchEdit": "クリックしてショートカットを編集",
     "commandSearchTipHeader": "どこでも検索",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "結果がありません",
-    "inTrash": "結果の一部は削除されたページに含まれている可能性があります。",
+    "inTrash": "削除されたページに探しているものがあるかもしれません。",
     "searchTrash": "削除されたページを検索"
   },
   "visits": {
@@ -124,15 +125,5 @@
     "database": "データベース",
     "databasePage": "データベース"
   },
-  "copiedResultLink": "結果のリンクがクリップボードにコピーされました",
-  "newTab": {
-    "placeholder": "新しいタブで開く…",
-    "newPage": "新規ページ",
-    "card": {
-      "badge": "設定",
-      "breadcrumb": "Leafen/新規ページを作成",
-      "title": "新規ページを作成",
-      "description": "新しいLeafenページを作成"
-    }
-  }
+  "moreFiles_other": "他{{count}}件"
 }

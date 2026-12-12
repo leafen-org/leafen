@@ -78,8 +78,7 @@ func storeRoomTypingAhead(ctx context.Context, app core.App, pageID string) {
 // graph, not its collaborative text. Once such a change is committed, an open
 // room is told the graph's new position through the server's own awareness
 // state, which is not stored; the pages open there read the graph again when
-// they are behind it, as Notion's open pages show another session's blocks
-// within a moment (seen 2026-09-30).
+// they are behind it, so another session's blocks show within a moment.
 
 // announceGraphCursorAfterCommit tells the page's open room, if any, the
 // graph position a committed change reached.
@@ -158,8 +157,8 @@ func sendGraphRoomChangeAfterCommit(app core.App, room string, payload func() st
 // Comments — posted, edited, resolved, reacted to or removed by anyone —
 // live outside the page's text too. Once such a change is committed, an open
 // room is told the page's comment revision the same way, and the pages open
-// there read their comments again, as Notion's open pages show another
-// person's comment at once.
+// there read their comments again, so another person's comment shows at
+// once.
 
 // announceCommentRevisionAfterCommit tells the page's open room, if any, the
 // comment revision a committed change reached.

@@ -10,15 +10,17 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Leaving a page shared with you, as Notion's "나가기" on the page a guest's
-// "공유된 페이지" lists at its top (seen 2026-11-16 in Chrome, two tabs at
-// different times, a guest with full access in a free workspace): it asks
+// Leaving a page shared with you, "나가기" on a page heading one's "공유된
+// 페이지", a guest's or a member's: it asks
 // nothing, takes away the person's own share of the page, and the page is
 // gone from their sidebar once the server has answered; its owner's share
 // window no longer lists them. Only the person's own share, given to them by
 // name or address and not by a page rule, goes: someone else's share is the
 // page's managers' to take away, and what reaches them from the page above
-// isn't the page's to drop.
+// isn't the page's to drop. A page of one's own private pages heading them —
+// shared with others, or left under a page one no longer opens — takes
+// the owner's own access off in its place, while someone else keeps full
+// access to it (leaveOwnPrivatePage).
 
 const pageShareLeavePath = "/pages/{pageId}/leave"
 
@@ -70,6 +72,13 @@ func leavePageShare(event *core.RequestEvent) error {
 		_, _, err = executePublicMutation(sharesKeepLastEdit(event.Request.Context()), event.App, user.Id, pageID, input)
 		if !errors.Is(err, errPublicMutationRevisionConflict) {
 			break
+		}
+	}
+	if errors.Is(err, errPageShareLeaveNoOwnShare) {
+		if owned, ownErr := ownsPrivatePage(event.App, user.Id, pageID); ownErr != nil {
+			err = ownErr
+		} else if owned {
+			return leaveOwnPrivatePage(event, user.Id, pageID)
 		}
 	}
 	if err != nil {
@@ -124,7 +133,7 @@ func ownPageShareID(app core.App, actorID, pageID string) (string, error) {
 
 // authorizePublicMutationChange is who may change what a page shares: its
 // full access; and anyone who opens the page may take their own share of it
-// away (leavePageShare), as Notion's "나가기".
+// away (leavePageShare), its "나가기".
 func authorizePublicMutationChange(app core.App, actorID, pageID string, input publicMutationInput) (pageAuthorization, error) {
 	authorization, err := authorizePublicMutationManager(app, actorID, pageID)
 	if !errors.Is(err, errPublicMutationNotFound) || input.Action != publicMutationActionRemovePermission {

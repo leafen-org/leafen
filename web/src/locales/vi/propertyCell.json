@@ -172,7 +172,7 @@
   "placeMapSmaller": "Thu nhỏ bản đồ",
   "placeSearchOffer": "Bật tìm kiếm địa điểm",
   "placeSearchOfferNote": "Từ khóa tìm kiếm được gửi đến Photon, máy chủ công khai của komoot.",
-  "placeSearchOfferFailed": "Không thể bật tìm kiếm địa điểm. Bạn có thể bật trong Cài đặt → Máy chủ → Bản đồ.",
+  "placeSearchOfferFailed": "Không thể bật tìm kiếm địa điểm. Bạn có thể bật trong Quản trị máy chủ → Bản đồ.",
   "editProperty": "Chỉnh sửa thuộc tính",
   "deadline": {
     "label": "Hạn chót không được bỏ lỡ",
@@ -223,9 +223,15 @@
   "newRelatedPage": "Tạo trang liên quan mới",
   "newPageTitle": "Nhập tiêu đề...",
   "relationMoveHere": "Chuyển liên kết của trang này sang {{name}}?",
-  "relationMoveLeaves": "Liên kết của trang này đến {{database}} sẽ bị xóa.",
+  "relationMoveLeaves": "Liên kết của nó với {{name}} sẽ bị xóa.",
   "relationMoveContinue": "Tiếp tục",
   "relationMoveHint": "Mỗi trang trong cơ sở dữ liệu này chỉ có thể liên kết với một mục.",
+  "subitemCycle": {
+    "self": "Một mục không thể nằm trên hoặc nằm dưới chính nó.",
+    "related": "Hai mục này đã là mục gốc và mục con. Một mục không thể vừa ở trên vừa ở dưới cùng một mục.",
+    "loop": "Liên kết hai mục này sẽ tạo ra một mối quan hệ tuần hoàn. Một mục không thể được lồng dưới các mục con của chính nó.",
+    "ok": "OK"
+  },
   "renamePage": "Đổi tên trang",
   "linkAnotherPage": "Liên kết trang khác",
   "addPage": "Thêm trang",

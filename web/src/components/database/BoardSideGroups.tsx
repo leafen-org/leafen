@@ -36,11 +36,10 @@ export type BoardGroupPreviewSource = {
 };
 
 /**
- * What waits after a board's columns, as Notion's (seen 2026-10-11): "+ 신규
- * 그룹" and, once any is pinned, "고정된 그룹" — each pinned group, shown or
- * hidden, with how many cards it holds and its pin to let it go; its chip
- * opens its rows in a table over the board. Notion's board lists no hidden
- * group otherwise.
+ * What waits after a board's columns: "+ 신규 그룹" and, once any is pinned,
+ * "고정된 그룹" — each pinned group, shown or hidden, with how many cards it
+ * holds and its pin to let it go; its chip opens its rows in a table over
+ * the board. A board lists no hidden group otherwise.
  */
 export function BoardSideGroups({ addGroup, pinned, onUnpin, onMoreGroups, preview }: {
   addGroup: ReactNode;
@@ -57,7 +56,7 @@ export function BoardSideGroups({ addGroup, pinned, onUnpin, onMoreGroups, previ
     <div className={styles.boardSide} data-board-side>
       {onMoreGroups ? <button type="button" className={styles.boardAddGroup} data-board-more-groups onClick={onMoreGroups}>
         <DotsHorizontal size="small" aria-hidden="true" />{t("boardView:moreGroups")}</button> : null}
-      {/* Its "+ 신규 그룹" takes no focus when pressed, as Notion's board (ViewGroupAdd). */}
+      {/* Its "+ 신규 그룹" takes no focus when pressed (ViewGroupAdd). */}
       <GroupAddKeepsFocus.Provider value>{addGroup}</GroupAddKeepsFocus.Provider>
       {pinned.length > 0 && <>
         <div className={styles.boardPinnedTitle}><PinIcon size="small" aria-hidden="true" />{t("databaseView:pinnedGroups")}</div>
@@ -76,7 +75,7 @@ export function BoardSideGroups({ addGroup, pinned, onUnpin, onMoreGroups, previ
                   <GroupPageGlyph page={group.page} pixels={18} />
                   {statusGroupTitle(group, group.label)
                     ?? (group.color ? <span className={styles.chip} style={chipStyle(group.color)}><span className={styles.chipText} {...ownWords()}>{group.label}</span></span> : <span>{group.label}</span>)}
-                  {/* Its whole count, never "99+" as a column's (countCap.ts), as Notion's pinned groups (seen 2026-11-30: "A 150"). */}
+                  {/* Its whole count, never "99+" as a column's (countCap.ts). */}
                   <span className={styles.boardPinnedCount}>{group.rows.length}</span>
                 </button>
                 {onUnpin && <button type="button" className={styles.boardPinnedUnpin} aria-label={t("databaseView:unpinGroup", { name })}

@@ -11,17 +11,14 @@ import styles from "./editorStyles.generated.module.css";
 
 /**
  * An embed of a PDF shows its pages in the embed's frame and no browser
- * viewer, as Notion's: one added to a page from a file's preview or uploaded
- * through the API in the PDF block's own viewer (seen 2026-11-29 in Chrome
- * 1440 and on an iPhone, where a PDF block is its file's row but an embed
- * draws its pages), a linked one in the frame through an outside viewer
- * (seen the same day). Leafen draws both with pdf.js as its PDF block does, a
- * link's read through the server, and sends its address to no outside viewer.
- * A link whose address answers no PDF is framed as any page's. A signed-in
- * reader of an uploaded one has its tools — a comment for whoever may comment,
- * the original and the menu — as Notion's guests (seen 2026-12-03 in two tabs,
- * one who may comment and one who may only read); a linked one's reader, and a
- * published page's visitor, open it in a tab, as Notion's outside viewer offers.
+ * viewer, whether added to a page from a file's preview, uploaded through
+ * the API or linked; on a phone, where a PDF block is its file's row, an
+ * embed draws its pages too. Leafen draws both with pdf.js as its PDF block
+ * does, a link's read through the server, and sends its address to no
+ * outside viewer. A link whose address answers no PDF is framed as any
+ * page's. A signed-in reader of an uploaded one has its tools — a comment
+ * for whoever may comment, the original and the menu; a linked one's
+ * reader, and a published page's visitor, open it in a tab.
  */
 export function PdfEmbed({ adapter, block, nested }: { adapter: NativeEditorGraphAdapter; block: GraphBlock; nested: boolean }) {
   const source = usePdfPreview(adapter, block);

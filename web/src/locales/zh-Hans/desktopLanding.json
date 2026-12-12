@@ -1,0 +1,38 @@
+{
+  "pages": "页面",
+  "pagesKinds": "Notion · Confluence · Coda 等工具",
+  "messenger": "即时通讯",
+  "messengerKinds": "Slack · Microsoft Teams · Discord 等工具",
+  "building": "建设中",
+  "messengerBuilding": "即时通讯正在构建中。准备好后会在此处打开。",
+  "opening": "正在浏览器中打开…",
+  "opened": "已在浏览器中打开。",
+  "openFailed": "无法在浏览器中打开。请再按一次。",
+  "serverTitle": "服务器",
+  "server": {
+    "updateWaits": "新版本已就绪"
+  },
+  "status": {
+    "ownHere": "此计算机是服务器 · 只有此计算机可以打开",
+    "ownOutside": "此计算机是服务器 · 其他设备通过 {{address}} 打开",
+    "ownAway": "此计算机的服务器没有响应",
+    "server": "已连接到 {{server}}",
+    "serverAway": "{{server}} 没有响应。恢复响应后即可打开。",
+    "thisComputer": "此计算机",
+    "choose": "要打开的服务器",
+    "addServer": "添加另一个服务器",
+    "openOwnSpace": "在此计算机上打开我的专属空间",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_other": "{{names}} 以及另外 {{count}} 个"
+  },
+  "preferences": "此计算机",
+  "close": "关闭",
+  "handedOver": {
+    "title": "页面现已在浏览器中打开",
+    "opened_other": "你之前打开的 {{count}} 个标签页已按原样在浏览器中打开。",
+    "unopened_other": "有 {{count}} 个标签页因所属帐号已不再登录此应用而未能打开。",
+    "left_other": "{{count}} 个包含服务器未接收文本的页面仅保留在此设备上。",
+    "noticesMac": "通知仍会由菜单栏中的 Leafen 发送。",
+    "noticesWindows": "通知仍会由任务栏通知区域中的 Leafen 发送。"
+  }
+}

@@ -3,9 +3,8 @@
    it, keeping no room — at the value's start while the keys' focus is not on
    it: the tools the pointer brings stand at the value's end, and a press on
    the "+" by its name (an assistive tool, a test's click) landed on their
-   "댓글" (2026-12-05). The keys' focus brings it to the end, ringed, as
-   before. A press on it opens the value's picker, as a press anywhere on the
-   value does; Notion's draws no such "+" (the value is pressed anywhere).
+   "댓글". The keys' focus brings it to the end, ringed, as before. A press on
+   it opens the value's picker, as a press anywhere on the value does.
    Weighed over each place's own rule, a table cell's the heaviest. */
 .chips > .propertyCellEditTrigger.propertyCellEditTrigger:not(:focus-visible) {
   inset-inline-start: 0;

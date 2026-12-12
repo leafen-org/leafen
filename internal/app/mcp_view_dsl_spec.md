@@ -83,6 +83,18 @@ or new lines, property names in double quotes, keywords in any case.
 - `FREEZE COLUMNS 2` — tables. `WIDTH "Property" 320, "Property" 120` — tables,
   whole numbers of at least 32.
 - `ICON "🚀"` or `ICON "icons/rocket_blue"` — the view tab's icon, an emoji or one of Leafen's icons.
+- `PAGE ICONS true|false` — whether the view's pages show their icons, the
+  layout menu's switch (a table's title column has it too): tables, boards,
+  galleries, lists, calendars, feeds, timelines and maps. Fetch reads
+  `pageIcons` false once they are hidden.
+- `LOAD LIMIT 10|25|50|100` — how many pages the view first loads, and loads
+  more by, its layout menu's first load (a board's in each column, a grouped
+  view's in each group): every layout but a form and a dashboard. Fetch reads
+  it back as `loadLimit` once it is chosen.
+- `STATUS "Property", "Property" AS CHECKBOX|SELECT` — tables: status columns
+  shown as checkboxes, or as their options again, as a status column's menu
+  shows them; the other columns keep theirs. Fetch reads them back as
+  `statusShowAs` {"Property": "checkbox"}.
 - `CHART column|bar|line|donut|number [AGGREGATE count|sum|average|… [ON "Property"]]
   [COLOR gray|blue|…|auto|colorful] [HEIGHT small|medium|large|extra_large]
   [SORT x_ascending|x_descending|y_ascending|y_descending]

@@ -164,7 +164,8 @@
       "tsName": "WorkspaceSearchFile",
       "fields": [
         { "goName": "BlockID", "jsonName": "blockId", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" }
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Others", "jsonName": "others", "goType": "int", "tsType": "number", "optional": true }
       ]
     },
     {
@@ -178,7 +179,8 @@
         { "goName": "Database", "jsonName": "database", "goType": "*workspaceSearchDatabaseResult", "tsType": "WorkspaceSearchDatabaseResult", "optional": true },
         { "goName": "Partial", "jsonName": "partial", "goType": "bool", "tsType": "boolean", "optional": true },
         { "goName": "File", "jsonName": "file", "goType": "*workspaceSearchFile", "tsType": "WorkspaceSearchFile", "optional": true },
-        { "goName": "Tier", "jsonName": "tier", "goType": "string", "tsType": "WorkspaceSearchTier", "optional": true }
+        { "goName": "Tier", "jsonName": "tier", "goType": "string", "tsType": "WorkspaceSearchTier", "optional": true },
+        { "goName": "Forms", "jsonName": "forms", "goType": "map[string]map[string][][2]int", "tsType": "Record<string, Record<string, [number, number][]>>", "optional": true }
       ]
     },
     {
@@ -215,7 +217,9 @@
       "goName": "workspaceSearchHighlightsResponse",
       "tsName": "WorkspaceSearchHighlightsResponse",
       "fields": [
-        { "goName": "Highlights", "jsonName": "highlights", "goType": "[]string", "tsType": "string[]" }
+        { "goName": "Highlights", "jsonName": "highlights", "goType": "[]string", "tsType": "string[]" },
+        { "goName": "Files", "jsonName": "files", "goType": "[]*workspaceSearchFile", "tsType": "(WorkspaceSearchFile | null)[]", "optional": true },
+        { "goName": "Forms", "jsonName": "forms", "goType": "map[string]map[string][][2]int", "tsType": "Record<string, Record<string, [number, number][]>>", "optional": true }
       ]
     },
     {

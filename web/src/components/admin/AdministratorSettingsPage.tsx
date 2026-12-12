@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState, type ReactNode } from "react";
 import { useWaitingNote } from "@/lib/pendingChoice";
 import { isUncertainWrite as isUncertainWriteError } from "@/lib/uncertainWrites";
 import { isWriteUncertainText, userErrorText, writeUncertainMark } from "@/lib/settingsErrors";
@@ -29,12 +29,13 @@ import { AdministratorOutwardConnections } from "./AdministratorOutwardConnectio
 import { AdministratorDataManagement } from "./AdministratorDataManagement";
 import { AdministratorPlaceSearchSettings } from "./AdministratorPlaceSearchSettings";
 import { AdministratorMapSettings } from "./AdministratorMapSettings";
+import { mapFieldErrorOf, type MapFieldError } from "./administratorMapFieldErrors";
 import { AdministratorEmailSettings, type SmtpFieldError } from "./AdministratorEmailSettings";
 import { AdministratorSignInSettings, type ProviderField } from "./AdministratorSignInSettings";
 import { AdministratorUpdateSettings } from "./AdministratorUpdateSettings";
 import { AdministratorTunnel } from "./AdministratorTunnel";
 import { AdministratorUserManagement } from "./AdministratorUserManagement";
-import { AdministratorWorkspaceList } from "./AdministratorWorkspaceList";
+import { AdministratorServices } from "./AdministratorServices";
 import { PersonSteps } from "./PersonSteps";
 import { mapDraft, placeSearchDraft, settingsDraft } from "./administratorSettingsDraft";
 import styles from "./AdministratorSettingsPage.module.css";
@@ -46,10 +47,10 @@ import { authErrorCodes } from "@/authWire.generated";
 
 /** The server's sections of the settings window, for its administrators. */
 /** The server's apps, or on a phone's own server and the App Store edition why it has none. */
-function ServerApps({ session, appInstall, appRow, currentTenancy }: { session: Session; appInstall?: string; appRow?: string; currentTenancy?: string }) {
+function ServerApps({ session, appInstall, appRow }: { session: Session; appInstall?: string; appRow?: string }) {
   const { t } = useTranslation("serverConsole");
   const missing = useAppPlatformMissing();
-  if (!missing) return <AdministratorApps session={session} appInstall={appInstall} appRow={appRow} currentTenancy={currentTenancy} />;
+  if (!missing) return <AdministratorApps session={session} appInstall={appInstall} appRow={appRow} />;
   return (
     <section className={styles.section} aria-labelledby="administrator-apps-title" data-administrator-apps-missing>
       <div id="administrator-apps-title" className={styles.sectionTitle}>{t("apps.title")}</div>
@@ -58,7 +59,7 @@ function ServerApps({ session, appInstall, appRow, currentTenancy }: { session: 
   );
 }
 
-export type AdministratorSettingsSection = "general" | "users" | "workspaces" | "apps" | "audit" | "email" | "providers" | "tunnel" | "map" | "updates" | "data" | "standby" | "restore";
+export type AdministratorSettingsSection = "general" | "services" | "users" | "managed" | "apps" | "audit" | "email" | "providers" | "tunnel" | "map" | "updates" | "data" | "standby" | "restore";
 
 export function AdministratorSettingsContent({
   section,
@@ -67,24 +68,24 @@ export function AdministratorSettingsContent({
   onSettingsChange,
   appInstall,
   appRow,
-  currentTenancy,
   onSelectSection,
   onOpenOrganizationAudit,
+  managed,
 }: {
   section: AdministratorSettingsSection;
   session: Session;
   initialSettings: AdministratorSettings;
   onSettingsChange: (settings: AdministratorSettings) => void;
-  /** A catalog app whose review Server › Apps opens ("catalog/app"). */
+  /** A catalog app whose review the app catalog opens ("catalog/app"). */
   appInstall?: string;
-  /** An installed app whose row Server › Apps opens at ("사용할 사람 정하기" on the apps page). */
+  /** An installed app whose row the app catalog opens at. */
   appRow?: string;
-  /** The organization the settings were opened in ("org:<id>"): an install lets its people use the app at first. */
-  currentTenancy?: string;
   /** Goes to another of the server's pages: backups, its standby, restoring. */
   onSelectSection?: (section: AdministratorSettingsSection) => void;
   /** Opens the organization's audit log, for one who reads it; null while that is read (AdministratorAuditLog). */
   onOpenOrganizationAudit?: (() => void) | null;
+  /** The managed accounts, the organization module's, which the server management page draws. */
+  managed?: ReactNode;
 }) {
   const { t: tc } = useTranslation("serverConsole");
   const [settings, setSettings] = useState(initialSettings);
@@ -97,6 +98,8 @@ export function AdministratorSettingsContent({
   const [smtpFieldError, setSmtpFieldError] = useState<SmtpFieldError | null>(null);
   const [issuerError, setIssuerError] = useState("");
   const [providerFieldError, setProviderFieldError] = useState<{ field: ProviderField; message: string } | null>(null);
+  // The map or place search field the server says is missing or wrong, shown under it.
+  const [mapFieldError, setMapFieldError] = useState<MapFieldError | null>(null);
   // "Saved" belongs to the section it was saved in.
   const [notice, setNotice] = useNoticeFor<string>(section);
   // What isn't saved yet: the save bar says so, and leaving settings asks.
@@ -186,16 +189,23 @@ export function AdministratorSettingsContent({
     setBusy(true);
     setError("");
     setNotice("");
+    // Each save's answer decides what the fields say under them: one that saved clears what an earlier refusal
+    // left there, and a refusal names only the field it is about.
+    const clearFieldErrors = () => { setSmtpFieldError(null); setProviderFieldError(null); setIssuerError(""); setMapFieldError(null); };
     try {
       const saved = await api.saveAdministratorSettings(session, cleanSettingsDraft(draft));
+      clearFieldErrors();
       setSettings(saved);
       setDraft(settingsDraft(saved));
       onSettingsChange(saved);
       void refreshRuntimeConfig();
       setNotice(tc("shell.saved"));
     } catch (caught) {
+      clearFieldErrors();
       const code = caught instanceof LeafenApiError ? caught.code : "";
-      if (code === administratorErrorCodes.smtpHostRequired) setSmtpFieldError({ field: "host", message: tc("email.hostRequired") });
+      const mapField = mapFieldErrorOf(code, tc);
+      if (mapField) setMapFieldError(mapField);
+      else if (code === administratorErrorCodes.smtpHostRequired) setSmtpFieldError({ field: "host", message: tc("email.hostRequired") });
       else if (code === administratorErrorCodes.smtpSenderInvalid) setSmtpFieldError({ field: "senderAddress", message: tc("email.senderInvalid") });
       else if (code === administratorErrorCodes.smtpPasswordRequired) setSmtpFieldError({ field: "password", message: tc("email.passwordRequired") });
       else if (code === administratorErrorCodes.emailVerificationNeedsSmtp) setError(tc("email.verificationNeedsSmtp"));
@@ -219,10 +229,12 @@ export function AdministratorSettingsContent({
         <AdministratorDataManagement key={`${session.user.id}:${stepsDone}`} session={session} part={section} onSelectSection={onSelectSection} />
       ) : section === "users" ? (
         <AdministratorUserManagement key={`${session.user.id}:${stepsDone}`} session={session} />
-      ) : section === "workspaces" ? (
-        <AdministratorWorkspaceList key={session.user.id} session={session} />
+      ) : section === "managed" ? (
+        managed ?? null
+      ) : section === "services" ? (
+        <AdministratorServices key={session.user.id} session={session} />
       ) : section === "apps" ? (
-        <ServerApps key={`${session.user.id}:${stepsDone}`} session={session} appInstall={appInstall} appRow={appRow} currentTenancy={currentTenancy} />
+        <ServerApps key={`${session.user.id}:${stepsDone}`} session={session} appInstall={appInstall} appRow={appRow} />
       ) : section === "audit" ? (
         <>
           <AdministratorAuditLog key={session.user.id} session={session} onOpenOrganizationAudit={onOpenOrganizationAudit} />
@@ -278,17 +290,18 @@ export function AdministratorSettingsContent({
         </>) : section === "map" ? (
           <AdministratorMapSettings
             searchSettings={<AdministratorPlaceSearchSettings value={draft.placeSearch??placeSearchDraft(settings)}
-              status={settings.placeSearch} busy={busy}
-              onChange={change=>setDraft(current=>
-                ({...current,placeSearch:{...(current.placeSearch??placeSearchDraft(settings)),...change}}))}/>}
+              status={settings.placeSearch} busy={busy} fieldError={mapFieldError}
+              onChange={change=>{setMapFieldError(null);setDraft(current=>
+                ({...current,placeSearch:{...(current.placeSearch??placeSearchDraft(settings)),...change}}));}}/>}
             value={draft.map ?? mapDraft(settings)}
             environmentDisabled={settings.map.environmentDisabled}
             outwardOff={settings.outwardConnectionsOff}
             busy={busy}
-            onChange={(change) => setDraft((current) => ({
+            fieldError={mapFieldError}
+            onChange={(change) => { setMapFieldError(null); setDraft((current) => ({
               ...current,
               map: { ...(current.map ?? mapDraft(settings)), ...change },
-            }))}
+            })); }}
           />
         ) : (
           <AdministratorSignInSettings session={session} settings={settings} draft={draft} busy={busy}

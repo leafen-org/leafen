@@ -4,6 +4,8 @@
   "addRelationFirst": "ਪਹਿਲਾਂ ਸੰਬੰਧ ਵਿਸ਼ੇਸ਼ਤਾ ਸ਼ਾਮਲ ਕਰੋ",
   "choose": "ਚੁਣੋ",
   "calculate": "ਗਣਨਾ ਕਰੋ",
+  "rollupTargetTypeChangedBand": "ਇਹ ਜਿਸ ਪ੍ਰਾਪਰਟੀ ਦਾ ਰੋਲਅੱਪ ਕਰਦਾ ਹੈ, ਉਸਦੀ ਕਿਸਮ ਬਦਲ ਗਈ ਹੈ। ਠੀਕ ਕਰਨ ਲਈ ਉਹ ਪ੍ਰਾਪਰਟੀ ਦੁਬਾਰਾ ਚੁਣੋ।",
+  "rollupTargetTypeChangedTip": "ਇਹ ਜਿਸ ਪ੍ਰਾਪਰਟੀ ਦਾ ਰੋਲਅੱਪ ਕਰਦਾ ਹੈ, ਉਸਦੀ ਕਿਸਮ ਬਦਲ ਗਈ ਹੈ। ਠੀਕ ਕਰਨ ਲਈ ਪ੍ਰਾਪਰਟੀ ਨੂੰ ਸੰਪਾਦਿਤ ਕਰੋ।",
   "cancelRelationCreation": "ਸੰਬੰਧ ਬਣਾਉਣਾ ਰੱਦ ਕਰੋ",
   "defaultOptionName": "ਵਿਕਲਪ",
   "formula": "ਫਾਰਮੂਲਾ",

@@ -6,7 +6,7 @@ package app
 // (wiki_parent_schema.go). The walk down from a page shared with a person
 // (bootstrapSharedWalkSQL) goes on through those places too: a wiki shared
 // with them shows its pages under it in their sidebar, and a wiki's page
-// shared with them the wiki's pages under that one, as Notion's sidebar
+// shared with them the wiki's pages under that one, as the sidebar
 // lists a shared page's pages under it — where a walk through parents alone
 // stopped at the wiki's page and the sidebar said there was nothing in it,
 // though each page under it opened for them. Rows are found by their place

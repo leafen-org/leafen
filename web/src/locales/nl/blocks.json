@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Bestand",
+      "insertLabel": "Bestand",
       "description": "Uploaden of insluiten met een link"
     },
     "child_database": {

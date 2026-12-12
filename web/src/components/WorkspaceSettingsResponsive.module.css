@@ -3,7 +3,7 @@
    wrap once the section is narrower than its rows need side by side. Each
    rule names the settings content before the class it reshapes, one step more
    specific than that class's own rule in its module, so the narrow layout
-   applies whatever order the stylesheets load in (2026-10-17). */
+   applies whatever order the stylesheets load in. */
 @container settings (max-width: 600px) {
   :global([data-settings-content]) .field {
     grid-template-columns: 1fr;
@@ -18,11 +18,8 @@
     flex-wrap: wrap;
   }
 
-  :global([data-settings-content]) /* Buttons stay small at the end of their row,
-  :global([data-settings-content]) wrapping onto a line of
-     their own when the row runs out,
-  :global([data-settings-content]) as Notion's settings do in a 768px
-     window (2026-10-16: some stretched across the row). */
+  :global([data-settings-content]) /* Buttons stay small at the end of their row, wrapping onto a line of
+     their own when the row runs out, in a 768px window too (2026-10-16: some stretched across the row). */
   .sectionActions {
     flex-wrap: wrap;
     justify-content: flex-end;
@@ -105,21 +102,16 @@
   }
 }
 
-/* A choice, a button or a value stays beside what it sets, as Notion's do
-   in a 751px window and the account's rows in an 800px one (seen
-   2026-10-10 and 10-12): "이메일 관리", "내 계정 삭제", "모든 기기에서
+/* A choice, a button or a value stays beside what it sets in a 751px
+   window and the account's rows in an 800px one: "이메일 관리", "내 계정 삭제", "모든 기기에서
    로그아웃", the user ID. What the row says takes three quarters of the row
    beside its control and keeps 200px, 12px from it, and a control that would
-   leave it less goes below it at the right, as Notion's rows at every width
-   (its words flex 3 and min-width 200px, the control's side flex 1, gap 12px:
-   378px of a 515px row at 963px and 591px of 800px at 1400px, seen
-   2026-10-30; 2026-10-19 at 375px: "비밀번호 추가" beside its row, "시작
-   페이지"'s "마지막 방문 페이지" under it) — two-step verification's two
+   leave it less goes below it at the right — two-step verification's two
    buttons had squeezed its words to four lines. The words grow to their
    share and no further, so the control stays as wide as itself at the end.
-   They keep 190px rather than Notion's 200: Leafen's font draws a control
-   some 10px wider (2026-10-30: "워크스페이스 소유자 ⌄" 156px to Notion's 145),
-   which would otherwise send a row under where Notion's stays beside (the
+   They keep 190px rather than 200: the app's font draws a control
+   some 10px wider,
+   which would otherwise send a row under its words (the
    font is kept, not the broken lines). */
 :global([data-settings-content]) .securityRow.securityRow:has(> [data-app-select]),
 :global([data-settings-content]) .securityRow.securityRow:has(> button:last-child),
@@ -143,8 +135,8 @@
   margin-inline-end: auto;
 }
 
-/* Once the control has gone under them, the words take the whole line, as
-   Notion's (its control's side wraps whole; settingsRowWrap.ts marks the row). */
+/* Once the control has gone under them, the words take the whole line (its
+   control's side wraps whole; settingsRowWrap.ts marks the row). */
 :global([data-settings-content]) .securityRow.securityRow[data-row-wrapped] > :first-child:is([data-app-select], button:last-child,
   .sectionActions:last-child, [data-row-end], :has(~ :is([data-app-select], button:last-child, .sectionActions:last-child, [data-row-end]))) {
   max-width: none;

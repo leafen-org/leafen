@@ -10,7 +10,7 @@ import styles from "./databaseSheet";
 import { DatabasePropertyVisibilityList } from "./DatabasePropertyVisibilityList";
 import { PropValue, type PropertyValueReadContext } from "./PropValue";
 
-/** What a relation's picker shows beside each page's name, kept with the relation, as Notion's (seen 2026-11-04). */
+/** What a relation's picker shows beside each page's name, kept with the relation. */
 export function relationPickerShownIds(prop: DbProperty): string[] {
   const ids = (prop.config as { relationShownProperties?: unknown } | undefined)?.relationShownProperties;
   return Array.isArray(ids) ? ids.map(String) : [];
@@ -45,7 +45,7 @@ export function RelationPickerProperties({ shownIds, properties, writable, onSho
   const { zIndex, onKeyDown } = useOverlayLayer(open, { kind: "picker", ref: panelRef, onEscape: () => setOpen(false),
     onOutsidePress: () => setOpen(false), inside: () => [buttonRef.current] });
   const place = open ? buttonRef.current?.getBoundingClientRect() : null;
-  // From the button's left edge, below it, or up as far as its height needs (Notion's, seen 2026-11-05).
+  // From the button's left edge, below it, or up as far as its height needs.
   const [top, setTop] = useState(0);
   useLayoutEffect(() => {
     if (!open || !panelRef.current || !buttonRef.current) return;

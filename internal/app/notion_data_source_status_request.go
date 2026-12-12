@@ -281,7 +281,7 @@ func notionStatusRequestedOptions(
 		var option map[string]any
 		if item.ID != "" {
 			for _, candidate := range options {
-				if candidate["id"] == item.ID {
+				if held, _ := candidate["id"].(string); notionOptionIDNames(held, item.ID) {
 					option = candidate
 				}
 			}

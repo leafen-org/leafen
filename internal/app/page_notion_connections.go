@@ -7,17 +7,16 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The workspace's Notion-compatible connections in a page's "연결" menu, as
-// Notion lists the connections a page has and adds one with "연결 추가"
+// The workspace's Notion-compatible connections in a page's "연결" menu,
+// which lists the connections a page has and adds one with "연결 추가"
 // (2026-10-29: a connection is its own bot user with a page list again).
 // A connection reaches the pages its person chose when connecting and the
 // ones added here, and the pages under them down to one whose sharing is
 // unlinked from its parent's, which keeps its own copy of the connections
-// it reached, as Notion's bot permissions (notion_page_authorization.go,
+// it reached, as bot permissions are (notion_page_authorization.go,
 // page_notion_connections_unlink.go); adding a page puts it in the list,
 // taking it off takes it out. One a page reaches through a page above is
-// taken off it by unlinking the page's sharing, as Notion's (seen
-// 2026-11-21).
+// taken off it by unlinking the page's sharing.
 
 // pageNotionReachChain is the page and the pages above it, each once, with
 // a database page's data source, as a connection's list may name any of
@@ -62,7 +61,7 @@ func pageNotionClimb(app core.App, page *core.Record, throughUnlinked bool) ([]s
 }
 
 // pageNotionCapabilities are what a connection may do with a page's content
-// and comments, as Notion's "연결" lists them, by the scopes it was given: an
+// and comments, as "연결" lists them, by the scopes it was given: an
 // internal connection's inserting and updating apart, a public one's both
 // with its write scope (notion_content_capabilities.go).
 var pageNotionCapabilities = []struct{ name, scope, internalScope string }{
@@ -79,8 +78,8 @@ var pageNotionCapabilities = []struct{ name, scope, internalScope string }{
 // ("새 데이터베이스" for a database, "제목 없음" for a view block's page,
 // "A 및 B" for a database of several sources by their titles, pageTitle.ts)
 // and to draw its icon, what it is, its icon and whether its body holds
-// anything, as Notion's "연결 출처" shows the page's own icon (seen
-// 2026-11-13: a lined document beside a page holding text).
+// anything, as "연결 출처" shows the page's own icon (a lined document
+// beside a page holding text).
 func withPageNotionConnectionSource(app core.App, connection *publicMutationNotionConnection, id string) {
 	connection.SourceID = id
 	page := struct {
@@ -131,7 +130,7 @@ func withPageNotionConnectionSource(app core.App, connection *publicMutationNoti
 // loadPageNotionConnections lists the workspace's active connections and how
 // each reaches the page: the page itself in its list, one above it, or none;
 // with who made it, what it may do, and the page it reaches this one through,
-// as Notion's "활성화된 연결" shows each (seen 2026-11-13).
+// as "활성화된 연결" shows each.
 func loadPageNotionConnections(app core.App, workspaceID string, page *core.Record) ([]publicMutationNotionConnection, error) {
 	grants := []struct {
 		ID         string `db:"id"`

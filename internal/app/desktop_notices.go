@@ -10,16 +10,24 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The packaged desktop app's notifications. Its window has no push service,
-// so while it is open it asks for the person's personal notifications that
-// came since it last asked and are still unread ten seconds later, as a
-// browser's push would bring them (Notion's desktop app shows comments and
-// mentions while it is open), worded as those pushes are, with the unread
-// count its icon shows.
+// The packaged apps' notifications. The desktop app's menu bar, which has no
+// push service, asks while the app runs for the person's personal
+// notifications that came since it last asked and are still unread ten
+// seconds later, as a browser's push would bring them (comments and
+// mentions), worded as those pushes are, with the unread count its icon
+// shows; a phone's app asks when the system wakes it. A workspace's newest
+// twenty come one by one, and one more notice tells how many more came
+// there, to see in the inbox: the computer's browsers leave the
+// workspace's notices to the app (desktop_notice_watches.go), so the ones
+// past twenty had shown nowhere.
 
 const (
 	desktopNoticeWorkspaces = 64
 	desktopNoticeLimit      = 20
+	// desktopNoticeMoreMost is how far past those the notices are counted.
+	desktopNoticeMoreMost = 99
+	// desktopNoticeWindow is how many notifications each read goes through.
+	desktopNoticeWindow = 100
 )
 
 type desktopNotice struct {
@@ -28,6 +36,14 @@ type desktopNotice struct {
 	Body       string `json:"body"`
 	URL        string `json:"url"`
 	OccurredAt int64  `json:"occurredAt"`
+	// The workspace it is in, through which a phone's notification marks it
+	// read or archives it.
+	WorkspaceID string `json:"workspaceId,omitempty"`
+	// The page it is about, which a phone's notification names at its head.
+	Place string `json:"place,omitempty"`
+	// Where a reply written on a comment's notification goes; none for
+	// other notices (desktop_notice_replies.go).
+	Reply *desktopNoticeReply `json:"reply,omitempty"`
 }
 
 type desktopNoticesResponse struct {
@@ -41,10 +57,14 @@ type desktopNoticesResponse struct {
 }
 
 const desktopNoticesAbout = "notices are the unread personal notifications that came after the time asked after (after) and up to through, " +
-	"each given once — none when after is left out, as the app starts; unreadCount counts every unread one, as the inbox does."
+	"each given once — none when after is left out, as the app starts; a workspace's newest 20 come one by one, and a notice whose id starts " +
+	"with more- tells how many more came there (99+ past 99), to see in the inbox; unreadCount counts every unread one, as the inbox does. " +
+	"A notice's workspaceId is where POST /workspaces/{workspaceId}/notifications/read (mode selected) and …/archive take its id; " +
+	"a comment's notice has reply, the comments path a reply goes to with parentId."
 
 func registerDesktopNoticeRoutes(event *core.ServeEvent) {
 	event.Router.GET(apiRoot+"/account/desktop-notices", listDesktopNoticesRoute)
+	event.Router.GET(apiRoot+"/account/desktop-notices/workspaces", listDesktopNoticeWorkspacesRoute)
 }
 
 func listDesktopNoticesRoute(event *core.RequestEvent) error {
@@ -65,16 +85,25 @@ func listDesktopNoticesRoute(event *core.RequestEvent) error {
 		after = parsed
 	}
 	if len(workspaceIDs) == 0 || len(workspaceIDs) > desktopNoticeWorkspaces {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Name up to 64 workspaces.")
+		// None named is told by the operation's query (api_error_details.go), with any name it doesn't read.
+		if len(workspaceIDs) > 0 {
+			apiErrorAboutOnly(event, nil, apiErrorField{Name: "?workspaceId", Problem: "more than 64 named"})
+		}
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput,
+			"Check ?workspaceId: name one to 64 workspaces, the parameter once for each (?workspaceId=…&workspaceId=…).")
 	}
 	language, err := serverTextLanguage(event.App, user.Id, event.Request)
 	if err != nil {
 		return err
 	}
-	response, err := readDesktopNotices(event.App, user.Id, language, workspaceIDs, after, time.Now())
+	now := time.Now()
+	response, err := readDesktopNotices(event.App, user.Id, language, workspaceIDs, after, now)
 	if err != nil {
 		return notificationInboxAPIError(event, err)
 	}
+	// The desktop app names the computer it asks from, so that computer's
+	// browsers leave these workspaces' notices to it (desktop_notice_watches.go).
+	desktopNoticeWatchesOf(event.App).note(user.Id, desktopComputerMark(query.Get("computer")), workspaceIDs, now)
 	return event.JSON(http.StatusOK, response)
 }
 
@@ -89,6 +118,8 @@ func readDesktopNotices(
 	due := now.Add(-webPushDelay).UnixMilli()
 	response := desktopNoticesResponse{Notices: []desktopNotice{}, Through: due, About: desktopNoticesAbout}
 	shown := []storedNotificationEmailItem{}
+	workspaceOf := map[string]string{}
+	more := []desktopNotice{}
 	seen := map[string]bool{}
 	for _, raw := range workspaceIDs {
 		workspaceID := strings.TrimSpace(raw)
@@ -110,13 +141,20 @@ func readDesktopNotices(
 		if after < 0 {
 			continue
 		}
-		opened, err := desktopNoticesOpen(app, userID, workspaceID, after, due)
+		opened, past, err := desktopNoticesOpen(app, userID, workspaceID, after, due)
 		if err != nil {
 			return response, err
 		}
 		shown = append(shown, opened...)
+		for _, item := range opened {
+			workspaceOf[item.ID] = workspaceID
+		}
+		if past.count > 0 {
+			more = append(more, desktopNoticesMore(language, past))
+		}
 	}
 	if len(shown) == 0 {
+		response.Notices = append(response.Notices, more...)
 		return response, nil
 	}
 	notificationEmailItemsAsRead(app, userID, shown)
@@ -124,25 +162,60 @@ func readDesktopNotices(
 	if err != nil {
 		return response, err
 	}
+	replies, err := desktopNoticeReplies(app, userID, shown)
+	if err != nil {
+		return response, err
+	}
 	location := accountLocation(app, userID)
 	for _, item := range shown {
-		response.Notices = append(response.Notices, desktopNotice{
-			ID:         item.ID,
-			Title:      notificationEmailHeadline(language, item, notificationEmailItemActor(language, actors, item)),
-			Body:       inviteMessageQuoted(item.Kind, notificationEmailLine(notificationLineAsItStands(item.Preview, item.PreviewSpans, language, location, now), notificationEmailPreviewRunes)),
-			URL:        item.Target,
-			OccurredAt: item.OccurredAt,
-		})
+		notice := desktopNotice{
+			ID:          item.ID,
+			Title:       notificationEmailHeadline(language, item, notificationEmailItemActor(language, actors, item)),
+			Body:        inviteMessageQuoted(item.Kind, notificationEmailLine(notificationLineAsItStands(item.Preview, item.PreviewSpans, language, location, now), notificationEmailPreviewRunes)),
+			URL:         item.Target,
+			OccurredAt:  item.OccurredAt,
+			WorkspaceID: workspaceOf[item.ID],
+			Place:       notificationEmailTitle(language, item),
+		}
+		if reply, ok := replies[item.ID]; ok {
+			notice.Reply = &reply
+		}
+		response.Notices = append(response.Notices, notice)
 	}
+	response.Notices = append(response.Notices, more...)
 	return response, nil
+}
+
+// desktopNoticesPast are a workspace's notices past those an answer gives:
+// how many (desktopNoticeMoreMost+1 for more than that), and the newest.
+type desktopNoticesPast struct {
+	count  int
+	newest storedNotificationEmailItem
+}
+
+// desktopNoticesMore is the notice that tells of them. It opens the
+// person's Leafen, the inbox a press away, and keeps one ID for the same
+// ones however many asks bring it, so it shows once.
+func desktopNoticesMore(language string, past desktopNoticesPast) desktopNotice {
+	count, korean := strconv.Itoa(past.count), "새 알림 "+strconv.Itoa(past.count)+"개가 더 있습니다"
+	if past.count > desktopNoticeMoreMost {
+		count, korean = strconv.Itoa(desktopNoticeMoreMost)+"+", "새 알림이 "+strconv.Itoa(desktopNoticeMoreMost)+"개 넘게 더 있습니다"
+	}
+	notice := desktopNotice{ID: "more-" + past.newest.ID, Title: count + " more new notifications",
+		Body: "See them in your inbox.", URL: "/", OccurredAt: past.newest.OccurredAt}
+	if language == accountLanguageKo {
+		notice.Title, notice.Body = korean, "받은 편지함에서 볼 수 있습니다."
+	}
+	return notice
 }
 
 // desktopNoticesOpen are a workspace's newest unread personal notices that
 // came after and up to due, at most desktopNoticeLimit of those whose
-// subject the person still opens: read a window at a time past the ones
-// they no longer open, which take no place of the rest.
-func desktopNoticesOpen(app core.App, userID, workspaceID string, after, due int64) ([]storedNotificationEmailItem, error) {
-	shown := []storedNotificationEmailItem{}
+// subject the person still opens, and the ones past them: read a window at a
+// time past the ones they no longer open, which take no place of the rest
+// and aren't counted.
+func desktopNoticesOpen(app core.App, userID, workspaceID string, after, due int64) ([]storedNotificationEmailItem, desktopNoticesPast, error) {
+	shown, past := []storedNotificationEmailItem{}, desktopNoticesPast{}
 	cursorAt, cursorID := int64(0), ""
 	for {
 		rows := []storedNotificationEmailItem{}
@@ -159,12 +232,12 @@ func desktopNoticesOpen(app core.App, userID, workspaceID string, after, due int
 			LIMIT {:limit}
 		`).Bind(dbx.Params{
 			"workspaceId": workspaceID, "userId": userID, "after": after, "due": due,
-			"cursorAt": cursorAt, "cursorId": cursorID, "limit": desktopNoticeLimit,
+			"cursorAt": cursorAt, "cursorId": cursorID, "limit": desktopNoticeWindow,
 		}).All(&rows); err != nil {
-			return nil, err
+			return nil, past, err
 		}
 		if len(rows) == 0 {
-			return shown, nil
+			return shown, past, nil
 		}
 		notices := make([]notificationSubjectRef, 0, len(rows))
 		for _, row := range rows {
@@ -172,17 +245,23 @@ func desktopNoticesOpen(app core.App, userID, workspaceID string, after, due int
 		}
 		open, err := shownNotificationSubjects(app, userID, workspaceID, notices)
 		if err != nil {
-			return nil, err
+			return nil, past, err
 		}
 		for index, row := range rows {
-			if open[index] {
-				if shown = append(shown, row); len(shown) == desktopNoticeLimit {
-					return shown, nil
-				}
+			switch {
+			case !open[index]:
+			case len(shown) < desktopNoticeLimit:
+				shown = append(shown, row)
+			case past.count == 0:
+				past = desktopNoticesPast{count: 1, newest: row}
+			case past.count > desktopNoticeMoreMost:
+				return shown, past, nil
+			default:
+				past.count++
 			}
 		}
-		if len(rows) < desktopNoticeLimit {
-			return shown, nil
+		if len(rows) < desktopNoticeWindow {
+			return shown, past, nil
 		}
 		last := rows[len(rows)-1]
 		cursorAt, cursorID = last.OccurredAt, last.ID

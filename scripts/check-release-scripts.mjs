@@ -17,8 +17,6 @@
 // - scripts/publish-image.sh --development --print, where a POSIX shell is.
 //
 // All of it is written in one temporary folder, removed after, failed or not.
-// The phone apps are packaged by their Taskfiles with Xcode and the Android
-// SDK, which a build check doesn't have; the public CI vets their Go.
 //
 //   node scripts/check-release-scripts.mjs
 

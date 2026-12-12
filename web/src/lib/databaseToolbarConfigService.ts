@@ -8,6 +8,7 @@ import {
   type DatabaseToolbarConfigMutationResponse,
 } from "@/databaseToolbarConfigWire.generated";
 import { noteDependencyShiftSettings } from "@/lib/dependencyShiftShown";
+import { noteSubitemPair } from "@/lib/subitemPairsRead";
 import type { Session } from "@/types";
 
 function sessionIdentity(session: Session) {
@@ -55,9 +56,11 @@ export function createDatabaseToolbarConfigService(
   session: Session,
   show: (snapshot: DatabaseToolbarConfigMetadataResponse) => void,
 ) {
-  // The dependency settings read go where a change shows the rows it moves (dependencyShiftShown.ts).
+  // The dependency settings read go where a change shows the rows it moves (dependencyShiftShown.ts),
+  // the sub-item pair where a relation's picker leaves out its own row (subitemPairsRead.ts).
   const publish = (snapshot: DatabaseToolbarConfigMetadataResponse) => {
     noteDependencyShiftSettings(snapshot.dataSourceId, snapshot.taskFeatures?.dependencies);
+    noteSubitemPair(snapshot.dataSourceId, snapshot.taskFeatures?.subitems);
     show(snapshot);
   };
   const ownerSessionIdentity = sessionIdentity(session);

@@ -11,18 +11,11 @@
       "hide": "Ocultar Leafen",
       "hideOthers": "Ocultar Outros",
       "showAll": "Mostrar Tudo",
-      "quitWithoutSavingTabs": "Sair sem salvar as guias",
-      "quit": "Sair",
-      "exitWithoutSavingTabs": "Sair sem salvar as guias",
-      "exit": "Sair"
+      "quit": "Sair"
     },
     "file": {
       "title": "Arquivo",
-      "newTab": "Nova guia",
-      "newWindow": "Nova janela",
-      "reopenClosedTab": "Reabrir a última guia fechada",
-      "closeTab": "Fechar guia",
-      "print": "Imprimir…"
+      "closeWindow": "Fechar janela"
     },
     "edit": {
       "title": "Editar",
@@ -30,8 +23,6 @@
       "redo": "Refazer",
       "cut": "Recortar",
       "copy": "Copiar",
-      "copyPageLink": "Copiar link da página atual",
-      "copyPageName": "Copiar nome da página atual",
       "paste": "Colar",
       "pasteAndMatchStyle": "Colar e Ajustar Estilo",
       "selectAll": "Selecionar Tudo",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Visualizar",
-      "reload": "Recarregar",
-      "forceReload": "Forçar recarga",
-      "developerTools": "Alternar ferramentas do desenvolvedor",
-      "sidebar": "Exibir/ocultar barra lateral",
-      "zoomIn": "Aumentar zoom",
-      "zoomOut": "Reduzir zoom",
-      "actualSize": "Tamanho real",
-      "fullScreen": "Tela cheia"
-    },
-    "history": {
-      "title": "Histórico",
-      "back": "Voltar",
-      "forward": "Avançar"
+      "developerTools": "Alternar ferramentas do desenvolvedor"
     },
     "window": {
       "title": "Janela",
       "minimize": "Minimizar",
       "zoom": "Zoom",
-      "maximize": "Maximizar",
-      "previousTab": "Mostrar guia anterior",
-      "nextTab": "Mostrar próxima guia",
       "bringAllToFront": "Trazer tudo para frente"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Mostrar registros no Explorer",
       "openConsole": "Abrir console",
       "documentation": "Abrir ajuda e documentação",
-      "whatsNewMac": "Abrir as novidades do Leafen para macOS",
-      "whatsNewWindows": "Abrir as novidades do Leafen para Windows"
+      "whatsNewMac": "Abrir as novidades do Leafen para macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Servindo espaço de trabalho",
+    "open": "Abrir o Leafen",
     "toggleCommandSearch": "Alternar Pesquisa por Atalho",
     "changeCommandSearchKey": "Alterar atalho da Pesquisa por Atalho",
     "menuBarIcon": "Mostrar o Leafen na barra de menu",
@@ -97,38 +73,10 @@
     "keepInBackground": "Manter em segundo plano",
     "showImmediately": "Exibir imediatamente"
   },
-  "tabs": {
-    "newTab": "Nova guia",
-    "newTabTip": "Nova guia",
-    "back": "Voltar",
-    "forward": "Avançar",
-    "openSidebar": "Abrir barra lateral",
-    "closeSidebar": "Fechar barra lateral",
-    "closeTab": "Fechar guia, {{title}}",
-    "untitled": "Guia",
-    "appMenu": "Menu do app",
-    "inbox": "Caixa de entrada",
-    "compose": "Novo",
-    "newPage": "Nova página",
-    "untitledGroup": "Grupo sem título",
-    "groupHead_one": "{{name}}, {{count}} guia",
-    "groupHead_many": "{{name}}, {{count}} guias",
-    "groupHead_other": "{{name}}, {{count}} guias",
-    "expandGroup": "Expandir {{name}}",
-    "collapseGroup": "Recolher {{name}}"
-  },
-  "caption": {
-    "minimize": "Minimizar",
-    "maximize": "Maximizar",
-    "restore": "Restaurar",
-    "close": "Fechar"
-  },
   "text": {
     "addToDictionary": "Adicionar ao dicionário",
     "disableSpellCheck": "Desabilitar verificação ortográfica",
     "enableSpellCheck": "Habilitar verificação ortográfica",
-    "openLinkInNewTab": "Abrir link em nova guia",
-    "openLinkInNewWindow": "Abrir link em nova janela",
     "openLinkInBrowser": "Abrir link no navegador",
     "copyEmail": "Copiar endereço de e-mail",
     "copyLink": "Copiar link",
@@ -149,5 +97,10 @@
   "fatal": {
     "windowFailed": "Não foi possível abrir a janela do Leafen: {{error}}",
     "webviewMissing": "O Leafen precisa do Microsoft Edge WebView2 Runtime para abrir a janela. Escolha OK para abrir a página que o oferece, instale-o e abra o Leafen novamente."
+  },
+  "systemAsk": {
+    "location": "O Leafen usa sua localização apenas quando você escolhe Localização atual para um lugar.",
+    "camera": "O Leafen usa a câmera apenas quando você escolhe escanear o código QR de um servidor.",
+    "faceId": "O Leafen usa o Face ID apenas quando você entra novamente no Leafen deste telefone."
   }
 }

@@ -74,9 +74,18 @@ func notionMigrationFirstWordsIn(language string) string {
 // notionMigrationFirstWordsNextFor is what a sources answer's next says of
 // its first_words, ahead of its own next, for a person who reads Leafen in
 // language: the words to send where they are in it, else what they say to
-// carry into it (notion_migration_person_lines.go).
-func notionMigrationFirstWordsNextFor(language string) string {
+// carry into it (notion_migration_person_lines.go). To an agent that read
+// the guide's start lately (read), whose "Your first words" says when they
+// go, it only names them (notion_migration_guide_read.go).
+func notionMigrationFirstWordsNextFor(language string, read bool) string {
 	in := notionMigrationFirstWordsIn(language)
+	if read {
+		words := "in the person's language"
+		if !notionMigrationLineOwn(language, in) {
+			words = "in English, Leafen's import screen having none in the person's language"
+		}
+		return "first_words is the guide's \"Your first words\" as Leafen words them, " + words + ". Then: "
+	}
 	if notionMigrationLineOwn(language, in) {
 		return notionMigrationFirstWordsNext
 	}
@@ -95,19 +104,33 @@ const notionMigrationFirstWordsNext = "first_words is how a move goes, as Leafen
 const notionMigrationFirstWordsLeft = "Left to do in your first message to the person about the move — the steps below with them where there are any, " +
 	"else the one question, which carries every point as it stands then — unless this conversation told them already (what was said while connecting to Leafen isn't it): "
 
-// How long a connection's first words in a workspace count as said: a move
-// is read, planned and run within it, and one begun later hears them again.
+// How long a connection's first words count as said: a move is read,
+// planned and run within it, and one begun later hears them again. They are
+// said to the person, whichever of their workspaces the agent asks in
+// (2026-12-11: an agent asking the sources of each of two workspaces had
+// them in both answers, and named them said again and again).
 const notionMigrationFirstWordsAgain = 12 * time.Hour
 
 // notionMigrationFirstWordsSaid holds when each connection was last asked
-// for them in each workspace.
+// for them.
 var notionMigrationFirstWordsSaid sync.Map
 
+// notionMigrationFirstWordsGiven reports whether a sources answer gave this
+// connection the first words lately, without counting them asked: the one
+// question it asks then names their points and leaves the words out
+// (notion_migration_confirm.go).
+func notionMigrationFirstWordsGiven(connectionID string) bool {
+	if connectionID == "" {
+		return false
+	}
+	said, found := notionMigrationFirstWordsSaid.Load(connectionID)
+	return found && time.Since(said.(time.Time)) < notionMigrationFirstWordsAgain
+}
+
 // notionMigrationFirstWordsDue reports whether the sources answer for this
-// connection in this workspace asks for the first words, and counts them
-// asked when it does.
-func notionMigrationFirstWordsDue(connectionID, workspaceID string) bool {
-	key := connectionID + "\x00" + workspaceID
+// connection asks for the first words, and counts them asked when it does.
+func notionMigrationFirstWordsDue(connectionID string) bool {
+	key := connectionID
 	now := time.Now()
 	if said, found := notionMigrationFirstWordsSaid.Load(key); found && now.Sub(said.(time.Time)) < notionMigrationFirstWordsAgain {
 		return false

@@ -5,7 +5,7 @@ import { commentCellText } from "./commentBlockElement";
 import { commentQuoteCell, type CommentTextPlace } from "./commentQuotePlaces";
 
 /** A block's text, its caption, or a simple table row's cell, as drawn. */
-function placeField(place: Pick<CommentTextPlace, "blockId" | "field">) {
+export function placeField(place: Pick<CommentTextPlace, "blockId" | "field">) {
   const cell = commentQuoteCell(place.field);
   if (cell !== null) return commentCellText(place.blockId, cell);
   const block = shownBlockElement(place.blockId);
@@ -13,7 +13,7 @@ function placeField(place: Pick<CommentTextPlace, "blockId" | "field">) {
 }
 
 /** A place's text from start to end, in its characters (UTF-16, as the server's anchor counts). */
-function pendingCommentRange(place: CommentTextPlace): Range | null {
+export function pendingCommentRange(place: CommentTextPlace): Range | null {
   const text = placeField(place);
   const { start, end } = place;
   if (!text || end <= start) return null;
@@ -37,7 +37,7 @@ function pendingCommentRange(place: CommentTextPlace): Range | null {
 
 /**
  * The box of a quote's words as drawn, in every block they run across: what
- * Notion's reaction picker centres on (seen 2026-11-09), and a new comment's
+ * the reaction picker centres on, and a new comment's
  * field starts from (anchoredCardPlace.ts).
  */
 export function pendingCommentBox(places: readonly CommentTextPlace[]): DOMRect | null {
@@ -52,10 +52,8 @@ export function pendingCommentBox(places: readonly CommentTextPlace[]): DOMRect 
 }
 
 /**
- * While a comment is being written its text stays marked, as Notion's (seen
- * 2026-11-04) — the chosen words of every block it runs across (seen
- * 2026-11-09) — though focus left it and it has no thread yet; fainter while
- * its draft is put away (`kept`, seen 2026-11-12). The page's editor wraps
+ * While a comment is being written its text stays marked — the chosen words of every block it runs across — though focus left it and it has no thread yet; fainter while
+ * its draft is put away (`kept`). The page's editor wraps
  * the words (nativeTiptapCommentPending.ts).
  */
 export function usePendingCommentMark(places: readonly CommentTextPlace[] | null, state: CommentPendingState = "writing") {

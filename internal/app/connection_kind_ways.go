@@ -22,7 +22,7 @@ import (
 //   - an agent connection reaches all its person's workspaces and does what
 //     crosses them itself; one held out of some by their administrators
 //     (mcp_client_policy.go) hears that, as connecting again changes nothing;
-//   - an MCP token, as Notion's, is kept to its one workspace and the tools
+//   - an MCP token is kept to its one workspace and the tools
 //     its page leaves on: what crosses them — its page's tools, outside
 //     services, the server's administration among them — it hears takes an
 //     agent connection, by a connection code or `leafen connect`
@@ -116,7 +116,7 @@ func mcpTokenAgentWay() string {
 // mcpTokenNeedsAgent says, within a sentence, that doing something takes an
 // agent connection, for an MCP token.
 func mcpTokenNeedsAgent(doing string) string {
-	return doing + " takes an agent connection (this MCP token is kept to its workspace, as Notion's tokens are): " + mcpTokenAgentWay()
+	return doing + " takes an agent connection (this MCP token is kept to its workspace): " + mcpTokenAgentWay()
 }
 
 // connectionCrossingRefusal is what a connection reaching only some of its
@@ -213,7 +213,7 @@ func connectionKindsToSuggest() string {
 	return "The person's connections, and which to suggest when they ask for one, for a folder or a tool too: " +
 		"an agent that works for them → an agent connection (as them, everything they may in all their workspaces; a connection code or " +
 		"`" + leafenCommand("connect") + "`); a narrowed key to hand another program, or the key in the settings of a folder several computers open (a NAS's " +
-		"shared or a synced folder) → an MCP token (one workspace, the tools and pages chosen, as Notion's; an agent connection's key " +
+		"shared or a synced folder) → an MCP token (one workspace, the tools and pages chosen; an agent connection's key " +
 		"stays in each computer's own settings, never in such a folder's, as a folder copied or passed on whole takes its keys along); " +
 		"an external service on the Notion-compatible API → an internal integration (a bot of its own, which isn't taken on Leafen's MCP). " +
 		"Apps have theirs."
@@ -244,7 +244,7 @@ const nativeOperationWidenAgent = "This agent connection does what its person ma
 // nativeOperationWidenToken is an MCP token's: its page and every other
 // workspace are an agent connection's to reach.
 func nativeOperationWidenToken() string {
-	return "This MCP token stays in its one workspace with the tools its page leaves on, as Notion's tokens do, held " +
+	return "This MCP token stays in its one workspace with the tools its page leaves on, held " +
 		"to what its organization lets keys do: an agent connection, by a connection code or `" + leafenCommand("connect") + "`, reaches all its person's " +
 		"workspaces and turns this token's tools on (leafen_call PATCH " + apiRoot + "/mcp/connections/{this token's id}/settings with its " +
 		"disabledTools); what keys may do in an organization its administrators set."

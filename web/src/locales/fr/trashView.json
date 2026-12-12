@@ -1,6 +1,5 @@
 {
   "trash": "Corbeille",
-  "empty": "Les pages que vous supprimez arrivent ici. La corbeille est vide.",
   "searchTrash": "Recherchez des pages dans la corbeille",
   "deletedPages": "Pages supprimées",
   "noSearchMatches": "Aucune correspondance",
@@ -70,5 +69,6 @@
     "meMark": "(Vous)",
     "removeChoice": "Supprimer {{name}}"
   },
-  "deleteForeverNotAllowed": "La suppression définitive de cette page nécessite une autorisation que vous n’avez pas."
+  "deleteForeverNotAllowed": "La suppression définitive de cette page nécessite une autorisation que vous n’avez pas.",
+  "restoreNotAllowed": "La restauration de cette page nécessite un accès en écriture. Demandez à une personne qui peut la modifier de la restaurer."
 }

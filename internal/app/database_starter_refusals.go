@@ -22,7 +22,7 @@ func databaseStarterRefused(format string, args ...any) error {
 }
 
 // databaseStarterPageNotEmpty refuses a template for a page that holds
-// content: it goes on an empty page, as Notion's does.
+// content: it goes on an empty page.
 func databaseStarterPageNotEmpty() error {
 	return databaseStarterRefused("the page has content: a template goes on an empty page, or names an empty inline database with replaceBlockId")
 }

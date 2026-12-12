@@ -38,10 +38,9 @@ function anchorAt(editor: Editor, position: number, shift: number, caret: boolea
  * to find it, though they gave way to the "@" or ":", however much is typed
  * after; measured from the "@" or ":" as their own menus are, it follows
  * the page as it moves.
- * Notion's (seen 2026-11-15 at 1440, two tabs): "/날짜 또는" 537.6, "+" and
- * "날짜 또는" 533.0, "+" and "날짜" 501.2, "/person" 528.2 — each 22 left of
- * where the words ended, as an "@" list stands 22 left of its caret — and
- * "/emoji" 538.9, at their end, as an emoji menu stands at its anchor.
+ * Each stands 22 left of where the words ended, as an "@" list stands 22
+ * left of its caret ("/날짜 또는", "+" and "날짜 또는", "+" and "날짜",
+ * "/person"), and "/emoji" at their end, as an emoji menu stands at its anchor.
  */
 export function nativeTiptapHeldMenuAnchor(editor: Editor, position: number, shift: number, caret: boolean, heldLeft: number): SlashMenuAnchor {
   return anchorAt(editor, position, shift, caret, heldLeft - anchorAt(editor, position, shift, caret, 0).left);
@@ -49,10 +48,10 @@ export function nativeTiptapHeldMenuAnchor(editor: Editor, position: number, shi
 
 /**
  * Where a "+" line's "/" menu stands: 8px off the line's block, under it or
- * over it as it has room, as Notion's "+" menu (seen 2026-11-15 at 1440×723:
- * 308 under a new line's block ending at 300, 592 over one starting at 600),
- * where a typed "/"'s stands 12px off the caret (slashMenuPlace's MENU_GAP), and
- * 1.6px further out along the line (seen 2026-11-11). The block is read from
+ * over it as it has room (308 under a new line's block ending at 300, 592
+ * over one starting at 600, in a 723-high window), where a typed "/"'s
+ * stands 12px off the caret (slashMenuPlace's MENU_GAP), and
+ * 1.6px further out along the line. The block is read from
  * its top to its foot or where its first nested block starts, as the block
  * menu's (BlockHandle); without one it stands at the line's text, 6px lower.
  */
@@ -75,8 +74,8 @@ export function nativeTiptapLineMenuAnchor(editor: Editor, position: number): Sl
 
 /**
  * Where the caret stands at a position, as the browser draws it: after an
- * "@" ending a right-to-left line that is the "@"'s left, where Notion's "@"
- * list starts from (seen 2026-11-11, a Hebrew line in a Korean page: 22px left
+ * "@" ending a right-to-left line that is the "@"'s left, where the "@"
+ * list starts from (a Hebrew line in a Korean page: 22px left
  * of it), though the text's own measure, reading the "@" as left-to-right,
  * puts it at its right. The text's own measure where the browser draws no caret there.
  */

@@ -9,9 +9,9 @@ function stored(): Record<string, string[]> {
 }
 
 /**
- * A view's folded groups, kept for this viewer alone across visits, as
- * Notion keeps a folded table group folded after a reload (seen
- * 2026-11-05). Without storage the groups still fold for this visit.
+ * A view's folded groups, kept for this viewer alone across visits, so a
+ * folded table group stays folded after a reload. Without
+ * storage the groups still fold for this visit.
  */
 export function useCollapsedGroups(viewId: string): [ReadonlySet<string>, Dispatch<SetStateAction<ReadonlySet<string>>>] {
   const read = useCallback(() => new Set<string>(Array.isArray(stored()[viewId]) ? stored()[viewId] : []), [viewId]);

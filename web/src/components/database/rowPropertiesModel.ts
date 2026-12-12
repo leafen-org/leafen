@@ -10,24 +10,23 @@ import { formulaValueTypeOf } from "./formulaTypes";
 // A property's place in its database's own page order, once the database has one.
 const PAGE_POSITION = "pagePosition";
 
-function pagePosition(property: { config?: unknown }) {
-  const position = (property.config as Record<string, unknown> | undefined)?.[PAGE_POSITION];
+// None for no property: the neighbour after the last of the order.
+function pagePosition(property: { config?: unknown } | undefined) {
+  const position = (property?.config as Record<string, unknown> | undefined)?.[PAGE_POSITION];
   return typeof position === "string" && position ? position : undefined;
 }
 
 /**
- * A page's properties in the order Notion's page lists them where its
- * layout sets none: the database's own page order where it has one, those
- * made since after it; by name where it has none — "A0" before "Due",
- * "Alpha" before "Zeta", Latin before Hangul — whatever order they were made
- * in or a table shows, its columns moved or not, in any of its views (seen
- * 2026-11-03, and 2026-11-08 in side, center and full views); a Verification
+ * A page's properties in the order the page lists them where its layout
+ * sets none: the database's own page order where it has one, those made
+ * since after it; by name where it has none — "A0" before "Due", "Alpha"
+ * before "Zeta", Latin before Hangul — whatever order they were made in or a
+ * table shows, its columns moved or not, in any of its views; a Verification
  * and its Owner first.
  */
 export function rowPagePropertyOrder<T extends { property: { id: string; type?: string; name: string; config?: unknown } }>(entries: readonly T[]): T[] {
   // A Verification and the Owner it names lead the others, in that order,
-  // whatever their names (Notion, seen 2026-11-11: "Verification · Owner ·
-  // Zeta", the Zeta made before them).
+  // whatever their names.
   const owners = new Set<string>();
   for (const { property } of entries) {
     const owner = property.type === "verification" ? (property.config as { ownerPropertyId?: unknown } | undefined)?.ownerPropertyId : undefined;
@@ -46,9 +45,7 @@ export function rowPagePropertyOrder<T extends { property: { id: string; type?: 
  * A duplicated property, and the others its database's page order sets: the
  * copy right after its source. A database without a page order takes one
  * then, from the table's columns (`columns`) when a column's menu duplicated
- * it, else from the page's lines, as Notion's does (seen 2026-11-08: a
- * column's "속성 복제" gave its pages the table's order and a page's its
- * own; moving columns afterwards left it).
+ * it, else from the page's lines.
  */
 // A property with its place in the database's page order, or without one.
 function placed(property: GraphProperty, position?: string): GraphProperty {
@@ -67,7 +64,8 @@ export function propertiesAfterDuplicate(
     .map(({ property }) => property);
   if (listed.length) {
     const source = listed.findIndex((property) => property.id === sourceId);
-    // A source made since the order was set is after it, and so is its copy.
+    // A source made since the order was set is after it, and so is its copy;
+    // the last of the order's copy goes after it, with no line to come before.
     return [source < 0 ? placed(copy) : placed(copy, graphPositionBetween(pagePosition(listed[source]), pagePosition(listed[source + 1])))];
   }
   // The title is no line of a page: the order is its lines', which a line
@@ -88,9 +86,7 @@ export function propertiesAfterDuplicate(
 /**
  * A property put first in its database's page order where the database has
  * none yet, the others after it by name; where it has one, as it was. A
- * status first shown as a checkbox on its pages takes it, as Notion's (seen
- * 2026-11-16 in iOS Safari and twice in Chrome: "가 · 날 · 상" became "상 · 가
- * · 날"; with a page order set by a drag, the status stayed where it was).
+ * status first shown as a checkbox on its pages takes it.
  */
 export function propertyFirstInUnorderedPages<T extends { config: Record<string, unknown> }>(
   property: T, properties: readonly { config?: unknown }[],
@@ -103,8 +99,8 @@ export function propertyFirstInUnorderedPages<T extends { config: Record<string,
  * The properties a page's property line dragged before or after another
  * rewrites: `listed`, the page's lines in their order, with the moved one in
  * its new place become the database's own page order, so every page of the
- * database lists them so, its tables' columns staying as they are (Notion's,
- * seen 2026-11-08). Only those whose place changes are answered.
+ * database lists them so, its tables' columns staying as they are. Only
+ * those whose place changes are answered.
  */
 export function propertiesAfterPageMove(
   listed: readonly GraphProperty[], movedId: string, targetId: string, side: "before" | "after",
@@ -117,10 +113,9 @@ export function propertiesAfterPageMove(
   return order.flatMap((property, index) => pagePosition(property) === nthPosition(index) ? [] : [placed(property, nthPosition(index))]);
 }
 
-// The types a page's "속성 표시 여부" offers no "비어있을 때 숨기기" for, as
-// Notion's (measured 2026-11-30 in two tabs, a wiki's and a database's
-// pages alike): a checkbox, and the times and people a page records of
-// itself — those two choices only; a formula, a rollup and an ID offer it.
+// The types a page's "속성 표시 여부" offers no "비어있을 때 숨기기" for: a checkbox,
+// and the times and people a page records of itself — those two choices
+// only; a formula, a rollup and an ID offer it.
 const HIDE_WHEN_EMPTY_UNSUPPORTED = new Set<DbProperty["type"]>([
   "checkbox",
   "created_time",
@@ -139,18 +134,17 @@ export function canHideWhenEmpty(prop: { type: string; config?: unknown }, prope
 }
 
 // The values an editable database page or template says "비어 있음" for when
-// empty, as Notion's; a checkbox and a button have no empty.
+// empty; a checkbox and a button have no empty.
 export const ROW_PROPERTY_EMPTY_HINT_TYPES: ReadonlySet<string> = new Set([
   "rich_text", "number", "select", "multi_select", "status", "date", "person", "files", "url", "email",
   "phone", "relation", "place", "verification", "location", "last_visited_time",
 ]);
 
 /**
- * A formula or rollup, whose "비어 있음" follows what it shows, as Notion's
- * (seen 2026-10-30: "0" alone, "비어 있음" for a result with nothing to
- * show): the hint is drawn with it (`data-computed-hint`) and stays only
- * after a cell showing nothing (`data-computed-empty`) or where its value drew
- * nothing (DatabaseRowPage.module.css).
+ * A formula or rollup, whose "비어 있음" follows what it shows: the hint is drawn
+ * with it (`data-computed-hint`) and stays only after a cell showing nothing
+ * (`data-computed-empty`) or where its value drew nothing
+ * (DatabaseRowPage.module.css).
  */
 export function isComputedProperty(prop: { type: string }) {
   return prop.type === "formula" || prop.type === "rollup";
@@ -167,7 +161,7 @@ export function isEmptyRowProperty(row: Page, prop: DbProperty) {
   // An ID is never empty: its number, or "..." while it comes (uniqueIdText).
   if (prop.type === "unique_id") return false;
   const value = valueAsRead(row, prop);
-  // An unverified page's verification is empty, as Notion's (seen 2026-10-15).
+  // An unverified page's verification is empty.
   if (prop.type === "verification") return (verificationPropertyValue(value)?.state ?? "unverified") === "unverified";
   if (value == null) return true;
   if (Array.isArray(value)) return value.length === 0;
@@ -179,7 +173,7 @@ export function isEmptyRowProperty(row: Page, prop: DbProperty) {
  * Whether a database's pages hide a property, by its "속성 표시 여부":
  * always, or while `empty` says it shows nothing (rowPropertyShowsNothing)
  * — set so where its menu doesn't offer it too, as an agent or a wiki's
- * start may, as Notion's then hides an unticked box (seen 2026-11-30).
+ * start may, as an unticked box then hides.
  */
 export function pageHidesProperty(prop: { type: string; config?: unknown }, empty: () => boolean) {
   const config = prop.config as { hideInPagePanel?: unknown; hideWhenEmpty?: unknown } | undefined;
@@ -190,10 +184,9 @@ export function clonePropertyConfig(config?: PropertyConfig) {
   return config ? (JSON.parse(JSON.stringify(config)) as PropertyConfig) : undefined;
 }
 
-// A property's value takes a comment, as Notion's menu offers "댓글" only
-// on a value (seen 2026-10-01); computed and system values and a button
-// take none. A checkbox has no empty: checked or not, its name's menu
-// offers "댓글" (seen 2026-11-12 on a full page).
+// A property's value takes a comment, as the menu offers "댓글" only
+// on a value; computed and system values and a button take none. A
+// checkbox has no empty: checked or not, its name's menu offers "댓글".
 const COMMENTLESS_PROPERTY_TYPES = new Set<DbProperty["type"]>([
   "formula",
   "rollup",
@@ -212,6 +205,6 @@ export function canCommentOnProperty(row: Page, prop: DbProperty) {
 
 export function canDuplicateProperty(prop: DbProperty) {
   // A database verifies its pages with one Verification property; an ID is the
-  // database's one numbering, and Notion's menu offers no copy (seen 2026-10-11).
+  // database's one numbering, and the menu offers no copy.
   return prop.type !== "title" && prop.type !== "relation" && prop.type !== "verification" && prop.type !== "unique_id";
 }

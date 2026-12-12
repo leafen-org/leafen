@@ -29,7 +29,9 @@ import { thisTab } from "./typedDrafts";
  * (pageLeaving.ts): WebKit stops a page's IndexedDB writes with it, and such a
  * copy lay there in pieces written in part (30,000 lines pasted, the tab
  * closed at once: 8,000 gone). Chromium keeps them; the Windows app's wait can
- * end first. Nor under the passphrase lock, which writes nothing down as it is.
+ * end first. Nor under the passphrase lock, which writes nothing down as it is;
+ * under the device's own key it is written sealed (`seal`), once the tab has
+ * its key.
  */
 
 // The operations, or characters of the page's text it carries, a change has for it to be written down as it is made.
@@ -41,10 +43,14 @@ type Written = (LeavingPageChange | SealedLeavingChange) & { tab?: string; made?
 
 /** The list of what a page's changes left written down, as the at-once copies change it (nativePageMutationLeaving.ts). */
 export interface LeavingListAccess<Item> {
+  /** Whose list it is: under that account's passphrase lock nothing is written down as it is. */
+  userId: string;
   read(): readonly Item[];
   idOf(item: Item): string;
   /** Puts a record past the list now (nativeLeavingOverflow.ts); what names it in the list, or null when it couldn't be. */
   putElsewhere(record: Written, text: string): ElsewhereLeavingChange | null;
+  /** The record as it is written down (sealed under the device's own key); null when it can't be now. */
+  seal(record: LeavingPageChange & { tab?: string; made?: number }): Written | null;
   /** Writes the whole list now; whether it could. */
   write(items: Item[]): boolean;
   /** Takes these off the list in one write; whether it could. */
@@ -55,18 +61,19 @@ export function leavingAtOnce<Item>(list: LeavingListAccess<Item>) {
   // Written at once and not yet in the store; and those the store has, taken off together once it has them all.
   const written = new Set<string>();
   const dropped = new Set<string>();
-  // Written ahead of the change they go as, by its id: the record as written.
+  // Written ahead of the change they go as, by its id: what the record held as written.
   const ahead = new Map<string, string>();
   // When each was first written down, which the change keeps however often it is written again.
   const madeAt = new Map<string, number>();
   const madeOf = (mutationId: string) => madeAt.get(mutationId) ?? madeAt.set(mutationId, madeNow()).get(mutationId)!;
   const big = ({ input }: LeavingPageChange & { kind: "graph" }) => input.operations.length >= WRITTEN_AT_ONCE_FROM
     || (input.words?.length ?? 0) + (input.typing?.length ?? 0) >= TEXT_WRITTEN_AT_ONCE_FROM;
-  const here = () => !pageLeaving() && !hasDesktopMenuBar() && localEncryptionMode() !== "passphrase";
+  const here = () => !pageLeaving() && !hasDesktopMenuBar() && localEncryptionMode(list.userId) !== "passphrase";
   // Put past the list and named in it now, in place of what named it before — in it whole where nothing can be put
   // past it here; whether it could.
-  const writeNow = (record: Written, mutationId: string, text = JSON.stringify(record)): boolean => {
-    const placed = (list.putElsewhere(record, text) ?? record) as Item;
+  const writeNow = (record: Written | null, mutationId: string): boolean => {
+    if (!record) return false;
+    const placed = (list.putElsewhere(record, JSON.stringify(record)) ?? record) as Item;
     const items = list.read();
     const at = items.findIndex((item) => list.idOf(item) === mutationId);
     return list.write(at < 0 ? [...items, placed] : items.map((item, place) => (place === at ? placed : item)));
@@ -76,10 +83,10 @@ export function leavingAtOnce<Item>(list: LeavingListAccess<Item>) {
   const writeOwn = (change: LeavingPageChange, isAhead: boolean) => {
     const { mutationId } = change.input;
     if (change.kind !== "graph" || !here() || !(isAhead || ahead.has(mutationId) || big(change))) return;
-    const record = { ...change, tab: thisTab(), made: madeOf(mutationId) } as Written;
+    const record = { ...change, tab: thisTab(), made: madeOf(mutationId) };
     const text = JSON.stringify(record);
     // What was written ahead of it as it stands (its words written after it was) is there already.
-    if (ahead.get(mutationId) !== text && !writeNow(record, mutationId, text)) return;
+    if (ahead.get(mutationId) !== text && !writeNow(list.seal(record), mutationId)) return;
     written.add(mutationId);
     if (isAhead) ahead.set(mutationId, text);
     else ahead.delete(mutationId);

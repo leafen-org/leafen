@@ -12,17 +12,15 @@ import type { SidebarTeamspaceAction } from "./useSidebarTeamspaceActions";
 import { styles } from "./sidebarStyles";
 
 /**
- * A teamspace's own section's "…", as Notion's (seen 2026-11-11; as wide as
- * its rows — 241px for a member who may not copy it, 282px with "팀스페이스
- * 복제"'s note):
+ * A teamspace's own section's "…", as wide as its rows (241px for a member
+ * who may not copy it, 282px with "팀스페이스 복제"'s note):
  * "팀스페이스 ›" with the teamspace it shows, choosing another the reader is
  * in from a search, then the teamspace's own rows — "멤버 추가", "팀스페이스
  * 설정", copying, leaving and archiving it — then "위로 옮기기", "아래로
  * 옮기기", "섹션 제거" and "사이드바 사용자 지정". It sorts and counts nothing.
  * "팀스페이스 ›" joins the teamspace's first group of rows, with no line
- * between, as Notion's TeamOverflowMenu merges its extra first section into
- * its own first one (its code, 2026-11-11): over "멤버 추가" where that shows,
- * the line coming after it; over "팀스페이스 설정" and the rest where it does not.
+ * between: over "멤버 추가" where that shows, the line coming after it; over
+ * "팀스페이스 설정" and the rest where it does not.
  * In a customize list it opens from ⚙ and the row's × removes the section.
  */
 export function SidebarTeamspaceSectionMenu({

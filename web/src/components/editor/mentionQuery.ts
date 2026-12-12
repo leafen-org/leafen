@@ -27,11 +27,10 @@ export function showMentionGhost(next: MentionGhost | null) {
 
 /**
  * "@" (or a page's "/") and what is typed after it, while its menu is open,
- * in a pale pill as Notion's (seen 2026-10-28): its outline is its own tone,
- * 5.5px — 2.5px in a comment box. A "/" alone says in it what typing does
- * (Notion's, seen 2026-11-11), an "@" the rest of its menu's chosen row
- * (showMentionGhost), hidden while a syllable is composed, as Notion's (seen
- * 2026-11-13). The range follows the typing; the menu's owner shows or clears
+ * in a pale pill: its outline is its own tone, 5.5px — 2.5px in a comment
+ * box. A "/" alone says in it what typing does, an "@" the rest of its
+ * menu's chosen row (showMentionGhost), hidden while a syllable is composed.
+ * The range follows the typing; the menu's owner shows or clears
  * it (showMentionQuery).
  */
 function mentionQueryPlugin(place: MentionQueryPlace) {
@@ -66,8 +65,8 @@ function mentionQueryPlugin(place: MentionQueryPlace) {
         if (!range || range.to <= range.from) return null;
         const typed = state.doc.textBetween(range.from, range.to);
         // Only after an "@" that begins its line: none after a word, a space
-        // or a line break (Notion's, seen 2026-11-13: "@jun" + "e lee", "@" +
-        // "오늘"; "낱말 @jun", " @jun", ⇧↵ "@jun" and "ab @" none).
+        // or a line break ("@jun" + "e lee", "@" + "오늘"; "낱말 @jun", " @jun",
+        // ⇧↵ "@jun" and "ab @" none).
         const lineStart = state.doc.resolve(range.from).parentOffset === 0;
         const rest = !range.placeholder && lineStart && ghost && typed === `@${ghost.query}` ? ghost.rest : "";
         return DecorationSet.create(state.doc, [Decoration.inline(range.from, range.to,
@@ -83,10 +82,10 @@ function mentionQueryPlugin(place: MentionQueryPlace) {
 }
 
 /**
- * The pill stands alone in the suggestion its words were typed in, as
- * Notion's (seen 2026-11-18 in Chrome at 1440, dark, a page and a database
- * page's side peek: the "/" and its "검색어를 입력하세요" in the chip's grey with
- * the words' own color, no blue, tint or line under them): the suggestion's
+ * The pill stands alone in the suggestion its words were typed in (a page
+ * and a database page's side peek: the "/" and its "검색어를 입력하세요" in
+ * the chip's grey with the words' own color, no blue, tint or line under
+ * them): the suggestion's
  * mark leaves the span that holds the pill (MentionQuery.module.css), and the
  * rest of its words there keep their marks, drawn on them here.
  */
@@ -120,7 +119,7 @@ export function registerMentionQuery(editor: Editor, place: MentionQueryPlace = 
   return () => { if (!editor.isDestroyed) editor.unregisterPlugin(key); };
 }
 
-/** What a menu's pick puts in takes the pill away with it, as Notion's (seen 2026-11-03). */
+/** What a menu's pick puts in takes the pill away with it. */
 export function withoutMentionQuery(tr: Transaction) {
   return tr.setMeta(key, null);
 }

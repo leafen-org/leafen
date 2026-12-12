@@ -6,6 +6,7 @@
   "preview": "Pratonton:",
   "previewSearch": "Cari",
   "pickPreview": "Pilih halaman",
+  "previewSheetTitle": "Pratonton hasil formula halaman",
   "noRows": "Tiada halaman untuk pratonton",
   "syntaxCheck": "Pengesahan sintaks",
   "valid": "Sah",
@@ -101,7 +102,8 @@
     "workdayCalendar": "“{{calendar}}” bukan kalendar yang dikenali oleh {{name}}(). Leafen mempunyai: {{calendars}}.",
     "numberFormat": "Format nombor “{{format}}” tidak sah.",
     "unsafePattern": "Ungkapan nalar tidak boleh mengulang kumpulan yang sudah berulang, seperti (a+)+.",
-    "libraryCall": "{{name}}() tidak dapat dijalankan."
+    "libraryCall": "{{name}}() tidak dapat dijalankan.",
+    "cycle": "Formula ini akhirnya membaca dirinya sendiri, jadi ia tidak dapat mengira nilai."
   },
   "operators": {
     "plus": "Menambah dua nilai bersama-sama.",

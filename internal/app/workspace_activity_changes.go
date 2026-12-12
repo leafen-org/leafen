@@ -14,16 +14,15 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// What a person's edit of a page changed, as Notion's workspace updates
-// list it under "〈page〉 페이지를 편집했습니다" (seen 2026-10-19): the lines
+// What a person's edit of a page changed, as the workspace's updates list it
+// under "〈page〉 페이지를 편집했습니다": the lines
 // the edit added, a line it changed with what it added, and the lines and
 // sub-pages it deleted, each as it was at the edit. The group's own versions
 // of its page say which blocks it changed, and they're listed in the order it
 // first changed them (workspaceActivityChangedBlocks) — not the page's: a
 // line typed later between two earlier ones comes after them, and a sub-page
-// duplicated later from its block's handle comes last (seen 2026-11-17 in two
-// tabs, test workspace: "one, A, two, mid, A (1)" for a page of one, mid, A, A
-// (1), two). Each
+// duplicated later from its block's handle comes last ("one, A, two, mid,
+// A (1)" for a page of one, mid, A, A (1), two). Each
 // block is read before the group's first version and at its last as a
 // version's snapshot reads it — its state, and its text from the checkpoint
 // with the typing since replayed.
@@ -190,8 +189,7 @@ func workspaceActivityVersionChanges(app core.App, actor string, scope workspace
 		if !exists {
 			shown = before
 		}
-		// Each line says its block's kind, as Notion's draws it
-		// (workspaceActivityMarked).
+		// Each line says its block's kind (workspaceActivityMarked).
 		boxed := func(change workspaceActivityChange) {
 			add(workspaceActivityMarked(change, shown))
 		}
@@ -207,7 +205,7 @@ func workspaceActivityVersionChanges(app core.App, actor string, scope workspace
 			}
 		case shown.Type == graphBlockTypeEquation:
 			// An equation's words are its expression; a changed one shows what
-			// it was too, for its line to strike what went, as Notion's does.
+			// it was too, for its line to strike what went.
 			was, now := "", ""
 			if existed && before.Type == graphBlockTypeEquation {
 				was = strings.TrimSpace(workspaceActivityExpression(before))
@@ -251,13 +249,19 @@ func workspaceActivityVersionChanges(app core.App, actor string, scope workspace
 			if err != nil {
 				return nil, 0, err
 			}
-			// Text only taken away isn't shown, as the page's updates show it;
-			// an empty line written in is a line added.
+			// A line changed shows the words it took out where they stood, drawn
+			// as they were, and those put in — text only taken out too, as the
+			// page's updates show it; an empty line written in is a line added.
 			kept, added, rest := workspaceActivityAddedText(strings.TrimSpace(was.plain), strings.TrimSpace(now.plain))
+			removed := workspaceActivityRemovedText(strings.TrimSpace(was.plain), kept, rest)
 			if strings.TrimSpace(was.plain) == "" && strings.TrimSpace(now.plain) != "" {
 				boxed(workspaceActivityChange{Kind: workspaceActivityChangeAdded, BlockID: blockID, Added: strings.TrimSpace(now.plain), Spans: now.spans})
-			} else if strings.TrimSpace(added) != "" {
-				boxed(workspaceActivityChange{Kind: workspaceActivityChangeChanged, BlockID: blockID, Before: kept, Added: added, After: rest, Spans: now.spans})
+			} else if strings.TrimSpace(added) != "" || strings.TrimSpace(removed) != "" {
+				change := workspaceActivityChange{Kind: workspaceActivityChangeChanged, BlockID: blockID, Before: kept, Added: added, After: rest, Spans: now.spans, Removed: removed}
+				if removed != "" {
+					change.WasSpans = was.spans
+				}
+				boxed(change)
 			}
 		case existed && before.Type == graphBlockTypeButton:
 			// A deleted button shows by its name and steps (workspaceActivityMarked).
@@ -288,7 +292,7 @@ type workspaceActivityBlock struct {
 // a block made in them where it was made, though its words may have been
 // stored a version before it (a paste's) — the blocks one change made or
 // moved at once, as a paste's lines, which the history keeps by id and by
-// no order, in the page's order, as Notion lists a paste (seen 2026-11-13),
+// no order, in the page's order, as a paste reads,
 // and a block made around lines before them (workspaceActivityWrap).
 // made is when the group began: a block made since is one of its own, and
 // one of its own deleted again in them is none of them.
@@ -448,6 +452,19 @@ func workspaceActivityAddedText(previous, next string) (string, string, string) 
 		end++
 	}
 	return string(now[:start]), string(now[start : len(now)-end]), string(now[len(now)-end:])
+}
+
+// workspaceActivityRemovedText is what a line's old text held between what
+// its new one kept at its start and at its end: the words the change took
+// out, which its line shows struck where they stood before the words put in,
+// as the updates show a changed line (web/src/lib/pageUpdateWords.ts).
+func workspaceActivityRemovedText(previous, kept, rest string) string {
+	was := []rune(previous)
+	start, end := len([]rune(kept)), len(was)-len([]rune(rest))
+	if start >= end {
+		return ""
+	}
+	return string(was[start:end])
 }
 
 func workspaceActivityClip(text string) string {

@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"sort"
+	"strings"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -127,6 +128,11 @@ func createNotionMigrationComments(
 		if anchored && made == 0 && !response.Duplicate {
 			markNotionMigrationCommentWords(app, job.Owner, response.Comment, authorize)
 		}
+		if made == 0 && !response.Duplicate {
+			if err := keepNotionMigrationCommentTime(app, id, comment.CreatedTime); err != nil {
+				return created, err
+			}
+		}
 		if _, err := app.DB().NewQuery(`
 			INSERT OR IGNORE INTO {{leafen_notion_migration_ledger}}
 				([[migration_id]],[[workspace_id]],[[source_id]],[[kind]],[[native_id]])
@@ -143,6 +149,29 @@ func createNotionMigrationComments(
 		created++
 	}
 	return created, nil
+}
+
+// keepNotionMigrationCommentTime gives a moved comment the time it was
+// written where it comes from, as the migration keeps when its pages, blocks
+// and rows were made: its discussion reads at the times and in the order it
+// was held, its first line still naming who wrote it there (2026-12-09: a
+// Leafen file's comments, moved into a workspace that has pages, read as
+// written at the move). A time that doesn't read, or one yet to come, leaves
+// the comment as made.
+func keepNotionMigrationCommentTime(app core.App, id, written string) error {
+	for _, layout := range []string{time.RFC3339Nano, "2006-01-02 15:04:05.000Z"} {
+		parsed, err := time.Parse(layout, strings.TrimSpace(written))
+		if err != nil {
+			continue
+		}
+		if parsed.After(time.Now()) {
+			return nil
+		}
+		_, err = app.DB().NewQuery(`UPDATE {{leafen_comments}} SET [[created_at]]={:at} WHERE [[id]]={:id}`).
+			Bind(dbx.Params{"at": parsed.UTC().Format(time.RFC3339Nano), "id": id}).Execute()
+		return err
+	}
+	return nil
 }
 
 // notionMigrationMovedComments finds which of a page's comments the

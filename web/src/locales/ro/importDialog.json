@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "În Notion",
     "items": [
-      "Deschideți app.notion.com/developers/connections („Developer connections” în instrumentele pentru dezvoltatori ale Notion) și conectați-vă la Notion dacă vi se cere.",
-      "Dacă lista are deja o conexiune creată anterior pentru Leafen, deschideți-o în loc să creați una nouă (una pe care nu o mai folosiți poate fi ștearsă din „Danger zone” de pe pagina acesteia). În caz contrar, faceți clic pe „New connection”, introduceți un nume, de exemplu Leafen, în „Connection name”, păstrați „API token” la „Authentication method”, alegeți spațiul de lucru de mutat dacă vi se cere și faceți clic pe „Create connection”. Crearea unei conexiuni înseamnă acceptarea termenilor pentru dezvoltatori ai Notion.",
-      "Pe pagina conexiunii, deschideți „Content access”, faceți clic pe „Edit access”, alegeți paginile de nivel superior de mutat și faceți clic pe „Save”. Paginile din interiorul lor sunt incluse automat.",
-      "Revenind la „Configuration”, bifați „Read content” și „Read comments” la „Capabilities” (fără „Read comments”, comentariile nu vor fi preluate). Leafen doar citește, așa că „Update content”, „Insert content” și „Insert comments” pot rămâne debifate. La „User capabilities”, alegeți „Read user information including email addresses” (astfel încât persoanele din Notion să fie asociate membrilor Leafen după e-mail și să poată fi invitate). Apoi copiați tokenul (ntn_…) cu butonul de copiere de lângă „API token”."
+      "Deschide app.notion.com/developers/connections („Conexiuni pentru dezvoltatori” în instrumentele pentru dezvoltatori Notion) și conectează-te la Notion dacă ți se cere.",
+      "Dacă în listă există deja o conexiune pe care ai creat-o anterior pentru Leafen, deschide-o în loc să creezi una nouă (una pe care nu o mai folosești poate fi ștearsă din „Zona periculoasă” a paginii sale). În caz contrar, apasă „Conexiune nouă”, scrie un nume precum Leafen la „Nume conexiune”, păstrează „Token API” la „Metodă de autentificare”, alege spațiul de lucru de mutat dacă ți se cere și apasă „Creează conexiunea”. Crearea unei conexiuni înseamnă că accepți termenii pentru dezvoltatori ai Notion.",
+      "Pe pagina conexiunii, deschide „Acces la conținut” și apasă „Editează accesul”. În fereastra care se deschide, paginile sunt grupate (spațiile tale de echipă, paginile partajate cu tine, paginile tale private): deschide fiecare grup, bifează paginile de nivel superior pe care vrei să le muți și apasă „Salvează”. Paginile de sub ele vin împreună.",
+      "Înapoi în „Configurare”, bifează „Citește conținutul” și „Citește comentariile” la „Capabilități” (fără „Citește comentariile” nu vor veni comentarii). Leafen doar citește, așa că „Actualizează conținutul”, „Inseră conținut” și „Inseră comentarii” pot rămâne dezactivate. La „Capabilități utilizator”, alege „Citește informațiile utilizatorilor, inclusiv adresele de e-mail” (astfel persoanele din Notion sunt asociate cu membrii Leafen după e-mail și pot fi invitate). Apoi copiază tokenul (ntn_…) cu butonul de copiere de lângă „Token API”."
     ],
     "token": "Apoi pune tokenul în câmpul „Token API Notion” de mai jos."
   },
@@ -96,7 +96,7 @@
     "back": "Înapoi",
     "next": "Continuă",
     "needCredentialHint": "Introdu un token Notion sau selectează o conexiune salvată pentru a continua.",
-    "serverRunningHint": "Poți închide această fereastră. Importul continuă și apare la Finalizate.",
+    "serverRunningHint": "Poți închide această fereastră. Importul continuă, iar Inboxul tău te anunță când se termină sau se oprește.",
     "serverRunnerStatus": "Leafen procesează acest import pe server. Închiderea sau reîncărcarea acestui tab nu îl va întrerupe.",
     "chooseRoots": "Alege ce muți"
   },
@@ -172,6 +172,10 @@
     "viewSummary_one": "{{count}} vizualizare a bazei de date Notion nu a fost importată complet.",
     "viewSummary_few": "{{count}} vizualizări ale bazei de date Notion nu au fost importate complet.",
     "viewSummary_other": "{{count}} de vizualizări ale bazei de date Notion nu au fost importate complet.",
+    "viewDatabasesSummary_one": "La {{count}} bază de date Notion, vizualizările nu au fost importate complet.",
+    "viewDatabasesSummary_few": "La {{count}} baze de date Notion, vizualizările nu au fost importate complet.",
+    "viewDatabasesSummary_other": "La {{count}} de baze de date Notion, vizualizările nu au fost importate complet.",
+    "viewMixedSummary": "Unele vizualizări ale bazelor de date Notion nu au fost importate complet.",
     "hint": "Compară aceste pagini cu originalele din Notion înainte de a șterge ceva în Notion.",
     "toolSummary_one": "{{count}} bloc nu a fost importat complet.",
     "toolSummary_few": "{{count}} blocuri nu au fost importate complet.",
@@ -182,6 +186,10 @@
     "toolViewSummary_one": "{{count}} vizualizare a bazei de date nu a fost importată complet.",
     "toolViewSummary_few": "{{count}} vizualizări ale bazei de date nu au fost importate complet.",
     "toolViewSummary_other": "{{count}} de vizualizări ale bazei de date nu au fost importate complet.",
+    "toolViewDatabasesSummary_one": "La {{count}} bază de date, vizualizările nu au fost importate complet.",
+    "toolViewDatabasesSummary_few": "La {{count}} baze de date, vizualizările nu au fost importate complet.",
+    "toolViewDatabasesSummary_other": "La {{count}} de baze de date, vizualizările nu au fost importate complet.",
+    "toolViewMixedSummary": "Unele vizualizări ale bazelor de date nu au fost importate complet.",
     "toolInReport": "Raportul de import listează paginile. Înainte de a șterge ceva în {{name}}, compară-le cu originalul.",
     "toolHint": "Compară aceste pagini cu originalele din {{name}} înainte de a șterge ceva în {{name}}.",
     "untitledPage": "Pagină fără titlu",
@@ -364,6 +372,8 @@
       "templateUnnamed": "Șablon",
       "why": {
         "unsupported_block_type": "un tip de bloc pe care Leafen nu îl are, omis",
+        "block_not_given": "un bloc omis, fiindcă Notion nu dă conexiunilor conținutul",
+        "block_not_given_remake": "omis, fiindcă Notion nu dă conexiunilor conținutul; recreează-l cu blocul Leafen de același tip",
         "block_content_invalid": "nu a putut fi citit sau păstrat, omis",
         "block_setting_omitted": "a venit fără o setare precum pictograma sau culoarea sa",
         "title_shortened": "titlul său era prea lung, așa că finalul a fost tăiat",
@@ -454,6 +464,9 @@
     "moveTitle": "Adu un fișier Leafen",
     "moveRefused": "Nu s-a putut citi fișierul Leafen. Exportă-l din nou din Leafen și încearcă încă o dată.",
     "moveRefusedWhy": "Nu s-a putut citi fișierul Leafen — {{detail}}. Exportă-l din nou din Leafen și încearcă încă o dată.",
+    "notLeafenFile": "Acest ZIP nu este un fișier Leafen. Dacă l-a exportat o altă aplicație, pune-l în „{{box}}” de mai sus, la Import.",
+    "fileDamaged": "Fișierul Leafen este deteriorat sau a fost recompresat de către alt program, așa că nu a putut fi citit. Alege fișierul așa cum l-a exportat Leafen sau exportă-l din nou din Leafen.",
+    "fileStopped": "Leafen s-a oprit în timp ce importa acest fișier. Încearcă din nou.",
     "moveEarlierFailed": "Nu s-a putut încărca ceea ce a fost importat anterior din fișiere Leafen",
     "newWorkspace": "Creează un spațiu de lucru nou",
     "sourceName": "Fișier Leafen",
@@ -514,6 +527,9 @@
   },
   "tabs": {
     "browse": "Descoperă",
+    "running_one": "{{count}} în curs",
+    "running_few": "{{count}} în curs",
+    "running_other": "{{count}} în curs",
     "completed": "Finalizate"
   },
   "browse": {
@@ -586,6 +602,7 @@
     "loading": "Se încarcă importurile…",
     "loadFailed": "Nu s-au putut încărca importurile",
     "empty": "Încă nu există importuri finalizate",
+    "runningTitle": "În curs",
     "open": "Deschide",
     "report": "Raport",
     "status": {
@@ -602,6 +619,7 @@
     "migration": "Import Notion",
     "rerun": "Reimportă modificările",
     "rerunTakes": "Aproximativ {{time}} — citește din nou Notion de la început și schimbă doar ce s-a schimbat; ce nu s-a schimbat își păstrează momentul editării și editorul.",
+    "rerunTakesUnderMinute": "Sub un minut — citește din nou Notion de la început și schimbă doar ce s-a schimbat; ce nu s-a schimbat își păstrează momentul editării și persoana care a editat.",
     "rootsMore_one": "și încă {{count}}",
     "rootsMore_few": "și încă {{count}}",
     "rootsMore_other": "și încă {{count}}",
@@ -766,7 +784,7 @@
     "phaseChangesLater": "Totul din ultima mutare încheiată ({{time}}) este aici; când citirea se termină, se modifică doar ce s-a schimbat în Notion.",
     "tally": "{{made}} create · {{changed}} modificate · {{kept}} lăsate neschimbate",
     "openReport": "Deschide raportul de import",
-    "closeAnytime": "Poți închide această fereastră. Importul continuă și apare la Finalizate.",
+    "closeAnytime": "Poți închide această fereastră. Importul continuă, iar Inboxul te anunță când se termină sau se oprește.",
     "stopped": "Importul s-a oprit.",
     "stoppedAt": "S-a oprit în timpul etapei „{{stage}}”.",
     "openStopped": "Deschide locul unde s-a oprit",
@@ -795,6 +813,9 @@
     "draftFailed": "Nu s-a putut pregăti importul. Încearcă din nou.",
     "done": "Import finalizat",
     "moved": "Mutat: pagini {{pages}} · baze de date {{databases}} · rânduri {{rows}}",
+    "movedPlanned": "Planul avea pagini {{pages}} · baze de date {{databases}} · rânduri {{rows}}.",
+    "movedFewer": "Ce lipsește față de plan nu a fost dat importului de către Notion: lucruri șterse sau mutate în Notion de la scanare ori o sursă care nu a fost partajată cu această conexiune.",
+    "movedMore": "Ce depășește planul a fost găsit de import dincolo de scanare: acesta citește în conținutul rândurilor, unde a găsit pagini și baze de date pe care scanarea nu le-a găsit, sau care au fost create în Notion după scanare.",
     "commentsUnavailable": "Notion nu a furnizat comentariile, așa că nu au fost mutate.",
     "commentsUnreadable_one": "Notion nu a furnizat comentariile pentru {{count}} pagină sau bloc, așa că nu au fost mutate.",
     "commentsUnreadable_few": "Notion nu a furnizat comentariile pentru {{count}} pagini sau blocuri, așa că nu au fost mutate.",
@@ -853,7 +874,7 @@
   "window": {
     "title": "Mută din Notion",
     "lead": "Mută-ți paginile și bazele de date Notion în Leafen",
-    "leadInto": "Mută-ți paginile și bazele de date Notion în spațiul de lucru {{workspace}}"
+    "leadInto": "Mută paginile și bazele de date Notion în {{workspace}}"
   },
   "plan": {
     "show": "Vezi planul",
@@ -924,6 +945,9 @@
     "stagingName": "Se mută din {{name}}",
     "bundleRefused": "Nu s-a putut importa pachetul. Încearcă să îl creezi din nou în aplicație.",
     "bundleRefusedWhy": "Nu s-a putut importa pachetul — {{detail}}. Remediază problema în aplicație și creează-l din nou.",
+    "bundleUnreadable": "Nu am putut citi fișierul pachet creat de aplicație. Încearcă să îl creezi din nou în aplicație.",
+    "bundleNotFitting": "Leafen nu poate importa unele părți din pachetul creat de aplicație. Creează-l din nou în aplicație, iar dacă nu ajută, anunță creatorul aplicației.",
+    "bundleStopped": "Leafen s-a oprit în timp ce importa pachetul. Încearcă din nou.",
     "chooseRoot": "Selectează pagina de nivel superior de mutat",
     "again": "Se importă din nou din noul pachet",
     "againLead": "Rulează din nou ultimul plan: ceea ce este nou intră, ceea ce s-a schimbat în {{name}} este actualizat, iar ceea ce ați modificat în acest spațiu de lucru rămâne.",
@@ -994,6 +1018,9 @@
       "page_one": "{{count}} pagină — lățime completă · text mic · font",
       "page_few": "{{count}} pagini — lățime completă · text mic · font",
       "page_other": "{{count}} pagini — lățime completă · text mic · font",
+      "database_page_one": "{{count}} bază de date pe pagină completă — lățime completă · text mic · font",
+      "database_page_few": "{{count}} baze de date pe pagină completă — lățime completă · text mic · font",
+      "database_page_other": "{{count}} de baze de date pe pagină completă — lățime completă · text mic · font",
       "rows_one": "{{count}} rând de bază de date — lățime completă · text mic · font",
       "rows_few": "{{count}} rânduri de bază de date — lățime completă · text mic · font",
       "rows_other": "{{count}} rânduri de bază de date — lățime completă · text mic · font",
@@ -1018,6 +1045,9 @@
       "calculations_one": "{{count}} vizualizare tabel sau cronologie — calcule de subsol",
       "calculations_few": "{{count}} vizualizări tabel sau cronologie — calcule de subsol",
       "calculations_other": "{{count}} de vizualizări tabel sau cronologie — calcule de subsol",
+      "wrap+calculations_one": "{{count}} vizualizare tabel — încadrare text și calcule de subsol",
+      "wrap+calculations_few": "{{count}} vizualizări tabel — încadrare text și calcule de subsol",
+      "wrap+calculations_other": "{{count}} de vizualizări tabel — încadrare text și calcule de subsol",
       "form_one": "{{count}} formular — întrebări · cine poate răspunde",
       "form_few": "{{count}} formulare — întrebări · cine poate răspunde",
       "form_other": "{{count}} formulare — întrebări · cine poate răspunde",

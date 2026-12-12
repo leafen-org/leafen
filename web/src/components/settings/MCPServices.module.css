@@ -217,7 +217,7 @@
   color: var(--text-secondary);
 }
 
-/* The header the token goes in, under its field, as Notion shows it. */
+/* The header the token goes in, under its field. */
 .sent {
   margin-top: -6px;
   align-self: flex-end;

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"cmp"
 	"encoding/json"
 	"net/http"
 	"strconv"
@@ -35,7 +36,7 @@ type databaseContainerPickerItem struct {
 	ViewConfig   json.RawMessage `json:"viewConfig"`
 	Title        string          `json:"title"`
 	// Every source's title in its database's order, while it holds more
-	// than one: the database's name in the source's path, as Notion's.
+	// than one: the database's name in the source's path.
 	SourceTitles []databaseSourceTitle `json:"sourceTitles,omitempty"`
 	// An inline database's own name while it holds several sources, none
 	// while it has none (inline_database_own_name.go).
@@ -115,11 +116,17 @@ func readDatabaseContainerPicker(event *core.RequestEvent) error {
 		return apiErrorFrom(event, http.StatusInternalServerError, errorCodeGraphReadFailed, "Couldn't load the database.", err)
 	}
 	// A view block's unnamed source (a dashboard's, a waiting link's) is no
-	// database to link, as Notion's view block holds none (seen 2026-11-09):
+	// database to link, as a view block holds none:
 	// every list of sources to link, search or relate to reads them here, in
 	// one order (database_container_picker_order.go), one more than a page
 	// goes through.
 	scope := newDatabaseContainerPickerScope(event.App, workspace.OwnerID, workspaceID, user.Id, first, lead == "held")
+	// dropped read: words' language only; unread, an untitled source is searched by its English name
+	if language, err := serverTextLanguage(event.App, user.Id, event.Request); err == nil {
+		scope.untitled = databaseContainerPickerUntitledWordsIn(language)
+	} else {
+		scope.untitled = databaseContainerPickerUntitledWordsIn(accountLanguageEn)
+	}
 	keywords := readWorkspaceSearchKeywords(foldSearchText(query))
 	rowless := map[string]bool{}
 	if adds == "rows" {
@@ -204,7 +211,7 @@ func databaseContainerPickerShows(
 		return databaseContainerPickerItem{}, false
 	}
 	if candidate.byPlace {
-		held, err := databaseContainerPickerPlaceHolds(judge, readerID, page.Page, candidate.Title, keywords)
+		held, err := databaseContainerPickerPlaceHolds(judge, readerID, page.Page, cmp.Or(candidate.listedAs, candidate.Title), keywords)
 		if err != nil || !held {
 			return databaseContainerPickerItem{}, false
 		}
@@ -265,37 +272,9 @@ func fillDatabaseContainerPickerSourceTitles(app core.App, closer func() searchM
 			ids = append(ids, item.ID)
 		}
 	}
-	rows := []struct {
-		ContainerID string `db:"container_id"`
-		Title       string `db:"title"`
-		Gone        bool   `db:"gone"`
-		Linked      bool   `db:"linked"`
-	}{}
-	if err := app.DB().NewQuery(`
-		SELECT [[place]].[[container_id]], [[source]].[[title]],
-			` + databaseSourceGoneWithViewsSQL("[[place]].[[container_id]]", "[[place]].[[data_source_id]]") + ` AS [[gone]],
-			[[place]].[[source_container_id]] != '' AS [[linked]]
-		FROM {{leafen_database_container_sources}} [[place]]
-		JOIN {{leafen_data_sources}} [[source]] ON [[source]].[[id]]=[[place]].[[data_source_id]]
-		WHERE [[place]].[[container_id]] IN (` + inlineDatabaseInList("container", ids) + `)
-		ORDER BY [[place]].[[container_id]], [[place]].[[position]], [[place]].[[data_source_id]]
-	`).Bind(inlineDatabaseInParams("container", ids)).All(&rows); err != nil {
+	titles, err := databaseContainerPickerNamingTitles(app, ids)
+	if err != nil {
 		return err
-	}
-	listed := map[string][]databaseNameSource{}
-	for _, row := range rows {
-		listed[row.ContainerID] = append(listed[row.ContainerID], databaseNameSource{
-			databaseNameRead: databaseNameRead{Title: row.Title, Linked: row.Linked}, Gone: row.Gone,
-		})
-	}
-	// Those naming it, one it shows from another database among them
-	// (databaseNamingSources).
-	titles := map[string][]databaseSourceTitle{}
-	for containerID, sources := range listed {
-		for _, source := range databaseNamingSources(sources,
-			func(source databaseNameSource) bool { return source.Gone }, func(source databaseNameSource) bool { return source.Linked }) {
-			titles[containerID] = append(titles[containerID], databaseSourceTitle{Title: source.Title, Linked: source.Linked})
-		}
 	}
 	several := []string{}
 	for containerID, own := range titles {

@@ -10,9 +10,7 @@ type CommentsController = ReturnType<typeof useCommentsPanelController>;
  * The reaction picker a resting margin card's comment opens — its 😊 or the
  * smiley after its reactions' chips, the thread's first comment's or its last
  * reply's — kept beside the cards rather than in the card, which its press
- * opens. As Notion's (measured 2026-11-26 in
- * Chrome at 1440 in two tabs at different times, judged after the press with
- * nothing run in the page before it, a letter typed next): the press opens the
+ * opens. The press opens the
  * card with the caret in its reply box, the letter going there, and the picker
  * under the button with no focus in it; a first Escape leaves the reply box
  * alone, the picker staying (CommentRichField), a second closes the picker;
@@ -20,7 +18,7 @@ type CommentsController = ReturnType<typeof useCommentsPanelController>;
  * and the focus on nothing each time. The card opens first so that its layer
  * lies under the picker's (flushSync), and the picker stands where the button
  * stood (reactionPickerAnchor). Reached by the keys and opened by Enter, the
- * card rests and the picker takes the focus, as before (Notion's not measured).
+ * card rests and the picker takes the focus, as before.
  */
 export function useRestingCardReaction(controller: CommentsController, openCard: RefObject<HTMLElement | null>,
   openPressed: (thread: NativeComment) => void) {

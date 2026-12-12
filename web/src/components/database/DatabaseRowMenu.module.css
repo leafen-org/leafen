@@ -1,12 +1,10 @@
 /* A row's menu scrolls its rows and foot in a box of their own under its
-   search, as Notion's row menus (seen 2026-11-16: ⌘/, a right press, ⋮⋮ and
-   the selection bar's "⋯" — a 48-high head over a scroller the menu's width,
-   from the head's foot to the menu's, in a 70% cap): their scrollbar, where
-   scrollbars always show, starts under the search. The search stays in the
-   menu's list, which takes the keys there, inside that box: it stands over
-   the box, placed from the menu itself (the box and the list are not
-   positioned), in the room the menu keeps over the box. The class's
-   attribute outweighs the shared menu's padding and overflow. */
+   search: their scrollbar, where scrollbars always show, starts under the
+   search. The search stays in the menu's list, which takes the keys there,
+   inside that box: it stands over the box, placed from the menu itself (the
+   box and the list are not positioned), in the room the menu keeps over the
+   box. The class's attribute outweighs the shared menu's padding and
+   overflow. */
 .headed[data-row-menu-variant] {
   display: flex;
   flex-direction: column;

@@ -1,9 +1,7 @@
-/* A linked view waiting for its source, as Notion's (seen 2026-11-02 at
-   1280px, a 290px block): a 40px tab row, then a 48px folder 65px under it,
-   "새 표" in gray and the bordered "데이터 소스 연결". Its tab stands where a
-   view block's tabs do, 2px in (a dashboard's, seen 2026-11-09), a chosen
-   view tab's 32px chip, inline and on its own page alike (seen 2026-11-09:
-   12px in, a 20px icon, its name 6px after, 20px round). */
+/* A linked view waiting for its source: a 40px tab row, then a 48px folder
+   65px under it, "새 표" in gray and the bordered "데이터 소스 연결". Its tab stands
+   where a view block's tabs do, 2px in (a dashboard's), a chosen view tab's
+   32px chip, inline and on its own page alike. */
 .frame {
   display: flex;
   flex-direction: column;
@@ -12,7 +10,7 @@
   padding: 0 2px;
 }
 /* Opened alone in a side peek its tab stands 48px under the peek's bar, or
-   12px under its icon, as a dashboard's (Notion's, seen 2026-11-09). */
+   12px under its icon, as a dashboard's. */
 :global([data-inline-database-peek-title][data-nameless="true"]) ~ * .frame {
   margin-top: 4px;
 }
@@ -42,8 +40,7 @@
 }
 /* "+" after the tabs, a 28px grey round button, as a view block's: shown
    while the pointer is on the tab row, wherever along it, or the button has
-   the keys or its menu open (Notion's, seen 2026-11-11 at 1440px, waiting
-   and mixed blocks alike: the pointer over the block's folder hides it). */
+   the keys or its menu open. */
 .plus {
   display: inline-flex;
   align-items: center;

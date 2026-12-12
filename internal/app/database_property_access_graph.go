@@ -158,7 +158,7 @@ func (reader *databasePropertyAccessReader) redactRowItem(dataSourceID string, r
 		if !propertyAccessShowsValues(level) {
 			delete(values, propertyID)
 			// A formula or rollup that reads a value the reader may not see
-			// shows empty, as Notion's does (seen 2026-10-12), not as hidden.
+			// shows empty, not as hidden.
 			own, err := reader.ownLevel(dataSourceID, propertyID, accessRow)
 			if err != nil {
 				return err

@@ -40,10 +40,12 @@ var (
 	sqlTraceLists   = regexp.MustCompile(`(?i)\bIN\s*\(\s*\?(?:\s*,\s*\?)*\s*\)`)
 )
 
-// sqlTraceStatement is a statement as the trace keeps it: on one line, with
-// its names quoted, its values as "?" and a list of them as one.
+// sqlTraceStatement is a statement as the trace keeps it: on one line,
+// without its comments, with its names quoted, its values as "?" and a list
+// of them as one. A "--" comment kept on the joined line hid the rest of its
+// statement from the audit, which could not plan it.
 func sqlTraceStatement(statement string) string {
-	statement = strings.Join(strings.Fields(statement), " ")
+	statement = strings.Join(strings.Fields(sqlTraceWithoutComments(statement)), " ")
 	statement = sqlTraceNames.ReplaceAllStringFunc(statement, func(name string) string {
 		parts := strings.Split(strings.Trim(name, "{}[]"), ".")
 		for index, part := range parts {
@@ -108,4 +110,47 @@ func registerSQLTrace(pb *pocketbase.PocketBase) {
 		}
 		return nil
 	})
+}
+
+// sqlTraceWithoutComments is a statement with each comment — "--" to its
+// line's end, or "/* … */" — a space, outside its quoted values and names.
+func sqlTraceWithoutComments(statement string) string {
+	var kept strings.Builder
+	for at := 0; at < len(statement); {
+		rest := statement[at:]
+		switch {
+		case rest[0] == '\'' || rest[0] == '"' || rest[0] == '`':
+			// A quote doubled inside stays in it.
+			end := 1
+			for end < len(rest) && (rest[end] != rest[0] || end+1 < len(rest) && rest[end+1] == rest[0]) {
+				if rest[end] == rest[0] {
+					end++
+				}
+				end++
+			}
+			end = min(end+1, len(rest))
+			kept.WriteString(rest[:end])
+			at += end
+		case strings.HasPrefix(rest, "--"):
+			end := strings.IndexByte(rest, '\n')
+			if end < 0 {
+				end = len(rest)
+			}
+			kept.WriteByte(' ')
+			at += end
+		case strings.HasPrefix(rest, "/*"):
+			end := strings.Index(rest[2:], "*/")
+			if end < 0 {
+				end = len(rest)
+			} else {
+				end += 4
+			}
+			kept.WriteByte(' ')
+			at += end
+		default:
+			kept.WriteByte(rest[0])
+			at++
+		}
+	}
+	return kept.String()
 }

@@ -13,8 +13,8 @@ import (
 // with them there: with them, a group they are in, or their verified email;
 // with the whole workspace, as its owner or a member it reaches
 // (workspaceShareMemberSQL — not a restricted member); the page of a web link they came in through, while it is on and unexpired
-// (page_link_access.go), as Notion lists a public page someone opened in the
-// app.
+// (page_link_access.go), as a public page someone opened in the app is
+// listed.
 var bootstrapShareRootsSQL = `
 		[[reader_workspaces]] ([[id]]) AS (
 			SELECT [[workspace]].[[id]]
@@ -310,7 +310,11 @@ func loadBootstrapGuestWorkspaceWindow(
 
 // sharedPrivatePageIDs are the reader's private pages among rows that are
 // shared with someone, which the sidebar shows as shared. One open to the
-// whole workspace stays under private pages, as Notion's (seen 2026-11-05).
+// whole workspace stays under private pages.
+// So is one left under a page that is no longer among the reader's own — a
+// page closed to the person who moved its parent into their private pages
+// keeps its owner (page_place_move_closed.go): its owner finds it at the top
+// of the shared pages, where a page whose parent they can't open stands.
 func sharedPrivatePageIDs(app core.App, rows []storedBootstrapPage) ([]string, error) {
 	params := dbx.Params{}
 	placeholders := []string{}
@@ -327,10 +331,15 @@ func sharedPrivatePageIDs(app core.App, rows []storedBootstrapPage) ([]string, e
 		return ids, nil
 	}
 	err := app.DB().NewQuery(`
-		SELECT DISTINCT [[page_id]] FROM {{leafen_page_permissions}}
+		SELECT [[page_id]] FROM {{leafen_page_permissions}}
 		WHERE [[page_id]] IN (` + joinSQL(placeholders) + `)
 			AND [[principal_type]] IN ('user', 'group', 'email')
-		ORDER BY [[page_id]]
+		UNION
+		SELECT [[page]].[[id]] FROM {{leafen_pages}} [[page]]
+		JOIN {{leafen_pages}} [[parent]] ON [[parent]].[[id]] = [[page]].[[parent_id]]
+		WHERE [[page]].[[id]] IN (` + joinSQL(placeholders) + `)
+			AND ([[parent]].[[teamspace_id]] != '' OR [[parent]].[[private_owner_id]] != [[page]].[[private_owner_id]])
+		ORDER BY 1
 	`).Bind(params).Column(&ids)
 	return ids, err
 }
@@ -346,10 +355,8 @@ func sharedPrivatePageIDs(app core.App, rows []storedBootstrapPage) ([]string, e
 // pages a rule gives are left out of the shared pages
 // (bootstrap_shared_database_pages.go): the walk still carries it, so a
 // favorite of it, a link to it and the pages under it read as before.
-// Notion's wiki offers no page-level rule (its share window's advanced part
-// has none, and a database doesn't turn into a wiki — seen 2026-12-02 in a
-// Business workspace, in two tabs), nor does Leafen's wiki share window, nor
-// its API now (database_page_rules_wiki.go), but a rule given before reaches
+// A wiki takes no page-level rule — its share window and its API offer
+// none now (database_page_rules_wiki.go) — but a rule given before reaches
 // a wiki's pages all the same.
 func appendBootstrapSharedPageIDs(app core.App, principalID string, response *bootstrapResponse, rows []storedBootstrapPage) error {
 	owned, err := privatelyOwnedPageIDs(app, principalID, rows)
@@ -378,7 +385,7 @@ func appendBootstrapSharedPageIDs(app core.App, principalID string, response *bo
 
 // workspaceWidePageIDs are the rows opened to everyone in the workspace and
 // not shared with this person by name. They open and search finds them, but
-// the sidebar's shared pages leave them out, as Notion's (seen 2026-11-05).
+// the sidebar's shared pages leave them out.
 func workspaceWidePageIDs(app core.App, principalID string, rows []storedBootstrapPage) (map[string]bool, error) {
 	params := dbx.Params{"principalId": principalID}
 	placeholders := make([]string, 0, len(rows))

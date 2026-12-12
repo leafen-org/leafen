@@ -8,5 +8,6 @@
   },
   "openRelation": "باز کردن {{title}}",
   "openOrDownloadFile": "باز کردن یا دانلود {{name}}",
-  "noAccess": "بدون دسترسی"
+  "noAccess": "بدون دسترسی",
+  "formulaError": "خطا"
 }

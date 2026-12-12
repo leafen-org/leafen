@@ -62,6 +62,13 @@ Each question's **⋯** opens **Question options**:
 | **Add conditional logic** | shows other questions only when this answer has the values you pick ("Add or select questions") |
 | **Duplicate question**, **Delete question** | |
 
+A multiple choice question's options are edited in its card. Pointing at an
+option shows a handle at its start to drag it to another place and, at its
+end, **Add conditional logic**, which starts the same logic with that option
+chosen, and **Delete option**, which asks "Delete this option?" first.
+**+ Add option** starts an empty one: Enter keeps it and starts the next,
+and leaving it empty drops it.
+
 A question asking a Status or Rollup property, or another type a form can't
 ask, is not offered.
 
@@ -93,6 +100,10 @@ open to anyone on the web can't ask them.
 - **Access to submission**: what a respondent can do with the row their
   answer made: **No access** (the default), **Can view**, **Can comment**,
   **Can edit** or **Full access**;
+- **Embed this form**, once it is open to **Anyone on the web with link**:
+  the code that shows the form on another website, with **Copy code**. That
+  site can show and send the form while it stays public; a form kept to the
+  workspace or closed can't be put in another site's page;
 - the form's link and **Copy form link**.
 
 The link has the form `https://〈your server〉/form/lfm_…`. A form whose
@@ -140,7 +151,8 @@ from the web too ([Automations and buttons](automations-and-buttons.md)).
 
 **Settings** also has **New question**, **Automations**, **Source** and
 **Delete form**, which asks "Permanently delete 〈form〉?": "The form will
-stop taking responses. Responses already submitted are kept".
+stop taking responses. Responses already submitted are kept". **Learn about
+forms**, under it, opens this chapter in a new tab.
 
 ## Names, limits and defaults
 

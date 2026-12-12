@@ -13,6 +13,8 @@ export type NotificationSettings = {
   emailAvailable: boolean;
   /** Emails can link back to pages. */
   emailLinks: boolean;
+  /** The account has an address its emails go to. */
+  emailAddress: boolean;
   revision: number;
 };
 
@@ -64,6 +66,8 @@ export type WebPushState = {
 export type WebPushSubscriptionInput = {
   endpoint: string;
   keys: { p256dh: string; auth: string };
+  /** The mark of the desktop app on the browser's computer, when the app opened it (lib/appComputerMark.ts). */
+  computer?: string;
 };
 
 function followingChanged<T>(saved: T) {

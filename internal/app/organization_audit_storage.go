@@ -67,6 +67,9 @@ type storedOrganizationAuditEvent struct {
 	// Who did it and to what, by the names the organization's settings show.
 	ActorName  string         `db:"actor_name"`
 	TargetName sql.NullString `db:"target_name"`
+	// The app's name when the person the line is about — its target, or the
+	// member a share or group line names — is an app's own account.
+	TargetApp string `db:"target_app"`
 	// Whether the person it is about, or the member it names, has deleted
 	// their account since (organizationAuditGonePeopleSQL).
 	PersonGone bool `db:"person_gone"`
@@ -194,6 +197,10 @@ func listOrganizationAuditEvents(
 		COALESCE((SELECT [[account]].[[name]] FROM {{users}} [[account]]
 			JOIN {{leafen_integration_accounts}} [[integration]] ON [[integration]].[[user_id]] = [[account]].[[id]]
 			WHERE [[account]].[[id]] = {{leafen_organization_audit_events}}.[[actor_id]]), '') AS [[actor_app]],
+		COALESCE((SELECT [[account]].[[name]] FROM {{users}} [[account]]
+			JOIN {{leafen_integration_accounts}} [[integration]] ON [[integration]].[[user_id]] = [[account]].[[id]]
+			WHERE [[account]].[[id]] IN ({{leafen_organization_audit_events}}.[[subject_id]],
+				json_extract({{leafen_organization_audit_events}}.[[metadata_json]], '$.memberId'))), '') AS [[target_app]],
 		` + organizationAuditActorNameSQL + ` AS [[actor_name]],
 		` + organizationAuditTargetNameSQL + ` AS [[target_name]], ` + organizationAuditGonePeopleSQL + `
 		FROM {{leafen_organization_audit_events}} WHERE ` + strings.Join(conditions, " AND ") + `
@@ -236,7 +243,7 @@ func organizationAuditEventFromStored(
 		ID: row.ID, OrganizationID: row.OrganizationID, WorkspaceID: row.WorkspaceID,
 		ActorID: row.ActorID, Action: row.Action, TargetType: row.TargetType,
 		TargetID: row.TargetID, Metadata: metadata, OccurredAt: row.OccurredAt,
-		ActorApp: row.ActorApp, ActorName: row.ActorName,
+		ActorApp: row.ActorApp, ActorName: row.ActorName, TargetApp: row.TargetApp,
 	}
 	if row.TargetName.Valid && !row.PersonGone {
 		response.TargetName = &row.TargetName.String

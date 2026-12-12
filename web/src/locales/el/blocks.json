@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Αρχείο",
+      "insertLabel": "Αρχείο",
       "description": "Μεταφόρτωση ή ενσωμάτωση με σύνδεσμο"
     },
     "child_database": {

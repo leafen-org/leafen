@@ -16,6 +16,17 @@ export function serverDisplayName(server: ServerNaming): string {
   return String(i18next.t(`common:serverAliases.${server.alias}`, { defaultValue: english }));
 }
 
+/**
+ * What the app calls a server account wherever it names one — the desktop
+ * start screen's line and its choice of server alike, settings' server
+ * accounts: the person's own name for it, else the server's name or alias
+ * in the person's language, else the host it is reached at. One rule, so
+ * one server isn't called two things side by side.
+ */
+export function serverAccountName(server: { label?: string; naming: ServerNaming; host: string }): string {
+  return server.label || serverDisplayName(server.naming) || server.host;
+}
+
 /** This server's name, from its runtime settings; null until they are read. */
 export function useServerNaming(): ServerNaming | null {
   const [naming, setNaming] = useState<ServerNaming | null>(null);

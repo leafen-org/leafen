@@ -17,9 +17,7 @@ export type PictureSteps = {
 };
 
 /**
- * A picture view's back and next, as Notion's comment picture view (seen
- * 2026-11-29 in Chrome at 1440, dpr 1, a page comment of five pictures and a
- * reply of four): a bar of its own like the zoom's, 56 wide, its two 28
+ * A picture view's back and next: a bar of its own like the zoom's, 56 wide, its two 28
  * boxes padded 4 more on their outer sides; the first picture's back and the
  * last one's next greyed and pressing nothing, never going round. Each names
  * itself in a tip with where the picture it shows stands, half white ("다음
@@ -44,8 +42,7 @@ export function ImagePreviewSteps({ steps }: { steps: PictureSteps }) {
 }
 
 /**
- * The arrow keys step as well, as Notion's (seen 2026-11-29: → the next
- * picture, at the last nothing), toward the reading direction's end for the
+ * The arrow keys step as well toward the reading direction's end for the
  * next; a field being typed in keeps its own arrows.
  */
 export function usePictureStepKeys(steps: PictureSteps | undefined) {

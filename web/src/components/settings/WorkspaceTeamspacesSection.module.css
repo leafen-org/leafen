@@ -1,6 +1,6 @@
-/* As Notion's 팀스페이스 settings (seen 2026-10-12): flat rows and a plain table. */
+/* Flat rows and a plain table. */
 .section { display: flex; flex-direction: column; gap: 16px; min-width: 0; padding: 0; }
-/* "팀스페이스" 25px under the line, its line 4px under it, the filters 16px on (Notion's, seen 2026-11-11). */
+/* "팀스페이스" 25px under the line, its line 4px under it, the filters 16px on. */
 .listHeading { display: flex; flex-direction: column; gap: 4px; padding-top: 25px; border-top: 1px solid var(--border-subtle); }
 .listHeading strong { line-height: 20px; }
 .listHeading span { line-height: 18px; }
@@ -19,23 +19,22 @@
   font-weight: 500;
   white-space: nowrap;
 }
-/* The table 13px under the filters (Notion's, seen 2026-11-11), where the filters' own 8px and the section's gap would leave 24. */
+/* The table 13px under the filters, where the filters' own 8px and the section's gap would leave 24. */
 .table { min-width: 0; margin-top: -11px; border-top: 1px solid var(--border-subtle); }
-/* Columns as Notion's 800px table (seen 2026-11-07; the "…" 2026-11-11): name 284, owner 200, access 150, date 120, "…" 42. */
+/* Columns of an 800px table: name 284, owner 200, access 150, date 120, "…" 42. */
 .tableHeader, .row { display: grid; grid-template-columns: minmax(120px, 280fr) minmax(80px, 200fr) minmax(72px, 150fr) minmax(90px, 120fr) 42px; align-items: center; gap: 0; }
 .tableHeader { min-height: 32px; padding: 0 4px; border-bottom: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 12px; }
-/* A row 57px, its words 14px in the text's own color (Notion's, seen 2026-11-07). */
+/* A row 57px, its words 14px in the text's own color. */
 .row { min-height: 57px; padding: 0 4px; border-bottom: 1px solid var(--border-subtle); color: var(--text-default); font-size: 14px; }
 /* An active row opens its settings: under the pointer it takes the hover
-   ground across, as Notion's (seen 2026-11-16: each cell rgba(255,255,255,
-   .055) in dark, the pointer cursor; an archived row neither). */
+   ground across. */
 .row[data-opens="true"] { cursor: pointer; }
 .row[data-opens="true"]:hover { background: var(--bg-hover); }
 
 .nameCell { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .nameCell > span:nth-child(2) { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; }
 .nameCell strong { overflow: hidden; min-width: 0; color: var(--text-default); font-size: 14px; font-weight: 400; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
-/* An archived one's name carries Notion's small "보관됨" tag (seen 2026-11-07: 9px, 2px 6px, rounded 4, 5px after the name). */
+/* An archived one's name carries a small "보관됨" tag. */
 .nameLine { display: flex; align-items: center; gap: 5px; min-width: 0; }
 .archivedBadge {
   flex: none;
@@ -62,7 +61,7 @@
   color: var(--text-secondary);
   font-size: 14px;
 }
-/* "공개 ⌄" (Notion's, seen 2026-11-11): 28px high, 8px in — its words under the column's head — 14px, a 6px gap to the ⌄;
+/* "공개 ⌄": 28px high, 8px in — its words under the column's head — 14px, a 6px gap to the ⌄;
    the default teamspace's and one the reader does not own stay dim and closed. */
 .accessButton {
   display: inline-flex;
@@ -80,7 +79,7 @@
 .accessButton:not(:disabled):hover, .accessButton[aria-expanded="true"] { background: var(--bg-hover); }
 .accessButton:disabled { cursor: default; opacity: 1; }
 .accessButton[data-fixed="true"] { color: var(--text-tertiary); }
-/* The row's "…": a 20px button, rounded 4, its 16px dots in the second text color, at the column's start (Notion's, seen 2026-11-11). */
+/* The row's "…": a 20px button, rounded 4, its 16px dots in the second text color, at the column's start. */
 .actions .rowMore {
   display: inline-flex;
   align-items: center;
@@ -94,14 +93,14 @@
   color: var(--text-secondary);
 }
 .actions .rowMore:hover, .actions .rowMore:focus-visible, .actions .rowMore[aria-expanded="true"] { background: var(--bg-hover); outline: none; }
-/* "기본 팀스페이스" (Notion's, seen 2026-11-11): its name 14/500 and a 13px line, 12px over a 34px field and a 35px "업데이트" 10px after it. */
+/* "기본 팀스페이스": its name 14/500 and a 13px line, 12px over a 34px field and a 35px "업데이트" 10px after it. */
 .defaultField { display: flex; flex-direction: column; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle); }
 .defaultHeading { display: flex; flex-direction: column; gap: 4px; }
 .defaultHeading strong { color: var(--text-default); font-size: 14px; font-weight: 500; line-height: 20px; }
 .defaultHeading span { color: var(--text-secondary); font-size: 13px; line-height: 18px; }
 .defaultLine { display: flex; align-items: flex-start; gap: 10px; }
 .defaultBoxHolder { position: relative; flex: 1 1 auto; min-width: 0; }
-/* As Notion's: 4px in, 6px on each side of a chip, and the words 2px after it. */
+/* 4Px in, 6px on each side of a chip, and the words 2px after it. */
 .defaultBox {
   display: flex;
   flex-wrap: wrap;
@@ -228,10 +227,10 @@
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
 }
-/* Its lines as Notion's row menu (seen 2026-11-07): 28px high, 8px in, 14px words after a 20px icon. */
+/* Its lines as a row menu's: 28px high, 8px in, 14px words after a 20px icon. */
 .actionMenu > div button { display: flex; align-items: center; gap: 8px; justify-content: flex-start; width: 100%; padding: 0 8px; background: transparent; font-size: 14px; text-align: start; }
 .actionMenu > div button:hover, .actionMenu > div button:focus-visible { background: var(--bg-hover); outline: none; }
-/* The one line an archived row's "…" holds sits in Notion's 208px menu; dim, as the sidebar menu's dim rows, where it may not come back now. */
+/* The one line an archived row's "…" holds sits in a 208px menu; dim, as the sidebar menu's dim rows, where it may not come back now. */
 .restoreMenu > div { min-width: 208px; }
 .actionMenu > div button:disabled { cursor: default; opacity: 0.4; background: transparent; }
 .restoreTip { display: flex; }
@@ -253,5 +252,5 @@
   .mobileLabel { display: block; color: var(--text-tertiary); font-size: 9px; font-weight: 650; text-transform: uppercase; }
   .actions { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-start; padding-top: 4px; }
 }
-/* The line between a workspace owner's own ways in and an archived one's way back, as Notion's two sections. */
+/* The line between a workspace owner's own ways in and an archived one's way back. */
 .menuLine { margin: 4px 0; border: 0; border-top: 1px solid var(--border-subtle); }

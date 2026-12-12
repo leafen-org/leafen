@@ -20,10 +20,10 @@ import { SettingsPhoneMenuScreen } from "./SettingsPhoneMenuScreen";
 type GuestPages = { pages: WorkspaceGuestPage[]; noAccess: number };
 
 /**
- * A guest's "페이지 N개 ⌄", as Notion's 사람 › 게스트 (seen 2026-11-09): a
+ * A guest's "페이지 N개 ⌄": a
  * 300px menu right under it of the pages the reader has full access to —
  * each its icon, its title and where it sits — opening the page in a new
- * tab, the settings staying open here, as Notion's does; the rest,
+ * tab, the settings staying open here; the rest,
  * shared pages the reader can't manage or private ones, a last dim row
  * "공유된 페이지 또는 개인 페이지 N개 · 사용 권한 없음". On a phone it opens
  * the whole "사용 권한" screen settings menus take there

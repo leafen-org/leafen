@@ -36,8 +36,8 @@ type WorkspacePeopleResponse = {
 /**
  * Whom a person value names for each address just invited to the workspace:
  * the account that proved it, or the one invited, named by the address until
- * an account proves it — as Notion's invite puts the person into the cell at
- * once (seen 2026-11-12). The directory learns them.
+ * an account proves it — so an invite puts the person into the cell at
+ * once. The directory learns them.
  */
 export async function invitedPeopleValues(session: Session, workspaceId: string, emails: readonly string[], signal?: AbortSignal) {
   const people: WorkspacePeopleResponse["people"] = [];

@@ -195,8 +195,8 @@ func (plan *interactiveAutomationPlan) setChanges(
 }
 
 // interactiveAutomationFormTarget: a view of the button's page, or a form of
-// the workspace on a page whoever presses can read, as Notion's open action
-// offers the workspace's forms (seen 2026-11-02) — with the page and the
+// the workspace on a page whoever presses can read, as the open action
+// offers the workspace's forms — with the page and the
 // database block it is on, for the screen to open it there.
 func interactiveAutomationFormTarget(app core.App, authorization pageAuthorization, databaseID, viewID string) (string, string, bool) {
 	view := struct {
@@ -228,7 +228,7 @@ func interactiveAutomationFormTarget(app core.App, authorization pageAuthorizati
 	// A form of the workspace opens for whoever pressed though they can't
 	// read its database: answered, if they may (its link comes with the run,
 	// withAnswerableFormTokens), or found not available, as a closed form's
-	// page says (Notion's, seen 2026-11-05).
+	// page says.
 	return view.PageID, view.ContainerID, true
 }
 

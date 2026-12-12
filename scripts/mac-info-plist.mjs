@@ -5,8 +5,12 @@
 // system's one too), the leafen: links it opens, the plain http it may reach
 // and why it asks for the device's location.
 
-// The text macOS shows when it asks for the device's location for the app.
-export const macLocationUse = 'Leafen uses your location only when you choose Current location for a place.'
+import { systemAskWords } from './system-ask-words.mjs'
+
+// The text macOS shows when it asks for the device's location for the app,
+// in English; the bundle's <language>.lproj/InfoPlist.strings say it in the
+// others (scripts/system-ask-words.mjs).
+export const macLocationUse = systemAskWords('en').location
 
 export function macInfoPlist({ executable, appId, version, minimum, languages }) {
   const entries = [

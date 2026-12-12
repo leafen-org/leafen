@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from "react";
 import { pageHref } from "@/lib/navigation";
-import { openedPagesNewestFirst, routeInfoFromPath } from "@/lib/router";
+import { openedPagesNewestFirst, PAGES_PATH, routeInfoFromPath } from "@/lib/router";
 import type { Page } from "@/types";
 import { pageLookup } from "./pageIndex";
 import { knownPathPage, pagePathsVersion, subscribePagePaths } from "./pagePathPieces";
@@ -11,10 +11,9 @@ import { knownPathPage, pagePathsVersion, subscribePagePaths } from "./pagePathP
  * that holds it, as the server reads it — a database's page among them,
  * which the reader's page list doesn't hold: past the list, the walk goes on
  * through the pieces the path read above a page names, each in the trash
- * itself or not (page_path_trash.go). A page under a database item in the
- * trash opened as a page outside it, where Notion's opens it under the
- * trash's banner, and its links to the pages under it read "휴지통에 있음"
- * (seen 2026-11-30, twice).
+ * itself or not (page_path_trash.go), so a page under a database item in the
+ * trash opens under the trash's banner, and its links to the pages under it
+ * read "휴지통에 있음".
  */
 export function pageTrashRoot<P extends { id: string; parentId?: string | null; inTrash?: boolean }>(
   page: P,
@@ -31,6 +30,34 @@ export function pageTrashRoot<P extends { id: string; parentId?: string | null; 
     current = current.parentId ? pageById(current.parentId) ?? knownPathPage(current.parentId) : undefined;
   }
   return null;
+}
+
+/**
+ * Whether restoring a page in the trash takes it alone to the top of the
+ * reader's private pages, as the trash window and the page's band both ask
+ * first: one sent to the trash with a page above it, and one sent there on
+ * its own whose parent went there after it — its place under the parent is
+ * gone, which the server reads the same way (page_trash_state.go).
+ */
+export function restoresToPrivatePages<P extends { id: string; parentId?: string | null; inTrash?: boolean }>(
+  page: P,
+  pageById: (id: string) => P | undefined,
+): boolean {
+  const root = pageTrashRoot(page, pageById);
+  if (!root) return false;
+  if (root.id !== page.id) return true;
+  const parent = page.parentId ? pageById(page.parentId) ?? knownPathPage(page.parentId) : undefined;
+  return Boolean(parent && pageTrashRoot(parent, pageById));
+}
+
+/**
+ * Whether the reader may not bring a page in the trash back: it says so
+ * itself (restoreClosed, read with it), or, under the page it went there
+ * with, that page does. Its band's restore is dim with why, and the trash
+ * window leaves it out.
+ */
+export function restoreClosedFor(page: Pick<Page, "restoreClosed">, trashRoot: Pick<Page, "restoreClosed"> | null | undefined): boolean {
+  return page.restoreClosed ?? trashRoot?.restoreClosed ?? false;
 }
 
 /**
@@ -55,12 +82,12 @@ function pageWithin(page: Page, ancestorId: string, pageById: (id: string) => Pa
 }
 
 /**
- * Where the reader goes when a page goes to the trash, as Notion's: from the
- * page itself or a page under it, to the page that holds it (seen
- * 2026-10-06), or, when none does, to the page they viewed before in its
- * workspace, outside the trash (seen 2026-10-28; a page of another workspace
- * viewed since is passed over, seen twice 2026-12-02) — its home where there
- * is none; from anywhere else, nowhere — they stay.
+ * Where the reader goes when a page goes to the trash: from the page itself,
+ * to the page that holds it, or, when none does, to the page they viewed
+ * before in its workspace, outside the trash (a page of another workspace
+ * viewed since is passed over) — its home where there is none. From a page
+ * under it they stay, the page drawn under the trash's band however long it
+ * is, and from anywhere else too.
  */
 export function routeAfterTrashing(
   trashed: Page,
@@ -68,28 +95,32 @@ export function routeAfterTrashing(
   pageById: (id: string) => Page | undefined,
   opened: readonly string[] = openedPagesNewestFirst(),
 ): string | null {
-  const open = openPageId ? pageById(openPageId) : undefined;
-  if (!open || !pageWithin(open, trashed.id, pageById)) return null;
+  if (openPageId !== trashed.id || !pageById(openPageId)) return null;
   if (trashed.parentId) {
     const parent = pageById(trashed.parentId);
-    return parent && !pageTrashRoot(parent, pageById) ? pageHref(parent.id) : "/";
+    return parent && !pageTrashRoot(parent, pageById) ? pageHref(parent.id) : PAGES_PATH;
   }
   for (const id of opened) {
     const before = pageById(id);
     if (before && before.workspaceId === trashed.workspaceId && !pageWithin(before, trashed.id, pageById) &&
       !pageTrashRoot(before, pageById)) return pageHref(before.id);
   }
-  return "/";
+  return PAGES_PATH;
 }
 
 /**
  * Where the reader goes as a page goes to the trash from where they are now
  * (routeAfterTrashing), and where they were, which a restore brings them
- * back to: both none when they stay.
+ * back to: both none when they stay. `holdsOpen`: the page open is the one
+ * going or one under it, which then shows its going at once.
  */
 export function routeLeavingTrashed(trashed: Page, pageById: (id: string) => Page | undefined) {
   const route = routeInfoFromPath(window.location.pathname);
   const openPageId = route.kind === "page" ? route.pageId : route.kind === "database" ? route.databaseId : null;
   const next = routeAfterTrashing(trashed, openPageId, pageById);
-  return { next, left: next ? `${window.location.pathname}${window.location.search}` : null };
+  const open = openPageId ? pageById(openPageId) : undefined;
+  return {
+    next, left: next ? `${window.location.pathname}${window.location.search}` : null,
+    holdsOpen: Boolean(open && pageWithin(open, trashed.id, pageById)),
+  };
 }

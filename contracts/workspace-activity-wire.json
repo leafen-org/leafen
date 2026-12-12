@@ -546,6 +546,20 @@
           "goType": "string",
           "tsType": "string",
           "optional": true
+        },
+        {
+          "goName": "Removed",
+          "jsonName": "removed",
+          "goType": "string",
+          "tsType": "string",
+          "optional": true
+        },
+        {
+          "goName": "WasSpans",
+          "jsonName": "wasSpans",
+          "goType": "[]graphTextSpan",
+          "tsType": "import(\"./lib/modelTypes/content\").TextSpan[]",
+          "optional": true
         }
       ]
     },

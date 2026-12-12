@@ -90,7 +90,7 @@ export function WikiHomeViewPicker({ label, homeLabel, homeIndex, views, readOnl
       {listActions && listView && <DatabaseViewActionsBeside key={listView.id} anchor={listActions.anchor} onClose={() => setListActions(null)}>
         {(open) => <DatabaseViewActionChoices open={open} label={labels.openActions(viewDisplayName(listView))} actions={actions(listView)} />}
       </DatabaseViewActionsBeside>}
-      {/* Home's "⋯" holds "이름 바꾸기" alone (Notion's, seen 2026-11-11). */}
+      {/* Home's "⋯" holds "이름 바꾸기" alone. */}
       {listActions?.viewId === WIKI_HOME_VIEW_ID && <DatabaseViewActionsBeside anchor={listActions.anchor} onClose={() => setListActions(null)}>
         {(open) => <DatabaseViewActionChoices open={open} label={labels.openActions(homeLabel)} actions={[{ id: "rename", label: labels.renameView,
           icon: <Pencil size="regular" />, act: () => { close(); onRenameHome(); } }]} />}

@@ -137,7 +137,7 @@ func writeNotionAdminTokenError(event *core.RequestEvent, err error, stage strin
 	switch {
 	case errors.Is(err, errNotionAdminTokenInvalid):
 		status, code, message = http.StatusBadRequest,
-			errorCodeNotionAdminTokenInvalid, "Check the Admin API token details."
+			errorCodeNotionAdminTokenInvalid, notionAdminTokenRefusalMessage(event, err)
 	case errors.Is(err, errNotionAdminTokenCursorInvalid):
 		status, code, message = http.StatusBadRequest,
 			errorCodeNotionAdminTokenCursorInvalid, "Check the Admin API token list position."

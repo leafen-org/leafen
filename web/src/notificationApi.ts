@@ -13,7 +13,7 @@ import {
   type NotificationStateResponse,
 } from "./commentWire.generated";
 
-/** Which of the inbox's notifications a list holds, as Notion's inbox filter. */
+/** Which of the inbox's notifications a list holds, by the inbox's filter. */
 export type NotificationInboxState = "inbox" | "unread" | "archived";
 
 type JsonRequest = <T>(

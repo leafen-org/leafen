@@ -13,7 +13,7 @@ var nativeOperationDoesNames = map[string]mcpWords{
 	"PATCH /workspaces/{workspaceId}":              {"워크스페이스 이름·아이콘·도메인·처음 여는 페이지 바꾸기", "Change a workspace’s name, icon, domain or the page it opens on"},
 	// 2026-11-24: "rename member" put a teamspace's change first, an
 	// organization's managed user's change, which renames one, beside it.
-	"PATCH /organizations/{organizationId}/managed-users/{userId}": {"관리 대상 사용자의 이름·이메일 바꾸기", "Change a managed user’s name or email"},
+	"PATCH /admin/sso/managed-users/{userId}": {"관리 대상 사용자의 이름·이메일 바꾸기", "Change a managed user’s name or email"},
 	"POST /workspaces/{workspaceId}/data-sources/{dataSourceId}/imports/csv": {"CSV와 병합: CSV 파일의 행을 데이터베이스로 가져오기",
 		"Merge a CSV file into a database, importing its rows"},
 	"POST /pages/{pageId}/database-starter": {"페이지에 바로 쓸 수 있는 데이터베이스 만들기", "Make a ready-made database on a page"},
@@ -37,7 +37,7 @@ var nativeOperationDoesNames = map[string]mcpWords{
 	// backup it has kept (2026-11-25: "restore account" and "계정 복원" put an
 	// account's making first, nothing restoring an account by its name, and
 	// "restore backup" said nothing does it, a replica's restore first).
-	"DELETE /organizations/{organizationId}/managed-users/{userId}/deletion": {"계정 복원: 관리 대상 사용자의 기다리는 삭제 취소",
+	"DELETE /admin/sso/managed-users/{userId}/deletion": {"계정 복원: 관리 대상 사용자의 기다리는 삭제 취소",
 		"Restore an account: cancel a managed user’s deletion while it waits"},
 	"POST /admin/backups/schedule/restore": {"백업 복원: 선택한 백업에서 서버를 다시 시작", "Restore a backup: the server starts again from the one chosen"},
 	// Its configure sets a form's questions, each hidden or asked on a

@@ -69,7 +69,7 @@ func answerWorkspaceSearchRows(
 	if err != nil {
 		return workspaceSearchAnswered{}, failedAnswering("wiki-metadata", err)
 	}
-	// A database page's path names its inline database, as Notion's does.
+	// A database page's path names its inline database.
 	locations := newInlineDatabaseLocations(app, userID, workspaceID).reading(ctx)
 	sourceCloser := readerCloser(app, userID)
 	for _, row := range rows {
@@ -79,9 +79,9 @@ func answerWorkspaceSearchRows(
 		// as the page was found — all of them, or, among the pages matching
 		// some, its phrases and some words (workspace_search_keywords.go);
 		// it still shows the line of its body holding the most of them, one
-		// alone too, as Notion's results do (seen 2026-11-11: "vorquen
-		// plistar" shows "vorquen only line one" under the page "W383 Vorquen
-		// Plistar one", and under "W383 Vorquen two"). The line shown is
+		// alone too ("vorquen plistar" shows "vorquen only line one" under the
+		// page "W383 Vorquen Plistar one", and under "W383 Vorquen two"). The line
+		// shown is
 		// always the body's own passage (workspace_search_passage.go), never
 		// the folded index.
 		if workspaceSearchFoundByTitle(keywords.Keywords, row.Title, row.found) {
@@ -90,7 +90,9 @@ func answerWorkspaceSearchRows(
 				preview = ""
 			}
 		}
-		if preview != "" {
+		// A page found by a word of Korean's morphemes alone has no line
+		// from the index, which marks words as written: its line is read.
+		if preview != "" || match == workspaceSearchMatchBody && !row.readAs && keywords.Keywords.hasMorphemes() {
 			passage := row.passage
 			if !row.readAs {
 				if passage, err = workspaceSearchOriginalPassage(app, row.PageID, plainQuery); err != nil {
@@ -131,9 +133,9 @@ func answerWorkspaceSearchRows(
 			page = applyWikiMetadataToPageResponse(page, metadata)
 		}
 		// A wiki or a full-page database whose name holds every keyword shows
-		// no body line, as Notion's search row for it (seen 2026-11-11: "W374"
-		// finds the wiki "W374 wiki probe" with none, though its home reads
-		// "w374 home line"); found by its home's words alone, it shows their line.
+		// no body line ("W374" finds the wiki "W374 wiki probe" with none, though
+		// its home reads "w374 home line"); found by its home's words alone, it
+		// shows their line.
 		if all, _ := keywords.Keywords.match(row.Title); all && match == workspaceSearchMatchTitle &&
 			(page.Kind == pageKindDatabase || page.IsWiki && page.WikiDataSourceID != "") {
 			preview = ""
@@ -169,6 +171,12 @@ func answerWorkspaceSearchRows(
 		file, err := workspaceSearchFileOf(app, row.PageID, dataSourceID, preview)
 		if err != nil {
 			return workspaceSearchAnswered{}, failedAnswering("file", err)
+		}
+		// The page's other files holding a keyword, said beside the file named.
+		if file != nil {
+			if file.Others, err = workspaceSearchOtherFiles(app, row.PageID, file.BlockID, plainQuery); err != nil {
+				return workspaceSearchAnswered{}, failedAnswering("other-files", err)
+			}
 		}
 		// A page found by its body opens at its line's block, found when the
 		// result is opened (workspace_search_block.go).

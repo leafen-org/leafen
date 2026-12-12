@@ -15,7 +15,7 @@ import { hoverRestsAfterLayer, restHoverUnderPointer } from "@/lib/hoverRest";
 import { Backdrop } from "@/lib/overlayLayer";
 
 // After the reaction picker opened from a comment closes, its buttons stay
-// away until the pointer moves on it again, as Notion's (lib/hoverRest.ts).
+// away until the pointer moves on it again (lib/hoverRest.ts).
 hoverRestsAfterLayer(styles.host, "move");
 
 export type CommentMenuItem = {
@@ -23,13 +23,11 @@ export type CommentMenuItem = {
   label: string;
   icon: ReactNode;
   danger?: boolean;
-  /** A line goes above the item, as above Notion's delete. */
+  /** A line goes above the item, as above a delete. */
   separatorBefore?: boolean;
   /** Chosen, with the "⋯" its menu opened from (none from a phone's sheet). */
   onSelect(opener?: HTMLElement | null): void;
 };
-
-const MENU_WIDTH = 200;
 
 /** An open suggestion's accept and reject, for its comment's buttons (CommentHoverActions `settle`). */
 export type SuggestionSettleButtons = { onAccept?: () => void; onReject?: () => void };
@@ -37,8 +35,7 @@ export type SuggestionSettleButtons = { onAccept?: () => void; onReject?: () => 
 /**
  * The accept and reject an open suggestion's comment leads its buttons with,
  * wherever its card is drawn — beside the page open or folded, in "모든
- * 토론", in a block's window — as Notion's (seen 2026-11-25 in Chrome at
- * 1440 and 1000, two tabs: [✓ ✕ 😊 ⋯] on a folded margin card too): accept
+ * 토론", in a block's window: accept
  * for whoever may edit the page, reject for them and the suggestion's
  * author; none once it is settled.
  */
@@ -57,25 +54,19 @@ export const commentHoverHost = styles.host;
 export const commentUnreadDot = styles.unread;
 
 /**
- * A comment's buttons as Notion's (seen 2026-09-30): hovering the comment
+ * A comment's buttons: hovering the comment
  * shows, at its top right, add reaction, resolve for a thread's first
  * comment, and "…", whose menu holds the comment's other actions — on a
- * phone a short list at the screen's bottom, as Notion's sheets. An open
- * suggestion's comment leads with accept and reject, [✓ ✕ 😊 ⋯], as
- * Notion's beside the page, open or folded, and in a block's window, and
- * after "↩" in "모든 토론", [↩ ✓ ✕ 😊 ⋯] (seen 2026-11-22 twice at 1440;
- * 2026-11-25 in Chrome at 1440 and 1000, two tabs — suggestionSettleButtons):
+ * phone a short list at the screen's bottom. An open
+ * suggestion's comment leads with accept and reject, [✓ ✕ 😊 ⋯],
+ * beside the page, open or folded, and in a block's window, and
+ * after "↩" in "모든 토론", [↩ ✓ ✕ 😊 ⋯] (suggestionSettleButtons):
  * the keyboard reaches them by Tab, which shows the buttons, and a touch
  * screen shows them all the time. Each names itself in a tip above it, 6px
- * over it and centred (Notion's, seen 2026-11-25 in two tabs on ✓, ✕, ↩,
- * 😊, ⋯ and a thread's ✓, above though there was room below). A thread under a page's title, answered
- * from a box of its own, leads with "↩ 회신", [↩ 😊 ✓ ⋯], as Notion's
- * there (seen 2026-11-25 on a Galaxy A90's Chrome at 411 and in Chrome at
- * 1440, a page's and a database page's, two tabs each; a block's thread
- * keeps [😊 ✓ ⋯], its box always under it). On a computer it leads them
+ * over it and centred. A thread under a page's title, answered
+ * from a box of its own, leads with "↩ 회신", [↩ 😊 ✓ ⋯]. On a computer it leads them
  * with "▯ 열기" and a line, [▯ 열기 | ↩ 😊 ✓ ⋯], which opens the thread in a
- * view of its own (DiscussionSideView; Notion's, seen 2026-11-25 at 1440,
- * two tabs; its phone has none).
+ * view of its own (DiscussionSideView); a touch screen has none, its phone's nor its iPad's.
  */
 export function CommentHoverActions({ canReact, onOpenReactionPicker, open, reply, resolve, settle, menu }: {
   canReact: boolean;
@@ -93,23 +84,22 @@ export function CommentHoverActions({ canReact, onOpenReactionPicker, open, repl
   const [anchor, setAnchor] = useState<DOMRect | null>(null);
   // The buttons stay up while a focus the keys brought is in them — by Tab,
   // or given back to "⋯" as Escape closes its menu or a delete question —
-  // with the pointer gone, as Notion's; a focus a press gave back does not
+  // with the pointer gone; a focus a press gave back does not
   // keep them once the pointer goes, though a key typed after it rings it
-  // (seen 2026-11-26 in Chrome at 1440 in two tabs at different times, judged
-  // after the action: "⋯"'s menu closed by a press on the comment, a letter
-  // typed, the pointer moved off — the buttons gone, "⋯" ringed under them).
   const [keysIn, setKeysIn] = useState(false);
+  const pillRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { phone } = useSidebarLayout(true);
-  // Under the "…", lined up with its right edge, or over it where only that
-  // side has room. Escape leaves the comment under the pointer without its
+  const { phone, touch } = useSidebarLayout(true);
+  // Right under the buttons' group, lined up with its right edge, so the
+  // group and its menu read as one piece, or over it where only that side
+  // has room. Escape leaves the comment under the pointer without its
   // buttons until the pointer moves (lib/hoverRest.ts).
   const place = usePopoverPlacement(menuRef, anchor ? (size, viewport) => placeAround(
-    anchor, size, viewport, { gap: 4, align: "end" },
+    anchor, size, viewport, { gap: 0, align: "end" },
   ) : null, [anchor], undefined, { kind: "menu", onEscape: () => { restHoverUnderPointer(); close(); }, onOutsidePress: close,
     inside: () => [moreRef.current] });
-  // Opened with the pointer it lights no row, as Notion's comment "…" (seen 2026-11-06).
+  // Opened with the pointer it lights no row.
   const picker = useNativeMenu({ items: [...menu], open: Boolean(anchor) && !phone, menuRef, quietOnPointer: true,
     label: t("actions.more"), keyOf: item => item.key, textOf: item => item.label,
     onAction: item => { setAnchor(null); item.onSelect(moreRef.current); } });
@@ -118,10 +108,10 @@ export function CommentHoverActions({ canReact, onOpenReactionPicker, open, repl
     setAnchor(null);
   }
 
-  const openShown = Boolean(open) && !phone;
+  const openShown = Boolean(open) && !phone && !touch;
   if (!canReact && !openShown && !reply && !resolve && !settle?.onAccept && !settle?.onReject && menu.length === 0) return null;
   return (
-    <div className={styles.pill} data-comment-hover-actions data-open={anchor ? "true" : undefined} data-keys-in={keysIn ? "" : undefined}
+    <div ref={pillRef} className={styles.pill} data-comment-hover-actions data-open={anchor ? "true" : undefined} data-keys-in={keysIn ? "" : undefined}
       onFocus={(event) => setKeysIn(keysLedFocus(event.target))}
       onBlur={(event) => { if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) setKeysIn(false); }}>
       {open && openShown && (
@@ -134,7 +124,7 @@ export function CommentHoverActions({ canReact, onOpenReactionPicker, open, repl
         </>
       )}
       {reply && (
-        // Notion's arrowUTurnUpLeft, the arrow turning back up and left.
+        // The arrow turning back up and left.
         <button type="button" className={styles.button} data-comment-action="reply"
           aria-label={t("actions.reply")} title={t("actions.reply")} data-tip-side="top" onClick={reply}>
           <UndoIcon size="small" aria-hidden="true" />
@@ -163,7 +153,7 @@ export function CommentHoverActions({ canReact, onOpenReactionPicker, open, repl
       {menu.length > 0 && (
         <button ref={moreRef} type="button" className={styles.button} data-comment-action="more"
           aria-label={t("actions.more")} title={t("actions.more")} data-tip-side="top" aria-haspopup="menu" aria-expanded={Boolean(anchor)}
-          onClick={(event) => setAnchor(anchor ? null : popoverAnchorOf(event.currentTarget))}>
+          onClick={(event) => setAnchor(anchor ? null : popoverAnchorOf(pillRef.current ?? event.currentTarget))}>
           <DotsHorizontal size="small" aria-hidden="true" />
         </button>
       )}
@@ -178,11 +168,11 @@ export function CommentHoverActions({ canReact, onOpenReactionPicker, open, repl
         <>
           <Backdrop under="menu" className={styles.backdrop} style={popoverBackdropStyle(place)} onClick={close} />
           <div {...picker.menuProps} ref={menuRef} className={styles.menu}
-            style={{ width: MENU_WIDTH, ...popoverPlacementStyle(place) }}>
+            style={popoverPlacementStyle(place)}>
             {menu.map((item, index) => (
               <Fragment key={item.key}>
                 {item.separatorBefore && index > 0 && <div role="separator" className={styles.separator} />}
-                {/* "삭제하기" in the menu's own color, red under the pointer, as Notion's (seen 2026-11-06, 2026-11-24). */}
+                {/* "삭제하기" in the menu's own color, red under the pointer. */}
                 <NativeMenuItem state={picker.state} itemKey={item.key} className={styles.item}
                   data-comment-action={item.key} data-danger={item.danger ? "true" : undefined}>
                   {({ labelProps }) => <>{item.icon}<span {...labelProps}>{item.label}</span></>}

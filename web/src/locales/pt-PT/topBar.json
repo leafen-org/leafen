@@ -8,6 +8,7 @@
   "comment": "Comentário",
   "copiedPageLink": "Ligação da página copiada para a área de transferência",
   "copyLink": "Copiar link",
+  "shareLink": "Partilhar link",
   "copyInviteLink": "Copiar link do convite",
   "expired": "Expirado",
   "fullAccess": "Acesso total",
@@ -119,12 +120,8 @@
     "settings": "Definições do site"
   },
   "siteReach": {
-    "loopback": "Só o computador onde o Leafen está a correr abre este servidor, por isso mais ninguém o pode ver ainda.",
-    "home": "Só a própria rede abre este servidor, por isso ninguém de fora o pode ver ainda."
-  },
-  "webLinkBanner": {
-    "text": "Partilhada na Web: qualquer pessoa com a ligação pode ver esta página.",
-    "editorsTip": "Os nomes dos editores podem aparecer a qualquer pessoa que possa ver esta página."
+    "loopback": "Abre apenas neste computador; mais ninguém o vê para já.",
+    "home": "Abre apenas nesta rede; ninguém fora dela o vê para já."
   },
   "requestEdit": "Pedir acesso de edição",
   "editRequested": "Acesso de edição pedido",
@@ -209,6 +206,7 @@
   "restoreOptions": "Ver opções para restaurar permissões",
   "viewDefaults": "Ver predefinições",
   "restoreSettings": "Restaurar definições",
+  "restoreShort": "Restaurar",
   "relinkTitle": "Voltar a associar as definições de partilha?",
   "relinkDetail": "Estas definições voltam a ser as de <page>{{title}}</page>",
   "relinkMore_one": "e mais {{count}}",
@@ -376,7 +374,8 @@
     "allow": "Conceder acesso de leitura",
     "ok": "OK",
     "allowed": "Todos os que convidou podem agora ler os itens associados.",
-    "refused": "Não foi possível conceder-lhes acesso a alguns itens."
+    "refused": "Não foi possível conceder-lhes acesso a alguns itens.",
+    "unread": "Não foi possível verificar se todas as pessoas que convidou conseguem abrir os itens associados. A página já está partilhada."
   },
   "shareOffline": {
     "title": "Sem ligação ao servidor",

@@ -53,8 +53,7 @@ export type HistoryVersion = { id: string; title: string; values: Record<string,
   properties: readonly PageHistoryProperty[] };
 
 /**
- * A formula's value in a version, as Notion's version preview shows it (seen
- * 2026-10-04): worked out from the page's values in that version, not today's.
+ * A formula's value in a version: worked out from the page's values in that version, not today's.
  */
 function historyFormulaText(property: PageHistoryProperty, version: HistoryVersion, pagesById: Record<string, Page>) {
   const properties: Record<string, unknown> = {};
@@ -77,12 +76,10 @@ function historyFormulaText(property: PageHistoryProperty, version: HistoryVersi
 }
 
 /**
- * A property's value in a version as its cell shows it, as Notion's version
- * preview shows them: options as their coloured chips, people each in a
+ * A property's value in a version as its cell shows it: options as their coloured chips, people each in a
  * field of their own, with nothing between them, as the place's live values
  * do (PersonValues: a card's line sets them 6px apart, a list's row shows
- * their faces alone — Notion's preview cards and updates, seen 2026-11-30 in
- * two tabs at two times), dates, times and numbers in the property's formats.
+ * their faces alone), dates, times and numbers in the property's formats.
  */
 export function HistoryValue({ property, value, version }: {
   property: PageHistoryProperty; value: unknown; version?: HistoryVersion;
@@ -102,7 +99,7 @@ export function HistoryValue({ property, value, version }: {
       .map((id) => relationTitles[id] || untitledPageDisplayTitle("page")).join(", ");
   }
   // A formula's or a rollup's value as the server worked it out for the version, from its values and its related pages
-  // as they are now, as Notion's version preview shows them (page_history_computed_values.go).
+  // as they are now (page_history_computed_values.go).
   if ((property.type === "formula" || property.type === "rollup") && value !== undefined && value !== null) {
     if (typeof value === "boolean") return value ? "✓" : "";
     if (typeof value === "number") return formatNumberForProperty(value, { config: property.config ?? {} });
@@ -145,8 +142,7 @@ export function pageHistoryPeople(value: unknown): string[] {
 
 /**
  * A database page version's properties, each with the value it had then, as
- * Notion's version preview lists them as the row's page does (measured
- * 2026-11-15): each name with its icon, an empty value saying so, the
+ * the version preview lists them as the row's page does: each name with its icon, an empty value saying so, the
  * values as their cells draw them (PageHistoryCellValue).
  */
 export function PageHistoryProperties({ properties, values, pageId, title, changed, changeColor, only }: {

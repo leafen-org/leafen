@@ -40,10 +40,10 @@ type Labels = (key: string, options?: Record<string, unknown>) => string;
  * so a database renamed there shows, and as one of those pages changes on
  * another screen, through the API or by an agent (useGraphChangesHeard): a
  * database renamed so kept its old name in the shortcut until the address
- * changed (2026-11-25). A shortcut not read yet has none. One the server
+ * changed. A shortcut not read yet has none. One the server
  * doesn't answer for keeps the name read before and is read again once the
  * server may (readUntilServerAnswers): it lost its name, and got it back
- * only at the next address, after the server was back (2026-11-25).
+ * only at the next address, after the server was back.
  */
 export function useDatabaseShortcutTitles(session: Session | null, shortcuts: readonly SidebarLayoutShortcut[]): ReadonlyMap<string, string> {
   const key = [...new Set(shortcuts.filter((shortcut) => shortcut.kind === "new_database_page").map((shortcut) => shortcut.pageId))].join("\u0000");
@@ -76,13 +76,12 @@ export function useDatabaseShortcutTitles(session: Session | null, shortcuts: re
 }
 
 /**
- * "사이드바에 단축키 추가" from a database's template menu, as Notion's (seen
- * 2026-10-30): a shortcut at the end of the sidebar's own making a page in
+ * "사이드바에 단축키 추가" from a database's template menu: a shortcut at the end of the sidebar's own making a page in
  * the database, from the view's default template (keptPageTemplate), in the
  * view the menu was opened in. A sidebar holding all it can says so instead.
  * Not known yet (`templateId` null: its toolbar hadn't read the templates),
  * the default is read first, once the server answers, and the shortcut added
- * then: added at once, it kept the empty page for good (2026-11-25).
+ * then: added at once, it kept the empty page for good.
  */
 export async function addDatabaseShortcut(session: Session, workspaceId: string,
   { view, templateId, ...target }: { pageId: string; dataSourceId: string; view: GraphView; templateId: string | null },
@@ -127,8 +126,7 @@ export function useSidebarDatabaseChoices(session: Session, pageId: string, data
 type DatabaseChoices = ReturnType<typeof useSidebarDatabaseChoices>;
 
 /**
- * The menu row choosing a database's view, with "보기 검색…" over the views,
- * as Notion's, each view by the name its tab shows — one never named by its
+ * The menu row choosing a database's view, with "보기 검색…" over the views, each view by the name its tab shows — one never named by its
  * kind, "표" (viewDisplayName), as the section's heading names it.
  */
 export function sidebarViewChoiceRow(t: Labels, { key, label, data, choices, viewId, query, onQuery, onChoose }: {
@@ -149,8 +147,7 @@ export function sidebarViewChoiceRow(t: Labels, { key, label, data, choices, vie
 /**
  * The menu row choosing the template a new page starts from, "비어 있음"
  * first, each named as the template menu names it — an untitled one as its
- * database's untitled pages ("새 페이지", a task tracker's "신규 작업"), as
- * Notion's (seen 2026-10-30 and 2026-11-11).
+ * database's untitled pages ("새 페이지", a task tracker's "신규 작업").
  */
 export function sidebarTemplateChoiceRow(t: Labels, { data, choices, templateId, onChoose }: {
   data: Record<string, string>; choices: DatabaseChoices; templateId: string; onChoose(templateId: string): void;
@@ -170,13 +167,10 @@ export function sidebarTemplateChoiceRow(t: Labels, { data, choices, templateId,
 }
 
 /**
- * A database's new-page shortcut's "…" menu, as Notion's (seen 2026-10-30,
- * the shortcut "사이드바에 단축키 추가" makes from a database's template
- * menu): "단축키 이름 변경", "다음에서 열기" (전체 페이지 보기 at first),
+ * A database's new-page shortcut's "…" menu: "단축키 이름 변경", "다음에서 열기" (전체 페이지 보기 at first),
  * "<database> 열기", "템플릿" ("비어 있음" first), "보기에 추가" (the
  * source's views under "보기 검색…"), then "위로 옮기기" and "아래로 옮기기"
  * among the tab's shortcuts, "단축키 제거" and "사이드바 사용자 지정".
- * Notion's "탭으로 이동" goes with its tabs.
  */
 export function SidebarDatabaseShortcutMenu({ label, shortcut, databaseTitle, session, holder, onRename, onChange, onMove, onRemove, onCustomize }: {
   label: string;
@@ -221,7 +215,7 @@ export function SidebarDatabaseShortcutMenu({ label, shortcut, databaseTitle, se
       query: viewQuery, onQuery: setViewQuery, onChoose: (viewId) => { onChange({ viewId }); close(); } }),
     ...sidebarShortcutArrangeRows(t, { close, onMove, onRemove, onCustomize, customizing }),
   ];
-  // A line sets moving and removing apart from the choices, as Notion's.
+  // A line sets moving and removing apart from the choices.
   const firstAfterViews = rows.findIndex((row) => row.key === "views") + 1;
   if (rows[firstAfterViews]) rows[firstAfterViews] = { ...rows[firstAfterViews], separatorBefore: true };
   return (

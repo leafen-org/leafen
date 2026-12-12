@@ -24,19 +24,16 @@ export interface SearchPagesRemoteOptions {
   signal?: AbortSignal;
   /**
    * Pages for a place to put something in — pages, blocks or rows moved,
-   * files imported: People's database page and its people's pages are none,
-   * as Notion's "옮기기" and "위치 가져오기" find neither "People" nor a
-   * person by name (seen 2026-11-19 in Chrome at 1440, two tabs); Leafen
-   * adds no rows or pages there (database_added_rows.go).
+   * files imported: People's database page and its people's pages are none
+   * ("옮기기" and "위치 가져오기" find neither "People" nor a person by name),
+   * as Leafen adds no rows or pages there (database_added_rows.go).
    */
   places?: boolean;
   /**
    * Pages by their titles alone (the server's titleOnly), as a picker of a
    * page to link finds them: not by their bodies — a child page's title in
-   * its parent's body included — nor by the pages above them (seen
-   * 2026-11-25 in Notion's link window, two tabs: "qvchildw" listed the page
-   * so named, not its parent; "qvparentw" that page, not the pages under it;
-   * a word of a page's body nothing).
+   * its parent's body included — nor by the pages above them, so the page
+   * found is the one named.
    */
   titles?: boolean;
 }

@@ -137,6 +137,8 @@ func writeNativeWorkspaceExportV2(
 	heldPages, namedPages := map[string]struct{}{}, map[string]struct{}{}
 	// A page's archive carries the workspace emoji it uses (custom_emoji_carried.go).
 	carried := newWorkspaceExportCarriedCustomEmojis(payload)
+	// Each line names the people kept by name it names first (workspace_export_kept_people.go).
+	kept := newWorkspaceExportKeptPeople(app, job)
 	err = walkWorkspaceExportChunks(app, job, func(chunk workspaceExportInventoryChunk) error {
 		for _, item := range chunk.Items {
 			if keep, err := access.keep(item); err != nil {
@@ -148,6 +150,9 @@ func writeNativeWorkspaceExportV2(
 				return err
 			}
 			carried.use(item)
+			if err := kept.name(item); err != nil {
+				return err
+			}
 			databaseRoot.rewrite(item)
 			switch item.Kind {
 			case workspaceExportItemPage:

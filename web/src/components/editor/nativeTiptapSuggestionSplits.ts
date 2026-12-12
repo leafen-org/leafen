@@ -42,13 +42,19 @@ function splits(doc: ProseMirrorNode): DecorationSet {
   return found.length ? DecorationSet.create(doc, found) : DecorationSet.empty;
 }
 
+// More steps than this in one change have the page read whole.
+const MOST_STEPS_FOLLOWED = 64;
+
 /**
  * The pieces after a change, read again only in the lines it touched: read
  * through the whole page, each letter typed in a page of 30,000 lines read
  * them all (2026-12-06). A step that says neither its range nor its place
- * has the page read whole.
+ * has the page read whole, and so do many steps at once: each step's lines
+ * are carried through every step after it, and 10,000 lines turned into
+ * headings at once carried 50 million, each looked for from the page's top.
  */
 function splitsAfter(tr: Transaction, set: DecorationSet): DecorationSet {
+  if (tr.steps.length > MOST_STEPS_FOLLOWED) return splits(tr.doc);
   const touched: [number, number][] = [];
   for (let index = 0; index < tr.steps.length; index++) {
     const step = tr.steps[index] as Step & { from?: number; to?: number }, after = tr.mapping.slice(index + 1);
@@ -74,10 +80,10 @@ function splitsAfter(tr: Transaction, set: DecorationSet): DecorationSet {
 
 /**
  * A suggested removal that a comment's edge splits into pieces, each drawn
- * as its own span, keeps 2px after each piece another piece of it follows,
- * as Notion's does (seen 2026-11-15 twice: margin-inline-end 2px on the
- * piece before the comment's edge, either way across it; none on a removal
- * left whole or on its last piece). The piece is marked here, for the
+ * as its own span, keeps 2px after each piece another piece of it follows
+ * (margin-inline-end 2px on the piece before the comment's edge, either way
+ * across it; none on a removal left whole or on its last piece). The piece
+ * is marked here, for the
  * annotation mark's editors (nativeTiptapSchema.ts), and its span spaced in
  * EditorInlineMarks.module.css.
  */

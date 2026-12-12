@@ -172,7 +172,7 @@
   "placeMapSmaller": "지도 작게 보기",
   "placeSearchOffer": "장소 검색 켜기",
   "placeSearchOfferNote": "검색어를 Photon(komoot 공용 서버)으로 보냅니다.",
-  "placeSearchOfferFailed": "장소 검색을 켜지 못했습니다. 설정 → 서버 → 지도에서 켤 수 있습니다.",
+  "placeSearchOfferFailed": "장소 검색을 켜지 못했습니다. 서버 관리 → 지도에서 켤 수 있습니다.",
   "editProperty": "속성 편집",
   "deadline": {
     "label": "놓치면 안 되는 기한",
@@ -223,9 +223,15 @@
   "newRelatedPage": "새로운 관계된 페이지 만들기",
   "newPageTitle": "제목 입력…",
   "relationMoveHere": "이 페이지의 연결을 {{name}}(으)로 옮기시겠어요?",
-  "relationMoveLeaves": "{{database}} 쪽 연결은 해제됩니다.",
+  "relationMoveLeaves": "{{name}} 쪽 연결은 해제됩니다.",
   "relationMoveContinue": "계속",
   "relationMoveHint": "이 데이터베이스의 페이지 하나는 한 항목에만 연결됩니다.",
+  "subitemCycle": {
+    "self": "항목은 자기 자신의 상위 항목이나 하위 항목이 될 수 없습니다.",
+    "related": "두 항목은 이미 상위·하위로 이어져 있습니다. 한 항목이 같은 항목의 상위 항목이자 하위 항목이 될 수는 없습니다.",
+    "loop": "이렇게 이으면 항목들이 서로 꼬리를 무는 관계가 됩니다. 항목을 자기 하위 항목 아래로 넣을 수는 없습니다.",
+    "ok": "확인"
+  },
   "renamePage": "페이지 이름 바꾸기",
   "linkAnotherPage": "다른 페이지 연결",
   "addPage": "페이지 추가",

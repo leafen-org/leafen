@@ -27,7 +27,6 @@
     "openIn": "Ochish joyi",
     "newTab": "Yangi varaq",
     "openInNewTab": "Yangi varaqda ochish",
-    "openInNewWindow": "Yangi oynada ochish",
     "openInSidePeek": "Yon ko‘rinishda ochish",
     "copyLink": "Havolani nusxalash",
     "copyAllLinks": "Barcha havolalarni nusxalash",
@@ -122,6 +121,10 @@
     "nothingToCopy": "Bu sahifada nusxalash uchun hech narsa yo‘q",
     "alreadyDuplicatingPage": "Bu sahifa allaqachon nusxalanmoqda. Nusxa tayyor bo‘lgach, yon panelda paydo bo‘ladi.",
     "couldntConvertToTeamspace": "Sahifani jamoa maydoniga aylantirib bo‘lmadi"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Bu sahifaga to‘liq ruxsat faqat sizda. Sahifadan chiqishdan oldin boshqa birovga to‘liq ruxsat bering yoki uni savatga o‘tkazing.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Menga xabar berish",

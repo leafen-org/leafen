@@ -1,6 +1,6 @@
 /* Who made a change and when, over the change the pointer is on: a 24px chip 4 or 5px above its start, the person's
-   16px picture, the name at 500 and the time after it in grey, as Notion's preview (measured 2026-11-07), on
-   bacPri raised in shaOutMd (seen 2026-11-24 twice, 1685 dark). */
+   16px picture, the name at 500 and the time after it in grey, on
+   bacPri raised in shaOutMd. */
 .author {
   position: absolute;
   z-index: 2;
@@ -20,8 +20,7 @@
 }
 
 /* Over a value in the list a wiki's "⋯" opens: in that list's own layer,
-   placed on the window and over its lines, as Notion's draws it over the
-   list (measured 2026-11-30 in two tabs). */
+   placed on the window and over its lines. */
 .author[data-over="true"] {
   position: fixed;
 }

@@ -10,9 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// What a database property shows a reader under its access rule, as
-// Notion's "속성 사용 권한" decides it (its help "Database property access",
-// read 2026-10-12; schema_baseline.json). Someone with full
+// What a database property shows a reader under its access rule ("속성 사용
+// 권한", schema_baseline.json). Someone with full
 // access to the database always edits every property. For anyone else the
 // widest of the exceptions that name them — themselves, a group of theirs,
 // their app account, or a person property that names them in that row —
@@ -381,7 +380,7 @@ func peopleInValue(raw []byte) []string {
 }
 
 // databasePropertyAccessUnrestrictable is whether a property can take no
-// rule, as Notion's: the title, an ID, who made or last edited a row and
+// rule: the title, an ID, who made or last edited a row and
 // when, and the Parent item and Sub-items.
 func databasePropertyAccessUnrestrictable(propertyType, propertyID string) bool {
 	switch propertyType {

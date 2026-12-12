@@ -93,7 +93,8 @@
       "or": "alebo",
       "placeholder": "Prilepte odkaz na obrázok…",
       "next": "Ďalej",
-      "noImage": "Na tomto odkaze sa nenašiel žiadny obrázok."
+      "noImage": "Na tomto odkaze sa nenašiel žiadny obrázok.",
+      "pasteAnother": "Skúste vložiť iný odkaz pomocou {{mod}}+V."
     },
     "pasteHint": "alebo {{mod}}+V na vloženie obrázka alebo odkazu",
     "pasteLinkHint": "Odkaz na obrázok vložíte pomocou {{mod}}+V",

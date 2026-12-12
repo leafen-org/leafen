@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Dosya",
+      "insertLabel": "Dosya",
       "description": "Yükle veya bağlantıyla yerleştir"
     },
     "child_database": {

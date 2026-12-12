@@ -9,12 +9,12 @@ import (
 )
 
 // A value with an open discussion stays marked in its table's cell while the
-// discussion is open, as Notion's (seen 2026-11-03: a number cell's "12"
-// kept its mark until the discussion was resolved). The page holding the
+// discussion is open (a number cell's "12" keeps its mark until the
+// discussion is resolved). The page holding the
 // rows answers for all of them at once, so a table asks once, not per row.
 // A discussion on some words of a text value keeps its mark in the value
 // (comment_cell_anchors.go); the page names its open ones, whose marks alone
-// show (CellCommentMarks), as Notion's (seen 2026-11-11).
+// show (CellCommentMarks).
 
 // maxPropertyDiscussionMarks bounds one answer; a page with more open value
 // discussions marks the first ones.
@@ -91,9 +91,9 @@ func readOpenWordDiscussions(app core.App, readerID, pageID string) ([]string, e
 // readRowCommentCounts counts the comments, replies too, in the open
 // discussions on each row as a page, not on one of its values, leaving out
 // rows the reader can't see: a row with any shows their number beside its
-// title, as Notion's does (seen 2026-12-01: one discussion of three comments
-// shows 3, two of one comment each 2, a comment on a value none, and a
-// resolved discussion takes its comments away).
+// title (one discussion of three comments shows 3, two of one comment each
+// 2, a comment on a value none, and a resolved discussion takes its
+// comments away).
 func readRowCommentCounts(app core.App, readerID, pageID string) ([]rowDiscussionCount, error) {
 	found := []struct {
 		RowID    string `db:"row_id"`
@@ -142,8 +142,8 @@ func readRowCommentCounts(app core.App, readerID, pageID string) ([]rowDiscussio
 
 // readPropertyDiscussionMarks counts the comments, replies too, in the open
 // discussions started on each row's whole value, by row and property, leaving
-// out rows the reader can't see — the value's "💬 N", as Notion's (seen
-// 2026-12-03: a discussion answered once shows 2); one on some words of a
+// out rows the reader can't see — the value's "💬 N" (a discussion answered
+// once shows 2); one on some words of a
 // text marks those words in the text itself.
 func readPropertyDiscussionMarks(app core.App, readerID, pageID string) ([]propertyDiscussionMark, error) {
 	found := []struct {

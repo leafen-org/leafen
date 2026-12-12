@@ -15,8 +15,8 @@ export type SyncedCopySide = Pick<NativeEditorGraphAdapter, "pageId" | "workspac
 export type SyncedOriginalSide = SyncedCopySide & { store: PageGraphStore; copyStore: PageGraphStore | null };
 
 /**
- * Blocks crossing a synced copy's edge by Cmd/Ctrl+Shift+Arrow, as Notion's
- * do (seen 2026-11-09): from the copy's content, shown from another page,
+ * Blocks crossing a synced copy's edge by Cmd/Ctrl+Shift+Arrow: from the
+ * copy's content, shown from another page,
  * out beside the copy; or from beside the copy into its original there.
  */
 export type SyncedCopyCrossing = { kind: "leave" } | { kind: "enter"; copy: GraphBlock };

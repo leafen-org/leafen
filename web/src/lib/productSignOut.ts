@@ -2,9 +2,14 @@ import { authErrorCodes, type AuthSession } from "@/authWire.generated";
 import { onServerAnswersAgain } from "@/lib/serverAnswers";
 import type { Session } from "@/types";
 import { errorField } from "@/lib/errorField";
+import type { SignOutWayBackAsk } from "@/lib/signOutWayBack";
 
-/** Unsynced changes found at sign-out; a null count means they could not be read. */
-export type PendingSignOut = { count: number } | { count: null };
+/**
+ * What sign-out asks about: unsynced changes found (a null count means they
+ * could not be read), and — present only when it is a question — what the
+ * account's way back in says (lib/signOutWayBack.ts).
+ */
+export type PendingSignOut = { count: number | null; wayBack?: Exclude<SignOutWayBackAsk, null> };
 
 /** The open discard question: keep waiting, or discard and sign out. */
 export type PendingSignOutPrompt = PendingSignOut & {
@@ -92,13 +97,23 @@ export async function revokeCurrentServerSession(
 export interface ProductSignOutSteps {
   /** Durable unsynced changes this device holds for the account. */
   readPendingCount(): Promise<number>;
+  /**
+   * Whether the account has no way back in without this window: every way an
+   * account's sign-in ends here asks it, so one with none is never ended
+   * without being told. Without this step only what is waiting asks.
+   */
+  readWayBack?(): Promise<SignOutWayBackAsk>;
   /** Drops those changes; only called after the person chose to discard. */
   discardPending(): Promise<void>;
   /** Server-side work that needs the token before it is revoked. */
   beforeRevoke(): Promise<unknown>;
   revokeServerSession(): Promise<void>;
-  /** Forgets the session on this device and leaves the private route. */
-  endLocalSession(): Promise<void> | void;
+  /**
+   * Forgets the session on this device and leaves the private route; given
+   * the server's part, which settles once the session there is revoked or
+   * left open, for what goes on to another page to wait on.
+   */
+  endLocalSession(server: Promise<unknown>): Promise<void> | void;
   onPending(pending: PendingSignOut): void;
   onDiscardFailed(error: unknown): void;
   /** The server session stayed open; retry revokes it again. */
@@ -164,29 +179,25 @@ export function createProductSignOut(steps: ProductSignOutSteps) {
         steps.onDiscardFailed(error);
       }
     }
-    await steps.endLocalSession();
+    await steps.endLocalSession(server);
   };
 
   return {
     /**
-     * Signs out at once when nothing is waiting; otherwise asks first. With
-     * ask, it asks even then (an account with no way back), once, with
-     * whatever is waiting.
+     * Signs out at once when nothing is waiting and the account has a way
+     * back in; otherwise asks first, once, with both.
      */
-    async request({ ask = false }: { ask?: boolean } = {}): Promise<void> {
+    async request(): Promise<void> {
       if (settling) return;
       settling = true;
       try {
-        let count: number;
-        try {
-          count = await steps.readPendingCount();
-        } catch {
+        const [count, wayBack] = await Promise.all([
           // Unknown is never treated as empty.
-          steps.onPending({ count: null });
-          return;
-        }
-        if (count > 0 || ask) {
-          steps.onPending({ count });
+          steps.readPendingCount().catch(() => null),
+          steps.readWayBack?.().catch(() => null) ?? null,
+        ]);
+        if (count !== 0 || wayBack) {
+          steps.onPending(wayBack ? { count, wayBack } : { count });
           return;
         }
         await signOut(false);

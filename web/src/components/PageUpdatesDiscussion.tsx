@@ -6,7 +6,8 @@ import { api } from "@/api";
 import type { CommentActorProfile } from "@/commentWire.generated";
 import { commentServiceFor, databaseRowCommentServiceFor, type NativeComment } from "@/lib/commentService";
 import { pageHref } from "@/lib/navigation";
-import type { Session } from "@/types";
+import type { Page, Session } from "@/types";
+import { ActivityTarget } from "./updates/ActivityTarget";
 import { authorLabel, commentAuthorFace, commentPropertyId, isReactionThread, quoteText, renderCommentRichText, richTextSpans } from "./comments/commentModel";
 import { openComments } from "./comments/commentPanelEvents";
 import { discussionLastAt } from "./comments/discussionListModel";
@@ -22,9 +23,8 @@ import styles from "./PageAnalyticsPanel.module.css";
 export type PageUpdateDiscussionEntry = { discussion: { root: NativeComment; comments: readonly NativeComment[] }; at: number };
 
 /**
- * A page's discussions as its updates tab lists them, as Notion's (seen
- * 2026-11-11): each discussion of comments on the page, its blocks or its
- * text — a database page's property values too (seen 2026-11-12) — is one
+ * A page's discussions as its updates tab lists them: each discussion of comments on the page, its blocks or its
+ * text — a database page's property values too — is one
  * update, at its latest comment, resolved ones too. A thread only
  * reacted to and a suggested edit comment nothing. Every comment the page
  * has is read, so its newest discussions are among them.
@@ -54,7 +54,7 @@ export function usePageUpdateDiscussions({ pageId, row, session, enabled }: {
 
 /**
  * The words a discussion was left on: its quote — a property value's words
- * alone, without the property's name (Notion's, seen 2026-11-12) — or a
+ * alone, without the property's name — or a
  * block's own text when it was left on the whole block.
  */
 function DiscussionQuote({ root, href, onFollow }: { root: NativeComment; href: string; onFollow(event: MouseEvent<HTMLAnchorElement>): void }) {
@@ -64,7 +64,7 @@ function DiscussionQuote({ root, href, onFollow }: { root: NativeComment; href: 
   if (!text) return null;
   return (
     <a className={styles.updateDiscussionLine} href={href} onClick={onFollow}>
-      {/* An open discussion's words keep the page's mark; a resolved one's are plain (Notion, seen 2026-11-11). */}
+      {/* An open discussion's words keep the page's mark; a resolved one's are plain. */}
       <span className={styles.updateDiscussionQuote} data-resolved={root.resolved ? "true" : undefined}>
         {quote ? <CommentQuoteWords body={root.body} words /> : text}
       </span>
@@ -76,18 +76,19 @@ function DiscussionQuote({ root, href, onFollow }: { root: NativeComment; href: 
 export type PageUpdateRow = { containerPageId: string; workspaceId?: string; canEditPage: boolean };
 
 /**
- * One discussion among a page's updates, as Notion's (seen 2026-11-11): its
+ * One discussion among a page's updates: its
  * last writer's face, "〈page〉에 댓글을 달았습니다.", when and where, the
  * words it was left on, each comment under its writer's name, and "답글",
  * which opens the discussion in the page to answer it — a property value's
- * in its own window centred under "답글", resolved too (seen 2026-11-12).
+ * in its own window centred under "답글", resolved too.
  * The words and the comments link to the discussion.
  */
-export function PageUpdateDiscussion({ entry, pageId, page, meta, actorProfiles, session, row, onFollow }: {
+export function PageUpdateDiscussion({ entry, pageId, page, icon, meta, actorProfiles, session, row, onFollow }: {
   entry: PageUpdateDiscussionEntry;
   pageId: string;
-  /** The page's title, as the line names it. */
+  /** The page's title, as the line names it, and its icon before it. */
   page: string;
+  icon?: Page;
   /** When and where, as each update says it. */
   meta: ReactNode;
   actorProfiles: Readonly<Record<string, CommentActorProfile>>;
@@ -112,7 +113,7 @@ export function PageUpdateDiscussion({ entry, pageId, page, meta, actorProfiles,
       <div className={styles.updateBody}>
         <p className={`${styles.updateSummary} ${styles.updateDiscussionSummary}`}>
           <Trans t={t} i18nKey="updates.commented" values={{ page }}
-            components={{ page: <a href={pageHref(pageId)} className={styles.updatePageLink} onClick={onFollow} /> }} />
+            components={{ page: <ActivityTarget page={icon} href={pageHref(pageId)} onFollow={onFollow} /> }} />
         </p>
         {meta}
         <DiscussionQuote root={root} href={link(root)} onFollow={onFollow} />

@@ -10,16 +10,16 @@ import (
 
 // A template of Leafen's own (databaseStarterTemplate.Own) reads as a
 // database a person makes by hand in their language and region, where
-// Notion's starters keep their US forms in every language (seen 2026-12-07
-// in Korean, two tabs: the projects template's 03/24/2025, "Done" and
-// US$50,000.00). Its dates carry no format, so they show in the language's
+// where the other starters keep their US forms in every language (the
+// projects template's 03/24/2025, "Done" and US$50,000.00). Its dates carry
+// no format, so they show in the language's
 // full form; its words take the catalogs' own words first (the Korean
 // status "완료", as a status made by hand, not the starters' "Done"); and
 // its amounts are in the currency of the region the person's language tag
 // names or most likely means ("ko" Korea's won, "en-GB" the pound).
 
 // databaseStarterOwnLabelPrefix keys a word a language says otherwise in
-// Leafen's own templates than in Notion's (the catalogs' "ownWords" group).
+// Leafen's own templates than in the other starters (the catalogs' "ownWords" group).
 const databaseStarterOwnLabelPrefix = "own:"
 
 // databaseStarterOwnWords are a language's words for a template of Leafen's

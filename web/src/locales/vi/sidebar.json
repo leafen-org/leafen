@@ -44,6 +44,9 @@
   "logOut": "Đăng xuất",
   "logOutNoEmailTitle": "Đăng xuất khỏi thiết bị này?",
   "logOutNoEmailBody": "Trình duyệt này là cách duy nhất để vào tài khoản này: muốn vào lại, bạn cần một thiết bị khác đã đăng nhập hoặc mã từ quản trị viên. Bạn có thể đặt mật khẩu hoặc mã khóa trước trong Cài đặt → Tài khoản.",
+  "logOutNoEmailBodyApp": "Ứng dụng này là cách duy nhất để đăng nhập vào tài khoản này: để đăng nhập lại cần một thiết bị khác đã đăng nhập hoặc mã do quản trị viên cấp. Bạn có thể đặt mật khẩu hoặc mã khóa trước trong Cài đặt → Tài khoản.",
+  "logOutWayBackUnreadBody": "Không thể kết nối đến máy chủ để kiểm tra xem tài khoản này có cách nào khác để đăng nhập ngoài trình duyệt này không. Nếu không có, để đăng nhập lại cần một thiết bị khác đã đăng nhập hoặc mã do quản trị viên cấp.",
+  "logOutWayBackUnreadBodyApp": "Không thể kết nối đến máy chủ để kiểm tra xem tài khoản này có cách nào khác để đăng nhập ngoài ứng dụng này không. Nếu không có, để đăng nhập lại cần một thiết bị khác đã đăng nhập hoặc mã do quản trị viên cấp.",
   "remoteSignOutUnresolved": "Bạn đã đăng xuất trên thiết bị này, nhưng phiên trên máy chủ vẫn còn mở. Hãy thử lại hoặc liên hệ quản trị viên.",
   "retryRemoteSignOut": "Thử lại",
   "pendingSignOutTitle": "Hủy các thay đổi chưa đồng bộ?",
@@ -71,6 +74,7 @@
   "quickFind": "Tìm nhanh",
   "shared": "Đã chia sẻ",
   "sharedPages": "Đã chia sẻ",
+  "startCollaboration": "Bắt đầu cộng tác",
   "templates": "Mẫu",
   "trash": "Thùng rác",
   "workspaceActions": "Hành động với không gian làm việc",
@@ -139,7 +143,7 @@
   "searchViews": "Tìm kiếm chế độ xem...",
   "openDatabase": "Mở cơ sở dữ liệu",
   "profiles": {
-    "addAccount": "Thêm tài khoản",
+    "addAccount": "Thêm tài khoản khác",
     "thisDevice": "Thiết bị này",
     "openOwnSpace": "Mở không gian riêng của tôi trên máy tính này",
     "accountOptions": "Tùy chọn tài khoản",
@@ -209,6 +213,8 @@
   "membershipAskMessage": "Thêm tin nhắn",
   "membershipAskReason": "Lý do (không bắt buộc)",
   "membershipAskBand": "Bạn đang ở đây với tư cách khách. Thành viên có thể dùng toàn bộ không gian làm việc.",
+  "membershipAskBandNamed": "Bạn là khách trong {{workspace}}. Thành viên có thể sử dụng toàn bộ không gian làm việc.",
+  "membershipAskBandSend": "Yêu cầu trở thành thành viên",
   "membershipAskSheetTitle": "Yêu cầu tham gia {{workspace}}",
   "closeNewMenu": "Đóng menu tạo mới",
   "newMenuPage": "Trang",
@@ -254,5 +260,6 @@
   "manualOrderConfirm": "Chuyển sang sắp xếp thủ công?",
   "manualOrderConfirmDetail": "Thứ tự thủ công bạn đặt trước đó trong {{section}} sẽ bị xóa.",
   "manualOrderConfirmAction": "Chuyển sang thủ công",
-  "githubSupport": "Ủng hộ Leafen trên GitHub"
+  "githubSupport": "Ủng hộ Leafen trên GitHub",
+  "workspaceUnread": "Chưa đọc được không gian làm việc"
 }

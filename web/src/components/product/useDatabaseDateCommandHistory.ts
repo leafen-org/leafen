@@ -68,9 +68,7 @@ export function useDatabaseDateCommandHistory(input: {
   }, []);
   // A row's move whose dates another write moved at once (a timeline's bar
   // carried along the days and up or down) is one step with the date command
-  // that write brings, still the history's latest when it comes, as Notion's
-  // one ⌘Z took the place, the group and the dates back together (seen
-  // 2026-11-24 in Chrome, two tabs, three times, across groups too).
+  // that write brings, still the history's latest when it comes, the group and the dates back together.
   const joining = useRef<{ key: string; until: number; dates: ((forward: boolean) => Promise<boolean>)[] } | null>(null);
   const recordMoveWithDates = useCallback((key: string, step: (forward: boolean) => Promise<boolean>) => {
     const join = { key, until: Date.now() + DATES_JOIN_MOVE_MS, dates: [] as ((forward: boolean) => Promise<boolean>)[] };

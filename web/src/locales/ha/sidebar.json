@@ -47,6 +47,9 @@
   "logOut": "Fita daga asusu",
   "logOutNoEmailTitle": "A fita daga asusu a wannan na'urar?",
   "logOutNoEmailBody": "Wannan burauza ita ce hanya ɗaya tilo ta shiga wannan asusu: don sake shiga, ana buƙatar wata na'ura da aka shiga da ita ko kuma wata lamba daga mai gudanarwa. Kana iya fara saita kalmar sirri ko passkey a Saituna → Asusu.",
+  "logOutNoEmailBodyApp": "Wannan manhaja ita ce hanya ɗaya tilo ta shiga wannan asusu: don sake shiga ana buƙatar wata na'ura da aka shiga da ita ko lamba daga mai kula. Kana iya saita kalmar sirri ko maɓallin shiga tukuna a Saiti → Asusu.",
+  "logOutWayBackUnreadBody": "Ba a iya isa uwar garken ba don duba ko wannan asusun yana da wata hanyar shiga banda wannan burauza. Idan ba shi da wata, sake shiga yana buƙatar wata na'ura da aka shiga da ita ko lamba daga mai kula.",
+  "logOutWayBackUnreadBodyApp": "Ba a iya isa uwar garken ba don duba ko wannan asusun yana da wata hanyar shiga banda wannan manhaja. Idan ba shi da wata, sake shiga yana buƙatar wata na'ura da aka shiga da ita ko lamba daga mai kula.",
   "remoteSignOutUnresolved": "An fita daga wannan na’ura, amma zaman sabar har yanzu a buɗe take. Sake gwadawa ko tuntuɓi mai gudanarwarka.",
   "retryRemoteSignOut": "Sake gwadawa",
   "pendingSignOutTitle": "A watsar da canje-canjen da ba a daidaita ba?",
@@ -75,6 +78,7 @@
   "quickFind": "Saurin bincike",
   "shared": "An raba",
   "sharedPages": "An raba",
+  "startCollaboration": "Fara haɗin gwiwa",
   "templates": "Samfura",
   "trash": "Kwandon shara",
   "workspaceActions": "Ayyukan wurin aiki",
@@ -146,7 +150,7 @@
   "searchViews": "Bincika kallo…",
   "openDatabase": "Buɗe rumbun bayanai",
   "profiles": {
-    "addAccount": "Ƙara asusu",
+    "addAccount": "Ƙara wani asusu",
     "thisDevice": "Wannan na'urar",
     "openOwnSpace": "Buɗe sarari na kaina a wannan kwamfutar",
     "accountOptions": "Zaɓuɓɓukan asusu",
@@ -218,6 +222,8 @@
   "membershipAskMessage": "Ƙara saƙo",
   "membershipAskReason": "Dalili (na zaɓi)",
   "membershipAskBand": "Kana nan a matsayin baƙo. Membobi suna iya amfani da duk workspace ɗin.",
+  "membershipAskBandNamed": "Kai baƙo ne a {{workspace}}. Membobi na iya amfani da duk wurin aikin.",
+  "membershipAskBandSend": "Nemi zama memba",
   "membershipAskSheetTitle": "Buƙatar shiga {{workspace}}",
   "closeNewMenu": "Rufe sabon menu",
   "newMenuPage": "Shafi",
@@ -264,5 +270,6 @@
   "manualOrderConfirm": "A yi amfani da jera ta hannu maimakon?",
   "manualOrderConfirmDetail": "Jera ta hannu da ka yi a baya a {{section}} za ta ɓace.",
   "manualOrderConfirmAction": "Sauya zuwa na hannu",
-  "githubSupport": "Tallafa wa Leafen a GitHub"
+  "githubSupport": "Tallafa wa Leafen a GitHub",
+  "workspaceUnread": "Ba a karanta wuraren aiki ba"
 }

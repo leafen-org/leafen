@@ -8,8 +8,8 @@ import (
 )
 
 // Which of a person's workspaces hold unread personal notifications, for the
-// red dot Notion's workspace switcher puts on those workspaces and on the
-// sidebar's workspace mark (seen 2026-10-06). A workspace the person can no
+// red dot the workspace switcher puts on those workspaces and on the
+// sidebar's workspace mark. A workspace the person can no
 // longer read is left out rather than refusing the others.
 
 const workspaceUnreadLimit = 64
@@ -29,7 +29,12 @@ func listWorkspaceUnreadRoute(event *core.RequestEvent) error {
 	}
 	workspaceIDs := event.Request.URL.Query()["workspaceId"]
 	if len(workspaceIDs) == 0 || len(workspaceIDs) > workspaceUnreadLimit {
-		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput, "Name up to 64 workspaces.")
+		// None named is told by the operation's query (api_error_details.go), with any name it doesn't read.
+		if len(workspaceIDs) > 0 {
+			apiErrorAboutOnly(event, nil, apiErrorField{Name: "?workspaceId", Problem: "more than 64 named"})
+		}
+		return apiError(event, http.StatusBadRequest, errorCodeInvalidInput,
+			"Check ?workspaceId: name one to 64 workspaces, the parameter once for each (?workspaceId=…&workspaceId=…).")
 	}
 	response, err := readWorkspaceUnread(event.App, user.Id, workspaceIDs)
 	if err != nil {

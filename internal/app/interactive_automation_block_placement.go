@@ -7,7 +7,7 @@ import (
 
 type interactiveAutomationInsertion struct{ ParentID, AfterID string }
 
-// Notion's four places resolve inside the same authorized room transaction.
+// The four places resolve inside the same authorized room transaction.
 func interactiveAutomationBlockPlacement(app core.App, authorization pageAuthorization, source interactiveAutomationSource, placement string) (interactiveAutomationInsertion, error) {
 	result := interactiveAutomationInsertion{ParentID: source.ParentID}
 	if placement == "" || placement == "button_below" {

@@ -30,6 +30,8 @@ import { waitingNoteText } from "@/lib/pendingChoice";
 import { TouchPickerHead, touchPickerCard, usePhonePickerCard, useTouchPickerCard } from "@/components/shell/TouchPickerCard";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
+import { UploadProgressBar, UploadProgressValue } from "../import/UploadProgressBar";
+import { uploadBarProgress } from "@/lib/uploadShareShown";
 
 type CoverTab = "gallery" | "upload" | "link" | "unsplash";
 type CoverUploadProgress = UploadProgress & { fileName: string };
@@ -90,18 +92,15 @@ export function PageCoverPicker({
   const uploadAbortRef = useRef<AbortController | null>(null);
   const uploadGenerationRef = useRef(0);
   // A touch screen wider than a phone's opens it as a card in the middle of
-  // the screen, as Notion's iPad (TouchPickerCard), the card itself taking
-  // the focus where no keys are to type with. Measured 2026-11-16 after the press only (no script in the page
-  // before it), Notion's iPad Pro 11 Safari (two tabs 11 minutes apart): the cover's "변경하기" tapped, the card
-  // showed with no caret and the keyboard down (Leafen the same).
+  // the screen (TouchPickerCard), the card itself taking
+  // the focus where no keys are to type with: no caret, the keyboard down.
   const card = useTouchPickerCard();
-  // A gallery tile keeps the picker open to try another, as Notion's computer does, but a phone's whole-screen
-  // card closes on it, as Notion's Android app's (seen 2026-12-02 on the A90 twice, a color's tile and another's),
+  // A gallery tile keeps the picker open to try another, but a phone's whole-screen
+  // card closes on it,
   // at the press: the cover shows at once and saves behind it.
   const phoneCard = usePhonePickerCard(), galleryKeepsOpen = !phoneCard;
   // A phone's card takes no focus, as the page icon's (PageIconPicker): neither as it opens nor from React Aria's
-  // dialog, nor kept in it, as Notion's (judged after the press only, no script in the page before it, on the A90's
-  // Chrome at 411 on 2026-12-06 in two tabs: the cover's "변경하기", the card open and a typed letter landing nowhere).
+  // dialog, nor kept in it.
   const { dialogProps } = useDialog({ "aria-label": t("pageCover:aria.changeCoverDialog"), isEntering: phoneCard }, menuRef);
   // A phone's card is drawn at the press, its gallery after that frame (pickerCellsDrawn.ts).
   const bodyDrawn = usePickerBodyDrawn(phoneCard);
@@ -285,19 +284,11 @@ export function PageCoverPicker({
             <div className={styles.uploadProgress} role="status" aria-live="polite">
               <div className={styles.uploadProgressHeader}>
                 <strong>{uploadProgressLabel(uploadProgress)}</strong>
-                {uploadProgress.waiting ? null : <span>{uploadProgress.percent}%</span>}
+                {uploadProgress.waiting ? null : <UploadProgressValue progress={uploadBarProgress(uploadProgress)} />}
               </div>
               <div className={styles.uploadProgressName} {...ownWords()}>{uploadProgress.fileName}</div>
-              <div
-                className={styles.uploadProgressTrack}
-                role="progressbar"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={uploadProgress.percent}
-                aria-label={t("pageCover:aria.uploadingFile", { fileName: uploadProgress.fileName })}
-              >
-                <span style={{ width: `${uploadProgress.percent}%` }} />
-              </div>
+              <UploadProgressBar className={styles.uploadProgressTrack} progress={uploadBarProgress(uploadProgress)}
+                label={t("pageCover:aria.uploadingFile", { fileName: uploadProgress.fileName })} />
             </div>
           )}
           <p>{t("pageCover:upload.idealSize")}</p>

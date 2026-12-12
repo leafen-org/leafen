@@ -10,21 +10,20 @@ import { cellTextField, fitCellEditor, typeTextIntoChosenCell } from "./tableCel
 import styles from "./chosenCellComposition.module.css";
 
 /**
- * A chosen cell takes what an input method composes on it — Korean,
- * Japanese, Chinese, Vietnamese — as it takes a letter: it starts the cell's
- * editing with it, in place of the value (typeIntoChosenCell). The chosen
- * cell holds the focus itself, and an element that takes no text has no
- * input method: the first key came as a plain letter, "ㅂ" as "q", and the
- * composition started only in the editor that letter opened ("복사용 클립"
- * written "qㅗㄱ사용 클립", a real input method in Chrome on Linux,
- * 2026-11-29). Moving the focus into the editor at the input method's first
- * key ends the composition there instead ("ㅂㅗㄱ사용"). So where the
- * browser has an EditContext (Chrome, Edge) the chosen cell takes the text
- * itself, drawn in its place as it is composed, and hands it to its editor
- * at the first key the input method does not take — that key then goes on
- * there — or as the focus leaves it. Elsewhere the cell's keys are as before,
- * and text that comes with no key of its own starts its editing
- * (chosenCellTextWithoutKey.ts).
+ * A chosen cell takes what an input method composes on it — Korean, Japanese,
+ * Chinese, Vietnamese — as it takes a letter: it starts the cell's editing
+ * with it, in place of the value (typeIntoChosenCell). The chosen cell holds
+ * the focus itself, and an element that takes no text has no input method:
+ * the first key came as a plain letter, "ㅂ" as "q", and the composition
+ * started only in the editor that letter opened ("복사용 클립" written "qㅗㄱ사용 클립",
+ * a real input method in Chrome on Linux). Moving the focus into the editor
+ * at the input method's first key ends the composition there instead
+ * ("ㅂㅗㄱ사용"). So where the browser has an EditContext (Chrome, Edge) the
+ * chosen cell takes the text itself, drawn in its place as it is composed,
+ * and hands it to its editor at the first key the input method does not take
+ * — that key then goes on there — or as the focus leaves it. Elsewhere the
+ * cell's keys are as before, and text that comes with no key of its own
+ * starts its editing (chosenCellTextWithoutKey.ts).
  */
 
 /** The browser's EditContext, as much of it as a cell uses. */
@@ -70,10 +69,8 @@ function takeComposition(cell: HTMLElement) {
   // it only as the page's selection comes into it (Chrome on Linux: the keys
   // after an arrow moved the choice came as plain letters). The cell, taking
   // text now, would draw that selection as a caret blinking at its start (Chrome
-  // and the Windows app's Edge, after Enter, Escape or an arrow): it draws
-  // none, as Notion's chosen cell shows its ring alone, the focus on its page
-  // (seen 2026-12-07 in Chrome at 1440 in two tabs at different times and in
-  // Notion's Windows app, looked at after the key only).
+  // and the Windows app's Edge, after Enter, Escape or an arrow): it draws none,
+  // a chosen cell showing its ring alone, the focus on its page.
   cell.dataset.cellTakesText = "";
   window.getSelection()?.collapse(cell, 0);
   const shown = cell.querySelector<HTMLElement>(":scope > [data-cell-editor]");

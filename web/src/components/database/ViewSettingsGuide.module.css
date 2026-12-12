@@ -1,0 +1,37 @@
+/* A settings row that opens the guide: its words in the settings' grey. */
+a.greyRow {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+/* The last row of a settings window that ends as a menu does, 4 over its foot. */
+.menuEnd {
+  margin-bottom: -4px;
+}
+
+/* The guide's row 16 under a blue button: the settings' own inset, 28px
+   high, its 20px circled "?" 8 in and its words 8 after it, both grey. */
+.underButton {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  margin: 16px 0 0;
+  padding-inline: 8px;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 16.8px;
+}
+
+/* In the settings' list, whose rows stand a pixel apart, the 16 counts that pixel. */
+.underButton.inSettingsList {
+  margin-top: 15px;
+}
+
+.underButton:hover,
+.underButton:focus-visible {
+  background: var(--bg-hover);
+  outline: none;
+}

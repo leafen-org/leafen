@@ -1,0 +1,26 @@
+/* The questions about a synced block — a copy's unsync, an original's
+   unsync from all its copies or its delete — draw their line 14/20
+   under the 16/24 question, 6px from it and 14px over the first answer, as
+   the card's own line stands at 16/24. */
+.detailSm.detailSm {
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* Blue words on a blue outline, tinted blue under the pointer. */
+.blueAction.blueAction {
+  --blue-action-border: rgba(0, 118, 217, 0.204);
+  border-color: var(--blue-action-border);
+  color: var(--accent-blue);
+}
+:global([data-theme="dark"]) .blueAction.blueAction {
+  --blue-action-border: rgba(67, 155, 255, 0.239);
+}
+@media (hover: hover) {
+  .blueAction.blueAction:hover:not(:disabled) {
+    background: var(--accent-blue-tint);
+  }
+}
+.blueAction.blueAction:focus-visible:not([data-pointer-focus]) {
+  background: var(--accent-blue-tint);
+}

@@ -8,7 +8,7 @@ import { returnToLocalProfile } from "@/lib/profileSwitch";
  * (FirstInstall). It is offered once the app says there is somewhere to go
  * back to (deviceToReturnTo) — none on a computer whose organization named
  * the server and that serves nothing itself, where the way back led to the
- * same sign-in (2026-11-14).
+ * same sign-in.
  */
 export function useWayBackToDevice(offered: boolean): { leave?: () => void; toStart: boolean } {
   const [there, setThere] = useState(false);

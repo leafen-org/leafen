@@ -6,7 +6,7 @@ import (
 )
 
 // The view language of notion-create-view and notion-update-view, as Notion's
-// MCP takes it (notion://docs/view-dsl-spec, read 2026-11-04): directives
+// MCP takes it (notion://docs/view-dsl-spec): directives
 // separated by semicolons or new lines, property names in double quotes,
 // keywords in any case. This file reads the words; mcp_view_configure.go does
 // what they say.

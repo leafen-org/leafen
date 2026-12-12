@@ -2,19 +2,17 @@ import { FormulaDate, type FormulaValue } from "./formulaSyntax";
 import { parseFormulaDate } from "./formulaDates";
 import { toText } from "./formulaValues";
 
-// sort() orders a list's items by their keys — the value its expression gives
-// each, or each item itself — as Notion's does (seen 2026-11-19 through its
-// API, 48 lists): the lowest first, equal keys kept in their order; numbers by
-// number, dates by time and false before true while every key is one of
-// those; any other mix by its keys' text, an empty one ("", nothing, an empty
-// list) last, the rest as a person reads them — letters alike whatever their
-// case or accent ("a", "B", "b", "C"; "e", "é", "f"), an upper case before
-// its lower ("B" before "b"), the numbers in them by their worth ("x2", "X3",
-// "x10"; "1.2", "1.5", "1.10"), and spaces and marks before digits and digits
-// before letters ("a b", "a-b", "ab"). Text reads in the viewer's language,
-// as Notion's screen reads it ("가", "나", "A", "b" in Korean, seen 2026-11-19)
-// where its API reads English ("A", "b", "가", "나"), as the server does
-// (database_formula_each_item.go).
+// sort orders a list's items by their keys — the value its expression gives
+// each, or each item itself —: the lowest first, equal keys kept in their
+// order; numbers by number, dates by time and false before true while every
+// key is one of those; any other mix by its keys' text, an empty one ("",
+// nothing, an empty list) last, the rest as a person reads them — letters
+// alike whatever their case or accent ("a", "B", "b", "C"; "e", "é", "f"), an
+// upper case before its lower ("B" before "b"), the numbers in them by their
+// worth ("x2", "X3", "x10"; "1.2", "1.5", "1.10"), and spaces and marks before
+// digits and digits before letters ("a b", "a-b", "ab"). Text reads in the
+// viewer's language ("가", "나", "A", "b" in Korean) where its API reads English
+// ("A", "b", "가", "나"), as the server does (database_formula_each_item.go).
 
 const collators = new Map<string, Intl.Collator>();
 

@@ -50,7 +50,7 @@ const MoveToDialog = lazyScreen(() => (
 /** No database chosen alone: the changes it would take read nothing. */
 const NO_DATABASE: InlineDatabaseRowData = { containerId: "", pageId: "", workspaceId: "", title: "", favorite: false, revision: 0 };
 
-/** Notion's icon picker is this wide, under the bar's "…" (seen 2026-10-07). */
+/** The icon picker is this wide, under the bar's "…". */
 const PICKER_WIDTH = 408;
 const RENAME_WIDTH = 380;
 
@@ -67,13 +67,13 @@ export type LibraryPageActions = {
 };
 
 /**
- * The chosen pages' bar, as Notion's library (seen 2026-10-07): "N개 선택됨",
+ * The chosen pages' bar: "N개 선택됨",
  * which clears the choice, in the favorites and the private pages "즐겨찾기
  * 상단으로 이동" or "개인 페이지 상단으로 이동" and, among the favorites, a
- * struck star that takes them out (seen 2026-11-16), "휴지통으로 이동" and "…", whose menu
+ * struck star that takes them out, "휴지통으로 이동" and "…", whose menu
  * (`LibrarySelectionMenu`) opens the icon picker, the rename box and "옮기기"
  * where it was. Delete moves the chosen pages to the trash, a database among
- * them asking first, and Escape clears the choice, as Notion's. A database a
+ * them asking first, and Escape clears the choice. A database a
  * page's body holds, listed once opened alone, takes them as its sidebar
  * row's menu does (useInlineDatabaseChanges, libraryDatabaseChanges.ts).
  */
@@ -100,14 +100,14 @@ export function LibrarySelectionBar({
   hrefOf: (page: Page) => string;
   onOpenPage: (page: Page, newTab: boolean) => void;
   onClear: () => void;
-  /** Chooses these rows again: the rows moved, once their notice's "실행 취소" takes the move back, as Notion's library does. */
+  /** Chooses these rows again: the rows moved, once their notice's "실행 취소" takes the move back. */
   onChoose?: (ids: readonly string[]) => void;
   /** A row's right click: the menu opens at that point. */
   menuRequest?: { x: number; y: number; at: number; pressed?: boolean; beside?: { left: number; right: number; top: number; bottom: number } } | null;
   onMenuRequestTaken?: () => void;
 }) {
   const { t } = useTranslation(["library", "rowMenu", "common", "blockHandle"]);
-  const { notify } = useProductToast();
+  const { notify, dismissMessage } = useProductToast();
   const access = usePageActionAccessReader();
   // Opened from the row itself (its handle or a right click), the menu also
   // carries the view's "… 상단으로 이동", which the bar has as its own button.
@@ -137,7 +137,7 @@ export function LibrarySelectionBar({
   const accessIds = chosen.map((page) => aloneById.get(page.id)?.pageId ?? page.id);
   const idsKey = accessIds.join("\u0000");
   const editable = pagesChosen.every((page) => !rowPageIds.has(page.id));
-  // A full-page database and one opened alone are two kinds, as Notion's "블록 2개" says.
+  // A full-page database and one opened alone are two kinds.
   const kinds = new Set(chosen.map((page) => (aloneById.has(page.id) ? "alone" : page.kind === "database" ? "database" : "page")));
   const kind: LibrarySelectionKind = kinds.size > 1 ? "mixed" : kinds.has("page") ? "page" : "database";
   const canEdit = useSyncExternalStore(access.subscribe, () => accessIds.every((id) => access.canEdit(id)), () => false);
@@ -195,7 +195,7 @@ export function LibrarySelectionBar({
       // Delete pressed right after choosing waits for the access read the bar's button waits for.
       const allowed = await Promise.all(accessIds.map((id) => access.read(id).catch(() => false)));
       if (!allowed.every(Boolean)) return;
-      // Databases ask first, as Notion's library does (seen 2026-11-16, two ways): one as its
+      // Databases ask first: one as its
       // sidebar row's "휴지통으로 이동" asks (with its sprints), several once for their sources;
       // those opened alone with the rest, their blocks leaving their pages (trashDatabasesAlone).
       const databases = pagesChosen.filter((page) => page.kind === "database");
@@ -228,8 +228,8 @@ export function LibrarySelectionBar({
     }
   }
 
-  // Delete takes the chosen pages to the trash and Escape lets them go, as
-  // Notion's, unless a field, a menu or a window has the key.
+  // Delete takes the chosen pages to the trash and Escape lets them go,
+  // unless a field, a menu or a window has the key.
   const keysOpen = !menu && !icon && !rename && !move && !databaseChanges.renaming;
   useEffect(() => {
     if (!keysOpen) return undefined;
@@ -251,8 +251,7 @@ export function LibrarySelectionBar({
 
   function changeIcon(change: PagePresentationChange, pages: readonly Page[] = chosen) {
     setIcon(null);
-    // The choice stays, one row or several given an icon or none, as Notion's
-    // (seen 2026-12-08 in Chrome, two tabs at different times).
+    // The choice stays, one row or several given an icon or none.
     if (singleAlone) {
       databaseChanges.changeIcon(change);
       return;
@@ -261,14 +260,18 @@ export function LibrarySelectionBar({
       .catch((error: unknown) => sayPageChangeFailure(notify, error, t("rowMenu:toast.couldntChangeIcon")));
   }
 
-  // Archived, it says so with "보관 취소", which puts them all back; the choice stays, as Notion's (seen 2026-12-08).
+  // Archived, it says so at the press with "보관 취소", which puts them all back once
+  // the writes land; the choice stays; a refusal takes the notice back.
   async function archiveChosen(archiving: boolean, pages: readonly Page[] = pagesChosen, databases = alone) {
+    // The databases show it from the press too, beside the pages (archiveDatabasesAlone).
+    const writing = Promise.all([eachPage({ isArchived: archiving }, pages),
+      databases.length > 0 ? archiveDatabasesAlone(session, databases, archiving, productPages?.inlineDatabases) : null]);
+    const said = t("rowMenu:toast.archivedPage");
+    if (archiving) notify(said, "success", { label: t("rowMenu:actions.unarchive"), onClick: () => void writing.then(() => archiveChosen(false, pages, databases), () => undefined) });
     try {
-      // The databases show it from the press too, beside the pages (archiveDatabasesAlone).
-      await Promise.all([eachPage({ isArchived: archiving }, pages),
-        databases.length > 0 ? archiveDatabasesAlone(session, databases, archiving, productPages?.inlineDatabases) : null]);
-      if (archiving) notify(t("rowMenu:toast.archivedPage"), "success", { label: t("rowMenu:actions.unarchive"), onClick: () => void archiveChosen(false, pages, databases) });
+      await writing;
     } catch (error) {
+      if (archiving) dismissMessage(said);
       sayPageChangeFailure(notify, error, t(archiving ? "rowMenu:toast.couldntArchivePage" : "rowMenu:toast.couldntUnarchivePage"));
     }
   }
@@ -330,10 +333,8 @@ export function LibrarySelectionBar({
   }
 
   // The menu's foot counts the chosen rows' titles, not their bodies, as a
-  // database view's row menu does (rowMenuFoot) — Notion's library, seen
-  // 2026-11-16 at 1440: "w1393 셈 하나 둘" over seven words of body is
-  // "4개의 단어, 12자", it and "w1387 resize probe" "7개의 단어, 30자".
-  // A database's title is not counted, as Notion's (seen 2026-12-08: a page and a database, the page's words alone).
+  // database view's row menu does (rowMenuFoot).
+  // A database's title is not counted.
   const titled = chosen.filter((page) => page.kind !== "database");
   const stats = rowMenuDocumentStats(titled.map((page) => page.title), titled.length);
   const counts = titled.length > 0 ? wordAndCharacterCounts(stats.words, stats.characters, t) : undefined;
@@ -367,7 +368,7 @@ export function LibrarySelectionBar({
           aria-expanded={menu !== null} data-library-selection-more
           onClick={(event) => {
             const button = event.currentTarget.getBoundingClientRect();
-            // Opened at the pointer, as Notion's; from the keyboard, under the button.
+            // Opened at the pointer; from the keyboard, under the button.
             setMenu({ x: inlineStartX(button, 0, event.currentTarget), y: event.clientY || button.bottom, button });
           }}>
           <DotsHorizontal size="regular" aria-hidden="true" />
@@ -389,8 +390,7 @@ export function LibrarySelectionBar({
             // A workspace emoji added here is kept with the first page.
             uploadTarget: { workspaceId, pageId: accessIds[0] ?? "" },
             // Its tabs are the emoji and the icons alone, no upload, for one page or several, pages or databases, and
-            // "제거" takes every chosen row's icon away while one has an icon, as Notion's library (seen 2026-12-08 in
-            // Chrome, two tabs at different times).
+            // "제거" takes every chosen row's icon away while one has an icon.
             ...(single ? { current: single } : {}),
             onRemove: chosen.some((page) => hasExplicitPageIcon(page)) ? () => changeIcon({ icon: "", iconType: "none" }) : undefined,
           }} />

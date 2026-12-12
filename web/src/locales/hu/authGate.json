@@ -93,7 +93,7 @@
   "setupTitle": "Üdvözöljük a Leafenben",
   "setupBody": "Válaszd ki a neved, és máris kezdhetsz. Elsőként te felügyeled ezt a Leafent.",
   "setupBodyCode": "Válaszd ki a neved, add meg a beállítási kódot, és kész. Elsőként te felügyeled ezt a Leafent.",
-  "setupBackupsOff": "Az ütemezett biztonsági mentések egyelőre ki vannak kapcsolva: miután belépett, kapcsolja be őket a Beállítások → Szerver → Biztonsági mentések menüben.",
+  "setupBackupsOff": "Az ütemezett biztonsági mentések egyelőre ki vannak kapcsolva: ha beléptél, kapcsold be őket a Szerveradminisztráció → Biztonsági mentések alatt.",
   "setupCode": "Beállítási kód",
   "setupCodeRequired": "Add meg a beállítási kódot.",
   "setupCta": "Folytatás",
@@ -107,6 +107,13 @@
   "passwordMismatch": "A két jelszó nem egyezik.",
   "changePasswordCta": "Jelszó módosítása és tovább",
   "signOutInstead": "Kijelentkezés",
+  "authorizationFailed": {
+    "title": "Nem sikerül csatlakoztatni az alkalmazást",
+    "client": "Az alkalmazás nem küldött kliens-azonosítót, vagy olyat, amely nincs regisztrálva ezen a szerveren. Szólj az alkalmazás fejlesztőjének.",
+    "redirect": "Hiányzik a visszatérési cím, amelyet az alkalmazás kért, vagy nem az alkalmazáshoz regisztrált cím. Szólj az alkalmazás fejlesztőjének.",
+    "capacity": "Ezen a szerveren most nincs hely új ügynökalkalmazásnak. Próbáld újra később, vagy kérdezd meg a szerver adminisztrátorát.",
+    "cancel": "Mégse"
+  },
   "notionConsent": {
     "titlePending": "Alkalmazás csatlakoztatása",
     "title": "{{client}} csatlakoztatása",
@@ -195,7 +202,7 @@
     "later": "Később",
     "open": "Megnyitás"
   },
-  "serverAdminSeesAll": "A szerver rendszergazdái mindent láthatnak a szerveren.",
+  "serverAdminSeesAll": "A szerver adminisztrátorai kezelik a fiókokat és a bejelentkezést, és biztonsági mentést készítenek az egész szerverről.",
   "deviceCodeTitle": "Bejelentkezés kóddal",
   "deviceCodeHint": "Bejelentkezett eszközön az oldalsávon válaszd a munkaterület nevét → Eszköz hozzáadása, hogy kódot és QR-kódot kapj.",
   "deviceCodeNoDevice": "Nincs bejelentkezett eszköz?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "A szerver a következő indításakor a visszaállított tartalommal nyílik meg. Zárd be a szervert vagy az alkalmazást, majd nyisd meg újra. Amikor újra elérhető, ez a böngésző a szerver tulajdonosának fiókjaként lép be.",
   "setupRestoreManualApp": "A szerver a következő indításkor a visszaállított tartalommal nyílik meg. Zárd be az alkalmazást, majd nyisd meg újra. Amikor újra elindul, ez az alkalmazás a szerver tulajdonosának fiókjával lép be.",
   "setupRestoreClosed": "Ez a szerver már be van állítva. Jelentkezz be.",
+  "setupRestoreRefusedAtStart": "A biztonsági mentést nem sikerült visszaállítani: amikor a szerver újraindult, ez a verzió nem tudta megnyitni a mentés adatait, ezért semmi sem állt vissza. Válassz másik mentést, vagy állítsd be a szervert mentés nélkül.",
   "setupRestoreFolderUnreadable": "Nem sikerült beolvasni azt a mappát. Ellenőrizd a teljes elérési útját.",
   "setupRestoreFolderUnreadableContainer": "Nem sikerült beolvasni azt a mappát. Ez a kiszolgáló konténerben fut, ezért nem tudja olvasni ennek a számítógépnek a mappaútvonalát. Adj meg egy útvonalat a {{folder}} alatt, a biztonsági mentésekhez csatolt helyen.",
   "setupRestoreFolderUnreadableDevice": "Nem sikerült beolvasni a mappát. Válassza ki újra.",

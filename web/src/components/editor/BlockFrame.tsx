@@ -15,7 +15,7 @@ import { dropTextRangeIn, editorRootOf } from "./editorScope";
 import { SyncedMirror } from "./syncedBlockContext";
 import { nextBlockSelection } from "./editorSelectionModel";
 import { spanBlockSelection } from "./blockSelectionKeyboard";
-import { chosenPlace, placeChoice } from "./blockOccurrences";
+import { chosenPlace, occurrenceBlockId, placeChoice } from "./blockOccurrences";
 import { caretBlockIn, usePageTakesPress } from "./caretShiftPress";
 import type { BlockItemProps, EditorSelection } from "./editorRuntimeTypes";
 import type { BlockRun } from "./blockRun";
@@ -29,8 +29,10 @@ import { BlockCommentAdd, leaveBlockEnd, offersCommentAdd, placeBlockMarks, trac
 import { usePageBlockHalo } from "@/lib/pageBlockHalo";
 import { useBlockFlash } from "@/lib/blockFlash";
 import { useBlockLongPress } from "./useBlockLongPress";
+import { drawnBlockColor } from "./blockMenuShape";
 import { placeCaretInCellBox } from "./simpleTableClipboard";
 import { useNativeTiptapUi } from "./nativeTiptapReactContext";
+import { textRangeRunsThrough } from "./textRangeHeld";
 import styles from "./editorStyles.generated.module.css";
 
 // A row the keys' focus is in shows its handles (data-keys-within on them).
@@ -54,8 +56,7 @@ function ownText(group: HTMLElement) {
  * about half a second for a toggle of 30,000 lines).
  */
 function textRangeThrough(group: HTMLElement | null) {
-  const range = group ? document.getSelection() : null;
-  return Boolean(group && range && !range.isCollapsed && range.rangeCount && range.getRangeAt(0).intersectsNode(group));
+  return !!group && textRangeRunsThrough(group);
 }
 
 /**
@@ -124,7 +125,7 @@ export function BlockFrame({
   const flashTurn = useBlockFlash(block.id);
   const suggestionsOnly = discussionKind === "suggestion";
   // A line with no discussion offers "💬+" at its end to whoever may comment
-  // on the page, as Notion's (seen 2026-11-12); one with a mark or a card
+  // on the page; one with a mark or a card
   // there offers none.
   const offersComment = !mirrored && !fixed && Boolean(adapter.session) && (adapter.database.canComment ?? !adapter.readOnly)
     && offersCommentAdd(block) && markCount === 0 && reactionThreads.length === 0;
@@ -141,21 +142,21 @@ export function BlockFrame({
   function select(event: MouseEvent<HTMLDivElement>) {
     if (fixed) return;
     // A right press on a chosen block keeps the chosen blocks for its menu
-    // (openMenu), which works on all of them, as Notion's (seen 2026-11-13:
-    // three chosen, a right click on the divider among them opened "블록 3개").
+    // (openMenu), which works on all of them (three chosen, a right click on
+    // the divider among them opens "블록 3개").
     if (event.button !== 0 && selection.has(block.id)) return;
     if (event.target instanceof Element && event.target.closest("[data-rt-editable],button,input,a")) return;
     // A press in a block's own panel — a button's settings — is the panel's: its message box takes the caret where
-    // pressed and its room chooses nothing, as Notion's (seen 2026-11-21 in a page's button, a letter typed after).
+    // pressed and its room chooses nothing (a page's button: a letter typed after goes in the message).
     if (event.target instanceof Element && event.target.closest("[data-block-panel]")) return;
-    // A press in an inline database works its cells, views and menus, as
-    // Notion's, and leaves the block unselected; its handle selects it, and
+    // A press in an inline database works its cells, views and menus and
+    // leaves the block unselected; its handle selects it, and
     // Shift with the caret in the page's text the blocks up to it (below).
     if (pressedInDatabase.current || (event.target instanceof Element && event.target.closest("[data-inline-database-wrapper]"))) return;
     // A click in an editor inside this block is that editor's.
     if (editorRootOf(event.target) !== editorRootOf(event.currentTarget)) return;
     // The innermost block pressed is the one chosen — a picture nested under a
-    // line, not the line — as Notion's (seen 2026-11-07); the press reaches the
+    // line, not the line; the press reaches the
     // blocks around it after, and a column's gap still chooses its columns.
     // Off a framed block's own box — beside an embed's frame, under its
     // handles — it is the block that one stands in that is pressed, and on
@@ -166,10 +167,9 @@ export function BlockFrame({
     if (inner && inner !== event.currentTarget && !(inner instanceof HTMLElement && inner.dataset.blockType === "column")) return;
     // A press in a simple table cell's room past its text — under a short
     // cell's line in a row another cell makes taller — puts the caret at the
-    // end of that cell's text and chooses nothing, as Notion's (seen
-    // 2026-12-03 in two tabs, a letter typed after: pressed under the text's
-    // end and at the room's start corner). It chose the whole table, and the
-    // letters typed next went nowhere.
+    // end of that cell's text and chooses nothing (pressed under the text's
+    // end or at the room's start corner, a letter typed after goes there). It
+    // chose the whole table, and the letters typed next went nowhere.
     const cellRoom = !adapter.readOnly && event.button === 0 && !(event.shiftKey || event.metaKey || event.ctrlKey || event.altKey)
       && event.target instanceof Element ? event.target.closest("[data-native-table-cell]") : null;
     if (cellRoom) {
@@ -189,11 +189,11 @@ export function BlockFrame({
     // bullet or number, in the room above or below it — puts the caret in its
     // text, nearest the tap; the block is chosen from its own ways, its
     // handle and its menu (2026-11-09: a tap on the 6px past a line's end on
-    // a phone chose the block). The mouse's click there chooses it, as
-    // Notion's (seen 2026-11-09 in Chrome). On a phone a bullet or number
-    // tapped with the keyboard down puts nothing down and raises no keyboard,
-    // as Notion's Android app (seen 2026-11-21 on a Galaxy A90, twice;
-    // with the keyboard up the caret goes to the line's start, as here).
+    // a phone chose the block). The mouse's click there chooses it. On a phone
+    // a bullet or number tapped with the keyboard down puts nothing down and
+    // raises no keyboard, so a tap meant to read doesn't open the keyboard
+    // over the page (with the keyboard up the caret goes to the line's start,
+    // as here).
     if (pressedByFinger()) {
       const text = ownText(event.currentTarget);
       if (text) {
@@ -205,17 +205,22 @@ export function BlockFrame({
     }
     // Shift with the caret or words in another block chooses the blocks from
     // there to this one, as a Shift+press in this one's text does
-    // (nativeTiptapProductKeys; Notion's, seen 2026-11-11).
+    // (nativeTiptapProductKeys); ⌘⇧ chooses that
+    // block and this one alone, and with blocks chosen takes this one in or
+    // out of them, as in its text (blockChoiceTogglePress).
+    const toggle = event.shiftKey && (event.metaKey || event.ctrlKey);
     const caretBlock = event.shiftKey && !selection.size ? caretBlockIn(editorRootOf(event.currentTarget)) : null;
-    const span = caretBlock && caretBlock !== occurrence ? spanBlockSelection(adapter.graph, caretBlock, occurrence, null, adapter.pageId) : null;
+    const span = caretBlock && caretBlock !== occurrence ? toggle ? { selection: new Set([occurrenceBlockId(caretBlock), block.id]),
+      places: [[occurrenceBlockId(caretBlock), caretBlock], [block.id, occurrence]] as const }
+      : spanBlockSelection(adapter.graph, caretBlock, occurrence, null, adapter.pageId) : null;
     const orderedIds = adapter.graph.blocks.map((candidate) => candidate.id);
     if (span && span.selection.size > 1) setSelection(placeChoice(span.selection, span.places));
     else setSelection((current) => {
-      const next = nextBlockSelection(current, block.id, { additive: event.metaKey || event.ctrlKey, range: event.shiftKey }, orderedIds);
+      const next = nextBlockSelection(current, block.id, { additive: event.metaKey || event.ctrlKey, range: event.shiftKey && !toggle }, orderedIds);
       return next.size === 1 && next.has(block.id) ? placeChoice(next, [[block.id, occurrence]]) : next;
     });
     // Chosen, it leaves no caret: the engine's press would keep the keys that
-    // are the chosen block's (Tab, ⌘/, ⌫), as Notion's press doesn't (seen 2026-11-04),
+    // are the chosen block's (Tab, ⌘/, ⌫), which a press shouldn't,
     // and no text range where an IME's syllable would go (2026-11-05). The
     // caret goes with the press and its release themselves, not after them: a
     // letter typed as the press ended went to the caret the browser had put
@@ -254,14 +259,13 @@ export function BlockFrame({
   // blocks when it is one of them; buttons and fields keep the browser's own
   // menu, and a part that opened its own menu (a dashboard widget's, a
   // row's) keeps the press. A link the block draws opens its block menu, on
-  // its words and beside them, as Notion's (seen 2026-10-31 on a page block;
-  // 2026-11-13 on a contents row, a breadcrumb's page, a bookmark's card and
-  // a file's name); one in a database keeps the browser's. So does a block's
-  // own text, its links in it and beside its words too, chosen or not: there
-  // the browser's or the app's text menu (spelling, cut, copy, paste, look
-  // up) opens, as Notion's (seen 2026-11-08 in its app and on the web;
-  // 2026-11-13 on one and on several chosen blocks, which the press lets go
-  // of — Editor's pointed).
+    // its words and beside them (a page block, a contents row, a breadcrumb's
+    // page, a bookmark's card and a file's name); one in a database keeps the
+    // browser's. So does a block's own text, its links in it and beside its
+    // words too, chosen or not: there the browser's or the app's text menu
+    // (spelling, cut, copy, paste, look up) opens, on the web and in the app
+    // alike, on one chosen block or several, which the press lets go of —
+    // Editor's pointed.
   function openMenu(event: MouseEvent<HTMLDivElement>) {
     if (adapter.readOnly || fixed || mirrored || event.defaultPrevented) return;
     if (event.target instanceof Element && event.target.closest("button,input,select,textarea,[data-inline-database-wrapper] a")) return;
@@ -274,9 +278,10 @@ export function BlockFrame({
   }
 
   // A finger resting on a block with no text of its own — a file's or a
-  // PDF's row, a picture's frame — opens its menu there, as a right click does.
+  // PDF's row, a picture's frame, a tablet's page line — opens its menu there, as a right click does.
+  const holdsMenu = !adapter.readOnly && !fixed && !mirrored;
   const longPress = useBlockLongPress({
-    enabled: !adapter.readOnly && !fixed && !mirrored,
+    enabled: holdsMenu,
     inner: (target, group) => target.closest(`.${styles.blockGroup}`) === group && !ownText(group),
     open: (point, group) => {
       setSelection(chooseHere);
@@ -290,19 +295,22 @@ export function BlockFrame({
       data-suggested-by={typeof block.content.suggestionId === "string" && block.content.suggestionId ? block.content.suggestionId : undefined}
       // Its choice marks it (data-selected, data-hides-text) from ChosenWash.
       data-depth={depth} data-block-type={block.type} data-run={run}
+      // Its long press is its own, which its page line's style reads (EditorPageLinks.module.css).
+      data-holds-menu={holdsMenu ? "" : undefined}
       role="group" aria-label={blockItemText("block.aria", { type: blockTypeLabel(block.type) })} onMouseDown={select}
       onPointerDownCapture={(event) => { pressedInDatabase.current = event.target instanceof Element && event.target.closest("[data-inline-database-wrapper]") !== null; }}
       onContextMenu={openMenu} {...longPress}>
       <div ref={row} className={styles.blockRow} data-type={block.type} role="group" onPointerMove={trackBlockEnd} onPointerLeave={leaveBlockEnd}>
-        {/* A column group has no handle of its own, only the blocks in its columns, as Notion's (seen 2026-10-11). */}
-        {!adapter.readOnly && !fixed && block.type !== "column_list" ? <BlockHandle adapter={adapter} block={block} selection={selection} row={row}
+        {/* A column group has no handle of its own, only the blocks in its columns;
+            its menu and move window open from the keys and a right press as any block's do, from one never seen. */}
+        {!adapter.readOnly && !fixed ? <BlockHandle adapter={adapter} block={block} selection={selection} row={row} unseen={block.type === "column_list"}
           onSelect={() => setSelection(chooseHere)} onRelease={() => setSelection(current => current.size ? new Set() : current)} /> : null}
         {/* A page the reader can't change (locked) keeps a short handle in the app; a published page has none. */}
         {adapter.readOnly && adapter.session && !fixed && block.type !== "column_list" ? <ReadOnlyBlockHandle adapter={adapter} block={block} row={row} onSelect={() => {
           setSelection(placeChoice(new Set([block.id]), [[block.id, occurrence]]));
         }} /> : null}
         <div className={styles.blockBody}
-          data-block-color={typeof block.content.color === "string" ? block.content.color : undefined}>
+          data-block-color={drawnBlockColor(block)}>
           {children}
         </div>
         {offersComment ? <BlockCommentAdd row={row} adapter={adapter} block={block} onComment={() => {
@@ -310,10 +318,10 @@ export function BlockFrame({
           setSelection((current) => current.size ? new Set() : current);
           commentOnOwnBlock(adapter, block);
         }} /> : null}
-        {/* The block's marks stand just past the text column's right edge, as
-            Notion's "💬 1" and "☺ 1" do (seen 2026-11-06), the discussions'
+        {/* The block's marks stand just past the text column's right edge
+            ("💬 1" and "☺ 1"), the discussions'
             mark drawn and named by their kind (useBlockDiscussionKind); a reaction shows
-            the outline face whatever emoji was picked (seen 2026-11-09). A
+            the outline face whatever emoji was picked. A
             mark keeps the focus as its card opens (CommentsPanel), so it says
             it has the card open, for Escape there or a press on it to close it (overlayLayer, openerPress.ts). */}
         {!mirrored && (markCount > 0 || reactionThreads.length > 0) ? (
@@ -344,9 +352,9 @@ export function BlockFrame({
         ) : null}
       </div>
       {/* A block indents its children from its own start (EditorBlocks.module.css):
-          one set to a direction, as Notion's (seen 2026-10-02), and one that
-          finds it from its words, by them (seen 2026-11-11: an Arabic list
-          item's children in from the right in a left-to-right app); each
+          one set to a direction, and one that finds it from its words, by
+          them (an Arabic list item's children in from the right in a
+          left-to-right app); each
           keeps its own direction (blockChildrenDirection). */}
       {nested ? (
         <div className={styles.children} data-direction={blockChildrenDirection(block)}>{nested}</div>

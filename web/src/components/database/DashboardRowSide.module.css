@@ -22,8 +22,8 @@
   position: relative;
 }
 
-/* Both moves in one 24×44 pill, as Notion's two 24×22 halves round at their
-   outer ends, each holding a 20 round button 2 in from its end. */
+/* Both moves in one 24×44 pill, two 24×22 halves round at their outer
+   ends, each holding a 20 round button 2 in from its end. */
 .movePair {
   display: flex;
   flex-direction: column;
@@ -50,8 +50,7 @@
   outline: none;
 }
 
-/* "드래그": a 24×30 pill over the middle of the moves, under them, as Notion's
-   (seen 2026-11-15: centred on the buttons, unseen until the pointer is on it). */
+/* "드래그": a 24×30 pill over the middle of the moves, under them. */
 .drag {
   position: absolute;
   top: 50%;

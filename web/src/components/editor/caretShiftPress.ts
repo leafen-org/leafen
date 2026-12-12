@@ -27,9 +27,8 @@ let taken: string | null = null;
  * Shift and a press on an inline database's item or row while the page's
  * text around it holds the caret (or words in one block) is the page's: it
  * chooses the page's blocks from the caret's through the database's
- * (BlockFrame), and the view chooses nothing and opens nothing, as Notion's
- * (seen 2026-11-25 in Chrome, two tabs at different times: a list's row, a
- * gallery's card, a table's cell); not a view's tab or tool. A view's own
+ * (BlockFrame), and the view chooses nothing and opens nothing (a list's
+ * row, a gallery's card, a table's cell); not a view's tab or tool. A view's own
  * text being written in (a timeline table's name written in place, behind
  * the view's uneditable frame) holds no caret of the page's.
  * Read as the press begins, before the press moves the caret.

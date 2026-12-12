@@ -8,12 +8,12 @@ import styles from "./PhoneCalendarMonth.module.css";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A phone's calendar, as Notion's (seen 2026-11-03 and 11-04 at 375px): the
- * month's name with "‹ 오늘 ›" on one row, the weekdays, then a week to a
- * row of numbers — a dot under a day something falls on, today in a red
- * circle, other months' days gray — and no cards. Pressing a day opens the
- * whole screen on it: "‹ day ›" and "완료", its items in the order they
- * start — a timed one under its time — then "+ 새 항목".
+ * A phone's calendar (at 375px): the month's name with "‹ 오늘 ›" on one
+ * row, the weekdays, then a week to a row of numbers — a dot under a day
+ * something falls on, today in a red circle, other months' days gray — and
+ * no cards. Pressing a day opens the whole screen on it: "‹ day ›" and
+ * "완료", its items in the order they start — a timed one under its time —
+ * then "+ 새 항목".
  */
 export function PhoneCalendarMonth({
   title, weekdays, weeks, month, previousLabel, nextLabel, rowsOn, rowTitle, rowDate, dayLabel, fullDayLabel,

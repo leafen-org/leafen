@@ -1,18 +1,16 @@
 // Korean copy writes English "page" as "페이지" inside sentences and
-// "{{name}}님" without a space (2026-10-16) but where Notion's same line spaces
-// it (SPACED_AS_NOTION), and a renamed word keeps a
+// "{{name}}님" without a space (2026-10-16) but on the lines that space it
+// (NAME_SPACED), and a renamed word keeps a
 // particle that fits it (2026-10-17: "멤버이", "워크스페이스으로" left by a
 // rename). Which word stands for which thing is docs/screen-words.md's,
 // checked by scripts/check-screen-words.mjs.
-// Statements end in "-습니다" as most of Notion's Korean does — questions and
-// asks keep "-시겠어요?" and "-하세요" — and a particle after a value only known
-// on screen is written as the pair the screens show, as Notion's ("{{title}}을(를)",
-// lib/koreanParticles.ts, 2026-11-17); a value is quoted “ ” (2026-10-19).
+// Statements end in "-습니다" — questions and asks keep "-시겠어요?" and
+// "-하세요" — and a particle after a value only known on screen is written
+// as the pair the screens show ("{{title}}을(를)", lib/koreanParticles.ts,
+// 2026-11-17); a value is quoted “ ” (2026-10-19).
 // A line let off a rule below is one whose short name or particle stays as
-// Notion's same line writes it; the long lines once let off as Notion's
-// words are Leafen's own since 2026-11-21 and follow the rules, and a line
-// named below that no longer breaks the rule it is let off fails the check,
-// so the lists hold only what they still excuse.
+// it is written; a line named below that no longer breaks the rule it is let
+// off fails the check, so the lists hold only what they still excuse.
 import { readdirSync, readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -28,21 +26,18 @@ const rules = [
   [/"\{\{\w+\}\}"/u, 'quote a value with “ ”'],
 ]
 
-// A copy to the clipboard says "… 복사됨", as Notion's "링크 복사됨" does
-// (2026-10-26: "복사됨", "복사했습니다", "링크를 복사했습니다.", "복사함" and "복사 완료" for
+// A copy to the clipboard says "… 복사됨", as "링크 복사됨" does (2026-10-26:
+// "복사됨", "복사했습니다", "링크를 복사했습니다.", "복사함" and "복사 완료" for
 // the same thing); the import's finished line copies a workspace, not to the
-// clipboard, and a property's copy button says Notion's own "속성 복사 완료"
-// word for word (seen 2026-11-03), as do a block's "클립보드에 블록 링크 복사
-// 완료" and the chosen blocks' "링크 복사 완료" (seen 2026-11-06), and a code
-// block's copy toast "코드 복사 완료" (seen 2026-11-07), and the clipboard
-// snackbars for a link and a page's contents, "링크 복사 완료" and "페이지 내용 복사
-// 완료" (Notion's language file, read 2026-11-08), and a view's "보기 링크 복사
-// 완료" (seen 2026-11-09), an MCP token page's copy "클립보드에 토큰 복사
-// 완료" (seen 2026-11-09), a teamspace's "초대 링크 복사" "링크 복사 완료"
-// (seen 2026-11-09), and an image block's "이미지 복사" "클립보드에 이미지 복사
-// 완료" (seen 2026-11-11), and a connection's share window's "링크 복사", whose
-// snackbar is the same "링크 복사 완료" (Notion's developer screen code,
-// 2026-11-16 collection).
+// clipboard, and the lines listed below keep "… 복사 완료": a property's copy
+// button's "속성 복사 완료", a block's "클립보드에 블록 링크 복사 완료" and
+// the chosen blocks' "링크 복사 완료", a code block's copy toast "코드 복사
+// 완료", the clipboard snackbars for a link and a page's contents, "링크 복사
+// 완료" and "페이지 내용 복사 완료", a view's "보기 링크 복사 완료", an MCP
+// token page's copy "클립보드에 토큰 복사 완료", a teamspace's "초대 링크
+// 복사" "링크 복사 완료", an image block's "이미지 복사" "클립보드에 이미지
+// 복사 완료", and a connection's share window's "링크 복사", whose snackbar is
+// the same "링크 복사 완료".
 const copied = /복사(?:했습니다|함|\s?완료)(?=[.!]?(?:\s|$))/u
 const copiedElsewhere = new Set(['importDialog.archive.copied', 'propertyCell.valueCopied',
   'blockHandle.menu.copiedBlockLink', 'blockHandle.notifications.copiedLinks', 'blockItem.code.copied',
@@ -52,36 +47,30 @@ const copiedElsewhere = new Set(['importDialog.archive.copied', 'propertyCell.va
   'databaseView.dataSourceIdCopied', 'databaseView.copiedViewLink',
   'workspaceSettingsDialog.developerTools.mcpToken.copied', 'teamspaceDialog.inviteDialog.linkCopied',
   'blockHandle.media.copiedImage', 'workspaceSettingsDialog.developerTools.internal.share.linkCopied'])
-// A path to a setting goes "설정 → 계정", as Notion's help writes it
-// (2026-10-26: "→" and "›" both stood for it).
+// A path to a setting goes "설정 → 계정" (2026-10-26: "→" and "›" both stood
+// for it).
 const pathStep = / › /u
 
-// Values Notion itself quotes " " in a short name, kept as it writes them
-// (2026-11-11: the "+" and "[[" menus' "새 "자식" 페이지 추가", beside "새
-// “자식” 하위 페이지").
-const QUOTED_AS_NOTION = new Set(['blockItem.mention.addPageNamed'])
+// Values quoted " " in a short name, kept so (the "+" and "[[" menus'
+// "새 "자식" 페이지 추가", beside "새 “자식” 하위 페이지").
+const QUOTED_STRAIGHT = new Set(['blockItem.mention.addPageNamed'])
 const straightQuote = rules.find(([, advice]) => advice === 'quote a value with “ ”')[0]
-// Values followed by one fixed particle, as Notion's same line fixes it
-// (2026-11-18: the block handle's tip "클릭하거나⌘/로 메뉴 열기", its key
-// always ending in "/"; 2026-11-19, Notion's language file and screen: the
-// language change question's "{language}로" and the version restore
-// panel's "{version}으로 복원") — every other line after a value keeps the pair.
-const PARTICLE_AS_NOTION = new Set(['blockHandle.tip.menu',
+// Values followed by one fixed particle (the block handle's tip
+// "클릭하거나⌘/로 메뉴 열기", its key always ending in "/"; the language change
+// question's "{language}로" and the version restore panel's "{version}으로
+// 복원") — every other line after a value keeps the pair.
+const PARTICLE_FIXED = new Set(['blockHandle.tip.menu',
   'workspaceSettingsDialog.languageChangeConfirm', 'updatesPanel.versions.restoreTo'])
 const particlePair = rules.find(([, advice]) => advice.startsWith('write the particle pair'))[0]
-// Lines that space a person's name from "님" where Notion's same line does
-// (Notion's ko file
-// writes some "{name} 님" and some "{name}님"): the trashed
-// page's band, the share list's role tips, the personal task list's name, a
-// person's pages heading and its empty box's line, and the access and
-// membership request lines. The version history's changes space it too, as
-// Notion's do (2026-11-16: its version history lines space a name from "님"
-// 37 times to 11; "속성을 변경함" stays joined, as its pair is). The inbox's
-// and the updates' lines join it, the name's ending chosen by who it is
-// (koreanActorSubject). The question before a
-// teamspace member is removed spaces it too (2026-11-18, two tabs: "june lee
-// 님을 … 삭제하시겠습니까?").
-const SPACED_AS_NOTION = new Set([
+// Lines that space a person's name from "님": the trashed page's band, the
+// share list's role tips, the personal task list's name, a person's pages
+// heading and its empty box's line, and the access and membership request
+// lines. The version history's changes space it too ("속성을 변경함" stays
+// joined, as its pair is). The inbox's and the updates' lines join it, the
+// name's ending chosen by who it is (koreanActorSubject). The question before
+// a teamspace member is removed spaces it too ("〈이름〉 님을 …
+// 삭제하시겠습니까?").
+const NAME_SPACED = new Set([
   'updatesPanel.versions.changes.typeChanged', 'updatesPanel.versions.changes.renamed', 'updatesPanel.versions.changes.rowAdded',
   'updatesPanel.versions.changes.rowRemoved', 'updatesPanel.versions.changes.edited', 'updatesPanel.versions.changes.editedBlock',
   'updatesPanel.versions.changes.pageEdited',
@@ -99,9 +88,9 @@ function visit(value, path) {
   if (typeof value === 'string') {
     seen.set(path, value)
     for (const [pattern, advice] of rules) {
-      if (pattern === straightQuote && QUOTED_AS_NOTION.has(path)) continue
-      if (pattern === particlePair && PARTICLE_AS_NOTION.has(path)) continue
-      if (pattern === attachedName && SPACED_AS_NOTION.has(path)) continue
+      if (pattern === straightQuote && QUOTED_STRAIGHT.has(path)) continue
+      if (pattern === particlePair && PARTICLE_FIXED.has(path)) continue
+      if (pattern === attachedName && NAME_SPACED.has(path)) continue
       if (pattern.test(value)) failures.push(`${path}: ${advice}: ${value.slice(0, 80)}`)
     }
     if (copied.test(value) && !copiedElsewhere.has(path)) failures.push(`${path}: say a copy as "… 복사됨": ${value.slice(0, 80)}`)
@@ -123,8 +112,8 @@ for (const file of readdirSync(directory).filter((name) => name.endsWith('.json'
 // A line named above that is gone, or that no longer breaks the rule it is
 // let off, is taken off its list: left there, it would let a later line under
 // its name skip the rule unseen.
-for (const [names, pattern] of [[QUOTED_AS_NOTION, straightQuote], [PARTICLE_AS_NOTION, particlePair],
-  [SPACED_AS_NOTION, attachedName], [copiedElsewhere, copied]]) {
+for (const [names, pattern] of [[QUOTED_STRAIGHT, straightQuote], [PARTICLE_FIXED, particlePair],
+  [NAME_SPACED, attachedName], [copiedElsewhere, copied]]) {
   for (const path of names) {
     const value = seen.get(path)
     if (value === undefined) failures.push(`${path}: no such Korean line — take it off this check's list`)

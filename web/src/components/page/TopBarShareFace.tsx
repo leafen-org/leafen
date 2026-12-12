@@ -10,8 +10,7 @@ import { topLayerKind } from "@/lib/overlayLayer";
 import type { PageReach } from "@/lib/usePageOnlyReader";
 
 /**
- * The "공유" button's face, as Notion's in the top bar and a peek alike
- * (seen 2026-10-28, 2026-11-05, 2026-11-08): a lock on a page only its reader opens, people on one
+ * The "공유" button's face: a lock on a page only its reader opens, people on one
  * others share, a building on one everyone in its workspace opens, a globe on
  * one with a web link (with the workspace's too), a browser window on one
  * published as a site, before the word; a phone's is the share mark alone. Not yet
@@ -38,8 +37,7 @@ export function TopBarShareFace({ reach, phone = false }: { reach: PageReach | u
 }
 
 /**
- * The "공유" button's tip, as Notion's on a page's bar and a peek's alike
- * (seen 2026-11-13): who the page reaches — "본인만 접근할 수 있음",
+ * The "공유" button's tip: who the page reaches — "본인만 접근할 수 있음",
  * "특정 사용자와 공유됨", the workspace's members, those with its link, the
  * web it is published to — over ⌘⇧O; before the server says, what the button
  * does. The button has words of its own, so the tip is named apart from a
@@ -78,7 +76,7 @@ function onShareKey(event: KeyboardEvent) {
   if (!button) return;
   event.preventDefault();
   // The bar it hangs from stays, though the key came from the page's text
-  // (typingFade.ts): Notion's keeps its bar (seen 2026-11-13).
+  // (typingFade.ts).
   delete document.documentElement.dataset.typing;
   pressingOver = over;
   try {
@@ -88,24 +86,18 @@ function onShareKey(event: KeyboardEvent) {
 }
 
 /**
- * ⌘⇧O presses the "공유" of the page in front, as Notion's (seen
- * 2026-11-13: with a side peek open, the peek's share opened under its
- * button): a peek's before the page under it, the one shown last first;
+ * ⌘⇧O presses the "공유" of the page in front: a peek's before the page under it, the one shown last first;
  * an open share stays open. It does so from a window or menu open over the
- * page too, heard before that window's own keys: Notion's share opened from
+ * page too, heard before that window's own keys: a share opened from
  * a table cell's files list and choice picker, the filter's property menu
  * and a filter's window, a column's menu, the move picker, the "/" menu, a
  * block's menu and a "delete this property?" question, its field taking the
- * letter typed next (2026-11-26, Chrome 1440, judged by the screen and one
- * letter after the keys with nothing run in the page before them, in two
- * tabs at two times). The "/" menu and a block's menu its handle opened
- * close as it opens, as Notion's; a block's menu ⌘/ opened keeps the key.
+ * letter typed next. The "/" menu and a block's menu its handle opened
+ * close as it opens; a block's menu ⌘/ opened keeps the key.
  * So do the page's "⋯" (its menu staying under the share, the first Escape
  * closing the share alone, the second the menu, "⋯" ringed), a comment's
- * "⋯" and the page's verification menu (2026-11-26, the same way, the page's
- * "⋯" in three tabs, the others in one); a sidebar row's "⋯" menu keeps the
- * key, nothing opening, as Notion's (2026-11-26, two tabs at two times,
- * after a press and after Tab into it). Over the text selection's toolbar or
+ * "⋯" and the page's verification menu; a sidebar row's "⋯" menu keeps the
+ * key, nothing opening. Over the text selection's toolbar or
  * its turn list the words are let go as the share opens
  * (NativeTiptapSelectionToolbar).
  */

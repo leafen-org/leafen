@@ -7,8 +7,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A restricted member, as Notion's "제한된 멤버" (its help "Who's who in a
-// workspace", read 2026-10-12), is a member in everything but where the rest
+// A restricted member ("제한된 멤버") is a member in everything but where
+// the rest
 // of the workspace would let them in: they make private pages and belong to
 // groups, but the default teamspace doesn't hold them, an open teamspace
 // neither shows nor lets them in and gives them no role in its pages, and

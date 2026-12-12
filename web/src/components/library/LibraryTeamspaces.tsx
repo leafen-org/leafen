@@ -32,7 +32,7 @@ import { ownWords } from "@/lib/textDirection";
 type OpenDialog = { view: "create" } | { view: "manage"; teamspaceId: string } | null;
 
 // A teamspace's pages are rows of the other views' kind with only their names,
-// their "열기" under the teamspace's glyph, as Notion's (seen 2026-10-07).
+// their "열기" under the teamspace's glyph.
 const NAME_ONLY: readonly LibraryColumn[] = ["name"];
 const NO_DETAILS = new Map<string, LibraryPage>();
 const NO_VISITS = new Map<string, string>();
@@ -40,24 +40,22 @@ const NO_SOURCES = { teamspace: () => "", private: "" };
 const PAGE_INDENT = 20;
 
 /**
- * The library's teamspaces, as Notion's (`/library/teamspaces`, seen
- * 2026-10-07): "새 팀스페이스" beside the title, then a table of the teamspaces
- * the reader is in — name, description, kind and members, across the page —
- * in the reader's own sidebar order. A row's handle drags it to another
- * place, which the sidebar follows; "▶" lists its pages in place, each
- * opening as the other views' rows do, with "+ 새로 추가" (the add window,
- * as the sidebar's); "…" opens its
- * settings. Each column's head has its filled mark, and "검색" at the tabs'
- * right finds teamspaces by name, as Notion's (seen 2026-10-07) — gone from a
- * narrow row — beside "설정", whose "보관된 페이지 포함" lists the archived
- * pages too (seen 2026-11-14 at 1440). Notion's "열기", which opens a
- * teamspace's home page, isn't here: Leafen makes no home page. Where the
- * reader may join others, the table folds into "내 팀스페이스" and, folded
- * at first, "팀스페이스 더 보기" with those, each joined from its "⋯" — then
- * last in the reader's sidebar order, said at the window's foot, its row
- * among their own (Notion's, seen 2026-11-12; LibraryTeamspaceBrowse) — each
- * open group with the table's head under its name (Notion's code, read
- * 2026-11-16).
+ * The library's teamspaces (`/library/teamspaces`): "새 팀스페이스" beside the
+ * title, then a table of the teamspaces the reader is in — name, description,
+ * kind and members, across the page — in the reader's own sidebar order. A
+ * row's handle drags it to another place, which the sidebar follows; "▶"
+ * lists its pages in place, each opening as the other views' rows do, with
+ * "+ 새로 추가" (the add window, as the sidebar's); "…" opens its settings.
+ * Each column's head has its filled mark, and "검색" at the tabs' right finds
+ * teamspaces by name — gone from a narrow row — beside "설정", whose "보관된
+ * 페이지 포함" lists the archived pages too. There is no "열기" to a
+ * teamspace's home page: Leafen makes no home page. Where the reader may join
+ * others, the table folds into "내 팀스페이스" and, folded at first,
+ * "팀스페이스 더 보기" with those, each joined from its "⋯" (on a touch
+ * screen, from its name's window, LibraryTeamspaceJoinWindow) — then last in
+ * the reader's sidebar order, said at the window's foot, its row among their
+ * own (LibraryTeamspaceBrowse) — each open group with the table's head under
+ * its name.
  */
 export function LibraryTeamspaces({ session, workspace, views, list, pages, addFailed, settingsTool, settingsPanel, onOpenPage, onAddInside }: {
   session: Session; workspace: Workspace; views: readonly LibraryViewId[]; list?: LibraryViewListActions;
@@ -75,7 +73,7 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
   const { t } = useTranslation(["library", "teamspaceDialog", "pageTreeItem"]);
   const teamspaces = useSidebarTeamspaces({ session, workspace });
   const sidebar = useSidebarLayout(session, workspace.id);
-  const { phone, touch } = useShellLayout(true);
+  const { touch } = useShellLayout(true);
   const [dialog, setDialog] = useState<OpenDialog>(null);
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const [openPages, setOpenPages] = useState<ReadonlySet<string>>(() => new Set());
@@ -116,7 +114,7 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
     setSearching(false);
   }, [narrow]);
 
-  // Escape lets the chosen teamspaces go, as Notion's, unless a field or a window has the key.
+  // Escape lets the chosen teamspaces go, unless a field or a window has the key.
   useEffect(() => {
     if (selected.size === 0 || dialog) return undefined;
     const keydown = (event: globalThis.KeyboardEvent) => {
@@ -143,20 +141,20 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
     setSearching(false);
   }
 
-  // One joined here comes last in the reader's order, as Notion's sidebar
-  // puts it at the section's end (seen 2026-11-12); put there before the
+  // One joined here comes last in the reader's order; put there before the
   // server answers, which the order keeps harmlessly if it refuses.
   function act(teamspace: DialogTeamspace, action: SidebarTeamspaceAction) {
     if (action === "join") sidebar.change({ ...sidebar.layout, teamspaceOrder: [...ordered.map((joined) => joined.id), teamspace.id] });
     void actions.act(teamspace, action);
   }
 
-  // A phone's has "검색" alone, as Notion's phone (seen 2026-11-16 at 402).
+  // "검색" and "설정", a phone's too, whose "설정" is a sheet with
+  // "보관된 페이지 포함" (LibrarySettingsSheet).
   const tabActions = (
     <div className={panelStyles.tabActions} data-library-tab-actions>
       {narrow ? null : <LibrarySearch open={searching} value={query} placeholder={t("library:searchPlaceholder")}
         onOpen={() => setSearching(true)} onChange={setQuery} onClose={closeSearch} />}
-      {phone ? null : settingsTool}
+      {settingsTool}
     </div>
   );
 
@@ -167,8 +165,8 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
   };
 
   // An open teamspace's pages under its row, with "+ 새로 추가" where the
-  // reader may add one; a teamspace to join opens to its pages too, as
-  // Notion's (its code, read 2026-11-16: every row's ▶ lists its team's pages).
+  // reader may add one; a teamspace to join opens to its pages too: every
+  // row's ▶ lists its teamspace's pages.
   function teamspacePages(teamspace: DialogTeamspace) {
     const roots = sortSidebarPages(pages.filter((page) => page.teamspaceId === teamspace.id && !page.parentId && !page.inTrash), "manual");
     return <>
@@ -195,7 +193,7 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
 
   // A group with nothing to list says so under its head, each its own way
   // (LibraryTeamspaceGroupEmpty) — the reader's own too when there are none
-  // to join and the table isn't grouped, as Notion's (its code, read 2026-11-17).
+  // to join and the table isn't grouped.
   function groupEmpty(group: "mine" | "more") {
     return <LibraryTeamspaceGroupEmpty group={group} onClearSearch={needle ? () => setQuery("") : undefined}
       onNew={teamspaces.canCreateTeamspace ? () => setDialog({ view: "create" }) : undefined} />;
@@ -208,7 +206,7 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
 
   return (
     <>
-      {/* The bar names nothing; the page heads itself, as Notion's library (seen 2026-10-31). */}
+      {/* The bar names nothing; the page heads itself. */}
       <TopBar title={t("library:title")} crumbs={<></>} />
       <div className={styles.wrap} data-library-view="teamspaces">
         <header className={styles.header}>
@@ -292,7 +290,7 @@ export function LibraryTeamspaces({ session, workspace, views, list, pages, addF
                 {browse.map((teamspace) => (
                   <Fragment key={teamspace.id}>
                     <LibraryTeamspaceBrowseRow teamspace={teamspace} canCreate={teamspaces.canCreateTeamspace}
-                      expanded={open.has(teamspace.id)} onToggle={() => setOpen(flip(teamspace.id))} touch={touch}
+                      expanded={open.has(teamspace.id)} onToggle={() => setOpen(flip(teamspace.id))} touch={touch} session={session} pages={pages}
                       onManage={(teamspaceId) => setDialog({ view: "manage", teamspaceId })} onAct={act} />
                     {open.has(teamspace.id) ? teamspacePages(teamspace) : null}
                   </Fragment>

@@ -15,8 +15,7 @@ const NO_SNAPSHOT: BlockPickerSnapshot = {
 };
 
 /**
- * An automation message's "@" menu, as Notion's message box lists it (seen
- * 2026-10-23): "사용자 지정" the variables earlier actions define, "속성
+ * An automation message's "@" menu: "사용자 지정" the variables earlier actions define, "속성
  * 출처" the trigger page, whose "›" lists its properties in the menu's place
  * ("‹ 페이지 실행의 속성"), then dates, people and pages, each led by what the
  * run gives — when it ran and on what day, who ran it and the page's maker,
@@ -38,7 +37,7 @@ export function AutomationMentionMenu({ menu, names, properties, snapshot }: {
   const items = useMemo((): MentionItem[] => {
     const shown = (label: string) => !query || label.toLowerCase().includes(query);
     if (propertiesOpen) {
-      // A page button's page lists its own fields in its own words ("‹ 이 페이지의 속성", "생성자:"), as Notion's (seen 2026-10-25).
+      // A page button's page lists its own fields in its own words ("‹ 이 페이지의 속성", "생성자:").
       const fields = ownPage?.fields ?? properties.map((property) => ({ property, label: property.name }));
       return fields.filter(({ label }) => shown(label)).map(({ property, label }) => ({
         kind: "automation", id: `property:${property.id}`, label, description: "", icon: "", groupLabel: "",
@@ -54,7 +53,7 @@ export function AutomationMentionMenu({ menu, names, properties, snapshot }: {
     const named = (...keys: string[]) => keys.flatMap((key) => names.filter((name) => name.name === key));
     const page = named("triggerPage");
     return [
-      // A page an earlier step adds is named in formulas alone: where Notion's "@" lists it isn't seen (automationStepResults.ts).
+      // A page an earlier step adds is named in formulas alone, not in the "@" list (automationStepResults.ts).
       ...names.filter((name) => !RUN_NAMES.has(name.name) && !name.name.startsWith("addedPage_")).map((name) => item(name, t("mentionGroups.custom"))),
       ...page.map((name) => item(name, t("mentionGroups.source"), true)),
       ...named("executionTime", "executionDate").map((name) => item(name, labels.groupDate)),

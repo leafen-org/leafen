@@ -10,19 +10,19 @@ import type { ChartCategory, ChartData } from "./chartViewSeries";
 import type { ChartSettings } from "./chartViewSettings";
 import chartStyles from "./chartView.module.css";
 import { useChartWidth } from "./useChartWidth";
-import { ChartLegendItem, LEGEND_ROW, chartLabelWidth, chartLegendRows, chartNotionLine, chartTextWidth } from "./ChartLegend";
+import { ChartLegendItem, LEGEND_ROW, chartLabelWidth, chartLegendRows, chartLabelLine, chartTextWidth } from "./ChartLegend";
 import { ChartTip, type ChartTipAnchor } from "./ChartTip";
 import { CHART_FACES_TALLER, ChartPersonFaces } from "./ChartPersonFaces";
 
 // Hangul, kana and Han: letters whose line, written out as text, stands taller than a Latin one's.
 const EAST_ASIAN_LETTERS = /[\u1100-\u11ff\u3040-\u30ff\u3130-\u318f\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff]/;
-/** The one line a range holding none of the values draws instead, named in English in every language as Notion's (seen 2026-11-12). */
+/** The one line a range holding none of the values draws instead, named in English in every language. */
 const NO_DATA_SERIES = "No data";
 
 /**
- * Words over a chart with nothing to draw, as Notion's (seen 2026-11-12, its chart-empty-state): 14px in the
- * secondary color on the page's, 8 around them, in the middle of a box 69 in and 10 down, to 10 from the end
- * and 46 shorter than the chart — over sideways bars 40 in and 85 shorter — whatever the plot.
+ * Words over a chart with nothing to draw: 14px in the secondary color on the page's, 8 around them, in the
+ * middle of a box 69 in and 10 down, to 10 from the end and 46 shorter than the chart — over sideways bars
+ * 40 in and 85 shorter — whatever the plot.
  */
 function ChartMessage({ text, horizontal, width, height }: { text: string; horizontal: boolean; width: number; height: number }) {
   const [x, shorter] = horizontal ? [40, 85] : [69, 46];
@@ -37,21 +37,20 @@ function ChartMessage({ text, horizontal, width, height }: { text: string; horiz
 export type ChartAxisNames = { x: string; y: string };
 
 /**
- * A column, bar or line chart as Notion's draws one (seen 2026-10-05): its
- * value axis with grid lines, each group's bar or point (stacked, as shares
- * or side by side when the Y axis groups), value labels, reference lines,
- * the axes' names, a legend of the stacked groups and the caption, all in
- * the one picture "다른 이름으로 차트 저장" saves. With no group left to draw
- * — every one at 0 and "0 값 생략" on, say, under a filter no row meets — it
- * keeps its frame on a 0–60 scale, both axes named and "데이터 없음" in the
- * middle, as Notion's (seen 2026-10-11). A range set that holds none of the
- * values draws one unnamed group with nothing in it: its value axis, no
- * names, "축 범위로 인해 데이터 없음" over bars, and a line's legend "No data"
- * with no words (Notion's, seen 2026-11-12). Bars, lines and their areas run
- * past a range they leave and are cut at the plot's edges, bars standing on
- * zero or the range's nearer end; points and value labels outside it are not
- * drawn. A group hovered anywhere in its slot has the slot banded and its tip
- * over it; clicked, its rows open (Notion's, seen 2026-11-11).
+ * A column, bar or line chart: its value axis with grid lines, each group's
+ * bar or point (stacked, as shares or side by side when the Y axis groups),
+ * value labels, reference lines, the axes' names, a legend of the stacked
+ * groups and the caption, all in the one picture "다른 이름으로 차트 저장" saves.
+ * With no group left to draw — every one at 0 and "0 값 생략" on, say, under a
+ * filter no row meets — it keeps its frame on a 0–60 scale, both axes named
+ * and "데이터 없음" in the middle. A range set that holds none of the values
+ * draws one unnamed group with nothing in it: its value axis, no names, "축
+ * 범위로 인해 데이터 없음" over bars, and a line's legend "No data"
+ * with no words. Bars, lines and their areas run past a range they leave and
+ * are cut at the plot's edges, bars standing on zero or the range's nearer
+ * end; points and value labels outside it are not drawn. A group hovered
+ * anywhere in its slot has the slot banded and its tip over it; clicked, its
+ * rows open.
  */
 export function ChartCartesian({ data, kind, settings, height, width: fixedWidth, formatTick, formatCategoryTick = String,
   includeZero, counts = false, wholeSteps = false, percentFormat = false, axisNames, ariaLabel, lineTheme, onOpen }: {
@@ -89,21 +88,21 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   // The groups drawn, named and hovered, and the slots along the categories they take: one empty one where none is.
   const groups = holdsNone ? [] : categories;
   const slots = Math.max(1, groups.length);
-  // A line of its own is named by its X axis's property under it ("— 상태", "— 날짜"), as Notion's (seen 2026-11-06).
+  // A line of its own is named by its X axis's property under it ("— 상태", "— 날짜").
   const singleLine = kind === "line" && !stacked && categories.length > 0 && settings.legend !== "off";
   const legendGroups = holdsNone ? kind === "line" && settings.legend !== "off" ? [{ key: "no-data", label: NO_DATA_SERIES, hidden: false, fill: singleFill }] : []
     : stacked && settings.legend !== "off" ? data.stackGroups.filter((group) => !group.hidden)
       : singleLine ? [{ key: "values", label: axisNames.x, hidden: false, fill: singleFill }] : [];
   const legendRows = chartLegendRows(legendGroups, width);
-  // X and Y are the screen's axes, as Notion's: a horizontal bar chart's X
-  // is its values', under the plot (seen 2026-10-10).
+  // X and Y are the screen's axes: a horizontal bar chart's X is its
+  // values', under the plot.
   const empty = categories.length === 0;
   const showX = empty || settings.axisLabels === "x_axis" || settings.axisLabels === "both";
   const showY = empty || settings.axisLabels === "y_axis" || settings.axisLabels === "both";
   const horizontal = kind === "horizontal_bar";
   // People along a column or line chart's X axis stand as their faces (ChartPersonFaces).
   const personFaces = Boolean(data.personAxis) && !horizontal && !empty && !holdsNone;
-  // The value axis names its ticks as the values read, shares' too without a percent sign (Notion's, seen 2026-11-12: 0, 25, … 100).
+  // The value axis names its ticks as the values read, shares' too without a percent sign.
   const tickText = formatTick;
   const grid = settings.gridLines;
   const valueLines = horizontal ? grid === "vertical" || grid === "both" : grid === "horizontal" || grid === "both";
@@ -114,33 +113,29 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   // gives up the room they take.
   // Up the side the values take 10 and their widest label and 8, to the
   // nearest pixel as Highcharts rounds the plot's edges, 30 more for the Y
-  // axis's name; the plot runs to 10 from the end and from 20 under the top,
-  // as Notion's (seen 2026-11-05: right 952 in a 962 chart; 2026-11-12: 31 for
-  // "10" 13.13 wide, 25 for "5" 7.4 wide, 56 with axis names, top 20 by bars,
-  // sideways bars and lines alike). A bar chart's side holds its groups'
-  // names the same way: 10, the widest and 8 (Notion's, seen 2026-11-12: 67
-  // for "Kind 없음" 49.39 wide). The page's own typeface draws digits a little
-  // narrower and Hangul a little wider than Notion's, the edge moving with it.
+  // axis's name; the plot runs to 10 from the end and from 20 under the top. A
+  // bar chart's side holds its groups'
+  // names the same way: 10, the widest and 8. The page's own typeface draws
+  // digits a little narrower and Hangul a little wider than the system face
+  // these sizes are set for, the edge moving with it.
   const top = 20;
   const caption = Boolean(settings.showCaption && settings.caption);
   // The value axis, its range's steps by the room the plot leaves it: up a column or line chart's side first as
   // if its groups' names lie flat, again if they turn and take more; along a bar chart's foot once its side is known.
   const valueAxisAlong = (length: number) => chartValueAxis(categories, stacked, kind, settings, { includeZero, counts, wholeSteps, percentFormat, length });
-  // Each line under the plot by how far under its bottom it falls, as Notion's, whose chart makes room for a line
-  // of its labels as tall as its typeface's line, `line`: 15 on a screen of one pixel to a pixel (chartNotionLine;
-  // seen 2026-11-12 at 400 high, by bars, sideways bars and lines; 14 on one of two, by a plot 1 lower): the names'
+  // Each line under the plot by how far under its bottom it falls, whose chart makes room for a line of its labels
+  // as tall as its typeface's line, `line`: 15 on a screen of one pixel to a pixel (chartLabelLine): the names'
   // baseline 20 under it, the X axis's name 16 and a line under them, a legend row's middle 17 and a line under what
   // is over it and each next row 18, the caption 15 and a line under the names or 40 under the legend, and 3 and a
   // line from the last baseline to the bottom, 28 from a legend's middle — 38 by names alone (36.5 and their room
-  // when they turn). Days' and numbers' names, which Notion writes out as text and not drawn, stand a line 1 taller
-  // where one has Korean in it: "2026년 1월", "점수 없음" and "수식 없음" by a plot 1 higher than "5" and "10" along
-  // numbers or any select's or relation's names, Korean or not (seen 2026-11-12); under sideways bars the values'
-  // names stand there instead, as under any other.
+  // when they turn). Days' and numbers' names, which the chart writes out as text and not drawn, stand a line 1 taller
+  // where one has Korean in it: "2026년 1월", "점수 없음" and "수식 없음" by a plot 1 higher than "5" and "10" along numbers
+  // or any select's or relation's names, Korean or not; under sideways bars the values' names stand there instead,
+  // as under any other.
   // With no names under it, as where a range holds none of the values, the plot runs to 15 from the bottom, 5 more
-  // under a filled line for its ticks, whatever its labels' line (Notion's, seen 2026-11-12: 385, and 338 over its
-  // legend, at 400 high).
+  // under a filled line for its ticks, whatever its labels' line.
   function plotFoot(namesTaller: number) {
-    const line = chartNotionLine();
+    const line = chartLabelLine();
     const namesTallerByOne = (data.dateAxis || data.numberNames) && !namesTaller && !horizontal
       && groups.some((category) => EAST_ASIAN_LETTERS.test(category.label));
     const namesBase = holdsNone && !horizontal ? (kind === "line" && !settings.hideLineFill ? 5 : 0) + 12 - line
@@ -153,10 +148,10 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
       : showX ? xNameUnder + 3 + line : namesTaller ? 36.5 + namesTaller : namesBase + 3 + line;
     return { xNameUnder, legendUnder, captionUnder, below };
   }
-  // A line across days runs from the plot's one edge to the other, as Notion's (seen 2026-11-06); across groups, from their middles.
+  // A line across days runs from the plot's one edge to the other; across groups, from their middles.
   const edgeToEdge = kind === "line" && data.dateAxis && groups.length > 1;
-  // A column or line chart's group names, which turn and take more room under the plot where they do not fit
-  // (Notion's, seen 2026-11-12), along the axis its values' side leaves: 18 and their widest name.
+  // A column or line chart's group names, which turn and take more room under the plot where they do not
+  // fit, along the axis its values' side leaves: 18 and their widest name.
   const flatAxis = valueAxisAlong(height - top - plotFoot(0).below);
   const flatLeft = Math.round(18 + Math.max(...flatAxis.ticks.map((tick) => chartTextWidth(tickText(tick))))) + (showY ? 30 : 0);
   const flatLength = width - 10 - flatLeft;
@@ -174,9 +169,9 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   const xNameY = plotBottom + xNameUnder;
   const legendY = plotBottom + legendUnder;
   const captionY = plotBottom + captionUnder;
-  // Lines and bars' edges land on whole pixels as Notion's chart draws them (seen 2026-11-12): across, in the
-  // middle of the pixel under their place, the plot's top edge just over it (19.5, 277.5, 363.5 for 20, 277.25,
-  // 363); down, in the middle of the pixel before it (25.5, 91.5 for 26, 92).
+  // Lines and bars' edges land on whole pixels: across, in the middle of the pixel under their place, the
+  // plot's top edge just over it (19.5, 277.5, 363.5 for 20, 277.25, 363); down, in the middle of the pixel
+  // before it (25.5, 91.5 for 26, 92).
   const crispY = (y: number) => y <= top ? top - 0.5 : Math.round(y) + 0.5;
   const crispX = (x: number) => Math.round(x) - 0.5;
   // A number's or a date property's groups along a continuous axis, by their values or their times.
@@ -188,22 +183,31 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
       { line: kind === "line", length, descending: data.timeAxis.descending }) : null;
   // A tick along time or a number is named as its groups are.
   const tickName = (tick: number) => data.timeAxis ? chartTimeTickName(tick, data.timeAxis.unit) : formatCategoryTick(tick);
-  // A horizontal bar chart's side holds its groups' names, or along time or a number its ticks' (Notion's, seen
-  // 2026-11-12): every step-th group's, each 250 at the most.
+  // A horizontal bar chart's side holds its groups' names, or along time or a number its ticks': every step-th
+  // group's, each 250 at the most.
   const sideAxis = horizontal ? continuousAxis(plotBottom - top) : null;
   const sideStep = horizontal ? chartSideNameStep(rowHeight, groups.length) : 1;
   const sideNames = groups.map((category, index) => horizontal && index % sideStep === 0
     ? chartNameWithin(category.label, CHART_SIDE_NAME_WIDTH, Boolean(data.dateAxis)) : null);
   const sideLabels = sideAxis ? sideAxis.ticks.map(tickName) : sideNames.flatMap((name) => name === null ? [] : [name]);
-  // With no group named beside them, where a range holds none of the values, sideways bars start 10 in (Notion's, seen 2026-11-12).
+  // With no group named beside them, where a range holds none of the values, sideways bars start 10 in.
   const left = !horizontal ? flatLeft
     : (holdsNone ? 10 : !sideLabels.length ? 150 : Math.round(18 + Math.max(...sideLabels.map(chartTextWidth)))) + (showY ? 30 : 0);
-  // Sideways bars' values named past their ends keep room for the longest at the right, so the longest bar's isn't cut
-  // at the chart's edge ("₩394,000" showed as "₩", 2026-11-29).
-  const labelRoom = horizontal && settings.showDataLabels ? Math.max(0, ...categories.map((category) => chartTextWidth(category.formatted ?? "") + 6)) : 0;
-  const right = width - 10 - labelRoom;
+  // The plot runs to 10 from the chart's end, sideways bars' too, the last value's name under them ending there. A
+  // sideways bar's value named 6 past its end that would run past the chart's edge pulls that end in just enough for
+  // the name to end at the edge, whole ("₩394,000" would show as "₩3").
+  const right = horizontal && settings.showDataLabels && !holdsNone ? sidewaysPlotEnd(width - 10) : width - 10;
+  function sidewaysPlotEnd(end: number) {
+    const { min: low, max: high } = valueAxisAlong(end - left);
+    const from = includeZero || low > 0 ? Math.max(low, Math.min(0, high)) : low;
+    return Math.min(end, ...categories.map((category) => {
+      const share = (Math.min(high, Math.max(low, category.value, from)) - low) / (high - low);
+      const room = chartTextWidth(category.formatted ?? "") + 6;
+      return share > 0 && left + share * (end - left) + room > width ? left + (width - room - left) / share : end;
+    }));
+  }
   const { ticks, min, max } = horizontal ? valueAxisAlong(right - left) : namesTaller ? valueAxisAlong(plotBottom - top) : flatAxis;
-  // A line down the plot's far edge falls just past it, as one at its near edge does (Notion's, seen 2026-11-12: 25.5 and 952.5 for 26 and 952).
+  // A line down the plot's far edge falls just past it, as one at its near edge does.
   const lineX = (x: number) => x >= right ? Math.round(right) + 0.5 : crispX(x);
   const clamp = (value: number) => Math.min(max, Math.max(min, value));
   const inRange = (value: number) => value >= min && value <= max;
@@ -213,7 +217,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
     : plotBottom - ((value - min) / (max - min)) * (plotBottom - top);
   const along = (value: number) => place(clamp(value));
   // Under sideways bars each value is named under its tick, a name that would run past the chart's 10 at either
-  // end pushed in to end there (Notion's, seen 2026-11-12: "100" 20.69 wide at 941.66, "4" at 948.22 by 952).
+  // end pushed in to end there.
   // Where the room kept for the values beside the bars leaves each tick's share narrower than the widest name and 10,
   // every step-th tick is named whole — as group names thin out — rather than each cut ("600… 120…" at a phone's 411).
   const share = (right - left) / Math.max(ticks.length - 1, 1);
@@ -227,21 +231,21 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   const categoryAt = (value: number) => horizontal ? top + categoryAxis!.position(value) * (plotBottom - top) : left + categoryAxis!.position(value) * (right - left);
   const slot = categoryAxis ? categoryAxis.interval * (horizontal ? plotBottom - top : right - left)
     : horizontal ? rowHeight : (right - left) / slots;
-  // A group's bar, by groups and along time alike (Notion's, seen 2026-11-12: 46 a day → 15, 23 a month → 8).
+  // A group's bar, by groups and along time alike.
   const single = chartBarShares(slot, 1);
   const thickness = single.size;
   const center = (index: number) => categoryAxis && axisValue(groups[index]) !== undefined ? categoryAt(axisValue(groups[index])!)
     : edgeToEdge ? left + (right - left) * index / (groups.length - 1)
     : horizontal ? top + (plotBottom - top) * (index + 0.5) / slots : left + slot * index + slot / 2;
-  // Under a line from edge to edge the first name starts 9 in and the last ends at the last point (Notion's, seen 2026-11-06).
+  // Under a line from edge to edge the first name starts 9 in and the last ends at the last point.
   const nameAt = (index: number, text: string) => {
     if (!edgeToEdge) return center(index);
     const half = chartLabelWidth(text) / 2;
     return Math.min(right - half, Math.max(9 + half, center(index)));
   };
   // A group's slot along the categories, which its band fills and its hover and click take: a
-  // bar's slot, or a line's step from point to point, inside the plot (Notion's, seen 2026-11-11);
-  // along time a line's point takes all up to halfway to the next (seen 2026-11-12).
+  // bar's slot, or a line's step from point to point, inside the plot; along time a line's point
+  // takes all up to halfway to the next.
   const slotOf = (index: number) => {
     const size = edgeToEdge && !categoryAxis ? (right - left) / (groups.length - 1) : horizontal && !categoryAxis ? rowHeight : slot;
     const [low, high] = horizontal ? [top, plotBottom] : [left, right];
@@ -262,9 +266,9 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
       .map((name, index) => ({ tick: categoryAxis.ticks[index], ...name })) : null;
 
   // A bar `share` wide around `at`: from its exact start to the pixel, then its rounded-up width on —
-  // across a column chart left to right, down a sideways one bottom to top (Notion's, seen 2026-11-12).
-  // It stands on zero, or on the range's nearer end where zero is outside it, and runs to its value
-  // wherever that is; one at that end has no length (Notion's, seen 2026-11-12).
+  // across a column chart left to right, down a sideways one bottom to top. It stands on zero, or on
+  // the range's nearer end where zero is outside it, and runs to its value wherever that is; one at
+  // that end has no length.
   function bar(key: string, at: number, share: { exact: number; size: number }, from: number, to: number, fill: string, title: string, shade?: number) {
     const crisp = horizontal ? crispX : crispY;
     const base = from === 0 ? clamp(0) : from;
@@ -277,14 +281,13 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
     return <rect key={key} data-chart-bar={key} aria-label={title} {...shape} rx={2} style={{ fill, fillOpacity: shade }} />;
   }
 
-  // A value outside the range has no label (Notion's, seen 2026-11-12). Its label is a box of a line of Notion's
-  // typeface and 5 around it (chartNotionLine), its baseline 17 under its top: over a column the box ends 1 under the
-  // bar's top, its top to the pixel (Notion's, seen 2026-11-12 at 15 a line: 169 over 175.5, 246 over 253.25); beside a bar
-  // in the middle of the bar as drawn, its baseline 4.5 under that middle (68 by 63.5).
+  // A value outside the range has no label. Its label is a box of a line of the labels' typeface and 5 around it
+  // (chartLabelLine), its baseline 17 under its top: over a column the box ends 1 under the bar's top, its top to the
+  // pixel; beside a bar in the middle of the bar as drawn, its baseline 4.5 under that middle (68 by 63.5).
   function valueLabel(key: string, at: number, share: { exact: number; size: number }, value: number, text: string) {
     if (!inRange(value)) return null;
     const point = along(value);
-    const line = chartNotionLine();
+    const line = chartLabelLine();
     return horizontal
       ? <text key={`label:${key}`} className={chartStyles.dataLabel} data-chart-label={key} x={Math.max(point, zero) + 6}
         y={crispY(at + share.exact / 2) - share.size / 2 + 12 - line / 2}>{text}</text>
@@ -297,7 +300,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
   const points: ReactNode[] = [];
   const labels: ReactNode[] = [];
   // A line with a single point has no line to draw: its point is drawn, as is
-  // a point in its legend (Notion's, seen 2026-11-06).
+  // a point in its legend.
   const isolated = kind === "line" && groups.length === 1;
   if (kind === "line") {
     const series = stacked
@@ -312,7 +315,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
     series.forEach((line, lineIndex) => {
       if (!line.points.length) return;
       const path = linePath(line.points, settings.smoothLine);
-      // "그라데이션 영역": the area under the line fades from 0.1 to nothing, as Notion's (seen 2026-11-08).
+      // "그라데이션 영역": the area under the line fades from 0.1 to nothing.
       if (!settings.hideLineFill && line.points.length) {
         marks.push(<defs key={`gradient:${line.key}`}><linearGradient id={`${gradientId}-${lineIndex}`} x1="0" x2="0" y1="0" y2="1">
           <stop offset="0" style={{ stopColor: line.fill, stopOpacity: 0.1 }} /><stop offset="1" style={{ stopColor: line.fill, stopOpacity: 0 }} />
@@ -357,7 +360,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
 
   // The hovered group's tip: a single group centered over its bar's top, 15 over it, or over its
   // point, 24 over it; stacked groups beside their top, each part that holds a value under the
-  // group's name (Notion's, seen 2026-11-11).
+  // group's name.
   const tipped = hovered !== null ? groups[hovered] : undefined;
   let tip: ReactNode = null;
   if (tipped && hovered !== null) {
@@ -383,21 +386,21 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
             {line && (horizontal
               ? <line className={line} x1={lineX(point)} x2={lineX(point)} y1={top} y2={plotBottom} />
               : <line className={line} x1={left} x2={right} y1={crispY(point)} y2={crispY(point)} />)}
-            {/* Up the side a tick's name stands 5 under the pixel its tick falls in (Notion's, seen 2026-11-12: 207 for
-                202.5, 102 for 97.75, 336 for 331), the part of a pixel left off as near as reckoning gets. */}
+            {/* Up the side a tick's name stands 5 under the pixel its tick falls in, the part of a pixel left off as
+                near as reckoning gets. */}
             {horizontal
               ? <text className={chartStyles.tickText} x={valueNames![index].x} y={plotBottom + 20} textAnchor="middle">{valueNames![index].text}</text>
               : <text className={chartStyles.tickText} x={left - 8} y={Math.floor(point + 1e-6) + 5} textAnchor="end">{tickText(tick)}</text>}
           </g>;
         })}
-        {/* Along time or a number each tick is lined in the middle of the pixel before it, at the plot's far edge too (Notion's, seen 2026-11-12: 951.5 for 952). */}
+        {/* Along time or a number each tick is lined in the middle of the pixel before it, at the plot's far edge too. */}
         {categoryLines && categoryAxis && categoryAxis.ticks.map((tick) => {
           const at = categoryAt(tick);
           return horizontal ? <line key={`category-grid:${tick}`} className={chartStyles.gridline} x1={left} x2={right} y1={crispY(at)} y2={crispY(at)} />
             : <line key={`category-grid:${tick}`} className={chartStyles.gridline} x1={crispX(at)} x2={crispX(at)} y1={top} y2={plotBottom} />;
         })}
-        {/* Each group's room is lined at both its edges, the plot's first and last too: a bar chart's rows across
-            (Notion's, seen 2026-11-06 and 2026-11-12), a column or line chart's groups down (seen 2026-11-12). */}
+        {/* Each group's room is lined at both its edges, the plot's first and last too: a bar chart's rows across,
+            a column or line chart's groups down. */}
         {categoryLines && !categoryAxis && categories.length > 0 && Array.from({ length: slots + 1 }, (_, index) => {
           const edge = horizontal ? crispY(top + rowHeight * index) : lineX(left + slot * index);
           return horizontal
@@ -405,7 +408,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
             : <line key={`grid:${index}`} className={chartStyles.gridline} x1={edge} x2={edge} y1={top} y2={plotBottom} />;
         })}
         {/* With lines down the plot, "세로" or "둘 다", its value axis is drawn as well: up a column or line chart's
-            side, under a bar chart's rows (Notion's, seen 2026-11-12). */}
+            side, under a bar chart's rows. */}
         {(grid === "vertical" || grid === "both") && !empty && (horizontal
           ? <line className={chartStyles.axisLine} x1={left} x2={right} y1={crispY(plotBottom)} y2={crispY(plotBottom)} />
           : <line className={chartStyles.axisLine} x1={crispX(left)} x2={crispX(left)} y1={top} y2={plotBottom} />)}
@@ -421,8 +424,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
         {points}
         {/* A reference line inside the value axis's range, 1 wide in its color, dashed 4 and 3; its label in the axes'
             text, 10 in from the plot's start and its baseline 3 over the line's pixel, or by sideways bars 4 past the
-            line, turned to read down from 10 under the top. One past either end of the axis is not drawn (Notion's, seen
-            2026-11-12). */}
+            line, turned to read down from 10 under the top. One past either end of the axis is not drawn. */}
         {settings.referenceLines.map((line, index) => {
           if (!(line.value >= min && line.value <= max)) return null;
           const at = Math.round(along(line.value));
@@ -438,7 +440,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
           </g>;
         })}
         {labels}
-        {/* A line's range holding none of the values says nothing: its words are only over bars, as Notion's. */}
+        {/* A line's range holding none of the values says nothing: its words are only over bars. */}
         {(empty || (holdsNone && kind !== "line")) && <ChartMessage text={i18next.t(empty ? "chartView:noData" : "chartView:noDataInRange")}
           horizontal={horizontal && !empty} width={width} height={total} />}
         {groups.map((category, index) => (
@@ -449,7 +451,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
           <text key={`category-tick:${tick}`} className={chartStyles.axisText} data-chart-category-tick={tick}
             x={x} y={horizontal ? categoryAt(tick) + 4 : plotBottom + 20} textAnchor={horizontal ? "end" : "middle"}>{text}</text>
         )) : horizontal ? groups.map((category, index) => sideNames[index] === null ? null : (
-          // Beside its bar, its middle 5 over the baseline, to the pixel (Notion's, seen 2026-11-12: 38, 65, 91 for rows from 20 by 26.4).
+          // Beside its bar, its middle 5 over the baseline, to the pixel.
           <text key={`name:${category.key}`} className={chartStyles.axisText} x={left - 8} y={Math.round(center(index) + 5)} textAnchor="end">
             {sideNames[index]}
           </text>
@@ -465,7 +467,7 @@ export function ChartCartesian({ data, kind, settings, height, width: fixedWidth
         ))}
         {showX && <text className={chartStyles.axisName} x={(left + right) / 2} y={xNameY} textAnchor="middle">
           {horizontal ? axisNames.y : axisNames.x}</text>}
-        {/* The Y axis's name turned up the side, its baseline 24 in (Notion's, seen 2026-11-12). */}
+        {/* The Y axis's name turned up the side, its baseline 24 in. */}
         {showY && <text className={chartStyles.axisName} x={24} y={(top + plotBottom) / 2} textAnchor="middle"
           transform={`rotate(-90 24 ${(top + plotBottom) / 2})`}>{horizontal ? axisNames.x : axisNames.y}</text>}
         {legendRows.flatMap((row, index) => row.map(({ entry, x }) => (

@@ -12,8 +12,8 @@ export const SharedPageView = lazyScreen(() => import("@/components/SharedPageVi
 export const PublicSiteView = lazyScreen(() => import("@/components/PublicSiteView").then((module) => ({
   default: module.PublicSiteView,
 })), { entry: true });
-export const PublicFormView = lazyScreen(() => import("@/components/PublicFormView").then((module) => ({
-  default: module.PublicFormView,
+export const PublicFormPage = lazyScreen(() => import("@/components/forms/PublicFormPage").then((module) => ({
+  default: module.PublicFormPage,
 })), { entry: true });
 
 /**
@@ -23,14 +23,14 @@ export const PublicFormView = lazyScreen(() => import("@/components/PublicFormVi
  * screen first drew, they waited behind those words and the server's
  * settings, and the read behind the code: a shared page's first visit over a
  * NAS's 100 ms round trip and 20 Mbps link drew its body 2.3–2.6 s after the
- * address, "Loading the screen…" up from 2.3 s in Firefox (2026-12-02).
+ * address, "Loading the screen…" up from 2.3 s in Firefox.
  */
 export function startPublicEntry(pathname: string) {
   const route = routeInfoFromPath(pathname);
   const screen = route.kind === "share" ? SharedPageView
     : route.kind === "site" ? PublicSiteView
       : route.kind === "view" ? ViewLinkView
-        : route.kind === "form" ? PublicFormView
+        : route.kind === "form" ? PublicFormPage
           : route.kind === "appGuest" ? GuestAppView : null;
   if (!screen) return;
   if (route.kind === "share") startPublicFirstRead({ share: route.shareId });

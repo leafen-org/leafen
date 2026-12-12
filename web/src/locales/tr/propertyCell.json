@@ -177,7 +177,7 @@
   "placeMapSmaller": "Haritayı küçült",
   "placeSearchOffer": "Yer aramasını aç",
   "placeSearchOfferNote": "Arama sözcükleri Photon'a, komoot'un genel sunucusuna gider.",
-  "placeSearchOfferFailed": "Yer araması açılamadı. Ayarlar → Sunucu → Harita bölümünden açabilirsiniz.",
+  "placeSearchOfferFailed": "Yer araması açılamadı. Sunucu yönetimi → Harita bölümünden açabilirsiniz.",
   "editProperty": "Özelliği düzenle",
   "deadline": {
     "label": "Kaçırılmaması gereken son tarih",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Yeni ilişkili sayfa oluştur",
   "newPageTitle": "Başlık girin…",
   "relationMoveHere": "Bu sayfanın bağlantısı {{name}} sayfasına taşınsın mı?",
-  "relationMoveLeaves": "{{database}} ile bağlantısı kaldırılacak.",
+  "relationMoveLeaves": "{{name}} ile bağlantısı kaldırılacak.",
   "relationMoveContinue": "Devam et",
   "relationMoveHint": "Bu veritabanındaki bir sayfa yalnızca tek bir kayda bağlanabilir.",
+  "subitemCycle": {
+    "self": "Bir öğe kendi üstünde veya altında olamaz.",
+    "related": "Bu iki öğe zaten üst öğe ve alt öğe. Bir öğe aynı öğenin hem üstünde hem altında olamaz.",
+    "loop": "Bunları bağlamak, öğelerin birbirine döngü yapmasına yol açar. Bir öğe kendi alt öğelerinin altına giremez.",
+    "ok": "Tamam"
+  },
   "renamePage": "Sayfayı yeniden adlandır",
   "linkAnotherPage": "Başka bir sayfa bağla",
   "addPage": "Sayfa ekle",

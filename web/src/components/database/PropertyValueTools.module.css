@@ -1,10 +1,9 @@
-/* A value's tools under the pointer, as Notion's (seen 2026-11-03): 24x20
-   each in a tray 4px in from the end its value doesn't start at (a
-   number's left), 6px down in a table cell and 5px down on a page's 34px
-   property line. The tray's ground is Notion's bacEle, white in light and
-   #202020 in dark, not a menu's #252525, wherever it shows: a table's cell,
-   a page's property line, a pinned line, a wiki's bar (Notion's
-   quickActionContainer, read 2026-11-30 in both themes, two tabs). */
+/* A value's tools under the pointer: 24x20 each in a tray 4px in from the
+   end its value doesn't start at (a number's left), 6px down in a table
+   cell and 5px down on a page's 34px property line. The tray's ground is
+   the raised one, white in light and #202020 in dark, not a menu's
+   #252525, wherever it shows: a table's cell, a page's property line, a
+   pinned line, a wiki's bar. */
 .tools {
   display: none;
   position: absolute;
@@ -26,9 +25,8 @@
   background: var(--bg-element);
 }
 
-/* A pinned line's or a wiki bar's value (ValueBoxTools): 4 in from its
-   box's end and 3 down, in the middle of its 30 high box (Notion's, measured
-   2026-11-30 in two tabs: 48x24 for a copy and a link, 4 from the value's end). */
+/* A pinned line's or a wiki bar's value (ValueBoxTools): 4 in from its box's end
+   and 3 down, in the middle of its 30 high box. */
 .tools.tools[data-place="box"] {
   top: 3px;
   width: auto;
@@ -45,9 +43,22 @@
 }
 
 /* A visitor's page on a touch screen, where no pointer brings it, shows a
-   line's tray (Notion's public database page on an iPad, seen 2026-11-11). */
+   line's tray. */
 :global([data-touch="true"]) :global([data-visitor-properties]) .tools[data-place="line"] {
   display: flex;
+}
+
+/* A phone has no pointer either: an ID's line keeps its copy in view, its
+   20px mark in a box with a hairline edge like a relation page's "−", in
+   the middle of the line, both boxes centred alike. */
+.tools[data-place="line"][data-phone-kept="true"] {
+  display: flex;
+  inset-block: 0;
+  height: fit-content;
+  margin-block: auto;
+  border-radius: 6px;
+  background: var(--bg-elevated);
+  box-shadow: var(--shadow-raised);
 }
 
 /* A page's line showing "비어 있음" has nothing to copy or discuss — a
@@ -60,8 +71,8 @@
 }
 
 /* A relation's pages on a page's line each take "−" and "+" at their end
-   under the pointer, and no tray: its threads start from its name's menu
-   (Notion's, seen 2026-11-12). */
+   under the pointer, and no tray: its threads start from its name's
+   menu. */
 :global([data-row-property-value]):has(:global([data-row-relation-chip])) > .tools[data-place="line"] {
   display: none;
 }
@@ -78,8 +89,7 @@
 
 /* A discussed value's "댓글": a 16px mark and its comments' number 4 after it,
    6 in from its ends — 39.9 wide for "1" — the number 12/16 at 600 in the
-   tertiary colour, as Notion's table cell (seen 2026-12-03 in Chrome at 1440,
-   dpr 1, two tabs). */
+   tertiary colour. */
 .tool[data-comment-count] {
   gap: 4px;
   width: auto;
@@ -93,13 +103,12 @@
   font-variant-numeric: lining-nums tabular-nums;
 }
 
-/* A value's link, after its copy: 20 wide (Notion's, seen 2026-11-30). */
+/* A value's link, after its copy: 20 wide. */
 .tool[data-property-open] {
   width: 20px;
 }
 
-/* A new comment kept for the value puts the yellow dot of the line's "💬 N" on its icon's corner (Notion's, seen 2026-12-03
-   in Chrome at 1440, dpr 1: 8px at the icon's start + 10 and its top, ringed in the page's colour). */
+/* A new comment kept for the value puts the yellow dot of the line's "💬 N" on its icon's corner. */
 .tool[data-comment-drafting="true"] {
   position: relative;
 }
@@ -122,7 +131,7 @@
   outline: none;
 }
 
-/* A rollup's cell has "롤업 구성" empty or not, "클립보드에 복사" only with a value (Notion's, seen 2026-11-06). */
+/* A rollup's cell has "롤업 구성" empty or not, "클립보드에 복사" only with a value. */
 [data-table-cell]:has([data-computed-empty]) .tool[data-property-copy] {
   display: none;
 }

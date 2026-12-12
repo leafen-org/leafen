@@ -5,12 +5,14 @@ import styles from "./databaseSheet";
 import own from "./ListGroupEnd.module.css";
 
 /**
- * Where a list's group ends: its "+ 새 …" row, or, for an empty group of
- * "내 작업" (`empty`), Notion's empty body — "필터 편집하기", which opens the
- * view's filters, and "+ 새 작업", which adds a task in the group, outlined
- * as a view's "no results" buttons (DatabaseNoResults) and centered.
+ * Where a list's group ends: its "+ 새 …" row, or, for an empty group of a
+ * list a search or filter narrows — "내 작업"'s always — (`empty`), an empty
+ * body: "검색 초기화" while searched (`onClearSearch`), else "필터 편집하기",
+ * which opens the view's filters, and "+ 새 …", which adds a row in the
+ * group, outlined as a view's "no results" buttons (DatabaseNoResults) and
+ * centered.
  */
-export function ListGroupEnd({ measure, index, groupKey, empty, disabled, label, onAdd, onEditFilters }: {
+export function ListGroupEnd({ measure, index, groupKey, empty, disabled, label, onAdd, onEditFilters, onClearSearch }: {
   measure?: (element: HTMLElement | null) => void;
   index: number;
   groupKey: string;
@@ -19,6 +21,7 @@ export function ListGroupEnd({ measure, index, groupKey, empty, disabled, label,
   label: string;
   onAdd?: () => void;
   onEditFilters?: (trigger: HTMLElement) => void;
+  onClearSearch?: () => void;
 }) {
   const { t } = useTranslation("boardView");
   if (!empty) {
@@ -31,7 +34,9 @@ export function ListGroupEnd({ measure, index, groupKey, empty, disabled, label,
   }
   return (
     <div ref={measure} data-index={index} className={own.emptyGroup} data-list-group-empty={groupKey}>
-      {onEditFilters ? (
+      {onClearSearch ? (
+        <button type="button" className={styles.boardNothingAction} onClick={onClearSearch}>{t("clearSearch")}</button>
+      ) : onEditFilters ? (
         <button type="button" className={styles.boardNothingAction} onClick={(event) => onEditFilters(event.currentTarget)}>
           <FilterIcon size="small" trim aria-hidden="true" />{t("editFilters")}
         </button>

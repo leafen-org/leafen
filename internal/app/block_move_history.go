@@ -4,7 +4,7 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // recordBlockMoveHistory keeps, in the histories of the pages a move or copy
 // wrote, their blocks as they stand once its blocks have all gone, or all
-// come back: one version for the whole move, as Notion's history shows it.
+// come back: one version for the whole move.
 // A version a window, each keeping both pages whole, filled a toggle of
 // 30,000 lines' move with some two thousand versions of 30,000 blocks each
 // and took nearly all of every window (2026-11-23). The pages are held

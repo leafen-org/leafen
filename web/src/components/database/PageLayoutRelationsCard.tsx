@@ -14,13 +14,11 @@ import { ownWords } from "@/lib/textDirection";
 type RelationsModule = Extract<PageLayoutModule, { kind: "relations" }>;
 
 /**
- * A relations group's card, as Notion's (seen 2026-11-07): its name, what
- * the group is for, then its relations, each by its property's mark (the
- * type's ↗ at 19.2, Notion's arrow-northeast mask, seen 2026-11-22 at 1440
- * dark, dpr 1 — not the ↗ of its menus). A relation's mark turns to "⠿" as
- * the pointer is on it, to drag it among the group's; pressing it opens
- * its menu by it — "표시 옵션 ›" (페이지 섹션으로 표시 or 최소화), its
- * name and settings, "레이아웃에 추가" and "속성 삭제".
+ * A relations group's card: its name, what the group is for, then its
+ * relations, each by its property's mark. A relation's mark turns to "⠿"
+ * as the pointer is on it, to drag it among the group's; pressing it opens
+ * its menu by it — "표시 옵션 ›" (페이지 섹션으로 표시 or 최소화), its name and settings,
+ * "레이아웃에 추가" and "속성 삭제".
  */
 export function PageLayoutRelationsCard({ module, properties, editing, onDisplay, onMove, onTakeOut, onDelete }: {
   module: RelationsModule;

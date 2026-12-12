@@ -18,11 +18,11 @@ export function AutomationAddedPageWords({ step }: { step: number }) {
 
 /**
  * The pages earlier add steps make, listed under "이 자동화에서 검색" in a
- * step's open or edit list, as Notion's (seen 2026-12-03 and 2026-12-04):
+ * step's open or edit list:
  * "❶ 페이지 추가됨", "〈its database〉에" under it, those whose words a search
  * holds (a word they don't hold leaves none).
  */
-export function AutomationAddedPageOptions({ pages, query, chosen, databaseTitle, check = false, onPick }: {
+export function AutomationAddedPageOptions({ pages, query, chosen, databaseTitle, check = false, lit, onLight, onPick }: {
   pages: readonly AutomationAddedPage[];
   query: string;
   /** The add step chosen, if one is. */
@@ -30,6 +30,9 @@ export function AutomationAddedPageOptions({ pages, query, chosen, databaseTitle
   databaseTitle(databaseId: string): string;
   /** Whether a chosen one shows a check, as the database list's "이 페이지" does. */
   check?: boolean;
+  /** The add step whose row is lit, in a list that lights one (AutomationTargetDatabasePicker). */
+  lit?: string;
+  onLight?(page: AutomationAddedPage): void;
   onPick(page: AutomationAddedPage): void;
 }) {
   const { t } = useTranslation("databaseView");
@@ -37,7 +40,8 @@ export function AutomationAddedPageOptions({ pages, query, chosen, databaseTitle
   const needle = query.trim().toLowerCase();
   if (needle && !words.toLowerCase().includes(needle)) return null;
   return <>{pages.map((page) => <button key={page.actionId} type="button" role="option" aria-selected={chosen === page.actionId}
-    className={menuStyles.targetOption} data-automation-added-page={page.step} onClick={() => onPick(page)}>
+    className={menuStyles.targetOption} data-automation-added-page={page.step} data-lit={lit === page.actionId || undefined}
+    onPointerEnter={onLight ? () => onLight(page) : undefined} onClick={() => onPick(page)}>
     <span className={menuStyles.targetMark}><AutomationStepMark step={page.step} /></span>
     <span>
       <span className={menuStyles.targetTitle}>{words}</span>

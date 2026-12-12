@@ -131,11 +131,12 @@
     "prepare": "Ihanda ang vault ko",
     "masterNote": "Ang master password mo ay hiwalay sa Leafen password mo, at kung makalimutan mo ito, walang makakabawi.",
     "prepared": "Naihanda para sa {{email}} · hanggang {{until}}",
-    "steps": {
-      "item1": "Sa login screen ng Bitwarden app, piliin ang ‘Self-hosted’ at ilagay ang address ng server sa itaas.",
-      "item2": "Sa ilalim ng ‘Create account’, gamitin ang email na ito at pumili ng bagong master password.",
-      "item3": "Mag-log in gamit ang email na iyon at master password."
+    "signupSteps": {
+      "item1": "Pindutin ang ‘Gumawa ng account sa web vault’ sa ibaba at pumili ng bagong master password para sa email na ito.",
+      "item2": "Sa login screen ng Bitwarden app, piliin ang ‘Self-hosted’ at ilagay ang server address sa itaas.",
+      "item3": "Mag-log in gamit ang email at master password na iyon."
     },
+    "makeAccount": "Gumawa ng account sa web vault",
     "otherEmail": "Gumamit ng ibang email",
     "made_one": "{{email}} · ginawa noong {{date}} · {{count}} item",
     "made_other": "{{email}} · ginawa noong {{date}} · {{count}} item",
@@ -148,7 +149,7 @@
     "resetWarning": "Mabubura nang tuluyan ang lahat ng nasa vault. Gamitin lang ito kung nakalimutan mo ang master password mo.",
     "resetConfirm": "Burahin",
     "keep": "Panatilihin",
-    "footnote": "Kung hindi makakonekta ang mga app ng Bitwarden, kailangang nakabukas ang ‘Buksan nang hindi nag-log in’ sa Mga Setting → Server → Apps → Paggamit ng Vault. Maaaring i-on ito ng isang administrador ng server.",
+    "footnote": "Kung hindi makakonekta ang mga app ng Bitwarden, kailangang nakabukas ang ‘Buksan nang walang pag-log in’ sa Pangangasiwa ng server → Katalogo ng app → Paggamit ng Vault. Maaaring buksan ito ng administrator ng server.",
     "loading": "Naglo-load…",
     "noOrganization": "Ginagamit ang vault sa loob ng isang organisasyon; buksan ito mula sa isa sa mga workspace nito.",
     "shared": "Mga shared vault",
@@ -306,6 +307,7 @@
       "lossKept": "Mga file na hindi pinapanatili ng Leafen (SVG, HTML, mga walang laman na file)",
       "lossKeptWhy": "Hindi inilipat"
     },
+    "obsidianTitle": "Obsidian (Remote na pag-save)",
     "obsidianSteps": {
       "item1": "I-install ang Remotely Save mula sa mga community plugin ng Obsidian at piliin ang WebDAV bilang remote service.",
       "item2": "Ilagay ang address sa ibaba bilang server address, ang user name at password ng app password, auth type na basic, at depth na ‘only supports depth 1’.",
@@ -347,6 +349,7 @@
     "unsaved": "Hindi pa na-save",
     "notSaved": "Hindi ma-save",
     "notSavedNotice": "Hindi ma-save ang file. Subukan muli.",
+    "printFailed": "Hindi makapag-print. Subukan muli.",
     "select": "Pumili"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Idiskonekta",
     "connected": "Konektado gamit ang iyong email at API token.",
     "notConnected": "Ikonekta ang iyong account gamit ang iyong email at isang API token.",
-    "credentialsOff": "Kailangan munang payagan ng administrator ang mga tao na ikonekta ang mga account sa app na ito (mga setting ng app sa Mga Setting › Server › Mga App).",
+    "credentialsOff": "Kailangan munang payagan ng administrator ang mga tao na ikonekta ang mga account sa app na ito (mga setting ng app sa Pangangasiwa ng server → Katalogo ng app).",
     "credentialsMissing": "Ikonekta muna ang iyong Confluence account.",
     "load": "Ipakita ang mga space",
     "loadingSpaces": "Binabasa ang mga space ng site…",
@@ -608,11 +611,21 @@
     "printFailed": "Hindi ma-print",
     "downloadFailed": "Hindi ma-download",
     "openElsewhere": "Binubuksan ang ibang mga file mula sa kani-kanilang mga pahina: ang window na ito ang nag-e-edit ng file na binuksan mo rito.",
+    "newElsewhere": "Ginagawa ang mga bagong dokumento sa Aklatan → Mga Dokumento ng Leafen, gamit ang “Bagong dokumento”: ang window na ito ay nag-e-edit ng file na binuksan mo rito.",
     "exportElsewhere": "Hindi ma-export ang iba pang mga format mula rito. I-download ang file mula sa pahina nito, o i-print ito para mapanatili itong PDF."
   },
   "outsideAddress": {
-    "administrator": "I-on ang Tailscale (libreng pampublikong address) sa Settings → Server → Access from outside: makakakuha ang Leafen ng https address, at ang address na ito ay magbabago sa address na iyon.",
-    "member": "Kapag binuksan ng server administrator ang Settings → Server → Access from outside, magkakaroon ang Leafen ng https address at ang address na ito ay magbabago sa address na iyon. Hilingin sa kanila na gawin ito.",
+    "administrator": "I-on ang Tailscale (libreng pampublikong address) sa ilalim ng Pangangasiwa ng server → Pag-access mula sa labas: magkakaroon ang Leafen ng https address, at mapapalitan ito ng address na iyon.",
+    "member": "Kapag binuksan ng administrator ng server ang Pangangasiwa ng server → Pag-access mula sa labas, magkakaroon ang Leafen ng https address at mapapalitan ito ng address na iyon. Pakisuyo sa kanila na gawin ito.",
     "turnOn": "I-on ang access mula sa labas"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "May sira ang file o hindi ito PDF document.",
+      "docx": "May sira ang file o hindi ito Word document.",
+      "pptx": "May sira ang file o hindi ito isang PowerPoint presentation.",
+      "hangul": "May sira ang file o hindi ito isang dokumentong Hangul."
+    },
+    "next": "I-download ito para mabuksan sa ibang app."
   }
 }

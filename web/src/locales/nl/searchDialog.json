@@ -47,7 +47,9 @@
     "remove": "Verwijderen",
     "clearChosen": "Wissen",
     "noPages": "Geen resultaten",
-    "unchoose": "{{name}} verwijderen"
+    "unchoose": "{{name}} verwijderen",
+    "sheet": "Filters",
+    "sortBy": "Sorteren op"
   },
   "date": {
     "today": "Vandaag",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Open in een nieuw tabblad",
-    "copyLink": "Link kopiëren",
     "commandSearch": "Zoekopdrachten",
     "commandSearchEdit": "Klik om snelkoppeling te bewerken",
     "commandSearchTipHeader": "Overal zoeken",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Geen resultaten",
-    "inTrash": "Sommige resultaten kunnen in verwijderde pagina's staan.",
+    "inTrash": "Verwijderde pagina's bevatten misschien wat je zoekt",
     "searchTrash": "Verwijderde pagina's doorzoeken"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "Database",
     "databasePage": "Database"
   },
-  "copiedResultLink": "Resultaatlink naar klembord gekopieerd",
-  "newTab": {
-    "placeholder": "Openen in een nieuw tabblad",
-    "newPage": "Nieuwe pagina",
-    "card": {
-      "badge": "Instellingen",
-      "breadcrumb": "Leafen/Nieuwe pagina maken",
-      "title": "Nieuwe pagina maken",
-      "description": "Een nieuwe Leafen-pagina maken"
-    }
-  }
+  "moreFiles_one": "en nog {{count}} meer",
+  "moreFiles_other": "en nog {{count}} meer"
 }

@@ -44,6 +44,9 @@
   "logOut": "Log keluar",
   "logOutNoEmailTitle": "Log keluar pada peranti ini?",
   "logOutNoEmailBody": "Pelayar ini ialah satu-satunya cara masuk ke akaun ini: untuk masuk semula, anda memerlukan peranti lain yang telah log masuk atau kod daripada pentadbir. Anda boleh tetapkan kata laluan atau kunci laluan terlebih dahulu dalam Tetapan → Akaun.",
+  "logOutNoEmailBodyApp": "Apl ini satu-satunya cara masuk ke akaun ini: untuk masuk semula, anda perlu peranti lain yang sudah log masuk atau kod daripada pentadbir. Anda boleh tetapkan kata laluan atau passkey terlebih dahulu di Tetapan → Akaun.",
+  "logOutWayBackUnreadBody": "Pelayan tidak dapat dihubungi untuk menyemak sama ada akaun ini mempunyai cara lain untuk masuk selain pelayar ini. Jika tiada, untuk masuk semula anda perlu peranti lain yang sudah log masuk atau kod daripada pentadbir.",
+  "logOutWayBackUnreadBodyApp": "Pelayan tidak dapat dihubungi untuk menyemak sama ada akaun ini mempunyai cara lain untuk masuk selain apl ini. Jika tiada, untuk masuk semula anda perlu peranti lain yang sudah log masuk atau kod daripada pentadbir.",
   "remoteSignOutUnresolved": "Anda telah log keluar pada peranti ini, tetapi sesi pelayan masih terbuka. Cuba lagi atau hubungi pentadbir anda.",
   "retryRemoteSignOut": "Cuba lagi",
   "pendingSignOutTitle": "Buang perubahan yang belum disegerakkan?",
@@ -71,6 +74,7 @@
   "quickFind": "Carian pantas",
   "shared": "Dikongsi",
   "sharedPages": "Dikongsi",
+  "startCollaboration": "Mula bekerjasama",
   "templates": "Templat",
   "trash": "Tong sampah",
   "workspaceActions": "Tindakan ruang kerja",
@@ -139,7 +143,7 @@
   "searchViews": "Cari paparan…",
   "openDatabase": "Buka pangkalan data",
   "profiles": {
-    "addAccount": "Tambah akaun",
+    "addAccount": "Tambah akaun lain",
     "thisDevice": "Peranti ini",
     "openOwnSpace": "Buka ruang saya sendiri pada komputer ini",
     "accountOptions": "Pilihan akaun",
@@ -209,6 +213,8 @@
   "membershipAskMessage": "Tambah mesej",
   "membershipAskReason": "Sebab (pilihan)",
   "membershipAskBand": "Anda berada di sini sebagai tetamu. Ahli boleh menggunakan seluruh ruang kerja.",
+  "membershipAskBandNamed": "Anda tetamu dalam {{workspace}}. Ahli boleh menggunakan seluruh ruang kerja.",
+  "membershipAskBandSend": "Minta keahlian",
   "membershipAskSheetTitle": "Minta menyertai {{workspace}}",
   "closeNewMenu": "Tutup menu baharu",
   "newMenuPage": "Halaman",
@@ -254,5 +260,6 @@
   "manualOrderConfirm": "Gunakan susunan manual sebagai ganti?",
   "manualOrderConfirmDetail": "Susunan manual yang anda tetapkan sebelum ini dalam {{section}} akan hilang.",
   "manualOrderConfirmAction": "Tukar kepada manual",
-  "githubSupport": "Sokong Leafen di GitHub"
+  "githubSupport": "Sokong Leafen di GitHub",
+  "workspaceUnread": "Ruang kerja tidak dibaca"
 }

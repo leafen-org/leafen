@@ -9,20 +9,19 @@ import (
 )
 
 // A linked database in a body another page takes — a template's applied to
-// a database page, a template or page copied — comes with its views, as
-// Notion's templates do (seen 2026-10-14): each view is copied under the
+// a database page, a template or page copied — comes with its views: each
+// view is copied under the
 // copied block, and a filter naming the page the body comes from names the
 // page that takes it, so a template's "this page" filter is each page's own.
 // A page made from a template, or one it is applied to, takes Leafen's own
-// "this page" value as its own ID too, as Notion's does (seen 2026-11-12:
-// the filter's chip there is the page's name and icon, the page ticked
-// among its database's); a template's copy keeps it, its own "this page".
+// "this page" value as its own ID too (the filter's chip there is the
+// page's name and icon, the page ticked among its database's); a
+// template's copy keeps it, its own "this page".
 // A template made of a page's body — an import's, of a Notion template it
 // read as a row — takes a filter naming that page as its own "this page",
 // the value the screen's choice saves in a template: Notion's API gives a
-// template's "this page" as the template's own ID, which reads as its row
-// (seen 2026-11-16: the template's chip is its name, and a page made from
-// it filters by the new page, in Notion's app and its API alike).
+// template's "this page" as the template's own ID, which reads as its row,
+// and a page made from it filters by the new page.
 // A linked database of a database a page's copy takes with the body shows
 // the copy, as a page's body does (pageDuplicationBodyRewrite), one of the
 // body's own database once that database's copy is made

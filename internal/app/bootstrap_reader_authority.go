@@ -49,7 +49,7 @@ func bootstrapReaderAuthority(app core.App, principalID string) (string, error) 
 				ON [[membership]].[[organization]] = [[policy]].[[organization_id]]
 			WHERE [[membership]].[[user]] = {:principalId}
 		UNION ALL
-		SELECT 'suspended', [[organization_id]], '' FROM {{leafen_organization_user_suspensions}}
+		SELECT 'suspended', [[connection_id]], '' FROM {{leafen_managed_user_suspensions}}
 			WHERE [[user_id]] = {:principalId}
 		UNION ALL
 		SELECT 'teamspace', [[teamspace_id]], [[role]] FROM {{leafen_teamspace_members}}

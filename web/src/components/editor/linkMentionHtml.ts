@@ -2,12 +2,12 @@ import type { TextSpan } from "@/lib/types";
 import { escapeHtml } from "./richtextHtmlEscaping";
 import { safeExternalMentionUrlValue } from "./richtextMentionPolicy";
 
-/** How much of a link mention's title its line shows, as Notion's (seen 2026-11-11). */
+/** How much of a link mention's title its line shows. */
 const SHOWN_TITLE_CHARACTERS = 60;
 
 /**
- * A mention of an outside page's title as its line shows it, as Notion's
- * (seen 2026-11-11: a 108-character GitHub title shows its first 60 and
+ * A mention of an outside page's title as its line shows it (a
+ * 108-character GitHub title shows its first 60 and
  * "…"); the mention keeps the whole title, which its card shows.
  */
 export function linkMentionShownTitle(title: string) {
@@ -16,7 +16,7 @@ export function linkMentionShownTitle(title: string) {
 }
 
 /**
- * A mention of an outside page, as Notion's link mention (seen 2026-11-11):
+ * A mention of an outside page:
  * the page's icon, or a grey link where it has none, the site's name in
  * grey where the page gave one ("GitHub", "MDN Web Docs"), then its title
  * in medium weight over a light underline. What it keeps of the page's

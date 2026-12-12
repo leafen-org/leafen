@@ -6,8 +6,8 @@ import (
 	"sort"
 )
 
-// Readable exports show a database through one of its views, as Notion's
-// export offers: the view its block shows (the current view) or its first
+// Readable exports show a database through one of its views: the view its
+// block shows (the current view) or its first
 // view (the default view). The view's filter, search and sorts choose and
 // order the table's rows through the database query rules, and its visible
 // properties choose and order the columns. Row pages are still written for

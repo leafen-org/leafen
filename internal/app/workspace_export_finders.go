@@ -17,8 +17,8 @@ const workspaceExportFindWindow = 20
 // file is still kept, besides the latest when it is that format's, newest
 // first: a file made before stays to download under a later export of
 // another format, or one cancelled or failed (2026-11-07: an HTML export's
-// download went once Markdown was exported; Notion's links stay in the inbox
-// until they end).
+// download went once Markdown was exported), while a person expects an
+// export's link to stay in the inbox until it ends.
 func (r *durableJobRunner) keptWorkspaceExports(app core.App, owner, workspaceID string, latest workspaceExportJob) []workspaceExportJob {
 	formats := []string{}
 	// dropped read: only offers kept exports; unread, none are offered this time

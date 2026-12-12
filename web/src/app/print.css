@@ -1,7 +1,6 @@
 /* ============================================================
    Printing a page — the one place it is set.
-   A page on paper is the page alone, as Notion's print is (seen 2026-11-12
-   in its Mac app): its cover, icon, title, properties and blocks in the
+   A page on paper is the page alone: its cover, icon, title, properties and blocks in the
    page's own column, without the window's frame around it (the sidebar, the
    top bar, the bands and panels beside the page, the floating outline,
    notices), and in the light theme (lib/theme.ts). It runs on over as many

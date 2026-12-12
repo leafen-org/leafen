@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { errorReportUrl, type ErrorReportClass } from "@/lib/errorReport";
 import { sharedPageHref, siteNavigationToken } from "@/lib/navigation";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { usePageNames } from "@/lib/pageNames";
 import { PageTitleText } from "@/components/page/TitleWithCustomEmoji";
-import { publicContentPageWindow, publicSummariesWithEmoji } from "@/lib/publicContentDocument";
+import { publicContentPageWindow } from "@/lib/publicContentDocument";
 import { createPublicSiteContentService } from "@/lib/publicContentService";
 import { PublicFileUrlContext, publicFileUrlsFor } from "@/lib/publicFileUrls";
 import { PublicPageHrefContext } from "@/lib/publicPageLinks";
@@ -15,26 +15,19 @@ import { PublicPageSourceContext, type PublicPageSource } from "@/lib/publicPage
 import { useSitePreviewDraft } from "@/lib/sitePreviewFrame";
 import { useRouter, useSearchParams } from "@/lib/router";
 import {
-  publicContentFailure,
   publicContentFailurePresentation,
   usePublicContentDocument,
   type PublicContentFailure,
 } from "@/lib/usePublicContentDocument";
-import type { PublicContentPageSummary } from "@/publicContentWire.generated";
-import { foldNfcText } from "@/shared/database/natural-order.mjs";
+import type { PublicContentPageSummary, PublicSiteSearchSort } from "@/publicContentWire.generated";
 import { contentLanguageOf, contentWordsOf } from "@/lib/contentLanguage";
-import { Search, X } from "./icons";
+import { Search } from "./icons";
 import { PublicContentPage } from "./page/PublicContentPage";
 import { PublicNotFound } from "./PublicNotFound";
 import { PublicSiteActions } from "./PublicSiteActions";
+import { PublicSiteSearch } from "./PublicSiteSearch";
 import { SharedPageLoading } from "./SharedPageLoading";
 import styles from "./PublicSiteView.module.css";
-
-function mergeById<T extends { id: string }>(...lists: Array<readonly T[]>): T[] {
-  const merged = new Map<string, T>();
-  for (const list of lists) for (const item of list) merged.set(item.id, item);
-  return Array.from(merged.values());
-}
 
 function reportLink(errorClass: ErrorReportClass, failure: Pick<PublicContentFailure, "reference" | "status">) {
   return errorReportUrl({
@@ -67,37 +60,14 @@ export function PublicSiteView({
   const { draft, pick } = useSitePreviewDraft(previewing);
   const service = useMemo(() => createPublicSiteContentService(slug), [slug]);
   const { state, page, reload } = usePublicContentDocument(service, requestedPageId);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchExpanded, setSearchExpanded] = useState(false);
-  const [remoteSearchPages, setRemoteSearchPages] = useState<PublicContentPageSummary[]>([]);
-  const [searchFailure, setSearchFailure] = useState<PublicContentFailure>();
-  const searchInputId = useId();
-  const searchInputRef = useRef<HTMLInputElement>(null);
-  const searchToggleRef = useRef<HTMLButtonElement>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
-  const searchRef = useRef<HTMLDivElement>(null);
   const rootSiteNotFound = !slug && state.status === "error"
     && state.failure.phase === "initial" && state.failure.kind === "not-found";
 
   useEffect(() => {
     if (rootSiteNotFound) onRootSiteNotFound?.();
   }, [onRootSiteNotFound, rootSiteNotFound]);
-
-  useEffect(() => {
-    if (searchExpanded) searchInputRef.current?.focus();
-  }, [searchExpanded]);
-
-  // A phone has no Escape: a tap outside the search over the bar closes it.
-  useEffect(() => {
-    if (!searchExpanded) return undefined;
-    const onPointer = (event: PointerEvent) => {
-      if (searchRef.current?.contains(event.target as Node)) return;
-      setSearchQuery("");
-      setSearchExpanded(false);
-    };
-    window.document.addEventListener("pointerdown", onPointer);
-    return () => window.document.removeEventListener("pointerdown", onPointer);
-  }, [searchExpanded]);
 
   const document = state.status === "ready" ? state.document : undefined;
   // The pages' titles in the bar are in the page's language, the bar's own words in the visitor's (contentLanguage.ts).
@@ -121,29 +91,15 @@ export function PublicSiteView({
       { pageId, sourceRevision, ...(graphCursor ? { graphCursor } : {}) }, { signal },
     ).then(publicContentPageWindow),
   }, [service, sourceRevision]);
-  useEffect(() => {
-    const query = searchQuery.trim();
-    if (sourceRevision === undefined || !query) {
-      setRemoteSearchPages([]);
-      setSearchFailure(undefined);
-      return;
-    }
-    const controller = new AbortController();
-    service.search({ query, sourceRevision }, { signal: controller.signal })
-      .then((result) => {
-        if (controller.signal.aborted) return;
-        setRemoteSearchPages(publicSummariesWithEmoji(result.searchResults, result.customEmoji));
-        setSearchFailure(undefined);
-      })
-      .catch((error) => {
-        if (controller.signal.aborted) return;
-        const failure = publicContentFailure(error, "search");
-        setRemoteSearchPages([]);
-        if (failure.status === 409) reload();
-        else setSearchFailure(failure);
-      });
-    return () => controller.abort();
-  }, [reload, searchQuery, service, sourceRevision]);
+  // The site's search reads the site as the page shows it (PublicSiteSearch).
+  const searchSite = useCallback((query: string, signal: AbortSignal, cursor?: string, sort?: PublicSiteSearchSort) => {
+    if (sourceRevision === undefined) return Promise.reject(new Error("The site is not read yet."));
+    return service.search({ query, sourceRevision, ...(cursor ? { cursor } : {}), ...(sort && sort !== "best" ? { sort } : {}) }, { signal });
+  }, [service, sourceRevision]);
+  const readPage = useCallback((pageId: string, signal: AbortSignal) => {
+    if (!pageSource) return Promise.reject(new Error("The site is not read yet."));
+    return pageSource.read(pageId, undefined, signal);
+  }, [pageSource]);
   // The site's bar draws its titles' emoji through the site, as its page does (PublicContentPage).
   const siteSlug = document?.site?.slug;
   const siteFiles = useMemo(() => siteSlug ? publicFileUrlsFor({ kind: "site", key: siteSlug }) : null, [siteSlug]);
@@ -152,10 +108,10 @@ export function PublicSiteView({
   const loading = <SharedPageLoading pageId={requestedPageId} read={document} />;
   if (rootSiteNotFound || state.status === "loading" || (state.status === "ready" && !page)) return loading;
 
-  // An address that leads nowhere reads as Notion's plain "페이지 찾지 못함".
+  // An address that leads nowhere reads.
   // A page missing from a site it does show keeps the site's branding.
   // The page holding a database published alone, named in the address, is not on the site: the database is, at its
-  // first address, as Notion's says it found no page there (seen 2026-12-06).
+  // first address.
   const heldAlone = state.status === "ready" && requestedPageId === state.document.rootPageId
     && Boolean(state.document.documents[state.document.rootPageId]?.page.databasesAlone?.length);
   if (state.status === "error" && state.failure.kind === "not-found" || heldAlone) {
@@ -194,16 +150,11 @@ export function PublicSiteView({
   // it: its mentions said by the root page's spans (closedMentions.ts).
   const rootPage = state.document.pages.find((candidate) => candidate.id === state.document.rootPageId);
   const siteTitle = titleWithClosedMentions(site.title, rootPage?.title === site.title ? rootPage.titleSpans : undefined);
-  // The site's first page is its title, never a shortcut, as Notion's picker (seen 2026-11-05).
+  // The site's first page is its title, never a shortcut.
   const navigationPages = site.navigationPageIds
     .filter((pageId) => pageId !== state.document.rootPageId)
     .map((pageId) => state.document.pages.find((candidate) => candidate.id === pageId))
     .filter((candidate): candidate is PublicContentPageSummary => Boolean(candidate));
-  const query = foldNfcText(searchQuery.trim());
-  const matchingNavigationPages = navigationPages.filter(
-    (candidate) => !query || foldNfcText(pageNames.title(candidate)).includes(query),
-  );
-  const searchPages = mergeById(matchingNavigationPages, remoteSearchPages).slice(0, 12);
   const navigationToken = siteNavigationToken(basePath);
   const activePageSummary = state.document.pages.find((candidate) => candidate.id === page.page.id);
   // The page shown is named by its own title's spans, as its header draws them, its custom emoji drawn
@@ -214,26 +165,15 @@ export function PublicSiteView({
   const siteTitleShown = page.page.id === state.document.rootPageId && site.title.trim() === page.page.title.trim() ? shownTitle
     : rootSummary && site.title.trim() === rootSummary.title.trim() ? <PageTitleText page={rootSummary} /> : siteTitle;
 
-  const openPage = (pageId: string) => {
+  const pageAddress = (pageId: string) => {
     const params = new URLSearchParams();
     if (pageId !== state.document.rootPageId) params.set("page", pageId);
     if (embedded) params.set("embed", "1");
     if (!embeddedTitle) params.set("title", "0");
     if (previewing) params.set("preview", "1");
-    router.push(params.size ? `${basePath}?${params}` : basePath);
-    setSearchQuery("");
-    setSearchExpanded(false);
+    return params.size ? `${basePath}?${params}` : basePath;
   };
-  // Search opens over the bar from its icon on a narrow window, or from the
-  // ☰ sheet on a phone; closing it goes back to what opened it.
-  const closeMobileSearch = () => {
-    setSearchQuery("");
-    setSearchExpanded(false);
-    requestAnimationFrame(() => {
-      const toggle = searchToggleRef.current;
-      (toggle?.getClientRects().length ? toggle : menuToggleRef.current)?.focus();
-    });
-  };
+  const openPage = (pageId: string) => router.push(pageAddress(pageId));
 
   return (
     <PublicFileUrlContext.Provider value={siteFiles}>
@@ -247,7 +187,7 @@ export function PublicSiteView({
       {embedded ? null : <header className={styles.header} data-site-preview={previewing || undefined}
         data-picked={draft?.picked === "header" || undefined}
         onClickCapture={previewing ? (event) => { event.preventDefault(); event.stopPropagation(); pick(); } : undefined}>
-        {/* As Notion's site header (seen 2026-11-05): one 44px row, the page's
+        {/* One 44px row, the page's
             path (or its title) on the left, the page shortcuts as plain links
             before the icons on the right. */}
         {site.showBreadcrumbs && page.page.id !== state.document.rootPageId ? (
@@ -274,53 +214,12 @@ export function PublicSiteView({
           ))}
         </nav>
         <div className={styles.tools}>
+          {/* Search opens the site's search window (PublicSiteSearch), from the ☰ sheet on a phone. */}
           {site.showSearch && (
-            <div ref={searchRef} className={styles.search} data-expanded={searchExpanded ? "true" : "false"}>
-              <button
-                ref={searchToggleRef}
-                type="button"
-                className={styles.searchToggle}
-                aria-label={t("publicSiteView:search")}
-                aria-controls={searchInputId}
-                aria-expanded={searchExpanded}
-                onClick={() => setSearchExpanded(true)}
-              >
-                <Search size="regular" aria-hidden="true" />
-              </button>
-              <div className={styles.searchField}>
-                <Search size="regular" aria-hidden="true" />
-                <input
-                  ref={searchInputRef}
-                  id={searchInputId}
-                  value={searchQuery}
-                  aria-label={t("publicSiteView:search")}
-                  placeholder={t("publicSiteView:search")}
-                  onChange={(event) => setSearchQuery(event.currentTarget.value)}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape" && searchExpanded) closeMobileSearch();
-                  }}
-                />
-                {searchQuery && (
-                  <button type="button" aria-label={t("publicSiteView:clearSearch")} onClick={() => setSearchQuery("")}>
-                    <X size="small" aria-hidden="true" />
-                  </button>
-                )}
-                {searchQuery && (
-                  <div className={styles.searchResults}>
-                    {searchFailure ? (
-                      <span>{publicContentFailurePresentation(
-                        searchFailure,
-                        "publicContent.search",
-                      ).message}</span>
-                    ) : searchPages.length ? searchPages.map((candidate) => (
-                      <button key={candidate.id} type="button" onClick={() => openPage(candidate.id)}>
-                        <PageTitleText page={candidate} />
-                      </button>
-                    )) : <span>{t("publicSiteView:noResults")}</span>}
-                  </div>
-                )}
-              </div>
-            </div>
+            <button type="button" className={styles.searchToggle} aria-label={t("publicSiteView:search")}
+              aria-haspopup="dialog" aria-expanded={searchOpen} onClick={() => setSearchOpen(true)}>
+              <Search size="regular" aria-hidden="true" />
+            </button>
           )}
           <PublicSiteActions title={pageNames.title(activePageSummary) || siteTitle} titleNamed={activePageSummary}
             share={site.showShare}
@@ -330,10 +229,15 @@ export function PublicSiteView({
               id: candidate.id, label: pageNames.title(candidate), named: candidate, active: candidate.id === page.page.id,
             }))}
             onOpenPage={openPage}
-            onSearch={site.showSearch ? () => setSearchExpanded(true) : undefined}
+            onSearch={site.showSearch ? () => setSearchOpen(true) : undefined}
             menuToggleRef={menuToggleRef} />
         </div>
       </header>}
+      {searchOpen && site.showSearch && !embedded ? (
+        <PublicSiteSearch siteTitle={pageNames.title(rootSummary) || site.title} pages={state.document.pages}
+          currentPageId={page.page.id} workspaceId={page.page.workspaceId} search={searchSite} read={readPage}
+          href={pageAddress} onOpen={openPage} onStale={reload} onClose={() => setSearchOpen(false)} />
+      ) : null}
       <main className={styles.content}>
         <PublicPageHrefContext.Provider value={pageLinkHref}>
           <PublicPageSourceContext.Provider value={pageSource}>

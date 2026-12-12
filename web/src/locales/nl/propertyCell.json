@@ -177,7 +177,7 @@
   "placeMapSmaller": "De kaart kleiner maken",
   "placeSearchOffer": "Plaatsen zoeken inschakelen",
   "placeSearchOfferNote": "Zoekwoorden gaan naar Photon, de openbare server van komoot.",
-  "placeSearchOfferFailed": "Kan plaatsen zoeken niet inschakelen. Je kunt dit inschakelen bij Instellingen → Server → Kaart.",
+  "placeSearchOfferFailed": "Kon plaatszoeken niet inschakelen. Je kunt het inschakelen in Serverbeheer → Kaart.",
   "editProperty": "Eigenschap bewerken",
   "deadline": {
     "label": "Harde deadline",
@@ -232,9 +232,15 @@
   "newRelatedPage": "Een nieuwe gerelateerde pagina maken",
   "newPageTitle": "Voer een titel in...",
   "relationMoveHere": "De link van deze pagina naar {{name}} verplaatsen?",
-  "relationMoveLeaves": "De link naar {{database}} wordt verwijderd.",
+  "relationMoveLeaves": "De koppeling met {{name}} wordt verwijderd.",
   "relationMoveContinue": "Doorgaan",
   "relationMoveHint": "Een pagina in deze database kan aan slechts één item worden gekoppeld.",
+  "subitemCycle": {
+    "self": "Een item kan niet boven of onder zichzelf staan.",
+    "related": "Deze twee items zijn al bovenliggend item en subitem. Een item kan niet zowel boven als onder hetzelfde item staan.",
+    "loop": "Dit zou een circulaire relatie creëren. Een item kan niet onder zijn eigen subitems worden genest.",
+    "ok": "OK"
+  },
   "renamePage": "Naam van pagina wijzigen",
   "linkAnotherPage": "Een andere pagina koppelen",
   "addPage": "Een pagina toevoegen",

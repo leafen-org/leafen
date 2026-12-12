@@ -6,8 +6,7 @@ import { EmojiCatalogPanel } from "./EmojiCatalogPanel";
 import styles from "./PhoneEmojiSheet.module.css";
 
 /**
- * A reaction's emoji picker on a phone, as Notion's (seen 2026-11-14 at
- * 411px in Android Chrome, its iPhone's alike): the whole screen, "리액션"
+ * A reaction's emoji picker on a phone: the whole screen, "리액션"
  * over its line with a blue "닫기", a white "필터" band and ✋, the groups'
  * names on the sheet's ground over white rows of 32px emoji in 44px cells,
  * and the groups' bar at its foot. It takes the focus as it opens, so the

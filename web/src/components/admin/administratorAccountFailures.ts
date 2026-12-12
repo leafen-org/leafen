@@ -17,9 +17,22 @@ export function accountError(cause: unknown, fallback: string, referenceLabel: s
 /**
  * The server refused a change made to an account as this screen last read
  * it: another administrator, an agent or a step it left changed the account
- * meanwhile (2026-11-23). The screen reads the list again and says so,
+ * meanwhile. The screen reads the list again and says so,
  * rather than that the action failed.
  */
 export function accountChangedMeanwhile(cause: unknown) {
   return cause instanceof LeafenApiError && cause.code === administratorErrorCodes.administratorAccountRevisionConflict;
+}
+
+// Who is an administrator, and the owner's own account, are the server
+// owner's (internal/app/administrator_account_role.go): a refusal for it
+// says so, and tells the screen that who the owner is may have changed.
+const serverOwnerRefusals = new Set<string>([
+  administratorErrorCodes.administratorServerOwnerOnly,
+  administratorErrorCodes.administratorAccountServerOwner,
+  administratorErrorCodes.administratorServerOwnerNeedsAdministrator,
+]);
+
+export function serverOwnerRefusal(cause: unknown) {
+  return cause instanceof LeafenApiError && serverOwnerRefusals.has(String(cause.code));
 }

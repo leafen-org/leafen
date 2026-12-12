@@ -15,10 +15,10 @@ type HeldDatabase = {
 
 /**
  * The databases the listed pages hold in their bodies, each as a database
- * page under its page by its block's ID, in their pages' order: Notion's
- * page lists offer them among the pages — the "@" menu (seen 2026-11-10) and
- * a button's or automation's "열기" list (seen 2026-11-24 in two tabs, a
- * table's icon and "〈test page〉 / 〈its page〉" under each). A view
+ * page under its page by its block's ID, in their pages' order: page lists
+ * offer them among the pages — the "@" menu and a button's or automation's
+ * "열기" list (a table's icon and "〈test page〉 / 〈its page〉" under each).
+ * A view
  * block, which shows another's database, isn't one, nor one whose page
  * isn't listed or that is a page of its own (a full-page database, listed
  * as its page). One of several sources unnamed goes by its sources' names

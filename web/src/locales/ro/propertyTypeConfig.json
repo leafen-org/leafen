@@ -4,6 +4,8 @@
   "addRelationFirst": "Adaugă mai întâi o proprietate de relație",
   "choose": "Selectează",
   "calculate": "Calculează",
+  "rollupTargetTypeChangedBand": "Proprietatea pe care o cumulează are un tip nou. Alege din nou acea proprietate pentru a remedia problema.",
+  "rollupTargetTypeChangedTip": "Proprietatea pe care o cumulează are un tip nou. Editează proprietatea pentru a remedia problema.",
   "cancelRelationCreation": "Anulează crearea relației",
   "defaultOptionName": "Opțiune",
   "formula": "Formulă",

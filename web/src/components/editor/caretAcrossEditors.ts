@@ -7,8 +7,7 @@ import { closedToggleHolder, closedToggleHolderDepth } from "./closedToggleLines
 
 // A synced copy of another page's original — a block or the page's whole
 // body — draws its original with an editor of its own inside the page's. The
-// caret goes into and out of it as it goes between any two lines, as
-// Notion's does (seen 2026-11-27 in Chrome, two tabs at two times, copies of
+// caret goes into and out of it as it goes between any two lines (copies of
 // a block and of a page's body: ↓ from the line above, and → at its end, go
 // to the copy's first line, ↑ and ← from the line below to its last; ↓ and →
 // from its last line go to the line below, ↑ from its first to the line
@@ -28,7 +27,7 @@ export function shown(view: EditorView, pos: number) {
 /**
  * The next text the reader can see from `pos` that way: a collapsed
  * toggle's lines are skipped; a table cell a merged cell stands over leads
- * into the merged cell, at its near end (Notion, seen 2026-11-10: ← at the
+ * into the merged cell, at its near end (← at the
  * start of the cell right of one goes to its end), unless the caret is
  * leaving that merged cell.
  */
@@ -50,12 +49,23 @@ export function visibleText(view: EditorView, state: EditorState, pos: number, d
  * the text's own width.
  */
 export function atAcross(view: EditorView, entry: Selection, left: number) {
-  const text = view.nodeDOM(entry.$head.before());
-  const box = text instanceof Element ? text.getBoundingClientRect() : null;
   const line = view.coordsAtPos(entry.head);
-  const x = box ? Math.min(Math.max(left, box.left + 1), box.right - 1) : left;
+  const x = acrossInText(view, entry.$head, left);
   const hit = view.posAtCoords({ left: x, top: (line.top + line.bottom) / 2 });
   return hit && view.state.doc.resolve(hit.pos).parent === entry.$head.parent ? TextSelection.create(view.state.doc, hit.pos) : entry;
+}
+
+/**
+ * `left` held inside the words' own width on the line of the text holding
+ * `$pos`: left of a list item's words, on its bullet, number or box, it is
+ * the line's start, as the marker stands for none of its letters (the place
+ * read there was the line's end).
+ */
+export function acrossInText(view: EditorView, $pos: ResolvedPos, left: number) {
+  const at = view.domAtPos($pos.start()).node;
+  const text = (at instanceof Element ? at : at.parentElement)?.closest("[data-rt-editable]") ?? view.nodeDOM($pos.before());
+  const box = text instanceof Element ? text.getBoundingClientRect() : null;
+  return box && box.width > 2 ? Math.min(Math.max(left, box.left + 1), box.right - 1) : left;
 }
 
 type Way = { dir: 1 | -1; vertical: boolean; left: number; line?: { top: number; bottom: number } };

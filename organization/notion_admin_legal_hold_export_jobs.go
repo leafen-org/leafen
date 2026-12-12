@@ -17,8 +17,20 @@ import (
 )
 
 const (
-	notionAdminLegalHoldExportJobKind       = "notion-admin-legal-hold-export"
-	notionAdminLegalHoldExportPayloadFormat = 1
+	notionAdminLegalHoldExportJobKind = "notion-admin-legal-hold-export"
+	// notionAdminLegalHoldExportPayloadFormat is the form an export asked
+	// for now is written in: 5, the pages the hold keeps each with every
+	// block on it, a database's rows with the values they keep, and each
+	// page's inTrash true or false by the trash's one rule, true too under a
+	// page or database item in the trash (4 read only the page's own trash,
+	// a sub-page of a page there, or a row of a database there, as out of
+	// it; 3 read it as 1 or 0 from the page record, a row in the trash as
+	// out of it; 2 carried a custodian's blocks wherever they were). One an
+	// earlier server began (from notionAdminLegalHoldExportOldestFormat)
+	// still reads, and stops as its source changed if it hasn't ended:
+	// asking again starts one in this form, under an ID of its own.
+	notionAdminLegalHoldExportPayloadFormat = 5
+	notionAdminLegalHoldExportOldestFormat  = 1
 	notionAdminLegalHoldExportPhaseCapture  = "capture"
 	notionAdminLegalHoldExportPhaseComplete = "complete"
 )
@@ -30,12 +42,15 @@ type notionAdminLegalHoldExportJobPayload struct {
 	WorkspaceID           string   `json:"workspaceId"`
 	RequestingUserID      string   `json:"requestingUserId"`
 	CustodianIDs          []string `json:"custodianIds"`
+	Whole                 bool     `json:"whole,omitempty"`
+	PageIDs               []string `json:"pageIds,omitempty"`
 	HoldAuthorityRevision int64    `json:"holdAuthorityRevision"`
 	WorkspaceRevision     int64    `json:"workspaceRevision"`
 	RequestHash           string   `json:"requestHash"`
 	Phase                 string   `json:"phase"`
 	AfterKind             string   `json:"afterKind,omitempty"`
 	AfterID               string   `json:"afterId,omitempty"`
+	AfterPageID           string   `json:"afterPageId,omitempty"`
 }
 
 type notionAdminLegalHoldExportAuthority struct {
@@ -90,6 +105,8 @@ func admitNotionAdminLegalHoldExport(r *leafen.DurableJobRunner,
 			OrganizationID: current.OrganizationID, LegalHoldID: legalHoldID,
 			WorkspaceID: workspaceID, RequestingUserID: requestingUserID,
 			CustodianIDs:          snapshot.CustodianIDs,
+			Whole:                 snapshot.Whole,
+			PageIDs:               snapshot.PageIDs,
 			HoldAuthorityRevision: snapshot.AuthorityRevision,
 			WorkspaceRevision:     workspaceRevision,
 			Phase:                 notionAdminLegalHoldExportPhaseCapture,
@@ -203,9 +220,16 @@ func readNotionAdminLegalHoldExport(
 	})
 }
 
+// notionAdminLegalHoldExportSnapshot is what an export carries, as the
+// hold keeps it when the export is asked for: the people it keeps, whether
+// it keeps the whole workspace (a hold on everything or on the workspace)
+// and the pages it was set on in the workspace — the same parts its list of
+// pages reads.
 type notionAdminLegalHoldExportSnapshot struct {
 	AuthorityRevision int64
 	CustodianIDs      []string
+	Whole             bool
+	PageIDs           []string
 }
 
 func loadNotionAdminLegalHoldExportSnapshot(
@@ -250,24 +274,50 @@ func loadNotionAdminLegalHoldExportSnapshot(
 	if len(scopes) == 0 {
 		return notionAdminLegalHoldExportSnapshot{}, leafen.ErrLegalHoldUnavailable
 	}
+	// A hold keeps something in the workspace when it was made through the
+	// Admin API (on people), keeps everything or the workspace, keeps people
+	// or was set on a page in it: every page its list names is exported, the
+	// rows of a database among them.
 	covered := authority.NotionAdminVersion == leafen.NotionAdminLegalHoldMetadataVersion
-	custodians := make([]string, 0, len(scopes))
+	snapshot := notionAdminLegalHoldExportSnapshot{
+		AuthorityRevision: authority.PolicyRevision, CustodianIDs: []string{},
+	}
+	heldPages := make([]string, 0, len(scopes))
 	for _, scope := range scopes {
-		if scope.Kind == leafen.LegalHoldScopeWorkspace && scope.TargetID == workspaceID {
-			covered = true
-		}
-		if scope.Kind == leafen.LegalHoldScopeCustodian {
-			custodians = append(custodians, scope.TargetID)
+		switch scope.Kind {
+		case leafen.LegalHoldScopeAll:
+			snapshot.Whole = true
+		case leafen.LegalHoldScopeWorkspace:
+			snapshot.Whole = snapshot.Whole || scope.TargetID == workspaceID
+		case leafen.LegalHoldScopeCustodian:
+			snapshot.CustodianIDs = append(snapshot.CustodianIDs, scope.TargetID)
+		case leafen.LegalHoldScopePage:
+			heldPages = append(heldPages, scope.TargetID)
 		}
 	}
+	if !snapshot.Whole && len(heldPages) > 0 {
+		encoded, err := json.Marshal(heldPages)
+		if err != nil {
+			return notionAdminLegalHoldExportSnapshot{}, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+		}
+		if err := app.DB().NewQuery(`
+			SELECT [[id]] FROM {{leafen_pages}}
+			WHERE [[workspace]] = {:workspaceId} AND [[id]] IN (SELECT [[value]] FROM json_each({:ids}))
+			ORDER BY [[id]]
+		`).Bind(dbx.Params{"workspaceId": workspaceID, "ids": string(encoded)}).Column(&snapshot.PageIDs); err != nil {
+			return notionAdminLegalHoldExportSnapshot{}, errors.Join(leafen.ErrLegalHoldUnavailable, err)
+		}
+	}
+	if snapshot.Whole {
+		// The whole workspace holds every person's items and every page.
+		snapshot.CustodianIDs = []string{}
+	}
+	covered = covered || snapshot.Whole || len(snapshot.CustodianIDs) > 0 || len(snapshot.PageIDs) > 0
 	if !covered {
 		return notionAdminLegalHoldExportSnapshot{}, errLegalHoldNotFound
 	}
-	sort.Strings(custodians)
-	return notionAdminLegalHoldExportSnapshot{
-		AuthorityRevision: authority.PolicyRevision,
-		CustodianIDs:      custodians,
-	}, nil
+	sort.Strings(snapshot.CustodianIDs)
+	return snapshot, nil
 }
 
 func notionAdminLegalHoldExportRequestHash(
@@ -277,6 +327,7 @@ func notionAdminLegalHoldExportRequestHash(
 	payload.Phase = ""
 	payload.AfterKind = ""
 	payload.AfterID = ""
+	payload.AfterPageID = ""
 	encoded, err := json.Marshal(payload)
 	if err != nil {
 		return "", errors.Join(leafen.ErrLegalHoldUnavailable, err)
@@ -299,7 +350,8 @@ func validNotionAdminLegalHoldExportJob(
 	payload := notionAdminLegalHoldExportJobPayload{}
 	if job.Kind != notionAdminLegalHoldExportJobKind ||
 		json.Unmarshal([]byte(job.PayloadJSON), &payload) != nil ||
-		payload.FormatVersion != notionAdminLegalHoldExportPayloadFormat ||
+		payload.FormatVersion < notionAdminLegalHoldExportOldestFormat ||
+		payload.FormatVersion > notionAdminLegalHoldExportPayloadFormat ||
 		payload.OrganizationID == "" || payload.LegalHoldID == "" ||
 		payload.WorkspaceID == "" || payload.RequestingUserID == "" ||
 		payload.RequestingUserID != job.Owner || payload.WorkspaceID != job.WorkspaceID ||
@@ -309,15 +361,31 @@ func validNotionAdminLegalHoldExportJob(
 		payload.HoldAuthorityRevision < 0 || payload.WorkspaceRevision < 0 ||
 		(payload.Phase != notionAdminLegalHoldExportPhaseCapture &&
 			payload.Phase != notionAdminLegalHoldExportPhaseComplete) ||
-		(payload.AfterKind == "") != (payload.AfterID == "") {
+		(payload.AfterKind == "") != (payload.AfterID == "") ||
+		(payload.Whole && (len(payload.CustodianIDs) > 0 || len(payload.PageIDs) > 0)) ||
+		!notionAdminLegalHoldExportCursorValid(payload) {
 		return notionAdminLegalHoldExportJobPayload{}, leafen.ErrLegalHoldUnavailable
 	}
-	for index, id := range payload.CustodianIDs {
-		if id == "" || index > 0 && payload.CustodianIDs[index-1] >= id {
-			return notionAdminLegalHoldExportJobPayload{}, leafen.ErrLegalHoldUnavailable
+	for _, ids := range [][]string{payload.CustodianIDs, payload.PageIDs} {
+		for index, id := range ids {
+			if id == "" || index > 0 && ids[index-1] >= id {
+				return notionAdminLegalHoldExportJobPayload{}, leafen.ErrLegalHoldUnavailable
+			}
 		}
 	}
 	return payload, nil
+}
+
+// notionAdminLegalHoldExportCursorValid is whether the cursor names the page
+// a window stopped in as its form does: every window, from 3 on, the page of
+// the item it wrote last (the page itself, or a block's); before, only a
+// whole workspace's window stopped in a block.
+func notionAdminLegalHoldExportCursorValid(payload notionAdminLegalHoldExportJobPayload) bool {
+	if payload.FormatVersion < 3 {
+		return (payload.AfterPageID != "") == (payload.Whole && payload.AfterKind == "block")
+	}
+	return (payload.AfterPageID != "") == (payload.AfterKind != "") &&
+		(payload.AfterKind != "page" || payload.AfterID == payload.AfterPageID)
 }
 
 func sameNotionAdminLegalHoldExportIdentity(

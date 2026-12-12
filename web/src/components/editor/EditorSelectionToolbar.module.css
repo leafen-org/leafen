@@ -1,6 +1,6 @@
 
 /* ── Selection toolbar ─────────────────────────────────────── */
-/* Selected text's toolbar: Notion's panel below the end of the selection,
+/* Selected text's toolbar: a panel below the end of the selection,
    with the block's type, two rows of marks, and comment and suggesting. */
 .selToolbar {
   position: fixed;
@@ -11,17 +11,17 @@
   max-width: calc(100vw - 2 * var(--popover-edge));
   padding: 8px;
   background: var(--bg-elevated);
-  /* 14px round, as Notion's panel (seen 2026-11-01). */
+  /* 14px round. */
   border-radius: 14px;
   box-shadow: var(--shadow-menu);
 }
-/* Notion's comment box: one row of marks over the selection (seen 2026-10-15). */
+/* A comment box: one row of marks over the selection. */
 .selToolbarRow {
   flex-direction: row;
   padding: 4px;
   border-radius: 8px;
 }
-/* A comment box's row, Notion's (seen 2026-11-13 at 1440×723): 28px
+/* A comment box's row: 28px
    buttons side by side round 16px glyphs, the link's 🔗▾ 40px and the
    color's "A" 33px. */
 .selToolbarRow .tbRow {
@@ -50,7 +50,7 @@
   align-items: center;
   gap: 4px;
 }
-/* Notion's lines under the block's type and over comment (seen 2026-10-31):
+/* Lines under the block's type and over comment:
    1px, 8px in from the panel's padding, 4px from the rows on each side. */
 .tbLine {
   flex: none;
@@ -79,8 +79,8 @@
   background: transparent;
   color: var(--accent-blue);
 }
-/* A mark that is on shows its icon blue too, as Notion's (seen 2026-11-07:
-   bold and link rgb(39,131,222), their icons' fill blue). */
+/* A mark that is on shows its icon blue too (bold and link
+   rgb(39,131,222), their icons' fill blue). */
 .selToolbar .tbBtn[aria-pressed="true"] > svg {
   color: inherit;
 }
@@ -88,13 +88,13 @@
 .selToolbar .tbBtn[aria-pressed="true"]:focus-visible {
   background: var(--bg-hover);
 }
-/* A button that is off is dimmed whole, with no pointer, as Notion's (seen
-   2026-11-07: inline code in a code block, opacity 0.4, cursor default). */
+/* A button that is off is dimmed whole, with no pointer (inline code in a
+   code block, opacity 0.4, cursor default). */
 .selToolbar .tbBtn:disabled {
   opacity: 0.4;
   cursor: default;
 }
-/* The type's row, as Notion's (measured 2026-11-15 at 1440×723): 6px in
+/* The type's row: 6px in
    before its 20px mark, so the mark stands in the rows' column of marks (the
    panel's 8px and a 32px button's 6px), 8px between, its name at 42 and a
    16px "›" 8px from the end. */
@@ -121,7 +121,7 @@
   padding-inline: 6px 8px;
   font-size: 14px;
 }
-/* As Notion's (seen 2026-11-01): "형식 초기화" is 28 wide, and "댓글" runs from
+/* "형식 초기화" is 28 wide, and "댓글" runs from
    the row's start to the reaction, its mark 6px in and its word at 32. */
 .selToolbar .tbClear {
   min-width: 28px;
@@ -168,8 +168,7 @@
 .tbBtn:disabled:focus-visible {
   background: transparent;
 }
-/* The color button's "A" in a 20px box ringed inside, as Notion's (seen
-   2026-10-31: 12px/500, round 6px). */
+/* The color button's "A" in a 20px box ringed inside (12px/500, round 6px). */
 .tbColorButtonMark {
   display: inline-flex;
   align-items: center;
@@ -200,10 +199,10 @@
 .tbColorButtonMark[data-color="purple_background"] { background: var(--c-bg-purple); color: var(--c-purple); }
 .tbColorButtonMark[data-color="pink_background"] { background: var(--c-bg-pink); color: var(--c-pink); }
 .tbColorButtonMark[data-color="red_background"] { background: var(--c-bg-red); color: var(--c-red); }
-/* Notion's color menu (seen 2026-10-08): 190px, 12px in, gray 12px headings
-   over grids of 30px swatches five to a row 4px apart; a swatch is a 26px
-   rounded square ringed in its color — "A" for a text color, filled for a
-   background — and the text's own color is ringed 2px dark. */
+/* The color menu: 190px, 12px in, gray 12px headings over grids of 30px
+   swatches five to a row 4px apart; a swatch is a 26px rounded square ringed
+   in its color — "A" for a text color, filled for a background — and the
+   text's own color is ringed 2px dark. */
 .tbColorMenu {
   position: fixed;
   width: 190px;
@@ -288,7 +287,7 @@
   border-radius: var(--radius-menu);
   box-shadow: var(--shadow-menu);
 }
-/* Notion's standard menu row (seen 2026-10-31): the mark at 8px, the name at 36px. */
+/* The standard menu row: the mark at 8px, the name at 36px. */
 .tbTurnItem {
   display: grid;
   grid-template-columns: 20px 1fr auto;
@@ -303,7 +302,7 @@
   line-height: var(--menu-row-line-height);
   text-align: start;
 }
-/* Rows 1px apart, as Notion's menus (seen 2026-10-27). */
+/* Rows 1px apart, as in every menu. */
 .tbTurnItem + .tbTurnItem {
   margin-top: var(--menu-row-space);
 }
@@ -320,14 +319,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--text-primary); /* Notion draws a turn's block mark in the text's own colour, seen 2026-11-16 */
+  color: var(--text-primary); /* a turn's block mark in the text's own colour */
   font-size: 13px;
 }
 .tbTurnGlyph svg {
   flex: 0 0 auto;
 }
-/* Notion's "붙여넣기 형식" (seen 2026-10-29): 200px, its name 12px in
-   over 28px lines of words alone, 4px in and 1px apart. */
+/* "붙여넣기 형식": 200px, its name 12px in over 28px lines of words alone, 4px
+   in and 1px apart. */
 .pastedUrlMenu {
   position: fixed;
   z-index: 70;
@@ -350,13 +349,13 @@
   font-weight: 500;
   line-height: 16px;
 }
-/* Blocks pasted from another page: no title above the choices, as Notion's (seen 2026-11-05). */
+/* Blocks pasted from another page: no title above the choices. */
 .pastedBlocksMenu {
   width: min(320px, calc(100vw - 2 * var(--popover-edge)));
   padding-top: 4px;
 }
-/* Its first choice starts chosen, shown by its background alone (Notion's,
-   seen again 2026-11-06 with the paste made from the keys) — over the native
+/* Its first choice starts chosen, shown by its background alone (the paste
+   made from the keys too) — over the native
    menus' keyboard ring, whatever key brought it. */
 .pastedBlocksMenu > button[data-focused="true"][data-focus-visible="true"] {
   box-shadow: none;

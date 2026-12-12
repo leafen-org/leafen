@@ -17,15 +17,14 @@ import styles from "./SearchPagePreview.module.css";
 const CodeHighlight = lazyScreen(() => import("@/components/editor/CodeHighlight").then(({ CodeHighlight: View }) => ({ default: View })),
   { standIn: ({ code }) => <code>{code}</code> });
 
-// A block Notion's preview draws as a grey bar with its kind's mark and name.
+// A block the preview draws as a grey bar with its kind's mark and name.
 const BARS: Record<string, { mark: string; label: string }> = {
   equation: { mark: "📈", label: "equation" }, pdf: { mark: "📄", label: "pdf" }, file: { mark: "📎", label: "file" },
   audio: { mark: "🎵", label: "audio" }, video: { mark: "🎥", label: "video" },
   bookmark: { mark: "🔗", label: "bookmark" }, link_preview: { mark: "🔗", label: "bookmark" }, embed: { mark: "🔗", label: "embed" },
 };
 
-// Kinds neither search's preview nor a page's card draws, as Notion's (seen
-// 2026-10-31); a synced block shows its own blocks instead.
+// Kinds neither search's preview nor a page's card draws; a synced block shows its own blocks instead.
 const LEFT_OUT = new Set(["breadcrumb", "table_of_contents", "divider", "button", "synced_block"]);
 
 const GRID_ROWS = 6;
@@ -38,7 +37,7 @@ export type PreviewLineBlock = Omit<PagePreviewBlock, "spans"> & { spans?: reado
 const LINE_CHARACTERS = workspaceSearchBounds.previewLineRunes + 1;
 
 /**
- * A page's body as search's preview draws it, as Notion's (seen 2026-10-31):
+ * A page's body as search's preview draws it:
  * its blocks small — 13px lines, headings 17, 15 and 14px — a list's items
  * marked, a to-do's box, a toggle closed, a callout or code on its tint,
  * files, sound and sums as grey bars, a table or a database as an empty grid
@@ -64,10 +63,9 @@ export function SearchPagePreview({ blocks, workspaceId, variant }: {
 function PreviewBlock({ block, number, workspaceId, card }: { block: PreviewLineBlock; number: number; workspaceId: string; card: boolean }) {
   const { t } = useTranslation("searchDialog");
   const indent = block.depth ? { marginInlineStart: `${block.depth * 18}px` } : undefined;
-  // Its mentions, marks and equations as in the page, as Notion's preview
-  // draws them (seen 2026-11-01, 2026-11-13), cut as a short line
+  // Its mentions, marks and equations as in the page cut as a short line
   // (lib/richTextSummary.ts); a mention of a page the reader can't open as
-  // Notion's page draws it, "사용 권한 없음" (seen 2026-11-09); one nothing
+  // a page draws it, "사용 권한 없음"; one nothing
   // answers to keeps the marks its drawing reads "찾을 수 없음" by.
   const spans = block.spans && richTextSummary(block.spans.map((span) => span.unavailable && !isMissingMentionText(span.text)
     ? { ...span, text: closedMentionLabel() } : span), LINE_CHARACTERS);
@@ -112,11 +110,10 @@ function PreviewBlock({ block, number, workspaceId, card }: { block: PreviewLine
     case "inline_database": case "child_database": return card ? <DatabasePicture /> : <PreviewGrid name={t("preview.database")} columns={4} />;
     // A sub-page or a page link is drawn on a page's card, its title naming a
     // page closed to the reader as a plain title does; search's preview
-    // leaves both out, as Notion's (seen 2026-11-14: the parent's lines and
-    // its databases' bars, no sub-page or link line; its card draws them).
+    // leaves both out.
     case "child_page": case "link_to_page": return card ? line(styles.pageLink, titleWithClosedMentions(block.text)) : null;
     // A sub-page that is a full-page database or a wiki is a grey bar there,
-    // "🗂️ Database" (seen 2026-11-14), and a sub-page's line on a card.
+    // "🗂️ Database", and a sub-page's line on a card.
     case "database_page": return card ? line(styles.pageLink, titleWithClosedMentions(block.text))
       : line(styles.bar, <><span aria-hidden="true">🗂️</span><span>{t("preview.databasePage")}</span></>);
     case "paragraph": return line(styles.text);
@@ -126,8 +123,7 @@ function PreviewBlock({ block, number, workspaceId, card }: { block: PreviewLine
 
 /**
  * A line's formatted text, as the page draws it; in search's preview an
- * inline equation is a chip naming it, "Σ Equation", as Notion's (seen
- * 2026-11-13), where a page's card draws it.
+ * inline equation is a chip naming it, "Σ Equation", where a page's card draws it.
  */
 function PreviewText({ spans, card }: { spans: readonly TextSpan[]; card: boolean }) {
   const { t } = useTranslation("searchDialog");
@@ -186,7 +182,7 @@ function PreviewTable({ cells, widths }: { cells: readonly (readonly string[])[]
   );
 }
 
-// A database in a page's card: a picture of a table, as Notion's — a button
+// A database in a page's card: a picture of a table — a button
 // at the top right over five ruled rows, each a dot and a bar.
 function DatabasePicture() {
   return (

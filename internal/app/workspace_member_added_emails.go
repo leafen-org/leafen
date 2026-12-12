@@ -4,8 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"mime"
-	"net/mail"
 	"strings"
 	"time"
 
@@ -14,9 +12,8 @@ import (
 )
 
 // Someone with an account here whom a workspace's owner adds joins at once,
-// and hears of it by email when the server sends email, as Notion's added
-// member does ("They'll receive an email with a link to sign in and join
-// your workspace", Add members help): who added them to which workspace,
+// and hears of it by email when the server sends email: who added them to
+// which workspace,
 // the owner's note, and a link that opens that workspace — named in the
 // address (workspacePath) as the inbox's notice is, so signing in on the way
 // lands there and not in the workspace last shown (2026-12-02: the bare
@@ -277,16 +274,14 @@ func buildWorkspaceMemberAddedEmail(app core.App, settings storedAdministratorSe
 		}
 		body.WriteString("\r\n--\r\nYou’re getting this email because you were added to a workspace.\r\n")
 	}
-	from := (&mail.Address{Name: settings.SenderName, Address: settings.SenderAddress}).String()
-	headers := []string{
-		"From: " + from,
-		"To: " + (&mail.Address{Address: recipient}).String(),
-		"Subject: " + mime.QEncoding.Encode("UTF-8", subject),
-		"Date: " + time.Now().UTC().Format(time.RFC1123Z),
-		"Auto-Submitted: auto-generated",
-		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=UTF-8",
-		"Content-Transfer-Encoding: 8bit",
+	open := mailAction{}
+	if link != "" {
+		open = mailAction{Label: "Open workspace", URL: link}
+		if row.Language == accountLanguageKo {
+			open.Label = "워크스페이스 열기"
+		}
 	}
-	return recipient, []byte(strings.Join(headers, "\r\n") + "\r\n\r\n" + body.String()), nil
+	return recipient, writeLeafenMail(settings, recipient, leafenMail{
+		Subject: subject, Language: row.Language, Plain: body.String(), Origin: othersLinkOrigin(), Action: open,
+	}), nil
 }

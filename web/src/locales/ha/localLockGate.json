@@ -7,5 +7,8 @@
   "continueOnlineHint": "\"Ci gaba da kan layi kawai\" yana barin gyare-gyaren da aka yi wa wannan na'urar ba tare da intanet ba a ɓoye — suna zama a nan, kuma ba za su daidaita ba har sai an buɗe su da daidai kalmar sirri.",
   "wrongPassphrase": "Wannan kalmar sirri ba daidai ba ce",
   "unsupportedBrowser": "Ba a samun kullewar gida a wannan burauza ba",
-  "unsupportedBrowserApp": "Kulle na gida ba ya samuwa a wannan manhajar"
+  "unsupportedBrowserApp": "Kulle na gida ba ya samuwa a wannan manhajar",
+  "awayHint": "Ba a iya isa uwar garken a yanzu ba. Kan layi kawai; babu shafin da zai buɗe har sai an same ta.",
+  "onlineOnlyAwayTitle": "Wannan tab ɗin na kan layi kawai ne",
+  "onlineOnlyAway": "Babu abin da ke nunawa yayin da ba a iya isa uwar garken ba. Buɗe makullin don buɗe shafukan da aka ajiye a wannan na'urar."
 }

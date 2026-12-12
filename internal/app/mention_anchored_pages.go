@@ -12,7 +12,7 @@ import (
 )
 
 // A sub-page made from a line's "@" or "+" menu ("새 “…” 하위 페이지") has no
-// block of its own in its parent's body, as Notion's: it hangs on the line it
+// block of its own in its parent's body: it hangs on the line it
 // was made from, whose mention
 // of it is its anchor, and the page names that line's block. The sidebar
 // lists it among its parent's sub-pages where the line stands
@@ -25,17 +25,14 @@ import (
 // hanging unmentioned (mention_anchored_unmentioned.go, anchoredPageStepOf).
 // A page sent to the trash by itself stays there
 // whatever its line does; restored, it becomes an ordinary sub-page with a
-// block of its own, as Notion's restore makes it (restoreMentionAnchoredPage),
+// block of its own (restoreMentionAnchoredPage),
 // as one moved under another page does. A page
 // made from a table cell, a caption, a page's title or a database page's
 // cell hangs on that field so (mention_anchored_fields.go).
 //
 // A second page made from the same line's or title's "@" hangs there beside
 // the first, as every one made from a table row's cell or a caption does:
-// Notion's sends the page already hanging on that line or title to the
-// trash, its mention left saying so, though its own sidebar keeps listing
-// it (seen 2026-11-18 in two tabs of a Notion test page); Leafen keeps every
-// page a person made there (an approved difference).
+// every page a person made there stays, none sent to the trash for another.
 
 type mentionAnchoredPage struct {
 	ID          string `db:"id"`
@@ -154,9 +151,8 @@ const (
 
 // anchoredPageStepOf is what a change does to a page hanging on its parent's
 // line, block or field, by whether that still mentions it (holds) and
-// stands (live), as Notion's does (seen 2026-11-12 and, for the pages left
-// unmentioned, 2026-11-18 in two tabs of a Notion test page,
-// mention_anchored_unmentioned.go):
+// stands (live) (mention_anchored_unmentioned.go for the pages left
+// unmentioned):
 //   - mentioned again, one in the trash for its anchor's sake comes back
 //     and one hanging unmentioned is listed again;
 //   - its mention taken out by a person, it goes to the trash, though the
@@ -171,8 +167,8 @@ func anchoredPageStepOf(page mentionAnchoredPage, holds bool, live map[string]bo
 	standing := pageAnchorOnField(page.Anchor) || live[page.Anchor]
 	switch {
 	case holds && page.InTrash && change.kept && !slices.Contains(change.made, page.Anchor):
-		// An integration's mention of a page in the trash (Notion's not seen)
-		// leaves it there; the block it restores brings it back.
+		// An integration's mention of a page in the trash leaves it there; the
+		// block it restores brings it back.
 		return anchoredPageStays
 	case holds && page.InTrash:
 		return anchoredPageBack
@@ -311,15 +307,13 @@ func alignMentionAnchoredPages(app core.App, parentPageID string, pageIDs []stri
 // (Undo bringing its line or mention back, settleMentionAnchoredPages)
 // hangs on its line, or its field, again while that mentions it, or while
 // it stands for one that went with it unmentioned there. One sent
-// to the trash by itself comes back as Notion's restore brings it (its trash
-// window, the trashed page's banner and its API alike, seen 2026-11-18 in
-// two tabs of a Notion test page): no longer hanging, with a block of its own
+// to the trash by itself comes back — from the trash window, the trashed
+// page's banner and the API alike — no longer hanging, with a block of its own
 // though its field still mentions it — the last inside its line, for a line
 // that takes blocks inside (restoredLineHoldsPage), and at the body's end
 // for one on the title or any other line. One on a table row's cells or a
-// caption, whose block shows none inside, hangs there again, as Notion's
-// shows nothing new in the body; one on a database page's cell too (Notion's
-// not seen).
+// caption, whose block shows none inside, hangs there again, showing
+// nothing new in the body; one on a database page's cell too.
 func restoreMentionAnchoredPage(app core.App, ownerID, workspaceID, actorID string, page *core.Record) (bool, error) {
 	anchor, parentID := page.GetString(pageAnchorBlockField), page.GetString("parent_id")
 	if anchor == "" {

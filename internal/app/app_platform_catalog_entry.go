@@ -7,10 +7,28 @@ import (
 	"strings"
 )
 
-// A catalog's app entry (docs/apps.md "Distribution"): what `leafen app
-// publish` writes for a package and the index signs, what a server checks
-// before it trusts the index, and the icon a list shows for an app that
-// isn't installed yet.
+// A catalog's index and its app entries (docs/apps.md "Distribution"): what
+// `leafen app publish` writes for a package and the index signs, what a
+// server checks before it trusts the index, and the icon a list shows for an
+// app that isn't installed yet.
+
+// appCatalogIndex is a catalog's signed index. Retired names the apps it
+// still carries for the servers that installed them but offers no one else
+// (app_platform_catalog_retired.go).
+type appCatalogIndex struct {
+	Schema   int                `json:"schema"`
+	Catalog  string             `json:"catalog"`
+	Featured []string           `json:"featured,omitempty"`
+	Retired  []string           `json:"retired,omitempty"`
+	Apps     []appCatalogApp    `json:"apps"`
+	Revoked  []appCatalogRevoke `json:"revoked,omitempty"`
+}
+
+type appCatalogRevoke struct {
+	ID          string `json:"id"`
+	PackageHash string `json:"packageHash"`
+	Reason      string `json:"reason"`
+}
 
 type appCatalogApp struct {
 	ID        string            `json:"id"`

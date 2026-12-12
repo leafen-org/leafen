@@ -74,6 +74,8 @@
   "keptChangeRefused": "Poslužitelj nije prihvatio promjenu spremljenu na ovom uređaju pa je uklonjena odavde.",
   "dlpRefusedEdits": "Politika organizacije za sprječavanje gubitka podataka blokira osjetljiv izraz u onome što ste napisali, pa se ova stranica ne sprema. Uklonite izraz i stranica će se spremiti; do tada ostaje samo na ovom uređaju.",
   "dlpRefusedEditsInLine": "Politika organizacije za sprječavanje gubitka podataka blokira osjetljiv izraz u retku koji počinje s „{{line}}“, pa se ova stranica ne sprema. Uklonite izraz iz tog retka i stranica će se spremiti; do tada ostaje samo na ovom uređaju.",
+  "heldNotice": "Nije spremljeno · Ova stranica sadrži pojam koji vaša organizacija blokira",
+  "heldShowNotice": "Prikaži obavijest",
   "lockRefusedKept": "Promjene napravljene ovdje koje nisu mogle biti poslane su uklonjene. Kopirajte napisano kako biste to sačuvali.",
   "unsavedChanges": "Vašu promjenu nije bilo moguće zadržati na ovom uređaju i još nije spremljena. Ostavite ovu karticu otvorenom — ponovno će se poslati kad poslužitelj ili ovaj uređaj budu mogli primiti promjenu.",
   "copyRefusedEdits": "Kopiraj",
@@ -98,7 +100,9 @@
     "tipPending_few": "{{count}} uređivanja sinkronizirat će se pri sljedećem povezivanju. Pohranjena su na ovom uređaju.",
     "tipPending_other": "{{count}} uređivanja sinkronizirat će se pri sljedećem povezivanju. Pohranjena su na ovom uređaju.",
     "tipReadOnly": "Niste povezani s poslužiteljem. Ponovno povezivanje…",
-    "retryHint": "Pritisnite da biste se odmah pokušali povezati"
+    "retryHint": "Pritisnite da biste se odmah pokušali povezati",
+    "heldLabel": "Nije spremljeno",
+    "heldHint": "Pritisnite da biste ponovno vidjeli obavijest"
   },
   "offlineMark": {
     "title": "Nema veze s poslužiteljem",

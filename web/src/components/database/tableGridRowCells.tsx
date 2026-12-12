@@ -51,8 +51,8 @@ function readRowPage(row: GraphRow, title: GraphProperty | undefined, workspaceI
  * A value no property cell draws, read only. Every cell of a table that may
  * be edited is its property's cell (TableGridRow: every value type has one,
  * and the table has its cells' ways whenever it may be edited), whose rules
- * a value is changed by — a number's word refused there, as Notion's — so
- * nothing here edits a value past them.
+ * a value is changed by — a number's word refused there — so nothing here
+ * edits a value past them.
  */
 export function undrawnCellValue({ property, row, staticReadOnlySemantics }: {
   property: GraphProperty;

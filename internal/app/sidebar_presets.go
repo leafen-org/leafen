@@ -14,11 +14,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A workspace's sidebar tab presets, as Notion's settings "Sidebar" holds
-// them (seen 2026-10-11 and 2026-11-09): tabs its owners set up for its
+// A workspace's sidebar tab presets, as the settings' "Sidebar" holds them:
+// tabs its owners set up for its
 // members, each an icon and a name with the sections and the shortcuts a tab
-// holds — pages and database views among them, as Notion's, whose editor
-// says when not every member opens one. The sidebar is one list without tabs,
+// holds — pages and database views among them, the editor saying when not
+// every member opens one. The sidebar is one list without tabs,
 // so a "Default" preset's sections
 // and shortcuts are in a new member's sidebar after its own, and an
 // "Optional" one's a member may add while customizing it. The home tab is
@@ -209,11 +209,12 @@ func validSidebarPresets(presets []sidebarPresetWire) bool {
 }
 
 // sidebarLayoutFromPresets is the layout a person starts with: the default
-// one, with the sections and shortcuts of each of the workspace's default
-// presets after its own, in their order (completeSidebarLayout puts a tab's
-// there).
+// one — its sections and its shortcuts, a new page and the library — with
+// the sections and shortcuts of each of the workspace's default presets
+// after its own, in their order (completeSidebarLayout puts a tab's there).
 func sidebarLayoutFromPresets(presets []sidebarPresetWire) sidebarLayoutWire {
-	layout := sidebarLayoutWire{Sections: append([]sidebarLayoutSectionWire{}, sidebarSectionDefaults...), Tabs: []sidebarLayoutTabWire{}}
+	layout := sidebarLayoutWire{Sections: append([]sidebarLayoutSectionWire{}, sidebarSectionDefaults...),
+		Shortcuts: append([]sidebarLayoutShortcutWire{}, sidebarShortcutDefaults...), Tabs: []sidebarLayoutTabWire{}}
 	for _, preset := range presets {
 		if preset.Optional || len(layout.Tabs) >= sidebarTabsLimit {
 			continue

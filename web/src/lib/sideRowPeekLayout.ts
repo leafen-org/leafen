@@ -17,7 +17,7 @@ type SideRowPeekPlace = Omit<SideRowPeekLayoutDetail, "open">;
 // peek (`pp`) stands over that peek, which shows again as the way back takes
 // it away. Told by the last one alone, the page took its room back as the one
 // over another went, the one under it still beside it, and the page's views
-// laid out under it again (seen 2026-11-20: the page 454 to 1170 wide, its
+// laid out under it again (the page 454 to 1170 wide, its
 // databases' tools all drawn under the peek). A peek placed again — its width
 // or item changed, or back after a press that kept it — keeps its order, so
 // the one under another never comes over it.
@@ -64,7 +64,7 @@ export function withdrawSideRowPeeks(): Array<[object, SideRowPeekPlace]> {
 
 /**
  * The page makes room for a side peek beside it and its views mark the item
- * it shows (Notion's, seen 2026-11-03), from the panel's place while it is
+ * it shows, from the panel's place while it is
  * beside the page (`side`).
  */
 export function useSideRowPeekPlace(panelRef: RefObject<HTMLElement | null>, side: boolean, width: number, itemId: string) {
@@ -87,10 +87,15 @@ function subscribe(onChange: () => void) {
 }
 
 /**
- * Whether the side peek shows this item, which its views mark as Notion's do
- * (seen 2026-11-03): each item asks this alone, so the peek opening or moving
+ * Whether the side peek shows this item, which its views mark: each item
+ * asks this alone, so the peek opening or moving
  * draws again only the items it changes.
  */
 export function useSideRowPeekShows(itemId: string): boolean {
   return useSyncExternalStore(subscribe, () => current.open && current.itemId === itemId, () => false);
+}
+
+/** The item the side peek beside the page shows, "" for one without its own; null while none is open. */
+export function useSideRowPeekItem(): string | null {
+  return useSyncExternalStore(subscribe, () => current.open ? current.itemId ?? "" : null, () => null);
 }

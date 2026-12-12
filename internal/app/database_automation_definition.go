@@ -193,6 +193,7 @@ func createDatabaseAutomationDefinition(
 		return databaseAutomationMutationResponse{}, err
 	}
 	response := databaseAutomationMutationResponse{}
+	slack := databaseAutomationSlackStepRefusals(input.ActionDocument) // read from Slack, before the write
 	err = app.RunInTransaction(func(txApp core.App) error {
 		authorization, err := authorizeDatabaseAutomationSource(txApp, actorID, pageID, permissionWorkspaceWrite)
 		if err != nil {
@@ -202,7 +203,7 @@ func createDatabaseAutomationDefinition(
 			response = replay
 			return err
 		}
-		normalized, err := normalizeDatabaseAutomationDefinition(txApp, authorization, databaseID, input)
+		normalized, err := normalizeDatabaseAutomationDefinition(txApp, authorization, databaseID, input, slack)
 		if err != nil {
 			return err
 		}

@@ -6,19 +6,17 @@ import styles from "./TrashView.module.css";
  * What the trash's list says when it finds nothing, the window's and the
  * phone sheet's (TrashPhoneSheet) both: a search that finds nothing, filters
  * or not beside it, "일치하는 결과 없음"; filters alone that leave nothing
- * "표시할 결과 없음", as Notion's (seen 2026-11-13, 2026-11-15 and twice
- * 2026-11-16 in Chrome, 1440 dark — a search with filters beside it twice).
+ * "표시할 결과 없음".
  */
 export function trashNoResultsText(t: (key: string) => string, searched: boolean) {
   return t(searched ? "trashView:noSearchMatches" : "trashView:phone.nothingToShow");
 }
 
 /**
- * The trash window's list that finds nothing, as Notion's: in the middle of
+ * The trash window's list that finds nothing: in the middle of
  * the list's room a 22px trash can, crossed out for a search, 16 below it the
  * words (trashNoResultsText) in 17px/22 bold and, for a search, 8 below that
- * "오타가 있는지 확인해 보세요." in 14px/20 grey (seen 2026-11-13, 2026-11-15;
- * filters alone, an uncrossed can and the words alone, twice 2026-11-16).
+ * "오타가 있는지 확인해 보세요." in 14px/20 grey.
  */
 export function TrashNoMatches({ searched }: { searched: boolean }) {
   const { t } = useTranslation("trashView");

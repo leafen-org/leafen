@@ -19,9 +19,9 @@ export type RelationChipWays = {
 /**
  * A related page's chip, for those who only read it: drawn again for its page
  * and how it opens alone, its presses going by the value as last drawn
- * (`ways`). A row's page holding a relation of 100 pages drew all their
- * chips again each time it was drawn (seen 2026-11-13), as an editor's did
- * before (PropertyRelationCellView).
+ * (`ways`). A row's page holding a relation of 100 pages drew all their chips
+ * again each time it was drawn, as an editor's did before
+ * (PropertyRelationCellView).
  */
 export const ReadonlyRelationChip = memo(function ReadonlyRelationChip({ page, href, line, link, ways }: {
   page: Page; href: string; line: boolean; link: boolean; ways: RefObject<RelationChipWays>;

@@ -16,7 +16,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database row change notifies, as in Notion, whoever follows the row page
+// A database row change notifies whoever follows the row page
 // for its updates and whoever a person property newly names, unless that
 // property's notify setting is none. The changes are read against the stored
 // values before a mutation applies; those a person property names become
@@ -39,8 +39,8 @@ type plannedDatabaseRowNotification struct {
 	UserID      string
 	Kind        string
 	ActivityKey string
-	// Preview and PreviewSpans are the person property's line, as Notion's
-	// inbox says it: "Owner: @Ada" (notification_item_now.go).
+	// Preview and PreviewSpans are the person property's line, as the inbox
+	// says it: "Owner: @Ada" (notification_item_now.go).
 	Preview      string
 	PreviewSpans string
 	// Follow has the person, put in a task's assignee, follow the task
@@ -56,7 +56,7 @@ type databaseRowNotificationPlan struct {
 	Items           []plannedDatabaseRowNotification
 	Fanouts         []plannedDatabaseRowFanout
 	// Connection names the integration the change was written through, if
-	// one (noticeConnection), which its notices name as Notion's inbox does.
+	// one (noticeConnection), which its notices name.
 	Connection string
 }
 
@@ -80,6 +80,7 @@ type databaseRowNotificationValue struct {
 	RowID      string `db:"row_id"`
 	PropertyID string `db:"property_id"`
 	Value      string `db:"value"`
+	Spans      string `db:"spans"`
 }
 
 func prepareDatabaseRowNotifications(
@@ -113,7 +114,7 @@ func prepareDatabaseRowNotifications(
 	if err != nil {
 		return plan, err
 	}
-	stored, existing, err := loadDatabaseRowNotificationValues(app, rowIDs)
+	stored, storedSpans, existing, err := loadDatabaseRowNotificationValuesWithSpans(app, rowIDs)
 	if err != nil {
 		return plan, err
 	}
@@ -129,6 +130,9 @@ func prepareDatabaseRowNotifications(
 			return plan, err
 		}
 	}
+	// A property's line for one value, read once: a paste names the same
+	// people in every row.
+	personLines := map[string][2]string{}
 	for _, rowID := range rowIDs {
 		row := rows[rowID]
 		sees := func(userID string, property databaseRowNotificationProperty) (bool, error) {
@@ -164,7 +168,13 @@ func prepareDatabaseRowNotifications(
 					continue
 				}
 				if line == "" {
-					line, lineSpans = databasePersonLine(app, property.Name, peopleInValue(row.Values[propertyID].Value))
+					value := row.Values[propertyID].Value
+					kept, found := personLines[property.Name+"\x00"+string(value)]
+					if !found {
+						kept[0], kept[1] = databasePersonLine(app, property.Name, peopleInValue(value))
+						personLines[property.Name+"\x00"+string(value)] = kept
+					}
+					line, lineSpans = kept[0], kept[1]
 				}
 				roles := tasks[row.DataSourceID]
 				plan.Items = append(plan.Items, plannedDatabaseRowNotification{
@@ -178,12 +188,15 @@ func prepareDatabaseRowNotifications(
 			continue
 		}
 		// Property changes reach those following all updates, all of them,
-		// through the row's fan-out; all comments is comments alone.
-		changedIDs := make([]string, 0, len(changed))
+		// through the row's fan-out, each with its value before the change
+		// for their notices to show (database_row_change_notices.go); all
+		// comments is comments alone.
+		changedProperties := make([]databaseRowChangedProperty, 0, len(changed))
 		for _, property := range changed {
-			changedIDs = append(changedIDs, property.ID)
+			changedProperties = append(changedProperties, databaseRowChangedProperty{ID: property.ID,
+				Before: databaseRowStoredValue(property.Type, stored[rowID][property.ID], storedSpans[rowID][property.ID])})
 		}
-		encoded, err := json.Marshal(changedIDs)
+		encoded, err := json.Marshal(changedProperties)
 		if err != nil {
 			return plan, err
 		}
@@ -225,35 +238,44 @@ func loadDatabaseRowNotificationProperties(
 func loadDatabaseRowNotificationValues(
 	app core.App, rowIDs []string,
 ) (map[string]map[string]string, map[string]struct{}, error) {
+	stored, _, existing, err := loadDatabaseRowNotificationValuesWithSpans(app, rowIDs)
+	return stored, existing, err
+}
+
+// loadDatabaseRowNotificationValuesWithSpans reads the rows' stored values,
+// their text's spans and which rows exist.
+func loadDatabaseRowNotificationValuesWithSpans(
+	app core.App, rowIDs []string,
+) (map[string]map[string]string, map[string]map[string]string, map[string]struct{}, error) {
 	encoded, err := json.Marshal(rowIDs)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	values := []databaseRowNotificationValue{}
 	if err := app.DB().NewQuery(`
-		SELECT [[row_id]], [[property_id]], [[value]] FROM {{leafen_database_row_values}}
+		SELECT [[row_id]], [[property_id]], [[value]], [[spans]] FROM {{leafen_database_row_values}}
 		WHERE [[row_id]] IN (SELECT [[ids]].[[value]] FROM json_each({:rowIds}) AS [[ids]])
 	`).Bind(dbx.Params{"rowIds": string(encoded)}).All(&values); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
-	stored := map[string]map[string]string{}
+	stored, spans := map[string]map[string]string{}, map[string]map[string]string{}
 	for _, value := range values {
 		if stored[value.RowID] == nil {
-			stored[value.RowID] = map[string]string{}
+			stored[value.RowID], spans[value.RowID] = map[string]string{}, map[string]string{}
 		}
-		stored[value.RowID][value.PropertyID] = value.Value
+		stored[value.RowID][value.PropertyID], spans[value.RowID][value.PropertyID] = value.Value, value.Spans
 	}
 	found := []string{}
 	if err := app.DB().NewQuery(`
 		SELECT [[id]] FROM {{leafen_database_rows}} WHERE [[id]] IN (SELECT [[ids]].[[value]] FROM json_each({:rowIds}) AS [[ids]])
 	`).Bind(dbx.Params{"rowIds": string(encoded)}).Column(&found); err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	existing := make(map[string]struct{}, len(found))
 	for _, rowID := range found {
 		existing[rowID] = struct{}{}
 	}
-	return stored, existing, nil
+	return stored, spans, existing, nil
 }
 
 // databaseRowNotificationSameValue compares two stored JSON values; a
@@ -343,7 +365,13 @@ func deliverDatabaseRowNotifications(
 		}
 		told[userID] = allowed
 	}
-	titles := map[string]string{}
+	toldRows := make([]string, 0, len(plan.Items))
+	for _, item := range plan.Items {
+		if told[item.UserID][databaseRowPageTarget(item.RowID)] {
+			toldRows = append(toldRows, item.RowID)
+		}
+	}
+	titles := databaseRowPageTitles(app, uniqueStrings(toldRows))
 	projections := make([]productNotificationProjection, 0, len(plan.Items))
 	for _, item := range plan.Items {
 		if !told[item.UserID][databaseRowPageTarget(item.RowID)] {
@@ -354,24 +382,17 @@ func deliverDatabaseRowNotifications(
 				return err
 			}
 		}
-		title, found := titles[item.RowID]
-		if !found {
-			// An untitled row stays so, named in each reader's language where shown.
-			title = databaseRowPageTitle(app, item.RowID)
-			titles[item.RowID] = title
-		}
+		// An untitled row stays so, named in each reader's language where shown.
+		title := titles[item.RowID]
 		preview := item.Preview
 		if utf8.RuneCountInString(preview) > databaseRowNotificationPreviewRunes {
 			preview = string([]rune(preview)[:databaseRowNotificationPreviewRunes])
 		}
-		id := sha256.Sum256([]byte(strings.Join([]string{
-			"database-row-notification", plan.WorkspaceID, item.UserID, item.ActivityKey,
-		}, "\x00")))
 		event := sha256.Sum256([]byte(strings.Join([]string{
 			"database-row-event", plan.WorkspaceID, item.RowID, plan.MutationID,
 		}, "\x00")))
 		projections = append(projections, productNotificationProjection{
-			ID: hex.EncodeToString(id[:16]), EventID: hex.EncodeToString(event[:16]),
+			ID: databaseRowNoticeID(plan.WorkspaceID, item.UserID, item.ActivityKey), EventID: hex.EncodeToString(event[:16]),
 			WorkspaceID: plan.WorkspaceID, UserID: item.UserID, ActivityKey: item.ActivityKey,
 			Kind: item.Kind, PageID: plan.ContainerPageID, BlockID: item.RowID,
 			ActorID: plan.ActorID, Title: title, Preview: preview, PreviewSpans: item.PreviewSpans,
@@ -386,6 +407,15 @@ func deliverDatabaseRowNotifications(
 		}
 	}
 	return nil
+}
+
+// databaseRowNoticeID is a person's notice of a database row's change: one
+// for each of its keys, which a change in the same window keeps.
+func databaseRowNoticeID(workspaceID, userID, activityKey string) string {
+	id := sha256.Sum256([]byte(strings.Join([]string{
+		"database-row-notification", workspaceID, userID, activityKey,
+	}, "\x00")))
+	return hex.EncodeToString(id[:16])
 }
 
 // databaseRowNotificationVisibility reads, per recipient, whether a changed

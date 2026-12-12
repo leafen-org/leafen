@@ -3,8 +3,8 @@ package app
 import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // A search of the sources to link, search or relate to finds a source by its
-// place too, as Notion's does (seen 2026-11-14: "경로부모" lists "경로부모 표"
-// by its name, then "w978 목록" by the page "w978 경로부모" it sits in): the
+// place too ("경로부모" lists "경로부모 표" by its name, then "w978 목록" by
+// the page "w978 경로부모" it sits in): the
 // names of the pages its database sits in, its own page up to the top. Those
 // found by their name come first (searchTitleScore); after them, those whose
 // place holds every word with their name, then those whose place holds some.

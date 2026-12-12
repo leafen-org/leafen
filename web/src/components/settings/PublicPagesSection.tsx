@@ -7,7 +7,7 @@ import { PageIconGlyph } from "@/components/page/PageIcon";
 import { TitleWithCustomEmoji } from "@/components/page/TitleWithCustomEmoji";
 import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { useProductPages } from "@/components/product/productPagesContext";
-import { ArrowUp, ChevronLeft, ChevronRight, Copy, DotsHorizontal as More, GlobeIcon, PageLinkIcon, Settings } from "@/icons/leafen";
+import { ChevronLeft, ChevronRight, Copy, DotsHorizontal as More, GlobeIcon, PageLinkIcon, Settings } from "@/icons/leafen";
 import { titleWithClosedMentions } from "@/lib/closedMentions";
 import { usePageSharingRevision } from "@/lib/pageSharingEvents";
 import { pageHref } from "@/lib/navigation";
@@ -47,13 +47,12 @@ const KINDS: Array<{ kind: Kind; title: string; empty: string }> = [
 ];
 
 /**
- * The features' "공개 페이지" item, as Notion's (seen 2026-10-02, and its
- * help): counts of the workspace's published sites, public forms and pages
+ * The features' "공개 페이지" item: counts of the workspace's published sites, public forms and pages
  * anyone with the link can open — those the reader can open — each opening
  * a table of the page, its address, who first made it public and when,
  * sorted by a column; under "설정", whether a page published as a site
  * always says so in a banner over it (on by default, its owners' to change).
- * Notion's shared AI chats aren't in Leafen (no AI) and its per-site domains
+ * Shared AI chats aren't in Leafen (no AI) and per-site domains
  * are left out. A workspace moved to another server says above them that
  * what it made public still opens here until the same page is made public
  * there, and each site or link can be taken down here (workspace_move_
@@ -149,11 +148,13 @@ export function PublicPagesSection({
     const parsed = Date.parse(value);
     return Number.isNaN(parsed) ? "" : new Intl.DateTimeFormat(activeDateLocale(), { dateStyle: "long" }).format(new Date(parsed));
   };
-  // The sorted column says so with an arrow after its name, as Notion's "게시된 날짜 ↑" (seen 2026-11-15).
+  // The sorted column says so with an arrow after its name: a thin
+  // arrow 7 wide and 12 high, the head's words' colour.
   const heading = (key: SortKey, label: string) => (
     <th scope="col" aria-sort={sort === key ? (key === "date" ? "descending" : "ascending") : undefined}>
       <button type="button" className={`${table.secondary} ${rowStyles.sort}`} onClick={() => setSort(key)}>
-        <span className={rowStyles.sortLabel}>{label}</span>{sort === key ? <ArrowUp size="tiny" aria-hidden="true" /> : null}</button>
+        <span className={rowStyles.sortLabel}>{label}</span>{sort === key ? <svg className={rowStyles.sortArrow} viewBox="0 0 7 12" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round"
+          strokeLinejoin="round" aria-hidden="true"><path d="M3.5 11V1.4M.9 4 3.5 1.4 6.1 4" /></svg> : null}</button>
     </th>
   );
   const kind = KINDS.find((entry) => entry.kind === open);
@@ -170,11 +171,15 @@ export function PublicPagesSection({
         ? <p className={rowStyles.moved} role="note" data-public-moved>{t("publicMovedNotice")}</p> : null}
       {kind ? (
         <section className={settingsStyles.section} role="region" aria-label={t(kind.title)}>
-          {/* One line, "‹ 〈kind〉", the way back and the list's name, as Notion's (seen 2026-11-15). */}
+          {/* The list beside an empty scroll bar's room, at its end and under it (PublicPagesSection.module.css .list). */}
+          <div className={rowStyles.list} data-public-list>
+          <div className={rowStyles.listBody}>
+          {/* One line, "‹ 〈kind〉", the way back and the list's name. */}
           <button type="button" className={rowStyles.back} onClick={() => setOpen(null)} aria-label={`${t("connectionsBack")}, ${t(kind.title)}`} data-public-back>
             <ChevronLeft size="small" aria-hidden="true" /><span>{t(kind.title)}</span>
           </button>
-          {/* Empty, the table keeps its head over a centred line, as Notion's. */}
+          {/* Empty, the table keeps its head over a centred line under it, outside the table: no row spans its
+              columns, so its head's lines run its whole width. */}
             <table className={`${table.tokens} ${rowStyles.table}`} data-public-content={kind.kind}>
               <thead>
                 <tr>
@@ -186,7 +191,6 @@ export function PublicPagesSection({
                 </tr>
               </thead>
               <tbody>
-                {rows.length === 0 ? <tr><td colSpan={5} className={rowStyles.empty}>{t("publicContentNone")}</td></tr> : null}
                 {rows.map((item) => {
                   const key = `${item.pageId}:${item.path ?? ""}`;
                   const page = pages?.find((candidate) => candidate.id === item.pageId);
@@ -199,7 +203,7 @@ export function PublicPagesSection({
                     <tr key={key} data-public-page={item.pageId}>
                       <td className={table.name}>
                         <button type="button" className={`${table.secondary} ${rowStyles.page}`} onClick={() => onOpenPage(item.databaseId ?? item.pageId)}>
-                          {/* A site without its own icon is a page with its arrow out, as Notion's list draws one. */}
+                          {/* A site without its own icon is a page with its arrow out. */}
                           <span className={rowStyles.icon} aria-hidden="true">
                             {kind.kind === "sites" && !page?.icon ? <PageLinkIcon size="regular" />
                               : <PageIconGlyph emojiBox={20} page={page ?? { icon: "", iconType: "" }} size={18} />}
@@ -209,7 +213,7 @@ export function PublicPagesSection({
                       </td>
                       <td>
                         {item.path ? (
-                          <button type="button" className={rowStyles.chip} data-public-address onClick={() => void copy(item.path!)}>
+                          <button type="button" className={rowStyles.chip} data-public-address data-address onClick={() => void copy(item.path!)}>
                             {`${window.location.host}${item.path}`}
                           </button>
                         ) : t("publicLinkInShareMenu")}
@@ -256,6 +260,10 @@ export function PublicPagesSection({
                 })}
               </tbody>
             </table>
+            {rows.length === 0 ? <div className={rowStyles.empty} data-public-empty>{t("publicContentNone")}</div> : null}
+          </div>
+          <span className={rowStyles.barRoom} aria-hidden="true" />
+          </div>
         </section>
       ) : readFailed ? (
         <ListNotice role="alert" onRetry={() => { setReadFailed(""); setReadTurn((turn) => turn + 1); }} data-public-read-failed>{readFailed}</ListNotice>
@@ -263,7 +271,7 @@ export function PublicPagesSection({
         <section className={`${settingsStyles.section} ${rowStyles.tiles}`} role="region" aria-label={t("navPublicPages")}>
           {KINDS.map((entry) => {
             const items = content ? content[entry.kind] : null;
-            // Under the count, the one made public last, as Notion's tile names it (seen 2026-11-14), or that there is none.
+            // Under the count, the one made public last, or that there is none.
             const latest = items?.reduce<PublicContentItem | null>((last, item) => !last || item.publishedAt > last.publishedAt ? item : last, null);
             const page = latest ? pages?.find((candidate) => candidate.id === latest.pageId) : undefined;
             const named = page && latest && page.title === latest.title ? page : undefined;

@@ -9,17 +9,16 @@ import (
 )
 
 // A property the Notion-compatible API makes a select or multi-select from
-// another type has the options its request lists and no others, as Notion's
-// API makes one (seen 2026-11-09 from a status, multi-select, select, text,
-// number, checkbox, URL and date): none carried over from the old type or
+// another type has the options its request lists and no others, whatever
+// the type it had: none carried over from the old type or
 // made from its values, so {"select":{}} has none. Each cell keeps the listed
 // options its value names, in any case: a text by its comma-separated parts
 // ("Z, b, A" takes B with A and B listed), a multi-select by its options'
 // names, a number, checkbox or URL by what it shows; a select takes the first
 // so named. A date names none. A change back to a type the property had
-// reads the values it had then by the same rule (seen 2026-11-09: a
-// multi-select made a select and a multi-select again with A and c listed
-// had A and c on the rows that had A and C).
+// reads the values it had then by the same rule (a multi-select made a
+// select and a multi-select again with A and c listed has A and c on the
+// rows that had A and C).
 
 // databasePropertyConversionListsOptions tells the types the API makes with
 // just the options listed.
@@ -125,9 +124,9 @@ func notionDataSourceLendOptionIDs(config map[string]any, former []map[string]an
 
 // databasePropertyFormerStatusOptions are the options a property had when it
 // was last a status, which a status the API makes of it again lends its IDs
-// to by name, as Notion's gives the rows their status back (seen 2026-11-09:
-// a status made a select with no options and a status again had Done and In
-// progress on the rows that had them).
+// to by name, giving the rows their status back (a status made a select
+// with no options and a status again has Done and In progress on the rows
+// that had them).
 func databasePropertyFormerStatusOptions(app core.App, propertyID string) []map[string]any {
 	encoded := ""
 	if app.DB().NewQuery(`SELECT [[from_config]] FROM {{leafen_database_property_conversions}}

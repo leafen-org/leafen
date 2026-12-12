@@ -16,7 +16,7 @@ export type KeptWritesRead = KeptGraphWrites | Promise<KeptGraphWrites>;
 // How long the server's answer waits for the kept writes still being read
 // once it came: read from this device, they take some 60 ms when there are
 // any (and none when there are none), while an answer taken ahead on the
-// press can come first, drawn without them for a frame (2026-11-25).
+// press can come first, drawn without them for a frame.
 const KEPT_READ_WAIT_MS = 300;
 
 /**
@@ -55,7 +55,7 @@ export function readingKeptWrites<Value>(read: () => Promise<Value>, keptWrites:
  * names the writes it shows already (its `shown`); the server's answer holds
  * none of those still kept, the outbox sending them in turn.
  */
-function withKeptWrites(snapshot: { graph: ContentGraph; shown?: readonly string[] }, writes: KeptGraphWrites) {
+export function withKeptWrites(snapshot: { graph: ContentGraph; shown?: readonly string[] }, writes: KeptGraphWrites) {
   const shown = new Set(snapshot.shown);
   // Each kind in the order made: the structure changes before a row's values
   // laid on together, as the server places them, then those values.
@@ -85,7 +85,7 @@ function withKeptWrites(snapshot: { graph: ContentGraph; shown?: readonly string
  * while changes made before were still kept (sent one by one once the server
  * answered again, or refused for a while) showed the server's answer without
  * them until they were sent, a value typed away from the server back to the
- * one before for a minute (2026-11-25). `show` is given the graph to draw,
+ * one before for a minute. `show` is given the graph to draw,
  * or null when it has nothing to add, and the kept writes it holds; writes
  * still being read are laid on once read, while `current`.
  */

@@ -1,4 +1,4 @@
-/* A page presented, as Notion's presentation mode (seen 2026-10-12): the
+/* A page presented: the
    slide over the whole window, laid out 800px wide and scaled to fit, in the
    middle; under it, the controls that fade while the pointer rests. */
 .presentation {
@@ -46,10 +46,9 @@
   padding: 0;
 }
 
-/* A slide leaves the page's comments out, as Notion's presentation (seen
-   2026-11-13): no "💬 1" or "☺ 1" past a block and no yellow on the text a
+/* A slide leaves the page's comments out: no "💬 1" or "☺ 1" past a block and no yellow on the text a
    thread was left on (CommentAnchorMarks, drawn for the page under it too);
-   suggested edits keep their marks there, as Notion's. */
+   suggested edits keep their marks there. */
 .slide :global([data-block-comment-count]),
 .slide :global([data-block-reaction-thread]) {
   display: none;

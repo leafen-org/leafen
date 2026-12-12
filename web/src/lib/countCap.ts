@@ -1,10 +1,11 @@
 /**
- * A count over 99 reads "99+", as Notion's do: the inbox's unread, a large
- * database's calculations, a data source's views (seen 2026-11-18 in two
- * tabs: "99개 보기" at 99 views, "99+개 보기" at 100), and a view's group
- * counts — a board's columns and sub-groups, a table's, list's, gallery's and
- * timeline's group heads (seen 2026-11-30 over 349 cards: 99 at 99, "99+" at
- * 100 and 150). A board's pinned groups list theirs whole ("A 150").
+ * A count over 99 reads "99+", so a count keeps its small place: the inbox's
+ * unread, a large database's calculations, a data source's views ("99개 보기"
+ * at 99 views, "99+개 보기" at 100), a view's group counts — a board's
+ * columns and sub-groups, a table's, list's, gallery's and timeline's group
+ * heads — and a map's rows with no place or a calendar's and timeline's with
+ * no date ("위치 없음(99+개)", "날짜 없음(99+)"). A board's pinned
+ * groups list theirs whole ("A 150").
  */
 const COUNT_CAP = 99;
 

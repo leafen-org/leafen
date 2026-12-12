@@ -1,7 +1,7 @@
-/* A phone's pickers list their emoji and icons alike, as Notion's: the
-   reaction sheet (PhoneEmojiSheet, seen 2026-11-14 at 411px) and a page
-   icon's card on a phone (TouchPickerCard), its emoji and its icons tabs
-   (seen 2026-11-17 in Android Chrome at 411 and iPhone Safari at 402). Each
+/* A phone's pickers list their emoji and icons alike: the
+   reaction sheet (PhoneEmojiSheet) and a page
+   icon's card on a phone (TouchPickerCard), its emoji and its icons tabs.
+   Each
    picker's list, groups, names, rows and cells take these classes with their
    own; only on a phone do they draw anything. How far a name stands under
    the group before and the lines round a group's cells are each list's own:

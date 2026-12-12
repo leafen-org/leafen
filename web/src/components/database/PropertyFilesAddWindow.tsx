@@ -15,19 +15,18 @@ import { FilesAddPhoneSheet } from "./PropertyFilesAddPhoneSheet";
 type AddTab = "upload" | "link";
 
 /**
- * A files value's "+ 파일 또는 이미지를 추가하세요" window, as Notion's (seen
- * 2026-11-11, 300 by 128): under the editor holding that line, from the line's
- * start, over it where only that side has room; "업로드" and "링크" tabs on a
- * 40px bar, the upload tab's blue "파일 업로드" with "폴더 업로드" beside it and
- * "또는 ⌘+V 단축키로 이미지 링크 붙여넣기" under them, the link tab's field and
+ * A files value's "+ 파일 또는 이미지를 추가하세요" window: under the editor holding that
+ * line, from the line's start, over it where only that side has room; "업로드"
+ * and "링크" tabs on a 40px bar, the upload tab's blue "파일 업로드" with "폴더 업로드"
+ * beside it and "또는 ⌘+V 단축키로 이미지 링크 붙여넣기" under them, the link tab's field and
  * blue "링크", which takes whatever is typed as the file's address and name.
  * A file or a link pasted while it is open is added. Escape closes it alone,
  * the line that opened it taking the focus back (returnTo) unless the cell
  * says the focus is left on nothing (leavesFocus). On the link tab Tab goes
- * round its own controls — the field, its clearing, "링크", the tabs — as
- * Notion's (2026-11-26, two tabs); on the upload tab it leaves the cell's
- * editor as the list's does (tableCellEditorTab.ts). On a phone it is
- * Notion's whole screen "파일" instead (FilesAddPhoneSheet).
+ * round its own controls — the field, its clearing, "링크", the tabs; on the
+ * upload tab it leaves the cell's editor as the list's does
+ * (tableCellEditorTab.ts). On a phone it is a whole screen "파일"
+ * instead (FilesAddPhoneSheet).
  */
 export function FilesAddWindow(props: FilesAddWindowProps) {
   if (!phoneScreen()) return <FilesAddPopover {...props} />;
@@ -149,7 +148,7 @@ function FilesAddPopover({ line, holder, gap = 0, returnTo = line, leavesFocus, 
         </div>
       ) : (
         <form className={windowStyles.body} data-block-empty-pane="link" data-files-add-pane="link" onSubmit={submit} noValidate>
-          {/* A typed link clears from the field's end by Notion's shared "입력 값 지우기" (seen 2026-11-16, 2026-11-17). */}
+          {/* A typed link clears from the field's end by the shared "입력 값 지우기". */}
           <div className={windowStyles.fieldWrap}>
             <input ref={field} className={windowStyles.field} value={draft} placeholder={t("filesLinkPlaceholder")}
               aria-label={t("filesLinkPlaceholder")} data-files-add-link data-filled={draft ? "true" : undefined}

@@ -33,7 +33,7 @@
 }
 /* The chips take the state their edit button reads: a pointer or focus
    state over ".propertyCellEditTrigger" restyled every such button in every
-   table at each pointer move across a page (2026-11-12). */
+   table at each pointer move across a page. */
 .personChips:hover,
 .personChips:focus-within,
 .filesChips:hover,
@@ -44,19 +44,17 @@
 }
 /* A table's cell, a timeline's table's too, brings no "+" under the pointer
    nor once pressed: a relation's, a person's or a file's value shows its
-   "댓글" alone at its end, as Notion's cells (seen 2026-12-07 in Chrome at
-   1440, dpr 1, two tabs at different times: "💬" 24×20, 7px in from the
-   cell's end and 8 down, nothing beside it), and a press anywhere else on
-   the value opens its picker. The keys' focus on the "+" still shows it. */
+   "댓글" alone at its end, and a press anywhere else on the value opens its
+   picker. The keys' focus on the "+" still shows it. */
 :global([data-table-cell]) [data-cell-editor] :is(.personChips, .filesChips, .relationChips) {
   --cell-edit-trigger-shown: 0;
 }
 .propertyCellEditTrigger:focus-visible {
   opacity: 1;
 }
-/* An empty cell shows nothing, even under the pointer, as Notion's (seen
-   2026-10-01), nor does a select's, which is pressed anywhere to change
-   (seen 2026-10-06); the trigger still shows when it takes focus. */
+/* An empty cell shows nothing, even under the pointer, nor does a
+   select's, which is pressed anywhere to change; the trigger still shows
+   when it takes focus. */
 [data-empty="true"] > .propertyCellEditTrigger:not(:focus-visible) {
   opacity: 0;
 }
@@ -73,8 +71,8 @@
   flex: 1 1 auto;
   width: auto;
 }
-/* A person as a value, as Notion's (seen 2026-10-24 at 1280px): no chip,
-   their 20px avatar and 6px after it the name, 14px. */
+/* A person as a value: no chip, their 20px avatar and 6px after it the
+   name, 14px. */
 .personChip {
   display: inline-flex;
   align-items: center;
@@ -93,7 +91,7 @@
 }
 /* On a board's or gallery's card an 18px face and on a calendar's a 16px
    one, each with the card's 12px name 6px after it on an 18px line, the
-   card's line 28 high (Notion's, seen 2026-11-12). */
+   card's line 28 high. */
 .personChip:is([data-person-look="card"], [data-person-look="calendar"]) {
   height: 18px;
   font-size: inherit;
@@ -101,7 +99,7 @@
   vertical-align: top;
 }
 /* A list's row and a timeline's bar show the faces alone, each 5px over the
-   one before (Notion's, seen 2026-11-12: 20px faces 15px apart). */
+   one before. */
 .personFaces {
   display: inline-flex;
   align-items: center;
@@ -134,9 +132,9 @@
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
 }
-/* A board's "새 그룹" search, as Notion's (seen 2026-11-12 at 1440, dark): a
-   28px box 12px in from the picker's sides and 8px down, 3px 6px inside,
-   rounded 6, ringed blue while typed in; the people 12px under it. */
+/* A board's "새 그룹" search: a 28px box 12px in from the picker's sides and
+   8px down, 3px 6px inside, rounded 6, ringed blue while typed in; the
+   people 12px under it. */
 .peopleSearchBox { padding: 8px 8px 4px; }
 .peopleSearch {
   display: block;
@@ -158,9 +156,8 @@
 }
 .peopleSearchBox + .peopleList { margin-top: 8px; }
 /* The people 1px apart, each a 28px row: its face 8px in and 4px down, its
-   name 8px after it on a 20px line, as Notion's (seen 2026-11-12 at 1440,
-   dark). With no line over them they start 4px under the field, as
-   Notion's list does under its own padding. */
+   name 8px after it on a 20px line. With no line over them they start 4px
+   under the field, as the list does under its own padding. */
 .peopleList {
   display: flex;
   flex-direction: column;
@@ -215,11 +212,10 @@
   color: var(--text-tertiary);
   font-size: 11.5px;
 }
-/* A page with its place under its title (a relation's "+ 신규 그룹"), a 45px
-   row as Notion's (seen 2026-11-12 at 1440, dark): its icon 18px (an emoji its
-   share, typography.css; 14px) in a 20px box 1px under the row's padding, its title on a 16.8px
-   line and its place 2px under it in 12px, the two in the row's middle and
-   to its end. */
+/* A page with its place under its title (a relation's "+ 신규 그룹"), a 45px row: its icon 18px (an
+   emoji its share, typography.css; 14px) in a 20px box 1px under the row's padding, its title
+   on a 16.8px line and its place 2px under it in 12px, the two in the row's middle and to its
+   end. */
 .pageOption { grid-template-columns: 20px minmax(0, 1fr); min-height: 45px; }
 .pageOptionIcon {
   display: flex;
@@ -241,8 +237,8 @@
 .pageOption .peopleOptionText > span:nth-child(2) {
   font-size: 12px;
 }
-/* Nothing found, said as Notion's menus say it: "결과 없음", a menu row's
-   height and type, in gray, its words 8px in (seen 2026-10-17; 2026-11-12). */
+/* Nothing found, said: "결과 없음", a menu row's height and type, in gray, its
+   words 8px in. */
 .peopleEmpty {
   display: flex;
   align-items: center;
@@ -254,13 +250,12 @@
   line-height: var(--menu-row-line-height);
 }
 .selectField + .peopleEmpty { margin-top: 4px; }
-/* A member's picker with no one to list, as Notion's (seen 2026-11-12 at
-   1440, dark): a "사람" group, 4px under the field, its name 11px/500 gray 8px
-   in, 6px under the group's top and 9px over its row, the row saying nothing
-   in the workspace matched, 14px in faint gray 10px in, cut short with "…"; then,
-   4px on, a "더 보기" group 10px under a line 1px over it and 8px in from its
-   sides, its row "사용자 초대" — the invite's face at 8px, its words at 36px,
-   a 16px "›" at the row's end. */
+/* A member's picker with no one to list: a "사람" group, 4px under the field, its
+   name 11px/500 gray 8px in, 6px under the group's top and 9px over its row, the
+   row saying nothing in the workspace matched, 14px in faint gray 10px in, cut
+   short with "…"; then, 4px on, a "더 보기" group 10px under a line 1px over it and
+   8px in from its sides, its row "사용자 초대" — the invite's face at 8px, its words
+   at 36px, a 16px "›" at the row's end. */
 .peopleGroup {
   position: relative;
   display: flex;
@@ -352,9 +347,9 @@
   min-height: 0;
   padding: 0;
 }
-/* A date reads as plain text, as Notion's table cell and property row
-   (seen 2026-10-25: 14px, 8px into the cell, no ground); an empty one's
-   label is cut with "…", a set date's words run inline (DateValueLine). */
+/* A date reads as plain text, in a table cell and a property row alike; an
+   empty one's label is cut with "…", a set date's words run inline
+   (DateValueLine). */
 .dateValue {
   display: block;
   max-width: 100%;
@@ -365,15 +360,13 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A phone's table reads its dates in its 16px words, as Notion's (seen
-   2026-11-12 at 402pt: the digits as tall as the title's); its row page
-   keeps them 14px. */
+/* A phone's table reads its dates in its 16px words; its row page keeps
+   them 14px. */
 :global([data-phone="true"]) :global([data-table-row-id]) .dateValue {
   font-size: 16px;
 }
-/* The date editor, its fields and calendar 12px in, as Notion's (seen
-   2026-10-05): 248px wide for its month, wider for a longer line
-   (DateEditorFrame). */
+/* The date editor, its fields and calendar 12px in: 248px wide for
+   its month, wider for a longer line (DateEditorFrame). */
 .dateMenu {
   position: absolute;
   z-index: 53;
@@ -413,9 +406,8 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* The month's days, as Notion's date editor shows them (seen 2026-10-05): the weekdays in the other months' grey (seen
-   2026-12-08 at 1440), 28px days in 32px cells, today in a red circle, the chosen day blue, and a range's days on a
-   band between its ends. */
+/* The month's days: the weekdays in the other months' grey, 28px days in 32px cells, today in a red circle, the chosen
+   day blue, and a range's days on a band between its ends. */
 .dateWeekdays,
 .dateGrid {
   display: grid;
@@ -448,8 +440,8 @@
   background: var(--bg-hover);
   outline: none;
 }
-/* The day under the pointer is ringed 2px in the blue on the blue at 15%
-   (Notion's, seen 2026-11-12 at 1440 dark). */
+/* The day under the pointer is ringed 2px in the blue on the blue at
+   15%. */
 .dateGrid button:hover {
   background: rgb(35 131 226 / 15%);
   box-shadow: inset 0 0 0 2px rgb(39, 131, 222);
@@ -458,13 +450,13 @@
 .dateGrid button[aria-disabled="true"] {
   background: transparent;
   box-shadow: none;
-  color: var(--date-disabled-text); /* Notion's disabled days, over the other months' grey */
+  color: var(--date-disabled-text); /* the disabled days, over the other months' grey */
   cursor: default;
 }
 .dateGrid button[data-outside="true"]:not([aria-disabled="true"]) {
   color: var(--date-outside-text);
 }
-/* Its words white in either theme (Notion's, seen 2026-11-12 at 1440 dark). */
+/* Its words white in either theme. */
 .dateGrid button[data-today="true"] {
   color: #fff;
 }
@@ -484,9 +476,8 @@
    across each week it covers: from the start's box and to the end's, 6px
    round there and at the week's ends; each end its own 28px box over it,
    the one being edited the blue and the other the blue at 43%; a day under
-   the pointer keeps the band, ringed (Notion's, seen 2026-11-12 at 1440
-   dark, as a filter's month). The band past a day's box takes no pointer:
-   only the box rings and picks (Notion's, seen 2026-12-08 in two tabs). */
+   the pointer keeps the band, ringed. The band past a day's box takes no
+   pointer: only the box rings and picks. */
 .dateGrid { isolation: isolate; }
 .dateGrid button[data-range] { z-index: auto; }
 .dateGrid button[data-range]:not([data-selected="true"]),
@@ -526,13 +517,13 @@
 .dateGrid button[data-selected="true"]::after {
   display: none;
 }
-/* "(나)" after the reader's own name, pale (Notion's, seen 2026-11-03). */
+/* "(나)" after the reader's own name, pale. */
 .peopleOptionMe {
   color: var(--text-secondary);
 }
-/* A chosen person in the picker's field, as Notion's (seen 2026-11-12 at
-   1440, dark): on no ground, its 20px face, its name 6px after it, a 12px
-   × in a 20px button 2px either side; what's typed or the next one 4px on. */
+/* A chosen person in the picker's field: on no ground, its 20px face, its
+   name 6px after it, a 12px × in a 20px button 2px either side; what's typed
+   or the next one 4px on. */
 .pickedPerson {
   display: inline-flex;
   align-items: center;
@@ -546,13 +537,12 @@
 .pickedPerson > :first-child { margin-inline-end: 6px; }
 .pickedPerson > .chipRemove { margin-inline: 2px; }
 .peopleMenu .selectField { gap: 4px; }
-/* A "+ 신규 그룹" window's list is a stop of Tab (useGroupAddPicker): taken
-   by the keys it wears no ring itself, its marked line the keyboard's, as
-   Notion's (seen 2026-11-12 at 1440, dark: a 2px blue ring 2px out from the
-   line), the lines 4px in from where the list cuts them so the ring shows
-   whole; WebKit's focus moved by a Tab trap takes it while keys lead. The
-   window scrolls, not the list: it stops at half the window's height
-   (CellMenuPortal halfHigh), as Notion's. */
+/* A "+ 신규 그룹" window's list is a stop of Tab (useGroupAddPicker): taken by
+   the keys it wears no ring itself, its marked line the keyboard's, the
+   lines 4px in from where the list cuts them so the ring shows whole;
+   WebKit's focus moved by a Tab trap takes it while keys lead. The window
+   scrolls, not the list: it stops at half the window's height
+   (CellMenuPortal halfHigh). */
 .peopleList[data-group-add-list] {
   max-height: none;
   overflow: visible;

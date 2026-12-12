@@ -4,7 +4,7 @@ import { hasExplicitPageIcon } from "@/components/page/PageIcon";
 import type { DataSourceIcon } from "@/lib/nativeDatabaseViewProductAdapter";
 import { inlineDatabasePlaceholderTitle } from "@/components/editor/databaseTitles";
 import type { TextSpan } from "@/lib/types";
-import { DatabaseTitleField, DatabaseTitleText } from "./DatabaseTitleField";
+import { DatabaseTitleField, DatabaseTitleText, databaseNameReading } from "./DatabaseTitleField";
 import { DatabaseTitleIcon } from "./DatabaseTitleIcon";
 import styles from "./InlineDatabasePeekTitle.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
@@ -12,15 +12,12 @@ import { useNamedSource } from "@/lib/pageNames";
 
 /**
  * An inline database opened alone in a peek is titled by its name, as
- * Notion's side peek shows it like a page (seen 2026-10-10): its icon, then
- * its name on the same line, as on its own page (InlineDatabasePageTitle;
- * Notion's, seen 2026-11-09: a 36px icon box over its views' tabs, an emoji
- * or built-in icon filling it, a picture 32px in it, the 32px name 8px
- * after it), changed in place as its own title is, rich text as it is
- * (DatabaseTitleField). Enter and Escape leave it. A view block — a
- * dashboard, a link still waiting for its source — shows its icon alone, as
- * on its own page (seen 2026-11-09). Its icon opens its picker as a page's
- * (DatabaseTitleIcon).
+ * a side peek shows a page: its icon, then its name on the
+ * same line, as on its own page (InlineDatabasePageTitle), changed in place
+ * as its own title is, rich text as it is (DatabaseTitleField). Enter and
+ * Escape leave it. A view block — a dashboard, a link still waiting for its
+ * source — shows its icon alone, as on its own page. Its icon opens its
+ * picker as a page's (DatabaseTitleIcon).
  */
 export function InlineDatabasePeekTitle({ source: held, workspaceId, pageId, readOnly, nameless = false, placeholder = inlineDatabasePlaceholderTitle(), onChange, onIconChange }: {
   source: GraphDataSource;
@@ -45,9 +42,9 @@ export function InlineDatabasePeekTitle({ source: held, workspaceId, pageId, rea
         dataAttributes={{ "data-inline-database-peek-icon": "" }} /> : null}
       {nameless ? null : <h1 className={styles.heading}>
         {readOnly ? (
-          // Locked or read only, an unnamed one keeps its faint "새 데이터베이스", as on its own page (InlineDatabasePageTitle;
-          // Notion's side peek, seen 2026-12-08 in Chrome).
-          source.title ? <span className={styles.title}><DatabaseTitleText title={source.title} spans={spans} /></span>
+          // Locked or read only, an unnamed one keeps its faint "새 데이터베이스", as on its own page
+          // (InlineDatabasePageTitle).
+          source.title ? <span className={`${styles.title} ${databaseNameReading.className}`} dir={databaseNameReading.dir}><DatabaseTitleText title={source.title} spans={spans} /></span>
             : <span className={styles.title} data-empty="true" data-placeholder={placeholder} />
         ) : (
           <DatabaseTitleField className={styles.title} value={source.title} spans={spans} placeholder={placeholder}

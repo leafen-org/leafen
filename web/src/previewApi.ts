@@ -32,7 +32,7 @@ export function createPreviewApi(request: typeof apiRequest) {
       {},
       session,
     ),
-    /** A mentioned block's words now and its page's title, for its mention to show as Notion's. */
+    /** A mentioned block's words now and its page's title, for its mention to show. */
     readBlockMentionPreview: (session: Session, pageId: string, blockId: string) => request<BlockMentionPreviewResponse>(
       `/pages/${encodeURIComponent(pageId)}/blocks/${encodeURIComponent(blockId)}/mention-preview`,
       {},

@@ -5,9 +5,8 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { TOGGLE_BLOCK_TYPES } from "@/lib/blockSemantics";
 
 /**
- * A closed toggle's lines aren't drawn until it opens, as Notion's aren't
- * (seen 2026-12-06: a toggle of 30,000 lines, closed, had none of them in
- * its page). They were drawn and hidden: the page made every line's view,
+ * A closed toggle's lines aren't drawn until it opens. They were drawn and
+ * hidden: the page made every line's view,
  * element and listeners — 330,000 elements for a closed toggle of 30,000
  * lines, the page first showing after 21 s at CPU ×2 and each press in it
  * looking through them all.

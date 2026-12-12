@@ -24,7 +24,7 @@
   "archive": "Arkibkan ruang pasukan",
   "restore": "Pulihkan",
   "restoreTeamspace": "Pulihkan ruang pasukan",
-  "restoreNoDefault": "Memulihkan ruang pasukan ini memerlukan ruang pasukan lalai yang belum diarkibkan.",
+  "restoreNoDefault": "Memulihkan ruang pasukan ini memerlukan ruang pasukan lalai yang tidak diarkibkan. Tetapkan ruang pasukan lain sebagai lalai di Tetapan → Ruang pasukan dahulu, dan buat satu jika tiada.",
   "restoreNotOwner": "Ruang pasukan yang diarkibkan hanya boleh dipulihkan oleh pemiliknya",
   "loadMore": "Muat lagi",
   "fields": {

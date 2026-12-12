@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "In Notion",
     "items": [
-      "Open app.notion.com/developers/connections (“Developer connections” in de ontwikkelaarstools van Notion) en log in bij Notion als daarom wordt gevraagd.",
-      "Staat er in de lijst al een verbinding die je eerder voor Leafen hebt gemaakt, open die dan in plaats van een nieuwe te maken (een verbinding die je niet meer gebruikt, kun je op de pagina ervan in de “Gevaarzone” verwijderen). Klik anders op “Nieuwe verbinding”, typ een naam zoals Leafen bij “Verbindingsnaam”, laat “API-token” onder “Verificatiemethode” staan, kies de workspace die je wilt verplaatsen als daarom wordt gevraagd, en klik op “Verbinding maken”. Met het maken van een verbinding ga je akkoord met de ontwikkelaarsvoorwaarden van Notion.",
-      "Open op de pagina van de verbinding “Inhoudstoegang”, klik op “Toegang bewerken”, kies de bovenste pagina's die je wilt verplaatsen en klik op “Opslaan”. Pagina's daaronder gaan mee.",
-      "Ga terug naar “Configuratie” en vink onder “Mogelijkheden” “Inhoud lezen” en “Opmerkingen lezen” aan (zonder “Opmerkingen lezen” komen er geen opmerkingen binnen). Leafen leest alleen, dus “Inhoud bijwerken”, “Inhoud invoegen” en “Opmerkingen invoegen” mogen uit blijven. Kies onder “Gebruikersmogelijkheden” “Gebruikersinformatie inclusief e-mailadressen lezen” (zo worden Notion-personen via e-mail aan Leafen-leden gekoppeld en kunnen ze worden uitgenodigd). Kopieer daarna de token (ntn_…) met de kopieerknop naast “API-token”."
+      "Open app.notion.com/developers/connections (“Ontwikkelaarskoppelingen” in de ontwikkelaarstools van Notion) en log in bij Notion als daarom wordt gevraagd.",
+      "Staat er in de lijst al een koppeling die je eerder voor Leafen hebt gemaakt, open die dan in plaats van een nieuwe te maken (een koppeling die je niet meer gebruikt, kun je op de pagina ervan verwijderen in de “Gevarenzone”). Klik anders op “Nieuwe koppeling”, typ een naam zoals Leafen bij “Naam van koppeling”, laat “API-token” staan bij “Verificatiemethode”, kies de workspace die je wilt verplaatsen als daarom wordt gevraagd, en klik op “Koppeling maken”. Met het maken van een koppeling ga je akkoord met de ontwikkelaarsvoorwaarden van Notion.",
+      "Open op de pagina van de koppeling “Toegang tot inhoud” en klik op “Toegang bewerken”. In het venster dat opent, staan pagina's in groepen (je teamspaces, pagina's die met je zijn gedeeld, je privépagina's): open elke groep, vink de bovenste pagina's aan die je wilt verplaatsen en klik op “Opslaan”. Pagina's daaronder komen mee.",
+      "Ga terug naar “Configuratie” en vink onder “Mogelijkheden” de opties “Inhoud lezen” en “Opmerkingen lezen” aan (zonder “Opmerkingen lezen” komen er geen opmerkingen mee). Leafen leest alleen, dus “Inhoud bijwerken”, “Inhoud invoegen” en “Opmerkingen invoegen” mogen uit blijven. Kies onder “Gebruikersmogelijkheden” voor “Gebruikersinformatie lezen, inclusief e-mailadressen” (zo worden Notion-personen op e-mail aan Leafen-leden gekoppeld en kunnen ze worden uitgenodigd). Kopieer daarna de token (ntn_…) met de kopieerknop naast “API-token”."
     ],
     "token": "Vul daarna het token in het veld “Notion API-token” hieronder in."
   },
@@ -96,7 +96,7 @@
     "back": "Terug",
     "next": "Doorgaan",
     "needCredentialHint": "Voer een Notion-token in of selecteer een opgeslagen koppeling om door te gaan.",
-    "serverRunningHint": "Je kunt dit venster sluiten. De import gaat door en verschijnt onder Voltooid.",
+    "serverRunningHint": "Je kunt dit venster sluiten. Het importeren gaat door, en je inbox laat weten wanneer het eindigt of stopt.",
     "serverRunnerStatus": "Leafen verwerkt deze import op de server. Als je dit tabblad sluit of opnieuw laadt, wordt de import niet gepauzeerd.",
     "chooseRoots": "Kies wat je wilt verplaatsen"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "{{count}} Notion-database-eigenschappen zijn niet volledig geïmporteerd.",
     "viewSummary_one": "{{count}} Notion-databaseweergave is niet volledig geïmporteerd.",
     "viewSummary_other": "{{count}} Notion-databaseweergaven zijn niet volledig geïmporteerd.",
+    "viewDatabasesSummary_one": "De weergaven van {{count}} Notion-database zijn niet volledig geïmporteerd.",
+    "viewDatabasesSummary_other": "De weergaven van {{count}} Notion-databases zijn niet volledig geïmporteerd.",
+    "viewMixedSummary": "Sommige weergaven van Notion-databases zijn niet volledig geïmporteerd.",
     "hint": "Vergelijk deze pagina's met de Notion-originelen voordat je iets in Notion verwijdert.",
     "toolSummary_one": "{{count}} blok is niet volledig geïmporteerd.",
     "toolSummary_other": "{{count}} blokken zijn niet volledig geïmporteerd.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "{{count}} database-eigenschappen zijn niet volledig geïmporteerd.",
     "toolViewSummary_one": "{{count}} databaseweergave is niet volledig geïmporteerd.",
     "toolViewSummary_other": "{{count}} databaseweergaven zijn niet volledig geïmporteerd.",
+    "toolViewDatabasesSummary_one": "De weergaven van {{count}} database zijn niet volledig geïmporteerd.",
+    "toolViewDatabasesSummary_other": "De weergaven van {{count}} databases zijn niet volledig geïmporteerd.",
+    "toolViewMixedSummary": "Sommige weergaven van databases zijn niet volledig geïmporteerd.",
     "toolInReport": "Het importrapport bevat de lijst met pagina's. Vergelijk ze met het origineel voordat je iets in {{name}} verwijdert.",
     "toolHint": "Vergelijk deze pagina's met de originelen van {{name}} voordat je iets in {{name}} verwijdert.",
     "untitledPage": "Naamloze pagina",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Sjabloon",
       "why": {
         "unsupported_block_type": "een bloktype dat Leafen niet heeft, weggelaten",
+        "block_not_given": "een blok waarvan Notion de inhoud niet aan koppelingen geeft, weggelaten",
+        "block_not_given_remake": "weggelaten omdat Notion de inhoud ervan niet aan koppelingen geeft; maak het opnieuw met een eigen Leafen-blok van dat type",
         "block_content_invalid": "kon niet worden gelezen of bewaard, weggelaten",
         "block_setting_omitted": "kwam zonder een instelling zoals het pictogram of de kleur",
         "title_shortened": "de titel was te lang, dus het einde is afgekapt",
@@ -399,6 +407,9 @@
     "moveTitle": "Leafen-bestand binnenhalen",
     "moveRefused": "Kan het Leafen-bestand niet lezen. Exporteer het opnieuw uit Leafen en probeer het nog eens.",
     "moveRefusedWhy": "Kan het Leafen-bestand niet lezen — {{detail}}. Exporteer het opnieuw uit Leafen en probeer het nog eens.",
+    "notLeafenFile": "Deze ZIP is geen Leafen-bestand. Als een andere app het heeft geëxporteerd, zet het dan in “{{box}}” hierboven bij Importeren.",
+    "fileDamaged": "Het Leafen-bestand is beschadigd of door een ander programma opnieuw gezipt, waardoor het niet kon worden gelezen. Kies het bestand zoals Leafen het heeft geëxporteerd, of exporteer het opnieuw uit Leafen.",
+    "fileStopped": "Leafen is gestopt tijdens het importeren van dit bestand. Probeer het opnieuw.",
     "moveEarlierFailed": "Kan wat eerder uit Leafen-bestanden is geïmporteerd niet laden.",
     "newWorkspace": "Een nieuwe workspace maken",
     "sourceName": "Leafen-bestand",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Ontdekken",
+    "running_one": "{{count}} in uitvoering",
+    "running_other": "{{count}} in uitvoering",
     "completed": "Voltooid"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "Importeren laden…",
     "loadFailed": "Kan de imports niet laden",
     "empty": "Nog geen voltooide imports",
+    "runningTitle": "In uitvoering",
     "open": "Openen",
     "report": "Rapport",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Notion-import",
     "rerun": "Wijzigingen opnieuw importeren",
     "rerunTakes": "Ongeveer {{time}} — het leest Notion opnieuw vanaf het begin en wijzigt alleen wat is gewijzigd; wat niet is gewijzigd, behoudt zijn bewerktijd en bewerker.",
+    "rerunTakesUnderMinute": "Minder dan een minuut — het leest Notion opnieuw vanaf het begin en wijzigt alleen wat is gewijzigd; wat niet is gewijzigd, houdt zijn bewerktijd en zijn bewerker.",
     "rootsMore_one": "en nog {{count}}",
     "rootsMore_other": "en nog {{count}}",
     "rerunning": "Opnieuw importeren…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Alles van de laatst voltooide verplaatsing ({{time}}) is hier; zodra het lezen eindigt, wordt alleen bijgewerkt wat in Notion is gewijzigd.",
     "tally": "{{made}} nieuw gemaakt · {{changed}} gewijzigd · {{kept}} ongewijzigd gelaten",
     "openReport": "Importrapport openen",
-    "closeAnytime": "Je kunt dit venster sluiten. De import gaat door en verschijnt onder Voltooid.",
+    "closeAnytime": "Je kunt dit venster sluiten. Het importeren gaat door, en je inbox laat weten wanneer het eindigt of stopt.",
     "stopped": "De import is gestopt.",
     "stoppedAt": "Het is gestopt bij {{stage}}.",
     "openStopped": "Openen waar het is gestopt",
@@ -699,6 +714,9 @@
     "draftFailed": "Kon de import niet voorbereiden. Probeer het opnieuw.",
     "done": "Importeren voltooid",
     "moved": "Verplaatst: {{pages}} pagina's · {{databases}} databases · {{rows}} rijen",
+    "movedPlanned": "Het plan had pagina's {{pages}} · databases {{databases}} · rijen {{rows}}.",
+    "movedFewer": "Wat onder het plan blijft, heeft Notion deze uitvoering niet gegeven: wat sinds de scan in Notion is verwijderd of verplaatst, of een bron die niet met deze koppeling is gedeeld.",
+    "movedMore": "Wat meer is dan het plan, vond de uitvoering buiten de scan: ze leest in de hoofdtekst van rijen, waar ze pagina's en databases vond die de scan niet zag, of die sinds de scan in Notion zijn gemaakt.",
     "commentsUnavailable": "Notion heeft de opmerkingen niet aangeleverd, dus ze zijn niet verplaatst.",
     "commentsUnreadable_one": "Notion heeft de opmerkingen van {{count}} pagina of blok niet aangeleverd, dus ze zijn niet verplaatst.",
     "commentsUnreadable_other": "Notion heeft de opmerkingen van {{count}} pagina's of blokken niet aangeleverd, dus ze zijn niet verplaatst.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Verplaatsen vanuit Notion",
     "lead": "Verplaats je Notion-pagina's en databases naar Leafen",
-    "leadInto": "Verplaats je Notion-pagina's en databases naar de workspace {{workspace}}"
+    "leadInto": "Verplaats je Notion-pagina's en databases naar {{workspace}}"
   },
   "plan": {
     "show": "Plan bekijken",
@@ -812,6 +830,9 @@
     "stagingName": "Verplaatsen vanuit {{name}}",
     "bundleRefused": "Kan de bundel niet importeren. Probeer hem opnieuw aan te maken in de app.",
     "bundleRefusedWhy": "Kan de bundel niet importeren — {{detail}}. Los het op in de app en maak hem opnieuw aan.",
+    "bundleUnreadable": "Kon het bundelbestand dat de app heeft gemaakt niet lezen. Maak het opnieuw aan in de app.",
+    "bundleNotFitting": "Leafen kan sommige delen van de bundel die de app heeft gemaakt niet importeren. Maak de bundel opnieuw aan in de app en neem contact op met de maker van de app als dat niet helpt.",
+    "bundleStopped": "Leafen is gestopt tijdens het importeren van de bundel. Probeer het opnieuw.",
     "chooseRoot": "Selecteer de bovenste pagina die je wilt verplaatsen",
     "again": "Opnieuw importeren vanuit de nieuwe bundel",
     "againLead": "Voert het laatste plan opnieuw uit: wat er nieuw is komt binnen, wat er in {{name}} is gewijzigd wordt bijgewerkt, en wat je in deze werkruimte hebt gewijzigd blijft staan.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} pagina — volledige breedte · kleine tekst · lettertype",
       "page_other": "{{count}} pagina's — volledige breedte · kleine tekst · lettertype",
+      "database_page_one": "{{count}} database op volledige pagina — volledige breedte · kleine tekst · lettertype",
+      "database_page_other": "{{count}} databases op volledige pagina — volledige breedte · kleine tekst · lettertype",
       "rows_one": "{{count}} databaserij — volledige breedte · kleine tekst · lettertype",
       "rows_other": "{{count}} databaserijen — volledige breedte · kleine tekst · lettertype",
       "template_one": "{{count}} databasesjabloon — volledige breedte · kleine tekst · lettertype",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} tabelweergaven — tekstterugloop",
       "calculations_one": "{{count}} tabel- of tijdlijnweergave — voetberekeningen",
       "calculations_other": "{{count}} tabel- en tijdlijnweergaven — voetberekeningen",
+      "wrap+calculations_one": "{{count}} tabelweergave — tekstterugloop en berekeningen onderaan",
+      "wrap+calculations_other": "{{count}} tabelweergaven — tekstterugloop en berekeningen onderaan",
       "form_one": "{{count}} formulier — vragen · wie mag antwoorden",
       "form_other": "{{count}} formulieren — vragen · wie mag antwoorden",
       "view_template_one": "{{count}} weergave — standaardsjabloon alleen voor deze weergave ingesteld",

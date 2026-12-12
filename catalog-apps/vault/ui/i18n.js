@@ -37,7 +37,8 @@ const SHAPE = {
   },
   "lists": [
     "roles",
-    "steps"
+    "steps",
+    "signupSteps"
   ],
   "keys": {
     "reasons": {

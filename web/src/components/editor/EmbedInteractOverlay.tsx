@@ -4,8 +4,8 @@ import { blockItemText } from "./blockItemLabels";
 import styles from "./EmbedInteractOverlay.module.css";
 
 /**
- * A document embed's "상호 작용", as Notion's (seen 2026-11-12: a CSV, an
- * Excel, a Word and a PowerPoint file's embed; a link's or a service's embed
+ * A document embed's "상호 작용" (a CSV, an Excel, a Word and a PowerPoint
+ * file's embed; a link's or a service's embed
  * has none). Until it is used the document takes no press or wheel, so the
  * page scrolls over it; pointed at, the document dims and a dark "상호 작용"
  * pill shows in its middle. The first press, or Enter on it, only lets the

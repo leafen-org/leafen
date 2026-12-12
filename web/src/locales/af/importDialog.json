@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "In Notion",
     "items": [
-      "Maak app.notion.com/developers/connections oop (“Ontwikkelaarsverbindings” in Notion se ontwikkelaarsgereedskap) en meld by Notion aan as dit vra.",
-      "As die lys reeds ’n verbinding het wat jy vantevore vir Leafen gemaak het, maak dit oop in plaas daarvan om ’n nuwe een te maak (een wat jy nie meer gebruik nie, kan in die “Gevaarsone” op sy bladsy uitgevee word). Anders klik “Nuwe verbinding”, tik ’n naam soos Leafen in “Verbindingsnaam”, laat “API-token” onder “Verifikasiemetode” staan, kies die werkruimte om te skuif as dit vra, en klik “Skep verbinding”. Deur ’n verbinding te skep, stem jy in tot Notion se ontwikkelaarsvoorwaardes.",
-      "Op die verbinding se bladsy, maak “Inhoudtoegang” oop, klik “Wysig toegang”, kies die boonste bladsye om te skuif en klik “Stoor”. Bladsye onder hulle kom saam.",
-      "Gaan terug na “Konfigurasie”, merk “Lees inhoud” en “Lees kommentaar” onder “Vermoëns” (sonder “Lees kommentaar” kom daar geen kommentaar deur nie). Leafen lees net, so “Dateer inhoud op”, “Voeg inhoud in” en “Voeg kommentaar in” kan af bly. Onder “Gebruikersvermoëns”, kies “Lees gebruikersinligting insluitend e-posadresse” (sodat Notion-mense by Leafen-lede per e-pos pas en genooi kan word). Kopieer dan die token (ntn_…) met die kopieerknoppie langs “API-token”."
+      "Maak app.notion.com/developers/connections oop (“Developer connections” in Notion se ontwikkelaarsgereedskap) en meld by Notion aan as dit vra.",
+      "As die lys al ’n verbinding het wat jy vantevore vir Leafen gemaak het, maak dit oop eerder as om ’n nuwe een te maak (een wat jy nie meer gebruik nie, kan in die bladsy se “Danger zone” uitgevee word). Anders klik “New connection”, tik ’n naam soos Leafen in “Connection name”, hou “API token” onder “Authentication method”, kies die werkruimte om te skuif as dit vra, en klik “Create connection”. Om ’n verbinding te maak, beteken jy stem in tot Notion se ontwikkelaarterme.",
+      "Op die verbinding se bladsy, maak “Content access” oop en klik “Edit access”. In die venster wat oopmaak, is bladsye in groepe (jou teamspaces, bladsye wat met jou gedeel is, jou private bladsye): maak elke groep oop, merk die boonste bladsye om te skuif en klik “Save”. Bladsye onder hulle kom saam.",
+      "Gaan terug na “Configuration”, merk “Read content” en “Read comments” onder “Capabilities” (sonder “Read comments” kom geen kommentaar nie). Leafen lees net, so “Update content”, “Insert content” en “Insert comments” kan af bly. Kies onder “User capabilities” die opsie “Read user information including email addresses” (sodat Notion-mense per e-pos by Leafen-lede pas en genooi kan word). Kopieer dan die token (ntn_…) met die kopieerknoppie langs “API token”."
     ],
     "token": "Plaas dan die token in die “Notion API-token”-veld hieronder."
   },
@@ -96,7 +96,7 @@
     "back": "Terug",
     "next": "Gaan voort",
     "needCredentialHint": "Voer 'n Notion-token in of kies 'n gestoorde verbinding om voort te gaan.",
-    "serverRunningHint": "Jy kan hierdie venster sluit. Die invoer gaan voort en verskyn onder Voltooi.",
+    "serverRunningHint": "Jy kan hierdie venster sluit. Die invoer gaan voort, en jou inkassie laat weet wanneer dit eindig of stop.",
     "serverRunnerStatus": "Leafen verwerk hierdie invoer op die bediener. As jy hierdie oortjie sluit of herlaai, sal dit nie onderbreek word nie.",
     "chooseRoots": "Kies wat om te skuif"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "{{count}} Notion-databasiseienskappe is nie volledig ingevoer nie.",
     "viewSummary_one": "{{count}} Notion-databasisaansig is nie volledig ingevoer nie.",
     "viewSummary_other": "{{count}} Notion-databasisaansigte is nie volledig ingevoer nie.",
+    "viewDatabasesSummary_one": "{{count}} Notion-databasis se aansigte is nie volledig ingevoer nie.",
+    "viewDatabasesSummary_other": "{{count}} Notion-databasisse se aansigte is nie volledig ingevoer nie.",
+    "viewMixedSummary": "Sommige Notion-databasis-aansigte is nie volledig ingevoer nie.",
     "hint": "Vergelyk hierdie bladsye met die oorspronklike Notion-weergawes voordat jy enigiets in Notion verwyder.",
     "toolSummary_one": "{{count}} blok is nie volledig ingevoer nie.",
     "toolSummary_other": "{{count}} blokke is nie volledig ingevoer nie.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "{{count}} databasis-eienskappe is nie volledig ingevoer nie.",
     "toolViewSummary_one": "{{count}} databasis-aansig is nie volledig ingevoer nie.",
     "toolViewSummary_other": "{{count}} databasis-aansigte is nie volledig ingevoer nie.",
+    "toolViewDatabasesSummary_one": "{{count}} databasis se aansigte is nie volledig ingevoer nie.",
+    "toolViewDatabasesSummary_other": "{{count}} databasisse se aansigte is nie volledig ingevoer nie.",
+    "toolViewMixedSummary": "Sommige databasis-aansigte is nie volledig ingevoer nie.",
     "toolInReport": "Die invoerverslag lys die bladsye. Vergelyk hulle met die oorspronklike weergawes voordat jy enigiets in {{name}} verwyder.",
     "toolHint": "Vergelyk hierdie bladsye met die oorspronklike weergawes van {{name}} voordat jy enigiets in {{name}} verwyder.",
     "untitledPage": "Bladsy sonder titel",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Sjabloon",
       "why": {
         "unsupported_block_type": "’n bloktipe wat Leafen nie het nie, weggelaat",
+        "block_not_given": "’n blok waarvan Notion nie die inhoud aan verbindings gee nie, weggelaat",
+        "block_not_given_remake": "weggelaat, want Notion gee nie die inhoud daarvan aan verbindings nie; maak dit weer met Leafen se eie blok van daardie soort",
         "block_content_invalid": "kon nie gelees of behou word nie, weggelaat",
         "block_setting_omitted": "het sonder ’n instelling soos sy ikoon of kleur gekom",
         "title_shortened": "sy titel was te lank, so die einde is afgesny",
@@ -399,6 +407,9 @@
     "moveTitle": "Bring ’n Leafen-lêer in",
     "moveRefused": "Kon nie die Leafen-lêer lees nie. Voer dit weer vanuit Leafen uit en probeer nog ’n keer.",
     "moveRefusedWhy": "Kon nie die Leafen-lêer lees nie — {{detail}}. Voer dit weer vanuit Leafen uit en probeer nog ’n keer.",
+    "notLeafenFile": "Hierdie ZIP is nie ’n Leafen-lêer nie. As ’n ander app dit uitgevoer het, sit dit in “{{box}}” hierbo by Invoer.",
+    "fileDamaged": "Die Leafen-lêer is beskadig of is weer deur ’n ander program ingepak, en kon dus nie gelees word nie. Kies die lêer soos Leafen dit uitgevoer het, of voer dit weer vanuit Leafen uit.",
+    "fileStopped": "Leafen het gestop terwyl dit hierdie lêer ingevoer het. Probeer weer.",
     "moveEarlierFailed": "Kon nie laai wat vantevore uit Leafen-lêers ingevoer is nie",
     "newWorkspace": "Skep nuwe werkruimte",
     "sourceName": "Leafen-lêer",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Ontdek",
+    "running_one": "{{count}} aan die gang",
+    "running_other": "{{count}} aan die gang",
     "completed": "Voltooi"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "Invoere word gelaai…",
     "loadFailed": "Kon nie die invoere laai nie",
     "empty": "Nog geen voltooide invoere nie",
+    "runningTitle": "Aan die gang",
     "open": "Open",
     "report": "Verslag",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Notion-invoer",
     "rerun": "Voer veranderinge weer in",
     "rerunTakes": "Omtrent {{time}} — dit lees Notion weer van die begin af en verander net wat verander het; wat nie verander het nie, behou sy wysigingstyd en redigeerder.",
+    "rerunTakesUnderMinute": "Minder as ’n minuut — dit lees Notion weer van vooraf en verander net wat verander het; wat nie verander het nie, behou sy wysigingstyd en redigeerder.",
     "rootsMore_one": "en nog {{count}}",
     "rootsMore_other": "en nog {{count}}",
     "rerunning": "Voer weer in…",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Alles van die laaste voltooide oorplasing ({{time}}) is hier; sodra die lees klaar is, verander net wat in Notion verander het.",
     "tally": "{{made}} nuut gemaak · {{changed}} verander · {{kept}} onveranderd gelaat",
     "openReport": "Maak die invoerverslag oop",
-    "closeAnytime": "Jy kan hierdie venster sluit. Die invoer gaan voort en verskyn onder Voltooi.",
+    "closeAnytime": "Jy kan hierdie venster sluit. Die invoer gaan voort, en jou inkassie hoor wanneer dit klaar is of stop.",
     "stopped": "Die invoer het gestop.",
     "stoppedAt": "Dit het gestop terwyl dit besig was om {{stage}}.",
     "openStopped": "Maak oop waar dit gestop het",
@@ -699,6 +714,9 @@
     "draftFailed": "Kon nie die invoer voorberei nie. Probeer weer.",
     "done": "Invoer voltooi",
     "moved": "Oorgedra: bladsye {{pages}} · databasisse {{databases}} · rye {{rows}}",
+    "movedPlanned": "Die plan het {{pages}} bladsye · {{databases}} databasisse · {{rows}} rye gehad.",
+    "movedFewer": "Wat minder as die plan is, het Notion nie vir die uitvoering gegee nie: dinge wat ná die skandering in Notion uitgevee of geskuif is, of ’n bron wat nie met hierdie verbinding gedeel is nie.",
+    "movedMore": "Wat meer as die plan is, het die uitvoering buite die skandering gevind: dit lees in die liggame van rye in, waar dit bladsye en databasisse gevind het wat die skandering gemis het, of wat ná die skandering in Notion geskep is.",
     "commentsUnavailable": "Notion het nie die kommentaar verskaf nie, so dit is nie oorgedra nie.",
     "commentsUnreadable_one": "Notion het nie die kommentaar van {{count}} bladsy of blok verskaf nie, so dit is nie oorgedra nie.",
     "commentsUnreadable_other": "Notion het nie die kommentaar van {{count}} bladsye of blokke verskaf nie, so dit is nie oorgedra nie.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Skuif vanaf Notion",
     "lead": "Skuif jou Notion-bladsye en databasisse na Leafen",
-    "leadInto": "Skuif jou Notion-bladsye en databasisse na die werkruimte {{workspace}}"
+    "leadInto": "Skuif jou Notion-bladsye en -databasisse na {{workspace}}"
   },
   "plan": {
     "show": "Bekyk plan",
@@ -812,6 +830,9 @@
     "stagingName": "Skuif tans vanaf {{name}}",
     "bundleRefused": "Kon nie die bondel invoer nie. Probeer om dit weer in die app te skep.",
     "bundleRefusedWhy": "Kon nie die bondel invoer nie — {{detail}}. Maak dit in die app reg en skep dit weer.",
+    "bundleUnreadable": "Kon nie die bundellêer lees wat die app gemaak het nie. Probeer dit weer in die app skep.",
+    "bundleNotFitting": "Leafen kan nie sommige dele van die bundel invoer wat die app gemaak het nie. Skep dit weer in die app, en as dit nie help nie, sê dit vir die app se maker.",
+    "bundleStopped": "Leafen het gestop terwyl dit die bundel ingebring het. Probeer weer.",
     "chooseRoot": "Kies die boonste bladsy om te skuif",
     "again": "Voer weer in uit die nuwe bondel",
     "againLead": "Voer die laaste plan weer uit: wat nuut is, kom in; wat in {{name}} verander het, word bygewerk; en wat jy in hierdie werkruimte verander het, bly.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} bladsy — volle breedte · klein teks · lettertipe",
       "page_other": "{{count}} bladsye — volle breedte · klein teks · lettertipe",
+      "database_page_one": "{{count}} volbladsy-databasis — volle breedte · klein teks · lettertipe",
+      "database_page_other": "{{count}} volbladsy-databasisse — volle breedte · klein teks · lettertipe",
       "rows_one": "{{count}} databasisry — volle breedte · klein teks · lettertipe",
       "rows_other": "{{count}} databasisrye — volle breedte · klein teks · lettertipe",
       "template_one": "{{count}} databasisjabloon — volle breedte · klein teks · lettertipe",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} tabelaansigte — omvou",
       "calculations_one": "{{count}} tabel- of tydlynaansig — voetberekeninge",
       "calculations_other": "{{count}} tabel- en tydlynaansigte — voetberekeninge",
+      "wrap+calculations_one": "{{count}} tabelaansig — vou en voetberekeninge",
+      "wrap+calculations_other": "{{count}} tabelaansigte — vou en voetberekeninge",
       "form_one": "{{count}} vorm — vrae · wie mag antwoord",
       "form_other": "{{count}} vorms — vrae · wie mag antwoord",
       "view_template_one": "{{count}} aansig — versteksjabloon net vir hierdie aansig",

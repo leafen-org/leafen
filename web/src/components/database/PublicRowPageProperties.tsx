@@ -53,17 +53,11 @@ function publicRowValueContext(row: GraphRow, graph: ContentGraph, workspaceId: 
 }
 
 /**
- * A published database page's properties under its title, as Notion's
- * public database pages show them, "속성" over them; a page that is not a
- * database page, whose read carries no row of its own, shows none. Where its
- * database lays its pages out, they follow the layout, as Notion's published
- * pages do (seen 2026-11-12): the pinned properties and "세부 정보 보기" under
- * the title, then the page's modules — its body after them, as the page
- * draws it, under its tabs where it has them (seen 2026-11-12: another
- * database's tab shows its view as the published page's own databases do,
- * filter, sort and search on its bar and no "새로 만들기") — and the details panel, a column at the window's right from its
- * top to its foot, 385 wide, its "»" in the header's row, or on a phone a
- * whole screen "페이지 정보" (seen 2026-11-12).
+ * A published database page's properties under its title, "속성" over them; a page that is not a database page, whose
+ * read carries no row of its own, shows none. Where its database lays its pages out, they follow the layout: the
+ * pinned properties and "세부 정보 보기" under the title, then the page's modules — its body after them, as the page draws
+ * it, under its tabs where it has them — and the details panel, a column at the window's right from its top to its
+ * foot, 385 wide, its "»" in the header's row, or on a phone a whole screen "페이지 정보".
  */
 export function PublicRowPageProperties({ page, graph, layout }: { page: Page; graph: ContentGraph; layout?: DatabasePageLayout }) {
   const row = graph.rows.find((candidate) => candidate.id === page.id);

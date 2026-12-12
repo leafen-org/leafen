@@ -17,7 +17,6 @@ import { createFocusManager } from "@react-aria/focus";
 import { deviceValue, storeDeviceValue } from "@/lib/browserStorage";
 import { notePageFramePress, takePageFramePress } from "@/lib/pageTitleFocus";
 import { markAppInteractiveForOfflineWarm } from "@/lib/appInteractive";
-import { onDesktopMenuCommand } from "@/lib/desktopMenuCommands";
 import { matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import { windowOverProduct } from "@/lib/productWindows";
 import { ROUTE_CHANGE_EVENT, usePathname } from "@/lib/router";
@@ -36,34 +35,23 @@ import { usePhoneDrawerShut } from "./usePhoneDrawerShut";
 import { keyCameLast } from "@/lib/lastPress";
 import { giveFocusBack } from "@/lib/focusGiveBack";
 import { usePeekRoom } from "./usePeekRoom";
+import { useSidePeekFoldsSidebar } from "./sidePeekSidebarFold";
 import { RouteLabel } from "./RouteLabel";
 
 const SIDEBAR_WIDTH_KEY = "leafen:sidebar-width";
 const SIDEBAR_COLLAPSED_KEY = "leafen:sidebar-collapsed";
 const LEGACY_DEFAULT_SIDEBAR_WIDTH = 240;
-// A side peek folds the sidebar where the page beside them would be left
-// under this, and gives it back as the peek is narrowed, as Notion's (seen
-// 2026-11-06 at 1280 and 2026-11-17 at 1416 wide, 270px sidebar: open with 430 left, folded
-// with 428; a kept 720px peek folds it at 1416, the first one, half the window, under 1400).
-const SIDE_PEEK_LEAVES_PAGE = 430;
 const DEFAULT_SIDEBAR_WIDTH = 270;
-// A touch screen's opens wider, as Notion's iPad (seen 2026-11-13 at 834 and
-// 1210 wide: docked, 300).
+// A touch screen's opens wider.
 const TOUCH_SIDEBAR_WIDTH = 300;
 function defaultSidebarWidth() {
   return touchScreen() ? TOUCH_SIDEBAR_WIDTH : DEFAULT_SIDEBAR_WIDTH;
 }
-const MIN_SIDEBAR_WIDTH = 180;
-const MAX_SIDEBAR_WIDTH = 480;
+// 270 to 600 at any window width, dragged or by keys; one kept outside reads as the nearer end.
+const MIN_SIDEBAR_WIDTH = 270, MAX_SIDEBAR_WIDTH = 600;
 // Folded or not as the app opens, before its first paint: folded in a window
-// under 1024px wide however it was left, else what this browser last chose,
-// as Notion's (seen 2026-11-11: new windows 606–1023 wide folded, 1024–1280
-// as chosen; docked by hand at 900 and reloaded, folded again — as on
-// 2026-10-27 and 2026-10-30 09:32). Folding here keeps the choice stored.
-// A touch screen's goes by the same rule, as Notion's iPad (seen 2026-11-14
-// in iPad Safari, its stored choice read and cleared: 834 wide folded with
-// nothing stored and with "docked" stored; 1210 wide docked with nothing
-// stored, folded once folded).
+// under 1024px wide however it was left, else what this browser last chose. Folding here keeps the choice stored.
+// A touch screen's goes by the same rule.
 const FOLDED_UNDER_WIDTH = 1024;
 function sidebarFoldedAtStart() {
   if (typeof window === "undefined") return false;
@@ -72,10 +60,7 @@ function sidebarFoldedAtStart() {
 
 // The skip link's jump focuses the page's frame for that once; a press on the
 // frame's empty space (its top bar, the room by a page's head) leaves the focus
-// on the page, so Escape closes a side peek beside it, as Notion's (measured
-// once 2026-11-15 in Chrome 1440 with no script before the press: after a
-// press on the top bar's empty room Escape closed the row's side peek and a
-// letter typed then went nowhere).
+// on the page, so Escape closes a side peek beside it.
 function focusMainForSkip(main: HTMLElement) {
   main.tabIndex = -1;
   main.addEventListener("blur", () => main.removeAttribute("tabindex"), { once: true });
@@ -106,7 +91,7 @@ type SidebarLayoutContextValue = {
   phone: boolean;
   /**
    * A touch screen with no pointer to hover with, a phone's or wider (a
-   * tablet's, an opened fold's): what Notion's iPad shows as its phone does
+   * tablet's, an opened fold's): what a wider touch screen shows as a phone does
    * (TouchSheetLayout) or leaves out goes by this.
    */
   touch: boolean;
@@ -140,9 +125,8 @@ const standaloneSidebarLayout: SidebarLayoutContextValue = {
 };
 
 // A screen outside the app's frame — a published page, a share or view
-// link — is a phone's by the frame's own rule (screenKind.ts), as Notion's
-// published database on a phone has its views behind one picker (seen
-// 2026-11-11 in iOS Safari, signed out).
+// link — is a phone's by the frame's own rule (screenKind.ts), as a
+// published database on a phone has its views behind one picker.
 const standalonePhoneLayout: SidebarLayoutContextValue = { ...standaloneSidebarLayout, mobile: true, phone: true, touch: true };
 const standaloneTouchLayout: SidebarLayoutContextValue = { ...standaloneSidebarLayout, touch: true };
 const noSubscription = () => () => {};
@@ -167,18 +151,12 @@ export function useSidebarLayout(standalone = false) {
 
 /**
  * Draws what it holds as a phone's on a touch screen wider than one, as
- * Notion's iPad opens its share as the phone's "공유 설정" sheet (seen
- * 2026-11-12 in iPad Safari, 834 wide): the windows inside read `phone`.
+ * its share opens as the phone's "공유 설정" sheet: the windows inside read `phone`.
  */
 export function TouchSheetLayout({ children }: { children: ReactNode }) {
   const layout = useSidebarLayout(true);
   const sheets = useMemo(() => layout.touch && !layout.phone ? { ...layout, phone: true } : layout, [layout]);
   return <SidebarLayoutContext.Provider value={sheets}>{children}</SidebarLayoutContext.Provider>;
-}
-
-function subscribeWindowWidth(onChange: () => void) {
-  window.addEventListener("resize", onChange);
-  return () => window.removeEventListener("resize", onChange);
 }
 
 export function AppShell({
@@ -205,9 +183,8 @@ export function AppShell({
   const [sidebarResizing, setSidebarResizing] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
   // A touch phone's sidebar is a drawer under the page, which slides aside to
-  // show it, as Notion's in iPhone Safari (seen 2026-11-16, upright and on its
-  // side; AppShell.module.css); a narrow desktop window gives it room beside
-  // the page instead (seen 2026-10-04).
+  // show it (AppShell.module.css); a narrow desktop window gives it room beside
+  // the page instead.
   const [touchPhone, setTouchPhone] = useState(false);
   const [sideRowPeek, setSideRowPeek] = useState<{ open: boolean; width?: number }>({ open: false });
   const sideRowPeekOpen = sideRowPeek.open;
@@ -238,7 +215,7 @@ export function AppShell({
   const navigationCleanupPathnameRef = useRef(pathname);
 
   useEffect(() => {
-    markAppInteractiveForOfflineWarm();
+    markAppInteractiveForOfflineWarm(true);
   }, []);
 
   useEffect(() => {
@@ -255,9 +232,8 @@ export function AppShell({
     navigationCleanupPathnameRef.current = pathname;
     setSidebarOpen(false);
   }, [pathname]);
-  // Opening the place already shown closes the sidebar over the page too, as
-  // Notion's phone drawer (seen 2026-11-13 in iPhone Safari: the open page's
-  // row tapped there closed it, the page left as it was). The address does
+  // Opening the place already shown closes the sidebar over the page too.
+  // The address does
   // not move then, so the move that went nowhere says so.
   useEffect(() => {
     const here = () => `${window.location.pathname}${window.location.search}${window.location.hash}`;
@@ -315,17 +291,14 @@ export function AppShell({
     }
     function onKeyDown(event: KeyboardEvent) {
       // A key of the whole app (keyboardShortcuts.ts "global"), wherever the focus is — a page's text or title, a database's cell,
-      // a comment — as Notion's web page (seen 2026-11-18); not under search or another window over the product (productWindows.ts).
+      // a comment; not under search or another window over the product (productWindows.ts).
       if (windowOverProduct() || !matchesKeyboardShortcut("toggleSidebar", event)) return;
       event.preventDefault();
       toggle();
     }
     window.addEventListener("keydown", onKeyDown);
-    // The desktop app's View › 사이드바 표시/숨기기, the key the page leaves to it under a window.
-    const stopMenu = onDesktopMenuCommand("toggleSidebar", toggle);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
-      stopMenu();
     };
   }, [isMobile, toggleCollapsed]);
 
@@ -380,8 +353,8 @@ export function AppShell({
   const mobileSidebarLayout = isMobile && effectiveMobileSidebarOpen ? touchPhone ? "drawer" : "push" : undefined;
   const inboxDock = useInboxDock();
   const besidePeek = sidebarWidth + (inboxDock.docked && !isMobile && !chromeHidden ? inboxDock.width : 0) + (sideRowPeek.width ?? 0);
-  const sidePeekFoldsSidebar = useSyncExternalStore(subscribeWindowWidth,
-    () => sideRowPeekOpen && window.innerWidth - besidePeek < SIDE_PEEK_LEAVES_PAGE, () => false);
+  const foldForGood = useCallback(() => setSidebarCollapsed(true), []);
+  const sidePeekFoldsSidebar = useSidePeekFoldsSidebar(sideRowPeekOpen && !isMobile, besidePeek, foldForGood);
   const effectiveDesktopSidebarCollapsed = sidebarCollapsed || sidePeekFoldsSidebar;
   const mobileSidebarSlot = useRef<HTMLDivElement>(null);
   const drawerOpener = useRef<HTMLElement | null>(null);
@@ -398,10 +371,9 @@ export function AppShell({
     }
   }, [isMobile]);
   // A phone's drawer opened from the keys takes the focus on its first
-  // control, as Notion's (seen 2026-10-29: its workspace button); opened by a
-  // tap it leaves the focus where it was, as Notion's in iPhone Safari (seen
-  // 2026-11-13: the page's body kept it). Every move of the focus there walks
-  // the whole page, some 70 ms on a page of 38k elements (2026-11-13), so a
+  // control; opened by a
+  // tap it leaves the focus where it was. Every move of the focus there walks
+  // the whole page, some 70 ms on a page of 38k elements, so a
   // tap moves none. Closed where it was opened, it gives the focus back to
   // its opener. A page chosen in it keeps the page's own focus.
   const drawerOpen = mobileSidebarLayout === "drawer" && !chromeHidden;
@@ -455,7 +427,7 @@ export function AppShell({
   // The sidebar's widths are set where they are read — its slot, the band
   // above the page, the page itself — never on the shell: a variable set
   // there worked out every style in the app again, some 240 ms on a page of
-  // 35k elements each time the sidebar folded or unfolded (2026-11-13), as
+  // 35k elements each time the sidebar folded or unfolded, as
   // the side peek's room did (below).
   const sidebarWidthStyle = { "--sidebar-width": `${sidebarWidth}px` } as CSSProperties;
   const noticeStyle = {
@@ -470,7 +442,7 @@ export function AppShell({
   // The page gives the side peek its room (AppShell.module.css) on itself: a
   // variable set on the shell worked out every style in the app again, some
   // 120ms for a page holding a 120-row table, each time a peek opened or
-  // closed (seen 2026-11-12). It gives it with the peek's motion, a large
+  // closed. It gives it with the peek's motion, a large
   // page once the peek is in (usePeekRoom). A pinned inbox lies beside the
   // sidebar, and the page starts after it.
   const peekRoom = usePeekRoom(mainRef, sideRowPeek, isMobile && touchPhone);

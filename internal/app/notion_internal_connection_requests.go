@@ -74,6 +74,8 @@ func internalConnectionRefusalWords(stage string) string {
 		return "Check the connection's name, icon, capabilities and token expiry."
 	case "token":
 		return "Choose when the old token stops."
+	case "key":
+		return "Check the signing key."
 	case "owner":
 		return "Check the connection owner."
 	case "webhook":

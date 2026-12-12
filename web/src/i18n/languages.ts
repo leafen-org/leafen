@@ -88,9 +88,9 @@ export const HIDDEN_LANGUAGES: readonly string[] = CATALOG_LANGUAGE_OPTIONS
   .map(({ value }) => value);
 
 /**
- * The languages as Notion's list names them (seen 2026-10-30 in its
- * settings, 2026-11-19 on its signed-out login page): each in its own words
- * over its name in the screen's language, in that name's order.
+ * The languages as the language list names them: each in its own words over
+ * its name in the screen's language, in that name's order, so a person finds
+ * their own language whatever the screen is in.
  */
 export function languageChoices(screenLanguage: string): (LanguageOption & { name: string })[] {
   let names: Intl.DisplayNames | null = null;

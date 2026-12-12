@@ -11,15 +11,6 @@
     "nextWeek": "Seuraava viikko",
     "nextMonth": "Seuraava kuukausi"
   },
-  "weekdays": {
-    "sun": "Su",
-    "mon": "Ma",
-    "tue": "Ti",
-    "wed": "Ke",
-    "thu": "To",
-    "fri": "Pe",
-    "sat": "La"
-  },
   "gridAriaLabel": "{{title}}-kalenteri",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} kohde",

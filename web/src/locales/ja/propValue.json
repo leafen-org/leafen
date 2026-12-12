@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}}を開く",
   "openOrDownloadFile": "{{name}}を開く、またはダウンロード",
-  "noAccess": "アクセス権なし"
+  "noAccess": "アクセス権なし",
+  "formulaError": "エラー"
 }

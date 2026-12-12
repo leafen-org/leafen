@@ -9,8 +9,7 @@ import (
 
 // withPageContents says of each page listed whether its body holds
 // anything, so an empty page or database page shows the empty document as
-// the sidebar does (Notion's, seen 2026-11-10: backlinks; 2026-11-11: an
-// empty row found by search): a list that brings pages apart from the
+// the sidebar does: a list that brings pages apart from the
 // sidebar's — backlinks, search results, the library's rows — says it with
 // them.
 func withPageContents(app core.App, pages []*pageResponse) error {

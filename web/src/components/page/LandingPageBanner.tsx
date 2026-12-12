@@ -3,8 +3,7 @@ import { requestSettingsWindow } from "@/components/settings/settingsWindowReque
 import styles from "./PublishedSiteBanner.module.css";
 
 /**
- * The bar over the workspace's custom landing page, as Notion's (seen
- * 2026-11-09): a line saying new members land on this page, and "페이지
+ * The bar over the workspace's custom landing page: a line saying new members land on this page, and "페이지
  * 변경하기", which opens 설정 › 일반 with that row lit. It shows to
  * those who can change the page — the workspace's owners — as only they reach
  * that row; it has no close button.

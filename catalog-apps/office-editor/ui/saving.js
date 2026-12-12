@@ -10,10 +10,16 @@
  * Keeps the bar's status and Leafen's unsaved flag: changes the engine
  * tells come in through `changed`, what is typed into a cell it hasn't
  * counted yet through `typing` (cell-editing.js), the files its Save hands
- * over through `save` (one at a time).
+ * over through `save` (one at a time). A save kept as a copy (Leafen's
+ * question about a newer version) makes the copy the file in view: `copied`
+ * gives the engine its name, and answers whether the engine shows it; where
+ * it can't, the bar names the copy before what it says (2026-12-09: the
+ * editor's title kept the original's name, so the person went on as if
+ * editing the original).
  */
-export function savingState({ leafen, say, status, saveButton, contentType }) {
-  let unsaved = false, typed = false, before = "", changes = 0, queue = Promise.resolve();
+export function savingState({ leafen, say, status, saveButton, contentType, copied }) {
+  let unsaved = false, typed = false, before = "", changes = 0, queue = Promise.resolve(), named = "";
+  const show = (word) => { status.textContent = named && word ? `${named} · ${word}` : word; };
   const flag = () => leafen.setUnsaved(unsaved || typed).catch(() => undefined);
   const tell = (value) => {
     unsaved = value;
@@ -21,14 +27,14 @@ export function savingState({ leafen, say, status, saveButton, contentType }) {
   };
   const failed = () => {
     tell(true);
-    status.textContent = say.notSaved;
+    show(say.notSaved);
     leafen.notice(say.notSavedNotice).catch(() => undefined);
   };
   return {
     changed() {
       changes++;
       tell(true);
-      status.textContent = say.unsaved;
+      show(say.unsaved);
     },
     typing(value) {
       if (value === typed) return;
@@ -36,28 +42,30 @@ export function savingState({ leafen, say, status, saveButton, contentType }) {
       flag();
       // What was typed and left again leaves the bar as it was.
       if (value) before = status.textContent;
-      if (!unsaved) status.textContent = value ? say.unsaved : before;
+      if (!unsaved) status.textContent = value ? (named ? `${named} · ${say.unsaved}` : say.unsaved) : before;
     },
     save(bytes) {
       queue = queue.then(async () => {
         // The same file again, with nothing changed since Leafen took it, stays as it is.
         if (!unsaved) {
-          status.textContent = say.saved;
+          show(say.saved);
           return;
         }
         const at = changes;
-        status.textContent = say.saving;
+        show(say.saving);
         saveButton.disabled = true;
         try {
           const result = await leafen.saveFile(new Uint8Array(bytes), { contentType });
           if (result.ok) {
+            const copy = result.copied?.name;
+            if (copy && !await copied?.(copy).catch(() => false)) named = copy;
             // Changes made while it saved are still to save.
             if (changes === at) tell(false);
-            status.textContent = changes === at ? say.saved : say.unsaved;
+            show(changes === at ? say.saved : say.unsaved);
           } else if (result.conflict) {
             // Settled in Leafen's own question: what the person kept stays unsaved here.
             tell(true);
-            status.textContent = say.unsaved;
+            show(say.unsaved);
           } else {
             failed();
           }

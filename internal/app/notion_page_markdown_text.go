@@ -52,6 +52,9 @@ type notionMarkdownMentions struct {
 	// Version2 as its "v2" does.
 	APIForm  bool
 	Version2 bool
+	// BareWords writes words that read as an address as they are, for a
+	// reader that keeps an address standing bare as words (a comment's).
+	BareWords bool
 	// Discussions names the discussions a run of words in TextBlock's text
 	// was left on, by the threads its text marks it with (IDs, space-separated),
 	// for its Markdown to write around it (notionMarkdownDiscussed); nil names none.
@@ -104,16 +107,7 @@ func notionPageMarkdownText(block workspaceExportMarkdownBlock, mentions notionM
 	if len(block.Spans) > 0 {
 		return notionMarkdownText(block.Spans, mentions.at(block.ID))
 	}
-	if mentions.Version2 {
-		return notionMarkdownVersion2EscapedText(notionPageMarkdownPlainText(block)), true
-	}
-	plain := notionPageMarkdownPlainText(block)
-	if mentions.APIForm {
-		return notionMarkdownVersion1Underscores(
-			notionMarkdownEscapedText(plain), notionMarkdownEscapedTextWith(plain, notionMarkdownEscaped),
-		), true
-	}
-	return notionMarkdownEscapedText(plain), true
+	return notionMarkdownPlainWords(notionPageMarkdownPlainText(block), mentions), true
 }
 
 // notionMarkdownHeadingStart is text that would start a heading: # marks, a
@@ -456,7 +450,7 @@ func holdsTemplateMention(spans []graphTextSpan) bool {
 // notionMarkdownSpanText writes a span as Leafen's page Markdown does (a
 // reader neither "v1" nor "v2", notionMarkdownReader); the public API's
 // asks notionMarkdownAPISpanText, and "v2"'s notionMarkdownVersion2SpanText.
-func notionMarkdownSpanText(span graphTextSpan) string {
+func notionMarkdownSpanText(span graphTextSpan, unlinked bool) string {
 	var body string
 	switch {
 	case graphTextSpanIsEquation(span):
@@ -465,7 +459,7 @@ func notionMarkdownSpanText(span graphTextSpan) string {
 		// Code is its text as written, as Notion writes it.
 		body = "<code>" + span.Text + "</code>"
 	default:
-		body = notionMarkdownEscapedText(span.Text)
+		body = notionMarkdownSpanWords(span, notionMarkdownEscapedText, unlinked)
 	}
 	// Emphasis wraps the text between its edge spaces, which stay outside.
 	lead, trail := "", ""

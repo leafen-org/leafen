@@ -1,4 +1,6 @@
+import { departForProvider, placeAndTrip, PROVIDER_PLACE_PARAM, PROVIDER_RETURN_PATHS, providerReturnLoad } from "./providerTabStorage";
 import { isPublicAnonymousPath, isPublicFormPath } from "./router";
+import { isSignInAddress, isSignUpAddress, nextNamedAt } from "@/components/auth/commonSignIn";
 
 const REAUTH_RETURN_PATH_KEY = "leafen:auth:reauth-return-to";
 
@@ -14,9 +16,12 @@ function privateRelativePath(value: unknown): string | null {
     const parsed = new URL(value, "https://leafen.invalid");
     if (parsed.origin !== "https://leafen.invalid") return null;
     if (parsed.pathname.startsWith("/auth/")) return null;
-    // The root alone is home, no place of its own. Its query names one — a
-    // workspace (lib/workspaceAddress.ts), a teamspace's settings, a peeked
-    // page — which a link opened signed out keeps through the sign-in, as a
+    // The sign-in side's own addresses are no place to come back to (commonSignIn.ts).
+    if (isSignInAddress(parsed.pathname) || isSignUpAddress(parsed.pathname)) return null;
+    // The root alone is the service chooser, no place of its own. Its query
+    // names one of the pages — a workspace (lib/workspaceAddress.ts), a
+    // teamspace's settings, a peeked page — which opens at the pages'
+    // entrance (lib/pagesEntrance.ts) and a link opened signed out keeps through the sign-in, as a
     // page's address does (2026-12-02: the "added you to a workspace" email
     // and notice opened the workspace last shown). What comes after "#" on
     // the root is a sign-in's own (an invitation, a handoff), not a place.
@@ -29,8 +34,26 @@ function privateRelativePath(value: unknown): string | null {
   }
 }
 
+// The place the screen shows: an app's address the sign-in shows over, or
+// the one the sign-in side's own address names after "next" (commonSignIn.ts).
 function shownPlace() {
-  return privateRelativePath(`${window.location.pathname}${window.location.search}${window.location.hash}`);
+  const { pathname, search, hash } = window.location;
+  const next = nextNamedAt(pathname, search);
+  if (next !== undefined) return next ? privateRelativePath(next) : null;
+  return privateRelativePath(`${pathname}${search}${hash}`);
+}
+
+/**
+ * Where a signed-in visit to the sign-in side's own address goes on: the
+ * place it names after "next", else the root (the service chooser in a
+ * browser); null at any other address.
+ */
+export function signedInSignInAddressGoesTo(): string | null {
+  if (typeof window === "undefined") return null;
+  const { pathname, search } = window.location;
+  const next = nextNamedAt(pathname, search);
+  if (next === undefined) return null;
+  return (next ? privateRelativePath(next) : null) ?? "/";
 }
 
 // A sign-in through a provider (Google, OIDC, a company's SAML) leaves this
@@ -46,27 +69,6 @@ function shownPlace() {
 // on (the browser's Back, another address typed) leaves nothing for a later
 // one.
 const PROVIDER_DEPARTURE_KEY = "leafen:auth:provider-departure";
-const PROVIDER_RETURN_PATHS = new Set(["/auth/callback", "/auth/saml/callback"]);
-const PROVIDER_PLACE_PARAM = "place";
-
-/** The address this load came to when it is a provider's return, else null. */
-function providerReturnLoad(): URL | null {
-  // Where the page loaded, which a refused return has already left (initialAuthEntry.ts).
-  let loaded: URL | null = null;
-  try {
-    const entry = window.performance?.getEntriesByType?.("navigation")[0];
-    if (entry?.name) loaded = new URL(entry.name);
-  } catch {
-    loaded = null;
-  }
-  try {
-    // The address bar's, then.
-    loaded ??= new URL(`${window.location.pathname}${window.location.search}`, "https://leafen.invalid");
-  } catch {
-    return null;
-  }
-  return PROVIDER_RETURN_PATHS.has(loaded.pathname) ? loaded : null;
-}
 
 /** The return address shows no place of its own once read. */
 function dropPlaceFromAddress() {
@@ -86,7 +88,8 @@ function dropPlaceFromAddress() {
 function takeProviderDeparture(): string | null {
   if (typeof window === "undefined") return null;
   const returned = providerReturnLoad();
-  const carried = privateRelativePath(returned?.searchParams.get(PROVIDER_PLACE_PARAM));
+  // The trip's state the place carried is providerTabStorage.ts's, not the place's.
+  const carried = privateRelativePath(placeAndTrip(returned?.searchParams.get(PROVIDER_PLACE_PARAM)).place);
   dropPlaceFromAddress();
   try {
     const kept = window.sessionStorage.getItem(PROVIDER_DEPARTURE_KEY);
@@ -112,9 +115,13 @@ let providerDeparture = takeProviderDeparture();
  * Leaves for a provider's sign-in at `url`, the place this sign-in started
  * from going with its request and with the tab: the place the screen shows,
  * else the one this load came back with (a provider that refused, tried
- * again).
+ * again). A person who goes back from the provider's page — they changed
+ * their mind, or it failed to load — gets the screen they left as the
+ * browser kept it, still waiting for a sign-in that won't come: `cameBack`
+ * gives them its controls again (2026-12-09: the company sign-in's field and
+ * buttons stayed dimmed until the page was reloaded).
  */
-export function leaveForSignInProvider(url: string) {
+export function leaveForSignInProvider(url: string, cameBack: () => void) {
   const place = shownPlace() ?? providerDeparture;
   try {
     if (place) window.sessionStorage.setItem(PROVIDER_DEPARTURE_KEY, place);
@@ -122,7 +129,16 @@ export function leaveForSignInProvider(url: string) {
   } catch {
     // Without storage the server's copy brings the place back.
   }
-  window.location.assign(withProviderPlace(url, place));
+  // The rest of the tab's storage goes with the trip too, under its state in the place sent (providerTabStorage.ts).
+  const trip = departForProvider(place);
+  const restored = (event: PageTransitionEvent) => {
+    if (!event.persisted) return;
+    window.removeEventListener("pageshow", restored);
+    trip.drop();
+    cameBack();
+  };
+  if (typeof window.addEventListener === "function") window.addEventListener("pageshow", restored);
+  window.location.assign(withProviderPlace(url, trip.place));
 }
 
 /**
@@ -203,6 +219,10 @@ export function signInReturnPath(userId: string) {
   const returned = consumeReauthReturnPath(userId);
   const departed = providerDeparture;
   providerDeparture = null;
-  if (returned !== "/" || typeof window === "undefined") return returned;
+  if (typeof window === "undefined") return returned;
+  // The place the sign-in's own address names is asked for now, over one a renewed sign-in left.
+  const named = nextNamedAt(window.location.pathname, window.location.search);
+  if (named) return privateRelativePath(named) ?? returned;
+  if (returned !== "/") return returned;
   return shownPlace() ?? departed ?? "/";
 }

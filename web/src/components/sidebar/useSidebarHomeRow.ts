@@ -6,8 +6,8 @@ const KEPT = "sidebar-home-row";
 
 /**
  * Whether the sidebar's home row (the phone's home tab) shows. A guest has
- * none: Notion's guest sidebar has no tabs, its shared pages right under the
- * search (seen 2026-11-12), and its phone drawer none either, only the shared
+ * none, its shared pages right under the
+ * search, and its phone drawer none either, only the shared
  * pages, the library, settings and help — a guest's Home address opens their
  * start page (GuestHome.tsx); nor has a person with no workspace. Until the
  * workspace is known the row is as it was the last time here, so the

@@ -1,5 +1,4 @@
-/* ⌘N's menu (NewShortcutMenu.tsx), as Notion's create menu (its source,
-   read 2026-11-13): a 300px window in the middle of the page, rounded 16,
+/* ⌘N's menu (NewShortcutMenu.tsx): a 300px window in the middle of the page, rounded 16,
    rows of 36 rounded 8 inside 8px, each ending in its "Press N" key, 20 high,
    rounded 4, in a faint wash with 12px words. */
 .backdrop,
@@ -64,7 +63,7 @@
   white-space: nowrap;
 }
 
-/* Notion's background.secondaryTranslucent (bacSecTra) behind its caption. */
+/* The secondary translucent ground behind its caption. */
 .key {
   display: flex;
   align-items: center;

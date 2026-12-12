@@ -16,8 +16,8 @@ import { useCommentFileDrop } from "./commentFileDrop";
 export type CommentEditFiles = { kept: readonly string[]; added: readonly string[]; changed: boolean };
 
 /**
- * One's own comment being edited: its formatting and mentions stay, as
- * Notion's (seen 2026-10-15), and Enter saves it as a new comment's box sends.
+ * One's own comment being edited: its formatting and mentions stay,
+ * and Enter saves it as a new comment's box sends.
  */
 export function CommentEditComposer({
   draft,
@@ -45,7 +45,7 @@ export function CommentEditComposer({
   const { t } = useTranslation(["commentsPanel", "common"]);
   const fieldRef = useRef<CommentFieldHandle>(null);
   // Its files show as the cards of a comment being written, each removable,
-  // and more can be added, as Notion's edit (seen 2026-11-06); each goes up
+  // and more can be added; each goes up
   // as it is picked.
   const [kept, setKept] = useState(() => held.map((file) => file.id));
   const keptFiles = held.filter((file) => kept.includes(file.id));
@@ -61,11 +61,8 @@ export function CommentEditComposer({
   const [opened] = useState(draft);
   // ✕ or Escape closes an edit at once while it changes nothing; one that
   // changes the words or the files asks first, "삭제" closing it and "취소"
-  // putting the caret back in its words, as Notion's (seen 2026-12-02 in
-  // Chrome in two tabs: a page comment's edit with a file added, its words
-  // changed or a file taken off, by ✕ and by Escape, and a closed card's by
-  // Escape; words typed and taken back again close at once). A press outside
-  // leaves the edit as it is, as Notion's.
+  // putting the caret back in its words. A press outside
+  // leaves the edit as it is.
   const cancel = () => {
     const changed = editedCommentSpans(draft, opened) !== false || attachments.items.length > 0 || kept.length !== held.length;
     if (!changed) {
@@ -84,13 +81,13 @@ export function CommentEditComposer({
   };
   const empty = commentDraftEmpty(draft) && keptFiles.length === 0 && attachments.items.length === 0;
   const withFiles = keptFiles.length > 0 || attachments.items.length > 0;
-  // In its own line, as Notion's (seen 2026-11-06): the words with no box
+  // In its own line: the words with no box
   // around them, then 📎, @, a line, and a grey ✕ ("댓글 편집 취소") and a
   // blue ✓ ("댓글 업데이트") in filled circles — under its files when it
   // holds any.
   const actions = (
     <div className={editStyles.actions}>
-      <CommentAttachButton draft={attachments} />
+      <CommentAttachButton draft={attachments} onChosen={() => fieldRef.current?.focusEnd()} />
       <button type="button" className={editStyles.tool}
         aria-label={t("commentsPanel:mention.trigger")} title={t("commentsPanel:mention.trigger")}
         onMouseDown={(event) => event.preventDefault()}

@@ -13,18 +13,16 @@ import (
 
 // A wiki's page shows a property in its bar under the title as its
 // database's pages show it — the property's own "속성 표시 여부"
-// (hideWhenEmpty, hideInPagePanel) — and the rest under "⋯", as Notion's
-// wiki pages do (measured 2026-11-30 in two tabs at different times: a
-// property shown always, or while it holds a value, stands in the bar in
-// the page's order; one hidden, or empty while hidden when empty, goes
-// under "⋯"). A Notion wiki starts its Owner, Verification and Tags shown
-// always, in that order before the rest, its Last edited time hidden
-// always, and a property added to it by its table's "+" or its API hidden
-// while empty, whatever its type (measured 2026-11-30 in two tabs: a
-// formula and a rollup hide while they show nothing, a box while unticked;
-// the times and people a page records of itself, never empty, show, their
-// menu ticking neither of its two choices), one added under a page's "⋯"
-// hidden always (the web says so as it makes it): a wiki made here starts
+// (hideWhenEmpty, hideInPagePanel) — and the rest under "⋯": a property
+// shown always, or while it holds a value, stands in the bar in the page's
+// order; one hidden, or empty while hidden when empty, goes under "⋯". A
+// wiki starts its Owner, Verification and Tags shown always, in that order
+// before the rest, its Last edited time hidden always, and a property added
+// to it by its table's "+" or its API hidden while empty, whatever its type
+// (a formula and a rollup hide while they show nothing, a box while
+// unticked; the times and people a page records of itself, never empty,
+// show, their menu ticking neither of its two choices), one added under a
+// page's "⋯" hidden always (the web says so as it makes it): a wiki made here starts
 // so (wikiDatabaseOperations), a property made in a wiki's data source
 // with no word on how its pages show it starts hidden while empty
 // (withWikiNewPropertyVisibility), and the

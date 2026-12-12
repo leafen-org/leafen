@@ -14,14 +14,12 @@ import {
   formatDate, formatMenuDay, localDayAfter, localDayOf, MenuGlyph, periodOf, periodText, verifiedUntilDay, VERIFY_PERIODS, VerifyPeriodRows,
 } from "./verifyPeriods";
 
-/** The screens of a verified page's "인증됨" menu, as Notion's turns in place (seen 2026-11-30). */
+/** The screens of a verified page's "인증됨" menu. */
 export type VerifiedMenuView = "main" | "expiry" | "date" | "owners";
 
 /**
  * A screen's head under the menu's "인증 구성": "←" back, its name and "×",
- * over a line, as Notion's "만료일", "날짜 선택" and "소유자" (seen
- * 2026-11-30 at 1440, dpr 1: 40px tall, a 24px "←" 8px in, the name 4px
- * after it in 14px 600, a 22px round "×" 8px from the end).
+ * over a line, "날짜 선택" and "소유자".
  */
 export function VerifiedViewHead({ title, onBack, onClose }: { title: string; onBack(): void; onClose(): void }) {
   const { t } = useTranslation("common");
@@ -39,7 +37,7 @@ export function VerifiedViewHead({ title, onBack, onClose }: { title: string; on
 }
 
 /**
- * The menu's first screen, Notion's "인증 구성" (seen 2026-11-30 in two tabs):
+ * The menu's first screen, "인증 구성":
  * "만료일 ›" with the day the verification ends ("없음" for none), "소유자 ›"
  * with its owners, a red "인증 정보 제거", and under them who verified it
  * last and on which day. One who may not change it reads the same, the
@@ -58,11 +56,11 @@ export function VerifiedMainView({ expiresAt, verifiedAt, verifierName, owners, 
   const listRef = useRef<HTMLDivElement>(null);
   const items = editable ? ["expiry", "owners", "remove"] : ["expiry", "owners"];
   const text = (key: string) => key === "expiry" ? t("verify.expiry") : key === "owners" ? t("verify.owners") : t("verify.remove");
-  // Pressed open, its first row is lit, as Notion's (seen 2026-11-30, and again back from "만료일").
+  // Pressed open, its first row is lit.
   const picker = useNativeMenu({ items, open: true, menuRef: listRef, highlightOnOpen: true, label: t("verify.configure"),
     disabledKeys: editable ? [] : ["expiry"], keyOf: (key) => key, textOf: text,
     onAction: (key) => { if (key === "remove") onRemove(); else onView(key as "expiry" | "owners"); } });
-  // The first owner, and how many more, as Notion's "〈이름〉님 외 1명" (seen 2026-11-30).
+  // The first owner, and how many more.
   const first = owners[0] ? owners[0].name || owners[0].email || owners[0].userId : "";
   const ownerNames = owners.length > 1 ? t("verify.ownersMore", { name: first, count: owners.length - 1 }) : first;
   return (
@@ -107,8 +105,7 @@ export function VerifiedMainView({ expiresAt, verifiedAt, verifierName, owners, 
 
 /**
  * "만료일": the ready periods, the one it runs for now checked, each verifying
- * the page again until then (Notion's stays on this screen, the check moved,
- * seen 2026-11-30), and "날짜 선택" to the calendar.
+ * the page again until then, and "날짜 선택" to the calendar.
  */
 export function VerifiedExpiryView({ expiresAt, onPick, onChoose }: {
   expiresAt: string;
@@ -131,9 +128,8 @@ export function VerifiedExpiryView({ expiresAt, onPick, onChoose }: {
 
 /**
  * "날짜 선택": the day it runs until over a month's calendar; a day pressed
- * verifies it again until that day begins, the screen staying, as Notion's
- * (seen 2026-11-30). From tomorrow on, as its "페이지 인증" (today and before
- * can't be picked, seen 2026-11-11).
+ * verifies it again until that day begins, the screen staying. From tomorrow on, as its "페이지 인증" (today and before
+ * can't be picked).
  */
 export function VerifiedDateView({ expiresAt, onPick }: { expiresAt: string; onPick(day: string): void }) {
   const { t } = useTranslation(["pageHeader", "propertyCell"]);

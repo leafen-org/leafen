@@ -9,12 +9,9 @@ export type ImportPlaceDatabaseSource = { session: Session; workspaceId: string 
 type Databases = readonly WorkspaceCSVMergeTargetSummary[];
 
 /**
- * The databases a file can go into as a row, as Notion's file windows list
- * them under "데이터베이스" (seen 2026-11-15 in the Text & Markdown, HTML,
- * PDF, Word and Zip windows, not the CSV one): those the reader may add rows
+ * The databases a file can go into as a row: those the reader may add rows
  * to, inline ones too, most recently changed first, by the words searched.
- * A search none of them answers keeps the list as it was before the search,
- * as Notion's ("abc def" and "HQ", which named no database, 2026-11-19);
+ * A search none of them answers keeps the list as it was before the search;
  * `unsearched` says the list shown is that one. Without a source there are
  * none; while a search is read the last list stays, so the group doesn't
  * blink, `read` false until the search's own answer is in.

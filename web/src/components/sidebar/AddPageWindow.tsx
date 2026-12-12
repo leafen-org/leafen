@@ -27,11 +27,9 @@ import { AddPagePlaceButton, AddPagePlaceChooser } from "./AddPagePlace";
 
 /**
  * The add window wherever something opened it: the page or database made
- * last in the place picked, then opened, a page at its title. Notion's
+ * last in the place picked, then opened, a page at its title. The
  * window puts what it makes at the end of the teamspace or the private pages
- * however it was opened (seen 2026-12-08 in Chrome, two tabs at two times,
- * private pages ordered by hand: a teamspace's "+" and its "+ 새로 추가",
- * the place switched to the private pages, "새로 › 데이터베이스"), where the
+ * however it was opened, where the
  * private pages' "+" and "새로 › 페이지", which make a page without it, put
  * theirs at the top.
  */
@@ -50,12 +48,8 @@ export function AddPageWindowHost({ teamspaces, workspace, onCreateRootPage, onO
   return (
     <AddPageWindow request={request} teamspaces={teamspaces} canAddPrivate={makesPrivatePages(workspace)} onClose={closeAddPageWindow}
       loadDatabaseSources={workspace?.guest ? undefined : loadDatabaseSources} previewAuthor={previewAuthor} onCreate={(place, database, title, databaseChoice) => {
-        // A page, named or not, opens at its title, as Notion's; a database,
-        // named or blank, opens with nothing holding the keys, as Notion's
-        // blank one from this window (measured 2026-11-16 in Chrome twice, in
-        // fresh tabs with no script in the page, "새로 › 데이터베이스 › 빈
-        // 데이터베이스": a letter typed right away and one typed 3 s later
-        // went nowhere, the title still its placeholder).
+        // A page, named or not, opens at its title; a database,
+        // named or blank, opens with nothing holding the keys.
         const opensAtTitle = !database && !databaseChoice;
         const make = async () => {
           const page = await onCreateRootPage(database, { teamspaceId: place.kind === "teamspace" ? place.teamspaceId : undefined, title, databaseChoice,
@@ -65,9 +59,7 @@ export function AddPageWindowHost({ teamspaces, workspace, onCreateRootPage, onO
           whenPageMadeHereRefused(page.id, () => openAddPageWindow({ place, mode: request.mode, title }));
           if (opensAtTitle) requestPageTitleFocus(page.id);
           // A database it made takes the place of the page shown in the
-          // history, as Notion's starter window opens what it made
-          // (navigateToOnFinish "created_collection", redirect — its web
-          // client, read 2026-11-13): back goes where that page came from.
+          // history: back goes where that page came from.
           onOpenPage(page, database);
           return true;
         };
@@ -78,11 +70,10 @@ export function AddPageWindowHost({ teamspaces, workspace, onCreateRootPage, onO
 }
 
 /**
- * The window a teamspace's or the private pages' "+" opens, as Notion's
- * (seen 2026-10-07): "추가 대상" with the place to add to, which another
+ * The window a teamspace's or the private pages' "+" opens: "추가 대상" with the place to add to, which another
  * teamspace or the private pages can take, a field in the middle, and
  * "빈 페이지" and "빈 데이터베이스" (only the latter when a database was
- * asked for) over the shared starter gallery of Notion's templates and the
+ * asked for) over the shared starter gallery and the
  * existing sources. Typing in the field turns them into a list
  * (AddPageSearchList), Enter making the row picked: the database window's
  * every card, the page window's two blank ones, its gallery filtered under it.
@@ -114,7 +105,7 @@ export function AddPageWindow({ request, teamspaces, canAddPrivate, onCreate, on
   const createWork = useRef(false);
   // Where the window was pressed while it made something (pressPageBeingMade).
   const pressedWhileMaking = useRef<{ x: number; y: number } | null>(null);
-  // A page made here opens with nothing focused, as Notion's (seen 2026-10-29); only a window closed
+  // A page made here opens with nothing focused; only a window closed
   // without one gives the focus back to what opened it.
   const made = useRef(false);
   const mounted = useRef(true);

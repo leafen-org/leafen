@@ -8,10 +8,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A page moved to another workspace on the same server moves there, beyond
-// Notion, which copies it
-// (its help "Move & duplicate content between workspaces", read
-// 2026-11-23): the page, the pages under it, their databases, rows, data
+// A page moved to another workspace on the same server moves there, rather
+// than being copied: the page, the pages under it, their databases, rows, data
 // sources, views, templates, comments, history, favorites and files keep
 // their IDs and change only their workspace, so every address and API ID
 // they had still opens them. What can't come along is cut, as a copy there
@@ -83,13 +81,16 @@ type pageWorkspaceMoveInput struct {
 // pageWorkspaceMovePlan is what a move takes and what it cuts, counted
 // before it starts and kept with it.
 type pageWorkspaceMovePlan struct {
-	Pages     int                   `json:"pages"`
-	Databases int                   `json:"databases"`
-	Rows      int                   `json:"rows"`
-	Comments  int                   `json:"comments"`
-	Files     int                   `json:"files"`
-	Cut       pageWorkspaceMoveCuts `json:"cut"`
-	Across    pageWorkspaceMoveGaps `json:"across"`
+	Pages     int `json:"pages"`
+	Databases int `json:"databases"`
+	Rows      int `json:"rows"`
+	Comments  int `json:"comments"`
+	Files     int `json:"files"`
+	// ClosedPages are the pages under the page its mover may not open: with
+	// any, the move is refused (page_workspace_move_closed_pages.go).
+	ClosedPages int                   `json:"closedPages"`
+	Cut         pageWorkspaceMoveCuts `json:"cut"`
+	Across      pageWorkspaceMoveGaps `json:"across"`
 }
 
 // pageWorkspaceMoveCuts is what the move ends.

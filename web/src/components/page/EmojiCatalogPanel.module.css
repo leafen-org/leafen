@@ -1,11 +1,10 @@
-/* The emoji tab's list, as Notion's picker (seen 2026-09-30): under the top
+/* The emoji tab's list: under the top
    row (EmojiPickerTop.module.css) the grid, twelve to a row, and the group
-   bar below. Measured 2026-11-01 in a 408×390 picker: the grid from 90 the
+   bar below. In a 408×390 picker: the grid from 90 the
    picker's width across, 32px cells 12 in, a 51px bar under a hairline. */
 
 /* The list ends 6px under its last row and never scrolls sideways: where
-   the platform's scrollbar takes its width the grid's right edge is cut,
-   as Notion's (seen 2026-11-02; ours showed a sideways bar). */
+   the platform's scrollbar takes its width the grid's right edge is cut. */
 .scroll {
   flex: 0 1 auto;
   min-height: 0;
@@ -18,8 +17,8 @@
 }
 
 /* A touch card's list fills the card down to the group bar, its emoji 32px
-   in 44px cells from 9px in, nine a row across 414, as Notion's iPad
-   (TouchPickerCard; seen 2026-11-13 at 834). */
+   in 44px cells from 9px in, nine a row across 414
+   (TouchPickerCard). */
 [data-touch-card="true"] .scroll {
   flex: 1 1 auto;
   height: auto;
@@ -37,9 +36,8 @@
   height: 32px;
 }
 
-/* An iPad's card (a touch screen wider than a phone) lists its groups as
-   Notion's iPad (seen 2026-11-17 in Safari at 834, light, with and without
-   a recent group): each group's name in a 19.5px box 6 under the group
+/* An iPad's card (a touch screen wider than a phone) lists its groups so:
+   each group's name in a 19.5px box 6 under the group
    before, its words 6 under the box's top and centred in the rest; the first
    row of cells 19 under the box, 3 more under that row and 10 under the
    group's last, a one-row group having both. */
@@ -59,17 +57,16 @@
 
 /* A phone's pickers (the reaction sheet, PhoneEmojiSheet, and a page icon's
    card on a phone, TouchPickerCard) draw the list as PhonePickerList.module.css
-   says, as Notion's (seen 2026-11-14 at 411px, the card's 2026-11-17 at 411
-   and 402): each group's name 16 under the one before, its emoji on white
-   between hairlines 10 over and under them, the "+" cell their 44px; and the
-   groups' bar at their foot over a hairline, its 32px buttons 6px round, their
-   marks 26px in the icons' grey even when chosen. */
+   says (at 411 and 402): each group's name 16 under the one before, its emoji
+   on white between hairlines 10 over and under them, the "+" cell their 44px;
+   and the groups' bar at their foot over a hairline, its 32px buttons 6px
+   round, their marks 26px in the icons' grey even when chosen. */
 :is([data-emoji-sheet="true"], [data-phone="true"] [data-touch-card="true"]) .sectionLabel {
   padding-top: 16px;
 }
 /* A later group's name stands 4.7px higher, over the white of the group
-   before: Notion's list gives a group's first row 91.5px where it draws
-   96.2 (seen 2026-11-14: names 12 under the white before, 37.5 between). */
+   before: a group's first row is given 91.5px where it draws
+   96.2. */
 :is([data-emoji-sheet="true"], [data-phone="true"] [data-touch-card="true"]) [data-emoji-section] + [data-emoji-section] .sectionLabel {
   padding-top: calc(16px - 4.7px);
 }
@@ -108,27 +105,27 @@
   margin: 0;
 }
 
-/* A picker without tabs (a reaction's) is 356px as Notion's: its list
-   255px over the bar (measured 2026-11-02). */
+/* A picker without tabs (a reaction's) is 356px: its list
+   255px over the bar. */
 [data-icon-tabs-hidden="true"] .scroll {
   height: 255px;
 }
 
 /* A callout's picker from "아이콘 편집" with no icon yet is 356px as the
-   reaction's, its tab row taking 40px of the list (Notion's, 2026-11-06). */
+   reaction's, its tab row taking 40px of the list. */
 [data-icon-picker-short="true"] .scroll {
   height: 215px;
 }
 
 /* A line's ":" menu has no filter row: its grid runs from the menu's top,
-   305px over the bar in a 356px menu (Notion's, 2026-11-01). */
+   305px over the bar in a 356px menu. */
 [data-emoji-in-line="true"] .scroll {
   height: 305px;
   margin-top: -8px;
 }
 
 /* A group's name 12px on a 12px line, 12 under the group's top and 9
-   over its first row, 8 in (Notion's 19.5px name box, 2026-11-01). */
+   over its first row, 8 in. */
 .sectionLabel {
   margin-top: 6px;
   padding: 6px 8px 1.5px;
@@ -146,13 +143,13 @@
 }
 
 /* A filter's few matches in one list, from the list's top with no group
-   name over them (Notion's, 2026-11-02). */
+   name over them. */
 .rankedGrid {
   margin-top: 0;
 }
 
-/* A line's ":" menu with a few matches: the rows of them alone
-   (Notion's, measured 2026-11-02). */
+/* A line's ":" menu with a few matches: the rows of them alone.
+   */
 .compactGrid {
   margin-top: 0;
   padding: 0;
@@ -165,7 +162,7 @@
   justify-content: center;
   height: 32px;
   border-radius: 4px;
-  /* 24px emoji, as Notion's (2026-11-02; ours were 22). */
+  /* 24px emoji. */
   font-size: 24px;
   line-height: 1;
 }
@@ -187,8 +184,7 @@
 }
 /* The emoji the arrows moved to is ringed as well; the one the pointer
    first rests on after them stays plain until the pointer moves into
-   another and takes the highlight (pointerHover), as Notion's grid (seen
-   2026-11-14). */
+   another and takes the highlight (pointerHover). */
 [data-keyed="true"] .emoji[data-active="true"] {
   box-shadow: var(--keyboard-focus-ring);
 }
@@ -197,7 +193,7 @@
 }
 
 /* "사용자 지정"'s first cell, where an emoji can be added: a 28px ring with
-   a 16px plus, as Notion's (measured 2026-11-01). */
+   a 16px plus. */
 .addCell {
   display: flex;
   align-items: center;
@@ -247,7 +243,7 @@
   border-top: 1px solid var(--border-secondary);
 }
 
-/* 32px buttons with 22px marks, as Notion's group bar (seen 2026-10-07). */
+/* 32px buttons with 22px marks. */
 .groupButton {
   display: inline-flex;
   align-items: center;
@@ -293,7 +289,7 @@
   visibility: hidden;
 }
 
-/* A line's ":" menu finding nothing, as Notion's (seen 2026-11-12): one
+/* A line's ":" menu finding nothing: one
    32px row, "결과 없음" in 12px gray 10px in, and "+ 이모지 추가" a 28px
    bordered button 8px from its end. */
 .emptyBand {
@@ -338,7 +334,7 @@
   outline: none;
 }
 
-/* "이모지 추가" under "결과 없음", as Notion's. */
+/* "이모지 추가" under "결과 없음". */
 .addEmoji {
   display: flex;
   align-items: center;

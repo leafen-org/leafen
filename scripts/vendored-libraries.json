@@ -143,11 +143,15 @@
       ],
       "from": "https://registry.npmjs.org/pdfjs-dist/-/pdfjs-dist-6.5.438.tgz",
       "fromSha256": "7461aefcd27c4ef0dd76f9ca5760f09466eb6b3f934432670c12132e7b3d6faa",
-      "kept": "build/pdf.min.mjs, build/pdf.worker.min.mjs, web/pdf_viewer.mjs, web/pdf_viewer.css, web/images/, cmaps/, wasm/ (the .wasm modules and their licenses), iccs/",
+      "kept": "the legacy build, for browsers without the newest JavaScript methods the standard build calls — legacy/build/pdf.min.mjs and legacy/build/pdf.worker.min.mjs as pdf.min.mjs and pdf.worker.min.mjs, legacy/web/pdf_viewer.mjs as web/pdf_viewer.mjs, with the core-js 3.51.0 methods it carries (their license, core-js 3.50.0's MIT text, as licenses/core-js-3.51.0-LICENSE) — and web/pdf_viewer.css, web/images/, cmaps/, wasm/ (the .wasm modules and their licenses), iccs/",
       "npm": [
         {
           "name": "pdfjs-dist",
           "version": "6.5.438"
+        },
+        {
+          "name": "core-js",
+          "version": "3.51.0"
         }
       ],
       "crates": [
@@ -160,7 +164,7 @@
           "version": "0.2.126"
         }
       ],
-      "sha256": "b26a7c9d6d38a1b11dc4d6181802a971bd8dd78731e5680cc128602fe2481c42"
+      "sha256": "560576d60c32fe3707cc1cb8cda5c9f292ebc8bf8c017736268bfc23354b5121"
     },
     {
       "folder": "internal/app/builtinapps/document-viewer/ui/vendor/pdfjs-locale-6.5.438",
@@ -419,7 +423,7 @@
           "version": "0.5.15"
         }
       ],
-      "sha256": "819abef1bdae5b53a71f5f92e520606c95b5e97721e43f13db58af7deee5e449"
+      "sha256": "6ee7a011f7ab443f841f9dd6e6c684ae4f14cd9ba27c0187cbeb2eafe7bb5dc2"
     },
     {
       "folder": "catalog-apps/office-editor/ui/vendor/wordcraft-web-0.19.1",
@@ -1783,6 +1787,45 @@
       "kept": "NotoSansKR-Regular.otf and NotoSansKR-Bold.otf gzip-compressed, with the SIL OFL 1.1 as LICENSE, for the presentations, whose engine takes TrueType or OpenType only (catalog-apps/office-editor/build-craft.mjs)",
       "npm": [],
       "sha256": "bf4f3bc7989bb2a86431c71fd23da924d216a5e2f04235dadc646f416ba66d23"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-2.015",
+      "name": "Noto Sans",
+      "version": "2.015",
+      "usedBy": [
+        "the Office Editor app"
+      ],
+      "from": "https://github.com/notofonts/latin-greek-cyrillic/releases/download/NotoSans-v2.015/NotoSans-v2.015.zip (NotoSans/unhinted/otf/NotoSans-Regular.otf bfb44de2c2031c391ff856943fe8f105ebb5d725cb9a04d493d211d5bbd5c21b, NotoSans/unhinted/otf/NotoSans-Bold.otf ad862ec2c77ce672bd9013dc756d058e77b8b49f0a70f6c3be5148017c99c5ed)",
+      "fromSha256": "0c34df072a3fa7efbb7cbf34950e1f971a4447cffe365d3a359e2d4089b958f5",
+      "kept": "NotoSans-Regular.otf and NotoSans-Bold.otf gzip-compressed, with the archive's OFL.txt (SIL OFL 1.1) as LICENSE, for the spreadsheet print's Latin, Greek and Cyrillic letters Noto Sans KR lacks",
+      "npm": [],
+      "sha256": "7ac2ecd77350495ff8974b33a9cdfcc7c30e30ab982b9838247d366025bafce9"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-thai-2.002",
+      "name": "Noto Sans Thai",
+      "version": "2.002",
+      "usedBy": [
+        "the Office Editor app"
+      ],
+      "from": "https://github.com/notofonts/thai/releases/download/NotoSansThai-v2.002/NotoSansThai-v2.002.zip (NotoSansThai/unhinted/otf/NotoSansThai-Regular.otf dcd722e8d85d582d6d8312171f937bb48f964907e4a483a2540d987517fd6903, NotoSansThai/unhinted/otf/NotoSansThai-Bold.otf ff422b4eebe2b642320522fa632b4ad71b5a44c09f720da89eecfcf405fccb1f)",
+      "fromSha256": "af889cc673fc714060ce5e4e088fbad32aa4c0571a19958efeaff128a22da485",
+      "kept": "NotoSansThai-Regular.otf and NotoSansThai-Bold.otf gzip-compressed, with the archive's OFL.txt (SIL OFL 1.1) as LICENSE, for the spreadsheet print's Thai",
+      "npm": [],
+      "sha256": "ec5964a8e9c346b539052d72a055a8f3fe34bccbce3697d36f8af62b62978abb"
+    },
+    {
+      "folder": "catalog-apps/office-editor/ui/vendor/noto-sans-devanagari-2.007",
+      "name": "Noto Sans Devanagari",
+      "version": "2.007",
+      "usedBy": [
+        "the Office Editor app"
+      ],
+      "from": "https://github.com/notofonts/devanagari/releases/download/NotoSansDevanagari-v2.007/NotoSansDevanagari-v2.007.zip (NotoSansDevanagari/unhinted/otf/NotoSansDevanagari-Regular.otf 5f7aa01bf11eee437e1ac0d94b4bc4fb118be4b0ed4f66a18b3a0f64603457c8, NotoSansDevanagari/unhinted/otf/NotoSansDevanagari-Bold.otf 34ba0eab33e55581b9a347bc08777f327d4c61d0bf5270a28707195876af88cd)",
+      "fromSha256": "820c7da45b1e63562cb41c0a8cac5d9a4202312043a3a040ed1325857ef469b1",
+      "kept": "NotoSansDevanagari-Regular.otf and NotoSansDevanagari-Bold.otf gzip-compressed, with the archive's OFL.txt (SIL OFL 1.1) as LICENSE, for the spreadsheet print's Devanagari",
+      "npm": [],
+      "sha256": "e8caa21afab34b8a1fb19707431c68698878f5d612057b2c731e8e93714ba5da"
     }
   ]
 }

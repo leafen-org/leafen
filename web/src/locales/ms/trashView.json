@@ -1,6 +1,5 @@
 {
   "trash": "Tong sampah",
-  "empty": "Halaman yang anda padam akan berada di sini. Tiada apa-apa dalam Tong sampah.",
   "searchTrash": "Cari halaman dalam Tong sampah",
   "deletedPages": "Halaman dipadam",
   "noSearchMatches": "Tiada padanan",
@@ -62,5 +61,6 @@
     "meMark": "(Anda)",
     "removeChoice": "Buang {{name}}"
   },
-  "deleteForeverNotAllowed": "Memadam halaman ini secara kekal memerlukan kebenaran yang anda tidak miliki."
+  "deleteForeverNotAllowed": "Memadam halaman ini secara kekal memerlukan kebenaran yang anda tidak miliki.",
+  "restoreNotAllowed": "Memulihkan halaman ini memerlukan akses sunting. Minta seseorang yang boleh menyuntingnya untuk memulihkannya."
 }

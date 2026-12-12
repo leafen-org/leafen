@@ -1,8 +1,8 @@
 "use client";
 
 import { useProductPages } from "@/components/product/productPagesContext";
-import { takeFreshForm } from "@/lib/freshDatabases";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { useFormTitleFocus } from "./formTitleFocus";
+import { Fragment, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, FormBlockIcon, FormPreviewEyeIcon, Plus, TableIcon } from "@/icons/leafen";
@@ -78,9 +78,9 @@ type FormViewProps = {
   properties: GraphProperty[];
   readOnly: boolean;
   view: GraphView;
-  /** The view's row, where "미리보기" and "양식 공유" go as Notion's; without it they lead the builder. */
+  /** The view's row, where "미리보기" and "양식 공유" go; without it they lead the builder. */
   barSlot?: HTMLElement | null;
-  /** The signed-in person, whom the preview shows answering, as Notion's does. */
+  /** The signed-in person, whom the preview shows answering. */
   respondent?: { id: string; name: string };
   /** A question's "연결된 속성 보기" edits its property here. */
   propertyEditing?: DatabasePropertyEditing;
@@ -108,13 +108,10 @@ function graphPropertyForForm(property: GraphProperty, position: number): DbProp
   };
 }
 
-// A new form's title is empty, "양식 제목" until written, as Notion's
-// (seen 2026-10-06 and 2026-10-30), whatever its database is called. Its
-// questions ask the title first, then each property in the order the API
-// lists them (publicOrder), as "질문 추가" offers them — Notion's "질문 N개
-// 만들기" (seen 2026-11-15: 이름, 태그, 선택, 날짜, 체크, 글, 수 from IDs
-// "C]_L" "I]bU" "Pg][" "W\SU" "]bB{" "k}nd", neither their names' nor their
-// columns' order; 2026-11-12 on another database alike).
+// A new form's title is empty, "양식 제목" until written, whatever its database
+// is called. Its questions ask the title first, then each property in the
+// order the API lists them (publicOrder), as "질문 추가" offers them — its
+// "질문 N개 만들기".
 function formForView(view: GraphView, properties: DbProperty[]) {
   const configured = view.config.leafenForm;
   if (configured) return cloneConfig(configured as FormViewConfig);
@@ -129,19 +126,16 @@ function formForView(view: GraphView, properties: DbProperty[]) {
 }
 
 // A form the API made opens on its builder with its title's question alone,
-// asking nothing, as Notion's (seen 2026-11-12); the server marks it so. The
-// question is named "Title" in every language, whatever the property is
-// called, and keeps that name when the property is renamed, its "속성 이름과
-// 동기화" on all the while (Notion's, seen 2026-11-12 in Korean: "Title" over
-// the property "이름", still so once it was "제목칸" or "PropA", and once the
-// sync was turned off and on); a form made on the screen names it after the
-// property.
+// asking nothing; the server marks it so. The question is named "Title" in
+// every language, whatever the property is called, and keeps that name when
+// the property is renamed, its "속성 이름과 동기화" on all the while; a form made on
+// the screen names it after the property.
 const API_FORM_TITLE_QUESTION = "Title";
 function madeWithTitleAlone(view: GraphView) {
   return view.config.leafenFormStart === "title";
 }
 
-// Changes save on their own after a short pause, as Notion's builder keeps them.
+// Changes save on their own after a short pause.
 const AUTOSAVE_DELAY_MS = 700;
 
 export function FormView({
@@ -174,7 +168,6 @@ export function FormView({
   );
   const [draft, setDraft] = useState(defaultForm);
   const titleRef = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => { if (takeFreshForm(view.id)) titleRef.current?.focus({ preventScroll: true }); }, [view.id]);
   const [audience, setAudience] = useState<FormAudience>(() => audienceForView(view));
   const [submitterAccess, setSubmitterAccess] = useState<FormSubmitterAccess>(() => submitterAccessForView(view));
   const [saving, setSaving] = useState(false);
@@ -195,20 +188,19 @@ export function FormView({
   const [gapAt, setGapAt] = useState<number | null>(null);
   const shareButtonRef = useRef<HTMLButtonElement>(null), changeAudienceRef = useRef<HTMLButtonElement>(null);
   const [shareAnchor, setShareAnchor] = useState<"bar" | "notice">("bar");
-  const addButtonRef = useRef<HTMLButtonElement>(null);
-  const addSlotRef = useRef<HTMLDivElement>(null);
-  // A question just made from "+" opens with its title chosen, as Notion's.
+  const addButtonRef = useRef<HTMLButtonElement>(null), addSlotRef = useRef<HTMLDivElement>(null);
+  const [footTick, keepFoot] = useReducer((tick: number) => tick + 1, 0); // The "+" pressed, or a question put under the rest (FormBuilderColumn).
+  // A question just made from "+" opens with its title chosen.
   const [madeQuestionId, setMadeQuestionId] = useState("");
   // A question moved to a new property by "질문 유형" keeps its options open
-  // while its card comes back with the property (Notion's, seen 2026-11-08).
+  // while its card comes back with the property.
   const [retypedQuestionId, setRetypedQuestionId] = useState("");
-  // The condition group whose choice of a question is open.
-  const [addingGroupId, setAddingGroupId] = useState("");
+  // The condition group whose choice of a question is open, and whether an option's branch opened it.
+  const [[addingGroupId, branchAdding], setAddingGroup] = useState<readonly [string, boolean]>(["", false]);
   // A save's view comes back a render after the save ends (the page's graph
   // reaches its blocks then). Until it does, the view still holds the form the
   // save replaced: the draft keeps what was saved, and a form saved for the
-  // first time isn't read as new (2026-11-11: in that render its start
-  // question opened over the preview, and Escape there took its questions away).
+  // first time isn't read as new.
   const [savedOver, setSavedOver] = useState<{ form: unknown } | null>(null);
   const viewBehind = savedOver !== null && view.config.leafenForm === savedOver.form;
 
@@ -233,8 +225,8 @@ export function FormView({
     [draft.questions],
   );
   // The properties without a question in the order the API lists them, by
-  // their public IDs, as Notion's "질문 추가" (seen 2026-11-12); the server
-  // tells each one's place (publicOrder), one not told yet comes last.
+  // their public IDs; the server tells each one's place (publicOrder),
+  // one not told yet comes last.
   const availableProperties = useMemo(
     () => inPublicOrder(properties.filter((property) => isFormQuestionOffered(property) && !usedIds.has(property.id))),
     [properties, usedIds]);
@@ -244,20 +236,19 @@ export function FormView({
   );
   const configurationReady = Boolean(service && onConfiguredView);
   // Whether a form was set up is the server's to say: a copy of the page kept
-  // here may be older than a form saved since (2026-11-13: a saved form asked
-  // its first question again on opening, and an answer would have saved over it).
+  // here may be older than a form saved since.
   const viewsRead = service?.viewsRead !== false;
-  // A new form made on the screen asks in a card (Notion's, seen 2026-10-30) whether each property after the title that
-  // a form answers becomes a question — not asked for none (2026-11-25, two tabs: title alone, status, formula); "처음부터
-  // 만들기" or a press around the card keeps the title's, Escape leaves it asking.
+  // A new form made on the screen asks in a card whether each property after the title that a form answers becomes a
+  // question — not asked for none; "처음부터 만들기" or a press around the card keeps the title's, Escape leaves it asking.
   const startAsked = useRef(false);
   const formSetUp = useRef(false);
   formSetUp.current = Boolean(view.config.leafenForm);
-  // Until it is answered the builder shows the form's head alone, as Notion's (seen 2026-11-02).
+  // Until it is answered the builder shows the form's head alone.
   const [startPending, setStartPending] = useState(false);
   const askable = properties.filter((property) => property.type !== "title" && isFormQuestionOffered(property));
   const startAsking = !readOnly && !view.config.leafenForm && !dirty && !viewBehind && configurationReady && viewsRead && askable.length > 0
     && !madeWithTitleAlone(view);
+  useFormTitleFocus(titleRef, view.id, !draft.title && !startAsking);
   // A new form with nothing to ask saves at once, so it is open as it says.
   useEffect(() => {
     if (!readOnly && configurationReady && viewsRead && formIsNew(view) && (askable.length === 0 || madeWithTitleAlone(view)) && !dirty) changeDraft((form) => form);
@@ -277,8 +268,7 @@ export function FormView({
       // A form the server answered with meanwhile stays as it is.
       if (formSetUp.current) return;
       // The title's question alone, numbered again from the top (the server
-      // takes 0 to one less than the questions: 2026-11-06, the title at 4 was
-      // refused).
+      // takes 0 to one less than the questions and refused the title at 4).
       changeDraft((form) => {
         if (all) return form;
         const kept = { ...form, questions: form.questions.filter((question) => propertiesById.get(question.propertyId)?.type === "title") };
@@ -349,11 +339,11 @@ export function FormView({
     changeDraft((current) => formFromTree(current, change(formQuestionTree(current))));
   }
 
-  // "조건부 로직 추가": a new group under its question, and its choice of a question opens.
-  function addConditionGroup(question: FormViewQuestion) {
-    const group: FormConditionGroup = { id: `condition:${newId()}`, sourceQuestionId: question.id };
+  // "조건부 로직 추가": a new group under its question, an option's branch with that option chosen, and its choice of a question opens.
+  function addConditionGroup(question: FormViewQuestion, optionId?: string) {
+    const group: FormConditionGroup = { id: `condition:${newId()}`, sourceQuestionId: question.id, ...(optionId ? { optionIds: [optionId] } : {}) };
     changeTree((tree) => formTreeReplace(tree, question.id, (node) => [{ ...node, groups: [...node.groups, { group, nodes: [] }] }]));
-    setAddingGroupId(group.id);
+    setAddingGroup([group.id, optionId !== undefined]);
   }
 
   // A question goes into the group with whatever groups it heads.
@@ -363,7 +353,7 @@ export function FormView({
       const node = taken ?? { question, groups: [] };
       return formTreeMapGroups(rest, (entry) => entry.group.id === groupId ? { ...entry, nodes: [...entry.nodes, node] } : entry);
     });
-    setAddingGroupId("");
+    setAddingGroup(["", false]);
   }
 
   // Back at the level of the group's question, right after it.
@@ -379,9 +369,7 @@ export function FormView({
   // "질문 유형": the property takes the kind, and the question drops what only
   // the old kind offers. The title stays the database's: its question goes to
   // a new property of the kind, named for it, keeping its words; turned back
-  // to "제목" it asks the title again and the property it leaves goes, as
-  // Notion's (seen 2026-11-08: "질문 1" as 이메일 made an "이메일" column, and
-  // back again took it away; a relation turned to text in place).
+  // to "제목" it asks the title again and the property it leaves goes.
   async function changeQuestionType(question: FormViewQuestion, type: FormQuestionKind) {
     const graph = graphProperties.find(({ id }) => id === question.propertyId);
     const title = properties.find((property) => property.type === "title");
@@ -408,7 +396,7 @@ export function FormView({
   }
 
   async function addNewToGroup(groupId: string, type: NewQuestionType) {
-    setAddingGroupId("");
+    setAddingGroup(["", false]);
     if (saving || !onAddProperty) return;
     const graphProperty = await onAddProperty(dataSource, type, newQuestionName(type, properties.map((property) => property.name)));
     if (!graphProperty) return;
@@ -419,7 +407,7 @@ export function FormView({
 
   // A new question goes last, or before the question `at` of the form's top level from a gap's "질문 추가".
   function placeQuestion(question: FormViewQuestion, at?: number) {
-    if (at === undefined) changeDraft((current) => ({ ...current, questions: [...current.questions, { ...question, position: current.questions.length }] }));
+    if (at === undefined) { keepFoot(); changeDraft((current) => ({ ...current, questions: [...current.questions, { ...question, position: current.questions.length }] })); }
     else changeTree((tree) => [...tree.slice(0, at), { question, groups: [] }, ...tree.slice(at)]);
   }
 
@@ -462,7 +450,7 @@ export function FormView({
       const index = current.questions.findIndex((item) => item.id === question.id);
       const duplicate = {
         ...createFormQuestion(created, index + 1),
-        description: question.description,
+        description: question.description, showDescription: question.showDescription,
         required: question.required,
         longAnswer: question.longAnswer,
         optionsDisplay: question.optionsDisplay,
@@ -532,8 +520,7 @@ export function FormView({
   }
 
   // A change saves once the builder rests; one the server refused waits for
-  // the next change rather than going again every rest (2026-11-06: a refused
-  // form went 50 times in half a minute).
+  // the next change rather than going again every rest.
   useEffect(() => {
     if (!dirty || saving || !configurationReady || !audienceCompatible || failedVersionRef.current === versionRef.current) return;
     const timer = window.setTimeout(() => { void save(false); }, AUTOSAVE_DELAY_MS);
@@ -542,7 +529,7 @@ export function FormView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dirty, saving, draft, audience, submitterAccess, configurationReady, audienceCompatible]);
 
-  // "양식 공유" shows the form's link, as Notion's; opened before one was read, a save reads it.
+  // "양식 공유" shows the form's link; opened before one was read, a save reads it.
   const link = previewLink?.viewId === view.id ? previewLink.url : "";
   const previewToken = previewLink?.viewId === view.id ? previewLink.token : "";
   useEffect(() => {
@@ -550,10 +537,9 @@ export function FormView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shareOpen]);
 
-  // "미리보기" is the form as its respondents have it, sending a real answer,
-  // as Notion's (seen 2026-11-04: "보내기" made a row and said "고마워요"); it
-  // shows what is saved, so a change saves first. A form no one may fill
-  // shows its questions alone.
+  // "미리보기" is the form as its respondents have it, sending a real answer;
+  // it shows what is saved, so a change saves first. A form no one may
+  // fill shows its questions alone.
   async function openPreview() {
     if (dirty || (!link && audience !== "none")) await save(false);
     setPreviewing(true);
@@ -610,7 +596,7 @@ export function FormView({
   const canAdd = !readOnly && (availableProperties.length > 0 || Boolean(onAddProperty));
   const gapBefore = (at: number) => (
     <FormQuestionGap open={gapAt === at} onOpen={() => setGapAt(at)} menu={(anchor) => (
-      <FormAddQuestionMenu anchor={anchor} beside besideGap={-22} properties={availableProperties} labels={availablePropertyLabels}
+      <FormAddQuestionMenu anchor={anchor} besideSlot properties={availableProperties} labels={availablePropertyLabels}
         canCreate={Boolean(onAddProperty)} onExisting={(propertyId) => addExistingQuestion(propertyId, at)}
         onNew={(type) => void addNewQuestion(type, at)} onClose={() => setGapAt(null)} />
     )} />
@@ -634,11 +620,11 @@ export function FormView({
                 return next;
               }),
             }))}
-            // The bin takes the group and the questions in it, as Notion's (seen 2026-11-05).
+            // The bin takes the group and the questions in it.
             onRemove={() => changeTree((current) => formTreeMapGroups(current, (entry) => entry.group.id === group.id ? null : entry))}
-            onAdding={(open) => setAddingGroupId(open ? group.id : "")}
+            onAdding={(open) => setAddingGroup([open ? group.id : "", false])}
             addMenu={(anchor) => (
-              <FormAddQuestionMenu anchor={anchor} beside properties={availableProperties} labels={availablePropertyLabels}
+              <FormAddQuestionMenu anchor={anchor} beside givesFocusBack={!branchAdding} properties={availableProperties} labels={availablePropertyLabels}
                 canCreate={Boolean(onAddProperty)} questions={groupCandidates(group, inner)}
                 onQuestion={(id) => {
                   const moving = draft.questions.find((item) => item.id === id);
@@ -649,7 +635,7 @@ export function FormView({
                   if (target) intoGroup(group.id, createExistingFormQuestion(target, 0));
                 }}
                 onNew={(type) => void addNewToGroup(group.id, type)}
-                onClose={() => setAddingGroupId("")} />
+                onClose={() => setAddingGroup(["", false])} />
             )}>
             {renderNodes(inner)}
           </FormConditionGroupView>
@@ -673,10 +659,10 @@ export function FormView({
         return named?.name;
       } : undefined}
       onDuplicate={() => void duplicateQuestion(question)}
-      // A question goes with the groups under it and their questions, as Notion's (seen 2026-11-05).
+      // A question goes with the groups under it and their questions.
       onRemove={() => changeTree((nodes) => formTreeWithout(nodes, question.id).tree)}
       onChangeType={onUpdateProperty ? (type) => void changeQuestionType(question, type) : undefined} titleFree={titleFree}
-      onAddCondition={() => addConditionGroup(question)}
+      onAddCondition={(optionId) => addConditionGroup(question, optionId)}
       onLeaveGroup={question.conditionGroupId ? () => leaveGroup(question) : undefined} />
   );
 
@@ -698,8 +684,8 @@ export function FormView({
 
   return (
     <div className={styles.root} data-form-builder>
-      {/* A touch screen edits no form: the view says so under a screen, "미리보기" and "공유" kept beside the tabs,
-          "공유" opening its window or a phone's sheet (Notion's iPad and iPhone, 2026-11-13 and -12-05; FormShareMenu). */}
+      {/* A touch screen edits no form: the view says so under a screen, "미리보기" and "공유" kept beside the tabs, "공유"
+          opening its window or a phone's sheet (FormShareMenu). */}
       <div className={styles.desktopOnly} role="note">
         <MonitorIcon size="empty" aria-hidden="true" />
         <span>{t("formView:desktopOnlyEditing")}</span>
@@ -726,9 +712,9 @@ export function FormView({
             : previewToken && service ? <PublicFormView key={previewToken} bounds={bounds} service={service} token={previewToken} inApp /> : preview}
         </FormPreviewDialog> : null}
         <FormHeadCover form={draft} pageId={pageId} workspaceId={productPages?.workspaceId ?? ""} onChange={changeDecor} />
-        <FormBuilderColumn label={t("formView:editForm")} hasCover={Boolean(draft.cover)}>
+        <FormBuilderColumn label={t("formView:editForm")} hasCover={Boolean(draft.cover)} footTick={footTick}>
           <FormHeadDecor form={draft} onChange={changeDecor} />
-          {/* A long title runs on to more lines, as Notion's (seen 2026-11-06), staying one line of text. */}
+          {/* A long title runs on to more lines, staying one line of text. */}
           <textarea ref={titleRef} className={styles.formTitle} rows={1} value={draft.title} placeholder={t("formView:title")} aria-label={t("formView:title")} {...ownWords()}
             onChange={(event) => changeDraft((form) => ({ ...form, title: event.target.value.replace(/[\r\n]+/gu, " ") }))} onKeyDown={(event) => { if (fieldEnter(event)) event.preventDefault(); }} />
           <textarea className={styles.formDescription} rows={1} value={draft.description} {...ownWords()}
@@ -736,19 +722,19 @@ export function FormView({
             onChange={(event) => changeDraft((form) => ({ ...form, description: event.target.value }))} />
           <FormAudienceNotice audience={audience} workspaceName={workspaceName} buttonRef={changeAudienceRef}
             onChange={() => { setShareAnchor("notice"); setShareOpen(true); }} />
-          {/* While it asks, its title's question alone shows behind the card (Notion's, seen 2026-11-06). */}
+          {/* While it asks, its title's question alone shows behind the card. */}
           {renderNodes(startPending ? tree.filter(({ question }) => propertiesById.get(question.propertyId)?.type === "title") : tree, !startPending)}
-          {/* Pressed, the "+" gives way to the new question's place, the menu beside it (Notion's, seen 2026-11-12). */}
+          {/* Pressed, the "+" gives way to the new question's place, the menu beside it. */}
           {addOpen ? <FormQuestionSlot ref={addSlotRef} /> : (
             <button ref={addButtonRef} type="button" className={styles.addQuestionButton} aria-label={t("formView:addQuestion")}
               title={t("formView:addQuestion")} aria-haspopup="menu" aria-expanded={addOpen}
               disabled={availableProperties.length === 0 && !onAddProperty}
-              onClick={() => setAddOpen(true)} data-form-add-question>
+              onClick={() => { keepFoot(); setAddOpen(true); }} data-form-add-question>
               <Plus size="regular" aria-hidden="true" />
             </button>
           )}
           {addOpen ? (
-            <FormAddQuestionMenu anchor={addSlotRef} beside properties={availableProperties} labels={availablePropertyLabels}
+            <FormAddQuestionMenu anchor={addSlotRef} besideSlot properties={availableProperties} labels={availablePropertyLabels}
               canCreate={Boolean(onAddProperty)} onExisting={addExistingQuestion} onNew={(type) => void addNewQuestion(type)}
               onClose={() => setAddOpen(false)} />
           ) : null}

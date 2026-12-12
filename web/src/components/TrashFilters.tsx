@@ -112,7 +112,7 @@ export function useTrashFilterChoices(kind: TrashFilterMenu | null, menuQuery: s
 }
 
 /**
- * The trash's filters, as Notion's trash shows them (seen 2026-09-30): the
+ * The trash's filters: the
  * last editor, on for the reader at first, where to look, and the teamspace.
  */
 export function TrashFilterBar(source: TrashFilterSource) {
@@ -124,17 +124,15 @@ export function TrashFilterBar(source: TrashFilterSource) {
   const menuRef = useRef<HTMLDivElement>(null);
   const { choices, chosen, clear } = useTrashFilterChoices(menu?.kind ?? null, menuQuery, source);
   // What is chosen stands in the search field; the list holds the rest, as
-  // Notion's desktop trash (seen 2026-11-10) and its phone sheet do.
+  // the desktop trash and its phone sheet both do.
   const rest = choices.filter((choice) => !choice.checked);
   const reader = source.session.user.name.trim() || source.session.user.email;
   const nameOf = (choice: TrashFilterChoice) => (choice.userId === source.session.user.id ? reader : choice.label);
 
   // The menu opens right under its pill, its top on the pill's foot and
-  // lined up with its left edge (Notion's three, seen twice 2026-11-17 at
-  // 1440), and reaches past the trash's right edge where it is wider than
-  // the room left there, as Notion's (seen 2026-11-10: the teamspaces' hung out of the trash);
-  // "검색 범위:" no taller than 40% of the window, as Notion's (its 40vh,
-  // seen 2026-11-16), the room below it written over its class's cap.
+  // lined up with its left edge, and reaches past the trash's right edge where it is wider than
+  // the room left there;
+  // "검색 범위:" no taller than 40% of the window, the room below it written over its class's cap.
   const place = usePopoverPlacement(menuRef, menu ? (size, viewport) => placeAround(
     popoverRectOf(menu.button) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport,
     { gap: 0, ...(menu.kind === "in" ? { cap: viewport.height * 0.4 } : {}) },
@@ -147,9 +145,9 @@ export function TrashFilterBar(source: TrashFilterSource) {
   }
 
   const searchRef = useRef<HTMLInputElement>(null);
-  // Every menu is searched, the teamspaces' too, as Notion's (seen 2026-11-10).
+  // Every menu is searched, the teamspaces' too.
   const searched = Boolean(menu);
-  // "검색 범위:" opens lighting its first row, the page on screen, as Notion's (seen 2026-11-16).
+  // "검색 범위:" opens lighting its first row, the page on screen.
   const scope = menu?.kind === "in";
   const picker = useNativeMenu({ items: rest, open: Boolean(menu), menuRef,
     label: t(menu?.kind === "editors" ? "filters.editedBy" : menu?.kind === "in" ? "filters.in" : "filters.teamspace"),
@@ -161,8 +159,7 @@ export function TrashFilterBar(source: TrashFilterSource) {
 
   function menuBody() {
     const search = menu?.kind === "editors" ? t("filters.searchPeople") : menu?.kind === "in" ? t("filters.searchPages") : t("phone.searchTeamspaces");
-    // Taking a chosen one out, or all, leaves the keys in the search, as Notion's (measured once 2026-11-15 in
-    // Chrome 1440 with no script before the press: a letter typed after a chip's × and after ⓧ went in).
+    // Taking a chosen one out, or all, leaves the keys in the search.
     const refocus = (run: () => void) => () => { run(); searchRef.current?.focus(); };
     const icon = (choice: TrashFilterChoice, size: number) => choice.userId
       ? <PersonAvatar userId={choice.userId} name={nameOf(choice)} size={size} />
@@ -191,8 +188,8 @@ export function TrashFilterBar(source: TrashFilterSource) {
             picker.ownerProps.onKeyDown?.(event);
           }}
           onChange={(event) => setMenuQuery(event.target.value)} />
-        {/* Notion's 16px "ⓧ" at the field's end once anything is chosen or typed (seen 2026-11-17 at 1440 with
-            words alone): it takes all of it out, the keys staying in the search. */}
+        {/* A 16px "ⓧ" at the field's end once anything is chosen or typed: it takes all of it out, the keys
+            staying in the search. */}
         <SearchClearButton value={chosen.length > 0 || menuQuery !== ""} small inputRef={searchRef} className={styles.filterMenuClear}
           label={t("common:actions.clearAll")} onClear={() => { setMenuQuery(""); if (chosen.length) clear(); }} />
       </div>
@@ -220,10 +217,9 @@ export function TrashFilterBar(source: TrashFilterSource) {
     </>;
   }
 
-  // Each pill leads with its icon and ends with ⌄, as Notion's (seen 2026-10-11). Notion draws the
-  // person and the page 20px tall in boxes as wide as their ink (12.6, 11.8; ink 15.2 high), its
-  // teamspace building 20 tall in an 18 wide box and ⌄ 14 tall in an 8.6 box (seen 2026-11-15 and
-  // 2026-11-16, the svgs and their paths' boxes): the same sizes here, trimmed to Notion's widths.
+  // Each pill leads with its icon and ends with ⌄: the
+  // person and the page 20px tall in boxes as wide as their ink (12.6, 11.8; ink 15.2 high), the
+  // teamspace building 20 tall in an 18 wide box and ⌄ 14 tall in an 8.6 box.
   function chip(kind: TrashFilterMenu, label: string, active: boolean) {
     const Icon = kind === "editors" ? UserIcon : kind === "in" ? FileBlank : TeamspaceIcon;
     return (
@@ -241,7 +237,7 @@ export function TrashFilterBar(source: TrashFilterSource) {
     <div ref={rootRef} className={styles.filterBar} role="group" aria-label={t("filters.label")}>
       {chip("editors", t("filters.editedBy"), filters.editors.length > 0)}
       {chip("in", t("filters.in"), filters.inPages.length > 0)}
-      {/* Shown with no teamspace joined too, as Notion's (seen 2026-11-10). */}
+      {/* Shown with no teamspace joined too. */}
       {chip("teamspace", t("filters.teamspace"), filters.teamspaces.length > 0)}
       {menu && (
         <div {...picker.menuProps} ref={menuRef} className={`${styles.filterMenu} ${scopeStyles.menu}`} data-trash-filter-menu={menu.kind}

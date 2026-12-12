@@ -1,0 +1,42 @@
+{
+  "pages": "Səhifələr",
+  "pagesKinds": "Notion · Confluence · Coda kimi alətlər",
+  "messenger": "Messencer",
+  "messengerKinds": "Slack · Microsoft Teams · Discord kimi alətlər",
+  "building": "Hazırlanır",
+  "messengerBuilding": "Messencer hazırlanır. Hazır olduqda burada açılacaq.",
+  "opening": "Brauzerinizdə açılır…",
+  "opened": "Brauzerinizdə açıldı.",
+  "openFailed": "Brauzerinizdə aça bilmədik. Yenidən basın.",
+  "serverTitle": "Server",
+  "server": {
+    "updateWaits": "Daha yeni versiya hazırdır"
+  },
+  "status": {
+    "ownHere": "Bu kompüter serverdir · yalnız bu kompüterdə açılır",
+    "ownOutside": "Bu kompüter serverdir · digər cihazlar onu {{address}} ünvanında açır",
+    "ownAway": "Bu kompüterin serveri cavab vermir",
+    "server": "{{server}} ilə bağlantı var",
+    "serverAway": "{{server}} cavab vermir. Cavab verən kimi onu aça bilərsiniz.",
+    "thisComputer": "Bu kompüter",
+    "choose": "Açılacaq server",
+    "addServer": "Başqa server əlavə et",
+    "openOwnSpace": "Bu kompüterdə öz sahəmi aç",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} və daha 1",
+    "moreWorkspaces_other": "{{names}} və daha {{count}}"
+  },
+  "preferences": "Bu kompüter",
+  "close": "Bağla",
+  "handedOver": {
+    "title": "Səhifələr artıq brauzerinizdə açılır",
+    "opened_one": "Açıq saxladığınız tab brauzerinizdə olduğu kimi açıldı.",
+    "opened_other": "Açıq saxladığınız {{count}} tab brauzerinizdə olduğu kimi açıldı.",
+    "unopened_one": "Bu tətbiqə artıq daxil olmayan hesabın tabı açılmadı.",
+    "unopened_other": "Bu tətbiqə artıq daxil olmayan hesabların {{count}} tabı açılmadı.",
+    "left_one": "Serverin qəbul etmədiyi mətni olan səhifə yalnız bu cihazda qalır.",
+    "left_other": "Serverin qəbul etmədiyi mətni olan {{count}} səhifə yalnız bu cihazda qalır.",
+    "noticesMac": "Bildirişlər menyu çubuğunda Leafen-dən gəlməyə davam edir.",
+    "noticesWindows": "Bildirişlər tapşırıq panelinin bildiriş sahəsində Leafen-dən gəlməyə davam edir."
+  }
+}

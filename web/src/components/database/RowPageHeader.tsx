@@ -43,8 +43,7 @@ export function rowPagePresentationInput(
 
 /**
  * The box a database page's icon heads it in: a picture's 140, any other's
- * 78, a side peek's 36 — the layout builder's title card too (Notion's, seen
- * 2026-11-14: an emoji's 78 and a picture's 140 there as on the page).
+ * 78, a side peek's 36 — the layout builder's title card too.
  */
 export function rowPageIconSize(icon: Pick<Page, "icon" | "iconType">, compact = false) {
   return compact ? 36 : isPagePictureIcon(icon) ? 140 : 78;
@@ -75,9 +74,9 @@ export function RowPageCover({
 /**
  * A database page's heading as a page's header is: its icon, "Add icon" and
  * "Add cover" shown while the heading is hovered or focused, and its title;
- * "Customize layout" follows them where the database may change, as
- * Notion's (seen 2026-10-12), or a wiki page's own controls. A phone that
- * opens it in the app scrolls them away (useRowPageHeadAwayOnPhone).
+ * "Customize layout" follows them where the database may change, or a wiki
+ * page's own controls. A phone that opens it in the app scrolls them away
+ * (useRowPageHeadAwayOnPhone).
  */
 export function RowPageHeading({
   row,
@@ -94,19 +93,18 @@ export function RowPageHeading({
   row: RowPagePresentation;
   onChange?: (change: PagePresentationChange) => Promise<boolean>;
   onCustomizeLayout?: () => void;
-  /** "인증 추가" after "Add cover", before the layout, as Notion's (seen 2026-10-17). */
+  /** "인증 추가" after "Add cover", before the layout. */
   verifyControl?: ReactNode;
   /** Controls after "Add cover", as a wiki page's "인증 추가" and "댓글 추가". */
   controls?: ReactNode;
-  /** "N개의 백링크", first among the options, as Notion's (seen 2026-10-29). */
+  /** "N개의 백링크", first among the options. */
   backlinks?: ReactNode;
   titleEmpty: boolean;
   /** A side peek's compact head, as a page's there. */
   compact?: boolean;
   /** A page layout's heading in a peek shows its buttons only over their own
-   *  row, not over the title or its pinned properties, as Notion's (seen
-   *  2026-11-08, 2026-11-14); opened whole, over the title too, never over
-   *  the pinned properties (PageHeader.module.css). */
+   * row, not over the title or its pinned properties; opened whole, over the
+   * title too, never over the pinned properties (PageHeader.module.css). */
   layoutHeading?: boolean;
   /** The title. */
   children: ReactNode;
@@ -122,9 +120,8 @@ export function RowPageHeading({
     void onChange?.(next);
     setPickerOpen(false);
   };
-  // A row's page is a page: on a touch screen its icon's picker is Notion's
-  // "페이지 아이콘" card, a phone's whole screen (seen 2026-11-29 in iPhone
-  // Safari at 402: a row page's icon tapped opens it as a page's does).
+  // A row's page is a page: on a touch screen its icon's picker is the
+  // "페이지 아이콘" card, a phone's whole screen.
   const pickerProps = {
     returnFocusFromKeysOnly: true, current: icon, pageIcon: true,
     uploadTarget: { workspaceId: row.workspaceId, pageId: row.id },

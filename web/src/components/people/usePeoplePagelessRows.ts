@@ -17,15 +17,13 @@ const WRITTEN: ReadonlySet<string> = new Set([
 const NONE: ReadonlySet<string> = new Set();
 
 /**
- * People's rows' menu (databasePagelessRows.ts), as Notion's People shows
- * its owner (seen 2026-11-15 twice in a free test workspace): "속성 편집 ›"
+ * People's rows' menu (databasePagelessRows.ts): "속성 편집 ›"
  * lists About — not a deactivated person's — and the owner's own properties
  * that hold a value (not an ID, its times, its editors or a formula), none for
  * anyone else, and so does the selection bar, About alone a lone button it
  * leaves out (selectionBarProperties); "링크 복사" copies the person's page
  * (personPageHref); the foot names when the row was last edited and by whom — Leafen,
- * which made it (LEAFEN_SYSTEM_USER_ID), with its mark where Notion's says
- * "Notion App" — then its name's words and letters.
+ * which made it (LEAFEN_SYSTEM_USER_ID), with its mark — then its name's words and letters.
  */
 export function usePeoplePagelessRows({ rows, properties, nameId, aboutId, writes, readerId }: {
   rows: readonly GraphRow[];

@@ -54,11 +54,11 @@ const hasImageIcon = (page: MentionIconPage) => (
 
 /**
  * The icons of the pages a published page mentions, as the server read them
- * for the visitor, drawn as the app draws a mentioned page's icon: Notion's
- * public pages show a mention with its page's own icon (seen 2026-10-01),
- * and without one an empty document or, for a page holding anything, a
- * lined one, as a member's mention (pageMentionIconCss). A mentioned
- * database draws its own icon too, as a member's mention of it does.
+ * for the visitor, drawn as the app draws a mentioned page's icon: a
+ * mention with its page's own icon, and without one an empty document or,
+ * for a page holding anything, a lined one, as a member's mention
+ * (pageMentionIconCss). A mentioned database draws its own icon too, as a
+ * member's mention of it does.
  */
 export function PublicMentionIconStyles({ workspaceId, listed = [] }: {
   workspaceId: string;

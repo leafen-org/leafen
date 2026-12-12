@@ -1,9 +1,8 @@
 import { useLayoutEffect, type RefObject } from "react";
 
 /**
- * Marks the "토론" list's scroll on it, for its foot to follow as Notion's
- * does (PageDiscussions.module.css, seen 2026-11-25 in Chrome at 1440, dpr 2,
- * two tabs at different times): `data-overflowing` while it holds more than
+ * Marks the "토론" list's scroll on it, for its foot to follow
+ * (PageDiscussions.module.css): `data-overflowing` while it holds more than
  * its 384px show, and `data-rows-below` while rows are still under its fold.
  * Marked again on every redraw (rows come and go) and as it scrolls or its
  * box changes size.

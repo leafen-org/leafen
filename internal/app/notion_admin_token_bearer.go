@@ -123,15 +123,15 @@ func validStoredNotionAdminScopes(scopes notionAdminTokenScopes, organizationID 
 		scopes.Resources.OrganizationID != organizationID {
 		return false
 	}
-	normalizedCapabilities, err := normalizeNotionAdminValues(scopes.Capabilities, true)
+	normalizedCapabilities, err := normalizeNotionAdminValues("capabilities", scopes.Capabilities, true)
 	if err != nil || !equalNotionAdminValues(normalizedCapabilities, scopes.Capabilities) {
 		return false
 	}
-	normalizedWorkspaces, err := normalizeNotionAdminValues(scopes.Resources.WorkspaceIDs, false)
+	normalizedWorkspaces, err := normalizeNotionAdminValues("workspaceIds", scopes.Resources.WorkspaceIDs, false)
 	if err != nil || !equalNotionAdminValues(normalizedWorkspaces, scopes.Resources.WorkspaceIDs) {
 		return false
 	}
-	normalizedLegalHolds, err := normalizeNotionAdminValues(scopes.Resources.LegalHoldIDs, false)
+	normalizedLegalHolds, err := normalizeNotionAdminValues("legalHoldIds", scopes.Resources.LegalHoldIDs, false)
 	return err == nil && equalNotionAdminValues(normalizedLegalHolds, scopes.Resources.LegalHoldIDs)
 }
 

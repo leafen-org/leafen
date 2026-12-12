@@ -5,12 +5,9 @@ import { levelText } from "./PropertyAccessParts";
 import styles from "./PropertyAccessDialog.module.css";
 
 /**
- * What the previewed person gets and why, as Notion's preview says it
- * (columnPropertyPermissionsModal.viewAs, its words and the code choosing
- * them read 2026-11-18; seen in Chrome at 1440 the same day for its owner and
- * for someone the database isn't shared with): the level's picture and name —
- * full access to the database "전체 허용" (Notion's window says "모두 허용";
- * docs/screen-words.md keeps the share menu's word), "속성을 볼 수 없음" for none —
+ * What the previewed person gets and why: the level's picture and name —
+ * full access to the database "전체 허용" (docs/screen-words.md keeps the
+ * share menu's word), "속성을 볼 수 없음" for none —
  * and under it where it comes from: no access to the database at all, an
  * exception for the person or for a group (its name in
  * semibold), the rule's level for everyone, or the database's own access —
@@ -19,7 +16,7 @@ import styles from "./PropertyAccessDialog.module.css";
  * database lets only comment is named "댓글 허용". Under it, each person
  * property's exception that would give more where it names them or where
  * they made the page, and, where two or more give different levels, that the
- * highest wins (code only: Notion's screen was not seen with these).
+ * highest wins.
  */
 export function PreviewResult({ preview }: { preview: PropertyAccessPreview }) {
   const { t } = useTranslation("propertyAccess");

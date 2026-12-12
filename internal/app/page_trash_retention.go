@@ -10,7 +10,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Pages leave the trash for good 30 days after they went in, as in Notion.
+// Pages leave the trash for good 30 days after they went in.
 // The trash retention runner takes a page whose time is up through the
 // permanent deletion every deletion of a page takes, the pages under it with
 // it, as the system (system_job_access.go), as database rows are deleted, in
@@ -21,9 +21,10 @@ import (
 //     applied_at), so an upgrade alone deletes nothing.
 //   - An active legal hold keeps what it covers: a page, a block or a
 //     database row whose page it holds — the whole organization, the
-//     workspace, the page itself or its owner as custodian — stays in the
-//     trash. A deletion that a hold on a page further down stops is undone
-//     before anything went, and the page is looked at again a day later.
+//     workspace, the page itself or a person whose page it is, as custodian
+//     (legal_hold_custodian_pages.go) — stays in the trash. A deletion that a
+//     hold on a page further down stops is undone before anything went, and
+//     the page is looked at again a day later.
 
 const (
 	pageTrashRetention              = recoverableBlockTrashRetention
@@ -37,31 +38,32 @@ const (
 )
 
 // legalHoldRetainsPageSQL is true, in SQL, while an active legal hold covers
-// the page: held whole, by its workspace, by the page or by its owner as
-// custodian, as a permanent deletion checks. Each way is its own lookup of
-// the organization's scopes by (organization, kind, target): the trash
-// runner's reads, the trash's and the 30 days' lists judge it for every
-// entry they pass, and one condition joining the kinds with OR read every
-// scope of the organization for each (2026-11-18: 500 page scopes, about
-// 0.08 ms an entry).
+// the page: held whole, by its workspace, by the page or by a custodian
+// whose page it is, as a permanent deletion checks. Each way is its own
+// lookup of the organization's scopes by (organization, kind, target): the
+// trash runner's reads, the trash's and the 30 days' lists judge it for
+// every entry they pass, and one condition joining the kinds with OR read
+// every scope of the organization for each (2026-11-18: 500 page scopes,
+// about 0.08 ms an entry).
 func legalHoldRetainsPageSQL(pageID, workspaceID string) string {
-	held := func(kind, targetSQL string) string {
+	held := func(kind, targetSQL, join, where string) string {
 		return `EXISTS (
 			SELECT 1 FROM {{leafen_workspaces}} AS [[hold_workspace]]
 			JOIN {{leafen_organization_legal_hold_scopes}} AS [[hold_scope]]
 				ON [[hold_scope]].[[organization_id]] = [[hold_workspace]].[[organization]]
-				AND [[hold_scope]].[[kind]] = '` + kind + `' AND [[hold_scope]].[[target_id]] ` + targetSQL + `
+				AND [[hold_scope]].[[kind]] = '` + kind + `'` + targetSQL + `
 			JOIN {{leafen_organization_legal_holds}} AS [[hold]]
 				ON [[hold]].[[id]] = [[hold_scope]].[[hold_id]]
-				AND [[hold]].[[organization_id]] = [[hold_scope]].[[organization_id]]
-			WHERE [[hold_workspace]].[[id]] = ` + workspaceID + ` AND [[hold]].[[status]] = 'active')`
+				AND [[hold]].[[organization_id]] = [[hold_scope]].[[organization_id]]` + join + `
+			WHERE [[hold_workspace]].[[id]] = ` + workspaceID + ` AND [[hold]].[[status]] = 'active'` + where + `)`
 	}
-	return `(` + held("all", `= ''`) + `
-		OR ` + held("workspace", `= `+workspaceID) + `
-		OR ` + held("page", `= `+pageID) + `
-		OR ` + held("custodian", `IN (
-			SELECT [[held_page]].[[owner]] FROM {{leafen_pages}} AS [[held_page]]
-			WHERE [[held_page]].[[id]] = `+pageID+`)`) + `)`
+	target := func(sql string) string { return ` AND [[hold_scope]].[[target_id]] = ` + sql }
+	return `(` + held("all", target("''"), "", "") + `
+		OR ` + held("workspace", target(workspaceID), "", "") + `
+		OR ` + held("page", target(pageID), "", "") + `
+		OR ` + held("custodian", "", `
+			JOIN {{leafen_pages}} AS [[held_page]] ON [[held_page]].[[id]] = `+pageID,
+		` AND `+legalHoldCustodianKeepsPageSQL("[[hold]]", "[[hold_scope]].[[target_id]]", "[[held_page]]")) + `)`
 }
 
 // pageTrashRetentionStart is when pages already in the trash began counting

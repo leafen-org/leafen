@@ -5,13 +5,12 @@ type Marks = Readonly<Record<string, unknown>>;
 const word = (value: unknown) => typeof value === "string" ? value : undefined;
 
 /**
- * A run of text as the page's and block's menus count it: what Notion draws
- * there, its code read 2026-11-16 and its block menu foot seen 2026-11-19 in
- * Chrome ("Read @Count target now" 4 words and 22 characters, "Solve $x^2+y$
- * fast" 5 and 18, "회의 @2026년 11월 1일 준비" 8 and 19). A person's,
- * page's, database's, template's or date's mention is "@" and the name or
- * date it shows now (a date in the reader's language, "오늘" and its time
- * too), an inline equation "$" and its TeX, a custom emoji one "x".
+ * A run of text as the page's and block's menus count it ("Read @Count target
+ * now" 4 words and 22 characters, "Solve $x^2+y$ fast" 5 and 18, "회의
+ * @2026년 11월 1일 준비" 8 and 19). A person's, page's, database's,
+ * template's or date's mention is "@" and the name or date it shows now (a
+ * date in the reader's language, "오늘" and its time too), an inline equation
+ * "$" and its TeX, a custom emoji one "x".
  */
 function countedRun(text: string, marks: Marks): string {
   const equation = word(marks.equation);

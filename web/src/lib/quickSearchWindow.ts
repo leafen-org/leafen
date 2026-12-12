@@ -1,29 +1,31 @@
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { requestSettingsWindow } from "@/components/settings/settingsWindowRequest";
+import { loadSession } from "./authSessionStore";
 import { onDesktopMenuCommand, onDesktopWindowEvent, packagedComputer, packagedWindows } from "./desktopMenuCommands";
+import { activeProfileId } from "./profileRegistry";
 import { openSearch } from "./searchOpen";
+import { serverUrl } from "./serverOrigin";
 
-// The desktop app's command search window (desktop/quick_search_desktop.go),
-// as Notion's app's /quick-search: the app's page opened with
+// The desktop app's command search window (desktop/quick_search_desktop.go):
+// the app's page opened with
 // `?leafen-quick-search=1` in a window of its own over the app in use. It
 // shows the search alone (the rest is hidden, app/globals.css), opens it
-// each time the window comes up, and what the search chooses opens in the
-// app's window in front instead of here; Esc, or the window losing the
-// keys, takes it away. Nothing of this in any other window.
+// each time the window comes up, and what the search chooses opens in this
+// computer's browser, signed in, instead of here; Esc, or the window losing
+// the keys, takes it away. Nothing of this in any other window.
 
 const PARAM = "leafen-quick-search";
 const HIDDEN_EVENT = "leafen:quick-search-hidden";
 
 let inWindow = false;
-// The window's search is up: a page it goes to opens in the app's window.
+// The window's search is up: a page it goes to opens in the browser.
 let choosing = false;
 let pending: string | null = null;
 let ready = false;
 
 // On Windows the window's page goes on drawing while the window is hidden
 // (desktop/quick_search_windows.go) and its search opens again as the window
-// goes away, so the window comes up with it drawn, as Notion's shows its
-// search once drawn: opened as the window came up, the window showed white
+// goes away, so the window comes up with it drawn: opened as the window came up, the window showed white
 // and then empty first, 0.5–1.1 s (the Windows VM, 2026-12-07). Away, the
 // search holds the pages it had, going through none as they change, as a
 // shut one does; as the window comes up it takes them again and reads again
@@ -75,9 +77,10 @@ async function call(method: string, ...args: unknown[]): Promise<unknown> {
 }
 
 /**
- * A page or database the window's search goes to opens in the app's window
- * in front (the router asks before it moves); the last one asked in a task
- * goes, as a result opens its page and then its block on it.
+ * A page or database the window's search goes to opens in this computer's
+ * browser, signed in as the window's account on its server (the router asks
+ * before it moves); the last one asked in a task goes, as a result opens its
+ * page and then its block on it.
  */
 export function forwardFromQuickSearch(path: string, kind: string): boolean {
   if (!inWindow || !choosing || (kind !== "page" && kind !== "database")) return false;
@@ -88,7 +91,7 @@ export function forwardFromQuickSearch(path: string, kind: string): boolean {
       const going = pending;
       pending = null;
       choosing = false;
-      if (going) void call("Open", going).catch(() => undefined);
+      if (going) void call("Open", activeProfileId(), loadSession()?.user.id ?? "", serverUrl(going)).catch(() => undefined);
     }, 0);
   }
   return true;
@@ -162,8 +165,8 @@ export function useQuickSearchWindow(open: boolean, close: () => void): void {
 
 /**
  * Opens 설정 › 이 컴퓨터 at the command search's key, as the search's foot
- * asks (Notion's "클릭하여 단축키 편집"): from the window, in the app's
- * window in front.
+ * asks ("클릭하여 단축키 편집"): from the window, in the app's preferences
+ * over its window's start screen.
  */
 export function editCommandSearchShortcut(): void {
   if (inWindow) {

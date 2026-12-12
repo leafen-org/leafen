@@ -5,9 +5,7 @@ import { NativeTiptapReactContext } from "./nativeTiptapReactContext";
 const shareKeyOpened = "leafen:share-key-opened";
 
 /**
- * ⌘⇧O with a block's menu open, as Notion's (2026-11-26, Chrome 1440, judged
- * by the screen and one letter after the keys with nothing run in the page
- * before them, in two tabs at two times): the menu its handle's press opened
+ * ⌘⇧O with a block's menu open: the menu its handle's press opened
  * closes, its blocks unchosen, as the share opens over the page; the one ⌘/
  * opened keeps the key, nothing opening and the menu staying. Off for a
  * rehearsal or a phone's sheet.

@@ -5,14 +5,12 @@ import styles from "./databaseSheet";
 
 /**
  * A wrapped value in a column past the reach a table opened with sets no
- * row's height, as Notion's (seen 2026-11-03, 2026-11-06, 2026-11-14 for
- * files and choices; useWrappedTextCut): it wraps in the height the row's
- * other values give it and the rest is cut. While cut its cell shows "확장"
- * at its end — pointed at or not (seen 2026-11-06) — which grows the row to
- * the whole value until the table is opened again; a text written shows
- * whole in its box. Its column reached (`cut` no longer), the row grows to
- * the value and "확장" stays as it was while cut, until pressed (Notion's,
- * seen 2026-11-24 in two tabs).
+ * row's height (useWrappedTextCut): it wraps in the height the row's other
+ * values give it and the rest is cut. While cut its cell shows "확장" at its
+ * end — pointed at or not — which grows the row to the whole value until
+ * the table is opened again; a text written shows whole in its box. Its
+ * column reached (`cut` no longer), the row grows to the value and "확장"
+ * stays as it was while cut, until pressed.
  */
 export function WrappedTextExpand({ cut: columnCut, onExpand }: { cut: boolean; onExpand(): void }) {
   const { t } = useTranslation("tableView");

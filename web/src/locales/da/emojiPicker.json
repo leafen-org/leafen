@@ -93,7 +93,8 @@
       "or": "eller",
       "placeholder": "Indsæt et billedlink…",
       "next": "Næste",
-      "noImage": "Der blev ikke fundet noget billede på dette link."
+      "noImage": "Der blev ikke fundet noget billede på dette link.",
+      "pasteAnother": "Prøv et andet link med {{mod}}+V."
     },
     "pasteHint": "eller {{mod}}+V for at indsætte et billede eller link",
     "pasteLinkHint": "Indsæt et billedlink med {{mod}}+V",

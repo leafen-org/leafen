@@ -5,6 +5,7 @@ import { inlineDatabaseAtAddress, rememberFullPageDatabase, rememberInlineDataba
 import { pageHref } from "@/lib/navigation";
 import { PEOPLE_DIRECTORY_HREF } from "@/lib/peopleProfiles";
 import { replaceRoute, routeInfoFromPath } from "@/lib/router";
+import { mayBeHomeAddress } from "@/lib/workspaceHomeAddress";
 import type { Page, Session } from "@/types";
 import { useHeldSignIn } from "@/lib/heldSignIn";
 import { rowPageHandedOver } from "@/lib/rowPageHandoff";
@@ -16,7 +17,7 @@ import { rowNotYetMade } from "@/lib/rowMadeHere";
 // which route opens it for this reader, and the address is replaced with it.
 // A database in a page opens at its own ID too, held by the page it names,
 // and a full-page one at its database's ID: an address naming its page is
-// replaced with that one, as Notion has one address for it. People's database
+// replaced with that one. People's database
 // and its rows open as People and its people (page_links_people.go). The
 // question is asked as soon as the list shown — a cached copy at first —
 // lacks the page, and kept while the server's list lacks it too; the address
@@ -32,7 +33,10 @@ import { rowNotYetMade } from "@/lib/rowMadeHere";
 // moved changes the list and asks nothing again (2026-11-16: the row opened
 // whole, and the screen saying a page can't be found, went for a frame at
 // each such change while it was asked again). A question that failed is no
-// answer and is asked again at the next change.
+// answer and is asked again at the next change. An address that may be a
+// workspace's Home is not asked about — one that was a Home here, or one
+// that could be till the server's list says (lib/workspaceHomeAddress.ts):
+// asked, a Home reloaded came back as no page.
 export function usePageLinkRoute(session: Session, pathname: string, pages: readonly Page[], settled: boolean) {
   const [asking, setAsking] = useState<string | null>(null);
   const signIn = useHeldSignIn(session);
@@ -53,7 +57,7 @@ export function usePageLinkRoute(session: Session, pathname: string, pages: read
       showAtDatabaseAddress(route.pageId);
       return;
     }
-    if (question.current || answered.current) return;
+    if (question.current || answered.current || mayBeHomeAddress(pathname, settled)) return;
     // A row its peek just handed over opens as the row it is, drawn at once
     // from what the peek drew (rowPageHandoff.ts): asked first, the page
     // stood empty till the answer (some 300 ms on a NAS, 2026-11-17).
@@ -83,7 +87,7 @@ export function usePageLinkRoute(session: Session, pathname: string, pages: read
       question.current = null;
       setAsking(null);
     });
-  }, [pages, pathname, signIn]);
+  }, [pages, pathname, settled, signIn]);
   useEffect(() => () => question.current?.controller.abort(), []);
   return settled ? asking : null;
 }

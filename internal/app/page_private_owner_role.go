@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"time"
 
 	"ganigeorgiev.com/pocketbase/dbx"
@@ -13,12 +14,11 @@ import (
 
 // A private page's owner has it by the page at the top of their private
 // pages, and their role on a page under it changes as anyone's from a page
-// above does, as Notion's (seen 2026-12-02 twice, two tabs, in a Business
-// workspace: on a page under a member's private page the owner's own row,
+// above does: on a page under a member's private page the owner's own row,
 // and the same row seen by another person with full access, offers every
 // role and removal under a line that changing it sets aside what the page
 // above gives; the change unlinks the page, the owner keeping the new role
-// or none, and "설정 복원" gives them full access again). On the private
+// or none, and "설정 복원" gives them full access again. On the private
 // page itself the row changes too, with no page above to leave.
 //
 // The page that holds a page's sharing (page_access_ancestors.go) sets the
@@ -27,14 +27,23 @@ import (
 // whoever has the page next (page_private_owner_role_schema.go). With no
 // row the owner has full access. Unlinking copies the row as it copies the
 // shares, so nobody's access changes by it; linking again drops it, and
-// the owner has what the page above gives once more. The owner lowers or
-// takes off their own role only while someone else keeps full access to the
-// page — Notion refuses it otherwise, asking for full access to be given to
-// someone else first — or nobody could share the page again.
+// the owner has what the page above gives once more. In the share window
+// the owner lowers or takes off their own role only while someone else
+// keeps full access to the page — it is refused otherwise, asking for full
+// access to be given to someone else first — or nobody could share the page
+// again, nor, with no other share, open it. Their "나가기" on such a page
+// heading their shared pages takes their own access off under the same
+// rule (ownerKeepsSomeoneWithFullAccess, page_share_leave_owner.go).
 
 const pageShareInheritancePrivateOwner = "private_owner"
 
-var errPrivateOwnerKeepsFullAccess = publicMutationRefused(
+// errPublicMutationLastFullAccess is a change of a private page's owner's
+// own access that would leave nobody with full access to the page; a
+// refused change of its sharing as any other, with its own code so a screen
+// can say what to do first.
+var errPublicMutationLastFullAccess = fmt.Errorf("%s: %w", errorCodePublicMutationLastFullAccess, errPublicMutationInvalid)
+
+var errPrivateOwnerKeepsFullAccess = refuse(errPublicMutationLastFullAccess,
 	"you are the only one with full access to the page: give someone else full access first, then lower your own")
 
 // privatePageAccessRole is what a page outside every teamspace gives by
@@ -128,14 +137,36 @@ func setPagePrivateOwnerRole(
 		return publicMutationRefused("role is the owner's role on the page already")
 	}
 	if owner == authorization.Workspace.PrincipalID && next < pageAccessRoleFullAccess {
-		kept, err := pageFullAccessBesides(app, workspaceID, page.Id, owner)
-		if err != nil {
+		if err := ownerKeepsSomeoneWithFullAccess(app, workspaceID, page.Id, owner, errPrivateOwnerKeepsFullAccess); err != nil {
 			return err
 		}
-		if !kept {
-			return errPrivateOwnerKeepsFullAccess
-		}
 	}
+	return writePagePrivateOwnerRole(app, authorization, next, now)
+}
+
+// ownerKeepsSomeoneWithFullAccess refuses, with the refusal given, a private
+// page's owner lowering or taking off their own access while nobody else has
+// full access to the page: the share window's change of their own row and
+// their "나가기" alike.
+func ownerKeepsSomeoneWithFullAccess(app core.App, workspaceID, pageID, owner string, refusal error) error {
+	kept, err := pageFullAccessBesides(app, workspaceID, pageID, owner)
+	if err != nil {
+		return err
+	}
+	if !kept {
+		return refusal
+	}
+	return nil
+}
+
+// writePagePrivateOwnerRole sets the owner's role on a page of their private
+// pages, unlinking the page from the one above first where it follows it.
+// Who else keeps the page is the caller's to have asked: the share window
+// and the owner's own "나가기" both keep someone with full access
+// (ownerKeepsSomeoneWithFullAccess).
+func writePagePrivateOwnerRole(app core.App, authorization pageAuthorization, next pageAccessRole, now time.Time) error {
+	page := authorization.Page
+	workspaceID, owner := authorization.Workspace.WorkspaceID, page.GetString(privatePageOwnerField)
 	ids, err := loadPageAccessAncestorIDs(app, workspaceID, page.Id)
 	if err != nil {
 		return err
@@ -230,8 +261,8 @@ func pagePrivateOwnerRelinkChange(
 
 // privateOwnerNoAccessPageIDs are, of some pages, those of the person's own
 // private pages they can't open, where some page of theirs takes their
-// access off; their sidebar leaves them out, as Notion's (seen 2026-12-02:
-// the private page above showed "하위 페이지 없음").
+// access off; their sidebar leaves them out (the private page above shows
+// "하위 페이지 없음").
 func privateOwnerNoAccessPageIDs(app core.App, principalID string, pageIDs []string) (map[string]bool, error) {
 	hidden := map[string]bool{}
 	if len(pageIDs) == 0 || principalID == "" {

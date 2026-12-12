@@ -28,8 +28,7 @@ export function databasePageNameWrite(page: Page, description: DatabaseDescripti
 /**
  * What a linked database's name fields show while it has no name of its own
  * — its peek's title, the rename box under the top bar's piece of it — the
- * name it goes by ("〈source〉 보기"), as Notion's (seen 2026-12-07 in Chrome:
- * those boxes empty, that name their placeholder): its source's as it is
+ * name it goes by ("〈source〉 보기"): its source's as it is
  * now, as the server reads it (`madeName`), else as its block keeps it,
  * else as its source is named here.
  */
@@ -41,18 +40,13 @@ function madeNamePlaceholder(page: Page, description: DatabaseDescriptionSource)
 
 /**
  * A linked database's own page heads itself as the database opened alone
- * does — its icon and, once it has one, its name over "↗ 〈source〉" — as
- * Notion's (seen 2026-10-15: turned into a page, it is the same database).
+ * does — its icon and, once it has one, its name over "↗ 〈source〉".
  * The name it was made with ("〈source〉 보기", generatedPageTitle) is no
  * name of its own: the page goes by it in its window, path and lists, its
  * head shows no large name till one is given — on its full page and in a
- * peek alike, one head (PageView, PagePeek), as Notion's full page and its
- * side peek (seen 2026-12-07, twice in Chrome: the peek's large title empty,
- * the made name only its placeholder while the caret was in it, gone once
- * it left; a name given shows as its large title). A name typed in its
+ * peek alike, one head (PageView, PagePeek). A name typed in its
  * rename box names the page at each key (`onTitleTyped`), the made name
- * again once the box is emptied, as Notion's tab and path (seen 2026-12-07
- * in Chrome). Undefined for any other page.
+ * again once the box is emptied. Undefined for any other page.
  */
 export function linkedDatabasePageHead(page: Page, description: DatabaseDescriptionSource | undefined,
   name: ReturnType<typeof databasePageNameWrite>,

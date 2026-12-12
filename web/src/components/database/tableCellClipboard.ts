@@ -20,13 +20,12 @@ import { copiedDateForProperty, formatDateForProperty, instantOnViewerClock } fr
 import { pastedDateColumnDayFirst, pastedDateValue } from "./tablePasteDates";
 import { fileAttachmentAddress, normalizeFileAttachments } from "./files";
 
-// Copied cells read as Notion's copy gives them (seen 2026-11-02, 11-04,
-// 11-06, 11-11): a number "3.5", an option's name, options joined by ","
-// ("MA,MB"), people's names joined by ", ", related pages' addresses joined
-// by ", ", files' addresses joined by ",", "Yes" or "No", a formula's or a
-// rollup's values joined by "," (formulaCopyText); a paste reads that
-// back for its column's type, and what its type can't read leaves the cell
-// empty (Notion's, seen 2026-11-02 for a date).
+// Copied cells read: a number "3.5", an option's name, options joined by
+// "," ("MA,MB"), people's names joined by ", ", related pages' addresses
+// joined by ", ", files' addresses joined by ",", "Yes" or "No", a
+// formula's or a rollup's values joined by "," (formulaCopyText); a paste
+// reads that back for its column's type, and what its type can't read
+// leaves the cell empty.
 
 export type TableClipboardPages = {
   /** The pages a row's relation may name, by their database. */
@@ -37,9 +36,9 @@ export type TableClipboardPages = {
 };
 
 /**
- * A formula's value as a copy of its cell gives it, as Notion's (seen 2026-11-12):
- * a list's items flat, empty lists left out, between commas with no space
- * ("true,false", "a, b,c"); a date, a person or a page as its mention, "@"
+ * A formula's value as a copy of its cell gives it: a list's items flat, empty
+ * lists left out, between commas with no space ("true,false", "a, b,c"); a date, a
+ * person or a page as its mention, "@"
  * first, alone too ("true,@대상 켬", "@2026년 1월 2일"), a date written as
  * format() writes it, on its own clock ("@2026년 1월 2일 오전 10:30 (UTC)");
  * anything else as its cell shows it.
@@ -86,8 +85,7 @@ function computedCellText(page: Page, prop: DbProperty, pages: TableClipboardPag
   const targetProps = propsByDb[relation?.config?.relationDatabaseId ?? prop.databaseId] ?? [];
   const rollupInput = { row: page, prop, sourceProps: props, targetProps, pagesById, propsByDb, bounds };
   // Related values shown as they are copy each as a copy of its own cell
-  // gives it, between commas with no space, as Notion's (seen 2026-11-12:
-  // "Yes,No", "대상 켬,대상 끔", "2026년 1월 2일 오전 10:30 (UTC),2026년 1월 5일").
+  // gives it, between commas with no space.
   const shown = evaluateRollupShownValues(rollupInput);
   if (shown) {
     const texts = shown.values.map((value) => rolledUpText(shown.target as DbProperty | undefined, value, pages, bounds)).filter(Boolean);
@@ -145,7 +143,7 @@ export function tableCellText(property: GraphProperty, row: GraphRow, pages: Tab
     case "last_edited_by":
       return row.lastEditedBy ? personName(row.lastEditedBy) : "";
     case "checkbox":
-      // An untouched box copies as "No" too, as Notion's (seen 2026-11-06: "Yes" / "No").
+      // An untouched box copies as "No" too.
       return row.values[property.id]?.value === true ? "Yes" : "No";
     case "unique_id": {
       const number = row.values[property.id]?.value;

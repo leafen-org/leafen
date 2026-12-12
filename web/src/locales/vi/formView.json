@@ -7,6 +7,7 @@
   "closed": "Biểu mẫu đã đóng",
   "choose": "Chọn",
   "copyLink": "Sao chép liên kết biểu mẫu",
+  "embedForm": "Nhúng biểu mẫu này",
   "copyLinkFailed": "Không thể sao chép liên kết biểu mẫu",
   "description": "Mô tả",
   "duplicateQuestion": "Sao chép câu hỏi",
@@ -65,7 +66,8 @@
   "questionType": "Loại câu hỏi",
   "linkedProperty": "Xem thuộc tính được liên kết",
   "shareForm": "Chia sẻ biểu mẫu",
-  "noticeWeb": "Bất kỳ ai có liên kết đều có thể điền vào biểu mẫu này.",
+  "noticeWeb": "Biểu mẫu này công khai, nên bất kỳ ai có liên kết đều có thể phản hồi.",
+  "publicFormCaution": "Đừng nhập mật khẩu hay bất kỳ thông tin nào bạn muốn giữ bí mật vào biểu mẫu này.",
   "noticeWorkspace": "Chỉ thành viên của không gian làm việc này mới được phép điền vào biểu mẫu này.",
   "noticeWorkspaceNamed": "Biểu mẫu này chỉ mở cho thành viên của {{workspace}}.",
   "noticeClosed": "Biểu mẫu này đã đóng và không nhận câu trả lời mới.",
@@ -112,6 +114,7 @@
   "responseCopy": "Gửi bản sao cho tôi qua email",
   "responseCopyPhone": "Gửi bản sao",
   "responseCopySent": "Đã gửi bản sao đến email của bạn",
+  "responseCopySentTo": "Đã gửi một bản sao đến {{address}}.",
   "responseCopyFailed": "Không thể gửi bản sao. Vui lòng thử lại sau giây lát.",
   "buttonColorDefault": "Mặc định",
   "buttonColors": {
@@ -126,6 +129,7 @@
     "red": "Đỏ"
   },
   "optionName": "Tên tùy chọn",
+  "dragOption": "Kéo để di chuyển {{name}}",
   "removeOption": "Xóa tùy chọn",
   "optionNameNoComma": "Tên tùy chọn không thể có dấu phẩy.",
   "addOption": "Thêm tùy chọn",

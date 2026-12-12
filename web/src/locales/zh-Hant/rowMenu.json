@@ -27,7 +27,6 @@
     "openIn": "打開方式",
     "newTab": "新標籤頁",
     "openInNewTab": "在新分頁中打開",
-    "openInNewWindow": "在新視窗中打開",
     "openInSidePeek": "以側邊預覽打開",
     "copyLink": "複製連結",
     "copyAllLinks": "拷貝全部連結",
@@ -121,6 +120,10 @@
     "nothingToCopy": "此頁面沒有可複製的內容",
     "alreadyDuplicatingPage": "此頁面正在建立副本。完成後，副本會顯示在側邊欄。",
     "couldntConvertToTeamspace": "無法將此頁面設為團隊協作區"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "你是唯一對這個頁面擁有完整存取權限的人。離開前請先將完整存取權限授予其他人，或將頁面移至「垃圾桶」。",
+    "ok": "好的"
   },
   "notify": {
     "label": "通知我",

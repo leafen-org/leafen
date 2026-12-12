@@ -10,11 +10,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Notion's "사용자 지정 MCP 서버 활성화하기" under 연결 → 관리 → 사용 권한
-// 관리하기 (seen 2026-10-02 and 2026-10-13: on by default, letting members
-// connect agents to custom MCP servers Notion hasn't reviewed), and
-// the list of servers members may connect that its help describes (read
-// 2026-10-12): a workspace's owner turns custom MCP servers off for its
+// "사용자 지정 MCP 서버 활성화하기" under 연결 → 관리 → 사용 권한 관리하기
+// (on by default, letting members connect agents to custom MCP servers),
+// and the list of servers members may connect: a workspace's owner turns
+// custom MCP servers off for its
 // people, or keeps a list of the servers they may connect. A person's
 // services are their own across their workspaces (mcp_services.go), so the
 // narrowest policy of the workspaces they belong to — as its owner or a

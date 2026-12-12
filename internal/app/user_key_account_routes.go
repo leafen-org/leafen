@@ -28,6 +28,15 @@ var userKeyKeylessRules = slices.Concat(
 		"POST /admin/accounts/{accountId}/device-codes",
 		"POST /account/address-handoff", "POST /account/app-sign-in",
 		"POST /local-owner/settled"),
+	// The desktop app's own server started again for a restore, and the
+	// folders of the computer it runs on, are the person's own presses in
+	// their settings (scheduled_backup_restore_restart.go,
+	// local_owner_folders.go).
+	userKeyEach(func(methods, path string) userKeyRule {
+		return userKeyRoute(methods, path, userKeyScopeClosed, userKeyPlacePerson, "").
+			closedBecause("Only the person does this, logged in to Leafen itself on that computer: a key doesn't.")
+	},
+		"POST /admin/backups/schedule/restore/restart", "GET /admin/backups/this-computer", "POST /admin/backups/this-computer/folder"),
 	// What acts on a browser's own sign-in — a passkey made on it or taken
 	// away, its 2-step code shown for it — answers only that browser's
 	// session, and a key has none.
@@ -39,8 +48,8 @@ var userKeyKeylessRules = slices.Concat(
 		"POST /account/sessions/current/second-factor"),
 	// A token's key shown again goes to its person's own screen alone, as
 	// its value would pass through the conversation: an agent gets a key of
-	// its own by a connection code. Its pages — Notion's content access —
-	// its person chooses there.
+	// its own by a connection code. Its pages — its content access — its
+	// person chooses there.
 	userKeyEach(func(methods, path string) userKeyRule {
 		return userKeyRoute(methods, path, userKeyScopeClosed, userKeyPlacePerson, "").
 			closedBecause("A token's page is changed by its person, logged in.")
@@ -181,7 +190,7 @@ var userKeyOwnRules = slices.Concat(
 	userKeyEach(func(methods, path string) userKeyRule {
 		return userKeyRoute(methods, path, userKeyScopeRead, userKeyPlacePerson, "").crossing()
 	},
-		"GET /first-run", "GET /switcher/list",
+		"GET /first-run", "GET /switcher/list", "GET /account/desktop-notices/workspaces",
 		"GET /mcp-services", "GET /mcp-services/{serviceId}", "GET /mcp-services/tools/{serviceId}",
 		"GET /app-availability", "GET /app-catalog", "GET /installed-apps",
 		"GET /installed-apps/{installId}/reads", "GET /installed-apps/{installId}/runs",
@@ -213,7 +222,7 @@ var userKeyOwnRules = slices.Concat(
 	[]userKeyRule{
 		userKeyRoute("GET", mcpHandsAllOverPath, userKeyScopeRead, userKeyPlacePerson, "").persons(),
 		userKeyRoute("PUT", mcpHandsAllOverPath, userKeyScopeRead, userKeyPlacePerson, "").persons().askedWhen(mcpHandsAllOverTurnsOn).askedWhereItActs(),
-		// Notion's tools on its own list, asking no one (mcp_token_notion_tools.go).
+		// The notion-* tools on its own list, asking no one (mcp_token_notion_tools.go).
 		userKeyRoute("GET PUT", mcpNotionToolsPath, userKeyScopeRead, userKeyPlacePerson, "").persons(),
 		// Kept in place of a connection text's code, nothing is traded (mcp_connection_kept_code.go).
 		userKeyRoute("POST", mcpOwnCodePath, userKeyScopeRead, userKeyPlacePerson, "").persons(),

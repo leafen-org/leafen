@@ -1,18 +1,18 @@
 import type { PageHistoryChange } from "@/pageHistoryWire.generated";
 import { shortTimeFields } from "@/lib/i18n";
 
-// An entry's changes as Notion's "버전의 모든 변경 사항 보기" lists them (seen
-// 2026-10-01): newest first, a run of edits one maker made to one thing as
-// its latest, which the server keeps within each page it reads. Beside the
-// words' changes, a page's making and the page or block whose blocks were
-// added or deleted are listed themselves (`itself`, seen 2026-11-29).
+// An entry's changes as "버전의 모든 변경 사항 보기" lists them: newest first,
+// a run of edits one maker made to one thing as its latest, which the server
+// keeps within each page it reads. Beside the words' changes, a page's
+// making and the page or block whose blocks were added or deleted are listed
+// themselves (`itself`).
 
 /**
  * The changes, newest first, with each run one maker made to one thing kept
  * as its latest: edits to a block until another change to it, as a move or a
  * type change. A maker is a person by hand or through one connection: an
- * integration's edits to a block a person then edits stay apart, as Notion's
- * (seen 2026-11-29). Type changes and deletions stay each.
+ * integration's edits to a block a person then edits stay apart, so who did
+ * what stays clear. Type changes and deletions stay each.
  */
 function coalescePageHistoryChanges(changes: readonly PageHistoryChange[]) {
   const maker = (change: PageHistoryChange) => `${change.actorId}\u0000${change.connectionKind ?? ""}\u0000${change.connectionName ?? ""}`;
@@ -66,10 +66,10 @@ export function pageHistoryChangeKey(change: PageHistoryChange) {
 export function pageHistoryChangeTarget(change: PageHistoryChange, blockIds: ReadonlySet<string>) {
   if (change.kind === "renamed") return { kind: "title" } as const;
   // A page's making shows at its title; a page's or block's list of blocks
-  // can't be shown, as Notion's says (seen 2026-11-29).
+  // can't be shown, and it says so.
   if (change.itself) return change.itself === "made" ? { kind: "title" } as const : null;
   // A database taken off the page edits it with nothing left to mark: the
-  // version shows as it is, as Notion's (seen 2026-11-07).
+  // version shows as it is.
   if (change.kind === "pageEdited" && change.deleted) return { kind: "page" } as const;
   if (change.kind === "rowAdded" || change.kind === "rowEdited" || change.kind === "rowRemoved") {
     return change.itemId ? { kind: "row", rowId: change.itemId } as const : null;
@@ -81,7 +81,7 @@ export function pageHistoryChangeTarget(change: PageHistoryChange, blockIds: Rea
 
 /**
  * A stored date or date-time ("2026-10-05", "2026-10-05T09:00…") in the
- * reader's words, as Notion's change lines show it ("2026년 10월 5일").
+ * reader's words, as the change lines show it ("2026년 10월 5일").
  */
 export function pageHistoryDateText(text: string, language: string) {
   const day = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(text);

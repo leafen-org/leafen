@@ -51,7 +51,7 @@
   flex: 1 1 auto;
   min-width: 0;
 }
-/* Notion's block marks (2026-11-06, DOM): 40×24 just past its top block's
+/* A block's marks: 40×24 just past its top block's
    box, whichever block they mark (placeBlockMarks), no fill, a 16px icon in
    the secondary color and the count 12/600 in the tertiary one, 6px apart. */
 .blockMarks {
@@ -82,9 +82,8 @@
   color: var(--text-tertiary);
 }
 /* On a phone they stand at the text column's end instead, the words making
-   room beside them, an 18px icon and the count at 15px, as Notion's (seen
-   2026-11-10 in iPhone Safari 402: "💬 1" 43×24 ending at the column's right
-   edge, the words ending 6px before it). */
+   room beside them, an 18px icon and the count at 15px ("💬 1" 43×24
+   ending at the column's right edge, the words ending 6px before it). */
 :global([data-phone="true"]) .blockMarks {
   position: static;
   flex: none;
@@ -112,7 +111,7 @@
 }
 /* With its card open the mark keeps a ground; a new comment being written
    there adds an 8px yellow dot on the icon's corner, ringed in the page's
-   colour (Notion's, seen 2026-11-06). */
+   colour. */
 .blockCommentPill[data-open="true"] {
   background: var(--border-subtle);
 }
@@ -127,8 +126,8 @@
   border-radius: 50%;
   background: rgb(216, 163, 47);
 }
-/* An open discussion here unread to the reader: the same dot, red (Notion's
-   rgb(229, 100, 88), seen 2026-11-06). */
+/* An open discussion here unread to the reader: the same dot, red
+   (rgb(229, 100, 88)). */
 .blockMarkUnread {
   position: absolute;
   top: 4px;
@@ -140,7 +139,7 @@
   border-radius: 50%;
   background: var(--unread-mark);
 }
-/* A block's color, as Notion's (seen 2026-10-14): a text color is the
+/* A block's color: a text color is the
    block's text, its children's and its list marker's or toggle caret's
    (--block-color, which a child's own color replaces); a background fills
    the block with its children. */
@@ -181,9 +180,8 @@
   color: var(--c-red);
 }
 /* A date's or a person's mention takes the text color of its own block,
-   not of a block it sits under, as Notion's (seen 2026-11-30: in a red
-   toggle, list item or heading they are red, in a plain line inside the red
-   toggle grey): --mention-ink (EditorInlineMarks). */
+   not of a block it sits under (in a red toggle, list item or heading they
+   are red, in a plain line inside the red toggle grey): --mention-ink (EditorInlineMarks). */
 .blockBody {
   --mention-ink: initial;
 }

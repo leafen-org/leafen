@@ -8,10 +8,9 @@ import (
 )
 
 // A search shows its reader a found page as they read it. The index keeps
-// a page's sub-pages' titles as lines of it, as Notion's search finds a page
-// by a sub-page's title (seen 2026-09-30); a reader who may not open a
-// sub-page doesn't see it on the page, and Notion's search finds the page by
-// that title for no such reader (seen 2026-11-09). Such a page is read again
+// a page's sub-pages' titles as lines of it, so a page is found by a
+// sub-page's title; a reader who may not open a sub-page doesn't see it on
+// the page, and no such reader finds the page by that title. Such a page is read again
 // without the line: kept while what the reader reads of it still answers the
 // keywords, its line and highlights from that. A database page's title, and
 // a full-page database's, holds its mentions' words only as it is shown
@@ -191,13 +190,18 @@ func (reading *workspaceSearchReading) closer(app core.App) func() searchMention
 // answers is whether a page read again still answers the keywords as it
 // was found (workspace_search_keywords.go): by its title or a page above it
 // as it was; by all of them, in a body tier or by a time sort through its own
-// words; by its phrases and some words, among the pages matching some.
+// words; by their forms, in a form tier; by its phrases and some words,
+// among the pages matching some.
 func (reading *workspaceSearchReading) answers(candidate workspaceSearchCandidate, read searchPageProjection) bool {
 	if reading.keywords.empty() {
 		return true
 	}
+	tier := candidate.tier(reading.tiered)
+	if workspaceSearchFormTier(tier) {
+		return reading.keywords.matchPageForms(read.Title, read.Body)
+	}
 	all, some := reading.keywords.matchPage(read.Title, read.Body)
-	switch tier := candidate.tier(reading.tiered); {
+	switch {
 	case tier == workspaceSearchTierPath || tier == workspaceSearchTierSomePath:
 		return true
 	case workspaceSearchSomeTier(tier):

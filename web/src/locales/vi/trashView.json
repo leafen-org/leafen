@@ -1,6 +1,5 @@
 {
   "trash": "Thùng rác",
-  "empty": "Các trang bạn xóa sẽ nằm ở đây. Thùng rác đang trống.",
   "searchTrash": "Tìm kiếm trang trong Thùng rác",
   "deletedPages": "Đã xóa trang",
   "noSearchMatches": "Không có kết quả phù hợp",
@@ -62,5 +61,6 @@
     "meMark": "(Bạn)",
     "removeChoice": "Xóa {{name}}"
   },
-  "deleteForeverNotAllowed": "Bạn không có quyền cần thiết để xóa vĩnh viễn trang này."
+  "deleteForeverNotAllowed": "Bạn không có quyền cần thiết để xóa vĩnh viễn trang này.",
+  "restoreNotAllowed": "Khôi phục trang này cần quyền chỉnh sửa. Hãy yêu cầu người có quyền chỉnh sửa khôi phục trang."
 }

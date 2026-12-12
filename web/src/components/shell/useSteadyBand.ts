@@ -12,7 +12,7 @@ const BAND_GOES_STILL_MS = 1500;
 /**
  * A band that only advises (a backup off or failing, a security release, an
  * address to move to) comes in and goes with a page: a page once drawn keeps
- * its place, as Notion's does, and such a band found after it was drawn
+ * its place, and such a band found after it was drawn
  * waits for the next page, or for the page to be out of sight (2026-11-06:
  * the backup band came a moment after the page and pushed it 40px down, and
  * a press on the page menu landed on nothing; 2026-11-15: it still did on a
@@ -23,7 +23,7 @@ const BAND_GOES_STILL_MS = 1500;
  * — what it said is over, as a replica going again — goes once the page has
  * been still for a moment rather than waiting for the next page: one saying
  * replication had stopped stayed up long after it went on again, asking for
- * what there was no need to do (2026-12-06). A band saying changes aren't
+ * what there was no need to do. A band saying changes aren't
  * kept is not one of these: it comes at once.
  */
 export function useSteadyBand(notice: ReactNode, pathname: string): ReactNode {

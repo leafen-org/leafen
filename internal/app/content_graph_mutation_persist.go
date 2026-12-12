@@ -44,7 +44,7 @@ func (m contentGraphMutationRecord) persist(operationContext context.Context, tx
 	if err != nil {
 		return err
 	}
-	// The change edits the page where Notion's last edited time counts it.
+	// The change edits the page where its last edited time counts it.
 	if err := noteGraphPageEdited(
 		operationContext, txApp, m.pageID, m.principalID, *m.receipt, m.input.Operations, m.historyRows, m.hooks,
 	); err != nil {

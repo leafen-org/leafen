@@ -16,16 +16,16 @@ import (
 // Page-level rules (schema_baseline.json): people with full access
 // on a database's page add, change and delete them (a wiki's source takes
 // no new one, database_page_rules_wiki.go); a rule names a person,
-// created-by or last-edited-by property and a role (view, comment or edit,
-// as Notion's offers). A rule's grants are its row pages' shares marked
+// created-by or last-edited-by property and a role (view, comment or
+// edit). A rule's grants are its row pages' shares marked
 // with it, kept in step whenever its rows' values or the rules change. A
 // share someone gave by hand wins over a rule's and keeps the person's
 // share as given; a rule's share comes back when that one is taken away,
 // and only the rule changes or takes it. A rule gives a share only to
 // someone in the workspace now — its owner, a member, or a guest with a share
 // there already — so a guest taken out of the workspace doesn't come back by
-// a rule naming them: as Notion's removal says, they need a request or a new
-// invitation (databasePageRuleReachesSQL). Like Notion's, every data source
+// a rule naming them: as their removal says, they need a request or a new
+// invitation (databasePageRuleReachesSQL). Every data source
 // also offers "생성자" — who made each row page — with no property for it.
 // Adding, changing and taking away a rule is a permission change in the
 // organization's audit log, with the role before and after.
@@ -325,6 +325,7 @@ func deleteDatabasePageRule(app core.App, ruleID string) error {
 	}
 	_, err := app.DB().NewQuery(`DELETE FROM {{leafen_database_page_rules}} WHERE [[id]]={:id}`).
 		Bind(dbx.Params{"id": ruleID}).Execute()
+	forgetDatabasePageRulesOfSources(app)
 	return err
 }
 
@@ -374,12 +375,8 @@ func reconcileDatabasePageRuleGrants(app core.App, dataSourceID, rowID string) e
 	if dataSourceID == "" {
 		return nil
 	}
-	rules := []storedDatabasePageRule{}
-	if err := app.DB().NewQuery(`
-		SELECT [[id]],[[owner]],[[page_id]],[[data_source_id]],[[property_id]],[[role]],[[created_by]]
-		FROM {{leafen_database_page_rules}} WHERE [[data_source_id]]={:sourceId}
-		ORDER BY CASE [[role]] WHEN 'edit' THEN 0 WHEN 'comment' THEN 1 ELSE 2 END,[[created_at]],[[id]]
-	`).Bind(dbx.Params{"sourceId": dataSourceID}).All(&rules); err != nil || len(rules) == 0 {
+	rules, err := loadDatabasePageRulesOfSource(app, dataSourceID)
+	if err != nil || len(rules) == 0 {
 		// A rule taken away took its shares with it.
 		return err
 	}
@@ -488,4 +485,4 @@ func reconcileDatabasePageRuleGrants(app core.App, dataSourceID, rowID string) e
 var databasePageRuleReachesSQL = `(
 	EXISTS (SELECT 1 FROM {{leafen_workspaces}} WHERE [[id]]={:workspaceId} AND [[workspace_owner]]={:principalId})
 	OR EXISTS (SELECT 1 FROM {{leafen_workspace_memberships}} WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:principalId})
-	OR EXISTS (SELECT 1 FROM {{leafen_page_permissions}} WHERE [[workspace_id]]={:workspaceId} AND ` + pageShareNamesAccountSQL("principalId") + `))`
+	OR EXISTS (SELECT 1 FROM {{leafen_page_permissions}} WHERE +[[workspace_id]]={:workspaceId} AND ` + pageShareNamesAccountSQL("principalId") + `))`

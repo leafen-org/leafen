@@ -3,17 +3,15 @@
   overflow-y: auto;
   overflow-x: hidden;
 }
-/* Beside a docked panel the page gives up its right side, as Notion's; a side peek opened over it takes that room instead, the panel kept under it (Notion's, 2026-11-17 at 1440 twice: the page 270..720 as without it). */
+/* Beside a docked panel the page gives up its right side; a side peek opened over it takes that room instead, the panel kept under it. */
 .scroll[data-side-panel="true"]:not(:global(:where([data-phone="true"], [data-side-row-peek-room="true"])) .scroll) {
   margin-inline-end: var(--page-side-panel-width);
 }
 /* With a row open in the side peek, the page behind keeps its own column
-   (pageColumn.module.css) and scrolls sideways, as Notion's (seen 2026-11-09
-   at 1054: scroll width 900 = 708 + 96×2). A database's own page keeps it too but only
-   its view moves sideways, under its one bar (OwnPageViewBar; Notion's, 2026-11-15 at 1440);
-   its head stays, its hidden options' row folding beside the peek (seen 2026-11-16 at 1440:
-   365..720 in two lines) while its title keeps the page's own width as if a scrollbar stood, the
-   peek's room with it (--page-peek-room; Notion's, 2026-11-18 at 1440, 1024, 768 and 640: window − 15). */
+   (pageColumn.module.css) and scrolls sideways. A database's own page keeps it too but only
+   its view moves sideways, under its one bar (OwnPageViewBar);
+   its head stays, its hidden options' row folding beside the peek while its title keeps the page's own width as if a scrollbar stood, the
+   peek's room with it. */
 :global([data-side-row-peek-room="true"]:not([data-phone="true"])) .scroll:not([data-database-canvas="true"]) { overflow-x: auto; }
 :global([data-side-row-peek-room="true"]:not([data-phone="true"])) .doc[data-database-page="true"] {
   --head-room: calc(var(--page-width) + var(--page-peek-room, 0px) - var(--page-scrollbar-room, 0px) - 206px);
@@ -30,7 +28,7 @@
   --head-fold: initial;
 }
 .doc[data-database-page="true"]:not(:global(:is([data-phone="true"], [data-touch="true"]) *)) :global([data-page-header-controls]) { margin-inline-end: -104px; max-width: var(--head-fold, none); }
-/* A page's text column is Notion's (measured 2026-10-24 at 1280 and 900px):
+/* A page's text column:
    a 720px column 96px in from the page's edges, each block 6px inside it and
    its text 2px more — so the blocks' box here is 102px in, 708px wide; the
    title and the icon are 2px inside that box, where the text is. */
@@ -42,15 +40,15 @@
   --page-font-size: 16px;
   --page-title-size: 40px;
   --doc-max: var(--content-max);
+  /* What it is centred by: half the room beside it, not automatic margins (VerticalScroller.module.css). */
+  --doc-centred: var(--doc-max);
   max-width: var(--doc-max);
-  margin: 0 auto;
+  margin: 0 max(0px, calc((100% - var(--doc-centred)) / 2));
   padding: 0 var(--content-pad) 30vh;
   font-family: var(--page-font-family);
 }
 /* A touch screen's text stands 6px further in on each side where the page is
-   wider than its column, as Notion's iPad (seen 2026-11-13 at 1210 wide: its
-   blocks 708 across, their text 8 inside them, an embed 692 across; at 834
-   its text 104 in, as here): the column of text is 696, not 708. */
+   wider than its column: the column of text is 696, not 708. */
 :global([data-touch="true"]) .doc {
   --content-max: 900px;
 }
@@ -59,7 +57,7 @@
 }
 :global(:is([data-phone="true"], [data-touch="true"])) .doc[data-has-cover="false"] { padding-top: 0; }
 /* A touch screen's page ends on a foot of its own size, its last block right
-   on it (EditorCanvas), as Notion's (seen 2026-11-14 in its page's style):
+   on it (EditorCanvas):
    a phone's 400px (Galaxy A90 Chrome, 411 wide), an iPhone's 300px (iOS
    Safari, 402×714), a wider touch screen's 380px (iPad Safari, 834 and
    1210). A phone's page always has room to scroll: its body at least
@@ -70,7 +68,7 @@
 :global([data-phone="true"]) .doc:not([data-kind="database"], [data-database-page="true"]) { padding-bottom: 400px; }
 :global([data-phone="true"][data-apple-touch]) .doc:not([data-kind="database"], [data-database-page="true"]) { padding-bottom: 300px; }
 :global([data-phone="true"]) .doc:not([data-kind="database"], [data-database-page="true"]) > [data-editor-page] { min-height: calc(100lvh - 132px); }
-/* A font style's own size and 1.6 lines, as Notion's (seen 2026-11-04): serif
+/* A font style's own size and 1.6 lines: serif
    17px, mono 15px; in small text 15px and 14px. */
 .doc[data-font="serif"] {
   --page-font-family: var(--font-serif);
@@ -82,10 +80,10 @@
   --page-font-size: 15px;
   --page-line-height: 1.6;
 }
-/* "작은 텍스트": the text 14px and the title 32px, as Notion's (seen 2026-10-31).
+/* "작은 텍스트": the text 14px and the title 32px.
    A list's marks, a to-do's box and a toggle's caret stand in the middle of
    a 21px line from their text's first line, not 24px (--page-marker-line,
-   EditorText), whatever the font, as Notion's (measured 2026-11-11). */
+   EditorText), whatever the font. */
 .doc[data-small-text="true"] {
   --page-font-size: 14px;
   --page-title-size: 32px;
@@ -100,14 +98,13 @@
   padding-inline-start: var(--content-pad);
   padding-inline-end: var(--content-pad);
 }
-/* Discussions beside the text, as Notion's (seen again 2026-10-29 at 1280
-   and 1700, the sidebar open and closed): the text stays in the middle while
+/* Discussions beside the text: the text stays in the middle while
    the column (MarginDiscussions) fits right of it — 32px, a 308px card and
    50px to the edge, from the 720px column 6px outside the blocks — and moves
    left only as far as it must, keeping its width, down to 40px from the
    page's edge. The blocks' counts give way to the cards. The room counts the
    page's scrollbar (MarginDiscussions sets --page-scrollbar), so a scrollbar
-   moves the text by half its width either way, as Notion's (--doc-start and
+   moves the text by half its width either way (--doc-start and
    its blocks' narrower column, pageColumn.module.css). */
 .doc[data-margin-discussions="true"] {
   position: relative;
@@ -116,23 +113,21 @@
 }
 /* A full-width page keeps its text where it starts and gives up 468px at its
    right to them, the cards 48px from the page's edge, from the same 1150px of
-   page, as Notion's (seen 2026-11-12 at 1430, 1440 and 1700: 96 | text | 468,
-   a card at 1084 by a page to 1440, on a page and a database page alike).
-   Its title takes the column, its blocks as if a scrollbar stood (seen
-   2026-11-12: a title to 972 by blocks to 957 with no scrollbar, both to 957
+   page.
+   Its title takes the column, its blocks as if a scrollbar stood (a
+   title to 972 by blocks to 957 with no scrollbar, both to 957
    with one; pageColumn.module.css). */
 .doc[data-full-width="true"][data-margin-discussions="true"] {
   margin-inline-start: 0;
   padding-inline-end: 474px;
 }
 .doc[data-margin-discussions="true"] :global(:is([data-block-comment-count], [data-block-reaction-thread])),
-/* So do they while "모든 토론" is open beside the page, as Notion's
-   (seen 2026-11-06). */
+/* So do they while "모든 토론" is open beside the page. */
 .doc[data-all-discussions="true"] :global([data-block-comment-count]) {
   display: none;
 }
 /* A database's own page titles it at 32px, its tabs' row 8px under the
-   title, as Notion's (seen 2026-10-01). */
+   title. */
 .doc[data-database-page="true"] {
   --page-title-size: 32px;
 }
@@ -148,9 +143,8 @@
   margin-top: 5px;
 }
 /* So in a full-page database's side or center peek: its body 9px under the
-   title, the block's own 3px the rest, and nothing under its view's own foot
-   (Notion's, seen 2026-11-14: its tabs at 130 under a title ending at 118 in
-   a side peek at 1440, a short table not scrolling). */
+   title, the block's own 3px the rest, and nothing under its view's own foot.
+   */
 :global([data-database-peek="database"] > [data-page-header-root] + [data-page-peek-body]) {
   padding-top: 9px;
 }
@@ -158,25 +152,23 @@
   padding-bottom: 0;
 }
 /* A wiki's views' row stands right under its title, its Home's first block
-   where its page has it, as Notion's side peek (seen 2026-11-14: the picker
-   at 130 under a title ending at 118, its first line at 197). */
+   where its page has it. */
 :global([data-database-peek="wiki"] > [data-page-header-root] + [data-page-peek-body]) {
   padding-top: 0;
 }
 /* A database's own page — a full-page database, an inline one opened alone,
-   or a wiki — lays its title and views on the whole canvas, as Notion's (seen
-   2026-10-01 in 900–1920px windows): its title 36px under the top bar, the
+   or a wiki — lays its title and views on the whole canvas: its title 36px under the top bar, the
    hover options fitting above it; its title's letters, its view tabs and its
-   table's first column 104px in, and its toolbar's end 104px from the right
-   (seen again 2026-10-31 at 1280px). */
+   table's first column 104px in, and its toolbar's end 104px from the right.
+   */
 .doc:is([data-kind="database"], [data-database-page="true"]) {
   --page-block-max: calc(100% + 12px);
+  --doc-centred: 100%;
   max-width: none;
   padding-inline-start: 102px;
   padding-inline-end: 104px;
 }
-/* Its foot is its view's, not a page's, as Notion's (seen 2026-11-08 at
-   1303×873, 2026-11-15 at 402pt): the room each view keeps under itself on its
+/* Its foot is its view's, not a page's: the room each view keeps under itself on its
    own page is set with the block (EditorDatabaseBlocks), so a short one doesn't scroll. */
 .doc:is([data-kind="database"], [data-database-page="true"]) {
   padding-bottom: 0;
@@ -184,11 +176,11 @@
 .doc:is([data-kind="database"], [data-database-page="true"])[data-has-cover="false"] {
   padding-top: 0;
 }
-/* Its table runs on to the window's right edge, as Notion's, the columns past
+/* Its table runs on to the window's right edge, the columns past
    the title's width showing there (2026-10-15: they were cut 96px short); its
    first column stays on the title's line. A short table's rows end 96px from
-   that edge, 8px past the toolbar, and a wide one scrolls on to the same room
-   (Notion's, seen 2026-11-02: rows 374–1184 at 1280px). */
+   that edge, 8px past the toolbar, and a wide one scrolls on to the same room.
+   */
 .doc:is([data-kind="database"], [data-database-page="true"]) :global([data-table-scroll]) {
   margin-inline-end: -104px;
   padding-inline-end: 96px;
@@ -196,14 +188,12 @@
 .doc[data-database-page="true"][data-has-cover="false"] :global([data-page-header-root]) {
   padding-top: 36px;
 }
-/* The options' 28px row and 4px over the title take 32px of the 36px (seen
-   2026-10-17: options at 48, title at 80 under a 44px bar). */
+/* The options' 28px row and 4px over the title take 32px of the 36px
+   (options at 48, title at 80 under a 44px bar). */
 .doc[data-database-page="true"][data-has-cover="false"] :global([data-page-header-root]:has([data-page-header-controls])) {
   padding-top: 4px;
 }
-/* On a touch screen its buttons row stands 16px down, as a page's (Notion's,
-   seen 2026-11-12 at 402pt: 22 under the top bar's line; 2026-11-14 on an
-   iPad at 834 as on a phone: the buttons at 60, the icon at 100); a phone's, with no row, its own (PageHeader.module.css). */
+/* On a touch screen its buttons row stands 16px down, as a page's; a phone's, with no row, its own (PageHeader.module.css). */
 :global(:is([data-phone="true"], [data-touch="true"])) .doc[data-database-page="true"][data-has-cover="false"] :global([data-page-header-root]:has([data-page-header-controls])) {
   padding-top: var(--head-top, 16px);
 }
@@ -381,7 +371,7 @@
   min-width: 0;
   max-width: 112px;
   height: 28px;
-  margin-inline: 6px; /* 8px from the edited time and "공유" with the bar's 2px gap, as Notion's (2026-11-15) */
+  margin-inline: 6px; /* 8px from the edited time and "공유" with the bar's 2px gap */
   padding: 0;
   border-radius: 0;
   background: transparent;
@@ -403,8 +393,8 @@
   font-size: 9px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--border-default) 72%, transparent);
 }
-/* Notion's bar draws a face's letter in the light theme's gray in both
-   themes (seen 2026-11-09: rgb(142,139,134) in dark too). */
+/* The bar draws a face's letter in the light theme's gray in both
+   themes. */
 .presenceFace {
   --avatar-letter-fg: rgb(142, 139, 134);
   position: relative;
@@ -412,7 +402,7 @@
   flex: 0 0 auto;
   width: 22px;
   height: 22px;
-  margin-inline-start: -6px; /* each 16px after the one before, as Notion's (2026-11-15) */
+  margin-inline-start: -6px; /* each 16px after the one before */
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -437,7 +427,7 @@
 }
 
 /* A phone's page has 24px margins, past the camera's cutout on its side (AppShell.module.css); a desktop
-   window as narrow keeps the desktop's (Notion's, seen 2026-11-01: text 104px in at 560 and 480). */
+   window as narrow keeps the desktop's. */
 :global([data-phone="true"]) .doc {
   /* The page's side margin, which a table pulled into it may not pass. */
   --doc-inline-pad: 24px;
@@ -449,8 +439,7 @@
   padding-inline-end: calc(24px + var(--phone-safe-end, 0px));
 }
 /* A database's own page sets its title, tabs and first column 8px in from
-   the margin and its tools at the margin's edge (Notion's 32px and 351px at
-   375px, seen 2026-10-25). */
+   the margin and its tools at the margin's edge (32px and 351px at 375px). */
 :global([data-phone="true"]) .doc:is([data-kind="database"], [data-database-page="true"]) {
   padding-inline-start: calc(30px + var(--phone-safe-start, 0px));
   padding-inline-end: calc(24px + var(--phone-safe-end, 0px));
@@ -493,8 +482,7 @@
 
 /* Under the trash's banner a page without a cover starts 16px lower than
    without it, not the banner's 44 — the banner stands over the page's own
-   space above its title, as Notion's (seen 2026-11-07 at 1440: title 172
-   against 156). The banner stays over it, its buttons pressable. */
+   space above its title. The banner stays over it, its buttons pressable. */
 .scroll > :global([data-row-trash-banner]) {
   position: relative;
   z-index: 1;
@@ -502,8 +490,7 @@
 .scroll > :global([data-row-trash-banner]) + .doc[data-has-cover="false"] {
   margin-top: -28px;
 }
-/* A touch screen's title is 28 under the band, as Notion's phone and iPad
-   (402 wide 2026-11-10; 834 and 1210 2026-11-16): its page's head starts 16 over its title. */
+/* A touch screen's title is 28 under the band: its page's head starts 16 over its title. */
 :global([data-touch="true"]) .scroll > :global([data-row-trash-banner]) + .doc[data-has-cover="false"] {
   margin-top: 12px;
 }

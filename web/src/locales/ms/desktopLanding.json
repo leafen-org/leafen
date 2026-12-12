@@ -1,0 +1,38 @@
+{
+  "pages": "Halaman",
+  "pagesKinds": "Alat seperti Notion · Confluence · Coda",
+  "messenger": "Pemesej",
+  "messengerKinds": "Alat seperti Slack · Microsoft Teams · Discord",
+  "building": "Dalam pembinaan",
+  "messengerBuilding": "Pemesej sedang dibina. Apabila sedia, ia akan dibuka di sini.",
+  "opening": "Membuka dalam pelayar anda…",
+  "opened": "Dibuka dalam pelayar anda.",
+  "openFailed": "Tidak dapat membukanya dalam pelayar anda. Tekan lagi.",
+  "serverTitle": "Pelayan",
+  "server": {
+    "updateWaits": "Versi baharu sudah sedia"
+  },
+  "status": {
+    "ownHere": "Komputer ini ialah pelayan · hanya komputer ini yang membukanya",
+    "ownOutside": "Komputer ini ialah pelayan · peranti lain membukanya di {{address}}",
+    "ownAway": "Pelayan komputer ini tidak menjawab",
+    "server": "Bersambung ke {{server}}",
+    "serverAway": "{{server}} tidak menjawab. Setelah ia menjawab, anda boleh membukanya.",
+    "thisComputer": "Komputer ini",
+    "choose": "Pelayan untuk dibuka",
+    "addServer": "Tambah pelayan lain",
+    "openOwnSpace": "Buka ruang saya sendiri pada komputer ini",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_other": "{{names}} dan {{count}} lagi"
+  },
+  "preferences": "Komputer ini",
+  "close": "Tutup",
+  "handedOver": {
+    "title": "Halaman kini dibuka dalam pelayar anda",
+    "opened_other": "{{count}} tab yang anda biarkan terbuka dibuka dalam pelayar anda seperti asalnya.",
+    "unopened_other": "{{count}} tab daripada akaun yang tidak lagi log masuk ke apl ini tidak dibuka.",
+    "left_other": "{{count}} halaman dengan teks yang tidak diterima pelayan kekal pada peranti ini sahaja.",
+    "noticesMac": "Pemberitahuan terus datang daripada Leafen di bar menu.",
+    "noticesWindows": "Pemberitahuan terus datang daripada Leafen di kawasan pemberitahuan bar tugas."
+  }
+}

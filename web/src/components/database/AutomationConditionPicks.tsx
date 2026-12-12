@@ -11,13 +11,12 @@ import { ownWords } from "@/lib/textDirection";
 
 /**
  * An option list's or people's search in a property condition's desktop
- * window and phone screen, as Notion's (seen 2026-11-17 in Chrome at 1440 and
- * on a Galaxy A90 at 411): the chosen ones as chips before the words, in the
+ * window and phone screen: the chosen ones as chips before the words, in the
  * order chosen, each with its "×" taking it out and the keys going back to
  * the words; "ⓧ" at the field's end once one is chosen or a word typed,
- * taking every chosen one back (none chosen, "모든 옵션" unticked) and
- * leaving the words and the keys where they were. The words read "모든
- * 옵션", "하나 이상의 옵션을 선택하세요..." or "한 명 이상의 사람 검색"
+ * taking every chosen one back (none chosen, "모든 옵션" unticked) and leaving
+ * the words and the keys where they were. The words read "모든 옵션", "하나 이상의 옵션을
+ * 선택하세요..." or "한 명 이상의 사람 검색"
  * while no chip shows (`placeholder`).
  *
  * An option's chip is its pill, 18px of 12px words on a desktop (6px in, its
@@ -74,9 +73,8 @@ export function ConditionPicksField({ choices, query, onQuery, inputRef, label, 
 }
 
 /**
- * The people a condition's card names, as Notion's (seen 2026-11-18 in
- * Chrome at 1440): each their 20px face, the name 6px after it in the
- * line's 14px words, 4px apart side by side.
+ * The people a condition's card names: each their 20px face, the name
+ * 6px after it in the line's 14px words, 4px apart side by side.
  */
 export function ConditionSentencePeople({ people }: { people: ReadonlyArray<{ id: string; name: string }> }) {
   return (
@@ -92,12 +90,11 @@ export function ConditionSentencePeople({ people }: { people: ReadonlyArray<{ id
 }
 
 /**
- * A person to pick in a condition's list, as Notion's (seen 2026-11-17 in
- * Chrome at 1440 and on a Galaxy A90 at 411): no box, their face (20px, 24
- * on a phone) and the name 6px after it; under "모든 옵션" the list is
- * everyone, dimmed and not to be pressed, else those not yet picked. On a
- * desktop the keys' row is `lit` (useConditionListKeys), the pointer moving
- * onto one lighting it (`onLight`).
+ * A person to pick in a condition's list: no box, their face (20px, 24 on a
+ * phone) and the name 6px after it; under "모든 옵션" the list is everyone,
+ * dimmed and not to be pressed, else those not yet picked. On a desktop the
+ * keys' row is `lit` (useConditionListKeys), the pointer moving onto one
+ * lighting it (`onLight`).
  */
 export function ConditionPersonRow({ id, name, dimmed, phone = false, lit = false, onLight, onPick }: {
   id: string;

@@ -5,8 +5,8 @@ import { opensPageUpdates } from "@/lib/pageAnalyticsPanelService";
 import { forgetSidePanel, keepSidePanel, keptSidePanel, type KeptSidePanel } from "./pageSidePanelKept";
 
 // A side panel's width beside the page (--page-side-panel-width) and the
-// page's least width beside it: Notion kept its sidebar at 1100px and folded
-// it at 1000px (seen 2026-10-01).
+// page's least width beside it: the sidebar stays at 1100px and folds at
+// 1000px.
 const SIDE_PANEL_WIDTH = 385;
 const PAGE_LEAST_WIDTH = 400;
 
@@ -17,9 +17,7 @@ export type PageSidePanelKind = "discussions" | "app" | "updates";
  * Whether a panel docks beside the page, which then gives up its right side
  * and whose bar's "»" closes it. A phone has no room beside the page: every
  * panel opens over it as its own window or sheet, closed from its own head.
- * A touch screen of any width opens the page's updates as Notion's phone and
- * iPad do (seen 2026-11-13 in iPhone Safari at 402 and iPad Safari at 834 and
- * 1210): the "페이지 업데이트" sheet with its "완료" (PageAnalyticsPanel).
+ * A touch screen of any width opens the page's updates: the "페이지 업데이트" sheet with its "완료" (PageAnalyticsPanel).
  */
 export function pageSidePanelDocks(kind: PageSidePanelKind | null, screen: { phone: boolean; touch: boolean }) {
   if (!kind) return false;
@@ -29,8 +27,7 @@ export function pageSidePanelDocks(kind: PageSidePanelKind | null, screen: { pho
 /**
  * What any panel beside the page — all discussions, updates, an app — does
  * while open: docking folds the sidebar when the page would be left too
- * narrow, and ⌘⇧\ closes it, as Notion's "패널 닫기" tip names (seen
- * 2026-10-28). Answers whether the open panel docks (pageSidePanelDocks).
+ * narrow, and ⌘⇧\ closes it. Answers whether the open panel docks (pageSidePanelDocks).
  * Given the page (`pageId`), the page keeps its docked discussions or updates
  * open as they open and close there (pageSidePanelKept), opened again with it
  * by panelOpeningBeside.
@@ -69,13 +66,8 @@ export function usePageSidePanel(kind: PageSidePanelKind | null, close: () => vo
 /*
  * A panel asked for in a peek — beside the page or over its middle, a page's
  * or a database page's alike — opens the page whole with that panel docked
- * beside it, as Notion's does: "업데이트와 애널리틱스" (seen 2026-11-17 at 1416
- * in Chrome: a wiki's new page in the center peek, a database row in the side
- * peek and a page in the center peek each opened as the page itself with its
- * updates beside it, not a window over the peek) and the "토론" list's "모두
- * 보기" (seen 2026-11-25 in Chrome at 1440, dpr 2, two tabs at different
- * times: a database row's side peek and center peek each opened as the row's
- * own page with "모든 토론" docked beside it). The peek asks it here and opens
+ * beside it: "업데이트와 애널리틱스" and the "토론" list's "모두
+ * 보기". The peek asks it here and opens
  * the page whole its own way (its ⤢); the page opening then takes the ask as
  * it shows (PageView, useRowPageDockedPanel).
  */

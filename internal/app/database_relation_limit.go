@@ -8,12 +8,12 @@ import (
 )
 
 // A relation limited to one page ("1개 페이지", its config's limit 1) holds
-// one page on each of its sides, as Notion's does: a side the change gives a
+// one page on each of its sides: a side the change gives a
 // page keeps the page just given in place of the one it held, and the page it
-// lets go leaves it on its own side in the same change (seen 2026-11-07 with
-// a task added to a second sprint, and 2026-11-16 within one database: a row
-// picking r1 through a relation to its own database left r1 holding that row
-// alone, r1 itself let go). A side the change only takes pages from, or gives
+// lets go leaves it on its own side in the same change (a task added to a
+// second sprint; within one database, a row picking r1 through a relation
+// to its own database leaves r1 holding that row alone, r1 itself let go).
+// A side the change only takes pages from, or gives
 // a page it holds already, keeps what it holds.
 
 // databaseRelationLimit is the number of pages a relation takes, 0 for any.

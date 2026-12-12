@@ -112,7 +112,7 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
   const ownName = block && ownSources.length > 1 ? inlineDatabaseName(block, ownSources) : null;
   const listedItem = productPages?.inlineDatabases?.find((item) => item.containerId === database.containerId);
   const sourceTitles = database.sourceTitles ?? listedItem?.sourceTitles;
-  // A linked view is renamed by a name of its own, kept on its block, its source's left as it is, as Notion's row does (seen 2026-12-08).
+  // A linked view is renamed by a name of its own, kept on its block, its source's left as it is.
   const linkedOwn = block?.content.linkedDatabaseSource === true ? linkedDatabasePresentation(block) : null;
   const named: Name | undefined = linkedOwn ? { title: linkedOwn.title, titleSpans: linkedOwn.titleSpans as GraphDataSource["titleSpans"] } : ownName ?? source;
   // Its name, icon and archive as the workspace lists them, a change's shown over them.
@@ -129,9 +129,7 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
   // "제목 없음", by its block once read, else as the server says (viewBlock).
   const viewBlock = block && graph ? databaseViewBlock(block, graph.views) : database.viewBlock;
   // A row with no icon of its own shows a table — a database's, a linked
-  // view's, a dashboard's and a link's still waiting for its source alike, as
-  // Notion's rows under a page (seen 2026-12-08 in Chrome at 1440 dpr 1, in
-  // two tabs at two times: each the same table glyph, no arrow).
+  // view's, a dashboard's and a link's still waiting for its source alike.
   const tableIcon = <TableIcon size="small" aria-hidden="true" />;
   // A linked view goes by its source's name, "〈원본〉 보기", as the list names it (listedLinkedView).
   const linkedSources = sourceTitles?.length && sourceTitles.every(databaseSourceTitleLinked) ? sourceTitles : undefined;
@@ -169,7 +167,7 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
     return saving;
   };
   // A rename and an icon given are steps of the ⌘Z of the page holding the
-  // database, as Notion's take them back (seen 2026-11-09); a step changes
+  // database; a step changes
   // the database as it is then, read again.
   const renamedFrom = useRef<{ before: Name; last: Promise<Name | null> } | null>(null);
   const showing = useRef<ReturnType<typeof renameShowing> | null>(null);
@@ -218,16 +216,20 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
       return false;
     });
   }
-  // Archived, it says so with "보관 취소", as a page's archive does; its rows
-  // draw it archived from the press (ArchivedRowMark), the open page's block too.
+  // Archived, it says so at the press with "보관 취소", as a page's archive does, the notice
+  // taken back if the server refuses; its rows draw it archived from the press
+  // (ArchivedRowMark), the open page's block too.
   function archive(archived: boolean) {
     if (!block) return;
-    void showAndWrite(databaseArchiveOperations(block, archived), { archived }).then(() => {
-      if (archived) toast?.notify(t("pageArchive:archivedPages"), "default", { label: t("pageArchive:unarchive"), onClick: () => archive(false) });
-    }, couldntSave);
+    const writing = showAndWrite(databaseArchiveOperations(block, archived), { archived }), said = t("pageArchive:archivedPages");
+    if (archived) toast?.notify(said, "default", { label: t("pageArchive:unarchive"), onClick: () => { void writing.then(() => archive(false), () => undefined); } });
+    void writing.catch((error: unknown) => {
+      if (archived) toast?.dismissMessage(said);
+      couldntSave(error);
+    });
   }
   // The icon picked shows at the press, here, in the popover and on the open page.
-  // A linked view's icon is its own, kept on its block, its source's left as it is, as Notion's row gives it (seen 2026-12-08).
+  // A linked view's icon is its own, kept on its block, its source's left as it is.
   const iconWritten = (next: Icon, held: typeof block) => held?.content.linkedDatabaseSource === true
     ? [{ kind: "upsertBlock", block: blockInPlace({ ...held, content: linkedIconContent(held, next) }) } satisfies GraphOperation]
     : null;
@@ -305,7 +307,7 @@ export function useInlineDatabaseChanges(session: Session, database: InlineDatab
 
 /**
  * Moving the database onto another page, from a list's row of it: it goes
- * onto a page, a database is no choice, as Notion's (seen 2026-11-11); the
+ * onto a page, a database is no choice; the
  * window closes at the press and the move's notice follows (useDatabasesMove).
  */
 export function InlineDatabaseMoveDialog({ database, session, anchor, onClose, onMoved, onUndo }: {

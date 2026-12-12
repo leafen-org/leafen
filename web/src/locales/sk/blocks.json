@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Súbor",
+      "insertLabel": "Súbor",
       "description": "Nahrať alebo vložiť pomocou odkazu"
     },
     "child_database": {

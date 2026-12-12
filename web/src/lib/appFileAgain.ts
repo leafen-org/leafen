@@ -1,3 +1,4 @@
+import { fetchFailedAppFilesAgain } from "./failedAppFiles";
 import { reloadKeepingPlace } from "./reloadKeepingPlace";
 import { serverHealthForPress, serverSaysAwayNow } from "./serverAnswers";
 
@@ -9,7 +10,9 @@ import { serverHealthForPress, serverSaysAwayNow } from "./serverAnswers";
 // request as the page loads, met it twice (2026-11-29): the screen's code
 // asked for again by "다시 시도" failed again, the press seeming to do
 // nothing while a reload opened the page; and the first screen's language
-// that didn't come drew every word as its key, with no way on.
+// that didn't come drew every word as its key, with no way on. Where a new
+// load alone can meet the file failed still (an iPhone home screen web app),
+// the files that failed are fetched first (failedAppFiles.ts).
 
 // A press of "다시 시도": how long it shows it is trying at least, and how
 // long a load again that hasn't taken the page yet (its address not
@@ -78,6 +81,6 @@ export async function loadPageAgainBeforeDrawn(): Promise<boolean> {
   } catch {
     return false;
   }
-  window.location.reload();
+  void fetchFailedAppFilesAgain().then(() => window.location.reload());
   return true;
 }

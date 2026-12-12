@@ -9,8 +9,8 @@ import (
 // letters alone; one with letters and digits needs minimumAuthPasswordLength.
 const authPasswordLongEnough = 15
 
-// authPasswordAcceptable is the one rule every new password meets, Notion's
-// (seen 2026-10-27): 15 characters, or 8 with both letters and digits. A password set before keeps
+// authPasswordAcceptable is the one rule every new password meets: 15
+// characters, or 8 with both letters and digits. A password set before keeps
 // signing in.
 func authPasswordAcceptable(password string) bool {
 	count := utf8.RuneCountInString(password)

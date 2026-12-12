@@ -68,7 +68,10 @@ func trashMCPPage(ctx context.Context, app core.App, workspaceID, pageID string,
 	if !validPageMetadataMutationInput(pageID, input) {
 		return nil, mcpPageMutationOutput{}, mcpInvalid("mutation_id is at most 255 characters")
 	}
-	response, status, err := applyPageMetadataWithLock(app, authority.PrincipalID, pageID, input, pageMetadataRequestHash(pageID, input), pageLockEnforced)
+	// The agent's trash and restore name its connection, in the page's history
+	// and the organization's audit log, as its other changes do.
+	named := userKeyApp{App: app, ctx: ctx}
+	response, status, err := applyPageMetadataWithLock(named, authority.PrincipalID, pageID, input, pageMetadataRequestHash(pageID, input), pageLockEnforced)
 	switch status {
 	case pageMetadataPageLocked:
 		return nil, mcpPageMutationOutput{}, mcpInvalid("the page is locked: unlock it first")

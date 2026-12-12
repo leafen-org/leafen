@@ -148,7 +148,7 @@ second comment — the sentence again, or `recheck` — records it.
 
 ## License
 
-Leafen — its server, web client, desktop and phone apps and its own apps, built
+Leafen — its server, web client, desktop apps and its own apps, built
 in or from its app catalog — is licensed under the GNU Affero General Public
 License, version 3 only
 (see [LICENSE](LICENSE)). The app SDK (`sdk/`), the connection contracts

@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ファイル",
+      "insertLabel": "ファイル＆メディア",
       "description": "アップロード、またはリンクを埋め込む"
     },
     "child_database": {

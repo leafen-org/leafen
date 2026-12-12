@@ -6,8 +6,8 @@ import { BLOCK_TEXT_ROOT_PREFIX, blockTextUndoManager } from "./blockTextEditing
 // A move takes each line's text out of the page's collaborative document with
 // the block, and taken back the server writes it again as new characters: this
 // editor's undo of what was typed in the line before then found nothing to
-// take back (after "/페이지 위치" and its ⌘Z the next ⌘Z left the typed words,
-// where Notion's took them away, seen 2026-11-30). Kept here from before the
+// take back (after "/페이지 위치" and its ⌘Z the next ⌘Z left the typed
+// words). Kept here from before the
 // move, once a line's text is back the server's copy goes and the characters
 // it was typed with come back in its place, in one change of the document, so
 // the undo from before the move works again. Only the editor that moved the

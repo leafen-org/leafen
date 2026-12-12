@@ -11,8 +11,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database in a page is shared on its own, as Notion's (seen 2026-12-06 in
-// Chrome under a test page, in two tabs at two times): opened alone it has a
+// A database in a page is shared on its own: opened alone it has a
 // share window of its own, its page's people one row in it as "〈page〉에
 // 초대된 사용자", and someone it alone is shared with opens it alone and its
 // rows — its path naming only it — while its page, and everything else on
@@ -25,9 +24,8 @@ import (
 
 type databaseShareRoleMemoKey struct{ workspaceID, pageID, containerID, principalID string }
 
-// A database's own share may give content edit, as Notion's "내용 편집 허용"
-// on a database (seen 2026-12-06 in Chrome, a guest given it on a database
-// alone): its rows made, changed, copied and put in the trash, their values,
+// A database's own share may give content edit ("내용 편집 허용"): its rows
+// made, changed, copied and put in the trash, their values,
 // icons and pages, while its views, properties, name, icon, cover and
 // description stay as they are — edit for its content, its structure read
 // only (ContentOnly). Its shares are ranked by halves so content edit sits

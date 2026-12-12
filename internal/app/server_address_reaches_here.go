@@ -66,7 +66,7 @@ func addressReachesThisServer(app core.App, origin string, wait bool) (reaches b
 			addressReachMu.Unlock()
 			// The start settings' address reaching nothing: the administrators are told, once for it.
 			if answer.known && !answer.reaches && origin == strings.TrimRight(standingStartAddress(), "/") {
-				notifyAdministratorsOfAddress(app, startAddressUnreachedActivityPrefix, origin, setupHostingPlatform(), "/admin/settings?section=tunnel")
+				notifyAdministratorsOfAddress(app, startAddressUnreachedActivityPrefix, origin, setupHostingPlatform(), "/server/tunnel")
 			}
 		}()
 	}

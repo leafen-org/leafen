@@ -5,8 +5,8 @@ import (
 	"strings"
 )
 
-// A formula's rich text is text with formatting, links and mentions, as
-// Notion's formulas write it: style() and link() format text, and a date,
+// A formula's rich text is text with formatting, links and mentions:
+// style() and link() format text, and a date,
 // page or person joined to text is a mention of it. Its spans are those a
 // title or text cell keeps: a date or person mention's text starts with "@",
 // a page mention's is the page's title. Functions that read text read it
@@ -38,9 +38,8 @@ func (environment *databaseFormulaEnvironment) spans(value any) []graphTextSpan 
 		if typed.Kind == "person" {
 			return []graphTextSpan{{Text: "@" + typed.text(), Mention: "person", UserID: typed.ID}}
 		}
-		// An untitled page's mention reads "New page", as Notion's API serves
-		// one joined to text ("@New page", seen 2026-11-12), in the reader's
-		// language.
+		// An untitled page's mention reads "New page", as the API serves one
+		// joined to text ("@New page"), in the reader's language.
 		name := typed.Name
 		if name == "" {
 			name = environment.locale().untitledPage
@@ -165,7 +164,7 @@ func (environment *databaseFormulaEnvironment) style(values []any) any {
 			case name == "c":
 				span.Code = true
 			case strings.HasSuffix(name, "_background") && databaseFormulaStyleColors[strings.TrimSuffix(name, "_background")]:
-				// A text color and a background go together, as in Notion.
+				// A text color and a background go together.
 				span.Color, span.Background = textSpanColors(span.Color, span.Background)
 				span.Background = name
 			case databaseFormulaStyleColors[name]:

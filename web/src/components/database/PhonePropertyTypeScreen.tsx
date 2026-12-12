@@ -13,17 +13,14 @@ import { PhoneSheetTick } from "./TablePropertyPhoneSheet";
 import styles from "./PhonePropertyTypeScreen.module.css";
 
 /**
- * A property's "유형 ›" on a phone, as Notion's (seen 2026-11-17 at 402pt in iOS
- * Safari, from a database page's property menu and from the view settings'
- * "속성 편집"): a screen inside the same sheet, not a sheet over it — its head
- * "‹ 속성 유형 변경", "‹" back to the settings, the sheet as high as it was, a
- * drag closing the whole sheet. "유형" in grey stands over the types with its
- * 🔍, which opens "유형 검색 중…" in a white group under it, the caret and the
- * keyboard there, its "ⓧ" once it holds words; pressed again it shuts the
- * field and lists every type (Notion's kept the hidden words' filter and
- * listed none). The types are one white group, the current one ticked; none
- * found, nothing is listed. Notion's "AI 자동 채우기" group over them Leafen
- * has none of. Outside a sheet it is a sheet of its own.
+ * A property's "유형 ›" on a phone: a screen inside the same sheet, not a sheet
+ * over it — its head "‹ 속성 유형 변경", "‹" back to the settings, the sheet as high
+ * as it was, a drag closing the whole sheet. "유형" in grey stands over the
+ * types with its 🔍, which opens "유형 검색 중…" in a white group under it, the
+ * caret and the keyboard there, its "ⓧ" once it holds words; pressed again it
+ * shuts the field and lists every type. The types are one white group, the
+ * current one ticked; none found, nothing is listed. Outside a sheet it is a
+ * sheet of its own.
  */
 export function PhonePropertyTypeScreen({ property, onBack, onChoose }: {
   property: GraphProperty;

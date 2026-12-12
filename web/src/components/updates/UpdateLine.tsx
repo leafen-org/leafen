@@ -10,8 +10,7 @@ const HEADINGS = new Set(["heading_1", "heading_2", "heading_3", "heading_4",
 
 /**
  * A changed line of an update — the workspace's and the page's alike — drawn
- * by its block's kind as Notion's (seen 2026-11-17, two tabs each, 1440
- * dark): a toggle's caret in a 14px box 6px from
+ * by its block's kind: a toggle's caret in a 14px box 6px from
  * either side and 6px down, its words 26px in; a bulleted item's bullet and a
  * numbered one's "1.", always 1, in 28px; a to-do's 16px box 3px down, 6px
  * before its words, blue with a tick when done; a heading's and a toggle
@@ -52,7 +51,7 @@ export function UpdateLine({ change, blockType, checked, language, was, steps, t
         {blockType === "quote" || blockType === "callout" ? children : undefined}
       </UpdateBlockBox>
     );
-    // An added callout's box stands on the added band, a quote's alone (Notion's, seen 2026-11-17, two pages).
+    // An added callout's box stands on the added band, a quote's alone.
     return blockType === "callout" && change === "added" ? <span className={styles.band}>{box}</span> : box;
   }
   if (change === "added" && updateLineWordless(blockType)) return <span className={styles.empty} />;
@@ -73,7 +72,7 @@ export function UpdateLine({ change, blockType, checked, language, was, steps, t
       );
     case "bulleted_list_item":
     case "numbered_list_item":
-      // A list of its own, each a 1 (Notion's, seen 2026-11-17: an ol of one).
+      // A list of its own, each a 1.
       return blockType === "numbered_list_item"
         ? <ol className={styles.list} data-list="numbered"><li>{children}</li></ol>
         : <ul className={styles.list} data-list="bulleted"><li>{children}</li></ul>;

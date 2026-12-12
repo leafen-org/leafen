@@ -10,9 +10,8 @@ import (
 
 // workspaceExportDateMention is a date mention as an export writes it. The
 // editor shows a mention relative to today ("@오늘", "@어제") and keeps the
-// words of the day it was written, which are wrong a day later. Notion's
-// export (seen 2026-11-06, and 2026-11-29 for times on other clocks, a Seoul
-// exporter's Markdown & CSV and HTML) writes the date in the language of the
+// words of the day it was written, which are wrong a day later. An export,
+// Markdown & CSV and HTML alike, writes the date in the language of the
 // person exporting and in the mention's own date and time formats, a
 // relative one as the full date: "2026년 11월 7일 오후 3:31", "11/20/2026",
 // "15:31", a range "2026년 11월 6일 → 2026년 11월 8일". A time is on the clock

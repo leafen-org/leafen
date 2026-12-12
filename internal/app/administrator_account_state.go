@@ -45,6 +45,7 @@ func registerAdministratorAccountStateRoutes(event *core.ServeEvent) {
 	event.Router.POST(apiRoot+"/admin/accounts/{accountId}/sessions/revoke", revokeAdministratorAccountSessions)
 	event.Router.PUT(apiRoot+"/admin/accounts/{accountId}/administrator", updateAdministratorAccountRole)
 	event.Router.DELETE(apiRoot+"/admin/accounts/{accountId}/two-step", turnOffAdministratorAccountTwoStep)
+	event.Router.PUT(apiRoot+"/admin/accounts/{accountId}/owner", handOnServerOwnership)
 }
 
 func updateAdministratorAccountState(event *core.RequestEvent) error {
@@ -130,6 +131,10 @@ func applyAdministratorAccountMutation(
 			replayed = true
 			return nil
 		}
+		// Who is an administrator, and the owner's account, are the owner's (administrator_account_role.go).
+		if err := refuseAdministratorAccountChange(txApp, action, actor.Id, targetID); err != nil {
+			return err
+		}
 		if refused := administratorAccountRevisionRefusal(state, expected); refused != nil {
 			return refused
 		}
@@ -157,6 +162,9 @@ func applyAdministratorAccountMutation(
 			"action": action, "from_status": state.Status, "to_status": status,
 			"revision": expected + 1, "request_id": requestID, "created_at": now,
 		}).Execute()
+		if err == nil {
+			keptOwnAuditLine(event)
+		}
 		return err
 	}
 	// A key's call asks its person only for a change that would be made
@@ -225,8 +233,12 @@ func administratorAccountCanAuthenticate(app core.App, userID string) (bool, err
 }
 
 // authorizeAdministratorAccountSession refuses a sign-in to an account the
-// server's administrator deactivated or an organization suspended.
+// server's administrator deactivated or an organization suspended, and to
+// one being deleted as to one that isn't there (account_deleting_sign_in.go).
 func authorizeAdministratorAccountSession(app core.App, userID string) error {
+	if err := refuseAccountBeingDeleted(app, userID); err != nil {
+		return err
+	}
 	allowed, err := administratorAccountCanAuthenticate(app, userID)
 	if err != nil {
 		return err
@@ -265,6 +277,12 @@ func administratorAccountMutationError(event *core.RequestEvent, err error, stag
 		return apiError(event, http.StatusConflict, errorCodeAdministratorAccountSelfMutation, "This action can't be performed on your own account.")
 	case errors.Is(err, errAdministratorAccountIdentityReused):
 		return apiError(event, http.StatusConflict, errorCodeAdministratorAccountIdentityReused, "This request was already used for a different operation.")
+	case errors.Is(err, errAdministratorServerOwnerOnly):
+		return apiError(event, http.StatusForbidden, errorCodeAdministratorServerOwnerOnly, serverOwnerOnlyMessage)
+	case errors.Is(err, errAdministratorAccountServerOwner):
+		return apiError(event, http.StatusConflict, errorCodeAdministratorAccountServerOwner, serverOwnerAccountMessage)
+	case errors.Is(err, errAdministratorServerOwnerNeedsAdministrator):
+		return apiError(event, http.StatusConflict, errorCodeAdministratorServerOwnerNeedsAdministrator, serverOwnerNeedsAdministratorMessage)
 	case errors.Is(err, errAdministratorAccountDisabled):
 		return apiError(event, http.StatusConflict, errorCodeAdministratorAccountDisabled, "Only an active account can be made a server administrator.")
 	case errors.Is(err, errAdministratorAccountInvalid):

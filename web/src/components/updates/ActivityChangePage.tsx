@@ -5,12 +5,11 @@ import { PageIconGlyph } from "../page/PageIcon";
 import styles from "./ActivityChangePage.module.css";
 
 /**
- * A sub-page among an update's changed lines, added or deleted, as Notion's
- * (seen 2026-11-16 at 1440 dark): its own icon — an emoji at 16.2px, else a
+ * A sub-page among an update's changed lines, added or deleted: its own icon — an emoji at 16.2px, else a
  * 20px mark, a page with none its page glyph — 6px before its name, the name
  * cut at the line's end. A page the reader's list no longer holds is its
  * page glyph. An inline database made in the edit is the page glyph too,
- * 4px before its name (Notion's, seen 2026-11-16, three edits: name 24px in).
+ * 4px before its name.
  */
 export function ActivityChangePage({ page, database, children }: { page?: Page; database?: boolean; children: ReactNode }) {
   return <span className={styles.page}>

@@ -4,6 +4,8 @@
   "addRelationFirst": "Əvvəlcə əlaqə xüsusiyyəti əlavə edin",
   "choose": "Seçin",
   "calculate": "Hesabla",
+  "rollupTargetTypeChangedBand": "Bu toplamanın hədəf xassəsinin yeni tipi var. Düzəltmək üçün həmin xassəni yenidən seçin.",
+  "rollupTargetTypeChangedTip": "Bu toplamanın hədəf xassəsinin yeni tipi var. Düzəltmək üçün xassəni redaktə edin.",
   "cancelRelationCreation": "Əlaqə yaradılmasını ləğv et",
   "defaultOptionName": "Seçim",
   "formula": "Formula",

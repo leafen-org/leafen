@@ -1,7 +1,5 @@
 /* A red card mark stands over the grip that takes a grey one's place under the
-   pointer, so pointing at it tips what its card lacks (Notion's, seen
-   2026-11-21 in a database button's editor with four actions: the red mark
-   stayed under the pointer and tipped, a grey one gave way to the grip). */
+   pointer, so pointing at it tips what its card lacks. */
 .warned {
   position: relative;
   z-index: 2;

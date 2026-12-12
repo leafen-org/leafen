@@ -25,8 +25,7 @@ const NO_WRITES = { dispose() {} };
  * a value typed in saved once the typing ends (lib/typedWrites.ts) — one
  * save, one run of its automations — one the server refuses read again from
  * the server and said; each change of values
- * a step of People's ⌘Z (useSurfaceUndo), as Notion's (seen 2026-11-15: a
- * value written in People went with ⌘Z and came back with ⌘⇧Z). Without its
+ * a step of People's ⌘Z (useSurfaceUndo). Without its
  * owner's page (`input` none) it writes nothing. Of its five its About alone
  * is written, into its person's profile, as every view of People writes it
  * (peopleSourceCells.ts), its steps in the same history.

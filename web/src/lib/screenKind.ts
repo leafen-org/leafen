@@ -1,8 +1,7 @@
 // What kind of screen the app is on, decided here once for every screen and
 // rule (2026-11-13: the touch judgement was spread over 31 media rules and
 // three scripts, and a tablet or an opened fold, touch screens wider than a
-// phone's, showed every line's "+ ⋮⋮" as no pointer can bring them, where
-// Notion's iPad shows none).
+// phone's, showed every line's "+ ⋮⋮" as no pointer can bring them).
 //
 // - A touch screen has no pointer to hover with, at any width: a phone's, a
 //   tablet's, an opened fold's. What a pointer's hover brings out on a
@@ -10,10 +9,9 @@
 // - A phone is a touch screen narrower than 600px, or one whose screen is
 //   under 600px on its shorter side however it is held: it takes the phone's
 //   layout (sheets, a drawer sidebar, 24px margins), turned on its side too,
-//   as Notion's iPhone keeps its phone bar at 874 wide (seen 2026-11-16 in
-//   iPhone Safari; the screen's size does not change with a soft keyboard,
-//   where the window's height would). A desktop window as narrow keeps the
-//   desktop's (seen in Notion 2026-11-01 at 480 and 560).
+//   an iPhone keeping its phone bar at 874 wide (the screen's size does not
+//   change with a soft keyboard, where the window's height would). A desktop
+//   window as narrow keeps the desktop's, at 480 and 560 too.
 //
 // The body carries both marks from the app's start, on every screen (the
 // app's frame, a public page, sign-in), so a style reads
@@ -65,12 +63,10 @@ export function narrowScreen() {
 /**
  * Whether a field may take the focus as its screen or window opens: not on a
  * touch screen, where that would raise the keyboard before anything was
- * pressed. There the field waits for a tap, as Notion's phone and iPad
- * windows open with the keyboard down (seen 2026-11-10 and 2026-11-12) — a
- * sign-in or first-run screen as much as a window (2026-11-14: the code
- * screen a device code's link opens raised a tablet's keyboard), and a menu's
- * or picker's search as much as a window's field (2026-11-14: Notion's iPad
- * pickers open with no focus in their search, 834 wide). A pointer's screen
+ * pressed. There the field waits for a tap, so windows open with the
+ * keyboard down — a sign-in or first-run screen as much as a window
+ * (2026-11-14: the code screen a device code's link opens raised a tablet's
+ * keyboard), and a menu's or picker's search as much as a window's field. A pointer's screen
  * opens with its field focused.
  */
 export function fieldFocusOnOpen() {
@@ -105,8 +101,7 @@ function mark(name: string, on: boolean) {
 /**
  * Marks the body as a touch screen and a phone where they are, from now on,
  * and as an iPhone's or iPad's (`data-apple-touch`, as the app's frame is
- * marked), whose page foot differs from other phones' as Notion's does
- * (PageView .doc).
+ * marked), whose page foot differs from other phones' (PageView .doc).
  */
 export function markScreenKind() {
   mark("data-apple-touch", appleTouchDevice());

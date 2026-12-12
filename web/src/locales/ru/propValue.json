@@ -8,5 +8,6 @@
   },
   "openRelation": "Открыть {{title}}",
   "openOrDownloadFile": "Открыть или скачать {{name}}",
-  "noAccess": "Нет доступа"
+  "noAccess": "Нет доступа",
+  "formulaError": "Ошибка"
 }

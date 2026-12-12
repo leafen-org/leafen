@@ -7,12 +7,11 @@ import { appendEach } from "./longLists";
 /**
  * An export's CSV writes a files property's value as each file's place in the
  * export, from its top (an upload in its row page's folder), or a linked
- * file's address, ", " between, as Notion's does (seen 2026-11-13). Brought
+ * file's address, ", " between, as Notion's export writes it. Brought
  * back, a column whose every value is such files, at least one a file the ZIP
  * holds, is a files property again: each file uploaded once and named as
  * [name](leafen-file:<file ID>), which the importer reads as the row's files
- * (workspace_import_csv_files.go). Notion's own ZIP import keeps such a
- * column as text (seen 2026-11-29).
+ * (workspace_import_csv_files.go).
  */
 
 /** A linked file's address, as an export writes one (workspaceExportSafeLink), its spaces kept. */

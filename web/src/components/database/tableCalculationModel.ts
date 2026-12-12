@@ -8,11 +8,11 @@ import { rollupDurationText } from "./rollupDateDisplay";
 import type { SummaryValueBounds } from "./summaryValue";
 import { cappedCount } from "@/lib/countCap";
 
-// A table column's calculations, as Notion's calculate menu offers them
-// (seen 2026-09-30): none, then "수 >" (counts), "비율(%) >" (percents) and,
-// for numbers "추가 옵션 >", for dates "날짜 >". A checkbox counts and
-// percents its checked and unchecked boxes instead of empty values. The
-// values are worked out as the chart view works out its aggregates.
+// A table column's calculations, as the calculate menu offers them:
+// none, then "수 >" (counts), "비율(%) >" (percents) and, for numbers "추가 옵션
+// >", for dates "날짜 >". A checkbox counts and percents its checked and
+// unchecked boxes instead of empty values. The values are worked out as
+// the chart view works out its aggregates.
 
 export type TableCalculation =
   | "count_all" | "count_values" | "unique" | "empty" | "not_empty"
@@ -45,7 +45,7 @@ export function tableCalculation(value: unknown): TableCalculation | undefined {
   return EARLIER_CALCULATIONS[value];
 }
 
-/** The groups of the calculate menu for a property type, in Notion's order. */
+/** The groups of the calculate menu for a property type, in order. */
 export function tableCalculationGroups(type: string): TableCalculationGroup[] {
   if (type === "checkbox") {
     return [
@@ -79,20 +79,17 @@ export type TableCalculationEnvironment = {
   propertiesByDatabaseId?: Readonly<Record<string, readonly DbProperty[]>>;
   pagesById: Record<string, Page>;
   bounds: SummaryValueBounds;
-  /** Counts over 99 show as "99+", as Notion's large database switch shows them: the column's own (tableLargeCounts.ts). */
+  /** Counts over 99 show as "99+": the column's own (tableLargeCounts.ts). */
   limitLargeCounts?: boolean;
 };
 
 /**
- * A column's calculation as the table's foot shows it: its short name and
- * its value, as Notion's "합계 8", "평균 4.00", "체크 표시됨 33.333%",
- * "범위 20분"·"2일"·"1.5개월"·"1.7년" (the span from the earliest date to the
- * latest, ends included, read as a rollup's range is — seen 2026-10-08); none
- * for a calculation its type lacks. As Notion's foot writes them (seen
- * 2026-11-30 in Chrome over 1,001 rows): a count in bare digits, never
- * grouped ("개수 1001", "체크 표시됨 1000", "고유 1001" — unlike the counts a
- * line names, countText), a percent to three places, trailing zeros dropped
- * ("비어 있음 66.733%", "비어 있지 않음 33.267%", "66.7%"), and a number in its
+ * A column's calculation as the table's foot shows it: its short name and its
+ * value, "평균 4.00", "체크 표시됨 33.333%", "범위 20분"·"2일"·"1.5개월"·"1.7년"; none for
+ * a calculation its type lacks. The foot writes them so: a count in bare
+ * digits, never grouped ("개수 1001", "체크 표시됨 1000", "고유 1001" — unlike the
+ * counts a line names, countText), a percent to three places, trailing zeros
+ * dropped ("비어 있음 66.733%", "비어 있지 않음 33.267%", "66.7%"), and a number in its
  * property's format and decimal places, an average to two places where none
  * are chosen ("평균 1510.83", "1,510.83", "₩1,510.83"; with 0 places "1511"),
  * all in the language's separators whatever the account's "숫자 형식"

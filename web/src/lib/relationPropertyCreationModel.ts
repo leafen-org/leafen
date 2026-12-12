@@ -16,7 +16,7 @@ export type RelationDatabaseOption = {
   containerId?: string;
   /** The page holding it, as a search names it, until its place is read. */
   where?: string;
-  /** Where it sits, "Page / Page", as Notion's list shows it under its name (databaseSourcePlace). */
+  /** Where it sits, "Page / Page", as the list shows it under its name (databaseSourcePlace). */
   place?: Place;
   /** Its database's sources' titles, while that holds more than one. */
   sourceTitles?: DatabaseSourceTitle[];
@@ -139,17 +139,16 @@ export function prepareRelationDatabases(
     return { ...database, id };
   });
   // In the order given: the database itself, the page's own, then the
-  // ones found elsewhere, as Notion lists them (seen 2026-11-02).
+  // ones found elsewhere, nearest first.
   prepared.sort((left, right) => left.position - right.position);
   return prepared;
 }
 
 // A search lists what the workspace's search found for it, in its order
 // (database_container_picker_order.go: those holding every word, then those
-// holding some, as Notion's finds "새 폼" by "새 데이터", seen 2026-11-12), each
-// of the same name with its place; untitled ones it finds by no name, as
-// Notion's (seen 2026-11-14: three untitled databases under a page found
-// neither by "새" nor by that page's name). Till its answer comes, or with
+// holding some: "새 폼" is found by "새 데이터"), each of the same name with
+// its place; untitled ones it finds by no name (three untitled databases
+// under a page are found neither by "새" nor by that page's name). Till its answer comes, or with
 // no workspace search, the titles here are read by the same first rule.
 export function filterRelationDatabases(
   prepared: RelationDatabaseOption[],
@@ -194,7 +193,7 @@ export function createRelationPropertyCommand({
   contextIdentity: string;
   databaseId: string;
   existingProperty?: ExistingRelationProperty;
-  /** Notion's "제한": the relation holds one page (limit 1) or any number. */
+  /** "제한": the relation holds one page (limit 1) or any number. */
   limitOne?: boolean;
   mutationId: string;
   name: string;
@@ -220,9 +219,8 @@ export function createRelationPropertyCommand({
     ...(limitOne ? { limit: 1 } : {}),
   };
   // A two-way relation to its own database pairs with a second property on
-  // it, as Notion adds one ("… 다시 관계됨"); without the pair it relates
-  // both rows by itself, as Notion's made on its screen does (seen
-  // 2026-11-12: relating A to B relates B to A).
+  // it ("… 다시 관계됨"); without the pair it relates both rows by itself, as
+  // one made on the screen does (relating A to B relates B to A).
   if (!twoWay && targetId === sourceId) propertyConfig.relationSymmetric = true;
   if (twoWay) {
     propertyConfig.relatedPropertyId = nonempty(

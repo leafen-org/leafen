@@ -2,16 +2,15 @@ import type { ReactNode } from "react";
 import { NativeRadioChoices } from "@/lib/nativeRadioChoices";
 import styles from "./DatabaseCardLayoutTiles.module.css";
 
-// Notion's tiles, the compact one first (seen 2026-10-11).
+// The tiles, the compact one first.
 const CARD_LAYOUTS = ["compact", "list"] as const;
 type CardLayout = (typeof CARD_LAYOUTS)[number];
 
 /**
- * A board's or gallery's "카드 레이아웃", as Notion's (seen 2026-10-11): in a
- * faintly shaded box under its centered name, a small picture of a card for
- * each choice — a band, a round icon and lines across for "작게", lines down
- * for "리스트" — with its name under it, the chosen one ringed and tinted
- * blue.
+ * A board's or gallery's "카드 레이아웃": in a faintly shaded box under its
+ * centered name, a small picture of a card for each choice — a band, a
+ * round icon and lines across for "작게", lines down for "리스트" — with its
+ * name under it, the chosen one ringed and tinted blue.
  */
 export function DatabaseCardLayoutTiles({ value, label, names, disabled, onChange, children }: {
   value: CardLayout;

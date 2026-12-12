@@ -40,6 +40,12 @@ func mcpNamedTools(app core.App) mcp.Middleware {
 				if tool, arguments, named := mcpCallNamedTool(call.Params.Arguments); named {
 					return mcpRunNamedTool(ctx, next, call, tool, arguments)
 				}
+				// An operation given by a name that no operation has may be
+				// a tool's: the connection's tools are listed to say so
+				// (mcp_call_operation_name.go).
+				if mcpCallGivesOperationName(call.Params.Arguments) {
+					return next(mcpCallWithToolsListed(ctx, next, call), method, request)
+				}
 			}
 			return next(ctx, method, request)
 		}

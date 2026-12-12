@@ -1,6 +1,6 @@
 // The limit as the field shows it, in MiB, with as many places as bring the
 // same bytes back when saved again: two places turned 0.005 into "0" (no
-// limit, if saved) and 0.00576 into "0.01" (seen 2026-11-06).
+// limit, if saved) and 0.00576 into "0.01".
 export function formatStorageLimitDraft(bytes: number | null | undefined) {
   if (!bytes || !Number.isFinite(bytes)) return "";
   const mb = bytes / (1024 * 1024);

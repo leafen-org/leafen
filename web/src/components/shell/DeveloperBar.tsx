@@ -16,7 +16,7 @@ import styles from "./DeveloperBar.module.css";
 const KINDS = ["user", "workspace", "page"] as const;
 
 /**
- * The developer bar of "개발자 기능 활성화", as Notion's (seen 2026-10-02):
+ * The developer bar of "개발자 기능 활성화":
  * a 28px bar along the window's bottom with the person's, the workspace's
  * and the open page's API IDs, each shortened and copied whole when pressed,
  * and ⌘⇧. to hide it, which also brings it back. The app's height leaves

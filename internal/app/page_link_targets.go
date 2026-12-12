@@ -29,11 +29,10 @@ type pageLinkTarget struct {
 	ID        string `json:"id"`
 	Available bool   `json:"available"`
 	// Copying says the target is a page of a copy not yet made, which shows
-	// when it is, as under Notion's copy (seen 2026-11-05).
+	// when it is.
 	Copying bool `json:"copying,omitzero"`
 	// InTrash says the page holding the target is in the trash: it still
-	// opens, under the trash's banner, and the link says so, as Notion's
-	// "휴지통에 있음" (seen 2026-11-06).
+	// opens, under the trash's banner, and the link says so ("휴지통에 있음").
 	InTrash  bool   `json:"inTrash,omitzero"`
 	PageID   string `json:"pageId,omitempty"`
 	BlockID  string `json:"blockId,omitempty"`
@@ -45,12 +44,12 @@ type pageLinkTarget struct {
 	SourceTitles []databaseSourceTitle `json:"sourceTitles,omitempty"`
 	// HasContent says a page's body holds anything: a link to a page the
 	// reader's list doesn't hold, a database's page, draws the empty or the
-	// lined document by it, as Notion's do (seen 2026-11-30). zero kept: a
+	// lined document by it. zero kept: a
 	// false draws the empty document, which a link that says nothing doesn't.
 	HasContent bool `json:"hasContent,omitempty"`
 	// A page's verification: a link to a verified page the reader's list
-	// doesn't hold, a database's, draws its blue mark after its name, as
-	// Notion's does (page_name_verification.go).
+	// doesn't hold, a database's, draws its blue mark after its name
+	// (page_name_verification.go).
 	pageNameVerification
 }
 

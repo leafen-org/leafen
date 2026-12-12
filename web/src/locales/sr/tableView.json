@@ -1,5 +1,5 @@
 {
-  "addProperty": "Додај својство",
+  "addProperty": "Додајте својство",
   "propertyNamePlaceholder": "Унесите назив својства…",
   "chooseType": "Изаберите тип",
   "changeType": "Промени тип",
@@ -10,6 +10,8 @@
   "editProperty": "Уреди својство",
   "verified": "Потврђено",
   "verifiedUntil": "До {{date}}",
+  "verifiedForTip": "Верификовано од {{start}} до {{end}} ({{time}}) — <name>{{name}}</name>",
+  "verifiedOnTip": "Верификовано {{date}} — <name>{{name}}</name>",
   "verificationFilterVerified": "Потврђено",
   "verificationFilterExpired": "Истекло",
   "verificationFilterEmpty": "Празно",

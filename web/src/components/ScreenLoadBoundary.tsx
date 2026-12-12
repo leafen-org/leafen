@@ -40,10 +40,11 @@ type ScreenLoadBoundaryState = {
  * Keeps a screen's code that didn't come to the place the screen draws — its
  * window, panel or view — and draws that place again once the code can come:
  * when the server answers again and still has the file, or the late code
- * arrives; code that neither comes nor fails comes by a new load of the
- * page. The rest of the app goes on meanwhile. A file the server no longer
- * has (a new build went up) goes to the boundary above, which moves the app
- * to the new build (ErrorBoundary); any other failure of the screen too.
+ * arrives; code that neither comes nor fails, or failed without naming its
+ * file, comes by a new load of the page. The rest of the app goes on
+ * meanwhile. A file the server no longer has (a new build went up) goes to
+ * the boundary above, which moves the app to the new build (ErrorBoundary);
+ * any other failure of the screen too.
  */
 export class ScreenLoadBoundary extends Component<ScreenLoadBoundaryProps, ScreenLoadBoundaryState> {
   state: ScreenLoadBoundaryState = { failure: null, reference: "", handOver: false, pressed: false };
@@ -119,9 +120,16 @@ export class ScreenLoadBoundary extends Component<ScreenLoadBoundaryProps, Scree
     if (this.over) return;
     this.stopWaiting();
     const asset = failedBuildAsset(error);
-    // Without the file's name (Safari's message names none) it is tried again as the server may answer.
+    // Without the file's name (Safari's message names none) there is no
+    // asking whether the server has it, and drawn again in this page the
+    // code fails again at once, the browser keeping the failure (2026-12-09:
+    // a home screen web app opened without the server said its code would
+    // come, and only changed its error reference every half minute once the
+    // server was back). The page loads again instead, once the server
+    // answers and that takes nothing from the person (reloadAtRest.ts) —
+    // fetching the files that failed first (failedAppFiles.ts).
     if (!asset) {
-      this.stopWaiting = retryWhenServerMayAnswer(() => this.retry(false));
+      this.stopWaiting = reloadWhenAtRest({ shown: true, why: "screen-code-failed" });
       return;
     }
     let asking = false;

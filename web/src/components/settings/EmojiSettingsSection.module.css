@@ -1,4 +1,4 @@
-/* Settings' "이모지" list, as Notion's (measured 2026-11-02 at 1280): a
+/* Settings' "이모지" list: a
    line under the owners' switch, then the count with a search and the blue
    "이모지 추가" 21px under it, and 12px under those a table — a 32px head
    between two hairlines, 46px rows each over a hairline, cells 8px 4px in. */
@@ -68,7 +68,7 @@
 .table {
   margin-top: 12px;
 }
-/* Columns as Notion's rows (picture 77.7, name 310.8, adder 194.2, date
+/* Columns as the rows' (picture 77.7, name 310.8, adder 194.2, date
    155.4, "⋯" 38.9, 15 spare); its heads' words stand further in. */
 .head,
 .row {
@@ -111,7 +111,7 @@
   font-size: 13px;
   line-height: 16px;
 }
-/* The picture 8.8px from the row's top, not in its middle (Notion's). */
+/* The picture 8.8px from the row's top, not in its middle. */
 .row > .picture {
   align-self: start;
   padding-top: 8.8px;
@@ -150,7 +150,7 @@
   font-size: 13px;
 }
 /* With none yet, a 64px mark, three faint lines and an outlined
-   "이모지 추가" in the middle of what is left (Notion's, same day). */
+   "이모지 추가" in the middle of what is left. */
 .empty {
   display: flex;
   flex-direction: column;

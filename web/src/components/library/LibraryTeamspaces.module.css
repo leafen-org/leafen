@@ -1,5 +1,5 @@
-/* The teamspaces view's table, as Notion's (seen 2026-10-07 at 1000, 1280
-   and 1600px; LibraryView.module.css keeps its width and its scroller): its
+/* The teamspaces view's table (LibraryView.module.css keeps its width and
+   its scroller): its
    columns 35%, 35%, 15% and 15% of it with 8px more each but the last; 37px
    rows with no fill under the pointer; the handle and the box in the gutter,
    "▶" eight in, then the glyph and the name, "…" at the name column's end. */
@@ -17,9 +17,7 @@
 
 /* A phone's runs on past the screen, 848 wide from 32 in, its columns the
    same parts of it — the name's head too, as its rows, 35% and 8 more — and
-   the screen scrolls it sideways, as Notion's phone (seen 2026-11-16 in
-   iPhone Safari at 402: the columns at 32, 336.8, 641.6 and 776.8, the
-   scroller 904 across). */
+   the screen scrolls it sideways. */
 :global([data-phone="true"]) .table {
   min-width: 848px;
 }
@@ -41,7 +39,7 @@
   color: var(--text-default);
 }
 
-/* A kind's mark 4px before its name, as Notion's library (seen 2026-11-11). */
+/* A kind's mark 4px before its name. */
 .row .security {
   gap: 4px;
 }
@@ -105,7 +103,7 @@
   outline: none;
 }
 
-/* A teamspace's ▶ stands by its 14px name: 11.2px (Notion, seen 2026-11-14). */
+/* A teamspace's ▶ stands by its 14px name: 11.2px. */
 .row .toggle {
   position: static;
   flex: 0 0 auto;
@@ -123,16 +121,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A touch screen's name opens the teamspace's window, drawn as the words. */
+.nameButton {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  text-align: start;
+}
 
 /* "+ 새로 추가" under a teamspace's pages, its mark under their icons. */
 .table .add {
   padding-inline-start: 50px;
 }
 
-/* A touch screen's rows start where Notion's phone's and iPad's do (seen
-   2026-11-16 in Safari at 402 and 834: the name 68 in from the table's
-   start — 100 by a table at 32, 472 by one at 404 — "▶", the teamspace's 20
-   mark and the name in the same steps as here). A phone's handle waits in
+/* A touch screen's rows have their own start. A phone's handle waits in
    the page's 32 of side room, as a window's in the gutter. */
 :global([data-touch="true"]) .row .nameCell {
   padding-inline-start: 4px;
@@ -147,13 +152,12 @@ button.moreOpen {
   opacity: 1;
 }
 
-/* Grouped, an open group's head and rows stand 8px in from its name, as
-   Notion's (its code, read 2026-11-16: paddingInlineStart 8). */
+/* Grouped, an open group's head and rows stand 8px in from its name. */
 .groupBody {
   padding-inline-start: 8px;
 }
 
-/* A group with nothing to list (LibraryTeamspaceGroupEmpty): Notion's row
+/* A group with nothing to list (LibraryTeamspaceGroupEmpty): its row
    pads 6 above and below a cell that pads 6 more, its words 12px on 18px
    lines, tertiary, 8px into the name column and cut short with "…". Its
    height names its element, over the library row's at one class

@@ -1,4 +1,4 @@
-/* A group's window and its "멤버 추가", as Notion's (seen 2026-11-09). */
+/* A group's window and its "멤버 추가". */
 .overlay {
   position: fixed;
   inset: 0;
@@ -17,7 +17,7 @@
 }
 
 /* 554px wide and 100px short of the screen, its words 28px in, the mark 32px
-   under its top (Notion's, 2026-11-11); the window keeps its height as its
+   under its top; the window keeps its height as its
    tabs change. */
 .window {
   position: relative;
@@ -59,7 +59,7 @@ button.mark:focus-visible {
   outline: none;
 }
 
-/* The 64px mark, in the words' color, as Notion's (2026-11-11). */
+/* The 64px mark, in the words' color. */
 .mark {
   display: inline-flex;
   flex: none;
@@ -180,7 +180,7 @@ button.mark:focus-visible {
   line-height: 18px;
 }
 
-/* The ID 10px, its 20px copy button 4px after it, as Notion's. */
+/* The ID 10px, its 20px copy button 4px after it. */
 .groupId {
   display: inline-flex;
   align-items: center;

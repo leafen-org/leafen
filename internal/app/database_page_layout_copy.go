@@ -12,7 +12,7 @@ import (
 // copyDatabasePageLayouts gives each copied data source the page layout of
 // the source it copies, its properties, relations and tabs naming the
 // copy's own where they were copied too, as a duplicated database keeps its
-// layout in Notion.
+// layout.
 func copyDatabasePageLayouts(app core.App, jobID, actorID, workspaceID string, sourceIDs []string) error {
 	if len(sourceIDs) == 0 {
 		return nil

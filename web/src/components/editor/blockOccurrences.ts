@@ -32,8 +32,13 @@ export function syncedCopyDrawing(block: GraphBlock, pageId: string, blocks: rea
  * toggles, of templates and of buttons, and with a synced copy's original's
  * blocks inside the copy, as the editor draws them (nativeTiptapBlocks) —
  * none inside a copy of an original it is already inside.
+ * Given the tab each tabs block has open (`openTab`, by where the tabs block
+ * is drawn; its first tab where none is named), a tabs block draws its tabs'
+ * names one after another, then the open tab's blocks alone, as its row of
+ * tabs and its one panel stand; without it, each tab with its blocks.
  */
-export function drawnBlocks(graph: ContentGraph, rootId: string | null, pageId: string): DrawnBlock[] {
+export function drawnBlocks(graph: ContentGraph, rootId: string | null, pageId: string,
+  openTab?: (tabsAt: string) => string | undefined): DrawnBlock[] {
   const drawn: DrawnBlock[] = [];
   const sources: string[] = [];
   const visit = (parentId: string | null, instance: string, parent: string | null) => {
@@ -42,6 +47,13 @@ export function drawnBlocks(graph: ContentGraph, rootId: string | null, pageId: 
       drawn.push({ block, at, parent });
       if (TOGGLE_BLOCK_TYPES.has(block.type as never) && block.content.collapsed === true) continue;
       if (block.type === "template" || block.type === "button") continue;
+      if (block.type === "tab" && openTab) {
+        const tabs = editorBlockChildren(graph, block.id);
+        for (const tab of tabs) drawn.push({ block: tab, at: instance + tab.id, parent: at });
+        const open = tabs.find(({ id }) => id === openTab(at)) ?? tabs[0];
+        if (open) visit(open.id, instance, instance + open.id);
+        continue;
+      }
       const original = pageId ? syncedCopyDrawing(block, pageId, graph.blocks) : null;
       const source = original ?? block.id;
       if (sources.includes(source)) continue;
@@ -89,7 +101,7 @@ export function occurrenceInside(at: string, outer: string, byId: ReadonlyMap<st
 
 // Where the blocks of a selection were chosen, for the blocks chosen in a
 // synced copy that draws them again: the selection holds the blocks (both
-// places show them chosen, as Notion's), and the walk from it — Shift+↑ to
+// places show them chosen), and the walk from it — Shift+↑ to
 // the block around, ↑ and ↓ — and the copy's frame go from where they were
 // chosen. Kept by the selection itself, so a selection made anew forgets it.
 const chosenPlaces = new WeakMap<ReadonlySet<string>, ReadonlyMap<string, string>>();
@@ -126,14 +138,28 @@ export function keepChoicePlaces<T extends ReadonlySet<string>>(from: ReadonlySe
   return places ? placeChoice(to, places) : to;
 }
 
+// Choices that leave a synced block chosen there unframed (chooseUnframed).
+const unframedChoices = new WeakSet<ReadonlySet<string>>();
+
+/**
+ * A choice whose synced block, chosen itself, draws no frame and no toolbar:
+ * the one a turn into a synced block leaves, by keys or by its menu's row,
+ * the pointer moving after or not — while its handle or its toolbar's
+ * buttons choosing it frame it.
+ */
+export function chooseUnframed<T extends ReadonlySet<string>>(selection: T): T {
+  unframedChoices.add(selection);
+  return selection;
+}
+
 /**
  * What a selection is to a synced block drawn at `frame`: "inside" when all
  * of it was chosen inside the block, as Escape from its text chooses its line
  * — the block then is being worked in, as while the caret is in it — "self"
  * when the block itself was chosen there, alone or with what is inside it,
- * and null otherwise (several blocks chosen with it, or none in it). Notion
- * frames it and shows its toolbar both ways, and its lines' handles for the
- * first (seen 2026-11-14).
+ * and null otherwise (several blocks chosen with it, or none in it). It is
+ * framed and shows its toolbar both ways, and its lines' handles for the
+ * first.
  */
 export function syncedFrameChoice(selection: ReadonlySet<string>, frame: string, byId: ReadonlyMap<string, GraphBlock>) {
   if (!selection.size) return null;
@@ -144,5 +170,5 @@ export function syncedFrameChoice(selection: ReadonlySet<string>, frame: string,
     if (id === frameId && at === frame) self = true;
     else if (!occurrenceInside(at, frame, byId)) return null;
   }
-  return self ? "self" : "inside";
+  return !self ? "inside" : unframedChoices.has(selection) ? null : "self";
 }

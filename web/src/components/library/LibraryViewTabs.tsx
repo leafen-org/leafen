@@ -21,23 +21,20 @@ let focusCarried = false;
 // its measure (each view is its own route, drawn anew).
 let lastMeasure: { labelKey: string; layout: { widths: number[]; room: number } } | null = null;
 
-/** The tabs shown before the row is measured, as Notion's narrow window shows them. */
+/** The tabs shown before the row is measured. */
 const SHOWN_TABS = 2;
 /** Room kept for "N개 더 보기" and the gaps between tabs. */
 const MORE_ROOM = 88;
 const TAB_GAP = 1;
 /**
- * Below this the row keeps only its settings, as Notion's (seen 2026-10-07: a
- * 447px row did, a 472px one didn't), measured as the row stands between the
+ * Below this the row keeps only its settings measured as the row stands between the
  * page's sides; so narrow, it runs on to 16px from the page's edge, its
- * settings 24px in (seen 2026-11-14 beside a side peek: 681 in a page ending
- * at 705 at 1440, 521 in one ending at 545 at 1280; 96px sides at 739 and
- * 753). Its own margin at either end.
+ * settings 24px in. Its own margin at either end.
  */
 const NARROW_ROW = 460;
 const ROW_INSET = 8;
 
-/** A view's mark on its tab and in the list of views, as Notion's (seen 2026-10-07). */
+/** A view's mark on its tab and in the list of views. */
 function LibraryViewIcon({ view }: { view: LibraryViewId }) {
   if (view === "teamspaces") return <TeamspaceIcon size="regular" aria-hidden="true" />;
   if (view === "recents") return <ClockIcon size="regular" aria-hidden="true" />;
@@ -59,15 +56,14 @@ export type LibraryViewListActions = {
 };
 
 /**
- * The library's views as Notion's (seen 2026-10-07): a tab each, its mark
+ * The library's views: a tab each, its mark
  * before its name, the open one a gray pill — as many as the row has room
  * for beside its buttons, then "N개 더 보기". With room for fewer than two
  * the row is one pill, the open view's name with ⌄. Both open the list of
  * every view (290px, at the button's right edge) under a search field, each
  * with its handle to move it and "…" with "보기 편집" and the sidebar's
  * section shown or hidden. The view open from the list shows as a tab too.
- * A phone's row is always that pill and keeps its tools, as Notion's phone
- * (seen 2026-11-12 in iPhone Safari: "▦ 즐겨찾기 ⌄" then 🔍, 필터 and 설정),
+ * A phone's row is always that pill and keeps its tools,
  * where a narrow desktop window keeps only "설정"; its pill opens the views
  * as a sheet (LibraryViewSheet).
  */
@@ -199,7 +195,7 @@ export function LibraryViewTabs({
         <div className={styles.moreViews}>
           <button type="button" className={styles.viewPill} data-library-view-pill={current} aria-haspopup="dialog" aria-expanded={open}
             onClick={toggle}>
-            {/* Notion's pill marks a list of pages as a table and the teamspaces as theirs. */}
+            {/* The pill marks a list of pages as a table and the teamspaces as theirs. */}
             {current === "teamspaces" ? <TeamspaceIcon size="regular" aria-hidden="true" /> : <TableIcon size="regular" aria-hidden="true" />}
             <span>{t(`views.${current}`)}</span>
             <ChevronDown size="small" aria-hidden="true" />
@@ -308,8 +304,7 @@ function LibraryViewList({ views, current, list, anchor, onChoose, onClose }: {
 }
 
 /**
- * The views on a phone, as Notion's sheet (seen 2026-11-14 in iPhone Safari
- * at 402): "N개 보기" with "완료", a row per view — its mark, its name, the
+ * The views on a phone: "N개 보기" with "완료", a row per view — its mark, its name, the
  * open one ticked, and "⋯" — with neither search nor handles, the database's
  * own rows (PhoneViewListRow). A view's "⋯" opens "보기 옵션" over it:
  * "보기 편집" (not for the teamspaces) and the sidebar's section; either
@@ -358,9 +353,9 @@ function LibraryViewSheet({ views, current, list, onChoose, onClose }: {
 }
 
 /**
- * A view's "…", as Notion's (seen 2026-10-07): a 220px menu under the button
- * with "보기 편집" (not for the teamspaces, which have no settings) and its
- * sidebar section hidden or shown; either closes the list too.
+ * A view's "…": a 220px menu under the button with "보기 편집" (not for the
+ * teamspaces, which have no settings) and its sidebar section hidden or
+ * shown; either closes the list too.
  */
 function LibraryViewOptions({ view, anchor, list, onClose, onDone }: {
   view: LibraryViewId;

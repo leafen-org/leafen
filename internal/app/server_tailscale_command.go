@@ -74,7 +74,7 @@ func tailscaleCommand(pb *pocketbase.PocketBase) *cobra.Command {
 				}
 			}
 			return errors.New("the public address didn't come up in 20 minutes; " +
-				mcpScreen("", "settings", "server", "serverRemoteAccess") + " shows how it stands")
+				mcpScreen("", "serverAdmin", "serverRemoteAccess") + " shows how it stands")
 		},
 	}
 }

@@ -8,9 +8,9 @@ import (
 )
 
 // A guest whose membership of a workspace is pending makes private pages
-// there meanwhile, as Notion's security setting for pending guests' private
-// pages has it (on by default; Notion's own guests
-// otherwise make none, seen 2026-10-12). They own those pages as a member
+// there meanwhile, as the security setting for pending guests' private
+// pages has it (on by default; guests otherwise make none). They own those
+// pages as a member
 // owns theirs and keep them once admitted. With the setting off, or once the
 // request is declined or withdrawn, the pages stay but open to no one but
 // through a share, as a removed member's do.

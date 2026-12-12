@@ -1,9 +1,9 @@
-import { useId, useLayoutEffect, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircleFillIcon } from "@/icons/leafen";
 import { notionConnectionName } from "@/lib/notionImportFailure";
 import type { Session } from "@/types";
-import { BackupOffLine } from "../admin/BackupOffLine";
+import { BackupOffLine, useScheduledBackupOff } from "../admin/BackupOffLine";
 import NotionTokenGuide from "../NotionTokenGuide";
 import styles from "./ImportDialog.module.css";
 import { NotionAgentHandoff } from "./NotionAgentHandoffButton";
@@ -16,7 +16,8 @@ import type { NotionImportArrival, NotionImportController } from "./useNotionImp
  * Where the Notion window's connection step stands, each with one thing to
  * do:
  * - "start": no way chosen — the agent's card (NotionAgentHandoff), and
- *   "직접 가져오기" small at the window's foot;
+ *   "직접 가져오기" small at the window's foot; drawn once what it holds is
+ *   read (onStartShown);
  * - "token": come by the agent's link (`import_screen`, `&via=agent`) or
  *   by hand, or Notion refused the saved token — Notion's steps and the
  *   token's field, saved at the foot;
@@ -27,7 +28,10 @@ import type { NotionImportArrival, NotionImportController } from "./useNotionImp
  */
 export type NotionEntryPhase = "start" | "token" | "saved";
 
-export function NotionImportAgentFirst({ controller, phase, byAgent, tokenArrival, session, workspaceId, tokenPageUrl, onHanded }: {
+// How long the start waits for what it holds before it shows as it is.
+const START_WAITS_AT_MOST_MS = 3000;
+
+export function NotionImportAgentFirst({ controller, phase, byAgent, tokenArrival, session, workspaceId, tokenPageUrl, onStartShown }: {
   controller: NotionImportController;
   phase: NotionEntryPhase;
   /** The agent's way, not the person's by hand. */
@@ -38,8 +42,8 @@ export function NotionImportAgentFirst({ controller, phase, byAgent, tokenArriva
   workspaceId: string;
   /** Notion's page for making a connection's token, as the guide's first scene opens it. */
   tokenPageUrl: string;
-  /** The move's words were copied for an agent. */
-  onHanded(): void;
+  /** Whether the start shows, for the foot's "직접 가져오기" to show with it. */
+  onStartShown?(shown: boolean): void;
 }) {
   const { t } = useTranslation("importDialog");
   const { busy, connection, connectionsRead, forgetSavedConnection, notionError, savedConnection, savedConnectionRejected, setTokenValue, token } = controller;
@@ -54,15 +58,34 @@ export function NotionImportAgentFirst({ controller, phase, byAgent, tokenArriva
   useLayoutEffect(() => {
     if (failure && !busy) input.current?.focus({ preventScroll: true });
   }, [busy, failure]);
+  // The start holds the line that backups are off and, in the agent's card,
+  // the agents connected or the steps to connect one, each read from the
+  // server: drawn as they come, they pushed the card and "직접 가져오기"
+  // down under the pointer a moment after the window opened (about a second
+  // in the desktop app). It shows once both are read — or, when one can't
+  // be read, after a few seconds as it is — with the foot's link together.
+  const start = phase === "start";
+  const backupOff = useScheduledBackupOff(session, start);
+  const [agentsRead, setAgentsRead] = useState(false);
+  const [late, setLate] = useState(false);
+  const startShown = start && ((agentsRead && backupOff !== null) || late);
+  useEffect(() => {
+    if (!start || startShown) return undefined;
+    const timer = window.setTimeout(() => setLate(true), START_WAITS_AT_MOST_MS);
+    return () => window.clearTimeout(timer);
+  }, [start, startShown]);
+  useLayoutEffect(() => {
+    onStartShown?.(startShown);
+  }, [onStartShown, startShown]);
   // Until the saved connections are read, neither the token's step nor the saved one shows.
   if (phase !== "start" && !connectionsRead) return <div className={own.agentFirst} data-notion-entry="reading" />;
   if (phase === "start") {
     return (
-      <div className={own.agentFirst} data-notion-agent-first data-notion-entry="start">
-        <BackupOffLine session={session} place="import" />
+      <div className={own.agentFirst} data-notion-agent-first data-notion-entry="start" hidden={!startShown}>
+        <BackupOffLine session={session} place="import" off={backupOff} />
         <NotionAgentHandoff session={session} workspaceId={workspaceId} step="start" body={t("handoff.body")}
-          move={(origin) => t("handoff.start", { origin, id: workspaceId, firstWords: t("handoff.firstWords"), interpolation: { escapeValue: false } })}
-          copiedMove={t("handoff.copiedStart")} onHanded={onHanded} />
+          move={(origin) => t("handoff.start", { origin, id: workspaceId, firstWords: t("handoff.firstWords"), copied: true, interpolation: { escapeValue: false } })}
+          copiedMove={t("handoff.copiedStart")} onAgentsRead={() => setAgentsRead(true)} />
       </div>
     );
   }

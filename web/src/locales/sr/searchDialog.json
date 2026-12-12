@@ -47,7 +47,9 @@
     "remove": "Уклони",
     "clearChosen": "Очисти",
     "noPages": "Нема резултата",
-    "unchoose": "Уклони {{name}}"
+    "unchoose": "Уклони {{name}}",
+    "sheet": "Филтери",
+    "sortBy": "Сортирај по"
   },
   "date": {
     "today": "Данас",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Отвори у новој картици",
-    "copyLink": "Копирај линк",
     "commandSearch": "Претрага команди",
     "commandSearchEdit": "Кликните да измените пречицу",
     "commandSearchTipHeader": "Претражујте било где",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Нема резултата",
-    "inTrash": "Неки резултати могу бити на избрисаним страницама",
+    "inTrash": "Обрисане странице можда садрже оно што тражите.",
     "searchTrash": "Претражи избрисане странице"
   },
   "visits": {
@@ -124,15 +125,7 @@
     "database": "База података",
     "databasePage": "База података"
   },
-  "copiedResultLink": "Линк резултата је копиран у привремену меморију",
-  "newTab": {
-    "placeholder": "Отвори у новој картици…",
-    "newPage": "Нова страница",
-    "card": {
-      "badge": "Подешавања",
-      "breadcrumb": "Leafen / Стварање нове странице",
-      "title": "Направи нову страницу",
-      "description": "Направи нову Leafen страницу"
-    }
-  }
+  "moreFiles_one": "и још {{count}}",
+  "moreFiles_few": "и још {{count}}",
+  "moreFiles_other": "и још {{count}}"
 }

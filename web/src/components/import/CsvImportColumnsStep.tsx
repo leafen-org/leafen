@@ -24,12 +24,12 @@ type Choices =
   | { mode: "merge"; target: WorkspaceCSVMergeTarget; choices: readonly CSVMergeChoice[]; onChoices(next: CSVMergeChoice[]): void };
 
 /**
- * "CSV 열 설정" in the CSV window, as Notion's (seen 2026-10-01): whether the
+ * "CSV 열 설정" in the CSV window: whether the
  * first row is the header, then each column with the property type it
  * takes, chosen from a 240px menu, and "CSV 가져오기" and "취소하기" below,
- * which stay at the window's foot while many columns scroll (seen 2026-11-12).
- * A `notice` stands over them, as Notion's line that a merge of many rows
- * sets off no automations (seen 2026-12-05).
+ * which stay at the window's foot while many columns scroll.
+ * A `notice` stands over them: that a merge of many rows
+ * sets off no automations.
  */
 export function CsvImportColumnsStep({ names, header, onHeader, columns, busy, error, notice, onImport, onCancel }: {
   names: readonly string[];
@@ -71,7 +71,7 @@ export function CsvImportColumnsStep({ names, header, onHeader, columns, busy, e
     if (choice.startsWith("property:")) return columns.target.properties.find((property) => `property:${property.id}` === choice)?.type as PropertyType | undefined;
     return csvMergeNewType(choice)?.type as PropertyType | undefined;
   };
-  // A date names its format after a dot, as Notion's "날짜 • 전체 날짜".
+  // A date names its format after a dot.
   const typeLabel = (choice: CSVNewDatabaseChoice) => {
     const { type, dateFormat } = csvChoiceType(choice);
     if (type === "title") return t("importDialog:csvWindow.titleType");
@@ -88,7 +88,7 @@ export function CsvImportColumnsStep({ names, header, onHeader, columns, busy, e
           data-csv-header-row="true" onChange={(event) => onHeader(event.currentTarget.checked)} />
         {t("importDialog:csvWindow.firstRowHeader")}
       </label>
-      {/* Only the columns scroll, their heads with them; the buttons stay at the foot (Notion's, seen 2026-11-12). */}
+      {/* Only the columns scroll, their heads with them; the buttons stay at the foot. */}
       <div className={styles.columnsScroll} data-csv-columns-scroll="true">
         <div className={styles.columns} role="group" aria-label={t("importDialog:csvMerge.mapping")}>
           <span className={styles.columnsHead}>{t("importDialog:csvMerge.csvColumn")}</span>
@@ -128,9 +128,11 @@ function ColumnRow({ name, label, type, skipped, disabled, column, expanded, onO
   expanded: boolean;
   onOpen(anchor: PopoverRect): void;
 }) {
+  // The column's name is a button that can't be pressed: a phone's sheet keeps its
+  // type as its type button's, both 14px in their 32px boxes (phoneWindowType.ts).
   return (
     <>
-      <span className={styles.columnName} title={name}>{name}</span>
+      <span className={styles.columnName} role="button" aria-disabled="true" title={name}>{name}</span>
       <ArrowRight size="small" aria-hidden="true" className={styles.columnArrow} />
       <button type="button" className={styles.typeButton} disabled={disabled} aria-haspopup="menu" aria-expanded={expanded}
         aria-label={`${name}: ${label}`} data-csv-column={column} data-skipped={skipped ? "true" : undefined}
@@ -148,7 +150,7 @@ function ColumnRow({ name, label, type, skipped, disabled, column, expanded, onO
  * database takes; for a database's rows, "가져오지 않음" and its properties
  * under "기존 속성", its title property last with a gray "제목" tag
  * after its name, then, under a line, the new property types under "새 속성
- * 추가" (seen 2026-11-13).
+ * 추가".
  */
 type TypeAction = {
   key: string; text: string; checked: boolean; icon?: ReactNode; tag?: string;
@@ -156,9 +158,8 @@ type TypeAction = {
 };
 
 /**
- * A row's mark: every kind's own, in gray, and "가져오지 않음"'s crossed eye,
- * as Notion's type menu and its "Add new property" draw them; "새 속성 추가"
- * a plus in the words' color (seen 2026-11-13). A date's formats have none.
+ * A row's mark: every kind's own, in gray, and "가져오지 않음"'s crossed eye; "새 속성 추가"
+ * a plus in the words' color. A date's formats have none.
  */
 const typeMark = (type: PropertyType) => <span aria-hidden="true" className={styles.typeMenuMark}>
   <PropertyTypeIcon type={type} size="regular" /></span>;
@@ -203,9 +204,7 @@ function TypeMenu({ anchor, columns, column, typeLabel, onClose }: {
     items.push({ key: "new", text: t("importDialog:csvMerge.newProperty"), checked: false, submenu: "new", icon: newPropertyMark });
   }
   // The types and a database's properties are searched from a field atop
-  // them, as Notion's "속성 유형 검색…" (seen 2026-11-08, a database's
-  // 2026-11-13: "기존 속성" and "Add new property" stay while the rest are
-  // searched); the field keeps the menu's keys.
+  // them; the field keeps the menu's keys.
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const folded = query.trim().toLocaleLowerCase();
@@ -239,7 +238,7 @@ function TypeMenu({ anchor, columns, column, typeLabel, onClose }: {
         columns.onChoices(columns.choices.map((choice, index) => index === column ? value : choice)); } }))
     : columns.mode === "merge" && kind === "new"
       ? CSV_MERGE_NEW_TYPES.map((type): TypeAction => type === "date"
-        // "날짜" opens its display formats, as Notion's (seen 2026-10-05).
+        // "날짜" opens its display formats.
         ? { key: "new:date", text: localizedPropertyTypeLabel(type), checked: false, submenu: "date", icon: typeMark(type) }
         : { key: `new:${type}`, text: localizedPropertyTypeLabel(type), checked: current === `new:${type}`, icon: typeMark(type),
           choose: () => { const value: CSVMergeChoice = `new:${type}`;
@@ -251,7 +250,7 @@ function TypeMenu({ anchor, columns, column, typeLabel, onClose }: {
       choose: () => { const value: CSVMergeChoice = `new:date:${format}`;
         columns.onChoices(columns.choices.map((choice, index) => index === column ? value : choice)); } }))
     : [];
-  // Drawn over the window rather than inside its scroll, where its foot was cut (2026-11-08).
+  // Drawn over the window rather than inside its scroll, where its foot was cut.
   return createPortal(<>
     <div {...picker.menuProps} ref={ref} className={`${pickerStyles.popover} ${pickerStyles.typeMenu}`}
       style={{ ...popoverPlacementStyle(placement), width: 240 }} data-csv-type-menu={column}>

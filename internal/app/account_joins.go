@@ -13,7 +13,7 @@ import (
 
 // How each account came in by an invitation — which kind, to which
 // workspace, sent by whom, and when — kept for the server's administrator,
-// who sees it in Settings › Server › Users beside the account's devices and
+// who sees it in Server admin › Users beside the account's devices and
 // ends any of them at once, so who came in by which invitation and when is
 // plain to them. An account made without one has none.
 

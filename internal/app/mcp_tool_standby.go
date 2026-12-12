@@ -55,7 +55,7 @@ func leafenMCPStandbyInstructions(language string) string {
 		"Set it all up yourself with leafen_call: the place (PUT /admin/backups/schedule), the replica (PUT /admin/backups/replication), " +
 		"the connection code here (POST /admin/backups/standby/code) and, on the standby, joining (PUT /admin/backups/standby/join). " +
 		"Where a key, password, recovery code or the connection code goes, send \"secretsFromPerson\": true instead: Leafen shows the person " +
-		"just that — in their inbox and in " + screen("settings", "server", "serverBackups") + " or " + screen("serverStandby") +
+		"just that — in their inbox and in " + screen("serverAdmin", "serverBackups") + " or " + screen("serverStandby") +
 		", the connection code to them alone, which they paste into the join's field on the standby — and GET /person-steps/{id} tells you " +
 		"when it went through. Never ask for them in the chat and never write them down. Call leafen_standby on either server to follow. " +
 		"If the person wants a rehearsal, do it with them: on the standby, POST /admin/backups/standby/takeover (" + screen("standbyTakeOver") +

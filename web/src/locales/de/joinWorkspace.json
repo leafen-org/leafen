@@ -22,5 +22,5 @@
   "pending": "Du hast um Beitritt gebeten. Sobald ein/-e Workspace-Besitzer/-in zustimmt, erhältst du Zugang.",
   "alreadyMember": "Du bist bereits Mitglied dieses Workspaces.",
   "open": "Workspace öffnen",
-  "serverAdminSeesAll": "Die Admins dieses Servers können alles auf dem Server sehen."
+  "serverAdminSeesAll": "Die Administrator/-innen dieses Servers verwalten Konten und die Anmeldung und sichern den gesamten Server."
 }

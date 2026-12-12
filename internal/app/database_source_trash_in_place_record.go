@@ -22,8 +22,8 @@ import (
 // (deleted_database_containers.go), and their 30 days end as a source's that
 // left its database (database_source_trash_in_place_retention.go). Each
 // record keeps who sent the source there, the write's own person, which the
-// banner of a page in the trash with it names, as Notion's names whoever
-// sent its source there, not the page's last editor (page_ancestry.go); one
+// banner of a page in the trash with it names — whoever sent its source
+// there, not the page's last editor (page_ancestry.go); one
 // recorded before it kept that, or by a write that names no one, keeps none.
 
 // databaseSourcesTrashedInPlace reads the sources a database's record keeps in
@@ -187,9 +187,8 @@ func wakeTrashRetentionForReturnedSources(app core.App, containerID string) erro
 // it — the page itself, its sub-pages, a full-page database's page among
 // them, and the pages of a held database's or row's items and their pages
 // below. They are sources a person sent there before what holds them went to
-// the trash, which its restore leaves there, as Notion's restore of a
-// database leaves its data source a person trashed (seen 2026-12-06, through
-// its API and its page's banner): their time in the trash ran out meanwhile,
+// the trash, which its restore leaves there, as a person trashed them:
+// their time in the trash ran out meanwhile,
 // and kept, the trash's next cleanup took them, restored, back to the trash
 // and a hold — an inline database's block gone from its page again, a
 // full-page database's page held again. One a person deleted for good
@@ -230,10 +229,9 @@ func restartDatabaseSourcesTrashedInPlace(app core.App, workspaceID, heldID stri
 }
 
 // databaseKeepsOnlySourcesTrashedInPlace reports whether a database's own
-// sources are all kept in the trash where they stand, which Notion marks the
-// database deleted for (seen 2026-11-11: its page's Markdown tags it
-// `deleted`, its MCP fetch too, and the MCP's fetch of its page leaves it
-// out).
+// sources are all kept in the trash where they stand, which marks the
+// database deleted: its page's Markdown tags it `deleted`, its MCP fetch
+// too, and the MCP's fetch of its page leaves it out.
 func databaseKeepsOnlySourcesTrashedInPlace(app core.App, containerID string) (bool, error) {
 	var kept int
 	err := app.DB().NewQuery(`

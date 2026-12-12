@@ -7,12 +7,11 @@ import (
 
 // A person People lists as deactivated — a former guest the workspace keeps
 // (peopleFormerPeopleSQL), or someone an organization suspended — has a
-// profile like anyone's, as Notion's (seen 2026-11-15 twice, a free test
-// workspace, its guest removed): their name with "비활성화됨" under it,
+// profile like anyone's: their name with "비활성화됨" under it,
 // About, Email, Membership Type "Deactivated" and their teamspaces, no best
 // collaborators. It opened where People's row did, not "not found". Their
-// name in a mention shows no card and opens nothing (seen 2026-11-15, the
-// mention of a guest removed, before and after a reload).
+// name in a mention shows no card and opens nothing, before and after a
+// reload.
 
 const personMembershipDeactivated = "deactivated"
 

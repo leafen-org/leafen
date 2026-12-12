@@ -131,17 +131,15 @@ export const KEYBOARD_SHORTCUTS = [
     labelKey: "keyboardShortcuts:actions.copyPageLink",
     scope: "global",
     helpVisible: true,
-    // Notion's page menu names ⌘⌥L (seen 2026-10-07); a browser keeps ⌘L, which Notion's web page leaves
-    // to it (seen 2026-11-15 in Chrome, two tabs at two times: the clipboard stayed, ⌘⌥L copied the link).
-    // In Notion's Mac app the page menu names ⌘L, and ⌥⌘L is the menu bar's "현재 페이지의 이름 복사"
-    // (seen 2026-11-09); the Windows app keeps both.
+    // The page menu names ⌘⌥L; a browser keeps ⌘L for its address bar, which the web page leaves to it. In the
+    // Mac app the page menu names ⌘L, and ⌥⌘L is the menu bar's "현재 페이지의 이름 복사"; the Windows app keeps both.
     chords: [chord("l", { code: "KeyL", alt: true }), chord("l", { code: "KeyL" })],
     macAppChords: [chord("l", { code: "KeyL" })],
     browserChords: [chord("l", { code: "KeyL", alt: true })],
   },
   {
-    // The share menu of the page in front, as Notion's top bar tip names it
-    // (seen 2026-11-13: "공유" tip "⌘⇧O"; with a side peek open, the peek's).
+    // The share menu of the page in front, as the top bar's tip names it
+    // ("공유" tip "⌘⇧O"; with a side peek open, the peek's).
     id: "sharePage",
     category: "popular",
     labelKey: "keyboardShortcuts:actions.sharePage",
@@ -172,12 +170,11 @@ export const KEYBOARD_SHORTCUTS = [
     searchTermsKey: "keyboardShortcuts:searchTerms.toggleTheme",
     scope: "global",
     helpVisible: true,
-    // ⌃⇧L on a Mac too, as Notion's (toggleDarkMode, read and seen 2026-11-20); its window names ⌘⇧L.
+    // ⌃⇧L on a Mac too; its window names ⌘⇧L.
     chords: [chord("l", { code: "KeyL", shift: true }), chord("l", { code: "KeyL", ctrl: true, shift: true })],
   },
   // ⌘⇧⌥L turns this device's high contrast on, or off where it shows
-  // (contrast.ts toggleHighContrast): Notion's "고대비 모드 전환" (seen 2026-11-20),
-  // and ⌃⇧⌥L on a Mac too, as Notion's (read and seen 2026-11-20).
+  // (contrast.ts toggleHighContrast): "고대비 모드 전환", and ⌃⇧⌥L on a Mac too.
   {
     id: "toggleHighContrast",
     category: "popular",
@@ -188,7 +185,7 @@ export const KEYBOARD_SHORTCUTS = [
   },
   // The desktop app's ⌃⇧1–9 open the workspace at that place in the workspace
   // menu (useWorkspaceNumberKeys.ts); away from a Mac Alt+Shift+1–9, clear of
-  // turn-into's Ctrl+Shift, as Notion's (switchSpacesPostTabs, read 2026-11-20).
+  // turn-into's Ctrl+Shift.
   {
     id: "switchWorkspace",
     category: "popular",
@@ -239,14 +236,14 @@ export const KEYBOARD_SHORTCUTS = [
     chords: [chord("e", { code: "KeyE" })],
   },
   {
-    // ⌘⇧E turns the selected text into an inline equation in its editor, as Notion's (seen 2026-10-08).
+    // ⌘⇧E turns the selected text into an inline equation in its editor.
     id: "inlineEquation",
     category: "createStyle",
     labelKey: "keyboardShortcuts:actions.inlineEquation",
     scope: "editor",
     helpVisible: false,
     chords: [chord("e", { code: "KeyE", shift: true })],
-  },  // Notion's text menu names ⌘⌥\ for "형식 초기화" (seen 2026-10-28).
+  },  // The text menu names ⌘⌥\ for "형식 초기화".
   {
     id: "clearFormatting",
     category: "createStyle",
@@ -258,10 +255,8 @@ export const KEYBOARD_SHORTCUTS = [
   // ⌘⌥0–9 turn the caret's line, the lines words are chosen across, or the
   // chosen blocks into text, heading 1–3, a to-do, a bullet, a number, a
   // toggle, code or a page, in that order (editorInputModel.ts
-  // shortcutBlockType); Notion's shortcuts window names the first, "Cmd
-  // Option 0" (seen 2026-11-20). Away from a Mac Ctrl+Shift+0–9, as Notion's
-  // help ("cmd/ctrl + option/shift") and its code (turnIntoType: Apple
-  // command+alt, else command+shift — read 2026-11-20) give them.
+  // shortcutBlockType); the shortcuts window names the first, "Cmd Option 0".
+  // Away from a Mac Ctrl+Shift+0–9.
   {
     id: "turnInto",
     category: "createStyle",
@@ -288,13 +283,13 @@ export const KEYBOARD_SHORTCUTS = [
     helpVisible: true,
     chords: [chord("m", { code: "KeyM", shift: true })],
   },
-  // "편집 내용 제안" ⌘⇧⌥X, as Notion's block menu shows it (seen 2026-10-04).
+  // "편집 내용 제안" ⌘⇧⌥X, as the block menu shows it.
   {
     id: "suggestEdits",
     category: "createStyle",
     labelKey: "keyboardShortcuts:actions.suggestEdits",
     scope: "editor",
-    // Notion's shortcut list wasn't seen with it; the block menu shows it.
+    // The block menu shows it.
     helpVisible: false,
     chords: [chord("x", { code: "KeyX", shift: true, alt: true })],
   },
@@ -306,8 +301,8 @@ export const KEYBOARD_SHORTCUTS = [
     helpVisible: true,
     chords: [chord("u", { code: "KeyU", shift: true })],
   },
-  // Notion's menus give ⌘⌥P for presentation mode (seen 2026-10-12): from
-  // the page's title, or the slide holding the caret.
+  // The menus give ⌘⌥P for presentation mode: from the page's title, or the
+  // slide holding the caret.
   {
     id: "presentPage",
     category: "editMove",
@@ -324,8 +319,8 @@ export const KEYBOARD_SHORTCUTS = [
     helpVisible: true,
     chords: [chord("p", { code: "KeyP", shift: true })],
   },
-  // Notion's page menus show ⌘⇧R for rename (seen 2026-10-02); it opens the
-  // rename popover from a page's title.
+  // The page menus show ⌘⇧R for rename; it opens the rename popover from a
+  // page's title.
   {
     id: "renamePage",
     category: "editMove",
@@ -334,8 +329,8 @@ export const KEYBOARD_SHORTCUTS = [
     helpVisible: false,
     chords: [chord("r", { code: "KeyR", shift: true })],
   },
-  // Notion's menus show ⌘⇧↵ for "새 탭에서 열기" (seen 2026-10-10); with a
-  // menu open it opens what the menu is for in a new tab.
+  // The menus show ⌘⇧↵ for "새 탭에서 열기"; with a menu open it opens what
+  // the menu is for in a new tab.
   {
     id: "openInNewTab",
     category: "editMove",
@@ -352,8 +347,8 @@ export const KEYBOARD_SHORTCUTS = [
     helpVisible: true,
     chords: [chord("\\", { code: "Backslash" })],
   },
-  // Notion's tips name these (seen 2026-10-28): "수신함 ⌘⌥U" and, over the
-  // panel beside a page, "패널 닫기 ⌘⇧\".
+  // The tips name these: "수신함 ⌘⌥U" and, over the panel beside a page,
+  // "패널 닫기 ⌘⇧\".
   {
     id: "openInbox",
     category: "editMove",
@@ -371,7 +366,7 @@ export const KEYBOARD_SHORTCUTS = [
     chords: [chord("\\", { code: "Backslash", shift: true })],
   },
   // A database page's peek opens the row before or after it in its view
-  // (Notion's ⌃⇧K and ⌃⇧J, seen 2026-11-01).
+  // (⌃⇧K and ⌃⇧J).
   {
     id: "previousPeekPage",
     category: "editMove",
@@ -396,8 +391,8 @@ export const KEYBOARD_SHORTCUTS = [
     helpVisible: true,
     chords: [chord("p", { code: "KeyP", shift: true })],
   },
-  // Notion's block menus show these keys (seen 2026-10-01); its help gives
-  // ⌘D and Delete to selected blocks. ⌘⌃L is a Mac's key; a Windows key
+  // The block menus show these keys; ⌘D and Delete work on selected blocks.
+  // ⌘⌃L is a Mac's key; a Windows key
   // for a block's link isn't known, so there it has none.
   {
     id: "copyBlockLink",
@@ -474,8 +469,8 @@ export const KEYBOARD_SHORTCUTS = [
     helpVisible: true,
     chords: [chord("t", { code: "KeyT", alt: true })],
   },
-  // Notion's block menus show these beside their rows (seen 2026-10-11): the
-  // caption ⌘⌥M, an image's link ⌘K, full screen Space, a synced block's
+  // The block menus show these beside their rows: the caption ⌘⌥M, an
+  // image's link ⌘K, full screen Space, a synced block's
   // "동기화 모두 해제" ⌘⇧G. With the menu open, or the block selected, they do
   // the row's work (Space only with the block selected, where it doesn't
   // choose the menu's row).

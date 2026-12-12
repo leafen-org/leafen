@@ -1,12 +1,9 @@
 /**
- * A CSV column of a few names over and over, read as a select, as Notion's
- * "CSV 열 설정" reads one when no other type takes it (seen 2026-12-05, twice,
- * in fresh tabs): the rows the file's first 20 KiB hold decide, at most the
- * first hundred — the last of them as far as those bytes reach, cut off there
- * mid-row or mid-name, as Notion's window reads only so much of a file (seen
- * 2026-12-06 in its new-database and merge windows, two tabs: rows of about
- * 1.1 KB gave 19 rows, of 1.2 KB 17, rows of 1,000 Korean letters 7 — the
- * bytes, not the letters, count — and a 19 KB file all its hundred). Few
+ * A CSV column of a few names over and over, read as a select, as "CSV 열
+ * 설정" reads one when no other type takes it: the rows the file's first 20
+ * KiB hold decide, at most the first hundred — the last of them as far as
+ * those bytes reach, cut off there mid-row or mid-name, so a large file is
+ * typed at once (the bytes, not the letters, count). Few
  * differ when they number fewer than the square root of those written — 2 in
  * 5, 3 in 10, 4 in 20, 7 in 50, 9 in 100, never 10 in 100 or 3 in 9 — the
  * same in another letter case once. A column where a cell lists more than one
@@ -14,14 +11,11 @@
  * ("Red, Blue" two, the spaces around a comma aside); else, or with no cell
  * listing more, it is a select when its filled cells, each whole, are few:
  * one cell of twelve new names among a hundred of two, or a hundred cells of
- * three lists of fifteen names, is a select of whole cells (seen 2026-12-06 in
- * its new-database window, two tabs; a hundred cells of twelve such lists,
- * or each with its own second name, stay text). Notion's import of such a
- * select then fails whole ("이미 존재하는 옵션입니다"); Leafen's keeps each
- * cell as one option. Spaces at a cell's ends count as written: " Open" and
+ * three lists of fifteen names, is a select of whole cells (a hundred cells
+ * of twelve such lists, or each with its own second name, stay text); each
+ * cell is kept as one option. Spaces at a cell's ends count as written: " Open" and
  * "Open " are names of their own. A name's length doesn't count for a new
- * database, whose option keeps its name whole however long, as Notion's
- * import keeps one; a merge's new property takes no option longer than a
+ * database, whose option keeps its name whole however long; a merge's new property takes no option longer than a
  * merge's new option may be (CSV_MERGE_OPTION_NAME_MAX), so a column holding
  * one, in any row, stays text there, its words kept whole. The server reads a
  * column the same way (workspace_import_csv_options.go).
@@ -34,8 +28,8 @@ export const CSV_OPTION_SAMPLE_ROWS = 100;
 export const CSV_OPTION_SAMPLE_BYTES = 20 * 1024;
 
 /**
- * The longest name a merge's new option takes: Notion's merge fails whole
- * past it (the server's workspaceCSVMergeNewOptionNameRunes).
+ * The longest name a merge's new option takes (the server's
+ * workspaceCSVMergeNewOptionNameRunes).
  */
 export const CSV_MERGE_OPTION_NAME_MAX = 100;
 

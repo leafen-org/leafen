@@ -7,6 +7,7 @@
   "closed": "Formulář uzavřen",
   "choose": "Vybrat",
   "copyLink": "Kopírovat odkaz na formulář",
+  "embedForm": "Vložit tento formulář",
   "copyLinkFailed": "Odkaz na formulář se nepodařilo zkopírovat",
   "description": "Popis",
   "duplicateQuestion": "Duplikovat otázku",
@@ -71,7 +72,8 @@
   "questionType": "Typ otázky",
   "linkedProperty": "Zobrazit propojenou vlastnost",
   "shareForm": "Sdílet formulář",
-  "noticeWeb": "Tento formulář může vyplnit kdokoli s odkazem.",
+  "noticeWeb": "Tento formulář je veřejný, takže odpovědět může kdokoli, kdo má jeho odkaz.",
+  "publicFormCaution": "Nezadávejte do tohoto formuláře hesla ani jiné údaje, které mají zůstat tajné.",
   "noticeWorkspace": "Tento formulář mohou vyplnit pouze členové tohoto pracovního prostoru.",
   "noticeWorkspaceNamed": "Tento formulář mohou vyplnit pouze členové {{workspace}}.",
   "noticeClosed": "Tento formulář je uzavřený a nepřijímá nové odpovědi.",
@@ -130,6 +132,7 @@
   "responseCopy": "Poslat mi kopii e-mailem",
   "responseCopyPhone": "Poslat kopii",
   "responseCopySent": "Kopie byla odeslána na váš e-mail",
+  "responseCopySentTo": "Kopie byla odeslána na adresu {{address}}.",
   "responseCopyFailed": "Nepodařilo se odeslat kopii. Zkuste to znovu za chvíli.",
   "buttonColorDefault": "Výchozí",
   "buttonColors": {
@@ -144,6 +147,7 @@
     "red": "Červená"
   },
   "optionName": "Název možnosti",
+  "dragOption": "Přetažením přesunete {{name}}",
   "removeOption": "Smazat možnost",
   "optionNameNoComma": "Název možnosti nemůže obsahovat čárku.",
   "addOption": "Přidat možnost",

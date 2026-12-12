@@ -68,10 +68,10 @@ function relationPair(properties: readonly GraphProperty[], tab: PageLayoutTab) 
 
 /**
  * A tab's view settings. A two-way relation tab's pages are its view's own
- * filter, as Notion's (seen 2026-11-12): its pair "값을 포함하는 데이터 이
- * 페이지", first among its pills, which the reader changes, empties, removes
- * or moves to the advanced filter as any other, for themselves until saved
- * for everyone. A tab starts with it until its view is kept with it.
+ * filter: its pair "값을 포함하는 데이터 이 페이지", first among its pills, which the
+ * reader changes, empties, removes or moves to the advanced filter as any
+ * other, for themselves until saved for everyone. A tab starts with it
+ * until its view is kept with it.
  */
 function tabViewConfig(saved: TabView | undefined, pairId: string | undefined): Record<string, unknown> {
   const config: Record<string, unknown> = { subtasks: TAB_SUBITEMS, rowOrder: [], ...saved?.config };
@@ -84,11 +84,9 @@ function tabViewConfig(saved: TabView | undefined, pairId: string | undefined): 
 }
 
 /**
- * The environment with a just-connected source read from its own page, as
- * Notion's builder shows its pages at once (seen 2026-10-12), its view and
- * properties set as any tab's (Notion's, seen 2026-11-12: "설정 보기", the
- * timeline's "≫" and its columns' heads; a property renamed there waits with
- * the layout): their changes written to that page as the layout is applied
+ * The environment with a just-connected source read from its own page, so
+ * the builder shows its pages at once, its view and properties set as
+ * any tab's: their changes written to that page as the layout is applied
  * (usePageLayoutPropertyDraft), a board's new grouping property not made
  * before the database reads the source.
  */
@@ -175,19 +173,18 @@ function holderToRead(given: PageLayoutTabEnvironment | null, holder: PageLayout
 }
 
 /**
- * A layout tab's view, as Notion's (seen 2026-10-12): the tab's data source
- * in a view of its own — a table until its layout is changed — of the pages
- * the open page relates to through the tab's relation, or all of them. A
- * page made in it is related to the open page. Its settings change the tab
- * for every page, or the builder's draft, where its pages are a preview to
- * read (Notion's, seen 2026-11-12: in every layout); `fallback` shows while
- * the graph holds no view of the source (one the reader can't see).
+ * A layout tab's view: the tab's data source in a view of its own — a table
+ * until its layout is changed — of the pages the open page relates to
+ * through the tab's relation, or all of them. A page made in it is related
+ * to the open page. Its settings change the tab for every page, or the
+ * builder's draft, where its pages are a preview to read; `fallback` shows
+ * while the graph holds no view of the source (one the reader can't see).
  */
 export function PageLayoutTabView(props: TabViewProps) {
   const given = usePageLayoutTabEnvironment();
   const read = holderToRead(given, usePageLayoutTabHolder(), props.tab, props.rowId);
   if (!read) return <TabViewIn {...props} given={given} />;
-  // While its source is read the tabs show alone, as Notion's do for a moment.
+  // While its source is read the tabs show alone, for a moment.
   return (
     <Suspense fallback={props.title}>
       <PageLayoutTabHolderRead key={read.pageId} holder={read}>
@@ -211,9 +208,9 @@ function TabViewIn({ tab, rowId, title, mode, onSaveView, actions = null, previe
   const pairId = pair?.id;
   const view = useMemo<GraphView>(() => ({
     id: viewId, dataSourceId: tab.dataSourceId, containerId: viewId, type: tab.view?.type ?? "table",
-    // The tab chooses its pages, so sub-items show among them, flat, until set otherwise. Its
-    // order is its own, as a view made now keeps one (viewRowOrder.ts): the newest first until
-    // its pages are moved in it, whatever order its database's views keep (Notion's, seen 2026-11-12).
+    // The tab chooses its pages, so sub-items show among them, flat, until set otherwise. Its order is
+    // its own, as a view made now keeps one (viewRowOrder.ts): the newest first until its pages are
+    // moved in it, whatever order its database's views keep.
     name: tab.name ?? "", position: "a0", config: tabViewConfig(tab.view, pairId),
   }), [pairId, tab.dataSourceId, tab.name, tab.view, viewId]);
   const block = useMemo<GraphBlock>(() => ({
@@ -246,10 +243,9 @@ function TabViewIn({ tab, rowId, title, mode, onSaveView, actions = null, previe
   const filterLabel = !pair && relationProperty && databaseName
     ? { viewId, label: i18next.t("databaseView:layoutTabRelatedTo", { database: databaseName, property: relationProperty.name }) } : null;
   const linkable = mode === "page" && relation && !relation.startsWith("subitems-") && current && !environment.readOnly && environment.tableAdapter;
-  // "↗ 기존 항목 연결" by a view's "+ 새 페이지" (NewPageExtraContext), while
-  // its filters keep it to the open page, as Notion's (seen 2026-11-12: gone
-  // with "이 페이지" emptied or the filter removed); "기존 항목 연결하기" in the
-  // empty view's place while none is related.
+  // "↗ 기존 항목 연결" by a view's "+ 새 페이지" (NewPageExtraContext), while its
+  // filters keep it to the open page; "기존 항목 연결하기" in the empty view's place
+  // while none is related.
   const linkWith = (outlined: boolean) => linkable ? <PageLayoutTabLink outlined={outlined}
     rows={(graph?.rows ?? []).filter((candidate) => candidate.dataSourceId === tab.dataSourceId && candidate.id !== current.id)}
     properties={properties} related={relatedIds(current, relation)}
@@ -262,7 +258,7 @@ function TabViewIn({ tab, rowId, title, mode, onSaveView, actions = null, previe
     <PageLayoutTabModeContext.Provider value={mode}>
     <PageLayoutTabFilterContext.Provider value={filterLabel}>
     <FilterThisPageContext.Provider value={thisPage}>
-    {/* Its relation narrows its pages as a filter: none related, it says so, as Notion's (seen 2026-11-12). */}
+    {/* Its relation narrows its pages as a filter: none related, it says so. */}
     <DashboardFilteredContext.Provider value={Boolean(filterLabel)}>
     <ViewNoResultsExtraContext.Provider value={linkWith(true)}>
       <DatabaseFullPageLinkContext.Provider value={null}>

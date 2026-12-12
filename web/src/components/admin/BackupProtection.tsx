@@ -16,7 +16,7 @@ import { useCopyNotice } from "@/lib/copyNotice";
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 /**
- * The backups' protection (2026-10-18): what opens the backups — a recovery
+ * The backups' protection: what opens the backups — a recovery
  * code the server makes and shows once, a password, or both — each wrapping
  * the backups' own key, so either opens them and changing one seals nothing
  * again. A place off this computer takes no backup until one exists; a

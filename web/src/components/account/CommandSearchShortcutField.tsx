@@ -4,10 +4,10 @@ import { shortcutKeys } from "@/lib/desktopBackground";
 import { KEYBOARD_SHORTCUTS, matchesKeyboardShortcut } from "@/lib/keyboardShortcuts";
 import styles from "./CommandSearchShortcutField.module.css";
 
-// The command search's key field in 설정 › 이 컴퓨터, as Notion's app's
-// "명령어 검색 단축키" (its settings source, read 2026-11-13): a field that
-// takes the keys pressed in it — focused it empties, the keys show as they
-// are held, and letting go of them all keeps them; Esc leaves it as it was.
+// The command search's key field in 설정 › 이 컴퓨터, "명령어 검색 단축키": a
+// field that takes the keys pressed in it — focused it empties, the keys show
+// as they are held, and letting go of them all keeps them; Esc leaves it as
+// it was.
 // A key needs Option, Control or Command on a Mac (Control or Alt on
 // Windows), and one the app already uses is refused, with why under it.
 
@@ -17,7 +17,7 @@ const KEY_NAMES: Record<string, string> = {
   Equal: "=", Minus: "-", Period: ".", Quote: "'", Semicolon: ";", Slash: "/", Space: "space",
 };
 
-// The app's own keys for its tabs, which a key for the whole computer would take (Notion's list).
+// The app's own keys for its tabs, which a key for the whole computer would take.
 const TAB_KEYS_MAC = ["control+shift+tab", "control+tab", "option+command+left", "option+command+right",
   "shift+command+[", "shift+command+]", ...Array.from({ length: 9 }, (_, n) => `command+${n + 1}`)];
 const TAB_KEYS_WINDOWS = ["shift+ctrl+tab", "ctrl+tab", ...Array.from({ length: 9 }, (_, n) => `ctrl+${n + 1}`)];
@@ -68,7 +68,7 @@ function usedByApp(held: Held, mac: boolean): boolean {
 export function CommandSearchShortcutField({ value, mac, refused, onChange }: {
   value: string;
   mac: boolean;
-  /** The key the system refused, given to another app (shown as Notion's "이미 사용 중"). */
+  /** The key the system refused, given to another app (shown). */
   refused: string;
   onChange: (text: string) => void;
 }) {

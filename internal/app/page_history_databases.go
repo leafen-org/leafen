@@ -14,14 +14,14 @@ import (
 )
 
 // pageHistoryVersionDatabases lists the databases a version holds, inline
-// and full-page, in the page's order and by their names now, as Notion's
-// restore names the databases it keeps as they are (seen 2026-09-30); an
+// and full-page, in the page's order and by their names now, as the
+// restore names the databases it keeps as they are; an
 // inline one with its table at the version's time. One the page doesn't hold
-// now reads as changed, as restoring the databases brings it back (seen
-// 2026-11-25: an inline and a full-page database moved to the trash since
-// counted among the databases to restore). A linked view is named Linked:
-// Notion's restore neither counts nor names it among the databases, and
-// leaves it as it is now without them (seen twice the same day).
+// now reads as changed, as restoring the databases brings it back (an
+// inline and a full-page database moved to the trash since count among the
+// databases to restore). A linked view is named Linked: the restore
+// neither counts nor names it among the databases, and leaves it as it is
+// now without them.
 func pageHistoryVersionDatabases(
 	app core.App, pageID string, versionCursor int, at int64,
 ) ([]pageHistoryDatabaseWire, error) {
@@ -145,9 +145,9 @@ func pageHistoryVersionDatabases(
 // now as a version left it: its name, properties and views as the restore
 // reads them (pageHistoryDatabaseStatesSame), and its rows with their
 // values, so restoring it would change nothing.
-// Notion's restore asks about a page's databases only then (seen
-// 2026-11-07: no option for a version whose table is the one now, the
-// option for one whose rows read otherwise). A table with more rows than a
+// The restore asks about a page's databases only then (no option for a
+// version whose table is the one now, the option for one whose rows read
+// otherwise). A table with more rows than a
 // preview reads is not known to be the same, and counts as changed; the
 // rows now are read only as many as the version had and one more, as a
 // row past those already tells it changed.
@@ -177,9 +177,8 @@ func pageHistoryDatabaseUnchanged(
 
 // pageHistoryDatabaseMembersUnchanged is whether a database holds the sources
 // it held then, as its own and as linked tabs. One that owned a source then
-// that another database owns now reads as changed, as Notion's restore counts
-// it (seen 2026-11-30): restored, it shows that source's tabs of then again
-// (page_history_linked_source_views.go).
+// that another database owns now reads as changed: restored, it shows that
+// source's tabs of then again
 func pageHistoryDatabaseMembersUnchanged(then, now structuralBlockMetadata) bool {
 	before, readBefore := pageHistoryDatabaseContent(then)
 	after, readAfter := pageHistoryDatabaseContent(now)
@@ -191,9 +190,8 @@ func pageHistoryDatabaseMembersUnchanged(then, now structuralBlockMetadata) bool
 // owned then past its first reads now as the version left it, as the first
 // is read (pageHistoryDatabaseUnchanged): its name, properties and views, and
 // its rows with their values, from its table then (Sources). A restore with
-// the databases takes every source's rows back, and Notion's restore counts a
-// database whose second source alone had a row renamed since among those it
-// restores (seen 2026-11-30).
+// the databases takes every source's rows back, so a database whose second
+// source alone had a row renamed since counts among those it restores.
 func pageHistoryDatabaseOtherSourcesUnchanged(
 	app core.App, entry structuralBlockMetadata, database pageHistoryDatabaseWire,
 	thenStates, nowStates map[string]pageHistoryDatabaseState, at int64,
@@ -297,9 +295,8 @@ func pageHistoryDatabaseOf(
 
 // pageHistoryDatabaseViews names a database block's view tabs now in their
 // order, each with the source it shows, which a full-page database's preview
-// shows over its table as Notion's does (seen 2026-11-05), and an inline one
-// of several sources or views over the table of the tab chosen (seen
-// 2026-11-30): those of a version that kept none of the block's
+// shows over its table, and an inline one of several sources or views over
+// the table of the tab chosen: those of a version that kept none of the block's
 // (pageHistoryVersionViews).
 func pageHistoryDatabaseViews(app core.App, blockID string) ([]pageHistoryDatabaseViewWire, error) {
 	stored := []struct {
@@ -357,13 +354,13 @@ func pageHistoryViewPropertyWidths(config string) map[string]float64 {
 // its rows out, which a version's preview draws it by as the view draws it:
 // a list's, a board's, a gallery's, a calendar's and a timeline's shown
 // properties and their order; a board's grouping and its groups' order,
-// those it hides and how a date's or a number's groups run; the dates a
+// those it hides or keeps shown and how a date's or a number's groups run; the dates a
 // calendar or a timeline places its rows by and how it shows them; its
 // cards' size and preview and its columns' colors; and the rows it keeps and
 // their order, its filters and sorts. Anything else it keeps stays out.
 var pageHistoryViewDisplayKeys = []string{
 	"visibleProperties", "hiddenProperties", "propertyOrder", "notionViewId", "notionPropertySettings",
-	"groupBy", "groupByMode", "hiddenGroups", "groupSort", "groupOrder", "keptGroups", "hideEmptyGroups", "noValueAt",
+	"groupBy", "groupByMode", "hiddenGroups", "shownGroups", "groupSort", "groupOrder", "keptGroups", "hideEmptyGroups", "noValueAt",
 	"dateGroupBy", "startDayOfWeek", "textGroupBy", "numberGroupBy", "numberGroupRange",
 	"boardColumnColors", "cardSize", "cardLayout", "showPageIcons", "wrap", "coverProperty",
 	"calendarBy", "showWeekends", "calendarWrapTitles", "timelineBy", "timelineEndBy", "timelineZoom",

@@ -8,7 +8,7 @@ import styles from "./MyTaskPersonalDatabaseDialog.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
 /**
- * "개인 작업 데이터베이스 이름 지정", as Notion's (seen 2026-11-05 at 1800 wide):
+ * "개인 작업 데이터베이스 이름 지정":
  * a centered 380 wide window with a name, a blue "데이터베이스 생성" that does
  * nothing until it has one, and "취소".
  */

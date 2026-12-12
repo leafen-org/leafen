@@ -1,12 +1,9 @@
-// When the dark tip comes and goes, as Notion's (its tooltip in Chrome at 1440,
-// 2026-11-18, the top bar, the sidebar, a side peek's head, a database's
-// toolbar and a block's handles, beside its code): the pointer resting on a
-// control shows the tip once a wait has passed — 150 ms, 300 on a block's
-// or a row's "⋮⋮" and "+", 400 on a page's "⋯" — and a tip comes in and
-// goes out over 50 ms. Leaving the control or a key takes the tip at once,
-// and so does a press, which also drops a wait not yet over (Notion's tip
-// closes on the mouse going down, every one); the next control waits its own
-// time again: a tip just up
+// When the dark tip comes and goes: the pointer resting on a control shows
+// the tip once a wait has passed — 150 ms, 300 on a block's or a row's "⋮⋮"
+// and "+", 400 on a page's "⋯" — and a tip comes in and goes out over 50 ms.
+// Leaving the control or a key takes the tip at once, and so does a press,
+// which also drops a wait not yet over (every tip closes on the mouse going
+// down); the next control waits its own time again: a tip just up
 // does not hurry the next. A handle's tip stays 500 ms after the pointer
 // leaves the handle while the handle stays (onto the block's words, or to its
 // "+"), and goes with the handle at once. The keyboard's focus shows a tip
@@ -17,16 +14,14 @@ import styles from "@/components/IconTipButton.module.css";
 import { touchScreen } from "./screenKind";
 
 /** How long the pointer rests on each kind of control before its tip shows. */
-// A dimmed menu row's reason waits about 0.18 s, as Notion's on a teamspace
-// "…" (seen 2026-11-11; dimmedRowTips.ts).
+// A dimmed menu row's reason waits about 0.18 s (a teamspace "…";
+// dimmedRowTips.ts).
 export const TIP_WAIT = { none: 0, control: 150, handle: 300, pageMenu: 400, row: 180 } as const;
 export type TipWait = keyof typeof TIP_WAIT;
 
 // The places whose tips wait other than 150 ms where their controls aren't
-// marked `data-tip-wait` themselves, one table. Notion's code gives some 47
-// tips no wait at all; measured in Chrome (2026-11-18, two workspaces' inbox
-// at 1440, 38–50 ms from the pointer coming to the tip drawn, its drawing
-// alone) are the inbox panel's head: pin, close and filter.
+// marked `data-tip-wait` themselves, one table. Some tips show with no wait
+// at all: the inbox panel's head, its pin, close and filter.
 const TIP_WAIT_PLACES: ReadonlyArray<readonly [string, TipWait]> = [
   ["[data-inbox-pin], [data-inbox-close], [data-inbox-filter], [data-inbox-settings]", "none"],
 ];
@@ -36,7 +31,7 @@ const TIP_WAIT_PLACES: ReadonlyArray<readonly [string, TipWait]> = [
  * screen, where a tap sends the mouse's enter after its press and the tip
  * then stayed over what the tap opened (a view tab's over its menu on an
  * iPad, a property's name over its sheet on a phone). A touch screen has no
- * pointer to rest, and no tip, as Notion's phone and iPad. A button's own
+ * pointer to rest, and no tip. A button's own
  * tip tells a finger from the pointer's kind itself (IconTipButton).
  */
 export function mouseBringsTips() {
@@ -59,14 +54,14 @@ export function tipWaitOf(control: Element) {
 
 /**
  * A press anywhere takes the tip of a component that draws its own while
- * `armed` (shown, or its wait running), as Notion's goes as the mouse goes
- * down: `hide` takes it and drops the wait. With its `control`, a move of the
+ * `armed` (shown, or its wait running), as the mouse goes down: `hide` takes
+ * it and drops the wait. With its `control`, a move of the
  * pointer found off it takes the tip as leaving it does: a control moved or
  * drawn again under a resting pointer gets no leave from the browser, and its
  * tip stayed on through presses elsewhere (2026-11-24: a list's value passed
  * under the pointer as a dragged row was dropped kept its "Due"). A key
- * leaves a card value's name up while the pointer rests on it, as Notion's
- * (seen 2026-11-24: "S" under a list row's value through Shift and Escape).
+ * leaves a card value's name up while the pointer rests on it ("S" under a
+ * list row's value through Shift and Escape).
  */
 export function useTipPress(armed: boolean, hide: () => void, control?: () => Element | null | undefined) {
   const latest = useRef({ hide, control });
@@ -117,7 +112,7 @@ function shownInFull(control: HTMLElement | null | undefined) {
  * A tip's own clock for a component that draws its tip itself: `rest` shows
  * it once the pointer has rested the wait, `leave` takes it now — or, on a
  * handle, after its stay, and at once with no fade if the handle itself goes
- * from sight meanwhile, as Notion's goes with its handle — and `stop` drops
+ * from sight meanwhile, going with its handle — and `stop` drops
  * what is running.
  */
 export function useTipClock(kind: TipWait = "control") {

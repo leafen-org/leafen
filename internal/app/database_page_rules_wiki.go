@@ -5,9 +5,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A wiki takes no new page-level rule, as Notion's offers none (its share
-// window's advanced part has no page-level section, seen in a Business
-// workspace in two tabs), nor does Leafen's wiki share window: a rule naming
+// A wiki takes no new page-level rule (its share window's advanced part
+// has no page-level section): a rule naming
 // a wiki's own data source is refused, through the API and an agent's
 // leafen_call alike, with the way that does give the wiki's pages to people.
 // A rule given before this was refused stays — taking it away would change who

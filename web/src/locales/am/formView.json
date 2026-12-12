@@ -7,6 +7,7 @@
   "closed": "ቅጹ ተዘግቷል",
   "choose": "ይምረጡ",
   "copyLink": "የቅጽ አገናኝ ቅዳ",
+  "embedForm": "ይህን ቅጽ አስገባ",
   "copyLinkFailed": "የቅጹን አገናኝ መቅዳት አልተቻለም",
   "description": "መግለጫ",
   "duplicateQuestion": "ጥያቄን ይድገሙ",
@@ -67,7 +68,8 @@
   "questionType": "የጥያቄ አይነት",
   "linkedProperty": "የተገናኘውን ንብረት ይመልከቱ",
   "shareForm": "ቅጽ ያጋሩ",
-  "noticeWeb": "አገናኙ ያለው ማንኛውም ሰው ይህን ቅጽ መሙላት ይችላል።",
+  "noticeWeb": "ይህ ቅጽ ለሁሉም ክፍት ነው፣ ስለዚህ አገናኙን ያዘ ማንኛውም ሰው ምላሽ መስጠት ይችላል።",
+  "publicFormCaution": "የይለፍ ቃላትን ወይም ሚስጥር አድርገው የሚያስቀምጡትን ሌላ ማንኛውንም ነገር በዚህ ቅጽ ውስጥ አያስገቡ።",
   "noticeWorkspace": "የዚህ የስራ ቦታ አባላት ብቻ ይህን ቅጽ መሙላት ይችላሉ።",
   "noticeWorkspaceNamed": "ይህ ቅጽ ለ{{workspace}} አባላት ብቻ ክፍት ነው።",
   "noticeClosed": "ይህ ቅጽ ተዘግቷል፤ አዲስ ምላሽ አይቀበልም።",
@@ -118,6 +120,7 @@
   "responseCopy": "ቅጂውን በኢሜይል ይላኩልኝ",
   "responseCopyPhone": "ቅጂ ይላኩ",
   "responseCopySent": "ቅጂ ወደ ኢሜይልዎ ተልኳል።",
+  "responseCopySentTo": "አንድ ቅጂ ወደ {{address}} ተልኳል።",
   "responseCopyFailed": "ቅጂውን መላክ አልተቻለም። ከጥቂት ጊዜ በኋላ እንደገና ይሞክሩ።",
   "buttonColorDefault": "ነባሪ",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "ቀይ"
   },
   "optionName": "የአማራጭ ስም",
+  "dragOption": "{{name}}ን ለማንቀሳቀስ ይጎትቱ",
   "removeOption": "አማራጭ ሰርዝ",
   "optionNameNoComma": "የአማራጭ ስም ነጠላ ሰረዝ ሊኖረው አይችልም።",
   "addOption": "አማራጭ አክል",

@@ -7,13 +7,12 @@ export type EmptyRowMarkKind = "image" | "video" | "audio" | "file" | "pdf" | "b
 
 /**
  * The mark in an empty block's row (BlockEmptyPopover's 25px box), one place
- * for every empty block. Notion draws there the block's own 20px mark a
- * quarter larger, its lines with it (seen 2026-11-20 in Chrome at 1440, dpr 1:
- * the photo 19.13×14.75 from 2.94, 5.13 of the box, its "/" menu photo
- * 15.25×11.75 from 2.38, 4.13 at 20px; the play, bookmark, waveform, page with
- * an arrow up, PDF, globe and TeX marks the same way). So each is a mark on
- * the whole 20-unit box, at Notion's measure, drawn at its 20px size here and
- * at 25px by the row's box.
+ * for every empty block: the block's own 20px mark a quarter larger, its
+ * lines with it (the photo 19.13×14.75 from 2.94, 5.13 of the box, its "/"
+ * menu photo 15.25×11.75 from 2.38, 4.13 at 20px; the play, bookmark,
+ * waveform, page with an arrow up, PDF, globe and TeX marks the same way).
+ * So each is a mark on the whole 20-unit box, drawn at its 20px size here
+ * and at 25px by the row's box.
  */
 export function emptyRowMark(kind: EmptyRowMarkKind): ReactNode {
   switch (kind) {

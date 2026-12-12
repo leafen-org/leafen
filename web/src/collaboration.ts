@@ -43,7 +43,6 @@ import type { Session } from "./types";
 import { DLP_REFUSED_CLOSE_CODE, dlpRefusedLine, holdDLPRefusedText } from "./lib/dlpHeldText";
 import { holdTextBehindBlockChanges } from "./lib/textBehindBlockChanges";
 import { followRoomOwnText } from "./lib/roomOwnTextUnsynced";
-import { holdPageTextOpen } from "./lib/pageTextOpenLock";
 import { serverLacks } from "./lib/serverTextLacks";
 import { useRefusedTextLetGo, type RefusedEditsHeard } from "./lib/refusedTextLetGo";
 import { subscribeSessionGenerationReset } from "./lib/sessionGeneration";
@@ -92,7 +91,7 @@ async function copyOutdated(session: Session, pageId: string, doc: Y.Doc): Promi
   const outdated = await copyMentionsOutdated(session, pageId, doc);
   if (!outdated) return outdated;
   try {
-    const edited = (await listYgoRecoveryLocalEdits(session.user.id)).find((page) => page.pageId === pageId)?.updates ?? [];
+    const edited = (await listYgoRecoveryLocalEdits(session.user.id, { pageId }))[0]?.updates ?? [];
     return edited.length === 0 || !(await serverLacks(session, pageId, Y.mergeUpdates(edited)));
   } catch {
     return null;
@@ -222,8 +221,6 @@ export function usePageCollaboration(
 
     let disposed = false;
     const signIn = () => (signedIn.current?.user.id === session.user.id ? signedIn.current : session);
-    // Its text goes through its room here, not in the background (lib/keptPageTextSend.ts).
-    const letTextGo = holdPageTextOpen(session.user.id, pageId);
     const roomWait = new AbortController();
     let stopAsking = () => {};
     let provider: WebsocketProvider | null = null;
@@ -262,7 +259,8 @@ export function usePageCollaboration(
       refreshPresence(undefined, true);
       if (!disposed) setCollaborationState(failure);
     };
-    const { recovery, scheduleCompaction, stop: stopCompaction } = keepPageCopy(session.user.id, pageId, reportRecoveryFailure);
+    const { recovery, scheduleCompaction, stop: stopCompaction, held: textHeld, letTextGo } = keepPageCopy(session.user.id, pageId, reportRecoveryFailure, {
+      signIn, room: () => provider, signal: roomWait.signal, take: (update) => { if (!disposed) Y.applyUpdate(ydoc, update, recoveryOrigin); } });
     setCollaborationState(nextCollaborationState("loading"));
 
     // The room's updates are kept as they come, this tab's own text as it goes (lib/collaborationRecovery.ts).
@@ -294,10 +292,10 @@ export function usePageCollaboration(
         method: "POST", body: new Uint8Array([0]) as BodyInit,
         headers: { "content-type": "application/octet-stream" }, signal: wordsAhead.signal,
       }).then(async (response) => new Uint8Array(await response.arrayBuffer())))).catch(() => null);
-    void opened.then(() => ahead ? undefined : tryingRecoveryAgain(() => replayYgoRecoveryUpdates(session.user.id, pageId, (update) => {
+    void opened.then(() => ahead ? ahead.compactable : tryingRecoveryAgain(() => replayYgoRecoveryUpdates(session.user.id, pageId, (update) => {
       fromCopy = true;
       Y.applyUpdate(ydoc, update, recoveryOrigin);
-    }), (delayMs) => new Promise((resolve) => { window.setTimeout(resolve, delayMs); }))).then(() => {
+    }), (delayMs) => new Promise((resolve) => { window.setTimeout(resolve, delayMs); }))).then((compactable) => {
       if (disposed) return;
       // A copy whose mentions stand otherwise to the reader now is let go and
       // the page opens again from the server's, unless it holds edits the
@@ -468,7 +466,7 @@ export function usePageCollaboration(
       });
       provider.on("sync", (synced: boolean) => {
         if (!disposed && synced) {
-          readCopy();
+          readCopy(); textHeld.synced(); // and whether the server holds this device's text (lib/roomTextHeld.ts)
           // Back after being away, what the person may do is read again: the
           // server refuses text written while their access turned read-only,
           // which the page then lets go and says so (2026-10-16: the tab
@@ -521,7 +519,7 @@ export function usePageCollaboration(
         if (!disposed && !serverWasRestored(session.user.id)) provider?.connect();
       });
       stopOnRestore = onServerRestored(session.user.id, () => provider?.disconnect());
-      scheduleCompaction();
+      if (compactable !== false) scheduleCompaction(); // A copy read as compact as it gets isn't read again for that.
     }).catch((error) => {
       const failure = collaborationRecoveryFailure(error, "browser_recovery_replay");
       if (!disposed) {
@@ -557,7 +555,7 @@ export function usePageCollaboration(
       forgetTextDocument();
       provider?.destroy();
       ydoc.destroy();
-      void closing.current.catch(() => undefined).then(letTextGo);
+      void closing.current.catch(() => undefined).then(() => { letTextGo(); textHeld.left(); });
     };
     // The session is read through signedIn: its token alone changing is followed below.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -3,10 +3,10 @@ package app
 import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // A synced copy showing a page's body (synced_block_page_original.go) is
-// exported as a link to that page where it stands, as Notion's export writes
-// one (seen 2026-11-27, Markdown & CSV twice: "[title](path)", the page's
-// file when the export holds it and its address otherwise; HTML once: the
-// page link's figure, named by the page), not the page's blocks.
+// exported as a link to that page where it stands (Markdown & CSV
+// "[title](path)", the page's file when the export holds it and its
+// address otherwise; HTML the page link's figure, named by the page), not
+// the page's blocks.
 
 // syncedPageLinkBlock is the page link a copy of a page's body exports as.
 func syncedPageLinkBlock(block *workspaceExportDocBlock, pageID string) *workspaceExportDocBlock {

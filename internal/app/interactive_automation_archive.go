@@ -11,8 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A run's "페이지 보관하기…", as Notion's (seen 2026-11-15 in a database's
-// automation and a page's button): the pages its target names — the page
+// A run's "페이지 보관하기…", in a database's automation and a page's
+// button alike: the pages its target names — the page
 // that set it off, the row whose button was pressed, or a database's pages
 // its filter matches — are archived, each by its own archive state
 // (database_row_page_archive.go). An archived page leaves its database's
@@ -193,8 +193,7 @@ func noteInteractiveAutomationUndoArchives(progress *interactiveAutomationProgre
 
 // restoreInteractiveAutomationArchives takes back the archives of a button's
 // run: each row it archived that is archived still comes back to its views.
-// Notion's notice offers "실행 취소" after an archive too (seen 2026-11-15),
-// though the row stayed archived there once.
+// The notice offers "실행 취소" after an archive too.
 func restoreInteractiveAutomationArchives(app core.App, authorization pageAuthorization, progress *interactiveAutomationProgress) error {
 	if progress == nil || len(progress.UndoArchives) == 0 {
 		return nil

@@ -9,8 +9,8 @@ import type { Page, Session } from "@/types";
 // "실행 취소" putting it back, a wiki's page moved out — leaves the list at
 // the press. The open one stays drawn as it was while the server moves it,
 // and once it is a row opens as that row's page, read first so it draws at
-// once (rowPageHandoff.ts), as Notion's open page turns into its row's page
-// (seen 2026-11-14). Its leaving the list is no access taken away
+// once (rowPageHandoff.ts), so the open page turns into its row's page in
+// place. Its leaving the list is no access taken away
 // (2026-11-14: the open page said "이 페이지에 대한 사용 권한 없음" until
 // reloaded, AuthenticatedProductRoute's PageProblem). Refused, it is back in
 // the list as it was. One moved into a database in another tab or by someone

@@ -1,5 +1,5 @@
 // Evernote notebooks from their ENEX export (a notebook's "Export notebook…"
-// as ENEX) as a Leafen bundle, as Notion's Evernote import makes them: each
+// as ENEX) as a Leafen bundle: each
 // notebook a database — its notes rows with their tags, when each was made
 // and changed and where a clipped one came from — under one "Evernote" page,
 // each note's ENML its row's page, its pictures and files from the export,

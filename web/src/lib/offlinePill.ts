@@ -1,10 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
 
 /**
- * A lost connection says so where Notion's does: "오프라인" at the head of the
- * top bar's right side, its tip telling what waits to be sent, and a
- * struck-out cloud after the workspace's name in the sidebar (seen
- * 2026-11-14, 1440 dark; a phone's bar has none, its drawer the cloud), the
+ * A lost connection says so where the person looks: "오프라인" at the head of
+ * the top bar's right side, its tip telling what waits to be sent, and a
+ * struck-out cloud after the workspace's name in the sidebar (a phone's bar
+ * has none, its drawer the cloud), the
  * toasts at the window's foot clear of them. The connection's state has one
  * owner, SyncStatusBadge, which publishes here what they show; while neither
  * the bar's word nor an open phone drawer shows it, its notice at the
@@ -21,6 +21,12 @@ export interface OfflinePill {
    * the connection coming back here, and the tips say so as the band does.
    */
   addressGone: boolean;
+  /**
+   * The page's text waits here for a term the organization blocks, its
+   * connection holding (lib/dlpHeldText.ts): the start of the line that
+   * holds it, which the words name; pressed, it says the page's notice again.
+   */
+  held?: { line: string };
   retrying: boolean;
   retry: () => void;
 }

@@ -5,8 +5,8 @@ import (
 	"time"
 )
 
-// "Only when dates overlap" reads a task's dates to the minute, as Notion's
-// does (seen 2026-11-21 in several tabs, both ways along a link): a task
+// "Only when dates overlap" reads a task's dates to the minute, both ways
+// along a link: a task
 // overlaps the one it follows when it starts no later than that one ends. A
 // day alone is its first moment, not the whole day, read on the clock of the
 // time it is compared with, so a task that starts at 09:00 on the day its

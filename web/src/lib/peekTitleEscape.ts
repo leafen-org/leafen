@@ -6,18 +6,18 @@ import { holdsNothingYet } from "./pageTitleFocus";
 const BODY_BEING_READ = '[data-row-page-body-reading], [aria-busy="true"][data-loading="true"]';
 const PEEKS = "[data-row-peek-panel], [data-page-peek]";
 // A peek's page or row title, or a full-page linked database's name there (InlineDatabasePageTitle), whose
-// Escape closes its side peek as a page's does (Notion's, seen 2026-12-07 in Chrome, in two tabs).
+// Escape closes its side peek as a page's does.
 const PEEK_TITLES = "[data-page-title-editor], [data-row-page-title], [data-inline-database-page-name]";
 
 /**
- * Escape in a peek's page title closes the peek, as Notion's does (seen
- * 2026-11-01, a new page's center peek closed with the caret in its title,
- * and a new database template's window with what was typed in its title kept).
+ * Escape in a peek's page title closes the peek (a new page's center peek
+ * closed with the caret in its title, and a new database template's window
+ * with what was typed in its title kept).
  * The title's ProseMirror keeps every Escape to itself (prosemirror-view's
  * captureKeyDown), so the peek's layer never sees one from there. So does an
  * Escape pressed while the peek's page is still being read, before anything
  * is typed for the title its opening gives the caret (caretOnceAnswered),
- * as Notion's closes while it opens: held for that title, it closed the peek
+ * so it closes while it opens: held for that title, it closed the peek
  * only once the page was read (2026-11-22: 5 s away, a row's side peek stayed
  * open after its "열기" and Escape, and the name typed after the table's
  * "+ 새 페이지" went to the row it showed). Typed after letters, it goes to
@@ -67,12 +67,10 @@ export function usePeekTitleEscape(panelRef: RefObject<HTMLElement | null>, enab
 
 /**
  * Escape with the keyboard's focus ring on a control of a peek — its bar's
- * "»", "⤢", "공유", "☆" and "⋯", or a property's name — keeps the peek, as
- * Notion's does (measured 2026-11-16 in Chrome at 1440, a side peek, with no
- * script before the key: each focused by Shift+Tab or by Escape closing the
- * menu it opened, ringed, and Escape left the peek and the ring as they were;
- * seen once before in a template's center peek). A control pressed with the
- * mouse shows no ring and Escape closes the peek, as there (☆ pressed, then
+ * "»", "⤢", "공유", "☆" and "⋯", or a property's name — keeps the peek and
+ * the ring as they were, as the keys are at work there (each focused by
+ * Shift+Tab or by Escape closing the menu it opened). A control pressed with
+ * the mouse shows no ring and Escape closes the peek (☆ pressed, then
  * Escape); so does Escape from the title, the text or a value just edited.
  * The ring is read as the key comes down, before the key itself rings the
  * pressed control (Chrome's :focus-visible, lastPress's `data-key-focus`).

@@ -70,10 +70,8 @@ func stampNotionImportedAuthors(
 		INSERT INTO {{leafen_notion_imported_authors}}
 			([[page_id]], [[workspace_id]], [[created_source]], [[edited_source]], [[edited_at]])
 		SELECT {:pageId}, {:workspaceId},
-			CASE WHEN EXISTS (SELECT 1 FROM {{leafen_notion_imported_people}}
-				WHERE [[workspace_id]] = {:workspaceId} AND [[source_id]] = {:created}) THEN {:created} ELSE '' END,
-			CASE WHEN EXISTS (SELECT 1 FROM {{leafen_notion_imported_people}}
-				WHERE [[workspace_id]] = {:workspaceId} AND [[source_id]] = {:edited}) THEN {:edited} ELSE '' END,
+			CASE WHEN ` + keptNameSQL("created") + ` THEN {:created} ELSE '' END,
+			CASE WHEN ` + keptNameSQL("edited") + ` THEN {:edited} ELSE '' END,
 			{:editedAt}
 		WHERE TRUE
 		ON CONFLICT ([[page_id]]) DO UPDATE SET [[created_source]] = excluded.[[created_source]],

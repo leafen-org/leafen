@@ -79,7 +79,8 @@ var searchTextBlockTypesJSON = func() string {
 
 // drainWorkspaceSearchProjection settles up to a window of a workspace's
 // waiting pages: how many it settled, and whether more than a window
-// waited. A page changed again while it was read is left for the next turn.
+// waited. A page changed again while it was read is written as it was read
+// and left waiting for its next turn (settleSearchPageProjections).
 //
 // The pages are read first, then settled together, a short write at a time
 // (workspaceSearchSettleBudget): one write for each page waited for the one
@@ -161,8 +162,10 @@ func drainWorkspaceSearchProjection(app core.App, workspaceID string, background
 			// Its chunks a short write at a time (workspace_search_settle_turns.go).
 			err = prepareSearchPageChunks(app, projection, background)
 		}
-		// The page waits by what reading and writing it took.
-		searchProjectionPace.made(dirtyItem.PageID, began, time.Now())
+		// The page waits by what reading and writing it took, not by the
+		// Korean dictionary it waited for, read once for the server.
+		now := time.Now()
+		searchProjectionPace.made(dirtyItem.PageID, began.Add(searchKoreanReadingWithin(began, now)), now)
 		if err != nil {
 			if failed == nil {
 				failed = err
@@ -195,7 +198,7 @@ type searchSettleItem struct {
 }
 
 // keepSearchPageMemos keeps again what long pages were made from, once their
-// entries are written; one passed over, changed again since, is made whole.
+// entries are written; one passed over is made whole.
 func keepSearchPageMemos(items []searchSettleItem) {
 	for _, item := range items {
 		if item.settled && item.projection.memo != nil {
@@ -207,7 +210,14 @@ func keepSearchPageMemos(items []searchSettleItem) {
 
 // settleSearchPageProjections writes read pages into the index, as many as
 // fit one write: how many it went through and how many of them it settled.
-// A page changed again since it was read is passed over, left waiting.
+// A page changed again since it was read is written as it was read all the
+// same and left waiting, made again on its next turn: one written to more
+// often than reading it takes would otherwise never be, its index as it was
+// for as long as the writing went on. A workspace's pages are settled one
+// turn at a time, under its stripe (workspaceSearchStripe), so nothing newer
+// than what was read is in the index to be overwritten. One read as deleted,
+// or no longer waiting in its workspace (settled already, deleted, moved
+// away), is passed over.
 func settleSearchPageProjections(app core.App, items []searchSettleItem) (int, int, error) {
 	done, settled := 0, 0
 	written := []int{}
@@ -226,11 +236,22 @@ func settleSearchPageProjections(app core.App, items []searchSettleItem) (int, i
 			if err != nil {
 				return err
 			}
-			if affected, err := current.RowsAffected(); err != nil || affected != 1 {
-				if err != nil {
+			affected, err := current.RowsAffected()
+			if err != nil {
+				return err
+			}
+			waiting := affected != 1
+			if waiting {
+				changed := 0
+				if err := txApp.DB().NewQuery(`
+					SELECT EXISTS (SELECT 1 FROM {{leafen_search_dirty}}
+						WHERE [[page_id]] = {:pageId} AND [[workspace_id]] = {:workspaceId} AND [[version]] > {:version})
+				`).Bind(dbx.Params{"pageId": item.dirty.PageID, "workspaceId": item.dirty.WorkspaceID, "version": item.dirty.Version}).Row(&changed); err != nil {
 					return err
 				}
-				continue
+				if changed == 0 || item.projection.Deleted {
+					continue
+				}
 			}
 			// The page's own row; its chunks change with what changed.
 			moreFTSRows, err := deleteWorkspaceSearchFTSPageRow(txApp, item.projection.PageID)
@@ -273,7 +294,9 @@ func settleSearchPageProjections(app core.App, items []searchSettleItem) (int, i
 					}
 				}
 			}
-			settled++
+			if !waiting {
+				settled++
+			}
 			written = append(written, done-1)
 			workspaces[item.dirty.WorkspaceID] = true
 		}

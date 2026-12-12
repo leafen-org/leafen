@@ -1,23 +1,23 @@
-/* Sprints' setup, as Notion's (seen 2026-11-02): a 12px grey line, the
-   picture, "다음 팀스페이스에도 추가해 드립니다." in 14px grey, then what is
-   added — its mark and name in 14px/600 before its line — over "스프린트 켜기". */
+/* Sprints' setup: a 12px grey line, the picture, "다음 팀스페이스에도 추가해
+   드립니다." in 14px grey, then what is added — its mark and name in
+   14px/600 before its line — over "스프린트 켜기". */
 .sprintLead {
   color: var(--text-secondary);
   font-size: 12px;
 }
 
-/* When the next sprint starts, over the settings: 12px on the soft ground,
-   12 and 16 in, 4 wider than the rows at each side (Notion's, 2026-11-03). */
+/* When the next sprint starts, over the settings: 12px on the soft ground, 12
+   and 16 in, 4 wider than the rows' column at each side, right under the head. */
 div > p.sprintNext.sprintNext {
-  margin: 1px -4px 0;
+  margin: 0 -4px;
   padding: 12px 16px;
   border-radius: 6px;
   background: var(--bg-soft);
 }
 
-/* Over its own words' place (`.body > p`), as Notion's (seen 2026-11-22 at 1440 dark, dpr 1, two tabs): "다음 팀스페이스에도
-   추가해 드립니다." 14px on 21 lines in grey 17 under the picture, then each added thing 8 apart — its 20px mark in the
-   faint icon colour 1 down, its name in the text colour and weight 600, its line grey, 8 after the mark. */
+/* Over its own words' place (`.body > p`): "다음 팀스페이스에도 추가해 드립니다." 14px on 21 lines in grey 17 under the picture,
+   then each added thing 8 apart — its 20px mark in the faint icon colour 1 down, its name in the text colour and
+   weight 600, its line grey, 8 after the mark. */
 .sprintAdds.sprintAdds {
   margin-block: 9px 0;
   margin-inline: 0;
@@ -46,7 +46,7 @@ div > p.sprintNext.sprintNext {
 }
 
 /* "스프린트 켜기": in a popover in its foot (panelHead.tsx PanelFoot), the body then ending 12 under the last added thing
-   (its 8 and this 4) as Notion's scrolling part does; in place, 16 under it (seen 2026-11-22 at 1440 dark, dpr 1). */
+   (its 8 and this 4); in place, 16 under it. */
 .footedBody {
   margin-bottom: 4px;
 }
@@ -59,8 +59,8 @@ div > p.sprintNext.sprintNext {
   margin-top: 0;
 }
 
-/* Leafen's own picture of a sprint board (Notion's is its own drawing), in Notion's box: the column's width at 258 by
-   113.625, 16 under the line over it (seen 2026-11-22 at 1440 dark, dpr 1). */
+/* Leafen's own picture of a sprint board, in a box the column's width at 258 by 113.625, 16 under the line over
+   it. */
 .sprintPicture {
   display: grid;
   grid-template-rows: auto 1fr;
@@ -93,40 +93,81 @@ div > p.sprintNext.sprintNext {
   box-shadow: 0 0 0 1px var(--border-subtle);
 }
 
-/* "자동화 스프린트" between two lines in the panel's text column, as
-   Notion's (seen 2026-11-08, from the rows' middles: a line 19 under
-   "미완료 작업", the name 16 under it, its note's two 17px lines 19 under
-   the name, the next line 18 under the note, "스프린트 끄기" 17 under it). Its
-   mark and name stand in the setting rows' columns (11 and 37). */
+/* On the desktop the settings are a menu's rows: 4 in from the panel's edges, 28 high and 1 apart, each its 20px mark 8
+   in, its name 8 past it, its value 6 before a 16px "›" 8 from its end; 8 under the note over them. A phone's sheet
+   draws its own. */
+.sprintRows.sprintRows:not(:global([data-phone-settings]) *) {
+  margin: 0 -12px -1px;
+}
+
+.sprintRows:not(:global([data-phone-settings]) *) [data-property-setting-row] > svg:last-child {
+  width: 16px;
+  height: 16px;
+  margin-inline-start: -2px;
+}
+
+/* A line 12 in from the panel's edges, 4 under the row over it and 4 over the next. */
 .sprintLine {
-  margin: 0 0 -5px;
+  margin: -4px;
   border: 0;
   border-top: 1px solid var(--border-default);
 }
 
-/* Under the setting rows, "이 보기에서 스프린트 관리" and "스프린트 끄기"
-   keep their columns too (Notion's sprints; its sub-items panel, with no
-   setting rows above, keeps 8 and 32). */
-.sprintRow.sprintRow {
-  gap: 10px;
-  margin-inline: -7px -9px;
-  padding-inline-start: 11px;
+/* "자동화 스프린트" a row as the others, its 14px name and its 12px grey line under it on 16.8 lines 2 apart, 4 over
+   and under; its 20px mark 1 under the name's top, the switch at the end. */
+.sprintSwitch.sprintSwitch:not(:global([data-phone-settings]) *) {
+  justify-content: flex-start;
+  gap: 8px;
+  margin: 0 -12px;
 }
 
-.sprintSwitch.sprintSwitch {
-  margin-inline-start: -7px;
+.sprintSwitch.sprintSwitch > .sprintSwitchMark {
+  display: inline-flex;
+  flex: none;
+  align-self: flex-start;
+  width: 20px;
+  height: 20px;
+  margin-top: 5px;
+  color: var(--text-default);
 }
 
-.sprintSwitch strong > span {
-  margin-inline-end: 7px;
-}
-
-.sprintSwitch.sprintSwitch > span:has(small) {
+.sprintSwitch.sprintSwitch:not(:global([data-phone-settings]) *) > span:has(small) {
+  flex: 1 1 auto;
   gap: 2px;
-  padding-bottom: 0;
+  padding-block: 4px;
 }
 
-.sprintSwitch.sprintSwitch small {
-  padding-inline-start: 29px;
-  line-height: 17px;
+/* "이 보기에서 스프린트 관리" and "스프린트 끄기", and the guide's row in the panel's grey under them. */
+.sprintRow.sprintRow:not(:global([data-phone-settings]) *),
+.sprintGuide.sprintGuide:not(:global([data-phone-settings]) *) {
+  margin-inline: -12px;
+}
+
+.sprintRow > svg {
+  flex: none;
+  color: var(--icon-primary);
+}
+
+.sprintGuide.sprintGuide {
+  color: var(--text-secondary);
+  text-decoration: none;
+}
+
+/* A phone's sheet: the line across its column, the switch's mark 16px in a 22 box 8 before the name, as before. */
+:global([data-phone-settings]) .sprintLine {
+  margin: 0 0 -5px;
+}
+
+:global([data-phone-settings]) .sprintSwitch > .sprintSwitchMark {
+  align-self: center;
+  justify-content: center;
+  width: 22px;
+  margin: 0;
+  margin-inline-end: 8px;
+  color: var(--icon-secondary);
+}
+
+:global([data-phone-settings]) .sprintSwitchMark > svg {
+  width: 16px;
+  height: 16px;
 }

@@ -12,8 +12,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A published site's "복제", as Notion's (its help "Duplicate public
-// pages", read 2026-10-12): a visitor signed in to this server copies the
+// A published site's "복제": a visitor signed in to this server copies the
 // page they are on, with the pages under it that the site shows, into the
 // private pages of a workspace of theirs, where the site lets visitors
 // duplicate it ("템플릿으로 복제", on by default); at a database published
@@ -53,7 +52,7 @@ func startPublicPageDuplicate(event *core.RequestEvent) error {
 	}
 	authority, err := authorizePublicSiteDuplicate(event.App, slug, input.PageID, time.Now().UTC())
 	if errors.Is(err, errPublicVisibilityNotFound) {
-		return pageDuplicationError(event, errPageDuplicationNotFound, "site")
+		return pageDuplicationError(event, publicSiteDuplicateMissing(slug), "site")
 	}
 	if err != nil {
 		return pageDuplicationError(event, err, "site")
@@ -61,6 +60,10 @@ func startPublicPageDuplicate(event *core.RequestEvent) error {
 	admission, err := admitPageDuplicationWith(event.App, pageDuplicationFromApp, user.Id, input.PageID, pageDuplicationInput{
 		RequestID: input.RequestID, DestinationWorkspaceID: input.WorkspaceID,
 	}, "", authority.AuthorityID, "")
+	if errors.Is(err, errPageDuplicationNotFound) {
+		// The site doesn't let its visitors duplicate the page (publicPageDuplicationOpen).
+		err = errors.Join(err, publicSiteDuplicateMissing(slug))
+	}
 	if err != nil {
 		return pageDuplicationError(event, err, "admit")
 	}

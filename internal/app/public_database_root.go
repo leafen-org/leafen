@@ -11,9 +11,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database in a page published alone, as Notion's database opened alone is
-// from its own share window (seen 2026-12-06 in Chrome, a synthetic database
-// published alone and read signed out): its visitor reads the database — its
+// A database in a page published alone from its own share window: its
+// visitor reads the database — its
 // name, icon, views and rows, each row's page beneath it — and nothing of the
 // page holding it. Its address naming that page finds nothing, a mention of
 // that page in a row says "no access", and nothing it shows names the page.

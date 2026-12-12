@@ -24,12 +24,11 @@ import (
 )
 
 // The app's web views on macOS do what a browser does and Wails' WKWebView
-// doesn't (v3.0.0-beta.27 to v3.1.0): a page's window.print() opens the system's print
-// panel, a press after typing reaches the page as one click, and a press
+// doesn't (v3.0.0-beta.27 to v3.1.0): a press after typing reaches the page as one click, and a press
 // still allows what it allows — a video's full screen — after the app has
 // run a script in the page, and a misspelt word is underlined while typing
-// is never corrected, as in Notion's app, and a page and each of its frames
-// draw as they load (web_view_darwin.m); a right press opens Notion's app's
+// is never corrected, and a page and each of its frames
+// draw as they load (web_view_darwin.m); a right press opens the app's
 // short menu (text_menu_darwin.m); a file input's open panel dims what its
 // accept list doesn't take (open_panel_darwin.m); the app's own page may ask
 // for the device's location, which macOS asks the person about once and
@@ -41,11 +40,11 @@ func init() {
 	textMenuWords(wordsFor(""))
 }
 
-// textMenuSaid is the language a page's right-press menu and the open panel
-// were last given; both are only given words on the main thread.
+// textMenuSaid is the language the right-press menu and the open panel were
+// last given; both are only given words on the main thread.
 var textMenuSaid string
 
-// textMenuWords puts a page's right-press menu and the open panel in the
+// textMenuWords puts the right-press menu and the open panel in the
 // window's language: they read the app's words by key.
 func textMenuWords(words shellWords) {
 	if words.language == textMenuSaid {

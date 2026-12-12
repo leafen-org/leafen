@@ -10,6 +10,8 @@
   "editProperty": "Eigenschaft bearbeiten",
   "verified": "Verifiziert",
   "verifiedUntil": "Bis {{date}}",
+  "verifiedForTip": "Verifiziert von <name>{{name}}</name> im Zeitraum {{start}} bis {{end}} ({{time}})",
+  "verifiedOnTip": "Verifiziert von <name>{{name}}</name> am {{date}}",
   "verificationFilterVerified": "Verifiziert",
   "verificationFilterExpired": "Abgelaufen",
   "verificationFilterEmpty": "Leer",

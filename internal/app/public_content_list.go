@@ -10,7 +10,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// The settings' "공개 페이지", as Notion's (seen 2026-10-02, and its help): a
+// The settings' "공개 페이지": a
 // workspace's published sites, public forms and pages anyone with the link
 // can open, each with who first made it public and when, for every member
 // but only the pages they can open. A share link or site keeps who first
@@ -129,9 +129,9 @@ func listWorkspacePublicContent(event *core.RequestEvent) error {
 // alone). It looks at a bounded batch each time; next goes on from the last
 // one looked at, "" once all are. A page in the trash, or under one
 // (pageOutOfTrashPathSQL), is in none of them but its own site's, for those
-// who edit it: Notion keeps a published page's
-// bar under its trash band (seen 2026-11-24, PublishedSiteBanner), while
-// its site isn't read by anyone (authorizePublicContentPage).
+// who edit it, a published page keeping its bar under its trash band
+// (PublishedSiteBanner), while its site isn't read by anyone
+// (authorizePublicContentPage).
 func workspacePublicContentWindow(app core.App, readerID, workspaceID, kind, pageID string, after textIDCursor) ([]publicContentItem, string, error) {
 	items, _, next, err := workspacePublicContentWindowOf(app, readerID, workspaceID, kind, pageID, after)
 	return items, next, err
@@ -236,8 +236,8 @@ func workspacePublicContentRowsOf(app core.App, readerID, workspaceID, kind, pag
 		if expired, err := time.Parse(time.RFC3339Nano, row.ExpiresAt); err == nil && !expired.After(now) {
 			continue
 		}
-		// Only the pages the reader can open, as Notion's list shows; a page
-		// in the trash only to those who edit it.
+		// Only the pages the reader can open; a page in the trash only to those
+		// who edit it.
 		if readerID != "" {
 			requirement := permissionWorkspaceRead
 			if row.InTrash {

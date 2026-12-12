@@ -167,7 +167,7 @@ func storeAttributedYgoUpdatesIn(
 	// went below it).
 	var lastEditAt time.Time
 	effectiveInteractions := []pageInteraction{}
-	textBlocks, wholePage := []string{}, false
+	textBlocks, wholePage, textBlockSeen := []string{}, false, map[string]bool{}
 	err := func() error {
 		if rowPage, err := isDatabaseRowPageRoom(txApp, room); err != nil {
 			return err
@@ -263,7 +263,8 @@ func storeAttributedYgoUpdatesIn(
 				blockID, blockText := strings.CutPrefix(change.Name, ygoBlockTextRootPrefix)
 				if !blockText || blockID == "" {
 					wholePage = true
-				} else if !slices.Contains(textBlocks, blockID) {
+				} else if !textBlockSeen[blockID] {
+					textBlockSeen[blockID] = true
 					textBlocks = append(textBlocks, blockID)
 				}
 			}

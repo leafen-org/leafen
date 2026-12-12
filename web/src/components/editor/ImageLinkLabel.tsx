@@ -9,8 +9,8 @@ import { linkedPage, openPressedLink } from "./linkOpening";
 import styles from "./editorStyles.generated.module.css";
 
 /**
- * A linked picture's press opens its link, in an editable page too, as
- * Notion's (seen 2026-11-12): another site's in a new tab, a page here in its
+ * A linked picture's press opens its link, in an editable page too:
+ * another site's in a new tab, a page here in its
  * place, any with ⌘ or Ctrl held in a new tab. The block is chosen by a press
  * beside the picture, its handle or the keyboard, not on the picture.
  */
@@ -28,8 +28,8 @@ export function ImageLinkAnchor({ href, children }: { href: string; children: Re
 }
 
 /**
- * Where a linked picture leads, shown with the pointer on it, as Notion's
- * (seen 2026-11-12, editable and locked alike): the picture darkens, a shade
+ * Where a linked picture leads, shown with the pointer on it (editable and
+ * locked alike): the picture darkens, a shade
  * 88px high rises from its foot, and 12px in from its start, 8px up, the link
  * shows in 12px white — a page here by its icon, with a page link's arrow, and
  * its title; any other address by an arrow and its site, without "www." —
@@ -55,7 +55,7 @@ export function ImageLinkLabel({ adapter, blockId, href }: { adapter: NativeEdit
   </div>;
 }
 
-/** A link's site as Notion's picture names it (seen 2026-11-12: "https://www.example.org/docs/…" → "example.org"). */
+/** A link's site as the picture names it ("https://www.example.org/docs/…" → "example.org"). */
 function linkSite(href: string) {
   try {
     const { hostname } = new URL(href);

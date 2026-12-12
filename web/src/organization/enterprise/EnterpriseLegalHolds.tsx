@@ -75,8 +75,8 @@ export function EnterpriseLegalHolds({ organizationId, busy, result, runAction, 
           {ordered.length ? ordered.map((hold) => (
             <tr key={hold.id} data-legal-hold={hold.status} className={hold.status === "active" ? undefined : own.released}>
               <td>
-                {/* No status column: a hold in force is what a hold is and says nothing (기준선 "기본값은
-                    쓰지 않는다"); only a released one says so, by its name, as Notion marks an exception. */}
+                {/* No status column: a hold in force is what a hold is and says nothing, as a default
+                    needs no word; only a released one says so, by its name, as an exception is marked. */}
                 <span className={own.nameLine}>
                   <strong>{hold.name}</strong>
                   {hold.status === "active" ? null : <span className={own.releasedTag} data-legal-hold-released>{t("enterpriseHoldStatusReleased")}</span>}

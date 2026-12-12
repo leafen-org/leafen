@@ -1,11 +1,10 @@
-/* A chart setting's menu on a phone (ChartPanelMenus.tsx ChartPhoneMenu), as
-   Notion's (seen 2026-11-18 on a Galaxy A90 in Chrome at 411, light, in two
-   tabs): a bottom list (PhoneSheetMenu) whose choices are bands across it 46
-   apart — a 1px parting, the row, its line, as the other bottom lists' rows
-   (PhoneSheetRows.module.css .menu .row) — their 16px
-   words 50 in after a 16px place for their mark 20 in (the property's mark
-   drawn 19.2 there, as Notion's), its ✓ or › 18px 16 from the end, the ›
-   in the icons' grey; a choice without a mark starts its words 16 in;
+/* A chart setting's menu on a phone (ChartPanelMenus.tsx ChartPhoneMenu): a
+   bottom list (PhoneSheetMenu) whose choices are bands across it 46 apart —
+   a 1px parting, the row, its line, as the other bottom lists' rows
+   (PhoneSheetRows.module.css .menu .row) — their 16px words 50 in after a
+   16px place for their mark 20 in (the property's mark drawn 19.2 there),
+   its ✓ or › 18px 16 from the end, the › in the icons' grey; a choice
+   without a mark starts its words 16 in;
    "속성 검색" a 45px row of 16px words 16 in over a line. */
 .menu {
   padding: 0;
@@ -35,12 +34,12 @@
   box-shadow: var(--menu-row-edges);
 }
 
-/* No line between a menu's kinds of choices, as Notion's lists there. */
+/* No line between a menu's kinds of choices. */
 .body [role="separator"] {
   display: none;
 }
 
-/* No row lit when it opens or after a tap, the chosen one only ticked, as Notion's. */
+/* No row lit when it opens or after a tap, the chosen one only ticked. */
 .body [data-chart-choice][data-focused="true"],
 .body [data-chart-choice]:hover {
   background: none;
@@ -79,14 +78,12 @@
   box-shadow: none;
 }
 
-/* A whole sheet's menu ("정렬 기준", "색상", "높이", "기준선"), as Notion's
-   (seen 2026-11-18 on the A90, light) and the property settings' choices
-   (PhoneSheetChoices.module.css): no head, its list straight under the grip
-   on the page's ground, no taller than 70lvh and 10 round, its choices bands
-   46 apart in the raised white, each a 1px parting of the ground, the row and
-   its line — a whole sheet list's (PhoneSheetRows.module.css) —, their words
-   17px where a bottom list's are 16 (Notion's, read 2026-12-08 on the A90 in
-   two tabs: "정렬 기준" and "색상" 17px, line 20.4). */
+/* A whole sheet's menu ("정렬 기준", "색상", "높이", "기준선"), as the
+   property settings' choices (PhoneSheetChoices.module.css): no head, its
+   list straight under the grip on the page's ground, no taller than 70lvh and
+   10 round, its choices bands 46 apart in the raised white, each a 1px
+   parting of the ground, the row and its line — a whole sheet list's
+   (PhoneSheetRows.module.css), their words 17px where a bottom list's are 16. */
 .sheetBody {
   flex: 1;
   gap: 0;
@@ -126,8 +123,8 @@
 }
 
 /* "정렬 기준"'s groups go on as the sorts' bands, an option's chip or a
-   name 16 in with its eye at the end, without "그룹 · 모두 숨기기" over them
-   (Notion's, seen 2026-11-18 on the A90, light). */
+   name 16 in with its eye at the end, without "그룹 · 모두 숨기기" over
+   them. */
 .sheetList .body div:has(> [data-chart-groups-all]) {
   display: none;
 }

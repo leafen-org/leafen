@@ -9,14 +9,14 @@ import { useReadAgainWhenAnswered } from "./unansweredRead";
 import { errorField } from "@/lib/errorField";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 
-// A database's page layout, as Notion's "레이아웃 사용자 지정" (seen
-// 2026-10-12): one per data source, for every page in it. Read once per
+// A database's page layout ("레이아웃 사용자 지정"): one per data source, for
+// every page in it, so its pages read alike. Read once per
 // data source and shared by its pages and the layout builder, so applying
 // it shows on every open page.
 
-/** How a property's own card lays out a files value: tiles, landscape where unset (Notion's card "스타일", seen 2026-12-06). */
+/** How a property's own card lays out a files value: tiles, landscape where unset (the card's "스타일"). */
 export type PageLayoutFileStyle = "landscape" | "portrait" | "square";
-/** How a property's own card draws a number: large where unset, or at a value's own size (Notion's card "스타일", seen 2026-12-06). */
+/** How a property's own card draws a number: large where unset, or at a value's own size (the card's "스타일"). */
 export type PageLayoutNumberStyle = "large" | "small";
 /** A property card's style, kept on the card whatever its property's type (pageLayoutCardStyle reads it for one). */
 export type PageLayoutCardStyle = PageLayoutFileStyle | PageLayoutNumberStyle;
@@ -26,7 +26,7 @@ export type PageLayoutModule =
   | { id: string; kind: "property"; propertyId: string; style?: PageLayoutCardStyle }
   | { id: string; kind: "comments" }
   | { id: string; kind: "content" }
-  /** Notion's "관계형 그룹" (seen 2026-11-06): relation properties, each one line or a section of the page. */
+  /** "관계형 그룹": relation properties, each one line or a section of the page. */
   | { id: string; kind: "relations"; relations: { propertyId: string; display: "minimized" | "section" }[] };
 
 export type PageLayoutGroupItem =
@@ -37,12 +37,12 @@ export type DatabasePageLayout = {
   heading: { pinned: string[]; labels: boolean; backlinks: "" | "show" | "hover" | "off" };
   page: PageLayoutModule[];
   panel: PageLayoutModule[];
-  /** Kept as layouts carry it; a page's panel opens closed and the builder's column unfolded whatever it says (Notion's, seen 2026-11-12). */
+  /** Kept as layouts carry it; a page's panel opens closed and the builder's column unfolded whatever it says. */
   panelOpen: boolean;
   propertyGroup: PageLayoutGroupItem[];
   structure: "simple" | "tabbed";
   tabs: PageLayoutTab[];
-  /** The content tab's own name, icon and description, as Notion's "설정 보기" keeps them (seen 2026-11-01). */
+  /** The content tab's own name, icon and description, as "설정 보기" keeps them. */
   contentTab?: PageLayoutContentTab;
   options: {
     inlineComments: "default" | "minimal";
@@ -91,7 +91,7 @@ export const PAGE_LAYOUT_MAX_PINNED = 15;
  */
 export const OPEN_PAGE_LAYOUT_EVENT = "leafen:open-page-layout";
 export type OpenPageLayoutDetail = { pageId: string; dataSourceId?: string; rowId?: string;
-  /** A page that isn't one of its rows, previewed first and listed first: a template opening it (Notion's, seen 2026-11-16). */
+  /** A page that isn't one of its rows, previewed first and listed first: a template opening it. */
   preview?: Page };
 
 export function requestPageLayoutBuilder(detail: OpenPageLayoutDetail) {
@@ -99,7 +99,7 @@ export function requestPageLayoutBuilder(detail: OpenPageLayoutDetail) {
   window.dispatchEvent(new CustomEvent<OpenPageLayoutDetail>(OPEN_PAGE_LAYOUT_EVENT, { detail, cancelable: true }));
 }
 
-/** The layout a database's pages have before one is applied: Notion's original page. */
+/** The layout a database's pages have before one is applied: the original page. */
 export function defaultDatabasePageLayout(): DatabasePageLayout {
   return {
     heading: { pinned: [], labels: true, backlinks: "" },
@@ -237,7 +237,7 @@ export async function changeDatabasePageLayout(session: Session, pageId: string,
 
 /**
  * Saves a tab's view for every page of the data source, as changing it on
- * one does in Notion; a layout changed meanwhile is read again first.
+ * one does for all; a layout changed meanwhile is read again first.
  */
 export async function saveDatabasePageLayoutTabView(session: Session, pageId: string, dataSourceId: string, tabId: string, view: PageLayoutTabView) {
   for (let attempt = 0; ; attempt++) {
@@ -275,9 +275,8 @@ export function pageLayoutCommentsChange(change: { pageCommentsDisplay?: string;
 /**
  * Changes only which comments the data source's pages show, on the layout as
  * last read (the original page's until one is applied) — what its database's
- * lock leaves changeable, from a page's "페이지 사용자 지정", as Notion's
- * (seen 2026-11-16 twice on the A90, the second row's page changing with the
- * first's). Every open page of the source shows it at once; the changes are
+ * lock leaves changeable, from a page's "페이지 사용자 지정" (every row's page
+ * changing with the one it was set on). Every open page of the source shows it at once; the changes are
  * written one after another, those made meanwhile kept on top of each answer;
  * a refusal reads the layout again, which puts it back, and a layout changed
  * meanwhile is read again and changed once more.

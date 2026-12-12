@@ -9,8 +9,7 @@ export { VALUE_FORMULA_BOUNDS, automationFormulaFault, type AutomationFormulaFau
 
 /**
  * That problem in the editor's words, without where it is ("[1,2]"), as
- * Notion says it under a variable's or a page line's formula (seen
- * 2026-11-21); after a page name's "." a property may follow too.
+ * it is said under a variable's or a page line's formula; after a page name's "." a property may follow too.
  */
 export function automationFormulaFaultWords(t: TFunction, fault: AutomationFormulaFault, expression: string, names: readonly FormulaScopeName[]) {
   const { problem } = fault;

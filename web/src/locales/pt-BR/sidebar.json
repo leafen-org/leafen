@@ -50,6 +50,9 @@
   "logOut": "Fazer logout",
   "logOutNoEmailTitle": "Fazer logout neste dispositivo?",
   "logOutNoEmailBody": "Este navegador é a única forma de entrar nesta conta: para voltar a entrar, é preciso outro dispositivo com login ou um código de um administrador. Você pode definir uma senha ou uma passkey antes em Configurações → Conta.",
+  "logOutNoEmailBodyApp": "Este app é a única forma de entrar nesta conta: para voltar, é preciso outro dispositivo conectado ou um código de um administrador. Você pode definir uma senha ou uma passkey antes em Configurações → Conta.",
+  "logOutWayBackUnreadBody": "Não foi possível acessar o servidor para verificar se esta conta tem outra forma de entrar além deste navegador. Se não tiver, para voltar é preciso outro dispositivo conectado ou um código de um administrador.",
+  "logOutWayBackUnreadBodyApp": "Não foi possível acessar o servidor para verificar se esta conta tem outra forma de entrada além deste app. Se não tiver, para voltar a entrar será preciso outro dispositivo conectado ou um código de um administrador.",
   "remoteSignOutUnresolved": "Você fez logout neste dispositivo, mas a sessão no servidor ainda está aberta. Tente novamente ou entre em contato com o administrador.",
   "retryRemoteSignOut": "Tentar novamente",
   "pendingSignOutTitle": "Descartar alterações não sincronizadas?",
@@ -79,6 +82,7 @@
   "quickFind": "Busca rápida",
   "shared": "Compartilhado",
   "sharedPages": "Compartilhadas",
+  "startCollaboration": "Começar a colaborar",
   "templates": "Modelos",
   "trash": "Lixeira",
   "workspaceActions": "Ações do espaço de trabalho",
@@ -153,7 +157,7 @@
   "searchViews": "Buscar visualizações...",
   "openDatabase": "Abrir base de dados",
   "profiles": {
-    "addAccount": "Adicionar conta",
+    "addAccount": "Adicionar outra conta",
     "thisDevice": "Este dispositivo",
     "openOwnSpace": "Abrir meu próprio espaço neste computador",
     "accountOptions": "Opções da conta",
@@ -227,6 +231,8 @@
   "membershipAskMessage": "Adicione uma mensagem",
   "membershipAskReason": "Motivo (opcional)",
   "membershipAskBand": "Você está aqui como convidado. Os membros podem usar o espaço de trabalho inteiro.",
+  "membershipAskBandNamed": "Você é um convidado em {{workspace}}. Os membros podem usar o espaço de trabalho inteiro.",
+  "membershipAskBandSend": "Solicitar associação",
   "membershipAskSheetTitle": "Pedir para entrar em {{workspace}}",
   "closeNewMenu": "Fechar o menu de criação",
   "newMenuPage": "Página",
@@ -274,5 +280,6 @@
   "manualOrderConfirm": "Usar a ordenação manual em vez disso?",
   "manualOrderConfirmDetail": "A ordem manual definida anteriormente em {{section}} será removida.",
   "manualOrderConfirmAction": "Trocar para manual",
-  "githubSupport": "Apoie o Leafen no GitHub"
+  "githubSupport": "Apoie o Leafen no GitHub",
+  "workspaceUnread": "Espaços não carregados"
 }

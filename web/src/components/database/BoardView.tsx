@@ -171,7 +171,7 @@ const BOARD_PAGES = { previews: true };
  * A board with no property to group by asks for one; given one, it draws its
  * columns. The two are drawn apart, so making the property (its "상태" or
  * "선택") starts the columns afresh rather than adding their hooks to the
- * prompt's (2026-11-08: choosing "상태" broke the page).
+ * prompt's.
  */
 export function BoardView(props: { snapshot: BoardViewSnapshot; operations: BoardViewOperations; readOnly?: boolean }) {
   const id = boardGroupPropertyId(props.snapshot.view.config, props.snapshot.properties);
@@ -197,10 +197,9 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   const [editGroupMenu, setEditGroupMenu] = useState(false);
   const [menu, setMenu] = useState<{ option: BoardOption; position: PopoverRect; returnTo: HTMLElement; naming?: boolean } | null>(null);
   const [laneMenu, setLaneMenu] = useState<{ lane: BoardBucket<GraphRow>; position: PopoverRect; returnTo: HTMLElement } | null>(null);
-  // An inline board, or a sub-grouped one anywhere, first shows 25 cards in each column (or cell), or as many
-  // as its view says, and 20 more at each "더 불러오기" (Notion's, seen 2026-10-01, 2026-11-15); a card
-  // made here shows at once. A database's own page first shows 25 too and 20 more in every column as a
-  // column's end nears the window's foot, keeping those drawn (seen 2026-11-07); a phone's own page 10 and 10 more (boardCardLoads).
+  // An inline board, or a sub-grouped one anywhere, first shows 25 cards in each column (or cell), or as many as its view says, and
+  // 20 more at each "더 불러오기"; a card made here shows at once. A database's own page first shows 25 too and 20 more in every column
+  // as a column's end nears the window's foot, keeping those drawn; a phone's own page 10 and 10 more (boardCardLoads).
   const ownPage = useDatabaseOwnPage(), { byButton, first: initialCards, more: moreCards, nearEnd: nearEndDistance } = boardCardLoads(snapshot.view, ownPage, useSidebarLayout(true).phone);
   const openHref = useDatabaseOpenHref(snapshot.dataSource.id), openIcon = useDatabaseIcon(snapshot.dataSource);
   const cardWindowKey = `${snapshot.view.id}:${initialCards}`;
@@ -243,7 +242,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     if (readOnly) return false;
     return coordinator.write({ ...baseContext, requestKey }, { ...handlers, perform });
   }
-  // A person's change to the view is a step of ⌘Z, as Notion's (seen 2026-11-12: a group hidden, its count shown, a column moved); a sub-group folded is not, nor what is written for another change (`step` false).
+  // A person's change to the view is a step of ⌘Z; a sub-group folded is not, nor what is written for another change (`step` false).
   const writeView = (config: GraphView["config"], step = true) => runMutation(`view-write:${snapshot.view.id}`, (context) => operations.updateView({ ...snapshot.view, config }, context, step));
 
   const props = useMemo(() => snapshot.properties.map(galleryPresentationProperty), [snapshot.properties]);
@@ -310,14 +309,14 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   const activeGroupProperty = groupProperty;
   const groupMode = boardGroupMode(view.config, activeGroupProperty, snapshot.groupingBounds);
   // Its columns, kept, and followed for the cards an edit that arrives changes (boardColumns.ts). A filter on the grouped property
-  // leaves its other groups on the board, empty, as Notion's (seen 2026-11-05: "상태: Done" kept Not started and In progress).
+  // leaves its other groups on the board, empty.
   const { valueGroups, options: allGroupOptions, columns: groupColumns, keysOf: columnKeysOf } = boardColumns({ property: activeGroupProperty,
     graphProperty: snapshot.properties.find((candidate) => candidate.id === activeGroupProperty.id)!, rows: cardRows, pages: presentation.rows,
     config: view.config as Record<string, unknown>, properties: snapshot.properties, pagesById: snapshot.propertyValueContext.pagesById,
     propsByDatabaseId: snapshot.propertyValueContext.propsByDatabaseId,
     currentUserId: snapshot.currentUserId, bounds: snapshot.groupingBounds, groupMode,
     emptyLabel: t("boardView:noValue", { groupName: activeGroupProperty.name }) });
-  // A card made under a title's group starts titled with it, as Notion's (seen 2026-10-11).
+  // A card made under a title's group starts titled with it.
   const titleGroups = (activeGroupProperty.type as string) === "title";
   const checkboxGroups = activeGroupProperty.type === "checkbox";
   const columns = groupColumns.map((column) => checkboxGroups ? { ...column, checked: column.key === "true" } : column);
@@ -326,14 +325,13 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
   const statusColumns = activeGroupProperty.type === "status" && !boardStatusKeepsViewOrder(view.config ?? {});
   const arranged = arrangeBoardColumns(columns, view.config ?? {}, Boolean(valueGroups), activeGroupProperty.type);
   const shownColumns = arranged.filter((column) => !hiddenGroupKeys.has(column.key));
-  // Ten groups at first and ten more at a time, by "⋯ 그룹 더 불러오기" after the last, as Notion's board (seen 2026-11-05).
+  // Ten groups at first and ten more at a time, by "⋯ 그룹 더 불러오기" after the last.
   const groupWindowKey = `${view.id}\n${activeGroupProperty.id}`;
   const [groupWindow, setGroupWindow] = useState({ key: groupWindowKey, count: BOARD_GROUP_STEP });
   const groupCount = groupWindow.key === groupWindowKey ? groupWindow.count : BOARD_GROUP_STEP;
   const windowColumns = shownColumns.slice(0, groupCount);
   // Wider than the page's text, an inline board scrolls across the page's
-  // margins to the window's edge, as its table does (Notion's, seen
-  // 2026-11-02: 276px columns 12px apart running to 1264 at 1280px).
+  // margins to the window's edge, as its table does.
   const boardRef = useRef<HTMLDivElement>(null);
   usePageWideTable(boardRef, shownColumns.length * ((BOARD_COLUMN_WIDTH_OF_SIZE[String(view.config?.cardSize)] ?? BOARD_COLUMN_WIDTH) + BOARD_COLUMN_GAP) + BOARD_ADD_GROUP_WIDTH);
   useOwnPageViewFill(boardRef);
@@ -349,8 +347,8 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     pagesById: snapshot.propertyValueContext.pagesById, propertiesByDatabaseId: snapshot.propertyValueContext.propsByDatabaseId,
     fixed: readOnly || structureLocked, write: (config) => void writeView(config) }), countHidden = groupCounts.hidden;
   const groupEditable = !structureLocked && !valueGroups && hasEditableBoardGroupOptions(activeGroupProperty, snapshot.groupingBounds, groupMode);
-  // "+ 신규 그룹" adds what its grouping takes (viewGroupAddKind): an option asks its name first, as Notion's board does (seen
-  // 2026-10-30); a status's groups are fixed and have none (2026-11-04); a person, text or related page is kept as a column.
+  // "+ 신규 그룹" adds what its grouping takes (viewGroupAddKind): an option asks its name first; a status's groups are fixed
+  // and have none; a person, text or related page is kept as a column.
   const groupAdd = useViewAddsGroups("board"), addsGroups = groupAdd === true && !readOnly && !structureLocked, inertAdd = groupAdd === "inert" && !structureLocked;
   const addKind = addsGroups || inertAdd ? viewGroupAddKind(activeGroupProperty, (view.config ?? {}) as Record<string, unknown>) : undefined;
   const boardAddKind = addKind === "option" && !groupEditable || addKind === "person" && valueGroups ? undefined : addKind;
@@ -360,8 +358,8 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
       void writeView(tableConfigAfterGroupKept(snapshot.view.config ?? {}, addedKey(name)));
       return;
     }
-    // Added by hand, it goes last, after the group for no value, as Notion's (seen 2026-10-30): a board in no order of its own yet
-    // (arrangeBoardColumns) keeps the one it shows, written with the new option so the new column shows there at once.
+    // Added by hand, it goes last, after the group for no value: a board in no order of its own yet (arrangeBoardColumns) keeps
+    // the one it shows, written with the new option so the new column shows there at once.
     const keepsShown = !(view.config as Record<string, unknown> | undefined)?.groupSort && typeof view.config?.noValueAt !== "number"
       && !Array.isArray((view.config as Record<string, unknown> | undefined)?.groupOrder);
     void runMutation(`group-options:${activeGroupProperty.id}`, (context) => operations.updateGroupOptions(activeGroupProperty.id,
@@ -497,9 +495,8 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     announce(t("boardView:cardMovedToGroup", { title: pagesById[rowId] ? pageNames.title(pagesById[rowId]) : "", groupName: column.label }));
   }
   // A card moves in its press's own frame, dragged or by keys. One moved while the move before it is still to be
-  // drawn starts from the board that move draws, a task on, not from its save: none is dropped (2026-11-06: a second
-  // card dragged at once stayed put; a second view write from the view before the first's was refused, 409), nor
-  // waits for the server (2026-11-12: on a 100 ms network a second ⌥→ came a round trip late, or not at all).
+  // drawn starts from the board that move draws, a task on, not from its save: none is dropped, nor waits for the
+  // server.
   function queueMove(rowId: string, sourceGroupKey: string | null, groupKey: string, index: number, subgroupKey?: string, carried?: readonly string[]) {
     const before = moveQueue.current, run = () => moveCardRef.current(rowId, sourceGroupKey, groupKey, index, subgroupKey, carried);
     const moved = before ? before.then(run) : run();
@@ -512,12 +509,12 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     const { card: rowId, from: sourceGroup = null, carried } = dragged.current;
     if (!rowId) return;
     dragged.current = {}; setDraggingId(null);
-    // The cards dropped are chosen, and stay chosen through ⌘Z and ⌘⇧Z (Notion's, seen 2026-11-12; several 2026-11-24).
+    // The cards dropped are chosen, and stay chosen through ⌘Z and ⌘⇧Z.
     selection.chooseMany(carried?.length ? carried : [rowId]);
     await queueMove(rowId, sourceGroup, groupKey, index, subgroupKey, carried);
   }
-  // An option board's columns move in the view's own order, as Notion's
-  // (seen 2026-10-30), not its property's options; a status's reorder them.
+  // An option board's columns move in the view's own order, not its
+  // property's options; a status's reorder them.
   const orderKeys = () => arrangeBoardColumns(columns, { ...view.config, hideEmptyGroups: false }, false, activeGroupProperty.type).map((column) => column.key);
   async function moveInView(sourceId: string, targetId: string, side: "before" | "after") {
     const next = tableConfigAfterGroupMoved({ ...view.config, groupSort: activeGroupProperty.type === "status" ? "manual" : undefined }, orderKeys(), sourceId, targetId, side);
@@ -566,15 +563,15 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     await queueMove(rowId, groupKey, target.key, laneRows(target.key, laneKey).length, laneKey);
   }
 
-  // Its "⋯" checks the view's value, or 50 until one is chosen, as Notion's
-  // does while its board shows 25.
+  // Its "⋯" checks the view's value, or 50 until one is chosen, while its
+  // board shows 25.
   const nearEnd = byButton ? undefined : () => setCardWindow({ ...currentCardWindow, count: currentCardWindow.count + moreCards });
   const loadMore = !byButton ? undefined : {
     limit: tableInitialLoadLimit(snapshot.view),
     onLoadMore: () => setCardWindow({ ...currentCardWindow, count: currentCardWindow.count + moreCards }),
     onLimit: readOnly || structureLocked ? undefined : (limit: number) => void writeView({ ...snapshot.view.config, initialLoadLimit: limit }),
   };
-  // A card made and left with Escape is chosen; Delete moves the chosen ones to the trash (Notion's, seen 2026-11-03).
+  // A card made and left with Escape is chosen; Delete moves the chosen ones to the trash.
   const selection = useCardSelection({ keep: snapshot.view.id, onMenu: operations.openRowContextMenuFromElement, onOpen: openRow, onTrash: readOnly || !operations.trashRows ? undefined
     : (ids) => void runMutation("cards-trash", (context) => operations.trashRows!(ids, context)),
     onDuplicate: readOnly || !operations.duplicateRows ? undefined : (ids) => {
@@ -594,13 +591,12 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     openRowMenu: (rowId, element) => operations.openRowContextMenuFromElement(rowId, element) });
   // A sub-grouped board's head "+" and a sub-group's make the row at the
   // group's top and open it, its title ready for typing; it stays though left
-  // empty (Notion's, seen 2026-10-25 and 2026-11-03) — a plain board's head
-  // "+" makes its card in place there instead (startDraft, 2026-11-06), but
-  // on a touch screen opens its page as well, and so does a column's "+ 새
-  // 페이지" at the column's end (newRowOpensItsPage; seen 2026-11-12 at 402pt
-  // and 2026-11-14 at 834), one whose card the view would leave out, and the
-  // "+ 새 페이지" of a board showing nothing (newViewRow.ts). A sub-group's
-  // "+" gives only its value, the column's being the property's default.
+  // empty — a plain board's head "+" makes its card in place there instead
+  // (startDraft), but on a touch screen opens its page as well, and so does a
+  // column's "+ 새 페이지" at the column's end (newRowOpensItsPage), one whose
+  // card the view would leave out, and the "+ 새 페이지" of a board showing
+  // nothing (newViewRow.ts). A sub-group's "+" gives only its value, the
+  // column's being the property's default.
   const cardSeeds = (laneKey?: string) => viewFilterSeedValues(props, view, laneKey !== undefined && subgroupProperty ? [activeGroupProperty.id, subgroupProperty.id] : [activeGroupProperty.id],
     { currentPageId: snapshot.contextPageId, currentUserId: snapshot.currentUserId }, snapshot.queryBounds);
   const opensCard = (laneKey?: string) => newRowOpensItsPage() || !newRowSeedsShow(cardSeeds(laneKey), snapshot);
@@ -653,9 +649,9 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
           }} />
     </CardFullLineContext.Provider>
   );
-  // No column to show — every group or sub-group hidden, or the empty ones
-  // hidden while a search or filter leaves none — and the board says so in
-  // their place; with its empty groups shown, Notion keeps them (seen 2026-10-11).
+  // No column to show — every group or sub-group hidden, or the empty ones hidden
+  // while a search or filter leaves none — and the board says so in their place;
+  // with its empty groups shown, the board keeps them.
   const { searching, queried } = viewQuery(view, props, snapshot.queryBounds);
   const nothingShown = (shownColumns.length === 0 && (columns.length > 0 || snapshot.rows.length > 0)) || lanes?.length === 0;
   const board = nothingShown ? (
@@ -667,7 +663,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
       {operations.rowContextMenu}
     </div>
   ) : (
-    // A person's columns have no wash, as Notion's (seen 2026-11-12).
+    // A person's columns have no wash.
     <div ref={boardRef} className={styles.board} data-board-scroll data-cards-carry={operations.moveCards ? "" : undefined}
       data-column-colors={valueGroups || activeGroupProperty.type === "person" ? undefined :
         String(view.config?.boardColumnColors !== false)}
@@ -729,7 +725,7 @@ function GroupedBoardView({ snapshot, operations, readOnly = false }: { snapshot
     <CardSelectionProvider value={selection.value}>{board}<OwnPageViewBar scrollRef={boardRef} /></CardSelectionProvider>
     <BoardGroupsPublisher surface={boardGroupsSurface({ viewId: view.id, columns, hidden: hiddenGroupKeys,
       valueGroups: Boolean(valueGroups),
-    propertyType: activeGroupProperty.type, options: allGroupOptions, config: view.config ?? {}, readOnly: readOnly || structureLocked, setHidden: setGroupHidden,
+    propertyType: activeGroupProperty.type, options: allGroupOptions, config: view.config ?? {}, readOnly: readOnly || structureLocked,
     writeOptions: (next) => void writeOptions(next, `group-order:${activeGroupProperty.id}`),
     replaceConfig: (config) => void writeView(config) })} /></>;
 }

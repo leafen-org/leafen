@@ -13,16 +13,14 @@ function tt(key: string): string {
   return i18next.t(`chartView:${key}`) as string;
 }
 
-// A number chart's title and value at each of Notion's heights (seen
-// 2026-11-08: 16·20·24·32 and 48·64·80·96 at 300·400·600·800 high).
+// A number chart's title and value at each of the chart's heights.
 const NUMBER_TITLE = [[300, 16], [400, 20], [600, 24], [800, 32]] as const;
 const NUMBER_VALUE = [[300, 48], [400, 64], [600, 80], [800, 96]] as const;
 
 /**
- * A number chart as Notion's (seen 2026-10-05): its title over one large
- * value, in its color or the color the first rule that holds gives, in the
- * middle of a box as tall as the other charts (seen 2026-11-08: 692×400 at
- * "중간" in a page's text, the title 20px over the 64px value, both 600).
+ * A number chart: its title over one large value, in its color or the
+ * color the first rule that holds gives, in the middle of a box as tall as
+ * the other charts.
  */
 export function NumberChart({ value, title, color, height, ariaLabel }: {
   value: string; title?: string; color: string; height: number; ariaLabel: string;
@@ -44,25 +42,23 @@ function arcPath(cx: number, cy: number, radius: number, start: number, end: num
   return `M ${x1} ${y1} A ${radius} ${radius} 0 ${end - start > Math.PI ? 1 : 0} 1 ${x2} ${y2}`;
 }
 
-// Notion's ring and the words in its middle at each of its heights (seen
-// 2026-11-08 at 300·400·600·800 high): the ring 126·252·360·468 across with
-// a hole 85% of that; the total 48·72·84·108px less 5 for each of its
-// letters ("4" 67px, "12" 62px, "1234567" 37px at 400), 600, in a line 13
-// taller; its label 12·12·14·16px in a line 3 taller; the two together in
-// the ring's middle.
+// The ring and the words in its middle at each of its heights: the
+// ring 126·252·360·468 across with a hole 85% of that; the total
+// 48·72·84·108px less 5 for each of its letters ("4" 67px, "12" 62px,
+// "1234567" 37px at 400), 600, in a line 13 taller; its label 12·12·14·16px
+// in a line 3 taller; the two together in the ring's middle.
 const RING = [[300, 126], [400, 252], [600, 360], [800, 468]] as const;
 const CENTER_TOTAL = [[300, 48], [400, 72], [600, 84], [800, 108]] as const;
 const CENTER_LABEL = [[300, 12], [400, 12], [600, 14], [800, 16]] as const;
 
 /**
- * A donut as Notion's draws one (seen 2026-10-05): a thin ring of the slices
- * from the top clockwise, each slice's value and share ("2 (50%)") or name
- * outside it on a short line, the total and "합계" in the middle, and the
- * legend under it (or beside it, or none), all in the one picture "다른
- * 이름으로 차트 저장" saves. With no slice — no row, or every value 0 — only
- * "데이터 없음" in its middle, as Notion's (seen 2026-10-11). A slice
- * hovered is drawn a tenth lighter with its tip over the pointer, "Done ·
- * 2 (40%)"; clicked, its rows open (Notion's, seen 2026-11-11).
+ * A donut: a thin ring of the slices from the top clockwise, each slice's
+ * value and share ("2 (50%)") or name outside it on a short line, the total
+ * and "합계" in the middle, and the legend under it (or beside it, or none),
+ * all in the one picture "다른 이름으로 차트 저장" saves. With no slice — no row, or
+ * every value 0 — only "데이터 없음" in its middle. A slice hovered is drawn a
+ * tenth lighter with its tip over the pointer, "Done · 2 (40%)"; clicked,
+ * its rows open.
  */
 export function DonutChart({ categories, settings, height, width: fixedWidth, centerValue, ariaLabel, onOpen }: {
   categories: ChartCategory[]; settings: ChartSettings; height: number; centerValue?: string; ariaLabel: string;
@@ -80,18 +76,16 @@ export function DonutChart({ categories, settings, height, width: fixedWidth, ce
   const total = positive.reduce((sum, category) => sum + category.value, 0);
   const side = settings.legend === "side";
   const caption = Boolean(settings.showCaption && settings.caption);
-  // A group at 0 draws no slice and leaves the legend too, its X axis showing empty groups or not (Notion's, seen
-  // 2026-11-18 in Chrome, three databases: a select's option and the group for no value at 0 left out).
+  // A group at 0 draws no slice and leaves the legend too, its X axis showing empty groups or not.
   const legendEntries = listed.filter((category) => category.value !== 0)
     .map((category) => ({ key: category.key, label: truncatedLabel(category.label, 12), fill: category.fill }));
-  // At 크게 and 아주 크게 (600 and 800 high) Notion draws the ring with no legend under it (seen 2026-11-08).
+  // At 크게 and 아주 크게 (600 and 800 high) the ring is drawn with no legend under it.
   const legendUnder = settings.legend !== "off" && !side && height < 600;
   const legendRows = legendUnder && positive.length > 0 ? chartLegendRows(legendEntries, width) : [];
   // The picture is the chart's height, the ring in the middle of what the
   // legend's rows and the caption leave above them: the last row's marks 21
   // over the bottom, the ring's room 8 under the top and 29 over the first
-  // row's, as Notion's (seen 2026-11-08 at 400 high: marks around 379, the
-  // ring around 179).
+  // row's.
   const captionY = height - 12;
   const legendY = height - 21 - (caption ? 26 : 0) - Math.max(0, legendRows.length - 1) * LEGEND_ROW;
   const plotBottom = legendUnder ? legendY - 29 : caption ? captionY - 20 : height - 8;
@@ -109,7 +103,7 @@ export function DonutChart({ categories, settings, height, width: fixedWidth, ce
     angle += sweep;
     return slice;
   });
-  // Its share to one decimal where it has one, "3 (37.5%)", as Notion's (seen 2026-11-02).
+  // Its share to one decimal where it has one, "3 (37.5%)".
   const share = (category: ChartCategory) => total > 0 ? `${Math.round((category.value / total) * 1000) / 10}%` : "0%";
   const labelText = (category: ChartCategory) => settings.donutLabels === "name" ? category.label
     : settings.donutLabels === "name_and_value" ? `${category.label} ${category.formatted} (${share(category)})`
@@ -136,14 +130,16 @@ export function DonutChart({ categories, settings, height, width: fixedWidth, ce
           <line key={`gap:${category.key}`} className={chartStyles.donutGap} x1={cx + (radius - stroke / 2) * Math.cos(start)}
             y1={cy + (radius - stroke / 2) * Math.sin(start)} x2={cx + (radius + stroke / 2) * Math.cos(start)} y2={cy + (radius + stroke / 2) * Math.sin(start)} />
         ))}
+        {/* Each slice's name on a straight line from the ring's edge at the slice's middle: out to 30 past the edge,
+            as high as that and 5 further out to the side — its words 7 past the line's end, on its middle. */}
         {settings.donutLabels !== "none" && slices.map(({ category, start, end }) => {
           const middle = (start + end) / 2, cos = Math.cos(middle), sin = Math.sin(middle);
-          const inner = radius + stroke / 2 + 4, outer = radius + stroke / 2 + 18;
-          const right = cos >= 0;
+          const edge = radius + stroke / 2, reach = edge + 30;
+          const right = cos >= 0, side = right ? 1 : -1;
+          const endX = cx + side * (reach * Math.abs(cos) + 5), endY = cy + reach * sin;
           return <g key={`label:${category.key}`} data-chart-label={category.key}>
-            <polyline className={chartStyles.donutLeader} fill="none"
-              points={`${cx + inner * cos},${cy + inner * sin} ${cx + outer * cos},${cy + outer * sin} ${cx + outer * cos + (right ? 10 : -10)},${cy + outer * sin}`} />
-            <text className={chartStyles.donutLabel} x={cx + outer * cos + (right ? 14 : -14)} y={cy + outer * sin + 4}
+            <line className={chartStyles.donutLeader} x1={cx + edge * cos} y1={cy + edge * sin} x2={endX} y2={endY} />
+            <text className={chartStyles.donutLabel} x={endX + side * 7} y={endY} dominantBaseline="central"
               textAnchor={right ? "start" : "end"}>{labelText(category)}</text>
           </g>;
         })}
@@ -171,7 +167,7 @@ export function DonutChart({ categories, settings, height, width: fixedWidth, ce
   );
 }
 
-/** A slice's color a tenth lighter, as Notion's hovered slice (seen 2026-11-11: 114,188,143 → 139,213,168). */
+/** A slice's color a tenth lighter. */
 function lighter(fill: string) {
   const match = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(,\s*[\d.]+)?\)$/u.exec(fill);
   if (!match) return fill;

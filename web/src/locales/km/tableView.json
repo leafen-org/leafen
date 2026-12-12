@@ -1,5 +1,5 @@
 {
-  "addProperty": "បន្ថែមលក្ខណសម្បត្តិ",
+  "addProperty": "បន្ថែមគុណលក្ខណៈ",
   "propertyNamePlaceholder": "វាយឈ្មោះគុណលក្ខណៈ…",
   "chooseType": "ជ្រើសរើសប្រភេទ",
   "changeType": "ប្តូរប្រភេទ",
@@ -10,6 +10,8 @@
   "editProperty": "កែសម្រួលលក្ខណសម្បត្តិ",
   "verified": "បានផ្ទៀងផ្ទាត់",
   "verifiedUntil": "រហូតដល់ {{date}}",
+  "verifiedForTip": "បានផ្ទៀងផ្ទាត់ដោយ <name>{{name}}</name> ពី {{start}} ដល់ {{end}} ({{time}})",
+  "verifiedOnTip": "បានផ្ទៀងផ្ទាត់នៅ {{date}} ដោយ <name>{{name}}</name>",
   "verificationFilterVerified": "បានផ្ទៀងផ្ទាត់",
   "verificationFilterExpired": "ផុតកំណត់",
   "verificationFilterEmpty": "ទទេ",

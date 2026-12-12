@@ -9,9 +9,9 @@ import type { NativePageMetadataChange, PageMetadataBaseline } from "./nativePag
  * database page's move names the place, or null where it stays in the wiki or
  * doesn't move. A page under the wiki's own page or another of its pages
  * stays in it; one put under any other page, or at the top of a place,
- * leaves it as a page, with the wiki's pages under it, as Notion's does when
- * the page is dragged in its sidebar onto a page outside the wiki (seen
- * 2026-12-02) and as "옮기기" takes it out (useDatabasePageMove). A parent
+ * leaves it as a page, with the wiki's pages under it, dragged in the
+ * sidebar onto a page outside the wiki as "옮기기" takes it out
+ * (useDatabasePageMove). A parent
  * that can't be read leaves the change to the wiki's route, which says why.
  */
 export async function wikiPageLeaving(session: Session, pageId: string, baseline: PageMetadataBaseline,

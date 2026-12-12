@@ -13,11 +13,11 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A person value may name someone invited who has no account yet, as
-// Notion's people take an address invited from a person property's "초대와
-// 멘션" (seen 2026-11-12: the address went into the cell at once, a first
-// letter on a circle and the address as its name; with the row page's
-// share taken back, the value stayed). The value keeps an invitee's own ID,
+// A person value may name someone invited who has no account yet, an
+// address invited from a person property's "초대와 멘션": the address goes
+// into the cell at once, a first letter on a circle and the address as its
+// name, and with the row page's share taken back, the value stays. The
+// value keeps an invitee's own ID,
 // which the workspace's register names by its address. The address is its
 // name until an account proves it; from then the invitee reads as that
 // account, and the runner (people_value_invitee_runner.go) turns the
@@ -99,8 +99,8 @@ func loadPeopleValueInvitees(app core.App, workspaceID string, ids []string) (ma
 // notionPeopleValueInviteeObject is an invitee as a person value reads it to
 // a token: the account that proved the address, once one has, as that
 // person; before, a person named by the address while it holds the
-// workspace's invitation, and the ID alone once it doesn't — as Notion's
-// reads someone invited whose access was taken back (seen 2026-11-12).
+// workspace's invitation, and the ID alone once it doesn't — someone
+// invited whose access was taken back.
 func notionPeopleValueInviteeObject(identity notionOAuthBearerIdentity, emails bool, invitee peopleValueInvitee) map[string]any {
 	if !invitee.Invited || !notionOAuthHasScope(identity, "workspace:read") {
 		return map[string]any{"object": "user", "id": invitee.ID}
@@ -139,9 +139,9 @@ const peopleValueInviteeStatus = "invited"
 
 // peopleValueInviteesToPick are the workspace's invitees whose address holds
 // the query, as a person picker and an "@" menu offer them after its people,
-// as Notion's offer a guest invited by an address that has no account yet
-// (seen 2026-11-12: in other rows' person pickers by the address, its first
-// letter on a circle, and in the "@" menu marked "게스트"): the addresses
+// a guest invited by an address that has no account yet offered in other
+// rows' person pickers by the address, its first letter on a circle, and
+// in the "@" menu marked "게스트": the addresses
 // its live pages (out of the trash with every page above them,
 // pageOutOfTrashPathSQL) are shared with or a membership waits for, that no account
 // proves — one a membership waits for is a member to be, not a guest

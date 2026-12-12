@@ -5,13 +5,12 @@ import { editorBlockChildren } from "./editorBlockIndex";
 /**
  * The line a press under a page's blocks puts its caret in, at its end, or
  * null where it makes a new line instead: the last line when it is an empty
- * paragraph, as Notion's everywhere; and on a phone, from a finger, the last
+ * paragraph, everywhere; and on a phone, from a finger, the last
  * line drawn whatever its words — the page's last block, into its last child
- * while it shows its children —, with no new line made, as Notion's Android
- * app (seen 2026-11-21 on a Galaxy A90, twice: a tap under the body
- * put the caret after the last line's last letter and raised the keyboard;
- * its phone web made a new line). A page ending in what holds no words (a
- * picture, a database) still gets a new line under it: the app's is not seen.
+ * while it shows its children —, with no new line made (a tap under the body
+ * puts the caret after the last line's last letter and raises the
+ * keyboard). A page ending in what holds no words (a picture, a database)
+ * still gets a new line under it.
  */
 export function pageEndLine(graph: ContentGraph, text: (block: GraphBlock) => string, phoneFinger: boolean): string | null {
   let last = editorBlockChildren(graph, null).at(-1);

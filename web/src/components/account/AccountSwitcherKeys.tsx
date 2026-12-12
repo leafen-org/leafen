@@ -42,7 +42,7 @@ export function AccountSwitcherKeys({ onSettled }: { onSettled?: () => void } = 
       {list.keys.map((key) => (
         <div key={key.id} className={styles.securityRow} data-switcher-key={key.holder}>
           <div>
-            <strong>{hostOf(key.holder)}</strong>
+            <strong data-address>{hostOf(key.holder)}</strong>
             <span>{key.usedAt ? t("switcherKeysUsed", { allowed: when(key.createdAt), used: when(key.usedAt) }) : t("switcherKeysAllowed", { allowed: when(key.createdAt) })}</span>
           </div>
           <div className={styles.sectionActions}>

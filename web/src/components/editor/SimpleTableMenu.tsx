@@ -24,16 +24,16 @@ function duplicateKeys() {
 }
 
 /**
- * A simple table's menus, as Notion's (seen 2026-11-09 on a synthetic 3×3
- * table): a row's grip opens, beside it, a search field, "색 ›", insert
+ * A simple table's menus: a row's grip opens, beside it, a search field,
+ * "색 ›", insert
  * above and below, duplicate (⌘D), clear contents and delete, then the
  * row's last edit; a column's opens under it the same with left and right
  * and no last edit; a cell's grip opens at the pointer "색 ›", "셀 병합"
  * for a range, "셀 병합 해제" where it holds merged cells, and clear
- * contents (seen 2026-11-10). "색" opens its colors beside the menu,
+ * contents. "색" opens its colors beside the menu,
  * centred on its row — text colors, then backgrounds. The first row's menu
  * leads with "제목 행" and the first column's with "제목 열", switches that
- * keep the menu open (Notion's, seen 2026-11-09).
+ * keep the menu open.
  */
 export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge, footer, header, onAction, onClose }: {
   kind: SimpleTableMenuKind;
@@ -58,14 +58,13 @@ export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge,
   const [query, setQuery] = useState("");
   const [colors, setColors] = useState<"pointer" | "keys" | null>(null);
   // Beside a row's grip, its top 3 under the grip's; under a column's, 2 in;
-  // at the pointer for cells (Notion, 2026-11-09).
+  // at the pointer for cells.
   const place = usePopoverPlacement(menuRef, (size, viewport) => kind === "row"
     ? placeBeside(anchor, size, viewport, { gap: 2, offsetTop: 3 })
     : kind === "column" ? placeAround({ ...anchor, left: anchor.left + 2, right: anchor.right + 2 }, size, viewport, { gap: 3 })
       : placeAtPoint({ x: anchor.left, y: anchor.top + 1 }, size, viewport), [anchor, kind], undefined, false);
   const { zIndex } = useOverlayLayer(true, { kind: "menu", ref: menuRef, onEscape: () => onClose(true), onOutsidePress: () => onClose(false) });
-  // Its search takes the keys. Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440: a row's grip
-  // pressed, "z" typed went into the menu's search (Leafen the same).
+  // Its search takes the keys: a row's grip pressed, a letter typed goes into the menu's search.
   useEffect(() => { searchRef.current?.focus({ preventScroll: true }); }, []);
   const line = kind !== "cells", rtl = readsRightToLeft();
   const row = kind === "row";
@@ -95,7 +94,7 @@ export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge,
   const focusedAction = () => menuRef.current?.querySelector<HTMLElement>('[data-focused="true"]')?.dataset.tableLineAction;
   return createPortal(<>
     <div ref={menuRef} className={`${rowMenuStyles.menu} ${rowMenuStyles.contextMenu}`} tabIndex={-1}
-      // 265 wide, as Notion's table menus (seen 2026-11-09).
+      // 265 wide.
       style={{ ...popoverPlacementStyle(place), zIndex, width: "min(265px, calc(100vw - 2 * var(--popover-edge)))" }}
       data-row-menu-variant="page" data-table-line-menu={kind}
       onKeyDownCapture={(event) => {
@@ -131,7 +130,7 @@ export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge,
           </NativeActionMenuItem>
         ))}
       </NativeActionMenu>
-      {/* A search that finds nothing leaves the search alone, its foot gone too, as Notion's (seen 2026-11-15 in two tabs). */}
+      {/* A search that finds nothing leaves the search alone, its foot gone too. */}
       {footer && (!needle || shown.length > 0) ? <><div className={rowMenuStyles.divider} role="separator" />{footer}</> : null}
     </div>
     {colors ? <SimpleTableColorMenu main={menuRef} row={colorRowRef} color={color} focusOnOpen={colors === "keys"}
@@ -142,9 +141,9 @@ export function SimpleTableMenu({ kind, anchor, color, canDelete, canAdd, merge,
 
 /**
  * "색"'s colors beside the menu, 4px over its edge, centred on the row and
- * at most 70% of the window tall, as Notion's table and block menus open
- * theirs (seen 2026-11-09: 220 wide, "텍스트 색상" — "기본 텍스트" and
- * nine more — then "배경 색상" — "기본 배경" and nine more). Escape or ←
+ * at most 70% of the window tall, as the block menu opens its own: 220
+ * wide, "텍스트 색상" — "기본 텍스트" and nine more — then "배경 색상" —
+ * "기본 배경" and nine more. Escape or ←
  * goes back to the menu.
  */
 function SimpleTableColorMenu({ main, row, color, focusOnOpen, returnTo, onColor, onBack, onClose }: {

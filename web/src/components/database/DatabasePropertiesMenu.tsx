@@ -25,12 +25,19 @@ import { DatabaseTaskSettingsHeader } from "./DatabaseTaskSettingsHeader";
 import { orderViewProperties } from "./viewPropertyOrder";
 import { viewShowingMadeProperty } from "./viewPropertyMade";
 import styles from "./databaseSheet";
+import deletedStyles from "./DatabaseDeletedPropertiesScreen.module.css";
+import cardStyle from "./DatabaseCardPropertyStyle.module.css";
+import footStyles from "./DatabaseSourcePropertiesFoot.module.css";
+import scrollStyles from "./DatabaseSourcePropertiesScroll.module.css";
+import { watchEdgeFadeAsSized } from "@/lib/edgeFade";
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { DatabaseNewPropertyScreen, type NewPropertyChoice } from "./DatabaseNewPropertyScreen";
 import { newPropertySource } from "./tableAddPropertyModel";
 import { DatabaseDataSourcesContext, surfaceDataSourceName } from "./databaseDataSourcesContext";
 import { PhoneSettingsListContext } from "./PropertySettingRow";
 import { ownWords } from "@/lib/textDirection";
+import { revealColumnBesidePanel } from "./revealColumnBesidePanel";
+import { PanelGuideLink } from "@/components/GuideHelp";
 
 type PropertiesMenuProps = {
   contextIdentity: string;
@@ -48,18 +55,18 @@ type PropertiesMenuProps = {
   onCreateProperty?(type: GraphProperty["type"], name: string, config?: Record<string, unknown>): Promise<GraphProperty | null>;
   onUpdateView(view: GraphView): void;
   searchRelationDatabases?: (query: string, signal: AbortSignal) => Promise<RelationDatabaseOption[]>;
-  /** The database's Deleted properties, as Notion lists them under its properties. */
+  /** The database's Deleted properties, listed under its properties. */
   deletedProperties?: DatabaseDeletedPropertiesSurface;
   /** The row pages a formula's editor previews its result for. */
   pagesById?: Record<string, Page>;
   /** The properties of the databases its relations reach, for a rollup's target. */
   propertiesByDataSourceId?: Readonly<Record<string, readonly DbProperty[]>>;
   /**
-   * Which of Notion's two property lists this is: the view's, which shows,
+   * Which of the two property lists this is: the view's, which shows,
    * hides and orders its properties, or the data source's, which opens each
    * property's settings and adds, restores and deletes them; or a
    * timeline's "표 속성": its table's list, each row's "›" opening the
-   * property's settings, and "새 속성" (Notion's, seen 2026-11-12).
+   * property's settings, and "새 속성".
    */
   mode?: "visibility" | "edit" | "timelineTable";
   /** The property whose settings it opens on. */
@@ -67,13 +74,17 @@ type PropertiesMenuProps = {
   onClose?(): void;
   /** Moves a property to the deleted properties. */
   onDeleteProperty?(propertyId: string): void;
+  /** Closes the settings these are in, as a property copied from its settings does. */
+  onDone?(): void;
   /**
    * In a phone's settings sheet the list heads the sheet, "속성", back to the
-   * settings, and a property's settings head it "속성 편집", back to the
-   * list, as Notion's (seen 2026-10-23).
+   * settings, and a property's settings head it "속성 편집", back to the list.
    */
   phoneBack?(): void;
 };
+
+/** The panel's list fades at each end it scrolls on past, 1.7px a pixel still to scroll there, 34px at most (lib/edgeFade.ts). */
+const fadeListEdges = (list: HTMLDivElement | null) => (list ? watchEdgeFadeAsSized(list, 1.7) : undefined);
 
 export function DatabasePropertiesMenu({
   contextIdentity,
@@ -94,6 +105,7 @@ export function DatabasePropertiesMenu({
   initialDetailId,
   onClose,
   onDeleteProperty,
+  onDone,
   phoneBack,
 }: PropertiesMenuProps) {
   const labels = databaseViewLabels();
@@ -105,19 +117,18 @@ export function DatabasePropertiesMenu({
   const [visibilityTab, setVisibilityTab] = useState<"bars" | "table">("bars");
   const [detailId, setDetailId] = useState<string | null>(initialDetailId ?? null);
   // Opened at a property (a cell's "속성 편집", a relation just made), its
-  // panel's own "←" is the way back, as Notion's "← 속성 편집 ×" (seen
-  // 2026-11-02); from the list, a row leads back to it.
+  // panel's own "←" is the way back; from the list, a row leads back
+  // to it.
   const [openedAtDetail, setOpenedAtDetail] = useState(Boolean(initialDetailId));
   // A new relation opens in the settings' place, from its "새 속성".
   const [relationOpen, setRelationOpen] = useState<{ anchor: HTMLElement | null; name?: string } | null>(null);
-  // In the view settings panel "새 속성" turns the panel into its own screen,
-  // "← 〈database〉의 새 속성" (DatabaseNewPropertyScreen), as Notion's (seen
-  // 2026-11-16, 2026-11-17); the property made there opens its settings, whose
-  // "←" comes back to a fresh one. Elsewhere (a phone's sheet) it lists the
-  // types beside the list, as the table's "+" does, a press outside both
-  // closing the list's host too (closesHost). A relation is one of the types
-  // and asks which database first. Notion's list has "새 속성" alone
-  // (2026-10-16: a gray "관계형" row under it read as a heading).
+  // In the view settings panel "새 속성" turns the panel into its own screen, "←
+  // 〈database〉의 새 속성" (DatabaseNewPropertyScreen); the property made there
+  // opens its settings, whose "←" comes back to a fresh one. Elsewhere (a
+  // phone's sheet) it lists the types beside the list, as the table's "+"
+  // does, a press outside both closing the list's host too (closesHost). A
+  // relation is one of the types and asks which database first. The view settings'
+  // list has "새 속성" alone.
   const panelScreen = useInSettingsPanel() && !phoneBack;
   const [newOpen, setNewOpen] = useState(false);
   const [madeFromNew, setMadeFromNew] = useState(false);
@@ -133,8 +144,8 @@ export function DatabasePropertiesMenu({
   // A property made here is made from the view whose settings these are: it
   // comes last in that view and shows there (viewShowingMadeProperty), and
   // the database's other tables that set what they show leave it out, as
-  // one made from a table's column (Notion's, seen 2026-11-30). A timeline's
-  // table panel leaves its view as it is (not seen in Notion).
+  // one made from a table's column does. A timeline's table panel leaves its
+  // view as it is.
   const shownWhereMade = (made: GraphProperty) => mode === "timelineTable" ? undefined : viewShowingMadeProperty(view, properties, made);
   function make(type: PropertyType, name: string, config?: Record<string, unknown>) {
     const { property } = createGraphProperty([...properties], dataSource.id, type, name, config);
@@ -165,7 +176,7 @@ export function DatabasePropertiesMenu({
   const [deleted, setDeleted] = useState<DatabaseDeletedProperty[]>([]);
   const [deletedCursor, setDeletedCursor] = useState<string>();
   const [deletedBusy, setDeletedBusy] = useState(false);
-  // "삭제한 속성 N ›" opens its own screen, as Notion's (seen 2026-11-02).
+  // "삭제한 속성 N ›" opens its own screen.
   const [deletedOpen, setDeletedOpen] = useState(false);
   // Deleted properties are read again whenever the schema changes.
   useEffect(() => {
@@ -204,13 +215,13 @@ export function DatabasePropertiesMenu({
       setDeletedBusy(false);
     }
   }
-  // A restored property opens on its settings, as Notion's (seen 2026-11-02).
+  // A restored property opens on its settings.
   async function restoreDeleted(propertyId: string) {
     if (!deletedProperties || !await changeDeleted(() => deletedProperties.restore(propertyId), propertyId)) return;
     setDeletedOpen(false);
     setDetailId(propertyId);
   }
-  // Asked first, as Notion's, since it can't be undone.
+  // Asked first, since it can't be undone.
   async function deleteForever(propertyId: string) {
     if (!deletedProperties) return;
     const confirmed = await confirmAction({ message: labels.deletePropertyForeverConfirm, detail: labels.cannotUndo,
@@ -242,22 +253,29 @@ export function DatabasePropertiesMenu({
       setDeletedBusy(false);
     }
   }
-  // In the view's order, as Notion's "속성" lists them (seen 2026-11-12: a view keeping none lists them by name).
+  // In the view's order.
   const ordered = orderViewProperties(properties, Array.isArray(view.config.propertyOrder)
     ? view.config.propertyOrder.filter((id): id is string => typeof id === "string") : undefined);
   const visible = ordered.filter((property) => property.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()));
   const detail = properties.find((property) => property.id === detailId);
-  // The panel's heading, as Notion's (seen 2026-11-02): "속성" over the list,
-  // "← 삭제한 속성" over the deleted ones and "← 속성 편집" over a property
-  // opened from the list, each "←" back to the list.
+  // The panel's heading: "속성" over the list, "← 삭제한 속성" over the deleted
+  // ones and "← 속성 편집" over a property opened from the list, each "←" back
+  // to the list.
   const leaveDetail = () => { setDetailId(null); if (madeFromNew) { setMadeFromNew(false); setNewOpen(true); } };
+  // Opened from the docked settings, a property's settings roll its column beside them, as from its column (revealColumnBesidePanel).
+  const openDetail = (propertyId: string, from: HTMLElement | null) => {
+    setDetailId(propertyId);
+    const panel = from?.closest<HTMLElement>("[data-docked-panel]");
+    const trigger = panel && document.querySelector<HTMLElement>('[data-database-settings-trigger][aria-expanded="true"]');
+    if (panel && trigger) revealColumnBesidePanel(trigger, propertyId, () => panel);
+  };
   useSettingsScreenHead(phoneBack || mode === "visibility" ? null
     : detail ? (openedAtDetail ? null : { title: labels.editProperties, onBack: leaveDetail })
     : newOpen ? { title: t("databaseView:newPropertyIn", { name: surfaceDataSourceName(sourcesSurface, dataSource) }), onBack: () => setNewOpen(false) }
     : mode === "timelineTable" ? null
     : deletedOpen ? { title: labels.deletedProperties, onBack: () => setDeletedOpen(false) }
     : { title: labels.properties });
-  // A relation asks which database first, in the settings' place; its settings follow, as Notion's "속성 편집".
+  // A relation asks which database first, in the settings' place; its settings follow.
   const relationDialog = (open: { anchor: HTMLElement | null; name?: string }) => onCreateProperty ? (
     <RelationPropertyCreationDialog anchor={open.anchor} initialName={open.name} databaseId={dataSource.id}
       snapshot={{ databases: relationDatabaseOptions(dataSources), snapshotIdentity }}
@@ -273,7 +291,7 @@ export function DatabasePropertiesMenu({
         setRelationOpen(null);
         placeMadeRelation(property);
         if (newOpen) { setNewOpen(false); setMadeFromNew(true); }
-        setDetailId(property.id);
+        openDetail(property.id, open.anchor);
       }} />
   ) : null;
   if (detail) {
@@ -282,7 +300,7 @@ export function DatabasePropertiesMenu({
         {phoneBack ? <DatabaseTaskSettingsHeader title={labels.editProperties} backLabel={labels.backToProperties}
           onBack={() => { setOpenedAtDetail(false); setDetailId(null); }} /> : null}
         <DatabasePropertyEditPanel property={detail} focusName={madeFromNew ? "select" : undefined}
-          onClose={() => { setOpenedAtDetail(false); setDetailId(null); }} editing={{
+          onClose={() => { setOpenedAtDetail(false); setDetailId(null); }} onDuplicated={onDone} editing={{
           contextIdentity, dataSource, dataSources, properties, snapshotIdentity, view, writable, pagesById,
           propertiesByDataSourceId, onCommitProperties, onUpdateView, onDeleteProperty,
         }} />
@@ -301,11 +319,11 @@ export function DatabasePropertiesMenu({
   }
 
   if (deletedOpen && mode === "edit" && deletedProperties) {
-    // Each with its icon and name, "되돌리기" and "삭제", then "모두 영구 삭제하기" (Notion's, seen 2026-11-02).
+    // Each with its icon and name, "되돌리기" and "삭제", then "모두 영구 삭제하기".
     return (
-      <div className={styles.sourcePropertiesMenu} data-deleted-properties>
+      <div className={`${styles.sourcePropertiesMenu} ${phoneBack ? "" : deletedStyles.screen}`} data-deleted-properties>
         {phoneBack && <DatabaseTaskSettingsHeader title={labels.deletedProperties} backLabel={labels.properties} onBack={() => setDeletedOpen(false)} />}
-        <div className={styles.sourcePropertyList}>
+        <div className={`${styles.sourcePropertyList} ${deletedStyles.list}`}>
           {deleted.map((property) => (
             <div key={property.id} className={styles.sourcePropertyRow} data-deleted-property={property.id}>
               <span className={styles.propertyToggle}>
@@ -330,7 +348,7 @@ export function DatabasePropertiesMenu({
           ) : null}
         </div>
         {deleted.length ? (
-          <button type="button" className={styles.sourcePropertyDeleteAll} disabled={!writable || deletedBusy} data-delete-properties-forever
+          <button type="button" className={`${styles.sourcePropertyDeleteAll} ${deletedStyles.deleteAll}`} disabled={!writable || deletedBusy} data-delete-properties-forever
             onClick={() => void deleteAllForever()}>
             <Trash size="regular" aria-hidden="true" />{labels.deleteAllPropertiesForever}
           </button>
@@ -343,12 +361,16 @@ export function DatabasePropertiesMenu({
     <div className={styles.sourcePropertiesMenu} data-closable={onClose ? "true" : undefined}>
       {phoneBack && <DatabaseTaskSettingsHeader title={labels.properties} backLabel={labels.backToViewSettings} onBack={phoneBack} />}
       <label className={styles.sourcePropertySearch}>
-        {/* As in Notion, the view's property list and "속성 편집" open with their search focused (seen 2026-11-06). */}
+        {/* The view's property list and "속성 편집" open with their search focused. */}
         <input ref={searchRef} value={search} placeholder={labels.searchProperties} aria-label={labels.searchProperties}
           autoFocus={(mode === "visibility" || !phoneBack) && fieldFocusOnOpen()} onChange={(event) => setSearch(event.currentTarget.value)} />
-        {/* A phone's sheet clears it with "입력 값 지우기", as Notion's and the library's (seen 2026-11-25). */}
+        {/* A phone's sheet clears it with "입력 값 지우기". */}
         {phoneBack || phoneSettings ? <SearchClearButton value={search} inputRef={searchRef} className={styles.sourcePropertySearchClear} onClear={() => setSearch("")} /> : null}
       </label>
+      {/* In the view settings panel the list scrolls alone between the search and the foot, its scrollbar
+          only beside it (DatabaseSourcePropertiesScroll.module.css); elsewhere it lies among the screen's rows. */}
+      <div ref={panelScreen ? fadeListEdges : undefined} className={scrollStyles.scroll}
+        data-settings-list={panelScreen ? "" : undefined} data-edge-fade={panelScreen ? "" : undefined}>
       {mode === "visibility" ? (<>
         {view.type === "timeline" ? <DatabaseTimelineVisibilityTabs view={view} tab={visibilityTab} onTab={setVisibilityTab} writable={writable}
           onUpdateView={onUpdateView} /> : null}
@@ -356,12 +378,10 @@ export function DatabasePropertiesMenu({
           <DatabasePropertyVisibilityList view={view} properties={properties} search={search} writable={writable}
             onUpdateView={onUpdateView} timelineTable={view.type === "timeline" && visibilityTab === "table"} />
         ) : null}
-        {/* Cards laid out "작게" say which properties take a line of their own from here too, as Notion's (seen 2026-11-05). */}
+        {/* Cards laid out "작게" say which properties take a line of their own from here too. */}
         {openScreen && view.config?.cardLayout === "compact" && (view.type === "gallery" || view.type === "board") && (
-          <button type="button" className={styles.sourcePropertyMore} data-card-property-style onClick={() => openScreen("compactCards")}>
-            <PaintBrushIcon size="regular" aria-hidden="true" />
-            <span>{labels.changePropertyStyle}</span>
-          </button>
+          <div className={cardStyle.footer}><button type="button" className={`${styles.sourcePropertyMore} ${cardStyle.row}`} data-card-property-style
+            onClick={() => openScreen("compactCards")}><PaintBrushIcon size="regular" aria-hidden="true" /><span>{labels.changePropertyStyle}</span></button></div>
         )}
       </>) : mode === "timelineTable" ? (
         <DatabasePropertyVisibilityList view={view} properties={properties} search={search} writable={writable}
@@ -371,28 +391,19 @@ export function DatabasePropertiesMenu({
           {visible.map((property) => (
             <div key={property.id} className={styles.sourcePropertyRow} data-source-property={property.id}>
               <button type="button" className={styles.propertyToggle} aria-label={t("propertyOptions", { name: property.name })}
-                onClick={() => setDetailId(property.id)}>
+                onClick={(event) => openDetail(property.id, event.currentTarget)}>
                 <PropertyIcon property={property} size="regular" />
                 <span {...ownWords()}>{property.name}</span>
               </button>
-              <button type="button" tabIndex={-1} aria-hidden="true" onClick={() => setDetailId(property.id)}>
+              <button type="button" tabIndex={-1} aria-hidden="true" onClick={(event) => openDetail(property.id, event.currentTarget)}>
                 <ChevronRight size="tiny" aria-hidden="true" />
               </button>
             </div>
           ))}
         </div>
       )}
-      {mode !== "visibility" && writable && onCreateProperty && (
-        <div className={styles.sourcePropertyActions}>
-          <button ref={newRef} type="button" aria-haspopup="dialog" aria-expanded={typesOpen} data-new-source-property
-            onClick={() => {
-              if (panelScreen) { setNewOpen(true); return; }
-              if (typesOpen) { setTypesOpen(false); return; } typeChoice.reset(); setTypesOpen(true);
-            }}>
-            <Plus size="small" /> {labels.newProperty}
-          </button>
-        </div>
-      )}
+      {mode === "edit" && !visible.length && <div className={styles.sourcePropertyEmpty}>{labels.noSearchResults}</div>}
+      </div>
       {typesOpen && typeof document !== "undefined" ? createPortal(
         <div ref={typesRef} className={tableStyles.menu} role="dialog" aria-label={t("rowProperties:newPropertyType")}
           data-new-source-property-types style={popoverPlacementStyle(typesPlace)}>
@@ -401,15 +412,29 @@ export function DatabasePropertiesMenu({
         document.body,
       ) : null}
       {relationOpen ? relationDialog(relationOpen) : null}
-      {mode === "edit" && !visible.length && <div className={styles.sourcePropertyEmpty}>{labels.noSearchResults}</div>}
-      {mode === "edit" && deletedProperties && deleted.length > 0 && (
-        <button type="button" className={styles.sourcePropertyMore} data-deleted-properties-open onClick={() => setDeletedOpen(true)}>
-          <Trash size="regular" aria-hidden="true" />
-          <span>{labels.deletedProperties}</span>
-          <small>{deletedCursor ? `${deleted.length}+` : deleted.length}</small>
-          <ChevronRight size="tiny" aria-hidden="true" />
-        </button>
-      )}
+      {/* Its foot stays under the list in the view settings panel (DatabaseSourcePropertiesFoot.module.css). */}
+      <div className={footStyles.foot}>
+        {mode !== "visibility" && writable && onCreateProperty && (
+          <div className={styles.sourcePropertyActions}>
+            <button ref={newRef} type="button" aria-haspopup="dialog" aria-expanded={typesOpen} data-new-source-property
+              onClick={() => {
+                if (panelScreen) { setNewOpen(true); return; }
+                if (typesOpen) { setTypesOpen(false); return; } typeChoice.reset(); setTypesOpen(true);
+              }}>
+              <Plus size="small" /> {labels.newProperty}
+            </button>
+            {mode === "edit" ? <PanelGuideLink place="properties" /> : null}
+          </div>
+        )}
+        {mode === "edit" && deletedProperties && deleted.length > 0 && (
+          <button type="button" className={styles.sourcePropertyMore} data-deleted-properties-open onClick={() => setDeletedOpen(true)}>
+            <Trash size="regular" aria-hidden="true" />
+            <span>{labels.deletedProperties}</span>
+            <small>{deletedCursor ? `${deleted.length}+` : deleted.length}</small>
+            <ChevronRight size="tiny" aria-hidden="true" />
+          </button>
+        )}
+      </div>
       {onClose && (
         <button type="button" className={styles.sourcePropertyClose} aria-label={labels.closeProperties} onClick={() => onClose?.()}>
           <X size="small" />

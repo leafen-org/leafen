@@ -1,26 +1,23 @@
-/* A list row's room, as Notion's (seen 2026-11-29 in two tabs at a 962 row,
-   and 2026-11-15 in "내 작업" by a side peek): the icon and title keep at least
-   120px, the title's words ending 13px short of it (its 5px and the box's
-   8px: words 31 to 111 in a 4 to 124 box), the first value starting there;
-   each value then takes its own width up to its room and ends in "…" past
-   it, the row cutting what runs past its end. A value's room is 150px (a
-   text's 300, a select's 200), or a share of the row where that is more —
-   100% over the properties shown, title among them, rounded down (8% of the
-   row for 12, 5% for 17), a files value's share of its own slot (below);
-   a formula's and a checkbox's have no end, and a
-   person's runs to 350px. However short, a value keeps 20px, its 8px each
-   side and a letter's room, and a date or a time 100px (Notion's list, seen
-   2026-11-30 at 1440 dpr 1 in two tabs: "i" 20, a number "1" 22.34, a
-   checkbox 30, a date 123.92, a creation time 150). A phone's list, its
-   values under the title, keeps its own layout. */
+/* A list row's room: the icon and title keep at least 120px, the title's
+   words ending 13px short of it (its 5px and the box's 8px: words 31 to 111
+   in a 4 to 124 box), the first value starting there; each value then takes
+   its own width up to its room and ends in "…" past it, the row cutting what
+   runs past its end. A value's room is 150px (a text's 300, a select's 200),
+   or a share of the row where that is more — 100% over the properties shown,
+   title among them, rounded down (8% of the row for 12, 5% for 17), a files
+   value's share of its own slot (below);
+   a formula's and a checkbox's have no end, and a person's runs to 350px.
+   However short, a value keeps 20px, its 8px each side and a letter's room,
+   and a date or a time 100px. A phone's list, its values under the title,
+   keeps its own layout. */
 .listRow:not(:global([data-phone="true"]) *) {
   container-type: inline-size;
 }
 /* The title is the words' box, their 5px after them inside it, and 3px
    more before the row's 5px gap: 120px with the icon and its gap or without
-   (seen 2026-11-30, words 4 to 111 with no icon). The words take it all at
-   rest; the pencil the pointer brings is 17px past them and ends 2px into
-   their 5px (Notion's 26px button at 87 to 113, words to 70). */
+   (words 4 to 111 with no icon). The words take it all at rest; the pencil
+   the pointer brings is 17px past them and ends 2px into their 5px (a 26px
+   button at 87 to 113, words to 70). */
 .listTitle:not(:global([data-phone="true"]) *) {
   min-width: 112px;
   padding-inline-end: 5px;
@@ -40,33 +37,21 @@
 .listField:is([data-value-type="date"], [data-value-type="created_time"], [data-value-type="last_edited_time"]):not(:global([data-phone="true"]) *) {
   min-width: 100px;
 }
-/* A value's pills or pages sit 6px apart on one line, cut at its end, and
-   one of several keeps 100px, as Notion's list (seen 2026-11-30 at 1960 dpr 2
-   in two tabs at two times: each value 8px in on each side, its pills or
-   pages a row 4px 6px apart, unwrapped, "Alpha · Beta · Gamma" 13px pills at
-   1474–1524, 1530–1574, 1580–1642; two related pages 6px apart however long,
-   the second cut at the value's end; three options' or two pages' value 100px
-   at least, one option's 20px like a select's). */
+/* A value's pills or pages sit 6px apart on one line, cut at its end, the
+   value as wide as they are however many. */
 .listField:is([data-value-type="multi_select"], [data-value-type="relation"]):not(:global([data-phone="true"]) *) {
   overflow: hidden;
 }
 /* Its pills keep their own widths, never narrowing with one another: each is
    at most the value's room, its name ending in "…" past it, and those after
-   it are cut at the value's end with none, as Notion's list (seen 2026-12-01
-   at 1280 dpr 2 in two tabs at two times: three long tags 300, 287 and 159
-   wide in a value of 678, 339 or 226 alike, before the title or after it; in
-   226 the first takes its 210 and ends in "…", the others cut away). */
+   it are cut at the value's end with none. */
 .listField[data-value-type="multi_select"]:not(:global([data-phone="true"]) *) > .chip {
   flex: none;
 }
 /* A rollup showing options as they are draws its pills so too, cut at its
    end, and after the title has no room of its own: it runs on as wide as its
-   pills and the row cuts it at its end, as Notion's list (seen 2026-12-01 at
-   894 dpr 2 in two tabs at two times: three long tags 774 wide and five 1246
-   in a 686 row, max-width none; a text rollup or a count keeps the room of
-   any value). Before the title Notion leaves it as wide too, pushing the
-   title out of the row; Leafen keeps it to its part of the row (above), so
-   the title stays in the row to be read and pressed. */
+   pills and the row cuts it at its end. Before the title it keeps to its part
+   of the row (above), so the title stays in the row to be read and pressed. */
 .listField[data-value-type="rollup"]:has(> [data-rollup-option]):not(:global([data-phone="true"]) *) {
   overflow: hidden;
 }
@@ -75,9 +60,6 @@
 }
 .listMeta .listField[data-value-type="rollup"]:has(> [data-rollup-option]):not(:global([data-phone="true"]) *) {
   max-width: none;
-}
-.listField:is(:has(> .chip ~ .chip), :has(.relationChip ~ .relationChip)):not(:global([data-phone="true"]) *) {
-  min-width: 100px;
 }
 .listField:not(:global([data-phone="true"]) *) .relationChips {
   flex-wrap: nowrap;
@@ -103,30 +85,24 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-/* A value's words are one run in a block, which is what "…" ends: Notion's
-   list holds each value's words so (seen 2026-11-30 at 1440 dpr 1, a text,
-   a URL, an email, a date and a formula: a block, nowrap, "…"), where words
-   loose in a flex field are cut with none. A field of boxes keeps its flex
-   row: a checkbox and its name, a run of checks, people, a number's bar or
-   ring. */
+/* A value's words are one run in a block, which is what "…" ends: a list
+   holds each value's words so, where words loose in a flex field are
+   cut with none. A field of boxes keeps its flex row: a checkbox and its
+   name, a run of checks, people, a number's bar or ring. */
 .listField:not(:global([data-phone="true"]) *) .cardField:not([data-checkbox-field], [data-rollup-checks], [data-formula-checks],
   :has(> :is(.cardCheckbox, .personChip, [data-number-display]))) {
   display: block;
 }
 /* A files value keeps its files on one line in its room, each narrowing with
-   the others to its 40px least and ending its name in "…", as Notion's list
-   (seen 2026-11-30 at 1440 dpr 1 in two tabs: three long names 102, 97 and
-   87 wide in a 314 room, one long name 134 in a 150 room). */
+   the others to its 40px least and ending its name in "…". */
 .listField:not(:global([data-phone="true"]) *) .filesChips {
   flex-wrap: nowrap;
   min-width: 0;
 }
 /* A files value stands in a slot as wide as all its files (each at most its
    200), and shows its share of the row reckoned on that slot rather than on
-   the row, at least 150, the rest of the slot left empty, as Notion's list
-   (seen 2026-11-30 at 1440 dpr 1 in two tabs, rows of 962 and 692: three
-   long names in a 628 slot show 314 at a half, 207 at a third, 157 at a
-   quarter; one long name in a 216 slot shows 150). On a phone it is no box. */
+   the row, at least 150, the rest of the slot left empty. On a phone it is no
+   box. */
 .listFilesSlot {
   display: contents;
 }
@@ -138,14 +114,10 @@
   max-width: max(150px, var(--list-value-part, 8%));
 }
 /* What the view lists before its title shares the row less the title's 120px
-   among them, each value at most its even part of that, whatever its kind,
-   as Notion's list (seen 2026-11-30 at 1440 dpr 1 in two tabs, a 962 row:
-   one before the title 838 wide at most, two 419 each, three 279.33 each —
-   calc((100% - 120px) / N) of the row, a text, a multi-select and a person
-   alike). Notion resolves a files value's part on its own slot instead, so a
-   short file shows as a 20px sliver and two long values push the title past
-   the row's end; Leafen gives a files value its part of the row too, its
-   name read and pressed whole. */
+   among them, each value at most its even part of that, whatever its kind: a
+   files value takes its part of the row too, so a short file is no sliver and
+   two long values never push the title past the row's end, its name read and
+   pressed whole. */
 .listLead .listField:not(:global([data-phone="true"]) *),
 .listLead .listFilesSlot .listField:not(:global([data-phone="true"]) *) {
   max-width: calc((100cqi - 120px) / var(--list-lead-count, 1));

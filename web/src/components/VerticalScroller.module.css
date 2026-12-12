@@ -1,0 +1,23 @@
+/* A scroller that keeps its scroll bar's room whether or not it scrolls
+   (scrollbar-gutter: stable) scrolls up and down only: nothing in one runs
+   wider than it. WebKit — the desktop app's window and Safari — counts that
+   room once more in a right-to-left page when the content stands centred
+   nearly as wide as the scroller, and drew a sideways scroll bar for those
+   few pixels (12px in the settings window in Arabic); none is drawn now.
+   Each scroller of the kind composes this one rule. */
+.scroller {
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+}
+
+/* A block centred in a scroller, any scroller, stands there by margins of
+   half the room beside it — max(0px, calc((100% - <its width>) / 2)) — not
+   by automatic ones. A right-to-left scroller in WebKit draws its scroll bar
+   at the left but sets automatic side margins as though the bar were not
+   there, so a block centred that way sat the bar's width (17px) toward it,
+   under it at the edge; margins worked out from the scroller's width stand
+   in the middle in every engine and direction. Only the scroller's own
+   children are moved: a block centred inside one of them stands rightly. A
+   block as wide as its words, whose width margins cannot name, is centred
+   in a box of its own. */

@@ -1,4 +1,4 @@
-/* A version as the history's preview draws it, as Notion's: its column,
+/* A version as the history's preview draws it: its column,
    title, properties and blocks, what the version changed and who changed
    it, and the blocks it deleted. The window and the canvas the column
    stands in are UpdatesPanelHistory.module.css's. */
@@ -10,8 +10,7 @@
   padding: 0 8px;
 }
 
-/* On a touch screen a version reads as the touch page does, as Notion's
-   iPad and iPhone (measured 2026-11-14 at 834, 1210 and 402 wide): its
+/* On a touch screen a version reads as the touch page does: its
    column up to 708, 96 in from the screen's sides (18 on a phone,
    PageHistoryTouch), the title 28px and the words on 22px lines, a line of
    words 38px. */
@@ -32,8 +31,7 @@
 }
 
 /* A database a restore keeps says it shows as it is now: a round grey box
-   across the column under its name, its 12px words 12px in, as Notion's
-   (measured 2026-11-07). */
+   across the column under its name, its 12px words 12px in. */
 .historyPreviewDatabaseNow {
   margin-block: 0 8px;
   margin-inline: -8px 0;
@@ -46,8 +44,8 @@
 }
 
 /* A version's inline database table, under its name, on to the column's
-   edge past the text's 8px, as Notion's; one on the page's own line takes
-   the row Notion's preview gives it (PageHistoryDatabaseRow.module.css). */
+   edge past the text's 8px; one on the page's own line takes
+   the row the preview gives it (PageHistoryDatabaseRow.module.css). */
 .historyPreviewDatabase {
   margin-inline-end: -8px;
   margin-inline-start: var(--history-indent, 0px);
@@ -70,8 +68,7 @@
   line-height: 1;
 }
 
-/* The version's title as a page's: 40px, 700, 1.2 (Notion's preview, seen
-   2026-10-17). */
+/* The version's title as a page's: 40px, 700, 1.2. */
 /* The title 84px under the preview's top (4px under the canvas's 80),
    right under an icon. */
 .historyPreviewDocument h1 {
@@ -84,7 +81,7 @@
   overflow-wrap: anywhere;
 }
 
-/* A version's blocks as Notion's preview spaces them (measured 2026-11-07):
+/* A version's blocks:
    16px words on 24px lines, each block 8px above and below its line — a
    line of words 40px — headings further down (30px 32.5px under the block
    before, 24px 28.4px, 20px 24px), from 16px under the title. A block's
@@ -94,7 +91,7 @@
    blocks ending after them), and its margins the space it takes into the
    line it is under or leaves under the blocks it ends (--history-over,
    --history-under), all from pageHistoryRowLayout as the editor spaces its
-   blocks (measured 2026-11-12); --history-pad-top-now and
+   blocks; --history-pad-top-now and
    --history-pad-bottom-now are what it keeps, which its background's box
    stands by. It stands --history-indent in. */
 .historyPreviewBlocks {
@@ -154,7 +151,7 @@
   line-height: 26px;
 }
 
-/* A quote's words 25px past its bar's start, as Notion's. */
+/* A quote's words 25px past its bar's start. */
 .historyPreviewBlock[data-type="quote"] {
   gap: 22px;
 }
@@ -168,8 +165,8 @@
   white-space: pre-wrap;
 }
 
-/* A block's background as Notion's preview draws it, as its editor does
-   (measured 2026-11-12): a round 6px box 2px around its line, across the
+/* A block's background as the preview draws it, as its editor does:
+   a round 6px box 2px around its line, across the
    column to 6px less for each block it is under, holding the blocks under it
    to 1px over its own bottom after them (its first row "open", the last
    "close", --history-band-end past that row's bottom, those between
@@ -230,8 +227,7 @@
 
 /* A callout: a round 10px box 8px from the blocks around it, its line 1px
    in the divider's color (clear under its background color), 12px in; its
-   24px icon 13 in and 20.5 down, its words 45 in, as Notion's preview draws
-   it as its editor does (measured 2026-11-07 and 2026-11-12). */
+   24px icon 13 in and 20.5 down, its words 45 in. */
 .historyPreviewCallout {
   display: flex;
   margin-block: calc(8px + var(--history-over, 0px)) calc(8px + var(--history-under, 0px));
@@ -257,7 +253,7 @@
 }
 
 /* An emoji as the editor's callout draws it: its share of the place
-   (typography.css) in its middle, a record icon's line (Notion's). */
+   (typography.css) in its middle, a record icon's line. */
 .historyPreviewCalloutIcon[data-emoji="true"] {
   display: block;
   padding: calc(12px - 12px * var(--emoji-share));
@@ -274,8 +270,7 @@
   padding-inline-start: 8px;
 }
 
-/* A list item's mark or a toggle's caret in its words' color, as Notion's
-   preview (measured 2026-11-12). */
+/* A list item's mark or a toggle's caret in its words' color. */
 .historyPreviewMarker {
   flex: 0 0 24px;
   text-align: center;
@@ -283,9 +278,7 @@
 
 /* A toggle's caret turns down while it is open. A toggle heading's stands
    where a toggle's does, its words 2px after it, on the heading's line, at
-   the text's size, as Notion's preview (measured 2026-11-12: a heading 2's
-   caret at the column's start, 2.6px under its words' top, its words 26px
-   in). */
+   the text's size. */
 .historyPreviewMarker[data-toggle-caret][data-open] {
   transform: rotate(calc(90deg * var(--inline-sign, 1)));
 }
@@ -346,8 +339,7 @@
 }
 
 /* A quote's line runs on down the blocks under it to 8px over its foot, as
-   the editor's (measured 2026-11-12: 64px beside its line and a line under
-   it): beside each row under it, on through the space under the row, and on
+   the editor's: beside each row under it, on through the space under the row, and on
    its last row --history-rail-end past the row's bottom. */
 .historyPreviewQuoteRail {
   position: absolute;
@@ -386,7 +378,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A block's own line breaks stay, as Notion's preview keeps them (seen 2026-11-16: "line one⏎line two" two lines). */
+/* A block's own line breaks stay. */
 .historyPreviewBlockText {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -400,16 +392,16 @@
   white-space: normal;
 }
 
-/* What the version changed, as Notion's (seen 2026-10-01): the block
+/* What the version changed: the block
    outlined in blue (PageHistoryChangeMarks.module.css), words added in the
-   author's color on its tint (2026-11-07), words taken out in that color
-   struck through where they stood, a mention's words in it too (2026-11-29). */
+   author's color on its tint, words taken out in that color
+   struck through where they stood and faded to .55, a mention's words in it too. */
 .historyPreviewBlockText [data-history-change="added"] {
   background: color-mix(in srgb, var(--history-change-color, rgb(35, 131, 226)) 14%, transparent);
   color: var(--history-change-color, rgb(35, 131, 226));
 }
 .historyPreviewBlockText [data-history-change="removed"] {
-  color: var(--history-change-color, rgb(35, 131, 226));
+  color: var(--history-change-color, rgb(35, 131, 226)); opacity: 0.55;
   text-decoration: line-through var(--history-change-color, rgb(35, 131, 226));
 }
 .historyPreviewBlockText [data-history-change] [data-mention] { color: inherit; }
@@ -426,8 +418,7 @@
 
 /* A database a version holds, by its name. */
 /* An inline database's name, 24px on a 40px line, and its tools at the
-   line's end: 16px icons 28px apart, 14px from it, in the icons' gray, as
-   Notion's preview (measured 2026-11-07). */
+   line's end: 16px icons 28px apart, 14px from it, in the icons' gray. */
 .historyPreviewBlock[data-type="inline_database"] {
   align-items: center;
   min-height: 40px;
@@ -452,7 +443,7 @@
   font-weight: 500;
 }
 
-/* A button's chip as Notion's preview draws it (measured 2026-11-12): 32px
+/* A button's chip: 32px
    high in a 1px outline, round 6px, 2px before the words' column, its icon
    and name 6px apart and 12px in, 14px at 500 in the muted color; the row
    spaces as the editor's button does, 43px, 6px apart in a run
@@ -481,7 +472,7 @@
   white-space: nowrap;
 }
 
-/* A page block's icon before its name, as Notion's preview shows it. */
+/* A page block's icon before its name. */
 .historyPreviewPageIcon {
   display: inline-flex;
   flex: 0 0 auto;
@@ -492,7 +483,7 @@
   margin-inline-end: 4px;
   color: var(--text-secondary);
 }
-/* A file block's row as Notion's preview draws it (seen 2026-10-18): its
+/* A file block's row: its
    22px icon against the name, the size in 12px secondary 6px after it. */
 .historyPreviewBlock[data-history-file="true"] {
   align-items: center;
@@ -510,9 +501,8 @@
   white-space: nowrap;
 }
 /* A page's line, or a full-page database's: its icon 1px in, its name 5px
-   past it at 500 over a faint line, as Notion's preview (measured
-   2026-11-07); the line 24px high as the editor's page block, 35px with its
-   own top and bottom (measured 2026-11-12). */
+   past it at 500 over a faint line; the line 24px high as the editor's page block, 35px with its
+   own top and bottom. */
 .historyPreviewBlock[data-history-page-line="true"] .historyPreviewPageIcon {
   margin-block: 1px;
   margin-inline: 1px -1px;
@@ -528,13 +518,12 @@
   font-size: 28px;
 }
 
-/* Blocks a version deleted, kept where they stood as Notion's preview keeps
-   them (seen 2026-10-01): a light red box, round 4px, under a 30px heading
+/* Blocks a version deleted, kept where they stood: a light red box, round 4px, under a 30px heading
    "⊖ 콘텐츠를 삭제함" (13px, weight 500, red) whose chevron at its right end
    folds the box to the heading. */
 /* The box spans the column past the words' 8px, right under the block
    before it, its tag 6px in and the heading 4px past it, its chevron 6px
-   from the end (Notion's, measured 2026-11-07 and 2026-11-15). */
+   from the end. */
 .historyPreviewRemoved {
   margin: 0 -8px;
   border-radius: 4px;
@@ -564,8 +553,7 @@
   transition: transform 0.1s;
 }
 
-/* The deleted blocks under a 1px line in the red rings' color, as Notion's
-   (measured 2026-11-15: rgba(255,106,94,.173) in the dark). */
+/* The deleted blocks under a 1px line in the red rings' color. */
 .historyPreviewRemovedBody {
   box-shadow: inset 0 1px var(--c-card-ring-red);
 }

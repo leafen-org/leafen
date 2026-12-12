@@ -15,8 +15,7 @@ type DateRange = { start?: string; end?: string };
 
 /**
  * A range's days as its field writes them: "2026년 11월 2일 → 2026년 11월 9일", or the one day picked so far
- * alone, a start's or an end's, with no arrow (Notion's rule field, seen 2026-12-02 in two tabs at different
- * times: only "종료일" set, it read "2026년 12월 20일").
+ * alone, a start's or an end's, with no arrow.
  */
 export function dateRangeFilterText(value: unknown) {
   const range = dateRangeFilterValue(value);
@@ -27,12 +26,11 @@ export function dateRangeFilterText(value: unknown) {
 }
 
 /**
- * A rule's "범위 내" value, as Notion's (seen 2026-11-11, 1440 dark): one
- * field, "범위 선택 ⌄" in grey till a day is picked and then the days
- * ("2026년 11월 2일 → 2026년 11월 9일", cut at its end), opening right under
- * it a 260px window of the start and end fields, each with "ⓧ" while it holds text, Enter
- * in the start giving the caret to the end (seen 2026-12-02), and the month's calendar,
- * which stays open as days are picked.
+ * A rule's "범위 내" value: one field, "범위 선택 ⌄" in grey till a day is picked and then the
+ * days ("2026년 11월 2일 → 2026년 11월 9일", cut at its end), opening right under it a 260px
+ * window of the start and end fields, each with "ⓧ" while it holds text, Enter in the
+ * start giving the caret to the end, and the month's calendar, which stays open as days
+ * are picked.
  */
 export function DateRangeFilterField({ label, value, onChange }: {
   label: string;
@@ -48,12 +46,11 @@ export function DateRangeFilterField({ label, value, onChange }: {
 }
 
 /**
- * A rule's day of its own ("사용자 지정 날짜"), as Notion's (seen
- * 2026-11-12, 1440 dark): the same field, "날짜 선택 ⌄" in grey till a day
- * is set and then the day ("2026년 11월 1일"), opening right under it a
- * 260px window of the day's field ("날짜를 선택하거나 입력하세요." while
- * empty, its "ⓧ" while it holds text) and the month's calendar, today circled, which
- * stays open as a day is picked.
+ * A rule's day of its own ("사용자 지정 날짜"): the same field, "날짜 선택 ⌄" in grey till a
+ * day is set and then the day ("2026년 11월 1일"), opening right under it a 260px
+ * window of the day's field ("날짜를 선택하거나 입력하세요." while empty, its "ⓧ" while it holds
+ * text) and the month's calendar, today circled, which stays open as a day is
+ * picked.
  */
 export function DateDayFilterField({ label, value, onChange }: {
   label: string;
@@ -103,9 +100,8 @@ function DateValueButton({ label, text, placeholder, kind, children }: {
   );
 }
 
-/** Its window right under its field at its start, its first field taking the keys with the caret at its end, as Notion's. */
-// Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440: a "범위 내" rule's field pressed, "z" went into
-// its 시작일 field (Leafen the same).
+/** Its window right under its field at its start, its first field taking the keys with the caret at its end. */
+// A "범위 내" rule's field pressed, what is typed goes into its 시작일 field.
 function DateValueWindow({ anchor, label, kind, onClose, children }: {
   anchor: RefObject<HTMLButtonElement | null>;
   label: string;
@@ -126,7 +122,7 @@ function DateValueWindow({ anchor, label, kind, onClose, children }: {
     <div ref={windowRef} role="dialog" aria-label={label} className={`${styles.window} ${kind === "day" ? styles.dayWindow : ""}`}
       style={popoverPlacementStyle(place)} {...{ [`data-date-${kind}-window`]: "" }}
       // Its fields keep the keys as its calendar's days are pressed, a range's
-      // going to the end set next (data-due), as Notion's (seen 2026-11-12).
+      // going to the end set next (data-due).
       onPointerUpCapture={(event) => {
         // After the calendar has moved its own focus to the day.
         if ((event.target as Element).closest("[data-date-filter-calendar] button")) focusOpenedField(() =>
@@ -148,10 +144,7 @@ function DateRangeWindow({ anchor, label, value, onChange, onClose }: {
   const range = dateRangeFilterValue(value);
   const write = (next: DateRange) => onChange({ ...(next.start ? { start: next.start } : {}), ...(next.end ? { end: next.end } : {}) });
   // Its ends are picked in turn, a field taking the focus making its end next (useRangePick); a field's "ⓧ"
-  // empties it alone and leaves the end due, and its ring, where they were, as the quick filter's (Notion's
-  // rule window, seen 2026-12-02 in two tabs at different times, judged after each press by the screen and one
-  // typed letter: the start's "ⓧ" with the end due left the ring on "종료일" and the letter went nowhere, and a
-  // day picked next was the end).
+  // empties it alone and leaves the end due, and its ring, where they were, as the quick filter's.
   const { due, setDue, pick } = useRangePick(range, write);
   const ends = [
     { part: "start" as const, label: dateFilterLabels().rangeStartFor(label), placeholder: dateFilterLabels().parts.start },

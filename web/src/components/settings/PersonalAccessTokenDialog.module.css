@@ -1,7 +1,5 @@
-/* On a phone the window is Notion's sheet (phoneWindowSheet.ts) and its
-   "토큰 생성하기" runs across it, 44px high in 17px words on 8px corners, as
-   Notion's phone (seen 2026-11-15 at 402); Notion's developer terms under it
-   are not Leafen's. */
+/* On a phone the window is a sheet (phoneWindowSheet.ts) and its
+   "토큰 생성하기" runs across it, 44px high in 17px words on 8px corners. */
 :global([data-phone-window="sheet"]) .actions > .create {
   flex: 1;
   height: 44px;

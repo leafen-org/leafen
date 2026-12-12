@@ -11,13 +11,13 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// A comment on text marks that text, as Notion's discussions do (seen
-// 2026-09-30): a new thread's first comment names the text it was left on
+// A comment on text marks that text: a new thread's first comment names the
+// text it was left on
 // by its quote and offsets, and the text takes the thread's id in the
 // page's collaborative text, which the editor underlines while the thread
 // is open. Words chosen across blocks are one thread whose mark lies on the
 // chosen words of every block, and a media block's caption words take a
-// thread too (both seen 2026-11-09): the thread names its own block's part
+// thread too: the thread names its own block's part
 // and the blocks it runs on into, and a caption's words take the mark in the
 // caption's runs (comment_caption_anchors.go). Whoever may comment may
 // mark; if the text changed before the comment was stored, the thread is
@@ -33,8 +33,8 @@ type commentQuoteAnchor struct {
 
 // onWords reports whether a thread's quote marks words: it names where they
 // lie. A quote with no place is the block's words a discussion on the block
-// itself carries, as Notion's on a code block or a callout (seen 2026-11-22:
-// context block with their text-context, nothing marked).
+// itself carries, on a code block or a callout (context block with their
+// text-context, nothing marked).
 func (anchor commentQuoteAnchor) onWords() bool {
 	return strings.TrimSpace(anchor.Quote) != "" && anchor.QuoteStart != nil && anchor.QuoteEnd != nil
 }
@@ -171,8 +171,8 @@ func markCommentWords(
 }
 
 // commentAnchorRun is a stretch of text and the threads marked on it, which a
-// text's commentId holds separated by spaces: text can have several, as
-// Notion's (seen 2026-11-04), and a mark of one thread is a list of one.
+// text's commentId holds separated by spaces: text can have several, and a
+// mark of one thread is a list of one.
 type commentAnchorRun struct {
 	start, length int
 	threads       string

@@ -7,5 +7,8 @@
   "continueOnlineHint": "“Continuar solo en línea” mantiene cifradas las ediciones sin conexión bloqueadas de este dispositivo: permanecen en este dispositivo y no se sincronizarán hasta que las desbloquees con la frase de contraseña correcta.",
   "wrongPassphrase": "La frase de contraseña no es correcta",
   "unsupportedBrowser": "El bloqueo local no está disponible en este navegador",
-  "unsupportedBrowserApp": "El bloqueo local no está disponible en esta aplicación"
+  "unsupportedBrowserApp": "El bloqueo local no está disponible en esta aplicación",
+  "awayHint": "No se puede acceder al servidor en este momento. Como es solo en línea, no se abrirá ninguna página hasta que se pueda.",
+  "onlineOnlyAwayTitle": "Esta pestaña es solo en línea",
+  "onlineOnlyAway": "No se muestra nada mientras no se pueda acceder al servidor. Desbloquea para abrir las páginas guardadas en este dispositivo."
 }

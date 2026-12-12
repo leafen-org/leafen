@@ -11,11 +11,12 @@ import { pageTitle } from "./topBarShareModel";
 import styles from "./TopBarSitePublishIntro.module.css";
 import { ShareErrorLine } from "./ShareErrorLine";
 import { phoneScreen } from "@/lib/screenKind";
+import { GuideHeadMark } from "@/components/GuideHelp";
 
 /**
  * The share sheet's classes that let the publish tab fill it, on a touch
- * screen wider than a phone (TouchSheetLayout reads it as a phone's), as
- * Notion's iPad (TopBarSitePublishIntro.module.css); none on a phone or a
+ * screen wider than a phone (TouchSheetLayout reads it as a phone's;
+ * TopBarSitePublishIntro.module.css); none on a phone or a
  * computer, or while another tab is chosen.
  */
 export function publishSheetFill(sheet: boolean, publishChosen: boolean) {
@@ -25,17 +26,16 @@ export function publishSheetFill(sheet: boolean, publishChosen: boolean) {
 }
 
 /**
- * The publish tab before a page is published, as Notion's (seen 2026-10-04,
- * 2026-10-08): "웹에 게시" over a line saying what it does, a small preview
- * of the page as a site in a browser frame, one blue "게시" button and what
- * publishing shows to whom. The site's settings come once it is published.
- * A phone's previews it on a phone, as Notion's (seen 2026-10-27 at 375px):
- * a 290px phone 24px round with "9:41" and its marks over the site's bar,
- * the page's title 24px, under a 20px heading; a 50px button and a 15px
- * notice. Its lines draw their equations, mentions and marks as the page
- * does, as Notion's (seen 2026-11-13: an inline equation drawn as math).
- * On a computer the page is drawn small as Notion's (read 2026-11-14): its
- * title and the start of its first blocks, cut and faded at the foot.
+ * The publish tab before a page is published: "웹에 게시" over a line saying
+ * what it does, a small preview of the page as a site in a browser frame,
+ * one blue "게시" button and what publishing shows to whom. The site's
+ * settings come once it is published.
+ * A phone's previews it on a phone (at 375px): a 290px phone 24px round with
+ * "9:41" and its marks over the site's bar, the page's title 24px, under a
+ * 20px heading; a 50px button and a 15px notice. Its lines draw their
+ * equations, mentions and marks as the page does (an inline equation drawn
+ * as math). On a computer the page is drawn small: its title and the start
+ * of its first blocks, cut and faded at the foot.
  */
 export function TopBarSitePublishIntro({
   busy,
@@ -67,7 +67,7 @@ export function TopBarSitePublishIntro({
     <div className={styles.intro} data-share-panel="publish" data-site-unpublished="true" data-phone={phone ? "true" : undefined}>
       <div className={styles.heading}>
         <strong>{t("siteBuilder:publishToWeb")}</strong>
-        <span>{t("siteBuilder:publishToWebDescription")}</span>
+        <span className={styles.description}>{t("siteBuilder:publishToWebDescription")}<GuideHeadMark place="sites" line /></span>
       </div>
       {publishingAllowed ? null : (
         <p className={styles.turnedOff} data-share-publishing-off="true">{t("topBar:publishingTurnedOff")}</p>

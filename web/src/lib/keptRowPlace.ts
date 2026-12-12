@@ -5,10 +5,10 @@ import type { Key, ListState } from "react-stately";
  * The row the arrows (or the pointer) lit keeps its place as a picker's rows
  * change, `group` naming each row's group: the same row of that group, its
  * last where the group is now shorter, where it then stays — typed words
- * and their erasing move the light by place, not by row, as Notion's import
- * place list (seen 2026-11-29 in two Chrome tabs: its second page lit, then a
- * search's second page; a lit fifth page with one page found, that one, and
- * the first page once the search is cleared). A group whose rows are still
+ * and their erasing move the light by place, not by row (the import place
+ * list's second page lit, then a search's second page; a lit fifth page
+ * with one page found, that one, and the first page once the search is
+ * cleared). A group whose rows are still
  * being read (named in `reading`) shortens nothing for good; one drawn from
  * what the picker already holds is read as soon as it shows, so words erased
  * before another group's answer comes in still find the place it took. With

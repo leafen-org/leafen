@@ -1,7 +1,7 @@
-/* "사용자 지정 이모지 추가", as Notion's (measured 2026-11-01): 280 wide,
+/* "사용자 지정 이모지 추가": 280 wide,
    rounded 10, 12px over its title and under its buttons, 16 at the sides;
    hung from what opened it. Never cut to the room left under its opener:
-   grown by a picked picture (267 → 341) it turns over its opener as Notion's
+   grown by a picked picture (267 → 341) it turns over its opener,
    does, where a capped height would have kept it below with a scrollbar. */
 .dialog {
   position: fixed;
@@ -25,7 +25,7 @@
   font-size: 12px;
   line-height: 18px;
 }
-/* "이미지 업로드" on Notion's faint plate: a 20px picture and gray words. */
+/* "이미지 업로드" on a faint plate: a 20px picture and gray words. */
 /* 20px under the dialog's line; the upload tab has none over it. */
 .hint + .drop,
 .hint + .preview {
@@ -57,7 +57,7 @@
 }
 /* The picture on white and on black, rounded 8 in a hairline, under
    "미리 보기": 48px with "바꾸기" in the dialog, 8 in, and 80px in the
-   upload tab, 6 in and filling it (Notion's, measured 2026-11-02). */
+   upload tab, 6 in and filling it. */
 .preview {
   display: flex;
   flex-direction: column;
@@ -92,8 +92,7 @@
 :where(.previewPair) img:not(img:first-of-type) {
   background: #000;
 }
-/* The screen's own ground first: black then white in dark, as Notion's
-   (seen 2026-11-07; white then black in light, seen 2026-11-02). */
+/* The screen's own ground first: black then white in dark. */
 :global([data-theme="dark"]) .previewPair img {
   background: #000;
 }

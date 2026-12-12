@@ -6,6 +6,7 @@
   "preview": "Vorschau:",
   "previewSearch": "Suchen",
   "pickPreview": "Seite auswählen",
+  "previewSheetTitle": "Vorschau des Formelergebnisses einer Seite",
   "noRows": "Keine Seiten für die Vorschau",
   "syntaxCheck": "Syntaxvalidierung",
   "valid": "Gültig",
@@ -101,7 +102,8 @@
     "workdayCalendar": "„{{calendar}}“ ist kein Kalender, den {{name}}() kennt. Leafen hat: {{calendars}}.",
     "numberFormat": "Ungültiges Zahlenformat „{{format}}“.",
     "unsafePattern": "Reguläre Ausdrücke können keine Gruppe wiederholen, die bereits wiederholt wird, etwa (a+)+.",
-    "libraryCall": "{{name}}() konnte nicht ausgeführt werden."
+    "libraryCall": "{{name}}() konnte nicht ausgeführt werden.",
+    "cycle": "Diese Formel liest sich am Ende selbst und kann deshalb keinen Wert ermitteln."
   },
   "operators": {
     "plus": "Addiert zwei Zahlen miteinander.",

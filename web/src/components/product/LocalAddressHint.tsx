@@ -2,7 +2,7 @@ import { useTranslation } from "react-i18next";
 import { addressReach } from "@/lib/addressReach";
 import { isQuickTunnelAddress } from "@/lib/quickTunnelAddress";
 import { useServerAdministrator } from "@/lib/serverAdministrator";
-import { pushRoute } from "@/lib/router";
+import { openServerAdmin } from "@/components/serverAdmin/serverAdminModel";
 import { linkOrigin, unreachedPublishedAddress } from "@/lib/serverOrigin";
 import type { Session } from "@/types";
 import styles from "./LocalAddressHint.module.css";
@@ -11,7 +11,7 @@ import { WarningIcon } from "@/icons/leafen/automationIcons";
 
 /**
  * Where a link or QR for another device is made while the server has only a
- * local address (2026-10-20): one line on what can open it, and to the
+ * local address: one line on what can open it, and to the
  * server's administrator, who alone can, the way to the setting that lets
  * other devices; once the server has an outside address, links are made with
  * it and nothing shows — but for a quick tunnel's, which changes each time
@@ -61,11 +61,10 @@ export function LocalAddressHint({ session, address, className, onLeave, purpose
   );
 }
 
+// Remote access is a section of the server management page, which opens at it.
 function openRemoteAccess(onLeave?: () => void) {
   onLeave?.();
-  // The server section's address, as the server's notices and the apps' notes name it:
-  // /settings knows only the workspace's and the account's sections (2026-11-13: it opened 일반).
-  pushRoute(`/admin/settings?section=tunnel&from=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`);
+  openServerAdmin({ section: "server-tunnel" });
 }
 
 const WARNINGS = {

@@ -4,6 +4,8 @@
   "addRelationFirst": "Da farko, ƙara siffar dangantaka",
   "choose": "Zaɓi",
   "calculate": "Lissafta",
+  "rollupTargetTypeChangedBand": "Sifar da wannan ke tattarawa ta sami sabon nau'i. Ku sake zaɓar waccan sifar don gyara shi.",
+  "rollupTargetTypeChangedTip": "Sifar da wannan ke tattarawa ta sami sabon nau'i. Ku gyara wannan sifar don magance matsalar.",
   "cancelRelationCreation": "Soke ƙirƙirar dangantaka",
   "defaultOptionName": "Zaɓi",
   "formula": "Dabara",

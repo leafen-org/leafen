@@ -22,12 +22,11 @@ import (
 // The workspace's People database (schema_baseline.json): a full-page
 // database the server makes and keeps, private to the server itself — Leafen's
 // own author, leafenSystemAuthorID, which the app names "Leafen" with its
-// mark where Notion names its own "Notion App" — so it is in no one's
+// mark — so it is in no one's
 // sidebar or export, and what made its pages; search finds it and its rows,
-// as Notion's finds its People and its people's pages (seen 2026-11-15), to
-// whoever its own access lets read them, which is people_database_access.go's. Its five own properties are
-// Notion's People's — Name, Email, About, Membership Type and Person (seen
-// 2026-10-12, named in English in both languages as Notion's are) — and its
+// to whoever its own access lets read them, which is people_database_access.go's. Its five own properties are
+// Name, Email, About, Membership Type and Person (named in English in both
+// languages) — and its
 // views its two, "Directory View" and "Card View". Each person People lists
 // — its owner, members, guests and the deactivated — has a row, made by the
 // server when they first show there and kept when they leave, whose Name,
@@ -53,7 +52,7 @@ type peopleDatabase struct {
 	PersonPropertyID     string `db:"person_property_id"`
 }
 
-// peopleMemberships are Membership Type's options, as Notion's (seen 2026-10-12).
+// peopleMemberships are Membership Type's options.
 var peopleMemberships = []struct{ ID, Name, Color string }{
 	{"owner", "Workspace owner", "red"}, {"member", "Member", "blue"}, {"restricted", "Restricted member", "yellow"},
 	{"guest", "Guest", "yellow"}, {"deactivated", "Deactivated", "default"},
@@ -135,7 +134,7 @@ func ensurePeopleDatabase(app core.App, workspaceID string) (peopleDatabase, err
 	}
 	// Made under its owner's authority, it is still no one's edit: its last
 	// editor and its first version are Leafen's, as its people's pages are,
-	// so it is not in its owner's Home "최근 편집" (seen 2026-11-16).
+	// so it is not in its owner's Home "최근 편집".
 	if err := markLeafenSystemEdited(app, database.PageID, workspacePermissionOwnerID(workspace)); err != nil {
 		return peopleDatabase{}, err
 	}
@@ -213,9 +212,8 @@ func peopleDatabaseOperations(database peopleDatabase, move peopleDatabaseMove) 
 		}}
 	}
 	order := []string{database.NamePropertyID, database.EmailPropertyID, database.AboutPropertyID, database.MembershipPropertyID, database.PersonPropertyID}
-	// Its views list the workspace's owner and members by name, as Notion's
-	// (seen 2026-10-12), guests and the deactivated left out until their
-	// filter is changed, its Person hidden (seen 2026-11-14).
+	// Its views list the workspace's owner and members by name, guests and the
+	// deactivated left out until their filter is changed, its Person hidden.
 	query := map[string]any{
 		"sorts":        []map[string]string{{"propertyId": database.NamePropertyID, "direction": "asc"}},
 		"quickFilters": []map[string]any{{"propertyId": database.MembershipPropertyID, "operator": "does_not_equal", "value": []string{"guest", "deactivated"}}},
@@ -325,8 +323,8 @@ func syncPeopleDatabase(app core.App, workspaceID string) (database peopleDataba
 		}
 		joined[person.UserID], madeAt[person.UserID] = made.Created, made
 	}
-	// The people who have no row yet come in the order they joined, as
-	// Notion's ID numbers them (seen 2026-11-15).
+	// The people who have no row yet come in the order they joined, as an ID
+	// numbers them.
 	sort.SliceStable(people, func(i, j int) bool {
 		left, right := joined[people[i].UserID], joined[people[j].UserID]
 		if (left == 0) != (right == 0) {

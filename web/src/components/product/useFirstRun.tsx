@@ -9,7 +9,7 @@ import type { Session } from "@/types";
 // The first run's steps (FirstRunSteps, one flow in the app and in a
 // browser) over the product, and
 // after them the phone a first setup on a local address held back. The
-// workspace then opens on its welcome page, as Notion's: moving from Notion
+// workspace then opens on its welcome page: moving from Notion
 // is Settings' import, and an outside agent connects in Settings' agents
 // (Leafen runs no agents of its own since 2026-10-29). While an agent goes
 // through the first run by commands, the window follows it, the steps
@@ -40,7 +40,7 @@ export function useFirstRun({
   const finishSteps = useCallback(() => setStepsOver(true), []);
   // Steps known to be left open with the workspace's first screen, not after
   // its list is read: its cover showed a blank moment between the language
-  // and the address step (2026-11-06). They are read ahead while the
+  // and the address step. They are read ahead while the
   // account's own steps are up, else alongside the list.
   const userId = session?.user.id ?? "";
   const [stepsLeftEarly, setStepsLeftEarly] = useState(() => Boolean(userId && firstRunStepsLeftNow(userId)?.length));

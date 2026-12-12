@@ -72,7 +72,10 @@ type notionMigrationScanChange struct {
 	updated   *notionMigrationDatabase
 	issues    []notionMigrationIssue
 	people    []notionMigrationPerson
-	rows      int
+	// kept are the Notion people a Leafen source keeps by name, kept by
+	// name here too (notion_provider_kept_people.go).
+	kept []notionMigrationPerson
+	rows int
 	// A sampled row's body (notion_migration_scan_sample.go), and when what
 	// was read was made (notion_migration_scan_search.go).
 	sample notionMigrationRowSample
@@ -157,9 +160,13 @@ func scanNotionMigrationBlocks(
 	}
 	change.made.note(blocks...)
 	for _, block := range blocks {
-		change.blocks[item.PageID]++
+		if notionImportBlockCounted(block.Type) {
+			change.blocks[item.PageID]++
+		}
 		notionMigrationBlockIssue(change, item.PageID, block)
-		notionMigrationMentionedPeople(change, block)
+		if err := notionMigrationMentionedPeople(store, change, block); err != nil {
+			return err
+		}
 		if err := notionMigrationAuthors(store, change, block); err != nil {
 			return err
 		}
@@ -311,7 +318,7 @@ func notionMigrationAuthors(
 		if user == nil || strings.TrimSpace(user.ID) == "" {
 			continue
 		}
-		if err := notionMigrationQueuePerson(store, change, strings.TrimSpace(user.ID)); err != nil {
+		if err := notionMigrationQueuePerson(store, change, user.askedID()); err != nil {
 			return err
 		}
 	}
@@ -342,12 +349,16 @@ func scanNotionMigrationPerson(
 	if err != nil && !notionProviderRefused(err) {
 		return err
 	}
-	person := notionMigrationPerson{ID: item.ID, Type: notionMigrationPersonType(user)}
+	person := notionMigrationPerson{ID: notionProviderPersonID(item.ID), Type: notionMigrationPersonType(user)}
 	if user.Name != nil {
 		person.Name = *user.Name
 	}
 	if email, ok := normalizedNotionEmail(user.Person.Email).(string); ok {
 		person.Email = email
+	}
+	if notionProviderKeptPerson(item.ID) {
+		change.kept = append(change.kept, person)
+		return nil
 	}
 	change.people = append(change.people, person)
 	return nil
@@ -363,10 +374,13 @@ func notionMigrationBlockIssue(change *notionMigrationScanChange, pageID string,
 	})
 }
 
-// notionMigrationMentionedPeople gathers the people a block's text mentions.
-func notionMigrationMentionedPeople(change *notionMigrationScanChange, block notionProviderObject) {
+// notionMigrationMentionedPeople gathers the people a block's text mentions,
+// as a row's people values name them (notionMigrationNamedPerson).
+func notionMigrationMentionedPeople(
+	store notionMigrationScanStore, change *notionMigrationScanChange, block notionProviderObject,
+) error {
 	if len(block.Payload) == 0 {
-		return
+		return nil
 	}
 	fields := struct {
 		RichText []notionProviderRichText   `json:"rich_text"`
@@ -374,25 +388,43 @@ func notionMigrationMentionedPeople(change *notionMigrationScanChange, block not
 		Cells    [][]notionProviderRichText `json:"cells"`
 	}{}
 	if json.Unmarshal(block.Payload, &fields) != nil {
-		return
+		return nil
 	}
 	for _, parts := range append([][]notionProviderRichText{fields.RichText, fields.Caption}, fields.Cells...) {
 		for _, part := range parts {
-			user := part.Mention.User
-			if part.Type != "mention" || part.Mention.Type != "user" || strings.TrimSpace(user.ID) == "" ||
-				user.Object == "bot" || user.Type == "bot" {
+			if part.Type != "mention" || part.Mention.Type != "user" {
 				continue
 			}
-			person := notionMigrationPerson{ID: strings.TrimSpace(user.ID)}
-			if user.Name != nil {
-				person.Name = *user.Name
+			if err := notionMigrationNamedPerson(store, change, part.Mention.User); err != nil {
+				return err
 			}
-			if email, ok := normalizedNotionEmail(user.Person.Email).(string); ok {
-				person.Email = email
-			}
-			change.people = append(change.people, person)
 		}
 	}
+	return nil
+}
+
+// notionMigrationNamedPerson keeps a person a row's value or a block's text
+// names, for a plan to map to the workspace's members; the store keeps each
+// once. One named by ID alone is read: it may be an integration, or a person
+// a Leafen source keeps by name, which its mentions give by ID alone
+// (2026-12-11: a person only a page's text mentioned, moved through a
+// Leafen file into a workspace with pages, came kept by no name).
+func notionMigrationNamedPerson(
+	store notionMigrationScanStore, change *notionMigrationScanChange, user notionProviderUser,
+) error {
+	id := strings.TrimSpace(user.ID)
+	if id == "" || user.Object == "bot" || user.Type == "bot" {
+		return nil
+	}
+	if user.Name == nil {
+		return notionMigrationQueuePerson(store, change, user.askedID())
+	}
+	person := notionMigrationPerson{ID: id, Name: *user.Name}
+	if email, ok := normalizedNotionEmail(user.Person.Email).(string); ok {
+		person.Email = email
+	}
+	change.people = append(change.people, person)
+	return nil
 }
 
 // notionMigrationRowPeople gathers the Notion people rows name, for a plan
@@ -410,22 +442,9 @@ func notionMigrationRowPeople(store notionMigrationScanStore, change *notionMigr
 			}
 		}
 		for _, user := range users {
-			id := strings.TrimSpace(user.ID)
-			if id == "" || user.Object == "bot" || user.Type == "bot" {
-				continue
+			if err := notionMigrationNamedPerson(store, change, user); err != nil {
+				return err
 			}
-			// One named by ID alone is read, as it may be an integration.
-			if user.Name == nil {
-				if err := notionMigrationQueuePerson(store, change, id); err != nil {
-					return err
-				}
-				continue
-			}
-			person := notionMigrationPerson{ID: id, Name: *user.Name}
-			if email, ok := normalizedNotionEmail(user.Person.Email).(string); ok {
-				person.Email = email
-			}
-			change.people = append(change.people, person)
 		}
 	}
 	return nil

@@ -5,14 +5,9 @@ import { focusOpenedField } from "@/components/editor/openedFieldCaret";
 
 // Tab and Shift+Tab in a database page's property value being written — its
 // own field, or the search of the picker it opened — close that edit and open
-// the next or the previous property's, from the last round to the first, as
-// Notion's side peek does (seen 2026-11-15 at 1440 in the free workspace, a
-// database made by hand with 날짜, 선택 and 텍스트, judged by the letter typed
-// after the key: Tab from 선택's search opened 텍스트's field and the letter
-// landed there; Tab from 텍스트, the last, opened 날짜's picker; Shift+Tab from
-// 텍스트 opened 선택's search). A date's picker keeps Tab among its own
-// controls, as Notion's (its "오늘" ringed), and so does any value whose edit
-// is no text field.
+// the next or the previous property's, from the last round to the first. A
+// date's picker keeps Tab among its own controls (its "오늘" ringed), and so
+// does any value whose edit is no text field.
 const KEEPS_TAB = new Set(["date", "created_time", "last_edited_time"]);
 
 export function useRowPropertyTabMove(listRef: RefObject<HTMLElement | null>, typeOf: (propertyId: string) => string | undefined) {
@@ -39,8 +34,8 @@ export function useRowPropertyTabMove(listRef: RefObject<HTMLElement | null>, ty
       const list = listRef.current, active = document.activeElement;
       if (!list || !(active instanceof HTMLElement) || !(isTextField(active) || active.isContentEditable)) return;
       const inList = list.contains(active);
-      // Off the list the edit goes on only in a picker it opened, a layer outside the row's page: the page's own title
-      // or body keeps its Tab (2026-11-26: a value written, then the title pressed in a side peek, its Tab closed the peek).
+      // Off the list the edit goes on only in a picker it opened, a layer outside the row's page: the page's own title or
+      // body keeps its Tab.
       if (!inList && list.closest("[data-row-page]")?.contains(active)) return;
       const id = inList ? lineOf(active.closest("[data-row-property-value]"))?.dataset.rowPropertyId : editing;
       if (!id || KEEPS_TAB.has(type.current(id) ?? "")) return;

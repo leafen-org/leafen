@@ -8,5 +8,6 @@
   },
   "openRelation": "{{title}} ખોલો",
   "openOrDownloadFile": "{{name}} ખોલો અથવા ડાઉનલોડ કરો",
-  "noAccess": "એક્સેસ નથી"
+  "noAccess": "એક્સેસ નથી",
+  "formulaError": "ભૂલ"
 }

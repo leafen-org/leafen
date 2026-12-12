@@ -6,13 +6,11 @@ import { useReadAgainAfterUncertainWrites } from "@/lib/uncertainWrites";
 
 /**
  * An open automations' list read again, leaving one being edited as it is:
- * once the server answers after a write that went without its answer and
- * may have been taken (lib/uncertainWrites.ts), and as the page's room tells
- * of a change made elsewhere — one made, turned off or deleted on another
- * device shows in the list at once, as Notion's open phone list showed
- * "중단됨" within seconds of the switch on a desktop (seen 2026-11-18,
- * lib/automationRevisionEvents.ts). Nothing is taken while a write of its
- * own is on its way (`busy`).
+ * once the server answers after a write that went without its answer and may
+ * have been taken (lib/uncertainWrites.ts), and as the page's room tells of
+ * a change made elsewhere — one made, turned off or deleted on another
+ * device shows in the list at once, within seconds. Nothing is taken while a write
+ * of its own is on its way (`busy`).
  */
 export function useAutomationListReadAgain(service: DatabaseAutomationService, busy: RefObject<boolean>,
   take: (automations: DatabaseAutomationDefinition[]) => void) {

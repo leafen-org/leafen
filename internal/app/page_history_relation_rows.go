@@ -11,7 +11,7 @@ import (
 // its reader, those they can open, and says how each one's icon draws: a
 // version shows them by name, as a cell does, never by their ids, each with
 // the icon its chip draws in the table — its own, or a page's, an empty one
-// while its body holds nothing, as Notion's version preview draws them. A
+// while its body holds nothing. A
 // related row is seldom in the reader's page list, where the preview read
 // its icon from before, and drew every one without its own as a page with
 // something in it.

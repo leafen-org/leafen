@@ -113,3 +113,20 @@ func notionMigrationFormatsLeftKindsOf(item leafenMCPNotionFormatLeft) []string 
 func notionMigrationFormatsLeftWords(item leafenMCPNotionFormatLeft) string {
 	return strings.Join(notionMigrationFormatsLeftKindsOf(item), "+")
 }
+
+// notionMigrationFormatsLeftWordsIn is the order lines count in: each kind
+// in notionMigrationFormatsLeftKindsIn, each followed by the words of the
+// lines said for it and others too ("wrap", then "wrap+calculations").
+func notionMigrationFormatsLeftWordsIn(left []leafenMCPNotionFormatLeft) []string {
+	joined := map[string][]string{}
+	for _, item := range left {
+		if words := notionMigrationFormatsLeftWords(item); words != item.Kind && !slices.Contains(joined[item.Kind], words) {
+			joined[item.Kind] = append(joined[item.Kind], words)
+		}
+	}
+	order := []string{}
+	for _, kind := range notionMigrationFormatsLeftKindsIn(left) {
+		order = append(append(order, kind), joined[kind]...)
+	}
+	return order
+}

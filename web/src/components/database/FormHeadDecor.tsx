@@ -16,7 +16,7 @@ import styles from "./FormView.module.css";
 
 export type FormDecorChange = Partial<Pick<FormViewConfig, "icon" | "cover" | "coverPosition">>;
 
-/** A form builder's cover, 160 high across the builder, which changes, moves and goes as a page's (Notion's, seen 2026-11-08). */
+/** A form builder's cover, 160 high across the builder, which changes, moves and goes as a page's. */
 export function FormHeadCover({ form, pageId, workspaceId, onChange }: {
   form: Pick<FormViewConfig, "cover" | "coverPosition">;
   pageId: string;
@@ -38,8 +38,8 @@ export function FormHeadCover({ form, pageId, workspaceId, onChange }: {
 }
 
 /**
- * A form builder's head over its title, made of a page head's parts, as
- * Notion's (seen 2026-11-08): "☺ 양식 아이콘 · 🖼 양식 커버" over the title;
+ * A form builder's head over its title, made of a page head's parts: "☺
+ * 양식 아이콘 · 🖼 양식 커버" over the title;
  * "양식 아이콘" sets a random emoji, 78 square, and opens the icon picker
  * under it; "양식 커버" sets a cover (FormHeadCover). The icon and the
  * buttons are the column's first children, so the title's hover shows the

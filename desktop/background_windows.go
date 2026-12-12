@@ -108,5 +108,5 @@ func (awake *keepAwake) release() {
 }
 
 // setMenuBarIcon is a Mac's (tray_darwin.go): Windows draws the tray's icon
-// at the system's small icon size, as it does Notion's.
+// at the system's small icon size.
 func setMenuBarIcon([]byte) bool { return false }

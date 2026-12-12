@@ -22,7 +22,7 @@ export type ShareAlreadyShared = { key: string; label: string; email: string; ro
 
 const keyOf = (item: { principalType: string; principalId: string }) => `${item.principalType}:${item.principalId}`;
 
-/** What a comma or a chosen row finished that is no address, as Notion's (seen 2026-11-04). */
+/** What a comma or a chosen row finished that is no address. */
 export function InvalidInviteNote({ names }: { names: string[] }) {
   const { t } = useTranslation("topBar");
   if (!names.length) return null;
@@ -31,10 +31,10 @@ export function InvalidInviteNote({ names }: { names: string[] }) {
 }
 
 /**
- * A chosen invitee in the field, as Notion's (seen 2026-11-12): 24px, 2px 4px
- * in, 14px words. Someone the share makes a guest — an address, or a guest of
- * the workspace — is in the guest colour (dark: rgb(80,68,37) under
- * rgb(249,243,220)) after a yellow globe; a member has their face, 16px.
+ * A chosen invitee in the field: 24px, 2px 4px in, 14px words. Someone the
+ * share makes a guest — an address, or a guest of the workspace — is in the
+ * guest colour (dark: rgb(80,68,37) under rgb(249,243,220)) after a yellow
+ * globe; a member has their face, 16px.
  */
 export function InviteChip({ chip, disabled, onRemove }: { chip: SelectedPrincipal; disabled: boolean; onRemove(): void }) {
   const { t } = useTranslation("topBar");
@@ -49,7 +49,7 @@ export function InviteChip({ chip, disabled, onRemove }: { chip: SelectedPrincip
   </span>;
 }
 
-/** The invite field, as Notion's (seen 2026-10-06): the people chosen are
+/** The invite field: the people chosen are
  * chips in the field with the role beside them, and typing turns the tab
  * into the invite step listing who it isn't shared with yet and who already
  * has it. Choosing only prepares the invite; the caller's submit shares. */
@@ -68,10 +68,7 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
   onSubmit(): void; onOpen(): void; hasMore: boolean; onMore(): void;
   /**
    * Why the field and "공유하기" are greyed for this person, said in the dark
-   * tip beside them while the pointer rests on either, as Notion's for a
-   * guest given edit (seen 2026-11-29 in Chrome at 1440, dpr 2, two tabs at
-   * different times: up to 300px, 6px off the row's start side, its middle
-   * on the row's, after about 0.18 s) — dimmedRowTip's rule for a dimmed row.
+   * tip beside them while the pointer rests on either — dimmedRowTip's rule for a dimmed row.
    */
   lockedReason?: string;
   /**
@@ -85,22 +82,20 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
   const listRef = useRef<HTMLDivElement>(null), ready = useRef(false);
   const focusedRequest = useRef(-1);
   // Someone chosen with the pointer leaves the field without its ring until a
-  // key goes to it, as Notion's (seen 2026-11-12); chosen with Enter it keeps it.
+  // key goes to it; chosen with Enter it keeps it.
   const pointerPick = useRef(false), [quiet, setQuiet] = useState(false);
   const chosen = new Set(chips.map(keyOf));
   const open = inviting && !disabled && candidates.length > 0;
-  // The message box shows for any chip. Notion's invite step asks no "페이지에 액세스하면 알림 받기" for
-  // any chip — a member, a restricted member, a guest or an address, alone or together (seen 2026-11-11
-  // in the free workspace, 2026-11-21 in two tabs of the business trial and the free workspace).
+  // The message box shows for any chip. The invite step asks no "페이지에 액세스하면 알림 받기" for
+  // any chip — a member, a restricted member, a guest or an address, alone or together.
   const askMessage = inviting && !addressRows && (chips.length > 0 || Boolean(message.trim()));
   const picker = useNativeAutocomplete({ items: candidates, query, onQuery,
     inputRef, listRef, popoverRef: dialogRef, label: t("topBar:invitePeople"), open, commitTab: false,
     // The people suggested or found are lit by the arrows alone, ↓ the first
-    // and ↑ the last, past either end the field's own step with none lit, as
-    // Notion's (seen 2026-11-14); a typed address's row is lit at once. Enter
+    // and ↑ the last, past either end the field's own step with none lit;
+    // a typed address's row is lit at once. Enter
     // with none lit does nothing while words typed list people — a known
-    // person's whole address too, which "공유하기" shares with them (seen
-    // 2026-11-16 in two tabs) — and is the field's own (onSubmit) otherwise.
+    // person's whole address too, which "공유하기" shares with them — and is the field's own (onSubmit) otherwise.
     highlightFirst: addressRows, wrap: "throughNone", onEnterNone: event => { if (query.trim()) event.preventDefault(); },
     keyOf: item => keyOf(item), textOf: item => item.label,
     disabledKeys: disabled ? candidates.map(keyOf) : [],
@@ -114,18 +109,17 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
     <div className={access.inviteRow} {...(disabled ? dimmedRowTip(lockedReason) : {})} data-share-invite-row>
       {/* The chips sit in one wrapper before the field, so the field keeps
           its place, and its focus, as people are chosen; with any chosen the
-          field takes a line of its own under them, the role at the top right
-          (Notion's, seen 2026-11-12). */}
+          field takes a line of its own under them, the role at the top right.
+          */}
       <div className={access.inviteBox} data-disabled={disabled ? "true" : undefined} data-has-chips={chips.length ? "true" : undefined}
         data-quiet={quiet ? "true" : undefined}>
         <span className={access.inviteEntries}>
           {/* A chip's × leaves the focus with no field, the next key going nowhere, and the invite step
-              stays though the last chip went (TopBarShare), as Notion's share window's (seen 2026-11-15
-              and 11-16, one letter typed after the press in fresh tabs). */}
+              stays though the last chip went (TopBarShare). */}
           <span className={access.chips}>{chips.map(chip => <InviteChip key={keyOf(chip)} chip={chip} disabled={disabled}
             onRemove={() => onRemoveChip(chip)} />)}</span>
           <input {...picker.inputProps} ref={inputRef} placeholder={chips.length ? "" : t("topBar:invitePlaceholder")} disabled={disabled}
-            // A click, not the focus it opens with, turns to the suggestions, as Notion's (seen 2026-11-05).
+            // A click, not the focus it opens with, turns to the suggestions.
             onClick={event => { picker.inputProps.onClick?.(event); if (!inviting) onOpen(); }}
             onKeyDown={event => {
               setQuiet(false);
@@ -139,7 +133,7 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
           <TopBarSharePermissionPicker invite layout="inline" disabled={disabled} value={role} roles={roles} onChange={onRole} />
         </span> : null}
       </div>
-      {/* Nothing chosen yet, "공유하기" opens the invite step on its suggestions, as Notion's (seen 2026-10-27). */}
+      {/* Nothing chosen yet, "공유하기" opens the invite step on its suggestions. */}
       <button type="button" className={access.inviteSubmit} data-menu-item
         disabled={disabled || (inviting && !query.trim() && !chips.length)}
         onClick={() => { if (!inviting && !query.trim() && !chips.length) { onOpen(); inputRef.current?.focus(); } else onSubmit(); }}>
@@ -163,7 +157,7 @@ export function TopBarShareInviteField({ inputRef, dialogRef, query, onQuery, ch
         <div className={addressRows ? `${access.sectionLabel} ${address.hint}` : access.sectionLabel}>
           {t(addressRows ? "topBar:inviteTypeEmail" : query.trim() ? "topBar:notSharedYet" : "topBar:suggested")}</div>
         {/* The list is named by the words over it, which say what it holds: a typed address's row, the people
-            found, or those suggested. Notion's menu here has no name (seen 2026-12-03 in two tabs). */}
+            found, or those suggested. */}
         <div {...picker.listBoxProps} ref={listRef}
           aria-label={t(addressRows ? "topBar:inviteTypeEmail" : query.trim() ? "topBar:notSharedYet" : "topBar:suggested")}
           onPointerDownCapture={() => { pointerPick.current = true; }}>

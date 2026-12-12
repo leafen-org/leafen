@@ -66,19 +66,17 @@ function rowText(row: Page, properties: readonly DbProperty[]) {
 }
 
 /**
- * A pinned group's rows in a table, over the board, as Notion's "표 데이터
- * 미리보기" (seen 2026-10-11): 800×496 with 12px corners, the group's chip,
- * then "검색", "⋯" and "닫기"; a filter bar — "규칙 1개", the group's rule
- * among the board's own, the sub-item option's dimmed pill and "+ 필터" —
- * whose changes stay in the preview; a table of every property of its rows —
- * the title, the group's own property, then the others in the database's
- * order, each head with its property's icon, each title with its page's icon
- * and, under the pointer, "열기", which opens the row in the middle over the
- * window (Notion's, seen 2026-11-12) — or "필터 편집하기" when none is left.
+ * A pinned group's rows in a table, over the board: 800×496 with 12px
+ * corners, the group's chip, then "검색", "⋯" and "닫기"; a filter bar — "규칙
+ * 1개", the group's rule among the board's own, the sub-item option's dimmed
+ * pill and "+ 필터" — whose changes stay in the preview; a table of every
+ * property of its rows — the title, the group's own property, then the
+ * others in the database's order, each head with its property's icon, each
+ * title with its page's icon and, under the pointer, "열기", which opens the
+ * row in the middle over the window — or "필터 편집하기" when none is left.
  * "⋯" saves it as a view on a chosen page, or opens its database.
  * A chart's group opens it too, under the group's name in bold and its rows
- * by what the chart stacks by, each part under its chip (Notion's, seen
- * 2026-11-11).
+ * by what the chart stacks by, each part under its chip.
  */
 export function BoardGroupPreview({ group, properties, groupPropertyId, context, databaseTitle, databaseSourceId, databaseIcon, databaseHref, filters, plainTitle = false,
   sections, onOpenRow, onClose }: {
@@ -128,7 +126,7 @@ export function BoardGroupPreview({ group, properties, groupPropertyId, context,
   });
   useEffect(() => { if (searching) searchRef.current?.focus(); }, [searching]);
   // A row opened from it shows in the middle over it, the window dimmed under the row's
-  // until the row closes (Notion's, seen 2026-11-12): it goes under the peek's 50 till then.
+  // until the row closes: it goes under the peek's 50 till then.
   const [underRow, setUnderRow] = useState(false);
   useEffect(() => {
     if (!underRow) return;
@@ -148,7 +146,7 @@ export function BoardGroupPreview({ group, properties, groupPropertyId, context,
   const ordered = [...properties].sort((a, b) => rank(a) - rank(b));
   const needle = query.trim().toLocaleLowerCase();
   // Its rows stand in the order of the view it opened from, which keeps its own (viewRowOrder.ts): a chart's
-  // newest first, as Notion's window (seen 2026-11-12: F, B, A for rows made A to F through the API).
+  // newest first.
   const narrowed = filters && local ? applyView([...(rule ? filters.rows : group.rows)], [...properties], {
     id: local.id, databaseId: local.dataSourceId, name: local.name, type: "table", position: 0,
     config: { ...local.config, rowOrder: filters.view.config.rowOrder, sorts: undefined, search: undefined,
@@ -277,7 +275,7 @@ export function BoardGroupPreview({ group, properties, groupPropertyId, context,
         </div>
       </div>
       {more ? (
-        // An untitled source is "새 데이터베이스" there, one of several "새 데이터 소스", as Notion's (seen 2026-11-11, 2026-11-18).
+        // An untitled source is "새 데이터베이스" there, one of several "새 데이터 소스".
         <PreviewMoreMenu anchor={more} title={sourceName} icon={databaseIcon}
           saveLabel={canSave ? t("databaseView:previewSaveAsView") : undefined}
           onSave={() => { const anchor = more; setMore(null); setPicking(new DOMRect(anchor.left, anchor.top, anchor.right - anchor.left, anchor.bottom - anchor.top)); }}
@@ -295,10 +293,9 @@ export function BoardGroupPreview({ group, properties, groupPropertyId, context,
 }
 
 /**
- * Its "⋯", as Notion's (seen 2026-11-11): as wide as its rows, 180 to 250px,
- * right under the button, its middle under the button's; saving it as a view on a page, then "↗ ⛁ 〈DB〉
- * 열기" — the database's icon, the cylinder where it has none, 4px in, its
- * name 2px on, the words of the language's order after it.
+ * Its "⋯": as wide as its rows, 180 to 250px, right under the button, its middle under the button's;
+ * saving it as a view on a page, then "↗ ⛁ 〈DB〉 열기" — the database's icon, the cylinder where it has
+ * none, 4px in, its name 2px on, the words of the language's order after it.
  */
 function PreviewMoreMenu({ anchor, title, icon, saveLabel, onSave, onOpen, onClose }: {
   anchor: PopoverRect; title: string; icon?: PageIconSource; saveLabel?: string; onSave(): void; onOpen?: () => void; onClose(): void;

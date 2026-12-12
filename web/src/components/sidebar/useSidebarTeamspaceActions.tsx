@@ -16,17 +16,16 @@ import type { Session, Workspace } from "@/types";
 export type SidebarTeamspaceAction = "join" | "request" | "joinAsMember" | "joinAsOwner" | "becomeOwner" | "duplicate" | "leave" | "archive";
 
 /**
- * What a teamspace's "…" does without opening its settings, as Notion's (seen
- * 2026-10-06): joining an open one someone is not in, said at the window's
- * foot with its name ("〈팀〉 팀에 참여했습니다.", seen 2026-11-12); asking to
+ * What a teamspace's "…" does without opening its settings: joining an open one someone is not in, said at the window's
+ * foot with its name ("〈팀〉 팀에 참여했습니다."); asking to
  * join a closed one, by its request window (TeamspaceRequestWindow); a copy of
  * its settings, opened at once; leaving it, which the
  * last owner is told needs another owner first, and someone in it only
  * through a group which groups keep them in, asked first
- * (teamspaceLeaveQuestion) and said as "〈팀〉 팀에서 나옴" (Notion's words); archiving it
+ * (teamspaceLeaveQuestion) and said as "〈팀〉 팀에서 나옴"; archiving it
  * once its name is typed; and, for a workspace owner in 설정 › 팀스페이스,
  * putting themselves in it as its member or its owner — an open one joined
- * as ever, the rest asked first as Notion's privileged step
+ * as ever, the rest asked first in a privileged step
  * (teamspacePrivilegedQuestion, privilegedTeamspaceSelfMembership).
  */
 export function useSidebarTeamspaceActions({ session, workspace, teamspaces, onChanged, onOpenSettings }: {
@@ -91,7 +90,7 @@ export function useSidebarTeamspaceActions({ session, workspace, teamspaces, onC
       onOpenSettings(copy.teamspace.id);
       return;
     }
-    // Notion's names the groups, each in quotes (its code, 2026-11-11).
+    // The groups are named, each in quotes.
     const groups = teamspaceLeaveGroups(teamspace);
     if (groups.length) {
       await confirmAction({ message: t("leave.groupMember", { groupNames: groups.map((name) => `"${name}"`).join(", ") }),

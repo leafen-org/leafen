@@ -1,12 +1,12 @@
-// The light view of a sheet (light.js showLight): an Excel or CSV file drawn as Notion's preview draws it.
+// The light view of a sheet (light.js showLight): an Excel or CSV file drawn as a sheet.
 import { script } from "./light.js";
 
-// A sheet reaches as far as Excel's (Notion's preview draws every row, 2026-11-07); its rows and columns are drawn
+// A sheet reaches as far as Excel's, every row drawn; its rows and columns are drawn
 // as the grid's view comes to them.
 const SHEET_ROWS = 1048576;
 const SHEET_COLUMNS = 16384;
 
-// A sheet as Notion's preview draws one (seen 2026-11-07 at 999 and 1280px, dark): a 40px formula bar — the
+// A sheet drawn: a 40px formula bar — the
 // chosen cell's name in an 80px box, an italic "fx" and the cell's formula or value —, over a grid to the window's
 // edges past the used cells (letters and numbers on the page's color, white cells, the file's widths and heights,
 // from A1), the chosen cell outlined with its letter and number lit, and a 30px bar under it: ◀ ▶ for the sheet
@@ -15,13 +15,12 @@ const NUMBERS_PX = 50;
 const ZOOM_MIN = 0.1;
 const ZOOM_MAX = 4;
 
-// A sheet's sizes as Excel and Notion's preview count them (read 2026-11-12 at 1440 dark, in an embed and full
-// screen alike): a column w wide in the file is trunc((256w + trunc(128/d)) / 256 · d) pixels for d the widest
+// A sheet's sizes as Excel counts them, in an embed and full screen alike: a column w wide in the file is
+// trunc((256w + trunc(128/d)) / 256 · d) pixels for d the widest
 // digit of the file's own face (Calibri 11pt: 7, so 5 is 35px and 20 is 140px; a CSV file reads as Calibri 11pt,
 // as Excel opens one), and a row h points tall is round(h · 4/3) pixels. A column or row the file doesn't size is
-// its sheet's default width or height, or Excel's 8.43 characters (64px in Calibri 11pt) and 15pt (20px). Notion
-// draws that default column at 59px or 67px depending on whether its stand-in font has loaded when it measures;
-// Leafen keeps Excel's every time.
+// its sheet's default width or height, or Excel's 8.43 characters (64px in Calibri 11pt) and 15pt (20px), whether
+// or not a stand-in font has loaded when it measures.
 const DEFAULT_COLUMN_CHARS = 8.43;
 const DEFAULT_ROW_POINTS = 15;
 // charsWide is the file width of a column that shows n digits, its cell margins (5px) included.
@@ -30,8 +29,8 @@ const columnPixels = (width, digit) => Math.trunc((256 * width + Math.trunc(128 
 const rowPixels = (points) => Math.round(points * 4 / 3);
 
 // digitWidth is the widest digit of a font from the file's styles, in whole pixels. Calibri's digits are
-// 1038/2048 of an em, as Carlito's, the stand-in Notion draws it in; a face the computer lacks falls back to
-// them, as Notion's does; another face is measured as this page draws it.
+// 1038/2048 of an em, as Carlito's, its stand-in; a face the computer lacks falls back to
+// them; another face is measured as this page draws it.
 function digitWidth(font) {
   const px = (Number(font?.sz) || 11) * 4 / 3;
   const face = String(font?.name || "Calibri").replace(/["\\]/g, "");
@@ -102,7 +101,7 @@ export async function showXLSX(data, say, root, tabs, csvName = null) {
 
   tabs.hidden = false;
   tabs.removeAttribute("role");
-  // ◀ ▶ move the row of sheets along when it is wider than the bar, as Notion's do; they don't change the sheet.
+  // ◀ ▶ move the row of sheets along when it is wider than the bar; they don't change the sheet.
   const step = (text, by) => {
     const button = Object.assign(document.createElement("button"), { type: "button", className: "step", textContent: text });
     button.setAttribute("aria-label", by < 0 ? say.sheetsLeft : say.sheetsRight);
@@ -128,8 +127,8 @@ export async function showXLSX(data, say, root, tabs, csvName = null) {
   slider.setAttribute("aria-label", say.zoom);
   const percent = Object.assign(document.createElement("span"), { className: "zoomPercent" });
   const zoomBox = Object.assign(document.createElement("div"), { className: "sheetZoom" });
-  // A CSV file's bar names the file and zooms with − 100% +, with no sheets to move along or slider, as Notion's
-  // (seen 2026-11-12 in an embed and its full screen; an Excel file of one sheet keeps its tab and slider).
+  // A CSV file's bar names the file and zooms with − 100% +, with no sheets to move along or slider (an Excel
+  // file of one sheet keeps its tab and slider).
   tabs.classList.toggle("csv", csvName !== null);
   if (csvName !== null) {
     const label = Object.assign(document.createElement("span"), { className: "sheetName", textContent: csvName });
@@ -159,7 +158,7 @@ export async function showXLSX(data, say, root, tabs, csvName = null) {
   const choose = (place) => {
     cellName.value = place ? XLSX.utils.encode_cell(place) : "";
     cellValue.value = place?.formula ?? place?.text ?? "";
-    // Notion's bar sets a formula in a fixed-width bold face and a value as the bar's own words.
+    // The bar sets a formula in a fixed-width bold face and a value as the bar's own words.
     cellValue.classList.toggle("formulaText", Boolean(place?.formula));
   };
   const open = (name) => {
@@ -178,13 +177,13 @@ export async function showXLSX(data, say, root, tabs, csvName = null) {
 }
 
 // readBook reads an Excel or CSV file with SheetJS, or null when it can't be read as one. An Excel file must be a
-// ZIP package, as Notion's preview reads it: SheetJS would draw any other bytes as words in a sheet, where Notion's
-// says the file can't be shown (seen 2026-11-15 for a cut-off and a random-byte .xlsx file).
+// ZIP package: SheetJS would draw any other bytes as words in a sheet, where a person expects to be told the file
+// can't be shown (a cut-off or a random-byte .xlsx file).
 function readBook(XLSX, data, csv) {
   const bytes = new Uint8Array(data);
   if (!csv && !(bytes[0] === 0x50 && bytes[1] === 0x4b)) return null;
   try {
-    // Stubs keep a formula cell whose file holds no value, as Notion shows its formula with nothing in the cell;
+    // Stubs keep a formula cell whose file holds no value, its formula shown with nothing in the cell;
     // cellStyles keeps the file's column widths and row heights, and bookFiles its parts for sheetFormats.
     return XLSX.read(bytes, { type: "array", dense: true, cellFormula: true, sheetStubs: true, cellStyles: true, bookFiles: !csv, raw: csv });
   } catch {
@@ -192,10 +191,9 @@ function readBook(XLSX, data, csv) {
   }
 }
 
-// showUnreadable puts the notice of a sheet that can't be drawn in its grid, as Notion's preview draws it on its
-// canvas (seen 2026-11-15 in an embed and the preview window, dark; its sizes and places read from its drawing,
-// which takes no theme): on #f7f7f8, a red ⚠ 32% down, the words 46% down and the reason under them, each sized and
-// placed from the grid's shorter side (light.css .grid.unreadable). The words and reason are Leafen's own.
+// showUnreadable puts the notice of a sheet that can't be drawn in its grid, in an embed and the preview window
+// alike, in any theme: on #f7f7f8, a red ⚠ 32% down, the words 46% down and the reason under them, each sized and
+// placed from the grid's shorter side (light.css .grid.unreadable).
 function showUnreadable(grid, say) {
   const line = (className, text) => Object.assign(document.createElement("p"), { className, textContent: text });
   // In its text form (U+FE0E), so a phone draws it in the notice's red rather than as a yellow emoji.
@@ -258,7 +256,7 @@ function sheetGrid(XLSX, ws, say, grid, choose, sizes) {
   };
   // A cell's words sit at its foot and are cut at its edges, so a row keeps its height and a column its width; a
   // number too wide shows its end. Words run on over the empty cells after theirs, up to the next cell with
-  // something in it, as Notion's (and Excel's) do.
+  // something in it, as Excel's do.
   const cell = (r, c) => {
     const td = document.createElement("td");
     const value = data[r]?.[c];

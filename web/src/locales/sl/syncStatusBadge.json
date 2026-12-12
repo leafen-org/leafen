@@ -79,6 +79,8 @@
   "keptChangeRefused": "Strežnik ni sprejel spremembe, shranjene na tej napravi, zato je bila od tod odstranjena.",
   "dlpRefusedEdits": "Pravilnik organizacije o preprečevanju izgube podatkov blokira občutljiv izraz v tem, kar ste napisali, zato se ta stran ne shranjuje. Če izraz odstranite, se bo shranila; do takrat ostane le na tej napravi.",
   "dlpRefusedEditsInLine": "Pravilnik organizacije o preprečevanju izgube podatkov blokira občutljiv izraz v vrstici, ki se začne z „{{line}}“, zato se ta stran ne shranjuje. Če izraz odstranite iz te vrstice, se bo shranila; do takrat ostane le na tej napravi.",
+  "heldNotice": "Ni shranjeno · Ta stran vsebuje izraz, ki ga vaša organizacija blokira",
+  "heldShowNotice": "Prikaži obvestilo",
   "lockRefusedKept": "Spremembe, narejene tukaj, ki jih ni bilo mogoče poslati, so bile odstranjene. Kopirajte, kar ste napisali, da to ohranite.",
   "unsavedChanges": "Vaše spremembe ni bilo mogoče shraniti na tej napravi in še ni shranjena. Pustite ta zavihek odprt — znova bo poslana, ko jo bo lahko sprejel strežnik ali ta naprava.",
   "copyRefusedEdits": "Kopiraj",
@@ -104,7 +106,9 @@
     "tipPending_few": "{{count}} spremembe se bodo sinhronizirale, ko boste naslednjič povezani. Shranjene so v tej napravi.",
     "tipPending_other": "{{count}} sprememb se bo sinhroniziralo, ko boste naslednjič povezani. Shranjene so v tej napravi.",
     "tipReadOnly": "Niste povezani s strežnikom. Ponovno povezovanje …",
-    "retryHint": "Pritisnite za takojšnjo povezavo"
+    "retryHint": "Pritisnite za takojšnjo povezavo",
+    "heldLabel": "Ni shranjeno",
+    "heldHint": "Pritisnite za ponovni prikaz obvestila"
   },
   "offlineMark": {
     "title": "Ni povezave s strežnikom",

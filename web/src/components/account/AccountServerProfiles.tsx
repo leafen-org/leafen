@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from "react";
+import { Fragment, useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AddServerAccountDialog } from "@/components/sidebar/AddServerAccountDialog";
 import { isPackagedClient } from "@/lib/packagedClient";
+import { thisWindowKey } from "@/lib/thisWindowWords";
 import { listProfiles, LOCAL_PROFILE_ID, reachedAt, setProfileLabel, subscribeProfiles, type ServerProfile } from "@/lib/profileRegistry";
-import { serverDisplayName } from "@/lib/serverName";
-import { openProfile, signOutOfProfile } from "@/lib/profileSwitch";
+import { serverAccountName } from "@/lib/serverName";
+import { accountShownBy, otherAccountsOn } from "@/lib/otherServerAccounts";
+import { openAccountOnServer, openProfile, signOutOfAccountOnServer, signOutOfProfile } from "@/lib/profileSwitch";
 import { beginAddingAccount, listServerAccounts, openOtherAccount, signOutOfOtherAccount, subscribeServerAccounts, type ServerAccount } from "@/lib/serverAccounts";
 import { serverIdentity } from "@/lib/serverOrigin";
 import { AccountSwitcherKeys } from "./AccountSwitcherKeys";
@@ -14,14 +16,12 @@ import own from "./AccountServerProfiles.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { openOwnSpaceHere, useOwnSpaceOffer } from "@/lib/ownSpaceHere";
 import type { ProfileWorkspace } from "@/lib/profileRegistry";
+import { namedWorkspaces } from "@/lib/profileWorkspaceNames";
 import { refreshServerLists } from "@/lib/switcherLists";
 import { ServerAwayNote } from "./ServerAwayNote";
 
 // While the list is open, each other server is asked again this often (refreshServerLists' own spacing).
 const CHECK_EVERY_MS = 30_000;
-
-// How many of an account's workspaces its row names before saying how many more.
-const NAMED_WORKSPACES = 3;
 
 // The host a server account is reached at now, which its row shows: the
 // address its server moved to, not the one it was added at (its ID).
@@ -35,13 +35,17 @@ function hostOf(profile: Pick<ServerProfile, "id" | "address">): string {
 
 /**
  * The server accounts this client knows, where settings adds one,
- * signs in on one again and removes one, and the person names a server for
- * themselves; the workspace menu switches. Each shows as "server · name"
- * (2026-10-20), its workspaces' names under it — which tell a server's
+ * signs in on one again and removes one — "제거" signs that account out on
+ * its server and takes it off the list, in the app and in a browser, whatever
+ * the server's count of accounts — and the person names a server for
+ * themselves; the workspace menu switches. Each shows as "server · name",
+ * its workspaces' names under it — which tell a server's
  * account apart where its name is a plant's alias, as the workspace menu
  * lists each account's workspaces under it — and its email and the address
  * it is reached at now. The app's own space is a row too, one not started
- * yet offering to open it, beside the other servers' accounts.
+ * yet offering to open it, beside the other servers' accounts. Each other
+ * account signed in on a server follows that server's row — on the active
+ * server and, in the app, which keeps them all, on every other.
  */
 export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userId: string; onSwitcherKeysSettled?: () => void }) {
   const { t } = useTranslation(["workspaceSettingsDialog", "firstInstall"]);
@@ -54,10 +58,33 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
   const activeId = serverIdentity();
   // The app lists its own server too; a browser is on one.
   const packaged = isPackagedClient();
+  // Where the name given a server shows: this browser, or Leafen's own app (thisWindowWords.ts).
+  const labelHint = t(thisWindowKey("serverAccountsLabelHint", "serverAccountsLabelHintApp"));
   const refresh = useCallback(() => {
     setProfiles(listProfiles().filter((profile) => packaged || profile.id !== LOCAL_PROFILE_ID));
     setAccounts(listServerAccounts().filter((account) => account.userId !== userId));
   }, [packaged, userId]);
+  // An account on this server or another, beside its server's row; another server's opens and signs out there.
+  const accountRow = (server: ServerProfile | undefined, account: ServerAccount, open: () => void, remove: () => void) => {
+    const host = hostOf(server ?? { id: activeId, address: "" });
+    const serverName = serverAccountName({
+      label: server?.label, naming: { name: server?.serverName ?? "", alias: server?.serverAlias ?? "" }, host,
+    });
+    return (
+      <div key={`${server?.id ?? activeId} ${account.userId}`} className={styles.securityRow} data-server-account={account.userId}>
+        <div>
+          <strong data-server-profile-name>{[serverName, account.name || account.email].filter(Boolean).join(" · ")}</strong>
+          {workspaceNames(account.workspaces) ? <span data-server-profile-workspaces>{workspaceNames(account.workspaces)}</span> : null}
+          <span>{[account.email, host].filter(Boolean).join(" · ")}</span>
+          {server && server.id !== activeId ? <ServerAwayNote server={server.id} active={false} /> : null}
+        </div>
+        <div className={styles.sectionActions}>
+          <button type="button" className={styles.secondaryButton} onClick={open}>{t("serverAccountsOpen")}</button>
+          <button type="button" className={styles.secondaryButton} title={t("serverAccountsRemoveHint")} onClick={remove}>{t("serverAccountsRemove")}</button>
+        </div>
+      </div>
+    );
+  };
   useEffect(refresh, [refresh]);
   useEffect(() => subscribeProfiles(refresh), [refresh]);
   useEffect(() => subscribeServerAccounts(refresh), [refresh]);
@@ -70,9 +97,8 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
   }, []);
   const ownSpaceOffer = useOwnSpaceOffer(profiles.some((profile) => profile.id === LOCAL_PROFILE_ID));
   const workspaceNames = (workspaces: ProfileWorkspace[]) => {
-    const named = workspaces.slice(0, NAMED_WORKSPACES).map((item) => item.name).filter(Boolean).join(", ");
-    const more = workspaces.length - NAMED_WORKSPACES;
-    return named && more > 0 ? t("serverAccountsMoreWorkspaces", { names: named, count: more }) : named;
+    const { names, more } = namedWorkspaces(workspaces);
+    return more > 0 ? t("serverAccountsMoreWorkspaces", { names, count: more }) : names;
   };
 
   return (
@@ -81,13 +107,22 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
         {profiles.map((profile) => {
           const local = profile.id === LOCAL_PROFILE_ID;
           const active = profile.id === activeId;
+          // Another server with more than one account signed in: its row is the account it shows.
+          const shown = active ? null : accountShownBy(profile);
+          const beside = active ? accounts.map((account) => accountRow(profile, account,
+            () => void openOtherAccount(account.userId), () => signOutOfOtherAccount(account.userId)))
+            : otherAccountsOn(profile).map((account) => accountRow(profile, account,
+              () => void openAccountOnServer(profile.id, account.userId),
+              () => void signOutOfAccountOnServer(profile.id, account.userId, true).then(refresh)));
+          // The server's own name, which the field for the person's name for it shows while empty.
           const serverName = local ? t("serverAccountsThisDevice")
-            : serverDisplayName({ name: profile.serverName, alias: profile.serverAlias }) || hostOf(profile);
+            : serverAccountName({ naming: { name: profile.serverName, alias: profile.serverAlias }, host: hostOf(profile) });
           const person = local ? "" : profile.name || profile.email;
           const label = [profile.label || serverName, person].filter(Boolean).join(" · ");
           const detail = local ? t("serverAccountsLocal") : [profile.email, hostOf(profile)].filter((part) => part && part !== person).join(" · ");
           return (
-            <div key={profile.id} className={styles.securityRow} data-server-profile={profile.id}>
+            <Fragment key={profile.id}>
+            <div className={styles.securityRow} data-server-profile={profile.id}>
               <div>
                 <strong data-server-profile-name>{label}</strong>
                 {workspaceNames(profile.workspaces) ? <span data-server-profile-workspaces>{workspaceNames(profile.workspaces)}</span> : null}
@@ -95,7 +130,7 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
                 {local ? null : <ServerAwayNote server={profile.id} active={active} />}
                 {renaming === profile.id ? (
                   <input className={`${nameStyles.input} ${nameStyles.stacked}`} defaultValue={profile.label} maxLength={40} placeholder={serverName} autoFocus
-                    aria-label={t("serverAccountsLabel")} title={t("serverAccountsLabelHint")} data-server-profile-label
+                    aria-label={t("serverAccountsLabel")} title={labelHint} data-server-profile-label
                     onKeyDown={(event) => { if (fieldEnter(event) || event.key === "Escape") event.currentTarget.blur(); }}
                     onBlur={(event) => {
                       setRenaming("");
@@ -106,19 +141,21 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
                 ) : null}
               </div>
               <div className={styles.sectionActions}>
-                <button type="button" className={styles.secondaryButton} title={t("serverAccountsLabelHint")} onClick={() => setRenaming(profile.id)} data-server-profile-rename>
+                <button type="button" className={styles.secondaryButton} title={labelHint} onClick={() => setRenaming(profile.id)} data-server-profile-rename>
                   {t("serverAccountsRename")}
                 </button>
                 {active ? null : (
                   <>
-                    <button type="button" className={styles.secondaryButton} onClick={() => openProfile(profile.id)}>
+                    <button type="button" className={styles.secondaryButton}
+                      onClick={() => shown ? void openAccountOnServer(profile.id, shown.userId) : openProfile(profile.id)}>
                       {profile.email || profile.name || local ? t("serverAccountsOpen") : t("serverAccountsSignIn")}
                     </button>
                     {local ? null : (
                       <button
                         type="button"
                         className={styles.secondaryButton}
-                        onClick={() => void signOutOfProfile(profile.id).then(refresh)}
+                        title={profile.email || profile.name ? t("serverAccountsRemoveHint") : undefined}
+                        onClick={() => void (shown ? signOutOfAccountOnServer(profile.id, shown.userId, true) : signOutOfProfile(profile.id)).then(refresh)}
                       >
                         {t("serverAccountsRemove")}
                       </button>
@@ -127,30 +164,13 @@ export function AccountServerProfiles({ userId, onSwitcherKeysSettled }: { userI
                 )}
               </div>
             </div>
+            {beside}
+            </Fragment>
           );
         })}
-        {accounts.map((account) => {
-          const server = profiles.find((profile) => profile.id === activeId);
-          const host = hostOf(server ?? { id: activeId, address: "" });
-          const serverName = server?.label || (server ? serverDisplayName({ name: server.serverName, alias: server.serverAlias }) : "") || host;
-          return (
-            <div key={account.userId} className={styles.securityRow} data-server-account={account.userId}>
-              <div>
-                <strong data-server-profile-name>{[serverName, account.name || account.email].filter(Boolean).join(" · ")}</strong>
-                {workspaceNames(account.workspaces) ? <span data-server-profile-workspaces>{workspaceNames(account.workspaces)}</span> : null}
-                <span>{[account.email, host].filter(Boolean).join(" · ")}</span>
-              </div>
-              <div className={styles.sectionActions}>
-                <button type="button" className={styles.secondaryButton} onClick={() => void openOtherAccount(account.userId)}>
-                  {t("serverAccountsOpen")}
-                </button>
-                <button type="button" className={styles.secondaryButton} onClick={() => signOutOfOtherAccount(account.userId)}>
-                  {t("serverAccountsRemove")}
-                </button>
-              </div>
-            </div>
-          );
-        })}
+        {/* The active server not listed yet: its other accounts stand alone. */}
+        {profiles.some((profile) => profile.id === activeId) ? null : accounts.map((account) => accountRow(undefined, account,
+          () => void openOtherAccount(account.userId), () => signOutOfOtherAccount(account.userId)))}
         {ownSpaceOffer ? (
           <div className={styles.securityRow} data-server-profile-own-space>
             <div>

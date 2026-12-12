@@ -160,6 +160,7 @@
     "empty": "你可見的頁面上沒有文件檔案。",
     "noMatch": "找不到文件",
     "loadFailed": "無法載入文件",
+    "loading": "正在載入文件…",
     "open": "打開{{name}}",
     "newDocument": "新文件",
     "where": "位於",

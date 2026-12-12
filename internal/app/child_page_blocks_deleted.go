@@ -7,7 +7,7 @@ package app
 // inside the block it deletes, so a sub-page block the same change moved out
 // of a deleted block stays with its page, as the body keeps the block (a
 // page's Markdown writing a page tag out of a quote or list it leaves out,
-// seen 2026-11-17: the block stayed in the body, its page went to the trash
+// where otherwise the block stayed in the body, its page went to the trash
 // with no "would delete" refusal). A block moved into one later deleted goes
 // with it.
 type childPageChangeParents map[string]string

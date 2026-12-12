@@ -20,17 +20,13 @@ import { VerifiedDateView, VerifiedExpiryView, VerifiedMainView, type VerifiedMe
 import { useBarRoom } from "./TopBarEditedTime";
 import { formatVerifiedTime, verifiedUntilDay } from "./verifyPeriods";
 
-// The bar width below which "인증됨" is its mark alone, as Notion's: its words
-// show in a bar 783px wide or more and go at 782 (seen 2026-11-30 under the
-// width lock, a tab each: windows 1053 and 1052 with the 270 sidebar, 1055 to
-// 1420 and 900 with the sidebar closed showing them, 1024 to 1050 and 768
-// not). The bar's, not the window's: the edited time goes at 1149 (useBarRoom).
+// The bar width below which "인증됨" is its mark alone: its words
+// show in a bar 783px wide or more and go at 782. The bar's, not the window's: the edited time goes at 1149 (useBarRoom).
 const VERIFIED_WORDS_MIN_BAR_WIDTH = 783;
 
 /**
- * A verified page's "인증됨", as Notion's shows it in the top bar right after
- * the page's path (seen 2026-11-30 in two tabs, an ordinary page, a database
- * page and a wiki's page alike): its blue mark and the words in the bar's
+ * A verified page's "인증됨", shown in the top bar right after
+ * the page's path: its blue mark and the words in the bar's
  * gray, nothing over the title; a page opened in a peek shows none. A bar
  * short of room keeps the mark alone, starting where the path ends. Resting
  * on it, or the keys bringing the focus to it — given back as Escape closes
@@ -42,11 +38,10 @@ const VERIFIED_WORDS_MIN_BAR_WIDTH = 783;
  * verification reminds, and taking it away. A page its database's
  * Verification property verifies — a wiki's, or another database's — reads
  * and changes that value and its Owner's (`values`), its menu as live as any
- * page's, as Notion's (seen 2026-11-30 in two tabs). A page in the trash keeps
- * the tip alone — Notion's "인증됨" there is a dimmed button whose press opens
- * nothing, the tip staying (seen 2026-11-30 twice). Escape closing the menu
- * rings the badge and shows the tip, the pointer away (seen 2026-11-30 in
- * two tabs: from the first screen, "만료일" and "소유자").
+ * page's. A page in the trash keeps
+ * the tip alone — "인증됨" there is a dimmed button whose press opens
+ * nothing, the tip staying. Escape closing the menu
+ * rings the badge and shows the tip, the pointer away.
  */
 export function PageVerifiedBadge({
   page,
@@ -190,7 +185,7 @@ export function PageVerifiedBadge({
   );
 }
 
-/** Who verified a page in its tip: their picture by their name, as Notion's (seen 2026-11-30: 18px, the name beside it). */
+/** Who verified a page in its tip: their picture by their name (18px, the name beside it). */
 function VerifierMark({ userId, children }: { userId: string; children?: ReactNode }) {
   return (
     <span className={styles.tipPerson}>

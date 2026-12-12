@@ -105,6 +105,10 @@ func teamspaceRouteError(event *core.RequestEvent, err error, stage, action stri
 	case errors.Is(err, errTeamspaceDefaultMember):
 		return apiError(event, http.StatusConflict, errorCodeTeamspaceDefaultMember,
 			"Everyone in the workspace is in its default teamspace, so no one is taken out of it.")
+	case errors.Is(err, errTeamspaceDefaultRequired) && strings.TrimSpace(action) == teamspaceActionRestore:
+		// The way back said with the refusal: an archived teamspace comes back once another is a default.
+		return apiError(event, http.StatusConflict, errorCodeTeamspaceDefaultRequired,
+			"Restoring this teamspace needs a default teamspace that isn't archived: make another teamspace a default first, then restore it.")
 	case errors.Is(err, errTeamspaceDefaultRequired):
 		return apiError(event, http.StatusConflict, errorCodeTeamspaceDefaultRequired,
 			"A workspace keeps at least one default teamspace.")

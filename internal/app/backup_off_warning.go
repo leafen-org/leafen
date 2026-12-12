@@ -1,7 +1,6 @@
 package app
 
 import (
-	"context"
 	"fmt"
 
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
@@ -71,7 +70,7 @@ func warnBackupsOff(app core.App) {
 		return
 	}
 	pages, files := serverHoldsCounts(app)
-	where := mcpScreen("", "settings", "server", "serverBackups")
+	where := mcpScreen("", "serverAdmin", "serverBackups")
 	holds := serverHoldsWords(pages, files)
 	if holds == "" {
 		message := "Scheduled backups are off; this server holds no pages or files yet. An administrator turns them on in " + where + "."
@@ -107,22 +106,31 @@ func notionMigrationBackupsOffLine(app core.App, personID string) string {
 // server, what it holds on it alone and who turns them on where, "" once they
 // are on.
 func notionMigrationBackupsOffFacts(app core.App, personID string) string {
-	if !scheduledBackupsOff(app) {
+	alone := notionMigrationBackupsOffAlone(app)
+	if alone == "" {
 		return ""
 	}
-	pages, files := serverHoldsCounts(app)
-	screen := mcpScreen(mcpScreenLanguage(app, personID), "settings", "server", "serverBackups")
+	screen := mcpScreen(mcpScreenLanguage(app, personID), "serverAdmin", "serverBackups")
 	who := "the person turns them on in " + screen
 	// dropped read: words only; unread, the line names the administrator, the narrower way
 	if administrator, err := isAdministrator(app, personID); err != nil || !administrator {
 		who = "the server's administrator turns them on in " + screen + ", at the person's word"
 	}
+	return fmt.Sprintf("%s; %s, choosing the place and entering its keys there — the screen takes them, not a conversation.", alone, who)
+}
+
+// notionMigrationBackupsOffAlone is that scheduled backups are off on this
+// server and what it holds on it alone, "" once they are on: the start's
+// answer says it as the fact the one question carries whole (confirm.backups).
+func notionMigrationBackupsOffAlone(app core.App) string {
+	if !scheduledBackupsOff(app) {
+		return ""
+	}
 	alone := "everything this move brings will be on it alone, and a broken disk loses it"
-	if holds := serverHoldsWords(pages, files); holds != "" {
+	if holds := serverHoldsWords(serverHoldsCounts(app)); holds != "" {
 		alone = "its " + holds + ", and everything this move brings, are on it alone, and a broken disk loses them"
 	}
-	return fmt.Sprintf("Scheduled backups are off on this server: %s; %s, choosing the place and entering its keys there — the screen takes them, "+
-		"not a conversation.", alone, who)
+	return "Scheduled backups are off on this server: " + alone
 }
 
 // notionMigrationStartNoted puts that backups are off before a started
@@ -131,7 +139,6 @@ func notionMigrationBackupsOffFacts(app core.App, personID string) string {
 // (notion_migration_person_lines.go).
 type notionMigrationStartNoted struct {
 	app core.App
-	ctx context.Context
 }
 
 func (noted notionMigrationStartNoted) with(result *mcp.CallToolResult, output leafenMCPNotionMigrationOutput, err error) (
@@ -139,12 +146,8 @@ func (noted notionMigrationStartNoted) with(result *mcp.CallToolResult, output l
 	if err != nil || output.Migration.ID == "" {
 		return result, output, err
 	}
-	authority, failed := mcpAuthorityFromContext(noted.ctx)
-	if failed != nil {
-		return result, output, err
-	}
-	if facts := notionMigrationBackupsOffFacts(noted.app, authority.owner()); facts != "" {
-		output.Next = facts + " The one question says it, with the recommendation to turn them on first (confirm.backups); the move runs either way. " + output.Next
+	if alone := notionMigrationBackupsOffAlone(noted.app); alone != "" {
+		output.Next = alone + ". The one question says it, with the recommendation to turn them on first (confirm.backups); the move runs either way. " + output.Next
 	}
 	return result, output, err
 }

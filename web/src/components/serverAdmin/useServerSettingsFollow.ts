@@ -1,0 +1,95 @@
+import { useEffect } from "react";
+import { announceAccountPreferencesChanged } from "@/lib/accountPreferencesEvents";
+import { announceAppsChanged } from "@/lib/appsChangedEvents";
+import { refreshRuntimeConfig } from "@/lib/runtimeConfigService";
+import { socketProtocols } from "@/lib/roomParams";
+import { askServer } from "@/lib/serverAnswers";
+import { serverWebSocketUrl } from "@/lib/serverOrigin";
+import { announceServerSettingsChanged } from "@/lib/serverSettingsEvents";
+import type { Session } from "@/types";
+
+// A closed socket opens again after a pause twice as long each time, up to
+// half a minute; one that stayed open a while starts again from a second.
+const SOCKET_RETRY_FIRST_MS = 1_000;
+const SOCKET_RETRY_MAX_MS = 30_000;
+
+/**
+ * The server management page follows the server's settings changed elsewhere
+ * — an agent, another tab or device, the command line, remote access coming
+ * up or going down by itself — as the pages do: the administrator's change
+ * socket on a workspace of theirs says so (server_settings_follow.go), and
+ * the page's sections read again (lib/serverSettingsEvents.ts). Opened or
+ * back in view it asks for what it missed meanwhile. Without a workspace,
+ * what shows is read again when the page comes back into view.
+ */
+export function useServerSettingsFollow(session: Session, workspaceId: string | null) {
+  useEffect(() => {
+    let stopped = false;
+    let socket: WebSocket | null = null;
+    let retryDelay = SOCKET_RETRY_FIRST_MS;
+    let retryTimer = 0;
+    const missed = () => {
+      announceServerSettingsChanged(true);
+      void refreshRuntimeConfig().catch(() => undefined);
+    };
+    const listen = () => {
+      if (!workspaceId || socket || stopped || document.visibilityState !== "visible") return;
+      // Its sign-in goes in a subprotocol, out of the address (lib/roomParams.ts).
+      const opened = new WebSocket(serverWebSocketUrl(`/api/leafen/v1/workspaces/${encodeURIComponent(workspaceId)}/change-socket`),
+        socketProtocols(() => session.token));
+      socket = opened;
+      let openedAt = 0;
+      opened.onopen = () => {
+        openedAt = Date.now();
+        missed();
+      };
+      opened.onmessage = (message) => {
+        let said: { server?: boolean; apps?: boolean; account?: boolean } = {};
+        try { said = JSON.parse(String(message.data)); } catch { return; }
+        if (said.server) {
+          announceServerSettingsChanged();
+          void refreshRuntimeConfig().catch(() => undefined);
+        }
+        if (said.apps) announceAppsChanged();
+        // The administrator's own preferences: the newer version they saw in Updates on another screen.
+        if (said.account) announceAccountPreferencesChanged();
+      };
+      opened.onclose = () => {
+        if (socket !== opened) return;
+        socket = null;
+        if (stopped) return;
+        askServer();
+        const wait = openedAt && Date.now() - openedAt > SOCKET_RETRY_MAX_MS ? SOCKET_RETRY_FIRST_MS : retryDelay;
+        retryDelay = Math.min(wait * 2, SOCKET_RETRY_MAX_MS);
+        retryTimer = window.setTimeout(listen, wait);
+      };
+    };
+    let leftView = false;
+    const onInView = () => {
+      if (document.visibilityState !== "visible") {
+        // A hidden page holds no socket.
+        leftView = true;
+        const closing = socket;
+        socket = null;
+        closing?.close();
+        return;
+      }
+      if (!leftView) return;
+      leftView = false;
+      if (!workspaceId) missed();
+      window.clearTimeout(retryTimer);
+      retryDelay = SOCKET_RETRY_FIRST_MS;
+      listen();
+    };
+    document.addEventListener("visibilitychange", onInView);
+    listen();
+    return () => {
+      stopped = true;
+      window.clearTimeout(retryTimer);
+      document.removeEventListener("visibilitychange", onInView);
+      const closing = socket;
+      socket = null;
+      closing?.close();
+    };
+  }, [session, workspaceId]);
+}

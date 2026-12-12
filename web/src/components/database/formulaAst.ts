@@ -3,12 +3,11 @@ import {
   type FormulaToken, type FormulaTokenType,
 } from "./formulaSyntax";
 
-// A formula is read into a tree before it is evaluated, so if(), ifs(), the
+// A formula is read into a tree before it is evaluated, so if, ifs, the
 // ternary and the boolean operators evaluate only the branches they take.
 // The server reads the same grammar (database_formula_syntax.go). What keeps
 // a formula from being read is a FormulaSyntaxError at the token the reading
-// stopped at, or the last token when the formula ended first, as Notion's
-// editor places it.
+// stopped at, or the last token when the formula ended first.
 
 // A node keeps where it is written, from its first token's start to its
 // last token's end, for the editor to place a problem with it.
@@ -19,7 +18,7 @@ export type FormulaNode = (
   | { kind: "list"; items: FormulaNode[] }
   | { kind: "call"; name: string; args: FormulaNode[] }
   // A method's nameEnd is where its name ends, for a problem with the name.
-  // bare: written without parentheses ("1.abs"), which Notion's editor names a function not called.
+  // bare: written without parentheses ("1.abs"), which the editor names a function not called.
   | { kind: "method"; name: string; receiver: FormulaNode; args: FormulaNode[]; nameEnd?: number; bare?: true }
   // A value followed by parentheses, which the editor reads as a call of that value (parseFormulaTokensRecovering).
   | { kind: "called"; callee: FormulaNode; args: FormulaNode[] }
@@ -38,11 +37,11 @@ const FOLLOWS_CLOSE = new Set<FormulaTokenType>(["comma", "colon", "question", "
 const followsClose = (token: FormulaToken) => FOLLOWS_CLOSE.has(token.type) || (token.type === "bracket" && token.value === "]");
 
 export function parseFormulaTokens(tokens: FormulaToken[]): FormulaNode {
-  // A character no token starts with keeps it from being read, as Notion's (formulaSyntax.ts).
+  // A character no token starts with keeps it from being read (formulaSyntax.ts).
   const [invalid] = formulaInvalidCharacters(tokens);
   if (invalid) throw new FormulaSyntaxError("Formula has a character it can't read", invalid.start, invalid.end);
   // An empty formula is empty text; a value missing anywhere else is an
-  // error, as Notion reads it, and so is a formula of comments alone.
+  // error, and so is a formula of comments alone.
   if (tokens.length === 0) {
     if (formulaOnlyComments(tokens)) throw new FormulaSyntaxError("Formula value is missing", undefined, undefined, undefined, true);
     return EMPTY_FORMULA_NODE;
@@ -58,30 +57,24 @@ export type FormulaFault = { message: string; expected?: string; start: number; 
 export type FormulaRecovered = { node: FormulaNode; faults: FormulaFault[]; skipped: [number, number][] };
 
 /**
- * A formula read for the editor, on past what keeps it from being read, as
- * Notion's editor reads it, so the problems of what it could read are named
- * beside the syntax's own (seen 2026-11-15, 1440 dark): a value missing is an
- * empty one of a type not known, at the token it was looked for at, which is
- * then read on ("+ foo" is foo's problem and "예상 표현식입니다. [0,1]", and
- * "abs(1," gives abs() a second value placed [0,1]); a call, list, parenthesis
- * or condition not closed skips what it can't read up to a token that may come
- * after its close, and takes its close when that is the one ("abs(foo bar)" is
- * [8,9] and names no bar; "abs(foo bar, 1)" gives abs() 1 too), else ends where
- * what it read ends ("abs(foo bar" is abs() [0,7]); a value followed by
- * parentheses is a call of that value, read with its values ("abs(1)(foo)"
- * names abs(1)'s type [0,11], then foo; "abs(1 abs(2))" skips the inner abs
- * and calls abs(1 with 2, seen 2026-11-15); a method's missing name is named
- * where it is looked for, after a missing value too (".5" is [0,1] and [1,2]);
+ * A formula read for the editor, on past what keeps it from being read, so the problems of what it could read
+ * are named beside the syntax's own: a value missing is an empty one of a type not known, at the token it was
+ * looked for at, which is then read on ("+ foo" is foo's problem and "예상 표현식입니다. [0,1]", and "abs(1," gives
+ * abs a second value placed [0,1]); a call, list, parenthesis or condition not closed skips what it can't read
+ * up to a token that may come after its close, and takes its close when that is the one ("abs(foo bar)" is
+ * [8,9] and names no bar; "abs(foo bar, 1)" gives abs 1 too), else ends where what it read ends ("abs(foo bar"
+ * is abs [0,7]); a value followed by parentheses is a call of that value, read with its values ("abs(1)(foo)"
+ * names abs(1)'s type [0,11], then foo; "abs(1 abs(2))" skips the inner abs and calls abs(1 with 2); a
+ * method's missing name is named where it is looked for, after a missing value too (".5" is [0,1] and [1,2]);
  * input past the formula's end is left unread ("abs(foo) bar" names foo, not bar). Each fault is marked at the
- * first letter of the token it is found at, or at the formula's last letter
- * when the formula ends first, one at a place. `length` is the formula's.
- * The values read where faults are skipped are given as `skipped`, from and
- * to. Too deep a formula still throws.
+ * first letter of the token it is found at, or at the formula's last letter when the formula ends first, one
+ * at a place. `length` is the formula's. The values read where faults are skipped are given as `skipped`, from
+ * and to. Too deep a formula still throws.
  */
 export function parseFormulaTokensRecovering(tokens: FormulaToken[], length: number): FormulaRecovered {
   const recovered: FormulaRecovered = { node: EMPTY_FORMULA_NODE, faults: [], skipped: [] };
   if (tokens.length === 0) {
-    // Comments alone, or characters no token starts with alone ("#" is the "#" and a value wanted [0,1], seen 2026-11-28).
+    // Comments alone, or characters no token starts with alone ("#" is the "#" and a value wanted [0,1]).
     if (formulaOnlyComments(tokens) || formulaInvalidCharacters(tokens).length) {
       recovered.faults.push({ message: "Formula value is missing", start: Math.max(0, length - 1), end: length, ended: true });
     }
@@ -93,8 +86,8 @@ export function parseFormulaTokensRecovering(tokens: FormulaToken[], length: num
   return recovered;
 }
 
-// A missing value, where the editor reads on: empty, its type not known,
-// placed [0,1] as Notion places it ("abs(1," names abs()'s second value [0,1]).
+// A missing value, where the editor reads on: empty, its type not known, placed
+// [0,1] ("abs(1," names abs's second value [0,1]).
 const missingValue = (at: number): FormulaNode => ({ kind: "identifier", name: "", start: 0, end: 1, missingAt: at });
 
 class FormulaSyntax {
@@ -113,7 +106,7 @@ class FormulaSyntax {
     const length = this.recovery.length;
     const start = token ? token.start ?? 0 : Math.max(0, length - 1);
     // One at a place, but one found at a token and one at the formula's end are both named ("+" is two values wanted
-    // [0,1], seen 2026-11-28 in Chrome, two tabs).
+    // [0,1]).
     if (this.recovery.faults.some((fault) => fault.start === start && !fault.ended === !!token)) return;
     this.recovery.faults.push({ message, expected, start, end: token ? start + 1 : length, ...(token ? {} : { ended: true as const }) });
   }
@@ -172,7 +165,7 @@ class FormulaSyntax {
   }
 
   // not written as a word is an operator only when a value may follow it;
-  // alone it reads as a name, as Notion reads it.
+  // alone it reads as a name.
   private notOperator() {
     return this.notOperatorAt(this.index) && this.keyword("not");
   }
@@ -180,8 +173,8 @@ class FormulaSyntax {
   private notOperatorAt(index: number) {
     const token = this.tokens[index], next = this.tokens[index + 1];
     if (token?.type !== "identifier" || token.value !== "not" || formulaNameCalled(this.tokens, index)) return false;
-    // Written last with a space after it, it wants its value ("not " is a value wanted [3,4], seen 2026-11-28 in Chrome,
-    // two tabs), where "not" alone is a name.
+    // Written last with a space after it, it wants its value ("not " is a value wanted [3,4]), where "not" alone is a
+    // name.
     if (!next) return this.recovery !== undefined && (token.end ?? 0) < this.recovery.length;
     return !(next.type === "comma" || next.type === "colon" || next.type === "question" ||
       (next.type === "paren" && next.value === ")") || (next.type === "bracket" && next.value === "]"));
@@ -221,9 +214,8 @@ class FormulaSyntax {
     });
   }
 
-  // A branch of ?: is no ?: itself unless in parentheses, as Notion's reads it (seen 2026-11-28 through its API and in
-  // two Chrome tabs: "true ? false ? 1 : 2 : 3" wants ":" at [13,14], "true ? 1 : false ? 2 : 3" the end at [17,18]);
-  // the editor reads such a first branch on as one, named once. The server reads them the same.
+  // A branch of ?: is no ?: itself unless in parentheses; the editor reads such a first branch on as one, named once.
+  // The server reads them the same.
   private branch(): FormulaNode {
     const from = this.index;
     const read = this.or();
@@ -264,11 +256,10 @@ class FormulaSyntax {
     }
   }
 
-  // Comparisons don't chain, as Notion's reading takes them: "1 > 2 > 3",
-  // "1 < 2 <= 3" and "true == false == true" stop at the second, "예상 입력
-  // 끝입니다" there (seen 2026-11-28 through its API and in two Chrome tabs),
-  // while "1 > 2 == true" and "(1 > 2) == true" read. The server reads them
-  // the same (database_formula_comparison.go).
+  // Comparisons don't chain: "1 > 2 > 3", "1 < 2 <= 3" and "true == false
+  // == true" stop at the second, "예상 입력 끝입니다" there, while "1 > 2 == true"
+  // and "(1 > 2) == true" read. The server reads them the same
+  // (database_formula_comparison.go).
   private equality(): FormulaNode {
     return this.binaryLevel(() => this.comparison(), ["==", "!="], true);
   }
@@ -305,9 +296,8 @@ class FormulaSyntax {
     return this.nested(FORMULA_NESTING_COST.unary, () => this.spanned(from, { kind: "unary", operator: unaryOperator, operand: this.operand() }));
   }
 
-  // A sign or not takes no other sign or not right after it, as Notion's reads them (seen 2026-11-28 through its API
-  // and in two Chrome tabs: "--1" and "!!true" want a value at [1,2], "not not true" at [4,5], while "-(-1)" reads);
-  // the editor reads on past it ("not -1" is then math on true or false and a number). The server reads them the same.
+  // A sign or not takes no other sign or not right after it; the editor reads on past it ("not -1" is then math on
+  // true or false and a number). The server reads them the same.
   private operand(): FormulaNode {
     const token = this.tokens[this.index];
     const stacked = token?.type === "operator" && (token.value === "-" || token.value === "!") ||
@@ -318,13 +308,12 @@ class FormulaSyntax {
   }
 
   // A minus right before a number, in parentheses or not, is that number's
-  // sign, which a method after it is called on ("-10.abs()" and
-  // "-(10).abs()" are 10, "-1.5.round()" -1, "-10.add(1)" -9), and the method
-  // is placed from the number ("-10.dateStart()" [1,13]); before anything
-  // else a method is called first and the minus taken of what it gives
-  // ("-prop("Price").abs()" and "-(1 + 2).abs()" are -3, "-(-(10)).abs()"
-  // -10), as Notion reads them (seen 2026-11-28 through its API and in its
-  // editor). The server reads them the same (database_formula_syntax.go).
+  // sign, which a method after it is called on ("-10.abs" and "-(10).abs" are
+  // 10, "-1.5.round" -1, "-10.add(1)" -9), and the method is placed from the
+  // number ("-10.dateStart" [1,13]); before anything else a method is called
+  // first and the minus taken of what it gives ("-prop("Price").abs" and "-(1
+  // + 2).abs" are -3, "-(-(10)).abs" -10). The server reads them the same
+  // (database_formula_syntax.go).
   private signedNumber(from: number): FormulaNode | undefined {
     const operand = this.index;
     let depth = 0;
@@ -374,9 +363,8 @@ class FormulaSyntax {
       this.fault("Formula value is missing");
       node = missingValue(token?.start ?? this.recovery?.length ?? 0);
     }
-    // A value in parentheses keeps its own place, without them, as Notion
-    // names a problem in it (seen 2026-11-14: (1 - "a") + 2 is [1,8],
-    // (round(2, 0.5)) [1,14]); a method on it starts at the parenthesis.
+    // A value in parentheses keeps its own place, without them, where a
+    // problem in it is named; a method on it starts at the parenthesis.
     if (token?.type !== "paren" && node.missingAt === undefined) node = this.spanned(from, node);
     else this.openEnd = undefined;
     return this.methods(node, from);
@@ -392,8 +380,8 @@ class FormulaSyntax {
       }
       if (!this.match("dot")) return node;
       const method = this.tokens[this.index];
-      // A point with no name after it is named at what follows, a number or text there taken in its place, and the
-      // value read on ("1 .5 + foo" is [3,4] and names foo; "1. + foo" [3,4] at the "+"; "1 .(2)" calls it, seen 2026-11-15).
+      // A point with no name after it is named at what follows, a number or text there taken in its place, and the value read
+      // on ("1 .5 + foo" is [3,4] and names foo; "1. + foo" [3,4] at the "+"; "1 .(2)" calls it).
       if (method?.type !== "identifier") {
         this.fault("Formula method name is missing");
         if (!this.recovery) return node;
@@ -411,9 +399,8 @@ class FormulaSyntax {
     return this.nested(type === "bracket" ? FORMULA_NESTING_COST.list : FORMULA_NESTING_COST.call, () => {
       const items: FormulaNode[] = [];
       if (this.match(type, closing)) return items;
-      // Ended right after it opened, it has no values ("abs(" is abs() missing one, Notion's [0,4]); a comma right
-      // after it is where its close is wanted, and it has none either ("abs(,1)" is [0,4] and ")" at [4,5], seen
-      // 2026-11-28 in Chrome, two tabs).
+      // Ended right after it opened, it has no values ("abs(" is abs missing one, [0,4]); a comma right
+      // after it is where its close is wanted, and it has none either ("abs(,1)" is [0,4] and ")" at [4,5]).
       if (this.recovery && (this.done() || this.tokens[this.index]?.type === "comma")) {
         const opened = this.tokens[this.index - 1]?.end;
         this.close(type, closing, "Formula list or call is not closed");

@@ -6,7 +6,7 @@ import {
 import { useDragReorder } from "@/lib/useDragReorder";
 import { Trans, useTranslation } from "react-i18next";
 import type { DbProperty, Page } from "@/lib/types";
-import { Plus } from "../icons";
+import { Plus, X } from "../icons";
 import { DragHandleIcon, MinusIcon, RenameInPlaceIcon } from "@/icons/leafen";
 import { SearchClearButton } from "@/components/PageActionSearch";
 import { RelationPickerFilter, type RelationPickerScope } from "./RelationPickerFilter";
@@ -23,6 +23,7 @@ import { type PickerWindowLine, pickerWindowBox, pickerWindowLine, usePickerWind
 import { fieldFocusOnOpen } from "@/lib/screenKind";
 import { TouchSheetLayout, useSidebarLayout } from "@/components/shell/AppShell";
 import { PhoneSheet } from "../shell/PhoneSheet";
+import { GuidePhoneHeadButton } from "@/components/GuideHelp";
 import { PickerOpened } from "./PropertySelectPicker";
 import sheet from "./PropertyRelationSheet.module.css";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
@@ -32,7 +33,7 @@ import { subscribeRowOpeners } from "./databaseRowOpeners";
 
 // The keys the search's list answers while the window holds the focus.
 const PICKER_KEYS = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Enter"]);
-// A row page's lines show this many pages, then "외 N개 항목" (Notion's, seen 2026-11-14).
+// A row page's lines show this many pages, then "외 N개 항목".
 const ROW_PAGE_LINES = 5;
 
 export { pageIconSource };
@@ -57,7 +58,7 @@ export interface PropertyRelationCellViewProps {
   missingSelectedCount: number;
   /** Of those, the rows the reader may not see. */
   unreadableSelectedCount: number;
-  filtered: Page[];
+  filtered: readonly Page[];
   /** The pages shown chosen, then the rest, in the list's order. */
   chosen: Page[];
   others: Page[];
@@ -70,7 +71,7 @@ export interface PropertyRelationCellViewProps {
   listRef: RefObject<HTMLDivElement | null>;
   popoverRef: RefObject<HTMLDivElement | null>;
   inputRef: RefObject<HTMLInputElement | null>;
-  picker: ReturnType<typeof useNativeAutocomplete<{ id: string; label: string }>>;
+  picker: ReturnType<typeof useNativeAutocomplete<{ id: string; label?: string; page?: Page }>>;
   openMenu: () => void;
   closeMenu: (restoreFocus?: boolean) => void;
   openPage: (pageId: string, event: ReactMouseEvent<HTMLElement> | ReactKeyboardEvent<HTMLElement>) => void;
@@ -100,7 +101,7 @@ type ChipWays = {
  * A chosen page's chip outside a page section: drawn again for its page and
  * name alone, its presses going by the cell as last drawn (`ways`). A row's
  * peek with a relation of 100 pages drew its 1,400 parts again each time its
- * cell was (seen 2026-11-13).
+ * cell was.
  */
 const RelationChip = memo(function RelationChip({ page, title, line, removable, ways }: {
   page: Page; title: string; line: boolean; removable: boolean; ways: RefObject<ChipWays>;
@@ -119,7 +120,7 @@ const RelationChip = memo(function RelationChip({ page, title, line, removable, 
         <span className={styles.relationChipName}><TitleWithCustomEmoji text={title} named={page} workspaceId={page.workspaceId} /></span>
       </span>
       {/* A row page's line takes its page off or links another from a box at its end under the
-          pointer (Notion's "−" and "+", seen 2026-11-12). */}
+          pointer. */}
       {line ? <span data-relation-section-row-actions>
         {removable ? <button type="button" aria-label={t("unlinkPage")} title={t("unlinkPage")} data-relation-unlink
           onClick={(event) => { event.stopPropagation(); ways.current.remove?.(page.id); }}><MinusIcon size="small" aria-hidden="true" /></button> : null}
@@ -136,7 +137,7 @@ const RelationChip = memo(function RelationChip({ page, title, line, removable, 
 export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
   const pageNames = usePageNames();
   const { t } = useTranslation(["propertyCell", "common", "blockItem", "propertyTypes"]);
-  const { touch } = useSidebarLayout(true);
+  const { touch, phone } = useSidebarLayout(true);
   const readOnly = useCellReadOnly();
   const withinWords = t("propertyCell:relationSearchWithin", { database: "\u0000" }).split("\u0000");
   const section = useContext(RelationSectionContext);
@@ -147,7 +148,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
   // A long relation draws its first pages as it shows and the rest after,
   // behind any press (relationChipsDrawn.ts): a row's peek holding 100 drew
   // them all in the frame that opened it, some 1,500 parts — its lines run
-  // past the peek's height, a cell's past its width (seen 2026-11-13).
+  // past the peek's height, a cell's past its width.
   const drawnChips = useRelationChipsDrawn(props.selectedPages.length);
   // A row page's line of its own shows its first pages, the rest behind "외 N개 항목".
   const linesShown = line ? Math.min(drawnChips, ROW_PAGE_LINES) : drawnChips;
@@ -163,8 +164,8 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
       props.openMenu();
     },
   };
-  // A line's "+" opens the picker over that line, searching the linked pages
-  // (Notion's "연결된 페이지 검색", seen 2026-11-12); the value or a cell opens it over the value.
+  // A line's "+" opens the picker over that line, searching the linked pages; the value or
+  // a cell opens it over the value.
   const lineRef = useRef<HTMLElement | null>(null);
   const [fromLine, setFromLine] = useState(false);
   useEffect(() => {
@@ -173,8 +174,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
     setFromLine(false);
   }, [props.open]);
   // The chosen pages move by the ⠿ at their start, in the picker's chosen
-  // rows and a page section's lines, as Notion's (seen 2026-11-07); the order
-  // is the relation's own.
+  // rows and a page section's lines; the order is the relation's own.
   const reorder = useDragReorder(`relation-pages:${props.row.id}:${props.prop.id}`,
     (pageId, targetId, side) => props.reorderPage?.(pageId, targetId, side), { live: true });
   const ordered = props.selectedPages.map(({ id }) => id);
@@ -190,10 +190,10 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
   const startLine = useRef<(() => void) | null>(null);
   // While a search is typed the chosen pages stand as any other line, 32
   // high and 1 apart, without their ⠿, "추가 선택" as far below the last of
-  // them as ever, as Notion's (seen 2026-11-12).
+  // them as ever.
   const searching = props.query.trim().length > 0, pickMoves = movable && !searching;
-  // A relation limited to one page heads its page "선택함" and the rest "선택
-  // 변경", a page picked there taking its place, as Notion's (seen 2026-11-16).
+  // A relation limited to one page heads its page "선택함" and the rest "선택 변경",
+  // a page picked there taking its place.
   const single = props.prop.config?.limit === 1;
   // The chosen pages, "추가 선택" once the chosen ones are listed, then the rest: a line each.
   const pages = props.chosen.length + props.others.length, more = props.chosen.length > 0 && props.others.length > 0 ? props.chosen.length : -1;
@@ -203,16 +203,16 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
   const reorderable = (page: Page) => props.selectedSet.has(page.id) && pickMoves;
   // A page's line is 32 high, each 1 apart (`.relationList`); a chosen page's 31, its page reaching
   // over that 1, so the chosen ones touch, and "추가 선택" 35 with the space around it — 8 below the
-  // last chosen page and 4 above the rest, as Notion's (seen 2026-11-11, `.relationGroupLine`).
-  const rows = usePickerWindow({ scrollRef: props.listRef, open: props.open, count: pages + (more < 0 ? 0 : 1),
+  // last chosen page and 4 above the rest.
+  const rows = usePickerWindow({ scrollRef: props.listRef, open: props.open, count: pages + (more < 0 ? 0 : 1), lines: props.others,
     keyAt: (line) => line === more ? "more" : pageAt(pageOf(line)).id,
-    // A touch screen's sheet draws each page a 45px row, as Notion's phone (seen 2026-11-15 at 402pt).
-    sizeAt: (line) => line === more ? searching ? 34 : 35 : touch ? 45 : !searching && pageOf(line) < props.chosen.length ? 31 : 32, gap: touch ? 0 : 1,
+    // A touch screen's sheet draws each page a 45px row, "추가 선택" a 43px line (PropertyRelationSheet.module.css).
+    sizeAt: (line) => line === more ? touch ? 43 : searching ? 34 : 35 : touch ? 45 : !searching && pageOf(line) < props.chosen.length ? 31 : 32, gap: touch ? 0 : 1,
     focused: focused < 0 || focused >= pages ? -1 : more >= 0 && focused >= more ? focused + 1 : focused });
   const drawLine = (line: PickerWindowLine) => {
     if (line.index === more) {
       const placed = line.top === undefined ? undefined : pickerWindowLine(line, rows.measure);
-      return <div key="more" role="presentation" {...placed} className={styles.relationGroupLine}>
+      return <div key="more" role="presentation" {...placed} className={styles.relationGroupLine} data-relation-more-line="">
         <div className={styles.relationGroup}>{t(single ? "propertyCell:pagesChange" : "propertyCell:pagesMore")}</div></div>;
     }
     const index = pageOf(line.index), page = pageAt(index), chosenLine = index < props.chosen.length && !searching;
@@ -232,7 +232,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
         <span className={styles.relationRowAction} aria-hidden="true" title={t(chosen ? "propertyCell:unlinkPage" : "propertyCell:linkPage")}
           data-relation-row-unlink={chosen ? "" : undefined}
           onClick={chosen && props.removePage ? (event) => { event.stopPropagation(); props.removePage?.(page.id); } : undefined}>
-          {chosen ? <MinusIcon size="small" /> : <Plus size="small" />}
+          {chosen ? phone ? <X size="small" /> : <MinusIcon size="small" /> : <Plus size="small" />}
         </span>
       </>}</NativePickerOption>
     );
@@ -246,8 +246,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
   };
   // A search names a page to make in the related database, "⛁ T에 새 〈words〉 페이지 생성": the
   // only line under "결과 없음" when no page is found, else on a strip under the list, the
-  // pages still listed, as Notion's (seen 2026-11-12). Its "검색 피드백 보내기" is Notion's
-  // own service and stays out.
+  // pages still listed.
   const unfound = props.canCreate && props.filtered.length === 0;
   const create = props.canCreate ? (
     <NativePickerOption itemKey="__create" state={props.picker.state} className={styles.relationCreate}
@@ -259,9 +258,8 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
   const panel = (
     <>
     {/* "입력 값 지우기" leaves the search for the window itself: what is typed next goes
-        nowhere, the arrows and Enter still move and pick, Escape closes, as Notion's (seen
-        2026-11-12, its focus on the page). */}
-    <div ref={panelRef} className={styles.relationPanel} tabIndex={-1} onKeyDown={(event) => {
+        nowhere, the arrows and Enter still move and pick, Escape closes. */}
+    <div ref={panelRef} className={styles.relationPanel} tabIndex={-1} data-relation-panel="" onKeyDown={(event) => {
       if (event.target !== event.currentTarget || !PICKER_KEYS.has(event.key) || imeComposing(event)) return;
       event.preventDefault();
       props.inputRef.current?.dispatchEvent(new KeyboardEvent("keydown", { key: event.key, bubbles: true, cancelable: true }));
@@ -269,10 +267,10 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
     <div className={styles.relationSearchBar} data-relation-search-bar="">
       <input {...props.picker.inputProps} ref={props.inputRef} className={styles.relationSearch} autoFocus={fieldFocusOnOpen()}
         placeholder={t(fromLine ? "propertyCell:searchLinkedPages" : "propertyCell:linkOrCreatePage")} />
-      {/* Notion's shared "입력 값 지우기" at the search's end while it holds words (seen 2026-11-12). */}
+      {/* The shared "입력 값 지우기" at the search's end while it holds words. */}
       <SearchClearButton value={props.query} className={styles.relationSearchClear}
         onClear={() => { props.picker.state.setInputValue(""); panelRef.current?.focus({ preventScroll: true }); }} />
-      {/* Notion's phone sheet holds the search alone (seen 2026-11-15 at 402pt). */}
+      {/* A phone sheet holds the search alone. */}
       {touch ? null : <RelationPickerFilter scope={props.scope} onScope={props.onScope} />}
       {props.targetDb && !touch ? (
         <span className={styles.relationSearchScope} data-relation-search-scope>
@@ -310,7 +308,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
       {props.filtered.length === 0 && props.query.trim() && !props.canCreate && <div className={styles.selectEmpty}>{t("propertyCell:noMatchingPages")}</div>}
       {unfound ? create : null}
     </div>
-    {/* Found pages leave the new page to a strip of its own under the list, as Notion's. */}
+    {/* Found pages leave the new page to a strip of its own under the list. */}
     {props.canCreate && !unfound ? <div className={styles.relationCreateStrip}>{create}</div> : null}
     </div>
     </>
@@ -354,12 +352,12 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
               onClick={line ? undefined : (event) => props.openPage(page.id, event)}>
               <span className={styles.relationChipName}><TitleWithCustomEmoji text={props.titleOf(page)} named={page} workspaceId={page.workspaceId} /></span>
             </span>}
-            {/* A page section's line shows the properties its "⋯" picks after the name (Notion's, seen 2026-11-07). */}
+            {/* A page section's line shows the properties its "⋯" picks after the name. */}
             {section ? <span data-relation-section-values>{props.values(page)}</span> : null}
-            {/* A page section's line takes its page off, or renames it where it stands, from a box at its end
-                (Notion's "−" and "페이지 이름 바꾸기", seen 2026-11-07); the box goes while the name is typed. */}
+            {/* A page section's line takes its page off, or renames it where it stands, from a box at its
+                end; the box goes while the name is typed. */}
             {/* A row page's line takes its page off or links another from a box at its end under the
-                pointer (Notion's "−" and "+", seen 2026-11-12). */}
+                pointer. */}
             {line ? <span data-relation-section-row-actions>
               {props.removePage ? <button type="button" aria-label={t("propertyCell:unlinkPage")} title={t("propertyCell:unlinkPage")} data-relation-unlink
                 onClick={(event) => { event.stopPropagation(); props.removePage?.(page.id); }}><MinusIcon size="small" aria-hidden="true" /></button> : null}
@@ -379,8 +377,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
             </span> : null}
           </span>
         ))}</span>}
-        {/* "외 N개 항목" under them, pressed for the picker over the value searching the linked pages,
-            as Notion's (seen 2026-11-14: 5 of 100 pages, a 32px line of 14px secondary words). */}
+        {/* "외 N개 항목" under them, pressed for the picker over the value searching the linked pages. */}
         {linesHidden > 0 ? (
           <span className={styles.relationMoreLine} role="button" tabIndex={0} data-relation-more-line
             onClick={(event) => { event.stopPropagation(); chipWays.current.linkFrom(event.currentTarget.parentElement?.querySelector<HTMLElement>("[data-row-relation-chip]") ?? null); }}
@@ -394,8 +391,8 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
         {props.unreadableSelectedCount > 0
           ? <span className={styles.relationMissingChip} data-row-relation-missing="no-access">{t("propertyCell:noAccess")}</span>
           : props.missingSelectedCount > 0 && <span className={styles.relationMissingChip} data-row-relation-missing aria-label={t("propertyCell:relationUnavailable")}>{t("propertyCell:unavailable")}</span>}
-        {/* A touch screen has no pointer to bring a line's "+": a row page's value ends in a
-            "+ 페이지 추가" line of its own instead, as Notion's iPad and iPhone (seen 2026-11-13). */}
+        {/* A touch screen has no pointer to bring a line's "+": a row page's value ends in a "+
+            페이지 추가" line of its own instead. */}
         {line && !readOnly && props.selectedPages.length > 0 ? (
           <button type="button" className={styles.relationAddLine} data-relation-add-line
             onClick={(event) => { event.stopPropagation(); props.openMenu(); }}>
@@ -421,13 +418,14 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
           </button>
         )}
       </div>
-      {/* A touch screen's is Notion's phone sheet "관계형", named for the kind of property (seen 2026-11-15 at
-          402pt in iOS Safari): half the screen, the search a 45px group of its own (16px, not focused), then
-          "페이지 선택" over the pages, each a 45px row of its 22px icon and its 17px title. */}
+      {/* A touch screen's is a phone sheet "관계형", named for the kind of property: half the screen,
+          the search a 45px group of its own (16px, not focused), then "페이지 선택" over the pages, each a 45px
+          row of its 22px icon and its 17px title. A phone's has the guide's "?" at its head's start and a chosen page's "✕". */}
       {props.open && touch ? (
         <TouchSheetLayout>
           <PhoneSheet size="half" title={t("propertyTypes:labels.relation")} label={t("propertyCell:editRelationProperty")} tone="settings"
-            onClose={() => props.closeMenu(true)} sheetRef={props.popoverRef} data={{ "data-relation-sheet": "" }}>
+            start={phone ? <GuidePhoneHeadButton place="relations" /> : undefined}
+            onClose={() => props.closeMenu(true)} sheetRef={props.popoverRef} data={{ "data-relation-sheet": phone ? "phone" : "" }}>
             <div className={sheet.sheet}>{panel}</div>
           </PhoneSheet>
           <PickerOpened />
@@ -444,7 +442,7 @@ export function PropertyRelationCellView(props: PropertyRelationCellViewProps) {
           scroll={false}
           cover
           coverRef={fromLine ? lineRef : undefined}
-          // Its side is chosen for its full 336 (`.relationPanel`), as Notion's (seen 2026-11-08).
+          // Its side is chosen for its full 336 (`.relationPanel`).
           sideBy={336}
           tabLeavesCell
         >
@@ -472,10 +470,9 @@ function PeekOverPicker({ pageId, onGone }: { pageId: string; onGone?: () => voi
 }
 
 /**
- * "⛁ T에 새 〈words〉 페이지 생성": the page a search names, made in the related
- * database — the relation picker's and a relation group's "+ 신규 그룹" say it
- * alike, as Notion's (seen 2026-11-12), and a phone's relation filter, its ⛁
- * 24 and the name 2 after it (`phone`, seen 2026-11-17 on iPhone Safari at 402).
+ * "⛁ T에 새 〈words〉 페이지 생성": the page a search names, made in the related database
+ * — the relation picker's and a relation group's "+ 신규 그룹" say it alike, and a
+ * phone's relation filter, its ⛁ 24 and the name 2 after it (`phone`).
  */
 export function RelationCreateWords({ title, database, labelProps, phone }: { title: string; database?: Page; labelProps?: HTMLAttributes<HTMLElement>; phone?: boolean }) {
   const { t } = useTranslation("propertyCell");

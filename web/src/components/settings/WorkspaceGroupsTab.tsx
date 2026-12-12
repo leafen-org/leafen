@@ -26,20 +26,18 @@ import { EmptyLineReadFailed } from "./SettingsRowNotice";
 
 type GroupSort = { key: "name" | "members"; descending: boolean };
 
-/** Notion asks for its groups 20 at a time (its code and screen, 2026-11-11). */
+/** Groups are asked for 20 at a time. */
 const GROUPS_PER_PAGE = 20;
 
 /**
- * 설정 → 사람 → 그룹, as Notion's (seen 2026-10-12; its table with 21 groups
- * 2026-11-11): a line on what groups are for while there are none, "그룹 유형 ⌄" on the left and a
+ * 설정 → 사람 → 그룹: a line on what groups are for while there are none, "그룹 유형 ⌄" on the left and a
  * sort (이름, 멤버 수) and a search on the right, then the groups as a table —
  * 그룹 (its name and marks, WorkspaceGroupNameMarks), 그룹 유형, 그룹 소유자
  * (their faces), 멤버 and 연결된 팀스페이스 —
  * newest first, 20 to a page under "‹ › N 페이지", or "아직 그룹이 없습니다"
  * until there is one. Its owner makes one from the tab row's "그룹 생성", and
- * the group made opens to its window at 일반 over the list read again, as
- * Notion's (seen 2026-11-11: "그룹 설정", the focus on its 닫기, and back on
- * "그룹 생성" as it closes); a group opens to its window. A phone lists
+ * the group made opens to its window at 일반 over the list read again; a
+ * group opens to its window. A phone lists
  * them in its members' shape (WorkspaceGroupPhoneList).
  */
 export function WorkspaceGroupsTab({ session, workspace, members, canManage, createOpen, onCreateOpenChange, onCount }: {
@@ -56,8 +54,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, canManage, cre
   const { phone } = useSidebarLayout(true);
   const [groups, setGroups] = useState<WorkspacePermissionGroup[] | null>(null);
   const [error, setError] = useState("");
-  // None chosen until the menu picks one, as Notion's menu opens with none
-  // checked (seen 2026-11-11); the list stays in the order of names.
+  // None chosen until the menu picks one; the list stays in the order of names.
   const [sort, setSort] = useState<GroupSort | null>(null);
   const [sortOpen, setSortOpen] = useState(false);
   const sortButton = useRef<HTMLButtonElement>(null);
@@ -99,7 +96,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, canManage, cre
 
   const byId = new Map(members.map((member) => [member.userId, member]));
   const normalized = query.trim().toLocaleLowerCase(i18n.language);
-  // Unsorted, the newest group comes first, as Notion's list (2026-11-11).
+  // Unsorted, the newest group comes first.
   const shown = (groups ?? [])
     .filter((group) => !normalized || group.name.toLocaleLowerCase(i18n.language).includes(normalized))
     .filter((group) => !types.length || types.includes(workspaceGroupType(group)))
@@ -107,7 +104,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, canManage, cre
       : (sort.descending ? -1 : 1) * (sort.key === "members"
         ? a.memberCount - b.memberCount || a.name.localeCompare(b.name, i18n.language)
         : a.name.localeCompare(b.name, i18n.language)));
-  // A search, a filter or a sort starts again from the first page, as Notion's.
+  // A search, a filter or a sort starts again from the first page.
   const pageCount = Math.max(1, Math.ceil(shown.length / GROUPS_PER_PAGE));
   const current = Math.min(page, pageCount - 1);
   const pageRows = shown.slice(current * GROUPS_PER_PAGE, (current + 1) * GROUPS_PER_PAGE);
@@ -119,7 +116,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, canManage, cre
     setPage(0);
     setSort((now) => now?.key === key ? { key, descending: !now.descending } : { key, descending: key === "members" });
   };
-  // "‹ › N 페이지" under the rows, as Notion's: the arrows faint where there is no page that way.
+  // "‹ › N 페이지" under the rows: the arrows faint where there is no page that way.
   const pager = (
     <div className={groupStyles.pager} data-groups-pager>
       <button type="button" className={groupStyles.pagerButton} disabled={current === 0} onClick={() => setPage(current - 1)}
@@ -140,7 +137,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, canManage, cre
 
   return (
     <div className={groupStyles.groups} data-workspace-groups>
-      {/* The line on what groups are for stands over an empty list only, as Notion's (2026-11-11). */}
+      {/* The line on what groups are for stands over an empty list only. */}
       {groups !== null && groups.length === 0 ? <p className={groupStyles.lead}>{t("groupsLead")}</p> : null}
       <div className={groupStyles.tools}>
         <WorkspaceGroupTypeFilter value={types} onChange={filter} />
@@ -240,7 +237,7 @@ export function WorkspaceGroupsTab({ session, workspace, members, canManage, cre
 /**
  * Leafen's groups are all made and changed by the workspace's owner — no
  * member makes one, and a group's owners don't manage it here — so each is
- * Notion's "관리자 관리" (a group its admins manage).
+ * a group its admins manage.
  */
 function workspaceGroupType(_group: WorkspacePermissionGroup): WorkspaceGroupType {
   return "admin_managed";

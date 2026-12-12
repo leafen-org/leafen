@@ -150,7 +150,7 @@ export function usePageTreeRow(store: PageTreeStore, input: {
     const page = state.pagesById[pageId];
     const children = page ? childTreePages(state.pages, pageId) : [];
     const childIds = children.length === 0 ? NO_IDS : children.map(({ id }) => id);
-    // An archived one leaves its page's tree, as Notion's (SidebarFavoriteDatabaseRow).
+    // An archived one leaves its page's tree (SidebarFavoriteDatabaseRow).
     const held = heldOnPage(state.inlineDatabases, pageId)?.filter((database) => archivedToo || !database.archived);
     // A link to a page the list doesn't hold, one the reader can't open, draws no row; a database's carries what it shows.
     const links = heldOnPage(state.pageLinks, pageId)?.flatMap((link) => {

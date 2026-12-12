@@ -1,4 +1,4 @@
-import { useContext, useRef, useState, type RefObject } from "react";
+import { useContext, useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 import { DragHandleIcon, Plus } from "@/icons/leafen";
 import { optionKeyName } from "@/lib/keyboardShortcuts";
@@ -15,7 +15,7 @@ import { blockMenuCountedTexts, blockMenuOwnTextReads } from "./blockHandleModel
 import { blockAnchor } from "@/lib/blockAddress";
 import { childPageBlockPageId } from "./useBlockPageMenu";
 import { useHandlesDrawn } from "./drawnHandles";
-import { useEditorBlockCommand, type EditorBlockMenuAnchor } from "./editorCommands";
+import { useEditorBlockCommand, type EditorBlockCommand, type EditorBlockMenuAnchor } from "./editorCommands";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import styles from "./editorStyles.generated.module.css";
 import { inlineStartX } from "@/lib/readingDirection";
@@ -28,12 +28,12 @@ import { useBlockFileMenu } from "./useBlockFileMenu";
 import { useBlockDatabaseMenu } from "./useBlockDatabaseMenu";
 
 /**
- * A block's handle on a page the reader can't change, as Notion's on a
- * locked page (seen 2026-10-31): "⋮⋮" alone, no "+" and no drag, named
+ * A block's handle on a page the reader can't change, a locked page's too:
+ * "⋮⋮" alone, no "+" and no drag, named
  * "클릭하여 메뉴를 여세요" with no drag line in its tip (HandleTip) — while
  * suggesting, a text block's "+" before it, which suggests a block of its
- * own after it and opens the "/" menu there (Notion's, measured 2026-11-18
- * for the owner and a guest with comment access); a press
+ * own after it and opens the "/" menu there (for the owner and a guest with
+ * comment access alike); a press
  * selects the block and opens a short menu — the block's kind, its link,
  * comment and present from here. Comment is there for whoever may comment
  * (a view-only reader's has none). Whoever may suggest edits — while
@@ -43,24 +43,44 @@ import { useBlockDatabaseMenu } from "./useBlockDatabaseMenu";
  * the block away. Who last edited the block shows at its foot only for
  * someone who may edit the page (suggesting, or under its lock), and its
  * search only while they suggest: a commenter's and a viewer's menu has
- * neither (Notion's, measured 2026-11-18 in Chrome at 1440, a guest given
- * comment and then view access, in two tabs once the page had taken the
- * access; the owner suggesting and on the locked page. Straight after the
- * access changed, Notion's menu was the editor's with 전환 ›, 색 › and a
- * greyed 옮기기 until the page was read again — not the commenter's menu).
- * The menu a picture's or a PDF's own "⋯" opens has its search for anyone,
- * a viewer too, its field taking the next key; the "⋮⋮" one's hasn't
- * (Notion's, seen 2026-12-08 in Chrome at 1440 for a guest with view access
- * half an hour on, in two tabs: a linked and an uploaded picture and an
- * uploaded PDF).
+ * neither. The menu a picture's or a PDF's own "⋯" opens has its search for
+ * anyone, a viewer too, its field taking the next key; the "⋮⋮" one's
+ * hasn't.
  */
-export function ReadOnlyBlockHandle({ adapter, block, row, onSelect }: {
+type ReadOnlyHandleProps = {
   adapter: NativeEditorGraphAdapter;
   block: GraphBlock;
   /** Its block's row, which says whether it draws its button (drawnHandles). */
   row: RefObject<HTMLElement | null>;
   onSelect?: () => void;
+};
+/** What woke a resting handle: its row first drawing it, or a command for its block, done once it is up. */
+type ReadOnlyHandleWake = { command?: EditorBlockCommand; anchor?: EditorBlockMenuAnchor };
+
+/**
+ * A handle rests, holding only whether its row draws it and what wakes it,
+ * until its row first draws it or a command comes for its block, as an
+ * editable page's does (BlockHandleGate.tsx): every block of a page turned
+ * read only — its parent moved to the trash — made a whole handle with its
+ * menus' parts, 30,000 on a long page, the press that moved it waiting for
+ * them all (2026-12-10). Up, it stays up.
+ */
+export function ReadOnlyBlockHandle(props: ReadOnlyHandleProps) {
+  const drawn = useHandlesDrawn(props.row);
+  const [woken, setWoken] = useState<ReadOnlyHandleWake | null>(null);
+  if (drawn && !woken) setWoken({});
+  return woken ? <AwakeReadOnlyBlockHandle {...props} drawn={drawn} woken={woken} />
+    : <RestingReadOnlyBlockHandle blockId={props.block.id} row={props.row} onWake={setWoken} />;
+}
+
+function RestingReadOnlyBlockHandle({ blockId, row, onWake }: {
+  blockId: string; row: RefObject<HTMLElement | null>; onWake: (wake: ReadOnlyHandleWake) => void;
 }) {
+  useEditorBlockCommand(blockId, (command, anchor) => onWake({ command, anchor }), () => row.current);
+  return null;
+}
+
+function AwakeReadOnlyBlockHandle({ adapter, block, row, onSelect, drawn, woken }: ReadOnlyHandleProps & { drawn: boolean; woken: ReadOnlyHandleWake }) {
   const { t } = useTranslation("blockHandle");
   const toast = useOptionalProductToast();
   const [open, setOpen] = useState(false);
@@ -74,7 +94,7 @@ export function ReadOnlyBlockHandle({ adapter, block, row, onSelect }: {
   // Someone who may edit the page, read only only while suggesting or under its lock.
   const editor = adapter.database.writableWhileSuggesting === true || adapter.database.lockableUnderPageLock === true;
 
-  // The menu closes, as Notion's (seen 2026-11-06).
+  // The menu closes.
   async function copyBlockLink() {
     setOpen(false);
     const url = new URL(absolutePageUrl(adapter.pageId));
@@ -107,7 +127,7 @@ export function ReadOnlyBlockHandle({ adapter, block, row, onSelect }: {
   // A "/" row picked while suggesting acts on its line's block here, the
   // page's own handle not being drawn then (suggestedSlashRows.ts); a
   // file's tools ask for its menu, a comment and its own rows.
-  useEditorBlockCommand(block.id, (command, at) => {
+  const command = (command: EditorBlockCommand, at?: EditorBlockMenuAnchor) => {
     if (command === "copyLink") void copyBlockLink();
     else if (command === "present" && canPresentPage(adapter.pageId)) requestPresentation({ pageId: adapter.pageId, blockId: block.id });
     else if (command === "menu") openMenu(at);
@@ -115,8 +135,15 @@ export function ReadOnlyBlockHandle({ adapter, block, row, onSelect }: {
     else if (command === "imageFullScreen") (imageMenu.image?.onFullScreen ?? fileMenu.file?.onFullScreen)?.();
     else if (command === "imageDownload") (imageMenu.image ?? fileMenu.file)?.onDownload();
     else if (command === "mediaOriginal") (imageMenu.image ?? fileMenu.file)?.onViewOriginal();
-  }, () => button.current ?? row.current);
-  const drawn = useHandlesDrawn(row);
+  };
+  useEditorBlockCommand(block.id, command, () => button.current ?? row.current);
+  // The command that woke it, done as it would have been awake.
+  const wakingCommand = useRef(woken.command ? woken : null);
+  useEffect(() => {
+    const wake = wakingCommand.current;
+    wakingCommand.current = null;
+    if (wake?.command) command(wake.command, wake.anchor);
+  });
   if (!drawn && !open) return <>{imageMenu.overlays}{fileMenu.overlays}</>;
   return (<>
     {imageMenu.overlays}{fileMenu.overlays}
@@ -127,8 +154,7 @@ export function ReadOnlyBlockHandle({ adapter, block, row, onSelect }: {
       <IconTipButton ref={button} tabIndex={-1} className={styles.gutterBtn} label={t("buttons.clickHint")} tip={<HandleTip drag={false} />} wait="handle"
         placement="bottom" aria-haspopup="menu" aria-expanded={open} onClick={() => {
           if (open) { setOpen(false); return; }
-          // The menu stands beside its handle, as an editable page's does
-          // (Notion's locked page, seen 2026-11-01).
+          // The menu stands beside its handle, as an editable page's does.
           const rect = button.current?.getBoundingClientRect();
           openMenu(rect ? { x: inlineStartX(rect, -10, button.current), y: rect.bottom + 4,
             handle: { top: rect.top, bottom: rect.bottom, left: rect.left, right: rect.right } } : undefined);

@@ -10,9 +10,9 @@ import (
 // A time kept on a named time zone carries that zone's offset at its own wall
 // time ("2026-07-15T10:00:00-04:00" on America/New_York), as the screen writes
 // one (the web's writerClock.ts), so a reader of the moment alone reads it
-// right. A time moved to another day takes that day's offset, as Notion keeps
-// a time on its zone (seen 2026-11-29: a New York time moved from November to
-// July reads back through its API at -04:00). A time on an offset the zone
+// right. A time moved to another day takes that day's offset (a New York
+// time moved from November to July reads back through the API at -04:00).
+// A time on an offset the zone
 // uses neither in winter nor in summer keeps it as a clock of its own, and a
 // time with no offset stays a wall time read on the zone.
 var zonedDateTimeText = regexp.MustCompile(`^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})(?::\d{2}(?:\.\d+)?)?([Zz]|[+-]\d{2}:?\d{2})$`)

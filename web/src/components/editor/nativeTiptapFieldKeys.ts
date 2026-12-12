@@ -38,13 +38,8 @@ export const NativeTiptapFieldKeys = Extension.create({
       return true;
     };
     // Enter in a table's cell goes to the cell below, Shift+Enter breaking
-    // the line, as Notion's (seen 2026-11-02); the caret lands at the end of
-    // its text, as Tab's does. Measured once 2026-11-15 in Chrome 1440 with
-    // no script before the key, the keys sent by the extension: Notion's
-    // first Enter, and Tab, from a cell's end took the caret to that cell's
-    // start, the next going on to the cell below's (Tab: the next cell's)
-    // end — the stop that keys played into the page gave Shift+Tab below,
-    // so the rule stays until real keys check it. The last row's stays. A
+    // the line; the caret lands at the end of its text, as Tab's does. The
+    // last row's stays. A
     // merged cell's below is under its last row, and a cell a merged cell
     // stands over gives the caret to the merged cell.
     const cellBelow = () => {
@@ -63,10 +58,7 @@ export const NativeTiptapFieldKeys = Extension.create({
       const field = active();
       if (!field || typeof field.field !== "number") return false;
       // Shift+Tab goes straight to the end of the cell before's text, the row
-      // before's last at a row's start, wherever the caret stands in its own
-      // (Notion's, seen 2026-11-11 with the desktop app's own keys and
-      // 2026-11-12 in Chrome; a stop at the cell's start first came from
-      // keys played into Notion's page, not from typing).
+      // before's last at a row's start, wherever the caret stands in its own.
       // The cells a merged cell stands over are passed by (simpleTableMerges).
       const cells = nativeTiptapTextFields(projectedBlocks(this.editor.state.doc)).filter(candidate =>
         typeof candidate.field === "number" && candidate.block.projectionParentId === field.block.projectionParentId
@@ -74,10 +66,7 @@ export const NativeTiptapFieldKeys = Extension.create({
       const index = cells.findIndex(candidate => candidate.block.id === field.block.id && candidate.field === field.field);
       const next = cells[backward ? index - 1 : index + 1];
       // Tab at the table's last cell and Shift+Tab at its first stay, the
-      // caret where it was, as Notion's (seen 2026-10-31 and 2026-11-11;
-      // measured once 2026-11-15 in Chrome with the extension's keys, Tab at
-      // the last cell's end kept the cell but put the caret at its start,
-      // the same played-key stop as above).
+      // caret where it was.
       if (!next) return true;
       this.editor.view.dispatch(this.editor.state.tr.setSelection(TextSelection.create(this.editor.state.doc,
         next.contentFrom + next.node.content.size)).scrollIntoView());

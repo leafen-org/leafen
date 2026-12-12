@@ -6,6 +6,7 @@ import { InlineEmojiMenu } from "./InlineEmojiMenu";
 import { MentionMenu, type MentionPick } from "./MentionMenu";
 import { showTodoMenuPreview, todoMenuPreviewOf, type TodoMenuTask } from "./todoTask";
 import { SlashMenu, type SlashMenuAnchor, type SlashPageIn } from "./SlashMenu";
+import type { SlashMadeHere } from "./slashMadeHere";
 
 const slashBounds = {
   // Whatever is typed after "/" is searched (no length the menu stops at).
@@ -43,7 +44,7 @@ export function TextBlockMenus({
   customEmoji,
   onPickBlock,
   onInline,
-  pageIn, currentType, syncedBlocks, task, suggesting, workspaceId,
+  pageIn, currentType, madeHere, task, suggesting, workspaceId,
 }: {
   blockId: string;
   pageId: string;
@@ -71,8 +72,8 @@ export function TextBlockMenus({
   pageIn?: SlashPageIn;
   /** The line's kind, which its "Turn into" row ticks. */
   currentType?: string;
-  /** Whether "/" offers a synced block, which it doesn't inside one (SlashMenu). */
-  syncedBlocks?: boolean;
+  /** What "/" may make where the line stands (slashMadeHere). */
+  madeHere?: SlashMadeHere;
   /** The line is a to-do whose "@" assigns and sets its due date (MentionMenu). */
   task?: TodoMenuTask;
   /** Suggesting mode: "/" lists what it suggests there (suggestedSlashRows.ts). */
@@ -91,7 +92,7 @@ export function TextBlockMenus({
         suggesting={suggesting}
         pageIn={pageIn}
         currentType={currentType}
-        syncedBlocks={syncedBlocks} workspaceId={workspaceId}
+        madeHere={madeHere} workspaceId={workspaceId}
         onClose={onClose}
         onPick={(definition: BlockDef) => {
           if (definition.inline) {

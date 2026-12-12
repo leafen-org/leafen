@@ -16,14 +16,14 @@ import (
 )
 
 // A comment on some words of a database page's text value marks those words
-// in the value, as Notion's (seen 2026-11-11: the value's text runs part at
-// the words), and the mark is no edit of the row: its last edited time and
+// in the value (the value's text runs part at the words), and the mark is
+// no edit of the row: its last edited time and
 // editor, its history and updates, its activity, automations and webhooks
 // stay as they were. The server makes the mark once the thread is stored, as
 // a page's text takes its own (comment_text_anchors.go); a table draws the
 // marks of open threads alone (CellCommentMarks), so resolving, reopening or
 // deleting a thread writes nothing, and the value keeps a resolved thread's
-// mark to show again when it is reopened, as Notion's. Whoever may comment
+// mark to show again when it is reopened. Whoever may comment
 // may mark; if the words changed before the comment was stored, the thread
 // is kept without the mark.
 

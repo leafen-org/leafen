@@ -11,15 +11,6 @@
     "nextWeek": "Következő hét",
     "nextMonth": "Következő hónap"
   },
-  "weekdays": {
-    "sun": "V",
-    "mon": "H",
-    "tue": "K",
-    "wed": "Sze",
-    "thu": "Cs",
-    "fri": "P",
-    "sat": "Szo"
-  },
   "gridAriaLabel": "{{title}} naptár",
   "cell": {
     "ariaLabel_one": "{{date}}, {{count}} elem",

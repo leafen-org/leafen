@@ -10,7 +10,7 @@ import (
 // pageNameKind is what a list's row says of the page it names for the app
 // to call it while it has no title, as it calls a page everywhere else
 // (web/src/lib/pageTitle.ts untitledPageDisplayTitle): its kind — a
-// full-page database "새 데이터베이스", as Notion names one — and, a
+// full-page database "새 데이터베이스" — and, a
 // database, whether it is a view block, "제목 없음", or, one of two or more
 // sources of its own, their titles, which name it "A 및 B"
 // (full_page_database_sources_name.go).

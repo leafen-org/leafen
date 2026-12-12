@@ -12,8 +12,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// An inline database opened alone has its own "알림 받기" (Notion's, seen
-// 2026-11-11), kept by its container beside the page holding it
+// An inline database opened alone has its own "알림 받기", kept by its
+// container beside the page holding it
 // (schema_baseline.json). Following every comment on
 // it follows every comment on its rows; replies and @mentions is the
 // default and keeps no row. The page's own setting is the page's alone.
@@ -32,7 +32,7 @@ func registerDatabaseNotificationPreferenceRoutes(event *core.ServeEvent) {
 // databaseNotificationPreferenceTarget is the person, the page and the
 // database on it the preference is asked of, read through the page or, for
 // someone the database alone is shared with, through the database
-// (authorizePageOrDatabase), as Notion's offers them its "알림 받기".
+// (authorizePageOrDatabase), so its "알림 받기" reaches them too.
 func databaseNotificationPreferenceTarget(event *core.RequestEvent) (*core.Record, pageAuthorization, string, bool, error) {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -110,7 +110,7 @@ func saveDatabaseNotificationPreference(event *core.RequestEvent) error {
 		return refuseMissingInput(event, errorCodeNotificationSettingsInvalid, "level", "all_comments or replies_and_mentions.")
 	}
 	if input.Level != pageNotificationAllComments && input.Level != pageNotificationRepliesAndMentions {
-		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, "Check the notification settings.")
+		return refuseNotificationLevel(event, "a database", pageNotificationAllComments, pageNotificationRepliesAndMentions)
 	}
 	params := dbx.Params{
 		"containerId": containerID, "pageId": authorization.Page.Id, "userId": user.Id,

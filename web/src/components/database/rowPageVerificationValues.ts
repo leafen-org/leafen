@@ -22,16 +22,15 @@ export function verificationOwnerProperty(
 
 /**
  * A page its database's Verification property verifies — a wiki's page, or
- * another database's page once it has one — changes from its "인증됨" menu
- * as that value does, as Notion's (seen 2026-11-30 in two tabs, an ordinary
- * database's page and a wiki's page alike): "만료일" verifies it again from
- * now until the end picked, its cell reading "…까지 인증 유효"; "소유자" adds
- * and takes away its Owner's people; "인증 정보 제거" leaves the value empty,
- * its owners kept. Each is the cell's own write (its environment's
- * setValue), so the cells under the title and the badge show it at once and
- * the server holds it to the rules its cell's value follows — who may verify
- * a wiki's page, an owner named for a page verified without one. Without a
- * place to write its values — a page locked, or one read only — none.
+ * another database's page once it has one — changes from its "인증됨" menu as
+ * that value does: "만료일" verifies it again from now until the end picked,
+ * its cell reading "…까지 인증 유효"; "소유자" adds and takes away its Owner's
+ * people; "인증 정보 제거" leaves the value empty, its owners kept. Each is the
+ * cell's own write (its environment's setValue), so the cells under the
+ * title and the badge show it at once and the server holds it to the rules
+ * its cell's value follows — who may verify a wiki's page, an owner named
+ * for a page verified without one. Without a place to write its values — a
+ * page locked, or one read only — none.
  */
 export function rowPageVerificationValues(
   environment: PropertyCellEnvironment | undefined, rowId: string, properties: readonly GraphProperty[],

@@ -19,7 +19,7 @@ import {
 import { nativeBoardQueryBounds } from "./boardViewModel";
 import { useDatabaseOwnPage } from "./databaseFullPageLink";
 import { effectiveOpenPageIn } from "./databaseViewShared";
-import { TABLE_LOAD_MORE_ROWS, firstLoadLimit, groupRowLoads, topRowCount } from "./queryProjection";
+import { firstLoadLimit, groupRowLoads, loadMoreStep, topRowCount } from "./queryProjection";
 import { graphRowsIdentity, type DatabaseFilterGraph } from "./databaseFilterSnapshot";
 import { useNativePropertyCells } from "./useNativePropertyCells";
 import { rowsInViewOrder, viewKeepsOwnRowOrder, viewRowOrderPlacing, type CopiesPlace } from "./viewRowOrder";
@@ -118,10 +118,9 @@ export function NativeTimelineViewMount({
     pageId, properties, requestGeneration: generation.current.value, rows, workspaceId,
   });
   const dependency = timelineDependencySettings(view, properties);
-  // An inline timeline shows its first rows, 50 unless its view says, and as many more at each "더 불러오기",
-  // a row made here at once; a database's own page shows every row (Notion's, seen 2026-10-11). A grouped
-  // one, inline or on its own page, each group's first rows and its own "더 불러오기" (seen 2026-11-27: 25, a
-  // group of 30 whole at its press, the other still 25), a row made here at once (TimelineView's useListGroupLoads).
+  // An inline timeline shows its first rows, 50 unless its view says, and as many more at each "더 불러오기", a row made
+  // here at once; a database's own page shows every row. A grouped one, inline or on its own page, each group's
+  // first rows and its own "더 불러오기", a row made here at once (TimelineView's useListGroupLoads).
   const ownPage = useDatabaseOwnPage(), perGroup = properties.some((property) => property.id === view.config.groupBy);
   const loadLimit = perGroup ? groupRowLoads(view, false).first : ownPage ? undefined : firstLoadLimit(view);
   const windowKey = `${view.id}:${perGroup ? "groups" : loadLimit ?? "all"}`;
@@ -183,20 +182,21 @@ export function NativeTimelineViewMount({
     };
     return {
       // The rows shown take it in as it shows, with its title's editor (TimelineView): drawn together.
-      createDatedRow: async (dayKey, seeds, context, alongside, after) => {
+      createDatedRow: async (dayKey, seeds, context, alongside, after, shownIds) => {
         let shown = false;
         const along = (row: GraphRow) => {
           shown = true;
           // Named among the rows made here only where the rows shown would leave it out: the
-          // timeline isn't drawn again for it, ahead of its rows (2026-11-15: a timeline of 31
-          // rows drew its every bar again for it inside the press, ~20 ms at CPU ×2).
+          // timeline isn't drawn again for it, ahead of its rows.
           const current = windowRef.current;
           if (current && (current.perGroup || topRowCount(currentSnapshot.current.rows) >= current.count)) widen(() => ({ count: current.count, made: new Set([...current.made, row.id]) }));
-          // In a view keeping its own order it goes after what the view shows, in the same drawing, as
-          // Notion's timeline puts it under its other bars by "+ 새로 만들기" (seen 2026-11-15 at 768 and 1440).
+          // In a view keeping its own order it goes after the lines the timeline shows, in the same drawing,
+          // under its other bars by "+ 새로 만들기": with its table shut, the rows of no date it draws no line
+          // for are left out of that order and so come after it.
           const now = currentSnapshot.current;
           if (viewKeepsOwnRowOrder(now.view.config)) void adapter?.updateView({ ...now.view, config: { ...now.view.config,
-            rowOrder: viewRowOrderPlacing(now.view.config, rowsInViewOrder(now.rows, now.view.config).map(({ id }) => id), [row.id]) } }, () => isCurrent(context)).catch(() => undefined);
+            rowOrder: viewRowOrderPlacing(now.view.config, shownIds ?? rowsInViewOrder(now.rows, now.view.config).map(({ id }) => id), [row.id]) } },
+          () => isCurrent(context)).catch(() => undefined);
           alongside?.(row);
         };
         const row = await adapter?.createDatedRow(dataSource, view, dayKey, seeds, () => isCurrent(context), along,
@@ -306,8 +306,7 @@ export function NativeTimelineViewMount({
       trashRows: readOnly ? undefined : trashRows,
       duplicateRows: readOnly ? undefined : duplicateRows,
       openGroupSettings: onOpenGroupSettings,
-      // As many more as it first loads, as Notion's (seen 2026-11-03).
-      loadMoreRows: () => widen((current) => ({ count: current.count + (loadLimit ?? TABLE_LOAD_MORE_ROWS), made: current.made })),
+      loadMoreRows: () => widen((current) => ({ count: current.count + loadMoreStep(view), made: current.made })),
       setRowLoadLimit: readOnly || !adapter ? undefined
         : (limit) => void adapter.updateView({ ...view, config: { ...view.config, initialLoadLimit: limit } }, () => true, true).catch(onError),
     };

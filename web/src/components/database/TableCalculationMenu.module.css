@@ -34,8 +34,7 @@
 }
 
 /* A group's calculations open beside the menu, over what is around it, their
-   rows 4px in from its edges as Notion's (seen 2026-11-16 at 1440: "수 ›" and
-   "비율(%) ›" 250 wide, rows 242 from 4 in, "비율(%)" 65 high for two rows). */
+   rows 4px in from its edges. */
 .group {
   position: fixed;
   z-index: 95;
@@ -48,10 +47,10 @@
   box-shadow: var(--shadow-menu);
 }
 
-/* "큰 수를 99+로 표시" heads the counts as its own section, as Notion's (seen
-   2026-11-16 at 1440, two tabs): 8px in, the switch by the name's top, the
-   note 6px under the name, then a line 12px in from the menu's edges 4px
-   under it and the counts 4px under the line — 233.4 high in all. */
+/* "큰 수를 99+로 표시" heads the counts as its own section: 8px in, the switch
+   by the name's top, the note 6px under the name, then a line 12px in from
+   the menu's edges 4px under it and the counts 4px under the line — 233.4
+   high in all. */
 .switchRow {
   position: relative;
   display: flex;
@@ -88,9 +87,17 @@
   line-height: 1.4;
 }
 
-/* A rollup's calculate menu opens below its "계산" row. */
+/* The box every calculate menu is drawn in — a table's or a timeline's foot,
+   a board group's count, a rollup's "계산" in its settings or a cell's form:
+   200 wide (never under 180 or past the window less 24), 4px around its 28px
+   rows, at most 70% of the window high, scrolling past that. */
 .popover {
-  padding: 6px;
+  width: 200px;
+  min-width: 180px;
+  max-width: calc(100vw - 24px);
+  max-height: 70vh;
+  overflow-y: auto;
+  padding: 4px;
   border-radius: var(--radius-menu);
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);

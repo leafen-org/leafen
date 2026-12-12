@@ -1,6 +1,6 @@
-/* A database title's icon as a button, drawn as the icon alone, a hover
-   behind it (Notion's 4px-round button, seen 2026-11-18). Every rule is
-   :where() so the place's own class sets its size and corners. */
+/* A database title's icon as a button, drawn as the icon alone: a passing
+   pointer leaves it so, the keys' focus grounds it (a 4px-round button).
+   Every rule is :where() so the place's own class sets its size and corners. */
 :where(.button) {
   display: inline-flex;
   flex: none;
@@ -15,7 +15,7 @@
   line-height: 1;
   cursor: pointer;
 }
-:where(.button:hover, .button:focus-visible) {
+:where(.button:focus-visible) {
   background: var(--bg-hover);
   outline: none;
 }
@@ -35,7 +35,7 @@
   font-size: calc(22px * var(--emoji-share));
   line-height: 1;
 }
-/* An emoji in the square of its share (typography.css) Notion draws it in, its glyph from that
+/* An emoji in the square of its share (typography.css) it is drawn in, its glyph from that
    square's start (a font stepping wider than it draws, its step, lib/emojiFit.ts). */
 .inlineTitle > [data-emoji-glyph] {
   inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em);

@@ -38,10 +38,10 @@ export function InlineDatabaseMoveDialog({ alone, anchor, onClose }: {
   return (
     <BlockMoveToDialog anchor={anchor} blockId={blockId} sourcePageId={from} workspaceId={alone.workspaceId}
       pages={move.pages} session={move.session} onPageChange={move.onPageChange} onStatus={move.onStatus} onClose={onClose}
-      // It goes onto a page; a database is no choice, as Notion's (seen 2026-11-11).
+      // It goes onto a page; a database is no choice.
       databaseMoving
       // Moved, it stays open alone where it went, a notice saying where with
-      // "이동" and "실행 취소", as Notion's (seen 2026-11-11). The window
+      // "이동" and "실행 취소". The window
       // closes at the press and the database shows alone where it went,
       // and back where it was at the press of "실행 취소" (a press answers on the
       // next frame); the server moves it
@@ -68,7 +68,7 @@ export function InlineDatabaseMoveDialog({ alone, anchor, onClose }: {
 
 /**
  * The page "⋯" menu of an inline database opened alone works on the
- * database, as Notion's (seen 2026-11-11): "데이터베이스 잠금" locks it (a
+ * database: "데이터베이스 잠금" locks it (a
  * view block's "보기 잠금" its views), and once locked the menu keeps no lock,
  * move, merge or history rows, its unlock being the lock mark's; "복제" copies
  * it beside itself and opens the copy; "옮기기" moves it; "휴지통으로 이동"
@@ -104,7 +104,7 @@ export function useRowMenuDatabaseBlock({ blockId, canEdit, menuRef, onClose, no
     void alone.trash().then((gone) => { if (gone) pushRoute(pageHref(alone.pageId)); },
       (error: unknown) => notify(heldRefusalReason(error) || t("rowMenu:toast.couldntMoveToTrash"), "error"));
   };
-  // Archived, a notice offers it back, as its block menu's (seen 2026-10-11).
+  // Archived, a notice offers it back, as its block menu's.
   const archive = () => {
     onClose();
     alone.setArchived(!alone.archived);
@@ -121,8 +121,7 @@ export function useRowMenuDatabaseBlock({ blockId, canEdit, menuRef, onClose, no
       mergeDataSourceIds: alone.sourceIds, mergeSourceName: alone.sourceName });
   } : undefined;
   // Shared with its reader alone to edit, it is changed in itself: no copy beside it, no archive, and its move and trash
-  // dimmed, as Notion's; to edit its content alone, no lock, move, merge, layout or trash either (seen 2026-12-06, a
-  // guest given edit and one given content edit on databases of a page closed to them, two tabs at different times).
+  // dimmed; to edit its content alone, no lock, move, merge, layout or trash either.
   const { holder, contentOnly } = alone, shaped = !contentOnly;
   const archiveRow = holder && !alone.views ? archive : undefined;
   return {

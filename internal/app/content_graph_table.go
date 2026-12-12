@@ -12,19 +12,19 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A simple table is as wide as Notion's (2,000 columns kept, seen
-// 2026-10-13): its bound, maxGraphTableWidth, is the most cells a row's
+// A simple table keeps up to 2,000 columns: its bound, maxGraphTableWidth,
+// is the most cells a row's
 // content can hold within a change's bytes ("[]," each), and a row's text is
 // bounded by those bytes, not by a block's text counts. A table may have no
-// rows, and then no width, its rows (a "v2" <tr></tr>'s) no cells, as
-// Notion's Markdown makes one (its API's table_width null, seen 2026-11-14);
+// rows, and then no width, its rows (a "v2" <tr></tr>'s) no cells, as the
+// page Markdown makes one (the API's table_width null);
 // one its rows were all deleted from keeps its width. The public API's
 // blocks and a Markdown or HTML file's import make none narrower than
 // minGraphTableWidth.
 const (
 	minGraphTableWidth = 1
-	// A dragged or fitted column is 35px to 4000px, as Notion's narrowest
-	// (seen 2026-10-11); 0 leaves a column to its text.
+	// A dragged or fitted column is 35px to 4000px; 0 leaves a column to its
+	// text.
 	minGraphTableColumnWidth = 35
 	maxGraphTableColumnWidth = 4000
 	// A merged cell reaches at most this many rows down.
@@ -32,15 +32,14 @@ const (
 )
 
 // A table's columns, its rows and their cells may each have a color, a text
-// color or a background as a block's (Notion's "색", whose page Markdown
-// writes <col color>, <tr color> and <td color>); a cell's comes before its
+// color or a background as a block's ("색", whose page Markdown writes
+// <col color>, <tr color> and <td color>); a cell's comes before its
 // row's, and a row's before its column's.
 type graphTableBlockContent struct {
 	TableWidth      int  `json:"tableWidth"`
 	HasColumnHeader bool `json:"hasColumnHeader"`
 	HasRowHeader    bool `json:"hasRowHeader"`
-	// Notion's page Markdown keeps a table's fit-page-width, which nothing
-	// draws (seen 2026-11-05).
+	// The page Markdown keeps a table's fit-page-width, which nothing draws.
 	FitPageWidth bool      `json:"fitPageWidth,omitzero"`
 	ColumnWidths []float64 `json:"columnWidths,omitempty"`
 	ColumnColors []string  `json:"columnColors,omitempty"`
@@ -53,11 +52,11 @@ type graphTableRowBlockContent struct {
 	CellSpans  []graphTableCellSpan `json:"cellSpans,omitempty"`
 }
 
-// A merged cell, Notion's "셀 병합" (seen 2026-11-10): kept on the row of
+// A merged cell ("셀 병합"): kept on the row of
 // its first cell, it stands over that many rows from there and that many
 // columns from its own, its first cell's content shown over the others,
 // which the merge emptied. The public API and page Markdown give a merged
-// table's cells one by one, as Notion's do.
+// table's cells one by one.
 type graphTableCellSpan struct {
 	Column  int `json:"column"`
 	Rows    int `json:"rows"`
@@ -244,7 +243,7 @@ func validGraphContentTextSpan(span graphTextSpan) bool {
 }
 
 // validGraphLinkMentionPreview checks what a mention of an outside page
-// keeps of that page's preview, as Notion's link mention does: the site's
+// keeps of that page's preview: the site's
 // name drawn before its title, its description and its picture for the
 // mention's card. Only such a mention keeps them.
 func validGraphLinkMentionPreview(span graphTextSpan) bool {

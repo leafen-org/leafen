@@ -131,11 +131,12 @@
     "prepare": "Seyfimni tayyorlash",
     "masterNote": "Master parolingiz Leafen parolingizdan alohida va agar uni unutib qo‘ysangiz, hech kim uni tiklay olmaydi.",
     "prepared": "{{email}} uchun tayyorlandi · {{until}} gacha",
-    "steps": {
-      "item1": "Bitwarden ilovasining kirish ekranida ‘O‘z serverimda’ bandini tanlang va yuqoridagi server manzilini kiriting.",
-      "item2": "‘Hisob yaratish’ bo‘limida shu emaildan foydalaning va yangi master parolni belgilang.",
-      "item3": "O‘sha email va master parol bilan kiring."
+    "signupSteps": {
+      "item1": "Quyidagi “Veb seyfda hisob yaratish”ni bosing va bu email uchun yangi asosiy parol tanlang.",
+      "item2": "Bitwarden ilovasining kirish ekranida “O‘z serverida joylashtirilgan”ni tanlang va yuqoridagi server manzilini kiriting.",
+      "item3": "O‘sha email va asosiy parol bilan kiring."
     },
+    "makeAccount": "Veb seyfda hisob yaratish",
     "otherEmail": "Boshqa email bilan",
     "made_one": "{{email}} · {{date}}da yaratilgan · {{count}} ta element",
     "made_other": "{{email}} · {{date}}da yaratilgan · {{count}} ta element",
@@ -148,7 +149,7 @@
     "resetWarning": "Seifdagi hamma narsa butunlay o‘chiriladi. Buni faqat master parolingizni unutgan bo‘lsangiz ishlating.",
     "resetConfirm": "O‘chirish",
     "keep": "Qoldirish",
-    "footnote": "Agar Bitwarden ilovalari ulana olmasa, Sozlamalar → Server → Ilovalar → Seifdan foydalanish bo‘limida “Tizimga kirmasdan ochish” yoqilgan bo‘lishi kerak. Server administratori uni yoqishi mumkin.",
+    "footnote": "Agar Bitwarden ilovalari ulanmasa, Server boshqaruvi → Ilovalar katalogi → Seyfning ishlatilishi bo‘limida “Kirishsiz ochish” yoqilgan bo‘lishi kerak. Buni server administratori yoqishi mumkin.",
     "loading": "Yuklanmoqda…",
     "noOrganization": "Seif tashkilot ichida ishlatiladi; uni tashkilotning ish maydonlaridan biridan oching.",
     "shared": "Umumiy seiflar",
@@ -306,6 +307,7 @@
       "lossKept": "Leafen saqlamaydigan fayllar (SVG, HTML, bo‘sh fayllar)",
       "lossKeptWhy": "Ko‘chirilmadi"
     },
+    "obsidianTitle": "Obsidian (masofadan saqlash)",
     "obsidianSteps": {
       "item1": "Obsidian hamjamiyat plaginlaridan Remotely Save’ni o‘rnating va masofaviy xizmat sifatida WebDAV’ni tanlang.",
       "item2": "Server manzili sifatida quyidagi manzilni, ilova paroli uchun foydalanuvchi nomi va parolni kiriting, autentifikatsiya turi — basic, chuqurlik (depth) esa ‘only supports depth 1’ bo‘lsin.",
@@ -347,6 +349,7 @@
     "unsaved": "Hali saqlanmagan",
     "notSaved": "Saqlab bo‘lmadi",
     "notSavedNotice": "Faylni saqlab bo‘lmadi. Qayta urinib ko‘ring.",
+    "printFailed": "Chop etib bo‘lmadi. Qayta urinib ko‘ring.",
     "select": "Tanlash"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Ulanishni uzish",
     "connected": "Elektron pochtangiz va API token orqali ulangan.",
     "notConnected": "Hisobingizni elektron pochtangiz va API token orqali ulang.",
-    "credentialsOff": "Avval administrator odamlarga hisoblarini ushbu ilovaga ulashga ruxsat berishi kerak (Sozlamalar › Server › Ilovalar bo‘limidagi ushbu ilova sozlamalari).",
+    "credentialsOff": "Avval administrator bu ilovaga hisoblarni ulashga ruxsat berishi kerak (Server boshqaruvi → Ilovalar katalogidagi ilova sozlamalari).",
     "credentialsMissing": "Avval Confluence hisobingizni ulang.",
     "load": "Bo‘shliqlarni ko‘rsatish",
     "loadingSpaces": "Saytdagi bo‘shliqlar o‘qilmoqda…",
@@ -608,11 +611,21 @@
     "printFailed": "Chop etib bo‘lmadi",
     "downloadFailed": "Yuklab olib bo‘lmadi",
     "openElsewhere": "Boshqa fayllar o‘z sahifalaridan ochiladi: bu oyna faqat shu yerda ochilgan faylni tahrirlaydi.",
+    "newElsewhere": "Yangi hujjatlar Leafen’ning Kutubxona → Hujjatlar bo‘limida “Yangi hujjat” orqali yaratiladi: bu oyna faqat shu yerda ochgan faylni tahrirlaydi.",
     "exportElsewhere": "Bu yerdan boshqa formatlarga eksport qilib bo‘lmaydi. Faylni o‘z sahifasidan yuklab oling yoki PDF sifatida saqlash uchun chop eting."
   },
   "outsideAddress": {
-    "administrator": "Sozlamalar → Server → Tashqaridan kirish bo‘limida Tailscale (bepul ochiq manzil)ni yoqing: Leafen https manzil oladi va bu manzil o‘shanga o‘zgaradi.",
-    "member": "Server administratori Sozlamalar → Server → Tashqaridan kirishni yoqqach, Leafen https manzil oladi va bu manzil o‘shanga o‘zgaradi. Buni yoqishni undan so‘rang.",
+    "administrator": "Server boshqaruvi → Tashqaridan ulanish bo‘limida Tailscale’ni (bepul ommaviy manzil) yoqsangiz, Leafen https manzilga ega bo‘ladi va bu manzil ham o‘shanga o‘zgaradi.",
+    "member": "Server administratori Server boshqaruvi → Tashqaridan ulanish bo‘limini yoqsa, Leafen https manzilga ega bo‘ladi va bu manzil ham o‘shanga o‘zgaradi. Undan buni so‘rang.",
     "turnOn": "Tashqaridan kirishni yoqish"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Fayl shikastlangan yoki PDF hujjat emas.",
+      "docx": "Fayl shikastlangan yoki Word hujjat emas.",
+      "pptx": "Fayl shikastlangan yoki PowerPoint taqdimoti emas.",
+      "hangul": "Fayl shikastlangan yoki Hangul hujjati emas."
+    },
+    "next": "Uni boshqa ilovada ochish uchun yuklab oling."
   }
 }

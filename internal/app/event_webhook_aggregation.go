@@ -10,10 +10,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Which events gather, as Notion's webhooks gather them (developers.notion.com
-// "Event types & delivery", read 2026-11-21): an aggregated event takes in
+// Which events gather, as the Notion-compatible webhooks gather them: an
+// aggregated event takes in
 // the later changes of its kind to its entity while it waits out the window
-// (eventWebhookAggregateMillis, Leafen's; Notion's is about a minute). A
+// (eventWebhookAggregateMillis). A
 // deletion and a restore of one entity in the window cancel out, and
 // neither is sent. A page's first property change goes at once when nothing
 // else of the page waits, and opens the window; the property changes in it

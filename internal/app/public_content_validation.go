@@ -52,6 +52,8 @@ func publicContentSearchRefusal(input publicContentSearchRequest) error {
 		return refuse(errPublicContentInvalid, "query is at most %d characters", maxPublicContentQueryCharacters)
 	case len(input.Cursor) > maxPublicContentCursorBytes:
 		return refuse(errPublicContentInvalid, "cursor is at most %d characters", maxPublicContentCursorBytes)
+	case !publicSiteSearchSortKnown(input.Sort):
+		return refuse(errPublicContentInvalid, "sort is best, edited_desc, edited_asc, created_desc or created_asc, not %q", input.Sort)
 	}
 	return publicSiteRouteRefusal(input.SiteSlug)
 }

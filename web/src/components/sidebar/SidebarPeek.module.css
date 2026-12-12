@@ -1,0 +1,43 @@
+/* The folded sidebar floating out over the page (sidebarPeek.ts):
+   its own width,
+   59px under the window's top and 32px over its foot (100vh − 91px), the
+   corners at its end 14px round and a menu's shadow; it slides out and back
+   in that place, as the sidebar folds. */
+.peek[data-collapsed="out"],
+.peek[data-collapsed="leaving"] {
+  inset-block-start: 59px;
+  height: calc(var(--app-height, 100vh) - 91px);
+  border-start-end-radius: 14px;
+  border-end-end-radius: 14px;
+  box-shadow: var(--shadow-menu);
+}
+.peek[data-collapsed="out"] {
+  pointer-events: auto;
+}
+.peek[data-collapsed="leaving"] {
+  opacity: 0;
+  transform: translateX(calc((20px - var(--sidebar-width)) * var(--inline-sign, 1)));
+  pointer-events: none;
+}
+
+/* Its head has no fold button: the search field takes the head's row, 180px
+   wide to 8px before the inbox, the inbox and "새로" level with its middle,
+   and what follows comes a row up. */
+.peek[data-collapsed="out"] [data-sidebar-collapse-action],
+.peek[data-collapsed="leaving"] [data-sidebar-collapse-action] {
+  visibility: hidden;
+}
+.peek[data-collapsed="out"] [data-sidebar-top-actions],
+.peek[data-collapsed="leaving"] [data-sidebar-top-actions] {
+  position: relative;
+  inset-block-start: 6px;
+  pointer-events: none;
+}
+.peek[data-collapsed="out"] [data-sidebar-top-actions] button {
+  pointer-events: auto;
+}
+.peek[data-collapsed="out"] [data-sidebar-search],
+.peek[data-collapsed="leaving"] [data-sidebar-search] {
+  width: 180px;
+  margin-block-start: -32px;
+}

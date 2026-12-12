@@ -8,10 +8,9 @@ import type { Session } from "@/types";
 
 /**
  * An inline database whose block alone is in the trash, its page out of it,
- * opened alone — from the trash's list or a mention, at its own address — as
- * Notion opens it (seen 2026-11-24 in Chrome at 1440, two tabs: the database
- * alone under the trash's banner, "… 님이 이 페이지를 휴지통으로
- * 이동했습니다", "페이지 복원", "영구 삭제하기"; restored, it stays open). Its
+ * opened alone — from the trash's list or a mention, at its own address —
+ * under the trash's banner ("… 님이 이 페이지를 휴지통으로 이동했습니다",
+ * "페이지 복원", "영구 삭제하기"; restored, it stays open). Its
  * page's graph leaves it out; read asked for it (trashedDatabase=, the
  * server's content_graph_trashed_database.go), it comes beside the page's own,
  * its block marked trashedAlone and its sources in the trash, which the page

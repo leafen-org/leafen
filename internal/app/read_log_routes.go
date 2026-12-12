@@ -193,11 +193,13 @@ func readReadLog(event *core.RequestEvent) error {
 		Created  int64  `db:"created"`
 		Metadata string `db:"metadata_json"`
 		Name     string `db:"name"`
+		App      bool   `db:"reader_app"`
 	}{}
 	if err := event.App.DB().NewQuery(`
 		SELECT [[event]].[[id]], [[event]].[[actor_id]], [[event]].[[action]], [[event]].[[subject_type]], [[event]].[[subject_id]],
 			[[event]].[[created]], [[event]].[[metadata_json]],
-			COALESCE(NULLIF(trim([[user]].[[name]]), ''), [[user]].[[email]], '') AS [[name]]
+			COALESCE(NULLIF(trim([[user]].[[name]]), ''), [[user]].[[email]], '') AS [[name]],
+			` + integrationAccountSQL("[[event]].[[actor_id]]") + ` AS [[reader_app]]
 		FROM {{leafen_read_log_places}} [[place]]
 		JOIN {{leafen_organization_audit_events}} [[event]] ON [[event]].[[id]] = [[place]].[[event_id]]
 		LEFT JOIN {{users}} [[user]] ON [[user]].[[id]] = [[event]].[[actor_id]]
@@ -242,9 +244,11 @@ func readReadLog(event *core.RequestEvent) error {
 		if strings.HasPrefix(reader, "share:") {
 			reader = ""
 		}
+		// ReaderApp: the reader is an app's own account, which reads only
+		// through its app's own connection (the log names it once).
 		response.Events = append(response.Events, readLogEventWire{
 			ID: row.ID, Kind: kind, At: row.Created, LastAt: max(metadata.LastAt, row.Created), Count: max(metadata.Count, 1),
-			ReaderID: reader, ReaderName: row.Name, Via: metadata.Via, Client: metadata.Client, How: metadata.How,
+			ReaderID: reader, ReaderName: row.Name, ReaderApp: row.App, Via: metadata.Via, Client: metadata.Client, How: metadata.How,
 			TargetKind: row.Subject, TargetID: row.Target, Title: metadata.Title,
 		})
 	}

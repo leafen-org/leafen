@@ -46,9 +46,9 @@ const PageHistoryDialog = lazyScreen(() => (
 ));
 
 /**
- * What a table's selected rows hand their "⋯", as Notion's menu for several
- * pages (seen 2026-11-02): their icon and a property set for all of them,
- * all their links, and duplicating, moving or trashing them together.
+ * What a table's selected rows hand their "⋯", the menu for several
+ * pages: their icon and a property set for all of them, all their links,
+ * and duplicating, moving or trashing them together.
  */
 export type SelectedRowsMenu = {
   rowIds: readonly string[];
@@ -58,7 +58,7 @@ export type SelectedRowsMenu = {
   onTrash(): void;
   /** Sets a property's value on every selected row. */
   onValue?(property: GraphProperty, value: unknown, spans?: TextSpan[]): void;
-  /** Opened by ⌘/, under the first of them: no "Del" and no foot, as Notion's (seen 2026-11-07; its bar's "⋯" has both). */
+  /** Opened by ⌘/, under the first of them: no "Del" and no foot. */
   byKey?: boolean;
 };
 
@@ -66,7 +66,7 @@ export type RowContextMenuOptions = {
   /** Row pages' updates and analytics, read through the page holding the rows, which is where they are. */
   analytics?: { workspaceId: string; pageId: string; service: PageAnalyticsPanelService; session?: Session;
     pathDatabase?: { blockId: string; title: string; href: string };
-    /** A row open as a page shows them docked beside it under the top bar, as a page's (seen 2026-11-06). */
+    /** A row open as a page shows them docked beside it under the top bar, as a page's. */
     docked?: boolean };
   busy?: boolean;
   moveTargets: DatabaseRowMoveTarget[];
@@ -130,8 +130,8 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
   /**
    * The open row page's top bar's part of them, the one way every row page
    * takes — beside its view and at its own address alike: its last edit's
-   * time opens its updates, as Notion's (seen 2026-11-17), and "패널 닫기"
-   * closes them where they dock beside it.
+   * time opens its updates, and "패널 닫기" closes them where they dock beside
+   * it.
    */
   topBarUpdates: (rowId: string, docked: boolean) => Pick<RowPageTopBarActions, "onOpenUpdates" | "onClosePanel">;
   /** Whether updates and analytics are open, and how to close them: a docked panel's page makes room. */
@@ -165,10 +165,10 @@ export function useRowContextMenu(options: RowContextMenuOptions): {
     returnTo?: HTMLElement | null,
     duplicate?: () => void,
   ) => {
-    // Someone who can only comment or read has no row menu, as in Notion (seen 2026-10-11).
+    // Someone who can only comment or read has no row menu.
     if (options.readOnly) return;
-    // ⌘/ over a chosen row gives the focus back to the row's own control it was on — the box a press ticked — as
-    // Notion's (seen 2026-11-24 in two tabs: Escape, the box ringed); else the row's (chosenItemFocus.ts).
+    // ⌘/ over a chosen row gives the focus back to the row's own control it was on — the box a press ticked;
+    // else the row's (chosenItemFocus.ts).
     const focused = focusedOpener();
     returnToRef.current = returnTo && rowMenuOpenedByKey() && focused && focused !== returnTo && returnTo.contains(focused) ? focused : returnTo ?? focused;
     store.set({ menu: { rowId, anchor, element: rowElementOf(returnToRef.current), duplicate, pageItem: rowMenuOpenedByKey() } });

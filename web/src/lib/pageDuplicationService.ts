@@ -1,8 +1,9 @@
 import { api } from "@/api";
 import { waitForDurableJob } from "@/lib/durableJobPolling";
-import { newId } from "@/lib/ids";
+import { derivedPageId, newId } from "@/lib/ids";
 import { askPageCopy, endPageCopy, setPageCopyProgress } from "@/lib/pageCopyProgress";
-import { pageDuplicationErrorCodes, pageDuplicationStatuses, type PageDuplicationResponse } from "@/pageDuplicationWire.generated";
+import { pageDuplicationErrorCodes, pageDuplicationStatuses, type PageDuplicationInput, type PageDuplicationResponse } from "@/pageDuplicationWire.generated";
+import { sentUntilAnswered } from "@/lib/unansweredRequests";
 import type { Page, Session } from "@/types";
 import { pageTextStored } from "@/lib/pageTextStored";
 import { errorField } from "@/lib/errorField";
@@ -11,10 +12,12 @@ import { errorField } from "@/lib/errorField";
 // top of the page's place), in another workspace when workspaceId names one,
 // at the top of the teamspace teamspaceId names there, or at the top of the
 // person's private pages with its own name (a wiki page's "개인 페이지로
-// 복제", as Notion's); a database may be copied without its rows.
+// 복제"); a database may be copied without its rows.
 export type PageDuplicationOptions = {
   /** Called with the copy's page as the server has taken the copy on, and what settles when it ends. */
   onStarted?: (targetPageId: string, finished: Promise<unknown>) => void;
+  /** The request the copy is asked under, when its page is drawn ahead under pageCopyId's ID; a new one otherwise. */
+  requestId?: string;
   withoutContent?: boolean; parentId?: string; workspaceId?: string; teamspaceId?: string; toPrivatePages?: boolean;
 };
 
@@ -66,15 +69,27 @@ export function copyNameWithSpans<Span extends { text: string }>(title: string, 
 }
 
 /**
+ * The ID the server gives the top of the copy a person asks for, known
+ * before it is asked: as the server names it (pageDuplicationDerivedTopID,
+ * page_duplication_top_id.go), by who asks, the page and the request, so the
+ * copy drawn at the press is the one a list read brings — read while the
+ * answer to its request was lost, the list showed the server's copy beside it.
+ */
+export function pageCopyId(userId: string, pageId: string, requestId: string) {
+  return derivedPageId("page-duplication", userId, pageId, requestId.trim());
+}
+
+/**
  * The copy of a page as the list shows it until the server has made it
  * (a press answers on the next frame): named and
  * placed as the server makes it, right after its page beside it, or last in
- * the page it goes in, under an ID of its own until the server's. A
+ * the page it goes in, under the ID the server makes it under (pageCopyId)
+ * or one of its own until the server's. A
  * full-page database the server's copy keeps the name of (copyNaming) keeps
  * it here too, an untitled one of several sources read by its sources'
  * names numbered as the copy's are.
  */
-export function shownPageCopy(page: Page, pages: readonly Page[], parentId = page.parentId): Page {
+export function shownPageCopy(page: Page, pages: readonly Page[], parentId = page.parentId, id = newId()): Page {
   const siblings = pages.filter((other) => other.workspaceId === page.workspaceId && other.parentId === parentId);
   const beside = parentId === page.parentId;
   const next = beside ? Math.min(...siblings.map(({ position }) => position).filter((position) => position > page.position)) : Infinity;
@@ -83,7 +98,7 @@ export function shownPageCopy(page: Page, pages: readonly Page[], parentId = pag
     : Math.max(0, ...siblings.map((other) => other.position)) + 1;
   const now = new Date().toISOString();
   return {
-    ...page, id: newId(), title: page.copyNaming ? page.title : pageCopyTitle(page.title),
+    ...page, id, title: page.copyNaming ? page.title : pageCopyTitle(page.title),
     titleSpans: page.copyNaming ? page.titleSpans : undefined,
     sourceTitles: page.copyNaming === "sources" ? page.sourceTitles?.map((name) => typeof name === "string" ? pageCopyTitle(name) : name) : page.sourceTitles,
     parentId, position, inTrash: false, trashedAt: undefined, archivedAt: undefined, archivedBy: undefined,
@@ -101,10 +116,11 @@ export async function duplicateNativePage(
   signal.throwIfAborted();
   // The copy is of what the server has stored; what was just typed is to be in it.
   if (!(await pageTextStored(session, page.id, signal))) throw new Error("The page's text has not reached the server yet.");
-  const initial = await api.startPageDuplication(session, page.id, options.toPrivatePages ? {
-    requestId: newId(), destinationParentId: "", title: page.title, withoutContent: false, toPrivatePages: true,
+  const requestId = options.requestId ?? newId();
+  const input: PageDuplicationInput = options.toPrivatePages ? {
+    requestId, destinationParentId: "", title: page.title, withoutContent: false, toPrivatePages: true,
   } : {
-    requestId: newId(),
+    requestId,
     destinationParentId: options.parentId ?? page.parentId,
     title: "",
     withoutContent: options.withoutContent === true,
@@ -112,7 +128,12 @@ export async function duplicateNativePage(
       destinationWorkspaceId: options.workspaceId,
       ...(options.teamspaceId ? { destinationTeamspaceId: options.teamspaceId } : {}),
     } : {}),
-  }, signal);
+  };
+  // A start whose answer never came may have begun the copy: it goes again under its request ID once the server may
+  // answer, which answers the copy it took — never told it failed while the server makes it, and never made twice
+  // (2026-12-11, NAS-class server: a start's answer lost after it was taken said "couldn't duplicate" and took the
+  // copy's row away while the server made the copy).
+  const initial = await sentUntilAnswered(() => api.startPageDuplication(session, page.id, input, signal), signal);
   // The copy opens now; its wait goes on if the menu that asked for it closes,
   // so the page it opened on is told when the copy is ready.
   const targetId = initial.targetRootPageId;

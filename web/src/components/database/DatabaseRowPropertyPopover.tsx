@@ -11,11 +11,11 @@ import styles from "./DatabaseRowPropertyPopover.module.css";
 import { ownWords } from "@/lib/textDirection";
 
 /**
- * A row's value of one property, edited by the row or card whose menu's
- * "속성 편집 ›" chose it, as Notion's opens that value's editor there (seen
- * 2026-10-11): the property's name over its cell, whose own picker opens at
- * once — a select's options, a date's calendar — or whose field takes the
- * caret. Escape or a press outside closes it.
+ * A row's value of one property, edited by the row or card whose menu's "속성
+ * 편집 ›" chose it: the
+ * property's name over its cell, whose own picker opens at once — a
+ * select's options, a date's calendar — or whose field takes the caret.
+ * Escape or a press outside closes it.
  */
 export function DatabaseRowPropertyPopover({ anchor, row, property, environment, onClose }: {
   anchor: PopoverRect;

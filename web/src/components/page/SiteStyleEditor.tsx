@@ -29,20 +29,19 @@ const css = { ...frame, ...controls, ...screens };
 type SiteTheme = "system" | "light" | "dark";
 type Screen = "settings" | "header" | "analytics" | "share";
 
-/** Notion's header takes five page shortcuts at most, and says so past them (seen 2026-11-06). */
+/** The header takes five page shortcuts at most, and says so past them. */
 const MAX_SHORTCUTS = 5;
 
 /**
- * "사이트 스타일 사용자 지정", as Notion's site editor (seen 2026-11-05 and
- * 2026-11-06): a window over everything — "× 취소", the site's title and
+ * "사이트 스타일 사용자 지정": a window over everything — "× 취소", the site's title and
  * "변경 사항 게시" across the top, the published site itself on the left
  * drawn with the settings as they are being changed (its header is a part to
  * pick), and the settings on the right: the share preview card (an image
  * uploads from it), the theme as three tiles, the favicon's choices, the
  * header ("제목": its switches and page shortcuts) and Google Analytics.
  * "취소" leaves what was published; "변경 사항 게시" publishes and closes.
- * Leafen's own site address, which Notion's editor has no place for, opens
- * from the share preview card; its link title and description are Notion's
+ * Leafen's own site address opens
+ * from the share preview card; its link title and description are the
  * "검색 엔진 인덱싱" screen's (TopBarSiteIndexing).
  */
 export function SiteStyleEditor(props: {
@@ -101,7 +100,7 @@ export function SiteStyleEditor(props: {
   const shortcuts = props.siteNavigationPageIds
     .map((id) => props.navigationCandidates.find((candidate) => candidate.id === id))
     .filter((candidate): candidate is SharePage => Boolean(candidate));
-  // Notion's shortcut rows move by their handles (seen 2026-11-05).
+  // The shortcut rows move by their handles.
   const reorder = useDragReorder("site-shortcut", (dragged, target, side) => {
     const rest = props.siteNavigationPageIds.filter((id) => id !== dragged);
     const at = rest.indexOf(target) + (side === "after" ? 1 : 0);
@@ -172,8 +171,7 @@ export function SiteStyleEditor(props: {
         </>}
       </button>
       <span className={css.cardTools}>
-        {/* The site's own address, which Notion's editor has no place
-            for, opens from the card: said on it too. */}
+        {/* The site's own address opens from the card: said on it too. */}
         <button type="button" className={css.cardTool} onClick={() => open("share")}
           data-site-preview-edit>{t("siteBuilder:previewEdit")}</button>
         {preview.previewImageFileId ? (
@@ -247,7 +245,7 @@ export function SiteStyleEditor(props: {
       ["duplicateAsTemplate", preview.allowDuplicate, (allowDuplicate: boolean) => props.onSitePreviewChange({ ...preview, allowDuplicate }), <Copy size="small" />],
       ["branding", props.siteBranding, props.onBrandingChange, <img className={css.switchLogo} src="/favicon-32.png" alt="" />],
     ] as const).map(([name, on, change, icon]) => (
-      // Each switch with the icon its header item has, as Notion's rows (seen 2026-11-06).
+      // Each switch with the icon its header item has.
       <label key={name} className={css.switchRow} data-site-style-switch={name}>
         <span className={css.switchName}><span className={css.switchIcon} aria-hidden="true">{icon}</span>{t(`siteBuilder:${name}`)}</span>
         <SwitchInput checked={on} disabled={props.disabled} onChange={(event) => change(event.target.checked)} />
@@ -272,7 +270,7 @@ export function SiteStyleEditor(props: {
           onClick={() => props.onToggleNavigation(candidate.id)}><X size="small" aria-hidden="true" /></button>
       </div>;
     })}
-    {/* Notion's "+ 페이지 추가" (seen 2026-11-06) is a tinted button under the
+    {/* "+ 페이지 추가" is a tinted button under the
         rows, empty or not; pressed, it becomes a search field over the
         site's pages, up to five shortcuts. */}
     {picking ? (
@@ -347,7 +345,7 @@ export function SiteStyleEditor(props: {
             <span className={css.address}>
               {preview.faviconFileId ? <SiteImageThumbnail className={css.faviconImage} session={props.session} fileId={preview.faviconFileId} />
                 : <img className={css.faviconImage} src="/favicon-32.png" alt="" />}
-              <span>{host}</span>
+              <span data-address>{host}</span>
             </span>
           </div>
           {props.siteLink ? <iframe ref={setFrame} className={css.site} title={title} src={sitePreviewSrc(props.siteLink)} /> : null}

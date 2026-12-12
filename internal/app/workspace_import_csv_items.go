@@ -159,8 +159,14 @@ func buildWorkspaceImportCSVItems(
 	for _, propertyID := range shown {
 		widths[propertyID] = workspaceImportCSVColumnWidth
 	}
-	// The table places the rows in the CSV's order (importViewBase).
+	// The table places the rows in the CSV's order (importViewBase). The
+	// one the CSV window makes is a new database's first table, and wraps
+	// all its content as such a table does; one a ZIP brings keeps each
+	// value on one line, as every database a ZIP brings.
 	settings := importViewBase(rowIDs)
+	if chosen {
+		settings["wrap"] = true
+	}
 	titleName := ""
 	if title := slices.Index(types, graphValueTypeTitle); title >= 0 {
 		titleName = headers[title]

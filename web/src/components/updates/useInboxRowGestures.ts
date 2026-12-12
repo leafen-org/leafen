@@ -4,12 +4,10 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent, type T
 const SLOP = 10;
 /** How long a finger rests before it is a long press. */
 const LONG_PRESS_MS = 500;
-/** The one action a swipe left shows is this wide, as Notion's Android app's "보관" (seen 2026-11-21: 98dp at 411). */
+/** The one action a swipe left shows is this wide. */
 export const INBOX_SWIPE_ACTION_WIDTH = 98;
 /**
  * Past this share of the row's width a swipe left archives as it is let go.
- * Notion's Android app archived at 69% and not at 60% (seen 2026-11-21 on a
- * Galaxy A90); where between is not seen.
  */
 const LONG_SWIPE = 0.65;
 
@@ -17,8 +15,7 @@ const LONG_SWIPE = 0.65;
 const inRow = (event: { currentTarget: HTMLElement; target: EventTarget }) => event.currentTarget.contains(event.target as Node);
 
 /**
- * A notification's gestures on a touch screen, as Notion's Android app does
- * them (seen 2026-11-21 on a Galaxy A90, twice): a swipe right moves no row;
+ * A notification's gestures on a touch screen: a swipe right moves no row;
  * a swipe left draws the one action under it, "보관" at the row's end, and a
  * long one archives it as it is let go; pulled out less than the action's
  * width it goes back, more and it rests open (seen: 61dp went back, 114dp

@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "V Notionu",
     "items": [
-      "Odprite app.notion.com/developers/connections (»Developer connections« v Notionovih razvijalskih orodjih) in se prijavite v Notion, če vas pozove.",
-      "Če je na seznamu že povezava, ki ste jo prej ustvarili za Leafen, odprite njo, namesto da ustvarite novo (povezavo, ki je ne uporabljate več, lahko izbrišete v »Nevarnem območju« na njeni strani). Sicer kliknite »Nova povezava«, v polje »Ime povezave« vnesite ime, kot je Leafen, pustite »API žeton« pod »Načinom preverjanja pristnosti«, izberite delovni prostor, ki ga želite premakniti, če vas vpraša, in kliknite »Ustvari povezavo«. Z ustvarjanjem povezave se strinjate z Notionovimi razvijalskimi pogoji.",
-      "Na strani povezave odprite »Dostop do vsebine«, kliknite »Uredi dostop«, izberite najvišje strani, ki jih želite premakniti, in kliknite »Shrani«. Strani pod njimi se premaknejo skupaj.",
-      "Vrnite se v »Konfiguracija«, pod »Zmogljivosti« označite »Beri vsebino« in »Beri komentarje« (brez »Beri komentarje« komentarji ne pridejo). Leafen samo bere, zato lahko »Posodobi vsebino«, »Vstavi vsebino« in »Vstavi komentarje« pustite izklopljene. Pod »Uporabniške zmogljivosti« izberite »Beri uporabniške podatke, vključno z e-poštnimi naslovi« (da se Notionove osebe povežejo z Leafenovimi člani po e-pošti in jih je mogoče povabiti). Nato s kopirnim gumbom ob »API žeton« kopirajte žeton (ntn_…)."
+      "Odprite app.notion.com/developers/connections (v Notionovih razvijalskih orodjih »Razvijalske povezave«) in se prijavite v Notion, če to zahteva.",
+      "Če je na seznamu že povezava, ki ste jo prej ustvarili za Leafen, jo odprite, namesto da bi ustvarili novo (povezavo, ki je ne uporabljate več, lahko izbrišete na njeni strani v »Območju nevarnosti«). V nasprotnem primeru kliknite »Nova povezava«, v polje »Ime povezave« vnesite ime, kot je Leafen, pustite »API žeton« pri možnosti »Način preverjanja pristnosti«, po potrebi izberite delovni prostor, ki ga želite premakniti, in kliknite »Ustvari povezavo«. Ustvarjanje povezave pomeni strinjanje z Notionovimi razvijalskimi pogoji.",
+      "V oknu, ki se odpre, so strani razvrščene v skupine (vaši ekipni prostori, strani, deljene z vami, vaše zasebne strani): odprite vsako skupino, označite najvišje strani, ki jih želite premakniti, in kliknite »Shrani«. Strani pod njimi se premaknejo z njimi.",
+      "Vrnite se v »Konfiguracijo« in pod »Zmožnosti« označite »Beri vsebino« in »Beri komentarje« (brez »Beri komentarje« ne pride noben komentar). Leafen samo bere, zato lahko »Posodobi vsebino«, »Vstavi vsebino« in »Vstavi komentarje« ostanejo izklopljeni. Pod »Uporabniške zmožnosti« izberite »Beri uporabniške informacije, vključno z e-poštnimi naslovi« (da se Notionove osebe po e-pošti ujemajo s člani Leafena in jih je mogoče povabiti). Nato kopirajte žeton (ntn_…) z gumbom za kopiranje ob »API žetonu«."
     ],
     "token": "Nato vnesite žeton v spodnje polje „Žeton API za Notion“."
   },
@@ -96,7 +96,7 @@
     "back": "Nazaj",
     "next": "Nadaljuj",
     "needCredentialHint": "Za nadaljevanje vnesite Notionov žeton ali izberite shranjeno povezavo.",
-    "serverRunningHint": "To okno lahko zaprete. Uvoz se nadaljuje in bo prikazan pod Dokončano.",
+    "serverRunningHint": "To okno lahko zaprete. Uvoz se nadaljuje, vaš nabiralnik pa prejme obvestilo, ko se konča ali ustavi.",
     "serverRunnerStatus": "Leafen obdeluje ta uvoz na strežniku. Če ta zavihek zaprete ali znova naložite, se uvoz ne bo ustavil.",
     "chooseRoots": "Izberi, kaj premakniti"
   },
@@ -181,6 +181,11 @@
     "viewSummary_two": "{{count}} Notionova pogleda zbirke podatkov nista bila v celoti uvožena.",
     "viewSummary_few": "{{count}} Notionovi pogledi zbirke podatkov niso bili v celoti uvoženi.",
     "viewSummary_other": "{{count}} Notionovih pogledov zbirke podatkov ni bilo v celoti uvoženih.",
+    "viewDatabasesSummary_one": "Pogledi {{count}} Notionove zbirke niso bili v celoti uvoženi.",
+    "viewDatabasesSummary_two": "Pogledi {{count}} Notionovih zbirk niso bili v celoti uvoženi.",
+    "viewDatabasesSummary_few": "Pogledi {{count}} Notionovih zbirk niso bili v celoti uvoženi.",
+    "viewDatabasesSummary_other": "Pogledi {{count}} Notionovih zbirk niso bili v celoti uvoženi.",
+    "viewMixedSummary": "Nekateri pogledi Notionovih zbirk niso bili v celoti uvoženi.",
     "hint": "Preden v Notionu karkoli izbrišete, te strani primerjajte z izvirniki v Notionu.",
     "toolSummary_one": "{{count}} blok ni bil v celoti uvožen.",
     "toolSummary_two": "{{count}} bloka nista bila v celoti uvožena.",
@@ -194,6 +199,11 @@
     "toolViewSummary_two": "{{count}} pogleda zbirke podatkov nista bila v celoti uvožena.",
     "toolViewSummary_few": "{{count}} pogledi zbirke podatkov niso bili v celoti uvoženi.",
     "toolViewSummary_other": "{{count}} pogledov zbirke podatkov ni bilo v celoti uvoženih.",
+    "toolViewDatabasesSummary_one": "Pogledi {{count}} zbirke niso bili v celoti uvoženi.",
+    "toolViewDatabasesSummary_two": "Pogledi {{count}} zbirk niso bili v celoti uvoženi.",
+    "toolViewDatabasesSummary_few": "Pogledi {{count}} zbirk niso bili v celoti uvoženi.",
+    "toolViewDatabasesSummary_other": "Pogledi {{count}} zbirk niso bili v celoti uvoženi.",
+    "toolViewMixedSummary": "Nekateri pogledi zbirk niso bili v celoti uvoženi.",
     "toolInReport": "Poročilo o uvozu navaja strani. Preden karkoli izbrišete v {{name}}, jih primerjajte z izvirnikom.",
     "toolHint": "Preden karkoli izbrišete v {{name}}, primerjajte te strani z izvirniki v {{name}}.",
     "untitledPage": "Neimenovana stran",
@@ -417,6 +427,8 @@
       "templateUnnamed": "Predloga",
       "why": {
         "unsupported_block_type": "vrsta bloka, ki ga Leafen nima, izpuščena",
+        "block_not_given": "blok, katerega vsebine Notion ne posreduje povezavam, izpuščen",
+        "block_not_given_remake": "izpuščen, ker Notion povezavam ne posreduje njegove vsebine; znova ga ustvarite z Leafenovim blokom te vrste",
         "block_content_invalid": "ni bilo mogoče prebrati ali obdržati, izpuščeno",
         "block_setting_omitted": "prišel je brez nastavitve, kot je ikona ali barva",
         "title_shortened": "naslov je bil predolg, zato je bil konec odrezan",
@@ -509,6 +521,9 @@
     "moveTitle": "Uvozi datoteko Leafen",
     "moveRefused": "Datoteke Leafen ni bilo mogoče prebrati. Znova jo izvozite iz Leafena in poskusite še enkrat.",
     "moveRefusedWhy": "Datoteke Leafen ni bilo mogoče prebrati – {{detail}}. Znova jo izvozite iz Leafena in poskusite še enkrat.",
+    "notLeafenFile": "Ta ZIP ni datoteka Leafena. Če jo je izvozila druga aplikacija, jo odložite v »{{box}}« zgoraj v Uvozu.",
+    "fileDamaged": "Datoteka Leafena je poškodovana ali jo je znova stisnil drug program, zato je ni bilo mogoče prebrati. Izberite datoteko, kot jo je izvozil Leafen, ali jo znova izvozite iz Leafena.",
+    "fileStopped": "Leafen se je ustavil med uvažanjem te datoteke. Poskusite znova.",
     "moveEarlierFailed": "Prejšnjega uvoza iz datotek Leafen ni bilo mogoče naložiti.",
     "newWorkspace": "Ustvari nov delovni prostor",
     "sourceName": "Datoteka Leafen",
@@ -573,6 +588,10 @@
   },
   "tabs": {
     "browse": "Razišči",
+    "running_one": "{{count}} v teku",
+    "running_two": "{{count}} v teku",
+    "running_few": "{{count}} v teku",
+    "running_other": "{{count}} v teku",
     "completed": "Dokončano"
   },
   "browse": {
@@ -647,6 +666,7 @@
     "loading": "Nalaganje uvozov…",
     "loadFailed": "Uvozov ni bilo mogoče naložiti",
     "empty": "Še ni dokončanih uvozov",
+    "runningTitle": "V teku",
     "open": "Odpri",
     "report": "Poročilo",
     "status": {
@@ -663,6 +683,7 @@
     "migration": "Uvoz iz Notiona",
     "rerun": "Znova uvozi spremembe",
     "rerunTakes": "Približno {{time}} — Notion znova prebere od začetka in spremeni samo tisto, kar se je spremenilo; kar se ni, obdrži čas urejanja in urejevalca.",
+    "rerunTakesUnderMinute": "Manj kot minuta – Notion znova prebere od začetka in spremeni samo tisto, kar se je spremenilo; kar se ni spremenilo, obdrži čas urejanja in urejevalca.",
     "rootsMore_one": "in še {{count}} več",
     "rootsMore_two": "in še {{count}} več",
     "rootsMore_few": "in še {{count}} več",
@@ -862,7 +883,7 @@
     "phaseChangesLater": "Vse od zadnje končane selitve ({{time}}) je tukaj; ko se branje konča, se posodobi samo tisto, kar se je spremenilo v Notionu.",
     "tally": "na novo: {{made}} · spremenjeno: {{changed}} · nespremenjeno: {{kept}}",
     "openReport": "Odprite poročilo o uvozu",
-    "closeAnytime": "To okno lahko zaprete. Uvoz se nadaljuje in bo prikazan pod Dokončano.",
+    "closeAnytime": "To okno lahko zaprete. Uvoz se nadaljuje, vaš prejemni predal pa vas obvesti, ko se konča ali ustavi.",
     "stopped": "Uvoz se je ustavil.",
     "stoppedAt": "Ustavilo se je med {{stage}}.",
     "openStopped": "Odprite mesto ustavitve",
@@ -891,6 +912,9 @@
     "draftFailed": "Uvoza ni bilo mogoče pripraviti. Poskusite znova.",
     "done": "Uvoz končan",
     "moved": "Premaknjene strani {{pages}} · zbirke podatkov {{databases}} · vrstice {{rows}}",
+    "movedPlanned": "Načrt: strani {{pages}} · zbirke podatkov {{databases}} · vrstice {{rows}}.",
+    "movedFewer": "Manj od načrta je tisto, česar Notion ob izvajanju ni dal: stvari, izbrisane ali premaknjene v Notionu po pregledu, ali vir, ki ni bil deljen s to povezavo.",
+    "movedMore": "Več od načrta je tisto, kar je izvajanje našlo zunaj pregleda: sega v vsebino vrstic, kjer je našlo strani in zbirke podatkov, ki jih pregled ni našel, ali pa so bile ustvarjene v Notionu po pregledu.",
     "commentsUnavailable": "Notion ni posredoval komentarjev, zato niso bili premaknjeni.",
     "commentsUnreadable_one": "Notion ni posredoval komentarjev za {{count}} stran ali blok, zato niso bili premaknjeni.",
     "commentsUnreadable_two": "Notion ni posredoval komentarjev za {{count}} strani ali bloka, zato niso bili premaknjeni.",
@@ -958,7 +982,7 @@
   "window": {
     "title": "Prenos iz Notiona",
     "lead": "Premaknite svoje Notionove strani in zbirke podatkov v Leafen",
-    "leadInto": "Premaknite svoje Notionove strani in zbirke podatkov v delovni prostor {{workspace}}"
+    "leadInto": "Premaknite Notionove strani in zbirke podatkov v {{workspace}}"
   },
   "plan": {
     "show": "Ogled načrta",
@@ -1036,6 +1060,9 @@
     "stagingName": "Premikanje iz {{name}}",
     "bundleRefused": "Paketa ni bilo mogoče uvoziti. Poskusite ga znova ustvariti v aplikaciji.",
     "bundleRefusedWhy": "Paketa ni bilo mogoče uvoziti – {{detail}}. Odpravite težavo v aplikaciji in ga znova ustvarite.",
+    "bundleUnreadable": "Datoteke svežnja, ki jo je ustvarila aplikacija, ni bilo mogoče prebrati. Poskusite jo znova ustvariti v aplikaciji.",
+    "bundleNotFitting": "Leafen ne more uvoziti nekaterih delov svežnja, ki ga je ustvarila aplikacija. Znova ga ustvarite v aplikaciji, in če to ne pomaga, obvestite izdelovalca aplikacije.",
+    "bundleStopped": "Leafen se je ustavil med uvozom svežnja. Poskusite znova.",
     "chooseRoot": "Izberite najvišjo stran za premik",
     "again": "Ponovni uvoz iz novega paketa",
     "againLead": "Znova izvede zadnji načrt: novo se uvozi, spremembe v {{name}} se posodobijo, spremembe, ki ste jih naredili v tem delovnem prostoru, pa ostanejo.",
@@ -1109,6 +1136,10 @@
       "page_two": "{{count}} strani — polna širina · majhno besedilo · pisava",
       "page_few": "{{count}} strani — polna širina · majhno besedilo · pisava",
       "page_other": "{{count}} strani — polna širina · majhno besedilo · pisava",
+      "database_page_one": "{{count}} celostranska zbirka podatkov — polna širina · majhno besedilo · pisava",
+      "database_page_two": "{{count}} celostranski zbirki podatkov — polna širina · majhno besedilo · pisava",
+      "database_page_few": "{{count}} celostranske zbirke podatkov — polna širina · majhno besedilo · pisava",
+      "database_page_other": "{{count}} celostranskih zbirk podatkov — polna širina · majhno besedilo · pisava",
       "rows_one": "{{count}} vrstica zbirke podatkov — polna širina · majhno besedilo · pisava",
       "rows_two": "{{count}} vrstici zbirke podatkov — polna širina · majhno besedilo · pisava",
       "rows_few": "{{count}} vrstice zbirke podatkov — polna širina · majhno besedilo · pisava",
@@ -1141,6 +1172,10 @@
       "calculations_two": "{{count}} pogleda tabel in časovnic – izračuni na dnu",
       "calculations_few": "{{count}} pogledi tabel in časovnic – izračuni na dnu",
       "calculations_other": "{{count}} pogledov tabel in časovnic – izračuni na dnu",
+      "wrap+calculations_one": "{{count}} pogled tabele — prelamljanje in izračuni na dnu",
+      "wrap+calculations_two": "{{count}} pogleda tabel — prelamljanje in izračuni na dnu",
+      "wrap+calculations_few": "{{count}} pogledi tabel — prelamljanje in izračuni na dnu",
+      "wrap+calculations_other": "{{count}} pogledov tabel — prelamljanje in izračuni na dnu",
       "form_one": "{{count}} obrazec — vprašanja · kdo lahko odgovori",
       "form_two": "{{count}} obrazca — vprašanja · kdo lahko odgovori",
       "form_few": "{{count}} obrazci — vprašanja · kdo lahko odgovori",

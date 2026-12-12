@@ -8,10 +8,9 @@ import { pointerStill } from "./pointerHover";
  * Whether a submenu's row is held from opening it by hover: one that closed
  * with the pointer resting on its row (Escape, the keys' ←) stays closed while
  * the pointer stays there, moved within the row or not; once the pointer has
- * really moved out of the row, coming back in opens it again — Notion's (seen
- * 2026-11-18 at 1440 in Chrome, no script before the action: "단축키 추가 ›
- * 새 페이지 ›" pressed open, Escape, the pointer moved 12px along the row, the
- * list stayed closed; moved on into "페이지 ›", that one opened). Chrome tells
+ * really moved out of the row, coming back in opens it again ("단축키 추가 ›
+ * 새 페이지 ›" pressed open, Escape, the pointer moved along the row: the list
+ * stays closed; moved on into "페이지 ›", that one opens). Chrome tells
  * the row a leave and a fresh enter, the pointer still, as the closed list's
  * layers go from over the page; that enter had opened the list again at once.
  */
@@ -42,20 +41,18 @@ export function useSubmenuHoverHold(open: boolean, triggerRef: RefObject<HTMLEle
  * closes once the pointer has rested there (useSubmenuSettledClose), and the
  * focus the list held goes back at once (`focusBack`; unset, to its row,
  * which hands it to the menu's owner) — whatever was typed in the list
- * meanwhile. Notion's (seen 2026-11-18 at 1440 in Chrome in two tabs, judged
- * by the screen with no script before the action: the sidebar's "섹션 추가 ›
- * 팀스페이스 ›" pressed open, "z" typed — to nowhere the first time it opens,
- * into its search after — the pointer moved onto "최근 항목": the list closed
- * and the row lit, a letter typed then going nowhere, ↓ moving the menu's
- * highlight; the same after ↓ in the list). Aria lights a row the pointer
+ * meanwhile (the sidebar's "섹션 추가 › 팀스페이스 ›" pressed open, a letter
+ * typed, the pointer moved onto "최근 항목": the list closes and the row
+ * lights, a letter typed then going nowhere, ↓ moving the menu's
+ * highlight). Aria lights a row the pointer
  * comes into only while the pointer leads, and any key ends that until the
  * pointer has moved again: the row stayed unlit and the list open.
  *
  * The keys that moved the menu's own highlight still hold it at the pointer's
  * first move, which only shades the row it lands on, the next row taking it —
  * a block's "⋮⋮" menu, "전환 ›" opened by ↓ and →, ↓ in it, the pointer moved
- * onto "복제": the list stayed; moved on onto "옮기기": it closed, the menu's
- * search taking the focus (seen 2026-11-18 at 1440, once).
+ * onto "복제": the list stays; moved on onto "옮기기": it closes, the menu's
+ * search taking the focus.
  */
 export function useSubmenuOtherRowTakes(open: boolean, { parentMenuRef, submenuRef, triggerRef, focusBack }: {
   parentMenuRef: RefObject<HTMLElement | null>; submenuRef: RefObject<HTMLElement | null>; triggerRef: RefObject<HTMLElement | null>;
@@ -101,13 +98,8 @@ export function useSubmenuOtherRowTakes(open: boolean, { parentMenuRef, submenuR
 
 /**
  * How long the pointer rests on a row of a menu before the row's list opens
- * beside it, or the list open there gives way to it: Notion's opens or goes
- * that long after the pointer comes onto the row, and a row passed over
- * sooner does nothing (seen 2026-11-25 in Chrome, two tabs: a database row's
- * "다음에서 열기 ›" and "속성 편집 ›", a page "⋯"'s "테마와 레이아웃 ›" and
- * "알림 받기 ›", a block menu's "복제 ›", "색 ›" and "전환 ›" drew their
- * lists 128–141 ms after the pointer came, none after 69–124 ms on the row;
- * a list left for another row stayed 130 ms, then faded).
+ * beside it, or the list open there gives way to it: a row passed over
+ * sooner does nothing, so a pointer on its way elsewhere opens no list.
  */
 export const SUBMENU_SETTLE_MS = 125;
 
@@ -119,11 +111,9 @@ export const SUBMENU_SETTLE_MS = 125;
  * its row or into it meanwhile, it stays, and a row passed over sooner
  * starts the moment again. Aria closes it as the pointer lights that row, its
  * focus moving there (a virtual "focusin" the menu hears): that close waits;
- * one the keys, Escape, ← or a press ask for comes at once. Notion's block
- * menu "전환 ›" and "색 ›" and a page "⋯"'s "알림 받기 ›" (seen 2026-11-25 in
- * Chrome, two tabs: left for another row, the list went 113–135 ms after the
- * pointer came onto it; back onto its row 18 ms after leaving it, it stayed;
- * Escape closed it at once). `stay` keeps it, the pointer back on its row.
+ * one the keys, Escape, ← or a press ask for comes at once (the block menu's
+ * "전환 ›" and "색 ›", a page "⋯"'s "알림 받기 ›"). `stay` keeps it, the
+ * pointer back on its row.
  */
 export function useSubmenuSettledClose<S extends { isOpen: boolean; close(): void }>(state: S, { parentMenuRef, triggerRef, list }: {
   parentMenuRef: RefObject<HTMLElement | null>; triggerRef: RefObject<HTMLElement | null>; list: () => Element | null;
@@ -183,14 +173,10 @@ const arrivals = new WeakMap<Element, Element | null>();
  * on: that light holds, the row only shaded under the pointer, and it opens
  * no list of its own however long the pointer rests or moves along it; the
  * next row the pointer comes onto takes the light, and opens its list, as any
- * (useSubmenuHover, NativeMenuItem, NativeActionMenuItem). Notion's
- * (measured 2026-11-27 in Chrome at 1440, dpr 1, in two tabs at different
- * times, judged by the screen after the move: a column menu's "계산 ›"
- * list, "계산 안함" lit, the pointer from "계산" straight onto "수 ›" — "계산
- * 안함" stayed lit, "수" shaded, nothing opened, resting 1 s nor moved along
- * it; onto "계산 안함" first and then "수 ›", its list came 124–128 ms after;
- * a page "⋯"'s "테마와 레이아웃 ›", "기본" lit, straight onto "인라인 댓글 ›"
- * the same). Asked as the pointer comes onto each row.
+ * (useSubmenuHover, NativeMenuItem, NativeActionMenuItem) (a column menu's
+ * "계산 ›" list, "계산 안함" lit, the pointer from "계산" straight onto "수 ›":
+ * "계산 안함" stays lit, "수" shaded, nothing opens). Asked as the pointer
+ * comes onto each row.
  */
 export function arrivalHoldsLight(row: Element | null | undefined): boolean {
   const list = row?.closest("[data-native-menu]");
@@ -239,25 +225,21 @@ const HEADING_RULE = "data-pointer-heading-rule";
  * `list` beside the menu, between the lines to the list's near corners: the
  * one rule every list beside a row keeps open by (useSubmenuHeadedFor, the
  * page menu's lists, PageMenu useSubmenuHover). A move steeper than the line
- * to its far corner isn't on its way (Notion's "섹션 추가 › 팀스페이스 ›",
- * whose list starts level with its row: down at 2:1 onto "채팅" it closed,
- * at 3:2 onto "고정됨" it stayed, seen 2026-11-18), nor one a little
- * steeper than that line, as Notion's keeps no slack past it (seen 2026-11-25
- * in Chrome, two tabs: a database row's "다음에서 열기 ›" list, the pointer
- * moved in 40px steps onto "댓글" 1.3° inside the line to its far corner, and
- * 6° and more inside, kept it; 2.6° and 6° past it closed it — 15° of slack
- * had kept those). Nor is one that comes no nearer the list's side, straight
- * down or up the menu or back from it, however far below or above the list
- * reaches (2026-11-23: a block menu's tall "색 ›" list held a move straight
- * down onto "블록 링크 복사", the list staying till the row after; Notion's
- * closes at the first, seen 2026-10-01).
+ * to its far corner isn't on its way ("섹션 추가 › 팀스페이스 ›", whose list
+ * starts level with its row: down at 2:1 onto "채팅" it closes, at 3:2 onto
+ * "고정됨" it stays), nor one a little steeper than that line, with no slack
+ * past it (15° of slack once kept a list a move past it was leaving). Nor is
+ * one that comes no nearer the list's side, straight down or up the menu or
+ * back from it, however far below or above the list reaches (2026-11-23: a
+ * block menu's tall "색 ›" list held a move straight down onto "블록 링크
+ * 복사", the list staying till the row after; it closes at the first).
  */
 export function pointerHeadsFor(list: Element, x: number, y: number) {
   trackPointer();
   const moving = pointerAt && (pointerAt.x !== x || pointerAt.y !== y);
   const from = moving ? pointerAt : pointerFrom, to = moving ? null : pointerAt;
   if (!from || from.x === x && from.y === y) return false;
-  // From rest in one jump it heads nowhere, as Notion's (the list closed at once).
+  // From rest in one jump it heads nowhere (the list closes at once).
   if ((to?.at ?? performance.now()) - from.at > STILL_MS) return false;
   const box = list.getBoundingClientRect();
   const right = box.left >= from.x;
@@ -274,13 +256,11 @@ export function pointerHeadsFor(list: Element, x: number, y: number) {
  * (it shades by its own hover, the list's row staying shaded) and the list
  * stays however long the pointer rests there; moving on into another row not
  * on its way to the list hands the pointer to that row as before
- * (useSubmenuOtherRowTakes) — Notion's sidebar "단축키 추가 › 페이지 ›"
- * (seen 2026-11-18 at 1440 in Chrome twice and again, the
- * pointer moved in steps toward the list onto "채팅 스레드": the list stayed
- * 4 s and more, both rows grey; moved in steps down and away, that row's own
- * list took its place at once; once held, a few px back along the row kept
- * it; one jump from where the pointer rested, the list's place or not, hands
- * the row the pointer at once). A row is told the pointer came by the pointer leaving what it was on
+ * (useSubmenuOtherRowTakes) (the sidebar's "단축키 추가 › 페이지 ›": the
+ * pointer moved toward the list onto "채팅 스레드" keeps the list, both rows
+ * grey; moved down and away, that row's own list takes its place at once;
+ * one jump from where the pointer rested hands the row the pointer at once).
+ * A row is told the pointer came by the pointer leaving what it was on
  * (React's pointerout) as well as its own pointerover: both are held back.
  * `list` gives the list's element.
  */

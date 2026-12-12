@@ -196,7 +196,7 @@ func selectNotificationArchiveCandidates(
 	rows := []storedNotificationArchiveCandidate{}
 	err = app.DB().NewQuery(`
 		SELECT [[id]],[[page_id]],[[target]] FROM {{leafen_notifications}}
-		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId}
+		WHERE +[[workspace_id]]={:workspaceId} AND +[[user_id]]={:userId}
 			AND [[archived_at]]=0 AND ` + notificationShownSQL("") + `
 			AND ` + notificationIDListSQL("ids") + `
 		ORDER BY [[id]]
@@ -244,7 +244,7 @@ func updateNotificationsArchived(
 	result, err := app.DB().NewQuery(`
 		UPDATE {{leafen_notifications}}
 		SET [[archived_at]]={:archivedAt},[[updated_at]]={:archivedAt}
-		WHERE [[workspace_id]]={:workspaceId} AND [[user_id]]={:userId}
+		WHERE +[[workspace_id]]={:workspaceId} AND +[[user_id]]={:userId}
 			AND [[archived_at]]=0 AND ` + notificationShownSQL("") + `
 			AND ` + notificationIDListSQL("ids") + `
 	`).Bind(params).Execute()

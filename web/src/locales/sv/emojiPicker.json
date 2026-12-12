@@ -93,7 +93,8 @@
       "or": "eller",
       "placeholder": "Klistra in en bildlänk…",
       "next": "Nästa",
-      "noImage": "Ingen bild hittades på den här länken."
+      "noImage": "Ingen bild hittades på den här länken.",
+      "pasteAnother": "Prova en annan länk med {{mod}}+V."
     },
     "pasteHint": "eller {{mod}}+V för att klistra in en bild eller länk",
     "pasteLinkHint": "Klistra in en bildlänk med {{mod}}+V",

@@ -23,12 +23,11 @@ const LOAD_MORE_REACH = 80;
 type PageFilter = "all" | "verified" | "archived";
 /** The database a relation's answers come from, by its source's name and icon. */
 export type FormReferenceTarget = { title: string; icon?: string; iconType?: string };
-// Which pages a relation's list reads, as Notion's (seen 2026-11-05).
+// Which pages a relation's list reads.
 const PAGE_FILTERS = [[undefined, "pageFilterActive"], ["all", "pageFilterAll"], ["verified", "pageFilterVerified"], ["archived", "pageFilterArchived"]] as const;
 
 /**
- * A form's relation or person answer as Notion's respondents see it (seen
- * 2026-11-04). Closed, a relation's field says "N개 선택됨" with the chosen
+ * A form's relation or person answer. Closed, a relation's field says "N개 선택됨" with the chosen
  * pages under it, each with ×, and a person's holds the chosen people. Opened,
  * a list lies over the field, or above it where there is no room: a relation's
  * has a "검색" line, then "페이지 선택" — or "N개 선택함" with the chosen

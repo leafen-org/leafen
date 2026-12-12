@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Fayl",
+      "insertLabel": "Fayl",
       "description": "Yuklash yoki havola orqali joylashtirish"
     },
     "child_database": {

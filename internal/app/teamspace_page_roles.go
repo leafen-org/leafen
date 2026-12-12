@@ -14,11 +14,10 @@ func teamspaceKeptRefusal(
 	if (kept == nil || input.Icon != kept.Icon) && !checkHeldIconFile(app, authority.Workspace.WorkspaceID, authority.Workspace.PrincipalID, input.Icon) {
 		return errTeamspaceIconNotHeld
 	}
-	// Anyone in the workspace may join an open teamspace, and Notion offers
-	// the rest of the workspace no "사용 권한 없음" there, opening one they
-	// have none in with the members' role (seen 2026-11-18 at 1440, two
-	// tabs); an open one kept so from before stays, so its other settings
-	// still change.
+	// Anyone in the workspace may join an open teamspace, so the rest of the
+	// workspace is offered no "사용 권한 없음" there, opening one they have
+	// none in with the members' role; an open one kept so from before stays,
+	// so its other settings still change.
 	if input.Access == teamspaceAccessOpen && !outside && (kept == nil || kept.Access != teamspaceAccessOpen || kept.OutsideAccess) {
 		return teamspaceRefused("openPageRole is none: the rest of the workspace, who may join an open teamspace, has a role in its pages")
 	}
@@ -36,18 +35,16 @@ func teamspaceKeptRefusal(
 			return err
 		}
 	}
-	// Notion offers the rest of the workspace no role over the members' and
-	// dims the members' roles under the rest's (seen 2026-11-18 at 1440 in
-	// two tabs, and once by another hand).
+	// The rest of the workspace is offered no role over the members', the
+	// members' roles under the rest's dimmed.
 	return teamspaceRefused("memberPageRole is %s, under the %s the rest of the workspace has: a teamspace's members have at least what anyone else has in its pages",
 		input.MemberPageRole, outsideRole)
 }
 
 // teamspaceMembersInvite is whether a teamspace's members may invite and
 // remove members: as its security tab says, and always in an open one, which
-// anyone may join, as Notion's fixed "모든 팀스페이스 멤버" there (seen
-// 2026-11-18 at 1440: open fixed, closed and private a choice, and opening
-// one sets it so).
+// anyone may join, fixed at "모든 팀스페이스 멤버" there (open fixed, closed
+// and private a choice, and opening one sets it so).
 func teamspaceMembersInvite(value storedTeamspace) bool {
 	return value.MembersCanInvite || value.Access == teamspaceAccessOpen
 }

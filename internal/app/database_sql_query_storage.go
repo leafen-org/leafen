@@ -337,9 +337,9 @@ func advanceDatabaseSQLSourceCapture(
 	return job, nil
 }
 
-// databaseSQLTimeLayout is a time as SQL reads it, to the second as Notion's
-// does (seen 2026-11-05 for createdTime, 2026-11-11 for a date's parts and a
-// created or edited time: "2026-11-21 01:00:00Z"), but as the wall-clock time
+// databaseSQLTimeLayout is a time as SQL reads it, to the second (a
+// createdTime, a date's parts and a created or edited time alike), but as
+// the wall-clock time
 // of the clock fetch gives it on (person_clock.go), without its offset:
 // "2026-11-21 10:00:00". SQLite's date() turns a time with an offset into
 // UTC's day, so a filter by the person's day missed what fell before 09:00
@@ -428,7 +428,7 @@ func projectDatabaseSQLSourceRows(
 			case graphValueTypeDate, graphValueTypeCreatedTime, graphValueTypeLastEditedTime:
 				value = databaseSQLTimeText(value, authority.clock())
 			case graphValueTypeCreatedBy, graphValueTypeLastEditedBy:
-				// As Notion's rows name them (notionPersonSQLPrefix).
+				// As the SQL rows name them (notionPersonSQLPrefix).
 				if address, named := value.(string); named {
 					value = notionPersonSQLPrefix + notionPersonReferenceID(address)
 				}

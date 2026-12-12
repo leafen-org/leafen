@@ -93,7 +93,7 @@
   "setupTitle": "Leafen-ə xoş gəlmisiniz",
   "setupBody": "Adınızı seçin, artıq içəridəsiniz. Burada ilk olduğunuz üçün bu Leafen-in idarəçisi sizsiniz.",
   "setupBodyCode": "Adınızı yazın, quraşdırma kodunu daxil edin və hazırsınız. Burada ilk olduğunuz üçün bu Leafen-in idarəçisi sizsiniz.",
-  "setupBackupsOff": "Planlı ehtiyat nüsxələri hələlik söndürülüb: daxil olduqdan sonra onları Parametrlər → Server → Ehtiyat nüsxələri bölməsindən aktivləşdirin.",
+  "setupBackupsOff": "Planlı ehtiyat nüsxələr hələlik söndürülüb: daxil olduqdan sonra onları Server idarəçiliyi → Ehtiyat nüsxələr bölməsindən yandırın.",
   "setupCode": "Quraşdırma kodu",
   "setupCodeRequired": "Quraşdırma kodunu daxil edin.",
   "setupCta": "Davam et",
@@ -107,6 +107,13 @@
   "passwordMismatch": "İki parol bir-birindən fərqlənir.",
   "changePasswordCta": "Parolu dəyiş və davam et",
   "signOutInstead": "Çıxış",
+  "authorizationFailed": {
+    "title": "Tətbiq qoşula bilmir",
+    "client": "Tətbiq müştəri ID-si göndərməyib və ya bu serverdə qeydiyyatdan keçməmiş ID göndərib. Tətbiqin tərtibatçısına xəbər verin.",
+    "redirect": "Tətbiqin qayıtmaq istədiyi ünvan çatışmır və ya bu tətbiq üçün qeydiyyatdan keçməmiş ünvandır. Tətbiqin tərtibatçısına xəbər verin.",
+    "capacity": "Bu serverdə hazırda daha bir agent tətbiqi üçün yer yoxdur. Sonra yenidən cəhd edin və ya server administratoruna müraciət edin.",
+    "cancel": "Ləğv et"
+  },
   "notionConsent": {
     "titlePending": "Tətbiq qoş",
     "title": "{{client}} tətbiqini qoş",
@@ -195,7 +202,7 @@
     "later": "Sonra",
     "open": "Aç"
   },
-  "serverAdminSeesAll": "Bu serverin administratorları serverdəki hər şeyi görə bilər.",
+  "serverAdminSeesAll": "Bu serverin idarəçiləri hesabları və istifadəçilərin necə daxil olduğunu idarə edir, bütün serveri ehtiyat nüsxələyir.",
   "deviceCodeTitle": "Kodla giriş",
   "deviceCodeHint": "Daxil olunmuş cihazda yan paneldə iş sahəsinin adını seçin → Kod və QR almaq üçün “Cihaz əlavə et”.",
   "deviceCodeNoDevice": "Daxil olunmuş cihaz yoxdur?",
@@ -406,6 +413,7 @@
   "setupRestoreManual": "Server növbəti dəfə işə düşəndə bərpa edilmiş məlumatlarla açılacaq. Serveri və ya tətbiqi bağlayıb yenidən açın. Yenidən işə düşəndə bu brauzer server sahibinin hesabı ilə daxil olacaq.",
   "setupRestoreManualApp": "Server növbəti dəfə işə düşəndə bərpa olunan məlumatlarla açılacaq. Tətbiqi bağlayıb yenidən açın. Qayıtdıqdan sonra bu tətbiq server sahibinin hesabı ilə daxil olacaq.",
   "setupRestoreClosed": "Bu server artıq qurulub. Daxil olun.",
+  "setupRestoreRefusedAtStart": "Ehtiyat nüsxə bərpa oluna bilmədi: server yenidən işə düşərkən bu versiya nüsxədəki məlumatları aça bilmədi, buna görə heç nə bərpa olunmadı. Başqa ehtiyat nüsxə seçin və ya bu serveri nüsxə olmadan qurun.",
   "setupRestoreFolderUnreadable": "Həmin qovluğu oxumaq mümkün olmadı. Tam yolu yoxlayın.",
   "setupRestoreFolderUnreadableContainer": "O qovluğu oxumaq mümkün olmadı. Bu server konteyner daxilində işlədiyi üçün bu kompüterin yolunu oxuya bilmir. Ehtiyat nüsxələr üçün qoşulmuş {{folder}} daxilində bir yol daxil edin.",
   "setupRestoreFolderUnreadableDevice": "Həmin qovluq oxuna bilmədi. Yenidən seçin.",

@@ -28,7 +28,7 @@ const COMMENT_RICHTEXT_BOUNDS = {
 export function richTextSpans(body: unknown): TextSpan[] {
   if (typeof body === "string") return body ? [{ text: body }] : [];
   const rich = (body as { rich?: TextSpan[] } | undefined)?.rich;
-  // A body stored as {"text": …} before the API kept to one shape reads as its text (2026-10-16).
+  // A body stored as {"text": …} before the API kept to one shape reads as its text.
   const text = (body as { text?: unknown } | null | undefined)?.text;
   if (!Array.isArray(rich) && typeof text === "string") return text ? [{ text }] : [];
   return Array.isArray(rich)
@@ -37,7 +37,7 @@ export function richTextSpans(body: unknown): TextSpan[] {
 }
 
 /**
- * A thread begun by a reaction to text, as Notion's toolbar reaction: its
+ * A thread begun by a reaction to text: its
  * first comment has no text, mention, attachment or suggestion.
  */
 export function isReactionThread(comment: NativeComment) {
@@ -73,9 +73,7 @@ function formattedCommentHtml(span: TextSpan) {
 }
 
 /**
- * A comment's text with its formatting, links and mentions, as Notion's
- * comments keep them (2026-10-14: comments a migration brought kept only
- * their words).
+ * A comment's text with its formatting, links and mentions.
  */
 export function renderCommentRichText(spans: TextSpan[]): ReactNode {
   // A person mention reads with the person's name now (its card redraws as names change).
@@ -93,9 +91,8 @@ export function renderCommentRichText(spans: TextSpan[]): ReactNode {
       );
     }
     // A person reads as the body's mention does — grey, its "@" lighter, no
-    // chip — as Notion's posted comments (seen 2026-10-27), and resting on it
-    // shows their card (PersonHoverCard), with no tip of its own (seen
-    // 2026-11-11); copied, it is its words (copyCommentText).
+    // chip, and resting on it
+    // shows their card (PersonHoverCard), with no tip of its own; copied, it is its words (copyCommentText).
     if (span.mention === "person" && span.userId?.trim()) {
       const userId = span.userId.trim();
       return (
@@ -112,8 +109,7 @@ export function renderCommentRichText(spans: TextSpan[]): ReactNode {
 }
 
 /**
- * A quote longer than fifty characters is cut there with "…", as Notion's
- * (seen 2026-11-09): characters are code points, an emoji one, and the line
+ * A quote longer than fifty characters is cut there with "…": characters are code points, an emoji one, and the line
  * between the blocks of words chosen across blocks one. Words chosen where a
  * mention was closed to their writer quote its marks (comment_text_anchor_readers.go),
  * which read as such a mention reads: "사용 권한 없음".
@@ -121,13 +117,13 @@ export function renderCommentRichText(spans: TextSpan[]): ReactNode {
 const QUOTE_LENGTH = 50;
 
 export function quoteText(body: unknown, { words = false }: {
-  /** The words alone, without a property's name: as a page's updates show them (Notion's, seen 2026-11-12). */
+  /** The words alone, without a property's name: as a page's updates show them. */
   words?: boolean;
 } = {}): string {
   const anchor = body as { quote?: unknown; propertyName?: unknown } | undefined;
   const quote = typeof anchor?.quote === "string" ? lineWithClosedMentions(anchor.quote).trim() : "";
   // A thread on a database page's property quotes the property and the
-  // value it was left on, as Notion's ("Notes: Probe note", seen 2026-10-01).
+  // value it was left on.
   const property = !words && commentPropertyId(body) && typeof anchor?.propertyName === "string" ? anchor.propertyName.trim() : "";
   const text = property && quote ? `${property}: ${quote}` : property || quote;
   const characters = Array.from(text);
@@ -155,8 +151,7 @@ function quoteMentionPlaces(body: unknown, quote: string): QuoteMentionPlace[] {
 /**
  * A quote as spans, its page and database mentions as mentions — the
  * server says where they lie in it as its reader reads it (the body's
- * quoteMentions) — so it draws them as Notion's quote does (seen 2026-12-05
- * in Chrome at 1440, two tabs): the page's icon and its name now, followed
+ * quoteMentions) — so it draws them: the page's icon and its name now, followed
  * when it is renamed, pressed to open it; one closed to the reader as "사용
  * 권한 없음". Its words are cut as quoteText cuts them, a mention counted by
  * the name it shows.
@@ -231,7 +226,7 @@ export function editedCommentSpans(draft: readonly TextSpan[], shown: readonly T
   return JSON.stringify(next) === JSON.stringify(sentCommentSpans(shown)) ? false : next;
 }
 
-/** An edited comment keeps its formatting and mentions, as Notion's (seen 2026-10-15). */
+/** An edited comment keeps its formatting and mentions. */
 /**
  * A stored body's parts the API takes again — comment-wire's CommentBody —
  * with its text as runs: a body of another shape keeps its text and nothing
@@ -255,15 +250,14 @@ export function editedCommentBody(comment: NativeComment, spans: readonly TextSp
   return { ...keptCommentBody(comment.body), rich: sentCommentSpans(spans) as CommentBody["rich"] };
 }
 
-/** When a comment was made, as Notion writes it by the writer's name. */
+/** When a comment was made. */
 export function timeLabel(value?: string) {
   return shortAgoLabel(value);
 }
 
 /**
  * The name a comment a connection wrote through the Notion API shows instead
- * of its person, as Notion's screen shows an integration's comment (seen
- * 2026-11-12): the integration's name, or the custom name it asked for with
+ * of its person: the integration's name, or the custom name it asked for with
  * the integration named beside it ("알림봇 (〈연결〉에서 제공)"), on the
  * integration's face; "" for a person's, and for one it asked to show as its
  * person's. The server keeps how it was written (the body's "notion" part).
@@ -298,9 +292,9 @@ function connectionAuthorName(shown: ReturnType<typeof connectionWritingOf>) {
 
 /**
  * Who a notice a connection's comment made came from, named and drawn as
- * the comment's header (commentConnectionAuthor, commentAuthorFace): Notion's
+ * the comment's header (commentConnectionAuthor, commentAuthorFace): the
  * inbox names an integration's mention by the integration on its rounded
- * square (seen 2026-11-12). The server reads it from the comment; null for
+ * square. The server reads it from the comment; null for
  * a person's notice.
  */
 export function noticeConnectionAuthor(actorConnection: ConnectionWritingParts | null | undefined) {
@@ -311,8 +305,7 @@ export function noticeConnectionAuthor(actorConnection: ConnectionWritingParts |
 /**
  * How a comment's writer is drawn: its person's face, which opens their card,
  * or a connection's (commentConnectionAuthor) — the connection's first letter
- * on a rounded square, a custom name's too, with no card, as Notion draws an
- * integration's comment. Spread after the shown name: a connection's face
+ * on a rounded square, a custom name's too, with no card. Spread after the shown name: a connection's face
  * names the connection.
  */
 export function commentAuthorFace(comment: NativeComment, profiles: Readonly<Record<string, CommentActorProfile>>) {
@@ -329,7 +322,7 @@ export function authorLabel(
 ) {
   const connection = commentConnectionAuthor(comment);
   if (connection) return connection;
-  // Their own comment names them, as Notion's does, before its profile comes.
+  // Their own comment names them, before its profile comes.
   if (comment.authorId === userId) {
     return profiles[comment.authorId]?.displayName?.trim() || personName(comment.authorId)
       || i18next.t("peopleDirectory:you");

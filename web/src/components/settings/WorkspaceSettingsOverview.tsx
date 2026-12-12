@@ -1,4 +1,4 @@
-import { FormEvent, Suspense, useId, useRef, useState } from "react";
+import { Suspense, useId, useRef, useState } from "react";
 import { writeUncertainMark } from "@/lib/settingsErrors";
 import { lazyScreen } from "@/lib/lazyScreen";
 import { useTranslation } from "react-i18next";
@@ -8,14 +8,9 @@ import { PageIconPicker } from "@/components/page/PageIconPicker";
 import { keptIconPicture, keptIconUploadTarget } from "@/components/teamspace/KeptIconGlyph";
 import { keyCameLast } from "@/lib/lastPress";
 import type { Session, Workspace } from "@/types";
-import { api } from "@/api";
-import {
-  normalizeWorkspaceSlug,
-  workspaceDeletionDeletedRecords,
-  workspaceDeletionPhaseKey,
-  workspaceUrlPrefix,
-} from "./workspaceSettingsOverviewModel";
+import { normalizeWorkspaceSlug, workspaceUrlPrefix } from "./workspaceSettingsOverviewModel";
 import { WorkspaceAllowedEmailDomains } from "./WorkspaceAllowedEmailDomains";
+import { WorkspaceEmailDigestSettings } from "./WorkspaceEmailDigestSettings";
 import { WorkspaceLandingPage } from "./WorkspaceLandingPage";
 import { WorkspaceMoveSetting } from "./WorkspaceMoveSetting";
 import { WorkspacePageViewAnalytics } from "./WorkspacePageViewAnalytics";
@@ -23,10 +18,7 @@ import { WorkspacePeopleProfileSettings } from "./WorkspacePeopleProfileSettings
 import { WorkspacePeopleCsvExport } from "./WorkspacePeopleCsvExport";
 import { styles } from "./workspaceSettingsOverviewStyles";
 import general from "./WorkspaceGeneral.module.css";
-import cardStyles from "@/components/account/AccountCardDialog.module.css";
-import deletionStyles from "@/components/account/AccountDeletion.module.css";
-import { AccountSecurityDialog } from "@/components/account/AccountSecurityDialog";
-import { Copy, WarningCircleIcon } from "@/icons/leafen";
+import { Copy } from "@/icons/leafen";
 import { IconTipButton } from "@/components/IconTipButton";
 import { copyText } from "@/lib/copyText";
 import { useOptionalProductToast } from "@/lib/productToast";
@@ -35,6 +27,10 @@ import { workspaceMembershipBounds } from "@/workspaceMembershipWire.generated";
 import { useWorkspaceSettingsOverview } from "./useWorkspaceSettingsOverview";
 import { useSettingsUnsaved, type SettingsSaveWords } from "./settingsUnsaved";
 import { fieldEnter, imeComposing } from "@/lib/fieldKeyBoundary";
+import { useSidebarLayout } from "@/components/shell/AppShell";
+import { WorkspaceDeleteRow } from "./WorkspaceDeleteRow";
+import { WorkspaceLeaveRow } from "./WorkspaceLeaveRow";
+import { GuideInlineLink } from "@/components/GuideHelp";
 
 const WorkspaceExportDialog = lazyScreen(() =>
   import("@/components/WorkspaceExportDialog").then(({ WorkspaceExportDialog }) => ({
@@ -57,6 +53,8 @@ export function WorkspaceSettingsOverview({
   onWorkspaceChange,
   onWorkspaceDeleted,
   onOpenPage,
+  onNavigate,
+  onWorkspaceRefresh,
 }: {
   session: Session;
   workspace: Workspace;
@@ -66,6 +64,9 @@ export function WorkspaceSettingsOverview({
   onWorkspaceDeleted: (workspaceId: string) => void | Promise<void>;
   /** Leaves the settings for a page, as a landing page just made opens. */
   onOpenPage?: (pageId: string) => void;
+  /** Closes the settings window on another of the app's addresses. */
+  onNavigate?: (path: string) => void;
+  onWorkspaceRefresh: () => Promise<void>;
 }) {
   const { t } = useTranslation("workspaceSettingsDialog");
   const [iconPickerOpen, setIconPickerOpen] = useState(false);
@@ -76,14 +77,9 @@ export function WorkspaceSettingsOverview({
   const domainStatusId = useId();
   const iconLabelId = useId();
   const nameId = useId();
-  const deleteConfirmId = useId();
-  // The deletion window holds the workspace it was opened for from the name
-  // typed to the end, though the settings move to another as it starts
-  // (2026-11-11: it named the next workspace, and a failure left it open
-  // asking to delete that one).
-  const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
   const urlId = useId();
-  const deleteWorkspaceSectionId = useId();
+  // A phone has 위험 구역 on its long screen (SettingsPhoneScreen.tsx).
+  const { phone } = useSidebarLayout(true);
   const overview = useWorkspaceSettingsOverview({
     session,
     workspace,
@@ -94,53 +90,24 @@ export function WorkspaceSettingsOverview({
     message: t,
   });
   // A name typed and not saved stays in its field until saved from its button
-  // (not by Enter or leaving the field, as Notion's); closing the settings
-  // asks whether to save it first, as Notion's does, and so does moving to
-  // another section, which drops the field (Notion's not seen there).
+  // (not by Enter or leaving the field); closing the settings
+  // asks whether to save it first, and so does moving to
+  // another section, which drops the field.
   const nameUnsaved = canManageWorkspace && overview.name.trim() !== "" && overview.name !== workspace.name;
   useSettingsUnsaved(nameUnsaved, undefined, undefined, { words: NAME_SAVE_WORDS, run: overview.saveName });
-  // The workspace's address is saved the same way, from its own button, as
-  // Notion changes a workspace's domain only from its "변경 사항 저장", which
-  // stays dimmed until the address differs (seen 2026-12-01 in Chrome, two
-  // tabs at different times); Enter presses that button rather than saving
+  // The workspace's address is saved the same way, from its own button, its
+  // "변경 사항 저장", which
+  // stays dimmed until the address differs; Enter presses that button rather than saving
   // out of sight, and leaving the field keeps what was typed.
   const domainUnsaved = canManageWorkspace && !overview.domainBusy
     && normalizeWorkspaceSlug(overview.domain) !== (workspace.domain ?? "");
   useSettingsUnsaved(domainUnsaved, undefined, undefined, { words: URL_SAVE_WORDS, run: overview.saveDomain });
-  // A legal hold that would refuse the deletion, said as the window opens
-  // rather than after the name is typed (2026-11-06).
-  const [deleteHeld, setDeleteHeld] = useState(false);
-  const openDelete = () => {
-    overview.setDeleteWorkspaceConfirm("");
-    overview.setDeleteWorkspaceError("");
-    setDeleteHeld(false);
-    setDeleteTarget({ id: workspace.id, name: workspace.name });
-    api.readWorkspaceDeletionPreview(session, workspace.id).then((preview) => setDeleteHeld(preview.legalHold), () => undefined);
-  };
-  const activeDeletion = overview.workspaceDeletion?.workspaceId === workspace.id
-    ? overview.workspaceDeletion
-    : undefined;
-  const targetDeletion = deleteTarget && overview.workspaceDeletion?.workspaceId === deleteTarget.id
-    ? overview.workspaceDeletion
-    : undefined;
-  const closeDelete = () => setDeleteTarget(null);
-  // The window stays, busy, until the server takes the deletion, and says why
-  // if that fails (its button then goes on with that workspace); once taken
-  // the person leaves the workspace and the window with the settings, as
-  // Notion's, while the rest of the deletion goes on quietly
-  // (useWorkspaceSettingsOverview).
-  const deleteWindowShown = Boolean(deleteTarget) && targetDeletion?.status !== "completed";
-  const deletionPaused = targetDeletion?.status === "retryable";
-  const workspaceDeletionRunning = activeDeletion?.status === "deleting";
-  const workspaceDeletionCanResume = activeDeletion?.status === "retryable";
   const workspaceUrlPrefixValue = workspaceUrlPrefix();
 
   // Closed, the icon picker gives its button the keys back. Escape on one
   // pressed open leaves the page's body focused with no ring, a typed letter
-  // landing nowhere, as Notion's (설정 › 일반 › 아이콘, measured twice on
-  // 2026-11-15 in Chrome 1440 in different tabs, the screen and one typed
-  // letter after the key, no script before it); opened from the keys, Escape
-  // still gives its button the keys back (Notion's not measured there).
+  // landing nowhere; opened from the keys, Escape
+  // still gives its button the keys back.
   const iconOpenedByKey = useRef(false);
   function closeIconPicker(restore = true) {
     setIconPickerOpen(false);
@@ -148,22 +115,18 @@ export function WorkspaceSettingsOverview({
   }
   const escapeIconPicker = () => closeIconPicker(iconOpenedByKey.current);
 
-  function submitDeleteWorkspace(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void (targetDeletion?.status === "retryable" ? overview.resumeWorkspaceDeletion() : overview.submitDeleteWorkspace());
-  }
-
-  // In Notion's groups (seen 2026-10-11, 사람 2026-10-12): 워크스페이스 설정 ·
+  // In these groups: 워크스페이스 설정 ·
   // 허용된 이메일 도메인 · 내보내기 · 애널리틱스 · 사람 · 위험 구역 · 워크스페이스 ID.
   // A save that failed is told under its own control, not above the section:
-  // a box there moved what was pressed (2026-11-06).
+  // a box there moved what was pressed.
   const failure = (at: "name" | "icon" | "landing") => overview.workspaceError && overview.workspaceErrorAt === at
     ? <div className={general.message} data-tone="error" role="alert" {...writeUncertainMark(overview.workspaceError)}>{overview.workspaceError}</div> : null;
+  const exportWords = t("exportWorkspaceContentDesc", { workspace: workspace.name || t("untitledWorkspace") });
   return (
     <>
       <section id="workspace" className={styles.section} aria-labelledby={workspaceSectionId}>
         <div id={workspaceSectionId} className={styles.sectionTitle}>{t("workspaceSectionTitle")}</div>
-        {/* Notion's name, then its icon, each over its words and above its control (seen 2026-10-30). */}
+        {/* The name, then its icon, each over its words and above its control. */}
         <div className={general.stacked}>
           <label htmlFor={nameId}>{t("workspaceNameField")}</label>
           <p>{t("workspaceNameHint", { count: workspaceMembershipBounds.creationNameRunes })}</p>
@@ -175,7 +138,7 @@ export function WorkspaceSettingsOverview({
               disabled={!canManageWorkspace}
               onChange={(event) => overview.setName(event.target.value)}
             />
-            {/* Saved only from here, not by Enter or leaving the field, as Notion's (nameUnsaved). */}
+            {/* Saved only from here, not by Enter or leaving the field (nameUnsaved). */}
             {canManageWorkspace && overview.name.trim() && overview.name !== workspace.name
               ? <button type="button" className={general.boxSave} onClick={() => void overview.saveName()}>{t("saveName")}</button> : null}
           </div>
@@ -270,6 +233,15 @@ export function WorkspaceSettingsOverview({
         {failure("landing")}
       </section>
 
+      {/* Whether its members get its digest emails, between its own settings and its allowed
+          domains. */}
+      {canManageWorkspace ? (
+        <section className={styles.section} aria-label={t("emailDigestsSectionTitle")}>
+          <div className={styles.sectionTitle}>{t("emailDigestsSectionTitle")}</div>
+          <WorkspaceEmailDigestSettings session={session} workspace={workspace} />
+        </section>
+      ) : null}
+
       {canManageWorkspace ? (
         <section className={styles.section} aria-label={t("allowedEmailDomainsTitle")}>
           <div className={styles.sectionTitle}>{t("allowedEmailDomainsTitle")}</div>
@@ -277,18 +249,17 @@ export function WorkspaceSettingsOverview({
         </section>
       ) : null}
 
-      {/* The workspace's content exports from here, as in Notion's
-          "일반" (seen 2026-10-02), then its members and guests as CSV
-          (2026-10-11); only its owner exports them. Its button reads
-          "내보내기", the name of the window it opens, as Notion's
-          (2026-11-06). */}
+      {/* The workspace's content exports from here, in
+          "일반", then its members and guests as CSV;
+          only its owner exports them. Its button reads
+          "내보내기", the name of the window it opens. */}
       {canManageWorkspace ? (
         <section className={styles.section} aria-label={t("exportTitle")} data-workspace-export>
           <div className={styles.sectionTitle}>{t("exportTitle")}</div>
           <div className={styles.securityRow}>
             <div className={styles.securityInstruction}>
               <strong>{t("exportWorkspaceContent")}</strong>
-              <span>{t("exportWorkspaceContentDesc", { workspace: workspace.name || t("untitledWorkspace") })}</span>
+              <span>{exportWords}<GuideInlineLink place="exporting" after={exportWords} /></span>
             </div>
             <button
               ref={exportButtonRef}
@@ -333,78 +304,16 @@ export function WorkspaceSettingsOverview({
         </section>
       ) : null}
 
-      <section className={styles.section} aria-label={t("dangerZoneTitle")}>
-        <div className={styles.sectionTitle}>{t("dangerZoneTitle")}</div>
-        {/* Notion's row (seen 2026-10-30): its name and words, and a red-tinted
-            button that opens the card where the workspace's name confirms it.
-            Notion asks first why, for its own team; Leafen runs no service to
-            hear it (2026-10-19). A deletion under way shows here instead. */}
-        <div className={styles.securityRow} aria-labelledby={deleteWorkspaceSectionId} data-workspace-danger>
-          <div className={styles.securityInstruction}>
-            <strong id={deleteWorkspaceSectionId}>{t("deleteWorkspace")}</strong>
-            <span>{t("deleteWorkspaceDesc")}</span>
-          </div>
-          {activeDeletion ? (
-            <div className={styles.deletionProgress} role="status" aria-label={t("deleteWorkspaceProgressAria")} aria-live="polite">
-              <div className={styles.deletionProgressCopy}>
-                <strong>{workspaceDeletionCanResume ? t("deletionPaused") : t("deletingWorkspaceTitle")}</strong>
-                <span>{activeDeletion.error ?? t(workspaceDeletionPhaseKey(activeDeletion.result?.phase))}</span>
-              </div>
-              <span className={styles.deletionProgressCount}>
-                {t("deletedRecordsCount", { count: workspaceDeletionDeletedRecords(activeDeletion.result) })}
-              </span>
-              {workspaceDeletionRunning ? <progress aria-label={t("deletingWorkspaceTitle")} /> : null}
-              {workspaceDeletionCanResume ? (
-                <button type="button" className={general.danger} disabled={overview.deleteWorkspaceBusy}
-                  onClick={() => void overview.resumeWorkspaceDeletion()}>{t("resumeWorkspaceDeletion")}</button>
-              ) : null}
-            </div>
-          ) : (
-            <button type="button" className={general.danger} disabled={!overview.canDeleteWorkspace}
-              onClick={openDelete}>
-              {t("deleteWorkspace")}
-            </button>
-          )}
-        </div>
-        {!overview.canDeleteWorkspace && !activeDeletion ? (
-          <div className={general.message}>{workspaces.length <= 1 ? t("needAnotherWorkspace") : t("onlyAdminsDelete")}</div>
-        ) : null}
-        {deleteWindowShown && deleteTarget ? (
-          <AccountSecurityDialog title={t("deleteWorkspaceCardTitle")} busy={overview.deleteWorkspaceBusy} onClose={closeDelete}
-            card={{ mark: <WarningCircleIcon size="card" />, tone: "danger", width: 420, words: t("deleteWorkspaceCardWords", { workspace: deleteTarget.name || t("untitledWorkspace") }) }}>
-            <form onSubmit={submitDeleteWorkspace}>
-              {/* Said where the name would go, as the account deletion window says its blockers. */}
-              {deleteHeld ? <p className={deletionStyles.blocked} role="alert" data-workspace-delete-held>{t("settingsErrors:backend.legalHoldKeeps")}</p> : null}
-              {deleteHeld || targetDeletion ? null : <div className={general.confirm}>
-                <label htmlFor={deleteConfirmId}>{t("deleteWorkspaceConfirmLabel")}</label>
-                <input
-                  id={deleteConfirmId}
-                  className={cardStyles.field}
-                  data-look="boxed"
-                  value={overview.deleteWorkspaceConfirm}
-                  autoComplete="off"
-                  spellCheck={false}
-                  placeholder={deleteTarget.name}
-                  disabled={overview.deleteWorkspaceBusy}
-                  onChange={(event) => {
-                    overview.setDeleteWorkspaceConfirm(event.target.value);
-                    if (overview.deleteWorkspaceError) overview.setDeleteWorkspaceError("");
-                  }}
-                />
-              </div>}
-              {(targetDeletion?.error ?? overview.deleteWorkspaceError) ? <p className={cardStyles.error} role="alert">{targetDeletion?.error ?? overview.deleteWorkspaceError}</p> : null}
-              <div className={`${cardStyles.stack} ${cardStyles.confirmStack}`}>
-                <button type="submit" className={cardStyles.wide} data-kind="danger"
-                  disabled={overview.deleteWorkspaceBusy || deleteHeld || (!deletionPaused && !overview.deleteWorkspaceConfirmMatches)}>
-                  {overview.deleteWorkspaceBusy ? t("deleting") : deletionPaused ? t("resumeWorkspaceDeletion") : t("deleteWorkspaceCardConfirm")}
-                </button>
-                <button type="button" className={cardStyles.wide} data-kind="cancel" disabled={overview.deleteWorkspaceBusy}
-                  onClick={closeDelete}>{t("common:actions.cancel")}</button>
-              </div>
-            </form>
-          </AccountSecurityDialog>
-        ) : null}
-      </section>
+      {/* An owner leaves here as a member does, above deleting it: one of
+          several owners goes; the only one is told another must be made
+          owner first (WorkspaceLeaveRow). */}
+      {phone ? null : (
+        <section className={styles.section} aria-label={t("dangerZoneTitle")}>
+          <div className={styles.sectionTitle}>{t("dangerZoneTitle")}</div>
+          <WorkspaceLeaveRow session={session} workspace={workspace} onNavigate={onNavigate} onWorkspaceRefresh={onWorkspaceRefresh} />
+          <WorkspaceDeleteRow session={session} workspace={workspace} workspaces={workspaces} overview={overview} />
+        </section>
+      )}
 
       <WorkspaceIdSection workspaceId={workspace.id} />
     </>
@@ -412,9 +321,9 @@ export function WorkspaceSettingsOverview({
 }
 
 /**
- * The workspace's ID, the end of 일반 for everyone, as Notion's (seen 2026-11-21 in the business trial):
- * one line — "워크스페이스 ID" for its owner, "ID" for a member — with the ID and a button that copies it,
- * whose tip asks to click; a copy is told in a toast, as Notion's "워크스페이스 ID 클립보드에 복사됨".
+ * The workspace's ID, the end of 일반 for everyone:
+ * one line — "워크스페이스 ID" for its owner and a guest, "ID" for a member — with the ID and a button that copies it,
+ * whose tip asks to click; a copy is told in a toast.
  */
 export function WorkspaceIdSection({ workspaceId, member = false }: { workspaceId: string; member?: boolean }) {
   const { t } = useTranslation("workspaceSettingsDialog");

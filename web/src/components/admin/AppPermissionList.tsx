@@ -74,6 +74,27 @@ function PermissionGroup({ group, permissions, added, folds, t, language }: {
   );
 }
 
+/** What another version of an app no longer does (permissionChanges), struck through under its title. */
+export function AppDroppedPermissions({ permissions, t, language }: {
+  permissions: readonly AppPermission[];
+  t: Translate;
+  language: string;
+}) {
+  if (!permissions.length) return null;
+  return (
+    <>
+      <div className={styles.permissionsTitle}>{t("apps.review.permissionsDropped")}</div>
+      <ul className={styles.permissions} data-app-permissions-dropped>
+        {permissions.map((permission, index) => (
+          <li key={`${permission.kind}-${index}`} className={reviewStyles.dropped} data-app-permission={permission.kind}>
+            {permissionText(permission, t, language)}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 /** What an app can do, by what it is about, without alarm: reading it is the point, not being warned off. */
 export function AppPermissionList({ permissions, added, t, language, ref }: {
   permissions: readonly AppPermission[];

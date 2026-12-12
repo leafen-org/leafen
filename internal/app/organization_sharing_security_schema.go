@@ -18,8 +18,7 @@ func ensureOrganizationSharingSecurityPolicy(app core.App, organizationID string
 	// Every setting starts as defaultSharingSecurityPolicy says, which is its
 	// column's default but for the two request settings: their columns keep
 	// the narrower value ('owners', 'none') the organizations made before
-	// Leafen took Notion's paid defaults still hold, so a new organization
-	// names its own here.
+	// these defaults still hold, so a new organization names its own here.
 	defaults := defaultSharingSecurityPolicy(organizationID)
 	if _, err := app.DB().NewQuery(`
 		INSERT INTO {{leafen_organization_sharing_security_policies}}

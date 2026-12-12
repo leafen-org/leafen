@@ -50,10 +50,10 @@
   "notionSteps": {
     "title": "In Notion",
     "items": [
-      "Öffne app.notion.com/developers/connections („Developer connections“ in den Entwicklertools von Notion) und melde dich bei Notion an, wenn du dazu aufgefordert wirst.",
-      "Wenn die Liste bereits eine Verbindung enthält, die du früher für Leafen erstellt hast, öffne diese, statt eine neue anzulegen (eine nicht mehr verwendete Verbindung kannst du auf ihrer Seite unter „Gefahrenzone“ löschen). Klicke andernfalls auf „Neue Verbindung“, gib unter „Verbindungsname“ einen Namen wie Leafen ein, behalte bei „Authentifizierungsmethode“ die Auswahl „API-Token“ bei, wähle – falls gefragt – den zu verschiebenden Workspace aus und klicke auf „Verbindung erstellen“. Mit dem Erstellen einer Verbindung stimmst du den Entwicklerbedingungen von Notion zu.",
-      "Öffne auf der Seite der Verbindung „Inhaltszugriff“, klicke auf „Zugriff bearbeiten“, wähle die obersten Seiten aus, die verschoben werden sollen, und klicke auf „Speichern“. Die darunter liegenden Seiten kommen mit.",
-      "Gehe zurück zu „Konfiguration“ und setze unter „Funktionen“ die Häkchen bei „Inhalt lesen“ und „Kommentare lesen“ (ohne „Kommentare lesen“ werden keine Kommentare übernommen). Leafen liest nur, daher können „Inhalt aktualisieren“, „Inhalt einfügen“ und „Kommentare einfügen“ ausgeschaltet bleiben. Wähle unter „Benutzerfunktionen“ die Option „Benutzerinformationen einschließlich E-Mail-Adressen lesen“ (damit Notion-Personen über die E-Mail-Adresse mit Leafen-Mitgliedern abgeglichen und eingeladen werden können). Kopiere anschließend das Token (ntn_…) mit dem Kopier-Button neben „API-Token“."
+      "Öffne app.notion.com/developers/connections („Developer connections“ in den Entwicklertools von Notion) und melde dich bei Notion an, wenn es danach fragt.",
+      "Wenn die Liste schon eine Verbindung enthält, die du früher für Leafen erstellt hast, öffne sie, statt eine neue zu erstellen (eine nicht mehr genutzte lässt sich auf ihrer Seite in der „Gefahrenzone“ löschen). Klicke sonst auf „Neue Verbindung“, gib unter „Verbindungsname“ einen Namen wie Leafen ein, lass unter „Authentifizierungsmethode“ „API-Token“ stehen, wähle den zu verschiebenden Workspace, wenn danach gefragt wird, und klicke auf „Verbindung erstellen“. Mit dem Erstellen einer Verbindung stimmst du den Entwicklerbedingungen von Notion zu.",
+      "Öffne auf der Seite der Verbindung „Inhaltszugriff“ und klicke auf „Zugriff bearbeiten“. Im geöffneten Fenster stehen Seiten in Gruppen (deine Teamspaces, mit dir geteilte Seiten, deine privaten Seiten): Öffne jede Gruppe, hake die obersten Seiten zum Verschieben an und klicke auf „Speichern“. Seiten darunter kommen mit.",
+      "Gehe zurück zu „Konfiguration“ und hake unter „Funktionen“ „Inhalt lesen“ und „Kommentare lesen“ an (ohne „Kommentare lesen“ kommen keine Kommentare). Leafen liest nur, daher können „Inhalt aktualisieren“, „Inhalt einfügen“ und „Kommentare einfügen“ aus bleiben. Wähle unter „Benutzerfunktionen“ „Benutzerinformationen einschließlich E-Mail-Adressen lesen“ (so werden Notion-Personen über die E-Mail-Adresse Leafen-Mitgliedern zugeordnet und können eingeladen werden). Kopiere dann den Token (ntn_…) mit der Kopierschaltfläche neben „API-Token“."
     ],
     "token": "Füge das Token dann unten in das Feld „Notion-API-Token“ ein."
   },
@@ -96,7 +96,7 @@
     "back": "Zurück",
     "next": "Fortfahren",
     "needCredentialHint": "Gib ein Notion-Token ein oder wähle eine gespeicherte Verbindung aus, um fortzufahren.",
-    "serverRunningHint": "Du kannst dieses Fenster schließen. Der Import läuft weiter und erscheint unter „Abgeschlossen“.",
+    "serverRunningHint": "Du kannst dieses Fenster schließen. Der Import läuft weiter, und dein Posteingang erfährt, wenn er endet oder stoppt.",
     "serverRunnerStatus": "Leafen verarbeitet diesen Import auf dem Server. Der Import wird nicht angehalten, wenn du diesen Tab schließt oder neu lädst.",
     "chooseRoots": "Auswählen, was verschoben wird"
   },
@@ -163,6 +163,9 @@
     "propertySummary_other": "{{count}} Notion-Datenbankeigenschaften wurden nicht vollständig importiert.",
     "viewSummary_one": "{{count}} Notion-Datenbankansicht wurde nicht vollständig importiert.",
     "viewSummary_other": "{{count}} Notion-Datenbankansichten wurden nicht vollständig importiert.",
+    "viewDatabasesSummary_one": "Die Ansichten von {{count}} Notion-Datenbank wurden nicht vollständig importiert.",
+    "viewDatabasesSummary_other": "Die Ansichten von {{count}} Notion-Datenbanken wurden nicht vollständig importiert.",
+    "viewMixedSummary": "Einige Ansichten von Notion-Datenbanken wurden nicht vollständig importiert.",
     "hint": "Vergleiche diese Seiten mit den Notion-Originalen, bevor du in Notion etwas löschst.",
     "toolSummary_one": "{{count}} Block wurde nicht vollständig importiert.",
     "toolSummary_other": "{{count}} Blöcke wurden nicht vollständig importiert.",
@@ -170,6 +173,9 @@
     "toolPropertySummary_other": "{{count}} Datenbankeigenschaften wurden nicht vollständig importiert.",
     "toolViewSummary_one": "{{count}} Datenbankansicht wurde nicht vollständig importiert.",
     "toolViewSummary_other": "{{count}} Datenbankansichten wurden nicht vollständig importiert.",
+    "toolViewDatabasesSummary_one": "Die Ansichten von {{count}} Datenbank wurden nicht vollständig importiert.",
+    "toolViewDatabasesSummary_other": "Die Ansichten von {{count}} Datenbanken wurden nicht vollständig importiert.",
+    "toolViewMixedSummary": "Einige Ansichten von Datenbanken wurden nicht vollständig importiert.",
     "toolInReport": "Der Importbericht listet die Seiten auf. Bevor du in {{name}} etwas löschst, vergleiche sie mit dem Original.",
     "toolHint": "Vergleiche diese Seiten mit den {{name}}-Originalen, bevor du in {{name}} etwas löschst.",
     "untitledPage": "Unbenannte Seite",
@@ -311,6 +317,8 @@
       "templateUnnamed": "Vorlage",
       "why": {
         "unsupported_block_type": "ein Blocktyp, den Leafen nicht hat, weggelassen",
+        "block_not_given": "ein Block, dessen Inhalt Notion Verbindungen nicht weitergibt – weggelassen",
+        "block_not_given_remake": "weggelassen, weil Notion Verbindungen seinen Inhalt nicht weitergibt; erstelle ihn mit dem entsprechenden Block von Leafen neu",
         "block_content_invalid": "konnte nicht gelesen oder übernommen werden, weggelassen",
         "block_setting_omitted": "kam ohne eine Einstellung wie Icon oder Farbe",
         "title_shortened": "der Titel war zu lang, deshalb wurde das Ende abgeschnitten",
@@ -399,6 +407,9 @@
     "moveTitle": "Leafen-Datei hierher holen",
     "moveRefused": "Die Leafen-Datei konnte nicht gelesen werden. Exportiere sie erneut aus Leafen und versuche es noch einmal.",
     "moveRefusedWhy": "Die Leafen-Datei konnte nicht gelesen werden – {{detail}}. Exportiere sie erneut aus Leafen und versuche es noch einmal.",
+    "notLeafenFile": "Diese ZIP-Datei ist keine Leafen-Datei. Wenn eine andere App sie exportiert hat, lege sie oben unter Import in „{{box}}“ ab.",
+    "fileDamaged": "Die Leafen-Datei ist beschädigt oder wurde von einem anderen Programm erneut gezippt und konnte deshalb nicht gelesen werden. Wähle die Datei so aus, wie Leafen sie exportiert hat, oder exportiere sie erneut aus Leafen.",
+    "fileStopped": "Leafen hat beim Importieren dieser Datei gestoppt. Versuche es erneut.",
     "moveEarlierFailed": "Was zuvor aus Leafen-Dateien importiert wurde, konnte nicht geladen werden",
     "newWorkspace": "Neuen Workspace erstellen",
     "sourceName": "Leafen-Datei",
@@ -455,6 +466,8 @@
   },
   "tabs": {
     "browse": "Entdecken",
+    "running_one": "{{count}} in Bearbeitung",
+    "running_other": "{{count}} in Bearbeitung",
     "completed": "Abgeschlossen"
   },
   "browse": {
@@ -525,6 +538,7 @@
     "loading": "Importe werden geladen …",
     "loadFailed": "Die Importe konnten nicht geladen werden.",
     "empty": "Noch keine abgeschlossenen Importe",
+    "runningTitle": "In Bearbeitung",
     "open": "Öffnen",
     "report": "Bericht",
     "status": {
@@ -541,6 +555,7 @@
     "migration": "Notion-Import",
     "rerun": "Änderungen erneut importieren",
     "rerunTakes": "Etwa {{time}} – Notion wird von vorn gelesen und nur Geändertes geändert; was unverändert bleibt, behält seine Änderungszeit und Bearbeiter/-in.",
+    "rerunTakesUnderMinute": "Unter einer Minute – es liest Notion von Anfang an erneut und ändert nur, was sich geändert hat; was unverändert ist, behält seine Bearbeitungszeit und seinen Bearbeiter.",
     "rootsMore_one": "und {{count}} weitere",
     "rootsMore_other": "und {{count}} weitere",
     "rerunning": "Erneut importieren …",
@@ -670,7 +685,7 @@
     "phaseChangesLater": "Alles aus der letzten abgeschlossenen Übertragung ({{time}}) ist hier; wenn das Lesen endet, ändert sich nur noch, was sich in Notion geändert hat.",
     "tally": "{{made}} neu erstellt · {{changed}} geändert · {{kept}} unverändert gelassen",
     "openReport": "Importbericht öffnen",
-    "closeAnytime": "Du kannst dieses Fenster schließen. Der Import läuft weiter und erscheint unter „Abgeschlossen“.",
+    "closeAnytime": "Du kannst dieses Fenster schließen. Der Import läuft weiter, und dein Posteingang erfährt, wenn er endet oder stoppt.",
     "stopped": "Import gestoppt.",
     "stoppedAt": "Es wurde beim {{stage}} gestoppt.",
     "openStopped": "Öffnen, wo es gestoppt wurde",
@@ -699,6 +714,9 @@
     "draftFailed": "Der Import konnte nicht vorbereitet werden. Versuche es erneut.",
     "done": "Import abgeschlossen",
     "moved": "Verschoben: Seiten {{pages}} · Datenbanken {{databases}} · Zeilen {{rows}}",
+    "movedPlanned": "Der Plan sah Seiten {{pages}} · Datenbanken {{databases}} · Zeilen {{rows}} vor.",
+    "movedFewer": "Was weniger ist als der Plan, hat Notion dem Lauf nicht gegeben: seit dem Scan in Notion gelöscht oder verschoben oder eine Quelle, die nicht mit dieser Verbindung geteilt ist.",
+    "movedMore": "Was mehr ist als der Plan, hat der Lauf über den Scan hinaus gefunden: Er liest in die Inhalte von Zeilen hinein und fand dort Seiten und Datenbanken, die der Scan nicht fand, oder sie wurden seit dem Scan in Notion erstellt.",
     "commentsUnavailable": "Notion hat die Kommentare nicht bereitgestellt, deshalb wurden sie nicht verschoben.",
     "commentsUnreadable_one": "Notion hat die Kommentare von {{count}} Seite oder Block nicht bereitgestellt, deshalb wurden sie nicht verschoben.",
     "commentsUnreadable_other": "Notion hat die Kommentare von {{count}} Seiten oder Blöcken nicht bereitgestellt, deshalb wurden sie nicht verschoben.",
@@ -748,7 +766,7 @@
   "window": {
     "title": "Aus Notion verschieben",
     "lead": "Verschiebe deine Notion-Seiten und Datenbanken nach Leafen",
-    "leadInto": "Verschiebe deine Notion-Seiten und -Datenbanken in den Workspace {{workspace}}"
+    "leadInto": "Verschiebe deine Notion-Seiten und Datenbanken nach {{workspace}}"
   },
   "plan": {
     "show": "Plan anzeigen",
@@ -812,6 +830,9 @@
     "stagingName": "Wird von {{name}} verschoben",
     "bundleRefused": "Das Bundle konnte nicht importiert werden. Versuche, es in der App erneut zu erstellen.",
     "bundleRefusedWhy": "Das Bundle konnte nicht importiert werden – {{detail}}. Behebe das Problem in der App und erstelle es erneut.",
+    "bundleUnreadable": "Die Bündeldatei, die die App erstellt hat, konnte nicht gelesen werden. Erstelle sie in der App erneut.",
+    "bundleNotFitting": "Leafen kann einige Teile des Bündels, das die App erstellt hat, nicht importieren. Erstelle es in der App erneut, und wenn das nicht hilft, informiere den Hersteller der App.",
+    "bundleStopped": "Leafen wurde beim Import des Bündels unterbrochen. Versuche es erneut.",
     "chooseRoot": "Wähle die oberste Seite zum Verschieben aus.",
     "again": "Erneuter Import aus dem neuen Bundle",
     "againLead": "Führt den letzten Plan erneut aus: Neues wird übernommen, was sich in {{name}} geändert hat, wird aktualisiert, und was du in diesem Workspace geändert hast, bleibt erhalten.",
@@ -879,6 +900,8 @@
     "kinds": {
       "page_one": "{{count}} Seite — volle Breite · kleiner Text · Schriftart",
       "page_other": "{{count}} Seiten — volle Breite · kleiner Text · Schriftart",
+      "database_page_one": "{{count}} ganzseitige Datenbank — volle Breite · kleiner Text · Schriftart",
+      "database_page_other": "{{count}} ganzseitige Datenbanken — volle Breite · kleiner Text · Schriftart",
       "rows_one": "{{count}} Datenbankzeile — volle Breite · kleiner Text · Schriftart",
       "rows_other": "{{count}} Datenbankzeilen — volle Breite · kleiner Text · Schriftart",
       "template_one": "{{count}} Datenbankvorlage — volle Breite · kleiner Text · Schriftart",
@@ -895,6 +918,8 @@
       "wrap_other": "{{count}} Tabellenansichten — Zeilenumbruch",
       "calculations_one": "{{count}} Tabellen- oder Zeitleistenansicht — Fußberechnungen",
       "calculations_other": "{{count}} Tabellen- und Zeitleistenansichten — Fußberechnungen",
+      "wrap+calculations_one": "{{count}} Tabellenansicht — Zeilenumbruch und Berechnungen in der Fußzeile",
+      "wrap+calculations_other": "{{count}} Tabellenansichten — Zeilenumbruch und Berechnungen in der Fußzeile",
       "form_one": "{{count}} Formular — Fragen · wer antworten darf",
       "form_other": "{{count}} Formulare — Fragen · wer antworten darf",
       "view_template_one": "{{count}} Ansicht — Standardvorlage nur für diese Ansicht festgelegt",

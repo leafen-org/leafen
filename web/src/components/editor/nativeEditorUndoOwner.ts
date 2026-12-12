@@ -7,7 +7,8 @@ import {
 } from "./editorHistoryModel";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { blocksById } from "./blockOccurrences";
-import { noteChoiceStepped } from "@/lib/steppedChoiceShift";
+import { unwrittenFirstLine } from "./unwrittenFirstLine";
+import { chosenNow, noteChoiceStepped } from "@/lib/steppedChoiceShift";
 import { holdNativeEditorScope, letGoOfNativeEditorScope, nativeEditorScope, nativeEditorScopeKey, recordInNativeEditorScope, type CommandHanded,
   type NativeEditorHistoryScope } from "./nativeEditorUndoScopes";
 
@@ -75,6 +76,7 @@ export function createNativeEditorUndoOwner<Selection>(
   };
   let history = snapshot.history;
   const { undo, redo, textActions } = snapshot;
+  const firstLine = unwrittenFirstLine({ undo, history: () => history, remember, graph: () => getAdapter().graph, textLength: (id) => document.getText(`block:${id}`).length });
   // Blocks a command's step took in as they came (adoptCommandBlocks), by that step; and blocks its server half
   // brings and takes away itself, which no step of the page takes in as made here (keepBlocksOutOfNativeEditorHistory).
   const commandBlocks = new Map<string, Action<Selection>>(), keptOut = new Set<string>();
@@ -96,7 +98,7 @@ export function createNativeEditorUndoOwner<Selection>(
   let stepping = false, commandPending: Action<Selection> | null = null;
   // ⌘Z and ⌘⇧Z pressed while a server-owned step is on its way, in the
   // order pressed: each goes once the one before it has, as many as were
-  // pressed, as Notion's (2026-11-11: those pressed meanwhile were lost).
+  // pressed (those pressed meanwhile were once lost).
   // A refused step or a new action of the page's ends the run. What waits for
   // the presses so far to have begun (begun) goes once none waits its turn.
   const pressed: boolean[] = [], waiting: (() => void)[] = [];
@@ -135,7 +137,7 @@ export function createNativeEditorUndoOwner<Selection>(
       joining = null;
       action.metadataStep = prior ? (forward) => { prior(forward); step(forward); } : step;
     }
-    if (undo.at(-1) !== action) undo.push(action);
+    if (undo.at(-1) !== action) { firstLine.followed(action); undo.push(action); }
     if (undo.length > 200) undo.shift();
     redo.length = 0;
     pressed.length = 0; letWaitingGo();
@@ -300,6 +302,7 @@ export function createNativeEditorUndoOwner<Selection>(
       return true;
     }
     if (apply) activate(); else history = snapshot.history;
+    if (!forward && firstLine.holds()) { if (!apply) return undo.length > 1; firstLine.forget(); }
     const source = forward ? redo : undo;
     const action = source.at(-1);
     if (!action) return false;
@@ -441,8 +444,8 @@ export function createNativeEditorUndoOwner<Selection>(
     remember(createEditorHistory(getAdapter().graph));
   }
   const outside: NativeEditorHistoryScope = { command, drop, latest, join, refuse, adopt: adoptCommandBlocks,
-    keepOut: (ids) => { for (const id of ids) keptOut.add(id); }, forget,
-    holds: (key) => undo.some((action) => action.commandId === key), back: () => { (replay ?? step)(false); }, undoable: () => undo.length > 0,
+    keepOut: (ids) => { for (const id of ids) keptOut.add(id); }, forget, firstLine: (id) => firstLine.made(id),
+    holds: (key) => undo.some((action) => action.commandId === key), back: () => { (replay ?? step)(false); }, undoable: () => undo.length > (firstLine.holds() ? 1 : 0),
     joinNext: (step, within, takes) => withNext(step, within, takes), latestStep: () => undo.at(-1) ?? null,
     follow: (action, change) => follow(action as Action<Selection>, change),
     begun: () => pressed.length ? new Promise<void>((go) => { waiting.push(go); }) : Promise.resolve() };
@@ -482,8 +485,8 @@ export function createNativeEditorUndoOwner<Selection>(
       active.graph = true;
       push(active);
     },
-    // A step taken leaves its choice taking the first Shift+↑ or ↓ as nothing (steppedChoiceShift.ts).
-    undo: (forward: boolean, apply = true) => { const taken = step(forward, apply); if (taken && apply) noteChoiceStepped(); return taken; },
+    // A step taken leaves a choice it did not find taking the first Shift+↑ or ↓ as nothing (steppedChoiceShift.ts).
+    undo: (forward: boolean, apply = true) => { const found = apply ? chosenNow() : [], taken = step(forward, apply); if (taken && apply) noteChoiceStepped(found); return taken; },
     /** Whether an action is in the history still, not undone. */
     holds: (action: Action<Selection>) => undo.includes(action),
     isCurrent: () => !disposed && documentHistory.get(document)?.scope === scope,

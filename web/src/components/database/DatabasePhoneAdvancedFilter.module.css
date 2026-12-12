@@ -1,7 +1,6 @@
-/* A rule's value row in a phone's sheet, as Notion's (seen 2026-10-21 at
-   375px): a typed value (16px, seen 2026-10-24) in the row with a grey "값"
-   waiting, grey "편집" (16px) at its end and a grey clear button once set;
-   another value's own control in the row. */
+/* A rule's value row in a phone's sheet: a typed value (16px) in the row
+   with a grey "값" waiting, grey "편집" (16px) at its end and a grey clear
+   button once set; another value's own control in the row. */
 .value {
   cursor: text;
 }
@@ -55,23 +54,20 @@ input.typedInput {
   height: 20px;
 }
 
-/* A group's rule count, dark as its rules, 16px before its "›" — 11 on from where a row's value stands (Notion's "1 ›",
-   seen 2026-12-02 on a Galaxy A90 at 411: margin 0 16px 0 0 in Chrome's page, and in Notion's app's pixels). */
+/* A group's rule count, dark as its rules, 16px before its "›" — 11 on from where a row's value stands. */
 .count {
   margin-inline-end: 11px;
   color: var(--text-default);
 }
 
-/* A rule's value not yet picked, "날짜 선택", "옵션 선택", "값 선택" and the like: Notion's fixed grey, the same on light
-   and dark (Notion's phone, seen 2026-12-02 on a Galaxy A90 at 411: rgb(165,165,165) written on the words in Chrome's
-   page, on its light page and under a dark one, and the darkest pixel of its words in Notion's app). */
+/* A rule's value not yet picked, "날짜 선택", "옵션 선택", "값 선택" and the like: a fixed grey, the same on light and
+   dark. */
 .rulePlaceholder {
   color: rgb(165, 165, 165);
 }
 
 /* A checkbox's picked state in its value row: the checkbox cell's 16px box, 3px round, blue with its white tick when
-   ticked, a faint edge when not (Notion's phone, seen 2026-12-02 on a Galaxy A90 at 411: 16px, rgb(39,131,222), the
-   unticked edge rgba(27,21,0,0.19)); standing on its own, it keeps to the row's middle. */
+   ticked, a faint edge when not; standing on its own, it keeps to the row's middle. */
 .checkboxValue {
   display: block;
   box-sizing: border-box;
@@ -103,10 +99,8 @@ input.typedInput {
   font-size: 16px;
 }
 
-/* A rule's relative date parts — "지난 ›"·"다음 ›"·"이번 ›", its count, its unit "주 ›" — in a column of their own, 4px
-   of the sheet's ground between each two and none over or under them, each row white with its line under it (Notion's
-   phone, seen 2026-12-02 on a Galaxy A90 at 411: Chrome's page read after the rule was set, a column 4px apart, and
-   Notion's app in pixels, the same). */
+/* A rule's relative date parts — "지난 ›"·"다음 ›"·"이번 ›", its count, its unit "주 ›" — in a column of their own, 4px of
+   the sheet's ground between each two and none over or under them, each row white with its line under it. */
 .relativeParts {
   display: flex;
   flex-direction: column;

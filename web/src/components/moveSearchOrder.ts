@@ -9,9 +9,8 @@ export type MoveListDatabaseRow<D> = { kind: "database"; key: string; group: "pa
  * A move search's list with the databases it found among its pages, the
  * window's and a phone's sheet alike: each where its name's rank
  * (pageSearchRank, the score useMoveSearches gives it) puts it, then by its
- * name, as the pages themselves are ordered (moveDestinations) — Notion's
- * list mixes them so (seen 2026-11-16: "옮길" put its one database second of
- * eight, among the pages). The places and teamspaces ahead of the pages stay
+ * name, as the pages themselves are ordered (moveDestinations).
+ * The places and teamspaces ahead of the pages stay
  * there (`pageOf` says null for them); a database past every page goes last.
  */
 export function rankedAmongPages<R, D extends { id: string; title: string; score: number }>(
@@ -43,7 +42,7 @@ export function isMoveListDatabase<D>(row: object): row is MoveListDatabaseRow<D
 /**
  * Where a database a move search found stands, said as a page's place is:
  * under the page holding it or beside its own page's, then its name while
- * it holds several sources ("… / A 및 B", Notion's, seen 2026-11-15).
+ * it holds several sources.
  */
 export function moveDatabaseLocation(database: Pick<MoveDatabaseResult, "pageId" | "sourceTitles" | "databaseTitle">,
   pagesById: Record<string, Page>): Place {

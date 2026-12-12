@@ -15,23 +15,22 @@ import (
 )
 
 // Restoring a version with its databases brings each database the page holds
-// back as Notion's restore does (seen 2026-10-01, a temporary page's inline
-// database): its views as the version had them and, for one the page made,
+// back: its views as the version had them and, for one the page made,
 // its name, its properties' names, settings and order, a property deleted
 // since back and one added since deleted, and its rows' values as they were
 // then, a row taken away since back from the trash and one made since to the
 // trash. A property whose type changed since takes the version's type back
 // as a type change does, its cells converting while its rows take their
-// values then (seen 2026-10-01: a number made text comes back a number with
+// values then (a number made text comes back a number with
 // its numbers); one no type change converts to (title, place, relation)
 // keeps its type and values. Each database comes back in changes of its own,
 // the first with its views and properties and its rows in as many more as
 // they need. A change already made is not made again, so asking again
 // finishes what an earlier restore left. A full-page database's restore panel
 // can leave its properties, its rows' values or its rows' names as they are
-// (Notion's three switches, seen 2026-11-05). A restore can take back one
+// (three switches). A restore can take back one
 // database alone (databaseId), leaving the page and its other databases as
-// they are, as Notion's restore-version does for an inline database.
+// they are, as the restore-version tool does for an inline database.
 
 type pageHistoryDatabaseRestore struct {
 	sourceID string

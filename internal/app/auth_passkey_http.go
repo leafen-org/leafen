@@ -114,7 +114,7 @@ func passkeyAPIError(event *core.RequestEvent, err error) error {
 		return authSessionInvalidAPIError(event)
 	case errors.Is(err, errPasskeyUnavailable):
 		return apiError(event, http.StatusServiceUnavailable, errorCodePasskeyUnavailable, "Ask your administrator to configure a secure public address for passkeys.")
-	case errors.Is(err, errPasskeyInvalid):
+	case errors.Is(err, errPasskeyInvalid), errors.Is(err, errAccountBeingDeleted):
 		return apiError(event, http.StatusBadRequest, errorCodePasskeyInvalid, "Start the passkey operation again.")
 	case errors.Is(err, errPasskeyConflict):
 		return apiError(event, http.StatusConflict, errorCodePasskeyConflict, "Refresh the passkey settings and try again.")

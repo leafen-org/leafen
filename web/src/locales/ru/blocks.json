@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Файл",
+      "insertLabel": "Файл",
       "description": "Загрузить файл или встроить его по ссылке"
     },
     "child_database": {

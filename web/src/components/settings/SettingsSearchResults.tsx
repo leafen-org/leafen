@@ -5,10 +5,10 @@ import type { SettingsSection } from "./settingsWindowModel";
 import styles from "./SettingsWindow.module.css";
 
 /**
- * The settings search's rows under their sections, as Notion lists them: a
- * section's line opens the section at its top, a row opens it at that row
- * (seen 2026-11-07). One that finds nothing says so 12px down and 8px in,
- * 14px/20px in the second text color, wrapping (seen 2026-11-17 at 1440).
+ * The settings search's rows under their sections: a
+ * section's line opens the section at its top, a row opens it at that row.
+ * One that finds nothing says so 12px down and 8px in,
+ * 14px/20px in the second text color, wrapping.
  */
 export function SettingsSearchResults({ results, noResults, accountIcon, onOpen }: {
   results: SettingsSearchResult[];

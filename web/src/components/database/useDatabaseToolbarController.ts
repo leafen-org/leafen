@@ -14,6 +14,8 @@ import type {
 import { createListOperationCoordinator } from "./listViewModel";
 import { placeAround, popoverBackdropStyle, type PopoverRect, popoverPlacementStyle, popoverRectOf, usePopoverPlacement } from "@/lib/popoverPlacement";
 import { scrollOpenerUpForPanel } from "@/lib/openerScroll";
+import { useHeldPageUnder } from "@/lib/pageScrollHold";
+import { phoneScreen } from "@/lib/screenKind";
 import type { OverlayLayerOptions } from "@/lib/overlayLayer";
 import { placeAtLinkedViewWindow, type LinkedViewWindowPlace } from "@/lib/linkedViewWindowPlace";
 import { placeUnderTabPill, usePageLayoutTabPill } from "./pageLayoutTabPill";
@@ -25,6 +27,7 @@ import {
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
 import type { DatabaseTemplatePropertyCells } from "./DatabaseTemplateProperties";
 import { focusOpener } from "@/lib/overlayLayer";
+import { useDatabaseSourceLocked, useDatabaseStructureLocked } from "./databaseStructureLock";
 import { pressedByFinger } from "@/lib/lastPress";
 import { inlineEndX, readsRightToLeft } from "@/lib/readingDirection";
 
@@ -154,7 +157,7 @@ export function useDatabaseToolbarController(
   // Whether its button takes the focus back as it closes: not where it was
   // opened for something else, at its button's place (a property's settings
   // from its column or a new relation), which leaves it on the page with no
-  // ring on the button, as Notion's (seen 2026-11-14: BODY after Escape).
+  // ring on the button.
   const openerTakesFocus = useRef(true);
   const menuRef = useRef<HTMLDivElement>(null);
   // Under its button where it fits, else over it, else cut on the roomier
@@ -163,43 +166,39 @@ export function useDatabaseToolbarController(
   const popoverMenu = openMenu !== null && openMenu !== "automations" && openMenu !== "templates";
   // A view's settings docked at a database's own page's right lie beside the
   // page, without the shade a popover has: a press on the page closes them
-  // and goes on to what it pressed, as Notion's (seen 2026-11-11: the page's
-  // "⋯" opened its menu, a date cell its date, the panel gone at once).
+  // and goes on to what it pressed.
   // Known as they open, they are not placed as a popover is: placed, the
   // panel was measured in the press that opened it, and its place, its
   // settling and then its being docked drew the toolbar and the panel again
-  // three times (2026-11-13, NAS condition, CPU ×2). Their layer is their
-  // box's (DatabaseViewSettingsPanel's): held here, its taking a place in the
-  // layers drew the toolbar and the panel's 157 parts once more as they
-  // opened (2026-11-14).
+  // three times. Their layer is their box's (DatabaseViewSettingsPanel's):
+  // held here, its taking a place in the layers drew the toolbar and the
+  // panel's 157 parts once more as they opened.
   const dockedPanel = (openMenu === "view" || openMenu === "newView") && menuAnchor?.docked === true;
   // A layout builder's tab has its view's settings under its pill (pageLayoutTabPill).
   const tabPill = usePageLayoutTabPill();
   const pillOf = (menu: DatabaseToolbarMenu | null) => menu === "view" ? tabPill?.() ?? null : null;
   const layer = {
-    // Opened from a builder tab's pill (its button unseen), they take the
-    // focus at their first control, so Escape closes them at once, as
-    // Notion's (seen 2026-11-12, as the tab is added and its pill pressed again).
+    // Opened from a builder tab's pill (its button unseen), they take the focus
+    // at their first control, so Escape closes them at once.
     initialFocus: pillOf(openMenu) ? "first" as const : undefined,
     onEscape: () => closeMenu(),
     // A press on the shade gives the focus back to the button, ringless
-    // until a key comes, as Notion's "정렬" (seen 2026-11-15 twice in fresh
-    // Chrome tabs, judged after the press: no ring, a typed letter landing
-    // nowhere and ringing "정렬"). A docked panel's press goes on to what it
+    // until a key comes. A docked panel's press goes on to what it
     // pressed, which takes the focus; a finger's leaves it on the page.
     onOutsidePress: (openMenu === "view" || openMenu === "newView") && !dockedPanel ? undefined
       : () => closeMenu(!dockedPanel && !pressedByFinger()),
     pressGoesOn: dockedPanel,
-    // A phone's sheet opens its choices in sheets of their own over it (a
-    // sort's direction, a filter's condition); pressing in them, or on their
-    // shade, stays in the menu. A docked panel's database's other view tabs
-    // choose their view with the panel kept open (Notion's, seen 2026-11-18, settingsScreenAcrossViews.ts).
+    // A phone's sheet opens its choices in sheets of their own over it (a sort's direction, a filter's
+    // condition); pressing in them, or on their shade, stays in the menu. A docked panel's database's other
+    // view tabs choose their view with the panel kept open.
     inside: () => [activeButtonRef.current, ...document.querySelectorAll("[data-phone-sheet], [data-phone-sheet-menu], [data-phone-sheet-shade]"),
       ...(dockedPanel && openMenu === "view" ? activeButtonRef.current?.closest("[data-database-chrome]")?.querySelectorAll('[role="tab"]:not([aria-selected="true"])') ?? [] : [])],
     // Its shade, drawn just before it, closes it from over a modal too (a layout builder's tab).
     modalOwned: () => [menuRef.current?.previousElementSibling?.closest("[data-toolbar-menu-backdrop]")],
   };
   const dockedLayer: Omit<OverlayLayerOptions, "ref"> | null = popoverMenu && dockedPanel ? { kind: "side-peek", floats: true, closesAfterClick: false, ...layer } : null;
+  // The filter's and sort's lists hold the page under them still, as the filter bar's windows do (pageScrollHold.ts).
+  useHeldPageUnder((openMenu === "filter" || openMenu === "sort") && !phoneScreen(), () => [activeButtonRef.current]);
   const menuPlace = usePopoverPlacement(menuRef, popoverMenu && menuAnchor && !dockedPanel ? (size, viewport) => {
     if (menuAnchor.at) return placeAtLinkedViewWindow(menuAnchor.at, size, viewport, toolbarListFit(viewport.height, true).cap);
     const pill = pillOf(openMenu);
@@ -212,21 +211,17 @@ export function useDatabaseToolbarController(
     // window (toolbarListFit), 12px and 8px over the window's foot (column.margin).
     const settings = openMenu === "view" || openMenu === "newView";
     const fit = settings || openMenu === "filter" || openMenu === "sort" ? toolbarListFit(viewport.height, settings) : undefined;
-    // Risen, a view's settings stand at the whole pixel nearest 13 over the window's foot: Notion's box goes 12
-    // over it and its panel is drawn a pixel above its box, as under its button (seen 2026-11-22 at 1440, dpr 1,
-    // six times in 643–779 windows: 554.8 high at 154..708.8 in a 722 one, 155 in 723, 211 in 779; capped at
-    // 577.6 at 131 in 722, 514.4 at 116 in 643 — round(height of window − 12 − its height) − 1).
+    // Risen, a view's settings stand at the whole pixel nearest 13 over the window's foot: the box goes 12
+    // over it and its panel is drawn a pixel above its box, as under its button.
     const drawn = Math.min(size.height, fit?.cap ?? Infinity), risen = Math.round(viewport.height - 13 - drawn);
     const at = settings && rect.bottom + column.gap + drawn > viewport.height - 13 ? { top: risen, bottom: risen } : {};
     return placeAround({ ...rect, ...at, left: column.left, right: column.left }, size, viewport,
       { gap: "top" in at ? 0 : column.gap, margin: column.margin, ...fit });
   } : null, [openMenu, menuAnchor], undefined, { kind: "menu", restoreFocus: false, ...layer });
-  // A view's settings opened low on the page bring their button up first, as Notion's (openerScroll.ts):
-  // from where it was pressed, one high on the page measures nothing. Its
-  // place is the number taken at the press: the live rect read it again
-  // here, with the panel just drawn, and worked out the panel's styles and
-  // laid it out before its first frame (2026-11-14, 180 elements, 6 ms,
-  // NAS condition, CPU ×2).
+  // A view's settings opened low on the page bring their button up first (openerScroll.ts): from where
+  // it was pressed, one high on the page measures nothing. Its place is the number taken at the press:
+  // the live rect read it again here, with the panel just drawn, and worked out the panel's styles and
+  // laid it out before its first frame.
   const rises = openMenu === "view" || openMenu === "newView";
   useLayoutEffect(() => {
     if (rises && menuAnchor && !menuAnchor.at && !pillOf(openMenu)) {
@@ -250,13 +245,11 @@ export function useDatabaseToolbarController(
     controllers.current.clear();
   }, []);
 
-  // A view turned to another source keeps its settings open, as Notion's
-  // (seen 2026-10-11), and so does another view chosen in the same database,
-  // the settings then the chosen view's (Notion's, seen 2026-11-18,
-  // settingsScreenAcrossViews.ts) — a view of a source linked from another
-  // database or of the database's second source too, the database being the
-  // block on its page whatever page its source keeps (Notion's, seen
-  // 2026-11-18 in two tabs: "데이터베이스" and "데이터 소스 관리" left open);
+  // A view turned to another source keeps its settings open, and so does
+  // another view chosen in the same database, the settings then the chosen
+  // view's — a view of a source linked from another database or of the
+  // database's second source too, the database being the block on its page
+  // whatever page its source keeps;
   // anything else moving the toolbar closes its menus.
   const menuIdentity = snapshot.menuIdentity ?? snapshot.contextIdentity;
   const settingsIdentity = snapshot.settingsIdentity ?? menuIdentity;
@@ -268,6 +261,17 @@ export function useDatabaseToolbarController(
     setBusyKey(null);
     retirePendingActions();
   }, [menuIdentity, settingsIdentity, retirePendingActions, snapshot.contextIdentity]);
+  // A view deleted under its settings hands its place to the next one before
+  // it leaves the list; as it leaves, the settings close, the view shown next
+  // bare, where another view chosen keeps them open.
+  const shown = useRef<{ now: string; before?: string }>({ now: snapshot.activeView.id });
+  useEffect(() => {
+    if (shown.current.now !== snapshot.activeView.id) shown.current = { now: snapshot.activeView.id, before: shown.current.now };
+    const { before } = shown.current;
+    if (!before || snapshot.views.some(({ id }) => id === before)) return;
+    shown.current = { now: snapshot.activeView.id };
+    setOpenMenu((current) => current === "view" ? null : current);
+  }, [snapshot.activeView.id, snapshot.views]);
 
   useEffect(() => {
     setBusyKey(null);
@@ -275,6 +279,17 @@ export function useDatabaseToolbarController(
   }, [retirePendingActions, snapshot.snapshotIdentity, snapshot.requestGeneration]);
 
   useEffect(() => () => retirePendingActions(), [retirePendingActions]);
+
+  // The database locked or unlocked while a menu is open (the view settings' "데이터베이스 잠금") gives the
+  // toolbar other tools: closed then, opened by a press or a key, the menu leaves the focus on the page, its
+  // button not taking it back with a ring.
+  const lockState = `${useDatabaseStructureLocked()}|${useDatabaseSourceLocked()}`;
+  const lockSeen = useRef(lockState);
+  useEffect(() => {
+    if (lockSeen.current === lockState) return;
+    lockSeen.current = lockState;
+    if (openMenu !== null) openerTakesFocus.current = false;
+  }, [lockState, openMenu]);
 
   useEffect(() => {
     if (openMenu !== null || !restoreFocusOnClose.current) return;
@@ -289,9 +304,17 @@ export function useDatabaseToolbarController(
     return () => window.cancelAnimationFrame(frame);
   }, [openMenu, tabPill]);
 
+  // The filters or sorts a phone saved as a new view stay under its settings
+  // and come back as they close, now the new view's.
+  const beneath = useRef<DatabaseToolbarMenu | null>(null);
+  const keepBeneath = useCallback(() => {
+    beneath.current = openMenu === "filter" || openMenu === "sort" ? openMenu : null;
+  }, [openMenu]);
   const closeMenu = useCallback((restoreFocus = true) => {
-    restoreFocusOnClose.current = restoreFocus;
-    setOpenMenu(null);
+    const under = beneath.current;
+    beneath.current = null;
+    restoreFocusOnClose.current = restoreFocus && !under;
+    setOpenMenu((current) => under && current === "view" ? under : null);
   }, []);
 
   const toggleMenu = useCallback((
@@ -306,6 +329,7 @@ export function useDatabaseToolbarController(
       closeMenu();
       return;
     }
+    if (menu !== "view" || !forOther) beneath.current = null;
     restoreFocusOnClose.current = false;
     openerTakesFocus.current = !forOther;
     activeButtonRef.current = trigger;
@@ -445,6 +469,8 @@ export function useDatabaseToolbarController(
     /** Where the open menu stands in place of a linked view's window before it (linkedViewWindowPlace). */
     menuAt: menuAnchor?.at,
     inputModality,
+    /** Keeps the open filters or sorts to come back when the view settings opened next close. */
+    keepBeneath,
     menuRef,
     menuFrom,
     menuStyle,

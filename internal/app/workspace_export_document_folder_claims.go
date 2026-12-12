@@ -6,13 +6,12 @@ package app
 // one comes first is the order below.
 
 // claimsInBodyOrder reports whether a page's databases and sub-pages take
-// their folders' names in its body's order, as Notion's Markdown & CSV export
+// their folders' names in its body's order, as the Markdown & CSV export
 // names them: an untitled page before an unnamed database takes "제목 없음/"
 // and the database's rows "제목 없음 <ID 앞4-뒤4>/", a page before a database
-// of its name likewise (seen 2026-11-13). Its HTML export names its
-// databases' folders first and then its sub-pages' (seen 2026-11-13: the
-// database "제목 없음/", the page's sub-page "같은 4161-397c/"), as the
-// other exports here do.
+// of its name likewise. The HTML export names its databases' folders first
+// and then its sub-pages' (the database "제목 없음/", the page's sub-page
+// "같은 4161-397c/"), as the other exports here do.
 func (document *workspaceExportDocument) claimsInBodyOrder(extension string) bool {
 	return document.Payload.Options.CreateFolders && extension == ".md"
 }

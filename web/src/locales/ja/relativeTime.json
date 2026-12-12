@@ -1,9 +1,9 @@
 {
   "justNow": "たった今",
-  "editedJustNow": "たった今編集",
-  "editedMinutesAgo": "{{minutes}}分前に編集",
-  "editedHoursAgo": "{{hours}}時間前に編集",
-  "editedDaysAgo": "{{days}}日前に編集",
+  "editedJustNow": "たった今 編集",
+  "editedMinutesAgo": "{{minutes}}分前 編集",
+  "editedHoursAgo": "{{hours}}時間前 編集",
+  "editedDaysAgo": "{{days}}日前 編集",
   "editedOn": "{{date}} 編集",
   "noEditsYet": "編集はまだありません",
   "todayAt": "今日 {{time}}",

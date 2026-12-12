@@ -6,7 +6,7 @@ import type { PageGraphStore } from "@/lib/pageGraphStore";
 import { holdRowsShown } from "@/lib/rowsShownAtPress";
 import type { Page } from "@/types";
 import { afterNextPaint } from "@/lib/afterPress";
-import { blockMoveRefusal, blocksDrawn, leavesAtOnce, pageMove, shownBack } from "./blockMoveHistory";
+import { blockMoveRefusal, blocksDrawn, leavesAtOnce, pageMove, shownBack, shownBackNow } from "./blockMoveHistory";
 import { selectedRootsInOrder } from "./blockSelectionKeyboard";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { caretOnceAnswered } from "./focus";
@@ -18,7 +18,7 @@ import { turnLinesBackHere } from "./turnedLinesBack";
 
 /**
  * "페이지 위치:": each block becomes a page inside the page picked, and a
- * link to it stays where it was, as Notion's does (seen 2026-10-01). Drawn
+ * link to it stays where it was. Drawn
  * so here at the press, the blocks' move to that page makes them there and
  * here as one job on the server (block_move_departure.go, block_move_roots.go):
  * the blocks go, become pages there, and their links take their places here,
@@ -27,12 +27,12 @@ import { turnLinesBackHere } from "./turnedLinesBack";
  * after the page was chosen left both, four of four, when the line was made
  * a page here first, as a change of its own, and moved after). What is drawn
  * here is no change the page sends (graphChangesCarried.ts). All of it is
- * one ⌘Z (seen 2026-11-05), the move's step from the press, which takes it
+ * one ⌘Z, the move's step from the press, which takes it
  * back on the server the same way. Refused, the lines are back as they
  * were, no page nor link left here, and why is said (blockMoveRefusal) —
  * here, where they left the page at the press; else by the caller, which
  * this waits for. `omit`, the "/" command typed in the line, stays in it and
- * out of the page's title: ⌘Z brings the line back with it, as Notion's.
+ * out of the page's title: ⌘Z brings the line back with it.
  * The page is read again once the pages have moved.
  */
 export async function turnBlocksIntoPageIn(
@@ -44,9 +44,9 @@ export async function turnBlocksIntoPageIn(
   const context = adapter.moveContext;
   if (ids.length === 0 || !context) return undefined;
   // The page they are on, which the list offers in its tree alone (pageInPickerModel.ts): the lines become pages where
-  // they stand, no link left, as "전환 › 페이지" makes them — one change of this page's own and one ⌘Z, as Notion's
-  // (seen 2026-11-30 in two tabs). The letter typed next went to the start of the title after "/페이지 위치" in a line,
-  // nowhere after the block menu's for a chosen line (each seen once, 2026-11-30 and 2026-12-01, by the letter alone).
+  // they stand, no link left, as "전환 › 페이지" makes them — one change of this page's own and one ⌘Z. The letter
+  // typed next goes to the start of the title after "/페이지 위치" in a line, nowhere after the block menu's for a
+  // chosen line.
   if (destinationPageId === adapter.pageId) {
     const land = caretOnceAnswered();
     adapter.changeType(ids, "child_page", { omit });
@@ -80,7 +80,8 @@ export async function turnBlocksIntoPageIn(
     // lines, 0.7 s after the key on a NAS-class server, the page drawn three
     // ways meanwhile); they leave this page at the press too (showBlocksGone).
     const turned = { ...shownBack(adapter, ids), links: new Set<string>() as ReadonlySet<string>, asMoved: [] as GraphBlock[],
-      made: pagesMade(adapter, roots, destinationPageId, omit), again: () => showLinksAgain(store, turned.asMoved, turned.links), landing };
+      made: pagesMade(adapter, roots, destinationPageId, omit), again: () => showLinksAgain(store, turned.asMoved, turned.links), landing,
+      heldTillRead: undefined as (() => void) | undefined };
     const move = pageMove(adapter, ids, chosen, destinationPageId, undefined, store, { turned });
     // The lines made pages and their links here, drawn at the press, carried by their moves (graphChangesCarried.ts).
     // The links go in one change of the page: one by one, each drew the page again — 3.7 s of the press of 1,001 long
@@ -98,9 +99,14 @@ export async function turnBlocksIntoPageIn(
       adapter.changeType(ids, "child_page", { omit });
       turned.asMoved = blocksDrawn(adapter.graph, [...ids, ...turned.links]);
     });
+    // The links show from the press till the page is read after the move, as for its ⌘⇧Z: a read of the page while
+    // the move waited its turn on the server, or ran, drew the page without the lines and without their links
+    // (2026-12-10, NAS-class server: 1,001 lines, the page empty from 26 s to 57 s after the press, till read again).
+    if (leavesAtOnce(store, ids)) turned.heldTillRead = turned.again();
     // A ⌘Z before the pages are there shows the lines back at its key and waits for them (startNativeEditorCommand).
     const command = startNativeEditorCommand(move.scope, `page-in:${ids[0]}:${Date.now()}`, move.ahead);
     const going = move.go().then(() => command.land((forward, shown) => move.step(forward, undefined, shown)), (error: unknown) => {
+      turned.heldTillRead?.();
       land(null);
       // Nothing went: the lines are as they were here, and the page shows what the server holds.
       carryGraphChanges(adapter.pageId, () => turnLinesBackHere(adapter, turned.drawn, [...turned.links]));
@@ -113,7 +119,7 @@ export async function turnBlocksIntoPageIn(
   };
   // Gone from the page at the press, the caret is at the title as what asked closes, as a move's to another page
   // (moveBlocksToPage): held till the move landed, a ⌘Z pressed meanwhile waited with what was typed, its line back
-  // 0.6–0.8 s after the key (NAS, CPU ×2), where Notion's is back at the key (28 ms, seen 2026-11-30 in two tabs).
+  // 0.6–0.8 s after the key (NAS, CPU ×2), where it belongs back at the key.
   // The press answers in its first frame, the window gone, and the lines become pages and go once it is drawn: made
   // in the press, the page drawn again with them, 1,001 long lines held that frame 11.6 s at CPU ×4 (2026-12-01,
   // NAS-class server). What is typed meanwhile waits for the caret (caretOnceAnswered), a ⌘Z among it till their
@@ -161,7 +167,9 @@ function showLinksAgain(store: PageGraphStore | null | undefined, asMoved: reado
     const line = lines.get(String(block.content.childPageId));
     return links.has(block.id) ? [line ? { ...block, parentId: line.parentId, position: line.position } : block] : [];
   });
-  return holdRowsShown(store ?? null, (now) => now.blocks.some((block) => links.has(block.id)) ? now : { ...now, blocks: [...now.blocks, ...shown] },
-    (now) => now, true);
+  // Their lines shown back by a ⌘Z meanwhile (showBlocksBack), the links are left gone.
+  const lineIds = shown.map((link) => String(link.content.childPageId));
+  return holdRowsShown(store ?? null, (now) => shownBackNow(lineIds) || now.blocks.some((block) => links.has(block.id)) ? now
+    : { ...now, blocks: [...now.blocks, ...shown] }, (now) => now, true);
 }
 

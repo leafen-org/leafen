@@ -3,13 +3,13 @@ import { openCopyRoom } from "@/collaboration";
 import type { Session } from "@/types";
 import { pageNotYetMade } from "./pagesNotYetMade";
 import { isServerUnreachable } from "./serverReach";
-import { listYgoRecoveryLocalEdits, noteYgoRecoveryServerHas } from "./ygoRecoveryLog";
+import { listYgoRecoveryLocalEdits, listYgoRecoveryUnsentPages, noteYgoRecoveryServerHas } from "./ygoRecoveryLog";
 import { serverAway } from "./serverAnswers";
 import { serverWasRestored } from "./dataEpoch";
 import { withPageClosedEverywhere } from "./pageTextOpenLock";
 import { serverLacks } from "./serverTextLacks";
 import { DLP_REFUSED_CLOSE_CODE } from "./dlpHeldText";
-import { pagesWithKeptChangesNow } from "./pageTextBehindKeptChanges";
+import { keptChangesMayHaveMoved, keptChangesTold, pagesWhoseTextWaits } from "./pageTextBehindKeptChanges";
 
 // Page text written on this device that the server may not have goes to it
 // once it answers, though no tab has the page open: a tab that wrote a page's
@@ -22,9 +22,17 @@ import { pagesWithKeptChangesNow } from "./pageTextBehindKeptChanges";
 // room of their own that closes once the server holds them. The outbox goes
 // first (useNativeSyncStatus.ts), so text reaches the server after its blocks:
 // a page whose changes the outbox still keeps — of any app's format, one this
-// app leaves for a newer one too — keeps its text here until they went, and
-// while the outbox can't be read (another tab keeps it) every page does; the
-// tab that sends them sends the text after (lib/pageTextBehindKeptChanges.ts).
+// app leaves for a newer one too — keeps its text here until they went; the
+// tab that sends them sends the text after. While the outbox can't be read
+// (another tab keeps it) every page waits, read again a while, and goes once
+// it stayed so (pagesWhoseTextWaits, lib/pageTextBehindKeptChanges.ts); a
+// page open in this tab or in another that answers is that tab's to send,
+// and one whose text another tab keeps without answering is asked again so,
+// and goes once it stayed kept (withPageClosedEverywhere,
+// lib/pageTextOpenLock.ts). A page's copy is read only as it goes: each turn
+// read and opened every copy the server might lack before asking about any
+// page, a page being written in among them, every few seconds while it
+// waited (2026-12-10).
 
 const MAX_PAGES_PER_TURN = 20;
 // How long a page's room may take to sync, and the waits after it for the
@@ -71,6 +79,11 @@ const wait = (ms: number) => new Promise<void>((resolve) => { window.setTimeout(
 // tried again from here until written to.
 const notTaken = new Map<string, number>();
 
+/** Whether this tab's sending let a page's copy, as it stands at `through`, go untaken: it waits for an edit to it. */
+export function copyNotTaken(userId: string, pageId: string, through: number): boolean {
+  return notTaken.get(JSON.stringify([userId, pageId])) === through;
+}
+
 async function sendPage(session: Session, pageId: string, updates: Uint8Array[], through: number) {
   const userId = session.user.id;
   const copy = Y.mergeUpdates(updates);
@@ -102,45 +115,57 @@ async function sendPage(session: Session, pageId: string, updates: Uint8Array[],
 }
 
 // One turn: "more" when pages were left for the next, "away" when the server
-// stopped answering or the room was let go with the sign-in it went under.
-async function sendTurn(session: Session): Promise<"done" | "more" | "away"> {
+// stopped answering or the room was let go with the sign-in it went under,
+// "unread" when the outbox couldn't be read yet (every page waits behind it),
+// "kept" when another tab here kept a page's text, to be asked again.
+async function sendTurn(session: Session): Promise<"done" | "more" | "away" | "unread" | "kept"> {
   const userId = session.user.id;
   let asked = 0;
-  for (const page of await listYgoRecoveryLocalEdits(userId, { unsent: true })) {
+  let kept = false;
+  for (const page of await listYgoRecoveryUnsentPages(userId)) {
     const key = JSON.stringify([userId, page.pageId]);
-    if (notTaken.get(key) === page.through || page.updates.length === 0) continue;
+    if (notTaken.get(key) === page.through) continue;
     if (serverWasRestored(userId) || serverAway()) return "away";
     if (asked >= MAX_PAGES_PER_TURN) return "more";
     if (await pageNotYetMade(page.pageId)) continue;
     // Read before each page, as the outbox goes on meanwhile.
-    const held = await pagesWithKeptChangesNow();
-    if (held === "every") return "done";
+    const held = await pagesWhoseTextWaits();
+    if (held === "every") return keptChangesTold() ? "unread" : "done";
     if (held.has(page.pageId)) continue;
+    let through = page.through;
     try {
-      // Left undefined when a tab here has the page open, which sends it.
       let sent = undefined as boolean | null | undefined;
-      await withPageClosedEverywhere(userId, page.pageId, async () => {
+      const ran = await withPageClosedEverywhere(userId, page.pageId, async () => {
+        const [copy] = await listYgoRecoveryLocalEdits(userId, { unsent: true, pageId: page.pageId });
+        if (!copy || copy.updates.length === 0 || notTaken.get(key) === copy.through) return;
+        through = copy.through;
         asked += 1;
-        sent = await sendPage(session, page.pageId, page.updates, page.through);
+        sent = await sendPage(session, page.pageId, copy.updates, copy.through);
       });
+      if (ran === false) kept = true;
       if (sent === null) return "away";
       if (sent) notTaken.delete(key);
-      else if (sent === false) notTaken.set(key, page.through);
+      else if (sent === false) notTaken.set(key, through);
     } catch (error) {
       if (isServerUnreachable(error)) return "away";
-      notTaken.set(key, page.through);
+      notTaken.set(key, through);
     }
   }
-  return "done";
+  return kept ? "kept" : "done";
 }
 
 const MORE_PAGES_AFTER_MS = 2_000;
+// How soon a page whose text another tab kept is asked again: well within
+// the gap that keeps the asks one stretch (lib/textWaitOnOtherTabs.ts).
+const KEPT_ASKED_AGAIN_MS = 3_000;
 const sending = new Map<string, { again: boolean; session: Session }>();
 
 /**
  * Sends the page text this device kept that the server may lack, of pages
  * open in no tab here and with no change of theirs kept here; once at a time
- * per person, again after a turn under way when asked meanwhile.
+ * per person, again after a turn under way when asked meanwhile, and while
+ * the outbox can't be read or another tab keeps a page's text, again a while
+ * after (pagesWhoseTextWaits, withPageClosedEverywhere).
  */
 export function sendKeptPageText(session: Session): void {
   const userId = session.user.id;
@@ -156,6 +181,8 @@ export function sendKeptPageText(session: Session): void {
     for (;;) {
       const ended = await sendTurn(turn.session).catch(() => "done" as const);
       if (ended === "more") await wait(MORE_PAGES_AFTER_MS);
+      else if (ended === "unread") await keptChangesMayHaveMoved();
+      else if (ended === "kept") await wait(KEPT_ASKED_AGAIN_MS);
       else if (!turn.again || ended === "away") break;
       turn.again = false;
     }

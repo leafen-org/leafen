@@ -15,7 +15,7 @@ import { isServerUnreachable } from "@/lib/serverReach";
  * device, whose properties it doesn't hold (fullPageDatabase.ts
  * addDatabaseBlockRow), a page the server places (a wiki's). Told as no
  * access, an offline "+" on such a database read as a permission the person
- * lacked (2026-11-25).
+ * lacked.
  */
 export function addFailedNotice(error: unknown, refused: string): readonly [message: string, tone: "default" | "error"] {
   return isServerUnreachable(error) ? [i18next.t("pageTreeItem:addOffline"), "default"] : [heldRefusalReason(error) || refused, "error"];

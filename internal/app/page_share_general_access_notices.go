@@ -10,14 +10,13 @@ import (
 )
 
 // pagePermissionWorkspacePerson stands for everyone in a page's workspace
-// where a permission line names its share's person: Notion's line of whoever
+// where a permission line names its share's person: the line of whoever
 // opened a page to "〈작업공간〉의 모든 사용자" names them so, its role under it
 // as a person's is — "본인 〈page〉의 권한을 업데이트했습니다." with
-// "〈작업공간〉의 모든 사용자 / 전체 허용" on the added band (seen 2026-11-16 in a
-// page's updates, two tabs at two times: once joined to a person's share
-// given two minutes before, once on a line of its own), taken back within the
-// five minutes leaving nothing of it, and taken back later struck through
-// (seen once). No user id is this word.
+// "〈작업공간〉의 모든 사용자 / 전체 허용" on the added band, joined to a
+// person's share given just before or on a line of its own — taken back
+// within the five minutes leaving nothing of it, and taken back later struck
+// through. No user id is this word.
 const pagePermissionWorkspacePerson = "workspace"
 
 // grantPublicMutationPermissionTelling shares a page as

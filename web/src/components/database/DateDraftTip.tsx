@@ -8,14 +8,12 @@ import tipStyles from "@/components/IconTipButton.module.css";
 /*
  * A day or time typed into a date field that reads as none is not put back:
  * the text stays as typed, the field's box turns red and a dark tip by it says
- * what is wrong, and the date keeps its value — as Notion's date windows and
- * date filters do (seen 2026-11-29 in Chrome at 1440, dark, dpr 2: "abc" in a
- * date property's day, its time, its end day, an empty date's day and a date
- * filter's day, on Enter and on leaving the field alike). Typing on keeps the
- * red and the tip; other text put in (a day picked, the field put back with
- * Escape, the value changed) ends them, and a commit that reads ends them.
- * Empty text is no refusal: each field gives it its own meaning (a start
- * emptied clears the date; an end or a time is put back).
+ * what is wrong, and the date keeps its value, in date windows and date
+ * filters alike. Typing on keeps the red and the tip; other text put in (a
+ * day picked, the field put back with Escape, the value changed) ends them,
+ * and a commit that reads ends them. Empty text is no refusal: each field
+ * gives it its own meaning (a start emptied clears the date; an end or a time
+ * is put back).
  */
 
 /** What a commit answers for text that reads as no day or time: empty text is put back and taken, any other refused. */
@@ -42,13 +40,12 @@ export function useRefusedText(text: string) {
 }
 
 /**
- * The tip by a refused field, "유효하지 않은 날짜" before a day's box and
- * "유효하지 않은 시간" after a time's, as Notion's (seen 2026-11-29 at 1440,
- * dark, dpr 2): its dark tip (12px words, 5px by 8px, as wide as its words up
- * to 300px), centred on the box beside it, 4px off a date window's box — the
- * pair's box with a time (data-date-pair), a mention's row (data-date-box),
- * a box drawn as the field around its words (data-field-box, a quick filter's
- * range field), else the field's own — and flush with a date filter's field (gap 0).
+ * The tip by a refused field, "유효하지 않은 날짜" before a day's box and "유효하지 않은 시간" after
+ * a time's: its dark tip (12px words, 5px by 8px, as wide as its words up to 300px),
+ * centred on the box beside it, 4px off a date window's box — the pair's box with a
+ * time (data-date-pair), a mention's row (data-date-box), a box drawn as the field
+ * around its words (data-field-box, a quick filter's range field), else the field's
+ * own — and flush with a date filter's field (gap 0).
  */
 export function DateDraftTip({ id, field, time = false, gap = 4 }: {
   id: string;

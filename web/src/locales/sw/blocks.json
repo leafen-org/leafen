@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Faili",
+      "insertLabel": "Faili",
       "description": "Pakia au pachika kwa kiungo"
     },
     "child_database": {

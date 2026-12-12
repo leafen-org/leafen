@@ -6,10 +6,10 @@ import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import { blockWebAddress } from "./mediaBlockUrl";
 
 /**
- * The sites whose video Notion draws in its own shape, that of the still its
- * oEmbed names: Loom's (seen 2026-11-06: stills of 1024×640 and 1280×720 drawn
- * 704×440 and 704×396). YouTube's still is 4:3 with bars while Notion draws it
- * 16:9, and Vimeo isn't compared yet; both keep the 16:9 frame.
+ * The sites whose video is drawn in its own frame, the player box its
+ * oEmbed answer names: Loom's (1152×864 and 1908×1431 boxes drawn 704×528,
+ * whatever their still). YouTube's oEmbed box is 4:3 though its videos are
+ * 16:9, and Vimeo's isn't read; both keep the 16:9 frame.
  */
 function takesSiteShape(url: string) {
   try {
@@ -40,7 +40,7 @@ function readShape(session: Session, address: string): ReadShape {
 /**
  * The shape of a streaming site's video frame, as "width / height": read once
  * through the server's link reader and kept on the block, so it stays the
- * shape it had when it was put in, as Notion's. Unread, or without one, the
+ * shape it had when it was put in. Unread, or without one, the
  * frame is 16:9.
  */
 export function useStreamedVideoShape(adapter: NativeEditorGraphAdapter, block: GraphBlock, streamed: boolean) {

@@ -10,9 +10,8 @@ import styles from "./PageCover.module.css";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 
 /**
- * The mark before an "Unsplash" tab, the cover picker's and an image's window's: Notion draws Unsplash's logo there,
- * 12px in the tab's color and 4px before its name (measured 2026-11-15 at 1440 dark, both windows, and on a Galaxy A90
- * at 411); another company's mark is drawn as a one-color frame with its initial.
+ * The mark before an "Unsplash" tab, the cover picker's and an image's window's: Unsplash's logo,
+ * 12px in the tab's color and 4px before its name; another company's mark is drawn as a one-color frame with its initial.
  */
 export function UnsplashTabMark() {
   return <ServiceIcon service="unsplash" name="Unsplash" size="micro" />;
@@ -21,8 +20,7 @@ export function UnsplashTabMark() {
 /**
  * Unsplash's search and photos, each with its "저자:" line linking its photographer, and one faint "Unsplash" link
  * under them all, as Unsplash's API terms ask of a screen that shows its photos (the photographer and Unsplash
- * named, each linked with Leafen's referral). Notion's pane ends with its photos (seen 2026-11-15 on desktop and
- * on a Galaxy A90); the Unsplash line is Leafen's own. On a phone's sheet (an image's, `sheet`) the search is the
+ * named, each linked with Leafen's referral). On a phone's sheet (an image's, `sheet`) the search is the
  * sheet's own row and field (`sheet.row`, `sheet.field`), and the photos stand three to a row
  * (PageCover.module.css).
  */

@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Não foi possível criar a página: não é possível contactar o servidor.",
   "unreachableSave": "Não foi possível guardar a alteração: não é possível contactar o servidor.",
   "backend": {
+    "groupNameTaken": "Já existe outro grupo com este nome.",
     "workspaceAdminRequired": "É necessário acesso de administrador do espaço de trabalho.",
     "workspaceOwnerRequired": "É necessário acesso de proprietário do espaço de trabalho.",
     "onlyOwnersAssignAdmin": "Apenas os proprietários do espaço de trabalho podem atribuir a função de administrador.",
     "onlyOwnersManageAdmins": "Apenas os proprietários do espaço de trabalho podem gerir administradores.",
+    "serverOwnerOnly": "Só o proprietário do servidor adiciona e remove administradores do servidor e transmite a propriedade do servidor.",
+    "serverOwnerAccount": "Esta é a conta do proprietário do servidor, que só o próprio altera.",
+    "serverOwnerNeedsAdministrator": "A propriedade do servidor só passa para outro administrador do servidor ativo.",
     "onlyOwnersRemoveAdmins": "Apenas os proprietários do espaço de trabalho podem remover administradores.",
     "ownersCannotChangeRole": "A função do proprietário do espaço de trabalho não pode ser alterada aqui. Transfira primeiro a propriedade.",
     "ownersCannotBeRemoved": "O proprietário do espaço de trabalho não pode ser removido. Transfira primeiro a propriedade.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Os membros da organização têm de usar um domínio verificado da organização.",
     "workspaceUrlInUse": "Esse URL do espaço de trabalho já está a ser utilizado.",
     "mcpConnectionsFull": "Atingiu o limite de ligações de agentes. Desligue uma ligação que já não utilize em Definições → Funcionalidades → Agentes e tente novamente.",
-    "automationEmailOff": "Este servidor ainda não envia email, por isso o passo de email não pode ser executado. Um administrador configura o correio do servidor em Definições → Servidor → Envio de email, ou retire o passo de email; depois ative a automatização.",
+    "automationEmailOff": "Este servidor ainda não envia e-mails, por isso o passo de e-mail não pode ser executado. Um administrador configura o correio do servidor em Administração do servidor → Entrega de e-mail, ou remova o passo de e-mail; depois, ative a automação.",
     "mcpConnectionHttpsRequired": "O endereço deste servidor não é HTTPS, por isso os agentes não se conseguem ligar a ele. Ative um endereço público ou abra o Leafen no respetivo endereço localhost e ligue-se aí.",
     "mcpConnectionCodesFull": "Existem demasiados códigos de ligação ainda por utilizar. Os códigos expiram após 10 minutos, por isso tente novamente em breve.",
     "invitationsFull": "Existem demasiados convites pendentes. Cancele alguns primeiro.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "A organização desta pessoa só permite início de sessão único (SSO). Diga à pessoa que inicie sessão com a conta da empresa.",
     "permissionDenied": "O seu acesso aqui não permite esta alteração. Peça a alguém com permissão de edição que lhe conceda acesso.",
     "notionMigrationMovedBefore": "Isto já foi transferido para este espaço de trabalho, ou está a ser transferido, pelo que uma nova importação duplicaria todas as páginas. Para trazer apenas o que mudou no Notion, carregue em «Importar alterações novamente» na transferência anterior.",
-    "deviceSignInRestricted": "A sua organização pede que inicie sessão com o seu email, palavra-passe e código de dois passos, e não com um código de dispositivo: inicie sessão dessa forma no novo dispositivo."
+    "deviceSignInRestricted": "A sua organização pede que inicie sessão com o seu email, palavra-passe e código de dois passos, e não com um código de dispositivo: inicie sessão dessa forma no novo dispositivo.",
+    "organizationDomainAdded": "Esta organização já tem este domínio. O estado mantém-se.",
+    "organizationDomainInvalid": "Introduza um nome de domínio, como example.com."
   }
 }

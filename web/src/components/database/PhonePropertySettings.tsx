@@ -6,11 +6,10 @@ import { PhoneSheetChoices } from "./PhoneSheetChoices";
 import styles from "./PhonePropertySettings.module.css";
 
 /**
- * Where a phone's "속성 편집" lays a type's own settings, as Notion's (seen
- * 2026-11-11 at 402pt in iOS Safari): their rows go on in the white group
- * of "유형 ›" and "속성 사용 권한" ("정렬 수동 ›", "숫자 형식 ›", "제한 ›"...),
- * and what follows them ("옵션 +" over its chips, "표시 옵션" over its cards)
- * hangs under that group, at `after`. Null off a phone's settings.
+ * Where a phone's "속성 편집" lays a type's own settings: their rows go on in
+ * the white group of "유형 ›" and "속성 사용 권한" ("정렬 수동 ›", "숫자 형식 ›", "제한
+ * ›"...), and what follows them ("옵션 +" over its chips, "표시 옵션" over its
+ * cards) hangs under that group, at `after`. Null off a phone's settings.
  */
 type PhonePropertySettingsPlace = { after: HTMLElement | null };
 const PhonePropertySettingsContext = createContext<PhonePropertySettingsPlace | null>(null);
@@ -40,7 +39,7 @@ export function PhonePropertyTypeGroup({ rows, settings }: { rows?: ReactNode; s
 }
 
 /**
- * A part of a type's settings under its rows, as Notion's "옵션" with its "+"
+ * A part of a type's settings under its rows, as "옵션" with its "+"
  * at the end over the option rows in white, the group's foot round, or
  * "표시 옵션" over its cards on the sheet's own colour (`plain`).
  */
@@ -71,15 +70,13 @@ export function PhonePropertySection({ label, add, plain = false, children, data
 }
 
 /**
- * A setting's 45px row in a phone "속성 편집", as Notion's (seen 2026-11-11):
- * its icon where it has one, drawn at the row's 22px and its "›" at 18px,
- * their lines as thin as Notion's there (the label 16px in where not, as
- * "숫자 형식"), its
+ * A setting's 45px row in a phone "속성 편집": its icon where it has one,
+ * drawn at the row's 22px and its "›" at 18px, their lines thin (the label
+ * 16px in where not, as "숫자 형식"), its
  * label, its value in grey and "›", turned "⌄" while its choices are open; one
  * that can't change fades without it, its value in its words' colour, as the
- * desktop's (PropertySettingButton) and Notion's "관계형 대상" and a rollup's
- * "대상 속성" and "계산" before its relation (seen 2026-11-19 on the A90's
- * Chrome at 411).
+ * desktop's (PropertySettingButton), "관계형 대상" and a rollup's "대상 속성"
+ * and "계산" before its relation alike.
  */
 export function PhoneSettingRow({ label, value, valueIcon, icon, caret = "right", buttonRef, ...props }: {
   label: ReactNode; value?: ReactNode; valueIcon?: ReactNode; icon?: ReactNode; caret?: "right" | "down" | "none";
@@ -105,16 +102,11 @@ export function PhoneSettingRow({ label, value, valueIcon, icon, caret = "right"
 }
 
 /**
- * A setting's choices on a phone, as Notion's "정렬", "제한" and "숫자 형식"
- * (seen 2026-11-11): its row, and its choices in a sheet over the settings,
- * as bands across it (PhoneSheetChoices, seen 2026-11-16 for "날짜 형식" and
- * "숫자 형식"), the chosen one ticked where the list ticks one. A select
- * among a box's rows — a bar's or a ring's colour — shows its choice in a
- * box of its own with "⌄", and its sheet each choice's mark, as Notion's
- * (seen 2026-12-06 on the A90's Chrome at 411, a view's, a page's and a
- * layout card's settings: "▢ 초록색 ⌄" in the raised white, 36 high, the
- * mark 24 at 12 in, the words 17px faint 10 after it, "⌄" 18 and 16 to the
- * end; the sheet's rows "▢ 회색", the mark 24 at 12, the words at 46).
+ * A setting's choices on a phone, "제한" and "숫자 형식"
+ * : its row, and its choices in a sheet over the settings, as bands across
+ * it (PhoneSheetChoices), the chosen one ticked where the list ticks one. A
+ * select among a box's rows — a bar's or a ring's colour — shows its choice
+ * in a box of its own with "⌄", and its sheet each choice's mark.
  */
 export function PhoneSettingChoice({ label, icon, value, shown, valueIcon, options, disabled, showCheck = true, long, select, onChange }: {
   label: string; icon?: ReactNode; value: string; shown: ReactNode; valueIcon?: ReactNode;
@@ -122,7 +114,7 @@ export function PhoneSettingChoice({ label, icon, value, shown, valueIcon, optio
   disabled?: boolean; showCheck?: boolean; onChange(value: string): void;
   /** A long list, searched on a computer: its sheet rises half way first (PhoneSheetChoices). */
   long?: boolean;
-  /** A select among a box's rows (NotionSelect's settingCaret "down"). */
+  /** A select among a box's rows (MenuSelect's settingCaret "down"). */
   select?: boolean;
 }) {
   const [open, setOpen] = useState(false);
@@ -140,10 +132,9 @@ export function PhoneSettingChoice({ label, icon, value, shown, valueIcon, optio
 }
 
 /**
- * A setting that opens a small form on a phone, as Notion's "양방향
- * 관계형" (seen 2026-11-11): its row, and its form rising from the
- * screen's foot in white rows ("활성화" and its switch, the related
- * property's name under its grey label).
+ * A setting that opens a small form on a phone: its row, and its
+ * form rising from the screen's foot in white rows ("활성화" and
+ * its switch, the related property's name under its grey label).
  */
 export function PhoneSettingForm({ label, value, icon, children }: { label: string; value: string; icon?: ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);

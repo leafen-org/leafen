@@ -12,10 +12,10 @@ import (
 
 // An agent's key — made on the settings' or the developer page, traded for
 // a one-time code, or made for an agent that asked from its computer — has
-// a life, as Notion's personal access tokens: 7, 30, 90 or 180 days or a
+// a life, as a personal access token does: 7, 30, 90 or 180 days or a
 // year, chosen as it is made, a year unless chosen — or none ("never", the
-// last choice): a key that works until its person disconnects it, as
-// Notion's internal integration tokens don't expire. An organization of its
+// last choice): a key that works until its person disconnects it, as an
+// API token connection's doesn't expire. An organization of its
 // workspaces that holds keys to a shorter life holds it to that, a key of
 // no end too. Before it ends its person hears of it in their inbox and its
 // agent in its answers (mcp_token_expiry_notice.go); making its key again

@@ -22,7 +22,7 @@ const FOLLOW_EVERY = 2000;
  * address — passed where the server has one — then how outside agents
  * connect, each a full-window screen whose "나중에" is a small one that says
  * what skipping costs; the workspace then opens on its welcome page, with no
- * other device asked for (2026-10-29, as Notion's sign-up). Which are left is
+ * other device asked for. Which are left is
  * the server's (lib/firstRunSteps.ts); a step an agent's `leafen setup` did
  * or left for later passes here too, within seconds. Settings brings back
  * what was left for later. Whatever a step

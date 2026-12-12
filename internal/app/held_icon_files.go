@@ -10,7 +10,7 @@ import (
 )
 
 // A workspace's, a teamspace's or a group's icon may be a picture uploaded
-// from its picker's "업로드" tab, as Notion's (seen 2026-11-11). The icon is
+// from its picker's "업로드" tab. The icon is
 // then the file's address in its workspace (productFilePresentationPrefix and
 // its ID), the file one of the workspace's own pictures. The file stays while
 // the workspace, a teamspace not deleted (archived ones too, which come back)
@@ -169,8 +169,8 @@ func heldIconFileOpen(app core.App, principalID, workspaceID, fileID string) (op
 }
 
 // authorizeWorkspaceIconFileRead lets anyone signed in on the server read the
-// picture a workspace shows as its icon, as Notion shows a workspace's icon
-// outside it: to whom its invite links reach, to its guests beside the pages
+// picture a workspace shows as its icon, shown outside it: to whom its
+// invite links reach, to its guests beside the pages
 // shared with them, on a teamspace's invite. Only that file, and only while
 // the workspace shows it.
 func authorizeWorkspaceIconFileRead(app core.App, principalID, fileID string) (*core.Record, workspaceAuthorization, error) {

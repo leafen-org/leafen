@@ -14,20 +14,19 @@ import type { ViewGroupAddKind } from "./viewGroupAddKind";
 export const GroupAddKeepsFocus = createContext(false);
 
 /**
- * A view's "+ 신규 그룹", by what it adds (viewGroupAddKind): an option's or
- * a text's name asked in a small field under it ("새 그룹", "완료 ↵"), a
- * person picked from the workspace's people, a page from the related
- * database — each opening from the button, as Notion's table, list and board
- * (seen 2026-11-12). `value` is the name, or the person's or page's id.
+ * A view's "+ 신규 그룹", by what it adds (viewGroupAddKind): an option's or a
+ * text's name asked in a small field under it ("새 그룹", "완료 ↵"), a person
+ * picked from the workspace's people, a page from the related database —
+ * each opening from the button, list and board. `value` is the name, or the
+ * person's or page's id.
  * An inert one (the layout builder's board) shows the same button, which
- * opens nothing. The button is one in every view (newGroupButton), as
- * Notion's; the view's own class only places it. A group added, or a window
- * left, gives the focus back to what held it as the window opened, as
- * Notion's (seen 2026-11-12, by keys and by the pointer): a table's button
+ * opens nothing. The button is one in every view (newGroupButton); the
+ * view's own class only places it. A group added, or a window left, gives
+ * the focus back to what held it as the window opened: a table's button
  * takes the focus when pressed, so it comes back there, its ring after keys;
  * a board's takes none (GroupAddKeepsFocus), so it goes back to the view's
- * tab where that held it, its ring after keys, or stays on the page —
- * and to the button itself where keys opened it.
+ * tab where that held it, its ring after keys, or stays on the page — and to
+ * the button itself where keys opened it.
  */
 export function ViewGroupAdd({ kind, property, environment, className, taken = [], has, disabled, inert, marker, onAdd }: {
   kind: ViewGroupAddKind;
@@ -41,7 +40,7 @@ export function ViewGroupAdd({ kind, property, environment, className, taken = [
   /** Whether a person or a page has a group already. */
   has(value: string): boolean;
   disabled?: boolean;
-  /** Shown but doing nothing when pressed, as Notion's in the layout builder (seen 2026-11-12). */
+  /** Shown but doing nothing when pressed, as in the layout builder. */
   inert?: boolean;
   /** The button's own data attribute, by name. */
   marker?: string;

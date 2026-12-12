@@ -22,6 +22,7 @@ const READS_MESSAGE = new Map([
   ['src/components/database/formulaCore.ts', 'a formula\'s own error, named on screen by its key'],
   ['src/components/apps/AppCredentialDialog.tsx', 'telling a refused credential apart'],
   ['src/components/apps/appFrameBridge.ts', 'the answer to an app\'s own call, not shown'],
+  ['src/lib/leafenFileRefusal.ts', 'what the app that made a refused bundle is told, not shown'],
   ['src/components/editor/fileDrop.ts', 'logged only'],
   ['src/components/editor/useHtmlFrame.ts', 'telling HTML turned off apart'],
   ['src/components/editor/richtextEquation.ts', 'the author\'s equation\'s mistake'],

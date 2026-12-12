@@ -285,7 +285,7 @@ export class SuggestingInputQueue {
       case "insert": {
         // Typed over a selection, its words are replaced: one suggestion, the
         // new words before the old ones struck through, the caret after the
-        // new words, as Notion's (page_suggestion_text.go). Words of the
+        // new words (page_suggestion_text.go). Words of the
         // selection apart from its first stretch (a peer's typing came between)
         // are suggested away alone.
         let replaced: { start: number; end: number } | null = null;
@@ -342,7 +342,7 @@ export class SuggestingInputQueue {
         const start = await this.absolute(intent.start);
         const end = await this.absolute(intent.end);
         if (start >= end) return start;
-        // Delete leaves the caret after what it suggested away, Backspace before it, as Notion's do.
+        // Delete leaves the caret after what it suggested away, Backspace before it.
         const caret = this.relative(intent.forward ? end : start);
         const old = intent.owned ? selectedBefore(this.access(), await intent.owned) : charactersBefore(this.access(), start, end);
         if (intent.owned) await this.eachOwnedRange(intent.owned, range => this.deleteRange(range.start, range.end));

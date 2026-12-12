@@ -22,9 +22,13 @@ var (
 	notionMigrationEstimateShortKeys = []string{"minMinutes", "maxMinutes", "say", "reason", "startedAt", "endsAt", "changedAt", "stage"}
 	notionImportJobShortKeys         = []string{"id", "status", "stage", "step", "errorCode", "commentBlocksDone", "commentBlocksTotal",
 		"commentPagesDone", "commentPagesTotal", "report", "progress"}
-	// The import's report keeps its counts; what didn't come whole is said in not_whole.
-	notionImportReportShortKeys = []string{"pages", "blocks", "databases", "rows", "filesCopied", "filesOmitted",
-		"blockIssues", "propertyIssues", "viewIssues"}
+	// The import's report keeps its files and issues; what didn't come whole
+	// is said in not_whole. What moved is the migration's runReport.moved,
+	// counted as Notion counts it, as Leafen's import window and the report
+	// say it: the import's own counts take the page Leafen makes to hold
+	// each full-page database for a page (2026-12-09: an agent told a person
+	// 69 pages from the run's tally and 81 from the import's, the window 75).
+	notionImportReportShortKeys = []string{"filesCopied", "filesOmitted", "blockIssues", "propertyIssues", "viewIssues"}
 	// Its progress keeps what Leafen's import window shows: the share done, in
 	// whole percent (percentDone; timeShare counts thousandths for the
 	// window's bar, and an agent told a person 63 of them as "63%",
@@ -62,7 +66,26 @@ func notionMigrationStatusFieldsIn(migration notionMigration, detail bool, langu
 			report["estimate"] = kept
 		}
 	}
-	return withoutEmpty(fields)
+	return notionMigrationCommentsKept(withoutEmpty(fields), migration)
+}
+
+// notionMigrationCommentsKept keeps in a short status, once a run whose plan
+// brought comments has ended, how many it moved — nought too, as the report
+// page says "no new comments moved": the short answer left a nought out, and
+// an agent reporting a move whose Notion had no comment to give couldn't say
+// whether comments came (2026-12-09 and 12-10, isolated agents).
+func notionMigrationCommentsKept(fields map[string]any, migration notionMigration) map[string]any {
+	ended := migration.RunState == notionMigrationRunDone || migration.RunState == notionMigrationRunFailed
+	if !ended || !notionMigrationCommentsAsked(migration.RunReport) {
+		return fields
+	}
+	report, _ := fields["runReport"].(map[string]any)
+	if report == nil {
+		report = map[string]any{}
+		fields["runReport"] = report
+	}
+	report["commentsImported"] = migration.RunReport.CommentsImported
+	return fields
 }
 
 // notionImportStatusFields is a migration's import as a status answer

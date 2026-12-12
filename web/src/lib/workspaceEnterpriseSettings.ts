@@ -133,7 +133,8 @@ export async function replaySafe<T>(key: string, operation: (mutationId: string)
 
 // The enterprise controls' reads and changes: the organization's sharing
 // security is the core's, and the organization module adds the rest
-// (single sign-on, SCIM, DLP, legal holds, audit, discovery, MCP approval).
+// (DLP, legal holds, audit, discovery, MCP approval); single sign-on and
+// SCIM are the server's (ServerSSOSection).
 export async function loadWorkspaceEnterpriseSettingsSnapshot(
   session: Session,
   workspaces: readonly Workspace[],
@@ -193,8 +194,6 @@ export async function loadWorkspaceEnterpriseSettingsSnapshot(
 function emptyEnterpriseModuleSnapshot(organizationId: string): EnterpriseModuleSnapshot {
   return {
     identity: null,
-    saml: { provider: null, domains: [], workspaces: [] },
-    scim: { enabled: false, provisioningMode: "scim_v2", deprovisionAction: "deactivate", revision: 0, tokens: [] },
     dlp: {
       enabled: false, contentScanMode: "off", sensitiveTerms: [], blockPublicSharing: false,
       blockExternalSharing: false, blockFileDownloads: false, blockExports: false, revision: 0,

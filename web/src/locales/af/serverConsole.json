@@ -10,17 +10,25 @@
   },
   "nav": {
     "users": "Gebruikers",
+    "managed": "Bestuurde rekeninge",
     "email": "E-posaflewering",
     "providers": "Registrasie en aanmelding",
     "map": "Kaart",
     "updates": "Opdaterings",
     "newVersion": "Nuwe weergawe beskikbaar",
     "data": "Rugsteuns",
-    "apps": "Toepassings",
+    "apps": "App-katalogus",
     "tunnel": "Toegang van buite",
     "general": "Algemeen",
     "standby": "Reserwebediener",
-    "restore": "Herstel en skuif"
+    "restore": "Herstel en skuif",
+    "services": "Dienste"
+  },
+  "page": {
+    "title": "Serverbeheer",
+    "back": "Terug na Leafen",
+    "readFailed": "Kon nie Serverbeheer laai nie.",
+    "unanswered": "Die server het nog nie geantwoord nie."
   },
   "email": {
     "title": "SMTP-e-posaflewering",
@@ -201,6 +209,12 @@
     "confirmResetLinkDetail": "Hulle word by elke blaaier en toep afgemeld, hul KI-verbindings eindig, en hul wagwoord werk nie meer nie. Jy kry ’n skakel waarmee hulle ’n nuwe een kan kies.",
     "passwordResetLink": "Het alle aanmeldings en KI-verbindings van {{name}} beëindig en ’n skakel geskep om ’n nuwe wagwoord te kies.",
     "twoStepTurnedOff": "Het tweestapverifikasie vir {{name}} afgeskakel. Waar hierdie bediener e-pos stuur, kry hulle ’n e-pos daaroor.",
+    "ownerBadge": "Servereienaar",
+    "handOnOwnership": "Dra servereienaarskap oor",
+    "confirmHandOnOwnership": "Dra hierdie server se eienaarskap oor na {{name}}?",
+    "confirmHandOnOwnershipDetail": "Daarna kan net die nuwe eienaar serveradministrateurs byvoeg of verwyder of eienaarskap weer oordra. Jy bly 'n serveradministrateur.",
+    "handOnOwnershipAction": "Dra oor",
+    "ownershipHandedOn": "{{name}} is nou die server se eienaar",
     "deviceCodeRestricted": "Hulle organisasie vra sy mense om met ’n wagwoord en tweestapverifiëring aan te meld, nie met ’n toestelkode nie. Hulle meld aan met hulle e-pos, wagwoord en tweestapkode; sonder ’n wagwoord, stel dit terug om vir hulle ’n skakel te gee om een te kies."
   },
   "backup": {
@@ -280,10 +294,10 @@
     "license": "AGPL-3.0",
     "lastChecked": "Laas nagegaan: {{time}}",
     "dailyCheck": "Soek daagliks na nuwe weergawes",
-    "checkHelp": "Vra een keer per dag of die ondertekende vrystellingsinligting (nuutste weergawe, sekuriteitsvlag, borglys) verander het en haal dit dan. Geen werkruimte-, rekening- of gebruiksinligting word gestuur nie. Borgefinansiering help om Leafen te ontwikkel.",
+    "checkHelp": "Vra een keer per dag of die ondertekende vrystellingsinligting (nuutste weergawe, sekuriteitsvlag) verander het en haal dit dan op. Geen werkruimte-, rekening- of gebruiksinligting word gestuur nie.",
     "checkEnvironmentOff": "Kontrole word afgeskakel deur die bediener se omgewingsveranderlike LEAFEN_UPDATE_CHECK=off, so slegs die inligting wat by die vrystelling ingesluit is, word gebruik.",
     "sponsor": "Borgkrediet",
-    "sponsorHelp": "Wys Leafen se dank op hierdie bediener: die werkruimte-kieslys se “Ondersteun Leafen op GitHub”-reël vir elke persoon tot hulle dit een keer druk, en die borge wat Leafen finansier oral waar die app hulle bedank. Af: niemand hier sien enige van die twee nie. Daar word niks aangeteken oor wie wat gesien het nie.",
+    "sponsorHelp": "Wys die werkruimtekieslys se “Ondersteun Leafen op GitHub”-reël op hierdie server aan elkeen tot hulle dit een keer druk. As dit af is, sien niemand hier dit nie. Daar word niks oor wie dit gesien het, aangeteken nie.",
     "sponsorEnvironmentOff": "Vir hierdie hele bediener afgeskakel deur die bediener-omgewingsveranderlike LEAFEN_SPONSOR_CREDIT=off, so dit bly af ongeag wat hierdie skakelaar sê.",
     "appAutoUpdate": "Dateer die Leafen-app outomaties op",
     "appAutoUpdateHelp": "Laai 'n nuwer weergawe in die agtergrond af, verifieer wie dit gemaak het en skakel oor wanneer die app herbegin. 'n Kopie van die data word gehou, en 'n weergawe wat nie wil begin nie, rol terug na die vorige een.",
@@ -307,7 +321,10 @@
     "attributionPlaceholder": "Erkenning wat die teëlverskaffer vereis",
     "attributionUrl": "Erkenningskakel",
     "otherServers": "Vir 'n ander teëlbediener, voer 'n adres met {z}, {x} en {y} plekhouers in, saam met die erkenning wat die verskaffer vereis.",
-    "outwardOff": "Hierdie server se buiteverbindings is af (Toegang van buite), so teken net 'n teëlbediener binne sy netwerk; andersins wys kaarte die ingeboude buitelyn."
+    "outwardOff": "Hierdie server se buiteverbindings is af (Toegang van buite), so teken net 'n teëlbediener binne sy netwerk; andersins wys kaarte die ingeboude buitelyn.",
+    "tileUrlInvalid": "Voer 'n teël-adres in wat met http:// of https:// begin en {z}, {x} en {y} bevat.",
+    "attributionRequired": "Voer die toeskrywing in wat die teëlverskaffer vereis.",
+    "attributionUrlInvalid": "Voer die toeskrywingskakel in as 'n adres wat met http:// of https:// begin."
   },
   "schedule": {
     "helpNoKeptFolder": "Hierdie bediener loop in ’n houer waar geen gids vir rugsteune bewaar word nie: ’n gids hier gaan weg wanneer die bediener weer ontplooi word, soos ’n opdatering doen. Rugsteun eerder na ’n WebDAV-bediener of S3-versoenbare stoor, of maak ’n rugsteunlêer om af te laai.",
@@ -655,6 +672,7 @@
       "permissionAdded": "Nuut",
       "permissionsDropped": "Wat dit nie meer mag doen nie",
       "nameLooksLike": "Sy naam lyk soos {{name}}. Kontroleer of dit werklik van die bron kom wat dit voorgee voordat jy dit installeer.",
+      "makerLooksLike": "Dit noem {{name}} as sy maker, maar niks bevestig dit nie. Kontroleer of dit werklik van diegene kom wat dit beweer, voordat jy dit installeer.",
       "leafen": "Leafen",
       "revoked": "'n Appkatalogus het hierdie weergawe herroep, so dit kan nie geïnstalleer word nie. Laai 'n ander weergawe op. Rede: {{reason}}",
       "needsLeafen": "Hierdie app benodig Leafen {{version}} of later, so hierdie bediener kan dit nie installeer nie.",
@@ -670,12 +688,15 @@
       "showMore_one": "Wys nog {{count}}",
       "showMore_other": "Wys nog {{count}}",
       "whoTitle": "Wie kan dit gebruik",
-      "whoNote": "Jy kan dit enige tyd in Instellings → Server → Apps verander.",
-      "credentialsNote": "Elke persoon voer dit in 'n Leafen-venster in, en die app sien dit nooit. Skakel dit af of herroep alles in Instellings → Server → Apps.",
+      "whoNote": "Sodra dit geïnstalleer is, kan elke organisasie se lede dit binne die bostaande toestemmings gebruik (gaste kan nie). Elke organisasie se eienaar of administrateurs kan dit in Instellings → Organisasie → Apps afskakel.",
+      "credentialsNote": "Elke persoon voer dit in ’n Leafen-venster in, en die app sien dit nooit nie. Skakel dit af of herroep alles in Bedieneradministrasie → App-katalogus.",
       "permissionsTitle": "Wat hierdie app mag doen",
       "noPermissions": "Dit het nie toegang tot mense se data of eksterne adresse nie.",
       "unreviewedWarning": "Ek vertrou wie hierdie app gemaak het (geen app-katalogus het dit nagegaan nie).",
       "acknowledgeFirst": "Om dit te installeer, merk “Ek vertrou die maker van hierdie app” hieronder.",
+      "acknowledgeFirstUpdate": "Om dit by te werk, merk hieronder “Ek vertrou die maker van hierdie app”.",
+      "acknowledgeFirstReinstall": "Om dit weer te installeer, merk hieronder “Ek vertrou die maker van hierdie app”.",
+      "acknowledgeFirstDowngrade": "Om die vroeëre weergawe te installeer, merk hieronder “Ek vertrou die maker van hierdie app”.",
       "install": "Installeer",
       "update": "Opdateer",
       "permissionsAdded": "Wat dit bykomend kan doen",
@@ -696,7 +717,7 @@
       "personAccess_read": "Lees die bladsye wat die persoon wat dit gebruik, kan sien",
       "personAccess_content": "Lees en wysig wat die persoon wat dit gebruik, kan wysig",
       "personAccess_structure": "Verander bladsye, databasisse en hul struktuur sover die persoon wat dit gebruik, kan",
-      "personAccess_admin": "Tree op met 'n administrateur se regte wanneer 'n administrateur dit gebruik",
+      "personAccess_admin": "Verander bladsye, databasisse en hul struktuur so ver as wat die persoon wat dit gebruik kan, en die instellings en lede van ’n werkruimte wanneer die eienaar van die werkruimte dit gebruik.",
       "directAddress": "Koppel direk aan {{detail}} en ruil data daarmee uit",
       "relayAddress": "Stuur versoeke na {{detail}} deur hierdie bediener",
       "privateNetwork": "Bereik {{detail}} op jou privaat netwerk deur hierdie bediener",
@@ -814,7 +835,7 @@
     "strict": {
       "title": "Apps verbind net deur hierdie bediener",
       "body": "Apps verbind deur hierdie bediener met ander webwerwe, nooit direk nie. Elke verbinding word aangeteken.",
-      "byOrganization": "Of slegs vir hierdie organisasies:"
+      "byOrganization": "Of net vir:"
     },
     "homeScreen": {
       "title": "Tuisblad-apps",
@@ -893,7 +914,8 @@
         "realtime": "Kamerboodskap",
         "long": "Langdurig",
         "roomLoop": "Kamerlus",
-        "automation": "Outomatisering"
+        "automation": "Outomatisering",
+        "endpoint": "Eindpunt"
       },
       "status": {
         "ok": "voltooi",
@@ -939,7 +961,10 @@
         "default": "App-verstek ({{zone}})",
         "server": "Bedienertyd ({{offset}})",
         "eachPerson": "elke persoon se eie tydsone"
-      }
+      },
+      "showLog": "Wys log",
+      "hideLog": "Versteek log",
+      "logCut": "Hierdie uitvoering se log het die grootte bereik wat ’n enkele uitvoering byhou; die reëls wat daarna geskryf is, is nie bewaar nie."
     },
     "guests": {
       "open": "Gaste",
@@ -1027,7 +1052,7 @@
         "url": "Adres",
         "file": "Lêer"
       },
-      "key": "sleutel {{fingerprint}}",
+      "key": "Sleutel {{fingerprint}}",
       "apps_one": "{{count}} app",
       "apps_other": "{{count}} apps",
       "read": "opgedateer {{date}}",
@@ -1039,6 +1064,7 @@
       "publicKey": "Sleutel van die katalogus se ontwikkelaar",
       "add": "Voeg by",
       "uploadTitle": "Voeg 'n katalogus uit 'n lêer by (vir 'n bediener sonder internet)",
+      "uploadReplaces": "’n Lêer wat onderteken is met die sleutel van ’n katalogus wat reeds hier is, vervang daardie katalogus eerder as om nog een by te voeg.",
       "bundleName": "Katalogusnaam",
       "bundleKey": "Sleutel van die katalogus se ontwikkelaar",
       "bundleFile": "Kies kataloguslêer",
@@ -1150,6 +1176,36 @@
       "leftRows": "Die rye wat die app in {{name}} gesit het: gelaat soos dit is",
       "behind": "{{line}} — waar 'n vorige opdatering nie voltooi is nie"
     },
+    "agentWords": {
+      "title": "Wat verander in die woorde wat agente kry",
+      "action": {
+        "add": "Nuwe aksie vir agente: {{name}}",
+        "remove": "Aksie wat agente nie meer kry nie: {{name}}",
+        "name": "Aksienaam",
+        "description": "{{name}}: beskrywing",
+        "input": "{{name}}: invoer"
+      },
+      "summary": "Die app se opsomming",
+      "instructions": "Instruksies vir agente",
+      "resource": {
+        "add": "Nuwe hulpbron: {{name}}",
+        "remove": "Hulpbron verwyder: {{name}}",
+        "name": "Hulpbronnaam",
+        "action": "{{name}}: die aksie wat dit lees"
+      },
+      "prompt": {
+        "add": "Nuwe prompt: {{name}}",
+        "remove": "Prompt verwyder: {{name}}",
+        "name": "Promptnaam",
+        "template": "{{name}}: wat dit sê"
+      },
+      "input": {
+        "added": "nuwe velde {{names}}",
+        "changed": "veranderde velde {{names}}",
+        "removed": "velde verwyder {{names}}",
+        "form": "dieselfde velde in 'n ander vorm"
+      }
+    },
     "people": {
       "open": "Gekose mense ({{count}})",
       "title": "Wie mag {{name}} gebruik",
@@ -1164,6 +1220,8 @@
       "save": "Stoor",
       "choose": "Kies mense",
       "groups": "Groepe",
+      "groupsNone": "Hierdie organisasie het nog geen groepe nie. Wie 'n app mag gebruik, word deur die organisasie se groepe bepaal; 'n werkruimte se groepe (Instellings → Mense → Groepe) is daar om bladsye te deel.",
+      "groupsMake": "Skep 'n organisasiegroep",
       "peopleHeading": "Mense",
       "groupMembers_one": "{{count}} persoon",
       "groupMembers_other": "{{count}} mense",
@@ -1188,7 +1246,7 @@
     "personDataFailure_one": "Kon nie een persoon se eie data vir hierdie app klaarmaak nie. Dit word voortgesit die volgende keer wanneer hulle die app gebruik. Rede: {{reason}}",
     "personDataFailure_other": "Kon nie {{count}} mense se eie data vir hierdie app klaarmaak nie. Dit word voortgesit die volgende keer wanneer elkeen die app gebruik. Rede: {{reason}}",
     "policiesTitle": "App-beleide",
-    "nobodyYet": "Niemand kan hierdie app nog gebruik nie. Kies hieronder wie dit kan gebruik.",
+    "nobodyYet": "Niemand kan hierdie app nog gebruik nie.",
     "statusHint": {
       "active": "Mense kan die app gebruik.",
       "stopped": "Lopende werk word voltooi, dan stop die app.",
@@ -1204,7 +1262,9 @@
     "restoredToast": "{{name}} herstel. Skakel dit aan om dit weer te gebruik.",
     "updateTo": "Opdateer na {{version}}",
     "removeConfirmTrash_one": "Die app stop en word na die asblik geskuif. Jy kan dit binne {{count}} dag herstel.",
-    "removeConfirmTrash_other": "Die app stop en word na die asblik geskuif. Jy kan dit binne {{count}} dae herstel."
+    "removeConfirmTrash_other": "Die app stop en word na die asblik geskuif. Jy kan dit binne {{count}} dae herstel.",
+    "reachOpen": "Elke organisasie se lede (nie gaste nie). Elke organisasie se eienaar of administrateurs kan dit in Instellings → Organisasie → Apps afskakel.",
+    "reachChosen": "Net die organisasies wat dit aangeskakel het: dit is geïnstalleer voordat nuwe apps vir elke organisasie oopgestel is. 'n Organisasie se eienaar of administrateurs skakel dit in Instellings → Organisasie → Apps aan."
   },
   "placeSearch": {
     "title": "Plekopsoek",
@@ -1219,12 +1279,17 @@
     "apiKey": "API-sleutel",
     "apiKeyId": "API-sleutel-ID",
     "manual": "Soektog werk net wanneer iemand op Soek druk. Gebruik 'n self-gehoste of gekontrakteerde Nominatim/Photon-eindpunt; die openbare OSMF Nominatim-diens word nie ondersteun nie. Kakao/NAVER gebruik hul amptelike eindpunt wanneer die adres leeg is.",
-    "clear": "Verwyder gestoorde verskafferinstellings"
+    "clear": "Verwyder gestoorde verskafferinstellings",
+    "providerRequired": "Kies die verskaffer vir die soek na plekke.",
+    "endpointInvalid": "Voer 'n soek-eindpunt in wat met http:// of https:// begin. Kakao en NAVER aanvaar net https, en die openbare OSMF Nominatim kan nie gebruik word nie.",
+    "apiKeyRequired": "Voer die API-sleutel van jou verskaffer in.",
+    "apiKeyIdRequired": "Voer die API-sleutel-ID van jou verskaffer in."
   },
   "tunnel": {
     "configuredUnreached": "{{address}} bereik nie meer hierdie bediener nie, so skakels, uitnodigings en QR-kodes wat daarmee gemaak is, lei nêrens heen. Verander LEAFEN_PUBLIC_URL na die adres wat jy nou oopmaak waar die bediener opgestart word (op Railway, die diens se Variables) en ontplooi dit weer.",
     "title": "Toegang van buite",
     "meta": "Laat mense en agente buite jou netwerk (soos ChatGPT of Claude op die web) hierdie bediener bereik sonder 'n domein, poortaanstuur of sertifikaat. Net administrateurs kan dit aanskakel.",
+    "metaPhone": "Die foon se eie Leafen is nie na buite oop nie. Stel hoe hierdie server na buite verbind.",
     "localOnly": "By hierdie adres werk hierdie rekenaar se Leafen soos enige bediener: toestelle wat jy byvoeg, mense wat jy nooi en agente verbind daar. Dit is net bereikbaar terwyl hierdie rekenaar aan en wakker is.",
     "cloudflare": "'n Vinnige tonnel of jou eie Cloudflare-tonnel stuur verkeer deur jou gratis Cloudflare-diens, waar dit gedekripteer word.",
     "tailscale": "Tailscale (gratis openbare adres)",
@@ -1359,7 +1424,6 @@
   },
   "workspaceContent": {
     "unknownPerson": "Onbekende persoon",
-    "back": "Bedienerwerkruimtes",
     "owner": "Eienaar {{name}}",
     "members_one": "{{count}} lid",
     "members_other": "{{count}} lede",
@@ -1367,12 +1431,10 @@
     "pagesCount_other": "{{count}} bladsye",
     "filesCount_one": "{{count}} lêer",
     "filesCount_other": "{{count}} lêers",
-    "notice": "Jy bekyk dit as 'n bedieneradministrateur. Wat jy hier oopmaak of verander, word aangeteken, en hierdie werkruimte se eienaar sien dit.",
+    "notice": "Hierdie werkruimte se bladsye en lêers, wat sy eienaars lees, in die asblik gooi of verwyder. 'n Ander lid se eie privaat bladsye, en die lêers daarop, word nie gewys nie. Wat jy hier doen, word in die ouditlog aangeteken.",
     "tabs": {
       "pages": "Bladsye",
-      "files": "Lêers",
-      "public": "Openbaar",
-      "log": "Log"
+      "files": "Lêers"
     },
     "failed": "Kon dit nie doen nie.",
     "loadFailed": "Kon dit nie laai nie",
@@ -1402,7 +1464,8 @@
       "takeOver": "Gee aan eienaar",
       "takeOverMessage": "Gee {{title}} aan die werkruimte-eienaar.",
       "takeOverDetail": "Die persoon aan wie hierdie bladsy behoort het, het die werkruimte verlaat, so niemand kan verander wie dit het nie. Die eienaar kry volle toegang en kan die deling daarvan weer bepaal. Almal anders behou hul toegang, en dit word in die bedieneradministrateur-rekord hieronder aangeteken.",
-      "takenOver": "Die eienaar het nou volle toegang tot hierdie bladsy."
+      "takenOver": "Die eienaar het nou volle toegang tot hierdie bladsy.",
+      "closed": "Hierdie bladsy is nie met jou eie toegang oop nie; die inhoud daarvan word nie gewys nie."
     },
     "files": {
       "files": "Lêers",
@@ -1421,15 +1484,6 @@
       "historyOnlyHint": "Geen bladsy gebruik tans hierdie lêer nie; net bladsye se weergawegeskiedenis verwys daarna. As jy dit uitvee, word die spasie vrygemaak, en daardie weergawes wys dat die lêer weg is.",
       "deleteHistoryOnlyDetail": "Slegs die weergawegeskiedenis van bladsye hou hierdie lêer. Sodra dit uitgevee is, kan daardie weergawes dit ook nie meer oopmaak nie, en dit kan nie ongedaan gemaak word nie."
     },
-    "public": {
-      "sites": "Webwerwe",
-      "forms": "Vorms",
-      "links": "Skakels",
-      "disable": "Skakel af",
-      "disableMessage": "Skakel openbare toegang tot {{title}} af?",
-      "disableDetail": "Die openbare adres hou dadelik op om te werk",
-      "empty": "Niks is openbaar nie"
-    },
     "log": {
       "actions": {
         "browse_pages": "Bladsye bekyk",
@@ -1444,7 +1498,7 @@
       },
       "empty": "Geen rekords nie",
       "title": "Bedieneradministrateurlog",
-      "description": "Bedieneradministrateurs kan elke werkruimte op die bediener sien. Dit is wat hulle in hierdie werkruimte oopgemaak of verander het."
+      "description": "Wat serveradministrateurs in hierdie werkruimte oopgemaak of verander het terwyl hulle die inhoud daarvan nog kon oopmaak."
     }
   },
   "replication": {
@@ -1476,7 +1530,7 @@
     "addHelp": "'n Tweede Leafen-bediener volg hierdie een deur die replika en neem outomaties oor as hierdie een ophou reageer. Dit benodig dieselfde weergawe of 'n nuwer een. Met die Tailscale-adres reageer die bediener wat oorneem by dieselfde adres. Met jou eie domein, rig die domein na die bediener wat oorgeneem het; met 'n vinnige tonnel verander die adres ná 'n oorname.",
     "codeLabel": "Verbindingskode",
     "copy": "Kopieer",
-    "codeHelp": "Plak dit op die ander bediener onder Instellings → Bediener → Reserwebediener → Word 'n reserwebediener. Dit bevat die rugsteunligging se sleutels en wagwoord: gee dit net aan daardie bediener se administrateur. Die maak van 'n nuwe kode laat vroeëre kodes wat nog nie gebruik is nie, verval. As 'n kode op 'n plek beland het waar dit nie moes nie, verander ook die rugsteunligging se sleutels daar en voer die nuwe sleutels by die rugsteunligging hier in.",
+    "codeHelp": "Plak dit op die ander server onder Serveradministrasie → Standby-server → Word 'n standby-server. Dit bevat die rugsteunligging se sleutels en wagwoord: gee dit net aan daardie server se administrateur. 'n Nuwe kode maak ouer kodes wat nog nie gebruik is nie, ongeldig. As 'n kode op 'n plek beland het waar dit nie hoort nie, verander ook die rugsteunligging se sleutels daar en voer die nuwe sleutels by die rugsteunligging hier in.",
     "primaryHelp": "As hierdie bediener 10 sekondes lank nie die rugsteunligging of die reserwebediener direk kan bereik nie, stop dit met die aanvaarding van veranderinge totdat dit wel kan, sodat die reserwebediener veilig kan oorneem. Terwyl dit die reserwebediener direk bereik, gaan dit voort om hulle te aanvaar.",
     "paused": "Hierdie bediener kan nie die rugsteunligging bereik nie, daarom aanvaar dit tans nie veranderinge nie; die reserwe kan dalk oorneem.",
     "beating": "Volg tans",
@@ -1544,7 +1598,6 @@
     "tunnelToken": "Kom dit deur jou eie Cloudflare-tonnel?",
     "tunnelTokenBody": "Plak die token wat Cloudflare vir daardie tonnel gegee het: Leafen laat die tonnel op hierdie rekenaar loop en koppel dit weer elke keer wanneer die server begin.",
     "domainRecommended": "Aanbeveel vir maatskappy- en tuisbedieners",
-    "directHint": "Vir 'n maatskappy se bediener, of een wat al 'n ingang van buite het (poortaansturing of jou eie domein), word <way>Gebruik my eie domein</way> aanbeveel.",
     "quick": "Probeer dit 'n rukkie, sonder rekening",
     "quickBody": "'n Cloudflare-vinnetonnel: die adres verander elke keer wat dit begin, wat gekoppelde agente en gedeelde skakels breek.",
     "later": "Later",
@@ -1674,7 +1727,7 @@
     "confirmQuestion": "Skuif hierdie bediener na die nuwe bediener?",
     "cancel": "Kanselleer",
     "copy": "Kopieer",
-    "outHelp": "Maak op die nuwe bediener Instellings → Bediener → Herstel en skuif → Skuif ’n bediener hierheen oop en plak die kode daarvan hier. Die nuwe bediener moet hierdie weergawe of nuwer hê.",
+    "outHelp": "Op die nuwe server, open Serveradministrasie → Herstel en skuif → Skuif 'n server hierheen, en plak die kode daarvan hier. Die nuwe server benodig hierdie weergawe of 'n nuwer een.",
     "warning": "Van nou af kan niemand hier veranderinge maak nie, en die afgeleë adres skuif na die nuwe bediener. Hierdie bediener bly leesalleen en wys daarheen; “Gebruik hierdie bediener op sy eie” herstel dit.",
     "copying": "Stuur alles na {{address}}… Intussen kan niemand hier veranderinge maak nie.",
     "finishing": "{{address}} verifieer en herstel die data; dit begin weer met hierdie bediener se data.",
@@ -1689,7 +1742,7 @@
     "inHelp": "Skep ’n kode wat ’n uur lank geldig is. Alles op hierdie bediener word met dié van die ander bediener vervang; huidige data word 7 dae lank apart gehou.",
     "inNotEmpty": "Ander mense gebruik hierdie bediener. ’n Hele bediener skuif net na een wat nog niemand anders gebruik nie; skuif eerder ’n werkruimte.",
     "inCodeLabel": "Kode vir die bediener wat hierheen skuif",
-    "inCodeHelp": "Plak dit voor {{time}} op die ou bediener onder Instellings → Bediener → Herstel en skuif → Skuif hierdie bediener. Dit laat net daardie bediener hier aansluit: moenie dit deel nie.",
+    "inCodeHelp": "Plak dit voor {{time}} op die ou server onder Serveradministrasie → Herstel en skuif → Skuif hierdie server. Dit laat net daardie server hier aansluit: moenie dit deel nie.",
     "inStoppedIncomplete": "Ontvangs het gestop: nie alles wat gestuur is, het aangekom nie, of dit stem nie met sy lys ooreen nie.",
     "inStoppedBusy": "Ontvangs het gestop: 'n rugsteun of herstel het op hierdie bediener geloop.",
     "inStoppedFailed": "Ontvangs het gestop: hierdie bediener kon nie die data wat aangekom het, saamstel nie. Kontroleer die bediener se log.",
@@ -1727,6 +1780,7 @@
   },
   "build": {
     "title": "Bou",
+    "readFailed": "Kon nie die bou se besonderhede lees nie.",
     "build": "Bou",
     "commit": "Commit {{commit}}, gemaak {{time}}",
     "noCommit": "Hierdie bou dra nie sy commit nie.",
@@ -1749,7 +1803,8 @@
   "outward": {
     "title": "Buiteverbindings",
     "switch": "Verbind buite hierdie netwerk",
-    "help": "Die bediener reik net buite sy netwerk vir wat die selfhosting-gids lys: die daaglikse kontrole vir 'n nuwe weergawe en die borglys, die app-katalogus, kaartteëls in blaaiers, skakelvoorskoue, tonnels en die dienste waarmee jy verbind. Werkruimtedata gaan nie vanself na enige van hulle nie. Vir 'n geslote netwerk, skakel dit af: die bediener reik dan niks anderkant hierdie rekenaar en sy netwerk nie, en sy e-posbediener, aanmeldverskaffer en rugsteune daar bly werk.",
+    "help": "Die server verbind net buite sy netwerk vir wat die selfhosting-gids lys: die daaglikse kontrole vir 'n nuwe weergawe, die app-katalogus, kaartteëls in blaaiers, skakelvoorskoue, tonnels en die dienste wat jy koppel. Werkruimtedata gaan nie vanself na enige van hulle nie. Skakel dit af vir 'n geslote netwerk: dan bereik die server niks verder as hierdie rekenaar en sy netwerk nie, en sy e-posbediener, aanmeldverskaffer en rugsteune daar bly werk.",
+    "helpPhone": "Die server verbind net buite sy netwerk vir wat die selfhosting-gids lys: die daaglikse kontrole vir 'n nuwe weergawe, kaartteëls in blaaiers, skakelvoorskoue en die dienste wat jy koppel. Werkruimtedata gaan nie vanself na enige van hulle nie. Skakel dit af vir 'n geslote netwerk: dan bereik die server niks verder as hierdie foon en sy netwerk nie, en sy e-posbediener, aanmeldverskaffer en rugsteune daar bly werk.",
     "environmentOff": "Afgeskakel vir die hele ontplooiing deur die bediener-omgewingsveranderlike LEAFEN_OUTWARD_CONNECTIONS=off."
   },
   "license": {
@@ -1800,5 +1855,22 @@
     "untrusted": "Die lêer se handtekening is nie Leafen se lisensiesleutel nie. Voeg die lêer presies so by soos Leafen dit gestuur het.",
     "unreachable": "Kon nie Leafen se lys van herroepte lisensies bereik nie. Die lisensie geld intussen op grond van sy handtekening.",
     "unreachableOff": "Die lys van herroepte lisensies kan hier nie gelees word nie: buiteverbindings is af, of hierdie weergawe gee geen adres daarvoor nie. Die lisensie geld op grond van sy handtekening."
+  },
+  "services": {
+    "meta": "Die dienste wat hierdie server bedryf, een per reël. Wat binne 'n diens is, word deur daardie diens se eie administrateurs in die diens bestuur.",
+    "state": {
+      "running": "Aktief",
+      "other": "Onaktief"
+    },
+    "people_one": "{{count}} persoon",
+    "people_other": "{{count}} mense",
+    "storage": "{{size}} gestoor",
+    "open": "Open",
+    "openNamed": "Open {{name}}",
+    "readFailed": "Kon nie die dienste laai nie."
+  },
+  "moved": {
+    "workspacesTitle": "Werkruimtes",
+    "workspacesBody": "Die lys werkruimtes het na elke organisasie se instellings geskuif (Instellings → Organisasie → Werkruimtes), waar die organisasie se eienaar en administrateurs hul organisasie se werkruimtes sien. Daar is geen lys hier vir hierdie rekening nie."
   }
 }

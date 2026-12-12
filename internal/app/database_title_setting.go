@@ -9,8 +9,7 @@ import (
 )
 
 // Whether a database shows its data source's title over its tabs is one
-// setting of the database, not of each of its views, as Notion's (seen
-// 2026-12-01 in Chrome, in two tabs at different times): hiding or showing it
+// setting of the database, not of each of its views: hiding or showing it
 // from one tab, the title or any view's settings changes every tab of that
 // database and no other — a linked database of the same source keeps its own
 // — and a view added takes it. Leafen keeps it on each view

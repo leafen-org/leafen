@@ -2,14 +2,14 @@ import { i18next } from "@/i18n";
 import type { ViewType } from "@/lib/types";
 import { cappedCountOptions } from "@/lib/countCap";
 
-/** Views whose shown and hidden properties Notion names after the view (seen 2026-09-30). */
+/** Views whose shown and hidden properties are named after the view. */
 const PROPERTY_LIST_VIEW_TYPES = new Set(["table", "board", "timeline", "calendar", "list", "gallery", "feed", "map"]);
 
 /**
  * A database view's words in the reader's language. They are made once for a language and its strings as
  * loaded, and made again only when either changes (a language switched to, a catalog arriving later), not on
  * each call: a view's tabs, tools and menus call this many times a render, and a value typed into a table's
- * cell drew them again with each letter, some 450 lookups each time (a third of the work, 2026-11-12).
+ * cell drew them again with each letter, some 450 lookups each time (a third of the work).
  */
 export function databaseViewLabels(): DatabaseViewLabels {
   followCatalogChanges();
@@ -145,11 +145,11 @@ function makeDatabaseViewLabels() {
     deleteView: tr("deleteView"),
     deleteViewConfirm: tr("deleteViewConfirm"),
     removeView: tr("removeView"),
-    // A form's view says what its going ends, as Notion's (seen 2026-11-06).
+    // A form's view says what its going ends.
     deleteFormViewConfirm: (name: string) => tr("deleteFormViewConfirm", { name }),
     deleteFormViewDetail: tr("deleteFormViewDetail"),
     deleteFormView: tr("deleteFormView"),
-    // A view with no name of its own goes unnamed, as Notion says it (seen 2026-11-05).
+    // A view with no name of its own goes unnamed.
     viewDeleted: (name: string) => name ? tr("viewDeleted", { name }) : tr("viewDeletedUnnamed"),
     currentSprintTab: (name: string) => tr("currentSprintTab", { name }),
     viewDatabase: tr("viewDatabase"),
@@ -222,7 +222,7 @@ function makeDatabaseViewLabels() {
     initialLoad: tr("initialLoad"),
     large: tr("large"),
     extraLarge: tr("extraLarge"),
-    // A map's middle height, "보통", where cards have "중간" (Notion's, seen 2026-10-11).
+    // A map's middle height, "보통", where cards have "중간".
     mapHeightMedium: tr("mapHeightMedium"),
     layout: tr("layout"),
     linkCopied: (title: string) => tr("linkCopied", { title }),
@@ -535,7 +535,7 @@ function makeDatabaseViewLabels() {
       next: tr("relativeDateDirections.next"),
       this: tr("relativeDateDirections.this"),
     },
-    // A table grouped by date names its units as Notion's group menu does.
+    // A table grouped by date names its units.
     groupDateUnits: {
       day: tr("groupDateUnits.day"),
       week: tr("groupDateUnits.week"),

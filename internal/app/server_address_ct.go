@@ -223,7 +223,7 @@ func raiseAddressCertificateAlert(app core.App, dir, address string, alert *addr
 			ID: appNoticeID("address-certificate", alert.Serial, administrator), EventID: appNoticeID("address-certificate-event", alert.Serial),
 			WorkspaceID: workspaceID, UserID: administrator, ActivityKey: key, Kind: "system",
 			PageID: agentNoticePagePrefix + "address-certificate", Title: address,
-			Target: "/admin/settings?section=tunnel", OccurredAt: now,
+			Target: "/server/tunnel", OccurredAt: now,
 		})
 	}
 	if len(projections) > 0 {

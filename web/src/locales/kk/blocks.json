@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Файл",
+      "insertLabel": "Файл",
       "description": "Жүктеу немесе сілтеме арқылы кірістіру"
     },
     "child_database": {

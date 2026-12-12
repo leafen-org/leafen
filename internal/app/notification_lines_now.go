@@ -18,12 +18,14 @@ type noticeNow struct {
 }
 
 // notificationInboxItemsNow puts each of the inbox's notices as it stands
-// now (noticesNow), with a connection's comment's notice naming the
+// now (noticesNow), a row change's with its changes (notificationRowChangesNow),
+// with a connection's comment's notice naming the
 // connection (notification_connection_authors.go) and an automation's message
 // the database item it ran for (automationNoticeItemsNow), then as the reader reads
 // it (notification_reader_mentions.go). The rows are ones the reader may see
 // (visibleNotificationInboxRows) in workspaceID.
 func notificationInboxItemsNow(app core.App, readerID, workspaceID string, items []notificationInboxRecord) {
+	notificationRowChangesNow(app, readerID, items)
 	notificationInboxConnectionAuthors(app, items)
 	notices := make([]noticeNow, len(items))
 	spans := make([]string, len(items))
@@ -135,17 +137,19 @@ func mcpInboxNoticesNow(app core.App, items []mcpInboxNotice) {
 // noticesNow names each notice's database item as it is called now
 // (noticeItemsNow), reads its line as it stands now (noticeLinesNow) and
 // names the people mentioned in it as they are called now
-// (noticePersonNamesNow).
+// (noticePersonNamesNow); an invitation keeps its inviter's words while its
+// share stands (inviteMessagesNow).
 func noticesNow(app core.App, notices []noticeNow) {
 	noticeItemsNow(app, notices)
 	noticeLinesNow(app, notices)
 	noticePersonNamesNow(app, notices)
+	inviteMessagesNow(app, notices)
 }
 
 // noticeLinesNow puts the line a reminder or a mention in a page's text
-// stands on now in place of the words it was sent with: Notion's inbox
-// shows that block as it is (seen 2026-11-06: a reminder taken out of its
-// line reads "비어 있음"). A block gone from its page, or a page that can't
+// stands on now in place of the words it was sent with: the inbox shows
+// that block as it is (a reminder taken out of its line reads "비어 있음").
+// A block gone from its page, or a page that can't
 // be read, keeps the words; each page is read once.
 func noticeLinesNow(app core.App, lines []noticeNow) {
 	wanted := map[string][]int{}
@@ -200,7 +204,7 @@ func noticeLinesNow(app core.App, lines []noticeNow) {
 				continue
 			}
 			// An emptied line is one empty span — an empty list is left out of
-			// the answer — which the inbox says as Notion's "비어 있음"; no
+			// the answer — which the inbox says as "비어 있음"; no
 			// spans at all is a line not read.
 			*lines[index].Preview = notificationLinePlain(words.String())
 			*lines[index].Spans = `[{"text":""}]`

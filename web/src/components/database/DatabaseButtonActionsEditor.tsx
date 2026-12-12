@@ -11,13 +11,11 @@ import { databaseAutomationEditorBounds } from "./databaseAutomationPanelModel";
  * A button property's actions as they are set — from its column's menu, its
  * "자동화 편집" window, or its settings on a row page or a phone. What is typed
  * in an action's fields shows at once and the next key builds on it, as
- * Notion's keeps what is typed there: the actions are this editor's while it
+ * a person expects of what they type: the actions are this editor's while it
  * is open, so what is read back meanwhile (a save's answer, or a read from
- * before it) never puts an older value under the next key (2026-11-13: a
- * webhook's address typed in saved as its last letter, each key saving the
- * property and the field drawn again from the read). The change saves onto
- * the property as it is then, as a field is left, once typing stops, as an
- * action is added or taken away, as the editor closes or the window is
+ * before it) never puts an older value under the next key. The change saves
+ * onto the property as it is then, as a field is left, once typing stops, as
+ * an action is added or taken away, as the editor closes or the window is
  * hidden; a property no longer a button by then keeps what it became.
  */
 export function DatabaseButtonActionsEditor({ property, current, onSave, properties, pages, views, newWhenEmpty }: {
@@ -55,7 +53,7 @@ export function DatabaseButtonActionsEditor({ property, current, onSave, propert
   function change(next: AutomationAction[]) {
     const state = draft.current;
     // An action added or taken away saves right after the press, not once typing stops, so its column's head
-    // says at once whether one is unfinished (ButtonPropertyHeadMark, Notion's "버튼 ⚠", seen 2026-11-21).
+    // says at once whether one is unfinished.
     const counted = next.length !== state.actions.length;
     state.actions = next;
     state.unsaved = true;

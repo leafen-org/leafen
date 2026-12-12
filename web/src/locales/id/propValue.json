@@ -8,5 +8,6 @@
   },
   "openRelation": "Buka {{title}}",
   "openOrDownloadFile": "Buka atau unduh {{name}}",
-  "noAccess": "Tidak ada akses"
+  "noAccess": "Tidak ada akses",
+  "formulaError": "Kesalahan"
 }

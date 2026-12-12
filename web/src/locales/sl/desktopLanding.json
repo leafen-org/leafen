@@ -1,0 +1,50 @@
+{
+  "pages": "Strani",
+  "pagesKinds": "Orodja, kot so Notion · Confluence · Coda",
+  "messenger": "Klepetalnik",
+  "messengerKinds": "Orodja, kot so Slack · Microsoft Teams · Discord",
+  "building": "V izdelavi",
+  "messengerBuilding": "Klepetalnik je v izdelavi. Ko bo pripravljen, se bo odprl tukaj.",
+  "opening": "Odpiranje v brskalniku…",
+  "opened": "Odprto v brskalniku.",
+  "openFailed": "Ni bilo mogoče odpreti v brskalniku. Pritisnite znova.",
+  "serverTitle": "Strežnik",
+  "server": {
+    "updateWaits": "Novejša različica je pripravljena"
+  },
+  "status": {
+    "ownHere": "Ta računalnik je strežnik · odpre ga samo ta računalnik",
+    "ownOutside": "Ta računalnik je strežnik · druge naprave ga odprejo na {{address}}",
+    "ownAway": "Strežnik tega računalnika se ne odziva",
+    "server": "Povezano s strežnikom {{server}}",
+    "serverAway": "{{server}} se ne odziva. Ko se bo, ga boste lahko odprli.",
+    "thisComputer": "Ta računalnik",
+    "choose": "Strežnik za odpiranje",
+    "addServer": "Dodaj drug strežnik",
+    "openOwnSpace": "Odpri moj prostor na tem računalniku",
+    "serverWorkspaces": "{{server}} · {{workspaces}}",
+    "moreWorkspaces_one": "{{names}} in še 1",
+    "moreWorkspaces_two": "{{names}} in še {{count}}",
+    "moreWorkspaces_few": "{{names}} in še {{count}}",
+    "moreWorkspaces_other": "{{names}} in še {{count}}"
+  },
+  "preferences": "Ta računalnik",
+  "close": "Zapri",
+  "handedOver": {
+    "title": "Strani se zdaj odpirajo v brskalniku",
+    "opened_one": "Zavihek, ki ste ga imeli odprtega, se je v brskalniku odprl tak, kot je bil.",
+    "opened_two": "{{count}} zaviheka, ki sta bila odprta, sta se v brskalniku odprla v enakem stanju.",
+    "opened_few": "{{count}} zaviheki, ki ste jih imeli odprte, so se v brskalniku odprli v enakem stanju.",
+    "opened_other": "{{count}} zavihkov, ki ste jih imeli odprtih, se je v brskalniku odprlo v enakem stanju.",
+    "unopened_one": "Zavihek računa, ki v to aplikacijo ni več prijavljen, se ni odprl.",
+    "unopened_two": "{{count}} zaviheka računov, ki v to aplikacijo niso več prijavljeni, se nista odprla.",
+    "unopened_few": "{{count}} zaviheki računov, ki v to aplikacijo niso več prijavljeni, se niso odprli.",
+    "unopened_other": "{{count}} zavihkov računov, ki v to aplikacijo niso več prijavljeni, se ni odprlo.",
+    "left_one": "Stran z besedilom, ki ga strežnik ni sprejel, ostane samo na tej napravi.",
+    "left_two": "{{count}} strani z besedilom, ki ga strežnik ni sprejel, ostaneta samo na tej napravi.",
+    "left_few": "{{count}} strani z besedilom, ki ga strežnik ni sprejel, ostanejo samo na tej napravi.",
+    "left_other": "{{count}} strani z besedilom, ki ga strežnik ni sprejel, ostane samo na tej napravi.",
+    "noticesMac": "Obvestila v menijski vrstici še naprej pošilja Leafen.",
+    "noticesWindows": "Obvestila na območju za obvestila v opravilni vrstici še naprej pošilja Leafen."
+  }
+}

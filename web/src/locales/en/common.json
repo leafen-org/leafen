@@ -1,5 +1,5 @@
 {
-  "quickAddressChanges": "This is a temporary address: it changes each time Leafen starts again (after an update, or a restart of this computer or of Docker) and when the tunnel is turned off and on, and then agents, phones and links that use it stop working. For an address that stays, use your own domain, your own Cloudflare tunnel or Tailscale in Settings → Server → Access from outside.",
+  "quickAddressChanges": "This is a temporary address: it changes each time Leafen starts again (after an update, or a restart of this computer or of Docker) and when the tunnel is turned off and on, and then agents, phones and links that use it stop working. For an address that stays, use your own domain, your own Cloudflare tunnel or Tailscale in Server admin → Access from outside.",
   "serverBusy": "The server was too busy to do this. Try again in a moment.",
   "retry": "Try again",
   "actions": {
@@ -124,20 +124,22 @@
     "unavailable": {
       "notInstalled": "This app isn’t installed on this server. Ask an administrator to install it.",
       "notInstalledRequest": "This app isn’t installed on this server. You can ask for it in the apps list.",
-      "notInstalledManager": "This app isn’t installed on this server. You can find and install it in Server → Apps.",
+      "notInstalledManager": "This app isn’t installed on this server. You can find and install it in Server admin → App catalog.",
       "stopped": "An administrator stopped this app.",
-      "stoppedManager": "This app is stopped. You can turn it back on in Server → Apps.",
+      "stoppedManager": "This app is stopped. You can turn it back on in Server admin → App catalog.",
       "trashed": "An administrator removed this app.",
-      "trashedManager": "This app is in the trash (deleted for good on {{date}}). You can restore it in Server → Apps.",
+      "trashedManager": "This app is in the trash (deleted for good on {{date}}). You can restore it in Server admin → App catalog.",
       "revoked": "An app catalog revoked this version, so the app stopped. Ask an administrator to update it to another version.",
-      "revokedManager": "An app catalog revoked this version, so the app stopped. Update it to another version in Server → Apps to use it again.",
+      "revokedManager": "An app catalog revoked this version, so the app stopped. Update it to another version in Server admin → App catalog to use it again.",
       "notGranted": "You aren’t among the people who may use this app. Ask an administrator.",
       "notGrantedAdd": "You haven’t added this app yet. You can add it yourself in the apps list.",
-      "notGrantedManager": "You aren’t among the people who may use this app yet. Choose who may use it in Server → Apps.",
+      "notGrantedManager": "You aren’t among the people who may use this app yet. An organization’s owner or admins turn it on in Settings → Organization → Apps; for workspaces outside an organization, it’s in Server admin → App catalog.",
       "otherOrganization": "This app is used in another of your organizations, not in this workspace’s.",
       "guest": "You’re a guest here, so you can’t use apps: they’re for workspace members. An administrator can add you to a workspace as a member first.",
-      "openServerApps": "Open Server → Apps",
-      "browseApps": "Browse apps"
+      "openServerApps": "Open the app catalog",
+      "browseApps": "Browse apps",
+      "notGrantedOrganization": "You aren’t among the people who may use this app in this organization. You can turn it on in Settings → Organization → Apps.",
+      "openOrganizationApps": "Open the organization’s apps"
     },
     "unreachableTitle": "Couldn’t open the app",
     "unreachable": "Couldn’t reach Leafen. Try again.",
@@ -248,7 +250,7 @@
       "admins": "On this server, the server’s administrators install apps.",
       "request": "Ask for an app and an administrator reviews and installs it.",
       "allowlist": "You can add apps your server’s administrators allow.",
-      "manager": "Once you install an app, the people you choose can use it right away. Change who in Settings → Server → Apps."
+      "manager": "Once you install an app, every organization’s members can use it right away; each organization’s owner or admins turn it off in Settings → Organization → Apps."
     },
     "open": "Open",
     "opensFromFiles": "Opens from files",
@@ -266,6 +268,7 @@
     "requestFailed": "Couldn’t send the request.",
     "addFailed": "Couldn’t add the app",
     "inTrash": "This app is in Trash. Ask an administrator to restore it.",
+    "inTrashShort": "In Trash",
     "credentials": {
       "title": "What you gave apps",
       "note": "Apps never see these; Leafen fills them in when an app connects for you. Remove one to stop the app using it.",
@@ -418,5 +421,33 @@
     "two": "{{first}} and {{second}}",
     "more_one": "{{first}}, and {{count}} other",
     "more_other": "{{first}}, and {{count}} others"
+  },
+  "guide": {
+    "databases": "Learn about databases",
+    "reminders": "Learn about reminders",
+    "automations": "Learn about automations",
+    "teamspaces": "Learn about teamspaces",
+    "teamspaceSecurity": "Learn about teamspace security",
+    "help": "Help",
+    "learnMore": "Learn more",
+    "grouping": "Learn about grouping",
+    "properties": "Learn about properties",
+    "dataSources": "Learn about data sources",
+    "relations": "Learn about relations",
+    "rollups": "Learn about rollups",
+    "formulas": "Learn about formulas",
+    "charts": "Learn about charts",
+    "forms": "Learn about forms",
+    "importing": "Learn about importing",
+    "sites": "Learn about Leafen sites",
+    "tasks": "Learn about task databases",
+    "sprints": "Learn about sprints",
+    "webhooks": "Learn about webhook actions",
+    "roles": "Learn about each role",
+    "deleteWorkspace": "Learn about deleting a workspace",
+    "notifications": "Learn about notifications",
+    "managedUsers": "Learn about managed users",
+    "singleSignOn": "Learn about SAML SSO",
+    "connections": "Learn about API token connections."
   }
 }

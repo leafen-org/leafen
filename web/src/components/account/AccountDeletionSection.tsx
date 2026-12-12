@@ -23,8 +23,8 @@ import devices from "./AccountDevices.module.css";
 import { heldRefusalReason } from "@/lib/productErrorHeldMeaning";
 import { ownWords } from "@/lib/textDirection";
 
-// Deleting one's own account, as Notion's "Delete my account" does: a row
-// under "지원" (seen 2026-10-12) whose button opens a dialog that names the
+// Deleting one's own account: a row
+// under "지원" whose button opens a dialog that names the
 // workspaces deleted with it and those the person leaves, and they type
 // their account email to delete it. The server signs them out at once
 // and deletes the rest behind them.
@@ -113,7 +113,7 @@ function AccountDeletionDialog({ session, onClose, onDeleted }: {
     }
   }
 
-  // Notion's deletion card (seen 2026-10-30, 420px): a red mark over the
+  // The deletion card: a red mark over the
   // question and its words, the workspaces that go with the account, the
   // email that confirms it, and the two buttons stacked full width.
   const dialog = (
@@ -144,9 +144,12 @@ function AccountDeletionDialog({ session, onClose, onDeleted }: {
                 <p className={deletionStyles.blocked} role="alert">
                   {preview.blocker === "last_administrator"
                     ? t("accountDeletionBlockedLastAdministrator")
+                    // The server's owner hands the seat on first (Server admin › Users).
+                    : preview.blocker === "server_owner"
+                      ? t("accountDeletionBlockedServerOwner")
                     : preview.blocker === "legal_hold"
                       ? t("accountDeletionLegalHold")
-                      // A hold naming the person, not a workspace of theirs, says so (2026-11-13).
+                      // A hold naming the person, not a workspace of theirs, says so.
                       : preview.blocker === "legal_hold_custodian"
                         ? t("accountDeletionLegalHoldPerson")
                         : t("accountDeletionBlockedSharedOrganization")}
@@ -163,7 +166,7 @@ function AccountDeletionDialog({ session, onClose, onDeleted }: {
                     placeholder={confirmWith}
                     autoComplete="off"
                     spellCheck={false}
-                    // A touch screen's opens with the keyboard down, as Notion's iPad (seen 2026-11-13).
+                    // A touch screen's opens with the keyboard down.
                     autoFocus={fieldFocusOnOpen()}
                     disabled={busy}
                     onChange={(event) => {
@@ -182,7 +185,7 @@ function AccountDeletionDialog({ session, onClose, onDeleted }: {
               {busy
                 ? t("accountDeletionDeleting")
                 // With no workspace of one's own to go, the button names the account alone, not "워크스페이스 0개".
-                // A touch screen's says "삭제" without "영구", as Notion's phone and iPad (seen 2026-11-13).
+                // A touch screen's says "삭제" without "영구".
                 : preview?.deletedWorkspaceCount ? t(touchScreen() ? "accountDeletionConfirmTouch" : "accountDeletionConfirm", { count: preview.deletedWorkspaceCount })
                   : t(touchScreen() ? "accountDeletionConfirmAccountOnlyTouch" : "accountDeletionConfirmAccountOnly")}
             </button>

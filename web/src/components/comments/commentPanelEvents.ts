@@ -6,27 +6,33 @@ export const OPEN_COMMENTS_EVENT = "leafen:open-comments";
 
 export type OpenCommentsDetail = {
   activeCommentId?: string;
-  /** Opened at the comment's address (a notice, a link): its thread opens with no ring on it, as Notion's (seen 2026-11-07). */
+  /** Opened at the comment's address (a notice, a link): its thread opens with no ring on it. */
   quiet?: boolean;
   /** Every discussion of the page, resolved ones too ("All discussions"). */
   all?: boolean;
   blockId?: string | null;
   /** Starts a new comment on the block — its handle's or the selected text's "Comment". */
   compose?: boolean;
-  /** The words it quotes take no pending mark while it is written, as from Notion's phone tools (seen 2026-11-10). */
+  /** The words it quotes take no pending mark while it is written, as from a phone's tools. */
   unmarked?: boolean;
+  /**
+   * The new comment's field opens under the words with the caret left where
+   * it is, what is typed going on there: asked as the last reaction is taken
+   * back from a discussion's chips beside its words (MarginReactionEntry).
+   */
+  keepCaret?: boolean;
   /** The threads on the text that was pressed: only they show, and the caret stays in the text. */
   threadIds?: readonly string[];
-  /** A simple table's rows, whose discussions its own mark opens with its own, as Notion's. */
+  /** A simple table's rows, whose discussions its own mark opens with its own. */
   tableRowIds?: readonly string[];
-  /** The discussion a comment's address (a notice, a link) opened: a wide page opens its margin card alone. */
+  /** The discussion a comment's address (a notice, a link) or the bar's list opened: a wide page opens its margin card alone. */
   linkedThreadId?: string;
   /**
    * Opened at a copied link, or at the address the page was loaded with: its
    * block is chosen and its card gives no field the caret (commentLinks.ts).
    */
   chosen?: boolean;
-  /** Words of a database value pressed (`threadIds`): their margin card is marked, not opened (Notion's, seen 2026-11-12). */
+  /** Words of a database value pressed (`threadIds`): their margin card is marked, not opened. */
   pressedOnly?: boolean;
   /** The discussion's words all went while its margin card was open: it stays open in a card under where they stood (wordsGoneCard.ts). */
   wordsGone?: boolean;
@@ -46,7 +52,7 @@ const addressChosen = new Map<string, boolean>();
 /** Opens what `detail` asks; whether a wide page's margin took it, its card beside the block. */
 export function openComments(detail: OpenCommentsDetail): boolean {
   // A new comment's box: what is typed from now until it has the caret waits for it (openedFieldCaret).
-  if (detail.compose) askCaretForNewComment();
+  if (detail.compose && !detail.keepCaret) askCaretForNewComment();
   if (detail.quiet && detail.activeCommentId) addressChosen.set(detail.activeCommentId, detail.chosen === true);
   window.dispatchEvent(new CustomEvent<OpenCommentsDetail>(OPEN_COMMENTS_EVENT, { detail }));
   return takenBeside.has(detail);
@@ -62,7 +68,7 @@ export function openComments(detail: OpenCommentsDetail): boolean {
  */
 export function commentsPanelAsks(detail: OpenCommentsDetail) {
   return {
-    blockId: detail.blockId, all: detail.all, compose: detail.compose, unmarked: detail.unmarked,
+    blockId: detail.blockId, all: detail.all, compose: detail.compose, unmarked: detail.unmarked, keepCaret: detail.keepCaret,
     activeCommentId: detail.activeCommentId, activeQuiet: detail.quiet, threadIds: detail.threadIds, tableRowIds: detail.tableRowIds,
     initialQuote: detail.initialQuote, initialQuoteStart: detail.initialQuoteStart, initialQuoteEnd: detail.initialQuoteEnd,
     initialQuotePlaces: detail.initialQuotePlaces,
@@ -83,15 +89,11 @@ export function addressOpenChose(commentId: string | undefined) {
 const UNMARKED_BLOCK_COMMENTS: ReadonlySet<string> = new Set(["code", "callout"]);
 
 /**
- * A block's own "Comment" is a comment on all its text, as Notion's (seen
- * 2026-11-04: the block's text takes the mark and the discussion quotes it); a
+ * A block's own "Comment" is a comment on all its text; a
  * block without text has none to mark.
  *
  * A code block's or a callout's is on the block itself: its words are the
- * quote, none of them marked, as Notion's (seen 2026-11-22 in Chrome at 1440,
- * thirteen kinds through the block menu's "댓글": code and callout a block
- * discussion with their text-context, paragraphs, headings, lists, to-dos,
- * toggles, toggle headings and quotes their text marked).
+ * quote, none of them marked.
  */
 export function openBlockComment(pageId: string, blockId: string, text: string, unmarked = false, kind?: string) {
   const words = !text.trim() ? {} : kind && UNMARKED_BLOCK_COMMENTS.has(kind) ? { initialQuote: text }
@@ -99,8 +101,7 @@ export function openBlockComment(pageId: string, blockId: string, text: string, 
   openComments({ pageId, blockId, compose: true, ...(unmarked ? { unmarked } : {}), ...words });
 }
 
-// The discussions whose cards are open: their text is marked darker, as
-// Notion's (seen 2026-11-04).
+// The discussions whose cards are open: their text is marked darker.
 const NO_THREADS: readonly string[] = [];
 let activeThreads = NO_THREADS;
 const activeThreadListeners = new Set<() => void>();
@@ -122,7 +123,7 @@ export function useActiveCommentThreads() {
  * The text these threads were left on. A press there isn't a press outside
  * their card: it reaches the text, so its caret lands and a double press
  * selects a word with the card still open, and it can open another card in
- * one go (Notion's, seen 2026-11-05).
+ * one go.
  */
 export function discussionMarks(threadIds: readonly string[]) {
   return threadIds.flatMap((id) => [...document.querySelectorAll(
@@ -131,7 +132,7 @@ export function discussionMarks(threadIds: readonly string[]) {
 
 // The discussions a wide page's margin shows as cards: pressing the words of
 // a database value they are on marks the card instead of opening a window
-// under the value (Notion's, seen 2026-11-12).
+// under the value.
 let marginThreads: ReadonlySet<string> = new Set();
 export function setMarginThreads(ids: readonly string[]) { marginThreads = new Set(ids); }
 export function marginShowsThread(id: string) { return marginThreads.has(id); }
@@ -139,7 +140,6 @@ export function marginShowsThread(id: string) { return marginThreads.has(id); }
 // A database page's property comment being written, or kept with words in
 // it, has its page make room beside its text for it as a block's new comment
 // does, by its row (MarginDiscussions), though its card opens under the value
-// (Notion's, seen 2026-12-03 in Chrome at 1440 in two tabs).
 const propertyDrafts = new Map<string, number>();
 const propertyDraftListeners = new Set<() => void>();
 export function holdPropertyDraftRoom(rowId: string) {
@@ -171,11 +171,11 @@ export function useMarginCompose() {
   /**
    * Takes a new comment or pressed text on a block where the margin has room,
    * which `allowed` may rule out, and a block's discussion opened at its
-   * address: its card opens beside its block, and nothing over the block shows
-   * it again (Notion's, seen 2026-11-11).
+   * address, or a database page's property's from the bar's list: its card
+   * opens beside its block or line, and nothing over the block shows it again.
    */
   const take = useCallback((detail: OpenCommentsDetail, allowed: boolean) => {
-    const taken = room.current && !detail.wordsGone && Boolean(detail.blockId || detail.pressedOnly) && (Boolean(detail.linkedThreadId)
+    const taken = room.current && !detail.wordsGone && !detail.keepCaret && Boolean(detail.blockId || detail.pressedOnly || detail.linkedThreadId) && (Boolean(detail.linkedThreadId)
       || (allowed && (detail.compose === true || Boolean(detail.threadIds?.length))));
     if (taken) takenBeside.add(detail);
     setCompose(taken ? detail : null);
@@ -185,7 +185,7 @@ export function useMarginCompose() {
 }
 
 // A line of the inbox standing for comments on several discussions opens its
-// page with the top bar's "토론" list open, as Notion's (seen 2026-11-11).
+// page with the top bar's "토론" list open.
 let askedDiscussions: string | null = null;
 const askedDiscussionsListeners = new Set<() => void>();
 

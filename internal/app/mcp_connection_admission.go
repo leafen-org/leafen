@@ -72,7 +72,7 @@ func mcpConnectionWorkspaceAdmits(app core.App, ownerID, connectionID, clientNam
 
 // How a new connection reaches its person's workspaces: an agent
 // connection all of them, now and later; an MCP token the one it was made
-// for alone, as Notion's; an app granted over OAuth those it was granted,
+// for alone; an app granted over OAuth those it was granted,
 // and those made later too when they were all of them.
 type mcpConnectionReach int
 

@@ -131,11 +131,12 @@
     "prepare": "Förbered mitt valv",
     "masterNote": "Ditt huvudlösenord är separat från ditt Leafen-lösenord, och om du glömmer det kan ingen återställa det.",
     "prepared": "Förberett för {{email}} · till {{until}}",
-    "steps": {
-      "item1": "Välj ”Self-hosted” på Bitwarden-appens inloggningsskärm och ange serveradressen ovan.",
-      "item2": "Under ”Create account” använder du den här e-postadressen och väljer ett nytt huvudlösenord.",
-      "item3": "Logga in med den e-postadressen och det huvudlösenordet."
+    "signupSteps": {
+      "item1": "Tryck på ”Skapa konto i webbvalvet” nedan och välj ett nytt huvudlösenord för den här e-postadressen.",
+      "item2": "På Bitwarden-appens inloggningsskärm väljer du ”Egen server” och anger serveradressen ovan.",
+      "item3": "Logga in med den e-postadressen och huvudlösenordet."
     },
+    "makeAccount": "Skapa konto i webbvalvet",
     "otherEmail": "Använd en annan e-post",
     "made_one": "{{email}} · skapades {{date}} · {{count}} post",
     "made_other": "{{email}} · skapades {{date}} · {{count}} poster",
@@ -148,7 +149,7 @@
     "resetWarning": "Allt i valvet raderas för alltid. Använd bara det här om du har glömt ditt huvudlösenord.",
     "resetConfirm": "Radera",
     "keep": "Behåll det",
-    "footnote": "Om Bitwardens appar inte kan ansluta måste ”Öppna utan att logga in” vara på under Inställningar → Server → Appar → Valvets användning. En serveradministratör kan slå på det.",
+    "footnote": "Om Bitwardens appar inte kan ansluta måste ”Öppna utan att logga in” vara på i Serveradmin → Appkatalog → Vaults användning. En serveradministratör kan slå på det.",
     "loading": "Läser in …",
     "noOrganization": "Valvet används inom en organisation. Öppna det från någon av organisationens arbetsytor.",
     "shared": "Delade valv",
@@ -306,6 +307,7 @@
       "lossKept": "Filer som Leafen inte behåller (SVG, HTML, tomma filer)",
       "lossKeptWhy": "Flyttas inte"
     },
+    "obsidianTitle": "Obsidian (Remotely Save-tillägg)",
     "obsidianSteps": {
       "item1": "Installera Remotely Save från Obsidians community-tillägg och välj WebDAV som fjärrtjänst.",
       "item2": "Ange adressen nedan som serveradress, appens lösenord som användarnamn och lösenord, autentiseringstypen basic och djupet ”stöder endast djup 1”.",
@@ -347,6 +349,7 @@
     "unsaved": "Inte sparad än",
     "notSaved": "Kunde inte spara",
     "notSavedNotice": "Det gick inte att spara filen. Försök igen.",
+    "printFailed": "Det gick inte att skriva ut. Försök igen.",
     "select": "Välj"
   },
   "hwp-viewer": {
@@ -444,7 +447,7 @@
     "disconnect": "Koppla från",
     "connected": "Ansluten med din e-postadress och API-token.",
     "notConnected": "Anslut ditt konto med din e-postadress och en API-token.",
-    "credentialsOff": "En administratör måste först tillåta att användare ansluter konton till den här appen (appens inställningar i Inställningar › Server › Appar).",
+    "credentialsOff": "En administratör måste först tillåta att folk ansluter konton till den här appen (appens inställningar i Serveradmin → Appkatalog).",
     "credentialsMissing": "Anslut ditt Confluence-konto först.",
     "load": "Visa utrymmen",
     "loadingSpaces": "Läser webbplatsens utrymmen …",
@@ -608,11 +611,21 @@
     "printFailed": "Kunde inte skriva ut",
     "downloadFailed": "Kunde inte ladda ner",
     "openElsewhere": "Andra filer öppnas från sina sidor: det här fönstret redigerar filen du öppnade här.",
+    "newElsewhere": "Nya dokument skapas i Leafens Bibliotek → Dokument med ”Nytt dokument”: det här fönstret redigerar filen du öppnade här.",
     "exportElsewhere": "Andra format kan inte exporteras härifrån. Ladda ner filen från dess sida eller skriv ut den för att spara den som PDF."
   },
   "outsideAddress": {
-    "administrator": "Aktivera Tailscale (kostnadsfri offentlig adress) under Inställningar → Server → Åtkomst utifrån: Leafen får en https-adress, och den här ändras till den.",
-    "member": "När en serveradministratör har aktiverat Inställningar → Server → Åtkomst utifrån får Leafen en https-adress, och den här ändras till den. Be en serveradministratör att göra det.",
+    "administrator": "Slå på Tailscale (kostnadsfri offentlig adress) under Serveradmin → Åtkomst utifrån: Leafen får en https-adress och den här ändras till den.",
+    "member": "När en serveradministratör har slagit på Serveradmin → Åtkomst utifrån får Leafen en https-adress och den här ändras till den. Be administratören göra det.",
     "turnOn": "Aktivera åtkomst utifrån"
+  },
+  "unopened": {
+    "damaged": {
+      "pdf": "Filen är skadad eller är inte ett PDF-dokument.",
+      "docx": "Filen är skadad eller är inte ett Word-dokument.",
+      "pptx": "Filen är skadad eller är inte en PowerPoint-presentation.",
+      "hangul": "Filen är skadad eller är inte ett Hangul-dokument."
+    },
+    "next": "Ladda ner filen för att öppna den i en annan app."
   }
 }

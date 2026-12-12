@@ -16,6 +16,7 @@ import {
   usePublicContentDocument,
 } from "@/lib/usePublicContentDocument";
 import { PublicContentPage } from "./page/PublicContentPage";
+import { PublicTopBarPath } from "./page/PublicTopBarPath";
 import { TopBar } from "./page/TopBar";
 import type { Session } from "@/types";
 import { PublicNotFound } from "./PublicNotFound";
@@ -41,8 +42,7 @@ export function SharedPageView({ token, session = null }: { token: string; sessi
     ).then(publicContentPageWindow),
   }, [service, sourceRevision]);
   // Someone signed in who belongs to the page's organization reads it in the
-  // app with the link's role, as Notion opens a public page in the app for
-  // someone signed in (seen 2026-11-06); anyone else reads it here.
+  // app with the link's role; anyone else reads it here.
   const [joining, setJoining] = useState(Boolean(session));
   useEffect(() => {
     if (!session) {
@@ -74,7 +74,7 @@ export function SharedPageView({ token, session = null }: { token: string; sessi
   const loading = <SharedPageLoading pageId={requestedPageId} read={state.status === "ready" ? state.document : undefined} />;
   if (joining || state.status === "loading" || (state.status === "ready" && !page)) return loading;
 
-  // An address that leads nowhere reads as Notion's plain "페이지 찾지 못함".
+  // An address that leads nowhere reads.
   if (state.status === "error" && state.failure.kind === "not-found") return <PublicNotFound />;
   if (state.status === "error") {
     const failure = publicContentFailurePresentation(
@@ -100,11 +100,15 @@ export function SharedPageView({ token, session = null }: { token: string; sessi
   if (!page) return loading;
 
   const linkRole = state.status === "ready" ? state.document.linkRole : undefined;
+  // The shared page opens at the link's own address, a page under it at the page's.
+  const rootPageId = state.document.rootPageId;
+  const linkHref = (pageId: string) => sharedPageHref(token, pageId === rootPageId ? null : pageId);
   return (
     <PublicPageHrefContext.Provider value={pageLinkHref}>
       <PublicPageSourceContext.Provider value={pageSource}>
         {linkRole ? <SharedPageLinkAccess token={token} pageId={page.page.id} role={linkRole} session={session} /> : null}
         <PublicContentPage document={page} sharedToken={token} pages={state.document.pages}
+          topBarPath={<PublicTopBarPath page={page.page} pages={state.document.pages} hrefOf={linkHref} />}
           topBarActions={<><PublicDiscussionsButton pageId={page.page.id} read={service.discussions} />
             {session ? null : <SharedPageMore token={token} pageId={page.page.id} />}</>} />
       </PublicPageSourceContext.Provider>

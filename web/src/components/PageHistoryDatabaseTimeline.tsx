@@ -20,15 +20,13 @@ import styles from "./PageHistoryDatabaseKinds.module.css";
 
 /**
  * A timeline as its live one draws its dates and bars (TimelineCanvas), read
- * only and without its heading, controls, table or "+ 새로 만들기", as
- * Notion's preview (seen 2026-11-30 at 1440, dpr 1, two tabs): its months
+ * only and without its heading, controls, table or "+ 새로 만들기": its months
  * and days over the bars' area across the database's row, today's circle
  * and red line, weekends a shade darker, each row's bar on a 36px line of
  * its own, scrolled at first so that now stands in the row's middle, the
  * window around it as wide as the live one's (timelineWindowWidth, 9440 at
  * 1440); a row the version changed marks its whole line, 4px round, on its
- * author's tint (seen 2026-11-30: a row added through the API, its line
- * 9440×36). A row dated outside that window isn't drawn, nor counted.
+ * author's tint. A row dated outside that window isn't drawn, nor counted.
  * A bar too short for its title runs it on past its end, by the live one's
  * judgement (timelineBarNarrow), reckoned again once the fonts load.
  */

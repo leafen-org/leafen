@@ -1,5 +1,4 @@
-/* The CSV import window, as Notion's "CSV를 Notion으로 가져오기" (seen
-   2026-10-01, its rule measured 2026-11-12 at 768, 1000 and 1440): 40px in
+/* The CSV import window: 40px in
    from each side of the screen, at most 1000×651; a column of steps 37% of
    it on the left (370 of 1000) and the table it makes on the right. The
    column's room for its steps is under .side. */
@@ -21,8 +20,7 @@
   cursor: default;
 }
 
-/* The whole window, the table side too, has Notion's warm ground (seen
-   2026-10-01, light; its dark one is not seen, so dark keeps the page's). */
+/* The whole window, the table side too, has the warm ground. */
 .dialog {
   position: relative;
   display: flex;
@@ -64,7 +62,7 @@
   background: var(--bg-hover);
 }
 
-/* "가져오기를 완료했습니다", as Notion's (seen 2026-10-01): the CSV, a check and
+/* "가져오기를 완료했습니다": the CSV, a check and
    the app's mark over the words in the middle of the window, its way to the
    database, and a round close at the top right. */
 .dialog[data-done="true"] .close {
@@ -89,17 +87,14 @@
 }
 
 /* The column step's title stands 50px down, 2px higher than the first
-   step's, and only its columns scroll (Notion's, measured 2026-11-12). */
+   step's, and only its columns scroll. */
 .side[data-step="columns"] {
   padding-top: 50px;
 }
 
 /* The first step's title, fields, button and error take 87% of the column
    from 24px in, so a narrower window takes its room from the space after
-   them; the column step keeps 24px on either side (Notion's, measured
-   2026-12-07 in Chrome at dpr 1 in two tabs: the first step 321.89 of 370,
-   296.13 of 340.39 and 221.45 of 254.55 at 1440, 1000 and 768 wide, the
-   column step 322, 292.39 and 206.55). The 13% here is of the column: the
+   them; the column step keeps 24px on either side. The 13% here is of the column: the
    first step's scroll and foot span it, 24px and 13% − 24px in. */
 .side[data-step="source"] {
   padding-inline: 0;
@@ -115,8 +110,7 @@
 }
 
 /* The first step's fields scroll from the window's top, its button staying
-   at the foot, 32px under the last field scrolled to its end (Notion's,
-   measured 2026-11-12). */
+   at the foot, 32px under the last field scrolled to its end. */
 .sourceScroll {
   display: flex;
   flex: 1 1 0%;
@@ -128,7 +122,7 @@
   overflow-y: auto;
 }
 
-/* As wide as its words and centered in itself, as Notion's: one line sits at
+/* As wide as its words and centered in itself: one line sits at
    the start, two (a narrow window's) are each centered. */
 .title {
   align-self: flex-start;
@@ -161,8 +155,7 @@
   font-weight: 500;
 }
 
-/* The chosen file's name in 14px at weight 500, as Notion's import windows
-   show it (seen 2026-11-15). */
+/* The chosen file's name in 14px at weight 500. */
 .fileButton,
 .file {
   display: flex;
@@ -250,7 +243,7 @@
   box-shadow: inset 0 0 0 1px var(--accent-blue);
 }
 
-/* Notion's CSV method cards (seen 2026-11-09, dark): the icon 20px at 14,16
+/* The CSV method cards: the icon 20px at 14,16
    in tertiary grey, the words between, and at the end a 16px radio in a 24
    wide slot, centred on the card's height — blue with a 6px light dot when
    chosen, an empty ring of the border's color otherwise. */
@@ -325,9 +318,19 @@
   background-color: inherit;
 }
 
-/* The place under the first step's button that the second step's "취소하기" takes. */
-.footSpace {
+/* Under the first step's button, where the second step's "취소하기" stands:
+   the guide's help as wide and high, its 16px mark and words in the middle,
+   6 apart, in the grey accent text. */
+.footHelp {
+  justify-content: center;
+  gap: 6px;
   height: 32px;
+  padding-inline: 8px;
+  color: var(--text-gray-accent);
+  line-height: 16.8px;
+}
+.footHelp > svg {
+  color: inherit;
 }
 
 .error {
@@ -360,9 +363,7 @@
 
 /* The column step's "취소하기" starts its words 44% of the way in, not
    centred: 44% of the foot it fills, so they sit right of its middle at any
-   width (Notion's, measured 2026-12-07 in Chrome at dpr 1: its padding-inline
-   44% 8px, the words 141.67 in of 322 at 1440 wide, 128.65 of 292.39 at
-   1000). */
+   width. */
 .secondary {
   display: flex;
   align-items: center;
@@ -387,13 +388,12 @@
   cursor: pointer;
 }
 
-/* As Notion's CSV column settings (measured 2026-11-07, 2026-11-12 and
-   2026-11-15, dark): two equal columns (145 at 1440, halves of the step at
+/* Two equal columns (145 at 1440, halves of the step at
    any width) with a 16px arrow between, 8px apart; a column's type a 32px
    field with a 1px border, 2px 6px in, its secondary mark a 16px box drawn at
-   1.2 (19.2, as Notion's), 8px before the name, the name up to a 12px
+   1.2 (19.2), 8px before the name, the name up to a 12px
    secondary chevron at its end, cut where it runs past ("날짜 • 전체 날짜"
-   in Notion's too). */
+   too). */
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 16px minmax(0, 1fr);
@@ -403,9 +403,8 @@
 }
 
 /* Many columns scroll here alone, the heads with them, as wide as the step
-   so the bar runs at its edge, the buttons 24px under it (Notion's, 768 and
-   1440, 2026-11-12); a short window keeps them two columns and scrolls the
-   step: Notion's buttons stay but its columns go (700×420, 2026-12-05). */
+   so the bar runs at its edge, the buttons 24px under it; a short window keeps them two columns and scrolls the
+   step. */
 .columnsScroll {
   flex: 1 1 0%;
   min-height: calc(18px + 2 * (8px + 32px));
@@ -477,14 +476,13 @@
   color: var(--text-secondary);
 }
 
-/* A type menu row's mark, in gray as Notion's (seen 2026-11-13). */
+/* A type menu row's mark, in gray. */
 .typeMenuMark {
   color: var(--icon-secondary);
 }
 
 /* A phone's window scrolls as one, the steps at their full height over the
-   table, their buttons held at its foot while they are in view (2026-12-05: on
-   a 411px phone the table covered "CSV 헤더 매핑"; Notion's run under each other). */
+   table, their buttons held at its foot while they are in view. */
 @media (max-width: 599px) {
   .dialog { flex-direction: column; width: min(1000px, 100%); height: min(650px, 100%); overflow-y: auto; }
   .side, .sourceScroll, .columnsScroll { flex: none; min-height: 0; overflow: visible; }

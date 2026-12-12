@@ -15,8 +15,8 @@ import (
 )
 
 // moveBlockToOwnPageEnd moves a block, and those that follow it in the move
-// (followingBlockIds), to the end of the page it is on, as Notion's block
-// move does when its own page is chosen (seen 2026-11-10): with what they
+// (followingBlockIds), to the end of the page it is on, when its own page
+// is chosen: with what they
 // hold, after the page's last top block, in their order, in one change made
 // at once. It is kept as a finished move, so the same request again finds
 // it done rather than moving the blocks once more. Blocks already last on

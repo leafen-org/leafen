@@ -35,9 +35,10 @@ const (
 )
 
 func accountCommand(pb *pocketbase.PocketBase) *cobra.Command {
-	command := &cobra.Command{Use: "account", Short: "Help an account on this server's data folder back in"}
+	command := &cobra.Command{Use: "account", Short: "Help an account on this server's data folder back in, or name the server's owner"}
 	command.AddCommand(accountResetPasswordCommand(pb))
 	command.AddCommand(accountDeviceCodeCommand(pb))
+	command.AddCommand(accountSetOwnerCommand(pb))
 	return command
 }
 

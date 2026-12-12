@@ -10,6 +10,7 @@ import { PersonAvatar } from "@/components/people/PersonAvatar";
 import { ChevronLeft, EnvelopeIcon, UserPlusIcon, XMarkIcon } from "@/icons/leafen";
 import { organizationModule } from "@/lib/organizationModule";
 import { Backdrop, useOverlayLayer } from "@/lib/overlayLayer";
+import { workspaceGuestKey } from "@/lib/workspaceGuestKey";
 import type { Session, Workspace } from "@/types";
 import { workspaceMembershipBounds, type WorkspaceGuestDirectoryItem, type WorkspaceMemberCandidate } from "@/workspaceMembershipWire.generated";
 import { accessRequestBounds } from "@/accessRequestWire.generated";
@@ -27,10 +28,8 @@ const SUGGESTIONS_MOST = 8;
 
 /**
  * The addresses among what was typed or pasted — its words cut at commas, semicolons and spaces — in small letters, as
- * Notion's chips show them, and the text left without them, as typed (Notion's field keeps "Qx Z", "Qx, Z" and "Qx; Z",
- * twice 2026-11-22). With `all` false only a word a separator ends counts: the one still being typed stays whatever it
- * looks like, and the other words stay — Notion's chips an address-like word still being typed ("a@example.c") and drops
- * the rest, even a letter typed after "a@example.com " (seen 2026-11-22); Leafen keeps what was typed (principle 5).
+ * chips show them, and the text left without them, as typed. With `all` false only a word a separator ends counts: the one still being typed stays whatever it
+ * looks like, and the other words stay: Leafen keeps what was typed (principle 5).
  */
 function addressesIn(text: string, all: boolean) {
   const addresses: string[] = [];
@@ -47,6 +46,8 @@ type Suggestion = { key: string; label: string; email: string; userId?: string; 
   person?: boolean;
   /** The typed address itself. */
   address?: boolean;
+  /** One of the workspace's guests, tagged so on a touch screen. */
+  guest?: boolean;
   /** Words that are no address and find no one (unfoundWords). */
   unfound?: boolean };
 type PickedPerson = { userId: string; name: string };
@@ -54,13 +55,13 @@ type PickedPerson = { userId: string; name: string };
 export type WorkspaceAddMembersResult = { added: string[]; error: string };
 
 /**
- * Settings › 사람's "멤버 추가하기", as Notion's dialog (seen 2026-10-27): the
+ * Settings › 사람's "멤버 추가하기": the
  * field takes addresses typed or pasted apart by commas, and names find the
  * people already here ("초대됨") and the guests, whom a pick adds; the role
  * an invitation brings, chosen where there is more than one to give
  * (WorkspaceAddMembersRole), and a note the emailed invitation carries. Escape closes the
  * suggestions first, then the dialog. A member asks the owner instead, in
- * Notion's "멤버 초대 요청" (WorkspaceMemberRequest.module.css): the address and
+ * "멤버 초대 요청" (WorkspaceMemberRequest.module.css): the address and
  * why, which the owner reads with the request. Under a line, Leafen's own way
  * in: by name, without an email.
  */
@@ -82,7 +83,7 @@ export function WorkspaceAddMembersDialog({
   onClose(): void;
 }) {
   const { t, i18n } = useTranslation(["workspaceSettingsDialog", "common"]);
-  // A touch screen's is Notion's phone and iPad "멤버 추가" wherever it opens from — settings › 사람 or the
+  // A touch screen's is the phone and tablet "멤버 추가" wherever it opens from — settings › 사람 or the
   // workspace menu's "멤버 초대" (WorkspaceAddMembersPhone.tsx): a phone's whole screen, a wider one's window.
   const layout = useSidebarLayout(true);
   const phone = layout.phone, wide = layout.touch && !layout.phone;
@@ -91,7 +92,7 @@ export function WorkspaceAddMembersDialog({
   const titleId = useId(), listId = useId(), messageId = useId(), errorId = useId();
   const [view, setView] = useState<"email" | "name">("email");
   const [chosen, setChosen] = useState<string[]>(() => [...(initialEmails ?? [])]);
-  // A person picked from the suggestions stands in their chip by the row's name, as Notion's ("june lee", 2026-11-22).
+  // A person picked from the suggestions stands in their chip by the row's name.
   const [chipNames, setChipNames] = useState<Readonly<Record<string, string>>>({});
   // People picked by name, added by their account: the server's people found by their name.
   const [chosenPeople, setChosenPeople] = useState<PickedPerson[]>([]);
@@ -110,7 +111,7 @@ export function WorkspaceAddMembersDialog({
   const [guests, setGuests] = useState<WorkspaceGuestDirectoryItem[]>([]);
   const { zIndex } = useOverlayLayer(true, {
     kind: "dialog", ref: dialogRef, modalOwned: () => [dialogRef.current?.parentElement], restoreFocus: true,
-    // On a phone it is a whole screen whose field takes the keyboard at once, as Notion's phone "멤버 추가" (seen 2026-11-12).
+    // On a phone it is a whole screen whose field takes the keyboard at once.
     initialFocus: inputRef, typesOnPhone: true, onEscape: () => { if (!busy) onClose(); },
   });
 
@@ -131,12 +132,22 @@ export function WorkspaceAddMembersDialog({
     });
   }, [titleId, view]);
 
-  // The guests are found by name too, as Notion's field finds them.
+  // The guests are found by name too, every one of them: the list is read a
+  // window at a time to its end, each window offered as it comes.
   useEffect(() => {
     if (request) return undefined;
     const controller = new AbortController();
-    api.listWorkspaceGuests(session, workspace.id, "", controller.signal)
-      .then((directory) => setGuests(directory.guests), () => undefined);
+    void (async () => {
+      let read: WorkspaceGuestDirectoryItem[] = [];
+      let cursor = "";
+      do {
+        const directory = await api.listWorkspaceGuests(session, workspace.id, cursor, controller.signal);
+        if (controller.signal.aborted) return;
+        read = [...read, ...directory.guests];
+        setGuests(read);
+        cursor = directory.nextCursor ?? "";
+      } while (cursor);
+    })().catch(() => undefined);
     return () => controller.abort();
   }, [request, session, workspace.id]);
 
@@ -155,18 +166,26 @@ export function WorkspaceAddMembersDialog({
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [request, session, typed, workspace.id]);
   const suggestions = useMemo<Suggestion[]>(() => {
-    if (!typed) return [];
     const here = new Set([...members.map((member) => member.email.toLowerCase()), ...invitations.map((invitation) => invitation.email)]);
-    // The one inviting is not offered, as Notion's (twice 2026-11-22: the owner's name and address found no one).
+    // A guest with no address (a link's or a name invitation's) is added by their account, as a person found by name;
+    // an app's account isn't a person to add (its role is changed with the workspace's connections). Each row is
+    // keyed by the guest's one name (workspaceGuestKey): those invited by address alone share an empty account, and
+    // rows of one key stayed on screen past the words that found them.
+    const guestRows: Suggestion[] = guests.filter((guest) => !guest.app && (!guest.email || !here.has(guest.email.toLowerCase()))).map((guest) => ({
+      key: `guest:${workspaceGuestKey(guest)}`, label: guest.displayName || guest.email, email: guest.email.toLowerCase(),
+      userId: guest.userId, avatar: guest.avatar, here: false, guest: true, person: !guest.email }));
+    const unpicked = (row: Suggestion) => row.person ? !chosenPeople.some((picked) => picked.userId === row.userId) : !chosen.includes(row.email);
+    // Before anything is typed a touch screen's "사용자 선택" lists the workspace's guests not yet picked, each with its
+    // "게스트" tag, to make members of.
+    if (!typed) return phone || wide ? guestRows.filter(unpicked).slice(0, SUGGESTIONS_MOST) : [];
+    // The one inviting is not offered.
     const people: Suggestion[] = [
       ...members.filter((member) => member.userId !== session.user.id).map((member) =>
         ({ key: `member:${member.userId}`, label: withPersonDistinction(member.userId, member.displayName || member.email),
           email: member.email.toLowerCase(),
         userId: member.userId, avatar: member.avatar, here: true })),
       ...invitations.map((invitation) => ({ key: `invitation:${invitation.email}`, label: invitation.email, email: invitation.email, here: true })),
-      ...guests.filter((guest) => guest.email && !here.has(guest.email.toLowerCase())).map((guest) => ({
-        key: `guest:${guest.userId}`, label: guest.displayName || guest.email, email: guest.email.toLowerCase(),
-        userId: guest.userId, avatar: guest.avatar, here: false })),
+      ...guestRows,
     ];
     // Two of one name (or one like a member's) are told apart by when they joined.
     const named = (name: string) => [...members.map((member) => member.displayName), ...candidates.map((other) => other.displayName)]
@@ -175,35 +194,35 @@ export function WorkspaceAddMembersDialog({
       const date = new Date(at);
       return Number.isNaN(date.getTime()) ? "" : date.toLocaleDateString(activeDateLocale());
     };
-    const byName: Suggestion[] = candidates.filter((candidate) => !chosenPeople.some((picked) => picked.userId === candidate.userId))
+    const found = people.filter((person) => (!person.email || !chosen.includes(person.email))
+      && !chosenPeople.some((picked) => picked.userId === person.userId)
+      && `${person.label} ${person.email}`.toLowerCase().includes(typed));
+    // Someone the list found already (a guest with an account) is not offered twice.
+    const byName: Suggestion[] = candidates.filter((candidate) => !chosenPeople.some((picked) => picked.userId === candidate.userId)
+      && !found.some((person) => person.userId === candidate.userId))
       .map((candidate) => ({
         key: `person:${candidate.userId}`, email: "", userId: candidate.userId, avatar: candidate.avatar, here: false, person: true,
         label: named(candidate.displayName) && joined(candidate.joinedAt)
           ? t("addMembersJoined", { name: candidate.displayName, date: joined(candidate.joinedAt) }) : candidate.displayName,
       }));
-    const found = people.filter((person) => !chosen.includes(person.email)
-      && !chosenPeople.some((picked) => picked.userId === person.userId)
-      && `${person.label} ${person.email}`.toLowerCase().includes(typed));
     // A whole address typed is offered as itself, "✉ 주소", picked to become a
-    // chip, as Notion's (seen 2026-11-07).
+    // chip.
     const address: Suggestion[] = EMAIL.test(typed) && !chosen.includes(typed) && !found.some((person) => person.email === typed)
       ? [{ key: `address:${typed}`, label: typed, email: typed, here: false, address: true }] : [];
     return [...address, ...found, ...byName].slice(0, SUGGESTIONS_MOST);
-  }, [candidates, chosen, chosenPeople, guests, i18n.language, invitations, members, session.user.id, t, typed]);
-  // Words that are no address and find no one, one rule for every screen: the window's list offers them as Notion's
-  // desktop "✉ 〈typed〉" row (2026-11-22: "q" in three tabs, a name already a chip and the inviter's own in two,
-  // "a@b" once), as typed, like the address row; a touch screen asks for an address over them (WorkspaceAddMembersPhone).
+  }, [candidates, chosen, chosenPeople, guests, i18n.language, invitations, members, phone, session.user.id, t, typed, wide]);
+  // Words that are no address and find no one, one rule for every screen: the window's list offers them as a
+  // "✉ 〈typed〉" row, as typed, like the address row; a touch screen asks for an address over them (WorkspaceAddMembersPhone).
   const unfoundWords = typed && !EMAIL.test(typed) && !suggestions.length ? query.trim() : "";
   const rows: Suggestion[] = unfoundWords && !phone && !wide
     ? [{ key: `unfound:${unfoundWords}`, label: unfoundWords, email: "", here: false, unfound: true }] : suggestions;
-  // In the window's list someone here already ("초대됨") is a row like the others, as Notion's menu item (twice
-  // 2026-11-22): the first row's highlight, the arrows (round both ways), the pointer, and a pick making their chip.
-  // A touch screen's rows and a member's request keep them out (Notion's not seen).
+  // In the window's list someone here already ("초대됨") is a row like the others: the first row's highlight, the arrows (round both ways), the pointer, and a pick making their chip.
+  // A touch screen's rows and a member's request keep them out.
   const hereTakes = !request && !phone && !wide;
   const pickable = hereTakes ? rows : rows.filter((suggestion) => !suggestion.here);
   const shownList = listOpen && rows.length > 0;
-  // "초대 보내기" waits for someone picked, as Notion's does until an address is a chip; a member's
-  // "초대 요청" does not, and asks for the address when pressed without one (Notion's stands ready, seen 2026-11-21).
+  // "초대 보내기" waits for someone picked; a member's
+  // "초대 요청" does not, and asks for the address when pressed without one.
   const ready = request || chosen.length > 0 || chosenPeople.length > 0;
 
   /** The text's addresses become chips (addressesIn); what is left, as typed, is returned with the chips now chosen. */
@@ -215,10 +234,10 @@ export function WorkspaceAddMembersDialog({
   }
 
   /** A row picked: Enter leaves the caret in the field; a press, the focus with no field — the next key going
-   *  nowhere, as Notion's (twice 2026-11-22, a letter typed after it). A touch screen's field keeps it. */
+   * nowhere. A touch screen's field keeps it. */
   function pick(suggestion: Suggestion, byKey = false) {
     if (suggestion.here && !hereTakes) return;
-    // The "✉ 〈typed〉" row makes no chip, as Notion's (twice each 2026-11-22, a letter typed after): Enter leaves all
+    // The "✉ 〈typed〉" row makes no chip: Enter leaves all
     // as it is; a press closes the list, the words staying in the field and the focus with no field.
     if (suggestion.unfound) {
       if (!byKey) { setListOpen(false); inputRef.current?.blur(); }
@@ -267,14 +286,13 @@ export function WorkspaceAddMembersDialog({
     </div>
   );
 
-  // A chip's × leaves the focus with no field, the next key going nowhere, as Notion's "멤버 추가하기" (seen 2026-11-16
-  // at 1440 after the press only: "q" typed after it reached nothing, the focus on BODY). A touch screen's field keeps it,
-  // its keyboard up (Notion's phone and iPad not seen).
+  // A chip's × leaves the focus with no field, the next key going nowhere. A touch screen's field keeps it,
+  // its keyboard up.
   const chipRemoved = () => { if (phone || wide) inputRef.current?.focus(); };
 
-  // A press in the field brings back the list a press on a row or Escape closed, as Notion's (twice 2026-11-22); a
+  // A press in the field brings back the list a press on a row or Escape closed; a
   // press anywhere else in the window closes it (the message box twice, the title once), a row's press keeping the
-  // field's focus until it is picked. A touch screen's rows stay as they were (Notion's not seen).
+  // field's focus until it is picked. A touch screen's rows stay as they were.
   const listFollowsPresses = !phone && !wide;
   function fieldPressed(target: Element) {
     if (target.closest("button")) return;
@@ -304,7 +322,7 @@ export function WorkspaceAddMembersDialog({
         </span>
       ))}
       <input ref={inputRef} value={query} placeholder={chosen.length || chosenPeople.length ? "" : t(phone || wide ? "memberPhoneSearch" : request ? "memberRequestSearch" : "addMembersSearch")} aria-label={t("addMembersSearch")}
-        // An address field, as Notion's (type email, seen 2026-11-16): a phone's email keyboard, small letters.
+        // An address field: a phone's email keyboard, small letters.
         inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
         autoComplete="off" disabled={busy} role="combobox" aria-expanded={shownList} aria-controls={listId} {...refused()}
         onBlur={() => { if (listFollowsPresses) setListOpen(false); }}
@@ -314,7 +332,7 @@ export function WorkspaceAddMembersDialog({
           setListOpen(true);
           setActive(0);
           // An address a comma, semicolon or space ends, or a pasted list's, turns into a chip; the other words stay as
-          // typed, as Notion's ("Qx Z" stays "Qx Z", twice 2026-11-22).
+          // typed.
           setQuery(take(value, false).rest);
         }}
         onKeyDown={(event) => {
@@ -333,7 +351,7 @@ export function WorkspaceAddMembersDialog({
         }} />
     </div>
   );
-  // The suggestions float under the field, over what follows, so typing leaves the dialog still, as Notion's (seen 2026-11-12).
+  // The suggestions float under the field, over what follows, so typing leaves the dialog still.
   const field = (
     <div className={`${styles.fieldWrap} ${request ? "" : styles.fieldInset}`}>
       {fieldBox}
@@ -345,7 +363,7 @@ export function WorkspaceAddMembersDialog({
               aria-selected={pickable[active]?.key === suggestion.key}
               data-active={pickable[active]?.key === suggestion.key ? "true" : undefined}
               data-add-members-suggestion={suggestion.key} data-add-members-unfound={suggestion.unfound ? "" : undefined}
-              // The pointer moves the highlight, which stays where it last was when the pointer leaves (Notion's).
+              // The pointer moves the highlight, which stays where it last was when the pointer leaves.
               onPointerMove={() => { const at = pickable.indexOf(suggestion); if (at >= 0 && at !== active) setActive(at); }}
               onMouseDown={(event) => event.preventDefault()} onClick={() => pick(suggestion)}>
               {suggestion.address || suggestion.unfound ? <EnvelopeIcon size="regular" aria-hidden="true" />
@@ -359,7 +377,7 @@ export function WorkspaceAddMembersDialog({
     </div>
   );
 
-  // A member's request, as Notion's "멤버 초대 요청": the title, the address, why, and the note beside "초대 요청".
+  // A member's request: the title, the address, why, and the note beside "초대 요청".
   const requestView = <>
     <h2 id={titleId} className={requestStyles.title}>{t("memberRequestTitle")}</h2>
     {field}
@@ -391,9 +409,9 @@ export function WorkspaceAddMembersDialog({
   const nameView = <>{head(t("nameInviteTitle"))}<WorkspaceNameInvitations session={session} workspaceId={workspace.id}
     memberNames={memberNames} restricted={restricted} role={nameRole} /></>;
 
-  // A touch screen's, as Notion's phone and iPad "멤버 추가": what is found stands in the screen's rows under the role (WorkspaceAddMembersPhone).
+  // A touch screen's: what is found stands in the screen's rows under the role (WorkspaceAddMembersPhone).
   if (phone || wide) return <WorkspaceAddMembersTouch wide={!phone} dialogRef={dialogRef} titleId={titleId} listId={listId} zIndex={zIndex} request={request}
-    busy={busy} loading={loading} view={view} onView={setView} field={fieldBox} suggestions={listOpen ? suggestions : []}
+    busy={busy} loading={loading} view={view} onView={setView} field={fieldBox} suggestions={listOpen || !typed ? suggestions : []}
     activeKey={pickable[active]?.key} onPick={pick} unfound={listOpen ? unfoundWords : ""}
     error={error} errorId={errorId}
     role={<AddMembersRoleRow value={role} roles={roles} wide={!phone} disabled={busy} onChange={setRole} />}

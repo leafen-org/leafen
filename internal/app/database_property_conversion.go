@@ -51,10 +51,10 @@ const databasePropertyConversionSelect = `
 // the graph mutation that changes the type. A change back to a type the
 // property had returns that type's settings, which the property takes in
 // place of those asked for, unless asAsked: then it keeps those asked for,
-// as Notion's API does (seen 2026-11-12: a number made text and a number
-// again with format percent, or none, is a percent, or a plain number; a
-// formula takes its new expression, a status with none named Notion's three
-// options), its cells still coming back. Made a select or multi-select
+// as the API asks (a number made text and a number again with format
+// percent, or none, is a percent, or a plain number; a formula takes its
+// new expression, a status with none named the three default options), its
+// cells still coming back. Made a select or multi-select
 // asAsked, it keeps the options asked for and its cells read by them
 // (database_property_conversion_listed.go).
 func recordDatabasePropertyConversion(
@@ -66,7 +66,7 @@ func recordDatabasePropertyConversion(
 	}
 	fromType, source := stored.Type, stored.DataSourceID
 	// A sprint's own properties keep their type, and its relations stay two-way
-	// to the same database, as Notion's (seen 2026-11-07).
+	// to the same database.
 	if source == property.DataSourceID {
 		if kind, err := databaseSprintManagedProperty(app, source, property.ID); err != nil {
 			return nil, err
@@ -122,7 +122,7 @@ func recordDatabasePropertyConversion(
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
-	// A relation changes to another type, as Notion's does (seen 2026-11-04),
+	// A relation changes to another type,
 	// and comes back with its cells when that is undone. Made a relation by
 	// hand, it points where it was just chosen to point, its cells read from
 	// what the old ones name (databasePropertyConversion.RelationFrom), never
@@ -130,10 +130,10 @@ func recordDatabasePropertyConversion(
 	toRelation := property.Type == graphValueTypeRelation && !restoreOf.Valid
 	listed := asAsked && databasePropertyConversionListsOptions(property.Type)
 	// Changed back by hand to a type it had, the property takes back that
-	// type's settings and the cells kept from then, as Notion's keeps a
-	// value through changes of type (seen 2026-11-07: text to number to
-	// select and back gave the text back, but where a cell was edited
-	// meanwhile; select to text and back its options and their colors).
+	// type's settings and the cells kept from then, a value kept through
+	// changes of type (text to number to select and back gives the text back,
+	// but where a cell was edited meanwhile; select to text and back its
+	// options and their colors).
 	var kept json.RawMessage
 	if !restoreOf.Valid && !toRelation {
 		returned, found, err := markDatabasePropertyConversionReturn(app, property.ID, fromType, property.Type)
@@ -172,7 +172,7 @@ func recordDatabasePropertyConversion(
 	}
 	notifyDatabasePropertyConversionAfterCommit(app)
 	if kept == nil && property.Type == graphValueTypeStatus {
-		// Made a status, it takes Notion's groups and options, which its
+		// Made a status, it takes a status's groups and options, which its
 		// cells are then read by (databaseStatusConfigMadeFrom).
 		return databaseStatusConfigMadeFrom(fromType, property.Config, newStatusWords(app, actorID))
 	}
@@ -302,7 +302,7 @@ func planDatabasePropertyConversionTurn(app core.App, id string) (databaseProper
 	turn := databasePropertyConversionTurn{conversion: conversion}
 	// A change in place left each cell the type it was written as: a text
 	// cell under a URL converts as the URL's (databasePropertyTypesStoredAlike).
-	// Cells are read by their rows' ids, as Notion's conversions read theirs
+	// Cells are read by their rows' ids
 	// (databasePropertyConversionTurn.cells).
 	if err := app.DB().NewQuery(`SELECT [[cell]].[[row_id]],[[cell]].[[type]],[[cell]].[[value]],[[cell]].[[spans]]
 		FROM {{leafen_database_row_values}} AS [[cell]]
@@ -327,9 +327,9 @@ type databasePropertyConversionTurnCell struct {
 }
 
 // cells are the turn's cells in the order it reads them: by their rows' ids,
-// whether a cell holds a value now or only one a conversion before kept, as
-// Notion's conversions read theirs (seen 2026-11-11: rows made in one order
-// made their options in their ids' order, after one change of type or two).
+// whether a cell holds a value now or only one a conversion before kept:
+// rows made in one order make their options in their ids' order, after one
+// change of type or two.
 func (turn databasePropertyConversionTurn) cells() []databasePropertyConversionTurnCell {
 	cells := make([]databasePropertyConversionTurnCell, 0, len(turn.originals)+len(turn.refilled))
 	originals, refilled := turn.originals, turn.refilled
@@ -412,10 +412,10 @@ func databasePropertyConversionOperations(
 		}
 		var value json.RawMessage
 		var spans []graphTextSpan
-		if conversion.ToType == graphValueTypeRelation && from.valueType != graphValueTypeRelation {
-			// A relation reads the pages a cell names now (RelationFrom).
+		if rules.readsMentions(from.valueType) {
+			// A relation or people read what a cell names now (MentionedFrom).
 			if cell.original {
-				value, err = rules.RelationFrom(json.RawMessage(cell.Value), json.RawMessage(cell.Spans))
+				value, err = rules.MentionedFrom(json.RawMessage(cell.Value), json.RawMessage(cell.Spans))
 			}
 		} else {
 			value, spans, err = read(from)

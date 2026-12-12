@@ -60,7 +60,7 @@ type storedOrganizationSharingSecurityPolicy struct {
 
 // Who may invite guests to pages, who may add members, and whether people
 // outside a workspace may ask for its pages: the organization's choices on
-// Notion's "invite guests and members" settings.
+// its "invite guests and members" settings.
 const (
 	sharingSecurityGuestInvitesMembers = "members"
 	sharingSecurityGuestInvitesOwners  = "owners"

@@ -63,10 +63,9 @@ type dataSourceMoveSpec struct {
 	// ViewID is the destination's new table view when the views stay behind.
 	ViewID string
 	// ViewName names that view: a move made in the app names it after the
-	// source, as Notion's "다음으로 이동:" does, and one made through the API
-	// leaves it never named, as Notion's PATCH does (both seen 2026-11-17: the
-	// app's move read back as the source's title, or "Untitled" for a source
-	// with none; the API's as "Untitled").
+	// source, as "다음으로 이동:" does, and one made through the API's PATCH
+	// leaves it never named (the app's move reads back as the source's title,
+	// or "Untitled" for a source with none; the API's as "Untitled").
 	ViewName string
 	// Back takes the source back to TargetID, undoing a move of it alone.
 	Back *dataSourceMoveBack
@@ -92,15 +91,6 @@ func dataSourceMoveOriginOperations(
 		return nil, nil, errDatabaseRowPageConflict
 	}
 	remaining := slices.DeleteFunc(slices.Clone(own), func(id string) bool { return id == sourceID })
-	linked := origin.linkedMemberList()
-	if !spec.MoveViews {
-		linked = append(linked, databaseContainerLinkedMember{DataSourceID: sourceID, SourceContainerID: spec.TargetID})
-	} else if len(remaining)+len(linked) == 0 {
-		return nil, nil, notionDataSourceMoveInvalid(
-			"This is the database's only data source; move the database itself to take its views along.",
-		)
-	}
-	content := withDatabaseContainerMembers(entry.Content, remaining, linked)
 	views := []graphOperation{}
 	positions := []string{}
 	shown := []databaseViewAuthority{}
@@ -130,6 +120,17 @@ func dataSourceMoveOriginOperations(
 			Type: stored.Type, Name: stored.Name, Position: stored.Position, Config: config,
 		}})
 	}
+	// Views it keeps of the source stay as linked views of it where it went;
+	// keeping none, the database keeps no link to it.
+	linked := origin.linkedMemberList()
+	if len(views) > 0 {
+		linked = append(linked, databaseContainerLinkedMember{DataSourceID: sourceID, SourceContainerID: spec.TargetID})
+	} else if len(remaining)+len(linked) == 0 {
+		return nil, nil, notionDataSourceMoveInvalid(
+			"This is the database's only data source; move the database itself to take its views along.",
+		)
+	}
+	content := withDatabaseContainerMembers(entry.Content, remaining, linked)
 	// A database whose selected view leaves with the source selects its first
 	// remaining view.
 	if selected, _ := content["viewId"].(string); spec.MoveViews && selected != "" {

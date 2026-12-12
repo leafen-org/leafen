@@ -9,8 +9,7 @@ import styles from "./TeamspaceMembers.module.css";
 export type TeamspaceChoice<T extends string> = { value: T; label: string; description?: string; icon?: ReactNode; disabled?: boolean };
 
 /** A setting's value with a ⌄ that opens its choices under it, as the rows
- * of Notion's teamspace settings (seen 2026-11-11 and 2026-11-18 at 1440 in
- * two tabs), ending where the button ends: choices saying what they do in
+ * of the teamspace settings, ending where the button ends: choices saying what they do in
  * the shape of a member's role menu, 264 wide, 4px under it (a page role's);
  * bare choices as wide as their words, right under it (the security tab's
  * "팀스페이스 소유자만 / 모든 팀스페이스 멤버"); a boxed one's as wide as its
@@ -23,14 +22,13 @@ export function TeamspaceChoiceMenu<T extends string>({ value, choices, label, d
   row?: string;
   /** The button is a box the width of its field, and its menu as wide. */
   wide?: boolean;
-  /** How far under the button the menu opens: 4 under the settings box's row, over the line under it (Notion's, seen
-   * 2026-11-18), 8 in "팀스페이스 만들기" (seen 2026-11-05). */
+  /** How far under the button the menu opens: 4 under the settings box's row, over the line under it, 8 in "팀스페이스 만들기". */
   gap?: number;
   /** The colour of its marks, the box's and the choices' (TeamspaceMembers.module.css, data-choice-marks): the icons'
-   * secondary one in Notion's "팀스페이스 만들기", the fixed ink of its teamspace settings box (seen 2026-11-18). */
+   * secondary one in "팀스페이스 만들기", the fixed ink of the teamspace settings box. */
   marks?: "secondary" | "ink";
   /** How much further in its choices' marks stand, as its button's own: 5px in the teamspace settings box, whose
-   * mark and menu marks stand 13 in and words 46, not 8 and 36 as in "팀스페이스 만들기" (Notion's, seen 2026-11-18). */
+   * mark and menu marks stand 13 in and words 46, not 8 and 36 as in "팀스페이스 만들기". */
   markInset?: number;
   onChange(value: T): void;
 } & Record<`data-${string}`, string | undefined>) {

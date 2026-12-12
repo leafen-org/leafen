@@ -7,6 +7,7 @@
   "closed": "فرم بسته شد",
   "choose": "انتخاب",
   "copyLink": "کپی پیوند فرم",
+  "embedForm": "جاسازی این فرم",
   "copyLinkFailed": "پیوند فرم کپی نشد",
   "description": "توضیحات",
   "duplicateQuestion": "تکثیر پرسش",
@@ -67,7 +68,8 @@
   "questionType": "نوع پرسش",
   "linkedProperty": "مشاهده ویژگی مرتبط",
   "shareForm": "اشتراک‌گذاری فرم",
-  "noticeWeb": "هر کسی که این پیوند را داشته باشد می‌تواند این فرم را پر کند.",
+  "noticeWeb": "این فرم عمومی است، بنابراین هر کسی که پیوند آن را داشته باشد می‌تواند پاسخ دهد.",
+  "publicFormCaution": "گذرواژه یا هر چیز محرمانه‌ای را در این فرم ننویسید.",
   "noticeWorkspace": "تنها اعضای این فضای کاری می‌توانند این فرم را پر کنند.",
   "noticeWorkspaceNamed": "این فرم فقط برای اعضای {{workspace}} باز است.",
   "noticeClosed": "این فرم بسته است و پاسخ جدیدی نمی‌پذیرد.",
@@ -118,6 +120,7 @@
   "responseCopy": "ارسال نسخه به ایمیل من",
   "responseCopyPhone": "ارسال نسخه",
   "responseCopySent": "یک نسخه به ایمیل شما ارسال شد",
+  "responseCopySentTo": "یک نسخه به {{address}} فرستاده شد.",
   "responseCopyFailed": "ارسال نسخه انجام نشد. کمی بعد دوباره تلاش کنید.",
   "buttonColorDefault": "پیش‌فرض",
   "buttonColors": {
@@ -132,6 +135,7 @@
     "red": "قرمز"
   },
   "optionName": "نام گزینه",
+  "dragOption": "برای جابه‌جایی {{name}} بکشید",
   "removeOption": "حذف گزینه",
   "optionNameNoComma": "نام گزینه نمی‌تواند شامل ویرگول باشد.",
   "addOption": "افزودن گزینه",

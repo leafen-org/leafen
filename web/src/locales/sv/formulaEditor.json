@@ -6,6 +6,7 @@
   "preview": "Förhandsgranskning:",
   "previewSearch": "Sök",
   "pickPreview": "Välj sida",
+  "previewSheetTitle": "Förhandsgranska resultatet av en sidformel",
   "noRows": "Inga sidor att förhandsgranska",
   "syntaxCheck": "Syntaxvalidering",
   "valid": "Valid",
@@ -101,7 +102,8 @@
     "workdayCalendar": "”{{calendar}}” är inte en kalender som {{name}}() känner till. Leafen har: {{calendars}}.",
     "numberFormat": "Ogiltigt sifferformat ”{{format}}”.",
     "unsafePattern": "Reguljära uttryck kan inte upprepa en grupp som redan upprepas, till exempel (a+)+.",
-    "libraryCall": "Det gick inte att köra {{name}}()."
+    "libraryCall": "Det gick inte att köra {{name}}().",
+    "cycle": "Den här formeln läser till slut sig själv, så den kan inte räkna ut ett värde."
   },
   "operators": {
     "plus": "Adderar två värden.",

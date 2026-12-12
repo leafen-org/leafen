@@ -428,7 +428,7 @@ func databaseRowPageAccessRole(app core.App, principalID string, authority datab
 // holding it for any reader, someone a row page alone is shared with too,
 // whose values then take only the options its properties have; `locked` is
 // the reader who may write it but whom its lock holds, who may still change
-// which comments its pages show, as Notion's.
+// which comments its pages show.
 func databaseRowPageDatabaseWritable(app core.App, principalID string, authority databaseRowPageAuthority) (writable, locked, held bool, err error) {
 	if held, err = databaseRowPageDatabaseLockedFor(app, principalID, authority); err != nil {
 		return false, false, false, err

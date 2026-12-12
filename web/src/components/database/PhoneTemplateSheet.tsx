@@ -17,19 +17,18 @@ import scheduleStyles from "./PhoneAutomationSchedule.module.css";
 import styles from "./PhoneTemplateSheet.module.css";
 
 /**
- * The templates on a phone, as Notion's half sheet (seen 2026-10-30 at
- * 375px): each template with "기본" when it is the default and its "⋯", the
- * empty page as "비어 있음", then "+ 새 템플릿"; a database without templates
- * shows a gray line saying what they are instead. A template's "⋯" holds
- * "복제 주기 [사용 안 함 ›]", 기본으로 설정, 편집, 복제 and 삭제 (the empty
- * page's 기본으로 설정 alone); "복제 주기" lists the repeats at the bottom,
- * and picking one opens "주기 편집" — a recurring automation's phone sheet
- * under a gray head with a blue "저장하기", "반복 취소" in red under its rows.
+ * The templates on a phone: each template with "기본" when it is the
+ * default and its "⋯", the empty page as "비어 있음", then "+ 새 템플릿"; a
+ * database without templates shows a gray line saying what they are
+ * instead. A template's "⋯" holds "복제 주기 [사용 안 함 ›]", 기본으로 설정, 편집, 복제 and
+ * 삭제 (the empty page's 기본으로 설정 alone); "복제 주기" lists the repeats at the
+ * bottom, and picking one opens "주기 편집" — a recurring automation's phone
+ * sheet under a gray head with a blue "저장하기", "반복 취소" in red under its
+ * rows.
  * Nothing is kept until "저장하기"; leaving with changes asks first.
- * A wide touch screen's sheet ends with "사이드바에 단축키 추가" in a group of
- * its own, as the desktop's menu does and Notion's iPad (seen 2026-11-14 at
- * 1210: under "+ 새 템플릿", its sidebar mark and words dark); a phone's has
- * no sidebar to add to and shows none (Notion's iPhone, seen 2026-11-14 at 402).
+ * A wide touch screen's sheet ends with "사이드바에 단축키 추가" in a group of its own, as
+ * the desktop's menu does; a phone's has no sidebar to add to
+ * and shows none.
  */
 export function PhoneTemplateSheet({ templates, defaultTemplate, writable, sheetRef, zIndex, onClose, onCreateRow, onCreateTemplate,
   onChooseDefault, onEditTemplate, onDuplicateTemplate, onDeleteTemplate, onSetRepeat, onAddShortcut }: {
@@ -108,7 +107,7 @@ export function PhoneTemplateSheet({ templates, defaultTemplate, writable, sheet
           {template ? <PhoneSheetRow icon={<RepeatIcon size="regular" />} label={t("templateMenu.repeat")}
             value={templateRepeatLabel(template, t)} onPress={() => setChoosing(true)} data={{ "data-phone-template-action": "repeat" }} /> : null}
           <PhoneSheetRow icon={<FlagIcon size="regular" />} label={t("templateMenu.setDefault")} more={false} data={{ "data-phone-template-action": "default" }}
-            // Notion asks how far it reaches, on the default too.
+            // It asks how far it reaches, on the default too.
             onPress={() => run(() => onChooseDefault(template ? template.id : null))} />
           {template ? <>
             <PhoneSheetRow icon={<ComposeIcon size="regular" />} label={t("templateMenu.edit")} more={false} onPress={() => run(() => onEditTemplate(template.id))} />

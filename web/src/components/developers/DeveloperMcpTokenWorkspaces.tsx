@@ -8,7 +8,7 @@ import token from "./McpToken.module.css";
 
 /**
  * The workspaces a connection reaches, on its page's token card: an MCP
- * token's one, as Notion's, or an agent connection's — all its person's —
+ * token's one, or an agent connection's — all its person's —
  * each of them (2026-11-23: one reaching several showed its first alone).
  * A call that needs a workspace and names nothing in one says which on a
  * connection reaching several; there is no default to choose

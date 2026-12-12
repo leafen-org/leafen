@@ -7,13 +7,11 @@ import styles from "./PhoneDateField.module.css";
 export const phoneDateFieldStyles: Readonly<Record<"inDay" | "onRule", string>> = { inDay: styles.inDay, onRule: styles.onRule };
 
 /**
- * A phone date filter's day field — a range's start or end, a day's own, a rule's custom day — as Notion's phone
- * (seen 2026-12-02 on a Galaxy A90, in Notion's app and in Chrome at 411, the page's fields read after the press;
- * an iPhone's the same): the system's own date field. It writes its day in the system's short form ("2026. 12. 11."
- * on a Korean phone, whatever the app's language), nothing while empty, and a press opens the system's day picker,
- * not a keyboard; emptied there, it holds no day. Given `onClear`, it holds its "ⓧ" after it while it has a day,
- * emptying it alone — a range's ends and a rule's custom day alike (Notion's app on a Galaxy A90, 2026-12-02); a
- * day's own field leaves its "ⓧ" to its row, which a day named from today shares.
+ * A phone date filter's day field — a range's start or end, a day's own, a rule's custom day —: the system's own
+ * date field. It writes its day in the system's short form ("2026. 12. 11." on a Korean phone, whatever the app's
+ * language), nothing while empty, and a press opens the system's day picker, not a keyboard; emptied there, it
+ * holds no day. Given `onClear`, it holds its "ⓧ" after it while it has a day, emptying it alone — a range's ends
+ * and a rule's custom day alike; a day's own field leaves its "ⓧ" to its row, which a day named from today shares.
  */
 export function PhoneDateField({ value, ariaLabel, className, onChange, onClear, onFocus }: {
   value: unknown;

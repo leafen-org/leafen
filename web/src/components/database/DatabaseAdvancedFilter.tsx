@@ -4,7 +4,7 @@ import type { DbProperty, FilterGroup } from "@/lib/types";
 import { defaultOperator, defaultValue } from "./DatabaseFilterEditors";
 import { DatabaseAdvancedFilterEditor } from "./DatabaseAdvancedFilterEditor";
 import type { DatabaseFilterSnapshot } from "./databaseFilterSnapshot";
-import { filterRuleCount, updateFilterGroupAt as updateGroup, viewAdvancedFilter } from "./databaseToolbarModel";
+import { filterItemCount, filterRuleCount, updateFilterGroupAt as updateGroup, viewAdvancedFilter } from "./databaseToolbarModel";
 import { PhoneAdvancedFilter } from "./DatabasePhoneAdvancedFilter";
 import { databaseViewLabels } from "./databaseViewLabels";
 
@@ -14,7 +14,8 @@ type ConfiguredView = { config: Record<string, unknown> };
 /**
  * A view's advanced filter, as the database toolbar's filter menu and the
  * library's share it: its editor of rules and groups (DatabaseAdvancedFilterEditor),
- * how many rules it holds, and "고급 필터 추가", which starts it with a rule
+ * how many rules it holds, how many it names where it is counted ("규칙 2개" —
+ * its own rules and groups, none while it holds no rule), and "고급 필터 추가", which starts it with a rule
  * waiting for its value. Each change keeps the group with the view's older flat filters.
  */
 export function advancedFilterParts<View extends ConfiguredView>({ view, properties, snapshot, onUpdateView }: {
@@ -24,9 +25,10 @@ export function advancedFilterParts<View extends ConfiguredView>({ view, propert
   onUpdateView(view: View): void;
 }): {
   editor: ReactNode;
-  /** A phone's: the rules as Notion's sheet rows, "필터 제거" leaving the filter empty and calling back. */
+  /** A phone's: the rules, "필터 제거" leaving the filter empty and calling back. */
   sheetEditor(onEmpty: () => void): ReactNode;
   count: number;
+  items: number;
   add(): void;
 } {
   const root = viewAdvancedFilter(view);
@@ -49,14 +51,14 @@ export function advancedFilterParts<View extends ConfiguredView>({ view, propert
     <PhoneAdvancedFilter root={root} properties={properties} snapshot={snapshot} onCommit={commitTree}
       onRemoveAll={() => { commitTree({ conjunction: "and", filters: [], groups: [] }); onEmpty(); }} />
   );
-  return { editor, sheetEditor, count: filterRuleCount(root), add };
+  const count = filterRuleCount(root);
+  return { editor, sheetEditor, count, items: count > 0 ? filterItemCount(root) : 0, add };
 }
 
 /**
- * The last row of a filter's property picker, as Notion's "+ 필터" (seen
- * 2026-11-11): "+ 고급 필터 추가" starting the advanced filter, or, once it
- * has rules, "고급 필터" with their count grey at its end ("규칙 2개"),
- * opening it.
+ * The last row of a filter's property picker: "+ 고급 필터 추가" starting
+ * the advanced filter, or, once it has rules, "고급 필터" with their count
+ * grey at its end ("규칙 2개"), opening it.
  */
 export function advancedFilterPickerRow(count: number, { onAdd, onOpen }: { onAdd(): void; onOpen(): void }) {
   const labels = databaseViewLabels();

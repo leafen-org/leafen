@@ -109,7 +109,7 @@ export async function saveAppFile(params: Record<string, unknown>, fileSave: Mut
   if (!(bytes instanceof ArrayBuffer)) throw appBridgeRefusal("invalidCall");
   // An app that tells what it has unsaved and has nothing keeps the version
   // it has: a new version of the same file met whoever had it open with
-  // "someone saved first" (2026-11-07). A change of format still saves.
+  // "someone saved first". A change of format still saves.
   if (target.nothingToSave && params.name === undefined) return { ok: true, version: target.baseVersion };
   const bearer = await token();
   if (!bearer) throw appBridgeRefusal("noDataAccess");

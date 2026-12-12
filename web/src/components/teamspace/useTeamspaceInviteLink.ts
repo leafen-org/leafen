@@ -5,8 +5,7 @@ import { workspaceInviteAddress } from "@/components/settings/WorkspaceInviteLin
 import type { Session } from "@/types";
 
 /**
- * A teamspace's invite link, as Notion's teamspace security "초대 링크" (on
- * for a new teamspace, seen 2026-10-12): read for whoever may invite its
+ * A teamspace's invite link: read for whoever may invite its
  * members, switched by whoever may change its settings. A member of the
  * workspace who opens it joins the teamspace; it opens at the same address
  * as the workspace's link, with a key of its own.

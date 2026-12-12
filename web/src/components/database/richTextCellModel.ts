@@ -9,9 +9,8 @@ import { chordLetter, primaryModifier } from "@/lib/keyboardShortcuts";
 // mentions as spans beside its plain text, as a block caption does. The
 // spans always spell the value; a value written without them is plain.
 
-// A cell holds as much text, in as many pieces, as the server keeps for it
-// (2026-10-13: it was held to 100 pieces and 32,768 characters, though the
-// cell and the Notion-compatible API take more).
+// A cell holds as much text, in as many pieces, as the server keeps for
+// it.
 export const CELL_RICHTEXT_BOUNDS = {
   maxSpans: Number.MAX_SAFE_INTEGER,
   maxTextCharacters: ONE_CHANGE_CHARACTERS,
@@ -62,8 +61,7 @@ function formatted(span: TextSpan) {
 
 /**
  * What a cell stores for edited spans: its plain text, and the spans when any
- * carry formatting or a thread left on its words (a database cell's comment,
- * as Notion's).
+ * carry formatting or a thread left on its words (a database cell's comment).
  */
 export function cellValueFromSpans(spans: readonly TextSpan[]): { value: string; spans?: TextSpan[] } {
   const kept = spans
@@ -110,7 +108,7 @@ export function linkCellRange(spans: readonly TextSpan[], start: number, end: nu
   return coalesce([...head, ...changed, ...tail], CELL_RICHTEXT_BOUNDS);
 }
 
-/** Takes a range's marks and colors off and keeps its links, as Notion's "형식 초기화" (seen 2026-10-30). */
+/** Takes a range's marks and colors off and keeps its links. */
 export function clearCellFormat(spans: readonly TextSpan[], start: number, end: number): TextSpan[] {
   if (end <= start) return [...spans];
   const { head, middle, tail } = splitRange(spans, start, end);
@@ -137,8 +135,8 @@ export function unlinkCellRange(spans: readonly TextSpan[], start: number, end: 
 }
 
 /**
- * Colors a range's text or its background, each kept apart as Notion does;
- * a null value takes that kind off.
+ * Colors a range's text or its background, each kept apart; a null value
+ * takes that kind off.
  */
 export function colorCellRange(spans: readonly TextSpan[], start: number, end: number,
   kind: "color" | "background", value: string | null): TextSpan[] {
@@ -193,7 +191,7 @@ export function replaceCellRange(spans: readonly TextSpan[], start: number, end:
   return coalesce([...head, ...inserted, ...tail], CELL_RICHTEXT_BOUNDS);
 }
 
-/** The mark a keyboard shortcut toggles, as in Notion. */
+/** The mark a keyboard shortcut toggles. */
 export function cellMarkShortcut(event: { key: string; metaKey: boolean; ctrlKey: boolean; shiftKey: boolean; altKey: boolean }): CellMark | null {
   if (!primaryModifier(event) || event.altKey) return null;
   const key = chordLetter(event);

@@ -51,7 +51,7 @@ Not in an issue:
 
 The form asks for these six, and each is required.
 
-1. **Version.** Leafen's version: Settings › Server › Updates shows it to an
+1. **Version.** Leafen's version: Server admin › Updates shows it to an
    administrator, and a connected agent reads it with `leafen_server_version`.
    When Leafen's **Report issue** opened the form, or `leafen_bug_report`
    drafted the report, it is filled in already.

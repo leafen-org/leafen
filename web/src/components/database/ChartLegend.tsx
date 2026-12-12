@@ -11,17 +11,16 @@ export function chartTextWidth(text: string) {
   return labelMeasure ? labelMeasure.measureText(text).width : text.length * 8;
 }
 /**
- * How tall a 12px line of a chart's labels stands in Notion's own typeface, the system's, as this screen draws it:
+ * How tall a 12px line of a chart's labels stands in the system typeface, as this screen draws it:
  * its font's ascent and descent each to the device pixel — 15 on a screen of one pixel to a pixel and 14 on one of two
- * (seen 2026-11-12, Notion's chart room under its plot 1 taller on the one) — by which Notion's chart lays out what
- * goes under its plot.
+ * — by which the chart lays out what goes under its plot.
  */
 const NOTION_FONT = 'ui-sans-serif, -apple-system, system-ui, "Segoe UI Variable Display", "Segoe UI", Helvetica, "Apple Color Emoji", Arial, sans-serif';
-let notionLine: { ratio: number; height: number } | undefined;
-export function chartNotionLine() {
+let keptLine: { ratio: number; height: number } | undefined;
+export function chartLabelLine() {
   if (typeof document === "undefined") return 15;
   const ratio = window.devicePixelRatio || 1;
-  if (notionLine?.ratio !== ratio) {
+  if (keptLine?.ratio !== ratio) {
     const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
     svg.setAttribute("style", "position:fixed;inset-inline-start:0;inset-block-start:0;visibility:hidden;pointer-events:none");
     const text = document.createElementNS("http://www.w3.org/2000/svg", "text");
@@ -31,9 +30,9 @@ export function chartNotionLine() {
     document.body.appendChild(svg);
     const height = text.getBBox().height;
     svg.remove();
-    notionLine = { ratio, height: height > 0 ? height : 15 };
+    keptLine = { ratio, height: height > 0 ? height : 15 };
   }
-  return notionLine.height;
+  return keptLine.height;
 }
 
 /** A label's width in whole pixels, rounded up. */
@@ -46,8 +45,7 @@ export const LEGEND_ROW = 18;
 
 // Each item's mark takes 16 across and its name starts 4 after it; items sit
 // 20 apart inside 8 of the legend's own room on each side, the legend in the
-// middle of the chart (Notion's, seen 2026-11-08: "진행 중 · 시작 전 · 완료"
-// 207 wide from 243 in a 692 chart, "날짜" alone 57 from 318).
+// middle of the chart.
 const MARK = 16, NAME_GAP = 4, ITEM_GAP = 20, PAD = 8;
 
 export interface ChartLegendEntry { key: string; label: string; fill: string }
@@ -76,8 +74,8 @@ export function chartLegendRows(entries: readonly ChartLegendEntry[], width: num
  * One legend entry from its left edge, its mark in the middle of its row: a
  * rounded 8px square, or for a line a stroke as the line draws 15 across (and
  * its point, when the line has only one) over a 3 high band of its area's
- * fade, 0.1 to nothing, while the line fills under it (Notion's, seen
- * 2026-11-12), its name in 12px beside it.
+ * fade, 0.1 to nothing, while the line fills under it, its name in 12px
+ * beside it.
  */
 export function ChartLegendItem({ entry, x, y, line }: {
   entry: ChartLegendEntry; x: number; y: number;

@@ -10,12 +10,9 @@ const NONE: Reads = { latest: null, byRow: new Map() };
 /**
  * A view's row pages as last read, row by row, as its row page service reads
  * them side by side (databaseRowPageService.ts): its opened row's, and those a
- * row's menu, a comment on it or its updates read. The opened row is drawn
- * from its own read and a menu from its row's, whichever came last (2026-11-22:
- * a right-click on another row put that row's read in the view's one row page,
- * and the open side peek went back to being read, its icon and cover lines
- * gone and its body busy, until its row was read again). `set` takes a read,
- * or none, which lets them all go: no row is opened.
+ * row's menu, a comment on it or its updates read. The opened row is drawn from
+ * its own read and a menu from its row's, whichever came last. `set` takes a
+ * read, or none, which lets them all go: no row is opened.
  */
 export function useRowPageReads() {
   const [reads, setReads] = useState<Reads>(NONE);

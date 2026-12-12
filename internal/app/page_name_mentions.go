@@ -19,10 +19,9 @@ import (
 // Every list, path and title that names the page reads it for its reader as
 // their own text reads it (content_graph_reader_mentions.go): a mention
 // they can't open in marks, which a plain title shows as "@찾을 수 없음"
-// (closedMentions.ts), as Notion's sidebar, path, window title and search
-// name such a database (seen 2026-11-10, a guest the mentioned page is
-// closed to); its search finds the title without the mention's words
-// (workspace_search_page_text.go), as Notion's does.
+// (closedMentions.ts) in the sidebar, path, window title and search alike;
+// its search finds the title without the mention's words
+// (workspace_search_page_text.go).
 
 // mentionSpansSQL says stored spans, an SQL expression, hold a page or
 // database mention.

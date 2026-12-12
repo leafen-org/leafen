@@ -23,6 +23,7 @@
   "cancel": "Peruuta",
   "export": "Vie",
   "exporting": "Viedään…",
+  "toldWhenEnded": "Lähetämme latauslinkin myös postilaatikkoosi.",
   "exported": "Vienti ladattu",
   "printing": "Tulostusikkuna avautui",
   "failed": "Tämän sivun vienti epäonnistui. Yritä uudelleen.",
@@ -32,6 +33,7 @@
     "busy": "Palvelin oli varattu muuhun työhön, joten sivua ei viety. Yritä hetken kuluttua uudelleen.",
     "permission": "Sinulla ei ole käyttöoikeutta tämän sivun tai sen sisällä olevan sivun vientiin.",
     "save": "Tiedosto luotiin, mutta tämä selain ei voinut tallentaa sitä. Tarkista vapaa tila ja yritä uudelleen.",
+    "saveApp": "Tiedosto luotiin, mutta sitä ei voitu tallentaa tälle laitteelle. Tarkista laitteen vapaa tila ja yritä uudelleen.",
     "reference": "Virheviite: {{reference}}"
   },
   "linkOutside": "Tämän sivun linkitetty tietokanta tai relaatio osoittaa sivun ulkopuoliseen tietokantaan, joten tätä sivua ei voi viedä yksinään Leafen-arkistona. Käytä työtilan arkiston vientiä, jotta lähdetietokanta tulee mukaan.",

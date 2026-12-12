@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Strani ni bilo mogoče ustvariti: strežnik ni dosegljiv.",
   "unreachableSave": "Spremembe ni bilo mogoče shraniti: strežnik ni dosegljiv.",
   "backend": {
+    "groupNameTaken": "Druga skupina že ima to ime.",
     "workspaceAdminRequired": "Potreben je dostop skrbnika delovnega prostora.",
     "workspaceOwnerRequired": "Potreben je dostop lastnika delovnega prostora.",
     "onlyOwnersAssignAdmin": "Vlogo skrbnika lahko dodelijo samo lastniki delovnega prostora.",
     "onlyOwnersManageAdmins": "Skrbnike lahko upravljajo samo lastniki delovnega prostora.",
+    "serverOwnerOnly": "Samo lastnik strežnika dodaja in odstranjuje skrbnike strežnika ter prenaša lastništvo strežnika.",
+    "serverOwnerAccount": "To je račun lastnika strežnika, ki ga spreminja le njegov lastnik.",
+    "serverOwnerNeedsAdministrator": "Lastništvo strežnika se lahko prenese le na drugega dejavnega skrbnika strežnika.",
     "onlyOwnersRemoveAdmins": "Skrbnike lahko odstranijo samo lastniki delovnega prostora.",
     "ownersCannotChangeRole": "Vloge lastnika delovnega prostora tukaj ni mogoče spremeniti. Najprej prenesite lastništvo.",
     "ownersCannotBeRemoved": "Lastnika delovnega prostora ni mogoče odstraniti. Najprej prenesite lastništvo.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Člani organizacije morajo uporabljati potrjeno domeno organizacije.",
     "workspaceUrlInUse": "Ta URL delovnega prostora je že v uporabi.",
     "mcpConnectionsFull": "Dosegli ste omejitev povezav agentov. Prekinite povezavo, ki je ne uporabljate več, v Nastavitve → Funkcije → Agenti in poskusite znova.",
-    "automationEmailOff": "Ta strežnik še ne pošilja e-pošte, zato koraka e-pošte ni mogoče izvesti. Skrbnik nastavi pošto strežnika v Nastavitve → Strežnik → Dostava e-pošte ali odstrani korak e-pošte; nato vklopite avtomatizacijo.",
+    "automationEmailOff": "Ta strežnik še ne pošilja e-pošte, zato koraka e-pošte ni mogoče izvesti. Skrbnik naj pošto strežnika nastavi v Skrbnik strežnika → Dostava e-pošte, ali pa korak e-pošte odstranite in nato vklopite avtomatizacijo.",
     "mcpConnectionHttpsRequired": "Naslov tega strežnika ni HTTPS, zato se agenti ne morejo povezati z njim. Vklopite javni naslov ali odprite Leafen na naslovu localhost in se povežite tam.",
     "mcpConnectionCodesFull": "Preveč povezovalnih kod še ni uporabljenih. Kode potečejo po 10 minutah, zato poskusite znova kmalu.",
     "invitationsFull": "Preveč vabil še čaka. Najprej nekaj prekličite.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Organizacija te osebe dovoljuje samo enotno prijavo (SSO). Sporočite tej osebi, naj se prijavi s službenim računom.",
     "permissionDenied": "Vaš dostop tukaj ne omogoča te spremembe. Prosite nekoga, ki lahko to ureja, naj vam odobri dostop.",
     "notionMigrationMovedBefore": "To je bilo že premaknjeno v ta delovni prostor ali pa se premika, zato bi nov uvoz vsako stran podvojil. Če želite prinesti samo tisto, kar se je v Notionu spremenilo, pri prejšnjem premiku pritisnite »Znova uvozi spremembe«.",
-    "deviceSignInRestricted": "Vaša organizacija zahteva prijavo z e-pošto, geslom in dvostopenjsko kodo, ne s kodo naprave: na novi napravi se prijavite tako."
+    "deviceSignInRestricted": "Vaša organizacija zahteva prijavo z e-pošto, geslom in dvostopenjsko kodo, ne s kodo naprave: na novi napravi se prijavite tako.",
+    "organizationDomainAdded": "Ta organizacija že ima to domeno. Njeno stanje ostane nespremenjeno.",
+    "organizationDomainInvalid": "Vnesite ime domene, na primer example.com."
   }
 }

@@ -1,12 +1,12 @@
 // Shape helpers and shared marks for Leafen's built-in icon glyphs: a 20px grid
 // with a 16px live area, fills and lines with flat ends and sharp corners (painted
-// by nativeIconDrawing.tsx), their edges where Notion's are (ROUND_EDGE, SQUARE_EDGE,
+// by nativeIconDrawing.tsx), their edges on set lines (ROUND_EDGE, SQUARE_EDGE,
 // FULL_EDGE, WIDE_EDGE).
 
 export type NativeIconGlyph = {
   fill?: string;
   stroke?: string;
-  /** Its line broken by this dash array; the dashes end flat, as every dashed line of Notion's does. */
+  /** Its line broken by this dash array; the dashes end flat, as every dashed line does. */
   dash?: string;
   /** Drawn as a filled disc with the stroke and fill cut out of it. */
   disc?: true;
@@ -14,7 +14,7 @@ export type NativeIconGlyph = {
   weight?: number;
 };
 
-/** A figure's limbs, as heavy as Notion's people (its run, walk and child at 100px, 2026-11-16). */
+/** A figure's limbs, as heavy as the people's (run, walk and child). */
 export const FIGURE_LINE = 2.4;
 
 export const n = (value: number) => Number(value.toFixed(2));
@@ -57,16 +57,16 @@ export function sector(fraction: number, r = 7, cx = 10, cy = 10) {
 }
 
 /**
- * Notion's built-in icons' line, in units of their 20: six half steps of
+ * The built-in icons' line, in units of their 20: six half steps of
  * its grid (EDGE_STEP), 1.875, wherever it is measured — a ring, a square
  * and the wider shapes, a list's bars, an arrow's arms, the marks cut out
- * of a disc (rastered at 400px and read as paths, 2026-11-18).
+ * of a disc.
  */
 export const NATIVE_ICON_LINE = 1.875;
 /**
- * How far a round icon's edge is from the middle: Notion's every round icon
+ * How far a round icon's edge is from the middle: every round icon
  * — a face, a ring, a disc, a sign in a ring — reaches 2.5..17.5 of the 20
- * (its 885 icons rastered at 400px, 2026-11-17: the 13 faces, the circle and
+ * (the 13 faces, the circle and
  * its eighths, compass, clock, the shades, user circle, no entry and the
  * rest alike).
  */
@@ -75,7 +75,7 @@ export const ROUND_EDGE = 7.5;
 export const RING_RADIUS = ROUND_EDGE - NATIVE_ICON_LINE / 2;
 /** The ring, written to its radius's last digit (6.5625). */
 export const ring = `M${10 - RING_RADIUS} 10a${RING_RADIUS} ${RING_RADIUS} 0 1 0 ${2 * RING_RADIUS} 0a${RING_RADIUS} ${RING_RADIUS} 0 1 0 ${-2 * RING_RADIUS} 0Z`;
-/** A slash across a ring, end to end on its line, from the top left down, as Notion slashes its round signs ("no", parking, smoking). */
+/** A slash across a ring, end to end on its line, from the top left down, as the round signs are slashed ("no", parking, smoking). */
 export const ringSlash = (() => {
   const d = RING_RADIUS / Math.SQRT2;
   return `M${n(10 - d)} ${n(10 - d)}L${n(10 + d)} ${n(10 + d)}`;
@@ -85,9 +85,8 @@ export const disc = circle(10, 10, ROUND_EDGE);
 /** A line's middle sits this far inside the edge its outside reaches. */
 export const HALF_LINE = NATIVE_ICON_LINE / 2;
 /**
- * Notion's other edges, from the middle, on its grid of 1/32 of the box
- * (0.625; its 885 icons rastered at 400px, 2026-11-17 — 312 reach the
- * round edge, 185 the full edge, 136 the wide edge, 28 the square edge):
+ * The other edges, from the middle, on its grid of 1/32 of the box
+ * (0.625 — the round edge, the full edge, the wide edge, the square edge):
  * a square's sides 6.875 (3.125..16.875 of the 20 — the square and its
  * parts, the dice, a newspaper, a jar, a server, rows and columns), a glyph that
  * fills its box 8.125, one line short of the box's edge (a gear, a sun, a
@@ -100,9 +99,9 @@ export const WIDE_EDGE = 8.75;
 /** The box's own side: a glyph that touches it (a battery's tip, a trumpet's bell). */
 export const BOX_EDGE = 10;
 /**
- * Half a step of that grid (1/64 of the box, 0.3125): every edge Notion's
- * icons reach is a whole number of these in from the box's side (its 885
- * icons, 2026-11-17 — BOX_EDGE 0, WIDE_EDGE 4, FULL_EDGE 6, ROUND_EDGE 8,
+ * Half a step of that grid (1/64 of the box, 0.3125): every edge the
+ * icons reach is a whole number of these in from the box's side
+ * (BOX_EDGE 0, WIDE_EDGE 4, FULL_EDGE 6, ROUND_EDGE 8,
  * SQUARE_EDGE 10; the rest of them 1, 2, 3, 5, 7, 9, 12, 13 or 14).
  */
 export const EDGE_STEP = 0.3125;
@@ -112,15 +111,15 @@ export const edgeIn = (steps: number) => BOX_EDGE - steps * EDGE_STEP;
 const cornersOnEdge = (sides: number, edge: number) => (edge - HALF_LINE) / Math.cos(Math.PI / sides);
 
 /*
- * Notion's shapes (its square, triangle, pentagon, hexagon and octagon,
+ * The shapes (its square, triangle, pentagon, hexagon and octagon,
  * their dashed and part-filled kinds, and the icons framed by them — the
- * dice, a promoted arrow, an error's octagon — rastered at 400px, 2026-11-17): the
+ * dice, a promoted arrow, an error's octagon): the
  * square's sides on the square edge; the triangle's point on the round edge
  * and its foot on the square edge; the octagon's and hexagon's sides on the
  * round edge (a hexagon's points 8.66 out, up and down); the pentagon's foot
  * on the round edge, its middle half a grid step (0.3125) below the box's,
  * so its shoulders reach 1.55 and its point 1.43. Their lines meet in sharp
- * corners — but the triangle's, which Notion cuts off where a round corner
+ * corners — but the triangle's, cut off where a round corner
  * would end.
  */
 /** The square's line: its middle on the near and far sides (4.0625 and 15.9375). */
@@ -134,10 +133,10 @@ export const triangleCorners: Array<[number, number]> = [[10, triangleTop], [10 
 export const triangleMiddle: [number, number] = [10, (triangleTop + 2 * triangleFoot) / 3];
 export const triangle = polygon(triangleCorners);
 /**
- * Notion's triangle corner: its line's two outsides run on past the corner
+ * The triangle corner: its line's two outsides run on past the corner
  * until they meet a cut square across the corner, half a line out from it,
  * as far as a round corner would reach — so its foot reaches 1.70..18.30
- * of the 20 (its triangles and warning rastered at 400px, 2026-11-17).
+ * of the 20 (the triangles and warning).
  * Drawn as a fill beside the line, whose own corner — too narrow to stay
  * sharp (nativeIconGlyphInk.ts) — is cut nearer; one piece a corner.
  */
@@ -170,14 +169,11 @@ export const hexagon = polygon(hexagonPoints);
 export const octagon = polygon(regular(8, cornersOnEdge(8, ROUND_EDGE), 10, 10, -67.5));
 /**
  * A dashed line's break: a straight cut across it two grid steps wide, its
- * ends flat (Notion's dashed square, triangle, pentagon, hexagon and circle
- * rastered at 400px, 2026-11-18 — 24 of 400 clear where the cut's two edge
- * pixels are half inked).
+ * ends flat.
  */
 export const DASH_BREAK = 1.25;
 /**
- * A shape's line broken once in the middle of each side, its corners whole,
- * as Notion draws its dashed square, triangle, pentagon and hexagon: the line
+ * A shape's line broken once in the middle of each side, its corners whole triangle, pentagon and hexagon: the line
  * starts just past one break and dashes a side less the break.
  */
 export function dashedCorners(corners: Array<[number, number]>): NativeIconGlyph {
@@ -188,8 +184,8 @@ export function dashedCorners(corners: Array<[number, number]>): NativeIconGlyph
   return { stroke: `M${[start, ...corners, start].map(([x, y]) => `${at(x)} ${at(y)}`).join("L")}`, dash: `${at(side - DASH_BREAK)} ${at(DASH_BREAK)}` };
 }
 /**
- * A ring on the round edge broken in eight, as Notion draws its dashed
- * circle and dashed person in a ring (rastered at 400px, 2026-11-18): a piece
+ * A ring on the round edge broken in eight, as the dashed
+ * circle and dashed person in a ring are drawn: a piece
  * across twelve o'clock and one every eighth of a turn, each break a
  * straight cut DASH_BREAK wide along the turn between two pieces, so it
  * clears a wider angle on the line's inside than on its outside. Drawn as
@@ -207,8 +203,7 @@ export const dashedRing = (() => {
   }).join("");
 })();
 /**
- * A diamond standing on its point (a git mark, a road sign), as Notion
- * cuts its (read as a path, 2026-11-18): each point cut flat on the full
+ * A diamond standing on its point (a git mark, a road sign): each point cut flat on the full
  * edge, two half steps either side of the middle, its sides' outside
  * running at 45° between the cuts.
  */
@@ -221,10 +216,9 @@ export const diamond = (() => {
 })();
 export const starPoints = star(8, 3.6);
 export const heart = "M10 16.5s-6.5-3.9-6.5-8.6A3.5 3.5 0 0 1 10 6a3.5 3.5 0 0 1 6.5 1.9c0 4.7-6.5 8.6-6.5 8.6Z";
-/** A mark cut out of a filled disc, as Notion's circled icons are (seen
- *  2026-11-06: add, clear, checkmark, the arrows, help, info and the rest). */
+/** A mark cut out of a filled disc. */
 export const inCircle = (stroke: string, fill?: string): NativeIconGlyph => ({ disc: true, stroke, fill });
-/** A mark inside an outlined ring, for the round icons Notion draws otherwise. */
+/** A mark inside an outlined ring, for the round icons drawn otherwise. */
 export const inRing = (stroke: string, fill?: string): NativeIconGlyph => ({ stroke: `${ring}${stroke}`, fill });
 
 /** A sharp-cornered bar, for pixel art, bar codes and charts. */
@@ -233,10 +227,10 @@ export function bar(x: number, y: number, w: number, h: number) {
 }
 
 /*
- * Notion's marks — a plus, a minus, a cross, a check, alone, cut out of a
- * disc or a speech bubble, or beside a person (its plus, remove, close,
+ * The marks — a plus, a minus, a cross, a check, alone, cut out of a
+ * disc or a speech bubble, or beside a person (plus, remove, close,
  * checkmark-line, add, circle-remove, clear, checkmark, comment, follow,
- * following and unfollow rastered at 400px, 2026-11-18): bars a line wide
+ * following and unfollow): bars a line wide
  * on its grid, six half steps, their ends flat and their corners sharp.
  * Each is drawn as one outline.
  */
@@ -271,7 +265,7 @@ export function check(x: number, y: number, left: number, right: number) {
   ]);
 }
 /**
- * The marks at the size Notion cuts out of a disc, a square or a speech
+ * The marks at the size cut out of a disc, a square or a speech
  * bubble and sets beside a person, about (cx, cy): a plus and a minus
  * thirteen half steps each way, a cross's corners twelve, and a check
  * fourteen to its left and fifteen to its right, its corner three left of
@@ -302,23 +296,23 @@ export function pixels(rows: string[], cell: number, x0: number, y0: number) {
   ))).join("");
 }
 
-/** A calendar's rim with its two rings, and its head filled across the top (a frame with filled content, as Notion's). */
+/** A calendar's rim with its two rings, and its head filled across the top (a frame with filled content). */
 export const calendarRim = `${rect(3, 4.25, 14, 12.75, 1.75)}M7 2.75v3M13 2.75v3`;
 export const calendarHead = "M4.75 4.25h10.5A1.75 1.75 0 0 1 17 6v3H3V6a1.75 1.75 0 0 1 1.75-1.75Z";
 
 /**
- * A lens of Notion's glasses and sunglasses (rastered at 400px, 2026-11-18):
+ * A lens of the glasses and sunglasses:
  * about its middle `cx`, from the bar's foot `top` straight down to `side`,
  * then half an oval round to its foot, `rx` across and `ry` down.
  */
 export const lens = (cx: number, top: number, side: number, rx: number, ry: number) =>
   `M${n(cx - rx)} ${n(top)}V${n(side)}A${n(rx)} ${n(ry)} 0 0 0 ${n(cx + rx)} ${n(side)}V${n(top)}Z`;
 /**
- * Notion's sunglasses, `scale` of their own size with the bar's top left
+ * The sunglasses, `scale` of their own size with the bar's top left
  * corner at (x, y): a bar a line thick across 18.75, two lenses under it
  * 7.2 wide and 5 deep, and from each a glint cut, a slanting band from the
  * bar down to the lens's lower left — as the sunglasses and the face wearing
- * them are drawn (rastered at 400px, 2026-11-18).
+ * them are drawn.
  */
 export function sunglassesShape(scale = 1, x = 0.625, y = 7.1875) {
   const at = (px: number, py: number): [number, number] => [x + (px - 0.625) * scale, y + (py - 7.1875) * scale];
@@ -332,13 +326,12 @@ export function sunglassesShape(scale = 1, x = 0.625, y = 7.1875) {
   return `${bar(bx, by, 18.75 * scale, NATIVE_ICON_LINE * scale)}${glass(5.625)}${glass(14.375)}`;
 }
 
-// Notion's rain cloud (its rain and sleet, read 2026-11-18), filled: four round lobes — 1.875 at (15, 9.375), 2.5 at
+// The rain cloud (its rain and sleet), filled: four round lobes — 1.875 at (15, 9.375), 2.5 at
 // (12.82, 7.19), 3.75 at (8.75, 6.25) and 2.5 at (5.625, 8.75) — on a flat foot at 11.25 (the points where they meet worked
 // out to three places).
 export const rainCloud = "M5.625 11.25H15A1.875 1.875 0 0 0 15.298 7.524A2.5 2.5 0 0 0 12.195 4.769A3.75 3.75 0 0 0 5.001 6.329A2.5 2.5 0 0 0 5.625 11.25Z";
 /**
- * A point on the slant from the box's foot left corner up to its top right (Notion's crayon and pencil lie along it, read
- * 2026-11-18): `along` it from that corner and `across` it, to the top left negative.
+ * A point on the slant from the box's foot left corner up to its top right: `along` it from that corner and `across` it, to the top left negative.
  */
 export const slant = (along: number, across: number): [number, number] => [2.5 + (along + across) / Math.SQRT2, 17.5 + (across - along) / Math.SQRT2];
 /** A piece of a strip along that slant, from `from` to `to` along it and `half` either side. */

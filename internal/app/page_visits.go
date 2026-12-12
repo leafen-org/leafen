@@ -14,7 +14,7 @@ import (
 )
 
 // A person's own visits, for the library's "최근" and its "마지막 방문
-// 시간" (Notion, seen 2026-10-01). Unlike page analytics, which a workspace
+// 시간". Unlike page analytics, which a workspace
 // may turn off and which shows views to others, these are kept whatever the
 // workspace's analytics say and read only by the person: the latest visit to
 // each page, the newest 200 per workspace, listed newest first while the
@@ -48,6 +48,12 @@ func recordPageVisitRoute(event *core.RequestEvent) error {
 	} else if inline {
 		return recordDatabaseVisit(event, user.Id, pageID, holderID)
 	}
+	// A form opened is a visit of its own (form_visits.go).
+	if formWorkspaceID, formPageID, form, err := formVisitView(event.App, pageID); err != nil {
+		return pageVisitFailure(event, err)
+	} else if form {
+		return recordFormVisit(event, user.Id, pageID, formWorkspaceID, formPageID)
+	}
 	workspaceID, _, _, err := pageVisitPlace(event.App, user.Id, pageID)
 	if isPermissionDenied(err) {
 		return apiError(event, http.StatusNotFound, errorCodePageVisitNotFound, "Page not found.")
@@ -55,8 +61,15 @@ func recordPageVisitRoute(event *core.RequestEvent) error {
 	if err != nil {
 		return pageVisitFailure(event, err)
 	}
+	// Its page comments' notices are seen (page_visit_comment_reads.go):
+	// chosen here, the visit's write only marks them.
+	seen, err := pageCommentNoticesOnVisit(event.App, user.Id, workspaceID, pageID)
+	if err != nil {
+		return pageVisitFailure(event, err)
+	}
 	now := time.Now()
 	visit := pageVisitWire{PageID: pageID, VisitedAt: now.UTC().Format(time.RFC3339Nano)}
+	read := false
 	err = event.App.RunInTransaction(func(txApp core.App) error {
 		params := dbx.Params{
 			"ownerId": user.Id, "workspaceId": workspaceID,
@@ -80,10 +93,18 @@ func recordPageVisitRoute(event *core.RequestEvent) error {
 					ORDER BY [[visited_at]] DESC, [[page_id]] ASC LIMIT {:kept}
 				)
 		`).Bind(params).Execute()
+		if err != nil {
+			return err
+		}
+		read, err = readPageCommentNoticesOnVisit(txApp, user.Id, workspaceID, seen, now)
 		return err
 	})
 	if err != nil {
 		return pageVisitFailure(event, err)
+	}
+	if read {
+		// The person's open screens read their inbox again.
+		noteWorkspaceNotices(map[[2]string]struct{}{{workspaceID, user.Id}: {}})
 	}
 	return event.JSON(http.StatusOK, visit)
 }
@@ -169,8 +190,8 @@ func readPageVisitsRoute(event *core.RequestEvent) error {
 }
 
 // removePageVisitsRoute takes pages off the reader's own "최근", as the
-// library's "최근 항목에서 제거" does in Notion (seen 2026-10-07): the pages
-// stay where they are, and a later visit lists them again.
+// library's "최근 항목에서 제거" does: the pages stay where they are, and a
+// later visit lists them again.
 func removePageVisitsRoute(event *core.RequestEvent) error {
 	user, ok := authenticatedUser(event)
 	if !ok {
@@ -317,7 +338,8 @@ func readLibraryPagesRoute(event *core.RequestEvent) error {
 		}
 		if rowPage {
 			// A database row's page tells the library what the page list
-			// doesn't carry for it: its title, icon and database.
+			// doesn't carry for it: its title, icon, database and its own
+			// archive, which the search window leaves it out by as a page.
 			authority, err := authorizeDatabaseRowOrTemplatePage(event.App, user.Id, pageID, permissionWorkspaceRead)
 			authority, err = rowPageVisitDespiteHold(event.App, user.Id, pageID, authority, err)
 			if err != nil {
@@ -337,7 +359,7 @@ func readLibraryPagesRoute(event *core.RequestEvent) error {
 				Title: title, TitleSpans: spans, Icon: authority.Icon, IconType: authority.IconType, Template: authority.Template,
 				ContainerPageID: authority.ContainerPageID, DataSourceID: authority.DataSourceID,
 				CreatedAt: databaseRowPageTime(authority.CreatedAt), UpdatedAt: databaseRowPageTime(authority.UpdatedAt),
-				CreatedBy: authority.CreatedBy, LastEditedBy: authority.LastEditedBy,
+				CreatedBy: authority.CreatedBy, LastEditedBy: authority.LastEditedBy, ArchivedAt: authority.ArchivedAt,
 			}
 			// A row without a title is called by its database's word for its
 			// untitled pages (databaseUntitledRowNameFor), and so is a template
@@ -389,7 +411,7 @@ func readLibraryPagesRoute(event *core.RequestEvent) error {
 			names[profile.UserID] = profile.DisplayName
 		}
 		// What Leafen made itself — People's page and its people's — is by
-		// "Leafen", as Notion's library names its own "Notion App" (seen 2026-11-16).
+		// "Leafen".
 		if _, made := names[leafenSystemAuthorID]; made {
 			names[leafenSystemAuthorID] = "Leafen"
 		}

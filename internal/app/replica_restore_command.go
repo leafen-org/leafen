@@ -97,6 +97,10 @@ func restoreReplicaIntoFreshRoot(ctx context.Context, pb *pocketbase.PocketBase,
 			folder = filepath.Join(folder, scheduledBackupRootName)
 		}
 		if _, err := os.Stat(filepath.Join(folder, replicaFolderName)); errors.Is(err, fs.ErrNotExist) {
+			// A data folder given says so, and how to start on it.
+			if said := dataFolderNotBackup(filepath.Clean(strings.TrimSpace(input))); said != "" {
+				return replicaRestoreReceipt{}, errors.New(said)
+			}
 			return replicaRestoreReceipt{}, errors.New("the folder holds no replica")
 		}
 		store = newFolderBackupStore(filepath.Dir(folder))

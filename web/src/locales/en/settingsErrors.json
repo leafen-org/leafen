@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Couldn’t create the page: the server can’t be reached.",
   "unreachableSave": "Couldn’t save the change: the server can’t be reached.",
   "backend": {
+    "groupNameTaken": "Another group already has this name.",
     "workspaceAdminRequired": "Workspace admin access is required.",
     "workspaceOwnerRequired": "Workspace owner access is required.",
     "onlyOwnersAssignAdmin": "Only workspace owners can assign the admin role.",
     "onlyOwnersManageAdmins": "Only workspace owners can manage admins.",
+    "serverOwnerOnly": "Only the server’s owner adds and removes server administrators and hands the server’s ownership on.",
+    "serverOwnerAccount": "This is the server owner’s account, which only its owner changes.",
+    "serverOwnerNeedsAdministrator": "The server’s ownership goes only to another active server administrator.",
     "onlyOwnersRemoveAdmins": "Only workspace owners can remove admins.",
     "ownersCannotChangeRole": "The workspace owner’s role can’t be changed here. Transfer ownership first.",
     "ownersCannotBeRemoved": "The workspace owner can’t be removed. Transfer ownership first.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Organization members must use a verified organization domain.",
     "workspaceUrlInUse": "That workspace URL is already in use.",
     "mcpConnectionsFull": "You’ve reached the agent connection limit. Disconnect one you no longer use in Settings → Features → Agents, then try again.",
-    "automationEmailOff": "This server doesn’t send email yet, so the email step can’t run. An administrator sets up the server’s mail in Settings → Server → Email delivery, or take out the email step; then turn the automation on.",
+    "automationEmailOff": "This server doesn’t send email yet, so the email step can’t run. An administrator sets up the server’s mail in Server admin → Email delivery, or take out the email step; then turn the automation on.",
     "mcpConnectionHttpsRequired": "This server’s address isn’t HTTPS, so agents can’t connect to it. Turn on a public address, or open Leafen at its localhost address and connect there.",
     "mcpConnectionCodesFull": "Too many connection codes haven’t been used yet. Codes expire after 10 minutes, so try again shortly.",
     "invitationsFull": "Too many invitations are pending. Cancel some first.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "This person’s organization allows only single sign-on (SSO). Tell them to log in with their company account.",
     "permissionDenied": "Your access here doesn’t allow this change. Ask someone who can edit it to give you access.",
     "notionMigrationMovedBefore": "This was already moved into this workspace, or is being moved, so a new import would make every page twice. To bring only what changed in Notion, press “Import changes again” on the earlier move.",
-    "deviceSignInRestricted": "Your organization asks you to log in with your email, password and 2-step code, not a device code: log in that way on the new device."
+    "deviceSignInRestricted": "Your organization asks you to log in with your email, password and 2-step code, not a device code: log in that way on the new device.",
+    "organizationDomainAdded": "This organization already has this domain. Its status stays as it is.",
+    "organizationDomainInvalid": "Enter a domain name, such as example.com."
   }
 }

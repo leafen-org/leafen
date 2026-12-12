@@ -10,12 +10,12 @@ import (
 )
 
 // The rollup functions beyond counting and arithmetic, read as the app's
-// rollups read them (rollupCore.ts) and valued as Notion's API values them
-// (seen 2026-10-04): a percentage is a fraction (0.3333…), shown "33.33%";
+// rollups read them (rollupCore.ts) and valued as the API values them: a
+// percentage is a fraction (0.3333…), shown "33.33%";
 // the earliest and latest dates are dates, a date range runs from the one
 // to the other; "unique" counts different values; "checked" counts ticked
-// boxes. A count or percentage per group shows the values themselves, as
-// Notion shows them. A relation to nothing leaves a percentage, a date and a
+// boxes. A count or percentage per group shows the values themselves. A
+// relation to nothing leaves a percentage, a date and a
 // range empty, and the counts 0.
 
 // databaseRollupPercentInGroup is a percent per group that names a status
@@ -104,8 +104,7 @@ func databaseRollupPieces(value any) []string {
 // databaseRollupCountsValue says whether the counts of values (count_values,
 // not_empty, unique and the shares of empty and not empty) count a related
 // value: a checkbox, ticked or not, is neither a value nor empty to them,
-// as Notion's (seen 2026-11-12: over a checkbox or a checkbox formula they
-// are 0, the shares none).
+// so over a checkbox or a checkbox formula they are 0, the shares none.
 func databaseRollupCountsValue(value any) bool {
 	_, checkbox := value.(bool)
 	return !checkbox
@@ -113,9 +112,9 @@ func databaseRollupCountsValue(value any) bool {
 
 // databaseRollupValueCount is how many values a related value is to the
 // count of values: a list's items (a relation's pages, a multi-select's
-// options, a file list's files), any other value one, a checkbox none, as
-// Notion counts them (seen 2026-11-12: 3 over a relation to one page and to
-// two, untitled ones too, and over a multi-select of X and Y beside X).
+// options, a file list's files), any other value one, a checkbox none (3
+// over a relation to one page and to two, untitled ones too, and over a
+// multi-select of X and Y beside X).
 func databaseRollupValueCount(value any) int {
 	switch typed := value.(type) {
 	case nil, bool:
@@ -249,7 +248,7 @@ func databaseRollupText(function string, value any) string {
 		if !ok {
 			return ""
 		}
-		// A group's share always shows two places, "0.00%", as Notion's (seen 2026-11-04).
+		// A group's share always shows two places, "0.00%".
 		places := -1
 		if function == databaseRollupPercentInGroup {
 			places = 2
@@ -304,7 +303,7 @@ func finalizeDatabaseQueryRollup(accumulator databaseQueryRollupAccumulator) (an
 	case "show_original", "show_unique", "count_per_group", "percent_per_group":
 		return accumulator.Text, nil
 	case "sum":
-		// Nothing to add up is 0, as Notion's (seen 2026-10-03).
+		// Nothing to add up is 0.
 		if !accumulator.HasNumber {
 			return 0.0, nil
 		}
@@ -316,7 +315,7 @@ func finalizeDatabaseQueryRollup(accumulator databaseQueryRollupAccumulator) (an
 		return accumulator.Sum / float64(accumulator.NumberCount), nil
 	case "median":
 		if accumulator.MedianLower == nil || accumulator.MedianUpper == nil {
-			// No numbers is 0, as Notion's (seen 2026-10-03).
+			// No numbers is 0.
 			if accumulator.NumberCount == 0 {
 				return 0.0, nil
 			}

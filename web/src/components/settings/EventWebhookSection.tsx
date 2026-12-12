@@ -65,10 +65,10 @@ function useShownSecret(workspaceId: string) {
 }
 
 /**
- * The events a new webhook starts with: every one, as Notion's subscription
- * dialog starts with every current event of its version checked
+ * The events a new webhook starts with: every current event of its version
+ * checked
  * (page.properties_updated among them). The form starts there each time it
- * opens — Notion's dialog keeps no earlier choice, cancelled or made.
+ * opens, keeping no earlier choice, cancelled or made.
  */
 function newWebhookTypes(): EventWebhookType[] {
   return [...eventWebhookTypes];
@@ -78,8 +78,8 @@ function newWebhookTypes(): EventWebhookType[] {
  * The workspace's event webhooks under "개발자": each one's address, the
  * events it takes and how its last delivery went, with a test, its recent
  * deliveries and removal, and a form to add one whose signing secret shows
- * once. Notion keeps its integrations' webhooks in its developer portal,
- * which Leafen doesn't have, so the item holds them.
+ * once. Leafen has no developer portal to keep integrations' webhooks, so
+ * the item holds them.
  */
 export function EventWebhookSection({ session, workspace }: { session: Session; workspace: Workspace }) {
   const { t } = useTranslation("workspaceSettingsDialog");

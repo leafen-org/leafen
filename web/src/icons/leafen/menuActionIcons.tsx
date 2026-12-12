@@ -2,11 +2,9 @@ import { GearSix as PhosphorGearSix, HandTap as PhosphorHandTap, LinkSimple as P
 import { ICON_SIZES, IconSvg, PhosphorIconSvg, smallMark, type LeafenIconProps } from "./iconPrimitives";
 
 // The marks of a menu's everyday rows — rename, show as, add to the sidebar,
-// duplicate, delete, a new data source — drawn on Notion's 20 grid with its
-// 1.25 lines, as its pencilLine, paintBrush, sidebarLeft, duplicate, trash
-// and squareOnSquarePlus stand in a view tab's menu (seen 2026-11-15 at 1440:
-// laid over Notion's at 120px, their lines and shapes in the same places).
-// Every menu showing one shows the same mark.
+// duplicate, delete, a new data source — drawn on a 20 grid with 1.25 lines,
+// as they stand in a view tab's menu. Every menu showing one shows the same
+// mark.
 
 /** Rename: a pencil drawn as one slanted stroke, its cap apart at the top, over a line. */
 export const Pencil = (p: LeafenIconProps) => (
@@ -20,8 +18,8 @@ export const Pencil = (p: LeafenIconProps) => (
 );
 
 /**
- * Rename in a small menu, as Notion's pencilSmall in a version bookmark's
- * options (seen 2026-11-15): the pencil's one slanted stroke and its cap
+ * Rename in a small menu (a version bookmark's options): the pencil's one
+ * slanted stroke and its cap
  * apart at the top, with no line under it, on a 16 grid.
  */
 export const PencilSmallIcon = (p: LeafenIconProps) => (
@@ -63,8 +61,8 @@ export const Copy = (p: LeafenIconProps) => (
 );
 
 /**
- * A copy in a small button, as Notion's duplicateSmall by "코드 복사"
- * (measured 2026-11-18): the same two squares painted 13.25 across and down,
+ * A copy in a small button, as by "코드 복사": the same two squares painted
+ * 13.25 across and down,
  * in the middle of a box 16 high trimmed to that width, with a small mark's
  * line.
  */
@@ -75,7 +73,7 @@ export const CopySmallIcon = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-/** "새 데이터 소스": a copy's squares with a plus in the one in front. */
+/** "새 데이터 소스" and a filter's "필터 그룹 추가": a copy's squares with a plus in the one in front. */
 export const SquareOnSquarePlusIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 20 20" glyph="square-on-square-plus" strokeWidth="1.25">
     <path d={COPY_BEHIND} />
@@ -85,9 +83,8 @@ export const SquareOnSquarePlusIcon = (p: LeafenIconProps) => (
 );
 
 /**
- * Settings from 18px up: a gear of eight square teeth round a ring, drawn to Notion's gear (seen 2026-11-22 at 1440
- * dark, dpr 1, a task setting's "고급 설정": its ink 15.6 across from 2.2, its hole 5.4) with the 1.25 lines; below
- * 18px Phosphor's (smallMark), where Notion draws its own small marks.
+ * Settings from 18px up: a gear of eight square teeth round a ring (a task setting's "고급 설정"), 15.6 across from
+ * 2.2, its hole 5.4, with the 1.25 lines; below 18px Phosphor's (smallMark), where the small set takes over.
  */
 export const Settings = (p: LeafenIconProps) => smallMark(p.pixels ?? ICON_SIZES[p.size ?? "small"])
   ? <PhosphorIconSvg {...p} icon={PhosphorGearSix} />
@@ -108,17 +105,14 @@ export const Trash = (p: LeafenIconProps) => (
   </IconSvg>
 );
 
-// "보기 편집" and "보기 링크 복사" from 18px up, drawn where Notion's sliders
-// and link stand on its 20 grid with its 1.25 lines (seen 2026-11-15 at 402
-// in the phone's "보기 옵션", 22px: sliders 16.8×12.6 of ink 2.6 and 4.7 in,
-// link 16.4 across 2.8 in); below 18px Notion draws its own small marks,
+// "보기 편집" and "보기 링크 복사" from 18px up, sliders and a link on the 20
+// grid with 1.25 lines (the phone's "보기 옵션"); below 18px the small set's,
 // Phosphor's here (smallMark).
 
 /**
  * Two rails, each with a ringed knob the line stops at, the upper one's toward the end, the lower one's toward the
- * start. Below 18px Notion's small one (slidersSmall, a view toolbar's "설정"), drawn where Notion puts its ink
- * (measured 2026-11-22 at 1440 by its painted area, two tabs): 1.2 rails 6 apart, knobs 1.5 round in 1.25 lines,
- * 12.75 by 10.25 of 16 from 1.62, 2.88.
+ * start. Below 18px a small one of its own (a view toolbar's "설정"): 1.2 rails 6 apart, knobs 1.5 round in 1.25
+ * lines, 12.75 by 10.25 of 16 from 1.62, 2.88.
  */
 export const SlidersIcon = (p: LeafenIconProps) => smallMark(p.pixels ?? ICON_SIZES[p.size ?? "small"])
   ? (
@@ -147,29 +141,30 @@ export const LinkIcon = (p: LeafenIconProps) => smallMark(p.pixels ?? ICON_SIZES
     </IconSvg>
   );
 
-/**
- * "새 창에서 열기": a window whose bar is solid, three dots open in it at the
- * start, as Notion's browser mark in the desktop app's page menus (seen
- * 2026-11-16: on its 20 grid, 15.25 by 11.75 with a 1.25 frame, the bar 3.4 deep).
- */
-export const NewWindowIcon = (p: LeafenIconProps) => (
-  <IconSvg {...p} viewBox="0 0 20 20" glyph="new-window" stroke="none">
-    <path fill="currentColor" fillRule="evenodd" d={"M4.5 4.125h11a2.125 2.125 0 0 1 2.125 2.125v7.5a2.125 2.125 0 0 1-2.125 2.125h-11"
-      + "a2.125 2.125 0 0 1-2.125-2.125v-7.5A2.125 2.125 0 0 1 4.5 4.125ZM3.625 7.5v6.25c0 .483.392.875.875.875h11"
-      + "a.875.875 0 0 0 .875-.875V7.5ZM4.008 5.81a.625.625 0 1 0 1.25 0 .625.625 0 1 0-1.25 0Zm2 0a.625.625 0 1 0 1.25 0"
-      + " .625.625 0 1 0-1.25 0Zm2 0a.625.625 0 1 0 1.25 0 .625.625 0 1 0-1.25 0Z"} />
-  </IconSvg>
-);
-
-/** A button's "효과 클릭": a hand whose raised finger taps, arcs over its tip, where Notion's hand tap stands (seen 2026-12-06). */
+/** A button's "효과 클릭": a hand whose raised finger taps, arcs over its tip. */
 export const ClickEffectIcon = (p: LeafenIconProps) => <PhosphorIconSvg {...p} icon={PhosphorHandTap} />;
 
 /**
  * "컨페티": eight short rays round an empty middle, 4.2 to 7.6 from it on the
- * 20 grid, where Notion's burst puts its ink (seen 2026-12-06, drawn at 160px).
+ * 20 grid.
  */
 export const ConfettiBurstIcon = (p: LeafenIconProps) => (
   <IconSvg {...p} viewBox="0 0 20 20" glyph="confetti-burst" strokeWidth="1.25">
     <path d="M10 2.4v3.4M10 14.2v3.4M2.4 10h3.4M14.2 10h3.4M4.63 4.63l2.4 2.4M12.97 12.97l2.4 2.4M15.37 4.63l-2.4 2.4M7.03 12.97l-2.4 2.4" />
+  </IconSvg>
+);
+
+/**
+ * A synced block's "동기화 해제" and "동기화 모두 해제": two arrows going
+ * round, down on the left and up on the right, struck through from the top
+ * left, as the unsync rows mark them (a copy's menu and an original's alike).
+ */
+export const SyncOffIcon = (p: LeafenIconProps) => (
+  <IconSvg {...p} viewBox="0 0 20 20" glyph="sync-off" strokeWidth="1.25">
+    <path d="M15.8 7.9A6.2 6.2 0 0 0 3.9 11.1" />
+    <path d="M2.1 9.5 3.9 11.3 5.7 9.5" />
+    <path d="M4.2 12.1A6.2 6.2 0 0 0 16.1 8.9" />
+    <path d="M14.3 10.5 16.1 8.7 17.9 10.5" />
+    <path d="M4.6 3.3 15.4 16.7" />
   </IconSvg>
 );

@@ -1,6 +1,5 @@
 {
   "trash": "휴지통",
-  "empty": "삭제한 페이지가 여기에 표시됩니다. 휴지통이 비어 있습니다.",
   "searchTrash": "휴지통에서 페이지 검색",
   "deletedPages": "삭제된 페이지",
   "noSearchMatches": "일치하는 결과 없음",
@@ -32,7 +31,7 @@
     "movedToTrash": "{{when}} {{actor}} 님이 이 페이지를 휴지통에 넣었습니다.",
     "deletedIn_other": "{{count}}일 뒤에는 영구히 삭제됩니다.",
     "when": {
-      "justNow": "지금에",
+      "justNow": "방금",
       "minutes_other": "{{count}}분 전에",
       "hours_other": "{{count}}시간 전에",
       "days_other": "{{count}}일 전에"
@@ -62,5 +61,6 @@
     "meMark": "(나)",
     "removeChoice": "{{name}} 제거"
   },
-  "deleteForeverNotAllowed": "이 페이지를 영구 삭제하려면 권한이 더 필요합니다."
+  "deleteForeverNotAllowed": "이 페이지를 영구 삭제하려면 권한이 더 필요합니다.",
+  "restoreNotAllowed": "이 페이지를 복원하려면 편집 권한이 필요합니다. 편집할 수 있는 사람에게 복원을 부탁하세요."
 }

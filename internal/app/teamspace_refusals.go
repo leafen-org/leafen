@@ -215,7 +215,7 @@ func teamspaceFieldsRefusal(problems []apiErrorField) error {
 // with why, after any the action found before (2026-12-02: a create made by
 // hand learned its required fields one refusal at a time). An open
 // teamspace's membersCanInvite is kept as sent and reads true while it is
-// open, as Notion fixes it there (teamspaceMembersInvite); the operations
+// open, fixed there (teamspaceMembersInvite); the operations
 // list says so beside the operation (2026-12-02: an agent sent false for an
 // open one and read true back, with nothing saying why).
 func teamspaceSettingsRefusal(input teamspaceMutationInput, before ...apiErrorField) error {
@@ -258,7 +258,7 @@ func teamspaceSettingsRefusal(input teamspaceMutationInput, before ...apiErrorFi
 func init() {
 	shape := nativeOperationShape("POST " + teamspaceMutationPath)
 	note := "An open teamspace, which anyone in the workspace may join, lets its members add people whatever membersCanInvite says, " +
-		"as Notion's does, and reads membersCanInvite true while it is open; a closed or private one keeps it as sent."
+		"and reads membersCanInvite true while it is open; a closed or private one keeps it as sent."
 	if held := nativeOperationNotes[shape]; held != "" {
 		note = held + " " + note
 	}

@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Archivo",
+      "insertLabel": "Archivo",
       "description": "Sube un archivo o insértalo con un enlace"
     },
     "child_database": {

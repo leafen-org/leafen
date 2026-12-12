@@ -8,5 +8,6 @@
   },
   "openRelation": "فتح {{title}}",
   "openOrDownloadFile": "فتح {{name}} أو تنزيله",
-  "noAccess": "لا يوجد وصول"
+  "noAccess": "لا يوجد وصول",
+  "formulaError": "خطأ"
 }

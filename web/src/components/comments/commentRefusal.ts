@@ -4,8 +4,7 @@ import { errorField } from "@/lib/errorField";
 
 // commentReadGone holds for a read the server refused because the page is no
 // longer the reader's: its screen turns to the card saying so, which a
-// failure notice over it would contradict (Notion's goes to its card at once,
-// seen 2026-11-07).
+// failure notice over it would contradict.
 export function commentReadGone(error: unknown): boolean {
   const status = errorField(error, "status");
   return status === 403 || status === 404;

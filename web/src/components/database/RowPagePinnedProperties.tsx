@@ -29,13 +29,12 @@ export function detailsToggleLast(pinned: readonly string[], properties: readonl
 }
 
 /**
- * A page layout's pinned properties under the title, as Notion's (seen
- * 2026-10-12): side by side, each with its icon and name over its value, or
- * its value alone where the layout turns the labels off. Where the layout
- * has a details panel, "세부 정보 보기" over them opens it (seen 2026-11-06).
- * They keep one line, scrolled sideways past the column's end with a fade
- * and an arrow where more go on (seen 2026-11-14). A name opens its menu
- * where the page has one (usePinnedPropertyMenu).
+ * A page layout's pinned properties under the title: side by side, each
+ * with its icon and name over its value, or its value alone where the
+ * layout turns the labels off. Where the layout has a details panel, "세부 정보
+ * 보기" over them opens it. They keep one line, scrolled sideways past the
+ * column's end with a fade and an arrow where more go on. A name opens its
+ * menu where the page has one (usePinnedPropertyMenu).
  */
 export function RowPagePinnedProperties({ pinned, properties, labels, icons, values, valueRow, editableRow, propertyValueContext,
   onRichTextChange, propertyCellEnvironment, details, menu }: {
@@ -96,8 +95,8 @@ export function PinnedPropertyLine({ shown, labels, icons, value, tools, names, 
 }) {
   // Each grows as far as a wiki bar's (wikiBarWidth): up to three, a text
   // takes the line's rest and the others their type's width, a person 350
-  // and a multi-select 280 beside a text too; more than three, each to 200
-  // (Notion's, measured 2026-11-30 in two tabs).
+  // and a multi-select 280 beside a text too; more than three, each to
+  // 200.
   const opens = names?.opens, onOpen = names?.onOpen;
   const valueBox = useValueEditorBox();
   return (<>
@@ -128,11 +127,9 @@ export function PinnedPropertyLine({ shown, labels, icons, value, tools, names, 
 /**
  * A pinned property's icon and name; a described one keeps room for its "i"
  * after the name, drawn while the pointer is on the line, its name and
- * description in a tip above (Notion's, seen 2026-11-14: the "i" 2 after the
- * name, its slot taken whether shown or not). Where it opens the
- * property's menu it is a button, shaded under the pointer and while its menu
- * is open, its words not chosen by a long press (Notion's, seen 2026-11-16:
- * a 6-round cell, pointer, user-select none).
+ * description in a tip above. Where it opens the property's menu it is a
+ * button, shaded under the pointer and while its menu is open, its words not
+ * chosen by a long press.
  */
 function PinnedLabel({ property, icons, open, onOpen }: { property: GraphProperty; icons: boolean; open: boolean; onOpen?(element: HTMLElement): void }) {
   const { t } = useTranslation("rowProperties");

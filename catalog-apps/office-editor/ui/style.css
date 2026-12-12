@@ -7,11 +7,14 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--back);
 body { display: flex; flex-direction: column; }
 .state { color: var(--muted); font-size: 14px; text-align: center; margin: 40px 16px; }
 .state[hidden], .stage[hidden], .bar[hidden], .edit[hidden] { display: none; }
-/* What the light view shows, and the press to edit instead. */
-.bar { flex: none; min-height: 36px; display: flex; align-items: center; justify-content: center; gap: 12px;
-  padding: 0 12px; font-size: 13px; color: var(--muted); background: var(--bar); border-bottom: 1px solid var(--line); }
-.status { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.edit { font: inherit; font-size: 13px; color: #fff; background: #2383e2; border: 0; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
+/* What the light view shows, and the press to edit instead. In a narrow
+   window the words wrap and the button keeps its one line, on a line of its
+   own if need be (2026-12-09: at 390px a slide's place cut the words short
+   and broke "편집기로 열기" in two). */
+.bar { flex: none; min-height: 36px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 12px;
+  padding: 4px 12px; box-sizing: border-box; font-size: 13px; color: var(--muted); background: var(--bar); border-bottom: 1px solid var(--line); }
+.status { min-width: 0; text-align: center; overflow-wrap: anywhere; }
+.edit { flex: none; white-space: nowrap; font: inherit; font-size: 13px; color: #fff; background: #2383e2; border: 0; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
 /* What shows under the bar: the light view, then the engine's stage. */
 .views { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 /* The light view takes the keys that scroll it; a view is no control to outline. */

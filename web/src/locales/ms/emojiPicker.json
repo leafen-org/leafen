@@ -93,7 +93,8 @@
       "or": "atau",
       "placeholder": "Tampal pautan imej…",
       "next": "Seterusnya",
-      "noImage": "Tiada imej ditemui pada pautan ini."
+      "noImage": "Tiada imej ditemui pada pautan ini.",
+      "pasteAnother": "Cuba pautan lain dengan {{mod}}+V."
     },
     "pasteHint": "atau {{mod}}+V untuk menampal imej atau pautan",
     "pasteLinkHint": "Tampal pautan imej dengan {{mod}}+V",

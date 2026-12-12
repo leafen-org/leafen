@@ -12,7 +12,7 @@ import (
 // A read of all the inbox through one notice takes that notice by the time
 // any of Leafen's answers gives it: the inbox list writes a notice's time to
 // the millisecond in UTC, leafen_inbox to the second on the person's clock
-// (seen 2026-11-26: an agent passed leafen_inbox's newest id with
+// (before, an agent passed leafen_inbox's newest id with
 // "2026-11-26T11:18:06+09:00" for a notice stored at 02:18:06.269Z, nothing
 // was read and the answer said complete). A time written coarser stands for
 // the whole span it covers (a second, or the tenth or hundredth of one its

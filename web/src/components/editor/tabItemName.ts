@@ -3,7 +3,7 @@ import { yTextToRichText } from "@/lib/collaborationCrdtCodec";
 import type { NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 
 /**
- * A tab's name as Notion's tab shows it (seen 2026-11-14): its item's text,
+ * A tab's name as its tab shows it: its item's text,
  * an inline equation as its expression between dollar signs ("$x$", "$$" for
  * an empty one), an equation item its expression. A name of nothing — an
  * empty paragraph, a callout, a divider — shows the new tab's name.

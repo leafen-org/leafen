@@ -10,32 +10,39 @@ import styles from "./AppGrantRow.module.css";
  * check, then one column holding the organization's name and the link to the
  * people chosen. A name or link that wraps goes on under the name's first
  * letter, not under the check (2026-11-15: at 768 and on a phone "사람 선택"
- * dropped under the check box).
+ * dropped under the check box). Read only, for someone who may see but not
+ * change it, the check stays as it is and the people chosen are words.
  */
-export function AppGrantRow({ tenancyKey, tenancyName, grant, disabled, onEveryone, onChoose }: {
+export function AppGrantRow({ tenancyKey, tenancyName, grant, disabled, readOnly = false, onEveryone, onChoose }: {
   tenancyKey: string;
   tenancyName: string;
   grant: AppGrant | undefined;
   disabled: boolean;
+  readOnly?: boolean;
   onEveryone(value: boolean): void;
   onChoose(): void;
 }) {
   const { t } = useTranslation("serverConsole");
   const id = useId();
+  const groups = grant?.groupIds?.length ?? 0;
+  const people = grant?.userIds.length ?? 0;
+  const chosen = groups
+    ? t("apps.people.openGroups", { groups, count: people,
+      groupsText: t("apps.people.groupsCount", { count: groups }), peopleText: t("apps.people.peopleCount", { count: people }) })
+    : people ? t("apps.people.open", { count: people }) : "";
   return (
     <span className={styles.grant}>
       <span className={styles.check}>
-        <PendingCheckbox id={id} className={styles.checkInput} busy={disabled} data-app-grant={tenancyKey}
+        <PendingCheckbox id={id} className={styles.checkInput} busy={disabled} disabled={readOnly} data-app-grant={tenancyKey}
           checked={Boolean(grant?.everyone)} onChange={onEveryone} />
       </span>
       <span className={styles.text}>
         <label htmlFor={id}>{t("apps.everyoneIn", { tenancy: tenancyName })}</label>
-        {grant?.everyone ? null : (
+        {grant?.everyone ? null : readOnly ? (
+          chosen ? <span className={styles.chosen} data-app-grant-chosen={tenancyKey}>{chosen}</span> : null
+        ) : (
           <button type="button" className={peopleStyles.peopleButton} disabled={disabled} data-app-grant-people-open={tenancyKey} onClick={onChoose}>
-            {grant?.groupIds?.length
-              ? t("apps.people.openGroups", { groups: grant.groupIds.length, count: grant.userIds.length,
-                groupsText: t("apps.people.groupsCount", { count: grant.groupIds.length }), peopleText: t("apps.people.peopleCount", { count: grant.userIds.length }) })
-              : grant?.userIds.length ? t("apps.people.open", { count: grant.userIds.length }) : t("apps.people.choose")}
+            {chosen || t("apps.people.choose")}
           </button>
         )}
       </span>

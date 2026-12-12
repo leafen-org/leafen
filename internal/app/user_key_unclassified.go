@@ -141,8 +141,15 @@ const userKeyPersonWorkspacesSQL = `
 // userKeyPersonWorkspaces are the workspaces a key for all of its person's
 // names: their own and member ones (userKeyPersonWorkspacesSQL), then those
 // they are a guest in that their agent reaches (agentGuestWorkspaces), where
-// it does what the guest can on the screen.
+// it does what the guest can on the screen. An app's account installed as a
+// guest has its one workspace however much is shared with it
+// (integrationGuestWorkspaces): kept to the places with pages shared, a key
+// for all of its workspaces let that one go while none was, and was refused
+// as no longer valid until a page was shared with it again.
 func userKeyPersonWorkspaces(app core.App, personID string) ([]string, error) {
+	if installed, held, err := integrationGuestWorkspaces(app, personID); err != nil || held {
+		return installed, err
+	}
 	workspaceIDs := []string{}
 	err := app.DB().NewQuery(userKeyPersonWorkspacesSQL).
 		Bind(dbx.Params{"person": personID, "active": organizationMemberStatusActive}).Column(&workspaceIDs)
@@ -175,10 +182,16 @@ func userKeyChoosesAll(app core.App, personID string, workspaceIDs []string) (bo
 // (2026-11-13: when one of a person's two such keys made a workspace, the
 // other, no longer naming every one, was refused what only they may do) —
 // and reaches each of them now: one an organization holds its kind of
-// connection out of keeps it from what crosses them.
+// connection out of keeps it from what crosses them. An app's own account
+// is no person: it works in the one workspace it is installed in, so what
+// crosses a person's workspaces isn't its to do, member or guest
+// (integrationAccountCrossingMessage).
 func userKeyReachesAllWorkspaces(app core.App, authority userKeyAuthority) (bool, error) {
 	if !authority.AllWorkspaces || authority.AppInstallID != "" {
 		return false, nil
+	}
+	if _, integration, err := integrationAccountOf(app, authority.OwnerID); err != nil || integration {
+		return false, err
 	}
 	workspaceIDs, err := userKeyPersonWorkspaces(app, authority.OwnerID)
 	if err != nil {

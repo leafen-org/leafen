@@ -5,9 +5,9 @@ import { personValue, storePersonValue } from "./browserStorage";
 // Where the product opens for a person, decided here alone: what this
 // browser remembers of them, and what their account keeps where it doesn't.
 //
-// This browser remembers the workspace the person last used on it, as
-// Notion's app does on its device (2026-10-16: the first one opened every
-// time). A browser that has never seen them — a new device, an agent's
+// This browser remembers the workspace the person last used on it
+// (2026-10-16: the first one opened every time). A browser that has never
+// seen them — a new device, an agent's
 // sign-in in a browser of its own — remembers nothing, and opened the
 // first workspace in the list, its Home, whichever the person used last
 // (2026-11-27, an agent's "AI로 로그인" on an account with four
@@ -26,6 +26,11 @@ let unremembered: string | null = null;
 /** Keeps the workspace the person uses now as the one this browser opens with. */
 export function rememberWorkspace(userId: string, workspaceId: string) {
   storePersonValue(LAST_WORKSPACE_KEY, workspaceId, { userId });
+}
+
+/** The workspace the person last used on this browser, if any: where they came from to a screen of the server's. */
+export function rememberedWorkspace(userId: string): string | null {
+  return personValue(LAST_WORKSPACE_KEY, { userId });
 }
 
 /**

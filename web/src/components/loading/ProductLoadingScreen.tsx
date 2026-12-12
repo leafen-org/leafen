@@ -6,8 +6,8 @@ import styles from "./ProductLoadingScreen.module.css";
 import { pageMarkSource } from "@/lib/pageMark";
 
 // How long from the page's start the screen stays quiet: a returning
-// person's cached workspace is drawn inside it (0.4–0.7 s measured
-// 2026-10-16), so opening again shows the workspace, as Notion's does, and
+// person's cached workspace is drawn inside it (in 0.4–0.7 s),
+// so opening again shows the workspace, and
 // not this screen first.
 const STARTUP_QUIET_MS = 1000;
 const STEP_QUIET_MS = 240;
@@ -41,8 +41,8 @@ function joinShowing(source: string): Showing {
 
 /**
  * Minimal first-visit fallback: the mark alone in the middle of the screen,
- * as Notion's (with no line that shows for a moment and goes before it is
- * read).
+ * with no line that shows for a moment and goes before it is
+ * read.
  * It stays empty for a quiet moment, so a returning person's workspace
  * replaces it before it shows — what the page showed before stays on screen
  * meanwhile. While the packaged app's own server starts, it says so under the

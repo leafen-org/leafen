@@ -22,16 +22,15 @@ import type {
 import type { DatabaseAutomationDraft } from "@/databaseAutomationApi";
 import type { AutomationEditorBounds } from "@/components/automation/AutomationActionEditor";
 import { MAX_RECIPIENTS } from "@/components/automation/automationActionModel";
-// What a condition or "속성 편집" offers lives in a leaf of its own, so the
-// action model can read it without importing this model back (2026-11-10:
-// the two imported each other and one load order read MAX_RECIPIENTS too soon).
+// What a condition or "속성 편집" offers lives in a leaf of its own, so the action
+// model can read it without importing this model back.
 export { isDatabaseAutomationEditableProperty, isDatabaseAutomationListedProperty } from "./automationPropertyKinds";
 
 const MAX_EDITOR_VALUE_DEPTH = 20;
 
 // The database's properties, pages and views are however many it holds, and
 // an automation's actions, variables, blocks, changes and headers however many
-// its settings document holds (64 KB); people picked by name stay at Notion's
+// its settings document holds (64 KB); people picked by name stay at
 // twenty.
 export const databaseAutomationEditorBounds: AutomationEditorBounds = {
   maxActions: Number.MAX_SAFE_INTEGER,
@@ -68,13 +67,9 @@ export type EventTriggerConditionDraft = {
 };
 
 /**
- * A trigger's conditions in Notion's order: a page added first, however
- * late it was added, then the others as they were added (seen 2026-11-18 in
- * Chrome at 1440 and on a Galaxy A90 at 411: "페이지 추가 완료" added after
- * "Done" and "Count" went to the top of the editor's cards at once and led
- * the list's sentence, "페이지 추가, Done … 및 Count = 5의 경우", and above
- * "속성 편집" too; "Count", added after "Done", stayed after it). One saved
- * in another order reads the same.
+ * A trigger's conditions in order: a page added first, however
+ * late it was added, then the others as they were added. One saved in
+ * another order reads the same.
  */
 export function inTriggerConditionOrder(conditions: EventTriggerConditionDraft[]): EventTriggerConditionDraft[] {
   return [...conditions.filter((condition) => condition.type === "row_added"),
@@ -93,7 +88,7 @@ export type AutomationTriggerDraft = {
   timeZone: string;
   startsOn: string;
   endsOn: string;
-  /** "실행 횟수": how many runs it ends after, "" for none (Notion's, seen 2026-10-24); kept while another ending is chosen. */
+  /** "실행 횟수": how many runs it ends after, "" for none; kept while another ending is chosen. */
   endsAfter?: string;
   /** "종료일"'s choice, apart from the count's text (scheduleEnding); unset, read from endsAfter and endsOn. */
   ending?: ScheduleEnding;
@@ -104,13 +99,13 @@ export type AutomationTriggerDraft = {
   monthDay: string;
   monthWeek: string;
   monthWeekday: string;
-  /** A phone's "매..." before its "주기" is picked, as Notion's: nothing to save yet. */
+  /** A phone's "매..." before its "주기" is picked: nothing to save yet. */
   pending?: boolean;
 };
 
 export type ScheduleFrequency = typeof databaseAutomationScheduleFrequencies[number];
 
-/** Notion's "자정 전후": midnight to 3am, which the server runs it in once (database_automation_schedule.go). */
+/** "자정 전후": midnight to 3am, which the server runs it in once (database_automation_schedule.go). */
 export const SCHEDULE_MIDNIGHT = "midnight";
 
 const scheduleIntervalLimits: Record<ScheduleFrequency, number> = {
@@ -126,8 +121,8 @@ export function scheduleIntervalLimit(frequency: ScheduleFrequency) {
 
 /**
  * A schedule's typed count — its "매" or "실행 횟수" — as the number it is, or null where it is none from 1 to `limit`:
- * letters, "3a", "0" or nothing, which Notion's fields keep as typed and read as missing (seen 2026-12-08 on the A90
- * and at 1440). "03" is 3; digits of any script are read (asciiDigitsText).
+ * letters, "3a", "0" or nothing, which the fields keep as typed and read as missing. "03" is 3; digits of any
+ * script are read (asciiDigitsText).
  */
 export function scheduleCount(text: string, limit: number): number | null {
   const digits = asciiDigitsText(text);
@@ -140,8 +135,7 @@ export type ScheduleEnding = "none" | "count" | "date";
 
 /**
  * The ending a schedule has: "없음", "실행 횟수" or "특정 날짜". The choice is held apart from the count, which it
- * keeps while 없음 or a day is chosen and shows again with 실행 횟수, as Notion's (seen 2026-12-08 at 1440: 6, 없음,
- * 실행 횟수 read 6 again; a day is a week from today again each time it is chosen).
+ * keeps while 없음 or a day is chosen and shows again with 실행 횟수.
  */
 export function scheduleEnding(draft: ScheduleTriggerDraft): ScheduleEnding {
   const ending = draft.ending ?? (draft.endsAfter ? "count" : draft.endsOn ? "date" : "none");
@@ -292,7 +286,7 @@ export function storedTrigger(
   if (draft.type === "schedule") {
     if (draft.pending) return null;
     const interval = scheduleIntervalCount(draft);
-    // "자정 전후" is a window the server runs it in, as Notion's.
+    // "자정 전후" is a window the server runs it in.
     const timeMatch = draft.time === SCHEDULE_MIDNIGHT ? ["", "00", "00"] : /^(\d{2}):(\d{2})$/.exec(draft.time);
     const ending = scheduleEnding(draft);
     const endsAfter = ending === "count" ? Number(draft.endsAfter) : 0;
@@ -321,7 +315,7 @@ export function storedTrigger(
       ...repeat,
     };
   }
-  // "모든" may hold a page added, as Notion's (seen 2026-10-24): then only a page added holding the rest runs it.
+  // "모든" may hold a page added: then only a page added holding the rest runs it.
   if (draft.conditions.length < 1) return null;
   const propertyIds = new Set(properties.map((property) => property.id));
   const conditionKeys = new Set<string>();
@@ -459,9 +453,9 @@ function viewFilterTreeCount(value: unknown): number {
 }
 
 /**
- * How many filters a view holds, as Notion's "적용할 페이지 위치" says under
- * it ("필터 1개", People's two views, seen 2026-11-14; "이 보기에 있는
- * 페이지" for one with none): its filter pills and its advanced filters.
+ * How many filters a view holds, as "적용할 페이지 위치" says under
+ * it ("필터 1개", People's two views): its filter pills and its advanced
+ * filters.
  */
 export function automationViewFilterCount(view: Pick<DbView, "config">): number {
   const config = (view.config ?? {}) as Record<string, unknown>;

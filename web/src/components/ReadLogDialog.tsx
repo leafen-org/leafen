@@ -26,15 +26,19 @@ function failureKey(error: unknown) {
 }
 
 function EventLine({ event }: { event: ReadLogEvent }) {
-  const { t } = useTranslation("readLog");
-  const who = event.readerName || (event.via === "share" ? t("shareLink") : t("someone"));
+  const { t } = useTranslation(["readLog", "updatesPanel"]);
+  // An app's own account reads "〈앱〉 (앱)" once, as in the page's history: never beside the app's own connection it
+  // always reads through.
+  const who = event.readerApp && event.readerName ? t("updatesPanel:versions.byApp", { name: event.readerName })
+    : event.readerName || (event.via === "share" ? t("shareLink") : t("someone"));
+  const client = event.readerApp ? "" : event.client;
   const what = event.kind !== "read" ? t(`kinds.${event.kind}`)
     : event.targetKind === "scope" ? t("wholeWorkspace") : titleWithClosedMentions(event.title, event.titleSpans)
       // An untitled page or row by its kind, as everywhere (untitledPageDisplayTitle); a file "제목 없음".
       || (event.targetKind === "file" ? t("untitled") : untitledPageDisplayTitle(listedPageNameKind(event)));
   const how = event.kind !== "read" ? ""
     : event.via === "app" ? t(event.how === "list" ? "via.appList" : "via.appOpen")
-      : event.via === "mcp" ? (event.client ? t("via.mcpClient", { client: event.client }) : t("via.mcp"))
+      : event.via === "mcp" ? (client ? t("via.mcpClient", { client }) : t("via.mcp"))
         : t(`via.${event.via || "app"}`);
   return (
     <li className={styles.event} data-read-log-event={event.kind} data-via={event.via}>

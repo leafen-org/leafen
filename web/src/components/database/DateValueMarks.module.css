@@ -1,6 +1,5 @@
-/* A date with a reminder reads blue with its clock, red once it is due, as
-   Notion's table cell and cards (seen 2026-11-02, and 2026-11-29 in a list,
-   a gallery, a calendar's cards and a timeline's bars). */
+/* A date with a reminder reads blue with its clock, red once it is due, in a
+   table cell and on cards. */
 .text[data-reminder="true"],
 .text[data-reminder="true"] ~ .clock {
   color: var(--accent-blue);
@@ -10,8 +9,8 @@
   color: var(--c-accent-red);
 }
 /* Its clock is 1.2 times its text's size, 5px after it and 2px before what
-   follows, on the text's middle: Notion's 16.8px beside 14px text, 14.4px
-   beside 12px (seen 2026-11-29 at dpr 2). */
+   follows, on the text's middle: 16.8px beside 14px text, 14.4px
+   beside 12px. */
 .clock {
   flex: none;
   width: 1.2em;
@@ -21,10 +20,7 @@
 }
 /* A date and its marks are one run of words, the clock and flag inline at its
    end, cut with them as its place cuts a value: a table cell's at the cell's
-   line and a gallery card's at the card's edge with no "…", a list's in "…"
-   (Notion's table cell, row page, gallery card and list, seen 2026-11-29 in
-   two tabs at 120, 150, 200 and 429px: nowrap, a cut clock only a sliver at a
-   200px cell's end; DatabaseTableCellCut, DatabaseCardValueCut). */
+   line and a gallery card's at the card's edge with no "…", a list's in "…". */
 .line {
   display: block;
   min-width: 0;
@@ -41,9 +37,8 @@
 }
 /* Where words wrap — a wrapped column or card, a row page's property — the run
    wraps between any two syllables, its clock after the last word or alone at
-   the next line's start (Notion's: pre-wrap, break-word; "…오" over "전 10:00 ⏰"
-   at 150px, and a row page's "2026년 11월 10일 → 2026" over "년 11월 20일" on an
-   iPad at 834, seen 2026-11-14). */
+   the next line's start ("…오" over "전 10:00 ⏰" at 150px, and a row page's
+   "2026년 11월 10일 → 2026" over "년 11월 20일" on an iPad at 834). */
 :global([data-wrap="true"]) .line,
 :global([data-row-property-value]) .line {
   overflow: visible;

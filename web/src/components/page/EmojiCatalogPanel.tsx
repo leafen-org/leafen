@@ -31,8 +31,7 @@ import { fieldEnter } from "@/lib/fieldKeyBoundary";
 const MAX_RECENT = 24;
 // A filter's matches come in one list by rank, without group names and the
 // "+" last, while they and the "+" fill no more than six rows of twelve —
-// in a line's ":" menu, a small card of them alone (Notion's, measured and
-// its code read 2026-11-02).
+// in a line's ":" menu, a small card of them alone.
 const COMPACT_CELLS = 72;
 
 const SECTION_ICONS = {
@@ -41,18 +40,17 @@ const SECTION_ICONS = {
 } as const satisfies Record<Exclude<EmojiSectionKey, "callout">, unknown>;
 
 /**
- * The emoji tab, as Notion's picker (seen 2026-09-30): "필터", a random pick
+ * The emoji tab: "필터", a random pick
  * and the skin tone (✋) over the emoji — "최근 사용한 항목", then the groups
  * under their names, twelve to a row — and a bar of the groups at the foot,
  * marking the group in view. A filter keeps the groups holding a match, or
  * says "결과 없음". Each emoji is named in the reader's language; the chosen
- * tone is kept. A line's ":" menu (Notion's, seen 2026-09-30) passes the
+ * tone is kept. A line's ":" menu passes the
  * text typed after ":" as the filter: it has no "필터" row, and the keys
  * typed in the line move through the emoji. Where a workspace emoji can be
  * chosen, its "사용자 지정" group ends the list and the bar ends with it and
- * "추가", as Notion's (seen 2026-10-01); "결과 없음" then offers "이모지 추가".
+ * "추가"; "결과 없음" then offers "이모지 추가".
  * Where one can be added, the group is there even empty, a round "+" first
- * (Notion's, measured 2026-11-01).
  */
 export function EmojiCatalogPanel({ offerRandom = true, filter: lineFilter, search, workspaceId, custom, suggested, onPick, onShuffle, onRemove, onClose, caretLayerRef, onLayerZIndexChange }: {
   offerRandom?: boolean;
@@ -60,16 +58,16 @@ export function EmojiCatalogPanel({ offerRandom = true, filter: lineFilter, sear
   onShuffle?: (emoji: string) => void;
   /** Emoji the thing being given an icon suggests, in a row of its own after "최근 사용한 항목" (a callout's "콜아웃"). */
   suggested?: readonly string[];
-  /** The workspace whose emoji use "최근 사용한 항목" and the ranks follow, as Notion's. */
+  /** The workspace whose emoji use "최근 사용한 항목" and the ranks follow. */
   workspaceId?: string;
   /** The filter a line's ":" menu types, in place of the "필터" row. */
   filter?: string;
-  /** The "필터" row's text; `waits` leaves its focus to a tap (a touch card's, TouchPickerCard), as Notion's iPad. */
+  /** The "필터" row's text; `waits` leaves its focus to a tap (a touch card's, TouchPickerCard). */
   search?: { query: string; onQuery(value: string): void; waits?: boolean };
   caretLayerRef?: RefObject<HTMLElement | null>;
   onLayerZIndexChange?: (value: number | undefined) => void;
-  /** The workspace's custom emoji, where they can be chosen, and adding one — none from a phone's sheet, as Notion's (seen 2026-11-14).
-   * `offeredEmpty` keeps the bar's "사용자 지정" pressable with none, in the bar's grey, as Notion's phone sheet (seen 2026-11-14 at 411). */
+  /** The workspace's custom emoji, where they can be chosen, and adding one — none from a phone's sheet.
+   * `offeredEmpty` keeps the bar's "사용자 지정" pressable with none, in the bar's grey. */
   custom?: { workspaceId: string; refreshKey: number; onPick: (emoji: WorkspaceCustomEmoji) => void; onAdd?: (opener: HTMLElement) => void; offeredEmpty?: boolean };
   onPick: (emoji: string) => void;
   onRemove?: () => void;
@@ -129,7 +127,7 @@ export function EmojiCatalogPanel({ offerRandom = true, filter: lineFilter, sear
   // A workspace may keep new emoji to its owners; the others see no "add".
   const onAdd = canAdd ? custom?.onAdd : undefined;
   // A workspace emoji is found by its name and the name's words, both read
-  // as a filter is ("my_emoji": "my emoji", "my", "emoji", as Notion's),
+  // as a filter is ("my_emoji": "my emoji", "my", "emoji"),
   // ranked as the others.
   const customMatches = useMemo(() => {
     const filter = foldNfcText(query.trim());
@@ -157,23 +155,23 @@ export function EmojiCatalogPanel({ offerRandom = true, filter: lineFilter, sear
     keyOf: item => item.id, textOf: item => item.name,
     onPick: item => { if ("emoji" in item) pick(item.emoji); else custom?.onPick(item.custom); }, onClose });
   // At the caret (":"), a press beside it goes on to the page whole (pressGoesOn): the caret where pressed, and the top
-  // bar's "공유" or "⋯" opening at that one press, as Notion's ":" menu (2026-11-26, Chrome, judged after the press).
+  // bar's "공유" or "⋯" opening at that one press.
   const layer = useOverlayLayer(inLine, { kind: "caret-menu", handlesUnder: true, ref: caretLayerRef ?? panelRef, onEscape: onClose, onOutsidePress: onClose,
     onCaretKeyDown: (event) => {
-      // Enter on no results does nothing, the line staying as it is, as Notion's (seen 2026-11-05).
+      // Enter on no results does nothing, the line staying as it is.
       if (fieldEnter(event) && !choices.length) { event.preventDefault(); event.stopPropagation(); return; }
       picker.onCaretKeyDown(event);
     }, inside: picker.inside, restoreFocus: false });
   useEffect(() => { if (inLine) onLayerZIndexChange?.(layer.zIndex); }, [inLine, layer.zIndex, onLayerZIndexChange]);
   // The lit emoji's name under it once the keys or the pointer moved the
-  // highlight, as Notion's picker and ":" menu (seen 2026-11-14), in place
+  // highlight, in place
   // of the browser's own tip on the emoji under the pointer.
   const litTip = <GridCellTip gridRef={scrollRef} cellKey={picker.tipKey} label={choices[picker.active]?.name} />;
   const shownGroup = current === "custom" && showCustom
     ? "custom"
     : sections.some((section) => section.key === current) ? current : sections[0]?.key;
   const currentGroup = shownGroup === "callout" ? "recent" : shownGroup;
-  // "최근" leads the bar even before anything was used, idle then, as Notion's (seen 2026-10-07).
+  // "최근" leads the bar even before anything was used, idle then.
   // A callout's "콜아웃" row has no place in the bar; in view, "최근" stands for it.
   const barKeys: readonly Exclude<EmojiSectionKey, "callout">[] = ["recent", ...EMOJI_GROUPS];
 
@@ -271,7 +269,7 @@ export function EmojiCatalogPanel({ offerRandom = true, filter: lineFilter, sear
   };
   const addCell = onAdd ? (
     <span className={styles.addCell}>
-      {/* Its name in the dark tip over it, as Notion's "+" in "사용자 지정" (seen 2026-11-17 at 1440). */}
+      {/* Its name in the dark tip over it. */}
       <IconTipButton className={styles.addRing} label={t("custom.add.button")}
         data-emoji-add-cell onClick={(event) => onAdd(event.currentTarget)}>
         <Plus size="small" aria-hidden="true" />
@@ -283,8 +281,7 @@ export function EmojiCatalogPanel({ offerRandom = true, filter: lineFilter, sear
     {addCell}
   </>;
   // A line's ":" menu finding nothing is one band, "결과 없음" and, where one
-  // may be added, "+ 이모지 추가" at its end, as Notion's (seen 2026-11-12: a
-  // 408×40 menu; Enter there does nothing, as here).
+  // may be added, "+ 이모지 추가" at its end.
   if (inLine && catalog && sections.length === 0 && !showCustom) {
     return (
       <div ref={panelRef} data-icon-panel data-emoji-catalog data-emoji-in-line="true" data-emoji-empty="true">
@@ -330,12 +327,11 @@ export function EmojiCatalogPanel({ offerRandom = true, filter: lineFilter, sear
             onKeyDown={event => picker.onCaretKeyDown(event.nativeEvent)}
             autoFocus={!search?.waits && fieldFocusOnOpen()}
           />
-          {/* Notion's shared "입력 값 지우기", over the filter's end (seen 2026-11-17 at 1440). */}
+          {/* The shared "입력 값 지우기", over the filter's end. */}
           <SearchClearButton value={query} inputRef={searchRef} over onClear={() => filter("")} />
         </span>
         {/* The top row's buttons and the groups' bar name themselves in the dark
-            tip 6px under them, as Notion's (seen 2026-11-17 at 1440: "랜덤",
-            "피부색 선택", "사람", "이모지 추가"), not the browser's title tip;
+            tip 6px under them, not the browser's title tip;
             the top row's centred on them, the bar's from their start (GROUP_BAR_TIP). */}
         {offerRandom ? (
           <IconTipButton className={`${topStyles.iconButton} ${topStyles.outlined}`} disabled={flat.length === 0} label={t("emoji.randomLabel")}

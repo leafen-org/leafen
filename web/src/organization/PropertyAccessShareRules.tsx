@@ -6,6 +6,7 @@ import { PhoneSheet } from "@/components/shell/PhoneSheet";
 import { AddRuleTile, useRuleParts } from "@/components/page/TopBarSharePageRules";
 import rulesStyles from "@/components/page/TopBarSharePageRules.module.css";
 import { ChevronRight } from "@/icons/leafen";
+import { GuideHelpButton } from "@/components/GuideHelp";
 import type { PropertyAccessShareRulesProps } from "@/lib/organizationModule";
 import { popoverRectOf, type PopoverRect } from "@/lib/popoverPlacement";
 import { PropertyAccessDialog } from "./PropertyAccessDialog";
@@ -15,12 +16,11 @@ import { readPagePropertyAccess, type PagePropertyAccess, type PagePropertyAcces
 const key = (item: { dataSourceId: string; propertyId: string }) => `${item.dataSourceId}\u0000${item.propertyId}`;
 
 /**
- * "속성 사용 권한" in a database page's share "고급", as Notion's (seen
- * 2026-10-12): a line for each property with a rule — its icon, name and
- * level, opening its rule — then "새 규칙 추가", which lists the properties
- * without one ("속성 유형 검색...") and opens the rule window for the one
- * chosen. Notion's help mark beside the heading is left out, as page-level
- * rules'.
+ * "속성 사용 권한" in a database page's share "고급": a line for each
+ * property with a rule — its icon, name and level, opening its rule — then
+ * "새 규칙 추가", which lists the properties without one ("속성 유형
+ * 검색...") and opens the rule window for the one chosen. No help mark
+ * beside the heading, as page-level rules have none.
  */
 export function PropertyAccessShareRules({ session, workspaceId, pageId, databaseId = "", disabled, onCountChange }: PropertyAccessShareRulesProps) {
   const { t } = useTranslation("propertyAccess");
@@ -52,7 +52,10 @@ export function PropertyAccessShareRules({ session, workspaceId, pageId, databas
     .filter((candidate) => candidate.dataSourceId === property.dataSourceId)
     .map((candidate) => ({ id: candidate.propertyId, name: candidate.name, type: candidate.type, config: { icon: candidate.icon } }));
   return <>
-    <div className={parts.label}>{t("title")}</div>
+    {/* On a computer the guide's "?" stands at the heading's end, as the page-level rules'. */}
+    {parts.phone ? <div className={parts.label}>{t("title")}</div> : <div className={`${parts.label} ${rulesStyles.labelWithHelp}`}>
+      {t("title")}<span className={rulesStyles.labelHelp}><GuideHelpButton place="propertyAccess" words="help" faint /></span>
+    </div>}
     {(state?.rules ?? []).map((rule) => {
       const property = properties.find((candidate) => key(candidate) === key(rule));
       return property ? <button key={key(rule)} type="button" className={`${parts.row} ${rulesStyles.ruleOpen}`}
@@ -77,14 +80,12 @@ export function PropertyAccessShareRules({ session, workspaceId, pageId, databas
 }
 
 /**
- * The properties without a rule, found by name: Notion's own property picker
- * for these rules is the one its database's filter and sort pickers use (its
- * code, read 2026-11-16), so this is Leafen's (DatabasePropertyPicker) — in
- * the properties' own order, its "결과 없음" row when nothing is found. A
- * phone's is that picker's sheet form in a whole sheet under an empty head,
- * as a sort's, picked at once (Notion's, read 2026-11-18 on a Galaxy A90's
- * Chrome at 411 in a Business database: no title or "✕", the search
- * and the properties in one white group 16px in, 45px rows).
+ * The properties without a rule, found by name in the picker its database's
+ * filter and sort use (DatabasePropertyPicker) — in the properties' own
+ * order, its "결과 없음" row when nothing is found. A phone's is that
+ * picker's sheet form in a whole sheet under an empty head, as a sort's,
+ * picked at once: no title or "✕", the search and the properties in one
+ * white group 16px in, 45px rows.
  */
 function PropertyPicker({ anchor, properties, phone, onChoose, onClose }: {
   anchor: PopoverRect;

@@ -57,7 +57,7 @@ func insertSCIMOperationMemberRange(
 		}
 		if _, err := app.DB().NewQuery(`
 			INSERT INTO {{leafen_scim_operation_members}}
-				([[operation_id]], [[position]], [[organization_member_id]], [[created_at]])
+				([[operation_id]], [[position]], [[user_id]], [[created_at]])
 			VALUES ` + strings.Join(values, ", ") + `
 			ON CONFLICT ([[operation_id]], [[position]]) DO NOTHING
 		`).Bind(params).Execute(); err != nil {

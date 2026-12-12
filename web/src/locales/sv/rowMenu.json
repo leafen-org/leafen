@@ -27,7 +27,6 @@
     "openIn": "Öppna i",
     "newTab": "Ny flik",
     "openInNewTab": "Öppna i ny flik",
-    "openInNewWindow": "Öppna i nytt fönster",
     "openInSidePeek": "Öppna i sidotitt",
     "copyLink": "Kopiera länk",
     "copyAllLinks": "Kopiera länkar till alla",
@@ -122,6 +121,10 @@
     "nothingToCopy": "Det finns inget på den här sidan att kopiera",
     "alreadyDuplicatingPage": "Den här sidan dupliceras redan. Kopian visas i sidofältet när den är klar.",
     "couldntConvertToTeamspace": "Det gick inte att göra sidan till ett teamutrymme"
+  },
+  "leaveKeepsFullAccess": {
+    "message": "Du är den enda som har full åtkomst till den här sidan. Ge någon annan full åtkomst innan du lämnar den, eller flytta den till papperskorgen.",
+    "ok": "OK"
   },
   "notify": {
     "label": "Meddela mig",

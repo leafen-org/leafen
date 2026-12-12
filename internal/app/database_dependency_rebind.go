@@ -15,8 +15,8 @@ import (
 	"github.com/reearth/ygo/crdt"
 )
 
-// Dependencies' "고급 설정" chooses the relation naming a row's successors,
-// as Notion's (seen 2026-10-11): any two-way relation of the data source to
+// Dependencies' "고급 설정" chooses the relation naming a row's successors:
+// any two-way relation of the data source to
 // itself whose other side is another property, that side naming the
 // predecessors. Chosen, the binding moves to that pair at once — the pair it
 // leaves stays the relations it is, values and all — and the links the

@@ -48,7 +48,7 @@ function blockMarkdownWithin(
     case "to_do": return `- [${block.content?.checked ? "x" : " "}] ${text}`;
     case "toggle": return `▶ ${text}`;
     case "quote": return `> ${text}`;
-    // A callout whose icon was taken away has none (Notion's "제거", seen 2026-11-05).
+    // A callout whose icon was taken away ("제거") has none.
     case "callout": return `> ${`${calloutCopyIconMarkdown(block)} ${text}`.trim()}`;
     case "code": return markdownCodeBlock(text, block.content?.language);
     case "equation": return `$$\n${block.content?.expression ?? text}\n$$`;
@@ -89,7 +89,7 @@ function blockMarkdownWithin(
     case "child_page":
     case "link_to_page": return pageWikiLink(block.plainText ?? "", block.content?.childPageId, "[[Page]]", bounds);
     case "child_database": return pageWikiLink(block.plainText ?? "", block.content?.childPageId, "[[Database]]", bounds);
-    // Its title or "Untitled", as Notion's copy of one (seen 2026-11-04).
+    // Its title or "Untitled".
     case "inline_database": return markdownTextLiteral(block.plainText || activePersistentGeneratedLabels().untitled);
     case "button": return `[Button: ${markdownTextLiteral(block.content?.buttonLabel ?? block.plainText ?? "New button")}]`;
     case "template": return `[Template: ${markdownTextLiteral(block.plainText ?? "Template")}]`;
@@ -115,7 +115,7 @@ function structuredTableMarkdown(
   if (tableRows.length > bounds.maxTableRows) {
     throw new RangeError("Block table rows exceed their caller-owned bound.");
   }
-  // One without width writes nothing, as Notion's exports leave it out.
+  // One without width writes nothing, as exports leave it out.
   const width = Number(tableBlock.content?.tableWidth) || 0;
   if (width < 1) return "";
   if (width > bounds.maxTableColumns) {
@@ -179,15 +179,14 @@ function tabLabelMarkdown(
   return `[Tab: ${markdownTextLiteral(icon)} ${label}]`;
 }
 
-// What a copy of blocks reads as where only text goes, as Notion's copy
-// (each kind copied, seen 2026-11-01): blocks a blank line apart, list items
-// (bulleted, numbered, to-do, toggle) one line apart; what a list item holds
-// 4 spaces in, between blank lines unless it is a list itself; a line of
-// text's and a toggle heading's blocks after it; columns and synced blocks
-// give what they hold;
+// What a copy of blocks reads as where only text goes: blocks a blank line
+// apart, list items (bulleted, numbered, to-do, toggle) one line apart; what
+// a list item holds 4 spaces in, between blank lines unless it is a list
+// itself; a line of text's and a toggle heading's blocks after it; columns
+// and synced blocks give what they hold;
 // a table of contents and a breadcrumb give nothing. An empty line gives
 // nothing, the blocks around it a blank line apart, and no blank lines run
-// longer than one, in a block's words or code too (seen 2026-11-11: "a\n\nb"
+// longer than one, in a block's words or code too ("a\n\nb"
 // for a line, two empty ones and b; "c1\n\nc2" for code "c1\n\n\n\nc2").
 const oneBlankLine = (text: string) => text.replace(/\n{3,}/g, "\n\n");
 const COPY_LIST_TYPES = new Set<Block["type"]>(["bulleted_list_item", "numbered_list_item", "to_do", "toggle"]);
@@ -202,10 +201,10 @@ const COPY_PAGE_LINE_TYPES = new Set<Block["type"]>(["link_to_page", "child_page
 
 // The lines naming a page another line before them named — a sub-page's, a
 // page link's, a full-page database's —, which a copy leaves out: one line
-// per page, whichever comes first, inside a toggle too, as Notion's ⌘C and
-// "페이지 내용 복사하기" give them (seen 2026-11-28, three pages, each twice:
-// a link after the sub-page it names, a sub-page after a link to it and a
-// second link to one page all gone); a mention isn't a line and doesn't count.
+// per page, whichever comes first, inside a toggle too, from ⌘C and
+// "페이지 내용 복사하기" alike (a link after the sub-page it names, a sub-page
+// after a link to it and a second link to one page all gone); a mention
+// isn't a line and doesn't count.
 function namedAgain(roots: Block[], childrenByParent: ReadonlyMap<string, Block[]>) {
   const named = new Set<string>(), again = new Set<string>();
   const walk = (blocks: readonly Block[]) => {
@@ -233,12 +232,11 @@ export function blocksCopyMarkdown(roots: Block[], blocks: Block[], given: Block
   const named = namedAgain(roots, childrenByParent);
   // What a block holds, its columns and synced blocks opened, its contents
   // and breadcrumbs left out. What a column or synced block holds stands a
-  // blank line apart from the blocks around it, list items too (Notion's,
-  // seen 2026-11-15: "- a\n\n- b" for a column's last item and the next one's first).
+  // blank line apart from the blocks around it, list items too ("- a\n\n- b"
+  // for a column's last item and the next one's first).
   type Shown = { block: Block; depth: number; apart?: boolean };
   // What a line of text holds comes after it as blocks of its own, not
-  // indented, its lists one with the blocks after them (Notion's, seen
-  // 2026-11-16 twice, made through its API and on screen: "Root\n\nA\n\nB\n\nSecond"
+  // indented, its lists one with the blocks after them ("Root\n\nA\n\nB\n\nSecond"
   // for Root holding A and B; "P3\n\n- D3\n- M4"; in a list item, "- M5\n    \n    Z\n    \n    - Z1\n- M6").
   const holdsInLine = (block: Block) => block.type === "paragraph" && byId.get(block.parentId ?? "")?.type !== "tab";
   const shown = (siblings: Block[], depth: number): Shown[] => {
@@ -268,9 +266,8 @@ export function blocksCopyMarkdown(roots: Block[], blocks: Block[], given: Block
     let text = "", previous: Block | undefined, number = 0;
     for (const { block, depth, apart } of siblings) {
       // Copied, a numbered list counts from 1 whatever starts its items
-      // have, as Notion's (seen 2026-11-10: "1. 2. 3. 4." for 1. 2. 7. 8.):
-      // the items one after another in one block (2026-11-16: "1. K1\n1. K2"
-      // for K1 held by the line before K2).
+      // have ("1. 2. 3. 4." for 1. 2. 7. 8.): the items one after another in
+      // one block ("1. K1\n1. K2" for K1 held by the line before K2).
       number = block.type !== "numbered_list_item" ? 0
         : previous?.type === "numbered_list_item" && (previous.parentId ?? "") === (block.parentId ?? "") ? number + 1 : 1;
       if (previous) text += !apart && COPY_LIST_TYPES.has(previous.type) && COPY_LIST_TYPES.has(block.type) ? "\n" : "\n\n";
@@ -280,9 +277,8 @@ export function blocksCopyMarkdown(roots: Block[], blocks: Block[], given: Block
     return oneBlankLine(text);
   };
   // What a list item or a quote holds: between blank lines where it isn't a
-  // list, ending with one line break at most (Notion's, seen 2026-11-11: an
-  // empty line first gives a second blank line before the next, one last
-  // gives none).
+  // list, ending with one line break at most (an empty line first gives a
+  // second blank line before the next, one last gives none).
   const held = (children: Shown[]) => {
     const first = children[0].block, last = children[children.length - 1].block;
     const text = oneBlankLine(`${COPY_LIST_TYPES.has(first.type) ? "" : "\n"}${forest(children)}${COPY_LIST_TYPES.has(last.type) ? "" : "\n"}`);
@@ -293,7 +289,7 @@ export function blocksCopyMarkdown(roots: Block[], blocks: Block[], given: Block
     if (visited.has(block.id)) throw new RangeError("Cyclic block trees are not admitted.");
     visited.add(block.id);
     const children = block.type === "table" || holdsInLine(block) ? [] : shown(childrenByParent.get(block.id) ?? [], depth + 1);
-    // A line's words as Notion's copy gives them (seen 2026-11-11): a
+    // A line's words as a copy gives them: a
     // paragraph's and a numbered item's with their spaces, only line breaks
     // at the end gone ("trail  ", "   ", "1.   nx  "); the rest's trimmed
     // ("## hx", "- b", "- [ ]  tx", "> qx").
@@ -301,14 +297,14 @@ export function blocksCopyMarkdown(roots: Block[], blocks: Block[], given: Block
     const level = COPY_HEADING_LEVELS[block.type];
     if (level) return `${"#".repeat(level)} ${text}${children.length ? `\n\n${forest(children)}` : ""}`;
     // A quote's own words after "> " as they are, then a line of "> " for each
-    // line of what it holds, or one alone (Notion's, seen 2026-11-11: "> a\nb\n> ").
+    // line of what it holds, or one alone ("> a\nb\n> ").
     if (block.type === "quote") {
       return `> ${text}\n${(children.length ? `\n${held(children)}` : "").split("\n").map((line) => `> ${line}`).join("\n")}`;
     }
-    // A callout as Notion's copy writes one made on screen (seen 2026-11-07):
+    // A callout as a copy writes one made on screen:
     // "<aside>" with its icon on the next line, then each of its lines as a
     // paragraph, then "</aside>"; no icon, no line for one. Its own text, as a
-    // callout made through Notion's API has, goes beside the icon.
+    // callout made through the block API has, goes beside the icon.
     if (block.type === "callout") {
       const head = `${calloutCopyIconMarkdown(block)} ${text}`.trim();
       return [`<aside>${head ? `\n${head}` : ""}`, ...(children.length ? [forest(children)] : []), "</aside>"].join("\n\n");
@@ -320,34 +316,33 @@ export function blocksCopyMarkdown(roots: Block[], blocks: Block[], given: Block
       : block.type === "paragraph" && byId.get(block.parentId ?? "")?.type === "tab"
         ? tabLabelMarkdown(block, bounds) || text
       : block.type === "paragraph" ? kept
-      // A page link or page reads as its page's title (Notion's, seen 2026-11-06), not
+      // A page link or page reads as its page's title, not
       // the wiki link a Markdown file keeps.
       : block.type === "link_to_page" || block.type === "child_page" || block.type === "child_database"
         ? markdownTextLiteral(block.plainText?.trim() || (typeof block.content?.childPageTitle === "string" && block.content.childPageTitle.trim())
           || activePersistentGeneratedLabels().untitled)
       // A linked view reads as its own name, not its source's, "Untitled" for
-      // none (Notion's, seen 2026-11-28 twice: "제목 없음" for one shown as its source's).
+      // none ("제목 없음" for one shown as its source's).
       : block.type === "inline_database" && block.content?.linkedDatabaseSource
         ? markdownTextLiteral(block.content.linkedTitle?.trim() || activePersistentGeneratedLabels().untitled)
       : copyMediaMarkdown(block, bounds) ?? blockMarkdownWithin(block, bounds);
     return children.length ? `${line}\n${indent(held(children))}` : line;
   };
-  // Nothing blank is left at either end, as Notion's (seen 2026-11-05: "> qu\n>", "- bu\n    \n    bin";
-  // 2026-11-11: no line break where empty lines start it, "lead" for "  lead", nothing for a last "   ").
+  // Nothing blank is left at either end ("> qu\n>", "- bu\n    \n    bin"; no
+  // line break where empty lines start it, "lead" for "  lead", nothing for a last "   ").
   return consumeBlockMarkdownOutput(forest(shown(roots, 0)).trim(), bounds, budget);
 }
 
 // A copied file or frame reads as its address, a file as its name, a web
 // bookmark as a link, an uploaded picture with no words as "!" and its name, one
-// from an address as an empty picture link (Notion's, seen 2026-11-05). A caption
+// from an address as an empty picture link. A caption
 // comes as words, twice for what shows no link, after the link for a bookmark.
 function copyMediaMarkdown(block: Block, bounds: BlockMarkdownBounds) {
   if (!["image", "embed", "video", "audio", "pdf", "file", "bookmark", "link_preview"].includes(block.type)) return undefined;
   const url = safeUrl(block.content?.url) ?? "";
   const caption = markdownTextLiteral(plainRichText(block.content?.caption, bounds));
-  // A bookmark reads as its page's title (Notion's, seen 2026-11-07 and
-  // 2026-11-28), or with none as a link with no words, "[](address)" (seen
-  // 2026-11-28, two pages, each twice).
+  // A bookmark reads as its page's title, or with none as a link with no
+  // words, "[](address)".
   if (block.type === "bookmark") {
     const stored = (block.content as Record<string, unknown> | undefined)?.title;
     const title = typeof stored === "string" ? stored.trim() : "";
@@ -364,7 +359,7 @@ function copyMediaMarkdown(block: Block, bounds: BlockMarkdownBounds) {
     return name ? `!${name}` : url ? `![](${markdownHref(url)})` : "";
   }
   if (block.type === "file") return block.content?.name || block.content?.fileName || url;
-  // An uploaded video, audio or PDF reads as its file's name, as Notion's (seen 2026-11-07).
+  // An uploaded video, audio or PDF reads as its file's name.
   return url || block.content?.name || block.content?.fileName || "";
 }
 
@@ -395,7 +390,7 @@ function blockTreePiece(root: Block, blocks: Block[], bounds: BlockMarkdownBound
     active.delete(current.block.id);
     const children = childrenByParent.get(current.block.id) ?? [];
     const pieces = children.flatMap((child) => pieceById.get(child.id) ?? []);
-    // As in its copy's Markdown (Notion's, seen 2026-11-15): a column's or a
+    // As in its copy's Markdown: a column's or a
     // synced block's blocks a blank line apart from those around them, with no
     // box of their own (another app showed an empty column as a blank line);
     // a table of contents or a breadcrumb nothing.
@@ -449,7 +444,7 @@ export function blocksClipboardHtml(
   );
 }
 
-// A callout's icon in a Markdown copy: its emoji, or a picture as Notion writes one.
+// A callout's icon in a Markdown copy: its emoji, or its picture.
 function calloutCopyIconMarkdown(block: Block) {
   const icon = calloutCopyIcon(block.content as Record<string, unknown> | undefined);
   if (!icon) return "";

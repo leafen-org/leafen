@@ -52,9 +52,8 @@ func recordWorkspacePageMetadata(app core.App, page *core.Record, before workspa
 		}
 		// A sub-page put in the trash is its block deleted from the page that
 		// holds it, whose line names it ("〈x〉 블록을 삭제했습니다",
-		// workspace_activity_graph.go); Notion's updates give it no page line
-		// besides (seen 2026-11-13). A page at the top and a database's row
-		// keep theirs.
+		// workspace_activity_graph.go), with no page line besides. A page at the
+		// top and a database's row keep theirs.
 		subPage := after.Trash && before.ParentID != "" && !isDatabaseRowPageRecord(page)
 		if !subPage {
 			if err := write(action); err != nil {
@@ -94,13 +93,25 @@ func recordWorkspacePageMetadata(app core.App, page *core.Record, before workspa
 }
 
 func recordWorkspacePageHistoryActivity(app core.App, page *core.Record, version storedPageHistoryVersion, payload []byte) error {
-	action := "edit"
 	switch version.Source {
 	case pageHistoryEventRestore:
-		action = "restore"
+		// A version restored is no update of its own, neither in a page's updates
+		// nor in "모든 워크스페이스 업데이트": it ends the edits open around
+		// it, so those after it start their own, and the organization's audit
+		// log keeps it, as it keeps every change to the content.
 		if err := sealWorkspaceActivityEdits(app, page, version.CreatedAt, version.VersionCursor); err != nil {
 			return err
 		}
+		name, err := workspaceActivityPageName(app, page)
+		if err != nil {
+			return err
+		}
+		entry, err := workspaceActivityEntryOf(app, page, version.ActorID, "page", page.Id, "restore",
+			workspaceActivityMetadata{Name: name, LocationID: page.GetString("parent_id")}, version.CreatedAt, version.VersionCursor, 1)
+		if err != nil || entry == nil {
+			return err
+		}
+		return auditWorkspaceActivity(app, *entry)
 	case pageHistoryEventCollaboration:
 		var envelope pageHistoryEventEnvelope
 		if err := json.Unmarshal(payload, &envelope); err != nil {
@@ -120,11 +131,8 @@ func recordWorkspacePageHistoryActivity(app core.App, page *core.Record, version
 	// A person's edits of a page are one activity a clock minute, as the
 	// history shows them: one for each keystroke the realtime editor sent
 	// was a row of the organization's journal each (2026-10-15).
-	origin := "history:" + version.ID
-	if action == "edit" {
-		origin = fmt.Sprintf("history-edit:%s:%d", version.ActorID, version.CreatedAt/60000)
-	}
-	return recordWorkspaceActivityOfVersion(app, page, version.ActorID, origin, "page", page.Id, action,
+	origin := fmt.Sprintf("history-edit:%s:%d", version.ActorID, version.CreatedAt/60000)
+	return recordWorkspaceActivityOfVersion(app, page, version.ActorID, origin, "page", page.Id, "edit",
 		workspaceActivityMetadata{Name: name, LocationID: page.GetString("parent_id")}, version.CreatedAt, version.VersionCursor)
 }
 

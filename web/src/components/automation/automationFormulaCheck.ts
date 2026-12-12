@@ -15,11 +15,9 @@ export const VALUE_FORMULA_BOUNDS: FormulaBounds = {
 
 /**
  * The first problem the formula editor names in a formula an automation
- * holds, and whether it is one of reading it (`parse`). Notion's editor
+ * holds, and whether it is one of reading it (`parse`). The editor
  * keeps such a formula on "저장", then says it where the formula stands and
- * holds "활성화" back until it is fixed (seen 2026-11-21: a variable's "1."
- * and "foo + 1", a page line's "1." and "foo", "속성 편집"'s "1." and
- * "foo + 1"); the server refuses the one it can't read. The names it runs
+ * holds "활성화" back until it is fixed; the server refuses the one it can't read. The names it runs
  * with are read as of their types: a text variable's "- 1" is a problem.
  */
 export type AutomationFormulaFault = { problem: FormulaProblem; parse: boolean };

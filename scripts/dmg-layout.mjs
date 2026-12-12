@@ -1,6 +1,5 @@
-// The macOS disk image's window (scripts/package-desktop.mjs), laid out as
-// Notion's disk image is (its .DS_Store and background picture, read
-// 2026-11-16 from Notion-7.43.2-arm64.dmg): the volume named "<app>
+// The macOS disk image's window (scripts/package-desktop.mjs), laid out so:
+// the volume named "<app>
 // Installer" with the app's own icon as its icon; a window 540 wide and 402
 // tall at (100, 400) — the 540×380 background picture plus Finder's 22-point
 // title bar — with no toolbar, path bar, status bar or tabs (the sidebar set
@@ -8,7 +7,7 @@
 // with 12-point names below them, the app at (130, 180) on the left and the
 // Applications folder at (410, 180) on the right; behind them an opaque light
 // picture with a dark arrow from one to the other. The picture is Leafen's
-// own drawing in its own light page colours, not Notion's.
+// own drawing in its own light page colours.
 //
 // Finder keeps a folder's window in its .DS_Store, and the background picture
 // there as an alias to the file inside the image. Both are written here
@@ -74,7 +73,7 @@ function png(width, height, rgba) {
 
 // Leafen's light page colours (web/src/app/globals.css --bg-app and
 // --text-default): the picture is opaque, so the window reads light in the
-// dark appearance too, as Notion's does.
+// dark appearance too.
 const paper = [255, 255, 255]
 const ink = [44, 44, 43]
 
@@ -85,7 +84,7 @@ function distanceToSegment(x, y, [ax, ay], [bx, by]) {
   return Math.hypot(x - (ax + along * dx), y - (ay + along * dy))
 }
 
-// The arrow in points, where Notion's picture has its arrow: round-capped
+// The arrow in points: round-capped
 // strokes 9 points wide, the ink running from 42 points right of the app's
 // icon to 38 points left of the Applications folder's, 10 points below the
 // icons' places (the middle of an icon with its name), and an open head of
@@ -345,10 +344,10 @@ function markVolumeIcon(mount) {
 
 // Makes the compressed disk image `image` holding the app and a link to
 // Applications, its window laid out as above; `work` is a folder of the
-// packaging's own to work in. It is compressed with LZFSE (ULFO), as
-// Notion's is (read 2026-11-16), which opens on macOS 10.11 and later — the
+// packaging's own to work in. It is compressed with LZFSE (ULFO), which
+// opens on macOS 10.11 and later — the
 // app asks for 12 — and is smaller than zlib (UDZO): 165.9 MB rather than
-// 174.7 MB for a 289 MB app (measured 2026-11-16). A check
+// 174.7 MB for a 289 MB app. A check
 // (package-desktop.mjs --check) makes no image: it lays the window out in the
 // folder itself.
 export function makeDiskImage(app, image, work, { check = false } = {}) {

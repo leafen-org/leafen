@@ -13,8 +13,8 @@ import (
 
 // An inline database's own lock is its block's "locked", as the app's
 // "데이터베이스 잠금" writes it; a full-page database locks with its page.
-// Notion's API and MCP show either as the database's lock (seen 2026-10-01:
-// a locked inline database reads is_locked true and fetches as "locked").
+// Notion's API and MCP show either as the database's lock:
+// a locked inline database reads is_locked true and fetches as "locked".
 
 type storedDatabaseBlock struct {
 	ParentID string `db:"parent_id"`
@@ -65,9 +65,9 @@ func databaseLockedFor(app core.App, principalID, ownerID string, container *cor
 
 // databaseDescriptionShowingAlone reports whether a database's write only
 // shows or hides its description. Its lock holds the description's words,
-// not whether they show, as Notion's (seen 2026-11-18 in Chrome, two tabs:
-// a locked database took no typed letter in its description and offered
-// "설명 숨기기", then "설명 표시", which held; no "설명 추가" without one).
+// not whether they show: a locked database takes no typed letter in its
+// description and offers "설명 숨기기", then "설명 표시", which holds; no
+// "설명 추가" without one.
 func databaseDescriptionShowingAlone(source *graphDataSource) bool {
 	if source == nil || source.DescriptionHidden == nil || !source.TitleOmitted {
 		return false

@@ -14,7 +14,7 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// Someone a database in a page is shared with to edit, as Notion's
+// Someone a database in a page is shared with to edit
 // (database_share_access.go), edits it alone: its rows and their values, its
 // properties and its own sources, its views, the links its timeline draws
 // and its lock. A change of theirs that touches anything else of the page — a
@@ -162,7 +162,7 @@ func graphMutationWithinDatabases(app core.App, pageID string, containers, struc
 		case graphOperationKindDeleteDependencyEdge:
 			ok = operation.DependencyEdgeDeletion != nil && shapedSources[operation.DependencyEdgeDeletion.DataSourceID]
 		case graphOperationKindUpsertBlock:
-			// Its lock is the database's own, as Notion's "데이터베이스 잠금" for one it is
+			// Its lock ("데이터베이스 잠금") is the database's own for one it is
 			// shared with to edit: its block takes that and nothing else of theirs.
 			if block := operation.Block; block != nil && slices.Contains(structural, block.ID) {
 				ok, err = databaseLockOnlyChange(app, pageID, *block)
@@ -210,14 +210,14 @@ func setOf(values []string) map[string]bool {
 	return set
 }
 
-// graphReaderEdits tells a reader whether the page's content would take
+// graphReaderEditsDatabases tells a reader whether the page's content would take
 // their edits now (pageAcceptsContentEdits), and marks, among the items read,
 // each database of the page they edit by its own shares where its content
 // isn't theirs to edit (editableAlone): someone the page is shared with to
-// read, or closed to, edits that database as Notion's, the page around it
+// read, or closed to, edits that database, the page around it
 // read only. One reading databases of a page alone edits its content where
 // each of them is shared with them to edit.
-func graphReaderEdits(app core.App, principalID, pageID string, only []string, items []graphReadItem) (bool, error) {
+func graphReaderEditsDatabases(app core.App, principalID, pageID string, only []string, items []graphReadItem) (bool, error) {
 	if len(only) == 0 {
 		if edits, err := pageAcceptsContentEdits(app, principalID, pageID); err != nil || edits {
 			return edits, err

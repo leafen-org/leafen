@@ -1,8 +1,7 @@
-/* "새 보기", as Notion's (seen 2026-11-09, floating or hung alike): 4px in, a
-   42px head — "←" 24px 10px in, the name 42px in, × 20px 12px from the end,
-   all 25px down — then 282px rows, their 20px icons 12px in (a view's 14px,
-   its name 46px), the source's name 14px under "+ 새 표 보기" and its views
-   9px under that. */
+/* "새 보기": 4px in, a 42px head — "←" 24px 10px in, the name 42px in, × 20px
+   12px from the end, all 25px down — then 282px rows, their 20px icons 12px
+   in (a view's 14px, its name 46px), the source's name 14px under "+ 새 표
+   보기" and its views 9px under that. */
 .panel {
   width: min(290px, calc(100vw - 2 * var(--popover-edge)));
   max-height: calc(100vh - 2 * var(--popover-edge));
@@ -28,7 +27,7 @@
 /* On its own page it hangs as the view settings do (dockedPanelColumn.module.css). */
 .panel[data-docked="true"] { position: fixed; z-index: 1001; inset-inline-end: 0; bottom: 0; width: min(291px, 100vw); max-height: none;
   border-inline-start: 1px solid var(--border-default); border-radius: 0; background: var(--bg-app); box-shadow: none; }
-/* "〈원본〉의 보기" keeps to one line, a long name ending in "…" (Notion's, seen 2026-11-06). */
+/* "〈원본〉의 보기" keeps to one line, a long name ending in "…". */
 .group { margin: 14px 0 9px; padding: 0 8px !important; overflow: hidden; color: var(--text-secondary); font-size: 12px; font-weight: 500;
   line-height: var(--menu-label-line-height); text-overflow: ellipsis; white-space: nowrap; }
 .more { width: 100%; height: 28px; padding: 0 8px; border-radius: 6px; color: var(--text-secondary); text-align: start; }

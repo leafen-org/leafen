@@ -205,8 +205,7 @@ export function placeNextFavorite(key: string, order: readonly string[]) {
 }
 
 /**
- * A favorite just added comes first among the reader's favorites, as Notion's
- * (seen 2026-11-06): a page's id, or a database's key (favoriteOrderKey);
+ * A favorite just added comes first among the reader's favorites: a page's id, or a database's key (favoriteOrderKey);
  * one a drop put among them stays where it was let go (placeNextFavorite).
  * The order keeps the latest ones only, so it stays a small part of the layout.
  */

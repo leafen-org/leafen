@@ -1,33 +1,25 @@
-/* A property's own card right under the property group on a database page,
-   as Notion's (seen 2026-12-06 at 1054 dpr 2 and on the A90's Chrome at 411,
-   "Add a property" to a files card's head): its head 20px under the group's
-   last line, as anything under the group stands — the group's 4px under its
-   lines and 16 more, the group's own space under it giving way (its list's
-   end margin, DatabaseRowPage.module.css). */
+/* A property's own card right under the property group on a database page:
+   its head 20px under the group's last line, as anything under the group
+   stands — the group's 4px under its lines and 16 more, the group's own
+   space under it giving way (its list's end margin,
+   DatabaseRowPage.module.css). */
 .group:has(+ .card) { --row-properties-end: 0px; }
 .group + .card > :global(dl) { margin-block-start: 16px; }
-/* "속성" over the group under a card over it: a 24px line, its words 3px
-   down, the first property 8px under it (Notion's, seen 2026-12-06 at 1440
-   dpr 2: its words 33 under a number card's ring, 29 over the first line). */
+/* "속성" over the group under a card over it: a 24px line, its words 3px down,
+   the first property 8px under it. */
 .group > [data-row-layout-properties-heading="card"] { margin-bottom: 8px; padding-block: 3px; }
 /* A property's card first under the title stands 24 under it, where the
-   group there stands 8, as Notion's (seen 2026-12-06 at 1440 dpr 2 in two
-   tabs and on the A90's Chrome at 411: a number's and a text's card over the
-   group): the title's own 8 and 16 more on a computer, all 24 on a phone,
-   whose title keeps none under it. */
+   group there stands 8: the title's own 8 and 16 more on a computer, all 24
+   on a phone, whose title keeps none under it. */
 .card[data-under-title] > :global(dl) { margin-block-start: 16px; }
 :global([data-phone="true"]) .card[data-under-title] > :global(dl) { margin-block-start: 24px; }
 /* A text's card ends 20 under its value, where a number's, a select's and a
-   file's end 24 (Notion's, seen 2026-12-06 at 1440 dpr 2 in two tabs, the
-   text's card over the group and over the discussion alike, and at 411). */
+   file's end 24. */
 .card[data-page-text-card] > :global(dl) { padding-block-end: 0; }
 /* On a phone, the discussion under a property's card starts 20 under the
-   card's value, where it stands 24 under the property group, as Notion's
-   (seen 2026-12-06 on the A90's Chrome at 411 in two tabs: a text card's
-   value ending at 566.6, the discussion at 586.6). */
+   card's value, where it stands 24 under the property group. */
 :global([data-phone="true"]) .card + :global([data-row-layout-module="comments"]) > :first-child { margin-top: 20px; }
 /* The discussion first on the page right under "세부 정보 보기" has no head, its first line 20 under the button (the
-   button's own 15 and 5), on a computer and a phone alike, as Notion's (seen 2026-12-06 at 1440 dpr 1: the button 216
-   to 244, the field at 264, no "토론"; on the A90 at 411 in its Chrome and its Android app: 20 under the button). */
+   button's own 15 and 5), on a computer and a phone alike. */
 :global([data-row-layout-module="comments"][data-under-details]) :global([data-row-page-comments-head]) { display: none; }
 :global([data-row-layout-module="comments"][data-under-details]) > :global([data-row-page-comments]) { margin-top: 5px; }

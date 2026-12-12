@@ -11,20 +11,22 @@ import { columnsOnly, pageHistoryPreviewRowsWithRemoved } from "./pageHistoryRow
 import { richTextParts, type RichTextParts } from "./richTextSummary";
 import type { PageUpdateProperty } from "./pageUpdateRecord";
 import { updateLineBare, updateLineWordless } from "./updateLineKinds";
+import { addedText, removedWords, type PageUpdateRemovedWords } from "./pageUpdateWords";
 
-// A page's updates, as Notion's updates tab lists them (seen 2026-09-30): a
-// burst of edits, by one person or several, is one update, which shows what
+// A page's updates, as the updates tab lists them: a burst of edits, by one
+// person or several, is one update, which shows what
 // the burst did against the page as it was before it: the title it gave, new
-// lines whole, new words in a changed line, and each line, box or sub-page
-// it deleted struck under "삭제됨" (seen 2026-11-13, as the workspace's
-// updates show them). Text only taken out of a line is not shown. Its first
+// lines whole, new words in a changed line after those it took out, struck
+// (lib/pageUpdateWords.ts), and each line, box or sub-page
+// it deleted struck under "삭제됨" (as the workspace's updates show them).
+// Text only taken out of a line shows so too. Its first
 // five things show, the title counted as one, and the rest fold under
 // "N개 항목 더 보기" (updates/UpdateChangesMore).
 // Edits made through an app's screen or an agent are a burst of their own,
 // named with it as the page's history names them, never one with edits made
 // by hand.
 
-/** Edits this close together are one update (Notion's split edits six minutes apart). */
+/** Edits this close together are one update. */
 export const PAGE_UPDATE_GAP_MS = 5 * 60_000;
 
 export type PageUpdate = {
@@ -37,16 +39,16 @@ export type PageUpdate = {
   /** Who made the update, the latest first. */
   actorIds: string[];
   /**
-   * The integrations that made it, named alone as Notion's updates name an
-   * integration's edit (seen 2026-11-06); their people are not among actorIds.
+   * The integrations that made it, named alone; their people are not among
+   * actorIds.
    */
   integrations?: string[];
   /** The app or agent its people made it through, as the page's history names it beside them. */
   through?: string;
   /**
    * A database page's update of its title and properties ("record") or of
-   * its body, apart, as Notion lists them (seen 2026-11-13: a row's values
-   * and title one update, a line written between them another).
+   * its body, apart (a row's values and title one update, a line written
+   * between them another).
    */
   part?: PageUpdatePart;
   /**
@@ -67,6 +69,9 @@ export const pageUpdateKey = (update: Pick<PageUpdate, "version" | "part">) =>
 const recordVersion = (version: PageHistoryVersion) => version.source === "metadata";
 /** The version where a page became a database's page, its values its making: listed in no update (pageHistoryVersionRowMade). */
 const rowMade = (version: PageHistoryVersion) => version.source === "row_made";
+/** A version restore is in no update: an update is edits, compared from just before its first (the restored page,
+ * after a restore) through its last. */
+const restoredVersion = (version: PageHistoryVersion) => version.source === "restore";
 
 /**
  * How much of a page's history the versions read hold: all ("whole"), the
@@ -87,8 +92,8 @@ export type PageUpdatesGrouped = {
 
 /**
  * Groups a page's versions, newest first, into updates. A page's making (its
- * first version) is one of them, compared with an empty page, as Notion lists
- * a page made with a title as edited (seen 2026-11-06); a later baseline,
+ * first version) is one of them, compared with an empty page, so a page made
+ * with a title is listed as edited; a later baseline,
  * where a page's history starts again, is compared against, not listed. An
  * update whose version before it is not read yet is left for the next page
  * of versions. A database page's record and body (`parts`) group apart, its
@@ -117,7 +122,7 @@ export function groupPageUpdates(
   if (read === "cut" && ordered[end]) waitingFrom = Math.max(waitingFrom ?? 0, ordered[end].createdAt);
   const updates: PageUpdate[] = [];
   for (const part of parts ? (["record", "body"] as const) : [undefined]) {
-    const indexes = [...ordered.keys()].slice(0, end).filter((index) => !rowMade(ordered[index]) && (!part
+    const indexes = [...ordered.keys()].slice(0, end).filter((index) => !rowMade(ordered[index]) && !restoredVersion(ordered[index]) && (!part
       || ordered[index].versionCursor === 0 || (part === "record") === recordVersion(ordered[index])));
     let at = 0;
     while (at < indexes.length) {
@@ -160,8 +165,8 @@ export function groupPageUpdates(
 }
 
 /**
- * A lock or unlock for everyone, an update of its own beside the edits, as
- * Notion lists them (seen 2026-11-10): never grouped, with no changes or
+ * A lock or unlock for everyone, an update of its own beside the edits:
+ * never grouped, with no changes or
  * version to open. Who made it is named as an edit's maker is.
  */
 export type PageLockUpdate = Pick<PageUpdate, "actorIds" | "integrations" | "through"> & { record: PageLockRecord };
@@ -200,7 +205,7 @@ export function pageUpdateEntries(
   return entries.sort((left, right) => right.at - left.at).slice(0, limit);
 }
 
-/** Whether an update changed anything shown: a page made empty lists no update (Notion, seen 2026-11-06). */
+/** Whether an update changed anything shown: a page made empty lists no update. */
 export function pageUpdateChanged(diff: PageUpdateDiff | undefined): boolean {
   return Boolean(diff && (diff.title || diff.lines.length || diff.properties?.length));
 }
@@ -219,13 +224,12 @@ export type PageUpdateLine = {
   depth: number;
   /**
    * The same three parts as the line's spans, so its equations, mentions and
-   * marks draw as in the page, as Notion's updates show them (seen
-   * 2026-10-04); none when the line's text has no spans to match.
+   * marks draw as in the page; none when the line's text has no spans to match.
    */
   spans?: { before: TextSpan[]; added: TextSpan[]; after: TextSpan[] };
   /**
-   * Its block's kind, which its line is drawn by as Notion's (seen
-   * 2026-11-13 and 2026-11-17, updates/UpdateLine): none for a line of text;
+   * Its block's kind, which its line is drawn by (updates/UpdateLine): none
+   * for a line of text;
    * an equation's words are its expression; a code block's language; a
    * to-do's whether it is done; a changed equation's expression before the
    * change; a deleted button's its workflow's steps.
@@ -237,12 +241,12 @@ export type PageUpdateLine = {
   steps?: number;
   /** A sub-page made or deleted, its words its name, drawn with a page's mark. */
   page?: true;
-};
+} & PageUpdateRemovedWords;
 
 export type PageUpdateDiff = {
   /** The title the update gave the page. */
   title?: string;
-  /** That title split around what the update added to it, as Notion marks the added words (seen 2026-11-06). */
+  /** That title split around what the update added to it, so the added words are marked. */
   titleParts?: { before: string; added: string; after: string };
   /** How many of the lines were made before the title, which goes after them. */
   titleAfter?: number;
@@ -260,7 +264,7 @@ export type PageUpdateItem = { line: PageUpdateLine } | { property: PageUpdatePr
 /**
  * An update's changed lines and its title in the order they were made, each
  * one item to fold (updates/UpdateChangesMore); a database page's record its
- * properties and then its title, as Notion's (seen 2026-11-13).
+ * properties and then its title.
  */
 export function pageUpdateItems(diff: PageUpdateDiff): PageUpdateItem[] {
   const lines: PageUpdateItem[] = [...diff.lines.map((line) => ({ line })), ...(diff.properties ?? []).map((property) => ({ property }))];
@@ -271,17 +275,7 @@ export function pageUpdateItems(diff: PageUpdateDiff): PageUpdateItem[] {
 
 type PageUpdateState = Pick<PageHistorySnapshotResponse, "title" | "blocks">;
 
-/** The part of a line's new text between what it kept at its start and its end. */
-export function addedText(previous: string, next: string) {
-  let start = 0;
-  while (start < previous.length && start < next.length && previous[start] === next[start]) start += 1;
-  let end = 0;
-  while (
-    end < previous.length - start && end < next.length - start
-    && previous[previous.length - 1 - end] === next[next.length - 1 - end]
-  ) end += 1;
-  return { before: next.slice(0, start), added: next.slice(start, next.length - end), after: next.slice(next.length - end) };
-}
+export { addedText } from "./pageUpdateWords";
 
 /** A block's words in its update's line: an equation's its expression. */
 function blockWords(block: PageUpdateState["blocks"][number]) {
@@ -303,7 +297,7 @@ function markedBlock(block: PageUpdateState["blocks"][number]): Pick<PageUpdateL
 /** A code block's and an equation's words are plain in their box; any other line's keep their marks. */
 const plainBlock = (block: PageUpdateState["blocks"][number]) => block.type === "code" || block.type === "equation";
 
-/** A deleted button's line: its name, boxed, and its workflow's steps (Notion's, seen 2026-11-17, two pages). */
+/** A deleted button's line: its name, boxed, and its workflow's steps. */
 function deletedButton(block: PageUpdateState["blocks"][number]) {
   const label = typeof block.content.label === "string" ? block.content.label.trim() : "";
   const document = block.content.buttonActionDocument as { actions?: unknown } | undefined;
@@ -315,10 +309,14 @@ const pageBlock = (block: PageUpdateState["blocks"][number]) => block.type === "
 
 /** A line's spans cut at its parts, where its text has spans to match. */
 function withSpans(block: PageUpdateState["blocks"][number], parts: RichTextParts<string>) {
-  const rich = Array.isArray(block.content.rich) ? block.content.rich as TextSpan[] : [];
-  const spans = richTextParts(rich, block.plainText, parts);
+  const { rich, plainText } = richOf(block);
+  const spans = richTextParts(rich, plainText, parts);
   return spans ? { spans } : {};
 }
+
+/** A block's spans and its words as they stand, untrimmed. */
+const richOf = (block: PageUpdateState["blocks"][number]) =>
+  ({ rich: Array.isArray(block.content.rich) ? block.content.rich as TextSpan[] : [], plainText: block.plainText });
 
 /**
  * When an update's title and each of its lines were first changed in it
@@ -367,10 +365,10 @@ export function pageUpdateMadeAt(changes: readonly PageHistoryChange[], typed: (
 
 /**
  * What an update added: the title it gave the page and its new and changed
- * lines, all in the order they were made, as Notion lists them (seen
- * 2026-11-13: a line, then the title, then another line, and a line written
- * last last even above one written before it; a new line typed before words
- * added to a line above it, first) — in the page's order, title first, where
+ * lines, all in the order they were made (a line, then the title, then
+ * another line, and a line written last last even above one written before
+ * it; a new line typed before words added to a line above it, first) — in
+ * the page's order, title first, where
  * the order is not known.
  */
 export function pageUpdateDiff(
@@ -418,10 +416,10 @@ export function pageUpdateDiff(
     }
     const was = blockWords(earlier);
     const parts = addedText(was, text);
-    // An equation struck where it lost words shows any change of it.
-    if (block.type === "equation" ? text && text !== was : parts.added.trim()) {
-      lines.push({ blockId: block.id, change: "changed", ...parts, depth, ...marked,
-        ...(block.type === "equation" ? { was } : spansOf(parts)) });
+    const taken: PageUpdateRemovedWords = block.type === "equation" ? {} : removedWords(was, parts, plainBlock(earlier) ? undefined : richOf(earlier));
+    // An equation struck where it lost words shows any change of it; a line, words put in or taken out.
+    if (block.type === "equation" ? text && text !== was : parts.added.trim() || taken.removed?.trim()) {
+      lines.push({ blockId: block.id, change: "changed", ...parts, depth, ...marked, ...(block.type === "equation" ? { was } : { ...spansOf(parts), ...taken }) });
     }
   }
   // A new line where it was made, which a paste does in the page's order.
@@ -430,8 +428,8 @@ export function pageUpdateDiff(
   const first = (blockId: string) => Math.min(madeAt?.blocks.get(blockId) ?? -Infinity, madeLine.get(blockId) ?? Infinity);
   // A block made around lines made before it — a line turned into a callout
   // or a synced block, made as a new block holding the line it was — goes
-  // right before the first of them, as Notion's line turned into one is that
-  // line (workspace_activity_change_order.go).
+  // right before the first of them, a line turned into one being that line
+  // (workspace_activity_change_order.go).
   const children = new Map<string, string[]>(), keys = new Map<string, number>();
   for (const block of after.blocks) {
     const held = children.get(block.parentId);
@@ -461,7 +459,7 @@ export function pageUpdateDiff(
   };
 }
 
-/** Who made an update, the reader first as Notion names them, then the others by name. */
+/** Who made an update, the reader first, then the others by name. */
 export function pageUpdateActors(
   actorIds: readonly string[],
   profiles: ReadonlyMap<string, PageHistoryActorProfile>,

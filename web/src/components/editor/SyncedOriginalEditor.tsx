@@ -19,11 +19,11 @@ const noStatus = () => {};
 /**
  * A copy of a synced block on another page edits its original's content in
  * place, with the page editor of the original's page and under that page's
- * permission, as Notion edits a synced block from every page it is in.
+ * permission, as a synced block is edited from every page it is in.
  * Blocks move by keys across the copy's edge between the two pages
  * (syncedCopyMove).
  */
-export function SyncedOriginalEditor({ session, pageId, blockId, workspaceId, readOnly, copy, wholePage = false }: {
+export function SyncedOriginalEditor({ session, pageId, blockId, workspaceId, readOnly, copy, wholePage = false, onOriginalMissing }: {
   session: Session;
   /** The original's page. */
   pageId: string;
@@ -39,6 +39,8 @@ export function SyncedOriginalEditor({ session, pageId, blockId, workspaceId, re
   readOnly: boolean;
   /** The copy that shows it, and the copy's page as its editor has it. */
   copy?: { blockId: string; page(): NativeEditorGraphAdapter };
+  /** Its page, read, shows no such block: the copy asks where its original went (gone, or on another page). */
+  onOriginalMissing?: () => void;
 }) {
   const product = useProductPages() ?? noPages;
   const trail = useContext(SyncedOriginalTrail);
@@ -78,6 +80,10 @@ export function SyncedOriginalEditor({ session, pageId, blockId, workspaceId, re
   useEffect(() => copyPageId && copyId ? registerSyncedOriginalShown(copyPageId, copyId, () => side.current!) : undefined, [copyId, copyPageId]);
   const moveContext = body.editorBridge && copy ? { ...body.editorBridge.moveContext, syncedCopy: copy } : body.editorBridge?.moveContext;
   const missing = !body.graphLoading && (wholePage ? body.graphUnavailable || graph.blocks.length === 0 : !showsOriginal.current);
+  const notOnPage = missing && !wholePage && !readFailed && !body.graphUnavailable && !body.graphDenied;
+  const askWhere = useRef(onOriginalMissing);
+  askWhere.current = onOriginalMissing;
+  useEffect(() => { if (notOnPage) askWhere.current?.(); }, [notOnPage]);
   // The server's answer to the original's own read that it isn't the reader's says so at once; a read that failed otherwise asks.
   const asked = useSyncedOriginalDenied(session, pageId, missing && readFailed && !body.graphDenied);
   if (missing && body.graphDenied || asked) return <SyncedNoAccess session={session} pageId={pageId} />;

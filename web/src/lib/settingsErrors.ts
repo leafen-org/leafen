@@ -4,6 +4,7 @@ import { logProductError } from "@/lib/safeErrorLog";
 import { enterpriseDLPErrorCodes } from "@/enterpriseDLPWire.generated";
 import { nativeNotionImportErrorCodes } from "@/notionImportWire.generated";
 import { databaseAutomationErrorCodes } from "@/databaseAutomationWire.generated";
+import { organizationErrorCodes } from "@/organizationWire.generated";
 import { limitWithWait } from "./retryWait";
 import { isRefusedForNow } from "./serverBusy";
 import { isUncertainWrite } from "./uncertainWrites";
@@ -45,6 +46,9 @@ const KNOWN_BACKEND_ERROR_KEYS: Record<string, string> = {
 // Error codes whose reason the reader should see in their own words.
 const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   LEAFEN_MCP_CONNECTION_CAPACITY: "mcpConnectionsFull",
+  // An organization group's name another of its groups has, a SCIM one too, and a workspace group's another of its groups has.
+  LEAFEN_ORGANIZATION_SETTINGS_GROUP_CONFLICT: "groupNameTaken",
+  LEAFEN_WORKSPACE_GROUP_NAME_TAKEN: "groupNameTaken",
   // An organization that asks for a password and 2-step verification makes no device code: said, not "couldn't finish".
   LEAFEN_DEVICE_SIGN_IN_RESTRICTED: "deviceSignInRestricted",
   LEAFEN_MCP_CONNECTION_CODE_CAPACITY: "mcpConnectionCodesFull",
@@ -76,8 +80,15 @@ const KNOWN_BACKEND_ERROR_CODES: Record<string, string> = {
   // A Notion move of what a move already brought says to run that one again,
   // not that it failed (2026-11-26: a second move made every page twice).
   [nativeNotionImportErrorCodes.migrationMovedBefore]: "notionMigrationMovedBefore",
+  // A domain add that changed nothing says why: the organization has it already, or it is no domain name.
+  [organizationErrorCodes.settingsDomainConflict]: "organizationDomainAdded",
+  [organizationErrorCodes.settingsDomainInvalid]: "organizationDomainInvalid",
   // An automation with an email step on a server whose mail isn't set up says what to do, not that it failed.
   [databaseAutomationErrorCodes.emailOff]: "automationEmailOff",
+  // Who is an administrator, and the owner's own account, are the server owner's (internal/app/administrator_account_role.go).
+  LEAFEN_ADMINISTRATOR_SERVER_OWNER_ONLY: "serverOwnerOnly",
+  LEAFEN_ADMINISTRATOR_ACCOUNT_SERVER_OWNER: "serverOwnerAccount",
+  LEAFEN_ADMINISTRATOR_SERVER_OWNER_NEEDS_ADMINISTRATOR: "serverOwnerNeedsAdministrator",
 };
 
 // A failure's fields are read as the product's error presentation reads them
@@ -238,8 +249,7 @@ export function userFailureText(
 
 /**
  * A failure for a toast, or null when the server didn't answer: the page's
- * connection bar says so once, as Notion's offline mark does, rather than a
- * toast for each request.
+ * connection bar says so once, rather than a toast for each request.
  */
 /**
  * Why the organization's DLP policy refused a write (a comment, a file, an

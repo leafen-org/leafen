@@ -15,18 +15,31 @@ export type ShareLinkedPrincipal = { principalType: PublicMutationPrincipalType;
 
 const shareable = (principal: ShareLinkedPrincipal) => principal.principalType === "user" || principal.principalType === "email";
 
+// The people one request asks about (page_share_linked_closed.go); a share to more asks in turns.
+const PEOPLE_AT_ONCE = 20;
+
 /**
  * The pages page `pageId` links to that one of the people it was just shared
  * with can't open and the sharer may share (the server's
- * page_share_linked_closed.go); none for a share to a group or the workspace.
+ * page_share_linked_closed.go), every window of the page's links read; none
+ * for a share to a group or the workspace.
  */
 export async function readShareLinkedClosed(session: Session, pageId: string, principals: readonly ShareLinkedPrincipal[], signal?: AbortSignal) {
   const asked = principals.filter(shareable);
-  if (!asked.length) return [];
-  const query = asked.map((principal) => `principal=${encodeURIComponent(`${principal.principalType}:${principal.principalId}`)}`).join("&");
-  const answer = await request<{ pages: ShareLinkedClosedPage[] }>(`/pages/${encodeURIComponent(pageId)}/share-linked-closed?${query}`,
-    { signal }, session);
-  return answer.pages ?? [];
+  const found = new Map<string, ShareLinkedClosedPage>();
+  for (let start = 0; start < asked.length; start += PEOPLE_AT_ONCE) {
+    const people = asked.slice(start, start + PEOPLE_AT_ONCE)
+      .map((principal) => `principal=${encodeURIComponent(`${principal.principalType}:${principal.principalId}`)}`).join("&");
+    let cursor = "";
+    do {
+      const answer = await request<{ pages?: ShareLinkedClosedPage[]; nextCursor?: string }>(
+        `/pages/${encodeURIComponent(pageId)}/share-linked-closed?${people}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,
+        { signal }, session);
+      for (const page of answer.pages ?? []) if (!found.has(page.id)) found.set(page.id, page);
+      cursor = answer.nextCursor ?? "";
+    } while (cursor);
+  }
+  return [...found.values()];
 }
 
 /**

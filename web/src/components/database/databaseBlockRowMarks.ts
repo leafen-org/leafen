@@ -5,14 +5,11 @@ import { useEffect, useRef, type PointerEvent, type RefObject } from "react";
  * "+ ⋮⋮" (EditorBlockHandles.module.css): what the pointer is on
  * (`data-database-pointed` — "tool", a tool button or link of its toolbar;
  * "empty-row", an empty table's first line). A tool button, link or view tab
- * the keyboard reached tells nothing: Notion's shows only its ring there, no
- * "+ ⋮⋮" (measured 2026-11-15 in Chrome 1440 after the key only — 필터 to
- * 정렬 by Tab, 설정 back by Escape, a view tab by ⇧Tab, "+ 새 보기 추가" by Tab). The
- * row's rules read these rather than look into the database with :has(),
- * which made the browser go through its whole table at every change in it
- * (2026-11-15: some 12,000 elements for a table of 30 rows by 40 properties,
- * 6.5 ms a focus move). A database outside the editor (its own page, a peek)
- * has no such row and tells nothing.
+ * the keyboard reached tells nothing: only its ring shows there, no
+ * "+ ⋮⋮". The row's rules read these rather than look into the database with
+ * :has, which made the browser go through its whole table at every change in
+ * it. A database outside the editor (its own page, a peek) has no such row
+ * and tells nothing.
  */
 type Mark = "pointed";
 const KEY: Record<Mark, "databasePointed"> = { pointed: "databasePointed" };

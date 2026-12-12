@@ -45,19 +45,18 @@ function blockTree(blocks: readonly DatabaseRowPageBodyBlock[]): Node[] {
 }
 
 /**
- * A feed post's body, as Notion's feed draws it (seen 2026-10-04): the page's
- * first blocks in their order with what is inside them under them — a toggle
- * open or shut as its page holds it (FeedPostToggle) — its sub-pages as links
- * and its databases as their tables, read-only; one of several sources under
- * its tabs, named by the chosen tab's source (seen 2026-11-30). A post's
- * databases are live where `liveDatabase` draws them (FeedPostDatabase),
- * their tables as read standing in meanwhile.
+ * A feed post's body: the page's first blocks in their order with what is
+ * inside them under them — a toggle open or shut as its page holds it
+ * (FeedPostToggle) — its sub-pages as links and its databases as their
+ * tables, read-only; one of several sources under its tabs, named by the
+ * chosen tab's source. A post's databases are live where `liveDatabase` draws
+ * them (FeedPostDatabase), their tables as read standing in meanwhile.
  */
 export function FeedPostBlocks({ blocks, databases, look = "feed", saveToggle, liveDatabase }: {
   blocks: readonly DatabaseRowPageBodyBlock[];
   /** The page's databases, by their block, as far as they were read. */
   databases: ReadonlyMap<string, PageHistoryDatabase>;
-  /** "card" draws a card's "페이지 콘텐츠": its first block without what is inside it, a toggle shut (Notion's ▶, seen 2026-11-17). */
+  /** "card" draws a card's "페이지 콘텐츠": its first block without what is inside it, a toggle shut. */
   look?: PostBlocksLook;
   /** Writes a toggle opened or shut in the post on its page (FeedPostToggle); none for a reader who can't. */
   saveToggle?: SaveToggle;
@@ -113,7 +112,7 @@ function PostBlock({ block, number, database, look, liveDatabase }: {
   const text = feedPostBlockText(block);
   const card = look === "card";
   const styles: Partial<Record<string, string>> = card ? cardStyles : feedStyles;
-  // A card's toggle heading draws its caret shut, as its toggle does (Notion's, seen 2026-11-17).
+  // A card's toggle heading draws its caret shut, as its toggle does.
   const caret = card && block.type.startsWith("toggle_heading_")
     ? <span className={cardStyles.headingCaret} aria-hidden="true"><CaretRightFill /></span> : null;
   switch (block.type) {
@@ -182,8 +181,8 @@ function PostBlock({ block, number, database, look, liveDatabase }: {
 /**
  * An image block, its file read as the page reads it (useMediaBlockUrl): an
  * uploaded picture by its file's ID, a linked one by its address. One that
- * couldn't be loaded shows the page's failure state, as Notion's feed does
- * (seen 2026-10-21), which a card's preview leaves blank.
+ * couldn't be loaded shows the page's failure state, which a card's preview
+ * leaves blank.
  */
 function PostImage({ fileId, url }: { fileId: string; url: string }) {
   const address = fileId ? nativeWorkspaceFileLocator(fileId) : url;

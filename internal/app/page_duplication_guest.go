@@ -21,8 +21,7 @@ import (
 //
 // A guest copies a page shared with them only within its workspace — beside
 // it, under a page they may edit — never into another workspace, a workspace
-// of their own included: Notion's guest menus no longer offer "페이지 복제 ›"
-// (seen 2026-11-29 in Chrome, two tabs at different times each: a page's "⋯"
+// of their own included: their menus offer no "페이지 복제 ›" (a page's "⋯"
 // given edit or full access, and a sidebar row's, the page topping what is
 // shared with them and a page under one they edit), and as with copying a page's
 // contents and exporting it, the page stays with the workspace that shares
@@ -32,11 +31,10 @@ import (
 // makes it (public_page_duplicate.go, page_duplication_site_reader.go).
 
 // A guest who may edit the page above a page shared with them duplicates it
-// beside it, as Notion's "복제" does (seen 2026-11-16, a guest editing both:
-// "〈page〉 (1)" right after it under the same page, open as that page is,
-// without its sub-page shared only with others). Where they only read the
-// page above, or the page tops what is shared with them, Notion's menu has
-// no "복제", and the server refuses such a copy.
+// beside it with "복제" ("〈page〉 (1)" right after it under the same page,
+// open as that page is, without its sub-page shared only with others).
+// Where they only read the page above, or the page tops what is shared
+// with them, the menu has no "복제", and the server refuses such a copy.
 
 // pageDuplicationSourceWorkspace is the workspace a copy reads its page in:
 // one the person writes, or, for a guest's copy beside the page under a page

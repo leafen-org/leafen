@@ -4,6 +4,8 @@
   "addRelationFirst": "Önce bir ilişki özelliği ekleyin",
   "choose": "Seçin",
   "calculate": "Hesapla",
+  "rollupTargetTypeChangedBand": "Topladığı özelliğin türü değişti. Düzeltmek için o özelliği yeniden seçin.",
+  "rollupTargetTypeChangedTip": "Topladığı özelliğin türü değişti. Düzeltmek için özelliği düzenleyin.",
   "cancelRelationCreation": "İlişki oluşturmayı iptal et",
   "defaultOptionName": "Seçenek",
   "formula": "Formül",

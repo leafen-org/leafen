@@ -2,15 +2,15 @@ import { createContext } from "react";
 import type { GraphViewType } from "@/contentGraph";
 import { NOTION_2023_VIEW_TYPES } from "./databaseViewShared";
 
-// A wiki's "새 보기" offers no form (Notion's, seen 2026-11-11).
+// A wiki's "새 보기" offers no form.
 export const WIKI_ADD_VIEW_TYPES: GraphViewType[] = NOTION_2023_VIEW_TYPES.map(({ type }) => type).filter((type) => type !== "form");
 
 /** What the wiki's Home asked of its database's views before they showed. */
 export type WikiViewsRequest = { create: GraphViewType } | { viewId: string; action: string };
 
 /**
- * A wiki's database block shows the wiki's views, as Notion's (seen
- * 2026-11-11): one picker on its toolbar's row, the wiki's Home in it at its place.
+ * A wiki's database block shows the wiki's views: one picker on its toolbar's row,
+ * the wiki's Home in it at its place.
  */
 export type WikiViews = {
   homeLabel: string;

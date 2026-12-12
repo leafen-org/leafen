@@ -1,7 +1,6 @@
-/* An open thread's reply box, as Notion's (seen 2026-09-30; its face measured
-   2026-10-28): one line under the thread that grows as it is typed in, no
+/* An open thread's reply box: one line under the thread that grows as it is typed in, no
    frame until focused — then a 1px blue ring, none in a window under a block
-   or a value (seen 2026-11-12) — its words in line with the thread's, with
+   or a value — its words in line with the thread's, with
    mention and send at its end (CommentTools). */
 .box {
   margin-inline-start: -4px;
@@ -33,8 +32,7 @@
 }
 
 /* Its files 8 under the words' 24px line, at the words' start: 1 past the
-   row's 3, then their own 4 for the "×" (Notion's, seen 2026-12-02 at 1440:
-   a reply's and a new comment's pictures 32 under their line's top). */
+   row's 3, then their own 4 for the "×". */
 .box [data-comment-pending-attachments] {
   padding: 1px 4px 0;
 }
@@ -45,9 +43,8 @@
 
 /* Its box runs 2.5px round its words, their 20px line 2 under its top, 27
    high, and ends 8.5px before the tools, the words 11px short of the 📎, as a
-   new comment's (CommentsPanel .commentField) and Notion's reply box in a
-   value's thread, under a page's title and on a margin card (seen 2026-12-03
-   in Chrome at 1440, dpr 1, two tabs; the words' place seen 2026-11-12). It
+   new comment's (CommentsPanel .commentField) and a reply box in a
+   value's thread, under a page's title and on a margin card. It
    stands out of its row by those 2.5 and 3, the words and the row where they
    were. */
 .field {
@@ -64,7 +61,7 @@
 }
 
 /* Its buttons show while it has focus or words, or its thread is the one
-   chosen, as Notion's (seen 2026-10-28, 2026-11-12). The box takes the state
+   chosen. The box takes the state
    its buttons read: a focus state over ":not(:first-child)" restyled the
    whole page at each focus move (2026-11-12: about 60 ms a move). */
 .box[data-empty="true"]:not([data-tools-shown="true"]):not(:focus-within) {
@@ -77,8 +74,8 @@
 /* A thread's own box under a page's title takes no ring, as the field under
    the threads; on a phone its tools go on a line under the field once it is
    pressed or written in — 📎 and a 26px send 16px apart at its end, no "@",
-   1.5px under the field and 3px over the box's foot — as that field's
-   (Notion's, seen 2026-11-25 on a Galaxy A90's Chrome at 411). */
+   1.5px under the field and 3px over the box's foot — as that field's.
+   */
 .box[data-under-title="true"]:focus-within {
   box-shadow: none;
 }

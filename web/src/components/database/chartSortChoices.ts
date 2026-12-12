@@ -3,8 +3,8 @@ import { chartDateAxis, chartFormulaValueType } from "./chartGroupingConfigurati
 
 /**
  * How a chart's sort menus offer and name an axis property's own order, by
- * its kind, as Notion's do on the X axis, a donut's data and the stacked
- * groups alike (seen 2026-11-12 over every kind a chart groups by):
+ * its kind, on the X axis, a donut's data and the stacked
+ * groups alike:
  * - an option's (select, multi-select, status): "수동 · 〈속성〉 오름차순 · 내림차순";
  * - a text's (title, text, URL, email, phone, relation, created or edited by,
  *   a formula's text): "수동 · 〈속성〉 A → Z · Z → A";
@@ -58,11 +58,9 @@ export function chartOfferedSort<T extends string>(sort: T, offered: readonly T[
 
 /**
  * The X axis's (or a donut's) sort its settings name and ✓: the chart's own
- * where one is kept and its menu lists it, none where the menu lists it not —
- * a "manual" given along numbers or dates, an "x_ascending" along a person, a
- * "y_ascending" along dates (Notion's, seen 2026-12-08 in Chrome at 1440 dpr 1,
- * two tabs, through its views API: by bars, sideways bars, line and donut alike,
- * "정렬 기준" with no value and no row ✓) — else the one drawn, as offered.
+ * where one is kept and its menu lists it, none where the menu lists it not — a
+ * "manual" given along numbers or dates, an "x_ascending" along a person, a
+ * "y_ascending" along dates — else the one drawn, as offered.
  */
 export function chartShownAxisSort<T extends string>(sort: T, kept: boolean, offered: readonly T[], own: { manual: T; ascending: T; descending: T }) {
   if (kept) return offered.includes(sort) ? sort : undefined;

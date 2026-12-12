@@ -10,8 +10,7 @@ import (
 // are 10, "-1.5.round()" -1, "-10.add(1)" -9); before anything else a
 // method is called first and the minus taken of what it gives
 // ("-prop("Price").abs()" and "-(1 + 2).abs()" are -3, "-(-(10)).abs()"
-// -10), as Notion reads them (seen 2026-11-28 through its API and in its
-// editor). The web editor reads them the same (formulaAst.ts).
+// -10). The web editor reads them the same (formulaAst.ts).
 
 // signedNumber reads, right after a minus, a number it is the sign of with
 // the methods called on it; signed is false where the minus is read as an
@@ -68,8 +67,7 @@ func (syntax *databaseFormulaSyntax) methods(node *databaseFormulaNode) (*databa
 }
 
 // databaseFormulaWrittenNumber is a number written in a formula; one past the
-// largest is Infinity, as JavaScript reads it (Notion's: 1e309, seen
-// 2026-11-14).
+// largest is Infinity, as JavaScript reads it (1e309).
 func databaseFormulaWrittenNumber(written string) (*databaseFormulaNode, error) {
 	number, err := strconv.ParseFloat(databaseFormulaNumberLiteral(written), 64)
 	if err != nil && !errors.Is(err, strconv.ErrRange) {

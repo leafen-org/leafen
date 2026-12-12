@@ -10,7 +10,7 @@ import { readCivilDate } from "@/lib/nativeDate";
 import { NativeDateCalendar } from "@/lib/nativeDateCalendar";
 import type { AutomationAction, AutomationValueExpression, EditPropertyAutomationAction } from "@/lib/types";
 import { pickInRange, rangeCalendarMarks, shownCalendarDays, type DateRangeEnd } from "@/components/database/dateRangeCalendar";
-import { dateKey, formatDateDraft, formatTime12, formatTimeDraft, parseDate, parseDateDraftIn, parseTimeDraft, storedTimeZone, writtenDateRange } from "@/components/database/dateUtils";
+import { dateKey, formatDateDraft, formatTime12, formatTimeDraft, parseDate, parseDateDraftIn, parseTimeDraft, rangeArrow, storedTimeZone, writtenDateRange } from "@/components/database/dateUtils";
 import { DateDraftInput, DateSwitchRow } from "@/components/database/PropertyDateEditorOptions";
 import { refusedText } from "@/components/database/DateDraftTip";
 import { DateEditorSheet } from "@/components/database/DateEditorFrame";
@@ -23,7 +23,7 @@ import { AutomationValuePopover } from "./AutomationValuePopover";
 import type { AutomationFormulaOpen } from "./AutomationWordsField";
 import styles from "./AutomationDateValue.module.css";
 
-// The two values a run gives, Notion's first two lines (seen 2026-11-10).
+// The two values a run gives, the first two lines.
 const RUN_VALUES = [
   { kind: "execution_time", label: "databaseView:messageNames.executionTime" },
   { kind: "execution_date", label: "databaseView:messageNames.executionDate" },
@@ -36,8 +36,7 @@ export function automationDateValueSet(value: AutomationValueExpression) {
 }
 
 /**
- * A written date as an automation's card says it, as Notion's (seen
- * 2026-11-10): "11월 12일", its year when not this year's ("2027년 1월 15일"),
+ * A written date as an automation's card says it: "11월 12일", its year when not this year's ("2027년 1월 15일"),
  * its time after it ("11월 10일 오후 1:00"), an end after "→" ("2027년 1월
  * 15일 → 1월 20일", its year when not the start's).
  */
@@ -52,12 +51,11 @@ export function automationDateText(value: unknown) {
   };
   const shown = part(start, new Date().getFullYear());
   if (!shown || !end || end === start) return shown;
-  return `${shown} → ${part(end, parseDate(start.slice(0, 10))?.getFullYear() ?? new Date().getFullYear())}`;
+  return `${shown} ${rangeArrow()} ${part(end, parseDate(start.slice(0, 10))?.getFullYear() ?? new Date().getFullYear())}`;
 }
 
 /**
- * A date's value as its card and its line show it (Notion's, seen
- * 2026-11-10): a run's time or day blue with its calendar, a day written on
+ * A date's value as its card and its line show it: a run's time or day blue with its calendar, a day written on
  * grey ("11월 12일"); null for anything else.
  */
 export function AutomationDateChip({ value }: { value: AutomationValueExpression }) {
@@ -69,7 +67,7 @@ export function AutomationDateChip({ value }: { value: AutomationValueExpression
 }
 
 /**
- * What a date property is set to, as Notion's list (seen 2026-11-10): under
+ * What a date property is set to: under
  * its head "자동 실행된 시간" and "자동 실행된 날짜", the one chosen checked,
  * each closing it as it is chosen; a line, "날짜 선택 ›", which opens the
  * days, and "Σ 사용자 지정 수식 작성 ›"; once a value is set a line and
@@ -81,7 +79,7 @@ export function AutomationDateValue({ action, head, formulaRow, onChange, onDone
   action: EditPropertyAutomationAction;
   /** The value's head ("← 날짜 속성 설정: 완료"), over the list but not over the days. */
   head?: ReactNode;
-  /** "Σ 사용자 지정 수식 작성 ›", where Notion's list has it. */
+  /** "Σ 사용자 지정 수식 작성 ›", where the list has it. */
   formulaRow?: ReactNode;
   onChange(action: AutomationAction): void;
   onDone(): void;
@@ -141,7 +139,7 @@ export function AutomationDateValue({ action, head, formulaRow, onChange, onDone
  * A date's value where a line holds it, as a page added or edited: what it
  * is set to in a field as wide as its column that opens the list
  * (AutomationDateValue) under it, headed "속성 설정", "Σ" among it where the
- * line takes a formula (Notion's, seen 2026-11-10 on a page added).
+ * line takes a formula.
  */
 export function AutomationDateField({ action, label, onFormula, onChange }: {
   action: EditPropertyAutomationAction; label: string; onFormula?: AutomationFormulaOpen; onChange(action: AutomationAction): void;
@@ -172,7 +170,7 @@ const dayOf = (part: string) => part.slice(0, 10);
 const timeOf = (part: string) => part.length > 10 ? part.slice(11, 16) : "";
 
 /**
- * "날짜 선택"'s days, as Notion's (seen 2026-11-10), its date editor's: the
+ * "날짜 선택"'s days, its date editor's: the
  * day typed over a calendar ("오늘", or "지금" with a time), "종료일" and "시간
  * 포함", and "삭제". A day picked sets it and stays open; with nothing set
  * it shows today, and a switch sets today (at the next whole hour, with a time).
@@ -207,8 +205,8 @@ function AutomationDatePicker({ value, sheet, onChange, onClear }: {
   };
   // A typed day or time replaces its end; one past the other end moves both.
   // An empty value's field shows today; left as it is (not Enter), the value
-  // stays empty, as Notion's (seen 2026-11-10: "날짜 선택" then "완료" clears). A touch screen's own
-  // picker gives its day or time at once (picked), as Notion's phone (seen 2026-11-15 on a Galaxy A90).
+  // stays empty. A touch screen's own
+  // picker gives its day or time at once (picked).
   // Typed text that reads as none stays, refused (DateDraftTip).
   const commit = (side: DateRangeEnd, asked: boolean, typedIn: "day" | "time", picked: { day?: string; time?: string } = {}) => {
     if (!asked && !start && side === "start" && drafts.start === drafted().start) return;
@@ -269,7 +267,7 @@ function AutomationDatePicker({ value, sheet, onChange, onClear }: {
     </div>
     <NativeDateCalendar value={anchor} focusedValue={focused ?? anchor ?? undefined} onFocusChange={setFocused}
       weekStart={weekStart} label={t("editDateProperty")} previousLabel={t("prevMonth")} nextLabel={t("nextMonth")}
-      classes={{ head: dateStyles.calendarHead, nav: dateSheet.calendarNav, weekdays: cellStyles.dateWeekdays, grid: cellStyles.dateGrid }}
+      classes={{ head: `${dateStyles.calendarHead} ${dateSheet.calendarHead}`, nav: dateSheet.calendarNav, weekdays: cellStyles.dateWeekdays, grid: cellStyles.dateGrid }}
       {...marks} onPick={(picked) => pick(picked.toString())}
       headerExtra={<button type="button" data-date-now onClick={() => {
         const now = new Date();

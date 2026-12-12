@@ -46,7 +46,7 @@ const PUBLIC_MENTION_ICON_TYPES = new Set(["emoji", "icon", "image", "custom_emo
 
 /**
  * A page mention: a link to the page, in the app or on the published page;
- * a mention of a block on it links to the page at the block, as Notion's.
+ * a mention of a block on it links to the page at the block.
  */
 export function pageMentionHtml(span: TextSpan, pageId: string, html: string, links?: RichtextPageLinks) {
   const blockId = safeMentionIdValue(span.blockId);
@@ -101,7 +101,7 @@ function keptTargetAttribute(span: TextSpan) {
 /**
  * A published page's mention its visitor can't open: "사용 권한 없음", a
  * link to the page's own address in the app when the server gave its id,
- * as Notion's leads where the page isn't found.
+ * where the app says it isn't found.
  * A database's or a data source's keeps what it names (keptTargetAttribute).
  */
 export function unavailableMentionHtml(span: TextSpan, html: string) {
@@ -114,7 +114,7 @@ export function unavailableMentionHtml(span: TextSpan, html: string) {
 
 /**
  * A data source's mention, the source's own (dataSourceMentionNames.ts): its
- * icon or the cylinder and its name, as Notion's (seen 2026-11-22); a press
+ * icon or the cylinder and its name; a press
  * opens its database at a view of it (textBlockMentionClicks.ts), its name
  * and icon read as it comes on screen (DataSourceMentionStyles.tsx). On a
  * published page, named as the server read it for the visitor, it links the
@@ -131,9 +131,9 @@ export function dataSourceMentionHtml(span: TextSpan, dataSourceId: string, html
 
 /**
  * A mention of a page or database nothing answers to: "찾을 수 없음" by its
- * kind's mark, as Notion draws one (seen 2026-11-09, 2026-11-22). A page's,
- * and a database's — which Notion keeps as its page's, so one of nothing it
- * draws as a page's — by a page's mark, a link to the page's own address,
+ * kind's mark. A page's, and a database's — kept as its page's, so one of
+ * nothing draws as a page's — by a page's mark, a link to the page's own
+ * address,
  * where the app says it isn't found; a data source's, kept by its address
  * (notion_markdown_kept_data_sources.go), by the cylinder, linking nowhere.
  * A database's and a data source's keep what they name (keptTargetAttribute).

@@ -323,10 +323,7 @@ func updateNotionImportTemplate(
 	if err != nil {
 		return err
 	}
-	name := strings.TrimSpace(template.Name)
-	if name == "" {
-		name = strings.TrimSpace(title)
-	}
+	name := notionImportTemplateName(template.Name, title)
 	icon, err := notionImportTemplateIcon(app, job.WorkspaceID, rowID)
 	if err != nil {
 		return err
@@ -353,6 +350,29 @@ func updateNotionImportTemplate(
 	// The sub-pages it made before, which the run passes by, keep their
 	// blocks (notion_import_template_sub_pages.go).
 	return requestChildPageBlockBackfill(app, job.WorkspaceID, template.Update)
+}
+
+// notionImportTemplateName is the name a template comes in by: the one the
+// API lists it by, else its page's title. One whose page has no title comes
+// in with none, as a template made with none here: the API lists it by its
+// English word for a page without a title, which would stand where the
+// screen says, in the reader's language, that it has none.
+func notionImportTemplateName(listed, title string) string {
+	name := strings.TrimSpace(listed)
+	if strings.TrimSpace(title) == "" && notionTemplateListedUntitled(name) {
+		return ""
+	}
+	if name == "" {
+		name = strings.TrimSpace(title)
+	}
+	return name
+}
+
+// notionTemplateListedUntitled is whether the API lists a template by its
+// word for a page with no title: then only the template's page tells whether
+// it has a name (notionImportTemplateName).
+func notionTemplateListedUntitled(listed string) bool {
+	return strings.TrimSpace(listed) == notionUntitledPageMentionTitle
 }
 
 // notionImportTemplateValues reads a template row's title and the values and
@@ -400,10 +420,7 @@ func createNotionImportTemplate(
 		return "", err
 	}
 	templateID := uuid.NewString()
-	name := strings.TrimSpace(template.Name)
-	if name == "" {
-		name = strings.TrimSpace(title)
-	}
+	name := notionImportTemplateName(template.Name, title)
 	icon, err := notionImportTemplateIcon(app, job.WorkspaceID, rowID)
 	if err != nil {
 		return "", err

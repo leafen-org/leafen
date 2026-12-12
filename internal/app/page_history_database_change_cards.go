@@ -8,9 +8,9 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A version's change to a database the page holds, as Notion's "버전의 모든
-// 변경 사항 보기" names it (seen 2026-10-01, a temporary page's inline
-// database): a renamed property is "속성을 변경함" with "Old → New" under it,
+// A version's change to a database the page holds, as "버전의 모든 변경 사항
+// 보기" names it: a renamed property is "속성을 변경함" with "Old → New"
+// under it,
 // and a view made is "Probe List 보기 생성함" with its kind under it, with
 // "데이터베이스 블록 블록을 편집했습니다" for its block at the same time. Any
 // other change to the data source, its properties or its views stays

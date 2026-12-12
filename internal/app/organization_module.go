@@ -194,29 +194,13 @@ type OrganizationManagedUserNotices interface {
 }
 
 // OrganizationSettingsDomains is the domains part of the organization's
-// settings: its list, and the actions that add, verify and remove domains.
+// settings: the verified domains of the SSO connections it takes the people
+// of, which the server's administrators keep.
 type OrganizationSettingsDomains interface {
 	Load(app core.App, organizationID, afterDomain string) ([]organizationSettingsDomain, string, bool, error)
-	// PrepareVerification looks the domain's TXT record up before the
-	// change: what it proves, or why it doesn't.
-	PrepareVerification(ctx context.Context, app core.App, organizationID, rawDomain string) (OrganizationDomainCheck, error)
-	Mutate(app core.App, organizationID string, input organizationSettingsMutationInput,
-		check OrganizationDomainCheck, now int64) (*organizationSettingsDomain, string, error)
 }
 
-// OrganizationDomainCheck is what looking a domain's TXT record up found:
-// the challenge it proves, or why not — no record there, a different value
-// (the first one found), or a lookup that failed. A check that proves
-// nothing is kept on the domain and answered, not refused (2026-10-16: the
-// button said nothing).
-type OrganizationDomainCheck struct {
-	Domain      string
-	Challenge   string
-	FailureCode string
-	Found       string
-}
-
-// The reasons a domain's check proves nothing.
+// The reasons a domain's check proves nothing (sso_domains.go, the module's).
 const (
 	OrganizationDomainRecordMissing  = "record_missing"
 	OrganizationDomainRecordMismatch = "record_mismatch"

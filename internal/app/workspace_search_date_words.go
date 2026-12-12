@@ -12,11 +12,10 @@ import (
 // Search keeps a date mention by its day in full in English, with its time
 // and the zone it was written with ("March 17, 2026", "March 17, 2026 2:30 PM
 // (GMT+9)", "April 2, 2026 → April 5, 2026"), whatever it was made with and
-// whoever reads it, as Notion's search finds and shows one (seen 2026-11-22:
-// its MCP search finds date pages by "March", by "17" and "2026" of
-// "2026-03-17", by "PM GMT", not by "3월"; its app's search line in a Korean
-// workspace reads "notion bodytimed November 5, 2026 9:40 AM (GMT+9)" and
-// finds it by "November"). A page's title, its lines, a sub-page's line and
+// whoever reads it: date pages are found by "March", by "17" and "2026" of
+// "2026-03-17", by "PM GMT", not by "3월", and a search line in a Korean
+// workspace reads "November 5, 2026 9:40 AM (GMT+9)" and is found by
+// "November". A page's title, its lines, a sub-page's line and
 // a database page's values and body say it so in the index, and a result's
 // line and an agent's highlight show it so (mcpDateMentionSearched).
 

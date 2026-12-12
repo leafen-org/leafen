@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { usePendingChoice } from "@/lib/pendingChoice";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
@@ -17,15 +17,14 @@ import roleStyles from "./TopBarSharePhoneRole.module.css";
 import { useMenuButtonTrigger } from "@/lib/menuButtonTrigger";
 
 /** A role in the share window's menus: one that gives access, or — for a
- * teamspace's owners or members — none, as Notion's "사용 권한 없음". */
+ * teamspace's owners or members — none. */
 export type ShareRoleChoice = PublicMutationRole | "none";
 
 const shareRoleRanks: readonly ShareRoleChoice[] = ["none", publicMutationRoles.view, publicMutationRoles.comment,
   publicMutationRoles.contentEdit, publicMutationRoles.edit, publicMutationRoles.fullAccess];
 
 /**
- * A database shared on its own offers content edit beside a page's roles, as Notion's database share window
- * (seen 2026-12-06): its rows and their values, not its views or properties (database_share_access.go).
+ * A database shared on its own offers content edit beside a page's roles: its rows and their values, not its views or properties (database_share_access.go).
  */
 export const DATABASE_SHARE_ROLES: ShareRoleChoice[] = [publicMutationRoles.fullAccess, publicMutationRoles.edit,
   publicMutationRoles.contentEdit, publicMutationRoles.comment, publicMutationRoles.view];
@@ -42,7 +41,7 @@ export function sharePermissionLabel(role: ShareRoleChoice, t: ReturnType<typeof
   return t("topBar:canView");
 }
 
-/** The line under a role in its menu, as Notion's (seen 2026-10-06). */
+/** The line under a role in its menu. */
 export function sharePermissionDescription(role: ShareRoleChoice, t: ReturnType<typeof useTranslation>["t"]) {
   if (role === publicMutationRoles.fullAccess) return t("topBar:fullAccessDescription");
   if (role === publicMutationRoles.edit) return t("topBar:canEditDescription");
@@ -53,12 +52,11 @@ export function sharePermissionDescription(role: ShareRoleChoice, t: ReturnType<
 
 /**
  * The role an invite starts at, in the share window, in "초대와 멘션" and in a
- * new guest invite link (Leafen's own, TopBarShareGuestLinks): read, where
- * Notion's invites start at full access — narrow first, so a role wider than
- * read is always one the inviter picked. As Notion's, a window keeps the role
+ * new guest invite link (Leafen's own, TopBarShareGuestLinks): read —
+ * narrow first, so a role wider than
+ * read is always one the inviter picked. A window keeps the role
  * picked for the next address typed in it, and one opened anew starts here
- * again (seen 2026-11-14 and 2026-12-05, page and row page, a member's and an
- * outside address alike).
+ * again.
  */
 export const inviteStartRole = publicMutationRoles.view satisfies PublicMutationRole;
 
@@ -81,8 +79,7 @@ export function TopBarSharePermissionPicker({ value, disabled, invite = false, l
   layout?: SharePermissionLayout;
   /**
    * Where the role comes from: the menu heads with "현재 사용 권한", the role
-   * and this under it, as Notion's every person's menu (seen 2026-10-28:
-   * "〈page〉 사용자 사용 권한 권한에 따라"; a page above's, 2026-10-11).
+   * and this under it.
    */
   current?: ReactNode;
   /** The role the head names, where a group gives more than this share (value) does. */
@@ -91,27 +88,26 @@ export function TopBarSharePermissionPicker({ value, disabled, invite = false, l
   held?: boolean;
   /** The roles offered, and what the last row that takes it away says. */
   roles?: ShareRoleChoice[]; removeLabel?: string;
-  /** A line under the roles, as Notion's teamspace rows say changing one overrides the pages above. */
+  /** A line under the roles. */
   note?: string;
-  /** On a phone, a person's row opens it from its "⋯", the sheet headed by them (person), as Notion's "사용 권한 변경" (seen 2026-10-27). */
+  /** On a phone, a person's row opens it from its "⋯", the sheet headed by them (person). */
   more?: boolean; person?: ReactNode;
   /** A general access row's sheet heads with whom it opens the page to, on a band across it (TopBarSharePhoneRole). */
   target?: ReactNode;
-  /** Its "제거" under a bin, as the workspace's row's in Notion's phone and iPad sheet (seen 2026-11-16). */
+  /** Its "제거" under a bin, as the workspace's row's in a phone's and a tablet's sheet. */
   removeMark?: boolean;
   /**
-   * Opened from outside too, as choosing the workspace opens its roles
-   * (TopBarShareGeneralAccess): a phone's sheet while true, a computer's menu
-   * once, as it turns true, which hands it back (onSheetOpen false).
+   * A phone's sheet opened from outside too, while true, as choosing the
+   * workspace on a touch screen opens its roles (TopBarShareGeneralAccess).
    */
   sheetOpen?: boolean; onSheetOpen?(open: boolean): void;
   /** A phone sheet's own rows past the roles, such as copying an invite's link. */
   extra?: ReactNode;
   /** What heads "제거"'s group in a phone sheet, as the web link's expiry (TopBarShareWebExpiryPhone). */
   removeHead?: ReactNode;
-  /** A switch past the roles, as Notion's "검색 결과에서 숨기기" (seen 2026-11-05). */
+  /** A switch past the roles. */
   toggle?: ShareRoleToggle;
-  /** Someone who can't change sharing reads the role as words, as Notion's (seen 2026-11-04); a phone's row has it under the name already. */
+  /** Someone who can't change sharing reads the role as words; a phone's row has it under the name already. */
   readOnly?: boolean;
   /** "제거" shown greyed: taking this share away would leave the person what they have anyway. */
   removeDisabled?: boolean;
@@ -125,7 +121,7 @@ export function TopBarSharePermissionPicker({ value, disabled, invite = false, l
     removeLabel={removeLabel} note={note} more={more} person={person} target={target} removeMark={removeMark} sheetOpen={sheetOpen} onSheetOpen={onSheetOpen} extra={extra} removeHead={removeHead} />;
   return <DesktopSharePermissionPicker value={value} disabled={disabled} invite={invite} layout={layout} onChange={onChange} onRemove={onRemove}
     onOpen={onOpen} minimumRole={minimumRole} current={current} currentRole={currentRole} held={held} removeDisabled={removeDisabled} toggle={toggle}
-    roles={roles} removeLabel={removeLabel} note={note} trigger={trigger} menu={menu} openAsked={sheetOpen} onOpenAsked={onSheetOpen} />;
+    roles={roles} removeLabel={removeLabel} note={note} trigger={trigger} menu={menu} />;
 }
 
 /** The menu's roles, the ones below the least it may give greyed. */
@@ -134,27 +130,17 @@ function roleDisabled(role: ShareRoleChoice, disabled: boolean, minimumRole?: Pu
 }
 
 function DesktopSharePermissionPicker({ value, disabled, invite, layout, onChange, onRemove, onOpen, minimumRole, current, currentRole, held,
-  removeDisabled, toggle, roles, removeLabel, note, trigger, menu, openAsked, onOpenAsked }: {
+  removeDisabled, toggle, roles, removeLabel, note, trigger, menu }: {
   value: ShareRoleChoice; disabled: boolean; invite: boolean; layout?: SharePermissionLayout; minimumRole?: PublicMutationRole;
   current?: ReactNode; currentRole?: ShareRoleChoice; held: boolean; removeDisabled: boolean; roles: ShareRoleChoice[]; removeLabel?: string; note?: string; toggle?: ShareRoleToggle;
   onChange(role: ShareRoleChoice): void; onRemove?(): void; onOpen?(): void;
   trigger: RefObject<HTMLButtonElement | null>; menu: RefObject<HTMLDivElement | null>;
-  openAsked?: boolean; onOpenAsked?(open: boolean): void;
 }) {
   const { t } = useTranslation("topBar");
   const { state, menuProps, buttonProps, autoFocus } = useMenuButtonTrigger(trigger, disabled, { onOpenChange: next => { if (next) onOpen?.(); } });
-  // Asked from outside, it opens as a click opens it, with no row lit, and the ask is handed back; closed, the focus goes
-  // back to its button, as a menu opened by hand gives it back.
-  const { open } = state;
-  useEffect(() => {
-    if (!openAsked || disabled) return;
-    open(null);
-    onOpenAsked?.(false);
-  }, [openAsked, disabled, open, onOpenAsked]);
   // The role picked shows at once while its change is out (lib/pendingChoice.ts).
   const pending = usePendingChoice(value, disabled);
-  // Shown whole: short of room under its button it goes up over it, as
-  // Notion's role menu does (seen 2026-11-07 at 1440×583).
+  // Shown whole: short of room under its button it goes up over it.
   const placement = usePopoverPlacement(menu, state.isOpen ? (size, viewport) => placeAround(
     popoverRectOf(trigger.current) ?? { top: 0, bottom: 0, left: 0, right: 0 }, size, viewport, { align: "end", gap: 4, whole: true },
   ) : null, [state.isOpen], undefined, { kind: "picker", onEscape: state.close, onOutsidePress: state.close,
@@ -187,7 +173,7 @@ function DesktopSharePermissionPicker({ value, disabled, invite, layout, onChang
               {sharePermissionDescription(role, t) ? <span>{sharePermissionDescription(role, t)}</span> : null}</span>
             {value === role ? <CheckIcon size="small" className={access.roleCheck} aria-hidden="true" /> : null}
           </NativeActionMenuItem>)}
-        {/* A person's "제거" is plain under a bin, as Notion's (seen 2026-10-28); a rule's own word stays red. */}
+        {/* A person's "제거" is plain under a bin; a rule's own word stays red. */}
         {toggle ? <NativeActionMenuItem id="toggle" role="menuitemcheckbox" aria-label={toggle.label} aria-checked={toggle.checked} disabled={disabled}
           className={access.roleToggle} data-share-role-toggle onClick={() => toggle.onChange(!toggle.checked)}>
           <span>{toggle.label}</span><SwitchMark on={toggle.checked} />
@@ -204,8 +190,7 @@ function DesktopSharePermissionPicker({ value, disabled, invite, layout, onChang
 }
 
 /**
- * A phone's role picker, as Notion's "사용 권한 변경" half sheet (seen
- * 2026-10-27): a person's row opens it from its "⋯" (more), headed by them;
+ * A phone's role picker: a person's row opens it from its "⋯" (more), headed by them;
  * where the role comes from (current), "현재 사용 권한" first; then the
  * roles, 17px with a grey line under each and ✓ at the chosen one, and a red
  * row that takes the access away — its rows sized by their words (fit).

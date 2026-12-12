@@ -1,6 +1,6 @@
 import type { BlockDef, InlineSlashKind } from "./blockDefinitions";
 
-// Notion's slash menu ends its block groups with "Inline" (seen 2026-09-30):
+// The slash menu ends its block groups with "Inline":
 // mention a person, mention a page, a date or reminder, an emoji and an
 // inline equation. Each goes into the line where "/" was typed instead of
 // making a block: the mentions open the @ menu for their kind, the emoji

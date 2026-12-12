@@ -257,7 +257,7 @@ func convertNotionBlockPayload(
 	}
 	keys, convertible := notionImportRequestKeys[block.Type]
 	if !convertible {
-		return nil, "", issue(notionImportIssueUnsupportedBlock), nil
+		return nil, "", issue(notionImportLeftOutBlockReason(block)), nil
 	}
 	plan := &notionParagraphSourcePlan{Spans: []notionParagraphSpan{}}
 	_, textBlock := notionTextMutationBlockTypes[block.Type]

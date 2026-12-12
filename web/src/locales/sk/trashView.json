@@ -1,6 +1,5 @@
 {
   "trash": "Kôš",
-  "empty": "Odstránené stránky sa zobrazia tu. Kôš je prázdny.",
   "searchTrash": "Hľadať stránky v koši",
   "deletedPages": "Odstránené stránky",
   "noSearchMatches": "Žiadne zhody",
@@ -74,5 +73,6 @@
     "meMark": "(Vy)",
     "removeChoice": "Odstrániť {{name}}"
   },
-  "deleteForeverNotAllowed": "Na trvalé odstránenie tejto stránky nemáte potrebné povolenie."
+  "deleteForeverNotAllowed": "Na trvalé odstránenie tejto stránky nemáte potrebné povolenie.",
+  "restoreNotAllowed": "Na obnovenie tejto stránky potrebujete právo upravovať. Požiadajte niekoho, kto ju môže upravovať, aby ju obnovil."
 }

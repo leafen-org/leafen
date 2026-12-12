@@ -9,15 +9,14 @@ import { imeComposing } from "@/lib/fieldKeyBoundary";
 
 /**
  * Backspace at the start of the first line of a synced copy shown on
- * another page, as Notion's (seen 2026-11-16 three times, in two tabs, a
- * letter typed after the key and no script before it): the caret goes back
+ * another page: the caret goes back
  * over the copy's edge to the end of the text before the copy on that page —
  * the line before it, or the page's title where the copy opens the page —
  * and the letter before it there goes, the copy's own lines staying as they
- * were ("beforeZfirst" over the copy became "beforeZfirs", a page "w1343
- * sync C" opened by the copy "w1343 sync", the next letter going in there).
+ * were ("beforeZfirst" over the copy becomes "beforeZfirs", a page "sync C"
+ * opened by the copy "sync", the next letter going in there).
  * A line of another kind first keeps its own Backspace (a list item turning
- * into text, …), which Notion's copies were not seen with.
+ * into text, …).
  */
 export function backspaceBeforeSyncedCopy(editor: Editor, adapter: NativeEditorGraphAdapter, rootId: string | null): boolean {
   const copy = adapter.moveContext?.syncedCopy;

@@ -69,6 +69,8 @@
   "keptChangeRefused": "Der Server hat eine auf diesem Gerät aufbewahrte Änderung nicht angenommen, daher wurde sie hier entfernt.",
   "dlpRefusedEdits": "Die Richtlinie zur Datenverlustprävention deiner Organisation blockiert einen sensiblen Begriff in dem, was du geschrieben hast, daher wird diese Seite nicht gespeichert. Entferne den Begriff, dann wird sie gespeichert; bis dahin bleibt sie nur auf diesem Gerät.",
   "dlpRefusedEditsInLine": "Die Richtlinie zur Datenverlustprävention deiner Organisation blockiert einen sensiblen Begriff in der Zeile, die mit „{{line}}“ beginnt, daher wird diese Seite nicht gespeichert. Entferne den Begriff aus dieser Zeile, dann wird sie gespeichert; bis dahin bleibt sie nur auf diesem Gerät.",
+  "heldNotice": "Nicht gespeichert · Diese Seite enthält einen Begriff, den deine Organisation blockiert",
+  "heldShowNotice": "Hinweis anzeigen",
   "lockRefusedKept": "Änderungen, die hier vorgenommen, aber nicht gesendet werden konnten, wurden entfernt. Kopiere, was du geschrieben hast, um es zu behalten.",
   "unsavedChanges": "Deine Änderung konnte auf diesem Gerät nicht behalten werden und ist noch nicht gespeichert. Lass diesen Tab geöffnet – sie wird erneut gesendet, sobald der Server oder dieses Gerät sie annehmen kann.",
   "copyRefusedEdits": "Kopieren",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} Änderung wird synchronisiert, wenn du das nächste Mal online bist. Sie bleibt auf diesem Gerät.",
     "tipPending_other": "{{count}} Änderungen werden synchronisiert, wenn du das nächste Mal online bist. Sie bleiben auf diesem Gerät.",
     "tipReadOnly": "Du bist nicht mit dem Server verbunden. Verbindung wird wiederhergestellt …",
-    "retryHint": "Drücke, um jetzt eine Verbindung herzustellen"
+    "retryHint": "Drücke, um jetzt eine Verbindung herzustellen",
+    "heldLabel": "Nicht gespeichert",
+    "heldHint": "Klicken, um den Hinweis erneut zu sehen"
   },
   "offlineMark": {
     "title": "Keine Verbindung zum Server",

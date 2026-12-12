@@ -10,10 +10,9 @@ import { useViewTabTip } from "./ViewTabTip";
 /**
  * The tabs folded into the current view's pill, "⌄" after its name, which opens the list of all the views
  * (DatabaseViewTabs). On a desktop it is the view's tab: at most a tab's width, its name cut with "…" (CSS), and the
- * tab's dark tip under it naming the view whole while the pointer rests on it or the keys reach it, as Notion's (seen
- * 2026-12-07 in Chrome at 1440, dpr 1, an inline database's folded board: "▦ w3797 아주 긴 합성 보… ⌄" 220 wide, its
- * tip the whole name over "데이터베이스", as a tab's). A touch screen's picker brings no tip, as its tabs don't; a
- * wiki's, its views' only picker beside its Home, keeps none it wasn't seen with.
+ * tab's dark tip under it naming the view whole while the pointer rests on it or the keys reach it. A touch screen's
+ * picker brings no tip, as its tabs don't; a wiki's, its views' only picker beside its Home, keeps none it wasn't
+ * seen with.
  */
 export function DatabaseViewPicker({ view, name, phone, wiki, open, onOpen }: {
   view: GraphView;

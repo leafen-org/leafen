@@ -47,7 +47,9 @@
     "remove": "Жою",
     "clearChosen": "Тазалау",
     "noPages": "Нәтиже жоқ",
-    "unchoose": "{{name}} жою"
+    "unchoose": "{{name}} жою",
+    "sheet": "Сүзгілер",
+    "sortBy": "Сұрыптау"
   },
   "date": {
     "today": "Бүгін",
@@ -89,7 +91,6 @@
   },
   "footer": {
     "openInNewTab": "Жаңа қойындыда ашу",
-    "copyLink": "Сілтемені көшіру",
     "commandSearch": "Пәрмен іздеу",
     "commandSearchEdit": "Пернелер тіркесімін өңдеу үшін басыңыз",
     "commandSearchTipHeader": "Кез келген жерде іздеу",
@@ -101,7 +102,7 @@
   },
   "noResults": {
     "title": "Нәтиже жоқ",
-    "inTrash": "Кейбір нәтижелер жойылған беттерде болуы мүмкін",
+    "inTrash": "Жойылған беттерде іздегеніңіз болуы мүмкін.",
     "searchTrash": "Жойылған беттерді іздеу"
   },
   "visits": {
@@ -124,15 +125,6 @@
     "database": "Дерекқор",
     "databasePage": "Дерекқор"
   },
-  "copiedResultLink": "Нәтиже сілтемесі алмасу буферіне көшірілді",
-  "newTab": {
-    "placeholder": "Жаңа қойындыда ашу…",
-    "newPage": "Жаңа бет",
-    "card": {
-      "badge": "Параметрлер",
-      "breadcrumb": "Leafen / Жаңа бет жасау",
-      "title": "Жаңа бет жасау",
-      "description": "Жаңа Leafen бетін жасау"
-    }
-  }
+  "moreFiles_one": "және тағы {{count}}",
+  "moreFiles_other": "және тағы {{count}}"
 }

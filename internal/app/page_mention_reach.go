@@ -12,22 +12,21 @@ import (
 )
 
 // Whether the people an "@" menu offers on a page would hear of being
-// mentioned there, as Notion's menu marks someone who can't open the page
-// and, once they are picked, asks to invite them (seen 2026-11-07: "페이지에
-// 초대하시겠습니까?", its "초대" sharing the page with them to edit). The
+// mentioned there: the menu marks someone who can't open the page and,
+// once they are picked, asks to invite them ("페이지에 초대하시겠습니까?",
+// its "초대" sharing the page with them to edit). The
 // answer is the mention notice's own: someone the page doesn't open to isn't
 // told (page_person_mention_notifications.go). Whether the asker may share
 // the page decides whether they are asked at all.
 //
 // The menu's own invite — "'〈typed〉' 초대…", or "초대" with nothing typed —
-// asks someone not yet here in; Notion's offers it to the workspace's owner
-// alone (seen 2026-11-24 on synthetic pages: its owner had it; a guest with
-// edit, full or comment access and a member with edit or full access, where
-// members may invite guests, had none). The server says whether the asker
+// asks someone not yet here in, offered to the workspace's owner alone (a
+// guest with edit, full or comment access and a member with edit or full
+// access, where members may invite guests, have none). The server says whether the asker
 // is offered it (pageMentionInvites); a menu asks with no one named for that
 // alone. A person picker with no one left to list offers its "사용자 초대 ›"
-// to whoever may share the page, a guest with full access too (Notion's,
-// seen 2026-11-24; PeoplePickerEmpty), and asks the same way.
+// to whoever may share the page, a guest with full access too
+// (PeoplePickerEmpty), and asks the same way.
 
 const (
 	pageMentionReachPath   = "/pages/{pageId}/mention-reach"
@@ -43,7 +42,7 @@ type pageMentionReachResponse struct {
 	CanInvite bool `json:"canInvite"`
 	// The people asked who are guests of the page's workspace, and those who
 	// are its restricted members, whom the menu marks "게스트" and "제한됨"
-	// beside their names as Notion's "@" menu does (seen 2026-11-07, 2026-11-11).
+	// beside their names.
 	Guests     []string `json:"guests"`
 	Restricted []string `json:"restricted"`
 }

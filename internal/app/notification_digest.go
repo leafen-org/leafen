@@ -5,8 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"mime"
-	"net/mail"
 	"net/url"
 	"strings"
 	"sync"
@@ -17,9 +15,10 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/tools/hook"
 )
 
-// Notion's page update and workspace digest emails. Once a day a person
+// Page update and workspace digest emails. Once a day a person
 // hears of the pages they follow or created that someone else changed since
 // the last digest; once a week, of the pages most read in their workspaces.
+// A workspace's owner may stop either for the workspace.
 // Each person's first digest window starts when the server first sees them,
 // so nobody receives their history. Digests use the administrator's SMTP,
 // check again that each page can still be opened, and carry an unsubscribe
@@ -66,12 +65,15 @@ func notificationDigestPeriod(kind string) time.Duration {
 }
 
 // collectPageUpdateDigest lists the pages a person follows or created that
-// someone else changed since the last digest. It reads those pages alone, the
-// ones they made by their maker (pageCreatorIndex) and the ones they follow
-// by their follows, so a person's digest reads what they made and follow
-// rather than every page of the server.
+// someone else changed since the last digest, in the workspaces that allow
+// page update digests (workspace_email_digests.go), the last changed first:
+// notificationDigestItemLimit of them, and one more when there are more, so
+// the mail says it holds only the last changed (notificationDigestShown). It reads those pages
+// alone, the ones they made by their maker (pageCreatorIndex) and the ones
+// they follow by their follows, so a person's digest reads what they made and
+// follow rather than every page of the server.
 func collectPageUpdateDigest(ctx context.Context, app core.App, userID string, since int64) ([]notificationDigestItem, error) {
-	return readableNotificationDigestItems(app, userID, notificationDigestItemLimit*2, notificationDigestItemLimit,
+	return readableNotificationDigestItems(app, userID, notificationDigestItemLimit*2, notificationDigestItemLimit+1,
 		func(offset, size int) ([]notificationDigestItem, error) {
 			items := []notificationDigestItem{}
 			err := app.DB().NewQuery(`
@@ -87,6 +89,9 @@ func collectPageUpdateDigest(ctx context.Context, app core.App, userID string, s
 					AND [[page]].[[notion_import_staging]] = 0
 					AND [[page]].[[updated]] > {:since}
 					AND [[page]].[[last_edited_by]] != '' AND [[page]].[[last_edited_by]] != {:userId}
+					AND [[page]].[[workspace]] NOT IN (
+						SELECT [[id]] FROM {{leafen_workspaces}} WHERE [[page_updates_digest_disabled]] = 1
+					)
 				ORDER BY [[page]].[[updated]] DESC, [[page]].[[id]] LIMIT {:limit} OFFSET {:offset}
 			`).WithContext(ctx).Bind(dbx.Params{
 				"userId": userID, "since": time.UnixMilli(since).UTC().Format(pocketBaseDateTimeLayout),
@@ -97,8 +102,9 @@ func collectPageUpdateDigest(ctx context.Context, app core.App, userID string, s
 }
 
 // collectWorkspaceDigest lists the pages most read by members over the
-// last week in the person's workspaces, a week of days on their clock, as the
-// views fall on their viewers' days (page_analytics_clock.go).
+// last week in the person's workspaces that allow the workspace digest
+// (workspace_email_digests.go), a week of days on their clock, as the views
+// fall on their viewers' days (page_analytics_clock.go).
 func collectWorkspaceDigest(ctx context.Context, app core.App, userID string, now time.Time) ([]notificationDigestItem, error) {
 	return readableNotificationDigestItems(app, userID, notificationDigestPopularLimit*4, notificationDigestPopularLimit,
 		func(offset, size int) ([]notificationDigestItem, error) {
@@ -111,6 +117,9 @@ func collectWorkspaceDigest(ctx context.Context, app core.App, userID string, no
 				WHERE [[daily]].[[day]] >= {:since} AND [[daily]].[[workspace_id]] IN (
 						SELECT [[id]] FROM {{leafen_workspaces}} WHERE [[workspace_owner]] = {:userId}
 						UNION SELECT [[workspace_id]] FROM {{leafen_workspace_memberships}} WHERE [[user_id]] = {:userId}
+					)
+					AND [[daily]].[[workspace_id]] NOT IN (
+						SELECT [[id]] FROM {{leafen_workspaces}} WHERE [[workspace_digest_disabled]] = 1
 					)
 					AND [[page]].[[in_trash]] = 0 AND trim([[page]].[[archived_at]]) = '' AND [[page]].[[data_source_id]] = ''
 				GROUP BY [[page]].[[id]]
@@ -173,7 +182,8 @@ func readableNotificationDigestItems(
 	return readable, nil
 }
 
-// buildNotificationDigestEmail writes one plain-text digest.
+// buildNotificationDigestEmail writes one digest, as plain text and as a page
+// (notification_digest_html.go).
 func buildNotificationDigestEmail(
 	settings storedAdministratorSettings,
 	recipient, language, kind string,
@@ -191,54 +201,44 @@ func buildNotificationDigestEmail(
 			subject = "Your Leafen workspace digest"
 		}
 	}
+	items, more := notificationDigestShown(kind, items)
 	var body strings.Builder
+	if more {
+		body.WriteString(notificationDigestMoreWords(language) + "\r\n\r\n")
+	}
 	for _, item := range items {
 		title := notificationEmailLine(closedMentionsInTitle(item.Title, language), notificationEmailTitleRunes)
 		if title == "" {
 			title = untitledNotificationPageTitleOf(language, item.NameKind)
 		}
-		editor := notificationEmailActor(language, editors, item.Editor)
-		switch {
-		case kind == notificationDigestWorkspace && language == accountLanguageKo:
-			body.WriteString(fmt.Sprintf("%s — 멤버 %d명이 읽음\r\n", title, item.Views))
-		case kind == notificationDigestWorkspace:
-			body.WriteString(fmt.Sprintf("%s — read by %d members\r\n", title, item.Views))
-		case language == accountLanguageKo:
-			body.WriteString(title + " — " + koreanNoticeSubject(editor) + " 편집함\r\n")
-		default:
-			body.WriteString(title + " — edited by " + editor + "\r\n")
-		}
+		body.WriteString(title + " — " + notificationDigestItemWords(language, kind, item, editors) + "\r\n")
 		if origin != "" {
 			body.WriteString("  " + origin + "/p/" + url.PathEscape(item.PageID) + "\r\n")
 		}
 	}
 	body.WriteString("\r\n--\r\n")
+	note, stop := "Change email notifications in Settings → Notifications.", "Stop this digest"
 	if language == accountLanguageKo {
-		body.WriteString("설정 → 알림에서 이메일 알림을 바꿀 수 있습니다.\r\n")
-		if unsubscribe != "" {
-			body.WriteString("이 요약 받지 않기: " + unsubscribe + "\r\n")
-		}
-	} else {
-		body.WriteString("Change email notifications in Settings → Notifications.\r\n")
-		if unsubscribe != "" {
-			body.WriteString("Stop this digest: " + unsubscribe + "\r\n")
-		}
+		note, stop = "설정 → 알림에서 이메일 알림을 바꿀 수 있습니다.", "이 요약 받지 않기"
 	}
-	headers := []string{
-		"From: " + (&mail.Address{Name: settings.SenderName, Address: settings.SenderAddress}).String(),
-		"To: " + (&mail.Address{Address: recipient}).String(),
-		"Subject: " + mime.QEncoding.Encode("UTF-8", subject),
-		"Date: " + time.Now().UTC().Format(time.RFC1123Z),
-		"Auto-Submitted: auto-generated",
-		"MIME-Version: 1.0",
-		"Content-Type: text/plain; charset=UTF-8",
-		"Content-Transfer-Encoding: 8bit",
+	body.WriteString(note + "\r\n")
+	if unsubscribe != "" {
+		body.WriteString(stop + ": " + unsubscribe + "\r\n")
+	}
+	settingsLink := ""
+	if origin != "" {
+		settingsLink = origin + "/settings?section=notifications"
+	}
+	message := leafenMail{
+		Subject: subject, Language: language, Plain: body.String(), Origin: origin,
+		Body:      notificationDigestBody(language, kind, subject, items, more, editors, origin),
+		FootLinks: []mailAction{{Label: notificationEmailSettingsLabel(language), URL: settingsLink}, {Label: stop, URL: unsubscribe}},
+		FootNote:  note,
 	}
 	if unsubscribe != "" {
-		headers = append(headers,
-			"List-Unsubscribe: <"+unsubscribe+">", "List-Unsubscribe-Post: List-Unsubscribe=One-Click")
+		message.Headers = []string{"List-Unsubscribe: <" + unsubscribe + ">", "List-Unsubscribe-Post: List-Unsubscribe=One-Click"}
 	}
-	return []byte(strings.Join(headers, "\r\n") + "\r\n\r\n" + body.String())
+	return writeLeafenMail(settings, recipient, message)
 }
 
 func rescheduleNotificationDigest(

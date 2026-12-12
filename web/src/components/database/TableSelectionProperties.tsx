@@ -16,28 +16,22 @@ import { numberInputText, parseNumberInput } from "./numberFormat";
 import styles from "./databaseSheet";
 import { fieldEnter } from "@/lib/fieldKeyBoundary";
 import { ownWords } from "@/lib/textDirection";
+import { SelectionBarRoomContext } from "./selectionBarRoom";
 
-// Notion's selection bar has a button for each of the first shown
-// properties it can set, opening that property's picker over the button
-// for every selected row (seen 2026-10-06; a files property's too, its
-// upload and link picker, seen 2026-10-13). The picker shows the top
-// selected row's value. A value typed in is typed in a small field there; a
-// checkbox's button checks them all, or clears them all when all are
-// checked. The bar holds buttons for six places, a place property's taking
-// two (seen 2026-11-03 and 2026-11-10); how many show is selectionBarLayout's.
+// The selection bar has a button for each of the first shown properties
+// it can set, opening that property's picker over the button for every
+// selected row. The picker shows the top selected row's value. A value typed
+// in is typed in a small field there; a checkbox's button checks them all, or
+// clears them all when all are checked. The bar holds buttons for six places,
+// a place property's taking two; how many show is selectionBarLayout's.
 const PLACES = 6;
 const PICKED = new Set(["select", "multi_select", "status", "person", "relation", "date", "place", "files"]);
 const TYPED = new Set(["title", "rich_text", "number", "url", "email", "phone"]);
-// A text property has its button among the rest, in the view's column order
-// (seen 2026-11-07 and 2026-11-10: "2개 선택됨 · # Count · ☑ Done · ☰ Memo ·
-// ☰ Panel"); the title has none, "⋯ › 속성 편집" still listing it.
+// A text property has its button among the rest, in the view's column
+// order; the title has none, "⋯ › 속성 편집" still listing it.
 const BAR_LEFT_OUT = new Set(["title"]);
 
-// A lone property has no button: the bar has them only for two or more
-// (Notion's, seen 2026-11-15 in a synthetic database: "1개 선택됨 🗑 ⋯" with
-// only a text or only a checkbox property besides the title, "≡ ≡" with two
-// text ones; in People "⋯" alone with About only, About and a text one of
-// its owner's both).
+// A lone property has no button: the bar has them only for two or more.
 export function selectionBarProperties(properties: readonly GraphProperty[]) {
   let taken = 0;
   const offered = properties.filter((property) => !BAR_LEFT_OUT.has(property.type) && (property.type === "checkbox" || PICKED.has(property.type) || TYPED.has(property.type)));
@@ -61,26 +55,23 @@ export function useSelectionBarProperties(properties: readonly GraphProperty[], 
   return selectionBarProperties(properties.filter(({ id }) => writable.every((ids) => ids.has(id))));
 }
 
-// How the buttons show goes by their widths with names, whatever the
-// window's or the view's width (Notion's, seen 2026-11-11 at 768 and 1191
-// wide windows and 2026-11-10 at 1975, inline and full page alike, over 14
-// sets of names): when all of them together are 400px or narrower they all
-// show as icons alone, 35px each; wider, they show with names, as many from
-// the first as fit in 330px, the rest left out (e.g. "Count, Done, Link,
-// Mail, Memo, Note2", 452px: the first four; "Co, Do, Li, Ma, Memox, …",
-// 319px for five: five; "Cnt, Don, Lin, Mai, Mem, Not", 384px: six icons).
-const ICONS_ALONE_WIDTH = 400;
-const NAMED_WIDTH = 330;
+// How the buttons show goes by the room the bar has before the view's tools
+// it floats beside (selectionBarRoom.ts): as many buttons from the first as
+// fit with their names, if that is two or more — the rest left out — or
+// else icons alone, 34px and a line each, as many as fit. A name is cut
+// with "…" past 250px.
+const ICON_WIDTH = 35;
 
-export function selectionBarLayout(widths: readonly number[]): { iconsAlone: boolean; shown: number } {
-  if (widths.reduce((sum, width) => sum + width, 0) <= ICONS_ALONE_WIDTH) return { iconsAlone: true, shown: widths.length };
-  let used = 0, shown = 0;
+export function selectionBarLayout(widths: readonly number[], room: number | null): { iconsAlone: boolean; shown: number } {
+  if (room === null) return { iconsAlone: false, shown: widths.length };
+  let used = 0, named = 0;
   for (const width of widths) {
-    if (shown > 0 && used + width > NAMED_WIDTH) break;
+    if (used + width > room) break;
     used += width;
-    shown += 1;
+    named += 1;
   }
-  return { iconsAlone: false, shown };
+  if (named === widths.length || named >= 2) return { iconsAlone: false, shown: named };
+  return { iconsAlone: true, shown: Math.min(widths.length, Math.max(0, Math.floor(room / ICON_WIDTH))) };
 }
 
 /** `typed`: written as it is typed, saved once the typing ends (lib/typedWrites.ts). */
@@ -102,16 +93,18 @@ export function TableSelectionProperties({
 }) {
   const [active, setActive] = useState<string | null>(null);
   // The buttons are measured with their names, then laid out by those widths,
-  // each with its 1px line as Notion's button holds it.
+  // each with its 1px line, in the bar's room.
   const named = properties.map((property) => `${property.id}\u0000${property.type}\u0000${property.name}`).join("\u0001");
-  const [layout, setLayout] = useState<{ named: string; iconsAlone: boolean; shown: number } | null>(null);
+  const [measured, setMeasured] = useState<{ named: string; widths: number[] } | null>(null);
+  const room = useContext(SelectionBarRoomContext);
   const listRef = useRef<HTMLSpanElement>(null);
-  const measuring = layout?.named !== named;
+  const measuring = measured?.named !== named;
+  const layout = measured && !measuring ? selectionBarLayout(measured.widths, room) : null;
   useLayoutEffect(() => {
     if (!measuring || !listRef.current) return;
     const widths = [...listRef.current.querySelectorAll<HTMLElement>("[data-selection-property]")]
       .map((button) => button.getBoundingClientRect().width + 1);
-    setLayout({ named, ...selectionBarLayout(widths) });
+    setMeasured({ named, widths });
   }, [measuring, named]);
   return (
     <span ref={listRef} className={styles.selectionProperties}>
@@ -148,7 +141,7 @@ function SelectionPropertyButton({
   environment?: PropertyCellEnvironment;
   /** Its icon alone, the name its label. */
   iconAlone: boolean;
-  /** Left out of the bar, as Notion keeps it, unseen. */
+  /** Left out of the bar, unseen. */
   left: boolean;
   page?: Page;
   property: GraphProperty;
@@ -213,7 +206,7 @@ function SelectionEditor({ host, buttonRef, environment, page, property, onValue
   );
 }
 
-/** The properties the selected rows' "⋯ › 속성 편집" lists: every one a value can be set for, the title too (Notion's, seen 2026-11-02). */
+/** The properties the selected rows' "⋯ › 속성 편집" lists: every one a value can be set for, the title too. */
 export function selectionEditableProperties(properties: readonly GraphProperty[]) {
   return properties.filter((property) => property.type === "title" || property.type === "checkbox"
     || PICKED.has(property.type) || TYPED.has(property.type));
@@ -221,8 +214,7 @@ export function selectionEditableProperties(properties: readonly GraphProperty[]
 
 /**
  * One property's editor for every selected row, opened from their "⋯ ›
- * 속성 편집" where the menu was, as Notion's (seen 2026-11-02: the title's
- * 240px field at the menu's corner, the first row's value in it).
+ * 속성 편집" where the menu was.
  */
 export function SelectedRowsPropertyEditor({ at, size, own = false, environment, page, property, onValue, onClose }: {
   at: { x: number; y: number }; environment?: PropertyCellEnvironment; page: Page; property: GraphProperty;
@@ -315,7 +307,7 @@ function TypedEditor({
   property: GraphProperty;
   onClose(): void;
   onValue: SelectionValue;
-  /** A card's slot's: the field bare in its box, as wide as the slot (Notion's, seen 2026-11-06). */
+  /** A card's slot's: the field bare in its box, as wide as the slot. */
   plain?: boolean;
 }) {
   const { t } = useTranslation("propertyCell");

@@ -55,11 +55,9 @@ export type BlockMenuFile = {
 const RENAME_WIDTH = 380;
 
 /**
- * A file's rename box, as Notion's (seen 2026-11-06): the 380×36 box its
+ * A file's rename box: the 380×36 box its
  * pages rename in, centered under the block's handle 4px down, the name
  * chosen whole; Enter, Escape or a press outside keeps what was typed.
- * Measured 2026-11-15 after the press only (no script in the page before it), Notion in Chrome 1440: a linked file's ⋮⋮ › 이름 바꾸기,
- * the name with its extension chosen whole and "z" typed over it, kept by Escape (Leafen by code, not seen).
  */
 function FileNameBox({ name, at, onSave, onClose }: {
   name: string; at: { top: number; left: number }; onSave(name: string): void; onClose(): void;
@@ -86,7 +84,7 @@ function FileNameBox({ name, at, onSave, onClose }: {
   </>, document.body);
 }
 
-/** Centered under the handle, 4px down, kept inside the window (Notion's, seen 2026-11-06). */
+/** Centered under the handle, 4px down, kept inside the window. */
 function renameBoxUnder(handle: Element | null | undefined, row: Element | null | undefined) {
   const rect = (handle ?? row)?.getBoundingClientRect();
   if (!rect) return { top: 16, left: 12 };
@@ -118,12 +116,12 @@ export function openPdfPreview(adapter: NativeEditorGraphAdapter, block: GraphBl
 export function useBlockFileMenu(adapter: NativeEditorGraphAdapter, block: GraphBlock, onDone: () => void,
   notify?: (message: string, tone?: "default" | "success" | "error") => void, handle?: () => Element | null): {
   file?: BlockMenuFile; overlays: ReactNode;
-  /** A bookmark's link window, which its Enter opens while it is chosen (Notion's, seen 2026-11-06). */
+  /** A bookmark's link window, which its Enter opens while it is chosen. */
   relink?: () => void;
 } {
   const actions = useBlockFileActions(block, adapter.session);
   const { phone, touch } = useSidebarLayout(true);
-  // What the menu changes is one step of the page's history, as Notion's (seen 2026-11-06).
+  // What the menu changes is one step of the page's history.
   const editor = useContext(NativeTiptapReactContext);
   const run = editor?.controller.run ?? ((change: () => void) => change());
   const [replacing, setReplacing] = useState(false);
@@ -158,11 +156,11 @@ export function useBlockFileMenu(adapter: NativeEditorGraphAdapter, block: Graph
     const current = adapter.graph.blocks.find(candidate => candidate.id === block.id);
     if (current && !adapter.readOnly) run(() => adapter.updateBlock(current, next));
   };
-  // A link's block, as Notion's (seen 2026-10-11): its link copied, and no
-  // download or fit where Notion offers none — a PDF still downloads, and an
-  // embed fits once made narrower than the column: one across it has no "맞춤"
-  // (seen 2026-11-06: a map, a form, a pen and example.com, each the column wide),
-  // as one the block API made in its narrower box has (embedBoxWidth; seen 2026-11-11).
+  // A link's block: its link copied, and no download or fit — but a PDF
+  // still downloads, and an embed fits once made narrower than the column:
+  // one across it has no "맞춤" (a map, a form, a pen and example.com, each
+  // the column wide), as one the block API made in its narrower box has
+  // (embedBoxWidth).
   const external = typeof block.content.fileId !== "string" && typeof block.content.url === "string" && block.content.url !== "";
   const narrowed = embedNarrowed(block), pdfEmbed = embedShowsPdf(block), uploadedEmbed = block.type === "embed" && isManagedFileBlock(block);
   const ownService = block.type === "embed" ? embedOwnService(block) : undefined;
@@ -172,11 +170,11 @@ export function useBlockFileMenu(adapter: NativeEditorGraphAdapter, block: Graph
     ...(ownService ? { label: ownService.name } : {}),
     ...(pdfEmbed || uploadedEmbed ? { embedMore: true } : {}),
     // A touch screen's file row keeps its original and rename under "추가 옵션", a .txt's too, where
-    // a desktop shows a row that turns into nothing else with them in the menu (Notion's iPad, seen 2026-11-13).
+    // a desktop shows a row that turns into nothing else with them in the menu.
     ...(touch && block.type === "file" ? { groupMore: true } : {}),
-    // A phone's PDF is a row, with nothing to fit (Notion's iPhone and Android sheets, seen 2026-11-14).
-    // An upload the block API made spans its column with no box, and no "맞춤" until sized, as Notion's
-    // (seen 2026-11-15: a video's menu at 1440 and its sheet on an A90, a PDF's at 1440; uploadedFrameBox);
+    // A phone's PDF is a row, with nothing to fit.
+    // An upload the block API made spans its column with no box, and no "맞춤" until sized
+    // (a video's menu and its phone sheet, a PDF's; uploadedFrameBox);
     // one at full width has none either (keptFullWidth).
     ...(!keptFullWidth(block.content) && (block.type === "embed" && narrowed
       || !external && !spansColumn && (block.type === "video" || block.type === "pdf" && !phone)) ? {
@@ -184,21 +182,22 @@ export function useBlockFileMenu(adapter: NativeEditorGraphAdapter, block: Graph
     } : {}),
     onReplace: () => { if (!adapter.readOnly) setReplacing(true); onDone(); },
     onDownload: () => { actions.download(); onDone(); }, onViewOriginal: () => { actions.open(); onDone(); },
-    // Its source link is copied with Notion's "링크 복사 완료" (seen 2026-11-11, an embed's and a bookmark's).
+    // Its source link is copied with "링크 복사 완료", an embed's and a bookmark's alike.
     ...(external ? { onCopySource: () => {
       void copyText(String(block.content.url)).then((copied) => notify?.(
         String(i18n.t(copied ? "selectionToolbar:linkEditor.copiedLink" : "blockHandle:notifications.couldNotCopyLink")),
         copied ? "success" : "error"));
       onDone();
     } } : {}),
-    // A PDF opens over the page area in Leafen's own preview, its zoom bar and
-    // head as Notion's (seen 2026-11-06): an uploaded one with "다운로드하기" and
-    // "페이지에 추가", a linked one, read through the server, with close alone.
-    // A phone's PDF is a row that opens it so, and its menu has no "전체 화면" (Notion's iPhone, seen 2026-11-13).
+    // A PDF opens over the page area in Leafen's own preview: an uploaded
+    // one with "다운로드하기" and "페이지에 추가", a linked one, read through
+    // the server, with close alone; its zoom in the head too
+    // (DocumentPreviewZoom).
+    // A phone's PDF is a row that opens it so, and its menu has no "전체 화면".
     ...(block.type === "pdf" && adapter.session && !phone ? { onFullScreen: () => { openPdfPreview(adapter, block, actions); onDone(); } } : {}),
     // An uploaded document's or HTML file's embed opens in Leafen's preview
     // over the page area (openUploadedEmbedPreview), a PDF's as a PDF block's,
-    // a phone's too (seen 2026-11-29 on an iPhone); a video's or sound's has none.
+    // a phone's too; a video's or sound's has none.
     ...(block.type === "embed" && !embedWithoutFullScreen(block) ? { onFullScreen: () => {
       if (pdfEmbed && adapter.session) openPdfPreview(adapter, block, actions);
       else if (!openUploadedEmbedPreview(block, { session: adapter.session, actions, pageId: adapter.pageId, workspaceId: adapter.workspaceId })) {
@@ -206,7 +205,7 @@ export function useBlockFileMenu(adapter: NativeEditorGraphAdapter, block: Graph
       }
       onDone();
     } } : {}),
-    // The block is let go of as its rename box opens, as Notion's (seen 2026-11-06).
+    // The block is let go of as its rename box opens.
     ...(block.type === "file" ? { onRename: () => {
       if (!adapter.readOnly) {
         setRename(renameBoxUnder(handle?.(), document.querySelector(`[data-block-id="${CSS.escape(block.id)}"]`)));

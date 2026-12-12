@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "Fil",
+      "insertLabel": "Fil",
       "description": "Upload eller integrer med et link"
     },
     "child_database": {

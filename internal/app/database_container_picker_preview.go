@@ -14,13 +14,9 @@ func databaseContainerPickerFirstProperties(table string) string {
 }
 
 // databaseContainerPickerSketchProperties is the three a source's card sketch
-// shows, as Notion's add window picks them (seen 2026-12-08 in Chrome, two
-// tabs, three sources: a "작업 트래커" source showed 우선순위, 작업 유형 and
-// 마감일, a form's source 질문 2, 응답자 and 제출 시간): its first three
-// properties in the order its schema keeps their ids, neither their places nor
-// a view's order — the title, whose id Notion keeps after every other's, only
-// when the source has fewer than three others. Leafen's ids hold no such
-// order, so the title is put last outright.
+// shows: its first three properties in the order its schema keeps their
+// ids, neither their places nor a view's order — the title only when the
+// source has fewer than three others, and then last.
 func databaseContainerPickerSketchProperties(table string) string {
 	return table + ".[[type]]='title'," + table + ".[[id]]"
 }

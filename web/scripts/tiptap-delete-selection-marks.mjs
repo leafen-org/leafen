@@ -6,9 +6,8 @@ import { createHash } from 'node:crypto';
 // keeps the marks every deleted letter had for the next typed words: a bold
 // word chosen and deleted with Backspace left the letters typed after it
 // bold, in a page's lines and in a field (a comment, a cell, a title) alike,
-// where Notion's are plain (typed 2026-11-26 in Chrome, a page's line at its
-// start and in its middle and a comment being written; Leafen on Tiptap
-// 3.31.4 typed them plain too). The deletion is upstream's; only the marks
+// where they should be plain, as Tiptap 3.31.4 typed them. The deletion
+// is upstream's; only the marks
 // it carried over are left out, so typing takes the marks of where it is,
 // as before. The build's copy only: the dev server's prebundled one stays
 // upstream's. Fail closed on a dependency change; remove when upstream

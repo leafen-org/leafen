@@ -10,10 +10,14 @@
   "unreachableCreatePage": "Sayfa oluşturulamadı: sunucuya ulaşılamıyor.",
   "unreachableSave": "Değişiklik kaydedilemedi: sunucuya ulaşılamıyor.",
   "backend": {
+    "groupNameTaken": "Bu adı zaten başka bir grup kullanıyor.",
     "workspaceAdminRequired": "Çalışma alanı yöneticisi erişimi gerekiyor.",
     "workspaceOwnerRequired": "Çalışma alanı sahibi erişimi gerekiyor.",
     "onlyOwnersAssignAdmin": "Yönetici rolünü yalnızca çalışma alanı sahipleri atayabilir.",
     "onlyOwnersManageAdmins": "Yöneticileri yalnızca çalışma alanı sahipleri yönetebilir.",
+    "serverOwnerOnly": "Sunucu yöneticilerini yalnızca sunucu sahibi ekleyip çıkarabilir ve sunucunun sahipliğini devredebilir.",
+    "serverOwnerAccount": "Bu, sunucu sahibinin hesabıdır ve yalnızca sahibi tarafından değiştirilebilir.",
+    "serverOwnerNeedsAdministrator": "Sunucunun sahipliği yalnızca etkin başka bir sunucu yöneticisine devredilebilir.",
     "onlyOwnersRemoveAdmins": "Yöneticileri yalnızca çalışma alanı sahipleri kaldırabilir.",
     "ownersCannotChangeRole": "Çalışma alanı sahibinin rolü burada değiştirilemez. Önce sahipliği devredin.",
     "ownersCannotBeRemoved": "Çalışma alanı sahibi kaldırılamaz. Önce sahipliği devredin.",
@@ -29,7 +33,7 @@
     "verifiedDomainRequired": "Kuruluş üyeleri doğrulanmış bir kuruluş alan adı kullanmalıdır.",
     "workspaceUrlInUse": "Bu çalışma alanı URL'si zaten kullanılıyor.",
     "mcpConnectionsFull": "Ajan bağlantısı sınırına ulaştınız. Ayarlar → Özellikler → Ajanlar bölümünden artık kullanmadığınız bir ajanın bağlantısını kesin, ardından tekrar deneyin.",
-    "automationEmailOff": "Bu sunucu henüz e-posta göndermiyor, bu yüzden e-posta adımı çalıştırılamıyor. Bir yönetici sunucunun e-postasını Ayarlar → Sunucu → E-posta gönderimi bölümünde ayarlasın ya da e-posta adımını çıkarın; sonra otomasyonu açın.",
+    "automationEmailOff": "Bu sunucu henüz e-posta göndermediği için e-posta adımı çalışamıyor. Bir yönetici Sunucu yönetimi → E-posta teslimi bölümünde sunucunun postasını ayarlasın ya da e-posta adımını kaldırın; ardından otomasyonu açın.",
     "mcpConnectionHttpsRequired": "Bu sunucunun adresi HTTPS değil, bu nedenle aracılar ona bağlanamıyor. Herkese açık bir adresi etkinleştirin veya Leafen'i localhost adresinde açıp oradan bağlanın.",
     "mcpConnectionCodesFull": "Henüz kullanılmamış çok fazla bağlantı kodu var. Kodların süresi 10 dakika sonra dolar, bu yüzden kısa süre sonra tekrar deneyin.",
     "invitationsFull": "Bekleyen çok fazla davet var. Önce bazılarını iptal edin.",
@@ -54,6 +58,8 @@
     "samlRequiredPerson": "Bu kişinin kuruluşu yalnızca tek oturum açmaya (SSO) izin veriyor. Şirket hesabıyla oturum açmasını söyleyin.",
     "permissionDenied": "Buradaki erişiminiz bu değişikliğe izin vermiyor. Düzenleyebilen birinden size erişim vermesini isteyin.",
     "notionMigrationMovedBefore": "Bu zaten bu çalışma alanına taşındı ya da taşınıyor; yeni bir içe aktarma her sayfayı ikiye katlar. Notion'da yalnızca değişenleri getirmek için önceki taşımada “Değişiklikleri yeniden içe aktar” düğmesine basın.",
-    "deviceSignInRestricted": "Kuruluşunuz cihaz kodu yerine e-postanız, parolanız ve 2 adımlı doğrulama kodunuzla oturum açmanızı istiyor: yeni cihazda bu şekilde oturum açın."
+    "deviceSignInRestricted": "Kuruluşunuz cihaz kodu yerine e-postanız, parolanız ve 2 adımlı doğrulama kodunuzla oturum açmanızı istiyor: yeni cihazda bu şekilde oturum açın.",
+    "organizationDomainAdded": "Bu alan adı zaten bu kuruluşta var. Durumu olduğu gibi kalır.",
+    "organizationDomainInvalid": "example.com gibi bir alan adı girin."
   }
 }

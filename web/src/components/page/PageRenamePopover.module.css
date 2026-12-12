@@ -1,6 +1,6 @@
-/* A page's rename popover (Notion's ⌘⇧R, seen 2026-10-02): a 380×36 box at
+/* A page's rename popover: a 380×36 box at
    the window's top left holding the page's icon and its title, 56 high for a
-   title of two lines (seen 2026-11-10). */
+   title of two lines. */
 .backdrop {
   position: fixed;
   inset: 0;
@@ -21,7 +21,7 @@
   gap: 6px;
   width: min(380px, calc(100vw - 24px));
   min-height: 36px;
-  /* 8px at the sides, as Notion's (seen 2026-10-27: icon 8px in, title 330px wide). */
+  /* 8px at the sides (the icon 8px in, the title 330px wide). */
   padding: 4px 8px;
   border-radius: var(--radius-menu);
   background: var(--bg-elevated);
@@ -36,9 +36,9 @@
   flex: 0 0 auto;
 }
 
-/* Its 28px button holds the page's icon as Notion's record icon in an 18px
-   box, an emoji its share of it (PageIconGlyph emojiBox; seen 2026-12-08 in
-   Chrome at 1440 on a 2x screen: 16.2 in 18 in the middle of 28). */
+/* Its 28px button holds the page's icon as a record icon in an 18px box, an
+   emoji its share of it (PageIconGlyph emojiBox; 16.2 in 18 in the middle of
+   28). */
 .icon {
   display: inline-flex;
   align-items: center;
@@ -82,7 +82,7 @@
   outline: none;
 }
 
-/* Notion's field keeps its thin border while typing, without the focus ring. */
+/* The field keeps its thin border while typing, without the focus ring. */
 .title:focus-visible {
   outline: none;
 }

@@ -1,9 +1,8 @@
-/* Tabs: as Notion's (seen 2026-10-06), a rounded box with round tabs in a
+/* Tabs: a rounded box with round tabs in a
    row, the open one shaded, the others grey; 2px in from its column at the
-   text's first letter and 8px over and under it in its block (seen
-   2026-10-31: 704×112 in 128). The tab's blocks start 14px under the tabs,
-   its first line's text 24.5px under them (seen 2026-11-14: one line
-   704×120, three 704×200). */
+   text's first letter and 8px over and under it in its block (704×112 in
+   128). The tab's blocks start 14px under the tabs, its first line's text
+   24.5px under them (one line 704×120, three 704×200). */
 .tabBox {
   margin: 3px 2px;
   padding: 16px;
@@ -65,6 +64,20 @@
   font-weight: 500;
   text-align: start;
 }
+/* A tab whose name is chosen among the page's blocks (↓ from its chosen tabs
+   block, one name a press) is washed as a chosen block, 2px inside its
+   round pill ("탭 1" 38×28 in 42×32), its row's "+" out. */
+.tabButton[data-chosen="true"] {
+  position: relative;
+}
+.tabButton[data-chosen="true"]::after {
+  position: absolute;
+  inset: 2px;
+  border-radius: 9999px;
+  background: var(--bg-block-selected);
+  content: "";
+  pointer-events: none;
+}
 .tabButton:hover,
 .tabButton:focus-visible {
   background: var(--bg-hover);
@@ -83,8 +96,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A tab's name being typed is the tab's own pill, as wide as its name, as
-   Notion's (seen 2026-11-01: "탭 4" 40.9×32, 8px in, the faint field tint, no ring). */
+/* A tab's name being typed is the tab's own pill, as wide as its name ("탭
+   4" 40.9×32, 8px in, the faint field tint, no ring). */
 .tabLabelInput {
   field-sizing: content;
   min-width: 2em;
@@ -100,15 +113,19 @@
   font-weight: 500;
   outline: none;
 }
-/* "+" shows while the pointer is over the tabs' row, 4px around the tabs,
-   or a key's focus is in it, as Notion's (seen 2026-11-14: hidden over the
-   tab's content, outside the box and after a tab is clicked, 8px after the
-   last tab, its plus 20px), and takes no press while hidden; Tab reaches it
-   from the tabs. While the tabs block is chosen itself it shows wherever the
-   pointer is, as Notion's (seen 2026-11-18 at 1440 in Chrome, dpr 1: chosen
-   by "/탭" Enter, the pointer away, 28px round at 8px after "탭 3", its plus
-   20px; Escape letting it go hid it, as did the caret in a tab's content with
-   the pointer away; a press made "탭 4", open, its name chosen to type over). */
+/* "+" shows from the pointer's coming over the tabs' row, 4px around the
+   tabs, until it goes out to something else on the page (data-pointer-within:
+   into a tab's menu it stays, and after the menu closes wherever the pointer
+   is), or while a key's focus is in it (hidden over the tab's content,
+   outside the box and after a tab is clicked, 8px after the last tab, its
+   plus 20px), and takes no press while hidden; Tab reaches it from the
+   tabs. While the tabs block or one of its tabs is chosen it shows wherever
+   the pointer is (chosen by "/탭" Enter at the page's end, the pointer away,
+   28px round at 8px after "탭 3", its plus 20px; a press makes "탭 4", open,
+   its name chosen to type over). Any key put down shows it in every tabs
+   block till the pointer next moves (data-keys-since-pointer,
+   pressShowsWithin.ts): it stays as Escape lets the block go and as Delete
+   takes a chosen tab away, and comes out as letters are typed elsewhere. */
 .tabAddButton {
   display: inline-flex;
   align-items: center;
@@ -123,15 +140,17 @@
   opacity: 0;
   pointer-events: none;
 }
-.tabList:hover .tabAddButton,
+.tabList[data-pointer-within] .tabAddButton,
 .tabList[data-keys-within] .tabAddButton,
+.tabList[data-keys-since-pointer] .tabAddButton,
+.tabList:has(.tabButton[data-chosen="true"]) .tabAddButton,
 .blockGroup[data-block-type="tab"][data-selected="true"] > .blockRow > .blockBody > .tabBox > * > .tabBlock > .tabList > .tabAddButton {
   opacity: 1;
   pointer-events: auto;
 }
 /* A touch screen has no pointer over the row: a tap in it brings the "+"
-   out as the pointer does, until a tap lands elsewhere (pressShowsWithin.ts,
-   Notion's touch screens showing a hovered part on the tap that lands there). */
+   out as the pointer does, until a tap lands elsewhere (pressShowsWithin.ts:
+   a touch screen shows a hovered part on the tap that lands there). */
 :global(:is([data-touch="true"], [data-phone="true"])) .tabList[data-pressed-within] .tabAddButton {
   opacity: 1;
   pointer-events: auto;
@@ -146,9 +165,8 @@
   flex: 0 0 auto;
   font-size: 15px;
 }
-/* An emoji is Notion's record icon in a 20px box, its share of it, the name
-   6px past the box (seen 2026-12-08 in Chrome at 1440 on a 2x screen: 18 in
-   20, the name 26 on; typography.css). */
+/* An emoji is a record icon in a 20px box, its share of it, the name 6px
+   past the box (18 in 20, the name 26 on; typography.css). */
 .tabIcon:has(> [data-emoji-glyph]) {
   display: inline-flex;
   align-items: center;
@@ -157,9 +175,9 @@
   height: 20px;
   font-size: calc(20px * var(--emoji-share));
 }
-/* An empty tab says so, in the page's text size, as Notion's: 19px under
-   the tabs and 3px over the frame's padding (seen 2026-11-01 and
-   2026-11-14); its top margin meets the tabs' 14px, the larger standing. */
+/* An empty tab says so, in the page's text size: 19px under the tabs and
+   3px over the frame's padding; its top margin meets the tabs' 14px, the
+   larger standing. */
 .tabEmptyHint {
   display: block;
   width: 100%;

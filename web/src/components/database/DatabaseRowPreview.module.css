@@ -34,8 +34,7 @@
   z-index: 51;
   display: flex;
   flex-direction: column;
-  /* Its width, up to the whole window once that is narrower, as Notion's
-     (seen 2026-11-01: 640 at x 60 in a 700px window, the window at 560). */
+  /* Its width, up to the whole window once that is narrower. */
   width: min(var(--row-peek-width, 564px), 100vw);
   min-width: min(420px, 100vw);
   overflow: hidden;
@@ -49,8 +48,8 @@
     transform 220ms cubic-bezier(0.2, 0, 0, 1);
   will-change: transform;
 }
-/* Beside the page, not over it, a side peek wears Notion's faint ring and
-   shadow (seen 2026-11-03), not an overlay's. */
+/* Beside the page, not over it, a side peek wears a faint ring and
+   shadow, not an overlay's. */
 .rowPeek[data-mode="side"]:not([data-phone="true"]) {
   border-inline-start: 0;
   box-shadow: var(--shadow-raised);
@@ -60,7 +59,7 @@
   transform: translateX(calc(100% * var(--inline-sign, 1)));
 }
 /* Closing, it slides out whole at full opacity in some 190ms, fast then
-   slow, as Notion's (seen 2026-11-12; lib/sidePeekMotion.ts). */
+   slow (lib/sidePeekMotion.ts). */
 .rowPeek[data-mode="side"][data-motion-state="closing"] {
   transform: translateX(calc(100% * var(--inline-sign, 1)));
   transition: transform 190ms ease;
@@ -98,15 +97,11 @@
 .rowPeekResizeHandle:focus-visible {
   outline: none;
 }
-/* Center-peek (modal) mode, used by gallery/calendar by default in Notion.
-   As Notion's (seen 2026-10-30 at 800, 1024 and 1280 wide, 800 and 1100
-   high, a row's and a template's alike): 72px from the window's top and
-   bottom and at least 72px from its sides, centered; 960px wide at most and
-   the platform's scrollbar more, whether its page scrolls or not (seen
-   2026-11-13 at 1024 to 1440 wide: 880, then 975 with 15px scrollbars; a
-   page's, a row's and a new page's window from the sidebar's "+" alike —
-   sidePeekWidth.ts). */
-/* A peek is a raised surface with no line under its bar, as Notion's (seen 2026-11-05). */
+/* Center-peek (modal) mode, used by gallery/calendar by default:
+   72px from the window's top and bottom and at least 72px from
+   its sides, centered; 960px wide at most and the platform's scrollbar
+   more, whether its page scrolls or not. */
+/* A peek is a raised surface with no line under its bar. */
 .rowPeek:not([data-mode="full"]):not([data-phone="true"]) {
   --bg-app: var(--bg-element);
   --bg-default: var(--bg-element);
@@ -163,19 +158,18 @@
   padding-block: 0;
   padding-inline: 12px 10px;
   /* No line under it, a row opened as a page like a page's bar, scrolled or not and with its details panel open or
-     not, as Notion's (seen 2026-12-06 at 1440 dark, two tabs); a phone's draws the page bar's hairline. */
+     not; a phone's draws the page bar's hairline once scrolled. */
   background: var(--bg-app);
   box-sizing: border-box;
   container: row-peek-top / inline-size;
   transition: opacity 0.7s ease;
 }
 /* A row opened as a full page puts its bar away while someone writes, as a
-   page's top bar does (typingFade.ts); a peek keeps its own, as Notion's
-   (seen 2026-11-05). */
+   page's top bar does (typingFade.ts); a peek keeps its own. */
 :global(:root[data-typing="true"]) .rowPeek[data-mode="full"] .rowPeekTop { opacity: 0; }
-/* The view options, as Notion's peek shows them (seen 2026-10-31): after a
-   1×14px line 8px from "⤢", 8px on, seen only while the pointer is over the
-   bar, keys reach them or their menu is open — keeping their place the while. */
+/* The view options: after a 1×14px line 8px from "⤢", 8px on, seen only while
+   the pointer is over the bar, keys reach them or their menu is open — keeping
+   their place the while. */
 .rowPeekViewOptions,
 .rowPeekSiblings {
   position: relative;
@@ -194,9 +188,8 @@
   content: "";
 }
 /* A locked page's "잠금" in a peek, an item's too, is the page bar's chip (TopBarChrome.module.css .lockPill:
-   24px, 6px in, a 16px lock 4px before its 14px word; "다시 잠금" blue on a blue line), after a 1×14px line
-   8px from "⤢" and 6px before it, as Notion's (seen 2026-11-16 at 1440 dark: "⤢" ends at 782, the line at
-   790, the chip at 797, its word at 823; its item peek's "다시 잠금" the bar's, seen 2026-11-30). */
+   24px, 6px in, a 16px lock 4px before its 14px word; "다시 잠금" blue on a blue line), after a 1×14px line 8px
+   from "⤢" and 6px before it. */
 .rowPeek:not([data-phone="true"]) .rowPeekChromeSide > :is([data-page-lock-status], [data-page-lock-again]) {
   position: relative;
   margin-inline-start: 13px;
@@ -220,7 +213,7 @@
   opacity: 1;
 }
 /* ∧ and ∨ sit 2px apart; at either end of the view one fades and stays put. */
-/* Its tags held apart by :first-of-type, not `a + b`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere (2026-11-13, a table row 65 ms). */
+/* Its tags held apart by :first-of-type, not `a + b`: a sibling rule between bare tags made the browser restyle the page at every element put in or taken out anywhere. */
 :where(.rowPeekSiblings) > button:not(button:first-of-type) { margin-inline-start: 2px; }
 .rowPeekSiblings button[aria-disabled="true"] {
   background: none;
@@ -229,7 +222,7 @@
   opacity: 0.4;
 }
 /* Drawn over the page (PopoverLayer) where its opener's place puts it
-   (RowPeekViewOptions): 220 wide, its rows 1px apart, as Notion's (seen 2026-11-13). */
+   (RowPeekViewOptions): 220 wide, its rows 1px apart. */
 .rowPeekViewMenu {
   position: fixed;
   z-index: 30;
@@ -242,10 +235,9 @@
   background: var(--bg-elevated);
   box-shadow: var(--shadow-menu);
 }
-/* The line before "기본 보기 변경" is a menu's (--menu-divider-margin): 4px
-   from the rows above and below it, the menu's 1px gaps among them, and 8px
-   in from their sides, as Notion's (seen 2026-11-14, 1440: rows end 153, the
-   line at 157–158 from 705.5 to 901.5, the last row at 162). */
+/* The line before "기본 보기 변경" is a menu's (--menu-divider-margin): 4px from
+   the rows above and below it, the menu's 1px gaps among them, and 8px in
+   from their sides. */
 .rowPeekViewMenuLine {
   flex: none;
   height: 1px;
@@ -253,8 +245,7 @@
   border: 0;
   background: var(--menu-divider);
 }
-/* The menu's rows are a menu's, not the bar's buttons (2026-10-17: they took
-   the bar's 13px). */
+/* The menu's rows are a menu's, not the bar's buttons. */
 .rowPeekViewMenu > button {
   display: flex;
   align-items: center;
@@ -271,7 +262,7 @@
   line-height: var(--menu-row-line-height);
 }
 .rowPeekViewMenu > button > span { flex: 1 1 auto; text-align: start; }
-/* Its marks are icoSec, as Notion's peek marks there (seen 2026-11-13: #ada9a3 dark). */
+/* Its marks are in the secondary icon colour. */
 .rowPeekViewMenu > button > svg:first-child { flex: 0 0 auto; color: var(--icon-secondary); }
 .rowPeekViewMenu > button:is(:hover, :focus-visible) {
   background: var(--bg-hover);
@@ -289,7 +280,7 @@
 .rowPeekChromeSide[data-path] {
   flex: 1 1 auto;
 }
-/* Its path reads at the top bar's 14px, not the page's 16px, as Notion's row page path (2026-11-11); a phone's keeps its bar's 16px. */
+/* Its path reads at the top bar's 14px, not the page's 16px; a phone's keeps its bar's 16px. */
 .rowPeek:not([data-phone="true"]) .rowPeekChromeSide[data-path] [data-row-page-path] { font-size: 14px; }
 :where(.rowPeekChromeSide) button {
   color: var(--text-default);
@@ -341,12 +332,11 @@
   min-width: 24px;
   padding: 0;
 }
-/* Bar buttons 12px in from the peek's edge, as Notion's (seen 2026-11-13: 732, 758, 799 by a side peek at 720): a center peek's 1px edge counts in them. */
+/* Bar buttons 12px in from the peek's edge: a center peek's 1px edge counts in them. */
 .rowPeek[data-mode="center"]:not(:global([data-phone="true"]) *) .rowPeekTop {
   padding-inline-start: 11px;
 }
-/* Close, open as a page and the view options: 24px, as Notion's peek bar
-   (seen 2026-11-01: 12, 38 and 79px in, 10px down). */
+/* Close, open as a page and the view options: 24px. */
 :where(.rowPeekChromeSide) .rowPeekIconAction {
   width: 24px;
   min-width: 24px;
@@ -370,7 +360,7 @@
   color: var(--text-default);
   outline: none;
 }
-/* "페이지 정보" stays lit while the details panel shows, as Notion's (seen 2026-11-11). */
+/* "페이지 정보" stays lit while the details panel shows. */
 :where(.rowPeekActions) button[data-row-peek-details][aria-expanded="true"] {
   background: var(--bg-hover);
 }
@@ -383,21 +373,25 @@
   background: transparent;
   color: var(--text-tertiary);
 }
-/* A phone's row page opened as its own page (2026-10-29) takes the phone
-   page bar, as Notion's at 375px: ☰, its title, share, the comments once
-   there are any, and "⋯" — 26px icons 40px apart, no link or star; its
-   buttons past the camera's cutout on its side, as a page's (AppShell.module.css). */
+/* A phone's row page opened as its own page takes the phone page bar
+   (TopBarChrome.module.css): 51 high, its ‹ as a page's (TopBarPhoneBack), its title, share, the comments once
+   there are any, and "⋯" — 24px icons in 44px squares side by side, the last
+   13 from the edge, no link or star; its buttons past the camera's cutout on
+   its side, as a page's (AppShell.module.css). */
 .rowPeek[data-phone="true"][data-mode="full"] .rowPeekTop {
+  flex-basis: var(--topbar-height);
+  height: var(--topbar-height);
+  min-height: var(--topbar-height);
   padding-block: 0;
-  padding-inline: calc(4px + var(--phone-safe-start, 0px)) calc(11px + var(--phone-safe-end, 0px));
+  padding-inline: calc(4px + var(--phone-safe-start, 0px)) calc(13px + var(--phone-safe-end, 0px));
 }
-.rowPeek[data-phone="true"][data-mode="full"] [data-topbar-sidebar-toggle] {
+.rowPeek[data-phone="true"][data-mode="full"] [data-topbar-sidebar-toggle]:not([data-topbar-phone-back]) {
   width: 36px;
   height: 44px;
   margin-inline-end: 6px;
   color: var(--text-default);
 }
-.rowPeek[data-phone="true"][data-mode="full"] [data-topbar-sidebar-toggle] svg {
+.rowPeek[data-phone="true"][data-mode="full"] [data-topbar-sidebar-toggle]:not([data-topbar-phone-back]) svg {
   width: 22px;
   height: 22px;
 }
@@ -417,7 +411,7 @@
 .rowPeek[data-phone="true"][data-mode="full"] [data-row-peek-share],
 .rowPeek[data-phone="true"][data-mode="full"] [data-row-peek-comments],
 .rowPeek[data-phone="true"][data-mode="full"] [data-row-page-actions] {
-  width: 40px;
+  width: 44px;
   height: 44px;
   padding: 0;
   border: 0;
@@ -426,8 +420,8 @@
 .rowPeek[data-phone="true"][data-mode="full"] [data-row-peek-share] svg,
 .rowPeek[data-phone="true"][data-mode="full"] [data-row-peek-comments] svg,
 .rowPeek[data-phone="true"][data-mode="full"] [data-row-page-actions] svg {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   margin: 0;
   color: var(--icon-primary);
 }
@@ -457,9 +451,8 @@
 }
 
 /* A center peek doesn't clip what opens from it: its "⋯" menu runs on past
-   the window's foot while the screen has room, as Notion's (seen 2026-11-07:
-   the menu right under the button, over the window's edge). Its top and its
-   body round their own corners instead. */
+   the window's foot while the screen has room. Its top and its body round
+   their own corners instead. */
 .rowPeek[data-mode="center"]:not([data-phone="true"]) {
   overflow: visible;
 }

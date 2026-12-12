@@ -1,11 +1,8 @@
-/* A database with several tabs: its title's "⋯" alone, 4px after its name
-   (the title's 7px gap less 3) and centred on it, shown while the pointer is
-   anywhere on the title's row, across the database's width, as Notion's (seen
-   2026-12-02 in Chrome at 1440, twice, inline and linked databases of two and
-   three tabs: "컬렉션 작업" 24px, 4px after the name's box; shown with the
-   pointer far right on that row, not on the tabs' row). The row is the title's
-   own, made as wide as the database; the "⋯" takes its room only while it
-   shows, as the one view's. */
+/* A database with several tabs: its title's "⋯" alone, 4px after its name (the
+   title's 7px gap less 3) and centred on it, shown while the pointer is
+   anywhere on the title's row, across the database's width. The row is the
+   title's own, made as wide as the database; the "⋯" takes its room only while
+   it shows, as the one view's. */
 .slot {
   display: inline-flex;
   flex: none;
@@ -21,9 +18,8 @@
   opacity: 1;
   --view-title-actions: inline-flex;
 }
-/* The title's menu, one tab or several: 200px, 4px inside, its rows 28px
-   (Notion's, seen 2026-12-02: 200 by 160 with several tabs, 226 with one,
-   its rows 192 wide). Over the panel's 240px and 8px (DatabaseViewTabs). */
+/* The title's menu, one tab or several: 200px, 4px inside, its rows 28px.
+   Over the panel's 240px and 8px (DatabaseViewTabs). */
 div[data-view-title-menu="true"] {
   width: 200px;
   padding: 4px;
@@ -35,8 +31,7 @@ div[data-view-title-menu="true"] [data-view-action] {
 }
 /* After a name not to be written in — held by a lock, its box 4px wider each
    side (EditorDatabaseBlocks.module.css) — "⋯" stands at the box's end, 4px
-   after the words as after a field's, as Notion's (seen 2026-12-08 in
-   Chrome, two tabs at two times: "컬렉션 작업" at the name's link's end). */
+   after the words as after a field's. */
 [data-title-row="true"] > [data-inline-database-header]:has(> [data-read-only-name]) + [data-view-title-tools] {
   margin-inline-start: -4px;
 }

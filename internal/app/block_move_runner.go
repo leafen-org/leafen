@@ -18,7 +18,7 @@ func advanceBlockMove(ctx context.Context, app core.App, jobID string) error {
 	if waiting, err := takeBlockMoveTurn(ctx, app, jobID); err != nil || waiting {
 		return err
 	}
-	// Its blocks there and its pages let go, it makes the change it lands with, then is done (block_move_arrival.go).
+	// Its blocks there, it makes the change it lands with, its pages held till then, then is done (block_move_arrival.go).
 	if err := arriveBlockMove(ctx, app, jobID); err != nil {
 		return err
 	}
@@ -109,15 +109,7 @@ func advanceBlockMove(ctx context.Context, app core.App, jobID string) error {
 				if err := noteBlockMoveEditedPages(txApp, job); err != nil {
 					return err
 				}
-				if err := completeBlockMove(txApp, job); err != nil {
-					return err
-				}
-				// A finished copy, whose pages are open again, starts copying
-				// the sub-pages whose blocks it copied.
-				if job.Operation == blockMoveOperationCopy && !sourceMove {
-					return copyBlockCopySubPages(txApp, job)
-				}
-				return nil
+				return completeBlockMove(txApp, job, job.Operation == blockMoveOperationCopy && !sourceMove)
 			}
 		case blockMovePhaseCompleted, blockMovePhaseFailed:
 			return nil
@@ -299,23 +291,31 @@ func rescheduleBlockMove(app core.App, job storedBlockMoveJob) error {
 	return err
 }
 
-func completeBlockMove(app core.App, job storedBlockMoveJob) error {
+// completeBlockMove lets a move's or copy's pages go, a move with a change to
+// land with once it has made it (blockMoveLandingSQL). A copy whose blocks
+// carried sub-pages (copySubPages) starts copying them then, as its own
+// writes, which its hold lets through (holdBlockMoveLanding), while its job is
+// still the one a move or copy asked after it on the same pages waits behind
+// (blockMoveWaitingSQL): answered done first, that next one stopped waiting
+// and held the pages, and the sub-pages' copies, refused their place there,
+// failed the copy (2026-12-10: two copies of one line sent at once, the first
+// failed).
+func completeBlockMove(app core.App, job storedBlockMoveJob, copySubPages bool) error {
 	if err := captureNativeBlockCopyUndo(app, job); err != nil {
 		return err
 	}
 	if err := keepBlockCopyCarriedPeople(app, job); err != nil {
 		return err
 	}
-	now := time.Now().UTC().UnixMilli()
-	if _, err := app.DB().NewQuery(`
-		UPDATE {{leafen_block_move_jobs}}
-		SET [[phase]]='completed',[[revision]]=[[revision]]+1,
-			[[updated_at]]={:updatedAt},[[completed_at]]={:updatedAt}
-		WHERE [[job_id]]={:jobId} AND [[phase]]='moving'
-	`).Bind(dbx.Params{"updatedAt": now, "jobId": job.ID}).Execute(); err != nil {
+	if err := holdBlockMoveLanding(app, job); err != nil {
 		return err
 	}
-	// Its pages let go, one with a change to make as it lands makes it before it is done (block_move_arrival.go).
+	if copySubPages {
+		if err := copyBlockCopySubPages(app, job); err != nil {
+			return err
+		}
+	}
+	// One with a change to make as it lands makes it before it is done, its pages held till then (block_move_arrival.go).
 	if landing, err := blockMoveLandsWithChange(app, job); err != nil || landing {
 		if err != nil {
 			return err
@@ -325,7 +325,7 @@ func completeBlockMove(app core.App, job storedBlockMoveJob) error {
 	return finishBlockMoveJob(app, job)
 }
 
-// finishBlockMoveJob answers a move done, its pages let go before, and starts what follows it.
+// finishBlockMoveJob answers a move done and starts what follows it.
 func finishBlockMoveJob(app core.App, job storedBlockMoveJob) error {
 	now := time.Now().UTC().UnixMilli()
 	_, err := app.DB().NewQuery(`

@@ -2,7 +2,7 @@
    box, the value and "›" at its end, a second line under its label, a
    group's note and heading, a section, and a short list's search field. */
 
-/* A row that ticks, as Notion's discussion filter (seen 2026-10-27): a 14px
+/* A row that ticks: a 14px
    box, 3px round, 20px in, blue with a white tick when on and a faint edge
    when off, the label 12px after it; an icon after it is grey, the label 16px
    past that; a choice under another ("읽지 않음" under "미해결") 8px in. */
@@ -35,6 +35,13 @@
   height: 12px;
 }
 
+/* In a wider touch screen's window its tick is 20px, as the window's mark (PhoneSheetWindow.module.css .rows). */
+:global([data-phone-sheet-window-rows][data-phone-sheet-window-rows]) :global([data-phone-sheet-group]) button > span.rowCheck svg,
+:global([data-phone-sheet-window-rows][data-phone-sheet-window-rows]) > button > span.rowCheck svg {
+  width: 20px;
+  height: 20px;
+}
+
 .rowCheck[data-on="mixed"]::after {
   width: 8px;
   height: 2px;
@@ -43,7 +50,7 @@
   content: "";
 }
 
-/* A sheet's line of text in a group of its own, as Notion's templates'. */
+/* A sheet's line of text in a group of its own. */
 .groupNote {
   margin: 0;
   padding-block: 12px; padding-inline: calc(16px + var(--phone-safe-start, 0px)) calc(16px + var(--phone-safe-end, 0px));
@@ -53,10 +60,7 @@
 }
 
 /* A row's value, at most clamp(100px, 40vw, 150px) wide and cut short with
-   "…", 5px before its "›", as Notion's phone sheets' (seen 2026-11-15 on the
-   A90 at 411: a property named at length in "설정" › "그룹화" and in
-   "그룹화" › "그룹화 기준" 150px, 6px before its "›" there; "작업" ›
-   "알림 받기"'s "멘션" 5px before it). */
+   "…", 5px before its "›". */
 .rowValue {
   flex: 0 1 auto;
   min-width: 0;
@@ -71,17 +75,12 @@
   margin-inline-end: -6px;
 }
 
-/* Before the larger "›" (PhoneSheetWideMore) 4px, as Notion's filter list's "규칙 1개" (seen 2026-12-02 on a Galaxy
-   A90 at 411). */
+/* Before the larger "›" (PhoneSheetWideMore) 4px. */
 .rowValue:has(+ .rowMore[data-more="wide"]) {
   margin-inline-end: -7px;
 }
 
-/* A switch or a ✓ at a row's end stands in the row's middle, as Notion's
-   (seen 2026-11-16 on the A90 at 411: "페이지 잠금" and "페이지 댓글", their
-   31px track centred on the row; 2026-11-18 on the A90 in two tabs: the 18px
-   ✓ of a grouping's "정렬", a status option's "그룹화" and "다음과 같이 표시"
-   13 down its 45px row), not on the value's line of words, 3px higher. */
+/* A switch or a ✓ at a row's end stands in the row's middle, not on the value's line of words, 3px higher. */
 .rowValue > :is([data-switch-mark], svg[data-leafen-icon-glyph="check"]) {
   display: block;
 }
@@ -106,18 +105,16 @@
 }
 
 /* A chosen ✓ in a phone sheet or its short list is in the words' colour,
-   rgb(44,44,43), in dark rgb(240,239,237), as Notion's in "N개 보기", "다음과
-   같이 표시", "일반 사용 권한", "사용 권한 변경" and "역할 선택" (seen
-   2026-11-15 at 402) — whichever screen draws it, at the 18px a sheet draws
+   rgb(44,44,43), in dark rgb(240,239,237), "다음과
+   같이 표시", "일반 사용 권한", "사용 권한 변경" and "역할 선택" — whichever screen draws it, at the 18px a sheet draws
    it (PhoneSheetRow); a ticking box's smaller tick keeps its own. */
 :global(:is([data-phone-sheet], [data-phone-sheet-menu])) svg[data-leafen-icon-glyph="check"][data-leafen-icon-size="page"] {
   color: var(--text-default);
 }
 
 /* Beside a label that says more under it, the value — a chosen row's ✓ —
-   keeps to the label's line, 3px under the top of the row's words, as
-   Notion's "사용 권한 변경" and "역할 선택" (seen 2026-11-15 at 402: the ✓
-   15px under the row's top, its words 12). */
+   keeps to the label's line, 3px under the top of the row's words, as in
+   "사용 권한 변경" and "역할 선택". */
 .rowText + .rowValue {
   display: flex;
   align-self: flex-start;
@@ -130,13 +127,11 @@
   margin-top: 18px;
 }
 
-/* "›", drawn at 18px, in the icons' second grey, as Notion's "작업" sheets on
-   both phones (seen 2026-11-11: rgb(142,139,134), in dark rgb(173,169,163));
+/* "›", drawn at 18px, in the icons' second grey;
    a database's settings and filters (PhoneSheet's tone) in their third grey,
-   rgb(173,169,163), in dark rgb(125,122,117) (seen 2026-11-11 at 402pt), but
+   rgb(173,169,163), in dark rgb(125,122,117), but
    its rules inside them — the advanced filter, sorts, colour settings — in
-   the second again (the "rules" tone, which comes after; seen 2026-12-02 on
-   a Galaxy A90 at 411 in Chrome's page and Notion's app). */
+   the second again. */
 .rowMore {
   flex: none;
   color: var(--icon-secondary);
@@ -150,12 +145,10 @@
   color: var(--icon-secondary);
 }
 
-/* A label with a line under it, as Notion's described sheet rows (seen
-   2026-11-15 on the A90 at 411 and in iPhone Safari at 402, "사용 권한 변경",
-   and on the A90 in "고급 필터"): the label on 1.2 of its size (20.4px at
+/* A label with a line under it: the label on 1.2 of its size (20.4px at
    17px), the line under it 14px on that same height, 2px below. A row that
    picks a role keeps 12px over and under its words: 12 + 20.4 + 2 + 20.4 +
-   12 and its line, 67.56 at 411 (Notion's, seen again 2026-11-18). */
+   12 and its line, 67.56 at 411. */
 .rowText {
   display: flex;
   flex: 1;
@@ -174,9 +167,7 @@
 
 /* In a sheet, a row led by a mark that says more ("필터 그룹 추가", a source
    with its place, "새 보기 · 표, 차트, 폼 등") is 65 with its line, its words
-   in the middle and its mark on the label's line, 10 down, as Notion's (seen
-   2026-11-15 and 2026-11-18 on the A90 at 411: rows 65, the label 10.72
-   down, the 22px mark 10); one without a mark (a role's "전체 허용") keeps
+   in the middle and its mark on the label's line, 10 down; one without a mark (a role's "전체 허용") keeps
    12 over and under its words. A group's last row keeps its words' 64. */
 :global([data-phone-sheet] [data-described="true"][data-marked="true"]) {
   min-height: 65px;
@@ -192,8 +183,7 @@
   padding: 0;
 }
 
-/* A menu whose rows take their height from their words (PhoneSheetGroup `fit`), as Notion's "사용 권한 변경"
-   (seen 2026-11-18 on the A90 at 411: its rows padding 12px 0 and margin 1px 0 -1px with a line under each):
+/* A menu whose rows take their height from their words (PhoneSheetGroup `fit`):
    12px over and under the words' 20.4px line, and its line — 45.16 there, a bin's row 46.76 — the last one's
    line falling outside the group; "작업", the agent choice and the pickers keep 45. A row that says more keeps
    its words' own 12 (.rowText). */
@@ -209,8 +199,7 @@
 }
 
 /* A view in a source's list draws its mark at its own 20px, 2px into a 26px
-   box a pixel past the row's own, its name at 64, as Notion's "← 새 보기"
-   (seen 2026-11-18 on the A90 at 411: the mark x30, the name x64). */
+   box a pixel past the row's own, its name at 64. */
 :global([data-own-mark="true"]) > span[aria-hidden="true"] {
   box-sizing: border-box;
   justify-content: flex-start;
@@ -233,11 +222,9 @@
   gap: 8px;
 }
 
-/* A group's heading, 15px/500 grey, as tall as Notion's: its words on a
+/* A group's heading, 15px/500 grey: its words on a
    16.5px line beside a hidden 16.5px loading mark, which stands the line
-   18.17 high on a Galaxy A90's Chrome and 17.8 in iPhone Safari (seen
-   2026-11-18 at 411 over "기존 데이터 소스", "데이터 소스 설정", "현재 사용
-   권한" and "사용자 사용 권한"; 2026-11-11 at 402 over "데이터 소스 설정") —
+   18.17 high on a Galaxy A90's Chrome and 17.8 in iPhone Safari —
    every sheet's group heading takes its height from here. Its group's rows
    stand 1px down in it (--phone-sheet-group-top: PhoneSheet.module.css
    .group, and the groups a screen lays itself). */
@@ -300,7 +287,7 @@
 
 
 /* A search's "결과 없음" (PhoneSheetNoResults): its group's one row, 44px,
-   its gray words 16px in (Notion's, seen 2026-11-13 at 402pt). */
+   its gray words 16px in. */
 .noResults {
   display: flex;
   align-items: center;
@@ -311,8 +298,7 @@
   font-size: 17px;
 }
 
-/* In a whole screen it is a row of the screen's: 16px words on a 45px row, its line under it, as Notion's "속성"
-   search finding nothing (seen 2026-12-02 on a Galaxy A90 at 411, Chrome's page). */
+/* In a whole screen it is a row of the screen's: 16px words on a 45px row, its line under it. */
 :global([data-phone-sheet="screen"]) .noResults {
   box-sizing: border-box;
   min-height: 45px;

@@ -1,4 +1,5 @@
 import type { FormatterModule } from "i18next";
+import { appReadsFromRight } from "@/lib/textDirection";
 
 // Single home for UI locale resolution. The native generation currently owns
 // its translated labels through the document language instead of i18next, so
@@ -45,7 +46,7 @@ export function languageIntlLocale(language?: string): string {
 // own language: a Nepali, Burmese, Khmer, Sinhala or Hausa screen in a Korean
 // Chrome dated "2026년 12월 2일", listed "A, B 및 C", said "5분 전" — and holds
 // only a stub of others, which names its months "M12" ("2026 M12 2" in its
-// Kazakh, Azerbaijani, Punjabi and Uzbek; seen 2026-12-03 in Chrome 158, and
+// Kazakh, Azerbaijani, Punjabi and Uzbek in Chrome 158, and
 // in Khmer, Burmese and Hausa in a test Chromium). Firefox and Safari hold
 // them all, and write them in their own words.
 const intlDataLocales = new Map<string, string>();
@@ -67,11 +68,10 @@ function withIntlData(locale: string): string {
 }
 
 // Dates are drawn on the Gregorian months in every language — a date picker's
-// month, a calendar view's weeks, a timeline's month heads — as Notion draws
-// them, so a date is written in the language's own calendar only where that
-// calendar counts those same months: Notion's Thai writes the Buddhist era on
-// them ("24 พฤศจิกายน 2569", its picker "พ.ย. 2569", its calendar view
-// "ธันวาคม 2569"; seen 2026-11-29). Persian's Solar Hijri, Intl's default for
+// month, a calendar view's weeks, a timeline's month heads — so a date is
+// written in the language's own calendar only where that calendar counts
+// those same months: Thai writes the Buddhist era on them ("24 พฤศจิกายน
+// 2569", its picker "พ.ย. 2569", its calendar view "ธันวาคม 2569"). Persian's Solar Hijri, Intl's default for
 // "fa", counts months of its own — written on Gregorian grids it headed a
 // November "آذر ۱۴۰۵" and chose the 24th under a field reading "۱۴۰۵/۹/۳" —
 // so such a language writes its dates in the Gregorian calendar, in its own
@@ -95,13 +95,13 @@ function onGregorianMonths(locale: string): string {
   return found;
 }
 
-// Dates and times are written in Western digits in every language, as
-// Notion's Arabic writes them (activeOwnDigitsLocale) and as the screen's
-// counts (countText) and "… ago" times are: a language whose Intl writes its
+// Dates and times are written in Western digits in every language, as the
+// screen's counts (countText) and "… ago" times are, so a screen's numbers
+// read one way (activeOwnDigitsLocale): a language whose Intl writes its
 // own digits by default dated "२ डिसेंबर, २०२६" beside "5 मिनिटांपूर्वी" and
 // "1,234 शब्द" on one Marathi screen, and which digits even differed by browser
 // — Chrome and Firefox wrote Marathi and Bengali dates in their own digits,
-// Safari in Western ones (seen 2026-12-03). A language's own digits stay in
+// Safari in Western ones. A language's own digits stay in
 // the few places that use them (activeOwnDigitsLocale).
 const westernDigitLocales = new Map<string, string>();
 
@@ -156,16 +156,16 @@ export function activeNumberLocale(): string {
 }
 
 /**
- * The locale for the figures Notion writes in the language's own digits.
- * Notion's Arabic (seen 2026-11-19) writes a menu foot's last edit and its
- * word and character counts ("اليوم الساعة ٩:٤٥ ص", "١٨ من الكلمات"), a
+ * The locale for the figures written in the language's own digits. Arabic
+ * writes a menu foot's last edit and its word and character counts ("اليوم
+ * الساعة ٩:٤٥ ص", "١٨ من الكلمات"), a
  * calendar month's first day ("١ نوفمبر"), a percent or currency value
  * ("٢٥٪؜", "‏١٬٢٣٤٫٥٠ US$") and the version history's change count in
  * Arabic-Indic digits, and keeps Western digits everywhere else — dates and
  * times in values, mentions, pickers, the timeline and the history list,
  * "… ago" times, other counts and grid numbers — which activeDateLocale
  * writes. Every other language takes the digits Intl writes it in by default
- * here, Western in Notion's other languages.
+ * here, Western in the other languages.
  */
 export function activeOwnDigitsLocale(): string {
   const locale = activeIntlLocale();
@@ -199,13 +199,12 @@ const countFormats = new Map<string, Intl.NumberFormat>();
 /**
  * A count as a line says it: in Western digits, grouped as the line's
  * language groups a number ("1,234개의 단어"; German's "1.234", Hindi's
- * "12,345" by Intl). Notion writes the counts in its lines by the language
- * alone — a menu foot's word and character counts kept "1,236개의 단어" and
- * "400개의 단어, 1,599자" with the account's "숫자 형식" set to
- * 1.000.000,00, while the same page's number values read "1.234,5" and
- * "US$2.500,50" (seen 2026-11-30 in two tabs) — so that format reaches a
- * number value only (formatNumberValue), never a count, and the browser's
- * own locale neither. Its Arabic writes its other counts in Western digits
+ * "12,345" by Intl). The counts in its lines go by the language alone — a
+ * menu foot's word and character counts keep "1,236개의 단어" with the
+ * account's "숫자 형식" set to 1.000.000,00, while the same page's number
+ * values read "1.234,5" — so that format reaches a number value only
+ * (formatNumberValue), never a count, and the browser's own locale neither.
+ * Arabic writes its other counts in Western digits
  * too; a menu foot puts its own digits over them (ownDigits).
  */
 export function countText(count: number, language?: string): string {
@@ -219,19 +218,35 @@ export function countText(count: number, language?: string): string {
 }
 
 /**
- * The translation catalogs' one way of writing a count: a line's `{{count}}`,
+ * The values a line names an address by — a server's or a site's, a link, an
+ * email. In a screen that reads from the right such a value is set apart as
+ * one run read from the left (U+2066 … U+2069), as an address bar shows it:
+ * laid out with the line's own words, "127.0.0.1:18984/site/s" read
+ * "site/s/127.0.0.1:18984". The words around it still read from the right.
+ * A line made to be copied — a prompt for an agent — passes `copied` and
+ * keeps the address bare, so what is pasted is the address itself.
+ */
+const ADDRESS_VALUES = new Set(["address", "host", "origin", "domain", "url", "email"]);
+
+/**
+ * The translation catalogs' one way of writing a value: a line's `{{count}}`,
  * the number its plural is chosen by, written as countText writes it in the
- * line's language; every other value goes in as it was given (a count under
- * another name is given as countText already). It stands in for i18next's
- * own formatter, which reads only a named format ("{{value, number}}") the
- * catalogs never write, and i18next asks it for each of a line's values
- * (interpolation.alwaysFormat).
+ * line's language; an address read from the left (ADDRESS_VALUES); every
+ * other value goes in as it was given (a count under another name is given
+ * as countText already). It stands in for i18next's own formatter, which
+ * reads only a named format ("{{value, number}}") the catalogs never write,
+ * and i18next asks it for each of a line's values (interpolation.alwaysFormat).
  */
 export const countFormatter: FormatterModule = {
   type: "formatter",
   init() {},
   add() {},
   addCached() {},
-  format: (value, _format, language, options) =>
-    options?.interpolationkey === "count" && typeof value === "number" && Number.isFinite(value) ? countText(value, language) : value,
+  format: (value, _format, language, options) => {
+    const name: unknown = options?.interpolationkey;
+    if (name === "count" && typeof value === "number" && Number.isFinite(value)) return countText(value, language);
+    if (typeof value === "string" && value && typeof name === "string" && ADDRESS_VALUES.has(name)
+      && !options?.copied && appReadsFromRight()) return `\u2066${value}\u2069`;
+    return value;
+  },
 };

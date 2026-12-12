@@ -36,7 +36,10 @@ type notificationSettingsResponse struct {
 	EmailAvailable bool `json:"emailAvailable"`
 	// EmailLinks reports whether emails can link back to the pages.
 	EmailLinks bool `json:"emailLinks"`
-	Revision   int  `json:"revision"`
+	// EmailAddress reports whether the account has an address its emails
+	// go to: one made without one gets none, whatever these settings say.
+	EmailAddress bool `json:"emailAddress"`
+	Revision     int  `json:"revision"`
 }
 
 type notificationSettingsInput struct {
@@ -141,7 +144,7 @@ func saveNotificationSettings(
 	return settings, err
 }
 
-func notificationSettingsState(app core.App, settings storedNotificationSettings) (notificationSettingsResponse, error) {
+func notificationSettingsState(app core.App, user *core.Record, settings storedNotificationSettings) (notificationSettingsResponse, error) {
 	administrator, err := loadAdministratorSettings(app)
 	if err != nil {
 		return notificationSettingsResponse{}, err
@@ -151,6 +154,8 @@ func notificationSettingsState(app core.App, settings storedNotificationSettings
 		EmailPageUpdates: settings.EmailPageUpdates, EmailDigest: settings.EmailDigest,
 		EmailAvailable: notificationEmailConfigured(administrator),
 		EmailLinks:     othersLinkOrigin() != "", Revision: settings.Revision,
+		// The address the emails go to (notification_email.go's recipient).
+		EmailAddress: strings.TrimSpace(user.Email()) != "",
 	}, nil
 }
 
@@ -162,7 +167,7 @@ func readNotificationSettings(event *core.RequestEvent) error {
 	settings, err := loadNotificationSettings(event.App, user.Id)
 	if err == nil {
 		var response notificationSettingsResponse
-		if response, err = notificationSettingsState(event.App, settings); err == nil {
+		if response, err = notificationSettingsState(event.App, user, settings); err == nil {
 			event.Response.Header().Set("Cache-Control", "no-store")
 			return event.JSON(http.StatusOK, response)
 		}
@@ -191,7 +196,7 @@ func updateNotificationSettings(event *core.RequestEvent) error {
 	settings, err := saveNotificationSettings(event.App, user.Id, input, time.Now().UTC())
 	if err == nil {
 		var response notificationSettingsResponse
-		if response, err = notificationSettingsState(event.App, settings); err == nil {
+		if response, err = notificationSettingsState(event.App, user, settings); err == nil {
 			return event.JSON(http.StatusOK, response)
 		}
 	}
@@ -215,8 +220,8 @@ func loadPageNotificationLevel(app core.App, pageID, userID string) (string, err
 }
 
 // followCreatedPageComments has the person who made a page follow every
-// comment on it, as in Notion (seen 2026-10-16: a page just made shows
-// "알림 받기 › 댓글"; someone it is shared with sees "멘션"). A page made by
+// comment on it (a page just made shows "알림 받기 › 댓글"; someone it is
+// shared with sees "멘션"). A page made by
 // an import follows nobody: whoever made it worked elsewhere.
 func followCreatedPageComments(app core.App, workspaceID, pageID, creatorID string, createdAt int64) error {
 	return savePageNotificationLevel(app, workspaceID, pageID, creatorID, pageNotificationAllComments, time.UnixMilli(createdAt))
@@ -307,7 +312,7 @@ func savePageNotificationPreference(event *core.RequestEvent) error {
 			"replies_and_mentions, all_comments, or for a database's page all_updates and, a task's, important_updates.")
 	}
 	if !pageNotificationLevelFits(authorization.Page, input.Level) {
-		return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, "Check the notification settings.")
+		return refusePageNotificationLevel(event, isDatabaseRowPageRecord(authorization.Page))
 	}
 	var levels []string
 	if isDatabaseRowPageRecord(authorization.Page) {
@@ -337,6 +342,27 @@ func savePageNotificationPreference(event *core.RequestEvent) error {
 // pageNotificationLevelFits reports whether a page may be followed at a
 // level: any page for all comments or replies and @mentions, a database page
 // for all updates and important updates too, kept as its row's kind reads it.
+// refusePageNotificationLevel refuses a level the page doesn't take, naming
+// those it does: a database's page all four, any other page two.
+func refusePageNotificationLevel(event *core.RequestEvent, row bool) error {
+	if row {
+		return refuseNotificationLevel(event, "a database's page", databaseRowNotificationAllUpdates, databaseRowNotificationImportantUpdates,
+			pageNotificationAllComments, databaseRowNotificationRepliesAndMentions)
+	}
+	return refuseNotificationLevel(event, "a page that is no database's item", pageNotificationAllComments, pageNotificationRepliesAndMentions)
+}
+
+// refuseNotificationLevel refuses a notification level, naming the field
+// and the levels the target takes.
+func refuseNotificationLevel(event *core.RequestEvent, target string, levels ...string) error {
+	apiErrorAboutOnly(event, nil, apiErrorField{Name: "level", Problem: apiErrorFieldNotOneOf, Allowed: levels})
+	named := strings.Join(levels, ", ")
+	if last := len(levels) - 1; last > 0 {
+		named = strings.Join(levels[:last], ", ") + " or " + levels[last]
+	}
+	return apiError(event, http.StatusBadRequest, errorCodeNotificationSettingsInvalid, "Check level: "+target+" takes "+named+".")
+}
+
 func pageNotificationLevelFits(page *core.Record, level string) bool {
 	if level == pageNotificationRepliesAndMentions || level == pageNotificationAllComments {
 		return true

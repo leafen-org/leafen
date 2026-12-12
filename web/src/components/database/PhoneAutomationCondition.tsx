@@ -48,21 +48,18 @@ function useWorkspacePeople(wanted: boolean) {
 }
 
 /**
- * A property trigger's card words, as Notion's (seen 2026-10-24), in the
- * sentences of databaseView's automationTrigger* keys: the property's name in
- * 500 and its options as their pills (Stage set to Lead, Won or Lost), a
- * number's or words' value in a grey one ("Amount > [15]"), a cleared
- * property (Owner), "Done 속성 편집"; a status's group ticked whole as a pill
- * of its own name and colour (Status set to Complete, seen 2026-11-11); a
- * relation's one page in the line, two or more under it one to a line with
- * the line's place for them left empty (seen 2026-11-17 in Chrome at 1440 and
- * on a Galaxy A90 at 411); people picked by their faces and names, one in
- * the line, two or more side by side on a line of their own between the
- * sentence's words before and after them (seen 2026-11-18 in Chrome at 1440);
- * a checkbox's state a pill with its box (Done set to a ticked "선택됨", seen
- * 2026-11-18 in Chrome at 1440). The words keep their own
- * spaces and wrap piece by piece, the lines touching (`.sentence`; Notion's,
- * seen 2026-11-18 in Chrome at 1440 in two tabs and on a Galaxy A90 at 411).
+ * A property trigger's card words, in the sentences of databaseView's
+ * automationTrigger* keys: the property's name in 500 and its options as
+ * their pills (Stage set to Lead, Won or Lost), a number's or words' value in
+ * a grey one ("Amount > [15]"), a cleared property (Owner), "Done 속성 편집"; a
+ * status's group ticked whole as a pill of its own name and colour (Status
+ * set to Complete); a relation's one page in the line, two or more under it
+ * one to a line with the line's place for them left empty; people picked by
+ * their faces and names, one in the line, two or more side by side on a line
+ * of their own between the sentence's words before and after them; a
+ * checkbox's state a pill with its box (Done set to a ticked "선택됨"). The
+ * words keep their own spaces and wrap piece by piece, the lines touching
+ * (`.sentence`).
  */
 export function TriggerConditionSentence({ property, condition }: { property: DbProperty; condition: TriggerConditionValue }) {
   const { t } = useTranslation("databaseView");
@@ -77,7 +74,7 @@ export function TriggerConditionSentence({ property, condition }: { property: Db
   const sentence = triggerSentence(t, property, condition.operator, condition.value, nameOf);
   // A status's names come in its items' order (triggerSentence).
   const statusItems = property.type === "status" && Array.isArray(condition.value) ? statusConditionItems(property, condition.value) : null;
-  // "[Lead], [Won] 또는 [Lost]": a comma held to its pill with the space after it (the two wrap as one, as Notion's
+  // "[Lead], [Won] 또는 [Lost]": a comma held to its pill with the space after it (the two wrap as one, a
   // "[알파], " box), " 또는 " before the last as words of its own.
   // A checkbox's states are pills of their own, each with its box (CheckboxValueIcon).
   const states = sentence.form === "set" ? sentence.states : undefined;
@@ -109,8 +106,8 @@ export function TriggerConditionSentence({ property, condition }: { property: Db
   const pills = pageIds ? [] : chips("values" in sentence ? sentence.values : []);
   const values = pageIds && person ? <ConditionSentencePeople people={pageIds.map((id) => ({ id, name: nameOf(id) }))} />
     : pageIds ? pageIds.length === 1 ? mention(pageIds[0], 0) : null : pills;
-  // Its tip is the sentence's words, the names joined with "및" in the line (Notion's, seen
-  // 2026-11-18 in Chrome at 1440 for people and pages), not the card's words in the order they are laid out.
+  // Its tip is the sentence's words, the names joined with "및" in the line, not the card's words in the
+  // order they are laid out.
   const words = pageIds ? triggerSentenceText(t, sentence) : undefined;
   const line = <span className={styles.sentence} data-people-line={peopleLine ? "" : undefined} data-valued={pills.length && !states ? "set" : undefined}
     data-checkbox={states ? "" : undefined}
@@ -134,15 +131,14 @@ export function TriggerConditionSentence({ property, condition }: { property: Db
  * (ConditionPicksField). An option list's every option ticked is "모든
  * 옵션" again, its chips gone; people all picked stay picked, "모든 옵션"
  * ticked over their chips, and "모든 옵션" pressed then takes them all
- * back. Notion's, seen 2026-11-17 in Chrome at 1440 and on a Galaxy A90 at
- * 411 (people's last press not seen).
+ * back.
  */
 export function useTriggerConditionChoices(property: DbProperty, condition: TriggerConditionValue, onChange: (next: TriggerConditionValue) => void) {
   const kind = triggerConditionKind(property);
   const personList = property.type === "person";
   const people = useWorkspacePeople(personList);
   const operator: TriggerOperatorChoice = condition.operator ?? "edited";
-  // People by their names, the reader's own too (Notion lists the reader by name, not as "나").
+  // People by their names, the reader's own too (by name, not as "나").
   const items = kind === "options" || property.type === "multi_select"
     ? triggerPropertyOptions(property).map((option) => ({ id: option.id, name: option.name, color: option.color as string | undefined }))
     : people.map((person) => ({ id: person.id, name: person.name, color: undefined }));
@@ -152,8 +148,7 @@ export function useTriggerConditionChoices(property: DbProperty, condition: Trig
   const picked = chosenIds.flatMap((id) => items.filter((item) => item.id === id));
   const allTicked = all || (personList && items.length > 0 && items.every((item) => chosenIds.includes(item.id)));
   // "모든 옵션" with some but not all of an option list ticked: "−" on its box, on a phone's screen and a desktop's window
-  // alike (Notion's, seen 2026-11-17 in Chrome at 1440 in two tabs and on a Galaxy A90 at 411; all ticked again from it, as
-  // Leafen's toggleAll). People picked leave it empty.
+  // alike. People picked leave it empty.
   const someTicked = !personList && !all && chosenIds.length > 0;
   const allBox = (box: HTMLInputElement | null) => { if (box) box.indeterminate = someTicked; };
   const toggle = (id: string) => {
@@ -162,8 +157,8 @@ export function useTriggerConditionChoices(property: DbProperty, condition: Trig
     onChange({ ...condition, value: !personList && next.length === items.length ? undefined : next });
   };
   const toggleAll = () => onChange({ ...condition, value: allTicked ? [] : undefined });
-  // A person's Enter (useConditionListKeys): under "모든 옵션", where the first of the dimmed list is lit, that one alone
-  // (Notion's, seen 2026-11-18 in Chrome at 1440 in two tabs); else as a press.
+  // A person's Enter (useConditionListKeys): under "모든 옵션", where the first of the dimmed list is lit, that one
+  // alone; else as a press.
   const pick = (id: string) => { if (personList && all) onChange({ ...condition, value: [id] }); else toggle(id); };
   // The search's "ⓧ": the chosen ones taken back, none chosen (its words stay).
   const clearPicked = () => { if (picked.length) onChange({ ...condition, value: [] }); };
@@ -194,9 +189,9 @@ export function useTriggerConditionChoices(property: DbProperty, condition: Trig
 export type TriggerConditionChoices = ReturnType<typeof useTriggerConditionChoices>;
 
 /**
- * Where a property trigger says what the edit leaves, on a phone (Notion's
- * desktop list page, seen 2026-10-24, as a screen): "←" and the property's
- * name with its operator ("Stage 다음과 동일함 ⌄", picked in a half sheet)
+ * Where a property trigger says what the edit leaves, on a phone: "←" and
+ * the property's name with its operator ("Stage 다음과 동일함 ⌄", picked in a
+ * half sheet)
  * and "완료" at the head; then, as the operator asks, a search holding the
  * chosen ones as chips (ConditionPicksField) with "모든 옵션" and each option
  * ticked or each person to pick (ConditionPersonRow), a number's or words'
@@ -212,13 +207,9 @@ export type TriggerConditionChoices = ReturnType<typeof useTriggerConditionChoic
  * (PhoneAutomationCondition.module.css).
  *
  * On a phone a select's or multi-select's option search takes the keys as
- * the screen opens, from "+ 새 조건" or the card, the keyboard up; people's
- * and a relation's search and a value's field wait for a tap. Judged after
- * the press only, no script in the page before it: Notion on a Galaxy A90 at
- * 411 (2026-11-17 in two tabs at different times: a select four times, once
- * from its card, a multi-select twice — "z" typed went into "모든 옵션"; a
- * relation and a title twice, people and a number once — "z" went nowhere,
- * no keyboard). A touch screen wider than a phone's keeps its fields waiting
+ * the screen opens, from "+ 새 조건" or the card, the keyboard up; people's and
+ * a relation's search and a value's field wait for a tap. A touch screen
+ * wider than a phone's keeps its fields waiting
  * (fieldFocusOnOpen).
  */
 export function PhoneTriggerConditionScreen({ property, condition, onChange, onBack, onDone }: {
@@ -242,8 +233,7 @@ export function PhoneTriggerConditionScreen({ property, condition, onChange, onB
       onChange={() => onChange(press())} {...data} />
     {content}
   </label>;
-  // A checkbox's head says what it is set to, as its desktop window ("Done 속성 설정 값:", Notion's, seen 2026-11-18 on a
-  // Galaxy A90 at 411).
+  // A checkbox's head says what it is set to, as its desktop window.
   const title = <span className={styles.title}>
     <span>{checkbox ? t("databaseView:automationTriggerCheckbox.head", { name: property.name }) : property.name}</span>
     {checkbox || status ? null : <button type="button" className={styles.operator} onClick={() => setOperators(true)} data-phone-trigger-operator={operator}
@@ -294,7 +284,7 @@ export function PhoneTriggerConditionScreen({ property, condition, onChange, onB
           </label>;
           // People picked leave the list for the search's chips; under "모든 옵션" all are listed, dimmed (ConditionPersonRow).
           const listed = people ? shown.filter((item) => all || !(chosen ?? []).includes(item.id)) : shown;
-          // People's "모든 옵션" is under their search in its group, an option list's in a group of its own (Notion's).
+          // People's "모든 옵션" is under their search in its group, an option list's in a group of its own.
           return <>
             {people ? <PhoneSheetGroup className={styles.searchGroup}>{search}{allRow}</PhoneSheetGroup> : <>
               <PhoneSheetGroup className={styles.searchGroup}>{search}</PhoneSheetGroup>
@@ -315,7 +305,7 @@ export function PhoneTriggerConditionScreen({ property, condition, onChange, onB
           const value = <input className={kind === "text" ? styles.words : `${sheetStyles.menuSearch} ${styles.value}`} inputMode={kind === "number" ? "decimal" : undefined}
             autoFocus={fieldFocusOnOpen()} value={choices.typed} placeholder={t("databaseView:automationTriggerValue")}
             aria-label={t("databaseView:automationTriggerValue")} data-phone-trigger-value onChange={(event) => choices.type(event.currentTarget.value)} />;
-          // A number's value is the group's row; words' a box a level further in, as a relation's field (Notion's).
+          // A number's value is the group's row; words' a box a level further in, as a relation's field.
           return kind === "text" ? <>
             <div className={relationStyles.phoneLevel} aria-hidden="true" />
             <PhoneSheetGroup><div className={styles.wordsRow}>{value}</div></PhoneSheetGroup>

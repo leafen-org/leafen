@@ -18,12 +18,11 @@ type RowValueChange = {
 /**
  * Each value a database's page opened away from its database saves is a
  * step of the page's ⌘Z, as its table's cells and its peek save theirs
- * (lib/valueSteps.ts), and as Notion's row page takes a value back (seen
- * 2026-11-13: without it, ⌘Z took back the property made before the value
- * instead). ⌘Z writes back what the value held, ⌘⇧Z the value again, each
- * only over the value as its step left it: one changed since stays, which
- * the page says, as a table's cell does. A date's step is the server's
- * command, which takes back the dates it moved with it too
+ * (lib/valueSteps.ts). ⌘Z
+ * writes back what the value held, ⌘⇧Z the value again, each only over
+ * the value as its step left it: one changed since stays, which the page
+ * says, as a table's cell does. A date's step is the server's command,
+ * which takes back the dates it moved with it too
  * (databaseDateCommandHistory).
  */
 export function useRowPageValueSteps(input: {
@@ -52,7 +51,7 @@ export function useRowPageValueSteps(input: {
         }
         const value = (forward ? change.after : change.before) ?? { type: change.type, value: null };
         const saving = change.write(value);
-        // A title taken back or made again takes the caret to its end, as Notion's (seen 2026-11-13).
+        // A title taken back or made again takes the caret to its end.
         if (change.type === "title") requestAnimationFrame(() => rowTitleCaretAtEnd(rowId));
         saved = await saving && saved;
       }

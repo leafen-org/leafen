@@ -1,9 +1,9 @@
 
-/* Child page — as Notion's page block (seen 2026-10-29): a 28px row across
+/* Child page — a page block: a 28px row across
    the block, 1px inside it, rounded 4px; the page's 20px icon 4px in, in
    the secondary icon color; its title 6px after, medium, over a light
    underline, in the page's own text size — 16px, serif 17px, mono 15px, and
-   14px, 15px, 14px in small text (Notion's, seen 2026-11-16). A link to a
+   14px, 15px, 14px in small text). A link to a
    page reads the same, its icon under a small arrow. */
 .childPageWrap,
 .linkToPageWrap {
@@ -42,8 +42,23 @@
 .linkToPage:hover {
   background: var(--bg-hover);
 }
+/* On a touch screen wider than a phone's, a finger held on a page line opens
+   its block's menu (useBlockLongPress), with no system menu or preview of its
+   link over it, nor its words chosen. A block that keeps no long press of its
+   own (a reader's, a synced copy's) leaves the line the system's, as a phone
+   does. */
+:global([data-touch="true"]:not([data-phone="true"])) .blockGroup[data-holds-menu] :is(.childPageLink, .linkToPage) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+:global([data-touch="true"]:not([data-phone="true"])) .blockGroup:not([data-holds-menu]) :is(.childPageLink, .linkToPage) {
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
 /* A page of a copy still being made: its line, a spinner where its icon
-   comes, till it is made, as Notion's copy fills (seen 2026-11-14). */
+   comes, till it is made. */
 .childPageCopying {
   display: flex;
   align-items: center;
@@ -103,7 +118,7 @@
   color: var(--text-default);
   outline: none;
 }
-/* An emoji its share (typography.css) of Notion's 22px box, which centres on this one (15.4px, seen 2026-12-08). */
+/* An emoji its share (typography.css) of a 22px box, which centres on this one (15.4px). */
 .childPageIcon {
   display: inline-flex;
   position: relative;
@@ -118,7 +133,7 @@
 }
 .childPageIcon > [data-emoji-glyph] { inline-size: calc((1 + var(--emoji-lead, 0) + var(--emoji-tail, 0)) * 1em); }
 /* The arrow a page mention's icon carries (EditorInlineMarks), 8px
-   right and down on the icon, as Notion's page link (measured 2026-11-02). */
+   right and down on the icon, as a page link's. */
 .childPageIcon[data-link-arrow]::after {
   content: "";
   position: absolute;
@@ -154,13 +169,13 @@
   color: var(--text-secondary);
 }
 
-/* Link to page: a link shows only the page's title, as Notion's does. */
+/* Link to page: a link shows only the page's title. */
 .linkToPageText {
   display: flex;
   min-width: 0;
 }
 /* A link whose page is in the trash says so after its title, as a mention
-   of it does and as Notion's both do (seen 2026-11-06): a chip 0.9em in
+   of it does: a chip 0.9em in
    type, 2px 6px, round 4px, 6px after the title (the link's gap), its mark
    and colors from trashMark.ts. */
 .linkToPageTrash {
@@ -181,11 +196,11 @@
   height: 11.5px;
   background: center / contain no-repeat;
 }
-/* A link that names no page holds a thin empty line, as Notion's. */
+/* A link that names no page holds a thin empty line. */
 .linkToPageWrap:empty {
   height: 11px;
 }
-/* Its line is its field; its list hangs from it, as Notion's (seen 2026-11-05). */
+/* Its line is its field; its list hangs from it. */
 .pageLinkHolder {
   width: 100%;
 }
@@ -200,9 +215,9 @@
   color: var(--text-default);
   font-size: 14px;
 }
-/* The list, as Notion's: 460 wide, 4px in, its rows 1px apart; its head and
-   rows scroll together in a box at most 40% of the window high (seen
-   2026-11-19 at dpr 2: 289.2 in a 723 window, as its "@" menu). */
+/* The list: 460 wide, 4px in, its rows 1px apart; its head and
+   rows scroll together in a box at most 40% of the window high (289.2 in a
+   723 window, as its "@" menu). */
 .pageLinkPicker {
   position: fixed;
   display: flex;
@@ -232,8 +247,8 @@
   flex-direction: column;
   gap: 1px;
 }
-/* A page's row as every Notion page picker draws it (seen 2026-11-19 at dpr
-   2, the "/페이지 링크" picker and "옮기기" alike): a page at the top on one
+/* A page's row as every page picker draws it (the "/페이지 링크" picker and
+   "옮기기" alike): a page at the top on one
    28px line, its 20px icon 8px in, its title 8px after; a page with its
    place under it 45px high, 4px in, its icon at the top 1px down, its title
    and its place each a 16.8px line, 2px apart, in the row's middle (title
@@ -301,7 +316,7 @@
   font-size: 14px;
 }
 
-/* Divider: a 13px row with its line 6px down, as Notion's (seen 2026-10-31) —
+/* Divider: a 13px row with its line 6px down —
    the block group adds nothing around it (EditorBlocks.module.css). */
 .dividerWrap {
   width: 100%;

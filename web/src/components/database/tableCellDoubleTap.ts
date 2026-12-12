@@ -34,21 +34,16 @@ function touchEnded(event: TouchEvent) {
  * A ref for a table's cell (TableGridRow, TimelineTableCell): on a title or
  * text cell a finger's quick second tap — a double tap — does what one tap
  * does, the cell written with its caret at the end of its words, the keyboard
- * up, no word chosen and no row menu, as Notion's phone (seen 2026-11-24 in
- * Chrome on a Galaxy A90 at 411, a title's cell and a text's, in two ways —
- * taps 90 ms apart from the device's input and touches 120 ms apart from
- * outside the page, in two tabs, nothing in the page before them; a letter
- * typed then went at the words' end). Chrome read the second tap as a double
+ * up, no word chosen and no row menu. Chrome read the second tap as a double
  * tap on the editor the first had woken: it chose the word there, and the
  * context menu that choice sends opened the row's menu, choosing the row and
  * dropping the keyboard. So the second touch is let go before Chrome reads it,
  * its touchstart cancelled. The listener that cancels it stands on the cell
  * from the start: Chrome sends a touch no listener can cancel where none stood
  * as it came, and one set at the first tap's lift was still unknown to it a
- * frame later half the time (2026-11-24, the A90: the second touch came 44 ms
- * on, uncancellable). A touch begun there that is no second tap goes on as
- * ever, a scroll too; panning a table from its title or text cells waits for
- * this short look before it starts.
+ * frame later half the time. A touch begun there that is no second tap goes on
+ * as ever, a scroll too; panning a table from its title or text cells waits
+ * for this short look before it starts.
  */
 export function secondTapStaysATap(cell: HTMLElement | null) {
   if (!cell || cell.dataset.cellTyping !== "text") return;

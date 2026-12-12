@@ -490,9 +490,9 @@ type searchFileText struct {
 }
 
 // searchFileTexts are a page's file blocks by block, for its search body: a
-// file block's name, which Notion's search finds its page by (seen
-// 2026-11-14: a file block named "….txt" found by its name, a PDF's or an
-// image's file name not), and the words of a file or PDF block's document.
+// file block's name, which its page is found by (a file block named
+// "….txt" found by its name, a PDF's or an image's file name not), and the
+// words of a file or PDF block's document.
 // A file whose words weren't read is still found by its name (2026-11-12:
 // "docx" found nothing, though the page held plan.docx).
 func searchFileTexts(app core.App, pageID string) (map[string]searchFileText, error) {

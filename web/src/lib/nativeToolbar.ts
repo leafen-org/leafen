@@ -13,7 +13,7 @@ function track(event: Event) {
  * focus that comes back in by Tab going to the control Tab left, as its own;
  * focus a press or the code puts on a control stays there (2026-11-06: in a
  * database's toolbar, pressing "정렬" after "필터", or closing 정렬's list with
- * Escape, put the focus on "필터"; Notion's stays on 정렬).
+ * Escape, put the focus on "필터").
  */
 export function useNativeToolbar(props: Parameters<typeof useToolbar>[0], ref: RefObject<HTMLElement | null>) {
   const { toolbarProps } = useToolbar(props, ref);

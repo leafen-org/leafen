@@ -13,6 +13,7 @@ import { DOMSerializer, Fragment, type DOMOutputSpec, type Schema } from "@tipta
 import { nativeProjectionMeta } from "./nativeTiptapBinding";
 import { blocksWithOwnIdsMeta } from "./nativeTiptapIdentity";
 import { NativeTiptapLineKeys } from "./nativeTiptapLineKeys";
+import { TitleBodyChoiceKeys } from "./titleBodyChoiceKeys";
 import { NativeTiptapClipboardSelection } from "./nativeTiptapClipboardSelection";
 import { NativeTiptapTypedLines } from "./nativeTiptapTypedLines";
 import { NativeTiptapPressFocus } from "./nativeTiptapPressFocus";
@@ -105,8 +106,7 @@ const NativeText = Node.create({
 
 const NativeCode = Node.create({
   // Words in code take what the toolbar gives, inline code too: a desktop's
-  // selection panel offers none there (seen 2026-11-05), a phone's tools do
-  // and draw it, as Notion's iPhone (seen 2026-11-14).
+  // selection panel offers none there, a phone's tools do and draw it.
   name: "nativeCode", content: "text*", code: true, defining: true,
   marks: "annotation bold italic underline strike code link nativeColor nativeBackground",
   parseHTML: () => [{ tag: "pre", preserveWhitespace: "full" }],
@@ -159,7 +159,7 @@ const NativeAtom = Node.create({
 function nativeAtomDom(attrs: { text?: unknown; payload?: unknown }, words: string): DOMOutputSpec {
   const atom: DOMOutputSpec = ["span", { "data-native-atom": "true", "data-text": String(attrs.text ?? ""), "data-payload": String(attrs.payload ?? "{}"),
     ...atomServer(attrs.payload) }, words];
-  // A page mention copied to another app links to its page's whole address, as Notion's (seen 2026-11-06), at its block for a block's.
+  // A page mention copied to another app links to its page's whole address, at its block for a block's.
   const page = mentionedPage(attrs.payload);
   return page ? ["a", { href: absolutePageUrl(page.pageId) + blockAnchor(page.pageId, page.blockId),
     "data-native-mention-link": "true" }, atom] : atom;
@@ -193,8 +193,8 @@ function otherServerAtom(element: Element | null) {
 /**
  * What an atom gives a copy for another app, wherever it is copied from: a
  * date mention its date with no "@" and no relative day, as a block's copy
- * gives it (dateMentionCopyText; Notion's ⌘C of words with "@오늘" in them,
- * seen 2026-11-06), anything else its text.
+ * gives it (dateMentionCopyText; ⌘C of words with "@오늘" in them), anything
+ * else its text.
  */
 export function nativeAtomCopyText(attrs: { text?: unknown; payload?: unknown }) {
   const value = atomPayload(attrs.payload);
@@ -206,12 +206,12 @@ export function nativeAtomCopyText(attrs: { text?: unknown; payload?: unknown })
 
 /**
  * What an atom gives other apps when words are copied from within one line,
- * as Notion's (seen 2026-11-13): what its chip shows — a date mention's
+ * what its chip shows — a date mention's
  * words as they read today ("@내일", "@2026년 12월 24일"), on its own clock
  * and naming it when that is not the reader's (dateMentionShownCopyText), a person's
  * "@이름", a page's or database's title after "@" in text and linked
  * without it in markup; an inline equation its TeX between "$"s in text and
- * the TeX alone in markup (seen 2026-11-14 and 2026-11-15: "줄 $x_1^2$ 끝",
+ * the TeX alone in markup ("줄 $x_1^2$ 끝",
  * its HTML a span of "x_1^2"); anything else its copy text. A copy of whole
  * lines or blocks keeps nativeAtomCopyText.
  */
@@ -287,7 +287,7 @@ const NativeColor = Mark.create({
   renderHTML: ({ mark }) => ["span", { "data-native-color": mark.attrs.stringValue, "data-color": mark.attrs.stringValue }, 0],
 });
 
-// A span's background, beside its text color, as Notion keeps both.
+// A span's background, beside its text color, so a line keeps both.
 const NativeBackground = Mark.create({
   name: "nativeBackground",
   addAttributes: () => ({ stringValue: { default: "default_background" } }),
@@ -311,9 +311,8 @@ function nativeInlineExtensions(history: boolean, linkHref: (href: string) => st
           return [...this.parent?.() ?? [], { style: "font-size", getAttrs: (value: string) => bigFontSize(value) && null }];
         },
       // An underline or a strikethrough is drawn inside the words' color and
-      // inline code, so its line takes their color, as Notion's one span with
-      // both does (seen 2026-11-15: red code struck through in red, red words
-      // underlined in red); marks after the others nest innermost. Underline's key is ⌘U alone (underlineKey.ts).
+      // inline code, so its line takes their color (red code struck through
+      // in red, red words underlined in red); marks after the others nest innermost. Underline's key is ⌘U alone (underlineKey.ts).
       }) : extension.name === "underline" ? underlineByItsKey((extension as Mark).extend({ priority: 90 }))
         : extension.name === "strike" ? (extension as Mark).extend({ priority: 90 }) : extension);
     } }).configure({
@@ -321,7 +320,7 @@ function nativeInlineExtensions(history: boolean, linkHref: (href: string) => st
       blockquote: false, bulletList: false, listItem: false, listKeymap: false,
       orderedList: false, horizontalRule: false, trailingNode: false,
       undoRedo: history ? {} : false, code: false,
-      // Notion has no caret between blocks; one there took typing as a new block part.
+      // No caret between blocks; one there took typing as a new block part.
       gapcursor: false,
       // The body's own paste links chosen words, the caret after them (nativeTiptapClipboard).
       link: { openOnClick: false, autolink: false, linkOnPaste: false },
@@ -349,7 +348,7 @@ const NativeFieldShownWords = Extension.create({
 
 export function nativeInlineFieldExtensions(atomView?: NodeViewRenderer): Extensions {
   // A field's mentions a selection passes over show its highlight, as the
-  // page's do and Notion's fields' do (2026-11-10: a rename box's ⌘A).
+  // page's do (2026-11-10: a rename box's ⌘A).
   return [NativeTiptapChosenAtoms, NativeFieldShownWords, FieldTypedSpaces, Node.create({ name: "doc", topNode: true, content: "nativePropertyText" }),
     Node.create({ name: "nativePropertyText", content: "inline*", group: "block", defining: true,
       parseHTML: () => [{ tag: "span[data-native-property-text]" }, { tag: "p" }],
@@ -364,7 +363,7 @@ export function nativeTiptapExtensions(nodeViews: Readonly<Record<string, NodeVi
   const extensions: Extensions = [
     ...nativeInlineExtensions(false, linkHref),
     NativeDocument, NativeBlock, NativeChildren, NativeText, NativeCode, NativeWidget,
-    NativeCaption, NativeTiptapCaptionBound, NativeTableCells, NativeTableCell,
+    NativeCaption, NativeTiptapCaptionBound, NativeTableCells, NativeTableCell, TitleBodyChoiceKeys,
     UniqueID.configure({
       types: ["nativeBlock"], generateID: () => newId(),
       filterTransaction: transaction => !transaction.getMeta(nativeProjectionMeta) && !transaction.getMeta(blocksWithOwnIdsMeta),

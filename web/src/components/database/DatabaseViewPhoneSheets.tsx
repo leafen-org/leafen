@@ -12,7 +12,7 @@ import type { ViewListLead } from "./DatabaseViewList";
 import styles from "./DatabaseViewPhoneSheets.module.css";
 import tabStyles from "./DatabaseViewTabs.module.css";
 
-/** Actions in white groups, a new group at each one that starts one, as Notion's sheets part them. */
+/** Actions in white groups, a new group at each one that starts one. */
 function ActionGroups({ actions }: { actions: DatabaseViewAction[] }) {
   const groups: DatabaseViewAction[][] = [];
   for (const action of actions) {
@@ -30,10 +30,8 @@ function ActionGroups({ actions }: { actions: DatabaseViewAction[] }) {
 }
 
 /**
- * The "⌄" beside a database's title on a phone, as Notion's half sheet
- * "데이터 소스 작업" (seen 2026-10-24 at 375px): [새 보기 추가, 보기 링크 복사,
- * 보기 복제] [데이터베이스 보기, 제목 편집, 아이콘 편집, 레이아웃 편집]
- * [제목 숨기기], and "완료".
+ * The "⌄" beside a database's title on a phone: [새 보기 추가, 보기 링크 복사, 보기
+ * 복제] [데이터베이스 보기, 제목 편집, 아이콘 편집, 레이아웃 편집] [제목 숨기기], and "완료".
  */
 function PhoneDatabaseActionsSheet({ actions, onClose }: { actions: DatabaseViewAction[]; onClose(): void }) {
   const labels = databaseViewLabels();
@@ -46,10 +44,8 @@ function PhoneDatabaseActionsSheet({ actions, onClose }: { actions: DatabaseView
 }
 
 /**
- * A view's "⋯" on a phone, as Notion's sheet "보기 옵션": the tab menu's rows
- * in its groups, deleting red, but no "사이드바에 보기 추가", which Notion's
- * phone leaves out though its desktop's tab menu has it (Galaxy A90 Chrome
- * 411, 2026-11-15: a shared and a private database page alike).
+ * A view's "⋯" on a phone: the tab menu's rows in its groups, deleting
+ * red, but no "사이드바에 보기 추가".
  */
 function PhoneViewOptionsSheet({ actions, onClose }: { actions: DatabaseViewAction[]; onClose(): void }) {
   const labels = databaseViewLabels();
@@ -64,12 +60,11 @@ function PhoneViewOptionsSheet({ actions, onClose }: { actions: DatabaseViewActi
 }
 
 /**
- * "새 보기 추가" on a phone, as Notion's sheet (seen 2026-10-24): a row per
- * layout — its 20px icon, its name, no "›" — and "새 데이터 소스" apart.
- * Opened from "N개 보기" › "새 보기" it is a whole screen of the layouts
- * alone, flat rows across it and no "새 데이터 소스", its "완료" closing it
- * with the list under it (Notion's, seen 2026-11-18 in iPhone 17 Safari at
- * 402 and on a Galaxy A90 at 411; from "데이터 소스 작업" the sheet above).
+ * "새 보기 추가" on a phone: a row per layout — its 20px icon, its name, no
+ * "›" — and "새 데이터 소스" apart.
+ * Opened from "N개 보기" › "새 보기" it is a whole screen of the layouts alone,
+ * flat rows across it and no "새 데이터 소스", its "완료" closing it with the list
+ * under it.
  */
 function PhoneAddViewSheet({ types, screen, onCreate, onAddSource, onClose }: {
   types: readonly GraphViewType[]; screen?: boolean; onCreate(type: GraphViewType): void; onAddSource?(): void; onClose(): void;
@@ -94,10 +89,10 @@ function PhoneAddViewSheet({ types, screen, onCreate, onAddSource, onClose }: {
 }
 
 /**
- * "새 보기 추가" on a touch screen wider than a phone, as Notion's iPad (seen
- * 2026-11-14 at 834): a whole sheet with no head, the desktop's ten layouts
- * five to a row under its small heading, then "새 데이터 소스", laid across
- * the sheet (DatabaseViewTabs .titleAddViewSheetPanel).
+ * "새 보기 추가" on a touch screen wider than a phone: a whole sheet with no
+ * head, the desktop's ten layouts five to a row under its small heading,
+ * then "새 데이터 소스", laid across the sheet (DatabaseViewTabs
+ * .titleAddViewSheetPanel).
  */
 function WideAddViewSheet({ types, onCreate, onAddSource, onClose }: {
   types: readonly GraphViewType[]; onCreate(type: GraphViewType): void; onAddSource?(): void; onClose(): void;
@@ -115,9 +110,8 @@ function WideAddViewSheet({ types, onCreate, onAddSource, onClose }: {
 }
 
 /**
- * A row of Notion's sheet "N개 보기" (seen 2026-10-24 for a database's views,
- * 2026-11-14 at 402pt for the library's): the view's icon and name, the
- * one shown ticked before its "⋯" (alone, the tick takes the "⋯"'s place).
+ * A row of the sheet "N개 보기": the view's icon and name, the one shown
+ * ticked before its "⋯" (alone, the tick takes the "⋯"'s place).
  */
 export function PhoneViewListRow({ icon, name, current, onPick, more, data }: {
   icon: ReactNode;
@@ -145,8 +139,8 @@ export function PhoneViewListRow({ icon, name, current, onPick, more, data }: {
 }
 
 /**
- * A phone's view picker opens Notion's sheet "N개 보기" (seen 2026-10-24): a
- * row per view with its icon and "⋯", then "새 보기" ("표, 차트, 폼 등")
+ * A phone's view picker opens a sheet "N개 보기": a row per view with
+ * its icon and "⋯", then "새 보기" ("표, 차트, 폼 등")
  * and "새 데이터 소스".
  */
 function withLead(rows: ReactNode[], index: number, lead: ReactNode) {
@@ -262,9 +256,9 @@ export function PhoneViewMenus({ kind, view, views, activeId, lead, addTypes, wi
 }
 
 /**
- * "다음과 같이 표시" over a view's options, as Notion's phone (seen 2026-11-15
- * at 402pt): a whole sheet without a title or "완료", its three choices in a
- * group, the one the tabs show now ticked at its end, and "나에게만 적용됨"
+ * "다음과 같이 표시" over a view's options: a whole sheet without a title or
+ * "완료", its three choices in a group, the one the tabs show now ticked at
+ * its end, and "나에게만 적용됨"
  * grey under them; a pick, the one shown too, closes the view's sheets
  * (`onDone`), while pulling it down goes back to the view's options.
  */

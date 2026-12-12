@@ -6,6 +6,7 @@ import { besideReads, sameBesidePlace, sameReads, type NativeTiptapGraphIndex } 
 import type { EditorSelection, NativeEditorGraphAdapter } from "./editorRuntimeTypes";
 import type { createNativeTiptapController } from "./nativeTiptapController";
 import type { NativeTiptapAdapterStore, NativeTiptapUiState, NativeTiptapUiStore } from "./nativeTiptapLiveState";
+import { placeAt, placeOf } from "./nativeTiptapDocumentPlaces";
 
 export type NativeTiptapReactValue = {
   /** The page's adapter as it is when read (nativeTiptapLiveState.ts). */
@@ -104,34 +105,6 @@ export function createLatestGraph(initial: NativeTiptapGraphIndex) {
 
 export type NativeTiptapLatestGraph = ReturnType<typeof createLatestGraph>;
 
-// Where each node of a document sits: the block that owns it (itself, for a
-// block) and how many blocks stand above it. Made in one walk once many node
-// views of the same document ask, as a page opening draws them all; until
-// then, and for a node that appears twice, a view asks the editor where it
-// is. Each of a long page's node views asked, a walk along its siblings each
-// time (2026-10-16); the few views an edit or a paste draws again walked the
-// whole document for the second of them (2026-11-15: 0.7 ms of a paste's
-// press in a 1,031-block page at CPU ×2).
-type NodePlace = { owner: PMNode | null; depth: number } | "twice";
-const documentPlaces = new WeakMap<PMNode, Map<PMNode, NodePlace> | number>();
-// How many views of a document ask the editor before it is walked.
-const ASKS_BEFORE_WALK = 32;
-
-function placeOf(doc: PMNode, node: PMNode): NodePlace | undefined {
-  const known = documentPlaces.get(doc) ?? 0;
-  if (typeof known !== "number") return known.get(node);
-  if (known < ASKS_BEFORE_WALK) { documentPlaces.set(doc, known + 1); return undefined; }
-  const places = new Map<PMNode, NodePlace>();
-  const walk = (parent: PMNode, ownerAbove: PMNode | null, blocksAbove: number) => parent.forEach((child) => {
-    const block = child.type.name === "nativeBlock";
-    places.set(child, places.has(child) ? "twice" : { owner: block ? child : ownerAbove, depth: blocksAbove });
-    if (child.childCount) walk(child, block ? child : ownerAbove, blocksAbove + (block ? 1 : 0));
-  });
-  walk(doc, null, 0);
-  documentPlaces.set(doc, places);
-  return places.get(node);
-}
-
 /**
  * Where a node view's node sits in its editor's document now, or null while
  * the node is leaving it: a removed node's view can draw once more with its
@@ -210,10 +183,19 @@ function useDrawnAround(latestGraph: NativeTiptapLatestGraph, shown: NativeTipta
 
 /** The block a node view's node belongs to and how many blocks stand above it; null while the node is leaving. */
 function nodeOwner(props: NodeViewProps): { owner: PMNode | null; depth: number } | null {
-  const place = placeOf(props.editor.state.doc, props.node);
+  const doc = props.editor.state.doc;
+  const place = placeOf(doc, props.node);
   if (place && place !== "twice") return place;
-  const resolved = nodeViewPlace(props);
-  if (!resolved) return null;
+  // A view drawn with a node its document no longer holds — its block
+  // changed, and it draws before its new node reaches it — reads the place
+  // of the node standing where it is now.
+  const position = props.getPos();
+  if (position === undefined || position < 0 || position > doc.content.size) return null;
+  const standing = placeAt(doc, position);
+  if (standing && standing !== "twice") {
+    return { owner: props.node.type.name === "nativeBlock" ? props.node : standing.owner, depth: standing.depth };
+  }
+  const resolved = doc.resolve(position);
   let owner = props.node.type.name === "nativeBlock" ? props.node : null;
   let depth = 0;
   for (let index = resolved.depth; index > 0; index--) {

@@ -10,9 +10,9 @@ import (
 )
 
 // A version a public connection or an MCP client makes names the connection
-// beside the person, as Notion's version history does (seen 2026-10-01:
-// "〈이름〉이(가) ChatGPT를 통해" on a change made through a connection, the
-// person alone on one made in the app). The name is the one the connection
+// beside the person ("〈이름〉이(가) ChatGPT를 통해" on a change made through
+// a connection, the person alone on one made in the app). The name is the
+// one the connection
 // had when it made the change. A personal access token acts as its person
 // and names nothing.
 //
@@ -72,7 +72,7 @@ func pageHistoryConnectionName(app core.App, ctx context.Context) pageHistoryCon
 
 // pageHistoryConnectionKind is what kind of connection made a version: an
 // integration — a Notion-compatible connection or a personal access token,
-// which Notion's screens name alone, as its bot (seen 2026-11-05) — or an
+// which the screens name alone, as its bot — or an
 // agent connected as its person, named beside them; "" for the app.
 func pageHistoryConnectionKind(connectionID string) string {
 	switch {
@@ -137,6 +137,9 @@ func withPageHistoryConnection(txApp core.App, connection pageHistoryConnection,
 func pageHistoryConnectionOf(app core.App) pageHistoryConnection {
 	if keyed, ok := app.(userKeyApp); ok {
 		return pageHistoryConnectionName(keyed.App, keyed.ctx)
+	}
+	if named, ok := app.(connectionNamedApp); ok {
+		return named.connection
 	}
 	held, _ := pageHistoryConnections.Load(app)
 	connection, _ := held.(pageHistoryConnection)

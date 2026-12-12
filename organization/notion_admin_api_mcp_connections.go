@@ -1,7 +1,6 @@
 package organization
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -104,13 +103,17 @@ func updateNotionAdminMCPEnterpriseAccess(event *core.RequestEvent) error {
 		return notionAdminMCPConnectionsError(event, leafen.NotionAdminInvalid(errNotionAdminMCPConnectionsInvalid, "This request takes no query parameters."))
 	}
 	request := notionAdminMCPEnterpriseAccessRequest{}
-	if err := decodeNotionAdminMCPConnectionsBody(event, &request); err != nil {
+	body, err := decodeNotionAdminMCPConnectionsBody(event, &request)
+	if err != nil {
 		return notionAdminMCPConnectionsError(event, err)
 	}
 	request.Access = strings.TrimSpace(request.Access)
-	userID, workspaceID, err := normalizeNotionAdminMCPGovernanceTarget(request.UserID, request.WorkspaceID)
-	if err != nil || request.Access != mcpEnterpriseAccessAllowed && request.Access != mcpEnterpriseAccessDenied {
-		return notionAdminMCPConnectionsError(event, leafen.NotionAdminInvalid(errNotionAdminMCPConnectionsInvalid, "user_id and workspace_id must be valid IDs, and access takes allowed or denied."))
+	if request.Access != mcpEnterpriseAccessAllowed && request.Access != mcpEnterpriseAccessDenied {
+		body.RefuseField("access", "access takes allowed or denied, not `"+request.Access+"`.")
+	}
+	userID, workspaceID := normalizeNotionAdminMCPGovernanceTarget(body, request.UserID, request.WorkspaceID)
+	if err := body.Refusal(errNotionAdminMCPConnectionsInvalid); err != nil {
+		return notionAdminMCPConnectionsError(event, err)
 	}
 	revoked, err := updateNotionAdminMCPEnterpriseAccessInTransaction(
 		event.Request.Context(), event.App, secret, identity,
@@ -139,13 +142,17 @@ func revokeNotionAdminMCPConnections(event *core.RequestEvent) error {
 		return notionAdminMCPConnectionsError(event, leafen.NotionAdminInvalid(errNotionAdminMCPConnectionsInvalid, "This request takes no query parameters."))
 	}
 	request := notionAdminMCPRevokeRequest{}
-	if err := decodeNotionAdminMCPConnectionsBody(event, &request); err != nil {
+	body, err := decodeNotionAdminMCPConnectionsBody(event, &request)
+	if err != nil {
 		return notionAdminMCPConnectionsError(event, err)
 	}
 	clientKey := strings.TrimSpace(request.ClientKey)
-	userID, workspaceID, err := normalizeNotionAdminMCPGovernanceTarget(request.UserID, request.WorkspaceID)
-	if err != nil || clientKey == "" || len(clientKey) > leafen.MCPGovernanceMaxClientIDRunes {
-		return notionAdminMCPConnectionsError(event, leafen.NotionAdminInvalid(errNotionAdminMCPConnectionsInvalid, fmt.Sprintf("user_id and workspace_id must be valid IDs, and client_key non-empty, at most %d characters.", leafen.MCPGovernanceMaxClientIDRunes)))
+	if clientKey == "" || len(clientKey) > leafen.MCPGovernanceMaxClientIDRunes {
+		body.RefuseField("client_key", fmt.Sprintf("client_key is required: the client's key, at most %d characters.", leafen.MCPGovernanceMaxClientIDRunes))
+	}
+	userID, workspaceID := normalizeNotionAdminMCPGovernanceTarget(body, request.UserID, request.WorkspaceID)
+	if err := body.Refusal(errNotionAdminMCPConnectionsInvalid); err != nil {
+		return notionAdminMCPConnectionsError(event, err)
 	}
 	revoked, err := revokeNotionAdminMCPConnectionsInTransaction(
 		event.Request.Context(), event.App, secret, identity, clientKey, userID, workspaceID,
@@ -157,32 +164,35 @@ func revokeNotionAdminMCPConnections(event *core.RequestEvent) error {
 	return event.JSON(http.StatusOK, map[string]any{"revoked_token_count": revoked})
 }
 
-func decodeNotionAdminMCPConnectionsBody(event *core.RequestEvent, target any) error {
+// decodeNotionAdminMCPConnectionsBody reads a request's body into target:
+// what it refuses, gathered for the request's own checks.
+func decodeNotionAdminMCPConnectionsBody(event *core.RequestEvent, target any) (*leafen.NotionAdminBody, error) {
 	event.Request.Body = http.MaxBytesReader(
 		event.Response, event.Request.Body, notionAdminMCPConnectionsMaxBodyBytes,
 	)
-	decoder := json.NewDecoder(event.Request.Body)
-	decoder.DisallowUnknownFields()
-	if decoder.Decode(target) != nil {
-		return leafen.NotionAdminInvalid(errNotionAdminMCPConnectionsInvalid, "The body has a field this request doesn't take, or a value of the wrong kind.")
+	raw, err := io.ReadAll(event.Request.Body)
+	if err != nil {
+		return nil, leafen.NotionAdminInvalid(errNotionAdminMCPConnectionsInvalid, leafen.NotionAdminValidationReason(err))
 	}
-	var trailing any
-	if err := decoder.Decode(&trailing); !errors.Is(err, io.EOF) {
-		return leafen.NotionAdminInvalid(errNotionAdminMCPConnectionsInvalid, "The body holds more than one JSON value.")
-	}
-	return nil
+	return leafen.ReadNotionAdminBody(raw, target, errNotionAdminMCPConnectionsInvalid, true)
 }
 
-func normalizeNotionAdminMCPGovernanceTarget(rawUserID, rawWorkspaceID string) (string, string, error) {
+// normalizeNotionAdminMCPGovernanceTarget is the person and workspace a
+// request names, each one that isn't an ID refused through body.
+func normalizeNotionAdminMCPGovernanceTarget(body *leafen.NotionAdminBody, rawUserID, rawWorkspaceID string) (string, string) {
 	userID, err := leafen.ResolveNotionCompatibleUserID(strings.TrimSpace(rawUserID))
-	if err != nil {
-		return "", "", leafen.NotionAdminInvalid(errNotionAdminMCPConnectionsInvalid, "user_id isn't a user ID.")
+	if rawUserID == "" {
+		body.RefuseField("user_id", "user_id is required: the person's user ID.")
+	} else if err != nil {
+		body.Refuse("user_id isn't a user ID: `" + rawUserID + "`.")
 	}
 	workspaceID, err := leafen.ResolveNotionCompatibleWorkspaceID(strings.TrimSpace(rawWorkspaceID))
-	if err != nil {
-		return "", "", leafen.NotionAdminInvalid(errNotionAdminMCPConnectionsInvalid, "workspace_id should be a UUID.")
+	if rawWorkspaceID == "" {
+		body.RefuseField("workspace_id", "workspace_id is required: the workspace's UUID.")
+	} else if err != nil {
+		body.Refuse("workspace_id should be a workspace's UUID, not `" + rawWorkspaceID + "`.")
 	}
-	return userID, workspaceID, nil
+	return userID, workspaceID
 }
 
 func revokeNotionAdminMCPConnectionSet(

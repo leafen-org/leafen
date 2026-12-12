@@ -16,17 +16,14 @@ import (
 // A reply in a discussion under a page's title, written while the reader did
 // not have the page open, is new to them only once they have been in that
 // discussion past someone else's words — had the page open while it held
-// someone else's comment, or read it so — as Notion's (seen 2026-11-25 in
-// Chrome at 1440, new tabs 20 seconds to 6 minutes later, a guest replying on
-// a Galaxy A90): a reply written while the reader was away showed read (ten
-// times, one after they had opened the page holding only their own comment),
-// and so did two replies written while away with the page not opened between
-// (twice); once they had opened the page holding such a reply, the next one
-// written while away was unread with "New" before it (four times, in two
-// workers' rounds); one written while they had the page open was unread there
-// and in new tabs later (three times). A block's discussion was unread either
-// way (five times). How long ago it was written or when its push came did not
-// decide it. A database row's own discussions are held so too (titleDiscussion).
+// someone else's comment, or read it so: a reply written while the reader
+// was away shows read, and so do two replies written while away with the
+// page not opened between; once they have opened the page holding such a
+// reply, the next one written while away is unread with "New" before it;
+// one written while they had the page open is unread there and in new tabs
+// later. A block's discussion is unread either way. How long ago it was
+// written or when its push came doesn't decide it. A database row's own
+// discussions are held so too (titleDiscussion).
 // So each reply keeps who had its page's room open as it was written, its
 // writer aside (present_user_ids_json; migration 863), and opening the page
 // reads the discussions there that the reader follows and that show read
@@ -116,9 +113,8 @@ type titleThreadComment struct {
 // titleDiscussion says whether a discussion, by its first comment, is one
 // under a page's or a database row's title: on no block, and not on one of
 // the row's properties (comment_property_anchors.go). A row's is held as a
-// page's is, as Notion's row page (seen 2026-11-25 in Chrome at 1440, two
-// tabs at different times: a lone reply written away read, and after the row
-// page was opened holding it, the next one unread with "New" before it).
+// page's is (a lone reply written away reads read, and after the row page
+// is opened holding it, the next one unread with "New" before it).
 func titleDiscussion(root titleThreadComment) bool {
 	property, _ := commentPropertyAnchor(root.BodyJSON)
 	return root.BlockID == "" && property == ""

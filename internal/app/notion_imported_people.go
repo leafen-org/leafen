@@ -20,11 +20,27 @@ import (
 // the page is as the migration left it.
 
 // keepNotionImportedPeople keeps the names of a migration's Notion people and
-// integrations its plan matches to no member, as its scan read them.
+// integrations its plan matches to no member, as its scan read them; a
+// Leafen source's stand-in with the email read for them, as a move keeps
+// one, a name or email the workspace keeps for them staying where the scan
+// read none (notionMigrationKeptID).
 func keepNotionImportedPeople(app core.App, workspaceID string, people []notionMigrationPerson, mapped map[string]bool) error {
 	for _, person := range people {
 		id, name := strings.TrimSpace(person.ID), strings.TrimSpace(person.Name)
 		if id == "" || name == "" || mapped[canonicalNotionID(id)] {
+			continue
+		}
+		if notionMigrationStandIn(id) {
+			if _, err := app.DB().NewQuery(`
+				INSERT INTO {{leafen_workspace_moved_people}} ([[workspace_id]], [[person_id]], [[name]], [[email]])
+				VALUES ({:workspaceId}, {:personId}, {:name}, {:email})
+				ON CONFLICT ([[workspace_id]], [[person_id]]) DO UPDATE SET [[name]] = excluded.[[name]],
+					[[email]] = CASE WHEN excluded.[[email]] != '' THEN excluded.[[email]] ELSE [[email]] END
+			`).Bind(dbx.Params{
+				"workspaceId": workspaceID, "personId": id, "name": name, "email": strings.ToLower(strings.TrimSpace(person.Email)),
+			}).Execute(); err != nil {
+				return err
+			}
 			continue
 		}
 		kind := notionMigrationPersonPerson
@@ -37,7 +53,7 @@ func keepNotionImportedPeople(app core.App, workspaceID string, people []notionM
 			ON CONFLICT ([[workspace_id]], [[source_id]]) DO UPDATE SET
 				[[display_name]] = excluded.[[display_name]], [[kind]] = excluded.[[kind]], [[email]] = excluded.[[email]]
 		`).Bind(dbx.Params{
-			"workspaceId": workspaceID, "sourceId": importedPeopleSourcePrefix + canonicalNotionID(id), "name": name, "kind": kind,
+			"workspaceId": workspaceID, "sourceId": notionMigrationKeptID(id), "name": name, "kind": kind,
 			"email": strings.ToLower(strings.TrimSpace(person.Email)),
 		}).Execute(); err != nil {
 			return err
@@ -74,6 +90,20 @@ type keptImportedPerson struct {
 
 // bot says whether the person is an integration, named as a connection is.
 func (person keptImportedPerson) bot() bool { return person.Kind == notionMigrationPersonIntegration }
+
+// keptNameSQL is whether the workspace the workspaceId param names keeps the
+// person the param names by name, as keptImportedPeople reads them: a Notion
+// person or integration, or a stand-in (notionMigrationKeptID). A migration
+// keeps who made and changed what only among them (stampNotionImportedAuthors,
+// keepImportedBlockAuthors), a Leafen source's stand-in too (2026-12-11:
+// through a Leafen file into a workspace with pages, a stand-in's pages read
+// as made by the person bringing them).
+func keptNameSQL(param string) string {
+	return `(EXISTS (SELECT 1 FROM {{leafen_notion_imported_people}}
+			WHERE [[workspace_id]] = {:workspaceId} AND [[source_id]] = {:` + param + `})
+		OR EXISTS (SELECT 1 FROM {{leafen_workspace_moved_people}}
+			WHERE [[workspace_id]] = {:workspaceId} AND [[person_id]] = {:` + param + `} AND [[name]] != ''))`
+}
 
 // keptImportedPeople reads the people among ids the workspace keeps by name:
 // a move's stand-ins (lookupWorkspaceMovedPeople), then the Notion people and

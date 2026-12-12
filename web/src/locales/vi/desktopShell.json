@@ -11,18 +11,11 @@
       "hide": "Ẩn Leafen",
       "hideOthers": "Ẩn các ứng dụng khác",
       "showAll": "Hiển thị tất cả",
-      "quitWithoutSavingTabs": "Thoát mà không lưu tab",
-      "quit": "Thoát",
-      "exitWithoutSavingTabs": "Thoát mà không lưu tab",
-      "exit": "Thoát"
+      "quit": "Thoát"
     },
     "file": {
       "title": "Tệp",
-      "newTab": "Tab mới",
-      "newWindow": "Cửa sổ mới",
-      "reopenClosedTab": "Mở lại tab đã đóng gần nhất",
-      "closeTab": "Đóng tab",
-      "print": "In…"
+      "closeWindow": "Đóng cửa sổ"
     },
     "edit": {
       "title": "Chỉnh sửa",
@@ -30,8 +23,6 @@
       "redo": "Làm lại",
       "cut": "Cắt",
       "copy": "Sao chép",
-      "copyPageLink": "Sao chép liên kết đến trang hiện tại",
-      "copyPageName": "Sao chép tên của trang hiện tại",
       "paste": "Dán",
       "pasteAndMatchStyle": "Dán và khớp kiểu",
       "selectAll": "Chọn tất cả",
@@ -41,27 +32,12 @@
     },
     "view": {
       "title": "Hiển thị",
-      "reload": "Tải lại",
-      "forceReload": "Buộc tải lại",
-      "developerTools": "Bật/tắt công cụ dành cho nhà phát triển",
-      "sidebar": "Hiện/Ẩn thanh bên",
-      "zoomIn": "Phóng to",
-      "zoomOut": "Thu nhỏ",
-      "actualSize": "Kích thước thực tế",
-      "fullScreen": "Bật/tắt toàn màn hình"
-    },
-    "history": {
-      "title": "Lịch sử",
-      "back": "Quay lại",
-      "forward": "Chuyển tiếp"
+      "developerTools": "Bật/tắt công cụ dành cho nhà phát triển"
     },
     "window": {
       "title": "Cửa sổ",
       "minimize": "Thu nhỏ",
       "zoom": "Thu phóng",
-      "maximize": "Phóng to",
-      "previousTab": "Hiện tab trước",
-      "nextTab": "Hiện tab tiếp theo",
       "bringAllToFront": "Đưa tất cả lên trước"
     },
     "help": {
@@ -71,8 +47,7 @@
       "showLogsInExplorer": "Hiện nhật ký trong Explorer",
       "openConsole": "Mở bảng điều khiển",
       "documentation": "Mở trợ giúp & tài liệu",
-      "whatsNewMac": "Mở Có gì mới trong Leafen cho macOS",
-      "whatsNewWindows": "Mở Có gì mới trong Leafen cho Windows"
+      "whatsNewMac": "Mở Có gì mới trong Leafen cho macOS"
     }
   },
   "update": {
@@ -87,6 +62,7 @@
   },
   "tray": {
     "serving": "Đang phục vụ không gian làm việc này",
+    "open": "Mở Leafen",
     "toggleCommandSearch": "Ẩn/hiện Tìm kiếm lệnh",
     "changeCommandSearchKey": "Thay đổi phím tắt Tìm kiếm lệnh",
     "menuBarIcon": "Hiển thị Leafen trên thanh menu",
@@ -97,36 +73,10 @@
     "keepInBackground": "Giữ chạy nền",
     "showImmediately": "Hiển thị ngay"
   },
-  "tabs": {
-    "newTab": "Tab mới",
-    "newTabTip": "Tab mới",
-    "back": "Quay lại",
-    "forward": "Tiến",
-    "openSidebar": "Mở thanh bên",
-    "closeSidebar": "Đóng thanh bên",
-    "closeTab": "Đóng tab {{title}}",
-    "untitled": "Tab",
-    "appMenu": "Menu ứng dụng",
-    "inbox": "Hộp thư đến",
-    "compose": "Mới",
-    "newPage": "Trang mới",
-    "untitledGroup": "Nhóm chưa có tiêu đề",
-    "groupHead_other": "{{name}}, {{count}} tab",
-    "expandGroup": "Mở rộng {{name}}",
-    "collapseGroup": "Thu gọn {{name}}"
-  },
-  "caption": {
-    "minimize": "Thu nhỏ",
-    "maximize": "Phóng to",
-    "restore": "Khôi phục",
-    "close": "Đóng"
-  },
   "text": {
     "addToDictionary": "Thêm vào từ điển",
     "disableSpellCheck": "Tắt kiểm tra chính tả",
     "enableSpellCheck": "Bật kiểm tra chính tả",
-    "openLinkInNewTab": "Mở liên kết trong tab mới",
-    "openLinkInNewWindow": "Mở liên kết trong cửa sổ mới",
     "openLinkInBrowser": "Mở liên kết trong trình duyệt",
     "copyEmail": "Sao chép địa chỉ email",
     "copyLink": "Sao chép liên kết",
@@ -147,5 +97,10 @@
   "fatal": {
     "windowFailed": "Không thể mở cửa sổ Leafen: {{error}}",
     "webviewMissing": "Leafen cần Microsoft Edge WebView2 Runtime để mở cửa sổ. Chọn OK để mở trang cung cấp tiện ích này, cài đặt rồi mở lại Leafen."
+  },
+  "systemAsk": {
+    "location": "Leafen chỉ sử dụng vị trí của bạn khi bạn chọn Vị trí hiện tại cho một địa điểm.",
+    "camera": "Leafen chỉ sử dụng camera khi bạn chọn quét mã QR của máy chủ.",
+    "faceId": "Leafen chỉ sử dụng Face ID khi bạn đăng nhập lại vào Leafen trên chính điện thoại này."
   }
 }

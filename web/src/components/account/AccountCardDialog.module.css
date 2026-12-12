@@ -1,5 +1,4 @@
-/* An account card, as Notion's account windows (seen 2026-10-30: 이메일 주소
-   400px, 비밀번호 설정 350px, 계정 삭제 420px): centered, 12px corners, a 32px
+/* An account card: centered, 12px corners, a 32px
    mark over a centered 17px title and its grey words, 12px field names over
    28px fields, and either buttons at the end or full-width ones stacked. */
 section.card {
@@ -49,7 +48,7 @@ section.card[data-closable="true"] { padding: 47px 24px 24px; }
   text-align: center;
 }
 .card[data-closable="true"] p.words { margin-top: 10px; }
-/* A card without its corner × keeps its words 20px in from each side (Notion's email and deletion cards). */
+/* A card without its corner × keeps its words 20px in from each side. */
 .card:not([data-closable="true"]) p.words { padding: 0 20px; }
 .card .fields { display: flex; flex-direction: column; margin-top: 24px; }
 .card .fieldName {
@@ -62,7 +61,7 @@ section.card[data-closable="true"] { padding: 47px 24px 24px; }
 .card .field + .fieldName { margin-top: 10px; }
 /* The email card's: its name heavier and further up, its field 34px with 15px words. */
 .card .fieldName[data-strong="true"] { margin-bottom: 8px; font-weight: 500; }
-/* The address codes' second field stands 24px under the first, as Notion's "이메일 주소 인증" (seen 2026-11-09). */
+/* The address codes' second field stands 24px under the first. */
 .card .field[data-large="true"] + .fieldName[data-strong="true"] { margin-top: 24px; }
 .card .field {
   box-sizing: border-box;

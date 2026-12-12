@@ -101,7 +101,7 @@ export function RowPageBodyEditor({
   onContentChange?: (hasContent: boolean) => void;
   /** Shows only this block of the body, as an inline database opened alone does. */
   onlyBlockId?: string;
-  /** Whether the empty body offers the page's starter; the template prompt stands in its place, as Notion's (seen 2026-11-01). */
+  /** Whether the empty body offers the page's starter; the template prompt stands in its place. */
   pageStarter?: boolean;
   /** A wiki's page that is a full-page database: its body is its database, titled by the page. */
   fullPageDatabase?: boolean;
@@ -115,7 +115,7 @@ export function RowPageBodyEditor({
   /**
    * A wiki whose pages are its database's, as its page shows it
    * (WikiDatabaseView): its Home, the body without its database, or one of
-   * the database's views, as Notion's peek of a wiki (seen 2026-11-14).
+   * the database's views, as a peek of a wiki shows.
    */
   wiki?: Page;
   /**
@@ -171,7 +171,7 @@ export function RowPageBodyEditor({
   useEffect(() => holdPageBodyStats(rowId, () => pageBodyReads(statsSource.current.graph, statsSource.current.textDocument, "",
     (id) => statsSource.current.pages.find((item) => item.id === id)?.title)), [rowId]);
   // A body being filled with its databases' copies has content coming: it
-  // offers no templates meanwhile, as Notion's shows only its skeleton.
+  // offers no templates meanwhile, showing only its skeleton.
   const hasContent = body.graphFilling ? true : graph === emptyContentGraph ? null : graph.blocks.length > 0;
   useTellRowPageBody(whole ? rowId : null, { state: body.collaboration, canEdit: body.graphCanEdit, canSuggest: body.graphCanSuggest,
     pending: body.graphLoading || body.collaboration.status === "loading", hasContent: hasContent ?? undefined },
@@ -198,8 +198,7 @@ export function RowPageBodyEditor({
   }), [onStatus, onSuggestingChange, ownPage, peek, rowId, session, suggesting]);
   // An inline database opened alone is titled by its name; a linked one by
   // its own, or "〈source〉 보기" while it has none, as it is opened alone as a
-  // page (inlineDatabasePageView) and as Notion's path and window name it
-  // (seen 2026-11-21, a linked view in a row's body opened alone).
+  // page (inlineDatabasePageView) and.
   const opened = onlyBlockId ? inlineDatabaseFullPage(graph, onlyBlockId) : null;
   const linked = opened?.block.content.linkedDatabaseSource === true ? linkedDatabasePresentation(opened.block) : null;
   const ownName = opened && !linked && !opened.viewBlock && opened.sources.length > 1 ? inlineDatabaseName(opened.block, opened.sources) : null;
@@ -274,11 +273,10 @@ export function RowPageBodyEditor({
       moveContext={moveContext}
       onAddParagraph={body.editorActions.addParagraph}
       onAddDatabase={body.editorActions.addDatabase}
-      // A page's own body offers Notion's starting points as the page view does (the starter row's form and "⋯").
+      // A page's own body offers its starting points as the page view does (the starter row's form and "⋯").
       starter={ownPage && !template ? starter : undefined}
       // Every body's new or linked database asks for its source in its start
-      // panel, a database page's and a template's too (2026-11-11: a linked
-      // view made there stayed "New table", its "데이터 소스 연결" doing nothing).
+      // panel, a database page's and a template's too.
       databaseStart={body.editorActions.databaseStart}
       onChangeParagraph={body.editorActions.changeParagraph}
       onAddProperty={body.addGraphProperty}

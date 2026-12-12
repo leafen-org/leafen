@@ -10,8 +10,8 @@ import (
 // — its page, or the database by its own ID — or one of its rows opens, for
 // someone who may read it: People's own screen, /people, and a row its
 // person's profile, /people/<person>, where the app opens People's page and
-// its rows from everywhere else (usePersonRowPage), as Notion's People is one
-// screen and a person's page that person (seen 2026-11-15); opened as a
+// its rows from everywhere else (usePersonRowPage): People is one screen
+// and a person's page that person; opened as a
 // database the address showed People's rows with "새로 만들기" and "+ 새 페이지".
 // handled is false for any other address, and for one its reader may not
 // read, which the other routes answer.

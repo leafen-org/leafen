@@ -4,11 +4,10 @@ import "ganigeorgiev.com/pocketbase/pocketbase/core"
 
 // A synced block reference written through page Markdown whose address names
 // no block or page here, nor anything a Notion move brought, makes a copy
-// syncing from no block, as Notion's public API "v2" makes one (seen twice
-// 2026-11-21, a page's address with an unknown block after #, an unknown
-// page's, an unknown block's alone, at notion.so and app.notion.com, insert
-// and create alike; on 2026-11-10 it failed with a 500). Notion's copy shows
-// nothing (a block of no height), holds no blocks, reads in JSON as
+// syncing from no block, as the public API "v2" makes one (a page's address
+// with an unknown block after #, an unknown page's, an unknown block's
+// alone, at notion.so and app.notion.com, insert and create alike). Such a
+// copy shows nothing (a block of no height), holds no blocks, reads in JSON as
 // synced_from {"type": "block_id"} with no block_id, and in Markdown as a
 // reference to itself on the page read, its tags with nothing between ("v2"
 // <synced-block-reference url="…#<its ID>"></synced-block-reference>, "v1"
@@ -32,8 +31,7 @@ func syncedBlockNamed(original, blockID string) string {
 }
 
 // notionSourcelessCopyChildren answers a read or an append under a copy
-// syncing from no block: a read lists none, as Notion's (seen 2026-11-21);
-// an append, where Notion's failed (a 500, seen 2026-11-21), is refused, in
+// syncing from no block: a read lists none; an append is refused, in
 // Leafen's words.
 func notionSourcelessCopyChildren(event *core.RequestEvent, appending bool) error {
 	if !appending {

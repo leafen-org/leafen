@@ -15,6 +15,7 @@ import { newId } from "@/lib/ids";
 import { holdingHere } from "@/lib/pageBusy";
 import { pageTextStored } from "@/lib/pageTextStored";
 import { startRefused } from "@/lib/startRefused";
+import { requestUnanswered, serverMayAnswerAgain } from "@/lib/unansweredRequests";
 import type { Session } from "@/types";
 
 type RememberedBlockMoveIntent = {
@@ -37,6 +38,7 @@ type BlockMoveTransport = {
     blockId: string,
     input: BlockMoveInput,
     signal: AbortSignal,
+    askedBefore?: boolean,
   ) => Promise<BlockMoveResponse>;
   read: (session: Session, jobId: string, signal: AbortSignal) => Promise<BlockMoveResponse>;
 };
@@ -231,17 +233,20 @@ export function blockMoveRequestParts(
  * then the move naming them (block_move_parts.go), which is the request they
  * make: all its blocks or, refused, none, and nothing at all if the tab is
  * left before it goes. Sent whole, a move of 1,000 blocks or more, or past
- * 1 MiB, was refused with no reason said. Parts the server no longer has are sent once more.
+ * 1 MiB, was refused with no reason said. Parts the server no longer has are sent once more. Asked before
+ * with no answer, the move goes named alone first: one the server took it answers as taken, its parts let go
+ * of then (block_move_taken_before.go), with no part sent again.
  */
-async function startBlockMoveInParts(session: Session, sourcePageId: string, blockId: string, input: BlockMoveInput, signal: AbortSignal) {
+async function startBlockMoveInParts(session: Session, sourcePageId: string, blockId: string, input: BlockMoveInput, signal: AbortSignal,
+  askedBefore = false) {
   const text = JSON.stringify(input);
   if (bytesOf(text) <= blockMoveBounds.bodyBytes) return api.startBlockMove(session, sourcePageId, blockId, input, signal);
   const parts = blockMoveRequestParts(text);
   const named: BlockMoveInput = { requestId: input.requestId, destinationPageId: "", operation: input.operation, withoutContent: false,
     placeAfter: "", placeParent: "", arrivalChange: "", departureChange: "", followingBlockIds: [], dataSourceId: "", checkedPropertyId: "",
     parts: parts.length };
-  for (let round = 0; ; round += 1) {
-    for (const [part, partText] of parts.entries()) {
+  for (let round = askedBefore ? -1 : 0; ; round += 1) {
+    for (const [part, partText] of round >= 0 ? parts.entries() : []) {
       await api.sendBlockMovePart(session, sourcePageId, blockId, { requestId: input.requestId, part, text: partText }, signal);
     }
     try {
@@ -356,7 +361,12 @@ export function createBlockMoveService(
       aborted(controller.signal);
       // Refused by the server, the start began nothing and its intent goes: the block may go elsewhere or another way,
       // and the same move again is sent again and says the same (startRefused.ts).
-      const initial = await dependencies.transport.start(
+      // Unanswered (requestUnanswered), it may have begun the move: it is sent again, under the same request ID, once
+      // the server may answer, which answers the move it took or takes it then — never told refused while the server
+      // moves the blocks (2026-12-10, NAS-class server under load: a long page's start taken in 35.6 s after it went,
+      // past the 30 s a write's answer is waited for; its lines came back with "couldn't move", then went with the move).
+      let askedBefore = Boolean(retryIntent);
+      const start = (): Promise<BlockMoveResponse> => dependencies.transport.start(
         session,
         request.sourcePageId,
         request.blockId,
@@ -367,7 +377,14 @@ export function createBlockMoveService(
           followingBlockIds: [...request.followingBlockIds ?? []], dataSourceId: request.dataSourceId ?? "",
           checkedPropertyId: request.checkedPropertyId ?? "", parts: 0 },
         controller.signal,
-      ).catch((error: unknown) => {
+        askedBefore,
+      ).catch(async (error: unknown) => {
+        if (controller.signal.aborted || !requestUnanswered(error)) throw error;
+        askedBefore = true;
+        await serverMayAnswerAgain(controller.signal, () => new DOMException("Aborted", "AbortError"));
+        return start();
+      });
+      const initial = await start().catch((error: unknown) => {
         if (startRefused(error)) dependencies.memory.clear(identity, requestId);
         throw error;
       });
@@ -433,7 +450,7 @@ export type BlockMoveService = ReturnType<typeof createBlockMoveService>;
  * move on the server: all of them or, refused, none (block_move_roots.go). One
  * move a block, the tab left before the last was taken in left only the first
  * there (2026-11-30, NAS-class server: two lines, the tab closed 0.3 s after
- * the press, three of three); Notion's two lines went together (seen twice).
+ * the press, three of three).
  */
 export async function moveBlocksInOrder(service: BlockMoveService, request: {
   blockIds: readonly string[];

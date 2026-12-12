@@ -14,8 +14,7 @@ import lineStyles from "./AutomationAddPage.module.css";
 export const AUTOMATION_LINE_CHOICE_TYPES = new Set([...OPTION_TYPES, "checkbox", "person", "relation"]);
 
 /**
- * A page line's value chosen in a window, as Notion's "페이지 추가 위치" and
- * "페이지 편집 위치" lines (seen 2026-11-05, 2026-11-10): a 28px "선택… ⌄"
+ * A page line's value chosen in a window: a 28px "선택… ⌄"
  * field — a select's pills, a checkbox's box once set — under which the value
  * window opens: a select's options with no head, a checkbox's "체크 표시되지
  * 않음"·"체크 표시됨" under "속성 설정", each closing it as it is picked,
@@ -37,8 +36,7 @@ export function AutomationLineChoiceField({ id, propertyId, value, number, prope
   /** "… 속성 설정: 완료" over the value, as a button's row asks it; otherwise its kind's own. */
   head?: "full";
   align?: "end";
-  /** People or a multi-select's options met with what the page holds: "새로운 값 ⌄" before the field, as a page edit's line
-   * (Notion's, seen 2026-11-11). */
+  /** People or a multi-select's options met with what the page holds: "새로운 값 ⌄" before the field, as a page edit's line. */
   modes?: boolean;
   onChange(value: AutomationValueExpression): void;
 }) {
@@ -48,9 +46,9 @@ export function AutomationLineChoiceField({ id, propertyId, value, number, prope
   const draft: EditPropertyAutomationAction = { id, type: "edit_property", target: "trigger_page", propertyId, value };
   const literal = value.kind === "literal" ? value.value : null;
   const checkbox = property?.type === "checkbox";
-  // A checkbox's and people's window says "속성 설정" over them (Notion's, seen 2026-11-10, 2026-11-11), a relation's as people's.
+  // A checkbox's and people's window says "속성 설정" over them, a relation's as people's.
   const headed = checkbox || property?.type === "person" || property?.type === "relation";
-  // A checkbox set either way shows its box, unchecked too; "선택…" only while nothing is set (Notion's, seen 2026-11-10).
+  // A checkbox set either way shows its box, unchecked too; "선택…" only while nothing is set.
   const empty = checkbox ? typeof literal !== "boolean"
     : literal === null || literal === undefined || literal === "" || (Array.isArray(literal) && !literal.length);
   const field = <>
@@ -76,8 +74,7 @@ export function AutomationLineChoiceField({ id, propertyId, value, number, prope
 }
 
 /**
- * How a page edit's people or options meet what the page holds, as Notion's
- * line (seen 2026-11-11): a 120px ringed "새로운 값 ⌄" whose menu — 새로운
+ * How a page edit's people or options meet what the page holds: a 120px ringed "새로운 값 ⌄" whose menu — 새로운
  * 값, 추가, 제거, 토글, the one set ticked — opens right under it at its end,
  * its first row lit.
  */

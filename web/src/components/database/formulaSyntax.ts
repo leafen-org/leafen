@@ -51,9 +51,8 @@ export type FormulaValue = string | number | boolean | null | FormulaDate | Form
 
 export const MAX_FORMULA_LIST_ITEMS = 1_000;
 export const MAX_FORMULA_LIST_DEPTH = 10;
-// A value's text, in UTF-16 units: Notion's table showed a 10,000,000
-// character value whole; its Public API counted 100,000,000 but its screen
-// did not live through one (seen 2026-10-14). Past it a formula fails here.
+// A value's text, in UTF-16 units: a table shows a 10,000,000 character
+// value whole. Past it a formula fails here.
 export const MAX_FORMULA_VALUE_TEXT = 10_000_000;
 
 export type FormulaTokenType =
@@ -97,13 +96,9 @@ export class FormulaSyntaxError extends Error {
 }
 
 export const MAX_FORMULA_EXPRESSION_CHARACTERS = 4_096;
-// Notion's parser runs out of room at about 256 parentheses inside one
-// another, 254 minuses each with its parentheses, 224 calls and 230 lists —
-// around there it fails or not from one request to the next (seen
-// 2026-11-12) — and Leafen's spends a fixed share of the same room on each:
-// an expression 1000, a call's or method's values 142 more, a list's 112
-// more, a minus or "not" 8, as the server's parser does
-// (database_formula_syntax.go).
+// The parser spends a fixed share of its room on each: an expression 1000,
+// a call's or method's values 142 more, a list's 112 more, a minus or "not"
+// 8, as the server's parser does (database_formula_syntax.go).
 export const FORMULA_NESTING_ROOM = 257_500;
 export const FORMULA_NESTING_COST = { expression: 1000, call: 142, list: 112, unary: 8 } as const;
 export const MAX_FORMULA_STEPS = 100_000;
@@ -128,9 +123,9 @@ export const FORMULA_FUNCTIONS = new Set([
 export const FORMULA_LITERALS = new Set(["true", "false", "null", "and", "or", "not"]);
 
 /**
- * What a backslash and the next character write in a string, as Notion's
- * (seen 2026-11-04): the quote, a backslash, a new line and a tab; anything
- * else keeps its backslash, so "\\d" reads as a pattern's digit.
+ * What a backslash and the next character write in a string: the quote, a
+ * backslash, a new line and a tab; anything else keeps its backslash, so
+ * "\\d" reads as a pattern's digit.
  */
 function formulaStringEscape(character: string, quote: string) {
   if (character === quote || character === '"' || character === "\\") return character;
@@ -139,12 +134,11 @@ function formulaStringEscape(character: string, quote: string) {
   return `\\${character}`;
 }
 
-// Where a comment opened at `start` ("/*") ends as Notion's parser reads it
-// (seen 2026-11-14): at the first "*/" after its opening, a "*" with
-// something after it read with that character ("1 /** x **/ + 2" runs on
-// past "**/" to the end and is 1), at the formula's end when it never
-// closes ("1 /* x" is 1), or -1 where a lone "*" ends the formula ("1 /* a *"
-// reads "/" and "*" and does not read at all).
+// Where a comment opened at `start` ("/*") ends: at the first "*/" after its
+// opening, a "*" with something after it read with that character ("1 /** x
+// **/ + 2" runs on past "**/" to the end and is 1), at the formula's end when
+// it never closes ("1 /* x" is 1), or -1 where a lone "*" ends the formula
+// ("1 /* a *" reads "/" and "*" and does not read at all).
 export function formulaCommentEnd(input: string, start: number) {
   if (input[start] !== "/" || input[start + 1] !== "*") return -1;
   let i = start + 2;
@@ -157,28 +151,26 @@ export function formulaCommentEnd(input: string, start: number) {
   return input.length;
 }
 
-// Where a comment opened at `start` ends as Notion's editor colours it: at
-// the first "*/" after its opening ("/** x **/" whole), or -1 when it never
-// closes, its "/" and "*" then coloured as operators (seen 2026-11-14).
+// Where a comment opened at `start` ends: at the first "*/" after its
+// opening ("/** x **/" whole), or -1 when it never closes, its "/" and "*"
+// then coloured as operators.
 function shownFormulaCommentEnd(input: string, start: number) {
   if (input[start] !== "/" || input[start + 1] !== "*") return -1;
   const close = input.indexOf("*/", start + 2);
   return close < 0 ? -1 : close + 2;
 }
 
-// Formulas written only of comments, which read as nothing to Notion's
-// parser ("Expression expected") rather than as an empty formula.
+// Formulas written only of comments, which read as nothing to the parser
+// ("Expression expected") rather than as an empty formula.
 const onlyComments = new WeakSet<FormulaToken[]>();
 
 /** Whether a formula's tokens are none because it is only comments. */
 export const formulaOnlyComments = (tokens: FormulaToken[]) => onlyComments.has(tokens);
 
 /**
- * A character no token starts with, which keeps a formula from being read,
- * as Notion's reading refuses it (seen 2026-11-27 in Chrome, two tabs: "1 # 2"
- * names "#" at [2,3], then the end it wanted at [4,5]; "'a' + 1" each quote):
- * one for a run of such characters ("1 #@ 2" names "#" alone), its place the
- * run's first character.
+ * A character no token starts with, which keeps a formula from being read: one
+ * for a run of such characters ("1 #@ 2" names "#" alone), its place the run's
+ * first character.
  */
 export type FormulaInvalidCharacter = { character: string; start: number; end: number; /** Where its run ends. */ through: number };
 const invalidCharacters = new WeakMap<FormulaToken[], FormulaInvalidCharacter[]>();
@@ -201,11 +193,9 @@ export function formulaBlankInvalidCharacters(input: string) {
 }
 
 /**
- * A name is any letters, "_" and, after its first, digits 0-9, as Notion's
- * parser reads one: a Korean name typed bare, as dateBetween(마감일, now(),
- * "days"), is a name not defined at [12,15] (seen 2026-11-27 in Chrome; its
- * API read names so on 2026-11-12). The server reads them the same
- * (databaseFormulaNameStart).
+ * A name is any letters, "_" and, after its first, digits 0-9: a Korean
+ * name typed bare, as dateBetween(마감일, now, "days"), is a name not defined
+ * at [12,15]. The server reads them the same (databaseFormulaNameStart).
  */
 export const FORMULA_NAME_START = /[\p{L}_]/u, FORMULA_NAME_PART = /[\p{L}_0-9]/u;
 /** A whole name, as a variable a let() names. */
@@ -216,11 +206,10 @@ const FORMULA_WORD_OPERATORS = new Set(["and", "or", "not"]);
 /**
  * Whether the name at `index` is called: a parenthesis follows it, right
  * after it where the name is and, or or not, which before a space and a
- * parenthesis are their operators, as Notion's reading takes them ("not
- * (true)" is not before a value in parentheses, "not (true, false)" wants ")"
- * at [9,10], "true and (false)" reads and "and (true, false)" wants a value
- * at [0,1], while "abs (1)" is a call; seen 2026-11-28 in Chrome, two tabs).
- * The server reads them the same (databaseFormulaSyntax.keyword).
+ * parenthesis are their operators ("not (true)" is not before a value in
+ * parentheses, "not (true, false)" wants ")" at [9,10], "true and (false)"
+ * reads and "and (true, false)" wants a value at [0,1], while "abs (1)" is a
+ * call). The server reads them the same (databaseFormulaSyntax.keyword).
  */
 export function formulaNameCalled(tokens: readonly FormulaToken[], index: number) {
   const name = tokens[index], next = tokens[index + 1];
@@ -229,8 +218,8 @@ export function formulaNameCalled(tokens: readonly FormulaToken[], index: number
 }
 
 /**
- * A formula's tokens. Comments are left out, as Notion's parser reads them;
- * `shown` keeps them as "comment" tokens where its editor colours them.
+ * A formula's tokens. Comments are left out; `shown` keeps them as
+ * "comment" tokens where its editor colours them.
  */
 export function tokenizeFormula(input: string, shown = false): FormulaToken[] {
   const tokens: FormulaToken[] = [];
@@ -245,9 +234,9 @@ export function tokenizeFormula(input: string, shown = false): FormulaToken[] {
       i += 1;
       continue;
     }
-    // Only a double quote starts text: Notion's editor names a single one an
+    // Only a double quote starts text: the editor names a single one an
     // invalid character ("'a'" is "'" at [0,1], a at [1,2] not defined and "'"
-    // at [2,3], seen 2026-11-27 and 2026-11-28 in Chrome).
+    // at [2,3]).
     if (ch === "\"") {
       const quote = ch;
       let value = "";
@@ -262,9 +251,8 @@ export function tokenizeFormula(input: string, shown = false): FormulaToken[] {
         }
       }
       // Text left open is not text where the editor colours it: its quote
-      // keeps the text's colour and what follows is read on, as Notion's
-      // highlighter does ('"abc + 1' colours + and 1, seen 2026-11-28 in
-      // Chrome, two tabs); its reading names it (formulaSyntaxProblems.ts).
+      // keeps the text's colour and what follows is read on ('"abc + 1'
+      // colours + and 1); its reading names it (formulaSyntaxProblems.ts).
       if (shown && i >= input.length) {
         i = start + 1;
         continue;
@@ -274,13 +262,13 @@ export function tokenizeFormula(input: string, shown = false): FormulaToken[] {
       continue;
     }
     // A number starts with a digit and takes one point with a digit after it: a point before a name is a
-    // method's, as in 1.equal(1) (seen 2026-11-12), and one with no digit after it ("1.", ".5") is a point
-    // waiting for a property or function (Notion's editor, seen 2026-11-15: "1." [1,2], ".5" [0,1] and [1,2]).
+    // method's, as in 1.equal(1), and one with no digit after it ("1.", ".5") is a point waiting for a
+    // property or function.
     if (/[0-9]/.test(ch)) {
       let value = ch;
       let seenDot = false;
       i += 1;
-      // A 0 is a number of its own before another digit ("01" is 0, then 1 not wanted, seen 2026-11-28 in Chrome, two tabs).
+      // A 0 is a number of its own before another digit ("01" is 0, then 1 not wanted).
       while (i < input.length && !(value === "0" && /[0-9]/.test(input[i])) && (/[0-9]/.test(input[i]) || (input[i] === "." && !seenDot && /[0-9]/.test(input[i + 1] ?? "")))) {
         if (input[i] === ".") seenDot = true;
         value += input[i];

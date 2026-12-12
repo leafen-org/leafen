@@ -4,12 +4,12 @@ import { NATIVE_ICON_DEFAULT_COLOR, type NativeIconColor } from "@/nativeIconCat
 import { recordRecentBuiltInIcon } from "./builtInIconRecent";
 import { isNativeIconColor, nativeIconValue } from "./nativeIcons";
 
-// The Icons tab's color, as Notion's: one color every icon picked takes, or,
+// The Icons tab's color: one color every icon picked takes, or,
 // with "choose every time", a color chosen for each icon from a row of it in
 // every color, while the colors themselves are off; turning it off goes back
 // to the default color. Both are the person's, on this browser. A picker
-// without colors (`colors` false: a property's, as Notion's — "제거" and
-// "랜덤" alone, its icons "… gray", seen 2026-11-17 at 1440 in two tabs)
+// without colors (`colors` false: a property's — "제거" and
+// "랜덤" alone, its icons "… gray")
 // draws and picks every icon in the default color, whatever the person chose
 // elsewhere.
 
@@ -25,9 +25,7 @@ function store(key: string, value: string) {
 }
 
 // The tab's random button, where the picker offers a random pick of its own
-// (`shuffle`), puts its icon in without it joining "최근 항목", as Notion's
-// (seen 2026-11-17 in Chrome at 1440, two presses: the page icon changed and
-// the tab's recent ones stayed as they were); elsewhere, and while a color is
+// (`shuffle`), puts its icon in without it joining "최근 항목"; elsewhere, and while a color is
 // chosen for each icon, it is picked as any.
 
 export function useBuiltInIconChoice(pick: (value: string) => void, colors = true, shuffle?: (value: string) => void) {

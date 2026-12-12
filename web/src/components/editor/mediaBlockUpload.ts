@@ -3,6 +3,7 @@ import { api } from "@/api";
 import type { GraphBlock } from "@/contentGraph";
 import { fileTransferBounds } from "@/fileTransferWire.generated";
 import { uploadWorkspaceFile, type UploadedWorkspaceFile } from "@/lib/storage";
+import { fileTypedByName } from "@/lib/videoFiles";
 import { blockItemText } from "./blockItemLabels";
 import {
   blockUploadErrorMessage,
@@ -41,8 +42,8 @@ export type FollowLater = (change: () => void, step: unknown) => unknown;
 /**
  * The files one drop or paste brought: as each finishes uploading its block
  * takes it in the same step as the others, so one ⌘Z takes them all back
- * to empty file blocks and the next takes the blocks away, as Notion's
- * (seen 2026-11-15 in two tabs, three files dropped at once).
+ * to empty file blocks and the next takes the blocks away (three files
+ * dropped at once alike).
  */
 type BlockFileBatch = { follow: FollowLater; step: unknown };
 
@@ -79,8 +80,8 @@ function blockUploadTurn(signal: AbortSignal): Promise<() => void> {
 
 /**
  * A file on its way to a block. It belongs to the tab, not to what shows the
- * block: going to another page leaves it uploading, as Notion's (seen
- * 2026-11-05), and the block takes it when the page shows it again.
+ * block: going to another page leaves it uploading, and the block takes it
+ * when the page shows it again.
  */
 export type BlockUploadJob = {
   /** The file sent; none for a file another workspace's block brings, which the server copies (bringBlockFile). */
@@ -205,8 +206,10 @@ function uploadErrorIdentity(file: File) {
  * Sends a file into a block, which takes it when it is up wherever the page
  * shows it (useTakeFinishedBlockUpload): whether it was sent.
  */
-export function sendBlockFile(current: NativeEditorGraphAdapter, blockId: string, kind: DroppedFileBlockType | "embed", file: File,
+export function sendBlockFile(current: NativeEditorGraphAdapter, blockId: string, kind: DroppedFileBlockType | "embed", given: File,
   endTurn = () => {}, batch?: BlockFileBatch) {
+  // A video block's file the browser named no type of goes as the video its name says (fileTypedByName).
+  const file = kind === "video" ? fileTypedByName(given) : given;
   return runBlockJob(current, blockId, { file, batch, fileName: file.name || blockItemText("file.label") }, endTurn,
     (running, onProgress) => uploadWorkspaceFile(file, blockUploadScope(kind === "embed" ? "file" : kind), {
       workspaceId: running.workspaceId, pageId: running.pageId, blockId,
@@ -300,10 +303,10 @@ export function useMediaBlockUpload(
       start(file);
       return;
     }
-    // Another kind of file makes the block that file's own and uploads there,
-    // as Notion's (seen 2026-11-07: a picture given to an audio block or a
-    // PDF block's replacement became a picture, a PDF given to a video block
-    // a PDF, a document given to a PDF block an embed of it).
+    // Another kind of file makes the block that file's own and uploads there
+    // (a picture given to an audio block or a PDF block's replacement becomes
+    // a picture, a PDF given to a video block a PDF, a document given to a
+    // PDF block an embed of it).
     const { adapter: current } = latest.current;
     const before = current.graph.blocks.find(candidate => candidate.id === block.id);
     if (!before || current.readOnly) return;
@@ -321,7 +324,7 @@ export function useMediaBlockUpload(
     const brought = takeBroughtFile(block.id);
     if (brought) {
       // The file comes in the paste's own step, the page's latest as its blocks first show: one ⌘Z takes the
-      // paste away whole, as Notion's, whose pasted picture is there at once.
+      // paste away whole, the pasted picture there at once.
       const history = nativeEditorScope(nativeEditorScopeKey(latest.current.adapter)), step = history?.latestStep();
       const batch = history && step ? { follow: (change: () => void, at: unknown) => history.follow(at, change), step } : undefined;
       void blockUploadTurn(new AbortController().signal).then((end) => bring(brought, end, batch));
@@ -350,7 +353,7 @@ export type FilePlace = string | null | { id: string; mode: string };
 /**
  * Turns dropped or pasted files into blocks at a place, one block per file
  * in order, however many; each new block uploads its own file. Each file's
- * block is Notion's for the way it came (insertedFileBlockType): a PDF a file
+ * block is the one for the way it came (insertedFileBlockType): a PDF a file
  * row, not a PDF block, a dropped Word file an embed of it. Before a block is
  * after the one before it, or first where it stands.
  */
@@ -382,8 +385,8 @@ export function takesDroppedFile(block: GraphBlock | undefined): block is GraphB
 }
 
 /**
- * Files dropped on a block that holds a file, as Notion's (seen 2026-11-15 by
- * a script's drop in two tabs): a file row takes the first of them as its
+ * Files dropped on a block that holds a file: a file row takes the first of
+ * them as its
  * file, whatever it is, and a picture a first file that is a picture; the
  * rest, and a file that is no picture dropped on one, go nowhere — no block
  * is made. False for any other block, after which the files make blocks.
@@ -402,9 +405,8 @@ export type FileInsertionHistory = { run(change: () => void): void; choosePasted
 /**
  * Dropped files become blocks in one step of the page's history, and the
  * blocks they made are chosen with no caret, as a paste's (choosePasted) —
- * as Notion's (seen 2026-11-13 by hand from Finder, a picture alone and five
- * files at once, and 2026-11-15 by a script's drop in two tabs: the new
- * blocks washed blue, ready for Delete, a drag or their menu).
+ * a picture alone or five files at once, the new blocks washed blue, ready
+ * for Delete, a drag or their menu.
  */
 export function useEditorFileInsertion(adapter: NativeEditorGraphAdapter, history?: Partial<FileInsertionHistory>,
   setSelection?: (selection: ReadonlySet<string>) => void) {

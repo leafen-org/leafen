@@ -17,7 +17,8 @@ import (
 // (Notion's developer guide, "Authorization"). The request is checked here
 // and answered in the app (NotionAuthorizationPage), whose approval is
 // issueNotionOAuthAuthorizationCode; a request that can't go back is shown
-// as an error, one that can goes back with Notion's OAuth error.
+// in the app as a card saying why, one that can goes back with Notion's
+// OAuth error (oauth_authorize_failure.go).
 const (
 	notionAPIOAuthAuthorizePath = notionAPIRoot + "/oauth/authorize"
 	notionOAuthAuthorizeParam   = "notionAuthorization"
@@ -82,11 +83,11 @@ func beginNotionOAuthAuthorization(event *core.RequestEvent) error {
 	query := event.Request.URL.Query()
 	client, err := resolveNotionOAuthClient(strings.TrimSpace(query.Get("client_id")))
 	if err != nil {
-		return notionOAuthAuthorizeFailure(event, "invalid_client", "The integration isn't registered with this server.")
+		return showAuthorizeFailure(event, authorizeFailedClient)
 	}
 	redirectURI, err := notionOAuthAuthorizeRedirect(client, query.Get("redirect_uri"))
 	if err != nil {
-		return notionOAuthAuthorizeFailure(event, "invalid_request", "The redirect URI isn't registered for this integration.")
+		return showAuthorizeFailure(event, authorizeFailedRedirect)
 	}
 	state := query.Get("state")
 	reason := ""
@@ -97,25 +98,15 @@ func beginNotionOAuthAuthorization(event *core.RequestEvent) error {
 		reason = "invalid_request"
 	}
 	if reason != "" {
-		target, err := notionOAuthErrorRedirect(redirectURI, reason, state)
-		if err != nil {
-			return refusalUnlessStorage(err, func() error {
-				return notionOAuthAuthorizeFailure(event, "invalid_request", "The redirect URI is invalid.")
-			})
-		}
-		return event.Redirect(http.StatusSeeOther, target)
+		return sendAuthorizeErrorBack(event, redirectURI, reason, state)
 	}
 	encoded, err := json.Marshal(notionOAuthAuthorizeRequest{ClientID: client.ID, RedirectURI: redirectURI, State: state})
 	if err != nil {
-		return notionOAuthAuthorizeFailure(event, "server_error", "Couldn't start the connection.")
+		return sendAuthorizeErrorBack(event, redirectURI, "server_error", state)
 	}
 	destination := &url.URL{Path: "/"}
 	destination.RawQuery = url.Values{notionOAuthAuthorizeParam: []string{base64.RawURLEncoding.EncodeToString(encoded)}}.Encode()
 	return event.Redirect(http.StatusSeeOther, destination.String())
-}
-
-func notionOAuthAuthorizeFailure(event *core.RequestEvent, code, message string) error {
-	return event.JSON(http.StatusBadRequest, map[string]string{"error": code, "error_description": message})
 }
 
 // readNotionOAuthRequest names, for the person answering, the integration

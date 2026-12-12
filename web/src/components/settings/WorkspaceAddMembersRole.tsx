@@ -19,14 +19,13 @@ const roleName = (role: AddMembersRole) => (role === "member" ? "memberRoleMembe
 const roleDescription = (role: AddMembersRole) => (role === "member" ? "memberRoleMemberDescription" : "memberRoleRestrictedDescription");
 
 /**
- * "역할 선택"'s card, as Notion's "멤버 추가하기" (seen 2026-11-16 at 1440,
- * the free workspace's owner): the role's mark, name and what it allows over
+ * "역할 선택"'s card: the role's mark, name and what it allows over
  * a ⌄, pressed to open a menu as wide as the card 8 under it — "역할 선택"
  * over a 45 row for each role, the current one ticked at its end — whose
  * pick becomes the card. Leafen gives the roles it has: 멤버 and, where the
  * organization module gives it, 제한된 멤버;
  * never the owner, who is one. With one role the card is the role alone.
- * Notion's menu ends with a help link, Leafen's has none.
+ * Its menu has no help link.
  */
 export function AddMembersRoleCard({ value, roles, disabled, onChange }: {
   value: AddMembersRole; roles: readonly AddMembersRole[]; disabled: boolean; onChange(role: AddMembersRole): void;
@@ -65,8 +64,7 @@ export function AddMembersRoleCard({ value, roles, disabled, onChange }: {
 }
 
 /**
- * "사용 권한 수준"'s row on a touch screen, as Notion's phone and iPad "멤버
- * 추가" ("워크스페이스 소유자 ›", seen 2026-11-16): the role and a
+ * "사용 권한 수준"'s row on a touch screen: the role and a
  * ›, pressed to choose — on a phone a whole screen "역할 선택" with a blue
  * "완료", each role's row with its mark, name and what it allows, the current
  * one ticked (the members list's role screen, WorkspaceMemberRoleMenu); wider,

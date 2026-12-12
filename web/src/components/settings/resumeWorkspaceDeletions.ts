@@ -6,7 +6,7 @@ import { createWorkspaceDeletionDriver } from "./workspaceDeletionDriver";
 /**
  * The one driver of this tab's workspace deletions: the settings' deletion
  * and the one carried on here when the list names it as deleting share a
- * flight, so the two never push the same deletion at once (2026-10-16).
+ * flight, so the two never push the same deletion at once.
  */
 export const workspaceDeletionDriver = createWorkspaceDeletionDriver({ deleteWorkspace: api.deleteWorkspace });
 const running = new Set<string>();

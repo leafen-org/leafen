@@ -13,7 +13,7 @@ type GuestMFA = { workspaces: GuestMFAWorkspace[]; required: number; nextCursor?
 const guestMFAPath = (organizationId: string) => `/organizations/${encodeURIComponent(organizationId)}/guest-mfa`;
 
 /**
- * Notion's MFA enforcement (its help, read 2026-10-10): the organization's
+ * Guests' 2-step verification: the organization's
  * owner chooses which workspaces require their guests to use 2-step
  * verification; members are not asked.
  */

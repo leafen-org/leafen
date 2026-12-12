@@ -69,6 +69,8 @@
   "keptChangeRefused": "Sabar ba ta karɓi wani canji da aka ajiye a wannan na'ura ba, don haka an cire shi daga nan.",
   "dlpRefusedEdits": "Manufar kariya daga asarar bayanai ta ƙungiyarku tana hana kalma mai mahimmanci a cikin abin da kuka rubuta, don haka ba a ajiye wannan shafin ba. Ku cire kalmar kuma za a ajiye shi; har sai lokacin yana kan wannan na'ura kawai.",
   "dlpRefusedEditsInLine": "Manufar kariya daga asarar bayanai ta ƙungiyarku tana hana kalma mai mahimmanci a cikin layin da ya fara da “{{line}}”, don haka ba a ajiye wannan shafin ba. Ku cire kalmar daga wannan layin kuma za a ajiye shi; har sai lokacin yana kan wannan na'ura kawai.",
+  "heldNotice": "Ba a ajiye ba · Akwai kalmar da ƙungiyarka ta hana a wannan shafin",
+  "heldShowNotice": "Nuna sanarwa",
   "lockRefusedKept": "An cire sauye-sauyen da aka yi a nan waɗanda ba a iya aikawa ba. Kwafi abin da aka rubuta don adana shi.",
   "unsavedChanges": "Ba a iya ajiye canjin naka a wannan na'urar ba kuma ba a adana shi ba tukuna. Ka bar wannan shafin burauza a buɗe — za a sake aika shi da zarar uwar garken ko wannan na'urar ta iya karɓa.",
   "copyRefusedEdits": "Kwafi",
@@ -92,7 +94,9 @@
     "tipPending_one": "{{count}} canji zai daidaita a lokacin da aka sake komawa kan layi. Ana ajiye shi a wannan na'urar.",
     "tipPending_other": "{{count}} canje-canje za su daidaita a lokacin da aka sake komawa kan layi. Ana ajiye su a wannan na'urar.",
     "tipReadOnly": "Ba a haɗa da uwar garke ba. Ana sake haɗawa…",
-    "retryHint": "Danna don gwada haɗawa yanzu"
+    "retryHint": "Danna don gwada haɗawa yanzu",
+    "heldLabel": "Ba a ajiye ba",
+    "heldHint": "Danna don sake ganin sanarwar"
   },
   "offlineMark": {
     "title": "Babu haɗi da uwar garke",

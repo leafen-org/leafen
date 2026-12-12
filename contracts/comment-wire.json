@@ -349,7 +349,28 @@
         { "goName": "SourceTitles", "jsonName": "sourceTitles", "goType": "[]databaseSourceTitle", "tsType": "Array<string | { title: string; linked: true }>", "optional": true },
         { "goName": "ItemTitle", "jsonName": "itemTitle", "goType": "string", "tsType": "string", "optional": true },
         { "goName": "ItemIcon", "jsonName": "itemIcon", "goType": "string", "tsType": "string", "optional": true },
-        { "goName": "ItemIconType", "jsonName": "itemIconType", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "ItemIconType", "jsonName": "itemIconType", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Changes", "jsonName": "changes", "goType": "[]notificationPropertyChange", "tsType": "NotificationPropertyChange[]", "optional": true }
+      ]
+    },
+    {
+      "goName": "notificationPropertyChange",
+      "tsName": "NotificationPropertyChange",
+      "fields": [
+        { "goName": "Property", "jsonName": "property", "goType": "notificationChangedProperty", "tsType": "NotificationChangedProperty" },
+        { "goName": "Before", "jsonName": "before", "goType": "pageHistoryRowValue", "tsType": "{ type: string; value: unknown; spans?: import(\"./lib/modelTypes/content\").TextSpan[] }" },
+        { "goName": "After", "jsonName": "after", "goType": "pageHistoryRowValue", "tsType": "{ type: string; value: unknown; spans?: import(\"./lib/modelTypes/content\").TextSpan[] }" }
+      ]
+    },
+    {
+      "goName": "notificationChangedProperty",
+      "tsName": "NotificationChangedProperty",
+      "fields": [
+        { "goName": "ID", "jsonName": "id", "goType": "string", "tsType": "string" },
+        { "goName": "Name", "jsonName": "name", "goType": "string", "tsType": "string" },
+        { "goName": "Type", "jsonName": "type", "goType": "string", "tsType": "string" },
+        { "goName": "Position", "jsonName": "position", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "Config", "jsonName": "config", "goType": "json.RawMessage", "tsType": "Record<string, unknown>", "optional": true }
       ]
     },
     {
@@ -381,7 +402,8 @@
         { "goName": "Total", "jsonName": "total", "goType": "int", "tsType": "number" },
         { "goName": "Through", "jsonName": "through", "goType": "*notificationInboxBoundary", "tsType": "NotificationInboxBoundary", "optional": true },
         { "goName": "HasMore", "jsonName": "hasMore", "goType": "bool", "tsType": "boolean", "optional": true },
-        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true }
+        { "goName": "NextCursor", "jsonName": "nextCursor", "goType": "string", "tsType": "string", "optional": true },
+        { "goName": "WithoutAccess", "jsonName": "withoutAccess", "goType": "[]string", "tsType": "string[]", "optional": true }
       ]
     },
     {

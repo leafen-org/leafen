@@ -29,8 +29,8 @@ const MENTION_DATA_SOURCE_LIMIT = 100;
 const DATA_SOURCE_NAMES_DELAY_MS = 1000;
 
 /**
- * The data sources mentioned on screen, as their mentions draw them as
- * Notion's do (seen 2026-11-22 in Chrome at 1440): by their names now, which
+ * The data sources mentioned on screen, as their mentions draw them: by
+ * their names now, which
  * the mentions follow (dataSourceMentionNames.ts) — one without a name as a
  * source list names it — their own icons before them, and "휴지통에 있음" after
  * those in the trash. Each is read at once when it comes on screen, and again

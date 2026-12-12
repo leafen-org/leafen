@@ -15,7 +15,7 @@
     },
     {
       "title": "Choose the pages to move",
-      "caption": "In the connection’s “Content access”, you click “Edit access”, choose the top pages to move and click “Save”."
+      "caption": "In the connection’s “Content access”, you click “Edit access”, open the groups (your teamspaces, private pages and so on), tick the top pages to move and click “Save”."
     },
     {
       "title": "Copy the API token",

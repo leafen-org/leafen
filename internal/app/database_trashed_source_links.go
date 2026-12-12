@@ -9,7 +9,7 @@ import (
 
 // A source database in the trash — its block in the trash of blocks, or
 // deleted from its page — leaves the databases that link it showing it to
-// read only, as Notion's do (seen 2026-11-30): their page's read carries it
+// read only: their page's read carries it
 // marked in the trash (authorizeLinkedDatabaseReadScope, graphTrashed); a
 // linked database keeps its link through its own writes — moved, its views
 // changed — and goes to the trash as any block; and once the source's 30

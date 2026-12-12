@@ -63,6 +63,12 @@ export async function collectPage<T>(source: IDBIndex, range: IDBKeyRange, limit
   return { hasMore: values.length > limit, values: values.slice(0, limit) };
 }
 
+/** The primary keys of up to `limit` + 1 records `source` holds in `range`, in its order; null where it can't list keys alone. */
+export function collectPrimaryKeys(source: IDBIndex, range: IDBKeyRange, limit: number): Promise<IDBValidKey[]> | null {
+  if (typeof source.getAllKeys !== "function") return null;
+  return requestResult(source.getAllKeys(range, limit + 1));
+}
+
 export function collectKeyCursorPage<T extends IDBValidKey>(
   request: IDBRequest<IDBCursor | null>,
   limit: number,

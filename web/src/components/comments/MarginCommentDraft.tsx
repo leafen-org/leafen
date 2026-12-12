@@ -14,12 +14,12 @@ import { useCommentsPanelController } from "./useCommentsPanelController";
 import { giveNewCommentCaret } from "../editor/openedFieldCaret";
 
 /**
- * A new comment on a wide page is written where its card will stand, as
- * Notion's (seen 2026-11-04): a one-line field beside the block, its text
+ * A new comment on a wide page is written where its card will stand:
+ * a one-line field beside the block, its text
  * marked meanwhile; posting leaves the card there. It steps aside as the
  * comment goes, its card standing at once (commentService create), and comes
  * back with its words if the comment is refused. Its draft put away (`kept`,
- * MarginDiscussions) marks its text fainter (Notion's, seen 2026-11-12).
+ * MarginDiscussions) marks its text fainter.
  */
 export function MarginCommentDraft({ detail, pageId, rowId, session, workspaceId, onStatus, canComment, kept, focusTurn, onFilledChange, onEscapeDraft, onClose }: {
   detail: OpenCommentsDetail;

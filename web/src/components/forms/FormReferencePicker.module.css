@@ -1,5 +1,4 @@
-/* A form's relation or person answer (FormReferencePicker.tsx), as Notion's
-   respondents see it (seen 2026-11-04); the field and the open list are the
+/* A form's relation or person answer (FormReferencePicker.tsx); the field and the open list are the
    dropdown answer's (FormDropdown.module.css). */
 .count {
   flex: 1;
@@ -164,7 +163,7 @@
   cursor: pointer;
 }
 
-/* A relation's search line ends in its filter and where it searches, as Notion's (seen 2026-11-05). */
+/* A relation's search line ends in its filter and where it searches. */
 .pageSearch input { flex: 1 1 auto; min-width: 0; }
 .filterWrap { position: relative; flex: none; }
 .filterButton {

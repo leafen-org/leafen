@@ -15,6 +15,7 @@ import own from "./PersonAppPasswords.module.css";
 import { useCopyNotice } from "@/lib/copyNotice";
 import { keptAppsList, useAppsListReading } from "@/lib/appsChangedEvents";
 import { ownWords } from "@/lib/textDirection";
+import { keyCameLast, pressedByFinger } from "@/lib/lastPress";
 
 // How few passwords left in an app before the limit is said.
 const PASSWORDS_NOTICE_LEFT = 3;
@@ -56,6 +57,17 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
   };
   const [names, setNames] = useState<Record<string, string>>({});
   const [created, setCreated] = useState<{ app: string; answer: AppPasswordCreated } | null>(null);
+  // A password just made shows whole and takes the focus, its words chosen to
+  // copy: made from a name field low on the screen, its card came in above
+  // the field and pushed the password, "완료" and the field holding the focus
+  // under the fold, the screen staying put.
+  const createdRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const card = createdRef.current;
+    if (!created || !card) return;
+    card.scrollIntoView({ block: "nearest" });
+    card.querySelector<HTMLInputElement>("[data-person-app-password-secret-value]")?.focus({ preventScroll: true });
+  }, [created]);
   const notice = useCopyNotice();
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -76,9 +88,15 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
   // A button that goes with what it did — a row's "철회", the shown
   // password's "완료" — hands the focus on to the app's name field, to make
   // another, before it goes (it fell to the page, 2026-11-15: the next Tab
-  // started at the page's top), by mouse as by keys.
-  const focusName = (app: AppPasswordApp) => sectionRef.current?.querySelector<HTMLInputElement>(
-    `[data-person-app-password-app="${CSS.escape(key(app))}"] [data-person-app-password-name]`)?.focus();
+  // started at the page's top), by mouse as by keys. A finger's press hands
+  // it on to nothing, the focus left on the page: on a touch screen the
+  // field raised the soft keyboard over half the screen with nothing to type
+  // (2026-12-09, iPhone Safari's "완료").
+  const focusName = (app: AppPasswordApp) => {
+    if (pressedByFinger() && !keyCameLast()) return;
+    sectionRef.current?.querySelector<HTMLInputElement>(
+      `[data-person-app-password-app="${CSS.escape(key(app))}"] [data-person-app-password-name]`)?.focus();
+  };
 
   async function create(app: AppPasswordApp) {
     setBusy(key(app));
@@ -155,7 +173,7 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
             </div>
           ))}
           {created?.app === key(app) ? (
-            <div className={own.secret} role="status" data-person-app-password-secret>
+            <div ref={createdRef} className={own.secret} role="status" data-person-app-password-secret>
               <strong>{t("appPeople.passwords.createdTitle")}</strong>
               <span className={styles.note}>{t("appPeople.passwords.createdNote")}</span>
               <label className={own.field}>
@@ -168,7 +186,8 @@ export function PersonAppPasswords({ session, ready = true }: { session: Session
               <label className={own.field}>
                 <span>{t("appPeople.passwords.password")}</span>
                 <span className={own.fieldRow}>
-                  <input readOnly value={created.answer.secret} spellCheck={false} onFocus={(event) => event.target.select()} />
+                  <input readOnly value={created.answer.secret} spellCheck={false} data-person-app-password-secret-value
+                    onFocus={(event) => event.target.select()} />
                   {copyButton("created-secret", created.answer.secret)}
                 </span>
               </label>

@@ -37,10 +37,8 @@ export function officeDocumentPreviewable(name: string, contentType: string) {
 // The kin of Word and Excel files the preview's engines read as they are:
 // docx-preview a macro-enabled or template Word file, SheetJS (its full
 // build) a macro-enabled, binary, Excel 97–2003, OpenDocument or Numbers
-// sheet, which the preview draws as a plain table ("sheet", its table.js), as
-// Notion's preview and embed draw any sheet but an .xlsx file (seen
-// 2026-11-15: .xls and .ods twice, .xlsm and .xlsb once; Numbers unmeasured).
-// By type, else by name.
+// sheet, which the preview draws as a plain table ("sheet", its table.js),
+// for the preview and the embed alike. By type, else by name.
 const DRAWN_AS: Readonly<Record<string, "docx" | "sheet">> = {
   "application/vnd.ms-word.document.macroenabled.12": "docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.template": "docx",
   "application/vnd.ms-excel.sheet.macroenabled.12": "sheet", "application/vnd.ms-excel.sheet.binary.macroenabled.12": "sheet",
@@ -57,7 +55,7 @@ export type EmbedDocumentKind = "docx" | "xlsx" | "pptx" | "csv" | "sheet";
 /**
  * The document an uploaded embed draws through Leafen's document preview: a
  * Word, Excel or PowerPoint file and those its engines read alike (DRAWN_AS),
- * or a CSV file as a sheet (Notion's, seen 2026-11-12), by its type, else its
+ * or a CSV file as a sheet, by its type, else its
  * name; a PDF or a medium is none.
  */
 export function embedDocumentKind(name: string, contentType: string): EmbedDocumentKind | null {

@@ -10,8 +10,8 @@ import (
 	"ganigeorgiev.com/pocketbase/pocketbase/core"
 )
 
-// A database's, its data sources' and its views' events, as Notion's
-// webhooks send them (its event reference, read 2026-10-31). A page's
+// A database's, its data sources' and its views' events, as the
+// Notion-compatible webhooks send them. A page's
 // recorded version tells them, with the version's author: the databases
 // its blocks made, deleted, brought back or moved, the data sources a
 // database gained or lost, the properties and views each changed and the

@@ -221,6 +221,7 @@
     },
     "file": {
       "label": "ఫైల్",
+      "insertLabel": "ఫైల్",
       "description": "లింక్తో అప్లోడ్ చేయండి లేదా ఎంబెడ్ చేయండి"
     },
     "child_database": {

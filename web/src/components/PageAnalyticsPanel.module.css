@@ -15,8 +15,8 @@
   flex-direction: column;
   width: min(385px, 100vw);
   overflow: hidden;
-  /* Its edge, its tabs' line and the lines between updates are Notion's
-     faint divider (its borSecTra, seen 2026-11-11: dark
+  /* Its edge, its tabs' line and the lines between updates are the
+     faint divider (dark
      rgba(255, 255, 243, 0.082), light #2a1c0012). */
   border-inline-start: 1px solid var(--border-subtle);
   background: var(--bg-app);
@@ -25,8 +25,8 @@
 }
 
 /* Docked beside the open page under its bar in the docked panels' frame
-   (app/sidePanels.css), as Notion's 385px panel (seen 2026-11-01): no shade
-   or shadow, its tabs first in a 53px row, right under the bar (2026-11-25). */
+   (app/sidePanels.css), a 385px panel: no shade or shadow, its tabs first
+   in a 53px row, right under the bar. */
 .docked .tab {
   min-height: 52px;
 }
@@ -117,7 +117,7 @@
   padding: 18px 16px 28px;
 }
 
-/* No views in the period: Notion's "페이지 애널리틱스 없음" (seen 2026-11-11),
+/* No views in the period: "페이지 애널리틱스 없음",
    a 32px mark over a 16px heading and 14px words, grey and centred in a
    250px column, alone in the middle of the tab or under a period chosen. */
 .content[data-empty] {
@@ -180,7 +180,7 @@
   line-height: 20px;
 }
 
-/* "생성자", "최근 편집자": 12px 500, a lighter grey, as Notion's. */
+/* "생성자", "최근 편집자": 12px 500, a lighter grey. */
 .section h4 {
   margin: 12px 0 2px;
   color: var(--text-tertiary);
@@ -189,7 +189,7 @@
   line-height: 16px;
 }
 
-/* "조회수 (총 N회)" and the period, as Notion's head row. */
+/* "조회수 (총 N회)" and the period. */
 .viewsHead {
   display: flex;
   align-items: center;
@@ -226,7 +226,7 @@
   border: 0;
   border-radius: 6px;
   color: var(--accent-blue);
-  /* A pale blue pill, as Notion's "📅 지난 28일 ⌄" (seen 2026-11-07). */
+  /* A pale blue pill. */
   background: color-mix(in srgb, var(--accent-blue) 14%, transparent);
   padding: 0 8px;
   font-size: 14px;
@@ -281,42 +281,42 @@
 
 .chartKeyUnique { background: rgb(215, 150, 9); }
 
-/* "내 조회 기록 표시": a grey card with its choice on the right. */
+/* "내 조회 기록 표시": a grey card 16px in, its choice an outlined button on its ground, 12px over the people. */
 .historyCard {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 8px;
-  padding: 12px;
+  margin-bottom: 12px;
+  padding: 16px;
   border-radius: 10px;
   background: var(--bg-soft);
 }
 
 .historyCard > span { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
 .historyCard strong { color: var(--text-default); font-size: 14px; font-weight: 500; line-height: 20px; }
-.historyCard > span > small { color: var(--text-secondary); font-size: 12px; line-height: 16px; }
+.historyCard > span > small { color: var(--text-secondary); font-size: 13px; line-height: 18px; }
 
 .historyCard .historyButton {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   width: auto;
   height: 28px;
   padding: 0 8px;
   border: 1px solid var(--button-outline);
   border-radius: 6px;
   color: var(--text-default);
-  background: var(--bg-app);
-  font-size: 14px;
-  font-weight: 500;
+  background: transparent;
+  font-size: 14px; font-weight: 500;
 }
+.historyCard .historyButton > svg { color: var(--text-secondary); }
 
-/* A person: face, name, how long ago on the right. */
+/* A person: face, name 6 after it, how long ago on the right, a 30px row of 20px lines. */
 .people { margin: 0; padding: 0; list-style: none; }
-.people li { display: flex; align-items: center; gap: 8px; min-height: 28px; }
-.personName { overflow: hidden; flex: 1 1 auto; color: var(--text-default); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
-.personAgo { flex: 0 0 auto; color: var(--text-secondary); font-size: 14px; }
+.people li { display: flex; align-items: center; gap: 6px; min-height: 30px; }
+.personName { overflow: hidden; flex: 1 1 auto; color: var(--text-default); font-size: 14px; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.personAgo { flex: 0 0 auto; color: var(--text-secondary); font-size: 14px; line-height: 20px; }
 
 .avatar {
   display: grid;
@@ -332,7 +332,7 @@
 
 .error { margin: 12px 0; color: var(--danger); font-size: 12px; }
 
-/* A page's updates, as Notion's updates tab lists them (seen 2026-11-11):
+/* A page's updates:
    each 12px within above and below, the panel's 16px at the sides, and a
    1px line the panel's whole width between one and the next — the list
    runs to the panel's edges and from right under its tabs. */
@@ -344,8 +344,8 @@
   list-style: none;
 }
 
-/* The face in a 36px column, 4px in and 2px down, its words 8px after it,
-   as Notion's (seen 2026-11-13: the words 52px in from the panel's edge). */
+/* The face in a 36px column, 4px in and 2px down, its words 8px after it
+   (52px in from the panel's edge). */
 .update {
   display: flex;
   gap: 8px;
@@ -394,7 +394,7 @@
 .updateMeta a { color: inherit; text-decoration: none; }
 
 /* 4px under the summary and 8px over the changes with the body's 2px gap,
-   12px/16.8px, as Notion's (seen 2026-11-13). */
+   12px/16.8px. */
 .updates .updateMeta {
   display: flex;
   min-width: 0;
@@ -412,8 +412,7 @@
 }
 
 /* Where the page is, one line however deep, each name shrinking from its own
-   width and ending in "…", a space each side of the "·" and the "/", as
-   Notion's (seen 2026-11-13). */
+   width and ending in "…", a space each side of the "·" and the "/". */
 .updatePlace {
   display: flex;
   min-width: 0;
@@ -431,12 +430,12 @@
   text-overflow: ellipsis;
 }
 
-/* What an update changed, 3px apart, as Notion's (seen 2026-11-13): a line
+/* What an update changed, 3px apart: a line
    21px high 4px in above and below, the title's name in a 21px row 7px
    down and its value in a 24px row 4px under it; "N개 항목 더 보기" 2px
    before the lines' start (updates/UpdateChangesMore). */
 /* A line keeps 3px under it; a property's or the title's name and value
-   none, so a row's properties stack 49px apart, as Notion's (seen 2026-11-13). */
+   none, so a row's properties stack 49px apart. */
 .updateChanges {
   --update-more-shift: -2px;
   display: flex;
@@ -447,7 +446,7 @@
 }
 
 /* The title property's icon and name (12px, faint) over the new title
-   (14px/21px), as Notion's (seen 2026-11-06). */
+   (14px/21px). */
 .updateTitle {
   display: flex;
   flex-direction: column;
@@ -491,15 +490,13 @@
   text-decoration: line-through;
   opacity: 0.4;
 }
-/* A line's own breaks stay, as the page shows them (Notion's, seen 2026-11-16: a pasted "line one⏎line two" two lines). */
+/* A line's own breaks stay, as the page shows them. */
 .updateLine { display: block; margin-bottom: 3px; padding-block: 4px; text-decoration: none; white-space: pre-wrap; }
 .updateLine:hover { filter: brightness(1.08); }
 
 /* A new line is added whole, blue on a faint blue band; a changed line (and
-   the title) marks the words added to it blue on Notion's faint blue mark —
-   the workspace's updates the same (Notion, seen 2026-11-13 dark and light:
-   rgb(39, 131, 222) on rgba(35, 131, 226, .14), the mark rgba(67, 155, 255,
-   .24) dark and rgba(0, 124, 215, .094) light). */
+   the title) marks the words added to it blue on a faint blue mark —
+   the workspace's updates the same. */
 .updateLine[data-change="added"]:not([data-blank]) {
   color: var(--c-accent-blue);
   background: var(--bg-block-selected);
@@ -520,7 +517,7 @@
 
 /* A deleted line, box or sub-page under its own "삭제됨" (12px, faint, 8px
    above it), its words struck and faded, 6px over what follows; a box keeps
-   its frame and strikes its words (UpdateBlockBox). Notion's, seen 2026-11-13. */
+   its frame and strikes its words (UpdateBlockBox). */
 .updateDeleted {
   display: flex;
   flex-direction: column;
@@ -575,7 +572,7 @@
 
 .updateVersion:hover { background: var(--bg-hover); }
 
-/* A discussion among the updates, as Notion's (seen 2026-11-11): the words
+/* A discussion among the updates: the words
    it was left on in the page's resting mark, each comment's writer (12px,
    faint) over its text (14px), and an outlined "답글" — the quote 29px under
    the line's top, a writer 25px under it, the text 24px under its writer and
@@ -637,7 +634,7 @@
 .updateReply:hover { background: var(--bg-hover); }
 
 
-/* An empty updates tab, as Notion's (seen 2026-11-06): its one line in the
+/* An empty updates tab: its one line in the
    middle of a 220px band under the tabs, 200px wide, grey, no button. */
 .updatesEmpty {
   display: flex;
